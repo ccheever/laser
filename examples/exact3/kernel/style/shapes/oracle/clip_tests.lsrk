@@ -9,3 +9,29 @@ fn test_ks_clip_rule_and_same_url() -> bool:
 	if ks_clip_path_css(tag: 2,rule: 1,id: b"",shape: shape.as_slice(),rows: rows.as_slice(),edit dst: dst.as_mut_slice())<=0: return false
 	let url=KsClipPath(tag: 1,url: 0,rule: 0,commands: 1,shape: 0)
 	return ks_clip_equal(a: url,b: url,leftId: b"x",rightId: b"x",leftShape: shape.as_slice().take(0),rightShape: shape.as_slice().take(0),leftRows: rows.as_slice().take(0),rightRows: rows.as_slice().take(0))
+
+@export_abi
+fn test_ks_clip_shared_dispatch() -> bool:
+	facets fuel
+	var rows: FixedArray[u32,21]=fixed_new()
+	var cmds: FixedArray[u32,27]=fixed_new()
+	var shape: FixedArray[u64,130]=fixed_new()
+	var id: FixedArray[u8,2]=fixed_new()
+	let blank=ks_corner_register(ks_grammar_new())
+	let css=b"path('M2 3L4 5Z')"
+	let missing=ks_clip_dispatch(state: blank,web: true,s: css,edit shape: shape.as_mut_slice(),edit rows: rows.as_mut_slice(),edit commands: cmds.as_mut_slice(),edit id: id.as_mut_slice())
+	if missing.tag!=4 or rows[0]!=0: return false
+	let linked=ks_clip_register(blank)
+	if linked.flags!=18 or ks_clip_register(linked).flags!=18: return false
+	for i in 0..<2:
+		var state=blank
+		if i==1: state=linked
+		let r=ks_clip_dispatch(state:,web: i==1,s: css,edit shape: shape.as_mut_slice(),edit rows: rows.as_mut_slice(),edit commands: cmds.as_mut_slice(),edit id: id.as_mut_slice())
+		if r.tag!=2 or ks_clip_word_span(clip: r,rows: rows.as_slice()).count!=21: return false
+		let line=ks_clip_command_at(clip: r,rows: rows.as_slice(),index: 1)
+		if line.letter!=76 or line.first!=12 or line.count!=2 or rows[line.first]!=0x40800000: return false
+		if ks_clip_command_at(clip: r,rows: rows.as_slice(),index: 2).first!=21: return false
+		if ks_clip_command_at(clip: r,rows: rows.as_slice(),index: 3).letter!=0: return false
+		if ks_clip_command_at(clip: r,rows: rows.as_slice(),index: 0xffffffff).letter!=0: return false
+		if ks_clip_word_span(clip: r,rows: rows.as_slice().take(20)).count!=0: return false
+	return true

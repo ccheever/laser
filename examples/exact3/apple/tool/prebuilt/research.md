@@ -101,7 +101,7 @@ and publication in a future integrated pass. That would remove repeat
 work while preserving refusal without partial writes. The slice and
 arena syntax was enough here. No language change or sub-RFC is proposed.
 
-## Evidence and limits
+## Initial evidence and limits
 
 [observed] The native archive had 800 of 1,105 Lean sites approved.
 The joined graph had 17,102 of 26,743. The Wasm replay had 1,892 of
@@ -114,7 +114,7 @@ has integrated evidence.
 
 [observed] A first mutation sample exposed untested observation and
 clock branches. Both changes were caught after adding 76 hook vectors.
-The final bounded sample rejected 33 of 36 changes. Three unreachable
+The initial bounded sample rejected 33 of 36 changes. Three unreachable
 guard changes are documented in mutation-survivors.tsv. This is a
 small sample of the production branches. In the builder writer an
 exactly sized empty process record also exposed a one-byte capacity
@@ -146,3 +146,78 @@ from 5,690,880 to 14,688,080 bytes and the bundle from 5,700,922 to
 14,707,105 bytes. This compares build modes on one overlay. It cannot
 isolate the size or runtime cost of K. The test's only case exercised
 K through prebuild_resident, so it has replay status at rung 1.
+
+## Cargo identity and builder records on Update 7
+
+[observed] In metadata.lsrk, the token arena is the address space
+for strings. The first matching package ID identifies a visited node.
+Dependencies push onto a K stack in input order. Only reachable nodes
+need valid dependency lists. Binary search orders the root set by path
+components and the membership map by origin and raw bytes. An insertion
+still moves later rows. The environment index keeps the last value
+for a duplicate key. A typed field visitor reads the holder and
+publishes a PID only after the complete input succeeds. Rust tests
+retain their own serde read of the published file.
+
+[observed] A malformed ignored field containing [1,] exposed a real
+difference. Rust's IgnoredAny said “expected value” at column 9.
+The sequence visitor reported “trailing comma”. A separate ignored
+field path now reproduces the reference error. The exact input is
+in holder_cases.rs. The typed visitor still uses the source lexeme
+when rendering an invalid numeric type or a string passed as a PID.
+Noncanonical exponents and escaped strings need broader comparisons.
+
+[observed] The first attempt at one nested traversal lost the Lean
+cutpoint proof in both the walk and its callers. Splitting out edge
+expansion and lookup solved that problem. A private named operation
+suffices for a closed callback. The externally provided jobs still
+need a handle and a completion. No new language syntax is proposed.
+
+[observed] oracle/costs.py times a 64-package cycle and one two-field
+builder record. It uses the production K ABI at release optimization
+and rustc -O. The Rust graph body is the shipping traversal with a
+byte sink in place of hash compression. Both return paths and framed
+bytes. The holder uses the shipping derive and returns the owned
+string. One warm-up precedes twelve alternating pairs and repeated
+Rust controls, 100 graph calls or 100,000 holder calls per batch.
+The timing rule is the median paired difference and its full observed
+range. costs.json keeps the raw pairs. Memory is maximum process RSS
+from separate invocations of /usr/bin/time -l, including setup.
+
+| Workload | Median Rust | Median K | Paired K minus Rust | Range | Rust repeat delta | Peak RSS Rust / K in bytes |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Graph | 94.61 µs | 86.11 µs | −6.76 µs | −68.92 to +10.07 µs | −2.64 µs | 3,670,016 / 3,702,784 |
+| Holder | 48.07 ns | 246.69 ns | +198.88 ns | +183.25 to +265.69 ns | −0.33 ns | 3,227,648 / 3,293,184 |
+
+[inferred] The graph comparison remains unresolved. The holder regresses.
+Investigate the eager skip stack, the output copy and the cost of the
+ABI separately in an optimization pass. Compare the linear package
+lookup and sorted insertion with an interned index on real metadata.
+This pass has no paired end-to-end build measurements. The host tests
+exercise real I/O and leave product construction in Rust. Keep the
+reference. Review seats remain open under the lane's reviewer fence.
+
+## Update 7 check design
+
+[observed] The lifetime of the holder read ends at the returned PID
+and caller-owned process bytes. The live overlay keeps the catalogue
+guard in Rust through the K verification decision. On a failed
+configuration or changed key the guard drops without verification.
+The environment order is a borrowed sequence of indices. The selected
+Cargo roots and membership bytes are copied out before the arenas drop.
+
+[observed] The fast mutation stage compiles only fixed vector probes to
+Wasm. One mutation stopping the path scanner caused an infinite loop.
+I interrupted that child and discarded the sample. Repeating it with a
+25-second process timeout refused it without intervention. New empty
+environment keys, an index-zero selection and a trailing byte catch
+three earlier survivors. A malformed ignored field caught the fourth.
+The original raw sample is preserved alongside the new rows.
+
+[inferred] The source comparison in the build script is a useful
+regression check for adapter changes, including a discarded return
+value. It relies on an audited source digest. The negative builds
+stop before type checking. They do not prove runtime reachability.
+The generated comparisons and linked fixtures supply different
+evidence. Provider completion traces cannot prove the absent live
+handoff. See BLOCKERS.md for provider probes and untested limits.

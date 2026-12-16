@@ -22,3 +22,14 @@
     pub(crate) fn in_region_scope(&self,region:exact_plan::RegionsId)->bool {
         self.query_frames(2,region.0.checked_add(1).unwrap())==1
     }
+    fn record_outer_item_read(&self,plan:&Plan,depth:u64) {
+        let regions=self.frames.iter().map(|f|f.3.map_or(0,|r|r.checked_add(1).unwrap())).collect::<Vec<_>>();
+        let mut edges=vec![0;2*regions.len()];
+        let n=crate::expr_k::web_expr_outer_reads(&regions,self.shift,depth.try_into().unwrap_or(u32::MAX),
+            plan.facts.flat_view.get(),&mut edges).unwrap();
+        let len=usize::try_from(n).unwrap();
+        if len>0 {
+            plan.facts.outer_item_reads.borrow_mut().extend(edges[..2*len].chunks_exact(2)
+                .map(|e|(exact_plan::RegionsId(e[0]-1),exact_plan::RegionsId(e[1]-1))));
+        }
+    }

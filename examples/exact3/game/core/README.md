@@ -8,13 +8,14 @@ the K implementation.
 
 ## Shared providers
 
-[SEAMS.tsv](SEAMS.tsv) lists outstanding dependencies by affected
-lines. See [EXPORTS.md](EXPORTS.md) for the frozen K contracts and
+[PROVIDERS.md](PROVIDERS.md) maps each published Rust dependency to
+its K operations and waiting groups. [SEAMS.tsv](SEAMS.tsv) gives
+the paths and affected lines. See [EXPORTS.md](EXPORTS.md) for the frozen K contracts and
 [NEEDS.md](NEEDS.md) for outside providers. The combined build runs
 each imported test module on native and Wasm and links the same
 bodies into the production join. [World](world/dense/ordinary.lsrk)
 uses the shared look arena for Shown in the twins fixture.
-The shared tests contain 12,620 K lines and 1,325 lines of test drivers.
+The shared tests contain 13,413 K lines and 1,382 lines of test drivers.
 
 ## What runs today
 
@@ -30,34 +31,30 @@ The latest merge includes
 [content](content/coverage.csv), [reads](reads/coverage.csv),
 [looks](looks/coverage.csv), [queue](queue/coverage.csv),
 [frames](frames/coverage.csv), [history](history/coverage.csv),
-[views](views/coverage.csv), [saves](saves/coverage.csv) and
-[archives](archives/coverage.csv). Tools and Integration have yet to land.
+[views](views/coverage.csv), [saves](saves/coverage.csv),
+[archives](archives/coverage.csv), [tools](tools/coverage.csv) and
+[integration](integration/coverage.csv). All 19 groups have ledgers.
+The root coverage file now contains the header alone.
 The [lead receipt](evidence.json) gives
 the integrated scope for each of the three complete base files and
 the roll projections of World. [The World receipt](world/evidence.json)
 covers additional partial implementations and replayed transactions.
 Each source row counts the entire original file once, including any
-unported methods. The individual ledger includes the World run at b7979ac57,
-including all cases in scratch_boundaries.rs.
-The 17:58 merge restored registry.rs to rung 3 after Schema
-exercised the typed reader route. The file remains partial.
-The 19:18 merge moved read.rs back to partial after the Reads audit
-found wide slot panics, Wasm omissions and missing tests.
-The 22:18 UTC merge restored read.rs and completed both outstanding
-Archives sources. Tree returned hier.rs to partial for typed columns,
-derived codecs and loan storage. The group receipts include two at
-335a4d45, four at 91ed8193, two at 2f0700f0 and nine at 9d7587d8.
-The current compiler is 335a4d45. The highest rungs from zero
-through three contain 12, 0, 51 and 103 files respectively.
-The full combined rerun is pending. See [the merge notes](LEAD-NOTES.md).
+unported methods. The individual ledger after the 08:41 UTC merge of 2eb275736a
+includes Events' completed input/contacts.rs, the Tools projections
+and the Integration game fixtures. The 19 individual receipts include
+15 at 3214567e and one each at 335a4d45, 91ed8193, 2f0700f0 and
+9d7587d8. The highest rungs are two for 56 files and three for 110.
+The 386-source combined rerun on 3214567e is pending.
+See [the merge notes](LEAD-NOTES.md).
 
 | Status | Files | Assigned Rust lines |
 |---|---:|---:|
-| Complete | 26 | 5,345 |
-| Partial | 49 | 23,888 |
-| Replayed | 79 | 20,775 |
+| Complete | 27 | 5,493 |
+| Partial | 47 | 24,464 |
+| Replayed | 92 | 25,124 |
 | Adapter | 0 | 0 |
-| Untouched | 12 | 5,073 |
+| Untouched | 0 | 0 |
 | Total | 166 | 55,081 |
 
 For the newline audit use `python3 oracle/ledger.py --groups --newlines`
@@ -68,7 +65,7 @@ The last combined receipt covers seven earlier groups at its own pin.
 
 The [frozen shared declarations](types.lsrk) and [base join](base/join)
 are ready for other writers. The [import recipe](PLAN.md#native-imports-and-portable-builds)
-covers 37 shared layouts on 335a4d45. Keep the checked phase private.
+covers 37 shared layouts on 3214567e. Keep the checked phase private.
 Twelve other records depend on sums and still require the join.
 The base implementation covers
 addressed chance, World's four roll projections and compact save blocks.
@@ -1031,11 +1028,11 @@ The full Cargo suites use uninstrumented bindings. The
 joined archive in a separate target with Delivery's probes and
 skip controls. It restores the private exposures after the run.
 
-The 10,716 lines of oracle/base code and 2,092 lines of oracle/adapter
+The 11,237 lines of oracle/base code and 2,092 lines of oracle/adapter
 code are scaffolding, excluded from Rust coverage. Of the latter, 1,235
 lines bridge Rust calls, 108 exercise the adapter and 749 prepare
 and run the overlay and bypass checks.
-Another 894 lines in oracle/ build and diagnose the join, probe imports,
+Another 933 lines in oracle/ build and diagnose the join, probe imports,
 verify the tools and count scaffolding. The 175 lines in oracle/ledger.py
 validate group coverage against receipts and print a new aggregate CSV.
 The combined check emits coverage.csv in its output directory. The

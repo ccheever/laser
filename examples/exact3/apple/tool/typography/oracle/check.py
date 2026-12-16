@@ -4,18 +4,13 @@ from pathlib import Path
 
 root = Path.cwd()
 work = Path(os.environ["TMPDIR"]).resolve()
-rust = Path(os.environ["RUST_TREE"]).resolve()
+rust = Path(os.environ.get("RUST_TREE",work/"absent-reference")).resolve()
+out = Path(os.environ["TYPO_OUT"])
 tests = rust / "apple/tool/tests"
 laser = os.environ["LASER"]
 native = os.environ.copy()
 if os.getenv("AT_SDKROOT"):
     native["SDKROOT"] = os.environ["AT_SDKROOT"]
-elif sys.platform == "darwin":
-    toolchain = subprocess.check_output(["xcode-select", "-p"], text=True).strip()
-    sdks = Path(Path(toolchain).anchor) / "Library/Developer/CommandLineTools/SDKs"
-    for sdk in sorted(sdks.glob("MacOSX26*.sdk")):
-        native["SDKROOT"] = str(sdk)
-        break
 
 def run(cmd, cwd=work, env=None, both=False):
     p = subprocess.run(cmd, text=True, cwd=cwd, env=env, capture_output=True)
@@ -82,6 +77,7 @@ def verify(source,rows):
     traces=list(map(json.loads,Path("oracle/runner.jsonl").read_text().splitlines()))
     program=source+"\n"+replay(rows)+"\n"+runner.cases(traces)
     program+="\n"+sizes.cases(list(map(json.loads,Path("oracle/sizes.jsonl").read_text().splitlines())))
+    program+="\n"+"\n".join(p.read_text() for p in sorted(Path("oracle").glob("*_limits.lsrk")))
     (work/"tests.lsrk").write_text(program)
     cmd=["test","tests.lsrk","--json","--pilot-fuel","200000000"]
     report=json.loads(run([laser,*cmd],env=native))
@@ -89,7 +85,10 @@ def verify(source,rows):
     assert [(e["path"],e["status"]) for e in report["entries"]]==[("tests.lsrk","complete")]
     assert report["arms"]==["native-o3","native-asan-ubsan","pilot"]
     print(report["passed"],"passed on",report["arms"],flush=True)
-    return dict(command="laser "+" ".join(cmd),passed=report["passed"],arms=report["arms"])
+    actual=report["entries"][0]["tests"]
+    assert [t["name"] for t in actual]==re.findall(r"^pub fn (test_\w+)\(",program,re.M)
+    assert all(t["status"]=="passed" for t in actual)
+    return dict(command="laser "+" ".join(cmd),passed=len(actual),arms=report["arms"])
 
 def benchmark(rows):
     from replay import lit
@@ -115,7 +114,7 @@ def benchmark(rows):
     result=dict(workload="projected geometry with exact value loans",calls=calls,checksum=checksum,
                 samples=samples,host=platform.platform(),compiler=os.environ["K_PIN"],
                 rustc=run(["rustc","--version"]).strip(),load=run(["uptime"]).strip())
-    Path("oracle/baseline.json").write_text(json.dumps(result,indent=2)+"\n")
+    (out/"baseline.json").write_text(json.dumps(result,indent=2)+"\n")
 
 def wasm(result):
     portable=(work/"tests.lsrk").read_text().replace("pub fn test_", "@export_abi\npub fn test_")
@@ -128,6 +127,9 @@ def main():
     mode=sys.argv[1:]
     if mode not in ([],["full"],["differential"],["harvest"],["replay"],["build"],["bench"]):
         raise SystemExit("unknown typography check mode")
+    version=run([laser,"--version"]).strip()
+    pin=re.search(r"\bgit=([a-f0-9]{40})\b",version)[1]
+    assert pin==os.environ["K_PIN"]
     source=sources()
     (work/"typography.lsrk").write_text(source)
     lean=build(["typography.lsrk","--release","--lean","--static-lib","libtypography.a","--emit-abi","abi"])
@@ -135,7 +137,9 @@ def main():
     file=Path("oracle/vectors.jsonl")
     if mode not in (["replay"],["bench"]):
         raw=harvest()
-        if mode==["harvest"]: file.write_text(raw)
+        if mode==["harvest"]:
+            (out/"vectors.jsonl").write_text(raw)
+            return
         if file.read_text()!=raw: raise ValueError("Rust results changed")
     rows=[json.loads(line) for line in file.read_text().splitlines()]
     if mode==["bench"]: return benchmark(rows)
@@ -159,13 +163,15 @@ def main():
     result["inputs"]=dict(Counter(r[0] for r in rows),runner=len(traces.splitlines()),sizes=len(size_rows.splitlines()))
     result["observations"]=sum(len(r[-1])//10 for r in rows if r[0]=="schedule")
     from controls import check
-    result["refused"]=check(work,laser,native,result["passed"])
+    result["refused"]=check(work,laser,native)
     from adapter.check import integration
     adapter=integration(work,tests,libraries(),run)
-    version=run([laser,"--version"]).strip()
-    assert os.environ["K_PIN"] in version
-    evidence=dict(compiler=os.environ["K_PIN"],laser=version,exact3=os.environ["EXACT3_PIN"],
-        host=platform.platform(),rustc=run(["rustc","--version"]).strip(),rung1=lean,
+    import generated
+    result["generated"]=generated.compare(work,tests,libraries(),run)
+    rustc=run(["rustc","--version"]).strip()
+    assert rustc.split()[1]==os.environ["RUSTUP_TOOLCHAIN"]
+    evidence=dict(compiler=pin,laser=version,exact3=os.environ["EXACT3_PIN"],
+        host=platform.platform(),rustc=rustc,rung1=lean,
         geometry_adapter=adapter,source_sha256=hashlib.sha256(source.encode()).hexdigest(),
         differential=dict(oracle=" ".join(cargo)+" --no-run --message-format=json; rustc reference.rs; ./reference",
             vectors=sum(result["inputs"].values()),**result))
@@ -177,7 +183,8 @@ def main():
     evidence["stock"]=report.stock(rust,run,cargo)
     evidence["rung3"],failures=report.host(mode,work)
     evidence["benchmark"]=dict(command="./check.sh bench",raw="oracle/baseline.json")
-    Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
+    (out/"evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
 
+    print("Evidence written to",out/"evidence.json",flush=True)
     if failures: raise SystemExit("host checks failed: "+str(failures))
 if __name__=="__main__": main()

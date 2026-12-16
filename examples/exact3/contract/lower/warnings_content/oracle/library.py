@@ -4,15 +4,16 @@ import os,re,shutil
 root=Path(__file__).resolve().parent.parent
 
 modules=['shared/'+name+'.lsrk' for name in ('occurrences','locals','scope_walk','facts')]
-modules+=['vendor/contract/types/shared/'+name+'.lsrk' for name in ('checked','lexical','checked_shapes','inferred','ternaries')]
+modules+=['vendor/contract/types/shared/'+name+'.lsrk' for name in ('checked','lexical','checked_shapes','inferred','ternaries','component_lookup')]
 
 modules+=['shared/syntax_index.lsrk','vendor/contract/syntax/shared/document.lsrk']
 
 def join(work):
     parts=['vendor/base/'+s+'.lsrk' for s in ['fields','text','radix','number']]
     parts+=(root/'sources.txt').read_text().splitlines()
-    # The parent publishes schema/common via base.txt. Standalone
+    # The parent publishes records and schema/common via base.txt. Standalone
     # visitors use the byte-checked snapshot in this group.
+    parts.insert(parts.index("vendor/num/decimal.lsrk"),"vendor/num/records.lsrk")
     parts.insert(parts.index("vendor/kernel/style/vendor/kernel/schema/rom.lsrk")+1,
                  "vendor/kernel/style/vendor/kernel/schema/common.lsrk")
     lines=[]
@@ -52,6 +53,8 @@ def tests(rows,literal):
             text+=f'\npub fn test_cl_wc_scope_{i}() -> bool:\n  facets no_gc, fuel\n'
             text+=f'  return cl_wc_plan_is(t:{literal(src)},want:{literal(want)})\n'
     ops={int(r.split('\t')[0]) for r in rows}
+    if 3 in ops:
+        text+=(root/'oracle/part_bounds.lsrk').read_text()
     if 2 in ops:
         text+=(root/'oracle/span_bounds.lsrk').read_text()
     if 22 in ops:

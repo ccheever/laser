@@ -8,21 +8,31 @@ fn deadline(first:Deadline,by_ms:Option<f64>)->Option<f64>{
 fn clocks()->usize{
     let mut count=0;
     let values=std::hint::black_box([0.,-0.,f64::INFINITY,f64::NEG_INFINITY,f64::NAN,
-        f64::from_bits(1),-1.,1.,MAX,MAX+1.]);
+        f64::from_bits(1),-1.,1.,MAX,MAX+1.,-f64::NAN,0.5,3.,f64::MAX,
+        f64::MIN_POSITIVE,-f64::from_bits(1),-1e300,1e300]);
     for &at in &values{
         for &now in &values{
             for &sample in &values{
                 let bits=|v:f64|if v.is_nan(){f64::NAN.to_bits()}else{v.to_bits()};
                 let first=Deadline{at_ms:at,now_ms:now};
                 for by in [true,false]{
-                    let want=deadline(Deadline{at_ms:at,now_ms:now},by.then_some(sample)).unwrap_or(-1.);
-                    let got=k::ce_clock_due(at,now,sample,by,false,ce_ordered_max()).unwrap();
-                    assert_eq!(bits(got),bits(want),"seek {at:?} {now:?} {sample:?} {by} got {got:?} expected {want:?}");
+                    for live in [false,true] {
+                        let want=if !by && live {None}else{
+                            deadline(Deadline{at_ms:at,now_ms:now},by.then_some(sample))
+                        };
+                        let mut result=19.;
+                        let found=k::ce_clock_due(at,now,sample,by,live,ce_ordered_max(),&mut result).unwrap();
+                        assert_eq!(found.then_some(bits(result)),want.map(bits),"seek {at:?} {now:?} {sample:?} {by} {live}");
+                        if !found {assert_eq!(result,19.);}
+                    }
                     assert_eq!(bits(k::ce_data_firing(at,sample,by).unwrap()),bits(by.then_some(sample).unwrap_or(at)));
                 }
                 let end=now.max(sample);
-                let seek=if at>end {-1.} else {end};
-                assert_eq!(bits(k::ce_data_seek(at,now,sample,ce_ordered_max()).unwrap()),bits(seek),"through {at:?} {now:?} {sample:?}");
+                let seek=if at>end {None} else {Some(bits(end))};
+                let mut through=19.;
+                let found=k::ce_data_seek(at,now,sample,ce_ordered_max(),&mut through).unwrap();
+                assert_eq!(found.then_some(bits(through)),seek,"through {at:?} {now:?} {sample:?}");
+                if !found {assert_eq!(through,19.);}
                 assert_eq!(bits(k::ce_clock_due_armed(now,sample,true,ce_ordered_min()).unwrap()),bits(now.min(sample)),"armed {now:?} {sample:?}");
                 assert_eq!(bits(k::ce_data_advance(at,now).unwrap()),bits((at-now).max(0.)),"advance {at:?} {now:?}");
                 assert_eq!(k::ce_data_accept_live(false,false,0,at,now).unwrap(),(at..=MAX).contains(&now));

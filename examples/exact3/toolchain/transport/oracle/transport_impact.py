@@ -121,22 +121,24 @@ pub fn start(control: fn(&str) -> Option<u64>) {
     return sorted(entries)
 
 
-def controls(work, target, names, vectors):
+def controls(work, artifacts, names, vectors):
     answers = stock_answers(vectors)
     assert set(answers) == set(names), set(answers) ^ set(names)
     outcomes = {}
     exe = work/'control'
-    paths = [target/'release/deps', *sorted((target/'release/build').glob('*/*/out'))]
-    deps = ['-L'+str(p) for p in paths if p.is_dir()]
+    libraries = [Path(path) for item in artifacts if item.get('reason')=='compiler-artifact'
+                 for path in item['filenames'] if path.endswith(('.rlib','.dylib','.so','.dll'))]
+    impact, = [p for p in libraries if p.name=='libxtc_impact.rlib']
+    deps = ['-L'+str(p) for p in sorted({path.parent for path in libraries})]
 
     def link(entry):
         selected = '{ let _ = name; None }' if entry is None else f'(name == "{entry}").then_some({answers[entry]})'
         source = 'fn main() { xtc_impact::start(|name| '+selected+'); }\n'
         (work/'control.rs').write_text(source)
         subprocess.run(['rustc','--edition=2021','control.rs','--extern',
-                        'xtc_impact='+str(target/'release/libxtc_impact.rlib'),
+                        'xtc_impact='+str(impact),
                         *deps,'-L',work,
-                        '-l','static=transport','-o',exe],cwd=work,check=True)
+                        '-l','static=transport','-o',exe],cwd=work,check=True,timeout=120)
         return hashlib.sha256(source.encode()).hexdigest()
 
     def execute(key, stock=None):

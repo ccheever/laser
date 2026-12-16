@@ -12,7 +12,7 @@ auto	if not auto: return 5	if auto: return 5
 calc	if not ks_wire_num(dst[4])	if ks_wire_num(dst[4])
 region	x>=5 or y>=4	x>5 or y>=4
 edge	x>=5 or y>=4	x>=5 or y>4
-segment	ks_env_decode(kind: tag,x:,y:,linked:)	ks_env_decode(kind: tag,x:,y:,linked: true)
+segment	if linked: state=ks_env_hooks(0)	if not linked: state=ks_env_hooks(0)
 comparison	if a!=0: return 8	if a==0: return 8
 intrinsic	id!=1 and id!=22	id!=1 and id!=21
 bits	tag>28 or a!=0	tag>=28 or a!=0
@@ -23,7 +23,7 @@ light	if tag>1: return 10	if tag>=1: return 10
 pair	if op<=3 or op==7 or op==8:	if op<=3 or op==6 or op==8:
 mask	else: count=4	else: count=3
 line	if tag>2: return 4	if tag>=2: return 4
-negative	f32_from_bits(as_u32(dst[3]))<0.0	f32_from_bits(as_u32(dst[3]))<=0.0
+negative	f32_from_bits(h.valueBits)<0.0	f32_from_bits(h.valueBits)<=0.0
 integer	op==6 and tag!=1	op==6 and tag==1
 writeSize	if dst.len<n: return 0	if dst.len<=n: return 0
 single	if op==8: width=8	if op==8: width=7
@@ -68,7 +68,51 @@ env	b"safe-area-inset-"	b"safe-area-insets-"
 segmentText	b"viewport-segment-"	b"viewport-segment"
 min	b"min-content"	b"mini-content"
 length32	bits: a,mode: 1,frac: 0	bits: a,mode: 0,frac: 0
-colors	b"light-dark("	b"light-dark"
+colors	n=num_bytes(edit dst:,pos: n,s: b"light-dark(")	n=num_bytes(edit dst:,pos: n,s: b"light-dark")
 vec	pos: p,c: 93	pos: p,c: 91
 grid	b"(grid)"	b"grid"
 transition	b"(transition)"	b"transition"
+padding	dst[w.pos+i]=0	dst[w.pos+i]=1
+patch	w.pos-at<4	w.pos-at<=4
+budget	w.needed<=as_u64(w.limit)	w.needed<as_u64(w.limit)
+reset	w.needed=0	w.needed=1
+cursor	n>r.limit-r.pos	n>=r.limit-r.pos
+curveNaN	bits|0x400000	bits|0x200000
+frameOffset	frames[row]=ks_wire_float(s:,p:)	frames[row]=0.5
+green	ks_wire_lanes(s:,edit p:,prop:,width: 4	ks_wire_lanes(s:,edit p:,prop:,width: 3
+iteration	a.iterations=ks_wire_float(s:,p:)	a.iterations=2.0
+timingWidth	curves[start+1]=u32_to_f64(s.read_u16_le(p))	curves[start+1]=1.0
+motionCapacity	if rows.len<required:	if rows.len<=required:
+motionStatus	return 20+mode	return 21+mode
+keyframePair	if pair==MOTION_NONE: p=num_byte	if pair!=MOTION_NONE: p=num_byte
+selector	if key==MOTION_TRANSITION_ALL: tag=0	if key==MOTION_TRANSITION_ALL: tag=1
+springCode	if kind==8: tag=7	if kind==8: tag=6
+writeStop	at+8+i])	at+7+i])
+animationName	p=num_bytes(edit dst:,pos: p+4,s: name)	p=num_bytes(edit dst:,pos: p+3,s: name)
+timingCount	(count>>8)&255	(count>>7)&255
+maskRefusal	ks_wire_patch_reserved_bits(words:,reserved:)==0	ks_wire_patch_reserved_bits(words:,reserved:)!=0
+colorAbsent	if (tag==3 or tag==4 or tag==6) and not found	if (tag==3 or tag==4 or tag==6) and found
+payloadId	tag==6: a=registry	tag==6: a=0
+typedRow	if row==28: return ks_wire_json_dimension	if row==27: return ks_wire_json_dimension
+roleFallback	return ks_wire_quote(text: b"transparent"	return ks_wire_quote(text: b"missing"
+unitText	let word=ks_viewport_unit_name(kind)	let word=ks_viewport_unit_name(0)
+cellName	ks_segment_var_name(i: kind	ks_segment_var_name(i: 0
+colorTable	if entry!=0:	if entry==0:
+dispatch	if op==17: return ks_reader_color	if op==18: return ks_reader_color
+cursorLimit	r.pos>r.limit or r.limit>s.len	r.pos>=r.limit or r.limit>s.len
+prefixWidth	w.pos+=4	w.pos+=3
+signedBits	if op==12: ok=ks_writer_i16	if op==13: ok=ks_writer_i16
+rawTable	let raw=kind==2 or mode>=256	let raw=kind==2 or mode>256
+quoteStart	if first: p=num_byte(edit dst:,pos: 0,c: 34)	if not first: p=num_byte(edit dst:,pos: 0,c: 34)
+quoteEnd	if last: p=num_byte(edit dst:,pos: p,c: 34)	if not last: p=num_byte(edit dst:,pos: p,c: 34)
+heldComparison	if view.key==0: return 0	if view.key!=0: return 0
+dimensionModel	v.kind=code-14	v.kind=code-13
+gridStatus	if step.status==5 or step.status==6	if step.status==5 and step.status==6
+gridSize	if step.status==1: return as_u64(step.value)	if step.status==1: return 0
+gridValidity	if strict and (not left or not right)	if strict and (not left and not right)
+registryWire	item.count=text.len-item.first	item.count=0
+admitColor	if answer.status==5: return 8	if answer.status==5: return 0
+projection	let value=ks_style_props_row_projection(table:,data: words.as_slice(),id: 0)	let value=ks_style_props_row_projection(table:,data: words.as_slice(),id: 1)
+movingReference	if color.tag==5:	if color.tag==6:
+validation	checks[i]=as_u64(err)	checks[i]=0
+writeProgress	writer.pos=as_u32(writer.needed)	writer.pos=0

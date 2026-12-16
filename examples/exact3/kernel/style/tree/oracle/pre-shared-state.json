@@ -1,0 +1,9 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "command": "kmutate tree/FILE --root . --jobs 2 --max 40 --run 'python3 -B tree/oracle/run.py retained'",
+  "cases": 120,
+  "detected": 115,
+  "equivalent": 5,
+  "inputs_sha256": "a3fa8d11ac8f3071d41c119e2fcc4db18d97773044ea2ce5693df32d1e63efc8",
+  "records_sha256": "7987e8291842c41bba8d4a23d8216fd24c8b7bfd0c0885f6ffa1a1e88a46f75a"
+}

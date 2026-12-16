@@ -1,4 +1,4 @@
-kmutate: activity.lsrk: 295 possible faults, trying 295; unchanged copy passed in 1 s
+kmutate: activity.lsrk: 295 possible faults, trying 295; unchanged copy passed in 0 s
 kmutate: activity.lsrk: 295 seeded, 293 refused, 0 timed out, 2 SURVIVED
   SURVIVED activity.lsrk:38  `<` -> `<=`   while pos<path.len:
   SURVIVED activity.lsrk:46  `>` -> `>=`   if a>b: return result

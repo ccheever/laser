@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+answer.lsrk	3	1	gv_val(t:, b:, n: doc, key: b"stub")!=0	false	refused	101	if gv_val(t:, b:, n: doc, key: b"stub")!=0: return gv_str(edit p:, edit b:, v: b"stub")
+answer.lsrk	13	1	i!=0	false	refused	76	while i!=0:
+answer.lsrk	17	1	<=	<	SURVIVED	106	if tail!=0 and t[tail+7]<=t[i+7]: link=tail+5
+answer.lsrk	23	1	t[link]==0	false	SURVIVED	116	if t[link]==0: t[list+4]=as_u64(i)
+answer.lsrk	26	1	true	false	SURVIVED	89	return true
+answer.lsrk	39	1	gv_pattern(b:, a:, path:, op: 1)	true	refused	75	if gv_pattern(b:, a:, path:, op: 1):
+answer.lsrk	42	1	and	or	refused	97	else if scope==0 and gv_pattern(b:, a:, path:, op: 2): scope=2
+answer.lsrk	42	1	scope==0 and gv_pattern(b:, a:, path:, op: 2)	false	refused	71	else if scope==0 and gv_pattern(b:, a:, path:, op: 2): scope=2
+answer.lsrk	44	1	scope!=0	false	refused	81	if scope!=0:
+answer.lsrk	56	1	!=	==	refused	73	while pat!=0:
+answer.lsrk	56	1	pat!=0	false	refused	63	while pat!=0:
+answer.lsrk	57	1	gv_pattern(b:, a: t[pat+2], path:, op: scope)	false	refused	95	if gv_pattern(b:, a: t[pat+2], path:, op: scope): let wrote53=gv_node(edit p:, edit t:, parent: patterns, kind: 1, val: t[pat+2])
+answer.lsrk	82	1	doc==0	true	refused	79	if doc==0:
+answer.lsrk	106	1	!=	==	refused	88	if after!=stop:
+answer.lsrk	106	1	after!=stop	false	refused	76	if after!=stop:
+answer.lsrk	111	1	true	false	SURVIVED	93	return true
+answer.lsrk	115	1	false	true	SURVIVED	87	if not dg_utf(s:): return false
+answer.lsrk	117	1	==	!=	refused	84	while i<s.len and p.err==0 and t[19]==0:
+answer.lsrk	118	1	or	and	SURVIVED	100	if s[i]!=76 or not dg_at(s:, i:, v: b"LLP "):
+answer.lsrk	118	1	!=	==	refused	51	if s[i]!=76 or not dg_at(s:, i:, v: b"LLP "):
+answer.lsrk	118	1	not	(removed)	refused	82	if s[i]!=76 or not dg_at(s:, i:, v: b"LLP "):
+answer.lsrk	123	1	==	!=	refused	71	if at>0 and (gv_alnum(x: s[at-1]) or s[at-1]==95): continue
+answer.lsrk	132	1	dg_at(s:, i:, v: b" or ")	false	SURVIVED	79	else if dg_at(s:, i:, v: b" or "): start=i+4
+answer.lsrk	156	1	==	!=	refused	73	if stage==1 and rc==0:
+answer.lsrk	156	1	==	!=	refused	75	if stage==1 and rc==0:
+answer.lsrk	163	1	!=	==	refused	82	if i!=0:
+answer.lsrk	174	1	obj==0	false	refused	79	if obj==0:
+answer.lsrk	174	1	obj==0	true	refused	65	if obj==0:
+answer.lsrk	180	1	gate!=0 and t[flag]==5	false	refused	109	if gate!=0 and t[flag]==5:
+answer.lsrk	180	1	gate!=0 and t[flag]==5	true	refused	81	if gate!=0 and t[flag]==5:
+answer.lsrk	180	1	==	!=	refused	63	if gate!=0 and t[flag]==5:
+answer.lsrk	184	1	not	(removed)	refused	86	if not gv_contains(t:, b:, n: judges, a: judge): let wrote162=gv_node(edit p:, edit t:, parent: judges, kind: 1, val: judge)
+answer.lsrk	191	1	==	!=	refused	101	while d!=0 and p.err==0:
+answer.lsrk	195	1	t[cmd]==1	false	refused	68	if t[cmd]==1: let wrote172=gv_add_check(edit p:, edit t:, edit b:, list:, cmd: t[cmd+2], gate: 0, judge: gv_val(t:, b:, n: q, key: b"id"))
+answer.lsrk	195	1	==	!=	refused	84	if t[cmd]==1: let wrote172=gv_add_check(edit p:, edit t:, edit b:, list:, cmd: t[cmd+2], gate: 0, judge: gv_val(t:, b:, n: q, key: b"id"))
+answer.lsrk	217	1	stage==0 and t[f+12]==0	false	refused	70	if stage==0 and t[f+12]==0:
+answer.lsrk	225	1	stage==1	false	refused	68	if stage==1:
+answer.lsrk	248	1	==	!=	refused	69	if stage==4:
+answer.lsrk	253	1	t[z+7]!=0	false	refused	65	if t[z+7]!=0: let wrote215=gv_copy_tree(edit p:, edit t:, src: as_u32(t[z+7]), parent: as_u32(t[a+8]), key: 0)
+answer.lsrk	254	1	t[f+6]==0	true	refused	75	if t[f+6]==0:

@@ -1,0 +1,182 @@
+fn gm_kind(s: Slice[u8], r: GmSpan, t: Slice[u8]) -> bool:
+	if not gm_starts(s:, r:, t:): return false
+	if r.n==t.len: return true
+	let b=s[r.p+t.len]
+	return b==9 or b==32
+
+fn gm_identify(s: Slice[u8], r: GmSpan) -> u32:
+	if gm_kind(s:, r:, t: b"# cores"): return 1
+	if gm_kind(s:, r:, t: b"# counters"): return 2
+	if gm_kind(s:, r:, t: b"# complete"): return 3
+	if gm_kind(s:, r:, t: b"# block"): return 4
+	if gm_kind(s:, r:, t: b"held"): return 5
+	if gm_kind(s:, r:, t: b"counted"): return 6
+	return 0
+
+@export_abi
+pub fn gm_row(s: Slice[u8]) -> bool:
+	if base_validate(s)!=as_u64(s.len): return false
+	return gm_identify(s:, r: gm_trim(s:, r: gm_span(s)))!=0
+
+fn gm_process(s: Slice[u8], line: GmSpan, c: Slice[GmSpan], n, kind: u32, edit proc: GmProcess) -> GmIssue:
+	if kind==3:
+		if n!=2: return gm_issue(1)
+		proc.done=1
+		return gm_issue(0)
+	if n!=5: return gm_issue(1)
+	if kind==1:
+		let ranked=gm_rank(s:, allowed: c[2], evidence: c[3], held: c[4], core: 0)
+		if ranked.code==1 or ranked.code==2: return ranked
+		if proc.cores.n!=0: return gm_issue(10)
+		proc.cores=line
+	else:
+		let opened=gm_eq(s:, r: c[2], t: b"cycles opened")
+		if not opened and not gm_starts(s:, r: c[2], t: b"cycles none: "): return gm_issue(1)
+		if not gm_eq(s:, r: c[3], t: b"instructions opened") and not gm_starts(s:, r: c[3], t: b"instructions none: "): return gm_issue(1)
+		if not gm_starts(s:, r: c[4], t: b"perf_event_paranoid "): return gm_issue(1)
+		if proc.counters!=0: return gm_issue(11)
+		proc.counters=1
+		if not opened:
+			proc.counters=2
+			proc.why=gm_drop(r: c[2], n: 13)
+	return gm_issue(0)
+
+fn gm_collect(s: Slice[u8], line, trimmed: GmSpan, kind: u32, edit procs: Slice[GmProcess], edit sets: Slice[GmSet], edit bank: Slice[u64]) -> GmIssue:
+	var cells: FixedArray[GmSpan, 27]=fixed_new()
+	var size: u32=7
+	if kind==2 or kind==3: size=10
+	if kind==5: size=4
+	let tab=line.p==trimmed.p and (line.n==size or s[line.p+size]==9)
+	var n: u32=0
+	var first: u32=1
+	if tab:
+		n=gm_split(s:, r: line, sep: 9, edit cells: cells.as_mut_slice())
+	else:
+		n=gm_split(s:, r: gm_drop(r: trimmed, n: size), sep: 0, edit cells: cells.as_mut_slice())
+		first=0
+	let index=gm_uint(s:, r: cells[first], plus: true)
+	var err=gm_issue(0)
+	if index.x<1 or index.x>3:
+		err.code=7
+		err.head=line
+		if tab: err.tab=1
+		return err
+	let i=as_u32(index.x)-1
+	var proc=procs[i]
+	if proc.bad.code!=0: return err
+	if not tab:
+		err.code=1
+	else if proc.done!=0:
+		err.code=9
+	var slot=i*2
+	var shared=kind<=3
+	if not shared:
+		let work=cells[first+1]
+		if gm_eq(s:, r: work, t: b"steady"):
+			slot+=1
+		else if not gm_eq(s:, r: work, t: b"heavy"):
+			err.code=8
+			shared=true
+	if shared:
+		if err.code==0: err=gm_process(s:, line:, c: cells.as_slice(), n:, kind:, edit proc:)
+		if err.code!=0:
+			err.head=line
+			if tab: err.tab=1
+			proc.bad=err
+		procs[i]=proc
+	else:
+		var state=sets[slot]
+		if state.bad.code!=0: return gm_issue(0)
+		if err.code==0:
+			if kind==4:
+				err=gm_block_row(s:, c: cells.as_slice(), n:, slot:, edit bank:)
+			else if kind==5:
+				err=gm_held(s:, c: cells.as_slice(), n:, edit state:)
+			else:
+				err=gm_counted(s:, c: cells.as_slice(), n:, edit state:)
+		if err.code!=0:
+			err.head=line
+			if tab: err.tab=1
+			state.bad=err
+		sets[slot]=state
+	return gm_issue(0)
+
+fn gm_work(s: Slice[u8], proc: GmProcess, state: GmSet, slot: u32, bank: Slice[u64]) -> GmIssue:
+	if proc.bad.code!=0: return proc.bad
+	if state.bad.code!=0: return state.bad
+	if state.held==0: return gm_issue(12)
+	if state.held==2: return gm_reason(code: 13, part: state.why)
+	if state.held==3: return gm_issue(14)
+	if state.counted==0: return gm_issue(15)
+	if state.counted==2: return gm_reason(code: 16, part: state.none)
+	if proc.counters==0: return gm_issue(17)
+	if proc.counters==2: return gm_reason(code: 18, part: proc.why)
+	if state.blocks!=as_u64(GM_BLOCKS) or state.frames!=as_u64(GM_FRAMES):
+		return gm_detail(code: 20, a: state.blocks, b: state.frames, c: 0, e: 0)
+	let core=state.core
+	let a=gm_joined(bank:, slot:, which: 0, core:, given: state.ours)
+	if a.code!=0: return a
+	let b=gm_joined(bank:, slot:, which: 1, core:, given: state.theirs)
+	if b.code!=0: return b
+	if proc.cores.n==0: return gm_detail(code: 19, a: core, b: 0, c: 0, e: 0)
+	var c: FixedArray[GmSpan, 5]=fixed_new()
+	let n=gm_split(s:, r: proc.cores, sep: 9, edit cells: c.as_mut_slice())
+	let rank=gm_rank(s:, allowed: c[2], evidence: c[3], held: c[4], core:)
+	if rank.code!=0: return rank
+	if proc.done==0: return gm_issue(28)
+	return gm_issue(0)
+
+// Six tuples (reason length, whole, half, whole, half, core). Concatenate
+// reasons without separators so embedded characters survive the ABI.
+@export_abi
+pub fn gm_evidence(s: Slice[u8], edit words: Slice[u64], edit d: Slice[u8]) -> u32:
+	facets fuel
+	if words.len<36 or base_validate(s)!=as_u64(s.len): return GM_SHORT
+	return gm_assess(s:, framed: false, edit words:, edit d:)
+
+// Evidence::row takes one str. Embedded newlines belong to that argument.
+// The host concatenates length-prefixed UTF-8 loans, never synthetic lines.
+@export_abi
+pub fn gm_evidence_rows(s: Slice[u8], edit words: Slice[u64], edit d: Slice[u8]) -> u32:
+	requires words.len>=36
+	return gm_assess(s:, framed: true, edit words:, edit d:)
+
+fn gm_assess(s: Slice[u8], framed: bool, edit words: Slice[u64], edit d: Slice[u8]) -> u32:
+	facets fuel
+	var processes: FixedArray[GmProcess, 3]=fixed_new()
+	var sets: FixedArray[GmSet, 6]=fixed_new()
+	var bank: FixedArray[u64, 1740]=fixed_new()
+	var next: u32=0
+	var stray=gm_issue(0)
+	while next<s.len:
+		var line=GmSpan(p: 0, n: 0)
+		if framed:
+			if s.len-next<4: return GM_SHORT
+			let n=s.read_u32_le(next)
+			next+=4
+			if n>s.len-next or base_validate(s.tail(next).take(n))!=as_u64(n): return GM_SHORT
+			line=GmSpan(p: next, n:)
+			next+=n
+		else:
+			line=gm_line(s:, edit next:)
+		let trimmed=gm_trim(s:, r: line)
+		let kind=gm_identify(s:, r: trimmed)
+		if kind==0: continue
+		stray=gm_collect(s:, line:, trimmed:, kind:, edit procs: processes.as_mut_slice(), edit sets: sets.as_mut_slice(), edit bank: bank.as_mut_slice())
+		if stray.code!=0: break
+	var cursor: u32=0
+	for i in 0..<6:
+		var issue=stray
+		let state=sets[i]
+		if issue.code==0: issue=gm_work(s:, proc: processes[i/2], state:, slot: i, bank: bank.as_slice())
+		let p=i*6
+		let n=gm_describe(s:, issue:, edit d: d.tail_mut(cursor))
+		if n==GM_SHORT: return GM_SHORT
+		words[p]=as_u64(n)
+		words[p+1]=state.ours.whole
+		words[p+2]=as_u64(state.ours.half)
+		words[p+3]=state.theirs.whole
+		words[p+4]=as_u64(state.theirs.half)
+		words[p+5]=state.core
+		cursor+=n
+	return cursor

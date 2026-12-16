@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+hourly_workers.lsrk	23	1	<=	<	refused	0	return start<=as_u64(text.len) and count<=as_u64(text.len)-start
+hourly_workers.lsrk	23	1	<=	<	refused	0	return start<=as_u64(text.len) and count<=as_u64(text.len)-start
+hourly_workers.lsrk	23	1	and	or	refused	0	return start<=as_u64(text.len) and count<=as_u64(text.len)-start
+hourly_workers.lsrk	31	1	>	>=	refused	0	if s.len>0:
+hourly_workers.lsrk	31	1	s.len>0	true	refused	0	if s.len>0:
+hourly_workers.lsrk	32	1	s[0]==43	true	refused	0	if s[0]==43: first=1
+hourly_workers.lsrk	35	1	<	<=	refused	0	for i in first..<s.len:
+hourly_workers.lsrk	37	1	<	<=	refused	0	if c<48 or c>57: return 0
+hourly_workers.lsrk	37	1	>	>=	refused	0	if c<48 or c>57: return 0
+hourly_workers.lsrk	39	1	>	>=	refused	0	if n>1844674407370955161 or (n==1844674407370955161 and d>5): return 0
+hourly_workers.lsrk	39	1	>	>=	refused	0	if n>1844674407370955161 or (n==1844674407370955161 and d>5): return 0
+hourly_workers.lsrk	39	1	n>1844674407370955161 or (n==1844674407370955161 and d>5)	false	refused	0	if n>1844674407370955161 or (n==1844674407370955161 and d>5): return 0
+hourly_workers.lsrk	46	1	write	false	refused	0	if write:
+hourly_workers.lsrk	57	1	slot==3	true	refused	0	if slot==3:
+hourly_workers.lsrk	62	1	==	!=	refused	0	if slot==0: at=lo_workers_put(src: b"EXACT_HOURLY_WORKERS", edit m:, at: 0, write:)
+hourly_workers.lsrk	63	1	==	!=	refused	0	if slot==1: at=lo_workers_put(src: b"EXACT_HOURLY_TEST_THREADS", edit m:, at: 0, write:)
+hourly_workers.lsrk	65	1	kind==1	false	refused	0	if kind==1: return lo_workers_put(src: b" needs a positive integer", edit m:, at:, write:)
+hourly_workers.lsrk	72	1	n>message.len	true	refused	0	if n>message.len: return LO_WORKERS_TOP|LO_WORKERS_LONG|as_u64(n)
+hourly_workers.lsrk	86	1	<	<=	refused	0	for i in 0..<4:
+hourly_workers.lsrk	87	1	kinds[i]>2	false	refused	0	if kinds[i]>2: return LO_WORKERS_BAD
+hourly_workers.lsrk	88	1	==	!=	refused	0	if kinds[i]==2 or (kinds[i]==1 and i<3):
+hourly_workers.lsrk	88	1	kinds[i]==2 or (kinds[i]==1 and i<3)	true	refused	0	if kinds[i]==2 or (kinds[i]==1 and i<3):
+hourly_workers.lsrk	88	1	kinds[i]==2 or (kinds[i]==1 and i<3)	false	refused	0	if kinds[i]==2 or (kinds[i]==1 and i<3):
+hourly_workers.lsrk	89	1	not lo_workers_fits(text:, word: values[i])	true	refused	0	if not lo_workers_fits(text:, word: values[i]): return LO_WORKERS_BAD
+hourly_workers.lsrk	89	1	not lo_workers_fits(text:, word: values[i])	false	refused	0	if not lo_workers_fits(text:, word: values[i]): return LO_WORKERS_BAD
+hourly_workers.lsrk	90	1	==	!=	refused	0	if kinds[3]==1 and values[3]==0: return LO_WORKERS_BAD
+hourly_workers.lsrk	90	1	and	or	refused	0	if kinds[3]==1 and values[3]==0: return LO_WORKERS_BAD
+hourly_workers.lsrk	90	1	kinds[3]==1 and values[3]==0	false	refused	0	if kinds[3]==1 and values[3]==0: return LO_WORKERS_BAD
+hourly_workers.lsrk	95	1	k==1 and kinds[1]!=0	false	refused	0	if k==1 and kinds[1]!=0: slot=1
+hourly_workers.lsrk	95	1	!=	==	refused	0	if k==1 and kinds[1]!=0: slot=1
+hourly_workers.lsrk	96	1	!=	==	refused	0	if k==1 and kinds[1]==0 and kinds[2]!=0: slot=2
+hourly_workers.lsrk	96	1	and	or	refused	0	if k==1 and kinds[1]==0 and kinds[2]!=0: slot=2
+hourly_workers.lsrk	96	1	and	or	refused	0	if k==1 and kinds[1]==0 and kinds[2]!=0: slot=2
+hourly_workers.lsrk	96	1	k==1 and kinds[1]==0 and kinds[2]!=0	true	refused	0	if k==1 and kinds[1]==0 and kinds[2]!=0: slot=2
+hourly_workers.lsrk	97	1	and	or	refused	0	if slot==3 and kinds[3]==0: return LO_WORKERS_ASK
+hourly_workers.lsrk	97	1	==	!=	refused	0	if slot==3 and kinds[3]==0: return LO_WORKERS_ASK
+hourly_workers.lsrk	97	1	slot==3 and kinds[3]==0	false	refused	0	if slot==3 and kinds[3]==0: return LO_WORKERS_ASK
+hourly_workers.lsrk	98	1	kinds[slot]==2	false	refused	0	if kinds[slot]==2: return lo_workers_refuse(slot:, kind: 2, text:, span: values[slot], edit message:)
+hourly_workers.lsrk	103	1	==	!=	refused	0	if v==0: return lo_workers_refuse(slot:, kind: 1, text:, span: 0, edit message:)
+hourly_workers.lsrk	103	1	v==0	false	refused	0	if v==0: return lo_workers_refuse(slot:, kind: 1, text:, span: 0, edit message:)

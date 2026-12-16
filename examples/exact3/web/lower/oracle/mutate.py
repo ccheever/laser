@@ -1,6 +1,6 @@
 """Run each mutant against the corresponding slice of the committed replay."""
 from pathlib import Path
-import csv, hashlib, json, os, subprocess, shutil, sys
+import csv, hashlib, json, os, re, subprocess, shutil, sys
 from replay import replay_vectors
 from stage import stage_k
 
@@ -66,17 +66,32 @@ def test_source(target):
         tests+='\n'+p.read_text()
     prefix='pub fn test_web_lower_'
     selected=[prefix+x for x in tests.split(prefix)[1:] if any(x.startswith(label) for label in labels)]
+    if target=="expr_calls": selected.append(Path("oracle/unknown.lsrk").read_text())
     assert selected
     if 'body' in labels: selected.insert(0,Path('oracle/body_test.lsrk').read_text())
     return '\n'+'\n'.join(selected).expandtabs(2)
 
 
 def fingerprint(target):
-    digest=hashlib.sha256(Path(target+'.lsrk').read_bytes())
-    if target=='expr_calls':
-        digest.update(Path('oracle/roster.tsv').read_bytes())
-    digest.update(test_source(target).encode())
+    digest=hashlib.sha256()
+    def add(key,data):
+        digest.update(key.encode()+b"\0"+hashlib.sha256(data).digest())
+    add("compiler",os.environ["K_PIN"].encode())
+    add("selected tests and Rust answers",test_source(target).encode())
+    scripts=["mutate","replay","bodies","extra","stage","mutations"]
+    paths=[Path("oracle",s+".py") for s in scripts]
+    paths.extend(map(Path,["order","../types.lsrk","../shared/file_map.lsrk",*groups(target)]))
+    paths.extend(sorted(Path("vendor/base").rglob("*.lsrk")))
+    if target=="expr_calls": paths.append(Path("oracle/roster.tsv"))
+    for p in paths: add(str(p),p.read_bytes())
     return digest.hexdigest()
+
+
+def fast_entry(tests):
+    names=re.findall(r"(?m)^pub fn (test_\w+)\(",tests)
+    assert names
+    return ("\npub fn web_lower_fast() -> u32:\n  facets fuel\n"+
+            "".join(f"  if not {n}(): return 1\n" for n in names)+"  return 0\n")
 
 
 def sweep(work, target):
@@ -89,13 +104,17 @@ def sweep(work, target):
     assert impl in staged
     (folder/'head').write_text(staged.split(impl)[0])
     shutil.copy(src,folder)
-    (folder/'tail').write_text(test_source(target))
-    command=f'''ulimit -t 30; (cat head; sed '/^from /d' {src} | expand -t2; cat tail) > trial.lsrk && "$LASER" test trial.lsrk --json'''
+    tests=test_source(target)
+    (folder/'tail').write_text(tests)
+    (folder/'fast').write_text(fast_entry(tests))
+    join=f"(cat head; sed '/^from /d' {src} | expand -t2; cat tail) > trial.lsrk"
+    quick=join+' && cat fast >> trial.lsrk && "$LASER" run trial.lsrk --entry web_lower_fast > answer && grep -qx 0 answer'
+    command=join+' && "$LASER" test trial.lsrk --json'
     result=report(target)
     fresh=folder/'results.tsv'
     if fresh.exists(): fresh.unlink()
     subprocess.run(['kmutate',str(folder/src),'--root',str(folder),'--max',str(limit(target)),
-                    '--run',command,'--out',str(fresh)])
+                    '--jobs','1','--fast',quick,'--run',command,'--out',str(fresh)])
     assert fresh.is_file(),target
     shutil.copyfile(fresh,result)
 
@@ -121,7 +140,7 @@ def summary(work,rerun):
     for name in files:
         signature=fingerprint(name)
         old=previous.get(name,{})
-        current=old.get('input_sha256')==signature and report(name).is_file()
+        current=old.get('reuse_sha256',old.get('input_sha256'))==signature and report(name).is_file()
         if current:
             current=old.get('report_sha256')==hashlib.sha256(report(name).read_bytes()).hexdigest()
         if not current:
@@ -140,6 +159,10 @@ def summary(work,rerun):
                      'report_sha256':hashlib.sha256(report(name).read_bytes()).hexdigest(),
                      'refused':sum(r[5]=='refused' for r in rows),
                      'equivalent':sum(r[5]=='SURVIVED' and tuple(r[:5]) in reasons for r in rows),'report':str(report(name))}
+        if current and 'reuse_sha256' in old:
+            # Explicit one-time retention, never update a historical guard.
+            assert old['retained_at_pin']==os.environ['K_PIN']
+            audit[name].update({k:old[k] for k in ('input_sha256','reuse_sha256','retained_at_pin')})
         if rerun and not current: path.write_text(json.dumps(previous|audit,indent=2)+'\n')
     if rerun: path.write_text(json.dumps(audit,indent=2)+'\n')
     assert not unclassified,unclassified

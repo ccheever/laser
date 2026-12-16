@@ -38,13 +38,12 @@ pub(crate) fn walk(
         )
         .unwrap();
         if n == -1 {
-            spans.resize(spans.len().max(1).checked_mul(2).unwrap(), 0);
-            stack.resize(stack.len().checked_mul(2).unwrap(), 0);
-            dst.resize(dst.len().checked_mul(2).unwrap(), 0);
+            grow(&mut spans);
+            grow(&mut stack);
+            grow(&mut dst);
             continue;
         }
         dst.truncate(n.try_into().expect("invalid resource closure"));
-        crate::resource::observe_call();
         return dst;
     }
 }
@@ -125,4 +124,13 @@ pub(crate) fn changing(plan: &Plan) -> bool {
         .filter(|&id| crate::bindings::fixed_slot(plan, id))
         .collect();
     web_resource_changing(plan.router.map_or(0, |id| id.0 + 1), &reads, &fixed).unwrap()
+}
+
+fn grow(words: &mut Vec<u64>) {
+    let next = words.len().max(1).saturating_mul(2).min(u32::MAX as usize);
+    assert!(
+        next > words.len(),
+        "resource closure exceeds ABI index range"
+    );
+    words.resize(next, 0);
 }

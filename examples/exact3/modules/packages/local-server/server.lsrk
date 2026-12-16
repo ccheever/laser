@@ -2,14 +2,14 @@
 // A refused ordinary listener has already spent its session id. An
 // unpublished OAuth listener consumes no id and must be joined.
 @export_abi
-pub fn ls_native(edit state: Slice[u64], op: u32, regular, oauth: u64) -> u64:
+pub fn ls_native(edit state: Slice[u64], op: u32, regular, oauth: u64, wrap: bool) -> u64:
 	if op==0: return state[0]
 	if op==1: return regular+oauth
 	if op==2:
-		if state[1]>18446744073708551614: return 0
-		return 1000001+state[1]
-	if state[1]==18446744073709551615: return 0
-	state[1]+=1
+		if not wrap and state[1]>18446744073708551614: return 0
+		return 1000001+%state[1]
+	if not wrap and state[1]==18446744073709551615: return 0
+	state[1]=state[1]+%1
 	return state[1]
 
 // Operations 1 TCP, 2 close, 3 OAuth. Execute returns one effect.

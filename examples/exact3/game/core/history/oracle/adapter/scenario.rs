@@ -12,6 +12,8 @@ pub fn adapter_scenario() {
         assert!(result.contains(&action));
         println!("{} {:?} {:?}", result.len(), &result[..17], &result[result.len()-12..]);
     }
+    assert!(matches!(Sim::new::<RejectedBake>((), 0, Identity::default()),
+                     Err(SimError::InitialContent(_))));
     let mut scalar = Sim::new::<Scalar>(false, 0, Identity::default()).unwrap();
     scalar.set_args(true);
     let mut loaded = Sim::load::<Scalar>(&scalar.save()).unwrap();
@@ -83,4 +85,15 @@ impl Game for Scalar {
     fn registration() -> Registration { Registration::new() }
     fn setup(_: &mut World, _: &bool) {}
     fn tick(_: &mut World, _: &Input, value: &bool) { assert!(*value); }
+}
+
+struct RejectedBake;
+impl Game for RejectedBake {
+    type Args = ();
+    fn registration() -> Registration { Registration::new() }
+    fn look_bake() -> Result<Option<exact_game_core::authoring::LookBake>, data::refusal::Fragment> {
+        Err(data::refusal::Fragment::new("rejected".into(), "E0752", vec![]))
+    }
+    fn setup(_: &mut World, _: &()) {}
+    fn tick(_: &mut World, _: &Input, _: &()) {}
 }

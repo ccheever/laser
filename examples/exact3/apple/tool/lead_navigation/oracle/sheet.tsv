@@ -1,0 +1,94 @@
+sdk	xcrun	--sdk	iphonesimulator	--show-sdk-path
+swift	0	swiftc	-parse-as-library	-sdk	@SDK	-target	arm64-apple-ios17.0-simulator	-swift-version	5	-D	NAVIGATION	-module-name	ModalBoundsProbe	bounds/AnimHelpers.swift	bounds/DepartingMethods.swift	bounds/Navigation.swift	bounds/ModalPresent.swift	bounds/SceneContent.swift	bounds/Harness.swift	-o	bounds/ModalBoundsProbe-control.app/ModalBoundsProbe
+sign	/usr/bin/codesign	--force	--sign	-	bounds/ModalBoundsProbe-control.app
+sdk	xcrun	--sdk	iphonesimulator	--show-sdk-path
+swift	1	swiftc	-parse-as-library	-sdk	@SDK	-target	arm64-apple-ios17.0-simulator	-swift-version	5	-D	NAVIGATION	-module-name	ModalBoundsProbe	bounds/AnimHelpers.swift	bounds/DepartingMethods.swift	bounds/Navigation.swift	bounds/ModalPresent.swift	bounds/SceneContent.swift	bounds/CollapseSeed.swift	-o	bounds/ModalBoundsProbe-gap-seed.app/ModalBoundsProbe
+sign	/usr/bin/codesign	--force	--sign	-	bounds/ModalBoundsProbe-gap-seed.app
+sdk	xcrun	--sdk	iphonesimulator	--show-sdk-path
+swift	2	swiftc	-parse-as-library	-sdk	@SDK	-target	arm64-apple-ios17.0-simulator	-swift-version	5	-D	NAVIGATION	-module-name	ModalBoundsProbe	bounds/AnimHelpers.swift	bounds/DepartingMethods.swift	bounds/Navigation.swift	bounds/ModalPresent.swift	bounds/SceneContent.swift	bounds/CollapseSeed.swift	-o	bounds/ModalBoundsProbe-flat-seed.app/ModalBoundsProbe
+sign	/usr/bin/codesign	--force	--sign	-	bounds/ModalBoundsProbe-flat-seed.app
+sdk	xcrun	--sdk	iphonesimulator	--show-sdk-path
+swift	3	swiftc	-parse-as-library	-sdk	@SDK	-target	arm64-apple-ios17.0-simulator	-swift-version	5	-D	NAVIGATION	-module-name	ModalBoundsProbe	bounds/AnimHelpers.swift	bounds/DepartingMethods.swift	bounds/Navigation.swift	bounds/ModalPresent.swift	bounds/SceneContent.swift	bounds/CollapseSeed.swift	-o	bounds/ModalBoundsProbe-merge-seed.app/ModalBoundsProbe
+sign	/usr/bin/codesign	--force	--sign	-	bounds/ModalBoundsProbe-merge-seed.app
+sdk	xcrun	--sdk	iphonesimulator	--show-sdk-path
+swift	4	swiftc	-parse-as-library	-sdk	@SDK	-target	arm64-apple-ios17.0-simulator	-swift-version	5	-D	NAVIGATION	-module-name	ModalBoundsProbe	bounds/AnimHelpers.swift	bounds/DepartingMethods.swift	bounds/Navigation.swift	bounds/ModalPresent.swift	bounds/SceneContent.swift	bounds/CollapseSeed.swift	-o	bounds/ModalBoundsProbe-late-seed.app/ModalBoundsProbe
+sign	/usr/bin/codesign	--force	--sign	-	bounds/ModalBoundsProbe-late-seed.app
+sdk	xcrun	--sdk	iphonesimulator	--show-sdk-path
+swift	5	swiftc	-parse-as-library	-sdk	@SDK	-target	arm64-apple-ios17.0-simulator	-swift-version	5	-D	NAVIGATION	-module-name	ModalBoundsProbe	bounds/AnimHelpers.swift	bounds/DepartingMethods.swift	bounds/NavigationSeed.swift	bounds/ModalPresent.swift	bounds/SceneContent.swift	bounds/Harness.swift	-o	bounds/ModalBoundsProbe-present-seed.app/ModalBoundsProbe
+sign	/usr/bin/codesign	--force	--sign	-	bounds/ModalBoundsProbe-present-seed.app
+sdk	xcrun	--sdk	iphonesimulator	--show-sdk-path
+swift	6	swiftc	-parse-as-library	-sdk	@SDK	-target	arm64-apple-ios17.0-simulator	-swift-version	5	-D	NAVIGATION	-module-name	ModalBoundsProbe	bounds/AnimHelpers.swift	bounds/DepartingMethods.swift	bounds/Navigation.swift	bounds/ModalPresent.swift	bounds/SceneContentSeed.swift	bounds/Harness.swift	-o	bounds/ModalBoundsProbe-layout-seed.app/ModalBoundsProbe
+sign	/usr/bin/codesign	--force	--sign	-	bounds/ModalBoundsProbe-layout-seed.app
+sdk	xcrun	--sdk	iphonesimulator	--show-sdk-path
+swift	7	swiftc	-parse-as-library	-sdk	@SDK	-target	arm64-apple-ios17.0-simulator	-swift-version	5	-D	NAVIGATION	-module-name	ModalBoundsProbe	bounds/AnimHelpers.swift	bounds/DepartingMethods.swift	bounds/PushSeed.swift	bounds/ModalPresent.swift	bounds/SceneContent.swift	bounds/Harness.swift	-o	bounds/ModalBoundsProbe-push-seed.app/ModalBoundsProbe
+sign	/usr/bin/codesign	--force	--sign	-	bounds/ModalBoundsProbe-push-seed.app
+sdk	xcrun	--sdk	iphonesimulator	--show-sdk-path
+swift	8	swiftc	-parse-as-library	-sdk	@SDK	-target	arm64-apple-ios17.0-simulator	-swift-version	5	-D	NAVIGATION	-module-name	ModalBoundsProbe	bounds/AnimHelpers.swift	bounds/DepartingMethods.swift	bounds/PopSeed.swift	bounds/ModalPresent.swift	bounds/SceneContent.swift	bounds/Harness.swift	-o	bounds/ModalBoundsProbe-pop-seed.app/ModalBoundsProbe
+sign	/usr/bin/codesign	--force	--sign	-	bounds/ModalBoundsProbe-pop-seed.app
+sdk	xcrun	--sdk	iphonesimulator	--show-sdk-path
+swift	9	swiftc	-parse-as-library	-sdk	@SDK	-target	arm64-apple-ios17.0-simulator	-swift-version	5	-D	NAVIGATION	-module-name	ModalBoundsProbe	bounds/AnimHelpers.swift	bounds/DepartingMethods.swift	bounds/SwipeSeed.swift	bounds/ModalPresent.swift	bounds/SceneContent.swift	bounds/Harness.swift	-o	bounds/ModalBoundsProbe-swipe-seed.app/ModalBoundsProbe
+sign	/usr/bin/codesign	--force	--sign	-	bounds/ModalBoundsProbe-swipe-seed.app
+sdk	xcrun	--sdk	iphonesimulator	--show-sdk-path
+swift	10	swiftc	-parse-as-library	-sdk	@SDK	-target	arm64-apple-ios17.0-simulator	-swift-version	5	-D	NAVIGATION	-module-name	ModalBoundsProbe	bounds/AnimHelpers.swift	bounds/DepartingMethods.swift	bounds/InteractiveSeed.swift	bounds/ModalPresent.swift	bounds/SceneContent.swift	bounds/Harness.swift	-o	bounds/ModalBoundsProbe-interactive-seed.app/ModalBoundsProbe
+sign	/usr/bin/codesign	--force	--sign	-	bounds/ModalBoundsProbe-interactive-seed.app
+sdk	xcrun	--sdk	iphonesimulator	--show-sdk-path
+swift	11	swiftc	-parse-as-library	-sdk	@SDK	-target	arm64-apple-ios17.0-simulator	-swift-version	5	-D	NAVIGATION	-module-name	ModalBoundsProbe	bounds/AnimHelpers.swift	bounds/DepartingMethods.swift	bounds/Navigation.swift	bounds/ModalAnimSeed.swift	bounds/SceneContent.swift	bounds/Harness.swift	-o	bounds/ModalBoundsProbe-modal-anim-seed.app/ModalBoundsProbe
+sign	/usr/bin/codesign	--force	--sign	-	bounds/ModalBoundsProbe-modal-anim-seed.app
+sdk	xcrun	--sdk	iphonesimulator	--show-sdk-path
+swift	12	swiftc	-parse-as-library	-sdk	@SDK	-target	arm64-apple-ios17.0-simulator	-swift-version	5	-D	NAVIGATION	-module-name	ModalBoundsProbe	bounds/AnimHelpers.swift	bounds/DepartingMethods.swift	bounds/PostLiftSeed.swift	bounds/ModalPresent.swift	bounds/SceneContent.swift	bounds/Harness.swift	-o	bounds/ModalBoundsProbe-post-lift-seed.app/ModalBoundsProbe
+sign	/usr/bin/codesign	--force	--sign	-	bounds/ModalBoundsProbe-post-lift-seed.app
+request	org.exact.modal-bounds-probe.control	modal-sheet-bounds.json	--only=collapse
+request	org.exact.modal-bounds-probe.gap-seed	modal-sheet-bounds.json	--only=collapse
+request	org.exact.modal-bounds-probe.flat-seed	modal-sheet-bounds.json	--only=collapse
+request	org.exact.modal-bounds-probe.merge-seed	modal-sheet-bounds.json	--only=collapse
+request	org.exact.modal-bounds-probe.late-seed	modal-sheet-bounds.json	--only=collapse
+request	org.exact.modal-bounds-probe.control	modal-sheet-bounds.json	--only=push
+request	org.exact.modal-bounds-probe.push-seed	modal-sheet-bounds.json	--only=push
+request	org.exact.modal-bounds-probe.control	modal-sheet-bounds.json	--only=sheet_drag
+request	org.exact.modal-bounds-probe.control	modal-sheet-bounds.json	--only=interactive
+request	org.exact.modal-bounds-probe.interactive-seed	modal-sheet-bounds.json	--only=interactive
+request	org.exact.modal-bounds-probe.post-lift-seed	modal-sheet-bounds.json	--only=interactive
+request	org.exact.modal-bounds-probe.control	modal-sheet-bounds.json	--only=pop
+request	org.exact.modal-bounds-probe.push-seed	modal-sheet-bounds.json	--only=pop
+request	org.exact.modal-bounds-probe.pop-seed	modal-sheet-bounds.json	--only=pop
+request	org.exact.modal-bounds-probe.swipe-seed	modal-sheet-bounds.json	--only=pop
+request	org.exact.modal-bounds-probe.control	modal-sheet-bounds.json
+request	org.exact.modal-bounds-probe.present-seed	modal-sheet-bounds.json	--only=present
+request	org.exact.modal-bounds-probe.layout-seed	modal-sheet-bounds.json	--only=detent_layout
+request	org.exact.modal-bounds-probe.modal-anim-seed	modal-sheet-bounds.json	--only=animated_modal
+sdk	xcrun	--sdk	iphonesimulator	--show-sdk-path
+swift	13	swiftc	-sdk	@SDK	-target	arm64-apple-ios17.0-simulator	-swift-version	6	-warnings-as-errors	-module-name	Probe	./target/modal-present/41/AnimHelpers-control.swift	./target/modal-present/41/ModalPresent-control.swift	./apple/tool/tests/navigation/ModalPresentProbe.swift	-o	./target/modal-present/41/ModalProbe-control.app/ModalProbe
+sign	/usr/bin/codesign	--force	--sign	-	./target/modal-present/41/ModalProbe-control.app
+request	org.exact.modal-probe.control	modal-present.json
+sdk	xcrun	--sdk	iphonesimulator	--show-sdk-path
+swift	14	swiftc	-sdk	@SDK	-target	arm64-apple-ios17.0-simulator	-swift-version	6	-warnings-as-errors	-module-name	Probe	./target/modal-present/41/AnimHelpers-commits-declined.swift	./target/modal-present/41/ModalPresent-commits-declined.swift	./apple/tool/tests/navigation/ModalPresentProbe.swift	-o	./target/modal-present/41/ModalProbe-commits-declined.app/ModalProbe
+sign	/usr/bin/codesign	--force	--sign	-	./target/modal-present/41/ModalProbe-commits-declined.app
+request	org.exact.modal-probe.commits-declined	modal-present.json
+sdk	xcrun	--sdk	iphonesimulator	--show-sdk-path
+swift	15	swiftc	-sdk	@SDK	-target	arm64-apple-ios17.0-simulator	-swift-version	6	-warnings-as-errors	-module-name	Probe	./target/modal-present/41/AnimHelpers-never-retries.swift	./target/modal-present/41/ModalPresent-never-retries.swift	./apple/tool/tests/navigation/ModalPresentProbe.swift	-o	./target/modal-present/41/ModalProbe-never-retries.app/ModalProbe
+sign	/usr/bin/codesign	--force	--sign	-	./target/modal-present/41/ModalProbe-never-retries.app
+request	org.exact.modal-probe.never-retries	modal-present.json
+sdk	xcrun	--sdk	iphonesimulator	--show-sdk-path
+swift	16	swiftc	-sdk	@SDK	-target	arm64-apple-ios17.0-simulator	-swift-version	6	-warnings-as-errors	-module-name	Probe	./target/modal-chain/41/AnimHelpers-control.swift	./target/modal-chain/41/ModalPresent-control.swift	./apple/tool/tests/navigation/ModalChainProbe.swift	-o	./target/modal-chain/41/ModalProbe-control.app/ModalProbe
+sign	/usr/bin/codesign	--force	--sign	-	./target/modal-chain/41/ModalProbe-control.app
+request	org.exact.modal-probe.control	modal-chain.json
+sdk	xcrun	--sdk	iphonesimulator	--show-sdk-path
+swift	17	swiftc	-sdk	@SDK	-target	arm64-apple-ios17.0-simulator	-swift-version	6	-warnings-as-errors	-module-name	Probe	./target/modal-chain/41/AnimHelpers-chain-loses-fullscreen-window.swift	./target/modal-chain/41/ModalPresent-chain-loses-fullscreen-window.swift	./apple/tool/tests/navigation/ModalChainProbe.swift	-o	./target/modal-chain/41/ModalProbe-chain-loses-fullscreen-window.app/ModalProbe
+sign	/usr/bin/codesign	--force	--sign	-	./target/modal-chain/41/ModalProbe-chain-loses-fullscreen-window.app
+request	org.exact.modal-probe.chain-loses-fullscreen-window	modal-chain.json
+sdk	xcrun	--sdk	iphonesimulator	--show-sdk-path
+swift	18	swiftc	-sdk	@SDK	-target	arm64-apple-ios17.0-simulator	-swift-version	6	-warnings-as-errors	-module-name	Probe	./target/modal-chain/41/AnimHelpers-chain-records-declined.swift	./target/modal-chain/41/ModalPresent-chain-records-declined.swift	./apple/tool/tests/navigation/ModalChainProbe.swift	-o	./target/modal-chain/41/ModalProbe-chain-records-declined.app/ModalProbe
+sign	/usr/bin/codesign	--force	--sign	-	./target/modal-chain/41/ModalProbe-chain-records-declined.app
+request	org.exact.modal-probe.chain-records-declined	modal-chain.json
+sdk	xcrun	--sdk	iphonesimulator	--show-sdk-path
+swift	19	swiftc	-sdk	@SDK	-target	arm64-apple-ios17.0-simulator	-swift-version	6	-warnings-as-errors	-module-name	Probe	./target/modal-chain/41/AnimHelpers-chain-no-reconcile.swift	./target/modal-chain/41/ModalPresent-chain-no-reconcile.swift	./apple/tool/tests/navigation/ModalChainProbe.swift	-o	./target/modal-chain/41/ModalProbe-chain-no-reconcile.app/ModalProbe
+sign	/usr/bin/codesign	--force	--sign	-	./target/modal-chain/41/ModalProbe-chain-no-reconcile.app
+request	org.exact.modal-probe.chain-no-reconcile	modal-chain.json
+sdk	xcrun	--sdk	iphonesimulator	--show-sdk-path
+swift	20	swiftc	-sdk	@SDK	-target	arm64-apple-ios17.0-simulator	-swift-version	6	-warnings-as-errors	-module-name	Probe	./target/modal-chain/41/AnimHelpers-chain-retire-dismisses-presented.swift	./target/modal-chain/41/ModalPresent-chain-retire-dismisses-presented.swift	./apple/tool/tests/navigation/ModalChainProbe.swift	-o	./target/modal-chain/41/ModalProbe-chain-retire-dismisses-presented.app/ModalProbe
+sign	/usr/bin/codesign	--force	--sign	-	./target/modal-chain/41/ModalProbe-chain-retire-dismisses-presented.app
+request	org.exact.modal-probe.chain-retire-dismisses-presented	modal-chain.json
+sdk	xcrun	--sdk	iphonesimulator	--show-sdk-path
+swift	21	swiftc	-sdk	@SDK	-target	arm64-apple-ios17.0-simulator	-swift-version	6	-warnings-as-errors	-module-name	Probe	./target/modal-chain/41/AnimHelpers-chain-unrecorded-not-waiting.swift	./target/modal-chain/41/ModalPresent-chain-unrecorded-not-waiting.swift	./apple/tool/tests/navigation/ModalChainProbe.swift	-o	./target/modal-chain/41/ModalProbe-chain-unrecorded-not-waiting.app/ModalProbe
+sign	/usr/bin/codesign	--force	--sign	-	./target/modal-chain/41/ModalProbe-chain-unrecorded-not-waiting.app
+request	org.exact.modal-probe.chain-unrecorded-not-waiting	modal-chain.json

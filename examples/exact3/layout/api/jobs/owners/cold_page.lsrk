@@ -1,0 +1,68 @@
+// The staging format is the wire image emitted by la_cold_stage.
+// Observation and bookmark streams can be truncated independently.
+record LaJobStagedRow:
+	parent: u64
+	parent_run: u64
+	child: u64
+	child_run: u64
+	fragment_space: u64
+	solvers: u64
+	flags: u64
+	sizes: u64
+
+record LaJobStagedMark:
+	node: u64
+	fragment: u64
+	serial: u64
+
+owner LaJobColdPage:
+	records: Arena[LaJobStagedRow]=arena_new(0)
+	marks: Arena[LaJobStagedMark]=arena_new(0)
+	used: u32=0
+	cursor: u32=0
+	width: u32=0
+
+	fn la_jobs_cold_append(row: Slice[u64]) -> u32:
+		if used>=4096 or cursor!=0: return 0
+		if width!=0 and row.len!=width: return 0
+		if row.len==8:
+			let r=LaJobStagedRow(parent: row[0], parent_run: row[1], child: row[2], child_run: row[3], fragment_space: row[4], solvers: row[5], flags: row[6], sizes: row[7])
+			if used<records.len:
+				records[used]=r
+			else:
+				if not records.push(r): return 0
+		else:
+			if row.len!=3: return 0
+			let m=LaJobStagedMark(node: row[0], fragment: row[1], serial: row[2])
+			if used<marks.len:
+				marks[used]=m
+			else:
+				if not marks.push(m): return 0
+		width=row.len
+		used=used+1
+		return used
+
+	fn la_jobs_cold_cut(keep: u32) -> u32:
+		if cursor!=0 or keep>used: return 0
+		used=keep
+		return 1
+
+	fn la_jobs_cold_next(edit row: Slice[u64]) -> u32:
+		if row.len!=width or cursor>=used: return 0
+		if width==8:
+			let r=records.at(cursor)
+			row[0]=r.parent
+			row[1]=r.parent_run
+			row[2]=r.child
+			row[3]=r.child_run
+			row[4]=r.fragment_space
+			row[5]=r.solvers
+			row[6]=r.flags
+			row[7]=r.sizes
+		else:
+			let m=marks.at(cursor)
+			row[0]=m.node
+			row[1]=m.fragment
+			row[2]=m.serial
+		cursor=cursor+1
+		return 1

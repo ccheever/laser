@@ -12,13 +12,28 @@ impl StyledPlatform for Fixed {
         let field = |i| {
             cc_metric(
                 first.style.font_size,
-                first.text.len().try_into().unwrap(),
+                first.text.len() as u64,
                 i,
             )
             .unwrap()
         };
         Metrics::new(field(0), field(1), field(2))
     }
+}
+fn count_rows(input: Option<&str>, window: usize, count: &mut [u64]) -> bool {
+    let bytes = input.unwrap_or_default().as_bytes();
+    if bytes.len() <= window {
+        return cc_row_count(input.is_some(), bytes, count).unwrap();
+    }
+    let mut state = [0; 2];
+    let mut parts = bytes.chunks(window).peekable();
+    while let Some(part) = parts.next() {
+        if !cc_digits(part, parts.peek().is_none(), &mut state).unwrap() {
+            return false;
+        }
+    }
+    count[0] = state[0];
+    true
 }
 pub fn main() {
     std::hint::black_box(open());
@@ -30,12 +45,12 @@ pub fn open() -> impl Sized {
     if len != 0 {
         let v = std::env::var(std::str::from_utf8(&key[..len as usize]).unwrap());
         assert!(
-            cc_row_count(v.is_ok(), v.unwrap_or_default().as_bytes(), &mut count).unwrap(),
+            count_rows(v.as_deref().ok(), 128, &mut count),
             "invalid row count"
         );
     }
     let request = |s, ok: bool| cc_complete(WHICH, s, u32::from(ok)).unwrap();
-    let decode = request(0, true);
+    let decode = cc_example(WHICH, 0, true).unwrap();
     let bytes = std::hint::black_box(include_bytes!(concat!(env!("OUT_DIR"), PLAN_PATH)));
     let result = match decode {
         1 => Plan::decode_admitted::<{ LINKS.admitted_tables_mask() }>(bytes),

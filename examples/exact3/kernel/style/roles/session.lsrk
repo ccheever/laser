@@ -44,3 +44,113 @@ fn ks_roles_override(entries: Slice[u32],id: u32) -> u32:
 @export_abi
 fn ks_roles_generation(reports,session: u64) -> u64:
 	return reports+%(session<<20)
+
+// The staging buffers belong to a single edit. No references to them
+// escape on failure. Keep requests precede publication of this generation.
+@export_abi
+fn ks_roles_set(ids,tags: Slice[u32],bits: Slice[u64],initial: u32,edit keys: Slice[u32],edit order: Slice[u32],edit entries: Slice[u32],edit kinds: Slice[u32],edit values: Slice[u64],edit holds: Slice[u32]) -> KsRoles:
+	let bad=KsRoles(first: 0xffffffff,count: 0,kept: 0,generation: 0)
+	if ids.len!=tags.len or tags.len!=bits.len or keys.len!=ids.len: return bad
+	if entries.len<ids.len or kinds.len<ids.len or values.len!=kinds.len or holds.len<ids.len: return bad
+	for i in 0..<ids.len:
+		let c=KsPackedColor(tag: tags[i],bits: bits[i])
+		if ids[i]>255 or not ks_color_valid(c): return bad
+		var target=KS_ROLE_NONE
+		if c.tag==2: target=as_u32(c.bits)
+		keys[i]=ids[i]|(target<<8)
+	let n=ks_roles_table(entries: keys,initial:,edit indices: order)
+	if n==0xffffffff: return bad
+	var table=ks_color_table()
+	var kept: u32=0
+	for i in 0..<n:
+		let j=order[i]
+		let c=KsPackedColor(tag: tags[j],bits: bits[j])
+		if not ks_color_set(edit table:,edit tags: kinds,edit payloads: values,at: i,value: c): return bad
+		entries[i]=keys[j]
+		if c.tag==4:
+			holds[kept]=as_u32(c.bits)
+			kept+=1
+	return KsRoles(first: 0,count: table.count,kept:,generation: 0)
+
+@export_abi
+fn ks_roles_new(staged: KsRoles,ticket: u64) -> KsRoles:
+	return KsRoles(first: staged.first,count: staged.count,kept: staged.kept,generation: ticket)
+
+@export_abi
+fn ks_style_roles_session_set_overrides(old,oldtags: Slice[u32],oldbits: Slice[u64],keys,tags: Slice[u32],bits: Slice[u64]) -> bool:
+	if old.len==0: return false
+	if old.len!=keys.len: return true
+	if tags.len!=keys.len or bits.len!=keys.len or oldtags.len!=old.len or oldbits.len!=old.len: return false
+	for i in 0..<old.len:
+		if old[i]!=keys[i] or oldtags[i]!=tags[i] or oldbits[i]!=bits[i]: return true
+	return false
+
+fn ks_role_absent() -> KsPackedColor:
+	return KsPackedColor(tag: 7,bits: 0)
+
+@export_abi
+fn ks_roles_overrides(tags: Slice[u32],bits: Slice[u64],index: u32) -> KsPackedColor:
+	if tags.len!=bits.len: return ks_role_absent()
+	return ks_color_get(table: KsColorTable(count: tags.len),tags:,payloads: bits,at: index)
+
+@export_abi
+fn ks_style_roles_overridden(keys,tags: Slice[u32],bits: Slice[u64],id: u32) -> KsPackedColor:
+	if keys.len!=tags.len: return ks_role_absent()
+	return ks_roles_overrides(tags:,bits:,index: ks_roles_override(entries: keys,id:))
+
+// Each weak receipt is a host identity plus a live bit. The output is
+// an ordered loan permutation. Input length denotes the incoming hold.
+@export_abi
+fn ks_style_roles_session_install(handles: Slice[u64],live: Slice[u8],target: u64,installing: bool,edit order: Slice[u32]) -> u32:
+	if live.len!=handles.len or order.len<live.len: return 0xffffffff
+	if installing and order.len==live.len: return 0xffffffff
+	var n: u32=0
+	for i in 0..<handles.len:
+		if handles[i]==target or (installing and live[i]==0): continue
+		order[n]=i
+		n+=1
+	if installing:
+		order[n]=handles.len
+		n+=1
+	return n
+
+// Low word is one-based. Zero requests the default. Bit 32 selects
+// the explicit binding, bit 33 requests a caller diagnostic.
+@export_abi
+fn ks_style_roles_session_bound(live: Slice[u8],bound: bool) -> u64:
+	if bound: return 0x100000000
+	var newest: u64=0
+	var warning: u64=0
+	for i in 0..<live.len:
+		if live[i]==0: continue
+		if newest!=0: warning=0x200000000
+		newest=as_u64(i)+1
+	return newest|warning
+
+// Select the strong hold for the TLS slot and the guard. Zero means
+// absent, one the current hold and two the incoming or saved hold.
+@export_abi
+fn ks_style_roles_session_bind(current,incoming,restore: bool) -> u32:
+	var keep: u32=0
+	if current and not restore: keep=1
+	var slot: u32=0
+	if incoming: slot=2
+	return keep|(slot<<8)
+
+// The caller lends the log of (line, file end) records and the file
+// bytes. A repeated site still requests a debug assertion. When the
+// log lock is poisoned, skip only the diagnostic.
+@export_abi
+fn ks_role_site_flags(sites: Slice[u64],files,file: Slice[u8],line: u32,available,debug: bool) -> u32:
+	if not num_utf8(file): return 0
+	var action: u32=4
+	if debug: action=action|2
+	if not available: return action
+	var start: u32=0
+	for i in 0..<sites.len:
+		let end=as_u32(sites[i]>>32)
+		if end<start or end>files.len: return 0
+		if as_u32(sites[i])==line and end-start==file.len and files.eq_at(start,file): return action
+		start=end
+	if start!=files.len: return 0
+	return action|1

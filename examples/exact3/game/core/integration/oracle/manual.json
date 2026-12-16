@@ -1,0 +1,58 @@
+{
+  "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "inputs": {
+    "registered.lsrk": "a9da52864e3b9670eadf2705f82b796c89aa2f2ed838a6a38bc95bbf16002d2c",
+    "catalog.lsrk": "da5492ac9fb8800073dd95819b9b20b4e8746f29b574e0f8e7bc6fc30c665b1a",
+    "prefix.lsrk": "291055677ce7b641f1966231e62f0035beb85c5f352be6ae318ae4eb17898591",
+    "fixture.lsrk": "259734e5e93096c1a1b7e6310ae8f518a7dd2c4c7938f063cdea7c7a68564ce8",
+    "test.lsrk": "13da5743a53ef0f39f73b3a0bb54d77d4a45a9c354a319682adf2d525b6c9153"
+  },
+  "refused": [
+    [
+      "test.lsrk",
+      "fn exact_lerp (a",
+      "fn exact_Lerp (a"
+    ],
+    [
+      "fixture.lsrk",
+      "b\"rang\"",
+      "b\"ring\""
+    ],
+    [
+      "fixture.lsrk",
+      "slot: b, n: 3",
+      "slot: b, n: 2"
+    ],
+    [
+      "fixture.lsrk",
+      "purpose: b\"dodge\"",
+      "purpose: b\"aim\""
+    ],
+    [
+      "prefix.lsrk",
+      "i*%7",
+      "i*%6"
+    ],
+    [
+      "prefix.lsrk",
+      "i>>8",
+      "i>>7"
+    ],
+    [
+      "registered.lsrk",
+      "if seen[key]==program",
+      "if seen[key]!=program"
+    ],
+    [
+      "registered.lsrk",
+      "held!=(miri|2)",
+      "held!=miri"
+    ],
+    [
+      "registered.lsrk",
+      "if held==0 and source[i]==0",
+      "if held!=0 and source[i]==0"
+    ]
+  ],
+  "catalog": "second as strict"
+}

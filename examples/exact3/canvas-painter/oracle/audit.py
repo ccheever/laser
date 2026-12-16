@@ -1,5 +1,5 @@
 """Differentials against Rust and deliberately bypassed scratch adapters."""
-import os, shutil
+import os, re, shutil
 from pathlib import Path
 
 
@@ -22,8 +22,9 @@ def math(s,run,e):
         if name=='unicode':
             e['unicode_scalars']=int(numbers[0])
             continue
-        total,diffs,ulp,classes=map(int,numbers)
-        stats[name]=dict(inputs=total,libm_differences=0,std_differences=diffs,
+        total,libdiffs,diffs,ulp,classes=map(int,numbers)
+        assert total>0 and libdiffs==0
+        stats[name]=dict(inputs=total,libm_differences=libdiffs,std_differences=diffs,
                          max_ulp=ulp,std_nan_class_differences=classes)
     assert stats.keys()=={'sqrtf','sqrt','hypot','sinf','cosf','fmaf','rem_euclid'}
     assert e['unicode_scalars']>1_000_000
@@ -100,79 +101,137 @@ def probes(s,flags,run,e):
 
 
 def skip(s,root,run,e,build):
-    # The ordinary adapter has no bypasses. Compile a separate copy whose
-    # explicit second command-line argument selects just one early return.
+    # Discover the outward API before adding instrumentation. Include the
+    # public trait methods, both Shade implementations and the two commit
+    # steps whose effects are visible only on subsequent calls.
+    entries=[]
+    for module in ('lib','translate','dashes','errors'):
+        text=(root/(module+'.rs')).read_text()
+        entries+=re.findall(r'\bpub fn (\w+)\(',text)
+        entries+=re.findall(r'^\s*fn (from|fmt)\(',text,re.M)
+    commands=(root/'commands.rs').read_text()
+    entries+=[{'Bitmap':'sample_image','Gradient':'sample_gradient'}[ty]
+              for ty in re.findall(r'impl Shade for (\w+)',commands)]
+    entries+=['publish','collect']
+    # The observer changes a successful K result only on the second call.
+    # A wrapper that merely calls K and returns a Rust answer will then
+    # agree with stock twice and fail the dependency assertion.
+    effects={
+        'new':'out_ret=1;', 'with_dashes':'h[3]=0;', 'size':'out_ret+=1;',
+        'add_image':'out_ret=61;', 'translate':'out_ret=1;',
+        'duplicate':'out_ret=false;', 'exhausted':'out_ret=1;',
+        'display':'out_ret=0;', 'sample_image':'dst[3]=1;',
+        'sample_gradient':'dst[3]=1;', 'publish':'out_ret=0;', 'collect':'h[0]+=1;',
+    }
+    aliases={'again':'duplicate','from':'exhausted','fmt':'display','canvas_list':'translate'}
     copy=s/'bypasses'
     shutil.copytree(root,copy,dirs_exist_ok=True)
-    # Count completed ABI calls in this separate observer build only.
-    # A correct size obtained from the raw header must still fail the probe.
     bindings=(s/'abi/engine.rs').read_text()
-    for name in ('size','collect','publish','sample_gradient'):
+    for name,effect in effects.items():
         start=bindings.index(f'pub fn cp_{name}(')
-        at=bindings.index('Ok(())' if name=='sample_gradient' else 'Ok(out_ret)',start)
-        bindings=bindings[:at]+f'crate::{name.upper()}_CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);\n    '+bindings[at:]
+        at=bindings.index('\n    Ok(',start)
+        assert at<bindings.index('\n}',start)
+        observer=f'''
+    if crate::target()=="{name}" {{
+        crate::CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        if crate::CHANGE.load(std::sync::atomic::Ordering::Relaxed) {{ {effect} }}
+    }}'''
+        bindings=bindings[:at]+observer+bindings[at:]
     (copy/'observed.rs').write_text(bindings)
-    lib=copy/'lib.rs'
-    lib.write_text(lib.read_text().replace('include!(concat!(env!("S"),"/abi/engine.rs"))',
-                                          'include!("observed.rs")')+'''
-use std::sync::atomic::AtomicUsize;
-pub static PUBLISH_CALLS: AtomicUsize = AtomicUsize::new(0);
-pub static SAMPLE_GRADIENT_CALLS: AtomicUsize = AtomicUsize::new(0);
-pub static SIZE_CALLS: AtomicUsize = AtomicUsize::new(0);
-pub static COLLECT_CALLS: AtomicUsize = AtomicUsize::new(0);
+    def patch(module,old,new):
+        p=copy/(module+'.rs')
+        text=p.read_text()
+        assert text.count(old)==1,(module,old)
+        p.write_text(text.replace(old,new))
+    patch('lib','include!(concat!(env!("S"),"/abi/engine.rs"))','include!("observed.rs")')
+    with (copy/'lib.rs').open('a') as dest:
+        dest.write('''
+use std::sync::atomic::{AtomicBool,AtomicUsize};
+pub static CHANGE: AtomicBool = AtomicBool::new(false);
+pub static CALLS: AtomicUsize = AtomicUsize::new(0);
+fn target() -> String { std::env::args().nth(2).unwrap() }
+fn selected(mode: &str) -> bool { std::env::args().nth(3).as_deref()==Some(mode) }
 ''')
-    tr=copy/'translate.rs'
-    src=tr.read_text()
-    call='assert_eq!(cp_collect(&mut self.h).unwrap(), 0);'
-    tr.write_text(src.replace(call, 'if std::env::args().nth(2).as_deref()!=Some("collect") { '+call+' }')+'''
+    with (copy/'translate.rs').open('a') as dest:
+        dest.write('''
 impl Context {
     pub fn store_probe(&self) -> (u64,u64,usize) {
         (self.h[0],self.h[22],self.h.len())
     }
 }
 ''')
-    commands=copy/'commands.rs'
-    cmd=commands.read_text()
-    pub="cp_publish(h).unwrap() as usize"
-    sample="cp_sample_gradient(&q, &self.stops, x, y, dither, &mut dst).unwrap();"
-    assert cmd.count(pub)==cmd.count(sample)==1
-    # A one-command list has the same head in either order. An empty
-    # gradient really is transparent. Only binding counters can tell.
-    cmd=cmd.replace(pub,'if std::env::args().nth(2).as_deref()==Some("publish") { h[22] as usize } else { '+pub+' }')
-    cmd=cmd.replace(sample,'if std::env::args().nth(2).as_deref()!=Some("sample_gradient") { '+sample+' }')
-    commands.write_text(cmd)
+    # Keep the original early returns. The second fault per entry calls
+    # K and substitutes the correct answer for this probe after the call.
     faults={
-        'new':('translate','Err(CanvasError::Malformed(String::new()))'),
-        'with_dashes':('translate','self'),
-        'size':('translate','[self.h[1] as u32,self.h[2] as u32]'),
-        'add_image':('translate','Err(CanvasError::Malformed(String::new()))'),
-        'translate':('translate','Ok(PaintList(vec![]))'),
-        'canvas_list':('lib','Ok(exact_gpu_painter::PaintList(vec![]))'),
-        'again':('dashes','Ok(Self::default())'),
-        'from':('dashes','Self::Transitions'),
-        'fmt':('errors','Ok(())'),
+        'new':('translate','Err(CanvasError::Malformed(String::new()))',
+               'if status != 0 {',''),
+        'with_dashes':('translate','self','cp_with_dashes(&mut self.h).unwrap();','self.h[3]=1;'),
+        'size':('translate','[self.h[1] as u32,self.h[2] as u32]',
+                'let pair = cp_size(&self.h).unwrap();','return [4,2];'),
+        'add_image':('translate','Err(CanvasError::Malformed(String::new()))',
+                     'match status {','return Ok(());'),
+        'translate':('translate','Ok(PaintList(vec![]))','let result = self.callback(lists);',
+                     'return Ok(exact_canvas_painter::canvas_list(lists,[4,2]).unwrap());'),
+        'canvas_list':('lib','Ok(exact_gpu_painter::PaintList(vec![]))',
+                       'Context::new(size)?.translate(lists)',''),
+        'again':('dashes','Ok(Self::default())','if !crate::k::cp_duplicate(&mut credit,&runs,dots).unwrap() {return Err(Exhausted)}',
+                 'left.take(1)?; return Ok(Self{runs:self.runs.clone(),dots:self.dots.clone()});'),
+        'from':('dashes','Self::Transitions','match crate::k::cp_exhausted().unwrap() {',''),
+        'fmt':('errors','Ok(())','f.write_str(std::str::from_utf8(&bytes[..n as usize]).map_err(|_| std::fmt::Error)?)',
+               'return std::fmt::Display::fmt(&exact_canvas_painter::CanvasError::Malformed("reason".to_owned()),f);'),
     }
-    for name,(module,answer) in faults.items():
+    for name,(module,early,key,replacement) in faults.items():
         p=copy/(module+'.rs')
         text=p.read_text()
-        key='fn '+name+'('
-        assert text.count(key)==1,(module,name)
-        start=text.index('{',text.index(key))+1
-        branch=f'if std::env::args().nth(2).as_deref()==Some("{name}") {{return {answer};}}'
-        p.write_text(text[:start]+branch+text[start:])
+        start=text.index('{',text.index('fn '+name+'('))+1
+        bypass=f'if crate::selected("skip_{name}") {{return {early};}}'
+        p.write_text(text[:start]+bypass+text[start:])
+        condition=f'crate::selected("replace_{name}")'
+        restore=f'if {condition} {{ {replacement} }}'
+        if name=='new':
+            edit=f'let status=if {condition} {{0}} else {{status}}; '+key
+        elif name=='canvas_list':
+            edit=f'let result={key}; if {condition} {{Ok(exact_canvas_painter::canvas_list(lists,size).unwrap())}} else {{result}}'
+        elif name=='from':
+            edit=f'let value=crate::k::cp_exhausted().unwrap(); if {condition} {{return Self::Exhausted;}} match value {{'
+        elif name=='again':
+            edit=f'let ok=crate::k::cp_duplicate(&mut credit,&runs,dots).unwrap(); {restore} if !ok {{return Err(Exhausted)}}'
+        elif name in ('fmt','add_image'):
+            edit=restore+key
+        else:
+            edit=key+restore
+        patch(module,key,edit)
+    specials={
+        'collect':('translate','assert_eq!(cp_collect(&mut self.h).unwrap(), 0);','self.h[0]=300;'),
+        'sample_image':('commands','cp_sample_image(&self.q, &self.data, x, y, &mut dst).unwrap();','dst=[0;4];'),
+        'sample_gradient':('commands','cp_sample_gradient(&q, &self.stops, x, y, dither, &mut dst).unwrap();','dst=[0;4];'),
+    }
+    for name,(module,call,correct) in specials.items():
+        patch(module,call,f'if !crate::selected("skip_{name}") {{ {call} }} if crate::selected("replace_{name}") {{ {correct} }}')
+    patch('commands','let mut p = cp_publish(h).unwrap() as usize;', '''
+    let mut p = if crate::selected("skip_publish") { h[22] as usize } else { cp_publish(h).unwrap() as usize };
+    if crate::selected("replace_publish") { p=h[22] as usize; }
+''')
+    assert len(entries)==len(set(entries)) and set(entries)==faults.keys()|specials.keys()|{'publish'}
     build('bypass',copy,'skip')
+    e['adapter_entries']=entries
     e['bypass_rejected']=[]
-    for name in [*faults,'collect','publish','sample_gradient']:
-        out=run(s/'skip',name)
+    e['replacement_rejected']=[]
+    for name in entries:
+        args=[s/'skip',name,aliases.get(name,name)]
+        out=run(*args)
         if name=='collect':
             counts=list(map(int,out.split()))
             assert len(counts)==5 and counts[0]==counts[1]>0 and counts[2]==counts[3]
             e['compaction']=dict(zip(('callbacks','calls','initial_words','live_words','loan_words'),counts))
             print('compaction',e['compaction'],flush=True)
-        run(s/'skip',name,name,reject=True)
-        e['runs'][-1]['expect_failure']=True
-        e['bypass_rejected'].append(name)
-    print('bypasses rejected',e['bypass_rejected'],flush=True)
+        for mode,field in [('skip','bypass_rejected'),('replace','replacement_rejected')]:
+            run(*args,mode+'_'+name,reject=True)
+            e['runs'][-1]['expect_failure']=True
+            e[field].append(name)
+    print('adapter entries, skips refused, replacements refused',len(entries),
+          len(e['bypass_rejected']),len(e['replacement_rejected']),flush=True)
+
 
 
 def reference(s,r):

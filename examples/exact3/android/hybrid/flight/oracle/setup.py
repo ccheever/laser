@@ -77,15 +77,43 @@ def install(pkg,oracle):
     s=path.read_text()
     header=s[:s.index("impl FlightState {")]
     loan=(oracle/"loan.rs").read_text().split("impl Session {")[0]
-    path.write_text(header+loan+(oracle/"adapter/caches.rs").read_text()+(oracle/"adapter/flight.rs").read_text())
     lib=pkg/"src/lib.rs"
     body=lib.read_text()
+    template=(oracle/"adapter/caches.rs").read_text()+(oracle/"adapter/flight.rs").read_text()
+    if "roots: delta::Roots," in body:
+        # The directory is private to delta. Expose its immutable loan
+        # inside the disposable module, without copying or repacking it.
+        with (pkg/"src/delta.rs").open("a") as out:
+            out.write("""
+impl Roots {
+    pub(crate) fn flight_loan(&self) -> (&[u32], u32) {
+        (&self.0.dir, self.0.words.len().try_into().unwrap())
+    }
+}
+""")
+        # Parent navigation.install_visits binds both operations after
+        # all participating modules have been installed.
+    else:
+        assert "roots: Vec<u32>," in body
+        template=template.replace("let (dir, space) = self.roots.flight_loan();",
+                                  """let space=self.roots.len().try_into().unwrap_or(u32::MAX);
+        let dir=&[1,0,space];""")
+        template=template.replace("self.snapshot_back_popped = self.engine.back_popped_visits();",
+                                  "self.publish_visits(&self.engine.back_popped_visits());")
+        template=template.replace("self.snapshot_back_popped.clear();","self.publish_visits(&[]);")
+        template+="\n"+(oracle/"standalone.rs").read_text()
+    if "pub(crate) fn reset(&mut self)" not in (pkg/"src/tier2_text.rs").read_text():
+        template=template.replace("self.tier2_delta.reset()", "self.tier2_delta = Default::default()")
+    path.write_text(header+loan+template)
     for name in ("next_flight_seq","need_whole_delta","seed_eager_ack","seed_skip_encoder_reset_on_refuse"):
         body="".join(line for line in body.splitlines(keepends=True)
                      if not line.strip().startswith((name+":", "pub(crate) "+name+":")))
     body=body.replace("flight: FlightState,", "flight: [u64; 18],").replace("flight: FlightState::Idle,", "flight: [0; 18],")
     assert body.count("flight: [")==2
     lib.write_text(body)
+    return entries()
+
+def entries():
     main=("flight_1247","one_in_flight_coalesces")
     return {
         "ah_flight_copy":("0","exact_android","ah_flight_seed_storage"),
@@ -132,9 +160,22 @@ CHANGES=[
 
 def extra(pkg,oracle):
     journeys(pkg,oracle)
-    with (pkg/"src/flight.rs").open("a") as out:
+    path=pkg/"src/flight.rs"
+    if "fn run_flight(" in path.read_text():
+        import runpy
+        probe=runpy.run_path(str(oracle/"answers.py"))
+        path.write_text(probe["instrument"](path.read_text(),entries()))
+    with path.open("a") as out:
         tests=(oracle/"boundaries.rs").read_text()
         if "fn run_flight(" in (pkg/"src/flight.rs").read_text():
+            tests=tests.replace("assert!(!first.is_empty());", """
+    assert!(first.len()>7);
+    assert_eq!(first.as_slice(),session.delta_buf.as_slice());
+    let visits = [u64::MAX,1,1,2,4,0,8,2,6,7,9,3,11,8,15];
+    session.publish_visits(&visits);
+    assert_eq!(session.snapshot_back_popped,visits);
+    session.publish_visits(&[]);
+    assert!(session.snapshot_back_popped.is_empty());""")
             tests=tests.replace("session.next_flight_seq", "session.flight[7]")
             tests=tests.replace("session.seed_skip_encoder_reset_on_refuse", "(session.flight[11] != 0)")
         out.write(tests)
@@ -158,3 +199,10 @@ def journeys(pkg, oracle):
         start = source.index("const "+const+":")
         body += "\n" + source[start:source.index('"##;', start)+4] + "\n"
     (pkg/"tests/flight_probes.rs").write_text(body)
+
+
+def provider_evidence(work):
+    import runpy
+    from pathlib import Path
+    probe=runpy.run_path(str(Path(__file__).with_name("answers.py")))
+    return probe["challenge"](work,entries())

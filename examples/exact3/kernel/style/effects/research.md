@@ -1,75 +1,195 @@
-# Effects findings
+# Effects port findings
 
-[observed] The first width run disagreed on case 64. A dashed
-side with -0 width, no cells and no scale became +0 in the
-Rust build and stayed -0 in K. The clamp now keeps only strictly
-positive widths. The rerun included negative zeros and NaNs.
-The rounding expression goes through base_floorf. Luminance
-uses base_m_f_powf. Both come from the shared libm selection.
+## Scope and ownership
 
-[observed] Box shadows count top-level commas before parsing the
-first token. Glyph shadows reject a top-level comma even if an
-earlier token is invalid. K first counts separators without
-allocating a list of strings. The color request can interrupt a
-row. K retains its length count and whether the run of lengths
-has ended. A palette of four valid colors still makes the fourth
-request before refusing. The stock trace also records requests
-on failed parses. The caller owns staged typed values.
+[observed] The [seven assigned files](coverage.csv) contain 1,539
+Rust lines. The focused run uses the production join and workspace
+from the style lead, with only the effects adapter installed. Its
+[driver](oracle/standalone.py) adapts the environment group's runner.
+The first shared check stopped in oracle/shared.py line 70 with
+`KeyError: ('StyleValue', 'kernel/style/src/style/cells.rs')`.
+The group run bypasses that shared inventory check. The lead needs
+to reconcile the inventory before a crate-wide result.
 
-[observed] Space and stroke deliberately use different whitespace
-rules. Velocity splits on Unicode whitespace, including vertical
-tab. Translate splits on exactly five CSS separators. The schema
-rotation provider consumes the same set. Axis-only triples reject
-a trailing point in each component. Losing that check in just
-the middle component escaped the first fixed replay.
+[observed] [Publication](links.lsrk) uses shared KsRotateAxis and
+KsBackdropFilter records. [Layer staging](layers.lsrk) imports
+KsRowValue, KsSymbolPalette, KsBoxShadows and KsTextShadow.
+The production join keeps one declaration per type. The parser
+uses shared packed colors and shadow projections, the schema
+rotation reader, SVG trimming, cell borders, vendor/num,
+vendor/color and base snapshot 007 including libm. No extra local
+copy of a dependency was needed. K owns the token boundaries,
+error priority, color request order, slot allocation, commit point
+and CSS layout. The [adapter](oracle/bridge.inc) supplies stack
+space and translates the published results to Rust carriers.
+No K call retains a borrowed input. The color registry, fallback
+and gradient spelling requests go to other style modules.
 
-[observed] During harness development, an inserted platform
-counter followed a Rust tail expression without a semicolon and
-the replay omitted parentheses on a shift comparison (LSR0010).
-Both were corrected in the harness. The scalar bridge and web
-branch remain separate from the production K source.
+[observed] The link bits replace OnceLock decisions. Host mutexes
+guard each word. Native backdrop checks still require publication.
+[The web test](oracle/observe.py) compiles a separate copy of the
+generic grammar gate on native. The Node test runs the K logic
+on Wasm. There was no Rust browser integration run. The public
+Rust parser accepts an arbitrary picker over Effects and an
+arbitrary return type. A public K function even with a scalar
+callback failed with LSR0105 on compiler 3214567e. A private
+specialization needs to know its target. The function table,
+picker and invocation remain in Rust, leaving effects.rs partial.
 
-[observed] The expanded generated comparison also checked both
-renderers for successful shadows and palettes, and the optional
-parse wrappers against check. Every 64th iteration it renders
-a synthetic axis and a structured backdrop list of up to twelve
-operations. These values can include nonfinite arguments and
-repeated operations. The one million iterations completed with
-no mismatch. The extra rendering checks use the same inputs and
-are excluded from the entry count.
+## Correctness and misses
 
-[observed] All 61 selected changes failed the focused replay.
-The first 40 random changes to the transform unit exposed four
-survivors. The empty first word has a second refusal in sc_axis.
-One new set of vectors and two direct ABI checks rejected the
-other three on rerun. All 40 changes in the color request unit
-were rejected on the first pass.
+[observed] The [stock example](oracle/examples.rs) uses 100 space,
+72 backdrop and 185 paint inputs plus structured lists, typed rows,
+border values and linkage probes. The observer records the color
+spans and replies even when parsing fails. The [replay](oracle/run.py)
+checks those replies at the request point and verifies the published
+rows as well as the tokenizer. Signed zeros are compared by bits
+and NaNs by class. A dashed width of -0 previously returned -0
+instead of Rust's +0. The width clamp now keeps only positive inputs.
 
-[observed] Of 160 random changes across the four source units,
-148 failed immediately and none timed out. Three more were
-distinguished by additional checks. See mutation-survivors.tsv
-for the other nine. Enumerating 16,777,216 RGB triples with
-the pinned libm and binary32 weights found no color exactly at
-0.83077. Only (32, 32, 32) reached 0.014443844 exactly. The
-generator now repeats that enumeration as a reachability check.
-It does not count these triples as generated grammar inputs.
+[observed] A box-shadow list counts top-level commas before its first
+token. A glyph shadow rejects an extra top-level comma even if an
+earlier word is invalid. The K reader retains length count and
+adjacency across color requests. It must still request the fourth
+and subsequent palette colors before a length refusal. The
+[private tests](oracle/layers.lsrk) exercise transparent duplicate
+colors, capacity failure, retry, late refusal and invalid resumes.
+The rotation reader and translation use CSS whitespace. Velocity
+also splits on vertical tab. An axis-only triple rejects a trailing
+point in the middle component.
 
-[observed] The effects group check on 9d7587d8 compared
-23,796 fixed records and 85,000,000 generated inputs across entries.
-All 996 tests passed on native O3, forced ASan with UBSan,
-Pilot and Node Wasm. The check rejected 61 seeded changes
-and distinguished all 184 skipped binding calls.
-The stock and integrated builds each passed 153 style tests
-and 30 SVG tests. Native had 4,687 approved and 2,027 residual
-sites. Wasm had 4,687 approved and 2,027 residual sites.
+[observed] The first stock HDR assertion assumed a converted white
+would be exactly [4, 4, 4]. Linear Rec. 2100 white converted to linear
+sRGB at [4.000000000000005, 3.9999999999999964, 4.0]. The integration
+probe now compares each component bit with the converted source half.
+It also checks that a Display P3 half retains a negative green channel.
 
-[observed] All twelve effects bindings were individually reached
-and distinguished. Of 2,871,209 generated powf calls, 269,969
-differed between the platform and libm by one ULP. All 796,064
-floorf calls agreed. The K differential used libm throughout.
+[observed] The first layer declaration grouped several editable
+slices under one edit. Only the first was writable. Repeating edit
+for each slice resolved LSR0105. The first focused join stripped
+a trailing newline before @export_abi, producing LSR0013 and
+`kmutate: the command does not pass on the unchanged copy`.
+That attempt seeded nothing. The repaired join keeps the newline.
+An early space sweep stopped with status 1 on three survivors.
+The full replay rejects lost UTF-8 and kind guards. The remaining
+empty-word change reaches the same refusal in sc_axis.
 
-[observed] The source-only build at 33d225c5b matched the joined
-source, archive and Wasm byte for byte. Repository checks passed
-all 22 cases, issue validation and 1,840 references in 299 LLPs.
-The regression trace was added to the root after this standalone
-run. It was also run separately on the integrated test binary.
+[observed] The first staged-layer sweep accepted two changes to the
+kind and row-count guards. A malformed resume can select a different
+error or append a ninth shadow with spare storage. The new misuse
+test distinguishes both. The [final sweep](oracle/sweeps.tsv) rejected
+261 of 275 sampled changes with zero timeouts. Each of the remaining
+14 has an [equivalence explanation](mutation-survivors.tsv). Samples
+are capped at 40 per file. They do not exhaust the possible edits.
+[The replay manifest](oracle/sweep-state.json) records the current
+test inputs and pin. The extra resume case caused a rerun of layers.
+A literal audit found two backdrop and two shadow inputs whose
+surrounding spaces were missing from the original vector set. The
+test suites still covered them. The updated harvest preserves those
+spaces with an escape, adds six mixed whitespace cases, and checks
+both platform color fallback shades. All 3,456 earlier records remain
+unchanged. Backdrop, paint and staged layer samples were rerun for
+the extra records. Other modules retain their previous samples.
+
+## Comparison
+
+[observed] The [evidence](evidence.json) covers 3,480 fixed records
+on the stock, libm and integrated builds. The [generator](oracle/grammar.rs)
+uses seed 495158 and compares one million iterations across 13
+entries, with one million border probes as well. Translation and
+its z projection share a reader. The generator also checks CSS and
+wire rendering, structured backdrop lists, nonfinite inputs, wide
+components and invalid UTF-8. Enumerating all 16,777,216 RGB triples
+found none at the light cutoff 0.83077 and just (32, 32, 32) at the
+dark cutoff 0.014443844. These are separate reachability tests.
+
+[observed] K agrees with libm 0.2.16. Among the generated platform
+calls, 269,978 of 2,871,209 powf results differed by one ULP.
+All 796,064 floorf calls agreed. The fixed records added 16 one-ULP
+differences in 183 powf calls and none in 224 floorf calls. Results
+are specific to the Linux host and pinned toolchain in the evidence.
+
+## Time and memory
+
+[observed] The exploratory backdrop baseline had a median paired
+increase of 76.9%. The [final samples](baseline.json) use the
+[shared position-try workload](../oracle/bench.rs) and the
+[backdrop workload](oracle/bench.rs). Each parses seven strings,
+renders successes, retains refusals and drops the results. Both
+optimized versions agree on all outputs and checksums. Nine
+rotating triples each run 7,000 warmups and 140,000 measured calls
+per process. The control repeats Rust. The table gives median times,
+median paired percentage change and the second to eighth ordered
+changes. RSS is the median process peak including the host.
+
+| Workload | Rust ms | K via adapter ms | Control ms | Paired change | Middle seven | Rust / K MiB |
+|---|---:|---:|---:|---:|---:|---:|
+| Position-try fallback | 37.01 | 34.85 | 35.89 | -13.7% | -22.4% to -5.0% | 1.50 / 1.50 |
+| Backdrop | 34.69 | 55.55 | 34.89 | +59.0% | +30.9% to +76.1% | 1.50 / 2.25 |
+
+[observed] The Rust control changes ranged from -43.0% to +49.4%
+for fallback and -41.4% to +69.6% for backdrop. Timing includes
+crossing the ABI, synchronization and allocating Rust output
+carriers. The K parser uses bounded rows and no per-token heap
+allocation. These runs cannot separate the cost of each part.
+The shared fallback belongs to the lead and only enters the timing
+overlay. The backdrop regression and control spread preclude a
+replacement decision.
+
+## Published callbacks
+
+[observed] At 2eb275736a the storage group ledger had only a header.
+The lead driver raised `AssertionError: storage` before assembly. The
+group runner checks each of the 80 assignments, taking those twelve
+paths from the aggregate ledger. It uses the same group paths,
+production assembly and callback sources. A boolean-result link call
+as a statement raised LSR0105. The result needs a local binding.
+
+[observed] Shared shadow parsing can retain plain and scheme colors,
+but a wide tag carries a span without a registry ID. The K reader
+requests a second pass for a bound theme, a wide span or an unresolved
+word. The staged pass preserves the order of callbacks even on failure.
+K reads the supplied color with ks_color_parse_light_dark or the legacy
+reader and writes CSS or wire text from borrowed paint rows. The
+disposable registry exposes the thread-local live-properties bit.
+The first shared replay passed 157 tests. The integrated example
+matched 3,480 records and detected skipping any of 21 bindings.
+
+[observed] Border widths project the eight computed fields in schema
+order from a shared property snapshot with a borrowed environment
+scale. The shared border operation reads a one-slot view of the wide
+resource. K restores the original generation before asking the
+registry to publish. The generated Rust signature takes the finished
+paint record by reference. Passing it by value produced E0308. After
+borrowing the record, all 3,480 example outputs and 21 skip checks
+passed. The K replay passed 159 tests. The Rust source keeps profiled
+colors as opaque IDs. It asks for fallback halves, never an appearance
+resolved with host reports. The shared prepare call preserves this.
+
+[observed] The scalar call now takes KsStyleValue by borrow and
+returns the shared KsError for WrongKind. The caller passes the
+StyleId ordinal directly. The reader selects its grammar, tag and
+diagnostic in K. The single borrowed row requires no value arena.
+The transform entry uses ks_space_parsers for both gated forms.
+
+[observed] The backdrop check passes the shared flags into
+ks_backdrop_parse. Its unlinked sentinel is distinct from an empty
+filter and from each named parse refusal. The private direct parser
+used by the Rust tests supplies the published bit explicitly.
+
+[observed] Palette reads now enter ks_symbols_linked for the first
+word and for each subsequent continuation. The shared link mask
+distinguishes an unlinked palette from a rejected token. The public
+Rust return type maps both to None.
+
+[observed] Stroke reads use ks_stroke_parse on every step. The
+unlinked return carries the original public stroke message. A
+failed scheme-aware word still takes the legacy path before K
+returns the grammar error.
+
+[observed] The shared effects picker accepts two ordinals. K projects
+filter rows and clip-path headers on these routes. The host can use
+the SVG owner's existing row conversion for filters. The private
+ClipPath projection belongs to shapes. The public generic API accepts
+a function which can choose a third grammar and an arbitrary result.
+This case still uses a Rust invocation after the K link check.

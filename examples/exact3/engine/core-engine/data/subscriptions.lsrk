@@ -1,32 +1,52 @@
-// Each loan is a page of (resource, ticket, sequence) triples. Sequence
-// zero marks the unpublished tail. The host lends successive full pages
-// until K finds the key or reserves an empty slot before the effect.
+// A binary digital search tree stores one group of 32 resources per page.
+// Words 0..2 are the group and two child page numbers (0 means absent).
+// The remaining pairs are ticket and sequence. A zero sequence is vacant.
+// walk holds the page number and bit depth. Only a successful commit links
+// the zero-filled spare, whose page number is the old page count.
 const CE_DATA_RESERVE: u32=32
 const CE_DATA_PUBLISH: u32=33
 const CE_DATA_CHANGED: u32=34
 const CE_DATA_NEXT_PAGE: u32=35
+const CE_DATA_APPEND: u32=36
 
 @export_abi
-pub fn ce_publish_module_value(edit rows: Slice[u64], data: bool, admission: u32, session, resource: bool, index, ticket, sequence: u64, completion: u32) -> u32:
+pub fn ce_publish_module_value(edit rows: Slice[u64], edit walk: Slice[u64], edit spare: Slice[u64], pages: u64, data: bool, admission: u32, session, resource: bool, index, ticket, sequence: u64, completion: u32) -> u32:
 	facets no_gc, fuel
 	if not data: return EA_APP_REFUSED
 	if admission!=EA_ACCEPTED: return admission
 	if not session: return EA_OWNER_GONE
 	if not resource: return EA_APP_REFUSED
-	if rows.len<3:
-		if sequence!=1: return EA_DROPPED
-		return CE_DATA_RESERVE
-	for i in 0..<rows.len/3:
-		let slot=i*3
-		let stored=rows[slot+2]
-		if stored!=0 and rows[slot]!=index: continue
-		var previous: u64=0
-		if rows[slot+1]==ticket: previous=stored
-		if previous==0xffffffffffffffff or sequence!=previous+1: return EA_DROPPED
-		if completion==0: return CE_DATA_PUBLISH
-		if completion!=1: return EA_COMMIT_REFUSED
-		rows[slot]=index
-		rows[slot+1]=ticket
-		rows[slot+2]=sequence
-		return CE_DATA_CHANGED
-	return CE_DATA_NEXT_PAGE
+	if walk.len<2: return EA_APP_REFUSED
+	let group=index>>5
+	let slot=3+as_u32(index&31)*2
+	var fresh=pages==0
+	var edge: u32=0
+	var previous: u64=0
+	if not fresh:
+		if walk[0]>=pages or rows.len<slot+2: return EA_APP_REFUSED
+		if rows[0]!=group:
+			if walk[1]>=59: return EA_APP_REFUSED
+			edge=1+as_u32((group>>as_u32(walk[1]))&1)
+			let child=rows[edge]
+			if child!=0:
+				if child>=pages: return EA_APP_REFUSED
+				walk[0]=child
+				walk[1]+=1
+				return CE_DATA_NEXT_PAGE
+			fresh=true
+		else if rows[slot]==ticket: previous=rows[slot+1]
+	if previous==0xffffffffffffffff or sequence!=previous+1: return EA_DROPPED
+	if fresh and spare.len<slot+2: return EA_APP_REFUSED
+	if completion==0:
+		if fresh: return CE_DATA_RESERVE
+		return CE_DATA_PUBLISH
+	if completion!=1: return EA_COMMIT_REFUSED
+	if fresh:
+		spare[0]=group
+		spare[slot]=ticket
+		spare[slot+1]=sequence
+		if pages!=0: rows[edge]=pages
+		return CE_DATA_APPEND
+	rows[slot]=ticket
+	rows[slot+1]=sequence
+	return CE_DATA_CHANGED

@@ -1,0 +1,56 @@
+from "types.lsrk" import KsOffset, KsRangeEdge, KsAnimationRange, KsTimelineName, KsViewTimelineInset, KsAnonymous, KsDragTimeline, KsAnimationTimeline, KsTimelineScope
+
+// References in a single declaration are local to that snapshot.
+// Slot zero is the only text or inset. Edges and offsets use slots 0, 1.
+// The caller keeps the words and the successful text prefix together.
+const KS_TIME_NONE: u32=0xffffffff
+
+fn ks_time_text(v: Slice[u64]) -> u32:
+	if v.len<5 or v[0]==0: return KS_TIME_NONE
+	return 0
+
+pub fn ks_drag_timeline(v: Slice[u64]) -> KsDragTimeline:
+	if v.len<5 or v[0]>1 or v[1]>1: return KsDragTimeline(name: KS_TIME_NONE,axis: 1)
+	return KsDragTimeline(name: ks_time_text(v),axis: as_u32(v[1]))
+
+pub fn ks_animation_timeline(v: Slice[u64]) -> KsAnimationTimeline:
+	if v.len<5 or v[0]>4: return KsAnimationTimeline(text: KS_TIME_NONE)
+	return KsAnimationTimeline(text: ks_time_text(v))
+
+pub fn ks_timeline_scope(v: Slice[u64]) -> KsTimelineScope:
+	if v.len<5 or v[0]>2: return KsTimelineScope(tag: KS_TIME_NONE,names: KS_TIME_NONE)
+	if v[0]==2: return KsTimelineScope(tag: 2,names: 0)
+	return KsTimelineScope(tag: as_u32(v[0]),names: KS_TIME_NONE)
+
+pub fn ks_timeline_name(v: Slice[u64]) -> KsTimelineName:
+	if v.len<5 or v[0]>1: return KsTimelineName(text: KS_TIME_NONE)
+	return KsTimelineName(text: ks_time_text(v))
+
+pub fn ks_time_side(v: Slice[u64],i: u32) -> KsOffset:
+	if v.len<5 or i>=2 or v[3+i]>=KS_TIME_AUTO: return KsOffset(tag: KS_TIME_NONE,valueBits: 0)
+	return KsOffset(tag: as_u32(v[3+i]>>32),valueBits: as_u32(v[3+i]))
+
+pub fn ks_view_timeline_inset(v: Slice[u64]) -> KsViewTimelineInset:
+	var start=KS_TIME_NONE
+	var end=KS_TIME_NONE
+	if v.len>=5:
+		if v[3]<KS_TIME_AUTO: start=0
+		if v[4]<KS_TIME_AUTO: end=1
+	return KsViewTimelineInset(start:,end:)
+
+pub fn ks_anonymous(v: Slice[u64]) -> KsAnonymous:
+	if v.len>=5 and v[1]<4:
+		if v[0]==3 and v[2]<3: return KsAnonymous(tag: 0,scroller: as_u32(v[2]),axis: as_u32(v[1]),inset: KS_TIME_NONE)
+		if v[0]==4 and v[3]<=KS_TIME_AUTO and v[4]<=KS_TIME_AUTO: return KsAnonymous(tag: 1,scroller: KS_TIME_NONE,axis: as_u32(v[1]),inset: 0)
+	return KsAnonymous(tag: KS_TIME_NONE,scroller: KS_TIME_NONE,axis: KS_TIME_NONE,inset: KS_TIME_NONE)
+
+pub fn ks_animation_range(v: Slice[u64]) -> KsAnimationRange:
+	if v.len>=5 and v[0]==1 and v[1]<=6 and v[2]<=6 and v[3]<KS_TIME_AUTO and v[4]<KS_TIME_AUTO:
+		return KsAnimationRange(start: 0,end: 1)
+	return KsAnimationRange(start: KS_TIME_NONE,end: KS_TIME_NONE)
+
+pub fn ks_range_edge(v: Slice[u64],i: u32) -> KsRangeEdge:
+	if i>=2 or ks_animation_range(v).start==KS_TIME_NONE: return KsRangeEdge(name: KS_TIME_NONE,offset: KS_TIME_NONE)
+	let key=as_u32(v[1+i])
+	if key==0: return KsRangeEdge(name: KS_TIME_NONE,offset: i)
+	return KsRangeEdge(name: key-1,offset: i)

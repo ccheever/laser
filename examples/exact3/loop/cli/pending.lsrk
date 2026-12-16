@@ -1,0 +1,101 @@
+// The measurement job owns sorted first-occurrence indices in state.
+// A file keeps its original key while its draft changes size. Compact
+// later drafts when replacing it so old versions never consume space.
+fn lo_cli_draft_key(input: Slice[u8], state: Slice[u64], file: u64) -> u32:
+	facets no_gc, fuel
+	requires state.len>=36
+	requires input.len>=24
+	let first=36+as_u32(input.read_u64_le(8))
+	if first>state.len or state[31]>as_u64(state.len-first): return 0xffffffff
+	for i in 0..<as_u32(state[31]):
+		let row=state[first+i]
+		if row>=input.read_u64_le(16): return 0xffffffff
+		let other=lo_cli_unit(input:, row: as_u32(row), field: 3)
+		if not lo_cli_valid(text: input, span: other): return 0xffffffff
+		if lo_cli_compare(text: input, x: file, y: other)==0: return as_u32(row)
+	return 0xffffffff
+
+fn lo_cli_replace(key: u32, draft: Slice[u8], edit index: Slice[u64], edit pending: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	requires index.len>=7
+	requires key<index.len-7
+	let old=index[7+key]
+	let from_at=as_u32(old>>32)
+	let count=as_u32(old)
+	if index[0]>as_u64(pending.len): return 15
+	let total=as_u32(index[0])
+	if from_at>total or count>total-from_at: return 15
+	let start=total-count
+	let need=as_u64(start)+as_u64(draft.len)
+	if need>as_u64(pending.len):
+		index[5]=need
+		return 3
+	if count!=0:
+		pending.copy(from_at,from_at+count,total-from_at-count)
+		for i in 7..<index.len:
+			if as_u32(index[i]>>32)>from_at: index[i]-=as_u64(count)<<32
+	for i in 0..<draft.len:
+		pending[start+i]=draft[i]
+	index[7+key]=lo_cli_span(at: start, size: draft.len)
+	index[0]=need
+	return 0
+
+// The job passes the same unmodified catalog and current request as
+// lo_cli_step. Index 0 is used bytes, 1 the published write span,
+// 2..6 request destination, decoded text, event, file and index loans.
+@export_abi
+pub fn lo_cli_pending(input: Slice[u8], state: Slice[u64], raw: Slice[u8], edit index: Slice[u64], edit pending: Slice[u8], edit events: Slice[u32], edit text: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if input.len<24 or state.len<36 or index.len<7: return 15
+	if state[4]!=24 and state[4]!=25: return 15
+	let ids=input.read_u64_le(8)
+	let rows=input.read_u64_le(16)
+	let words=as_u64(input.len)/8-3
+	if ids>words or rows>(words-ids)/5 or state[30]>=rows: return 15
+	if rows+7>as_u64(index.len):
+		index[6]=rows+7
+		return 3
+	let row=as_u32(state[30])
+	let file=lo_cli_unit(input:, row:, field: 3)
+	let id=lo_cli_unit(input:, row:, field: 0)
+	if not lo_cli_valid(text: input, span: file) or not lo_cli_valid(text: input, span: id): return 15
+	let key=lo_cli_draft_key(input:, state:, file:)
+	if key>=index.len-7: return 15
+	let old=index[7+key]
+	if old!=0 and not lo_cli_valid(text: pending, span: old): return 15
+	if state[4]==25:
+		if old==0: return 15
+		index[1]=old
+		return 0
+	let file_name=input.tail(as_u32(file>>32)).take(as_u32(file))
+	let name=input.tail(as_u32(id>>32)).take(as_u32(id))
+	var size=raw.len
+	if as_u32(old)>size: size=as_u32(old)
+	if size>text.len:
+		index[3]=as_u64(size)
+		return 3
+	var n: u64=0
+	if old==0:
+		n=lo_cli_document(raw:, file: file_name, id: name, values: state.tail(21).take(7), edit events:, edit text:, edit dst:)
+	else:
+		// Rust evaluates the argument of or_insert on every read.
+		let valid=base_toml(s: raw, edit events:, edit text:)
+		if valid== -4294967297: n=LO_CLI_EMPTY-1
+		else if valid<=0: return 21
+		else:
+			n=lo_cli_document(raw: pending.tail(as_u32(old>>32)).take(as_u32(old)), file: file_name, id: name, values: state.tail(21).take(7), edit events:, edit text:, edit dst:)
+	if n==LO_CLI_EMPTY: return 21
+	if n==LO_CLI_EMPTY-1:
+		let cap=lo_cli_event_room(words: events.len)
+		if cap==0: return 15
+		index[4]=as_u64(cap)
+		return 3
+	if n>as_u64(dst.len):
+		index[2]=n
+		return 3
+	return lo_cli_replace(key:, draft: dst.take(as_u32(n)), edit index:, edit pending:)
+
+fn lo_cli_event_room(words: u32) -> u32:
+	if words==0xffffffff: return 0
+	if words>=0x7fffffff: return 0xffffffff
+	return words*2+1

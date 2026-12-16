@@ -5,15 +5,33 @@ pub(crate) struct FrameStack {
     depth: [u64; 1],
     issued: u64,
     payload: Vec<Option<ActiveFrame>>,
-    records: Vec<[u64; 15]>,
-    fixtures: Vec<[u64; 11]>,
+    pages: core::cell::RefCell<Vec<jobs_k::frame_page::host::Session>>,
 }
 impl FrameStack {
+    // Absolute tokens are one-based. Each native owner holds up to
+    // 4096 typed rows, independent of the total depth of the job.
+    fn page(token: u64) -> usize { ((token - 1) >> 12) as usize }
+
+    fn read(&self, pop: bool) -> ([u64; 15], [u64; 11]) {
+        let mut row = [0; 15];
+        let mut state = [0; 11];
+        let token = self.depth[0];
+        if token != 0 {
+            let mut pages = self.pages.borrow_mut();
+            assert_eq!(pages[Self::page(token)].la_jobs_read_frame(0, token, pop, &mut row, &mut state).unwrap(), 1);
+        }
+        (row, state)
+    }
+
+    fn resume(&mut self, token: u64, state: &[u64; 11]) {
+        assert_eq!(self.pages.get_mut()[Self::page(token)].la_jobs_save_step(0, token, state).unwrap(), 1);
+    }
+
     pub(crate) fn is_empty(&self) -> bool {
         self.depth[0] == 0
     }
     pub(crate) fn top(&self) -> Option<usize> {
-        jobs_k::ffi::la_jobs_top(self.records.last().unwrap_or(&[0; 15]), self.depth[0])
+        jobs_k::ffi::la_jobs_top(&self.read(false).0, self.depth[0])
             .unwrap()
             .checked_sub(1)
             .map(|n| n as usize)
@@ -26,12 +44,15 @@ impl FrameStack {
         self.payload[slot].as_mut()
     }
     pub(crate) fn pop(&mut self) -> Option<ActiveFrame> {
+        // Only consume the retained rows after the unwind has returned
+        // a slot. A rejected call must leave the frame available to Drop.
+        let mut next = self.depth;
         let slot =
-            jobs_k::ffi::la_jobs_pop(self.records.last().unwrap_or(&[0; 15]), &mut self.depth)
+            jobs_k::ffi::la_jobs_pop(&self.read(false).0, &mut next)
                 .unwrap()
                 .checked_sub(1)?;
-        self.records.pop().unwrap();
-        self.fixtures.pop().unwrap();
+        self.read(true);
+        self.depth = next;
         self.payload[slot as usize].take()
     }
     pub(crate) fn push(&mut self, frame: ActiveFrame) {
@@ -74,8 +95,14 @@ impl FrameStack {
             record[13] = epoch.0;
             record[14] = serial;
         }
-        self.records.push(record);
-        self.fixtures.push([0;11]);
+        let pages = self.pages.get_mut();
+        let index = Self::page(record[2]);
+        if index == pages.len() {
+            let mut page = jobs_k::frame_page::host::Session::new(1).unwrap();
+            page.create(0).unwrap();
+            pages.push(page);
+        }
+        assert_eq!(pages[index].la_jobs_save_frame(0, &record).unwrap(), 1);
         assert!(self.payload[slot].replace(frame).is_none());
     }
 }

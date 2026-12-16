@@ -1,0 +1,15 @@
+{
+  "file": "placement.lsrk",
+  "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "seed": 29,
+  "limit": 40,
+  "command": "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; sed '/^from /d' placement.lsrk > body && cat prefix body suffix > mutation.lsrk && \"$LASER\" build mutation.lsrk --release --lean --target=wasm32 -o replay.wasm && python3 -c 'import subprocess;subprocess.run([\"node\",\"wasm.mjs\"],timeout=10,check=True)'",
+  "sha256": {
+    "prefix": "d336d489945f5855191c36870ee5ef6c2e796b1fd350dafff4c0a6e1bec23280",
+    "suffix": "dac5cdb1be87b963df64423b40f99bd42d40d2012c2170f5b178a04e64931316",
+    "placement.lsrk": "aa2bb0ae13bd5e1b3455089b903f5dccf45cc5ae830234487c4103da541862f7",
+    "wasm.mjs": "91ad68ebede44878e64bdcc94d8448b11a0e69f64ddc2a2ceb5a120a7bf7520b"
+  },
+  "script": "af4cbb0afdcad13bc9f9e982947a705bad4150848cc10ac8a42323998d3df28e",
+  "results": "00c43c315c7d2e58cbe237f5043d2dc55b64ef29eb14fb1d6d4dda7ffe744e6e"
+}

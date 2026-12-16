@@ -40,14 +40,15 @@ No Debug or colour diagnostic strings cross the input boundary.
 The bridge reuses the public Rust type declarations. The integration
 command checks the unmodified stock suite and the overlay separately.
 They must agree on counts, failure names and the hidden pixel assertion.
-The ignored browser test stays ignored.
+The normal suite skips the hourly browser comparison. See the separate run below.
 
 Paint order uses one K-owned Arena[u32] for a full projection. A stable
 bottom-up merge orders row indices by parent and signed rank. Root and
 tie order are structural. First-child and sibling links turn this result
 into one iterative preorder, reused by the three output passes. The
 scratch requirement is 3n + 1 words for n rows. An allocation failure
-returns -2. Ancestor queries still depend on tree depth. NaN clip operands
+returns -4294967298, outside the domain error range. The adapter calls
+Rust’s allocation error handler. Ancestor queries still depend on tree depth. NaN clip operands
 follow Rust min and max. The low byte of the first row's flags carries
 the signed-zero tie mode in bit 1. The native adapter sets it on arm64.
 The x86-64 mode selects the right operand on a zero tie.
@@ -56,11 +57,31 @@ Linux x86-64 run is recorded in oracle/linux-x86_64.json. Fixed fixtures have th
 clear and the private tests exercise both modes. A present font size with all bits set is carried
 as a quiet NaN because the transport reserves all ones for absence.
 
-The K interface uses u32 lengths for each loan. Growth and expanded
-output estimates saturate at u32::MAX so a doubling step cannot request
-2^32 elements. The bridge still requires each packed loan to fit.
-Oversized fields would need streaming across calls. A conversion or
-allocation can fail for such data.
+## Field transport
+
+The overlay packs handles in place of nonempty labels, names and text.
+K selects fields, inserts separators and emits the structure. The
+adapter expands each chosen handle using painted_part in raw or Debug
+mode. None and Some("") remain distinct. Snapshot rows, the number of
+fields, the order arena and the compact structural result still have
+u32 limits. The stock oracle uses the original direct encoding for its
+small fixtures so their expected bytes stay independent of handles.
+
+The loan length is a u32. Empty text stays empty. The template contains
+only grammar bytes and nine-byte handles beginning with @. The grammar
+has no literal @. The adapter scans the template once and never rescans
+expanded data. It lends up to four bytes first and up to 65,536 bytes
+thereafter, ending at a UTF-8 boundary. For quoted pieces it removes the
+two temporary framing quotes. K already wrote the outer pair.
+
+The normal check exercises multi-window text, including a four-byte
+scalar, escapes and handle-shaped data. For the separate 64-bit probe,
+set out to the absolute directory containing the generated ABI after
+the full check. Run one probe at a time with room for both input and
+output. The commands and result are recorded in oracle/large.json.
+
+    LANE_ABI="$out/painted.rs" rustc --edition=2021 -O oracle/large.rs -Lnative="$out" -lstatic=painted -o "$out/large"
+    "$out/large"
 
 ## Independent audit
 
@@ -97,30 +118,64 @@ To check runtime entry coverage, set CARGO_TARGET_DIR and run
 copy, runs all committed tests, and fails if a local implementation
 function was never entered. The release build has no instrumentation.
 
-Use kmutate for each implementation file in this directory.
+The full check runs fixed cases, generated comparisons, integration
+and mutation checks before linking the Wasm suite. A failed link still
+fails the command and leaves the earlier evidence available. K-only
+builds require both native and Wasm output.
 
-    kmutate FILE.lsrk --root . --jobs 2 --seed 1 --max 40 --run 'python3 -B oracle/replay.py'
+For each changed implementation, run the probe from this directory.
 
-The probe joins the copied sources, runs the committed vectors and private
-tests in Wasm and checks the number called. See oracle/kmutate for the
-raw runs and oracle/mutations.tsv for the separate three-arm fault suite.
+    kmutate FILE.lsrk --root . --jobs 2 --seed 1 --max 40 --fast 'python3 -B oracle/fast.py' --run 'python3 -B oracle/replay.py'
+
+The first failing fixed case stops the fast replay. Unresolved samples
+go to the full Wasm replay. The named list in oracle/mutations.tsv uses
+the same fast probe with a three-arm fallback. The driver checks its
+compiler, joined suite and input hashes before reusing oracle/faults.json.
+Remove that file in a disposable copy to force a fresh named run.
+oracle/sweep-inputs.json records the original compiler and replay inputs
+for the independent samples. The check verifies the recorded digest,
+each sampled source and its raw TSV. Older samples retain their original
+join and compiler provenance.
 
 The raw runs predate some guard tests. In oracle/rechecks.tsv each
 surviving change is paired with the test that subsequently caught it or
 a reference to mutation-survivors.tsv. A repeated operator can occur at
 several positions on one line. Each matching position was checked.
 
+## Additional target and browser runs
+
+For native Linux use the ordinary command with the same prerequisites.
+For a cross run, set CARGO_BUILD_TARGET, the target-specific Cargo
+LINKER, RUNNER and RUSTFLAGS (static CRT), EXACT3_TARGET_CC and
+EXACT3_TARGET_DESCRIPTION. Use single executable paths for the linker,
+runner and C compiler. The runner must see the copied workspace and
+output directories at the build paths. The compiler must accept C11
+and llvm-ar must be on PATH. Run ./check.sh. Cargo and the direct
+probes use the same runner. The K-only builds, Lean checks, three-arm
+tests, fault checks and Node run on the build machine. oracle/cross.py
+also compiles every fixed test and all eight signed-zero comparisons
+as target executables. See oracle/linux-x86_64.json for the run on
+translated x86-64 Linux.
+
+The hourly check uses a local Bun, Chromium and the pinned playwright-core
+directory. Set PLAYWRIGHT_CORE to that directory, and CHROME if needed.
+Run python3 -B oracle/browser.py on the build host after the normal
+check with the same output directory. The original test compares the DOM
+to scene clips without calling painted. Its companion test sends the
+same BORDERED snapshot to stock and K and compares the complete Read
+and both text views. See oracle/browser.json.
+
 ## Scaffolding
 
 | Source | Lines |
 |---|---:|
-| Rust oracle and generator, excluding bench | 844 |
+| Rust oracle and generator, excluding bench | 894 |
 | Benchmark | 52 |
-| Rust adapter | 426 |
+| Rust adapter | 522 |
 | Python adapter including embedded Rust | 126 |
-| Python harness, replay and entry probe | 447 |
+| Python harness, replay and entry probe | 669 |
 | Wasm runners | 27 |
-| K replay and private checks | 281 |
+| K replay and private checks | 304 |
 
 ## Recorded run
 
@@ -128,10 +183,10 @@ Compiler 3214567e49a7c269f30b969994aa3e2fde1541a2
 and rustc 1.100.1 (20ddd0171 2026-11-25) ran on macOS-27.0.1-arm64-arm-64bit.
 The Rust reference was fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
 The check replayed 176 Rust vectors and
-21 private cases through all three test arms
-and Wasm. All 48 hand-selected faults were refused.
-The separate kmutate runs refused 235 of 240 changes initially.
-Follow-up tests caught 3 more. The remaining 2 are equivalent.
+25 private cases through all three test arms
+and Wasm. All 49 hand-selected faults were refused.
+The separate kmutate runs refused 259 of 267 changes initially.
+Follow-up tests caught 6 more. The remaining 2 are equivalent.
 The negative controls detected 5 early returns and the same number of stock-body substitutions.
 
 | Generated comparison | Inputs |
@@ -142,14 +197,14 @@ The negative controls detected 5 early returns and the same number of stock-body
 | display_text | 1,000,000 |
 | require_clips | 1,000,000 |
 
-The mutation samples for scene.lsrk and projection.lsrk used the compiler above.
+The mutation samples for scene.lsrk, projection.lsrk and painted_parts.lsrk used the compiler above.
 The unchanged implementations retain their samples from
 91ed8193ec878057442a32463ff2c33e4a7b57be. The full hand-selected
 mutation suite ran with the current compiler.
-The independent Wasm mutation replay also runs 2 supplemental checks in oracle/guards.lsrk. These are excluded from the three-arm count.
+The 2 supplemental tests in oracle/guards.lsrk are included on every arm and Wasm.
 
 | Children | Rust read ns | K painted_read ns |
 |---:|---:|---:|
-| 1,000 | 761,708 | 163,292 |
-| 4,000 | 3,745,833 | 515,208 |
-| 16,000 | 100,531,417 | 5,269,375 |
+| 1,000 | 625,042 | 143,625 |
+| 4,000 | 2,916,584 | 438,541 |
+| 16,000 | 13,870,875 | 1,807,500 |

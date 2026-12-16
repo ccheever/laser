@@ -1,0 +1,29 @@
+{
+  "inputs": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": {
+      "../vendor/base/table.lsrk": "59dc63374a7259c14ccacf67f4a3920ae7355d2788279fb4199f419591913aaa",
+      "lookup.lsrk": "4dcfa5f6822ddb430bcf7a5b6af2cb774123f9e7861468908ae75e08da684c0b",
+      "oracle/lookup.py": "7977364ae4f54ab6a265ab26991480c64315606dcd071ab8f5f2e0b2671b3544",
+      "oracle/lookup_tests.lsrk": "1a7c3e8096cdb28dde6fbb49fc10ada33f61604ca46276d957cbe1aa6c0fe2b0",
+      "oracle/verify.py": "a5b303e565bd10ef63768ce69b22b5fcf0a9765143106593a0407e4ba8d84a9e",
+      "oracle/wasm.js": "38078561731306a9da1568d2ce494c413019f20f7a646a70ad00b0219ef8c2eb"
+    },
+    "rendered": "afd287030561d7dec7849e175b01e5d6c208ad1de4dc55d6a91640afaba688dd",
+    "args": [
+      "--jobs",
+      "2",
+      "--max",
+      "40",
+      "--seed",
+      "6",
+      "--timeout",
+      "180",
+      "--fast",
+      "cat lookup.lsrk cases.k > trial.lsrk && \"$LASER\" build trial.lsrk --target=wasm32 --lean --wasm-export laser_cli_fe_wasm -o tests.wasm && node wasm.js",
+      "--run",
+      "cat lookup.lsrk lookup_tests.lsrk > native.lsrk && \"$LASER\" test native.lsrk"
+    ]
+  },
+  "ledger": "b47a52da010ba6b7ca396172358eb701df8dcb0ac1a8b2a7ba24ec9169a5b7b5"
+}

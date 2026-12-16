@@ -116,6 +116,20 @@ outside the gate (PORTING.md). The bench workload is unchanged.
   against rustc 1.100.1 agreed on all 109,225 searches over every list of
   up to seven elements drawn from four values. Every reached list of up to
   four elements over four slots is a Rust vector.
+* **Stdlib arity.** flow.lsrk's table of call arities left out the locale
+  argument that Rust's `Stdlib::arity()` adds to formatTime, formatDate,
+  formatNumber and formatDay. A call to one of them therefore left one
+  value on K's abstract stack that Rust had popped, and a later field read
+  could resolve differently: `LoadSlot(Entry); 3 Number; Call
+  formatTime; Pop; Field url` gave "url" in K and "query or fragment" in
+  Rust. The fault was found by a new probe, `routespec_stack_discipline`
+  (generated.rs). For every opcode and every Stdlib call it loads an
+  Entry, pushes k numbers, runs the instruction, pops m values and reads
+  the url field, so the answer depends on the exact pop and push counts.
+  3,192 programs are compared with Rust at both snapshot values, and all
+  of them are vectors. The table is fixed, and the check now derives it
+  from `plan/tables/format.json` in the Rust tree and fails on any
+  difference (`stdlib_arity` in the evidence).
 * **The mutation harness counted its own failures as refusals.** After a
   merge, the lead's join placed another group's module after routespec.
   `mutant.py`'s assertion that the joined program ended with routespec

@@ -2,9 +2,9 @@
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "files": {
     "encoder.lsrk": "499c992c7b890bf97a373a063ae6cbc7e3800804b570bf8e1899b9bd584456f5",
-    "lease.lsrk": "280a76c313b3c7d91b5f75f76750373f192a2ca5758ab89a164409f729f0308b",
-    "prefix": "d2ac079e05b7390843a5728a24c344b8eef2376ea615373077ecfa2071e82848",
-    "tests": "e0e0939e03cd688e8ba82a0a22b352a928153ffc47e3ce752de82fee373af2b4",
+    "lease.lsrk": "208563c5f9d62cd81fada995bd4f12f5596de617e5515da9a6c43e084c201a3d",
+    "prefix": "9b4610dd8787a6a2aefc74ce81612877511786afd8a8474053711edc9a2964c5",
+    "tests": "fadc79c102fc4e544312dc83beaa69f76dac3805f1a9575020df94bf96544ee4",
     "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
   },
   "command": [
@@ -27,17 +27,23 @@
     "--out",
     "../mutants.tsv"
   ],
-  "inputs_sha256": "ec94aaf314f8f106ba9d8d4f058754953b25d246bfab2a3b90efd0b336b9f057",
+  "inputs_sha256": "7c16c1f88bce527649da97f2b0bc38f7ff8d35bad861c7bfb99f96ed53ebad2e",
   "seeded": 40,
-  "refused": 39,
-  "fast_refused": 39,
-  "full_runs": 1,
+  "refused": 38,
+  "fast_refused": 38,
+  "full_runs": 2,
   "equivalent": [
     [
-      "13",
-      "status!=0",
+      "89",
+      "drained!=0",
       "false",
-      "if status!=0: return status"
+      "if drained!=0: return drained"
+    ],
+    [
+      "114",
+      "taken!=0",
+      "false",
+      "if taken!=0: return taken"
     ]
   ]
 }

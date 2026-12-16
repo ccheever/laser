@@ -1,0 +1,280 @@
+file	line	class	was	became	result	seconds	source
+field.lsrk	4	3	405	406	refused	0	fn trust_reduce(edit f: FixedArray[u64,405], at: u32) -> unit:
+field.lsrk	4	3	405	404	refused	1	fn trust_reduce(edit f: FixedArray[u64,405], at: u32) -> unit:
+field.lsrk	8	1	<	<=	refused	1	for pass in 0..<3:
+field.lsrk	8	3	3	4	SURVIVED	40	for pass in 0..<3:
+field.lsrk	8	3	3	2	SURVIVED	29	for pass in 0..<3:
+field.lsrk	9	3	0	1	refused	13	var carry: u64=0
+field.lsrk	10	1	<	<=	refused	1	for i in 0..<15:
+field.lsrk	10	3	15	16	refused	17	for i in 0..<15:
+field.lsrk	10	3	15	14	refused	23	for i in 0..<15:
+field.lsrk	11	2	+	-	refused	14	let v=f[at+i]+%carry
+field.lsrk	11	2	+%	-%	refused	15	let v=f[at+i]+%carry
+field.lsrk	12	2	+	-	refused	15	f[at+i]=v&131071
+field.lsrk	12	2	&	|	refused	19	f[at+i]=v&131071
+field.lsrk	12	3	131071	131070	refused	28	f[at+i]=v&131071
+field.lsrk	12	3	131071	131072	refused	23	f[at+i]=v&131071
+field.lsrk	13	2	>>	<<	refused	19	carry=v>>17
+field.lsrk	13	3	17	18	refused	20	carry=v>>17
+field.lsrk	13	3	17	16	refused	25	carry=v>>17
+field.lsrk	14	2	+%	-%	refused	16	f[at]=f[at]+%(carry*%19)
+field.lsrk	14	3	19	18	refused	18	f[at]=f[at]+%(carry*%19)
+field.lsrk	14	3	19	20	refused	11	f[at]=f[at]+%(carry*%19)
+field.lsrk	15	1	>=	>	refused	49	if f[at]>=131053:
+field.lsrk	15	1	f[at]>=131053	true	refused	18	if f[at]>=131053:
+field.lsrk	15	1	f[at]>=131053	false	refused	45	if f[at]>=131053:
+field.lsrk	15	3	131053	131054	refused	39	if f[at]>=131053:
+field.lsrk	15	3	131053	131052	refused	25	if f[at]>=131053:
+field.lsrk	16	1	<	<=	refused	1	for i in 1..<15:
+field.lsrk	16	3	15	16	refused	51	for i in 1..<15:
+field.lsrk	16	3	15	14	SURVIVED	58	for i in 1..<15:
+field.lsrk	17	1	!=	==	refused	41	if f[at+i]!=131071: return
+field.lsrk	17	1	f[at+i]!=131071	true	refused	47	if f[at+i]!=131071: return
+field.lsrk	17	1	f[at+i]!=131071	false	refused	39	if f[at+i]!=131071: return
+field.lsrk	17	2	+	-	refused	16	if f[at+i]!=131071: return
+field.lsrk	17	3	131071	131072	refused	55	if f[at+i]!=131071: return
+field.lsrk	17	3	131071	131070	refused	29	if f[at+i]!=131071: return
+field.lsrk	18	2	-	+	refused	21	f[at]=f[at]-131053
+field.lsrk	18	3	131053	131054	refused	18	f[at]=f[at]-131053
+field.lsrk	18	3	131053	131052	refused	40	f[at]=f[at]-131053
+field.lsrk	19	1	<	<=	refused	1	for i in 1..<15:
+field.lsrk	19	3	15	14	refused	27	for i in 1..<15:
+field.lsrk	19	3	15	16	refused	29	for i in 1..<15:
+field.lsrk	20	2	+	-	refused	36	f[at+i]=0
+field.lsrk	20	3	0	1	refused	13	f[at+i]=0
+field.lsrk	22	3	405	404	refused	2	fn trust_mul(edit f: FixedArray[u64,405], r,a,b: u32) -> unit:
+field.lsrk	22	3	405	406	refused	1	fn trust_mul(edit f: FixedArray[u64,405], r,a,b: u32) -> unit:
+field.lsrk	24	3	30	29	refused	12	var wide: FixedArray[u64,30]=fixed_new()
+field.lsrk	24	3	30	31	SURVIVED	41	var wide: FixedArray[u64,30]=fixed_new()
+field.lsrk	25	1	<	<=	refused	1	for i in 0..<15:
+field.lsrk	25	3	15	14	refused	38	for i in 0..<15:
+field.lsrk	25	3	15	16	refused	13	for i in 0..<15:
+field.lsrk	26	2	+	-	refused	36	let x=f[a+i]
+field.lsrk	27	1	<	<=	refused	1	for j in 0..<15:
+field.lsrk	27	3	15	16	refused	17	for j in 0..<15:
+field.lsrk	27	3	15	14	refused	31	for j in 0..<15:
+field.lsrk	28	2	+%	-%	refused	14	wide[i+j]=wide[i+j]+%(x*%f[b+j])
+field.lsrk	28	2	+	-	refused	9	wide[i+j]=wide[i+j]+%(x*%f[b+j])
+field.lsrk	28	2	+	-	refused	14	wide[i+j]=wide[i+j]+%(x*%f[b+j])
+field.lsrk	28	2	+	-	refused	42	wide[i+j]=wide[i+j]+%(x*%f[b+j])
+field.lsrk	29	1	<	<=	refused	1	for k in 0..<15:
+field.lsrk	29	3	15	16	refused	11	for k in 0..<15:
+field.lsrk	29	3	15	14	refused	23	for k in 0..<15:
+field.lsrk	30	2	+	-	refused	15	f[r+k]=wide[k]+%(19*%wide[k+15])
+field.lsrk	30	2	+	-	refused	13	f[r+k]=wide[k]+%(19*%wide[k+15])
+field.lsrk	30	2	+%	-%	refused	32	f[r+k]=wide[k]+%(19*%wide[k+15])
+field.lsrk	30	3	15	16	refused	14	f[r+k]=wide[k]+%(19*%wide[k+15])
+field.lsrk	30	3	15	14	refused	33	f[r+k]=wide[k]+%(19*%wide[k+15])
+field.lsrk	30	3	19	20	refused	30	f[r+k]=wide[k]+%(19*%wide[k+15])
+field.lsrk	30	3	19	18	refused	30	f[r+k]=wide[k]+%(19*%wide[k+15])
+field.lsrk	33	3	405	406	refused	2	fn trust_add(edit f: FixedArray[u64,405], r,a,b: u32) -> unit:
+field.lsrk	33	3	405	404	refused	1	fn trust_add(edit f: FixedArray[u64,405], r,a,b: u32) -> unit:
+field.lsrk	35	1	<	<=	refused	1	for i in 0..<15:
+field.lsrk	35	3	15	16	SURVIVED	56	for i in 0..<15:
+field.lsrk	35	3	15	14	refused	25	for i in 0..<15:
+field.lsrk	36	2	+	-	refused	18	f[r+i]=f[a+i]+%f[b+i]
+field.lsrk	36	2	+%	-%	refused	34	f[r+i]=f[a+i]+%f[b+i]
+field.lsrk	36	2	+	-	refused	15	f[r+i]=f[a+i]+%f[b+i]
+field.lsrk	36	2	+	-	refused	43	f[r+i]=f[a+i]+%f[b+i]
+field.lsrk	39	3	405	406	refused	1	fn trust_sub(edit f: FixedArray[u64,405], r,a,b: u32) -> unit:
+field.lsrk	39	3	405	404	refused	1	fn trust_sub(edit f: FixedArray[u64,405], r,a,b: u32) -> unit:
+field.lsrk	41	1	<	<=	refused	1	for i in 0..<15:
+field.lsrk	41	3	15	16	refused	33	for i in 0..<15:
+field.lsrk	41	3	15	14	refused	21	for i in 0..<15:
+field.lsrk	42	3	262142	262141	refused	25	var bias: u64=262142
+field.lsrk	42	3	262142	262143	refused	11	var bias: u64=262142
+field.lsrk	43	1	i==0	true	refused	24	if i==0: bias=262106
+field.lsrk	43	1	i==0	false	refused	34	if i==0: bias=262106
+field.lsrk	43	1	==	!=	refused	19	if i==0: bias=262106
+field.lsrk	43	3	0	1	refused	25	if i==0: bias=262106
+field.lsrk	43	3	262106	262105	refused	30	if i==0: bias=262106
+field.lsrk	43	3	262106	262107	refused	45	if i==0: bias=262106
+field.lsrk	44	2	+%	-%	refused	33	f[r+i]=(f[a+i]+%bias)-%f[b+i]
+field.lsrk	44	2	+	-	refused	19	f[r+i]=(f[a+i]+%bias)-%f[b+i]
+field.lsrk	44	2	+	-	refused	40	f[r+i]=(f[a+i]+%bias)-%f[b+i]
+field.lsrk	44	2	-%	+%	refused	23	f[r+i]=(f[a+i]+%bias)-%f[b+i]
+field.lsrk	44	2	+	-	refused	20	f[r+i]=(f[a+i]+%bias)-%f[b+i]
+field.lsrk	47	3	405	404	refused	1	fn trust_fe_equal(f: FixedArray[u64,405], a,b: u32) -> bool:
+field.lsrk	47	3	405	406	refused	1	fn trust_fe_equal(f: FixedArray[u64,405], a,b: u32) -> bool:
+field.lsrk	49	1	<	<=	refused	1	for i in 0..<15:
+field.lsrk	49	3	15	14	SURVIVED	43	for i in 0..<15:
+field.lsrk	49	3	15	16	refused	38	for i in 0..<15:
+field.lsrk	50	1	!=	==	refused	23	if f[a+i]!=f[b+i]: return false
+field.lsrk	50	1	f[a+i]!=f[b+i]	false	refused	44	if f[a+i]!=f[b+i]: return false
+field.lsrk	50	1	false	true	refused	48	if f[a+i]!=f[b+i]: return false
+field.lsrk	50	1	f[a+i]!=f[b+i]	true	refused	19	if f[a+i]!=f[b+i]: return false
+field.lsrk	50	2	+	-	refused	34	if f[a+i]!=f[b+i]: return false
+field.lsrk	50	2	+	-	refused	32	if f[a+i]!=f[b+i]: return false
+field.lsrk	51	1	true	false	refused	16	return true
+field.lsrk	53	3	405	404	refused	2	fn trust_fe_load(edit f: FixedArray[u64,405], at: u32, data: Slice[u8]) -> unit:
+field.lsrk	53	3	405	406	refused	1	fn trust_fe_load(edit f: FixedArray[u64,405], at: u32, data: Slice[u8]) -> unit:
+field.lsrk	55	1	<	<=	refused	1	for i in 0..<15:
+field.lsrk	55	3	15	16	refused	8	for i in 0..<15:
+field.lsrk	55	3	15	14	refused	28	for i in 0..<15:
+field.lsrk	56	3	0	1	refused	13	var x: u64=0
+field.lsrk	57	1	<	<=	refused	1	for j in 0..<17:
+field.lsrk	57	3	17	16	refused	51	for j in 0..<17:
+field.lsrk	57	3	17	18	refused	39	for j in 0..<17:
+field.lsrk	58	2	+	-	refused	12	let bit=i*17+j
+field.lsrk	58	3	17	18	refused	16	let bit=i*17+j
+field.lsrk	58	3	17	16	refused	42	let bit=i*17+j
+field.lsrk	59	2	>>	<<	refused	30	let v=as_u32(data[bit>>3])>>(bit&7)
+field.lsrk	59	2	&	|	refused	16	let v=as_u32(data[bit>>3])>>(bit&7)
+field.lsrk	59	2	>>	<<	refused	11	let v=as_u32(data[bit>>3])>>(bit&7)
+field.lsrk	59	3	7	8	refused	17	let v=as_u32(data[bit>>3])>>(bit&7)
+field.lsrk	59	3	3	4	refused	36	let v=as_u32(data[bit>>3])>>(bit&7)
+field.lsrk	59	3	7	6	refused	15	let v=as_u32(data[bit>>3])>>(bit&7)
+field.lsrk	59	3	3	2	refused	9	let v=as_u32(data[bit>>3])>>(bit&7)
+field.lsrk	60	2	|	&	refused	14	x=x|(as_u64(v&1)<<j)
+field.lsrk	60	2	&	|	refused	43	x=x|(as_u64(v&1)<<j)
+field.lsrk	60	2	<<	>>	refused	43	x=x|(as_u64(v&1)<<j)
+field.lsrk	60	3	1	0	refused	17	x=x|(as_u64(v&1)<<j)
+field.lsrk	60	3	1	2	refused	13	x=x|(as_u64(v&1)<<j)
+field.lsrk	61	2	+	-	refused	35	f[at+i]=x
+field.lsrk	65	3	405	406	refused	1	fn trust_power(edit f: FixedArray[u64,405], r,a: u32, root: bool) -> unit:
+field.lsrk	65	3	405	404	refused	1	fn trust_power(edit f: FixedArray[u64,405], r,a: u32, root: bool) -> unit:
+field.lsrk	67	1	<	<=	refused	1	for i in 0..<15:
+field.lsrk	67	3	15	14	refused	51	for i in 0..<15:
+field.lsrk	67	3	15	16	refused	40	for i in 0..<15:
+field.lsrk	68	2	+	-	refused	28	f[r+i]=f[210+i]
+field.lsrk	68	2	+	-	refused	36	f[r+i]=f[210+i]
+field.lsrk	68	3	210	209	refused	49	f[r+i]=f[210+i]
+field.lsrk	68	3	210	211	refused	38	f[r+i]=f[210+i]
+field.lsrk	69	1	<	<=	refused	1	for j in 0..<255:
+field.lsrk	69	3	255	256	refused	12	for j in 0..<255:
+field.lsrk	69	3	255	254	refused	34	for j in 0..<255:
+field.lsrk	70	2	-	+	refused	15	let bit=254-j
+field.lsrk	70	3	254	253	refused	14	let bit=254-j
+field.lsrk	70	3	254	255	refused	23	let bit=254-j
+field.lsrk	72	1	and	or	refused	36	if (root and bit>0 and bit<252) or (not root and bit!=2 and bit!=4):
+field.lsrk	72	1	<	<=	refused	37	if (root and bit>0 and bit<252) or (not root and bit!=2 and bit!=4):
+field.lsrk	72	1	(root and bit>0 and bit<252) or (not root and bit!=2 and bit!=4)	true	refused	33	if (root and bit>0 and bit<252) or (not root and bit!=2 and bit!=4):
+field.lsrk	72	1	>	>=	refused	31	if (root and bit>0 and bit<252) or (not root and bit!=2 and bit!=4):
+field.lsrk	72	1	not	(removed)	refused	30	if (root and bit>0 and bit<252) or (not root and bit!=2 and bit!=4):
+field.lsrk	72	1	and	or	refused	33	if (root and bit>0 and bit<252) or (not root and bit!=2 and bit!=4):
+field.lsrk	72	1	(root and bit>0 and bit<252) or (not root and bit!=2 and bit!=4)	false	refused	14	if (root and bit>0 and bit<252) or (not root and bit!=2 and bit!=4):
+field.lsrk	72	1	or	and	refused	17	if (root and bit>0 and bit<252) or (not root and bit!=2 and bit!=4):
+field.lsrk	72	1	!=	==	refused	40	if (root and bit>0 and bit<252) or (not root and bit!=2 and bit!=4):
+field.lsrk	72	1	and	or	refused	37	if (root and bit>0 and bit<252) or (not root and bit!=2 and bit!=4):
+field.lsrk	72	1	and	or	refused	38	if (root and bit>0 and bit<252) or (not root and bit!=2 and bit!=4):
+field.lsrk	72	1	!=	==	refused	41	if (root and bit>0 and bit<252) or (not root and bit!=2 and bit!=4):
+field.lsrk	72	3	4	5	refused	34	if (root and bit>0 and bit<252) or (not root and bit!=2 and bit!=4):
+field.lsrk	72	3	252	253	refused	45	if (root and bit>0 and bit<252) or (not root and bit!=2 and bit!=4):
+field.lsrk	72	3	4	3	refused	59	if (root and bit>0 and bit<252) or (not root and bit!=2 and bit!=4):
+field.lsrk	72	3	0	1	refused	32	if (root and bit>0 and bit<252) or (not root and bit!=2 and bit!=4):
+field.lsrk	72	3	2	3	refused	35	if (root and bit>0 and bit<252) or (not root and bit!=2 and bit!=4):
+field.lsrk	72	3	252	251	refused	29	if (root and bit>0 and bit<252) or (not root and bit!=2 and bit!=4):
+field.lsrk	72	3	2	1	refused	24	if (root and bit>0 and bit<252) or (not root and bit!=2 and bit!=4):
+field.lsrk	78	3	405	406	refused	2	fn trust_point_add(edit f: FixedArray[u64,405], q: u32) -> unit:
+field.lsrk	78	3	405	404	refused	1	fn trust_point_add(edit f: FixedArray[u64,405], q: u32) -> unit:
+field.lsrk	80	3	15	14	refused	54	let _=trust_sub(edit f:,r: 240,a: 15,b: 0)
+field.lsrk	80	3	240	241	refused	37	let _=trust_sub(edit f:,r: 240,a: 15,b: 0)
+field.lsrk	80	3	15	16	refused	26	let _=trust_sub(edit f:,r: 240,a: 15,b: 0)
+field.lsrk	80	3	0	1	refused	26	let _=trust_sub(edit f:,r: 240,a: 15,b: 0)
+field.lsrk	80	3	240	239	refused	27	let _=trust_sub(edit f:,r: 240,a: 15,b: 0)
+field.lsrk	81	2	+	-	refused	16	let _=trust_sub(edit f:,r: 255,a: q+15,b: q)
+field.lsrk	81	3	15	14	refused	55	let _=trust_sub(edit f:,r: 255,a: q+15,b: q)
+field.lsrk	81	3	255	254	refused	58	let _=trust_sub(edit f:,r: 255,a: q+15,b: q)
+field.lsrk	81	3	15	16	refused	31	let _=trust_sub(edit f:,r: 255,a: q+15,b: q)
+field.lsrk	81	3	255	256	refused	26	let _=trust_sub(edit f:,r: 255,a: q+15,b: q)
+field.lsrk	82	3	240	239	refused	47	let _=trust_mul(edit f:,r: 240,a: 240,b: 255)
+field.lsrk	82	3	240	239	refused	48	let _=trust_mul(edit f:,r: 240,a: 240,b: 255)
+field.lsrk	82	3	255	256	refused	40	let _=trust_mul(edit f:,r: 240,a: 240,b: 255)
+field.lsrk	82	3	240	241	refused	27	let _=trust_mul(edit f:,r: 240,a: 240,b: 255)
+field.lsrk	82	3	255	254	refused	29	let _=trust_mul(edit f:,r: 240,a: 240,b: 255)
+field.lsrk	82	3	240	241	refused	24	let _=trust_mul(edit f:,r: 240,a: 240,b: 255)
+field.lsrk	83	3	0	1	refused	55	let _=trust_add(edit f:,r: 255,a: 15,b: 0)
+field.lsrk	83	3	255	256	refused	52	let _=trust_add(edit f:,r: 255,a: 15,b: 0)
+field.lsrk	83	3	15	14	refused	63	let _=trust_add(edit f:,r: 255,a: 15,b: 0)
+field.lsrk	83	3	15	16	refused	26	let _=trust_add(edit f:,r: 255,a: 15,b: 0)
+field.lsrk	83	3	255	254	refused	27	let _=trust_add(edit f:,r: 255,a: 15,b: 0)
+field.lsrk	84	2	+	-	refused	14	let _=trust_add(edit f:,r: 270,a: q+15,b: q)
+field.lsrk	84	3	15	16	refused	43	let _=trust_add(edit f:,r: 270,a: q+15,b: q)
+field.lsrk	84	3	270	269	refused	40	let _=trust_add(edit f:,r: 270,a: q+15,b: q)
+field.lsrk	84	3	15	14	refused	36	let _=trust_add(edit f:,r: 270,a: q+15,b: q)
+field.lsrk	84	3	270	271	refused	25	let _=trust_add(edit f:,r: 270,a: q+15,b: q)
+field.lsrk	85	3	255	254	refused	54	let _=trust_mul(edit f:,r: 255,a: 255,b: 270)
+field.lsrk	85	3	255	256	refused	56	let _=trust_mul(edit f:,r: 255,a: 255,b: 270)
+field.lsrk	85	3	270	269	refused	60	let _=trust_mul(edit f:,r: 255,a: 255,b: 270)
+field.lsrk	85	3	255	256	refused	47	let _=trust_mul(edit f:,r: 255,a: 255,b: 270)
+field.lsrk	85	3	255	254	refused	33	let _=trust_mul(edit f:,r: 255,a: 255,b: 270)
+field.lsrk	85	3	270	271	refused	28	let _=trust_mul(edit f:,r: 255,a: 255,b: 270)
+field.lsrk	86	2	+	-	refused	16	let _=trust_mul(edit f:,r: 270,a: 45,b: q+45)
+field.lsrk	86	3	45	46	refused	54	let _=trust_mul(edit f:,r: 270,a: 45,b: q+45)
+field.lsrk	86	3	45	44	refused	55	let _=trust_mul(edit f:,r: 270,a: 45,b: q+45)
+field.lsrk	86	3	270	271	refused	48	let _=trust_mul(edit f:,r: 270,a: 45,b: q+45)
+field.lsrk	86	3	45	44	refused	27	let _=trust_mul(edit f:,r: 270,a: 45,b: q+45)
+field.lsrk	86	3	45	46	refused	26	let _=trust_mul(edit f:,r: 270,a: 45,b: q+45)
+field.lsrk	86	3	270	269	refused	24	let _=trust_mul(edit f:,r: 270,a: 45,b: q+45)
+field.lsrk	87	3	270	269	refused	39	let _=trust_mul(edit f:,r: 270,a: 270,b: 180)
+field.lsrk	87	3	270	271	refused	42	let _=trust_mul(edit f:,r: 270,a: 270,b: 180)
+field.lsrk	87	3	180	179	refused	42	let _=trust_mul(edit f:,r: 270,a: 270,b: 180)
+field.lsrk	87	3	180	181	refused	27	let _=trust_mul(edit f:,r: 270,a: 270,b: 180)
+field.lsrk	87	3	270	269	refused	29	let _=trust_mul(edit f:,r: 270,a: 270,b: 180)
+field.lsrk	87	3	270	271	refused	24	let _=trust_mul(edit f:,r: 270,a: 270,b: 180)
+field.lsrk	88	3	270	269	refused	45	let _=trust_add(edit f:,r: 270,a: 270,b: 270)
+field.lsrk	88	3	270	269	refused	38	let _=trust_add(edit f:,r: 270,a: 270,b: 270)
+field.lsrk	88	3	270	271	refused	35	let _=trust_add(edit f:,r: 270,a: 270,b: 270)
+field.lsrk	88	3	270	269	refused	25	let _=trust_add(edit f:,r: 270,a: 270,b: 270)
+field.lsrk	88	3	270	271	refused	28	let _=trust_add(edit f:,r: 270,a: 270,b: 270)
+field.lsrk	88	3	270	271	refused	25	let _=trust_add(edit f:,r: 270,a: 270,b: 270)
+field.lsrk	89	2	+	-	refused	14	let _=trust_mul(edit f:,r: 285,a: 30,b: q+30)
+field.lsrk	89	3	30	29	refused	52	let _=trust_mul(edit f:,r: 285,a: 30,b: q+30)
+field.lsrk	89	3	30	31	refused	37	let _=trust_mul(edit f:,r: 285,a: 30,b: q+30)
+field.lsrk	89	3	285	286	refused	25	let _=trust_mul(edit f:,r: 285,a: 30,b: q+30)
+field.lsrk	89	3	30	31	refused	26	let _=trust_mul(edit f:,r: 285,a: 30,b: q+30)
+field.lsrk	89	3	30	29	refused	29	let _=trust_mul(edit f:,r: 285,a: 30,b: q+30)
+field.lsrk	89	3	285	284	refused	31	let _=trust_mul(edit f:,r: 285,a: 30,b: q+30)
+field.lsrk	90	3	285	284	refused	45	let _=trust_add(edit f:,r: 285,a: 285,b: 285)
+field.lsrk	90	3	285	284	refused	33	let _=trust_add(edit f:,r: 285,a: 285,b: 285)
+field.lsrk	90	3	285	286	refused	27	let _=trust_add(edit f:,r: 285,a: 285,b: 285)
+field.lsrk	90	3	285	286	refused	25	let _=trust_add(edit f:,r: 285,a: 285,b: 285)
+field.lsrk	90	3	285	286	refused	26	let _=trust_add(edit f:,r: 285,a: 285,b: 285)
+field.lsrk	90	3	285	284	refused	28	let _=trust_add(edit f:,r: 285,a: 285,b: 285)
+field.lsrk	91	3	300	301	refused	51	let _=trust_sub(edit f:,r: 300,a: 255,b: 240)
+field.lsrk	91	3	255	254	refused	37	let _=trust_sub(edit f:,r: 300,a: 255,b: 240)
+field.lsrk	91	3	240	239	refused	37	let _=trust_sub(edit f:,r: 300,a: 255,b: 240)
+field.lsrk	91	3	240	241	refused	37	let _=trust_sub(edit f:,r: 300,a: 255,b: 240)
+field.lsrk	91	3	300	299	refused	35	let _=trust_sub(edit f:,r: 300,a: 255,b: 240)
+field.lsrk	91	3	255	256	refused	28	let _=trust_sub(edit f:,r: 300,a: 255,b: 240)
+field.lsrk	92	3	315	314	refused	57	let _=trust_sub(edit f:,r: 315,a: 285,b: 270)
+field.lsrk	92	3	270	269	refused	54	let _=trust_sub(edit f:,r: 315,a: 285,b: 270)
+field.lsrk	92	3	270	271	refused	39	let _=trust_sub(edit f:,r: 315,a: 285,b: 270)
+field.lsrk	92	3	285	284	refused	44	let _=trust_sub(edit f:,r: 315,a: 285,b: 270)
+field.lsrk	92	3	315	316	refused	27	let _=trust_sub(edit f:,r: 315,a: 285,b: 270)
+field.lsrk	92	3	285	286	refused	27	let _=trust_sub(edit f:,r: 315,a: 285,b: 270)
+field.lsrk	93	3	270	269	refused	52	let _=trust_add(edit f:,r: 330,a: 285,b: 270)
+field.lsrk	93	3	285	286	refused	58	let _=trust_add(edit f:,r: 330,a: 285,b: 270)
+field.lsrk	93	3	330	329	refused	60	let _=trust_add(edit f:,r: 330,a: 285,b: 270)
+field.lsrk	93	3	285	284	refused	52	let _=trust_add(edit f:,r: 330,a: 285,b: 270)
+field.lsrk	93	3	330	331	refused	30	let _=trust_add(edit f:,r: 330,a: 285,b: 270)
+field.lsrk	93	3	270	271	refused	28	let _=trust_add(edit f:,r: 330,a: 285,b: 270)
+field.lsrk	94	3	240	241	refused	47	let _=trust_add(edit f:,r: 345,a: 255,b: 240)
+field.lsrk	94	3	255	254	refused	48	let _=trust_add(edit f:,r: 345,a: 255,b: 240)
+field.lsrk	94	3	345	346	refused	43	let _=trust_add(edit f:,r: 345,a: 255,b: 240)
+field.lsrk	94	3	345	344	refused	26	let _=trust_add(edit f:,r: 345,a: 255,b: 240)
+field.lsrk	94	3	255	256	refused	25	let _=trust_add(edit f:,r: 345,a: 255,b: 240)
+field.lsrk	94	3	240	239	refused	27	let _=trust_add(edit f:,r: 345,a: 255,b: 240)
+field.lsrk	95	3	300	299	refused	44	let _=trust_mul(edit f:,r: 0,a: 300,b: 315)
+field.lsrk	95	3	315	314	refused	42	let _=trust_mul(edit f:,r: 0,a: 300,b: 315)
+field.lsrk	95	3	315	316	refused	26	let _=trust_mul(edit f:,r: 0,a: 300,b: 315)
+field.lsrk	95	3	0	1	refused	24	let _=trust_mul(edit f:,r: 0,a: 300,b: 315)
+field.lsrk	95	3	300	301	refused	25	let _=trust_mul(edit f:,r: 0,a: 300,b: 315)
+field.lsrk	96	3	345	346	refused	37	let _=trust_mul(edit f:,r: 15,a: 330,b: 345)
+field.lsrk	96	3	345	344	refused	53	let _=trust_mul(edit f:,r: 15,a: 330,b: 345)
+field.lsrk	96	3	330	329	refused	36	let _=trust_mul(edit f:,r: 15,a: 330,b: 345)
+field.lsrk	96	3	15	16	refused	43	let _=trust_mul(edit f:,r: 15,a: 330,b: 345)
+field.lsrk	96	3	15	14	refused	29	let _=trust_mul(edit f:,r: 15,a: 330,b: 345)
+field.lsrk	96	3	330	331	refused	26	let _=trust_mul(edit f:,r: 15,a: 330,b: 345)
+field.lsrk	97	3	315	316	refused	58	let _=trust_mul(edit f:,r: 30,a: 315,b: 330)
+field.lsrk	97	3	330	331	refused	35	let _=trust_mul(edit f:,r: 30,a: 315,b: 330)
+field.lsrk	97	3	30	31	refused	41	let _=trust_mul(edit f:,r: 30,a: 315,b: 330)
+field.lsrk	97	3	330	329	refused	25	let _=trust_mul(edit f:,r: 30,a: 315,b: 330)
+field.lsrk	97	3	30	29	refused	24	let _=trust_mul(edit f:,r: 30,a: 315,b: 330)
+field.lsrk	97	3	315	314	refused	24	let _=trust_mul(edit f:,r: 30,a: 315,b: 330)
+field.lsrk	98	3	45	44	refused	42	let _=trust_mul(edit f:,r: 45,a: 300,b: 345)
+field.lsrk	98	3	45	46	refused	40	let _=trust_mul(edit f:,r: 45,a: 300,b: 345)
+field.lsrk	98	3	345	346	refused	55	let _=trust_mul(edit f:,r: 45,a: 300,b: 345)
+field.lsrk	98	3	300	301	refused	50	let _=trust_mul(edit f:,r: 45,a: 300,b: 345)
+field.lsrk	98	3	345	344	refused	42	let _=trust_mul(edit f:,r: 45,a: 300,b: 345)
+field.lsrk	98	3	300	299	refused	28	let _=trust_mul(edit f:,r: 45,a: 300,b: 345)

@@ -36,6 +36,22 @@ fn main() {
     );
     probe!(laser_sm_call, x.get(&[0]), y.get(&[0]));
     probe!(laser_sm_call, x.get_many(&[&[0]]), y.get_many(&[&[0]]));
+
+    let large = "x".repeat(65535) + "界" + &"a".repeat(65536);
+
+    let mut keys = vec![b"key".as_slice(); 513];
+    keys[256] = &[0];
+    for (index, key) in [
+        (512, b"z".as_slice()),
+        (256, large.as_bytes()),
+        (255, b"\0exact-store\0"),
+        (1, b""),
+    ] {
+        keys[index] = key;
+
+        assert_eq!(x.get_many(&keys), y.get_many(&keys));
+    }
+    assert_eq!(x.get(large.as_bytes()), y.get(large.as_bytes()));
     let range = Range {
         lo: Bound::Unbounded,
         hi: Bound::Unbounded,
@@ -84,4 +100,19 @@ fn main() {
         count += 1;
     }
     println!("generated path_identity {count}");
+    if std::env::var("mode").as_deref() == Ok("bench") {
+        let left = a.open(p, 1).unwrap();
+        let right = b.open(p, 1).unwrap();
+        let key = [42; 1024];
+        let mut keys = vec![key.as_slice(); 4_180_000];
+        let packed = keys.len() * (4 + key.len());
+        assert!(packed > u32::MAX as usize);
+        assert!(left.read_many(&keys).unwrap() == right.read_many(&keys).unwrap());
+        *keys.last_mut().unwrap() = b"";
+        assert_eq!(
+            format!("{:?}", left.read_many(&keys).unwrap_err()),
+            format!("{:?}", right.read_many(&keys).unwrap_err())
+        );
+        println!("wide key_bytes {packed}");
+    }
 }

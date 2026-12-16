@@ -1,0 +1,58 @@
+// The callback owns the original fragment and static listing. Resolve
+// the provider after pause validation. A delivery skips the callback.
+@export_abi
+pub fn gc_history_scope(game, expected_game: u32, description, expected: u64, listed, delivery: bool, refusal: u32, rows: Slice[u64], bytes: Slice[u8]) -> GcScopeBake:
+	facets fuel
+	let call=GcBakeCall(game:, listed:, description:, first: 0, count: rows.len/6, refusal:)
+	return gc_calls_look_bake(call:, game: expected_game, expected:, delivery:, rows:, bytes:)
+
+// The immutable typed batch is indexed by a nonzero, one-based token.
+// Select only content events in the directory's stable admission order.
+fn gc_history_pending_edits(state: GcPendingRows, rows: Slice[GcPendingRow], batch: Slice[u64], edit edits: Slice[u64]) -> u32:
+	facets fuel
+	var row=GcPendingRow(tick: 0, player: 0, tag: 0, view: 0, contact: 0, payload: 0)
+	var used: u32=0
+	for i in 0..<state.count:
+		if not gc_pending_at_slice(state:, rows:, index: i, edit row:): return GD_NONE
+		if row.tag!=6: continue
+		if row.payload==0 or row.payload>as_u64(batch.len/2) or edits.len-used<3: return GD_NONE
+		let at=2*(as_u32(row.payload)-1)
+		edits[used]=row.tick
+		edits[used+1]=batch[at]
+		edits[used+2]=batch[at+1]
+		used+=3
+	return used
+
+// Preserve the ordered rank when a queued argument is replaced.
+// A failure to insert cannot evict a held pointer or contact move.
+fn gc_history_enqueue(edit queue: GcPendingRows, edit rows: Slice[GcPendingRow], edit held: GcPendingRows, edit moves: Slice[GcPendingRow], row: GcPendingRow, fault: u32) -> u32:
+	facets fuel
+	return gc_pending_push_slice(edit queue:, edit rows:, edit held:, edit moves:, row:, keep: fault==14)
+
+// Keep the full starts loan until all makers complete. The caller
+// discards the detached pool on error, retaining the original session.
+fn gc_history_start_content(edit candidate: GcLoadContent, schema, source: u64, parsed: GcSavesParsed, edit entries: Arena[GcParsedEntry], plan, rows, pending: Slice[u64], storage: Slice[u8], argument: u64, setup: u32, edit starts: Slice[u64], edit table: Slice[u64], edit computed: Slice[u8], edit temporary: Slice[u8], edit seen: Slice[u8], edit pool: GcPayloadPool, edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], edit slots: Arena[GcSealedSlot]) -> GcInitialised:
+	facets fuel
+	requires pool.used<=pool.limit
+	requires pool.used<=bytes.len
+	let used=gc_loadcontent_starts(parsed:, edit entries:, edit starts:)
+	if used==GD_NONE: return gc_initialised_empty()
+	let code=gc_initialised_check(source:, rows:, plan:, starts: starts.take(used), pending:, edit seen:)
+	if code!=0:
+		candidate.code=code
+		return gc_initialised_empty()
+	candidate=gc_loadcontent_prepare(parsed:, edit entries:, edit starts:, plan:, rows:, storage:, argument:, setup:, source:, pending:, edit table:, edit computed:, edit temporary:, edit seen:)
+	let owner=candidate.source
+	return gc_initialised_install(edit candidate:, schema:, source: owner, table: table.tail(0), plan:, storage:, computed: computed.tail(0), edit pool:, edit cells:, edit bytes:, edit slots:)
+
+fn gc_history_due(edit live: GcInitialised, tick, revision: u64, table: Slice[u64], edit pool: GcPayloadPool, edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], edit slots: Arena[GcSealedSlot]) -> u32:
+	facets fuel
+	requires pool.used<=bytes.len
+	let count=live.session.pending
+	var i: u32=0
+	while i<=count:
+		let step=gc_initialised_step(edit live:, tick:, revision:, table:, edit pool:, edit cells:, edit bytes:, edit slots:)
+		if step==0: return GD_NONE
+		if step==1: return i
+		i+=1
+	return GD_NONE

@@ -110,6 +110,29 @@ def bidi_rows(root, data, env):
     return rows
 
 
+def itemize_rows(root, data, tmp, env):
+    # The group reconstructs the mutated source plus its control and runner
+    # hashes. Only accept records present under the resulting scratch keys.
+    folder = root/"itemize"
+    sample = json.loads((folder/"mutation.json").read_text())
+    assert data["kmutate"]["hashes"] == sample
+    assert sample["compiler"] == env["compiler"]
+    assert sample["sample"] == digest((folder/"mutation-sample.tsv").read_bytes())
+    assert sample["sources"] == {p.name:digest(p.read_bytes()) for p in folder.glob("*.lsrk")}
+    rows = {}
+    failed = data["mutations_refused"]
+    assert data["mutation_sha256"].keys() == failed.keys() and failed
+    assert len(data["mutation_commands"]) == len(failed)
+    for name, key in data["mutation_sha256"].items():
+        assert re.fullmatch("[0-9a-f]{64}", key)
+        command = env["command"].format(name+".lsrk")
+        assert data["mutation_commands"].count(command) == 1 and failed[name] > 0
+        row = json.loads((tmp/"mutants"/(key+".json")).read_text())
+        assert row == dict(command=command, sha256=key, count=failed[name])
+        rows[name] = [failed[name],key]
+    return rows
+
+
 def collect(group, root, tmp, env):
     folder = root if group == "core" else root/group
     ev = json.loads((folder/"evidence.json").read_text())
@@ -121,6 +144,8 @@ def collect(group, root, tmp, env):
         return flow_rows(root, data, env)
     if group == "bidi":
         return bidi_rows(root, data, env)
+    if group == "itemize":
+        return itemize_rows(root, data, tmp, env)
     stream = Replays(group, env, {})
     controls = set()
     for command in data["commands"]:

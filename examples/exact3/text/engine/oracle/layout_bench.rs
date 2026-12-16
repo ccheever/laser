@@ -151,7 +151,7 @@ fn main() {
         section(|| { black_box(lay_out_boxes()); })
     );
     #[cfg(owner_meter)]
-    memory::require_owners(0b111100); // paragraph, store, direction and CSS
+    memory::require_owners(0b1111100); // paragraph, store, direction, CSS and glyphs
 }
 
 // Include item collection, preparation creation, cancellation before the

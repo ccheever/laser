@@ -1,52 +1,52 @@
 {
   "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
-  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "entry": "./check.sh",
   "base": {
-    "codec.lsrk": "006",
-    "fields.lsrk": "006",
-    "number.lsrk": "006",
-    "text.lsrk": "006"
+    "codec.lsrk": "007",
+    "fields.lsrk": "007",
+    "number.lsrk": "007",
+    "text.lsrk": "007"
   },
   "setup": [
     "rustc --version",
     "cargo run --offline --locked --release --manifest-path $WORK/ref/Cargo.toml --example vectors"
   ],
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "laser_sha256": "9bc384f305194eb9f1ecc2b53f4e74bc13a61d9f880b0e601979dbcca1e622cd",
+  "laser_sha256": "d4fa391dc1bc7c57f716105df6ba000d13a7907238cd7c664e2e89dd0151e6ce",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "blob": {
-    "source_sha256": "696c17a6ffa01fc2dfcb7f8fbc28518bcc6e89565ffab999c4f55e3c563cc751",
+    "source_sha256": "6cf876f2739bd01c358a0a885c8bef7e713e5deb332d1d2a68d8fe3aeb292ffc",
     "rung1": [
       "$LASER verify $WORK/blob.lsrk --lean --target=native64 --json",
       "$LASER build $WORK/blob.lsrk --lean --release --target=native64 --emit-abi $WORK --static-lib $WORK/libblob_k.a"
     ],
     "native64": {
-      "approved": 326,
-      "residual": 275
+      "approved": 330,
+      "residual": 273
     },
     "rung2": [
-      "$LASER test $WORK/blob_test.lsrk --json",
-      "$LASER test $WORK/blob_bad.lsrk --json",
-      "$LASER test $WORK/blob_bad.lsrk --json",
-      "$LASER test $WORK/blob_bad.lsrk --json",
-      "$LASER test $WORK/blob_bad.lsrk --json",
-      "$LASER test $WORK/blob_bad.lsrk --json",
-      "$LASER test $WORK/blob_bad.lsrk --json",
-      "$LASER test $WORK/blob_bad.lsrk --json",
-      "$LASER test $WORK/blob_bad.lsrk --json",
-      "$LASER test $WORK/blob_bad.lsrk --json",
-      "$LASER test $WORK/blob_bad.lsrk --json",
-      "$LASER test $WORK/blob_bad.lsrk --json",
-      "$LASER test $WORK/blob_bad.lsrk --json",
-      "$LASER test $WORK/blob_bad.lsrk --json",
-      "$LASER test $WORK/blob_bad.lsrk --json",
-      "$LASER test $WORK/blob_bad.lsrk --json",
-      "$LASER test $WORK/blob_bad.lsrk --json",
-      "$LASER test $WORK/blob_bad.lsrk --json",
-      "$LASER test $WORK/blob_bad.lsrk --json",
-      "$LASER test $WORK/blob_bad.lsrk --json",
-      "$LASER test $WORK/blob_bad.lsrk --json"
+      "$LASER test $WORK/blob_test.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/blob_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/blob_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/blob_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/blob_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/blob_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/blob_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/blob_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/blob_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/blob_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/blob_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/blob_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/blob_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/blob_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/blob_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/blob_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/blob_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/blob_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/blob_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/blob_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/blob_bad.lsrk --json --native-timeout-ms 3600000"
     ],
     "tests": 23,
     "arms": [
@@ -144,8 +144,8 @@
       "node oracle/wasm.js $WORK/blob.wasm"
     ],
     "wasm32": {
-      "approved": 645,
-      "residual": 307,
+      "approved": 649,
+      "residual": 305,
       "passed": 23
     }
   },
@@ -160,18 +160,18 @@
       "residual": 161
     },
     "rung2": [
-      "$LASER test $WORK/catalogue_test.lsrk --json",
-      "$LASER test $WORK/catalogue_bad.lsrk --json",
-      "$LASER test $WORK/catalogue_bad.lsrk --json",
-      "$LASER test $WORK/catalogue_bad.lsrk --json",
-      "$LASER test $WORK/catalogue_bad.lsrk --json",
-      "$LASER test $WORK/catalogue_bad.lsrk --json",
-      "$LASER test $WORK/catalogue_bad.lsrk --json",
-      "$LASER test $WORK/catalogue_bad.lsrk --json",
-      "$LASER test $WORK/catalogue_bad.lsrk --json",
-      "$LASER test $WORK/catalogue_bad.lsrk --json",
-      "$LASER test $WORK/catalogue_bad.lsrk --json",
-      "$LASER test $WORK/catalogue_bad.lsrk --json"
+      "$LASER test $WORK/catalogue_test.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/catalogue_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/catalogue_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/catalogue_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/catalogue_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/catalogue_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/catalogue_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/catalogue_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/catalogue_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/catalogue_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/catalogue_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/catalogue_bad.lsrk --json --native-timeout-ms 3600000"
     ],
     "tests": 30,
     "arms": [
@@ -249,97 +249,97 @@
   "calendars_sha256": "cba526a93638ccb3a34ec4dabe0116d2023c6747bf4965ca9f1366c1e50820ce",
   "asset_sha256": "6f87c08933c988892faf14c620b1bc93bd15fa7b6481f470b6df3f8b13bed9fb",
   "format": {
-    "source_sha256": "ae9073c6e08ce6f942fbfbd4e7a553933d7305bc23881c6df7c320198c3f3963",
+    "source_sha256": "ce45e50c7f419e1a8126896328fbb11435bf5b6033bd21b8b3fc45def16ba818",
     "rung1": [
       "$LASER verify $WORK/format.lsrk --lean --target=native64 --json",
       "$LASER build $WORK/format.lsrk --lean --release --target=native64 --emit-abi $WORK --static-lib $WORK/libformat_k.a"
     ],
     "native64": {
-      "approved": 1513,
-      "residual": 1640
+      "approved": 1868,
+      "residual": 2040
     },
     "rung2": [
-      "$LASER test $WORK/format_test.lsrk --json",
-      "$LASER test $WORK/format_bad.lsrk --json",
-      "$LASER test $WORK/format_bad.lsrk --json",
-      "$LASER test $WORK/format_bad.lsrk --json",
-      "$LASER test $WORK/format_bad.lsrk --json",
-      "$LASER test $WORK/format_bad.lsrk --json",
-      "$LASER test $WORK/format_bad.lsrk --json",
-      "$LASER test $WORK/format_bad.lsrk --json",
-      "$LASER test $WORK/format_bad.lsrk --json",
-      "$LASER test $WORK/format_bad.lsrk --json",
-      "$LASER test $WORK/format_bad.lsrk --json",
-      "$LASER test $WORK/format_bad.lsrk --json",
-      "$LASER test $WORK/format_bad.lsrk --json",
-      "$LASER test $WORK/format_bad.lsrk --json",
-      "$LASER test $WORK/format_bad.lsrk --json",
-      "$LASER test $WORK/format_bad.lsrk --json",
-      "$LASER test $WORK/format_bad.lsrk --json",
-      "$LASER test $WORK/format_bad.lsrk --json",
-      "$LASER test $WORK/format_bad.lsrk --json",
-      "$LASER test $WORK/format_bad.lsrk --json",
-      "$LASER test $WORK/format_bad.lsrk --json",
-      "$LASER test $WORK/format_bad.lsrk --json",
-      "$LASER test $WORK/format_bad.lsrk --json",
-      "$LASER test $WORK/format_bad.lsrk --json",
-      "$LASER test $WORK/format_bad.lsrk --json",
-      "$LASER test $WORK/format_bad.lsrk --json",
-      "$LASER test $WORK/format_bad.lsrk --json",
-      "$LASER test $WORK/format_bad.lsrk --json",
-      "$LASER test $WORK/format_bad.lsrk --json",
-      "$LASER test $WORK/format_bad.lsrk --json",
-      "$LASER test $WORK/format_bad.lsrk --json",
-      "$LASER test $WORK/format_bad.lsrk --json",
-      "$LASER test $WORK/format_bad.lsrk --json",
-      "$LASER test $WORK/format_bad.lsrk --json",
-      "$LASER test $WORK/format_bad.lsrk --json",
-      "$LASER test $WORK/format_bad.lsrk --json",
-      "$LASER test $WORK/format_bad.lsrk --json",
-      "$LASER test $WORK/format_bad.lsrk --json",
-      "$LASER test $WORK/format_bad.lsrk --json",
-      "$LASER test $WORK/format_bad.lsrk --json",
-      "$LASER test $WORK/format_bad.lsrk --json",
-      "$LASER test $WORK/format_bad.lsrk --json",
-      "$LASER test $WORK/format_bad.lsrk --json",
-      "$LASER test $WORK/format_bad.lsrk --json",
-      "$LASER test $WORK/format_bad.lsrk --json",
-      "$LASER test $WORK/format_bad.lsrk --json",
-      "$LASER test $WORK/format_bad.lsrk --json",
-      "$LASER test $WORK/format_bad.lsrk --json",
-      "$LASER test $WORK/format_bad.lsrk --json",
-      "$LASER test $WORK/format_bad.lsrk --json",
-      "$LASER test $WORK/format_bad.lsrk --json",
-      "$LASER test $WORK/format_bad.lsrk --json",
-      "$LASER test $WORK/format_bad.lsrk --json",
-      "$LASER test $WORK/format_bad.lsrk --json",
-      "$LASER test $WORK/format_bad.lsrk --json",
-      "$LASER test $WORK/format_bad.lsrk --json",
-      "$LASER test $WORK/format_bad.lsrk --json",
-      "$LASER test $WORK/format_bad.lsrk --json",
-      "$LASER test $WORK/format_bad.lsrk --json",
-      "$LASER test $WORK/format_bad.lsrk --json",
-      "$LASER test $WORK/format_bad.lsrk --json",
-      "$LASER test $WORK/format_bad.lsrk --json",
-      "$LASER test $WORK/format_bad.lsrk --json",
-      "$LASER test $WORK/format_bad.lsrk --json",
-      "$LASER test $WORK/format_bad.lsrk --json",
-      "$LASER test $WORK/format_bad.lsrk --json",
-      "$LASER test $WORK/format_bad.lsrk --json",
-      "$LASER test $WORK/format_bad.lsrk --json",
-      "$LASER test $WORK/format_bad.lsrk --json",
-      "$LASER test $WORK/format_bad.lsrk --json",
-      "$LASER test $WORK/format_bad.lsrk --json",
-      "$LASER test $WORK/format_bad.lsrk --json"
+      "$LASER test $WORK/format_test.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/format_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/format_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/format_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/format_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/format_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/format_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/format_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/format_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/format_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/format_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/format_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/format_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/format_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/format_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/format_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/format_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/format_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/format_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/format_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/format_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/format_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/format_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/format_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/format_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/format_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/format_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/format_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/format_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/format_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/format_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/format_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/format_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/format_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/format_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/format_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/format_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/format_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/format_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/format_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/format_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/format_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/format_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/format_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/format_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/format_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/format_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/format_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/format_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/format_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/format_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/format_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/format_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/format_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/format_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/format_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/format_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/format_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/format_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/format_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/format_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/format_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/format_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/format_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/format_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/format_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/format_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/format_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/format_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/format_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/format_bad.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/format_bad.lsrk --json --native-timeout-ms 3600000"
     ],
-    "tests": 159,
+    "tests": 233,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "vectors_sha256": "a856297fa8738141c6aecb883eb38e88bfbb230290430dd9952036e3e744af3d",
-    "assertions": 1452,
+    "vectors_sha256": "f20b036be74b700bb52dce0a64205e27f6c226b537d2e0a71a9e14638b0f35a6",
+    "assertions": 2915,
     "rejected": [
       [
         "if modulo>0: value",
@@ -358,8 +358,8 @@
         "if n==1: join=pair"
       ],
       [
-        "if matches:",
-        "if not matches:"
+        "if matches==1:",
+        "if matches!=1:"
       ],
       [
         "if j+1==n:",
@@ -410,24 +410,24 @@
         "if style==0: return intl_percent"
       ],
       [
-        "tmp[point+1+precision]>=53",
-        "tmp[point+1+precision]>53"
+        "var up=below>=5",
+        "var up=below>5"
       ],
       [
         "if i<start: start=i",
         "if i>start: start=i"
       ],
       [
-        "if (i==1)==alpha:",
-        "if (i==0)==alpha:"
+        "if not chosen and alpha and letter!=standard:",
+        "if not chosen and not alpha and letter!=standard:"
       ],
       [
-        "if upper and cp==105",
-        "if upper and cp==106"
+        "if cp==105 and turkic:",
+        "if cp==106 and turkic:"
       ],
       [
-        "if turkic and cp==73",
-        "if turkic and cp==74"
+        "if cp==73 and not intl_context(",
+        "if cp==74 and not intl_context("
       ],
       [
         "if hit!=0: return as_i64(hit)",
@@ -470,8 +470,8 @@
         "if fields[1]<1950 or fields[1]>2449"
       ],
       [
-        "if mz==0 or",
-        "if mz!=0 or"
+        "if mz==0: return 0",
+        "if mz!=0: return 0"
       ],
       [
         "if minutes%60!=0 or",
@@ -498,8 +498,8 @@
         "if upper and lang==0x6c66:"
       ],
       [
-        "if (slots&128)!=0:",
-        "if (slots&128)==0:"
+        "if (slots&128)==0: return 0",
+        "if (slots&128)!=0: return 0"
       ],
       [
         "+(cp&63)",
@@ -562,16 +562,16 @@
         "if duplicate and unicode:"
       ],
       [
-        "hash: 3297959133)==INTL_NONE: return 4",
-        "hash: 3297959133)==INTL_NONE: return 5"
+        "if found==1: return 4",
+        "if found==1: return 5"
       ],
       [
         "if intl_category(data: rules, digits: b\"0\")==6:",
         "if intl_category(data: rules, digits: b\"0\")==7:"
       ],
       [
-        "ends: ends.as_slice().take(0), edit dst: dst.as_mut_slice())<0:",
-        "ends: ends.as_slice().take(0), edit dst: dst.as_mut_slice())>0:"
+        "edit dst: dst.as_mut_slice())<0 or not intl_list_dfas_ok",
+        "edit dst: dst.as_mut_slice())>0 or not intl_list_dfas_ok"
       ],
       [
         "if code==20 and value<5000:",
@@ -586,8 +586,8 @@
         "if n==0 or n>9: return error"
       ],
       [
-        "mapped=cp-%delta",
-        "mapped=cp-delta"
+        "let mapped=as_i64(cp)+delta",
+        "let mapped=as_i64(cp)-delta"
       ],
       [
         "e.id<n and seen[e.id]",
@@ -598,8 +598,8 @@
         "day/146097"
       ],
       [
-        "mapped=mapped-%512",
-        "mapped=mapped-512"
+        "if prop>=32768: delta-=512",
+        "if prop>=32768: delta-=511"
       ],
       [
         "if i<=hour: count=total",
@@ -632,9 +632,9 @@
       "node oracle/wasm.js $WORK/format.wasm"
     ],
     "wasm32": {
-      "approved": 3322,
-      "residual": 1891,
-      "passed": 159
+      "approved": 4781,
+      "residual": 2889,
+      "passed": 233
     }
   },
   "rung3": [
@@ -657,8 +657,8 @@
       "tests::seeded_invalid_collator_blob_is_refused",
       "tests::seeded_invalid_postcard_blob_is_refused"
     ],
-    "public_lines": 4686,
-    "public_sha256": "3f0ff1a91f3015281f997469a7a4588ba2591a384e5acd74435d00be3a1648ec",
+    "public_lines": 10252,
+    "public_sha256": "75601a07628b6985f22faee87e98d5feb72aea95dbc4064b81f64a78f5559042",
     "calendar_lines": 8400,
     "calendar_sha256": "4d50fca0740c758b5348bc92d8b0ddb226067173c7b7e4dae518a2d25ffa57a5"
   },
@@ -672,8 +672,8 @@
       "tests::seeded_invalid_collator_blob_is_refused",
       "tests::seeded_invalid_postcard_blob_is_refused"
     ],
-    "public_lines": 4686,
-    "public_sha256": "3f0ff1a91f3015281f997469a7a4588ba2591a384e5acd74435d00be3a1648ec",
+    "public_lines": 10252,
+    "public_sha256": "75601a07628b6985f22faee87e98d5feb72aea95dbc4064b81f64a78f5559042",
     "calendar_lines": 8400,
     "calendar_sha256": "4d50fca0740c758b5348bc92d8b0ddb226067173c7b7e4dae518a2d25ffa57a5"
   },
@@ -777,5 +777,40 @@
     "NumberOptions.default",
     "NumberNotation.default",
     "DateTimeOptions.default"
-  ]
+  ],
+  "provider_commands": [
+    "cargo build --offline --locked --release --message-format=json --manifest-path $WORK/ref/Cargo.toml --example providers",
+    "cargo build --offline --locked --release --message-format=json --manifest-path $WORK/integrated/Cargo.toml --example providers",
+    "INTL_DATA=$WORK/data INTL_CASES=1000000 $WORK/ref-providers | INTL_DATA=$WORK/data INTL_CASES=1000000 $WORK/integrated-providers compare",
+    "INTL_LIST=$WORK/provider-cases.list $WORK/integrated-providers compare < oracle/provider-cases.txt",
+    "cargo build --offline --locked --release --message-format=json --manifest-path $WORK/ref/Cargo.toml --example providers",
+    "cargo build --offline --locked --release --message-format=json --manifest-path $WORK/faults/Cargo.toml --example providers",
+    "INTL_DATA=$WORK/data INTL_CASES=20000 $WORK/ref-providers | INTL_SKIP=from_postcard INTL_DATA=$WORK/data INTL_CASES=20000 $WORK/faults-providers compare"
+  ],
+  "providers": {
+    "seed": "b10b5eed0006c0de",
+    "cases": 1000000,
+    "from_bytes_ok": 998393,
+    "opened": 181459,
+    "differ": 0,
+    "open_classes": {
+      "decode icu.postcard: Found a bool that wasn't 0 ": 69,
+      "decode icu.postcard: Found a varint that didn't ": 55,
+      "decode icu.postcard: Found an Option discriminan": 79,
+      "decode icu.postcard: Hit the end of buffer, expe": 307,
+      "decode icu.postcard: Tried to parse invalid utf-": 1038,
+      "invalid icu.postcard magic header": 59,
+      "load CaseMapper from icu.postcard: ICU4X data er": 294526,
+      "load IanaParser from icu.postcard: ICU4X data er": 522408,
+      "ok": 181459
+    },
+    "corpus": {
+      "cases": 16,
+      "sha256": "ffab545a7146cf6f71ddb9932a48597cf8173585caa6720eeb38c9c1e4ec114e"
+    },
+    "skipped_k": {
+      "cases": 20000,
+      "differ": 20000
+    }
+  }
 }

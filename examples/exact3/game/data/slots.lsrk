@@ -109,6 +109,126 @@ fn gd_cursor_finish(edit r: GDReader, end: u32) -> bool:
 		r.pos=as_u32(next)
 	return true
 
+// Every write advances written. Bytes past the destination are counted
+// and not stored, so a short destination learns the size it needs; the
+// caller reports code 8 once the value is read.
+fn gd_out(edit r: GDReader, edit dst: Slice[u8], src: Slice[u8]) -> bool:
+	let at=r.written
+	if as_u64(at)+as_u64(src.len)>=as_u64(GD_NONE):
+		r.code=8
+		r.written=GD_NONE
+		return false
+	if at<=dst.len and src.len<=dst.len-at:
+		let end=gd_copy(edit dst:, at:, src:)
+	r.written=at+src.len
+	return true
+
+fn gd_out_put(edit r: GDReader, edit dst: Slice[u8], kind: u32, bits: u64) -> bool:
+	var word: FixedArray[u8, 8]=fixed_new()
+	let n=gd_put(edit dst: word.as_mut_slice(), at: 0, kind:, bits:)
+	let pos=r.pos
+	if n==GD_NONE: return gd_error(edit r:, code: 9, at: pos, why: 0)
+	return gd_out(edit r:, edit dst:, src: word.as_slice().take(n))
+
+// One value of node root of nodes, decoded from src as its type and
+// written again as Writer writes it: Str and fixed Seq capacities are
+// refused with TooLong, floats are canonical. Rust decodes a default
+// this way (crate::decode), so the trailing bytes are refused too.
+fn gd_typed_copy(edit r: GDReader, src: Slice[u8], nodes: Slice[u64], root: u32, edit dst: Slice[u8], edit stack: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	var sp: u32=0
+	var p=root
+	while true:
+		r.steps=r.steps+1
+		let kind=as_u32(nodes[p])
+		var n: u32=0
+		var fields: u32=0
+		if kind<11:
+			if kind==1: r.reads=r.reads+1
+			let bits=gd_read(edit r:, src:, kind:)
+			if r.code!=0: return false
+			if not gd_out_put(edit r:, edit dst:, kind:, bits:): return false
+		if kind==11:
+			let start=r.pos
+			let len=gd_blob(edit r:, src:, text: true)
+			if r.code!=0: return false
+			let cap=nodes[p+7]
+			if cap!=as_u64(GD_NONE) and as_u64(len)>cap: return gd_error(edit r:, code: 6, at: as_u32(cap), why: len)
+			if not gd_out(edit r:, edit dst:, src: src.tail(start).take(r.pos-start)): return false
+		if kind==12 or kind==13:
+			n=as_u32(nodes[p+2])
+			if kind==12:
+				let cap=nodes[p+7]
+				if cap==as_u64(GD_NONE):
+					n=gd_length(edit r:, src:, count: true)
+				else:
+					n=gd_seq_length(edit r:, src:, cap: as_u32(cap))
+				if r.code!=0: return false
+				if not gd_out_put(edit r:, edit dst:, kind: 3, bits: as_u64(n)): return false
+			if nodes[p+13]==0: n=0
+		if kind==14:
+			n=as_u32(gd_read(edit r:, src:, kind: 0))
+			if r.code!=0: return false
+			if not gd_out_put(edit r:, edit dst:, kind: 0, bits: as_u64(n)): return false
+		if kind>=15:
+			if kind==16:
+				p=gd_variant(edit r:, src:, nodes:, p:)
+				if r.code!=0: return false
+				if not gd_out_put(edit r:, edit dst:, kind: 3, bits: nodes[p+3]): return false
+			n=as_u32(nodes[p+2])
+			fields=1
+		if n>0:
+			if stack.len-sp<3:
+				r.code=8
+				return false
+			stack[sp]=p+8
+			stack[sp+1]=n
+			stack[sp+2]=fields
+			sp+=3
+		let frames=sp/3+1
+		for j in 0..<frames:
+			if sp==0: return gd_end(edit r:, limit: src.len)
+			let left=stack[sp-2]
+			if left==0:
+				sp-=3
+				continue
+			p=stack[sp-3]
+			if stack[sp-1]==1: stack[sp-3]=as_u32(nodes[p+4])
+			stack[sp-2]=left-1
+			break
+	return false
+
+// A missing field's default, decoded as the field's type from its own
+// bytes. A refusal keeps the row's position, as Rust's separate reader
+// over the default bytes does.
+fn gd_default_typed(edit r: GDReader, edit dst: Slice[u8], defaults: Slice[u8], now: Slice[u64], index: u32, ty: u64, tag: u32) -> bool:
+	var at: u32=0
+	let stop=index+1
+	for i in 0..<stop:
+		if at>defaults.len: break
+		if defaults.len-at<4: break
+		let n=defaults.read_u32_le(at)
+		at+=4
+		if n==GD_NONE: continue
+		if n>defaults.len-at: break
+		if i==index:
+			var d=gd_reader()
+			d.fault=r.fault
+			d.written=r.written
+			var stack: FixedArray[u32, 195]=fixed_new()
+			if not gd_typed_copy(edit r: d, src: defaults.tail(at).take(n), nodes: now, root: 8*index, edit dst:, edit stack: stack.as_mut_slice()):
+				r.code=d.code
+				r.at=d.at
+				r.why=d.why
+				r.ty=d.ty
+				r.tag=d.tag
+				return false
+			r.written=d.written
+			return true
+		at+=n
+	return gd_schema_error(edit r:, code: 4, ty:, tag:)
+
+// Shape::convert writes a default's bytes as they were declared.
 fn gd_default(edit r: GDReader, edit dst: Slice[u8], defaults: Slice[u8], index: u32, ty: u64, tag: u32) -> bool:
 	var at: u32=0
 	let stop=index+1
@@ -130,6 +250,7 @@ fn gd_default(edit r: GDReader, edit dst: Slice[u8], defaults: Slice[u8], index:
 		at+=n
 	return gd_schema_error(edit r:, code: 4, ty:, tag:)
 
+// Shape::convert's copy: code 8 when dst has no room for the span.
 fn gd_append_span(edit r: GDReader, src: Slice[u8], edit dst: Slice[u8], start: u32) -> bool:
 	let tail=src.tail(start)
 	let next=gd_copy(edit dst:, at: r.written, src: tail.take(r.pos-start))
@@ -138,6 +259,11 @@ fn gd_append_span(edit r: GDReader, src: Slice[u8], edit dst: Slice[u8], start: 
 		return false
 	r.written=next
 	return true
+
+// The typed decode's copy, counted past dst so code 8 gives the size.
+fn gd_out_span(edit r: GDReader, src: Slice[u8], edit dst: Slice[u8], start: u32) -> bool:
+	let tail=src.tail(start)
+	return gd_out(edit r:, edit dst:, src: tail.take(r.pos-start))
 
 // One stack frame is a pair of node offsets, phase, iterator, saved
 // end and output checkpoint. Planning discovers all saved offsets before
@@ -152,7 +278,7 @@ fn gd_frame(edit stack: Slice[u32], sp, p, q: u32) -> u32:
 	return sp+6
 
 @export_abi
-pub fn gd_decode(old, now: Slice[u64], src, defaults: Slice[u8], edit dst: Slice[u8], edit offsets: Slice[u32], fault, read_limit: u32) -> GDReader:
+pub fn gd_decode(old, now, retired: Slice[u64], src, defaults: Slice[u8], edit dst: Slice[u8], edit offsets: Slice[u32], fault, read_limit: u32) -> GDReader:
 	facets no_gc, fuel
 	certify no_alloc
 	var r=gd_reader()
@@ -179,8 +305,21 @@ pub fn gd_decode(old, now: Slice[u64], src, defaults: Slice[u8], edit dst: Slice
 					r.reads=r.reads+1
 					let bad=gd_error(edit r:, code: 2, at: start, why: 9)
 					return r
-				if not gd_leaf(edit r:, src:, kind:): return r
-				if not gd_append_span(edit r:, src:, edit dst:, start:): return r
+				// Decode as the current type and write it again: a Str over its
+				// capacity is TooLong and a float NaN becomes canonical.
+				if kind==11:
+					let len=gd_blob(edit r:, src:, text: true)
+					if r.code!=0: return r
+					let cap=now[q+7]
+					if cap!=as_u64(GD_NONE) and as_u64(len)>cap:
+						let long=gd_error(edit r:, code: 6, at: as_u32(cap), why: len)
+						return r
+					if not gd_out_span(edit r:, src:, edit dst:, start:): return r
+				else:
+					if kind==1: r.reads=r.reads+1
+					let bits=gd_read(edit r:, src:, kind:)
+					if r.code!=0: return r
+					if not gd_out_put(edit r:, edit dst:, kind:, bits:): return r
 				sp=f
 				continue
 			if kind==16:
@@ -191,7 +330,7 @@ pub fn gd_decode(old, now: Slice[u64], src, defaults: Slice[u8], edit dst: Slice
 				if w==GD_NONE:
 					let bad=gd_schema_error(edit r:, code: 5, ty: old[p+1], tag:)
 					return r
-				if not gd_append_span(edit r:, src:, edit dst:, start:): return r
+				if not gd_out_span(edit r:, src:, edit dst:, start:): return r
 				sp=gd_frame(edit stack: frames.as_mut_slice(), sp: f, p: v, q: w)
 				continue
 			if kind<15:
@@ -204,7 +343,7 @@ pub fn gd_decode(old, now: Slice[u64], src, defaults: Slice[u8], edit dst: Slice
 					else:
 						n=gd_seq_length(edit r:, src:, cap:)
 				if r.code!=0: return r
-				if not gd_append_span(edit r:, src:, edit dst:, start:): return r
+				if not gd_out_span(edit r:, src:, edit dst:, start:): return r
 				frames[f+2]=1
 				frames[f+3]=n
 				continue
@@ -233,6 +372,12 @@ pub fn gd_decode(old, now: Slice[u64], src, defaults: Slice[u8], edit dst: Slice
 			let tag=as_u32(old[at+3])
 			let field=gd_find_field(nodes: now, p: q, tag:)
 			if field==GD_NONE:
+				// Rust's walk steps over a field the declaration retires by its
+				// saved shape.
+				if gd_retired(retired:, node: q, tag:):
+					frames[f+3]=as_u32(old[at+4])
+					if not gd_skip(edit r:, src:, nodes: old, root: at): return r
+					continue
 				let bad=gd_schema_error(edit r:, code: 3, ty: gd_record_id(nodes: old, p:), tag:)
 				return r
 			offsets[at/8]=r.pos
@@ -251,12 +396,14 @@ pub fn gd_decode(old, now: Slice[u64], src, defaults: Slice[u8], edit dst: Slice
 		let tag=as_u32(now[at+3])
 		let saved=gd_find_field(nodes: old, p:, tag:)
 		if saved==GD_NONE:
-			if not gd_default(edit r:, edit dst:, defaults:, index: at/8, ty: gd_record_id(nodes: now, p: q), tag:): return r
+			if not gd_default_typed(edit r:, edit dst:, defaults:, now:, index: at/8, ty: gd_record_id(nodes: now, p: q), tag:): return r
 			continue
 		if end!=GD_NONE:
 			let found=gd_seek(edit r:, ty: gd_record_id(nodes: now, p: q), tag:, offset: offsets[saved/8], required: true)
 			if r.code!=0: return r
 		sp=gd_frame(edit stack: frames.as_mut_slice(), sp:, p: saved, q: at)
+	// A destination too short was counted past: ask for the whole size.
+	if r.written>dst.len: r.code=8
 	return r
 
 // The caller presents a declaration as (tag | has_default<<32) words

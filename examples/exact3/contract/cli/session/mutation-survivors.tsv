@@ -3,20 +3,15 @@ cache_loan.lsrk	25	and	or	The first and only expression calls cli_cache_acquire_
 cache_paths.lsrk	15	live[id]!=0	false	The same ID selects the same immutable byte range. A second comparison cannot change its result.
 cache_paths.lsrk	36	<	<=	At most rows IDs are pinned in rows+1 bytes. If id reaches rows then every lower ID is pinned and live[rows] is zero.
 cache_paths.lsrk	48	path.len<width	true	Only equality is added. The shrink distance is zero and each suffix byte is assigned to itself.
-observe.lsrk	26	<	<=	Equal children may switch places. The deduplication pass takes the least encounter ID in each equal group.
-observe.lsrk	27	>=	>	Sifting through equal keys changes only their order. The least ID wins in both cases.
-observe.lsrk	37	true	false	Descending input falls back to the heap. This loses the linear shortcut but preserves the sorted unique result.
-observe.lsrk	40	<	<=	A run with a tie can fall back to heap sorting. The unique result is unchanged.
-observe.lsrk	43	true	false	The caller discards the private sort return after an already ordered traversal.
-observe.lsrk	43	up	false	Sorted input may be sorted again. All-equal reversal preserves the minimum ID.
-observe.lsrk	50	true	false	The caller discards the private sort return after reversal.
-observe.lsrk	56	>	>=	The extra iteration exchanges slot zero with itself and sifts a zero-length prefix without descending. The heap path requires at least two elements.
-observe.lsrk	62	true	false	The caller discards the return after heap sorting. All path edits are identical.
+observe.lsrk	40	>	>=	The extra heap iteration exchanges slot zero with itself and sifts a zero-length prefix. Rust heapsort performs the same swap(0,0) as its last step. Every comparison and placement is unchanged.
+observe.lsrk	132	n<=32	false	For n<=32 the general path either returns an ascending run, reverses a strictly descending one or reaches hi-lo<=32 and calls the same stable insertion sort. Rust uses a stable sort at every length up to 32, so all three routes give the identical order.
+observe.lsrk	134	true	false	The shortcut only applies to strictly descending input, whose sorted order is unique. The quicksort fallback yields the same order. Only the linear fast path is lost.
+observe.lsrk	137	cmp<=0	true	Same as line 134. Disabling strictly descending detection reaches the quicksort fallback, which produces the unique order of a strictly descending run.
 overlay_rows.lsrk	6	2	1	The sole caller reserves two new ranges per insertion before shifting. The weaker requirement has the same result on every permitted loan.
 overlay_rows.lsrk	12	true	false	The writer discards this sibling helper's return. All shifted rows are identical.
 overlays.lsrk	40	old!=end	true	An extra copy with identical source and destination leaves all bytes unchanged.
-retained.lsrk	71	>	>=	When the two generations tie the extra assignment writes the same ID before incrementing.
-retained.lsrk	79	or	and	The later cs_file_publish rejects zero. For NONE the header creation rejects NONE or the generation mismatch fails cli_kept_checked. The early guard avoids extra work.
-retained.lsrk	86	false	true	Only the first push into a fresh arena can reach this return. The index space cannot be full there. No allocator failure was simulated.
+retained.lsrk	72	>	>=	When the two generations tie the extra assignment writes the same value.
+retained.lsrk	84	or	and	The later cs_file_publish rejects zero. For NONE the header creation rejects NONE or the generation mismatch fails cli_kept_checked. The early guard avoids extra work.
+retained.lsrk	95	false	true	Line 84 rejects generation zero and NONE. The local one-row document then always satisfies cs_file_publish: rows 1 fit the arena, 29 cells are lent, root 0 has kind 20 and there are no diagnostics. The refusal branch is unreachable.
 scope.lsrk	66	false	true	The private helper pushes once to a fresh empty arena. No representable alias pair reaches the full-arena branch. Allocation exhaustion remains outside this evidence.
 session.lsrk	70	n==CLI_SESSION_NONE	false	Failure is sticky. The sentinel exceeds every loan count. Subsequent setter calls return it before writing.

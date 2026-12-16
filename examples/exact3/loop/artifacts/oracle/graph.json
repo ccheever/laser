@@ -13,13 +13,13 @@
   "group_round_trips": 7,
   "native": {
     "command": "laser build combined.lsrk --release --lean --static-lib libcombined.a",
-    "approved": 7226,
-    "residual": 6822
+    "approved": 7547,
+    "residual": 7103
   },
   "wasm": {
     "command": "laser build combined.lsrk --release --lean --target=wasm32 -o loop.wasm",
-    "approved": 7226,
-    "residual": 6822
+    "approved": 7547,
+    "residual": 7103
   },
   "three_arm": 1
 }

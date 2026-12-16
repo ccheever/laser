@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+mutant.lsrk	6	1	<	<=	refused	2	if a.key.claim.kind<b.key.claim.kind: return 1
+mutant.lsrk	6	1	a.key.claim.kind<b.key.claim.kind	false	refused	2	if a.key.claim.kind<b.key.claim.kind: return 1
+mutant.lsrk	6	1	a.key.claim.kind<b.key.claim.kind	true	refused	2	if a.key.claim.kind<b.key.claim.kind: return 1
+mutant.lsrk	8	1	<	<=	refused	2	if a.look<b.look: return 1
+mutant.lsrk	8	1	a.look<b.look	true	refused	2	if a.look<b.look: return 1
+mutant.lsrk	9	1	a.look>b.look	true	refused	2	if a.look>b.look: return 3
+mutant.lsrk	9	1	>	>=	refused	2	if a.look>b.look: return 3
+mutant.lsrk	9	1	a.look>b.look	false	refused	2	if a.look>b.look: return 3
+mutant.lsrk	23	1	order==0	false	refused	2	if order==0: return 0
+mutant.lsrk	24	1	order==2	true	refused	2	if order==2:
+mutant.lsrk	25	1	add	true	refused	1	if add: return 1
+mutant.lsrk	26	1	instance	false	refused	1	if instance:
+mutant.lsrk	28	1	not	(removed)	refused	2	if not rc_instance_release(edit pool:,edit cells:,edit bytes:,edit row: old): return 0
+mutant.lsrk	28	1	not rc_instance_release(edit pool:,edit cells:,edit bytes:,edit row: old)	false	refused	2	if not rc_instance_release(edit pool:,edit cells:,edit bytes:,edit row: old): return 0
+mutant.lsrk	29	1	<	<=	refused	0	for i in mid+1..<used:
+mutant.lsrk	35	1	==	!=	refused	2	if order==1:
+mutant.lsrk	39	1	not add	true	refused	1	if not add: return 1
+mutant.lsrk	39	1	not add	false	refused	2	if not add: return 1
+mutant.lsrk	40	1	==	!=	refused	2	if used==rows.len:
+mutant.lsrk	41	1	not rows.push(rc_instance_vacant())	true	refused	2	if not rows.push(rc_instance_vacant()): return 0
+mutant.lsrk	41	1	not	(removed)	refused	2	if not rows.push(rc_instance_vacant()): return 0
+mutant.lsrk	41	1	not rows.push(rc_instance_vacant())	false	refused	2	if not rows.push(rc_instance_vacant()): return 0
+mutant.lsrk	43	1	instance	true	refused	2	if instance:
+mutant.lsrk	45	1	not	(removed)	refused	2	if not rc_instance_hold(edit cells:,edit row: fresh,source: candidate.key,look: candidate.look): return 0
+mutant.lsrk	45	1	not rc_instance_hold(edit cells:,edit row: fresh,source: candidate.key,look: candidate.look)	true	refused	1	if not rc_instance_hold(edit cells:,edit row: fresh,source: candidate.key,look: candidate.look): return 0
+mutant.lsrk	45	1	not rc_instance_hold(edit cells:,edit row: fresh,source: candidate.key,look: candidate.look)	false	refused	1	if not rc_instance_hold(edit cells:,edit row: fresh,source: candidate.key,look: candidate.look): return 0
+mutant.lsrk	57	1	<=	<	refused	2	requires pool.used<=pool.limit
+mutant.lsrk	60	1	instance	false	refused	2	if instance:
+mutant.lsrk	61	1	not gc_instance_intern(edit pool:,edit cells:,edit bytes:,edit dst: source,key:)	false	refused	2	if not gc_instance_intern(edit pool:,edit cells:,edit bytes:,edit dst: source,key:): return 0
+mutant.lsrk	61	1	not	(removed)	refused	2	if not gc_instance_intern(edit pool:,edit cells:,edit bytes:,edit dst: source,key:): return 0
+mutant.lsrk	64	1	instance	false	refused	1	if instance:
+mutant.lsrk	69	1	false	true	refused	2	if dst.len!=4 or index>=as_u64(ne)+as_u64(ni): return false
+mutant.lsrk	69	1	dst.len!=4 or index>=as_u64(ne)+as_u64(ni)	false	refused	2	if dst.len!=4 or index>=as_u64(ne)+as_u64(ni): return false
+mutant.lsrk	69	1	or	and	refused	2	if dst.len!=4 or index>=as_u64(ne)+as_u64(ni): return false
+mutant.lsrk	69	1	!=	==	refused	2	if dst.len!=4 or index>=as_u64(ne)+as_u64(ni): return false
+mutant.lsrk	69	1	>=	>	refused	2	if dst.len!=4 or index>=as_u64(ne)+as_u64(ni): return false
+mutant.lsrk	71	1	index<as_u64(ne)	true	refused	2	if index<as_u64(ne):
+mutant.lsrk	71	1	index<as_u64(ne)	false	refused	2	if index<as_u64(ne):
+mutant.lsrk	78	1	==	!=	refused	2	if cell.claims==0: return false
+mutant.lsrk	78	1	cell.claims==0	true	refused	2	if cell.claims==0: return false

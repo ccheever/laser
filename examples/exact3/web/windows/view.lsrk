@@ -1,3 +1,4 @@
+from "walk.lsrk" import web_active_walk
 from "plan_view.lsrk" import web_view_valid, web_view_nodes, web_view_regions, web_view_event, web_view_handler, web_view_parameter, web_view_binding, web_view_literal, web_view_str_is
 
 // Convert the validated plan into the compact parent index and links.
@@ -160,3 +161,20 @@ pub fn web_window_view_styles(nodes, bindings, strs: Slice[u32], code, text: Sli
 				rows[q+2]=word[0]
 			else: rows[q+1]=style
 	return as_i64(count)*3
+
+// Use the active group's instruction walk, including derives and resource
+// inputs. A key cares only about the presence of a captured value. A row
+// binding cares about an item or index load at precisely its own depth.
+@export_abi
+pub fn web_window_scope(data: Slice[u8], root: u64, depth: u32, bodies, resources: Slice[u64], ends: Slice[u32], edit stack, edit instructions: Slice[u64]) -> i32:
+	facets fuel
+	var roots: FixedArray[u64,1]=fixed_new()
+	roots[0]=root
+	let size=web_active_walk(mode: 0,wanted: 0,router: 0,data:,roots: roots.as_slice(),derives: bodies,resources:,ends:,init: bodies.take(0),seeds: ends.take(0),edit stack:,edit dst: instructions)
+	if size<0: return as_i32(size)
+	var flags: i32=0
+	for j in 0..<as_u32(size)/6:
+		let op=instructions[6*j+1]
+		if op==6 or op==7 or op==8 or op==11: flags=flags|1
+		if (op==10 or op==47) and instructions[6*j+2]==as_u64(depth): flags=flags|2
+	return flags

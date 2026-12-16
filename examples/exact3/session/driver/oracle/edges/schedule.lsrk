@@ -1,0 +1,49 @@
+pub fn test_ses_driver_loan_schedule() -> bool:
+	var w=SesDriverWindow(base: 0,launch: 0,location: 0,index: 0,ready: 0,opened: 0)
+	var first: FixedArray[u32,2]=fixed_new()
+	first[0]=5
+	first[1]=8
+	var second: FixedArray[u32,2]=fixed_new()
+	second[0]=2
+	var third: FixedArray[u32,1]=fixed_new()
+	third[0]=45
+	var c=ses_driver_begin(tags: third.as_slice().take(0))
+	if ses_driver_window(edit w:,edit cursor: c,tags: first.as_slice(),last: false)!=13 or w.base!=2 or w.launch!=2: return false
+	if ses_driver_window(edit w:,edit cursor: c,tags: second.as_slice(),last: false)!=13 or w.launch!=3 or w.base!=4: return false
+	if ses_driver_window(edit w:,edit cursor: c,tags: third.as_slice(),last: true)!=13 or c.requests!=1 or w.base!=0: return false
+	if ses_driver_window(edit w:,edit cursor: c,tags: first.as_slice(),last: false)!=13 or w.base!=2 or w.location!=1: return false
+	if ses_driver_window(edit w:,edit cursor: c,tags: second.as_slice(),last: false)!=2 or w.index!=2: return false
+	if ses_driver_window(edit w:,edit cursor: c,tags: second.as_slice(),last: false)!=12 or w.index!=1 or w.opened!=1: return false
+	if ses_driver_window(edit w:,edit cursor: c,tags: second.as_slice(),last: false)!=11 or w.index!=3: return false
+	if ses_driver_window(edit w:,edit cursor: c,tags: second.as_slice(),last: false)!=10 or w.index!=3: return false
+	if ses_driver_window(edit w:,edit cursor: c,tags: second.as_slice(),last: false)!=13 or w.base!=4: return false
+	if ses_driver_window(edit w:,edit cursor: c,tags: third.as_slice(),last: true)!=8 or w.index!=4: return false
+	return ses_driver_window(edit w:,edit cursor: c,tags: third.as_slice(),last: true)==0
+
+pub fn test_ses_driver_launch_edge() -> bool:
+	var w=SesDriverWindow(base: 0,launch: 0,location: 0,index: 0,ready: 0,opened: 0)
+	var tags: FixedArray[u32,1]=fixed_new()
+	tags[0]=5
+	var c=ses_driver_begin(tags: tags.as_slice())
+	if ses_driver_window(edit w:,edit cursor: c,tags: tags.as_slice(),last: true)!=13: return false
+	if ses_driver_window(edit w:,edit cursor: c,tags: tags.as_slice(),last: true)!=12 or w.index!=1: return false
+	return ses_driver_window(edit w:,edit cursor: c,tags: tags.as_slice(),last: true)==0
+
+pub fn test_ses_driver_bad_cursor() -> bool:
+	var tags: FixedArray[u32,1]=fixed_new()
+	var c=ses_driver_begin(tags: tags.as_slice())
+	c.phase=2
+	if ses_driver_next(tags: tags.as_slice(),edit cursor: c)!=0 or c.at!=0: return false
+	c.at=1
+	if ses_driver_next(tags: tags.as_slice(),edit cursor: c)!=0xa00000000: return false
+	c.phase=0
+	if ses_driver_next(tags: tags.as_slice(),edit cursor: c)!=0 or c.phase!=3: return false
+	return c.at==1
+
+pub fn test_ses_driver_no_drain() -> bool:
+	var w=SesDriverWindow(base: 0,launch: 0,location: 0,index: 0,ready: 0,opened: 0)
+	var tags: FixedArray[u32,1]=fixed_new()
+	var c=ses_driver_begin(tags: tags.as_slice())
+	if ses_driver_window(edit w:,edit cursor: c,tags: tags.as_slice(),last: true)!=13 or c.requests!=0: return false
+	if ses_driver_window(edit w:,edit cursor: c,tags: tags.as_slice(),last: true)!=12 or w.index!=0: return false
+	return ses_driver_window(edit w:,edit cursor: c,tags: tags.as_slice(),last: true)==10 and w.index==0

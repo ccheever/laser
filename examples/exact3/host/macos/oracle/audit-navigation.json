@@ -1,0 +1,65 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "test": "appkit_navigation_scroll_keeps_native_range_and_indicator_clearance",
+  "command": "navigation_insets --exact appkit_navigation_scroll_keeps_native_range_and_indicator_clearance",
+  "inputs": {
+    "tests/navigation_insets.rs": "d69ab9150d0aaef1c826aaf8831abeb6b5a343d70f4aceb3e8d2bee437099314",
+    "swift/Scroll.swift": "93c38449eff4b8380fa2e8a6b673d0d0016d4b75a8ccb5d7bd977fbbd3f5deb6",
+    "swift/SectionHeaders.swift": "c06db1ba7d038ebe92c1074a02a4ccd4cfbec762598b60ec9f813b08974a7c3a",
+    "swift/Reveal.swift": "c1116cf258b8e6623ba9f6f6fac4a5b8e7e716ee072894def6e0d5d428c31a7d",
+    "tests/ScrollInsets.swift": "76a97402c2a2a64d4bfff85c07635c5c81702f0660ccc0204edac794780ca65a"
+  },
+  "trials": [
+    {
+      "pair": 1,
+      "tree": "stock",
+      "status": 101,
+      "diagnostics": [
+        "main/main.swift:2895: Precondition failed: only the resting offset is due",
+        "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 14.69s"
+      ]
+    },
+    {
+      "pair": 1,
+      "tree": "overlay",
+      "status": 101,
+      "diagnostics": [
+        "main/main.swift:2895: Precondition failed: only the resting offset is due",
+        "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 8.42s"
+      ]
+    },
+    {
+      "pair": 2,
+      "tree": "overlay",
+      "status": 0,
+      "diagnostics": [
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 5.69s"
+      ]
+    },
+    {
+      "pair": 2,
+      "tree": "stock",
+      "status": 0,
+      "diagnostics": [
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 5.40s"
+      ]
+    },
+    {
+      "pair": 3,
+      "tree": "stock",
+      "status": 0,
+      "diagnostics": [
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 5.81s"
+      ]
+    },
+    {
+      "pair": 3,
+      "tree": "overlay",
+      "status": 0,
+      "diagnostics": [
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 6.48s"
+      ]
+    }
+  ]
+}

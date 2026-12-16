@@ -14,7 +14,8 @@ def apply(dest):
         i=s.index('{',s.index('fn '+name+'('))+1
         s=s[:i]+'\n        '+body+s[s.index('\n    }',i):]
     span('struct StyleNode {','    props: PropList,','#[derive(Default)]\nstruct StyleNode {\n')
-    span('    by_id: HashMap','    document_style:', '    graph: Graph,\n')
+    s=s.replace("    props: PropList,", "    props: Attributes,")
+    span('    by_id: HashMap','    document_style:', '    graph: Graph,\n    cascade: Cascade,\n')
     s=s.replace("    display_scale: f32,", "    settings: k::KsTreeSettings,")
     s=s.replace("ios_starts: OnceLock<Vec<StyleProps>>", "ios_starts: TextCache")
     span('static HEADER_START:', 'impl StyleTree {')
@@ -33,19 +34,9 @@ def apply(dest):
         match k::ks_tree_scheme(raw).unwrap(){
             0=>None,1=>Some(false),3=>Some(true),_=>unreachable!()
         }''')
-    method('starts','self.tree.read_source(self.idx,id,3).2')
+    method('starts','self.tree.resolve(self.idx,id,3,metrics::column()) >> 32 == 5')
+    method('text_color','self.tree.cascade.ink(self.tree.resolve(self.idx,StyleId::TextColor,1,metrics::column()))')
     method('is_inline_run','''let parent=self.tree.parent_idx(self.idx).map_or(u32::MAX,|p|self.tree.graph.record(p).nodeType);
         k::ks_tree_inline(self.node_type as u32,parent).unwrap()''')
-    method('computed_style','''let mut out=self.style.clone();
-        let mut ids=[0;256];
-        let n=k::ks_tree_copy(&rows.words,&StyleMask::INHERITED.words,&out.mask.words,&mut ids).unwrap();
-        for &i in &ids[..n as usize]{
-            let id=StyleId::from_bit(i as u32).unwrap();
-            let src=self.tree.computed_source(self.idx,id);
-            let mut selected=StyleMask::EMPTY;
-            if k::ks_tree_transfer(id.bit(),&src.mask.words,&mut selected.words).unwrap(){
-                out.copy_rows(src,selected)
-            }
-        }
-        out''')
-    p.write_text(s+'\n'+'\n'.join((here/(part+'.inc')).read_text() for part in ('graph','tree','cascade','starts','initial','queries','document','page')))
+    method('computed_style','self.compose(rows)')
+    p.write_text(s+'\n'+'\n'.join((here/(part+'.inc')).read_text() for part in ('graph','attributes','tree','cascade','starts','initial','queries','document','page')))

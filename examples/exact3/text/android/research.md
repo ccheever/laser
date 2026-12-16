@@ -9,7 +9,7 @@ test bridges, the caller's argument lifetimes, the public Rust values
 and their conversions. K owns the JNI protocol and session state.
 The host executes the selected foreign call. Neither ART, the NDK
 nor Tier2Shaper.kt ran here.
-No independent audit or shipping replacement is claimed.
+The independent review confirmed the rung 3 results. See [the response](AUDIT-RESPONSE.md) for follow-up tests and changes.
 
 The first differential was the monotone cluster column. The 24 cases
 cover both scan directions, empty and singleton columns, equal indices,
@@ -29,7 +29,7 @@ session at each owner boundary, so two interleaved shapers do not share
 cache state. [Additional inputs](oracle/extra.rs) include custom and
 generic fonts, replacement, clamping, an offset tie after a leading gap,
 cache keys, invalid ranges and size bits, empty replies, and the inclusive
-64-byte and 4,096-byte limits. Eleven sessions contain 1,072 events.
+64-byte and 4,096-byte limits. Twelve sessions contain 1,084 events. The final session changes glyph IDs on each host call so cache reuse order is observable. It also registers an empty family stem followed by Display.
 The K replay compares every recorded word. The native comparison compiles
 the observer a second time against the adapter and compares its entire
 output with the stock run. The separate integrated run uses unchanged
@@ -95,10 +95,13 @@ resume a request on another thread or submit an arbitrary slot.
 K uses a retained owner with arenas for names, stack stems, language
 tags, metrics, offsets, runs, window slots and replies. The native owner
 has generated teardown. The catalogue and shaper have separate lifetimes.
-The public fonts field can move between shapers. A private catalogue
-transfer keeps cached runs with the shaper and metrics with the fonts.
-The exchange case is checked against both native APIs. This costs two
-catalogue copies on a host miss and one on a hit. The API also requires
+The public fonts field can move between shapers. A shared handle
+normally addresses one K owner. Rebinding after a swap transfers run
+state from the original owner and catalogue and metrics from the new
+fonts. This exchange is checked against both native APIs. Ordinary
+calls have no catalogue transfer. Open addressing and a direct offset
+index replace name scans. The hash chooses the starting slot and the
+stored UTF-8 bytes decide equality. The index doubles when half full. The API also requires
 Rust projections for `faces()`, `face_key()` and `lang_tag()`.
 
 A direct byte-indexed table implements stable grouping. After equal
@@ -106,22 +109,23 @@ offsets the last face owns the following interval. The first face still
 owns any prefix before the first offset. This uses more memory per byte
 for sparse runs. Fallthrough after a consumed window must keep the FIFO
 slot until eviction. K clears the live bit, retaining backing storage.
-The cache arenas use linear search. Full-cache lookups and repeated
-catalogue copies are candidates for a later performance study.
+The bounded run caches and the metrics arena still use linear search.
+The growth probe isolates the catalogue by using nonisolated requests
+with one new host face per call.
 
-Raw input uses UTF-8 with u32 indices. The native binding rejects loans
-longer than i32::MAX, and arena and slice extents are fixed width. Public
-Rust usize indices beyond u32 are projected to the out-of-range sentinel.
-The tests cover invalid indices, short loans, malformed data, forced
-arena refusals and out-of-order completions. The step protocol is private
-to a synchronous driver. It assumes a matching request and typed bridge
-completion. A malformed external command packet or continuing after an
-allocation failure is outside that interface. Driver assertions surface
-internal failures. Internal lengths use checked conversions. Larger
-lookup positions are invalid indices and preserve the original sentinel
-behavior. JNI target positions retain the pinned Java int conversion.
-The native probes exercise u32::MAX, one past it and usize::MAX as
-integers without allocating multi-gigabyte buffers.
+The native owner rejects individual loans above i32::MAX elements.
+[The adapter](oracle/adapter/parts.rs) lends long strings in pieces.
+The host retains byte projections, scalar-aligned loan boundaries and
+public buffers. K controls offsets, identity, exact comparisons, style
+and range decisions. The normal page size exceeds the largest reusable
+fallback window. [The small-page client](oracle/pages.rs) forces cuts at
+64 bytes, including supplementary characters, a combining mark at a
+page seam, duplicate names and literal NUL prefixes. It compares maps,
+host requests, resolved names, segmentation, shapes and fallback ranges.
+[The K probes](oracle/pages.lsrk) use logical positions across 2^32.
+No multi-gigabyte string was allocated. An enormous glyph column, raw
+packed wire buffer or catalogue snapshot remains subject to its own ABI
+and arena extents. JNI jsize narrowing follows the reference.
 
 ## Public entry and unwind audit
 
@@ -135,9 +139,10 @@ selected entry after running K. The transcript must still be identical,
 and the missing binding for that producer must cause exit 42. This covers
 all 30 entries, including the previously unchecked default constructor
 and the extent of the borrowed face slice. It complements the 17 direct
-skip controls. Counting calls alone cannot establish that every output
-word depends on a binding. The differential and mutation probes test that
-separate question.
+skip controls. The boundary challenge links the same client to an
+altered K owner, then repeats it with a seeded independent Rust answer.
+Both calls return in each run. Only the actual adapter publishes the
+altered answer. A separate manifest pins all adapter sources.
 
 A real failure mode was a callback that unwound while a session awaited
 a reply. K now cancels the pending operation. The adapter refreshes the
@@ -168,33 +173,25 @@ The raw K and compiler diagnostics are in the lane BLOCKERS.md.
 
 ## Mutation results and misses
 
-[Raw sweeps](oracle/mutations/) used kmutate with seed 1, at most 40
-seeds per implementation file. Use `kmutate FILE.lsrk --root . --run
-'./check.sh codec'` for clusters and codec, and `--run './check.sh wasm'`
-for cache, fonts, grapheme and shape. Session uses `./check.sh recover`.
-Each sweep checked an unchanged copy first. The first
-codec pass left 14 survivors including the output loan and allocation
-branches. After adding bounded-arena probes and an incomplete second face,
-the codec rerun left two equivalent length changes.
-
-The first session resweep let two changes through. They confused UTF-8
-and UTF-16 positions and used a language slot for a face. A multibyte
-scalar and a face with no corresponding language distinguish both.
-[The new witnesses](oracle/recovery.lsrk) brought the repeat to 40 of 40.
-
-The seven portable samples contain 257 faults, with 228 refused during
-sampling. The check rebuilds the 25 non-equivalent survivors with stronger
-witnesses. Where the report omits a column, all matching operator
-positions are exercised. The other four changes have [equivalence
-arguments](mutation-survivors.tsv). A separate set exercises specific
-rules such as one-shot reuse, cache eviction, custom weights, surrogate
-width and word-cache reset. Six native adapter bypasses must also fail.
-The new JNI sweep used `./check.sh jni-replay` and refused all 40 faults.
-[Per-file receipts](oracle/mutations/pins.json) retain the compiler pin
-and source, vector, test, vendor and sample hashes for all eight sweeps. The JNI checks reject
-11 more semantic changes and 11 adapter bypasses. Mutated table requests
-run only against the checked K replay. The sweep is sampled and cannot
-prove absence of faults.
+[Raw sweeps](oracle/mutations/) use seed 1, at most 40 faults per
+file and at most two jobs. The session group uses Wasm first and
+`recover` for accepted changes. The font and page group uses `pages`
+first and `page-replay` for survivors. The unchanged codec, cluster
+and JNI samples retain their original compiler and input receipts.
+The [manifest](oracle/mutations/pins.json) records source, vector,
+vendor, test and sample digests. The updated receipts also include
+the joined program and the replay driver files. The check rebuilds
+non-equivalent survivors with the additional witnesses, including a
+forced failure while restoring a run cache. Multiple identical operators
+on the same line are tested at each possible position. The remaining
+[equivalences](mutation-survivors.tsv) are documented individually.
+Of 337 sampled changes, 329 failed during sampling. Three more fail
+with the added tests, leaving five equivalent changes. Two survivors
+flipped the saved flag for regional indicator parity or an Indic linker.
+[The seam tests](oracle/seams.lsrk) split a flag emoji and an Indic
+conjunct into successive loans and check the final cluster offset.
+The JNI checks include 11 semantic changes and 11 adapter bypasses.
+Mutated JNI requests run only against the host table replay.
 
 An early mutation runner failed with `AssertionError: surrogate`. Its
 generated source lacked a newline after a comment, giving `K line 329:
@@ -211,6 +208,28 @@ The foreign-call switch now uses the named jni.h constants for all 14
 slots. The unchanged tier2_text binary passed all five tests on rerun.
 The simulated host independently checks the selected receiver, slot,
 method handle and argument representation.
+
+## Catalogue growth after the audit
+
+[The probe](oracle/scale.rs) uses an inner target in a three-byte
+context. Each host reply supplies one new name. It compares every
+resolved ID and cluster, checks previous IDs across table growth and
+compares the full catalogue after timing. [Nine runs](oracle/scale.txt)
+record calls, Rust and K nanoseconds, face count and requested allocation
+bytes for Rust and the adapter. The table shows medians on this machine.
+
+| Calls | Rust ms | K via adapter ms | Rust bytes | Adapter bytes |
+|---:|---:|---:|---:|---:|
+| 1,000 | 0.44 | 0.98 | 304,234 | 436,866 |
+| 2,000 | 0.80 | 1.39 | 610,946 | 880,414 |
+| 4,000 | 0.68 | 1.86 | 1,224,362 | 1,767,498 |
+| 8,000 | 1.27 | 5.55 | 2,451,186 | 3,541,654 |
+
+The adapter requested 8.11 times as many bytes for eight times as
+many calls. The check bounds this ratio and compares answers. Host
+timings vary with load and the allocation counter excludes the K
+runtime's native allocations. The measurements come from a different
+host and harness than the independent review.
 
 ## Baseline
 

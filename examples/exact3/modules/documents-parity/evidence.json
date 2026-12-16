@@ -24,6 +24,11 @@
       "007"
     ]
   },
+  "sweep": {
+    "record_sha256": "6b530be67e00310ecc095d3d5bfcbf60bd9a625b4f0d69741badbb3efc5d3bc6",
+    "inputs_match": true,
+    "compiler_match": true
+  },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "compiler_sha256": "831042dc085cfce907e04baa807a417e388d91a514e6abae69d55e71b9a39abe",
@@ -32,12 +37,21 @@
     "lib.rs": 397,
     "tests.rs": 148
   },
-  "source_sha256": "e703bdd1411821badc84e400f14b456f55258bdb23def37ae4f8e1934300e615",
+  "source_sha256": "23f2353f95abcfb60ba8d89e05f94cceb55d3b63c345bc89d92c6d380fc01b94",
   "rung2": {
     "vectors": 89,
-    "sha256": "6bc3c3d2cece5524a17c16a4552b24eaf55a4589fb2c740f1bc5d75fcc2c60e5",
+    "sha256": "dd726ad125a7002377e34a14773a4040b277442d3b6fc9e72d1350e2beef293f",
     "commands": [
       "$LASER test $CARGO_TARGET_DIR/module-audit/documents-parity/replay.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/documents-parity/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/documents-parity/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/documents-parity/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/documents-parity/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/documents-parity/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/documents-parity/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/documents-parity/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/documents-parity/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/documents-parity/mutant.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/module-audit/documents-parity/mutant.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/module-audit/documents-parity/mutant.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/module-audit/documents-parity/mutant.lsrk --json",
@@ -85,7 +99,7 @@
       "form-data; boundary|form-data; Boundary",
       "prev==5|prev==6",
       "complete-unless-open|complete-unless-opEn",
-      "number+1|number+2",
+      "number+%1|number+%2",
       "exact-kept-doc-v1|exact-kept-doc-v2",
       "shape-1|shape+1",
       "x>=97 and x<=102|x>=97 and x<=122",
@@ -113,15 +127,275 @@
       "if event==1: return 9+i|if event==1: return 8+i",
       "if previous==doc_count(index)|if previous!=doc_count(index)",
       "if room==0 or state[0]!=0|if room==1 or state[0]!=0",
-      "if kind==13: return 4|if kind==13: return 3"
+      "if kind==13: return 4|if kind==13: return 3",
+      "if b==92: mode=2|if true: mode=2",
+      "if mode==3: continue|if false: continue",
+      "return version==1 and supplied.len==64|return version==2 and supplied.len==64",
+      "index[4+2*j]=as_u64(j)+1|index[4+2*j]=as_u64(j)+2",
+      "if not doc_text(s) or doc_scan_stack(s:,edit stack: text)!=0|if not doc_text(s) and doc_scan_stack(s:,edit stack: text)!=0",
+      "version!=1 or supplied!=64|version!=1 and supplied!=64",
+      "supplied!=64 or base_compare|supplied!=64 and base_compare",
+      "if i>=doc_count(index): return 0|if true: return 0",
+      "if number==0xffffffffffffffff and not wrap|if number==0xffffffffffffffff"
     ],
-    "supplemental": 29,
+    "refused_sha256": [
+      "de87c4ca8598d7aae7afa2303f9a10625ca896c2892ca6965c0127dfb342e6d0",
+      "cd7e503a82b35bed64d512d90bf70471dc492e87e8a811fcfadc9e9e50b6f6eb",
+      "9c524713152eb262483a96d2bcd63449423878caf0d16b06eb95542fa84a6590",
+      "9f934c6a229c7ad8354e64c6b983e303f07f06761cb6355ef0c1aaa666aae72e",
+      "ab9bef1000ad368483661d4909d66495f053ee8302a71effe24dfd7bccff5404",
+      "b7ba1395248445f0f0eb5abe980d7282bdf58260c20594678d786cc187be3c04",
+      "47b9a81e9ed3c44b672d488bf6545b41e31f77310108921a4c7fe1dd2d6857e3",
+      "aead8ad26630aebd08352bb0b1f2a0b0d2bfaaa822033a5f8f3c079006f19121",
+      "2b6bf5828681453ffefed4db404d4987b0cbd1aa8ae656d4e64f34e15949c506",
+      "5614c3300f13b81c24ea1fb6fdbecb84b225f52069d2226908828044c57a1c3b",
+      "764a2618cb21870705854599717704ed411747af663a06d23b0a05e8c9fb19d6",
+      "90e68c8d4c4a6cc3e130ea0d8443b62d95aa255588614a96cba392b9b0cbd6e2",
+      "eb25622fd952a2a17b94694906c72b2fc8ca74361d8773a0095916ad424a56f2",
+      "6392eaeeaca5c44fea56d67ee9f7ec618469780952ed8d59366b14073937c7b2",
+      "64848d4c172077750e0544ade6241a4f9917816d30d9dbedc7fa0a640214a370",
+      "c405061389059cca511305ae11f02709168209a986ae6673561460a73cbc2839",
+      "bdbb1afa62feecf8b2f0a6932aacf882efd7b47021df4769a871b48980d4c26e",
+      "6d95cb3b6be2b58642fc2bdacc29604cb751328e38cfcc7f2e23bfac09be5f9d",
+      "bd9bd70e117a384fb56df91f641c78baced605940b086fac72177f05d5a626d9",
+      "d06a390455565e076fe60fbe75303333d02010965da91b9a26a60adf8bbd5de5",
+      "e7d33d02d16940ded2930d97ed49d6df1e3d686ef297a6c1985bfd1d22ed3b2f",
+      "39a4f4c31b2ea130adf1c874ad6521ff8e48455bde521355ed9c0de450b11879",
+      "74ab27be0fbde97251e565889da13e431149f89bca31b5bdfd6c72d28bf3cdfb",
+      "84ab696a3fbfad8d9c31cad69f5b8f8efd1e185ce8382fe59ef3acc539c28f7c",
+      "85bce535bbb7e5c4b1517976df03a1e2ad987f4ad53859e36954620581224bf2",
+      "e011b946b7118eca229355483cf3c59df69593632a353abaf6cd9eaf03290024",
+      "631f8f6d71ce6236c10c7ed3a44438d6aaac82a57fc69fea6a2871a8f79e01da",
+      "0b0ceaa96377852d0585d73152c71fa36eadfe8ea56df754602b03b94d58d80f",
+      "52607387b8d05e426ca7acead240b198cebbc5d982e24323e875ab5a17583937",
+      "fd64ddd7ef9889a438383e7082ca27f8b79df08a88bce119bec6ae75dbcd5482",
+      "f2576b0bcb6a9af2bd6339184eb4b2e31d5adae6d695967a6fc46769bf79e278",
+      "de8976d3bcc668c1562ef82a21ed70d9138b412e991ab31b79772c1a083715b3",
+      "3b33216fc5ccd80e36071baf6613347be2d427d932e108691b76e1c4e50ef225",
+      "ee434afb566e967bf665cd7a004420636c895125c5213ba1b3f7d7db624c5235",
+      "dbef1e345883671d6ddc6a0f765217230c8c04ff830fcc672f4aa1f8847ead51",
+      "6690bbfc88ab84a5f99168959d2f5db813228c893ecbd36d34904cf48b32e76d",
+      "f7b84b2db42a69128f2b01a834784b299f6415e5a901520a786601d34066ffef",
+      "68109e734b0a8829cf213b849c6e1f0d24858f4c5a5f3bf0142c97b940609d53",
+      "ac15fa5a7998bb3cd4f6b41dc96d1b9432d501d314f3b204ae5c16917a90215c",
+      "a5e76a49c702141cf1edd9c21c1437e51c297b88852e6ec93111eb67a81e5084",
+      "6b71ba207ff914c35179a6945bc2c0014f4d318da966e517a3d14dbbc23d076c",
+      "994c7a6cfba2b7ec78ec60cf7e53e96f7bd2f0aed0dfa9b2df42b9690f428a8e",
+      "4ef26103702ab39e1415a46220591462eaf511dfa1d66160d1a6355897a78e1d",
+      "5576d75f7b6891c0500d8d5d91d1fc2511c09cffdf912dd0b57a6a35c6cec53b",
+      "f95b53dd6a24f04f91289a9b0c5ffb4b912b9fc9dd95e92ae84e4c8af3af5384",
+      "320048120db02091928b289e6f92590e8cf7f885ba5e9d15d77b2a2b63e14a3c"
+    ],
+    "failed_tests": [
+      [
+        "test_doc_keep",
+        "test_doc_saf4",
+        "test_doc_saf10"
+      ],
+      [
+        "test_doc_boundary3"
+      ],
+      [
+        "test_doc_large",
+        "test_doc_small",
+        "test_doc_short_loans"
+      ],
+      [
+        "test_doc_large",
+        "test_doc_small",
+        "test_doc_short_loans"
+      ],
+      [
+        "test_doc_large",
+        "test_doc_small"
+      ],
+      [
+        "test_doc_large",
+        "test_doc_small"
+      ],
+      [
+        "test_doc_fail",
+        "test_doc_io"
+      ],
+      [
+        "test_doc_policy1"
+      ],
+      [
+        "test_doc_keep",
+        "test_doc_capacity",
+        "test_doc_rollover"
+      ],
+      [
+        "test_doc_keep",
+        "test_doc_open0",
+        "test_doc_open1",
+        "test_doc_positional",
+        "test_doc_deep126",
+        "test_doc_deep127",
+        "test_doc_deep128",
+        "test_doc_deep200",
+        "test_doc_duplicate_keys",
+        "test_doc_open_complete"
+      ],
+      [
+        "test_doc_keep"
+      ],
+      [
+        "test_doc_keep"
+      ],
+      [
+        "test_doc_open0",
+        "test_doc_open1",
+        "test_doc_positional",
+        "test_doc_deep126",
+        "test_doc_deep127",
+        "test_doc_deep128",
+        "test_doc_deep200",
+        "test_doc_duplicate_keys",
+        "test_doc_open_complete"
+      ],
+      [
+        "test_doc_open0",
+        "test_doc_open1",
+        "test_doc_index_order",
+        "test_doc_duplicate_keys",
+        "test_doc_view_change",
+        "test_doc_parts_pages",
+        "test_doc_rollover"
+      ],
+      [
+        "test_doc_malformed44"
+      ],
+      [
+        "test_doc_positional",
+        "test_doc_decode_limits",
+        "test_doc_manifest_limits",
+        "test_doc_identity_first",
+        "test_doc_duplicate_keys",
+        "test_doc_open_complete"
+      ],
+      [
+        "test_doc_policy0",
+        "test_doc_policy1",
+        "test_doc_policy2",
+        "test_doc_policy3",
+        "test_doc_decode_limits"
+      ],
+      [
+        "test_doc_malformed14",
+        "test_doc_malformed33"
+      ],
+      [
+        "test_doc_exact_capacity"
+      ],
+      [
+        "test_doc_exact_capacity",
+        "test_doc_protection_labels",
+        "test_doc_serde_expected"
+      ],
+      [
+        "test_doc_exact_capacity"
+      ],
+      [
+        "test_doc_deep127",
+        "test_doc_deep128",
+        "test_doc_deep200",
+        "test_doc_deep_policy"
+      ],
+      [
+        "test_doc_malformed35"
+      ],
+      [
+        "test_doc_malformed32",
+        "test_doc_wire_error1",
+        "test_doc_diagnostic_edges"
+      ],
+      [
+        "test_doc_wire_error0"
+      ],
+      [
+        "test_doc_open1",
+        "test_doc_malformed34",
+        "test_doc_deep126",
+        "test_doc_deep127",
+        "test_doc_deep128",
+        "test_doc_deep200",
+        "test_doc_wire_error0",
+        "test_doc_diagnostic_edges"
+      ],
+      [
+        "test_doc_malformed32"
+      ],
+      [
+        "test_doc_malformed33",
+        "test_doc_identity_first"
+      ],
+      [
+        "test_doc_index_order",
+        "test_doc_duplicate_keys",
+        "test_doc_parts_pages"
+      ],
+      [
+        "test_doc_keep_bounds"
+      ],
+      [
+        "test_doc_malformed30"
+      ],
+      [
+        "test_doc_protection_labels"
+      ],
+      [
+        "test_doc_serde_steps"
+      ],
+      [
+        "test_doc_serde_steps"
+      ],
+      [
+        "test_doc_view_change",
+        "test_doc_rollover"
+      ],
+      [
+        "test_doc_frame_selection"
+      ],
+      [
+        "test_doc_serde_keys"
+      ],
+      [
+        "test_doc_parts_literal"
+      ],
+      [
+        "test_doc_parts_space",
+        "test_doc_parts_literal"
+      ],
+      [
+        "test_doc_parts_hash"
+      ],
+      [
+        "test_doc_parts_pages"
+      ],
+      [
+        "test_doc_open_complete"
+      ],
+      [
+        "test_doc_open_complete"
+      ],
+      [
+        "test_doc_open_complete"
+      ],
+      [
+        "test_doc_open_complete"
+      ],
+      [
+        "test_doc_rollover"
+      ]
+    ],
+    "supplemental": 36,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 118
+    "passed": 125
   },
   "rung1": {
     "commands": [
@@ -132,17 +406,23 @@
       "node $CRATE/oracle/wasm.js replay.wasm"
     ],
     "native64": {
-      "approved": 989,
-      "residual": 486
+      "approved": 1007,
+      "residual": 493
     },
     "wasm32": {
-      "approved": 989,
-      "residual": 486
+      "approved": 1007,
+      "residual": 493
     },
-    "wasm_tests": 118
+    "wasm_tests": 125
   },
   "rung3": {
     "commands": [
+      "(cd $WORK && cargo rustc --offline --locked --release -p exact-documents-parity --example compare_documents_parity -- -Lnative=$CARGO_TARGET_DIR/module-audit/documents-parity -lstatic=port)",
+      "$CARGO_TARGET_DIR/release/examples/compare_documents_parity 7315309 (partial Rust fallback)",
+      "(cd $WORK && cargo rustc --offline --locked --config profile.dev.package.exact-documents-parity.overflow-checks=true --config profile.dev.package.exact-documents-parity.debug-assertions=false -p exact-documents-parity --example compare_documents_parity -- -Lnative=$CARGO_TARGET_DIR/module-audit/documents-parity -lstatic=port)",
+      "$CARGO_TARGET_DIR/debug/examples/compare_documents_parity rollover=true",
+      "(cd $WORK && cargo rustc --offline --locked --config profile.dev.package.exact-documents-parity.overflow-checks=false --config profile.dev.package.exact-documents-parity.debug-assertions=true -p exact-documents-parity --example compare_documents_parity -- -Lnative=$CARGO_TARGET_DIR/module-audit/documents-parity -lstatic=port)",
+      "$CARGO_TARGET_DIR/debug/examples/compare_documents_parity rollover=false",
       "(cd $WORK && cargo rustc --offline --locked --release -p exact-documents-parity --example compare_documents_parity -- -Lnative=$CARGO_TARGET_DIR/module-audit/documents-parity -lstatic=port)",
       "$CARGO_TARGET_DIR/release/examples/compare_documents_parity 7315309",
       "(cd $WORK && cargo test --offline --locked --lib -p exact-documents-parity -- calls::)",
@@ -153,8 +433,8 @@
       "(cd $WORK && cargo test --offline --locked --lib -p exact-documents-parity -- runtime::)",
       "(cd $WORK && cargo test --offline --locked --lib -p exact-documents-parity -- calls::)"
     ],
-    "runtime_sha256": "bde532c3c0c56b80d05fded7482868781a3e7370939ab9e943d3afd28f116534",
-    "adapter_sha256": "cff47da5473abfe13104300600e4f745e91e1163afd4a62ba8e20241e0614936",
+    "runtime_sha256": "33fffcd81761db4323882c6c49f53b1d3d74b7ec5d6a1837a1b9ac5609d3252a",
+    "adapter_sha256": "6e3df35cb3fa72f54688603f63b79a47a4b2598aeec5563d280f216ba7cc7da2",
     "dependent_tests_sha256": "c21864053a557788636071111a9f6b1d610ac0187735c8bd99507d36a29da012",
     "tests_sha256": "8268d5fcd1a86f90f80c898a14ddad76b5e5f78b4352877cc0ff570ea69bac78",
     "differential": {
@@ -168,9 +448,29 @@
         "entry": 1000000,
         "protection": 1000000
       },
-      "sha256": "74f5452e3624a823e4f3f0229cf59be70f6ac34713250fcd0439a6b4f6ebed86"
+      "sha256": "035da528ebf35ac38d085a9f6228b1be7ba775cb10edf93fd61ae956ed3cf744",
+      "rollover": [
+        "overflow_checks=true debug_assertions=false",
+        "overflow_checks=false debug_assertions=true"
+      ],
+      "generated_dependencies": {
+        "entry": 1125,
+        "identity": 1869,
+        "manifest": 1938,
+        "manifest_pages": 1938,
+        "multipart": 3892,
+        "policy": 1572,
+        "protection": 1976,
+        "saf": 3892
+      },
+      "sample_sha256": "9da2b6f694f915e54f1041b48c4aaac9fede101074c03bdfbe1737d41e52e7c1",
+      "fallback_refused": {
+        "reason": "missing K call doc_saf in saf",
+        "sha256": "cb14d9c13ea5d910cf0d1c26c1233ceefb88e55b6ad80229a644dca93e25cdf4"
+      },
+      "bindings_sha256": "30ac0ff3def8c802336b8a9bb8032e15285e1acf22881b4648cebb934b926163"
     },
-    "calls_sha256": "d7522f5ce5ad261aa6b72b02014620ca5c448a8316f96441d4abadbc1bee828a",
+    "calls_sha256": "d74f26744028874e88e6b4a0c96020fa63b22913ef49397d95af6f338714da7c",
     "rust_bypass_refused": [
       "calls::entry_error",
       "calls::entry_fields",
@@ -202,12 +502,12 @@
     ],
     "crate_passed": 2,
     "dependent": [
-      "tests::e10_third_party_sdk_embed_closure_and_active_prewarm_deferral",
-      "tests::seeded_declaration_drift_refuses_mutated_operation_result",
       "tests::unknown_declaration_entry_refuses_before_writing",
       "tests::optional_answer_uses_the_doors_null_or_bare_value_shape",
-      "tests::exported_declarations_match_all_13_schemas_without_drift",
+      "tests::e10_third_party_sdk_embed_closure_and_active_prewarm_deferral",
+      "tests::seeded_declaration_drift_refuses_mutated_operation_result",
       "tests::e14_beta_13_capability_app_per_artifact_containment_and_toolchain_manifest",
+      "tests::exported_declarations_match_all_13_schemas_without_drift",
       "tests::seeded_rfc_properties_release_scan_and_l1_serialized_vs_native_overhead",
       "tests::full_beta_13_package_roster_validates_generates_and_builds_pure_host_support_table",
       "tests::declaration_drift_detects_bounds_stream_items_windows_and_view_fields",
@@ -219,9 +519,11 @@
       "comparisons": 10
     },
     "runtime": [
-      "runtime::exhausted_document",
       "runtime::policy_and_short_reads",
-      "runtime::projections_follow_slot_changes"
+      "runtime::exhausted_document",
+      "runtime::projections_follow_slot_changes",
+      "runtime::paged_reopen_and_replace",
+      "runtime::manifest_beyond_u32"
     ],
     "result_dependencies": [
       "calls::entry_error",
@@ -244,7 +546,8 @@
       "calls::saf",
       "calls::write"
     ],
-    "instrumented_sha256": "02824b75fddc2d735009a276a37f712047ee0e65fb9e1d2225c3de7856e86d63",
+    "instrumented_raw_sha256": "4270bdb8625a599d818647683b39947344d1b4fc5979525797d74d0474b7a845",
+    "instrumented_sha256": "453aab33ed608b68f59a8bf915a3a662a625bd426b85672e8bbf4ee269c2d6d6",
     "k_calls": [
       "calls::entry_error",
       "calls::entry_fields",

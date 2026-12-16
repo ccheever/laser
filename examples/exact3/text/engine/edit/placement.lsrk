@@ -1,0 +1,42 @@
+from "placements.lsrk" import TePlacement, te_placements_open, te_placements_seal, te_place, te_placement
+
+// The first eight words describe the two line ranges, block, optional
+// discretionary and selection extension. Each child has a tag, a source
+// span and a byte (glyph cluster or text byte). The adapter lends a copy.
+fn te_edit_map(edit data: Slice[u32], at: u32, delta: u64) -> bool:
+	var dst: FixedArray[u64,1]=fixed_new()
+	if not te_edit_shift(n: as_u64(data[at]), delta:, edit value: dst.as_mut_slice()): return false
+	if dst[0]>0xffffffff: return false
+	data[at]=as_u32(dst[0])
+	return true
+
+fn te_edit_place(edit data: Slice[u32], source,flat: u64, block: i32) -> bool:
+	facets no_gc, fuel
+	if data.len<8 or data.len%4!=0: return false
+	if data[0]>data[1] or data[2]>data[3]: return false
+	let extension=data[6]!=0xffffffff
+	for i in 0..<2:
+		if not te_edit_map(edit data:, at: i, delta: source): return false
+		if not te_edit_map(edit data:, at: 2+i, delta: flat): return false
+		if extension and not te_edit_map(edit data:, at: 6+i, delta: source): return false
+	data[4]=as_u32(lu_add(a: as_i32(data[4]), b: block))
+	if data[5]!=0xffffffff and not te_edit_map(edit data:, at: 5, delta: flat): return false
+	var rows: Arena[TePlacement]=arena_new(0)
+	var span=te_placements_open(rows:)
+	let n=(data.len-8)/4
+	for i in 0..<n:
+		let at=8+4*i
+		let tag=data[at]
+		if tag>3: return false
+		if not te_place(edit rows:, edit span:, tag:, payload: i, start: data[at+1], end: data[at+2], pen: 0, baseline: 0): return false
+	if not te_placements_seal(edit span:): return false
+	for i in 0..<n:
+		let index=te_placement(rows:, span:, index: as_u64(i))
+		if index>=rows.len: return false
+		let row=rows.at(index)
+		let at=8+4*row.payload
+		if not te_edit_map(edit data:, at: at+1, delta: source): return false
+		if not te_edit_map(edit data:, at: at+2, delta: source): return false
+		if row.tag==0 or row.tag==3:
+			if not te_edit_map(edit data:, at: at+3, delta: flat): return false
+	return true

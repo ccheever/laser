@@ -131,6 +131,49 @@ fn web_expressions_harvest() {
             emit(dst,"scalar",bits,&[&format!("{}",tag+8*wrapped as u8),text],answer);
         }
     }
+    // Keep the policy and resource masks tied to the reference decoder.
+    for id in [62u8,63] {
+        if Stdlib::from_wire(id).is_none() {
+            emit(dst,"invalid_policy",Opcode::Call as u64+256*id as u64,&[],Err("invalid".into()));
+        }
+    }
+    let next=Opcode::ALL.len() as u64;
+    assert!(!Opcode::ALL.iter().any(|&op|op as u64==next));
+    emit(dst,"invalid_policy",next,&[],Err("invalid".into()));
+    use exact_plan::bytecode::instructions;
+    for data in [&[Opcode::PendingResource as u8,0,0,0,0,Opcode::Return as u8][..],
+                 &[Opcode::Return as u8], &[Opcode::PendingResource as u8,0,0,0]] {
+        let mut mask=0;
+        for i in instructions(data) {
+            let Ok(i)=i else {mask=-3;break};
+            if runtime_op(&i) {mask|=1;}
+            if matches!(i.op,Opcode::PendingResource|Opcode::FailedResource|Opcode::FailureResource|
+                Opcode::CurrentResource|Opcode::HasMoreResource|Opcode::CappedResource|Opcode::PendingMoreResource|
+                Opcode::FailedMoreResource|Opcode::FailureMoreResource) {mask|=2;}
+        }
+        emit(dst,"reads",0,&[&hex(data)],Ok(mask.to_string()));
+    }
+    for flat in [false,true] {
+        for shift in 0..=2u32 {
+            for depth in 0..=2u64 {
+                let p=Plan::new(&empty);
+                p.facts.flat_view.set(flat);
+                let mut scope=Scope::default().with(Some("a".into()),None,false).in_region(6)
+                    .with(Some("b".into()),None,false).in_region(8);
+                scope.shift=shift;
+                scope.record_outer_item_read(&p,depth);
+                let pairs=p.facts.outer_item_reads.borrow();
+                let edges=pairs.iter().map(|(a,b)|format!("{},{}",a.0+1,b.0+1)).collect::<Vec<_>>().join(",");
+                emit(dst,"outer",shift as u64+256*depth+65536*flat as u64,&["7","9"],Ok(format!("[{edges}]")));
+            }
+        }
+    }
+    for text in ["1234567890123é","123456789012é","1234567890123"] {
+        let answer=std::panic::catch_unwind(std::panic::AssertUnwindSafe(||
+            script(&fresh,text.to_owned(),false,false,&census).unwrap()));
+        emit(dst,"insert",0,&[text,&crate::head::helper(&fresh,&census),"",crate::routes::encoder(&fresh,false)],
+            answer.map_err(|_|if text.len()<SCRIPT_START.len() {"short".into()} else {"boundary".into()}));
+    }
 }
 
 #[path="dataset-format.rs"]

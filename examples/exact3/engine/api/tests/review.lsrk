@@ -106,7 +106,10 @@ pub fn test_ea_review_bucket() -> bool:
 		report[i*6+2]=live[i*6+2]
 		report[i*6+4]=live[i*6+4]
 		report[i*6+5]=0x3f80000040000000
-	if ea_image_request(scope: 1, requested: 1, session: 0, revision: 1, reports: report.as_slice(), edit live: live.as_mut_slice(), bytes: b"a", edit work: work.as_mut_slice().take_mut(6))!=EA_QUEUE_FULL: return false
+	if ea_image_request(scope: 1, requested: 1, session: 0, revision: 1, reports: report.as_slice(), edit live: live.as_mut_slice(), bytes: b"a", edit work: work.as_mut_slice().take_mut(6))!=EA_ACCEPTED: return false
+	if live[5]!=report[5] or live[11]!=report[11]: return false
+	live[5]=0
+	live[11]=0
 	if ea_image_request(scope: 1, requested: 1, session: 0, revision: 1, reports: report.as_slice(), edit live: live.as_mut_slice(), bytes: b"a", edit work: work.as_mut_slice())!=EA_ACCEPTED: return false
 	if live[5]!=report[5] or live[11]!=report[11]: return false
 	for j in 0..<6: report[12+j]=report[6+j]

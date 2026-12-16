@@ -1,6 +1,11 @@
 include!("lengths_reference.inc");
 mod c {
     include!("lengths_bridge.inc");
+    pub fn read(s: &[u8], mask: &[u64], header: bool, prev: u32) -> (u32, [u32; 6]) {
+        let mut data = [0; 6];
+        let status = k::ks_len_read(s, mask, header, prev, &mut data).unwrap();
+        (status, data)
+    }
 }
 use laser_style as k;
 struct G(u64);
@@ -170,8 +175,13 @@ fn candidate(bytes: &[u8], id: StyleId) -> ([u32; 4], Vec<u8>) {
     let mask = StyleMask::of(id);
     let mut pos = 0;
     let mut result = vec![0, 0];
+    let mut state = [u32::MAX; 3];
     for header in [true, false] {
         let (status, d) = c::read(&bytes[pos..], &mask.words, header, u32::MAX);
+        let mut row = [0; 6];
+        let event =
+            k::ks_len_advance(&bytes[pos..], &mask.words, false, &mut state, &mut row).unwrap();
+        assert_eq!((event, row), (status, d), "cursor {bytes:?} {id:?} {pos}");
         pos += d[0] as usize;
         match status {
             0 => return ([0, pos as u32, 0, 0], result),
@@ -185,6 +195,11 @@ fn candidate(bytes: &[u8], id: StyleId) -> ([u32; 4], Vec<u8>) {
             _ => unreachable!(),
         }
     }
+    assert_eq!(
+        k::ks_len_advance(&bytes[pos..], &mask.words, false, &mut state, &mut [0; 6]).unwrap(),
+        6,
+        "end {bytes:?} {id:?}"
+    );
     ([1, pos as u32, 0, 0], result)
 }
 fn main() {
@@ -240,11 +255,38 @@ fn main() {
             0 => format!("#{}", g.n(90000)),
             1 => format!("italic {}px/{} {}", g.number(), g.number(), g.text()),
             2 => s.clone(),
-            3 => format!("{}{} Family", g.number(), ["rpx", "Rpx", "reM", "rem", "EM", "px"][g.n(6)]),
+            3 => format!(
+                "{}{} Family",
+                g.number(),
+                ["rpx", "Rpx", "reM", "rem", "EM", "px"][g.n(6)]
+            ),
             _ => g.text(),
         };
         let a = ty::parts(&v);
         assert_eq!(a, c::parts(&v), "type {i} {v:?}");
+        let row = [
+            StyleId::FontStyle,
+            StyleId::FontWeight,
+            StyleId::FontSize,
+            StyleId::LineHeight,
+            StyleId::FontFamily,
+        ][i % 5];
+        match (ty::part(row, &v), c::project(5, row, &v)) {
+            (Some(StyleValue::Number(a)), Some(StyleValue::Number(b))) => {
+                assert!(
+                    a.to_bits() == b.to_bits() || (a.is_nan() && b.is_nan()),
+                    "numeric projection {i} {v:?} {a} {b}"
+                );
+            }
+            (a, b) => assert_eq!(a, b, "projection {i} {v:?}"),
+        }
+        let stack = |s: &str| (!s.is_empty()).then_some(s.len() as u16);
+        let kind = if i % 2 == 0 { Kind::Type } else { Kind::Family };
+        assert_eq!(
+            ty::entry(kind, &v, stack),
+            c::entry(kind as u32, &v, stack),
+            "entry {i} {v:?}"
+        );
         counts[5] += a.is_some() as usize;
         let family = ty::family(&v).map_or(u32::MAX, |z| {
             if let StyleValue::Number(n) = z {
@@ -271,6 +313,11 @@ fn main() {
                 .collect::<String>(),
             "keys {i} {v:?}"
         );
+        assert_eq!(
+            ty::family_key_of(&v),
+            c::output(|b| k::ks_len_family_key(v.as_bytes(), b).unwrap()),
+            "registry key {i} {v:?}"
+        );
         counts[7] += (members.len() > 1) as usize;
         let text = g.expr();
         let word = text.as_bytes();
@@ -290,6 +337,14 @@ fn main() {
             "item {i} {text:?}"
         );
         counts[9] += len as usize;
+        let column = c::COLS[i % 6];
+        assert_eq!(
+            scale::substitute(&text, column),
+            Some(c::output(
+                |b| k::ks_len_substitute(word, column as u32, b).unwrap()
+            )),
+            "substitution {i} {text:?} {column:?}"
+        );
         let ids = scale::named_in(&text);
         assert_eq!(ids, c::names(&text), "names {i} {text:?}");
         counts[10] += (!ids.is_empty()) as usize;

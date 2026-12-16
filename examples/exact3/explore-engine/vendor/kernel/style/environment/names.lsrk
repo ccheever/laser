@@ -1,0 +1,145 @@
+// The overlay borrows the same immutable bytes for the Rust &'static str ABI.
+const KS_EN_EDGE_0: Slice[u8]=b"top"
+const KS_EN_EDGE_1: Slice[u8]=b"right"
+const KS_EN_EDGE_2: Slice[u8]=b"bottom"
+const KS_EN_EDGE_3: Slice[u8]=b"left"
+const KS_EN_REGION_0: Slice[u8]=b"-exact-safe-area-corners-inset-"
+const KS_EN_REGION_1: Slice[u8]=b"-exact-layout-margins-inset-"
+const KS_EN_REGION_2: Slice[u8]=b"-exact-layout-margins-corners-inset-"
+const KS_EN_REGION_3: Slice[u8]=b"-exact-readable-content-inset-"
+const KS_EN_REGION_4: Slice[u8]=b"-exact-readable-content-corners-inset-"
+const KS_EN_SEGMENT_0: Slice[u8]=b"width"
+const KS_EN_SEGMENT_1: Slice[u8]=b"height"
+const KS_EN_SEGMENT_2: Slice[u8]=b"top"
+const KS_EN_SEGMENT_3: Slice[u8]=b"left"
+const KS_EN_SEGMENT_4: Slice[u8]=b"bottom"
+const KS_EN_SEGMENT_5: Slice[u8]=b"right"
+const KS_EN_TITLE_0: Slice[u8]=b"x"
+const KS_EN_TITLE_1: Slice[u8]=b"y"
+const KS_EN_TITLE_2: Slice[u8]=b"width"
+const KS_EN_TITLE_3: Slice[u8]=b"height"
+const KS_EN_REASON_0: Slice[u8]=b"env(viewport-segment-*) takes exactly two indices, x then y: env(viewport-segment-width 0 0)"
+const KS_EN_REASON_1: Slice[u8]=b"a viewport segment index is a non-negative integer"
+const KS_EN_REASON_2: Slice[u8]=b"a viewport segment index is at most 15"
+const KS_EN_REASON_3: Slice[u8]=b"env() names safe-area-inset-top/right/bottom/left, viewport-segment-width/height/top/left/bottom/right x y, titlebar-area-x/y/width/height, or a layout region's inset, -exact-<region>-inset-top/right/bottom/left for safe-area-corners, layout-margins, layout-margins-corners, readable-content or readable-content-corners"
+const KS_EN_REASON_4: Slice[u8]=b"env(viewport-segment-*) is not linked into this artifact (LLP 1078 D3; linked by use, LLP 1047 D2)"
+const KS_EN_SAFE: Slice[u8]=b"safe-area-inset-"
+const KS_EN_FOLD: Slice[u8]=b"viewport-segment-"
+const KS_EN_PREFIX: Slice[u8]=b"titlebar-area-"
+const KS_EN_CSS: Slice[u8]=b"css CSS Environment Variables 1"
+const KS_EN_EXACT: Slice[u8]=b"exact LLP 1123 D10"
+const KS_EN_OVERLAY: Slice[u8]=b"css Window Controls Overlay"
+const KS_EN_LOCAL: Slice[u8]=b"--exact-safe-area-inset-"
+const KS_EN_KEY: Slice[u8]=b"--exact-keyboard-inset-bottom"
+const KS_EN_LIMIT: u32=15
+
+fn ks_edge_all() -> u32:
+	return 4
+
+fn ks_edge_from_index(i: u32) -> u32:
+	if i<ks_edge_all(): return i
+	return KS_ENV_MISSING
+
+fn ks_edge_name(i: u32,edit dst: Slice[u8]) -> u64:
+	if i==0: return num_bytes(edit dst:,pos: 0,s: KS_EN_EDGE_0)
+	if i==1: return num_bytes(edit dst:,pos: 0,s: KS_EN_EDGE_1)
+	if i==2: return num_bytes(edit dst:,pos: 0,s: KS_EN_EDGE_2)
+	if i==3: return num_bytes(edit dst:,pos: 0,s: KS_EN_EDGE_3)
+	return 0
+
+fn ks_region_all() -> u32:
+	return 5
+
+fn ks_region_from_index(i: u32) -> u32:
+	if i<ks_region_all(): return i
+	return KS_ENV_MISSING
+
+fn ks_region_prefix(i: u32,edit dst: Slice[u8]) -> u64:
+	if i==0: return num_bytes(edit dst:,pos: 0,s: KS_EN_REGION_0)
+	if i==1: return num_bytes(edit dst:,pos: 0,s: KS_EN_REGION_1)
+	if i==2: return num_bytes(edit dst:,pos: 0,s: KS_EN_REGION_2)
+	if i==3: return num_bytes(edit dst:,pos: 0,s: KS_EN_REGION_3)
+	if i==4: return num_bytes(edit dst:,pos: 0,s: KS_EN_REGION_4)
+	return 0
+
+fn ks_segment_var_all() -> u32:
+	return 6
+
+fn ks_segment_var_from_index(i: u32) -> u32:
+	if i<ks_segment_var_all(): return i
+	return KS_ENV_MISSING
+
+fn ks_segment_var_name(i: u32,edit dst: Slice[u8]) -> u64:
+	if i==0: return num_bytes(edit dst:,pos: 0,s: KS_EN_SEGMENT_0)
+	if i==1: return num_bytes(edit dst:,pos: 0,s: KS_EN_SEGMENT_1)
+	if i==2: return num_bytes(edit dst:,pos: 0,s: KS_EN_SEGMENT_2)
+	if i==3: return num_bytes(edit dst:,pos: 0,s: KS_EN_SEGMENT_3)
+	if i==4: return num_bytes(edit dst:,pos: 0,s: KS_EN_SEGMENT_4)
+	if i==5: return num_bytes(edit dst:,pos: 0,s: KS_EN_SEGMENT_5)
+	return 0
+
+fn ks_title_bar_var_all() -> u32:
+	return 4
+
+fn ks_title_bar_var_from_index(i: u32) -> u32:
+	if i<ks_title_bar_var_all(): return i
+	return KS_ENV_MISSING
+
+fn ks_title_bar_var_name(i: u32,edit dst: Slice[u8]) -> u64:
+	if i==0: return num_bytes(edit dst:,pos: 0,s: KS_EN_TITLE_0)
+	if i==1: return num_bytes(edit dst:,pos: 0,s: KS_EN_TITLE_1)
+	if i==2: return num_bytes(edit dst:,pos: 0,s: KS_EN_TITLE_2)
+	if i==3: return num_bytes(edit dst:,pos: 0,s: KS_EN_TITLE_3)
+	return 0
+
+fn ks_env_refusal_reason(i: u32,edit dst: Slice[u8]) -> u64:
+	if i==0: return num_bytes(edit dst:,pos: 0,s: KS_EN_REASON_0)
+	if i==1: return num_bytes(edit dst:,pos: 0,s: KS_EN_REASON_1)
+	if i==2: return num_bytes(edit dst:,pos: 0,s: KS_EN_REASON_2)
+	if i==3: return num_bytes(edit dst:,pos: 0,s: KS_EN_REASON_3)
+	if i==4: return num_bytes(edit dst:,pos: 0,s: KS_EN_REASON_4)
+	return 0
+
+fn ks_segment_var_max_index() -> u32:
+	return KS_EN_LIMIT
+
+fn ks_title_bar_var_prefix(edit dst: Slice[u8]) -> u64:
+	return num_bytes(edit dst:,pos: 0,s: KS_EN_PREFIX)
+
+fn ks_style_env_local_prefix(edit dst: Slice[u8]) -> u64:
+	return num_bytes(edit dst:,pos: 0,s: KS_EN_LOCAL)
+
+fn ks_style_env_keyboard_bottom(edit dst: Slice[u8]) -> u64:
+	return num_bytes(edit dst:,pos: 0,s: KS_EN_KEY)
+
+fn ks_style_env_env_names(i: u32,description: bool,edit dst: Slice[u8]) -> u64:
+	if i>=8: return 0
+	if description:
+		if i<2: return num_bytes(edit dst:,pos: 0,s: KS_EN_CSS)
+		if i==7: return num_bytes(edit dst:,pos: 0,s: KS_EN_OVERLAY)
+		return num_bytes(edit dst:,pos: 0,s: KS_EN_EXACT)
+	if i==0: return num_bytes(edit dst:,pos: 0,s: KS_EN_SAFE)
+	if i==1: return num_bytes(edit dst:,pos: 0,s: KS_EN_FOLD)
+	if i==7: return ks_title_bar_var_prefix(edit dst:)
+	return ks_region_prefix(i: i-2,edit dst:)
+
+@export_abi
+fn ks_env_ordinal(group,i: u32) -> u32:
+	if group==0: return ks_edge_from_index(i)
+	if group==1: return ks_region_from_index(i)
+	if group==2: return ks_segment_var_from_index(i)
+	if group==3: return ks_title_bar_var_from_index(i)
+	return KS_ENV_MISSING
+
+@export_abi
+fn ks_env_label(group,i: u32,edit dst: Slice[u8]) -> u64:
+	if group==0: return ks_edge_name(i:,edit dst:)
+	if group==1: return ks_region_prefix(i:,edit dst:)
+	if group==2: return ks_segment_var_name(i:,edit dst:)
+	if group==3: return ks_title_bar_var_name(i:,edit dst:)
+	if group==4: return ks_env_refusal_reason(i:,edit dst:)
+	if group==5 or group==6: return ks_style_env_env_names(i:,description: group==6,edit dst:)
+	if group==7: return ks_style_env_local_prefix(edit dst:)
+	if group==8: return ks_style_env_keyboard_bottom(edit dst:)
+	if group==9: return ks_title_bar_var_prefix(edit dst:)
+	return 0

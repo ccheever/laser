@@ -1,9 +1,7 @@
 ## Coverage accounting
 
-The flow coverage rows count lines with
-the parent inventory's split on newline. The brief and wc -l count
-787 + 343 + 65 = 1,195 physical lines. The inventory includes the
-terminal empty field in each file.
+The lead inventory now accepts physical line counts. The three flow
+paths total 787 + 343 + 65 = 1,195 lines.
 
 ## Baseline plan
 
@@ -37,18 +35,16 @@ inside the native owner and no longer uses the four separate FFI calls.
 
 ## For the lead
 
-The dense source columns need one relaxation if they are to accept all
-Flow rows. In shared/columns.lsrk, remove `or source_end<source_start`
-from te_column_push and `if start>end: return false` from
-te_column_change for independently mapped source endpoints. Keep the
-strict byte constraints. A space at source 100..101 followed by one
-at 2..3 collapses to 100..3. The local seal helper appends that exact
-TeCellColumn directly for reversed endpoints. The shared file is
-unchanged. The same issue can occur for authored, reversed source
-ranges in shared/item_rows.lsrk. The local collector checks the tag and
-atomic ID before retaining those endpoints.
+The published mapped_sources.lsrk resolves the independent endpoint
+requirement for the collector. te_mapped_item_add checks the byte span,
+kind and payload for every item, including a backwards source pair.
+TeFlowWide still carries usize values outside the shared u32 fields.
+The Rust adapter only materializes one typed Item projection. Removing
+that last projection needs an owner loan that remains valid for the
+lifetime of the caller's &[Item] or &str, including typed box payloads
+and the opaque AuthoredPercentage.
 
-## Typed release
+### Typed release
 
 The shared retirement FIFO now runs under TeItemsOwner. The sole Rust
 projection is contiguous. FragmentArena drives a deferred iterator
@@ -79,7 +75,11 @@ are still missing for items.rs.
   owner. A slot supplies a copy and has no write-back or invalidation
   operation on the public vectors.
 
-Keep the earlier source-endpoint relaxation for both source files.
+The independent endpoints now use the published mapped_sources helpers
+on both paths. The private source and style maps live in an independent
+K session after projection. A typed arena-to-arena transfer across owner
+sessions would remove the temporary seven-word page loan. Clones use a
+five-word loan. Keep the u32 byte-order checks for both forms.
 
 ### Whitespace after adopting the published types
 
@@ -103,21 +103,18 @@ The current item and column records only store u32 endpoints.
 
 ### Joint native audit
 
-The lead's te_witness_native exercises the cell glyphless test but
-misses ItemKind::glyphless_interval. The unchanged suites do not invoke
-that public method. To include it in the aggregate runtime audit, add
-`values.push(crate::items::ItemKind::Tab.glyphless_interval() as u32);`
-to oracle/call_probe.rs before the TE_NATIVE print. This group runs
-its existing stock-versus-integrated te_record_flow probe as well as
-the lead's probe in check.sh join. Both keep all original tests intact.
+The lead now exercises ItemKind::glyphless_interval and a reversed
+source pair in the joint probe. Flow also runs the paired te_record_flow
+probe in check.sh join, including the new column clone and prefix
+transition checks. Both leave all original tests intact.
 
 ### Combined inventory and audit replay
 
-The lead inventory counts the terminal empty field. The bidi ledger
-uses physical lines for its three files. The flow join verifies those
-lengths against Rust and converts the three counts only in a scratch
-copy for the lead checker. A single convention in groups.inventory
-and all ledgers would remove that extra step.
+The updated lead inventory accepts physical lines for this group.
+It also requires every implementation in the combined build. Please
+include itemize/buffer.lsrk as a native owner in the group manifest or
+in the lead owner list. The flow join adds it to the native manifest
+in scratch only when missing.
 
 The linked flow challenge changes the dirty fill after the native
 status check. The supplemental test must then see the altered byte.
@@ -125,7 +122,11 @@ One successful return from the probe alone cannot demonstrate this
 dependency. The paired supplemental probe also exercises the thirteen
 audit inputs, including the two Items clones.
 
-The current combined suites also miss te_lb_unpack, te_break_push
+The previous combined suites also missed te_lb_unpack, te_break_push
 and te_break_allows. The new oracle/break_probe.rs drives the
 private token stream and break state on each side after the normal
 suites. The lead can use the same paired probe for the core audit.
+
+The lead now probes the break cursor. The combined adapter also needs
+Parts::last and Parts::get_mut around the page transition. The paired
+test in oracle/break_probe.rs exercises those methods on both builds.

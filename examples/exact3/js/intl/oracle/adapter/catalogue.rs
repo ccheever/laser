@@ -269,6 +269,9 @@ fn status(
                 "invalid decimal {value}: Magnitude or number of digits exceeded"
             ))
         }
+        // K found that icu_list's special-case DFA decodes a state
+        // short of its encoding; regex-automata panics there.
+        -10 => panic!("list special case state out of bounds"),
         _ => {}
     }
 

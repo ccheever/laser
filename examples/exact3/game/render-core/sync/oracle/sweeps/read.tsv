@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+mutant.lsrk	4	1	or	and	refused	1	if not unwind or read: return 1
+mutant.lsrk	4	1	not unwind or read	true	refused	1	if not unwind or read: return 1
+mutant.lsrk	4	1	not	(removed)	refused	1	if not unwind or read: return 1
+mutant.lsrk	4	1	not unwind or read	false	refused	1	if not unwind or read: return 1
+mutant.lsrk	5	1	had or known or schedule or serial	true	refused	1	if had or known or schedule or serial: return 2
+mutant.lsrk	5	1	or	and	refused	1	if had or known or schedule or serial: return 2
+mutant.lsrk	5	1	had or known or schedule or serial	false	refused	1	if had or known or schedule or serial: return 2
+mutant.lsrk	5	1	or	and	refused	1	if had or known or schedule or serial: return 2
+mutant.lsrk	5	1	or	and	refused	1	if had or known or schedule or serial: return 2
+mutant.lsrk	10	1	not	(removed)	refused	1	if not same: return 1
+mutant.lsrk	10	1	not same	true	refused	1	if not same: return 1
+mutant.lsrk	10	1	not same	false	refused	1	if not same: return 1
+mutant.lsrk	11	1	>	>=	SURVIVED	1	if current>prior and current-prior>1 and not restored: return 2
+mutant.lsrk	11	1	current>prior and current-prior>1 and not restored	true	refused	1	if current>prior and current-prior>1 and not restored: return 2
+mutant.lsrk	11	1	not	(removed)	refused	1	if current>prior and current-prior>1 and not restored: return 2
+mutant.lsrk	11	1	>	>=	refused	1	if current>prior and current-prior>1 and not restored: return 2
+mutant.lsrk	11	1	current>prior and current-prior>1 and not restored	false	refused	1	if current>prior and current-prior>1 and not restored: return 2
+mutant.lsrk	12	1	current!=prior or replay	false	refused	1	if current!=prior or replay: return 1
+mutant.lsrk	12	1	or	and	refused	1	if current!=prior or replay: return 1
+mutant.lsrk	12	1	!=	==	refused	1	if current!=prior or replay: return 1
+mutant.lsrk	12	1	current!=prior or replay	true	refused	1	if current!=prior or replay: return 1
+mutant.lsrk	17	1	skip or not over	false	refused	1	if skip or not over: return 0
+mutant.lsrk	17	1	not	(removed)	refused	1	if skip or not over: return 0
+mutant.lsrk	17	1	skip or not over	true	refused	1	if skip or not over: return 0
+mutant.lsrk	18	1	and	or	refused	1	if live and reset: return 2
+mutant.lsrk	18	1	live and reset	true	refused	1	if live and reset: return 2
+mutant.lsrk	26	1	as_u64(index)<start	true	refused	1	if as_u64(index)<start: return 1
+mutant.lsrk	26	1	as_u64(index)<start	false	refused	1	if as_u64(index)<start: return 1
+mutant.lsrk	28	1	>=	>	refused	1	if d>=as_u64(per): return 0
+mutant.lsrk	28	1	d>=as_u64(per)	false	refused	1	if d>=as_u64(per): return 0
+mutant.lsrk	28	1	d>=as_u64(per)	true	refused	1	if d>=as_u64(per): return 0
+mutant.lsrk	30	1	w>=words.len	false	refused	1	if w>=words.len: return 3
+mutant.lsrk	30	1	w>=words.len	true	refused	1	if w>=words.len: return 3
+mutant.lsrk	30	1	>=	>	refused	1	if w>=words.len: return 3
+mutant.lsrk	31	1	((words[w]>>(d%64))&1)!=0	false	refused	1	if ((words[w]>>(d%64))&1)!=0: return 2
+mutant.lsrk	31	1	((words[w]>>(d%64))&1)!=0	true	refused	1	if ((words[w]>>(d%64))&1)!=0: return 2
+mutant.lsrk	31	1	!=	==	refused	1	if ((words[w]>>(d%64))&1)!=0: return 2
+mutant.lsrk	36	1	or	and	refused	1	return rows or moved or (overlay and post)
+mutant.lsrk	36	1	and	or	refused	1	return rows or moved or (overlay and post)
+mutant.lsrk	36	1	or	and	refused	1	return rows or moved or (overlay and post)

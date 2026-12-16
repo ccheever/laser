@@ -138,9 +138,7 @@ impl Harness {
                     Err(e) => error = Some(e),
                 },
                 128 | 129 => {
-                    let mut buf = [0; 96];
-                    let n = crate::ffi::ee_mount_reason(stage, &mut buf).unwrap();
-                    return Err(String::from_utf8(buf[..n as usize].to_vec()).unwrap());
+                    return Err(mount_reason(stage));
                 }
                 130 => return Err(error.unwrap()),
                 _ => unreachable!(),
@@ -168,4 +166,10 @@ impl Harness {
     ) -> Subject<'_, E> {
         Subject::open(self, mode, build, None)
     }
+}
+
+pub(crate) fn mount_reason(stage: u32) -> String {
+    let mut buf = [0; 96];
+    let n = crate::ffi::ee_mount_reason(stage, &mut buf).unwrap();
+    String::from_utf8(buf[..n as usize].to_vec()).unwrap()
 }

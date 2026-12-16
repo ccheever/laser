@@ -1,9 +1,22 @@
 ## For the lead
 
-The wider oracle/providers.py now reports a mismatch at shared/lerp.lsrk
-against its upstream provider on 9103dc16d5. Please synchronize that
-projection. The shared records comparison now passes. Content does
-not import lerp.
+At 2eb275736a the provider comparison passes. Content imports
+initialised, loadcontent, parsed and capture in restore.lsrk. The
+supplied Blob case now admits a save, applies a pending edit and
+restores a checkpoint entirely in K. Open content.rs still needs
+gc_initialised_install for codecs other than the supplied Blob
+(codec 11), plus typed setup, source and maker state and a way to
+publish the resulting slots into the same live World across calls.
+
+For authoring.rs, describe now owns interning and export with
+ordered asset declarations. The checked tool pass binds actual
+shape bytes to interned nodes through listing. gdr_core and pubshape
+publish the exact.authoring.description wire shape. An open game
+still needs its concrete Authored visitor, probe and decoder bindings,
+and the mappings from Shape and About to the nested Node graph.
+Please expose a registration per game with those bodies and the
+per-type publication name, node, codec and lifetime. The derived
+Core description alone supplies no game-specific field callbacks.
 
 Content consumes the argument and payload interfaces from shared/join.
 The independent module check links the published files as sibling
@@ -52,6 +65,11 @@ asset finalization for each compiled game. The typed bridge supplies
 the Ordinary spellings from Named and its compiled field. Other games
 still need an explicit binding to their own lists and game tag.
 
+For look_rows.rs the explicitly bound Listed fixture now feeds its
+checked declaration to gc_look_decode at the selected Part row.
+The typed constructor receives the decoded event value. The shared
+reader has no operation for an effectful custom Data implementation.
+
 The closed Style constructor uses shared/held and shared/values to
 build a sorted loan with canonical bytes. The presentation bridge
 retains a single conversion function for its concrete Rust type.
@@ -62,6 +80,13 @@ directory loans across Rc clones. Two declarations can share a name
 or a wire width. Neither identifies a concrete type. Shared diagnostics
 now owns E0751 through E0754 text and typed receipts. Please expose the
 borrowed versus owned string distinction when projecting a receipt.
+
+For look_read.rs the shared bake admission result now travels with
+the static listing and drives gc_bake_read. Delivery and overrides
+keep their separate providers. A named Style declaration reads
+through the same checked event decoder as positional Style. For
+other types the shared bake returns a byte span. Please supply the
+concrete Data reader and Clone operation with that declaration.
 
 Look reads now pass active or outside Look triples and the current
 faults through the published Reads recorder. K owns deduplication

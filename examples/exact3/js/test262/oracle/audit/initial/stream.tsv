@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+stream.lsrk	36	1	r.comment!=0	true	refused	2	if r.comment!=0: return
+stream.lsrk	42	1	r.seen==0 and space	false	refused	2	if r.seen==0 and space: return
+stream.lsrk	62	1	r.typed==0	true	refused	2	if r.typed==0: return -5
+stream.lsrk	76	1	==	!=	refused	2	if r.guess==2 and n==10: r.phase=2
+stream.lsrk	76	1	and	or	SURVIVED	4	if r.guess==2 and n==10: r.phase=2
+stream.lsrk	77	1	==	!=	refused	2	if r.guess==3 and n==7: r.phase=3
+stream.lsrk	88	1	true	false	refused	2	while true:
+stream.lsrk	88	1	true	false	refused	1	while true:
+stream.lsrk	90	1	==	!=	refused	2	let eof=r.pos==r.stop
+stream.lsrk	91	1	not eof and i>=cut	false	refused	2	if not eof and i>=cut: return 1
+stream.lsrk	91	1	not eof and i>=cut	true	refused	1	if not eof and i>=cut: return 1
+stream.lsrk	93	1	==	!=	refused	2	if r.mode==0 or r.mode==1:
+stream.lsrk	93	1	==	!=	refused	2	if r.mode==0 or r.mode==1:
+stream.lsrk	95	1	==	!=	refused	1	if r.mode==0: return -1
+stream.lsrk	102	1	r.mode==1 and t262_at(s:rest,p:0,word:b"---*/")	false	refused	2	if r.mode==1 and t262_at(s:rest,p:0,word:b"---*/"):
+stream.lsrk	112	1	not eof	false	refused	32	if not eof:
+stream.lsrk	117	1	r.mode>=20	false	refused	2	if r.mode>=20:
+stream.lsrk	135	1	or	and	refused	2	let indent=c==32 or c==9
+stream.lsrk	143	1	!=	==	refused	31	if r.group!=0:
+stream.lsrk	143	1	r.group!=0	false	refused	2	if r.group!=0:
+stream.lsrk	153	1	t262_at(s:rest,p:0,word:b"features:")	true	refused	2	else if t262_at(s:rest,p:0,word:b"features:"):
+stream.lsrk	164	1	r.mode==3	false	SURVIVED	5	if r.mode==3:
+stream.lsrk	164	1	r.mode==3	true	refused	1	if r.mode==3:
+stream.lsrk	165	1	c==10	false	refused	31	if c==10: r.mode=2
+stream.lsrk	165	1	c==10	true	refused	1	if c==10: r.mode=2
+stream.lsrk	168	1	r.mode==7	false	refused	2	if r.mode==7:
+stream.lsrk	168	1	r.mode==7	true	refused	2	if r.mode==7:
+stream.lsrk	169	1	c==10	true	refused	2	if c==10:
+stream.lsrk	173	1	space	false	refused	2	if space:
+stream.lsrk	177	1	t262_at(s:rest,p:0,word:b"- ")	false	refused	2	if t262_at(s:rest,p:0,word:b"- "):
+stream.lsrk	187	1	r.mode==4	false	refused	1	if r.mode==4:
+stream.lsrk	189	1	==	!=	refused	1	if c==10: r.mode=2
+stream.lsrk	191	1	not space	false	refused	1	else if not space:
+stream.lsrk	198	1	and	or	refused	2	if r.mode>=5 and r.mode<=8:
+stream.lsrk	205	1	and	or	refused	1	if flow and c!=93 and not eof:
+stream.lsrk	208	1	not block or not publish	false	SURVIVED	4	if not block or not publish: r.group=0
+stream.lsrk	220	1	c==10	true	refused	1	if c==10:
+stream.lsrk	245	1	not	(removed)	refused	1	else if r.mode==11 and not space:
+stream.lsrk	246	1	r.seen==0	false	refused	2	if r.seen==0:
+stream.lsrk	263	1	<	<=	refused	2	while i<s.len:

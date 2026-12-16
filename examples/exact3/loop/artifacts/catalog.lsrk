@@ -1,0 +1,156 @@
+from "unit_catalog.lsrk" import LoCatalogUnit, LoCatalogCopy, LoCatalogPackage, lo_catalog_load, lo_catalog_is_absent
+from "types.lsrk" import LoWorkspaces
+
+// Identifiers 0 and 1 mean unknown and the root workspace. The remaining
+// identifiers index sorted manifest names, starting at 2.
+pub record LoArtifactsCandidate:
+	check: u64
+	prepare: u64
+	flags: u32
+
+fn lo_artifacts_name_at(text: Slice[u8],key: u64,names: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=names.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if lo_artifacts_cmp(text:,a: names[mid],b: key)<0:
+			lo=mid+1
+		else:
+			hi=mid
+	return lo
+
+fn lo_artifacts_remember(text: Slice[u8],key: u64,n: u32,edit names: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	requires n<=names.len
+	if key>=LO_ARTIFACTS_GROW: return n
+	let slot=lo_artifacts_name_at(text:,key:,names: names.take(n))
+	if slot<n and lo_artifacts_cmp(text:,a: names[slot],b: key)==0: return n
+	if n==names.len: return LO_ARTIFACTS_NONE
+	var i=n
+	while i>slot:
+		names[i]=names[i-1]
+		i-=1
+	names[slot]=key
+	return n+1
+
+fn lo_artifacts_name_id(text: Slice[u8],key: u64,names: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if key==LO_ARTIFACTS_ABSENT: return 0
+	if key==LO_ARTIFACTS_GROW: return 1
+	return 2+lo_artifacts_name_at(text:,key:,names:)
+
+fn lo_artifacts_candidate(text: Slice[u8],command: LoSpan,check: bool,edit row: LoArtifactsCandidate,edit data: Slice[u8],edit words: Slice[u64],edit dst: Slice[u8],at: u32) -> u32:
+	facets no_gc, fuel
+	if lo_catalog_is_absent(command): return at
+	let line=text.tail(command.start).take(command.count)
+	let ok=lo_artifacts_parse(line:,edit data:,edit rows: words)
+	if ok==0: return at
+	if ok==2: return LO_ARTIFACTS_NONE
+	var key=LO_ARTIFACTS_GROW
+	var end=at
+	if words[3]!=LO_ARTIFACTS_ABSENT:
+		if check and words[6]==0: return at
+		let t=words[3]
+		let len=as_u32(t)
+		end=lo_artifacts_put(edit dst:,at:,s: data.tail(as_u32(t>>32)).take(len))
+		if end==LO_ARTIFACTS_NONE: return end
+		key=lo_artifacts_span(start: at,n: len)
+		if not check: row.flags+=2
+	if check:
+		row.check=key
+	else:
+		row.prepare=key
+		if lo_artifacts_is(data:,span: words[10+2*as_u32(words[2])],word: b"build"): row.flags+=8
+	return end
+
+// One or more complete unit catalogs. Each length precedes the words
+// accepted by lo_catalog_load. Keep one name map across all batches.
+@export_abi
+pub fn lo_artifacts_candidates(text: Slice[u8],catalog: Slice[u64],edit data: Slice[u8],edit words: Slice[u64],edit dst: Slice[u8],edit names: Slice[u64],edit result: Slice[u32]) -> u32:
+	facets fuel
+	if base_validate(text)!=as_u64(text.len): return LO_ARTIFACTS_NONE-1
+	var units: Arena[LoCatalogUnit]=arena_new(0)
+	var packages: Arena[LoCatalogPackage]=arena_new(0)
+	var copies: Arena[LoCatalogCopy]=arena_new(0)
+	var labels: Arena[LoSpan]=arena_new(0)
+	var numbers: Arena[u64]=arena_new(0)
+	var table: Arena[LoArtifactsCandidate]=arena_new(0)
+	var at: u32=0
+	var n: u32=0
+	var k: u32=0
+	while k<catalog.len:
+		let width=catalog[k]
+		k+=1
+		if width>as_u64(catalog.len-k): return LO_ARTIFACTS_NONE-1
+		let bad=lo_catalog_load(w: catalog.tail(k).take(as_u32(width)),text:,edit units:,edit packages:,edit copies:,edit labels:,edit numbers:)
+		if bad!=0: return LO_ARTIFACTS_NONE-1
+		k+=as_u32(width)
+		for j in 0..<units.len:
+			let unit=units.at(j)
+			var row=LoArtifactsCandidate(check: LO_ARTIFACTS_ABSENT,prepare: LO_ARTIFACTS_ABSENT,flags: 0)
+			var prep=unit.prepare
+			if lo_catalog_is_absent(prep): prep=unit.build_prepare
+			if lo_catalog_is_absent(prep): prep=unit.tool_build
+			if not lo_catalog_is_absent(prep): row.flags=1
+			if not lo_catalog_is_absent(unit.prepare) and lo_catalog_is_absent(unit.builds) and unit.exclusive.count==0: row.flags+=4
+			at=lo_artifacts_candidate(text:,command: unit.check,check: true,edit row:,edit data:,edit words:,edit dst:,at:)
+			if at==LO_ARTIFACTS_NONE: return at
+			at=lo_artifacts_candidate(text:,command: prep,check: false,edit row:,edit data:,edit words:,edit dst:,at:)
+			if at==LO_ARTIFACTS_NONE: return at
+			n=lo_artifacts_remember(text: dst,key: row.check,n:,edit names:)
+			if n==LO_ARTIFACTS_NONE: return n
+			n=lo_artifacts_remember(text: dst,key: row.prepare,n:,edit names:)
+			if n==LO_ARTIFACTS_NONE: return n
+			if not table.push(row): return LO_ARTIFACTS_NONE
+	if table.len>result.len/3: return LO_ARTIFACTS_NONE
+	for i in 0..<table.len:
+		let row=table.at(i)
+		result[3*i]=lo_artifacts_name_id(text: dst,key: row.check,names: names.take(n))
+		result[3*i+1]=lo_artifacts_name_id(text: dst,key: row.prepare,names: names.take(n))
+		result[3*i+2]=row.flags
+	return n
+
+// Root spans are in candidate name order. The first two entries are
+// reserved, matching the unknown and root identifiers above.
+@export_abi
+pub fn lo_artifacts_assign(text: Slice[u8],projects: Slice[u64],edit table: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if table.len%3!=0 or projects.len<2 or projects[0]!=LO_ARTIFACTS_ABSENT or projects[1]!=0: return false
+	for i in 0..<projects.len:
+		let p=projects[i]
+		if p==LO_ARTIFACTS_ABSENT: continue
+		if (p>>32)+as_u64(as_u32(p))>as_u64(text.len): return false
+	for j in 0..<table.len/3:
+		let i=j*3
+		if table[i]>=projects.len or table[i+1]>=projects.len or table[i+2]>15: return false
+	for j in 0..<table.len/3:
+		let i=j*3
+		var a=table[i]
+		var b=table[i+1]
+		if projects[a]==LO_ARTIFACTS_ABSENT: a=0
+		if projects[b]==LO_ARTIFACTS_ABSENT: b=0
+		let options=table[i+2]
+		var ca: u64=0
+		var cb: u64=0
+		if a!=0: ca=projects[a]
+		if b!=0: cb=projects[b]
+		let flags=lo_artifacts_identify(check: text.tail(as_u32(ca>>32)).take(as_u32(ca)),prep: text.tail(as_u32(cb>>32)).take(as_u32(cb)),check_known: a!=0,prep_known: b!=0,has_prepare: (options&1)!=0,manifest: (options&2)!=0,plain_shell: (options&4)!=0,build: (options&8)!=0)
+		if (flags&2)==0: a=LO_ARTIFACTS_NONE
+		if (flags&8)==0: b=LO_ARTIFACTS_NONE
+		let row=LoWorkspaces(check: a,shell_prepare: b,mismatched: flags&1)
+		table[i]=row.check
+		table[i+1]=row.shell_prepare
+		table[i+2]=row.mismatched|(flags&4)
+	return true
+
+// A completed stat or locate call may exceed the original byte loan.
+// Extend that loan without issuing the request again.
+@export_abi
+pub fn lo_artifacts_extend(edit state: Slice[u64],capacity: u32) -> bool:
+	requires state.len>=20
+	if state[19]!=3 or state[11]!=4 or (state[0]!=6 and state[0]!=12): return false
+	if state[9]>as_u64(capacity) or state[10]>as_u64(capacity)-state[9]: return false
+	state[10]=as_u64(capacity)-state[9]
+	state[14]=state[10]
+	return true

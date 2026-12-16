@@ -1,0 +1,21 @@
+file	line	class	was	became	result	seconds	source
+shared/started.lsrk	6	1	threads==0 and inbox==0	false	refused	1	if threads==0 and inbox==0: return SesStarted(tag: 2,handle: 0)
+shared/started.lsrk	6	1	==	!=	refused	1	if threads==0 and inbox==0: return SesStarted(tag: 2,handle: 0)
+shared/started.lsrk	6	1	and	or	refused	1	if threads==0 and inbox==0: return SesStarted(tag: 2,handle: 0)
+shared/started.lsrk	7	1	threads!=0 and inbox!=0 and owners.push(SesHandle(threads:,inbox:))	false	refused	1	if threads!=0 and inbox!=0 and owners.push(SesHandle(threads:,inbox:)):
+shared/started.lsrk	7	1	!=	==	refused	1	if threads!=0 and inbox!=0 and owners.push(SesHandle(threads:,inbox:)):
+shared/started.lsrk	7	1	threads!=0 and inbox!=0 and owners.push(SesHandle(threads:,inbox:))	true	refused	1	if threads!=0 and inbox!=0 and owners.push(SesHandle(threads:,inbox:)):
+shared/started.lsrk	14	1	==	!=	refused	1	if result.tag==2 and result.handle==0: return 2
+shared/started.lsrk	14	1	result.tag==2 and result.handle==0	false	refused	1	if result.tag==2 and result.handle==0: return 2
+shared/started.lsrk	15	1	or	and	refused	1	if result.tag!=1 or result.handle==0 or result.handle>owners.len: return 1
+shared/started.lsrk	15	1	or	and	refused	1	if result.tag!=1 or result.handle==0 or result.handle>owners.len: return 1
+shared/started.lsrk	15	1	!=	==	refused	1	if result.tag!=1 or result.handle==0 or result.handle>owners.len: return 1
+shared/started.lsrk	15	1	result.tag!=1 or result.handle==0 or result.handle>owners.len	false	refused	1	if result.tag!=1 or result.handle==0 or result.handle>owners.len: return 1
+shared/started.lsrk	17	1	==	!=	refused	1	if row.threads==0 or row.inbox==0: return 1
+shared/started.lsrk	17	1	or	and	refused	1	if row.threads==0 or row.inbox==0: return 1
+shared/started.lsrk	17	1	row.threads==0 or row.inbox==0	true	refused	1	if row.threads==0 or row.inbox==0: return 1
+shared/started.lsrk	21	1	!=	==	refused	1	if ses_started_status(edit owners:,result:)!=0: return 0
+shared/started.lsrk	21	1	ses_started_status(edit owners:,result:)!=0	false	refused	1	if ses_started_status(edit owners:,result:)!=0: return 0
+shared/started.lsrk	28	1	ses_started_status(edit owners:,result:)!=0	true	refused	1	if ses_started_status(edit owners:,result:)!=0: return absent
+shared/started.lsrk	28	1	!=	==	refused	1	if ses_started_status(edit owners:,result:)!=0: return absent
+shared/started.lsrk	28	1	ses_started_status(edit owners:,result:)!=0	false	refused	1	if ses_started_status(edit owners:,result:)!=0: return absent

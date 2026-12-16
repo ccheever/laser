@@ -26,9 +26,9 @@ fn ks_pt_collapse(s: Slice[u8],white: u32,edit marks: Slice[u8]) -> unit:
 			else: marks[at]=3
 		at=as_u32(v>>32)
 
-fn ks_pt_max(a,b: f32) -> f32:
+fn ks_pt_max(a,b: f32,positiveTie: bool) -> f32:
 	if b!=b or a>b: return a
-	if a==b: return f32_from_bits(f32_to_bits(a)&f32_to_bits(b))
+	if positiveTie and a==b: return f32_from_bits(f32_to_bits(a)&f32_to_bits(b))
 	return b
 
 fn ks_pt_lh(size,scale: f32,present,bits: u32) -> f32:
@@ -42,7 +42,7 @@ fn ks_pt_line(count: u64,clamp: u32,edit line: Slice[f32]) -> u64:
 	if clamp==0 or count<as_u64(clamp):
 		if count==0: line[7]=line[1]
 		line[8]+= (line[1]-line[4])+(line[2]-line[5])
-		line[9]=ks_pt_max(a: line[9],b: line[0])
+		line[9]=ks_pt_max(a: line[9],b: line[0],positiveTie: line[11]!=0.0)
 		line[10]=line[6]*f64_to_f32(i64_to_f64(as_i64(next)))+line[8]
 	line[0]=0.0
 	line[1]=line[4]
@@ -80,6 +80,8 @@ fn ks_pt_measure(s: Slice[u8],meta,runs: Slice[u32],edit marks: Slice[u8],edit g
 	facets fuel
 	if meta.len<13 or runs.len%12!=0 or dst.len<3: return 2
 	if marks.len<s.len or glyphs.len<s.len or not num_utf8(s): return 2
+	// The original thirteen-word format selects the Arm rule.
+	let positiveTie=meta.len==13 or meta[13]!=0
 	let factor=f32_from_bits(meta[0])
 	let scale=f32_from_bits(meta[1])
 	let baseline=f32_from_bits(meta[2])
@@ -96,15 +98,16 @@ fn ks_pt_measure(s: Slice[u8],meta,runs: Slice[u32],edit marks: Slice[u8],edit g
 		end=runs[p]
 		if end<s.len and (s[end]&192)==128: return 2
 		let h=ks_pt_lh(size: f32_from_bits(runs[p+1]),scale:,present: runs[p+3],bits: runs[p+4])
-		if runs[p+7]==0: height=ks_pt_max(a: height,b: h)
-		tallest=ks_pt_max(a: tallest,b: h)
+		if runs[p+7]==0: height=ks_pt_max(a: height,b: h,positiveTie:)
+		tallest=ks_pt_max(a: tallest,b: h,positiveTie:)
 	if end!=s.len: return 2
 	ks_pt_collapse(s:,white:,edit marks:)
 	let limited=white!=2 and white!=4 and meta[8]!=1
 	let split=meta[7]!=0 and (meta[8]!=2 or meta[7]==2)
 	var limit: f32=0.0
-	if meta[8]==0: limit=ks_pt_max(a: 0.0,b: f32_from_bits(meta[9]))
-	var line: FixedArray[f32,11]=fixed_new()
+	if meta[8]==0: limit=ks_pt_max(a: f32_from_bits(meta[9]),b: 0.0,positiveTie:)
+	var line: FixedArray[f32,12]=fixed_new()
+	if positiveTie: line[11]=1.0
 	line[4]=height*baseline
 	line[5]=height*(1.0-baseline)
 	line[1]=line[4]
@@ -127,8 +130,8 @@ fn ks_pt_measure(s: Slice[u8],meta,runs: Slice[u32],edit marks: Slice[u8],edit g
 			let above=sc_ascent(height: boxH,align: runs[p+10],shift: f32_from_bits(runs[p+11]),ascent: h*baseline,descent: h*(1.0-baseline),x_height: sz*0.5)
 			n=ks_pt_place(w: boxW,limit:,limited:,count: n,clamp:,edit line: line.as_mut_slice())
 			line[0]+=boxW
-			line[1]=ks_pt_max(a: line[1],b: above)
-			line[2]=ks_pt_max(a: line[2],b: boxH-above)
+			line[1]=ks_pt_max(a: line[1],b: above,positiveTie:)
+			line[2]=ks_pt_max(a: line[2],b: boxH-above,positiveTie:)
 		else:
 			let stop=runs[p]
 			var first=stop

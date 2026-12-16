@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+parts.lsrk	8	1	a[i]!=b[i]	false	refused	9	if a[i]!=b[i]: return false
+parts.lsrk	16	1	and	or	refused	8	if part.len>=7 and part.eq_at(0,b"family:"): return plan+7
+parts.lsrk	17	1	single	true	refused	8	if single: return plan+65536
+parts.lsrk	32	1	not local.push(custom.index) or not local.push(1)	false	refused	8	if not local.push(custom.index) or not local.push(1): return 0
+parts.lsrk	32	1	or	and	refused	7	if not local.push(custom.index) or not local.push(1): return 0
+parts.lsrk	32	1	not	(removed)	refused	6	if not local.push(custom.index) or not local.push(1): return 0
+parts.lsrk	35	1	not local.push(kind) or not local.push(0)	false	refused	7	if not local.push(kind) or not local.push(0): return 0
+parts.lsrk	45	1	not	(removed)	refused	7	if not stacks.push(id) or not stacks.push(key.len) or not stacks.push(2): return false
+parts.lsrk	45	1	not stacks.push(id) or not stacks.push(key.len) or not stacks.push(2)	false	refused	7	if not stacks.push(id) or not stacks.push(key.len) or not stacks.push(2): return false
+parts.lsrk	45	1	or	and	refused	5	if not stacks.push(id) or not stacks.push(key.len) or not stacks.push(2): return false
+parts.lsrk	47	1	not	(removed)	refused	7	if not stacks.push(as_u32(key[i])): return false
+parts.lsrk	63	1	index<left+as_u64(offset)	true	refused	7	if index<left+as_u64(offset): offset=as_u32(index-left)
+parts.lsrk	66	1	true	false	refused	8	return true
+parts.lsrk	76	1	<	<=	refused	7	if at>=start and at<end:
+parts.lsrk	78	1	!=	==	refused	7	if (text[k]&192)!=128: marks[k]=1
+parts.lsrk	79	1	last and at==end	false	refused	6	if last and at==end: marks[text.len]=1
+parts.lsrk	82	1	marks[i]!=0	false	refused	6	if marks[i]!=0:
+parts.lsrk	97	1	<	<=	refused	0	for i in start..<bytes.len:
+parts.lsrk	99	1	not bytes.push(hash)	false	refused	7	if not bytes.push(hash): return TA_NONE
+parts.lsrk	106	1	not la_text_finite(size) or size>0x80000000	false	refused	8	if not la_text_finite(size) or size>0x80000000: return false
+parts.lsrk	106	1	or	and	refused	7	if not la_text_finite(size) or size>0x80000000: return false
+parts.lsrk	106	1	not	(removed)	refused	8	if not la_text_finite(size) or size>0x80000000: return false
+parts.lsrk	109	1	<	<=	refused	1	for i in 0..<4:
+parts.lsrk	110	1	false	true	refused	8	if (edges[i]&192)==128: return false
+parts.lsrk	129	1	not reply.push(id) or not reply.push(w) or not reply.push(faces[pos])	true	refused	7	if not reply.push(id) or not reply.push(w) or not reply.push(faces[pos]): return 0
+parts.lsrk	130	1	not	(removed)	refused	6	if not ta_tag(names: faces, id:, edit reply:): return 0
+parts.lsrk	141	1	as_u32(next)>65535	false	refused	6	if as_u32(next)>65535: n=2
+parts.lsrk	156	1	!=	==	SURVIVED	24	var odd=cursor[4]!=0
+parts.lsrk	157	1	!=	==	SURVIVED	17	var linker=cursor[5]!=0
+parts.lsrk	173	1	or	and	refused	7	pictographic=pict or (current==TT_GCB_Extend and pictographic)
+parts.lsrk	177	1	not map.push(start)	false	refused	7	if not map.push(start): return false
+parts.lsrk	178	1	false	true	refused	7	if cp>65535 and not map.push(start): return false
+parts.lsrk	183	1	idx>=first and idx<end	true	refused	7	if idx>=first and idx<end: positions[j]=map[as_u32(idx-first)]
+parts.lsrk	184	1	last and idx>=end	true	refused	6	else if last and idx>=end: positions[j]=base+as_u64(text.len)
+parts.lsrk	184	1	last and idx>=end	false	refused	8	else if last and idx>=end: positions[j]=base+as_u64(text.len)
+parts.lsrk	193	1	zwj	false	refused	7	if zwj: cursor[7]=1
+parts.lsrk	198	1	key.len==0 or (not fallback and index!=0)	false	refused	7	if key.len==0 or (not fallback and index!=0): return requested
+parts.lsrk	207	1	<	<=	refused	0	for i in 0..<ids.len:
+parts.lsrk	217	1	(positions[order[i]]&mask)!=0	false	refused	7	if (positions[order[i]]&mask)!=0:
+parts.lsrk	228	1	i<ids.len	false	refused	6	if i<ids.len: end=positions[order[i]]

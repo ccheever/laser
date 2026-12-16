@@ -1,117 +1,105 @@
 [
 [
 "shapes",
-37,
+52,
 "\tif graph.words>words.len: return false",
 "\tif graph.words>=words.len: return false"
 ],
 [
 "shapes",
-42,
-"\t\tif end<=as_u64(at) or end>as_u64(graph.words): return false",
-"\t\tif end<=as_u64(at) and end>as_u64(graph.words): return false"
-],
-[
-"shapes",
-42,
-"\t\tif end<=as_u64(at) or end>as_u64(graph.words): return false",
-"\t\tif end<=as_u64(at) or end>as_u64(graph.words): return true"
-],
-[
-"shapes",
-72,
+136,
 "\t\tif s.words!=GD_NONE and s.words<words.len: s.words=words.len",
 "\t\tif s.words==GD_NONE and s.words<words.len: s.words=words.len"
 ],
 [
 "shapes",
-75,
+139,
 "\t\tif s.bytes!=GD_NONE and s.bytes<have_bytes: s.bytes=have_bytes",
 "\t\tif s.bytes==GD_NONE and s.bytes<have_bytes: s.bytes=have_bytes"
 ],
 [
 "shapes",
-110,
+175,
 "\t\tif data.len-at<4: return false",
 "\t\tif data.len-at<4: return true"
 ],
 [
 "shapes",
-123,
+188,
 "\t\tif at>data.len or data.len-at<4: return GD_NONE",
 "\t\tif false: return GD_NONE"
 ],
 [
 "shapes",
-154,
+219,
 "\tif not gdsh_stream(data: defaults, count:, text: false): return false",
 "\tif false: return false"
 ],
 [
 "shapes",
-163,
+228,
 "\t\tif nodes[parent]!=15 and nodes[parent]!=17: return false",
 "\t\tif nodes[parent]==15 and nodes[parent]!=17: return false"
 ],
 [
 "shapes",
-163,
+228,
 "\t\tif nodes[parent]!=15 and nodes[parent]!=17: return false",
 "\t\tif nodes[parent]!=15 and nodes[parent]==17: return false"
 ],
 [
 "shapes",
-184,
+249,
 "\tif marks.len!=nodes.len/8: return false",
 "\tif marks.len!=nodes.len/8: return true"
 ],
 [
 "shapes",
-252,
+318,
 "\tif need>as_u64(words.len):",
 "\tif false:"
 ],
 [
 "shapes",
-272,
+338,
 "\tif kind!=15 and kind!=16: return false",
 "\tif false: return false"
 ],
 [
 "shapes",
-284,
+350,
 "\tif as_u64(a)+as_u64(a_len)>as_u64(bytes.len) or as_u64(b)+as_u64(b_len)>as_u64(bytes.len): return false",
 "\tif as_u64(a)+as_u64(a_len)>as_u64(bytes.len) or as_u64(b)+as_u64(b_len)>as_u64(bytes.len): return true"
 ],
 [
 "shapes",
-291,
+357,
 "\t\tif p==GD_NONE: return false",
 "\t\tif false: return false"
 ],
 [
-"shapes",
-336,
-"\tif not gdsh_valid(graph:, words:, h: old) or not gdsh_valid(graph:, words:, h: now): return gdsh_refuse(why: 1)",
-"\tif not gdsh_valid(graph:, words:, h: old) and not gdsh_valid(graph:, words:, h: now): return gdsh_refuse(why: 1)"
+"migrate",
+62,
+"\tif not gdsm_valid(graph:, words:, h: old) or not gdsm_valid(graph:, words:, h: now): return gdsm_refuse(why: 1)",
+"\tif not gdsm_valid(graph:, words:, h: old) and not gdsm_valid(graph:, words:, h: now): return gdsm_refuse(why: 1)"
 ],
 [
-"shapes",
-358,
-"\tif mapping.len<x.node_words/8 or p%8!=0 or p>=x.node_words: return gdsh_refuse(why: 7)",
-"\tif mapping.len<x.node_words/8 or p%8!=0 or p>x.node_words: return gdsh_refuse(why: 7)"
+"migrate",
+84,
+"\tif mapping.len<x.node_words/8 or p%8!=0 or p>=x.node_words: return gdsm_refuse(why: 7)",
+"\tif mapping.len<x.node_words/8 or p%8!=0 or p>x.node_words: return gdsm_refuse(why: 7)"
 ],
 [
-"shapes",
-375,
-"\tif not gdsh_valid(graph:, words:, h: old) or not gdsh_valid(graph:, words:, h: now) or graph.bytes>bytes.len: return gdsh_refuse(why: 1)",
-"\tif not gdsh_valid(graph:, words:, h: old) or not gdsh_valid(graph:, words:, h: now) or graph.bytes>=bytes.len: return gdsh_refuse(why: 1)"
+"migrate",
+98,
+"\tif not gdsm_valid(graph:, words:, h: old) or not gdsm_valid(graph:, words:, h: now) or graph.bytes>bytes.len: return gdsm_refuse(why: 1)",
+"\tif not gdsm_valid(graph:, words:, h: old) or not gdsm_valid(graph:, words:, h: now) or graph.bytes>=bytes.len: return gdsm_refuse(why: 1)"
 ],
 [
-"shapes",
-375,
-"\tif not gdsh_valid(graph:, words:, h: old) or not gdsh_valid(graph:, words:, h: now) or graph.bytes>bytes.len: return gdsh_refuse(why: 1)",
-"\tif false: return gdsh_refuse(why: 1)"
+"migrate",
+98,
+"\tif not gdsm_valid(graph:, words:, h: old) or not gdsm_valid(graph:, words:, h: now) or graph.bytes>bytes.len: return gdsm_refuse(why: 1)",
+"\tif false: return gdsm_refuse(why: 1)"
 ],
 [
 "values",
@@ -121,67 +109,67 @@
 ],
 [
 "values",
-67,
+72,
 "\tif x.end==0 or c.sp>stack.len or c.sp%GDS_FRAME!=0: return gdsv_refuse(edit c:, code: 9, at: pos, why: 1)",
 "\tif x.end==0 and c.sp>stack.len or c.sp%GDS_FRAME!=0: return gdsv_refuse(edit c:, code: 9, at: pos, why: 1)"
 ],
 [
 "values",
-67,
+72,
 "\tif x.end==0 or c.sp>stack.len or c.sp%GDS_FRAME!=0: return gdsv_refuse(edit c:, code: 9, at: pos, why: 1)",
 "\tif x.end==0 or c.sp>stack.len and c.sp%GDS_FRAME!=0: return gdsv_refuse(edit c:, code: 9, at: pos, why: 1)"
 ],
 [
 "values",
-152,
+157,
 "\tif w.sp==0: return GD_NONE",
 "\tif false: return GD_NONE"
 ],
 [
 "values",
-154,
+159,
 "\tif stack[f+1]==0: return GD_NONE",
 "\tif false: return GD_NONE"
 ],
 [
 "values",
-172,
+177,
 "\tif x.end==0 or w.sp>stack.len or w.sp%GDS_FRAME!=0:",
 "\tif false:"
 ],
 [
 "values",
-179,
+184,
 "\tif w.code!=0: return false",
 "\tif w.code!=0: return true"
 ],
 [
 "values",
-182,
+187,
 "\tif q==GD_NONE: return gdsv_deny(edit w:, why: 3)",
 "\tif false: return gdsv_deny(edit w:, why: 3)"
 ],
 [
 "values",
-187,
+192,
 "\tif next==GD_NONE:",
 "\tif false:"
 ],
 [
 "values",
-189,
+194,
 "\t\treturn false",
 "\t\treturn true"
 ],
 [
 "values",
-200,
+205,
 "\tif not gd_utf8(src: text): return gdsv_deny(edit w:, why: 4)",
 "\tif false: return gdsv_deny(edit w:, why: 4)"
 ],
 [
 "values",
-258,
+263,
 "\tif w.code!=0: return false",
 "\tif false: return false"
 ],
@@ -313,37 +301,37 @@
 ],
 [
 "sort",
-36,
+37,
 "\t\tif destination.len<n: return gdss_status(code: 8, n:, pairs: 0, slots: n)",
 "\t\tif false: return gdss_status(code: 8, n:, pairs: 0, slots: n)"
 ],
 [
 "sort",
-37,
+38,
 "\t\tif n==1: destination[0]=0",
 "\t\tif false: destination[0]=0"
 ],
 [
 "sort",
-74,
+75,
 "\tif destination.len<n: return false",
 "\tif destination.len<n: return true"
 ],
 [
 "sort",
-76,
+77,
 "\t\tif destination[i]>=n: return false",
 "\t\tif destination[i]>=n: return true"
 ],
 [
 "sort",
-90,
+91,
 "\tif destination.len<n: return false",
 "\tif destination.len<n: return true"
 ],
 [
 "sort",
-92,
+93,
 "\t\tif destination[i]>=n: return false",
 "\t\tif destination[i]>=n: return true"
 ],
@@ -355,25 +343,19 @@
 ],
 [
 "fields",
-82,
+87,
 "\tif x.names_len>0 and as_u64(x.names)+as_u64(x.names_len)<=as_u64(bytes.len):",
 "\tif x.names_len>0 or as_u64(x.names)+as_u64(x.names_len)<=as_u64(bytes.len):"
 ],
 [
 "fields",
-84,
+89,
 "\t\tif e!=GD_NONE:",
 "\t\tif true:"
 ],
 [
 "fields",
-90,
-"\tif f.name==GD_NONE or f.name_len!=name.len: return false",
-"\tif false: return false"
-],
-[
-"fields",
-73,
+78,
 "\t\tif as_u64(offset)+as_u64(w)>=as_u64(GD_NONE): offset=GD_NONE",
 "\t\tif false: offset=GD_NONE"
 ],
@@ -388,5 +370,29 @@
 16,
 "\t\tif n>data.len-at-4: return GD_NONE",
 "\t\tif false: return GD_NONE"
+],
+[
+"shapes",
+41,
+"\tif end<=as_u64(at) or end>as_u64(graph.words): return 0",
+"\tif end<=as_u64(at) and end>as_u64(graph.words): return 0"
+],
+[
+"shapes",
+41,
+"\tif end<=as_u64(at) or end>as_u64(graph.words): return 0",
+"\tif false: return 0"
+],
+[
+"fields",
+103,
+"\tif gdsf_next(data:, at:)==GD_NONE or data.read_u32_le(at)!=name.len: return false",
+"\tif false: return false"
+],
+[
+"shapes",
+253,
+"\t\t\tif marks[i]>1: return false",
+"\t\t\tif marks[i]>2: return false"
 ]
 ]

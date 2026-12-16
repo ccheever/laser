@@ -4,3 +4,5 @@ native_errors.lsrk
 native_present.lsrk
 native_host.lsrk
 native_draw.lsrk
+native_sdk.lsrk
+native_stamp.lsrk

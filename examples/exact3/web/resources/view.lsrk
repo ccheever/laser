@@ -92,6 +92,42 @@ pub fn web_resource_slots(cold: u8, region, reached: Slice[u32], edit dst: Slice
 	for i in 0..<reached.len: dst[i]=reached[i]
 	return as_i64(reached.len)
 
+// Heap keys include the original row index. Equal positions therefore
+// retain traversal order even though heap swaps are unstable.
+fn web_resources_after(order: Slice[u32], a, b: u32) -> bool:
+	return order[a]>order[b] or (order[a]==order[b] and a>b)
+
+fn web_resources_sift(order: Slice[u32], edit indices: Arena[u32], start, end: u32) -> unit:
+	facets no_gc, fuel
+	var parent=start
+	while parent<end/2:
+		var child=parent*2+1
+		if child+1<end and web_resources_after(order:, a: indices.at(child+1), b: indices.at(child)): child+=1
+		let a=indices.at(child)
+		let b=indices.at(parent)
+		if not web_resources_after(order:, a:, b:): break
+		indices[parent]=a
+		indices[child]=b
+		parent=child
+
+fn web_resources_sort(order: Slice[u32], edit indices: Arena[u32]) -> i64:
+	facets no_gc, fuel
+	for i in 0..<order.len:
+		if not indices.push(i): return -5
+	var start=order.len/2
+	while start>0:
+		start-=1
+		web_resources_sift(order:, edit indices:, start:, end: order.len)
+	var end=order.len
+	while end>1:
+		end-=1
+		let a=indices.at(0)
+		let b=indices.at(end)
+		indices[0]=b
+		indices[end]=a
+		web_resources_sift(order:, edit indices:, start: 0, end:)
+	return 0
+
 // Order ties preserve plan traversal order (nodes, regions, uses,
 // then slots). The permutation belongs to this call and dies on refusal.
 @export_abi
@@ -106,15 +142,8 @@ pub fn web_resource_children(order, ends: Slice[u32], rows, initializers: Slice[
 		if end<start or end>rows.len: return -3
 		if base_validate(rows.tail(start).take(end-start))!=as_u64(end-start): return -2
 		start=end
-		if not indices.push(i): return -1
-		var j=i
-		while j>0:
-			let prev=indices.at(j-1)
-			if order[prev]<=order[i]: break
-			indices[j]=prev
-			j-=1
-		indices[j]=i
 	if start!=rows.len: return -3
+	if web_resources_sort(order:, edit indices:)<0: return -5
 	var pos: u32=0
 	if initializers.len!=0:
 		if not web_resources_put(edit dst:, edit pos:, s: b"("): return -1

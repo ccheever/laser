@@ -1,5 +1,6 @@
 include!("check_owned.rs");
 use design as k;
+type Decisions = std::collections::BTreeMap<String, bool>;
 include!("verdict.rs");
 fn stream_sweep() {
     let mut seed = 0xb10b37u32;

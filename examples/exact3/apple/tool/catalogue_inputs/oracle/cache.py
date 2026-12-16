@@ -26,6 +26,16 @@ def fingerprint(name,compiler):
     files=sorted(Path('vendor/base').rglob('*.lsrk'))
     return digest([compiler,signature(name),[(str(f),hashlib.sha256(f.read_bytes()).hexdigest()) for f in files]])
 
+def driver():
+    return digest([(f,hashlib.sha256((Path("oracle")/f).read_bytes()).hexdigest())
+                   for f in ('sweep.sh','mutate.py','join.py','replay.py','wasm.js','wasm-env.sh')])
+
+def measurement(name,rows,compiler):
+    assert 0<len(rows)<=40 and all(r['file']==name+'.lsrk' for r in rows)
+    if name in ('archive','recipe'): assert len(rows)==40
+    return dict(pin=compiler,sha256=signature(name),rows=digest(rows),
+                key=fingerprint(name,compiler),driver=driver())
+
 def refresh(w,files,compiler):
     pins=json.loads(index.read_text()) if index.exists() else {}
     data=Path('oracle/mutations.tsv')
@@ -35,19 +45,18 @@ def refresh(w,files,compiler):
     for name in files:
         prior=pins.get(name,{})
         rows=[r for r in records if r['file']==name+'.lsrk']
-        if (name in ('projection','queue') or not rows or prior.get('rows')!=digest(rows)
-            or prior.get('sha256')!=signature(name)
-            or ('key' in prior and prior['key']!=fingerprint(name,prior['pin']))):
+        if (not rows or prior.get('pin')!=compiler or prior.get('rows')!=digest(rows)
+            or prior.get('sha256')!=signature(name) or prior.get('driver')!=driver()
+            or prior.get('key')!=fingerprint(name,compiler)):
             current.append(name)
         else:
             history.extend(rows)
-    subprocess.run(['bash','oracle/sweep.sh',*current],check=True)
+    if current:
+        subprocess.run(['bash','oracle/sweep.sh',*current],check=True)
     live=[]
     for name in current:
         rows=list(csv.DictReader((w/(name+'.tsv')).open(),delimiter='\t'))
-        assert rows and all(r['file']==name+'.lsrk' for r in rows)
-        if name in ('archive','recipe'): assert len(rows)==40
-        pins[name]=dict(pin=compiler,sha256=signature(name),rows=digest(rows),key=fingerprint(name,compiler))
+        pins[name]=measurement(name,rows,compiler)
         live.extend(rows)
     return current,pins,live,history
 

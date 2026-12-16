@@ -1,0 +1,23 @@
+pub fn test_gv_commands_graphics_shape() -> bool:
+	var a: FixedArray[u64,20]=fixed_new()
+	if gv_commands_graphics(edit q:a.as_mut_slice())!=3: return false
+	var q: FixedArray[u64,21]=fixed_new()
+	if gv_commands_graphics(edit q:q.as_mut_slice())!=2: return false
+	q[0]=12
+	return gv_commands_graphics(edit q:q.as_mut_slice())==2
+
+pub fn test_gv_commands_barriers_shape() -> bool:
+	var a: FixedArray[u64,13]=fixed_new()
+	if gv_commands_barriers(edit q:a.as_mut_slice())!=3: return false
+	var b: FixedArray[u64,32]=fixed_new()
+	b[3]=1
+	if gv_commands_barriers(edit q:b.as_mut_slice())!=3: return false
+	b[3]=4294967296
+	if gv_commands_barriers(edit q:b.as_mut_slice())!=3: return false
+	var c: FixedArray[u64,61]=fixed_new()
+	c[3]=1
+	c[4]=1
+	if gv_commands_barriers(edit q:c.as_mut_slice())!=3: return false
+	c[3]=0
+	c[4]=4294967296
+	return gv_commands_barriers(edit q:c.as_mut_slice())==3

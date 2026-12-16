@@ -138,3 +138,12 @@ pub(crate) fn inline_design(theme: &contract_syntax::ThemeDecl) -> forma::Design
     }).collect();
     forma::Design{name:"app".into(),tokens,..Default::default()}
 }
+
+fn parses(text: &str) -> bool {
+    use exact_kernel_style::style::{profiled,wide};
+    let profiles=profiled::design_profile_names();
+    let got=crate::ffi::cl_theme_color_read(text.as_bytes(),&profiles,wide::limited(),
+        &mut vec![0;text.len()]).unwrap();
+    assert!(got<=1);
+    got!=0
+}

@@ -28,7 +28,9 @@ def workspace(key):
         overlay.apply(w)
         # Reuse the calc writer's mechanical enum-to-pair projection.
         calc=src/'src/style/calc'
-        bridge=Path('calc/oracle/bridge.rs').read_text().split('pub(super) fn value(')[0]
+        source=Path('calc/oracle/bridge.rs').read_text()
+        bridge=('use super::*;\n'+source[source.index('fn tag('):source.index('fn rect(')]
+                +source[source.index('pub(crate) fn flattened('):source.index('pub(super) fn undefined(')])
         (calc/'bridge.rs').write_text(bridge)
         with (calc/'mod.rs').open('a') as f:
             f.write('\npub(crate) mod bridge;\n')
@@ -75,8 +77,9 @@ def library():
     c.stage=report['rung1']
     shutil.rmtree(abi,ignore_errors=True)
     abi.mkdir()
-    body=c.production(c.prepare(work,{},False))
+    body=env_audit.joined_source(c)
     c.declared(body)
+    c.stage["shared"]=env_audit.shared_imports(body,work)
     path=work/'style.lsrk'
     path.write_text(body)
     c.stage.update(sha256=hashlib.sha256(body.encode()).hexdigest(),

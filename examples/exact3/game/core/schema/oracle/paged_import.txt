@@ -1,0 +1,2 @@
+from "pagehash.lsrk" import GcPageHash, gc_pagehash_new, gc_pagehash_clear, gc_pagehash_call
+from "pagehash_ops.lsrk" import GcResourceHash, GcPagedMap, gc_resource_hash_finish, gc_pages_create, gc_pages_drop, gc_pages_write, GcPagesEdit, gc_resource_digest

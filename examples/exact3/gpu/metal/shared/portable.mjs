@@ -134,3 +134,38 @@ if (api.laser_gm_signal_open) {
 if (api.laser_gm_link_deliver) {
   fails(() => api.laser_gm_link_deliver(p, 7n, 8n, 0, 1, p + 152))
 }
+if (api.laser_gm_texture_request) {
+  // Borrow a GmTextureCopy, one GdRect, the output packet and its return slot.
+  if (api.memory.buffer.byteLength < p + 192) api.memory.grow(1)
+  const v = new DataView(api.memory.buffer)
+  const u32 = (off, n) => v.setUint32(p + off, n, true)
+  const inputs = new Uint8Array(api.memory.buffer, p, 80)
+  const packet = new Uint8Array(api.memory.buffer, p + 80, 104)
+  inputs.fill(0)
+  for (const [i,n] of [1n, 0x200000003n, 0x100000004n, 2n].entries()) v.setBigUint64(p + i*8,n,true)
+  u32(36, 7)
+  u32(40, 9)
+  u32(48, p + 64)
+  u32(56, p + 80)
+  for (const [i,n] of [5,6,17,18].entries()) u32(64 + i*4, n)
+  for (const read of [0, 1]) {
+    for (let n = 0; n <= 14; n++) {
+      u32(52, n === 13 ? 0 : 1)
+      u32(60, Math.min(n, 13))
+      packet.fill(0xa5)
+      u32(184, 42)
+      const before = inputs.slice()
+      assert.equal(api.laser_gm_texture_request(p, p + 48, read, p + 56, p + 184), 0)
+      assert.deepEqual(inputs, before)
+      if (n < 14) {
+        assert.equal(v.getUint32(p + 184, true), 0)
+        assert.ok(packet.every(b => b === 0xa5))
+      } else {
+        assert.equal(v.getUint32(p + 184, true), read ? 1 : 2)
+        const words = read ? [2,7,9,5,6,0,17,18,1,1,0x200000003,0x100000004,0]
+                           : [1,0x200000003,0x100000004,0,17,18,1,2,7,9,5,6,0]
+        for (const [i,value] of words.entries()) assert.equal(v.getBigUint64(p + 80 + i*8,true),BigInt(value))
+      }
+    }
+  }
+}

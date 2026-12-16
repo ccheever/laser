@@ -1,0 +1,5 @@
+from "present.lsrk" import gv_present_acquire
+
+pub fn test_gv_queue_window_request() -> bool:
+	var q: FixedArray[u64,16]=fixed_new()
+	return gv_present_acquire(edit q: q.as_mut_slice())==3 and q[10]==3

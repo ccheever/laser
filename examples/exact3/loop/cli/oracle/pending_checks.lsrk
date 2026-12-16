@@ -1,0 +1,188 @@
+pub fn test_lo_cli_compaction() -> bool:
+	facets no_gc, fuel
+	var index: FixedArray[u64, 10]=fixed_new()
+	var bytes: FixedArray[u8, 8]=fixed_new()
+	if lo_cli_replace(key: 1,draft: b"aa", edit index: index.as_mut_slice(),edit pending: bytes.as_mut_slice())!=0: return false
+	if lo_cli_replace(key: 2,draft: b"BB", edit index: index.as_mut_slice(),edit pending: bytes.as_mut_slice())!=0: return false
+	if lo_cli_replace(key: 0,draft: b"cde", edit index: index.as_mut_slice(),edit pending: bytes.as_mut_slice())!=0: return false
+	if lo_cli_replace(key: 2,draft: b"long", edit index: index.as_mut_slice(),edit pending: bytes.as_mut_slice())!=3 or index[5]!=9 or index[0]!=7 or not bytes.as_slice().eq_at(0,b"aaBBcde"): return false
+	if lo_cli_replace(key: 2,draft: b"bbb", edit index: index.as_mut_slice(),edit pending: bytes.as_mut_slice())!=0: return false
+	if not bytes.as_slice().eq_at(0,b"aacdebbb") or index[0]!=8 or index[7]!=0x200000003 or index[8]!=2 or index[9]!=0x500000003: return false
+	index[7]=0x900000001
+	if lo_cli_replace(key: 0,draft: b"", edit index: index.as_mut_slice(),edit pending: bytes.as_mut_slice())!=15: return false
+	index[7]=0x700000002
+	if lo_cli_replace(key: 0,draft: b"", edit index: index.as_mut_slice(),edit pending: bytes.as_mut_slice())!=15: return false
+	index[0]=9
+	return lo_cli_replace(key: 1,draft: b"", edit index: index.as_mut_slice(),edit pending: bytes.as_mut_slice())==15
+
+pub fn test_lo_cli_drafts() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64, 39]=fixed_new()
+	var index: FixedArray[u64, 9]=fixed_new()
+	var bytes: FixedArray[u8, 128]=fixed_new()
+	var events: FixedArray[u32, 256]=fixed_new()
+	var text: FixedArray[u8, 128]=fixed_new()
+	var dst: FixedArray[u8, 128]=fixed_new()
+	var data: FixedArray[u8, 114]=fixed_new()
+	data[8]=1
+	data[16]=2
+	for i in 0..<2:
+		data[32+40*i]=1
+		data[36+40*i]=as_u8(112+i)
+		data[56+40*i]=1
+		data[60+40*i]=as_u8(112+i)
+		data[112+i]=109
+	s[4]=24
+	s[31]=1
+	s[26]=9
+	s[27]=100
+	let raw=b"x=1\n"
+	let want=b"x=1\nmeasured_ms = 9\nbudget_ms = 100\n"
+	let final=b"x=1\nmeasured_ms = 10\nbudget_ms = 100\n"
+	for i in 0..<19:
+		var words: u32=9
+		var pool: u32=128
+		var ev: u32=256
+		var dec: u32=128
+		var output_size: u32=128
+		var len: u32=114
+		var size: u32=39
+		var expected: u32=15
+		if i==0: words=6
+		if i==1: size=35
+		if i==2: len=23
+		if i==3: s[4]=23
+		if i==4:
+			s[4]=25
+		if i==5: s[30]=2
+		if i==6:
+			s[30]=0
+			s[4]=24
+			s[31]=0
+		if i==7: s[31]=3
+		if i==8:
+			s[31]=1
+			s[37]=2
+		if i==9:
+			s[37]=0
+			words=8
+			expected=3
+		if i==10:
+			dec=3
+			expected=3
+		if i==11:
+			ev=1
+			expected=3
+		if i==12:
+			output_size=want.len-1
+			expected=3
+		if i==13:
+			pool=want.len-1
+			expected=3
+		if i==14:
+			pool=want.len
+			output_size=want.len
+			dec=4
+			expected=0
+		if i==15:
+			if index[0]!=as_u64(want.len) or not bytes.as_slice().eq_at(0,want): return false
+			s[26]=10
+			s[30]=1
+			dec=4
+			expected=3
+		if i==16: expected=0
+		if i==17:
+			s[4]=25
+			expected=0
+		if i==18:
+			if index[1]!=as_u64(final.len) or not bytes.as_slice().eq_at(0,final): return false
+			s[4]=26
+		let got=lo_cli_pending(input: data.as_slice().take(len),state: s.as_slice().take(size),raw:,edit index: index.as_mut_slice().take_mut(words),edit pending: bytes.as_mut_slice().take_mut(pool),edit events: events.as_mut_slice().take_mut(ev),edit text: text.as_mut_slice().take_mut(dec),edit dst: dst.as_mut_slice().take_mut(output_size))
+		if got!=expected: return false
+		if i<14 and index[0]!=0: return false
+	if index[6]!=9 or index[5]!=as_u64(want.len) or index[4]!=3 or index[3]!=as_u64(want.len) or index[2]!=as_u64(want.len): return false
+	s[4]=24
+	if lo_cli_pending(input: data.as_slice(),state: s.as_slice(),raw: b"x=2\n",edit index: index.as_mut_slice(),edit pending: bytes.as_mut_slice(),edit events: events.as_mut_slice(),edit text: text.as_mut_slice(),edit dst: dst.as_mut_slice())!=0 or not bytes.as_slice().eq_at(0,final): return false
+	return lo_cli_pending(input: data.as_slice(),state: s.as_slice(),raw: b"[",edit index: index.as_mut_slice(),edit pending: bytes.as_mut_slice(),edit events: events.as_mut_slice(),edit text: text.as_mut_slice(),edit dst: dst.as_mut_slice())==21
+
+pub fn test_lo_cli_file_bounds() -> bool:
+	facets no_gc, fuel
+	if lo_cli_event_room(words: 0)!=1 or lo_cli_event_room(words: 0xffffffff)!=0 or lo_cli_event_room(words: 0xfffffffe)!=0xffffffff or lo_cli_event_room(words: 0x7fffffff)!=0xffffffff or lo_cli_event_room(words: 0x7ffffffe)!=0xfffffffd: return false
+	var s: FixedArray[u64, 39]=fixed_new()
+	var ix: FixedArray[u64, 9]=fixed_new()
+	var pool: FixedArray[u8, 64]=fixed_new()
+	var e: FixedArray[u32, 256]=fixed_new()
+	var t: FixedArray[u8, 64]=fixed_new()
+	var d: FixedArray[u8, 64]=fixed_new()
+	var c: FixedArray[u8, 114]=fixed_new()
+	c[8]=1
+	c[16]=2
+	c[36]=112
+	c[32]=1
+	c[56]=1
+	c[60]=112
+	c[96]=1
+	c[100]=113
+	c[112]=109
+	c[113]=110
+	s[4]=24
+	s[31]=2
+	s[38]=1
+	if lo_cli_draft_key(input: c.as_slice(),state: s.as_slice(),file: lo_cli_span(at: 113,size: 1))!=1: return false
+	for i in 0..<14:
+		var expected: u32=15
+		var size: u32=39
+		var words: u32=9
+		var event_count: u32=256
+		var raw_len: u32=4
+		var decoded: u32=64
+		if i==0:
+			size=36
+			words=7
+			expected=3
+		if i==1:
+			if ix[6]!=9: return false
+			c[8]=15
+		if i==2:
+			c[8]=1
+			c[16]=3
+		if i==3:
+			c[16]=2
+			c[56]=3
+		if i==4:
+			c[56]=1
+			c[32]=3
+		if i==5:
+			c[32]=1
+			ix[7]=65
+			s[4]=25
+		if i==6:
+			s[4]=24
+			ix[7]=0
+			raw_len=1
+			expected=21
+		if i==7:
+			expected=0
+		if i==8:
+			expected=3
+			event_count=1
+		if i==9:
+			if ix[4]!=3: return false
+			expected=3
+			decoded=40
+			raw_len=48
+		if i==10:
+			if ix[3]!=48: return false
+			s[31]=0
+		if i==11:
+			s[31]=2
+			s[37]=1
+			c[96]=4
+		if i==12: s[31]=3
+		if i==13:
+			s[31]=2
+			size=36
+		let raw=b"x=1\n#1234567890123456789012345678901234567890123456789\n"
+		let status=lo_cli_pending(input: c.as_slice(),state: s.as_slice().take(size),raw: raw.take(raw_len),edit index: ix.as_mut_slice().take_mut(words),edit pending: pool.as_mut_slice(),edit events: e.as_mut_slice().take_mut(event_count),edit text: t.as_mut_slice().take_mut(decoded),edit dst: d.as_mut_slice())
+		if status!=expected: return false
+	return true

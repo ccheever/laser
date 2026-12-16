@@ -1,0 +1,24 @@
+pub fn test_web_resources_windows() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,140]=fixed_new()
+	var state: FixedArray[u32,2]=fixed_new()
+	if web_resource_each_part(source: b"123456key(", flat: 1, scoped: 0, phase: 1, last: 0, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=5: return false
+	if state[0]!=5 or state[1]!=0 or not dst.as_slice().eq_at(0,b"12345"): return false
+	if web_resource_each_part(source: b"6key(v)", flat: 1, scoped: 0, phase: 1, last: 1, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=12: return false
+	if state[0]!=7 or state[1]!=1 or not dst.as_slice().eq_at(0,b"6key(v,site)"): return false
+	if web_resource_each_part(source: b"key(v)", flat: 1, scoped: 0, phase: 1, last: 1, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=-5: return false
+	state[1]=0
+	if web_resource_each_part(source: b"key(v)", flat: 1, scoped: 0, phase: 1, last: 1, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(10))!=-1: return false
+	if web_resource_each_part(source: b"", flat: 0, scoped: 0, phase: 1, last: 1, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=-9: return false
+	if web_resource_each_part(source: b"", flat: 1, scoped: 1, phase: 5, last: 1, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	if web_resource_each_part(source: b"", flat: 1, scoped: 1, phase: 4, last: 0, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	if web_resource_each_part(source: b"", flat: 1, scoped: 1, phase: 4, last: 1, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=-8: return false
+	if web_resource_each_part(source: b"", flat: 0, scoped: 1, phase: 4, last: 1, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=-6: return false
+	if web_resource_each_part(source: b"", flat: 1, scoped: 1, phase: 3, last: 1, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=-7: return false
+	if web_resource_each_part(source: b"", flat: 1, scoped: 1, phase: 2, last: 1, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=-6: return false
+	return web_resource_each_part(source: b"", flat: 1, scoped: 1, phase: 0, last: 1, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())==-4
+pub fn test_web_resources_window_full() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,1]=fixed_new()
+	var state: FixedArray[u32,2]=fixed_new()
+	return web_resource_each_part(source: b"prefix", flat: 1, scoped: 1, phase: 1, last: 1, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())==-1

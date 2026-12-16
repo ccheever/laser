@@ -1,0 +1,36 @@
+pub record GcToolsTrial:
+	last: u32
+	cursor: u32
+	events: u32
+	tick: u64
+	other: u64
+	remaining: u64
+
+// A batch ends at the next observation of the live simulations.
+// The host discards the trial on unwind and never resumes an incomplete
+// batch. Actions 7 through 11 require a reply or end the trial.
+@export_abi
+pub fn gc_tools_batch(edit state: Slice[GcToolsTrial], skip: bool, section: u32, edit ops: Slice[GcOrderDependence]) -> u32:
+	requires state.len==1
+	requires ops.len!=0
+	var trial=state[0]
+	var n: u32=0
+	for i in 0..<ops.len:
+		let op=gc_first_order_dependence(last: trial.last, cursor: trial.cursor, events: trial.events, tick: trial.tick, other: trial.other, remaining: trial.remaining, accepted: true, skip:, section:)
+		ops[i]=op
+		trial.last=op.command
+		trial.cursor=op.event
+		trial.tick=op.tick
+		trial.remaining=op.remaining
+		n+=1
+		if op.command>=7: break
+	state[0]=trial
+	return n
+
+@export_abi
+pub fn gc_tools_twin(seed: u64, edit ops: Slice[GcOrderDependence]) -> bool:
+	if ops.len<2: return false
+	let start=gc_sim_permuted(seed:, opened: false)
+	ops[0]=start
+	ops[1]=gc_sim_permuted(seed: start.remaining, opened: true)
+	return true

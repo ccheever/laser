@@ -27,9 +27,6 @@ fn ec_real(edit dst: Slice[u8], pos: u32, x: f64) -> u32:
 pub fn ec_font(text: Slice[u8], size, width: f32, offer: u32, edit dst: Slice[u32]) -> bool:
 	facets fuel
 	if dst.len<3 or offer>2: return false
-	var w=width
-	if offer==1: w=0.0
-	if offer==2: w=f32_from_bits(0x7f800000)
 	var at: u32=0
 	var count: u32=0
 	while at<text.len:
@@ -37,6 +34,12 @@ pub fn ec_font(text: Slice[u8], size, width: f32, offer: u32, edit dst: Slice[u3
 		if as_u32(step)==0xffffffff: return false
 		at=as_u32(step>>32)
 		count+=1
+	return ec_metrics(count:, bytes: text.len, size:, width:, offer:, prefer_width: false, edit dst:)
+
+fn ec_metrics(count, bytes: u32, size, width: f32, offer: u32, prefer_width: bool, edit dst: Slice[u32]) -> bool:
+	var w=width
+	if offer==1: w=0.0
+	if offer==2: w=f32_from_bits(0x7f800000)
 	let half: f32=0.5
 	let factor: f32=0.8
 	let natural=f64_to_f32(u32_to_f64(count))*size*half
@@ -49,9 +52,14 @@ pub fn ec_font(text: Slice[u8], size, width: f32, offer: u32, edit dst: Slice[u3
 				let trunc=f64_to_i32_sat(f32_to_f64(q))
 				if f32_to_f64(q)>i32_to_f64(trunc): lines=f64_to_f32(i32_to_f64(trunc+1))
 	else:
-		if text.len>0: lines=f64_to_f32(u32_to_f64(text.len))
+		if bytes>0: lines=f64_to_f32(u32_to_f64(bytes))
 	var measured=natural
 	if w<natural or natural!=natural: measured=w
+	// The pinned arm64 min picks the negative zero. The x86-64 release
+	// instruction picks its second operand on a tie. Never mask a sign.
+	if natural==0.0 and w==0.0:
+		measured=f32_from_bits(f32_to_bits(natural)|f32_to_bits(w))
+		if prefer_width: measured=w
 	dst[0]=f32_to_bits(measured)
 	dst[1]=f32_to_bits(size*lines)
 	dst[2]=f32_to_bits(size*factor)

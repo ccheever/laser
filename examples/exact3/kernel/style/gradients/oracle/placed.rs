@@ -82,19 +82,3 @@ impl Gradient {
         }
     }
 }
-fn from_packed(tag: u32, x: u64) -> ColorValue {
-    use ColorValue::*;
-    match tag {
-        0 => Fixed(Color(x as u32)),
-        1 => LightDark(Color(x as u32), Color((x >> 32) as u32)),
-        2 => Role(x as u8),
-        3 => Platform(x as u16),
-        4 => Wide(x as u16),
-        5 => Moving(
-            [x as i16, (x >> 16) as i16, (x >> 32) as i16],
-            (x >> 48) as u8,
-        ),
-        6 => Profiled(x as u16),
-        _ => unreachable!(),
-    }
-}

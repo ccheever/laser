@@ -14,7 +14,8 @@ pub(crate) type PagedDiff =
     fn(&dyn crate::AnyResource, &dyn crate::AnyResource) -> Option<PagedDifference>;
 pub(crate) type PagedOps = (u64, PagedHash, PagedDiff, PagedCheck);
 type PagedCheck = fn(&Registration) -> Result<(), crate::SimError>;
-pub(crate) type PagedHash = fn(&dyn crate::AnyResource, bool) -> u64;
+mod hash;
+pub(crate) use hash::PagedHash;
 use crate::pages_abi::*;
 mod blocks;
 use blocks::Blocks;
@@ -22,14 +23,14 @@ impl Registration {
     pub fn paged<R: PagedResource>(mut self) -> Self {
         let install = gc_pages_hook(R::ID, R::ID, 1, false).unwrap();
         assert_eq!(install.command, 1);
-        let hash: PagedHash = |v, cached| {
+        let hash = PagedHash::register::<R>(|v, cached| {
             let req = gc_pages_hook(R::ID, R::ID, 2, cached).unwrap();
             assert_eq!(req.command, 2);
             v.as_any()
                 .downcast_ref::<R>()
                 .unwrap()
                 .paged_hash(req.cached != 0)
-        };
+        });
         let diff: PagedDiff = |a, b| {
             let req = gc_pages_hook(R::ID, R::ID, 3, false).unwrap();
             assert_eq!(req.command, 3);
@@ -226,7 +227,11 @@ impl<K: Data + Copy + Ord + 'static, V: Data + Copy + 'static> PagedMap<K, V> {
                 }
                 6 => present = self.index.first_key().is_some_and(accept.take().unwrap()),
                 7 => update.take().unwrap()(self.unit.as_mut().unwrap()),
-                8 => update.take().unwrap()(self.rows_mut().get_mut(t.slot).unwrap()),
+                8 => {
+                    let mut value=self.rows().get(t.slot).unwrap().value;
+                    update.take().unwrap()(&mut value);
+                    self.rows_mut().replace(t.slot, value);
+                }
                 9 => self.index.update_slot(&moved.take().unwrap(), t.slot),
                 11 => old = Some((key.unwrap(), self.unit.unwrap())),
                 12 => panic!("seeded allocation failure"),

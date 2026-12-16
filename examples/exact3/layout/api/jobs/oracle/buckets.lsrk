@@ -1,0 +1,28 @@
+// Independent fixed answers for ((serial * golden_ratio mod 2^64) xor run)
+// folded at bit 32. Serial 1 fits, serial 2 requires wrapping.
+pub fn test_la_jobs_pending_bucket() -> bool:
+	facets fuel
+	var h: FixedArray[u64, 3]=fixed_new()
+	var c: FixedArray[u64, 5]=fixed_new()
+	var key: FixedArray[u64, 7]=fixed_new()
+	var row: FixedArray[u64, 8]=fixed_new()
+	key[6]=0xfffffffe
+	key[2]=1
+	if la_job_native_pending(edit h: h.as_mut_slice(), edit c: c.as_mut_slice(), cap: 37, key: key.as_slice(), row: row.as_slice(), action: 0, issue: true)!=1 or c[0]!=21: return false
+	key[2]=2
+	if la_job_native_pending(edit h: h.as_mut_slice(), edit c: c.as_mut_slice(), cap: 37, key: key.as_slice(), row: row.as_slice(), action: 0, issue: false)!=1 or c[0]!=32: return false
+	key[6]=0x13572468
+	if la_job_native_pending(edit h: h.as_mut_slice(), edit c: c.as_mut_slice(), cap: 4294967311, key: key.as_slice(), row: row.as_slice(), action: 0, issue: true)!=1: return false
+	return c[0]==1194126255 and c[1]==0
+
+pub fn test_la_jobs_rehash_bucket() -> bool:
+	var row: FixedArray[u64, 8]=fixed_new()
+	row[6]=0xfffffffe
+	row[2]=1
+	if la_jobs_rehash(row: row.as_slice(), cap: 37)!=21: return false
+	row[2]=2
+	if la_jobs_rehash(row: row.as_slice(), cap: 37)!=32: return false
+	row[6]=0x13572468
+	if la_jobs_rehash(row: row.as_slice(), cap: 4294967311)!=1194126255: return false
+	row[2]=0xffffffffffffffff
+	return la_jobs_rehash(row: row.as_slice(), cap: 4294967311)==929711094

@@ -38,3 +38,62 @@ grammar and shared single-precision math. No new shared declarations.
   2 requests gradient.rs resolution before a second call with ready,
   3 clears interpolation and 4 requests the reference bounds panic.
   Low bits give the returned count. See ../EXPORTS.md for colors.
+
+The shared check currently stops in oracle/shared.py waiting() with
+KeyError ('StyleValue', 'kernel/style/src/style/cells.rs'). Refresh
+SEAMS.tsv from current ledgers, including the gradient pin line counts
+1179, 145 and 674. The focused run uses the parent provider and overlay
+helpers independently of the waiting ledger.
+
+## Rendering ABI
+
+* The link owner stores the result of ks_gradient_link once. Pass
+  the artifact type and that bit to ks_background_image_parse.
+  ks_background_image_gradient returns a one-bit presence flag in the
+  high word and a zero-based index or the absent sentinel below it.
+* Ask ks_grad_color_request for the next provider, starting at zero.
+  The actions are parse_written, parse_light_dark and plain parse, in
+  that order. Zero ends the sequence. After ks_grad_result succeeds,
+  ks_grad_append publishes into private staging columns. Pass a single
+  KsColorValue row and use the returned count for the next request.
+  Discard on 0xffffffff or any subsequent gradient error.
+* ks_gradient_color_text takes a packed value and the mode-specific
+  provider bytes for a role or registry ID. ks_gradient_text takes
+  eleven u32 words per layer (eight shape words, method, repeat and
+  count), position words, color lengths and concatenated color bytes.
+  The method here and for sampling is one plus the Rust MixSpace
+  ordinal, with HueMethod in byte one. Absent is zero. Both writers
+  return required byte lengths. Discard output on short capacity or
+  the invalid-input sentinel u64::MAX.
+* Pass twelve u64 words per stop to ks_gradient_interpolation and
+  ks_gradient_samples. The first is position bits and color tag.
+  For wide colors use the colors group's eleven words with flag bit
+  three set for presence. A missing lookup leaves all eleven zero.
+  For other colors use the resolved RGBA in the second word. During
+  method selection only wide colors need lookup and an explicit
+  method needs none. Repeat lookups during sampling in source order.
+  The capacity query for sampling returns an upper bound in words.
+  A completed result holds five words per sample, the packed pixel
+  and position followed by four binary64 linear channels including
+  alpha (zero for a legacy ramp). Consume only the returned prefix.
+
+## Layer reader
+
+ks_gradient_step is the binding entry for a whole layer. Supply the
+same source bytes on each call. The private frame uses eighteen u32
+words, four u64 request words, two u64 scratch arrays each one longer
+than the input, a token buffer as long as the input and three output
+columns each of 66 entries. Word 16 starts at zero. Supply a single
+KsColorValue with tag 7 for no result. Execute request 1, 2 or 3 as
+above using the first request word as byte length and resume with the
+answer. Action 4 commits words 0 through 9 and the first v[15] stops.
+Values above 256 carry diagnostic number action minus 256. Zero rejects
+invalid scratch. A rejected frame has no public outputs. Start a fresh
+frame after success or failure. Two spare slots record that the limit
+was crossed while remaining arguments still receive their diagnostics.
+
+The focused gradient suite replaces every method in both gradient
+source files. Refresh the waiting ledger to retire both rows. The
+group invokes the parent join via SOURCES.txt, including reader.lsrk.
+The shared portable provider needs the interpolation formatter, mix
+and linear conversions listed in oracle/inputs.py.

@@ -1,0 +1,26 @@
+file	line	class	was	became	result	seconds	source
+release.lsrk	6	3	9	10	refused	11	var floor=r[9]
+release.lsrk	6	3	9	8	refused	13	var floor=r[9]
+release.lsrk	9	3	32	33	SURVIVED	11	var ts_hash: FixedArray[u8,32]=fixed_new()
+release.lsrk	10	1	false	true	SURVIVED	12	var reset=false
+release.lsrk	12	3	18	17	refused	12	let key_count=as_u32(root[18])
+release.lsrk	14	3	120	119	refused	11	if data.read_u64_le(120)==0: return 54
+release.lsrk	18	1	mismatch!=0	false	refused	12	if mismatch!=0: return mismatch
+release.lsrk	19	1	trust_future(issued: ts[8],now:)	false	refused	12	if trust_future(issued: ts[8],now:): return trust_fail(edit r:,code: 47,role: 3,a: ts[8],b: now,c: 0)
+release.lsrk	19	3	47	48	refused	12	if trust_future(issued: ts[8],now:): return trust_fail(edit r:,code: 47,role: 3,a: ts[8],b: now,c: 0)
+release.lsrk	19	3	47	46	refused	12	if trust_future(issued: ts[8],now:): return trust_fail(edit r:,code: 47,role: 3,a: ts[8],b: now,c: 0)
+release.lsrk	19	3	3	4	refused	13	if trust_future(issued: ts[8],now:): return trust_fail(edit r:,code: 47,role: 3,a: ts[8],b: now,c: 0)
+release.lsrk	19	3	3	2	refused	12	if trust_future(issued: ts[8],now:): return trust_fail(edit r:,code: 47,role: 3,a: ts[8],b: now,c: 0)
+release.lsrk	19	3	0	1	refused	12	if trust_future(issued: ts[8],now:): return trust_fail(edit r:,code: 47,role: 3,a: ts[8],b: now,c: 0)
+release.lsrk	25	1	>	>=	refused	13	reset=r[7]>0 and key_count>0 and r[11]>0 and r[11]!=TRUST_UNKNOWN and not trust_overlap(data:,r:,root:)
+release.lsrk	25	1	>	>=	SURVIVED	12	reset=r[7]>0 and key_count>0 and r[11]>0 and r[11]!=TRUST_UNKNOWN and not trust_overlap(data:,r:,root:)
+release.lsrk	25	3	7	6	refused	12	reset=r[7]>0 and key_count>0 and r[11]>0 and r[11]!=TRUST_UNKNOWN and not trust_overlap(data:,r:,root:)
+release.lsrk	25	3	0	1	refused	13	reset=r[7]>0 and key_count>0 and r[11]>0 and r[11]!=TRUST_UNKNOWN and not trust_overlap(data:,r:,root:)
+release.lsrk	28	3	32	31	refused	14	if not reset and ts[7]==r[7] and r[10]!=0 and not trust_equal(a: ts_hash.as_slice(),x: 0,b: epoch.as_slice(),y: 0,n: 32):
+release.lsrk	36	1	identity!=0	false	refused	12	if identity!=0: return identity
+release.lsrk	42	1	<	<=	SURVIVED	13	if not automated and root[11]<max_span: max_span=root[11]
+release.lsrk	42	3	11	10	refused	13	if not automated and root[11]<max_span: max_span=root[11]
+release.lsrk	48	3	32	31	refused	12	if not trust_equal(a: hash.as_slice(),x: 0,b: tb.as_slice(),y: 0,n: 32): return 44
+release.lsrk	51	3	64	63	refused	12	for i in 32..<64:
+release.lsrk	53	3	8	7	refused	12	if tg[7]==r[8] and (r[8]>0 or not zero):
+release.lsrk	53	3	8	7	refused	13	if tg[7]==r[8] and (r[8]>0 or not zero):

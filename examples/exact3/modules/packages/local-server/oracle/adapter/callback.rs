@@ -77,7 +77,7 @@ fn text(tag: u32, quoted: &str, value: u64) -> String {
 }
 fn path_issue(status: u32, path: &str, len: usize) -> LocalServerError {
     let quoted = if matches!(status, 1..=3) {
-        format!("{path:?}")
+        crate::debug_text(0, path)
     } else {
         String::new()
     };
@@ -120,8 +120,13 @@ impl Params {
         Ok((0..self.count as usize).map(|i| self.item(i)).collect())
     }
 }
+include!("stream.inc");
+
 pub fn parse_query_params(query: &str) -> Result<BTreeMap<String, String>, DuplicateQueryKey> {
-    Params::new(query.as_bytes()).map()
+    match stream_query(query, 64*1024, false) {
+        Some(map) => map.map_err(DuplicateQueryKey),
+        None => Params::new(query.as_bytes()).map(),
+    }
 }
 fn evaluate(head: &[u8], rule: &CallbackRule, captured: bool) -> Result<OAuthCallbackHit, u32> {
     let mut meta = [0; 2];

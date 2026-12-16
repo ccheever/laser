@@ -1,0 +1,26 @@
+{}
+{"apple":null}
+{"apple":{"launchLink":null}}
+{"apple":{"launchLink":true}}
+{"apple":{"launchLink":false}}
+{"apple":{"launchLink":"true"},"worlds":false}
+{"apple":false,"apple":{"launchLink":false}}
+{"worlds":false}
+{"worlds":{}}
+{"worlds":{"":"xyz"}}
+{"worlds":{"\u2003":"xyz"}}
+{"worlds":{"x":""}}
+{"worlds":{"x":" \r\n "}}
+{"worlds":{"z":"a","b":false,"a":null}}
+{"worlds":{"z":"p","b":"q","a":"v"}}
+{"worlds":{"z":false,"z":"a"}}
+{"worlds":{"z":"p","z":false}}
+{"apple":{"twoFingerWorlds":"x"}}
+{"apple":{"twoFingerWorlds":[0]}}
+{"apple":{"twoFingerWorlds":["no"]}}
+{"apple":{"twoFingerWorlds":["z","z"]},"worlds":{"z":"a"}}
+{"apple":{"twoFingerWorlds":["z","a"]},"worlds":{"z":"p","a":"b"}}
+{"apple":{"launchLink":false,"twoFingerWorlds":["λ"]},"worlds":{"λ":"🚀"}}
+{"worlds":{"\u0000":"x"},"apple":{"twoFingerWorlds":["\u0000","\u0000"]}}
+{"apple":{"launchLink":true},"x":[false,1.5,{"b":0}]}
+{"worlds":

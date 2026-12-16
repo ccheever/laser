@@ -1,0 +1,91 @@
+from "kernel_api.lsrk" import KsThemeContext, KsThemeTable, KsThemeColor, ks_theme_new, ks_theme_table, ks_theme_color
+from "kernel_api.lsrk" import KsScaleResult, ks_scale_column, ks_scale_evaluate
+from "kernel_api.lsrk" import KsShadowList, ks_shadow_link, ks_shadow_reason
+
+// The linked provider numbers columns in scale order, independent of
+// schema metric IDs. Return raw f32 bits including the sign of zero.
+@export_abi
+pub fn cl_scale_column(column: u32, edit dst: Slice[u8]) -> u32:
+  return as_u32(ks_scale_column(column:, edit dst:))
+
+fn cl_params_length(answer: KsScaleResult) -> u64:
+  if answer.status!=0: return 0
+  return 0x100000000|as_u64(answer.bits)
+
+@export_abi
+pub fn cl_scale_evaluate(expr: Slice[u8], column: u32, edit scratch: Slice[u8]) -> u64:
+  facets fuel
+  let answer=ks_scale_evaluate(expr:, column:)
+  if answer.status!=2: return cl_params_length(answer)
+  // cssparser closes open blocks at EOF. Retry only an incomplete
+  // function. A close outside a block remains a hard syntax error.
+  var depth: u32=0
+  for i in 0..<expr.len:
+    if expr[i]==40:
+      if depth==32: return 0
+      depth=depth+1
+    if expr[i]==41:
+      if depth==0: return 0
+      depth=depth-1
+  if depth==0 or scratch.len<expr.len or scratch.len-expr.len<depth: return 0
+  for i in 0..<expr.len: scratch[i]=expr[i]
+  for i in 0..<depth: scratch[expr.len+i]=41
+  return cl_params_length(ks_scale_evaluate(expr: scratch.take(expr.len+depth), column:))
+
+fn cl_params_shadow_message(list: KsShadowList, edit dst: Slice[u8]) -> u32:
+  if list.status==0: return 0
+  let n=ks_shadow_reason(code: list.status, edit dst:)
+  if n==0: return 0xffffffff
+  return as_u32(n)
+
+// The shadow reader accepts a resolved paint. Ask the theme reader to
+// validate each platform reference, then lend only its final fallback
+// to the checker. Preserve the original column text for publication.
+fn cl_params_platform(text: Slice[u8], edit paint: Slice[u8]) -> u32:
+  facets fuel
+  if paint.len<text.len: return 0
+  let prefix=b"-exact-platform-color("
+  var context=ks_theme_new(1)
+  var rows: FixedArray[u32,1]=fixed_new()
+  var scratch: FixedArray[u8,1]=fixed_new()
+  var n: u32=0
+  var p: u32=0
+  var depth: u32=0
+  while p<text.len:
+    if depth==0 and text.len-p>=prefix.len and text.eq_at(p,prefix):
+      let start=p
+      p=p+prefix.len
+      var fallback=p
+      while p<text.len:
+        if text[p]==41:
+          if depth==0: break
+          depth=depth-1
+        else if text[p]==40: depth=depth+1
+        else if text[p]==44 and depth==0: fallback=p+1
+        p=p+1
+      if p==text.len: return 0
+      let query=text.tail(start).take(p-start+1)
+      let color=ks_theme_color(edit context:, thread: 1, table: ks_theme_table(0), rows: rows.as_slice(), pool: b"", query:, profiles: b"", style: 75, edit scratch: scratch.as_mut_slice())
+      if color.status!=0 or color.tag!=3: return 0
+      for i in fallback..<p:
+        paint[n]=text[i]
+        n=n+1
+    else:
+      if text[p]==40: depth=depth+1
+      else if text[p]==41 and depth!=0: depth=depth-1
+      paint[n]=text[p]
+      n=n+1
+    p=p+1
+  if n==text.len: return 0
+  return n
+
+// Lower's tags 2 and 3 select box and text. The list borrows the
+// substituted text only while checking. No row outlives this call.
+@export_abi
+pub fn cl_scale_shadow_reason(tag: u32, text: Slice[u8], edit paint: Slice[u8], edit dst: Slice[u8]) -> u32:
+  if tag!=2 and tag!=3: return 0xffffffff
+  var rows: FixedArray[u32,80]=fixed_new()
+  let n=cl_params_platform(text:, edit paint:)
+  var list=ks_shadow_link(kind: tag-1, text:, edit rows: rows.as_mut_slice())
+  if n!=0: list=ks_shadow_link(kind: tag-1, text: paint.take(n), edit rows: rows.as_mut_slice())
+  return cl_params_shadow_message(list:, edit dst:)

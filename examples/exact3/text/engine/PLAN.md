@@ -101,7 +101,10 @@ checks tags and bounds before constructing or accepting any private state.
   Update the group manifest with each new source. The lead adds core
   sources in the [base assembly](oracle/assemble.py), [retirement
   adapter](oracle/retire.py) or [group assembly](oracle/groups.py).
-  Keep all vendor files unchanged.
+  Keep all vendor files unchanged. The portable binding includes
+  every shared module and the layout schema once. Itemize supplies
+  storage.lsrk in native.txt and the TeItemizeBuffer owner separately
+  in buffer.lsrk. The joined builder registers that owner explicitly.
 * te_work_due_chunk(edit work: TeWork, n: u32) returns bool, as does
   te_work_due(edit work: TeWork). Save a pending bit before yielding, then
   execute that charged operation once on resume. te_grapheme_advance(edit

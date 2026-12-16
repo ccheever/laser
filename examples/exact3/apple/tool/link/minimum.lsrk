@@ -1,0 +1,54 @@
+// Exact declaration projection of vendor/stamp/plist.lsrk, group-local names.
+@export_abi
+pub fn at_link_stamp_version(s: Slice[u8]) -> bool:
+	facets fuel
+	var dots: u32=0
+	var empty=true
+	for i in 0..<s.len:
+		if s[i]==46:
+			if empty or dots==2: return false
+			dots+=1
+			empty=true
+		else:
+			if s[i]<48 or s[i]>57: return false
+			empty=false
+	return not empty
+
+// Rust's parse::<u32>().unwrap_or(0) treats overflow as a zero component.
+fn at_link_stamp_part(s: Slice[u8], index: u32) -> u32:
+	facets fuel
+	var part: u32=0
+	var n: u64=0
+	var first=true
+	for i in 0..<s.len:
+		let c=s[i]
+		if c==46:
+			if part==index: break
+			part+=1
+			continue
+		if part!=index: continue
+		if first and c==43:
+			first=false
+			continue
+		first=false
+		if c<48 or c>57: return 0
+		n=n*10+(as_u64(c)-48)
+		if n>4294967295: return 0
+	return as_u32(n)
+
+@export_abi
+pub fn at_link_stamp_minimum(kind: u32, requested: Slice[u8], has_floor: bool, floor: Slice[u8]) -> u32:
+	facets fuel
+	if kind==2: return 4
+	if kind==0:
+		if not has_floor: return 3
+		if not at_link_stamp_version(floor): return 5
+		return 2
+	if not at_link_stamp_version(requested): return 5
+	if has_floor:
+		for i in 0..<3:
+			let a=at_link_stamp_part(s: requested, index: i)
+			let b=at_link_stamp_part(s: floor, index: i)
+			if a<b: return 6
+			if a>b: break
+	return 1

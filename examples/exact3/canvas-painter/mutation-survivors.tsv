@@ -12,3 +12,4 @@ records.lsrk	7	<=	<	At the end of the slice the remaining length is zero. The ei
 shapes.lsrk	112	>	>=	When row equals height either return path yields that same i64.
 gradient.lsrk	119	<	<=	Only x equal to signed zero differs. For nonzero non-NaN y the slope is zero, so phi is 1/4 and 1/2 minus phi is also 1/4. Zero or NaN y gives a NaN slope and both paths return zero.
 gradient.lsrk	196	<	<=	The extra equal case requires identical u and t bits. Selecting u then returns exactly the same finite valid root, including its sign. Distinct signed zeros still use the strict bit ordering.
+gradient.lsrk	153	si*y+complement*x	complement*x+si*y	Swapping two already rounded products leaves the sum unchanged, including the sign of a zero sum. NaN payloads are compared by class.

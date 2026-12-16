@@ -32,7 +32,10 @@ pub fn apple_text_place(edit progress: Slice[u32], block, height: i32, lines: u3
 	let h=f64_to_f32(lu_pixels(lu_add(a: block, b: height)))
 	progress[3]=progress[0]
 	progress[4]=f32_to_bits(h)
-	progress[0]=f32_to_bits(y+(h+10.0))
+	// The LayoutUnit increment is finite. Quiet the cursor without
+	// canonicalizing a NaN payload through the floating-point ABI.
+	if (progress[3]&0x7fffffff)>0x7f800000: progress[0]=progress[3]|0x00400000
+	else: progress[0]=f32_to_bits(y+(h+10.0))
 	if lines>4294967295-progress[1]: progress[1]=4294967295
 	else: progress[1]+=lines
 	return true

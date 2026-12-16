@@ -68,22 +68,30 @@ def integrate(run, tree, dest, section):
                               SES_INSPECT_CONTROL="1")
         else:
             del os.environ["SES_INSPECT_CONTROL"]
+            from runtime import perturbed
+            section["perturbed"]=perturbed(run,tree,dest,exe,temp)
             prepare(tree, overlay, dest, run)
             run("cargo", "build", *opts, "-p", "exact-cli", "--bins", cwd=tree)
         os.environ["RUSTDOCFLAGS"] = (rustdoc+" -Ldependency="+str(overlay)).strip()
         symbols = subprocess.check_output(["nm", exe], text=True)
-        for entry in ("ses_select", "ses_lookup", "ses_inspect_link_status",
+        for entry in ("ses_select", "ses_lookup", "ses_inspect_link_plan",
                       "ses_inspect_property", "ses_style_read", "ses_inspect_studio"):
             assert ("laser_"+entry in symbols) != control, entry
+        if control:
+            from live import exercise
+            section["stock_live"]=exercise(exe,tree,temp)
         if not control:
             from controls import controls
             section["controls"] = {}
             controls(tree, dest, section["controls"])
             from live import exercise
             section["live"] = exercise(exe, tree, temp)
+            assert section["live"]==section["stock_live"]
             print("Shared badge CLI", len(section["live"]), flush=True)
         for name in cases:
             suite(name, "exact-session", ["--test", name])
+            if name=="interfaces_cli":
+                assert "test shared_declaration_lookup_reports_both_use_ids ... ok" in (dest/(prefix+name+".log")).read_text()
             suite(name+"_hourly", "exact-session", ["--test", name], ["--ignored"])
         suite("same_length", "exact-session", ["--lib"],
               ["hostless_inspection_refuses_a_same_length_edit_after_its_source_read"])

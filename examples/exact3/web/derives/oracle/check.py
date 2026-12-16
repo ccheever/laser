@@ -64,6 +64,9 @@ def harvest():
     code += extract.leaf(src, w)
     code += extract.visit(root)
     code += extract.validation(derive)
+    code += Path('oracle/adapter/field.rs').read_text()
+    retry=Path('oracle/adapter/emit.rs').read_text().replace('fn emit(', 'pub(super) fn emit(')
+    code += 'mod retry { use super::*;\n'+retry+'}\n'
     code += Path('oracle/bench.rs').read_text()+Path('oracle/generated.rs').read_text()
     (w/'oracle.rs').write_text(code + Path('oracle/harvest.rs').read_text())
     run('rustc', '--edition=2021', '-O', w/'oracle.rs', '-L', w, '-lstatic=webderives',
@@ -75,7 +78,7 @@ def harvest():
         import csv, statistics
         rows=list(csv.DictReader(samples.splitlines()))
         summary={}
-        for name in ['runtime','leaf','graph']:
+        for name in ['runtime','leaf','graph','descending']:
             matched=[r for r in rows if r['workload']==name]
             assert len(matched)==9
             info=summary[name]={}
@@ -89,7 +92,7 @@ def harvest():
     counts=list(map(int,run(w/'oracle','generated').split()))
     assert counts[0]>=1_000_000 and counts[1]>0 and counts[2]>0
     stage['generated']=dict(zip(('per_entry','invalid_utf8','hook_refusals'),counts))
-    stage['generated']['entries']=['field','first_sensitive','project','inputs','leaf_updates_emit']
+    stage['generated']['entries']=['field','field_part','first_sensitive','project','inputs','leaf_updates_emit']
     print(stage['generated'],flush=True)
     result = run(w/'oracle')
     result+=writers(derive)
@@ -209,6 +212,7 @@ def replay(negative=True):
         ('if op==43 or op==44:', 'if false:', 'derives_resource'),
         ('if not address: value=frame', 'if true: value=frame', 'derives_graph'),
         ('if not address: value=frame', 'if false: value=frame', 'derives_graph'),
+        ('sensitive: 1-credential','sensitive: credential','derives_sensitive'),
         ('if prop>=2:', 'if prop>2:', 'derives_sensitive'),
         ('if src==clean:', 'if src!=clean:', 'derives_graph'),
     ]:
@@ -217,32 +221,21 @@ def replay(negative=True):
         result = json.loads(run(laser, 'test', path, '--pilot-fuel', '200000000', '--json', refuse=True))
         assert result['failed'] > 0 and result['entry_errors']==0
         assert len(result['entries'])==1 and result['entries'][0]['status']=='complete'
+        if old=='sensitive: 1-credential':
+            failures=[t['name'] for t in result['entries'][0]['tests'] if t['status']=='failed']
+            assert len(failures)>=3,failures
+            stage['sensitivity_controls']=failures
         stage['refused'].append(old)
 
 
 def mutations():
-    run('python3','-B','oracle/mutate.py','25',env=dict(env,DERIVES_ROOT=str(Path.cwd())))
-    import csv
-    with open('mutation-results.tsv') as f:
-        rows=list(csv.DictReader(f,delimiter='\t'))
-    assert {r['file'] for r in rows}=={p.name for p in Path('.').glob('*.lsrk')}
-    equivalents=set()
-    report=Path('mutation-survivors.tsv')
-    if report.exists():
-        with report.open() as f:
-            for row in csv.DictReader(f,delimiter='\t'):
-                assert row['reason'].strip()
-                equivalents.add(tuple(row[k] for k in ('file','line','was','became','source')))
-    kept=[r for r in rows if r['result']!='refused']
-    for r in kept:
-        assert r['result']=='SURVIVED' and tuple(r[k] for k in ('file','line','was','became','source')) in equivalents,r
-    stage.update(kmutate=dict(refused=len(rows)-len(kept),equivalent=len(kept),
-                              report='mutation-results.tsv',equivalences=report.name))
-
+    import receipts
+    stage['kmutate']=receipts.verify()
 
 def joined():
     import join
     path=join.combined(w)
+    stage["sha256"]=hashlib.sha256(path.read_bytes()).hexdigest()
     for name,flags in [('native',['--emit-abi',path.parent,'--static-lib',path.parent/'libwebjoined.a']),
                        ('wasm32',['--target=wasm32','-o',path.with_suffix('.wasm')])]:
         log=run(laser,'build',path,'--release','--lean',*flags)
@@ -283,7 +276,7 @@ def main():
         data['rustc'] = run('rustc', '--version').strip()
         assert data['rustc'].split()[1] == env['RUSTUP_TOOLCHAIN']
         harvest()
-    if mode == 'bench':
+    if mode in ('bench','harvest'):
         return
     import refusal
     stage["refusal_calls"]=refusal.exercise(w,run)
@@ -306,7 +299,7 @@ def main():
     if mode=='check':
         (w/'stages.json').write_text(json.dumps(data,indent=2)+'\n')
         import integrate,results,compare,stock_vectors,bypass
-        for name in ('results.json','full.json','stock.json'):
+        for name in ('results.json','full.json','stock-full.json','stock.json'):
             (w/name).unlink(missing_ok=True)
         data['rung2']['stock_crate']=stock_vectors.collect()
         integrate.install()
@@ -316,13 +309,16 @@ def main():
             compare.collect('stock-pages')
             compare.collect('linked-pages')
             data['publications']=compare.verify()
-            integrate.full_web()
-            if result['dependent']['exit']:integrate.control()
+            integrate.control()
+            from concurrent.futures import ThreadPoolExecutor
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                list(pool.map(integrate.full_web,(False,True)))
         data['rung3']=results.collect(w)
         failures=results.verify(data['rung3'])
         data['comparison']=results.compare_failures(data['rung3'])
+        data['comparison']['unmatched_runs']=failures
     Path('evidence.json').write_text(json.dumps(data, indent=2)+'\n')
-    if failures:raise SystemExit('Failed Cargo runs: '+', '.join(failures))
+    if failures:raise SystemExit('Unmatched Cargo runs: '+', '.join(failures))
 
 
 if __name__ == '__main__': main()

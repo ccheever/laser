@@ -285,18 +285,7 @@ fn synthetic_codes() {
         vec![29, 255, 255, 255, 255],
         vec![29, 5, 0, 0, 0],
     ] {
-        let mut p = PlanBuilder::new(0, 0).plan().clone();
-        p.code = bytes.clone().into();
-        let index = index::PlanIndex::new(Arc::new(p));
-        let code = Code {
-            offset: 0,
-            len: bytes.len() as u32,
-        };
-        let (size, err) = match index.steps(code) {
-            Ok(steps) => (packed_steps(&bytes, &steps), String::new()),
-            Err(e) => (vec![], e),
-        };
-        println!("{}", json!(["uncached", bytes, size, err]));
+        uncached_vector(bytes);
     }
 
     let mut b = PlanBuilder::new(0, 0);
@@ -355,29 +344,7 @@ fn synthetic_codes() {
     .into_iter()
     .enumerate()
     {
-        let rows: Vec<_> = ids
-            .iter()
-            .enumerate()
-            .map(|(j, &v)| {
-                Value::record(vec![
-                    if v == 0 {
-                        Value::Unit
-                    } else {
-                        Value::str(&v.to_string())
-                    },
-                    Value::Number(j as f64),
-                ])
-            })
-            .collect();
-        let result = idx.try_pk_lookup(i as u32, 0, &Value::list(rows.clone()), &key.to_string());
-        let pos = match result {
-            None => u32::MAX,
-            Some(val) => rows
-                .iter()
-                .position(|v| Value::some(v.clone()) == val)
-                .map_or(0, |i| i as u32 + 1),
-        };
-        println!("{}", json!(["lookup", ids, key, pos]));
+        lookup_vector(&idx, i as u32, ids, key);
     }
 }
 
@@ -409,4 +376,45 @@ fn step_vectors(plan: &Plan, index: &index::PlanIndex) {
         "{}",
         json!(["cache", plan.code.as_ref(), requests, outputs])
     );
+}
+
+fn uncached_vector(bytes: Vec<u8>) {
+    let mut p = PlanBuilder::new(0, 0).plan().clone();
+    p.code = bytes.clone().into();
+    let index = index::PlanIndex::new(Arc::new(p));
+    let code = Code {
+        offset: 0,
+        len: bytes.len() as u32,
+    };
+    let (size, err) = match index.steps(code) {
+        Ok(steps) => (packed_steps(&bytes, &steps), String::new()),
+        Err(e) => (vec![], e),
+    };
+    println!("{}", json!(["uncached", bytes, size, err]));
+}
+
+fn lookup_vector(idx: &index::PlanIndex, i: u32, ids: Vec<u32>, key: u32) {
+    let rows: Vec<_> = ids
+        .iter()
+        .enumerate()
+        .map(|(j, &v)| {
+            Value::record(vec![
+                if v == 0 {
+                    Value::Unit
+                } else {
+                    Value::str(&v.to_string())
+                },
+                Value::Number(j as f64),
+            ])
+        })
+        .collect();
+    let result = idx.try_pk_lookup(i, 0, &Value::list(rows.clone()), &key.to_string());
+    let pos = match result {
+        None => u32::MAX,
+        Some(val) => rows
+            .iter()
+            .position(|v| Value::some(v.clone()) == val)
+            .map_or(0, |i| i as u32 + 1),
+    };
+    println!("{}", json!(["lookup", ids, key, pos]));
 }

@@ -36,7 +36,7 @@ def generated(cargo,ex,stage,env):
     results,stats=out.splitlines()
     n,raw=results.split(' ',1)
     counts=json.loads(raw)
-    names='length attribute list origin order dash paint marker filter view_box motion prefix whole points'.split()
+    names='length attribute list origin order dash paint marker filter view_box motion prefix whole points transforms'.split()
     assert int(n)>=1000000 and len(counts)==len(names) and all(0<x<int(n) for x in counts)
     sqrt,arcs=stats.split("|")
     names_math="powf ceilf sin cos hypot tan acos sqrt ceil".split()

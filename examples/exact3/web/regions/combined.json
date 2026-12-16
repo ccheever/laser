@@ -16,6 +16,7 @@
   ],
   "identical_vendor_declarations": 200,
   "sources": [
+    "sanitize/vendor/base/ascii.lsrk",
     "routing/vendor/route/routing_route.lsrk",
     "regions/vendor/route/region_route.lsrk",
     "chunks/vendor/base/codec.lsrk",
@@ -59,6 +60,9 @@
     "pages/route_table.lsrk",
     "pages/rows.lsrk",
     "pages/static_pages.lsrk",
+    "events/vendor/base/text.lsrk",
+    "events/vendor/base/pull.lsrk",
+    "events/vendor/base/json.lsrk",
     "events/arguments.lsrk",
     "events/bytes.lsrk",
     "events/command_walk.lsrk",
@@ -81,6 +85,9 @@
     "events/selection.lsrk",
     "events/shortcuts.lsrk",
     "events/tooltip.lsrk",
+    "controls/vendor/base/006/fields.lsrk",
+    "controls/vendor/base/006/radix.lsrk",
+    "controls/vendor/base/006/number.lsrk",
     "controls/a_boundary.lsrk",
     "controls/admission.lsrk",
     "controls/bootstrap.lsrk",
@@ -97,7 +104,6 @@
     "controls/rows.lsrk",
     "controls/text_writer.lsrk",
     "controls/writer.lsrk",
-    "hooks/vendor/base/007/text.lsrk",
     "hooks/vendor/plan/types.lsrk",
     "hooks/vendor/plan/reader.lsrk",
     "hooks/vendor/plan/code/layout.lsrk",
@@ -142,8 +148,6 @@
     "active/state/reply_fields.lsrk",
     "active/reply_store.lsrk",
     "active/writer.lsrk",
-    "regions/vendor/base/pull.lsrk",
-    "regions/vendor/base/json.lsrk",
     "regions/access.lsrk",
     "regions/bytes.lsrk",
     "regions/cold.lsrk",
@@ -158,27 +162,24 @@
     "regions/name_guards.lsrk",
     "regions/scalar.lsrk",
     "regions/templates.lsrk",
+    "regions/stream.lsrk",
     "shared/plan_view.lsrk"
   ],
   "sha256": {
-    "ascii.lsrk": "b3c8c1fc295fdc45df15a74e0f756f2efa09279d63547c49d411dedd2ca1261f",
     "checksum.lsrk": "74e8fd528a477fc9f764e8014199b36aa470b99ad691cfe9b21c1e5cf126cdc1",
     "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
-    "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
     "file_map.lsrk": "29a402122278bd9cd84927ffc6b79b9aa07034ff8c88b1f209328b782b9a518b",
-    "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
-    "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
     "types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
     "web_events_location.lsrk": "bed130baf68887c3b77fc16928458f98ec85198e9edbb34bfc95b9c80be1beac",
-    "webjoined.lsrk": "b55e0d439c5ed6db02ec7580a7f975b9feffb030b41b950ab8e32a7abf6939f2"
+    "webjoined.lsrk": "9aa6b1e4412bdc2888537b6d6203212d8651db226a63232a3fce1f94210ac272"
   },
   "native64": {
-    "approved": 12657,
-    "residual": 5509
+    "approved": 12775,
+    "residual": 5563
   },
   "wasm32": {
-    "approved": 12657,
-    "residual": 5509
+    "approved": 12775,
+    "residual": 5563
   },
   "public_functions": {
     "embed": 10,
@@ -187,13 +188,13 @@
     "routing": 57,
     "pages": 62,
     "events": 120,
-    "controls": 52,
+    "controls": 56,
     "hooks": 31,
-    "active": 66,
-    "regions": 81
+    "active": 68,
+    "regions": 85
   },
   "embed": {
     "calls": 189,
-    "bytes": 1291097
+    "bytes": 1303261
   }
 }

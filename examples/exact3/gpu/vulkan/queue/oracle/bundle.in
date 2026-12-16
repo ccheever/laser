@@ -1,0 +1,98 @@
+use ash::vk;
+use exact_gpu_device::{ShaderKey, ShaderReflection, Stages};
+use exact_gpu_manifest::{encode_vulkan_manifest, vulkan::{BakedVulkanShader, StageInterface, VULKAN_SHADER_ABI}};
+use std::io::Write;
+
+fn capture(op:u32, pin:&[u8], bytes:&[u8], code:u64, expected:&[u8]) {
+    if let Some(path)=std::env::var_os("GV_CAPTURE") {
+        writeln!(std::fs::OpenOptions::new().create(true).append(true).open(path).unwrap(),
+            "[{op},{pin:?},{bytes:?},{code},{expected:?}]").unwrap();
+    }
+}
+
+fn manifest(bytes:&[u8], pin:Option<&str>, save:bool) {
+    let result=match pin {
+        Some(p)=>pinned_manifest(bytes,p),
+        None=>census_manifest(bytes),
+    };
+    let (tag,expected)=match result {
+        Ok(entries)=>(0,encode_vulkan_manifest(&entries).unwrap()[16+VULKAN_SHADER_ABI.len()..].to_vec()),
+        Err(e)=>(1u64<<32,e.into_bytes()),
+    };
+    let mut dst=vec![0xcc;bytes.len().saturating_add(512).min(u32::MAX as usize)];
+    let which=pin.is_some() as u32;
+    let p=pin.unwrap_or_default().as_bytes();
+    let n=bridge::gv_queue_manifest(which,p,bytes,&mut dst).unwrap();
+    let mut result=&mut dst[..expected.len()];
+    let n=queue_result!("gv_queue_manifest",n,tag+expected.len() as u64,result,expected);
+    assert_eq!(n,tag+expected.len() as u64,"differential gv_queue_manifest {bytes:?}");
+    assert_eq!(&dst[..expected.len()],expected,"differential gv_queue_manifest {bytes:?}");
+    if save { capture(which,p,bytes,n,&expected); }
+}
+
+fn property(bytes:&[u8], save:bool) {
+    let mut props=vk::PhysicalDeviceProperties::default();
+    for (b,c) in bytes.iter().zip(&mut props.device_name) { *c=*b as _; }
+    let expected=name(&props);
+    let mut dst=[0xcc;768];
+    let mut buf=[0;256];
+    buf[..bytes.len()].copy_from_slice(bytes);
+    let n=bridge::gv_queue_name(&buf,&mut dst).unwrap();
+    let mut result=&mut dst[..expected.len()];
+    let n=queue_result!("gv_queue_name",n,expected.len() as u64,result,expected.as_bytes());
+    assert_eq!(n as usize,expected.len(),"differential gv_queue_name {bytes:?}");
+    assert_eq!(&dst[..expected.len()],expected.as_bytes(),"differential gv_queue_name {bytes:?}");
+    if save { capture(2,&[],&buf,n,expected.as_bytes()); }
+}
+
+#[test]
+fn bundles() {
+    let mut shader=base();
+    shader.manifest_sha256=shader.digest();
+    let single=encode_vulkan_manifest(&[shader.clone()]).unwrap();
+    let empty=encode_vulkan_manifest(&[]).unwrap();
+    let key=hex(exact_gpu_manifest::sha256(&single));
+    for bytes in [&single, &empty] {
+        for pin in [None,Some(""),Some(key.as_str()),Some(&hex(exact_gpu_manifest::sha256(bytes))),
+            Some(&key.to_uppercase()),Some(&key[..63]),Some(&format!("{key}a"))] {
+            manifest(bytes,pin,true);
+        }
+    }
+    for i in [0,7,8,15,16,empty.len()-1,single.len()-1] {
+        manifest(&single[..i],Some(""),true);
+    }
+    let mut bad=single.clone();
+    bad[empty.len()]^=1;
+    manifest(&bad,None,true);
+    let mut extended=single.clone();
+    extended.push(0);
+    manifest(&extended,None,true);
+    let mut duplicate=single.clone();
+    duplicate[empty.len()-8]=2;
+    duplicate.extend_from_slice(&single[empty.len()..]);
+    manifest(&duplicate,None,true);
+    for bytes in [&b""[..],b"a\0b",b"\xf0\x9f\x90\xb1",b"\xe1\x80",b"\xf0\x80Q",b"\xed\xa0\x80",&[255;255],&[65;256]] {
+        property(bytes,true);
+    }
+    if std::env::var_os("GV_CAPTURE").is_none() { return; }
+    let mut seed=1187u64;
+    let mut next=|| {seed^=seed<<13;seed^=seed>>7;seed^=seed<<17;seed as usize};
+    let mut count=0;
+    for i in 0..1_000_000 {
+        let mut buf=[0;32];
+        for b in &mut buf { *b=next() as u8; }
+        property(&buf,false);
+        let mut sample=single.clone();
+        match i%6 {
+            0=>sample.truncate(next()%single.len()),
+            1=>sample.extend_from_slice(&buf[..next()%32]),
+            2=>sample=buf.to_vec(),
+            3=>sample=empty.clone(),
+            4=>sample[next()%single.len()]=next() as u8,
+            _=>{let start=next()%(single.len()-32);sample[start..start+32].copy_from_slice(&buf);}
+        }
+        manifest(&sample,if next()%2==0 {None} else {Some(&key)},false);
+        count+=1;
+    }
+    println!("generated {count}");
+}

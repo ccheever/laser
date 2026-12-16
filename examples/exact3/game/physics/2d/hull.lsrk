@@ -38,11 +38,11 @@ fn p2_lowest(s: Slice[u32], n, origin: GMV2, radius: f32) -> f32:
 	let v=p2_farthest(s:, n: gm_v2_neg(n))
 	return gm_v2_dot(a: gm_v2_sub(a: v, b: origin), b: n)-radius
 
-fn p2_cover(s, o: Slice[u32], radius: f32) -> bool:
+pub fn p2_cover(s, o: Slice[u32], radius: f32) -> bool:
 	facets fuel
 	let edge=gm_v2_unit(p2_edge(s:, i: 0))
 	let zero: f32=0.0
-	if p2_lowest(s: o, n: edge, origin: p2_vertex(s:, i: 1), radius:)>zero: return false
+	if not (p2_lowest(s: o, n: edge, origin: p2_vertex(s:, i: 1), radius:)<=zero): return false
 	return p2_lowest(s: o, n: gm_v2_neg(edge), origin: p2_vertex(s:, i: 0), radius:)<=zero
 
 fn p2_point_edge(v: GMV2, s: Slice[u32], i: u32) -> GMV2:
@@ -56,6 +56,38 @@ fn p2_gap(a, b: Slice[u32], n: GMV2) -> f32:
 fn p2_select_plane(best: P2Plane, n: GMV2, gap: f32) -> P2Plane:
 	if gap>best.gap: return P2Plane(n:, gap:)
 	return best
+
+// The CCD search compares signed distances to both rounded cores.
+// Preserve the caller's initial direction on equal gaps.
+fn p2_axis_gap(a, b: Slice[u32], ra, rb: f32, n: GMV2) -> f32:
+	facets fuel
+	let zero=gm_v2_zero()
+	return p2_lowest(s: a, n: gm_v2_neg(n), origin: zero, radius: ra)+p2_lowest(s: b, n:, origin: zero, radius: rb)
+
+fn p2_choose_axis(a, b: Slice[u32], ra, rb: f32, best: P2Plane, raw: GMV2) -> P2Plane:
+	facets fuel
+	let n=gm_v2_unit(raw)
+	if gm_v2_eq(a: n, b: gm_v2_zero()): return best
+	return p2_select_plane(best:, n:, gap: p2_axis_gap(a:, b:, ra:, rb:, n:))
+
+fn p2_scan_axes(a, b, s, o: Slice[u32], ra, rb, sign: f32, initial: P2Plane) -> P2Plane:
+	facets fuel
+	var best=initial
+	for i in 0..<s.len/2:
+		let face=gm_v2_scale(a: pc_tangent_2d(p2_edge(s:, i:)), k: sign)
+		best=p2_choose_axis(a:, b:, ra:, rb:, best:, raw: face)
+		for j in 0..<o.len/2:
+			let v=p2_vertex(s: o, i: j)
+			let delta=gm_v2_sub(a: v, b: p2_point_edge(v:, s:, i:))
+			best=p2_choose_axis(a:, b:, ra:, rb:, best:, raw: gm_v2_scale(a: delta, k: sign))
+	return best
+
+pub fn p2_separating_axis(a, b: Slice[u32], ra, rb: f32, first: GMV2) -> GMV2:
+	facets fuel
+	let one: f32=1.0
+	let start=P2Plane(n: first, gap: p2_axis_gap(a:, b:, ra:, rb:, n: first))
+	let left=p2_scan_axes(a:, b:, s: a, o: b, ra:, rb:, sign: one, initial: start)
+	return p2_scan_axes(a:, b:, s: b, o: a, ra:, rb:, sign: -one, initial: left).n
 
 fn p2_side_planes(s, o, a, b: Slice[u32], initial: P2Plane, sign: f32, round: bool) -> P2Plane:
 	facets fuel

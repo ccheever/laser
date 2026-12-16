@@ -41,10 +41,10 @@ fn judged_on(base:&str,folding:Folding,members:&[&[Op]],vocab:&Vocab)->Judged{
             }
         };
         reply=2;
-        if ids.is_empty(){
-            if let [k]=active{slots[*k as usize]=Some(all)}
-        }else{
-            for (&k,d) in ids.iter().zip(all){slots[k as usize-1].get_or_insert_with(Vec::new).push(d)}
+        let mut to=vec![0;all.len()];
+        assert!(k::forma_export_recipients(active,&ids,&mut to).unwrap());
+        for (recipient,d) in to.into_iter().zip(all){
+            if recipient!=0{slots[recipient as usize-1].get_or_insert_with(Vec::new).push(d)}
         }
     }
     at.refused=slots.into_iter().enumerate().filter_map(|(i,v)|v.map(|d|(i,d))).collect();

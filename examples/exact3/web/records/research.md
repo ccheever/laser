@@ -156,11 +156,32 @@ bytes. Deserialize in the overlay is enabled only for the test module.
 The clean full run passed 384 tests per build. The final replay
 added one regression test for truncated prior input values, duplicate
 keys and unchanged Wasm identities. All 385 tests passed on native O3,
-native ASan/UBSan, Pilot and Wasm. The replay verified the same native
-IR for records, plan_view and file_map and a byte-identical installed
-archive. Lean approved 1,031 of 1,964 native production sites and
+native ASan/UBSan, Pilot and Wasm. The replay reproduced the same
+module headers (`lsri_hash`) for records, plan_view and file_map and a
+byte-identical installed archive. The third audit showed that
+`lsri_hash` is an ABI identifier that a body-only change leaves
+unchanged; see the round 3 results below. Lean approved 1,031 of 1,964 native production sites and
 3,656 of 4,802 Wasm test sites. The remaining 933 and 1,146 sites
 retain runtime checks.
+
+## Round 3 results (after the second audit)
+
+The clean-clone check at compiler 3214567e ran in 23m25s with only
+`lane-env.sh` set and no `LANE_ROOT` or `RUST_TREE`, taking the Rust
+tree from `EXACT3_BASE`. The harvest regenerated the 304 committed
+vectors. 394 tests passed on native O3, ASan/UBSan, Pilot and Wasm.
+Lean approved 1,044 of 1,987 native sites and 3,764 of 4,924 Wasm test
+sites. The seven audit faults, N4 among them, each failed their named
+test. Two independent builds gave equal emitted C and header hashes.
+The N4 build had the same `lsri_hash` as the committed build but a
+different `records.c` hash and archive hash. Twelve generated streams
+of 1,000,000 cases each matched Rust, and the diagnostic grid matched
+on 5,600 cells. All 39 ABI negative controls failed their own
+assertions. Four large-diagnostic tests passed, up to a 2^32-byte
+field. The web suite gave 1,033 passed, 51 failed and 250 ignored,
+the same as stock. Both server suites gave 40 passed and 0 failed.
+Details are in [the audit response](AUDIT-RESPONSE.md) and
+[evidence](evidence.json).
 
 ## Differential evidence
 

@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/math/src/lib.rs,178,src,complete,3,turn.lsrk scalar.lsrk power.lsrk mix.lsrk array.lsrk tests/lib.lsrk,Includes pose roundtrip and ABI size
 game/math/src/mix.rs,52,src,complete,3,mix.lsrk shaders/definitions.lsrk,Committed expansion from K and checked WGSL
-game/math/src/shader_fns.rs,239,src,partial,3,shader_fns.lsrk windows.lsrk shaders/expand.lsrk,Pinned modules only. General Rust const macro expansion still blocked. Signed-zero ties follow the Rust host. Byte-zero decimal refusal covered.
-game/math/src/vector.rs,607,src,complete,3,types.lsrk vector.lsrk data.lsrk tests/bits.lsrk,K traits and field order. Rust renders borrowed fields.
+game/math/src/shader_fns.rs,239,src,partial,3,shader_fns.lsrk windows.lsrk shaders/expand.lsrk shaders/assembly.lsrk,K owns UTF-8 cuts and u64 cursors and assembles five pinned texts. Rust binds known invocations. General const macro expansion blocked by LSR0114.
+game/math/src/vector.rs,607,src,complete,3,types.lsrk vector.lsrk data.lsrk tests/bits.lsrk,K selects child types and default bytes. Rust supplies static Told pointers and Formatter for borrowed fields.
 game/math/tests/bits.rs,303,test,replayed,3,tests/bits.lsrk,Includes the explicit native sweep via the adapter
 game/math/tests/ends.rs,108,test,replayed,3,tests/ends.lsrk,Four tests

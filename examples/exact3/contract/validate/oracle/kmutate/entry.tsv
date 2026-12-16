@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-entry.lsrk	17	1	false	true	refused	4	return false
-entry.lsrk	29	1	false	true	refused	4	if not vl_name(edit h:, at: vl_item(h:, a: rows, i:)): return false
-entry.lsrk	29	1	not vl_name(edit h:, at: vl_item(h:, a: rows, i:))	false	refused	7	if not vl_name(edit h:, at: vl_item(h:, a: rows, i:)): return false
-entry.lsrk	32	1	<	<=	refused	1	for i in 0..<n:
-entry.lsrk	34	1	ty>=h[h[67]]	false	refused	4	if ty>=h[h[67]]:
-entry.lsrk	34	1	ty>=h[h[67]]	true	refused	5	if ty>=h[h[67]]:
-entry.lsrk	45	1	h[row+5]==0	false	refused	6	if h[row+5]==0:
-entry.lsrk	47	1	h[row]>=h[pool]	true	refused	7	if h[row]>=h[pool]:
-entry.lsrk	47	1	h[row]>=h[pool]	false	refused	3	if h[row]>=h[pool]:
-entry.lsrk	51	1	vl_eq(h:, a: h[row+5], b: name)	true	refused	4	if vl_eq(h:, a: h[row+5], b: name): return i
-entry.lsrk	65	1	start>4294967295-count	true	refused	5	if start>4294967295-count: return vl_overflow(edit h:)
-entry.lsrk	68	1	h[2]!=0	false	refused	4	if h[2]!=0: return false
-entry.lsrk	68	1	!=	==	refused	3	if h[2]!=0: return false
-entry.lsrk	77	1	true	false	refused	5	return true
-entry.lsrk	84	1	start>4294967295-count	false	refused	3	if start>4294967295-count: return vl_overflow(edit h:)
-entry.lsrk	86	1	end<=size	false	refused	3	if end<=size: return true
-entry.lsrk	89	1	>	>=	refused	3	if start>size: left=vl_wrap(edit h:, left: b"range start index ", a: vl_decimal(edit h:, x: as_u64(start)), right: b" out of range for slice of length ")
-entry.lsrk	103	1	action	true	refused	4	if action:
-entry.lsrk	104	1	not vl_declared(edit h:, row:)	false	refused	7	if not vl_declared(edit h:, row:): return vl_panic(h:, edit d:)
-entry.lsrk	123	1	h[2]!=0	true	refused	5	if h[2]!=0: return 4294967295
-entry.lsrk	123	1	!=	==	refused	4	if h[2]!=0: return 4294967295
-entry.lsrk	124	1	h[19]!=0	false	refused	4	if h[19]!=0: return vl_panic(h:, edit d:)
-entry.lsrk	124	1	!=	==	refused	3	if h[19]!=0: return vl_panic(h:, edit d:)
-entry.lsrk	124	1	h[19]!=0	true	refused	3	if h[19]!=0: return vl_panic(h:, edit d:)
-entry.lsrk	127	1	detail==0	true	refused	5	if detail==0:
-entry.lsrk	130	1	detail==0	true	refused	4	if detail==0: kind=0
-entry.lsrk	133	1	kind!=0	true	refused	4	if kind!=0: return vl_text(h:, edit d:, pos: n, a: detail)
-entry.lsrk	146	1	h[a]==2	false	refused	4	if h[a]==2: start=vl_wrap(edit h:, left: b"unknown `", a: h[a+1], right: b"`: ")
-entry.lsrk	146	1	==	!=	refused	5	if h[a]==2: start=vl_wrap(edit h:, left: b"unknown `", a: h[a+1], right: b"`: ")
-entry.lsrk	153	1	h[64]==3	true	refused	4	if h[64]==3: return vl_arena(edit h:, edit d:)
-entry.lsrk	154	1	!=	==	refused	4	if h[64]!=0:
-entry.lsrk	156	1	!=	==	refused	3	if h[2]!=0: return 4294967295
-entry.lsrk	158	1	not	(removed)	refused	3	if not vl_index(edit h:):
-entry.lsrk	158	1	not vl_index(edit h:)	false	refused	3	if not vl_index(edit h:):
-entry.lsrk	166	1	pass==1	true	refused	4	if pass==1: table=h[72]
-entry.lsrk	171	1	==	!=	refused	3	if pass==0: idx=vl_lookup(h:, rows: table, name: h[src], first: false)
-entry.lsrk	175	1	idx!=4294967295	false	refused	3	if idx!=4294967295:
-entry.lsrk	177	1	==	!=	refused	5	n=vl_body(t:, edit h:, edit d:, pos: n, src:, row:, action: pass==1)
-entry.lsrk	178	1	!=	==	refused	4	if h[2]!=0 or n==4294967295: return 4294967295
-entry.lsrk	179	1	h[19]!=0	true	refused	4	if h[19]!=0: return n
+entry.lsrk	15	1	id>=h[pool]	true	refused	2	if id>=h[pool]:
+entry.lsrk	16	1	true	false	refused	4	let done6=vl_bounds(edit h:, index: as_u64(id), count: h[pool], string: true)
+entry.lsrk	34	1	>=	>	refused	2	if ty>=h[h[67]]:
+entry.lsrk	45	1	h[row+5]==0	false	refused	2	if h[row+5]==0:
+entry.lsrk	58	1	false	true	refused	4	return false
+entry.lsrk	66	1	start>4294967295-count	false	refused	3	if start>4294967295-count:
+entry.lsrk	67	1	==	!=	refused	2	if h[78]==0: return vl_overflow(edit h:)
+entry.lsrk	67	1	h[78]==0	true	refused	2	if h[78]==0: return vl_overflow(edit h:)
+entry.lsrk	73	1	<	<=	refused	1	for i in 0..<count:
+entry.lsrk	77	1	false	true	refused	3	return false
+entry.lsrk	88	1	and	or	refused	3	if start>4294967295-count and h[78]==0: return vl_overflow(edit h:)
+entry.lsrk	90	1	end<=size and start<=end	true	refused	5	if end<=size and start<=end: return true
+entry.lsrk	90	1	and	or	refused	2	if end<=size and start<=end: return true
+entry.lsrk	95	1	end<start	false	refused	2	else if end<start:
+entry.lsrk	95	1	end<start	true	refused	4	else if end<start:
+entry.lsrk	99	1	false	true	refused	3	return false
+entry.lsrk	108	1	h[2]!=0	false	refused	3	if h[2]!=0: return 4294967295
+entry.lsrk	108	1	!=	==	refused	2	if h[2]!=0: return 4294967295
+entry.lsrk	113	1	action	true	refused	2	if action:
+entry.lsrk	121	1	!=	==	refused	3	if h[2]!=0: return 4294967295
+entry.lsrk	130	1	not vl_code(edit h:, size: t.len-h[63], row:)	false	refused	3	if not vl_code(edit h:, size: t.len-h[63], row:): return vl_panic(h:, edit d:)
+entry.lsrk	130	1	not vl_code(edit h:, size: t.len-h[63], row:)	true	refused	4	if not vl_code(edit h:, size: t.len-h[63], row:): return vl_panic(h:, edit d:)
+entry.lsrk	143	1	!=	==	refused	3	if kind!=0: return vl_text(h:, edit d:, pos: n, a: detail)
+entry.lsrk	162	1	not vl_load(t:, edit h:)	false	refused	3	if not vl_load(t:, edit h:): return 4294967295
+entry.lsrk	162	1	not vl_load(t:, edit h:)	true	refused	4	if not vl_load(t:, edit h:): return 4294967295
+entry.lsrk	163	1	h[64]==3	true	refused	3	if h[64]==3: return vl_arena(edit h:, edit d:)
+entry.lsrk	163	1	h[64]==3	false	refused	2	if h[64]==3: return vl_arena(edit h:, edit d:)
+entry.lsrk	163	1	==	!=	refused	2	if h[64]==3: return vl_arena(edit h:, edit d:)
+entry.lsrk	164	1	h[64]!=0	true	refused	3	if h[64]!=0:
+entry.lsrk	166	1	h[2]!=0	true	refused	3	if h[2]!=0: return 4294967295
+entry.lsrk	166	1	h[2]!=0	false	refused	2	if h[2]!=0: return 4294967295
+entry.lsrk	168	1	not vl_index(edit h:)	false	refused	4	if not vl_index(edit h:):
+entry.lsrk	169	1	h[2]!=0	true	refused	3	if h[2]!=0: return 4294967295
+entry.lsrk	173	1	<	<=	refused	0	for pass in 0..<2:
+entry.lsrk	176	1	==	!=	refused	3	if pass==1: table=h[72]
+entry.lsrk	184	1	h[19]!=0 or h[2]!=0	false	refused	2	if h[19]!=0 or h[2]!=0: return vl_panic(h:, edit d:)
+entry.lsrk	184	1	or	and	refused	5	if h[19]!=0 or h[2]!=0: return vl_panic(h:, edit d:)
+entry.lsrk	185	1	idx!=4294967295	false	refused	2	if idx!=4294967295:
+entry.lsrk	185	1	!=	==	refused	2	if idx!=4294967295:
+entry.lsrk	188	1	h[2]!=0 or n==4294967295	false	refused	2	if h[2]!=0 or n==4294967295: return 4294967295

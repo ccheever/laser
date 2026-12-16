@@ -1,0 +1,118 @@
+// One invocation owns its source after exclusive creation. A successful
+// product create adds a second loan. Replay completions up to the next
+// request. Failed creates never confer the right to remove that path.
+fn at_navigation_invocation(pid: u32, nanos: u64, edit d: Slice[u8], p: u32) -> u32:
+	facets fuel
+	let a=at_devices_put(edit d:, p:, s: b"navigation-late-scroll-")
+	let b=at_devices_decimal(edit d:, p: a, x: as_u64(pid))
+	let c=at_devices_put(edit d:, p: b, s: b"-")
+	return at_devices_decimal(edit d:, p: c, x: nanos)
+
+@export_abi
+pub fn at_navigation_fixture(pid: u32, nanos: u64, build,development: bool, replies,contract: Slice[u8], edit d: Slice[u8]) -> u32:
+	facets fuel
+	if not at_devices_arg(contract): return at_devices_bad
+	var step: u32=0
+	for i in 0..<replies.len:
+		if replies[i]>1: return at_devices_bad
+		let ok=replies[i]==1
+		if step==0:
+			if not ok: step=7
+			else: step=1
+		else if step==1:
+			if ok: step=2
+			else: step=6
+		else if step==2:
+			if ok and build: step=3
+			else: step=6
+		else if step==3:
+			if ok: step=4
+			else: step=6
+		else if step==4: step=5
+		else if step==5: step=6
+		else if step==6: step=7
+		else: return at_devices_bad
+	if step==7: return 0
+	var p: u32=0
+	if step==0 or step==3: p=at_devices_put(edit d:, p:, s: b"create\x00")
+	else if step==1: p=at_devices_put(edit d:, p:, s: b"copy\x00apps/apple-navigation/app.json\x00")
+	else if step==2: p=at_devices_put(edit d:, p:, s: b"write\x00")
+	else if step==4:
+		p=at_devices_put(edit d:, p:, s: b"build\x00")
+		p=at_navigation_invocation(pid:, nanos:, edit d:, p:)
+		if development: p=at_devices_put(edit d:, p:, s: b"\x00development\x00")
+		else: p=at_devices_put(edit d:, p:, s: b"\x00release\x00")
+	else: p=at_devices_put(edit d:, p:, s: b"remove\x00")
+	let product=step==3 or step==5
+	if product: p=at_devices_put(edit d:, p:, s: b"target/skelios/simulator-")
+	else: p=at_devices_put(edit d:, p:, s: b"target/")
+	p=at_navigation_invocation(pid:, nanos:, edit d:, p:)
+	if product:
+		if development: p=at_devices_put(edit d:, p:, s: b"-development")
+		else: p=at_devices_put(edit d:, p:, s: b"-release")
+	if step==1: p=at_devices_put(edit d:, p:, s: b"/app.json")
+	if step==2 or step==4: p=at_devices_put(edit d:, p:, s: b"/app.contract")
+	if step==2:
+		p=at_devices_put(edit d:, p:, s: b"\x00")
+		p=at_devices_put(edit d:, p:, s: contract)
+	return at_devices_put(edit d:, p:, s: b"\x00")
+
+// The six compile inputs share a literal navigation target followed by
+// its scroller. The last case opens the set of possible scroller names.
+@export_abi
+pub fn at_navigation_route(source: Slice[u8], slot: u32, edit d: Slice[u8]) -> u32:
+	facets fuel
+	if slot>=6 or not at_devices_arg(source): return at_devices_bad
+	let attr=b"navigationScroll=\x22body\x22"
+	let label=b"id=\x22body\x22"
+	let first=base_find(s: source, needle: attr, start: 0)
+	if first<0: return at_devices_bad
+	let start=as_u32(first)+attr.len
+	if base_find(s: source, needle: attr, start:)>=0: return at_devices_bad
+	let second=base_find(s: source, needle: label, start:)
+	if second<0: return at_devices_bad
+	let end=as_u32(second)+label.len
+	if base_find(s: source, needle: label, start: end)>=0: return at_devices_bad
+	var p=at_devices_put(edit d:, p: 0, s: source.take(as_u32(first)))
+	if slot==0 or slot==2: p=at_devices_put(edit d:, p:, s: attr)
+	else if slot==4: p=at_devices_put(edit d:, p:, s: b"navigationScroll=\x22results\x22")
+	else: p=at_devices_put(edit d:, p:, s: b"navigationScroll=\x22missing\x22")
+	p=at_devices_put(edit d:, p:, s: source.take(as_u32(second)).tail(start))
+	if slot<2: p=at_devices_put(edit d:, p:, s: label)
+	else if slot==5: p=at_devices_put(edit d:, p:, s: b"id=(generation == 0 ? \x22body\x22 : e.name)")
+	else: p=at_devices_put(edit d:, p:, s: b"id=(generation == 0 ? \x22body\x22 : \x22results\x22)")
+	p=at_devices_put(edit d:, p:, s: source.tail(end))
+	return at_devices_put(edit d:, p:, s: b"\x00")
+
+// The measurement provider lends the rounded reference in 1/64 points.
+// The adjacent smaller value has at most six fractional decimal digits.
+fn at_navigation_height(units: u32, edit d: Slice[u8], p: u32) -> u32:
+	facets fuel
+	var q=at_devices_decimal(edit d:, p:, x: as_u64(units/64))
+	var rest=units%64
+	if rest!=0: q=at_devices_put(edit d:, p: q, s: b".")
+	while rest!=0:
+		rest=rest*10
+		q=at_devices_decimal(edit d:, p: q, x: as_u64(rest/64))
+		rest=rest%64
+	return q
+
+@export_abi
+pub fn at_navigation_header(source: Slice[u8], reference,slot: u32, edit d: Slice[u8]) -> u32:
+	facets fuel
+	if reference==0 or slot>2 or not at_devices_arg(source): return at_devices_bad
+	let anchor=b"header "
+	let pos=base_find(s: source, needle: anchor, start: 0)
+	if pos<0: return at_devices_bad
+	let end=as_u32(pos)+anchor.len
+	var units=reference-1
+	if slot<2: units=slot*64
+	var p=at_devices_put(edit d:, p: 0, s: b"target/navigation-header-height-")
+	p=at_navigation_height(units:, edit d:, p:)
+	p=at_devices_put(edit d:, p:, s: b"\x00")
+	p=at_devices_put(edit d:, p:, s: source.take(end))
+	p=at_devices_put(edit d:, p:, s: b"height=")
+	p=at_navigation_height(units:, edit d:, p:)
+	p=at_devices_put(edit d:, p:, s: b" ")
+	p=at_devices_put(edit d:, p:, s: source.tail(end))
+	return at_devices_put(edit d:, p:, s: b"\x00")

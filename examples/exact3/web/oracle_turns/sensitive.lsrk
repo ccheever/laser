@@ -1,0 +1,104 @@
+from "plan_view.lsrk" import web_view_none, web_view_binding, web_view_literal
+// web/tests/support/routes.rs sensitive in K: which plan nodes carry a
+// password, or an autofill field for a credential, a payment or a one-time
+// code. It reads shared/plan_view.lsrk's tables: a node is 8 words (type
+// first, then binding span at 4 and 5), a binding 5 words (kind 0 is a
+// property), strings are (offset, length) pairs into the text bytes, and
+// binding code indexes the plan's code pool.
+
+// Node types and property ids from kernel/tables/schema.json.
+const WEB_TURNS_TEXT_INPUT: u32=5
+const WEB_TURNS_CONTROL: u32=8
+const WEB_TURNS_PROP_TYPE: u32=15
+const WEB_TURNS_PROP_AUTOCOMPLETE: u32=252
+
+// Rust's u8::is_ascii_whitespace: space, tab, line feed, form feed and
+// carriage return. Vertical tab is not whitespace.
+fn web_turns_blank(c: u8) -> bool:
+	facets no_gc
+	return c==32 or c==9 or c==10 or c==12 or c==13
+
+// s equals want (lowercase ASCII) when ASCII letters in s are lowered.
+fn web_turns_caseless(s, want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if s.len!=want.len: return false
+	for i in 0..<s.len:
+		var c=s[i]
+		if c>=65 and c<=90: c+=32
+		if c!=want[i]: return false
+	return true
+
+// One autocomplete token, lowercased, starts with "cc-" or names a
+// one-time, password, transaction or "off" field.
+fn web_turns_autofill_token(t: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if t.len>=3 and web_turns_caseless(s: t.take(3), want: b"cc-"): return true
+	if web_turns_caseless(s: t, want: b"off"): return true
+	if web_turns_caseless(s: t, want: b"one-time-code"): return true
+	if web_turns_caseless(s: t, want: b"current-password"): return true
+	if web_turns_caseless(s: t, want: b"new-password"): return true
+	if web_turns_caseless(s: t, want: b"transaction-currency"): return true
+	return web_turns_caseless(s: t, want: b"transaction-amount")
+
+// Any token of value, split on ASCII whitespace, is an autofill token.
+fn web_turns_autofill(value: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var start: u32=0
+	for i in 0..<value.len:
+		if web_turns_blank(c: value[i]):
+			if i>start and web_turns_autofill_token(t: value.tail(start).take(i-start)): return true
+			start=i+1
+	return value.len>start and web_turns_autofill_token(t: value.tail(start))
+
+// sensitive's `property` on node site's property id: 0 when the node has
+// no such property binding, 1 when its code is not exactly a string
+// literal, otherwise the test on the literal: a password type (test 0) or
+// autofill tokens (test 1). -2 when the literal names no plan string (the
+// Rust panics there).
+fn web_turns_property(nodes, bindings, strs: Slice[u32], code, text: Slice[u8], site, id, test: u32) -> i64:
+	facets no_gc, fuel
+	let b=web_view_binding(nodes:, bindings:, site:, kind: 0, id:)
+	if b==web_view_none(): return 0
+	let s=web_view_literal(bindings:, code:, b:)
+	if s==web_view_none(): return 1
+	if s>=strs.len/2: return -2
+	let off=strs[s*2]
+	let len=strs[s*2+1]
+	if off>text.len or len>text.len-off: return -2
+	let value=text.tail(off).take(len)
+	var hit=false
+	if test==0:
+		hit=web_turns_caseless(s: value, want: b"password")
+	else:
+		hit=web_turns_autofill(value:)
+	if hit: return 1
+	return 0
+
+// routes::sensitive for node site: 1 for a text input whose type is a
+// password, or a text input or control whose autocomplete names an
+// autofill field; a property whose value is not a string literal counts.
+// 0 otherwise. -2 when the Rust panics (a literal naming no plan string)
+// or site is not a node.
+@export_abi
+pub fn web_turns_sensitive(nodes, bindings, strs: Slice[u32], code, text: Slice[u8], site: u32) -> i64:
+	facets no_gc, fuel
+	if site>=nodes.len/8: return -2
+	let kind=nodes[site*8]
+	let input=kind==WEB_TURNS_TEXT_INPUT
+	if input:
+		let typed=web_turns_property(nodes:, bindings:, strs:, code:, text:, site:, id: WEB_TURNS_PROP_TYPE, test: 0)
+		if typed!=0: return typed
+	if input or kind==WEB_TURNS_CONTROL:
+		return web_turns_property(nodes:, bindings:, strs:, code:, text:, site:, id: WEB_TURNS_PROP_AUTOCOMPLETE, test: 1)
+	return 0
+
+// kept_controls' guard, plan.nodes.iter().any(sensitive): 1 at the first
+// sensitive node, 0 when none is, -2 when the Rust panics before a
+// sensitive node.
+@export_abi
+pub fn web_turns_any_sensitive(nodes, bindings, strs: Slice[u32], code, text: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	for n in 0..<nodes.len/8:
+		let s=web_turns_sensitive(nodes:, bindings:, strs:, code:, text:, site: n)
+		if s!=0: return s
+	return 0

@@ -37,19 +37,39 @@ int main(void){
                 yield f'CHECK(laser_cp_replay(h,BYTES({data}),{code},{n},{signature}ULL,(LaserSliceU32){{{pixels},4}},&ok));\n'
     yield 'return 0;}\n'
 
-def run(s):
-    os.environ['S']=str(s)
+def gradients():
+    # Match the canvas opcode and its operand count in the recorded bytes.
+    # Keep a whole session if any callback defines a gradient or a stop.
+    import replay
+    keys=[replay.bytes_k(op.to_bytes(4,'little')+n.to_bytes(4,'little'))[2:-1]
+          for op,n in [(30,5),(31,7),(32,6),(33,4)]]
+    cases=[t for t in replay.cases() if any(k in t for k in keys)]
+    assert all(any('test_cp_'+name+'()' in t for t in cases) for name in ('extra60','extra61'))
+    names='snapshot ramp_rounding zero_angle radial_sign publication revision snapshot_fit radial_zero axes coincident'.split()
+    blocks=re.split(r'(?=^pub fn test_cp_)',join('oracle/private oracle/edges'),flags=re.M)
+    selected=[b for b in blocks if any(b.startswith('pub fn test_cp_'+n+'()') for n in names)]
+    assert len(selected)==len(names)
+    return join(files+' oracle/replay')+'\n'.join(selected), cases
+
+def full():
     import limits, replay
     src=join(files+' oracle/replay oracle/limits oracle/private oracle/edges')+diagnostics()+''.join(growth())
     src+=inks(Path('oracle/solid.txt').read_text())
     src+=''.join(limits.replay())
-    src=src.replace('\nfn cp_replay(', '\n@export_abi\npub fn cp_replay(')
     tests=re.findall(r'pub fn (test_cp_\w+)\(\)',src)
     cases=replay.cases()
     names=tests+re.findall(r'pub fn (test_cp_\w+)\(\)', ''.join(cases))
     assert cases and tests and len(names)==len(set(names))==len(tests)+len(cases)
     for row in Path('oracle/mutations.tsv').read_text().splitlines():
         assert 'test_cp_'+row.split('\t')[1] in names,row
+    return src,cases
+
+def run(s):
+    os.environ['S']=str(s)
+    assert sys.argv[1:] in ([],['--gradient'])
+    src,cases=gradients() if sys.argv[1:] else full()
+    src=src.replace('\nfn cp_replay(', '\n@export_abi\npub fn cp_replay(')
+    tests=re.findall(r'pub fn (test_cp_\w+)\(\)',src)
     src+='\n@export_abi\npub fn cp_suite() -> u32:\n\tfacets no_gc, fuel\n'
     for i,name in enumerate(tests,1):
         src+=f'\tif not {name}(): return {i}\n'

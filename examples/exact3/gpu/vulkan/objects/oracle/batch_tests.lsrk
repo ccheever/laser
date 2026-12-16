@@ -10,6 +10,7 @@ pub fn test_gv_objects_ticket() -> bool:
 	facets fuel
 	var jobs: Arena[GvPreparedJob]=arena_new(0)
 	var tiny: Arena[GvPreparedJob]=arena_new(1)
+	var device=gv_objects_batch_context()
 	var dst: FixedArray[u64, 11]=fixed_new()
 	let job=gv_objects_job(5)
 	if gv_objects_deal(edit jobs: tiny, job:)!=3: return false
@@ -18,7 +19,50 @@ pub fn test_gv_objects_ticket() -> bool:
 	if gv_objects_return(edit jobs:, ticket: 5, made: 7, result: 0): return false
 	if not gv_objects_return(edit jobs:, ticket: job.ticket, made: 19, result: 0): return false
 	if gv_objects_return(edit jobs:, ticket: job.ticket, made: 0, result: -4): return false
-	if gv_objects_batch(jobs:, edit q: dst.as_mut_slice().take_mut(8))!=3: return false
-	if gv_objects_batch(jobs:, edit q: dst.as_mut_slice().take_mut(10))!=3: return false
-	if gv_objects_batch(jobs:, edit q: dst.as_mut_slice())!=0: return false
+	if gv_objects_batch(jobs:, edit device:, edit q: dst.as_mut_slice().take_mut(8))!=3: return false
+	if gv_objects_batch(jobs:, edit device:, edit q: dst.as_mut_slice().take_mut(10))!=3: return false
+	if gv_objects_batch(jobs:, edit device:, edit q: dst.as_mut_slice())!=0: return false
 	return dst[10]==19 and dst[8]==0
+
+pub fn test_gv_objects_waiting_turn() -> bool:
+	facets fuel
+	var turns: Arena[GvCompileTurn]=arena_new(0)
+	var tiny: Arena[GvCompileTurn]=arena_new(1)
+	var jobs: Arena[GvPreparedJob]=arena_new(0)
+	let a=gv_objects_job(0)
+	let b=gv_objects_job(1)
+	var first=gv_objects_test_turn(ticket: a.ticket, turn: 1)
+	first.fault=-4
+	let second=gv_objects_test_turn(ticket: b.ticket, turn: 2)
+	var invalid=second
+	invalid.turn=3
+	if gv_objects_schedule(edit jobs:, edit turns:, job: b, turn: invalid)!=4: return false
+	invalid=first
+	invalid.batch=2
+	if gv_objects_schedule(edit jobs:, edit turns: tiny, job: a, turn: first)!=3 or jobs.len!=0: return false
+	if gv_objects_schedule(edit jobs:, edit turns:, job: a, turn: second)!=4: return false
+	if gv_objects_schedule(edit jobs:, edit turns:, job: a, turn: first)!=0: return false
+	if gv_objects_schedule(edit jobs:, edit turns:, job: a, turn: invalid)!=4: return false
+	if gv_objects_schedule(edit jobs:, edit turns:, job: a, turn: first)!=4: return false
+	if gv_objects_schedule(edit jobs:, edit turns:, job: b, turn: second)!=0: return false
+	var back=false
+	if gv_objects_complete(edit jobs:, turns:, batch: 2, ticket: b.ticket, made: 7, result: 0, edit first_back: back)!=4: return false
+	if gv_objects_complete(edit jobs:, turns:, batch: 1, ticket: b.ticket, made: 7, result: 0, edit first_back: back)!=1 or back: return false
+	if gv_objects_complete(edit jobs:, turns:, batch: 1, ticket: a.ticket, made: 0, result: 0, edit first_back: back)!=0 or not back: return false
+	if gv_objects_complete(edit jobs:, turns:, batch: 1, ticket: a.ticket, made: 7, result: 0, edit first_back: back)!=4: return false
+	if gv_objects_complete(edit jobs:, turns:, batch: 1, ticket: b.ticket, made: 7, result: 0, edit first_back: back)!=0: return false
+	var device=gv_objects_batch_context()
+	var q: FixedArray[u64,13]=fixed_new()
+	if gv_objects_batch(jobs:, edit device:, edit q: q.as_mut_slice())!=2: return false
+	return device.lost==1 and q[8]==1 and q[7]==4294967292 and q[12]==7
+
+pub fn test_gv_objects_unfinished_result() -> bool:
+	facets fuel
+	var device=gv_objects_batch_context()
+	var jobs: Arena[GvPreparedJob]=arena_new(0)
+	var job=gv_objects_job(1)
+	job.result=-4
+	if gv_objects_deal(edit jobs:, job:)!=0: return false
+	var q: FixedArray[u64,11]=fixed_new()
+	if gv_objects_batch(jobs:, edit device:, edit q: q.as_mut_slice())!=2: return false
+	return q[7]==4294967296 and q[8]==0 and device.lost==0

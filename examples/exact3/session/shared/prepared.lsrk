@@ -1,0 +1,30 @@
+from "types.lsrk" import SesAppPlan
+
+// One owner per launch directory. All three handles transfer together.
+// Data points to Unix path bytes, never to a display string. An epoch
+// identifies the preparing operation, even across a startup retry.
+pub record SesPreparedCollection:
+	epoch: u64
+	compiled: u32
+	app_id: u32
+	data: u32
+	default_path: bool
+	authored: bool
+
+fn ses_prepared_empty() -> SesPreparedCollection:
+	return SesPreparedCollection(epoch: 0,compiled: 0,app_id: 0,data: 0,default_path: false,authored: false)
+
+pub fn ses_prepared_publish(edit owner: Arena[SesPreparedCollection], row: SesPreparedCollection) -> SesAppPlan:
+	let empty=SesAppPlan(tag: 1,plan: 0,source_map: 0)
+	if row.compiled==0 or row.app_id==0 or row.data==0: return empty
+	if not owner.push(row): return empty
+	return SesAppPlan(tag: 1,plan: owner.len,source_map: 0)
+
+// The caller moves the result into the engine factory on startup or
+// releases its three handles on cancellation. A second take is empty.
+pub fn ses_prepared_take(edit owner: Arena[SesPreparedCollection], plan: SesAppPlan, epoch: u64) -> SesPreparedCollection:
+	if plan.tag!=1 or plan.plan==0 or plan.source_map!=0 or plan.plan>owner.len: return ses_prepared_empty()
+	let row=owner.at(plan.plan-1)
+	if row.epoch!=epoch or row.compiled==0: return ses_prepared_empty()
+	owner[plan.plan-1]=ses_prepared_empty()
+	return row

@@ -59,7 +59,9 @@ impl<'de, const KIND: u32> Deserialize<'de> for Key<KIND> {
                 Ok(Key(i))
             }
             fn visit_bytes<E: serde::de::Error>(self, s: &[u8]) -> Result<Key<N>, E> {
-                let id = if N == 13 {
+                let id = if s.len() > u32::MAX as usize {
+                    u32::MAX
+                } else if N == 13 {
                     k::doc_protection_tag(s).unwrap()
                 } else {
                     k::doc_key(N, s).unwrap()
@@ -276,8 +278,8 @@ pub enum MultipartPart {
     },
 }
 
-use std::sync::OnceLock;
 use DocumentsError::*;
+use std::sync::OnceLock;
 fn capacity() -> DocumentsError {
     Io("document storage exceeds K capacity".into())
 }
@@ -347,7 +349,72 @@ pub fn atomic_write_synced(target: &Path, bytes: &[u8]) -> Result<(), DocumentsE
     }
 }
 
+// Read a wide file in bounded windows. If even the compact
+// payload is large, use the generic field visitor with one typed row per
+// projection. K still selects fields, checks the segmented digest and
+// maps the sorted, last-wins index back to input ordinals.
+const PART: usize = 64 * 1024;
+const COMPACT: usize = 16 * 1024 * 1024;
+
+struct PersistedManifest {
+    version: u32,
+    next_number: u64,
+    entries: Vec<KeptDocumentEntry>,
+    sha256: String,
+}
+plain!(5,PersistedManifest,0=>version,1=>next_number,2=>entries,3=>sha256);
+
+struct HashWriter([u32; 26]);
+impl Write for HashWriter {
+    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+        for piece in bytes.chunks(PART) {
+            assert!(k::doc_hash_part(&mut self.0, piece).unwrap());
+        }
+        Ok(bytes.len())
+    }
+    fn flush(&mut self) -> io::Result<()> {
+        Ok(())
+    }
+}
+
+fn digest(
+    next: u64,
+    entries: impl Serialize,
+    version: u32,
+    supplied: &[u8],
+) -> Result<(bool, String), DocumentsError> {
+    let mut output = HashWriter([0; 26]);
+    assert!(k::doc_hash_begin(next, &mut output.0).unwrap());
+    let mut writer = io::BufWriter::with_capacity(PART, &mut output);
+    serde_json::to_writer(&mut writer, &entries).map_err(|e| Io(e.to_string()))?;
+    writer.flush().map_err(io_error)?;
+    drop(writer);
+    let mut hex = [0; 64];
+    // One extra byte suffices to distinguish every overlong digest.
+    let ok = k::doc_hash_end(
+        &mut output.0,
+        version,
+        &supplied[..supplied.len().min(65)],
+        &mut hex,
+    )
+    .unwrap();
+    Ok((ok, string(&hex)))
+}
+
+struct Snapshot<'a> {
+    next: u64,
+    entries: Vec<&'a KeptDocumentEntry>,
+    sha256: String,
+}
+impl Serialize for Snapshot<'_> {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut dst = s.serialize_struct("PersistedManifest", k::doc_arity(5).unwrap() as usize)?;
+        send!(dst,5,0=>&1u32,1=>&self.next,2=>&self.entries,3=>&self.sha256)
+    }
+}
+
 pub struct CrossPlatformKeptStore {
+    paged: bool,
     path: PathBuf,
     index: Vec<u64>,
     blob: Vec<u8>,
@@ -358,7 +425,13 @@ impl CrossPlatformKeptStore {
         let path = path.as_ref().to_path_buf();
         let exists = path.exists();
         let raw = if exists {
-            fs::read(&path).map_err(io_error)?
+            let mut file = File::open(&path).map_err(io_error)?;
+            if file.metadata().map_err(io_error)?.len() > COMPACT as u64 {
+                return Self::from_parts(path, file, PART, COMPACT);
+            }
+            let mut raw = Vec::new();
+            file.read_to_end(&mut raw).map_err(io_error)?;
+            raw
         } else {
             vec![]
         };
@@ -366,7 +439,92 @@ impl CrossPlatformKeptStore {
         Self::from_bytes(path, exists, &raw)
     }
     fn from_bytes(path: PathBuf, exists: bool, raw: &[u8]) -> Result<Self, DocumentsError> {
-        let size = u32::try_from(raw.len()).map_err(|_| capacity())?;
+        if raw.len() > COMPACT {
+            return Self::from_parts(path, io::Cursor::new(raw), PART, COMPACT);
+        }
+        Self::from_compact(path, exists, raw)
+    }
+
+    fn from_parts(
+        path: PathBuf,
+        mut input: impl Read + io::Seek,
+        width: usize,
+        limit: usize,
+    ) -> Result<Self, DocumentsError> {
+        let mut compact = Vec::new();
+        let mut buf = vec![0; width];
+        let mut dst = vec![0; width];
+        let mut state = [0];
+        loop {
+            let size = match input.read(&mut buf) {
+                Ok(0) => {
+                    if let Ok(store) = Self::from_compact(path.clone(), true, &compact) {
+                        return Ok(store);
+                    }
+                    // Recover diagnostics against the original bytes.
+                    break;
+                }
+                Ok(n) => n,
+                Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
+                Err(e) => return Err(io_error(e)),
+            };
+            let n = k::doc_manifest_part(&mut state, &buf[..size], &mut dst).unwrap();
+            assert_ne!(n, u32::MAX);
+            if compact.len() + n as usize > limit {
+                break;
+            }
+            compact.extend_from_slice(&dst[..n as usize]);
+        }
+        input.rewind().map_err(io_error)?;
+        // serde_json's reader counts a peeked byte in some errors.
+        // Use the original slice token positions on this second pass.
+        let mut raw = Vec::new();
+        input.read_to_end(&mut raw).map_err(io_error)?;
+        Self::from_pages(path, &raw)
+    }
+
+    fn from_pages(path: PathBuf, raw: &[u8]) -> Result<Self, DocumentsError> {
+        let m: PersistedManifest = serde_json::from_slice(raw).map_err(|e| Io(e.to_string()))?;
+        if !digest(m.next_number, &m.entries, m.version, m.sha256.as_bytes())?.0 {
+            return Err(Io("kept document manifest checksum mismatch".into()));
+        }
+        let keys: Vec<_> = m.entries.iter().map(|row| row.doc_number).collect();
+        let mut index = vec![0; keys.len() * 2 + 3];
+        if !k::doc_pages(m.next_number, &keys, &mut index).map_err(|_| capacity())? {
+            return Err(capacity());
+        }
+        let mut source: Vec<_> = m.entries.into_iter().map(Some).collect();
+        let views = (0..k::doc_count(&index).unwrap())
+            .map(|i| {
+                let ordinal = k::doc_at(&index, i).unwrap();
+                OnceLock::from(source[ordinal as usize - 1].take().unwrap())
+            })
+            .collect();
+        Ok(Self {
+            path,
+            index,
+            views,
+            blob: vec![0; 128],
+            paged: true,
+        })
+    }
+
+    fn save_pages(&self) -> Result<(), DocumentsError> {
+        let next = self.index[0];
+        let entries: Vec<_> = self.views.iter().map(|row| row.get().unwrap()).collect();
+        let (_, sha256) = digest(next, &entries, 1, &[])?;
+        let bytes = serde_json::to_vec(&Snapshot {
+            next,
+            entries,
+            sha256,
+        })
+        .map_err(|e| Io(e.to_string()))?;
+        atomic_write_synced(&self.path, &bytes)
+    }
+
+    fn from_compact(path: PathBuf, exists: bool, raw: &[u8]) -> Result<Self, DocumentsError> {
+        debug_assert!(raw.len() <= COMPACT);
+        let size = raw.len() as u32;
         let mut index = vec![0; raw.len() / 16 + 5];
         let mut blob = vec![0; size.saturating_mul(2).saturating_add(128) as usize];
         let mut text = vec![0; raw.len()];
@@ -393,6 +551,7 @@ impl CrossPlatformKeptStore {
             .map(|_| OnceLock::new())
             .collect();
         Ok(Self {
+            paged: false,
             path,
             index,
             blob,
@@ -466,8 +625,9 @@ impl CrossPlatformKeptStore {
         let size = u32::try_from(display_name.len() + 32).map_err(|_| capacity())?;
         u32::try_from(id.len()).map_err(|_| capacity())?;
         let mut url = vec![0; size as usize];
+        let mut wrap = false;
         let n = loop {
-            let result = k::doc_keep(
+            let result = k::doc_keep_mode(
                 &mut self.index,
                 &mut self.blob,
                 display_name.as_bytes(),
@@ -477,6 +637,8 @@ impl CrossPlatformKeptStore {
                 b,
                 id.as_bytes(),
                 &mut url,
+                wrap,
+                self.paged,
             )
             .unwrap();
             match result >> 32 {
@@ -492,7 +654,12 @@ impl CrossPlatformKeptStore {
                     grow(&mut self.index)?;
                     grow(&mut self.blob)?;
                 }
-                5 => panic!("attempt to add with overflow"),
+                5 => {
+                    // K requests the caller's actual integer overflow semantics
+                    // after validation and before publishing any mutation.
+                    std::hint::black_box(self.index[0] + 1);
+                    wrap = true;
+                }
                 _ => unreachable!(),
             }
         };
@@ -502,6 +669,13 @@ impl CrossPlatformKeptStore {
             0 => self.views[slot] = OnceLock::new(),
             1 => self.views.insert(slot, OnceLock::new()),
             _ => unreachable!(),
+        }
+        if self.paged {
+            // Materialize the one changed projection before reusing
+            // the per-entry scratch blob on the next insertion.
+            self.get(self.index[0].wrapping_sub(1)).unwrap();
+            self.save_pages()?;
+            return Ok(string(&url[..n]));
         }
         // Retry serialization only. The successful insertion is already live.
         let mut bytes = vec![0; self.blob.len().saturating_add(160).min(u32::MAX as usize)];

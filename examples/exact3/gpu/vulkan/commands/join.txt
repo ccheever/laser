@@ -12,3 +12,6 @@ image.lsrk
 scopes.lsrk
 frame.lsrk
 lease.lsrk
+copies.lsrk
+dispatch.lsrk
+views.lsrk

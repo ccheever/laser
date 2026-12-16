@@ -74,7 +74,7 @@ else:
     assert [row.split()[0] for row in lens_wasm] == ["release","debug"]
     assert all(int(n)>0 for row in lens_wasm for n in row.split()[1:])
 owners = {}
-for name in ("layer","snapshot","scene","directory","pending"):
+for name in ("layer","snapshot","scene","directory","pending","reading"):
     run = Path("layers",name+".tests").read_text()
     match = re.search(r"(\d+)/(\d+) passed", run)
     assert match and match[1] == match[2] and int(match[1]) > 0
@@ -84,6 +84,17 @@ for name in ("layer","snapshot","scene","directory","pending"):
     owners[name] = dict(native_sanitized_pilot=count, wasm32=count,
                         archive_sha256=hashlib.sha256(Path("lib"+name+".a").read_bytes()).hexdigest(),
                         source_sha256=hashlib.sha256(Path(name+".lsrk").read_bytes()).hexdigest())
+providers = {}
+for name in ("rigslot","anchorkey","pieces","overlayroot","scopeloans"):
+    path = Path("providers")
+    match = re.search(r"(\d+)/(\d+) passed", (path/(name+".tests")).read_text())
+    assert match and match[1] == match[2] and int(match[1]) > 0
+    count = int(match[1])
+    run = (path/(name+".run")).read_text().splitlines()
+    assert run[0] == f"{name} Wasm passed {count} imported tests"
+    n = len((root.parent/"oracle/base"/(name+".txt")).read_text().split())
+    assert run[1] == f"Wasm matched {n} Rust {name} observations"
+    providers[name] = dict(native_sanitized_pilot=count, wasm32=count, rust_observations=n)
 turns = Path("turns.rust").read_bytes()
 assert turns == Path("turns.k").read_bytes() and len(turns.splitlines()) >= 1024
 rustc = subprocess.check_output(["rustc", "--version"], text=True).strip()
@@ -92,7 +103,7 @@ count, *operations = Path("generated.log").read_text().split()
 assert int(count) >= 1_000_000
 assert operations == ["anchor_store", "anchor_find", "same_save", "ordered_instance", "ordered_ordinal", "proof_row", "look_name",
                       "page_store", "page_find", "extent", "pixels", "lens", "live_project"]
-contract = [row.split() for row in (root/"oracle/adapter/sites.tsv").read_text().splitlines()]
+contract = [row.split() for source in ("sites.tsv","shared.tsv") for row in (root/"oracle/adapter"/source).read_text().splitlines()]
 entries = Path("entry-names").read_text().splitlines()
 observed = Path("observed-sites").read_text().splitlines()
 assert entries == [name for path, name, count in contract]
@@ -137,7 +148,7 @@ data = dict(
                imports=dict(native_sanitized_pilot=int(graph_result[1]),
                             wasm32=Path("graph/wasm.log").read_text().strip(),
                             source_sha256=hashlib.sha256(Path("graph/anchors.lsrk").read_bytes()).hexdigest())),
-    rung3=dict(owners=owners, lens_wasm=lens_wasm, generated_frames=len(turns.splitlines()),
+    rung3=dict(owners=owners, providers=providers, lens_wasm=lens_wasm, generated_frames=len(turns.splitlines()),
                frames_sha256=hashlib.sha256(turns).hexdigest(),
                core=cargo("exact-game-core"), dependent=cargo("exact-game-camera"),
                cases_by_module=case_counts(),

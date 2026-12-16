@@ -1,0 +1,38 @@
+from "shared.lsrk" import TePreparation, TeStatus
+
+// A job has a single in-flight poll. The host owns the pin and supplies
+// its result before the next charge. No job can publish after cancellation.
+@export_abi
+pub fn te_preparation_step(edit job: TePreparation, event, remaining, spent: u32) -> TeStatus:
+	var status=TeStatus(tag: 3, detail: 0xffffffff, written: 0, remaining:)
+	if job.phase>=3: return status
+	if event==4:
+		job.phase=5
+		status.tag=4
+		status.detail=job.inputs
+		return status
+	if event==0:
+		if job.phase==1: return status
+		status.detail=spent
+		if remaining==0:
+			status.tag=1
+			return status
+		job.phase=1
+		status.remaining=remaining-1
+		if spent<0xffffffff: status.detail=spent+1
+		status.tag=2
+		return status
+	if job.phase!=1: return status
+	if event==1:
+		job.phase=2
+		status.tag=1
+		status.detail=job.scratch
+	else if event==2:
+		job.phase=3
+		status.tag=0
+		status.detail=job.scratch
+		status.written=1
+	else if event==3:
+		job.phase=4
+		status.detail=job.inputs
+	return status

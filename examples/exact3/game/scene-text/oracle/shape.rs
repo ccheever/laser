@@ -270,3 +270,60 @@ pub fn types() {
         }
     }
 }
+
+// Compare the original hint and enclosing block formatters with the
+// ABI used to render the same rows. No JSON normalization is involved.
+pub fn meta(save: bool) {
+    let mut seed = 0x543f8db;
+    let mut d = Description {
+        format: 2, hz: 60, chance: 0, lists: vec![], columns: vec![],
+        tools: vec![], nodes: vec![Node::Leaf(1)], assets: vec![],
+    };
+    let labels = ["", "brush", "a\"b", "\\", "\n", "\0", "中", "🪐", "\u{7f}", "\u{85}"];
+    let edges = [0., -0., 1.25, -0.1, 1e-7, 1e17, f64::MAX, f64::MIN_POSITIVE,
+                 f64::from_bits(1), f64::NEG_INFINITY, f64::INFINITY, f64::NAN];
+    let mut dst = [0; 2048];
+    let mut total = 0;
+    for i in 0..if save { 160 } else { 1_000_000 } {
+        let [group, kind, ty, key, file] = std::array::from_fn(|_| labels[random(&mut seed) % labels.len()]);
+        let [low, high, increment] = std::array::from_fn(|_| {
+            let v = random(&mut seed);
+            if i%5==4 { f64::from_bits(v as u64) } else { edges[v%edges.len()] }
+        });
+        let flags = i%8;
+        let extent = (flags&1!=0).then_some([low,high]);
+        let step = (flags&2!=0).then_some(increment);
+        d.nodes.push(Node::Hint { node: 0, extent, step, group: group.into(), kind: kind.into() });
+        let expected = hints(&View{description:&d},1);
+        d.nodes.pop();
+        let bits = [low,high,increment].map(f64::to_bits);
+        let n = k::st_hints(extent.is_some(),step.is_some(),bits[0],bits[1],bits[2],
+            group.as_bytes(),kind.as_bytes(),&mut dst).unwrap();
+        assert_eq!(std::str::from_utf8(&dst[..n as usize]).unwrap(),expected,
+                   "i={i} {bits:?} {group:?} {kind:?}");
+        let names = flags&4!=0;
+        let labels = [ty,key,file];
+        let mut pool = vec![];
+        let ends = labels.map(|s| {
+            pool.extend_from_slice(s.as_bytes());
+            pool.len() as u32
+        });
+        let joined = if names { labels.map(q).join(",") } else { labels.join(",") };
+        let n = k::st_fragments(&pool,&ends,names,&mut dst).unwrap();
+        assert_eq!(&dst[..n as usize],joined.as_bytes(),"i={i} {labels:?}");
+        let full = block(ty,key,file,&joined);
+        let n = k::st_describe(ty.as_bytes(),key.as_bytes(),file.as_bytes(),joined.as_bytes(),&mut dst).unwrap();
+        assert_eq!(&dst[..n as usize],full.as_bytes(),"i={i} {labels:?}");
+        if save {
+            let mut row = vec![flags as u8];
+            for x in bits { row.extend(x.to_le_bytes()); }
+            for s in [group.as_bytes(),kind.as_bytes()] { field(&mut row,s); }
+            for end in ends { row.extend(end.to_le_bytes()); }
+            row.extend(pool);
+            for s in [expected,joined,full] { field(&mut row,s.as_bytes()); }
+            send(row);
+        }
+        total += 1;
+    }
+    if !save { println!("{total}"); }
+}

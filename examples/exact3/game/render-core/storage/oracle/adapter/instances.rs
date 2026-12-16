@@ -9,36 +9,33 @@ fn token(r: PoseRange) -> k::RcPoseRange {
 }
 impl Instances {
     pub fn acquire(&mut self, key: &(Scope, Owner)) -> u32 {
-        let pos = self.slots.locate(key);
-        if pos.found {
-            let id = self.slots.id(&pos);
-            let r = &mut self.slots.rows[id as usize - 1];
-            let next = k::rc_pose_use(r.slot, r.users, true).unwrap();
-            assert_ne!(next, u64::MAX);
-            r.users = (next >> 32) as u32;
-            return next as u32;
+        let (digest, at, id) = self.slots.locate(key);
+        if id != 0 {
+            return self.slots.change(at, id, true) as u32;
         }
         let slot = k::rc_instance_slot(self.runs.single(), self.collide).unwrap();
         assert_ne!(slot, u32::MAX);
-        self.slots.bind(pos, key, slot);
+        self.slots.bind(digest, at, key, slot);
         self.data.fresh.update_run(slot, 1, true);
         slot
     }
     pub fn slot(&self, key: &(Scope, Owner)) -> Option<u32> {
-        let pos = self.slots.locate(key);
-        pos.found
-            .then(|| self.slots.rows[self.slots.id(&pos) as usize - 1].slot)
+        let (_, _, id) = self.slots.locate(key);
+        (id != 0).then(|| self.slots.rows[id as usize - 1].slot)
     }
     pub fn taken(&mut self) -> Vec<(Scope, Owner)> {
         self.slots.taken()
     }
     pub fn release(&mut self, key: &(Scope, Owner)) {
-        let pos = self.slots.locate(key);
-        if pos.found {
-            if let Some(slot) = self.slots.release(pos) {
-                self.runs.give(slot & !INSTANCE, 1);
-                self.data.dropped(slot..slot + 1);
-            }
+        let (_, at, id) = self.slots.locate(key);
+        if id == 0 {
+            return;
+        }
+        let result = self.slots.change(at, id, false);
+        if result >> 32 != 0 {
+            let slot = result as u32;
+            self.runs.give(slot & !INSTANCE, 1);
+            self.data.dropped(slot..slot + 1);
         }
     }
     pub fn take_run(&mut self, len: u32, owner: u32, renderer: u64) -> PoseRange {
@@ -58,17 +55,14 @@ impl Instances {
             owner: grant.owner,
             renderer: grant.renderer,
         };
-        self.held.set(grant.first, (grant, Users::new()));
+        self.held.change(&grant, true);
         range
     }
     pub fn named(&mut self, range: PoseRange) -> Option<&mut Users> {
-        let held = self.held.get_mut(range.first)?;
-        k::rc_pose_named(&held.0, &token(range))
-            .unwrap()
-            .then_some(&mut held.1)
+        self.held.named(&token(range))
     }
     pub fn give_run(&mut self, range: PoseRange) {
-        self.held.erase(range.first);
+        self.held.change(&token(range), false);
         self.runs.give(range.first & !INSTANCE, range.len);
         self.data.dropped(range.first..range.first + range.len);
     }

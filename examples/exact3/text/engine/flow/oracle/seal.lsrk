@@ -18,3 +18,24 @@ pub fn test_te_seal_crossed_sources() -> bool:
 	var next: Arena[TeFlowSlot]=arena_new(0)
 	if te_flow_seal(rows:, j:, edit cells: next, edit columns: tiny): return false
 	return tiny.len==0
+
+fn te_mapped_byte_check(limit: u32) -> bool:
+	facets no_gc, fuel
+	var rows: Arena[TeFlowRaw]=arena_new(0)
+	var j=te_flow_new(3)
+	let cell=TeFlowRaw(cp: 32, tag: 0, lo: 100, hi: 3, style: 2, mode: 0, item: 2, byte: 0)
+	if not rows.push(cell): return false
+	j.written=1
+	j.phase=10
+	var cells: Arena[TeFlowSlot]=arena_new(0)
+	var columns: Arena[TeCellColumn]=arena_new(0)
+	j.bytes=limit
+	let ok=te_flow_seal(rows:, j:, edit cells:, edit columns:)
+	if ok!=(limit>0 and limit<=4): return false
+	return columns.len==as_u32(ok)
+
+pub fn test_te_seal_mapped_byte_checks() -> bool:
+	facets no_gc, fuel
+	for limit in 0..<6:
+		if not te_mapped_byte_check(limit): return false
+	return true

@@ -63,3 +63,41 @@ pub fn web_resource_hook_error(reason: u32, edit dst: Slice[u8]) -> i64:
 	if reason==7: return web_events_hook_error(anchor: b"function each(", edit dst:)
 	if reason==8: return web_events_hook_error(anchor: WEB_RESOURCES_SITE, edit dst:)
 	return -3
+
+// A non-final window leaves a possible partial anchor for the next call.
+// state holds consumed input bytes and whether this pass has seen a hit.
+// A final window commits only on exactly one non-overlapping hit.
+fn web_resources_window(source, anchor, replacement: Slice[u8], reason: i64, last: u8, edit state: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var pos: u32=0
+	var i: u32=0
+	var found=state[1]
+	while i<source.len:
+		if source.len-i<anchor.len and last==0: break
+		if source.len-i>=anchor.len and source.eq_at(i,anchor):
+			if found!=0: return reason
+			if not web_resources_put(edit dst:, edit pos:, s: replacement): return -1
+			i+=anchor.len
+			found=1
+		else:
+			if pos==dst.len: return -1
+			dst[pos]=source[i]
+			pos+=1
+			i+=1
+	if last==1 and found==0: return reason
+	if last==0 and i==0: return -3
+	state[0]=i
+	state[1]=found
+	return as_i64(pos)
+
+@export_abi
+pub fn web_resource_each_part(source: Slice[u8], flat, scoped, phase, last: u8, edit state: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if state.len<2 or state[1]>1 or flat>1 or scoped>1 or phase>4 or last>1: return -3
+	if phase<3 and flat==0 or phase>=3 and scoped==0: return -9
+	if phase==0: return web_resources_window(source:, anchor: b"rows,key,emit)", replacement: b"rows,key,emit,site)", reason: -4, last:, edit state:, edit dst:)
+	if phase==1: return web_resources_window(source:, anchor: b"key(v)", replacement: b"key(v,site)", reason: -5, last:, edit state:, edit dst:)
+	if phase==2: return web_resources_window(source:, anchor: WEB_RESOURCES_EMIT, replacement: WEB_RESOURCES_SITE, reason: -6, last:, edit state:, edit dst:)
+	if phase==3: return web_resources_window(source:, anchor: b"function each(", replacement: b"const $ids=[];function each(", reason: -7, last:, edit state:, edit dst:)
+	if flat==1: return web_resources_window(source:, anchor: WEB_RESOURCES_SITE, replacement: b"$ids.push(id+':'+ordinal);try{return emit(v,id+':'+ordinal,site);}finally{$ids.pop();}", reason: -8, last:, edit state:, edit dst:)
+	return web_resources_window(source:, anchor: WEB_RESOURCES_EMIT, replacement: b"$ids.push(id+':'+ordinal);try{return emit(v,id+':'+ordinal);}finally{$ids.pop();}", reason: -6, last:, edit state:, edit dst:)

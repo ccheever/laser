@@ -1,0 +1,21 @@
+file	line	class	was	became	result	seconds	source
+ed25519.lsrk	18	1	>	>=	SURVIVED	24	ge=rem[j]>order[j]
+ed25519.lsrk	55	1	false	true	refused	25	if not trust_fe_equal(f:,a: 285,b: 300): return false
+ed25519.lsrk	55	1	not trust_fe_equal(f:,a: 285,b: 300)	false	refused	23	if not trust_fe_equal(f:,a: 285,b: 300): return false
+ed25519.lsrk	57	3	225	224	SURVIVED	22	let _=trust_sub(edit f:,r: 120,a: 225,b: 120)
+ed25519.lsrk	63	1	or	and	refused	25	if key.len!=32 or sig.len!=64: return false
+ed25519.lsrk	63	1	false	true	refused	25	if key.len!=32 or sig.len!=64: return false
+ed25519.lsrk	63	1	key.len!=32 or sig.len!=64	false	refused	25	if key.len!=32 or sig.len!=64: return false
+ed25519.lsrk	64	1	false	true	SURVIVED	28	if not trust_scalar(data: sig,start: 32,n: 256,edit rem: scalar): return false
+ed25519.lsrk	95	3	64	65	SURVIVED	21	var digest: FixedArray[u8,64]=fixed_new()
+ed25519.lsrk	105	1	or	and	refused	25	if key.len!=32 or sig.len!=64 or state.len!=8: return false
+ed25519.lsrk	105	1	or	and	refused	23	if key.len!=32 or sig.len!=64 or state.len!=8: return false
+ed25519.lsrk	105	1	false	true	refused	27	if key.len!=32 or sig.len!=64 or state.len!=8: return false
+ed25519.lsrk	105	1	key.len!=32 or sig.len!=64 or state.len!=8	false	refused	21	if key.len!=32 or sig.len!=64 or state.len!=8: return false
+ed25519.lsrk	108	3	127	126	refused	22	if not last and ((as_u64(data.len)+64)&127)!=0: return false
+ed25519.lsrk	114	3	0	1	refused	22	let _=crypto_sha512_part(edit h:,prefix: prefix.as_slice(),data:,before: 0,last:)
+ed25519.lsrk	116	3	127	126	refused	22	if ((before+64)&127)!=0: return false
+ed25519.lsrk	117	3	127	126	refused	19	if not last and (data.len&127)!=0: return false
+ed25519.lsrk	135	1	false	true	refused	26	if not trust_ed25519_prep(key:,sig:,edit scalar:,edit f:): return false
+ed25519.lsrk	136	1	false	true	refused	24	if not trust_ed25519_hash_run(key:,sig:,data:,edit state:,before:,last: true): return false
+ed25519.lsrk	137	3	64	65	SURVIVED	19	var digest: FixedArray[u8,64]=fixed_new()

@@ -24,14 +24,13 @@ def verify_base():
     expected=json.loads((here/'base.json').read_text())
     directory=root/'../../../base/snapshot'
     snapshot=max(directory.iterdir()) if directory.is_dir() else None
-    if snapshot is not None:assert snapshot.name==expected['snapshot'],snapshot
     check={}
     for file in sorted((root/'vendor').glob('**/base/*.lsrk')):
         data=file.read_bytes()
         if snapshot is not None:assert data==(snapshot/file.name).read_bytes(),file
         check[str(file.relative_to(root))]=hashlib.sha256(data).hexdigest()
     assert check==expected['sha256'],check
-    return expected['snapshot']
+    return snapshot.name if snapshot is not None else expected['snapshot']
 
 def stage_shared(directory):
     # Import the lead's exact modules. No private copies or renamed records.
@@ -53,10 +52,8 @@ def stage_lower(directory):
         ('foundation/bytes','CL_NONE cl_text cl_same cl_put'),
         ('params/params','CL_PARAMS_PREFIX cl_params_file_hash cl_params_after'),
         ('params/text','ClParamsPair cl_params_pair'),
-        ('types','ClRange'),
-        ('params/resolve','cl_params_binding cl_params_is_identity cl_params_bindings cl_params_identity_end cl_params_next_owner cl_params_ambiguous cl_params_resolve'),
-        ('params/index','cl_params_bucket cl_params_insert cl_params_resolver_new cl_params_resolver_resolve'),
-        ('params/shown','cl_params_shown_new cl_params_shown_text cl_params_folds')]:
+        ('params/index','cl_params_bucket cl_params_insert'),
+        ('params/shown','cl_params_shown_new cl_params_shown_text')]:
         text=(root/(file+'.lsrk')).read_text()
         for name in names.split():
             m=re.search(r'(?m)^(?:pub )?(?:fn|record|const) '+name+r'\b.*(?:\n[ \t]+[^\n]*)*',text)

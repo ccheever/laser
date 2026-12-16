@@ -1,0 +1,113 @@
+from "index.lsrk" import TeEditIndex
+from "columns.lsrk" import TeCellColumn, te_column_find, te_column_push
+from "flow.lsrk" import TeFlowSlot, te_slot_scalar, te_slots_append, te_slots_at
+from "levels.lsrk" import TeLevelRow, te_level_add, te_level_get
+from "runs.lsrk" import TeRunRange, te_run_add
+from "breaks.lsrk" import TeBreakEntry, te_break_store, te_break_lower
+
+// The provider can omit compact columns. Store the resolved projection
+// once per prepared generation so a suffix lookup stays logarithmic.
+fn te_edit_upper(rows: Arena[TeEditIndex], value: u32) -> u32:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=rows.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if rows.at(mid).value<=value: lo=mid+1
+		else: hi=mid
+	return lo
+
+fn te_edit_run(runs: Arena[TeRunRange], byte: u32) -> u32:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=runs.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if runs.at(mid).end<=byte: lo=mid+1
+		else: hi=mid
+	return lo
+
+fn te_edit_letter(slots: Arena[TeFlowSlot], i: u32) -> bool:
+	let cp=te_slot_scalar(te_slots_at(rows: slots, index: i))
+	let cls=tt_bidi_class(cp)
+	return cp==0x200d or cls==TT_BC_AL or cls==TT_BC_R or cls==TT_BC_NSM
+
+fn te_edit_expand(columns: Arena[TeCellColumn], slots: Arena[TeFlowSlot], runs: Arena[TeRunRange], clusters: Arena[TeEditIndex], origin,local,byte: u32, left: bool) -> i64:
+	facets no_gc, fuel
+	let n=columns.len
+	let start=te_column_find(rows: columns, byte: as_u64(local))
+	if start>=n or n!=slots.len: return -1
+	let base=columns.at(start).source_start
+	var offset=as_u64(base)
+	if byte>origin: offset+=as_u64(byte-origin)
+	var lo: u32=0
+	var hi=n
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if as_u64(columns.at(mid).source_end)<=offset: lo=mid+1
+		else: hi=mid
+	var i=lo
+	if lo==n or (left and lo>0 and as_u64(columns.at(lo).source_start)==offset): i=lo-1
+	let j=te_edit_run(runs:, byte: columns.at(i).byte)
+	if j<runs.len and te_joining(runs.at(j).run) and te_edit_letter(slots:, i:):
+		let run=runs.at(j)
+		if left:
+			while i>0 and columns.at(i).byte>run.start and te_edit_letter(slots:, i: i-1):
+				i-=1
+		else:
+			while i+1<n and columns.at(i+1).byte<run.end and te_edit_letter(slots:, i: i+1):
+				i+=1
+	let k=te_edit_upper(rows: clusters, value: columns.at(i).byte)
+	if k==0 or k>=clusters.len: return -1
+	var pos=k
+	if left: pos=k-1
+	let cell=te_column_find(rows: columns, byte: as_u64(clusters.at(pos).value))
+	var edge: u32=0
+	if left:
+		if cell>=n: return -1
+		edge=columns.at(cell).source_start
+	else:
+		if cell==0: return -1
+		edge=columns.at(cell-1).source_end
+	return as_i64(origin)+as_i64(edge)-as_i64(base)
+
+// Parents precede children. Advancing the greater ID yields the common
+// ancestor without a temporary vector for each side of the line.
+fn te_edit_parent(parents: Arena[TeEditIndex], a,b: u32) -> u32:
+	facets no_gc, fuel
+	var l=a
+	var r=b
+	while l!=r:
+		if l>=parents.len or r>=parents.len: return 0xffffffff
+		if l>r: l=parents.at(l).value
+		else: r=parents.at(r).value
+	return l
+
+// Return the run whose safety the shaping provider must certify.
+// The result carries checkpoint, break row, script, levels and shared box.
+fn te_edit_restart(columns: Arena[TeCellColumn], slots: Arena[TeFlowSlot], levels: Arena[TeLevelRow], runs: Arena[TeRunRange], cps: Arena[TeEditIndex], breaks: Arena[TeBreakEntry], contexts, parents: Arena[TeEditIndex], text: Slice[u8], byte, committed: u32, normal: bool, edit dst: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if byte==0 or byte>=text.len or not normal or dst.len!=6: return -1
+	let i=te_column_find(rows: columns, byte: as_u64(byte))
+	if i==0 or i>=slots.len or i>=contexts.len: return -1
+	let cp=te_slot_scalar(te_slots_at(rows: slots, index: i))
+	let cls=tt_bidi_class(cp)
+	if cls!=TT_BC_R and cls!=TT_BC_L and cls!=TT_BC_AL: return -1
+	let script=tt_script(cp)
+	if script==TT_SC_Common or script==TT_SC_Inherited: return -1
+	let after=te_edit_upper(rows: cps, value: byte)
+	if after==0: return -1
+	let first=cps.at(after-1).value
+	for j in first..<byte:
+		if text[j]!=32: return -1
+	let run=te_edit_run(runs:, byte:)
+	if run==runs.len or byte>committed: return -1
+	let b=te_break_lower(rows: breaks, byte: as_u64(byte))
+	if b==breaks.len or breaks.at(b).byte!=byte: return -1
+	dst[0]=after-1
+	dst[1]=breaks.at(b).restart
+	dst[2]=script
+	dst[3]=te_level_get(rows: levels, base: 0, index: as_u64(i))
+	dst[4]=te_level_get(rows: levels, base: 0, index: as_u64(i-1))
+	dst[5]=te_edit_parent(parents:, a: contexts.at(i-1).value, b: contexts.at(i).value)
+	return as_i64(run)

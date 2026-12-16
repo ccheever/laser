@@ -1,0 +1,77 @@
+// Walk parent and enclosing arm links inward to outward, then resolve
+// Each frames in the opposite direction. A plain region still consumes
+// a lexical depth. Only the router's tabs and stack supply visit keys.
+fn web_shapes_in_list(a, e: Slice[u32], t: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	if a.len<12: return -3
+	var prior: u32=12
+	for i in 7..<12:
+		if a[i]<prior or a[i]>a.len: return -3
+		prior=a[i]
+	let nodes=a.take(a[7]).tail(12)
+	let regions=a.take(a[8]).tail(a[7])
+	let arms=a.take(a[9]).tail(a[8])
+	let programs=a.take(a[10]).tail(a[9])
+	let types=a.take(a[11]).tail(a[10])
+	let fields=a.tail(a[11])
+	if nodes.len%8!=0 or regions.len%10!=0 or types.len%3!=0 or fields.len!=e.len-1: return -3
+	let nr=web_view_regions(regions)
+	if programs.len!=nr*8: return -3
+	let none=web_view_none()
+	var parent=a[0]
+	var arm=a[1]
+	var path: Arena[u32]=arena_new(nr*4)
+	var budget=web_view_nodes(nodes)+nr
+	var p: i64=0
+	while parent!=none or arm!=none:
+		if budget==0: return -3
+		budget-=1
+		if parent!=none:
+			if parent>=web_view_nodes(nodes): return -3
+			let at=parent*8
+			if nodes[at]==a[4]:
+				web_shapes_put(edit p:, edit d:, s: b"1")
+				return p
+			parent=nodes[at+1]
+			arm=nodes[at+2]
+		else:
+			if arm>=arms.len or arms[arm]>=nr: return -3
+			let r=arms[arm]
+			if not path.push(r): return -3
+			parent=regions[r*10+1]
+			arm=regions[r*10+2]
+	// Reuse the consumed tail of path for the stack of item type IDs.
+	var n=path.len
+	while n>0:
+		n-=1
+		let r=path.at(n)
+		path[n]=none
+		if regions[r*10]!=a[5]: continue
+		let code=programs.tail(r*8)
+		if a[2]!=none and code[0]==none:
+			web_shapes_put(edit p:, edit d:, s: b"E")
+			return p
+		var item=none
+		if a[2]!=none and code[0]==3 and code[7]==5 and code[3]==0 and code[6]==0:
+			var ty=none
+			if code[1]==1 and code[2]==a[2]:
+				ty=a[3]
+			else if code[1]==2 and code[2]<path.len-1-n:
+				ty=path.at(n+1+code[2])
+			if ty!=none:
+				if code[1]==1 and code[4]==4 and code[5]==a[6]: continue
+				if ty>=types.len/3: return -3
+				if code[4]==3 and code[5]<types[ty*3+1]:
+					let first=types[ty*3]
+					if first>fields.len or code[5]>=fields.len-first: return -3
+					let f=first+code[5]
+					if fields[f]>=types.len/3: return -3
+					let name=t.take(e[f+1]).tail(e[f])
+					if (name.len==4 and name.eq_at(0,b"tabs")) or (name.len==5 and name.eq_at(0,b"stack")):
+						item=types[fields[f]*3+2]
+		if item==none:
+			web_shapes_put(edit p:, edit d:, s: b"1")
+			return p
+		path[n]=item
+	web_shapes_put(edit p:, edit d:, s: b"0")
+	return p

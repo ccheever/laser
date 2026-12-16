@@ -1,4 +1,4 @@
-use super::{bindings, text, word, Tape};
+use super::{bindings, grow, text, word, wraps, Tape};
 use std::cell::RefCell;
 pub struct DagArena {
     // K's workspace, lent to K on every call and kept between calls: the
@@ -74,7 +74,7 @@ impl DagArena {
                     created: 0,
                 };
             }
-            cap *= 2;
+            cap = grow(cap);
         }
     }
     fn request(&self) -> Tape {
@@ -84,6 +84,7 @@ impl DagArena {
         let [lo, hi] = split(NodeId(self.created));
         t.cells[67] = lo;
         t.cells[68] = hi;
+        t.cells[78] = (self.created == usize::MAX && wraps()) as u32;
         t
     }
     // K's answer bytes. `build` writes one command into a request whose
@@ -101,8 +102,8 @@ impl DagArena {
             let (h, d) = &mut *work;
             let n = bindings::vl_resume(&bytes, h, d).unwrap();
             if n == u32::MAX {
-                let grow = |len: usize| len.checked_mul(2).unwrap().max(bytes.len() + 1024);
-                let (hn, dn) = (grow(h.len()), grow(d.len()));
+                let more = |len: usize| grow(len).max((bytes.len() + 1024).min(u32::MAX as usize));
+                let (hn, dn) = (more(h.len()), more(d.len()));
                 h.resize(hn, 0);
                 d.resize(dn, 0);
                 continue;

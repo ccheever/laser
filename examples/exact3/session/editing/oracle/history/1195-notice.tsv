@@ -1,0 +1,21 @@
+file	line	class	was	became	result	seconds	source
+editing/notice.lsrk	11	1	tag==2	false	refused	1	if tag==2:
+editing/notice.lsrk	15	1	==	!=	refused	2	if n==4294967295: return -1
+editing/notice.lsrk	20	1	rule==3	false	refused	2	if rule==3: return ses_edit_copy(s: b"session.expectation",at:,edit dst:)
+editing/notice.lsrk	21	1	rule==4	false	refused	2	if rule==4: return ses_edit_copy(s: b"session.no-selection",at:,edit dst:)
+editing/notice.lsrk	21	1	==	!=	refused	2	if rule==4: return ses_edit_copy(s: b"session.no-selection",at:,edit dst:)
+editing/notice.lsrk	32	1	ends.len<10 or tag==0 or tag>6 or base_validate(text)!=as_u64(text.len)	true	refused	2	if ends.len<10 or tag==0 or tag>6 or base_validate(text)!=as_u64(text.len): return -2
+editing/notice.lsrk	32	1	or	and	refused	2	if ends.len<10 or tag==0 or tag>6 or base_validate(text)!=as_u64(text.len): return -2
+editing/notice.lsrk	32	1	<	<=	refused	2	if ends.len<10 or tag==0 or tag>6 or base_validate(text)!=as_u64(text.len): return -2
+editing/notice.lsrk	32	1	or	and	refused	2	if ends.len<10 or tag==0 or tag>6 or base_validate(text)!=as_u64(text.len): return -2
+editing/notice.lsrk	32	1	ends.len<10 or tag==0 or tag>6 or base_validate(text)!=as_u64(text.len)	false	refused	2	if ends.len<10 or tag==0 or tag>6 or base_validate(text)!=as_u64(text.len): return -2
+editing/notice.lsrk	34	1	or	and	refused	2	if tag==3 or tag==5: location=1
+editing/notice.lsrk	34	1	tag==3 or tag==5	true	refused	2	if tag==3 or tag==5: location=1
+editing/notice.lsrk	37	1	==	!=	refused	2	if tag==6:
+editing/notice.lsrk	37	1	tag==6	false	refused	2	if tag==6:
+editing/notice.lsrk	44	1	not	(removed)	refused	2	if not ses_refusal_write(edit dst: failure,edit pool: dst,first: 0,tag:,location:,text:): return -1
+editing/notice.lsrk	54	1	tag==6	true	refused	2	if tag==6:
+editing/notice.lsrk	54	1	tag==6	false	refused	2	if tag==6:
+editing/notice.lsrk	63	1	tag==6	false	refused	2	if tag==6:
+editing/notice.lsrk	63	1	==	!=	refused	2	if tag==6:
+editing/notice.lsrk	76	1	n==4294967295	false	refused	2	if n==4294967295: return -1

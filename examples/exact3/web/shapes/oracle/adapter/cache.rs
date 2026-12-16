@@ -1,22 +1,38 @@
+// The published API lends &Content. Hold only the payload slots and K's
+// opaque index. K owns both levels of the (site, source) lookup.
 #[derive(Default)]
-struct ContentIndex(Vec<(String, Content)>);
+struct ContentIndex {
+    state: String,
+    documents: Vec<Content>,
+}
+
 impl ContentIndex {
-    fn locate(&self, text: &str) -> (bool, usize) {
-        let fields = std::iter::once(text)
-            .chain(self.0.iter().map(|r| r.0.as_str()))
-            .collect::<Vec<_>>();
-        let reply = crate::shapes_bridge::emit(63, &[], &fields);
-        (reply.starts_with('H'), reply[1..].parse().unwrap())
-    }
-    fn get(&self, text: &str) -> Option<&Content> {
-        let (hit, i) = self.locate(text);
-        hit.then(|| &self.0[i].1)
-    }
-    fn load(&mut self, source: &str) -> Result<&Content, String> {
-        let (hit, i) = self.locate(source);
-        if !hit {
-            self.0.insert(i, (source.to_owned(), parse(source)?));
+    fn get(&self, site: usize, text: &str) -> Option<&Content> {
+        let args = [3, 1, site.try_into().unwrap()];
+        let reply = crate::shapes_bridge::observed_emit(73, &args, &[&self.state, text]);
+        match reply.as_bytes()[0] {
+            b'M' => None,
+            b'H' => Some(&self.documents[reply[1..].parse::<usize>().unwrap()]),
+            _ => unreachable!(),
         }
-        Ok(&self.0[i].1)
+    }
+
+    fn load(&mut self, site: usize, text: &str) -> Result<&Content, String> {
+        let args = [2, 1, site.try_into().unwrap()];
+        let reply = crate::shapes_bridge::observed_emit(73, &args, &[&self.state, text]);
+        let i = match reply.as_bytes()[0] {
+            b'H' => reply[1..].parse::<usize>().unwrap(),
+            b'I' => {
+                let (handle, next) = reply[1..].split_once('\n').unwrap();
+                let i = handle.parse::<usize>().unwrap();
+                assert_eq!(i, self.documents.len());
+                // A bad document must leave the prior index unchanged.
+                self.documents.push(parse(text)?);
+                self.state = next.to_owned();
+                i
+            }
+            _ => unreachable!(),
+        };
+        Ok(&self.documents[i])
     }
 }

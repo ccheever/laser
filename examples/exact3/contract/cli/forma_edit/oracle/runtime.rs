@@ -11,6 +11,23 @@ app.library.push(("p.contract#C".into(),"C".into(),contract_lower::anatomy::Desc
 let mut batch=parse_ops(&serde_json::json!([{"op":"set-param","name":"C.one","value":"8px"},{"op":"unset-param","name":"C.one"},{"op":"set-param","name":"unknown","value":"12px"}]),"d").unwrap();
 let status=param_names(&mut batch,&[],&app);
 out!(status,batch.iter().map(|(_,op)|match op{Op::SetParam{name,respell,..}|Op::UnsetParam{name,respell,..}=>(name,respell),_=>unreachable!()}).collect::<Vec<_>>());
+let mut names=parse_ops(&serde_json::json!([
+    {"op":"unset-param","name":"Gone.value"},
+    {"op":"set-param","name":"C.one","value":"6px"},
+    {"op":"unset-param","name":"C.one","file":"z"}
+]),"d").unwrap();
+let duplicate=vec![
+    ("d".into(),"forma x\n\nparams\n  C.one = 3px\n".into(),String::new()),
+    ("d".into(),"forma x\n\nparams\n  Gone.value = 1px\n  p.contract#C.one = 2px\n  C.one = 3px\n".into(),String::new()),
+    ("d".into(),"not a design".into(),String::new()),
+    ("z".into(),"forma x\n\nparams\n  C.one = 7px\n".into(),String::new())];
+out!(param_names(&mut names,&duplicate,&app),names.iter().map(|(_,op)|match op{Op::SetParam{name,respell,..}|Op::UnsetParam{name,respell,..}=>(name,respell),_=>unreachable!()}).collect::<Vec<_>>());
+for n in [4096,4097] {
+    let mut limited=parse_ops(&serde_json::json!([
+        {"op":"set-param","name":"C.one","value":"2px"},
+        {"op":"set-param","name":"x".repeat(n),"value":"1px"}]),"d").unwrap();
+    out!(param_names(&mut limited,&duplicate,&app),match &limited[0].1 {Op::SetParam{name,..}=>name.as_str(),_=>unreachable!()});
+}
 let token=app.tokens[0].token.clone();
 out!(app.shown(&token),app.shown(&format!("x {token} {token}")),app.shown("param.not-known"));
 app.tokens[0].identity="x.forma#C".to_owned();
@@ -41,6 +58,17 @@ let restore_ops=vec![("x.contract".to_string(),inverse(a,b)),("skip".into(),inve
 out!(plan(root,"d.forma",&files,&[],&restore_ops,true,&mut planned),planned);
 let set=split(&json!([{"op":"set-state","style":"S","state":"hover","row":"opacity","value":0.5}])).unwrap().1.remove(0).1;
 out!(plan(root,"d.forma",&files,&[("missing".into(),set.clone())],&[],true,&mut planned));
+// Split the UTF-8 sequence across a fragment boundary and vary only the tail.
+let prefix=format!("{}é","x".repeat(65535));
+let huge=format!("{prefix}a.contract");
+let other=format!("{prefix}b.contract");
+let long_files=vec![(huge.clone(),b.into(),"digest".into())];
+let mut long_plan=exact_forma::Planned{files:vec![],changed:vec![],class:exact_forma::Class::Live,
+    diff:String::new(),synthetic:vec![],values:vec![]};
+out!(plan(root,"d.forma",&long_files,&[(other,set.clone())],&[],true,&mut long_plan).is_err());
+out!(plan(root,"d.forma",&long_files,&[],&[(huge,inverse(a,b))],true,&mut long_plan).is_ok(),long_plan.files.len(),contract::plan_digest(long_plan.diff.as_bytes()));
+let raw=format!("{prefix}\0file");
+out!(contract::plan_digest(file_diff(&raw,"a\0b","c\0d").as_bytes()));
 let pos=split(&json!([{"op":"set-row","file":"x.contract","at":{"line":2,"col":3},"sha256":contract::plan_digest(b.as_bytes()),"row":"color","value":"green"}])).unwrap().1.remove(0).1;
 out!(plan(root,"d.forma",&files,&[("x.contract".into(),set),("x.contract".into(),pos)],&[],true,&mut planned),planned);
 let dir=std::env::temp_dir().join(format!("fe-probe-{}",std::process::id()));
@@ -49,12 +77,25 @@ let file=dir.join("app.contract");
 std::fs::write(&file,"component App\n  view\n    column\n").unwrap();
 out!(contract::compile_path_source_all(&file,"component Snapshot\n  view\n    column\n",false).is_ok(),contract::compile_path_source_all(&file,"style S\n",false).is_err());
 out!(owned(&dir,&contract::source_graph(&file)));
+let mut projected=contract::source_graph(&file);
+let child=dir.canonicalize().unwrap().join("sub");
+std::fs::create_dir_all(&child).unwrap();
+projected.sources[0].path=child.join("child.contract");
+for contents in [r#"{"name":"app"}"#,r#"{"name":1}"#,r#"{"name":""}"#,"{}","{"]{
+    std::fs::write(child.join("package.json"),contents).unwrap();
+    out!(owned(&dir,&projected));
+}
+std::fs::remove_dir_all(&child).unwrap();
 let loaded=contract::forma_params::params_of(&file);
 out!(loaded.failed,loaded.identities,loaded.library.len(),contract::forma_params::params_of(&dir.join("absent.contract")).failed);
 let mut session=contract::CompileSession::new();
 session.set_contract_overlay(file.clone(),"component Bad\n");
 session.set_contract_overlay(file.clone(),"component App\n  view\n    column\n");
 out!(session.contract_overlay(&file),session.compile_path_all(&file,false).is_ok());
+let mut aliases=contract::CompileSession::new();
+aliases.set_contract_overlay(dir.join("sub/./leaf.contract"),"first");
+aliases.set_contract_overlay(dir.join("sub//leaf.contract"),"last");
+out!(aliases.contract_overlay(&dir.join("sub/leaf.contract")),aliases.contract_overlay(&dir.join("leaf.contract")));
 let bad=vec![("app.contract".to_string(),b.to_string(),"digest".to_string())];
 let bad_ops=vec![("app.contract".to_string(),inverse(a,b))];
 out!(plan(&dir,"d.forma",&bad,&[],&bad_ops,false,&mut planned));
@@ -78,6 +119,9 @@ for (previous,next) in [
     let pair=json!({"pairs":[{"file":"f.contract","before":previous,"after":next}]});
     out!(compare(&pair),revert_plan(&pair,&[("f.contract".into(),next.into(),"d".into())]));
 }
+let duplicated=format!("{a}\n{a}");
+let pair=json!({"pairs":[{"file":"f.contract","before":duplicated,"after":b}]});
+out!(compare(&pair),revert_plan(&req,&[("f.contract".into(),b.into(),"a".into()),("f.contract".into(),a.into(),"b".into())]));
 let old="forma x\n\ntheme\n  a = 1px\n";
 let new="forma x\n\ntheme\n  a = 2px\n";
 let change=json!({"pairs":[{"file":"x.forma","before":old,"after":new}]});

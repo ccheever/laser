@@ -1,7 +1,10 @@
 from collections import Counter
 from pathlib import Path
-import os,re
+import os,re,replies
 from stage import test_overlay
+
+def counts_lower(log):
+    return int(re.search(r'test result: ok\. (\d+) passed',log)[1])
 
 def counts(log):
     suites={'lower':[], 'origin':[]}
@@ -19,6 +22,7 @@ def counts(log):
     return report
 
 def cargo(run,tree,work,harvest):
+    replies.start(work,harvest)
     overlay=test_overlay(tree,work,harvest)
     dest=work/('harvest.log' if harvest else 'adapter.log')
     trace=work/'trace.txt'
@@ -29,7 +33,7 @@ def cargo(run,tree,work,harvest):
         trace.write_text('')
     args=['cargo','test','--offline','--locked','-p','contract-lower','-p','exact-engine-origin','--no-fail-fast']
     if not harvest:
-        args+=['--','--skip','wc_reach::']
+        args+=['--','--skip','wc_reach::','--skip','wc_fixtures::']
     log=run(args,overlay,logfile=dest)
     stats=counts(log)
     if not harvest:
@@ -39,17 +43,20 @@ def cargo(run,tree,work,harvest):
         extra=work/'reach.txt'
         extra.write_text('')
         os.environ['WC_TRACE']=str(extra)
-        probe=run(['cargo','test','--offline','--locked','-p','contract-lower','--lib','wc_reach::'],
+        probe=run(['cargo','test','--offline','--locked','-p','contract-lower','--lib','warnings::wc_'],
                   overlay,logfile=work/'reach.log')
-        assert 'wc_reach::wc_live_entries ... ok' in probe and 'wc_reach::wc_boundaries ... ok' in probe and 'wc_reach::part_cases ... ok' in probe
+        for test in ['wc_reach::wc_live_entries','wc_reach::wc_payloads','wc_fixtures::wc_boundaries',
+                     'wc_fixtures::part_cases','wc_fixtures::sound_separators','wc_fixtures::boolean_hidden_and_swipe_order']:
+            assert test+' ... ok' in probe,test
+        stats['fixture_tests']=counts_lower(probe)
+        stats['matched_responses']=replies.verify(work)
         more=Counter(extra.read_text().splitlines())
-        required={'op'+str(n) for n in [*range(1,12),*range(16,20),21]}
-        required.update('cl_warnings_'+n for n in ['sound_fits','count_plan','count_type','count_sites','count_walk','applied','names_may_match',
-            'split_light_dark','same_light_dark','dark_accent_fill','span_keys','style_insert','style_lookup','style_store','style_value'])
+        required=replies.required
         missing=required-set(calls)-set(more)
         assert not missing,missing
         stats['additional_calls']=dict(sorted(more.items()))
         stats['entries_exercised']=len(required)
+        stats['discarded_replies_refused']=replies.drop(run,overlay,work)
     print(stats,flush=True)
     return stats
 

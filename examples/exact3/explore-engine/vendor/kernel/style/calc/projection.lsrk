@@ -1,0 +1,82 @@
+from "types.lsrk" import KsEnv, KsRect, KsEnvTerm, KsDimension, KsCalcEntry, KsRowValue, KsRelative, KsStyleValue
+
+// The first eight words are inset bits, cols, rows and two presence
+// flags. They are followed by local insets, five regions, titlebar
+// and zero or more segment rectangles. Each rectangle has four words.
+fn ks_calc_rect(fields: Slice[u32],pos: u32) -> KsRect:
+	return KsRect(xBits: fields[pos],yBits: fields[pos+1],widthBits: fields[pos+2],heightBits: fields[pos+3])
+
+fn ks_calc_inset(env: KsEnv,edge: u32) -> u32:
+	if edge==0: return env.topBits
+	if edge==1: return env.rightBits
+	if edge==2: return env.bottomBits
+	return env.leftBits
+
+// Return 1 when defined, 2 if a term is absent, 0 on invalid input.
+// A strict-local diagnostic is requested by the caller before projecting
+// a missing local. Do not lose the f64 sum of segment origin and extent.
+@export_abi
+fn ks_calc_resolve(edit tree: Slice[u64],fields: Slice[u32]) -> u32:
+	if fields.len<36 or fields.len%4!=0 or tree.len%2!=0: return 0
+	var env=ks_environment_new(top: fields[0],right: fields[1],bottom: fields[2],left: fields[3])
+	env.cols=fields[4]
+	env.rows=fields[5]
+	env.local=8
+	if fields[6]!=0: env.regions=12
+	if fields[7]!=0: env.titlebarArea=32
+	env.segments=36
+	var status: u32=1
+	for j in 0..<tree.len/2:
+		let node=ks_calc_node_at(tree:,i: j)
+		if node.tag!=1: continue
+		let term=ks_calc_term_at(node.arg)
+		var present=true
+		var bits: u32=0
+		if term.tag==0: bits=ks_calc_inset(env:,edge: term.edge)
+		else if term.tag==1:
+			let slot=ks_env_segment(cols: env.cols,rows: env.rows,count: (fields.len-env.segments)/4,x: term.x,y: term.y)
+			if slot==0xffffffff: present=false
+			else:
+				let rect=ks_calc_rect(fields:,pos: env.segments+slot*4)
+				tree[2*j+1]=ks_env_resolve_wide(v: term.variable,r: rect)
+				continue
+		else if term.tag==2:
+			if env.regions==0xffffffff: bits=ks_calc_inset(env:,edge: term.edge)
+			else: bits=fields[env.regions+4*term.region+term.edge]
+		else if term.tag==3:
+			if env.titlebarArea==0xffffffff: present=false
+			else: bits=ks_title_bar_var_of(v: term.variable,r: ks_calc_rect(fields:,pos: env.titlebarArea))
+		else if term.tag==4: bits=fields[env.local+term.edge]
+		else: present=false
+		tree[2*j+1]=f64_to_bits(f32_to_f64(f32_from_bits(bits)))
+		if not present:
+			tree[2*j]=tree[2*j]|0x100000000
+			status=2
+	return status
+
+// Stage a text-to-row request. Keep the untrimmed source in the
+// caller's immutable bytes. An offset of zero names the whole span.
+@export_abi
+fn ks_calc_request(text: Slice[u8],row: u32,allowAuto: bool,edit data: Slice[u64]) -> u32:
+	facets fuel
+	if row>=256 or data.len<3 or not num_utf8(text): return 0
+	let entry=KsCalcEntry(tag: 1,node: 0xffffffff,text: 0,row:)
+	var value=ks_style_value_new()
+	if not allowAuto or not ks_calc_keyword(s: text,word: b"auto"):
+		if not ks_style_value_set(edit value:,tag: 1,bits: 0,text: entry.text,x: 0,y: 0): return 0
+	if not ks_style_value_store(edit data:,at: 0,value:): return 0
+	return ks_style_value_read(data:,at: 0).tag
+
+// The external property setter supplies its row projection and relative
+// count. Only a Dimension with no relative dependency can be published.
+@export_abi
+fn ks_calc_response(id,rowTag,relatives: u32) -> bool:
+	if id>=256: return false
+	let value=KsRowValue(tag: rowTag,payload: 0,bits: 0)
+	let relative=KsRelative(first: 0,count: relatives)
+	var words: FixedArray[u64,520]=fixed_new()
+	var props=ks_props_new(width: id+1,edit data: words.as_mut_slice())
+	let field=KsStoredProperty(tag: value.tag,handle: value.payload,bits: value.bits,flags: 3)
+	if not ks_props_set(edit table: props,edit data: words.as_mut_slice(),id:,value: field): return false
+	let stored=ks_props_find(table: props,data: words.as_slice(),id:)
+	return stored.tag==28 and relative.count==0

@@ -1,23 +1,29 @@
 use super::{project::Tree, *};
 use std::io::Write;
-fn call(op: u32, a: &Tree) -> (Vec<u8>, Vec<u32>) {
+fn grow(n: usize) -> usize {
+    n.saturating_mul(2).min(u32::MAX as usize)
+}
+fn call(op: u32, a: &Tree) -> (Vec<u8>, Vec<u32>, bool) {
     #[cfg(test)]
     if let Ok(disabled) = std::env::var("WN_BYPASS") {
         if disabled == op.to_string() {
-            return (Vec::new(), Vec::new());
+            return (Vec::new(), Vec::new(), false);
         }
     }
-    let mut size = 2048;
+    let (mut size, mut words) = (2048, 512);
     loop {
         let mut bytes = vec![0; size];
-        let mut rows = vec![0; size / 4];
+        let mut rows = vec![0; words];
         let n = wn_ffi::cl_warnings_navigation(&a.w, &a.t, op, &mut bytes, &mut rows).unwrap();
+        let invalid = n == u32::MAX - 1;
+        let n = if invalid && op == 7 { std::mem::take(&mut rows[0]) } else { n };
         if n == u32::MAX {
-            size = size.checked_mul(2).filter(|&n| u32::try_from(n).is_ok())
-                .expect("navigation output exceeds u32");
+            let next = (grow(size), grow(words));
+            assert_ne!(next, (size, words), "navigation output exceeds u32");
+            (size, words) = next;
             continue;
         }
-        assert_ne!(n, u32::MAX - 1, "invalid warning input");
+        assert!(!invalid || op == 7, "invalid warning input");
         assert!(n as usize <= rows.len() / 9);
         rows.truncate(n as usize * 9);
         if let Ok(file) = std::env::var("WN_TRACE") {
@@ -29,11 +35,11 @@ fn call(op: u32, a: &Tree) -> (Vec<u8>, Vec<u32>) {
                 .write_all(&[u8::try_from(op).unwrap()])
                 .unwrap();
         }
-        return (bytes, rows);
+        return (bytes, rows, invalid);
     }
 }
 fn emit(op: u32, a: Tree, out: &mut Vec<LowerError>) {
-    let (bytes, rows) = call(op, &a);
+    let (bytes, rows, invalid) = call(op, &a);
     for r in rows.chunks_exact(9) {
         let id = &bytes[r[0] as usize..r[1] as usize];
         let message = String::from_utf8(bytes[r[2] as usize..r[3] as usize].to_vec()).unwrap();
@@ -45,6 +51,7 @@ fn emit(op: u32, a: Tree, out: &mut Vec<LowerError>) {
             span,
         });
     }
+    assert!(!invalid, "invalid resource identity prefix");
 }
 pub(super) fn tab(op: u32, n: &Node, out: &mut Vec<LowerError>) {
     let mut a = Tree::new();
@@ -69,8 +76,16 @@ pub(super) fn launch(op: u32, c: &Component, f: &[FnDecl], out: &mut Vec<LowerEr
 pub(super) fn idents(e: &Expr, out: &mut Vec<String>) {
     let mut a = Tree::new();
     a.expr(e);
-    let (bytes, rows) = call(11, &a);
+    let (bytes, rows, _) = call(11, &a);
     for r in rows.chunks_exact(9) {
         out.push(String::from_utf8(bytes[r[2] as usize..r[3] as usize].to_vec()).unwrap());
     }
+}
+
+#[cfg(test)]
+pub(super) fn growth_test() {
+    let last = u32::MAX as usize;
+    assert_eq!(grow(last / 2), last - 1);
+    assert_eq!(grow(last / 2 + 1), last);
+    assert_eq!(grow(last), last);
 }

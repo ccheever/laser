@@ -1,6 +1,6 @@
 """Run differential cases for one implementation file on a mutated copy."""
 from pathlib import Path
-import re
+import re, sys
 from replay import emit
 
 here=Path(__file__).resolve().parent
@@ -32,6 +32,10 @@ def select(group,k,data):
             if group=='preview':roots.append(name)
             continue
         if group=='preview':continue
+        if group=='retention':
+            if re.search(r'cl_rows_(typing_eq|snapshot|stale|fonts_of|expanded|kept|literal_ty|typed|whole|grouped|occurrences|component|font_class)\(', b):
+                roots.append(name)
+            continue
         if group=='checks':
             if 'cl_dr_ask_test(' in b:roots.append(name)
             continue
@@ -67,7 +71,8 @@ def select(group,k,data):
             if group=='storage':roots.append(name)
             continue
         if group=='storage': continue
-        if group in ('control_roles','diagnostics') and ('cl_control_roles' in b or 'cl_dr_' in b):roots.append(name)
+        if group in ('control_roles','diagnostics') and ('cl_control_roles' in b or
+                re.search(r'cl_dr_(hold|walk|contrast|valid|collect|publish|control|values|accent|element)\(',b)):roots.append(name)
         elif group=='inherit' and 'cl_theme_inherit' in b:roots.append(name)
         elif group not in ('control_roles','diagnostics','inherit') and 'cl_rows_' in b and 'cl_rows_unify(' not in b:roots.append(name)
     assert roots
@@ -80,7 +85,7 @@ def select(group,k,data):
         todo.extend(set(re.findall(r'\b\w+\b',blocks[n])).intersection(blocks)-needed)
     code=chunks[0]+'\n'.join(b for n,b in blocks.items() if n in needed)
     code='\n'.join(line for line in code.splitlines() if not line.startswith('from ') or len(re.findall(r'\b'+line.split()[-1]+r'\b',re.sub(r'//.*','',code)))>1)+'\n'
-    records=data.splitlines()
+    records=data.removesuffix('\n').split('\n')
     indices=[name.removeprefix('test_cl_design_rows_') for name in roots]
     vectors=''.join(records[int(i)]+'\n' for i in indices if i.isdigit())
     return code,vectors
@@ -93,5 +98,13 @@ if __name__=='__main__':
         p=Path(path)
         shutil.copyfile(parent/'types.lsrk',p/'types.lsrk')
         code,_=select(env['DR_FILE'],source(),(here/'vectors.jsonl').read_text())
-        (p/'suite.lsrk').write_text(code)
+        # Expose just this file's replay tests on wasm. The native
+        # parity stage uses the same program and expected answers.
+        wasm = re.sub(r'^pub fn test_cl_design_rows_', '@export_abi\npub fn test_cl_design_rows_',code,flags=re.M)
+        (p/'suite.lsrk').write_text(wasm)
+        count=wasm.count('@export_abi\n')
+        assert count
+        print(run(laser,'build','suite.lsrk','--target=wasm32','-o','suite.wasm',cwd=p))
+        print(run('node',here/'wasm.js',count,cwd=p))
+        if sys.argv[1:]==['fast']: sys.exit(0)
         print(run(laser,'test','suite.lsrk','--pilot-fuel','200000000',cwd=p))

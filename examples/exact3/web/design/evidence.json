@@ -6,7 +6,7 @@
   "rung1": {
     "binding_git": "3214567e49a7",
     "command": "laser verify design.lsrk --lean",
-    "approved": 504,
+    "approved": 506,
     "residual": 366,
     "release": "laser build design.lsrk --release --lean --emit-abi abi --static-lib libdesign.a",
     "owner": "laser build log.lsrk --owner WebDesignLog --release --lean --emit-abi logabi --static-lib libdesign_storage.a",
@@ -25,7 +25,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 9602.774,
+    "elapsed_ms": 1602.817,
     "test_report_version": 2,
     "entry_errors": 0
   },
@@ -33,6 +33,7 @@
     "serde_json": "1.0.157",
     "comparisons": {
       "documents": 1000519,
+      "paged_tables": 1000000,
       "tables": 1000000
     }
   },
@@ -81,6 +82,10 @@
     ]
   },
   "audit_faults": {
+    "N7": [
+      "test_web_design_store_grow",
+      "test_web_design_store_shrink"
+    ],
     "M3": [
       "test_web_design_line_zero",
       "test_web_design_position_limits",
@@ -120,6 +125,7 @@
   },
   "imports": {
     "command": "./probe sweep",
+    "small_budget_rechecks": 16384,
     "edits": 1000000,
     "lookups": 2000000,
     "refused_bypasses": [
@@ -131,6 +137,7 @@
   },
   "styles": {
     "command": "./probe sweep",
+    "small_budget_rechecks": 16384,
     "comparisons": 1000000,
     "pair_edits": 1000000,
     "refused_bypasses": [
@@ -144,6 +151,7 @@
   },
   "errors": {
     "compared": 155,
+    "small_budget_rechecks": 310,
     "templates": 31,
     "refused_bypasses": [
       "web_design_error"
@@ -152,7 +160,7 @@
   "replay": {
     "command": "laser test tests.lsrk --json",
     "ok": true,
-    "passed": 278,
+    "passed": 292,
     "failed": 0,
     "pilot_fuel": 5000000,
     "fuel_exhausted": 0,
@@ -162,19 +170,19 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 9788.658,
+    "elapsed_ms": 19048.932,
     "test_report_version": 2,
     "entry_errors": 0,
     "entry": {
       "path": "tests.lsrk",
       "status": "complete",
-      "tests": 278
+      "tests": 292
     }
   },
   "wasm": {
     "command": "laser build replay.lsrk --release --lean --target=wasm32 -o replay.wasm",
-    "passed": 278,
-    "bytes": 405479
+    "passed": 292,
+    "bytes": 415220
   },
   "vectors": {
     "shape": 159,
@@ -190,23 +198,30 @@
     "passed": 1000000
   },
   "mutations": {
-    "command": "kmutate FILE --root . --max N --run './check.sh replay' --out FILE.tsv",
+    "command": "./check.sh audit",
+    "max_faults": 40,
+    "worker_limit": 2,
+    "manifest": "oracle/mutations/inputs.json",
     "files": {
       "errors.lsrk": {
         "equivalent": 0,
-        "fast": false,
-        "tried": 10,
-        "refused": 10,
-        "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-        "output": "oracle/mutations/errors.tsv"
+        "fast": true,
+        "tried": 40,
+        "refused": 40,
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "output": "oracle/mutations/errors.tsv",
+        "first": "python3 -B oracle/focused.py errors",
+        "run": "./check.sh replay"
       },
       "imports.lsrk": {
         "equivalent": 0,
-        "fast": false,
-        "tried": 10,
-        "refused": 10,
-        "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-        "output": "oracle/mutations/imports.tsv"
+        "fast": true,
+        "tried": 40,
+        "refused": 40,
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "output": "oracle/mutations/imports.tsv",
+        "first": "python3 -B oracle/focused.py imports",
+        "run": "./check.sh replay"
       },
       "lookup.lsrk": {
         "equivalent": 0,
@@ -214,7 +229,8 @@
         "tried": 40,
         "refused": 40,
         "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "output": "oracle/mutations/lookup.tsv"
+        "output": "oracle/mutations/lookup.tsv",
+        "run": "./check.sh replay"
       },
       "payload.lsrk": {
         "equivalent": 1,
@@ -222,31 +238,39 @@
         "tried": 40,
         "refused": 39,
         "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "output": "oracle/mutations/payload.tsv"
+        "output": "oracle/mutations/payload.tsv",
+        "first": "python3 -B oracle/fast.py payload",
+        "run": "./check.sh replay"
       },
       "policy.lsrk": {
         "equivalent": 0,
-        "fast": false,
-        "tried": 10,
-        "refused": 10,
-        "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-        "output": "oracle/mutations/policy.tsv"
-      },
-      "range.lsrk": {
-        "equivalent": 0,
-        "fast": false,
+        "fast": true,
         "tried": 40,
         "refused": 40,
         "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "output": "oracle/mutations/range.tsv"
+        "output": "oracle/mutations/policy.tsv",
+        "first": "python3 -B oracle/focused.py policy",
+        "run": "./check.sh replay"
+      },
+      "range.lsrk": {
+        "equivalent": 0,
+        "fast": true,
+        "tried": 40,
+        "refused": 40,
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "output": "oracle/mutations/range.tsv",
+        "first": "python3 -B oracle/fast.py range",
+        "run": "./check.sh replay"
       },
       "retained.lsrk": {
         "equivalent": 0,
-        "fast": false,
-        "tried": 10,
-        "refused": 10,
-        "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-        "output": "oracle/mutations/retained.tsv"
+        "fast": true,
+        "tried": 40,
+        "refused": 40,
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "output": "oracle/mutations/retained.tsv",
+        "first": "python3 -B oracle/focused.py retained",
+        "run": "./check.sh replay"
       },
       "scripts.lsrk": {
         "equivalent": 0,
@@ -254,23 +278,29 @@
         "tried": 40,
         "refused": 40,
         "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "output": "oracle/mutations/scripts.tsv"
+        "output": "oracle/mutations/scripts.tsv",
+        "first": "python3 -B oracle/index_limit.py && python3 -B oracle/fast.py scripts",
+        "run": "./check.sh replay"
       },
       "session.lsrk": {
         "equivalent": 0,
-        "fast": false,
-        "tried": 10,
-        "refused": 10,
-        "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-        "output": "oracle/mutations/session.tsv"
+        "fast": true,
+        "tried": 40,
+        "refused": 40,
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "output": "oracle/mutations/session.tsv",
+        "first": "python3 -B oracle/focused.py session",
+        "run": "./check.sh replay"
       },
       "sources.lsrk": {
         "equivalent": 0,
-        "fast": false,
-        "tried": 10,
-        "refused": 10,
-        "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-        "output": "oracle/mutations/sources.tsv"
+        "fast": true,
+        "tried": 40,
+        "refused": 40,
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "output": "oracle/mutations/sources.tsv",
+        "first": "python3 -B oracle/focused.py sources",
+        "run": "./check.sh replay"
       },
       "storage.lsrk": {
         "equivalent": 0,
@@ -278,23 +308,29 @@
         "tried": 40,
         "refused": 40,
         "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "output": "oracle/mutations/storage.tsv"
+        "output": "oracle/mutations/storage.tsv",
+        "first": "python3 -B oracle/fast.py storage",
+        "run": "python3 -B oracle/capacity.py && ./check.sh replay"
       },
       "styles.lsrk": {
         "equivalent": 0,
-        "fast": false,
-        "tried": 10,
-        "refused": 10,
-        "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-        "output": "oracle/mutations/styles.tsv"
+        "fast": true,
+        "tried": 40,
+        "refused": 40,
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "output": "oracle/mutations/styles.tsv",
+        "first": "python3 -B oracle/focused.py styles",
+        "run": "./check.sh replay"
       },
       "verdict.lsrk": {
         "equivalent": 0,
-        "fast": false,
-        "tried": 10,
-        "refused": 10,
-        "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-        "output": "oracle/mutations/verdict.tsv"
+        "fast": true,
+        "tried": 40,
+        "refused": 40,
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "output": "oracle/mutations/verdict.tsv",
+        "first": "python3 -B oracle/focused.py verdict",
+        "run": "./check.sh replay"
       }
     },
     "equivalence": "mutation-survivors.tsv",
@@ -408,9 +444,7 @@
       ],
       "output": "oracle/failures/linked-web.txt",
       "only_linked": [],
-      "only_stock": [
-        "every_mechanism_and_pair_publishes"
-      ],
+      "only_stock": [],
       "matching_diagnostics": 45,
       "changed_diagnostics": [
         "seeded_text_geometry"
@@ -552,8 +586,8 @@
     "stock-web": {
       "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web",
       "exit": 101,
-      "passed": 1037,
-      "failed": 47,
+      "passed": 1038,
+      "failed": 46,
       "ignored": 250,
       "binaries": 88,
       "failures": [
@@ -569,7 +603,6 @@
         "covered_members_fixture_publishes",
         "draft_is_emitted_before_publication",
         "events_unchanged_pages_keep_all_main_artifacts",
-        "every_mechanism_and_pair_publishes",
         "feed_closure_and_handwritten_bytes",
         "inherited_rows_awaiting_live_pin_projection_are_named",
         "long_list_fixture_writes_both_declarations_and_zero_extra_script_logic",
@@ -610,7 +643,7 @@
     "probe-stock": {
       "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --lib tokens::audit_",
       "exit": 0,
-      "passed": 3,
+      "passed": 4,
       "failed": 0,
       "ignored": 0,
       "binaries": 1,
@@ -619,7 +652,7 @@
     "probe-broad": {
       "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --lib tokens::audit_",
       "exit": 0,
-      "passed": 3,
+      "passed": 7,
       "failed": 0,
       "ignored": 0,
       "binaries": 1,
@@ -628,7 +661,7 @@
     "probe-scoped": {
       "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --lib tokens::audit_",
       "exit": 0,
-      "passed": 3,
+      "passed": 6,
       "failed": 0,
       "ignored": 0,
       "binaries": 1,
@@ -637,7 +670,7 @@
     "probe-owners": {
       "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --lib tokens::audit_",
       "exit": 0,
-      "passed": 4,
+      "passed": 9,
       "failed": 0,
       "ignored": 0,
       "binaries": 1,
@@ -648,105 +681,383 @@
       "vectors": "oracle/calls.tsv",
       "exact": true
     },
-    "mismatched_fields": {
-      "linked-web": [
-        "passed",
-        "failed",
-        "failures"
-      ]
+    "mismatched_fields": {},
+    "discarded_result": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --lib -- --exact tokens::audit_pair_wire",
+      "exit": 101,
+      "passed": 0,
+      "failed": 1,
+      "ignored": 0,
+      "binaries": 1,
+      "failures": [
+        "tokens::audit_pair_wire"
+      ],
+      "output": "oracle/failures/probe-discarded.txt"
+    },
+    "stock_answer": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --lib tokens::audit_shape_pair_and_refusal",
+      "exit": 0,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "binaries": 1,
+      "failures": []
     },
     "linked_sites": {
       "broad": {
         "bridge.rs:154:web_design_agrees": 22,
-        "bridge.rs:179:web_design_transition": 32,
-        "bridge.rs:199:web_design_sheet_change": 26,
+        "bridge.rs:196:web_design_transition": 33,
+        "bridge.rs:216:web_design_sheet_change": 26,
         "bridge.rs:40:web_design_range_mode": 4,
-        "bridge.rs:6:web_design_retained": 69,
-        "bridge.rs:88:web_design_scripts": 27,
-        "payload.rs:12:web_design_payload": 29,
-        "payload.rs:41:web_design_event": 29,
-        "table.rs:61:web_design_table": 29,
-        "tokens.rs:29:web_design_pair_color": 1,
-        "tokens.rs:31:web_design_prepare_token_edit": 1,
+        "bridge.rs:6:web_design_retained": 70,
+        "bridge.rs:88:web_design_scripts": 28,
+        "payload.rs:12:web_design_payload": 30,
+        "payload.rs:41:web_design_event": 30,
+        "table.rs:140:web_design_table": 30,
+        "tokens.rs:29:web_design_pair_color": 2,
+        "tokens.rs:31:web_design_prepare_token_edit": 2,
         "tokens.rs:431:web_design_prepare_source": 19,
-        "tokens.rs:565:web_design_shift": 7,
+        "tokens.rs:565:web_design_shift": 8,
         "tokens.rs:752:web_design_prepare_token_edit": 12
       },
       "scoped": {
-        "bridge.rs:127:web_design_lookup": 15,
+        "bridge.rs:127:web_design_lookup": 16,
         "bridge.rs:152:web_design_agrees": 15,
-        "bridge.rs:177:web_design_transition": 17,
-        "bridge.rs:197:web_design_sheet_change": 14,
+        "bridge.rs:194:web_design_transition": 18,
+        "bridge.rs:214:web_design_sheet_change": 14,
         "bridge.rs:40:web_design_range_mode": 4,
-        "bridge.rs:6:web_design_retained": 2,
-        "bridge.rs:88:web_design_scripts": 15,
-        "overlay.rs:29:web_design_overlays": 21,
-        "payload.rs:12:web_design_payload": 13,
-        "payload.rs:41:web_design_event": 13,
-        "table.rs:61:web_design_table": 13,
-        "tokens.rs:115:web_design_graph_import": 20,
+        "bridge.rs:6:web_design_retained": 3,
+        "bridge.rs:88:web_design_scripts": 16,
+        "overlay.rs:29:web_design_overlays": 22,
+        "payload.rs:12:web_design_payload": 14,
+        "payload.rs:41:web_design_event": 14,
+        "table.rs:140:web_design_table": 14,
+        "tokens.rs:115:web_design_graph_import": 21,
         "tokens.rs:29:web_design_pair_color": 1,
         "tokens.rs:31:web_design_prepare_token_edit": 1,
         "tokens.rs:334:web_design_source_at": 1,
-        "tokens.rs:345:web_design_check_imports": 2,
-        "tokens.rs:398:web_design_check_imports": 3,
         "tokens.rs:436:web_design_prepare_source": 10,
-        "tokens.rs:558:web_design_shift": 2,
+        "tokens.rs:558:web_design_shift": 3,
         "tokens.rs:623:web_design_selection": 9,
         "tokens.rs:627:web_design_selection": 9,
         "tokens.rs:635:web_design_selection": 9,
         "tokens.rs:747:web_design_prepare_token_edit": 7,
-        "verdict.rs:14:web_design_verdict": 15
+        "tokens.rs:837:web_design_check_imports": 3,
+        "verdict.rs:14:web_design_verdict": 16
       },
       "owners": {
         "bridge.rs:40:web_design_range_mode": 4,
-        "bridge.rs:6:web_design_retained": 2,
-        "bridge.rs:81:web_design_transition": 17,
-        "design_styles.rs:15:styles.add": 19,
-        "design_styles.rs:20:styles.size": 15,
-        "design_styles.rs:23:styles.dump": 15,
-        "design_styles.rs:32:styles.assess": 14,
-        "design_styles.rs:44:styles.fork": 1,
-        "design_styles.rs:57:styles.document": 3,
+        "bridge.rs:6:web_design_retained": 3,
+        "bridge.rs:81:web_design_transition": 18,
+        "design_styles.rs:15:styles.add": 20,
+        "design_styles.rs:20:styles.size": 16,
+        "design_styles.rs:23:styles.dump": 16,
+        "design_styles.rs:32:styles.assess": 15,
+        "design_styles.rs:44:styles.fork": 2,
+        "design_styles.rs:57:styles.document": 4,
         "design_styles.rs:60:styles.document": 3,
         "errors.rs:3:web_design_error": 9,
-        "imports.rs:30:imports.put": 3,
-        "imports.rs:45:imports.row": 2,
-        "imports.rs:57:imports.find": 3,
-        "imports.rs:72:imports.count": 21,
-        "payload.rs:12:web_design_payload": 13,
-        "payload.rs:41:web_design_event": 13,
-        "storage.rs:101:storage.mark": 15,
-        "storage.rs:122:storage.agrees": 15,
-        "storage.rs:134:storage.work": 2,
-        "storage.rs:18:storage.count": 15,
-        "storage.rs:24:storage.copy_row": 3,
-        "storage.rs:27:storage.copy_row": 3,
-        "storage.rs:34:storage.compare": 15,
+        "imports.rs:119:imports.find": 3,
+        "imports.rs:134:imports.count": 23,
+        "imports.rs:80:imports.put": 4,
+        "imports.rs:95:imports.row": 3,
+        "payload.rs:12:web_design_payload": 14,
+        "payload.rs:41:web_design_event": 14,
+        "storage.rs:101:storage.mark": 16,
+        "storage.rs:130:storage.agrees": 15,
+        "storage.rs:142:storage.work": 3,
+        "storage.rs:18:storage.count": 16,
+        "storage.rs:24:storage.copy_row": 4,
+        "storage.rs:27:storage.copy_row": 4,
+        "storage.rs:34:storage.compare": 16,
         "storage.rs:42:storage.work": 1,
         "storage.rs:49:storage.mark": 1,
         "storage.rs:51:storage.store": 1,
-        "storage.rs:98:storage.store": 18,
-        "table.rs:61:web_design_table": 13,
-        "tokens.rs:104:web_design_graph_import": 20,
-        "tokens.rs:330:web_design_check_imports": 2,
-        "tokens.rs:376:web_design_check_imports": 3,
+        "storage.rs:98:storage.store": 19,
+        "table.rs:140:web_design_table": 14,
+        "tokens.rs:104:web_design_graph_import": 21,
         "tokens.rs:412:web_design_prepare_source": 10,
-        "tokens.rs:534:web_design_shift": 2,
+        "tokens.rs:534:web_design_shift": 3,
         "tokens.rs:611:web_design_selection": 9,
         "tokens.rs:613:web_design_selection": 9,
         "tokens.rs:621:web_design_selection": 9,
-        "tokens.rs:733:web_design_prepare_token_edit": 7
+        "tokens.rs:733:web_design_prepare_token_edit": 7,
+        "tokens.rs:823:web_design_check_imports": 3
+      }
+    },
+    "cargo_challenges": {
+      "entries": 38,
+      "refused": 38,
+      "tests": {
+        "broad": {
+          "web_design_agrees": {
+            "binary": "src/lib.rs",
+            "case": "tokens::audit_script_copy_and_verdict"
+          },
+          "web_design_event": {
+            "binary": "src/lib.rs",
+            "case": "tokens::audit_value_pages"
+          },
+          "web_design_pair_color": {
+            "binary": "src/lib.rs",
+            "case": "tokens::audit_shape_pair_and_refusal"
+          },
+          "web_design_payload": {
+            "binary": "src/lib.rs",
+            "case": "tokens::audit_value_pages"
+          },
+          "web_design_prepare_source": {
+            "binary": "token_shape.rs",
+            "case": "kept_style_edits_compare_script_parts_and_viewport_policy"
+          },
+          "web_design_prepare_token_edit": {
+            "binary": "src/lib.rs",
+            "case": "tokens::audit_shape_pair_and_refusal"
+          },
+          "web_design_range_mode": {
+            "binary": "token_shape.rs",
+            "case": "changing_button_appearance_in_a_fragment_requires_its_sheet"
+          },
+          "web_design_retained": {
+            "binary": "src/lib.rs",
+            "case": "tokens::audit_literal_and_graph"
+          },
+          "web_design_scripts": {
+            "binary": "src/lib.rs",
+            "case": "tokens::audit_script_copy_and_verdict"
+          },
+          "web_design_sheet_change": {
+            "binary": "token_shape.rs",
+            "case": "kept_style_edits_compare_script_parts_and_viewport_policy"
+          },
+          "web_design_shift": {
+            "binary": "src/lib.rs",
+            "case": "tokens::audit_literal_and_graph"
+          },
+          "web_design_table": {
+            "binary": "src/lib.rs",
+            "case": "tokens::audit_value_pages"
+          },
+          "web_design_transition": {
+            "binary": "src/lib.rs",
+            "case": "tokens::audit_literal_and_graph"
+          }
+        },
+        "scoped": {
+          "web_design_agrees": {
+            "binary": "src/lib.rs",
+            "case": "tokens::audit_script_copy_and_verdict"
+          },
+          "web_design_check_imports": {
+            "binary": "src/lib.rs",
+            "case": "tokens::audit_imports_and_checked_map"
+          },
+          "web_design_event": {
+            "binary": "src/lib.rs",
+            "case": "tokens::audit_value_pages"
+          },
+          "web_design_graph_import": {
+            "binary": "src/lib.rs",
+            "case": "tokens::audit_literal_and_graph"
+          },
+          "web_design_lookup": {
+            "binary": "src/lib.rs",
+            "case": "tokens::audit_script_copy_and_verdict"
+          },
+          "web_design_overlays": {
+            "binary": "src/lib.rs",
+            "case": "tokens::audit_imports_and_checked_map"
+          },
+          "web_design_pair_color": {
+            "binary": "src/lib.rs",
+            "case": "tokens::audit_shape_pair_and_refusal"
+          },
+          "web_design_payload": {
+            "binary": "src/lib.rs",
+            "case": "tokens::audit_value_pages"
+          },
+          "web_design_prepare_source": {
+            "binary": "token_shape.rs",
+            "case": "kept_style_edits_compare_script_parts_and_viewport_policy"
+          },
+          "web_design_prepare_token_edit": {
+            "binary": "src/lib.rs",
+            "case": "tokens::audit_shape_pair_and_refusal"
+          },
+          "web_design_range_mode": {
+            "binary": "token_shape.rs",
+            "case": "changing_button_appearance_in_a_fragment_requires_its_sheet"
+          },
+          "web_design_retained": {
+            "binary": "src/lib.rs",
+            "case": "tokens::audit_literal_and_graph"
+          },
+          "web_design_scripts": {
+            "binary": "src/lib.rs",
+            "case": "tokens::audit_script_copy_and_verdict"
+          },
+          "web_design_selection": {
+            "binary": "token_shape.rs",
+            "case": "changing_button_appearance_in_a_fragment_requires_its_sheet"
+          },
+          "web_design_sheet_change": {
+            "binary": "token_shape.rs",
+            "case": "kept_style_edits_compare_script_parts_and_viewport_policy"
+          },
+          "web_design_shift": {
+            "binary": "src/lib.rs",
+            "case": "tokens::audit_literal_and_graph"
+          },
+          "web_design_source_at": {
+            "binary": "src/lib.rs",
+            "case": "tokens::audit_imports_and_checked_map"
+          },
+          "web_design_table": {
+            "binary": "src/lib.rs",
+            "case": "tokens::audit_value_pages"
+          },
+          "web_design_transition": {
+            "binary": "src/lib.rs",
+            "case": "tokens::audit_literal_and_graph"
+          },
+          "web_design_verdict": {
+            "binary": "src/lib.rs",
+            "case": "tokens::audit_script_copy_and_verdict"
+          }
+        },
+        "owners": {
+          "imports.count": {
+            "binary": "src/lib.rs",
+            "case": "tokens::audit_import_pages"
+          },
+          "imports.find": {
+            "binary": "src/lib.rs",
+            "case": "tokens::audit_imports_and_checked_map"
+          },
+          "imports.put": {
+            "binary": "src/lib.rs",
+            "case": "tokens::audit_import_pages"
+          },
+          "imports.row": {
+            "binary": "src/lib.rs",
+            "case": "tokens::audit_import_pages"
+          },
+          "storage.agrees": {
+            "binary": "src/lib.rs",
+            "case": "tokens::audit_script_copy_and_verdict"
+          },
+          "storage.compare": {
+            "binary": "src/lib.rs",
+            "case": "tokens::audit_script_copy_and_verdict"
+          },
+          "storage.copy_row": {
+            "binary": "src/lib.rs",
+            "case": "tokens::audit_script_copy_and_verdict"
+          },
+          "storage.count": {
+            "binary": "src/lib.rs",
+            "case": "tokens::audit_script_copy_and_verdict"
+          },
+          "storage.mark": {
+            "binary": "src/lib.rs",
+            "case": "tokens::audit_script_copy_and_verdict"
+          },
+          "storage.store": {
+            "binary": "src/lib.rs",
+            "case": "tokens::audit_script_copy_and_verdict"
+          },
+          "storage.work": {
+            "binary": "src/lib.rs",
+            "case": "tokens::audit_script_copy_and_verdict"
+          },
+          "styles.add": {
+            "binary": "src/lib.rs",
+            "case": "tokens::audit_long_document"
+          },
+          "styles.assess": {
+            "binary": "src/lib.rs",
+            "case": "tokens::audit_style_pages"
+          },
+          "styles.document": {
+            "binary": "src/lib.rs",
+            "case": "tokens::audit_long_document"
+          },
+          "styles.dump": {
+            "binary": "src/lib.rs",
+            "case": "tokens::audit_shape_pair_and_refusal"
+          },
+          "styles.fork": {
+            "binary": "src/lib.rs",
+            "case": "tokens::audit_shape_pair_and_refusal"
+          },
+          "styles.size": {
+            "binary": "src/lib.rs",
+            "case": "tokens::audit_shape_pair_and_refusal"
+          },
+          "web_design_check_imports": {
+            "binary": "src/lib.rs",
+            "case": "tokens::audit_imports_and_checked_map"
+          },
+          "web_design_error": {
+            "binary": "src/lib.rs",
+            "case": "tokens::audit_imports_and_checked_map"
+          },
+          "web_design_event": {
+            "binary": "src/lib.rs",
+            "case": "tokens::audit_value_pages"
+          },
+          "web_design_graph_import": {
+            "binary": "src/lib.rs",
+            "case": "tokens::audit_literal_and_graph"
+          },
+          "web_design_payload": {
+            "binary": "src/lib.rs",
+            "case": "tokens::audit_value_pages"
+          },
+          "web_design_prepare_source": {
+            "binary": "token_shape.rs",
+            "case": "kept_style_edits_compare_script_parts_and_viewport_policy"
+          },
+          "web_design_prepare_token_edit": {
+            "binary": "token_shape.rs",
+            "case": "changing_button_appearance_in_a_fragment_requires_its_sheet"
+          },
+          "web_design_range_mode": {
+            "binary": "token_shape.rs",
+            "case": "changing_button_appearance_in_a_fragment_requires_its_sheet"
+          },
+          "web_design_retained": {
+            "binary": "src/lib.rs",
+            "case": "tokens::audit_literal_and_graph"
+          },
+          "web_design_selection": {
+            "binary": "token_shape.rs",
+            "case": "changing_button_appearance_in_a_fragment_requires_its_sheet"
+          },
+          "web_design_shift": {
+            "binary": "src/lib.rs",
+            "case": "tokens::audit_literal_and_graph"
+          },
+          "web_design_table": {
+            "binary": "src/lib.rs",
+            "case": "tokens::audit_value_pages"
+          },
+          "web_design_transition": {
+            "binary": "src/lib.rs",
+            "case": "tokens::audit_literal_and_graph"
+          }
+        }
       }
     },
     "build": "python3 -B oracle/join_edits.py",
+    "forma_assembly_sha256": "ce69c2e359ab496bcf0b2db53590ba7e8d8eaa951ca9da83e61ad2f490e7ddd5",
     "web": {
       "approved": 2700,
       "residual": 1638
     },
     "web_forma": {
-      "approved": 3845,
-      "residual": 2934
+      "approved": 3939,
+      "residual": 3004
     }
   },
   "group_build": {
@@ -765,22 +1076,22 @@
     },
     "embed": {
       "calls": 189,
-      "bytes": 1055971
+      "bytes": 1061933
     },
     "native64": {
-      "approved": 7975,
-      "residual": 4481
+      "approved": 8161,
+      "residual": 4573
     },
     "wasm32": {
-      "approved": 7975,
-      "residual": 4481
+      "approved": 8161,
+      "residual": 4573
     },
     "sha256": {
       "checksum.lsrk": "74e8fd528a477fc9f764e8014199b36aa470b99ad691cfe9b21c1e5cf126cdc1",
       "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
       "file_map.lsrk": "29a402122278bd9cd84927ffc6b79b9aa07034ff8c88b1f209328b782b9a518b",
       "types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
-      "webjoined.lsrk": "420d29e0d667e78160756f0e077a3a5d7533e217251275ef3822741d93c54a18"
+      "webjoined.lsrk": "08e6bcdb04ac030f8536322aad986b00b68be7cf0e97e703356d41dc7bfe00de"
     }
   }
 }

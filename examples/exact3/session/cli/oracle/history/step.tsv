@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+commands/step.lsrk	16	1	>	>=	refused	13	if state.len!=6 or state[0]!=phase or phase>5 or tag>9 or verdict>21: return -2
+commands/step.lsrk	16	1	state.len!=6 or state[0]!=phase or phase>5 or tag>9 or verdict>21	false	refused	10	if state.len!=6 or state[0]!=phase or phase>5 or tag>9 or verdict>21: return -2
+commands/step.lsrk	16	1	or	and	refused	11	if state.len!=6 or state[0]!=phase or phase>5 or tag>9 or verdict>21: return -2
+commands/step.lsrk	16	1	!=	==	refused	11	if state.len!=6 or state[0]!=phase or phase>5 or tag>9 or verdict>21: return -2
+commands/step.lsrk	16	1	or	and	refused	10	if state.len!=6 or state[0]!=phase or phase>5 or tag>9 or verdict>21: return -2
+commands/step.lsrk	16	1	>	>=	refused	11	if state.len!=6 or state[0]!=phase or phase>5 or tag>9 or verdict>21: return -2
+commands/step.lsrk	27	1	phase==1	true	refused	11	else if phase==1:
+commands/step.lsrk	28	1	!=	==	refused	11	if tag!=7: action=12
+commands/step.lsrk	30	1	==	!=	refused	14	if tag==1 or tag==2: state[3]=tag
+commands/step.lsrk	30	1	tag==1 or tag==2	false	refused	10	if tag==1 or tag==2: state[3]=tag
+commands/step.lsrk	31	1	tag==3	false	refused	10	if tag==3:
+commands/step.lsrk	31	1	==	!=	refused	10	if tag==3:
+commands/step.lsrk	32	1	!=	==	refused	10	if verdict!=0: action=7
+commands/step.lsrk	34	1	tag==4	true	refused	10	if tag==4:
+commands/step.lsrk	35	1	verdict==8 and state[1]==1	false	refused	14	if verdict==8 and state[1]==1: action=9
+commands/step.lsrk	37	1	!=	==	refused	11	else if verdict!=0: state[2]=verdict
+commands/step.lsrk	37	1	verdict!=0	false	refused	10	else if verdict!=0: state[2]=verdict
+commands/step.lsrk	38	1	==	!=	refused	10	if tag==5: state[2]=15
+commands/step.lsrk	38	1	tag==5	true	refused	9	if tag==5: state[2]=15
+commands/step.lsrk	39	1	==	!=	refused	10	if tag==6: state[2]=21
+commands/step.lsrk	41	1	tag!=7	true	refused	10	if tag!=7:
+commands/step.lsrk	41	1	tag!=7	false	refused	28	if tag!=7:
+commands/step.lsrk	41	1	!=	==	refused	10	if tag!=7:
+commands/step.lsrk	44	1	true	false	refused	11	let n=ses_cli_filter(tickets: before,current: after,fresh: true,edit kept: ordinals)
+commands/step.lsrk	45	1	n<0	false	refused	12	if n<0: return -1
+commands/step.lsrk	45	1	<	<=	SURVIVED	27	if n<0: return -1
+commands/step.lsrk	47	1	phase==4	false	refused	13	else if phase==4:
+commands/step.lsrk	48	1	tag==8	true	refused	12	if tag==8: state[5]=1
+commands/step.lsrk	49	1	state[5]!=1 or tag!=9	false	refused	9	else if state[5]!=1 or tag!=9:
+commands/step.lsrk	49	1	or	and	refused	11	else if state[5]!=1 or tag!=9:
+commands/step.lsrk	49	1	state[5]!=1 or tag!=9	true	refused	10	else if state[5]!=1 or tag!=9:
+commands/step.lsrk	59	1	kind>3 or base_validate(reason)!=as_u64(reason.len)	false	refused	10	if kind>3 or base_validate(reason)!=as_u64(reason.len): return -2
+commands/step.lsrk	61	1	==	!=	refused	10	if kind==1 or kind==2:
+commands/step.lsrk	63	1	kind==1	true	refused	10	if kind==1: n=ses_cli_put(at: n,s: b"\"position\":",edit dst:)
+commands/step.lsrk	63	1	==	!=	refused	10	if kind==1: n=ses_cli_put(at: n,s: b"\"position\":",edit dst:)
+commands/step.lsrk	67	1	kind==1	true	refused	10	if kind==1: n=ses_cli_put(at: n,s: b",",edit dst:)
+commands/step.lsrk	69	1	engine	true	refused	10	if engine:
+commands/step.lsrk	77	1	>	>=	refused	11	if n>as_u64(dst.len): return -1
+commands/step.lsrk	77	1	n>as_u64(dst.len)	false	refused	10	if n>as_u64(dst.len): return -1
+commands/step.lsrk	77	1	n>as_u64(dst.len)	true	refused	10	if n>as_u64(dst.len): return -1

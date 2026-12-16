@@ -1,0 +1,131 @@
+fn ks_roles_expect(value: KsPackedColor,v: Slice[u8],at: u32) -> bool:
+	return value.tag==v.read_u32_le(at) and value.bits==v.read_u64_le(at+8)
+
+fn ks_replay_spelling(v,t: Slice[u8],keys,tags: Slice[u32],bits: Slice[u64]) -> bool:
+	facets fuel
+	let id=v.read_u32_le(0)
+	let flags=v.read_u32_le(8)
+	let wire=(flags&4)!=0
+	let neutral=(flags&1)!=0
+	let c=KsPackedColor(tag: 2,bits: as_u64(id))
+	let design=ks_style_roles_accent()
+	if design!=v.read_u32_le(64) or ks_style_roles_tint(id)!=((flags&8)!=0): return false
+	if ks_color_value_system_name(c)!=((flags>>4)&3): return false
+	if ks_style_roles_is_known_reference(c:,platforms: 0)!=((flags&64)!=0): return false
+	let o=ks_style_roles_overridden(keys:,tags:,bits:,id:)
+	let a=ks_style_roles_overridden(keys:,tags:,bits:,id: design)
+	if not ks_roles_expect(value: ks_color_value_themed(c:,replacement: o),v:,at: 16): return false
+	if not ks_roles_expect(value: ks_style_roles_painted_override(c:,replacement: o,design: a),v:,at: 32): return false
+	if not ks_roles_expect(value: ks_color_value_fallback(c:,replacement: o,neutral:,ready: false,registry: a),v:,at: 48): return false
+	let state=ks_style_roles_live_properties(current: true,next: (flags&2)!=0)
+	if (state&1)==0: return false
+	var property: FixedArray[u32,1]=fixed_new()
+	let value=ks_role_reference_plan(keys:,tags:,bits:,c:,wire:,live: (state&2)!=0,edit property: property.as_mut_slice())
+	var dst: FixedArray[u8,256]=fixed_new()
+	let n=ks_style_roles_reference_css(c: value,wire:,neutral:,property: property[0],web: b"",canonical: b"",external: b"",fallback: a,edit dst: dst.as_mut_slice().take_mut(t.len))
+	return n==as_i64(t.len) and dst.as_slice().eq_at(0,t)
+
+fn ks_replay_theme(v,t: Slice[u8],keys,tags: Slice[u32],bits: Slice[u64]) -> bool:
+	facets fuel
+	let active=ks_style_roles_overridden_canvas_text(keys)
+	if active!=(v.read_u32_le(0)==1) or ks_style_roles_scheme_color(masked: false,overridden: active): return false
+	if ks_style_roles_scheme_color(masked: true,overridden: active)!=(v.read_u32_le(8)==1): return false
+	var dst: FixedArray[u8,2048]=fixed_new()
+	var value: FixedArray[u8,64]=fixed_new()
+	var cursor: u32=0
+	var end: u32=0
+	for i in 0..<257:
+		let request=ks_role_theme_next(keys:,cursor:)
+		cursor=as_u32(request)
+		var size: u32=0
+		if cursor!=0:
+			let c=ks_roles_overrides(tags:,bits:,index: as_u32(request>>32))
+			size=as_u32(ks_role_concrete(c:,at: 0,edit dst: value.as_mut_slice()))
+		let step=ks_style_roles_theme_css(keys:,cursor:,started: end!=0,value: value.as_slice().take(size),edit dst: dst.as_mut_slice().tail_mut(end))
+		if step<0: return false
+		end+=as_u32(step)
+		if cursor==0: return end==t.len and dst.as_slice().eq_at(0,t)
+	return false
+
+fn ks_replay_browser(mode: u32,v,s,t: Slice[u8]) -> bool:
+	facets fuel
+	var keys: FixedArray[u32,16]=fixed_new()
+	var tags: FixedArray[u32,16]=fixed_new()
+	var bits: FixedArray[u64,16]=fixed_new()
+	let n=ks_replay_unpack(t: s,edit ids: keys.as_mut_slice(),edit tags: tags.as_mut_slice(),edit bits: bits.as_mut_slice())
+	for i in 0..<n:
+		var target: u32=256
+		if tags[i]==2: target=as_u32(bits[i])
+		keys[i]=keys[i]|(target<<8)
+	if mode==12: return ks_replay_spelling(v:,t:,keys: keys.as_slice().take(n),tags: tags.as_slice().take(n),bits: bits.as_slice().take(n))
+	return ks_replay_theme(v:,t:,keys: keys.as_slice().take(n),tags: tags.as_slice().take(n),bits: bits.as_slice().take(n))
+
+fn ks_replay_classes(v,s,t: Slice[u8]) -> bool:
+	var dst: FixedArray[u8,512]=fixed_new()
+	let active=v.read_u32_le(0)!=0
+	var start: u32=0
+	var index: u64=1
+	var p: u32=0
+	for i in 0..<s.len+1:
+		if i!=s.len and s[i]!=0: continue
+		let n=ks_style_roles_scheme_classes(text: s.tail(start).take(i-start),index:,active:,started: p!=0,edit dst: dst.as_mut_slice().tail_mut(p))
+		if n<0: return false
+		p+=as_u32(n)
+		index+=1
+		start=i+1
+	let suffix=ks_style_roles_scheme_classes(text: b"",index: 0,active:,started: p!=0,edit dst: dst.as_mut_slice().tail_mut(p))
+	return suffix>=0 and p+as_u32(suffix)==t.len and dst.as_slice().eq_at(0,t)
+
+fn ks_replay_packed(s: Slice[u8],at: u32) -> KsPackedColor:
+	return KsPackedColor(tag: s.read_u32_le(at),bits: s.read_u64_le(at+4))
+
+fn ks_roles_same(a,b: KsPackedColor) -> bool:
+	return a.tag==b.tag and a.bits==b.bits
+
+fn ks_replay_accent(v,s: Slice[u8]) -> bool:
+	let prior=ks_replay_packed(s:,at: 0)
+	let next=ks_replay_packed(s:,at: 12)
+	let c=ks_replay_packed(s:,at: 24)
+	let got=ks_style_roles_accented(c:,current: prior,next:)
+	if not ks_roles_same(a: got,b: ks_replay_packed(s:,at: 36)): return false
+	let scope=ks_style_roles_authored_accent(current: prior,next:,restore: false)
+	if not ks_roles_same(a: scope,b: ks_replay_packed(s:,at: 48)): return false
+	let painted=ks_style_roles_painted_accent(c:,scoped: scope)
+	if painted.tag==7:
+		if v.read_u64_le(0)!=0xffffffffffffffff or v.read_u64_le(8)!=0xffffffffffffffff: return false
+	else:
+		if not ks_roles_same(a: painted,b: scope): return false
+		if v.read_u64_le(0)!=v.read_u64_le(16) or v.read_u64_le(8)!=v.read_u64_le(24): return false
+	return ks_roles_same(a: prior,b: ks_style_roles_authored_accent(current: scope,next: prior,restore: true))
+
+fn ks_replay_concrete(v: Slice[u8]) -> bool:
+	let c=KsPackedColor(tag: v.read_u32_le(0),bits: v.read_u64_le(8))
+	let registry=KsPackedColor(tag: v.read_u32_le(32),bits: v.read_u64_le(40))
+	if ks_style_roles_is_known_reference(c:,platforms: 1024)!=(v.read_u32_le(48)!=0): return false
+	let none=ks_role_absent()
+	if ks_style_roles_painted_override(c:,replacement: registry,design: registry).tag!=7: return false
+	if ks_color_value_system_name(c)!=0 or not ks_roles_same(a: ks_color_value_themed(c:,replacement: registry),b: c): return false
+	let first=ks_color_value_fallback(c:,replacement: none,neutral: false,ready: false,registry: none)
+	if first.tag<=1: return ks_roles_expect(value: first,v:,at: 16)
+	if not ks_roles_same(a: first,b: c): return false
+	return ks_roles_expect(value: ks_color_value_fallback(c:,replacement: none,neutral: false,ready: true,registry:),v:,at: 16)
+
+fn ks_replay_platform_view(mode: u32,v,s,t: Slice[u8]) -> bool:
+	var dst: FixedArray[u8,512]=fixed_new()
+	let id=v.read_u32_le(0)
+	let size=v.read_u32_le(8)
+	if mode==17:
+		let c=KsPackedColor(tag: 3,bits: as_u64(id))
+		let fallback=KsPackedColor(tag: v.read_u32_le(16),bits: v.read_u64_le(24))
+		let wire=v.read_u32_le(32)!=0
+		let n=ks_style_roles_reference_css(c:,wire:,neutral: false,property: 0,web: s.take(size),canonical: s.tail(size),external: b"",fallback:,edit dst: dst.as_mut_slice())
+		return n==as_i64(t.len) and ks_platform_equal(saved: t,candidate: dst.as_slice().take(t.len))
+	var split: u32=0
+	for i in 0..<s.len:
+		if s[i]==0:
+			split=i
+			break
+	var mac: u32=0
+	if s.len!=0: mac=split+1
+	let n=ks_style_roles_references(cursor: id,macos: size!=0,ios: s.take(split),mac: s.tail(mac),edit dst: dst.as_mut_slice())
+	return n==as_i64(t.len) and dst.as_slice().eq_at(0,t)

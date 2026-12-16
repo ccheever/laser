@@ -167,7 +167,7 @@ fn values<T: Data>(src: &[u8], other: &[u8]) {
     let mut out = [0; 512];
     let mut reader = Reader::new(src);
     let expected = T::decode(&mut reader);
-    let got = k::gd_decode(&nodes, &nodes, src, &[], &mut out, &mut [0; 8], 0, u32::MAX).unwrap();
+    let got = k::gd_decode(&nodes, &nodes, &[], src, &[], &mut out, &mut [0; 8], 0, u32::MAX).unwrap();
     compare(got, expected.as_ref().err().cloned(), reader.position());
     if let Ok(x) = expected {
         assert_eq!(&out[..got.written as usize], r::encode(&x))

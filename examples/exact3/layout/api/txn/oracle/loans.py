@@ -29,8 +29,11 @@ def stage(work,shared,text):
     while todo:
         file=todo.pop()
         if file in modules: continue
+        # exchange is emitted by the lead's record splitter in the
+        # initial join and copied from that join for focused replays.
         path=shared/file
-        shutil.copyfile(path,work/file)
+        if file=="exchange.lsrk" and not path.exists(): path=work/file
+        if path!=work/file: shutil.copyfile(path,work/file)
         modules[file]=hashlib.sha256(path.read_bytes()).hexdigest()
         todo.extend(f for f,_ in imports(path.read_text()))
     return modules
@@ -54,6 +57,11 @@ def focused(replay,source,work,shared):
         text=(work/file).read_text()
         for name,fields in re.findall(r"(?m)^pub record (\w+):\n((?:\t.*\n)+)",text):
             records[name]=set(re.findall(r"\w+",fields))
+        # K infers local types from imported function results. Import
+        # the signature's argument and result records even when the
+        # caller does not spell the types (e.g. la_slot_key).
+        for name,signature in re.findall(r"(?m)^pub fn (\w+)(.*)$",text):
+            records[name]=set(re.findall(r"\w+",signature))
     used=set(re.findall(r"\w+",source))
     while True:
         before=len(used)

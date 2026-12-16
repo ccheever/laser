@@ -162,3 +162,53 @@ pub fn cl_tables_implied_bodies(tag,tree: Slice[u8], edit flags: Slice[u32]) -> 
       first=CL_NONE
       if tree[at]!=2: skip=tree.read_u32_le(at+5)
   return 1
+
+// A page may start with the previous page's witnesses. Preserve the
+// endpoints, first bare element and first divider in source order.
+// These are precisely the observations made by cl_attributes_dl.
+@export_abi
+pub fn cl_tables_page(children: Slice[u8],edit keep: Slice[u32]) -> u32:
+  facets fuel
+  if keep.len<4 or not cl_tags_valid(children): return CL_NONE
+  var bare=false
+  var divided=false
+  var p: u32=0
+  var n: u32=0
+  var index: u32=0
+  while p<children.len:
+    let next=cl_tags_after(a:children,p:)
+    var select=p==0 or next==children.len
+    if children[p]==1:
+      let name=children.take(cl_tags_start(a:children,p:)).tail(p+9)
+      if cl_tables_is_div(tag:name):
+        if not divided: select=true
+        divided=true
+      else:
+        if not bare: select=true
+        bare=true
+    if select:
+      keep[n]=index
+      n+=1
+    index+=1
+    p=next
+  return n
+
+// A very wide forest is visited one sibling list at a time in reverse.
+// The first word is the same any/all mask as the preorder projection.
+// The second carries the number of row siblings up to the next break.
+// Kind 4 combines a child list into the mask for a transparent region.
+@export_abi
+pub fn cl_tables_branch(kind,sub: u32,edit state: Slice[u64]) -> u64:
+  facets fuel
+  if state.len<2 or kind>4 or sub>3 or state[0]>3: return CL_TAGS_BAD
+  var mask=sub
+  if kind==0: mask=0
+  if kind==1: mask=3
+  state[0]=((state[0]|as_u64(mask))&1)|((state[0]&as_u64(mask))&2)
+  if kind==4: return state[0]
+  if (mask&2)==0:
+    state[1]=0
+    return 0
+  if state[1]>=0x7fffffffffffffff: return CL_TAGS_BAD
+  state[1]+=1
+  return state[1]

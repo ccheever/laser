@@ -9,4 +9,8 @@ pub fn ta_audit() -> u32:
 	if not ta_limit(kind: 2, limit: 4096): return 6
 	if not ta_private_text(): return 7
 	if not ta_transfers(): return 8
+	if not ta_dictionary(): return 9
+	if not ta_move_runs(): return 10
+	if not test_ta_cancel(): return 11
+	if not test_ta_separate_indices(): return 12
 	return 0

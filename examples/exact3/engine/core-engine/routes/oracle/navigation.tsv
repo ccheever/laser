@@ -22,7 +22,7 @@ navigation.lsrk	54	1	not routes or not session	false	refused	1	if not routes or 
 navigation.lsrk	55	1	pop	false	refused	1	if pop: return 1
 navigation.lsrk	61	1	not	(removed)	refused	1	if not routes or not session: return 0
 navigation.lsrk	61	1	or	and	refused	1	if not routes or not session: return 0
-navigation.lsrk	62	1	pop and inspector	false	refused	1	if pop and inspector: return 2
+navigation.lsrk	62	1	pop and inspector	false	refused	2	if pop and inspector: return 2
 navigation.lsrk	69	1	not routes	false	refused	1	if not routes: return 0
 navigation.lsrk	69	1	not routes	true	refused	1	if not routes: return 0
 navigation.lsrk	70	1	active	false	refused	1	if active: return 3

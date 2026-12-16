@@ -9,7 +9,14 @@ def count(data,regex):
 def passed(file):
     return count(read(file),r'(\d+)/\d+ passed')
 def tests(data):
-    return count(data,r'test result: ok. (\d+) passed')
+    return count(data,r'test result: (?:ok|FAILED). (\d+) passed')
+def outcomes(data):
+    # Names from the lines libtest starts for each test, failures from its
+    # closing list: a child process's output may land between a test's
+    # name and its "ok".
+    failed={n for block in re.findall(r'(?m)^failures:\n((?:    \S+\n)+)',data) for n in block.split()}
+    ignored=set(re.findall(r'(?m)^test (\S+) \.\.\. ignored',data))
+    return sorted((n,'FAILED' if n in failed else 'ignored' if n in ignored else 'ok') for n in re.findall(r'(?m)^test (\S+) \.\.\. ',data))
 def sha(name):
     return hashlib.sha256((s/name).read_bytes()).hexdigest()
 def load(key):
@@ -50,13 +57,17 @@ mutations=[line for line in read('mutations.log').splitlines() if line.startswit
 attempted=count(read('mutations.log'),r'(?m)^attempted (\d+)$')
 assert mutations and len(mutations)==attempted
 device,web=read('adapter.log').split('Running unittests src/lib.rs (')[-2:]
+# The stock suites are the control: each test has the same outcome, by name.
+stock_failed=[n for n,o in outcomes(read('stock.log'))+outcomes(read('stock-web.log')) if o=='FAILED']
+assert outcomes(device)==outcomes(read('stock.log')) and outcomes(web)==outcomes(read('stock-web.log')), 'integrated outcomes differ from the stock control'
 assert tests(device)==tests(read('stock.log'))>0 and tests(web)==tests(read('stock-web.log'))>0
 assert read('native-stock.txt')==read('native-adapted.txt')
-detected,entries=map(int,re.search(r'(\d+) of (\d+) adapter K entries detected',read('bypass.log')).groups())
-assert detected==entries>0 and 'NOT DETECTED' not in read('bypass.log')
+assert read('large-stock.txt')==read('large-adapted.txt') and len(read('large-stock.txt').splitlines())==3
+detected,canaries,entries,filled=map(int,re.search(r'(\d+) of (\d+) canaries detected: the return values of (\d+) adapter K entries and the filled byte buffers of (\d+)',read('bypass.log')).groups())
+assert detected==canaries==entries+filled and entries>0 and filled>0 and 'NOT DETECTED' not in read('bypass.log')
 # The published K forms (EXPORTS.md), checked by shared/check.sh.
-published=[l for l in read('shared.log').splitlines() if re.match(r'(\d+ of \d+ shared tests passed|Lean |commands: |handles: |type boundaries: |handle values: |keys: )',l)]
-assert sum('shared tests passed' in l for l in published)==2 and all(any(l.startswith(p) for l in published) for p in ('commands: ','handles: ','type boundaries: ','handle values: ','keys: '))
+published=[l for l in read('shared.log').splitlines() if re.match(r'(generated pushes are current|\d+ of \d+ shared tests passed|Lean |commands: |grow and cancel: |handles: |type boundaries: |handle values: |keys: )',l)]
+assert sum('shared tests passed' in l for l in published)==2 and all(any(l.startswith(p) for l in published) for p in ('generated pushes are current','commands: ','grow and cancel: ','handles: ','type boundaries: ','handle values: ','keys: '))
 result=dict(compiler=read('run-pin').strip(),compiler_sha256=read('tools.sha256').split()[0],rustc=read('rustc').strip(),exact3=read('exact-pin').strip(),
     host=platform.platform(),command='./check.sh',
     rung1=dict(commands=['bash oracle/check-native.sh','laser verify device.lsrk --lean --target=native64',
@@ -67,7 +78,7 @@ result=dict(compiler=read('run-pin').strip(),compiler_sha256=read('tools.sha256'
         'bash oracle/forced.sh','laser test {device,browser,session}.lsrk --target=native64 --pilot-fuel 60000000',
         'python3 oracle/arms.py {wire,validation,large}','PARTS=2 PART={0,1} python3 oracle/scenes.py',
         'python3 oracle/mutate.py','laser build device.lsrk --target=wasm32 --release --lean -o device.wasm','node oracle/wasm.js'],
-        reference_tests=tests(read('stock.log')),capture_tests=tests(read('harvest.log')),
+        reference_tests=tests(read('stock.log')),reference_failures=stock_failed,capture_tests=tests(read('harvest.log')),
         vector_sha256=sha('vectors'),cases_sha256=sha('cases.tsv'),trace_rows=len(read('cases.tsv').splitlines()),
         native_vectors=total,forced_asan_ubsan_vectors=total,three_arm_vectors=all_arms,
         wire_life_format=wire,regular_validation=ordinary,scenes=scenes,large_validation=large,
@@ -79,10 +90,12 @@ result=dict(compiler=read('run-pin').strip(),compiler_sha256=read('tools.sha256'
         refusals=dict(public_vectors=public,direct_private=len(private)),storage=read('stress.log').splitlines(),
         mutations_refused=len(mutations),mutation_results=mutations),
     rung3=dict(commands=['bash oracle/adapter/run.sh','bash oracle/adapter/native.sh','python3 oracle/adapter/bypass.py'],
-        k_entries_detected_when_perturbed=f'{detected} of {entries}',
+        k_entries_detected_when_perturbed=f'{detected} of {canaries}: return values of {entries} entries and byte buffers of {filled}',
         device_tests=tests(device),dependent='exact-gpu-web-fixture',dependent_tests=tests(web),
         extra_native_callback_traces=read('native-stock.txt').count('== trace '),
+        large_frames=[l[:l.index(':')]+': '+l.split(': ')[1].split(' ')[0] for l in read('large-adapted.txt').splitlines()],
         exclusions='Private Rust tests, injected faults, Rust table projections and host operations remain. See coverage.csv.'),
+    sweeps=dict(command='python3 oracle/sweeps.py',ledger='mutation-sweeps.tsv',current=read('sweeps.log').splitlines()),
     published=dict(command='bash shared/check.sh',files=['shared/handle.lsrk','shared/shader_key.lsrk','shared/command.lsrk'],results=published))
 (s/'evidence.json').write_text(json.dumps(result,indent=2)+'\n')
 print(f"{all_arms}/{total} whole three-arm vectors, {len(mutations)} mutations refused")

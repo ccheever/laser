@@ -1,3 +1,6 @@
+from "records.lsrk" import KsScaleOrigin, KsMetricColumn
+from "api.lsrk" import ks_scale_substitute, ks_scale_lookup, ks_calc_parse_dimension, ks_calc_parsed_dimension, ks_theme_scan, ks_theme_insert
+
 // Scale names are case sensitive. Do not confuse the neutral
 // column used by the web with the separate web metrics column.
 @export_abi
@@ -120,3 +123,156 @@ fn ks_len_insert(s: Slice[u8],math: bool,edit dst: Slice[u8]) -> u64:
 	var p=num_byte(edit dst:,pos: 0,c: 40)
 	p=num_bytes(edit dst:,pos: p,s: word)
 	return num_byte(edit dst:,pos: p,c: 41)
+
+// The shared expression reader uses pixel zero for a zero radius.
+// The authored terminal cell must still serialize as 0ch.
+@export_abi
+fn ks_len_scale(name: Slice[u8],column: u32,edit number: Slice[f64]) -> u32:
+	if number.len==0 or column>5 or not num_utf8(name): return SC_NONE
+	let setting=KsMetricColumn(column:)
+	let col=ks_len_cell(setting.column)-1
+	let tag=ks_scale_lookup(name:,column: col,edit number:)
+	if tag==SC_NONE: return SC_NONE
+	if col==4: return 1
+	if tag==2: number[0]=0.0
+	return tag
+
+@export_abi
+fn ks_len_source(tag,split: u32,pool: Slice[u8],edit dst: Slice[u8]) -> u64:
+	if split>pool.len: return ~as_u64(0)
+	let origin=KsScaleOrigin(kind: tag,name: 0,why: split)
+	let name=pool.take(origin.why).tail(origin.name)
+	let why=pool.tail(origin.why)
+	if origin.kind==4: return num_bytes(edit dst:,pos: 0,s: b"full")
+	if tag==5: return num_bytes(edit dst:,pos: 0,s: b"terminal cells")
+	if tag>5 or not num_utf8(name) or not num_utf8(why): return ~as_u64(0)
+	var pos: u64=0
+	if tag==0: pos=num_bytes(edit dst:,pos:,s: b"metric ")
+	else if tag==1: pos=num_bytes(edit dst:,pos:,s: b"stretch of ")
+	else if tag==2: pos=num_bytes(edit dst:,pos:,s: b"measured ")
+	else: pos=num_bytes(edit dst:,pos:,s: b"guideline ")
+	pos=num_bytes(edit dst:,pos:,s: name)
+	if tag!=1: return pos
+	pos=num_bytes(edit dst:,pos:,s: b": ")
+	return num_bytes(edit dst:,pos:,s: why)
+
+// A context-dependent dimension cannot be frozen into scale pixels.
+// Use the public calc grammar after substitution, including its limit
+// on authored terms and its canonical simplification of mixed units.
+@export_abi
+fn ks_len_fold(text: Slice[u8],linked: bool,edit raw: Slice[u64],edit work: Slice[u64],edit tree: Slice[u64]) -> u64:
+	facets fuel
+	let read=ks_calc_parse_dimension(text:,linked:,edit raw:,edit work:,edit tree:)
+	if read==0xffffffff: return ~as_u64(0)
+	let n=as_u32(read>>32)
+	if n==0: return 0
+	let value=ks_calc_parsed_dimension(tree.take(2*n))
+	if value.tag!=2 or (value.aBits&0x7fffffff)>=0x4c000000: return 0
+	return 0x100000000|as_u64(value.aBits)
+
+// state holds source cursor, rendered bytes, requested span, whether
+// a token has been substituted and required capacity on retry.
+// reply 0 starts the scan, 1 means missing and 2 supplies a value.
+// Never reissue a callback on short output. Only status 1 publishes.
+@export_abi
+fn ks_len_step(s: Slice[u8],mode,reply: u32,value: Slice[u8],edit state: Slice[u64],edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if state.len<6 or mode>2 or reply>2: return 0
+	if state[0]>as_u64(s.len) or state[1]>as_u64(dst.len): return 0
+	var at=as_u32(state[0])
+	var n=state[1]
+	var any=state[4]!=0
+	if reply==0:
+		if at!=0 or n!=0 or not num_utf8(s): return 0
+		if mode==1 and not ks_len_item(s:,expression: true): return 0
+	else:
+		if state[2]<state[0] or state[3]<=state[2] or state[3]>as_u64(s.len): return 0
+		if reply==1 and mode!=1: return 0
+		let first=as_u32(state[2])
+		let end=as_u32(state[3])
+		if reply==1:
+			n=num_bytes(edit dst:,pos: n,s: s.take(end).tail(at))
+		else:
+			if not num_utf8(value): return 0
+			n=num_bytes(edit dst:,pos: n,s: s.take(first).tail(at))
+			if mode==2: n=num_bytes(edit dst:,pos: n,s: value)
+			else:
+				var offset=dst.len
+				if n<as_u64(dst.len): offset=as_u32(n)
+				n+=ks_theme_insert(s: value,math: mode==1,edit dst: dst.tail_mut(offset))
+			any=true
+		at=end
+	var span: FixedArray[u32,2]=fixed_new()
+	let more=ks_theme_scan(s: s.tail(at),mode:,seen: 0,edit dst: span.as_mut_slice())!=SC_NONE
+	if not more:
+		if mode==1 and not any: return 0
+		n=num_bytes(edit dst:,pos: n,s: s.tail(at))
+	state[5]=n
+	if n>as_u64(dst.len): return 3
+	state[1]=n
+	state[4]=as_u64(sc_flag(on: any,mask: 1))
+	if not more:
+		state[0]=as_u64(s.len)
+		return 1
+	state[0]=as_u64(at)
+	state[2]=as_u64(at+span[0])
+	state[3]=as_u64(at+span[1])
+	return 2
+
+// The public iterator lends the names of the immutable schema rows.
+@export_abi
+fn ks_len_names() -> u32:
+	return sc_len(sc_group(b"scale"))
+
+// Return each base once, preserving first use. Stage the whole set
+// so a short result buffer can be retried without a published prefix.
+@export_abi
+fn ks_len_references(s: Slice[u8],edit dst: Slice[u32]) -> u32:
+	facets fuel
+	if not num_utf8(s) or ks_len_names()>32: return SC_NONE
+	var ids: FixedArray[u32,32]=fixed_new()
+	var span: FixedArray[u32,2]=fixed_new()
+	var seen: u32=0
+	var used: u32=0
+	var at: u32=0
+	while at<s.len:
+		let id=ks_len_find(s: s.tail(at),math: false,seen:,edit dst: span.as_mut_slice())
+		if id==SC_NONE: break
+		if id>=32 or used==32 or span[1]==0: return SC_NONE
+		ids[used]=id
+		used+=1
+		seen=seen|(as_u32(1)<<id)
+		at+=span[1]
+	if used<=dst.len:
+		for i in 0..<used: dst[i]=ids[i]
+	return used
+
+@export_abi
+fn ks_len_shadow(s: Slice[u8],edit dst: Slice[u8]) -> u64:
+	var n=num_bytes(edit dst:,pos: 0,s: b"calc(")
+	n=num_bytes(edit dst:,pos: n,s:)
+	return num_bytes(edit dst:,pos: n,s: b")")
+
+// Arithmetic lookup normalizes a terminal radius to 0px, whereas
+// authored substitution preserves 0ch. Use the same scan for this
+// column with the authored cell projection.
+@export_abi
+fn ks_len_substitute(s: Slice[u8],column: u32,edit dst: Slice[u8]) -> u64:
+	facets fuel
+	if column!=5: return ks_scale_substitute(expr: s,column: ks_len_cell(column)-1,edit dst:)
+	if not num_utf8(s): return ~as_u64(0)
+	var pos: u64=0
+	var at: u32=0
+	var span: FixedArray[u32,2]=fixed_new()
+	var v: FixedArray[f64,1]=fixed_new()
+	var css: FixedArray[u8,48]=fixed_new()
+	while at<s.len:
+		let part=s.tail(at)
+		if ks_theme_scan(s: part,mode: 0,seen: 0,edit dst: span.as_mut_slice())==SC_NONE: break
+		let tag=ks_len_scale(name: part.take(span[1]).tail(span[0]),column:,edit number: v.as_mut_slice())
+		if tag==SC_NONE: return ~as_u64(0)
+		let n=ks_len_css(tag:,value: v[0],edit dst: css.as_mut_slice())
+		pos=num_bytes(edit dst:,pos:,s: part.take(span[0]))
+		pos=num_bytes(edit dst:,pos:,s: css.as_slice().take(as_u32(n)))
+		at+=span[1]
+	return num_bytes(edit dst:,pos:,s: s.tail(at))
