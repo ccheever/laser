@@ -1,6 +1,7 @@
 //! @ref LLP 0046.044#a-bounded-hardware-trial — static differential
 //! test only. This module neither builds nor selects an implementation.
 mod assembly;
+mod credit;
 mod expected;
 use super::{Op, Region, Result, Source, Width};
 use std::fmt::Write;
@@ -73,11 +74,23 @@ impl Region<'_> {
     }
 
     pub fn arm64_trial(&self) -> Result<Trial> {
+        self.render(None)
+    }
+
+    /// Numeric proposal for a separate, unchanged test body. The caller
+    /// must first run the guarded control, then verify the certificate.
+    pub fn exact_candidate(&self) -> Result<(String, Trial)> {
+        let (proof, guard) = credit::propose(self)?;
+        Ok((proof, self.render(Some(guard))?))
+    }
+
+    fn render(&self, guard: Option<String>) -> Result<Trial> {
+        let exact = guard.is_some();
         if !self.report.diagnostics.is_empty() {
             return Err(self.report.diagnostics.join("\n"));
         }
-        let words = expected::words(self)?;
-        let assembly = assembly::emit(self)?;
+        let words = expected::words(self, exact)?;
+        let assembly = assembly::emit(self, exact)?;
         let guards = self
             .report
             .instructions
@@ -148,8 +161,12 @@ impl Region<'_> {
             )
             .unwrap();
         }
+        if exact {
+            driver.push_str("#define EXACT_BODY 1\n");
+        }
         driver.push_str(
             &include_str!("trial/runner.c")
+                .replace("/* ENTRY */", guard.as_deref().unwrap_or(""))
                 .replace("/* LOAD */", &prepare)
                 .replace("/* OUTPUT */", &check),
         );
@@ -157,8 +174,8 @@ impl Region<'_> {
             assembly,
             driver,
             words,
-            guards,
-            branches,
+            guards: if exact { 0 } else { guards },
+            branches: if exact { 0 } else { branches },
         })
     }
 }

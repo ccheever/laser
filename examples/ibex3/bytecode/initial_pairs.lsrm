@@ -1,0 +1,51 @@
+// @ref LLP 0046.044#check-an-exact-body-at-entry
+// Two independent OR chains. Test the scratch columns once per pair.
+machine arm64 initial:
+  bind x0=base(uses)
+  bind x1=base(incoming)
+  bind x2=base(after)
+  bind w3=len(uses)
+  bind w4=len(incoming)
+  bind w5=len(after)
+  bind w6=len(uses,2)
+  returns x6
+  start:
+    cmp w3,w4
+    b.ne invalid
+    cmp w3,w5
+    b.ne invalid
+    lsr w3,w3,#0
+    mov x7,#1
+    and x3,x3,x7
+    lsr w6,w6,#0
+    mov x13,#0
+    mov x14,#0
+    cbz x6,fold
+  pairs:
+    ldp x7,x8,[x0],#16
+    ldp x9,x10,[x1],#16
+    ldp x11,x12,[x2],#16
+    orr x13,x13,x7
+    orr x14,x14,x8
+    orr x9,x9,x11
+    orr x10,x10,x12
+    orr x9,x9,x10
+    cbnz x9,invalid
+    subs x6,x6,#1
+    b.ne pairs
+  fold:
+    orr x6,x13,x14
+    cbz x3,done
+  tail:
+    ldr x7,[x0]
+    ldr x8,[x1]
+    ldr x9,[x2]
+    orr x6,x6,x7
+    orr x8,x8,x9
+    cbnz x8,invalid
+  done:
+    ret
+  invalid:
+    mov x6,#0
+    sub x6,x6,#1
+    ret

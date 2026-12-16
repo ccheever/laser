@@ -164,3 +164,69 @@ fn fixed_displacements_at_both_ends() {
     )
     .unwrap();
 }
+
+// @ref LLP 0046.044#check-an-exact-body-at-entry — independently predict
+// the required extents of the vector + tail scan. Only the C entry
+// checker runs here. There is no linked graph and no machine invocation.
+#[test]
+fn streaming_entry_uses_each_extent_and_the_physical_low_words() {
+    let k = include_str!("../../../../../../examples/ibex3/bytecode/initial.lsrk");
+    let graph = include_str!("../../../../../../examples/ibex3/bytecode/initial_vector.lsrm");
+    let (beam, _) = laser_syntax::compact::lower_selection(k).unwrap();
+    let module = laser_ir::elaborate_k("region", &beam, &[], None).0;
+    let (_, trial) = Region::parse(&module, graph)
+        .unwrap()
+        .exact_candidate()
+        .unwrap();
+    let stub = trial.driver.split_once("int main(void)").unwrap().0;
+    let probes = r#"
+int main(void){
+    for(uint64_t n=0;n<132;++n){
+        for(int i=0;i<3;i++){
+            frame.bounds[i][0]=frame.reg[i][0]=8192;
+            frame.bounds[i][1]=8192+8*n;
+            frame.reg[3+i][0]=poison(n);
+        }
+        frame.reg[6][0]=poison(n/4);
+        if(entry()!=-1) fail("exact fit");
+        for(int i=0;i<3;i++){
+            if(n){
+                frame.bounds[i][1]--;
+                if(entry()!=2*i+1) fail("one byte short");
+                frame.bounds[i][1]++;
+            }
+            frame.reg[i][0]--;
+            if(entry()!=2*i) fail("below start");
+            frame.reg[i][0]++;
+        }
+        frame.reg[6][0]=poison(n/4+1);
+        if(entry()!=1) fail("group count");
+        frame.reg[4][0]=poison(n+1);
+        if(entry()!=-1) fail("length exit");
+    }
+    for(int i=0;i<3;i++){
+        frame.reg[3+i][0]=poison(UINT32_MAX);
+        frame.bounds[i][1]=8192+8ULL*UINT32_MAX;
+    }
+    frame.reg[6][0]=poison(UINT32_MAX/4);
+    if(entry()!=32) fail("step budget overflow");
+    return 0;
+}
+"#;
+    let tmp = Scratch::new().unwrap();
+    fs::write(tmp.0.join("entry.c"), format!("{stub}\n{probes}")).unwrap();
+    assert!(
+        Command::new("clang")
+            .current_dir(&tmp.0)
+            .args(["-std=c11", "-O2", "entry.c", "-o", "entry"])
+            .status()
+            .unwrap()
+            .success()
+    );
+    assert!(
+        Command::new(tmp.0.join("entry"))
+            .status()
+            .unwrap()
+            .success()
+    );
+}

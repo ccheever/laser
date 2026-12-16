@@ -82,6 +82,7 @@ static void linked(void) {
         }
     }
 }
+/* ENTRY */
 int main(void) {
     linked();
     uint64_t count=number(), total=0;
@@ -91,6 +92,17 @@ int main(void) {
         if (!n || n>LIMIT) fail("invalid allowance");
         memset(&frame,0,sizeof frame);
         /* LOAD */
+#ifdef EXACT_BODY
+        int key=entry();
+        if (key>=0) {
+            fprintf(stderr,"streaming budget %d, ",key);
+            fail("entry refused");
+        }
+        // The fixture contains the guarded trace. This separate run
+        // neither collects one nor claims to have observed a path.
+        for (size_t i=0;i<n;++i) (void)number();
+        if (laser_trial(&frame,0,NULL)) fail("exact trial status");
+#else
         uint64_t *trace=calloc(n,sizeof *trace);
         if (!trace) fail("trace allocation");
         uint64_t status=laser_trial(&frame,n,trace);
@@ -106,6 +118,7 @@ int main(void) {
             }
         }
         free(trace);
+#endif
         /* OUTPUT */
         for (int i=0;i<NARGS;i++) {
             if (storage[i]) {

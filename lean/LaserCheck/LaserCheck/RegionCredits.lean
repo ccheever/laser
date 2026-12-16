@@ -1,0 +1,447 @@
+-- @ref LLP 0046.044#check-an-exact-body-at-entry
+-- The graph is finite, the counters natural and each budget separate.
+-- No execution sample, portable return value or heap data enters the proof.
+import Std
+
+namespace Laser.RegionCredits
+
+-- Register 16 means "none". An edge grants knowledge only for the
+-- counter whose nonzero value the branch establishes on that edge.
+abbrev Edge := Nat × Nat
+structure Step where
+  dec : Nat
+  cursor : Nat
+  low : Int
+  high : Int
+  move : Int
+  edges : List Edge
+  deriving DecidableEq, Repr
+
+structure Site where
+  op : Step
+  positive : List Nat
+  deriving Repr
+
+-- Each pointer gets a budget below and above the current position.
+-- Budget 32 counts issued instructions, including the final return.
+def need (key : Nat) (s : Step) : Int :=
+  if key = 32 then 1 else if key = 2*s.cursor then s.low
+  else if key = 2*s.cursor+1 then s.high else 0
+
+def spend (key : Nat) (s : Step) : Int :=
+  if key = 32 then 1 else if key = 2*s.cursor then -s.move
+  else if key = 2*s.cursor+1 then s.move else 0
+
+abbrev Counts := Nat → Nat
+abbrev Rates := List (Nat × Nat)
+structure Budget where
+  key : Nat
+  rates : Rates
+  margin : List Int
+  released : List Nat
+
+def potential (c : Counts) : Rates → Nat
+  | [] => 0
+  | (r,k)::rs => c r * k + potential c rs
+
+def unit (r : Nat) : Counts := fun j => if j = r then 1 else 0
+def debit (c : Counts) (r : Nat) : Counts := fun j => c j - unit r j
+def floorAt (s : Site) : Counts := fun j => if j ∈ s.positive then 1 else 0
+
+theorem monotone {c d : Counts} (h : ∀ j, c j ≤ d j) (rs : Rates) :
+    potential c rs ≤ potential d rs := by
+  induction rs with
+  | nil => exact Nat.le_refl _
+  | cons x xs ih => exact Nat.add_le_add (Nat.mul_le_mul_right _ (h x.1)) ih
+
+theorem debit_cost (c : Counts) (r : Nat) (rs : Rates) (h : 0 < c r) :
+    potential (debit c r) rs + potential (unit r) rs = potential c rs := by
+  induction rs with
+  | nil => rfl
+  | cons x xs ih =>
+    obtain ⟨j,k⟩ := x
+    have hc : debit c r j + unit r j = c j := by
+      unfold debit unit
+      split <;> rename_i hj
+      · subst j; omega
+      · simp
+    have hm := congrArg (· * k) hc
+    rw [Nat.add_mul] at hm
+    simp only [potential]
+    omega
+
+def Budget.bias (b : Budget) (pc : Nat) := b.margin.getD pc 0
+def Budget.ask (b : Budget) (pc : Nat) (c : Counts) : Int :=
+  if b.released.contains pc then 0 else (potential c b.rates : Int) + b.bias pc
+
+theorem askFloor (b : Budget) (pc : Nat) (s : Site) (c : Counts)
+    (kept : ∀ j ∈ s.positive, 0 < c j) : b.ask pc (floorAt s) ≤ b.ask pc c := by
+  have grow := monotone (c:=floorAt s) (d:=c) (by
+    intro j
+    unfold floorAt
+    split
+    · exact kept j ‹_›
+    · exact Nat.zero_le _) b.rates
+  unfold Budget.ask
+  split <;> omega
+
+def okAt (code : List Site) (b : Budget) (pc : Nat) (s : Site) : Bool :=
+  let r := s.op.dec
+  (r == 16 || s.positive.contains r) &&
+  decide (need b.key s.op ≤ b.ask pc (floorAt s)) &&
+  s.op.edges.all fun (to,gain) =>
+    match code[to]? with
+    | none => false
+    | some next =>
+      next.positive.all (fun j => j == gain || (j != r && s.positive.contains j)) &&
+      (if b.released.contains to then
+         decide (spend b.key s.op ≤ b.ask pc (floorAt s))
+       else !b.released.contains pc && decide (spend b.key s.op + b.bias to ≤
+         b.bias pc + (potential (unit r) b.rates : Int)))
+
+def verified (code : List Site) (b : Budget) : Bool :=
+  b.margin.length == code.length &&
+  (List.range code.length).all fun pc =>
+    code[pc]?.any fun s => okAt code b pc s
+
+-- The overapproximation allows arbitrary branch outcomes except
+-- that a nonzero witness must be true after the step. The dummy
+-- counter at 16 is ignored. Debit saturates, even on malformed code:
+-- the theorem proves the precondition for ordinary subtraction.
+inductive Visit (code : List Site) (key : Nat) (start : Counts) :
+    Nat → Counts → Int → Prop where
+  | entry : Visit code key start 0 start 0
+  | next {pc c used s to gain} :
+      Visit code key start pc c used →
+      code[pc]? = some s → (to,gain) ∈ s.op.edges →
+      (gain ≠ 16 → 0 < debit c s.op.dec gain) →
+      Visit code key start to (debit c s.op.dec) (used + spend key s.op)
+
+def Holds (s : Site) (c : Counts) := ∀ j ∈ s.positive, 0 < c j
+
+def Ready (code : List Site) (b : Budget) : Bool :=
+  (code[0]?.any fun s => s.positive.isEmpty) &&
+  b.rates.all (fun x => x.1 < 16) &&
+  code.all (fun s => s.positive.all (· < 16)) && verified code b
+
+theorem inspect {code b pc s} (v : verified code b)
+    (here : code[pc]? = some s) : okAt code b pc s := by
+  have len := List.getElem?_eq_some_iff.mp here
+  have chk := List.all_eq_true.mp (Bool.and_eq_true_iff.mp v).2 pc
+    (List.mem_range.mpr len.choose)
+  simpa [here] using chk
+
+theorem preserved {code b start pc c used} (ready : Ready code b)
+    (visited : Visit code b.key start pc c used) :
+    ∃ s, code[pc]? = some s ∧ Holds s c ∧ used + b.ask pc c ≤ b.ask 0 start := by
+  simp only [Ready, Bool.and_eq_true] at ready
+  obtain ⟨⟨⟨first,rates⟩,small⟩,valid⟩ := ready
+  generalize hk : b.key = key at visited
+  induction visited with
+  | entry =>
+    cases here : code[0]? with
+    | none => simp [here] at first
+    | some s =>
+      simp [here] at first
+      exact ⟨s,rfl,by simp [Holds,first],by simp⟩
+  | @next pc c used s to gain _ here e pos ih =>
+    subst key
+    obtain ⟨t,atT,kept,bound⟩ := ih
+    rw [here] at atT
+    cases atT
+    have chk := inspect valid here
+    simp only [okAt, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq] at chk
+    have follow := List.all_eq_true.mp chk.2 _ e
+    cases dest : code[to]? with
+    | none => simp [dest] at follow
+    | some d =>
+      simp only [dest,Bool.and_eq_true] at follow
+      refine ⟨d,rfl,?_,?_⟩
+      · intro j mem
+        have js := List.all_eq_true.mp (List.all_eq_true.mp small
+          d (List.mem_of_getElem? dest)) j mem
+        have keep := List.all_eq_true.mp follow.1 j mem
+        simp only [Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq, bne_iff_ne,
+          List.contains_iff_mem] at keep
+        rcases keep with same | ⟨ne,old⟩
+        · subst gain
+          exact pos (by simp at js; omega)
+        · simpa [debit,unit,ne] using kept j old
+      · have paid : potential (debit c s.op.dec) b.rates +
+            potential (unit s.op.dec) b.rates = potential c b.rates := by
+          rcases chk.1.1 with absent | taken
+          · rw [absent]
+            clear follow
+            generalize b.rates = rs at rates ⊢
+            induction rs with
+            | nil => rfl
+            | cons item rest rec =>
+              obtain ⟨j,k⟩ := item
+              simp at rates
+              have ne : j ≠ 16 := by omega
+              simp only [potential]
+              have dp : debit c 16 j = c j := by simp [debit,unit,ne]
+              have z : unit 16 j = 0 := by simp [unit,ne]
+              rw [dp,z,Nat.zero_mul]
+              specialize rec (by simpa using rates.2)
+              omega
+          · exact debit_cost c _ _ (kept _ (List.contains_iff_mem.mp taken))
+        have adj := follow.2
+        by_cases ends : b.released.contains to = true
+        · simp only [ends, ite_true,decide_eq_true_eq] at adj
+          have grow := askFloor b pc s c kept
+          rw [Budget.ask, ite_eq_left ends]
+          omega
+        · simp only [ite_eq_right ends, Bool.and_eq_true,decide_eq_true_eq] at adj
+          rw [Budget.ask, ite_eq_right ends]
+          have live : ¬b.released.contains pc = true := by
+            intro ep
+            have h := adj.1
+            rw [ep] at h
+            contradiction
+          rw [Budget.ask, ite_eq_right live] at bound
+          omega
+
+theorem safe {code b start pc c used s} (ready : Ready code b)
+    (visit : Visit code b.key start pc c used) (here : code[pc]? = some s) :
+    (s.op.dec ≠ 16 → 0 < c s.op.dec) ∧
+    used + need b.key s.op ≤ b.ask 0 start := by
+  obtain ⟨t,ht,kept,bound⟩ := preserved ready visit
+  rw [here] at ht
+  cases ht
+  have chk := (Bool.and_eq_true_iff.mp (inspect (Bool.and_eq_true_iff.mp ready).2 here)).1
+  simp only [Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq,List.contains_iff_mem,decide_eq_true_eq] at chk
+  have grow := askFloor b pc s c kept
+  constructor
+  · exact fun h => kept _ (chk.1.resolve_left h)
+  · have low := chk.2
+    omega
+
+end Laser.RegionCredits
+
+namespace Laser.RegionCredits
+
+-- Word checker for the streaming subset of the private Arm64 leaf ABI.
+-- Only cursor, counter and control effects enter the projection. A data
+-- operation can yield any value. No predicate is learned from data flags.
+structure Clock where
+  reg : Nat
+  stride : Nat
+  init : Nat
+  mask : Nat
+  stop : Nat
+
+def Clock.born (c : Clock) := c.init + (if c.mask == 0 then 1 else 3)
+def Clock.live (c : Clock) (pc : Nat) := c.born ≤ pc && pc < c.stop
+abbrev Bases := List (Nat × Bool)
+abbrev Words := List Nat
+
+def bits (w off n : Nat) := w / 2^off % 2^n
+def signed (x n : Nat) : Int :=
+  if x < 2^(n-1) then x else (x : Int) - 2^n
+
+def dst (w : Nat) := bits w 0 5
+def src (w : Nat) := bits w 5 5
+def rhs (w : Nat) := bits w 16 5
+
+def clockOK (ws : Words) (c : Clock) : Bool :=
+  c.reg < 16 && (c.stride == 1 || c.stride == 2) &&
+  c.born < c.stop && c.stop ≤ ws.length &&
+  ws[c.init]? == some (0x53007c00 + 33*c.reg) &&
+  (c.mask == 0 || (c.mask < 65536 &&
+    let v := ws.getD (c.init+1) 0
+    dst v < 16 && dst v != c.reg &&
+    v == 0xd2800000 + c.mask*32 + dst v &&
+    ws[c.init+2]? == some (0x8a000000 + 33*c.reg + dst v*65536)))
+
+def scalar (w : Nat) : Bool :=
+  (w / 0x200000 == 0xd2800000 / 0x200000) ||
+  [0x91000000,0xd1000000,0xf1000000].contains (w &&& 0xffc00000) ||
+  (w &&& 0xffe0fc00 == 0x53007c00) ||
+  [0x9ac02000,0xaa000000,0x8a000000,0x8a200000,0xca000000].contains (w &&& 0xffe0fc00) ||
+  (w &&& 0xffe00000 == 0x8b000000) ||
+  [0x4e083c00,0x4e183c00].contains (w &&& 0xfffffc00)
+
+def vec (r : Nat) := r < 8 || r ≥ 16
+
+def plain (w : Nat) : Bool :=
+  w &&& 0xffe0fc1f == 0x6b00001f ||
+  w &&& 0xffc0001f == 0x3100001f ||
+  (vec (dst w) && (w &&& 0xfff8fc00 == 0x4f00e400 ||
+    [0x4e201c00,0x4e601c00,0x4ea01c00,0x6e201c00].contains (w &&& 0xffe0fc00)))
+
+def debitAt (cs : List Clock) (pc w : Nat) :=
+  if cs.any (fun c => c.live pc &&
+    w &&& 0xdfffffff == 0xd1000000 + c.stride*1024 + 33*c.reg)
+  then dst w else 16
+
+def freeReg (bs : Bases) (cs : List Clock) (pc r : Nat) :=
+  !(bs.any (·.1 == r)) && !(cs.any fun c => c.reg == r && pc < c.stop)
+
+def reads (w : Nat) := bits w 22 1 == 1
+
+-- Check both the accessed interval and the updated pointer, even
+-- for a post-index stride larger than the accessed data.
+def transfer (bs : Bases) (cs : List Clock) (pc w : Nat) (s : Step) : Bool :=
+  let pair := [0x28000000,0xa8000000,0xac000000].contains (w &&& 0xfe000000)
+  let wide := w &&& 0xfe000000 == 0xac000000
+  let bytes : Int :=
+    if pair then (if wide then 16 else if bits w 31 1 == 0 then 4 else 8)
+    else if bits w 31 1 == 0 then 1 else if bits w 30 1 == 0 then 4 else 8
+  let fixed := bits w 24 1 == 1
+  let mode := if pair then bits w 23 2 else if fixed then 2 else bits w 10 2
+  let delta := if pair then bytes * signed (bits w 15 7) 7
+    else if fixed then bytes * bits w 10 12 else signed (bits w 12 9) 9
+  let off := if mode == 1 then 0 else delta
+  let move := if mode == 2 then 0 else delta
+  let b := bits w 10 5
+  (pair || ([0x38000000,0xb8000000,0xf8000000].contains (w &&& 0xfe800000) &&
+    (fixed || (bits w 21 1 == 0 && mode != 2)))) &&
+  mode != 0 && bs.any (fun p => p.1 == src w && (reads w || p.2)) &&
+  (!pair || !reads w || b != dst w) &&
+  (if wide then vec (dst w) && vec b else
+    dst w < 16 && (!pair || b < 16) &&
+    (mode == 2 || (dst w != src w && (!pair || b != src w))) &&
+    (!reads w || (freeReg bs cs pc (dst w) && (!pair || freeReg bs cs pc b)))) &&
+  s.cursor == src w && s.low == max 0 (max (-off) (-move)) &&
+  s.high == max 0 (max (off + (if pair then 2 else 1) * bytes) move) &&
+  s.move == move
+
+def clear (s : Step) := s.cursor == 16 && s.low == 0 && s.high == 0 && s.move == 0
+
+def targets (ws : Words) (cs : List Clock) (pc w : Nat) (s : Step) : Bool :=
+  let cb := w &&& 0x7e000000 == 0x34000000
+  let tb := w &&& 0x7e000000 == 0x36000000
+  let cc := w &&& 0xff00001c == 0x54000000
+  let br := w &&& 0xfc000000 == 0x14000000
+  let ret := w == 0xd65f03c0
+  if ret then s.edges == [] else
+  if !(cb || tb || cc || br) then s.edges == [(pc+1,16)] else
+  let n := if br then 26 else if tb then 14 else 19
+  let to := (pc : Int) + signed (bits w (if br then 0 else 5) n) n
+  let prev := ws.getD (pc-1) 0
+  let grant := if cb && cs.any (fun c => c.reg == dst w && c.live pc) then dst w
+    else if cc && dst w < 2 && pc > 0 && bits prev 29 1 == 1
+      then debitAt cs (pc-1) prev else 16
+  let zero := (if cc then dst w else bits w 24 1) == 0
+  to ≥ 0 && (if br then s.edges == [(to.toNat,16)] else
+    s.edges == [(to.toNat,if zero then 16 else grant),(pc+1,if zero then grant else 16)])
+
+def checkWord (ws : Words) (bs : Bases) (cs : List Clock) (pc w : Nat) (s : Step) : Bool :=
+  let dec := debitAt cs pc w
+  let control := w == 0xd65f03c0 || w &&& 0xfc000000 == 0x14000000 ||
+    w &&& 0xff00001c == 0x54000000 || [0x34000000,0x36000000].contains (w &&& 0x7e000000)
+  w < 2^32 && dec == s.dec && targets ws cs pc w s &&
+  (if control || plain w then clear s
+   else if scalar w then
+     clear s && dst w < 16 &&
+     (freeReg bs cs pc (dst w) || dec != 16 ||
+       cs.any (fun c => c.reg == dst w && (pc == c.init || pc+1 == c.born)))
+   else transfer bs cs pc w s) &&
+  s.edges.all (fun e =>
+    -- No entry past a conversion, repeated initialization, resurrection
+    -- after retirement or branch into a flag consumer from another site.
+    let to := e.1
+    (pc+1 == to || ws.getD to 0 &&& 0xff00001e != 0x54000000) &&
+    cs.all (fun c => pc+1 == to || to ≥ c.stop ||
+      (pc < c.init && to ≤ c.init) || (c.live pc && c.live to)))
+
+
+-- A mismatch or odd length may legitimately return before using any
+-- view. Require a straight prefix, with each earlier branch also going
+-- straight to a register-only exit. 16 in the second slot means odd.
+structure ExitTest where
+  pc : Nat
+  a : Nat
+  b : Nat
+
+def simple (w : Nat) :=
+  w &&& 0xffe00000 == 0xd2800000 || w &&& 0xffc00000 == 0xd1000000
+
+def exits : Words → Bool
+  | [] => false
+  | w::ws => w == 0xd65f03c0 || (simple w && exits ws)
+
+def short (ws : Words) (pc w : Nat) :=
+  let odd := w &&& 0xfff80000 == 0x37000000
+  let n := if odd then 14 else 19
+  let to := (pc : Int) + signed (bits w 5 n) n
+  (odd || w &&& 0xff00001f == 0x54000001) && to > pc && exits (ws.drop to.toNat)
+
+def checkExit (ws : Words) (t : ExitTest) : Bool :=
+  let w := ws.getD t.pc 0
+  t.a < 16 && t.b ≤ 16 && short ws t.pc w &&
+  (if t.b == 16 then w &&& 0xfff8001f == 0x37000000 + t.a
+   else t.pc > 0 && w &&& 0xff00001f == 0x54000001 &&
+    ws[t.pc-1]? == some (0x6b00001f + 32*t.a + 65536*t.b)) &&
+  (List.range t.pc).all fun pc =>
+    let v := ws.getD pc 0
+    (simple v && dst v != t.a && dst v != t.b) ||
+    v &&& 0xffe0fc1f == 0x6b00001f || short ws pc v
+
+def validImage (ws : Words) (bs : Bases) (cs : List Clock) (ts : List ExitTest)
+    (code : List Site) (budgets : List Budget) : Bool :=
+  ws.length == code.length && ws.length ≤ 256 &&
+  bs.all (fun p => p.1 < 16) && (bs.map Prod.fst ++ cs.map Clock.reg).Nodup &&
+  ts.all (checkExit ws) &&
+  cs.all (fun c => clockOK ws c && (c.stride == 1 ||
+    (c.mask == 0 && ts.any (fun t => t.a == c.reg && t.b == 16)))) &&
+  (List.range ws.length).all (fun pc =>
+    code[pc]?.any (fun s => checkWord ws bs cs pc (ws.getD pc 0) s.op)) &&
+  budgets.map Budget.key == 32 :: bs.flatMap (fun p => [2*p.1,2*p.1+1]) &&
+  budgets.all (fun b =>
+    b.rates.map Prod.fst == cs.map Clock.reg && Ready code b)
+
+def Checked (ws : Words) (bs : Bases) (cs : List Clock) (ts : List ExitTest)
+    (code : List Site) (budgets : List Budget) : Prop :=
+    validImage ws bs cs ts code budgets ∧
+    ∀ b ∈ budgets, ∀ start pc c used s,
+      Visit code b.key start pc c used → code[pc]? = some s →
+      (s.op.dec ≠ 16 → 0 < c s.op.dec) ∧ used + need b.key s.op ≤ b.ask 0 start
+
+theorem certified {ws bs cs ts code budgets}
+    (h : validImage ws bs cs ts code budgets) :
+    Checked ws bs cs ts code budgets := by
+  refine ⟨h, ?_⟩
+  intro b hb _ _ _ _ _
+  unfold validImage at h
+  exact safe (Bool.and_eq_true_iff.mp
+    (List.all_eq_true.mp (Bool.and_eq_true_iff.mp h).2 b hb)).2
+
+end Laser.RegionCredits
+
+namespace Laser.RegionCredits
+
+-- LLVM MC fixtures. LDP w2,w3 / x2,x3 / q2,q3 from x0, using a
+-- two-element displacement. Test displacement and width separately.
+private def pairTrials (size : Int) (post pre ahead behind : Nat) : Bool :=
+  let ok := fun w lo hi mov => transfer [(0,false)] [] 0 w ⟨16,0,lo,hi,mov,[]⟩
+  ok post 0 size size && !(ok post 0 (size/2) (size/2)) &&
+  ok pre size 0 (-size) && !(ok pre (size/2) 0 (-size/2)) &&
+  ok ahead 0 (2*size) 0 && !(ok ahead 0 (2*size-1) 0) &&
+  ok behind size 0 0 && !(ok behind (size-1) 0 0)
+
+example : pairTrials 8 0x28c10c02 0x29ff0c02 0x29410c02 0x297f0c02 := by decide +kernel
+example : pairTrials 16 0xa8c10c02 0xa9ff0c02 0xa9410c02 0xa97f0c02 := by decide +kernel
+example : pairTrials 32 0xacc10c02 0xadff0c02 0xad410c02 0xad7f0c02 := by decide +kernel
+
+-- Clobber a bridge register, a protected W/X alias or a second lane.
+example : [0xa8c10c10,0x28c10c01,0xa8c14002,0xacc10c08,0x28c10802].all
+    (fun w => !transfer [(0,false)] [⟨1,1,0,0,4⟩] 1 w
+      ⟨16,0,0,if w == 0xacc10c08 then 32 else if w / 2^31 == 0 then 8 else 16,
+        if w == 0xacc10c08 then 32 else if w / 2^31 == 0 then 8 else 16,[]⟩) := by decide +kernel
+
+-- No re-entry into an active phase from a retired clock. No jumping
+-- over normalization. No entering the middle of a flags dependency.
+example : !(checkWord [] [] [⟨1,1,0,0,3⟩] 3 0x17ffffff
+    ⟨16,16,0,0,0,[(2,16)]⟩) := by decide +kernel
+example : !(checkWord [] [] [⟨1,1,1,0,3⟩] 0 0x14000002
+    ⟨16,16,0,0,0,[(2,16)]⟩) := by decide +kernel
+example : !(checkWord [0x14000002,0xf1000421,0x54ffffe1] [] [] 0 0x14000002
+    ⟨16,16,0,0,0,[(2,16)]⟩) := by decide +kernel
+
+-- Release must never hide a later access, even when its bias is zero.
+example : !(Ready [⟨⟨16,16,0,0,0,[(1,16)]⟩,[]⟩,⟨⟨16,0,0,8,8,[]⟩,[]⟩]
+    ⟨1,[],[8,8],[0]⟩) := by decide +kernel
+
+end Laser.RegionCredits

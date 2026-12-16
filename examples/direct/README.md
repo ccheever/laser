@@ -624,13 +624,13 @@ try these two schedules against one K function.
 
 ```sh
 d=examples/direct/holdouts
-path=$(mktemp)
+cases_file=$(mktemp)
 printf '%s\n' '[129,1,42] [7,9] => 2 [129,42]' \
-  '[7,128] [4,9] => 18446744073709551615 [7,9]' > "$path"
+  '[7,128] [4,9] => 18446744073709551615 [7,9]' > "$cases_file"
 for s in leb128 varints
 do
   target/release/laser test-region "$d/leb128.lsrk" "$d/$s.lsrm" \
-    --replay "$path" --json || exit 1
+    --replay "$cases_file" --json || exit 1
 done
 ```
 
@@ -654,6 +654,30 @@ checking and comparison. Use it to budget testing time.
 `expected_cases` counts explicit answers from the file. It
 cannot identify how those answers were produced. No proof,
 production selection or runtime performance follows.
+
+### Compare unchanged instructions
+
+With the [pinned Lean toolchain](../../lean/LaserCheck/lean-toolchain),
+add `--exact-body` to either command in the loop above. The
+guarded comparison still runs first. On success, Laser checks a
+[streaming certificate](../../llp/0046.044-programmable-machine-regions.rfc.md#check-an-exact-body-at-entry)
+and builds a second test executable. It checks the linked image
+and the entry conditions, runs the exact instructions on fresh
+copies and compares the return and every view. A failed proof,
+unsupported graph or failed entry condition fails the command.
+
+The experiment supports up to 256 instructions, direct entry
+cursors and up to two counters normalized with `lsr wN,wN,#0`.
+It can check one- and two-item steps, a masked tail and certain
+length or parity exits. Selection, user-defined calling conventions,
+arbitrary indexing and a proof of equivalence to K remain open.
+
+`exact_body_words` excludes the test adapter. `exact_linked_words`
+includes it. `credit_proof_ms` measures proposal and replay.
+`exact_build_ms` and `exact_trial_ms` cover linking and running the
+second test. Only the guarded test collects a trace. The second
+test consumes its fixture bytes without comparing paths.
+`proved` and `selectable` both remain false.
 
 ### Reading a conditional span
 

@@ -1021,3 +1021,20 @@ separate from solver benchmarks. The extra `invalid` and
 
 [The single-function command](../../direct/README.md#test-the-graph-on-apple-arm64)
 accepts new schedules without rebuilding Ibex3.
+
+With the repository's pinned Lean, repeat the experiment with
+
+```sh
+python3 -B examples/ibex3/bytecode/sweep.py "$IBEX3" --regions --hardware --exact-body
+```
+
+This adds [a scan with two scalar OR chains](initial_pairs.lsrm)
+and compares unchanged words against the guarded run for all
+three scans, overlap, and both LEB128 schedules. Each `exact` row
+reports the graph, case set, calls, body and linked word counts,
+then proof, build and test milliseconds, followed by the BLAKE3
+digests of the proof input and linked routine. The program also
+checks that six changes which pass a guarded sample still fail
+admission. The solver and other indexed walks stay guarded.
+See the [results](../../../llp/0046.044-programmable-machine-regions.rfc.md#exact-body-results)
+for scope and limitations.

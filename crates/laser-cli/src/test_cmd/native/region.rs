@@ -5,8 +5,9 @@
 mod tests;
 use super::{Scratch, with_input};
 use crate::jstr;
-use laser_pilot::region::Region;
+use laser_pilot::region::{Region, trial::Trial};
 use laser_sunfish::blake3_hex;
+use std::path::Path;
 use std::{
     fs,
     io::{BufWriter, Write},
@@ -15,13 +16,20 @@ use std::{
 };
 
 pub(crate) fn test_region(args: &[String]) -> i32 {
-    let json = args.last().is_some_and(|v| v == "--json");
-    let a = if json { &args[..args.len() - 1] } else { args };
-    if a.len() != 4 || a[2] != "--replay" || [0, 1, 3].iter().any(|&i| a[i].starts_with('-')) {
-        eprintln!("usage: laser test-region <file.lsrk> <graph.lsrm> --replay cases [--json]");
+    let (a, flags) = args.split_at(args.len().min(4));
+    let json = flags.iter().any(|f| f == "--json");
+    let exact = flags.iter().any(|f| f == "--exact-body");
+    if flags.len() != usize::from(json) + usize::from(exact)
+        || a.len() != 4
+        || a[2] != "--replay"
+        || [0, 1, 3].iter().any(|&i| a[i].starts_with('-'))
+    {
+        eprintln!(
+            "usage: laser test-region <file.lsrk> <graph.lsrm> --replay cases [--exact-body] [--json]"
+        );
         return 2;
     }
-    match trial(&a[0], &a[1], &a[3], json) {
+    match trial(&a[0], &a[1], &a[3], exact, json) {
         Ok(()) => 0,
         Err(e) => {
             if json {
@@ -38,6 +46,7 @@ fn trial(
     file: &str,
     graph: &str,
     cases: &str,
+    exact: bool,
     json: bool,
 ) -> Result<(), Box<dyn std::error::Error>> {
     if !cfg!(all(target_arch = "aarch64", target_os = "macos")) {
@@ -85,9 +94,83 @@ fn trial(
     drop(stream);
     let test = g.arm64_trial()?;
     let replay = started.elapsed().as_millis();
+    let (build, run) = execute(&dir, &test, &input, count, steps)?;
+    let mut detail = String::new();
+    if exact {
+        let start = Instant::now();
+        let (proof, candidate) = g.exact_candidate()?;
+        let second = Scratch::new()?;
+        let body = g
+            .report()
+            .instructions
+            .iter()
+            .map(|i| i.word)
+            .collect::<Vec<_>>();
+        if !candidate.words.ends_with(&body)
+            || !proof.contains(&format!("\ndef image : Words := {body:?}\n"))
+        {
+            return Err("certificate and trial disagree on body".into());
+        }
+        replay_certificate(&second, &proof)?;
+        let elapsed = start.elapsed().as_millis();
+        let (link, trial) = execute(&second, &candidate, &input, count, steps)?;
+        let digest = image_hash(&candidate);
+        let cert = blake3_hex(proof.as_bytes());
+        let size = candidate.words.len();
+        let body = g.report().instructions.len();
+        detail = if json {
+            format!(
+                r#","exact_body_words":{body},"exact_linked_words":{size},"linked_exact_blake3":"{digest}","credit_proof_blake3":"{cert}","credit_proof_ms":{elapsed},"exact_build_ms":{link},"exact_trial_ms":{trial}"#
+            )
+        } else {
+            format!(
+                " Also compared {body} unchanged body words ({size} linked). Streaming bounds checked in {elapsed} ms. Exact link {link} ms, test {trial} ms."
+            )
+        };
+    }
+    let n = test.words.len();
+    let source = g.report().instructions.len();
+    let name = g.name();
+    let guards = test.guards;
+    let branches = test.branches;
+    if json {
+        println!(
+            r#"{{"target":"darwin-arm64","function":{},"passed":true,"test_only":true,"proved":false,"selectable":false,"cases":{count},"expected_cases":{oracles},"steps":{steps},"source_words":{source},"linked_trial_words":{n},"checked_addresses":{guards},"relocated_branches":{branches},"source_blake3":"{}","region_blake3":"{}","cases_blake3":"{}","linked_trial_blake3":"{}","compiler":{},"preflight_ms":{replay},"build_ms":{build},"trial_ms":{run}{detail}}}"#,
+            jstr(name),
+            blake3_hex(src.as_bytes()),
+            blake3_hex(code.as_bytes()),
+            blake3_hex(lines.as_bytes()),
+            image_hash(&test),
+            jstr(laser_sunfish::COMPILER_SRC_FINGERPRINT)
+        );
+    } else {
+        println!(
+            "{name}: Darwin arm64 test only. {count} cases ({oracles} expected), {steps} instructions. {source} source words, {n} linked with adapter and checks, {guards} address checks, {branches} relocated branches. No equivalence proof or native selection.{detail}"
+        );
+    }
+    Ok(())
+}
+
+fn image_hash(test: &Trial) -> String {
+    blake3_hex(
+        &test
+            .words
+            .iter()
+            .flat_map(|x| x.to_le_bytes())
+            .collect::<Vec<_>>(),
+    )
+}
+
+fn execute(
+    dir: &Scratch,
+    test: &Trial,
+    input: &Path,
+    count: u64,
+    steps: u64,
+) -> Result<(u128, u128), Box<dyn std::error::Error>> {
     let build = Instant::now();
-    fs::write(dir.0.join("trial.s"), test.assembly)?;
-    fs::write(dir.0.join("trial.c"), test.driver)?;
+    fs::write(dir.0.join("trial.s"), &test.assembly)?;
+    fs::write(dir.0.join("trial.c"), &test.driver)?;
     let bin = dir.0.join("trial");
     let result = Command::new("clang")
         .current_dir(&dir.0)
@@ -108,31 +191,55 @@ fn trial(
     if status != format!("{count} {steps}\n") {
         return Err(format!("incomplete hardware comparison: {status:?}").into());
     }
-    let run = start.elapsed().as_millis();
-    let n = test.words.len();
-    let source = g.report().instructions.len();
-    let linked = test
-        .words
-        .iter()
-        .flat_map(|x| x.to_le_bytes())
-        .collect::<Vec<_>>();
-    let name = g.name();
-    let guards = test.guards;
-    let branches = test.branches;
-    if json {
-        println!(
-            r#"{{"target":"darwin-arm64","function":{},"passed":true,"test_only":true,"proved":false,"selectable":false,"cases":{count},"expected_cases":{oracles},"steps":{steps},"source_words":{source},"linked_trial_words":{n},"checked_addresses":{guards},"relocated_branches":{branches},"source_blake3":"{}","region_blake3":"{}","cases_blake3":"{}","linked_trial_blake3":"{}","compiler":{},"preflight_ms":{replay},"build_ms":{build},"trial_ms":{run}}}"#,
-            jstr(name),
-            blake3_hex(src.as_bytes()),
-            blake3_hex(code.as_bytes()),
-            blake3_hex(lines.as_bytes()),
-            blake3_hex(&linked),
-            jstr(laser_sunfish::COMPILER_SRC_FINGERPRINT)
-        );
-    } else {
-        println!(
-            "{name}: Darwin arm64 test only. {count} cases ({oracles} expected), {steps} instructions. {source} source words, {n} linked with adapter and checks, {guards} address checks, {branches} relocated branches. No proof or native selection."
-        );
+    Ok((build, start.elapsed().as_millis()))
+}
+
+// @ref LLP 0046.044#check-an-exact-body-at-entry — this is the only
+// path from a proposed exact trial to the second test process.
+fn replay_certificate(dir: &Scratch, proof: &str) -> Result<(), Box<dyn std::error::Error>> {
+    const PIN: &str = include_str!("../../../../../lean/LaserCheck/lean-toolchain");
+    let path = dir.0.join("proof.lean");
+    fs::write(&path, proof)?;
+    let mut cmd = Command::new("lean");
+    cmd.current_dir(&dir.0)
+        .env("ELAN_TOOLCHAIN", PIN.trim())
+        .args(["-j2", "-M", "2048", "-DwarningAsError=true", "--stdin"])
+        .stdin(fs::File::open(path)?);
+    let report =
+        laser_verify::lean_mask::bounded_replay(&mut cmd, &dir.0.join("report"), 65536, 45)
+            .map_err(|e| format!("streaming proof failed: {e}"))?;
+    let line = report.split_whitespace().collect::<Vec<_>>().join(" ");
+    if !axioms(&line) {
+        return Err(format!("unexpected streaming proof report: {line}").into());
     }
     Ok(())
+}
+
+fn axioms(line: &str) -> bool {
+    if line == "'Laser.RegionCredits.checked' does not depend on any axioms" {
+        return true;
+    }
+    let Some(list) = line
+        .strip_prefix("'Laser.RegionCredits.checked' depends on axioms: [")
+        .and_then(|s| s.strip_suffix(']'))
+    else {
+        return false;
+    };
+    let mut used = std::collections::BTreeSet::new();
+    list.split(", ")
+        .all(|a| matches!(a, "propext" | "Classical.choice" | "Quot.sound") && used.insert(a))
+}
+
+#[test]
+fn report_is_for_this_proof_and_only_standard_axioms() {
+    let good = "'Laser.RegionCredits.checked' depends on axioms: [propext, Quot.sound]";
+    assert!(axioms(good));
+    for bad in [
+        good.replace("checked", "accepted"),
+        good.replace("propext", "sorryAx"),
+        good.replace("propext", "Quot.sound"),
+        good.repeat(2),
+    ] {
+        assert!(!axioms(&bad))
+    }
 }

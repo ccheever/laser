@@ -150,7 +150,7 @@ fn bridge(r: usize, load: bool) -> u32 {
     };
     op | u32::from(load) << 22 | (((1024 + 16 * r) / unit) as u32) << 10 | 16 << 5 | reg as u32
 }
-pub(super) fn words(g: &Region) -> Result<Vec<u32>> {
+pub(super) fn words(g: &Region, exact: bool) -> Result<Vec<u32>> {
     // Save FP/LR and x19..24 on a 64-byte frame. Call the private
     // graph with x16 = context, x19 = allowance, x23 = trace.
     let mut w = vec![
@@ -174,6 +174,10 @@ pub(super) fn words(g: &Region) -> Result<Vec<u32>> {
     w.extend([0xd2800038, 0xd65f03c0, 0xd2800058, 0xd65f03c0]);
     w[call] = branch(0x94000000, call, w.len(), 26)?;
     let guards = origins(g)?;
+    if exact {
+        w.extend(g.code.iter().map(|i| i.word));
+        return Ok(w);
+    }
     let mut labels = vec![];
     let mut jumps = vec![];
     for (pc, i) in g.code.iter().enumerate() {

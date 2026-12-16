@@ -41,7 +41,7 @@ fn extended(op: Op) -> u64 {
     }
 }
 
-fn effects(op: Op, results: u64) -> (u64, u64) {
+pub(super) fn effects(op: Op, results: u64) -> (u64, u64) {
     use Op::*;
     match op {
         Ret => (results, 0),
@@ -182,7 +182,7 @@ impl State {
     }
 }
 
-fn successors(op: Op, pc: usize) -> Vec<(&'static str, usize)> {
+pub(super) fn successors(op: Op, pc: usize) -> Vec<(&'static str, usize)> {
     match op {
         Op::Ret => vec![],
         Op::Branch(Test::Always, to) => vec![("taken", to)],

@@ -87,7 +87,7 @@ fn slot(r: usize) -> String {
 // x16 is the frame, x19 the remaining trace slots, x23 the next
 // slot and x24 the status. No branches outside this function, calls
 // in the graph, stack traffic in the graph, or touching x18.
-pub(super) fn emit(region: &Region) -> Result<String> {
+pub(super) fn emit(region: &Region, exact: bool) -> Result<String> {
     let mut s = String::from(
         r#".text
 .p2align 2
@@ -130,6 +130,10 @@ ret
 "#,
     );
     for (pc, i) in region.code.iter().enumerate() {
+        if exact {
+            writeln!(s, "Lpc{pc}:\n{}", op(i.op)).unwrap();
+            continue;
+        }
         writeln!(s, "Lpc{pc}:\ncbz x19,Lempty\nsub x19,x19,#1\nmov x17,#{pc}").unwrap();
         let access = region.address(pc)?;
         if let Some(Address { arg, base, .. }) = access {

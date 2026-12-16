@@ -100,3 +100,55 @@ fn captured_expectations_are_per_call_and_include_pc_and_base() {
     assert_eq!(g.trial_sample("[] []").unwrap().steps, 3);
     assert_eq!(c.bytes, g.trial_sample("[9,9] [] => 9").unwrap().bytes);
 }
+
+// @ref LLP 0046.044#check-an-exact-body-at-entry
+#[test]
+fn streaming_proposals_are_independent_of_replay_and_preserve_words() {
+    let m = checked(INITIAL);
+    for text in [
+        SCAN,
+        include_str!("../../../../../examples/ibex3/bytecode/initial_vector.lsrm"),
+        include_str!("../../../../../examples/ibex3/bytecode/initial_pairs.lsrm"),
+    ] {
+        let mut g = good(&m, text);
+        let (proof, trial) = g.exact_candidate().unwrap();
+        assert_eq!(trial.guards, 0);
+        assert_eq!(trial.branches, 0);
+        let words = g.code.iter().map(|i| i.word).collect::<Vec<_>>();
+        assert!(trial.words.ends_with(&words));
+        assert!(proof.contains(&format!("def image : Words := {words:?}")));
+        assert!(
+            !trial
+                .assembly
+                .split_once("Lpc0:")
+                .unwrap()
+                .1
+                .contains("x19")
+        );
+        assert!(trial.driver.contains("if(early)return -1;"));
+        assert!(trial.driver.contains("return 5;"));
+        g.trial_sample("[1] [0] [0] => 1").unwrap();
+        g.trial_sample("[1] [] [0] => 18446744073709551615")
+            .unwrap();
+        assert_eq!(proof, g.exact_candidate().unwrap().0);
+    }
+}
+
+#[test]
+fn proposals_refuse_unbounded_cycles_and_unjustified_debits() {
+    let m = checked(INITIAL);
+    for (old, new, err) in [
+        ("subs x3, x3, #1", "cmp w3,w3", "no finite streaming"),
+        (
+            "subs x3, x3, #1",
+            "subs x3,x3,#1\n    cmp w3,w3",
+            "unproved positive",
+        ),
+        ("subs x3, x3, #1", "subs x3,x3,#2", "missing odd exit"),
+        ("lsr w3, w3, #0", "lsr w3,w3,#1", "missing W normalization"),
+    ] {
+        let mut g = good(&m, &SCAN.replace(old, new));
+        assert!(g.trial_sample("[] [] [] => 0").unwrap().oracle);
+        assert!(g.exact_candidate().err().unwrap().contains(err), "{new}");
+    }
+}

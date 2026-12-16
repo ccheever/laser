@@ -579,12 +579,15 @@ def displacement_words(w):
     print("displacement words",len(cases),flush=True)
 
 
-def hardware(w):
+def hardware(w,exact=False):
     displacement_words(w)
     d=HERE.parents[1]/"direct"/"holdouts"
 
     def run(source,graph,cases,count):
         args=[source,graph,"--replay",w/(cases+".cases")]
+        unchanged=exact and graph.stem in ("initial","initial_pairs","initial_vector","overlap2","leb128","varints")
+        if unchanged:
+            args.append("--exact-body")
         p=json.loads(subprocess.check_output([LASER,"test-region",*args,"--json"]))
         require(p["passed"] and p["test_only"] and not p["proved"] and not p["selectable"],p)
         require(p["cases"]==p["expected_cases"]==count,p)
@@ -597,6 +600,11 @@ def hardware(w):
         print("hardware",graph.stem,cases,count,p["steps"],p["source_words"],p["linked_trial_words"],
               p["checked_addresses"],p["relocated_branches"],p["preflight_ms"],p["build_ms"],p["trial_ms"],
               p["linked_trial_blake3"],flush=True)
+        if unchanged:
+            require(p["exact_body_words"]==p["source_words"]<p["exact_linked_words"]<p["linked_trial_words"],p)
+            print("exact",graph.stem,cases,count,p["exact_body_words"],p["exact_linked_words"],
+                  p["credit_proof_ms"],p["exact_build_ms"],p["exact_trial_ms"],p["credit_proof_blake3"],
+                  p["linked_exact_blake3"],flush=True)
         return p
 
     for name,count in [("swaps",5698),("chain",4200),("cycle",4900),("buckets",10015),
@@ -620,7 +628,10 @@ def hardware(w):
             extra.append(" ".join(map(show,arrays))+f" => {sum(set(uses)) if i<0 else bad}\n")
     extra.extend([f"[1] [] [0] => {bad}\n",f"[1] [0] [] => {bad}\n"])
     (w/"tails.cases").write_text("".join(extra))
-    for leaf in ["initial","initial_vector"]:
+    scans=["initial","initial_vector"]
+    if exact:
+        scans.append("initial_pairs")
+    for leaf in scans:
         run(HERE/"initial.lsrk",HERE/(leaf+".lsrm"),"scan",113)
         run(HERE/"initial.lsrk",HERE/(leaf+".lsrm"),"tails",146)
 
@@ -678,6 +689,35 @@ def hardware(w):
         run(HERE/"carry.lsrk",path,"invalid",25)
 
 
+# @ref LLP 0046.044#check-an-exact-body-at-entry
+def reject_streams(w):
+    # All pass preflight and the guarded hardware run on the supplied
+    # sample. The static check or entry inequality must still refuse.
+    def refused(root,name,old,new,case,reason):
+        graph=(root/(name+".lsrm")).read_text()
+        require(graph.count(old)==1,old)
+        altered=w/"altered.lsrm"
+        altered.write_text(graph.replace(old,new))
+        cases=w/"one.cases"
+        cases.write_text(case+"\n")
+        p=subprocess.run([LASER,"test-region",root/(name+".lsrk"),altered,"--replay",cases,
+                          "--exact-body","--json"],capture_output=True,text=True)
+        require(p.returncode==1 and reason in json.loads(p.stdout)["error"],(reason,p.stdout[:320]))
+        print("exact refusal",name,reason,flush=True)
+
+    d=HERE.parents[1]/"direct"/"holdouts"
+    refused(d,"overlap2","tbnz w1, #0, invalid","","[] => 0","missing odd exit")
+    empty="[] [] [] => 0"
+    refused(HERE,"initial","subs x3, x3, #1","subs x3, x3, #1\n    cmp w3,w3",
+            empty,"unproved positive")
+    refused(HERE,"initial","subs x3, x3, #1","cmp w3,w3",empty,"no finite streaming")
+    refused(HERE,"initial","lsr w3, w3, #0","lsr w3, w3, #1",empty,"missing W normalization")
+    refused(HERE,"initial","orr x6, x6, x7",
+            "cbnz x7,keep\n    mov x3,#1\n  keep:\n    orr x6,x6,x7",empty,"streaming proof failed")
+    refused(HERE,"initial","cmp w3, w5\n    b.ne invalid","",
+            "[1,2] [1,0] [0] => 18446744073709551615","streaming budget 5")
+
+
 def run(args,w):
     root=args.ibex.resolve()
     libs=engine(root)
@@ -689,7 +729,9 @@ def run(args,w):
     if getattr(args,"regions",False):
         regions(w,root,libs,apps)
         if args.hardware:
-            hardware(w)
+            hardware(w,args.exact_body)
+            if args.exact_body:
+                reject_streams(w)
         return
     walk.check_model()
     indexed=getattr(args,"indexed",False)
@@ -731,6 +773,7 @@ if __name__ == "__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("ibex",type=Path)
     parser.add_argument("--regions",action="store_true",help="compare region replay with Pilot and Rust")
+    parser.add_argument("--exact-body",action="store_true",help="also check streaming bounds with Lean and compare exact bodies")
     parser.add_argument("--hardware",action="store_true",help="also test instrumented regions on Darwin arm64")
     parser.add_argument("--whole",action="store_true",help="include the fixed solver control")
     parser.add_argument("--proved",action="store_true")
@@ -739,6 +782,8 @@ if __name__ == "__main__":
     parser.add_argument("--lengths",type=Path)
     with tempfile.TemporaryDirectory() as wd:
         args=parser.parse_args()
+        if args.exact_body and not args.hardware:
+            parser.error("--exact-body requires --hardware")
         if args.hardware and not args.regions:
             parser.error("--hardware requires --regions")
         if args.whole:
