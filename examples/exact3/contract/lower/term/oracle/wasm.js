@@ -10,8 +10,16 @@ const assert = require("node:assert/strict");
 const api = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(process.argv[2]))).exports;
 const start = api.memory.buffer.byteLength;
 api.memory.grow(160);
-const raw = new Uint8Array(api.memory.buffer);
-const mem = new DataView(raw.buffer);
+let raw = new Uint8Array(api.memory.buffer);
+let mem = new DataView(raw.buffer);
+// cl_emit_warnings allocates arenas, which can grow memory and detach
+// the views. Take fresh ones after any call that may allocate.
+function views() {
+    if (raw.buffer !== api.memory.buffer) {
+        raw = new Uint8Array(api.memory.buffer);
+        mem = new DataView(raw.buffer);
+    }
+}
 let cursor;
 function slice(data, width) {
     const at = cursor;
@@ -157,6 +165,7 @@ for (const line of lines) {
         coords.forEach((c,k)=>[k,...c,0].forEach((x,j)=>r.writeUInt32LE(x,24*k+4*j)));
         const rs=slice(r,4), ss=slice(Buffer.alloc(4+16*n),4), ws=slice(Buffer.alloc(36*n),4), ts=slice(Buffer.alloc(mem.getUint32(b+4,true)+64*n),1);
         assert.equal(api.laser_cl_termination_emit(m,b,rs,ss,ws,ts,start),0);
+        views();
         assert.equal(mem.getUint32(start,true),0,name+" emit");
         const at32=(s,i)=>mem.getUint32(mem.getUint32(s,true)+4*i,true);
         assert.equal(at32(ss,0),n,name);

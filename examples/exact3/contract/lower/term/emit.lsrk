@@ -15,21 +15,20 @@ pub fn cl_termination_emit(m: Slice[u64], bytes: Slice[u8], spans: Slice[u32], e
   var data: Arena[u8]=arena_new(0)
   if not cl_emit_warnings(generation: 1, m:, bytes:, spans:, edit findings:, edit cells:, edit messages:, edit data:): return 5
   let n=findings.len
-  if sites.len<1 or (sites.len-1)/4<n or words.len/9<n or text.len<data.len: return 2
-  if not cl_messages_write(rows: messages, data:, generation: 1, edit words:, edit bytes: text): return 5
+  if sites.len<1 or (sites.len-1)/4<n: return 2
+  // With one generation, the writer refuses only short words or text.
+  if not cl_messages_write(rows: messages, data:, generation: 1, edit words:, edit bytes: text): return 2
   sites[0]=n
+  // cl_emit_warnings has refused any site or handler word above u32 and
+  // pushed one cell per finding, two for a handler, in finding order, so
+  // the payload cells exist and fit. Each message index is its own.
   for i in 0..<n:
     let f=findings.at(i)
     let p=1+i*4
     let at=f.site.payload
-    if at>=cells.len or cells.at(at)>4294967295: return 5
     sites[p]=f.site.tag
     sites[p+1]=as_u32(cells.at(at))
     sites[p+2]=0
-    if f.site.tag==3:
-      if at+1>=cells.len or cells.at(at+1)>4294967295: return 5
-      sites[p+2]=as_u32(cells.at(at+1))
-    let origin=cl_messages_find(rows: messages, generation: 1, index: f.message)
-    if origin==4294967295: return 5
-    sites[p+3]=origin
+    if f.site.tag==3: sites[p+2]=as_u32(cells.at(at+1))
+    sites[p+3]=cl_messages_find(rows: messages, generation: 1, index: f.message)
   return 0

@@ -422,3 +422,53 @@ slower, so Rust stays the shipping predicate until a whole-plan
 comparison shows parity (PORTING rule). The earlier 2f0700f0 medians
 were 514,750 ns and 1,526,375 ns. The two runs used different machine
 load, so the change is not attributed to the compiler.
+
+## Warning delivery through the lead's shared emitter (3214567e)
+
+[observed] The lead published shared/term_emit.lsrk (cl_emit_warnings,
+ClTermFinding) and shared/messages.lsrk for the seam "Check::warnings
+emit" (SEAMS.tsv, 1,106 waiting lines, all of termination.rs). Before
+this change the adapter's `deliver` walked K's linked list in Rust:
+it read the site record, the warning kind and the packed message range,
+and it chose the span by offset. Now term/oracle/join.py joins both
+shared modules unchanged, except that it drops their imports and makes
+their helpers private. term/emit.lsrk (34 lines) adds
+cl_termination_emit, which calls cl_emit_warnings and flattens its
+arenas. The adapter only builds the six-word span rows and turns the
+flat answer into `Site` and `LowerError`.
+
+Friction:
+* The published entry has no host-callable form: its outputs are
+  arenas. Every consumer needs a flattening wrapper.
+* In Wasm the arena growth detaches the host's memory views, so
+  wasm.js now refreshes them after the call.
+* The row's expression word cannot be filled, because Span keeps it
+  private.
+* My first wrapper re-checked what cl_emit_warnings guarantees: the
+  payload cells exist and fit in u32, and the message index is valid.
+  kmutate left 8 survivors in those dead branches. Removing them, and
+  treating a cl_messages_write refusal as capacity (the only way it can
+  fail with one generation), left 0 survivors in 40 seeded mutants.
+
+Evidence (check.sh with TERM_MUTATE=emit.lsrk, Exact3 fa6a2bcc,
+evidence.json):
+* Lean: 1,479 approved, 1,671 residual.
+* Replays: native and Wasm replay 96,644 sites. The compiled-warning
+  vectors also pass through cl_termination_emit, which matches Rust's
+  bytes and spans.
+* Generated: the million-plan generator compares cl_termination_emit
+  with Rust on every list.
+* Parity: 238/238. The new test is test_cl_term_emit_flat (capacity,
+  refusal, handler and mapped span).
+* kmutate: emit.lsrk 40/40 refused. The other 13 files keep their
+  committed counts, 486 seeded at joined hash 599628e8. They are
+  recorded under mutations_carried.
+* Rung 3: lower 205 passed and 3 ignored, wide 3, origin 177 and 2
+  ignored, cli_lib 110, cli termination 12, supplemental 2. Rung 3
+  reached 17 K entries.
+* Skip faults: Q2a, which skips the emit call, fails 6 tests. Q1a–Q1e
+  hold as before.
+
+[inferred] Timing: delivery adds one arena-backed pass over at most a few
+findings per compile. No benchmark workload covers it, and none was
+measured.

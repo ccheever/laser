@@ -17,11 +17,11 @@
       "rustc --version",
       "laser build term.lsrk --release --lean --static-lib libterm.a --emit-abi abi",
       "laser verify term.lsrk --lean",
-      "laser build term.lsrk --target=wasm32 --release --lean --wasm-export laser_cl_termination_check --wasm-export laser_cl_termination_check_warnings --wasm-export laser_cl_termination_plan_warnings --wasm-export laser_cl_termination_plan_warnings_mapped --wasm-export laser_cl_termination_append_warnings --wasm-export laser_cl_termination_warning_id --wasm-export laser_cl_termination_site_bound_holds_for_all_admitted_values"
+      "laser build term.lsrk --target=wasm32 --release --lean --wasm-export laser_cl_termination_check --wasm-export laser_cl_termination_check_warnings --wasm-export laser_cl_termination_plan_warnings --wasm-export laser_cl_termination_plan_warnings_mapped --wasm-export laser_cl_termination_append_warnings --wasm-export laser_cl_termination_warning_id --wasm-export laser_cl_termination_site_bound_holds_for_all_admitted_values --wasm-export laser_cl_termination_emit"
     ],
-    "approved": 1405,
-    "residual": 1624,
-    "sha256": "599628e882267321b1c2b10610788ee3e7485323428985c3993a6779c7579bab"
+    "approved": 1479,
+    "residual": 1671,
+    "sha256": "851903de7dca7137d071956a3cd4adf7a40c99e86cdb2576e7825678fa2fefc7"
   },
   "rung2": {
     "commands": [
@@ -37,7 +37,7 @@
       "$K_WORK/plans --generated",
       "laser test parity.lsrk",
       "python3 -B term/oracle/boundaries.py $K_WORK/boundaries",
-      "python3 -B term/oracle/mutate.py $K_WORK/mutations (kmutate --max 40 --jobs 3 --seed 1254 per file; survivors rerun under cargo test -p contract-lower)"
+      "python3 -B term/oracle/mutate.py $K_WORK/mutations emit.lsrk (kmutate --max 40 --jobs 3 --seed 1254 per file; survivors rerun under cargo test -p contract-lower)"
     ],
     "targeted_refusals": [
       [
@@ -98,9 +98,17 @@
     "plans": 1000,
     "sites_per_native_and_wasm": 96644,
     "wasm_capacity_refusals_retried": 184992,
-    "three_arm_tests": 237,
+    "three_arm_tests": 238,
     "three_arm_plans": 142,
     "mutations": {
+      "emit.lsrk": {
+        "refused": 40
+      }
+    },
+    "seeded": 40,
+    "refused": 40,
+    "equivalent": 0,
+    "mutations_carried": {
       "limit.lsrk": {
         "refused": 6
       },
@@ -151,9 +159,7 @@
         "equivalent": 3
       }
     },
-    "seeded": 486,
-    "refused": 457,
-    "equivalent": 29
+    "mutations_carried_sha256": "599628e882267321b1c2b10610788ee3e7485323428985c3993a6779c7579bab"
   },
   "integration_root": "$K_WORK/integrated",
   "rung3": {
@@ -181,6 +187,7 @@
         "cl_termination_check_new",
         "cl_termination_check_warnings",
         "cl_termination_coverage_rows",
+        "cl_termination_emit",
         "cl_termination_plan_warnings",
         "cl_termination_plan_warnings_mapped",
         "cl_termination_replace_input",
@@ -205,6 +212,7 @@
       "invoked_pass": true,
       "k_entries": [
         "cl_termination_append_warnings",
+        "cl_termination_emit",
         "cl_termination_warning_id"
       ]
     },
@@ -220,6 +228,7 @@
         "cl_termination_check_iteration_sites",
         "cl_termination_check_new",
         "cl_termination_check_warnings",
+        "cl_termination_emit",
         "cl_termination_plan_warnings",
         "cl_termination_plan_warnings_mapped",
         "cl_termination_warning_id"
@@ -238,13 +247,14 @@
         "cl_termination_check_new",
         "cl_termination_check_with_render_bindings",
         "cl_termination_coverage_rows",
+        "cl_termination_emit",
         "cl_termination_plan_warnings",
         "cl_termination_site_bound_holds_for_all_admitted_values",
         "cl_termination_warning_id"
       ],
       "cases": 58
     },
-    "k_entries_reached": 16,
+    "k_entries_reached": 17,
     "skip_faults": [
       {
         "fault": "Q1a",
@@ -287,6 +297,20 @@
         "failing_tests": [
           "public_queries_match_rust",
           "termination::tests::callback_nesting_remedy_names_the_followup_analysis"
+        ],
+        "entry_reached": false
+      },
+      {
+        "fault": "Q2a",
+        "replaced": "k::cl_termination_emit(m, b, rows, &mut sites, &mut words, &mut text).unwrap()",
+        "by": "0",
+        "failing_tests": [
+          "public_queries_match_rust",
+          "termination::tests::callback_nesting_remedy_names_the_followup_analysis",
+          "termination::tests::incomplete_analysis_identifies_the_fault_and_affected_body",
+          "termination::tests::seeded_omission_of_render_instances_is_refused",
+          "termination::tests::shared_warning_names_are_recovered_once_within_the_visit_budget",
+          "unbounded_state_list_warning_suggests_bounded_list_type_and_bound_clears_it"
         ],
         "entry_reached": false
       }
