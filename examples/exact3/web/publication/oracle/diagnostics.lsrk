@@ -1,0 +1,58 @@
+
+pub fn test_web_publication_diagnostics_sizes() -> bool:
+	var d: FixedArray[u8, 128]=fixed_new()
+	var e: FixedArray[u32, 9]=fixed_new()
+	var f: FixedArray[u8, 9]=fixed_new()
+	// Empty ID, a prefix pair, non-ASCII and duplicates in different runs.
+	let ids=b"zbabbaz\xc3\xa9a"
+	e[0]=1
+	e[1]=2
+	e[2]=2
+	e[3]=4
+	e[4]=5
+	e[5]=6
+	e[6]=7
+	e[7]=9
+	e[8]=10
+	f[8]=1
+	let want=b": 1; a: 2; ab: 1; b: 2; z: 2; \xc3\xa9: 1"
+	for n in 0..<want.len:
+		if web_publication_summary(ids:, ends: e.as_slice(), errors: f.as_slice(), edit dst: d.as_mut_slice().take_mut(n))!= -1: return false
+	if web_publication_summary(ids:, ends: e.as_slice(), errors: f.as_slice(), edit dst: d.as_mut_slice().take_mut(want.len))!=as_i64(want.len): return false
+	if not d.as_slice().eq_at(0,want): return false
+	f[0]=1
+	if web_publication_summary(ids: b"zb", ends: e.as_slice().take(2), errors: f.as_slice().take(2), edit dst: d.as_mut_slice())!=10: return false
+	if not d.as_slice().eq_at(0,b"b: 1; z: 1"): return false
+	if web_publication_summary(ids: b"z", ends: e.as_slice().take(1), errors: f.as_slice().take(1), edit dst: d.as_mut_slice())!=4: return false
+	return d.as_slice().eq_at(0,b"z: 1")
+
+pub fn test_web_publication_diagnostics_invalid() -> bool:
+	var d: FixedArray[u8, 32]=fixed_new()
+	var e: FixedArray[u32, 2]=fixed_new()
+	var f: FixedArray[u8, 2]=fixed_new()
+	if web_publication_summary(ids: b"", ends: e.as_slice().take(0), errors: f.as_slice().take(0), edit dst: d.as_mut_slice())!=0: return false
+	if web_publication_summary(ids: b"", ends: e.as_slice(), errors: f.as_slice().take(1), edit dst: d.as_mut_slice())!= -3: return false
+	f[0]=2
+	if web_publication_summary(ids: b"", ends: e.as_slice(), errors: f.as_slice(), edit dst: d.as_mut_slice())!= -3: return false
+	f[0]=1
+	if web_publication_summary(ids: b"x", ends: e.as_slice(), errors: f.as_slice(), edit dst: d.as_mut_slice())!= -3: return false
+	e[0]=1
+	if web_publication_summary(ids: b"x", ends: e.as_slice(), errors: f.as_slice(), edit dst: d.as_mut_slice())!= -3: return false
+	e[1]=2
+	if web_publication_summary(ids: b"x", ends: e.as_slice(), errors: f.as_slice(), edit dst: d.as_mut_slice())!= -3: return false
+	if web_publication_summary(ids: b"\xc3\xa9", ends: e.as_slice(), errors: f.as_slice(), edit dst: d.as_mut_slice())!= -2: return false
+	return web_publication_summary(ids: b"aa", ends: e.as_slice(), errors: f.as_slice(), edit dst: d.as_mut_slice())==4 and d.as_slice().eq_at(0,b"a: 2")
+
+pub fn test_web_publication_diagnostics_layout() -> bool:
+	var d: FixedArray[u8, 128]=fixed_new()
+	let bad=b"\xff"
+	let id=b"lower-width-padding"
+	if web_publication_layout_warning(file: bad, id:, message: b"", line: 0, column: 0, edit dst: d.as_mut_slice())!= -2: return false
+	if web_publication_layout_warning(file: b"", id: bad, message: b"", line: 0, column: 0, edit dst: d.as_mut_slice())!= -2: return false
+	if web_publication_layout_warning(file: b"", id:, message: bad, line: 0, column: 0, edit dst: d.as_mut_slice())!= -2: return false
+	let want=b"a:0:18446744073709551615: [lower-width-padding] x"
+	for n in 0..<want.len:
+		if web_publication_layout_warning(file: b"a", id:, message: b"x", line: 0, column: 18446744073709551615, edit dst: d.as_mut_slice().take_mut(n))!= -1: return false
+	if web_publication_layout_warning(file: b"", id:, message: b"x", line: 0, column: 0, edit dst: d.as_mut_slice().take_mut(11))!= -1: return false
+	if web_publication_layout_warning(file: b"a", id:, message: b"x", line: 0, column: 18446744073709551615, edit dst: d.as_mut_slice().take_mut(want.len))!=as_i64(want.len): return false
+	return d.as_slice().eq_at(0,want)

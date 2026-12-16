@@ -1,0 +1,23 @@
+from "types.lsrk" import SesSpan
+
+// Append in delivery order. The driver reads these after unmet rules.
+pub fn ses_errors_add(edit rows: Arena[SesSpan], edit data: Slice[u8], message: Slice[u8]) -> bool:
+	facets fuel
+	var first: u32=0
+	if rows.len!=0:
+		let prev=rows[rows.len-1]
+		if prev.first>data.len or prev.count>data.len-prev.first: return false
+		first=prev.first+prev.count
+	if message.len>data.len-first: return false
+	if not rows.push(SesSpan(first:,count: message.len)): return false
+	for i in 0..<message.len: data[first+i]=message[i]
+	return true
+
+pub fn ses_errors_read(edit rows: Arena[SesSpan], data: Slice[u8], index: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if index>=rows.len: return -2
+	let row=rows[index]
+	if row.first>data.len or row.count>data.len-row.first: return -2
+	if row.count>dst.len: return -1
+	for i in 0..<row.count: dst[i]=data[row.first+i]
+	return as_i64(row.count)

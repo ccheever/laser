@@ -1,0 +1,65 @@
+pub fn test_gc_saves_words() -> bool:
+	var dst: FixedArray[u8, 10]=fixed_new()
+	if not gc_saves_words(current: b"abcdefgh", setup: b"XY", edit dst: dst.as_mut_slice()): return false
+	if not dst.as_slice().eq_at(0,b"abcdefghXY"): return false
+	if gc_saves_words(current: b"abcdefghi", setup: b"x", edit dst: dst.as_mut_slice()): return false
+	if gc_saves_words(current: b"x", setup: b"abcdefghi", edit dst: dst.as_mut_slice()): return false
+	if gc_saves_words(current: b"a", setup: b"", edit dst: dst.as_mut_slice()): return false
+	return gc_saves_words(current: b"", setup: b"", edit dst: dst.as_mut_slice().take_mut(0))
+
+pub fn test_gc_saves_queue() -> bool:
+	facets no_gc, fuel
+	var ticks: FixedArray[u64, 3]=fixed_new()
+	var due: FixedArray[u64, 3]=fixed_new()
+	var values: FixedArray[u8, 6]=fixed_new()
+	var flags: FixedArray[u8, 3]=fixed_new()
+	ticks[0]=4
+	ticks[1]=4
+	ticks[2]=6
+	let src=b"q\x01r\x00s\x01"
+	if not gc_saves_queue(now: 4, width: 2, pause: 1, ticks: ticks.as_slice(), src:, edit due: due.as_mut_slice(), edit values: values.as_mut_slice(), edit flags: flags.as_mut_slice()): return false
+	if due[0]!=4 or due[1]!=4 or due[2]!=6: return false
+	if not values.as_slice().eq_at(0,src) or not flags.as_slice().eq_at(0,b"\x01\x00\x01"): return false
+	if gc_saves_queue(now: 5, width: 2, pause: 1, ticks: ticks.as_slice(), src:, edit due: due.as_mut_slice(), edit values: values.as_mut_slice(), edit flags: flags.as_mut_slice()): return false
+	if gc_saves_queue(now: 4, width: 2, pause: 0, ticks: ticks.as_slice(), src:, edit due: due.as_mut_slice(), edit values: values.as_mut_slice(), edit flags: flags.as_mut_slice()): return false
+	ticks[1]=7
+	if gc_saves_queue(now: 4, width: 2, pause: 2, ticks: ticks.as_slice(), src:, edit due: due.as_mut_slice(), edit values: values.as_mut_slice(), edit flags: flags.as_mut_slice()): return false
+	return due[1]==4 and flags[0]==1
+
+pub fn test_gc_saves_value() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 8]=fixed_new()
+	if not gc_saves_value(kind: 9, present: true, sequence: true, value: b"xyz", edit dst: dst.as_mut_slice()): return false
+	if not dst.as_slice().eq_at(0,b"\x01\x03\x00\x00\x00xyz"): return false
+	if not gc_saves_value(kind: 8, present: false, sequence: true, value: b"", edit dst: dst.as_mut_slice().take_mut(1)) or dst[0]!=0: return false
+	if not gc_saves_value(kind: 0, present: true, sequence: false, value: b"", edit dst: dst.as_mut_slice().take_mut(1)) or dst[0]!=1: return false
+	if gc_saves_value(kind: 1, present: false, sequence: false, value: b"z", edit dst: dst.as_mut_slice().take_mut(2)): return false
+	if gc_saves_value(kind: 2, present: true, sequence: true, value: b"xyz", edit dst: dst.as_mut_slice().take_mut(7)): return false
+	if not gc_saves_value(kind: 2, present: true, sequence: false, value: b"x", edit dst: dst.as_mut_slice().take_mut(2)): return false
+	if gc_saves_value(kind: 2, present: true, sequence: false, value: b"x", edit dst: dst.as_mut_slice().take_mut(3)): return false
+	return not gc_saves_value(kind: 2, present: true, sequence: true, value: b"", edit dst: dst.as_mut_slice().take_mut(4))
+
+pub fn test_gc_saves_unpack() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 6]=fixed_new()
+	if gc_saves_unpack(kind: 1, sequence: true, src: b"\x01\x01\x00\x00\x00x", edit dst: dst.as_mut_slice())!=1: return false
+	if not dst.as_slice().eq_at(0,b"\x01\x01\x00\x00\x00x"): return false
+	if gc_saves_unpack(kind: 1, sequence: true, src: b"\x00", edit dst: dst.as_mut_slice().take_mut(1))!=0: return false
+	if gc_saves_unpack(kind: 1, sequence: false, src: b"", edit dst: dst.as_mut_slice())!=2: return false
+	if gc_saves_unpack(kind: 1, sequence: false, src: b"\x02", edit dst: dst.as_mut_slice())!=3: return false
+	if gc_saves_unpack(kind: 1, sequence: true, src: b"\x00x", edit dst: dst.as_mut_slice())!=4: return false
+	if gc_saves_unpack(kind: 1, sequence: true, src: b"\x01", edit dst: dst.as_mut_slice())!=5: return false
+	if gc_saves_unpack(kind: 1, sequence: true, src: b"\x01\x00\x00\x00\x00x", edit dst: dst.as_mut_slice())!=5: return false
+	return gc_saves_unpack(kind: 1, sequence: false, src: b"\x01", edit dst: dst.as_mut_slice())==6
+
+pub fn test_gc_saves_queue_loans() -> bool:
+	facets no_gc, fuel
+	var ticks: FixedArray[u64, 1]=fixed_new()
+	var due: FixedArray[u64, 2]=fixed_new()
+	var flags: FixedArray[u8, 2]=fixed_new()
+	var values: FixedArray[u8, 2]=fixed_new()
+	if gc_saves_queue(now: 0, width: 1, pause: 1, ticks: ticks.as_slice(), src: b"x", edit due: due.as_mut_slice(), edit values: values.as_mut_slice().take_mut(1), edit flags: flags.as_mut_slice().take_mut(1)): return false
+	if gc_saves_queue(now: 0, width: 1, pause: 1, ticks: ticks.as_slice(), src: b"x", edit due: due.as_mut_slice().take_mut(1), edit values: values.as_mut_slice().take_mut(1), edit flags: flags.as_mut_slice()): return false
+	if gc_saves_queue(now: 0, width: 1, pause: 1, ticks: ticks.as_slice(), src: b"x", edit due: due.as_mut_slice().take_mut(1), edit values: values.as_mut_slice(), edit flags: flags.as_mut_slice().take_mut(1)): return false
+	if gc_saves_queue(now: 0, width: 1, pause: 1, ticks: ticks.as_slice(), src: b"", edit due: due.as_mut_slice().take_mut(1), edit values: values.as_mut_slice().take_mut(0), edit flags: flags.as_mut_slice().take_mut(1)): return false
+	return gc_saves_queue(now: 0, width: 0, pause: 0, ticks: ticks.as_slice(), src: b"", edit due: due.as_mut_slice().take_mut(1), edit values: values.as_mut_slice().take_mut(0), edit flags: flags.as_mut_slice().take_mut(1))

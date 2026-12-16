@@ -13,20 +13,29 @@ pub enum SheetEnd {
     Cancelled = 1,
     Failed = 2,
 }
+// Bound each loan independently of the source length. The extra byte
+// lets K select an end that does not cut a UTF-8 scalar.
+fn window(bytes: &[u8]) -> &[u8] {
+    let loan = &bytes[..bytes.len().min(65537)];
+    let n = ffi::aa_window(loan, loan.len() == bytes.len()).unwrap();
+    assert!(bytes.is_empty() || n > 0);
+    &loan[..usize::try_from(n).unwrap()]
+}
 pub fn answer(end: SheetEnd, callback: &str) -> Result<String, AuthError> {
-    // A cancellation still takes precedence over an unusable callback.
-    let callback = if u32::try_from(callback.len()).is_ok() {
-        callback
-    } else {
-        ""
-    };
-    let mut buf = vec![0; callback.len()];
-    match ffi::aa_answer(end as u32, callback.as_bytes(), &mut buf).unwrap() {
-        -1 => Err(AuthError::AccessDenied),
-        -2 => Err(AuthError::AuthorizationRefused),
-        n => {
-            assert_eq!(n, i64::try_from(buf.len()).unwrap());
-            Ok(String::from_utf8(buf).unwrap())
+    let mut rest = callback.as_bytes();
+    let mut buf = Vec::new();
+    loop {
+        let part = window(rest);
+        let start = buf.len();
+        buf.resize(start + part.len(), 0);
+        match ffi::aa_answer(end as u32, part, &mut buf[start..]).unwrap() {
+            -1 => return Err(AuthError::AccessDenied),
+            -2 => return Err(AuthError::AuthorizationRefused),
+            n => assert_eq!(n, i64::try_from(part.len()).unwrap()),
+        }
+        rest = &rest[part.len()..];
+        if rest.is_empty() {
+            return Ok(String::from_utf8(buf).unwrap());
         }
     }
 }

@@ -58,6 +58,9 @@ def run(*args, cwd=work, refuse=False, binary=False, merged=False):
     info['commands'].append(dict(command=short, exit=p.returncode))
     if bool(p.returncode) != refuse:
         sys.exit(short[:260]+'\n'+log.read_text(errors='replace')[-2400:])
+    if cmd[:2] == [laser, 'test']:
+        from test_result import require_complete
+        require_complete(p.stdout, [a for a in cmd[2:] if a.endswith('.lsrk')], refuse=refuse)
     return p.stdout if binary else p.stdout.decode()
 
 def harvest():

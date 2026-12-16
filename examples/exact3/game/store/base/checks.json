@@ -21,7 +21,8 @@
     "wide",
     "equalstats",
     "charges",
-    "schema"
+    "schema",
+    "registry"
   ],
   "owners": [
     "page",

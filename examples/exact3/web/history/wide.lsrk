@@ -1,0 +1,97 @@
+// A part lends at least 32 bytes unless it ends the stream. Input words
+// are operation, first, last, carry, then the ordinary writer's arguments.
+// On success the first two output words are bytes consumed and new carry.
+// Only the final call commits the assembled answer. Short writes are retried
+// with exactly the same input and carry.
+fn web_history_progress(edit dst: Slice[u8], used, carry: u32, size: i64) -> i64:
+	if size<0: return size
+	let n=web_history_word(edit dst:, pos: 0, x: used)
+	let k=web_history_word(edit dst:, pos: n, x: carry)
+	if k<0: return k
+	return k+size
+
+fn web_history_part_commit(m: Slice[u32], s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if m.len!=5 or m[4]>1 or m[3]>1: return -3
+	let marker=b"verdict='Accepted';"
+	var used=s.len
+	var found=m[3]
+	var n: i64=0
+	if m[4]==1 and found==0:
+		let at=base_find(s:, needle: marker, start: 0)
+		if at>=0:
+			found=1
+			let end=as_u32(at)+marker.len
+			n=web_history_add(edit dst:, pos: 8, s: s.take(end))
+			n=web_history_add(edit dst:, pos: n, s: b"persistSave();")
+			n=web_history_add(edit dst:, pos: n, s: s.tail(end))
+		else if m[2]==0:
+			// Any unfinished match starts within the final marker.len-1 bytes.
+			if used<marker.len: return -3
+			used-=marker.len-1
+			while used>0 and (s[used]&192)==128: used-=1
+	if n==0: n=web_history_add(edit dst:, pos: 8, s: s.take(used))
+	if n<0: return n
+	return web_history_progress(edit dst:, used:, carry: found, size: n-8)
+
+fn web_history_part_init(m: Slice[u32], s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if m.len<5 or m[3]!=0: return -3
+	var hydrate=false
+	for i in 5..<m.len:
+		if m[4]==m[i]: hydrate=true
+	var n: i64=8
+	if hydrate and m[1]==1:
+		n=web_history_add(edit dst:, pos: n, s: b"persistHydrate(")
+		n=web_history_number(edit dst:, pos: n, x: m[4])
+		n=web_history_add(edit dst:, pos: n, s: b",")
+	n=web_history_add(edit dst:, pos: n, s:)
+	if hydrate and m[2]==1: n=web_history_add(edit dst:, pos: n, s: b")")
+	if n<0: return n
+	return web_history_progress(edit dst:, used: s.len, carry: 0, size: n-8)
+
+fn web_history_part_tab(m: Slice[u32], s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if m.len!=6 or m[4]>1 or m[5]!=1 or m[3]>2: return -3
+	var buf: Arena[u8]=arena_new(0)
+	for i in 0..<dst.len:
+		if as_u64(i)>=6*as_u64(s.len)+2: break
+		if not buf.push(0): return -1
+	let length=base_quote(s:, edit dst: buf.as_mut_slice())
+	if length<2: return -1
+	var n: i64=8
+	if m[1]==1: n=web_history_add(edit dst:, pos: n, s: b"<script>(()=>{const h=document.getElementById(")
+	if n<0: return n
+	var state: FixedArray[u32,2]=fixed_new()
+	state[1]=m[3]
+	let raw=buf.as_slice()
+	let quoted=raw.take(as_u32(length)-1+m[2])
+	// Already cut on a UTF-8 boundary. Keep the dash count across JSON pieces.
+	let size=web_escape_inline_script_part(raw: quoted.tail(1-m[1]), last: 1, edit state: state.as_mut_slice(), edit dst: dst.tail_mut(as_u32(n)))
+	if size<0: return size
+	n+=size
+	if m[2]==1: n=web_history_tab_tail(m: m.tail(4), edit dst:, pos: n)
+	if n<0: return n
+	return web_history_progress(edit dst:, used: s.len, carry: state[1], size: n-8)
+
+@export_abi
+pub fn web_history_part(m: Slice[u32], data: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if m.len<4 or m[1]>1 or m[2]>1 or (m[2]==0 and data.len<32): return -3
+	if dst.len<8: return -1
+	if m[0]==2:
+		if m.len!=4: return -3
+		var state: FixedArray[u32,2]=fixed_new()
+		state[1]=m[3]
+		let n=web_wrap_fragment_href_part(source: data, last: as_u8(m[2]), edit state: state.as_mut_slice(), edit dst: dst.tail_mut(8))
+		if n== -10:
+			let err=web_sanitize_hook_error(edit dst: dst.tail_mut(8))
+			return web_history_progress(edit dst:, used: data.len, carry: 2, size: err)
+		return web_history_progress(edit dst:, used: state[0], carry: state[1], size: n)
+	let valid=base_validate(data)
+	if valid>as_u64(data.len) or (m[2]==1 and valid!=as_u64(data.len)): return -2
+	let s=data.take(as_u32(valid))
+	if m[0]==0: return web_history_part_commit(m:, s:, edit dst:)
+	if m[0]==1: return web_history_part_init(m:, s:, edit dst:)
+	if m[0]==3: return web_history_part_tab(m:, s:, edit dst:)
+	return -3

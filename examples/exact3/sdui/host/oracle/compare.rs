@@ -10,6 +10,9 @@ mod projection {
     use exact_sdui_host::*;
     use exact_sdui_wire::{NodeKind,NumFmt,WireError};
     /*project*/
+    pub fn encode_previous(sc:&ProjectedScene,prev:&ProjectedScene,since:u32)->Result<Vec<u8>,WireError>{
+        encode(sc,Some(prev),since)
+    }
     pub fn written(sc:&ProjectedScene,prev:Option<&ProjectedScene>,since:u32)
             ->(Vec<u8>,Result<Vec<u8>,WireError>) {
         (json(sc),encode(sc,prev,since))

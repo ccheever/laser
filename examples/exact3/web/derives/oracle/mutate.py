@@ -19,7 +19,7 @@ if len(sys.argv)>1:
         Path('mutation-results.tsv').write_text('\n'.join(rows)+'\n')
 else:
     shutil.copyfile(root.parent/'types.lsrk','types.lsrk')
-    shutil.copyfile('vendor/base/006/text.lsrk','text.lsrk')
+    shutil.copyfile('vendor/base/007/text.lsrk','text.lsrk')
     lines=[line for f in sorted(root.glob('*.lsrk')) for line in Path(f.name).read_text().splitlines()]
     Path('trial.lsrk').write_text('\n'.join(sorted(lines,key=lambda x:not x.startswith('from ')))+'\n')
     subprocess.run([os.environ['LASER'],'build','trial.lsrk','--release','--lean','--target=wasm32','-o','trial.wasm'],check=True)

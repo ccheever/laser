@@ -3,10 +3,13 @@
             Some(Ty::Record(s))=>(10,s.as_str()),
             _=>(0,"")
         };
-        let control=control.unwrap_or("").as_bytes();
-        let arity=cl_ffi::cl_handlers_arity(event.as_bytes(),control,record.as_bytes(),args.len().try_into().unwrap(),
-            action_param_tys.len().try_into().unwrap(),tag,&mut dst).unwrap();
-        assert!(arity<=1);
+        let params:Vec<u8>=action_param_tys.iter().map(|t|match t{
+            Ty::String=>2,Ty::Number=>1,Ty::Option(t) if **t==Ty::String=>3,_=>0
+        }).collect();
+        let mut typed=vec![0;event.len()+512];
+        let arity=cl_ffi::cl_handlers_signature(event.as_bytes(),control,record.as_bytes(),&params,
+            index(args.len()),tag,&mut typed,&mut dst).unwrap();
+        if arity>1{return Err(crate::attribute_projection::error(&dst[..arity as usize],a.span))}
         if arity==1 {
             let params: Vec<_>=if reply[1]==1{
                 self.root.actions[ai].params.iter().map(|p|p.name.clone()).zip(action_param_tys.iter().cloned()).collect()

@@ -132,16 +132,24 @@ def replay(vectors,mutant=False):
     tests=program(vectors,mutant)
     f='digit.lsrk' if mutant=='digit' else 'mutant.lsrk' if mutant else 'replay.lsrk'
     (work/f).write_text(tests)
-    log=run(laser,'test',f,fail=bool(mutant))
+    log=run(laser,'test',f,'--json','--native-timeout-ms','3600000',fail=bool(mutant))
     (work/(f+'.log')).write_text(log)
-    a,b=map(int,re.search(r'(\d+)/(\d+) passed',log).groups())
-    assert b==tests.count('pub fn test_') and (a<b if mutant else a==b),log[-1500:]
+    report=json.loads(log.strip().splitlines()[-1])
+    assert report['test_report_version']==2 and report['entry_errors']==0,log[-700:]
+    entry,=report['entries']
+    assert entry['path']==f and entry['status']=='complete',entry.get('error')
+    statuses={t['name']:t['status'] for t in entry['tests']}
+    expected=re.findall(r'^pub fn (test_\w+)\(',tests,re.M)
+    assert len(statuses)==len(expected) and set(statuses)==set(expected)
+    assert set(statuses.values())<={'passed','failed'} and report['fuel_exhausted']==0
+    failures={name for name,status in statuses.items() if status=='failed'}
+    assert bool(failures)==bool(mutant) and len(failures)==report['failed']
     if mutant=='digit':
-        rejected={int(x) for x in re.findall(r'FAIL test_ls_(\d+):',log)}
+        rejected={int(x[8:]) for x in failures if re.fullmatch(r'test_ls_\d+',x)}
         cases=vectors.splitlines()
         for host in ['localhost::','127.0.0.1:8:','[::1]:1:']:
             assert any(f'b"{host}"' in cases[i] for i in rejected),host
-    return b-a if mutant else b
+    return len(failures) if mutant else len(statuses)
 
 if sys.argv[1:2]==['probe']:
     with tempfile.TemporaryDirectory(dir=target) as tmp:
@@ -173,8 +181,8 @@ if sys.argv[1:]==['bench']:
     exec((root/'oracle/bench.py').read_text())
     bench()
     sys.exit()
-if sys.argv[1:] not in ([],['collect']):
-    sys.exit('usage: ./check.sh [bench|build|integrate|replay|probe|scan|collect]')
+if sys.argv[1:] not in ([],['collect'],['reuse']):
+    sys.exit('usage: ./check.sh [bench|build|integrate|replay|probe|scan|collect|reuse]')
 assert evidence['rustc'].split()[1]==(tree/'rust-toolchain.toml').read_text().split('channel')[1].split('"')[1]
 evidence['binary_sha256']=hashlib.sha256(Path(laser).read_bytes()).hexdigest()
 print('Compiler',evidence['laser'],evidence['binary_sha256'],flush=True)
@@ -201,8 +209,14 @@ finally:
     if sampler:
         assert sampler.wait()==0,'mutation campaign failed'
 files=sorted(p.name for p in root.glob('*.lsrk'))
-evidence['rung2']['mutations']=scan(files,collect=True)
-write_samples(files)
-evidence['rung2']['scan_mode']='separate scan commands' if sys.argv[1:] else 'check.sh scan'
+if sys.argv[1:]==['reuse']:
+    exec((root/'oracle/reuse.py').read_text())
+    evidence['rung2'].update(reuse(files,evidence['rung1']['sha256']))
+else:
+    evidence['rung2']['mutations']=scan(files,collect=True)
+    write_samples(files)
+    evidence['rung2']['scan_mode']='separate scan commands' if sys.argv[1:] else 'check.sh scan'
+    evidence['rung2']['scan_laser']=evidence['laser']
+    evidence['rung2']['scan_binary_sha256']=evidence['binary_sha256']
 (work/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 print('checks passed',total,'three-arm and wasm cases',flush=True)

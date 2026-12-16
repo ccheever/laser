@@ -141,12 +141,42 @@ pub(crate) fn entered(input: &Path) -> Result<Vec<(u64, u64)>> {
         .collect())
 }
 
-type Place = (PathBuf, Option<(u64, u64)>);
+// Capacity belongs to the host. K alone publishes resolved rows and
+// maps a checked ordinal to the original path bytes and identity.
+#[derive(Default)]
+pub(crate) struct Locations {
+    header: [u32; 2],
+    bytes: Vec<u8>,
+    ends: Vec<u32>,
+    pub(crate) seen: Vec<u64>,
+}
+impl Locations {
+    pub(crate) fn push(&mut self, value: &Path, present: bool, dev: u64, ino: u64) {
+        let data = raw(value);
+        self.bytes.resize(self.bytes.len() + data.len(), 0);
+        self.ends.push(0);
+        self.seen.extend([0; 3]);
+        assert!(xtc::xtc_place_add(
+            &mut self.header, &mut self.bytes, &mut self.ends, &mut self.seen,
+            data, present, dev, ino,
+        ).unwrap());
+    }
+
+    pub(crate) fn path(&self, index: usize) -> &Path {
+        let mut span = [0; 2];
+        let id = xtc::xtc_place_get(
+            &self.header, &self.ends, &self.seen, index as u64, &mut span,
+        ).unwrap();
+        assert_ne!(id, u32::MAX);
+        path(&self.bytes[span[0] as usize..span[1] as usize])
+    }
+}
+
 fn io_error(e: std::io::Error) -> Refusal {
     Refusal::new("toolchain.io", e)
 }
-pub(crate) fn separate(dirs: &[&Path], nested: Option<(usize, usize)>) -> Result<Vec<Place>> {
-    let mut locations = Vec::new();
+pub(crate) fn separate(dirs: &[&Path], nested: Option<(usize, usize)>) -> Result<Locations> {
+    let mut locations = Locations::default();
     let mut rows = Vec::new();
     let mut pairs = Vec::new();
     let mut spelling = Path::new("");
@@ -198,7 +228,7 @@ pub(crate) fn separate(dirs: &[&Path], nested: Option<(usize, usize)>) -> Result
                         pairs.extend([v, n]);
                     }
                 }
-                locations.push((resolved.clone(), [None, own][j[5] as usize]));
+                locations.push(&resolved, j[5] != 0, d, i);
             }
             8 => {
                 let (a, b) = nested.unwrap_or((usize::MAX, usize::MAX));
@@ -221,7 +251,7 @@ pub(crate) fn separate(dirs: &[&Path], nested: Option<(usize, usize)>) -> Result
 pub(crate) fn apart(origin: &str, at: [&Path; 2], app: &Path, warm: bool) -> Result<[PathBuf; 2]> {
     let mut first = PathBuf::from(origin);
     let mut failures = std::collections::BTreeMap::new();
-    let mut places = vec![];
+    let mut places = Locations::default();
     let mut j = [0; 14];
     let mut r = [0; 2];
     let mut action = 0;
@@ -263,28 +293,25 @@ pub(crate) fn apart(origin: &str, at: [&Path; 2], app: &Path, warm: bool) -> Res
         return Err(refused(j[2], String::new()));
     }
     Ok([
-        [first, places[0].0.clone()][j[3] as usize].clone(),
-        places[j[11] as usize].0.clone(),
+        [first, places.path(0).to_owned()][j[3] as usize].clone(),
+        places.path(j[11] as usize).to_owned(),
     ])
 }
 
-pub(crate) fn recheck(places: &[Place], held: Option<&fs::File>) -> Result<()> {
-    let seen: Vec<u64> = places
-        .iter()
-        .flat_map(|(_, id)| {
-            let (d, i) = id.unwrap_or_default();
-            [id.is_some() as u64, d, i]
-        })
-        .collect();
+pub(crate) fn recheck(places: &Locations, held: Option<(usize, &fs::File)>) -> Result<()> {
+    let seen = match held {
+        Some((i, _)) => &places.seen[3*i..3*i+3],
+        None => places.seen.as_slice(),
+    };
     let mut j = [0; 5];
     let mut r = [0; 4];
     let mut action = 0;
     loop {
-        let op = xtc::xtc_recheck_step(action, held.is_some(), &seen, &mut j, &r).unwrap();
+        let op = xtc::xtc_recheck_step(action, held.is_some(), seen, &mut j, &r).unwrap();
         let result = match op {
             0 => break,
-            1 => fs::metadata(&places[j[3] as usize].0),
-            2 => held.unwrap().metadata(),
+            1 => fs::metadata(places.path(j[3] as usize)),
+            2 => held.unwrap().1.metadata(),
             _ => panic!("bad recheck request {op}"),
         };
         action = 1;

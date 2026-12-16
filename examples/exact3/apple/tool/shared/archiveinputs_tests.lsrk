@@ -1,0 +1,24 @@
+from "cargo_metadata.lsrk" import AtCargoRange
+from "archive_inputs.lsrk" import AtArchiveInputs, at_archive_inputs_new, at_archive_inputs_scope, at_archive_inputs_publish, at_archive_inputs_find
+
+@export_abi
+pub fn test_at_archive_scope() -> bool:
+	facets fuel
+	var rows: Arena[AtArchiveInputs]=arena_new(0)
+	let roots=AtCargoRange(first: 2, count: 4)
+	let watch=AtCargoRange(first: 5, count: 3)
+	let last: u32=4294967294
+	var row=at_archive_inputs_new(hash: last, roots:, watch:)
+	if row.hash!=last or row.roots.first!=2 or row.watch.count!=3 or row.listing!=4294967295: return false
+	if at_archive_inputs_publish(edit rows:, row:, roots: 5, watch: 8, listings: 0): return false
+	if at_archive_inputs_publish(edit rows:, row:, roots: 6, watch: 7, listings: 0): return false
+	if not at_archive_inputs_publish(edit rows:, row:, roots: 6, watch: 8, listings: 0): return false
+	if not at_archive_inputs_scope(edit row:, paths: 1, listing: 0) or row.listing!=0: return false
+	if at_archive_inputs_scope(edit row:, paths: 3, listing: 4294967295) or row.listing!=0: return false
+	if at_archive_inputs_publish(edit rows:, row:, roots: 6, watch: 8, listings: 0): return false
+	row.hash=9
+	if not at_archive_inputs_publish(edit rows:, row:, roots: 6, watch: 8, listings: 1): return false
+	if not at_archive_inputs_scope(edit row:, paths: 0, listing: 1) or row.listing!=4294967295: return false
+	if rows.len!=2 or rows.at(0).listing!=4294967295 or rows.at(1).listing!=0: return false
+	if at_archive_inputs_find(rows:, hash: last)!=0 or at_archive_inputs_find(rows:, hash: 9)!=1: return false
+	return at_archive_inputs_find(rows:, hash: 3)==4294967295

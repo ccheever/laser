@@ -11,7 +11,7 @@ def inspect(mir,bindings):
     helpers={'g2_parallax_check','g2_encode_y','g2_format','g2_size_valid','g2_flat_size'}
     constants={'g2_band','g2_kind','g2_quad','g2_payload_size'}
     external={'g2_arrival_next','g2_arrival_end','g2_particle_page','g2_lantern','g2_layered','g2_text_layout_hash','g2_hash_line',
-              'g2_picture_next','g2_picture_page','g2_picture_result','g2_frame_packet','g2_packet_size',
+              'g2_picture_boot','g2_picture_next','g2_picture_page','g2_picture_result','g2_frame_packet','g2_packet_size',
               'g2_refuse','g2_delivery_count'}
     expected=exports-helpers-constants-external
     sites=[]

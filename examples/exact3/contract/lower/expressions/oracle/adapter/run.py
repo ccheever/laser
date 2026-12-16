@@ -5,6 +5,8 @@ here=Path(__file__).resolve().parent
 
 def bindings(work,run):
     code=(work/'abi/expressions.rs').read_text()
+    visits=(work/'abi/visits.rs').read_text()
+    code+='\nmod jobs {\n'+visits+'\n}\npub use jobs::{'+','.join(re.findall(r'pub fn (cl_expr_\w+)\(',visits))+'};\n'
     for name in re.findall(r'pub fn (cl_\w+|ct_collections_shape)\(',code):
         start=code.index('    let st = unsafe { laser_'+name+'(')
         end=code.index('    Ok(out_ret)',start)
@@ -175,7 +177,7 @@ impl Asm {
     replace(path,'    if let (contract_syntax::COMPOSITE_KEY','    if let Some(ty) = l.origin_status',part('dispatch'))
     data=path.read_text()
     data=data.replace('if contract_types::records::is_record_call(name, &l.types.shapes) {','if route==5 {')
-    data=data.replace('if let Some((f, shared)) = l.fns.get(name).copied() {','if route==6 {\n        let (f,shared)=l.fns[name];')
+    data=data.replace('if let Some((f, shared)) = l.fns.get(name).copied() {','if route==6 {\n        let (f,shared)=function.unwrap();')
     start=data.index('    if let (Some(f @ (Stdlib::Map')
     end=data.index('        let t = compile(l, asm, obj, scope, locals)?;',start)
     data=data[:start]+'''    if route==7 {return callback_call(l,asm,29+family,0,&args[0],&args[1],scope,locals)}
@@ -205,3 +207,5 @@ impl Asm {
     replace(path,'    match op {\n        BinOp::And | BinOp::Or', '#[inline(never)]\nfn compile_ternary',part('binary'))
     replace(path,'    compile(l, asm, c, scope, locals)?;\n    let key', '#[inline(never)]\nfn compile_opt_match',part('ternary'))
     replace(path,'    let descending = match rest {','fn concat_type(',part('callback_scope'))
+    from adapter.services import connect
+    connect(lower,part)

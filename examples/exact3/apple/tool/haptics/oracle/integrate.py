@@ -98,12 +98,25 @@ def bypass(work,tree,root,run):
            "link":"at_haptics_link","link_press":"at_haptics_press"}
     try:
         # Observe the generated binding after the actual foreign call succeeds.
-        # A Rust implementation returning identical bytes cannot emit this trace.
+        # Also change a successful return after the call. A caller discarding
+        # it in favor of the original Rust answer would pass that negative test.
+        faults={
+            "at_ahap_validate":"if out_ret>0 && dst[0]<2 {dst[0]^=1;}",
+            "at_haptics_for_value":"dst[..2].fill(0); out_ret=2;",
+            "at_haptics_admit":"out_ret=0;",
+            "at_haptics_stage":"job[0]=0; out_ret=0;",
+            "at_haptics_prefix":"out_ret=0;",
+            "at_haptics_link":"dst[..2].fill(0); out_ret=2;",
+            "at_haptics_press":"dst[0]=0; out_ret=1;",
+            "at_haptics_cue":"if out_ret>0 {out_ret-=1;}",
+        }
         bindings=(work/"abi/haptic.rs").read_text()
         for entry in [*calls.values(),"at_haptics_cue"]:
             pos=bindings.index("LaserError::from_status(st)?;",bindings.index("let st = unsafe { laser_"+entry+"("))
             pos=bindings.index("\n",pos)
-            bindings=bindings[:pos]+f'\n    eprintln!("K_RETURN {entry}");'+bindings[pos:]
+            probe=f'\n    eprintln!("K_RETURN {entry}");'
+            probe+=f'\n    if std::env::var("AH_ALTER").as_deref()==Ok("{entry}") {{ {faults[entry]} eprintln!("K_ALTER {entry}"); }}'
+            bindings=bindings[:pos]+probe+bindings[pos:]
         (work/"observed.rs").write_text(bindings)
         hp=tree/"apple/tool/src/build/haptics.rs"
         hp.write_text(hp.read_text().replace("/abi/haptic.rs","/observed.rs"))
@@ -124,11 +137,18 @@ def bypass(work,tree,root,run):
             assert "1 passed; 0 failed" in observed and calls[name] in seen,(name,seen)
             if name=="stage": assert "at_haptics_cue" in seen
             live.update(observed=sorted(set(seen)),passed=1)
+            for entry in [calls[name]]+(["at_haptics_cue"] if name=="stage" else []):
+                os.environ["AH_ALTER"]=entry
+                log,row=run([exe,"--exact",target,"--nocapture"],"alter_"+entry,tree/"apple/tool",False)
+                os.environ.pop("AH_ALTER")
+                assert "K_ALTER "+entry in log and target+" ... FAILED" in log and "0 passed; 1 failed" in log,log[-1200:]
+                row["altered_return"]=entry
             os.environ["AH_SKIP"]=name
             log,row=run([exe,"--exact",target],"skip_"+name,tree/"apple/tool",False)
             row["skipped_entry"]=name
             assert target+" ... FAILED" in log and "0 passed; 1 failed" in log,log[-1500:]
-        print("Adapter mutations refused",len(cases),flush=True)
+        print("Adapter skips refused",len(cases),"changed returns refused",len(faults),flush=True)
     finally:
         os.environ.pop("AH_SKIP",None)
+        os.environ.pop("AH_ALTER",None)
         install(work,tree,root)
