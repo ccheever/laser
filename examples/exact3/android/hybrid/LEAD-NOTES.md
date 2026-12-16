@@ -585,12 +585,10 @@ of zero is present.
 
 ## Popped visits
 
-The joined package now installs these operations after the flight,
-session and delta adapters. Navigation supplies both exports through
-its manifest. The substitution points are in
-[oracle/navigation.py](oracle/navigation.py). Keep the engine call
-and cache clearing points in the flight template. The standalone
-groups still build against the reference session when run alone.
+Flight publishes the ordered visit bank and clears it on reset.
+The lead checks both calls and connects delta's input to
+`ah_popped_view` in [oracle/navigation.py](oracle/navigation.py).
+Both manifests name the same source. The composer includes it once.
 
 ### Flight
 
@@ -1018,14 +1016,11 @@ operation.
 
 ### Lead
 
-The group named lead owns fields.rs and fields_1246.rs. Its directory
-is open for the assigned fields lane. The original harness, field
-receipt and ledger live in the parent. Keep the four existing field
-implementations in the joined release. If a standalone check and
-ledger are added under lead/, tell the parent through NOTES.md so the
-combined runner can execute the new harness alongside the parent
-field controls. The 31 frozen record layouts are unchanged. Keep
-the source-only and Rust mirror cases distinct from field calls.
+The group named lead owns fields.rs and fields_1246.rs. Its
+[ledger](lead/coverage.csv) supersedes both parent rows. The
+group and the joined package both use the segmented field adapter.
+Keep the source predicates and mirror cases separate from runtime
+field calls. The 31 frozen record layouts are unchanged.
 
 ### Effects
 

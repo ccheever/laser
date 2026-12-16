@@ -27,9 +27,10 @@ needed and is absent from stored flags. There is no retained slice.
 ## Back visits in the joined package
 
 The group manifest includes the [shared visit operations](../shared/visits_api.lsrk).
-After all adapters are installed, flight publishes the engine's ordered
+Flight's own adapter publishes the engine's ordered
 visits to the session's bank or clears it with an empty publication.
-Delta lends the prefix from K to `mark_back_incoming`. The bridge
+The joined adapter reads the K prefix once for delta's call to
+`mark_back_incoming`. The bridge
 only supplies capacity and passes the returned slice between calls.
 The engine continues to choose which visits Back will remove.
 

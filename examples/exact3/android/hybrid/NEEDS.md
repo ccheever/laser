@@ -22,7 +22,7 @@ retire a local K helper and carries no additional coverage credit.
 | exact-engine-api | WindowIntent | Retain typed intent payloads with completion and cancellation callbacks for the registered window. | `android/hybrid/src/window.rs` (914), `android/hybrid/src/jni/window.rs` (501) | 1415 |
 | exact-core-plan | Links and StyleColumn | Lend the product image, admitted feature set and selected links to the Android boot operation. | `android/hybrid/src/core_engine.rs` (280), `android/hybrid/src/window.rs` (914) | 1194 |
 | exact-engine-api | ArmedDeadline and Deadlines | Expose the original token and due time, post it to the retained engine, return the actual dispatch verdict. The verdict itself comes from exact-model. | `android/hybrid/src/deadlines.rs` (259), `android/hybrid/src/lib.rs` (861) | 1120 |
-| exact-scene | FieldHints | Publish the typed field catalogue and Snapshot row lookup. The temporary K lookup over sorted projected rows can then retire. | `android/hybrid/src/fields.rs` (336) | 336 |
+| exact-scene | FieldHints | Lend the revision's sorted FieldHints catalogue in eleven-word rows, allowing 4,096-row windows, and expose typed Snapshot lookup. The temporary K lookup over sorted projected rows can then retire. | `android/hybrid/src/fields.rs` (336) | 336 |
 
 ## Platform limits
 
