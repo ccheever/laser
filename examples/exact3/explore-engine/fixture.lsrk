@@ -1,3 +1,4 @@
+from "fields.lsrk" import EeMetrics
 const EE_INJECT: Slice[u8]=b"  action injectfalsefalse(v: string)\n    match parseNumber(v)\n      case some(n)\n        configure(n, false, false)\n      case none\n        configure(0, false, true)\n  action injectfalsetrue(v: string)\n    match parseNumber(v)\n      case some(n)\n        configure(n, false, true)\n      case none\n        configure(0, false, true)\n  action injecttruefalse(v: string)\n    match parseNumber(v)\n      case some(n)\n        configure(n, true, false)\n      case none\n        configure(0, true, true)\n  action injecttruetrue(v: string)\n    match parseNumber(v)\n      case some(n)\n        configure(n, true, true)\n      case none\n        configure(0, true, true)\n"
 const EE_INPUTS: Slice[u8]=b"      input value=\"\" input=injectfalsefalse testId=\"timer-false-false\" aria-label=\"timer-false-false\"\n      input value=\"\" input=injectfalsetrue testId=\"timer-false-true\" aria-label=\"timer-false-true\"\n      input value=\"\" input=injecttruefalse testId=\"timer-true-false\" aria-label=\"timer-true-false\"\n      input value=\"\" input=injecttruetrue testId=\"timer-true-true\" aria-label=\"timer-true-true\"\n"
 
@@ -61,15 +62,29 @@ pub fn ee_controls(app: u32, names: Slice[u8], edit dst: Slice[u8]) -> u32:
 	if app==5: p=ee_append(edit dst:, pos: p, s: EE_INPUTS)
 	return p
 
+// Stream runs without building a concatenated string. The first size
+// applies to the complete scalar count, including an empty first run.
 @export_abi
-pub fn ee_measure(text: Slice[u8], size: f32) -> f32:
+pub fn ee_metrics(edit metrics: EeMetrics, text: Slice[u8], size: f32) -> bool:
 	facets no_gc, fuel
-	if base_validate(text)!=as_u64(text.len): return -1.0
+	if base_validate(text)!=as_u64(text.len): return false
 	var count: u32=0
 	for i in 0..<text.len:
 		if (text[i]&192)!=128: count+=1
-	let scalars=f64_to_f32(u32_to_f64(count))
-	return scalars*size
+	if metrics.seen==0:
+		metrics.height=size
+		metrics.baseline=size
+		metrics.seen=1
+	metrics.scalars=metrics.scalars+u32_to_f64(count)
+	metrics.width=f64_to_f32(metrics.scalars)*metrics.height
+	return true
+
+@export_abi
+pub fn ee_measure(text: Slice[u8], size: f32) -> f32:
+	facets no_gc, fuel
+	var m=EeMetrics(scalars: 0.0, seen: 0, width: 0.0, height: 0.0, baseline: 0.0)
+	if not ee_metrics(edit metrics: m, text:, size:): return -1.0
+	return m.width
 
 // A failed stage discards the unpublished syntax tree or plan. Request
 // codes 1..4 select parse/check/analyze/lower. The host only holds the

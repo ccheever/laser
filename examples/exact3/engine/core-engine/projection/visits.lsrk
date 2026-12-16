@@ -1,0 +1,78 @@
+from "types.lsrk" import CeEntries, CeRoutesVisit, CeSpan, CeStaged
+from "../shared/visit_store.lsrk" import CeVisitLoan, ce_visit_bind, ce_visit_read
+from "walk.lsrk" import ce_projection_entries
+
+// The provider indexes a sorted prefix. Both native navigation and
+// state lookup read that prefix without materializing a second key set.
+@export_abi
+pub fn ce_projection_find_visit(rows: Slice[CeRoutesVisit], id: u64) -> u64:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=rows.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if rows[mid].id<id: lo=mid+1
+		else: hi=mid
+	if lo==rows.len or rows[lo].id!=id: return 0
+	return (as_u64(rows[lo].pushed)<<32)|as_u64(lo+1)
+
+// URL lengths stay in tab order. A record's origin survives sorting,
+// duplicate replacement and inspector placement. Only the encoded scene
+// rows leave the call. Output is byte offset, count, node, outlet.
+@export_abi
+pub fn ce_projection_visits(rows: Slice[CeRoutesVisit], state: Slice[u64], lengths: Slice[u32], bytes: u32, keys: Slice[u64], edit work: Slice[u64], edit output: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	var loans: Arena[CeVisitLoan]=arena_new(0)
+	let entries=CeEntries(rows: 1, inspector: 1)
+	if ce_visit_bind(edit loans:,entries:,capacity: rows.len,urls: lengths.len,bytes:,state:)==0: return false
+	let loan=loans.at(0)
+	if loan.count!=rows.len or output.len/4<loan.count or keys.len%3!=0: return false
+	var urls: Arena[CeSpan]=arena_new(0)
+	var at: u32=0
+	for i in 0..<lengths.len:
+		if lengths[i]>bytes-at: return false
+		if not urls.push(CeSpan(first: at,count: lengths[i])): return false
+		at+=lengths[i]
+	if at!=bytes: return false
+	if loan.count>work.len/3: return false
+	for i in 0..<loan.count:
+		let row=rows[i]
+		var span=CeSpan(first:0,count:0)
+		if ce_visit_read(loan:,position: i,row:,edit urls:,edit text: span)==0: return false
+		output[i*4]=span.first
+		output[i*4+1]=span.count
+		work[3*i]=row.id
+		work[3*i+1]=0
+		work[3*i+2]=0
+	for i in 0..<keys.len/3:
+		let k=i*3
+		if not ce_projection_entries(key: keys[k],node: as_u32(keys[k+1]),outlet: as_u32(keys[k+2]),edit visits: work.take_mut(loan.count*3)): return false
+	for i in 0..<loan.count:
+		output[i*4+2]=as_u32(work[3*i+1])
+		output[i*4+3]=as_u32(work[3*i+2])
+	return true
+
+// A staged install addresses four short-lived typed payloads by
+// handle. Check every item position before installing the first one.
+@export_abi
+pub fn ce_projection_install(dialogs, count, removals: u32, positions: Slice[u32], edit actions: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if actions.len<4: return 0
+	var stage=CeStaged(dialog_updates:0,items:0,rows:4,removals:0)
+	if dialogs!=0: stage.dialog_updates=1
+	if positions.len!=0: stage.items=2
+	if removals!=0: stage.removals=3
+	for i in 0..<positions.len:
+		if positions[i]>=count: return 0
+	var n: u32=0
+	if stage.dialog_updates!=0:
+		actions[n]=stage.dialog_updates
+		n+=1
+	if stage.items!=0:
+		actions[n]=stage.items
+		n+=1
+	if stage.removals!=0:
+		actions[n]=stage.removals
+		n+=1
+	actions[n]=stage.rows
+	return n+1

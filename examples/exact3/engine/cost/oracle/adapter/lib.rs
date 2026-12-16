@@ -131,6 +131,33 @@ impl Sample {
         v
     }
 }
+// K returns fully decoded constructors in preorder. Rust supplies only
+// the public serde_json representation, without a JSON reader or schema.
+fn materialize(nodes: &mut std::slice::Iter<'_, ffi::EcValue>, text: &[u8]) -> Value {
+    let node = nodes.next().unwrap();
+    let string = |v: &ffi::EcValue| {
+        let start = v.offset as usize;
+        std::str::from_utf8(&text[start..start + v.value as usize])
+            .unwrap()
+            .to_owned()
+    };
+    match node.kind {
+        1 => Value::Array((0..node.value).map(|_| materialize(nodes, text)).collect()),
+        3 => Value::Object(
+            (0..node.value)
+                .map(|_| {
+                    let key = nodes.next().unwrap();
+                    assert_eq!(key.kind, 5);
+                    (string(key), materialize(nodes, text))
+                })
+                .collect(),
+        ),
+        6 => Value::String(string(node)),
+        9 => node.value.into(),
+        _ => unreachable!(),
+    }
+}
+
 pub fn summary(v: &[Sample]) -> Value {
     let rows: Vec<_> = v
         .iter()
@@ -138,7 +165,6 @@ pub fn summary(v: &[Sample]) -> Value {
         .collect();
     let first = &v[0];
     let mut d = vec![0; 3 * (first.phases.len() + 1)];
-    assert!(ffi::ec_summary(&rows, &mut vec![0; v.len()], &mut d).unwrap());
     let mut names = Vec::new();
     for name in first
         .phases
@@ -163,6 +189,29 @@ pub fn summary(v: &[Sample]) -> Value {
     .map(|v| v as u64);
     let pubs: Vec<_> = first.publications.iter().map(|&v| v as u64).collect();
     let mut buf = vec![0; 512 + d.len() * 64 + names.len() * 6 + pubs.len() * 24];
-    let n = ffi::ec_report(&meta, &d, &pubs, &names, &mut buf).unwrap();
-    serde_json::from_slice(&buf[..n as usize]).unwrap()
+    let mut text = vec![0; buf.len()];
+    let mut nodes = vec![
+        ffi::EcValue::default();
+        27 + 9 * first.phases.len()
+            + first.read_names.len()
+            + first.write_names.len()
+            + pubs.len()
+    ];
+    let count = ffi::ec_values_report(
+        &rows,
+        &meta,
+        &pubs,
+        &names,
+        &mut vec![0; v.len()],
+        &mut d,
+        &mut buf,
+        &mut text,
+        &mut nodes,
+    )
+    .unwrap();
+    assert!(count != u32::MAX);
+    let mut it = nodes[..count as usize].iter();
+    let result = materialize(&mut it, &text);
+    assert!(it.next().is_none());
+    result
 }

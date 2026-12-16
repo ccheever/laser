@@ -1,0 +1,34 @@
+// The caller supplies immutable ids and keeps each typed payload
+// alive for one callback. Output pairs carry the index and its tag
+// or payload loan. A scalar count precedes the compact pairs.
+pub fn cp_session_write_local(producer, lines: u32, keys: Slice[u64], edit order: Slice[u32], edit dst: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if producer>3: return 8
+	if dst.len==0 or as_u64(keys.len)+as_u64(lines)>as_u64((dst.len-1)/2): return 6
+	var call=cp_write_start(plan: 1, state: 1, producer:)
+	var batch=cp_intent_begin()
+	var rows: Arena[CpIntentRow]=arena_new(0)
+	let status=cp_write_invoke(edit call:, edit batch:, edit rows:, keys:, lines:)
+	if status!=0: return status
+	var count: u32=0
+	if producer==2:
+		// Rust refresh_rows collects into an ordered resource map.
+		// The batch contains one refresh row per input key.
+		if not base_sort64(keys:, edit p: order): return 6
+		for i in 0..<keys.len:
+			let row=cp_intent_row(batch:, rows:, id: order[i]+1)
+			if count!=0 and dst[2*count-1]==row.key: continue
+			dst[2*count+1]=row.key
+			dst[2*count+2]=as_u64(row.payload)
+			count+=1
+	else:
+		for kind in 0..<6:
+			var id=cp_intent_first(batch:, kind:)
+			while id!=0:
+				let row=cp_intent_row(batch:, rows:, id:)
+				dst[2*count+1]=row.key
+				dst[2*count+2]=as_u64(row.payload)
+				count+=1
+				id=row.next
+	dst[0]=as_u64(count)
+	return 0

@@ -1,79 +1,74 @@
-# Incremental session ownership pass
+# Incremental compiler sessions on shared K types
 
-**Keep shipping Rust.** No rows advanced. The four partial source rows
-total 1,045 lines at rung 2. The 473-line test row is replayed at rung
-0. Rungs 1, 3 and 4 have zero rows as their highest rung. Seven original
-cases exercise behavior and one scans staged source. All eight passed
-natively. The complete applications have no three-arm K replay and
-the full CLI gate remains red.
+**Keep shipping Rust.** No row reached complete. After reproducing the
+audit failure I lowered cache.rs to rung 1. The repaired row regained
+rung 2. [Coverage](coverage.csv) has four partial source rows at rung 2
+(1,045 lines) and one replayed test row at rung 0 (473 lines). No row
+ends at rung 1, 3 or 4. All eight incremental cases ran in the native
+SDK. Seven exercise behavior and one scans source. The complete traces
+still need a joined three-arm driver.
 
-## What moved and what still blocks completion
+| Row | New K work | Remaining Rust boundary |
+|---|---|---|
+| session.rs | Shared scope entry and exit, verified policy selection, path driver, diagnostics, bulk overlays and observation sorting | Compiler and warning producers, graph and symbol values, FnOnce publication, mutable retained option |
+| retained.rs | Shared consume, save, witness comparison, private scan, path and return decisions | Cleared File, Strings, Expanded, Types Debug projection, lower captures and durable owner lifetimes |
+| cache.rs | Per-load eviction metadata, reusable path IDs, shared cache owner and transfer selection | Arc clones and drops, syntax and Forma objects, remapping and persistent lease tables |
+| cx.rs | Shared lookup, verification and design replay plus tested policy request and charge operations | Mutable BTreeMap required by resolver and edits, filesystem and real budget writes in workspace_policy.rs |
 
-| Rust source | Lines | New K responsibility | Remaining boundary |
-|---|---:|---|---|
-| session.rs | 390 | Sorted overlay ranges and bytes, snapshots, observation frames, compile flags and graph tail selection | Capturing callbacks borrowing live session and driver values |
-| retained.rs | 264 | Design parse order, path bytes in source order, verification byte comparison and first refusal | Typed checker projection including private Shapes state, Debug formatting and lower captures |
-| cache.rs | 248 | CliFileLoad state, traversal setup, path lookup through data publication and lease transfer selection | Shared parser objects, Arc lifetimes and File.remap_source_id |
-| cx.rs | 143 | OS request sequence, path joins, key comparisons and search of current resolver keys | Mutable BTreeMap required by ResolveInputs and edits, plus ActivePolicy |
+[Notes for the lead](NOTES.md) specify the missing interfaces.
+[Blockers](BLOCKERS.md) include example locations and compiler friction.
+The lane rules left the Astra, Fable and Neon review seats open.
 
-See [coverage](coverage.csv), [reproducers](BLOCKERS.md) and the
-[research notes](research.md). The Rust adapter remains substantial.
-The lane rules left Astra 6.3, Fable and Neon seats open.
+## Checks
 
-## Verification
+The [full check](evidence.json) used Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f,
+Laser 3214567e49a7c269f30b969994aa3e2fde1541a2, base snapshot 007 and Rust
+1.100.1 on arm64 macOS. Builds used the Command Line Tools 26.5 SDK.
+The linked modules were current with origin/port/exact3 at 03cc742837.
 
-The [pre-edit run](oracle/baseline.json) and [current evidence](evidence.json)
-use Laser 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 and Exact3
-fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f with Rust 1.100.1 on arm64
-macOS and base snapshot 006. The compiler environment and compiler-pin
-agree with update 6.
+* Lean approved 294 of 701 verification checks, 599 of 1,129 release
+  checks and 1,629 of 2,193 Wasm checks. Residual checks remain enabled.
+* All 61 cases passed on native O3, ASan/UBSan, Pilot and Wasm. The
+  independent paths join passed on all three laser test arms.
+* All 12 targeted faults and all 72 single-binding substitutions were
+  rejected. The rendered graph probe now detects the audit bypass.
+* Nine generated comparison groups and three byte entry points covered
+  one million cases each. The split per byte entry was 505,718 accepted
+  and 494,282 refused. Four overlapping-load sequences matched Rust on
+  all 4,627 file, summary and counter comparisons.
+* The two mutation tables include 619 samples, 600 refused and 19
+  [explained survivors](mutation-survivors.tsv), with no timeouts.
+  Of those, 339 are from update 7 and 280 are retained historical
+  records. See the [audit response](AUDIT-RESPONSE.md).
+* The unchanged integration run across 33 suites exited 101. Contract
+  passed 2,273, failed 118 and ignored two. The separate small-stack
+  case aborted with signal 6. All 19 exact-agent-mcp tests passed.
+  The overall check exits 1 and preserves the failures.
 
-* Lean approved 240 sites with 270 residual in the session module,
-  513 with 363 residual in the release library, and 1,394 with 386
-  residual in the Wasm replay. Residual checks remain enabled.
-* 48 direct cases passed on native O3, ASan/UBSan, Pilot and Wasm.
-  The paths join passed separately on all three native test arms.
-  K-only replay also passed with an absent Rust source tree.
-* One million generated pairs exercised path order, interning, overlay
-  storage, key formation and observations. The three cache entry points
-  each agreed with SHA-256 and UTF-8 on 505,718 accepted and 494,282
-  refused inputs. This checks byte admission independently of the
-  parser. No floating parameters occur in these entry points.
-* The suite rejected 12 targeted K mutations and 38 binding bypasses.
-  The additional staged inventory check covers 43 call sites. The
-  [new mutation sample](oracle/failures/ownership-mutations.tsv)
-  rejected 208 of 213 after follow-up. The earlier sample rejected
-  316 of 320. The samples overlap. See mutation-survivors.tsv.
-* Two sets of 11 alternating pairs gave median K/Rust ratios of 1.654
-  and 1.615 on interned IDs. Including path conversion, the ratios
-  against shipping Rust were 1.064 and 2.022. K plus conversion requested
-  1,252 bytes per turn against 1,222 for Rust. Scheduling noise and
-  unmeasured driver costs prevent a parity claim.
+The [original Rust control](oracle/failures/control.json) reran every
+failed name and all eight assigned tests. It reproduced the 118 ordinary
+failures at identical panic locations and the same isolated stack abort.
+All eight assigned cases passed. There were no missing names or failures
+unique to the adapter. This still blocks rung 3.
 
-## Integration
+## Performance and limits
 
-The 33 target summaries and every failed or aborted name matched the
-pre-edit run. The CLI passed 2,273, failed 118 and ignored two. Another
-case, stack_depth::deep_whens_fit_a_small_stack, aborted with signal 6.
-All 19 exact-agent-mcp cases passed. The six failing targets were
-compile_cost (1), it (109), llp1248_wave1 (1), pages (1), ported (2)
-and vnext (4). Cargo exited 101. The runner isolates the stack case
-and preserves its failure.
+The [paired trials](research.md) show linear growth on descending
+observation inputs. At 80,000 paths K took a median 7.26 ms versus
+5.04 ms for shipping Rust. The median paired ratio was 1.44 for
+descending and 2.91 for mixed input. In the 16-path nested trial
+the Rust allocator recorded 24 requests for 1,252 bytes in the K
+adapter and 25 for 1,222 bytes in shipping Rust. The timing ranges
+are wide and do not establish parity. Session-wide memory and cost
+still need an integrated comparison. Packed storage uses u32 extents.
+On overflow the SDK adapter can panic where Rust accepts an allocation.
+The shared record and loan tests do not establish full R9, R11 or R12
+coverage for the compiler, its callbacks or every public entry.
 
-## Repository checks
+## Repository validation
 
-The combined npm check hit the 60-second budget. All four components
-passed separately, covering seven budget categories, 22 caps tests,
-issue formatting and 2,169 references in 328 LLP documents across
-49,174 files. See oracle/failures/repository.txt for timeout output.
-
-## Unmodified Rust control
-
-The [control](oracle/failures/control.json) reran all eight assigned
-cases and all 119 unsuccessful names on a separate copy of the pin.
-The eight passed. Every ordinary failure reproduced at the same panic
-location. The isolated stack case also aborted with signal 6. No case
-was missing or failed only in the adapter. Cargo exited 101 in this
-control too. The control covers those 127 cases only. Compare the
-[staged](oracle/failures/integrated.txt) and [unmodified](oracle/failures/control.txt)
-excerpts. Matching failures do not establish full equivalence.
+Two early npm runs exceeded the 60-second aggregate budget during
+LLP validation. Standalone reference validation passed. The final
+`npm run check` passed in 37.80 seconds, including all 22 caps cases,
+issue format and 2,305 references. All 382 CLI test files and four
+dependent test files matched the Rust pin byte for byte in both trees.

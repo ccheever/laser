@@ -33,3 +33,6 @@ consequence_depth	if json and not p.typed and depth>=128:	if json and depth>=128
 render_depth	p.typed=op==3 or	p.typed=op==4 or	233
 multiline	if s[i]==10: i+=1	if s[i]==13: i+=1	test_dg_multiline_open
 file_crlf	s[i]==13 and s.len-i>1	s[i]==13 and s.len-i>2	250
+typed_class	if tag==7: return dg_copy	if tag==6: return dg_copy	299
+typed_labels	if op==41 and w.binary:	if op==42 and w.binary:	304
+typed_class_out	as_u8(5+dg_class(b:, a: v))	as_u8(4+dg_class(b:, a: v))	298

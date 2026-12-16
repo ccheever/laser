@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+session.lsrk	19	1	which==0	false	SURVIVED	4	if which==0: return ta_units(units)
+session.lsrk	25	1	false	true	refused	4	if dst.len!=reply.len: return false
+session.lsrk	26	1	<	<=	refused	1	for i in 0..<dst.len: dst[i]=reply[i]
+session.lsrk	34	1	not ta_init(edit faces:, edit langs:)	true	refused	6	if not ta_init(edit faces:, edit langs:): return 0
+session.lsrk	34	1	not	(removed)	refused	6	if not ta_init(edit faces:, edit langs:): return 0
+session.lsrk	36	1	and	or	refused	7	if pending!=0 and op!=pending: return 0
+session.lsrk	37	1	false	true	refused	7	var ok=false
+session.lsrk	38	1	op==0	true	refused	4	if op==0:
+session.lsrk	38	1	op==0	false	refused	4	if op==0:
+session.lsrk	40	1	op==1	false	refused	5	else if op==1:
+session.lsrk	45	1	==	!=	refused	4	else if op==3:
+session.lsrk	45	1	op==3	true	refused	8	else if op==3:
+session.lsrk	45	1	op==3	false	refused	6	else if op==3:
+session.lsrk	47	1	==	!=	refused	7	else if op==4:
+session.lsrk	49	1	==	!=	refused	7	else if op==5 or op==6:
+session.lsrk	51	1	==	!=	refused	6	if op==6: pos=ta_face(names: langs, id: v[1])
+session.lsrk	51	1	op==6	false	refused	7	if op==6: pos=ta_face(names: langs, id: v[1])
+session.lsrk	53	1	pos==0	false	refused	6	if pos==0: id=0
+session.lsrk	55	1	op==7	true	refused	6	else if op==7:
+session.lsrk	61	1	op==18	false	refused	6	else if op==18:
+session.lsrk	67	1	==	!=	refused	4	else if op==11 and pending==11:
+session.lsrk	67	1	==	!=	refused	6	else if op==11 and pending==11:
+session.lsrk	69	1	and	or	SURVIVED	6	else if op==13 and pending==13:
+session.lsrk	69	1	op==13 and pending==13	true	refused	7	else if op==13 and pending==13:
+session.lsrk	71	1	op==14 or (op==15 and pending==15)	false	refused	8	else if op==14 or (op==15 and pending==15):
+session.lsrk	71	1	==	!=	refused	4	else if op==14 or (op==15 and pending==15):
+session.lsrk	75	1	ok	false	refused	5	if ok:
+session.lsrk	77	1	reply[0]>=1 and reply[0]<=3	false	refused	5	if reply[0]>=1 and reply[0]<=3: pending=op+1
+session.lsrk	78	1	not ok	false	SURVIVED	4	if not ok: return 0
+session.lsrk	87	1	or	and	SURVIVED	6	if not reply.push(faces.len) or not reply.push(langs.len): return 0
+session.lsrk	87	1	not	(removed)	refused	5	if not reply.push(faces.len) or not reply.push(langs.len): return 0
+session.lsrk	89	1	not reply.push(faces[i])	false	refused	5	if not reply.push(faces[i]): return 0
+session.lsrk	91	1	not reply.push(langs[i])	true	SURVIVED	4	if not reply.push(langs[i]): return 0
+session.lsrk	93	1	not	(removed)	SURVIVED	7	if not reply.push(stacks[i]): return 0
+session.lsrk	98	1	data.len<2 or data[0]>data.len-2 or data[1]>data.len-2-data[0]	false	SURVIVED	6	if data.len<2 or data[0]>data.len-2 or data[1]>data.len-2-data[0]: return false
+session.lsrk	98	1	or	and	SURVIVED	6	if data.len<2 or data[0]>data.len-2 or data[1]>data.len-2-data[0]: return false
+session.lsrk	105	1	not faces.push(data[i])	false	refused	4	if not faces.push(data[i]): return false
+session.lsrk	107	1	false	true	SURVIVED	6	if not langs.push(data[i]): return false
+session.lsrk	109	1	false	true	SURVIVED	7	if not stacks.push(data[i]): return false
+session.lsrk	109	1	not stacks.push(data[i])	true	SURVIVED	5	if not stacks.push(data[i]): return false

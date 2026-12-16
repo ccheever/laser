@@ -2,7 +2,7 @@ account.lsrk	if state==1: return ad_copy	if state==0: return ad_copy
 account.lsrk	if state==1: return 2	if state==2: return 2
 headers.lsrk	if c==0 or c==1 or c==10 or c==13	if c==0 or c==1 or c==10 or c==14
 headers.lsrk	if completed==5: return 2	if completed==5: return 0
-shared.lsrk	slot[4]>=revision	slot[4]>revision
+shared.lsrk	slot.revision>=revision	slot.revision>revision
 fence.lsrk	return held and called	return held or called
 work.lsrk	if error==2 and resend and not retry	if error==2 and resend and retry
 sign_in.lsrk	return not ok and retryable	return ok and retryable
@@ -17,20 +17,20 @@ product.lsrk	if last==5: return 6	if last==5: return 0
 product.lsrk	job[2]=epoch	job[2]=session
 shared.lsrk	if not again: return 0	if not again: return 1
 shared.lsrk	if used<capacity: return 0	if used<=capacity: return 0
-fence.lsrk	reason[1]=epoch	reason[1]=0
-work.lsrk	if width==name.len and grants.eq_at(pos, name)	if width==name.len or grants.eq_at(pos, name)
+fence.lsrk	reason[1]=stamp.epoch	reason[1]=0
+oracle/packed.lsrk	if width==name.len and grants.eq_at(pos, name)	if width==name.len or grants.eq_at(pos, name)
 refresh.lsrk	if held and (not present or busy)	if held and (not present and busy)
 sign_in.lsrk	if record: return 1	if record: return 2
 door.lsrk	if last==9:	if last==19:
-door.lsrk	stamp[2]=stamp[1]	stamp[2]=value
+door.lsrk	stamp.opened=stamp.verified	stamp.opened=value
 refresh.lsrk	if alive and not retiring	if alive or not retiring
-shared.lsrk	if capacity>4294967295 or used>capacity	if capacity>=4294967295 or used>capacity
+shared.lsrk	capacity>limit or used>capacity	capacity>=limit or used>capacity
 headers.lsrk	if current>=4294967295 or minimum>4294967295	if current>4294967295 or minimum>4294967295
 sign_in.lsrk	if state[0]==18446744073709551615 and not wrap: return false	if state[0]>=18446744073709551614 and not wrap: return false
 refresh.lsrk	if state[3]==18446744073709551615: return 4	if state[3]>=18446744073709551614: return 4
 headers.lsrk	if window[i]==1: return false	if window[i]==2: return false
 oracle/private.lsrk	for j in 0..<4:	for j in 0..<3:
-work.lsrk	for i in 0..<4:	for i in 0..<3:
+oracle/packed.lsrk	for i in 0..<4:	for i in 0..<3:
 door.lsrk	for j in 0..<4:	for j in 0..<3:
 oracle/private.lsrk	as_u64(why.len)+128	as_u64(why.len)+12
 sign_in.lsrk	if phase!=1 and phase!=2: return false	if phase!=1 and phase!=2: return true
@@ -50,3 +50,10 @@ headers.lsrk	if n==part.len and job[1]<total	if n==part.len and job[1]<=total
 headers.lsrk	if phase==0: return ad_send	if true: return ad_send
 product.lsrk	job[4]=as_u64(height)	job[4]=as_u64(width)
 product.lsrk	if native: job[1]=2	if supplied: job[1]=2
+door.lsrk	target: job.written	target: job.read
+refresh.lsrk	words[4]=ticket.turn	words[4]=ticket.revision
+sign_in.lsrk	ticket.door.lo==reply.door.lo	ticket.door.lo==reply.door.hi
+shared.lsrk	if used>limit/2:	if used>=limit/2:
+fence.lsrk	if op==2: job.publish=0	if op==2: job.publish=1
+work.lsrk	if size==peer_size:	if size!=peer_size:
+work.lsrk	if job.phase==2: return 4	if job.phase==2: return 5

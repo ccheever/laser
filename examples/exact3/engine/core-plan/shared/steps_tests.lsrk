@@ -1,0 +1,90 @@
+from "step_types.lsrk" import CpStepSpan, CpStepTable
+from "steps.lsrk" import cp_steps_start, cp_steps_install, cp_steps_publish, cp_steps_retain, cp_steps_release, cp_steps_find, cp_steps_read
+
+pub fn test_cp_unsettled_executables() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[CpStepSpan]=arena_new(0)
+	var words: Arena[u64]=arena_new(0)
+	var owner=cp_steps_start(actions: false)
+	if owner.actions or owner.holders!=1 or owner.sealed: return false
+	if cp_steps_retain(edit table: owner): return false
+	var body: FixedArray[u64,6]=fixed_new()
+	var dst: FixedArray[u64,7]=fixed_new()
+	dst[6]=37
+	body[0]=6
+	body[2]=(as_u64(5)<<32)|40
+	body[5]=5
+	for i in 0..<4:
+		body[1]=0xffffffffffffffff-as_u64(i)
+		if not cp_steps_install(table: owner, edit rows:, edit words:, id: 2*i, body: body.as_slice()): return false
+		if cp_steps_install(table: owner, edit rows:, edit words:, id: 2*i, body: body.as_slice()): return false
+	if cp_steps_install(table: owner, edit rows:, edit words:, id: 5, body: body.as_slice()): return false
+	if not cp_steps_install(table: owner, edit rows:, edit words:, id: 0xffffffff, body: body.as_slice().take(0)): return false
+	if rows.len!=5 or words.len!=24: return false
+	if cp_steps_find(table: owner, rows:, id: 0)!=0: return false
+	if cp_steps_read(table: owner, rows:, words:, handle: 1, edit dst: dst.as_mut_slice()): return false
+	if not cp_steps_publish(edit table: owner) or not owner.sealed: return false
+	if cp_steps_publish(edit table: owner): return false
+	if not cp_steps_retain(edit table: owner) or owner.holders!=2: return false
+	if not cp_steps_release(edit table: owner, edit rows:, edit words:) or owner.holders!=1: return false
+	for id in 0..<8:
+		let handle=cp_steps_find(table: owner, rows:, id:)
+		if id%2==1:
+			if handle!=0: return false
+			continue
+		if handle!=1+id/2: return false
+		let row=rows.at(handle-1)
+		if row.first!=3*id or row.count!=2 or row.id!=id: return false
+		if cp_steps_read(table: owner, rows:, words:, handle:, edit dst: dst.as_mut_slice().take_mut(5)): return false
+		if not cp_steps_read(table: owner, rows:, words:, handle:, edit dst: dst.as_mut_slice()): return false
+		if dst[1]!=0xffffffffffffffff-as_u64(id/2) or dst[6]!=37: return false
+		for j in 0..<6:
+			if j!=1 and dst[j]!=body[j]: return false
+	if cp_steps_find(table: owner, rows:, id: 0xffffffff)!=5: return false
+	if not cp_steps_read(table: owner, rows:, words:, handle: 5, edit dst: dst.as_mut_slice().take_mut(0)): return false
+	if cp_steps_read(table: owner, rows:, words:, handle: 0, edit dst: dst.as_mut_slice()): return false
+	if cp_steps_read(table: owner, rows:, words:, handle: 6, edit dst: dst.as_mut_slice()): return false
+	owner.holders=0xffffffffffffffff
+	if cp_steps_retain(edit table: owner): return false
+	owner.holders=1
+	if not cp_steps_release(edit table: owner, edit rows:, edit words:): return false
+	if cp_steps_release(edit table: owner, edit rows:, edit words:): return false
+	if cp_steps_retain(edit table: owner): return false
+	return owner.holders==0 and rows.len==0 and words.len==0
+
+pub fn test_cp_action_table() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[CpStepSpan]=arena_new(0)
+	var words: Arena[u64]=arena_new(0)
+	var owner=cp_steps_start(actions: true)
+	var body: FixedArray[u64,4]=fixed_new()
+	body[0]=40
+	if not owner.actions: return false
+	if cp_steps_install(table: owner, edit rows:, edit words:, id: 0, body: body.as_slice()): return false
+	if cp_steps_install(table: owner, edit rows:, edit words:, id: 1, body: body.as_slice().take(3)): return false
+	for i in 0..<3:
+		if not cp_steps_install(table: owner, edit rows:, edit words:, id: i, body: body.as_slice().take(3)): return false
+	if not cp_steps_publish(edit table: owner): return false
+	if cp_steps_install(table: owner, edit rows:, edit words:, id: 3, body: body.as_slice().take(3)): return false
+	for i in 0..<3:
+		if cp_steps_find(table: owner, rows:, id: i)!=i+1: return false
+	if cp_steps_find(table: owner, rows:, id: 3)!=0: return false
+	if cp_steps_find(table: owner, rows:, id: 5)!=0: return false
+	return cp_steps_release(edit table: owner, edit rows:, edit words:)
+
+pub fn test_cp_step_rollback() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[CpStepSpan]=arena_new(0)
+	var tiny: Arena[CpStepSpan]=arena_new(1)
+	var words: Arena[u64]=arena_new(40)
+	var owner=cp_steps_start(actions: true)
+	var body: FixedArray[u64,3]=fixed_new()
+	body[0]=40
+	if cp_steps_install(table: owner, edit rows: tiny, edit words:, id: 0, body: body.as_slice()): return false
+	if not cp_steps_install(table: owner, edit rows:, edit words:, id: 0, body: body.as_slice()): return false
+	if cp_steps_install(table: owner, edit rows:, edit words:, id: 1, body: body.as_slice()): return false
+	if rows.len!=1 or words.len!=3 or words.at(0)!=40: return false
+	if not cp_steps_release(edit table: owner, edit rows:, edit words:): return false
+	if cp_steps_publish(edit table: owner): return false
+	if cp_steps_install(table: owner, edit rows:, edit words:, id: 0, body: body.as_slice()): return false
+	return rows.len==0 and words.len==0 and owner.holders==0

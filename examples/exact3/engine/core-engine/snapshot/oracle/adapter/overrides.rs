@@ -4,7 +4,7 @@
     let mut inputs=vec![];
     for (i,s) in plan.slots.iter().enumerate() {
         inputs.extend([names[i],u32::from(s.owner.is_some()),pool.len() as u32]);
-        pool.push(eval.slots[i].clone());
+        pool.push(eval.slot(i).unwrap().clone());
     }
     let mut patches=vec![];
     for (i,(_,v)) in slot_overrides.iter().enumerate() {
@@ -15,4 +15,4 @@
     let mut chosen=vec![0;plan.slots.len()];
     assert_eq!(snapshot_abi::snapshot::ce_project_static_snapshot_indexed(
         &inputs,&patches,router,router,0,0,&mut chosen).unwrap(),0);
-    eval.slots=chosen.iter().map(|&n|pool[n as usize].clone()).collect();
+    for (i,n) in chosen.into_iter().enumerate() {eval.set_slot(i,pool[n as usize].clone())?;}

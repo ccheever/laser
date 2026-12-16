@@ -7,8 +7,13 @@ def joint(impl,scratch,run,laser):
     out=scratch/'joint'
     out.mkdir(exist_ok=True)
     for name in ['number.lsrk','fields.lsrk']:
-        shutil.copy(Path('vendor/base/006')/name,out/name)
-    parts=['vendor/base/006/checksum','vendor/base/006/radix','schema','types','lifecycle','pacing',
+        shutil.copy(Path('vendor/base/007')/name,out/name)
+    shutil.copy('types.lsrk',out)
+    shutil.copy('queue_types.lsrk',out)
+    shutil.copy('job_types.lsrk',out)
+    shutil.copy('canvas_types.lsrk',out)
+    shutil.copy('window_types.lsrk',out)
+    parts=['vendor/base/007/checksum','vendor/base/007/radix','schema','types','lifecycle','pacing',
            'shader','wire','table','commands','bindings','compute','render','errors','validate',
            'recorder','view','javascript','frames','oracle/adapter/import']
     device='\n'.join((vendor/(name+'.lsrk')).read_text() for name in parts)
@@ -34,12 +39,3 @@ def install_device(gpu, scratch):
     text=lock.read_text()
     assert text.count(key)==1
     lock.write_text(text.replace(key,key+'dependencies = [\n "'+package+'",\n]\n'))
-    # This sibling adapter's standalone StencilState loan predates the
-    # queue header used by gd_alloc (reads word 54 even without a queue).
-    # Keep the vendored sources unchanged. Size the scratch loan for the
-    # 128-word device header and put the 12-word result after that header.
-    path=gpu/'device/src/types.rs'
-    original=path.read_text()
-    needle='let mut w=[0;13];w[0]=1;'
-    assert original.count(needle)==1
-    path.write_text(original.replace(needle,'let mut w=[0;140];w[0]=128;'))

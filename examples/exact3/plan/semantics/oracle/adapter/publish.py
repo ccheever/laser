@@ -37,14 +37,10 @@ def install(src,work,rust):
     tables=json.loads(schema)['tables']
     body=['use super::*;','use plan_semantics_k::ffi;',projection(tables,[t['name'] for t in tables])]
     adapter=(codec/'adapter/codec_k.rs').read_text()
-    adapter=adapter.replace('ffi::plan_adapter_image(', 'ffi::plan_semantics_image(')
     # The codec adapter's header columns and presence flags, as its
     # overlay generates them: an all-ones optional ID may be present.
     body.append(adapter[adapter.index('fn columns'):adapter.index('pub(super) fn validate')])
     body.append(presence(tables))
-    start=adapter.index('pub(super) fn image')
-    body.append(adapter[start:adapter.index('    static FIRST:',start)])
-    body.append(adapter[adapter.index('    (dst, values.into_iter()'):])
     body.append((work/'field_names.rs').read_text())
     body.append((here/'publish.rs').read_text())
     body.append('fn publish(p:&mut Plan, counts:&[u32], rows:&[u64]) {let mut cells=rows.iter().copied();')

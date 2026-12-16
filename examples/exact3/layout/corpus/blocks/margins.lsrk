@@ -53,3 +53,143 @@ pub fn lc_blocks_margin_tree(index: u32, edit dst: Slice[i32]) -> i64:
 	let _=lcg_attach(edit w: arena.as_mut_slice(), parent:, child:)
 	let _=lcg_attach(edit w: arena.as_mut_slice(), parent: root, child: sibling)
 	return lcg_publish(w: arena.as_slice(), root:, edit dst:)
+
+fn lcb_margin_min_name(p: Slice[i32], edit name: Slice[u8]) -> u32:
+	facets fuel
+	requires p.len==4 and name.len>=128
+	var n=lcb_vnumber(edit name:, at: 0, x: p[0])
+	n=lcb_vword(edit name:, at: n, value: b"u child ")
+	n=lcb_vnumber(edit name:, at: n, x: p[1])
+	n=lcb_vword(edit name:, at: n, value: b"u minimum ")
+	n=lcb_vnumber(edit name:, at: n, x: p[2])
+	n=lcb_vword(edit name:, at: n, value: b"px margin ")
+	n=lcb_vnumber(edit name:, at: n, x: p[3])
+	return lcb_vword(edit name:, at: n, value: b"px border")
+
+// Each pair supplies both the typed margins and the printable tuple.
+fn lcb_margin_pairs(group: i32, edit pairs: Slice[i32]) -> u32:
+	requires pairs.len==6
+	if group==0:
+		pairs[0]=103
+		pairs[1]=53
+		return 2
+	if group==1:
+		pairs[0]=41
+		pairs[1]=71
+		pairs[2]=8
+		pairs[3]=89
+		return 4
+	if group==2:
+		pairs[0]=-47
+		pairs[1]=29
+		pairs[2]=31
+		pairs[3]=-17
+		return 4
+	if group==3:
+		pairs[0]=-19
+		pairs[1]=-47
+		pairs[2]=18
+		pairs[3]=-11
+		pairs[4]=42
+		pairs[5]=-13
+		return 6
+	pairs[0]=78
+	pairs[1]=-16
+	pairs[2]=-22
+	pairs[3]=17
+	pairs[4]=93
+	pairs[5]=114
+	return 6
+
+fn lcb_margin_pair(edit arena: Slice[i32], root: u32, top,bottom: i32, edit name: Slice[u8], at: u32) -> u32:
+	facets fuel
+	requires name.len>=192 and at<=64
+	var n=at
+	let id=lcg_node(edit w: arena)
+	let _=lcg_put(edit w: arena, id:, key: 11, t: 1, a: top)
+	let _=lcg_put(edit w: arena, id:, key: 13, t: 1, a: bottom)
+	let _=lcg_attach(edit w: arena, parent: root, child: id)
+	if at>1: n=lcb_vword(edit name:, at: n, value: b", ")
+	n=lcb_vword(edit name:, at: n, value: b"(")
+	n=lcb_vnumber(edit name:, at: n, x: top)
+	n=lcb_vword(edit name:, at: n, value: b", ")
+	n=lcb_vnumber(edit name:, at: n, x: bottom)
+	n=lcb_vword(edit name:, at: n, value: b")")
+	return n
+
+fn lcb_margin_scroll(p: Slice[i32], edit name: Slice[u8], edit tree: Slice[i32], edit sizes: Slice[u32]) -> bool:
+	facets fuel
+	requires p.len==4 and name.len>=192 and sizes.len>=2
+	var arena: FixedArray[i32,160]=fixed_new()
+	arena[0]=16
+	let root=lcg_node(edit w: arena.as_mut_slice())
+	var pairs: FixedArray[i32,6]=fixed_new()
+	let stop=lcb_margin_pairs(group: p[0], edit pairs: pairs.as_mut_slice())
+	var n=lcb_vword(edit name:, at: 0, value: b"[")
+	n=lcb_margin_pair(edit arena: arena.as_mut_slice(), root:, top: pairs[0], bottom: pairs[1], edit name:, at: n)
+	if stop>2: n=lcb_margin_pair(edit arena: arena.as_mut_slice(), root:, top: pairs[2], bottom: pairs[3], edit name:, at: n)
+	if stop>4: n=lcb_margin_pair(edit arena: arena.as_mut_slice(), root:, top: pairs[4], bottom: pairs[5], edit name:, at: n)
+	n=lcb_vword(edit name:, at: n, value: b"] height ")
+	let _=lcg_put(edit w: arena.as_mut_slice(), id: root, key: 27, t: 1, a: 0)
+	let _=lcg_put(edit w: arena.as_mut_slice(), id: root, key: 17, t: 1, a: p[3])
+	if p[1]==0:
+		n=lcb_vword(edit name:, at: n, value: b"None")
+	else:
+		var height: i32=6
+		if p[1]==2: height=173
+		let _=lcg_put(edit w: arena.as_mut_slice(), id: root, key: 6, t: 1, a: height)
+		n=lcb_vword(edit name:, at: n, value: b"Some(")
+		n=lcb_vnumber(edit name:, at: n, x: height)
+		n=lcb_vword(edit name:, at: n, value: b")")
+	n=lcb_vword(edit name:, at: n, value: b" padding ")
+	n=lcb_vnumber(edit name:, at: n, x: p[3])
+	if p[2]!=0:
+		let tail=lcg_node(edit w: arena.as_mut_slice())
+		let _=lcg_put(edit w: arena.as_mut_slice(), id: tail, key: 6, t: 1, a: 21)
+		let _=lcg_attach(edit w: arena.as_mut_slice(), parent: root, child: tail)
+		n=lcb_vword(edit name:, at: n, value: b"px trailing true")
+	else:
+		n=lcb_vword(edit name:, at: n, value: b"px trailing false")
+	let size=lcg_publish(w: arena.as_slice(), root:, edit dst: tree)
+	if size<=0: return false
+	sizes[0]=n
+	sizes[1]=as_u32(size)
+	return true
+
+// One length-prefixed UTF-8 name followed by its preorder tree.
+// Zero ends the stream. No output is published on a short destination.
+@export_abi
+pub fn lc_blocks_margin_case(scroll: bool, index: u32, edit dst: Slice[i32]) -> i64:
+	facets fuel
+	var p: FixedArray[i32,4]=fixed_new()
+	var name: FixedArray[u8,192]=fixed_new()
+	var tree: FixedArray[i32,128]=fixed_new()
+	var sizes: FixedArray[u32,2]=fixed_new()
+	if scroll:
+		if not lc_blocks_scroll(index:, edit row: p.as_mut_slice()): return 0
+		if not lcb_margin_scroll(p: p.as_slice(), edit name: name.as_mut_slice(), edit tree: tree.as_mut_slice(), edit sizes: sizes.as_mut_slice()): return -2
+	else:
+		if not lc_blocks_minimum(index:, edit row: p.as_mut_slice()): return 0
+		sizes[0]=lcb_margin_min_name(p: p.as_slice(), edit name: name.as_mut_slice())
+		let size=lc_blocks_margin_tree(index:, edit dst: tree.as_mut_slice())
+		if size<=0: return -2
+		sizes[1]=as_u32(size)
+	let start=1+sizes[0]
+	if sizes[0]>name.len or sizes[1]>tree.len: return -2
+	let end=start+sizes[1]
+	if end>dst.len: return -1
+	dst[0]=as_i32(sizes[0])
+	for j in 0..<sizes[0]: dst[1+j]=as_i32(name[j])
+	for k in 0..<sizes[1]: dst[start+k]=tree[k]
+	return as_i64(end)
+
+@export_abi
+pub fn lc_blocks_margin_family(scroll: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if scroll:
+		let key=b"scroll-collapsed-block-margins"
+		if dst.len<key.len: return -1
+		return as_i64(lcb_vword(edit name: dst, at: 0, value: key))
+	let key=b"minimum-height-end-margin"
+	if dst.len<key.len: return -1
+	return as_i64(lcb_vword(edit name: dst, at: 0, value: key))
