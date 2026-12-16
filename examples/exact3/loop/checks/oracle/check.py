@@ -82,7 +82,7 @@ def build(d):
 def main():
     if not __debug__:
         raise RuntimeError("Python assertions required")
-    import report, fault, sweep, integration, generated, workspace
+    import report, fault, sweep, integration, generated, workspace, boundary
     if args not in ([],["bench"],["dev"]):
         raise SystemExit("usage: bash check.sh [bench|sweep|fault|dev|record]")
     d=work/"stage"
@@ -106,6 +106,7 @@ def main():
         (dest/"loop/build.rs").touch()
         results["oracle"]=harvest()
         ev["generated"]=generated.compare(tree,d,run)
+        ev["capacity"]=boundary.compare(d)
         ev["mutations"]=sweep.run()
         dest=workspace.indexed(tree,work/"indexed")
         workspace.restore(tree,dest)

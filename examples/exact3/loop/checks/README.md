@@ -54,8 +54,8 @@ are generated in scratch.
 
 The group contains 966 lines of production K including the two-line Unicode
 table. The two base snapshot files are separate. Scaffolding at this
-checkpoint has 472 lines in oracle/adapter and 1,116 directly in oracle
-(Python, Rust, K tests and Node), excluding data, sweep logs and generated
+checkpoint has 472 lines in oracle/adapter and 1,181 directly in oracle
+(Python, Rust, C, K tests and Node), excluding data, sweep logs and generated
 bindings. None of the scaffolding counts toward source coverage.
 
 ## Reproduction
@@ -67,7 +67,7 @@ harvesters in one copy and creates an indexed fixture of the tree for
 discovery in the other runs. It verifies the originals against the pin and
 includes ignored cases. It runs stock before applying the replacements.
 It also checks the contract with each adapter entry individually bypassed
-and runs selected originals with named bypasses. A stock failure stays in
+and runs selected originals with named bypasses. The driver also reruns failed formatter cases alone. A stock failure stays in
 the evidence. The comparison fails if the adapter adds any failing names.
 
 For a Rust-free build and three-arm replay use bash check.sh dev.

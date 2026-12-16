@@ -41,5 +41,91 @@
     "seed": 520892672,
     "command": "oracle/generated.py + rustc -O generated.rs against libchecks.a"
   },
-  "integrated": false
+  "capacity": {
+    "cases": 2,
+    "command": "cc -Iabi boundary.c libchecks.a -lm -o boundary && ./boundary"
+  },
+  "integrated": false,
+  "mutations": {
+    "files": 10,
+    "refused": 40,
+    "manifest": "oracle/sweeps/manifest.json"
+  },
+  "stock": {
+    "command": "cargo test --offline --locked -p exact-loop --lib -- --exact --include-ignored --test-threads=1 checks::tests::cap_privacy_external_list_and_vendor_exemption checks::tests::missing_list_is_explicit_and_invalid_pattern_is_not_echoed checks::tests::commit_trailers_exempt_authorship_only_in_the_final_block checks::tests::generator_compares_committed_bytes_and_preserves_checkout checks::tests::generator_compares_working_tree_snapshot_across_uncommitted_changes checks::tests::builtins_report_categories_without_matched_text checks::tests::color_literals_are_not_issue_references checks::tests::cached_revision_checks_invalidate_when_external_rules_change checks::tests::nul_cannot_hide_text_and_binary_skips_are_counted checks::tests::legal_lines_only_exempt_person_and_email_on_legal_paths checks::tests::bare_issue_contexts_and_css_colors_are_distinct checks::tests::one_file_edit_reuses_other_file_checks checks::tests::home_paths_start_tokens_and_preserve_case checks::tests::email_excludes_url_authorities_and_reserved_domains checks::tests::builtin_hosts_and_external_rules_keep_attribution_context checks::tests::final_authorship_trailer_is_exempt_from_external_categories checks::tests::exemptions_count_lines_and_refuse_stale_rows checks::tests::unowned_directory_names_its_missing_row_and_an_owned_directory_passes checks::tests::internal_hosts_and_private_addresses_are_builtin_findings checks::tests::authorship_exempts_only_a_valid_identity_and_scans_other_trailers checks::tests::privacy_exemptions_require_patterns_and_only_exempt_matching_lines checks::tests::tracked_target_files_and_home_directory_roots_are_checked checks::tests::repository_discovery_counts_owner_and_cargo_input_probes checks::tests::seeded_new_package_substitute_in_runtime_is_refused checks::tests::conflicts::seeded_non_rust_files_cannot_hide_added_conflicts checks::tests::conflicts::seeded_old_lines_cannot_make_this_changes_markers checks::tests::conflicts::seeded_adjacent_three_kind_requirement_misses_separate_hunks checks::tests::conflicts::setext_and_literal_marker_examples_pass_without_an_added_pair checks::tests::conflicts::binary_conflict_bytes_are_skipped checks::tests::conflicts::added_marker_processor_cost checks::tests::file_cache::cold_scope_packs_keep_every_report_field checks::tests::file_cache::warm_scope_reuses_all_results_without_writing checks::tests::file_cache::fixture_report_rejects_a_wrong_source_count checks::tests::file_cache::repeated_publications_to_one_name_exceed_the_write_bound checks::tests::file_cache::refusal_after_first_pack_leaves_two_thousand_reusable_results checks::tests::file_cache::legacy_results_are_served_beside_fresh_packs checks::tests::file_cache::forty_small_runs_keep_all_results_in_at_most_thirty_three_packs checks::tests::file_cache::truncated_pack_is_a_cache_miss checks::tests::file_cache::parseable_pack_under_a_different_digest_is_a_cache_miss checks::tests::file_cache::compaction_preserves_a_pack_repaired_after_the_listing checks::tests::format::the_gate_refuses_an_added_misformatted_line_beside_old_drift checks::tests::format::added_formatted_lines_pass_beside_old_drift checks::tests::format::non_utf8_diff_does_not_abort_revision_checks_or_format_findings checks::tests::format::seeded_overlap_is_read_in_the_new_files_line_numbers checks::tests::format::each_file_is_formatted_with_its_crates_edition checks::tests::format::a_change_without_rust_files_runs_no_formatter checks::tests::format::seeded_formatter_is_the_pinned_toolchains checks::tests::format::deleted_and_renamed_files_do_not_break_it checks::tests::format::a_file_rustfmt_cannot_parse_is_refused_saying_so checks::tests::format::a_formatter_in_the_source_directory_uses_the_explicit_fixture_toolchain checks::tests::format::the_formatter_writes_plain_hunks_under_a_colour_terminal checks::tests::format::the_gate_refuses_added_code_golfed_swift_beside_old_drift checks::tests::format::added_formatted_swift_passes_beside_old_drift checks::tests::format::many_files_are_refused_as_one_at_a_time_while_their_formatters_overlap checks::tests::format::the_first_stop_in_file_order_is_the_one_returned checks::tests::format::a_stop_reaps_a_formatter_that_is_running checks::tests::format::a_stopped_formatter_leaves_no_temporary_file checks::tests::format::a_low_open_file_limit_is_met_with_one_formatter_at_a_time checks::tests::format::a_thread_the_machine_refuses_leaves_its_files_to_the_calling_thread",
+    "passed": 58,
+    "failed": [
+      "checks::tests::format::a_thread_the_machine_refuses_leaves_its_files_to_the_calling_thread"
+    ],
+    "output": "failures:\n\n---- checks::tests::format::a_thread_the_machine_refuses_leaves_its_files_to_the_calling_thread stdout ----\n\nthread 'checks::tests::format::a_thread_the_machine_refuses_leaves_its_files_to_the_calling_thread' (3291818) panicked at loop/src/checks/tests/format.rs:462:5:\n\nrunning 1 test\ntest checks::tests::format::a_thread_the_machine_refuses_leaves_its_files_to_the_calling_thread has been running for over 60 seconds\n\n\n\nfailures:\n    checks::tests::format::a_thread_the_machine_refuses_leaves_its_files_to_the_calling_thread\n\ntest result: FAILED. 58 passed; 1 failed; 0 ignored; 0 measured; 449 filtered out; finished in 2818.93s\n\nerror: test failed, to rerun pass `-p exact-loop --lib`\n",
+    "isolated": [
+      {
+        "command": "original-test-binary --exact checks::tests::format::a_thread_the_machine_refuses_leaves_its_files_to_the_calling_thread --test-threads=1",
+        "exit": 0,
+        "output": "\nrunning 1 test\ntest checks::tests::format::a_thread_the_machine_refuses_leaves_its_files_to_the_calling_thread ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 507 filtered out; finished in 36.78s\n\n"
+      }
+    ]
+  },
+  "adapter": {
+    "command": "cargo test --offline --locked -p exact-loop --lib -- --exact --include-ignored --test-threads=1 checks::tests::cap_privacy_external_list_and_vendor_exemption checks::tests::missing_list_is_explicit_and_invalid_pattern_is_not_echoed checks::tests::commit_trailers_exempt_authorship_only_in_the_final_block checks::tests::generator_compares_committed_bytes_and_preserves_checkout checks::tests::generator_compares_working_tree_snapshot_across_uncommitted_changes checks::tests::builtins_report_categories_without_matched_text checks::tests::color_literals_are_not_issue_references checks::tests::cached_revision_checks_invalidate_when_external_rules_change checks::tests::nul_cannot_hide_text_and_binary_skips_are_counted checks::tests::legal_lines_only_exempt_person_and_email_on_legal_paths checks::tests::bare_issue_contexts_and_css_colors_are_distinct checks::tests::one_file_edit_reuses_other_file_checks checks::tests::home_paths_start_tokens_and_preserve_case checks::tests::email_excludes_url_authorities_and_reserved_domains checks::tests::builtin_hosts_and_external_rules_keep_attribution_context checks::tests::final_authorship_trailer_is_exempt_from_external_categories checks::tests::exemptions_count_lines_and_refuse_stale_rows checks::tests::unowned_directory_names_its_missing_row_and_an_owned_directory_passes checks::tests::internal_hosts_and_private_addresses_are_builtin_findings checks::tests::authorship_exempts_only_a_valid_identity_and_scans_other_trailers checks::tests::privacy_exemptions_require_patterns_and_only_exempt_matching_lines checks::tests::tracked_target_files_and_home_directory_roots_are_checked checks::tests::repository_discovery_counts_owner_and_cargo_input_probes checks::tests::seeded_new_package_substitute_in_runtime_is_refused checks::tests::conflicts::seeded_non_rust_files_cannot_hide_added_conflicts checks::tests::conflicts::seeded_old_lines_cannot_make_this_changes_markers checks::tests::conflicts::seeded_adjacent_three_kind_requirement_misses_separate_hunks checks::tests::conflicts::setext_and_literal_marker_examples_pass_without_an_added_pair checks::tests::conflicts::binary_conflict_bytes_are_skipped checks::tests::conflicts::added_marker_processor_cost checks::tests::file_cache::cold_scope_packs_keep_every_report_field checks::tests::file_cache::warm_scope_reuses_all_results_without_writing checks::tests::file_cache::fixture_report_rejects_a_wrong_source_count checks::tests::file_cache::repeated_publications_to_one_name_exceed_the_write_bound checks::tests::file_cache::refusal_after_first_pack_leaves_two_thousand_reusable_results checks::tests::file_cache::legacy_results_are_served_beside_fresh_packs checks::tests::file_cache::forty_small_runs_keep_all_results_in_at_most_thirty_three_packs checks::tests::file_cache::truncated_pack_is_a_cache_miss checks::tests::file_cache::parseable_pack_under_a_different_digest_is_a_cache_miss checks::tests::file_cache::compaction_preserves_a_pack_repaired_after_the_listing checks::tests::format::the_gate_refuses_an_added_misformatted_line_beside_old_drift checks::tests::format::added_formatted_lines_pass_beside_old_drift checks::tests::format::non_utf8_diff_does_not_abort_revision_checks_or_format_findings checks::tests::format::seeded_overlap_is_read_in_the_new_files_line_numbers checks::tests::format::each_file_is_formatted_with_its_crates_edition checks::tests::format::a_change_without_rust_files_runs_no_formatter checks::tests::format::seeded_formatter_is_the_pinned_toolchains checks::tests::format::deleted_and_renamed_files_do_not_break_it checks::tests::format::a_file_rustfmt_cannot_parse_is_refused_saying_so checks::tests::format::a_formatter_in_the_source_directory_uses_the_explicit_fixture_toolchain checks::tests::format::the_formatter_writes_plain_hunks_under_a_colour_terminal checks::tests::format::the_gate_refuses_added_code_golfed_swift_beside_old_drift checks::tests::format::added_formatted_swift_passes_beside_old_drift checks::tests::format::many_files_are_refused_as_one_at_a_time_while_their_formatters_overlap checks::tests::format::the_first_stop_in_file_order_is_the_one_returned checks::tests::format::a_stop_reaps_a_formatter_that_is_running checks::tests::format::a_stopped_formatter_leaves_no_temporary_file checks::tests::format::a_low_open_file_limit_is_met_with_one_formatter_at_a_time checks::tests::format::a_thread_the_machine_refuses_leaves_its_files_to_the_calling_thread",
+    "passed": 58,
+    "failed": [
+      "checks::tests::format::a_low_open_file_limit_is_met_with_one_formatter_at_a_time"
+    ],
+    "output": "failures:\n\n---- checks::tests::format::a_low_open_file_limit_is_met_with_one_formatter_at_a_time stdout ----\n\nthread 'checks::tests::format::a_low_open_file_limit_is_met_with_one_formatter_at_a_time' (3502327) panicked at loop/src/checks/tests/format.rs:462:5:\n\nrunning 1 test\ntest checks::tests::format::a_low_open_file_limit_is_met_with_one_formatter_at_a_time has been running for over 60 seconds\n\n\n\nfailures:\n    checks::tests::format::a_low_open_file_limit_is_met_with_one_formatter_at_a_time\n\ntest result: FAILED. 58 passed; 1 failed; 0 ignored; 0 measured; 450 filtered out; finished in 1334.94s\n\nerror: test failed, to rerun pass `-p exact-loop --lib`\n",
+    "original_refusals": {
+      "substitutes": "checks::tests::seeded_new_package_substitute_in_runtime_is_refused",
+      "unowned": "checks::tests::unowned_directory_names_its_missing_row_and_an_owned_directory_passes",
+      "marker": "checks::tests::conflicts::seeded_non_rust_files_cannot_hide_added_conflicts",
+      "scope": "checks::tests::file_cache::warm_scope_reuses_all_results_without_writing",
+      "find": "checks::tests::file_cache::warm_scope_reuses_all_results_without_writing",
+      "inspect": "checks::tests::nul_cannot_hide_text_and_binary_skips_are_counted"
+    },
+    "contract": 1,
+    "refused": [
+      "substitutes",
+      "inspect",
+      "reserved",
+      "validate",
+      "gate",
+      "drift",
+      "additions",
+      "marker",
+      "conflicts",
+      "format",
+      "retry",
+      "includes",
+      "target",
+      "declared",
+      "entry",
+      "pack_valid",
+      "cache",
+      "step",
+      "exemption_path",
+      "exemption_row",
+      "eligible",
+      "line",
+      "exemptions",
+      "header",
+      "privacy",
+      "trailer_start",
+      "author",
+      "scope",
+      "key",
+      "unowned",
+      "find",
+      "insert"
+    ],
+    "entries": 32,
+    "isolated": [
+      {
+        "command": "original-test-binary --exact checks::tests::format::a_low_open_file_limit_is_met_with_one_formatter_at_a_time --test-threads=1",
+        "exit": 0,
+        "output": "\nrunning 1 test\ntest checks::tests::format::a_low_open_file_limit_is_met_with_one_formatter_at_a_time ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 508 filtered out; finished in 95.47s\n\n"
+      }
+    ]
+  },
+  "new_failures": [
+    "checks::tests::format::a_low_open_file_limit_is_met_with_one_formatter_at_a_time"
+  ]
 }

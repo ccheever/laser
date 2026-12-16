@@ -1,5 +1,5 @@
 file	line	class	was	became	result	seconds	source
-file_cache.lsrk	5	1	or	and	refused	15	return (b>=97 and b<=102) or (b>=48 and b<=57)
-file_cache.lsrk	49	1	paths>32	true	refused	15	if paths>32: return 2
-file_cache.lsrk	76	1	action==0	false	refused	8	if action==0:
-file_cache.lsrk	99	1	or	and	refused	9	if action!=1 or reply.len<6 or reply[0]!=state[1] or reply[3]!=state[2] or reply[4]!=state[3]: return op
+file_cache.lsrk	5	1	or	and	refused	8	return (b>=97 and b<=102) or (b>=48 and b<=57)
+file_cache.lsrk	49	1	paths>32	true	refused	120	if paths>32: return 2
+file_cache.lsrk	76	1	action==0	false	refused	9	if action==0:
+file_cache.lsrk	99	1	or	and	refused	181	if action!=1 or reply.len<6 or reply[0]!=state[1] or reply[3]!=state[2] or reply[4]!=state[3]: return op
