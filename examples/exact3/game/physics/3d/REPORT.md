@@ -1024,3 +1024,15 @@ adapter digests. The original tree tests passed 11 of 11, refresh
 passed four tests with one ignored. The pair callback and retained
 overlap interfaces are adopted. This brings the total to 14 adopted
 and 58 published. The two Broad source rows remain partial.
+
+## Inventory at the overlap revision
+
+The isolated checks for convex, mesh, commit, step, terrain,
+search and drift completed on the current pin. Together with
+rotation and six matching group reports, `./check.sh inventory`
+now verifies all 14 production closures and 9,356 three-arm cases.
+The overlap revision has 484 Broad cases. The inventory checks
+saved results, production digests and vector inputs. It does not
+run the Rust integration suites. Coverage remains 14 files and
+4,044 lines on rung 2, 53 and 18,197 on rung 1, 44 and 13,245
+on rung 0.
