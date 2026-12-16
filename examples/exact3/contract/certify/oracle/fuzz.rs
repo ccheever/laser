@@ -47,7 +47,7 @@ fn k_run(run: RunFn, input: &[u8], cache: &mut Vec<u8>) -> Result<Vec<u8>, Strin
     let input = &input[..];
     let mut cap = input.len().max(4096);
     loop {
-        if cache.len() < cap {
+        if cache.is_empty() {
             cache.resize(cap, 0);
         }
         let (mut h, mut check) = (vec![0u32; cap], vec![0u32; cap]);
@@ -86,8 +86,9 @@ fn k_run(run: RunFn, input: &[u8], cache: &mut Vec<u8>) -> Result<Vec<u8>, Strin
 }
 
 // -0.0, both infinities, NaN with either sign, subnormals and the smallest
-// normal, written over number literals of a parsed component.
-const SPECIAL: [f64; 9] = [-0.0, f64::INFINITY, f64::NEG_INFINITY, f64::NAN, -f64::NAN, 5e-324, -5e-324, 2.2250738585072014e-308, 0.0];
+// normal, and an exact tie between two shortest decimals (Rust rounds it
+// up), written over number literals of a parsed component.
+const SPECIAL: [f64; 10] = [-0.0, f64::INFINITY, f64::NEG_INFINITY, f64::NAN, -f64::NAN, 5e-324, -5e-324, 2.2250738585072014e-308, 0.0, 1125899906842624.25];
 fn special_expr(e: &mut contract_syntax::Expr, r: &mut Rng) -> usize {
     use contract_syntax::Expr as E;
     match e {
@@ -789,7 +790,9 @@ fn main() {
             // One session per program; each property runs twice, the second
             // time usually from the cache.
             let mut session = CertifySession::with_step_limit(limit);
-            let mut cache = vec![];
+            // Half the sessions start K's cache at one bucket, so records
+            // fill it and K asks for it to grow (4294967293).
+            let mut cache = if g.r.chance(2) { vec![0; 256] } else { vec![] };
             for round in 0..2 * (props < total) as usize {
                 for p in &c.properties {
                     props += 1;

@@ -198,6 +198,10 @@ class Schema:
         self.order.append(name)
         for j, (vn, vs, fl) in enumerate(body):
             n = len(fl)
+            # debug.lsrk prints such a variant as its bare name, like the
+            # derive; no vector reaches that branch while none exists.
+            if vs == NAMED and n == 0:
+                fail(f'{name}::{vn} has named fields but none; add a vector for it')
             v = self.emit(vs, self.name(vn), n, *[0] * ((2 if vs == NAMED else 1) * n))
             self.words[at + 2 + j] = v
             for k, f in enumerate(fl):
@@ -279,7 +283,9 @@ pub trait Arb: Sized {
 }
 // Each side of every guard in cc_f64: NaN with either sign and payload,
 // both infinities and zeros, subnormals, 1e-4 and 1e16 with neighbours,
-// one and many digits, and integers just past 2^53.
+// one and many digits, integers just past 2^53, the smallest two normal
+// powers of two (the narrow lower gap starts at the second) and exact ties
+// between two shortest candidates, which Rust rounds up.
 pub fn arb_floats() -> Vec<f64> {
     let near = |x: f64| [f64::from_bits(x.to_bits() - 1), x, f64::from_bits(x.to_bits() + 1)];
     let mut v = vec![
@@ -289,8 +295,9 @@ pub fn arb_floats() -> Vec<f64> {
         f64::MIN_POSITIVE, f64::MAX, f64::MIN, f64::EPSILON, 1.0, -1.0, 0.1, 0.5, 1.5, 2.5, 0.3, 123.456,
         1e-5, 2.5e-5, 1e-7, 1e15, 1e20, 1.5e20, 1e21, 1e22, 1e23, 9007199254740993.0, 12345678901234567890.0,
         0.001, 0.0001234, 100.0, 1e300, -1e-300, 4.35, 5e-324, 1.7976931348623157e308,
+        1125899906842624.25, -1125899906842625.25, 1125899906842624.75,
     ];
-    for x in [1e-4, 1e16, 1.0, 0.1, 1e15, 9007199254740992.0] {
+    for x in [1e-4, 1e16, 1.0, 0.1, 1e15, 9007199254740992.0, f64::MIN_POSITIVE, 2.0 * f64::MIN_POSITIVE] {
         v.extend(near(x));
         v.extend(near(-x));
     }
