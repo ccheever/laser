@@ -28,6 +28,47 @@ fn retained_query() {
         Some(Ty::Unknown)
     );
 
+    // Exercise every closed type through the same retained write query
+    // in the original module and in its K replacement. Compare the
+    // resulting Ty, including each member and all nested parameters.
+    use contract_syntax::IdCarrier;
+    let types = [
+        Ty::Unknown,
+        Ty::String,
+        Ty::Number,
+        Ty::Bool,
+        Ty::Unit,
+        Ty::Id("Entity".into(), IdCarrier::Number),
+        Ty::Id("Entity".into(), IdCarrier::String),
+        Ty::Id("Other".into(), IdCarrier::String),
+        Ty::TaggedEnum("T".into()),
+        Ty::Record("R".into()),
+        Ty::Enum(vec!["é".into(), "é".into()]),
+        Ty::Enum(vec!["x".into(), "é".into()]),
+        Ty::Option(Box::new(Ty::Unknown)),
+        Ty::Option(Box::new(Ty::Number)),
+        Ty::List(Box::new(Ty::String)),
+        Ty::BoundedList(Box::new(Ty::String), 4),
+        Ty::BoundedList(Box::new(Ty::String), 9),
+        Ty::Action(None),
+        Ty::Action(Some(vec![])),
+        Ty::Action(Some(vec![Ty::Number, Ty::Unknown])),
+        Ty::Action(Some(vec![Ty::Unknown, Ty::String])),
+    ];
+    let both = choice(var.clone(), Expr::Ident("y".into(), s));
+    for left in &types {
+        for right in &types {
+            let frame = typing.pushed(|scope| {
+                scope.push_let("x", 0, left.clone());
+                scope.push_let("y", 1, right.clone());
+            });
+            assert_eq!(
+                typed(&both, &frame),
+                Some(left.unify(right).unwrap_or(Ty::Unknown))
+            );
+        }
+    }
+
     let attr = |name: &str, value, span| Attr {
         name: name.into(),
         value,

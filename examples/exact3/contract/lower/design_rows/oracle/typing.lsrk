@@ -75,3 +75,31 @@ pub fn test_cl_design_rows_types() -> bool:
   items[3]=5
   dst[5]=0
   return cl_rows_types(rows: rows.as_slice(), items: items.as_slice(), edit types: types.as_mut_slice(), edit edges: edges.as_mut_slice(), edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())==CL_NONE
+
+@export_abi
+pub fn test_cl_design_rows_unify() -> bool:
+  var p: FixedArray[u32,12]=fixed_new()
+  var dst: FixedArray[u32,12]=fixed_new()
+  p[0]=3
+  p[4]=4
+  p[8]=5
+  for i in 0..<12:
+    if cl_rows_unify(p: p.as_slice(), split: 4, names: b"", edit dst: dst.as_mut_slice().take_mut(i))!=CL_NONE: return false
+  for i in 0..<14:
+    let n=cl_rows_unify(p: p.as_slice().take(8), split: i, names: b"", edit dst: dst.as_mut_slice())
+    if i==4:
+      if n!=4 or dst[0]!=12 or dst[1]!=0 or dst[2]!=0 or dst[3]!=0: return false
+    else if n!=CL_NONE: return false
+  for i in 0..<12:
+    let n=cl_rows_unify(p: p.as_slice().take(i), split: 4, names: b"", edit dst: dst.as_mut_slice())
+    if (i==8)!=(n==4): return false
+  p[0]=1
+  p[1]=1
+  p[3]=1
+  p[4]=1
+  p[7]=1
+  if cl_rows_unify(p: p.as_slice().take(8), split: 4, names: b"A", edit dst: dst.as_mut_slice())!=4: return false
+  if dst[0]!=1 or dst[1]!=0 or dst[2]!=0 or dst[3]!=1: return false
+  p[6]=1
+  if cl_rows_unify(p: p.as_slice().take(8), split: 4, names: b"AB", edit dst: dst.as_mut_slice())!=4: return false
+  return dst[0]==12 and dst[1]==0 and dst[2]==0 and dst[3]==0

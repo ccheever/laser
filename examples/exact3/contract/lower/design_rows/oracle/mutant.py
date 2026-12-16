@@ -36,7 +36,7 @@ def select(group,k,data):
             if any(s in b for s in ('cl_rows_lend(',)):roots.append(name)
             continue
         if group=='typing':
-            if any(s in b for s in ('cl_rows_types(', 'cl_rows_lexical(')):roots.append(name)
+            if any(s in b for s in ('cl_rows_types(', 'cl_rows_lexical(', 'cl_rows_unify(')):roots.append(name)
             continue
         if group=='providers':
             if any(s in b for s in ('cl_rows_class(', 'cl_rows_theme(')):roots.append(name)
@@ -57,7 +57,7 @@ def select(group,k,data):
         if group=='storage': continue
         if group in ('control_roles','diagnostics') and ('cl_control_roles' in b or 'cl_dr_' in b):roots.append(name)
         elif group=='inherit' and 'cl_theme_inherit' in b:roots.append(name)
-        elif group not in ('control_roles','diagnostics','inherit') and 'cl_rows_' in b:roots.append(name)
+        elif group not in ('control_roles','diagnostics','inherit') and 'cl_rows_' in b and 'cl_rows_unify(' not in b:roots.append(name)
     assert roots
     needed=set()
     todo=roots.copy()

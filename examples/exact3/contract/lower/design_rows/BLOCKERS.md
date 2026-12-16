@@ -45,7 +45,7 @@
   I used a separate empty input. Ending the loan after its last read
   would make that extra fixed array unnecessary.
 
-## Current producer boundary at 03cc742837
+## Producer boundary at 03cc742837
 
 The shared syntax reader now serves Fonts::of. The grouping and query
 APIs still receive detached attributes and rows. The new cl_rows_lend
@@ -56,8 +56,8 @@ stored syntax, names, scopes, shapes, files and fonts is still needed.
 
 The lexical table serves inner lets. The caller still supplies root
 lookups and opaque Typing::pushed operations. The checked type store
-interns full structural identities. Shape-member lookup and Ty::unify
-still need provider answers for the detached operands. The shared
+interns full structural identities. Shape-member lookup still needs a provider answer. Ternary
+unification now uses the K algebra provider for detached operands. The shared
 style request dispatches pins, direct checks and value requests.
 The measure and declared stores resolve the font callbacks. The
 private style_value continuation, conditional class pairing, token

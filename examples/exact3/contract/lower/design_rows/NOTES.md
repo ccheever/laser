@@ -34,8 +34,10 @@ stays partial at rung 3.
   The scan's Typing::pushed takes an opaque Rust closure. Supply its
   ordered binding edits and their type IDs for each external push.
   Detached operands have no checked visit for cl_facts_coercion.
-  Expose Ty::unify for the two ternary operands, including Unknown
-  fallback. Directional coercion alone cannot implement that merge.
+  cl_rows_unify now calls ct_ag_unify from contract/types/algebra
+  on the two detached operands and returns Unknown on a mismatch.
+  The same three unchanged vendor files are in expressions and
+  attributes. The join can deduplicate them by vendor-relative path.
   Typing a let needs no VM slot. The native stress test resolves
   the innermost binding at depths up to 65,536.
 * **Checked job and retained scan.** Call cl_rows_lend after a
@@ -128,6 +130,10 @@ Discard tentative outputs after any failed call.
   one end per call. Reserve seven root words, four scope words and
   four binding words per push. Each local hit returns a type result
   slot. CL_NONE requests lookup in the caller's root scope.
+* cl_rows_unify accepts two closed type trees encoded by the
+  contract/types/algebra tape. Split counts u32 words in the first
+  tree. The destination must hold the full input length. A successful
+  call publishes one tree and its word count, including Unknown.
 * cl_rows_types takes tag, first, auxiliary word and exclusive item end
   per type. Reserve three header words plus four per type, an edge
   and scratch word per item and one output ID per type.

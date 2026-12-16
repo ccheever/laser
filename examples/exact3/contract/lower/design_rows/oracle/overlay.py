@@ -91,7 +91,7 @@ def integrated(run,work,target,tree):
     assert '1 passed' in log
     assert (folder/'reply').read_bytes()==(target/'dr_ref/reply').read_bytes()
     counts['observed']['supplemental']=sorted(f.name for f in trace.iterdir())
-    required={'cl_rows_component','cl_rows_calls','cl_rows_capture','cl_rows_first_failing','cl_control_roles_all'}
+    required={'cl_rows_unify','cl_rows_component','cl_rows_calls','cl_rows_capture','cl_rows_first_failing','cl_control_roles_all'}
     assert required.issubset(counts['observed']['supplemental'])
     counts['supplemental']=len(cases(log))
     print('Supplemental retained output matched Rust',flush=True)

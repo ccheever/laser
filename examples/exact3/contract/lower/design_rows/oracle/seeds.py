@@ -27,6 +27,7 @@ seeds=[
     ('style','rows_style','return result+4294967296','return result'),
     ('lexical','rows_lexical','dst[j]=found.ty','dst[j]=0'),
     ('types','rows_types','v=dst[v]','v=0'),
+    ('unify','rows_unify','dst[0]=12','dst[0]=3'),
     (1,'rows_plain','p.literal','0'),
     (13,'rows_font_row','b"font"','b"Font"'),
     (143,'theme_inherit_dials','flags[i]==1','flags[i]==0'),

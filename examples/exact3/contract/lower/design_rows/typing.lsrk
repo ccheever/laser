@@ -72,3 +72,16 @@ pub fn cl_rows_types(rows, items: Slice[u32], edit types, edit edges, edit work,
     start=end
   if start!=items.len: return CL_NONE
   return rows.len/4
+
+// Both operands are closed type trees from the syntax owner. A mismatch
+// yields a real Unknown type for shape(), distinct from a short output.
+@export_abi
+pub fn cl_rows_unify(p: Slice[u32], split: u32, names: Slice[u8], edit dst: Slice[u32]) -> u32:
+  if p.len<8 or split==0 or split>=p.len or split%4!=0 or p.len%4!=0 or dst.len<p.len: return CL_NONE
+  let size=ct_ag_unify(p:, split:, names:, edit z: dst)
+  if size!=0: return size
+  dst[0]=12
+  dst[1]=0
+  dst[2]=0
+  dst[3]=0
+  return 4
