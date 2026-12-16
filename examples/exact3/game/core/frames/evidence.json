@@ -15,14 +15,24 @@
         "residual": 373
       },
       "games": {
-        "field": {
+        "pair": {
           "native64": {
-            "approved": 8,
-            "residual": 2
+            "approved": 0,
+            "residual": 0
           },
           "wasm32": {
-            "approved": 8,
-            "residual": 2
+            "approved": 0,
+            "residual": 0
+          }
+        },
+        "field": {
+          "native64": {
+            "approved": 10,
+            "residual": 6
+          },
+          "wasm32": {
+            "approved": 10,
+            "residual": 6
           }
         },
         "batch": {
@@ -37,12 +47,12 @@
         },
         "staging": {
           "native64": {
-            "approved": 24,
-            "residual": 35
+            "approved": 46,
+            "residual": 58
           },
           "wasm32": {
-            "approved": 24,
-            "residual": 35
+            "approved": 46,
+            "residual": 58
           }
         },
         "copies": {
@@ -111,6 +121,10 @@
         "laser build frames.lsrk --release --lean --target=native64 --emit-abi abi --static-lib libframes.a",
         "laser verify frames.lsrk --lean --target=wasm32 --json",
         "laser build frames.lsrk --release --lean --target=wasm32 -o frames.wasm",
+        "laser verify pair_game.lsrk --lean --target=native64 --json",
+        "laser build pair_game.lsrk --release --lean --target=native64 --emit-abi pair_abi --static-lib libpair.a",
+        "laser verify pair_game.lsrk --lean --target=wasm32 --json",
+        "laser build pair_game.lsrk --release --lean --target=wasm32 -o pair.wasm",
         "laser verify field_game.lsrk --lean --target=native64 --json",
         "laser build field_game.lsrk --release --lean --target=native64 --emit-abi field_abi --static-lib libfield.a",
         "laser verify field_game.lsrk --lean --target=wasm32 --json",
@@ -120,7 +134,7 @@
         "laser verify batch_game.lsrk --lean --target=wasm32 --json",
         "laser build batch_game.lsrk --release --lean --target=wasm32 -o batch.wasm",
         "laser verify staging_game.lsrk --lean --target=native64 --json",
-        "laser build staging_game.lsrk --release --lean --target=native64 --emit-abi staging_abi",
+        "laser build staging_game.lsrk --release --lean --target=native64 --emit-abi staging_abi --static-lib libstaging.a",
         "laser verify staging_game.lsrk --lean --target=wasm32 --json",
         "laser build staging_game.lsrk --release --lean --target=wasm32 -o staging.wasm",
         "laser verify copies_game.lsrk --lean --target=native64 --json",
@@ -151,12 +165,14 @@
       ]
     },
     "2": {
-      "tests": 311,
+      "tests": 395,
       "main": 78,
       "additional": 51,
       "warm": 11,
       "commands": [
         "cargo build --offline --locked --release -p exact-game-core --message-format=json",
+        "rustc --edition=2021 -O -Coverflow-checks=yes -Adead_code --extern exact_game_core=$CARGO_TARGET_DIR/release/libexact_game_core.rlib --extern exact_game_store=$CARGO_TARGET_DIR/release/build/exact-game-store/7bb1ca55dc853be3/out/libexact_game_store-7bb1ca55dc853be3.rlib [Cargo dependency paths] pair.rs -o stock_pair",
+        "./stock_pair",
         "rustc --edition=2021 -O -Coverflow-checks=yes -Adead_code --extern exact_game_core=$CARGO_TARGET_DIR/release/libexact_game_core.rlib --extern exact_game_store=$CARGO_TARGET_DIR/release/build/exact-game-store/7bb1ca55dc853be3/out/libexact_game_store-7bb1ca55dc853be3.rlib [Cargo dependency paths] batch.rs -o stock_batch",
         "./stock_batch",
         "rustc --edition=2021 -O -Coverflow-checks=yes -Adead_code --extern exact_game_core=$CARGO_TARGET_DIR/release/libexact_game_core.rlib --extern exact_game_store=$CARGO_TARGET_DIR/release/build/exact-game-store/7bb1ca55dc853be3/out/libexact_game_store-7bb1ca55dc853be3.rlib [Cargo dependency paths] staging.rs -o stock_staging",
@@ -181,33 +197,47 @@
         "./edits",
         "rustc --edition=2021 -O -Coverflow-checks=yes --extern exact_game_core=$CARGO_TARGET_DIR/release/libexact_game_core.rlib [Cargo dependency paths] -Lnative=. -lstatic=frames oracle/generated.rs",
         "./generated",
+        "rustc --edition=2021 -O -Coverflow-checks=yes --extern exact_game_core=$CARGO_TARGET_DIR/release/libexact_game_core.rlib [Cargo dependency paths] -Lnative=. -lstatic=pair -lstatic=staging owners.rs",
+        "./owners",
         "rustc --edition=2021 -O --extern exact_game_core=$CARGO_TARGET_DIR/release/libexact_game_core.rlib [Cargo dependency paths] oracle/keys.rs",
         "./keys",
         "./order",
         "cc -O3 -std=gnu11 -Ifield_abi oracle/field.c libfield.a -lm -o plain",
         "./plain",
+        "laser build control1.lsrk --release --lean --target=wasm32 -o control1.wasm",
+        "laser build control2.lsrk --release --lean --target=wasm32 -o control2.wasm",
+        "laser build control3.lsrk --release --lean --target=wasm32 -o control3.wasm",
         "node oracle/field.mjs",
         "laser build field_game.lsrk --release --lean --force-all-checks --target=native64 --emit-abi forced",
-        "clang -std=gnu11 -O1 -fsanitize=address,undefined -fno-sanitize-recover=all -Iforced oracle/field.c forced/boxes.c forced/declaration.c forced/equality.c forced/field.c forced/field_game.c forced/look_buffer.c forced/staging.c -lm -o sanitized",
+        "clang -std=gnu11 -O1 -fsanitize=address,undefined -fno-sanitize-recover=all -Iforced oracle/field.c forced/arguments.c forced/boxes.c forced/calls.c forced/declaration.c forced/equality.c forced/field.c forced/field_game.c forced/instance.c forced/look_buffer.c forced/payload.c forced/presentation.c forced/staging.c forced/typed.c -lm -o sanitized",
         "./sanitized",
+        "cc -O3 -std=gnu11 -Ifield_abi -include oracle/watch.h -c field_abi/arguments.c -o arguments.o",
         "cc -O3 -std=gnu11 -Ifield_abi -include oracle/watch.h -c field_abi/boxes.c -o boxes.o",
+        "cc -O3 -std=gnu11 -Ifield_abi -include oracle/watch.h -c field_abi/calls.c -o calls.o",
         "cc -O3 -std=gnu11 -Ifield_abi -include oracle/watch.h -c field_abi/declaration.c -o declaration.o",
         "cc -O3 -std=gnu11 -Ifield_abi -include oracle/watch.h -c field_abi/equality.c -o equality.o",
         "cc -O3 -std=gnu11 -Ifield_abi -include oracle/watch.h -Dlaser_gc_frames_cost_turn=measured -c field_abi/field.c -o field.o",
         "cc -O3 -std=gnu11 -Ifield_abi -include oracle/watch.h -c field_abi/field_game.c -o field_game.o",
+        "cc -O3 -std=gnu11 -Ifield_abi -include oracle/watch.h -c field_abi/instance.c -o instance.o",
         "cc -O3 -std=gnu11 -Ifield_abi -include oracle/watch.h -c field_abi/look_buffer.c -o look_buffer.o",
+        "cc -O3 -std=gnu11 -Ifield_abi -include oracle/watch.h -c field_abi/payload.c -o payload.o",
+        "cc -O3 -std=gnu11 -Ifield_abi -include oracle/watch.h -Dlaser_gc_calls_present=fixed_call -c field_abi/presentation.c -o presentation.o",
         "cc -O3 -std=gnu11 -Ifield_abi -include oracle/watch.h -c field_abi/staging.c -o staging.o",
-        "cc -O3 -std=gnu11 -Ifield_abi -DOBSERVE oracle/field.c boxes.o declaration.o equality.o field.o field_game.o look_buffer.o staging.o -lm -o observe",
+        "cc -O3 -std=gnu11 -Ifield_abi -include oracle/watch.h -c field_abi/typed.c -o typed.o",
+        "cc -O3 -std=gnu11 -Ifield_abi -DOBSERVE oracle/field.c arguments.o boxes.o calls.o declaration.o equality.o field.o field_game.o instance.o look_buffer.o payload.o presentation.o staging.o typed.o -lm -o observe",
         "./observe",
+        "(cd pair && laser test tests.lsrk)",
+        "(cd pair && laser build wasm.lsrk --target=wasm32 --release --lean -o tests.wasm)",
+        "(cd pair && node oracle/wasm.mjs 66)",
         "(cd field && laser test tests.lsrk)",
         "(cd field && laser build wasm.lsrk --target=wasm32 --release --lean -o tests.wasm)",
-        "(cd field && node oracle/wasm.mjs 5)",
+        "(cd field && node oracle/wasm.mjs 6)",
         "(cd batch && laser test tests.lsrk)",
         "(cd batch && laser build wasm.lsrk --target=wasm32 --release --lean -o tests.wasm)",
         "(cd batch && node oracle/wasm.mjs 5)",
         "(cd staging && laser test tests.lsrk)",
         "(cd staging && laser build wasm.lsrk --target=wasm32 --release --lean -o tests.wasm)",
-        "(cd staging && node oracle/wasm.mjs 20)",
+        "(cd staging && node oracle/wasm.mjs 37)",
         "(cd copies && laser test tests.lsrk)",
         "(cd copies && laser build wasm.lsrk --target=wasm32 --release --lean -o tests.wasm)",
         "(cd copies && node oracle/wasm.mjs 56)",
@@ -244,6 +274,7 @@
         "(cd extra && python3 -B oracle/mutate.py extra)",
         "python3 -B oracle/mutate.py",
         "laser test mutant<N>.lsrk for each row in oracle/faults.tsv, oracle/extra.tsv and oracle/warm.tsv",
+        "(cd pair && laser test tests.lsrk) for each row in oracle/pair.tsv",
         "(cd field && laser test tests.lsrk) for each row in oracle/field.tsv",
         "(cd batch && laser test tests.lsrk) for each row in oracle/batch.tsv",
         "(cd staging && laser test tests.lsrk) for each row in oracle/staging.tsv",
@@ -264,7 +295,8 @@
         "headless": 12,
         "edits": 28,
         "warm": 8,
-        "fixes": 12,
+        "fixes": 15,
+        "pair": 64,
         "field": 8,
         "batch": 15,
         "staging": 45,
@@ -289,10 +321,15 @@
         "Pilot",
         "wasm32"
       ],
+      "owner_inputs": {
+        "per_entry": 1000000,
+        "equal": 250490,
+        "short_pool_refusals": 945929
+      },
       "replay_sha256": "d9d9571f9225754af859475c5f67605db21788ec482afc35fea88ac40d1d23d4",
       "extra_sha256": "121862da1bd1ae2762480d630232b0d97ad725a04ed155c042b2f40b0ffa5a0a",
       "warm_sha256": "c58ed18a433204756edf75bd175159ddce8ceffd33ed3d70df8dd6ae70f61194",
-      "mutations_refused": 102,
+      "mutations_refused": 113,
       "witnesses": [
         {
           "file": "targets.lsrk",
@@ -715,6 +752,41 @@
           "witness": "test_gc_frames_warm_rollback"
         },
         {
+          "file": "pair.lsrk",
+          "line": 15,
+          "was": "not",
+          "became": "(removed)",
+          "witness": "test_gc_frames_empty_owner"
+        },
+        {
+          "file": "pair.lsrk",
+          "line": 16,
+          "was": "not",
+          "became": "(removed)",
+          "witness": "test_gc_frames_empty_owner"
+        },
+        {
+          "file": "pair.lsrk",
+          "line": 18,
+          "was": "not",
+          "became": "(removed)",
+          "witness": "test_gc_frames_empty_owner"
+        },
+        {
+          "file": "pair.lsrk",
+          "line": 19,
+          "was": "not",
+          "became": "(removed)",
+          "witness": "test_gc_frames_empty_owner"
+        },
+        {
+          "file": "pair.lsrk",
+          "line": 17,
+          "was": "left: a, right: b",
+          "became": "left: b, right: a",
+          "witness": "test_gc_frames_pair_1"
+        },
+        {
           "file": "field.lsrk",
           "line": 17,
           "was": "==",
@@ -726,7 +798,7 @@
           "line": 47,
           "was": "seed==2",
           "became": "true",
-          "witness": "test_gc_frames_warm_field"
+          "witness": "test_gc_frames_matching_reports"
         },
         {
           "file": "field.lsrk",
@@ -740,7 +812,7 @@
           "line": 66,
           "was": "!=",
           "became": "==",
-          "witness": "test_gc_frames_first_field"
+          "witness": "test_gc_frames_matching_reports"
         },
         {
           "file": "field.lsrk",
@@ -786,38 +858,80 @@
         },
         {
           "file": "staging.lsrk",
-          "line": 20,
-          "was": ">",
-          "became": ">=",
+          "line": 44,
+          "was": "actual.status==2",
+          "became": "true",
+          "witness": "test_gc_frames_downcast"
+        },
+        {
+          "file": "staging.lsrk",
+          "line": 56,
+          "was": "or",
+          "became": "and",
+          "witness": "test_gc_frames_dirty_bank"
+        },
+        {
+          "file": "staging.lsrk",
+          "line": 61,
+          "was": "old.busy",
+          "became": "false",
           "witness": "test_gc_frames_stage_limits"
         },
         {
           "file": "staging.lsrk",
-          "line": 38,
+          "line": 85,
           "was": "or",
           "became": "and",
           "witness": "test_gc_frames_dirty_bank"
         },
         {
           "file": "staging.lsrk",
-          "line": 68,
-          "was": "or",
-          "became": "and",
-          "witness": "test_gc_frames_dirty_bank"
+          "line": 117,
+          "was": "<=",
+          "became": "<",
+          "witness": "test_gc_frames_staging_5"
         },
         {
           "file": "staging.lsrk",
-          "line": 46,
+          "line": 134,
+          "was": "commit",
+          "became": "true",
+          "witness": "test_gc_frames_staging_5"
+        },
+        {
+          "file": "staging.lsrk",
+          "line": 64,
           "was": "gc_buffer_stage(edit pool:, edit rows:, current:, look:, value: bits)",
           "became": "as_u64(0)",
           "witness": "test_gc_frames_old_birth"
         },
         {
           "file": "staging.lsrk",
-          "line": 46,
+          "line": 64,
           "was": "gc_buffer_stage(edit pool:, edit rows:, current:, look:, value: bits)",
           "became": "current",
           "witness": "test_gc_frames_stage_limits"
+        },
+        {
+          "file": "staging.lsrk",
+          "line": 102,
+          "was": "gc_calls_present(state: game, edit rows: values, edit frame:, edit seen:)",
+          "became": "1",
+          "witness": "test_gc_frames_zero_before"
+        },
+        {
+          "file": "staging.lsrk",
+          "line": 123,
+          "was": "gc_instance_token(edit cells:, key: next)",
+          "became": "as_u64(0)",
+          "witness": "test_gc_frames_staging_5"
+        },
+        {
+          "file": "staging.lsrk",
+          "line": 43,
+          "was": "box: current",
+          "became": "box: candidate",
+          "witness": "test_gc_frames_downcast"
         },
         {
           "file": "copies.lsrk",
@@ -1103,7 +1217,8 @@
           "seed": 0,
           "report": 1000,
           "lookups": 1000,
-          "allocations": 0
+          "allocations": 0,
+          "fixed_allocations": 0
         },
         {
           "n": 1000,
@@ -1131,7 +1246,8 @@
           "seed": 0,
           "report": 64000,
           "lookups": 64000,
-          "allocations": 0
+          "allocations": 0,
+          "fixed_allocations": 0
         },
         {
           "n": 64000,
@@ -1160,14 +1276,231 @@
           "report": 64000,
           "lookups": 64000,
           "allocations": 0,
-          "min_ns": 16383803,
-          "median_ns": 51042389,
-          "max_ns": 87922713
+          "fixed_allocations": 0,
+          "samples_ns": [
+            93395851,
+            45687548,
+            37487099,
+            49850989,
+            54918795,
+            55591755,
+            70043929,
+            88711540,
+            79033102,
+            48055193,
+            40277338,
+            32794286,
+            20068184,
+            21513923,
+            41797380,
+            34182680,
+            37344556,
+            46016523,
+            44502440,
+            54813938,
+            40646292,
+            56756274,
+            59569256,
+            90857451,
+            21455215,
+            32668947,
+            49369536,
+            57471898,
+            52047366,
+            39341784,
+            74185926,
+            67482284,
+            61694225,
+            84334630,
+            118273734,
+            106699941,
+            82718174,
+            92566116,
+            74742311,
+            79561976,
+            99508807,
+            80255157,
+            79885802,
+            82393927,
+            96261553,
+            67480400,
+            89347374,
+            89556108,
+            76250966,
+            79852342,
+            78286872,
+            57214962,
+            44133626,
+            43193115,
+            43297050,
+            41927975,
+            30198259,
+            19309564,
+            18821762,
+            28804657,
+            40503167,
+            34037522,
+            31824139,
+            25723162,
+            49486372,
+            70820374,
+            54312956,
+            63687708,
+            63651824,
+            92339996,
+            80475527,
+            100061056,
+            92162930,
+            86929605,
+            60834866,
+            94099387,
+            77153211,
+            80266994,
+            64890673,
+            71245393,
+            61976249,
+            68426852,
+            74731676,
+            79278681,
+            90435478,
+            103573639,
+            81969750,
+            72021377,
+            59985261,
+            61840055,
+            73815790,
+            35732236,
+            38211987,
+            71942458,
+            74659728,
+            75905558,
+            76563866,
+            109780876,
+            94226659,
+            112162331
+          ],
+          "fixed_samples_ns": [
+            520662,
+            511969,
+            12534455,
+            498899,
+            524397,
+            530897,
+            527472,
+            529735,
+            499721,
+            479299,
+            486060,
+            12546143,
+            534632,
+            525909,
+            525028,
+            12516638,
+            515353,
+            494853,
+            528463,
+            9535033,
+            495444,
+            519640,
+            532359,
+            10879952,
+            504607,
+            497928,
+            512769,
+            532369,
+            9087781,
+            486821,
+            496916,
+            524518,
+            533100,
+            12549197,
+            525770,
+            518619,
+            529415,
+            9579039,
+            519820,
+            524337,
+            540110,
+            11204239,
+            521372,
+            534533,
+            527412,
+            11108394,
+            514212,
+            515674,
+            498949,
+            3821726,
+            486440,
+            492259,
+            610707,
+            498027,
+            481172,
+            9383375,
+            479840,
+            488873,
+            495284,
+            491588,
+            494483,
+            499830,
+            586731,
+            474903,
+            474943,
+            484287,
+            487061,
+            488704,
+            9584827,
+            475964,
+            498598,
+            500071,
+            477607,
+            515603,
+            543476,
+            527111,
+            521203,
+            521502,
+            527392,
+            522223,
+            520200,
+            519630,
+            524307,
+            517156,
+            516666,
+            9532398,
+            523736,
+            512699,
+            513531,
+            9530195,
+            537216,
+            513921,
+            492610,
+            9533660,
+            512901,
+            469174,
+            480371,
+            465880,
+            486400,
+            505459
+          ],
+          "fixed_median_ns": 519640,
+          "min_ns": 18821762,
+          "median_ns": 67480400,
+          "max_ns": 118273734
         }
       ],
+      "pair": {
+        "tests": 66,
+        "sha256": "4940d172e5ccde261c9da3293c00146164aee6f7d7d474eb8a4cca5ee0ad0a66",
+        "sample": {
+          "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "sampled": 23,
+          "initially_refused": 19,
+          "refused_on_replay": 0,
+          "equivalent": 4
+        }
+      },
       "field": {
-        "tests": 5,
-        "sha256": "982e434cdf4ff8222af0263b46569bd5fe84b95bfdf8d0fbe697f3101821a19a",
+        "tests": 6,
+        "sha256": "ff9641da80f65e08df6bba6e4ea015edfb6e0627e44f3248a62c0756e8901e14",
         "sample": {
           "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
           "sampled": 40,
@@ -1188,14 +1521,14 @@
         }
       },
       "staging": {
-        "tests": 20,
-        "sha256": "45dc871eda27688be65699d215e49f5ba3476b84a3a36b40dc81782ddadfc933",
+        "tests": 37,
+        "sha256": "b516abafbc38d50696f8198067efc8941b4b7e4ce36d99d6e70d743ac3886c71",
         "sample": {
           "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
           "sampled": 40,
           "initially_refused": 36,
-          "refused_on_replay": 3,
-          "equivalent": 1
+          "refused_on_replay": 2,
+          "equivalent": 2
         }
       },
       "copies": {
@@ -1244,7 +1577,7 @@
       },
       "instances": {
         "tests": 31,
-        "sha256": "47ddaffdcaad25023ef1d35ea1d112a8e746d9e1f69fd9e216655b698d556470",
+        "sha256": "dfe25b8608721f03e22b08e64061decb1bdeffdaaf07063fd0883221c587b245",
         "sample": {
           "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
           "sampled": 40,
@@ -1305,6 +1638,7 @@
         "gc_frames_fold_step",
         "gc_frames_full",
         "gc_frames_order",
+        "gc_frames_pair",
         "gc_frames_release_writer",
         "gc_frames_reset_sequence",
         "gc_frames_retains",
@@ -1313,9 +1647,9 @@
         "gc_frames_turn",
         "gc_sim_seed_present"
       ],
-      "bypasses_refused": 18,
+      "bypasses_refused": 19,
       "scope": "partial runtime forwarding, not full replacement",
-      "source_sha256": "a1b571550c2abb5df72c3e60094f488a2b0852de384bd43c6a3769276cacda0e",
+      "source_sha256": "b91a02d74f586978e57449322ea01a5b4ede358156575eb00742f185702689a9",
       "core": {
         "passed": 887,
         "ignored": 19
