@@ -1,5 +1,5 @@
-// The public testing API lends a caller-owned map. Stage just this
-// layout in K and copy its returned rows into the caller's destination.
+/// The public testing API lends a caller-owned map. Stage just this
+/// layout in K and copy its returned rows into the caller's destination.
 pub fn compute_layout(
     tree: &StyleTree,
     root: u32,
@@ -10,6 +10,7 @@ pub fn compute_layout(
     compute_layout_with_text(tree, root, width, height, None, frames)
 }
 
+/// Lay out the root with optional fixed text metrics and copy its absolute frames.
 pub fn compute_layout_with_text(
     tree: &StyleTree,
     root: u32,

@@ -679,3 +679,9 @@ borrows a fresh frame-only K output and copies those rows into the
 caller-supplied map, preserving existing unrelated entries. The
 correction changes only the Rust adapter. I restarted the full check
 and kept the mutation results for the same K files and tests.
+
+The separate vnext compile first reported two instances of
+`error: missing documentation for a function` for the restored
+public entry points. With the API docs in place, the original vnext
+binary built. In a direct run, 17 of 21 passed. Its four failing names
+all occurred in stock as well. No test source changed.
