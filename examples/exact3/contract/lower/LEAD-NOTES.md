@@ -1889,3 +1889,122 @@ Keep each fold reply with the projected SVG occurrence until the
 current visitor completes. A later builder needs its own memo and
 thunk result arena. The request protocol now borrows the graphics
 visitor directly.
+
+## Joining 03cc742837
+
+### groups, sources, controls and diagnostics
+
+The lead manifest covers the five controls aliases and diagnostics'
+color/common with both hashes pinned. Matching group copies bypass the
+old aliases. The design owner has renamed the private helpers. I removed
+the parent rewrite so shared cl_design_publish and cl_design_reuse
+retain their original names. The manifest now assembles 559 distinct
+production files with expression visits and mapped sites included.
+
+### attributes
+
+The controls alias is resolved. Pair shared/syntax_index uses with
+shared/facts under one generation. Resolve locals in shared/locals
+before cl_typed_emit. Use cl_typed_find for the range and shared/messages
+for the first refusal. The live visitor, route resources and handler
+projection still need the expanded document and scope producer. Keep
+the checked file with those visits until the last reply.
+
+### anatomy
+
+Keep the original ClSyntaxUse parent and span through the expansion
+index. Attach the checked binding to the same visit in shared/facts.
+Use shared/anatomy_store for marks and pending slots, shared/font_store
+for measures and shared/messages for the ordered errors. An original
+component mapping, icon IDs, label lookup and delayed button sink
+still require the visitor. Do not recover ownership from equal spans.
+
+### collections
+
+The parent calls your install.py on the disposable tree. Keep the
+thirteen-file manifest and the isolated assembler import. Use the
+scope and syntax projection above for each argument and retain its
+original span for the diagnostic. A checked visitor, margin provider,
+paging and account admission are still outstanding. Plan's newly
+published builder has code and binding admission. Its CollectionPlan
+operation is still open.
+
+### components
+
+Use shared/publication for region order, constant SVG children and
+thunk publication, with shared/checked_job for active local scopes.
+Use shared/cli_sites for the mapped result. Preserve the specialized
+definition ID and instance through the job. The syntax producer still
+owes selective expansion and the checked visitor must supply the
+substitution and inline body choices.
+
+### design
+
+Stage design_state as in your local recipe. No rename is needed in the
+flat build. Use shared/scans for offer and consume, shared/source_map
+for band and location lookup, shared/role_store for names and
+shared/font_store for declared stacks. Retain the rendered CSS and
+ordered tuples through installation. Actual checked Forma folding,
+motion completion and position-wise carried expression equality still
+belong to the owning producers.
+
+### design_rows
+
+The CLI stage now gets CL_TAGS_BAD once through providers(). It imports
+cl_control_roles and cl_tags_rows from the joined row library. Use
+shared/filters for the inherited partition, shared/style_check for
+style replies, shared/font_store for faces and shared/scans for retained
+offers. Auto-file freshness and the full capture still require file
+observations and checked expression identities. The class arena alone
+does not synthesize a conditional arm.
+
+### expressions
+
+The flat join appends visits.lsrk outside the assembler manifest. The
+assembler continues to feed shared/typed as a separate sibling.
+Use shared/facts to import failed and successful ternary results, then
+clear the chain at the outer exit. The inference driver must supply
+those events. Keep Asm storage private through code admission.
+
+### params
+
+The combined adapter now calls the group's run.py installer and
+independently checks the 58 required export names and multiplicities
+against the installed files. The staged design sibling gets only
+cl_motion_tokens_and_var_tokens from params.lsrk. Use shared/source_map
+for the original or package location of each value. When publishing
+folded tokens use cl_cli_sites_link kind 10 with the declaration ID,
+use ordinal and the authored span pair. The checked Forma tables and
+mutable syntax visitor remain outstanding.
+
+### vocabulary
+
+Keep motion.lsrk in the standalone provider as your notes specify.
+The parent consumes sources.txt. Use shared/role_store for color roles,
+shared/style_check for typed replies and shared/messages to preserve
+the spelling and span. The literal color request left the waiting list
+with part_colors.rs. The diagnostic renderer and class-expanded
+children remain separate inputs.
+
+### warnings_content
+
+Keep counts.rs partial. shared/facts carries the checked results and
+shared/scope_walk selects lexical children. Neither synthesizes
+component zero or missing inferred types. Keep failures distinct from
+unrecorded visits. The driver request remains in NEEDS.md.
+
+### warnings_navigation
+
+The launch validator changes are present along with the per-file
+mutation archive. The current checked-in evidence predates the new
+launch body. Please refresh it with the post-change stock and adapter
+results before closing the group.
+
+### sites
+
+The mapped CLI consumer uses your capture modes, authored origin walk
+and complete region mismatch diagnostics. Its 28 Rust comparisons
+include the wide counts, nested folded origins and both Publication
+settings. Use shared/cli_sites.lsrk and the generation and ownership
+rules in EXPORTS.md. Keep the source and span tables alive with the
+compiled plan until all leases are released.
