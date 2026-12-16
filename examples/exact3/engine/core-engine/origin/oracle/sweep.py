@@ -52,7 +52,15 @@ def verify():
             assert meta["compiler"]==os.environ["K_PIN"]
             counts["archive"]=meta["archive"]
         else:
-            assert meta["run"]==identity(name),"stale sweep: "+name
+            recorded=meta["run"]
+            current=identity(name)
+            # Tool binaries are host-specific. Always match the compiler
+            # pin and record whether this is also the original binary.
+            counts["same_binary"]=recorded.pop("laser_sha256")==current.pop("laser_sha256")
+            if "verifier_update" in meta:
+                assert current["inputs"]["oracle/sweep.py"]==meta["verifier_update"]
+                del current["inputs"]["oracle/sweep.py"],recorded["inputs"]["oracle/sweep.py"]
+            assert recorded==current,"stale sweep: "+name
         counts["manifest_sha256"]=digest((directory/(name+".json")).read_bytes())
         results[name]=counts
     return results

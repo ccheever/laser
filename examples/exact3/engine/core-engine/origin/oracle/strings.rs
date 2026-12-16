@@ -1,5 +1,13 @@
 include!("abi/origin.rs");
 include!("sources.in");
+use crate::ffi as k;
+include!("text.rs");
+mod windows {
+    use crate::ffi as k;
+    include!("windows.rs");
+}
+use windows::{origin_prefix, origin_pair};
+include!("reason.rs");
 fn main() {
     let mut seed = 0xc018_9151u32;
     let mut invalid = 0;
@@ -67,6 +75,15 @@ fn main() {
             (url, word),
             "{input:?}"
         );
+        if let Ok(value) = core::str::from_utf8(&input) {
+            assert_eq!(origin_keyword(value, 24), word, "{i} {value:?}");
+            assert_eq!(ce_origin_url(origin_prefix(value, 8).as_bytes()).unwrap(), url);
+            let longer = format!("{value}🍂");
+            for other in [value, &longer] {
+                let (x, y) = origin_pair(value, other, 8);
+                assert_eq!(ce_act_by_name(true, true, x, y).unwrap() == 2, value == other);
+            }
+        }
         let name = match i % 23 {
             0..=11 => RUNNER_OWNED_SOURCES[i % 23].as_bytes(),
             12 => b"exactAccount",
@@ -128,6 +145,13 @@ fn main() {
         if url == 0 {
             assert_eq!(count, 2u64 << 32, "{i} {input:?}");
         } else {
+            let mut chunks = vec![None; 18];
+            let value = String::from_utf8(input.clone()).unwrap();
+            chunks[0] = Some(value.clone());
+            chunks[17] = Some(value.clone());
+            chunks[11] = Some(value.clone());
+            if i % 2 == 0 { chunks[10] = Some(String::new()); }
+            let (streamed, output) = origin_catalog(&source, &chunks, 4 + seed % 19);
             let expected = std::collections::BTreeMap::from([(seed, 0u32), (source[1].number, 1)]);
             assert_eq!(count, expected.len() as u64, "{i} {input:?}");
             for (pos, (key, which)) in expected.into_iter().enumerate() {
@@ -136,6 +160,11 @@ fn main() {
                     (key, which),
                     "{i} {input:?}"
                 );
+                assert_eq!(streamed[pos].number, key);
+                let from_role = which == 1 && i % 2 != 0;
+                let label_text = if which == 0 || from_role { value.as_str() } else { "" };
+                assert_eq!(output[pos * 8 + which as usize].as_deref(), Some(label_text), "{i} {input:?}");
+                assert_eq!(output[pos * 8 + 2].as_deref(), (which == 1 && !value.is_empty()).then_some(value.as_str()));
                 let label = labels[pos * 8 + which as usize];
                 assert_eq!(label.present, 1);
                 assert_eq!(
@@ -171,6 +200,7 @@ fn main() {
                 2 => format!("{detail} launches at a location the table refuses"),
                 _ => format!("terminal source refresh failed: {detail}"),
             };
+            assert_eq!(origin_reason_parts(tag, detail, 8), reason, "{i} {input:?}");
             assert_eq!(&dst[..size as usize], reason.as_bytes(), "{i} {input:?}");
             assert_eq!(
                 ce_origin_reason(tag, &input, &mut dst[..reason.len() - 1]).unwrap(),

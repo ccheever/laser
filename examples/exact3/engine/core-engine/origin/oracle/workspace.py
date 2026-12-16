@@ -161,6 +161,8 @@ def strings(run,stage):
     plan=(rust/"plan/src/lib.rs").read_text()
     write(work/"sources.in",plan[plan.index("pub const RUNNER_OWNED_SOURCES:"):plan.index("/// An admitted resource's answer boundary.")])
     shutil.copy("oracle/strings.rs",work)
+    for file in ("text.rs","windows.rs","reason.rs"):
+        shutil.copy(P("oracle/adapter")/file,work)
     run("rustc","--edition=2021","-O","strings.rs","-L","abi","-lstatic=origin",cwd=work)
     n,bad=map(int,run(work/"strings",cwd=work).split())
     assert n>=1000000 and bad>0

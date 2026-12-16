@@ -22,9 +22,9 @@ def install_source(src):
     for source,files in {"origin_hooks":["clock","hooks","access","inspection"],"terminal_reload":["reload"],"terminal_companion":["companion","terminal_input"]}.items():
         path=src/(source+".rs")
         text=methods(path.read_text(),files)
-        if source=="terminal_companion": text=properties(text)
-        if source=="terminal_reload": text+="\n"+P("oracle/adapter/reason.rs").read_text()
-        if source=="origin_hooks": text+="\n"+P("oracle/adapter/reader.rs").read_text()
+        if source=="terminal_companion": text=properties(text)+"\n"+P("oracle/adapter/text.rs").read_text()
+        if source=="terminal_reload": text+="\nuse super::origin_hooks::{origin_prefix, origin_pair};\n"+P("oracle/adapter/reason.rs").read_text()
+        if source=="origin_hooks": text+="\n"+P("oracle/adapter/reader.rs").read_text()+"\n"+P("oracle/adapter/windows.rs").read_text()
         path.write_text(text.replace("use exact_core_plan::{ActionHook, MAX_CLOCK};","use exact_core_plan::ActionHook;"))
 
 def install(tree,abi):

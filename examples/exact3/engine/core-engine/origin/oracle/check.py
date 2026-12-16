@@ -79,6 +79,9 @@ def replay():
     stage["wasm"]=int(run("node","../oracle/wasm_test.js",wasm))
     assert n==stage["wasm"]
     stage["sweeps"]=sweep.verify()
+    stage["test_source_sha256"]=sweep.digest(source.encode())
+    stage["oracle_sha256"]={str(p):sweep.digest(p.read_bytes()) for p in sorted(P("oracle").rglob("*"))
+                            if p.is_file() and p.suffix in (".rs",".py",".js",".lsrk",".txt",".tsv")}
     stage["mutations"]=[]
     programs={}
     for a,b in [("changed=current!=dark","changed=current==dark"),("cutoff>=0.0","cutoff>0.0"),("at==due","at!=due"),

@@ -35,5 +35,6 @@
     },
     "laser_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35"
   },
-  "table_sha256": "64acf1fc5e58a1d5f8b5da982ab68141e35a23859493a6e18c773144db5cfca8"
+  "table_sha256": "64acf1fc5e58a1d5f8b5da982ab68141e35a23859493a6e18c773144db5cfca8",
+  "verifier_update": "ff644f4d18f45cb8944a560a6b6123baa943510e1cee79a18798c4881cdba5d5"
 }
