@@ -5,6 +5,11 @@ version 2 formats. The library exports `model_session`, `model_ledger`,
 `model_run` and `model_delivered`. The table maps Rust types, fields, variants and methods
 to private K rows, tags and functions. Row offsets are private to the session or batch.
 See [coverage.csv](coverage.csv) for the evidence by file.
+[EXPORTS.md](EXPORTS.md) lists the stable K imports, layouts and vendor
+paths for CapabilityInfo, Ticket and Verdict. A consumer that already
+has engine metadata needs only [model_protocol.lsrk](shared/model_protocol.lsrk).
+[The second module](shared/model_session_view.lsrk) reads current and
+issued values directly from a live model session.
 
 | Rust item | K counterpart | Owner |
 |---|---|---|
@@ -15,16 +20,16 @@ See [coverage.csv](coverage.csv) for the evidence by file.
 | InstanceKey::new/child/owner_key/create_command | model_instance, model_child, model_owner_key, model_create_command | K path store owns framed UTF-8 segments, caller owns exported value |
 | InstanceKey::reload_compatible/reload_compatible_with_slots | model_compatible, model_compatible_slots | borrowed paths and slot declarations |
 | Recovery, Kind, Class | kind tags 0..3 (one, stream, recover, unknown), model_durable | intent |
-| Capability, CapabilityInfo, both ticket/session/generation/owner/kind/class and Capability::info | model_capability lookup, identity columns and model_durable, copied observation fields | only the session issues authority |
+| Capability, CapabilityInfo, both ticket/session/generation/owner/kind/class and Capability::info | model_capability lookup, ModelCapabilityInfo, model_issued_info and model_info_durable | only the session issues authority |
 | Source, Write, Ordering, Intent, Proposal | source triples, write and intent rows, two ordered lists | turn until commit, then session history |
 | Answer, Completion, Input | command payloads and accepted completion rows | caller input copied at admission |
 | App::initial/durable_keys/propose/laws | model_initial, model_keys, model_propose, model_laws | K app selected at construction, reads only via ledger |
 | SyncCall and ALL, PressMode, Call | closed mode table (post then Boot, PlanSwap, Resize, Agent, Press), session press flag | command and session |
 | Command::from_text/to_text | command rows, model_command, model_command_text | K decoder and writer |
-| Verdict and ALL, delivered, fix | declaration-order tags, model_delivered, model_fix | immutable K tables |
+| Verdict and ALL, delivered, fix | declaration-order u32 tags, model_verdict_* functions, model_delivered, model_fix | immutable K tables |
 | Status, Work, CapabilityView | work rows with next, status, transport and immutable identity, intent, operation | session and release ledger |
 | Outcome, RequestRecord, HeldWork | request rows with tickets, accepted replies, source, turn and outcome, ordered held list | session |
-| Observation, Response | model_observe, per-step observations including waited drains, record and verdict | K publishes owned bytes to caller |
+| Observation, Response | model_observe, per-step observations including waited drains, ModelTurn and model_current_turn | K publishes owned bytes to caller |
 | DoorSubject::step/observe/records/state_key | model_step, model_observe, model_trace_text, model_state_key | K session owns history and future state |
 | Model::new/capability/deliver | model_new, model_capability, model_deliver | K session owns counters, queue and barriers |
 | Model::into_durable/from_durable | model_end and model_checkpoint_text, restore-from in model_step | K filters the saved world. The typed adapter exchanges rows on both consumption and restore |
@@ -265,16 +270,35 @@ to their witnesses. [Per-file samples](mutation-sweeps.tsv) distinguish
 the retained compiler pin from the new sweeps. The historical sample
 is described in [the audit response](AUDIT-RESPONSE.md).
 
+The separate import check stages [the client](shared/tests/client.lsrk)
+beside the two modules. It checks record sizes and field offsets in the
+generated header, reads actual model sessions through the K imports and
+compares the resulting fields with the unmodified Rust model. Wasm runs
+the client and checks [every tag](shared/tests/verdicts.tsv) against the
+same Rust verdict list. Repeat either shared mutation sample by passing
+the corresponding file to this command.
+
+```bash
+kmutate shared/model_session_view.lsrk --root . --jobs 2 --max 40 --timeout 90 \
+  --fast 'bash oracle/shared-mutation.sh fast' \
+  --run 'bash oracle/shared-mutation.sh full'
+```
+
+The normal check verifies [the saved inputs](shared/sweeps.json) for these
+samples. It does not reseed the sweeps.
+
 ## Accounting
 
-The library contains 2,521 lines of K. The CSV uses the assigned Rust
+The joined library contains 2,521 lines of K and the two importable
+modules add 136 lines. The CSV uses the assigned Rust
 counts including the empty line after each final newline. Scaffolding
 is excluded from port totals. Physical counts include blanks and comments.
 
 | Scaffolding | Source lines | Manifest, data and lock lines |
 |---|---:|---:|
-| check.sh | 59 | 0 |
-| oracle/ excluding adapter | 2,978 | 644 |
+| check.sh | 60 | 0 |
+| oracle/ excluding adapter | 3,186 | 644 |
+| shared/tests/ and shared/sweeps.json | 193 | 47 |
 | oracle/adapter/ | 1,533 | 21 |
 | repro/ | 10 | 0 |
 
