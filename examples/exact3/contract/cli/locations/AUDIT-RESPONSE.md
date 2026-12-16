@@ -111,3 +111,15 @@ lowering columns and the validated Plan. The partial rows list these
 dependencies. The driver has no implementation for the compile result
 assertions in source_locations.rs. Calls to helpers there do not
 credit the tests.
+
+## Final comparison
+
+[The recorded runs](evidence.json) include 169 passing K tests on each
+of three arms and 119 Wasm vectors. Native and Wasm each had 2,472
+Lean approvals and 1,885 residuals. All 40 entries rejected both a
+skip and a stock substitution. All 198 corpus inputs agreed.
+
+Stock and adapted Cargo each returned 101. The 48 assigned and 19
+dependent cases passed on both. The same 116 other tests failed,
+two were ignored and the same deep-whens test overflowed its stack.
+The full CLI suite is still red. No rung 3 or adoption claim follows.

@@ -170,6 +170,8 @@ if mode!=['bench']:
     info['cost_limits']=cost_limits.check(work)
     compile_driver('forma',['--extern','exact_forma='+str(libs['exact_forma']),'-L',str(work),'-lstatic=loc'])
     info['forma']=json.loads(run([work/'forma'],rust))
+    Path('oracle/definition-bench.csv').write_text(run([work/'forma','bench'],rust))
+    info['forma']['bench']='oracle/definition-bench.csv'
     assert info['forma']['total']==1_000_000 and min(info['forma']['accepted'],info['forma']['refused'])>0
     for label,path in [('compiler',Path(laser)),('lean',Path(env['LASER_LEAN_CHECK'])),('native',work/'libloc.a'),
                        ('generated','oracle/generated.rs'),('cost_cases','oracle/cost_cases.rs')]:
@@ -208,5 +210,5 @@ for a,b in faults:
     assert source.count(a)==1, a
     test(cases.replace(a,b,1),True)
     info['rungs']['2'][-1].update(original=a,replacement=b)
-info.update(vectors=len(rows)+3, wasm_vectors=count, mutations=len(faults), snapshot=snap.name)
+info.update(vectors=len(rows)+3, wasm_vectors=count, directed_in_differential=len(faults), snapshot=snap.name)
 Path(env.get('LOC_EVIDENCE','evidence.json')).write_text(json.dumps(info,indent=2)+'\n')

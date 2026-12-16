@@ -272,11 +272,11 @@ The graph producer already adds manifests, so graph agreement alone
 does not establish K ownership of manifest collection.
 
 [observed] In the [latest digest batches](oracle/bench.csv) the
-median of nine paired K to equivalent Rust time ratios was 1.429.
-The second and eighth ratios were 1.418 and 1.440. Duplicate Rust
-gave a median of 1.001 and limits of 0.987 and 1.007. Per 256 calls
-the medians in nanoseconds were 287,208 K, 201,792 optimized Rust and
-393,334 shipping Rust. Each K and optimized Rust digest requested
+median of nine paired K to equivalent Rust time ratios was 1.467.
+The second and eighth ratios were 1.444 and 1.479. Duplicate Rust
+gave a median of 1.001 and limits of 0.991 and 1.001. Per 256 calls
+the medians in nanoseconds were 286,084 K, 195,292 optimized Rust and
+412,125 shipping Rust. Each K and optimized Rust digest requested
 64 measured bytes in one allocation. Shipping Rust requested 368 in
 35 allocations. No integrated peak memory or speed parity claim.
 Keep shipping Rust.
@@ -355,3 +355,49 @@ simplifies the lifetime of pending writes but retains excess capacity.
 Separate K-owned stores could help when calls share the same source
 generation. Keep the ABI unchanged until the lowering lease is
 available and integration cost can be measured.
+
+[observed] [The projection baseline](oracle/definition-bench.csv)
+uses 18 triples with the starting order rotated. Each measurement
+performs 256 calls on the same 256 eight-word rows, half tokens, one
+quarter parameters and one quarter dials. Both paths build and drop
+all four output columns. Median totals were 463,750 ns for the
+previous Rust split and 196,229 ns through K. The median paired ratio
+was 0.467 with fifth and fourteenth ordered values 0.422 and 0.567.
+Duplicate Rust gave 0.971 and 0.803 to 1.103. The returned vectors
+reserved 6,144 bytes for Rust and 16,384 through K, excluding headers,
+the allocator and inputs. The extra space trades fewer allocations
+for higher reserved capacity. Shipping Rust queries the syntax tree
+directly, so it has no standalone projection timing. The integrated
+comparison is open. Keep Rust.
+
+[observed] The first repository check on the updated branch passed
+the budget scan but timed out in the caps regression tests. The issue
+and reference checks then had no time left. It reported four failures
+in 60.02 seconds. No timeout was counted as a test success.
+
+[observed] Two more runs passed the seven budget checks, 22 caps
+tests and issue formatting. Both exceeded the 60-second combined
+limit in the reference check (60.01 s, two failures each). Running
+`python3 ref-check` separately checked 337 documents, 2,371 references
+and 66,359 files with zero errors and zero unchecked references.
+The clean source archive at 2ab25c5fbf built without a Rust tree.
+It passed all 169 tests on the three arms.
+
+[observed] After staging the projection benchmark, the final combined
+run passed all seven budget categories and exhausted the 60-second
+limit during caps tests (60.04 s, four failures). The standalone
+commands passed all 22 caps tests, issue formatting and reference
+validation with the same counts as above. The combined gate is red.
+
+[observed] Cargo returned 101 on both trees. The notes instruction
+test used 34,962,732 stock and 34,247,761 adapted against 33,762,858
+allowed. The [named result comparison](evidence.json) matched all
+116 failures and the isolated stack overflow. The zsh wrapper for
+the first differential and integration attempted to assign the
+read-only variable `status` after each command. The final differential
+was rerun with an ordinary variable. The integration log reached
+the last successful assertion and I reran those assertions on the
+recorded outputs. All 40 installed entries rejected a skip and a
+post-call stock substitution. The latter uses a second process and
+a trace of the wrapper returning to its caller. The facade hashes
+guard against later changes outside that wrapper.

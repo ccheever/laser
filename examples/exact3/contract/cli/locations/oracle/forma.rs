@@ -5,7 +5,11 @@ mod k {
 }
 use k as cli_k;
 include!("adapter/definitions.rs");
+include!("definition_bench.rs");
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("bench") {
+        return definition_bench();
+    }
     let mut accepted = 0;
     let mut refused = 0;
     let mut total = 0;
