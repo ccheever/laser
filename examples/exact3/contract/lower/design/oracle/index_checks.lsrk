@@ -5,6 +5,9 @@ pub fn test_cl_design_symbol_failures() -> bool:
   var bins: FixedArray[u32,8]=fixed_new()
   ends[0]=1
   ends[1]=2
+  // Capacity two puts equal spellings with tags 0 and 2 in the same bucket.
+  if cl_theme_keys(pool: b"aa", ends: ends.as_slice(), modes: b"\x00\x02", edit table: bins.as_mut_slice(), edit keys: keys.as_mut_slice(), edit first: first.as_mut_slice())!=2: return false
+  if keys[0]!=0 or keys[1]!=1: return false
   if cl_theme_keys(pool: b"bd", ends: ends.as_slice(), modes: b"\x00\x00", edit table: bins.as_mut_slice(), edit keys: keys.as_mut_slice(), edit first: first.as_mut_slice())!=2: return false
   if cl_theme_keys(pool: b"ab", ends: ends.as_slice(), modes: b"\x00\x00", edit table: bins.as_mut_slice().take_mut(4), edit keys: keys.as_mut_slice(), edit first: first.as_mut_slice())!=CL_NONE: return false
   if cl_theme_keys(pool: b"aa", ends: ends.as_slice(), modes: b"\x00\x00", edit table: bins.as_mut_slice().take_mut(4), edit keys: keys.as_mut_slice(), edit first: first.as_mut_slice().take_mut(1))!=1: return false

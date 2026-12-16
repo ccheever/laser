@@ -94,6 +94,22 @@ def validate(rec,p):
         assert (row['tests']>0)==(row['result']=='refused')==bool(row['failures'])
     return sum(row['result']=='refused' for row in cases)
 
+def receipt(record,p,stamp):
+    # The lead requested new draws only for edited files. Preserve the
+    # entire historical sample and authenticate its translation to this
+    # graph separately. challenge.py executes every compiled witness.
+    if all(record.get(k)==v for k,v in stamp.items()):
+        return [row['suite'] for row in record['cases']]
+    if any(record.get(k)!=stamp[k] for k in ('pin','source','vectors')):
+        return None
+    path=root/'oracle/replays.json'
+    if not path.exists(): return None
+    translated=json.loads(path.read_text()).get(p,{})
+    if any(translated.get(k)!=v for k,v in stamp.items()): return None
+    if translated['original']!=sha(json.dumps(record,sort_keys=True).encode()): return None
+    assert len(translated['suites'])==len(record['cases'])
+    return translated['suites']
+
 def sweep(work,source,rows,pin,commands,selected):
     path=root/'oracle/mutations.json'
     records=json.loads(path.read_text()) if path.exists() else {}
@@ -101,7 +117,7 @@ def sweep(work,source,rows,pin,commands,selected):
     for p in selected or (root/'sources.txt').read_text().split():
         tests,stamp=inputs(work,source,rows,p,pin)
         old=records.get(p,{})
-        fresh=selected or any(old.get(k)!=v for k,v in stamp.items())
+        fresh=selected or receipt(old,p,stamp) is None
         if fresh:
             records[p]=sample(work,source,p,tests,stamp)
             path.write_text(json.dumps(records,indent=2)+'\n')

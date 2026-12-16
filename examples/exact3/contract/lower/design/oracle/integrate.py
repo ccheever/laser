@@ -51,7 +51,7 @@ def bypass(results):
     trace=work/'reached_adapted'
     def exe(name): return (trace/name).read_text().splitlines()[0]
     targets={'lower':[regression,'--test-threads=1'],
-             'public':[exe('cl_theme_banded')],
+             'public':[exe('cl_package_unband')],
              'private':[exe('cl_theme_number_tokens'),'design_','--nocapture','--test-threads=1']}
     def attempt(suite,name='',control=''):
         marker.unlink(missing_ok=True)
@@ -87,7 +87,9 @@ def bypass(results):
             suite='lower'
         else:
             assert name in results['adapted']['calls'],name
-            suite='public' if exe(name)==targets['public'][0] else 'private'
+            # The private raw band comparison also invokes the checked
+            # helper. Always use the public Rust vectors for that API.
+            suite='public' if name=='cl_theme_banded' or exe(name)==targets['public'][0] else 'private'
         checks[name]=dict(suite=suite,skip=attempt(suite,name,'DESIGN_SKIP'),
                           replace=attempt(suite,name,'DESIGN_REPLACE'))
         if name=='cl_theme_document':

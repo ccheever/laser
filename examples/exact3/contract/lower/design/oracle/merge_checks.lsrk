@@ -2,6 +2,7 @@ pub fn test_cl_design_merge_limits() -> bool:
   var lines: FixedArray[u32,4]=fixed_new()
   var ends: FixedArray[u32,1]=fixed_new()
   ends[0]=4
+  if cl_theme_packages_span(sources: ends.as_slice(),line: 268435457,col: 9,edit span: lines.as_mut_slice())!=CL_NONE: return false
   for i in 0..<4: lines[i]=i+1
   if cl_theme_package_rows(band: 256,decisions: b"\x00",ends: ends.as_slice(),edit lines: lines.as_mut_slice())!=CL_NONE: return false
   if cl_theme_package_rows(band: 255,decisions: b"\x02",ends: ends.as_slice(),edit lines: lines.as_mut_slice())!=CL_NONE: return false

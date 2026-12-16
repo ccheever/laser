@@ -1,6 +1,6 @@
 """Replay a failing witness for every compiled mutation in one fresh K run."""
 import json,os,re,subprocess,hashlib
-from sweep import inputs,sha
+from sweep import inputs,sha,receipt
 from join_design import root
 from design_replay import replay
 
@@ -44,14 +44,15 @@ def assemble(work,source,rows,pin,records):
         parts.append(text)
     for p,record in sorted(records.items()):
         tests,stamp=inputs(work,source,rows,p,pin)
-        assert all(record[k]==v for k,v in stamp.items()),p
+        suites=receipt(record,p,stamp)
+        assert suites is not None,p
         body=(root/p).read_text()
         start=source.rindex(body)
         lines=body.splitlines(True)
         for i,row in enumerate(record['cases']):
             if row['result']=='rejected': continue
             pos=start+sum(map(len,lines[:int(row['line'])-1]))+row['column']-1
-            add(p+'#'+str(i+1),tests,pos,row['was'],row['became'],row['failures'][0],row['suite'])
+            add(p+'#'+str(i+1),tests,pos,row['was'],row['became'],row['failures'][0],suites[i])
     tests=replay(rows)
     for tag,old,new,case in [
         ('m1','>=0.999999999','>=0.99','opacity_edge'),
