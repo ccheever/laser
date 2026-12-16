@@ -629,3 +629,135 @@ save in Rung 3 and the probe now runs through K.
 [inferred] Each gap this round was in what a stage could observe, not
 in what K computed. Each stage's observable state should be listed
 against the decisions it is meant to guard.
+
+## Shared game/data types round on 3214567e
+
+The lead published the game/data graph, reader, writer and texts in
+`shared/` (records, shapes, values, diagnostics). Tree imports them
+through `oracle/shared.py internal()` and declares none of them again.
+`gc_tree_encode` is deleted from hier.lsrk.
+
+[observed] **K owns Data for Links and the debug WorldMatrix.**
+`tree/codec.lsrk` has seven entries:
+- `gc_tree_codec_declare` declares Links, its `Option<Entity>` field
+  and WorldMatrix with `gds_shape_declare`, asking the owner for room
+  in totals.
+- `gc_tree_codec_write` writes with `gds_write_*`.
+- `gc_tree_codec_read` reads in place with `gds_read_next`.
+- `gc_tree_links_planned` reads Links saved with other fields. It
+  takes the tags in save order plus the encoded retired shapes.
+- `gc_tree_codec_shape` gives the wire form, names and type names.
+- `gc_tree_codec_about` gives About as rows.
+- `gc_tree_codec_what` gives the Invalid texts.
+
+The adapter (`oracle/adapter/codec.rs`) holds no codec logic. It lends
+the graph memory, takes the bytes K read and converts K's answers into
+DecodeError, Shape and About. Both `#[derive(Data)]` are removed from
+hier.rs, and the overlay asserts that no derive remains.
+
+[observed] **Evidence.**
+- 2,872 Rust-recorded decodes are replayed in three arms (whole, every
+  prefix, and each byte flipped by 0x01 and 0xff, or 0x80 for
+  matrices). They cover 16 Links rows, 4 matrices with NaN payloads,
+  -0 and the infinities, and 14 saved-field plans:
+  - reordered, cut short and empty;
+  - an unknown tag, and a repeated tag;
+  - retired U8, String, `Option<u32>`, Entity and `Vec<u16>` fields.
+- The 75 Links encodings and 4 matrix encodings, both shapes and both
+  abouts are replayed too. The first full check passed 296 tests; with
+  the six tests added after the sweep, the final one passed 302.
+- The generator compares the adapter's `codec.rs`, unchanged, against
+  the original derives on 1,000,000 Links cases (625,801 accepted) and
+  1,000,000 matrices (803,111). It compares the value or the refusal,
+  the reader's position, skip and re-encoding.
+- The probe adds 84 lines on stock and Rust over K:
+  - the authoring description;
+  - WorldMatrix's shape, about and every cut;
+  - forged saves that reorder or rotate Links' fields (loaded through
+    K's plan), drop a field (MissingField), and carry an invalid flag in
+    place and in a plan (K's text).
+- All seven entries fail the check when skipped.
+
+[observed] **Two places where the published reader is not Rust's.**
+- A retired field is stepped over by `Shape::skip`, which weighs a
+  sequence count by the least width of its items (`skip_many`: End after
+  the count). `gds_read_next` refuses the same count as `Reader::count`
+  does (Invalid at the count). The recorded plans with a retired
+  `Vec<u16>` showed it. Tree now steps over retired fields with base's
+  published `gd_skip_value` on the node words `gds_shape_read` reports.
+- `Reader::bool` takes a bad flag byte before refusing it, while the
+  cursor stays before it. The probe's WorldMatrix cuts showed the
+  position difference; Tree reports `at+1` for code 2.
+
+Both requests are in NOTES.md under For the lead.
+
+[observed] **What a game can reach.** Links declares no retired tags,
+so `Shape::evolved` refuses any unknown saved tag before a decode. A
+load reaches K's plan only when Links' fields are reordered or missing.
+The probe reaches both through forged saves. The retired-field path is
+reached only by the recorded and generated vectors.
+
+[observed] **Why hier.rs stays partial.** The published Capture and
+Column providers borrow K arenas, and `internal()` refuses
+`@export_abi` there. So the Rust crate at rung 3 cannot hold its
+Links, WorldPose, WorldMatrix or InHierarchy rows in them. hier.rs
+still reads and writes those rows in game/store's Rust columns as
+effects of K's decisions.
+
+[observed] **The sweep of codec.lsrk (seed 1).** 30 faults: 25 refused
+and 5 accepted, all in argument guards of the shape and about entries.
+Two added tests refuse three of them. The other two are the same
+program because each shape's names precede its types; a test asserts
+that layout, and mutation-survivors.tsv gives the reasons.
+
+[observed] **The sweep of hier.lsrk (seed 1) after the encode left.**
+30 faults: 24 refused and 6 accepted, none in changed code. Deleting a
+function changed the fault list, so the seed drew branches that only
+the integrated suites had driven: unparented membership, the
+DespawnLeavesChildren order, the epoch requests of a break report, and
+a chain read while an entity is current. Four branch tests refuse five
+of them. The sixth passes `children: true` to `gc_tree_rebuild` under
+`parented`, where children is never read. oracle/sample7.tsv holds both
+sweeps, and the check repeats all 96 accepted faults.
+
+[inferred] Shape and About keep `&'static str` names and `fn` pointers.
+So a K answer must be leaked once per type, and the adapter maps each
+Items depth to a fixed function. That costs nothing per call, but it is
+one table per type. A host builder from GdsAbout rows would remove the
+table for every group.
+
+[observed] **Cost of the codec (raw output in
+[oracle/bench-codec.txt](oracle/bench-codec.txt)).** `./check.sh bench`
+was named before measuring. It runs three workloads on the same
+optimized build flags:
+- `bench_rows`: Links' Data alone in one process. The original derive
+  and the adapter's codec.rs over K each run 1,000 rows (every presence
+  mask) 1,000 times, in seven alternating pairs with equal checksums.
+  Median per row: encode 16.4 ns in Rust against 942 ns in K; decode
+  124.6 ns against 934 ns.
+- `bench_codec`: the integrated path. A Forest(1000) (1,000 Links rows)
+  is saved and loaded 200 times, in seven alternating process pairs.
+  Median 370.5 ms in Rust against 764.4 ms in K, and K was slower in
+  all seven pairs. Peak resident size was 3,072 KiB on both.
+- The unchanged cursor workload serves as a noise control. It was
+  inconclusive in the same run (median 61.4 ms against 55.8 ms, with
+  pairs on both sides), and an earlier run that day gave 37.8 against
+  48.0. The host was shared.
+
+About 2 µs per row (encode and decode) over 200,000 rows each way is
+about 0.4 s. That accounts for essentially all of the save and load
+gap, so the codec is the cost, not the rest of the load.
+
+[inferred] The binding passes pointers and copies nothing, so the
+boundary is small. The time is in the published reader and writer,
+which interpret the shape graph on every value and check the graph at
+every begin. A derive compiles one straight-line codec per type. Two
+options for the separate optimization pass:
+- validate the graph once and pass a checked handle;
+- specialize a writer and reader per declared shape (a K compile-time
+  form of the derive).
+
+By the measurement rule this is a loss: K is about twice as slow on
+the save path, so shipping Rust would keep the derive. The port
+continues as the brief directs, and the cost is reported to the lead
+with the gaps.

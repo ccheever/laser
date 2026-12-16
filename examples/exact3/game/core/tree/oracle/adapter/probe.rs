@@ -50,4 +50,5 @@ fn main() {
     assert!(bytes > 0);
     println!("derived {bytes}");
     edges();
+    codec();
 }

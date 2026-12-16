@@ -7,11 +7,16 @@ gc_tree_chain
 gc_tree_changed
 gc_tree_charge
 gc_tree_check
+gc_tree_codec_about
+gc_tree_codec_declare
+gc_tree_codec_read
+gc_tree_codec_shape
+gc_tree_codec_what
+gc_tree_codec_write
 gc_tree_compose
 gc_tree_decode
 gc_tree_dependency
 gc_tree_despawn
-gc_tree_encode
 gc_tree_epoch
 gc_tree_epoch_slot
 gc_tree_fault
@@ -20,6 +25,7 @@ gc_tree_grow
 gc_tree_inject
 gc_tree_keep
 gc_tree_links
+gc_tree_links_planned
 gc_tree_message
 gc_tree_next
 gc_tree_next_back

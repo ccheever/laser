@@ -21,13 +21,16 @@ def sources(folder, manifest="join"):
 
 
 def look(core):
-    """The World's Shown publisher borrows the shared look buffer, joined
-    with its exports made private as the world group joins it."""
+    """The shared K tree joins, with its exports made private as the crate
+    join makes them: the look buffer the World's Shown publisher borrows,
+    and the published game/data records, shapes, values and diagnostics."""
     # Import from the crate lead's directory without writing bytecode there.
     sys.dont_write_bytecode=True
     sys.path.insert(0, str(core/"oracle"))
     from shared import internal
-    return internal(core/"shared/look_buffer.lsrk").rstrip()+"\n"
+    # Tree's codec reads and writes through the published game/data graph.
+    return "".join(internal(core/"shared"/name).rstrip()+"\n" for name in
+        ("look_buffer.lsrk","records.lsrk","shapes.lsrk","values.lsrk","diagnostics.lsrk"))
 
 
 def join(tree, core):
@@ -74,6 +77,49 @@ def assemble(tree, core, vectors):
     for i,(parent,prev,next_,first,last,present,raw) in enumerate(encodings):
         tests+=(f"\npub fn test_gc_tree_encode_{i}() -> bool:\n\treturn gc_tree_encoded(parent: {parent}, prev: {prev}, "
             f"next: {next_}, first: {first}, last: {last}, some: {present}, expected: {literal(bytes.fromhex(raw))})\n")
+    tests+=(tree/"oracle"/"codec.lsrk").read_text()
+    shapes=[r.split()[1:] for r in vectors if r.startswith("h ")]
+    abouts=[r.split()[1:] for r in vectors if r.startswith("a ")]
+    assert len(shapes)==len(abouts)==2
+    for which,wire,names,types in shapes:
+        tests+=(f"\npub fn test_gc_tree_codec_shape_{which}() -> bool:\n\treturn gc_tree_codec_shape_is(which: {which}, "
+            f"wire: {literal(bytes.fromhex(wire))}, names: {literal(bytes.fromhex(names))}, types: {literal(bytes.fromhex(types))})\n")
+    for which,form,name,count,*depths in abouts:
+        assert int(count)==len(depths)
+        tests+=(f"\npub fn test_gc_tree_codec_about_{which}() -> bool:\n\treturn gc_tree_codec_about_is(which: {which}, form: {form}, "
+            f"name: {literal(bytes.fromhex(name))}, depths: {literal(bytes(map(int,depths)))})\n")
+    matrices=[r.split()[1:] for r in vectors if r.startswith("w ")]
+    for i,(*bits,raw) in enumerate(matrices):
+        values=literal(b"".join(struct.pack("<Q",int(x)) for x in bits))
+        tests+=(f"\npub fn test_gc_tree_codec_matrix_{i}() -> bool:\n\treturn gc_tree_codec_matrix_written(bits: {values}, "
+            f"expected: {literal(bytes.fromhex(raw))})\n")
+    # c and p lines: one test per group, its cases packed as codec.lsrk reads them.
+    def hexed(x): return b"" if x=="-" else bytes.fromhex(x)
+    def answer(code,at,what,tag,ty,read,some,*got):
+        what=hexed(what)
+        return (struct.pack("<3I",int(code),int(at),len(what))+what+struct.pack("<IQ3I",int(tag),int(ty),int(read),int(some),len(got))
+            +b"".join(struct.pack("<Q",int(x)) for x in got))
+    groups={}
+    decodes=0
+    for r in vectors:
+        kind,*rest=r.split()
+        if kind=="c":
+            which,group,src,*result=rest
+            case=struct.pack("<2I",0xffffffff,0)
+        elif kind=="p":
+            group,tags,skips,src,*result=rest
+            tags=[] if tags=="-" else [int(t) for t in tags.split(",")]
+            skips=hexed(skips)
+            case=struct.pack(f"<{1+len(tags)}I",len(tags),*tags)+struct.pack("<I",len(skips))+skips
+            which,group="0","p"+group
+        else:
+            continue
+        src=hexed(src)
+        groups.setdefault(group,[]).append(case+struct.pack("<2I",int(which),len(src))+src+answer(*result))
+        decodes+=1
+    for group,cases in groups.items():
+        blob=literal(struct.pack("<I",len(cases))+b"".join(cases))
+        tests+=f"\npub fn test_gc_tree_codec_cases_{group}() -> u32:\n\treturn gc_tree_codec_cases({blob})\n"
     charges=[r.split()[1:] for r in vectors if r.startswith("q ")]
     for n,query,plain in charges:
         tests+=f"\npub fn test_gc_tree_query_load_{n}() -> bool:\n\treturn gc_tree_fan(n: {n}, query: {query}, plain: {plain})\n"
@@ -93,7 +139,8 @@ def assemble(tree, core, vectors):
         tests+=f"\npub fn test_gc_tree_edits_{i}() -> u32:\n\treturn gc_tree_trace({blob})\n"
     counts=dict(cursors=len(rows),saved=len(saved),messages=len(messages),between=len(turns),
         registrations=len(registrations),signatures=len(signatures),edits=transitions,
-        forged=len(forged),encodings=len(encodings),query_loads=len(charges),capacities=len(capacities))
+        forged=len(forged),encodings=len(encodings),query_loads=len(charges),capacities=len(capacities),
+        codec_shapes=len(shapes),codec_abouts=len(abouts),codec_matrices=len(matrices),codec_decodes=decodes)
     return tests, counts
 
 

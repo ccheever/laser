@@ -187,3 +187,143 @@ fn edges() {
     }
     let _ = std::panic::take_hook();
 }
+
+// Data for Links and the debug WorldMatrix, which K now encodes, decodes,
+// skips, shapes and describes (tree/codec.lsrk). The description holds both
+// shapes and abouts; forged saves reach K's plan of a Links record saved
+// with its fields in another order or one missing, and K's Invalid text.
+fn codec_load(name: &str, bytes: &[u8], ids: &[Entity]) {
+    match Sim::load::<Empty>(bytes) {
+        Ok(s) => println!("codec {name} loaded {} {}", s.hash(), describe(&s, ids)),
+        Err(e) => println!("codec {name} refused {e:?} {}", text(&e)),
+    }
+}
+
+fn codec_find(hay: &[u8], needle: &[u8]) -> usize {
+    let at: Vec<usize> = (0..=hay.len() - needle.len()).filter(|&i| hay[i..].starts_with(needle)).collect();
+    assert_eq!(at.len(), 1, "the forged part occurs once");
+    at[0]
+}
+
+fn codec_saves() {
+    use exact_game_core::data::{self, fnv1a, Shape, Writer};
+    let (sim, ids) = scene();
+    let links = fnv1a(b"exact.links");
+    let saved = Sim::describe::<Empty>();
+    let shape = saved.columns.iter().find(|c| c.0 == links).expect("Links is saved").1.clone();
+    let wire = |s: &Shape| {
+        let mut w = Writer::new();
+        s.encode(&mut w);
+        w.into_bytes()
+    };
+    // Each row as the save holds it: entities in a relation, by index.
+    let w = sim.world();
+    let mut rows: Vec<(u32, [Option<Entity>; 5])> = Vec::new();
+    for &e in &ids {
+        let parent = w.parent(e);
+        let kids: Vec<Entity> = w.children(e).collect();
+        if parent.is_none() && kids.is_empty() {
+            continue;
+        }
+        let (prev, next) = match parent {
+            Some(p) => {
+                let s: Vec<Entity> = w.children(p).collect();
+                let i = s.iter().position(|x| *x == e).unwrap();
+                (i.checked_sub(1).map(|j| s[j]), s.get(i + 1).copied())
+            }
+            None => (None, None),
+        };
+        rows.push((e.index, [parent, prev, next, kids.first().copied(), kids.last().copied()]));
+    }
+    rows.sort_by_key(|r| r.0);
+    let column = |order: &[usize]| {
+        let mut w = Writer::new();
+        let mut runs: Vec<(u32, u32)> = Vec::new();
+        for (index, _) in &rows {
+            match runs.last_mut() {
+                Some((s, n)) if *s + *n == *index => *n += 1,
+                _ => runs.push((*index, 1)),
+            }
+        }
+        w.len(runs.len());
+        for (s, n) in runs {
+            w.u32(s);
+            w.u32(n);
+        }
+        let head = w.as_bytes().len();
+        for (_, row) in &rows {
+            for &i in order {
+                w.raw(&data::encode(&row[i]));
+            }
+        }
+        (w.into_bytes(), head)
+    };
+    let bytes = sim.save_uncompressed();
+    let (plain, head) = column(&[0, 1, 2, 3, 4]);
+    let at = codec_find(&bytes, &plain);
+    assert_eq!(bytes[at - 4..at], (plain.len() as u32).to_le_bytes());
+    let shape_at = codec_find(&bytes, &wire(&shape));
+    let forge = |fields: &[usize], flag: Option<u8>| {
+        let Shape::Record(mut r) = shape.clone() else { panic!("Links is a record") };
+        r.fields = fields.iter().map(|&i| r.fields[i].clone()).collect();
+        let (mut rows, _) = column(fields);
+        if let Some(f) = flag {
+            rows[head] = f;
+        }
+        let mut out = bytes[..shape_at].to_vec();
+        out.extend(wire(&Shape::Record(r)));
+        out.extend(&bytes[shape_at + wire(&shape).len()..at - 4]);
+        out.extend((rows.len() as u32).to_le_bytes());
+        out.extend(&rows);
+        out.extend(&bytes[at + plain.len()..]);
+        out
+    };
+    codec_load("plain", &forge(&[0, 1, 2, 3, 4], None), &ids);
+    codec_load("reordered", &forge(&[4, 3, 2, 1, 0], None), &ids);
+    codec_load("rotated", &forge(&[1, 2, 3, 4, 0], None), &ids);
+    codec_load("without last", &forge(&[0, 1, 2, 3], None), &ids);
+    codec_load("without parent", &forge(&[1, 2, 3, 4], None), &ids);
+    codec_load("one field", &forge(&[3], None), &ids);
+    for flag in [2u8, 0xff] {
+        codec_load(&format!("flag {flag}"), &forge(&[0, 1, 2, 3, 4], Some(flag)), &ids);
+        codec_load(&format!("reordered flag {flag}"), &forge(&[4, 3, 2, 1, 0], Some(flag)), &ids);
+    }
+}
+
+fn codec() {
+    use exact_game_core::data::{self, Data, Reader};
+    println!("codec description {:?}", authoring::describe::<Empty, ()>());
+    println!("codec shapes {:?}", Sim::describe::<Empty>().columns);
+    #[cfg(debug_assertions)]
+    {
+        println!("codec matrix shape {:?}", WorldMatrix::shape());
+        let mut about = vec![WorldMatrix::about()];
+        while let Some(a) = about.pop() {
+            match a {
+                data::About::Record(n, f) => {
+                    println!("codec matrix about {n} {:?} {} {}", f.form, f.fields.len(), std::ptr::eq(f.marked, &data::DESCRIBED));
+                    for t in f.fields {
+                        println!("codec matrix told {:?} {}", t.unit, t.default.is_some());
+                        about.push((t.about)());
+                    }
+                }
+                data::About::Items(f) => {
+                    println!("codec matrix items");
+                    about.push(f());
+                }
+                data::About::Plain => println!("codec matrix plain"),
+                _ => println!("codec matrix other"),
+            }
+        }
+        let odd = [0.0, -0.0, 1.5, f32::INFINITY, f32::NEG_INFINITY, f32::NAN, f32::MIN_POSITIVE, -7.25e9];
+        let m = WorldMatrix(std::array::from_fn(|i| std::array::from_fn(|j| odd[(i * 5 + j * 3) % 8])));
+        let bytes = data::encode(&m);
+        println!("codec matrix bytes {bytes:02x?}");
+        for cut in 0..=bytes.len() {
+            let got = data::decode::<WorldMatrix>(&bytes[..cut]).map(|m| m.0.map(|r| r.map(f32::to_bits)));
+            let mut r = Reader::new(&bytes[..cut]);
+            println!("codec matrix cut {cut} {got:?} {:?} {}", WorldMatrix::skip(&mut r), r.position());
+        }
+    }
+    codec_saves();
+}

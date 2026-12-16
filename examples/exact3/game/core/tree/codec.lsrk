@@ -1,0 +1,326 @@
+// The declarations the Data derive makes for Links and the debug
+// WorldMatrix (hier.rs): each shape's wire form, then one name and one
+// type name per node in preorder (a u32 length, then the bytes). The
+// field shape is Links' Option<Entity>, which a planned read steps over.
+// oracle/codec_vectors.rs records Rust's own shape() of each, and the
+// replay compares them with what gc_tree_codec_shape gives back.
+const GC_TREE_LINKS_WIRE: Slice[u8]=b"\x0f\x9f\xbd\xc3\x72\x64\xb3\xc1\x42\x05\x00\x00\x00\x00\x00\x00\x00\x0e\x0f\xda\xb9\xc0\x48\x22\x4c\x7a\x75\x02\x00\x00\x00\x00\x00\x00\x00\x03\x01\x00\x00\x00\x03\x01\x00\x00\x00\x0e\x0f\xda\xb9\xc0\x48\x22\x4c\x7a\x75\x02\x00\x00\x00\x00\x00\x00\x00\x03\x01\x00\x00\x00\x03\x02\x00\x00\x00\x0e\x0f\xda\xb9\xc0\x48\x22\x4c\x7a\x75\x02\x00\x00\x00\x00\x00\x00\x00\x03\x01\x00\x00\x00\x03\x03\x00\x00\x00\x0e\x0f\xda\xb9\xc0\x48\x22\x4c\x7a\x75\x02\x00\x00\x00\x00\x00\x00\x00\x03\x01\x00\x00\x00\x03\x04\x00\x00\x00\x0e\x0f\xda\xb9\xc0\x48\x22\x4c\x7a\x75\x02\x00\x00\x00\x00\x00\x00\x00\x03\x01\x00\x00\x00\x03"
+const GC_TREE_LINKS_NAMES: Slice[u8]=b"\x00\x00\x00\x00\x06\x00\x00\x00\x70\x61\x72\x65\x6e\x74\x00\x00\x00\x00\x05\x00\x00\x00\x69\x6e\x64\x65\x78\x0a\x00\x00\x00\x67\x65\x6e\x65\x72\x61\x74\x69\x6f\x6e\x04\x00\x00\x00\x70\x72\x65\x76\x00\x00\x00\x00\x05\x00\x00\x00\x69\x6e\x64\x65\x78\x0a\x00\x00\x00\x67\x65\x6e\x65\x72\x61\x74\x69\x6f\x6e\x04\x00\x00\x00\x6e\x65\x78\x74\x00\x00\x00\x00\x05\x00\x00\x00\x69\x6e\x64\x65\x78\x0a\x00\x00\x00\x67\x65\x6e\x65\x72\x61\x74\x69\x6f\x6e\x05\x00\x00\x00\x66\x69\x72\x73\x74\x00\x00\x00\x00\x05\x00\x00\x00\x69\x6e\x64\x65\x78\x0a\x00\x00\x00\x67\x65\x6e\x65\x72\x61\x74\x69\x6f\x6e\x04\x00\x00\x00\x6c\x61\x73\x74\x00\x00\x00\x00\x05\x00\x00\x00\x69\x6e\x64\x65\x78\x0a\x00\x00\x00\x67\x65\x6e\x65\x72\x61\x74\x69\x6f\x6e"
+const GC_TREE_LINKS_TYPES: Slice[u8]=b"\x0b\x00\x00\x00\x65\x78\x61\x63\x74\x2e\x6c\x69\x6e\x6b\x73\x00\x00\x00\x00\x06\x00\x00\x00\x45\x6e\x74\x69\x74\x79\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x06\x00\x00\x00\x45\x6e\x74\x69\x74\x79\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x06\x00\x00\x00\x45\x6e\x74\x69\x74\x79\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x06\x00\x00\x00\x45\x6e\x74\x69\x74\x79\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x06\x00\x00\x00\x45\x6e\x74\x69\x74\x79\x00\x00\x00\x00\x00\x00\x00\x00"
+const GC_TREE_FIELD_WIRE: Slice[u8]=b"\x0e\x0f\xda\xb9\xc0\x48\x22\x4c\x7a\x75\x02\x00\x00\x00\x00\x00\x00\x00\x03\x01\x00\x00\x00\x03"
+const GC_TREE_FIELD_NAMES: Slice[u8]=b"\x00\x00\x00\x00\x00\x00\x00\x00\x05\x00\x00\x00\x69\x6e\x64\x65\x78\x0a\x00\x00\x00\x67\x65\x6e\x65\x72\x61\x74\x69\x6f\x6e"
+const GC_TREE_FIELD_TYPES: Slice[u8]=b"\x00\x00\x00\x00\x06\x00\x00\x00\x45\x6e\x74\x69\x74\x79\x00\x00\x00\x00\x00\x00\x00\x00"
+const GC_TREE_MATRIX_WIRE: Slice[u8]=b"\x0f\x96\x8c\x39\xef\x43\x0e\xce\x9b\x01\x00\x00\x00\x00\x00\x00\x00\x0d\x04\x00\x00\x00\x0d\x04\x00\x00\x00\x09"
+const GC_TREE_MATRIX_NAMES: Slice[u8]=b"\x00\x00\x00\x00\x01\x00\x00\x00\x30\x00\x00\x00\x00\x00\x00\x00\x00"
+const GC_TREE_MATRIX_TYPES: Slice[u8]=b"\x0b\x00\x00\x00\x57\x6f\x72\x6c\x64\x4d\x61\x74\x72\x69\x78\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+// About: each type's Rust name, a u32 length and then the bytes. A unit
+// and a default are empty for every field of both.
+const GC_TREE_ABOUT_TEXT: Slice[u8]=b"\x05\x00\x00\x00Links\x0b\x00\x00\x00WorldMatrix"
+
+// Meta, six words the owner keeps beside the graph: shapes, used words,
+// used bytes, and the handles of Links, its field and WorldMatrix.
+record GcTreeGraph:
+	code: u32
+	words: u32
+	bytes: u32
+
+record GcTreeRead:
+	code: u32
+	at: u32
+	why: u32
+	tag: u32
+	ty: u64
+	read: u32
+	some: u32
+
+fn gc_tree_read_ok() -> GcTreeRead:
+	return GcTreeRead(code: 0, at: 0, why: 0, tag: 0, ty: 0, read: 0, some: 0)
+
+fn gc_tree_read_refused(c: GdsCursor) -> GcTreeRead:
+	return GcTreeRead(code: c.code, at: c.at, why: c.why, tag: c.tag, ty: c.ty, read: c.pos, some: 0)
+
+fn gc_tree_graph(meta: Slice[u32]) -> GdsGraph:
+	return GdsGraph(shapes: meta[0], words: meta[1], bytes: meta[2])
+
+fn gc_tree_declare_one(i: u32, edit graph: GdsGraph, edit words: Slice[u64], edit bytes: Slice[u8], none: Slice[u32]) -> GdsStatus:
+	if i==0: return gds_shape_declare(edit graph:, edit words:, edit bytes:, wire: GC_TREE_LINKS_WIRE, names: GC_TREE_LINKS_NAMES, types: GC_TREE_LINKS_TYPES, defaults: b"", retired: none, marks: none)
+	if i==1: return gds_shape_declare(edit graph:, edit words:, edit bytes:, wire: GC_TREE_FIELD_WIRE, names: GC_TREE_FIELD_NAMES, types: GC_TREE_FIELD_TYPES, defaults: b"", retired: none, marks: none)
+	return gds_shape_declare(edit graph:, edit words:, edit bytes:, wire: GC_TREE_MATRIX_WIRE, names: GC_TREE_MATRIX_NAMES, types: GC_TREE_MATRIX_TYPES, defaults: b"", retired: none, marks: none)
+
+// Declare the three shapes into the owner's words and bytes. Code 8
+// asks for room: words and bytes are the totals to provide before the
+// owner calls again. Code 0 fills meta.
+@export_abi
+pub fn gc_tree_codec_declare(edit words: Slice[u64], edit bytes: Slice[u8], edit meta: Slice[u32]) -> GcTreeGraph:
+	var r=GcTreeGraph(code: 9, words: 0, bytes: 0)
+	if meta.len!=6: return r
+	var graph=gds_graph()
+	var list0: FixedArray[u32, 1]=fixed_new()
+	var handles: FixedArray[u32, 3]=fixed_new()
+	for i in 0..<3:
+		let s=gc_tree_declare_one(i:, edit graph:, edit words:, edit bytes:, none: list0.as_slice().take(0))
+		if s.code!=0:
+			r.code=s.code
+			r.words=s.words
+			r.bytes=s.bytes
+			return r
+		handles[i]=s.shape
+	meta[0]=graph.shapes
+	meta[1]=graph.words
+	meta[2]=graph.bytes
+	for i in 0..<3: meta[3+i]=handles[i]
+	r.code=0
+	r.words=graph.words
+	r.bytes=graph.bytes
+	return r
+
+fn gc_tree_open(graph: GdsGraph, words: Slice[u64], edit w: GdsWriter, edit stack: Slice[u32], edit dst: Slice[u8], n: u32) -> bool:
+	return gds_write_open(graph:, words:, edit w:, edit stack:, edit dst:, n:)
+
+fn gc_tree_close(graph: GdsGraph, words: Slice[u64], edit w: GdsWriter, edit stack: Slice[u32]) -> bool:
+	return gds_write_close(graph:, words:, edit w:, edit stack:)
+
+// Data::encode. which 0 is Links: five handles, present by the bits of
+// some (bit i for field i), so a forged all-ones handle is written as
+// present. which 1 is WorldMatrix: sixteen f32 bits, column by column.
+// Returns the length written, or u32 MAX when the writer refused or dst
+// is short.
+@export_abi
+pub fn gc_tree_codec_write(words: Slice[u64], meta: Slice[u32], which: u32, values: Slice[u64], some: u32, edit dst: Slice[u8]) -> u32:
+	if meta.len!=6 or which>1: return GD_NONE
+	let graph=gc_tree_graph(meta:)
+	var stack: FixedArray[u32, 16]=fixed_new()
+	var w=gds_write_begin(graph:, words:, shape: meta[3+2*which], start: 0)
+	if which==0:
+		if values.len!=5: return GD_NONE
+		if not gc_tree_open(graph:, words:, edit w:, edit stack: stack.as_mut_slice(), edit dst:, n: 5): return GD_NONE
+		for i in 0..<5:
+			let has=(some>>i)&1
+			if not gc_tree_open(graph:, words:, edit w:, edit stack: stack.as_mut_slice(), edit dst:, n: has): return GD_NONE
+			if has!=0:
+				if not gc_tree_open(graph:, words:, edit w:, edit stack: stack.as_mut_slice(), edit dst:, n: 2): return GD_NONE
+				if not gds_write_number(graph:, words:, edit w:, edit stack: stack.as_mut_slice(), edit dst:, bits: values[i]&0xffffffff): return GD_NONE
+				if not gds_write_number(graph:, words:, edit w:, edit stack: stack.as_mut_slice(), edit dst:, bits: values[i]>>32): return GD_NONE
+				if not gc_tree_close(graph:, words:, edit w:, edit stack: stack.as_mut_slice()): return GD_NONE
+			if not gc_tree_close(graph:, words:, edit w:, edit stack: stack.as_mut_slice()): return GD_NONE
+	else:
+		if values.len!=16: return GD_NONE
+		if not gc_tree_open(graph:, words:, edit w:, edit stack: stack.as_mut_slice(), edit dst:, n: 1): return GD_NONE
+		if not gc_tree_open(graph:, words:, edit w:, edit stack: stack.as_mut_slice(), edit dst:, n: 4): return GD_NONE
+		for c in 0..<4:
+			if not gc_tree_open(graph:, words:, edit w:, edit stack: stack.as_mut_slice(), edit dst:, n: 4): return GD_NONE
+			for k in 0..<4:
+				if not gds_write_number(graph:, words:, edit w:, edit stack: stack.as_mut_slice(), edit dst:, bits: values[c*4+k]&0xffffffff): return GD_NONE
+			if not gc_tree_close(graph:, words:, edit w:, edit stack: stack.as_mut_slice()): return GD_NONE
+		if not gc_tree_close(graph:, words:, edit w:, edit stack: stack.as_mut_slice()): return GD_NONE
+	if not gc_tree_close(graph:, words:, edit w:, edit stack: stack.as_mut_slice()): return GD_NONE
+	if w.done!=1: return GD_NONE
+	return w.pos
+
+// One value of shape from byte pos, its events applied: each option's
+// flag sets bit `field` of some, and the numbers fill out in order (two
+// per present handle, index then generation, or the matrix's sixteen).
+// read is the byte after the value. A refusal is the cursor's, with
+// positions in src.
+fn gc_tree_value(graph: GdsGraph, words: Slice[u64], shape, pos: u32, src: Slice[u8], links: bool, field: u32, edit got: Slice[u64]) -> GcTreeRead:
+	facets fuel
+	var stack: FixedArray[u32, 288]=fixed_new()
+	var c=gds_read_begin(graph:, words:, shape:, start: pos)
+	var r=gc_tree_read_ok()
+	var f=field
+	var n: u32=0
+	var half: u32=0
+	for step in 0..<4096:
+		let e=gds_read_next(graph:, words:, edit c:, src:, edit stack: stack.as_mut_slice())
+		if e.kind==0:
+			r.read=c.pos
+			return r
+		if e.kind==5:
+			// As the data crate's Reader: a flag that is neither 0 nor 1 is
+			// taken before it is refused; a value cut short is not.
+			var bad=gc_tree_read_refused(c:)
+			if bad.code==2: bad.read=bad.at+1
+			return bad
+		if e.kind==3 and e.shape==14 and links:
+			if e.len!=0: r.some=r.some|(as_u32(1)<<f)
+			half=0
+			f+=1
+		if e.kind==1 and got.len>0:
+			if links:
+				if f>0 and f-1<got.len:
+					if half==0: got[f-1]=e.bits
+					else: got[f-1]=got[f-1]|(e.bits<<32)
+				half+=1
+			else:
+				if n<got.len: got[n]=e.bits
+				n+=1
+	r.code=9
+	return r
+
+// Data::decode of a value saved with the fields it declares now: Links
+// (which 0) into five handles and some, or WorldMatrix (1) into sixteen
+// f32 bits. read is the byte count the owner then takes.
+@export_abi
+pub fn gc_tree_codec_read(words: Slice[u64], meta: Slice[u32], which: u32, src: Slice[u8], edit got: Slice[u64]) -> GcTreeRead:
+	var r=gc_tree_read_ok()
+	r.code=9
+	if meta.len!=6 or which>1: return r
+	if (which==0 and got.len!=5) or (which==1 and got.len!=16): return r
+	for i in 0..<got.len: got[i]=GC_TREE_NONE
+	return gc_tree_value(graph: gc_tree_graph(meta:), words:, shape: meta[3+2*which], pos: 0, src:, links: which==0, field: 0, edit got:)
+
+// Data::decode of Links saved with other fields than it declares
+// (Cursor::plan): saved lists the tags in the order the save wrote them,
+// u32 MAX for a retired field whose shape comes next in skips, as
+// Shape::encode writes it. Each saved field is stepped over in order;
+// a tag Links does not declare is UnknownField; then the first declared
+// tag the save lacks is MissingField. The fields are then read where
+// the plan found them, and read is the end of the saved record. Code 8
+// asks for scratch words (in at) to hold the retired shapes.
+@export_abi
+pub fn gc_tree_links_planned(words: Slice[u64], meta: Slice[u32], src: Slice[u8], saved: Slice[u32], skips: Slice[u8], edit scratch: Slice[u64], edit got: Slice[u64]) -> GcTreeRead:
+	facets fuel
+	var r=gc_tree_read_ok()
+	r.code=9
+	if meta.len!=6 or got.len!=5: return r
+	let graph=gc_tree_graph(meta:)
+	let ty=gds_shape_read(graph:, words:, shape: meta[3]).id
+	var retired=gds_graph()
+	var at: FixedArray[u32, 5]=fixed_new()
+	for i in 0..<5:
+		at[i]=GD_NONE
+		got[i]=GC_TREE_NONE
+	var pos: u32=0
+	var k: u32=0
+	for i in 0..<saved.len:
+		let tag=saved[i]
+		if tag==GD_NONE:
+			if k>skips.len: return r
+			let s=gds_shape_decode(edit graph: retired, edit words: scratch, src: skips.tail(k))
+			if s.code==8:
+				r.code=8
+				r.at=s.words
+				return r
+			if s.code!=0: return r
+			k+=s.read
+			// Shape::skip, as the data port steps over a retired field: a
+			// count is weighed by its items' least width (skip_many), not
+			// refused as Reader::count refuses a decoded one.
+			let x=gds_shape_read(graph: retired, words: scratch, shape: s.shape)
+			let step=gd_skip_value(nodes: scratch.tail(x.nodes).take(x.node_words), src: src.tail(pos), fault: 0)
+			if step.code!=0:
+				r.code=step.code
+				r.at=pos+step.at
+				r.why=step.why
+				r.tag=step.tag
+				r.ty=step.ty
+				r.read=pos+step.pos
+				return r
+			pos+=step.pos
+		else:
+			if tag>=5:
+				r.code=3
+				r.tag=tag
+				r.ty=ty
+				return r
+			at[tag]=pos
+			var none: FixedArray[u64, 1]=fixed_new()
+			let step=gc_tree_value(graph:, words:, shape: meta[4], pos:, src:, links: false, field: 0, edit got: none.as_mut_slice().take_mut(0))
+			if step.code!=0: return step
+			pos=step.read
+	for t in 0..<5:
+		if at[t]==GD_NONE:
+			r.code=4
+			r.tag=t
+			r.ty=ty
+			return r
+	var some: u32=0
+	for t in 0..<5:
+		var one: FixedArray[u64, 1]=fixed_new()
+		one[0]=GC_TREE_NONE
+		let value=gc_tree_value(graph:, words:, shape: meta[4], pos: at[t], src:, links: true, field: 0, edit got: one.as_mut_slice())
+		if value.code!=0: return value
+		some=some|(value.some<<t)
+		got[t]=one[0]
+	r.code=0
+	r.read=pos
+	r.some=some
+	return r
+
+record GcTreeShapeOut:
+	wire: u32
+	names: u32
+	types: u32
+
+// Data::shape: the declared wire form, and the per-node names and type
+// names, which the owner sets on Shape::decode's nameless result.
+@export_abi
+pub fn gc_tree_codec_shape(words: Slice[u64], bytes: Slice[u8], meta: Slice[u32], which: u32, edit wire: Slice[u8], edit names: Slice[u8], edit types: Slice[u8]) -> GcTreeShapeOut:
+	var r=GcTreeShapeOut(wire: GD_NONE, names: GD_NONE, types: GD_NONE)
+	if meta.len!=6 or which>1: return r
+	let graph=gc_tree_graph(meta:)
+	let shape=meta[3+2*which]
+	let h=gds_shape_read(graph:, words:, shape:)
+	if h.end==0 or as_u64(h.names)+as_u64(h.names_len)>as_u64(bytes.len) or as_u64(h.types)+as_u64(h.types_len)>as_u64(bytes.len): return r
+	if names.len<h.names_len or types.len<h.types_len: return r
+	r.wire=gds_shape_encode(graph:, words:, shape:, edit dst: wire)
+	if r.wire==GD_NONE: return r
+	for i in 0..<h.names_len: names[i]=bytes[h.names+i]
+	for i in 0..<h.types_len: types[i]=bytes[h.types+i]
+	r.names=h.names_len
+	r.types=h.types_len
+	return r
+
+record GcTreeAboutOut:
+	rows: u32
+	form: u32
+
+// Data::about as GdsAbout rows, six words each from row 0, which is the
+// type itself: a Record (kind 4) whose name is the offset of its entry
+// in text (GC_TREE_ABOUT_TEXT, copied there), whose child is
+// the row of its first field and count the fields; then each field's row
+// in order, each Items (3) whose child is the next row; Plain (0) ends
+// a chain. form is the Record's form: 0 Named (Links) or 1 Positional
+// (WorldMatrix). Every field has an empty unit and no default. Returns
+// rows 0 when rows is too short.
+@export_abi
+pub fn gc_tree_codec_about(which: u32, edit rows: Slice[u32], edit text: Slice[u8]) -> GcTreeAboutOut:
+	var r=GcTreeAboutOut(rows: 0, form: 0)
+	if which>1 or text.len<GC_TREE_ABOUT_TEXT.len: return r
+	for i in 0..<GC_TREE_ABOUT_TEXT.len: text[i]=GC_TREE_ABOUT_TEXT[i]
+	// Links: five fields, each an Option (Items) of a plain Entity.
+	// WorldMatrix: one field, an array (Items) of arrays (Items) of f32.
+	var fields: u32=5
+	var depth: u32=1
+	var name: u32=0
+	if which==1:
+		r.form=1
+		fields=1
+		depth=2
+		name=9
+	let count=1+fields*(depth+1)
+	if rows.len<count*6: return r
+	let _=gc_tree_about_row(edit rows:, at: 0, a: gds_about(kind: 4, name:, cap: GD_NONE, child: 1, count: fields, hint: GD_NONE))
+	var at: u32=1
+	for f in 0..<fields:
+		for d in 0..<depth:
+			let _=gc_tree_about_row(edit rows:, at:, a: gds_about(kind: 3, name: GD_NONE, cap: GD_NONE, child: at+1, count: 0, hint: GD_NONE))
+			at+=1
+		let _=gc_tree_about_row(edit rows:, at:, a: gds_about(kind: 0, name: GD_NONE, cap: GD_NONE, child: GD_NONE, count: 0, hint: GD_NONE))
+		at+=1
+	r.rows=count
+	return r
+
+fn gc_tree_about_row(edit rows: Slice[u32], at: u32, a: GdsAbout) -> bool:
+	rows[at*6]=a.kind
+	rows[at*6+1]=a.name
+	rows[at*6+2]=a.cap
+	rows[at*6+3]=a.child
+	rows[at*6+4]=a.count
+	rows[at*6+5]=a.hint
+	return true
+
+// DecodeError::Invalid's text for a why code of the published reader.
+@export_abi
+pub fn gc_tree_codec_what(why: u32, edit dst: Slice[u8]) -> u32:
+	return gds_what(why:, edit dst:)

@@ -10,6 +10,7 @@ include!("trace.rs");
 include!("between.rs");
 include!("registration.rs");
 include!("forged.rs");
+include!("codec_vectors.rs");
 fn main() {
     validation();
     messages();
@@ -72,6 +73,7 @@ fn main() {
             }
         }
     }
+    codec_vectors();
 }
 
 fn messages() {

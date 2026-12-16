@@ -1,0 +1,61 @@
+file	line	class	was	became	result	seconds	source
+codec.lsrk	56	1	!=	==	refused	90	if meta.len!=6: return r
+codec.lsrk	62	1	!=	==	refused	104	if s.code!=0:
+codec.lsrk	99	1	not gc_tree_open(graph:, words:, edit w:, edit stack: stack.as_mut_slice(), edit dst:, n: has)	false	refused	74	if not gc_tree_open(graph:, words:, edit w:, edit stack: stack.as_mut_slice(), edit dst:, n: has): return GD_NONE
+codec.lsrk	101	1	not	(removed)	refused	103	if not gc_tree_open(graph:, words:, edit w:, edit stack: stack.as_mut_slice(), edit dst:, n: 2): return GD_NONE
+codec.lsrk	102	1	not gds_write_number(graph:, words:, edit w:, edit stack: stack.as_mut_slice(), edit dst:, bits: values[i]&0xffffffff)	true	refused	92	if not gds_write_number(graph:, words:, edit w:, edit stack: stack.as_mut_slice(), edit dst:, bits: values[i]&0xffffffff): return GD_NONE
+codec.lsrk	102	1	not	(removed)	refused	91	if not gds_write_number(graph:, words:, edit w:, edit stack: stack.as_mut_slice(), edit dst:, bits: values[i]&0xffffffff): return GD_NONE
+codec.lsrk	107	1	values.len!=16	false	refused	83	if values.len!=16: return GD_NONE
+codec.lsrk	107	1	values.len!=16	true	refused	90	if values.len!=16: return GD_NONE
+codec.lsrk	108	1	not	(removed)	refused	95	if not gc_tree_open(graph:, words:, edit w:, edit stack: stack.as_mut_slice(), edit dst:, n: 1): return GD_NONE
+codec.lsrk	135	1	e.kind==0	false	refused	142	if e.kind==0:
+codec.lsrk	138	1	e.kind==5	false	refused	81	if e.kind==5:
+codec.lsrk	149	1	links	false	refused	108	if links:
+codec.lsrk	149	1	links	true	refused	71	if links:
+codec.lsrk	151	1	half==0	true	refused	82	if half==0: got[f-1]=e.bits
+codec.lsrk	151	1	==	!=	refused	72	if half==0: got[f-1]=e.bits
+codec.lsrk	170	1	==	!=	refused	97	return gc_tree_value(graph: gc_tree_graph(meta:), words:, shape: meta[3+2*which], pos: 0, src:, links: which==0, field: 0, edit got:)
+codec.lsrk	185	1	!=	==	refused	99	if meta.len!=6 or got.len!=5: return r
+codec.lsrk	185	1	meta.len!=6 or got.len!=5	true	refused	69	if meta.len!=6 or got.len!=5: return r
+codec.lsrk	197	1	==	!=	refused	87	if tag==GD_NONE:
+codec.lsrk	198	1	k>skips.len	true	refused	100	if k>skips.len: return r
+codec.lsrk	200	1	==	!=	refused	144	if s.code==8:
+codec.lsrk	204	1	!=	==	refused	105	if s.code!=0: return r
+codec.lsrk	221	1	tag>=5	true	refused	63	if tag>=5:
+codec.lsrk	260	1	or	and	SURVIVED	88	if meta.len!=6 or which>1: return r
+codec.lsrk	260	1	meta.len!=6 or which>1	true	refused	94	if meta.len!=6 or which>1: return r
+codec.lsrk	260	1	!=	==	refused	122	if meta.len!=6 or which>1: return r
+codec.lsrk	264	1	or	and	SURVIVED	85	if h.end==0 or as_u64(h.names)+as_u64(h.names_len)>as_u64(bytes.len) or as_u64(h.types)+as_u64(h.types_len)>as_u64(bytes.len): return r
+codec.lsrk	264	1	>	>=	SURVIVED	80	if h.end==0 or as_u64(h.names)+as_u64(h.names_len)>as_u64(bytes.len) or as_u64(h.types)+as_u64(h.types_len)>as_u64(bytes.len): return r
+codec.lsrk	265	1	names.len<h.names_len or types.len<h.types_len	false	SURVIVED	74	if names.len<h.names_len or types.len<h.types_len: return r
+codec.lsrk	289	1	or	and	SURVIVED	113	if which>1 or text.len<GC_TREE_ABOUT_TEXT.len: return r
+hier.lsrk	66	1	marked	false	refused	55	if marked: return GcTreeStep(since:, action: 1)
+hier.lsrk	102	1	children	true	SURVIVED	50	if children: return 1
+hier.lsrk	106	1	matrix	false	refused	44	if matrix: return 10
+hier.lsrk	123	1	r.serial==0	true	refused	51	if r.serial==0: r.serial=1
+hier.lsrk	139	1	or	and	refused	46	if index>=epochs.len or serial==0: return false
+hier.lsrk	139	1	false	true	refused	49	if index>=epochs.len or serial==0: return false
+hier.lsrk	172	1	gc_tree_fault(mask: faults, bit: 3)	false	SURVIVED	46	if gc_tree_fault(mask: faults, bit: 3): return 1
+hier.lsrk	174	1	<	<=	refused	0	for i in 0..<n:
+hier.lsrk	207	1	done==3	false	refused	55	else if done==3: r.op=4
+hier.lsrk	208	1	==	!=	refused	51	else if done==4:
+hier.lsrk	211	1	done==5	true	refused	66	else if done==5: r.op=6
+hier.lsrk	213	1	done==7	false	refused	49	if done==7: r.at=at+1
+hier.lsrk	223	1	done==10	false	refused	49	else if done==10: r.op=11
+hier.lsrk	223	1	==	!=	refused	49	else if done==10: r.op=11
+hier.lsrk	244	1	done==3 or (done==5 and current)	false	SURVIVED	65	if done==3 or (done==5 and current):
+hier.lsrk	244	1	or	and	SURVIVED	45	if done==3 or (done==5 and current):
+hier.lsrk	244	1	and	or	refused	46	if done==3 or (done==5 and current):
+hier.lsrk	256	1	done==0	false	refused	54	if done==0:
+hier.lsrk	260	1	done==1 or done==2	false	refused	60	if done==1 or done==2:
+hier.lsrk	269	1	r.at<roots	true	refused	77	if r.at<roots: r.op=6
+hier.lsrk	271	1	or	and	refused	62	else if done==3 or done==4:
+hier.lsrk	271	1	done==3 or done==4	true	refused	47	else if done==3 or done==4:
+hier.lsrk	273	1	parented and local	true	refused	51	if parented and local:
+hier.lsrk	277	1	false	true	SURVIVED	48	r.mode=gc_tree_rebuild(parented:, children: false, local:, matrix:, poses: sink==0)
+hier.lsrk	283	1	r.at<rows	true	refused	51	if r.at<rows: r.op=3
+hier.lsrk	294	1	==	!=	refused	50	if done==2: return 3
+hier.lsrk	296	1	==	!=	refused	56	if done==1 or done==4:
+hier.lsrk	306	1	current	false	SURVIVED	48	if current:
+hier.lsrk	320	1	>=	>	refused	52	if count>=limit: return 0
+hier.lsrk	321	1	count<2	false	refused	49	if count<2: return 4

@@ -4,8 +4,8 @@ The [group ledger](coverage.csv) distinguishes implemented behavior from the tar
 
 | Rust in game/core | K interface | State and publication |
 |---|---|---|
-| Links, InHierarchy | GcTreeLinks, gc_tree_place, gc_tree_encode | Tree keeps parent, previous, next, first and last in attachment order. An empty row is absent. Derived membership marks follow placement. K writes each row's saved bytes; the derived decode, skip, shape and about stay in Rust. |
-| WorldMatrix, Rebuild for WorldPose, WorldMatrix, InHierarchy | GcPoseAffine, gc_pose_affine_columns, gc_tree_rebuild | Tree walks from roots. Pose provides value arithmetic. The store holds only parented derived poses and matrices for shear. |
+| Links, InHierarchy | GcTreeLinks, gc_tree_place, gc_tree_codec_*, gc_tree_links_planned | Tree keeps parent, previous, next, first and last in attachment order. An empty row is absent. Derived membership marks follow placement. K owns Links' Data in the published game/data graph: declaration, saved bytes, decode in place or by a save's plan, skip, shape and about. The adapter converts K's answers into DecodeError, Shape and About. |
+| WorldMatrix, Rebuild for WorldPose, WorldMatrix, InHierarchy | GcPoseAffine, gc_pose_affine_columns, gc_tree_rebuild, gc_tree_codec_* (debug Data of WorldMatrix) | Tree walks from roots. Pose provides value arithmetic. The store holds only parented derived poses and matrices for shear. |
 | ParentRefused (Dead, ItsOwnParent, Cycle, Singular, NotFinite) | GcParentRefused, gc_tree_message | Caller gets reason and offending handles. Rejection publishes no transform, links or break. |
 | LinkRule (Dead, NotReciprocal, NotAnEnd, NotInItsParentsList, Cycle) | GcLinkRule, gc_tree_message | Validation reports the first offending row and any dead handle before load commits. |
 | HierFault, HierWork | GcHierFault, GcHierWork | Simulation owns the development bit mask in declaration order and eight u64 counters. |
@@ -110,6 +110,11 @@ Bun are needed for the full check.
   overlaps the core count.
   The check also generates one million single-row and one million
   multi-run inputs, comparing result, error, reader progress and work.
+  It then compiles the adapter's codec.rs unchanged against the
+  original derives: one million Links cases (in place and by saved-field
+  plans with reordered, missing, unknown, repeated and retired fields)
+  and one million WorldMatrix values. It compares value or refusal,
+  reader position, skip and the bytes written again.
   It compares public reads and all 19 load vectors against both crates.
   Each ABI entry needs a successful call and a separate test that skips it. The
   receipt distinguishes a changed result from a missing call.
@@ -124,7 +129,11 @@ Bun are needed for the full check.
   work directory. It omits the integration overlay and leaves the
   checked-in receipt alone.
 * `./check.sh bench` measures alternating child reads over the same
-  Forest, including each ABI crossing. The optimized processes run in
+  Forest, including each ABI crossing, and a save and load of that
+  Forest (oracle/bench_codec.rs), whose Links rows K writes and reads.
+  Before those it runs oracle/bench_rows.rs: Links' Data alone, the
+  original derive against codec.rs over K in one process
+  ([oracle/bench-codec.txt](oracle/bench-codec.txt)). The optimized processes run in
   alternating order. One warmup pair precedes seven recorded pairs.
   The command checks each checksum and reports nanoseconds and peak KiB.
 * `python3 oracle/replay.py` joins the K and replays the committed
@@ -145,6 +154,10 @@ Bun are needed for the full check.
   same bytes. The few cases on which stock Rust itself allocates 16 GiB
   (a break that reaches a forged first child of index u32::MAX) are
   left out on both sides, and the run stops if either passes 4 GiB.
+  It also prints the authoring description (both shapes and abouts),
+  WorldMatrix's shape, about and every cut of its bytes, and loads of
+  forged saves: Links' fields reordered or rotated (K's plan), a field
+  missing, and a bad flag in place and in a plan (K's text).
 
 ## Size and evidence
 
@@ -159,13 +172,13 @@ oracle, checks and unchanged dependency snapshots earn no coverage.
 
 | Files | Lines |
 |---|---:|
-| Tree K including the private index declaration | 1,664 |
+| Tree K including the private index declaration | 1,961 |
 | Vendored game/data and game/math snapshots | 1,395 |
-| Rust harness and benchmark in oracle | 759 |
-| Private K probes and vector drivers in oracle | 1,449 |
-| Python, Node and shell harness including check.sh | 702 |
-| Rust transport and generic store drivers in oracle/adapter | 1,038 |
-| Python overlay and integration runner in oracle/adapter | 522 |
+| Rust harness and benchmark in oracle | 1,304 |
+| Private K probes and vector drivers in oracle | 1,712 |
+| Python, Node and shell harness including check.sh | 766 |
+| Rust transport, codec conversion and generic store drivers in oracle/adapter | 1,459 |
+| Python overlay and integration runner in oracle/adapter | 494 |
 
 [Research](research.md) records the cases, mutation sample, failures
 and limits of the timing comparison. The raw sample in
@@ -180,6 +193,9 @@ listed with the reason it is the same program in
 sweep on 3214567e (seed 1) of the files that round edited: api.lsrk,
 roots.lsrk, and hier.lsrk twice, before and after its two new functions
 moved to the end of the file. [oracle/sample6.tsv](oracle/sample6.tsv)
-is a second api.lsrk sweep with seed 2. The check repeats every
-accepted fault of the five samples that is not listed as the same
+is a second api.lsrk sweep with seed 2. [oracle/sample7.tsv](oracle/sample7.tsv)
+records the shared-types round (seed 1): the new codec.lsrk and
+hier.lsrk after its encode left, 11 accepted of 60. Eight now fail
+named tests and three are the same program. The check repeats every
+accepted fault of the six samples that is not listed as the same
 program.
