@@ -5,7 +5,7 @@ import re
 import shutil
 import subprocess
 import owners
-from bypass import instrument, publication_faults, trace_bindings
+from bypass import instrument, stock_returns, publication_faults, trace_bindings
 from bounded import run as bounded_run
 
 
@@ -21,7 +21,7 @@ def prepare(rust, dest, mode, abi=None):
             tests = {"src/state/timers.rs": ["frames", "timer_cases", "steps", "keys"], "src/live_time.rs": ["live", "stage", "generated"]}
             for name in tests.get(rel, []):
                 body += "\n" + Path("oracle", name+".rs").read_text()
-        if mode in ("overlay","probe","oracle"):
+        if mode in ("overlay","probe","oracle","discard"):
             if rel=="Cargo.toml":
                 if mode=="oracle":
                     body=body.replace("[dev-dependencies]",'[dev-dependencies]\nlibm = "=0.2.16"')
@@ -41,16 +41,18 @@ def prepare(rust, dest, mode, abi=None):
                 if mode=="probe":
                     trace_bindings(abi)
                     body=body.replace('/clocks.rs','/probe.rs')
-                if mode!="oracle":
+                if mode in ("probe","overlay"):
                     body=owners.link(body,abi,mode=="probe")
-            elif mode!="oracle" and rel in ("src/live_time.rs", "src/state/timers.rs"):
+            elif mode in ("probe","overlay") and rel in ("src/live_time.rs", "src/state/timers.rs"):
                 marker = "#[cfg(test)]\nmod tests"
                 assert original.count(marker)==1
                 body = Path("oracle/adapter",Path(rel).name).read_text()+"\n"+original[original.index(marker):]
-        if mode in ("oracle","probe") and rel in ("src/live_time.rs","src/state/timers.rs"):
+        if mode in ("oracle","probe","discard") and rel in ("src/live_time.rs","src/state/timers.rs"):
             file=Path(rel).stem
             kind="timers" if file=="timers" else "live"
             body+="\n"+Path("oracle",f"probe_{kind}.rs").read_text()
+            if mode=="discard":
+                body=stock_returns(body,file)
         target = dest/crate/rel
         if target.read_text()!=body:
             target.write_text(body)
@@ -68,11 +70,9 @@ def prepare(rust, dest, mode, abi=None):
 def integrated(run, rust, dest, work):
     import hashlib
     failures=[]
-    # The upstream ledger test is the stock control for the known census
-    # mismatch. The overlay always runs the entire crate and its dependent.
-    jobs = [("stock","exact-core-plan",["--test","census"]),
-            ("overlay","exact-core-cost",[]), ("overlay","exact-core-plan",[])]
-    for mode,pkg,extra in jobs:
+    controls={}
+    jobs=[(mode,pkg) for mode in ("stock","overlay") for pkg in ("exact-core-cost","exact-core-plan")]
+    for mode,pkg in jobs:
         tree=work/"stock-tree" if mode=="stock" else dest
         prepare(rust,tree,mode,work/"abi")
         census=work/(mode+".tsv")
@@ -81,7 +81,7 @@ def integrated(run, rust, dest, work):
             env["CARGO_TARGET_DIR"]=str(work/"stock-target")
         if pkg=="exact-core-plan":
             census.unlink(missing_ok=True)
-        cmd=["cargo","test","--offline","--locked","--no-fail-fast","-p",pkg,*extra,"--","--test-threads=2"]
+        cmd=["cargo","test","--offline","--locked","--no-fail-fast","-p",pkg,"--","--test-threads=2"]
         log_path=work/f"{mode}-{pkg}.log"
         print(mode,*cmd,flush=True)
         with log_path.open("w") as stream:
@@ -93,12 +93,24 @@ def integrated(run, rust, dest, work):
                     ignored=ignored,failures=re.findall(r"^test (.*?) \.\.\. FAILED",log,re.M))
         if pkg=="exact-core-plan" and census.is_file():
             result["census_sha256"]=hashlib.sha256(census.read_bytes()).hexdigest()
-            if mode=="overlay":
-                result["matches_stock"]=(work/"stock.tsv").read_bytes()==census.read_bytes()
-        if proc.returncode or not passed or not result.get("matches_stock",True):
+        valid=bool(passed and failed==len(result["failures"]) and
+                   proc.returncode==(101 if failed else 0) and
+                   not re.search(r"^error(?:\[|: (?!test failed,|\d+ targets? failed:))",log,re.M) and
+                   (pkg!="exact-core-plan" or "census_sha256" in result))
+        result["complete"]=valid
+        if mode=="stock":
+            controls[pkg]=result
+        else:
+            base=controls[pkg]
+            result["matches_stock"]=(valid and base["complete"] and
+                sorted(result["failures"])==sorted(base["failures"]) and
+                (passed,ignored)==(base["passed"],base["ignored"]) and
+                (pkg!="exact-core-plan" or (work/"stock.tsv").read_bytes()==census.read_bytes()))
+        if proc.returncode or not valid or not result.get("matches_stock",True):
             diagnostic=re.findall(r"^.*(?:census differs|panicked at|^error[:\[]|^test result: FAILED).*$",log,re.M)
             result["diagnostic"]="\n".join(diagnostic or log.splitlines()[-16:]).replace(str(dest),"$TREE").replace(str(work),"$BUILD")
-            failures.append(mode+" "+pkg)
+            if not valid or not result.get("matches_stock",True):
+                failures.append(mode+" "+pkg)
         run.append(result)
         print(result,flush=True)
     return failures
