@@ -48,6 +48,12 @@ fn at_products_steps_prefix(context, more: u32, flags: u64, hosts: u32, app: Sli
 	let short=at_products_assembly(context:, more:, flags:, hosts:, app:, answers:, edit requests: part.as_mut_slice(), edit payload: buf.as_mut_slice().take_mut(size-1), edit outcome: word.as_mut_slice())
 	return short==0-as_i64(size) and word[0]==7
 
+fn at_products_steps_prefixes(context, more: u32, flags: u64, hosts: u32, app: Slice[u8], answers, want: Slice[u32], payloads: Slice[u8], n: u32) -> bool:
+	facets no_gc, fuel
+	for k in 0..<n:
+		if not at_products_steps_prefix(context:, more:, flags:, hosts:, app:, answers: answers.take(k), want:, payloads:): return false
+	return true
+
 fn at_products_assembly_case(context, more: u32, flags: u64, hosts: u32, app, answers, requests, payloads: Slice[u8], status: u32, word: u64) -> bool:
 	facets no_gc, fuel
 	var a: FixedArray[u32,256]=fixed_new()
@@ -68,8 +74,7 @@ fn at_products_assembly_case(context, more: u32, flags: u64, hosts: u32, app, an
 		if (u&0xffffffff)!=as_u64(message.len) or not at_products_lattice_same_bytes(a: buf.as_slice().take(message.len), b: message): return false
 	else:
 		if (u&0xffffffff)!=0: return false
-	for k in 0..<n:
-		if not at_products_steps_prefix(context:, more:, flags:, hosts:, app:, answers: a.as_slice().take(k), want: want.as_slice().take(m), payloads:): return false
+	if not at_products_steps_prefixes(context:, more:, flags:, hosts:, app:, answers: a.as_slice(), want: want.as_slice().take(m), payloads:, n:): return false
 	return at_products_steps_frame(payloads:, k: n)==0xffffffff
 
 pub fn test_at_products_assembly_invalid_app() -> bool:

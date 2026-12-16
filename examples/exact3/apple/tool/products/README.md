@@ -94,10 +94,14 @@ Build policy, app-specific fixture flags, names, output and session selection
 live in build.lsrk, fixtures.lsrk, identity.lsrk and session.lsrk.
 The linked overlay borrows the landed world contact and canvas admission
 implementations in writer order. K owns their call decisions. Rust still
-holds the typed values. The remainder of build_at includes substantial
-Rust work, particularly compilation, plan analysis, provider selection,
-Swift source and header assembly, file staging, the original link and
-stamp child implementations, and ownership after input transfer.
+holds the typed values. features.lsrk and assembly.lsrk own build_at from
+the vector bake to TestIdentifiers (below). The rest of build_at stays
+Rust: the compile and admission block before the bake (plan compilation,
+haptics, app-source and admission refusals, which call other groups),
+the SwiftHooks record after TestIdentifiers with window, menu, haptic,
+launch and staging calls, the Links.h, Links.swift, Scene and asset
+writes, transport selection, and the original swift_link
+compile_and_link child.
 
 ## Feature lattice
 
@@ -118,6 +122,30 @@ status 0. A short script window returns the negative required size.
 The request ids are the 50 predicate and provider calls numbered in
 oracle/features.rs. Rust still owns those provider bodies, the typed
 values they return and the plan they read.
+
+## Swift assembly
+
+assembly.lsrk owns build.rs from the registry selection through
+TestIdentifiers: navigation, appearance, paint, text style, catalogue,
+report, scroll and clock flags, the captured-input choice, the worker
+engine and its 33 exclusions in Rust's short-circuit order, the session
+constructor name and its C declaration, the createAppSession choice,
+every Swift source path and every header and registry append in order.
+`at_products_assembly` takes the lattice context and flag word, the host
+answer and a second word (worlds, tier 2, probe, image field probe,
+account, Canvas secure field, owner enabled, image events). Unlike the
+lattice it has no batched script: each effect is one request, performed
+immediately by the caller, so provider appends and K appends interleave
+exactly as in Rust. Effect 200 pushes a path (`@out/` is the product
+directory), 201 and 202 append text to the header or registry. Text
+`\x01q<n>` names what effect n returned, with `.0` and `.1` for a pair;
+`\x01InlineParagraph` and `\x01WORKER_ENGINE_C_HEADER` name text whose
+owners publish it. The dialog provider answers which suffix it added, so K
+composes the constructor declaration and the createAppSession arguments
+itself. The result word publishes 23 flags and the captured inputs on
+success. A provider failure (bit 31) or the origin refusal, whose message
+K writes, ends the replay. Rust still owns the 40 provider bodies, the
+plan, the strings they return and the files they write.
 
 The low two bits of at_products_output choose the named product (0),
 the resident output (1) or the compile matrix child (2). Bit 2 requests
@@ -144,7 +172,7 @@ manifest loan.
   produced joined.json. The group checker separately builds the smaller
   provider set used at runtime. The frozen shared declarations are unchanged.
 
-The seven Rust oracle and benchmark sources total 878 lines. The four
-Rust adapter sources total 560 lines. Generated bindings, fixture drivers
+The eight Rust oracle and benchmark sources total 1270 lines. The five
+Rust adapter sources total 791 lines. Generated bindings, fixture drivers
 and original sibling adapters are excluded. None count as K. The Python
 scripts prepare and run the comparison. They carry no production K data.
