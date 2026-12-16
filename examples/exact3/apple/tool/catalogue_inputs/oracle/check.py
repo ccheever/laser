@@ -22,6 +22,8 @@ def source():
     return join.join(body)
 
 def tests():
+    yield Path("oracle/queue.lsrk").read_text()
+    yield Path("oracle/projection.lsrk").read_text()
     yield Path("oracle/recipe.lsrk").read_text()
     yield Path("oracle/archive.lsrk").read_text()
     yield Path("oracle/storage.lsrk").read_text()
