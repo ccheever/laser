@@ -41,3 +41,17 @@ test inputs and the simple accepted examples. These providers are for
 the differential oracle. They can be removed when the actual operations
 are available. Neither replaces a whole crate or feeds the Rust
 engine's run-time decisions.
+
+The placement sweep refused all 15 seeds. An extra press input first
+failed the stock positive assertion with lower-press-not-control. It is
+a useful separate error. The fixture now checks that exact rejection
+and compares only acceptance by the placement check. The original
+three keyboard errors and the valid root main still run.
+
+The first scalar sweep refused 37 seeds. A malformed segment can
+select a physically present row outside the declared columns or rows.
+An unsupported operation also needs an otherwise valid zero-argument
+range to reveal accepting it as a product. Adding those guards refused
+both mutations. The final sweep refused 39 of 40. The remaining
+non-strict comparison on selector five is equivalent because an
+earlier else-if branch already consumed five.

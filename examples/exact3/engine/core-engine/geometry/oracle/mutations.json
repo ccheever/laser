@@ -1,0 +1,22 @@
+{
+  "inputs": {
+    "join.list": "cc5fbb2e3eec6833cc2ae737f01bebe87b0e293d846a6bbf70f28cbdfbe094ff",
+    "oracle/layout.py": "6b1ab9bb70a7457d694f4e882f424e5a8a88bba05576f840c7c640359c389b38",
+    "oracle/layout.lsrk": "8f253a5fb9735f0b6811b682518fb3269fc60c94e89ae0ac0a0a267c5f7fb942",
+    "oracle/layout.jsonl": "25632dcfd5a26df444bea0a7ac44a05e4ba3e98cd3fdc8e7e36a86660819f87a"
+  },
+  "files": {
+    "env_ops.lsrk": {
+      "source": "5f206380296de59805c165109157756432804716e6076f1cadeb55482a11f000",
+      "table": "d08cbd6b6b93888af57a64158cc71a6fc0b94fee9c4544aa1304af6f74e4731e",
+      "seeded": 40,
+      "refused": 39
+    },
+    "root.lsrk": {
+      "source": "fa382faadfdbd95d787565c12c227ad20bf229e8d6a92a1fa8a15c8f3382a058",
+      "table": "b24f91f6f55b10617f854acd688087f10ffcf3b5980f760cbae052d8f8376424",
+      "seeded": 15,
+      "refused": 15
+    }
+  }
+}
