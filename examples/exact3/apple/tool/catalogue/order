@@ -54,3 +54,4 @@ stream.lsrk
 ../shared/exempt_roots.lsrk
 ../shared/loader_paths.lsrk
 ../shared/source_listing.lsrk
+../shared/metadata_call.lsrk

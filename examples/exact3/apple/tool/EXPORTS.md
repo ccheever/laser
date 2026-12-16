@@ -254,3 +254,7 @@ result, including after a successful rename.
 ## Snapshot source listing
 
 `shared/source_listing.lsrk` exports `AtSourceListing`, `at_source_listing_new`, `at_source_listing_publish`, `at_source_listing_find` and `at_source_listing_verify`. Match argument ranges exactly. Verification returns 0 for equality, 1 for a manifest change, 2 for byte drift including reordered paths, or 3 for a bad saved span. A miss returns UINT32_MAX.
+
+## One-shot metadata resolution
+
+`shared/metadata_call.lsrk` exports `AtMetadataCall`, `at_metadata_call_new`, `at_metadata_call_take` and `at_metadata_call_finish`. The stored provider selects Cargo (1) or a recording (2) on take. A bypass or repeated take returns 0. Finish checks the generation, recipe, loader and arena bound. Phase 2 holds metadata, 3 an error, 4 a bypass.
