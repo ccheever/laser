@@ -1696,3 +1696,22 @@ The new Rust-free eleven-module build produced a 1,243,432-byte
 archive and a 1,247,305-byte Wasm module. The repeated repository
 check at e0a52301a0 passed in 56.83 seconds. It checked 22 caps
 cases, issue formatting and 2,305 references in 337 LLP documents.
+
+### Integration at aa4e82d684
+
+The consumer check still passed against the new design and CLI fixtures,
+with the same 244 lower and 96 layout results. The three mutation runs
+failed 37, 96 and 96 cases respectively. The motion publisher supplied
+four new K files and a libm notice, copied unchanged under
+vendor/motion/shared. The upstream sibling clients passed four style
+tests and three slot tests on native O3, ASan and UBSan, Pilot and
+Node. Their Wasm builds approved 518 of 945 and 154 of 248 sites.
+The linker's existing calls use the original vendored parser bodies.
+The new sibling APIs supply parsing and row projection. They do not
+settle the open storage and sampler lifetime requests in NEEDS.md.
+
+The numeric provider changed piece.lsrk and added NumAction to
+records.lsrk. The link does not use piece.lsrk. The only difference
+in the joined source from the running integration is the additional
+NumAction declaration. Both provider files are byte-identical to
+the merged copies.
