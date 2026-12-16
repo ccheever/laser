@@ -613,3 +613,49 @@ path outside the group.
 On d0dd113b23 the clean clone built all 16 groups in 19.24 seconds.
 Its five compiler commands, manifest, joined source and Wasm binary
 matched the first run. No production K or vector changed.
+
+## Three-group integration
+
+On December 15 the integration branch advanced to 9103dc16d5. Captures,
+computed and ledger changed 209 files. The old build omitted the shared
+modules now needed by the adapter. Its clean checkout failed in 0.73
+seconds with LSR0101 for LcCounts and LSR0102 for lc_capture_relocate,
+lc_browser_session and other canonical helpers. The fleet build uses the
+same manifest collector as the portable joined check. The separate
+combined adapter also includes shared/*.lsrk through the adapter entry
+in oracle/aggregate.py. Private imports are resolved in each overlay's
+own directory. The combined workspace selects the captures Browser.
+The computed group's own test exercises its session instrumentation.
+
+I fast-forwarded the same disposable checkout locally from 9103dc16d5
+to 7d92e6f7d8. With a new output directory and RUST_TREE pointing to
+a nonexistent path, `./check.sh build` took 44.30 seconds wall time,
+35.62 user and 1.34 system. Git stayed clean. The five commands were
+Lean builds. No Rust or test command ran. All 190 sources, 27 shared
+modules, 16 group lists, build counts and the joined source hash matched
+the independent [joined evidence](shared/joined.json). Direct byte
+comparisons of the joined K and Wasm artifacts also passed.
+
+### Capture length and page budgets
+
+The old shared helper accepted a 64-byte digest. The pinned captures.rs
+takes 16 SHA-256 bytes as lowercase hexadecimal text and checks 32
+characters. The corrected test failed on all three K arms before changing
+the helper. It now accepts 32, rejects 31, 33 and 64, rejects a span one
+byte past the end, and exercises relocation at the exact bound. The
+producer retains character validation. A fourth generated change from
+lo<hi to lo<=hi stalled the native binary search on an absent seed.
+I terminated that trial and credited no refusal. Repeating the original
+three-change sample for this edited file refused all three in the fast
+stage. No fallback ran.
+
+The computed group needs row indices beyond one arena's u32 byte
+capacity. [The page module](shared/pages.lsrk) uses row bases and a
+separate global publication bound without widening LcNode or LcProperty.
+[Three tests](shared/tests/pages.lsrk) use small allocations with global
+indices of 100,000,000 nodes and 200,000,000 properties, and an additional
+case at the missing-ID sentinel. They exercise address arithmetic and
+cross-page publication. They do not allocate that many rows. The four
+generated changes failed the fast stage. Both focused sweeps used one
+job with seed 1186. [Their inputs](shared/audit/inputs.json) retain
+the script, test, compiled dependency and binary hashes.
