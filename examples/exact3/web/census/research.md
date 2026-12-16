@@ -206,7 +206,7 @@ or encoded records beyond that binding still need a streaming interface.
 ## Independent audit follow-up
 
 [Observed] The [audit response](AUDIT-RESPONSE.md) describes the fault
-controls and the changes to settlement. The revised native64 and wasm32
+controls and the changes to settlement. The first revised native64 and wasm32
 builds each have 353 approvals and 168 residual checks. The additional
 sites include the span merge, the borrowed walk storage and overflow
 paths. The Rust oracle produced 386 vectors, including every reserved
@@ -221,6 +221,44 @@ passed the source budgets, 22 caps tests, issue format and reference
 validation. The latter found zero errors in 2,307 references and 61,800
 files. The Darwin SDK selection was exercised against simulated SDK paths
 on Linux, including an explicit override. A real macOS run is outstanding.
+
+## Cache snapshots and Debug strings
+
+[Observed] The first [census sweep](oracle/failures/census-first.txt)
+accepted changes to the event push and merge failure codes. Settlement
+now borrows separate arenas for events, scratch rows and aggregate rows.
+The new tests exhaust each one independently. They also require equal
+keys to keep their first observed class, even in descending class order.
+
+[Observed] The activation cache retains two ordered row lists in the
+scratch adapter. K emits the ordinals and marks group boundaries for
+both destinations. The adapter no longer builds a BTreeMap of BTreeSets.
+The first extra test used the reserved name out and immutable take
+on an editable slice. Renaming the output and using take_mut fixed
+the compilation errors. Scratch compilation also requires a versioned
+wasm-ld, which check.sh provides on this host.
+
+[Observed] The committed K Debug writer comes from kernel/style. Its
+Unicode table is checked against the owner's generator with rustc
+1.100.1. A separate comparison of every Unicode scalar against Rust
+Debug checked both isolated characters and a letter followed by the
+character and a control. All 1,112,064 comparisons agreed. The new
+formatter and grouping sweeps refused all 45 and 65 mutations.
+
+[Observed] On 3214567e both revised targets have 404 approvals and 199
+residual checks. All 450 tests passed on each of the three native arms
+and Wasm. The 38 explicit changes and 36 targeted repeats were refused.
+The release scale check compared every byte for one million ascending
+and descending keys and took 120 ms and 347 ms respectively on this
+shared host. The [baseline](baseline.json) has median elapsed times
+of 6.56 ms for Rust and 12.18 ms for K per million one_handler calls,
+with median peak RSS of 2,460 KiB and 2,444 KiB. The earlier experiments
+are not measurements of this version.
+
+[Observed] The [revised repository gate](oracle/failures/repository-revised.txt)
+again timed out after the budgets passed. Its [four individual commands](oracle/failures/repository-revised-parts.txt)
+all exited zero, including 22 caps cases and 2,371 references in 66,351
+files with zero errors.
 
 ## Earlier integrated experiment on 335a4d45
 

@@ -76,8 +76,8 @@ the command selects all tests transitively reaching it, including the
 committed vectors, and builds their dependency closure with Lean. A
 separate full replay runs all tests. Each cached execution is keyed by
 the mutated file, selected K program with embedded vectors, compiler,
-vendor bytes and runner. The unchanged diagnostic samples are kept with
-their pin and input digests. [Equivalent changes](mutation-survivors.tsv)
+vendor bytes and runner. Samples whose transitive tests, vectors and declarations remain identical
+are kept with their pin and input digests. [Equivalent changes](mutation-survivors.tsv)
 are recorded per location.
 
 ## 5. Reverse-order growth
@@ -92,6 +92,12 @@ byte and entry ordinal in both orders up to one million keys. The Rust
 adapter discards superseded document buffers on reset, appends refusals
 without rebuilding the index and asks K for the ordered view upon read.
 Alternating writes and full reads can still rebuild a full view per read.
+
+The [first census sweep](oracle/failures/census-first.txt) exposed
+unobserved error returns in allocation and merge. Three separate
+borrowed arenas now exercise aggregate, event and merge limits. The
+case with descending labels and equal keys needs no temporary storage
+and retains the first class. Reversed distinct keys need a workspace.
 
 The [overflow check](oracle/overflow.rs) builds the actual Rust method
 and its adapter with overflow checks and debug assertions set oppositely
