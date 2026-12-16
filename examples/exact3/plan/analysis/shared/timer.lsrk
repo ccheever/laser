@@ -1,0 +1,3 @@
+// exact_plan_analysis::TIMER_FIRE_LIMIT for one advance step.
+pub fn pa_timer_fire_limit() -> u32:
+	return 4096
