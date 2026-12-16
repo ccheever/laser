@@ -7,6 +7,16 @@ adapter also includes the two live scalar codec calls and streamed
 text. The original complete example remains complete. The other
 five paths retain their explicit partial status in coverage.csv.
 
+The full Linux run passed. All 237 comparisons passed on the three
+test paths and Wasm, and the direct imports passed the same 237 cases.
+All 53 seeded faults and 23 native bypasses were refused. In particular,
+fault46.log records failures for test_gc_history_3, 4 and 5 on all
+three paths. The original Core suite passed 887 with 19 ignored.
+Drift passed 16. The Content Wasm probe and all 26 example results
+matched. The isolated Core archive reproduced the production source
+without Rust. Changing one byte of the generated bridge then failed
+the build with `Core wire projection differs from current/wire.lsrk`.
+
 ### 1. Missing overlay call
 
 The previous audit built its expected set from the installed Rust

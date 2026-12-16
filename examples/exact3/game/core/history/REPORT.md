@@ -12,6 +12,17 @@ to a completely replaced file.
 | 2 partial | 2 | 1,645 |
 | 1 or 0 | 0 | 0 |
 
+## Second audit
+
+The review confirmed the complete example and the five partial rows.
+This pass pins every source binding independently, refreshes the wire
+provider, covers the swapped tag 3 arguments, streams diagnostic text
+across the u32 ABI and handles macOS SDK and stock test failures.
+The Rust comparison found and corrected a further difference in the
+backlog after a caught overflow. The native adapter now commits K's
+returned state before raising that error. See AUDIT-RESPONSE.md for
+each regression and the limits of host testing.
+
 ## Shared provider results
 
 The three requested rows gained coverage. None met the complete-file
@@ -34,39 +45,39 @@ See NOTES.md under “For the lead” for the requested interfaces.
 - The unchanged Update 6 run on 335a4d45 is archived in
   oracle/update6-baseline.json. The current Linux run used compiler
   3214567e and rustc 1.100.1. The default check rebuilt native64 and
-  wasm32 with Lean. Both targets have 687 approved and 369 residual
+  wasm32 with Lean. Both targets have 688 approved and 365 residual
   sites. See evidence.json for hashes and the exact pin.
-- 163 frozen observations, 45 private tests and 24 supplemental cases
+- 166 frozen observations, 47 private tests and 24 supplemental cases
   passed on optimized native, forced ASan/UBSan, Pilot and freestanding
-  Wasm. A second three-arm run passed all 232 using direct imports from
-  the lead modules. All 46 primary and 6 edge mutations failed named tests.
+  Wasm. A second three-arm run passed all 237 using direct imports from
+  the lead modules. All 47 primary and 6 edge mutations failed named tests.
 - The seeded differential checked one million inputs each for Identity
   read, Identity write, Signed float decoding, diagnostic formatting
   and twelve scalar codec entries. It also checked the exact refusal
-  text for each scalar type.
+  text for each scalar type. All four overflow and debug combinations
+  matched on 24 rows apiece. A 4 GiB PressLimit action produced
+  identical streams of 4,294,967,382 bytes.
   The production Wasm and native example each matched 26 Rust hashes.
   The release Wasm Content comparison invoked K and returned E0494.
-- The audit rejected 22 bypasses, covering each of the 21 source
+- The audit rejected 23 bypasses, covering each of the 22 source
   bindings and the example export. The actual suites used production
   bindings without the audit controls. Core passed 887 and ignored 19,
   including 24 passing edge cases and 14 passing poison cases. Drift
   passed 16 and ignored 0.
-- The prior 9d7587d8 Pilot sweep remains recorded for seven unchanged
-  implementation files with 1,505 trials and 13 explained survivors.
-  The unchanged retries and resources files retain 156 trials and 9
-  explained survivors on 3214567e. The new sweep covered only the
-  changed implementations, arguments.lsrk and dispatch.lsrk. Of 257
-  mutations, 237 were rejected and 20 have equivalent behavior
-  documented in mutation-survivors.tsv. None timed out.
-- The combined Core build joined 244 files. Lean approved 7,421 of
-  13,339 sites with 5,918 residual on both targets and Wasm exported
-  all 884 public functions. Rebuilding History from a tracked Core
+- The audit sweep ran on types.lsrk, control.lsrk and sim.lsrk. Of 818
+  mutations, 808 were rejected and 10 had equivalent behavior. None
+  timed out. See mutation-survivors.tsv and oracle/audit-sweep.json.
+  The other eight implementations retain their prior records in
+  research.md on 9d7587d8 and 3214567e.
+- The combined Core build joined 244 files. Lean approved 7,418 of
+  13,333 sites with 5,915 residual on both targets and Wasm exported
+  all 888 public functions. Rebuilding History from a tracked Core
   archive without a Rust tree or existing cache produced identical K.
   Repository checks passed, including 22 budget tests, issue formatting
   and the LLP reference scan.
 - The lead ledger with --groups --newlines accepted 166 unique rows.
   The six assigned paths match their newline counts and K source files.
-  The earlier Python 3.9 grammar probe ran on Linux. No Python 3.9
+  The Python 3.9 grammar probe ran on Linux. No Python 3.9
   interpreter or Mac was available here.
 
 The earlier nine paired batches of 128 empty Scenes had a median of 1,165,360 ns
@@ -320,3 +331,39 @@ The first Wasm replay failed certification after all 208 primary
 three-arm comparisons passed. Separate helpers for the presentation
 scan and checkpoint capture preserve the loop bodies. The updated
 Wasm replay build passed with 1,734 of 2,292 sites approved.
+
+## Second audit diagnostic history
+
+The reviewer observed two host failures before completing the suites
+with manual intervention. Neither machine-specific diagnostic was
+reproduced on Linux. The updated SDK selection and stock comparison
+logic passed simulated matching and mismatched host outcomes.
+
+```text
+unknown target arm64e.x1-macos
+Bun 1.4.2 is older than the pinned Bun 1.4.5
+```
+
+These regressions were observed locally before the fixes or with the
+reviewer's changes applied to the new checks.
+
+```text
+Pilot passed 208
+FAIL test_gc_history_3 Return(Bool(false))
+ValueError: sim.rs missing Counter({'gc_sim_confirm': 1}), unexpected Counter()
+identity Err(OverflowTrap), Signed Err(OverflowTrap), PressLimit Err(OverflowTrap)
+assertion left == right failed: paused false, n 1, b 18446744073709551615
+  left: Some(18446744073709551615)
+ right: Some(0)
+LSR0002 expected binding name; found `out`
+LSR1003 aliasing conflict on `buf`
+Unexpected survivors Counter
+```
+
+Unequal ticks now expose the operand swap. An omitted confirm
+substitution fails the pinned contract. The native length windows
+and streamed formatting resolve the three binding failures. K returns
+zero for the unpaused backlog after a checked overflow. The chunk
+test uses a different variable name and a helper that ends the
+exclusive loan before the read. The first types sweep exposed the
+unused wide operand boundary, now checked in oracle/chunks.lsrk.
