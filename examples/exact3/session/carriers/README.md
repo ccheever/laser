@@ -94,7 +94,7 @@ controls are described in [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md).
 
 The four implementation files total 607 lines, excluding the unchanged
 base text provider. Scaffolding includes 746 lines of Rust oracle code,
-770 of Rust adapter code, 399 of Python harness code, 586 of Python
+770 of Rust adapter code, 399 of Python harness code, 594 of Python
 adapter and probe code, 496 of K test helpers and 15 of JavaScript.
 Generated ABI bindings, frozen data, scripts and scaffolding earn no
 ported lines.

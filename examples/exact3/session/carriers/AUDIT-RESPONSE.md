@@ -98,3 +98,17 @@ carried.rs remains partial and carried_tests.rs replayed at rung 1.
 calls_tests.rs and captured_calls_tests.rs still need the resident
 actor and journal. calls_cli.rs still requires the CLI, engine and
 host filesystem fixtures. The group owns the only five coverage rows.
+
+## Supplemental runs
+
+An identity edit passed the channel Wasm stage. In separate copies the
+M6 and M13 edits compiled successfully, then failed saved_boundaries
+and trace_17 respectively with status 0 and value 0. See the directed
+batch for their three-arm checks.
+
+The first pipe resolver found two serde artifacts and stopped. Cargo
+built one for build scripts and one for the target. The updated resolver
+uses the session target's debug profile to disambiguate the libraries.
+The optimized supplemental rerun consumed the saved Cargo JSON stream
+from the unmodified private workspace. Both executables passed 8/8
+with debug assertions and overflow checks. See oracle/pipe-audit-opt.txt.
