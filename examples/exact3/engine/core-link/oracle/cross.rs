@@ -121,7 +121,7 @@ fn main() {
     );
     pair!("clip", probes::clip(empty), k::clip(empty));
     for (name, d) in [
-        ("table", D::Points(15.)),
+        ("dimension_store", D::Points(15.)),
         ("lower_dimension", D::Points(15.)),
         ("eval_font_ops", D::Points(15.)),
         ("axis", D::Viewport(ViewportUnit::ALL[0], 50.)),

@@ -135,7 +135,7 @@ def prepare(root,rust,work):
     math=math.replace('exact_core_layout::math::eval_font_ops(', 'crate::bridge::eval_font_ops(')
     start=math.index('        if usize::from(fixed)')
     math=math[:start]+'        crate::bridge::combine(self as u32,ops,fixed)'+math[math.index('\n    }',start):]
-    math=math[:math.index('pub(super) fn intern(')]+math[math.index('pub(crate) fn resolve_font('):]
+    math=math[:math.index('static TABLE:')]+math[math.index('pub(crate) fn resolve_font('):]
     for name in ('lower_viewport_unit','lower_dimension'):
         i=math.index('fn '+name+'(')
         a=math.rfind('\n',0,i)+1

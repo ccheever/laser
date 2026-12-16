@@ -352,17 +352,38 @@ def case(row):
         edits,answer=args
         a=array(lines,'edits',edits)
         check(f'cl_border_roles({a})',answer)
+    elif op=='stored':
+        keys,ids=args
+        array(lines,'keys',sum(keys,[]))
+        array(lines,'ids',ids)
+        original=[keys[ids.index(i)] for i in range(1,max(ids)+1)]
+        array(lines,'original',sum(original,[]))
+        lines += [f'var storage: FixedArray[u32, {max(ids)*5+2}]=fixed_new()',
+                  'var result: FixedArray[u32, 5]=fixed_new()',
+                  f'for j in 0..<{len(keys)}:',
+                  '\tlet key=keys.as_slice().tail(5*j).take(5)',
+                  '\tvar st: FixedArray[u32,3]=fixed_new()']
+        for put,seq in [('true',[1,5,0]),('false',[1,4,5,0])]:
+            if put=='false': lines.append('\tfor z in 0..<3: st[z]=0')
+            for status in seq:
+                lines.append(f'\tif cl_dimension_store(put: {put},id: ids[j],key:,same: false,edit store: storage.as_mut_slice(),edit state: st.as_mut_slice(),edit result: result.as_mut_slice())!={status}: return false')
+            lines.append('\tif st[2]!=ids[j]: return false')
+        lines.append('\tfor z in 0..<5:')
+        lines.append('\t\tif result[z]!=original[5*(ids[j]-1)+z]: return false')
+        check('storage[0]',max(ids))
     else: raise ValueError(op)
     return lines+['return true']
 
 def replay(root,only=None):
     tests=[]
     for line in (root/'oracle/vectors.jsonl').read_text().splitlines():
-        groups={'border.lsrk':['border'],'easing.lsrk':['easing'],'padding.lsrk':['padding'],'fetch_link.lsrk':['fetch_link'],'template_store.lsrk':['tracks'],'dimensions.lsrk':['dimension','table','font_eval'],'terminal.lsrk':['terminal'],'configure.lsrk':['configure'],'surface.lsrk':['surface'],'manifest.lsrk':['manifest','value_grant'],'targets.lsrk':['targets'],'collection.lsrk':['collection'],'queries.lsrk':['queries','grant'],'bodies.lsrk':['bodies'],'nodes.lsrk':['nodes'],'press.lsrk':['layers'],'scan.lsrk':['layers','command'],'product.lsrk':['product'],'cli.lsrk':['cli'],'math.lsrk':['math','combine'],'style.lsrk':['placement','returns'],'box_values.lsrk':['units','box_supports','box_lower'],'grid.lsrk':['tracks'],'predicates.lsrk':['images','features','tags'],'tier2.lsrk':['tier','dictionary'],
+        groups={'dimension_store.lsrk':['table'],'border.lsrk':['border'],'easing.lsrk':['easing'],'padding.lsrk':['padding'],'fetch_link.lsrk':['fetch_link'],'template_store.lsrk':['tracks'],'dimensions.lsrk':['dimension','table','font_eval'],'terminal.lsrk':['terminal'],'configure.lsrk':['configure'],'surface.lsrk':['surface'],'manifest.lsrk':['manifest','value_grant'],'targets.lsrk':['targets'],'collection.lsrk':['collection'],'queries.lsrk':['queries','grant'],'bodies.lsrk':['bodies'],'nodes.lsrk':['nodes'],'press.lsrk':['layers'],'scan.lsrk':['layers','command'],'product.lsrk':['product'],'cli.lsrk':['cli'],'math.lsrk':['math','combine'],'style.lsrk':['placement','returns'],'box_values.lsrk':['units','box_supports','box_lower'],'grid.lsrk':['tracks'],'predicates.lsrk':['images','features','tags'],'tier2.lsrk':['tier','dictionary'],
                 'fonts.lsrk':['features','font','tags'],'development.lsrk':['dev','dev_catalogue'],'links.lsrk':['layout'],'native.lsrk':['grant','clipboard','manifest'],'commands.lsrk':['command'],'paint_values.lsrk':['layers','blur']}
         if only in groups and json.loads(line)[0] not in groups[only]: continue
         row=json.loads(line)
-        variants=[] if only=='template_store.lsrk' else [row]
+        variants=[] if only in ('template_store.lsrk','dimension_store.lsrk') else [row]
+        if row[0]=='table' and only in (None,'dimension_store.lsrk'):
+            variants.append(['stored',*row[1:]])
         if row[0]=='tracks' and only in (None,'template_store.lsrk'):
             variants.append(['template',*row[1:]])
         for variant in variants:

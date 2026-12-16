@@ -18,6 +18,7 @@ impl Random {
     }
 }
 fn main() {
+    store_checks();
     border_checks(&mut Random(0x36981));
     easing_checks(&mut Random(0xaa3328));
     padding_checks(&mut Random(0x47113));
@@ -322,3 +323,73 @@ fn border_checks(random: &mut Random) {
     }
     println!("border_sequences={runs}");
 }
+
+fn store_checks() {
+    use dimension_rows::dimension_row;
+    use exact_kernel_style::style::{
+        Dimension as D, Edge, IntrinsicSize as I, Region, SegmentVar, ViewportUnit,
+    };
+    let mut dims = vec![
+        D::Auto,
+        D::Intrinsic(I::MinContent),
+        D::Intrinsic(I::MaxContent),
+        D::Intrinsic(I::FitContent),
+    ];
+    let values = [
+        0.,
+        -0.,
+        f32::INFINITY,
+        f32::NEG_INFINITY,
+        f32::NAN,
+        f32::from_bits(1),
+        1.25,
+    ];
+    for x in values {
+        dims.extend([D::Points(x), D::Percent(x)]);
+        for y in values {
+            dims.push(D::Calc(x, y));
+        }
+        for edge in Edge::ALL {
+            dims.push(D::Env(edge, x));
+            for r in Region::ALL {
+                dims.push(D::Region(r, edge, x));
+            }
+        }
+        for v in SegmentVar::ALL {
+            dims.push(D::Segment(v, 1, 255, x));
+        }
+        for u in ViewportUnit::ALL {
+            dims.push(D::Viewport(u, x));
+        }
+    }
+    let mut patch = exact_kernel_style::StyleProps::default();
+    for s in ["min(10px, 50%)", "max(10px, 50%)"] {
+        let id = exact_kernel_style::StyleId::Width;
+        patch
+            .set_dynamic(id, &exact_kernel_style::StyleValue::Text(s.into()))
+            .unwrap();
+        let exact_kernel_style::RowValue::Dimension(d) = patch.get(id) else {
+            panic!()
+        };
+        assert!(matches!(d, D::Compare(_)));
+        dims.push(d);
+    }
+    let mut n = 0;
+    for d in dims.iter().chain(dims.iter().rev()) {
+        let i = probes::intern_dimension(d.clone());
+        assert_eq!(i, k::intern_dimension(d.clone()));
+        let a = probes::math_dimension(i).unwrap();
+        let b = k::math_dimension(i).unwrap();
+        assert_eq!(dimension_row(&a), dimension_row(&b));
+        if matches!(a, D::Compare(_)) {
+            assert!(a == b);
+        }
+        n += 1;
+    }
+    for id in [0, u32::MAX] {
+        assert!(probes::math_dimension(id).is_none() && k::math_dimension(id).is_none());
+    }
+    println!("stored_dimensions={n}");
+}
+
+mod dimension_rows;

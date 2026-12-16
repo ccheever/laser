@@ -74,3 +74,4 @@ padding.lsrk
 easing.lsrk
 ./border_types.lsrk
 border.lsrk
+dimension_store.lsrk
