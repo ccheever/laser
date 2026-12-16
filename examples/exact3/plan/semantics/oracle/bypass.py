@@ -16,7 +16,12 @@ def check(tree, work, run):
     names=set(re.findall(r'(?:ffi|k)::(plan_\w+)',calls))
     operation_skips={'plan_semantics_lookup':(2,3,5,6,7,8,11),
                      'plan_semantics_source':(0,1,2),
-                     'plan_semantics_call':(0,1,2,3,4,6)}
+                     'plan_semantics_call':(0,1,2,3,4,6),
+                     'plan_semantics_component_call':(1,2,3,4,5),
+                     'plan_semantics_apply':(1,2,3,4),
+                     'plan_semantics_catalog':(0,1),
+                     'plan_semantics_data':(0,1)}
+    selectors={'plan_semantics_catalog':'u32::from(list)','plan_semantics_data':'u32::from(all)'}
     skips=set(names)
     edited=original
     for name in sorted(names):
@@ -29,10 +34,12 @@ def check(tree, work, run):
             for tag in operation_skips.get(name,()):
                 skip=f'{name}:{tag}'
                 skips.add(skip)
+                selector=selectors.get(name,'op')
+                answer='1' if name=='plan_semantics_component_call' and tag==1 else value
                 checks+=f'''
-    if op=={tag} && std::env::var("PLAN_OMIT").as_deref()==Ok("{skip}") {{
+    if {selector}=={tag} && std::env::var("PLAN_OMIT").as_deref()==Ok("{skip}") {{
         eprintln!("omitted {skip}");
-        return Ok({value});
+        return Ok({answer});
     }}'''
             return m[0]+checks+f'''
     if std::env::var("PLAN_OMIT").as_deref()==Ok("{name}") {{

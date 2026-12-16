@@ -263,6 +263,7 @@ def validation_tests(code):
     result['validation_sha256']=hashlib.sha256(vectors.encode()).hexdigest()
     replay('validation',code,vectors,[
         ('if site>=first:', 'if site>first:'),
+        ('if count>PLAN_NONE-first: return plan_semantics_full()', 'if false: return plan_semantics_full()'),
         ('stack.members.len>64','stack.members.len>=64'),
         (' and f.stretch_max==g.stretch_max',''),
         ('stacks>65536','stacks>65537'),
@@ -395,7 +396,9 @@ def main():
     result['wasm_arena']=2
     full()
     finish(work,result)
-    mutation_receipt(campaign.result())
+    # Only spend time on seeded mutations after the unmodified suites pass.
+    from receipts import seed
+    mutation_receipt(seed(work,run,result['compiler_pin']))
     assert result['compiler_sha256']==hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest()
     with (src/'coverage.csv').open() as file:
         coverage=list(csv.DictReader(file))
@@ -407,13 +410,8 @@ def main():
     result['mutations_rejected']=sum('edit' in x for x in result['rungs']['2'])
     result['ok']=True
 
-from concurrent.futures import ThreadPoolExecutor
-from receipts import seed
 try:
-    with ThreadPoolExecutor(max_workers=1) as executor:
-        if not sys.argv[1:]:
-            campaign=executor.submit(seed,work,run,result['compiler_pin'])
-        main()
+    main()
 finally:
     if not sys.argv[1:]:
         report=json.dumps(result,indent=2)+'\n'

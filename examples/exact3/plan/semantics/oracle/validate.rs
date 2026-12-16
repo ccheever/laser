@@ -152,6 +152,15 @@ fn first_region_cycle() {
     });
     assert!(matches!(p.validate_semantics(), Err(PlanError::SiteTooDeep { table: "regions", row: 0 })));
     vector(&p);
+    // Shift the same region past node zero and distinguish both arm errors.
+    let mut b = PlanBuilder::new(0, 0);
+    let root = b.node(0, None, None, 0, &[], &[], None);
+    p.nodes = b.plan().nodes.clone();
+    vector(&p);
+    p.regions[0].parent = Some(root);
+    vector(&p);
+    p.regions[0].arm = None;
+    vector(&p);
 }
 
 fn main() {

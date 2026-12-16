@@ -117,7 +117,9 @@ fn plan_pagination(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8],
 	var size=tables.at(PLAN_TABLE_RESOURCE_PAGES).rows
 	if size==0: return PLAN_NONE
 	var base: u32=0
-	while size>1:
+	// Each probe rounds size/2 up. Any nonempty u32 count reaches 1 in 32 steps.
+	for probe in 0..<32:
+		if size<2: break
 		let half=size/2
 		let mid=base+half
 		let p=plan_resource_pages_read(t: tables.at(PLAN_TABLE_RESOURCE_PAGES), cells:, data:, id: mid)
