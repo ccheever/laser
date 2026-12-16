@@ -316,3 +316,29 @@ tree also produced the joined native archive and Wasm module.
 The source SHA-256 was
 `8540933c7e64eb86dfdb1af97c0688cb3f56549ca1889d4811db7bda701f3d1d`,
 identical to the release benchmark and integrated check.
+
+## Current group evidence
+
+The [joined library run](evidence.json) on Linux x86-64 used Rust
+1.100.1, K 3214567e and base 007. Both targets approved 7,371 sites
+and kept 3,142 runtime checks. The group passed 118 tests in each
+of optimized native, ASan/UBSan, Pilot and Node Wasm. Stock and
+integrated examples matched all 5,241 records. The generated run
+compared 1,000,000 cases at seed ae11fad823763007, including the
+new term projection and typed StyleValue and WrongKind conversions.
+
+The new negative set rejected 127 of 127 edits. Test reports had
+complete entries and at least one failing test per fault. The
+instrumented example rejected all 40 binding skips. The unmodified
+style suite passed 153 tests and exercised 18 group bindings.
+The unmodified SVG suite passed 30 tests but exercised no group
+bindings. Stock and adapter counts matched with zero failures,
+ignored or filtered tests. All claims apply to these two files.
+
+[The additional dependent](dependent.json) passed all 279 tests
+both on the stock control and the integrated build with one test
+thread. Forma called ks_env_new, ks_env_session, ks_env_term,
+ks_style_env_parse and ks_style_env_reads_local_region. Replacing
+ks_env_new alone with the zero binding result caused 207 failures.
+This closes the dependent evidence gap left by the SVG suite.
+The earlier timing failure under parallel execution remains recorded.

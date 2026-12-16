@@ -50,17 +50,17 @@
     }
   },
   "rung1": {
-    "sha256": "43ae742d1d6be6cd24b1734afc2debcfe1016b25a47ce2cb2241a7c39d25c90c",
+    "sha256": "8540933c7e64eb86dfdb1af97c0688cb3f56549ca1889d4811db7bda701f3d1d",
     "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/environment-run/style.lsrk --lean --target=native64 --json",
       "$LASER build $CARGO_TARGET_DIR/environment-run/style.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/environment-run/abi --static-lib $CARGO_TARGET_DIR/environment-run/abi/libstyle.a --json"
     ],
     "native64": {
-      "approved": 7152,
-      "residual": 3067,
-      "functions": 1301,
-      "verified": 749
+      "approved": 7371,
+      "residual": 3142,
+      "functions": 1354,
+      "verified": 784
     }
   },
   "rung2": {
@@ -81,6 +81,7 @@
       "$LASER test $CARGO_TARGET_DIR/environment-run/env_browser_control.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/environment-run/env_readers_control.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/environment-run/env_resolve_control.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/environment-run/env_typed_control.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_segment_index.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_segment_count.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_unlinked.lsrk --json",
@@ -189,16 +190,34 @@
       "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_font_presence.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_font_metadata.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_font_name.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_font_capacity.lsrk --json"
+      "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_font_capacity.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_snap_reserve.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_snap_detached.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_snap_slot.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_measure_term.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_measure_refusal.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_measure_coordinates.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_reader_repeat.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_reader_minimum.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_reader_maximum.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_reader_parts.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_reader_typed.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_typed_row.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_typed_error.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_typed_number.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_typed_enabled.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_typed_root.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_typed_screen.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_typed_length.lsrk --json"
     ],
-    "passed": 104,
+    "passed": 118,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
     "generated": "compared 1000000 seed ae11fad823763007",
-    "tests": 104,
+    "tests": 118,
     "refused": [
       "segment_index",
       "segment_count",
@@ -308,7 +327,25 @@
       "font_presence",
       "font_metadata",
       "font_name",
-      "font_capacity"
+      "font_capacity",
+      "snap_reserve",
+      "snap_detached",
+      "snap_slot",
+      "measure_term",
+      "measure_refusal",
+      "measure_coordinates",
+      "reader_repeat",
+      "reader_minimum",
+      "reader_maximum",
+      "reader_parts",
+      "reader_typed",
+      "typed_row",
+      "typed_error",
+      "typed_number",
+      "typed_enabled",
+      "typed_root",
+      "typed_screen",
+      "typed_length"
     ]
   },
   "rung3": {
@@ -329,9 +366,10 @@
     },
     "suite_bindings": {
       "exact-kernel-style": [
-        "ks_cells_comparison",
+        "ks_cells_basis",
+        "ks_cells_convert",
+        "ks_cells_evaluate",
         "ks_cells_reason",
-        "ks_cells_request",
         "ks_env_label",
         "ks_env_measure",
         "ks_env_named",
@@ -340,7 +378,7 @@
         "ks_env_read",
         "ks_env_replace",
         "ks_env_session",
-        "ks_style_cells_of",
+        "ks_env_term",
         "ks_style_cells_parse",
         "ks_style_cells_space",
         "ks_style_env_parse",
@@ -354,15 +392,23 @@
       "exact-svg-file": 30
     },
     "skipped_calls": {
-      "ks_cells_comparison": {
+      "ks_cells_basis": {
+        "exit": 101,
+        "output_changed": true
+      },
+      "ks_cells_convert": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_cells_evaluate": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_cells_gap_env": {
         "exit": 0,
         "output_changed": true
       },
       "ks_cells_reason": {
-        "exit": 101,
-        "output_changed": true
-      },
-      "ks_cells_request": {
         "exit": 101,
         "output_changed": true
       },
@@ -383,6 +429,14 @@
         "output_changed": true
       },
       "ks_env_diagnostic": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_env_grid_inputs": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_env_grid_slot": {
         "exit": 0,
         "output_changed": true
       },
@@ -410,11 +464,11 @@
         "exit": 0,
         "output_changed": true
       },
-      "ks_env_read": {
-        "exit": 0,
+      "ks_env_publish": {
+        "exit": 101,
         "output_changed": true
       },
-      "ks_env_readers": {
+      "ks_env_read": {
         "exit": 0,
         "output_changed": true
       },
@@ -422,7 +476,7 @@
         "exit": 101,
         "output_changed": true
       },
-      "ks_env_segment": {
+      "ks_env_scan": {
         "exit": 0,
         "output_changed": true
       },
@@ -431,6 +485,10 @@
         "output_changed": true
       },
       "ks_env_session": {
+        "exit": 101,
+        "output_changed": true
+      },
+      "ks_env_term": {
         "exit": 101,
         "output_changed": true
       },
@@ -459,14 +517,6 @@
         "output_changed": true
       },
       "ks_style_cells_border": {
-        "exit": 0,
-        "output_changed": true
-      },
-      "ks_style_cells_gap": {
-        "exit": 0,
-        "output_changed": true
-      },
-      "ks_style_cells_of": {
         "exit": 0,
         "output_changed": true
       },
@@ -511,14 +561,15 @@
       "rustc -O --edition=2021 --crate-name laser_style --crate-type rlib $CARGO_TARGET_DIR/environment-run/abi/style.rs -Lnative=$CARGO_TARGET_DIR/environment-run/abi -lstatic=style --out-dir $CARGO_TARGET_DIR/environment-run/abi"
     ],
     "wasm32": {
-      "approved": 7152,
-      "residual": 3067,
-      "functions": 1301,
-      "verified": 749
+      "approved": 7371,
+      "residual": 3142,
+      "functions": 1354,
+      "verified": 784
     },
     "tests": [
       "laser_test_ks_env_transaction",
       "laser_test_ks_env_invalid_snapshot",
+      "laser_test_ks_env_grid_publication",
       "laser_test_ks_snap_0",
       "laser_test_ks_snap_60",
       "laser_test_ks_snap_120",
@@ -534,12 +585,24 @@
       "laser_test_ks_snap_720",
       "laser_test_ks_snap_780",
       "laser_test_ks_snap_840",
+      "laser_test_ks_typed_bounds",
+      "laser_test_ks_typed_screen",
+      "laser_test_ks_typed_0",
+      "laser_test_ks_typed_80",
+      "laser_test_ks_typed_160",
+      "laser_test_ks_typed_240",
+      "laser_test_ks_typed_320",
+      "laser_test_ks_typed_400",
+      "laser_test_ks_typed_480",
       "laser_test_ks_env_measure_bounds",
+      "laser_test_ks_env_term_projection",
       "laser_test_ks_resolve_0",
       "laser_test_ks_resolve_32",
       "laser_test_ks_resolve_64",
       "laser_test_ks_resolve_96",
       "laser_test_ks_env_rows",
+      "laser_test_ks_env_grid_inputs",
+      "laser_test_ks_env_scan",
       "laser_test_ks_readers_0",
       "laser_test_ks_readers_8",
       "laser_test_ks_readers_16",
@@ -567,6 +630,7 @@
       "laser_test_ks_browser_220",
       "laser_test_ks_browser_240",
       "laser_test_ks_env_session",
+      "laser_test_ks_session_initialization",
       "laser_test_ks_labels",
       "laser_test_ks_environment_short",
       "laser_test_ks_ec_bounds",
