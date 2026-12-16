@@ -53,3 +53,43 @@ shared/binding.lsrk	22	1	2	refused	-
 shared/binding.lsrk	22	1	0	refused	-
 shared/binding.lsrk	24	false	true	refused	-
 shared/binding.lsrk	25	true	false	refused	-
+shared/callbacks.lsrk	17	event==0	false	refused	-
+shared/callbacks.lsrk	17	event==0	true	refused	-
+shared/callbacks.lsrk	17	==	!=	refused	-
+shared/callbacks.lsrk	22	<	<=	refused	-
+shared/callbacks.lsrk	27	true	false	refused	-
+shared/callbacks.lsrk	30	true	false	refused	-
+shared/callbacks.lsrk	34	==	!=	refused	-
+shared/callbacks.lsrk	34	1	0	refused	-
+shared/callbacks.lsrk	35	==	!=	refused	-
+shared/callbacks.lsrk	35	false	true	refused	-
+shared/callbacks.lsrk	35	calls.pending==0	true	refused	-
+shared/callbacks.lsrk	35	calls.pending==0	false	refused	-
+shared/callbacks.lsrk	35	0	1	refused	-
+shared/callbacks.lsrk	37	true	false	refused	-
+shared/callbacks.lsrk	43	calls.until==0	false	refused	-
+shared/callbacks.lsrk	43	calls.until==0	true	refused	-
+shared/callbacks.lsrk	43	==	!=	refused	-
+shared/callbacks.lsrk	43	0	1	refused	-
+shared/callbacks.lsrk	45	+	-	refused	-
+shared/callbacks.lsrk	45	1	2	refused	-
+shared/callbacks.lsrk	46	before==0	false	refused	-
+shared/callbacks.lsrk	46	before==0	true	refused	-
+shared/callbacks.lsrk	46	==	!=	refused	-
+shared/callbacks.lsrk	52	prior.until==0 or prior.next!=0 or list.last==0	true	refused	-
+shared/callbacks.lsrk	52	==	!=	refused	-
+shared/callbacks.lsrk	52	or	and	refused	-
+shared/callbacks.lsrk	52	==	!=	refused	-
+shared/callbacks.lsrk	52	or	and	refused	-
+shared/callbacks.lsrk	52	false	true	refused	-
+shared/callbacks.lsrk	52	prior.until==0 or prior.next!=0 or list.last==0	false	refused	-
+shared/callbacks.lsrk	52	!=	==	refused	-
+shared/callbacks.lsrk	54	true	false	refused	-
+shared/callbacks.lsrk	58	paused or (force and scheduled)	false	refused	-
+shared/callbacks.lsrk	58	and	or	refused	-
+shared/callbacks.lsrk	58	paused or (force and scheduled)	true	refused	-
+shared/callbacks.lsrk	58	or	and	refused	-
+shared/callbacks.lsrk	62	<=	<	refused	-
+shared/callbacks.lsrk	65	has and accept(tick:,end:)	true	refused	-
+shared/callbacks.lsrk	65	and	or	refused	-
+shared/callbacks.lsrk	65	has and accept(tick:,end:)	false	refused	-

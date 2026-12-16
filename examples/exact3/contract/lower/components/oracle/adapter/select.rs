@@ -1,10 +1,10 @@
-            let mut book=Occurrences::default();
-            let mut sites=Vec::new();
-            for &i in all {
-                let (_,span,key)=contexts[i as usize];
-                sites.extend([book.span(span),key,body[pair_ids[i as usize] as usize]]);
+            let mut raw_sites=Vec::new();
+            for &i in all{
+                let pair=pair_ids[i as usize];
+                raw_sites.extend([pair,contexts[i as usize].2,body[pair as usize]]);
             }
-            for (word,id) in sites.iter_mut().step_by(3).zip(book.resolve(false).0){*word=id;}
+            let mut sites=vec![0;raw_sites.len()];
+            assert_eq!(cl_ffi::ffi::cl_components_places(0,id as u32,&raw_sites,&mut vec![0;4*all.len()],&mut sites).unwrap(),0);
             let flags=u32::from(allow_frames)+2*u32::from(expanded.unexpanded.contains(name))+4*u32::from(has_a11y_tmpl);
             let mut result=vec![0;all.len()+1];
             assert_eq!(cl_ffi::ffi::cl_components_select(&sites,flags,&mut result).unwrap(),0);

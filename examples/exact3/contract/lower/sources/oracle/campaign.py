@@ -31,13 +31,14 @@ def check(rows, stems, exact=True):
     counts=Counter(r['result'] for r in rows)
     return dict(files=len(files),seeded=len(rows),refused=counts['refused'],equivalent=counts['SURVIVED'])
 
-def sample(fresh=None):
+def sample(fresh):
     rows=read_rows(src/'oracle/kmutate.tsv')
-    if fresh is not None:
-        actual=read_rows(fresh)
-        # Elapsed seconds depend on the machine. Seeds and outcomes must match.
+    if fresh:
+        # Keep the original result for unchanged files. Compare every seed
+        # and outcome for the changed files, excluding only elapsed time.
         def outcomes(items):
             return Counter((key(r),r['class'],r['result'],r['source']) for r in items)
-        assert outcomes(actual)==outcomes(rows), 'kmutate results differ from the committed sample'
-        rows=actual
+        for stem,path in fresh.items():
+            previous=[r for r in rows if r['file']==stem+'.lsrk']
+            assert outcomes(read_rows(path))==outcomes(previous), f'kmutate drift for {stem}'
     return check(rows,parts)

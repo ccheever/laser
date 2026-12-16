@@ -144,6 +144,57 @@ fn ks_svg_check_shape(m: u32,s,w: Slice[u8]) -> bool:
 		else if want!=rows[k]: return false
 	return true
 
+fn ks_sv_replay_read(mode: u32,present: bool,w: Slice[u8]) -> u64:
+	facets fuel
+	let width=ks_svg_test_float(w:,i: 3)
+	let height=ks_svg_test_float(w:,i: 4)
+	var v=ks_dimension_new()
+	v.tag=w.read_u32_le(0)
+	v.aBits=w.read_u32_le(4)
+	v.bBits=w.read_u32_le(8)
+	let op=ks_svg_view(mode:,stage: 0,present:,width:,height:,basis: 71.0,fraction: 0.25,value: v,answer: 0)
+	if (op>>32)!=2: return op
+	v.tag=w.read_u32_le(20)
+	v.aBits=w.read_u32_le(24)
+	return ks_svg_view(mode:,stage: 1,present:,width:,height:,basis: 71.0,fraction: 0.25,value: v,answer: 0)
+
+fn ks_sv_replay(m: u32,s,t,w: Slice[u8]) -> bool:
+	facets fuel
+	let a=w.read_u32_le(0)
+	if m==14:
+		let code=ks_svg_attribute_kind(a)
+		if code!=w.read_u32_le(4): return false
+		if code==3: return s.len==17 and s.eq_at(0,b"left center right")
+		if code==5: return s.len==17 and s.eq_at(0,b"top center bottom")
+		return s.len==0
+	if m==15: return f32_to_bits(ks_svg_prop(present: a!=0,s:,basis: 53.0))==w.read_u32_le(4)
+	if m==16:
+		if t.len!=KS_SVG_LENGTH_DIAGNOSTIC.len or not t.eq_at(0,KS_SVG_LENGTH_DIAGNOSTIC): return false
+		return f32_to_bits(ks_svg_unit(s))==a and w.read_u32_le(4)==KS_SVG_LENGTH_ORIGIN
+	if m!=17: return false
+	for i in 0..<4:
+		let reply=ks_sv_replay_read(mode: i,present: true,w:)
+		if (reply>>32)!=1 or as_u32(reply)!=w.read_u32_le(28+4*i): return false
+	let reply=ks_sv_replay_read(mode: 4,present: true,w:)
+	if (reply>>32)!=as_u64(w.read_u32_le(44)) or as_u32(reply)!=w.read_u32_le(48): return false
+	return ks_sv_replay_read(mode: 3,present: false,w:)==(0x100000000|as_u64(w.read_u32_le(52)))
+
+@export_abi
+fn test_ks_svg_projection() -> bool:
+	for i in 0..<2:
+		let d=ks_svg_to_dimension(percent: i==1,bits: 0x80000000)
+		if d.tag!=2+i or d.aBits!=0x80000000: return false
+	if ks_svg_prop(present: false,s: b"7px",basis: 20.0)!=0.0: return false
+	var v=ks_dimension_new()
+	v.tag=9
+	if ks_svg_view(mode: 2,stage: 0,present: true,width: 2.0,height: 2.0,basis: 1.0,fraction: 0.0,value: v,answer: 0)!=0x240000000: return false
+	if ks_svg_view(mode: 3,stage: 1,present: true,width: 2.0,height: 2.0,basis: 1.0,fraction: 0.0,value: v,answer: 0)!=0x33f800000: return false
+	if ks_svg_view(mode: 4,stage: 2,present: true,width: 2.0,height: 2.0,basis: 1.0,fraction: 0.0,value: v,answer: 91)!=0x10000005b: return false
+	if ks_svg_view(mode: 5,stage: 0,present: true,width: 2.0,height: 2.0,basis: 1.0,fraction: 0.0,value: v,answer: 0)!=0x400000000: return false
+	if ks_svg_view(mode: 0,stage: 3,present: true,width: 2.0,height: 2.0,basis: 1.0,fraction: 0.0,value: v,answer: 0)!=0x400000000: return false
+	v.tag=10
+	return ks_svg_view(mode: 0,stage: 0,present: true,width: 2.0,height: 2.0,basis: 1.0,fraction: 0.0,value: v,answer: 0)==0x400000000
+
 fn ks_replay_svg(data: Slice[u8]) -> bool:
 	facets fuel
 	var i: u32=0
@@ -156,7 +207,9 @@ fn ks_replay_svg(data: Slice[u8]) -> bool:
 		let body=data.tail(i+20)
 		let s=body.take(a)
 		let w=body.tail(a+b+c).take(d)
-		if m<7 or m==13:
+		if m>=14:
+			if not ks_sv_replay(m:,s:,t: body.tail(a).take(b),w:): return false
+		else if m<7 or m==13:
 			if not ks_svg_check_text(m:,s:,t: body.tail(a).take(b),r: body.tail(a+b).take(c),w:): return false
 		else if not ks_svg_check_shape(m:,s:,w:): return false
 		i+=20+a+b+c+d

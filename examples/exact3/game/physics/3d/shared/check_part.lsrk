@@ -1,0 +1,74 @@
+from "part.lsrk" import P3PartRow, p3_part_create, p3_part_index, p3_part_find, p3_part_store, p3_part_select
+
+pub fn test_part_domain() -> bool:
+	facets fuel
+	for k in 0..<5:
+		let a=p3_part_create(key: 3, kind: k, ordinal: 0)
+		if a.key!=3 or a.kind!=k or a.ordinal!=0: return false
+		let idx=p3_part_index(part: a, clusters: 0)
+		if (k==0 or k==4)!=(idx==0xffffffff): return false
+		if k>0 and k<4 and idx!=0: return false
+		let b=p3_part_create(key: 1, kind: k, ordinal: 1)
+		let next=p3_part_index(part: b, clusters: 2)
+		if k==4 and next!=1: return false
+		if k!=4 and next!=0xffffffff: return false
+	return true
+
+pub fn test_part_selection() -> bool:
+	var p=p3_part_create(key: 0xffffffffffffffff, kind: 4, ordinal: 0)
+	if not p3_part_select(edit part: p, ordinal: 0xfffffffe, clusters: 0xffffffff): return false
+	if p3_part_index(part: p, clusters: 0xffffffff)!=0xfffffffe: return false
+	if p3_part_select(edit part: p, ordinal: 0xffffffff, clusters: 0xffffffff): return false
+	if p3_part_select(edit part: p, ordinal: 4294967296, clusters: 1): return false
+	if p3_part_select(edit part: p, ordinal: 0xffffffffffffffff, clusters: 2): return false
+	return p.key==0xffffffffffffffff and p.kind==4 and p.ordinal==0xfffffffe
+
+pub fn test_part_slots() -> bool:
+	facets fuel
+	var rows: Arena[P3PartRow]=arena_new(0)
+	var small: Arena[P3PartRow]=arena_new(1)
+	var p=p3_part_create(key: 11, kind: 4, ordinal: 1)
+	if p3_part_store(edit rows: small, part: p, clusters: 2): return false
+	if p3_part_store(edit rows:, part: p, clusters: 1): return false
+	if not p3_part_store(edit rows:, part: p, clusters: 2): return false
+	p.ordinal=0
+	if not p3_part_store(edit rows:, part: p, clusters: 2): return false
+	p.key=4294967307
+	if not p3_part_store(edit rows:, part: p, clusters: 2): return false
+	p.kind=3
+	if not p3_part_store(edit rows:, part: p, clusters: 0): return false
+	if p3_part_find(rows:, key: 11, ordinal: 1)!=0: return false
+	if p3_part_find(rows:, key: 11, ordinal: 0)!=1: return false
+	if p3_part_find(rows:, key: p.key, ordinal: 0)!=2: return false
+	if p3_part_find(rows:, key: p.key, ordinal: 1)!=3: return false
+	let last=rows.at(2)
+	return last.kind==3 and rows.len==3 and small.len==0
+
+@export_abi
+pub fn p3_replay() -> u32:
+	facets fuel
+	if not test_part_domain(): return 1
+	if not test_part_selection(): return 2
+	if not test_part_slots(): return 3
+	return 0
+
+@export_abi
+pub fn p3_guard_part(kind: u32) -> u32:
+	return p3_part_create(key: 1, kind:, ordinal: 0).kind
+
+@export_abi
+pub fn p3_guard_index(kind: u32) -> u32:
+	return p3_part_index(part: P3PartRow(key: 0, kind:, ordinal: 0), clusters: 2)
+
+@export_abi
+pub fn p3_guard_part_store(kind: u32) -> u32:
+	facets fuel
+	var rows: Arena[P3PartRow]=arena_new(0)
+	if p3_part_store(edit rows:, part: P3PartRow(key: 0, kind:, ordinal: 0), clusters: 2): return 1
+	return 0
+
+@export_abi
+pub fn p3_guard_select(kind: u32) -> u32:
+	var p=P3PartRow(key: 0, kind:, ordinal: 0)
+	if p3_part_select(edit part: p, ordinal: 1, clusters: 2): return 1
+	return 0

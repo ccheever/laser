@@ -1,7 +1,7 @@
 {
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rungs": {
     "1": [
@@ -12,38 +12,50 @@
       {
         "command": "$LASER build v.lsrk --release --lean --static-lib libv.a --emit-abi abi",
         "exit": 0,
-        "approved": 119,
-        "residual": 43
+        "approved": 120,
+        "residual": 42
       },
       {
         "command": "$LASER build guides_k.lsrk --release --lean --static-lib libguides.a --emit-abi guidesabi",
         "exit": 0,
-        "approved": 242,
-        "residual": 121
+        "approved": 243,
+        "residual": 120
       },
       {
         "command": "$LASER build docs_tests.lsrk --release --lean --static-lib libdocs_tests.a",
         "exit": 0,
-        "approved": 320,
-        "residual": 126
+        "approved": 321,
+        "residual": 125
       },
       {
         "command": "$LASER build catalogue.lsrk --release --lean --static-lib libcatalogue.a --emit-abi catabi",
         "exit": 0,
-        "approved": 795,
-        "residual": 418
+        "approved": 796,
+        "residual": 416
       },
       {
         "command": "$LASER build tryout.lsrk --release --lean --static-lib libtryout.a --emit-abi tryabi",
         "exit": 0,
-        "approved": 2113,
-        "residual": 1081
+        "approved": 2114,
+        "residual": 1079
       },
       {
         "command": "$LASER build tryout.lsrk --release --lean --target=wasm32 --wasm-export laser_cli_vocab_run -o vocab.wasm",
         "exit": 0,
-        "approved": 2113,
-        "residual": 1081
+        "approved": 2114,
+        "residual": 1079
+      },
+      {
+        "command": "$LASER build turn/compile.lsrk --release --lean --static-lib turn/libturn.a --emit-abi turn/abi",
+        "exit": 0,
+        "approved": 57,
+        "residual": 41
+      },
+      {
+        "command": "$LASER build turn/compile.lsrk --release --lean --target=wasm32 --wasm-export laser_cli_v_compile_turn -o turn/call.wasm",
+        "exit": 0,
+        "approved": 57,
+        "residual": 41
       }
     ],
     "2": [
@@ -379,6 +391,78 @@
         "command": "./private_bypass stock",
         "exit": 8,
         "refused": true
+      },
+      {
+        "command": "rustc --edition=2021 -O turn/turns.rs -L turn -lstatic=turn -o turn/reference",
+        "exit": 0
+      },
+      {
+        "command": "./turn/reference",
+        "exit": 0
+      },
+      {
+        "command": "./turn/reference emit",
+        "exit": 0
+      },
+      {
+        "command": "node $GROUP/oracle/turns.js turn/call.wasm turn/wasm.txt",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test turn/docs.lsrk",
+        "exit": 0,
+        "passed": 1,
+        "tests": 1
+      },
+      {
+        "command": "$LASER test turn/entries.lsrk",
+        "exit": 0,
+        "passed": 1,
+        "tests": 1
+      },
+      {
+        "command": "$LASER test turn/vocab.lsrk",
+        "exit": 0,
+        "passed": 1,
+        "tests": 1
+      },
+      {
+        "command": "$LASER test turn/replay.lsrk",
+        "exit": 0,
+        "passed": 125,
+        "tests": 125
+      },
+      {
+        "command": "$LASER test turn/fault.lsrk",
+        "exit": 1,
+        "passed": 51,
+        "tests": 125,
+        "refused": true
+      },
+      {
+        "command": "$LASER test turn/fault.lsrk",
+        "exit": 1,
+        "passed": 62,
+        "tests": 125,
+        "refused": true
+      },
+      {
+        "command": "$LASER test turn/fault.lsrk",
+        "exit": 1,
+        "passed": 62,
+        "tests": 125,
+        "refused": true
+      },
+      {
+        "command": "$LASER test turn/fault.lsrk",
+        "exit": 1,
+        "passed": 74,
+        "tests": 125,
+        "refused": true
+      },
+      {
+        "command": "kmutate $CARGO_TARGET_DIR/vocabulary/turn/mutation/compile.lsrk --root $CARGO_TARGET_DIR/vocabulary/turn/mutation --max 1 --out $CARGO_TARGET_DIR/vocabulary/mutations/compile.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat compile.lsrk cases.txt > check_turn.lsrk && \"$LASER\" test check_turn.lsrk'",
+        "exit": 0
       }
     ],
     "3": [
@@ -537,12 +621,12 @@
           "functions::tests::a_call_cell_names_each_call_once": "ok",
           "functions::tests::a_signature_brackets_its_optional_tail": "ok",
           "vocab::card::tests::every_function_every_part_every_step_and_the_operations_are_on_it": "ok",
+          "vocab::card::tests::every_how_to_snippet_compiles_parses_or_names_real_flags": "ok",
           "vocab::card::tests::every_tag_attribute_and_event_the_card_names_is_real": "ok",
           "vocab::card::tests::the_card_holds_its_size": "ok",
           "vocab::card::tests::the_cards_example_compiles_with_no_diagnostic": "ok",
           "vocab::card::tests::the_names_the_card_says_are_absent_say_what_to_write": "ok",
-          "vocab::card::tests::the_roles_the_how_to_names_are_colour_roles": "ok",
-          "vocab::card::tests::every_how_to_snippet_compiles_parses_or_names_real_flags": "ok"
+          "vocab::card::tests::the_roles_the_how_to_names_are_colour_roles": "ok"
         },
         "selected_command": "it vocab:: docs:: --test-threads=2",
         "selected": {
@@ -1235,7 +1319,7 @@
         "captured": 307,
         "same_inputs": true,
         "exit": 101,
-        "output": "error: test failed, to rerun pass `-p contract --test compile_cost`\nfatal runtime error: stack overflow, aborting\nerror: test failed, to rerun pass `-p contract --test it`\nerror: test failed, to rerun pass `-p contract --test llp1248_wave1`\nerror: test failed, to rerun pass `-p contract --test pages`\nerror: test failed, to rerun pass `-p contract --test ported`\nerror: test failed, to rerun pass `-p contract --test vnext`\n---- vocab::a_hyphenated_name_no_built_in_has_says_so_before_the_module_note stdout ----\nthread 'vocab::a_hyphenated_name_no_built_in_has_says_so_before_the_module_note' (1032917875) panicked at contract/cli/tests/it/vocab.rs:572:5:\n---- vocab::contextual_attributes_are_refused_elsewhere stdout ----\nthread 'vocab::contextual_attributes_are_refused_elsewhere' (1032920685) panicked at contract/cli/tests/it/vocab.rs:531:5:\nassertion `left == right` failed: every CONTEXTUAL entry needs a case\n---- vocab::entries::diagnostics_and_recipes_name_no_retired_exact_mjs_tooling stdout ----\nthread 'vocab::entries::diagnostics_and_recipes_name_no_retired_exact_mjs_tooling' (1032920983) panicked at contract/cli/tests/it/vocab/entries.rs:173:13:\n---- vocab::every_concepts_code_compiles_and_its_names_are_its_own stdout ----\nthread 'vocab::every_concepts_code_compiles_and_its_names_are_its_own' (1032921862) panicked at contract/cli/tests/it/vocab.rs:1147:5:\n---- vocab::no_name_prints_the_card_and_all_prints_every_table stdout ----\nthread 'vocab::no_name_prints_the_card_and_all_prints_every_table' (1032925857) panicked at contract/cli/tests/it/vocab.rs:868:9:\n---- vocab::the_grammars_words_each_answer_in_under_a_kilobyte stdout ----\nthread 'vocab::the_grammars_words_each_answer_in_under_a_kilobyte' (1032927099) panicked at contract/cli/tests/it/vocab.rs:1048:9:\ntest result: FAILED. 55 passed; 6 failed; 0 ignored; 0 measured; 1867 filtered out; finished in 18.81s"
+        "output": "error: test failed, to rerun pass `-p contract --test compile_cost`\nfatal runtime error: stack overflow, aborting\nerror: test failed, to rerun pass `-p contract --test it`\nerror: test failed, to rerun pass `-p contract --test llp1248_wave1`\nerror: test failed, to rerun pass `-p contract --test pages`\nerror: test failed, to rerun pass `-p contract --test ported`\nerror: test failed, to rerun pass `-p contract --test vnext`\n---- vocab::a_hyphenated_name_no_built_in_has_says_so_before_the_module_note stdout ----\nthread 'vocab::a_hyphenated_name_no_built_in_has_says_so_before_the_module_note' (1039976251) panicked at contract/cli/tests/it/vocab.rs:572:5:\n---- vocab::contextual_attributes_are_refused_elsewhere stdout ----\nthread 'vocab::contextual_attributes_are_refused_elsewhere' (1039981401) panicked at contract/cli/tests/it/vocab.rs:531:5:\nassertion `left == right` failed: every CONTEXTUAL entry needs a case\n---- vocab::entries::diagnostics_and_recipes_name_no_retired_exact_mjs_tooling stdout ----\nthread 'vocab::entries::diagnostics_and_recipes_name_no_retired_exact_mjs_tooling' (1039981786) panicked at contract/cli/tests/it/vocab/entries.rs:173:13:\n---- vocab::every_concepts_code_compiles_and_its_names_are_its_own stdout ----\nthread 'vocab::every_concepts_code_compiles_and_its_names_are_its_own' (1039984215) panicked at contract/cli/tests/it/vocab.rs:1147:5:\n---- vocab::no_name_prints_the_card_and_all_prints_every_table stdout ----\nthread 'vocab::no_name_prints_the_card_and_all_prints_every_table' (1039990334) panicked at contract/cli/tests/it/vocab.rs:868:9:\n---- vocab::the_grammars_words_each_answer_in_under_a_kilobyte stdout ----\nthread 'vocab::the_grammars_words_each_answer_in_under_a_kilobyte' (1039993962) panicked at contract/cli/tests/it/vocab.rs:1048:9:\ntest result: FAILED. 55 passed; 6 failed; 0 ignored; 0 measured; 1867 filtered out; finished in 27.27s"
       },
       {
         "phase": "adapter",
@@ -2090,7 +2174,7 @@
         "captured": 307,
         "same_inputs": true,
         "exit": 101,
-        "output": "error: test failed, to rerun pass `-p contract --test compile_cost`\nfatal runtime error: stack overflow, aborting\nerror: test failed, to rerun pass `-p contract --test it`\nerror: test failed, to rerun pass `-p contract --test llp1248_wave1`\nerror: test failed, to rerun pass `-p contract --test pages`\nerror: test failed, to rerun pass `-p contract --test ported`\nerror: test failed, to rerun pass `-p contract --test vnext`\n---- vocab::a_hyphenated_name_no_built_in_has_says_so_before_the_module_note stdout ----\nthread 'vocab::a_hyphenated_name_no_built_in_has_says_so_before_the_module_note' (1033470830) panicked at contract/cli/tests/it/vocab.rs:572:5:\n---- vocab::contextual_attributes_are_refused_elsewhere stdout ----\nthread 'vocab::contextual_attributes_are_refused_elsewhere' (1033471407) panicked at contract/cli/tests/it/vocab.rs:531:5:\nassertion `left == right` failed: every CONTEXTUAL entry needs a case\n---- vocab::entries::diagnostics_and_recipes_name_no_retired_exact_mjs_tooling stdout ----\nthread 'vocab::entries::diagnostics_and_recipes_name_no_retired_exact_mjs_tooling' (1033471602) panicked at contract/cli/tests/it/vocab/entries.rs:173:13:\n---- vocab::every_concepts_code_compiles_and_its_names_are_its_own stdout ----\nthread 'vocab::every_concepts_code_compiles_and_its_names_are_its_own' (1033472444) panicked at contract/cli/tests/it/vocab.rs:1147:5:\n---- vocab::no_name_prints_the_card_and_all_prints_every_table stdout ----\nthread 'vocab::no_name_prints_the_card_and_all_prints_every_table' (1033474873) panicked at contract/cli/tests/it/vocab.rs:868:9:\n---- vocab::the_grammars_words_each_answer_in_under_a_kilobyte stdout ----\nthread 'vocab::the_grammars_words_each_answer_in_under_a_kilobyte' (1033476427) panicked at contract/cli/tests/it/vocab.rs:1048:9:\ntest result: FAILED. 55 passed; 6 failed; 0 ignored; 0 measured; 1867 filtered out; finished in 7.43s"
+        "output": "error: test failed, to rerun pass `-p contract --test compile_cost`\nfatal runtime error: stack overflow, aborting\nerror: test failed, to rerun pass `-p contract --test it`\nerror: test failed, to rerun pass `-p contract --test llp1248_wave1`\nerror: test failed, to rerun pass `-p contract --test pages`\nerror: test failed, to rerun pass `-p contract --test ported`\nerror: test failed, to rerun pass `-p contract --test vnext`\n---- vocab::a_hyphenated_name_no_built_in_has_says_so_before_the_module_note stdout ----\nthread 'vocab::a_hyphenated_name_no_built_in_has_says_so_before_the_module_note' (1040506225) panicked at contract/cli/tests/it/vocab.rs:572:5:\n---- vocab::contextual_attributes_are_refused_elsewhere stdout ----\nthread 'vocab::contextual_attributes_are_refused_elsewhere' (1040506633) panicked at contract/cli/tests/it/vocab.rs:531:5:\nassertion `left == right` failed: every CONTEXTUAL entry needs a case\n---- vocab::entries::diagnostics_and_recipes_name_no_retired_exact_mjs_tooling stdout ----\nthread 'vocab::entries::diagnostics_and_recipes_name_no_retired_exact_mjs_tooling' (1040506721) panicked at contract/cli/tests/it/vocab/entries.rs:173:13:\n---- vocab::every_concepts_code_compiles_and_its_names_are_its_own stdout ----\nthread 'vocab::every_concepts_code_compiles_and_its_names_are_its_own' (1040507356) panicked at contract/cli/tests/it/vocab.rs:1147:5:\n---- vocab::no_name_prints_the_card_and_all_prints_every_table stdout ----\nthread 'vocab::no_name_prints_the_card_and_all_prints_every_table' (1040509193) panicked at contract/cli/tests/it/vocab.rs:868:9:\n---- vocab::the_grammars_words_each_answer_in_under_a_kilobyte stdout ----\nthread 'vocab::the_grammars_words_each_answer_in_under_a_kilobyte' (1040509873) panicked at contract/cli/tests/it/vocab.rs:1048:9:\ntest result: FAILED. 55 passed; 6 failed; 0 ignored; 0 measured; 1867 filtered out; finished in 4.96s"
       }
     ]
   },
@@ -2114,6 +2198,39 @@
   "generated": "generated 1000000 per reader, 12 readers, plus 128 invalid single bytes each",
   "wasm_commands": 3233,
   "private_bypasses": 15,
+  "compiler_seams": {
+    "shared.lsrk": "8f8f470bcff8fdbed84dec0801b2ec381302103cbd64a635e6379e95f350e9d6",
+    "shared/diagnostics.lsrk": "2449940aaaaf9a14f59c9bfbc93c0f00b2157954c99db0bc85a17f4790a48a77",
+    "shared/compile_call.lsrk": "a5facfdb5328c3140d3df91c2d4aa83315d50f8ac405ec28d17a2047b38f637f"
+  },
+  "generated_turns": 1000000,
+  "wasm_turns": 96,
+  "retained_mutations": {
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "commit": "f0c6eadae862cf0faa56c9da4fc9b1cf40aac2a4",
+    "modules": [
+      "bytes",
+      "frames",
+      "writer",
+      "guides",
+      "recipes",
+      "concepts",
+      "roster",
+      "functions",
+      "carddata",
+      "card",
+      "catalog",
+      "styles",
+      "elements",
+      "entries",
+      "listing",
+      "hints",
+      "lookup",
+      "vocab",
+      "projections",
+      "views"
+    ]
+  },
   "kmutate": [
     {
       "file": "bytes.lsrk",
@@ -2314,10 +2431,601 @@
       "result": "refused",
       "seconds": "15",
       "source": "else if kind==2:"
+    },
+    {
+      "file": "compile.lsrk",
+      "line": "59",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "11",
+      "source": "if dst.len<9: return -1"
     }
   ],
-  "seeded_faults": 19,
-  "kmutate_command": "python3 oracle/mutate.py (kmutate --max 1 on each K file)",
+  "seeded_faults": 23,
+  "kmutate_command": "./check.sh mutate (kmutate --max 1 on changed local implementations)",
+  "compiler_calls": {
+    "cases": {
+      "docs::content_design_readout_has_no_width_ceiling_warning": [
+        {
+          "kind": "warned",
+          "stages": [
+            10,
+            11,
+            0
+          ],
+          "errors": 0,
+          "warnings": 0,
+          "count": 1
+        }
+      ],
+      "docs::every_contract_example_in_the_guides_compiles_and_every_test_parses": [
+        {
+          "kind": "source_all",
+          "stages": [
+            11,
+            0
+          ],
+          "errors": 0,
+          "warnings": 0,
+          "count": 48
+        },
+        {
+          "kind": "warned",
+          "stages": [
+            10,
+            11,
+            0
+          ],
+          "errors": 0,
+          "warnings": 0,
+          "count": 37
+        },
+        {
+          "kind": "warned",
+          "stages": [
+            10,
+            11,
+            0
+          ],
+          "errors": 0,
+          "warnings": 4,
+          "count": 1
+        },
+        {
+          "kind": "warned",
+          "stages": [
+            10,
+            11,
+            0
+          ],
+          "errors": 0,
+          "warnings": 2,
+          "count": 5
+        },
+        {
+          "kind": "warned",
+          "stages": [
+            10,
+            11,
+            0
+          ],
+          "errors": 0,
+          "warnings": 3,
+          "count": 1
+        },
+        {
+          "kind": "warned",
+          "stages": [
+            10,
+            11,
+            0
+          ],
+          "errors": 0,
+          "warnings": 1,
+          "count": 4
+        }
+      ],
+      "docs::every_pattern_compiles_with_expected_diagnostics": [
+        {
+          "kind": "path_all",
+          "stages": [
+            10,
+            11,
+            0
+          ],
+          "errors": 0,
+          "warnings": 0,
+          "count": 7
+        },
+        {
+          "kind": "warned",
+          "stages": [
+            10,
+            11,
+            0
+          ],
+          "errors": 0,
+          "warnings": 0,
+          "count": 3
+        },
+        {
+          "kind": "warned",
+          "stages": [
+            10,
+            11,
+            0
+          ],
+          "errors": 0,
+          "warnings": 6,
+          "count": 1
+        },
+        {
+          "kind": "warned",
+          "stages": [
+            10,
+            11,
+            0
+          ],
+          "errors": 0,
+          "warnings": 5,
+          "count": 1
+        },
+        {
+          "kind": "warned",
+          "stages": [
+            10,
+            11,
+            0
+          ],
+          "errors": 0,
+          "warnings": 8,
+          "count": 1
+        },
+        {
+          "kind": "warned",
+          "stages": [
+            10,
+            11,
+            0
+          ],
+          "errors": 0,
+          "warnings": 7,
+          "count": 1
+        }
+      ],
+      "docs::every_split_app_in_the_guides_compiles_assembled": [
+        {
+          "kind": "source_all",
+          "stages": [
+            11,
+            0
+          ],
+          "errors": 0,
+          "warnings": 0,
+          "count": 1
+        }
+      ],
+      "docs::the_long_list_recipe_appends_pages_and_stops_at_the_last": [
+        {
+          "kind": "text",
+          "stages": [
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            0
+          ],
+          "errors": 0,
+          "warnings": 0,
+          "count": 1
+        }
+      ],
+      "docs::the_paging_columns_recipe_ignores_leave_and_loads_until_the_last_page": [
+        {
+          "kind": "text",
+          "stages": [
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            0
+          ],
+          "errors": 0,
+          "warnings": 0,
+          "count": 1
+        }
+      ],
+      "vocab::an_empty_symbol_name_is_no_symbol": [
+        {
+          "kind": "text",
+          "stages": [
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            0
+          ],
+          "errors": 0,
+          "warnings": 0,
+          "count": 2
+        }
+      ],
+      "vocab::an_iframe_takes_a_frame_name": [
+        {
+          "kind": "text",
+          "stages": [
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            0
+          ],
+          "errors": 0,
+          "warnings": 0,
+          "count": 1
+        },
+        {
+          "kind": "text",
+          "stages": [
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            1
+          ],
+          "errors": 1,
+          "warnings": 0,
+          "count": 4
+        }
+      ],
+      "vocab::entries::compiler_attributes_answer_in_text_json_and_listings": [
+        {
+          "kind": "text",
+          "stages": [
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            0
+          ],
+          "errors": 0,
+          "warnings": 0,
+          "count": 2
+        }
+      ],
+      "vocab::entries::headings_answer_in_text_json_and_listings": [
+        {
+          "kind": "text",
+          "stages": [
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            0
+          ],
+          "errors": 0,
+          "warnings": 0,
+          "count": 6
+        },
+        {
+          "kind": "text",
+          "stages": [
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            1
+          ],
+          "errors": 1,
+          "warnings": 0,
+          "count": 3
+        },
+        {
+          "kind": "text",
+          "stages": [
+            12,
+            1
+          ],
+          "errors": 1,
+          "warnings": 0,
+          "count": 1
+        }
+      ],
+      "vocab::entries::listed_keywords_compile_and_refused_ones_are_named": [
+        {
+          "kind": "text",
+          "stages": [
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            0
+          ],
+          "errors": 0,
+          "warnings": 0,
+          "count": 18
+        },
+        {
+          "kind": "text",
+          "stages": [
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            1
+          ],
+          "errors": 1,
+          "warnings": 0,
+          "count": 6
+        }
+      ],
+      "vocab::every_concepts_code_compiles_and_its_names_are_its_own": [
+        {
+          "kind": "source_all",
+          "stages": [
+            11,
+            0
+          ],
+          "errors": 0,
+          "warnings": 0,
+          "count": 33
+        },
+        {
+          "kind": "source_all",
+          "stages": [
+            11,
+            1
+          ],
+          "errors": 1,
+          "warnings": 0,
+          "count": 1
+        }
+      ],
+      "vocab::every_content_part_ends_with_one_working_call": [
+        {
+          "kind": "warned",
+          "stages": [
+            10,
+            11,
+            0
+          ],
+          "errors": 0,
+          "warnings": 0,
+          "count": 9
+        }
+      ],
+      "vocab::every_function_has_rows_and_every_written_example_holds": [
+        {
+          "kind": "text",
+          "stages": [
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            0
+          ],
+          "errors": 0,
+          "warnings": 0,
+          "count": 1
+        }
+      ],
+      "vocab::symbol_lists_the_roles": [
+        {
+          "kind": "text",
+          "stages": [
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            1
+          ],
+          "errors": 1,
+          "warnings": 0,
+          "count": 2
+        }
+      ]
+    },
+    "supplemental": [
+      {
+        "kind": "text",
+        "stages": [
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          1
+        ],
+        "errors": 1,
+        "warnings": 0,
+        "count": 49
+      },
+      {
+        "kind": "path_all",
+        "stages": [
+          10,
+          1
+        ],
+        "errors": 1,
+        "warnings": 0,
+        "count": 1
+      },
+      {
+        "kind": "path_all",
+        "stages": [
+          10,
+          11,
+          0
+        ],
+        "errors": 0,
+        "warnings": 0,
+        "count": 1
+      },
+      {
+        "kind": "source_all",
+        "stages": [
+          11,
+          0
+        ],
+        "errors": 0,
+        "warnings": 0,
+        "count": 1
+      },
+      {
+        "kind": "warned",
+        "stages": [
+          10,
+          11,
+          0
+        ],
+        "errors": 0,
+        "warnings": 0,
+        "count": 1
+      },
+      {
+        "kind": "source_all",
+        "stages": [
+          11,
+          1
+        ],
+        "errors": 1,
+        "warnings": 0,
+        "count": 1
+      },
+      {
+        "kind": "warned",
+        "stages": [
+          10,
+          11,
+          1
+        ],
+        "errors": 1,
+        "warnings": 0,
+        "count": 1
+      }
+    ],
+    "supplemental_command": [
+      "cargo",
+      "test",
+      "--offline",
+      "--locked",
+      "-p",
+      "contract",
+      "--test",
+      "vocabulary_turn_inputs",
+      "--",
+      "--test-threads=1"
+    ],
+    "faults": [
+      {
+        "test": "vocab::entries::headings_answer_in_text_json_and_listings",
+        "fault": "id",
+        "exit": 101,
+        "refused": "mixed diagnostic leases"
+      },
+      {
+        "test": "vocab::entries::compiler_attributes_answer_in_text_json_and_listings",
+        "fault": "stock",
+        "exit": 101,
+        "refused": "missing K compile turn"
+      },
+      {
+        "test": "vocab::entries::listed_keywords_compile_and_refused_ones_are_named",
+        "fault": "skip",
+        "exit": 101,
+        "refused": "missing K compile turn"
+      },
+      {
+        "test": "docs::every_pattern_compiles_with_expected_diagnostics",
+        "fault": "id",
+        "exit": 101,
+        "refused": "mixed diagnostic leases"
+      },
+      {
+        "test": "docs::content_design_readout_has_no_width_ceiling_warning",
+        "fault": "stock",
+        "exit": 101,
+        "refused": "missing K compile turn"
+      },
+      {
+        "test": "docs::every_split_app_in_the_guides_compiles_assembled",
+        "fault": "skip",
+        "exit": 101,
+        "refused": "missing K compile turn"
+      },
+      {
+        "test": "vocab::an_iframe_takes_a_frame_name",
+        "fault": "id",
+        "exit": 101,
+        "refused": "mixed diagnostic leases"
+      },
+      {
+        "test": "vocab::every_content_part_ends_with_one_working_call",
+        "fault": "skip",
+        "exit": 101,
+        "refused": "missing K compile turn"
+      },
+      {
+        "test": "vocab::an_empty_symbol_name_is_no_symbol",
+        "fault": "stock",
+        "exit": 101,
+        "refused": "missing K compile turn"
+      }
+    ]
+  },
   "same_case_inputs": true,
   "integration_delta": {
     "adapter_only": [],

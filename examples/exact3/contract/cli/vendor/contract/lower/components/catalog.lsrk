@@ -1,0 +1,141 @@
+from "types.lsrk" import ClRange
+
+// Stable order of fixed-width keys and UTF-8 names. The merge works
+// entirely on ordinals. Equal members retain their input order.
+fn cl_components_interval(ends: Slice[u32], i: u32) -> ClRange:
+  facets no_gc, fuel
+  requires i<ends.len
+  var a: u32=0
+  if i!=0: a=ends[i-1]
+  return ClRange(start: a,length: ends[i]-a)
+
+fn cl_components_bytes_before(pool: Slice[u8], keys: Slice[u32], a,b: u32) -> bool:
+  facets no_gc, fuel
+  let x=cl_components_interval(ends: keys,i: a)
+  let y=cl_components_interval(ends: keys,i: b)
+  return base_compare(a: pool.tail(x.start).take(x.length),b: pool.tail(y.start).take(y.length))<0
+
+fn cl_components_word_before(pool: Slice[u8], keys: Slice[u32], a,b: u32) -> bool:
+  facets no_gc, fuel
+  return keys[a]<keys[b]
+
+fn cl_components_edge_before(pool: Slice[u8], keys: Slice[u32], a,b: u32) -> bool:
+  facets no_gc, fuel
+  return keys[3*a]<keys[3*b]
+
+fn cl_components_order(pool: Slice[u8], keys: Slice[u32], n: u32, edit order: Slice[u32], before: fn(pool: Slice[u8], keys: Slice[u32], a: u32,b: u32) -> bool) -> bool:
+  facets no_gc, fuel
+  requires order.len>=n and keys.len>=n
+  var tmp: Arena[u32]=arena_new(0)
+  for i in 0..<n:
+    order[i]=i
+    if not tmp.push(0): return false
+  var width: u32=1
+  while width<n:
+    let pairs=(n-1)/width/2+1
+    for block in 0..<pairs:
+      let lo=block*width*2
+      var mid=n
+      if width<n-lo: mid=lo+width
+      var end=n
+      if width<n-mid: end=mid+width
+      var a=lo
+      var b=mid
+      for i in lo..<end:
+        if b<end and (a==mid or before(pool:,keys:,a: order[b],b: order[a])):
+          tmp[i]=order[b]
+          b+=1
+        else:
+          tmp[i]=order[a]
+          a+=1
+    for i in 0..<n: order[i]=tmp.at(i)
+    if width>=n-width: break
+    width+=width
+  return true
+
+// Counted byte keys can include zeroes. The caller lends original
+// spellings or serialized span coordinates. Only this table assigns IDs.
+// The second half of dst is the representative occurrence of each ID.
+@export_abi
+pub fn cl_components_catalog(pool: Slice[u8], ends: Slice[u32], lexical: bool, edit dst: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let n=ends.len
+  if n>dst.len/2: return CL_NONE
+  var last: u32=0
+  var order: Arena[u32]=arena_new(0)
+  for i in 0..<n:
+    if ends[i]<last or ends[i]>pool.len: return CL_NONE
+    last=ends[i]
+
+  if last!=pool.len: return CL_NONE
+  if not cl_components_order(pool:, keys: ends, n:, edit order: dst,before: cl_components_bytes_before): return CL_NONE
+  for i in 0..<n:
+    if not order.push(dst[i]): return CL_NONE
+  var ranks: Arena[u32]=arena_new(0)
+  for i in 0..<n:
+    let id=order.at(i)
+    if i==0 or cl_components_bytes_before(pool:,keys: ends,a: order.at(i-1),b: id):
+      if not ranks.push(CL_NONE): return CL_NONE
+      dst[n+ranks.len-1]=id
+    dst[id]=ranks.len-1
+  if not lexical:
+    var next: u32=0
+    for i in 0..<n:
+      let rank=dst[i]
+      if ranks.at(rank)==CL_NONE:
+        ranks[rank]=next
+        dst[n+next]=i
+        next+=1
+      dst[i]=ranks.at(rank)
+  return ranks.len
+
+// Write effects from both the action and its local callees become
+// one strictly increasing set of slot IDs before builder publication.
+@export_abi
+pub fn cl_components_writes(values: Slice[u32], edit dst: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if dst.len<values.len: return CL_NONE
+  if not cl_components_order(pool: b"",keys: values,n: values.len,edit order: dst,before: cl_components_word_before): return CL_NONE
+  var n: u32=0
+  for i in 0..<values.len:
+    let v=values[dst[i]]
+    if n!=0 and dst[n-1]==v: continue
+    dst[n]=v
+    n+=1
+  return n
+
+// Bind and order raw expression occurrences after the producer has
+// enumerated them in syntax order. Keep every binder range attached.
+@export_abi
+pub fn cl_components_ordered(defs, refs: Slice[u32], edit order: Slice[u32], edit rows: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if defs.len%2!=0 or refs.len%3!=0: return 5
+  if rows.len<refs.len or order.len<refs.len/3: return 2
+  var start: u32=0
+  for i in 0..<defs.len/2:
+    let end=defs[i*2+1]
+    if end<start or end>refs.len/3: return 5
+    let block=refs.tail(start*3).take((end-start)*3)
+    if not cl_components_order(pool: b"",keys: block,n: end-start,edit order: order.tail_mut(start),before: cl_components_edge_before): return 2
+    for j in start..<end:
+      let p=(start+order[j])*3
+      for k in 0..<3: rows[j*3+k]=refs[p+k]
+    start=end
+  if start!=refs.len/3: return 5
+  return 0
+
+// Source ordinals start at one. Declarations use the last duplicate,
+// local state effects use the first. Zero means there is no such key.
+@export_abi
+pub fn cl_components_link(ids: Slice[u32], split: u32, first: bool, edit index: Slice[u32], edit dst: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if split>ids.len: return 5
+  if dst.len<ids.len-split: return 2
+  for i in 0..<index.len: index[i]=0
+  for i in 0..<ids.len:
+    let key=ids[i]
+    if key>=index.len: return 5
+    if i<split:
+      if not first or index[key]==0: index[key]=i+1
+    else: dst[i-split]=index[key]
+  return 0

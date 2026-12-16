@@ -11,6 +11,9 @@ from isolated import isolate, assemble, suite
 
 
 def run(name):
+    if name=="clock_rows":
+        from contracts import clock_contracts
+        clock_contracts()
     entry=suite((name,None))
     oracle=Path("oracle")
     if entry=="velocity":

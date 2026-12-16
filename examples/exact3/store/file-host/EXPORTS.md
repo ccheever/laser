@@ -1,0 +1,60 @@
+# Stable file-host K interfaces
+
+Import named declarations from their defining modules. Stage the listed
+siblings with the unchanged `types.lsrk` at the crate root. See
+`oracle/links.py` for the copy rule. An arena is borrowed only inside one
+K invocation. For an owner kept across host requests, retain its returned
+record and the initialized bytes it indexes. A false result preserves the
+owner unless specified otherwise. Never reconstruct state from file names.
+
+## Directory sessions
+
+* `shared/name_session.lsrk` exports `NameSession`, `names_open`,
+  `names_find`, `names_insert` and `names_publish`. A session binds a
+  directory token to one `FhNames` control and one `NameJournal`. The
+  lookup miss is the current arena length. Insert rejects duplicate tokens.
+  Publish checks both the token and a previously latched stop.
+* `shared/name_journal.lsrk` exports `NameJournal`, `NameRow`,
+  `name_journal`, `name_row`, `name_held`, `name_removed` and
+  `name_barrier`. Keep rows in removal order. Row bounds select the raw
+  Unix path from the session's byte loan. Four outstanding names are
+  allowed normally, five under the fifth-unlink seed. The journal counts
+  other syncs separately from syncs made by retirement.
+* `shared/name_ops.lsrk` exports `NameJob`, `name_next`, `name_event`.
+  A new job starts at op zero. Use the kind and effect tags documented
+  there. Assign the returned op to the frame before resuming. Supply
+  one successful completion per call. On I/O refusal discard only the
+  frame. On op 1 grow the loan to `required` and preserve its prefix.
+  An external directory sync is reported only after it succeeds.
+
+Import nested records directly, including `FhNames` from `types.lsrk`.
+The executable bridge in `handles/directory.lsrk` sets the next operation
+and compares paths by Unix components. Its Rust driver keeps the returned
+ABI data opaque between calls. The remaining native directory code has
+not yet adopted the entire session table.
+
+## Shared modules by adoption priority
+
+The modules below provide the listed operations. For a type imported from
+`types.lsrk`, use that same declaration at every call site. Tokens for the
+API, web, faults and other providers are opaque to file-host. A miss in a
+numbered map returns u32::MAX as an index. File numbers themselves can
+use the full u32 range. Keep the companion arena with its owner.
+
+### native::Volume
+
+[`shared/volume_owner.lsrk`](shared/volume_owner.lsrk) exports `VolumeSession`, `volume_blank`, `volume_find`, `volume_register`, `volume_begin`, `volume_end`, `volume_anchor`.
+
+Use volume_blank and volume_register for Volume::blank and the session table. Pair volume_begin and volume_end around a call. Publish the root and head indices with volume_anchor after the last required barrier.
+
+### Lease
+
+[`shared/lease_owner.lsrk`](shared/lease_owner.lsrk) exports `LeaseState`, `lease_start`, `lease_advance`, `lease_find`.
+
+Use lease_start and lease_advance for the selector and symlink probes, blocking or nonblocking acquisition and Drop. A held lease releases its lock before closing its file.
+
+### Names.failed and stopped
+
+[`shared/failure_text.lsrk`](shared/failure_text.lsrk) exports `FailureText`, `failure_empty`, `failure_save`, `failure_reset`.
+
+Use failure_save for Names::fail with the two save bits from fh_names_state. Keep separate byte loans for the first error and the stop message. Only failure_reset clears the call error.

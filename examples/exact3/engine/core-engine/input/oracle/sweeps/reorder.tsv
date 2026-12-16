@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-reorder.lsrk	6	1	not found or (before and not has_before)	true	refused	1	if not found or (before and not has_before): return 4
-reorder.lsrk	8	1	unchanged	false	refused	1	if unchanged: return 4
-reorder.lsrk	15	1	and	or	refused	3	return revision!=0 and revision<=held and present and expected==actual and not disabled and not inert
-reorder.lsrk	15	1	!=	==	refused	2	return revision!=0 and revision<=held and present and expected==actual and not disabled and not inert
-reorder.lsrk	19	1	and	or	refused	3	return present and not hidden and not disabled and not inert
-reorder.lsrk	19	1	not	(removed)	refused	3	return present and not hidden and not disabled and not inert
-reorder.lsrk	24	1	from_id.len==to_id.len and from_id.eq_at(0,to_id)	false	refused	1	if from_id.len==to_id.len and from_id.eq_at(0,to_id): return 1
-reorder.lsrk	24	1	and	or	refused	1	if from_id.len==to_id.len and from_id.eq_at(0,to_id): return 1
-reorder.lsrk	24	1	from_id.len==to_id.len and from_id.eq_at(0,to_id)	true	refused	1	if from_id.len==to_id.len and from_id.eq_at(0,to_id): return 1
-reorder.lsrk	35	1	found!=0	true	refused	2	if found!=0: return 0
-reorder.lsrk	61	1	!=	==	refused	4	if rows.len%12!=0 or work.len/4<n or dst.len/30<n: return 4294967295
-reorder.lsrk	61	1	or	and	refused	4	if rows.len%12!=0 or work.len/4<n or dst.len/30<n: return 4294967295
-reorder.lsrk	61	1	<	<=	refused	2	if rows.len%12!=0 or work.len/4<n or dst.len/30<n: return 4294967295
-reorder.lsrk	64	1	rows[at]>as_u64(n)	true	refused	1	if rows[at]>as_u64(n): return 4294967295
-reorder.lsrk	67	1	<	<=	refused	1	for i in 0..<n:
-reorder.lsrk	70	1	==	!=	refused	3	if name==0 or (rows[at+1]&2)==0: continue
-reorder.lsrk	70	1	name==0 or (rows[at+1]&2)==0	true	refused	3	if name==0 or (rows[at+1]&2)==0: continue
-reorder.lsrk	74	1	<	<=	refused	1	for depth in 0..<n:
-reorder.lsrk	75	1	p==0	false	refused	3	if p==0: break
-reorder.lsrk	75	1	==	!=	refused	2	if p==0: break
-reorder.lsrk	79	1	(flags&12)!=0	false	refused	3	if (flags&12)!=0: disabled=1
-reorder.lsrk	80	1	!=	==	refused	3	if item==0 and rows[r+6]!=0 and (flags&2)!=0: item=as_u32(rows[r+2])
-reorder.lsrk	80	1	and	or	refused	3	if item==0 and rows[r+6]!=0 and (flags&2)!=0: item=as_u32(rows[r+2])
-reorder.lsrk	80	1	==	!=	refused	2	if item==0 and rows[r+6]!=0 and (flags&2)!=0: item=as_u32(rows[r+2])
-reorder.lsrk	81	1	j!=i and (flags&1)!=0 and rows[r+3]==name	true	refused	3	if j!=i and (flags&1)!=0 and rows[r+3]==name:
-reorder.lsrk	81	1	!=	==	refused	2	if j!=i and (flags&1)!=0 and rows[r+3]==name:
-reorder.lsrk	82	1	item!=0 and (flags&2)!=0	true	refused	3	if item!=0 and (flags&2)!=0:
-reorder.lsrk	93	1	rows[at+4]==0 and work[i*4]==0	true	refused	4	if rows[at+4]==0 and work[i*4]==0: continue
-reorder.lsrk	93	1	==	!=	refused	3	if rows[at+4]==0 and work[i*4]==0: continue
-reorder.lsrk	93	1	==	!=	refused	3	if rows[at+4]==0 and work[i*4]==0: continue
-reorder.lsrk	97	1	==	!=	refused	3	if total==0:
-reorder.lsrk	100	1	<	<=	refused	1	for i in 0..<n:
-reorder.lsrk	102	1	==	!=	refused	3	if rows[at+6]==0 or rows[at]==0 or (rows[at+1]&2)==0: continue
-reorder.lsrk	102	1	or	and	refused	3	if rows[at+6]==0 or rows[at]==0 or (rows[at+1]&2)==0: continue
-reorder.lsrk	104	1	work[parent*4]!=2	true	refused	3	if work[parent*4]!=2: continue
-reorder.lsrk	108	1	value>1	true	refused	3	if value>1: logical=as_u32(value-1)
-reorder.lsrk	108	1	>	>=	SURVIVED	2	if value>1: logical=as_u32(value-1)
-reorder.lsrk	110	1	<	<=	refused	1	for i in 0..<n:
-reorder.lsrk	112	1	p==0	false	refused	4	if p==0: continue
-reorder.lsrk	112	1	p==0	true	refused	2	if p==0: continue
+reorder.lsrk	8	1	or	and	refused	1	if not found or (before and not has_before): return 4
+reorder.lsrk	12	1	duplicate	true	refused	1	if duplicate: return 4
+reorder.lsrk	17	1	and	or	refused	3	return revision!=0 and revision<=held and present and expected==actual and not disabled and not inert
+reorder.lsrk	21	1	and	or	refused	3	return present and not hidden and not disabled and not inert
+reorder.lsrk	21	1	and	or	refused	3	return present and not hidden and not disabled and not inert
+reorder.lsrk	36	1	candidates[i]!=15	true	refused	1	if candidates[i]!=15: continue
+reorder.lsrk	67	1	or	and	refused	4	if rows.len%12!=0 or work.len/4<n or dst.len/30<n: return 4294967295
+reorder.lsrk	67	1	rows.len%12!=0 or work.len/4<n or dst.len/30<n	true	refused	3	if rows.len%12!=0 or work.len/4<n or dst.len/30<n: return 4294967295
+reorder.lsrk	67	1	rows.len%12!=0 or work.len/4<n or dst.len/30<n	false	refused	4	if rows.len%12!=0 or work.len/4<n or dst.len/30<n: return 4294967295
+reorder.lsrk	76	1	name==0 or (rows[at+1]&2)==0	true	refused	3	if name==0 or (rows[at+1]&2)==0: continue
+reorder.lsrk	86	1	!=	==	refused	4	if item==0 and rows[r+6]!=0 and (flags&2)!=0: item=as_u32(rows[r+2])
+reorder.lsrk	86	1	and	or	refused	5	if item==0 and rows[r+6]!=0 and (flags&2)!=0: item=as_u32(rows[r+2])
+reorder.lsrk	86	1	!=	==	refused	4	if item==0 and rows[r+6]!=0 and (flags&2)!=0: item=as_u32(rows[r+2])
+reorder.lsrk	87	1	!=	==	refused	5	if j!=i and (flags&1)!=0 and ce_input_name_match(names:,ends:,a:as_u32(rows[r+3]),b:as_u32(name)):
+reorder.lsrk	88	1	!=	==	refused	4	if item!=0 and (flags&2)!=0:
+reorder.lsrk	98	1	(rows[at+1]&3)!=3 or rows[at+3]==0	true	refused	4	if (rows[at+1]&3)!=3 or rows[at+3]==0: continue
+reorder.lsrk	99	1	and	or	refused	5	if rows[at+4]==0 and work[i*4]==0: continue
+reorder.lsrk	103	1	total==0	false	refused	4	if total==0:
+reorder.lsrk	108	1	==	!=	refused	4	if rows[at+6]==0 or rows[at]==0 or (rows[at+1]&2)==0: continue
+reorder.lsrk	108	1	==	!=	refused	4	if rows[at+6]==0 or rows[at]==0 or (rows[at+1]&2)==0: continue
+reorder.lsrk	110	1	work[parent*4]!=2	false	refused	4	if work[parent*4]!=2: continue
+reorder.lsrk	116	1	<	<=	refused	0	for i in 0..<n:
+reorder.lsrk	118	1	p==0	false	refused	4	if p==0: continue
+reorder.lsrk	129	1	>=	>	refused	5	if slot>=65536: return false
+reorder.lsrk	129	1	slot>=65536	true	refused	4	if slot>=65536: return false
+reorder.lsrk	133	1	true	false	refused	4	return true
+reorder.lsrk	145	1	<	<=	refused	5	if ends[i]<start or ends[i]>names.len: return false
+reorder.lsrk	147	1	==	!=	refused	5	return start==names.len
+reorder.lsrk	150	1	handle<2	false	refused	5	if handle<2: return 0
+reorder.lsrk	157	1	a==0 or b==0 or a>ends.len or b>ends.len	false	refused	5	if a==0 or b==0 or a>ends.len or b>ends.len: return false
+reorder.lsrk	157	1	or	and	refused	5	if a==0 or b==0 or a>ends.len or b>ends.len: return false
+reorder.lsrk	157	1	or	and	refused	5	if a==0 or b==0 or a>ends.len or b>ends.len: return false
+reorder.lsrk	161	1	==	!=	refused	4	return n==ends[b-1]-right and names.eq_at(left,names.tail(right).take(n))
+reorder.lsrk	176	1	j==0	true	refused	4	if j==0: rows[at+11]=as_u64(n)
+reorder.lsrk	178	1	==	!=	refused	4	if n==0: continue
+reorder.lsrk	185	1	a==0 or a>ends.len or b>ends.len	true	refused	4	if a==0 or a>ends.len or b>ends.len: return 4294967295
+reorder.lsrk	190	1	h==0	true	refused	4	if h==0: break
+reorder.lsrk	190	1	h==0	false	refused	4	if h==0: break
+reorder.lsrk	193	1	start>end or end>names.len	false	refused	4	if start>end or end>names.len: return 4294967295
+reorder.lsrk	208	1	==	!=	refused	4	if name.len==want.len and name.eq_at(0,want): flags=flags|2

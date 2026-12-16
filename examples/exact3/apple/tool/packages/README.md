@@ -83,6 +83,8 @@ an offline Cargo cache. Leave SDKROOT unset for Cargo and Swift.
   vectors in a private copy of Exact3, compares them byte for byte,
   runs three native arms and Wasm, rejects the hand-seeded faults,
   and runs the linked tests. See evidence.json for commands and counts.
+  Set AT_PACKAGE_SERIAL=1 to finish mutation checks before the host
+  build if other compiles are sharing the machine.
 * `./check.sh replay` runs only native replay. `./check.sh verify`
   includes Wasm and hand-seeded faults without Cargo.
 * `./oracle/sweep.sh reuse sdk` samples four mutations per named
@@ -98,12 +100,33 @@ an offline Cargo cache. Leave SDKROOT unset for Cargo and Swift.
   test that targets PID 1. Both preserve the exit code in separate
   evidence files. If the scratch device catalogue is missing,
   `./oracle/device.sh` builds the 50 offline archive recipes before
-  rerunning the device check. `./check.sh extended device-direct`
-  runs the same test binary in the catalogue publisher's environment.
+  running the same test executable from the publisher's shell.
+  `./check.sh extended device-direct` launches the compiled binary
+  from the Python harness without Cargo. These launchers can produce
+  different catalogue keys.
   `./check.sh extended appkit` selects the ignored dependent cases for
   these fixtures. The product checks can take substantially longer than
   the scoped replay.
 
-The 604 adapter lines and 1,639 other lines of check scripts, Rust
+The 604 adapter lines and 1,928 other lines of check scripts, Rust
 probes and private tests are scaffolding. These counts exclude the
 vector data, generated bindings and measured results.
+
+The linked check uses the lead graph for symbols and packages in that
+order. The extra ledger adapter only forwards live_symbols and converts
+the returned spans. The separate package probes invoke the original
+fixture builders for both platforms. They stage the PDF framework in
+temporary probe bundles, use ad hoc signatures and call the unmodified
+verifier. They do not drive a display or launch a simulator.
+
+For the AppKit comparisons set EXACT_TS_TOOLS_DIR to an existing
+esbuild 0.28.2 and tsc 7.0.2 tool tree before running each command.
+The build uses a private HOME. Use `./check.sh extended appkit` for
+the linked four cases, `./check.sh extended stock all` for the
+same cases in an isolated Rust reference tree and target directory,
+and `./check.sh extended stock` for just the reference PDF check.
+
+Use compiler 3214567e or a compatible version with version 2 test
+reports. The checker matches the path and test names to each generated
+file, requires a complete entry, and credits a deliberate fault only
+for a failed named case. An invalidated entry gets one retry.

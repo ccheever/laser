@@ -19,3 +19,18 @@ pub fn test_web_lower_verify_closed() -> bool:
 	if web_lower_verify_header(artifact: b"x", actual: b"x", recipe: b"", expected: b"", closed: true, text: b"ab", unknown: spans.as_slice(), edit dst: dst.as_mut_slice())!=as_i64(want.len): return false
 	if not dst.as_slice().eq_at(0,want): return false
 	return web_lower_verify_header(artifact: b"x", actual: b"x", recipe: b"", expected: b"", closed: false, text: b"ab", unknown: spans.as_slice(), edit dst: dst.as_mut_slice())==0
+
+pub fn test_web_lower_verify_body_spans() -> bool:
+	facets fuel
+	var rows: FixedArray[u32,6]=fixed_new()
+	var expected: FixedArray[u32,6]=fixed_new()
+	var dst: FixedArray[u8,320]=fixed_new()
+	for i in 0..<3:
+		rows[2*i]=i
+		rows[2*i+1]=1
+		expected[2*i]=i+3
+		expected[2*i+1]=1
+	if web_lower_verify_bodies(text: b"abcabc", rows: rows.as_slice(), expected: expected.as_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if web_lower_verify_bodies(text: b"abcabd", rows: rows.as_slice(), expected: expected.as_slice(), edit dst: dst.as_mut_slice())<=0: return false
+	expected[5]=2
+	return web_lower_verify_bodies(text: b"abcabc", rows: rows.as_slice(), expected: expected.as_slice(), edit dst: dst.as_mut_slice())==-3

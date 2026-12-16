@@ -3,7 +3,7 @@ from pathlib import Path
 import runpy
 
 here = Path(__file__).resolve().parent
-modules = ('root','workspace_policy','read','walk','exports','package','missing')
+modules = ('root','workspace_policy','read','walk','exports','package','missing','overlay_lookup')
 
 
 def install(tree, source, digest, artifacts):

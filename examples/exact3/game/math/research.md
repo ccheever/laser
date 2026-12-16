@@ -253,3 +253,53 @@ For the column ties I called the pinned Rust Quat::from_columns with
 (−Y, −X, −Z) and (−Z, −Y, −X). The two expected bit tuples are
 (bf3504f4, 3f3504f4, 0, 0) and (bf3504f4, 0, 3f3504f4, 0). Changing
 either strict diagonal comparison changes the selected quaternion.
+
+## Shared Lerp for game/core on 335a4d45
+
+The consumer needs the built-in leaves of Lerp in game/core/src/looks.rs.
+The public fields and calls are in [EXPORTS.md](EXPORTS.md). The shared
+file contains the same function bodies as the checked library. Its only
+public records are GMV2, GMV3, GMQuat and GMPose. A small extraction
+script follows the declarations they need and the check compares the
+result with the committed module. A consumer vendors one file. There is
+no storage lifetime, registration step or callback allocation for math.
+Core owns the stored track, endpoint selection, curve and destination.
+
+The sibling consumer compares the scalar, byte, packed colour, vector,
+quaternion and pose fields of cases.rs packets on Wasm. It separately
+tests the editable array imports, stride and length errors, and a
+shortest-arc sign choice. These are checks of the provider contract.
+The consumer does not replace the downstream crate's own integration
+test. The earlier performance measurement predates this compiler.
+
+[observed] The small bool BitOr reproducer and the f32 constant rounding
+reproducer now pass 1/1 each on all three arms. The previous shader
+expander still emitted short-circuit `or` when a single bar preceded a
+comparison. The new operator test first reported
+
+```
+  FAIL test_gm_guard_operators: pilot=Ok(0) arm1=`test_gm_guard_operators 0 0` arm2=`test_gm_guard_operators 0 0`
+3-arm parity test before.lsrk: 0/1 passed (Native -O3 == ASan/UBSan == Pilot) in 2132.55 ms
+```
+
+Removing the comparison scan preserves eager single operators and
+short-circuit double operators. The focused test then passed 1/1,
+and the fixture set with this check added passed 24/24. I stopped
+the first replay on this pin when the generated definitions changed
+and started the full run again with fresh output and cache directories.
+
+[observed] An arbitrary K byte-slice call in a constant expression still
+fails with `[LSR0114] Error line 3:1 (53..88): invalid constant GM_SIZE.
+expression does not match the declared constant type`. Only the compiled
+shader invocations have Rust constant bindings. The source row stays
+partial.
+
+[observed] The fresh check exited 0 on 335a4d45. The consumer passed
+three checks on each native test arm and three on Wasm, plus 103,512
+Wasm packet comparisons against Rust. The [receipt](evidence.json)
+records the exact file hash. Library verification on both targets
+approved 496/582 sites, with 86 runtime checks. Including the packet
+probe it approved 597/739 with 142 runtime checks. Removing the scan
+eliminated eight sites. The two checked overflow examples remain. See
+[the mutation results](AUDIT-RESPONSE.md#export-and-shader-changes-on-335a4d45)
+for the three affected files.
