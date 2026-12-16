@@ -155,3 +155,19 @@ The reproducible default gate also tests 11 named K changes in isolation
 with laser test. It requires a completed run and a failing test for each.
 The two bridge omission checks require a real Cargo test failure. These
 are independent of the sampled Wasm campaign.
+
+## Repository validation
+
+The aggregate npm run check reported ETIMEDOUT on the cap tests, issue
+format and LLP checks, followed by `Gate exceeded its 60-second budget.
+4 check(s) failed in 60.06s.` All four commands passed separately under
+the procedure in COMPILER.md. There were seven budget categories, 22
+cap tests, a clean issue format and 2,308 resolved references across
+337 LLP documents with zero errors or unchecked entries.
+
+The clean check regenerated all Rust observations and passed 35 tests
+on all three arms and on Wasm. A final string-capacity guard landed
+during that run. Running both replay commands without RUST_TREE gave
+36 passes on every arm, including Wasm. The additional replay in
+evidence.json records that distinction. The next clean run includes the
+guard automatically.
