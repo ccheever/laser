@@ -697,3 +697,31 @@ each packed range. Sort and union equal indices before discovery.
 
 In `src/step.rs` (1,063), discard private paths on refusal and
 start the next attempt with an empty path batch.
+
+## SolverScratch.rows
+
+Import the ordering directory from `shared/solver_rows.lsrk`.
+Retain point and impulse columns by directory slot. A permutation
+of row indices keeps those payloads in place.
+
+### solver
+
+In `src/solver.rs` (1,198), call `p3_entry_create` and
+`p3_entry_append` during gather. Read the slots for island input,
+use `p3_entry_bucket` when a row changes tier and keep duplicate
+contacts in insertion order.
+
+### packs
+
+For `src/solver/lanes/check.rs` (328), resolve both body slots from
+the same entry as the joint tag before comparing a shadow result.
+
+### commit
+
+For `src/commit.rs` (353), use `p3_entry_find` to match a contact
+or a joint. Pass the position after the last match for duplicates.
+
+### step
+
+In `src/step.rs` (1,063), clear the directory together with the
+point columns only when the attempt has finished.

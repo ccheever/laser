@@ -235,3 +235,20 @@ receiver has gathered both the old and new paths.
 | `p3_path_find(rows, start, id)` | Search from start through the end. Start can equal the length. Return the length on a miss. |
 | `p3_path_write(edit rows, slot, path)` | Require a valid slot and replace only the same entity index. |
 | `p3_path_clear(edit rows)` | Clear the paths and return their previous count. |
+
+## Solver row directory
+
+Import `P3SolverEntry` and its functions from
+`shared/solver_rows.lsrk`. The row index links the ordering data
+to its anchors, point state and impulses. Endpoints are gathered
+body slots. The comparison keys use the provider's index-high
+convention. Store both subshapes in order in `parts`. Keep the
+signed bucket's bits intact.
+
+| Operation | Contract |
+|---|---|
+| `p3_entry_create(a, b, is_joint, bucket_bits, low, high, parts, joint)` | Require a 0 or 1 joint tag. |
+| `p3_entry_append(edit rows, row, bodies)` | Require a valid tag. Check both slots before appending. A refusal leaves the length unchanged. |
+| `p3_entry_find(rows, start, key)` | Start at or before the end with a valid tag. Find a joint by its entity key or a contact by both endpoints and both subshapes. A miss returns the length. |
+| `p3_entry_bucket(edit rows, slot, bits)` | Update a valid slot and return whether the bucket changed. |
+| `p3_entry_clear(edit rows)` | Clear the directory and return its previous count. |

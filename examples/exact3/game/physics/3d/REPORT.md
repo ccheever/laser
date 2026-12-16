@@ -693,3 +693,10 @@ Wasm refused 2 invalid inputs. Coverage stays unchanged.
 The direct module passed 3 tests on all three arms. Both
 release targets approved 19 sites and retained 2.
 Wasm refused 3 invalid inputs. Coverage stays unchanged.
+
+## SolverScratch.rows publication
+
+`shared/solver_rows.lsrk` serves 4 paths (2,942 overlapping lines).
+The direct module passed 3 tests on all three arms. Both
+release targets approved 12 sites and retained 1.
+Wasm refused 5 invalid inputs. Coverage stays unchanged.
