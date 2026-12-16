@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+selection.lsrk	22	1	unique and low<n and lo_receipts_cmp(text:, a: values[indices[low]], b: values[i])==0	true	refused	36	if unique and low<n and lo_receipts_cmp(text:, a: values[indices[low]], b: values[i])==0: continue
+selection.lsrk	37	1	!=	==	refused	18	if entries.len%2!=0 or indices.len<entries.len/2 or not lo_receipts_check(words: prefixes, text:): return LO_RECEIPTS_BAD
+selection.lsrk	39	1	<	<=	refused	0	for i in 0..<entries.len/2:
+selection.lsrk	69	1	directories.len>flags.len or deps.len>flags.len-directories.len	true	refused	33	if directories.len>flags.len or deps.len>flags.len-directories.len: return 2
+selection.lsrk	72	1	<	<=	refused	1	for which in 0..<2:
+selection.lsrk	81	1	==	!=	refused	9	if c==42 or c==63 or c==91: return 1
+selection.lsrk	81	1	c==42 or c==63 or c==91	false	refused	20	if c==42 or c==63 or c==91: return 1
+selection.lsrk	85	1	and	or	refused	14	if lo_receipts_contains(list: members, name:, text:) and not lo_receipts_contains(list: excluded, name:, text:): flags[i]=1
