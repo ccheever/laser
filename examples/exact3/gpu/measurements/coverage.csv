@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-gpu/measurements/admission.rs,765,src,untouched,0,,Pending
+gpu/measurements/admission.rs,765,src,partial,2,admission.lsrk,Per-bar held only
 gpu/measurements/canvas.rs,31,src,untouched,0,,Pending
 gpu/measurements/frame_bar.rs,853,src,untouched,0,,Pending
 gpu/measurements/frame_bar_tests.rs,734,test,untouched,0,,Pending

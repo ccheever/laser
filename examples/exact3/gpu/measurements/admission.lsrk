@@ -1,0 +1,18 @@
+// Per-bar classification. Absence precedes validation, as in held().
+record GmPair:
+	present: u32
+	native: f64
+	control: f64
+
+record GmFinding:
+	status: u32
+	limit: f64
+
+@export_abi
+pub fn gm_judge(pair: GmPair, share: f64) -> GmFinding:
+	if pair.present==0: return GmFinding(status: 2, limit: 0.0)
+	if not (pair.native>0.0 and pair.control>0.0 and pair.native<=1.7976931348623157e308 and pair.control<=1.7976931348623157e308):
+		return GmFinding(status: 3, limit: 0.0)
+	let limit=pair.control*share
+	if pair.native>limit: return GmFinding(status: 1, limit:)
+	return GmFinding(status: 0, limit: 0.0)
