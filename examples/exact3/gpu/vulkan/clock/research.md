@@ -12,3 +12,13 @@ second exceeds the threshold regardless of phase. The remainder of the
 elapsed nanoseconds modulo a second, multiplied by that rate and added
 to the carried phase, fits u64. Tests include u64::MAX, rate boundaries,
 both sides of a rounded slot, regressions and the fourth missed event.
+
+## Target phase baseline
+
+[Raw alternating samples](oracle/phase-samples.txt) compare the original
+State::target_phase against the generated ABI in optimized builds. One warmup
+and nine measured pairs agree on all checksums. Neither inner loop allocates.
+The 120-byte Rust State also holds unrelated fields. The 48-byte K loan
+only holds the phase operation. These sizes exclude stack temporaries and
+do not measure integrated memory use. On this loaded machine both series
+show large outliers. No inference of parity follows.
