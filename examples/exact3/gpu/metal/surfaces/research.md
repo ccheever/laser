@@ -121,3 +121,51 @@ The first repository gate passed caps and issues but reported
 `Gate exceeded its 60-second budget` at 60.02 s. Direct validation
 reported zero errors. An unchanged retry passed 22 cap regressions,
 issue format and all 2,305 references across 60,899 files in 52.80 s.
+
+## Combined checks
+
+The same combined archive passed 247 Metal and 60 painter cases. Five and
+seven were ignored respectively in the normal suites. Running the ignored
+conversion measurement separately raised the scoped named count to 25,
+including the host unit case. The optional exact_world_snapshot build
+passed the replacement, independent read and saturation probe. Twelve
+runtime controls each made a named test fail. Both 40-fault kmutate
+samples rejected every fault. The two samples are separate from the
+44 deliberate differential mutations.
+
+The next full AppKit run completed the rate test. Its lost-device
+population went from 9 to 13 threads across 200 cycles. It reported
+
+```
+FAIL events: lost device: 4 threads outlived their cycles
+pacing: 1 failures
+```
+
+The allowance is two. All three teardown checks returned to their starting
+counts. The final one ran 200 immediate device losses and reached six
+threads again after 5.75 seconds. Counts alone cannot identify those
+workers. The test and threshold remain unchanged.
+
+An immediate unchanged full run used the same pacing binary. The rate
+cycles and lost-device count passed (9 to 11). The suspended-layer
+teardown then failed at another process-wide threshold.
+
+```
+FAIL teardown: a layer that stays suspended: threads never came back to the first cycle's 6: 7 at the fewest over 30 s
+pacing: 1 failures
+```
+
+In both runs the weak pacing probes cleared. The test measures total
+process threads via ps, including framework workers. It gives no thread
+names or per-thread ownership. K does not start a thread. The adapter
+invokes stop, wait_detached and settle on the pacing provider and preserves
+its pending claim until the provider acknowledges detachment. These facts
+cannot exclude a lifetime regression. No waiting interval or threshold
+was changed. The driver now writes the completed integration evidence
+even when the windowed stage fails. For this run I recovered the counts
+from the original step logs after the failure.
+
+Both stock and the same joined executable passed all three teardown
+scenarios in isolation with `--ignored --only teardown`. Each ran 200
+cycles per scenario. The failures above remain unresolved for the full
+sequence. No shipping replacement or interactive timing parity is claimed.

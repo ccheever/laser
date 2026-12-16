@@ -304,5 +304,364 @@
         "seed": 1
       }
     }
+  },
+  "rung3": {
+    "graph": {
+      "approved": 601,
+      "residual": 486,
+      "modules": [
+        "shared",
+        "rows",
+        "arena_ops",
+        "counter",
+        "digest",
+        "duration",
+        "feedback",
+        "gm_resources",
+        "gm_directory",
+        "memory",
+        "gm_accounting",
+        "gm_archive",
+        "native_host",
+        "native_present",
+        "gm_callbacks",
+        "gm_counts",
+        "gm_executor",
+        "gm_keys",
+        "gm_layers",
+        "gm_link_archive",
+        "gm_link_executor",
+        "native_draw",
+        "native_errors",
+        "native_encoding",
+        "native_limits",
+        "gm_link_native",
+        "gm_pacing",
+        "gm_link_pacing",
+        "gm_passes",
+        "gm_link_passes",
+        "gm_queue",
+        "gm_link_queue",
+        "probe",
+        "integral",
+        "ticks",
+        "sampling",
+        "gm_link_reports",
+        "gm_link_resources",
+        "gm_surfaces",
+        "gm_view",
+        "gm_link_surfaces",
+        "gm_transfers",
+        "gm_link_transfers",
+        "gm_validation",
+        "gm_link_validation",
+        "gm_objects",
+        "gm_order",
+        "gm_owners",
+        "gm_visitors",
+        "gm_surface",
+        "gm_shared_link",
+        "metal_joined"
+      ],
+      "exports": 200,
+      "wasm32": {
+        "size": 51934,
+        "approved": 601,
+        "residual": 486
+      }
+    },
+    "wasm": {
+      "joined": true,
+      "thread_products": 17
+    },
+    "source_controls": {
+      "entries": 43,
+      "helpers": [
+        "surface.view_config",
+        "surface.drive",
+        "host.reservation"
+      ],
+      "stock_substitutions_rejected": [
+        "host.attach_host_layer",
+        "host.attach_view",
+        "host.claim",
+        "host.drop",
+        "host.new",
+        "host.release",
+        "surface.acquire",
+        "surface.apply",
+        "surface.attach_layer",
+        "surface.check_extent",
+        "surface.check_present_texture",
+        "surface.check_size",
+        "surface.configure_raw_layer",
+        "surface.configure_view_layer",
+        "surface.drawable_known_missing",
+        "surface.drop",
+        "surface.enable_timeout",
+        "surface.fits_pending",
+        "surface.is_offscreen_probe",
+        "surface.layer_change",
+        "surface.next_drawable",
+        "surface.present",
+        "surface.publish",
+        "surface.resize_metal_layer",
+        "surface.set_pixel_size",
+        "surface.set_surface_visible",
+        "surface.settle",
+        "surface.size_view_layer",
+        "surface.stop_link",
+        "surface.submitted",
+        "surface.supply_next_drawable",
+        "surface.visible",
+        "window.acquire_drawable",
+        "window.attach_window",
+        "window.check",
+        "window.from_window",
+        "window.holds_drawable",
+        "window.request",
+        "window.same",
+        "window.unseen"
+      ]
+    },
+    "public_observations": 68,
+    "origin": "Results parsed from this build's command logs after the first windowed process exited nonzero. The full window command was repeated without changing the executable.",
+    "commands": [
+      {
+        "command": "$LASER build $GM_WORK/graph/metal_joined.lsrk --release --lean --emit-abi $GM_WORK/graph/abi --static-lib $GM_WORK/libgm_joined.a",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build $GM_WORK/graph/metal_joined.lsrk --target=wasm32 --release --lean -o $GM_WORK/metal_joined.wasm",
+        "exit": 0
+      },
+      {
+        "command": "node oracle/portable.mjs $GM_WORK/metal_joined.wasm",
+        "exit": 0
+      },
+      {
+        "command": "cargo run --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --example inputs",
+        "exit": 0
+      },
+      {
+        "command": "cargo run --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --example inputs",
+        "exit": 0
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --lib the_present_conversion_is_timed -- --ignored",
+        "exit": 0
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --no-fail-fast",
+        "exit": 0
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-painter --no-fail-fast",
+        "exit": 0
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --test snapshot_check",
+        "exit": 0
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --test surface layer_presents_on_the_frame_command_buffer",
+        "exit": "nonzero"
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --test surface layer_presents_on_the_frame_command_buffer",
+        "exit": "nonzero"
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --test surface layer_presents_on_the_frame_command_buffer",
+        "exit": "nonzero"
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --test surface layer_presents_on_the_frame_command_buffer",
+        "exit": "nonzero"
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --test surface layer_presents_on_the_frame_command_buffer",
+        "exit": "nonzero"
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --test surface unrelated_writes_and_known_missing_drawables_take_no_snapshot",
+        "exit": "nonzero"
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --lib another_host_device_is_refused_before_claiming_its_layer",
+        "exit": "nonzero"
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --lib a_session_off_the_console_or_asleep_is_named_and_one_that_can_be_seen_is_not",
+        "exit": "nonzero"
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --test surface layer_presents_on_the_frame_command_buffer",
+        "exit": "nonzero"
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --test surface scaled_present_preserves_layer_drawable_size_and_refuses_oversized",
+        "exit": "nonzero"
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --test surface layer_presents_on_the_frame_command_buffer",
+        "exit": "nonzero"
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --test surface layer_presents_on_the_frame_command_buffer",
+        "exit": "nonzero"
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --test pacing -- --ignored",
+        "exit": "nonzero"
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --test pacing -- --ignored",
+        "exit": 1
+      }
+    ],
+    "metal": {
+      "passed": 247,
+      "failed": 0,
+      "ignored": 5
+    },
+    "painter": {
+      "passed": 60,
+      "failed": 0,
+      "ignored": 7
+    },
+    "snapshot": {
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    "conversion": {
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    "surface_cases": {
+      "src/host.rs": 1,
+      "src/window_change_tests.rs": 9,
+      "src/window_tests.rs": 9,
+      "tests/surface.rs": 6
+    },
+    "runtime_controls": [
+      {
+        "log": "layers-skip-0.log",
+        "refused": "layer_presents_on_the_frame_command_buffer"
+      },
+      {
+        "log": "layers-skip-1.log",
+        "refused": "layer_presents_on_the_frame_command_buffer"
+      },
+      {
+        "log": "layers-skip-2.log",
+        "refused": "layer_presents_on_the_frame_command_buffer"
+      },
+      {
+        "log": "surface-state-skip-0.log",
+        "refused": "layer_presents_on_the_frame_command_buffer"
+      },
+      {
+        "log": "surface-state-skip-1.log",
+        "refused": "layer_presents_on_the_frame_command_buffer"
+      },
+      {
+        "log": "surface-state-skip-2.log",
+        "refused": "unrelated_writes_and_known_missing_drawables_take_no_snapshot"
+      },
+      {
+        "log": "surfaces-skip-0.log",
+        "refused": "another_host_device_is_refused_before_claiming_its_layer"
+      },
+      {
+        "log": "surfaces-skip-1.log",
+        "refused": "a_session_off_the_console_or_asleep_is_named_and_one_that_can_be_seen_is_not"
+      },
+      {
+        "log": "surfaces-skip-2.log",
+        "refused": "layer_presents_on_the_frame_command_buffer"
+      },
+      {
+        "log": "surfaces-skip-3.log",
+        "refused": "scaled_present_preserves_layer_drawable_size_and_refuses_oversized"
+      },
+      {
+        "log": "surfaces-skip-4.log",
+        "refused": "layer_presents_on_the_frame_command_buffer"
+      },
+      {
+        "log": "surfaces-skip-5.log",
+        "refused": "layer_presents_on_the_frame_command_buffer"
+      }
+    ],
+    "window_failure": [
+      "host layer lifecycle: passed",
+      "live resize: 1/61 pictures skipped",
+      "cycles resize away and back: 200; threads 9 after the first, 8 at the end; device bytes 2768896, 2768896",
+      "cycles rate change: 200; threads 9 after the first, 8 at the end; device bytes 2768896, 2506752",
+      "cycles occlusion: 200; threads 9 after the first, 10 at the end; device bytes 2768896, 3031040",
+      "cycles suspension and return: 200; threads 11 after the first, 9 at the end; device bytes 3031040, 2768896",
+      "cycles lost device: 200; threads 9 after the first, 13 at the end; device bytes 2768896, 2768896",
+      "cycles seeded rate setter that sets nothing: 4; threads 14 after the first, 13 at the end; device bytes 3031040, 2768896",
+      "cycles seeded resize that skips every present: 4; threads 12 after the first, 8 at the end; device bytes 2211840, 1982464",
+      "cycles seed rate setter: refused: seeded rate setter that sets nothing cycle 0: updates at 120.0 Hz after setting 30",
+      "cycles seed resize: refused: seeded resize that skips every present cycle 0: drawableSize changed outside the executor; fix: disable automatic drawable resizing and reattach the layer",
+      "FAIL events: lost device: 4 threads outlived their cycles",
+      "teardown first update after the stop: 200 cycles; threads back to the first cycle's 8 after 9.356708ms",
+      "teardown a layer that stays suspended: 200 cycles; threads back to the first cycle's 8 after 5.000197375s",
+      "teardown a device lost at once: 200 cycles; threads back to the first cycle's 6 after 5.751678292s",
+      "pacing: 1 failures"
+    ],
+    "windowed": [
+      "host layer lifecycle: passed",
+      "live resize: 1/61 pictures skipped",
+      "cycles resize away and back: 200; threads 9 after the first, 8 at the end; device bytes 2768896, 2768896",
+      "cycles rate change: 200; threads 9 after the first, 8 at the end; device bytes 2768896, 2506752",
+      "cycles occlusion: 200; threads 9 after the first, 10 at the end; device bytes 2768896, 3031040",
+      "cycles suspension and return: 200; threads 11 after the first, 10 at the end; device bytes 3031040, 2768896",
+      "cycles lost device: 200; threads 9 after the first, 11 at the end; device bytes 2768896, 2768896",
+      "cycles seeded rate setter that sets nothing: 4; threads 12 after the first, 11 at the end; device bytes 3031040, 2768896",
+      "cycles seeded resize that skips every present: 4; threads 10 after the first, 8 at the end; device bytes 2211840, 1982464",
+      "cycles seed rate setter: refused: seeded rate setter that sets nothing cycle 0: updates at 120.0 Hz after setting 30",
+      "cycles seed resize: refused: seeded resize that skips every present cycle 0: drawableSize changed outside the executor; fix: disable automatic drawable resizing and reattach the layer",
+      "teardown first update after the stop: 200 cycles; threads back to the first cycle's 6 after 4.1929055s",
+      "teardown a device lost at once: 200 cycles; threads back to the first cycle's 7 after 18.991833ms",
+      "FAIL teardown: a layer that stays suspended: threads never came back to the first cycle's 6: 7 at the fewest over 30 s",
+      "pacing: 1 failures"
+    ],
+    "teardown_controls": {
+      "stock_full": {
+        "command": "cargo test --offline --locked --manifest-path $RUST_TREE/gpu/Cargo.toml -p exact-gpu-metal --test pacing -- --ignored",
+        "output": [
+          "host layer lifecycle: passed",
+          "teardown first update after the stop: 200 cycles; threads back to the first cycle's 7 after 101.341292ms",
+          "teardown a layer that stays suspended: 200 cycles; threads back to the first cycle's 6 after 4.227541ms",
+          "teardown a device lost at once: 200 cycles; threads back to the first cycle's 6 after 2.051732834s",
+          "pacing: 0 failures"
+        ]
+      },
+      "stock_teardown": {
+        "command": "cargo test --offline --locked --manifest-path $RUST_TREE/gpu/Cargo.toml -p exact-gpu-metal --test pacing -- --ignored --only teardown",
+        "output": [
+          "host layer lifecycle: passed",
+          "teardown first update after the stop: 200 cycles; threads back to the first cycle's 9 after 5.070709ms",
+          "teardown a layer that stays suspended: 200 cycles; threads back to the first cycle's 7 after 5.2477105s",
+          "teardown a device lost at once: 200 cycles; threads back to the first cycle's 5 after 5.034686s",
+          "pacing: 0 failures"
+        ]
+      },
+      "joined_teardown": {
+        "command": "$GM_WORK/pacing --ignored --only teardown",
+        "output": [
+          "host layer lifecycle: passed",
+          "teardown first update after the stop: 200 cycles; threads back to the first cycle's 9 after 5.915708ms",
+          "teardown a layer that stays suspended: 200 cycles; threads back to the first cycle's 8 after 5.446333ms",
+          "teardown a device lost at once: 200 cycles; threads back to the first cycle's 8 after 5.265463834s",
+          "pacing: 0 failures"
+        ]
+      }
+    }
   }
 }

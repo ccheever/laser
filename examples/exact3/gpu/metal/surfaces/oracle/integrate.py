@@ -87,9 +87,20 @@ def main():
             print(pkg,report[pkg],flush=True)
         report["snapshot"]=snapshot(tree)
         report["runtime_controls"]=bypass(tree)
-        report["windowed"]=live(tree)
+        try:
+            report["windowed"]=live(tree)
+        except (AssertionError, RuntimeError):
+            # Preserve completed suites and the failing window result together.
+            output=(work/"windowed.log").read_text()
+            report["window_failure"]=[line for line in output.splitlines()
+                                      if line.startswith(("FAIL ","pacing: ","NOT RUN here:"))]
+            save(report)
+            raise
     else:
         report["skipped"]=["Metal and painter require Apple"]
+    save(report)
+
+def save(report):
     (work/"report.json").write_text(json.dumps(report,indent=2)+"\n")
     evidence=group/"evidence.json"
     data=json.loads(evidence.read_text())
