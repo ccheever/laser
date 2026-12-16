@@ -1,0 +1,47 @@
+"""Keep the reference bodies and the linked K calls in a single Rust process."""
+from pathlib import Path
+import os, subprocess, sys, shutil
+import pack
+w=Path(os.environ["TMPDIR"])
+source=Path(os.environ["RUST_TREE"])/"apple/tool/src/build"
+
+def between(s,a,b):
+    i=s.index(a)
+    return s[i:s.index(b,i)]
+
+def generate(count, which='graph'):
+    s=(source/'prebuilt.rs').read_text()
+    parts=['''
+use std::{path::Path,collections::{BTreeSet,BTreeMap}};
+mod k {include!("abi/prebuilt.rs");}
+struct Sha256(Vec<u8>);
+impl Sha256 {
+    fn new()->Self{Self(Vec::new())}
+    fn update(&mut self,v:impl AsRef<[u8]>){self.0.extend_from_slice(v.as_ref())}
+}
+fn reference(raw:&str,workspace:&Path,names:&[&str])->Result<(Vec<String>,Vec<u8>),String>{
+    let metadata:serde_json::Value=serde_json::from_str(raw).map_err(|e|e.to_string())?;
+''',between(s,'    let packages = metadata','    let mut args = strings(&['),
+    between(s,'    let mut hash = Sha256::new();\n    hash.update((membership','    let files = run("git"'),
+    '''Ok((roots.into_iter().map(|p|p.display().to_string()).collect(),hash.0))}''',
+    Path('oracle/adapter/metadata.rs').read_text(),Path('oracle/generated.rs').read_text()]
+    def function(s,name):
+        return between(s,'fn '+name+'(', '\n}')+'\n}'
+    parts.extend([
+        'mod catalogue{pub(super) '+function((source/'catalogue_recipe.rs').read_text(),'declared_build_environment')+'}',
+        function(s,'prebuilt_build_environment'),
+        between((source.parent/'build.rs').read_text(),'const SWIFT_OPTIMIZATION:', '\n'),
+        function(s,'swift_flag_selection'),
+        'mod reference_files { use super::*;type Result<T>=std::result::Result<T,String>;pub(super) '+function(s,'hash_files')+'}',
+        between(Path("oracle/adapter/environment.rs").read_text(),'type EnvRows','fn k_home('),
+    ])
+    (w/'generated.rs').write_text('\n'.join(parts))
+    subprocess.run(pack.compile_cmd("generated")+['-O','-L.','-lstatic=prebuilt'],cwd=w,check=True)
+    out=subprocess.check_output(['./generated',str(count),which],cwd=w,text=True)
+    print(out,flush=True)
+    counts={name:int(n) for name,n in (r.split() for r in out.splitlines())}
+    assert counts and all(n>=count for n in counts.values())
+    return dict(seed=17,command='python3 -B oracle/generate.py '+str(count)+' '+which,counts=counts)
+
+if __name__=='__main__':
+    generate(int(sys.argv[1]),sys.argv[2] if len(sys.argv)>2 else 'graph')

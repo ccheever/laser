@@ -10,3 +10,5 @@ stamp.lsrk
 wire.lsrk
 manifest.lsrk
 ledger.lsrk
+metadata.lsrk
+environment.lsrk

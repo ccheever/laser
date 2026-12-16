@@ -15,6 +15,12 @@ def join(w):
         ('selection/registry.lsrk','AT_GRID_HEADER AT_GRID_SWIFT at_registry_add'),
         ('selection/grid.lsrk','at_selection_link_border_grid'),
     ]
+    deps.extend([
+        ('vendor/base/radix.lsrk','base_hex4 base_hex4_strict'),
+        ('vendor/base/json.lsrk','base_unit base_unquote'),
+        ('vendor/base/number.lsrk','base_digits'),
+        ('devices/common.lsrk','at_devices_bad at_devices_put at_devices_decimal at_devices_same'),
+    ])
     src=[]
     for path, names in deps:
         data=(lead/path).read_text()
@@ -22,6 +28,8 @@ def join(w):
         blocks={m[1]:m[0] for m in re.finditer(r'^(?:pub )?(?:record|const|fn) (\w+)\b[^\n]*(?:\n+\t[^\n]*)*',data,re.M)}
         src.extend(blocks[n] for n in names.split())
     imports=['from "types.lsrk" import AtSpan, AtLedgerEntry']
+    for path in ['vendor/base/pull.lsrk','devices/values.lsrk']:
+        src.append(re.sub('^from .*','',(lead/path).read_text(),flags=re.M))
     for module in ['names','io','ledger','map']:
         data=(lead/'symbols'/(module+'.lsrk')).read_text()
         src.append(re.sub('^from .*','',data,flags=re.M))

@@ -28,6 +28,14 @@ def install():
     p=tool/'src/build/prebuilt.rs'
     s=p.read_text().replace('use sha2::{Digest, Sha256};',(here/'bridge.rs').read_text())
     s=s.replace('Output::<Sha256>', 'Output::<sha2::Sha256>')
+    s+=(here/'metadata.rs').read_text()
+    s=s.replace('let metadata: serde_json::Value = serde_json::from_str(&run(', 'let raw = run(')
+    s=sub(s,'    )?)\n    .map_err(|e| e.to_string())?;\n    let packages = metadata', '    let mut args = strings(&[\n        "-C",',"""
+    )?;
+    let (roots,member_bytes)=k_graph(&raw,workspace,names)?;
+""")
+    s=s.replace('args.extend(roots.iter().map(|p| p.display().to_string()));','args.extend(roots);')
+    s=sub(s,'    hash.update((membership.len()', '    let files = run("git"', '    hash.update(member_bytes);\n')
     s=body(s,'links','''
         let bytes=k_bytes(|buf|k::at_prebuilt_links(lists,buf));
         let n=u32::from_le_bytes(bytes[..4].try_into().unwrap()) as usize;
@@ -54,7 +62,23 @@ def install():
         let mut ends=vec![];
         for s in args {raw.extend_from_slice(s.as_bytes()); ends.push(raw.len().try_into().unwrap());}
         k_text(|dst|k::at_prebuilt_swift(&raw,&ends,dst))''')
-    s=body(s,'prebuilt_build_environment','k::at_prebuilt_env(name.as_encoded_bytes()).unwrap()')
+    s=sub(s,'fn cargo_home(', 'fn hash_framed(', (here/'environment.rs').read_text())
+    s=sub(s,'    let env: BTreeMap<std::ffi::OsString','    let sdk = sdk_tool',"""
+    let env:EnvRows=std::env::vars_os().collect();
+    let rows=k_env(&env);
+    let cargo_home=k_home(workspace,&env,&rows);
+    k_build_inputs(&mut hash,workspace,&env,&rows,cargo_home.as_deref(),&read)?;
+""")
+    s=sub(s,'fn hash_build_inputs(\n','    cargo_home: Option<&Path>,',"""
+fn k_build_inputs(hash:&mut Sha256, workspace:&Path, env:&EnvRows, rows:&[u32],
+""")
+    s=sub(s,'    for (name, value) in env {','    hash_framed(hash, b"prebuilt-cargo',"""
+    for &index in &rows[2..] {
+        let (name,value)=&env[index as usize];
+        hash.frame(name.as_encoded_bytes());
+        hash.frame(value.as_encoded_bytes());
+    }
+""")
     s=body(s,'digest','''
         let mut dst=[0;64];
         assert!(k::at_prebuilt_digest(bytes,&mut dst).unwrap());
@@ -76,6 +100,7 @@ def install():
     p.write_text(s)
     p=tool/'src/build/prebuilt_local.rs'
     s=body(p.read_text(),'ordinary_swift_selection','k_text(|dst|k::at_prebuilt_ordinary(self.kind as u32,2,dst))')
+    s=s.replace('let env: BTreeMap<_, _>', 'let env: EnvRows').replace('cargo_home(&workspace_root, &env)', 'k_home(&workspace_root, &env, &k_env(&env))')
     s=sub(s,'        if output.status.code()', '\n    }\n\n    fn work_path','''
         match k::at_prebuilt_running(output.status.code().unwrap_or(-1),&output.stdout,self.process.as_bytes()).unwrap(){
             0=>Ok(false),1=>Ok(true),_=>Err("cannot inspect the host builder; check ps".into())

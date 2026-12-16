@@ -30,3 +30,18 @@ one tag byte followed by the exact JSON or error. Only the JSON
 payload is written. The standalone adapter uses the same provider
 sources. Clock and observation calls return token selections. Their
 integrated argument and source expansion remains with Rust.
+
+The metadata adapter now lends the raw Cargo output and root names.
+Keep devices/values.lsrk and devices/common.lsrk before this group.
+The prebuilt traversal needs the first package and node matching the
+string ID, including an error for a malformed reachable node. It
+walks the shared token arena directly. The catalogue node index uses
+the last matching ID. No second Cargo package or node type is needed.
+The sorted membership rows and pending stack belong to this K call.
+The environment call returns the selected indices into the OS loan.
+
+The missing handoff is a live catalogue resident compile completion
+carrying AtResidentInputs, archive and freshness, plus verification
+and release against that same provider job. Please expose the job ID
+with those three results and a consume operation with verify and
+abandon modes. The caller must keep the lock through the key reread.
