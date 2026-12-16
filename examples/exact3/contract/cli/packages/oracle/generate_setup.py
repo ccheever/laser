@@ -43,7 +43,7 @@ pub(super) fn candidate(key:&str,path:&str)->Result<Option<String>,String>{
         f.write('pub(super) fn request(slice:&str,digest:&str)->String{'+expr+'}\n')
     shutil.copyfile(src/'declaration/permissions.rs',work/'permissions_ref.rs')
     shutil.copyfile(src/'declaration/json.rs',work/'json.rs')
-    for file in ['typed_generate.rs','boundaries.rs','capture_generate.rs','generate.rs']:
+    for file in ['grammar.rs','faults.rs','typed_generate.rs','boundaries.rs','capture_generate.rs','generate.rs']:
         if oracle!=work: shutil.copyfile(oracle/file,work/file)
     shutil.copyfile(oracle/'adapter/types.rs',work/'generated_shapes.rs')
     shutil.copyfile(oracle/'adapter/trace.rs',work/'pkg_trace.rs')

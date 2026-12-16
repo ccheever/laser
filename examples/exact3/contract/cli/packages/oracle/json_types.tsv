@@ -67,3 +67,13 @@ false	0
 "Bad-Name"	0
 "[]["	0
 "bool[ ]"	0
+"option<json<x>a"	0
+"option<json<x>>"	1
+"option<json<x>"	0
+"option<option< A`>"	0
+"option<option< A>>"	2
+"option< A`"	0
+"option< A>"	2
+"option<>"	0
+"option<a"	0
+"option<Z>"	2

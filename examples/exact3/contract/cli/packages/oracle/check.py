@@ -32,7 +32,8 @@ def replay():
     (work/'json_types_test.lsrk').write_text('\n'.join(tests)+'\n')
 
     code=(oracle/'permissions_test.in').read_text()
-    for i,line in enumerate((oracle/'permissions.tsv').read_text().splitlines()):
+    vectors=(oracle/'permissions.tsv').read_text()+(oracle/'permissions_raw.tsv').read_text()
+    for i,line in enumerate(vectors.splitlines()):
         src,expected=line.split('\t')
         code+=f'\npub fn test_cli_perm_{i}() -> bool:\n\tfacets fuel\n\treturn cli_perm_replay(src: {literal(src)}, expected: {literal(json.loads(expected))})\n'
     (work/'permissions_test.lsrk').write_text(code)
@@ -96,6 +97,10 @@ def reference():
     if mode!='harvest': assert output==(oracle/'permissions.tsv').read_text()
     evidence['rungs']['2'][-1]['vectors']=len(output.splitlines())
 
+    output=run(2,'raw_permissions',['./answers','raw_permissions'])
+    if mode!='harvest': assert output==(oracle/'permissions_raw.tsv').read_text()
+    evidence['rungs']['2'][-1]['vectors']=len(output.splitlines())
+
 def bench():
     rows=[]
     for i in range(5):
@@ -156,7 +161,12 @@ def comparisons():
         assert int(n)==100000
         evidence['rungs']['2'][-1]['generated']=int(n)
         count=1000000 if mode in ('diff','all') else 512
-        output=run(2,'grammar',['./generate',str(count)])
+        points=work/'package.seeds'
+        points.unlink(missing_ok=True)
+        output=run(2,'grammar',['./generate',str(count)],CLI_PACKAGE_CHECKPOINTS=str(points))
+        assert points.stat().st_size==16*count
+        import hashlib
+        evidence['rungs']['2'][-1]['checkpoints_sha256']=hashlib.sha256(points.read_bytes()).hexdigest()
         boundary,generated,report=output.splitlines()
         calls=json.loads(report)
         assert calls and all(n>=count for n in calls.values()),calls
@@ -189,7 +199,7 @@ def comparisons():
         sample('placed',['placed'],20)
         sample('reader',reader_files)
         sample('files',['files'],16)
-        sample('permissions',['store','permissions'])
+        sample('permissions',['store','permissions'],40)
         sample('json_types',['json_types'],40)
 
 if mode in ('all','diff'): finish(main)
