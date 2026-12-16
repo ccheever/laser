@@ -1,5 +1,29 @@
 # Audit response for game/foresight
 
+## Update 7 independent audit
+
+The audit found no incorrect answers. The [full check](evidence.json) ran with Laser `3214567e` and rustc 1.100.1 (20ddd0171 2026-11-25). It passed 146 cases per execution path and rejected 64 fixed changes. The fixed mutation results include FD trap 2, budget equality case 144, worker stride case 145. Case numbers start at one.
+
+### PNG truncation and dependent execution
+
+The [Rust decoder](oracle/vectors.rs) supplies the full refusal result at lengths 18 through 21 and 43 through 46. At 19 and 44 only eleven bytes remain at the next chunk, and Rust returns TruncatedChunk. The fixed FD change reaches a checked underflow and is rejected by Wasm replay. FA, FB, FC and FE already failed replay. The million-input generator for each of five operations still runs.
+
+The auditor could not build chronobounce without Metal. On this arm64 host xcrun found Metal and the unmodified dependent passed all seven tests. On macOS a failed Metal lookup now records the dependent as skipped with the failing probe status. The local overlay, consumer, entry trace and substitution controls still run. A build or test failure after a successful lookup fails the check.
+
+### Remaining rollout boundary
+
+K now applies the u32 branch budget to the original u64 candidate count before narrowing. The parallel iterator asks K for each next job, including the final stride beyond u32::MAX. Private cases cover the exact maximum, one past it, the u64 maximum, empty workers, stride equality and overflow. Three additional sampled edits passed the initial replay. The new test_fs_observation_completion checks counter reset, absent observations, exact last-step limits and the first excess page. All three edits now fail and are in the fixed list. The overlay reaches fs_next_job. Live Sim, Game, generic observations and threads are still host responsibilities. The schedule and observation lists still use u32 slice lengths, so lib.rs stays partial.
+
+### F-2 · Shared provider drift
+
+The [game manifest](oracle/game.json) covers every file in vendor/game, including the refreshed shader_fns.lsrk from game/math. The check compares the file inventory and SHA-256 values in detached copies, plus every provider byte in a full checkout. Substituting the old shader file on either side failed the check in separate negative controls. The base copies match snapshot 007. This crate does not join the shader module.
+
+### Audit evidence and earlier F-D
+
+The [sample manifest](oracle/sweeps.json) binds 80 new trials to the compiler pin, joined sources, imports, all vendor files, scripts, private tests, vectors and result ledgers. The fast and full commands operate in the mutated copy. Replay refused 80 trials. The [equivalence table](mutation-survivors.tsv) accounts for the other 0. No timeout counted. Earlier pins remain historical. The [source gate](oracle/adapter/witness.py) refused 51 omitted calls and the [substitution control](oracle/adapter/substitutions.py) refused 51 Rust-answer candidates before compilation. The positive native tests entered all 37 distinct targets. The separately compiled bypass failed 1 Rust tests.
+
+## Prior rounds
+
 ## F-C. PNG block and envelope boundaries
 
 Rust supplies the stored block lengths for filtered inputs of 65,534, 65,535 and 65,536 bytes and the audit images 16,385 × 1, 1 × 16,385 and 127 × 129. The fixed suite reduces the block cap to 65,534. Wasm also checks the first stored length and inflates and compares every scanline. FM1, FM4 and FM5 now face CRC-valid 33-, 34- and 35-byte envelopes, both inconsistent lengths and a content-only identity mismatch.
@@ -43,7 +67,7 @@ The first new Rust vector failed at replay index 1 before changing K. It capture
 
 ### F5. Shared base
 
-All vendored base files now come from published snapshot 006, including the decimal records used by the number module. The check verifies every byte against the latest snapshot in a checkout. Detached mutation copies check a committed hash manifest. The check prints the matching version and refuses drift.
+That round used base snapshot 006, including the decimal records used by the number module. The check verifies every byte against the latest snapshot in a checkout. Detached mutation copies check a committed hash manifest. The check prints the matching version and refuses drift.
 
 ### F7. Host counts and adapter bypass
 
