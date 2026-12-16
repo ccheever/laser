@@ -82,3 +82,9 @@ repository check also passed. No rung 3 or rung 4 credit is claimed.
   stopped at `vendor/forma/edit/packet.lsrk`. Both mismatches are outside
   sources. The group join resolves the cross-module arena loan in scratch
   to accommodate the lead's Wasm stack option.
+
+The minimal examples are in the group's repro directory. held.lsrk
+shows the 687-line authored.rs borrow limitation. engine.lsrk shows
+the live callback limitation for the 102-line provenance.rs file.
+instructions.lsrk shows the input required by the 180-line macOS
+measurement file. These are whole-file counts.

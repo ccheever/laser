@@ -229,3 +229,12 @@ and Wasm. The generated list now has 33 direct bindings, down from 35
 after grouping the reader calls. Each omission and each altered answer
 was refused. Only the two new collection projections additionally have
 explicit stock-result substitutions.
+
+## Host measurement
+
+The remaining 180-line style_cost.rs file requires the macOS retired
+instruction field from proc_pid_rusage. The three ignored cases use
+separate samples around a live engine observation or turn. The sample
+consumer in [instructions.lsrk](repro/instructions.lsrk) passes laser
+check, including the guard on the second reading. Linux cannot supply
+the two original samples. No elapsed-time substitute was counted.
