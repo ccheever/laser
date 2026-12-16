@@ -50,7 +50,6 @@ record VmState:
 	a: u64
 	b: u64
 	c: u64
-	bits: u64
 	left: u32
 	right: u32
 	kind: u32
@@ -323,7 +322,6 @@ fn vm_exec(edit s: VmState, edit stack: Arena[u32], edit locals: Arena[u32], fra
 	s.a=a
 	s.b=ins.arg1
 	s.c=ins.arg2
-	s.bits=ins.number
 	if op==VM_OP_NUMBER: return vm_ask(edit s:, edit io:, phase: VM_PUSH, tag: VM_NEW_NUMBER, a: ins.number, b: 0, c: 0)
 	if op==VM_OP_BOOL: return vm_boolean(edit s:, edit io:, value: a!=0)
 	if op==VM_OP_UNIT: return vm_ask(edit s:, edit io:, phase: VM_PUSH, tag: VM_NEW_UNIT, a: 0, b: 0, c: 0)

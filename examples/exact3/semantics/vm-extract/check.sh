@@ -8,4 +8,4 @@ work=$(mktemp -d "$CARGO_TARGET_DIR/vm.XXXXXXXX")
 trap 'rm -rf "$work"' EXIT
 export TMPDIR="$work"
 exec_arg=${1:-check}
-python3 oracle/check.py "$work" "$exec_arg"
+python3 -B oracle/check.py "$work" "$exec_arg"

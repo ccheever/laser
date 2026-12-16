@@ -1,17 +1,32 @@
 {
-  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "commands": [
     "rustc --version",
-    "cargo run --release --offline --locked --manifest-path $WORK/reference/Cargo.toml --example leaves",
     "$LASER build $WORK/native.lsrk --owner VmMachine --release --lean --emit-abi $WORK/native --static-lib $WORK/libvm.a --json",
-    "$LASER test $WORK/cases.lsrk --json",
-    "$LASER build $WORK/cases.lsrk --release --lean --emit-abi $WORK/abi --json",
-    "$LASER test $WORK/cases.lsrk --json"
+    "cargo test --release --offline --locked --manifest-path $WORK/reference/Cargo.toml",
+    "cargo run --release --offline --locked --manifest-path $WORK/reference/Cargo.toml --example leaves",
+    "cargo build --release --offline --locked --manifest-path $WORK/reference/Cargo.toml --example reference",
+    "cargo test --release --offline --locked --manifest-path $WORK/adapter/Cargo.toml",
+    "cargo build --release --offline --locked --manifest-path $WORK/adapter/Cargo.toml --example adapter",
+    "$WORK/reference_bin ops",
+    "$WORK/reference_bin",
+    "$WORK/adapter_bin",
+    "$LASER test $WORK/cases.lsrk --pilot-fuel 50000000 --json",
+    "$LASER build $WORK/portable.lsrk --release --lean --target=wasm32 -o $WORK/vm.wasm --json",
+    "node oracle/wasm.js $WORK/vm.wasm oracle/packets.bin private",
+    "sh $WORK/smoke/semantics/vm-extract/test-check.sh",
+    "cargo build --offline --locked --release --manifest-path $WORK/adapter/Cargo.toml --example adapter",
+    "$CARGO_TARGET_DIR/release/examples/adapter",
+    "$LASER build $WORK/seed.lsrk --target=wasm32 --dev --lean -o $WORK/seed.wasm"
   ],
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "owner": {
+  "rust_sources": {
+    "lib.rs": "26981451bb7d879e1807aebb00ad3df8981e32d3293f72545ca5c73ffed01a21",
+    "machine.rs": "1f869767fba3f7e566689b467cd214f460a4bc44fa802c4ee3caa9b05fd5c477"
+  },
+  "rung_1": {
     "module": "native",
     "owner": "VmMachine",
     "paged": false,
@@ -32,182 +47,157 @@
       "new_alias_assumptions": 0
     }
   },
-  "tests": 1,
-  "vectors": 24,
-  "build": {
-    "ok": true,
-    "module": "cases",
-    "opt": "-O3",
-    "verification_mode": "lean4",
-    "cache_hit": false,
-    "elapsed_ms": 203.699,
-    "lsri_hash": "de44ec4c469fd8e78cce90e7e0a04b50d9e919022528246e5607c52aec101643",
-    "ir_hash": "2b1f2d5333af8af739078ff0f5dd983b33b706ebdb301455734c785d68ed0c17",
-    "obj_hash": "54c02d36b83dec0cad6ce1446fcf2572557706bc0c065d769fdd3115b0260370",
-    "checks_elided": 19,
-    "checks_emitted": 85,
-    "cache_bytes": 709929,
-    "lean_approved": 185,
-    "lean_total": 270,
-    "portable_k": {
-      "output_writes": "completed",
-      "sites": "185/270 CheckIr sites approved by Lean",
-      "residual_sites": 85,
-      "certify": "none requested",
-      "functions": [
-        {
-          "fn": "vm_equal_leaf",
-          "export_abi": true,
-          "certify_requests": [],
-          "lean_ensures": []
-        },
-        {
-          "fn": "vm_trap",
-          "export_abi": false,
-          "certify_requests": [],
-          "lean_ensures": []
-        },
-        {
-          "fn": "vm_type",
-          "export_abi": false,
-          "certify_requests": [],
-          "lean_ensures": []
-        },
-        {
-          "fn": "vm_ask",
-          "export_abi": false,
-          "certify_requests": [],
-          "lean_ensures": []
-        },
-        {
-          "fn": "vm_push",
-          "export_abi": false,
-          "certify_requests": [],
-          "lean_ensures": []
-        },
-        {
-          "fn": "vm_pop",
-          "export_abi": false,
-          "certify_requests": [],
-          "lean_ensures": []
-        },
-        {
-          "fn": "vm_trim",
-          "export_abi": false,
-          "certify_requests": [],
-          "lean_ensures": []
-        },
-        {
-          "fn": "vm_boolean",
-          "export_abi": false,
-          "certify_requests": [],
-          "lean_ensures": []
-        },
-        {
-          "fn": "vm_eq_start",
-          "export_abi": false,
-          "certify_requests": [],
-          "lean_ensures": []
-        },
-        {
-          "fn": "vm_eq_finish",
-          "export_abi": false,
-          "certify_requests": [],
-          "lean_ensures": []
-        },
-        {
-          "fn": "vm_equal",
-          "export_abi": false,
-          "certify_requests": [],
-          "lean_ensures": []
-        },
-        {
-          "fn": "vm_jump",
-          "export_abi": false,
-          "certify_requests": [],
-          "lean_ensures": []
-        },
-        {
-          "fn": "vm_unary",
-          "export_abi": false,
-          "certify_requests": [],
-          "lean_ensures": []
-        },
-        {
-          "fn": "vm_binary",
-          "export_abi": false,
-          "certify_requests": [],
-          "lean_ensures": []
-        },
-        {
-          "fn": "vm_arguments",
-          "export_abi": false,
-          "certify_requests": [],
-          "lean_ensures": []
-        },
-        {
-          "fn": "vm_exec",
-          "export_abi": false,
-          "certify_requests": [],
-          "lean_ensures": []
-        },
-        {
-          "fn": "vm_abort_begin",
-          "export_abi": false,
-          "certify_requests": [],
-          "lean_ensures": []
-        },
-        {
-          "fn": "vm_advance",
-          "export_abi": false,
-          "certify_requests": [],
-          "lean_ensures": []
-        },
-        {
-          "fn": "vm_step",
-          "export_abi": false,
-          "certify_requests": [],
-          "lean_ensures": []
-        },
-        {
-          "fn": "vm_callback",
-          "export_abi": false,
-          "certify_requests": [],
-          "lean_ensures": []
-        },
-        {
-          "fn": "vm_ins",
-          "export_abi": false,
-          "certify_requests": [],
-          "lean_ensures": []
-        },
-        {
-          "fn": "vm_reply",
-          "export_abi": false,
-          "certify_requests": [],
-          "lean_ensures": []
-        },
-        {
-          "fn": "vm_image",
-          "export_abi": false,
-          "certify_requests": [],
-          "lean_ensures": []
-        },
-        {
-          "fn": "vm_exchange",
-          "export_abi": false,
-          "certify_requests": [],
-          "lean_ensures": []
-        },
-        {
-          "fn": "test_vm_leaves",
-          "export_abi": true,
-          "certify_requests": [],
-          "lean_ensures": []
-        }
+  "reference_rust_tests": 0,
+  "leaf_pairs": 24,
+  "adapter_rust_tests": 0,
+  "rung_2": {
+    "opcodes": 61,
+    "cases": 934,
+    "by_entry": {
+      "equal": 197,
+      "items": 36,
+      "exec": 613,
+      "run": 46,
+      "step": 42
+    },
+    "traps": {
+      "StackUnderflow": 101,
+      "TypeMismatch": 152,
+      "Arity": 8,
+      "WriteNotDeclared": 17,
+      "BadScope": 20,
+      "BadJump": 27,
+      "MissingCapability": 33,
+      "StringTooLong": 1,
+      "UnwrapNone": 1,
+      "BadField": 7,
+      "Pending": 13,
+      "ValueTooDeep": 1,
+      "BadParam": 1,
+      "ValueTooLarge": 7,
+      "CallLimit": 1,
+      "CallDepth": 1,
+      "PathParameter": 1,
+      "RangeCount": 1,
+      "Malformed": 33,
+      "IterationLimit": 4,
+      "NoResult": 1
+    },
+    "packet_sha256": "7095286b224628db3dc42f48597c3da786ddf94343b33e477c3bc8258ff6bda3",
+    "laser_test": {
+      "passed": 31,
+      "failed": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
       ],
-      "scope": "Portable K under entry assumptions. Entry guards are separate. Trust includes K lowering, CheckIr serialization, compiler effects under declared imports, ABI loans, native emission, toolchain and host. No proof of termination or native behavior."
+      "pilot_fuel": 50000000,
+      "fuel_exhausted": 0,
+      "packet_groups": 26
+    },
+    "wasm": {
+      "ok": true,
+      "target": "wasm32",
+      "module": "portable",
+      "opt": "-O3",
+      "verification_mode": "lean4",
+      "checks_elided": 35,
+      "checks_emitted": 93,
+      "wasm_bytes": 29035,
+      "lean_approved": 192,
+      "lean_total": 285,
+      "sessions": 1612
+    },
+    "adapter_bypasses_refused": [
+      "new",
+      "default",
+      "equal",
+      "equal_items",
+      "step",
+      "exec",
+      "run"
+    ],
+    "k_seeds_refused": [
+      "leaf equality",
+      "first difference",
+      "length mismatch",
+      "optional equality",
+      "binary order",
+      "string order",
+      "field limit",
+      "negation",
+      "peek",
+      "jump limit",
+      "callback jump",
+      "callback start",
+      "frame limit",
+      "underflow",
+      "native props",
+      "call failure",
+      "write gate",
+      "source",
+      "charge",
+      "first refusal",
+      "iteration",
+      "filter sharing",
+      "frame shape",
+      "missing result",
+      "pagination",
+      "run continuation",
+      "return default"
+    ],
+    "k_seed_check": "node oracle/wasm.js $WORK/seed.wasm oracle/packets.bin private",
+    "kmutate": {
+      "sha256": {
+        "machine.lsrk": "f0049de7a0274bd41f5d9f8bccc62a48411f102a64ef4bc444bd37d049a978ab",
+        "opcode.lsrk": "57dcfb524d960b1a03b75df7a81e369e3abe17b7bd00f8083f79659f97e3c5b5",
+        "owner.lsrk": "0159691c5ea2fd0590932bd134ac10ed951fbe79574aefb34b09ebaafa47ac0f",
+        "vendor/plan/records.lsrk": "a29afebf026845efa38452fba69c17c809f4ea4744db639f49259e61b37c9b18",
+        "oracle/packets.bin": "7095286b224628db3dc42f48597c3da786ddf94343b33e477c3bc8258ff6bda3",
+        "oracle/ops.py": "2936b713c94fadf1854afca1a3e87fa211fe86fd878e86d5dc217e571707998c",
+        "oracle/ops.txt": "e073182665271299e70bac21aaa6293ebe1a0bc373563987a38b167ea3b031f5",
+        "oracle/replay.lsrk": "1e8d7d792e3f61af5d82d75b7bdd703cb3d9077bc523a7c34f9d2faa86b7e54c",
+        "oracle/limits.lsrk": "292208d7e1b978fc34dc4cf3530446ff0e380a9f0c19fff279704ecc9c04fda5",
+        "oracle/wasm.js": "a1bbc150e8d50ab0e70baaf6ed72e4e8e1064aa6f0fc696486e1077384602b4a",
+        "oracle/mutate.py": "2b4e0ebe0819b6045f9ad0943fb465aac3257f0de41eab5739f34814dc5c95e9",
+        "oracle/owner.rs": "d1c6e8615a2f4734361b1d3a968d4d8240b2e71934ede674dea5bb334f8a564e"
+      },
+      "runs": [
+        {
+          "command": "kmutate machine.lsrk --root . --seed 1 --max 40 --jobs 2 --timeout 180 --out $WORK/machine.tsv --run 'python3 -B oracle/mutate.py machine.lsrk'",
+          "file": "machine.lsrk",
+          "seeded": 40,
+          "refused": 40,
+          "survived": 0
+        },
+        {
+          "command": "kmutate opcode.lsrk --root . --seed 1 --max 40 --jobs 2 --timeout 180 --out $WORK/opcode.tsv --run 'python3 -B oracle/mutate.py opcode.lsrk'",
+          "file": "opcode.lsrk",
+          "seeded": 40,
+          "refused": 40,
+          "survived": 0
+        },
+        {
+          "command": "kmutate owner.lsrk --root . --seed 1 --max 40 --jobs 2 --timeout 180 --out $WORK/owner.tsv --run 'python3 -B oracle/mutate.py owner.lsrk'",
+          "file": "owner.lsrk",
+          "seeded": 20,
+          "refused": 9,
+          "survived": 11
+        },
+        {
+          "command": "kmutate vendor/plan/records.lsrk --root . --seed 1 --max 40 --jobs 2 --timeout 180 --out $WORK/records.tsv --run 'python3 -B oracle/mutate.py vendor/plan/records.lsrk'",
+          "file": "vendor/plan/records.lsrk",
+          "seeded": 0,
+          "refused": 0,
+          "survived": 0
+        }
+      ]
     }
   },
-  "mutations_refused": 1
+  "integration": {
+    "driver_fixture_passes": 3,
+    "other_manifests_naming_vm_extract": [],
+    "rung_3": "unavailable: no dependent or Rust test cases at the pin"
+  }
 }

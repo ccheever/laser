@@ -1,3 +1,3 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-semantics/vm-extract/src/lib.rs,5,src,complete,1,machine.lsrk|owner.lsrk,VM module
-semantics/vm-extract/src/machine.rs,843,src,partial,1,machine.lsrk|opcode.lsrk|owner.lsrk,full dispatch awaits differential replay
+semantics/vm-extract/src/lib.rs,5,src,complete,2,machine.lsrk|owner.lsrk,Public module exercised through the VM owner and portable replay
+semantics/vm-extract/src/machine.rs,843,src,complete,2,machine.lsrk|opcode.lsrk|owner.lsrk,K owns dispatch and machine state. Val and Host are caller inputs. No dependent at the pin

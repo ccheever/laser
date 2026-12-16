@@ -46,4 +46,59 @@ The standalone workspace has no Rust test functions and no real Rust
 dependent at this pin. Its extraction proofs apply to translated Rust.
 The new differential client cannot establish rung 3.
 
-First slice scaffolding totals 107 Rust lines in oracle and zero adapter lines.
+## Build and replay
+
+Use the port environment's LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
+CARGO_TARGET_DIR, K_PIN, EXACT3_PIN and Rust toolchain. The check also
+uses Python 3.9+, Node, kmutate and the configured Wasm toolchain.
+Build just the persistent library without the Rust tree as follows.
+
+```sh
+mkdir -p "$CARGO_TARGET_DIR/vm-native"
+d="$CARGO_TARGET_DIR/vm-native"
+cat vendor/plan/records.lsrk opcode.lsrk machine.lsrk owner.lsrk > "$d/native.lsrk"
+"$LASER" build "$d/native.lsrk" --owner VmMachine --release --lean \
+  --emit-abi "$d/abi" --static-lib "$d/libvm.a"
+```
+
+The K files join in that order so the owner and its private arena
+helpers share nominal records. The native binding's Session contains
+one or more isolated slots. Create one slot per call, feed it through
+`exchange`, then destroy it or drop the session. The portable test joins
+the same core with the replay and storage probes in place of the native
+facade. The vendored declarations are byte-identical to plan/shared.
+
+The adapter uses an internal 11-word scratch packet. The initial command
+and each reply occupy word 0 and following payload words. Use commands
+1–4 to append stack, locals, collected output and callback frames,
+5–8 for exec, step, run and equality, 0 for a successful completion and
+9 for a host error. Commands 10–14 read the image and indexed elements.
+Each session starts from the outermost caller, then its frame and output,
+and ends with the active stack and locals. Only the adapter makes these
+trusted calls. The packet is not an external bytecode format.
+
+The method returns a status. Codes 0–4 report continuation between
+instructions, return value, equality, VM trap or host trap. Code 5
+discards the session on storage or transport refusal. Code 6 acknowledges
+an image operation. Codes 10–22 and 30–59 request a Val or Host method.
+The first three output words give arguments, then pc, opcode and any
+stack window. The host holds concrete values through the synchronous
+call. No raw pointer survives an exchange.
+
+The Rust test client is compiled twice. The first executable links the
+unmodified source. The second keeps only its public declarations and
+replaces every function and method body with the adapter. The harness
+checks [Rust results](oracle/vectors.txt) against both, then checks
+the adapter's [session packets](oracle/packets.bin) byte for byte.
+Each packet file entry has a little-endian u32 byte size followed by
+requests. Each request stores the two nonzero prefix lengths and returned
+tag as bytes, then the input and output prefixes as little-endian u64s.
+Trailing words must be zero. [The K replay](oracle/replay.lsrk) checks
+all eleven words. Wire identities and leaf answers come directly from
+Rust. The portable suite includes private storage tests.
+
+Scaffolding comprises 724 Rust lines for the differential programs and
+host, 34 for the native mutation replay and 447 for the adapter. The K
+test helpers, scripts, generated bindings and vendored records do not
+count as ported Rust. See [evidence](evidence.json), [coverage](coverage.csv)
+and [limitations](research.md).

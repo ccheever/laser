@@ -13,3 +13,11 @@ assert.equal(Buffer.from(api.memory.buffer).readUInt32LE(base + 8), 0);
 let count = 0;
 for (let i = 0; i < data.length; i += 4 + data.readUInt32LE(i)) count++;
 console.log(count);
+if (process.argv[4] === "private") {
+    assert.equal(api.laser_vm_private(base + 8), 0);
+    assert.equal(Buffer.from(api.memory.buffer).readUInt32LE(base + 8), 0);
+}
+if (process.argv[4] === "private") {
+    assert.equal(api.laser_test_vm_opcode(base + 8), 0);
+    assert.equal(Buffer.from(api.memory.buffer).readUInt32LE(base + 8), 0);
+}
