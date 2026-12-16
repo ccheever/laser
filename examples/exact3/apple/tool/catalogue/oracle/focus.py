@@ -13,6 +13,14 @@ import native_report
 
 
 def focused(unit):
+    if unit=="wrapper.lsrk":
+        import wrapper_tests
+        from projections import selected
+        return replay(list(wrapper_tests.cases()),[
+            selected(Path("../shared/device_wrapper.lsrk").read_text(),"at_wrapper_valid"),
+            selected(Path("dependency_path.lsrk").read_text(),"at_audit_path_emit"),
+            selected(Path("audit_location.lsrk").read_text(),"at_audit_join_path"),
+            Path(unit).read_text()])
     if unit=="compile.lsrk":
         import compile_tests
         from projections import selected

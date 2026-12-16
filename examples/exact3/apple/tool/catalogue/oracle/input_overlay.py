@@ -14,10 +14,12 @@ from adapter import overlay
 import compiler_guard
 import tier_overlay
 import compile_overlay
+import wrapper_overlay
 
 entries = {
     **tier_overlay.entries,
     **compile_overlay.entries,
+    **wrapper_overlay.entries,
     "configuration": ("cargo_configuration", "device_inputs_tests.rs", "cargo_configuration_records_name_discovered_files"),
     **{k: (fn, "catalogue_tests.rs",
            "catalogue_miss_refuses_an_unkeyed_include_and_build_script_file")
@@ -38,12 +40,16 @@ def install(tool, kinds, adapters, probes=False):
         target=build/"catalogue.rs"
         assert target.read_bytes()==(original/target.name).read_bytes()
         changed[target]=tier_overlay.install(target.read_text(),adapters,probes)
-    if set(kinds).intersection(compile_overlay.entries):
+    if set(kinds).intersection(wrapper_overlay.entries):
+        target=build/"catalogue.rs"
+        assert target.read_bytes()==(original/target.name).read_bytes()
+        changed[target]=wrapper_overlay.install(changed.get(target,target.read_text()),adapters,probes)
+    if set(kinds).intersection(compile_overlay.entries) or set(kinds).intersection(wrapper_overlay.entries):
         target=build/"catalogue.rs"
         assert target.read_bytes()==(original/target.name).read_bytes()
         changed[target]=compile_overlay.install(changed.get(target,target.read_text()),adapters,probes)
     for kind in kinds:
-        if kind in tier_overlay.entries or kind in compile_overlay.entries:
+        if kind in tier_overlay.entries or kind in compile_overlay.entries or kind in wrapper_overlay.entries:
             continue
         target = build / ("catalogue_audit.rs" if kind in ("plan", "audit", "rule", "record", "normalize", "visit", "read") else "catalogue.rs")
         assert target.read_bytes() == (original / target.name).read_bytes()

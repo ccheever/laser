@@ -62,3 +62,4 @@ catalogue/audit_plan.lsrk	165	1	2	The file iterator requires one word and uses o
 catalogue/audit_plan.lsrk	167	0	1	Every path to a size read first assigns either the compiler record size or build-script location size. Early exits discard the local.
 catalogue/audit_plan.lsrk	176	0	1	Record lookup returns a negative error or a nonempty path. An empty file has no parent and returns minus one. No successful record has size zero.
 catalogue/audit_plan.lsrk	176	<	<=	Record lookup never returns zero. Every successful branch preserves at least a path component or emits a nonempty dependency suffix.
+catalogue/wrapper.lsrk	17	8	9	Phase 9 already returns 10 before inspecting any observation. Extending the later failure-cleanup test to that phase cannot change dispatch.

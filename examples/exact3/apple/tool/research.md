@@ -619,3 +619,7 @@ The cleanup decision cannot follow only Cargo's successful exit. A first fresh r
 ### Allocation failures in the compiler audit
 
 Shortening a scratch slice does not cover failure of an arena push. The test now lends one byte for original path storage and stages a planner with a single byte available for manifest rows. The former must fail without publishing a span. The latter requests retry without issuing a record read. A separate two-byte absolute path leaves enough output space to reveal a lost undeclared-environment failure. The adapter replays a successful observation prefix on every request, which can be quadratic on long streams. The ABI requires u32-addressable input and observation buffers.
+
+### Publishing a wrapper
+
+The existing-file path must check symlink metadata before opening a snapshot. The private overlay exercised a directory, symlink, executable with the wrong permissions, extra mode bits, short file and same-length changed bytes. Only the low nine mode bits matter. On the miss path the pending directory is removed before snapshot validation even after a successful hard link. Cleanup failure does not replace a prior error. The reference harness injects one OS failure per run and records every reached operation.
