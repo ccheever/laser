@@ -64,7 +64,7 @@ pub(super) fn access(kind: u32, allowed: bool, linked: bool, book: bool, root: b
     code
 }
 
-pub(super) fn demands(rows: Vec<(usize, super::Demand)>) -> super::BTreeMap<usize, super::Demand> {
+fn demand_rows(rows: Vec<(usize, super::Demand)>) -> Vec<u64> {
     use super::Demand::*;
     if rows.is_empty() { return Default::default(); }
     let table = [Observe, More, Retry, MoreOrRetry, Refresh];
@@ -79,7 +79,7 @@ pub(super) fn demands(rows: Vec<(usize, super::Demand)>) -> super::BTreeMap<usiz
     if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
         std::eprintln!("K demands {keys:?} {tags:?} {out:?}");
     }
-    out.chunks_exact(2).map(|pair| (usize::try_from(pair[0]).unwrap(), table[pair[1] as usize])).collect()
+    out
 }
 
 pub(super) fn alias_sources(id: u32, deriving: u32, kind: u32, linked: bool) -> u32 {

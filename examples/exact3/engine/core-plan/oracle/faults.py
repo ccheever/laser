@@ -246,3 +246,9 @@ def install_faults(work, dest, env, records):
     exercise(work, dest, env, records,
              "state::settings_tests::root_settings_arrive_before_initializers_and_follow_accepted_changes",
              "CP_INSTALL_FAULT", dict(skip="left: Some(Number(13.0))"))
+
+
+def output_faults(work, dest, env, records):
+    exercise(work, dest, env, records,
+             "state::settings_tests::root_settings_arrive_before_initializers_and_follow_accepted_changes",
+             "CP_OUTPUT_FAULT", dict(skip="left: Some(Number(13.0))", reply="left: Some(Number(0.0))"))

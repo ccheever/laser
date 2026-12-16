@@ -11,7 +11,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead keeps session
-with 3,812 production K lines. The index handoff preserves 1,770
+with 3,864 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
 group is ready. Shared modules contain 2,574 production lines.
 Ten collaborator directories have landed through 03cc742837. The
@@ -1710,3 +1710,11 @@ sites on wasm32. The complete timer adapter type-checked with rustc.
 This publishes the last outstanding SEAMS.tsv row. Group coverage
 remains with each directory's writer. The session still owns the
 only lead group and six of its seven rows are partial.
+
+## Action output
+
+Native three-arm and wasm32 passed 430/430 cases on the 13,806-vector
+suite. The 781 new cases use the pinned ActionIntents initializer.
+Wasm32 LEAN certified 7,848/10,722 sites. The updated adapter passed
+the separate metadata check. The original package and mutation
+checks for this change are still pending. No new rung claim.

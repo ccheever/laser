@@ -48,15 +48,7 @@ impl<const DATA: bool, const SELECT: u32> Session<DATA, SELECT> {
                         state.session_port.as_ref().unwrap().end_action();
                     }
                     6 => refusal = port::validate_sends(DATA, &scope.sends).err(),
-                    7 => return Ok(ActionIntents {
-                        writes: scope.writes,
-                        journal: scope.journal,
-                        demands: port::demands(scope.demands),
-                        sends: scope.sends,
-                        commands: scope.commands,
-                        head: None,
-                        did_reset: scope.did_reset,
-                    }),
+                    7 => return port::action_output(scope),
                     12 | 13 => return Err(refusal.unwrap()),
                     _ => panic!("invoke writer request {phase}"),
                 }

@@ -256,6 +256,7 @@ fn main() {
     style_reference::cases();
     clock_reference::cases();
     write_reference::cases();
+    write_reference::action_outputs();
     state_reference::cases();
     mounted_reference::cases(&stateful);
     setting_candidates();

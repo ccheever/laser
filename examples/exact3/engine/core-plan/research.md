@@ -1951,3 +1951,15 @@ original code and opcode tables and the provider's Unicode escape
 ranges. All 112 cases compare an exact fit and a buffer one byte too
 short. Cases include all admitted opcode discriminants, all leaf
 forms, both forms of optional pc, all six questions and four readers.
+
+## Action output
+
+The action branch now enters the shared write producer and fills
+the ordered lists in a K arena. A successful answer seals the lists,
+retains the reset bit and leaves the queue head absent. An allocation
+failure discards the candidate. Resource ids and mutation indices
+keep all 64 bits. Payload ids refer to the caller's typed projection
+of an Image. The Rust probe uses the original ActionIntents initializer
+and enumerates sequences of up to four entries across all five lists.
+The package fault checks discard the whole reply or its final row
+and require different assertions from the original settings test.

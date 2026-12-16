@@ -900,3 +900,13 @@ EDITS.update({
     'sends_stale': ('pc!=cursor[3] or arity!=cursor[4]', 'pc!=cursor[3] and arity!=cursor[4]'),
     'sends_request': ('cursor[0]!=as_u64(request) or cursor[2]!=at', 'cursor[0]!=as_u64(request) and cursor[2]!=at'),
 })
+
+EDITS.update({
+    'writer_active': ('if cursor[5]!=0: cursor[0]=12', 'if cursor[5]==0: cursor[0]=12'),
+    'writer_parameters': ('else: cursor[2]=cursor[2]+1', 'else: cursor[2]=cursor[2]+2'),
+    'writer_reset': ('dst[0]=as_u64(batch.lists.did_reset)', 'dst[0]=0'),
+    'writer_intents': ('(as_u64(row.kind)<<32)|as_u64(row.payload)', '(as_u64(row.kind)<<32)|as_u64(row.payload+1)'),
+    'writer_timer': ('b"timer boot: Trap("', 'b"timer boot: trap("'),
+    'writer_boundary': ('if typed: status=2', 'if not typed: status=2'),
+    'writer_role': ('let role=call[0]==6', 'let role=call[0]!=6'),
+})
