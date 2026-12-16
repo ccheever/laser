@@ -24,3 +24,4 @@ read_short	if i>=b.len: return GbPacked(total:, status: 1)	if i>=b.len: return G
 write_short	if i>=c.len: return 2	if i>=c.len: return 1
 zero_tie	if ns<=best: best=ns	if ns<best: best=ns
 old_row	whole[s.promoted]=old.index/rows	whole[s.promoted]=0
+zero_reverse	and f64_to_bits(ns)==0: best=timer.best	and f64_to_bits(ns)==0: best=ns
