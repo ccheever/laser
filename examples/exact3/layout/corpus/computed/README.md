@@ -25,7 +25,7 @@ The full gate rejects stale inputs and mismatched sample rows.
 |---|---|---|
 | computed::ROWS and Read | lc_computed_project, lc_read_columns, lc_computed_row, lc_computed_field | K builds box and text banks from a borrowed tape and dispatches one of 72 readers. Each duplicate name retains its own row. |
 | names | lc_computed_count, lc_computed_names, lc_computed_labels | K owns the ordered names including four companion styles. The ABI caller retains returned strings. |
-| engine | lc_computed_engine | K writes all computed values, using a scratch stack for nested grid sizes. |
+| engine | lc_computed_engine | K writes all computed values. It resolves unitless line height with lu_saturating and uses a scratch stack for nested grid sizes. |
 | browser | lc_computed_browser_rows, lc_computed_browser, lc_read_style, lc_computed_expand_part | K resolves optional companions, normalizes values and expands repeats in observation order. |
 | agree | lc_computed_agree, lc_computed_word_part, lc_computed_digits_part | K scans UTF-8 words and compares numbers and units. |
 | percentage_failures | lc_computed_width_row, lc_computed_percentage_failures | K selects the width and checks storage and spelling. The caller invokes the writer and collects each ordered result. |
@@ -51,7 +51,10 @@ for a missing input index. Invalid observation shapes return -2.
 K derives 57 box and 15 text offsets from a tape of length-prefixed
 u32 fields. A row of u32::MAX requests all 72 values. K derives
 the 76 label spans over static bytes from names.lsrk at runtime.
-Floats travel as bits and layout units as signed raw values.
+Floats travel as bits and layout units as signed raw values. Row 60
+takes five words for fixed-height presence, signed raw height, number
+presence, multiplier bits and font-size bits. The numeric value takes
+precedence when both presence flags are set.
 The adapter supplies private layout fields via public methods and named
 Debug fields, keeps the static Rust callback lifetimes and translates
 K results to Rust values. The test overlay retains the original test
@@ -68,10 +71,10 @@ the shared oracle helpers and generating bindings:
 
 | Part | Lines |
 |---|---:|
-| Rust adapter, fields, rows and windows | 952 |
-| Rust recording, probes and benchmark | 1,107 |
+| Rust adapter, fields, rows and windows | 956 |
+| Rust recording, probes and benchmark | 1,133 |
 | Python overlay, transport and integration | 161 |
-| Other Python drivers | 480 |
+| Other Python drivers | 503 |
 | K replay helpers and boundary tests | 461 |
 | Shell gate and mutation driver | 43 |
 | Node Wasm mutation witness | 21 |

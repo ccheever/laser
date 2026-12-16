@@ -31,7 +31,7 @@ The layout API owner exposes style holds and raw blocks. There is no live
 K projection of BoxStyle and TextStyle that supplies the raw fields
 or reconstructs every private AuthoredPercentage from its words. See the
 corpus NEEDS.md and layout/api/EXPORTS.md. The overlay packs typed fields,
-asks the layout dependency for used_line_height, lends ratio Debug text
+lends font size, unitless number, fixed height and ratio Debug text
 and reconstructs exact widths through the public parse method. Live
 Node::computed and browser transport still come from the Rust providers.
 Each ABI slice still has a u32 length. The adapter lends bounded
@@ -110,7 +110,8 @@ shared/readers.lsrk shows the remaining provider boundary. Join those
 two files in dependency order with the corpus oracle and run laser
 test. All three builds return the supplied width IDs 19 and 93. No
 typed field accompanies either ID. We still need the style fields,
-used line height and opaque percentage construction listed in NOTES.md.
+including the inherited line height inputs, and the opaque percentage
+constructor listed in NOTES.md.
 The adapter supplies them today. The sample shows a missing API and
 runs successfully. The compiler accepts the shared reader. Testing a file with a hyphen
 in its module name gave `invalid native K module name`. A symlink to

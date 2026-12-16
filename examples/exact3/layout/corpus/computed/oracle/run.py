@@ -88,6 +88,10 @@ def vendor():
         copy=Path('computed/vendor/corpus',local+'.lsrk')
         assert copy.read_bytes()==Path(actual+'.lsrk').read_bytes(),copy
         files[str(copy)]=actual
+    for name in ('types.lsrk','lib.lsrk'):
+        units=Path('computed/vendor/layout/unit',name)
+        assert units.read_bytes()==Path('../unit',name).read_bytes()
+        files[str(units)]='layout/unit/'+name
     print('base snapshot',latest.name,files,flush=True)
     return files
 

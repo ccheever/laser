@@ -224,11 +224,22 @@ pub fn lc_style_numbers() -> [usize; 4] {
     };
     let mut stats = [0; 4];
     let mut b = BoxStyle::default();
-    let t = TextStyle::default();
+    let mut t = TextStyle::default();
     let mut dst = [0; 256];
     for _ in 0..1_000_000 {
         let w = f32::from_bits(next() as u32);
         let h = f32::from_bits(next() as u32);
+        t.font.size = h;
+        t.properties_mut().line_height_number = Some(w);
+        t.line_height = Some(LayoutUnit::from_raw(-18));
+        let expected = ROWS[60].1(&b, &t);
+        let field = [1, (-18i32) as u32, 1, w.to_bits(), h.to_bits()];
+        let n = crate::lc::lc_computed_field(60, &field, &[], &mut [], &mut dst).unwrap();
+        assert_eq!(
+            expected.as_bytes(),
+            &dst[..usize::try_from(n).unwrap()],
+            "line height {w:?} at {h:?}"
+        );
         let r = AspectRatio::new(w, h);
         let debug = format!("{r:?}");
         b.aspect_ratio = Some(r);

@@ -14,9 +14,14 @@ property names for the lifetime of the static Rust callback table.
 The lead's [provider inventory](../NEEDS.md) describes the missing live
 style interface. The available layout API holds IDs and byte blocks.
 The typed transport in oracle/fields.rs packs the real BoxStyle and
-TextStyle into a single word tape. The Rust dependency still
-answers used_line_height. The ratio's Debug spelling is the input the
-reference itself uses. The adapter also reads the private percentage
+TextStyle into a single word tape. K now resolves used line height from
+a five-word field containing the presence and raw value of a fixed height,
+the presence and bits of a unitless number, and the font size bits.
+A number takes precedence. K widens both factors before multiplication
+and uses the unmodified layout/unit types and library for saturation
+with truncation. An absent value or a NaN product yields normal.
+
+The ratio's Debug spelling is the input the reference itself uses. The adapter also reads the private percentage
 words by name from Debug and uses the public parser to construct the
 typed result. That dependency on the pin's Debug form is fragile. No
 layout-dependent pointer casts cross the ABI.
@@ -99,13 +104,13 @@ stopped at its missing pinned Ahem font prerequisite.
 
 ## Evidence and misses
 
-The 1,069 observations include 29 agreement pairs, 195 typed fields, 24 decimal cases,
+The 1,086 observations include 29 agreement pairs, 212 typed fields, 24 decimal cases,
 30 percentage controls, 86 declaration trees, 76 scroll trees, three
 direction rules, 144 diagnostics and the string and numeric probes.
 The full run included 18 additional K tests on optimized native,
-sanitizer, Pilot and Node Wasm. All 1,087 passed on each arm.
+sanitizer, Pilot and Node Wasm. All 1,104 passed on each arm.
 The native differential adds one million cases each for agreement,
-repeat expansion, browser values, aspect ratios, border measurements,
+repeat expansion, browser values, aspect ratios, used line heights, border measurements,
 binary percentages and UTF-8 suffix classification. Of 20,000 authored
 decimal probes, both sides refused 13,792. All 131,072 exact and
 binary u16 widths agreed. Complete row lists agreed on 1,771 generated
@@ -148,7 +153,7 @@ The fresh rerun refused it. See evidence.json for the regenerated Lean counts.
 
 The paired Cargo result in [the report](REPORT.md) blocks rung 3.
 The real consumer only includes the lead's box page. Joined native
-and Wasm builds used 189 distinct sources from 16 groups and imported
+and Wasm builds used 191 distinct sources from 16 groups and imported
 all 34 shared records. This proves link compatibility and record access.
 It cannot validate browser I/O or live layout provider behavior.
 
@@ -162,7 +167,7 @@ of the literal -20 was rejected, so the boundary test uses its raw word
 The workload takes seven agreement pairs from the reference test after
 repeat expansion. Each process warms up on 35,000 calls, then times the
 same count and checks 15,000 agreements. The [seven alternating pairs](bench.json)
-had medians of 20,547,712 ns for K and 17,886,118 ns for Rust. Both
+had medians of 10,836,046 ns for K and 15,629,271 ns for Rust. Both
 median peak resident sizes were 11,796,480 bytes. This includes process
 startup memory and the Rust caller. The shared machine produced a wide
 timing spread. This is a baseline for agreement only. I made no claim

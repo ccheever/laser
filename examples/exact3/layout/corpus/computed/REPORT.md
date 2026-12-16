@@ -16,7 +16,7 @@ for the lead.
 
 K builds both field banks, resolves 76 labels and dispatches all 72
 computed rows and four border companions. It renders typed lengths,
-grid tracks, alignments, text and percentages, normalizes browser
+grid tracks, alignments, used line height, text and percentages, normalizes browser
 values, schedules parent reads, builds declaration and scroll controls
 and compares observations. It owns bounded node and property tables,
 declaration ordering and browser session transitions. The adapter packs
@@ -33,13 +33,13 @@ fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f and rustc 1.100.1.
 
 ## Results
 
-* 1,069 regenerated Rust records matched the committed vectors,
-  including 29 pairs for agreement. All 1,087 tests passed on optimized
+* 1,086 regenerated Rust records matched the committed vectors,
+  including 29 pairs for agreement. All 1,104 tests passed on optimized
   native, ASan/UBSan, Pilot and Node Wasm.
-* Lean approved 1,456 of 2,023 native sites with 567 residual and
-  2,945 of 3,582 Wasm replay sites with 637 residual.
+* Lean approved 1,535 of 2,103 native sites with 568 residual and
+  3,041 of 3,679 Wasm replay sites with 638 residual.
 * Native comparisons ran one million inputs each for agreement, repeat
-  expansion, browser values, aspect ratios, measurement by kind, UTF-8
+  expansion, browser values, aspect ratios, line heights, measurement by kind, UTF-8
   suffixes and declaration maps, plus 20,000 authored decimals. The
   adapter matched Rust on 131,072 writer fields, 1,771 generated nodes,
   64 projected declaration samples, 44 threshold trees and three child
@@ -51,14 +51,19 @@ fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f and rustc 1.100.1.
   All twelve per-file samples were regenerated. Of 48 mutations, 47
   failed a named test and one signed-format flag change is equivalent.
   See mutation-survivors.tsv and oracle/mutation-sample.tsv.
+* A preliminary check finished integration before the last refreshed
+  sample was ready. It exited 1 with `Stale mutation sweep for
+  session_driver.lsrk (tests)`. The rerun verified all twelve inputs.
+  AUDIT-RESPONSE.md details that run and the invalid syntax sample
+  excluded by the missing-witness check.
 * The lead's `./check.sh joined` passed on a scratch copy of the
-  corpus with 16 groups, 189 sources and 34 record imports. The lead's
+  corpus with 16 groups, 191 sources and 34 record imports. The lead's
   files and previous evidence were left in place.
 * The repository check passed all 22 caps tests, issue formatting
-  and validation of 2,475 references in 337 LLP documents and the
+  and validation of 2,478 references in 337 LLP documents and the
   wider source tree. No reference was left unchecked.
-* The previous baseline of seven alternating agreement pairs after warmup measured a median
-  20.55 ms for K and 17.89 ms for Rust per 35,000 calls. Both median
+* Seven alternating agreement pairs after warmup measured a median
+  10.84 ms for K and 15.63 ms for Rust per 35,000 calls. Both median
   process peaks were 11.25 MiB. The raw samples are in bench.json.
 
 ## Integration and blockers

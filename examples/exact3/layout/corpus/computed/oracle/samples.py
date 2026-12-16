@@ -25,9 +25,12 @@ def digest(path):
 def identity():
     drivers = [oracle / f for f in ('sweep.sh', 'mutant.py', 'run.py', 'source.py',
                                     'linked.py', 'samples.py', 'witness.js')]
+    drivers.append(root/'check.sh')
     drivers += [Path('oracle', f) for f in ('group.py', 'check.py', 'focused.py',
                 'vectors.py', 'harness.py', 'wasm.js', 'wasm-cc.sh')]
     sources = [Path(p) for p in SHARED] + [root/'join.txt']
+    # source.py eagerly reads these recorder additions even on a replay.
+    sources += [oracle/f for f in ('fields.rs','record.rs','styles.rs','percent.rs')]
     sources += [root/p for p in (root/'join.txt').read_text().splitlines()]
     return dict(compiler=os.environ['K_PIN'],
                 joined=sha((imports()+production('computed')).encode()),
@@ -38,6 +41,14 @@ def identity():
 
 def rows_hash(rows):
     return sha(('\n'.join(rows)+'\n').encode())
+
+
+def match_change(code, old, new, changed):
+    # A row can contain several instances of the same operator.
+    replacement = '' if new == '(removed)' else new
+    needle = old + ' ' if new == '(removed)' else old
+    return any(code[:i] + replacement + code[i+len(needle):] == changed.strip()
+               for i in range(len(code)) if code.startswith(needle, i))
 
 
 def record(name):
@@ -57,12 +68,10 @@ def record(name):
             if not matches:
                 raise RuntimeError('No executed test failure for '+line)
             for w in matches:
-                if w[1].strip() == code.replace(old, '' if new == '(removed)' else new, 1).strip():
+                if match_change(code, old, new, w[1]):
                     break
             else:
-                if len(matches) != 1:
-                    raise RuntimeError('Ambiguous witness for '+line)
-                w = matches[0]
+                raise RuntimeError('No matching changed line for '+line)
             witnesses.remove(w)
             trials.append(w)
     assert rows and not witnesses
@@ -96,8 +105,18 @@ def audit():
                 raise RuntimeError('Stale mutation sweep for '+name+' ('+key+')')
         assert run['source'] == digest(root/name) and groups[name], name
         assert run['rows'] == rows_hash(groups[name]), name
-        refused = [int(x.split('\t')[1]) for x in groups[name] if x.split('\t')[5]=='refused']
-        assert sorted(refused) == sorted(i for i,_,t in run['failures'] if t.startswith('test_lc_'))
+        failures = list(run['failures'])
+        for row in groups[name]:
+            _, number, _, old, new, result, _, code = row.split('\t', 7)
+            if result == 'refused':
+                for w in failures:
+                    if (w[0] == int(number) and w[2].startswith('test_lc_')
+                            and match_change(code, old, new, w[1])):
+                        failures.remove(w)
+                        break
+                else:
+                    raise RuntimeError('Missing test witness for '+row)
+        assert not failures, name
     print('Verified', len(samples), 'sweeps,', len(lines)-len(survivors), 'refused,',
           len(survivors), 'documented equivalents')
 

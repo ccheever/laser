@@ -46,11 +46,11 @@ From the corpus directory, with TMPDIR and the tool environment set,
 run `PYTHONPATH=oracle python3 -B computed/oracle/samples.py`. The
 full command calls this after writing the Rust comparison. It verifies
 the entire joined source, individual imports and vendors, manifest,
-compiler pin, vectors, tests, 14 driver files, result rows and the
+compiler pin, vectors, tests, 15 driver files and four recorder inputs, result rows and the
 survivor list. It also checks the inputs again before accepting a
 completed sweep. A run overlapping a test edit failed with
-`Sweep inputs changed during run` and was repeated. The first full run reached the ledger while the final
-sweep was running. It exited 1 with
+`Sweep inputs changed during run` and was repeated. The first full run
+reached the ledger while the final sweep was running. It exited 1 with
 `Stale mutation sweep for session_driver.lsrk (tests)`. I reran the
 whole check after that sweep finished.
 
@@ -106,13 +106,28 @@ parent stack, outer page merge, large grid traversal and assembly.
 
 The Linux run used compiler 3214567e49a7c269f30b969994aa3e2fde1541a2.
 The check uses the supplied compiler, Rust tree and build directories.
-It compares the six vendored base files with snapshot 007 and both
-corpus copies with their owners. No stale base entry applied here.
+It compares the six vendored base files with snapshot 007, the two
+corpus copies and both layout/unit modules with their owners.
+No stale base entry applied here.
 Replay in a separate scratch copy with LANE_ROOT and RUST_TREE unset
-passed 1,087 tests. The Wasm arm ran under Node. No Darwin rerun is claimed here.
+passed 1,104 tests. The Wasm arm ran under Node. No Darwin rerun is claimed here.
 
 The stock paragraph-edge fixture still blocks a green integration run.
 The two test-only modules have no dependent exercising them. The 18
 browser cases still require pinned Chrome and Ahem. The K library
 accepts supplied observations. The live typed layout interface, private
 percentage transport, browser JSON and process I/O remain external.
+
+## Further work on the two partial rows
+
+The adapter now lends raw line height inputs. K resolves numeric
+inheritance and calls the layout/unit owner’s saturating conversion.
+The recorded inputs exercise fixed and unitless precedence, truncation,
+saturation, both infinities, signed zero and NaN. The differential tests
+one million pairs of binary32 inputs against the original Rust reader.
+Since this changed both joined K and the recorded fields, I refreshed
+all twelve samples. Each refusal is checked against the exact replacement
+text, including comparisons that occur more than once in the same line.
+Deleting a witness or changing its recorded line in scratch copies each
+raised `Missing test witness`. The remaining provider operations are
+listed in NOTES.md.

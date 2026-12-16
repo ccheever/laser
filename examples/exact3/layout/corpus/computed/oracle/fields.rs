@@ -207,10 +207,14 @@ fn pack_selected(b: &BoxStyle, t: &TextStyle, separate: [bool; 4]) -> Fields {
     ] {
         add(&[x]);
     }
-    add(&match t.used_line_height() {
-        None => [0, 0],
-        Some(u) => [1, u.raw() as u32],
-    });
+    let number = t.properties.as_ref().and_then(|p| p.line_height_number);
+    add(&[
+        t.line_height.is_some() as u32,
+        t.line_height.map_or(0, |h| h.raw() as u32),
+        number.is_some() as u32,
+        number.map_or(0, f32::to_bits),
+        t.font.size.to_bits(),
+    ]);
     for x in [
         t.white_space as u32,
         t.text_align as u32,
