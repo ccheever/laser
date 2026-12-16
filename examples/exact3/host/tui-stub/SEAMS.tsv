@@ -25,8 +25,8 @@ ListenerCommands	payload	host/tui-stub/src/serve_js.rs,host/tui-stub/src/serve_j
 ServeEvent	payload	host/tui-stub/src/serve_js.rs,host/tui-stub/src/serve_js/net_rt.rs	2266	published
 UpgradeConfig	payload	host/tui-stub/src/serve_js.rs,host/tui-stub/src/serve_js/net_rt.rs	2266	published
 WsOutbound	payload	host/tui-stub/src/serve_js.rs,host/tui-stub/src/serve_js/net_rt.rs	2266	published
-SurfaceJsContext	object	host/tui-stub/src/surface_js.rs,host/tui-stub/src/worker.rs	2221	published
-SurfaceListener	callback	host/tui-stub/src/surface_js.rs,host/tui-stub/src/worker.rs	2221	published
+SurfaceJsContext	object	host/tui-stub/src/surface_js.rs,host/tui-stub/src/worker.rs	2221	adopted
+SurfaceListener	callback	host/tui-stub/src/surface_js.rs,host/tui-stub/src/worker.rs	2221	adopted
 VmRasterKernelOverride	object	host/tui-stub/src/dev_driver.rs,host/tui-stub/src/kernel_override.rs	2201	published
 DevSupervisorOpts	payload	host/tui-stub/src/bin/exact_tui_build.rs,host/tui-stub/src/supervisor.rs	1889	published
 ExportNames	map	host/tui-stub/src/bin/exact_tui_build.rs,host/tui-stub/src/supervisor.rs	1889	published
@@ -55,10 +55,10 @@ DigestCache	map	host/tui-stub/src/supervisor.rs	1256	published
 KernelActorCmd	payload	host/tui-stub/src/kernel_override.rs	893	published
 KernelVmState	object	host/tui-stub/src/kernel_override.rs	893	published
 BudgetGuard	object	host/tui-stub/src/serve_js/net_rt.rs	871	published
-SurfaceBytes	payload	host/tui-stub/src/surface_js.rs	766	published
+SurfaceBytes	payload	host/tui-stub/src/surface_js.rs	766	adopted
 BuildOpts	object	host/tui-stub/src/bin/exact_tui_build.rs	633	published
 ReloadSocketBuffers	storage	host/tui-stub/src/ipc.rs	563	published
 WireDiag	payload	host/tui-stub/src/ipc.rs	563	published
 WireHeader	object	host/tui-stub/src/ipc.rs	563	published
 DevReloadOpts	object	host/tui-stub/src/bin/exact_tui_stub.rs	377	published
-ValueTraversal	storage	host/tui-stub/src/wire.rs	276	published
+ValueTraversal	storage	host/tui-stub/src/wire.rs	276	adopted

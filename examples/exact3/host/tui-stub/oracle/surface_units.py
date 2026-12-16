@@ -8,7 +8,8 @@ import subprocess
 import sys
 from laser_test import report
 
-UNITS=("events","creation","captions","route")
+UNITS=("events","creation","captions","route","walk","notes","describe")
+NUM=[Path("vendor/num", key+".lsrk") for key in ("records","decimal","writer","lib","digits","text")]
 SIBLINGS=("surface_listener","surface_js_context","surface_bytes","value_traversal","text","root_frame")
 
 
@@ -21,6 +22,9 @@ def tests(key):
 
 
 def dependencies(key):
+    from sources import LABELS
+    if key=="notes": return list(map(Path,LABELS[:4]))
+    if key=="describe": return list(map(Path,LABELS))+NUM
     return [Path("vendor/base/text.lsrk")] if key=="captions" else []
 
 

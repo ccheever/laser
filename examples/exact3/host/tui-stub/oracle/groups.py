@@ -6,6 +6,7 @@ from laser_test import report as test_report
 import re
 import shutil
 import reload_units
+import surface_units
 from sources import SURFACE, implementation
 
 
@@ -138,12 +139,13 @@ def joined(run, tmp, laser, lead, root):
         if name == "reload":
             continue
         if name == "surface":
-            assert group_files == [implementation(key) for key in SURFACE]
+            assert group_files == [implementation(key) for key in SURFACE] + surface_units.sources()
+            files.extend(surface_units.sources())
         else:
             files.extend(group_files)
     # Lead modules are also linked into the scratch Rust package. Other
     # owners keep their own adapters and checks, with one cross-group link.
-    parts = [lead]
+    parts = [lead, *(p.read_text() for p in surface_units.NUM)]
     files.extend(reload_units.sources())
     seen = {p.read_bytes() for p in Path("vendor").rglob("*.lsrk")}
     seen.add(Path("types.lsrk").read_bytes())
@@ -155,6 +157,7 @@ def joined(run, tmp, laser, lead, root):
     for helper in ("serve/policy", "serve/effects", "build/payload"):
         parts.append(Path(helper+".lsrk").read_text())
     reload_units.stage(tmp)
+    surface_units.stage(tmp)
 
     entry = tmp / "joined.lsrk"
     entry.write_text(combine(parts))
@@ -165,6 +168,7 @@ def joined(run, tmp, laser, lead, root):
     probes = [entry.read_text(), Path("serve/oracle/helper-tests.lsrk").read_text(),
               Path("shared/text_test.lsrk").read_text()]
     probes.extend(reload_units.tests(key) for key in reload_units.UNITS)
+    probes.extend(surface_units.tests(key) for key in surface_units.UNITS)
     payload_test = Path("build/oracle/payload_test.lsrk").read_text()
     probes.append(payload_test[payload_test.index("\n"):])
     with open("shared/catalog.tsv") as src:

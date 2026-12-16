@@ -180,6 +180,10 @@ if mode == "k":
 from sandbox import work, crate, prepare, root
 
 prepare()
+if mode == "surface-bench":
+    from surface_bench import measure
+    measure(cargo,crate,tmp)
+    sys.exit()
 if mode == "bench":
     from bench import measure
     measure(cargo, crate, tmp)

@@ -156,3 +156,24 @@ a returned value was replaced. The byte trace agreed with the 148,930
 bytes observed in stock. All 160 sampled mutations were refused after
 the cursor test. Rustfmt required a space after the open range pattern
 in the setup adapter.
+
+## Wire traversal and measurement plan
+
+Compare the same Plan-guided list decode and re-encode on the original
+VM and the K adapter. Also time one resize callback per dispatch on a
+registered surface. Prebuild the schema, VM and inputs, then measure
+2,000 operations of each workload separately in a fresh process. Rotate
+stock, repeat stock and K over nine samples. Check each checksum and
+record peak RSS including initialization. Use the medians for the ratio
+and the paired range for spread. The test includes VM overhead and ABI
+crossings. Neither result alone isolates K execution cost.
+
+The private formatting helpers in exact-num are joined in dependency
+order from the unchanged port. ShortestDebug uses mode 4. The Plan
+value formatter follows decoded columns without reconstructing the
+Rust enum. Error paths include the original name and array index.
+The notes replay initially returned LSR0102 for gr_HEX because the
+codec refers to the table in grants/sha256. Adding that unchanged
+sibling to the focused build resolved it. A first traversal mutation
+exposed a missing unwind check. All 40 traversal and 40 error-message
+faults were refused after extending the failed completion traces.

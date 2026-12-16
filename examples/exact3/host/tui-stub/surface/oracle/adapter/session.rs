@@ -1,6 +1,6 @@
 type Registration = (String, Option<String>, usize);
 
-fn surface_step(state: &mut [u64; 2], op: u16, x: u64, y: u64) -> u32 {
+fn surface_step(state: &mut [u64], op: u16, x: u64, y: u64) -> u32 {
     let code = ffi::tui_surface_step(state, u32::from(op), x, y).unwrap();
     assert_ne!(code, u32::MAX);
     code
@@ -10,7 +10,7 @@ fn surface_name(code: u32) -> String {
     let len = ffi::tui_surface_label(code, &mut dst).unwrap() as usize;
     std::str::from_utf8(&dst[..len]).unwrap().into()
 }
-fn surface_accept(vm: &mut Vm, state: &mut [u64; 2], op: u16, x: u64) -> Result<u32, JsValue> {
+fn surface_accept(vm: &mut Vm, state: &mut [u64], op: u16, x: u64) -> Result<u32, JsValue> {
     let code = surface_step(state, op, x, 0);
     if code >= 10 {
         return Err(make_err(vm, &surface_name(code)));

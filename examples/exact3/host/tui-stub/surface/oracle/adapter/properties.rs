@@ -17,11 +17,10 @@ fn surface_fields(group: u32) -> impl Iterator<Item = (u16, String)> {
 fn surface_object(
     vm: &mut Vm,
     group: u32,
-    what: &str,
     mut get: impl FnMut(&mut Vm, u16) -> Result<JsValue, JsValue>,
 ) -> Result<JsValue, JsValue> {
     let obj = alloc_object_with_proto(vm, vm.roots.intrinsics.object_proto, 5)
-        .map_err(|_| make_err(vm, &format!("out of memory allocating {what}")))?;
+        .map_err(|_| surface_error(vm, group))?;
     let root = vm.push_root(JsValue::from_object(obj));
     for (slot, name) in surface_fields(group) {
         let v = get(vm, slot)?;
@@ -33,7 +32,7 @@ fn surface_object(
 }
 
 fn build_caps_obj(vm: &mut Vm, caps: TerminalCapabilities) -> Result<JsValue, JsValue> {
-    surface_object(vm, 3, "capabilities", |vm, slot| match slot {
+    surface_object(vm, 3, |vm, slot| match slot {
         11 => alloc_str(vm, caps.colors_name()),
         12 => alloc_str(vm, caps.graphics.name()),
         13 => Ok(JsValue::from_f64(f64::from(caps.cell_px_w))),
@@ -43,7 +42,7 @@ fn build_caps_obj(vm: &mut Vm, caps: TerminalCapabilities) -> Result<JsValue, Js
     })
 }
 fn build_geom_obj(vm: &mut Vm, geom: SurfaceGeometry) -> Result<JsValue, JsValue> {
-    surface_object(vm, 4, "geometry", |_, slot| {
+    surface_object(vm, 4, |_, slot| {
         Ok(match slot {
             16 => JsValue::from_f64(geom.cols as f64),
             17 => JsValue::from_f64(geom.rows as f64),
@@ -54,7 +53,7 @@ fn build_geom_obj(vm: &mut Vm, geom: SurfaceGeometry) -> Result<JsValue, JsValue
     })
 }
 fn build_ack_obj(vm: &mut Vm, ack: PresentAck) -> Result<JsValue, JsValue> {
-    surface_object(vm, 5, "present ack", |_, slot| {
+    surface_object(vm, 5, |_, slot| {
         Ok(match slot {
             20 => JsValue::from_f64(ack.submitted_gen as f64),
             21 => JsValue::from_f64(ack.presented_gen as f64),

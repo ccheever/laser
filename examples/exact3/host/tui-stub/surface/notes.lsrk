@@ -1,0 +1,77 @@
+// Plan tags and VM rendering are distinct. A detail is either a borrowed
+// field name, a K-rendered argument or the VM's own formatting of a value.
+fn tui_wire_kind(kind: u64,edit dst: Slice[u8],p: u32) -> u32:
+	facets fuel
+	if kind==0: return gr_put(edit dst:,p:,s: b"Number")
+	if kind==1: return gr_put(edit dst:,p:,s: b"Bool")
+	if kind==2: return gr_put(edit dst:,p:,s: b"String")
+	if kind==3: return gr_put(edit dst:,p:,s: b"Unit")
+	if kind==4: return gr_put(edit dst:,p:,s: b"Option")
+	if kind==5: return gr_put(edit dst:,p:,s: b"List")
+	if kind==6: return gr_put(edit dst:,p:,s: b"Record")
+	return 0xffffffff
+
+@export_abi
+pub fn tui_wire_note(code: u32,x,y: u64,detail,inner: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if not gr_utf8(detail) or not gr_utf8(inner): return 0xffffffff
+	var p: u32=0
+	if code==10: return gr_put(edit dst:,p:,s: b"argument nesting depth exceeded")
+	if code==11: return gr_put(edit dst:,p:,s: b"reply nesting depth exceeded")
+	if code==12:
+		p=gr_put(edit dst:,p:,s: b"unknown type id ")
+		return gr_number(edit dst:,p:,v: x,radix: 10)
+	if code==13: return gr_put(edit dst:,p:,s: b"option type missing elem")
+	if code==14: return gr_put(edit dst:,p:,s: b"list type missing elem")
+	if code==15:
+		p=gr_put(edit dst:,p:,s: b"plan arg type mismatch: expected ")
+		p=tui_wire_kind(kind: x,edit dst:,p:)
+		p=gr_put(edit dst:,p:,s: b", got ")
+		return gr_put(edit dst:,p:,s: detail)
+	if code==17: return gr_put(edit dst:,p:,s: b"non-finite number in reply")
+	if code==22: return gr_put(edit dst:,p:,s: b"OOM allocating string")
+	if code==23: return gr_put(edit dst:,p:,s: b"OOM allocating array")
+	if code==24: return gr_put(edit dst:,p:,s: b"OOM allocating object")
+	if code==25: return gr_put(edit dst:,p:,s: b"OOM pushing array element")
+	if code==26:
+		p=gr_put(edit dst:,p:,s: b"OOM setting field `")
+		p=gr_put(edit dst:,p:,s: detail)
+		return gr_put(edit dst:,p:,s: b"`")
+	if code==27 or code==28:
+		if code==27:
+			p=gr_put(edit dst:,p:,s: b"[")
+			p=gr_number(edit dst:,p:,v: x,radix: 10)
+			p=gr_put(edit dst:,p:,s: b"]")
+		else:
+			p=gr_put(edit dst:,p:,s: b".")
+			p=gr_put(edit dst:,p:,s: detail)
+		p=gr_put(edit dst:,p:,s: b": ")
+		return gr_put(edit dst:,p:,s: inner)
+	if code==120:
+		p=gr_put(edit dst:,p:,s: b"expected ")
+		p=gr_number(edit dst:,p:,v: x,radix: 10)
+		p=gr_put(edit dst:,p:,s: b" argument(s), got ")
+		return gr_number(edit dst:,p:,v: y,radix: 10)
+	if code>=100:
+		p=gr_put(edit dst:,p:,s: b"decode call args: ")
+		if code==101:
+			p=gr_put(edit dst:,p:,s: b"Truncated { needed: ")
+			p=gr_number(edit dst:,p:,v: x,radix: 10)
+			p=gr_put(edit dst:,p:,s: b", available: ")
+			p=gr_number(edit dst:,p:,v: y,radix: 10)
+			return gr_put(edit dst:,p:,s: b" }")
+		if code==111: return gr_put(edit dst:,p:,s: b"BadUtf8")
+		if code==117: return gr_put(edit dst:,p:,s: b"NonFiniteValue")
+		if code==118: return gr_put(edit dst:,p:,s: b"ValueTooDeep")
+		if code==110: p=gr_put(edit dst:,p:,s: b"BadCount(")
+		else if code==116: p=gr_put(edit dst:,p:,s: b"UnknownValueTag(")
+		else: return 0xffffffff
+		p=gr_number(edit dst:,p:,v: x,radix: 10)
+		return gr_put(edit dst:,p:,s: b")")
+	if code==16: p=gr_put(edit dst:,p:,s: b"expected number, got ")
+	else if code==18: p=gr_put(edit dst:,p:,s: b"expected boolean, got ")
+	else if code==19: p=gr_put(edit dst:,p:,s: b"expected array, got ")
+	else if code==20: p=gr_put(edit dst:,p:,s: b"expected object, got ")
+	else if code==21: p=gr_put(edit dst:,p:,s: b"expected string, got ")
+	else: return 0xffffffff
+	return gr_put(edit dst:,p:,s: detail)

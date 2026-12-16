@@ -1,0 +1,47 @@
+fn tui_wire_example(code: u32,x: u64,want: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 96]=fixed_new()
+	if tui_wire_note(code:,x:,y: 43,detail: b"a",inner: b"err",edit dst: dst.as_mut_slice().take_mut(want.len-1))!=0xffffffff: return false
+	if tui_wire_note(code:,x:,y: 43,detail: b"a",inner: b"err",edit dst: dst.as_mut_slice().take_mut(want.len))!=want.len: return false
+	return dst.as_slice().eq_at(0,want)
+
+pub fn test_tui_wire_examples() -> bool:
+	facets fuel
+	if not tui_wire_example(code: 10,x: 0xffffffff,want: b"argument nesting depth exceeded"): return false
+	if not tui_wire_example(code: 11,x: 0xffffffff,want: b"reply nesting depth exceeded"): return false
+	if not tui_wire_example(code: 12,x: 0xffffffff,want: b"unknown type id 4294967295"): return false
+	if not tui_wire_example(code: 13,x: 0xffffffff,want: b"option type missing elem"): return false
+	if not tui_wire_example(code: 14,x: 0xffffffff,want: b"list type missing elem"): return false
+	if not tui_wire_example(code: 16,x: 0xffffffff,want: b"expected number, got a"): return false
+	if not tui_wire_example(code: 17,x: 0xffffffff,want: b"non-finite number in reply"): return false
+	if not tui_wire_example(code: 18,x: 0xffffffff,want: b"expected boolean, got a"): return false
+	if not tui_wire_example(code: 19,x: 0xffffffff,want: b"expected array, got a"): return false
+	if not tui_wire_example(code: 20,x: 0xffffffff,want: b"expected object, got a"): return false
+	if not tui_wire_example(code: 21,x: 0xffffffff,want: b"expected string, got a"): return false
+	if not tui_wire_example(code: 22,x: 0xffffffff,want: b"OOM allocating string"): return false
+	if not tui_wire_example(code: 23,x: 0xffffffff,want: b"OOM allocating array"): return false
+	if not tui_wire_example(code: 24,x: 0xffffffff,want: b"OOM allocating object"): return false
+	if not tui_wire_example(code: 25,x: 0xffffffff,want: b"OOM pushing array element"): return false
+	if not tui_wire_example(code: 26,x: 0xffffffff,want: b"OOM setting field `a`"): return false
+	if not tui_wire_example(code: 27,x: 0xffffffff,want: b"[4294967295]: err"): return false
+	if not tui_wire_example(code: 28,x: 0xffffffff,want: b".a: err"): return false
+	if not tui_wire_example(code: 101,x: 0xffffffff,want: b"decode call args: Truncated { needed: 4294967295, available: 43 }"): return false
+	if not tui_wire_example(code: 110,x: 0xffffffff,want: b"decode call args: BadCount(4294967295)"): return false
+	if not tui_wire_example(code: 111,x: 0xffffffff,want: b"decode call args: BadUtf8"): return false
+	if not tui_wire_example(code: 116,x: 0xffffffff,want: b"decode call args: UnknownValueTag(4294967295)"): return false
+	if not tui_wire_example(code: 117,x: 0xffffffff,want: b"decode call args: NonFiniteValue"): return false
+	if not tui_wire_example(code: 118,x: 0xffffffff,want: b"decode call args: ValueTooDeep"): return false
+	if not tui_wire_example(code: 120,x: 0xffffffff,want: b"expected 4294967295 argument(s), got 43"): return false
+	if not tui_wire_example(code: 15,x: 0,want: b"plan arg type mismatch: expected Number, got a"): return false
+	if not tui_wire_example(code: 15,x: 1,want: b"plan arg type mismatch: expected Bool, got a"): return false
+	if not tui_wire_example(code: 15,x: 2,want: b"plan arg type mismatch: expected String, got a"): return false
+	if not tui_wire_example(code: 15,x: 3,want: b"plan arg type mismatch: expected Unit, got a"): return false
+	if not tui_wire_example(code: 15,x: 4,want: b"plan arg type mismatch: expected Option, got a"): return false
+	if not tui_wire_example(code: 15,x: 5,want: b"plan arg type mismatch: expected List, got a"): return false
+	if not tui_wire_example(code: 15,x: 6,want: b"plan arg type mismatch: expected Record, got a"): return false
+	var dst: FixedArray[u8, 80]=fixed_new()
+	if tui_wire_note(code: 15,x: 7,y: 0,detail: b"",inner: b"",edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	if tui_wire_note(code: 0,x: 0,y: 0,detail: b"",inner: b"",edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	if tui_wire_note(code: 100,x: 0,y: 0,detail: b"",inner: b"",edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	if tui_wire_note(code: 16,x: 0,y: 0,detail: b"\xff",inner: b"",edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	return tui_wire_note(code: 28,x: 0,y: 0,detail: b"",inner: b"\xff",edit dst: dst.as_mut_slice())==0xffffffff
