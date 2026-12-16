@@ -2,6 +2,8 @@ use std::collections::BTreeMap;
 
 macro_rules! compare {
     ($candidate:ident) => {{
+        let session = "function s(){let π=1}";
+        let templates = BTreeMap::from([("a".to_string(),"()=>π++".to_string())]);
         let spans = [reference::FunctionSpan {
             nested: true,
             bytes: 4096,
@@ -21,6 +23,10 @@ macro_rules! compare {
             };
         }
         [
+            probe!(web_chunks_resolve, $candidate::session_names(session)==reference::session_names(session)),
+            probe!(web_chunks_resolve, $candidate::close_templates(&templates,session)==reference::close_templates(&templates,session)),
+            probe!(web_chunks_resolve, $candidate::missing_session_helpers("π()", &["π"])==reference::missing_session_helpers("π()", &["π"])),
+            probe!(web_chunks_resolve, $candidate::session_names("function f(){")==reference::session_names("function f(){")),
             probe!(web_check_chunk_ratchets, $candidate::check_chunk_ratchets(4, &spans)
                 == reference::check_chunk_ratchets(4, &spans)),
             probe!(web_digest, $candidate::digest(b"abc") == reference::digest(b"abc")),

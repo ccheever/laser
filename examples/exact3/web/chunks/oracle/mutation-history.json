@@ -1,0 +1,44 @@
+{
+  "chunk_api.lsrk": {
+    "seeded": 66,
+    "refused": 65,
+    "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+    "sha256": "6f0d5b670238ee97da578de34671f0885ab2e1f1dc3cf94908013b0bebb229b4"
+  },
+  "chunk_closure.lsrk": {
+    "seeded": 40,
+    "refused": 40,
+    "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+    "sha256": "07f3f9a2ae1e8d0a070ec4a658e7ba74623bf0e2e450380aea1a1557d2813310"
+  },
+  "chunk_diagnostic.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "d144a8a9a86557626655a866eff1b8702d880fcdc9da1855152be40416efb539",
+    "seeded": 40,
+    "refused": 40
+  },
+  "chunk_documents.lsrk": {
+    "seeded": 40,
+    "refused": 39,
+    "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+    "sha256": "4807e2c4c31067353a7de809e9280571de0f0aca986a087419db5b7dff3fa6e7"
+  },
+  "chunk_js.lsrk": {
+    "seeded": 40,
+    "refused": 39,
+    "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+    "sha256": "07f3f9a2ae1e8d0a070ec4a658e7ba74623bf0e2e450380aea1a1557d2813310"
+  },
+  "chunk_policy.lsrk": {
+    "seeded": 40,
+    "refused": 40,
+    "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+    "sha256": "4807e2c4c31067353a7de809e9280571de0f0aca986a087419db5b7dff3fa6e7"
+  },
+  "chunk_semantic.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "d144a8a9a86557626655a866eff1b8702d880fcdc9da1855152be40416efb539",
+    "seeded": 40,
+    "refused": 39
+  }
+}

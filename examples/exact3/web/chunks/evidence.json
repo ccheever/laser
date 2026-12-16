@@ -1,17 +1,17 @@
 {
-  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung1": {
     "command": "laser build chunks.lsrk --release --lean --static-lib libchunks.a --emit-abi abi",
-    "approved": 685,
-    "residual": 394,
-    "wasm32_bytes": 101305
+    "approved": 852,
+    "residual": 496,
+    "wasm32_bytes": 122905
   },
   "rung2": {
     "ok": true,
-    "passed": 362,
+    "passed": 404,
     "failed": 0,
     "pilot_fuel": 5000000,
     "fuel_exhausted": 0,
@@ -21,88 +21,124 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 17709.153,
+    "elapsed_ms": 24746.828,
+    "test_report_version": 2,
+    "entry_errors": 0,
+    "complete_entries": [
+      "replay.lsrk"
+    ],
     "command": "laser test replay.lsrk --json",
-    "oracle": "cargo build --offline --locked -p exact-static-web + rustc -O ratchets.rs, vectors.rs and closure.rs",
-    "vectors": 340,
-    "wasm32_passed": 362,
+    "oracle": "cargo build --offline --locked -p exact-static-web + rustc -O ratchets.rs, vectors.rs, closure.rs and semantic.rs",
+    "vectors": 379,
+    "wasm32_passed": 404,
     "mutations": {
       "command": "laser test seeded.lsrk --json",
-      "changed": 11,
-      "failed_checks": 120
+      "changed": 14,
+      "failed_checks": 137
     },
-    "adapter_bypasses_refused": 8,
-    "adapter_rust_bypasses_refused": 8,
-    "adapter_corrupt_results_refused": 8,
+    "adapter_bypasses_refused": 12,
+    "adapter_rust_bypasses_refused": 12,
+    "adapter_corrupt_results_refused": 12,
     "generated_ratchets": 1000000,
     "scale_us_rust_then_adapter": {
       "connect_20000_plus_10pct_repeated": [
-        9069,
-        43535
+        9712,
+        20746
       ],
       "connect_80000_plus_10pct_repeated": [
-        30197,
-        271544
+        16232,
+        94259
       ],
       "documents_20000": [
-        109213,
-        179841
+        34453,
+        120667
       ],
       "documents_4097MiB": [
-        8867,
-        815426
+        5835,
+        342011
       ],
       "failure_after_page": [
-        16,
-        4081
+        17,
+        3002
       ],
       "scripts_1000": [
-        240,
-        638
+        228,
+        610
       ],
       "scripts_16": [
         10,
         9
       ],
       "scripts_17": [
-        5,
-        13
+        4,
+        12
       ],
       "sparse_8MiB": [
-        27377,
-        215428
+        23267,
+        143624
       ]
     },
     "generated_per_policy_entry": 1000000,
     "generated_per_closure_entry": 1000000,
+    "generated_per_oxc_adapter_entry": 1000000,
     "kmutate": {
       "command": "./check.sh mutate",
       "files": {
         "chunk_api.lsrk": {
           "seeded": 66,
-          "refused": 65
+          "refused": 65,
+          "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+          "sha256": "6f0d5b670238ee97da578de34671f0885ab2e1f1dc3cf94908013b0bebb229b4",
+          "retained": true
         },
         "chunk_closure.lsrk": {
           "seeded": 40,
-          "refused": 40
+          "refused": 40,
+          "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+          "sha256": "07f3f9a2ae1e8d0a070ec4a658e7ba74623bf0e2e450380aea1a1557d2813310",
+          "retained": true
+        },
+        "chunk_diagnostic.lsrk": {
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "sha256": "d144a8a9a86557626655a866eff1b8702d880fcdc9da1855152be40416efb539",
+          "seeded": 40,
+          "refused": 40,
+          "retained": true
         },
         "chunk_documents.lsrk": {
           "seeded": 40,
-          "refused": 39
+          "refused": 39,
+          "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+          "sha256": "4807e2c4c31067353a7de809e9280571de0f0aca986a087419db5b7dff3fa6e7",
+          "retained": true
         },
         "chunk_js.lsrk": {
           "seeded": 40,
-          "refused": 39
+          "refused": 39,
+          "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+          "sha256": "07f3f9a2ae1e8d0a070ec4a658e7ba74623bf0e2e450380aea1a1557d2813310",
+          "retained": true
         },
         "chunk_policy.lsrk": {
           "seeded": 40,
-          "refused": 40
+          "refused": 40,
+          "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+          "sha256": "4807e2c4c31067353a7de809e9280571de0f0aca986a087419db5b7dff3fa6e7",
+          "retained": true
+        },
+        "chunk_semantic.lsrk": {
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "sha256": "d144a8a9a86557626655a866eff1b8702d880fcdc9da1855152be40416efb539",
+          "seeded": 40,
+          "refused": 39,
+          "retained": true
         }
       },
       "findings": []
     }
   },
   "joined": {
+    "identical_vendor_declarations": 0,
     "sources": [
       "chunks/vendor/base/codec.lsrk",
       "embed/route_embed.lsrk",
@@ -112,7 +148,10 @@
       "chunks/chunk_policy.lsrk",
       "chunks/chunk_documents.lsrk",
       "chunks/chunk_js.lsrk",
-      "chunks/chunk_closure.lsrk"
+      "chunks/chunk_closure.lsrk",
+      "chunks/unicode.lsrk",
+      "chunks/chunk_diagnostic.lsrk",
+      "chunks/chunk_semantic.lsrk"
     ],
     "sha256": {
       "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
@@ -123,29 +162,30 @@
       "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
       "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
       "types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
-      "webjoined.lsrk": "39ef62168b0c1e160b5f7e532ecefab340796d9092a911d0a1ede369db3de585"
+      "webjoined.lsrk": "baa24bb266e4f473df6f84c3cccd27cbbd78cd458c279f0d75774d0bf015b7c3"
     },
     "native64": {
-      "approved": 1153,
-      "residual": 753
+      "approved": 1320,
+      "residual": 855
     },
     "wasm32": {
-      "approved": 1153,
-      "residual": 753
+      "approved": 1320,
+      "residual": 855
     },
     "public_functions": {
       "embed": 10,
-      "chunks": 13
+      "chunks": 14
     },
     "embed": {
       "calls": 189,
-      "bytes": 215566
+      "bytes": 237112
     },
     "command": "./check.sh joined"
   },
   "gate": "./check.sh",
   "adapter_scope": [
     "chunk_api.rs",
-    "chunk_policy.rs"
+    "chunk_policy.rs",
+    "chunk_closure.rs (Oxc parser and semantic queries in Rust)"
   ]
 }

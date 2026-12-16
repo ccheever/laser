@@ -10,7 +10,11 @@ def types(src):
     policy=(src/"chunk_policy.rs").read_text()
     return policy[policy.index("pub(crate) type ImportMap"):policy.index("/// Each scripted")] + policy[policy.index("#[derive"):policy.index("fn is_strict_sha256")]
 
+def closure():
+    return (adapter/"oxc.rs").read_text()+(adapter/"closure.rs").read_text()
+
 def install(src,dest):
+    (dest/"chunk_closure.rs").write_text(closure())
     api=(src/"chunk_api.rs").read_text()
     body=api[:api.index("    let mut nested_total")] + (adapter/"ratchets.rs").read_text()
     (dest/"chunk_api.rs").write_text(body)
@@ -70,6 +74,7 @@ def integrated(d,tree,work):
 def generate_js(d,tree,libs):
     import link as rust
     text=rust.header(tree)+f'#[path="{tree}/web/src/chunk_closure.rs"] mod closure;\n'
+    text+="mod adapted {"+closure()+"}\n"
     text+=Path("oracle/generate_js.rs").read_text()
     binary=rust.compile_rs(d,tree,libs,"generate_js",text,["--extern",f"chunks={d}/libchecked.rlib"])
     return int(sp.check_output([binary]))
@@ -79,8 +84,12 @@ def adapter_probe(d,tree,libs):
     api=(tree/"web/src/chunk_api.rs").read_text()
     original=api[api.index("pub fn check_chunk_ratchets"):api.index("    let mut nested_total")]
     original+=(adapter/"ratchets.rs").read_text()+(adapter/"policy.rs").read_text()
+    original+=closure().replace("use std::collections::{BTreeMap, BTreeSet};","use std::collections::BTreeSet;")
     skipped=forwarded=original
     for name,value,args in [
+        ("session_names",'Err(String::new())',"session"),
+        ("close_templates",'Err(String::new())',"templates,session"),
+        ("missing_session_helpers",'Err(String::new())',"module_source,required"),
         ("check_chunk_ratchets","Ok(0)","chunk_utf8_bytes,spans"),
         ("digest","String::new()","bytes"), ("inline_digest","String::new()","bytes"),
         ("policies","Ok(serde_json::Value::Null)","documents,files,map,verified,wasm"),
@@ -93,7 +102,7 @@ def adapter_probe(d,tree,libs):
             pos=body.index("{",body.index("fn "+name+"("))+1
             return body[:pos]+"return "+expr+";"+body[pos:]
         skipped=inject(skipped,value)
-        module="reference" if name=="check_chunk_ratchets" else "policy"
+        module="reference" if name in ("check_chunk_ratchets","session_names","close_templates","missing_session_helpers") else "policy"
         forwarded=inject(forwarded,f"super::{module}::{name}({args})")
     text=rust.header(tree)
     for name,body in [("adapted",original),("skipped",skipped),("forwarded",forwarded)]:
