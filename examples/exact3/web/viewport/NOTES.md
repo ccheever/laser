@@ -24,13 +24,6 @@ literal expressions, split visible else arms and reassign the owning
 arm and derive spans. Style Parts still needs theme-name tracking and
 patch application with root-value and paired-shadow checks.
 
- WebViewport can retain the field mask and
-indices into the publication owner's row and sheet tables. The group's
-order file is authoritative. Import WebSpan from types.lsrk, keep one copy
-of the base 007 modules, and resolve web_escape_inline_script from sanitize.
-The analysis and evaluation orders in vendor are separate libraries for
-the Cargo experiment. Do not append them to the web module.
-
 For viewport_list.rs we import web_view_containing_node and web_view_up,
 web_view_binding, web_active_resource_inputs and web_active_walk. We
 use the windows predicates in selection.lsrk (region policy 2) and
@@ -43,6 +36,15 @@ scope returning ordered child spans and the navigation bit. Also need
 derive::call with that scope, scope.values, shapes environment and a
 census.view_functions.compute API interning the result on that same
 publication. The active walker covers none of these provider calls.
+
+## Assembly
+
+WebViewport can retain the field mask and
+indices into the publication owner's row and sheet tables. The group's
+order file is authoritative. Import WebSpan from types.lsrk, keep one copy
+of the base 007 modules, and resolve web_escape_inline_script from sanitize.
+The analysis and evaluation orders in vendor are separate libraries for
+the Cargo experiment. Do not append them to the web module.
 
 Stage peers with oracle/stage.py in a build directory. Keep the shared
 view and walk separate from the viewport join and import through
@@ -149,8 +151,10 @@ its text. The host must return a failure even for a later expression.
 An evaluator resource request now supplies its declaration arity, field
 index and sample ordinal to web_viewport_resource. The returned bytes are
 a complete evaluator record. Reuse the reply storage only after ce_drive
-has consumed it. web_viewport_passive accepts node flags and a byte per
-binding. A Prop Id or a nonliteral unlowered binding precludes mounting.
+has consumed it. web_viewport_visibility reads the shared node, region, binding
+and arm tables directly. A Prop Id or a nonliteral unlowered binding
+precludes mounting. The private predicate tests still exercise the
+older web_viewport_passive entry with preclassified binding bytes.
 
 The bypass lends web_viewport_choices three encoded scalar replies per
 derive in declaration order, or three empty slices for an unavailable

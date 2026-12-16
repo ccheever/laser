@@ -436,8 +436,8 @@ shape environment and a name interned in the live census.
 million seeded cases. The opcode stream and literal checks call the
 pinned plan decoder and literal predicate. The smaller structural models
 cover a two-arm visibility decision and a list reached through an arm,
-including a duplicate span, a derive and a gate. They are constrained
-models, not one million arbitrary complete publications. The capture
+including a duplicate span, a derive and a gate. They cover a constrained
+grammar. They do not sample arbitrary complete publications. The capture
 build checks the real Rust decisions where the tests reach them. For
 each of the nine generated workloads a separate process skips the K
 answer and must fail at the named assertion. oracle/seam_tests.lsrk adds
@@ -487,3 +487,36 @@ changes failed runtime assertions. The private suite passed 52 cases
 on optimized native, sanitizer, Pilot and Wasm builds. The evidence for
 the other eight implementations remains on 335a4d45. peers.lsrk holds
 imports only. No additional sweep was run on unchanged files.
+
+### Measured publication results on 3214567e
+
+[observed] The independent build used base snapshot 007, rustc 1.100.1
+and the original Exact3 pin fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
+Lean approved 946 sites and kept 403 residual checks on both targets.
+The unchanged replay corpus contains 1,065 calls, including 107 refusals.
+The Wasm build was 305,205 bytes and matched those calls and 198 field
+names. All 22 writer omissions and nine additional omissions failed
+their comparators. The selected 910 vectors from 12,964 capture calls
+were byte-identical. Capture passed 28, failed one and ignored one.
+
+[observed] The linked suites made 54,182 writer calls across all 14
+required operations, up 44 calls from the previous run. Call counts
+describe observed execution and are not a performance measure. Web
+passed 1,041, failed 43 and ignored 250. Routes passed 86, failed five
+and ignored 21. All 48 failures reproduced on stock with matching test
+names, panic locations and first diagnostic lines. The size case
+pointer_style measured 1,132 raw and 287 Brotli bytes with limits
+1,191 and 278. Both the source and linked failures remain in the logs.
+The explicit control passed and the two repeated pages (18,481 and
+286 bytes) and five engine frames agreed. Browser playback still lacks
+playwright-core. The main check returned 1 and the comparison returned 0.
+The repository's combined gate exceeded 60 seconds at ref-check. All
+four parts passed independently, including 22 budget tests and 2,305
+references across 337 LLP documents.
+
+[decision] No promotion. Topology remains complete at rung 2.
+The other three source files stay partial at rung 2, and all three
+test files stay replayed there. The active walk and the shared plan
+view cover the queries described above. They cannot own the outstanding
+live callbacks, mutable style and plan changes, or census interning.
+No reviewer or external service was used under the lane's fences.
