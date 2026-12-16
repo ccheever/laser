@@ -109,23 +109,27 @@ single builder for each region and its arm sites. Variant declaration
 order and counts travel with the checked scope. See repro/match_scope.lsrk.
 The pair ClMatchSubject and ClArmBindingSource comes from types.lsrk.
 
-For attrs K now calls cl_tags_attr_valued on projected expressions.
+For attrs cl_attrs_select now enters the shared element frame and
+calls cl_target_select. The reply determines early dispatch, reset,
+unknown attribute or catalogue ordinal. cl_target_placeholder uses
+the active control ID, including the distinction between absent
+and explicitly empty. cl_attrs and cl_attrs_target stay callable
+in K as the element provider's primitives.
 It stages ordinary style and property bindings and transfer prefixes
 via ClBindingBatch. Each submitted prefix uses cl_admit_bindings once.
 The adapter supplies the actual code pool. K rebases to the smallest
 window covering this batch and returns the original offsets after
 reading the admitted PlanRange. This standalone projection initializes
 only the bindings descriptor at PLAN_TABLE_BINDINGS. Other descriptor
-slots are inaccessible. The parent selector in oracle/shared.py takes
-its builder roots from shared/admission.lsrk and shared/cli_result.lsrk.
-It omits plan_builder_new.
-Please expose that constructor and lend the live tables, cells, capacity
+slots are inaccessible. The parent now selects plan_builder_new.
+Lend the live tables, cells, capacity
 and code arena through element callbacks so the range can attach once
 without a host vector. Drag Map owns its local label. K patches it at
 the active body position before returning the unterminated fragment.
-The missing reply is the active element's control,
-surface instance and font environment alongside the admitted range
-for typed_value and check_style. The current batch ends at each ABI
+The adapter projects the current tag, control, surface instance,
+font handle and binding count, with local typing and builder IDs.
+The missing handoff is an element owner retaining the same frame
+and admitted range through typed_value and check_style. The current batch ends at each ABI
 return. The parent must lend one builder and one batch across nested
 shorthand, media and style callbacks to attach their ranges in order.
 There is no authored CsAstLease or expanded instance mapping in this

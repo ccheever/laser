@@ -131,28 +131,35 @@ impl PlanBuilder {
     code=code[:start]+(here/"transfer.rs").read_text()+code[code.index("    #[allow(clippy::too_many_arguments)]",start):]
     start=code.index('        match a.name.as_str()')
     stop=code.index('        let Some(mut target)',start)
-    special=code[start:stop].replace('match a.name.as_str()', 'match cl_ffi::cl_attrs(tag.as_bytes(),a.name.as_bytes()).unwrap()')
+    special=code[start:stop].replace('match a.name.as_str()', '''let (text,nodes,_)=crate::attribute_projection::project(&a.value);
+        let selected=cl_ffi::cl_attrs_select(tag.as_bytes(),control.unwrap_or("").as_bytes(),
+            control.is_some(),surface_instance.unwrap_or(u32::MAX),if font.is_empty(){u32::MAX}else{0},
+            bindings.len().try_into().unwrap(),a.name.as_bytes(),&text,&nodes,&mut vec![0;usize::from(u16::MAX)]).unwrap();
+        assert_ne!(selected,u64::MAX);
+        match (selected>>32) as u32''')
     for index,name in enumerate(['"decorations"','"atoms"','"atomFaces"','"keep-mounted"','"navigationTabAccessory"','"window" if tag == "link"'],1):
         assert name+' =>' in special
         special=special.replace(name+' =>',str(index)+' =>')
     special=special[:special.index('            5 =>')]+(here/'role.rs').read_text()
-    code=code[:start]+special+code[stop:]
+    special=special.replace('            _ => {}','''            0 => return Err(lint::unknown_attr(tag,a)),
+            7 => {},
+            8 => return Ok(()),
+            _ => unreachable!()''')
+    code=code[:start]+special+'''        let mut target=attribute_target(selected as u32).unwrap();
+'''+code[code.index('        if self.inherited_attr(a)',stop):]
     start=code.index('        let module = native::is_module_tag')
     code=code[:start]+(here/'guard.rs').read_text()+code[code.index('        match target {',start):]
-    code=code.replace('tags::attr_valued(&a.name, &a.value)', 'attribute_target(a)')
     # Borrow the tags provider's static slices by K-selected ordinal.
     tags=here.parents[2]/'tags/oracle/adapter'
     source=(tags/'tags.rs').read_text()
     constants=runpy.run_path(str(tags/'install.py'))['literals']()
     target=source[source.index('fn target(index:'):source.index('/// Borrow an attribute target')]
     target=target.replace('let data = descriptor(index)?;', 'let data = DESCRIPTORS[index as usize];')
-    code+='''\nfn attribute_target(a:&Attr)->Option<tags::AttrTarget>{
+    code+='''\nfn attribute_target(index:u32)->Option<tags::AttrTarget>{
     use tags::AttrTarget;
     use exact_kernel_style::PropId;
-    let (text,nodes,_)=crate::attribute_projection::project(&a.value);
-    let index=cl_ffi::cl_attrs_target(a.name.as_bytes(),&text,&nodes).unwrap();
 '''+''.join(line+'\n' for line in constants.splitlines() if line.startswith(('const STYLE_OFFSET','const DESCRIPTORS','const STYLE_LISTS')))+target+'''
-    target(index.checked_sub(1)?)
+    target(index)
 }
 '''
     code=code.replace('native, prop_row, shorthands, style_row, svg', 'native, shorthands, svg')
