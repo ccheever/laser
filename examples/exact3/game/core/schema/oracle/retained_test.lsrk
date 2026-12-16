@@ -15,7 +15,7 @@ pub fn test_gc_schema_caps() -> bool:
 	counts[0]=2
 	for i in 0..<5:
 		children[i]=i+1
-	for i in 0..<6:
+	for i in 0..<8:
 		var field: u32=1
 		var m: u32=2
 		if i==1: field=0
@@ -23,12 +23,17 @@ pub fn test_gc_schema_caps() -> bool:
 		if i==3: m=1
 		if i==4: children[2]=2
 		if i==5: kinds[0]=0
-		let n=gc_schema_caps(kinds: kinds.as_slice(), limits: limits.as_slice(), children: children.as_slice(), counts: counts.as_slice(), field:, edit dst: dst.as_mut_slice().take_mut(m))
+		var size: u32=6
+		if i>=6:
+			kinds[0]=4
+			children[2]=6
+		if i==7: size=5
+		let n=gc_schema_caps(kinds: kinds.as_slice(), limits: limits.as_slice().take(size), children: children.as_slice(), counts: counts.as_slice(), field:, edit dst: dst.as_mut_slice().take_mut(m))
 		if i==0:
 			if n!=2 or dst[0]!=1 or dst[1]!=73: return false
 		if i==1 or i==5:
 			if n!=0: return false
-		if i>=2 and i<=4 and n!=4294967295: return false
+		if i>=2 and i!=5 and n!=4294967295: return false
 	return true
 
 pub fn test_gc_schema_capture() -> bool:
@@ -73,5 +78,15 @@ pub fn test_gc_schema_capture_edges() -> bool:
 			if size!=4294967295: return false
 	let same=gc_schema_retained(wire: b"\x0b", names: b"", pool: b"\x01\x00\x00\x00a\x01\x00\x00\x00a", split: 5, edit words: words.as_mut_slice(), edit labels: labels.as_mut_slice(), edit dst: dst.as_mut_slice())
 	if same!=4294967295: return false
+	// One malformed side must stop before comparing the value bits.
+	let short=gc_schema_retained(wire: b"\x00", names: b"", pool: b"\x01\x02", split: 1, edit words: words.as_mut_slice(), edit labels: labels.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if short!=4294967295: return false
 	let mismatch=gc_schema_retained(wire: b"\x00", names: b"", pool: b"\x02\x02", split: 1, edit words: words.as_mut_slice(), edit labels: labels.as_mut_slice(), edit dst: dst.as_mut_slice())
-	return mismatch==4294967295
+	if mismatch!=4294967295: return false
+	var graph=gds_graph()
+	var keys: FixedArray[u32, 1]=fixed_new()
+	let empty=keys.as_slice().take(0)
+	let shape=gds_shape_declare(edit graph:, edit words: words.as_mut_slice(), edit bytes: labels.as_mut_slice(), wire: b"\x0d\x01\x00\x00\x00\x01", names: b"", types: b"", defaults: b"", retired: empty, marks: empty)
+	if shape.code!=0: return false
+	var tiny: FixedArray[u32, 1]=fixed_new()
+	return gc_schema_difference(graph:, words: words.as_slice(), shape: shape.shape, a: b"x", b: b"y", edit keys: tiny.as_mut_slice().take_mut(0))==4294967295
