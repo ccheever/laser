@@ -68,7 +68,7 @@ index strings appended after the plan's strings. String and action
 spans are relative to the trailing byte pool. See [view.lsrk](view.lsrk)
 for column order and [common.lsrk](common.lsrk) for validation.
 
-The provider uses cli_emit_driver over cli_emit_resume. The five lead
+The provider uses cli_emit_driver over cli_emit_resume. The six lead
 modules are imported as unmodified siblings by [join.py](oracle/join.py).
 K builds a source table, seals the graph and publishes ordered IDs.
 The host lends the loader dictionaries, compiler, file and parsed
@@ -79,10 +79,13 @@ asking the Plan owner to revalidate. The adapter projects each PlanError
 or CodeError into a tag and fields. K owns all diagnostic text. During
 projection cli_emit_alias uses the vendored plan query for action code.
 
-The editor client uses cli_emit_editor with checked type IDs held by
-the symbols group. A pending node causes a request for one ID. K resumes
-with a fresh projection, writes the type and returns the new names in
-first-use order. A missing later field keeps the preceding names. Only the caller retains the IDs across visits.
+Plan summaries and the editor import CliTsType and CliTsNode from the
+lead. K maps the Plan through cli_ts_plan_node. In the editor K assigns
+pending child IDs, requests one raw type at a time and calls
+cli_ts_checked_node. Both paths build the table with cli_ts_note and
+read it with cli_ts_lookup. A missing later field keeps the preceding
+names. The owner lends original labels, alias candidates and opaque IDs.
+Only the owner keeps handles across calls. See [the protocol](NOTES.md).
 cli_emit_parameter checks identifier spelling. cli_emit_utf8 checks
 design bytes before the Forma call. cli_emit_exports verifies the
 resulting spans. The adapter supplies no output templates or JSON parser.
@@ -111,6 +114,8 @@ test modules. The library stays unchanged during harvest. Integration
 uses the original test files. In scratch only, it substitutes the three
 writer modules and routes unmapped compile_path_source_all through the
 K driver. The underlying compile_path_output producer stays unchanged.
+The scratch symbols provider lends Ty arguments instead of implementing
+the Node callback. Its map, enum layout and alias builder stay unchanged.
 The docs replay imports both fixture texts only when testing.
 A second build after each suite compares private and public results,
 observes completed calls through the generated bindings and rejects
@@ -122,6 +127,6 @@ edited implementation filenames. Counts exclude retained trials. See [audit resp
 The benchmark uses the adapter's emit function and separately times prevalidated
 writers. See [research](research.md) for comparison limits.
 
-The check uses 3,141 lines of harness under oracle, 1,038 in oracle/adapter
+The check uses 3,584 lines of harness under oracle, 1,073 in oracle/adapter
 and six in check.sh. These counts include test code and exclude data,
 generated bindings, vendored files and shared tools.

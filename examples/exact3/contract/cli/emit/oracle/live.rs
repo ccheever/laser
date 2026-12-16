@@ -97,6 +97,7 @@ fn emit_runtime_calls() {
     );
     compare!("cli_emit_parameter", parameter("default"));
     compare!("cli_emit_parameter", parameter("abc"));
+    compare!("cli_emit_editor", crate::symbols::emit_checked_cases());
     let mut partial = Noted::default();
     compare!(
         "cli_emit_editor",
@@ -184,6 +185,7 @@ fn emit_runtime_calls() {
     p.types[0].name.0 = u32::MAX;
     compare!("cli_emit_invalid", crate::typescript(&p));
     compare!("cli_emit_invalid", crate::rust(&p, &names));
+    let mut checked = 0u32;
     let mut generated = 0u32;
     for first in (0..1_000_000u32).step_by(1000) {
         let end = first + 1000;
@@ -201,8 +203,16 @@ fn emit_runtime_calls() {
             "cli_emit_resume",
             (first..end).map(design_sample).collect::<Vec<_>>()
         );
+        compare!(
+            "cli_emit_editor",
+            (first..end)
+                .map(crate::symbols::emit_checked_sample)
+                .collect::<Vec<_>>()
+        );
+        checked += end - first;
         generated += end - first;
     }
+    println!("checked owner cases {checked}");
     println!("generated clients {generated}");
     println!("emit calls {count}");
 }

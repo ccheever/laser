@@ -66,17 +66,29 @@ RSS is its high-water mark in bytes, so it cannot rank per-arm memory.
 
 | Workload | Shipping Rust | Repeat | K integrated | Integrated ratio | RSS |
 |---|---:|---:|---:|---:|---:|
-| Post bindings | 6993 | 7065 | 13251 | 1.91 [1.86, 1.96] | 9175040 |
-| Upload module | 4487 | 4377 | 10392 | 2.35 [2.30, 2.36] | 9240576 |
-| Post TypeScript | 7527 | 7487 | 15241 | 2.03 [2.03, 2.04] | 9912320 |
-| Unknown timers | 1951598 | 2210436 | 2377207 | 1.10 [0.88, 1.41] | 8601600 |
+| Post bindings | 6854 | 6847 | 13512 | 2.02 [1.93, 2.12] | 9142272 |
+| Upload module | 4785 | 4520 | 10475 | 2.35 [2.14, 2.63] | 9469952 |
+| Post TypeScript | 7877 | 7798 | 15486 | 2.00 [1.97, 2.07] | 9977856 |
+| Unknown timers | 1552790 | 917752 | 1140354 | 0.92 [0.79, 1.15] | 8732672 |
+| Checked tagged record | 1611 | 1666 | 7001 | 4.29 [3.79, 4.58] | 4374528 |
 
-| Workload | Rust section | K section | Section ratio | Input bytes | Output |
+| Workload | Rust section | K section | Section ratio | Input | Output |
 |---|---:|---:|---:|---:|---:|
-| Post bindings | 5001 | 10167 | 2.04 [2.02, 2.07] | 599 | 5411 bytes |
-| Upload module | 4388 | 9135 | 2.08 [2.05, 2.10] | 597 | 3176 bytes |
-| Post TypeScript | 5859 | 5964 | 1.01 [0.97, 1.04] | 599 | 26921 bytes |
-| Unknown timers | 142 | 261 | 1.78 [1.67, 1.84] | 232 | 2 diagnostics |
+| Post bindings | 5116 | 10167 | 2.04 [1.98, 2.10] | 599 bytes | 5411 bytes |
+| Upload module | 4645 | 9170 | 2.04 [2.00, 2.23] | 597 bytes | 3176 bytes |
+| Post TypeScript | 6239 | 6033 | 0.97 [0.94, 0.98] | 599 bytes | 26921 bytes |
+| Unknown timers | 112 | 229 | 1.80 [1.69, 1.91] | 232 bytes | 2 diagnostics |
+| Checked tagged record | 1326 | 6330 | 5.21 [4.59, 5.70] | 3 fields | 57 bytes |
+
+[observed] [The checked record timer](oracle/owner_bench.rs) uses the
+private symbols callback and record printer from the pinned source.
+The baseline compiles their original bodies because the shipping crate
+has no public entry at that granularity. Both arms call the same
+enum_record_fields provider. Both return the complete 57-byte string
+and the first-use order. The section takes a prebuilt alias map.
+The integrated comparison adds the symbols alias constructor and its
+parameter checks. It excludes parsing and whole-file symbol traversal.
+The process RSS covers both arms and cannot isolate the K table.
 
 [observed] [The snapshot timer](oracle/snapshot.rs) extracts the timer
 fixture from the Rust test. The section asks both implementations for an
@@ -86,7 +98,7 @@ list directly. The K arm invokes the same stock path producer from its
 request loop. Both sides check both errors, including related locations,
 on every call. The shared filesystem and the variation in the repeat make
 the integrated result inconclusive. These measurements cannot predict
-a K implementation of the producer. Writer sizes include the status byte.
+a K implementation of the producer. The three Plan writer sizes include the status byte.
 
 [observed] The integrated timer compiles the actual adapter emit function
 in the measurement binary. It includes the Plan query, projection, scratch,
@@ -102,8 +114,8 @@ section missed contract_lower. The harness now gets its optimized rlib
 from Cargo's JSON records.
 
 [inferred] Keep shipping Rust. Shared host load, different input layouts,
-allocation choices and a noisy Rust repeat limit these estimates. The
-TypeScript section interval crosses one. All three writers have clear
+allocation choices and a noisy Rust repeat limit these estimates. The TypeScript section alone was faster,
+but all three writers and the checked record path have clear
 integrated regressions. Profile buffer retries, JSON scans, projection
 copy and TypeScript buffer growth separately before optimizing. A leased
 validated Plan view and reusable scratch could reduce those costs. Neither
@@ -235,15 +247,15 @@ The section uses a prebuilt input, an exact-sized K destination and
 a Rust copy without revalidation. The integrated comparison includes
 all retries and the stock validation. Measurements below are median
 milliseconds, with within-pair time ratios and bootstrap intervals
-calculated as above. On 3214567e peak RSS for this process was 146554880 bytes,
+calculated as above. On 3214567e peak RSS for this process was 153288704 bytes,
 including the untimed long-name, wide-record and deep-list case.
 
 | Shapes | Rust section | K section | Section ratio | Stock Rust | K integrated | Integrated ratio |
 |---:|---:|---:|---:|---:|---:|---:|
-| 500 | 0.267 | 0.887 | 3.30 [3.20, 4.80] | 0.322 | 3.637 | 11.49 [9.67, 12.93] |
-| 1000 | 0.536 | 2.374 | 3.27 [2.59, 10.54] | 0.636 | 11.392 | 12.29 [7.03, 19.49] |
-| 2000 | 1.057 | 3.426 | 3.29 [3.20, 3.73] | 1.217 | 25.944 | 16.52 [8.12, 28.64] |
-| 4000 | 3.693 | 7.500 | 2.69 [1.68, 3.01] | 4.531 | 50.045 | 8.70 [6.74, 15.92] |
+| 500 | 0.287 | 0.858 | 3.02 [2.99, 3.07] | 0.311 | 2.534 | 8.14 [7.77, 8.28] |
+| 1000 | 0.483 | 1.577 | 3.28 [3.18, 3.33] | 0.513 | 4.932 | 9.62 [9.43, 9.81] |
+| 2000 | 1.095 | 3.407 | 3.09 [3.06, 3.51] | 1.237 | 11.171 | 9.29 [6.42, 9.95] |
+| 4000 | 2.558 | 6.840 | 2.70 [2.56, 3.02] | 2.763 | 24.977 | 9.18 [8.57, 10.56] |
 
 [inferred] The trie removes the triangular comparison count by construction.
 The variation between samples limits any inference about growth rates.
@@ -280,3 +292,46 @@ operations for each module. Passing the cursor as a typed value between
 host calls could reduce that cost. It would need generation and owner
 checks on every resume. The current internal K calls already share the
 records without scalar reconstruction. No additional syntax needed.
+
+## Shared TypeScript nodes
+
+[observed] The same table now supports immutable Plan rows and checked
+types. The two owners use different tags. A Plan string may carry a
+literal range. A checked string carries none, and tag 9 supplies a
+checked enum. The checker can also provide a record name and a different
+alias, and a tagged enum carries wire keys that the printer hides.
+The original Rust callback had destroyed those distinctions before
+K could see them. In scratch [the owner](oracle/adapter/checked.rs)
+now lends all of those inputs directly. The shared functions select the
+node, resolve its name, mark anonymous labels and reject duplicate
+completion. An outstanding child has tag 7 and an unavailable one tag 8.
+The writer reads those tags before consulting any name or child.
+
+[observed] The first version of the synthetic test bridge exposed a
+private trait through a crate-visible implementation (E0446). Both
+test-only types now have crate visibility. The independent symbols
+probe uses the actual Checked provider and a colliding alias. A separate
+fault trial initially failed to compile because it removed the last use
+of the Plan classifier. The replacement routes only Plan strings through
+the checked classifier so the test must observe the missing literals.
+
+[inferred] The largest avoidable costs appear to be replaying the
+response prefix and rebuilding the string loan for each requested
+child. The shared arena already carries the rows without duplicating
+their definitions or requiring a new language feature. A separate
+profiling pass should compare a longer-lived owner lease with the
+present call-local one, including peak memory and stale-handle checks.
+No change to the language or the shipping implementation is proposed.
+
+The two initial check errors were
+
+    error[E0446]: private associated type `emit_live::Synthetic::Id` in public interface
+    error[E0446]: private trait `emit_live::Synthetic` in public interface
+    trial.lsrk: K line 2: [LSR0202] unused import `cli_ts_plan_node` from module `lead_ts_nodes` (Go/Roc hygiene rule)
+
+[observed] With the test bridge corrected the stock and adapted probes
+matched 4,039 live returns or batches. The checker supplied 1,000,000
+generated Ty cases separately from the generic editor client. Both a
+skipped call with the stock answer and a changed answer with the K
+call observed were refused for every comparison. The revised Plan
+classifier mutation failed 11 tests on the 214-test replay.
