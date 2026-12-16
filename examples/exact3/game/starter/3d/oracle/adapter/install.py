@@ -103,3 +103,39 @@ s=patch(s,'    let terrain =','    solids\n}', '''    for id in 0..19 {
 ''')
 lib.write_text(s)
 exec((oracle/"adapter/launcher.py").read_text(),globals())
+s=lib.read_text()
+s=patch(s,'        let mut game = Registration::new()', '    fn setup(','''        let mut lists=[0;11];
+        let count=k::ct_registration(LOW_POWER,&mut lists).unwrap();
+        let mut game=Registration::new().hz(60).pause("paused");
+        for tag in &lists[..count as usize] {
+            game=match tag {
+                0=>game.list(list()),
+                1=>game.list(exact_game_3d::list()),
+                2=>game.list(effects_list()),
+                3=>game.list(lamp_list()),
+                4=>game.list(exact_game_post::list()),
+                5=>game.list(exact_game_post::grade_list()),
+                6=>game.list(exact_game_post::tone_map_list()),
+                7=>game.list(ao_list()),
+                8=>game.list(contact_shadows_list()),
+                9=>game.list(bloom_list()),
+                10=>game.list(exact_game_render_core::list()),
+                _=>unreachable!()
+            };
+        }
+        game
+    }
+
+''')
+s=patch(s,'                    let solid=match ids','                    out.instance(name)', '''                    let mut rgb=[0.;3];
+                    let solid=if k::ct_emission(ids[0],ids[1],&glow,&mut rgb).unwrap(){solid.emissive(rgb)}else{solid};
+''')
+s=s.replace('let contact_strength = k::ct_strength(mood as u32).unwrap();','let contact_strength = plan[3];')
+s=s.replace('        if LOW_POWER {\n            look.apply_builtins', '''        let mut plan=[0.;7];
+        if k::ct_view(LOW_POWER,mood as u32,&mut plan).unwrap()==2 {
+            look.apply_builtins''').replace('.max_distance(0.38)','.max_distance(plan[2])')
+s=s.replace('let shadows = Shadows::new().distance(38.0);','let mut plan=[0.;7];let cascades=k::ct_view(LOW_POWER,0,&mut plan).unwrap();let shadows=Shadows::new().distance(plan[4]);')
+s=s.replace('solids.shadows(if LOW_POWER {','solids.shadows(if cascades==2 {').replace('.filter_radius(1.6)','.filter_radius(plan[5])')
+s=s.replace('Camera::new(pose, Lens::perspective(0.64, 0.1))','let mut plan=[0.;7]; k::ct_view(false,0,&mut plan).unwrap();Camera::new(pose,Lens::perspective(plan[0],plan[1]))')
+s=s.replace('match self {','match [Self::GoldenHour,Self::Day,Self::Twilight,Self::Night][(k::ct_preset(self as u32).unwrap()-1) as usize] {')
+lib.write_text(s)

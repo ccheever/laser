@@ -36,7 +36,7 @@
     {
       "command": "$LASER test suite.lsrk --json",
       "exit": 0,
-      "passed": 53,
+      "passed": 57,
       "failed": 0
     },
     {
@@ -50,13 +50,19 @@
     {
       "command": "$LASER test fault0.lsrk --json",
       "exit": 1,
-      "passed": 47,
+      "passed": 51,
       "failed": 6
     },
     {
       "command": "$LASER test fault1.lsrk --json",
       "exit": 1,
-      "passed": 52,
+      "passed": 56,
+      "failed": 1
+    },
+    {
+      "command": "$LASER test fault2.lsrk --json",
+      "exit": 1,
+      "passed": 56,
       "failed": 1
     },
     {
@@ -121,17 +127,17 @@
     }
   ],
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-  "source": "51cfd2abb536f690041c9b7d475020e7ec5f9ed9ae280a2307fe94f4bf0ae3b4",
+  "source": "ce74bcd4954418e89f0f928f14e970373fe668e4c80c0a244f2afb82b6a9c176",
   "lean": {
-    "approved": 802,
-    "residual": 97
+    "approved": 868,
+    "residual": 116
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "vectors": "068e6944f58847a9a3b03550dd737e91ea2aa1d0bd846c4e22f5e26e012400cf",
-  "three_arm": 53,
-  "wasm": 53,
-  "mutations": 2,
+  "three_arm": 57,
+  "wasm": 57,
+  "mutations": 3,
   "launchers": [
     "ffd3a56e6955e313008b418cc10eca9732f3f4c4b1aeb440650498c665e8e0ab",
     "3800910edef650fc5b8ab785a9c264eff52aeca8bb66e85102c74eacbebf0959",
