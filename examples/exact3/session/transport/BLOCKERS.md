@@ -86,7 +86,7 @@ whole mutable slice. Chaining take_mut on the loan failed with LSR0107.
 The tests therefore use separate capacities and transfer the first row
 to model the growth already exercised by the live adapter.
 
-## Session join at aa4e82d684
+## Session join at 89f75aab7a
 
 The transport entry again accepts the two arguments used by origin.
 The full native join still reports duplicate ses_host_complete in

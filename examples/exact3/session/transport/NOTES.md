@@ -36,7 +36,7 @@ contained flag after ses_root_finish. The two-argument ses_under_root
 entry is available to origin/policy.lsrk. It shares the scanner with
 the paged adapter.
 
-At aa4e82d684 the full joined build encounters two unrelated name
+At 89f75aab7a the full joined build encounters two unrelated name
 collisions. host_edits/style.lsrk and hosting/replay.lsrk both define
 ses_host_complete. inspect/studio.lsrk imports st_declared while archive
 includes its body in the joined module. The session k-only target passes
@@ -44,5 +44,5 @@ the shared tests and then raises "selection has no joined vector renderer".
 Please coordinate those names and register the remaining group renderers.
 A separate scratch join of checks, archive, sources, waits, carriers,
 transport, jobs, editing and origin passed on both targets. The eight
-groups with registered renderers and the shared tests passed 1,890 cases
+groups with registered renderers and the shared tests passed 1,893 cases
 on native O3, sanitizers, Pilot and wasm32.
