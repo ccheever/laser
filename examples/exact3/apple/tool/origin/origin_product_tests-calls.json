@@ -1,0 +1,21 @@
+{
+  "build::origin_product_tests::a_development_origin_constructor_in_the_live_map_is_refused": [
+    "at_ledger_live_symbols"
+  ],
+  "build::origin_product_tests::a_request_entry_in_an_origin_map_that_asks_no_source_is_refused": [
+    "at_ledger_live_symbols"
+  ],
+  "build::origin_product_tests::a_write_stamp_entry_in_a_flat_origin_map_is_refused": [
+    "at_ledger_live_symbols"
+  ],
+  "build::origin_product_tests::an_extra_resource_fails_the_hello_bundle_comparison": [],
+  "build::origin_product_tests::clock_setup_entries_are_refused_when_their_facts_are_unused": [
+    "at_ledger_live_symbols"
+  ],
+  "build::origin_product_tests::scroll_reports_use_the_origin_session_for_every_callback": [
+    "at_origin_startup"
+  ],
+  "build::origin_product_tests::the_projected_entries_are_refused_unless_the_plan_declares_an_order": [
+    "at_ledger_live_symbols"
+  ]
+}
