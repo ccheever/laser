@@ -105,6 +105,20 @@ def workspace():
 def vectors():
     return (P("oracle/sweep_cases.lsrk").read_text()+P("oracle/audit.lsrk").read_text()+P("oracle/boundaries.lsrk").read_text()+P("oracle/edges.lsrk").read_text()+P("oracle/vectors.lsrk").read_text()+P("oracle/private.lsrk").read_text()+P("oracle/trace_host.lsrk").read_text()+P("oracle/traces.lsrk").read_text()).replace("\t","  ")
 
+def verify_entry(report,path,expected):
+    # A deadline invalidates the whole entry. Only completed assertions
+    # count, for healthy runs as well as deliberately changed programs.
+    assert report["test_report_version"]==2 and report["entry_errors"]==0
+    entry,=report["entries"]
+    assert entry["path"]==str(path) and entry["status"]=="complete" and entry["error"] is None
+    assert not report["fuel_exhausted"] and not entry["fuel_exhausted"]
+    assert sorted(t["name"] for t in entry["tests"])==expected
+    for state in ("passed","failed"):
+        assert sum(t["status"]==state for t in entry["tests"])==report[state]
+    assert report["passed"]+report["failed"]==len(expected)
+    assert report["ok"]==(report["failed"]==0)
+    assert set(report["arms"])=={"native-o3","native-asan-ubsan","pilot"}
+
 def test():
     stage("rung2")
     for f in P("oracle").glob("*.rs"): shutil.copyfile(f,crate/"examples"/f.name)
@@ -130,6 +144,10 @@ def test():
     tests=work/"cases.lsrk"
     tests.write_text(raw+vectors())
     result=json.loads(run(laser,"test",tests,"--json"))
+    expected=sorted(re.findall(r"(?m)^(?:pub )?fn (test_\w+)\(",tests.read_text()))
+    verify_entry(result,tests,expected)
+    section["test_report_version"]=result["test_report_version"]
+    section["completed_tests"]=expected
     assert result["ok"] and result["passed"]==vectors().count("pub fn test_")>0
     assert set(result["arms"])=={"native-o3","native-asan-ubsan","pilot"}
     section.update(tests=result["passed"],arms=result["arms"],mutations=[])
@@ -139,6 +157,7 @@ def test():
         path=work/f"seed{idx}.lsrk"
         path.write_text(raw.replace(old,new)+vectors())
         r=json.loads(run(laser,"test",path,"--json",reject=True))
+        verify_entry(r,path,expected)
         assert r["failed"]>0
         section["mutations"].append([old,new,r["failed"]])
     stage("grammar")
@@ -225,7 +244,10 @@ if __name__=="__main__":
     if mode==["replay"]:
         path=work/"replay.lsrk"
         path.write_text(raw+vectors())
-        sys.exit(subprocess.call([laser,"test",path,"--json"]))
+        replay=subprocess.run([laser,"test",path,"--json"],stdout=subprocess.PIPE,text=True)
+        print(replay.stdout,end="")
+        verify_entry(json.loads(replay.stdout),path,sorted(re.findall(r"(?m)^(?:pub )?fn (test_\w+)\(",path.read_text())))
+        sys.exit(replay.returncode)
     if mode not in ([],["build"],["bench"]): sys.exit("usage: ./check.sh [build|bench|replay]")
     try:
         build()
