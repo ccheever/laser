@@ -151,6 +151,18 @@ on a million generated inputs found 388,336 accepted values and
 611,664 refusals. Accepted values serialize back to the same bytes
 as the corresponding Rust results.
 
+The adapter previously tested activation, looked up mutation and
+module rows separately, and translated settlement phases. One K call
+now resolves the grant and module. ah_local_sample coordinates the
+candidate check, decode and engine result with the shared sample
+request. ah_local_finish consumes the admission bit before selecting
+the continuation. Rust performs the calls into CoreEngine, the value
+provider and Ibex. The focused run replays all 16 captured names and
+checks the grant, stale release, missing ticket and duplicate sample.
+An empty output loan originally weakened a precondition without
+changing the next bounds trap. The entry now returns an invalid-loan
+status for that case and the tests reject all 40 sampled edits.
+
 The isolated tests cover slot removal, duplicate admission,
 pruning, repeated names and refusal text. Name projection copies table
 text on each call. The added Ibex probe uses the scanner fixture's
@@ -208,7 +220,7 @@ functions kept both comparisons and passed certification.
 The [recorded run](evidence.json) matched all 539 captured records
 on optimized native, forced ASan/UBSan, Pilot and wasm32. All 26
 three-arm tests passed and the suite rejected each of 22 directed
-edits. Lean approved 890 of 1,531 sites in the joined release on
+edits. Lean approved 902 of 1,543 sites in the joined release on
 both targets. The other 641 retain runtime checks.
 
 The Rust adapter run passed 178 upstream tests and five additional

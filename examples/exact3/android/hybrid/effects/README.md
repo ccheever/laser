@@ -42,12 +42,12 @@ The host discards unpublished state on a trap.
 | failure_kind_from_wire, preload_stands_in | ah_http_failure_kind_from_wire, ah_http_preload_stands_in | Stateless conversion and eligibility |
 | launch_urls, launch_requests | ah_http_launch_urls, ah_http_launch_requests | Loader resolves rows, K preserves ordinal and filters duplicates |
 | LocalCalls, Default | zeroed five-word header and ordered eight-word slots | K owns serial, activation, sequences, continuation identity and frame bytes |
-| Session::pump_after_activation, pump_with_local_calls | ah_local_activate, ah_local_drain, ah_local_batch, ah_local_route, ah_local_named | K budgets drains, checks fence outcomes and selects rows, the engine supplies capabilities |
+| Session::pump_after_activation, pump_with_local_calls | ah_local_activate, ah_local_drain, ah_local_batch, ah_local_route, ah_local_lookup, ah_local_named | K budgets drains, checks fence outcomes and selects rows, the engine supplies capabilities |
 | LocalCalls::next, issue, advance | ah_local_next, ah_call_reserve, ah_local_issue, ah_local_advance, ah_slot_change | K allocates tickets and controls invocation lifetime, Ibex lends Promise handles |
 | unavailable | ah_local_failure, ah_local_result | K writes refusal text and decides which result to deliver |
 | Session::take_local_calls | ah_call_output, ah_local_calls_take_local_calls, ah_script_prune | K revokes retired calls before publishing the pending prefix |
-| Session::publish_local_sample | ah_local_calls_publish_local_sample, ah_sample_next, plan_values_decode_abi | K advances a live sequence only on acceptance |
-| Session::complete_local_call | ah_slot_find, ah_local_calls_complete_local_call, ah_local_resume, ah_local_result | K retires before checking admission, engine receives at most one reply |
+| Session::publish_local_sample | ah_local_sample, ah_local_calls_publish_local_sample, ah_sample_next, plan_values_decode_abi | K advances a live sequence only on acceptance |
+| Session::complete_local_call | ah_slot_find, ah_local_calls_complete_local_call, ah_local_finish, ah_local_resume, ah_local_result | K retires before checking admission, engine receives at most one reply |
 
 ## Host boundary
 
@@ -87,7 +87,7 @@ and two concurrent requests within one real Ibex invocation.
 * `./effects/check.sh trial deadlines` runs the focused comparison
   with 4,096 generated inputs. `trial contracts` runs the source queries.
 * `./effects/check.sh sweep deadlines` and `sweep contracts` refresh
-  only the selected subject. Each sweep tries up to 40 faults with
+  only the selected subject. Use `carrier` for local calls. Each sweep tries up to 40 faults with
   two workers. Wasm refusal stops that trial immediately. Three-arm
   parity checks the rest. The check verifies the input and result
   hashes before reusing a sweep.
@@ -102,9 +102,9 @@ and two concurrent requests within one real Ibex invocation.
 
 ## Size
 
-Eight release files contain 802 K lines. Group scaffolding includes
-1,030 Rust lines for the oracle, comparison, probes and timing, 903 Rust
-adapter lines, 856 K replay lines, 941 Python lines, 17 JavaScript
+Eight release files contain 837 K lines. Group scaffolding includes
+1,030 Rust lines for the oracle, comparison, probes and timing, 913 Rust
+adapter lines, 894 K replay lines, 955 Python lines, 17 JavaScript
 lines and 16 shell lines.
 Separate copied scaffolding includes 471 lines of loader Rust, 119
 lines of plan decoder and pool templates and 154 Python lines. These

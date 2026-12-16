@@ -125,7 +125,7 @@ for suite,observed in result["source_contracts"]["observations"].items():
     assert observed["case"] in names
     assert all(f"test {name} ... ok" in log for name in names),names
     observed["upstream_passed"]=names
-result["focused"]={s:trials.focused(s,group.program,group.work,"check") for s in ["deadlines"]}
+result["focused"]={s:trials.focused(s,group.program,group.work,"check") for s in ["deadlines","carrier"]}
 evidence.write_text(json.dumps(result, indent=2) + "\n")
 print("Upstream", result["adapter"]["upstream_passed"],
       "extra", len(result["adapter"]["extra_probes"]), "ignored", result["adapter"]["ignored"])

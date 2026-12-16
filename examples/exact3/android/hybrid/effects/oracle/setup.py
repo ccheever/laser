@@ -228,8 +228,8 @@ fn ah_local_script_serial() {
         (pkg/"tests/ah_probes.rs").write_text(preamble+(oracle/"extra.rs").read_text())
 
 for name,default in [
-    ("named","-1"),("activate","false"),("route","0"),("issue","0"),("drain","false"),
-    ("calls_take_local_calls","0"),("calls_publish_local_sample","false"),
+    ("lookup","-1"),("activate","false"),("route","0"),("issue","0"),("drain","false"),
+    ("calls_take_local_calls","0"),("sample","0"),
 ]:
     FAULTS["ah_local_"+name]=(default,"native_views","local_stream_preserves")
 FAULTS["ah_local_calls_complete_local_call"]=("0","native_views","local_presentation_activation")
@@ -239,9 +239,9 @@ FAULTS["ah_local_next"]=("0","exact_android","ah_local_script_serial")
 
 FAULTS["ah_local_result"]=("0","native_views","local_presentation_activation")
 FAULTS["ah_local_failure"]=("0","exact_android","ah_carrier_loans")
-for entry in ("ah_call_reserve","ah_call_output","ah_sample_next"):
+for entry in ("ah_call_reserve","ah_call_output"):
     FAULTS[entry]=("0","native_views","local_stream_preserves")
-for entry in ("ah_slot_find","ah_slot_change","ah_local_resume"):
+for entry in ("ah_slot_find","ah_slot_change","ah_local_finish"):
     FAULTS[entry]=("0","ah_promises","ah_simultaneous_requests")
 FAULTS["plan_values_decode_abi"]=("0","native_views","local_stream_preserves")
 FAULTS["ah_script_prune"]=("0","exact_android","ah_carrier_loans")

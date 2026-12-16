@@ -158,6 +158,20 @@ def focused(suite, program, work, mode):
         driver = (common.ROOT/"oracle/group.lsrk").read_text().replace("GROUP","effects")
         driver = driver.replace("ah_effects_case(","ah_effects_timer(").replace(", edit st: state.as_mut_slice(), edit store: store.as_mut_slice()", "")
         tests += driver
+    elif suite=="carrier":
+        tags = {44}
+        compare = dict(lookups=sum(x.startswith("44 ") for x in (here/"vectors.txt").read_text().splitlines()))
+        tests = (here/"carrier_edges.lsrk").read_text()
+        names = ["names", "replies"]
+        tests += bodies["ah_effects_named"].replace("\treturn as_u64(ah_local_named",
+            "\tvar grant: FixedArray[u64,1]=fixed_new()\n"
+            "\tlet name=x.tail(4).take(length)\n"
+            "\tlet row=ah_local_lookup(mutations: names.as_slice().take(used),mutation_ends: ends.as_slice().take(count),target: name,names: names.as_slice().take(used),ends: ends.as_slice().take(count),source: name,activation: 7,edit grant: grant.as_mut_slice())\n"
+            "\tif as_u64(row)!=scene_wide(b: want,i: 0) or (grant[0]==7)!=(row>=0): return false\n"
+            "\treturn as_u64(ah_local_named")
+        tests += "".join(bodies["test_ah_effects_"+n] for n in names)
+        driver = (common.ROOT/"oracle/group.lsrk").read_text().replace("GROUP","effects")
+        tests += driver.replace("ah_effects_case(tag:, ", "ah_effects_named(").replace(", edit st: state.as_mut_slice(), edit store: store.as_mut_slice()", "")
     else:
         raise ValueError(suite)
     for line in (here/"vectors.txt").read_text().splitlines():

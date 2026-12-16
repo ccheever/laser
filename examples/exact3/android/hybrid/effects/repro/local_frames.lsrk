@@ -1,0 +1,10 @@
+from "pending_api.lsrk" import ah_call_reserve
+
+// A 2 GiB frame leaves room for one byte less than a second 2 GiB frame.
+pub fn test_ah_local_bank_limit() -> bool:
+	var words: FixedArray[u64,13]=fixed_new()
+	words[1]=1
+	words[2]=0x80000000
+	let fits=ah_call_reserve(st: words.as_slice(),package: 0,name: 0,args: 0x7fffffe7)
+	let split=ah_call_reserve(st: words.as_slice(),package: 0,name: 0,args: 0x7fffffe8)
+	return fits==0x15ffffffff and split==0xffffffffffffffff

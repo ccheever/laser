@@ -28,7 +28,7 @@
     "effects/oracle/vectors.txt": "c17d47322686c1895f2e5a4fdfbf17e7bc89ad650e54913ce10d0ca1cf98e55c",
     "effects/oracle/stage.py": "f563a19de4015ec01d732ee624a158b52d61dcbfd7c3007ac06adf5b68fafae1",
     "effects/oracle/trial.js": "04c9f5eb6443675351cec287992b39a37a79a004b9ad841654bf10b3fd69f34b",
-    "effects/oracle/trials.py": "33dd29a0ff6d5be401fe8cc19023d653da7d535a3d036fe92cb4f6c619699e44",
+    "effects/oracle/trials.py": "4a142b5e7dc1a4ca0142ec566919f78aaf9130d5751d4c5fac86d1eaf8a862b6",
     "shared/packets.lsrk": "eb54b5a5ea7820719957b5f2ad27950f804462adf21a0f33b26e5f5e74d61083",
     "shared/packets_api.lsrk": "1ec2cdebf9a00a32fe03ee87d6de75c5c6687cde6fc48987f2f992ac35189d91",
     "shared/aborted.lsrk": "ca19033215fd50c1044890f5be25d2f1dabc1081b52d1e86f35487757ef56e33",
@@ -61,7 +61,7 @@
     "effects/pending.lsrk": "bfe588cb71a44d296c540a659d73cc3fe6eeecb23ac05f5c67f9e26d36c4a033",
     "effects/deadlines.lsrk": "82de9240bb979750997f1b85acbe3ae5e1f2551e0e7c78325116acb4985b2424",
     "effects/local_calls.lsrk": "774614b466637a1cf4702792de1af44ac0528ce0493b1470f57910c5948ae0cc",
-    "effects/carrier.lsrk": "81aaad5e577762d32a06dc8bd49463661e12617ea158779be216c6971ebd6fd5",
+    "effects/carrier.lsrk": "37a0f2c36ba15b98a279fc34d8fb2afa4eaf927eb9b72944a4ae09107b0d2943",
     "effects/turn.lsrk": "0427b8be0e7d3c7617400e54c0f51728884654f76dc792465f0e3c0e4f91f342"
   }
 }

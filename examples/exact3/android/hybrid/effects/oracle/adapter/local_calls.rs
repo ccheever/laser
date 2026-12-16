@@ -31,7 +31,6 @@ impl LocalCalls {
         name: &str,
         args: &[u8],
         grant: u64,
-        mutation: bool,
         live: bool,
         script: u64,
         request: u64,
@@ -51,7 +50,7 @@ impl LocalCalls {
             &mut self.frames,
             cap.ticket(),
             grant,
-            mutation,
+            true,
             live,
             package.as_bytes(),
             name.as_bytes(),
@@ -70,7 +69,6 @@ impl LocalCalls {
         cap: &Capability,
         mut call: LocalCall,
         activation: u64,
-        mutation: bool,
     ) -> Option<Reply> {
         let reply = call.take_reply();
         let mut cursor = [0; 3];
@@ -89,7 +87,6 @@ impl LocalCalls {
                 &r.operation,
                 &r.args,
                 activation,
-                mutation,
                 false,
                 id,
                 r.id,
@@ -113,14 +110,14 @@ fn unavailable() -> Reply {
     }))
 }
 
-fn named<'a>(names: impl Iterator<Item = &'a str>, name: &str) -> Option<usize> {
+fn names<'a>(rows: impl Iterator<Item = &'a str>) -> (Vec<u8>, Vec<u32>) {
     let mut data = Vec::new();
     let mut ends = Vec::new();
-    for s in names {
+    for s in rows {
         data.extend_from_slice(s.as_bytes());
         ends.push(data.len().try_into().unwrap());
     }
-    usize::try_from(k::ah_local_named(&data, &ends, name.as_bytes()).unwrap()).ok()
+    (data, ends)
 }
 impl Session {
     pub(crate) fn pump_after_activation(&mut self, verdict: Verdict, now: u64) {
@@ -150,19 +147,26 @@ impl Session {
                     2 => self.engine.check_reply_admitted(&call.capability).is_ok() as u64,
                     3 => {
                         let plan = self.engine.plan();
-                        let mutation = grant[0] != 0
-                            && named(
-                                plan.mutations.iter().map(|m| plan.str(m.name)),
-                                &call.target,
-                            )
-                            .is_some();
-                        let row = named(
+                        let (mutations, mutation_ends) =
+                            names(plan.mutations.iter().map(|m| plan.str(m.name)));
+                        let (modules, module_ends) = names(
                             plan.modules
                                 .iter()
                                 .map(|m| plan.str(plan.sources[m.source.0 as usize].name)),
-                            &call.source,
+                        );
+                        let mut activated = [0];
+                        let index = k::ah_local_lookup(
+                            &mutations,
+                            &mutation_ends,
+                            call.target.as_bytes(),
+                            &modules,
+                            &module_ends,
+                            call.source.as_bytes(),
+                            grant[0],
+                            &mut activated,
                         )
-                        .map(|i| &plan.modules[i]);
+                        .unwrap();
+                        let row = usize::try_from(index).ok().map(|i| &plan.modules[i]);
                         #[cfg(feature = "ibex-carrier")]
                         let carrier = self.ibex.is_some();
                         #[cfg(not(feature = "ibex-carrier"))]
@@ -185,8 +189,7 @@ impl Session {
                                     package,
                                     plan.str(row.declared),
                                     &call.args,
-                                    grant[0],
-                                    mutation,
+                                    activated[0],
                                     row.live,
                                     0,
                                     0,
@@ -203,7 +206,7 @@ impl Session {
                                     .unwrap()
                                     .start_local_call(&call.source, &call.args);
                                 let id = c.next();
-                                c.advance(id, &call.capability, job, grant[0], mutation)
+                                c.advance(id, &call.capability, job, activated[0])
                             }
                             4 => Some(unavailable()),
                             _ => unreachable!(),
@@ -262,27 +265,35 @@ impl Session {
         self.engine.sync_auth_fence();
         let c = &mut self.local_calls;
         let mut slot = [0];
-        let candidate =
-            k::ah_local_calls_publish_local_sample(&mut c.state, id, sequence, 0, &mut slot)
-                .unwrap();
-        let mut op = k::ah_sample_next(0, candidate as u32).unwrap();
-        if op == 0 {
+        let mut step = |op, reply| {
+            k::ah_local_sample(&mut c.state, id, sequence, op, reply, &mut slot).unwrap()
+        };
+        let decode = step(0, 0);
+        if decode == 0 {
             return false;
         }
-        assert_eq!(op, 1);
+        assert_eq!(decode, 1);
         let value = sample(bytes);
-        op = k::ah_sample_next(op, value.is_some() as u32).unwrap();
-        if op == 2 {
-            let v = self.engine.publish_module_value(
-                &c.loans.objects[slot[0] as usize],
-                sequence,
-                value.unwrap(),
-            );
-            op = k::ah_sample_next(op, v as u32).unwrap();
+        let publish = step(decode, value.is_some() as u32);
+        if publish == 0 {
+            return false;
         }
-        assert!(matches!(op, 3 | 4));
-        k::ah_local_calls_publish_local_sample(&mut c.state, id, sequence, op - 2, &mut slot)
-            .unwrap()
+        assert_eq!(publish, 2);
+        let verdict = self.engine.publish_module_value(
+            &c.loans.objects[slot[0] as usize],
+            sequence,
+            value.unwrap(),
+        );
+        k::ah_local_sample(
+            &mut c.state,
+            id,
+            sequence,
+            publish,
+            verdict as u32,
+            &mut slot,
+        )
+        .unwrap()
+            == 4
     }
     pub fn complete_local_call(&mut self, id: u64, bytes: Option<Vec<u8>>, now: u64) -> bool {
         let c = &mut self.local_calls;
@@ -293,12 +304,11 @@ impl Session {
         let cap = c.loans.remove(id).unwrap();
         assert_eq!(cap.ticket(), released[0]);
         self.engine.sync_auth_fence();
-        if self.engine.check_reply_admitted(&cap).is_err() {
-            return false;
-        }
+        let admitted = self.engine.check_reply_admitted(&cap).is_ok();
         let mut pair = [0; 2];
-        let route = k::ah_local_resume(&released, bytes.is_some(), &mut pair).unwrap();
+        let route = k::ah_local_finish(&released, admitted, bytes.is_some(), &mut pair).unwrap();
         let reply = match route {
+            0 => return false,
             1 => Reply::Called(Ok(bytes.unwrap())),
             2 => unavailable(),
             #[cfg(feature = "ibex-carrier")]
@@ -314,7 +324,7 @@ impl Session {
                 let ok = job.complete(pair[1], response).is_ok();
                 match k::ah_local_result(1, ok as u32).unwrap() {
                     2 => unavailable(),
-                    3 => match c.advance(pair[0], &cap, job, 0, false) {
+                    3 => match c.advance(pair[0], &cap, job, 0) {
                         Some(reply) => reply,
                         None => return true,
                     },

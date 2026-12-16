@@ -36,23 +36,22 @@
       "ah_packet_start",
       "ah_packet_read",
       "ah_packet_retire",
-      "ah_local_named",
+      "ah_local_lookup",
       "ah_local_activate",
       "ah_local_route",
       "ah_local_issue",
       "ah_local_drain",
       "ah_local_calls_take_local_calls",
-      "ah_local_calls_publish_local_sample",
+      "ah_local_sample",
       "ah_local_calls_complete_local_call",
       "ah_local_next",
       "ah_local_result",
       "ah_local_failure",
       "ah_call_reserve",
       "ah_call_output",
-      "ah_sample_next",
       "ah_slot_find",
       "ah_slot_change",
-      "ah_local_resume",
+      "ah_local_finish",
       "plan_values_decode_abi",
       "ah_script_prune",
       "ah_local_batch",
@@ -170,9 +169,6 @@
       "ah_local_calls_complete_local_call": [
         "native_call_tests::local_presentation_activation_belongs_to_one_accepted_input"
       ],
-      "ah_local_calls_publish_local_sample": [
-        "native_call_tests::local_stream_preserves_one_lease_until_resource_stop_and_rejects_stale_samples"
-      ],
       "ah_local_calls_take_local_calls": [
         "native_call_tests::local_stream_preserves_one_lease_until_resource_stop_and_rejects_stale_samples"
       ],
@@ -182,10 +178,13 @@
       "ah_local_failure": [
         "local_calls::ah_carrier_loans"
       ],
+      "ah_local_finish": [
+        "ah_simultaneous_requests"
+      ],
       "ah_local_issue": [
         "native_call_tests::local_stream_preserves_one_lease_until_resource_stop_and_rejects_stale_samples"
       ],
-      "ah_local_named": [
+      "ah_local_lookup": [
         "native_call_tests::local_stream_preserves_one_lease_until_resource_stop_and_rejects_stale_samples"
       ],
       "ah_local_next": [
@@ -194,10 +193,10 @@
       "ah_local_result": [
         "native_call_tests::local_presentation_activation_belongs_to_one_accepted_input"
       ],
-      "ah_local_resume": [
-        "ah_simultaneous_requests"
-      ],
       "ah_local_route": [
+        "native_call_tests::local_stream_preserves_one_lease_until_resource_stop_and_rejects_stale_samples"
+      ],
+      "ah_local_sample": [
         "native_call_tests::local_stream_preserves_one_lease_until_resource_stop_and_rejects_stale_samples"
       ],
       "ah_packet_read": [
@@ -208,9 +207,6 @@
       ],
       "ah_packet_start": [
         "android_http_headers_aborts_open_pump_launch_requests_and_body_ceiling_1240_001"
-      ],
-      "ah_sample_next": [
-        "native_call_tests::local_stream_preserves_one_lease_until_resource_stop_and_rejects_stale_samples"
       ],
       "ah_script_prune": [
         "local_calls::ah_carrier_loans"
@@ -261,20 +257,19 @@
       "ah_local_advance",
       "ah_local_batch",
       "ah_local_calls_complete_local_call",
-      "ah_local_calls_publish_local_sample",
       "ah_local_calls_take_local_calls",
       "ah_local_drain",
       "ah_local_failure",
+      "ah_local_finish",
       "ah_local_issue",
-      "ah_local_named",
+      "ah_local_lookup",
       "ah_local_next",
       "ah_local_result",
-      "ah_local_resume",
       "ah_local_route",
+      "ah_local_sample",
       "ah_packet_read",
       "ah_packet_retire",
       "ah_packet_start",
-      "ah_sample_next",
       "ah_script_prune",
       "ah_slot_change",
       "ah_slot_find",
@@ -316,8 +311,8 @@
   "mechanical": {
     "results": {
       "effects/carrier.lsrk": {
-        "tried": 32,
-        "refused": 32,
+        "tried": 40,
+        "refused": 40,
         "equivalent": 0
       },
       "effects/clipboard.lsrk": {
@@ -359,7 +354,7 @@
     "reproduce": "./check.sh audit",
     "fresh": false,
     "source_keys": {
-      "carrier.lsrk": "81aaad5e577762d32a06dc8bd49463661e12617ea158779be216c6971ebd6fd5",
+      "carrier.lsrk": "37a0f2c36ba15b98a279fc34d8fb2afa4eaf927eb9b72944a4ae09107b0d2943",
       "clipboard.lsrk": "517fbb6839391037b77f1f0f5cf5538a8856374e43db5e7e1869dcd4cbf2eed3",
       "deadlines.lsrk": "82de9240bb979750997f1b85acbe3ae5e1f2551e0e7c78325116acb4985b2424",
       "http.lsrk": "950744ccc8f632441a1912e67194e5d314f84f00be7bf07786b6770abda50ed1",
@@ -380,10 +375,10 @@
         "transport": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "turn": "3214567e49a7c269f30b969994aa3e2fde1541a2"
       },
-      "lock": "bbbfba96a165c3c65102179ff355ff48a11df126b7c685f7177506d10e26a813",
+      "lock": "555f1fee8016661366c136294a1301e9a753768f22c8cb4efa9eccf495acc4e4",
       "historical": "5f97d5eec3c6436c851fd10af2baab7b6fdef61cb7fb8e64bad05922e00dbd32"
     },
-    "directed_key": "99bfcb099978de1c485651e09a1665d75d7a976f8efc5791180740e7727865e5"
+    "directed_key": "99206eb0bb1b7fcc2df180b132b668dbe43b86eeb88620fa931624ccb54aa44a"
   },
   "faults": [
     [
@@ -552,11 +547,11 @@
   ],
   "rung1": {
     "native": {
-      "approved": 890,
+      "approved": 902,
       "residual": 641
     },
     "wasm32": {
-      "approved": 890,
+      "approved": 902,
       "residual": 641
     }
   },
@@ -628,8 +623,8 @@
     "inputs": [
       "effects"
     ],
-    "sha256": "33ade3473ae5a61f26b0a9061197382f5f3ca9cc8c3bb891aa0f3812220b4034",
-    "graph_key": "1269e07a1a26db2953964a7a357a0607392fcc5ab13b0cf573afd8503b22cd18"
+    "sha256": "ac3e1fc4c17279b22d65af82e8ebc14496a35e3f8487d019f93001c3c9803ec8",
+    "graph_key": "03c1fae801ace502d9fa7c2553059c25d4e0ef0732607c433ea2e33a1fb41da1"
   },
   "wasm": 539,
   "commands": [
@@ -673,23 +668,22 @@
     "AH_SKIP=ah_packet_start apps android_http_headers_aborts",
     "AH_SKIP=ah_packet_read apps android_http_headers_aborts",
     "AH_SKIP=ah_packet_retire apps android_http_headers_aborts",
-    "AH_SKIP=ah_local_named native_views local_stream_preserves",
+    "AH_SKIP=ah_local_lookup native_views local_stream_preserves",
     "AH_SKIP=ah_local_activate native_views local_stream_preserves",
     "AH_SKIP=ah_local_route native_views local_stream_preserves",
     "AH_SKIP=ah_local_issue native_views local_stream_preserves",
     "AH_SKIP=ah_local_drain native_views local_stream_preserves",
     "AH_SKIP=ah_local_calls_take_local_calls native_views local_stream_preserves",
-    "AH_SKIP=ah_local_calls_publish_local_sample native_views local_stream_preserves",
+    "AH_SKIP=ah_local_sample native_views local_stream_preserves",
     "AH_SKIP=ah_local_calls_complete_local_call native_views local_presentation_activation",
     "AH_SKIP=ah_local_next exact_android ah_local_script_serial",
     "AH_SKIP=ah_local_result native_views local_presentation_activation",
     "AH_SKIP=ah_local_failure exact_android ah_carrier_loans",
     "AH_SKIP=ah_call_reserve native_views local_stream_preserves",
     "AH_SKIP=ah_call_output native_views local_stream_preserves",
-    "AH_SKIP=ah_sample_next native_views local_stream_preserves",
     "AH_SKIP=ah_slot_find ah_promises ah_simultaneous_requests",
     "AH_SKIP=ah_slot_change ah_promises ah_simultaneous_requests",
-    "AH_SKIP=ah_local_resume ah_promises ah_simultaneous_requests",
+    "AH_SKIP=ah_local_finish ah_promises ah_simultaneous_requests",
     "AH_SKIP=plan_values_decode_abi native_views local_stream_preserves",
     "AH_SKIP=ah_script_prune exact_android ah_carrier_loans",
     "AH_SKIP=ah_local_batch native_views local_stream_preserves",
@@ -874,6 +868,40 @@
         "refused": 39,
         "equivalent": 1,
         "wasm": 9
+      }
+    },
+    "carrier": {
+      "native": {
+        "lookups": 16
+      },
+      "replay": {
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "tests": [
+          "test_ah_local_grant",
+          "test_ah_local_fence",
+          "test_ah_local_settle",
+          "test_ah_effects_names",
+          "test_ah_effects_replies",
+          "test_ah_effects_trace"
+        ],
+        "sweep": {
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "inputs": {
+            "carrier.lsrk": "37a0f2c36ba15b98a279fc34d8fb2afa4eaf927eb9b72944a4ae09107b0d2943",
+            "trial.js": "04c9f5eb6443675351cec287992b39a37a79a004b9ad841654bf10b3fd69f34b",
+            "stage.py": "f563a19de4015ec01d732ee624a158b52d61dcbfd7c3007ac06adf5b68fafae1",
+            "prefix.inc": "959123481b9fab59ffea4bded990c8e91f107196c706374a378e7a1a459669c4",
+            "tests.inc": "dea8c7b10ba4fbe0402766906746a10318d639451b5464ca96026ff8fb7485bc"
+          },
+          "results": "216bbba20db0e14364ddb7c401089e5c0e96121976c9987c00d7afebbc294d78"
+        },
+        "refused": 40,
+        "equivalent": 0,
+        "wasm": 6
       }
     }
   }
