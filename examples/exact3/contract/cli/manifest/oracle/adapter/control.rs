@@ -1,8 +1,12 @@
 // Built in a second test binary. Change what is lent to K while retaining
 // the original input for the reference branch of each method.
-fn cli_mf_probe(op: u32, input: &Value) -> Value {
+fn cli_mf_probe(op: u32, input: &serde_json::Value) -> serde_json::Value {
     use serde_json::json;
     match (std::env::var("MF_PROBE").unwrap().as_str(), op) {
+        ("linked_locals", 20) => json!({"link":[]}),
+        ("event_streams", 26) => json!({"event_streams":false}),
+        ("load_tables", 31) => json!({"files":{"en.json":"{}"}}),
+        ("check", 32) => json!({"app":{"id":"a.b.c","name":"A"},"name":"A"}),
         ("widgets", 1) => json!({"widgets":false}),
         ("live_activities", 2) => json!({"live_activities":false}),
         ("watch", 3) => json!({"watch":false}),
@@ -38,6 +42,25 @@ fn cli_manifest_response_dependency() {
     let dir = std::env::temp_dir().join("manifest_probe_absent");
     assert!(!dir.exists());
     let consumed = match name.as_str() {
+        "linked_locals" => Manifest {
+            json: serde_json::json!({"link":["local/a"]}),
+            ..Default::default()
+        }
+        .linked_locals()
+        .next()
+        .is_none(),
+        "event_streams" => m.event_streams(None).is_err(),
+        "load_tables" => crate::strings::load_with_manifest(&dir, &m)
+            .unwrap()
+            .is_some(),
+        "check" => {
+            let mut rows = Vec::new();
+            schema::check(
+                &serde_json::Value::Null,
+                &mut crate::preflight::Issues::new(&dir, &mut rows),
+            );
+            rows.is_empty()
+        }
         "widgets" => m.widgets().is_err(),
         "live_activities" => m.live_activities().is_err(),
         "watch" => m.watch().is_err(),

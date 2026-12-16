@@ -338,7 +338,7 @@ fn cli_ms_prefix(issue: CliMsIssue, p: u32, edit d: Slice[u8]) -> u32:
 		n=cli_mf_put(s: b"[\"manifest-value\",", p: n, edit d:)
 	return n
 
-fn cli_mf_diagnostics(t: Arena[CliMfNode], b: Slice[u8], edit d: Slice[u8]) -> u32:
+fn cli_mf_diagnostics(t: Arena[CliMfNode], b: Slice[u8], semantic: bool, edit d: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	var issues: Arena[CliMsIssue]=arena_new(0)
 	if not cli_manifest_schema(t:, b:, edit issues:): return CLI_MF_FULL
@@ -374,6 +374,7 @@ fn cli_mf_diagnostics(t: Arena[CliMfNode], b: Slice[u8], edit d: Slice[u8]) -> u
 		n=cli_mf_quote(s: tmp.as_slice().take(size), p: n, edit d:)
 		n=cli_mf_put(s: b"]", p: n, edit d:)
 	for j in 0..<4:
+		if not semantic: break
 		if (skip&(1<<j))!=0: continue
 		var size: u32=0
 		if j==0: size=cli_manifest_widgets(t:, b:, emit: false, edit d: tmp.as_mut_slice())

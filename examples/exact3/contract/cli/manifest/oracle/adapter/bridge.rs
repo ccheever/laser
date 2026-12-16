@@ -2,7 +2,7 @@ use super::*;
 use serde_json::Value;
 
 use manifest_k::{bindings, grant};
-pub(super) fn call(op: u32, input: &Value) -> Result<Value, String> {
+pub(crate) fn call(op: u32, input: &Value) -> Result<Value, String> {
     request(op, input, "", "", None)
 }
 pub(super) fn request(
@@ -303,4 +303,47 @@ pub(super) fn borrowed<'a>(m: &'a Manifest, op: u32, platform: &str) -> Option<&
     .into_iter()
     .filter_map(Value::as_str)
     .find(|&s| s == wanted)
+}
+
+pub(super) fn streams(
+    m: &Manifest,
+    root: Option<&contract_syntax::Component>,
+) -> Result<Vec<(String, EventStream)>, String> {
+    let mut args = serde_json::json!({});
+    if let Some(entries) = m.json.get("event_streams") {
+        args["event_streams"] = entries.clone();
+    }
+    if let Some(c) = root {
+        args["root"] = serde_json::json!({"resources":c.resources.iter().map(|r|&r.name).collect::<Vec<_>>(),"actions":c.actions.iter().map(|a|&a.name).collect::<Vec<_>>()});
+    }
+    Ok(array(&call(26, &args)?)
+        .iter()
+        .map(|row| {
+            (
+                text(&row[0]),
+                EventStream {
+                    on_event: text(&row[1]),
+                    on_open: optional(&row[2]),
+                    on_end: optional(&row[3]),
+                    idle_ms: row[4].as_u64(),
+                },
+            )
+        })
+        .collect())
+}
+pub(super) fn locals(m: &Manifest) -> Vec<&str> {
+    let selected = call(20, &m.json).unwrap();
+    let items = m.json["link"].as_array();
+    array(&selected)
+        .iter()
+        .map(|v| {
+            items
+                .unwrap()
+                .iter()
+                .find(|x| *x == v)
+                .unwrap()
+                .as_str()
+                .unwrap()
+        })
+        .collect()
 }

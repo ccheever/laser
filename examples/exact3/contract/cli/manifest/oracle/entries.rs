@@ -97,7 +97,7 @@ fn answer(op: u32, input: Value, platform: &str, lang: &str) -> Result<Value, St
         26 => private::streams(private::Manifest { json: m.json })?,
         28..=30 => private::account(op, m.json),
         24 => strings_case(m.json)?,
-        21 => {
+        21 | 32 => {
             let root = std::env::temp_dir().join(format!("manifest-check-{}", std::process::id()));
             std::fs::create_dir_all(&root).unwrap();
             std::fs::write(root.join("app.json"), m.json.to_string()).unwrap();
@@ -118,6 +118,23 @@ fn case(op: u32, input: Value) {
     args(op, input, "", "")
 }
 fn args(op: u32, input: Value, platform: &str, lang: &str) {
+    if op == 24 && input["files"].is_object() {
+        let result = strings_case(input.clone()).map_or_else(
+            |e| {
+                let rows = e
+                    .lines()
+                    .map(|line| {
+                        let (path, rest) = line.split_once(":0:0 [").unwrap();
+                        let (code, message) = rest.split_once("] ").unwrap();
+                        json!([code, path.strip_prefix("strings/").unwrap(), message])
+                    })
+                    .collect::<Vec<_>>();
+                format!("!{}", Value::Array(rows))
+            },
+            |v| v.to_string(),
+        );
+        println!("31::\t{input}\t{}", json!(result));
+    }
     let encoded = input.to_string();
     let result =
         answer(op, input, platform, lang).map_or_else(|e| format!("!{e}"), |v| v.to_string());
@@ -652,6 +669,13 @@ fn main() {
     case(16, json!({}));
 
     schema_cases();
+    for doc in [
+        json!({"app":{"id":"a.b.c","name":"A"},"name":"A"}),
+        json!(null),
+        json!({"id":"a","apps":{"Name":false}}),
+    ] {
+        case(32, doc);
+    }
     account_cases(&account, &web);
     for v in [
         json!({"background_color":"#1Af","verify":{"accept":[{"node":"a*b"},{"node":"*"}]}}),
@@ -926,6 +950,22 @@ fn strings_case(input: Value) -> Result<Value, String> {
 }
 
 fn strings_cases() {
+    let bad = json!(
+        (0..25)
+            .map(|i| (format!("key{i}"), "}"))
+            .collect::<std::collections::BTreeMap<_, _>>()
+    )
+    .to_string();
+    case(24, json!({"files":{"en.json":bad}}));
+    case(24, json!({"files":{"fr.json":bad}}));
+    case(
+        24,
+        json!({"files":{"fr-CA.json":"{}","fr.json":"{}","en.json":"{}"}}),
+    );
+    case(
+        24,
+        json!({"files":{"en.json":"0","EN.json":"null","de.json":"{}", "a.json":"x"}}),
+    );
     for v in [
         json!({}),
         json!({"files":{}}),

@@ -135,7 +135,7 @@ fn cli_inspect_captured(s, folder: Slice[u8], status: u32, edit b: Slice[u8], ed
 	else if status==0:
 		n=cli_mf_put(s: b"[]", p: n, edit d:)
 	else:
-		let amount=cli_mf_diagnostics(t:, b:, edit d: d.tail_mut(n))
+		let amount=cli_mf_diagnostics(t:, b:, semantic: true, edit d: d.tail_mut(n))
 		if amount==CLI_MF_FULL: return -1
 		n+=amount
 	n=cli_mf_put(s: b"]", p: n, edit d:)

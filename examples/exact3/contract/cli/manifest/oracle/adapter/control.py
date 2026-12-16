@@ -12,17 +12,26 @@ spec=Path(__file__).parent
 replacements=[]
 def collect(path,name,body):
     replacements.append((path,name,body))
-script=(spec/'install.py').read_text()
-exec(script[script.index('for module,name,adapter'):script.index('for lib in')]+script[script.index("replace('manifest/auth','auth'"):],{'replace':collect})
+from methods import methods
+methods(collect)
 names=[]
 for path,name,body in replacements:
     names.append(name)
     current=source/(path+'.rs')
     before=(original/(path+'.rs')).read_text()
-    m=re.search(r'(?m)^([ \t]*)(?:pub(?:\(crate\))? )?fn '+name+r'\([^{}]*?\{',before)
+    m=re.search(r'(?m)^([ \t]*)(?:pub(?:\((?:crate|super)\))? )?fn '+name+r'\([^{}]*?\{',before)
     previous=before[m.end():before.index('\n'+m[1]+'}',m.end())]
-    ret=m[0].rsplit('->',1)[1][:-1].strip()
+    ret=m[0].rsplit('->',1)[1][:-1].strip() if '->' in m[0] else '()'
     new=body.replace('app_dir,path,input','app_dir,path.clone(),input.clone()').replace('app_dir,policy','app_dir,None')
+    if name=='linked_locals':
+        ret="Box<dyn Iterator<Item=&str> + '_>"
+        new='Box::new('+new+')'
+        previous='Box::new('+previous+')'
+    if name=='load_tables':
+        new=new.replace('manifest,policy','manifest,None')
+    if name=='check':
+        # The second branch must be able to discard the first call's rows.
+        new='let mut output=Vec::new(); '+new.replace('issues.diagnostics.extend','output.extend')+'; if std::env::var("MF_BYPASS").as_deref()!=Ok("check"){issues.diagnostics.extend(output)}'
     if name=='generated_matches':
         new=new.replace('record.unwrap_or_default()', 'b"none"')
     wrapper=f'''let k_value: {ret} = (|| -> {ret} {{ {new} }})();

@@ -5,6 +5,7 @@ fn word(data: &mut &[u8]) -> u32 {
 }
 
 fn main() {
+    table_requests();
     // Every step of the three-file read protocol, including the absence
     // and refused-read states that look alike to a stale-only query.
     let mut path = [0u8; 32];
@@ -91,4 +92,38 @@ fn main() {
         cases += 1;
     }
     println!("{cases} matched");
+}
+
+fn table_requests() {
+    for (input, expected) in [
+        ("{}", r#""strings""#),
+        (
+            r#"{"files":{"bad_1.json":null,"fr.json":null,"en.json":null}}"#,
+            r#""en.json""#,
+        ),
+        (
+            r#"{"files":{"EN.json":"{}","en.json":null,"de.txt":null,"fr.json":null}}"#,
+            r#""fr.json""#,
+        ),
+        (r#"{"files":"not found","missing":true}"#, "null"),
+        (
+            r#"{"base":"en","files":"permission denied"}"#,
+            r#"![["strings-unreadable","","permission denied"]]"#,
+        ),
+        (
+            r#"{"files":{"en.json":{"error":"denied"},"fr.json":null}}"#,
+            r#""fr.json""#,
+        ),
+        (
+            r#"{"files":{"en.json":{"hex":"7b7d"}}}"#,
+            r#"["en",{"en":{}}]"#,
+        ),
+    ] {
+        let mut b = vec![0; input.len()];
+        let mut d = vec![0; expected.len()];
+        let n =
+            cli_manifest_query(31, input.as_bytes(), b"", b"", b"", false, &mut b, &mut d).unwrap();
+        assert_eq!(n, expected.len() as i64, "{input}");
+        assert_eq!(d, expected.as_bytes(), "{input}");
+    }
 }
