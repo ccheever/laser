@@ -1,1 +1,7 @@
 plan.lsrk
+vendor/base/text.lsrk
+vendor/modules/schema/unicode.lsrk
+writer.lsrk
+admission.lsrk
+quote.lsrk
+recipe.lsrk

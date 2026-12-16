@@ -1,0 +1,47 @@
+// A private counting writer. A short destination receives no publishable
+// result. The same pass still computes the exact size of a retry.
+record AtCoreWriter:
+	n: i64
+	frame: i64
+	items: u32
+
+fn at_core_writer() -> AtCoreWriter:
+	return AtCoreWriter(n: 0, frame: 0, items: 0)
+
+fn at_core_put(edit w: AtCoreWriter, edit dst: Slice[u8], s: Slice[u8]) -> unit:
+	facets no_gc, fuel
+	let start=w.n
+	w.n+=as_i64(s.len)
+	if w.n>as_i64(dst.len): return
+	for i in 0..<s.len:
+		dst[as_u32(start)+i]=s[i]
+
+fn at_core_size(w: AtCoreWriter, cap: u32) -> i64:
+	if w.n>as_i64(cap): return -w.n
+	return w.n
+
+// A four-byte length keeps empty arguments and embedded zeros distinct.
+fn at_core_begin(edit w: AtCoreWriter) -> unit:
+	w.frame=w.n
+	w.n+=4
+	w.items=0
+
+fn at_core_end(w: AtCoreWriter, edit dst: Slice[u8]) -> unit:
+	if w.n>as_i64(dst.len): return
+	let at=as_u32(w.frame)
+	let n=as_u32(w.n-w.frame-4)
+	dst[at]=as_u8(n)
+	dst[at+1]=as_u8(n>>8)
+	dst[at+2]=as_u8(n>>16)
+	dst[at+3]=as_u8(n>>24)
+
+fn at_core_arg(edit w: AtCoreWriter, edit dst: Slice[u8], s: Slice[u8]) -> unit:
+	facets no_gc, fuel
+	at_core_begin(edit w:)
+	at_core_put(edit w:, edit dst:, s:)
+	at_core_end(w:, edit dst:)
+
+fn at_core_separator(edit w: AtCoreWriter, edit dst: Slice[u8]) -> unit:
+	facets no_gc, fuel
+	if w.items!=0: at_core_put(edit w:, edit dst:, s: b",")
+	w.items+=1

@@ -54,14 +54,47 @@ def build(name,*flags):
     return dict(approved=a,residual=b-a)
 
 def lit(s):
-    return 'b"'+''.join(chr(x) if 32<=x<127 and x not in (34,92) else f'\\x{x:02x}' for x in s.encode())+'"'
+    return 'b"'+''.join(chr(x) if 32<=x<127 and x not in (34,92) else f'\\x{x:02x}' for x in (s.encode() if isinstance(s,str) else s))+'"'
+
+def framed(args):
+    return b"".join(len(a.encode()).to_bytes(4,"little")+a.encode() for a in args)
+
+def compare(call,expected):
+    n=len(expected)
+    return f"""var dst: FixedArray[u8,{max(n,1)}]=fixed_new()
+let got={call}, edit dst: dst.as_mut_slice())
+return got=={n} and dst.as_slice().eq_at(0,{lit(expected)})"""
+
+def case(row):
+    kind,*v=row
+    if kind=="minimal":
+        b,c,p,value=v
+        return f"return at_core_no_std(bits: {b}, catalogue: {lit(c)}, piece: {lit(p)})=={str(value).lower()}"
+    if kind=="admit":
+        d,c,p,a,b=v
+        assert (a,b)==("exact-apple-"+p,"exact_apple_"+p)
+        return f"return at_core_admit(catalogue: {lit(c)}, piece: {lit(p)})=={['session','transport','shown','inputs'].index(p)+1}"
+    if kind=="refuse":
+        c,p,msg=v
+        a=f"catalogue: {lit(c)}, piece: {lit(p)}"
+        return f"if at_core_admit({a})!=0: return false\n"+compare(f"at_core_finding({a}",msg.encode())
+    if kind in ("dynamic","recipe"):
+        d,t,c,p,*tail,args=v
+        a=f"directory: {lit(d)}, target: {lit(t)}, catalogue: {lit(c)}, piece: {lit(p)}"
+        if kind=="recipe":
+            b,l=tail
+            return compare(f"at_core_archive_recipe({a}, bits: {b}, present: {str(l is not None).lower()}, links: {lit(l or '')}",framed(args))
+        extra,=tail
+        init="var cuts: FixedArray[u32,4]=fixed_new()\n"
+        for j in range(len(extra)): init+=f"cuts[{j}]={len(''.join(extra[:j+1]))}\n"
+        return init+compare(f"at_core_dynamic_recipe({a}, names: {lit(''.join(extra))}, ends: cuts.as_slice().take({len(extra)})",framed(args))
+    raise ValueError(kind)
 
 def tests():
     rows=json.loads(Path("oracle/vectors.json").read_text())
     body=""
-    for i,(kind,b,c,p,value) in enumerate(rows):
-        assert kind=="minimal"
-        body+=f"pub fn test_core_{i}() -> bool:\n\treturn at_core_no_std(bits: {b}, catalogue: {lit(c)}, piece: {lit(p)})=={str(value).lower()}\n"
+    for i,row in enumerate(rows):
+        body+=f"pub fn test_core_{i}() -> bool:\n\t"+case(row).replace("\n","\n\t")+"\n"
     return body,len(rows)
 
 def bench():

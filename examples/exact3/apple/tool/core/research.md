@@ -14,3 +14,11 @@ in benchmark.json has a median K/Rust ratio of 0.94 with interval 0.85 to
 The Rust harness adds a test-only child to a scratch copy for private access.
 The original method and fixtures stay unchanged. The scalar mask introduces a
 second representation. Varying every flag independently checks the mapping.
+
+Static and dynamic recipes write little-endian length frames, including
+the empty argument. A counting pass reports exact retry size. The schema
+port supplies MS_ESCAPE and base snapshot 007 supplies Unicode decoding.
+A debug-info option between two rustflags arguments prevents combining
+them, just as in Rust. The 411 answers include 128 admitted combinations,
+10 refusals, mixed flags, repeated dynamic cfgs and quoted Unicode.
+These comparisons cover the emitted bytes, not the Cargo side effects.

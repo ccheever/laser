@@ -1,0 +1,174 @@
+fn at_core_args(edit w: AtCoreWriter, edit dst: Slice[u8], directory, target, piece: Slice[u8]) -> unit:
+	facets no_gc, fuel
+	at_core_arg(edit w:, edit dst:, s: b"rustc")
+	at_core_arg(edit w:, edit dst:, s: b"--locked")
+	at_core_arg(edit w:, edit dst:, s: b"--offline")
+	at_core_arg(edit w:, edit dst:, s: b"--message-format=json-render-diagnostics")
+	at_core_arg(edit w:, edit dst:, s: b"-p")
+	at_core_begin(edit w:)
+	at_core_put(edit w:, edit dst:, s: b"exact-apple-")
+	at_core_put(edit w:, edit dst:, s: piece)
+	at_core_end(w:, edit dst:)
+	at_core_arg(edit w:, edit dst:, s: b"--release")
+	at_core_arg(edit w:, edit dst:, s: b"--lib")
+	at_core_arg(edit w:, edit dst:, s: b"--target")
+	at_core_arg(edit w:, edit dst:, s: target)
+	at_core_arg(edit w:, edit dst:, s: b"--crate-type")
+	at_core_arg(edit w:, edit dst:, s: b"staticlib")
+	at_core_arg(edit w:, edit dst:, s: b"--target-dir")
+	at_core_arg(edit w:, edit dst:, s: directory)
+	at_core_arg(edit w:, edit dst:, s: b"--config")
+	at_core_arg(edit w:, edit dst:, s: b"toolchain/device/release.toml")
+
+fn at_core_feature(edit w: AtCoreWriter, edit dst: Slice[u8], prefix: bool, name: Slice[u8]) -> unit:
+	facets no_gc, fuel
+	at_core_separator(edit w:, edit dst:)
+	if prefix: at_core_put(edit w:, edit dst:, s: b"exact-apple-session/")
+	at_core_put(edit w:, edit dst:, s: name)
+
+fn at_core_features(edit w: AtCoreWriter, edit dst: Slice[u8], p: AtCoreArchivePlan, kind: u32) -> unit:
+	facets no_gc, fuel
+	if (p.tier2|p.gestures|p.app_modules|p.app_module_views|p.ibex_carrier|p.clipboard_writer|p.worker_haptics)==0: return
+	at_core_arg(edit w:, edit dst:, s: b"--features")
+	at_core_begin(edit w:)
+	let prefix=kind!=1
+	if p.tier2!=0:
+		if p.tier2_stress_lab!=0: at_core_feature(edit w:, edit dst:, prefix:, name: b"tier2-stress-lab")
+		else: at_core_feature(edit w:, edit dst:, prefix:, name: b"tier2-text")
+	if p.gestures!=0: at_core_feature(edit w:, edit dst:, prefix:, name: b"gestures")
+	if p.app_modules!=0: at_core_feature(edit w:, edit dst:, prefix:, name: b"app-modules")
+	else if p.app_module_views!=0: at_core_feature(edit w:, edit dst:, prefix:, name: b"app-module-views")
+	if p.ibex_carrier!=0: at_core_feature(edit w:, edit dst:, prefix:, name: b"ibex-carrier")
+	if p.clipboard_writer!=0: at_core_feature(edit w:, edit dst:, prefix: kind==2, name: b"clipboard-writer")
+	if p.worker_haptics!=0: at_core_feature(edit w:, edit dst:, prefix: false, name: b"worker-haptics")
+	at_core_end(w:, edit dst:)
+
+fn at_core_flags(edit w: AtCoreWriter, edit dst: Slice[u8], remap: bool) -> unit:
+	facets no_gc, fuel
+	at_core_arg(edit w:, edit dst:, s: b"--config")
+	at_core_begin(edit w:)
+	at_core_put(edit w:, edit dst:, s: b"build.rustflags=[")
+	if remap:
+		at_core_put(edit w:, edit dst:, s: b"'--remap-path-prefix=.=exact3','--remap-path-prefix=/rustc/=/rustc/'")
+		w.items=2
+
+fn at_core_cfg(edit w: AtCoreWriter, edit dst: Slice[u8], name: Slice[u8]) -> unit:
+	facets no_gc, fuel
+	at_core_separator(edit w:, edit dst:)
+	at_core_put(edit w:, edit dst:, s: b"'--cfg','")
+	at_core_put(edit w:, edit dst:, s: name)
+	at_core_put(edit w:, edit dst:, s: b"'")
+
+fn at_core_catalogue_flags(edit w: AtCoreWriter, edit dst: Slice[u8], code: u32, images: bool) -> unit:
+	facets no_gc, fuel
+	let vectors=(code&4)!=0
+	let level=code&3
+	if vectors: at_core_cfg(edit w:, edit dst:, name: b"exact_vectors")
+	if level!=0 or images: at_core_cfg(edit w:, edit dst:, name: b"exact_typography")
+	if level>=2: at_core_cfg(edit w:, edit dst:, name: b"exact_native")
+	if level==3: at_core_cfg(edit w:, edit dst:, name: b"exact_scene_admission")
+	if images:
+		at_core_cfg(edit w:, edit dst:, name: b"exact_canvas_images")
+		if vectors: at_core_cfg(edit w:, edit dst:, name: b"exact_vector_images")
+
+fn at_core_extra(edit w: AtCoreWriter, edit dst: Slice[u8], p: AtCoreArchivePlan, kind: u32) -> unit:
+	facets no_gc, fuel
+	let store=p.mac_store!=0xffffffff
+	if store: at_core_cfg(edit w:, edit dst:, name: b"exact_mac_store")
+	if p.literal_colours!=0: at_core_cfg(edit w:, edit dst:, name: b"exact_no_scene_colours")
+	if p.appkit_host==0: return
+	at_core_cfg(edit w:, edit dst:, name: b"exact_host_appkit")
+	if p.mac_reader!=0: at_core_cfg(edit w:, edit dst:, name: b"exact_mac_reader")
+	if kind==4:
+		if p.app_modules!=0: at_core_cfg(edit w:, edit dst:, name: b"exact_mac_modules")
+		if p.ibex_carrier!=0 or store: at_core_cfg(edit w:, edit dst:, name: b"exact_mac_calls")
+
+fn at_core_close(edit w: AtCoreWriter, edit dst: Slice[u8]) -> unit:
+	facets no_gc, fuel
+	at_core_put(edit w:, edit dst:, s: b"]")
+	at_core_end(w:, edit dst:)
+
+fn at_core_abort(edit w: AtCoreWriter, edit dst: Slice[u8]) -> unit:
+	facets no_gc, fuel
+	at_core_arg(edit w:, edit dst:, s: b"--config")
+	at_core_arg(edit w:, edit dst:, s: b"profile.release.panic=\x22abort\x22")
+
+// Public text entry. A refused plan writes nothing. Zero is never a
+// successful argument list. Use at_core_finding for admission failures.
+@export_abi
+pub fn at_core_archive_recipe(directory, target, catalogue, piece: Slice[u8], bits: u32, present: bool, links: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let kind=at_core_admit(catalogue:, piece:)
+	if kind==0 or base_validate(directory)!=as_u64(directory.len) or base_validate(target)!=as_u64(target.len): return 0
+	if present and base_validate(links)!=as_u64(links.len): return 0
+	let p=at_core_plan(bits)
+	let code=at_core_catalogue(catalogue)
+	var w=at_core_writer()
+	at_core_args(edit w:, edit dst:, directory:, target:, piece:)
+	at_core_features(edit w:, edit dst:, p:, kind:)
+	if present:
+		at_core_abort(edit w:, edit dst:)
+		at_core_arg(edit w:, edit dst:, s: b"--config")
+		at_core_begin(edit w:)
+		at_core_put(edit w:, edit dst:, s: b"env.EXACT_CORE_LINKS=")
+		at_core_quote(edit w:, edit dst:, s: links)
+		at_core_end(w:, edit dst:)
+	let flags=present or (code&7)!=0 or p.images!=0 or p.worlds!=0 or p.tier2!=0
+	let extra=p.mac_store!=0xffffffff or p.literal_colours!=0 or p.appkit_host!=0
+	if flags:
+		at_core_flags(edit w:, edit dst:, remap: present)
+		at_core_catalogue_flags(edit w:, edit dst:, code:, images: p.images!=0)
+		if p.worlds!=0: at_core_cfg(edit w:, edit dst:, name: b"exact_apple_world")
+		if p.tier2!=0: at_core_cfg(edit w:, edit dst:, name: b"exact_tier2_text")
+		if present:
+			at_core_cfg(edit w:, edit dst:, name: b"exact_core_product")
+			if p.select_control!=0: at_core_cfg(edit w:, edit dst:, name: b"exact_select_control")
+			if p.bar_menus!=0: at_core_cfg(edit w:, edit dst:, name: b"exact_bar_menus")
+			if p.date_picker!=0: at_core_cfg(edit w:, edit dst:, name: b"exact_date_input")
+			if at_core_minimal(p:, catalogue:, piece:): at_core_cfg(edit w:, edit dst:, name: b"exact_core_no_std")
+		if extra and p.debug_info==0: at_core_extra(edit w:, edit dst:, p:, kind:)
+		at_core_close(edit w:, edit dst:)
+	if p.debug_info!=0:
+		at_core_arg(edit w:, edit dst:, s: b"--config")
+		at_core_arg(edit w:, edit dst:, s: b"profile.release.debug=\x22line-tables-only\x22")
+	if extra and (not flags or p.debug_info!=0):
+		at_core_flags(edit w:, edit dst:, remap: false)
+		at_core_extra(edit w:, edit dst:, p:, kind:)
+		at_core_close(edit w:, edit dst:)
+	return at_core_size(w:, cap: dst.len)
+
+// Extra cfg names arrive as concatenated bytes and cumulative ends.
+// AppKit suppresses select_control regardless of its position.
+@export_abi
+pub fn at_core_dynamic_recipe(directory, target, catalogue, piece, names: Slice[u8], ends: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if at_core_admit(catalogue:, piece:)==0: return 0
+	if base_validate(directory)!=as_u64(directory.len) or base_validate(target)!=as_u64(target.len): return 0
+	var first: u32=0
+	var appkit=false
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<first or end>names.len: return 0
+		let name=names.tail(first).take(end-first)
+		if base_validate(name)!=as_u64(name.len): return 0
+		if at_core_eq(s: name, word: b"exact_host_appkit"): appkit=true
+		first=end
+	if first!=names.len: return 0
+	var w=at_core_writer()
+	at_core_args(edit w:, edit dst:, directory:, target:, piece:)
+	at_core_abort(edit w:, edit dst:)
+	at_core_flags(edit w:, edit dst:, remap: true)
+	at_core_cfg(edit w:, edit dst:, name: b"exact_core_product")
+	at_core_cfg(edit w:, edit dst:, name: b"exact_core_dynamic")
+	at_core_cfg(edit w:, edit dst:, name: b"exact_bar_menus")
+	at_core_cfg(edit w:, edit dst:, name: b"exact_date_input")
+	if not appkit: at_core_cfg(edit w:, edit dst:, name: b"exact_select_control")
+	let code=at_core_catalogue(catalogue)
+	at_core_catalogue_flags(edit w:, edit dst:, code:, images: (code&8)!=0)
+	first=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		at_core_cfg(edit w:, edit dst:, name: names.tail(first).take(end-first))
+		first=end
+	at_core_close(edit w:, edit dst:)
+	return at_core_size(w:, cap: dst.len)

@@ -1,0 +1,39 @@
+// Bits 0 and 1 encode the typography/native/admission level. Bit 2
+// selects vectors, bit 3 records exactly one trailing image suffix.
+fn at_core_catalogue(s: Slice[u8]) -> u32:
+	var n=s.len
+	var code: u32=0
+	if n>=7 and s.eq_at(n-7,b"-images"):
+		n=n-7
+		code=8
+	let base=s.take(n)
+	if at_core_eq(s: base, word: b"rust"): return code
+	if at_core_eq(s: base, word: b"rust-typography"): return code+1
+	if at_core_eq(s: base, word: b"rust-native"): return code+2
+	if at_core_eq(s: base, word: b"rust-admission"): return code+3
+	if at_core_eq(s: base, word: b"rust-vectors"): return code+4
+	if at_core_eq(s: base, word: b"rust-vectors-typography"): return code+5
+	if at_core_eq(s: base, word: b"rust-vectors-native"): return code+6
+	if at_core_eq(s: base, word: b"rust-vectors-admission"): return code+7
+	return 0xffffffff
+
+// Zero is refusal. Positive results select the paired package and library.
+@export_abi
+pub fn at_core_admit(catalogue, piece: Slice[u8]) -> u32:
+	if at_core_catalogue(catalogue)==0xffffffff: return 0
+	if at_core_eq(s: piece, word: b"session"): return 1
+	if at_core_eq(s: piece, word: b"transport"): return 2
+	if at_core_eq(s: piece, word: b"shown"): return 3
+	if at_core_eq(s: piece, word: b"inputs"): return 4
+	return 0
+
+@export_abi
+pub fn at_core_finding(catalogue, piece: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var w=at_core_writer()
+	at_core_put(edit w:, edit dst:, s: b"a core product's session has no ")
+	at_core_put(edit w:, edit dst:, s: piece)
+	at_core_put(edit w:, edit dst:, s: b" archive of the ")
+	at_core_put(edit w:, edit dst:, s: catalogue)
+	at_core_put(edit w:, edit dst:, s: b" catalogue; build this product on the current engine")
+	return at_core_size(w:, cap: dst.len)
