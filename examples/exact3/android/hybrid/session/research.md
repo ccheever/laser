@@ -183,3 +183,13 @@ Ibex and eight session) with none ignored. The Shop case rendered
 glyph lines via a mock Android bridge. It leaves device shaping and
 real VM handles untested. The default check now includes this
 comparison after the hostless suite.
+
+## Update 7 baseline and test boundary
+
+[observed] The local integration branch and compiler were unchanged.
+The pre-edit ./check.sh rerun on 3214567e regenerated the entire
+receipt byte for byte, including the 30 Tier 2 cases. The source
+inspection at apps.rs line 1121 reads Kotlin at compile time. The
+minimal probe in repro/apps.lsrk reports LSR0102 for include_str.
+The Rust tests remain untouched. The source-only case has no session
+input and does not qualify for a replayed test row.
