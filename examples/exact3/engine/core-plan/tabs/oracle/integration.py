@@ -48,6 +48,6 @@ def integration(rust,work,log):
     log.append(adapter)
     stock,a=run_tests('stock',rust,work)
     log.append(stock)
-    match=bool(a) and a==b and stock.get('census_sha256')==adapter.get('census_sha256')
+    match=bool(a) and a==b and 'census_sha256' in stock and stock['census_sha256']==adapter.get('census_sha256')
     log.append(dict(command='compare test outcomes and census bytes', exit=int(not match), tests=len(a)))
     if not match or stock['exit'] or adapter['exit']: raise SystemExit(1)

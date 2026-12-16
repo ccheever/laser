@@ -61,3 +61,40 @@ to a string span, a missing NavigationBack and an empty destination
 now exercise the formerly missed branches. See oracle/sweep.tsv.
 The sample is six faults per production file and does not estimate
 coverage of every possible mutation.
+
+## Limits and results on update 7
+
+The trace adds observers around private Rust code in a disposable tree.
+The original tabs_tests.rs stays byte-identical. Of 24 tests, 22 reached
+one or more projections. The layout assertion in
+`a_tab_fact_has_no_window_path_storage` and the region allocation
+assertion in `a_region_makes_nothing_of_a_row_with_no_unit` produced
+none. Both still ran in stock and adapter suites. The extra capture case
+provides seeded trees. State tests cover dispatch and refusal separately.
+
+The final 65 tests passed in optimized, checked sanitizer and Pilot
+execution and in Node. A million seeded direct-reader inputs matched
+Rust natively. All 19 generated-binding bypasses tripped their probes.
+These are checks on individual entry points. They do not establish
+that every original test called every entry point. The 22 explicit
+source faults and the 36 sampled edits were all refused, including
+the final zero-capacity mounted output test.
+
+The native library kept 238 checks after 277 approvals. The wasm32
+replay kept 321 after 1,595 approvals. The parent join of 13 groups
+passed Lean verification with 9,871 of 17,239 sites approved.
+The combined graph check covers helper compatibility only.
+
+The five alternating pairs in baseline.json each ran 184 trees for
+256 rounds, verifying 84,224 ordered sites over 47,104 calls per arm.
+Median elapsed times were 119.981 ms in Rust and 46.740 ms in K.
+Median process peak RSS on macOS was 3,293,184 bytes in Rust and
+2,949,120 in K. The range was wide, including a K run over 208 ms.
+The cost of a whole turn, refusal or retirement remains unmeasured.
+
+The two integration runs agreed on all 637 outcomes and their generated
+census files matched byte for byte. Each generated 83 apps and 103 plans.
+The checked-in ledgers have fewer apps and plans. Both runs exited 101
+on the census assertion. No ledger was changed. Details and command
+output are in evidence.json. Full ownership also depends on the typed
+row, callback, window and publication operations in BLOCKERS.md.
