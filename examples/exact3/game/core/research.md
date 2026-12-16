@@ -2602,3 +2602,19 @@ quartiles were −64.12%, −56.00% and −34.78%. The repeated Rust
 quartiles were −55.21%, −1.64% and +49.11%. This heavily shared
 machine showed considerable timing variation. These samples cover
 only the roll operation.
+
+### Production join on Update 7
+
+The 266-source join at f3d57a307e matched the verified production
+source byte for byte. The build produced a native archive and a
+Wasm module with all 881 public ABI functions. The renderer clients
+use sibling imports so arena loans stay within K.
+The joined build in core.khUxgROA passed on both targets with
+8,526/15,610 checks approved and 7,084 residual checks per target.
+The production Wasm module occupies 592,820 bytes.
+
+The separate run of all group checks at 344c7c34ea still needs
+a combined receipt. The per-group ledger remains at 26 complete,
+45 partial, 83 replayed and 12 untouched paths. Publishing providers
+does not measure adoption in another crate or complete the remaining
+per-game bindings.
