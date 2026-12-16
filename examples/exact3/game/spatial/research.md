@@ -1,5 +1,29 @@
 # Spatial findings
 
+## Shared Aabb and typed view lookup
+
+Physics 3D needs a value it can pass between tree, source and path
+visitors. The public corners preserve Rust's min then max order. Each
+contains x, y and z in f32. Arena slots belong to the consumer. The
+spatial index keeps its private row layout, resolves a live handle
+before copying the six fields and exposes no internal slot to visitors.
+
+A first Wasm experiment exported arena arguments from a root module.
+The compiler rejected that host boundary. Importing the shared file as
+a sibling keeps the borrow inside a single call. The private view helper
+uses that same import. Both the direct consumer and the view ran on
+Wasm. Native Lean approved 5 of 5 and 207 of 287 sites respectively.
+The Wasm builds approved 6 of 7 and 208 of 289. Other sites retain
+runtime checks.
+
+The oracle asks the unmodified Rust view before and after motion,
+extent removal and restoration, despawn and reuse. K receives the edits
+independently of the expected answers. Six successful lookups matched
+by bits and three misses left the previous box intact. The arena and
+view checks refused all 13 and 14 seeded changes respectively.
+Rust still supplies the authoritative world events. The trace does
+not exercise rollback, a general Reader or the full physics simulation.
+
 ## Round 3 on compiler update 7
 
 The packed graph's first limit was a row, membership or edge word

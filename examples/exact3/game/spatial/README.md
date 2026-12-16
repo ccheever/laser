@@ -6,6 +6,8 @@ cells, membership, traversal, nearest selection and ray delivery over
 reusable loans. The table gives the correspondence, including interfaces still
 waiting for the engine. Function names use the prefix `game_space_`.
 See coverage.csv for the evidence and remaining work per file.
+For the stable public K record and its loan operations, see
+[EXPORTS.md](EXPORTS.md).
 
 | Rust public API | K counterpart | Owner |
 |---|---|---|
@@ -17,8 +19,8 @@ See coverage.csv for the evidence and remaining work per file.
 | Seed, inject | K inject sets the seed bits, Rust supplies the debug hook | tests alone alter behavior |
 | Filter::ALL, layers, except | SpaceRequest every, mask and excluded handle | request value |
 | View::reader, Reader::get, admit_world_pose, resource, query | Projected rows only. Heterogeneous reader still in Rust | world lends component values |
-| Aabb min/max, Round::{Outward,Nearest,Padded}, Aabb::of, of_offset, placed | SpaceBox3 lo/hi, modes 0/1/2, pose and matrix with zero or explicit offset | value |
-| Aabb::intersects, contains, View::bounds | meet, contains, bounds | derived entry by generation |
+| Aabb min/max, Round::{Outward,Nearest,Padded}, Aabb::of, of_offset, placed | Public Aabb min/max, internal SpaceBox3 lo/hi, modes 0/1/2, pose and matrix with zero or explicit offset | value |
+| Aabb::intersects, contains, View::bounds | meet, contains, bounds and view_bounds | derived entry by generation |
 | Within(center,radius,filter), InBox(min,max,filter), Nearest(point,max,k,filter), RayRequest(origin,direction,max,filter), Ask::filter, touched | SpaceRequest kind, vectors, limit, k, filter, query | caller supplies immutable batch |
 | View::candidates, candidates_into, candidates_each | query in candidate mode | K orders unique handles by row |
 | within, within_into, within_each, in_box, in_box_into, in_box_each | query in sphere and box modes | K owns scratch and result spans |
@@ -163,6 +165,24 @@ the individual controls establish.
 
 ### Borrowed rows and caller-defined shapes
 
+`bash check.sh k-only` also imports [shared/aabb.lsrk](shared/aabb.lsrk)
+from a separate K consumer. It checks copying, replacement, append,
+missing slots and allocation refusal in the native builds, Pilot and Wasm.
+The full check adds a reference simulation with seven edits and nine
+`View::bounds` reads. K projects each input pose, updates the live index
+and retrieves the typed box by entity and generation. The driver forces
+the two handles into a single directory chain. It compares all six
+components by bits and checks that a miss preserves the caller's output.
+
+The private lookup in [shared/view_bounds.lsrk](shared/view_bounds.lsrk)
+joins the spatial index and imports the public record. It uses the
+spatial row directory. Consumers with their own storage need only
+`shared/aabb.lsrk`. The new replay runs separately from the Rust adapter.
+To refresh the two mutation logs after changing these inputs, run
+`dir="$CARGO_TARGET_DIR/spatial-run" K_PIN="$LASER_PIN" python3 oracle/aabb_sweep.py record`
+after the bounds replay has written fresh vectors. The ordinary check
+verifies the input and result hashes.
+
 `oracle/contacts.sh` imports the contact record and operations into a
 separate K module, checks the version 2 per-entry report and repeats
 those tests in the library join. The repeated names count once. Input
@@ -196,4 +216,4 @@ packed and paged owners on the same cross-page edit sequence. It forces
 the edge high-water mark close to u32::MAX in a separate scratch build.
 
 Coverage excludes 2,045 adapter lines including any patch context and
-5,751 other lines in `oracle/`, including drivers, tests and recorded sweeps.
+6,062 other lines in `oracle/`, including drivers, tests and recorded sweeps.
