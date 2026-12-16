@@ -1,8 +1,8 @@
 # Contract CLI integration notes
 
 [SEAMS.tsv](SEAMS.tsv) tracks CLI-owned boundaries. [NEEDS.md](NEEDS.md)
-lists the providers outside this crate. At 03cc742837 the 40 partial rows
-span 22,425 assigned lines. The coordinator can still track the adopted
+lists the providers outside this crate. After workspace adoption the 39 partial rows
+span 21,905 assigned lines. The coordinator can still track the adopted
 402-line grant row. Projection's tests_decl and profiles' control_roles
 are now replayed and have left the waiting list. The original 26 partial
 rows covered 17,387 lines. The assignment
@@ -721,8 +721,12 @@ requests and charges and `shared/policy_config.lsrk` for canonical
 directory validation and publication. The two entries record this
 adoption for src/workspace_policy.rs (520 lines). The session writer
 owns the remaining call sites in src/cx.rs and src/session.rs.
-The adapter still selects the diagnostic source and supplies the
-directory handles. The workspace row remains partial.
+The workspace row is complete at rung 2. K chooses the diagnostic
+input and owns the walk, including descriptor transfers and names in
+the filesystem owner's fs_directory.lsrk. See paths/README.md for
+the request and completion rules. Both targets passed 1,812 tests.
+All 49 controls rejected bypasses or substitutions. Of 440 mutations,
+429 were refused and 11 are documented. None timed out.
 
 The paths driver now imports `shared/resolve_inputs.lsrk` for the
 overlay membership branch of src/resolve.rs. It uses cli_resolve_open,

@@ -1006,3 +1006,14 @@ environment to compare all ten sibling files and run the owner's
 suite. On 3214567e all 66 tests passed in three native arms and
 on wasm32. These include 662 Rust comparisons, grouped in 46 tests.
 The generated operations retain the source generator's whitespace.
+
+### Workspace policy adoption
+
+The directory driver lends backing memory and executes requested calls.
+The filesystem owner's K now transfers descriptors, tracks live tickets
+and lends each name batch until K releases that level. The CLI K driver
+selects the diagnostic input even when a present capture is empty. The
+group replay passed 1,812 tests on each target and rejected all 49
+bypass and replacement controls. Of 440 mutations, 429 were refused
+and 11 have explanations in paths/mutation-survivors.tsv. None timed
+out. This closes workspace_policy.rs at rung 2.

@@ -34,4 +34,3 @@ CLI rows.
 | `Analysis` | contract-analyze | Analyze the synthesized wrapper and return analysis or ordered errors for lowering. | `contract/cli/src/assert_scenarios.rs` (1420) | 1420 |
 | `DTCG and Pen` | exact-forma | Produce dtcg output and reimport_against, dtcg::import_with and pen::import_with rows together with the caller’s baseline. | `contract/cli/src/forma_export.rs` (350), `contract/cli/src/forma_import.rs` (543) | 893 |
 | `StyleNodeRef::computed_row` | exact-kernel-style | Lend computed direction and inherited font size to cli_layout_text via ks_style_node_ref_computed_row. | `contract/cli/src/bake/layout.rs` (632) | 632 |
-| `Directory` | exact-filesystem | Use the vendored directory operations and retain the handle, completion and release state for each bounded walk. | `contract/cli/src/workspace_policy.rs` (520) | 520 |
