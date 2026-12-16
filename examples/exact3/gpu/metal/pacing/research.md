@@ -103,3 +103,42 @@ the measured rates were identical. The common failure name leaves the
 cause unresolved. No assertion, deadline, rate tolerance or seed was
 changed. The separate real-window result is reported even though the
 ordinary Cargo suites skip this part.
+
+## Harness corrections
+
+The first attempt to call the generated record bindings failed at compile
+time. The relevant rustc diagnostics were
+
+```text
+error[E0308]: mismatched types
+expected `&GmLinkJob`, found `GmLinkJob`
+error[E0308]: mismatched types
+expected `&GmCompletion`, found `GmCompletion`
+```
+
+Passing both inputs by reference fixed the calls. A moved scripted
+Instant (E0382) required the test clock to be Copy like std::time::Instant.
+The overlay also needed the full timestamp comment to match one field.
+The first intentional change of timeout to wait in the liveness probe
+gave `subprocess.TimeoutExpired` after 30 seconds. A zero-duration wait
+kept polling. The probe now returns the invalid tag 5 and the adapter
+rejects it immediately. The timeout limit is unchanged. All 17 controls
+ran to completion.
+
+## Final integrated check
+
+The final joined library passed the full window command with zero failures
+on a 120 Hz display. The output in evidence.json includes 200 cycles per
+event and teardown scenario, both 600-frame cadences on fallback and
+display link, the idle check, and refusals of swapped, dropped, rate and
+resize seeds. Passing the assertions does not mean every frame met its
+deadline. Full-cadence display link recorded five misses, 43 doubles
+and five late frames. The prior failures above remain evidence against
+claiming reliable timing.
+
+The standalone build succeeded with RUST_TREE set to a nonexistent
+directory. A second nine-pair run (oracle/bench-final.csv) measured
+8.47 ms Rust and 9.39 ms K with peak RSS medians of 2,195,456 and
+2,113,536 bytes. K took longer on this run. Both accepted 600,000 of
+1.2 million inputs per sample. The reversal from the initial baseline
+makes a speed claim unwarranted.

@@ -4,4 +4,4 @@ gpu/metal/src/oldest_tests.rs,144,test,replayed,3,gm_pacing.lsrk gm_pacing_owner
 gpu/metal/src/pacing.rs,699,src,partial,3,gm_pacing.lsrk gm_pacing_owner.lsrk gm_pacing_device.lsrk ../shared/gm_visitors.lsrk,K controls callback slot and job handoff and claim transfer. Host retains synchronization and native loans and presentation deque.
 gpu/metal/src/pacing_fault_tests.rs,256,test,replayed,3,gm_pacing_owner.lsrk gm_pacing_jobs.lsrk,Eight fault and lifetime cases on the joined archive with original seeds.
 gpu/metal/src/pacing_tests.rs,489,test,replayed,3,gm_pacing.lsrk gm_pacing_owner.lsrk gm_pacing_device.lsrk,Fifteen original pacing tests with the joined archive.
-gpu/metal/tests/pacing.rs,535,test,replayed,0,gm_pacing.lsrk gm_pacing_owner.lsrk gm_pacing_jobs.lsrk gm_pacing_device.lsrk,Lifecycle passed. Full window inputs ran. Rate change failed on both joined and stock runs.
+gpu/metal/tests/pacing.rs,535,test,replayed,3,gm_pacing.lsrk gm_pacing_owner.lsrk gm_pacing_jobs.lsrk gm_pacing_device.lsrk,Full window and lifecycle passed in the final overlay. Earlier rate change failures on both stock and joined runs remain recorded.

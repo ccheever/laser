@@ -20,6 +20,14 @@
       "exit": 0
     },
     {
+      "command": "rustc --edition=2024 -O --cfg test -C debug-assertions=yes --cfg generated $TMPDIR/reference.rs -L $TMPDIR -lstatic=candidate -o $TMPDIR/generated",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/generated generated",
+      "exit": 0
+    },
+    {
       "command": "rustc --edition=2024 --cfg test -C debug-assertions=yes $TMPDIR/audit/reference.rs -L $TMPDIR -lstatic=candidate -o $TMPDIR/audit/live",
       "exit": 0
     },
@@ -59,6 +67,12 @@
     },
     {
       "command": "$TMPDIR/audit/live",
+      "exit": 101,
+      "perturb": "gm_pacing_access",
+      "restore": ""
+    },
+    {
+      "command": "$TMPDIR/audit/live",
       "exit": 0,
       "perturb": "gm_pacing_alive",
       "restore": ""
@@ -77,6 +91,12 @@
     },
     {
       "command": "$TMPDIR/audit/live",
+      "exit": 101,
+      "perturb": "gm_pacing_handoff",
+      "restore": ""
+    },
+    {
+      "command": "$TMPDIR/audit/live",
       "exit": 0,
       "perturb": "gm_pacing_latency",
       "restore": ""
@@ -90,12 +110,18 @@
     {
       "command": "$TMPDIR/audit/live",
       "exit": 0,
-      "perturb": "gm_pacing_rate",
+      "perturb": "gm_pacing_quarantine",
       "restore": ""
     },
     {
       "command": "$TMPDIR/audit/live",
       "exit": 0,
+      "perturb": "gm_pacing_rate",
+      "restore": ""
+    },
+    {
+      "command": "$TMPDIR/audit/live",
+      "exit": 101,
       "perturb": "gm_pacing_start",
       "restore": ""
     },
@@ -152,6 +178,12 @@
     {
       "command": "$TMPDIR/audit/control",
       "exit": 0,
+      "perturb": "gm_pacing_access",
+      "restore": "gm_pacing_access"
+    },
+    {
+      "command": "$TMPDIR/audit/control",
+      "exit": 0,
       "perturb": "gm_pacing_alive",
       "restore": "gm_pacing_alive"
     },
@@ -170,6 +202,12 @@
     {
       "command": "$TMPDIR/audit/control",
       "exit": 0,
+      "perturb": "gm_pacing_handoff",
+      "restore": "gm_pacing_handoff"
+    },
+    {
+      "command": "$TMPDIR/audit/control",
+      "exit": 0,
       "perturb": "gm_pacing_latency",
       "restore": "gm_pacing_latency"
     },
@@ -178,6 +216,12 @@
       "exit": 0,
       "perturb": "gm_pacing_matches",
       "restore": "gm_pacing_matches"
+    },
+    {
+      "command": "$TMPDIR/audit/control",
+      "exit": 0,
+      "perturb": "gm_pacing_quarantine",
+      "restore": "gm_pacing_quarantine"
     },
     {
       "command": "$TMPDIR/audit/control",
@@ -206,6 +250,26 @@
     {
       "command": "$LASER test $TMPDIR/cases.lsrk --json",
       "exit": 0
+    },
+    {
+      "command": "$LASER build $TMPDIR/cases.lsrk --target=wasm32 --release --lean -o $TMPDIR/cases.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/replay.mjs $TMPDIR/cases.wasm 54",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $TMPDIR/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/cases.lsrk --json",
+      "exit": 1
     },
     {
       "command": "$LASER test $TMPDIR/cases.lsrk --json",
@@ -318,33 +382,85 @@
     {
       "command": "rustc --version",
       "exit": 0
+    },
+    {
+      "command": "$LASER check $TMPDIR/graph/shared.lsrk",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $TMPDIR/graph/schema_test.lsrk --release --lean --static-lib $TMPDIR/graph/libschema.a",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $TMPDIR/graph/metal_joined.lsrk --release --lean --emit-abi $TMPDIR/graph/abi --static-lib $TMPDIR/libgm_joined.a",
+      "exit": 0
+    },
+    {
+      "command": "nm -g $TMPDIR/libgm_joined.a",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $TMPDIR/graph/metal_joined.lsrk --target=wasm32 --release --lean -o $TMPDIR/metal_joined.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/portable.mjs $TMPDIR/metal_joined.wasm",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $TMPDIR/gpu/Cargo.toml -p exact-gpu-metal --no-fail-fast",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $TMPDIR/gpu/Cargo.toml -p exact-gpu-painter --no-fail-fast",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $TMPDIR/gpu/Cargo.toml -p exact-gpu-metal --test pacing -- --ignored",
+      "exit": 0
     }
   ],
   "rung1": {
-    "approved": 46,
-    "residual": 41
+    "approved": 48,
+    "residual": 43
   },
   "rung2": {
+    "generated": {
+      "cases": 1000000,
+      "quarantined": 509932
+    },
+    "wasm32": {
+      "passed": 54,
+      "approved": 331,
+      "residual": 44,
+      "bytes": 41739
+    },
     "bypass_rejected": [
       "gm_link_done",
       "gm_link_retire",
       "gm_link_slot",
       "gm_link_step",
       "gm_link_take",
+      "gm_pacing_access",
       "gm_pacing_alive",
       "gm_pacing_capacity",
       "gm_pacing_control",
+      "gm_pacing_handoff",
       "gm_pacing_latency",
       "gm_pacing_matches",
+      "gm_pacing_quarantine",
       "gm_pacing_rate",
       "gm_pacing_start",
       "gm_pacing_state",
       "gm_pacing_wait"
     ],
     "vectors": {
-      "pacing": 469
+      "pacing": 503
     },
     "refused": {
+      "reason.len<marker.len -> reason.len<=marker.len": 1,
+      "kind==2 and probe -> kind==2 or probe": 2,
+      "if fault: return 4 -> if fault: return 3": 1,
       "job.kind>5 -> job.kind>=5": 1,
       "request.ticket+1 -> request.ticket+2": 5,
       "if updated or left_ns==0 -> if updated and left_ns==0": 4,
@@ -355,11 +471,11 @@
       "if not drawable: -> if drawable:": 10,
       "height==as_u64(h) -> height!=as_u64(h)": 7,
       "bits>=0x3f800000 -> bits>0x3f800000": 1,
-      "range[2]=rate -> range[2]=0": 6,
+      "range[2]=rate -> range[2]=0": 5,
       "s[2]>=4 -> s[2]>4": 1,
-      "s[7]!=argument -> s[7]==argument": 3,
+      "s[7]!=argument -> s[7]==argument": 4,
       "s[4]!=argument -> s[4]==argument": 2,
-      "s[6]=now -> s[6]=0": 3,
+      "s[6]=now -> s[6]=0": 2,
       "s[8]=s[8]+1 -> s[8]=s[8]+2": 3,
       "if slot.fault!=0: return 0 -> if slot.fault==0: return 0": 2,
       "if slot.detached==0: -> if slot.detached!=0:": 3,
@@ -378,7 +494,153 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 50,
+    "passed": 54,
     "failed": 0
+  },
+  "rung3": {
+    "joined": {
+      "order": [
+        "reports",
+        "archive",
+        "validation",
+        "native",
+        "pacing",
+        "surfaces",
+        "resources",
+        "passes",
+        "transfers",
+        "queue",
+        "executor"
+      ],
+      "modules": [
+        "gm_accounting",
+        "gm_callbacks",
+        "gm_counts",
+        "gm_directory",
+        "gm_keys",
+        "gm_layers",
+        "gm_objects",
+        "gm_order",
+        "gm_owners",
+        "gm_surface",
+        "gm_visitors",
+        "ticks",
+        "duration",
+        "feedback",
+        "memory",
+        "sampling",
+        "counter",
+        "probe",
+        "gm_archive",
+        "gm_validation",
+        "native_limits",
+        "native_encoding",
+        "native_errors",
+        "native_present",
+        "native_host",
+        "native_draw",
+        "gm_pacing",
+        "gm_pacing_owner",
+        "gm_pacing_jobs",
+        "gm_pacing_device",
+        "gm_surfaces",
+        "gm_resources",
+        "gm_passes",
+        "gm_transfers",
+        "gm_queue",
+        "gm_executor"
+      ],
+      "exports": 187,
+      "approved": 601,
+      "residual": 481,
+      "schema": {
+        "records": 50,
+        "fields": 261,
+        "sha256": "5070707f3ed5734825a2fd2d97bd985b833090ef31d2173e4e6a314fdebd7b47"
+      },
+      "wasm32": {
+        "approved": 601,
+        "residual": 481,
+        "size": 51112,
+        "execution": {
+          "joined": true,
+          "thread_products": 17
+        }
+      }
+    },
+    "metal": {
+      "passed": 247,
+      "failed": 0,
+      "ignored": 5
+    },
+    "unmodified_tests": {
+      "pacing_tests": [
+        "the_pacing_checks_assert_the_fallback_where_the_class_is_absent",
+        "missed_updates_release_drawables_and_the_idle_link_pauses",
+        "seeded_drawable_held_across_missed_updates_is_refused",
+        "taking_an_update_resumes_a_paused_link",
+        "stopping_joins_the_pacing_thread",
+        "seeded_unjoined_pacing_thread_is_refused",
+        "an_exception_in_the_update_is_a_fault_and_stops_the_link",
+        "without_the_link_class_the_layer_presents_through_next_drawable",
+        "an_exception_leaving_the_update_is_caught_by_the_run_loop_boundary",
+        "seeded_exception_outside_the_boundary_aborts_the_process",
+        "a_link_that_fails_to_start_leaves_the_layer_on_next_drawable",
+        "a_callback_begun_before_a_resize_away_and_back_is_retired",
+        "an_abandoned_handoff_is_released_before_the_next_wait",
+        "the_weak_import_finds_the_class_where_the_system_has_it",
+        "a_job_sent_between_runs_of_the_pacing_loop_is_taken_at_once"
+      ],
+      "pacing_fault_tests": [
+        "a_layer_paced_by_one_device_is_refused_by_another",
+        "a_host_drawable_is_refused_while_the_pacer_owns_the_layer",
+        "a_failed_invalidation_is_reported_and_the_layer_acquires_nothing",
+        "a_failed_join_is_reported_and_the_layer_acquires_nothing",
+        "a_refused_resume_is_a_fault_at_once",
+        "a_rejected_frame_rate_is_reported",
+        "a_throwing_presented_handler_is_recorded",
+        "a_link_without_updates_releases_its_claim_on_detach_loss_and_drop"
+      ],
+      "oldest_tests": [
+        "an_ordinary_baked_pipeline_built_for_the_oldest_system_draws",
+        "without_the_metal_link_the_executor_paces_by_cadisplaylink",
+        "without_either_link_the_layer_presents_through_next_drawable"
+      ]
+    },
+    "painter": {
+      "passed": 60,
+      "failed": 0,
+      "ignored": 7
+    },
+    "window": {
+      "status": "passed",
+      "output": [
+        "host layer lifecycle: passed",
+        "window on a screen of Some(120) frames a second",
+        "live resize: 1/61 pictures skipped",
+        "pacing fallback at the Full cadence of a 120 Hz display: 600 frames over 5.306 s, period 8.33 ms: missed 0, doubled 16, late 599",
+        "pacing display link at the Full cadence of a 120 Hz display: 600 frames over 6.433 s, period 8.33 ms: missed 5, doubled 43, late 5",
+        "pacing seed swap of two valid updates at the Full cadence of a 120 Hz display: refused: [\"frame 10 presented drawable 1272; its update handed 1271\", \"frame 11 presented drawable 1271; its update handed 1272\"]",
+        "pacing seed dropped presented handler at the Full cadence of a 120 Hz display: refused: [\"frame 20: no presented handler ran\"]",
+        "pacing fallback at the Half cadence of a 120 Hz display: 600 frames over 9.983 s, period 16.67 ms: missed 0, doubled 6, late 0",
+        "pacing display link at the Half cadence of a 120 Hz display: 600 frames over 9.983 s, period 16.67 ms: missed 0, doubled 0, late 0",
+        "pacing seed swap of two valid updates at the Half cadence of a 120 Hz display: refused: [\"frame 10 presented drawable 2477; its update handed 2476\", \"frame 11 presented drawable 2476; its update handed 2477\"]",
+        "pacing seed dropped presented handler at the Half cadence of a 120 Hz display: refused: [\"frame 20: no presented handler ran\"]",
+        "power: paused true after 200 ms idle; updates in the next second 0; process CPU 0:03.38 -> 0:03.38",
+        "cycles resize away and back: 200; threads 9 after the first, 8 at the end; device bytes 2768896, 2768896",
+        "cycles rate change: 200; threads 9 after the first, 8 at the end; device bytes 2768896, 2506752",
+        "cycles occlusion: 200; threads 9 after the first, 9 at the end; device bytes 2768896, 3031040",
+        "cycles suspension and return: 200; threads 10 after the first, 9 at the end; device bytes 3031040, 2768896",
+        "cycles lost device: 200; threads 8 after the first, 10 at the end; device bytes 2768896, 2768896",
+        "cycles seeded rate setter that sets nothing: 4; threads 11 after the first, 10 at the end; device bytes 3031040, 2768896",
+        "cycles seeded resize that skips every present: 4; threads 11 after the first, 8 at the end; device bytes 2211840, 1982464",
+        "cycles seed rate setter: refused: seeded rate setter that sets nothing cycle 0: updates at 120.0 Hz after setting 30",
+        "cycles seed resize: refused: seeded resize that skips every present cycle 0: drawableSize changed outside the executor; fix: disable automatic drawable resizing and reattach the layer",
+        "teardown first update after the stop: 200 cycles; threads back to the first cycle's 7 after 5.7985ms",
+        "teardown a layer that stays suspended: 200 cycles; threads back to the first cycle's 6 after 5.222382667s",
+        "teardown a device lost at once: 200 cycles; threads back to the first cycle's 6 after 4.9857595s",
+        "pacing: 0 failures"
+      ]
+    }
   }
 }
