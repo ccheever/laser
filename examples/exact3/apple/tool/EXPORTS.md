@@ -242,3 +242,7 @@ result, including after a successful rename.
 ## Shared path watches
 
 `shared/watch_list.lsrk` exports `AtPathList`, `at_path_list_new`, `at_path_list_add`, `at_path_list_get`, `at_path_list_find`, `at_shared_watch` and `at_watch_path`. Only the final range can grow. Shared watches copy the ordered set’s IDs. Get, find and key lookup return UINT32_MAX on a miss. Discard a failed capture.
+
+## Canonical exempt roots
+
+`shared/exempt_roots.lsrk` exports `AtExemptRoot`, `at_exempt_new`, `at_exempt_include` and `at_exempt_find`. A failed canonicalization is omitted on insert. A hit requires two component prefixes under the same root. The first matching index wins. Failure to resolve or a miss returns UINT32_MAX.

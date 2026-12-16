@@ -308,6 +308,8 @@ consumer only. No shared record changed.
 
 ## catalogue_inputs
 
+For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/exempt_roots.lsrk` and `AtSpan` from `types.lsrk`. Feed canonicalized sysroot and Cargo registry source directories to `at_exempt_include` in that order. Use `at_path_order_key` from `shared/source_roots.lsrk` for all keys. In `covers`, call `at_exempt_find` with both the lexical and canonical path plus resolution success.
+
 For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/watch_list.lsrk` and its `AtCargoRange`, `AtInputName` and `AtSpan` dependencies from `shared/cargo_metadata.lsrk`, `shared/input_names.lsrk` and `types.lsrk`. Build a path set from snapshot keys using `at_source_root_add`, including known absences. On the bypass path freeze it immediately. Otherwise merge resolver paths first. Use `at_path_list_new` and `at_shared_watch` to retain the sorted, deduplicated result. Fixture files use `at_path_list_add` in their supplied order.
 
 For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/lock_identities.lsrk`, `AtInputName` from `shared/input_names.lsrk` and `AtSpan` from `types.lsrk`. In `locked_packages`, intern the decoded strings, call `at_lock_identity_new` and `at_lock_identity_insert` on the dependency-free record ID, and use `at_lock_identity_find` for each metadata package. Keep distinct ID maps with `at_locked_digest` and `at_locked_find` for package hashes and the final node hashes. A missing package must fail before framing the dependency edge.
