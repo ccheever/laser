@@ -1,20 +1,21 @@
 use exact_game_core::data::refusal::Fragment;
 use std::sync::OnceLock;
 
-fn layout(tag: u8, buf: &mut [u8; 9]) -> &str {
-    let end = crate::rc_native::rc_layout(tag.into(), buf).unwrap();
-    std::str::from_utf8(&buf[..end as usize]).unwrap()
-}
-
-fn formats(write: &mut impl fmt::Write, values: impl Iterator<Item = u8>) -> fmt::Result {
-    write.write_str("[")?;
-    for (i, tag) in values.enumerate() {
-        if i != 0 {
-            write.write_str(", ")?;
-        }
-        write.write_str(layout(tag, &mut [0; 9]))?;
+fn formats(write: &mut impl fmt::Write, values: impl ExactSizeIterator<Item = u8>) -> fmt::Result {
+    let count = values.len();
+    let mut emit = |request| {
+        let mut buf = [0; 12];
+        let n = crate::rc_native::rc_layout(request, &mut buf).unwrap() as usize;
+        write.write_str(std::str::from_utf8(&buf[..n]).unwrap())
+    };
+    if count == 0 {
+        return emit(5 << 8);
     }
-    write.write_str("]")
+    for (i, tag) in values.enumerate() {
+        let mode = 1 + u32::from(i == 0) + 2 * u32::from(i + 1 == count);
+        emit((mode << 8) | u32::from(tag))?;
+    }
+    Ok(())
 }
 
 impl fmt::Display for VertexFormats<'_> {
@@ -24,7 +25,18 @@ impl fmt::Display for VertexFormats<'_> {
 }
 impl From<VertexFormats<'_>> for Argument {
     fn from(v: VertexFormats<'_>) -> Self {
-        Self::Formats(v.0.iter().map(|f| *f as u8).collect())
+        Self::Formats(
+            v.0.iter()
+                .map(|f| {
+                    let mut byte = [0];
+                    assert_eq!(
+                        crate::rc_native::rc_layout((6 << 8) | (*f as u32), &mut byte).unwrap(),
+                        1
+                    );
+                    byte[0]
+                })
+                .collect(),
+        )
     }
 }
 

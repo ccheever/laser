@@ -79,3 +79,17 @@ payload when requested. This avoids copying arbitrarily large UTF-8
 and format arrays, retains the callback for empty bytes and preserves
 the data crate's low 32 length bits. The caller owns the sink, the
 recursive Rust enum and short-circuit propagation of its generic error.
+
+## Shared refusal rows and formatting
+
+rc_refusal_span publishes a decimal code, first argument and count only
+after validating all kinds and the u32 span. rc_layout writes list
+punctuation, the six format names and delivery tags. The native probe
+compares both modes with the original declaration bodies and checks
+the receipt callback after every possible stop. The first Wasm test
+build rejected a Lean loop cutpoint in rc_replay_diagnostic. Moving
+only the decimal conversion failed again. Splitting the outer scan
+from the one-row comparison kept the same cases and passed on all
+four executions. No check was suppressed. The preflight rejected both
+an early return and an altered successful result for each of 11 ABI
+calls. These are test-only changes to generated bindings.

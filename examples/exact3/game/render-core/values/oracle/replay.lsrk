@@ -210,7 +210,8 @@ fn rc_replay_formats(v: Slice[u8]) -> bool:
 	while pos<v.len:
 		let r=v.tail(pos)
 		let tag=r.read_u32_le(0)
-		if tag!=r.read_u32_le(4): return false
+		if rc_layout(tag: 1536+tag,edit dst: name.as_mut_slice())!=1: return false
+		if as_u32(name[0])!=r.read_u32_le(4): return false
 		let n=rc_layout(tag:,edit dst: name.as_mut_slice())
 		if n!=r.read_u32_le(8) or n>9: return false
 		for i in 0..<n:
@@ -236,6 +237,8 @@ fn rc_replay_list(v: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	var h: FixedArray[u64,9]=fixed_new()
 	var text: FixedArray[u8,96]=fixed_new()
+	for i in 0..<9:
+		h[i]=0x55555555
 	let n=rc_list(delivery: false,edit header: h.as_mut_slice(),edit names: text.as_mut_slice())
 	if n==0 or n>96 or n+11!=v.len/4: return false
 	if h[0]!=v.read_u64_le(0) or h[1]!=v.read_u64_le(8): return false
@@ -276,35 +279,51 @@ pub fn test_rc_values_invalid_tags() -> bool:
 	m[25]=2
 	return rc_view_project(m: m.as_slice(),query: q.as_slice(),edit dst: src.as_mut_slice())==2
 
-fn rc_replay_diagnostic(v: Slice[u8]) -> bool:
+fn rc_values_expected_code(r: Slice[u8], start: u32) -> u32:
+	facets no_gc, fuel
+	var code: u32=0
+	for j in 1..<5:
+		code=code*10+(r.read_u32_le(start+4*j)-48)
+	return code
+
+fn rc_values_diagnostic_row(r: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	var tags: FixedArray[u8,7]=fixed_new()
 	var words: FixedArray[u64,7]=fixed_new()
 	var text: FixedArray[u8,512]=fixed_new()
+	let id=r.read_u32_le(0)
+	let count=r.read_u32_le(4)
+	if count>7: return 0
+	for j in 0..<count:
+		tags[j]=as_u8(r.read_u32_le(8+j*12))
+		words[j]=r.read_u64_le(12+j*12)
+	let start=12+count*12
+	let size=r.read_u32_le(start-4)
+	let bits=words.as_slice().take(count)
+	var header=RcRefusal(code: 0,first: 0,count: 0)
+	if rc_refusal_span(id:,first: 99,tags: tags.as_slice().take(count),edit header:,edit row: text.as_mut_slice())==0: return 0
+	if header.first!=99 or header.count!=count: return 0
+	if rc_values_expected_code(r:,start:)!=header.code: return 0
+	let n=rc_refusal(id:,tags: tags.as_slice().take(count),bits:,delivery: false,edit dst: text.as_mut_slice().take_mut(size))
+	if n!=size or n<5: return 0
+	for i in 0..<n:
+		if as_u32(text[i])!=r.read_u32_le(start+4*i): return 0
+	if rc_refusal(id:,tags: tags.as_slice().take(count),bits:,delivery: false,edit dst: text.as_mut_slice().take_mut(size-1))!=0: return 0
+	if rc_refusal(id:,tags: tags.as_slice().take(count),bits:,delivery: true,edit dst: text.as_mut_slice().take_mut(5))!=5: return 0
+	for k in 0..<5:
+		if as_u32(text[k])!=r.read_u32_le(start+4*k): return 0
+	if count>0:
+		tags[count-1]=7
+		if rc_refusal(id:,tags: tags.as_slice().take(count),bits:,delivery: true,edit dst: text.as_mut_slice())!=0: return 0
+	return start+4*n
+
+fn rc_replay_diagnostic(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
 	var pos: u32=0
 	while pos<v.len:
-		let r=v.tail(pos)
-		let id=r.read_u32_le(0)
-		let count=r.read_u32_le(4)
-		if count>7: return false
-		for j in 0..<count:
-			tags[j]=as_u8(r.read_u32_le(8+j*12))
-			words[j]=r.read_u64_le(12+j*12)
-		let start=12+count*12
-		let size=r.read_u32_le(start-4)
-		let bits=words.as_slice().take(count)
-		let n=rc_refusal(id:,tags: tags.as_slice().take(count),bits:,delivery: false,edit dst: text.as_mut_slice().take_mut(size))
-		if n!=size or n<5: return false
-		for i in 0..<n:
-			if as_u32(text[i])!=r.read_u32_le(start+4*i): return false
-		if rc_refusal(id:,tags: tags.as_slice().take(count),bits:,delivery: false,edit dst: text.as_mut_slice().take_mut(size-1))!=0: return false
-		if rc_refusal(id:,tags: tags.as_slice().take(count),bits:,delivery: true,edit dst: text.as_mut_slice().take_mut(5))!=5: return false
-		for k in 0..<5:
-			if as_u32(text[k])!=r.read_u32_le(start+4*k): return false
-		if count>0:
-			tags[count-1]=7
-			if rc_refusal(id:,tags: tags.as_slice().take(count),bits:,delivery: true,edit dst: text.as_mut_slice())!=0: return false
-		pos+=start+4*n
+		let n=rc_values_diagnostic_row(r: v.tail(pos))
+		if n==0 or n>v.len-pos: return false
+		pos+=n
 	return true
 
 pub fn test_rc_values_receipt_limits() -> bool:
@@ -322,3 +341,21 @@ pub fn test_rc_values_receipt_limits() -> bool:
 	if dst[0]!=7 or dst.as_slice().read_u64_le(1)!=0x7ff8000000000001: return false
 	if rc_receipt_part(tag: 3,bits: 0,size: 4294967297,edit dst: dst.as_mut_slice())!=261: return false
 	return dst[0]==3 and dst.as_slice().read_u32_le(1)==1
+
+pub fn test_rc_values_layout_boundaries() -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u8,320]=fixed_new()
+	if rc_layout(tag: 1280,edit dst: b.as_mut_slice())!=2 or not b.as_slice().eq_at(0,b"[]"): return false
+	if rc_layout(tag: 1028,edit dst: b.as_mut_slice())!=8 or not b.as_slice().eq_at(0,b"[Uint32]"): return false
+	if rc_layout(tag: 513,edit dst: b.as_mut_slice())!=10 or not b.as_slice().eq_at(0,b"[Float32x2"): return false
+	if rc_layout(tag: 258,edit dst: b.as_mut_slice())!=11 or not b.as_slice().eq_at(0,b", Float32x3"): return false
+	if rc_layout(tag: 771,edit dst: b.as_mut_slice().take_mut(12))!=12 or not b.as_slice().eq_at(0,b", Float32x4]"): return false
+	for i in 0..<12:
+		if rc_layout(tag: 771,edit dst: b.as_mut_slice().take_mut(i))!=0xffffffff: return false
+	if rc_layout(tag: 1281,edit dst: b.as_mut_slice())!=0xffffffff: return false
+	if rc_layout(tag: 1792,edit dst: b.as_mut_slice())!=0xffffffff: return false
+	var h=RcRefusal(code: 99,first: 0,count: 0)
+	if rc_refusal_span(id: 0,first: 0xfffffffc,tags: b"\x01\x01\x01\x01",edit header: h,edit row: b.as_mut_slice())!=0: return false
+	if h.code!=99: return false
+	if rc_refusal_span(id: 0,first: 0xfffffffb,tags: b"\x01\x01\x01\x01",edit header: h,edit row: b.as_mut_slice())==0: return false
+	return h.code==612 and h.count==4 and h.first==0xfffffffb

@@ -16,17 +16,18 @@ pub fn rc_place_index() -> u32:
 pub fn rc_place_class() -> u32:
 	return RC_PLACE_CLASS
 
+fn rc_values_names(delivery: bool, edit names: Slice[u8]) -> u32:
+	if delivery:
+		return gd_copy(edit dst: names,at: 0,src: b"\x00\x00")
+	return gd_copy(edit dst: names,at: 0,src: b"exact-game-render-core::exact_game_render_core::looks\x00exact_game_render_core::looks\x00Place")
+
 // The only look in this list has no deadline. Names are NUL separated.
 // The header carries list id, look id, index, class and list cardinalities.
 @export_abi
 pub fn rc_list(delivery: bool, edit header: Slice[u64], edit names: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if header.len<9: return 0
-	var end: u32=0
-	if delivery:
-		end=gd_copy(edit dst: names,at: 0,src: b"\x00\x00")
-	else:
-		end=gd_copy(edit dst: names,at: 0,src: b"exact-game-render-core::exact_game_render_core::looks\x00exact_game_render_core::looks\x00Place")
+	let end=rc_values_names(delivery:,edit names:)
 	if end==0xffffffff: return 0
 	header[0]=rc_place_list()
 	header[1]=rc_place_id()

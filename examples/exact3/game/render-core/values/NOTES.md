@@ -9,3 +9,16 @@ in coverage.csv because the production join checks them.
 
 No change to types.lsrk is needed. The frozen records refer to frame
 storage. Values also accepts direct, synchronous loans of those rows.
+
+The two unchanged base files in values/vendor/base supply the numeric
+formatter. They appear in sources.order so both the group and full join
+resolve the same imports. In the root audit exclude paths under
+values/vendor/base/ from the executable mutation inventory. The base
+lane owns their tests. Compare these files with base/snapshot as in
+values/oracle/providers_check.py. The aggregate runner stages the
+renderer alone and cannot see sibling snapshots there.
+
+The per-group launch checks every values ABI call with successful-output
+corruption as well as an early return. The aggregate runner replaces
+the local rung 3 section during publish. Retain the local probes there
+if the combined report needs these extra controls.
