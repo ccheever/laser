@@ -1,0 +1,117 @@
+file	line	was	became	reason
+shared/nodes.lsrk	7	>	>=	A zero-length bank violates the constructor contract. All callers reject it before the call or pass at least one word.
+shared/nodes.lsrk	13	<	<=	The caller establishes count < length before lending storage. Equality would leave no room for the header.
+shared/nodes.lsrk	17	2	3	A pivot a third of the way through the gap still lies in [lo,hi) for every non-empty interval. Either update shrinks it and preserves the same lower bound.
+shared/nodes.lsrk	27	<	<=	The caller establishes count < length before lending storage. Equality would leave no room for the header.
+shared/nodes.lsrk	34	0	1	The loop runs only while at least one source remains. The event or old ID unconditionally overwrites this initializer.
+shared/nodes.lsrk	38	<	<=	For equal IDs the chosen stream changes. Both streams are sorted and the next identical key is coalesced before output.
+shared/nodes.lsrk	44	>	>=	Equality already continued in the preceding statement. Remaining pairs are strictly unequal.
+shared/nodes.lsrk	75	<	<=	The caller establishes count < length before lending storage. Equality would leave no room for the header.
+shared/frame_api.lsrk	4	3	2	All callers reject a loan shorter than three words before calling this private function.
+shared/frame_api.lsrk	8	3	2	All callers reject a loan shorter than three words before calling this private function.
+shared/frame_store.lsrk	23	<	<=	When end equals grow the assignment leaves grow unchanged.
+shared/error_api.lsrk	12	5	6	The exported caller rejects all tags above five before dispatch.
+shared/error_api.lsrk	44	0	1	Every match arm either assigns n or returns before the first read.
+shared/error_api.lsrk	52	32	31	The longest provider reason is 16 bytes. Two header words and the length leave ample room in either bank.
+shared/error_api.lsrk	52	32	33	The longest provider reason is 16 bytes. Two header words and the length leave ample room in either bank.
+shared/error_api.lsrk	53	2	3	Starting at three instead of two leaves one unused word. Only the returned offset addresses the label.
+shared/error_api.lsrk	89	0	1	The view exposes the length only. The unobserved temporary source and code do not affect it or change the retained header.
+shared/error_api.lsrk	89	1	0	The view exposes the length only. The unobserved temporary source and code do not affect it or change the retained header.
+shared/error_api.lsrk	89	1	2	The view exposes the length only. The unobserved temporary source and code do not affect it or change the retained header.
+shared/rows_store.lsrk	15	>	>=	The directory contract requires a count word. Every caller already establishes nonzero length.
+shared/rows_store.lsrk	21	>	>=	The directory contract requires a count word. Every caller already establishes nonzero length.
+shared/rows_store.lsrk	22	<	<=	Every valid directory contains a count and at least two words per pair. Equality cannot occur.
+shared/rows_store.lsrk	27	2	3	The alternate pivot is inside the same half-open interval. Either update still preserves the lower bound and shortens the search.
+shared/rows_store.lsrk	48	>	>=	The directory contract requires a count word. Every caller already establishes nonzero length.
+shared/rows_store.lsrk	49	<	<=	Every valid directory contains a count and at least two words per pair. Equality cannot occur.
+shared/rows_store.lsrk	66	>	>=	After accounting for the preceding branch the added case is equality. This copies each remaining word to its own address.
+shared/rows_store.lsrk	71	end<r.after	true	After accounting for the preceding branch the added case is equality. This copies each remaining word to its own address.
+shared/rows_store.lsrk	71	<	<=	After accounting for the preceding branch the added case is equality. This copies each remaining word to its own address.
+shared/rows_api.lsrk	6	0	1	The header check computes its size with zero payload. Both zero and one are sufficient for that check.
+shared/rows_api.lsrk	9	>	>=	The directory contract requires a count word. Every caller already establishes nonzero length.
+shared/accent.lsrk	7	>	>=	The reverse bank needs a count word, which both API callers already require.
+shared/accent.lsrk	16	2	3	Any pivot inside the remaining interval preserves the lower bound. Dividing by three still makes progress.
+shared/accent.lsrk	24	<	<=	The reverse bank includes a header and two words per edge. A valid header never equals the full bank length.
+shared/accent.lsrk	33	<	<=	The reverse bank includes a header and two words per edge. A valid header never equals the full bank length.
+shared/accent.lsrk	42	>	>=	On equality the extra move copies one word into the new pair. Both words are overwritten by the inserted key and node.
+shared/accent_api.lsrk	22	3	2	The public entry point checks at least three capacity words before calling the planner.
+shared/accent_api.lsrk	43	erase and not old.found	false	For erasure of a missing key the old range is empty, the requested chain length is zero, all current sizes already fit and ah_rows_edit returns zero without an edit.
+shared/accent_api.lsrk	53	0	1	Removal cannot grow the reverse bank. A missing pair is already a successful no-op. The valid header was checked before the loop.
+shared/accent_api.lsrk	55	0	1	Preflight reserves space for every proposed edge including duplicates before the first change. No insertion can exhaust that capacity.
+shared/accent_api.lsrk	56	0	1	Preflight checked both sizes and the old range. Replacement uses the same dimensions, and erasure needs at most the preflight directory length.
+shared/handle.lsrk	14	4	5	The dispatcher rejects tags above four before either contract is reached.
+shared/handle.lsrk	28	4	5	The dispatcher rejects tags above four before either contract is reached.
+shared/paragraph.lsrk	12	32	31	The ABI rejects keys shorter than the full 32-byte prefix.
+shared/paragraph.lsrk	30	1	0	The dispatcher checks 1 through 3 before selecting a step or applying a completion.
+shared/paragraph.lsrk	31	3	4	The dispatcher checks 1 through 3 before selecting a step or applying a completion.
+shared/paragraph.lsrk	39	1	0	The dispatcher checks 1 through 3 before selecting a step or applying a completion.
+shared/paragraph.lsrk	40	3	4	The dispatcher checks 1 through 3 before selecting a step or applying a completion.
+shared/paragraph_api.lsrk	4	6	5	Both entry points check the six-word header before saving it.
+shared/names.lsrk	11	>	>=	The ABI refuses a zero-length directory before creating a snapshot.
+shared/names.lsrk	18	<	<=	Valid directories have a count and two words per entry. The ABI checks count below length before calling.
+shared/names.lsrk	22	>	>=	The next guard rejects a range of fewer than two words. At equality the remaining length is zero.
+shared/names.lsrk	25	0	1	The read-only extent check depends on the published length alone and ignores pending.
+shared/names.lsrk	38	<	<=	Valid directories have a count and two words per entry. The ABI checks count below length before calling.
+shared/names.lsrk	40	3	2	The ABI checks three output sizes before accepting a write.
+shared/names.lsrk	58	0	1	The size plan covers both row banks before this edit. Each constructed row has two words and a monotonic cumulative end.
+shared/names.lsrk	59	0	1	The successful reservation sets pending with an extent exactly equal to the requested byte count. Both banks remain borrowed until completion.
+shared/faces_api.lsrk	4	2	1	Every caller rejects short cursor loans before writing the two-word header.
+shared/flags.lsrk	9	>	>=	All ABI calls reject a missing count word before passing the directory.
+shared/flags.lsrk	14	>	>=	All ABI calls reject a missing count word before passing the directory.
+shared/flags.lsrk	15	<	<=	Valid directories have one header plus two words per retained node. The wrapper checks this before reading.
+shared/flags.lsrk	22	>	>=	All ABI calls reject a missing count word before passing the directory.
+shared/flags_api.lsrk	7	-	+	The lower bound helper repeats the original pair capacity check. If the count is too large it returns a miss, the same result as the outer guard.
+shared/flags_api.lsrk	7	2	1	The lower bound helper repeats the original pair capacity check. If the count is too large it returns a miss, the same result as the outer guard.
+shared/flags_api.lsrk	7	1	0	The lower bound helper repeats the original pair capacity check. If the count is too large it returns a miss, the same result as the outer guard.
+shared/flags_api.lsrk	15	0	1	Replacement derives the new count and used extent from marks alone. The temporary row header is overwritten before either field is read.
+shared/flags_api.lsrk	15	0	1	Replacement derives the new count and used extent from marks alone. The temporary row header is overwritten before either field is read.
+shared/visits_api.lsrk	13	src.len==0	false	The general replacement copies zero elements for empty input and assigns a count of zero. It produces the same header and leaves the same backing words as create.
+shared/loans.lsrk	20	6	7	The exported start operation refuses tags greater than six before entering the private constructor or selector.
+shared/loans.lsrk	30	6	7	The exported start operation refuses tags greater than six before entering the private constructor or selector.
+shared/loans.lsrk	50	6	7	The exported start operation refuses tags greater than six before entering the private constructor or selector.
+shared/loans_api.lsrk	4	5	4	The two ABI calls both guard the five-word header before saving the result.
+shared/pending.lsrk	18	>	>=	The word count is always 13 plus a multiple of eight. At the u32 ceiling the closest values are 4294967293 and 4294967301. Moving the comparison one step cannot affect admission.
+shared/pending.lsrk	18	0xffffffff	0x100000000	The word count is always 13 plus a multiple of eight. At the u32 ceiling the closest values are 4294967293 and 4294967301. Moving the comparison one step cannot affect admission.
+shared/pending.lsrk	18	0xffffffff	0xfffffffe	The word count is always 13 plus a multiple of eight. At the u32 ceiling the closest values are 4294967293 and 4294967301. Moving the comparison one step cannot affect admission.
+shared/pending_api.lsrk	28	bytes>0xffffffff	false	Size only increases and the same ceiling check runs after the loop. At most floor((2^32-6)/8) frames of at most 2^32+3 bytes fit the descriptor bank. Delayed refusal cannot overflow u64.
+shared/pending_api.lsrk	28	0xffffffff	0x100000000	Size only increases and the same ceiling check runs after the loop. At most floor((2^32-6)/8) frames of at most 2^32+3 bytes fit the descriptor bank. Delayed refusal cannot overflow u64.
+shared/arm_api.lsrk	6	5	4	The one caller validates the complete five-word bank before saving an arm.
+shared/arm_api.lsrk	27	4	3	The numeric projection reads only now and due. Posting uses all three retained words directly, including the unmodified tolerance.
+shared/clock.lsrk	11	<	<=	The boundary rejects one billion nanoseconds before calling the observation helper. A weaker precondition cannot affect admitted inputs.
+shared/clock.lsrk	11	1000000000	1000000001	The boundary rejects one billion nanoseconds before calling the observation helper. A weaker precondition cannot affect admitted inputs.
+shared/clock.lsrk	20	0x8000000000000000	0x7fffffffffffffff	Only 2^63 minus one takes a different path. Rounded to binary64 it becomes 2^63. Its sticky half rounds to 2^62, which doubles to exactly the same value.
+shared/packets.lsrk	23	<	<=	An extra iteration at the exact end always breaks before a read because no header words remain.
+shared/packets.lsrk	43	4	3	Three lengths still fail the enforced even count. Four is the smallest admissible count.
+shared/packets_api.lsrk	4	2	1	The public entry points check the two-word header before calling this private save function.
+shared/aborted_api.lsrk	23	not ah_aborts_find(s:,rank:0)	false	The general drain also copies zero IDs, leaves the count at zero and returns zero for an empty queue.
+shared/invokers_api.lsrk	14	false	true	The view passes a temporary record by value and discards it immediately. Detaching that temporary cannot alter the returned length, actual count or words.
+shared/envguard.lsrk	14	s.op==3	false	Borrowed and missing leases request no detachment and accept no further replies. The earlier guard still handles the attach opcode.
+shared/envguard.lsrk	14	3	2	Borrowed and missing leases request no detachment and accept no further replies. The earlier guard still handles the attach opcode.
+shared/drive.lsrk	32	4	5	Both internal functions get a valid mode from the same boundary. The ABI rejects modes over four before either call.
+shared/drive.lsrk	50	4	5	Both internal functions get a valid mode from the same boundary. The ABI rejects modes over four before either call.
+shared/binding.lsrk	22	<	<=	The entry rejects slots above four. Both calls to the private advance function also check for a slot below four.
+shared/binding.lsrk	22	4	5	The entry rejects slots above four. Both calls to the private advance function also check for a slot below four.
+shared/binding.lsrk	28	4	5	The entry rejects slots above four. Both calls to the private advance function also check for a slot below four.
+shared/binding_api.lsrk	4	4	3	Both registration operations require all four words before constructing the saved record.
+shared/commits.lsrk	34	>	>=	A descriptor occupies ten words. Consecutive possible sizes on this boundary are 4294967290 and 4294967300. Each changed comparison gives the same answer for those and every other multiple of ten. The separate byte count has exact boundary tests.
+shared/commits.lsrk	34	0xffffffff	0x100000000	A descriptor occupies ten words. Consecutive possible sizes on this boundary are 4294967290 and 4294967300. Each changed comparison gives the same answer for those and every other multiple of ten. The separate byte count has exact boundary tests.
+shared/commits.lsrk	34	0xffffffff	0xfffffffe	A descriptor occupies ten words. Consecutive possible sizes on this boundary are 4294967290 and 4294967300. Each changed comparison gives the same answer for those and every other multiple of ten. The separate byte count has exact boundary tests.
+shared/commits.lsrk	38	6	5	The caller requires exactly six payload words before invoking this private validator. Relaxing its lower bound adds no public input.
+shared/commits_api.lsrk	25	>	>=	Equality of count and descriptor word length means either an empty bank or fewer than ten words per entry. The lookup already yields no result in both cases. A failed retirement leaves the input unchanged.
+shared/commits_api.lsrk	29	8	9	The ninth copy would read the stored byte length into dst[8]. The immediately following range store overwrites that word before it can be observed.
+shared/commits_api.lsrk	37	>	>=	Equality of count and descriptor word length means either an empty bank or fewer than ten words per entry. The lookup already yields no result in both cases. A failed retirement leaves the input unchanged.
+shared/haptics.lsrk	14	3	4	The public operation rejects every kind above three before calling the helper. Widening the private precondition has no observable effect.
+shared/haptics_api.lsrk	14	1	2	Cue insertion never reads the destination. An extra scratch word is unused.
+shared/haptics_api.lsrk	15	0	1	The mixed event queue reads a loan only for commit insertion, operations 11 or 12. Cue operations use 7 through 10 and 14.
+shared/haptics_api.lsrk	21	0	1	The mixed event queue reads a loan only for commit insertion, operations 11 or 12. Cue operations use 7 through 10 and 14.
+shared/wakebox.lsrk	20	3	4	The entry point checks the full word before splitting the two stage bits. Widening the internal precondition admits no additional public input.
+shared/wakebox_api.lsrk	9	>	>=	Only 0x3ff and 0x400 differ. Their low bytes 255 and 0 are both terminal. Either path returns zero.
+shared/wakebox_api.lsrk	9	0x3ff	0x400	Only 0x3ff and 0x400 differ. Their low bytes 255 and 0 are both terminal. Either path returns zero.
+shared/wakebox_api.lsrk	9	0x3ff	0x3fe	Only 0x3ff and 0x400 differ. Their low bytes 255 and 0 are both terminal. Either path returns zero.
+shared/hook_api.lsrk	7	8	9	Only the plain and JNI hooks retain kept answers. Both tags already have bit zero set. Setting it again leaves 9 and 11 unchanged.
+shared/active.lsrk	19	2	3	The one-third pivot still lies inside every nonempty half-open range and each comparison shrinks the range toward the same lower bound.
+shared/scripts.lsrk	9	<	<=	The public loop checks both capacities against the admission length and advances at most one retirement per visit. Relaxing a private bound admits no additional public input.
+shared/scripts.lsrk	13	<	<=	The public loop checks both capacities against the admission length and advances at most one retirement per visit. Relaxing a private bound admits no additional public input.
+shared/scripts.lsrk	14	<	<=	The public loop checks both capacities against the admission length and advances at most one retirement per visit. Relaxing a private bound admits no additional public input.
+shared/scripts.lsrk	15	<	<=	The public loop checks both capacities against the admission length and advances at most one retirement per visit. Relaxing a private bound admits no additional public input.
+shared/exchanges.lsrk	19	0xfffffffc	0xfffffffd	The API bounds live rows by the slice length before the loop. Widening the private precondition by a word does not admit another row.

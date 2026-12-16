@@ -1,3 +1,0 @@
-rust_path,rust_lines,kind,status,rung,k_paths,notes
-android/hybrid/src/fields.rs,336,src,complete,2,lead/traits.lsrk lead/utf16.lsrk lead/hints.lsrk lead/reconcile.lsrk,K owns traits and frame encoding and UTF-16 and reconciliation. Runtime adapter only. No Cargo dependent.
-android/hybrid/tests/fields_1246.rs,512,test,untouched,0,,Host contracts and malformed wire mirror test stay Rust. Four field cases exercised by oracle.
