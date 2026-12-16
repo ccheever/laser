@@ -69,6 +69,8 @@ mod adapter_limits {
     pub fn check(){
         let max=u32::MAX as usize;
         assert_eq!(tx_size(max).unwrap(),max);
+        assert_eq!(tx_grow(max/2).unwrap(),max-1);
+        assert_eq!(tx_grow(max/2+1).unwrap(),max);
         assert_eq!(tx_grow(max-1).unwrap(),max);
         assert_eq!(tx_grow(max).unwrap_err(),TX_LIMIT);
         if let Some(n)=max.checked_add(1){assert_eq!(tx_size(n).unwrap_err(),TX_LIMIT)}
@@ -92,6 +94,8 @@ fn main() {
     if mode=="region-files" {publication_test::compare();return;}
     #[cfg(linked)]
     if mode=="writer-fuzz" {adapter_limits::check();compare_writers();return;}
+    #[cfg(linked)]
+    if mode=="virtualized-fuzz" {virtualized::compare();return;}
     #[cfg(linked)]
     if mode=="literal-fuzz" {literals::compare();return;}
     #[cfg(linked)]
