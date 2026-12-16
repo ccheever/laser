@@ -928,3 +928,11 @@ The direct module passed 3 tests on all three arms and the Wasm replay.
 Both targets approved 15 sites and retained 0.
 Wasm rejected 1 invalid calls. Waiting counts overlap.
 No row was promoted by publication alone.
+
+## SweepCache, turning_advance.end_at, plane_time.error publication
+
+`shared/search_calls.lsrk` covers SweepCache (1,074 lines), turning_advance.end_at (1,074 lines), plane_time.error (738 lines).
+The direct module passed 3 tests on all three arms and the Wasm replay.
+Both targets approved 44 sites and retained 18.
+Wasm rejected 3 invalid calls. Waiting counts overlap.
+No row was promoted by publication alone.

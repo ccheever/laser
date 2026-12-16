@@ -59,13 +59,13 @@ shadow_axes.visit	callback	game/physics/3d/src/geometry/mesh.rs	1155	published
 Drift.impacts	storage	game/physics/3d/src/ccd.rs,game/physics/3d/src/commit.rs	1093	published
 Drift.retained_faces	callback	game/physics/3d/src/ccd.rs,game/physics/3d/src/commit.rs	1093	published
 Derived.known	map	game/physics/3d/src/broadphase.rs	1092	published
-SweepCache	object	game/physics/3d/src/ccd/search.rs,game/physics/3d/src/ccd/trajectory.rs	1074	open
-turning_advance.end_at	callback	game/physics/3d/src/ccd/search.rs,game/physics/3d/src/ccd/trajectory.rs	1074	open
+SweepCache	object	game/physics/3d/src/ccd/search.rs,game/physics/3d/src/ccd/trajectory.rs	1074	published
+turning_advance.end_at	callback	game/physics/3d/src/ccd/search.rs,game/physics/3d/src/ccd/trajectory.rs	1074	published
 Buffers.cold_keys	storage	game/physics/3d/src/step.rs	1063	published
 Buffers.frontier	storage	game/physics/3d/src/step.rs	1063	published
 Buffers.slot	map	game/physics/3d/src/step.rs	1063	published
 Drift.uncertified	storage	game/physics/3d/src/ccd.rs	740	published
-plane_time.error	callback	game/physics/3d/src/ccd/search.rs	738	open
+plane_time.error	callback	game/physics/3d/src/ccd/search.rs	738	published
 Index.read	callback	game/physics/3d/src/geometry/mesh_window.rs,game/physics/3d/src/mesh_windows.rs	269	open
 Fields	object	game/physics/3d/src/mesh_windows.rs	229	open
 Index.clusters	callback	game/physics/3d/src/mesh_windows.rs	229	open

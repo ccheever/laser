@@ -557,3 +557,19 @@ matching Joint3D value column.
 | `p3_known_store(edit rows, link)` | Require a valid value slot. Replace any previous generation at that index or insert in order. Refusal preserves the table. |
 | `p3_known_drop(edit rows, index)` | Remove the row at that physical index if present. |
 | `p3_known_same(rows, index, current, present, entity, equal_value)` | Require current rows, matching live identity and provider value equality for a true result. |
+
+## Sweep cache and search samples
+
+Join `shared/search_calls.lsrk` with `search/cache.lsrk`. The
+substep owns a 192-word table. The first 64 words are flight
+versions and the rest are clear tags.
+
+| Operation | Contract |
+|---|---|
+| `p3_cache_begin(edit words)` | Initialize a complete table, refusing a short slice. |
+| `p3_cache_probe(words, sweep, a, b, carried_a, carried_b)` | Return 1 to search or 0 for an unchanged certified pair. |
+| `p3_cache_certify(edit words, sweep, a, b, carried_a, carried_b, limit)` | Mark an unbounded miss only on a cacheable pair. An independent full-interval certificate can use the underlying mark operation. |
+| `p3_cache_changed(edit words, body)` | Increment a cacheable body's version, skipping zero. |
+| `p3_cache_reset(edit words)` | Invalidate the tags, leaving versions unchanged. |
+| `p3_end_at(last, clock, time, dt)` | Return P3EndAt. Reuse the supplied final pair for next-plane trials. Otherwise ask pair_at for clock + (time + dt). |
+| `p3_plane_sample(snap, first, second)` | Combine snap with both drift errors in source order at the requested sample time. |

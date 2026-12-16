@@ -1158,3 +1158,19 @@ For `src/broadphase.rs` (1,092), use `shared/known.lsrk` with a
 separate sorted arena of `P3JointLink`. Read old endpoints before
 installing a replacement. Keep the known directory and its value
 column across failure even when the installed directory resets.
+
+## Search requests
+
+### search
+
+For `src/ccd/search.rs` (738) and `src/ccd/trajectory.rs` (336),
+join `shared/search_calls.lsrk` after the existing cache operations.
+Use the supplied last pair only when `P3EndAt.reuse` is set.
+Propagate an endpoint error before evaluating any frame. For
+plane_time, pass both drift errors at the current request's h.
+
+### drift
+
+For `src/ccd.rs` (740) begin the 192-word cache once per substep,
+probe before search and invalidate on path changes. A finite-limit
+miss does not establish a full-interval certificate.
