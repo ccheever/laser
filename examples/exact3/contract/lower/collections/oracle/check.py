@@ -42,7 +42,7 @@ def lit(s):
     return 'b"'+''.join(chr(x) if 32<=x<=126 and x not in (34,92) else f'\\x{x:02x}' for x in s)+'"'
 
 def suite(rows):
-    code = (oracle/'replay.lsrk').read_text()+'\n'+(oracle/'limits.lsrk').read_text()+'\n'+(oracle/'seams.lsrk').read_text()+'\n'+(oracle/'handles.lsrk').read_text()+'\n'+(oracle/'selection.lsrk').read_text()
+    code = (oracle/'replay.lsrk').read_text()+'\n'+(oracle/'limits.lsrk').read_text()+'\n'+(oracle/'seams.lsrk').read_text()+'\n'+(oracle/'handles.lsrk').read_text()+'\n'+(oracle/'selection.lsrk').read_text()+'\n'+(oracle/'jobs.lsrk').read_text()
     for i,line in enumerate(rows):
         tag,*values = json.loads(line)
         labels = dict(names='text ends expected',notice='code name horizontal expected',overflow='n descriptor admission',dimension='bits expected',fixture='n expected',filter='offsets count',held='tag served kind inner expected',axis='name value horizontal id',reach='text status',port='ds a b text expect',actions='events coords table error expected',
@@ -80,8 +80,8 @@ def base_versions():
         match = next((v.name for v in reversed(versions)
                       if (v/name).is_file() and (v/name).read_bytes()==data), None)
         print('base',match or 'unpublished',name,flush=True)
-        if match is None:
-            sys.exit(f'unpublished base file {name}')
+        if match != versions[-1].name:
+            sys.exit(f'stale or unpublished base file {name}')
         matches[str(name)] = match
     return matches
 
@@ -98,16 +98,29 @@ def compiler():
             hashlib.sha256(Path(laser).read_bytes()).hexdigest())
 if not mode: started=compiler()
 def subset(module,raw):
-    tags=dict(assembly=[],metrics=[],selection=[],field_facts=[],document_view=[],loans=[],arguments=[],margin=[],session=[],bodies=[],symbols=['names'],refusals=['notice'],port=['port'],work=['bound','fixture','filter','overflow'],actions=['actions','held','status','slot','subject'],
+    tags=dict(reports=[],assembly=[],metrics=[],selection=[],field_facts=[],document_view=[],loans=[],arguments=[],margin=[],session=[],bodies=[],symbols=['names'],refusals=['notice'],port=['port'],work=['bound','fixture','filter','overflow'],actions=['actions','held','status','slot','subject'],
         writes=['write','set'],origin=['order'],served=['graphql','paths'],flow=['axis','reach','dimension'])
     return suite([r for r in raw.splitlines() if json.loads(r)[0] in tags[module]])
 
 from focus import focus, plan_focus
-if mode==['probe']:
+if mode in (['fast'],['probe']):
     if env['CL_MODULE'] in ('assembly','session','bodies'):
         (work/'collections.lsrk').write_text(source)
         plan_focus(work)
-    parity(focus(source,subset(env['CL_MODULE'],vectors.read_text()),env['CL_MODULE']),'','parity')
+    module=env['CL_MODULE']
+    selected=focus(source,subset(module,vectors.read_text()),module)
+    if mode==['fast']:
+        # Run the same focused K tests once natively. Return the first
+        # failing test's index, leaving traps and entry errors fatal.
+        names=re.findall(r'(?m)^pub fn (test_cl_\w+)\(',selected)
+        assert names
+        calls=''.join(f'  if not {name}(): return {i}\n' for i,name in enumerate(names,1))
+        (work/'fast.lsrk').write_text(selected+'\npub fn main() -> u32:\n  facets fuel\n'+calls+'  return 0\n')
+        result=int(run(laser,'run','fast.lsrk',label='fast').strip())
+        if result: sys.exit('FAIL '+names[result-1])
+        print(len(names),'native tests passed')
+    else:
+        parity(selected,'','parity')
     sys.exit(0)
 if mode==['replay']:
     parity(source,suite(vectors.read_text().splitlines()),'parity')
@@ -167,7 +180,7 @@ def harness():
     print(counts,flush=True)
     return raw,counts,args[6:]
 
-if mode not in ([],['record'],['bench'],['kernels'],['build']): sys.exit('usage: ./check.sh [bench|replay|record|kernels|build]')
+if mode not in ([],['record'],['bench'],['kernels'],['build']): sys.exit('usage: ./check.sh [bench|replay|record|kernels|build|fast|probe]')
 if mode in (['kernels'],['build']):
     raw=vectors.read_text()
 elif mode!=['bench']:
@@ -222,7 +235,7 @@ if not mode:
     print(comparison,flush=True)
     generated=dict(v.split('=') for v in comparison.split())
     seed=generated.pop('seed')
-    assert set(generated)=={'attributes','fields','coercions','keys','lookups','instructions','bodies','modes','symbols','refusals','reach','graphql','fetch','paths','port','draft','subject'}
+    assert set(generated)=={'attributes','fields','coercions','keys','lookups','instructions','bodies','modes','symbols','refusals','reports','reach','graphql','fetch','paths','port','draft','subject'}
     draft_ns={n:int(ns) for n,ns in (line.split() for line in (work/'index-times').read_text().splitlines())}
     generated={name:int(n) for name,n in generated.items()}
     assert min(generated.values())>=1_000_000
@@ -234,6 +247,10 @@ total=parity(source,replay,'parity')
 mutations=[('port','if decls[0]!=0 or decls[6]!=0','if decls[0]!=0 and decls[6]!=0'),
            ('port','at=7','at=1'),('port','if row.len<9: return 2','if row.len<9: return 5')]
 mutations.extend([
+    ('reports','if result==2: name=8','if result==2: name=1'),
+    ('reports','rows.at(index).origin+1','rows.at(index).origin'),
+    ('assembly','at>pool.len or n==0 or n>pool.len-at','n==0 or n>pool.len-%at'),
+    ('flow','if value<0.0: return 1','if value<=0.0: return 1'),
     ('session','if id==CL_NONE: return CL_NONE\n    if cl_col_is_margin','if id!=CL_NONE: return CL_NONE\n    if cl_col_is_margin'),
     ('session','inline>names.len or index.len<3','inline>names.len or index.len<=3'),
     ('bodies','if at>pool.len or size==0 or size>pool.len-at','if false'),
@@ -344,7 +361,8 @@ from adapter.audit import audit
 if audit(work)!=(oracle/'reach.tsv').read_text():
     sys.exit('per-case K call coverage changed, inspect the traces in '+str(work/'reach'))
 skips=verify_bypass(work)
-print('adapter bypasses rejected',len(skips),flush=True)
+replaced=verify_bypass(work,replace=True)
+print('adapter bypasses rejected',len(skips),'replacements rejected',len(replaced),flush=True)
 assert started==compiler(), "compiler changed during this run"
 integrated=json.loads((work/'integration.json').read_text())
 for name,item in integrated.items():
@@ -358,7 +376,7 @@ info=dict(exact3=exact,laser=started[0],base=base,
           native_sha256=hashlib.sha256(native.encode()).hexdigest(),
           source_sha256=hashlib.sha256(source.encode()).hexdigest(),vectors_sha256=hashlib.sha256(raw.encode()).hexdigest(),
           rung1=dict(approved=approved,residual=sites-approved),rung2=dict(harvest=counts,generated=generated,seed=seed,vectors=len(raw.splitlines()),tests=total,wasm=total,wasm_approved=wa,wasm_residual=wt-wa,mutations=len(mutations)),
-          integration=integrated,bypasses=skips,draft_insert_ns=draft_ns,commands=[cmd.replace(sys.executable, 'python3') for cmd in commands])
+          integration=integrated,bypasses=skips,replacements=replaced,draft_insert_ns=draft_ns,commands=[cmd.replace(sys.executable, 'python3') for cmd in commands])
 destination=work/'evidence.json'
 destination.write_text(json.dumps(info,indent=2)+'\n')
 # The lead stages each group without evidence.json. Supply the file on
