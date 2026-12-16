@@ -137,6 +137,11 @@ fn main(){
             data[0]=((i/4)%256) as u8;
             if i%4==0 {data[0..7].copy_from_slice(&[8,0,0,0,0,33,2]);}
             if i%4==1 {data[0..7].copy_from_slice(&[7,0,0,0,0,33,2]);}
+            let bits=[0_u64,1,1<<63,0x7ff0000000000000,0xfff0000000000000,0x7ff8000000000001,0x7ff8000000000002];
+            let left=if i<49 {bits[i/7]} else {u64::from_le_bytes(data[8..16].try_into().unwrap())};
+            let right=if i<49 {bits[i%7]} else if i%2==0 {left} else {u64::from_le_bytes(data[16..24].try_into().unwrap())};
+            let same=identical(&Value::Number(f64::from_bits(left)),&Value::Number(f64::from_bits(right)));
+            assert_eq!(native::cp_rows_identical(0,0,left,right,&[],&[]).unwrap(),same,"{left:x} {right:x}");
             let code=&data[..(seed%33) as usize];
             if let Some(tag)=code.first(){tags[*tag as usize]=true;}
             scan(page,code,seed,8,false);

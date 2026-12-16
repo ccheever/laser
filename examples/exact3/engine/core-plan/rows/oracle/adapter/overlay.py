@@ -41,7 +41,8 @@ mod storage {include!(concat!(env!("OUT_DIR"),"/store.rs"));}
 pub(super) mod abi {include!(concat!(env!("OUT_DIR"),"/rows.rs"));}
 '''
         s={'rows.rs':turn,'remade.rs':remade,'install.rs':install}[path.name](s,body,replace)
-        path.write_text(s)
+        from retained import retain
+        path.write_text(retain(s,path.name,replace))
 
 def install(rust,work):
     dest=work/'overlay'
@@ -57,11 +58,11 @@ def install(rust,work):
     build.write_text(replace(build.read_text(),'fn main() {','''fn main() {
     let dir = env!("CP_ROWS_ABI");
     println!("cargo:rustc-link-search=native={dir}");
-    for name in ["rowstore","cprows"] {
+    for name in ["rowstore","cprows","payload"] {
         println!("cargo:rustc-link-lib=static={name}");
         println!("cargo:rerun-if-changed={dir}/lib{name}.a");
     }
-    for name in ["rows.rs","store.rs"] {
+    for name in ["rows.rs","store.rs","payload.rs"] {
         println!("cargo:rerun-if-changed={dir}/{name}");
         std::fs::copy(std::path::Path::new(dir).join(name),
             std::path::Path::new(&std::env::var("OUT_DIR").unwrap()).join(name)).unwrap();

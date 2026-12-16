@@ -52,7 +52,7 @@ impl Rows {
                 0=>break,
                 1=>{
                     let k=&self.kept[cursor[2] as usize];
-                    for &slot in &k.slots{
+                    for &slot in &k.payload.slots(){
                         subtree(turn,slot,&mut patch.dropped);
                         edits.push(Placed::Delete(slot));
                     }
@@ -60,7 +60,7 @@ impl Rows {
                     patch.kept.push((k.identity.clone(),None));
                 }
                 2=>{
-                    let id=self.kept[cursor[2] as usize].slots[0];
+                    let id=self.kept[cursor[2] as usize].payload.slot(0);
                     edits.push(Placed::Move{id,to:cursor[3]});
                     placed.push((cursor[4] as usize,Placed::Move{id,to:cursor[4]}));
                 }
@@ -86,7 +86,7 @@ impl exact_core_regions::template::Kept for Recurring<'_>{
     }
     fn stands(&self,index:usize,item:&Value)->Option<usize>{
         let k=self.0.kept.get(index);
-        self.query(1,k.is_some(),k.is_some_and(|v|identical(&v.item,item)),k.is_some_and(|v|v.own),false).then(||k.unwrap().key_bytes)
+        self.query(1,k.is_some(),k.is_some_and(|v|identical(&v.item,item)),k.is_some_and(|v|v.payload.own()),false).then(||k.unwrap().payload.key_bytes())
     }
     fn at(&self,index:usize)->&str{
         assert!(self.query(2,index<self.0.kept.len(),false,false,false));

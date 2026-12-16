@@ -1,4 +1,4 @@
-import os,re
+import os,re,owners
 from pathlib import Path
 
 def select(file,names):
@@ -18,7 +18,7 @@ def source():
     base+=select('vendor/eval/strings.lsrk','CE_BAD CE_SPACE')
     base+=select('vendor/eval/wire.lsrk','CE_WIDTH ce_instruction')
     base+=select('vendor/data/lib.lsrk','CD_PAGE_CELLS cd_cell')
-    return base+'\n'.join(Path(p).read_text() for p in Path('join.txt').read_text().splitlines() if p!='owner.lsrk')
+    return base+'\n'.join(owners.inline(Path(p).read_text()) for p in Path('join.txt').read_text().splitlines() if p!='owner.lsrk' and Path(p).stem not in owners.units)
 
 
 def check_base():

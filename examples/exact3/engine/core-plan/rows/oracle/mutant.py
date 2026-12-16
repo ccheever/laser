@@ -9,10 +9,19 @@ def literal(values,width=1):
 def main(name,seed=None):
     with tempfile.TemporaryDirectory(dir=os.environ['CARGO_TARGET_DIR']) as d:
         path=Path(d)
+        import owners
+        if name in owners.units:return owners.probe(path,name,seed)
         s=source()
         if name in ['index','readers','roots','owner']:
             tests=maps.suite(literal)
             s=s[:s.index('record CpRowsChain:')]+s[s.index('record CoreColumnRead:'):s.index('// Plan the transfer')]
+        elif any(name==helper for _,_,helper in owners.units.values()):
+            _,types,helper=next(unit for unit in owners.units.values() if unit[2]==name)
+            s=Path(types+'.lsrk').read_text()+'\n'+owners.inline(Path(helper+'.lsrk').read_text())
+            tests=Path('oracle',name+'.lsrk').read_text()
+        elif name=='sequence':
+            s=Path('runs.lsrk').read_text()+Path('sequence.lsrk').read_text()
+            tests=Path('oracle/sequence.lsrk').read_text()
         elif name=='walk':
             s=s[:s.index('record CpRowsChain:')]+Path('walk.lsrk').read_text()
             tests=Path('oracle/walk.lsrk').read_text()
@@ -44,6 +53,9 @@ def main(name,seed=None):
 
 
 seeds={
+    'sequence':('visits[3*i+1]=i','visits[3*i+1]=0'),
+    'payload':('return meta.key','return meta.body'),
+    'retained':('before>meta.body','before>=meta.body'),
     'roots':('root.epoch=slot.epoch+1','root.epoch=slot.epoch+2'),
     'readers':('if skip<size:', 'if skip<=size:'),
     'index':('return last.value','return last.value+1'),
@@ -62,7 +74,7 @@ def check(entries):
             main(name,pair)
         except subprocess.CalledProcessError as e:
             # Compile errors and timeouts cannot count as runtime detections.
-            assert e.cmd[0] in ('./audit','node'),e
+            assert e.cmd[0] in ('./audit','node') or e.cmd[0].endswith('_checks'),e
             assert b'panicked' in e.stderr or b'Error: laser_test_cp_rows' in e.stderr,e.stderr
             row=dict(command='python3 -B oracle/mutant.py '+name+' seed',
                      exit=e.returncode,mutation=list(pair),refused=True)

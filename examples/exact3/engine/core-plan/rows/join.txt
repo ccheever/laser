@@ -12,3 +12,7 @@ vendor/regions/delivered.lsrk
 append.lsrk
 turn.lsrk
 walk.lsrk
+retained_types.lsrk
+retained.lsrk
+payload.lsrk
+sequence.lsrk

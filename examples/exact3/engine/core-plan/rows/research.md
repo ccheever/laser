@@ -141,3 +141,18 @@ regions archive built, CpSizeIndex, CpRowsIndex and CpSession each
 built with separate prefixes, and the final link loaded every object.
 Joined verification approved 9,492 of 16,544 sites. This proves link
 compatibility only. The product test uses the isolated rows overlay.
+
+## Update 7 retained storage
+
+Before this change the full check again observed the same 637 Cargo
+outcomes on each side under Update 7. CpRowsPayload now owns the
+ordered cells, slot generations and numbers, key charge, body charge
+and own-key bit of each kept occurrence. Refused growth rolls back.
+A new nested charge is applied inside K. The Rust object keeps a
+session handle and converts transient loans. The reverse index also
+stores the dirty set and its union with indexed and nested updates.
+The two visit sorts now request a K permutation. This adds per-record
+session overhead and temporary copies at renderer calls. The previous
+benchmark covers only run selection. A separate generated comparison
+now includes binary64 identities with both zero signs, subnormals,
+both infinities and two NaN payloads on either side.

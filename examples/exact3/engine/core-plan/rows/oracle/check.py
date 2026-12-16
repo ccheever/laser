@@ -81,6 +81,8 @@ def main():
     from source import source as joined,check_base
     check_base()
     source=joined()
+    import owners
+    for name in owners.units:owners.build(work,run,name)
     (work/'store.lsrk').write_text(source+'\n'+Path('owner.lsrk').read_text())
     run(1,laser,'build','store.lsrk','--release','--lean','--owner','CpRowsIndex','--symbol-prefix','cp_CpRowsIndex_','--emit-abi','abi','--static-lib','abi/librowstore.a')
     (work/'rows.lsrk').write_text(source)
@@ -96,7 +98,7 @@ def main():
         generated=int(run(2,'./trace','generate'))
         assert generated>=1000000
         evidence['rungs']['2'][-1].update(generated=generated)
-    suite=source+replay()+maps.suite(literal)+trace.suite(literal)+Path('oracle/decisions.lsrk').read_text()+Path('oracle/walk.lsrk').read_text()
+    suite=source+replay()+maps.suite(literal)+trace.suite(literal)+Path('oracle/decisions.lsrk').read_text()+Path('oracle/walk.lsrk').read_text()+owners.tests()+Path("oracle/sequence.lsrk").read_text()
     total=suite.count('pub fn test_cp_rows')
     (work/'suite.lsrk').write_text(suite)
     run(1,laser,'verify','suite.lsrk','--lean')

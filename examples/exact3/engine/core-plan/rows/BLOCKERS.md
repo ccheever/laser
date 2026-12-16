@@ -68,3 +68,19 @@ all assertions and passed Lean. A first link of a working scratch overlay
 failed when new generated bindings and the archive were built at different
 times. Freezing both for the duration of Cargo's run fixed the mismatch.
 Neither problem remains a reason to block a source file.
+
+## Update 7 follow-up
+
+### rows.rs — 1,473 lines
+
+The remaining capability is calling the mounted product renderer with
+its live scope and writable instance graph. `repro/render.lsrk` reduces
+KeptLinks.occurrence to one runtime-selected entry. On the Update 7
+compiler, `$LASER check repro/render.lsrk` reports
+
+    [LSR0105] Error line 2:1 (67..129): function parameters require a private function. Export a wrapper with a concrete target
+
+A private named operation works when both bodies are in the same
+module. Here the product supplies a borrowed program and hook. A
+shared K dispatch implementation for those loans would also solve it.
+The new owner retains the numeric data, reads, and slots independently.
