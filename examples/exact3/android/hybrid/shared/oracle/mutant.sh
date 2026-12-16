@@ -21,6 +21,7 @@ case "${1:-nodes}" in
     wakebox) cat wakebox_api.lsrk oracle/wakebox.lsrk > cases.lsrk ;;
     hook) cat hook_api.lsrk oracle/hook.lsrk > cases.lsrk ;;
     active) { sed '1s/$/, ah_slots_room/' active_api.lsrk; cat oracle/active.lsrk; } > cases.lsrk ;;
+    continuations) cat continuations_api.lsrk oracle/continuations.lsrk > cases.lsrk ;;
     invokers) { sed '1s/$/, ah_invokers_find, ah_invokers_room/' invokers_api.lsrk; cat oracle/invokers.lsrk; } > cases.lsrk ;;
     aborted) { sed '1s/$/, ah_aborts_room/' aborted_api.lsrk; cat oracle/aborted.lsrk; } > cases.lsrk ;;
     packets) { sed '1s/$/, ah_packets_fit/' packets_api.lsrk; cat oracle/packets.lsrk; } > cases.lsrk ;;

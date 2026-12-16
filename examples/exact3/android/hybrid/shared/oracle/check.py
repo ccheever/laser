@@ -219,11 +219,14 @@ hook["native"]=dict(comparisons=n,bridge=bridge,kept=kept,rejected=rejected)
 active,(n,inserted,replaced,removed)=build("active","active_compare.rs")
 assert n>=1000000 and min(inserted,replaced,removed)>0
 active["native"]=dict(comparisons=n,inserted=inserted,replaced=replaced,removed=removed)
+continuations,(n,resumed,direct,absent)=build("continuations","continuations_compare.rs")
+assert n>=1000000 and min(resumed,direct,absent)>0
+continuations["native"]=dict(comparisons=n,resumed=resumed,direct=direct,absent=absent)
 if mode=="probe":
     sys.exit(0)
 reasons=trials(folder/"mutation-survivors.tsv")
 assert all(x["reason"].strip() for x in reasons)
 mechanical={file.name:audit(file,file.stem.split("_")[0]) for file in sorted(folder.glob("*.lsrk"))}
-report=dict(compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],nodes=nodes,frame=frame,error=error,rows=rows,modal=modal,accent=accent,handle=handle,paragraph=paragraph,names=names,faces=faces,flags=flags,retained=retained,visits=visits,loans=loans,pending=pending,arm=arm,clock=clock,packets=packets,aborted=aborted,invokers=invokers,active=active,hook=hook,wakebox=wakebox,appslot=appslot,haptics=haptics,commits=commits,binding=binding,drive=drive,traversal=traversal,envguard=envguard,measurer=measurer,
+report=dict(compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],nodes=nodes,frame=frame,error=error,rows=rows,modal=modal,accent=accent,handle=handle,paragraph=paragraph,names=names,faces=faces,flags=flags,retained=retained,visits=visits,loans=loans,pending=pending,arm=arm,clock=clock,packets=packets,aborted=aborted,invokers=invokers,continuations=continuations,active=active,hook=hook,wakebox=wakebox,appslot=appslot,haptics=haptics,commits=commits,binding=binding,drive=drive,traversal=traversal,envguard=envguard,measurer=measurer,
             mechanical=mechanical,fresh=mode=="audit",commands=commands)
 (work/"evidence.json").write_text(json.dumps(report,indent=2)+"\n")

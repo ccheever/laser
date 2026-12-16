@@ -1501,3 +1501,15 @@ The effects adapter passed 77 tests with one ignored. It rejected
 bypasses of `ah_slot_change`, `ah_slot_find`. All 2 K tests passed on
 three arms and wasm32. A million native comparisons covered 250,222
 insertions, 249,784 replacements and 250,162 removals.
+
+## Isolated trial for continuations — Local continuations
+
+The ticket table retains the two continuation fields through release. K
+classifies direct and script replies and consumes a pending record. The
+test originally used the reserved name out. Renaming that local to
+answer restored compilation.
+
+The effects adapter passed 77 tests with one ignored. It rejected
+bypasses of `ah_local_resume`. The K test passed on three arms and
+wasm32. A million native comparisons covered 665,850 resumed and 334,150
+direct replies plus 500,960 checks for an absent continuation.

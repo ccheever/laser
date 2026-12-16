@@ -557,3 +557,16 @@ u32)`, `AhLoanRank(rank: u32, found: bool)`. Its operations are
 returns the one-based rank. A high word of one with a nonzero low word
 replaces an occupied slot. Growth returns the required length in the
 high word with zero below. Missing removal returns zero.
+
+## Local continuations
+
+[shared/continuations.lsrk](shared/continuations.lsrk) defines
+`AhContinuation(script: u64, request: u64, pending: bool)`. Its
+operations are `ah_continuation_create`, `ah_continuation_find`,
+`ah_continuation_take`.
+
+[shared/continuations_api.lsrk](shared/continuations_api.lsrk) exposes
+`ah_local_resume`. Pass the three-word release from the ticket table and
+a two-word output. The result selects direct data, direct error, resumed
+data or resumed error in that order from one to four. Zero refuses the
+request.

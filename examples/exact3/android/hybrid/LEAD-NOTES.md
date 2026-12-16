@@ -909,3 +909,17 @@ growth request.
 In lib.rs retain the slot bank with LocalCalls. Pass fence checks to the
 owning engine. Drop each removed value only after K has removed its
 identity.
+
+## Local continuations
+
+### Effects
+
+Import `shared/continuations_api.lsrk`. In local_calls.rs pass the
+release to `ah_local_resume` once after the engine fence. Supply the
+returned script and request IDs to the selected reply route.
+
+### Session
+
+In lib.rs retain the existing ticket table until the callback has
+consumed the release. A resumed script uses the provider loan held by
+LocalCalls.
