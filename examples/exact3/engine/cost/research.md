@@ -8,7 +8,9 @@ are partial there (560 lines). Missing Scene and Contract operations
 are identified below. All five test files stay at rung 0. Each has a
 path that fails before the virtualized case reaches an engine.
 The dependent passed 35 tests with 17 ignored and zero failures.
-Rung 3 also requires the unmodified crate suite to pass.
+Rung 3 also requires the unmodified crate suite to pass. The comparison
+gate separately requires identical named stock and adapter outcomes for
+ordinary and ignored runs. It preserves each raw exit and error.
 See [evidence](evidence.json) for commands, source digests, counts
 and panic excerpts.
 
@@ -21,8 +23,8 @@ row_refusal_plan omits the colon after height=32. Neither source nor
 test was edited. Six ignored cases hit the same first assertion when
 selected separately. The seeded quadratic command deliberately trips a
 law. Positioned press also exceeded 1.25 on the unmodified engine.
-The reference failed at 1.280809 for the middle row. The adapter
-failed at 1.292904 for the first. Instruction ratios vary with the
+The reference failed at 1.280387 for the middle row. The adapter
+failed at 1.291957 for the first. Instruction ratios vary with the
 machine and instrument. Neither clears the law.
 
 ## Evidence and omissions
@@ -40,11 +42,14 @@ Actual instruction counts and elapsed time cannot be replayed.
 The phase traces keep their order. A separate deterministic host
 substitutes process readings and a clock around the Rust counter body.
 Ten pool traces start with the five layouts from the resident test.
+The stock allocator also supplies four normalized slab addresses and
+three empty-pool counts near the last class. The observer uses a real
+aligned slab and subtracts the load address before recording each cursor.
 
 The portable checks replay the requests and K-owned projections of the
-122 records. They also compare five full JSON summaries and five reply
-payloads, check twelve phase labels and run 33 private tests. All
-177 pass on optimized native, ASan/UBSan, Pilot and Wasm. Wasm probes
+129 records. They also compare five full JSON summaries and five reply
+payloads, check twelve phase labels and run 37 private tests. All
+185 pass on optimized native, ASan/UBSan, Pilot and Wasm. Wasm probes
 entry refusals for an empty median, short pool and bad ratio index.
 Only the native adapter drives the real engine. The frame projection in
 the observer includes texts and URLs. Equality on arbitrary scene tables
@@ -54,7 +59,7 @@ failed mlock or arbitrary concurrent allocator histories.
 
 ## Audit and mutations
 
-The joined replay has 388 distinct declarations. The largest sum of
+The joined replay has 401 distinct declarations. The largest sum of
 fixed arrays including records in any one function is 5,048 bytes. This is a
 source count and excludes call depth and compiler temporaries. The
 compiler resolved all function calls. The audit found no variable
@@ -63,7 +68,8 @@ arithmetic on f32 literals in this implementation. No finding in
 SILENT-FINDINGS named engine/cost. The check enforces the name,
 needle, slice, arena and local array guards before replay.
 
-All 121 targeted mutations failed an executed three-arm check. Separately
+All 129 targeted mutations failed a named Wasm test. A missing test,
+link error or timeout cannot serve as a targeted witness. Separately
 kmutate runs each local module in a copy, rebuilds the join, regenerates
 tests from the committed records and runs every transitively affected
 replay on Wasm. The text module also has a three-arm fuel check on a
@@ -76,21 +82,19 @@ a zero offset and a private write overwritten before publication.
 The check requires an exact match with the ledger and no timeouts.
 It samples faults and cannot establish exhaustive parity.
 
-Before edits, the unchanged suite on 3214567e passed all 169 replays
-and 105 targeted mutations. Lean approved 898 of 1,419 sites, up one
-at base_emit site 404. Commit ffbf1e9d54 preserves those results.
-The new program includes another eight replay tests and sixteen
-targeted mutations. On the automatic sweep a nested Z was initially
-accepted by a faulty phase boundary. A summary test also had two
-invalid inputs at once, masking loss of the phase count check. The
-boundary and isolated malformed input now reject those mutations.
+The first Update 7 run at ffbf1e9d54 recorded 898 approvals in
+1,419 sites on the earlier program. Subsequent tests isolated a nested
+Z at the phase boundary and a malformed phase count. This audit also
+exposed two statistics changes accepted by the initial sweep. One
+short scratch buffer now varies independently of valid rows and output.
+The test checks the private sift result as well as the heap contents.
 
-The current sweep ran 200 seeds on 3214567e across counter, drive,
-rows, stats and summary, refusing 196. types has no mutation sites.
-Unchanged fixture, laws, resident, styled and text retain the original
-91ed8193 observations, with 191 of 200 refused. The TSV reports and
-compiler pins travel with the exact module and rendered test hashes.
-The check verifies hashes before reuse and the ledger afterward.
+All eleven sweep records name 3214567e. The five old compiler records
+were recomputed. Updating the shared vendored sources, host vectors
+and replay and mutation scripts invalidated the rest. The final run
+reused only records with matching inputs. A separate negative test
+changes each input class and requires a cache miss. The physical root
+of the checkout is passed to kmutate even under a symlink.
 
 The first three-arm trace had three mismatches. The observer conflated
 row-1 and refresh. Separate opcodes fixed the observation. Two initial
@@ -101,7 +105,7 @@ following cursor was zero. A nonzero slab cursor distinguishes it.
 Additional cases cover truncated plans, short output, exact table
 capacities, invalid phase and trial indices, lock contention, callback
 reentry and frame mismatch.
-The final library has 969 Lean approvals and 552 residual sites on
+The final library has 1,011 Lean approvals and 563 residual sites on
 native and Wasm. These counts include the joined vendor code. They do
 not prove the host adapter, termination, timing or emitted instructions.
 
@@ -115,12 +119,12 @@ iterations, so runtime checks remain.
 ## Independent audit
 
 [The response](AUDIT-RESPONSE.md) records the first failing signed-zero
-cases and the inputs for all three missed mutations. A pair of repeat
+cases, the earlier mutation gaps and the subsequent five audit findings. A pair of repeat
 counts near 2^63 showed that even the sticky bit can change a public
 calibration decision. The unsigned conversion was already correct.
 
 The comparison example runs one million seeded iterations through
-plain and styled measurement, JSON reports, equality, names, raw UTF-8,
+whole and split plain and styled measurement, JSON reports, equality, names, raw UTF-8,
 row text and text-column witnesses, change projection and publication,
 law errors, calibration, work matching and phase parsing. The latter format is
 internal to this port. For it an independent Rust recognizer checks
@@ -139,11 +143,24 @@ These observations cannot rule out redundant Rust work elsewhere. The original r
 
 K owns the in-place selection heap, phase aggregation, JSON writer,
 font arithmetic, names, errors, acceptance laws and calibration.
+Large medians use eight most-significant-byte radix passes in K.
+The host lends bounded slices and the 260-word workspace. K tracks
+the prefix, remaining rank, scan progress and histogram. The challenge
+compares eight lengths through 1,048,577 values with Rust.
+
 The host materializes the Rust Sample and lends run records. Each
 record holds a size, a byte count and the run's text. K validates each
 run independently, selects the first style, interprets width offers
 and counts scalars or bytes as the original does. Even a split UTF-8
 sequence that would become valid on concatenation is refused.
+The adapter splits larger inputs at scalar boundaries. K counts into
+u64 and rounds the totals to f32, preserving the sticky bit. Large text
+cases cross a one MiB loan boundary with a four-byte scalar. A private
+test crosses 2^32 by starting with nonzero counters. This run did not
+allocate a four GiB string or 2^32 median elements. Cost folding and
+equality also use bounded loans. Whole packed summary columns, revision
+buffers, names and list bodies in the drive still have u32 limits.
+
 The adapter converts K constructors to the required serde_json Value.
 ec_values_report runs aggregation, serialization and decoding in K.
 The second pass costs a scan but keeps a single schema and checks the
@@ -199,7 +216,10 @@ and in the final release suite. No thresholds changed.
 
 The counter owns a four-word state borrowed across requests. It checks
 two process records around a single timed closure. K publishes the
-deltas, wrapping on release underflow and refusing it in checked mode.
+deltas. When K reports underflow, the compiler applies the profile's
+subtraction policy at the boundary. A wrapping build resumes K with
+the original readings and pre-finish state. The profile comparison covers
+both settings independently of debug assertions.
 A failed read closes the bracket, even if the callback already ran.
 The host reads the process and clock and retains the opaque result.
 
@@ -216,7 +236,7 @@ The unchanged Engine API model supplies verdict tags. The vendored
 Scene snapshot covers Node, Text and Refresh. Rust still applies
 revisions for the full catalogue, lends raw Scene facts and
 compares concrete Tables. The missing snapshot operations affect ten
-of 404 lines in lib.rs. The 56 vendored K files match their owners.
+of 404 lines in lib.rs. The 61 vendored K files match their owners.
 
 Contract CLI has a shared schema and rendering functions. Its lib.rs
 driver is untouched. The stand-in in fixture.lsrk specializes the one
@@ -266,9 +286,8 @@ bytes per call. K allocates no extra heap. This is a storage count,
 excluding stack, allocator metadata, shared input and process RSS.
 
 The [nine baseline pairs](oracle/bench.csv) on 3214567e have median
-times of 205,791 ns for Rust and 407,709 ns for K. The Rust control took
-194,417 ns. The median paired K/Rust ratio was 2.035, ranging from 1.802
-to 2.574. These observations precede the record migration. The code of
-the median routine itself did not change.
-All checksums matched. These shared-machine observations cover only
-median selection and include ABI overhead.
+times of 245,625 ns for Rust and 433,042 ns for K. The Rust control took
+216,458 ns. The median paired K/Rust ratio was 1.920, ranging from 0.445
+to 3.521. All checksums matched. Shared-machine noise is visible in
+both directions. This benchmark measures the small heap path and its
+ABI overhead. It does not measure the larger radix path or engine drives.
