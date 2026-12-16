@@ -750,3 +750,20 @@ pub fn test_gv_windows_pixels_empty_rotation() -> bool:
 	q[0]=2
 	q[1]=8
 	return gv_windows_pixels(edit q: q.as_mut_slice())==0 and q[3]==0 and q[4]==8
+pub fn test_gv_windows_past_capacity() -> bool:
+	var q: FixedArray[u64,108]=fixed_new()
+	q[1]=11
+	if gv_windows_past(edit q: q.as_mut_slice())!=3: return false
+	var small: FixedArray[u64,57]=fixed_new()
+	small[1]=1
+	if gv_windows_past(edit q: small.as_mut_slice())!=3: return false
+	var short: FixedArray[u64,52]=fixed_new()
+	if gv_windows_past(edit q: short.as_mut_slice())!=3: return false
+	var empty: FixedArray[u64,53]=fixed_new()
+	return gv_windows_past(edit q: empty.as_mut_slice())==0
+pub fn test_gv_windows_past_exact_prefix() -> bool:
+	var q: FixedArray[u64,58]=fixed_new()
+	q[1]=1
+	q[3]=4294967297
+	q[4]=18446744073709551615
+	return gv_windows_past(edit q: q.as_mut_slice())==0 and q[2]==1 and q[53]==1 and q[54]==q[4]

@@ -67,9 +67,13 @@ def campaigns(old):
         prior = json.loads(cache.read_text()) if cache.exists() else old.get(unit)
         if prior and faults.matches(key, prior, inputs, cmds):
             faults.reuse(key, prior)
-            results[unit] = prior
-            continue
-        result, bad = faults.campaign(key, unit, inputs, cmds)
+            result, bad = prior, prior['equivalent']
+        else:
+            result, bad = faults.campaign(key, unit, inputs, cmds)
+            # Save raw outcomes even when a new survivor still needs review.
+            # The adjudication below applies equally to fresh and saved rows.
+            result['equivalent'] = bad
+            cache.write_text(json.dumps(result))
         justified = []
         table = Path('mutation-survivors.tsv')
         if table.exists():
@@ -77,8 +81,6 @@ def campaigns(old):
                 justified = [(r['line'],r['was'],r['became']) for r in csv.DictReader(f,delimiter='\t')
                              if r['file']==unit and r['reason'].strip()]
         assert sorted(justified)==sorted((r['line'],r['was'],r['became']) for r in bad), bad
-        result['equivalent'] = bad
-        cache.write_text(json.dumps(result))
         results[unit] = result
     return results
 
