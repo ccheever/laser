@@ -10,22 +10,22 @@ oracle=Path('release/oracle').resolve()
 print(w,flush=True)
 from stage import stage
 import ios, mac, success, transfers, transfer_sweep
-body=stage(w)
+body=stage(w,admission=True)
 assert (oracle.parent/'vendor/client/update.lsrk').read_bytes()==Path('../toolchain/client/update.lsrk').read_bytes()
 snapshot=max(p for p in Path('../base/snapshot').iterdir() if p.name.isdigit())
 report['base']={}
-for folder in [Path('vendor/base'),Path('catalog/vendor/base')]:
-    for path in sorted(folder.glob('*.lsrk')):
-        if path.name=='diagnostic.lsrk':
-            actual=Path('../base/toml/diagnostic.lsrk')
-        elif path.name=='dg_reader.lsrk':
-            actual=snapshot/'toml/reader.lsrk'
-        elif path.name=='position.lsrk':
-            actual=snapshot/'toml/position.lsrk'
-        else:
-            actual=snapshot/path.name
-        assert path.read_bytes()==actual.read_bytes(),path
-        report['base'][str(path)]=str(actual)
+toml=Path('catalog/vendor/toml')
+assert Path('catalog/vendor/base/dg_reader.lsrk').read_bytes()==b'\n'.join(
+    (toml/(part+'.lsrk')).read_bytes() for part in ('reader','position','diagnostic'))
+for path in [*sorted(Path('vendor/base').glob('*.lsrk')),Path('catalog/vendor/base/digest.lsrk'),
+             *sorted(toml.glob('*.lsrk'))]:
+    name=Path('toml')/path.name if path.parent==toml else Path(path.name)
+    actual=snapshot/name
+    if name==Path('toml/diagnostic.lsrk') and not actual.exists():
+        actual=Path('../base')/name
+    assert path.read_bytes()==actual.read_bytes(),path
+    report['base'][str(path)]=str(actual)
+assert Path('admission/vendor/session/shared.lsrk').read_bytes()==Path('../contract/cli/shared.lsrk').read_bytes()
 print('Base snapshot',snapshot.name,flush=True)
 if mode!='sample':
     run.build(body)
@@ -80,7 +80,7 @@ if mode!='bench':
         '--wasm-export','laser_xcli_build_sdk','--wasm-export','laser_xcli_setup_probe','--wasm-export','laser_xcli_signing_unavailable',
         '--wasm-export','laser_xcli_push_receipt','--wasm-export','laser_xcli_push_pair',
         '--wasm-export','laser_xcli_push','--wasm-export','laser_xcli_symbolicate',
-        '--wasm-export','laser_xcli_files_begin','--wasm-export','laser_xcli_files_push',
+        '--wasm-export','laser_xcli_migration_open','--wasm-export','laser_xcli_files_begin','--wasm-export','laser_xcli_files_push',
         '--wasm-export','laser_xcli_files_select','--wasm-export','laser_xcli_symbols','--wasm-export','laser_xcli_migrate','--json'))
     assert data['ok'] and data['verification_mode']=='lean4'
     report['wasm32']=dict(approved=data['lean_approved'],residual=data['lean_total']-data['lean_approved'],
@@ -96,6 +96,8 @@ if mode in ('all','bench'):
     if mode=='all':
         ios.compare(run,oracle,w)
         mac.compare(run,oracle,w)
+        import presentations
+        presentations.compare(run,oracle,w)
         success.compare(run,oracle,w)
         import vectors_catalog_writer
         vectors_catalog_writer.compare(run,oracle,w)
@@ -143,7 +145,7 @@ if mode=='bench':
     measure(w,oracle,report,('resolve','symbolicate'),'symbols-timing.json')
     measure(w,oracle,report,('profile','receipts'),'push-timing.json')
 if mode=='all':
-    import fault_cache, suites, sweep, mac_sweep, success_sweep, csv
+    import targeted, suites, sweep, mac_sweep, success_sweep, csv
     entry_controls.finish(run,oracle)
     report['integration']=suites.compare(run.tree,w,oracle)
     for name, module in [('ios', sweep), ('macos',mac_sweep), ('success',success_sweep)]:
@@ -159,7 +161,7 @@ if mode=='all':
         report[name+'_mutations']=dict(**cached, refused=len(rows)-len(survivors), equivalent=survivors)
     for name in transfers.EXTRA:
         report[name+'_mutations']=transfer_sweep.sweep(name)
-    report['mutations']=transfers.original_batches(run, body, dict(ios=ios.replay(oracle),
+    report['mutations']=targeted.check(run, body, dict(ios=ios.replay(oracle),
         verify=tests, update=update_tests, why=why_tests, setup=setup_tests, push=push_tests,
         symbols=symbol_tests, migrate=migration_tests))
     report['tests'].pop('entries')

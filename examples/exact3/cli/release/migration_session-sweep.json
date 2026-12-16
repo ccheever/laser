@@ -1,0 +1,7 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "sha256": "e6e6c1f26464e123960470584be9c529d7ba9b8bd09c1bf7f60cf9adee605e4d",
+  "fast": "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; head -1 migration_session.lsrk > check.lsrk && cat prefix >> check.lsrk && tail -n +2 migration_session.lsrk >> check.lsrk && cat fast >> check.lsrk && \"$LASER\" test check.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+  "command": "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; head -1 migration_session.lsrk > check.lsrk && cat prefix >> check.lsrk && tail -n +2 migration_session.lsrk >> check.lsrk && cat vectors >> check.lsrk && \"$LASER\" test check.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+  "table": "44879512baa33bc969b0dc358b5b54a3d726e402f9afd67f39ac766a040143b6"
+}

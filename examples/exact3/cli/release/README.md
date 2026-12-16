@@ -222,6 +222,11 @@ files.lsrk stores the policy's ordered names in one byte buffer
 with a column of exclusive ends. Retry short appends before the
 directory reader releases the incoming path. The policy retains
 filesystem authority. K owns the names after the listing ends.
+migration_session.lsrk uses the Contract CliCompileSession record
+to select a new provider session only after a nonempty listing.
+Slots 1 through 3 pin the policy, cache and overlays. Rust moves the
+policy into the owner and borrows it back for each read. The Contract
+provider retains the opaque graph for migrate_path_source.
 Each walk uses its own buffers. The current ABI has a u32 limit
 on the combined path bytes.
 
@@ -236,8 +241,8 @@ classification, resolved pack and product until the last call. Apple
 stamp owns its classification and publication. A retry on a short loan
 keeps the same completion. No signing or publication runs twice.
 
-The oracle has 6,877 lines of Rust, Python and JS outside adapter/,
-605 lines of K test helpers and 2,134 lines of Rust adapters. These
+The oracle has 7,084 lines of Rust, Python and JS outside adapter/,
+619 lines of K test helpers and 2,137 lines of Rust adapters. These
 are scaffolding. The ledger counts only the original Rust paths.
 Run from this directory with RUST_TREE set to the pinned workspace and
 the compiler and scratch variables described in PORTING.md.
@@ -273,8 +278,8 @@ A plan can publish a null mode when no host is available. The provider
 runs only on request 5. It borrows a trimmed notary profile and the
 export suffix selected by K. K selects the packaged runtime flag if
 a disk image exists, handles admission and tool errors, and formats
-the terminal result. The presentation service still maps refusals
-to diagnostics using the admission context. The packager and host hold
+the terminal result. The admission K consumer maps refusals to
+diagnostics using the original plan, map and macOS host. The packager and host hold
 paths and product handles until K publishes a result. The harness uses
 deterministic packaging services. It never notarizes a bundle.
 
