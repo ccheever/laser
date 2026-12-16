@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-session/src/client.rs,180,src,partial,2,client.lsrk,K line state and admission and diagnostic storage. Rust loans buffered I/O typed Engine API projections and foreign Debug
+session/src/client.rs,180,src,partial,2,client.lsrk,K owner retains request state and checkpoint and typed refusal arenas. Rust UnixStream BufReader and API send receive Engine payload conversion and Answer Debug remain. Single arena uses u32 indices
 session/src/directories.rs,72,src,partial,2,directories.lsrk,K path bytes and host protocol. Rust lends space and performs filesystem actions and short-circuits the root fallback
 session/tests/descriptors.rs,33,test,replayed,2,client.lsrk oracle/harvest.rs oracle/calls.jsonl,One live descriptor cleanup case passed with the linked client
 session/tests/engine_client.rs,1194,test,replayed,2,client.lsrk oracle/harvest.rs oracle/calls.jsonl,21 live cases passed with the linked client

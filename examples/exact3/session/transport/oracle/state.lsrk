@@ -113,52 +113,88 @@ pub fn test_ses_transport_stale() -> bool:
 	if not ses_client_call(edit q:,edit line:,op: 0): return false
 	if ses_transport_ack(edit q:,edit line:,status: 0)!=1 or q.op!=13 or q.resource!=1: return false
 	if ses_transport_ack(edit q:,edit line:,status: 0)!=3: return false
-	var buf: FixedArray[u8, 1]=fixed_new()
+	var buf: Arena[u8]=arena_new(0)
 	let c=ses_transport_event(q:,status: 0)
-	if ses_client_reply(edit q:,edit line:,c:,seq: 1,checkpoint: b"\xff",edit saved: buf.as_mut_slice())!=6: return false
-	if ses_client_reply(edit q:,edit line:,c:,seq: 1,checkpoint: b"ab",edit saved: buf.as_mut_slice())!=5: return false
+	if ses_client_reply(edit q:,edit line:,c:,seq: 1,checkpoint: b"\xff",edit saved: buf,limit: 1)!=6: return false
+	if ses_client_reply(edit q:,edit line:,c:,seq: 1,checkpoint: b"ab",edit saved: buf,limit: 1)!=5: return false
 	if line.checkpoint!=0 or line.seq!=1: return false
-	if ses_client_reply(edit q:,edit line:,c:,seq: 1,checkpoint: b"a",edit saved: buf.as_mut_slice())!=0: return false
-	return ses_client_reply(edit q:,edit line:,c:,seq: 1,checkpoint: b"",edit saved: buf.as_mut_slice())==4
+	if ses_client_reply(edit q:,edit line:,c:,seq: 1,checkpoint: b"a",edit saved: buf,limit: 1)!=0: return false
+	return ses_client_reply(edit q:,edit line:,c:,seq: 1,checkpoint: b"",edit saved: buf,limit: 1)==4
 
 pub fn test_ses_transport_storage() -> bool:
 	var line=ses_client_new()
-	var rows: FixedArray[u32, 6]=fixed_new()
-	var data: FixedArray[u8, 3]=fixed_new()
+	var rows: Arena[SesTransportFailure]=arena_new(0)
+	var data: Arena[u8]=arena_new(0)
 	var dst: FixedArray[u8, 2]=fixed_new()
-	if ses_client_record(edit line:,code: 9,text: b"",edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice())!=2: return false
-	if ses_client_record(edit line:,code: 8,text: b"\xff",edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice())!=2: return false
-	if ses_client_record(edit line:,code: 8,text: b"x",edit rows: rows.as_mut_slice().take_mut(2),edit data: data.as_mut_slice())!=1: return false
-	if ses_client_record(edit line:,code: 8,text: b"x",edit rows: rows.as_mut_slice().take_mut(3),edit data: data.as_mut_slice())!=0: return false
-	if ses_client_record(edit line:,code: 1,text: b"yzz",edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice())!=1: return false
-	if line.refusals!=1: return false
-	if ses_client_record(edit line:,code: 1,text: b"yz",edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice())!=0: return false
-	if ses_client_refusal(line:,index: 0,rows: rows.as_slice(),data: data.as_slice(),edit dst: dst.as_mut_slice())!=34359738369 or dst[0]!=120: return false
-	if ses_client_refusal(line:,index: 1,rows: rows.as_slice(),data: data.as_slice(),edit dst: dst.as_mut_slice())!=4294967298 or not dst.as_slice().eq_at(0,b"yz"): return false
-	if ses_client_refusal(line:,index: 2,rows: rows.as_slice(),data: data.as_slice(),edit dst: dst.as_mut_slice())!=-1: return false
-	if ses_client_refusal(line:,index: 1,rows: rows.as_slice().take(5),data: data.as_slice(),edit dst: dst.as_mut_slice())!=-1: return false
-	if ses_client_refusal(line:,index: 1,rows: rows.as_slice(),data: data.as_slice().take(2),edit dst: dst.as_mut_slice())!=-1: return false
-	if ses_client_refusal(line:,index: 1,rows: rows.as_slice(),data: data.as_slice(),edit dst: dst.as_mut_slice().take_mut(1))!=-1: return false
+	if ses_client_record(edit line:,code: 9,text: b"",edit rows:,edit data:,max_rows: 2,max_bytes: 3)!=2: return false
+	if ses_client_record(edit line:,code: 8,text: b"\xff",edit rows:,edit data:,max_rows: 2,max_bytes: 3)!=2: return false
+	if ses_client_record(edit line:,code: 8,text: b"x",edit rows:,edit data:,max_rows: 0,max_bytes: 3)!=1: return false
+	if ses_client_record(edit line:,code: 8,text: b"x",edit rows:,edit data:,max_rows: 1,max_bytes: 1)!=0: return false
+	if ses_client_record(edit line:,code: 1,text: b"yzz",edit rows:,edit data:,max_rows: 2,max_bytes: 3)!=1: return false
+	if ses_client_record(edit line:,code: 1,text: b"",edit rows:,edit data:,max_rows: 2,max_bytes: 0)!=1: return false
+	if line.refusals!=1 or data.len!=1 or rows.len!=1: return false
+	if ses_client_record(edit line:,code: 1,text: b"yz",edit rows:,edit data:,max_rows: 2,max_bytes: 3)!=0: return false
+	if ses_client_refusal(line:,index: 0,rows:,data:,edit dst: dst.as_mut_slice())!=34359738369 or dst[0]!=120: return false
+	if ses_client_refusal(line:,index: 1,rows:,data:,edit dst: dst.as_mut_slice())!=4294967298 or not dst.as_slice().eq_at(0,b"yz"): return false
+	if ses_client_refusal(line:,index: 2,rows:,data:,edit dst: dst.as_mut_slice())!=-1: return false
+	if ses_client_refusal(line:,index: 1,rows:,data:,edit dst: dst.as_mut_slice().take_mut(1))!=-1: return false
+	if not data.pop(): return false
+	if ses_client_refusal(line:,index: 1,rows:,data:,edit dst: dst.as_mut_slice())!=-1: return false
+	if not rows.pop(): return false
+	if ses_client_refusal(line:,index: 1,rows:,data:,edit dst: dst.as_mut_slice())!=-1: return false
+	if ses_client_record(edit line:,code: 1,text: b"",edit rows:,edit data:,max_rows: 2,max_bytes: 3)!=1: return false
 	return line.refusals==2 and ses_client_pick(op: 99,answer: 13)==6
+
+pub fn test_ses_transport_owner() -> bool:
+	var live: SesTransportLine=SesTransportLine()
+	var dst: FixedArray[u8, 24]=fixed_new()
+	if live.detach()!=0 or live.completed(status: 0)!=99: return false
+	if live.begin_call(op: 7)!=0 or live.record_error(code: 0,text: b"bad"): return false
+	if live.attach(supplied: false)!=10 or live.attach(supplied: true)!=0: return false
+	if live.completed(status: 0)!=11 or live.completed(status: 0)!=0: return false
+	if live.attach(supplied: false)!=0 or live.begin_call(op: 6)!=1: return false
+	if live.completed(status: 0)!=13: return false
+	if live.receive(status: 0,seq: 1,text: b"first")!=0 or live.checkpoint_size()!=5: return false
+	if live.begin_call(op: 7)!=2 or live.completed(status: 0)!=13: return false
+	if live.receive(status: 1,seq: 19,text: b"ok")!=1 or live.checkpoint_size()!=2: return false
+	if live.checkpoint(edit dst: dst.as_mut_slice())!=2 or not dst.as_slice().eq_at(0,b"ok"): return false
+	if live.begin_call(op: 7)!=3 or live.completed(status: 0)!=13: return false
+	if live.receive(status: 0,seq: 0,text: b"discarded")!=3 or live.checkpoint_size()!=2: return false
+	if live.error_size(index: 0)!=0 or live.error_copy(index: 0,edit dst: dst.as_mut_slice())!=-1: return false
+	if live.record_error(code: 9,text: b""): return false
+	for i in 0..<137:
+		if not live.record_error(code: i%9,text: b"unavailable"): return false
+		if live.error_count()!=i+1 or live.error_size(index: i)!=11: return false
+	for j in 0..<137:
+		let want=(as_i64(j%9)<<32)|11
+		if live.error_copy(index: j,edit dst: dst.as_mut_slice())!=want: return false
+		if not dst.as_slice().eq_at(0,b"unavailable"): return false
+	if live.detach()!=14 or live.completed(status: 0)!=15 or live.completed(status: 0)!=0: return false
+	if live.error_count()!=0 or live.error_size(index: 0)!=0 or live.checkpoint_size()!=0: return false
+	if live.attach(supplied: true)!=11 or live.completed(status: 0)!=0: return false
+	if not live.record_error(code: 1,text: b"") or live.error_count()!=1: return false
+	return live.error_copy(index: 0,edit dst: dst.as_mut_slice())==4294967296
+
 
 fn ses_transport_line(op, answer: u32, sent, actual: u64, old, named, expected: Slice[u8], status, action: u32) -> bool:
 	var q=ses_client_attach(session: 9,epoch: 11,supplied: true)
 	var line=ses_client_new()
 	if ses_transport_ack(edit q:,edit line:,status: 0)!=0: return false
-	var saved: FixedArray[u8, 32]=fixed_new()
+	var saved: Arena[u8]=arena_new(0)
 	var dst: FixedArray[u8, 32]=fixed_new()
 	line.checkpoint=old.len
 	line.seq=sent-1
-	for i in 0..<old.len: saved[i]=old[i]
+	for i in 0..<old.len:
+		if not saved.push(old[i]): return false
 	if not ses_client_call(edit q:,edit line:,op:) or line.seq!=sent or q.payload!=op: return false
 	if ses_transport_ack(edit q:,edit line:,status: 0)!=1: return false
 	var wire: u32=0
 	if answer==255: wire=1
 	if answer==256: wire=2
 	let c=ses_transport_event(q:,status: wire)
-	let result=ses_client_reply(edit q:,edit line:,c:,seq: actual,checkpoint: named,edit saved: saved.as_mut_slice())
+	let result=ses_client_reply(edit q:,edit line:,c:,seq: actual,checkpoint: named,edit saved:,limit: 32)
 	if result!=status or q.op!=0 or q.serial!=4: return false
-	let n=ses_client_checkpoint(line:,saved: saved.as_slice(),edit dst: dst.as_mut_slice())
+	let n=ses_client_checkpoint(line:,saved:,edit dst: dst.as_mut_slice())
 	if n!=as_i64(expected.len) or not dst.as_slice().eq_at(0,expected): return false
 	if op==99 or action==99: return true
 	var tag=answer
@@ -177,7 +213,8 @@ pub fn test_ses_transport_invalid_records() -> bool:
 	var line=ses_client_new()
 	line.checkpoint=1
 	var buf: FixedArray[u8, 8]=fixed_new()
-	if ses_client_checkpoint(line:,saved: b"",edit dst: buf.as_mut_slice())!=-1: return false
+	var saved: Arena[u8]=arena_new(0)
+	if ses_client_checkpoint(line:,saved:,edit dst: buf.as_mut_slice())!=-1: return false
 	if ses_client_message(kind: 0,actual: 1,expected: 2,detail: b"\xff",edit dst: buf.as_mut_slice())!=-2: return false
 	if ses_client_message(kind: 5,actual: 1,expected: 2,detail: b"",edit dst: buf.as_mut_slice())!=-2: return false
 	for i in 0..<4:
@@ -208,20 +245,22 @@ pub fn test_ses_transport_request_fields() -> bool:
 	if ses_transport_ack(edit q:,edit line:,status: 0)!=1: return false
 	var c=ses_transport_event(q:,status: 0)
 	c.epoch+=1
-	var buf: FixedArray[u8, 1]=fixed_new()
-	if ses_client_reply(edit q:,edit line:,c:,seq: 1,checkpoint: b"x",edit saved: buf.as_mut_slice())!=4: return false
+	var buf: Arena[u8]=arena_new(0)
+	if ses_client_reply(edit q:,edit line:,c:,seq: 1,checkpoint: b"x",edit saved: buf,limit: 1)!=4: return false
 	return line.checkpoint==0 and q.op==13 and q.serial==4
 
 pub fn test_ses_transport_malformed_store() -> bool:
 	var l=ses_client_new()
 	l.refusals=1
-	var rows: FixedArray[u32, 3]=fixed_new()
+	var rows: Arena[SesTransportFailure]=arena_new(0)
+	var data: Arena[u8]=arena_new(0)
 	var dst: FixedArray[u8, 1]=fixed_new()
-	rows[1]=1
-	if ses_client_refusal(line: l,index: 0,rows: rows.as_slice(),data: b"x",edit dst: dst.as_mut_slice())!=-1: return false
-	rows[1]=0
-	if ses_client_refusal(line: l,index: 0,rows: rows.as_slice(),data: b"",edit dst: dst.as_mut_slice())!=0: return false
+	if not rows.push(SesTransportFailure(code: 0,first: 1,size: 0)): return false
+	if ses_client_refusal(line: l,index: 0,rows:,data:,edit dst: dst.as_mut_slice())!=-1: return false
+	rows[0]=SesTransportFailure(code: 0,first: 0,size: 0)
+	if ses_client_refusal(line: l,index: 0,rows:,data:,edit dst: dst.as_mut_slice())!=0: return false
 	return ses_transport_copy(edit dst: dst.as_mut_slice(),at: 2,text: b"")==-1
+
 
 pub fn test_ses_transport_answer_kinds() -> bool:
 	for i in 0..<38:

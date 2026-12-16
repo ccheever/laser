@@ -11,7 +11,7 @@ Raw Unix paths are bytes. API strings cross the boundary as UTF-8.
 | under_session_root | ses_under_root | K compares components, requesting a resolved fallback only on a miss |
 | ignore_session_root | ses_ignore | K requests exclusive creation, write and release |
 | canonical_destination | ses_destination | K retries shorter prefixes and applies the remaining components in order |
-| Client, Line, connect, over | SesClient, ses_client_attach, ses_client_detach | K controls stream acquisition and retirement. Host owns OS descriptors and the buffered reader |
+| Client, Line, connect, over | SesTransportLine, SesClient, ses_client_attach, ses_client_detach | K controls stream acquisition and retirement. Host owns OS descriptors and the buffered reader |
 | call | ses_client_call, ses_client_reply | K spends one sequence before sending. A mismatched success cannot publish. A refused reply can still publish its nonempty checkpoint |
 | checkpoint, refusals | ses_client_checkpoint, ses_client_refusal | K owns the current bytes and ordered error ranges until detach. Callers receive independent copies |
 | ask, verdict, work, outstanding | ses_client_pick | K selects a result or records a refusal and chooses the fallback |
@@ -53,17 +53,25 @@ A failed write survives the close.
 The client requests connect, clone, send, receive and the two drops as
 operations 10 through 15. SesClient.stream names the reader while
 attached. Its checkpoint field is a byte count and refusals is a row
-count. The caller must keep both loans across calls and discard them
-on detach. The second buffer holds triples of code, first and end into
-the diagnostic bytes. Retry a space refusal with the same input and an
-extended loan. The adapter retains the exclusive RefCell borrow over a
-whole request. Only an Engine method records a hidden refusal. Direct
-calls return errors without adding to that history.
+count. The generated owner retains the state
+and three arenas. A SesTransportFailure row stores a code, a byte
+offset and a length. Append rolls back a partially written message
+on allocation failure. A shorter checkpoint reuses its predecessor's
+capacity. Detach clears all arenas before the native slot is dropped.
+Direct calls return errors. Only Engine calls retain a refusal.
 
-K owns the transition rules, hashes, byte layout, publication and
-message wording. Rust still provides storage capacity and growth,
-Unix paths and handles, the buffered stream, typed Engine and API
-values, their wire methods, Debug output and platform error text.
+The native binding lends a single SesTransportLine slot to each
+client. The only handwritten unsafe declaration is in the separate
+binding crate in oracle/adapter/send.rs. It permits moving exclusive
+ownership of that allocation between threads. The slot has only
+numeric values and its own arena memory. No input pointer escapes.
+The public Rust Client remains a RefCell around one binding and two
+stream handles. In a wasm32 call a local K owner has the same methods.
+Wasm32 has no persistent native binding.
+
+Rust performs Unix operations, maintains the BufReader and projects
+Engine and API values including the API wire methods, foreign Debug
+output and platform error text. It allocates public return values.
 The static recovery hint has a checked Rust projection. Rust implements
 the Engine trait and converts enum tags. These remain partial rows.
 
@@ -96,9 +104,8 @@ The harness copies original sources and adds fixture targets only in
 scratch. It removes its temporary capture target before the unfiltered
 package runs. The installed adapter replaces both Rust modules. The
 binding probe uses separate test-only copies with one early return
-each. An absent constructor is poisoned because zero initialization
-would itself implement the empty line. These probes are excluded from
-the linked suite.
+each. They include all generated owner methods used by the adapter.
+These probes are excluded from the linked suite.
 
 ## Size
 

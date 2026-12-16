@@ -133,3 +133,31 @@ cases and is counted as a parent when invoked explicitly. I recomputed
 the counts from both Cargo logs after correcting this distinction.
 The default runner performs the stages serially and returns a failing
 exit status on the recorded package failures.
+
+## Persistent client on compiler update 7
+
+The pre-change check ran end to end on 3214567e. Both Lean targets
+reported 77 approved and 50 residual sites. Both package runs failed
+the same eleven tests. The stock and linked controls each passed all
+36 assigned cases, including the browser lease. All four also passed
+with the K registry. That baseline is preserved in commit 2e42f2e7bb.
+
+SesTransportLine replaces three Rust vectors, the Rust growth loop
+and the host copies of the request and line descriptors. The owner
+initializes and clears all three arenas. Its methods construct the
+completion for the single synchronous request, return only the next
+operation or result and keep the typed error spans private. This
+eliminates the Rust triple indexing and the allocation of a scratch
+copy as large as the entire diagnostic log on every read. The new
+binding takes the exact length for each output message. The only
+Send assertion applies to the generated native binding. The slot
+remains exclusively borrowed.
+
+A seeded stock and linked comparison ran 15,625 independent socket
+pairs with 64 Engine calls each. It compared all 43,256,377 bytes of
+the transcripts, including every saved checkpoint and the ordered
+refusal codes and messages for each client. The generator covers
+empty and shorter replacements, multibyte and control characters,
+large strings, mismatched successes, mismatched refusals, malformed
+answers and sequence values up to u64::MAX. No floating point crosses
+the transport interface. The protocol is the existing typed API.

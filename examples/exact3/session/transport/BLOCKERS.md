@@ -47,3 +47,46 @@ shared API and host boundaries are defined by the session plan. A
 future change to storage ownership must cover growth beyond a single
 u32 slice while preserving the ordered error history. No compiler
 failure prevents the current portable tests or the linked build.
+
+## client.rs, 180 lines still partial
+
+The missing shared capability is a typed session API Answer projection
+that retains every variant's payload for transfer and for the exact
+Debug spelling of a mismatched reply. The Engine and session API
+writers own those types. With compiler 3214567e, run
+`laser check repro/answer.lsrk` for two of the variants.
+
+```text
+repro/answer.lsrk: K line 4: expected a variant name, Variant(field: i32) or Variant(field: u32)
+```
+
+A tag and index suffice for the K choice. The adapter still calls
+the API's send and receive, converts Engine payloads and invokes Rust
+Debug for a mismatched Answer. The code and size fields of each
+local refusal and all its retained bytes now live in K. The ABI
+takes one slice at a time. A client retaining over 4 GiB of refusal
+text still needs pages. To reproduce the single-slice limit run
+`laser check repro/wide.lsrk`.
+
+```text
+[LSR0105] Error line 4:2 (181..199): storage index or extent: expected `u32`, found `u64`
+```
+
+### Friction with native owners
+
+The initial public checkpoint reader took Arena[u8]. The wasm32
+build correctly rejected an arena at its export boundary.
+
+```text
+error: transport.ses_client_checkpoint: Wasm Arena, Pool and Handle values must stay inside a call. Export a function that operates on caller slices.
+```
+
+I kept the arena private and used a method with an output slice.
+A portable persistent owner binding could remove the difference in
+lifetimes between the native and wasm32 builds. Growing an arena
+detached the original WebAssembly memory view in Node. Reading the
+result from a fresh view of the same address fixed the observed
+`laser_test_ses_transport_owner status 0 value undefined`. Both status
+and the returned byte are still checked. The native generated Session
+owns a NonNull allocation. A generated Send implementation conditional
+on the stored types would avoid the small binding assertion in send.rs.

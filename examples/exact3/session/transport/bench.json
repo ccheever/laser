@@ -5,24 +5,29 @@
   "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "base": {
+    "number.lsrk": "007",
+    "json.lsrk": "007",
     "radix.lsrk": "007",
+    "pull.lsrk": "007",
     "checksum.lsrk": "007",
-    "text.lsrk": "007"
+    "text.lsrk": "007",
+    "ignore.lsrk": "007",
+    "fields.lsrk": "007"
   },
   "rung1": {
     "commands": [
       "$LASER verify $BUILD/transport.lsrk --lean --target=native64 --json",
       "$LASER verify $BUILD/transport.lsrk --lean --target=wasm32 --json",
-      "$LASER build $BUILD/transport.lsrk --lean --release --emit-abi $BUILD --static-lib $BUILD/libtransport.a",
+      "$LASER build $BUILD/native/transport.lsrk --owner SesTransportLine --lean --release --emit-abi $BUILD --static-lib $BUILD/libtransport.a",
       "$LASER build $BUILD/transport.lsrk --lean --release --target=wasm32 -o $BUILD/transport.wasm"
     ],
     "native64": {
-      "approved": 77,
-      "residual": 50
+      "approved": 82,
+      "residual": 45
     },
     "wasm32": {
-      "approved": 77,
-      "residual": 50
+      "approved": 82,
+      "residual": 45
     }
   },
   "rung2": {
@@ -51,60 +56,60 @@
     "k_max_rss_bytes": 1572864,
     "samples": [
       [
-        114478108,
-        74535911,
-        75208661
+        40193183,
+        39389877,
+        39285590
       ],
       [
-        85467899,
-        117442701,
-        48247661
+        37515243,
+        34489019,
+        36649192
       ],
       [
-        38711088,
-        65035183,
-        47739207
+        38545580,
+        38381824,
+        36653118
       ],
       [
-        81739881,
-        90390482,
-        86480820
+        39932451,
+        39045501,
+        39749617
       ],
       [
-        76036736,
-        102071815,
-        40396328
+        39433372,
+        38177437,
+        39622667
       ],
       [
-        71422135,
-        42381380,
-        43731848
+        39648655,
+        38271838,
+        39673493
       ],
       [
-        39225030,
-        38629375,
-        54757558
+        39537328,
+        38293101,
+        39446763
       ],
       [
-        108163385,
-        58962522,
-        101972045
+        39881335,
+        38769876,
+        39979873
       ],
       [
-        78625293,
-        106135709,
-        67408266
+        39947624,
+        38655805,
+        39665821
       ]
     ],
     "median_ns": [
-      78625293,
-      74535911,
-      54757558
+      39648655,
+      38381824,
+      39622667
     ],
     "paired_percent_quartiles": [
-      -34.89068582440233,
-      10.583084895853956,
-      34.9892699286984
+      -3.233781813907133,
+      -3.146967847700788,
+      -2.2211258707861448
     ]
   }
 }
