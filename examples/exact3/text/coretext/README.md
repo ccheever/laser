@@ -130,13 +130,13 @@ resolve from the invoking directory.
   A failed gate exits nonzero. Off Apple or without Rust, the default
   check follows the portable path.
 * `./check.sh bench` times UTF-16 refill in the same process as the optimized
-  Rust oracle. It alternates order after a warmup. See [samples](oracle/bench-audit.txt)
+  Rust oracle. It alternates order after a warmup. See [samples](oracle/bench-update7.txt)
   and the [measurement limits](research.md).
 * `python3 oracle/audit_faults.py` checks the unchanged source, then
   requires each of the 21 edits from both reviews to fail an ordinary vector test.
 * `kmutate tables.lsrk --root . --run 'bash oracle/sample.sh' --jobs 1`
   tests an isolated copy of the entire K implementation against the
-  ordinary tests and Rust-recorded vectors. The [pin manifest](oracle/mutation/pins.tsv)
+  ordinary tests, Rust-recorded vectors and a separate high-slot overflow probe. The [pin manifest](oracle/mutation/pins.tsv)
   distinguishes retained and refreshed results. This sample needs a C compiler.
 
 The default scratch directory is `$CARGO_TARGET_DIR/coretext-k`. The optional
