@@ -51,3 +51,10 @@ comparison assigns equal pairs one slot and distinct pairs two slots,
 and retains the raw identity with the serialized row. Operation 4 of
 xtc_admit_step still needs a decoder returning validated Manifest loans
 and the release reader needs to accept the selected spans.
+
+For local_windows.rs the shared parent represents WorkingDirectory
+as (0, 0). The K job rejects a zero held slot and a different parent
+on resume. XtcFileLease also covers the ancestor handles. Still needed
+from exact-filesystem are Directory root/child, metadata and identity
+operations on NT handles. The working-root prefix boundary and absolute
+spelling need native Windows observations.

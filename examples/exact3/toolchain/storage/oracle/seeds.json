@@ -1,4 +1,7 @@
 [
+ ["let held=parent!=0","let held=parent==0"],
+ ["or j[25]!=as_u64(parent)","or j[25]==as_u64(parent)"],
+ ["generation: gen,release: op==4","generation: gen,release: false"],
  ["return xtc_parent_held(row:)","return 0"],
  ["found: present,expected_dev: dev","found: false,expected_dev: dev"],
  ["if j[28]!=0: j[16]=2","if j[28]!=0: j[16]=1"],
