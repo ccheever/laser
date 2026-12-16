@@ -95,6 +95,6 @@ dispatch	joint_reply	status==3	status==1
 dispatch	css_reply	if checked:	if not checked:
 workflow	readback	bits>=2	bits>2
 workflow	mode_lookup	var id: u32=1	var id: u32=2
-workflow	under	b"dark"	b"light"
+workflow	header_under	b"dark"	b"light"
 workflow	new_cell	base and equal	base or equal
 operands	shape	and forma_numeric_equal	or forma_numeric_equal
