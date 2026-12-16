@@ -73,6 +73,7 @@ fn compare_writers() {
         for (name,value) in &integrity {
             for s in [name,value]{pairs.extend([store.len() as u32,s.len() as u32]);store.extend(s.as_bytes());}
         }
+        assert_eq!(adapter_limits::pairs_tx(&integrity).unwrap(),(store.clone(),pairs.clone()));
         let want=maybe_defer_boot(&plan,variant!=0,&doc,&html,&integrity,&mut files).unwrap();
         let count=k::web_transaction_maybe_defer_boot(html.as_bytes(),variant!=0,doc.has_inline_tabs,
             doc.has_reactive_each,doc.has_cold_handlers,!plan.timers.is_empty(),!plan.resources.is_empty(),

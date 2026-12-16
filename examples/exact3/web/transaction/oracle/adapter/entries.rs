@@ -1,15 +1,16 @@
 // tx_patch wire_cold_patch
-    let mut size=dom.len()+4096;
+    for arg in [mount,placement,remove,after_patch]{tx_size(arg.len())?;}
+    let mut size=tx_size(dom.len())?;
     loop {
         let (mut dst,mut key,mut tmp)=(vec![0;size],vec![0;size],vec![0;size]);
         let n=transaction_k::web_transaction_wire_cold_patch(dom.as_bytes(),has_head,routed_rows,
             mount.as_bytes(),placement.as_bytes(),remove.as_bytes(),after_patch.as_bytes(),
             &mut dst,&mut key,&mut tmp).unwrap();
         match n {
-            -1 => size*=2,
+            -1 => size=tx_grow(size)?,
             x if x<0 => {
                 return Err(write_tx(size,|out|transaction_k::web_transaction_patch_error(
-                    x,&key,mount.as_bytes(),placement.as_bytes(),&mut tmp,out)).unwrap());
+                    x,&key,mount.as_bytes(),placement.as_bytes(),&mut tmp,out)).map_err(|_|TX_LIMIT)?);
             }
             _ => {dst.truncate(n as usize); return Ok(String::from_utf8(dst).unwrap());}
         }
@@ -61,8 +62,8 @@
         x=>Ok(&html[(x>>32) as usize..x as u32 as usize])
     }
 // tx_wake maybe_defer_boot
-    let (store,pairs)=crate::tx_patch::pairs_tx(integrity);
-    let mut size=patched.len()+store.len()+4096;
+    let (store,pairs)=crate::tx_patch::pairs_tx(integrity)?;
+    let mut size=crate::tx_patch::tx_size(patched.len().max(store.len()))?;
     loop {
         let (mut html,mut boot)=(vec![0;size],vec![0;size]);
         let (mut path,mut sri,mut sizes)=([0;54],[0;51],[0]);
@@ -73,7 +74,7 @@
             plan.facts.modules.enabled(),crate::window_mode::enabled(plan),&store,&pairs,&mut html,
             &mut boot,&mut path,&mut sri,&mut sizes).unwrap();
         if n==0{return Ok(None)}
-        if n==-1{size*=2;continue}
+        if n==-1{size=crate::tx_patch::tx_grow(size)?;continue}
         assert!(n>0);
         html.truncate(n as usize);
         boot.truncate(sizes[0] as usize);
