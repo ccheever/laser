@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+reader.lsrk	11	1	>	>=	refused	3	if c.start>names.len: return gcx_empty()
+reader.lsrk	11	1	c.start>names.len	true	refused	3	if c.start>names.len: return gcx_empty()
+reader.lsrk	11	1	c.start>names.len	false	refused	3	if c.start>names.len: return gcx_empty()
+reader.lsrk	12	1	c.size>names.len-c.start	false	refused	3	if c.size>names.len-c.start: return gcx_empty()
+reader.lsrk	12	1	c.size>names.len-c.start	true	refused	3	if c.size>names.len-c.start: return gcx_empty()
+reader.lsrk	12	1	>	>=	refused	3	if c.size>names.len-c.start: return gcx_empty()
+reader.lsrk	13	1	!=	==	refused	2	if c.size!=name.len: continue
+reader.lsrk	13	1	c.size!=name.len	false	refused	1	if c.size!=name.len: continue
+reader.lsrk	13	1	c.size!=name.len	true	refused	2	if c.size!=name.len: continue
+reader.lsrk	14	1	true	false	refused	4	var same=true
+reader.lsrk	15	1	<	<=	refused	1	for j in 0..<name.len:
+reader.lsrk	16	1	name[j]!=names[c.start+j]	false	refused	3	if name[j]!=names[c.start+j]:
+reader.lsrk	16	1	!=	==	refused	3	if name[j]!=names[c.start+j]:
+reader.lsrk	16	1	name[j]!=names[c.start+j]	true	refused	3	if name[j]!=names[c.start+j]:
+reader.lsrk	17	1	false	true	refused	3	same=false
+reader.lsrk	19	1	not same	false	refused	3	if not same: continue
+reader.lsrk	19	1	not same	true	refused	3	if not same: continue
+reader.lsrk	19	1	not	(removed)	refused	3	if not same: continue
+reader.lsrk	20	1	>	>=	SURVIVED	3	if c.first>keys.len: return gcx_empty()
+reader.lsrk	20	1	c.first>keys.len	true	refused	3	if c.first>keys.len: return gcx_empty()
+reader.lsrk	20	1	c.first>keys.len	false	refused	3	if c.first>keys.len: return gcx_empty()
+reader.lsrk	21	1	c.count>keys.len-c.first	false	refused	2	if c.count>keys.len-c.first: return gcx_empty()
+reader.lsrk	21	1	>	>=	refused	3	if c.count>keys.len-c.first: return gcx_empty()
+reader.lsrk	21	1	c.count>keys.len-c.first	true	refused	3	if c.count>keys.len-c.first: return gcx_empty()
+reader.lsrk	27	1	<=	<	refused	3	requires c.first<=keys.len and c.count<=keys.len-c.first
+reader.lsrk	27	1	and	or	SURVIVED	2	requires c.first<=keys.len and c.count<=keys.len-c.first
+reader.lsrk	27	1	<=	<	refused	2	requires c.first<=keys.len and c.count<=keys.len-c.first
+reader.lsrk	33	1	<	<=	refused	1	for request in 0..<34:
+reader.lsrk	34	1	window.action>=3	true	refused	3	if window.action>=3: break
+reader.lsrk	34	1	window.action>=3	false	refused	2	if window.action>=3: break
+reader.lsrk	34	1	>=	>	SURVIVED	3	if window.action>=3: break
+reader.lsrk	36	1	window.action==1	false	refused	3	if window.action==1:
+reader.lsrk	36	1	==	!=	refused	3	if window.action==1:
+reader.lsrk	51	1	==	!=	refused	3	if window.action==2:
+reader.lsrk	51	1	window.action==2	false	refused	3	if window.action==2:
+reader.lsrk	51	1	window.action==2	true	refused	4	if window.action==2:
+reader.lsrk	56	1	false	true	refused	3	return gcx_interpolate(kind: c.kind, interp:, start:, end: key.tick, pos:, v: v.as_slice(), ignore_tangents: false)
+reader.lsrk	58	1	window.action!=3	true	refused	3	if window.action!=3: return gcx_empty()
+reader.lsrk	58	1	window.action!=3	false	refused	3	if window.action!=3: return gcx_empty()
+reader.lsrk	58	1	!=	==	refused	3	if window.action!=3: return gcx_empty()

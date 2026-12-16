@@ -46,3 +46,42 @@ pub fn plan_builder_save(edit b: PlanBuilder, edit tables: Arena[PlanTable], edi
 	let n=text.len+labels.len
 	if not plan_encode(header: loan, tables:, cells:, data: b"", spans:, text: strings.as_slice().take(n), bytes: raw.as_slice(), code: instructions.as_slice(), edit dst:): return full
 	return e
+
+// BindingsRow rows staged in the caller's own bindings table (staged over
+// staged_cells and data, as tables.lsrk's plan_bindings_new and
+// plan_bindings_append make it), attached in order to the builder's
+// bindings: rows part of staged. Returns the range they now occupy, the
+// BindingsRange PlanBuilder::node records, or start PLAN_NONE when the
+// staged table or part is invalid (nothing attached) or the bindings
+// table is full.
+pub fn plan_builder_attach_bindings(edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], staged: PlanTable, staged_cells: Arena[u64], data: Slice[u8], part: PlanRange) -> PlanRange:
+	facets no_gc, fuel
+	let bad=PlanRange(start: PLAN_NONE, len: 0)
+	if tables.len!=PLAN_TABLE_COUNT: return bad
+	if part.start>staged.rows or part.len>staged.rows-part.start: return bad
+	if not plan_rows_fits(t: staged, cells: staged_cells, data:, layout: PLAN_LAYOUT_BINDINGS): return bad
+	let start=tables.at(PLAN_TABLE_BINDINGS).rows
+	for i in 0..<part.len:
+		let row=plan_schema_bindings_pack(plan_bindings_read(t: staged, cells: staged_cells, data:, id: part.start+i))
+		if plan_builder_append(edit tables:, edit cells:, edit capacity:, id: PLAN_TABLE_BINDINGS, row: row.as_slice())==PLAN_NONE: return bad
+	return PlanRange(start:, len: part.len)
+
+// PlanBuilder::node over bindings already attached: a node whose bindings
+// are the builder's rows bindings (plan_builder_attach_bindings's
+// answer), with events and exprs as plan_builder_node takes them. With
+// the attach just before it, this is node(…, &bindings, …). Refuses
+// (PLAN_NONE, nothing appended) a range outside the builder's bindings.
+pub fn plan_builder_node_attached(edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], node_type: u8, parent, arm, order: u32, bindings: PlanRange, events: Arena[PlanHandlersRow], exprs: Arena[PlanCode], surface: u32) -> u32:
+	facets no_gc, fuel
+	if tables.len!=PLAN_TABLE_COUNT: return PLAN_NONE
+	let have=tables.at(PLAN_TABLE_BINDINGS).rows
+	if bindings.start>have or bindings.len>have-bindings.start: return PLAN_NONE
+	let handlers=PlanRange(start: tables.at(PLAN_TABLE_HANDLERS).rows, len: events.len)
+	for i in 0..<events.len:
+		var event=events.at(i)
+		event.args=plan_builder_arg_range(edit tables:, edit cells:, edit capacity:, exprs:, part: event.args)
+		if event.args.start==PLAN_NONE: return PLAN_NONE
+		let r=plan_schema_handlers_pack(event)
+		if plan_builder_append(edit tables:, edit cells:, edit capacity:, id: PLAN_TABLE_HANDLERS, row: r.as_slice())==PLAN_NONE: return PLAN_NONE
+	let row=plan_schema_nodes_pack(PlanNodesRow(node_type:, parent:, arm:, order:, bindings:, handlers:, surface:))
+	return plan_builder_append(edit tables:, edit cells:, edit capacity:, id: PLAN_TABLE_NODES, row: row.as_slice())

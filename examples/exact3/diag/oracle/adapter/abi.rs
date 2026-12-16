@@ -6,7 +6,7 @@ fn run(op: u32, s: &[u8], aux: &[u8]) -> Option<Vec<u8>> {
     let mut size = wire_capacity(s.len(), aux.len())?;
     loop {
         let mut out = vec![0; size];
-        let n = k::dg_run(
+        let n = k::dg_typed(
             op,
             s,
             aux,

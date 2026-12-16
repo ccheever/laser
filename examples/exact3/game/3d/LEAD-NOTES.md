@@ -192,3 +192,12 @@ validator rejected eight inconsistent reports built from a passing
 geometry result. Local arrays of nested records are available on this
 compiler. The three published record layouts and the caller-provided
 variable-length buffers need no change.
+
+## Provider refresh at 03cc742837
+
+No group requested a layout change at the 15:50, 16:07, 16:22 or 16:38
+merges. The last merge brought 28 additional game-core files, four
+updates to its content and frame modules and two additional render-core
+files. The render-core callback type covers deadlines and arrivals in
+that crate. The 3D work and playback records do not own those hooks.
+The delivery and filesystem changes require no 3D adapter change.

@@ -1,0 +1,165 @@
+// The candidate buffer is private until the session accepts the updates.
+// Rows borrow text from one UTF-8 pool. All spans pack length above offset.
+const CE_PROJECTION_ACCEPT: u32=0
+const CE_PROJECTION_IDLE: u32=2
+const CE_PROJECTION_DROP: u32=4
+const CE_PROJECTION_SESSION: u32=5
+const CE_PROJECTION_REFUSE: u32=16
+const CE_PROJECTION_ENDED: u32=17
+const CE_PROJECTION_SHORT: u32=4294967295
+const CE_PROJECTION_ABSENT: u64=18446744073709551615
+
+fn ce_projection_span(pool: Slice[u8], span: u64) -> bool:
+	facets no_gc, fuel
+	let start=as_u32(span)
+	let n=as_u32(span>>32)
+	if start>pool.len or n>pool.len-start: return false
+	return base_validate(pool.tail(start).take(n))==as_u64(n)
+
+fn ce_projection_same(pool: Slice[u8], a,b: u64) -> bool:
+	facets no_gc, fuel
+	if (a>>32)!=(b>>32): return false
+	return pool.eq_at(as_u32(a),pool.tail(as_u32(b)).take(as_u32(b>>32)))
+
+// IEEE positive finite values are contiguous in unsigned bit order.
+fn ce_projection_positive(bits: u64) -> bool:
+	return bits>0 and bits<0x7f800000
+
+@export_abi
+pub fn ce_node_generation(mount,listed: u64) -> u64:
+	if listed!=CE_PROJECTION_ABSENT: return listed
+	return mount
+
+// An unchanged but live row distinguishes Idle from Dropped. Updates
+// compare to the same held map even if a node occurs twice in a batch.
+fn ce_projection_size(header,row: Slice[u64], pool: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if row[0]!=header[1]: return CE_PROJECTION_SESSION
+	let name=row[4]
+	if not ce_projection_span(pool:, span: name): return CE_PROJECTION_REFUSE
+	let empty=(name>>32)==0
+	let w=row[5]
+	let h=row[6]
+	let clear=(w&0x7fffffff)==0 and (h&0x7fffffff)==0
+	if clear:
+		if not empty and header[6]==0: return CE_PROJECTION_REFUSE
+	else:
+		if empty or not ce_projection_positive(w) or not ce_projection_positive(h): return CE_PROJECTION_REFUSE
+	if row[1]==0 or row[1]>header[2]: return CE_PROJECTION_DROP
+	let gen=row[3]
+	if header[4]!=0 and row[7]!=gen: return CE_PROJECTION_DROP
+	if ce_node_generation(mount: row[8], listed: row[9])!=gen or row[10]==0: return CE_PROJECTION_DROP
+	if not ce_projection_span(pool:, span: row[12]): return CE_PROJECTION_REFUSE
+	if not ce_projection_same(pool:, a: name, b: row[12]): return CE_PROJECTION_DROP
+	if clear and not empty and (row[11]!=2 or row[13]==0): return CE_PROJECTION_REFUSE
+	let present=row[14]==gen+%1
+	if clear:
+		if not present: return CE_PROJECTION_IDLE
+	else:
+		if present and row[15]==(w|(h<<32)): return CE_PROJECTION_IDLE
+	return CE_PROJECTION_ACCEPT
+
+// Header: live session, supplied session, revision, generation, primary,
+// mounted, native caption sizing. Rows: session/revision/node/generation,
+// name, width/height bits, shown/mount/list generations, is image, kind,
+// current name, caption, retained generation plus one, retained dimensions.
+// Output: count and observation followed by (input index, set or clear).
+@export_abi
+pub fn ce_image_sizes(words: Slice[u64], pool: Slice[u8], edit updates: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if words.len<7 or (words.len-7)%16!=0: return CE_PROJECTION_REFUSE
+	let count=(words.len-7)/16
+	if count==0: return CE_PROJECTION_IDLE
+	if words[0]!=words[1]: return CE_PROJECTION_SESSION
+	if words[5]==0: return CE_PROJECTION_ENDED
+	if updates.len<8+count*2: return CE_PROJECTION_SHORT
+	var live=false
+	var n: u32=0
+	for i in 0..<count:
+		let row=words.tail(7+i*16).take(16)
+		let verdict=ce_projection_size(header: words, row:, pool:)
+		if verdict==CE_PROJECTION_DROP: continue
+		if verdict==CE_PROJECTION_IDLE:
+			live=true
+			continue
+		if verdict!=CE_PROJECTION_ACCEPT: return verdict
+		if n==0:
+			updates[1]=words[1]
+			updates[2]=words[2]
+			updates[3]=words[3]
+			updates[4]=row[2]
+			updates[5]=row[3]
+			updates[6]=5
+			updates[7]=3
+		updates[8+n*2]=as_u64(i)
+		var set: u64=0
+		if ce_projection_positive(row[5]): set=1
+		updates[9+n*2]=set
+		n+=1
+	if n==0:
+		if live: return CE_PROJECTION_IDLE
+		return CE_PROJECTION_DROP
+	updates[0]=as_u64(n)
+	return CE_PROJECTION_ACCEPT
+
+@export_abi
+pub fn ce_image_sizes_for_scene(words: Slice[u64], pool: Slice[u8], edit updates: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if words.len<7 or words[4]!=0: return CE_PROJECTION_REFUSE
+	return ce_image_sizes(words:, pool:, edit updates:)
+
+// The raw pass precedes dimensional validation. A malformed late source
+// therefore takes precedence over bad dimensions on an earlier live row.
+@export_abi
+pub fn ce_image_sizes_raw(live,session,revision: u64, rows: Slice[u64], pool: Slice[u8], edit decoded: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if live!=session: return CE_PROJECTION_SESSION
+	if rows.len%6!=0: return CE_PROJECTION_REFUSE
+	let count=rows.len/6
+	if decoded.len<=count: return CE_PROJECTION_SHORT
+	var n: u32=0
+	for i in 0..<count:
+		let row=rows.tail(i*6)
+		if row[0]!=session: return CE_PROJECTION_SESSION
+		if not ce_projection_span(pool:, span: row[2]): return CE_PROJECTION_REFUSE
+		if row[1]!=revision or row[3]!=row[4]: continue
+		if not ce_projection_span(pool:, span: row[5]): return CE_PROJECTION_REFUSE
+		if not ce_projection_same(pool:, a: row[2], b: row[5]): continue
+		n+=1
+		decoded[n]=i
+	if n==0 and count>0: return CE_PROJECTION_DROP
+	decoded[0]=n
+	return CE_PROJECTION_ACCEPT
+
+@export_abi
+pub fn ce_retire_image_sizes(whole,removed: bool, retained,shown: u64) -> bool:
+	if whole: return retained!=shown
+	return removed or (shown!=CE_PROJECTION_ABSENT and retained!=shown)
+
+@export_abi
+pub fn ce_webview_policy(revision,current: u64, generation,shown: u64) -> bool:
+	return revision!=0 and revision<=current and generation==shown
+
+@export_abi
+pub fn ce_webview_grant(session,current: u64, web: bool, declaration: u32) -> u64:
+	if session!=current or not web: return 0
+	return as_u64(declaration)+1
+
+@export_abi
+pub fn ce_webview_size_for_source(source,current: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if source.len!=current.len or base_validate(source)!=as_u64(source.len): return false
+	return source.eq_at(0,current)
+
+@export_abi
+pub fn ce_webview_size(resource,current,w,h: u32, frame: u64) -> bool:
+	return resource==current and ce_projection_positive(as_u64(w)) and ce_projection_positive(as_u64(h)) and as_u64(w)==frame
+
+@export_abi
+pub fn ce_image_scroll_visible(shown,covered: bool) -> bool:
+	return shown and not covered
+
+@export_abi
+pub fn ce_image_scroll(resolved: bool, value: Slice[u8], offset,count: u32) -> bool:
+	facets no_gc, fuel
+	return resolved and ce_projection_span(pool: value, span: (as_u64(count)<<32)|as_u64(offset))

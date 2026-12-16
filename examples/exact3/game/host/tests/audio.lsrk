@@ -1,0 +1,5 @@
+pub fn test_gh_audio_limits() -> bool:
+	facets no_gc
+	let a=gh_audio_limits()
+	if a.world!=1 or a.hidden!=2 or a.interrupted!=4 or a.os_audio!=8: return false
+	return a.min_hz==8000 and a.max_hz==192000

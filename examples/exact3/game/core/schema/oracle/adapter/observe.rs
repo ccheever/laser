@@ -37,3 +37,12 @@ pub fn schema_marks<C: Stored>(w: &mut World, e: Entity) {
         Err(p) => println!("door {:?}", p.downcast_ref::<String>().unwrap()),
     }
 }
+
+pub fn schema_args<G: Game<Args = u32>>() {
+    let calls = crate::sim::Calls::of::<G>();
+    let mut w = data::Writer::new();
+    (calls.encode_args)(&37u32, &mut w);
+    println!("encoded {:?}", w.as_bytes());
+    let found = (calls.args)(&17u32.to_le_bytes(), &data::Wire::default()).unwrap();
+    println!("decoded {}", found.downcast_ref::<u32>().unwrap());
+}

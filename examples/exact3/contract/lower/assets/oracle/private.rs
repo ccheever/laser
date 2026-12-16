@@ -114,4 +114,38 @@ fn asset_private() {
             uses.iter().map(|u| (&u.font, u.italic)).collect::<Vec<_>>()
         );
     }
+
+    let s = Span::at(3, 7, 11, 23);
+    let ident = || Box::new(Expr::Ident("x".into(), s));
+    let expr = Expr::Let {
+        name: "x".into(),
+        value: Box::new(Expr::Template(vec![TemplatePart::Text(" Body ".into())], s)),
+        body: Box::new(Expr::Ternary(Box::new(Expr::None(s)), ident(), ident(), s)),
+        span: s,
+    };
+    let a = contract_syntax::Attr {
+        name: "font-family".into(),
+        value: expr,
+        span: s,
+        written: true,
+    };
+    cx.measures.push((
+        "Body".into(),
+        exact_forma::Kind::Family,
+        vec!["First, serif".into(), "Second".into()],
+    ));
+    let declared = std::collections::BTreeMap::from([(
+        "first".into(),
+        crate::DeclaredFont {
+            stack: exact_plan::StacksId(91),
+            faces: vec![(650, true)],
+        },
+    )]);
+    let hits = crate::fonts::font_use(&cx, &declared, &[a]).unwrap();
+    println!(
+        "OBS repeated {:?}",
+        hits.iter()
+            .map(|u| (u.font.stack.0, &u.font.faces))
+            .collect::<Vec<_>>()
+    );
 }

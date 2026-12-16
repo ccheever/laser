@@ -1,0 +1,56 @@
+from "motion_slots.lsrk" import MotionRole, MotionSlots, motion_roles, motion_slots_empty, motion_slots_unpack, motion_slots_fill, motion_slots_take, motion_animation_parse_is_easing
+from "motion_slot_edits.lsrk" import motion_slots_pack, motion_slots_fill_role, motion_slots_take_word
+
+@export_abi
+pub fn test_motion_slots_ordinals() -> bool:
+	let role=motion_roles()
+	if role.time!=0 or role.easing!=1 or role.count!=2 or role.direction!=3: return false
+	if role.fill!=4 or role.play!=5 or role.name!=6: return false
+	let empty=motion_slots_empty()
+	if motion_slots_pack(empty)!=0: return false
+	var state=0
+	for i in 0..<7:
+		let next=motion_slots_fill(state:, role: i)
+		if (next>>24)!=i+1: return false
+		state=next
+		if i>0 and (motion_slots_fill(state:, role: i)>>24)!=0: return false
+	if motion_slots_pack(motion_slots_unpack(state))!=16129: return false
+	if motion_slots_fill(state:, role: 7)!=16129: return false
+	if motion_slots_fill(state: 255, role: role.time)!=255: return false
+	for bits in 0..<16384:
+		if motion_slots_pack(motion_slots_unpack(bits))!=bits: return false
+	return true
+
+@export_abi
+pub fn test_motion_slots_prefix() -> bool:
+	let roles=motion_roles()
+	var slots=motion_slots_empty()
+	if not motion_slots_fill_role(role: roles.time, edit slots:): return false
+	if motion_slots_take_word(word: b"-200ms", edit slots:)!=roles.time: return false
+	if motion_slots_take_word(word: b"1.2.3s", edit slots:)!=4294967295 or slots.times!=2: return false
+	if motion_slots_take_word(word: b"5s", edit slots:)!=4294967295 or slots.times!=3: return false
+	if motion_slots_take_word(word: b"EASE", edit slots:)!=roles.easing: return false
+	if motion_slots_take_word(word: b"ease", edit slots:)!=roles.name: return false
+	if motion_slots_fill_role(role: roles.name, edit slots:): return false
+	if motion_slots_take_word(word: b"InFiNiTe", edit slots:)!=roles.count: return false
+	if motion_slots_take_word(word: b"alternate-reverse", edit slots:)!=roles.direction: return false
+	if motion_slots_take_word(word: b"forwards", edit slots:)!=roles.fill: return false
+	if motion_slots_take_word(word: b"paused", edit slots:)!=roles.play: return false
+	if not slots.named or not slots.eased or not slots.directed or not slots.filled or not slots.stated or not slots.counted: return false
+	return slots.times==3 and motion_slots_pack(slots)==16131
+
+@export_abi
+pub fn test_motion_slots_words() -> bool:
+	let first=motion_slots_take(state: 0, word: b"1.5e+2ms")
+	if first!=0x01000001: return false
+	if motion_slots_take(state: first, word: b"1.2.3s")!=1: return false
+	if motion_slots_take(state: first, word: b"\xff")!=1: return false
+	if motion_slots_take(state: 0, word: b"'\xf4\x8f\xbf\xbf'")!=0x07002000: return false
+	if motion_slots_take(state: 0, word: b"'\xf4\x90\x80\x80'")!=0: return false
+	if motion_slots_take(state: 0, word: b"inherit")!=0: return false
+	if motion_slots_take(state: 0, word: b"'none'")!=0x07002000: return false
+	if not motion_animation_parse_is_easing(b"StEpS(?, end)"): return false
+	if not motion_animation_parse_is_easing(b"SPRING("): return false
+	if not motion_animation_parse_is_easing(b"-exact-spring()"): return false
+	if motion_animation_parse_is_easing(b"ease-more") or motion_animation_parse_is_easing(b"spring"): return false
+	return not motion_animation_parse_is_easing(b"steps(\xff)")

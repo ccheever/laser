@@ -79,3 +79,12 @@ short identity	b.len>=72	b.len>72
 staged identity	b.len==0 or sq_identified(b)	false
 hex upper bound	c<=102	c<=103
 reverse SQL	if reverse: return 17	if reverse: return 16
+handle epoch	h.epoch=opened[2]	h.epoch=opened[13]
+sticky publication	if next==13: h.sticky=1	if next==12: h.sticky=1
+commit setting	tx.pragma=24	tx.pragma=25
+edit row width	as_u64(row.key)+as_u64(row.value)	as_u64(row.value)
+validate before lookup	cursor.index=cursor.index+1	cursor.index=cursor.index
+read snapshot reset	if op==4: cursor.index=0	if op==4: cursor.index=1
+notification length	tail.len>dst.len-head.len	tail.len>=dst.len-head.len
+published reason	on reopen: out of space	on reopen: no room
+live sidecar	store.sqlite-shm	store.sqlite-wal

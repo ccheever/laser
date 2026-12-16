@@ -94,4 +94,13 @@ pub fn test_gn_cursor_edges() -> bool:
 	if gn_button(before: 0,contact: false,button: 1,down: true,captured: true,edit dst: b.as_mut_slice())!=1 or b[1]!=0: return false
 	if gn_button(before: 2,contact: false,button: 1,down: false,captured: true,edit dst: b.as_mut_slice())!=1: return false
 	if gn_grab(request: 3,success: false)!=8 or gn_grab(request: 4,success: true)!=8: return false
-	return not gn_wheel(x: 0,y: 0,pixels: true,scale: 1.0,edit dst: w.as_mut_slice().take_mut(2))
+	return not gn_wheel(x: 0,y: 0,pixels: true,scale_bits: f64_to_bits(1.0),edit dst: w.as_mut_slice().take_mut(2))
+
+pub fn test_gn_wheel_nan_scale() -> bool:
+	var w: FixedArray[u64, 3]=fixed_new()
+	if not gn_wheel(x: 0x7ff8000000000000,y: 1,pixels: true,scale_bits: 0xfff8000000000001,edit dst: w.as_mut_slice()): return false
+	if w[0]!=0xfff8000000000000 or w[1]!=0x8000000000000001 or w[2]!=0xfff8000000000001: return false
+	if not gn_wheel(x: 0,y: 0,pixels: true,scale_bits: 0x7ff167b38605298c,edit dst: w.as_mut_slice()) or w[2]!=0x7ff967b38605298c: return false
+	if not gn_wheel(x: 0,y: 0,pixels: true,scale_bits: 0xfff0000000000000,edit dst: w.as_mut_slice()) or w[2]!=0xfff0000000000000: return false
+	if not gn_wheel(x: 0,y: 0,pixels: true,scale_bits: 1,edit dst: w.as_mut_slice()) or w[2]!=16: return false
+	return gn_wheel(x: 0,y: 0,pixels: true,scale_bits: 0x8000000000000000,edit dst: w.as_mut_slice()) and w[2]==0x8000000000000000

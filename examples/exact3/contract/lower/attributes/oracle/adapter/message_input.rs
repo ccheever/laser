@@ -5,7 +5,8 @@ fn pair(pool: &mut String, text: &str) -> [u32; 2] {
     pool.push_str(text);
     [at.try_into().unwrap(), text.len().try_into().unwrap()]
 }
-pub fn pack(args: &[Expr], params: &[(String, Ty)], types: &[Option<Ty>]) -> (Vec<u32>, String) {
+pub fn pack(args: &[Expr], params: &[(String, Ty)], infer: impl Fn(&Expr) -> Option<Ty>) -> (Vec<u32>, Vec<u32>, String) {
+    let mut facts=Vec::new();
     let mut pool = String::new();
     let count = args.len().max(params.len());
     let mut p = vec![0; 2 + 11 * count];
@@ -38,11 +39,14 @@ pub fn pack(args: &[Expr], params: &[(String, Ty)], types: &[Option<Ty>]) -> (Ve
             p[j + 5..j + 7].copy_from_slice(&pair(&mut pool, n));
             p[j + 7..j + 9].copy_from_slice(&pair(&mut pool, &display(t, true)));
         }
-        if let Some(Some(t)) = types.get(i) {
-            p[j + 9..j + 11].copy_from_slice(&pair(&mut pool, &display(t, true)));
-        }
     }
-    (p, pool)
+    for arg in args {
+        facts.extend(match infer(arg) {
+            Some(ty) => pair(&mut pool, &display(&ty, true)),
+            None => [u32::MAX,0],
+        });
+    }
+    (p, facts, pool)
 }
 
 // The contract-types algebra oracle supplies the type projection below.

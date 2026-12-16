@@ -149,7 +149,7 @@ pub struct NotificationCenterCore {
     channel_view: Option<ChannelConfig>,
     delivered: Table,
     subscription: Table,
-    actions: store::Actions,
+    actions: Stream,
     wakes: Stream,
 }
 impl Default for NotificationCenterCore {
@@ -259,37 +259,31 @@ impl NotificationCenterCore {
         event: NotificationActionEvent,
     ) -> Result<(), NotificationError> {
         check(0, self.destroyed, "", "", 0, 0, false)?;
-        self.actions.push(&action_bytes(&event));
+        self.actions.push(
+            false,
+            &event.notification_id,
+            &event.action_id,
+            event.foreground,
+            event.navigate.as_deref(),
+            &json_bytes(&event.data),
+        );
         Ok(())
     }
     pub fn receive_remote_push(&mut self, p: RemotePushPayload) -> Result<bool, NotificationError> {
         check(0, self.destroyed, "", "", 0, 0, false)?;
         let route = k::nt_transition(1, p.content_available, false).unwrap();
         if route == 1 {
-            let keys = bytes(|d| k::nt_layout(1, d).unwrap());
-            let data = [
-                Json::from(p.id),
-                Json::from(p.content_available),
-                Json::from(p.title),
-                Json::from(p.navigate),
-                p.data,
-            ];
-            self.wakes.push(Json::Object(
-                store::fields(&keys)
-                    .map(|s| std::str::from_utf8(s).unwrap().to_string())
-                    .zip(data)
-                    .collect(),
-            ));
+            self.wakes.push_wake(p);
         } else {
             self.delivered.edit(0, p.id.as_bytes(), &[]);
         }
         Ok(route == 1)
     }
     pub fn drain_actions(&mut self) -> Vec<Json> {
-        self.actions.drain()
+        self.actions.drain_actions()
     }
     pub fn drain_silent_wakes(&mut self) -> Vec<Json> {
-        self.wakes.drain()
+        self.wakes.drain_wakes()
     }
     pub fn destroy(&mut self) {
         let mask = k::nt_transition(3, false, false).unwrap();

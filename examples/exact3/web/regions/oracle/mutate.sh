@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -eu
 cd "$(dirname "$0")/.."
+export REGIONS_PEERS="$PWD/.."
 export WEB_TYPES="$PWD/../types.lsrk"
 mkdir -p "$CARGO_TARGET_DIR"
 TMPDIR=$(mktemp -d "$CARGO_TARGET_DIR/mutations.XXXXXXXX")
