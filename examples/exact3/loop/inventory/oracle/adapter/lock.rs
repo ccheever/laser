@@ -14,9 +14,20 @@ pub(crate) fn graph(text: &str) -> Option<Graph> {
     let mut rows = vec![0; len];
     let mut bytes = vec![0; len];
     let mut events = vec![0; (len + 2).saturating_mul(16).min(u32::MAX as usize)];
-    let n = lo_inventory_graph(text.as_bytes(), &mut events, &mut bytes, &mut keys, &mut rows).unwrap();
+    let n = lo_inventory_graph(
+        text.as_bytes(),
+        &mut events,
+        &mut bytes,
+        &mut keys,
+        &mut rows,
+    )
+    .unwrap();
     assert_ne!(n, -2, "short graph storage");
-    Some(Graph { rows, keys, n: n.try_into().ok()? })
+    Some(Graph {
+        rows,
+        keys,
+        n: n.try_into().ok()?,
+    })
 }
 
 pub(crate) fn projection(text: &str, names: &BTreeSet<&str>) -> Option<String> {

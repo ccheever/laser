@@ -5,18 +5,18 @@
   "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "harvest": "cargo test --locked --offline -p exact-loop --lib inventory_vectors -- --exact",
-  "vectors": 118,
+  "vectors": 124,
   "test": "laser test replay.lsrk --json",
-  "passed_per_arm": 118,
+  "passed_per_arm": 128,
   "native": {
     "command": "laser build inventory.lsrk --release --lean --emit-abi abi --static-lib libinventory.a --json",
-    "approved": 852,
-    "residual": 658
+    "approved": 990,
+    "residual": 803
   },
   "wasm32": {
     "command": "laser build inventory.lsrk --release --lean --target=wasm32 -o inventory.wasm --json",
-    "approved": 852,
-    "residual": 658
+    "approved": 990,
+    "residual": 803
   },
   "path_comparisons": 1000000,
   "refused": [

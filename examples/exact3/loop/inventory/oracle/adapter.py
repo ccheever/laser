@@ -19,6 +19,9 @@ def install(base,stage):
     bindings=(stage/'abi/inventory.rs').read_text()
     (src/'inventory.rs').write_text(bindings)
     shutil.copy('oracle/adapter/lock.rs',src)
+    path=src/'lockfiles.rs'
+    body=path.read_text()
+    path.write_text(body[:body.index('pub(crate) fn check_runs')]+P('oracle/adapter/lockfiles.rs').read_text()+body[body.index('fn command('):])
     replace(lib,'under','inventory::lo_inventory_under(path.as_bytes(),directory.as_bytes()).unwrap()')
     replace(lib,'validate_path','''if inventory::lo_inventory_validate(path.as_bytes()).unwrap() { Ok(()) }
     else { Err(format!("path {path:?} must be a nonempty repository-relative path")) }''')

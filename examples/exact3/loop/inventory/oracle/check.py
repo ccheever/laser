@@ -58,6 +58,9 @@ def tests(rows):
             yield f'\tif lo_inventory_under(path:p,directory:{literal(d)})!={str(a).lower()}: return false'
             yield f'\tif lo_inventory_validate(p)!={str(b).lower()}: return false'
             yield f'\treturn lo_inventory_input(p)=={str(c).lower()}'
+        elif kind=='locks':
+            listing,reps,result=args
+            yield f'\treturn lo_inventory_replay_locks(list:{literal(listing)},count:{result["locks_found"]},attempts:{result["cargo_checks"]},failures:{len(result["failures"])},reps:{reps},scenario:0,reason:b"",command:b"",fix:b"")'
         elif kind=='lock':
             text,name,answer=args
             yield f'\treturn lo_inventory_expect_graph(s:{literal(text)},name:{literal(name)},answer:{literal(answer or "")},valid:{str(answer is not None).lower()})'
@@ -79,7 +82,11 @@ parts=['fields','number','text','reader']
 imports=re.findall('^from "(?:text|reader).lsrk" import (.*)$',source,re.M)
 source='from "base.lsrk" import '+', '.join(imports)+'\n'+re.sub('^from "(?:text|reader).lsrk" import .*$','',source,flags=re.M)
 (stage/'inventory.lsrk').write_text(source)
-suite=P('oracle/graph.lsrk').read_text()+'\n'.join(tests(rows))+'\n'
+suite=P('oracle/graph.lsrk').read_text()+P('oracle/locks.lsrk').read_text()+'\n'.join(tests(rows))+'\n'
+if mode=='fault':
+    import fault
+    rows,source,custom=fault.select(rows,source)
+    if custom is not None: suite=custom+'\n'+'\n'.join(tests(rows))+'\n'
 def exercise(body,reject=False):
     (stage/'replay.lsrk').write_text(body+'\n'+suite)
     result=json.loads(run([laser,'test','replay.lsrk','--json'],stage,reject))

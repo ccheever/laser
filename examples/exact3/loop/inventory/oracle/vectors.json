@@ -880,5 +880,87 @@
     "version=3\npackage=[{name='x',version='0',dependencies=['z','a','a']},{name='z',version='1',dependencies=['x']},{name='a',version='0'}]",
     "x",
     "[(\"a 0\", {}), (\"x 0\", {\"a 0\", \"z 1\"}), (\"z 1\", {\"x 0\"})]"
+  ],
+  [
+    "lock",
+    "version=4\npackage=[{name='x',version=0}]",
+    "x",
+    null
+  ],
+  [
+    "lock",
+    "version=4\npackage=[{name='x',version='0'}]",
+    "x",
+    "[(\"x 0\", {})]"
+  ],
+  [
+    "locks",
+    "p0/Cargo.lock\u0000",
+    1,
+    {
+      "cargo_checks": 1,
+      "failures": [],
+      "locks": [
+        "p0/Cargo.lock"
+      ],
+      "locks_found": 1,
+      "passed": true
+    }
+  ],
+  [
+    "locks",
+    "p0/Cargo.lock\u0000",
+    2,
+    {
+      "cargo_checks": 2,
+      "failures": [],
+      "locks": [
+        "p0/Cargo.lock"
+      ],
+      "locks_found": 1,
+      "passed": true
+    }
+  ],
+  [
+    "locks",
+    "p0/Cargo.lock\u0000p1/Cargo.lock\u0000p2/Cargo.lock\u0000p3/Cargo.lock\u0000p4/Cargo.lock\u0000p5/Cargo.lock\u0000p6/Cargo.lock\u0000p7/Cargo.lock\u0000",
+    1,
+    {
+      "cargo_checks": 8,
+      "failures": [],
+      "locks": [
+        "p0/Cargo.lock",
+        "p1/Cargo.lock",
+        "p2/Cargo.lock",
+        "p3/Cargo.lock",
+        "p4/Cargo.lock",
+        "p5/Cargo.lock",
+        "p6/Cargo.lock",
+        "p7/Cargo.lock"
+      ],
+      "locks_found": 8,
+      "passed": true
+    }
+  ],
+  [
+    "locks",
+    "p0/Cargo.lock\u0000p1/Cargo.lock\u0000p2/Cargo.lock\u0000p3/Cargo.lock\u0000p4/Cargo.lock\u0000p5/Cargo.lock\u0000p6/Cargo.lock\u0000p7/Cargo.lock\u0000",
+    2,
+    {
+      "cargo_checks": 16,
+      "failures": [],
+      "locks": [
+        "p0/Cargo.lock",
+        "p1/Cargo.lock",
+        "p2/Cargo.lock",
+        "p3/Cargo.lock",
+        "p4/Cargo.lock",
+        "p5/Cargo.lock",
+        "p6/Cargo.lock",
+        "p7/Cargo.lock"
+      ],
+      "locks_found": 8,
+      "passed": true
+    }
   ]
 ]

@@ -51,5 +51,26 @@ fn inventory_vectors() {
         "version=3\npackage=[{name='x',version='0',dependencies=['z','a','a']},{name='z',version='1',dependencies=['x']},{name='a',version='0'}]"] {
         query(s,"x");
     }
+    query("version=4\npackage=[{name='x',version=0}]","x");
+    query("version=4\npackage=[{name='x',version='0'}]","x");
+    for n in [1,8] {
+        let root=tempfile::tempdir().unwrap();
+        let git=crate::test_environment::command_in("git",root.path()).args(["init","-q"]).status().unwrap();
+        assert!(git.success());
+        let mut listing=String::new();
+        for i in 0..n {
+            let path=root.path().join(format!("p{i}"));
+            std::fs::create_dir_all(path.join("src")).unwrap();
+            std::fs::write(path.join("src/lib.rs"),"").unwrap();
+            let manifest=format!("[workspace]\n[package]\nname='p{i}'\nversion='0.1.0'\nedition='2021'\n");
+            std::fs::write(path.join("Cargo.toml"),manifest).unwrap();
+            assert!(crate::test_environment::command_in("cargo",&path).args(["generate-lockfile","--offline"]).status().unwrap().success());
+            listing.push_str(&format!("p{i}/Cargo.lock\0"));
+        }
+        for reps in [1,2] {
+            let report=crate::lockfiles::check_runs(root.path(),reps).unwrap();
+            cases.push(json!(["locks",listing,reps,report]));
+        }
+    }
     std::fs::write(std::env::var("LO_VECTORS").unwrap(),serde_json::to_string_pretty(&cases).unwrap()).unwrap();
 }

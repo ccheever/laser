@@ -14,3 +14,12 @@ an immutable graph and starts with fresh seen bits. This costs linear
 space and potentially quadratic comparisons. Publication waits for a
 complete projection. The pinned Rust character table generator supplies
 the Unicode debug-escape ranges. First comparison covered 31 lock vectors.
+
+K now issues Git, stat, read, Cargo and canonicalization requests and
+compares before and after images. One- and eight-lock fixtures each
+ran at one and two attempts per lock. Injected completions exercise
+an unexpected rewrite, spawn error, stderr replacement, quote escaping,
+Git failure, read failure, stale completion and cancellation. The current
+append-only slab keeps old lock images until job release. Peak memory
+can exceed Rust's one-image-at-a-time algorithm. Rust still constructs
+the serde_json result object from K fields.
