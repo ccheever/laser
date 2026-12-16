@@ -258,3 +258,13 @@ handler slots were traps. The full oracle links the real crate and
 checks this file independently. The unmodified fixture test exercises
 all actual dispatch paths. Process failures before parsing (panic,
 output error and bad argv) still belong to the process group.
+
+After correcting Boolean defaults, 492 cases passed on all three arms,
+including 44 fixture commands and 85 malformed schema cases. The
+native Lean count was 3,826 approved and 2,177 residual. The Wasm
+test image has additional probe exports. It gave 3,842 approved and
+2,179 residual, with 1,826 calls. This run is in k-only.json.
+The larger residual count covers additional code and changed readers.
+The original error log was truncated by the lead runner. A direct
+rerun of the same generated test file captured all five failing names
+before the fix (scratch/results.json).
