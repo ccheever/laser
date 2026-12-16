@@ -43,4 +43,16 @@ def trace():
     source=(OUT/'connected.rs').read_text()
     changed=re.sub(r'^pub fn (lc_\w+)\(.*\{$',mark,source,flags=re.M)
     assert changed!=source
+    # Test replacement of the actual process and cluster-key answers after
+    # the K call, preserving the trace even when a caller drops an answer.
+    for symbol,change in {
+        'lc_main_run':"dst[0]=b'!';",
+        'lc_run':'state[3]=10;',
+        'lc_main_status':'out_ret=77;',
+        'lc_shape_key':'out_ret=0;',
+    }.items():
+        i=changed.index('pub fn '+symbol+'(')
+        j=changed.index('    Ok(out_ret)',i)
+        assert j<changed.index('\n}',i)
+        changed=changed[:j]+f'    if std::env::var("LC_LEDGER_REPLACE").as_deref()==Ok("{symbol}") {{ {change} }}\n'+changed[j:]
     put(OUT/'observed.rs',changed.encode())
