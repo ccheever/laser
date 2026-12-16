@@ -1,0 +1,3 @@
+// The section growth case invokes parse directly on each entire file.
+pub fn cli_repro_growth(src: Slice[u8]) -> u32:
+	return cs_parse(src)
