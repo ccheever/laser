@@ -246,12 +246,8 @@ fn payloads_stay_private_and_have_one_immutable_binding() {
             "owner Queue:\n  e:Event=Event.Quit\n  fn get() -> i32:\n    return 1\nsum Event:",
             "owner state",
         ),
-        ("Send(raw:i32)", "Send(raw:i64)", "Variant(field: i32)"),
-        (
-            "Send(raw:i32)",
-            "Send(raw:i32,y:i32)",
-            "Variant(field: i32)",
-        ),
+        ("Send(raw:i32)", "Send(raw:f64)", "fixed-width integer or bool"),
+        ("Send(raw:i32)", "Send(raw:i32,raw:i32)", "distinct named"),
         (
             "Event.Send(raw): return raw",
             "Event.Send: return 2",

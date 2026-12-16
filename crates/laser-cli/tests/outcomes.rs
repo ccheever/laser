@@ -5,6 +5,8 @@ use std::{fs, path::PathBuf, process::Command};
 mod port_code;
 #[path = "outcomes/branch_facts.rs"]
 mod branch_facts;
+#[path = "outcomes/choices.rs"]
+mod choices;
 #[path = "outcomes/edits.rs"]
 mod edits;
 #[path = "outcomes/answers.rs"]

@@ -32,17 +32,19 @@ impl FnElab<'_, '_> {
             _ => unreachable!(),
         };
         let owned = self.elab.type_defs().ownership(ty) != OwnershipKind::Copy;
-        if self.elab.k_imports
-            && let Ty::Record(record) = ty
+        // @ref LLP 0043.035.001#evaluation — grouped K variants require
+        // all labels, even in declaration order. Capture in written order.
+        let grouped = variant.is_some() && expected.len() > 1;
+        let reordered_record = matches!(ty, Ty::Record(_))
             && !args.is_empty()
             && args.iter().all(|a| a.label.is_some())
             && (args.len() != expected.len()
                 || args
                     .iter()
                     .zip(&expected)
-                    .any(|(arg, (name, _))| arg.label.as_ref() != Some(name)))
-        {
-            return self.labelled_record(record, args, span, &expected, out);
+                    .any(|(arg, (name, _))| arg.label.as_ref() != Some(name)));
+        if self.elab.k_imports && (grouped || reordered_record) {
+            return self.labelled_constructor(ty, variant, args, span, &expected, out);
         }
         if args.len() != expected.len() {
             self.elab.err(
@@ -113,26 +115,46 @@ impl FnElab<'_, '_> {
 
     // @ref LLP 0043.027.001#source-evaluation — sort values, never
     // initializers. A later edit or earlier trap must remain observable.
-    fn labelled_record(
+    fn labelled_constructor(
         &mut self,
-        record: RecordId,
+        ty: Ty,
+        variant: Option<u32>,
         args: &[CallArg],
         span: Span,
         expected: &[(String, Ty)],
         out: &mut Vec<IrStmt>,
     ) -> PureExpr {
-        let invalid = PureExpr::Hole {
-            expected: Ty::Record(record),
-            span,
-        };
+        let invalid = PureExpr::Hole { expected: ty, span };
         let mut slots: BTreeMap<_, _> = expected
             .iter()
             .enumerate()
             .map(|(i, (name, _))| (name.as_str(), i))
             .collect();
+        if slots.len() != expected.len() {
+            self.elab.err(
+                "LSR0109",
+                span,
+                "duplicate field in constructor declaration",
+                None,
+            );
+            return invalid;
+        }
         let mut order = Vec::with_capacity(args.len());
         for arg in args {
-            let name = arg.label.as_deref().expect("fully labelled record");
+            if variant.is_some() && arg.mode.is_some() {
+                self.elab
+                    .err("LSR0105", arg.span, "pass the payload by value", None);
+                return invalid;
+            }
+            let Some(name) = arg.label.as_deref() else {
+                self.elab.err(
+                    "LSR0109",
+                    arg.span,
+                    "label every field of this variant",
+                    None,
+                );
+                return invalid;
+            };
             let Some(index) = slots.remove(name) else {
                 let reason = if expected.iter().any(|(n, _)| n == name) {
                     "duplicate"
@@ -163,7 +185,7 @@ impl FnElab<'_, '_> {
         }
         let defs = self.elab.type_defs();
         if args.iter().any(|arg| arg.mode.is_some())
-            || defs.ownership(Ty::Record(record)) != OwnershipKind::Copy
+            || defs.ownership(ty) != OwnershipKind::Copy
             || expected.iter().any(|(_, ty)| {
                 ty.privilege() != Privilege::FirstClass
                     || defs.ownership(*ty) != OwnershipKind::Copy
@@ -182,15 +204,34 @@ impl FnElab<'_, '_> {
             let (name, ty) = &expected[slot];
             let expr = self.lower_expr_to_pure(&arg.value, Some(*ty), out);
             let checked = self.check_type_at(expr, *ty, || format!("field `{name}`"));
-            fields[slot] = Some(self.capture_bound(checked, out));
+            // A literal cannot observe a later edit or trap. Keep all other
+            // captures in source order, even for in-order labels.
+            fields[slot] = Some(match checked {
+                PureExpr::Int(..) | PureExpr::Byte(..) | PureExpr::Bool(..)
+                    if variant.is_some() =>
+                {
+                    checked
+                }
+                _ => self.capture_bound(checked, out),
+            });
         }
-        PureExpr::RecordLit {
-            record,
-            fields: fields
-                .into_iter()
-                .map(|f| f.expect("complete labels"))
-                .collect(),
-            span,
+        let fields = fields
+            .into_iter()
+            .map(|f| f.expect("complete labels"))
+            .collect();
+        match (ty, variant) {
+            (Ty::Record(record), None) => PureExpr::RecordLit {
+                record,
+                fields,
+                span,
+            },
+            (Ty::Sum(sum), Some(variant)) => PureExpr::SumLit {
+                sum,
+                variant,
+                fields,
+                span,
+            },
+            _ => unreachable!(),
         }
     }
 

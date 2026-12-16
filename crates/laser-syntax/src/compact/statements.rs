@@ -47,11 +47,21 @@ impl<'a> Emitter<'a> {
         Ok(true)
     }
 
-    pub(super) fn arm(&mut self, t: &[&str]) -> Result<bool> {
+    pub(super) fn arm(
+        &mut self,
+        t: &[&str],
+        choices: &super::choices::Choices<'_>,
+    ) -> Result<bool> {
         let (ty, variant, fields, body) = match t {
-            [ty, ".", variant, ":", body @ ..] => (ty, variant, String::new(), body),
-            [ty, ".", variant, "(", id, ")", ":", body @ ..] if name(id) && *id != "_" => {
-                (ty, variant, format!("({id})"), body)
+            [ty, ".", variant, ":", body @ ..] => {
+                (ty, variant, choices.pattern(ty, variant, None)?, body)
+            }
+            [ty, ".", variant, "(", ..] => {
+                let end = 3 + close(&t[3..])?;
+                let [":", body @ ..] = &t[end + 1..] else {
+                    return Err("expected ':' after a match pattern".into());
+                };
+                (ty, variant, choices.pattern(ty, variant, Some(&t[4..end]))?, body)
             }
             _ => {
                 return Err(

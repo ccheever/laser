@@ -462,7 +462,7 @@ fn both(a, b: Flag) -> bool:
     for bad in [
         src.replace("    Flag.Off: return false", "    _: return false"),
         src.replace("    Flag.On:", "    Flag.On"),
-        src.replace("  On", "  On(value: u64)"),
+        src.replace("  On", "  On(value: usize)"),
         src.replace("      match b:", "        match b:"),
     ] {
         assert!(lower(&bad).is_err(), "{bad}");

@@ -221,8 +221,14 @@ fn expand_labels(t: &mut Vec<&str>) {
 /// the edit, just as owner methods and fixed loans already do.
 pub(super) fn prepare_calls(rows: &mut [super::Line<'_>]) -> Result<()> {
     let signature = |t: &[&str]| matches!(t, ["fn", ..] | ["pub", "fn", ..]);
-    for row in rows.iter_mut().filter(|r| !signature(&r.tokens)) {
-        expand_labels(&mut row.tokens);
+    let mut declaration = false;
+    for row in rows.iter_mut() {
+        if row.depth == 0 {
+            declaration = matches!(row.tokens.as_slice(), ["sum", ..] | ["pub", "sum", ..]);
+        }
+        if !declaration && !signature(&row.tokens) {
+            expand_labels(&mut row.tokens);
+        }
     }
     let mut edits = std::collections::BTreeMap::new();
     for row in rows.iter().filter(|r| r.depth == 0) {

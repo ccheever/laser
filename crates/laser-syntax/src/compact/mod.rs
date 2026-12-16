@@ -3,6 +3,7 @@
 //! @ref LLP 0011.000#2-locked-canonical-beam-grammar-ll1-lossless-cst — preserve the contract boundary
 mod assembly;
 pub use assembly::{AsmVariant, Instruction as AsmInstruction, Operand as AsmOperand};
+mod choices;
 mod expressions;
 mod host;
 pub use host::{HostOperation, has_host, lower_host};
@@ -304,10 +305,11 @@ fn lower_lines<'s>(input: impl IntoIterator<Item = Line<'s>>, mut out: String, m
     let mut header = false;
     let mut public_fields = None;
     let mut record = false;
-    let mut sum = false;
+    let mut sum = None;
     let mut arm_depths = Vec::new();
     let mut extra_guards = Vec::new();
     let rows: Vec<_> = input.into_iter().filter(|row| !row.tokens.is_empty()).collect();
+    let choices = choices::Choices::collect(&rows)?;
     for (index, row) in rows.iter().enumerate() {
         map.finish_row(out.len());
         let t = row.tokens.as_slice();
@@ -320,7 +322,7 @@ fn lower_lines<'s>(input: impl IntoIterator<Item = Line<'s>>, mut out: String, m
         }
         // @ref LLP 0041#invariants-on-dynamic-loops — only a consecutive
         // prefix belongs to a loop. Never emit a clause as a call.
-        if t[0] == "invariant" && !record && !sum && loop_clauses != Some(n) {
+        if t[0] == "invariant" && !record && sum.is_none() && loop_clauses != Some(n) {
             return Err(fail("place invariants at the start of a loop body"));
         }
         if t[0] != "invariant" {
@@ -359,7 +361,7 @@ fn lower_lines<'s>(input: impl IntoIterator<Item = Line<'s>>, mut out: String, m
             }
             record = false;
             public_fields = None;
-            sum = false;
+            sum = None;
             // @ref LLP 0035.001#closed-outcomes — reuse Beam's nominal
             // sum and its exhaustiveness check. Declaration order assigns tags.
             if let ["sum", id, ":"] = t.strip_prefix(&["pub"]).unwrap_or(t) {
@@ -370,7 +372,7 @@ fn lower_lines<'s>(input: impl IntoIterator<Item = Line<'s>>, mut out: String, m
                     out.push_str("pub ");
                 }
                 out.push_str(&format!("sum {id} {{\n"));
-                sum = true;
+                sum = Some(*id);
                 pending = true;
                 continue;
             }
@@ -416,22 +418,10 @@ fn lower_lines<'s>(input: impl IntoIterator<Item = Line<'s>>, mut out: String, m
             header = true;
             continue;
         }
-        if sum {
-            // @ref LLP 0043.012.000#unsigned-values — forward the exact
-            // declared width and sign through the existing private sum path.
-            let (variant, fields) = match t {
-                [variant] => (variant, String::new()),
-                [variant, "(", field, ":", ty @ ("i32" | "u32"), ")"]
-                    if expressions::name(field) && *field != "_" =>
-                {
-                    (variant, format!("({field}: {ty})"))
-                }
-                _ => return Err(fail("expected a variant name, Variant(field: i32) or Variant(field: u32)")),
-            };
-            if !expressions::name(variant) || *variant == "_" {
-                return Err(fail("expected a variant name"));
-            }
-            out.push_str(&format!("{variant}{fields}\n"));
+        if let Some(id) = sum {
+            let variant = choices.variant(id, t[0]).map_err(|s| fail(&s))?;
+            out.push_str(&variant);
+            out.push('\n');
             continue;
         }
         if record {
@@ -475,7 +465,7 @@ fn lower_lines<'s>(input: impl IntoIterator<Item = Line<'s>>, mut out: String, m
         }
         let mut emit = Emitter::new(&mut out, row.number, extra_guards.len());
         pending = if arm_depths.last() == Some(&n) {
-            emit.arm(t).map_err(|s| fail(&s))?
+            emit.arm(t, &choices).map_err(|s| fail(&s))?
         } else if t[0] == "match" {
             arm_depths.push(n + 1);
             emit.match_header(t).map_err(|s| fail(&s))?
