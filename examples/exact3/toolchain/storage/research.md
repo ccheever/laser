@@ -183,3 +183,29 @@ changes in 114 trials. The second equivalent change tests a zero
 quoted-string length. See mutation-survivors.tsv and oracle/sweep.json
 for the two rationales and the list of retained samples. Sampling six
 sites per file does not establish exhaustive branch coverage.
+
+## Repository gate after adoption
+
+The combined gate printed `caps tests: spawnSync .../node ETIMEDOUT`,
+`issues: spawnSync .../node ETIMEDOUT`, and
+`LLP references and metadata: spawnSync python3 ETIMEDOUT`, then
+`Gate exceeded its 60-second budget.` and
+`4 check(s) failed in 60.29s.` All four commands ran again serially
+under the documented timeout fallback. The seven budget categories
+were within cap, 22/22 cap tests passed, issue format passed and
+ref-check reported 337 LLP documents, 2,371 references in 66,351
+files, zero errors and zero unchecked.
+
+## Reproducibility
+
+A clean `./check.sh build` with RUST_TREE pointing to an absent path
+in scratch and a new target directory verified 1,774 sites with 999
+residual checks. Both xtc.rs and libstorage.a were byte-identical to
+the files used with the oracle. The parent inventory check validated
+46 of 46 declarations and assigned 1,694 physical lines to storage.
+All Rust test bodies and the CLI diagnostic fixture are unchanged.
+
+A later retry of npm run check passed the budgets, tests and issue
+format but again printed `LLP references and metadata: spawnSync
+python3 ETIMEDOUT` and `Gate exceeded its 60-second budget.` It
+reported two checks failed in 60.00 s. The limit was unchanged.

@@ -7,8 +7,8 @@ adapted Cargo results separately.
 K owns Unix confined opens, bounded reads, acquisition
 of cache locks, identity checks, scheme recognition and cache comparison
 primitives. The record declarations are imported from ../types.lsrk.
-The Rust driver performs individual host calls. It retains a descriptor
-pair of cells, the OS metadata value required by the Rust interface and a byte
+The Rust driver performs individual host calls. It retains two descriptor
+cells, the OS metadata value required by the Rust interface and a byte
 loan. Never dereference a directory input in place of a held parent.
 
 ## Storage step
@@ -341,7 +341,8 @@ controls exercise each binding independently and the all-skipped
 control suppresses all 33. The test audit reports uncalled entries
 explicitly. The separate answers probe checks early returns and changed
 answers on fourteen native calls, including the five Windows calls.
-Each must fail the corresponding assertion. The known CLI fixture failure with matching messages in both legs is
+Each must fail the corresponding assertion. The known CLI fixture
+failure with matching messages in both legs is
 recorded as a blocker. The differential can pass while the integrated
 suites are unqualified. See rungs.3.qualified in evidence.json.
 
