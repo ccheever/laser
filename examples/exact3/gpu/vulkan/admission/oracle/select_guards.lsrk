@@ -26,3 +26,20 @@ pub fn test_admission_optional_stage_and_locations() -> bool:
 	q[35]=1
 	q[39]=2
 	return gv_admission_locations(a: q.as_slice(), start: 30, vertex: 10)==0
+
+pub fn test_gv_admission_name_parts() -> bool:
+	facets fuel
+	var q: FixedArray[u64,7]=fixed_new()
+	if gv_admission_name(edit q: q.as_mut_slice().take_mut(2))!=3: return false
+	if gv_admission_name(edit q: q.as_mut_slice().take_mut(6))!=3: return false
+	q[0]=4294967296
+	q[2]=1
+	q[3]=1
+	q[4]=1
+	q[5]=2
+	q[6]=2
+	if gv_admission_name(edit q: q.as_mut_slice())!=2: return false
+	q[1]=q[0]
+	if gv_admission_name(edit q: q.as_mut_slice())!=1: return false
+	q[6]=3
+	return gv_admission_name(edit q: q.as_mut_slice())==2

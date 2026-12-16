@@ -47,3 +47,9 @@ fragment_ends	if i>=s.len or s[i]!=44: break	if i>s.len or s[i]!=44: break
 fragment_ends	i>=s.len or s[i]!=44: break	i>=s.len and s[i]!=44: break
 input_order	not ph_valid(durable)	false
 input_order	base_validate(target)!=as_u64(target.len)	false
+upper_clamp:ph_stage	s[2]>64: s[2]=64	s[2]>65: s[2]=65
+mime_bracket:ph_mime	c<=90: c+=32	c<=91: c+=32
+chunk_offsets:ph_trim_part	span[1]==0	span[1]!=0
+uri_parts:ph_uri_part	dst[n-1]==48	dst[n-1]!=48
+mime_encoding:ph_mime	as_u32(part)==4294967295	false
+mime_exact:ph_mime	if n>dst.len: return as_u64(5)<<32	if n>=dst.len: return as_u64(5)<<32

@@ -1,6 +1,6 @@
 ## Provider ownership
 
-The pinned ICU4X data is immutable. A one-time export traverses the baked providers and records field types and raw values. The serializer in oracle/fields.rs records integers, option discriminants, byte spans and sequence counts in declaration order. The offline K program in layout.lsrk reads the envelope. It builds sorted locale and attribute pools in a sizing pass, then writes marker metadata and typed values in traversal order with duplicates. It uses jp_inner for the two fallback markers. Python verifies raw digests and quotes K byte literals. Both generated K files are committed. The full check repeats the export into scratch and compares the files byte for byte. The library build uses only committed data. Traversal by the Rust serializer keeps src/lib.rs partial.
+The pinned ICU4X data is immutable. A one-time export traverses the baked providers and records field types and raw values. The K owner in provider.lsrk chooses the 91 base and 12 collation marker visits, requires the expected IDs and row counts, checks repeated checksums and stores typed fields and complete rows in growing arenas. Rust binds 101 foreign marker types and calls the ICU4X iter_ids, load and Serialize methods. Its forwarding trait neither stores the records nor emits encoded bytes. The exporter no longer imports the Exact3 packer, replaces its BlobBuilder or asks Postcard to build the envelope. K constructs both streams. The saved SHA-256 values come from the old Rust export. The offline K program in layout.lsrk reads the envelope. It builds sorted locale and attribute pools in a sizing pass, then writes marker metadata and typed values in traversal order with duplicates. It uses jp_inner for the two fallback markers. Python verifies raw digests and quotes K byte literals. Both generated K files are committed. The full check repeats the export into scratch and compares the files byte for byte. The library build uses only committed data.
 
 K selects the markers, expands the locale closure, interns each surviving record by hash and full byte comparison, assigns IDs in first surviving order, encodes the fields and writes the outer EXICU02 catalogue. K scans markers by hash bytes and heap-sorts selected rows by locale and attribute IDs. The pinned data has 34,929 base and 285 collation rows. The assumption that typed equality and serialized equality coincide is checked by the complete output comparisons for these dictionaries. User-defined provider types are outside the Rust interface.
 
@@ -32,7 +32,27 @@ Across 13 public traces the check rejected 26 early returns, observed 39 changed
 
 The full check from a Git archive took 401 seconds with a previously populated Cargo target. The earlier cold run of this crate took 1,094 seconds before the final test and generator additions. Each check compiles isolated changed functions and their callers together and requires the designated failing witnesses. Private K inputs and logs for the separate kmutate sweeps are identified in mutation-pins.tsv. The timings apply to this shared Linux machine. We could not repeat the Darwin load.
 
-## Measurements
+## Provider transfer on 3214567e
+
+The new exporter matched all 3,406,772 base and 1,404,001 collation bytes, the seven layout buffers, and both generated files. One additional test verifies the marker schedule, typed callback bytes, short allocations, checksum disagreement and invalid transitions on all three arms. Replacing the option callback tag failed that test. The first sampled sweep missed two short writes and an overwritten initializer. Bounded scratch and a one-byte owner exposed the writes. The final sweep refused 39 of 40 faults. The lone equivalent assignment is documented in mutation-survivors.tsv. The earlier seven files keep their historical compiler pins. No test feeds a newly invented ICU type into the fixed data provider.
+
+The full Linux run took 316 seconds after the 578-second cold control. The visitor had 29 Lean approvals and 7 residual checks. The layout build had 341 and 278. The two runtime builds each had 573 and 561 after refreshing vendor/intl. All 147 cases, six Wasm assets, 226 native comparisons, 12,003,048 generated comparisons, three pack and 170 Ibex tests passed. One upstream ignore remained. All 26 bypasses, 39 altered answers and 26 stock substitutions were detected.
+
+## Measurements after the ownership changes
+
+The seven alternating release pairs from `./check.sh bench` on Linux x86-64 gave a median of 9,780,728 ns for Rust and 1,060,081 ns for K. The combined process peak in wait4 was 74,452 KiB. This may include launcher memory and cannot attribute peak usage to either side. Shared load varied between samples. Times below are in nanoseconds, Rust then K.
+
+~~~text
+12385839,1304768
+10572917,1060081
+9740439,979931
+9646989,5833014
+9780728,775633
+8045234,6112624
+10064785,635614
+~~~
+
+## Earlier measurements
 
 Seven alternating optimized pairs from `./check.sh bench` on a shared host. Median Rust time was 9,456,406 ns and median K time was 1,838,290 ns. The process checks agreement. A direct run under GNU time peaked at 14,884 KiB for the combined binary. The wait4 value below can include the launcher before exec. Neither separates the two implementations.
 

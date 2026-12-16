@@ -1,0 +1,2 @@
+pub fn pass(edit a: Arena[u32]) -> bool:
+	return a.push(1)

@@ -1,0 +1,9 @@
+{
+  "seeded": 40,
+  "refused": 33,
+  "table_hash": "bc9004ddad119fd136a5bdadd083d8c960991fa52a732f647b99fa118c1eca2f",
+  "hash": "8f8e9bd9af1cff01259dcde400dba177f2828dee3d1795a383aa36516a796d1d",
+  "command": "kmutate revisions.lsrk --root . --seed 173 --max 40 --jobs 2 --fast python3 -B oracle/fast.py revisions --run python3 -B oracle/fast.py --out oracle/mutations/revisions.tsv",
+  "exit": 1,
+  "output": "kmutate: revisions.lsrk: 191 possible faults, trying 40; unchanged copy passed in 3 s\nkmutate: revisions.lsrk: 40 seeded, 33 refused, 0 timed out, 7 SURVIVED\nkmutate: revisions.lsrk: the fast command refused 33; the whole command ran on the other 7\n  SURVIVED revisions.lsrk:9  `<` -> `<=`   while i<end:\n  SURVIVED revisions.lsrk:17  `not cli_fe_valid(s)` -> `false`   if not cli_fe_valid(s): return -2\n  SURVIVED revisions.lsrk:23  `edits>n-stop` -> `false`   if edits>n-stop: return -2\n  SURVIVED revisions.lsrk:25  `>` -> `>=`   if seen>(n-start)/2 or (n-start)%2!=0: return -2\n  SURVIVED revisions.lsrk:25  `or` -> `and`   if seen>(n-start)/2 or (n-start)%2!=0: return -2\n  SURVIVED revisions.lsrk:40  `p==stale.len` -> `false`   if p==stale.len: return -1\n  SURVIVED revisions.lsrk:47  `p==stale.len` -> `false`   if p==stale.len: return -1\n"
+}

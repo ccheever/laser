@@ -147,17 +147,17 @@
     "rejected": 16,
     "faces": 1527
   },
-  "sha256": "9c99777a361be2d604d4cbb6f66d8bfec070ff25679328f5fd7922caddbab01f",
+  "sha256": "6edb367eeaeeaa9a0fe4f0f5d0402d0700c6f439bfb20bd02e18780aab407d6e",
   "native64": {
-    "approved": 452,
+    "approved": 455,
     "residual": 428
   },
   "wasm32": {
-    "approved": 452,
+    "approved": 455,
     "residual": 428
   },
   "native_tables": 103,
-  "adapter_sha256": "8b3aabb099b7a6ce3ae141bb7603e9cf2cf250e136f51a320ce23ab795e3f08e",
+  "adapter_sha256": "1c0000a1078e8c03183684c5e9f7e441348b4c3bba4dd8c9eb7048b72ebb20dc",
   "rejected_adapter_bypass": true,
   "trait_bypasses": [
     "shape",
@@ -170,7 +170,7 @@
     "invalid_count": 145266,
     "invalid_mesh": 359581
   },
-  "three_arm_tests": 309,
+  "three_arm_tests": 317,
   "codec_tests": 213,
   "features_sha256": "4598bba2357ccc9723f78dfb963170b90f5fc8873bede568b27cc3f984b54b3e",
   "tables_sha256": "5b7f7e3b75102b89f4105a8bc47c00ae758bbc01c93fd3423cee97c4755014cf",

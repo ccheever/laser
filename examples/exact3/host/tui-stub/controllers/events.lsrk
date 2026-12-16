@@ -1,0 +1,71 @@
+from "types.lsrk" import TuiRequest
+from "surface_listener.lsrk" import TuiSurfaceListenerRow, tui_surface_listener_request
+
+// One call frame per delivery. Capture the array length before invoking
+// any callback. Reentrant registrations wait for the following delivery.
+// K owns the batch and callback cursors. The host supplies the saved
+// array length and one borrowed payload at a time.
+@export_abi
+pub fn tui_surface_event(hook,last: u32,ready: bool,count,length: u64,edit cursor: Slice[u64]) -> u32:
+	if cursor.len!=2: return 0xffffffff
+	if last==0:
+		cursor[0]=0
+		cursor[1]=0
+		if not ready or count==0: return 0
+		if hook==1: return 1
+		if hook==2: return 2
+		if hook==3: return 3
+		return 0
+	if last==1:
+		if ready: return 4
+		return 0
+	if last==2 or last==3:
+		if not ready: return 15
+		if last==2: return 5
+		return 6
+	if last==4 or last==5 or last==6:
+		if ready: return 7
+		return 14
+	if last==7 or last==12:
+		if last==12: cursor[1]+=1
+		if cursor[1]>=length: return 13
+		return 8
+	if last==8:
+		if not ready: return 12
+		let row=TuiSurfaceListenerRow(owner: 1,token: cursor[1],hook:,target: 0,generation: 0,bucket: hook,surface: 0,index: cursor[1],callback: 0)
+		let request=tui_surface_listener_request(item: row,owner: 1,start: 0,count: 1)
+		if request.op==0: return 12
+		return 9
+	if last==9:
+		if ready: return 11
+		return 10
+	if last==10: return 11
+	if last==11: return 12
+	if last==13: return 14
+	if last==14 or last==15:
+		if hook==1: return 0
+		cursor[0]+=1
+		cursor[1]=0
+		if cursor[0]>=count: return 0
+		if hook==2: return 2
+		return 3
+	return 0
+
+// Resolve an existing array or issue a create-and-attach pair. The caps
+// bucket is itself an array. A failed attachment must release both roots.
+@export_abi
+pub fn tui_surface_list(last: u32,keyed,ok: bool) -> u32:
+	if last==0: return 1
+	if last==1:
+		if keyed: return 2
+		if ok: return 0
+		return 6
+	if last==2:
+		if ok: return 0
+		return 3
+	if last==3:
+		if ok: return 4
+		return 7
+	if last==4: return 5
+	if last==5 and not ok: return 8
+	return 0

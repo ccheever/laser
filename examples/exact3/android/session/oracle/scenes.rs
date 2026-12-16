@@ -103,3 +103,43 @@ fn boundaries(chart:&[u8]) -> Vec<usize> {
     for (i,n) in counts.iter().enumerate() {assert!(*n>0,"no boundary for {}",ERRORS[i]);}
     counts
 }
+
+// Compare indices, including when a caller replaced the decoded rows.
+// f32 equality would hide a signed-zero choice or reject a selected NaN.
+fn edited_scrubs()->[usize;2] {
+    use exact_android_session::runtime_vector::HwuiHitTarget;
+    let mut stock=HwuiVectorScene::decode(&[0;6],0,0,"",false).unwrap();
+    let mut port=projected::HwuiVectorScene::decode(&[0;6],0,0,"",false).unwrap();
+    let mut state=0x40ea_5d1du32;
+    let mut sample=||{
+        state^=state<<13;
+        state^=state>>17;
+        state^=state<<5;
+        let special=[0.,-0.,f32::INFINITY,f32::NEG_INFINITY,f32::NAN,
+            f32::MIN_POSITIVE,-f32::MIN_POSITIVE,f32::from_bits(1),f32::from_bits(0x80000001),
+            f32::MAX,-f32::MAX];
+        special.get((state&31) as usize).copied().unwrap_or_else(||f32::from_bits(state))
+    };
+    let mut counts=[0;2];
+    for i in 0..1_000_000 {
+        let n=i%9;
+        let mut xs=[0.0f32;8];
+        for x in &mut xs[..n] {*x=sample();}
+        let xs=&mut xs[..n];
+        if i%2==0 {xs.sort_by(f32::total_cmp);}
+        let pointer=sample();
+        stock.hit_targets.clear();
+        for (j,&x) in xs.iter().enumerate(){
+            stock.hit_targets.push(HwuiHitTarget{x,y:0.,series_idx:0,point_idx:j.try_into().unwrap(),label:String::new()});
+        }
+        port.hit_targets.clone_from(&stock.hit_targets);
+        let want=stock.scrub_target(pointer).map_or(u32::MAX,|r|r.point_idx);
+        let borrowed=port.scrub_target(pointer).map_or(u32::MAX,|r|r.point_idx);
+        let bits:Vec<_>=xs.iter().map(|x|x.to_bits()).collect();
+        let packed=ffi::and_scrub(&bits,pointer).unwrap();
+        assert_eq!((borrowed,packed),(want,want),"scrub {i} xs={bits:?} pointer={}",pointer.to_bits());
+        let split=xs.iter().take_while(|&&x| x<pointer).count();
+        counts[usize::from(xs[split..].iter().any(|&x| x<pointer))]+=1;
+    }
+    counts
+}

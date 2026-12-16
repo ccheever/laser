@@ -1,0 +1,5 @@
+pub fn cl_elements_borrow() -> u32:
+  var ids: Arena[u32]=arena_new(0)
+  if not ids.push(42): return 0
+  let values=ids.as_slice()
+  return values[0]

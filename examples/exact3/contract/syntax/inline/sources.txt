@@ -10,10 +10,13 @@ requests.lsrk
 rename.lsrk
 actions.lsrk
 view.lsrk
+staging.lsrk
 selective.lsrk
 root.lsrk
 prepare.lsrk
 sharing.lsrk
 route_use.lsrk
 finish.lsrk
+expansion.lsrk
+frames.lsrk
 entry.lsrk

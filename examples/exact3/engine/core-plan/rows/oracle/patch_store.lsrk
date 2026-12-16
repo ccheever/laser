@@ -1,5 +1,5 @@
 
-fn cp_rows_store_trial(length: u32, r, e: Slice[u32], text: Slice[u8]) -> bool:
+fn cp_rows_store_trial(length: u64, r, e: Slice[u64], text: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	var spans: Arena[CpRowsSpan]=arena_new(0)
 	var added: Arena[CpRowsAddition]=arena_new(0)
@@ -11,8 +11,8 @@ pub fn test_cp_rows_store_patch() -> u32:
 	var spans: Arena[CpRowsSpan]=arena_new(0)
 	var added: Arena[CpRowsAddition]=arena_new(0)
 	var pool: Arena[u8]=arena_new(0)
-	var r: FixedArray[u32,3]=fixed_new()
-	var e: FixedArray[u32,4]=fixed_new()
+	var r: FixedArray[u64,3]=fixed_new()
+	var e: FixedArray[u64,4]=fixed_new()
 	var t: FixedArray[u8,3]=fixed_new()
 	r[0]=1
 	r[1]=2
@@ -53,4 +53,49 @@ pub fn test_cp_rows_store_patch() -> u32:
 	r[1]=0
 	r[2]=2
 	if not cp_rows_store_trial(length: 2, r: r.as_slice(), e: e.as_slice().take(0), text: b""): return 20
+	return 0
+
+pub fn test_cp_rows_wide_patch() -> u32:
+	facets fuel
+	var r: FixedArray[u64,3]=fixed_new()
+	var e: FixedArray[u64,2]=fixed_new()
+	let top: u64=18446744073709551615
+	r[0]=top
+	r[2]=1
+	if cp_rows_store_trial(length: 1, r: r.as_slice(), e: e.as_slice().take(0), text: b""): return 1
+	r[0]=top-1
+	if not cp_rows_store_trial(length: 1, r: r.as_slice(), e: e.as_slice().take(0), text: b""): return 2
+	r[0]=0
+	r[2]=4294967299
+	e[0]=r[2]
+	e[1]=1
+	if not cp_rows_store_trial(length: 4294967300, r: r.as_slice(), e: e.as_slice(), text: b"z"): return 3
+	e[1]=4294967297
+	if cp_rows_store_trial(length: 4294967300, r: r.as_slice(), e: e.as_slice(), text: b"z"): return 4
+	return 0
+
+pub fn test_cp_rows_patch_retry() -> u32:
+	facets fuel
+	var spans: Arena[CpRowsSpan]=arena_new(0)
+	var added: Arena[CpRowsAddition]=arena_new(0)
+	var pool: Arena[u8]=arena_new(2)
+	var r: FixedArray[u64,4]=fixed_new()
+	var e: FixedArray[u64,3]=fixed_new()
+	r[2]=1
+	e[0]=1
+	e[1]=3
+	if cp_rows_store_trial(length: 2, r: r.as_slice(), e: e.as_slice().take(2), text: b"xyz"): return 1
+	if cp_rows_store_trial(length: 2, r: r.as_slice().take(3), e: e.as_slice(), text: b"xyz"): return 2
+	var no_spans: Arena[CpRowsSpan]=arena_new(1)
+	var no_added: Arena[CpRowsAddition]=arena_new(1)
+	if cp_rows_try_patch(edit spans: no_spans, edit added:, edit pool:, length: 2, triples: r.as_slice().take(3), ends: e.as_slice().take(2), text: b"xyz"): return 8
+	if no_spans.len!=0 or added.len!=0 or pool.len!=0: return 9
+	if cp_rows_try_patch(edit spans:, edit added: no_added, edit pool:, length: 2, triples: r.as_slice().take(3), ends: e.as_slice().take(2), text: b"xyz"): return 10
+	if spans.len!=0 or no_added.len!=0 or pool.len!=0: return 11
+	if cp_rows_try_patch(edit spans:, edit added:, edit pool:, length: 2, triples: r.as_slice().take(3), ends: e.as_slice().take(2), text: b"xyz"): return 3
+	if spans.len!=0 or added.len!=0 or pool.len!=0: return 4
+	e[1]=2
+	if not cp_rows_try_patch(edit spans:, edit added:, edit pool:, length: 2, triples: r.as_slice().take(3), ends: e.as_slice().take(2), text: b"ab"): return 5
+	if spans.len!=1 or added.len!=1 or pool.len!=2: return 6
+	if cp_rows_patch_find(added:, pool:, id: b"ab")!=2: return 7
 	return 0

@@ -16,6 +16,22 @@ fn main(){
             assert_eq!(got.is_err(),status,"status op {op}");
             assert_eq!(got.unwrap_or_else(|e|e),expected,"parts op {op}");
         }
+        // The stock 1,323-byte pixel ratio guard used to panic at a
+        // simulated 1 KiB binding ceiling. Exercise both sides for every
+        // answer and refusal without allocating a multi-GiB string.
+        let mut over=0;
+        for &(op,f,id,s,x,m,status,expected) in WIDE {
+            for cap in [1024,expected.len(),expected.len().saturating_sub(1)] {
+                let fits=s.len().max(x.len()).max(m.len()).max(expected.len())<=cap;
+                let probe=contiguous(op,f,id,s,x,m,cap);
+                assert_eq!(probe.is_some(),fits,"capacity {cap} op {op}");
+                let result=topology(op,f,id,s,x,m,&[],cap);
+                assert_eq!(result.is_err(),status);
+                assert_eq!(result.unwrap_or_else(|e|e),expected);
+                if !fits {over+=1}
+            }
+        }
+        assert!(over>0);
         let text="\0\x01\x02λ😀--></script>\u{2028}".repeat(72000);
         for op in [9,10,11,12,13,14]{
             let meta=[0,4,1,0,text.len() as u32,1];
@@ -28,6 +44,6 @@ fn main(){
         assert_eq!(grow(max-1),Some(max));
         assert_eq!(grow(max),None);
         assert_eq!(field(&text),-1);
-        println!("{} {}",CASES.len()+1,WIDE.len());
+        println!("{} {} {} {}",CASES.len()+1,WIDE.len(),3*WIDE.len(),over);
     }
 }

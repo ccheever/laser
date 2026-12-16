@@ -8,7 +8,8 @@ mod ffi {
     use super::raw::ffi as k;
     pub use k::{
         studio_capacity, studio_code, studio_digest, studio_fits, studio_io, studio_io_error,
-        studio_path, studio_size,
+        studio_path, studio_size, studio_publication, studio_key_size, studio_verdict,
+        studio_compare_window, studio_hash_chunk, studio_hash_text, studio_piece,
     };
     use std::{
         fs::File,

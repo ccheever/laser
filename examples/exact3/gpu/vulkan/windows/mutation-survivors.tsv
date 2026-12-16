@@ -1,0 +1,15 @@
+file	line	was	became	reason
+flight.lsrk	8	>=	>	The only caller establishes q.len >= 168 before passing q. Both 40 bounds hold.
+flight.lsrk	8	and	or	Both arrays are fixed at 16 and the only caller checks 168 words. All three predicates are true.
+flight.lsrk	8	and	or	The second conjunction has the same proof. There is no other call to this private helper.
+flight.lsrk	24	or	and	Both held fields decode the same word at offset 7 and neither changes before this test.
+wsi.lsrk	8	and	or	The sole caller passes a one-element array and checks site < 40 before narrowing.
+wsi.lsrk	8	<	<=	The exported function rejects site 40 before entering the helper.
+wsi.lsrk	9	0	1	Vulkan error kind 2 reads only native. Neither geometry argument is observed.
+wsi.lsrk	17	0	1	Only lost and idle are read by the two context operations. No native identity is published.
+wsi.lsrk	17	0	1	The shared context helpers cannot observe the placeholder device or queue handles.
+wsi.lsrk	17	0	1	The other zero fields are local metadata and discarded without escaping the call.
+pixels.lsrk	21	width==0	false	Zero output width implies zero area and an empty loop. The extent has already been written and both paths return success.
+past.lsrk	12	and	or	The exported function checks n at most ten and a minimum 53 input words. The only caller uses ten rows.
+past.lsrk	12	and	or	All three preconditions hold at the only call. Changing the second conjunction cannot change an accepted call.
+past.lsrk	12	10	11	The count is at most ten before this private helper runs. A bound of eleven admits no extra input.

@@ -3,11 +3,18 @@ import fcntl,hashlib,json,os,sys,subprocess,shutil
 from pathlib import Path
 d=Path(os.environ["TMPDIR"])
 names=('bridge','queues','snapshot','reorder','payload','store')
-limit=24
+# Preserve the four 24-row samples from the previous audit.
+limit=40
+def sample_limit(name):
+    return limit if name in ('bridge','store') else 24
+
 seed=43
 inputs=['imports','join',*Path('join').read_text().splitlines(),'oracle/fault.py','oracle/wasm.py',
         'oracle/wasm.mjs','oracle/test.py','oracle/replay.py','oracle/vectors.txt',
         'oracle/queue.lsrk','oracle/boundary.lsrk']
+
+def extra(name):
+    return ['oracle/limits.py','oracle/limits.lsrk'] if name=='store' else []
 
 def digest(data):
     return hashlib.sha256(data).hexdigest()
@@ -29,8 +36,12 @@ def fingerprint(name):
     # A local implementation edit invalidates its own sweep. The joined
     # baseline still runs on all backends on every invocation of check.sh.
     shared=[p for p in inputs if p not in {n+'.lsrk' for n in names}]
+    shared+=extra(name)
     hashes={p:digest(boundaries(name) if p=="oracle/boundary.lsrk" else Path(p).read_bytes()) for p in shared+[name+'.lsrk','../types.lsrk','../shared/hooks.lsrk','../shared/reorder.lsrk','../shared/queues.lsrk']}
-    return digest(json.dumps([hashes,seed,limit],sort_keys=True).encode())
+    for path in sorted(Path('vendor').rglob('*')):
+        if path.is_file(): hashes[str(path)]=digest(path.read_bytes())
+    if name in ('bridge','store'): hashes['oracle/fast.py']=digest(Path('oracle/fast.py').read_bytes())
+    return digest(json.dumps([hashes,seed,sample_limit(name),os.environ["K_PIN"]],sort_keys=True).encode())
 
 def audit(files=names,force=False):
     with (d/"sweep.lock").open("a") as lock:
@@ -51,10 +62,18 @@ def sweep(files,force):
         key=fingerprint(name)
         prior=cache/(key+'.json')
         output=d/(name+'.tsv')
+        record=Path('evidence.json')
+        if not force and not prior.exists() and record.exists():
+            data=json.loads(record.read_text()).get('rung2',{})
+            prior_run=data.get('mutation_provenance',{}).get(name,{})
+            if prior_run.get('inputs')==key:
+                raw='\n'.join(data['mutations'][name])+'\n'
+                assert prior_run['result']==digest(raw.encode()) and prior_run['pin']==os.environ['K_PIN']
+                prior.write_text(json.dumps(dict(prior_run,tsv=raw)))
         if not force and prior.exists():
             saved=json.loads(prior.read_text())
             raw=saved.pop('tsv').encode()
-            assert saved['inputs']==key and saved['result']==digest(raw)
+            assert saved['inputs']==key and saved['result']==digest(raw) and saved['pin']==os.environ['K_PIN']
             print("Matching sweep",name,saved['pin'],flush=True)
             output.write_bytes(raw)
             metadata[name]=saved
@@ -62,21 +81,27 @@ def sweep(files,force):
         # Stage each copy just before measuring it. A sweep can span edits.
         for f in ['hooks','reorder','queues']:
             shutil.copyfile('../shared/'+f+'.lsrk',audit/'shared'/(f+'.lsrk'))
-        for f in inputs:
+        for f in inputs+extra(name)+['oracle/fast.py']:
             shutil.copyfile(f,audit/f)
         (audit/"oracle/boundary.lsrk").write_bytes(boundaries(name))
-        cmd=['kmutate',name+'.lsrk','--root','.', '--max',str(limit),'--seed',str(seed),
-             '--jobs',os.environ.get('GESTURE_MUTATION_JOBS','3'),'--timeout','3600',
-             '--out',str(output),'--run','python3 -B oracle/fault.py']
+        run='python3 -B oracle/limits.py --fault' if name=='store' else 'python3 -B oracle/fault.py'
+        cmd=['kmutate',name+'.lsrk','--root','.', '--max',str(sample_limit(name)),'--seed',str(seed),
+             '--jobs','2','--timeout','3600',
+             '--out',str(output),'--fast','python3 -B oracle/fast.py '+name,'--run',run]
         print(cmd,flush=True)
         output.unlink(missing_ok=True)
         result=subprocess.run(cmd,cwd=audit,env=dict(os.environ,GESTURE_OUT=str(d)))
         if not output.exists(): raise RuntimeError(result)
         if fingerprint(name)!=key: raise RuntimeError("Inputs changed while testing "+name)
         metadata[name]=save(name,output,prior,key)
+    if 'store' in metadata:
+        cmd=[sys.executable,'-B','oracle/limits.py']
+        limited=json.loads(subprocess.check_output(cmd,text=True))
+        metadata['store']['bounded_owner']=dict(limited,command='python3 -B oracle/limits.py',pin=os.environ['K_PIN'])
     (d/'sweep.json').write_text(json.dumps(metadata,indent=2)+'\n')
 
 def save(name,output,prior,key):
+    limit=sample_limit(name)
     raw=output.read_bytes()
     lines=raw.decode().splitlines()[1:]
     meta=dict(inputs=key,result=digest(raw),pin=os.environ["K_PIN"],seed=seed,limit=limit)

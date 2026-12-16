@@ -1,0 +1,136 @@
+from "read_ops.lsrk" import GcEntity, GcRead, GcReadState, GcReadRecorder, gc_read_begin, gc_read_enter, gc_read_leave, gc_read_has_slot
+from "recording.lsrk" import GcRecordingCursor, gc_recording_step, gc_recording_start, gc_recording_next
+
+fn gc_recording_dump(bank: GcReadState, spill, entries: Slice[u64], owner, start: u32, edit dst: Slice[u64]) -> bool:
+	var cur=gc_recording_start()
+	dst[start]=bank.first
+	dst[start+1]=as_u64(bank.words)
+	dst[start+2]=as_u64(bank.count)
+	for i in 0..<21:
+		let code=gc_recording_next(edit cursor: cur, bank:, spill:, entries:, owner:)
+		if code==0:
+			dst[start+3]=as_u64(i)
+			return true
+		if code!=1 or i==20: return false
+		let at=start+4+3*i
+		dst[at]=as_u64(cur.tag)
+		dst[at+1]=cur.a
+		dst[at+2]=cur.b
+	return false
+
+@export_abi
+pub fn gc_recording_trace(src: Slice[u64], edit dst: Slice[u64]) -> bool:
+	if src.len!=1172 or dst.len!=1572: return false
+	for i in 0..<dst.len: dst[i]=0
+	var pos: u32=0
+	for i in 0..<12:
+		let faults=src[pos]
+		let owned=src[pos+1]!=0
+		let panicking=src[pos+2]!=0
+		pos+=3
+		var r=gc_read_begin(recording: true, wake: false, faults:)
+		var spill: FixedArray[u64, 2]=fixed_new()
+		var active: FixedArray[u64, 60]=fixed_new()
+		var outside: FixedArray[u64, 12]=fixed_new()
+		for phase in 0..<3:
+			if phase==1:
+				if not gc_read_enter(edit recorder: r, owned:, owner: GcEntity(index: 9, generation: 4)): return false
+			if phase==2:
+				if gc_read_leave(edit recorder: r, panicking:)==panicking: return false
+				if r.aborted: break
+			let n=as_u32(src[pos])
+			pos+=1
+			for j in 0..<n:
+				let code=gc_recording_step(edit recorder: r, edit spill: spill.as_mut_slice(), edit active: active.as_mut_slice(), edit outside: outside.as_mut_slice(), op: as_u32(src[pos]), x: src[pos+1], y: src[pos+2], z: src[pos+3], step: 0)
+				if code!=0: return false
+				pos+=4
+		let k=i*131
+		if r.context.active: dst[k]=1
+		if r.aborted: dst[k+1]=1
+		if r.wake: dst[k+2]=1
+		if not gc_recording_dump(bank: r.reads, spill: spill.as_slice(), entries: active.as_slice(), owner: 9, start: k+3, edit dst:): return false
+		if not gc_recording_dump(bank: r.outside, spill: spill.as_slice(), entries: outside.as_slice(), owner: 0, start: k+67, edit dst:): return false
+	return pos==src.len
+
+@export_abi
+pub fn test_gc_recording_retry() -> bool:
+	var r=gc_read_begin(recording: true, wake: false, faults: 0)
+	var empty: FixedArray[u64, 1]=fixed_new()
+	var spill: FixedArray[u64, 1]=fixed_new()
+	var active: FixedArray[u64, 3]=fixed_new()
+	var outside: FixedArray[u64, 3]=fixed_new()
+	let full=gc_recording_step(edit recorder: r, edit spill: spill.as_mut_slice(), edit active: active.as_mut_slice(), edit outside: empty.as_mut_slice().take_mut(0), op: 6, x: 4, y: 8, z: 0, step: 0)
+	if full!=3 or r.outside.count!=0 or r.wake: return false
+	if not gc_read_enter(edit recorder: r, owned: true, owner: GcEntity(index: 9, generation: 4)): return false
+	let mask=gc_recording_step(edit recorder: r, edit spill: empty.as_mut_slice().take_mut(0), edit active: active.as_mut_slice(), edit outside: outside.as_mut_slice(), op: 17, x: 127, y: 9, z: 4, step: 0)
+	if mask!=1 or r.reads.words!=0: return false
+	let ok=gc_recording_step(edit recorder: r, edit spill: spill.as_mut_slice(), edit active: active.as_mut_slice(), edit outside: outside.as_mut_slice(), op: 17, x: 127, y: 9, z: 4, step: 0)
+	if ok!=0 or not gc_read_has_slot(bank: r.reads, spill: spill.as_slice(), slot: 127): return false
+	let denied=gc_recording_step(edit recorder: r, edit spill: spill.as_mut_slice(), edit active: empty.as_mut_slice().take_mut(0), edit outside: outside.as_mut_slice(), op: 6, x: 4, y: 8, z: 0, step: 0)
+	if denied!=2 or r.reads.count!=0 or r.wake: return false
+	let accepted=gc_recording_step(edit recorder: r, edit spill: spill.as_mut_slice(), edit active: active.as_mut_slice(), edit outside: outside.as_mut_slice(), op: 6, x: 4, y: 8, z: 0, step: 0)
+	if accepted!=0 or r.reads.count!=1 or not r.wake: return false
+	var cur=gc_recording_start()
+	if cur.slot!=0 or cur.entry!=0 or cur.tag!=11 or cur.a!=0 or cur.b!=0: return false
+	if gc_recording_next(edit cursor: cur, bank: r.reads, spill: empty.as_slice().take(0), entries: active.as_slice(), owner: 9)!=2: return false
+	if gc_recording_next(edit cursor: cur, bank: r.reads, spill: spill.as_slice(), entries: empty.as_slice().take(0), owner: 9)!=2: return false
+	if cur.entry!=0 or cur.slot!=0: return false
+	if gc_recording_next(edit cursor: cur, bank: r.reads, spill: spill.as_slice(), entries: active.as_slice(), owner: 9)!=1: return false
+	if cur.slot!=128 or cur.tag!=0 or cur.a!=127 or cur.b!=9: return false
+	if gc_recording_next(edit cursor: cur, bank: r.reads, spill: spill.as_slice(), entries: active.as_slice(), owner: 9)!=1: return false
+	if cur.tag!=10 or cur.a!=8 or cur.b!=0 or cur.entry!=1: return false
+	return gc_recording_next(edit cursor: cur, bank: r.reads, spill: spill.as_slice(), entries: active.as_slice(), owner: 9)==0
+
+@export_abi
+pub fn test_gc_recording_aborted() -> bool:
+	var r=gc_read_begin(recording: true, wake: false, faults: 0)
+	var spill: FixedArray[u64, 1]=fixed_new()
+	var active: FixedArray[u64, 3]=fixed_new()
+	var outside: FixedArray[u64, 3]=fixed_new()
+	let invalid=gc_recording_step(edit recorder: r, edit spill: spill.as_mut_slice(), edit active: active.as_mut_slice(), edit outside: outside.as_mut_slice(), op: 16, x: 11, y: 0, z: 0, step: 0)
+	if invalid!=5: return false
+	if not gc_read_enter(edit recorder: r, owned: false, owner: GcEntity(index: 0, generation: 0)): return false
+	if gc_read_leave(edit recorder: r, panicking: true): return false
+	let aborted=gc_recording_step(edit recorder: r, edit spill: spill.as_mut_slice(), edit active: active.as_mut_slice(), edit outside: outside.as_mut_slice(), op: 5, x: 0, y: 0, z: 0, step: 0)
+	return aborted==4 and r.outside.count==0
+
+@export_abi
+pub fn test_gc_recording_resume_tree() -> bool:
+	var r=gc_read_begin(recording: true, wake: false, faults: 0)
+	var spill: FixedArray[u64, 1]=fixed_new()
+	var active: FixedArray[u64, 12]=fixed_new()
+	var outside: FixedArray[u64, 3]=fixed_new()
+	if not gc_read_enter(edit recorder: r, owned: false, owner: GcEntity(index: 0, generation: 0)): return false
+	for i in 0..<3:
+		let code=gc_recording_step(edit recorder: r, edit spill: spill.as_mut_slice(), edit active: active.as_mut_slice().take_mut(6), edit outside: outside.as_mut_slice(), op: 15, x: 7, y: 8, z: 9, step: i)
+		if i<2 and code!=0: return false
+		if i==2 and code!=2: return false
+	if r.reads.count!=2 or active[1]!=7 or active[4]!=8: return false
+	for i in 2..<4:
+		if gc_recording_step(edit recorder: r, edit spill: spill.as_mut_slice(), edit active: active.as_mut_slice(), edit outside: outside.as_mut_slice(), op: 15, x: 7, y: 8, z: 9, step: i)!=0: return false
+	if not gc_read_leave(edit recorder: r, panicking: false): return false
+	var cursor=gc_recording_start()
+	for i in 0..<4:
+		if gc_recording_next(edit cursor:, bank: r.reads, spill: spill.as_slice(), entries: active.as_slice(), owner: 0)!=1: return false
+		if i!=3 and (cursor.tag!=1 or cursor.a!=as_u64(i+7)): return false
+		if i==3 and (cursor.tag!=5 or cursor.a!=0): return false
+		if cursor.b!=0 or cursor.slot!=64: return false
+	if gc_recording_next(edit cursor:, bank: r.reads, spill: spill.as_slice(), entries: active.as_slice(), owner: 0)!=0: return false
+	cursor.slot+=1
+	if gc_recording_next(edit cursor:, bank: r.reads, spill: spill.as_slice(), entries: active.as_slice(), owner: 0)!=2: return false
+	cursor.slot=64
+	cursor.entry+=1
+	return gc_recording_next(edit cursor:, bank: r.reads, spill: spill.as_slice(), entries: active.as_slice(), owner: 0)==2
+
+@export_abi
+pub fn test_gc_recording_mask_boundaries() -> bool:
+	var words: FixedArray[u64, 1]=fixed_new()
+	words[0]=0xc000000000000000
+	var entries: FixedArray[u64, 3]=fixed_new()
+	let bank=GcReadState(first: 0xc000000000000000, words: 1, count: 1)
+	var cur=gc_recording_start()
+	if gc_recording_next(edit cursor: cur, bank:, spill: words.as_slice(), entries: entries.as_slice().take(2), owner: 11)!=2: return false
+	for i in 0..<4:
+		if gc_recording_next(edit cursor: cur, bank:, spill: words.as_slice(), entries: entries.as_slice(), owner: 11)!=1: return false
+		if cur.a!=as_u64(62+64*(i/2)+i%2) or cur.b!=11 or cur.tag!=0: return false
+	return cur.slot==128 and cur.entry==0

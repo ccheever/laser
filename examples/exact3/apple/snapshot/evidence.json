@@ -5,170 +5,232 @@
   "commands": [
     {
       "command": "rustc --version",
-      "seconds": 0.069,
+      "seconds": 0.164,
       "exit": 0
     },
     {
       "command": "$LASER --version",
-      "seconds": 0.052,
+      "seconds": 0.017,
       "exit": 0
     },
     {
       "command": "$LASER build shot.lsrk --release --lean --static-lib ./libshot.a --emit-abi ./abi --symbol-prefix appleshot_ --json",
-      "seconds": 1.112,
+      "seconds": 0.705,
       "exit": 0
     },
     {
       "command": "$LASER build branches.lsrk --owner AppleBranches --release --lean --emit-abi branchesabi --static-lib ./libbranches.a --json",
-      "seconds": 0.34,
+      "seconds": 0.752,
       "exit": 0
     },
     {
       "command": "cargo test --offline --locked -p exact-apple-session --features gestures --lib snapshot_tests",
-      "seconds": 12.507,
+      "seconds": 16.12,
       "exit": 0
     },
     {
       "command": "cargo build --offline --locked -p exact-apple-session --features gestures --example shot_vectors",
-      "seconds": 7.583,
+      "seconds": 10.31,
       "exit": 0
     },
     {
       "command": "$CARGO_TARGET_DIR/debug/examples/shot_vectors",
-      "seconds": 0.159,
+      "seconds": 0.192,
       "exit": 0
     },
     {
       "command": "cargo test --offline --locked --no-fail-fast -p exact-apple-session -p exact-apple-origin --features gestures",
-      "seconds": 82.534,
+      "seconds": 68.681,
       "exit": 101
     },
     {
       "command": "cargo clean --offline --locked -p exact-apple-session",
-      "seconds": 0.399,
+      "seconds": 1.626,
       "exit": 0
     },
     {
       "command": "cargo test --offline --locked -p exact-apple-session --features gestures --lib snapshot_tests",
-      "seconds": 13.094,
+      "seconds": 12.516,
       "exit": 0
     },
     {
       "command": "cargo build --offline --locked -p exact-apple-session --features gestures --example shot_vectors",
-      "seconds": 12.204,
+      "seconds": 8.822,
       "exit": 0
     },
     {
       "command": "$CARGO_TARGET_DIR/debug/examples/shot_vectors",
-      "seconds": 0.36,
+      "seconds": 0.231,
       "exit": 0
     },
     {
       "command": "cargo test --offline --locked --no-fail-fast -p exact-apple-session -p exact-apple-origin --features gestures",
-      "seconds": 72.365,
+      "seconds": 80.776,
       "exit": 101
     },
     {
+      "command": "cargo build --offline --locked -p exact-apple-session --features gestures --example shot_catalogue",
+      "seconds": 6.141,
+      "exit": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/examples/shot_catalogue",
+      "seconds": 0.191,
+      "exit": 0
+    },
+    {
       "command": "rustc --edition=2021 -O -Awarnings abi/floats.rs -L . -lstatic=shot -o floats",
-      "seconds": 0.36,
+      "seconds": 0.366,
       "exit": 0
     },
     {
       "command": "./floats 1000000",
-      "seconds": 0.44,
+      "seconds": 0.533,
       "exit": 0
     },
     {
       "command": "rustc --edition=2021 -O -Awarnings abi/overflow.rs -L . -lstatic=shot -C overflow-checks=yes -C debug-assertions=yes -o overflow",
-      "seconds": 0.689,
+      "seconds": 0.383,
       "exit": 0
     },
     {
       "command": "./overflow",
-      "seconds": 0.052,
+      "seconds": 0.12,
       "exit": 0
     },
     {
       "command": "rustc --edition=2021 -O -Awarnings abi/overflow.rs -L . -lstatic=shot -C overflow-checks=yes -C debug-assertions=no -o overflow",
-      "seconds": 0.292,
+      "seconds": 0.302,
       "exit": 0
     },
     {
       "command": "./overflow",
-      "seconds": 0.052,
+      "seconds": 0.119,
       "exit": 0
     },
     {
       "command": "rustc --edition=2021 -O -Awarnings abi/overflow.rs -L . -lstatic=shot -C overflow-checks=no -C debug-assertions=yes -o overflow",
-      "seconds": 0.288,
+      "seconds": 0.272,
       "exit": 0
     },
     {
       "command": "./overflow",
-      "seconds": 0.055,
+      "seconds": 0.126,
       "exit": 0
     },
     {
       "command": "rustc --edition=2021 -O -Awarnings abi/overflow.rs -L . -lstatic=shot -C overflow-checks=no -C debug-assertions=no -o overflow",
-      "seconds": 0.854,
+      "seconds": 0.277,
       "exit": 0
     },
     {
       "command": "./overflow",
-      "seconds": 0.106,
+      "seconds": 0.12,
       "exit": 0
     },
     {
       "command": "rustc --edition=2021 -O -Awarnings abi/points.rs -L . -lstatic=shot -o points",
-      "seconds": 1.326,
+      "seconds": 0.786,
       "exit": 0
     },
     {
       "command": "./points 1000000",
-      "seconds": 1.473,
+      "seconds": 0.401,
       "exit": 0
     },
     {
       "command": "cargo build --offline --locked -p exact-apple-session --features gestures --example shot_offsets",
-      "seconds": 8.741,
+      "seconds": 8.093,
       "exit": 0
     },
     {
       "command": "$CARGO_TARGET_DIR/debug/examples/shot_offsets",
-      "seconds": 3.409,
+      "seconds": 4.064,
       "exit": 0
     },
     {
       "command": "$LASER test exercise.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
-      "seconds": 35.836,
+      "seconds": 31.013,
       "exit": 0
     },
     {
       "command": "$LASER build exercise.lsrk --target=wasm32 --release --lean -o exercise.wasm",
-      "seconds": 12.315,
+      "seconds": 8.423,
       "exit": 0
     },
     {
       "command": "node $APPLE/oracle/wasm.js exercise.wasm",
-      "seconds": 0.316,
+      "seconds": 0.172,
       "exit": 0
     },
     {
       "command": "$LASER test faults.lsrk --json",
-      "seconds": 25.511,
+      "seconds": 23.892,
       "exit": 1
     }
   ],
+  "inventory": {
+    "F1": "K binding inventory: missing ['apple_snapshot_parent'], unexpected []",
+    "default": [
+      "apple_snapshot_apply",
+      "apple_snapshot_entries",
+      "apple_snapshot_extent",
+      "apple_snapshot_has_modal",
+      "apple_snapshot_install",
+      "apple_snapshot_list",
+      "apple_snapshot_mask",
+      "apple_snapshot_message",
+      "apple_snapshot_ordinal",
+      "apple_snapshot_parent",
+      "apple_snapshot_place",
+      "apple_snapshot_presentation",
+      "apple_snapshot_render",
+      "apple_snapshot_tables",
+      "apple_snapshot_uikit",
+      "branches_span",
+      "branches_stage"
+    ],
+    "native": [
+      "apple_snapshot_base",
+      "apple_snapshot_finish",
+      "apple_snapshot_inert",
+      "apple_snapshot_measure",
+      "apple_snapshot_next",
+      "apple_snapshot_pixels",
+      "apple_snapshot_title",
+      "apple_snapshot_visit",
+      "apple_snapshot_visit_reorders",
+      "scene_sparse_update"
+    ]
+  },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "base": "007",
+  "vendor_sha256": {
+    "vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+    "vendor/base/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+    "vendor/base/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+    "vendor/base/pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+    "vendor/base/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+    "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "vendor/scene/bytes.lsrk": "04563fab4d81429ea8d7bff6c3bbf4c5029220e98608c749c761211c26cab272",
+    "vendor/scene/entry_index.lsrk": "4fa228540381b9cb22c67f28601e672463508ab4698c5c5979b27aaa10e95762",
+    "vendor/scene/pixel_grid.lsrk": "5217644d3c003057577cfbc65f52d8ced87d93cfbcd60922cae22c11805cd533",
+    "vendor/scene/read.lsrk": "1df17f52da1d76607e4e208a07a483c3aa2f4392b0321c312cee796e969f3e60",
+    "vendor/scene/reorder_payload.lsrk": "b895eb04dc5a44f1c0ad4726a4f1b8b13197a52effcaaa56b902ec5ba2efa36d",
+    "vendor/scene/revision.lsrk": "fd90df14496a3b144aa972ff9fd565790b11235404febce43c350297ae08c77b",
+    "vendor/scene/sides.lsrk": "8b8e2dcea2f34accf0b8cc6d0a3e0e3d30457c07d47f0d8d8176250cfec7bac3",
+    "vendor/scene/snapshot.lsrk": "e8ae7d60f68ce60f4cfd712f2b911ae93fa8b0ae82086f17e144e7ac1eb68237",
+    "vendor/scene/tier.lsrk": "506f6064dc5bf1057f6bcd9b1345311091997b208cf0c102ee0f10d956a88290",
+    "vendor/scene/types.lsrk": "c14dcb49de2d4b34af145678c557b494ab1f7ecc60d120e55988732c568d832e"
+  },
   "build": {
     "opt": "-O3",
     "verification_mode": "lean4",
-    "lean_approved": 1110
+    "lean_approved": 1171
   },
   "lean": {
-    "approved": 1110,
-    "residual": 1121
+    "approved": 1171,
+    "residual": 1171
   },
   "branches": {
     "approved": 31,
@@ -208,6 +270,11 @@
     ]
   },
   "rung3": false,
+  "catalogue": {
+    "tables": 18,
+    "tiers": 5796,
+    "membership": 126
+  },
   "extent_bits": 1000000,
   "grid_bits": 1000000,
   "overflow": {
@@ -243,9 +310,10 @@
     "misses": 937439
   },
   "offset_documents": {
-    "total": 1000000,
-    "accepted": 729752,
-    "refused": 270248
+    "total": 1062501,
+    "accepted": 792253,
+    "refused": 270248,
+    "rounding": 62501
   },
   "adapter_calls": {
     "apple_snapshot_apply": 43,
@@ -261,6 +329,8 @@
     "apple_snapshot_place": 138,
     "apple_snapshot_presentation": 45,
     "apple_snapshot_render": 19,
+    "apple_snapshot_tables": 138,
+    "apple_snapshot_uikit": 64,
     "branches_span": 138,
     "branches_stage": 42
   },
@@ -278,6 +348,8 @@
     "apple_snapshot_place": "vectors",
     "apple_snapshot_presentation": "vectors",
     "apple_snapshot_render": "exit",
+    "apple_snapshot_tables": "vectors",
+    "apple_snapshot_uikit": "vectors",
     "branches_span": "vectors",
     "branches_stage": "exit"
   },
@@ -295,6 +367,8 @@
     "apple_snapshot_place": "vectors",
     "apple_snapshot_presentation": "exit",
     "apple_snapshot_render": "exit",
+    "apple_snapshot_tables": "exit",
+    "apple_snapshot_uikit": "vectors",
     "branches_span": "vectors",
     "branches_stage": "exit"
   },
@@ -312,18 +386,20 @@
     "apple_snapshot_place": "no observed dependence",
     "apple_snapshot_presentation": "no observed dependence",
     "apple_snapshot_render": "no observed dependence",
+    "apple_snapshot_tables": "no observed dependence",
+    "apple_snapshot_uikit": "no observed dependence",
     "branches_span": "no observed dependence",
     "branches_stage": "no observed dependence"
   },
   "controls": {
-    "adapter_calls": 15,
-    "bypass": 15,
-    "replace": 15,
-    "fallback": 15
+    "adapter_calls": 17,
+    "bypass": 17,
+    "replace": 17,
+    "fallback": 17
   },
   "native": {
     "ok": true,
-    "passed": 275,
+    "passed": 285,
     "failed": 0,
     "pilot_fuel": 200000000,
     "fuel_exhausted": 0,
@@ -333,11 +409,11 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 35808.0,
+    "elapsed_ms": 30897.114,
     "test_report_version": 2,
     "entry_errors": 0
   },
-  "wasm": 275,
+  "wasm": 285,
   "faults": {
     "variants": [
       [
@@ -424,14 +500,72 @@
         "ranks[j]<ranks[i]",
         "ranks[j]>ranks[i]",
         240
+      ],
+      [
+        "as_i64(b)-48",
+        "as_i64(b)-47",
+        247
+      ],
+      [
+        "(bits>>1)|(bits&1)",
+        "bits>>1",
+        247
+      ],
+      [
+        "edge*64.0",
+        "edge*32.0",
+        253
+      ],
+      [
+        "for j in 0..<n:\n\t\t\tlet q=8+8*j",
+        "for j in 1..<n:\n\t\t\tlet q=8+8*j",
+        249
+      ],
+      [
+        "and (rows[at+2]&8)!=0",
+        "and (rows[at+2]&4)!=0",
+        213
+      ],
+      [
+        "if ids.len>dst.len/3: return 36",
+        "if ids.len>dst.len/3: return 0",
+        248
+      ],
+      [
+        "supplied+%1",
+        "supplied+1",
+        250
+      ],
+      [
+        "n>1 and key[0]==48",
+        "n>2 and key[0]==48",
+        248
+      ],
+      [
+        "bits|0x0008000000000000",
+        "bits",
+        253
       ]
     ],
-    "refused": 17
+    "refused": 26,
+    "audit": {
+      "M1": "test_apple_seed17_offset_sticky",
+      "M2": "test_apple_seed18_offset_sticky",
+      "M3": "test_apple_seed19_pixel_boundary",
+      "M4": "test_apple_seed20_first_sibling",
+      "M5": "test_apple_seed21_shot_213",
+      "M6": "test_apple_seed22_offset_key_limits",
+      "M7": "test_apple_seed23_base_boundary",
+      "M8": "test_apple_seed24_offset_key_limits",
+      "M9": "test_apple_seed25_pixel_boundary"
+    }
   },
   "mutations": {
-    "files": 17,
-    "trials": 197,
-    "refused": 193,
-    "historical": 12
+    "files": 18,
+    "trials": 349,
+    "refused": 341,
+    "historical": 13,
+    "current_trials": 200,
+    "current_refused": 195
   }
 }

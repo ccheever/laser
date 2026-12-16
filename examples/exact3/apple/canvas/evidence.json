@@ -21,7 +21,7 @@
       "exit": 0
     },
     {
-      "command": "$LASER test exercise.lsrk --json",
+      "command": "$LASER test exercise.lsrk --json --native-timeout-ms 3600000",
       "exit": 0
     },
     {
@@ -73,7 +73,7 @@
       "exit": 0
     },
     {
-      "command": "$LASER test faults.lsrk --json",
+      "command": "$LASER test faults.lsrk --json --native-timeout-ms 3600000",
       "exit": 1
     },
     {
@@ -97,7 +97,11 @@
       "exit": 0
     },
     {
-      "command": "$LASER test exercise_full.lsrk --json",
+      "command": "rustc --print cfg",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test exercise_full.lsrk --json --native-timeout-ms 3600000",
       "exit": 0
     },
     {
@@ -609,19 +613,35 @@
       "exit": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/examples/canvas_stress fallback advance 28",
-      "exit": 0
-    },
-    {
-      "command": "$CARGO_TARGET_DIR/debug/examples/canvas_stress fallback advance 28 swap",
+      "command": "$CARGO_TARGET_DIR/debug/examples/canvas_stress 33",
       "exit": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/examples/canvas_stress fallback width 29",
+      "command": "$CARGO_TARGET_DIR/debug/examples/canvas_stress -33",
+      "exit": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/examples/canvas_stress 34",
+      "exit": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/examples/canvas_stress -34",
+      "exit": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/examples/canvas_stress fallback advance 30",
       "exit": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/examples/canvas_stress fallback width 29 swap",
+      "command": "$CARGO_TARGET_DIR/debug/examples/canvas_stress fallback advance 30 swap",
+      "exit": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/examples/canvas_stress fallback width 31",
+      "exit": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/examples/canvas_stress fallback width 31 swap",
       "exit": 101
     },
     {
@@ -641,11 +661,27 @@
       "exit": 101
     },
     {
+      "command": "$CARGO_TARGET_DIR/debug/examples/canvas_stress fallback preflight 27",
+      "exit": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/examples/canvas_stress fallback preflight 27 swap",
+      "exit": 101
+    },
+    {
       "command": "$CARGO_TARGET_DIR/debug/examples/canvas_stress fallback lower 3",
       "exit": 0
     },
     {
       "command": "$CARGO_TARGET_DIR/debug/examples/canvas_stress fallback lower 3 swap",
+      "exit": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/examples/canvas_stress fallback surfaces 26",
+      "exit": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/examples/canvas_stress fallback surfaces 26 swap",
       "exit": 101
     }
   ],
@@ -667,7 +703,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 3010.123,
+    "elapsed_ms": 3219.653,
     "test_report_version": 2,
     "entry_errors": 0
   },
@@ -683,9 +719,10 @@
   "generated": {
     "segment": 1000000,
     "validate": 1000000,
-    "sealed_lists": 1000255,
+    "list_batches": 2000257,
     "drawers": 1000000,
-    "widths": 1000000
+    "widths": 1000000,
+    "surfaces": 1000000
   },
   "seeds": {
     "refused": 8,
@@ -698,23 +735,26 @@
         "residual": 25
       }
     },
-    "approved": 436,
-    "residual": 270
+    "approved": 444,
+    "residual": 271
   },
+  "target_vendor": "apple",
   "extended": {
-    "count": 211,
+    "count": 217,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "wasm": 211
+    "wasm": 217
   },
-  "frame_rows": 1000255,
-  "record_lists": 1000255,
-  "worker_traces": 1024,
-  "pump_traces": 1024,
+  "preflight_batches": 2000257,
+  "frame_rows": 2000257,
+  "record_lists": 4001255,
+  "multi_list_batches": 1000001,
   "verdict_messages": 88,
+  "pump_traces": 1024,
+  "worker_traces": 1024,
   "counter_profiles": [
     {
       "overflow": "yes",
@@ -764,9 +804,11 @@
       "width",
       "records",
       "validate",
-      "lower"
+      "preflight",
+      "lower",
+      "surfaces"
     ],
-    "stock_refused": 5,
+    "stock_refused": 7,
     "entries": [
       "records",
       "refusal",
@@ -793,6 +835,8 @@
       "shown_identity_same",
       "field_edit_queued",
       "drawing_only",
+      "surfaces",
+      "preflight",
       "width",
       "advance",
       "offer",
@@ -801,8 +845,8 @@
       "hyphen",
       "next"
     ],
-    "skipped": 32,
-    "replaced": 32
+    "skipped": 34,
+    "replaced": 34
   },
   "rungs": {
     "1": "lean and full_lean",

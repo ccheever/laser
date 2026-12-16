@@ -1,0 +1,25 @@
+---- defects_census stdout ----
+
+thread 'defects_census' panicked at loop/tests/defects_census/main.rs:30:5:
+
+android/hybrid/tests/native_views.rs#native_view_tests::jvm_native_view_host_suite_runs: ignored Rust test has no scheduled unit; name a unit that runs it
+android/hybrid/tests/predictive_back/jvm.rs#android_predictive_back_jvm_compile_and_regressions: ignored Rust test has no scheduled unit; name a unit that runs it
+apple/tool/tests/clipboard.rs#a_contract_control_writes_the_last_committed_text: ignored Rust test has no scheduled unit; name a unit that runs it
+apple/tool/tests/motion_ios.rs#ios_simulator_motion_host_runtime_probe: ignored Rust test has no scheduled unit; name a unit that runs it
+apple/tool/tests/pull_to_refresh.rs#ios_pull_to_refresh_runtime_probe: ignored Rust test has no scheduled unit; name a unit that runs it
+apple/tool/tests/scroll_edge.rs#ios_scroll_edge_host_runtime_probe_on_simulator: ignored Rust test has no scheduled unit; name a unit that runs it
+apple/tool/tests/scroll_edge.rs#ios_scroll_edge_p9_linked_binary_symbol_gate: ignored Rust test has no scheduled unit; name a unit that runs it
+apple/tool/tests/slider.rs#only_the_range_product_links_a_slider: ignored Rust test has no scheduled unit; name a unit that runs it
+apple/tool/tests/slider.rs#slider_delivers_snapped_input_then_one_change: ignored Rust test has no scheduled unit; name a unit that runs it
+defects/ignored-orphans.toml: contract/cli/tests/behavior/conditional_attribute_selection.rs#condition_lists_exactly_its_two_leaves: test is gone or scheduled; remove the entry
+defects/ignored-orphans.toml: session/host/tests/conformance/tests/notes.rs#the_interim_answers_scroll_and_clock_records: test is gone or scheduled; remove the entry
+game/asset-bake/tests/transport.rs#packed_pcm_under_brotli: ignored Rust test has no scheduled unit; name a unit that runs it
+host/macos/tests/ibex.rs#cold_protocol_link_reaches_the_routed_provider: ignored Rust test has no scheduled unit; name a unit that runs it
+host/macos/tests/ibex.rs#embedded_framework_drives_and_retires_a_pdf_view: ignored Rust test has no scheduled unit; name a unit that runs it
+host/macos/tests/ibex.rs#local_packages_deliver_a_typed_event_and_answer_a_call: ignored Rust test has no scheduled unit; name a unit that runs it
+host/macos/tests/ibex.rs#local_packages_deliver_on_the_release_list_worker: ignored Rust test has no scheduled unit; name a unit that runs it
+host/macos/tests/ibex.rs#local_presenter_receives_a_press_from_the_release_list_worker: ignored Rust test has no scheduled unit; name a unit that runs it
+host/macos/tests/ibex.rs#local_presenter_receives_only_a_pressed_mutation: ignored Rust test has no scheduled unit; name a unit that runs it
+layout/parity/tests/suite/buttons.rs#sized_captions_in_flex_and_grid_match_the_browser: ignored Rust test has no scheduled unit; name a unit that runs it
+loop/tables/units/defects-census.toml: add host/windows/tests to paths so test changes select the census
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace

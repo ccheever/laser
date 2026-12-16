@@ -36,7 +36,7 @@
     {
       "command": "$LASER test suite.lsrk --json",
       "exit": 0,
-      "passed": 41,
+      "passed": 44,
       "failed": 0
     },
     {
@@ -50,49 +50,55 @@
     {
       "command": "$LASER test fault0.lsrk --json",
       "exit": 1,
-      "passed": 39,
+      "passed": 42,
       "failed": 2
     },
     {
       "command": "$LASER test fault1.lsrk --json",
       "exit": 1,
-      "passed": 37,
+      "passed": 40,
       "failed": 4
     },
     {
       "command": "$LASER test fault2.lsrk --json",
       "exit": 1,
-      "passed": 40,
+      "passed": 43,
       "failed": 1
     },
     {
       "command": "$LASER test fault3.lsrk --json",
       "exit": 1,
-      "passed": 30,
+      "passed": 33,
       "failed": 11
     },
     {
       "command": "$LASER test fault4.lsrk --json",
       "exit": 1,
-      "passed": 40,
+      "passed": 43,
       "failed": 1
     },
     {
       "command": "$LASER test fault5.lsrk --json",
       "exit": 1,
-      "passed": 37,
+      "passed": 40,
       "failed": 4
     },
     {
       "command": "$LASER test fault6.lsrk --json",
       "exit": 1,
-      "passed": 40,
+      "passed": 43,
+      "failed": 1
+    },
+    {
+      "command": "$LASER test fault7.lsrk --json",
+      "exit": 1,
+      "passed": 43,
       "failed": 1
     },
     {
       "command": "cargo test --offline --locked -p exact-game-bake --lib generated::generated_",
       "exit": 0,
-      "passed": 4,
+      "passed": 5,
       "failed": 0,
       "ignored": 0,
       "failures": []
@@ -109,7 +115,7 @@
         "tests::seeded_omitted_second_vertex_layout_for_existing_shader_key_is_refused",
         "tests::seeded_swapped_shader_key_rows_with_intact_manifest_are_refused"
       ],
-      "output": "failures:\n\n---- tests::drift_and_greybox_bake_and_verify_end_to_end stdout ----\n\nthread 'tests::drift_and_greybox_bake_and_verify_end_to_end' (2155901) panicked at bake/src/tests.rs:88:59:\nVulkan bake succeeds: \"cannot run spirv-val: No such file or directory (os error 2); fix: install the pinned SPIRV-Tools 2025.1\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- tests::seeded_resealed_invalid_spirv_module_is_refused_by_spirv_val stdout ----\n\nthread 'tests::seeded_resealed_invalid_spirv_module_is_refused_by_spirv_val' (2155911) panicked at bake/src/tests.rs:185:59:\nbake: \"cannot run spirv-val: No such file or directory (os error 2); fix: install the pinned SPIRV-Tools 2025.1\"\n\n---- tests::seeded_omitted_second_vertex_layout_for_existing_shader_key_is_refused stdout ----\n\nthread 'tests::seeded_omitted_second_vertex_layout_for_existing_shader_key_is_refused' (2155907) panicked at bake/src/tests.rs:145:55:\nbake drift: \"cannot run spirv-val: No such file or directory (os error 2); fix: install the pinned SPIRV-Tools 2025.1\"\n\n---- tests::seeded_swapped_shader_key_rows_with_intact_manifest_are_refused stdout ----\n\nthread 'tests::seeded_swapped_shader_key_rows_with_intact_manifest_are_refused' (2155912) panicked at bake/src/tests.rs:119:55:\nbake drift: \"cannot run spirv-val: No such file or directory (os error 2); fix: install the pinned SPIRV-Tools 2025.1\"\n\n\nfailures:\n    tests::drift_and_greybox_bake_and_verify_end_to_end\n    tests::seeded_omitted_second_vertex_layout_for_existing_shader_key_is_refused\n    tests::seeded_resealed_invalid_spirv_module_is_refused_by_spirv_val\n    tests::seeded_swapped_shader_key_rows_with_intact_manifest_are_refused\n\ntest result: FAILED. 7 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s\n\n\nrunning 32 tests\ntest corpus::mount_tests::seeded_launch_for_another_mount_s_format_is_refused ... ok\ntest a_failed_refresh_keeps_the_good_file ... ok\ntest corpus::mount_tests::seeded_launch_outside_its_mount_s_set_is_refused ... ok\ntest awaited_record_names_what_the_census_applies ... ok\ntest game_shader_bakes ... ignored, translates every game module and invokes the pinned validator per entry\ntest game_shader_bundles ... ignored, bakes and verifies the artifact closure of every registered fixture game\ntest game_shader_keyed_bundles ... ignored, records every game's selections and bakes each game's native bundle\ntest corpus::mount_tests::twin_descriptors_are_recorded_in_their_own_mount_s_set ... ok\ntest corpus::sources::atmosphere_attribution_ignores_only_its_index ... ok\ntest game_shader_keys ... ignored, runs every census guest from text, then with the table from selection to key\ntest a_model_reading_s_rows_are_held_to_the_census ... ok\ntest game_shader_ledger ... ignored, enumerates game producer configurations\ntest game_shader_parity ... ignored, requires offscreen Vulkan, validation layers and the pinned SPIR-V validator\ntest game_text_in_products ... ignored, builds the native Drift window for release; a keyed product still holds its text\ntest native::depth_probe::duplicate_depth_probe_pipeline_readiness_is_refused ... ok\ntest parity_shares_join_in_the_census_s_order ... ok\ntest seeded_carriage_return_is_refused ... ok\ntest corpus::mount_tests::seeded_twin_in_the_wrong_mount_s_set_is_refused ... ok\ntest game_model_reading_set ... ok\ntest seeded_engine_method_fails_the_method_census ... ok\ntest seeded_missing_or_extra_module_changes_the_ledger ... ok\ntest nat"
+      "output": "failures:\n\n---- tests::drift_and_greybox_bake_and_verify_end_to_end stdout ----\n\nthread 'tests::drift_and_greybox_bake_and_verify_end_to_end' (685954) panicked at bake/src/tests.rs:88:59:\nVulkan bake succeeds: \"cannot run spirv-val: No such file or directory (os error 2); fix: install the pinned SPIRV-Tools 2025.1\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- tests::seeded_resealed_invalid_spirv_module_is_refused_by_spirv_val stdout ----\n\nthread 'tests::seeded_resealed_invalid_spirv_module_is_refused_by_spirv_val' (685961) panicked at bake/src/tests.rs:185:59:\nbake: \"cannot run spirv-val: No such file or directory (os error 2); fix: install the pinned SPIRV-Tools 2025.1\"\n\n---- tests::seeded_omitted_second_vertex_layout_for_existing_shader_key_is_refused stdout ----\n\nthread 'tests::seeded_omitted_second_vertex_layout_for_existing_shader_key_is_refused' (685960) panicked at bake/src/tests.rs:145:55:\nbake drift: \"cannot run spirv-val: No such file or directory (os error 2); fix: install the pinned SPIRV-Tools 2025.1\"\n\n---- tests::seeded_swapped_shader_key_rows_with_intact_manifest_are_refused stdout ----\n\nthread 'tests::seeded_swapped_shader_key_rows_with_intact_manifest_are_refused' (685962) panicked at bake/src/tests.rs:119:55:\nbake drift: \"cannot run spirv-val: No such file or directory (os error 2); fix: install the pinned SPIRV-Tools 2025.1\"\n\n\nfailures:\n    tests::drift_and_greybox_bake_and_verify_end_to_end\n    tests::seeded_omitted_second_vertex_layout_for_existing_shader_key_is_refused\n    tests::seeded_resealed_invalid_spirv_module_is_refused_by_spirv_val\n    tests::seeded_swapped_shader_key_rows_with_intact_manifest_are_refused\n\ntest result: FAILED. 7 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s\n\n\nrunning 32 tests\ntest awaited_record_names_what_the_census_applies ... ok\ntest a_failed_refresh_keeps_the_good_file ... ok\ntest corpus::mount_tests::seeded_launch_outside_its_mount_s_set_is_refused ... ok\ntest corpus::mount_tests::seeded_twin_in_the_wrong_mount_s_set_is_refused ... ok\ntest corpus::mount_tests::seeded_launch_for_another_mount_s_format_is_refused ... ok\ntest game_shader_bakes ... ignored, translates every game module and invokes the pinned validator per entry\ntest game_shader_bundles ... ignored, bakes and verifies the artifact closure of every registered fixture game\ntest game_shader_keyed_bundles ... ignored, records every game's selections and bakes each game's native bundle\ntest game_shader_keys ... ignored, runs every census guest from text, then with the table from selection to key\ntest game_shader_ledger ... ignored, enumerates game producer configurations\ntest corpus::mount_tests::twin_descriptors_are_recorded_in_their_own_mount_s_set ... ok\ntest game_shader_parity ... ignored, requires offscreen Vulkan, validation layers and the pinned SPIR-V validator\ntest game_text_in_products ... ignored, builds the native Drift window for release; a keyed product still holds its text\ntest corpus::sources::atmosphere_attribution_ignores_only_its_index ... ok\ntest native::depth_probe::duplicate_depth_probe_pipeline_readiness_is_refused ... ok\ntest seeded_carriage_return_is_refused ... ok\ntest parity_shares_join_in_the_census_s_order ... ok\ntest a_model_reading_s_rows_are_held_to_the_census ... ok\ntest native::seeded_command_pool_warning_is_refused ... ok\ntest native::depth_probe::multisampled_depth_only_draw_has_a_valid_readback ... ok\ntest seeded_missing_or_e"
     },
     {
       "command": "rustc --edition=2021 constants.rs -L . -lstatic=port -o constants",
@@ -135,11 +141,11 @@
       "ignored": 13,
       "failures": [
         "tests::drift_and_greybox_bake_and_verify_end_to_end",
-        "tests::seeded_resealed_invalid_spirv_module_is_refused_by_spirv_val",
         "tests::seeded_swapped_shader_key_rows_with_intact_manifest_are_refused",
+        "tests::seeded_resealed_invalid_spirv_module_is_refused_by_spirv_val",
         "tests::seeded_omitted_second_vertex_layout_for_existing_shader_key_is_refused"
       ],
-      "output": "failures:\n\n---- tests::drift_and_greybox_bake_and_verify_end_to_end stdout ----\n\nthread 'tests::drift_and_greybox_bake_and_verify_end_to_end' (2165137) panicked at bake/src/tests.rs:88:59:\nVulkan bake succeeds: \"cannot run spirv-val: No such file or directory (os error 2); fix: install the pinned SPIRV-Tools 2025.1\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- tests::seeded_resealed_invalid_spirv_module_is_refused_by_spirv_val stdout ----\n\nthread 'tests::seeded_resealed_invalid_spirv_module_is_refused_by_spirv_val' (2165148) panicked at bake/src/tests.rs:185:59:\nbake: \"cannot run spirv-val: No such file or directory (os error 2); fix: install the pinned SPIRV-Tools 2025.1\"\n\n---- tests::seeded_swapped_shader_key_rows_with_intact_manifest_are_refused stdout ----\n\nthread 'tests::seeded_swapped_shader_key_rows_with_intact_manifest_are_refused' (2165149) panicked at bake/src/tests.rs:119:55:\nbake drift: \"cannot run spirv-val: No such file or directory (os error 2); fix: install the pinned SPIRV-Tools 2025.1\"\n\n---- tests::seeded_omitted_second_vertex_layout_for_existing_shader_key_is_refused stdout ----\n\nthread 'tests::seeded_omitted_second_vertex_layout_for_existing_shader_key_is_refused' (2165147) panicked at bake/src/tests.rs:145:55:\nbake drift: \"cannot run spirv-val: No such file or directory (os error 2); fix: install the pinned SPIRV-Tools 2025.1\"\n\n\nfailures:\n    tests::drift_and_greybox_bake_and_verify_end_to_end\n    tests::seeded_omitted_second_vertex_layout_for_existing_shader_key_is_refused\n    tests::seeded_resealed_invalid_spirv_module_is_refused_by_spirv_val\n    tests::seeded_swapped_shader_key_rows_with_intact_manifest_are_refused\n\ntest result: FAILED. 7 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s\n\n\nrunning 32 tests\ntest awaited_record_names_what_the_census_applies ... ok\ntest corpus::mount_tests::seeded_launch_for_another_mount_s_format_is_refused ... ok\ntest a_failed_refresh_keeps_the_good_file ... ok\ntest corpus::mount_tests::seeded_launch_outside_its_mount_s_set_is_refused ... ok\ntest game_shader_bakes ... ignored, translates every game module and invokes the pinned validator per entry\ntest game_shader_bundles ... ignored, bakes and verifies the artifact closure of every registered fixture game\ntest game_shader_keyed_bundles ... ignored, records every game's selections and bakes each game's native bundle\ntest game_shader_keys ... ignored, runs every census guest from text, then with the table from selection to key\ntest corpus::mount_tests::twin_descriptors_are_recorded_in_their_own_mount_s_set ... ok\ntest game_shader_ledger ... ignored, enumerates game producer configurations\ntest game_shader_parity ... ignored, requires offscreen Vulkan, validation layers and the pinned SPIR-V validator\ntest game_text_in_products ... ignored, builds the native Drift window for release; a keyed product still holds its text\ntest native::depth_probe::duplicate_depth_probe_pipeline_readiness_is_refused ... ok\ntest seeded_carriage_return_is_refused ... ok\ntest native::seeded_command_pool_warning_is_refused ... ok\ntest parity_shares_join_in_the_census_s_order ... ok\ntest game_model_reading_set ... ok\ntest corpus::sources::atmosphere_attribution_ignores_only_its_index ... ok\ntest a_model_reading_s_rows_are_held_to_the_census ... ok\ntest corpus::mount_tests::seeded_twin_in_the_wrong_mount_s_set_is_refused ... ok\ntest native::depth_probe::multisampled_depth_only_draw_has_a_valid_r"
+      "output": "failures:\n\n---- tests::drift_and_greybox_bake_and_verify_end_to_end stdout ----\n\nthread 'tests::drift_and_greybox_bake_and_verify_end_to_end' (695464) panicked at bake/src/tests.rs:88:59:\nVulkan bake succeeds: \"cannot run spirv-val: No such file or directory (os error 2); fix: install the pinned SPIRV-Tools 2025.1\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- tests::seeded_swapped_shader_key_rows_with_intact_manifest_are_refused stdout ----\n\nthread 'tests::seeded_swapped_shader_key_rows_with_intact_manifest_are_refused' (695473) panicked at bake/src/tests.rs:119:55:\nbake drift: \"cannot run spirv-val: No such file or directory (os error 2); fix: install the pinned SPIRV-Tools 2025.1\"\n\n---- tests::seeded_resealed_invalid_spirv_module_is_refused_by_spirv_val stdout ----\n\nthread 'tests::seeded_resealed_invalid_spirv_module_is_refused_by_spirv_val' (695472) panicked at bake/src/tests.rs:185:59:\nbake: \"cannot run spirv-val: No such file or directory (os error 2); fix: install the pinned SPIRV-Tools 2025.1\"\n\n---- tests::seeded_omitted_second_vertex_layout_for_existing_shader_key_is_refused stdout ----\n\nthread 'tests::seeded_omitted_second_vertex_layout_for_existing_shader_key_is_refused' (695471) panicked at bake/src/tests.rs:145:55:\nbake drift: \"cannot run spirv-val: No such file or directory (os error 2); fix: install the pinned SPIRV-Tools 2025.1\"\n\n\nfailures:\n    tests::drift_and_greybox_bake_and_verify_end_to_end\n    tests::seeded_omitted_second_vertex_layout_for_existing_shader_key_is_refused\n    tests::seeded_resealed_invalid_spirv_module_is_refused_by_spirv_val\n    tests::seeded_swapped_shader_key_rows_with_intact_manifest_are_refused\n\ntest result: FAILED. 7 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s\n\n\nrunning 32 tests\ntest awaited_record_names_what_the_census_applies ... ok\ntest a_failed_refresh_keeps_the_good_file ... ok\ntest game_shader_bakes ... ignored, translates every game module and invokes the pinned validator per entry\ntest corpus::mount_tests::seeded_launch_for_another_mount_s_format_is_refused ... ok\ntest corpus::mount_tests::seeded_twin_in_the_wrong_mount_s_set_is_refused ... ok\ntest corpus::mount_tests::seeded_launch_outside_its_mount_s_set_is_refused ... ok\ntest corpus::mount_tests::twin_descriptors_are_recorded_in_their_own_mount_s_set ... ok\ntest a_model_reading_s_rows_are_held_to_the_census ... ok\ntest corpus::sources::atmosphere_attribution_ignores_only_its_index ... ok\ntest game_shader_bundles ... ignored, bakes and verifies the artifact closure of every registered fixture game\ntest game_shader_keyed_bundles ... ignored, records every game's selections and bakes each game's native bundle\ntest game_shader_keys ... ignored, runs every census guest from text, then with the table from selection to key\ntest game_shader_ledger ... ignored, enumerates game producer configurations\ntest game_shader_parity ... ignored, requires offscreen Vulkan, validation layers and the pinned SPIR-V validator\ntest game_text_in_products ... ignored, builds the native Drift window for release; a keyed product still holds its text\ntest native::depth_probe::multisampled_depth_only_draw_has_a_valid_readback ... ok\ntest native::depth_probe::duplicate_depth_probe_pipeline_readiness_is_refused ... ok\ntest game_model_reading_set ... ok\ntest native::seeded_command_pool_warning_is_refused ... ok\ntest seeded_carriage_return_is_refused ... ok\ntest parity_shares_join_in_the_census_s_or"
     },
     {
       "command": "cargo test --offline --locked -p exact-game-bake --lib compute_only_and_mixed_modules_capture_bake_and_verify",
@@ -154,23 +160,171 @@
   ],
   "fields": "3a005df4003f244abb91b1d7b5834fb9062236536a1837abd5281c416795b9a7",
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-  "source": "c65bcee0fbf2bcae6cd82394ae1827a9f6c6d416690febe59c8cccba8e656ea1",
+  "base": {
+    "number.lsrk": "007",
+    "text.lsrk": "007"
+  },
+  "sweeps": {
+    "manifest": "0bda8be3d7cdadddc288a1ce41abbc1f676229c7127c8876b5103a0758f87c15",
+    "sampled": 271,
+    "refused": 268
+  },
+  "source": "86f80d7d5a3358508ec9f2d950a20672a7fc1e5fb5885574c5babf340d41fe4b",
   "lean": {
-    "approved": 561,
-    "residual": 265
+    "approved": 566,
+    "residual": 250
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "alsa_runtime": "1.2.11",
   "vectors": "2aff920fd0351f8166309074dc85d96a9628c3c2dc0e10cc9639b127661abe09",
-  "three_arm": 41,
-  "wasm": 41,
-  "mutations": 7,
+  "three_arm": 44,
+  "wasm": 44,
+  "mutations": 8,
   "generated_cases": {
     "name": 1000000,
     "wire": 1000000,
-    "catalog": 1024
+    "catalog": 1024,
+    "meta": 8192
   },
+  "source_controls": {
+    "entries": 23,
+    "refused": 23,
+    "builds": [
+      {
+        "entry": "src/lib.rs/parse#0",
+        "variant": "stock",
+        "command": "cargo build --offline --locked -p exact-game-bake --lib"
+      },
+      {
+        "entry": "src/lib.rs/capabilities#0",
+        "variant": "stock",
+        "command": "cargo build --offline --locked -p exact-game-bake --lib"
+      },
+      {
+        "entry": "src/lib.rs/target_format#0",
+        "variant": "stock",
+        "command": "cargo build --offline --locked -p exact-game-bake --lib"
+      },
+      {
+        "entry": "src/lib.rs/metal_target#0",
+        "variant": "stock",
+        "command": "cargo build --offline --locked -p exact-game-bake --lib"
+      },
+      {
+        "entry": "src/lib.rs/meta_text#0",
+        "variant": "stock",
+        "command": "cargo build --offline --locked -p exact-game-bake --lib"
+      },
+      {
+        "entry": "src/lib.rs/hex_encode#0",
+        "variant": "stock",
+        "command": "cargo build --offline --locked -p exact-game-bake --lib"
+      },
+      {
+        "entry": "src/lib.rs/add_compute_keys#0",
+        "variant": "stock",
+        "command": "cargo build --offline --locked -p exact-game-bake --lib"
+      },
+      {
+        "entry": "src/lib.rs/add_render_keys#0",
+        "variant": "stock",
+        "command": "cargo build --offline --locked -p exact-game-bake --lib"
+      },
+      {
+        "entry": "src/lib.rs/intern#0",
+        "variant": "glue",
+        "command": "cargo build --offline --locked -p exact-game-bake --lib"
+      },
+      {
+        "entry": "src/lib.rs/lookup#0",
+        "variant": "glue",
+        "command": "cargo build --offline --locked -p exact-game-bake --lib"
+      },
+      {
+        "entry": "src/lib.rs/materialize#0",
+        "variant": "glue",
+        "command": "cargo build --offline --locked -p exact-game-bake --lib"
+      },
+      {
+        "entry": "src/lib.rs/scan_frame#0",
+        "variant": "incompatible",
+        "command": "cargo build --offline --locked -p exact-game-bake --lib"
+      },
+      {
+        "entry": "src/lib.rs/add_declared_render#0",
+        "variant": "incompatible",
+        "command": "cargo build --offline --locked -p exact-game-bake --lib"
+      },
+      {
+        "entry": "src/lib.rs/finalize#0",
+        "variant": "incompatible",
+        "command": "cargo build --offline --locked -p exact-game-bake --lib"
+      },
+      {
+        "entry": "src/lib.rs/capture_shaders_inner#0",
+        "variant": "stock",
+        "command": "cargo build --offline --locked -p exact-game-bake --lib"
+      },
+      {
+        "entry": "src/lib.rs/bake_captured#0",
+        "variant": "stock",
+        "command": "cargo build --offline --locked -p exact-game-bake --lib"
+      },
+      {
+        "entry": "src/lib.rs/write_none_meta#0",
+        "variant": "stock",
+        "command": "cargo build --offline --locked -p exact-game-bake --lib"
+      },
+      {
+        "entry": "src/lib.rs/write_atomic#0",
+        "variant": "stock",
+        "command": "cargo build --offline --locked -p exact-game-bake --lib"
+      },
+      {
+        "entry": "src/lib.rs/verify_manifest_for_keys#0",
+        "variant": "stock",
+        "command": "cargo build --offline --locked -p exact-game-bake --lib"
+      },
+      {
+        "entry": "src/lib.rs/sha256#0",
+        "variant": "glue",
+        "command": "cargo build --offline --locked -p exact-game-bake --lib"
+      },
+      {
+        "entry": "src/lib.rs/encode_table#0",
+        "variant": "glue",
+        "command": "cargo build --offline --locked -p exact-game-bake --lib"
+      },
+      {
+        "entry": "src/lib.rs/decode_table#0",
+        "variant": "glue",
+        "command": "cargo build --offline --locked -p exact-game-bake --lib"
+      },
+      {
+        "entry": "src/lib.rs/expand_field#0",
+        "variant": "glue",
+        "command": "cargo build --offline --locked -p exact-game-bake --lib"
+      }
+    ],
+    "manifest": "0e37e47de54c3c991b6d9dd6558b4f9840b86ba9932fea99c386b9fbbae6ca40"
+  },
+  "large_fields_sha256": "4e1d9fcfd6c6fbedff8d919cb3d0615cf4e4b9218e9e49ed64491656a8f33da1",
+  "harvest_calls": [
+    "gb_caps",
+    "gb_chunk",
+    "gb_chunked",
+    "gb_declare",
+    "gb_format",
+    "gb_hex",
+    "gb_meta",
+    "gb_metal",
+    "gb_name",
+    "gb_none",
+    "gb_parse",
+    "gb_temp",
+    "gb_write"
+  ],
   "adapter_calls": [
     "gb_bind",
     "gb_caps",
@@ -180,6 +334,7 @@
     "gb_declare",
     "gb_finalize",
     "gb_format",
+    "gb_growth",
     "gb_hex",
     "gb_intern",
     "gb_lookup",
@@ -197,5 +352,10 @@
     "dependent": "exact-gpu-census",
     "failed": 4
   },
-  "blocked": "stock and adapter test failures"
+  "stock_failures": [
+    "tests::drift_and_greybox_bake_and_verify_end_to_end",
+    "tests::seeded_omitted_second_vertex_layout_for_existing_shader_key_is_refused",
+    "tests::seeded_resealed_invalid_spirv_module_is_refused_by_spirv_val",
+    "tests::seeded_swapped_shader_key_rows_with_intact_manifest_are_refused"
+  ]
 }

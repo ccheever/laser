@@ -1,0 +1,77 @@
+{
+  "tests": {
+    "commands": [
+      [
+        "$LASER",
+        "test",
+        "suite.lsrk",
+        "--pilot-fuel",
+        "300000000",
+        "--json"
+      ],
+      [
+        "$LASER",
+        "build",
+        "suite.lsrk",
+        "--release",
+        "--lean",
+        "--target=wasm32",
+        "-o",
+        "suite.wasm"
+      ],
+      [
+        "node",
+        "$GROUP/oracle/wasm.js",
+        "suite.wasm"
+      ]
+    ],
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 763,
+    "wasm": 763,
+    "sha256": "1c8adabd1422346f16d5be39d2ee551e0de101102c1efdc06a4886534c2abf1a"
+  },
+  "groups": [
+    "archive",
+    "waits",
+    "transport",
+    "driver",
+    "inspect",
+    "commands"
+  ],
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "sha256": "61a962438a5cc89d973823115f1c6d9f0deb0040aa7e074bbb06a4de6cccee99",
+  "native": {
+    "command": [
+      "$LASER",
+      "build",
+      "session.lsrk",
+      "--release",
+      "--lean",
+      "--target=native64",
+      "--static-lib",
+      "libsession.a"
+    ],
+    "summary": [
+      "built 11 modules (-O3, 11/11 CAS hits, 4472.45 ms, elided=1942, emitted=2061, cache=120700 KiB, LEAN 3987/6066)"
+    ]
+  },
+  "wasm": {
+    "command": [
+      "$LASER",
+      "build",
+      "session.lsrk",
+      "--release",
+      "--lean",
+      "--target=wasm32",
+      "-o",
+      "session.wasm"
+    ],
+    "summary": [
+      "built session (wasm32 freestanding, -O3, 740158 bytes, 13291.65 ms, elided=1942, emitted=2061, LEAN 3987/6066)"
+    ]
+  }
+}

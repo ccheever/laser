@@ -96,6 +96,11 @@ Statuses of `CeOutcome.status`:
 - 161..168: external handler, projected read, marker binding and
   observation, route refusal, reset, redirect (167) and delegated
   yield.
+- 169: the scope's route table, asked at each routing call only when
+  the plan ends in one zero byte (README "Wire and lifetimes"). Reply
+  with the table value, or Unit when the scope has no routes. A plan
+  without that byte, such as the 24 zero bytes the consumer tests
+  pass, never yields 169.
 - `CE_SPACE` (0xfffffffd) or `CE_WORDS` (0xfffffff8): grow the byte or
   word loans, relocate with `ce_rebase`, and retry the same reply.
 

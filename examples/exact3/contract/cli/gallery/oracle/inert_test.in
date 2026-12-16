@@ -1,0 +1,16 @@
+
+pub fn test_cli_queue_uninitialized_suffix() -> bool:
+	var tree: FixedArray[u32, 18]=fixed_new()
+	tree[0]=1
+	tree[1]=18
+	tree[2]=9
+	tree[6]=6
+	tree[7]=18
+	tree[8]=1
+	tree[12]=10
+	tree[13]=18
+	tree[14]=8
+	var queue: FixedArray[u32, 2]=fixed_new()
+	queue[0]=9
+	queue[1]=8
+	return cli_inert_sinks(tree: tree.as_slice(), component: 9, prop: 8, edit queue: queue.as_mut_slice())==2

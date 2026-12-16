@@ -55,10 +55,15 @@ The shared layouts are kinds 57 through 66 in [shared.lsrk](../shared.lsrk).
 | `manifest::widgets` | `Parameter { name, title, values, default }` | `CliParameter` | Manifest |
 | `manifest::widgets` | `Manifest::widgets` | `cli_manifest_widgets` | Manifest |
 | manifest | Inspected, inspect, inspect_captured | cli_inspect, cli_inspect_captured | Manifest |
-| manifest | read_with_source, read_with_source_in | cli_read_with_source_in | Manifest |
+| manifest | read_with_source, read_with_source_in | cli_manifest_next | Choose the next read, metadata check, digest comparison or publication for a live or captured document. The low byte is the operation. The upper bits give the path length. |
+| cli_manifest_display, cli_manifest_io, cli_manifest_finish | Display raw Unix paths, format read errors and join ordered diagnostic fields. |
+| cli_manifest_expressions | Translate schema escapes and return spans of the excluded expressions followed by the positive expression. |
+| cli_manifest_directory | Stable order of raw names as original directory indices. |
+| cli_manifest_tables | Read ordered pairs of display name and completion. Returns the next index, a table set or structured errors. |
+| cli_read_with_source_in | Manifest |
 | manifest | linked_locals, event_streams | cli_manifest_linked_locals, cli_manifest_event_streams | Manifest |
 | schema | check | cli_manifest_schema | Manifest |
-| auth | web_account, web_account_of | cli_web_account_of with captured plan and document | Manifest |
+| auth | web_account, web_account_of | cli_web_account_of with plan and document projections | Manifest |
 | auth | valid_secret, missing_imported_account, check_build | cli_valid_secret, cli_missing_imported_account, cli_auth_check_build | Manifest |
 | strings | load, load_in, load_with_manifest | cli_strings_load_with_manifest with workspace replies | Manifest |
 
@@ -74,8 +79,17 @@ CARGO_TARGET_DIR/manifest-suite, initializes its Git index, runs the
 stock tests, applies the adapter, runs the same tests and builds a
 second test binary for the substitution controls. The original source
 tree stays unchanged. Running only a subset rewrites evidence.json for
-that subset. A nonzero Cargo suite fails the full command even when
-the difference in failures is empty.
+that subset. The check compares failed test names against stock and
+checks the entire test list, the focused cases and the dependent. A new
+failure, lost test or unexplained nonzero exit fails the check. Raw exits
+and the two failure lists are recorded even on agreement.
+
+The mutation locks cover the pin, source, test programs, vectors, shared
+and vendored dependencies and result rows. The joined modules have
+separate samples. Unchanged samples retain their original commands and
+input hashes. Set CLI_FRESH_MUTATIONS=1 for the coordinated freeze sweep.
+A changed input invalidates its sample. RECORD_MANIFEST=1 records new
+results during development. Review every survivor before accepting it.
 
 ## Joining and calling
 
@@ -85,8 +99,10 @@ group runner checks the base snapshot. The dependency selector in
 oracle/grdeps.py assembles the used definitions from the published
 grants, Forma, spelling and plan sources. The messages entry in
 [order](order) is that plan selection. Assemble the other modules in
-file order, with imports first, into entries.lsrk. Build grant_text.lsrk
-separately. No Rust input is needed to compile these K sources.
+file order, with imports first, into entries.lsrk. Build grant_text, publication, expression, directory,
+the staged lower header reader and the base codec separately. See
+oracle/extras.py for the lower selection and oracle/adapter/install.py
+for the archive names. No Rust input is needed to compile these K sources.
 oracle/schema_data.py independently checks the committed rule bytes
 against the pinned browser schema.
 
@@ -104,6 +120,11 @@ converts syntax errors to manifest diagnostics.
 
 | Entry | Inputs and result |
 |---|---|
+| cli_manifest_next | Choose the next read, metadata check, digest comparison or publication for a live or captured document. The low byte is the operation. The upper bits give the path length. |
+| cli_manifest_display, cli_manifest_io, cli_manifest_finish | Display raw Unix paths, format read errors and join ordered diagnostic fields. |
+| cli_manifest_expressions | Translate schema escapes and return spans of the excluded expressions followed by the positive expression. |
+| cli_manifest_directory | Stable order of raw names as original directory indices. |
+| cli_manifest_tables | Read ordered pairs of display name and completion. Returns the next index, a table set or structured errors. |
 | cli_read_with_source_in | Steps 0 through 3 request the authored read, generated file check, receipt read and possible generated read. A positive result is the path length. Zero ends selection. |
 | cli_manifest_generated_stale | Returns whether an existing generated document lacks a matching source digest. |
 | cli_inspect | Status 0 means missing, 1 supplies bytes, 2 supplies a read refusal. Returns the JSON value, identity, display name, declaration bit and ordered diagnostics in one array. |
@@ -128,7 +149,9 @@ adds the directory listing, then answers only the requested filenames.
 A null file entry awaits bytes. Text, hex for non-UTF-8 bytes and
 read error objects are distinct completions. A successful response
 carries the matched base locale and ordered tables. A refusal carries
-the error ID, relative filename and message for each diagnostic.
+the error ID, a path handle or fallback name, and a message. Equal
+lossy names retain distinct paths. The current frame and all field
+offsets must fit u32. See [BLOCKERS.md](BLOCKERS.md) for the limit.
 
 ## Scaffolding
 
@@ -140,7 +163,7 @@ compiler captures in oracle/context.rs are stand-ins for upstream
 results. The projection preserves line and file role, without claiming
 that the K compiler resolved an actual source path.
 
-The hand-written comparison scaffold includes 1,687 lines of Rust
-and 528 lines of Python under oracle, excluding the adapter.
-The adapter and its controls add 734 lines. Vectors, generated
-bindings and vendored plan files are separate from these counts.
+The hand-written comparison scaffold includes 1,994 lines of Rust
+and 860 lines of Python under oracle, excluding the adapter.
+The adapter and its controls add 1,137 lines. Vectors, K tests, generated
+bindings and vendored files are separate from these counts.

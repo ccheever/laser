@@ -9,6 +9,30 @@ preserves the scrollport on inline boxes while omitting their border
 rectangle and scroll extents from the comparison projection. The three
 optional rectangle lists use offsets within the same geometry tape.
 
+The adapter formerly appended the full field iterator to one byte
+buffer and unwrapped a conversion of its length to u32. It now lends at
+most 256 fields and 64 KiB at a time. If a single field exceeds that byte
+limit, K resumes between windows with 64-bit byte offsets and a numeric
+accumulator. It keeps scanning excess integers to preserve error order.
+Rectangle events use five i32 words. Seven bytes plus a separator are
+needed to issue another event, so a window of n bytes needs space for
+at most 1 + floor(n/8) events including the previous partial rectangle.
+The start and end of an error detail always fall on ASCII delimiters
+or the field boundary, even if a byte window ends inside a scalar.
+
+The tests compare split fields with the original on widths from 1 to 19
+and exercise the 64 KiB adapter with accepted and rejected long lists.
+A separate K run consumes 2^32 leading zeros, followed by five comma-zero
+pairs. It borrows the same 64 KiB of zeros repeatedly and compares the
+result with the equivalent one-zero first field in Rust. This measures
+the full K byte count without allocating a contiguous 4 GiB Rust string.
+
+The pinned Unix temporary path operation uses raw path bytes. A trailing
+dot component is skipped when locating the filename. A final parent
+component has no filename. The probes include unchanged paths, raw 0xff
+and a real staged write in the scratch workspace. The OS still performs
+the write, rename and removal and supplies the error text.
+
 The JSON reader uses the base 007 pull parser and index. It decodes
 escaped keys, honors the last duplicate, checks unknown fields before
 the box, and checks array lengths before their contents. An outer pass
@@ -90,8 +114,8 @@ high-water marks across all 19,000 seeds before the bounds changed.
 | HTML bytes | 5,159 | 8,192 |
 
 The native differential reads both sets through those bounds. A generator
-change needs another capacity check. Backing storage is contiguous with
-u32 sizes. Arbitrarily large files, non-UTF-8 operating-system paths and
+change needs another capacity check. Whole file pairs, rendering and JSON
+still use contiguous buffers with u32 sizes. Oversized messages and
 non-Unix path conventions are outside the evidence.
 
 The private replay needs an index of 24,000 u64 words. This compiler
@@ -102,11 +126,11 @@ each edited parameter. The lane BLOCKERS.md records both diagnostics.
 
 ## Evidence and limits
 
-Of 415 vector records, one holds script bytes for the row cases. The
-other 414 become tests and 27 extra checks exercise private boundaries,
+Of 487 vector records, one holds script bytes for the row cases. The
+other 486 become tests and 40 extra checks exercise private boundaries,
 state changes and errors. The native oracle compares all pinned rows,
-assembly of both files, 952 rotation selections and ten streams of
-one million generated inputs each. These cover stored fields, browser
+assembly of both files, 952 rotation selections and eleven streams of
+one million generated inputs each. These cover stored and windowed fields, browser
 frame JSON, digest shape, paired headers, outer messages including strict
 mode, computed values, rotation strings, declarations, arbitrary JSON
 values and line reads. The streams include repeated
@@ -147,9 +171,9 @@ Rust, a second Rust control and the adapter over K. Each process runs
 100 warmup rounds and 2,000 measured iterations. It checks every
 rendered byte and includes allocation, packing and destruction.
 The initial medians were 190.1 ms Rust, 172.9 ms control and 134.0 ms K.
-The final nine pairs in bench.json gave 569.1 ms, 327.0 ms and 244.4 ms
+The final nine pairs in bench.json gave 167.4 ms, 161.8 ms and 92.6 ms
 respectively. The second and eighth ranks of the paired control ratio
-were 0.36 and 1.29. All three final median peak RSS values were
-22,020,096 bytes. Process RSS includes the launcher and cannot resolve
+were 0.77 and 1.13. All three final median peak RSS values were
+22,806,528 bytes. Process RSS includes the launcher and cannot resolve
 the allocation difference. The noise and narrow workload preclude an
 integrated speed or memory claim.

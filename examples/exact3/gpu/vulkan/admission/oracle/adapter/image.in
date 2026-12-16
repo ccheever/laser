@@ -10,8 +10,13 @@
         let mut q=[d.format as u64,d.size.width as u64,d.size.height as u64,d.usage.0 as u64,
             levels as u64,d.layers as u64,samples,
             self.cx.profile.transient_attachments as u64,row[11],row[6],row[7],row[9],row[8],row[5],row[10],
-            key[2]];
-        match crate::bridge::gv_admission_image(&mut q).unwrap() {
+            key[2],1];
+        let mut code=crate::bridge::gv_admission_image(&mut q).unwrap();
+        if super::limits::overflow(code){
+            q[16]=0;
+            code=crate::bridge::gv_admission_image(&mut q).unwrap();
+        }
+        match code {
             0=>Ok(()),code=>Err(super::limits::explain(10+code,&[row[10]])),
         }
     }

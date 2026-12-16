@@ -1,0 +1,189 @@
+from "look_buffer.lsrk" import GcLookBuffer, GcLookPool, gc_buffer_new, gc_buffer_find, gc_buffer_put, gc_buffer_release
+from "proof.lsrk" import GcProofSnapshot
+from "scopeloans.lsrk" import GcProofCounts, GcProofStream, GcProofPage, gc_stream_zero, gc_stream_begin, gc_stream_empty, gc_stream_append, gc_stream_seal, gc_stream_hold, gc_stream_read, gc_stream_drop, gc_stream_retire
+
+fn gc_stream_values(s: GcProofStream, page: GcProofPage, edit cells: Arena[GcLookBuffer], edit rows, edit bank, edit breaks, edit turns: Arena[u64], edit dst: Slice[u64]) -> bool:
+	var buf: FixedArray[u64,10]=fixed_new()
+	for i in 0..<page.snapshot.row_words/10:
+		let at=page.first.rows+as_u64(i)
+		if gc_stream_read(s:, page:, kind: 0, at:, edit data: rows, edit dst: buf.as_mut_slice())!=1: return false
+		if at==1:
+			if buf[4]!=0 or buf[7]!=99: return false
+			continue
+		let j=1+as_u32(at)*2
+		let x=gc_buffer_find(edit rows: cells, token: buf[7])
+		let y=gc_buffer_find(edit rows: cells, token: buf[8])
+		if x.claims!=1 or y.claims!=1: return false
+		dst[j]=at
+		dst[j+1]=buf[4]
+		dst[j+2]=x.value
+		dst[j+3]=y.value
+	let first=9+as_u32(page.first.reads)*4
+	if gc_stream_read(s:, page:, kind: 1, at: page.first.reads, edit data: bank, edit dst: dst.tail_mut(first))!=page.snapshot.entries: return false
+	let group=21+as_u32(page.first.turns)*2
+	if gc_stream_read(s:, page:, kind: 3, at: page.first.turns, edit data: turns, edit dst: dst.tail_mut(group))!=page.turns: return false
+	if gc_stream_read(s:, page:, kind: 2, at: 0, edit data: breaks, edit dst: dst.tail_mut(25))!=page.snapshot.breaks: return false
+	return true
+
+fn gc_stream_case(src: Slice[u64], edit dst: Slice[u64]) -> bool:
+	let n=src[0]
+	let split=as_u32(src[1])
+	var issued: u64=0
+	let total=GcProofCounts(rows: 3, reads: 3, breaks: 1, turns: 2)
+	var s=gc_stream_begin(edit issued:, revision: n, total:)
+	var pool=gc_buffer_new(4)
+	var cells: Arena[GcLookBuffer]=arena_new(0)
+	var live: FixedArray[u64,30]=fixed_new()
+	for i in 0..<3:
+		if i==1: continue
+		let at=10*i
+		live[at+1]=(as_u64(i)<<32)|1
+		live[at+3]=17
+		live[at+4]=as_u64(i)+1
+		live[at+5]=4
+		live[at+7]=gc_buffer_put(edit pool:, edit rows: cells, look: 17, value: n+as_u64(i))
+		live[at+8]=gc_buffer_put(edit pool:, edit rows: cells, look: 17, value: n+50+as_u64(i))
+		live[at+9]=1
+	live[17]=99
+	live[18]=101
+	live[19]=1
+	var deps: FixedArray[u64,12]=fixed_new()
+	deps[0]=n
+	deps[2]=src[2]
+	deps[4]=n+1
+	deps[5]=2
+	deps[6]=src[3]
+	deps[8]=n
+	deps[9]=7
+	var turns: FixedArray[u64,4]=fixed_new()
+	turns[0]=src[2]
+	turns[1]=src[3]
+	turns[2]=src[2]+1
+	turns[3]=src[3]+1
+	var pending: FixedArray[u64,1]=fixed_new()
+	pending[0]=(as_u64(7)<<32)|n
+	var p=gc_stream_empty()
+	var q=gc_stream_empty()
+	var a: Arena[u64]=arena_new(0)
+	var b: Arena[u64]=arena_new(0)
+	var c: Arena[u64]=arena_new(0)
+	var e: Arena[u64]=arena_new(0)
+	var f: Arena[u64]=arena_new(0)
+	var g: Arena[u64]=arena_new(0)
+	var h: Arena[u64]=arena_new(0)
+	var j: Arena[u64]=arena_new(0)
+	if not gc_stream_append(edit s:, revision: n, edit page: p, edit pool:, edit cells:, live: live.as_slice().take(split*10), scopes: deps.as_slice().take(split*4), pending: pending.as_slice().take(0), groups: turns.as_slice().take(2), edit rows: a, edit bank: b, edit breaks: c, edit turns: e): return false
+	if gc_stream_seal(edit s:, revision: n) or gc_stream_hold(edit s:, serial: issued): return false
+	if gc_stream_read(s:, page: p, kind: 0, at: 0, edit data: a, edit dst:)!=0: return false
+	if not gc_stream_append(edit s:, revision: n, edit page: q, edit pool:, edit cells:, live: live.as_slice().tail(split*10), scopes: deps.as_slice().tail(split*4), pending: pending.as_slice(), groups: turns.as_slice().tail(2), edit rows: f, edit bank: g, edit breaks: h, edit turns: j): return false
+	if not gc_stream_seal(edit s:, revision: n) or not gc_stream_hold(edit s:, serial: issued): return false
+	if gc_stream_drop(edit s:, serial: issued)!=1: return false
+	var bad=q
+	bad.number=s.pages
+	if gc_stream_read(s:, page: bad, kind: 0, at: q.first.rows, edit data: f, edit dst:)!=0: return false
+	if gc_stream_read(s:, page: q, kind: 0, at: 0, edit data: f, edit dst:)!=0: return false
+	if gc_stream_read(s:, page: q, kind: 0, at: 4, edit data: f, edit dst:)!=0: return false
+	if gc_stream_read(s:, page: q, kind: 0, at: q.first.rows, edit data: c, edit dst:)!=0: return false
+	if gc_stream_retire(edit s:, edit page: q, edit pool:, edit cells:, edit rows: f): return false
+	for i in 0..<3:
+		if i==1: continue
+		if not gc_buffer_release(edit pool:, edit rows: cells, token: live[10*i+7]): return false
+		if not gc_buffer_release(edit pool:, edit rows: cells, token: live[10*i+8]): return false
+		live[10*i+4]=0
+	deps[6]=0
+	turns[0]=0
+	pending[0]=0
+	if not gc_stream_values(s:, page: p, edit cells:, edit rows: a, edit bank: b, edit breaks: c, edit turns: e, edit dst:): return false
+	if not gc_stream_values(s:, page: q, edit cells:, edit rows: f, edit bank: g, edit breaks: h, edit turns: j, edit dst:): return false
+	dst[0]=as_u64(p.first.rows==0 and q.first.rows==as_u64(split) and p.snapshot.settings==32 and q.snapshot.faults==0)
+	if gc_stream_drop(edit s:, serial: issued)!=2: return false
+	if gc_stream_retire(edit s:, edit page: q, edit pool:, edit cells:, edit rows: c): return false
+	if gc_stream_retire(edit s:, edit page: p, edit pool:, edit cells:, edit rows: a): return false
+	if not gc_stream_retire(edit s:, edit page: q, edit pool:, edit cells:, edit rows: f): return false
+	if not gc_stream_retire(edit s:, edit page: p, edit pool:, edit cells:, edit rows: a): return false
+	for i in 0..<cells.len:
+		if cells.at(i).claims!=0: return false
+	return s.state==0 and s.serial==0 and s.pages==0 and p.serial==0 and q.serial==0
+
+@export_abi
+pub fn gc_scopeloans_trace(src: Slice[u64], edit dst: Slice[u64]) -> bool:
+	if src.len!=48 or dst.len!=312: return false
+	for i in 0..<12:
+		if not gc_stream_case(src: src.tail(4*i).take(4), edit dst: dst.tail_mut(i*26).take_mut(26)): return false
+	return true
+
+@export_abi
+pub fn test_gc_stream_empty() -> bool:
+	var issued: u64=18446744073709551614
+	var s=gc_stream_begin(edit issued:, revision: 17, total: gc_stream_zero())
+	if s.serial!=18446744073709551615 or s.claims!=1 or s.state!=1: return false
+	if gc_stream_begin(edit issued:, revision: 17, total: gc_stream_zero()).state!=0: return false
+	for i in 0..<4:
+		var torn=s
+		if i==0: torn.total.rows=1
+		if i==1: torn.total.reads=1
+		if i==2: torn.total.turns=1
+		if i==3: torn.total.breaks=1
+		if gc_stream_seal(edit s: torn, revision: 17): return false
+	if gc_stream_seal(edit s:, revision: 16) or not gc_stream_seal(edit s:, revision: 17): return false
+	if gc_stream_seal(edit s:, revision: 17) or gc_stream_hold(edit s:, serial: 1): return false
+	if gc_stream_drop(edit s:, serial: 0)!=0 or gc_stream_drop(edit s:, serial: issued)!=3: return false
+	return gc_stream_drop(edit s:, serial: issued)==0 and s.serial==0
+
+@export_abi
+pub fn test_gc_stream_clone() -> bool:
+	var input: FixedArray[u64,4]=fixed_new()
+	var dst: FixedArray[u64,26]=fixed_new()
+	input[0]=18
+	input[1]=1
+	input[2]=31
+	input[3]=47
+	if not gc_stream_case(src: input.as_slice(), edit dst: dst.as_mut_slice()): return false
+	return dst[0]==1 and dst[3]==18 and dst[8]==70 and dst[15]==47 and dst[21]==31
+
+@export_abi
+pub fn test_gc_stream_abort() -> bool:
+	var issued: u64=0
+	let total=GcProofCounts(rows: 1, reads: 1, breaks: 1, turns: 1)
+	var s=gc_stream_begin(edit issued:, revision: 0, total:)
+	var page=gc_stream_empty()
+	var pool=gc_buffer_new(1)
+	var cells: Arena[GcLookBuffer]=arena_new(0)
+	var a: Arena[u64]=arena_new(0)
+	var b: Arena[u64]=arena_new(0)
+	var c: Arena[u64]=arena_new(0)
+	var d: Arena[u64]=arena_new(0)
+	var buf: FixedArray[u64,20]=fixed_new()
+	buf[3]=17
+	buf[4]=1
+	buf[7]=gc_buffer_put(edit pool:, edit rows: cells, look: 17, value: 21)
+	buf[8]=9
+	buf[9]=0
+	for i in 0..<11:
+		if i==9: buf[9]=1
+		var x: u32=10
+		var y: u32=4
+		var z: u32=1
+		var w: u32=2
+		if i==0: x=9
+		if i==1: x=20
+		if i==2: y=3
+		if i==3: y=8
+		if i==4: z=2
+		if i==5: w=1
+		if i==6: w=4
+		if i==7:
+			x=0
+			y=0
+			z=0
+			w=0
+		if i==10:
+			buf[9]=0
+			w=0
+		let ok=gc_stream_append(edit s:, revision: as_u64(i==8), edit page:, edit pool:, edit cells:, live: buf.as_slice().take(x), scopes: buf.as_slice().take(y), pending: buf.as_slice().take(z), groups: buf.as_slice().take(w), edit rows: a, edit bank: b, edit breaks: c, edit turns: d)
+		if ok!=(i==10) or cells.at(0).claims!=1+as_u64(ok): return false
+		if i<9 and d.len!=0: return false
+	if gc_stream_seal(edit s:, revision: 0): return false
+	if gc_stream_drop(edit s:, serial: issued)!=2: return false
+	if not gc_stream_retire(edit s:, edit page:, edit pool:, edit cells:, edit rows: a): return false
+	return cells.at(0).claims==1 and s.state==0

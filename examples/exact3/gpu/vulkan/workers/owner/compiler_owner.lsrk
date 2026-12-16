@@ -1,0 +1,113 @@
+fn gv_workers_reserve(edit m: GvWorkersMeter, edit jobs: Arena[GvPreparedJob], edit log: Arena[GvCompileTurn], edit products: Arena[GvWorkersProduct], pass: u64, warm, probe: u32) -> u64:
+	let ticket=gv_workers_begin(edit m:, edit jobs:, edit log:, pass:, warm:, probe:)
+	if ticket==0: return 0
+	if gv_workers_product(edit products:, job: jobs.at(jobs.len-1), warm:): return ticket
+	jobs.pop()
+	if probe!=0: log.pop()
+	return 0
+
+owner GvWorkersCompiler:
+	m: GvWorkersMeter=GvWorkersMeter(next: 0, asked: 0, batch: 0, first: 0, uncached: 0, meet: 0, wait_ms: 0, frame_ns: 0)
+	lease: GvContextLease=GvContextLease(generation: 1, instance: 0, physical: 0, device: 0, queue: 0, family: 0, profile: 0, properties: 0, compiler: 0, memory: 0, idle: 0, lost: 0)
+	deals: Arena[GvWorkersDeal]=arena_new(0)
+	jobs: Arena[GvPreparedJob]=arena_new(0)
+	pending: Arena[GvPreparedJob]=arena_new(0)
+	modules: Arena[GvWorkersModules]=arena_new(0)
+	products: Arena[GvWorkersProduct]=arena_new(0)
+	log: Arena[GvCompileTurn]=arena_new(0)
+
+	fn batch(uncached: u32) -> u64:
+		m.batch+=1
+		m.first=0
+		m.uncached=uncached
+		return m.batch
+
+	fn flags(warm: u32) -> u64:
+		facets fuel
+		return gv_workers_flags(edit m:, deals:, warm: warm!=0)
+
+	fn deal(nth: u64, code: i32) -> bool:
+		return gv_workers_deal(edit deals:, nth:, code:)
+
+	fn turn(tag, expired: u32) -> u32:
+		return gv_workers_turn(turn: tag, first: m.first!=0, expired: expired!=0)
+
+	fn signal(batch: u64) -> bool:
+		if m.batch!=batch: return false
+		m.first=1
+		return true
+
+	fn current() -> u64:
+		return m.batch
+
+	fn schedule(handles: Slice[u64]) -> u64:
+		facets fuel
+		if m.next==0xffffffffffffffff: return 0
+		if not gv_workers_schedule(edit pending:, edit modules:, ticket: m.next+1, handles:): return 0
+		m.next+=1
+		return m.next
+
+	fn dispatch(ticket: u64, run: u32, edit dst: Slice[u64]) -> bool:
+		facets fuel
+		return gv_workers_dispatch(edit pending:, edit modules:, ticket:, run:, edit dst:)
+
+	fn begin(pass: u64, warm, probe: u32) -> u64:
+		return gv_workers_reserve(edit m:, edit jobs:, edit log:, edit products:, pass:, warm:, probe:)
+
+	fn reply(ticket, made: u64, code: i32) -> i64:
+		facets fuel
+		return gv_workers_reply(edit products:, ticket:, made:, code:)
+
+	fn finish(ticket, thread, nanos: u64, start_cpu, end_cpu: u32, edit receipt: Slice[u64]) -> bool:
+		facets fuel
+		let i=gv_workers_lookup(products:, ticket:)
+		if i==products.len: return false
+		let row=products.at(i)
+		if row.job.finished==0 or row.published!=0: return false
+		if not gv_workers_finish(edit m:, edit jobs:, edit log:, ticket:, made: row.job.made, code: row.answer.error.native, thread:, nanos:, start_cpu:, end_cpu:, edit receipt:): return false
+		return gv_workers_publish(edit products:, index: i)
+
+	fn claim(ticket: u64, edit q: Slice[u64]) -> u64:
+		facets fuel
+		return gv_workers_claim(edit products:, ticket:, edit q:)
+
+
+	fn observe(warm: u32, code: i32) -> bool:
+		return gv_workers_observe(edit lease:, warm:, code:)
+
+	fn lost() -> u32:
+		return lease.lost
+
+	fn injection(scripted, fault, panics: u32) -> u32:
+		return gv_workers_inject(scripted: scripted!=0, fault: fault!=0, panics: panics!=0)
+
+	fn meet(count: u32, millis: u64) -> bool:
+		m.meet=count
+		m.wait_ms=millis
+		return true
+
+	fn wait_ms() -> u64:
+		return m.wait_ms
+
+	fn waiting(expired: u32) -> bool:
+		return gv_workers_wait(flying: jobs.len, meet: m.meet, expired: expired!=0)
+
+	fn nanos() -> u64:
+		return m.frame_ns
+
+	fn count() -> u32:
+		return log.len-jobs.len
+
+	fn read(pos: u32, edit dst: Slice[u64]) -> bool:
+		if pos>=log.len-jobs.len or dst.len<6: return false
+		let row=log.at(pos)
+		dst[0]=row.thread
+		dst[1]=row.nanos
+		dst[2]=as_u64(row.from_cpu)
+		dst[3]=as_u64(row.to_cpu)
+		dst[4]=as_u64(row.beside)
+		dst[5]=as_u64(row.warm)
+		return true
+
+	fn millis() -> f64:
+		return gv_workers_millis(n: m.frame_ns)

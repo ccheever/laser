@@ -10,6 +10,8 @@ import compiler_guard
 import input_overlay
 import plan_generated
 import plan_tests
+import watch_tests
+import read_traces
 
 
 def run():
@@ -24,9 +26,25 @@ def run():
     assert body.encode()==(folder/"apple_join.lsrk").read_bytes()
     adapters=Path(__file__).resolve().parent/"adapter"
     records={}
+    records["read_traces"]=read_traces.check(folder/"read-traces",folder/"abi/apple_join.rs",folder/"libat.a")
+    records["watch_traces"]=watch_tests.linked_traces(folder/"watch-traces",folder/"abi/apple_join.rs",folder/"libat.a")
     for label,kinds in [("providers","manifest host audit rule normalize record read visit configuration fresh"),
                         ("planner","plan read visit normalize"),
-                        ("complete_module","plan read audit normalize visit fresh configuration"), ("tier","permission stamp private products hourly routing")]:
+                        ("commands","compile force fresh"),
+                        ("wrapper","wrapper launcher resident configuration fresh"),
+                        ("reads","cfg_read configured unchanged"),
+                        ("chain","chain"),
+                        ("home","ancestor freeze"),
+                        ("watch","watch"),
+                        ("select","select"),
+                        ("destinations","destinations"),
+                        ("publisher","publisher"),
+                        ("host_build","host_build device_build metadata_build"),
+                        ("metadata","metadata"),
+                        ("runtime","runtime runtime_flag runtime_names runtime_configs"),
+                        ("cargo_rows","cargo_rows"),
+                        ("handover","handover fixture"),
+                        ("complete_module","plan read audit normalize visit fresh configuration compile force wrapper launcher resident cfg_read configured unchanged chain ancestor freeze watch select destinations publisher host_build device_build metadata_build metadata runtime runtime_flag runtime_names runtime_configs cargo_rows host manifest permission stamp private products hourly routing handover fixture"), ("tier","permission stamp private products hourly routing")]:
         os.environ["AT_WORK"]=str(work)
         input_overlay.check(folder,kinds.split(),adapters,info,probes=label!="complete_module")
         records[label]=json.loads((folder/"provider-check.json").read_bytes())

@@ -1,0 +1,8 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+loop/src/gate.rs,1490,src,partial,2,command.lsrk policy.lsrk deps.lsrk diagnostic.lsrk pending.lsrk index.lsrk ledger.lsrk message.lsrk,K owns the reported-name index and retention order and failure reuse and budget messages with log tails. Rust still drives discovery and the run and holds serde reports and receipt history. Host calls include Git and fs::read_dir and fs::remove_file.
+loop/src/tests.rs,1161,test,partial,0,oracle/adapter/install.py,25 pass in both configurations. Subprocess entry ignored. Selection and hourly assertions also require other groups.
+loop/src/tests/budgets.rs,959,test,partial,0,policy.lsrk pending.lsrk,Busy budget readings harvested. Opt-in processor stress passed separately. Hourly and unit price paths still use Rust.
+loop/src/tests/build_directory.rs,218,test,partial,0,deps.lsrk,Directory vectors and lock rechecks. Opt-in file stress fails before filling deps in both. Implementation key still Rust.
+loop/src/tests/day_two.rs,458,test,partial,0,command.lsrk policy.lsrk,Command literals and deadline cases. Two failures in both configurations. Snapshot verification and dispatch still Rust.
+loop/src/tests/seeded.rs,266,test,untouched,0,,Five original census tests are Rust controls. The ignored whole-workspace seed needs a real HEAD.
+loop/tests/fixture_gate.rs,279,test,partial,0,oracle/adapter/install.py,Five pass and Bun fails in both configurations. CLI and measurement remain in Rust.

@@ -176,6 +176,8 @@ fn wire_cases(n: u32) -> serde_json::Value {
         let mut span = [0; 4];
         let input = BuildInput::changed("app.contract", &before, &after);
         let status = k::sw_changed(before.as_bytes(), after.as_bytes(), &mut span).unwrap();
+        let chunked=adapted::chunked(&before,&after,1+i%7);
+        assert_eq!(chunked,input.as_ref().and_then(|v|v.range),"change {i} {before:?} {after:?}");
         assert_eq!(status, input.is_some() as u32);
         assert_eq!((status == 1).then_some(span), input.and_then(|v| v.range));
         let mut rev = [0; 32];
@@ -192,6 +194,6 @@ fn wire_cases(n: u32) -> serde_json::Value {
         controls(i, seed, &bytes, &before, &after);
         finished += 1;
     }
-    serde_json::json!({"each_reply_fields_source_name_chunk_splice_changed_shift":finished,
+    serde_json::json!({"generated_chunked_changes":finished,"each_reply_fields_source_name_chunk_splice_changed_shift":finished,
         "each_command_reopen_resource_revision_source_listener":finished, "valid_replies":valid,"invalid_replies":finished-valid,"valid_splices":applied,"refused_splices":finished-applied})
 }

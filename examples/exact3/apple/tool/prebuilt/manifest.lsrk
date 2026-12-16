@@ -1,0 +1,101 @@
+// Immutable plan table and schema identities at the Exact3 pin. The
+// Rust oracle independently recomputes them for both host templates.
+const AT_PREBUILT_CONTRACT: Slice[u8]=b",\n  \"plan_format_version\": 7,\n  \"plan_format_contract\": {\n    \"format_version\": 7,\n    \"core_digest\": \"9b9df4f7f2bff7fe\",\n    \"admitted_tables_mask\": \"00000000000000000fffffffffffffff\",\n    \"optional_table_digests\": {\n      \"component_def_frames\": \"b89cfa0c17ffec54\",\n      \"component_defs\": \"aaf86304087f23e1\",\n      \"component_slots\": \"d7b07a91e31eeb7a\",\n      \"component_use_actions\": \"0281e78b5a9a0dd3\",\n      \"component_use_frames\": \"fc0c2f9c0ed72dc7\",\n      \"component_uses\": \"cf89f41474002f9d\",\n      \"list_maxima\": \"3c56dff53d022e72\",\n      \"redirects\": \"ce237836a2ddb690\",\n      \"resource_pages\": \"abadc61c8c1bd84f\",\n      \"route_guards\": \"3c31e50fb41fe7fb\",\n      \"route_inspectors\": \"92d2408804330775\",\n      \"route_params\": \"3a46ea20e2928ae4\",\n      \"route_splits\": \"d6822a9ffaa30973\",\n      \"route_windows\": \"15d26018d0059fda\"\n    }\n  },\n  \"kernel_schema_digest\": \"53d84c4c883593c1\""
+
+// Expand JSON string content, leaving the surrounding punctuation
+// to the template. The counter uses the same escapes as the writer.
+fn at_prebuilt_json(text: Slice[u8], edit c: AtCiCursor, edit dst: Slice[u8]) -> unit:
+	facets no_gc, fuel
+	var at: u32=0
+	var part: FixedArray[u8,6]=fixed_new()
+	while at<text.len:
+		let x=base_scalar(s: text,at:)
+		let n=base_escape(edit dst: part.as_mut_slice(),at: 0,x: as_u32(x))
+		at_ci_add(edit c:,edit dst:,s: part.as_slice().take(as_u32(n)))
+		at=as_u32(x>>32)
+
+fn at_prebuilt_id(sim: bool, edit c: AtCiCursor, edit dst: Slice[u8]) -> unit:
+	facets no_gc, fuel
+	if sim:
+		at_ci_add(edit c:,edit dst:,s: b"dev-sim")
+	else:
+		at_ci_add(edit c:,edit dst:,s: b"dev-device")
+
+fn at_prebuilt_platform(sim: bool, edit c: AtCiCursor, edit dst: Slice[u8]) -> unit:
+	facets no_gc, fuel
+	if sim:
+		at_ci_add(edit c:,edit dst:,s: b"iphonesimulator")
+	else:
+		at_ci_add(edit c:,edit dst:,s: b"iphoneos")
+
+// The xcode window contains the entire xcodebuild -version response.
+// Inputs remain borrowed through both passes. Invalid metadata returns
+// zero. A short publication window returns the negative required size.
+@export_abi
+pub fn at_prebuilt_manifest(sim: bool, commit, executable, version, build, xcode: Slice[u8], edit scratch, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var normalized: FixedArray[u8,40]=fixed_new()
+	if at_prebuilt_commit(commit:,edit dst: normalized.as_mut_slice())!=40: return 0
+	if base_validate(version)!=as_u64(version.len) or base_validate(build)!=as_u64(build.len): return 0
+	let vs=at_prebuilt_trim(version)
+	let bs=at_prebuilt_trim(build)
+	let platform=version.tail(as_u32(vs)).take(as_u32(vs>>32))
+	let sdk=build.tail(as_u32(bs)).take(as_u32(bs>>32))
+	let count=at_prebuilt_xcode(data: xcode,edit dst: scratch)
+	if count<=0: return 0
+	let xc=scratch.take(as_u32(count))
+	var split: u32=0
+	while split<xc.len and xc[split]!=0: split+=1
+	if split==xc.len: return 0
+	var digest: FixedArray[u8,64]=fixed_new()
+	if not at_prebuilt_digest(data: executable,edit dst: digest.as_mut_slice()): return 0
+	var digits: FixedArray[u8,20]=fixed_new()
+	let size=base_padded(x: as_u64(executable.len),hex: false,upper: false,width: 0,at: 0,edit dst: digits.as_mut_slice())
+	var c=AtCiCursor(n: 0,write: false)
+	for pass in 0..<2:
+		c=AtCiCursor(n: 0,write: pass==1)
+		at_ci_add(edit c:,edit dst:,s: b"{\n  \"schema_version\": 1,\n  \"commit\": \"")
+		at_ci_add(edit c:,edit dst:,s: normalized.as_slice())
+		at_ci_add(edit c:,edit dst:,s: b"\",\n  \"target\": \"aarch64-apple-ios")
+		if sim: at_ci_add(edit c:,edit dst:,s: b"-sim")
+		at_ci_add(edit c:,edit dst:,s: b"\"")
+		at_ci_add(edit c:,edit dst:,s: AT_PREBUILT_CONTRACT)
+		at_ci_add(edit c:,edit dst:,s: b",\n  \"sdk\": {\n    \"name\": \"")
+		at_prebuilt_platform(sim:,edit c:,edit dst:)
+		at_prebuilt_json(text: platform,edit c:,edit dst:)
+		at_ci_add(edit c:,edit dst:,s: b"\",\n    \"build\": \"")
+		at_prebuilt_json(text: sdk,edit c:,edit dst:)
+		at_ci_add(edit c:,edit dst:,s: b"\",\n    \"platform_name\": \"")
+		at_prebuilt_platform(sim:,edit c:,edit dst:)
+		at_ci_add(edit c:,edit dst:,s: b"\",\n    \"platform_version\": \"")
+		at_prebuilt_json(text: platform,edit c:,edit dst:)
+		at_ci_add(edit c:,edit dst:,s: b"\",\n    \"minimum_os_version\": \"16.0\",\n    \"xcode\": \"")
+		at_ci_add(edit c:,edit dst:,s: xc.take(split))
+		at_ci_add(edit c:,edit dst:,s: b"\",\n    \"xcode_build\": \"")
+		at_prebuilt_json(text: xc.tail(split+1),edit c:,edit dst:)
+		at_ci_add(edit c:,edit dst:,s: b"\"\n  },\n  \"hosts\": [\n    {\n      \"id\": \"")
+		at_prebuilt_id(sim:,edit c:,edit dst:)
+		at_ci_add(edit c:,edit dst:,s: b"\",\n      \"flavor\": \"development\",\n      \"engine\": \"")
+		if sim:
+			at_ci_add(edit c:,edit dst:,s: b"interim")
+		else:
+			at_ci_add(edit c:,edit dst:,s: b"core")
+		at_ci_add(edit c:,edit dst:,s: b"\",\n      \"style_column\": \"web\",\n      \"bundle_dir\": \"apple/")
+		at_prebuilt_id(sim:,edit c:,edit dst:)
+		at_ci_add(edit c:,edit dst:,s: b"/Hello.app\",\n      \"executable_name\": \"Hello\",\n      \"executable_sha256\": \"")
+		at_ci_add(edit c:,edit dst:,s: digest.as_slice())
+		at_ci_add(edit c:,edit dst:,s: b"\",\n      \"host_bytes\": ")
+		at_ci_add(edit c:,edit dst:,s: digits.as_slice().take(as_u32(size)))
+		if not sim:
+			at_ci_add(edit c:,edit dst:,s: b",\n      \"core_admission_digest\": \"4204034edcae1d25a9ec30d50d06d5f47fc71c646dded35877589eb7068969af\"")
+		at_ci_add(edit c:,edit dst:,s: b",\n      \"surface_set\": {\n        \"artifact_kind\": \"main-executable\",\n        \"artifact_id\": \"")
+		at_prebuilt_id(sim:,edit c:,edit dst:)
+		at_ci_add(edit c:,edit dst:,s: b"\",\n        \"entries\": [],\n        \"surface_digest\": \"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\"\n      },\n      \"required_privacy_apis\": [],\n      \"ledger_path\": \"apple/")
+		at_prebuilt_id(sim:,edit c:,edit dst:)
+		at_ci_add(edit c:,edit dst:,s: b"/ledger.json\",\n      \"symbols_id\": \"exact-symbols-")
+		at_prebuilt_id(sim:,edit c:,edit dst:)
+		at_ci_add(edit c:,edit dst:,s: b"-")
+		at_ci_add(edit c:,edit dst:,s: normalized.as_slice())
+		at_ci_add(edit c:,edit dst:,s: b".tar.zst\"\n    }\n  ]\n}")
+		if c.n>as_u64(dst.len): return -as_i64(c.n)
+	return as_i64(c.n)

@@ -197,3 +197,17 @@ pub fn test_web_shapes_short_group() -> bool:
 	d[1]=165
 	let n=web_shapes_groups(a: a.as_slice(), e: e.as_slice(), t: b"1", edit d: d.as_mut_slice())
 	return n== -3 and d[1]==165
+
+// Do not advertise a continuation after an incomplete handle. The sticky
+// length is negative in both cases, but a full page sets '+' only on success.
+pub fn test_web_shapes_segment_commit() -> bool:
+	facets fuel
+	var a: FixedArray[u32,6]=fixed_new()
+	var e: FixedArray[u32,1]=fixed_new()
+	var d: FixedArray[u8,4]=fixed_new()
+	a[3]=1
+	a[4]=1
+	let short=web_shapes_segment(a: a.as_slice(), e: e.as_slice(), edit d: d.as_mut_slice().take_mut(3))
+	if short!= -1 or d[0]!=46: return false
+	let full=web_shapes_segment(a: a.as_slice(), e: e.as_slice(), edit d: d.as_mut_slice())
+	return full==4 and d[0]==43

@@ -1,0 +1,51 @@
+## For the lead
+
+Remove the eight artifacts placeholders from loop/coverage.csv when
+integrating this directory. No shared record edits requested.
+The merge at 9103dc16d5 also has placeholders for inventory, policy and
+storage. The first reported overlapping group is inventory. The lead
+driver now handles the digest and BaseJsonStep staging.
+
+The production module imports the common lo_digest and lo_output_fold.
+The former replaces the local workspace digest frame. Plan::execute
+uses the frozen six-word LoOutput table in arrival order, with row zero
+for the total and each subsequent row holding the next result. Its log
+word identifies the corresponding run. The adapter retains the real log
+bytes. Documentation folds with timed false. If a time sum overflows,
+the table is unchanged on refusal. The adapter checks Rust overflow
+behavior before retrying the fold with wraparound enabled.
+
+The joined process module already exports base_pull, base_quote and
+base_unquote from its base snapshot. Artifacts now imports them from
+that module with lo_process_shell. Standalone checks assemble these same
+sources from the unchanged local copies. No import rewrites requested.
+
+Operation 3 takes two little endian u64 byte lengths followed by checkout
+root, literal manifest and NUL-separated tracked names. Operation 6 takes
+UTF-8 script bytes. Operation 4 has no input. State words 16 through 19
+are phase, saved length or first error, prior stat error or cancellation,
+and operation. A new call needs 20 zeroed words. Stat completion value
+is is_file with canonical bytes. Spawn returns locate output or an opaque
+process result. Callback 20 drains nested groups. The standalone build
+stages the actual process functions lo_process_put and lo_process_shell
+from unchanged copies of commands and effects, plus the JSON sources.
+
+## Interfaces for units and dispatch
+
+Import lo_artifacts_key, lo_artifacts_relative, lo_artifacts_directory,
+lo_artifacts_steps, lo_artifacts_option, lo_artifacts_policy and
+lo_artifacts_identify from artifacts.lsrk. Their span layout, result
+codes and allocation model are in README.md. Apply mismatch before
+calling key. Caller-owned plan fields must retain the key bytes.
+The private_targets input is one partitioned list per job in tier
+order. The projected pool names come from Dispatch::early_targets.
+Its emptiness is meaningful. The caller keeps both input buffers alive
+until copying out the name/ID pairs.
+
+## Combined staging probe
+
+The probe in oracle/graph.py uses the current lead's module assembly
+and record exercise in scratch. It does not skip or replace the lead
+ledger check in the actual combined command. Before the new shared
+modules landed, the earlier graph required a local BaseJsonStep import
+fix and routing of JSON exports. Those workarounds are retired.

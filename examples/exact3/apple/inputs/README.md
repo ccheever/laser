@@ -81,6 +81,16 @@ compares the same adapter with BTreeMap and the pinned SharedClock and
 arm implementations. Direct WebAssembly calls exercise short and full
 loans including the unchanged bytes on refusal.
 
+The reader and list-placement adapters lend K the same ordered index
+as the worker's live exchanges. K selects a prior frame, decides which
+removals and generation changes require work, and compares source bytes
+before retaining a document stamp. Rust holds the Arc and typed objects.
+The isolated comparison builds exact-scene with `--cfg exact_native` for
+its WebViewSource rows. The engine supplies scripted grants. The test
+compares requests, retained documents and lookup results on each update.
+It also compares collection of repeated placement keys against BTreeMap.
+The stock desktop suites do not contain a native AppKit reader.
+
 The frame adapter lends two AppleIdentifier arrays and separate byte
 buffers. K stores each visited name, compares slots, IDs and UTF-8 spans
 and chooses whether the visible allocation and stamp are reusable. K
@@ -164,7 +174,7 @@ The following table omits the exact_worker_ prefix on C exports.
 | image_sizes, image_sizes_try | ai_image | K validates source ranges before admission |
 | commands::exact_worker_take_clipboard, take_haptics | ai_commands, ai_progress, ai_woken, ai_batch, ai_next, ai_take, ai_haptics, ai_emit, ai_callback | K selects producers, controls FIFO transfers and chooses callbacks. The host lends byte and string storage. |
 | take_window_intent, text_scale, window_page, shortcut, take_window_updates, set_presented_dialogs, key_needs_wake | ai_window, ai_key | Worker owns pending window effects, keys and acknowledgements |
-| webview_policy, webview_sizes | ai_reader | Visible frame owns document identity and revision interval |
+| webview_policy, webview_sizes | ai_reader, ai_reader_previous, ai_reader_refresh, ai_reader_removed, ai_reader_since, ai_reader_source | K owns frame reuse and validity. Host retains document payloads and calls the engine |
 | font_ref, list_placement_v2, identifiers (also carrier fallback), field_settled, draft_ready | ai_store_name, ai_project_names, ai_identifiers, ai_field_settled, ai_pending_edits, ai_ready | Projection owns visible frame, pending edits and identifier rows |
 | mac_calls_pump, native, submit | ai_calls, ai_input | Worker owns leases and reply queue |
 | resize_with_insets, viewport_cover, frame_resized, scroll_clearance, update_owner | ai_window, ai_projection | K checks revision and admission before exposing geometry |
@@ -180,7 +190,9 @@ writable. The driver writes `$CARGO_TARGET_DIR/inputs-check-$K_PIN/evidence.json
 Publishing that file into the repository is a separate step. The Rust
 version comes from `rustc --version` and the compiler commit from `K_PIN`.
 Deadline NaN results compare by class. Other results compare bit for bit,
-including both signs of zero. The local K modules use f64 for time and
+including both signs of zero. A small optimized Rust probe records all
+four signed-zero min/max pairs. The adapter supplies the target architecture
+to K for the zero tie in SharedClock. Both tie rules run on every host. The local K modules use f64 for time and
 pass f32 measurements as raw u32 words.
 
 - `./check.sh` runs the build, all differential and seeded checks, then
@@ -188,27 +200,22 @@ pass f32 measurements as raw u32 words.
 - `./check.sh build` builds both libraries without the Rust tree.
 - `./check.sh verify` compares the isolated bodies and vectors on native
   optimized, ASan/UBSan, Pilot and wasm32. It updates portable evidence.
-- `./check.sh seeds` runs kmutate at its default limit for each local
-  implementation file, in up to three independent copies. Each copy builds
-  the changed module with the declarations its tests need. The unchanged
-  copy must pass first. The replay uses committed vectors and direct mutable loan probes. It checks all
-  Wasm test exports that depend on that module.
-  `./check.sh` and `./check.sh local` reuse each recorded sweep when
-  the SHA-256 of the file, joined tests and dependencies, and replay
-  driver matches. They check the raw per-site results against the
-  current source and equivalence notes. Compiler upgrades preserve the
-  pin of each original measurement. A changed replay triggers a fresh
-  sweep for each affected module. Use `./check.sh seeds` to explicitly
-  rerun all sweeps. Updated reports go to `mutations.json` in scratch.
-  For one independent sweep, run
-  `kmutate worker.lsrk --root . --run './check.sh mutant worker.lsrk'`
-  with the desired local filename in both positions.
-  `./check.sh local` combines verification with the same mutation checks.
+- `./check.sh seeds` checks the raw mutation reports against each source
+  line and the equivalence notes. A report is reusable only with the same
+  compiler pin, vendored sources, replay driver and selected test program.
+  Missing or stale reports trigger kmutate with seed 1 and at most 40
+  faults per implementation file. Two independent copies run one job each.
+  The fast stage runs the affected WebAssembly exports or typed loan
+  probes on a development build. Survivors also face a release build.
+  The unchanged copy must pass. New reports go to `mutations.json` in
+  scratch. The full check and `./check.sh local` use this same gate.
 - `./check.sh integrate` combines verification with linked and mixed checks.
   The adapter changes a scratch copy of implementation bodies. It checks
   test source identity, compares test names and results and observes
   successful runtime K calls by thread. A separate negative control refuses
   every arm call and requires the original leeway assertion to fail.
+  For each complete entry the harness perturbs a K answer, then restores
+  the Rust body with a discarded K call. Only the latter may match stock.
 - `./check.sh bench` runs nine pairs of 500,000 optimized deadline calls.
   The timings include K ABI overhead. See [research](research.md) for RSS.
 
@@ -230,8 +237,8 @@ change this trace.
 ## Size
 
 Physical lines exclude generated bindings and original Rust sources.
-The local K modules contain 1,073 lines and vendored K contains 4,584.
-The adapter has 1,316 lines. The vendored worker driver and tracer have
-747 lines. Other oracle files contain 1,194 Python, 957 Rust, 560 K and
+The local K modules contain 1,097 lines and vendored K contains 4,695.
+The adapter has 1,364 lines. The vendored worker driver and tracer have
+747 lines. Other oracle files contain 1,380 Python, 1,081 Rust, 604 K and
 294 JavaScript lines. The shell entry has seven lines. The four vector
 files contain 382 rows. Scaffolding and shared code earn no port credit.

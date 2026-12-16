@@ -1,12 +1,35 @@
 # Response to the independent route audit
 
-The first audit covered a4758abd. The audit rerun used Laser 378c10b8
-and the Exact3 toolchain rustc 1.100.1. The latest
-[evidence.json](evidence.json) includes the subsequent shared table
-checks on the compiler identified in that file. The original
-Rust source is unchanged. Only the coordinator can assign rung 4.
+## Round 3 on 3214567e49
 
-## Round 2
+The reviewer ran aa4e82d684. I merged that revision and used the same
+Laser pin, Exact3 fa6a2bcc and rustc 1.100.1. Commit c73ad37fce adds the
+regressions before the implementation change in 622f216ff5. The verification
+changes are in 640014774e. The [run record](evidence.json) gives the
+full pins and counts. The earlier rounds below describe earlier revisions.
+
+| Finding | Correction and check |
+|---|---|
+| R3-1 | A direct lookup builds a pattern index when slot 8 is empty. Repeated calls reuse the published trie. The old K returned null for all seven successful Rust probes. Vectors 5610–5619 exercise those hits and three misses on `/x/../a`, `//../~` and `//../a`. The direct-lookup mutation fails at 5610. The additional runner test checks visit counts. |
+| R3-2 | Vector 5620 has the `/da`, `/ac`, `/a`, `/ac` probe chain after home. The duplicate is shadowed at row 4. M5 misses it and fails here. Vector 5621 ends in `/ad` and passes validation. |
+| R3-3 | The shared prefix test finds both `a` and `ab` after publishing names `0`, `a`, `ab`. The text test compares three and four remaining header words. S2 and S4 each fail the corresponding test on the mutated module. The shared module adds no Rust coverage. |
+| AF1 and R9 | 56 public computing entries are enumerated from the adapter, including all seven macro verbs. Each result agrees with a stock Rust probe. Injecting its matching early return suppresses the generated binding call. An independent edit of canonical to call exact_location directly fails with `K skipped by canonical`. For 56 separate type-checked builds that invoke K and substitute the Rust fixture result, the reviewed source digest rejects each edit. This digest also requires review for innocuous adapter changes. |
+| F7 and N-2 | The old adapter returned `route-capacity` on the larger table. Growth now saturates at u32::MAX. The integration probe checks 218,303 and 218,304 rows and publishes and searches the latter. Rust acceptance at this size remains inferred. Host memory and the u32 loan still bound the interface. The adapter cannot stream an individual field larger than the ABI. |
+| N-1 | The reader now rejects the 128th open container. Vector 5622 reaches 127 and fails with a stricter bound. The native harness checks acceptance and refusal at 126–129 against serde. The three-arm private test checks the 127/128 pair. The encoder retains its independent depth test. |
+| N-3 | Vector 5609 remains in the three-arm replay. The nonterminating N3 edit from the earlier audit is excluded from all mismatch totals. |
+| R2-3 | The check verifies compiler, source, fixture, vendored, script, ledger and result hashes. Four 40-edit sweeps refused 143 changes initially. Two new tests refused nine more on replay. The [ledger](mutation-survivors.tsv) explains the remaining eight. Seven isolated changes to implementation, tests, vectors, base, replay code and recorded results each made verification fail. |
+| R10 | The lib.rs row is partial. The K codec covers typed route requests. The integration copy still uses serde traits for Params, Route, Table, Match, Destination, Entry, Tab, Router, CheckError, PathError and Refusal, and Rust provides borrowed iterators. Typed serde errors and arbitrary serializers remain Rust work. |
+| R11 | Seed 221909048 exercises one million cases per operation for eight URL and five table operations. Another million envelopes go through each of route_run and route_again. The two readers agree with serde on all 505,178 refusals and all accepted lookup answers match Rust. |
+| R1 and R13 | The linker selects artifacts only from locked Cargo JSON messages. The sole vendored base file matches snapshot 007 byte for byte. The standalone K build also passed with RUST_TREE unset. |
+
+The historical 560-change sweep belongs to Laser
+`378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe`. The recorded tree is
+`1bbbf62b6b:examples/exact3/route` (Git tree
+`9f87ad9cfca343392efaaae3617c39dd01ef8287`). The older numbers are
+excluded from current evidence. The four updated files have new results
+in [oracle/sweeps](oracle/sweeps). No new review credit is claimed.
+
+## Round 2 (historical)
 
 The reviewer reproduced the preceding run on Linux, confirmed all eight
 coverage rows and verified the ten corrected answers. The coverage and K

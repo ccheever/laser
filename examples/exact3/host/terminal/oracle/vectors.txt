@@ -268,6 +268,10 @@ env false _vt100 _ 0
 env true _vt100 _ 0
 env false _ _ 0
 env true _ _ 0
+env false _ _1 4
+env true _ _1 0
+env false _ _11 4
+env true _ _11 0
 env false _unknown-terminal _ 0
 env true _unknown-terminal _ 0
 env false _unknown _24bit 0
@@ -2980,6 +2984,18 @@ decode _1b5b36353533343b3375 true false _1300000007416c742befbfbe false false
 decode _1b5b36353533343b3375 false false _1300000007416c742befbfbe false false
 decode _1b5b36353533353b3375 true false _1300000007416c742befbfbf false false
 decode _1b5b36353533353b3375 false false _1300000007416c742befbfbf false false
+decode _1b5b33323b3175 false false _20000001 false false
+decode _1b5b33323b363475 false false _1300000017436f6e74726f6c2b416c742b53686966742b5370616365 false false
+decode _1b5b33323b363575 false false _20000001 false false
+decode _1b5b33323b363675 false false _130000000b53686966742b5370616365 false false
+decode _1b5b33323b31323975 false false _20000001 false false
+decode _1b5b33323b31393375 false false _20000001 false false
+decode _1b5b33323b31393475 false false _130000000b53686966742b5370616365 false false
+decode _1b5b35353239353b3575 false false _130000000b436f6e74726f6c2bed9fbf false false
+decode _1b5b35353239363b3575 false false _ false false
+decode _1b5b35373334323b3575 false false _ false false
+decode _1b5b35373334333b3575 false false _ false false
+decode _1b5b35373334343b3575 false false _130000000b436f6e74726f6c2bee8080 false false
 decode _1b5b36353533363b3375 true false _1300000007416c742befbfbf false false
 decode _1b5b36353533363b3375 false false _1300000007416c742befbfbf false false
 decode _1b5b39393939393b3375 true false _1300000007416c742befbfbf false false

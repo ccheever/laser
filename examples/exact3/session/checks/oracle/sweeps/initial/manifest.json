@@ -1,0 +1,93 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "files": {
+    "../shared/ask_count.lsrk": "e626735b2e84bf019d19e3edd6d093ef9eef8de2d7d5a44473bf05c77059ea56",
+    "../shared/body_error.lsrk": "95ae6b5905e3f620d321f35de073c9e9c5f7d60fa1517e92665cea5e1fb6754a",
+    "../shared/body_view.lsrk": "636c8922f1cd37fbfdfa7201bc3d5cc3e6c55bca9f2b3e9dd825648ea95dfc78",
+    "../shared/door.lsrk": "c736cbed42be3bd6f30a2bfe9cca9289f877d12dc391773a63761fbe50a0cc2a",
+    "../shared/fault_errors.lsrk": "dbfe153c23401c3bb4c78612320cfdc8bc8e1280be286e1559ab93967455e20e",
+    "../shared/hits.lsrk": "4c4bfd3eafc35b317f0968f294176864c4c57e0786d16d6b4f1591cffca1e1e1",
+    "../types.lsrk": "e12aff96f27d3abc1c80ae6b9c87a86b95a9b7ffde2e69e8572a34a5b38fd9e2",
+    "body.lsrk": "2112c0d3c5a8a47a9d1d4d1b76e28a61257cd44b0f162a6132aaaaca1f6ffb8f",
+    "debug.lsrk": "2b4d55210f13221b6d8c41e62bfae8a7fd283e9805636da573afba1af1626d65",
+    "delivery.lsrk": "4cfb52557b4e7f96f0ea294018d7a0dca2e7222dbc7c7e710c4fd4e981c9e616",
+    "failure.lsrk": "cac9b7b35a4bdbe2f67af1323427ec158f610db59ccf82d0948438c4c223531c",
+    "faults.lsrk": "0d17493f02c7e8d8ec2e91e37e78403f2ab072bdd111134a8a351e4249dcf232",
+    "oracle/body_tests.lsrk": "380196eca4551f35c4dee9da4854c5017e6af112c9946bfccd090112d59bb83e",
+    "oracle/mutate.py": "86a37cd99be0c9d4786306cab654ab9b29d38992fec1751416dc6b0dcdde2040",
+    "oracle/output_tests.lsrk": "8914356ff3f6cb8cb6371ad058296716633d8224721b3acf373dfcfb34dd837e",
+    "oracle/projection_tests.lsrk": "40ca198d2efcb528ade452d6fea3c89580be6fea1a97330caa3b91dc76ba80ce",
+    "oracle/render.py": "478e74a652a54db74a685de8b6348a64e04c204e12a299edc66768e3324d57b2",
+    "oracle/replay.lsrk": "896d9d4dc78857f96f2a45f2d9493a902e561d30e663d2363ec56f1e26c73916",
+    "oracle/stage.py": "f5747cbffae2a48a307e5499b73556d5b70c6cbb38afeff1fa7a3cd199f8608e",
+    "oracle/table_tests.lsrk": "62007616a472d5b312bf2ced3fec3aec8b648f6f0c701afb28002ecf9e9054aa",
+    "oracle/vectors.jsonl": "2cde00551e6fb9889fff4b89f95be1edc250ba1ccfd75c561cab6f2b46575e12",
+    "oracle/wasm.js": "15260b70f9bf208eb68913abddedf4f21b0c1be99d5cf925f3edc9b9a86e6382",
+    "outputs.lsrk": "a5d3285f8eb5252cbc34a223743a353db70d0f61b0658bf8da0123d11ebf7581",
+    "payload.lsrk": "70f9547344d2d4bd4a45dbfadeea8a3362bfe020558026fb2b06e307fac16729",
+    "projection.lsrk": "d2bda350cf0cf4dd0b732e0d05c37e5f0062dc64abd6946ed3ed9718d291e500",
+    "sources.order": "7def156ef4e287006ddaa7c7de23d67e4d7a93e6a400a1f0442ee2e5284ec1da",
+    "vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+    "vendor/base/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+    "vendor/base/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+    "vendor/base/pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+    "vendor/base/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+    "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "vendor/contract/syntax/lex/debug_ranges.lsrk": "6324288bc76fa3e3d0a1ecc904896235abf561ca0480c906477c955fab69a916",
+    "vendor/contract/syntax/lex/grammar_table.lsrk": "4c86e93ceb11284b756e4b5b78920b4ddebca44d9e9f9f06e2fb04228bf534f4",
+    "vendor/contract/syntax/lex/lib.lsrk": "ae889e55dd180a2092331b900868373a1bdc81e85f7ab62dde6df56e3789e91e",
+    "vendor/contract/syntax/lex/text.lsrk": "e079e664953d443ad853ac376012043fd066687ec3fb567ebb05db9627b81b9d",
+    "vendor/contract/syntax/lex/type_display.lsrk": "b49fd8f0ced3a415cf80b4447cf8671e91e10f2826ac9dc45d170e331e1a81a2",
+    "vendor/contract/syntax/members/test_steps.lsrk": "ad5c5bd0e24d9226528a2ead84413d3cfe32759d73b89edefe368a21b1852dcf",
+    "vendor/contract/syntax/members/tool.lsrk": "46a6cf826cbd17a277b58387072d16d8007a8b7942a2b008a18b7a85344b6ecb",
+    "vendor/contract/syntax/shared.lsrk": "ee6e01624f2f38e40ccf0cca577c817d43750ff862b67d976f1d12de05ee8999",
+    "wire.lsrk": "9bc566aeff963b9640abe777b1aa4638120ea23dfdb3eed8644eadd49a2d5762"
+  },
+  "results": {
+    "debug.lsrk": {
+      "sample": 4,
+      "digest": "14708eadf51652ef04b1a6b3fe38cfbcc420d6f3bda29ee7ae8a94ce19eee996",
+      "survived": 0
+    },
+    "failure.lsrk": {
+      "sample": 4,
+      "digest": "64ab8f656b0ba81f1f169c671df38bbccac80ed33af04339df5406d45300e963",
+      "survived": 0
+    },
+    "faults.lsrk": {
+      "sample": 4,
+      "digest": "c136b6d8aefd27764a733248276bdc623e71a9ca335f7421ee967e2a89c3dbd5",
+      "survived": 1
+    },
+    "payload.lsrk": {
+      "sample": 12,
+      "digest": "cc8985d32154074611b654d0c7053bdb7b376d2e9d9511a4c2e3532c1b0df1a2",
+      "survived": 0
+    },
+    "body.lsrk": {
+      "sample": 4,
+      "digest": "9b2bd508dfa3a908dee87baa8b3558a886948cc7b13502d8b9311a4f7aa5042c",
+      "survived": 0
+    },
+    "wire.lsrk": {
+      "sample": 4,
+      "digest": "af4e363b3c71d05a5cfc78b3371dc9847ce95bb05db81576d26afdc79e943fab",
+      "survived": 0
+    },
+    "projection.lsrk": {
+      "sample": 8,
+      "digest": "50520a4fbc55cf49d5752cec9d2d76a30dd96cbe9317f88a63eeee87e87fab3c",
+      "survived": 1
+    },
+    "delivery.lsrk": {
+      "sample": 8,
+      "digest": "e8c98ca44db75e7ccd725474253b7e28f5517e2f9f4712c56909a3122c608e0e",
+      "survived": 2
+    },
+    "outputs.lsrk": {
+      "sample": 8,
+      "digest": "eaf6c253b788e6f1821c1137d081c565755360c9b8a02d554fb08782903e1a9f",
+      "survived": 0
+    }
+  }
+}

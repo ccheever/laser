@@ -1,0 +1,167 @@
+from "watch_fields.lsrk" import CliFwField
+
+// A private cursor counts the full output even on a short destination.
+// No prefix escapes a refusal. Every scalar is admitted by base_validate.
+fn cli_fw_emit(edit dest: Slice[u8], pos: u64, bytes: Slice[u8]) -> u64:
+	facets fuel
+	if pos+as_u64(bytes.len)<=as_u64(dest.len):
+		let _=cli_fw_copy(edit dst: dest,pos: as_u32(pos),data: bytes)
+	return pos+as_u64(bytes.len)
+
+fn cli_fw_hidden(c: u32) -> bool:
+	facets fuel
+	if c<128: return c<32 or c==127
+	let table=KS_DEBUG_ESCAPES
+	var lo: u32=0
+	var hi=table.len/8
+	while lo<hi:
+		let m=lo+(hi-lo)/2
+		if c<table.read_u32_le(m*8): hi=m
+		else if c>=table.read_u32_le(m*8+4): lo=m+1
+		else: return true
+	return false
+
+fn cli_fw_escape(edit dest: Slice[u8], pos: u64, c: u32) -> u64:
+	facets fuel
+	if c==0: return cli_fw_emit(edit dest:,pos:,bytes: b"\\0")
+	if c==9: return cli_fw_emit(edit dest:,pos:,bytes: b"\\t")
+	if c==10: return cli_fw_emit(edit dest:,pos:,bytes: b"\\n")
+	if c==13: return cli_fw_emit(edit dest:,pos:,bytes: b"\\r")
+	if c==34: return cli_fw_emit(edit dest:,pos:,bytes: b"\\\"")
+	if c==92: return cli_fw_emit(edit dest:,pos:,bytes: b"\\\\")
+	var hex: FixedArray[u8,6]=fixed_new()
+	var v=c
+	var start: u32=6
+	while true:
+		start-=1
+		hex[start]=CLI_FW_HEX[v&15]
+		v=v>>4
+		if v==0: break
+	var n=cli_fw_emit(edit dest:,pos:,bytes: b"\\u{")
+	n=cli_fw_emit(edit dest:,pos: n,bytes: hex.as_slice().tail(start))
+	return cli_fw_emit(edit dest:,pos: n,bytes: b"}")
+
+fn cli_fw_quoted(edit dest: Slice[u8], pos: u64, s: Slice[u8]) -> u64:
+	facets fuel
+	var n=cli_fw_emit(edit dest:,pos:,bytes: b"\"")
+	var i: u32=0
+	var start: u32=0
+	for byte in 0..<s.len:
+		if i==s.len: break
+		let step=base_scalar(s:,at: i)
+		let c=as_u32(step)
+		let next=as_u32(step>>32)
+		if c==34 or c==92 or cli_fw_hidden(c):
+			n=cli_fw_emit(edit dest:,pos: n,bytes: s.tail(start).take(i-start))
+			n=cli_fw_escape(edit dest:,pos: n,c:)
+			start=next
+		i=next
+	n=cli_fw_emit(edit dest:,pos: n,bytes: s.tail(start))
+	return cli_fw_emit(edit dest:,pos: n,bytes: b"\"")
+
+fn cli_fw_print_value(edit dest: Slice[u8], pos: u64, s: Slice[u8], refs: Slice[u32]) -> u64:
+	requires refs.len>=3
+	facets fuel
+	if refs[2]==1: return cli_fw_emit(edit dest:,pos:,bytes: b"colour")
+	if refs[2]==2: return cli_fw_emit(edit dest:,pos:,bytes: b"number")
+	if refs[2]==3: return cli_fw_emit(edit dest:,pos:,bytes: b"length")
+	if refs[2]==4: return cli_fw_emit(edit dest:,pos:,bytes: b"other")
+	var n=cli_fw_emit(edit dest:,pos:,bytes: b"=")
+	n=cli_fw_quoted(edit dest:,pos: n,s: s.tail(refs[0]).take(refs[1]-refs[0]))
+	n=cli_fw_emit(edit dest:,pos: n,bytes: b" [")
+	let count=(refs.len-3)/2
+	for i in 0..<count:
+		let p=3+2*i
+		if i!=0: n=cli_fw_emit(edit dest:,pos: n,bytes: b" ")
+		n=cli_fw_emit(edit dest:,pos: n,bytes: s.tail(refs[p]).take(refs[p+1]-refs[p]))
+	return cli_fw_emit(edit dest:,pos: n,bytes: b"]")
+
+// The adapter projects the parser's leaves in order, preserving option
+// presence. K chooses literal classes, hashes malformed designs and writes
+// all separators, string escapes, option, list and tuple delimiters.
+@export_abi
+pub fn cli_fw_render(names: Slice[u8], slots: Slice[u32], text: Slice[u8], fields: Slice[CliFwField], edit refs: Slice[u32], edit dest: Slice[u8]) -> i64:
+	facets fuel
+	return cli_fw_fields(names:,slots:,text:,fields:,count: fields.len,edit refs:,edit dest:)
+
+fn cli_fw_fields(names: Slice[u8], slots: Slice[u32], text: Slice[u8], fields: Slice[CliFwField], count: u32, edit refs: Slice[u32], edit dest: Slice[u8]) -> i64:
+	requires count<=fields.len
+	facets fuel
+	var n: u64=0
+	var p: u32=0
+	var prev: u32=0
+	var hash: FixedArray[u8,64]=fixed_new()
+	for i in 0..<count:
+		let tag=fields[i].tag
+		let q=fields[i].end
+		if tag>29 or q<p or q>text.len: return -2
+		let s=text.tail(p).take(q-p)
+		if base_validate(s)!=as_u64(s.len): return -2
+		p=q
+		if tag==0:
+			let _=cli_digest_of(data: s,edit dst: hash.as_mut_slice())
+			n=cli_fw_emit(edit dest:,pos: n,bytes: b"whole ")
+			n=cli_fw_emit(edit dest:,pos: n,bytes: hash.as_slice())
+			n=cli_fw_emit(edit dest:,pos: n,bytes: b"\n")
+		else if tag==1:
+			n=cli_fw_emit(edit dest:,pos: n,bytes: b"design ")
+			n=cli_fw_emit(edit dest:,pos: n,bytes: s)
+			n=cli_fw_emit(edit dest:,pos: n,bytes: b"\n")
+		else if tag==2 or tag==3:
+			if tag==2: n=cli_fw_emit(edit dest:,pos: n,bytes: b"token ")
+			else: n=cli_fw_emit(edit dest:,pos: n,bytes: b"icon ")
+			n=cli_fw_quoted(edit dest:,pos: n,s:)
+		else if tag==4: n=cli_fw_emit(edit dest:,pos: n,bytes: b" None")
+		else if tag==5:
+			n=cli_fw_emit(edit dest:,pos: n,bytes: b" Some(")
+			n=cli_fw_quoted(edit dest:,pos: n,s:)
+			n=cli_fw_emit(edit dest:,pos: n,bytes: b")")
+		else if tag==6 or tag==29:
+			let used=cli_retention_key(data: names,slots:,text: s,edit dst: refs)
+			if used<0: return used
+			if tag==6: n=cli_fw_emit(edit dest:,pos: n,bytes: b" ")
+			n=cli_fw_print_value(edit dest:,pos: n,s:,refs: refs.take(as_u32(used)))
+		else if tag==7: n=cli_fw_emit(edit dest:,pos: n,bytes: b" when [")
+		else if tag==8 or tag==19:
+			if prev==9 or prev==21: n=cli_fw_emit(edit dest:,pos: n,bytes: b", ")
+			n=cli_fw_emit(edit dest:,pos: n,bytes: b"(")
+			n=cli_fw_quoted(edit dest:,pos: n,s:)
+			if tag==19: n=cli_fw_emit(edit dest:,pos: n,bytes: b", [")
+		else if tag==9 or tag==17:
+			n=cli_fw_emit(edit dest:,pos: n,bytes: b", ")
+			n=cli_fw_quoted(edit dest:,pos: n,s:)
+			if tag==9: n=cli_fw_emit(edit dest:,pos: n,bytes: b")")
+			else: n=cli_fw_emit(edit dest:,pos: n,bytes: b"))")
+		else if tag==10: n=cli_fw_emit(edit dest:,pos: n,bytes: b"]")
+		else if tag==11 or tag==14 or tag==28:
+			n=cli_fw_emit(edit dest:,pos: n,bytes: b" ")
+			n=cli_fw_quoted(edit dest:,pos: n,s:)
+		else if tag==12 or tag==15:
+			if tag==12: n=cli_fw_emit(edit dest:,pos: n,bytes: b"=")
+			else: n=cli_fw_emit(edit dest:,pos: n,bytes: b":")
+			n=cli_fw_quoted(edit dest:,pos: n,s:)
+		else if tag==13:
+			n=cli_fw_emit(edit dest:,pos: n,bytes: b"param ")
+			n=cli_fw_quoted(edit dest:,pos: n,s:)
+			n=cli_fw_emit(edit dest:,pos: n,bytes: b" =")
+		else if tag==16:
+			n=cli_fw_emit(edit dest:,pos: n,bytes: b" Some((")
+			n=cli_fw_quoted(edit dest:,pos: n,s:)
+		else if tag==18: n=cli_fw_emit(edit dest:,pos: n,bytes: b"axes [")
+		else if tag==20:
+			if prev==20: n=cli_fw_emit(edit dest:,pos: n,bytes: b", ")
+			n=cli_fw_quoted(edit dest:,pos: n,s:)
+		else if tag==21: n=cli_fw_emit(edit dest:,pos: n,bytes: b"])")
+		else if tag==22: n=cli_fw_emit(edit dest:,pos: n,bytes: b"] dials [")
+		else if tag==23: n=cli_fw_emit(edit dest:,pos: n,bytes: b"] exports None\n")
+		else if tag==24: n=cli_fw_emit(edit dest:,pos: n,bytes: b"] exports Some([")
+		else if tag==25: n=cli_fw_emit(edit dest:,pos: n,bytes: b"])\n")
+		else if tag==26: n=cli_fw_emit(edit dest:,pos: n,bytes: b"\n")
+		else:
+			n=cli_fw_emit(edit dest:,pos: n,bytes: b"component ")
+			n=cli_fw_quoted(edit dest:,pos: n,s:)
+		prev=tag
+	if p!=text.len: return -2
+	let status=cli_fw_capacity(needed: n,available: dest.len)
+	if status!=0: return status
+	return as_i64(n)

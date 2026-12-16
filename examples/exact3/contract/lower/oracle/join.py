@@ -14,13 +14,14 @@ def joined(path):
     if path.parent == src/'vendor/contract/syntax/shared':
         return body.replace('pub fn cs_', 'fn cs_')
     if path.parent == src/'vendor/contract/types/shared':
-        return body.replace('pub fn ct_', 'fn ct_')
+        return body.replace('@export_abi\n', '').replace('pub fn ct_', 'fn ct_')
     if path.parent == src/'shared':
-        # The flat Plan join hides PlanError. Its enclosing builder
-        # must have the same visibility here. The sibling module keeps
-        # both records public for CLI consumers.
-        if path.name == 'cli_result.lsrk':
-            body=body.replace('pub record ClCliBuild:', 'record ClCliBuild:')
+        # The flat Plan join hides PlanError and PlanAsm. Their
+        # enclosing records match that visibility only in this join.
+        enclosed={'cli_result.lsrk':'ClCliBuild','dataset_writer.lsrk':'ClDatasetWriter'}
+        if path.name in enclosed:
+            record='record '+enclosed[path.name]+':'
+            body=body.replace('pub '+record,record)
         return body.replace('pub fn cl_', 'fn cl_')
     return body
 

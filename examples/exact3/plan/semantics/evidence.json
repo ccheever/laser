@@ -31,8 +31,8 @@
         "command": "$LASER verify sem.lsrk --lean --json",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 2919,
-        "residual": 925
+        "approved": 2917,
+        "residual": 924
       },
       {
         "command": "$LASER build sem.lsrk --release --lean --emit-abi semabi --static-lib libsem.a",
@@ -456,73 +456,93 @@
           "native-asan-ubsan",
           "pilot"
         ],
-        "passed": 269
+        "passed": 320
       },
       {
         "command": "$LASER test validationmut0.lsrk",
         "cwd": "$WORK",
         "exit": 1,
-        "refused": "FAIL test_plan_validation_132: pilot=Ok(0) arm1=`test_plan_validation_132 0 0` arm2=`test_plan_validation_132 0 0` (validationmut0.lsrk)",
+        "refused": "FAIL test_plan_validation_0: pilot=Ok(0) arm1=`test_plan_validation_0 0 0` arm2=`test_plan_validation_0 0 0` (validationmut0.lsrk)",
         "edit": [
-          "stack.members.len>64",
-          "stack.members.len>=64"
+          "if site>=first:",
+          "if site>first:"
         ]
       },
       {
         "command": "$LASER test validationmut1.lsrk",
         "cwd": "$WORK",
         "exit": 1,
-        "refused": "FAIL test_plan_validation_112: pilot=Ok(0) arm1=`test_plan_validation_112 0 0` arm2=`test_plan_validation_112 0 0` (validationmut1.lsrk)",
+        "refused": "FAIL test_plan_site_overflow: pilot=Err(\"Trap(Overflow { detail: \\\"integer overflow: 4294967296 outside Scalar(U32) [0, 4294967295]\\\" })\") arm1=`test_plan_site_overflow 2 0` arm2=`test_plan_site_overflow 2 0` (validationmut1.lsrk)",
         "edit": [
-          " and f.stretch_max==g.stretch_max",
-          ""
+          "if count>PLAN_NONE-first: return plan_semantics_full()",
+          "if false: return plan_semantics_full()"
         ]
       },
       {
         "command": "$LASER test validationmut2.lsrk",
         "cwd": "$WORK",
         "exit": 1,
-        "refused": "FAIL test_plan_stack_count_order: pilot=Ok(0) arm1=`test_plan_stack_count_order 0 0` arm2=`test_plan_stack_count_order 0 0` (validationmut2.lsrk)",
+        "refused": "FAIL test_plan_validation_180: pilot=Ok(0) arm1=`test_plan_validation_180 0 0` arm2=`test_plan_validation_180 0 0` (validationmut2.lsrk)",
         "edit": [
-          "stacks>65536",
-          "stacks>65537"
+          "stack.members.len>64",
+          "stack.members.len>=64"
         ]
       },
       {
         "command": "$LASER test validationmut3.lsrk",
         "cwd": "$WORK",
         "exit": 1,
-        "refused": "FAIL test_plan_validation_150: pilot=Ok(0) arm1=`test_plan_validation_150 0 0` arm2=`test_plan_validation_150 0 0` (validationmut3.lsrk)",
+        "refused": "FAIL test_plan_validation_160: pilot=Ok(0) arm1=`test_plan_validation_160 0 0` arm2=`test_plan_validation_160 0 0` (validationmut3.lsrk)",
         "edit": [
-          "t.max_ms!=0 and t.wait<3",
-          "t.max_ms!=0 and t.wait<=3"
+          " and f.stretch_max==g.stretch_max",
+          ""
         ]
       },
       {
         "command": "$LASER test validationmut4.lsrk",
         "cwd": "$WORK",
         "exit": 1,
-        "refused": "FAIL test_plan_validation_156: pilot=Ok(0) arm1=`test_plan_validation_156 0 0` arm2=`test_plan_validation_156 0 0` (validationmut4.lsrk)",
+        "refused": "FAIL test_plan_stack_count_order: pilot=Ok(0) arm1=`test_plan_stack_count_order 0 0` arm2=`test_plan_stack_count_order 0 0` (validationmut4.lsrk)",
         "edit": [
-          "t.wait>4",
-          "t.wait>5"
+          "stacks>65536",
+          "stacks>65537"
         ]
       },
       {
         "command": "$LASER test validationmut5.lsrk",
         "cwd": "$WORK",
         "exit": 1,
-        "refused": "FAIL test_plan_validation_178: pilot=Ok(0) arm1=`test_plan_validation_178 0 0` arm2=`test_plan_validation_178 0 0` (validationmut5.lsrk)",
+        "refused": "FAIL test_plan_validation_198: pilot=Ok(0) arm1=`test_plan_validation_198 0 0` arm2=`test_plan_validation_198 0 0` (validationmut5.lsrk)",
         "edit": [
-          "color==1: return plan_semantics_issue",
-          "color==3: return plan_semantics_issue"
+          "t.max_ms!=0 and t.wait<3",
+          "t.max_ms!=0 and t.wait<=3"
         ]
       },
       {
         "command": "$LASER test validationmut6.lsrk",
         "cwd": "$WORK",
         "exit": 1,
-        "refused": "FAIL test_plan_validation_38: pilot=Ok(0) arm1=`test_plan_validation_38 0 0` arm2=`test_plan_validation_38 0 0` (validationmut6.lsrk)",
+        "refused": "FAIL test_plan_validation_204: pilot=Ok(0) arm1=`test_plan_validation_204 0 0` arm2=`test_plan_validation_204 0 0` (validationmut6.lsrk)",
+        "edit": [
+          "t.wait>4",
+          "t.wait>5"
+        ]
+      },
+      {
+        "command": "$LASER test validationmut7.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "refused": "FAIL test_plan_validation_226: pilot=Ok(0) arm1=`test_plan_validation_226 0 0` arm2=`test_plan_validation_226 0 0` (validationmut7.lsrk)",
+        "edit": [
+          "color==1: return plan_semantics_issue",
+          "color==3: return plan_semantics_issue"
+        ]
+      },
+      {
+        "command": "$LASER test validationmut8.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "refused": "FAIL test_plan_validation_0: pilot=Err(\"Trap(Overflow { detail: \\\"integer overflow: 4294967296 outside Scalar(U32) [0, 4294967295]\\\" })\") arm1=`test_plan_validation_0 2 0` arm2=`test_plan_validation_0 2 0` (validationmut8.lsrk)",
         "edit": [
           "if below==PLAN_NONE:",
           "if below!=PLAN_NONE:"
@@ -915,8 +935,8 @@
   "wasm": 534,
   "wasm_arena": 2,
   "shared_modules": {
-    "approved": 4957,
-    "residual": 1809
+    "approved": 4955,
+    "residual": 1808
   },
   "shared_plan_mutation": {
     "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
@@ -951,8 +971,8 @@
   "redecode_sha256": "93ff0479c107a7f68996191b37044c3744e28e2a95ba7d4c0b5b68f9fb048438",
   "edits": 8,
   "edits_sha256": "9b25fbd6d0a06c842a2ef0f2085f9032c7ed5db32a4abf2c4b279237c3db2dcf",
-  "validation": 264,
-  "validation_sha256": "d8dd60ed9f559804124265e125a7e77e104b0e5e7aa4069b710a61ec23f51f02",
+  "validation": 312,
+  "validation_sha256": "7d4ce698386c24661388827f8e0d6449472167165340b45b5efc5a00d06488cf",
   "components": 178,
   "private_component_checks": 2,
   "component_sha256": "a848b8457c50cdcc54b86f05ba5345d311a6c03c47f89577786e859cc3fd3c46",
@@ -992,9 +1012,61 @@
   ],
   "runtime_replays": {
     "sources": "2dd3e04755e5780af0cf6d6a03c7afde68f1967afea1533b110738703a0ac81e",
-    "validate": "1f54b18f5153be280f75d49b59c14a47e6163c24a1f2f03fc178c5b802b10f7d",
+    "validate": "7c712ae63c4cc7831d07811c88054d394009f5fa7c834caa816be5077c7d29fc",
     "edits": "9a31d4bd14ebf9a24c87fe80f9505de39e00f7cdffb20bed57bbdf19befbcd8a",
     "paths": "dd1eda4eb124391b104de91ce9e5eaf929e4e1f48a1e56e0e1a239a9b19bbf7d"
+  },
+  "method_replacements": {
+    "lib": [
+      "account_field",
+      "account_scoped",
+      "add_hatch",
+      "add_view",
+      "at",
+      "clear_account_initials",
+      "fetch_named",
+      "fetch_parts",
+      "fmt#0",
+      "fmt#1",
+      "handles_hatch",
+      "hatch_platform_bit",
+      "host_owned",
+      "host_owned_source",
+      "is_account_source",
+      "is_css_family_name",
+      "is_portable_asset_path",
+      "list_length_violation",
+      "list_maximum",
+      "module_named",
+      "owner_region",
+      "package_extensions",
+      "pagination",
+      "persistable",
+      "raw_for_icon",
+      "redecode",
+      "resource_each",
+      "route_guard_resources",
+      "route_hold_slot",
+      "route_static_pages",
+      "runner_owned_source",
+      "set_module_substitute",
+      "set_tool_face",
+      "unscoped",
+      "validate_mutation_slot",
+      "validate_semantics",
+      "view_event_name",
+      "view_named",
+      "with_design",
+      "without_compiled_values"
+    ],
+    "components": [
+      "component_action_prop",
+      "component_prop",
+      "def_frame",
+      "is_component_region",
+      "use_frame",
+      "validate_components"
+    ]
   },
   "bypass_rejected": {
     "stock_add_hatch": {
@@ -1082,6 +1154,26 @@
       "exit": 101,
       "output_changed": true
     },
+    "plan_semantics_apply:1": {
+      "driver": "probes",
+      "exit": 101,
+      "output_changed": true
+    },
+    "plan_semantics_apply:2": {
+      "driver": "probes",
+      "exit": 101,
+      "output_changed": true
+    },
+    "plan_semantics_apply:3": {
+      "driver": "probes",
+      "exit": 101,
+      "output_changed": true
+    },
+    "plan_semantics_apply:4": {
+      "driver": "probes",
+      "exit": 101,
+      "output_changed": true
+    },
     "plan_semantics_at": {
       "driver": "probes",
       "exit": 101,
@@ -1092,7 +1184,47 @@
       "exit": 0,
       "output_changed": true
     },
+    "plan_semantics_call:0": {
+      "driver": "probes",
+      "exit": 0,
+      "output_changed": true
+    },
+    "plan_semantics_call:1": {
+      "driver": "probes",
+      "exit": 0,
+      "output_changed": true
+    },
+    "plan_semantics_call:2": {
+      "driver": "probes",
+      "exit": 0,
+      "output_changed": true
+    },
+    "plan_semantics_call:3": {
+      "driver": "probes",
+      "exit": 0,
+      "output_changed": true
+    },
+    "plan_semantics_call:4": {
+      "driver": "probes",
+      "exit": 0,
+      "output_changed": true
+    },
+    "plan_semantics_call:6": {
+      "driver": "probes",
+      "exit": 0,
+      "output_changed": true
+    },
     "plan_semantics_catalog": {
+      "driver": "probes",
+      "exit": 0,
+      "output_changed": true
+    },
+    "plan_semantics_catalog:0": {
+      "driver": "probes",
+      "exit": 0,
+      "output_changed": true
+    },
+    "plan_semantics_catalog:1": {
       "driver": "probes",
       "exit": 0,
       "output_changed": true
@@ -1102,7 +1234,42 @@
       "exit": 0,
       "output_changed": true
     },
+    "plan_semantics_component_call:1": {
+      "driver": "probes",
+      "exit": 0,
+      "output_changed": true
+    },
+    "plan_semantics_component_call:2": {
+      "driver": "probes",
+      "exit": 0,
+      "output_changed": true
+    },
+    "plan_semantics_component_call:3": {
+      "driver": "probes",
+      "exit": 0,
+      "output_changed": true
+    },
+    "plan_semantics_component_call:4": {
+      "driver": "probes",
+      "exit": 0,
+      "output_changed": true
+    },
+    "plan_semantics_component_call:5": {
+      "driver": "probes",
+      "exit": 0,
+      "output_changed": true
+    },
     "plan_semantics_data": {
+      "driver": "probes",
+      "exit": 0,
+      "output_changed": true
+    },
+    "plan_semantics_data:0": {
+      "driver": "probes",
+      "exit": 0,
+      "output_changed": true
+    },
+    "plan_semantics_data:1": {
       "driver": "probes",
       "exit": 0,
       "output_changed": true
@@ -1132,12 +1299,62 @@
       "exit": 0,
       "output_changed": true
     },
+    "plan_semantics_lookup:11": {
+      "driver": "probes",
+      "exit": 0,
+      "output_changed": true
+    },
+    "plan_semantics_lookup:2": {
+      "driver": "probes",
+      "exit": 0,
+      "output_changed": true
+    },
+    "plan_semantics_lookup:3": {
+      "driver": "probes",
+      "exit": 0,
+      "output_changed": true
+    },
+    "plan_semantics_lookup:5": {
+      "driver": "probes",
+      "exit": 0,
+      "output_changed": true
+    },
+    "plan_semantics_lookup:6": {
+      "driver": "probes",
+      "exit": 0,
+      "output_changed": true
+    },
+    "plan_semantics_lookup:7": {
+      "driver": "probes",
+      "exit": 0,
+      "output_changed": true
+    },
+    "plan_semantics_lookup:8": {
+      "driver": "probes",
+      "exit": 0,
+      "output_changed": true
+    },
     "plan_semantics_redecode": {
       "driver": "probes",
       "exit": 101,
       "output_changed": true
     },
     "plan_semantics_source": {
+      "driver": "probes",
+      "exit": 0,
+      "output_changed": true
+    },
+    "plan_semantics_source:0": {
+      "driver": "probes",
+      "exit": 0,
+      "output_changed": true
+    },
+    "plan_semantics_source:1": {
+      "driver": "probes",
+      "exit": 0,
+      "output_changed": true
+    },
+    "plan_semantics_source:2": {
       "driver": "probes",
       "exit": 0,
       "output_changed": true
@@ -1153,8 +1370,8 @@
       "failed": "font_sources_are_portable_local_relative_paths"
     }
   },
-  "extra_output_lines": 231,
-  "extra_sha256": "1b94f8a472e9be54dda1586dbf518518187f22867178c4d31812d0585afb2aa3",
+  "extra_output_lines": 237,
+  "extra_sha256": "a2dae7f462577d51f699f3d95665d01adcc4f252d1842967004ebc862dfd16a0",
   "wasm_shared": {
     "components": 178,
     "tests": [
@@ -1201,93 +1418,93 @@
   "kmutate_receipt": {
     "files": {
       "paths.lsrk": {
-        "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "retained": true,
-        "sha256": "ec5b6f61e0078e248ba77ac827c80312901d0780227d042ad6966d941a82a5ae",
+        "sha256": "e77648f29309461abda7879d4b1ef2ab74002c00dca283f46c28b220a32a1bce",
         "sampled": 40,
         "refused": 40
       },
       "sources.lsrk": {
-        "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "retained": true,
-        "sha256": "b3320780616e9f380d168f05257a031e073cfe8d7fe735c9947d4293c15c7779",
+        "sha256": "fd2cac77edb0ab654a70fba34f7702ed9ace00c03238862419e69b40d59292b9",
         "sampled": 40,
         "refused": 40
       },
       "components.lsrk": {
-        "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "retained": true,
-        "sha256": "29a94da6022fba68faf89571cb71061ef012e23cbf47cdd38dc1c38c572fdf7c",
+        "sha256": "147253b2819a5d1ef93a8960e341f4a5d3ef53b305adae9db833f39c85883d55",
         "sampled": 40,
         "refused": 38
       },
       "topology.lsrk": {
-        "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "retained": true,
-        "sha256": "a921c990efcc6e997fff6717b30a309deb0717fd4787695d6694c622272e6ddd",
+        "sha256": "2ee2a6c1f96b4acfcb35ecdab5199a5079a12ce22975b23cf54feec6416e19d6",
         "sampled": 40,
-        "refused": 39
+        "refused": 38
       },
       "base.lsrk": {
-        "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "retained": true,
-        "sha256": "8ec42b5b8eb1f496204e0479c5183247ba8e27f7e4f9ff0c5a7344fa648507b3",
+        "sha256": "750a2991d46c4b8052638a6e3ba9ab95ef75b171b2be34a75b0108dd024a0a3f",
         "sampled": 40,
         "refused": 38
       },
       "validate.lsrk": {
-        "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "retained": true,
-        "sha256": "30decca2ad14b96098b649c61aa1c134c6236673913947326faf60fbef64cc83",
+        "sha256": "3d2c90d28b75011a03bbd13a22be2840f3401ecd335a5868a58a6a780b356037",
         "sampled": 40,
         "refused": 40
       },
       "lookups.lsrk": {
         "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "retained": true,
-        "sha256": "ccef48ffe4d957cb771f1895f08eed633673fb63eb896e5da5f9338fa694ec31",
+        "sha256": "336f0708a09af36565a238241d3ade6eac64ff8937f272ada77ffff90b9a7325",
         "sampled": 40,
         "refused": 40
       },
       "edits.lsrk": {
         "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "retained": true,
-        "sha256": "44ce9bd6ce00d666fa0425691ecb5ffda46d4eabe49bcf887b75f238cc20add0",
+        "sha256": "95d4d00b2e68cfc740a775c79680a16299a5207d2ab6fed34b3f9e494ed18f52",
         "sampled": 40,
         "refused": 39
       },
       "design.lsrk": {
-        "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "retained": true,
-        "sha256": "99923353744597a3a300abdc5392c0347b365122bd8fc49b876d14beb44075b6",
+        "sha256": "9d2575ba2153f22a4653e9feeccfb2b62a15d42a7c5a1795f911d4c777a3936d",
         "sampled": 40,
         "refused": 40
       },
       "diagnostics.lsrk": {
-        "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "retained": true,
-        "sha256": "4f9f394306955cbe111762a8816b46f7349a4199cc59ee7e0aa4420580e91842",
+        "sha256": "6b793b4c2308e741e35747652a071c0034b41fc4d2a2accfabe37efbe5f4a709",
         "sampled": 40,
         "refused": 40
       },
       "redecode.lsrk": {
-        "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "retained": true,
-        "sha256": "4095f40cf63293b05e8a11e131762da64d22cd91d778292dd103d867f6b3f780",
+        "sha256": "20df2e65f3767ed5aae8fedc94a4171b6103393bcecb76ac4a66687e1aa29cad",
         "sampled": 2,
         "refused": 2
       },
       "publication.lsrk": {
         "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "retained": true,
-        "sha256": "e3d7c3b3b9cace186ebb2eaf362174c8a341c49419f540f6791d247869f58beb",
+        "sha256": "734a6f7ecaa8289af390da38522714356a4ba3097c674904982935f23e7aa71f",
         "sampled": 40,
         "refused": 40
       }
     },
     "sampled": 442,
-    "refused": 436,
-    "equivalent": 6
+    "refused": 435,
+    "equivalent": 7
   },
   "files": {
     "plan/src/components.rs": 3,
@@ -1313,5 +1530,5 @@
       "notes": "K imports Plan records and operations for four edits and view and package lookup. K owns design selection and pool assembly and redecode. Rust publishes Plan and Cow and the public growable vectors that callers can retain."
     }
   ],
-  "mutations_rejected": 49
+  "mutations_rejected": 51
 }
