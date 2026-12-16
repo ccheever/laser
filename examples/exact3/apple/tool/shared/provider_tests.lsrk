@@ -1,0 +1,34 @@
+from "types.lsrk" import AtSpan
+from "native_provider.lsrk" import AtNativeProvider, at_native_provider_add, at_native_provider_find
+
+@export_abi
+pub fn test_at_native_providers() -> bool:
+	facets fuel
+	var rows: Arena[AtNativeProvider]=arena_new(0)
+	let last: u32=4294967294
+	let absent: u32=4294967295
+	let row=AtNativeProvider(package: last, bindings: last, module: last, directory: last, sources: AtSpan(start: 1, length: 2))
+	var bad0=row
+	bad0.package=absent
+	if at_native_provider_add(edit rows:, row: bad0, count: 3): return false
+	var bad1=row
+	bad1.bindings=absent
+	if at_native_provider_add(edit rows:, row: bad1, count: 3): return false
+	var bad2=row
+	bad2.module=absent
+	if at_native_provider_add(edit rows:, row: bad2, count: 3): return false
+	var bad3=row
+	bad3.directory=absent
+	if at_native_provider_add(edit rows:, row: bad3, count: 3): return false
+	if at_native_provider_add(edit rows:, row:, count: 2): return false
+	if at_native_provider_add(edit rows:, row:, count: 0): return false
+	if not at_native_provider_add(edit rows:, row:, count: 3): return false
+	var next=row
+	next.package=0
+	if at_native_provider_add(edit rows:, row: next, count: 3): return false
+	next.module=0
+	next.sources=AtSpan(start: 3, length: 0)
+	if not at_native_provider_add(edit rows:, row: next, count: 3): return false
+	if rows.len!=2 or rows.at(0).package!=last or rows.at(1).package!=0: return false
+	if at_native_provider_find(rows:, module: last)!=0 or at_native_provider_find(rows:, module: 0)!=1: return false
+	return at_native_provider_find(rows:, module: 1)==absent

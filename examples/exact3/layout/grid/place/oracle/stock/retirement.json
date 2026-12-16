@@ -31,7 +31,7 @@
     }
   },
   "owner_sha256": "3d34bd17d48e2933e43c701727513b6112735590cdfdb138d8fd53693571cc2d",
-  "owner_cycles": 243,
+  "owner_cycles": 258,
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "prefixes": [
     "dense=false, prefixes=225, mismatches=0, max=90",

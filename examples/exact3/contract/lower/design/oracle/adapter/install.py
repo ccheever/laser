@@ -52,6 +52,17 @@ def install(lower,work):
         'Node::walk(&root.view)','design_walk(&root.view,false)').replace(
         'Node::walk(std::slice::from_ref(node))','design_walk(std::slice::from_ref(node),false)')
     original=original.replace('crate::class::rows(', 'design_class(')
+    a=original.index('                let aliases = words(&text)')
+    b=original.index('                uses_left.words.extend(aliases)',a)
+    original=original[:a]+"""                let aliases=super::design_packet::role_rows(0,&words(&text).collect::<Vec<_>>())
+                    .into_iter().map(|(_,name)|name);
+"""+original[b:]
+    a=original.index('                roles: uses_left')
+    b=original.index('                ..uses_left',a)
+    original=original[:a]+"""                roles: super::design_packet::role_rows(1,&uses_left.words.iter().map(String::as_str).collect::<Vec<_>>())
+                    .into_iter().map(|(_,name)|name).collect(),
+"""+original[b:]
+    original=original.replace('use super::role_named;', '')
     scan.write_text(original+'\n'+(here.parent/'forest.rs').read_text()+(here/'forest.inc').read_text())
     patch(src/'theme/retained.rs','retained.rs')
     (src/'theme/design_doc.rs').write_text((here.parent/'document.rs').read_text()+(here/'document.inc').read_text())
@@ -85,6 +96,9 @@ def link(src,work,observe=False):
         # A zero kept count asks the fold caller to retry forever on
         # an invalid design. Use its terminal no-retry answer instead.
         skipped='u64::from(u32::MAX)' if match[1]=='cl_theme_fold' else 'Default::default()'
+        # Binding slot zero is the actual successful result in the adapter.
+        # Replace it with a different slot even after K filled the captures.
+        if match[1]=='cl_theme_commit_scan': skipped='1'
         return match[0][:-len(match[2])]+f"""
     static SKIP: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     if *SKIP.get_or_init(|| std::env::var("DESIGN_SKIP").as_deref()==Ok("{match[1]}")) {{
@@ -93,6 +107,12 @@ def link(src,work,observe=False):
         return Ok({skipped});
     }}
 {match[2]}
+    static REPLACE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    if *REPLACE.get_or_init(|| std::env::var("DESIGN_REPLACE").as_deref()==Ok("{match[1]}")) {{
+        let marker=std::env::var_os("DESIGN_BYPASS_MARKER").unwrap();
+        std::fs::write(marker,b"{match[1]}").unwrap();
+        return Ok({skipped});
+    }}
     static ONCE: std::sync::Once = std::sync::Once::new();
     ONCE.call_once(|| {{
         if let Some(dir)=std::env::var_os("DESIGN_TRACE") {{

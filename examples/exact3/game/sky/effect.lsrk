@@ -1,0 +1,44 @@
+@export_abi
+pub fn sky_vortex_default(edit v:Slice[f32]) -> bool:
+	if v.len!=32: return false
+	v[0]=0.0
+	v[1]=0.0
+	v[2]=-210.0
+	v[3]=18.0
+	v[4]=58.0
+	v[5]=195.0
+	v[6]=4.6
+	v[7]=12.0
+	v[8]=-0.82
+	v[9]=0.24
+	v[10]=-0.52
+	v[11]=0.048
+	v[12]=22000.0
+	v[13]=14500.0
+	v[14]=6500.0
+	v[15]=1.85
+	v[16]=1450.0
+	v[17]=1320.0
+	v[18]=1380.0
+	v[19]=64.0
+	v[20]=7200.0
+	v[21]=5100.0
+	v[22]=3100.0
+	v[23]=32.0
+	v[24]=155.0
+	v[25]=185.0
+	v[26]=0.0022
+	v[27]=60.0
+	v[28]=8500.0
+	v[29]=6600.0
+	v[30]=4800.0
+	v[31]=1.0
+	return true
+
+@export_abi
+pub fn sky_parameters(v:Slice[f32],edit dst:Slice[f32]) -> u32:
+	let code=sky_vortex_validate(v)
+	if code!=0: return code
+	if dst.len<32: return 6
+	for i in 0..<32: dst[i]=v[i]
+	return 0

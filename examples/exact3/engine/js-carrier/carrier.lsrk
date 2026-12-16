@@ -1,0 +1,107 @@
+// Modes are development, development without checking, release.
+@export_abi
+pub fn jc_default(field: u32) -> u64:
+	if field==0: return 0
+	if field==1: return 30
+	return ja_defaults(field-2)
+
+@export_abi
+pub fn jc_admit(mode: u32, runaway, seconds: u64, ns: u32, freeze, disable: bool) -> u32:
+	if runaway==0: return 1
+	if seconds==0 and ns==0: return 2
+	if mode==2 and not (freeze and disable): return 3
+	return 0
+
+// The module-only launcher must never link the collection writer.
+@export_abi
+pub fn jc_launch(entry: u32) -> bool:
+	return entry!=1
+
+// Counts are lent while the session's mutex is held.
+@export_abi
+pub fn jc_count(edit work: Slice[u64], event: u32, amount: u64) -> bool:
+	if work.len!=8 or event>=8: return false
+	if amount>18446744073709551615-work[event]: return false
+	work[event]+=amount
+	return true
+
+// 1 receive, 2 check closing, 3 prepare, 4 recheck closing,
+// 5 execute, 6 render sticky failure, 7 answer, 8 report loss, 0 exit.
+@export_abi
+pub fn jc_worker(done: u32, ok, ready, failed: bool) -> u32:
+	if done==0: return 1
+	if done==1:
+		if ok: return 2
+		return 0
+	if done==2:
+		if not ok: return 0
+		if ready: return 4
+		return 3
+	if done==4:
+		if not ok: return 1
+		if failed: return 6
+		return 5
+	if done==8: return 0
+	if not ok: return 8
+	if done==3: return 4
+	if done==7: return 1
+	return 7
+
+// 0 request, 1 send completion. A rejected send never counts.
+@export_abi
+pub fn jc_post(done: u32, ok: bool) -> u32:
+	if not ok: return 4
+	if done==0: return 1
+	return 2
+
+@export_abi
+pub fn jc_join(present, current: bool) -> bool:
+	return present and not current
+
+@export_abi
+pub fn jc_source(name: Slice[u8], module_row, fetch: bool) -> bool:
+	if base_validate(name)!=as_u64(name.len): return false
+	return not plan_host_owned_source(name) and not module_row and not fetch
+
+// A cache hit requests a fresh open only. A miss runs decode, select,
+// declarations, resolve, bundle, exports, admit, compile and open.
+// The build-only entry stops at the open request.
+@export_abi
+pub fn jc_build(done: u32, ok, cached: bool) -> u32:
+	if not ok: return 11
+	if done==0 and cached: return 9
+	return done+1
+
+// The clock takes precedence even over failed work. Only 0 publishes.
+@export_abi
+pub fn jc_keep(expired, built: bool) -> u32:
+	if expired: return 1
+	if not built: return 2
+	return 0
+
+@export_abi
+pub fn jc_diagnostics(mode: u32, debug: bool) -> bool:
+	return debug and mode!=2
+
+// 0 success or a RuntimeFault in JS API order. Events 8 and 9
+// are pre-invocation refusals. Replacement count is independent.
+@export_abi
+pub fn jc_invoked(tag: u32) -> bool:
+	return tag!=8 and tag!=9
+
+// Request, invocation, successful reply, failed reply, typed delivery,
+// request encode/decode refusal, reply encode/decode refusal, wrong kind.
+@export_abi
+pub fn jc_run(done, code: u32, ok: bool) -> u32:
+	if done==0: return 1
+	if done==1:
+		if code==0: return 2
+		if code==1: return 6
+		return 7
+	if done==2:
+		if ok: return 3
+		return 4
+	if code==0: return 5
+	if code==1: return 8
+	if code==2: return 9
+	return 10

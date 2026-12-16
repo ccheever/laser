@@ -71,7 +71,9 @@ mod replay {
         let mut flight = Vec::new();
         let mut ids = Vec::new();
         let mut hits = [0; 3];
+        let mut runs = 0;
         for i in 0..1_000_000 {
+            runs += 1;
             s ^= s << 13;
             s ^= s >> 7;
             s ^= s << 17;
@@ -212,7 +214,7 @@ mod replay {
             );
         }
         assert!(hits.iter().all(|n| *n > 0));
-        println!("{} {} {}", hits[0], hits[1], hits[2]);
+        println!("{runs} {} {} {}", hits[0], hits[1], hits[2]);
     }
 }
 fn main() {

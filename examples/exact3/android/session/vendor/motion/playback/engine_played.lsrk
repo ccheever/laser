@@ -1,0 +1,58 @@
+// The engine remains the sole owner during playback. The external
+// player receives a copy. A live handoff keeps its analytic running
+// state so a later reclaim can seek to the current sample.
+@export_abi
+fn motion_engine_is_played(in_index: bool) -> bool:
+	return in_index
+
+@export_abi
+fn motion_engine_running_transitions(count: u32) -> MotionSpan:
+	return MotionSpan(first: 0, count:)
+
+@export_abi
+fn motion_engine_played_transitions(count: u32) -> MotionSpan:
+	return MotionSpan(first: 0, count:)
+
+@export_abi
+fn motion_engine_transition_ends(s: Slice[f64], now: f64) -> MotionTransitionEnds:
+	let r=motion_engine_run(s:, at: 20)
+	return MotionTransitionEnds(origin: r.origin, to: r.to, start: motion_running_start_at(r:, pending: s[43], now:), waits: r.pending!=MOTION_NONE)
+
+@export_abi
+fn motion_engine_transition(ends: MotionTransitionEnds, spring: bool) -> MotionPlayedTransition:
+	var curve=0
+	if spring: curve=1
+	return MotionPlayedTransition(origin: ends.origin, to: ends.to, start: ends.start, curve:)
+
+// Play takes the pending and running entries, presents the target,
+// clears the wait and publishes a played key and dirty presentation.
+@export_abi
+fn motion_engine_play_transition(owned,running,ready: bool) -> u32:
+	if owned or not running or not ready: return 0
+	return MOTION_ENGINE_PRESENT|MOTION_ENGINE_DIRTY|MOTION_ENGINE_UNPEND|MOTION_ENGINE_UNINDEX|0x40000
+
+fn motion_play_reclaim(played,running,done,restore: bool) -> u32:
+	if not played: return 0
+	let retire=MOTION_ENGINE_UNPLAY|MOTION_ENGINE_DIRTY
+	if not running: return retire
+	if not done: return retire|MOTION_ENGINE_PRESENT|MOTION_ENGINE_INDEX
+	if restore: return retire|MOTION_ENGINE_STOP|MOTION_ENGINE_PRESENT
+	return retire|MOTION_ENGINE_STOP
+
+@export_abi
+fn motion_engine_reclaim_transition(played,running,done: bool) -> u32:
+	return motion_play_reclaim(played:, running:, done:, restore: true)
+
+@export_abi
+fn motion_engine_reclaim_played(played,running,done: bool) -> u32:
+	return motion_play_reclaim(played:, running:, done:, restore: false)
+
+@export_abi
+fn motion_engine_played_path(played,running,tracked: bool) -> bool:
+	return played and running and tracked
+
+@export_abi
+fn motion_play_retire(observed,running,done: bool) -> u32:
+	if not observed: return MOTION_ENGINE_UNPLAY
+	if running and not done: return 0
+	return MOTION_ENGINE_UNPLAY|MOTION_ENGINE_STOP|MOTION_ENGINE_DIRTY

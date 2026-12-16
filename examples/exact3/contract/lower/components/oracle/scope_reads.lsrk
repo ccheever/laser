@@ -68,3 +68,22 @@ pub fn test_cl_components_scope_arms() -> bool:
   if cl_sharing_scope(generation: 1,depth: 1,owner: false,visible: v.as_slice(),events: e.as_slice(),edit scopes: s.as_mut_slice(),edit bindings: b.as_mut_slice(),edit dst: d.as_mut_slice())!=CL_NONE: return false
   e[5]=0
   return true
+
+pub fn test_cl_components_scope_levels() -> bool:
+  facets fuel
+  var v: FixedArray[u32,6]=fixed_new()
+  var e: FixedArray[u32,6]=fixed_new()
+  var s: FixedArray[u32,19]=fixed_new()
+  var b: FixedArray[u32,8]=fixed_new()
+  var d: FixedArray[u32,12]=fixed_new()
+  v[0]=8
+  v[3]=10
+  v[4]=1
+  e[4]=1
+  if cl_sharing_scope(generation: 1,depth: 2,owner: false,visible: v.as_slice(),events: e.as_slice(),edit scopes: s.as_mut_slice(),edit bindings: b.as_mut_slice(),edit dst: d.as_mut_slice())!=2: return false
+  if d[2]!=8 or d[3]!=0 or d[8]!=10 or d[9]!=1: return false
+  if cl_sharing_scope(generation: 1,depth: 0,owner: false,visible: v.as_slice().take(3),events: e.as_slice().take(3),edit scopes: s.as_mut_slice().take_mut(11),edit bindings: b.as_mut_slice(),edit dst: d.as_mut_slice())!=1: return false
+  if cl_sharing_scope(generation: 1,depth: 0,owner: false,visible: v.as_slice().take(3),events: e.as_slice().take(3),edit scopes: s.as_mut_slice().take_mut(6),edit bindings: b.as_mut_slice(),edit dst: d.as_mut_slice())!=CL_NONE: return false
+  if cl_sharing_scope(generation: 1,depth: CL_NONE,owner: false,visible: v.as_slice().take(0),events: e.as_slice().take(0),edit scopes: s.as_mut_slice(),edit bindings: b.as_mut_slice(),edit dst: d.as_mut_slice())!=CL_NONE: return false
+  v[0]=12
+  return cl_sharing_scope(generation: 1,depth: 2,owner: false,visible: v.as_slice(),events: e.as_slice().take(0),edit scopes: s.as_mut_slice(),edit bindings: b.as_mut_slice(),edit dst: d.as_mut_slice())==CL_NONE

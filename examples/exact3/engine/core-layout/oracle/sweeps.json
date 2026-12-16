@@ -3,8 +3,8 @@
     "counts": {
       "refused": 40
     },
-    "pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-    "sha256": "8495807aa53bfdc26601aa86496afdf5228a4bfd8439912ca9eef7648e9bb318",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "48651516d906ebec405ad21412174e86f3edb645775ced6a384b8790857641a3",
     "survivors": []
   },
   "flush.lsrk": {
@@ -12,8 +12,8 @@
       "SURVIVED": 3,
       "refused": 35
     },
-    "pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-    "sha256": "39221641a7f84c2705295043a5edb6816cf17092f178db790ac24339f339ec2d",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "32c8c203b13fc80e309ac1e839ce41240bc34e7fc1bcf74f28c238ff9793e66e",
     "survivors": [
       [
         "flush.lsrk",
@@ -39,32 +39,32 @@
     "counts": {
       "refused": 40
     },
-    "pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-    "sha256": "516d34cd9d334d5c5c51c79eff1a0716cfcb1177fd729586918b36d2b405410b",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "a3bc082de18d9fd32988518f2cfc504f3bd50c6456cfd82f96528dd667944efd",
     "survivors": []
   },
   "leaf.lsrk": {
     "counts": {
       "refused": 40
     },
-    "pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-    "sha256": "1f34fc55fdcfb328c7909d61a13cd6fbfed8665b4f71fef1f2ca1b5a3e32073e",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "0b5538d9f904695ed316786a543bd7b28bd7c33c8b5cbc8701226b099c1d6d2f",
     "survivors": []
   },
   "leaf/reservation.lsrk": {
     "counts": {
       "refused": 40
     },
-    "pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-    "sha256": "8cc280b26e589d75f007caf12f607a3725133d2a0a3a11fc80e647b5a12b2807",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "f65260b8e22c9d6f94f3e0a0fe107b58537b3fde42f2975c81cc5adb7f29ec1c",
     "survivors": []
   },
   "leaf/select.lsrk": {
     "counts": {
       "refused": 40
     },
-    "pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-    "sha256": "2b66301d85fd51ba86df92ba730e10ad3fd70342d400f39eb1aed68f97ea9b52",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "b00fc5cc8407155b3f260687313332fb0d525b7a73b5989ef5faa42c9cfca652",
     "survivors": []
   },
   "lib.lsrk": {
@@ -72,8 +72,8 @@
       "SURVIVED": 1,
       "refused": 30
     },
-    "pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-    "sha256": "52bb15fd5e035dc55ce52ce0576193353017cd710d87e7ed9bfec1017679c183",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "a42f6b9f31100d6cdbf327396057f3f122e41b1dc1a5f02e3f9baca1cb0fc777",
     "survivors": [
       [
         "lib.lsrk",
@@ -87,8 +87,8 @@
     "counts": {
       "refused": 40
     },
-    "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "sha256": "ee1c744e8e3696bcc283d0b51da04ad55fe09f63cd0b808e9fbcafdbfe2de2e7",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "88a61f282ddf963d96a9b366023d27ae12f3e60f5efbfabd3367d06de1fa5cb0",
     "survivors": []
   },
   "math.lsrk": {
@@ -96,8 +96,8 @@
       "SURVIVED": 2,
       "refused": 38
     },
-    "pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-    "sha256": "462613ac06058eca05d4371d0ed641ac04ddeeb2127012f61b244f2252e1dd01",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "430aa87baecbcda1b067cff9f5fac3c2b41e9a8c5123ae8730913bdffa90d114",
     "survivors": [
       [
         "math.lsrk",
@@ -118,8 +118,8 @@
       "SURVIVED": 3,
       "refused": 37
     },
-    "pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-    "sha256": "3952abf0996ec9c4d5a1333798d159718e6f3ec816596343295abb9dce94aba1",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "d522c85833c4a744adf04daa6e6ccd47c850a7fae7ac0ad5ee920209af5ba393",
     "survivors": [
       [
         "modal.lsrk",
@@ -146,8 +146,8 @@
       "SURVIVED": 3,
       "refused": 19
     },
-    "pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-    "sha256": "b870aa09a302ea6729c3e7d1e11595232aa0cedd6226e70c6568c2fbd26bd946",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "f6d84d968ae1c90a6c654ab425c7ee72ca43239f01e215f44e72a32733f68610",
     "survivors": [
       [
         "observations.lsrk",
@@ -173,24 +173,32 @@
     "counts": {
       "refused": 21
     },
-    "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "sha256": "cea5d810abf0413744aaab6ac07655811eaf8b433b542140304e2abee3f5f53e",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "0aca1211c99cd747a33be627a4f513a21b3a1332fe192dad342036da4b66bc17",
     "survivors": []
   },
   "section.lsrk": {
     "counts": {
-      "refused": 40
+      "SURVIVED": 1,
+      "refused": 39
     },
-    "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "sha256": "7f9cc18d1a370674e544e77a53f03b051dcfae3049bdd78d808b5dd0c320d324",
-    "survivors": []
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "b96d1a93cd687a1befc5d1a6e38f1da2435c2428c01e2a4c5af000719c3d5295",
+    "survivors": [
+      [
+        "section.lsrk",
+        "10",
+        "and",
+        "or"
+      ]
+    ]
   },
   "sizes.lsrk": {
     "counts": {
       "refused": 40
     },
-    "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "sha256": "f0fb6f960259f805c9a4e7e937287250f26492fc0ad547d01c989b5fccc1f6f8",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "8b51069c05a889ccb00391084d7fd9bab483c9d7058edb54805038eaa198c78e",
     "survivors": []
   },
   "state.lsrk": {
@@ -198,8 +206,8 @@
       "SURVIVED": 1,
       "refused": 29
     },
-    "pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-    "sha256": "4bc9f804dd4c1e389a79624519c603ffa098fa1bdefe37dce527affa026c53d9",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "e38004182cc71cd00dab4240e6618210edcb74f0607326dc0ddf0abfab44f2aa",
     "survivors": [
       [
         "state.lsrk",
@@ -214,8 +222,8 @@
       "SURVIVED": 3,
       "refused": 37
     },
-    "pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-    "sha256": "822b4c6c452f488870434d9930b7e1dcc1ff2c8be0a1367236bbe96a11453901",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "c425404eea805e2eee3564933a26f2a827cbfba8b9c3683d7f81cf439b1fdae3",
     "survivors": [
       [
         "table.lsrk",
@@ -241,8 +249,8 @@
     "counts": {
       "refused": 40
     },
-    "pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-    "sha256": "d9f5266050fa3ca5f54da1179dc0aed7effa023b930c5966294b269725335955",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "c61d9a87752785c75a037cdfa1e2e16118c3f7b93395e3e3c8e86c3264d765cb",
     "survivors": []
   },
   "terminal.lsrk": {
@@ -250,8 +258,8 @@
       "SURVIVED": 4,
       "refused": 36
     },
-    "pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-    "sha256": "3e9ebf125c2e95e4296a713147e74802d01d229fb65f3557d1e65aebcf0b00a5",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "954b1fe5f2ccfefb0fc314cbd4822aa6d9c2ac40504aeb90749b958d78147e2a",
     "survivors": [
       [
         "terminal.lsrk",
@@ -284,8 +292,8 @@
       "SURVIVED": 1,
       "refused": 39
     },
-    "pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-    "sha256": "a6a0d4de350971d970b217db3345c0f7422eae0bba5846a75854599fd7507430",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "c3162ee19bcb8647e8d1610f7b60285a236eeef728510f7b5975d1bb6acf75c8",
     "survivors": [
       [
         "text_edit.lsrk",
@@ -299,8 +307,8 @@
     "counts": {
       "refused": 40
     },
-    "pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-    "sha256": "0806b38a738c2fef185c0305272b523129e892bc096ce03bfc060dbb22657f26",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "cf4f8065b0e851a4783f5e9785bcdb2fc2d1ec1222b92717aa17b03364fc62f0",
     "survivors": []
   },
   "unmount.lsrk": {
@@ -308,8 +316,8 @@
       "SURVIVED": 2,
       "refused": 9
     },
-    "pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-    "sha256": "691068c4be2fede0eb1a4d733f00a064511f186b06e73eb13e6dbf6e0b39ae59",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "1a21631b5d0aeac003ddda3e82d0a9e1701783044935015aa39b72cff84a3b9d",
     "survivors": [
       [
         "unmount.lsrk",
@@ -329,8 +337,8 @@
     "counts": {
       "refused": 40
     },
-    "pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-    "sha256": "eb48e805e5af4448a8eda60b50cee87f7517d95ec9d8e744d8db841a81386a7c",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "c681539db510249a0af8a8b88fe1aea2afd222f23222ec215c5a3f5001c687bd",
     "survivors": []
   }
 }

@@ -11,10 +11,10 @@ python3 "$here/vectors.py"
 "$LASER" test drift_test.lsrk --target=native64 | tee tests.log
 "$LASER" build drift_driver.lsrk --lean --release --target=wasm32 -o drift.wasm
 node "$here/wasm.mjs" | tee wasm.log
-python3 "$here/mutate.py" | tee mutations.log
+python3 "$here/../sweep.py" "$here/mutate.py" -- drift_driver.lsrk expected.bin "$here/wasm.mjs" "$here/check.sh" | tee mutations.log
 python3 "$here/published.py"
 "$LASER" test published_tests.lsrk --target=native64 | tee published-tests.log
 "$LASER" build published_driver.lsrk --lean --release --target=wasm32 -o published.wasm
 node "$here/published.mjs" | tee published-wasm.log
-python3 "$here/derived_mutate.py" | tee derived-mutations.log
+python3 "$here/../sweep.py" "$here/derived_mutate.py" -- drift_driver.lsrk published_driver.lsrk expected.bin published.bin "$here/wasm.mjs" "$here/published.mjs" "$here/check.sh" | tee derived-mutations.log
 bash "$here/frame.sh" "$out"

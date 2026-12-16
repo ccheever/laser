@@ -1,0 +1,22 @@
+pub fn test_bad_completion() -> bool:
+	var s: FixedArray[u32,5]=fixed_new()
+	if wb_complete(edit s: s.as_mut_slice(), request: 0, result: 0)!=93: return false
+	if wb_start(edit s: s.as_mut_slice(), op: 1, canvas: 1, surface: 44)!=1: return false
+	if wb_start(edit s: s.as_mut_slice(), op: 7, canvas: 0, surface: 0)!=93: return false
+	if wb_complete(edit s: s.as_mut_slice(), request: 2, result: 0)!=93: return false
+	if wb_complete(edit s: s.as_mut_slice(), request: 1, result: 0)!=2: return false
+	if wb_complete(edit s: s.as_mut_slice(), request: 2, result: 1)!=90: return false
+	return wb_start(edit s: s.as_mut_slice(), op: 7, canvas: 0, surface: 0)==7
+
+// The native decoder accepts PresentSkipped. Poll must refuse to export
+// that native-only reply on a browser device.
+pub fn test_native_only() -> bool:
+	var w: FixedArray[u32,1024]=fixed_new()
+	var d: FixedArray[u8,128]=fixed_new()
+	let p=wf_four(edit d: d.as_mut_slice(), p: 0, a: 0x50524745, b: 1, c: 1, e: 0)
+	let q=wf_four(edit d: d.as_mut_slice(), p:, a: 7, b: 0, c: 1, e: 7)
+	let end=wf_word(edit d: d.as_mut_slice(), p: q, x: 9)
+	let hash=gd_checksum(src: d.as_slice(), n: end)
+	let ok=gd_put(edit dst: d.as_mut_slice(), p: end, n: 8, x: hash)
+	if wb_replies(edit w: w.as_mut_slice(), src: d.as_slice().take(end+8))!=0: return false
+	return wb_poll(edit w: w.as_mut_slice(), edit dst: d.as_mut_slice())==168

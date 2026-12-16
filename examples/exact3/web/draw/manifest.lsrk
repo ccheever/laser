@@ -1,0 +1,88 @@
+// The web_drawers manifest arrives as serde_json's compact form of the
+// caller's Value (SEAMS.tsv json-value; base JSON.md). K reads the object,
+// its keys and each row with base_pull. A Value maps a key once, so the
+// first key that matches is the only one. Number tag 9 is exactly a Value
+// for which as_u64 answers: to_vec writes a nonnegative integer as digits,
+// a negative one with a sign and any float with a fraction or exponent.
+
+// Skip the rest of a value whose first event was just pulled.
+fn web_draw_json_skip(s: Slice[u8],edit state: Slice[u32],tag: u32) -> bool:
+	if tag>=6 and tag<=12: return true
+	if tag!=1 and tag!=3: return false
+	let depth=state[1]-1
+	while state[1]!=depth:
+		let t=base_pull(s:,edit state:)
+		if t==0 or t>=16: return false
+	return true
+
+// True when the key just pulled unquotes to name.
+fn web_draw_json_key_is(s: Slice[u8],state: Slice[u32],name: Slice[u8]) -> bool:
+	var key: Arena[u8]=arena_new(0)
+	if not web_draw_string(s:,state:,edit buf: key): return false
+	let k=key.as_slice()
+	return k.len==name.len+4 and web_draw_matches(s: k,at: 4,word: name)
+
+// One row as web_draw_manifest's fields: each key framed, then tag 1 and
+// the framed string, tag 2 and the u64, or tag 0. A row that is not an
+// object has no fields, as Value::get answers None on it.
+fn web_draw_json_fields(s: Slice[u8],edit state: Slice[u32],edit fields: Arena[u8]) -> bool:
+	let open=base_pull(s:,edit state:)
+	if open!=3: return web_draw_json_skip(s:,edit state:,tag: open)
+	while true:
+		let key=base_pull(s:,edit state:)
+		if key==4: return true
+		if key!=5 or not web_draw_string(s:,state:,edit buf: fields): return false
+		let value=base_pull(s:,edit state:)
+		if value==6:
+			if not fields.push(1) or not web_draw_string(s:,state:,edit buf: fields): return false
+		else if value==9:
+			if not fields.push(2): return false
+			for i in 0..<8:
+				var word=state[5]
+				if i>=4: word=state[6]
+				if not fields.push(as_u8((word>>(8*(i%4)))&255)): return false
+		else:
+			if not fields.push(0) or not web_draw_json_skip(s:,edit state:,tag: value): return false
+	return false
+
+// Keys of the manifest, framed in document order. info[0] is 1 for an
+// object; anything else publishes nothing. -3 for bytes serde did not write.
+@export_abi
+pub fn web_draw_manifest_names(manifest: Slice[u8],edit info: Slice[u32],edit dst: Slice[u8]) -> i64:
+	if info.len<1: return -1
+	var st: FixedArray[u32,135]=fixed_new()
+	let state=st.as_mut_slice()
+	var names: Arena[u8]=arena_new(0)
+	info[0]=0
+	let top=base_pull(s: manifest,edit state:)
+	if top!=3:
+		if not web_draw_json_skip(s: manifest,edit state:,tag: top) or base_pull(s: manifest,edit state:)!=0: return -3
+		return 0
+	while true:
+		let key=base_pull(s: manifest,edit state:)
+		if key==4: break
+		if key!=5: return -3
+		if not web_draw_string(s: manifest,state:,edit buf: names): return -1
+		if not web_draw_json_skip(s: manifest,edit state:,tag: base_pull(s: manifest,edit state:)): return -3
+	if base_pull(s: manifest,edit state:)!=0: return -3
+	info[0]=1
+	return web_draw_copy(s: names.as_slice(),edit dst:)
+
+// The row for name, projected as web_draw_manifest projects it. An absent
+// name reads as an empty row.
+@export_abi
+pub fn web_draw_manifest_row(manifest,name: Slice[u8],edit info: Slice[u32],edit dst: Slice[u8]) -> i64:
+	if info.len<3: return -1
+	var st: FixedArray[u32,135]=fixed_new()
+	let state=st.as_mut_slice()
+	var fields: Arena[u8]=arena_new(0)
+	if base_pull(s: manifest,edit state:)!=3: return -3
+	while true:
+		let key=base_pull(s: manifest,edit state:)
+		if key==4: break
+		if key!=5: return -3
+		if web_draw_json_key_is(s: manifest,state:,name:):
+			if not web_draw_json_fields(s: manifest,edit state:,edit fields:): return -3
+			break
+		if not web_draw_json_skip(s: manifest,edit state:,tag: base_pull(s: manifest,edit state:)): return -3
+	return web_draw_manifest(fields: fields.as_slice(),edit info:,edit dst:)

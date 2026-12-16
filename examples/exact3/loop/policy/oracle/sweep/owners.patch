@@ -1,0 +1,77 @@
+diff --git a/examples/exact3/loop/policy/owners.lsrk b/examples/exact3/loop/policy/owners.lsrk
+index abbacfa4d9..7cbccb7cc0 100644
+--- a/examples/exact3/loop/policy/owners.lsrk
++++ b/examples/exact3/loop/policy/owners.lsrk
+@@ -104,0 +105,43 @@ fn lo_policy_owners(events: Slice[u32], text: Slice[u8], list: u32, size: u32, e
++// Serde accepts sequence representations for named records. Reuse the
++// validated TOML values and their original spans. The two schemas have
++// their second key left of the first, and their third key to its right.
++fn lo_policy_sequence(edit e: Slice[u32], edit raw: Slice[u8], pos, list: u32, shared: bool) -> u32:
++	facets no_gc, fuel
++	if list==0 or (e[list]!=5 and e[list]!=6): return 0
++	var row=e[list+10]
++	var short: u32=0
++	while row!=0:
++		if e[row]==5:
++			if raw.len-pos<26: return LO_POLICY_NONE
++			let keys=b"pathownerprosefilearraykey"
++			for i in 0..<keys.len:
++				raw[pos+i]=keys[i]
++			e[row]=4
++			let count=e[row+8]
++			if count<2 or (shared and count<3):
++				if short==0: short=row
++			let first=e[row+10]
++			e[row+9]=first
++			var child=first
++			var at=pos
++			if shared: at+=14
++			for i in 0..<3:
++				if child==0: break
++				var size: u32=5
++				if i==0: size=4
++				if i==2 and shared: size=3
++				e[child+2]=at
++				e[child+3]=at+size
++				e[child+4]=size
++				e[child+13]=0
++				e[child+14]=0
++				if i==1: e[first+13]=child
++				if i==2:
++					e[first+14]=child
++					e[child+11]=0
++					e[row+8]=3
++				child=e[child+11]
++				at+=size
++		row=e[row+11]
++	return short
++
+@@ -105,0 +149,4 @@ fn lo_policy_schema(s: Slice[u8], events: Slice[u32], text: Slice[u8], edit rows
++	facets no_gc, fuel
++	return lo_policy_project(short: 0, s:, events:, text:, edit rows:, edit buf:, edit dst:)
++
++fn lo_policy_project(short: u32, s: Slice[u8], events: Slice[u32], text: Slice[u8], edit rows: Slice[u32], edit buf: Slice[u8], edit dst: Slice[u8]) -> u64:
+@@ -113 +159,0 @@ fn lo_policy_schema(s: Slice[u8], events: Slice[u32], text: Slice[u8], edit rows
+-	let reason=pt_put(edit w:, edit dst:, v: msg)
+@@ -116,0 +163,10 @@ fn lo_policy_schema(s: Slice[u8], events: Slice[u32], text: Slice[u8], edit rows
++	if short!=0 and rows[0]==events[short+5] and rows[1]==events[short+6] and pt_at(s: msg, i: start, v: b"missing field "):
++		let context=pt_put(edit w:, edit dst:, v: msg.take(start))
++		let length=pt_put(edit w:, edit dst:, v: b"invalid length ")
++		let count=pt_number(edit w:, edit dst:, high: 0, low: as_u64(events[short+8]))
++		if events[events[short+1]+4]==6:
++			let what=pt_put(edit w:, edit dst:, v: b", expected struct Shared with 3 elements\n")
++		else:
++			let what=pt_put(edit w:, edit dst:, v: b", expected struct Owner with 3 elements\n")
++		return lo_policy_result(w)
++	let reason=pt_put(edit w:, edit dst:, v: msg)
+@@ -132,2 +187,0 @@ pub fn lo_policy_parse(s: Slice[u8], edit events: Slice[u32], edit raw: Slice[u8
+-	let check=lo_policy_schema(s:, events:, text: raw, edit rows:, edit buf:, edit dst:)
+-	if check!=0: return check
+@@ -135,0 +190,7 @@ pub fn lo_policy_parse(s: Slice[u8], edit events: Slice[u32], edit raw: Slice[u8
++	let a=lo_policy_sequence(edit e: events, edit raw:, pos: s.len, list: owners, shared: false)
++	let z=lo_policy_sequence(edit e: events, edit raw:, pos: s.len, list: shared, shared: true)
++	if a==LO_POLICY_NONE or z==LO_POLICY_NONE: return ~0
++	var short=a
++	if short==0 or (z!=0 and events[z+5]<events[a+5]): short=z
++	let check=lo_policy_project(short:, s:, events:, text: raw, edit rows:, edit buf:, edit dst:)
++	if check!=0: return check

@@ -471,6 +471,10 @@ fn main() {
     more_routes();
     diagnostics();
     more_diagnostics();
+    wide_diagnostics();
+    marks();
+    debug_forms();
+    shared_rows::harvest();
     let mut seed = 41u64;
     for i in 0..48 {
         seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
@@ -720,3 +724,372 @@ fn more_diagnostics(){
   }
  }
 }
+
+// Release-only wrapping (audit R3): an argument of usize::MAX prints as
+// argument 0, as release Rust computes argument + 1. The tuple is the
+// eight words of more_diagnostics followed by the high halves of detail
+// and of the question's argument.
+fn wide_diagnostics(){
+ use ce::{QuestionSite as Q,ReadSite as R,Trap::*};
+ use exact_plan::builder::PlanBuilder;
+ let mut builder=PlanBuilder::new(0,1);
+ let ty=builder.primitive(exact_plan::TypeKind::Number);
+ builder.resource("feed","src",&[],ty,None);
+ let p=builder.finish().unwrap();
+ let max=usize::MAX;
+ let mut cases:Vec<([usize;8],&str,Trap)>=vec![];
+ for pc in [0usize,13,max]{
+  for arg in [max,max-1]{
+   cases.push(([21,pc&0xffffffff,pc>>32,arg,0,0,0,0],"",NonFiniteSourceArgument{pc:Some(pc),argument:arg}));
+   cases.push(([21,pc&0xffffffff,pc>>32,arg,3,0,0,0],"feed",NonFiniteSourceArgument{pc:Some(pc),argument:arg}.at(R::Resource(0))));
+  }
+ }
+ for arg in [max,max-1]{
+  cases.push(([25,0,0,arg,0,0,0,0],"",NonFiniteSourceArgument{pc:None,argument:arg}));
+  cases.push(([25,0,0,arg,3,0,2,max],"feed",NonFiniteSourceArgument{pc:None,argument:arg}.asking(Q::Argument(max)).at(R::Resource(0))));
+ }
+ for arg in [max,max-1,0]{
+  cases.push(([1,13,0,0,3,0,2,arg],"feed",Malformed{pc:13}.asking(Q::Argument(arg)).at(R::Resource(0))));
+  cases.push(([1,13,0,0,0,0,2,arg],"",Malformed{pc:13}.asking(Q::Argument(arg))));
+ }
+ for (t,name,trap) in &cases{
+  for request in [false,true]{
+   let mut args=vec![];
+   for n in t{args.extend((*n as u32).to_le_bytes())}
+   args.extend(((t[3] as u64)>>32).to_le_bytes()[..4].iter());
+   args.extend(((t[7] as u64)>>32).to_le_bytes()[..4].iter());
+   let message=if request{trap.request_message(&p)}else{trap.message(&p)};
+   vecrow("traps",23,request as u64,0,trap.refused() as u64,&args,name.as_bytes(),&[],message.as_bytes());
+  }
+ }
+}
+
+// Marker observation (audit R3): run_marked looks up the u32 marker of a
+// step and reads code[pc + 1], which release Rust wraps to code[0] at
+// pc == usize::MAX. Each row lists the full step PCs, the code, the
+// markers, and each callback's (index, binds) in order.
+fn marks(){
+ let p=exact_plan::builder::PlanBuilder::new(0,1).finish().unwrap();
+ let wire=[3u8,3,3,40];
+ let max=u64::MAX;
+ let cases:[([u64;4],&[u8],&[u32]);9]=[
+  ([max,1,2,3],&[37,0,0,0],&[3,u32::MAX]),
+  ([max,1,2,3],&[3,0,0,0],&[3,u32::MAX]),
+  ([max-1,1,2,3],&[37,0,0,0],&[u32::MAX-1]),
+  ([1<<32,1,2,3],&[3,37],&[0,1]),
+  ([(1<<32)+1,0,2,3],&[3,37,0,37],&[0,1,3]),
+  ([0,1,2,3],&[3,37,3,40],&[0,2]),
+  ([0,1,2,3],&[3,37,3,37],&[0,1,2,3]),
+  ([2,1,0,3],&[3,3,3],&[1,1,2]),
+  ([0,1,2,max],&[37,3,3,40],&[0,1,u32::MAX]),
+ ];
+ for (pcs,code,markers) in cases{
+  let mut steps=ce::lower(&wire).unwrap();
+  for (s,pc) in steps.iter_mut().zip(pcs){s.pc=pc as usize}
+  let mut scope=Snap{n:0,reads:0,extra:vec![],routes:None,events:vec![]};
+  let mut want=vec![];
+  let _=ce::run_marked(&steps,code,&p,&mut scope,markers,|i,_,_,binds|{
+   want.extend((i as u32).to_le_bytes());
+   want.push(binds as u8);
+   Ok(if binds{Some(Value::Number(i as f64))}else{None})
+  });
+  let mut a=vec![];
+  for pc in pcs{a.extend(pc.to_le_bytes())}
+  let mut c=vec![];
+  for m in markers{c.extend(m.to_le_bytes())}
+  vecrow("marks",24,0,0,0,&a,code,&c,&want);
+ }
+}
+
+// Derived Debug of traps and sites, compact and alternate ({:#?}). Each
+// trap row is ce_chain's layout: leaf [code, pc, op, detail] then
+// outermost-first [site, id, 0, 0] rows, as u64 words, and the leaf text.
+fn debug_forms(){
+ use ce::{QuestionSite as Q,ReadSite as R,Trap::*};
+ use exact_plan::{DerivesId,BindingsId,Opcode};
+ use trap_words::*;
+ let max=usize::MAX;
+ let mut leaves=vec![NoResult,Constraint(""),Constraint("esc\"ape\n\u{200b}{x}, (y)"),
+  MissingCapability{pc:3,capability:"dr\"aw\u{7f}\u{301}"},SlotValue{slot:0,typed:false},SlotValue{slot:max,typed:true},
+  NonFiniteSourceArgument{pc:None,argument:max},NonFiniteSourceArgument{pc:Some(max),argument:0}];
+ for pc in [0usize,13,u32::MAX as usize,max]{
+  leaves.extend([Malformed{pc},StackUnderflow{pc},UnwrapNone{pc},TypeMismatch{pc,op:Opcode::Concat},TypeMismatch{pc,op:Opcode::Add},
+   WriteNotDeclared{pc,slot:u32::MAX},BadParam{pc,index:65535},BadScope{pc,depth:0},BadField{pc,index:1},BadJump{pc,target:7},
+   StringTooLong{pc},CallDepth{pc},ValueTooLarge{pc},ValueTooDeep{pc},IterationLimit{pc},RangeCount{pc,non_finite:false},
+   RangeCount{pc,non_finite:true},PathParameter{pc},Arity{pc,expected:max},CallLimit{pc},NonFiniteKey{pc}]);
+ }
+ let reads=[R::Derive(DerivesId(0)),R::Binding(BindingsId(7)),R::Resource(max),R::Region(u32::MAX)];
+ let asks=[Q::Gate,Q::Argument(0),Q::Argument(max),Q::List,Q::Key,Q::PageKey,Q::Continuation];
+ let mut traps=vec![];
+ for (i,leaf) in leaves.iter().enumerate(){
+  traps.push(leaf.clone());
+  traps.push(Reader{site:reads[i%4],cause:Box::new(leaf.clone())});
+  traps.push(Question{site:asks[i%7],cause:Box::new(leaf.clone())});
+  traps.push(Reader{site:reads[(i+1)%4],cause:Box::new(Question{site:asks[(i+3)%7],cause:Box::new(Reader{site:reads[(i+2)%4],cause:Box::new(leaf.clone())})})});
+ }
+ for t in &traps{
+  let (e,text)=project(t);
+  let mut a=vec![];
+  for w in &e{a.extend(w.to_le_bytes())}
+  vecrow("debug",25,0,0,0,&a,text.as_bytes(),&[],format!("{t:?}").as_bytes());
+  vecrow("debug",25,1,0,0,&a,text.as_bytes(),&[],format!("{t:#?}").as_bytes());
+ }
+ // PartialEq: each trap with itself, with its neighbours, and near misses
+ // that differ in one field.
+ let words=|e:&[u64]|{let mut a=vec![];for w in e{a.extend(w.to_le_bytes())};a};
+ let mut pairs:Vec<(Trap,Trap)>=vec![];
+ for (i,t) in traps.iter().enumerate(){
+  pairs.push((t.clone(),t.clone()));
+  pairs.push((t.clone(),traps[(i+1)%traps.len()].clone()));
+  pairs.push((t.clone(),traps[(i+4)%traps.len()].clone()));
+ }
+ let rd=|s:R,t:Trap|Reader{site:s,cause:Box::new(t)};
+ let qu=|s:Q,t:Trap|Question{site:s,cause:Box::new(t)};
+ pairs.extend([
+  (Malformed{pc:13},Malformed{pc:14}),(Malformed{pc:13},StackUnderflow{pc:13}),
+  (Constraint("a"),Constraint("b")),(Constraint("a"),Constraint("ab")),(Constraint(""),Constraint("")),
+  (TypeMismatch{pc:1,op:Opcode::Add},TypeMismatch{pc:1,op:Opcode::Concat}),
+  (RangeCount{pc:1,non_finite:true},RangeCount{pc:1,non_finite:false}),
+  (NonFiniteSourceArgument{pc:Some(0),argument:1},NonFiniteSourceArgument{pc:None,argument:1}),
+  (NonFiniteSourceArgument{pc:Some(0),argument:1},NonFiniteSourceArgument{pc:Some(0),argument:2}),
+  (MissingCapability{pc:1,capability:"x"},MissingCapability{pc:1,capability:"y"}),
+  (SlotValue{slot:1,typed:true},SlotValue{slot:1,typed:false}),
+  (rd(R::Derive(DerivesId(0)),NoResult),rd(R::Derive(DerivesId(1)),NoResult)),
+  (rd(R::Resource(0),NoResult),rd(R::Region(0),NoResult)),
+  (rd(R::Binding(BindingsId(2)),NoResult),rd(R::Binding(BindingsId(2)),NoResult)),
+  (qu(Q::Argument(0),NoResult),qu(Q::Argument(1),NoResult)),
+  (qu(Q::Gate,NoResult),qu(Q::List,NoResult)),
+  (rd(R::Derive(DerivesId(0)),qu(Q::Key,NoResult)),qu(Q::Key,rd(R::Derive(DerivesId(0)),NoResult))),
+  (rd(R::Derive(DerivesId(0)),NoResult),NoResult),
+ ]);
+ for (x,y) in &pairs{
+  let (a,at)=project(x);
+  let (b,bt)=project(y);
+  vecrow("debug",27,at.len() as u64,0,0,&words(&a),&words(&b),[at.as_bytes(),bt.as_bytes()].concat().as_slice(),&[(x==y) as u8]);
+ }
+ for x in &reads{
+  for y in &reads{
+   let (a,b)=(read_tag(x),read_tag(y));
+   vecrow("debug",27,0,0,0,&words(&[a.0,a.1]),&words(&[b.0,b.1]),&[],&[(x==y) as u8]);
+  }
+ }
+ for x in &asks{
+  for y in &asks{
+   let (a,b)=(question_tag(x),question_tag(y));
+   vecrow("debug",27,0,0,0,&words(&[a.0,a.1]),&words(&[b.0,b.1]),&[],&[(x==y) as u8]);
+  }
+ }
+ for s in reads{
+  let (tag,id)=read_tag(&s);
+  vecrow("debug",26,0,tag,id,&[],&[],&[],format!("{s:?}").as_bytes());
+  vecrow("debug",26,1,tag,id,&[],&[],&[],format!("{s:#?}").as_bytes());
+ }
+ for s in asks{
+  let (tag,id)=question_tag(&s);
+  vecrow("debug",26,0,tag,id,&[],&[],&[],format!("{s:?}").as_bytes());
+  vecrow("debug",26,1,tag,id,&[],&[],&[],format!("{s:#?}").as_bytes());
+ }
+}
+
+// Trap and site projections into ce_chain's layout, shared by the Debug,
+// PartialEq and shared-API rows.
+mod trap_words {
+ use super::*;
+ use ce::{QuestionSite as Q,ReadSite as R,Trap::*};
+ pub fn read_tag(s:&R)->(u64,u64){match s{R::Derive(d)=>(1,d.0 as u64),R::Binding(b)=>(2,b.0 as u64),R::Resource(i)=>(3,*i as u64),R::Region(i)=>(4,*i as u64)}}
+ pub fn question_tag(s:&Q)->(u64,u64){match s{Q::Gate=>(5,0),Q::Argument(n)=>(6,*n as u64),Q::List=>(7,0),Q::Key=>(8,0),Q::PageKey=>(9,0),Q::Continuation=>(10,0)}}
+ pub fn project(t:&Trap)->(Vec<u64>,&'static str){
+  let mut rows=vec![];
+  let mut node=t;
+  loop{
+   match node{
+    Reader{site,cause}=>{let (a,b)=read_tag(site);rows.extend([a,b,0,0]);node=cause}
+    Question{site,cause}=>{let (a,b)=question_tag(site);rows.extend([a,b,0,0]);node=cause}
+    _=>break,
+   }
+  }
+  let (leaf,text):([u64;4],&'static str)=match node{
+   Malformed{pc}=>([1,*pc as u64,0,0],""),StackUnderflow{pc}=>([2,*pc as u64,0,0],""),UnwrapNone{pc}=>([3,*pc as u64,0,0],""),
+   TypeMismatch{pc,op}=>([4,*pc as u64,*op as u64,0],""),WriteNotDeclared{pc,slot}=>([5,*pc as u64,0,*slot as u64],""),
+   BadParam{pc,index}=>([6,*pc as u64,0,*index as u64],""),BadScope{pc,depth}=>([7,*pc as u64,0,*depth as u64],""),
+   BadField{pc,index}=>([8,*pc as u64,0,*index as u64],""),BadJump{pc,target}=>([9,*pc as u64,0,*target as u64],""),
+   StringTooLong{pc}=>([10,*pc as u64,0,0],""),CallDepth{pc}=>([11,*pc as u64,0,0],""),ValueTooLarge{pc}=>([12,*pc as u64,0,0],""),
+   ValueTooDeep{pc}=>([13,*pc as u64,0,0],""),IterationLimit{pc}=>([14,*pc as u64,0,0],""),
+   RangeCount{pc,non_finite}=>([15,*pc as u64,0,*non_finite as u64],""),PathParameter{pc}=>([16,*pc as u64,0,0],""),
+   Arity{pc,expected}=>([17,*pc as u64,0,*expected as u64],""),CallLimit{pc}=>([18,*pc as u64,0,0],""),
+   NonFiniteKey{pc}=>([19,*pc as u64,0,0],""),NoResult=>([20,0,0,0],""),
+   NonFiniteSourceArgument{pc:Some(pc),argument}=>([21,*pc as u64,0,*argument as u64],""),
+   NonFiniteSourceArgument{pc:None,argument}=>([25,0,0,*argument as u64],""),
+   Constraint(s)=>([22,0,0,0],*s),SlotValue{slot,typed}=>([23,*slot as u64,0,*typed as u64],""),
+   MissingCapability{pc,capability}=>([24,*pc as u64,0,0],*capability),
+   Reader{..}|Question{..}=>unreachable!(),
+  };
+  let mut e=leaf.to_vec();
+  e.extend(rows);
+  (e,text)
+ }
+}
+
+// The published shared API (audit round 4, R7 to R10): host-free programs
+// as Rust's lower, run_at_depth, Trap::message, request_message and
+// refused answer them, and value pairs as equal answers them. Replayed by
+// oracle/shared_replay.lsrk through the vendored shared/ files only. A
+// program whose Rust run touches the scope is not recorded, so a K
+// request for host data is a difference, not a harness artefact.
+mod shared_rows {
+ use super::*;
+ use std::cell::Cell;
+ use exact_plan::builder::PlanBuilder;
+ struct Bare(Cell<bool>);
+ impl Bare{fn hit(&self,pc:usize)->Trap{self.0.set(true);Trap::Malformed{pc}}}
+ impl Scope for Bare {
+  fn slot(&mut self,_:SlotsId,pc:usize)->Result<Value,Trap>{Err(self.hit(pc))}
+  fn derive(&mut self,_:u32,pc:usize)->Result<Value,Trap>{Err(self.hit(pc))}
+  fn resource(&mut self,_:u32,_:ce::ResourcePart,pc:usize)->Result<Value,Trap>{Err(self.hit(pc))}
+  fn executable(&self,_:u32)->Option<std::rc::Rc<[ce::Step]>>{self.0.set(true);None}
+  fn cut(&self,_:Option<u32>)->Option<u16>{self.0.set(true);None}
+  fn param(&self,_:u16,pc:usize)->Result<Value,Trap>{Err(self.hit(pc))}
+  fn index(&self,_:u16,pc:usize)->Result<Value,Trap>{Err(self.hit(pc))}
+  fn bound(&self,_:u16,pc:usize)->Result<Value,Trap>{Err(self.hit(pc))}
+  fn item(&self,_:u16,pc:usize)->Result<Value,Trap>{Err(self.hit(pc))}
+  fn store(&mut self,_:SlotsId,_:Value,pc:usize)->Result<(),Trap>{Err(self.hit(pc))}
+  fn demand(&mut self,_:usize,_:ce::Demand,pc:usize)->Result<(),Trap>{Err(self.hit(pc))}
+  fn mutation(&mut self,_:usize,_:bool,pc:usize)->Result<Value,Trap>{Err(self.hit(pc))}
+  fn resource_failure(&mut self,_:usize,pc:usize)->Result<Value,Trap>{Err(self.hit(pc))}
+  fn mutation_failure(&mut self,_:usize,pc:usize)->Result<Value,Trap>{Err(self.hit(pc))}
+  fn clock(&mut self)->Option<f64>{self.0.set(true);None}
+  fn routes(&self)->Option<&routes::Routes>{self.0.set(true);None}
+ }
+ // The plan projection ce_eval_resume takes: six table lengths, then the
+ // field count of each type.
+ fn plan_bytes(p:&Plan)->Vec<u8>{
+  let mut b=vec![];
+  for l in [p.strings.len(),p.slots.len(),p.derives.len(),p.types.len(),p.resources.len(),p.mutations.len()]{word(&mut b,l)}
+  for ty in &p.types{word(&mut b,ty.fields.len as usize)}
+  b
+ }
+ fn row(wire:&[u8],p:&Plan,depth:usize)->bool{
+  let mut want=vec![];
+  match ce::lower(wire){
+   Err(e)=>{want.push(1);want.extend(e.as_bytes())}
+   Ok(steps)=>{
+    want.push(0);
+    word(&mut want,steps.len());
+    for s in &steps{want.extend((s.pc as u64).to_le_bytes())}
+    let mut scope=Bare(Cell::new(false));
+    let r=ce::run_at_depth(&steps,p,&mut scope,depth);
+    if scope.0.get(){return false}
+    match r{
+     Ok(v)=>{want.push(0);enc_mode(&v,&mut want,true)}
+     Err(t)=>{
+      let (e,_)=trap_words::project(&t);
+      assert_eq!(e.len(),4,"{t:?}");
+      want.push(2);
+      want.extend((e[0] as u32).to_le_bytes());
+      want.extend(e[1].to_le_bytes());
+      want.extend((e[2] as u32).to_le_bytes());
+      want.extend(e[3].to_le_bytes());
+      want.push(t.refused() as u8);
+      for m in [t.message(p),t.request_message(p)]{word(&mut want,m.len());want.extend(m.as_bytes())}
+     }
+    }
+   }
+  }
+  vecrow("shared",28,depth as u64,0,0,wire,&plan_bytes(p),&[],&want);
+  true
+ }
+ fn num(w:&mut Vec<u8>,x:f64){w.push(0);w.extend(x.to_bits().to_le_bytes())}
+ pub fn harvest(){
+  let empty=Plan::default();
+  let mut slots=PlanBuilder::new(0,1);
+  let ty=slots.primitive(exact_plan::TypeKind::Number);
+  let zero=slots.constant(&Value::Number(0.));
+  for name in ["a","b","c"]{slots.slot(name,ty,zero);}
+  let slots=slots.finish().unwrap();
+  let mut recorded=0;
+  // Depth (R7): a store at depth 1 or more is WriteNotDeclared with the
+  // slot as detail; at depth 0 Rust asks the scope, so it is not recorded.
+  for slot in [0u8,2]{
+   let mut w=vec![];
+   num(&mut w,1.5);
+   w.extend([34,slot,0,0,0,40]);
+   for depth in [0usize,1,2,63,64,65]{recorded+=row(&w,&slots,depth) as usize}
+  }
+  // Long programs (R10): PCs past 255 in the step table.
+  for k in [28usize,29,30,255,256,300,1000]{
+   for tail in [&[3u8,15][..],&[40],&[36,36,36,36],&[29,9,0,0,0]]{
+    let mut w=vec![];
+    for i in 0..k{num(&mut w,i as f64)}
+    w.extend(tail);
+    recorded+=row(&w,&empty,0) as usize;
+   }
+  }
+  // Refused traps (R8) and traps that carry a detail (R10).
+  for (x,id) in [(f64::NAN,57u8),(-1.,57),(2.5,57),(3.,57),(f64::INFINITY,57),(4.,5),(4.5,47)]{
+   let mut w=vec![];
+   num(&mut w,x);
+   w.extend([33,id,40]);
+   recorded+=row(&w,&empty,0) as usize;
+  }
+  for depth in [63usize,64,65,70]{
+   let mut w=vec![];
+   num(&mut w,1.);
+   for _ in 0..depth{w.extend([14,1,0,0,0])}
+   w.push(40);
+   recorded+=row(&w,&empty,0) as usize;
+  }
+  for (op,arg) in [(38u8,0u16),(38,1),(38,65535),(12,0),(12,3)]{
+   let mut w=vec![];
+   num(&mut w,1.);
+   w.push(37);
+   num(&mut w,2.);
+   w.push(op);
+   w.extend(arg.to_le_bytes());
+   w.push(40);
+   recorded+=row(&w,&empty,0) as usize;
+  }
+  // Generated host-free programs.
+  let numbers=[0.,1.,-1.,2.5,f64::NAN,f64::INFINITY,f64::NEG_INFINITY,-0.,1e308,3.,0.5,4294967296.,1e-320];
+  let calls=[2u8,3,4,5,6,7,22,23,24,28,34,35,36,37,38,39,40,41,45,46,47,52,53,54,56,58,62];
+  let simple=[3u8,4,5,15,16,17,18,19,20,21,22,23,24,25,26,27,28,32,36,37,39,40];
+  let mut seed=0x9e3779b97f4a7c15u64;
+  let mut next=|n:u64|{seed^=seed<<13;seed^=seed>>7;seed^=seed<<17;seed%n};
+  let mut tries=0;
+  while recorded<4000 && tries<200000{
+   tries+=1;
+   let mut w=vec![];
+   let ops=1+next(12);
+   for _ in 0..ops{
+    match next(16){
+     0..=3=>num(&mut w,numbers[next(numbers.len() as u64) as usize]),
+     4=>w.extend([1,next(3) as u8]),
+     5..=8=>w.push(simple[next(simple.len() as u64) as usize]),
+     9=>{w.push(14);w.extend((next(4) as u32).to_le_bytes())}
+     10=>{w.push(29+next(3) as u8);w.extend((next(40) as u32).to_le_bytes())}
+     11=>{w.push(38);w.extend((next(3) as u16).to_le_bytes())}
+     12=>{w.push(12);w.extend((next(3) as u16).to_le_bytes())}
+     13|14=>{w.push(33);w.push(calls[next(calls.len() as u64) as usize])}
+     _=>w.push(61+next(195) as u8),
+    }
+   }
+   if next(4)!=0{w.push(40)}
+   let depth=[0usize,0,0,0,1,63,64][next(7) as usize];
+   recorded+=row(&w,&empty,depth) as usize;
+  }
+  assert!(recorded>=4000,"{recorded} shared rows in {tries} tries");
+  // Equality (R9) on numbers that differ only in bits, and other values.
+  let s=Value::str;
+  let mut values:Vec<Value>=numbers.iter().map(|x|Value::Number(*x)).collect();
+  values.extend([Value::Number(f64::from_bits(0x7ff8000000000001)),Value::Number(f64::from_bits(0xfff8000000000000)),
+   Value::Bool(true),Value::Bool(false),Value::Unit,Value::NONE,Value::some(Value::Number(f64::NAN)),Value::some(Value::Number(-0.)),
+   s(""),s("a"),s("海"),Value::list(vec![]),Value::list(vec![Value::Number(0.),s("a")]),Value::list(vec![Value::Number(-0.),s("a")]),
+   Value::list(vec![Value::Number(f64::NAN)]),Value::record(vec![Value::Number(1.),Value::NONE])]);
+  for a in &values{
+   for b in &values{
+    let r=match ce::equal(a,b){Some(true)=>1u8,Some(false)=>0,None=>2};
+    vecrow("shared",29,0,0,0,&val(a),&val(b),&[],&[r]);
+   }
+  }
+ }
+}
+

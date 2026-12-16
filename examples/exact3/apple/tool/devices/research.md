@@ -8,7 +8,7 @@ parsing. It allocates one local word for conversion. No host calls.
 
 The rule for the first timing baseline is the median wall time for
 360,000 calls, with six alternating process pairs, identical ordered
-input and a checked sum. See oracle/baseline.json. Rust took 14.05 ms
+input and a checked sum. Rust took 14.05 ms
 and K 40.12 ms. Peak process RSS was 1,982,464 and 1,998,848 bytes
 respectively. The native Rust benchmark compiles the exact original
 function at -O. K includes the ABI call and text validation. The
@@ -94,7 +94,7 @@ packages exact-canvas v0.1.0” at build/resident.rs:474. Both cleared
 in the isolated Git and Cargo workspaces. The Swift failure remained.
 No test, ledger or source in the reference tree was changed.
 
-The mutation survey samples four faults per implementation file.
+The original mutation survey sampled four faults per implementation file.
 Its baseline and changed programs use development Wasm and the same
 assertions as the native comparison. This is a sample. Earlier runs
 accepted changes to pin matching, terminal jobs, short buffers, pool
@@ -109,7 +109,7 @@ ordered set lookup, stable candidate ordering, version segments, argument
 framing and lease JSON. Base 006 supplies UTF-8, whitespace, number
 conversion, quoting, unquoting and JSON pulling. The private device
 records stay in the joined group. The public human simulator record
-imports directly with compiler 335a4d45. Rust still owns OS-level I/O,
+imports directly with the shared declarations. Rust still owns OS-level I/O,
 some formatting and staging, type conversion, collection storage across
 calls, thread creation and the build product boundary. The continuation
 tests cover stale completions and cancellation without inducing an OS
@@ -159,7 +159,7 @@ iterator terminates on exhausted spans. Fresh sweeps found untested
 truncated ID frames, an exactly four-byte empty frame, out-of-range
 bundle indices, rejected-write atomicity and command tags. Direct
 assertions cover each. The saved sweeps have no timeouts or survivors.
-Each file retains the pin and test hash of its last sweep. Sampled
+That sweep retained the original pin of each unchanged file. Sampled
 mutations do not establish exhaustive guard coverage.
 
 K owns the lease writer, including UTF-8 escaping, numeric output,
@@ -174,3 +174,38 @@ filesystem and SDK effects, Debug text for OS types, some sequencing
 and construction of the public result types. The two ABI probes and
 eight missing-observation probes are documented in the lane's
 BLOCKERS.md. No new dependency was copied from another group.
+
+## Update 7 and independent audit
+
+The audit examples exposed five receipt failures and nine qualification
+failures in the first expanded three-arm run. The fixed helpers each
+agree with stock Rust over a million generated values. See
+AUDIT-RESPONSE.md for the inputs and exact checks. There are two input
+domains here. The inventory entry reads raw JSON with duplicates, while
+fixture rows have already been materialized as serde_json Values. In
+the latter domain object order is canonical. Numeric equality still
+needs variant-aware comparison and float signed-zero equality.
+
+The wider sweep found missing tests for the zero source offset, JSON
+error tags and depth limits, malformed UTF-8, embedded NULs, a stale
+close acknowledgement, the remembered-file write operation, tiny pool
+frames, URL session boundaries and the signed process ID ceiling.
+Two first-pass mutants looped. I stopped those scratch workers and
+discarded that sweep. A URL search stops on the missing row. The lease
+writer visits at most one value per non-sentinel token. A sticky JSON
+error stops the log reader. Subsequent direct trials rejected the
+formerly looping changes.
+
+The stable insertion sort remains quadratic for descending candidates.
+The comparator includes a runtime tie break for inventory rows. A future
+merge sort needs to preserve that distinction from ranking an existing
+candidate list. K still relies on the host to perform effects. Update 7
+does not provide native process handles, directory traversal, an isolated
+CoreSimulator or a Notes loopback endpoint.
+
+The refreshed PID benchmark in oracle/baseline.json includes all 49
+parser inputs. Six process pairs ran 490,000 calls each. Median elapsed
+time was 13.42 ms for optimized Rust and 41.00 ms for the K binding.
+Peak RSS was 1,982,464 and 1,998,848 bytes respectively. Both sides
+produced checksum 441208041170000. This small parser measurement does
+not predict the cost of a device launch.

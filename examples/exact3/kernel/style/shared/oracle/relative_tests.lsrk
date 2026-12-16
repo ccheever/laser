@@ -1,0 +1,123 @@
+from "api.lsrk" import KsRelativeEntry, ks_relative_copy, ks_relative_equal, ks_style_props_pixels, ks_style_props_set_resolved
+
+@export_abi
+pub fn test_relative_copy() -> bool:
+	facets fuel
+	var a: FixedArray[u32,4]=fixed_new()
+	var b: FixedArray[u32,4]=fixed_new()
+	var mask: FixedArray[u64,4]=fixed_new()
+	var plan: FixedArray[u32,256]=fixed_new()
+	a[1]=1
+	a[2]=63
+	a[3]=128
+	b[1]=64
+	b[2]=128
+	b[3]=255
+	mask[0]=3
+	mask[1]=1
+	mask[3]=as_u64(1)<<63
+	plan[5]=17
+	let n=ks_relative_copy(old: a.as_slice(),source: b.as_slice(),mask: mask.as_slice(),edit plan: plan.as_mut_slice())
+	if n!=5 or plan[0]!=256 or plan[1]!=2 or plan[2]!=257 or plan[3]!=3 or plan[4]!=259 or plan[5]!=17: return false
+	mask[0]=0
+	mask[1]=0
+	mask[2]=1
+	mask[3]=0
+	if ks_relative_copy(old: a.as_slice(),source: b.as_slice(),mask: mask.as_slice(),edit plan: plan.as_mut_slice())!=4: return false
+	if plan[0]!=0 or plan[1]!=1 or plan[2]!=2 or plan[3]!=258: return false
+	let empty=a.as_slice().take(0)
+	if ks_relative_copy(old: empty,source: b.as_slice(),mask: mask.as_slice(),edit plan: plan.as_mut_slice())!=1 or plan[0]!=258: return false
+	if ks_relative_copy(old: a.as_slice(),source: empty,mask: mask.as_slice(),edit plan: plan.as_mut_slice())!=3 or plan[2]!=2: return false
+	return ks_relative_copy(old: empty,source: empty,mask: mask.as_slice(),edit plan: plan.as_mut_slice())==0
+
+@export_abi
+pub fn test_relative_refusals() -> bool:
+	facets fuel
+	var keys: FixedArray[u32,2]=fixed_new()
+	var mask: FixedArray[u64,5]=fixed_new()
+	var plan: FixedArray[u32,257]=fixed_new()
+	plan[0]=99
+	var spare: FixedArray[u32,1]=fixed_new()
+	let none=spare.as_slice().take(0)
+	let m=mask.as_slice().take(4)
+	for i in 0..<3:
+		keys[0]=2
+		keys[1]=i
+		if ks_relative_copy(old: keys.as_slice(),source: none,mask: m,edit plan: plan.as_mut_slice())!=0xffffffff: return false
+		if ks_relative_copy(old: none,source: keys.as_slice(),mask: m,edit plan: plan.as_mut_slice())!=0xffffffff: return false
+	keys[1]=256
+	if ks_relative_copy(old: keys.as_slice(),source: none,mask: m,edit plan: plan.as_mut_slice())!=0xffffffff: return false
+	keys[1]=255
+	if ks_relative_copy(old: keys.as_slice(),source: none,mask: mask.as_slice(),edit plan: plan.as_mut_slice())!=0xffffffff: return false
+	if ks_relative_copy(old: keys.as_slice(),source: none,mask: m.take(3),edit plan: plan.as_mut_slice())!=0xffffffff: return false
+	if ks_relative_copy(old: keys.as_slice(),source: none,mask: m,edit plan: plan.as_mut_slice().take_mut(255))!=0xffffffff: return false
+	if plan[0]!=99: return false
+	return ks_relative_copy(old: keys.as_slice(),source: none,mask: m,edit plan: plan.as_mut_slice())==2
+
+@export_abi
+pub fn test_relative_compare() -> bool:
+	var a=KsRelativeEntry(row: 64,unit: 7,argument: 18,valueBits: 0)
+	var b=KsRelativeEntry(row: 64,unit: 7,argument: 19,valueBits: 0x80000000)
+	if not ks_relative_equal(left: a,right: b,sameExpression: true): return false
+	if ks_relative_equal(left: a,right: b,sameExpression: false): return false
+	b.valueBits=0x7fc00000
+	if ks_relative_equal(left: a,right: b,sameExpression: true): return false
+	a.unit=8
+	b.unit=8
+	if not ks_relative_equal(left: a,right: b,sameExpression: false): return false
+	a.unit=9
+	b.unit=9
+	b.valueBits=0
+	b.argument=18
+	if ks_relative_equal(left: a,right: b,sameExpression: true): return false
+	for tag in 0..<7:
+		a.unit=tag
+		b.unit=tag
+		if not ks_relative_equal(left: a,right: b,sameExpression: false): return false
+		b.argument=19
+		if ks_relative_equal(left: a,right: b,sameExpression: true): return false
+		b.argument=18
+		b.row=65
+		if ks_relative_equal(left: a,right: b,sameExpression: true): return false
+		b.row=64
+		b.unit=7
+		if ks_relative_equal(left: a,right: b,sameExpression: true): return false
+	return true
+
+@export_abi
+pub fn test_relative_resolve() -> bool:
+	var mask: FixedArray[u64,4]=fixed_new()
+	var next: FixedArray[u64,4]=fixed_new()
+	for i in 0..<4: next[i]=13
+	if ks_style_props_set_resolved(id: 256,mask: mask.as_slice(),result: 1,edit selected: next.as_mut_slice())!=0: return false
+	if ks_style_props_set_resolved(id: 0,mask: mask.as_slice().take(3),result: 1,edit selected: next.as_mut_slice())!=0: return false
+	if ks_style_props_set_resolved(id: 0,mask: mask.as_slice(),result: 1,edit selected: next.as_mut_slice().take_mut(3))!=0: return false
+	if ks_style_props_set_resolved(id: 0,mask: mask.as_slice(),result: 0,edit selected: next.as_mut_slice())!=0: return false
+	if ks_style_props_set_resolved(id: 0,mask: mask.as_slice(),result: 4,edit selected: next.as_mut_slice())!=0: return false
+	for i in 0..<4:
+		if next[i]!=13: return false
+	for id in 0..<256:
+		let bit=as_u64(1)<<(id&63)
+		if ks_style_props_set_resolved(id:,mask: mask.as_slice(),result: 1,edit selected: next.as_mut_slice())!=2: return false
+		for i in 0..<4:
+			if i==(id>>6):
+				if next[i]!=bit: return false
+			else if next[i]!=0: return false
+		mask[id>>6]=bit
+		if ks_style_props_set_resolved(id:,mask: mask.as_slice(),result: 1,edit selected: next.as_mut_slice())!=1: return false
+		if ks_style_props_set_resolved(id:,mask: mask.as_slice(),result: 2,edit selected: next.as_mut_slice())!=0: return false
+		if ks_style_props_set_resolved(id:,mask: mask.as_slice(),result: 3,edit selected: next.as_mut_slice())!=2: return false
+		mask[id>>6]=0
+	return true
+
+@export_abi
+pub fn test_relative_pixels() -> bool:
+	facets fuel
+	var buf: FixedArray[u8,6]=fixed_new()
+	let text=b"1.25px"
+	for i in 0..<7:
+		if ks_style_props_pixels(id: 69,bits: f32_to_bits(1.25),edit dst: buf.as_mut_slice().take_mut(i))!=6: return false
+		for j in 0..<i:
+			if buf[j]!=text[j]: return false
+	if ks_style_props_pixels(id: 68,bits: 0,edit dst: buf.as_mut_slice())!=0: return false
+	return ks_style_props_pixels(id: 70,bits: 0,edit dst: buf.as_mut_slice())==0

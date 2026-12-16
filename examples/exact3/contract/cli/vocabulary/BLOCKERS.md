@@ -30,8 +30,8 @@ or edit the Rust tests. No whole test file is claimed as replayed.
 
 ### Instruction ceiling
 
-The Update 7 pair measured 35,424,652 instructions on stock and
-35,451,147 with the K adapter for the Notes app. Both exceed the
+The Update 7 pair measured 34,623,369 instructions on stock and
+34,473,315 with the K adapter for the Notes app. Both exceed the
 unchanged 33,762,858 ceiling. In one earlier Update 6 run only stock
 exceeded the ceiling.
 These counts come from the test's minimum of its samples.
@@ -61,8 +61,8 @@ The starter read at stage 10 must supply source to stage 11. The
 lowerer must return a plan and optional map or joined diagnostics,
 plus unsorted warnings with ranks and the syntax refusal flag.
 repro/docs.lsrk checks that progress. K orders and suppresses warnings.
-Rust still assembles the split app, parses tests and checks Forma
-examples and runner effects.
+K also matches the three-route assembly from the split guide. Rust
+still parses tests and checks Forma examples and runner effects.
 
 ### tests/it/vocab/entries.rs, 189 lines
 
@@ -150,9 +150,24 @@ in a separate helper. I wanted the certificate failure to point to the
 specific loop and its failed condition. There is no remaining compiler
 blocker for these operations.
 
+### Route assembly
+
+The first version kept route scanning and body indentation in one K
+test. The checker reported
+`Lean certify gate failed on docs_tests (128 residual site(s)): test_cli_v_navigation (function 178) failed Lean cutpoint check`.
+Extracting the body writer let the same three-route assertion pass.
+A location for the failed loop would have shortened the reduction.
+
+The initial binding probe also tried to mark stderr after a retry
+had given it a zero-byte buffer. The probe now reserves at least one
+byte for each stream on a marked retry. The production binding still
+uses the exact requested lengths.
+
 ### Workspace checks
 
-The aggregate repository gate timed out on the shared host.
+The aggregate repository gate timed out on the shared host at 60.15
+and 60.12 seconds. The cap tests, issue checker and ref-check each
+reported ETIMEDOUT in the aggregate run.
 `Gate exceeded its 60-second budget.` The separate checks passed for
-all seven budget categories, 22 caps tests, issue format, and 2,288
+all seven budget categories, 22 caps tests, issue format, and 2,305
 references in 337 LLP documents. No threshold or fixture was changed.

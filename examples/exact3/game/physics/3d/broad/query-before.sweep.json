@@ -1,0 +1,106 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "file": "broad/query.lsrk",
+  "sha256": "38743cb6a09895024462ce3a17214b5abf0d1e7603030cf72dad074b82df14f2",
+  "command": [
+    "kmutate",
+    "broad/query.lsrk",
+    "--root",
+    ".",
+    "--run",
+    "python3 -B \"$P3_RUNNER\" \"$P3_SNAPSHOT\" broad/query.lsrk",
+    "--max",
+    "150"
+  ],
+  "tried": 150,
+  "refused": 135,
+  "timed_out": 3,
+  "survivors": [
+    {
+      "line": "11",
+      "was": "0",
+      "became": "1"
+    },
+    {
+      "line": "40",
+      "was": "2",
+      "became": "1"
+    },
+    {
+      "line": "41",
+      "was": "<",
+      "became": "<="
+    },
+    {
+      "line": "44",
+      "was": ">=",
+      "became": ">"
+    },
+    {
+      "line": "52",
+      "was": "2",
+      "became": "1"
+    },
+    {
+      "line": "57",
+      "was": ">",
+      "became": ">="
+    },
+    {
+      "line": "79",
+      "was": "<",
+      "became": "<="
+    },
+    {
+      "line": "86",
+      "was": "16",
+      "became": "15"
+    },
+    {
+      "line": "104",
+      "was": "64",
+      "became": "63"
+    },
+    {
+      "line": "116",
+      "was": "<",
+      "became": "<="
+    },
+    {
+      "line": "118",
+      "was": "kept==0xffffffff",
+      "became": "false"
+    },
+    {
+      "line": "119",
+      "was": "false",
+      "became": "true"
+    }
+  ],
+  "timeouts": [
+    {
+      "line": "54",
+      "was": "1",
+      "became": "0",
+      "result": "interrupted",
+      "seconds": "256"
+    },
+    {
+      "line": "58",
+      "was": "1",
+      "became": "0",
+      "result": "interrupted",
+      "seconds": "215"
+    },
+    {
+      "line": "75",
+      "was": "<",
+      "became": "<=",
+      "result": "timeout",
+      "seconds": "600"
+    }
+  ],
+  "snapshot": "P3_SNAPSHOT holds the unchanged group. The sweep root holds the named file. P3_RUNNER is oracle/sweep.py.",
+  "revision": "4643e13fa4"
+}

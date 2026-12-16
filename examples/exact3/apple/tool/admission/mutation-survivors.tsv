@@ -1,0 +1,2 @@
+file	line	change	reason
+diagnostics.lsrk	26	unique false to true	at_admission_vectors inserts a fresh row immediately before attaching its sole node. A new row always has no tail so the duplicate-tail comparison cannot execute.

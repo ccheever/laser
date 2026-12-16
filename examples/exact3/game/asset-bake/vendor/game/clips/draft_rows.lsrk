@@ -1,0 +1,29 @@
+pub record GcxKey:
+	tick: u32
+	tag: u32
+	x: f32
+	y: f32
+	z: f32
+	w: f32
+	ox: f32
+	oy: f32
+	oz: f32
+	ow: f32
+	ix: f32
+	iy: f32
+	iz: f32
+	iw: f32
+
+pub record GcxChannel:
+	start: u32
+	size: u32
+	kind: u32
+	first: u32
+	count: u32
+
+pub record GcxFault:
+	status: u32
+	channel: u32
+	key: u32
+	value: f64
+	mid: f64

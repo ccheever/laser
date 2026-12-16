@@ -15,6 +15,12 @@ def instrument(src):
     path.write_text(instrument_abi(path.read_text()))
     with (src/'adapter.rs').open('a') as f:
         f.write('''
+fn discarded(name:&str)->bool{
+    static DISCARD:std::sync::OnceLock<String>=std::sync::OnceLock::new();
+    if DISCARD.get_or_init(||std::env::var("MAC_K_DISCARD").unwrap_or_default())!=name {return false}
+    note(&format!("discarded_{name}"));
+    true
+}
 fn skipped(name:&str)->bool{
     static SKIP:std::sync::OnceLock<String>=std::sync::OnceLock::new();
     if SKIP.get_or_init(||std::env::var("MAC_K_SKIP").unwrap_or_default())!=name {return false}
@@ -71,7 +77,27 @@ def exercised(work,tree,env,log):
     # A skipped marker alone is insufficient. Requiring the first successful run's ABI entries makes a subsequent
     # uninstrumented fallback fail even if it produces matching Rust bytes.
     missing+=missing_returns(by_op,sys.platform)
-    return dict(entries=answer,missing=missing,supplemental_assertions=probes)
+    # A caller that invokes K only for the trace and substitutes its own
+    # answer ignores a poisoned return. Run the same witness after the real
+    # checked call, including every mutable loan in the returned payload.
+    discarded=[]
+    for op,entry in answer.items():
+        if entry['caught_by']=='supplemental Rust assertion':
+            caught=probe_case(work,op,discard=True)
+        else:
+            name=entry['case']
+            folder=work/'discard'/op
+            folder.mkdir(parents=True,exist_ok=True)
+            result=subprocess.run([runners[name],'--exact',name],cwd=tree/'host/macos',
+                env=dict(env,MAC_K_DIR=str(folder),MAC_K_DISCARD=op),
+                stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+            (folder/'output').write_bytes(result.stdout)
+            marks=(folder/'k-calls.tsv').read_text().splitlines()
+            caught=(result.returncode!=0 and b'test result: FAILED' in result.stdout
+                    and f'{name}\t{op}' in marks and f'{name}\tdiscarded_{op}' in marks)
+        if caught:discarded.append(op)
+        else:missing.append('discarded '+op)
+    return dict(entries=answer,missing=missing,supplemental_assertions=probes,discarded_returns=sorted(discarded))
 
 
 def missing_returns(observed,platform):
@@ -87,8 +113,10 @@ def instrument_abi(source, order_only=False):
         if order_only:
             if name!='mac_launch_order': return m[0]
             return m['header']+m['body']+'\n    crate::adapter::note("mac_launch_order");'+m['result']
+        clear=''.join(arg+'.fill(Default::default());' for arg in re.findall(r'(\w+): &mut \[',m['header']))
+        poison=f'\n    if crate::adapter::discarded("{name}") {{{clear}return Ok(Default::default());}}'
         return (m['header']+f'\n    if crate::adapter::skipped("{name}") {{return Ok(Default::default());}}'
-                +m['body']+f'\n    crate::adapter::note("{name}");'+m['result'])
+                +m['body']+f'\n    crate::adapter::note("{name}");'+poison+m['result'])
     data,n=re.subn(r'(?P<header>^pub fn (?P<name>mac_\w+|at_selection_literal_string|cp_bytecode)\([^\n]*\{)'
                    r'(?P<body>.*?LaserError::from_status\(st\)\?;)(?P<result>\n    Ok\([^\n]+\)\n\})',
                    wrap,source,flags=re.M|re.S)
@@ -99,16 +127,19 @@ def instrument_abi(source, order_only=False):
 def build_probe(work, rust, args, run):
     """Link private stock functions alongside the same fault-injected ABI."""
     src=rust/'host/macos/src'
-    for name in ['probe.rs','order_check.rs','adapter/features.rs','adapter/order.rs']:
+    for name in ['probe.rs','order_check.rs','adapter/features.rs','adapter/order.rs','adapter/work.rs']:
         (work/Path(name).name).write_bytes((Path('oracle')/name).read_bytes())
     (work/'probe_abi.rs').write_text(instrument_abi((work/'abi/mac.rs').read_text()))
     refs=[]
     for file,names in [('select','plan_uses_prop plan_uses_segments plan_uses_window_links uses_shared_editor plan_uses_form_controls plan_uses_menu_placement'),
-                       ('package','run_disk_image'),('admit','check_clipboard')]:
+                       ('build','compiler_work_dir'),('package','run_disk_image accepted'),('admit','check_clipboard')]:
         text=(src/(file+'.rs')).read_text()
         for name in names.split():
             start=text.index('fn '+name+'(')
             refs.append(text[start:text.index('\n}',start)+2])
+    select_text=(src/'select.rs').read_text()
+    arm=select_text[select_text.index('    let piece = match captured'):select_text.index('    let catalogue = scene_catalogue')]
+    refs.append("fn stock_archive_piece(captured:Option<exact_apple_tool::build::CapturedInputs>, scroll:bool, hover:bool, pointer:bool, field_keys:bool, dialog_commands:bool, transport:bool)->&'static str {"+arm+'piece}')
     piece='selected.archive_plan.piece == "inputs"'
     assert piece in (src/'links.rs').read_text()
     refs.append('fn stock_piece(selected:&select::SelectedPlan)->bool{'+piece+'}')
@@ -124,11 +155,11 @@ def build_probe(work, rust, args, run):
     print('Supplemental Rust assertions refused',len(ops),'individual ABI bypasses',flush=True)
 
 
-def probe_case(work,op):
+def probe_case(work,op,discard=False):
     result=subprocess.run(['./probe','--exact','answers'],cwd=work,
-                          env=dict(os.environ,MAC_K_SKIP=op),stdout=subprocess.PIPE,
+                          env=dict(os.environ,**{("MAC_K_DISCARD" if discard else "MAC_K_SKIP"):op}),stdout=subprocess.PIPE,
                           stderr=subprocess.STDOUT,timeout=60)
-    (work/('probe-'+op+'.log')).write_bytes(result.stdout)
+    (work/(('discard-' if discard else 'probe-')+op+'.log')).write_bytes(result.stdout)
     return (result.returncode!=0 and b'test result: FAILED' in result.stdout
             and ('bypassed '+op+'\n').encode() in result.stdout
             and b'assertion ' in result.stdout)

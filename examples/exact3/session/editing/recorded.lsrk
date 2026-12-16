@@ -1,0 +1,45 @@
+// The adapter packs literal candidates before computed candidates.
+// Only the literal prefix participates in replay of an admitted edit.
+// Fresh graph admission continues to use all candidates.
+@export_abi
+pub fn ses_edit_recorded(kinds: Slice[u32], edit names: Slice[u32]) -> i64:
+	facets fuel
+	if names.len<kinds.len: return -3
+	var n: u32=0
+	for i in 0..<kinds.len:
+		if kinds[i]>1 or (kinds[i]==1 and n!=i): return -3
+		if kinds[i]==1: n+=1
+		names[i]=0
+	return ses_edit_pick(kinds: kinds.take(n),edit names: names)
+
+// A parsed file is a preorder walk. Its rows have the same five
+// words as the ordinary edit writer. Source selections count UTF-8
+// bytes from the preceding LF. Mapped points have one-based columns.
+@export_abi
+pub fn ses_edit_authored_node(nodes: Slice[u32], text: Slice[u8], recorded: bool, first, col: u32) -> i64:
+	facets fuel
+	if nodes.len%5!=0: return -1
+	var line=as_u64(first)
+	var column=as_u64(col)
+	if recorded:
+		if not ses_edit_at(text:,pos: first): return 0
+		line=1
+		for i in 0..<first:
+			if text[i]==10: line+=1
+		column=as_u64(first-ses_edit_begin(text:,pos: first))+1
+	for i in 0..<nodes.len/5:
+		let at=5*i
+		if nodes[at+4]!=0 and as_u64(nodes[at])==line and as_u64(nodes[at+1])==column: return as_i64(i)+1
+	return 0
+
+@export_abi
+pub fn ses_edit_recorded_failure(moved: bool, reason: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var n: u32=0
+	if moved:
+		n=ses_edit_copy(s: b"The recorded declaration moved before replay. Reopen on the recorded source.",at: 0,edit dst:)
+	else:
+		n=ses_edit_copy(s: b"the source does not parse: ",at: 0,edit dst:)
+		n=ses_edit_copy(s: reason,at: n,edit dst:)
+	if n==4294967295: return -1
+	return as_i64(n)

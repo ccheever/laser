@@ -1,0 +1,19 @@
+pub fn invalid_ordered() -> u32:
+	var p=NsPublish(step:0,early:false,cursor:0,slot:0)
+	return ns_claim(edit p:,sent:2,taken:3,cap:2,waits:false,frees:false,alone:false)
+
+pub fn invalid_upper() -> u32:
+	var p=NsPublish(step:6,early:false,cursor:0,slot:0)
+	return ns_publish(edit p:,written:false)
+
+pub fn invalid_read() -> u32:
+	var p=NsPublish(step:5,early:false,cursor:0,slot:0)
+	return ns_receive(edit p:,taken:0,sent:0,cap:2,waits:false,found:false,spins:0)
+
+pub fn invalid_capacity() -> u32:
+	var p=NsPublish(step:0,early:false,cursor:0,slot:0)
+	return ns_receive(edit p:,taken:0,sent:0,cap:0,waits:false,found:false,spins:0)
+
+pub fn invalid_write_capacity() -> u32:
+	var p=NsPublish(step:0,early:false,cursor:0,slot:0)
+	return ns_claim(edit p:,sent:0,taken:0,cap:0,waits:false,frees:false,alone:false)

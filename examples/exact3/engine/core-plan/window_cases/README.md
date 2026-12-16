@@ -89,9 +89,10 @@ kmutate window_cases/oracle/replay.lsrk --root . \
 The sweep joins each temporary copy with the real index, exercises
 committed requests with capacity up to 1,024 and checks the exact
 field and ordinal for intentionally damaged replies. It also checks
-allocation refusal above the largest representable complete tree.
+allocation refusal above the largest representable complete tree and
+rejects a damaged snapshot whose two finite heights overflow the root.
 
-Local scaffolding totals 1,149 lines of harness (821 Python, 261 Rust
+Local scaffolding totals 1,153 lines of harness (825 Python, 261 Rust
 and 67 K), 116 lines of adapter (86 Python and 30 Rust) and five shell
 lines. These totals exclude generated code, vectors and the reused
 parent and sibling harnesses. No scaffolding is counted as ported.

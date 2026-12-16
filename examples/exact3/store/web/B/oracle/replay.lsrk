@@ -1,0 +1,129 @@
+// Fixed-size loans for a small replay, built from original Rust edits.
+// A key request addresses a physical row in the owner, never a sorted index.
+fn sw_test_key(rows: Slice[u32], i, stride: u32) -> SwRange:
+	let row=rows.tail(i*stride)
+	return SwRange(start: row[1], count: row[2])
+
+fn sw_test_seek(leaves, rows: Slice[u32], data, key: Slice[u8], after: bool, edit c: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<6:
+		c[i]=0
+	var at=sw_rows_seek(edit cursor: c, leaves:, key:, found: b"", after:)
+	while at!=SW_NONE:
+		let found_range=sw_test_key(rows:, i: at, stride: 4)
+		let found=data.tail(found_range.start).take(found_range.count)
+		at=sw_rows_seek(edit cursor: c, leaves:, key:, found:, after:)
+	return sw_rows_at(leaves:, leaf: c[3], place: c[4])
+
+fn sw_test_order(src: Slice[u32], want: Slice[u8], data: Slice[u8], max_key: u32, puts: u64) -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u32, 1024]=fixed_new()
+	var leaves: FixedArray[u32, 2]=fixed_new()
+	var stats: FixedArray[u64, 3]=fixed_new()
+	var counts: FixedArray[u32, 1025]=fixed_new()
+	if sw_rows_leaf_count(src.len/6)!=1: return false
+	if not sw_rows_order(src:, edit handles: rows.as_mut_slice(), edit leaves: leaves.as_mut_slice(), edit stats: stats.as_mut_slice()): return false
+	if stats[0]!=puts or sw_rows_max_key(as_u32(stats[1]))!=max_key or stats[2]!=as_u64(want.len/4): return false
+	let n=sw_rows_histogram(src:, edit counts: counts.as_mut_slice())
+	if sw_rows_max_key(n)!=max_key: return false
+	var c: FixedArray[u32, 6]=fixed_new()
+	let total=want.len/4
+	var alive: u32=0
+	for j in 0..<n:
+		alive+=counts[j]
+	for i in 0..<total:
+		let key_range=sw_test_key(rows: rows.as_slice(), i:, stride: 4)
+		let key=data.tail(key_range.start).take(key_range.count)
+		if rows[4*i+1]!=want.read_u32_le(i*4): return false
+		if rows[4*i+3]!=SW_NONE:
+			if alive==0: return false
+			alive-=1
+		let at=sw_test_seek(leaves: leaves.as_slice(), rows: rows.as_slice(), data:, key:, after: false, edit c: c.as_mut_slice())
+		if at!=i: return false
+		let next=sw_test_seek(leaves: leaves.as_slice(), rows: rows.as_slice(), data:, key:, after: true, edit c: c.as_mut_slice())
+		if i+1==total:
+			if next!=SW_NONE: return false
+		else:
+			if next!=i+1: return false
+	return alive==0
+
+fn sw_test_merge(edit src: Slice[u32], data, want: Slice[u8], max_key: u32, puts, compares, moves: u64) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u32, 576]=fixed_new()
+	var runs: FixedArray[u32, 97]=fixed_new()
+	var s: FixedArray[u32, 16]=fixed_new()
+	var flip=false
+	var left: u32=0
+	var right: u32=0
+	var op: u32=1
+	while op!=0:
+		if flip:
+			let a_range=sw_test_key(rows: dst.as_slice(), i: left, stride: 6)
+			let a=data.tail(a_range.start).take(a_range.count)
+			let b_range=sw_test_key(rows: dst.as_slice(), i: right, stride: 6)
+			let b=data.tail(b_range.start).take(b_range.count)
+			op=sw_rows_merge(edit s: s.as_mut_slice(), src: dst.as_slice().take(src.len), edit dst: src, edit runs: runs.as_mut_slice(), a:, b:, stale: false)
+		else:
+			let a_range=sw_test_key(rows: src, i: left, stride: 6)
+			let a=data.tail(a_range.start).take(a_range.count)
+			let b_range=sw_test_key(rows: src, i: right, stride: 6)
+			let b=data.tail(b_range.start).take(b_range.count)
+			op=sw_rows_merge(edit s: s.as_mut_slice(), src:, edit dst: dst.as_mut_slice(), edit runs: runs.as_mut_slice(), a:, b:, stale: false)
+		if op==3: flip=not flip
+		if op==4:
+			left=s[8]
+			right=s[9]
+		else:
+			left=0
+			right=0
+		if op>4: return false
+	if as_u64(s[10])!=compares or as_u64(s[11])+as_u64(src.len/6)+as_u64(s[15])!=moves: return false
+	if flip: return sw_test_order(src: dst.as_slice().take(s[15]*6), want:, data:, max_key:, puts:)
+	return sw_test_order(src: src.take(s[15]*6), want:, data:, max_key:, puts:)
+
+fn sw_test_rows(data, edits, want: Slice[u8], max_key: u32, puts: u64, prefixes: Slice[u8], compares, moves: u64) -> bool:
+	facets no_gc, fuel
+	var src: FixedArray[u32, 576]=fixed_new()
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	var stats: FixedArray[u64, 2]=fixed_new()
+	let n=edits.len/12
+	for i in 0..<n:
+		let start=edits.read_u32_le(i*12)
+		let k=edits.read_u32_le(i*12+4)
+		let v=edits.read_u32_le(i*12+8)
+		var size=k
+		if v!=SW_NONE: size+=v
+		let key=data.tail(start).take(k)
+		let value=data.tail(start+k).take(size-k)
+		if not sw_rows_apply(key:, value:, edit dst: buf.as_mut_slice().tail_mut(start).take_mut(size)): return false
+		if not sw_rows_handle(edit stats: stats.as_mut_slice(), buffer: 0, end: start+size, key: k, value: v, edit row: src.as_mut_slice().tail_mut(i*6)): return false
+		if not sw_rows_gather(key:, edit row: src.as_mut_slice().tail_mut(i*6)): return false
+		for j in 0..<8:
+			let word=src[i*6+4+j/4]
+			if as_u8(word>>((3-j%4)*8))!=prefixes[i*8+j]: return false
+	if stats[0]!=as_u64(n) or sa_compare(a: data, b: buf.as_slice().take(data.len))!=0: return false
+	return sw_test_merge(edit src: src.as_mut_slice().take_mut(6*n), data:, want:, max_key:, puts:, compares:, moves:)
+
+fn sw_b_probes(n: u32, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var leaves: FixedArray[u32, 2]=fixed_new()
+	var rows: FixedArray[u32, 36]=fixed_new()
+	var data: FixedArray[u8, 9]=fixed_new()
+	var query: FixedArray[u8, 1]=fixed_new()
+	var c: FixedArray[u32, 6]=fixed_new()
+	leaves[1]=n
+	for j in 0..<n:
+		rows[4*j+1]=j
+		rows[4*j+2]=1
+		rows[4*j+3]=SW_NONE
+		data[j]=as_u8(2*j)
+	var len: u32=2
+	if n==0: len=0
+	let last=2*n+1
+	for q in 0..<last:
+		query[0]=as_u8(q)
+		let at=sw_test_seek(leaves: leaves.as_slice().take(len), rows: rows.as_slice(), data: data.as_slice(), key: query.as_slice(), after: false, edit c: c.as_mut_slice())
+		var hit=false
+		if at!=SW_NONE: hit=sw_rows_get(key: query.as_slice(), found: data.as_slice().tail(at).take(1))
+		if c[5]!=as_u32(expected[2*q]) or hit!=(expected[2*q+1]!=0): return false
+	return true

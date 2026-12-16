@@ -9,7 +9,8 @@ import sys
 def fingerprint(group):
     import run
     paths=[Path('check.sh'),Path('types.lsrk')]
-    paths.extend(p for p in Path('oracle').rglob('*') if p.name not in ('group.py',) or group!='core')
+    paths.extend(Path('oracle').rglob('*'))
+    paths.extend(Path('vendor').rglob('*.lsrk'))
     paths.extend(p for p in Path(group).rglob('*') if p.suffix not in ('.md','.csv','.json'))
     if group!='core':
         import links

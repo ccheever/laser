@@ -1,0 +1,140 @@
+// Low word is the next byte. The high word is a node header or a
+// refusal shifted into the upper half of the tag byte.
+fn ks_calc_term(code,end: u32) -> u64:
+	return (as_u64(code)<<32)|as_u64(end)
+
+fn ks_calc_index_word(s: Slice[u8],t: KsCalcToken,edit dst: Slice[u8]) -> u32:
+	if t.kind!=258: return 0
+	var p=t.start
+	let minus=s[p]==45
+	if minus or s[p]==43: p+=1
+	var value: u32=0
+	for i in p..<t.end:
+		if not ks_calc_digit(s[i]): return 0
+		if value<16: value=value*10+as_u32(s[i])-48
+	if minus and value!=0: return 0
+	if value>=16: value=16
+	return as_u32(num_unsigned(edit dst:,pos: 0,v: as_u64(value)))
+
+fn ks_calc_env_head(s: Slice[u8],start: u32,linked: bool) -> u64:
+	facets fuel
+	let name=ks_calc_next_token(s:,at: start)
+	if name.kind!=256: return ks_calc_term(code: 164,end: start)
+	var word: FixedArray[u8,64]=fixed_new()
+	let n=ks_calc_decode(s: s.tail(name.start).take(name.end-name.start),edit dst: word.as_mut_slice())
+	var x: FixedArray[u8,2]=fixed_new()
+	var y: FixedArray[u8,2]=fixed_new()
+	var nx: u32=0
+	var ny: u32=0
+	var count: u32=0
+	var t=ks_calc_next_token(s:,at: name.end)
+	while t.kind!=0 and t.kind!=41 and t.kind!=44:
+		if count==0: nx=ks_calc_index_word(s:,t:,edit dst: x.as_mut_slice())
+		if count==1: ny=ks_calc_index_word(s:,t:,edit dst: y.as_mut_slice())
+		count+=1
+		t=ks_calc_next_token(s:,at: t.end)
+	let v=ks_env_named(name: word.as_slice().take(n),x: x.as_slice().take(nx),y: y.as_slice().take(ny),count:,linked:)
+	if v<=5: return ks_calc_term(code: 160+v,end: t.start)
+	let kind=v>>24
+	var arg=(v>>8)&255
+	if kind==6: arg+=16+((v>>16)&255)*4
+	if kind==7: arg=((v>>16)&255)+8+((v&255)<<8)+(((v>>8)&255)<<16)
+	if kind==9: arg=36+((v>>16)&255)
+	return ks_calc_term(code: 1+(arg<<8),end: t.start)
+
+fn ks_calc_var(s: Slice[u8],start: u32,edit state: KsCalcState) -> u64:
+	facets fuel
+	let name=ks_calc_next_token(s:,at: start)
+	if name.kind!=256: return ks_calc_term(code: 133,end: start)
+	var word: FixedArray[u8,64]=fixed_new()
+	let n=ks_calc_decode(s: s.tail(name.start).take(name.end-name.start),edit dst: word.as_mut_slice())
+	let key=word.as_slice().take(n)
+	var code: u32=0
+	if ks_env_prefix(text: key,key: b"--exact-safe-area-inset-"):
+		let edge=ks_edge_from_name(key.tail(24))
+		if edge<4: code=1+((4+edge)<<8)
+	else if state.mode>=3:
+		if ks_env_eq(text: key,key: b"--exact-keyboard-inset-bottom"):
+			code=15361
+			if state.mode==4: code=512
+		else if n>0 and key[0]==45:
+			let region=ks_region_from_name(key.tail(1))
+			if region!=0xffffffff:
+				let edge=region&255
+				code=1+((40+4*(region>>8)+edge)<<8)
+				if state.mode==4: code=1+((4+edge)<<8)
+		state.ownerRead=1
+	if code==0: return ks_calc_term(code: 133,end: start)
+	var t=ks_calc_next_token(s:,at: name.end)
+	if t.kind!=0 and t.kind!=41:
+		if state.mode<3: return ks_calc_term(code: 134,end: start)
+		if t.kind!=44: return ks_calc_term(code: 140,end: start)
+		t=ks_calc_next_token(s:,at: t.end)
+		if t.kind==0 or t.kind==41: return ks_calc_term(code: 140,end: start)
+		if t.kind!=258 and t.kind!=259: return ks_calc_term(code: 134,end: start)
+		let number=num_parse_f64(s.tail(t.start).take(t.suffix-t.start))
+		let mag=f32_to_bits(f64_to_f32(f64_from_bits(number.bits)))&0x7fffffff
+		if t.kind==258 and mag!=0: return ks_calc_term(code: 134,end: start)
+		if t.kind==259 and (mag>=0x7f800000 or not ks_calc_word(s:,t:,word: b"px")): return ks_calc_term(code: 134,end: start)
+		state.ownerRead=1
+		t=ks_calc_next_token(s:,at: t.end)
+		if t.kind!=0 and t.kind!=41: return ks_calc_term(code: 140,end: start)
+	return ks_calc_term(code:,end: t.end)
+
+// Modes are length, grid, font, owner and owner without keyboard.
+fn ks_calc_unit_code(s: Slice[u8],t: KsCalcToken) -> u32:
+	facets fuel
+	var suffix: FixedArray[u8,5]=fixed_new()
+	for i in 2..<19:
+		let n=ks_calc_suffix(unit: i,edit dst: suffix.as_mut_slice())
+		if ks_calc_word(s:,t:,word: suffix.as_slice().take(n)): return i
+	if ks_calc_word(s:,t:,word: b"rem"): return 128
+	if ks_calc_word(s:,t:,word: b"em"): return 129
+	if ks_calc_word(s:,t:,word: b"in"): return 130
+	if ks_calc_word(s:,t:,word: b"cm"): return 131
+	if ks_calc_word(s:,t:,word: b"mm"): return 132
+	if ks_calc_word(s:,t:,word: b"q"): return 133
+	if ks_calc_word(s:,t:,word: b"pt"): return 134
+	if ks_calc_word(s:,t:,word: b"pc"): return 135
+	if ks_calc_word(s:,t:,word: b"ch"): return 136
+	if ks_calc_word(s:,t:,word: b"lh"): return 137
+	return 255
+
+fn ks_calc_px_scale(unit: u32) -> f64:
+	if unit==130: return 96.0
+	if unit==131: return 96.0/2.54
+	if unit==132: return 96.0/25.4
+	if unit==133: return 96.0/101.6
+	if unit==134: return 96.0/72.0
+	if unit==136: return 8.0
+	return 16.0
+
+fn ks_calc_leaf(s: Slice[u8],t: KsCalcToken,mode: u32,edit tree: Slice[u64],at: u32) -> u32:
+	facets fuel
+	var unit: u32=0
+	var bits: u64=0
+	if t.kind==256:
+		if ks_calc_word(s:,t:,word: b"e"): bits=0x4005bf0a8b145769
+		else if ks_calc_word(s:,t:,word: b"pi"): bits=0x400921fb54442d18
+		else if ks_calc_word(s:,t:,word: b"infinity"): bits=0x7ff0000000000000
+		else if ks_calc_word(s:,t:,word: b"-infinity"): bits=0xfff0000000000000
+		else if ks_calc_word(s:,t:,word: b"nan"): bits=0x7ff8000000000000
+		else if ks_calc_word(s:,t:,word: b"none"): return 7
+		else: return 3
+	else:
+		var result: FixedArray[u64,1]=fixed_new()
+		if ks_calc_number(s: s.tail(t.start).take(t.suffix-t.start),edit dst: result.as_mut_slice())==0: return 3
+		bits=result[0]
+		if t.kind==260: unit=1
+		if t.kind==259:
+			unit=ks_calc_unit_code(s:,t:)
+			if mode==1 and unit!=2 and unit!=128: return 19
+			if mode==2 and (unit==136 or unit==137): return 20
+			if unit==129: return 1
+			if unit==255: return 3
+			if unit>=130:
+				bits=f64_to_bits(f64_from_bits(bits)*ks_calc_px_scale(unit))
+				unit=2
+	tree[at]=as_u64(unit<<8)
+	tree[at+1]=bits
+	return 0
