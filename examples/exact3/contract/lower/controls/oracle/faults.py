@@ -41,6 +41,9 @@ def mutations(selected):
     cache=work/'mutations.json'
     history=json.loads((here/'mutations.json').read_text())
     local=json.loads(cache.read_text()) if cache.is_file() else {}
+    # A targeted refresh must keep local results for all other modules.
+    for key in local.keys()-set(selected):
+        if key in families: history[key]=local[key]
     common=fingerprint()
     tool=common.pop('kmutate')
     lines=(here/'vectors.tsv').read_text().splitlines()
