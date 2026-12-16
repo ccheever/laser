@@ -59,7 +59,7 @@ lowering settlement builder (SEAMS.tsv `contract-session`). Needed from
 examples/exact3/contract: records for a source location and a symbol
 edge, and K lookups of a file, line and column by span.
 
-Rows waiting: web/src/binding-stops.rs, web/src/drawing_layout.rs, web/src/app_data_types.rs, web/src/app_data.rs, web/src/list_hint.rs, web/src/admission.rs. Lines: 2281.
+Rows waiting: web/src/binding-stops.rs, web/src/drawing_layout.rs, web/src/app_data_types.rs, web/src/app_data.rs, web/src/list_hint.rs, web/src/admission.rs, web/src/live_replies.rs, web/src/tokens.rs. Lines: 3574.
 
 ## exact-core-engine and exact-core-eval: the engine
 

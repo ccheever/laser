@@ -553,13 +553,43 @@ Both seams are other crates' types, and each owner's K now exists
 
 | Seam | Owner of the K form | State |
 | --- | --- | --- |
-| census-maps | Not one type. `Census` aggregates 92 fields owned across groups (drawings, worlds, modules, motion, media, list windows, route selectors, the compile session and others). Each moves with its owning group, and the session part with contract. | open |
+| census-maps | Not one type (8 rows, 5,979 lines). `Census` aggregates 92 fields owned across groups (drawings, worlds, modules, motion, media, list windows, route selectors, the compile session and others). Each moves with its owning group, and the session part with contract. | open |
 | host-io | The host: file reads, tool runs and process status stay host primitives. K should only request them, as active/build.lsrk does for Cargo. | open, boundary |
 | js-ast, brotli, wasm-parse | External crates (Oxc, Brotli, wasmparser) with no Exact3 owner. NEEDS.md, External crates. | open |
 | engine | exact-core-engine (core-engine is partial at rung 2). exact-core-eval is complete at rung 3. | open, owner partial |
 | contract-session | contract (`SourceMap` via contract/cli `cli_source_map_*`; `CompileSession` not yet). | open |
 | version-sets, world-state | Group-internal storage (bindings.rs; world.rs and preview.rs). One group reads it, so it is the group's own K, not a shared type. | open |
 | write-graph, style-parts | Web types that cross two groups: visit_writes' `Graph` (derives with facts' address_check.rs) and the `Parts` of styles (bindings with viewport). They are next for shared/. | open |
+
+### Rows outside the seams (recount at 7602c1a53b)
+
+The merge freed no SEAMS row. All 85 rows it listed are still partial.
+A recount found 28 partial rows in no seam. The notes of five of them
+name a seam's type, so SEAMS.tsv now lists them under it:
+
+| Row | Lines | Seams |
+| --- | ---: | --- |
+| web/src/active.rs | 1,029 | census-maps |
+| web/src/mutation.rs | 1,500 | census-maps |
+| web/src/live_replies.rs | 183 | census-maps, contract-session |
+| web/src/tokens.rs | 1,110 | contract-session, host-io, json-value |
+| web/src/output_measure.rs | 116 | host-io, brotli |
+
+With these, 90 of the 113 partial rows (50,595 lines) wait on at least
+one seam, and census-maps moved ahead of active-walk.
+
+The other 23 rows (14,857 lines) wait on no type that crosses groups:
+- 17 are test rows: control_differential, form, omitted, shadow, draft,
+  events, nodes_tests, regressions_tests, pinned_modules, products,
+  app_imports, llp1184_web_p2, the three saves files, output_tests and
+  delivery. They are partial because of missing browser recordings,
+  stock failures, or candidate runs that have not finished.
+- 6 are source rows: projection, app_data_rust_plan, build_entry,
+  embed_build, activation_cache and tx_opt. They keep settlement,
+  producer orchestration or provider outputs in Rust inside their own
+  group.
+
+The owning groups finish these rows. No shared form frees them.
 
 ## Joined build at a83fc42a5e (compiler 335a4d45), 2026-12-16
 
