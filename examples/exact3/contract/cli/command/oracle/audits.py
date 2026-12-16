@@ -8,17 +8,20 @@ import samples
 def sweep(module):
     audit_cache = work/(module+'-audit.json')
     if audit_cache.is_file():
-        saved = json.loads(audit_cache.read_text())
-        key = samples.inputs(module,work,oracle,
-                             saved.get('command',''))
-        if saved['compiler_pin']!=evidence['compiler_pin'] or saved['inputs']!=key:
+        saved=json.loads(audit_cache.read_text())
+        if isinstance(saved,dict):
+            # A verified pre-steer full sample is reusable on this exact
+            # closure. Every fresh sample takes the fast path below.
+            out=work/(module+'-audit.tsv')
+            log=work/('audit_'+module+'.log')
+            if (out.exists() and log.exists() and saved['compiler_pin']==evidence['compiler_pin']
+                and saved['exact3_pin']==evidence['exact3_pin']
+                and saved['inputs']==samples.inputs(module,work,oracle,saved.get('command',''))
+                and saved['table']==samples.digest(out) and saved['log']==samples.digest(log)):
+                audit(module)
+                return
             audit_cache.unlink()
-    audit(module)
-    step = evidence['rungs']['2'][-1]
-    if audit_cache.is_file() and not step.get('reused'):
-        saved = json.loads(audit_cache.read_text())
-        saved['command'] = step['command']
-        audit_cache.write_text(json.dumps(saved))
+    accelerated(module)
 
 
 def accelerated(module):
@@ -58,7 +61,7 @@ def accelerated(module):
         rows=list(csv.DictReader(stream,delimiter='\t'))
     survivors=[r for r in rows if r['result']=='SURVIVED']
     refused=sum(r['result']=='refused' for r in rows)
-    entry.update(inputs_sha256=digest,seeded=len(rows),refused=refused,survivors=survivors,
+    entry.update(inputs_sha256=digest,audit_pin=evidence['compiler_pin'],seeded=len(rows),refused=refused,survivors=survivors,
                  timeouts=sum(r['result']=='timeout' for r in rows))
     with (repo/'mutation-survivors.tsv').open() as stream:
         known={tuple(r[:4]) for r in list(csv.reader(stream,delimiter='\t'))[1:]

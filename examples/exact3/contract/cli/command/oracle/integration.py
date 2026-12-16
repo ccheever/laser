@@ -28,7 +28,7 @@ def stack(stage,tree,env):
 
 
 def suites():
-    helper = repo.parent/'oracle/adapter/integrate.py'
+    helper = oracle/'stock.py'
     fixtures = target/'..'/'command-fixtures'
     fixtures.mkdir(exist_ok=True)
     tree = work/'tree'
@@ -48,7 +48,7 @@ def suites():
     suites = {}
     for stage in ['stock','adapted']:
         if stage=='stock':
-            run(3,'copy',['python3',helper,'stock'])
+            run(3,'copy',['python3',helper])
             for module in ('main','build','build/ts','verify'):
                 (tree/f'contract/cli/src/{module}.rs').touch()
         else:
@@ -90,6 +90,9 @@ def suites():
         evidence.setdefault('integration_delta',{})[package]=dict(new=new,missing=missing)
         if new or missing:
             failures.append('integration delta '+package)
+
+    from consumer import consumers
+    consumers(tree)
 
 
 if __name__=='__main__':
