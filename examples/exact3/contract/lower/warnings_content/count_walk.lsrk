@@ -1,8 +1,9 @@
 from "types.lsrk" import ClLocalScope
-from "lexical.lsrk" import CtResolution, ct_scope_create, ct_scope_child, ct_scope_resolve
+from "lexical.lsrk" import CtResolution, ct_scope_resolve
+from "component_lookup.lsrk" import ct_component_begin, ct_component_scope, ct_component_child, ct_component_find, ct_infer_occurrence
 from "scope_walk.lsrk" import ClScopeWalk, ClWalkFrame, cl_walk_open, cl_walk_step, cl_walk_resolve
 from "locals.lsrk" import ClValueScope, ClLocalName, cl_locals_push, cl_locals_find, cl_locals_cursor
-from "checked.lsrk" import CtFileLease, CtCheckedExpr, ct_checked_create, ct_checked_seal, ct_checked_edit, ct_checked_find, ct_checked_lookup, ct_checked_expression
+from "checked.lsrk" import CtFileLease, CtCheckedExpr, ct_checked_create, ct_checked_seal, ct_checked_edit, ct_checked_find, ct_checked_lookup
 from "inferred.lsrk" import CtInferred, ct_ty_create, ct_ty_intern, ct_ty_find
 from "facts.lsrk" import cl_facts_match
 
@@ -51,8 +52,11 @@ fn cl_wc_count_name(walk:ClScopeWalk,scopes,bindings:Slice[u32],frames:Arena[ClV
   if scopes.len<7: return CL_WC_FULL
   let hit=ct_scope_resolve(scopes:,bindings:,generation:1,scope:walk.scope,name:)
   if hit.status==0: return CL_WC_BAD
-  if hit.status!=2 or not cl_walk_resolve(walk:,scopes:,bindings:,edit visits:,name:,visit:id): return CL_WC_FULL
-  if frame!=CL_WC_BAD:
+  if hit.status!=2: return CL_WC_FULL
+  // The two implicit bindings have no source occurrence to publish.
+  if hit.frame==walk.component and hit.index==CL_WC_BAD: return hit.ty
+  if not cl_walk_resolve(walk:,scopes:,bindings:,edit visits:,name:,visit:id): return CL_WC_FULL
+  if frame!=CL_WC_BAD and hit.frame!=walk.component:
     let found=cl_locals_find(frames:,names:,generation:1,frame:,name:)
     if found==CL_WC_BAD or names.at(found).type_id!=hit.ty: return CL_WC_FULL
   return visits.at(id).type_id
@@ -67,21 +71,56 @@ fn cl_wc_count_params(types:Slice[u32],op,first,n:u32,edit pairs:Slice[u32]) -> 
     if param.status!=2: return false
   return true
 
+// Component ID, six declaration counts, then name/type pairs in
+// component_lookup order. The two optional rows precede the actions.
+fn cl_wc_component(root,types:Slice[u32],edit scopes,edit bindings:Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if root.len<11 or types.len<3 or scopes.len<11: return CL_WC_BAD
+  var directory:FixedArray[u32,4]=fixed_new()
+  if ct_component_begin(edit directory:directory.as_mut_slice(),edit scopes:,generation:1)!=1: return CL_WC_BAD
+  let id=root[0]
+  let created=ct_component_scope(edit directory:directory.as_mut_slice(),edit scopes:,edit bindings:,types:,generation:1,component:id,counts:root.tail(1).take(6),rows:root.tail(7))
+  if created>=4294967293: return CL_WC_BAD
+  let found=ct_component_find(directory:directory.as_slice(),generation:1,component:id)
+  if found!=created: return CL_WC_BAD
+  return found
+
+// A file function starts at the empty root. An action inherits the
+// expanded component. Both pop through the ordinary shared walk.
+fn cl_wc_count_call(edit walk:ClScopeWalk,edit stack:Arena[ClWalkFrame],edit scopes,edit bindings:Slice[u32],types,pairs:Slice[u32],op:u32,edit rows:Slice[u32]) -> bool:
+  facets no_gc, fuel
+  if stack.len!=0 or walk.leaving or scopes.len<7 or types.len<3: return false
+  var parent=walk.component
+  if op==66: parent=0
+  // Lend the unused tail of the request buffer to the child builder.
+  if rows.len<3 or pairs.len>(rows.len-3)/2: return false
+  for i in 0..<pairs.len/2:
+    rows[3+i*4]=pairs[i*2]
+    rows[4+i*4]=6
+    rows[5+i*4]=i
+    rows[6+i*4]=pairs[i*2+1]
+  let child=ct_component_child(edit scopes:,edit bindings:,types:,generation:walk.generation,parent:,kind:0,rows:rows.tail(3).take(pairs.len*2))
+  if child>=4294967293: return false
+  if not stack.push(ClWalkFrame(parent:walk.scope,op:)): return false
+  walk.scope=child
+  walk.action=op==67
+  return true
+
 // Five words per command: op, syntax offset, optional identifier,
 // pair offset and pair word count. Prefix replay reconstructs the
 // private arenas after a host request. The checked directory is the
 // only scope snapshot handed to the provider. The answer is zero on
 // completion, visit+1 on a miss, or an unpublished refusal.
-pub fn cl_warnings_count_walk(edit t:Slice[u8],events,types,answers:Slice[u32],edit pairs,edit scopes,edit bindings,edit entries,edit ask:Slice[u32]) -> u32:
+pub fn cl_warnings_count_walk(edit t:Slice[u8],reads:Slice[u8],events,types,answers,root:Slice[u32],edit pairs,edit scopes,edit bindings,edit entries,edit ask:Slice[u32]) -> u32:
   facets no_gc, fuel
-  if events.len%5!=0 or types.len<11 or ask.len<2 or scopes.len<11: return CL_WC_BAD
+  if reads.len!=0 and (reads[0]!=1 or (reads.len-1)%16!=0): return CL_WC_BAD
+  if events.len%5!=0 or types.len<11 or ask.len<3 or scopes.len<11: return CL_WC_BAD
   let unknown=ct_ty_find(types:,generation:1,ty:0)
   let number=ct_ty_find(types:,generation:1,ty:1)
   if unknown.tag!=12 or number.tag!=3: return CL_WC_BAD
   var file:FixedArray[u32,7]=fixed_new()
   if not cl_wc_count_facts(answers:,types:,edit file:file.as_mut_slice(),edit entries:): return CL_WC_BAD
-  if not ct_scope_create(edit scopes:,generation:1): return CL_WC_BAD
-  let component=ct_scope_child(edit scopes:,generation:1,parent:0,kind:0)
+  let component=cl_wc_component(root:,types:,edit scopes:,edit bindings:)
   if component!=1: return CL_WC_BAD
   var walk=cl_walk_open(generation:1,component:)
   var stack:Arena[ClWalkFrame]=arena_new(0)
@@ -92,7 +131,7 @@ pub fn cl_warnings_count_walk(edit t:Slice[u8],events,types,answers:Slice[u32],e
   var consumed:u32=0
   var unnumbered:u32=0
   for id in 0..<events.len/5:
-    let result=cl_wc_count_step(edit t:,events:,types:,answers:,edit pairs:,edit scopes:,edit bindings:,entries:,edit ask:,file:file.as_slice(),edit walk:,edit stack:,edit frames:,edit names:,edit visits:,edit frame:,edit consumed:,edit unnumbered:,id:)
+    let result=cl_wc_count_step(edit t:,reads:,events:,types:,answers:,edit pairs:,edit scopes:,edit bindings:,entries:,edit ask:,file:file.as_slice(),edit walk:,edit stack:,edit frames:,edit names:,edit visits:,edit frame:,edit consumed:,edit unnumbered:,id:)
     if result!=4294967293: return result
   return CL_WC_BAD
 
@@ -110,10 +149,20 @@ fn cl_wc_hole_literal(t:Slice[u8],p:u32) -> u8:
   if (kind==20 or kind==29) and end-child==21 and t.read_u32_le(child+12)==0: return 2
   return 0
 
-// A nonterminal step returns 0xfffffffd, outside the visit range.
-fn cl_wc_count_step(edit t:Slice[u8],events,types,answers:Slice[u32],edit pairs,edit scopes,edit bindings:Slice[u32],entries:Slice[u32],edit ask:Slice[u32],file:Slice[u32],edit walk:ClScopeWalk,edit stack:Arena[ClWalkFrame],edit frames:Arena[ClValueScope],edit names:Arena[ClLocalName],edit visits:Arena[ClOccurrence],edit frame,edit consumed,edit unnumbered:u32,id:u32) -> u32:
+// A sealed read set starts with 1, then four big-endian coordinates
+// per Span. A bound identifier at a collection read is a type refusal.
+// Absent read metadata is distinct from a checked, empty set.
+fn cl_wc_count_read(reads,t:Slice[u8],p:u32) -> bool:
   facets no_gc, fuel
-  if types.len<3 or file.len<7 or scopes.len<7 or ask.len<2: return CL_WC_BAD
+  if reads.len==0: return false
+  for i in 0..<(reads.len-1)/16:
+    if reads.eq_at(1+16*i,t.tail(p+21).take(16)): return true
+  return false
+
+// A nonterminal step returns 0xfffffffd, outside the visit range.
+fn cl_wc_count_step(edit t:Slice[u8],reads:Slice[u8],events,types,answers:Slice[u32],edit pairs,edit scopes,edit bindings:Slice[u32],entries:Slice[u32],edit ask:Slice[u32],file:Slice[u32],edit walk:ClScopeWalk,edit stack:Arena[ClWalkFrame],edit frames:Arena[ClValueScope],edit names:Arena[ClLocalName],edit visits:Arena[ClOccurrence],edit frame,edit consumed,edit unnumbered:u32,id:u32) -> u32:
+  facets no_gc, fuel
+  if types.len<3 or file.len<7 or scopes.len<7 or ask.len<3: return CL_WC_BAD
   let at=5*id
   let op=events[at]
   let p=events[at+1]
@@ -135,7 +184,21 @@ fn cl_wc_count_step(edit t:Slice[u8],events,types,answers:Slice[u32],edit pairs,
     let local=cl_wc_count_name(walk:,scopes:,bindings:,frames:,names:,frame:current,name:,id:,edit visits:)
     if local==CL_WC_FULL: return CL_WC_BAD
     let slot=ct_checked_lookup(file:,entries:,generation:1,occurrence:id,scope:walk.scope)
+    let inferred=ct_infer_occurrence(file:,entries:,scopes:,bindings:,types:,generation:1,occurrence:id,scope:walk.scope,name:)
+    if inferred==4294967293: return CL_WC_BAD
     if slot==CL_WC_BAD:
+      // A resolved spelling supplies the exact binding to validate.
+      // The checker can still reject its use at a collection read site.
+      if inferred!=local: return CL_WC_BAD
+      if op==54 and reads.len!=0 and inferred!=CL_WC_BAD:
+        // Only Number can warn. Its bounded check always succeeds.
+        // A refusal for any other type is also a non-number here.
+        let binding=ct_ty_find(types:,generation:1,ty:inferred)
+        if binding.status!=2: return CL_WC_BAD
+        t[p+37]=2
+        if binding.tag==3 and not cl_wc_count_read(reads:,t:,p:): t[p+37]=1
+        return 4294967293
+      ask[2]=inferred
       if consumed!=answers.len/3: return CL_WC_BAD
       ask[0]=walk.scope
       ask[1]=0
@@ -143,8 +206,8 @@ fn cl_wc_count_step(edit t:Slice[u8],events,types,answers:Slice[u32],edit pairs,
       return id+1
     if slot!=consumed: return CL_WC_BAD
     consumed+=1
-    let fact=ct_checked_expression(file:,entries:,generation:1,slot:)
-    let ty=ct_ty_find(types:,generation:1,ty:fact.ty)
+    let ty=ct_ty_find(types:,generation:1,ty:inferred)
+    if ty.status!=1 and ty.status!=2: return CL_WC_BAD
     if ty.status==2 and local!=CL_WC_BAD and local!=ty.ty: return CL_WC_BAD
     if op==54:
       t[p+37]=2
@@ -154,7 +217,9 @@ fn cl_wc_count_step(edit t:Slice[u8],events,types,answers:Slice[u32],edit pairs,
     if n==4: pairs[first+3]=1
   if op>=65 and op<=67:
     if not cl_wc_count_params(types:,op:,first:,n:,edit pairs:): return CL_WC_BAD
-  if not cl_walk_step(edit walk:,edit stack:,edit scopes:,edit bindings:,op:,pairs:pairs.tail(first).take(n)): return CL_WC_BAD
+  if op==66 or op==67:
+    if not cl_wc_count_call(edit walk:,edit stack:,edit scopes:,edit bindings:,types:,pairs:pairs.tail(first).take(n),op:,edit rows:ask): return CL_WC_BAD
+  else if not cl_walk_step(edit walk:,edit stack:,edit scopes:,edit bindings:,op:,pairs:pairs.tail(first).take(n)): return CL_WC_BAD
   if op==0:
     if at+5!=events.len or frame!=CL_WC_BAD or unnumbered!=0 or consumed!=answers.len/3: return CL_WC_BAD
     return 0
