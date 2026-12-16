@@ -8,12 +8,12 @@ vendor/base/radix.lsrk	52	>	>=	1	At the end there is no room for even one digit.
 vendor/base/pull.lsrk	167	<	<=	1	The preceding low surrogate rejection already excludes 56320.
 vendor/base/ignore.lsrk	61	start>s.len	false	1	For a start beyond the end, base_skip_ws does no iterations and returns s.len. The next check returns -2 before reading a byte.
 vendor/base/ignore.lsrk	61	>	>=	1	Starting at the end leaves the cursor there after whitespace. The next check already returns -2.
-arrival.lsrk	33	or	and	1	Zero denotes absence and 1 cannot encode a finite reading. In a mixed pair the complemented absent word is NaN and compares unequal. Two absent words still use the equality branch.
-arrival.lsrk	33	0	1	1	Zero denotes absence and 1 cannot encode a finite reading. In a mixed pair the complemented absent word is NaN and compares unequal. Two absent words still use the equality branch.
-arrival.lsrk	33	0	1	2	Zero denotes absence and 1 cannot encode a finite reading. In a mixed pair the complemented absent word is NaN and compares unequal. Two absent words still use the equality branch.
-arrival.lsrk	35	or	and	1	Zero denotes absence and 1 cannot encode a finite reading. In a mixed pair the complemented absent word is NaN and compares unequal. Two absent words still use the equality branch.
-arrival.lsrk	35	0	1	1	Zero denotes absence and 1 cannot encode a finite reading. In a mixed pair the complemented absent word is NaN and compares unequal. Two absent words still use the equality branch.
-arrival.lsrk	35	0	1	2	Zero denotes absence and 1 cannot encode a finite reading. In a mixed pair the complemented absent word is NaN and compares unequal. Two absent words still use the equality branch.
+arrival.lsrk	29	or	and	1	Zero denotes absence and 1 cannot encode a finite reading. In a mixed pair the complemented absent word is NaN and compares unequal. Two absent words still use the equality branch.
+arrival.lsrk	29	0	1	1	Zero denotes absence and 1 cannot encode a finite reading. In a mixed pair the complemented absent word is NaN and compares unequal. Two absent words still use the equality branch.
+arrival.lsrk	29	0	1	2	Zero denotes absence and 1 cannot encode a finite reading. In a mixed pair the complemented absent word is NaN and compares unequal. Two absent words still use the equality branch.
+arrival.lsrk	31	or	and	1	Zero denotes absence and 1 cannot encode a finite reading. In a mixed pair the complemented absent word is NaN and compares unequal. Two absent words still use the equality branch.
+arrival.lsrk	31	0	1	1	Zero denotes absence and 1 cannot encode a finite reading. In a mixed pair the complemented absent word is NaN and compares unequal. Two absent words still use the equality branch.
+arrival.lsrk	31	0	1	2	Zero denotes absence and 1 cannot encode a finite reading. In a mixed pair the complemented absent word is NaN and compares unequal. Two absent words still use the equality branch.
 drawing.lsrk	115	<	<=	1	A successful field emits a nonempty number or null. Failure is negative and zero is impossible.
 scene.lsrk	21	701	702	1	Two fields of at most 350 bytes plus a separator fit 701. The extra byte never contributes to the output slice.
 images.lsrk	135	false	true	1	The u32 generation widens to u64 with bit 63 clear. Signed and unsigned base_digits take identical paths.
