@@ -273,7 +273,7 @@ def check_group(tree,group,entry):
     return proc.returncode
 
 
-def combined(evidence, check_groups=True, checkpoint=None):
+def combined(evidence, check_groups=True, checkpoint=None, *, build_only=False):
     from vendor import check as vendor_check
     groups = assignments()
     sources = list(SOURCES)
@@ -324,8 +324,15 @@ def combined(evidence, check_groups=True, checkpoint=None):
     for target,flags in [("native64",["--static-lib",OUT/"libcombined.a"]),("wasm32",["-o",OUT/"combined.wasm"])]:
         result["targets"][target]=verify(joined,target)
         build(joined,target,flags)
-    # Load the linked module with no runtime and exercise its wide multiply.
     module=OUT/"combined.wasm"
+    result["unit_product"]="core/product.lsrk"
+    result["wasm"]={"bytes":module.stat().st_size,
+                    "clang_flags":["-mbulk-memory"] if os.environ.get("LA_WASM_CLANG") else []}
+    if build_only:
+        # The integration build ends at the two Lean-checked artifacts.
+        # Only joined and the full gate execute the consumer replays.
+        return
+    # Load the linked module with no runtime and exercise its wide multiply.
     probe=json.loads(subprocess.check_output(["node","oracle/product.mjs",module],text=True))
     print("joined wasm32 products",probe["products"],"imports",probe["imports"],flush=True)
     result["commands"].append("node oracle/product.mjs combined.wasm")
@@ -336,9 +343,7 @@ def combined(evidence, check_groups=True, checkpoint=None):
     from seams import check as check_seams
     result["shared"]=check_seams()
     result["commands"].append("python3 -B oracle/seams.py")
-    result["unit_product"]="core/product.lsrk"
-    result["wasm"]={**probe,"bytes":module.stat().st_size,
-                    "clang_flags":["-mbulk-memory"] if os.environ.get("LA_WASM_CLANG") else []}
+    result["wasm"].update(probe)
     if checkpoint:
         checkpoint(evidence)
 
@@ -348,7 +353,7 @@ if __name__=="__main__":
     assert replay or len(sys.argv)==1
     report={**provenance(),"groups_checked":False,"replay":replay}
     check_pin(report)
-    combined(report,check_groups=False)
+    combined(report,check_groups=False,build_only=not replay)
     if replay:
         from peers import check
         # The fast join works without the Rust checkout. The full
