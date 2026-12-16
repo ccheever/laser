@@ -68,7 +68,18 @@ def run(*args, cwd=work, reject=False):
     for path, key in [(root, "."), (rust, "$RUST_TREE"), (target.parent, "$CARGO_TARGET_DIR")]:
         info = info.replace(str(path),key)
     stage["commands"].append(info)
-    p = subprocess.run(args, cwd=cwd, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    probe=args[0]=="node" and reject and Path(args[1]).name=="direct.js"
+    try:
+        p=subprocess.run(args,cwd=cwd,text=True,stdout=subprocess.PIPE,
+                         stderr=subprocess.STDOUT,timeout=180 if probe else None)
+    except subprocess.TimeoutExpired:
+        # A stopped VM gives no evidence. Require the second invocation
+        # to finish and pass the normal exit and vector checks.
+        stage.setdefault("invalidated",[]).append(info)
+        print("Timed out, repeating Wasm probe",info,flush=True)
+        stage["commands"].append(info)
+        p=subprocess.run(args,cwd=cwd,text=True,stdout=subprocess.PIPE,
+                         stderr=subprocess.STDOUT,timeout=180)
     if bool(p.returncode) != reject or (reject and "--json" in args and not p.stdout.lstrip().startswith("{")):
         (work/"failure.log").write_text(info+"\n"+p.stdout)
         print(cmd[:130], p.stdout[-1350:])

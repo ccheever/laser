@@ -20,7 +20,8 @@ def make(ctx,faults=False):
         for p in (ctx.root/"oracle/adapter").glob("*.rs"):
             if p.name!="constants.rs":
                 referenced.update(re.findall(r"::(ct_\w+)\b",p.read_text()))
-        referenced.update(("ct_checker_begin","ct_checker_next","ct_publish_begin","ct_publish_type","ct_component_begin",
+        referenced.update(("ct_operand_context","ct_operand_rule","ct_operand_error",
+                           "ct_checker_begin","ct_checker_next","ct_publish_begin","ct_publish_type","ct_component_begin",
                            "ct_component_scope","ct_component_find"))
         def early(m):
             name=m[1]
@@ -45,6 +46,10 @@ def make(ctx,faults=False):
         input=input[:i]+('    if out_ret==17 && std::env::var("CT_SUPPRESS").as_deref()==Ok("skip_root_check") '
                          '{ state[0]=25; return Ok(25); }\n')+input[i:]
         names.append("skip_root_check")
+        i=input.index("    Ok(out_ret)",input.index("pub fn ct_operand_rule("))
+        input=input[:i]+('    if out_ret==3 && std::env::var("CT_SUPPRESS").as_deref()==Ok("replace_operand_type") '
+                         '{ return Ok(5); }\n')+input[i:]
+        names.append("replace_operand_type")
     for m in modules:
         input+=f'\npub mod {m} {{ pub use crate::ffi; }}\n'
     lib=work/("libfaults.rlib" if faults else "libct_ffi.rlib")
@@ -79,7 +84,12 @@ def install_checker(ctx,src):
         old=f"check_with_sites(file, ({flags}),"
         assert code.count(old)==n,flags
         code=code.replace(old,f"check_with_sites(file, ({mode}),")
-    lib.write_text(code)
+    start=code.index("        Expr::Unary(op, inner, span) => {",code.index("fn infer_unbounded("))
+    end=code.index("        Expr::Ternary(..) | Expr::Match { .. } => {",start)
+    assert "BinOp::Eq | BinOp::Ne" in code[start:end]
+    code=code[:start]+"        Expr::Unary(..) | Expr::Binary(..) => infer_operator(e,scope,shapes)?,\n"+code[end:]
+    lib.write_text(code+'\ninclude!("ct_operand_services.rs");\n')
+    shutil.copy(ctx.root/"oracle/operand_services.rs",src/"ct_operand_services.rs")
     shutil.copy(ctx.root/"oracle/checker_services.rs",src/"ct_checker_services.rs")
 
 def install_scope(ctx,src):
@@ -142,7 +152,7 @@ def compare(ctx,tree,info):
         if p.returncode==0 and p.stdout==stock:missed.append(name)
         info["calls"].append({"name":name,"exit":p.returncode})
     assert not missed,missed
-    print("Detected",len(names)-4,"suppressed lead bindings and four substituted results")
+    print("Detected",len(names)-5,"suppressed lead bindings and five substituted results")
 
 def generated(ctx,tree,lib):
     info=ctx.step("generated")

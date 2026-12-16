@@ -17,6 +17,29 @@ pub fn run() {
     let span = Span::point(8, 1);
     let num = Expr::Number(33., span);
     let text = |s: &str| Expr::Str(s.into(), span);
+    let empty = Scope::default();
+    let no_shapes = Shapes::default();
+    for op in [
+        contract_syntax::BinOp::Add,
+        contract_syntax::BinOp::Sub,
+        contract_syntax::BinOp::And,
+        contract_syntax::BinOp::Le,
+        contract_syntax::BinOp::Eq,
+    ] {
+        for left in [
+            num.clone(),
+            text("total"),
+            Expr::Bool(true, span),
+            Expr::Hole(span),
+        ] {
+            let e = Expr::Binary(op, Box::new(left), Box::new(num.clone()), span);
+            println!("inferred {:?}", crate::infer(&e, &empty, &no_shapes));
+        }
+    }
+    for op in [contract_syntax::UnOp::Neg, contract_syntax::UnOp::Not] {
+        let e = Expr::Unary(op, Box::new(num.clone()), span);
+        println!("unary {:?}", crate::infer(&e, &empty, &no_shapes));
+    }
     let sink = url::UrlSink::Href;
     println!(
         "{:?}",

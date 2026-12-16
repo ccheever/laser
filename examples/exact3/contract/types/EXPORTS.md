@@ -425,3 +425,15 @@ A mismatched or terminal operation returns zero without modifying
 state. The operation table is in the K file. See the
 [service adapter](oracle/checker_services.rs) for the requested
 syntax, declaration, placement and comparison loans.
+
+## Operator inference
+
+Vendor [operands.lsrk](shared/operands.lsrk). Operators 0 through
+12 follow syntax `BinOp` declaration order. Neg and Not are 13
+and 14. `ct_operand_context` requests ordinary inference, enum
+comparison or an unquoted-token check. `ct_operand_rule` takes
+type tags from [inferred.lsrk](shared/inferred.lsrk). Use tag 6
+for the unused right operand of a unary operation. The K file
+lists all direct results and follow-up requests. `ct_operand_error`
+formats operand advice from two byte displays. It returns zero
+for an invalid code and all ones on a short output loan.
