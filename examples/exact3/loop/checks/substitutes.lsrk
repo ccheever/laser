@@ -1,0 +1,40 @@
+fn lo_checks_runtime(file: Slice[u8]) -> bool:
+	if lo_checks_at(s: file, i: 0, token: b"engine/") or lo_checks_at(s: file, i: 0, token: b"apple/"): return true
+	if lo_checks_at(s: file, i: 0, token: b"painted/") or lo_checks_at(s: file, i: 0, token: b"session/"): return true
+	return lo_checks_at(s: file, i: 0, token: b"web/") or lo_checks_at(s: file, i: 0, token: b"host/")
+
+fn lo_checks_agent(s: Slice[u8], i: u32, suffix: Slice[u8]) -> bool:
+	return lo_checks_at(s:, i:, token: suffix) and not lo_checks_word(s:, i: i+suffix.len)
+
+fn lo_checks_substitute(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	for pos in 0..<s.len:
+		if s[pos]==64 and s.len-pos>7 and s.eq_at(pos,b"@exact/"):
+			let b=s[pos+7]
+			if b>=97 and b<=122: return true
+		if s[pos]!=65 or not lo_checks_at(s:, i: pos, token: b"Agent") or lo_checks_before(s:, i: pos): continue
+		let i=pos+5
+		if lo_checks_agent(s:, i:, suffix: b"Store") or lo_checks_agent(s:, i:, suffix: b"Clip"): return true
+		if lo_checks_agent(s:, i:, suffix: b"Attestation") or lo_checks_agent(s:, i:, suffix: b"AgeRange"): return true
+		if lo_checks_agent(s:, i:, suffix: b"Calendar") or lo_checks_agent(s:, i:, suffix: b"Contacts"): return true
+		if lo_checks_agent(s:, i:, suffix: b"Library"): return true
+	return false
+
+// Return the required number of slots. The caller only publishes a complete result.
+@export_abi
+pub fn lo_checks_substitutes(file, text: Slice[u8], edit lines: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if base_validate(file)!=as_u64(file.len) or base_validate(text)!=as_u64(text.len): return -1
+	if not lo_checks_runtime(file): return 0
+	var start: u32=0
+	var line: u32=0
+	var n: u32=0
+	while start<text.len:
+		let eol=lo_checks_eol(s: text, start:)
+		line+=1
+		if lo_checks_substitute(text.tail(start).take(eol-start)):
+			if n<lines.len: lines[n]=line
+			n+=1
+		if eol==text.len: break
+		start=eol+1
+	return as_i64(n)
