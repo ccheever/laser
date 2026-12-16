@@ -65,3 +65,4 @@ scopetable.lsrk	89	<	<=	At equality next already equals needed. Reassigning need
 sections.lsrk	75	>	>=	When n equals src.len the extra assignment keeps the same number of prefix bytes.
 sections.lsrk	91	>	>=	When n equals dst.len the extra assignment leaves the same prefix width.
 sections.lsrk	99	>	>=	When space equals src.len the extra assignment preserves the same writable fragment length.
+scopeloans.lsrk	104	>=	>	At the exclusive end offset equals n. The following subtraction leaves zero records, so the loop copies nothing and returns zero either way.

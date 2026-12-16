@@ -4027,3 +4027,17 @@ An incrementally rotated Rust AVL tree may take another search
 path. Use the actual K counters for the sorted bank. Keep the
 sparse and contraction work tests until their costs have been
 checked against the entire game.
+
+## Segmented proof snapshots
+
+### Views, Frames and Looks
+
+Use shared/scopeloans.lsrk to capture proof data in complete
+records. It keeps u64 stream positions and per-page Look claims
+across a stopped or cancelled capture. Split all four inputs
+before the binding limit. Do not flatten the capture to call
+gc_proof_snapshot again. The proof pages already own the current
+and previous immutable Look tokens. See EXPORTS.md for release.
+Keep the actual game callbacks, command names, typed scope lists
+and open Erased implementations with their owners. Use the
+separate sparse table and dependency interfaces for those roots.

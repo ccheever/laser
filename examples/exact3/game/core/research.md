@@ -3808,3 +3808,23 @@ Three K tests and 264 Rust observations matched on native and
 Wasm. Lean approved 37 of 132 checks per target. The first
 sweep missed a comparison at the global scope boundary. With
 that case included all 40 seeded faults were rejected.
+
+## Capturing a proof in separate loans
+
+The two-page observer uses the private Rust look buffer, original
+storage comparison and Store Indexed clone. It adds owned vectors
+for the Frames four-word dependency and two-word turn projections.
+It clears the original vectors and rows before reading the proof.
+Twelve trials vary the boundary on either side of a physical hole,
+including stale tokens in that hole. K tracks separate record
+offsets and refuses early publication. A failing previous-token
+retain rolls back the current claim. A cancellation drains only
+the accepted pages. Each input and output loan still has to fit
+its own ABI.
+
+Three K tests passed on native and Wasm. The two targets
+matched 312 Rust observations and Lean approved 113 of 219
+sites on each. With checks on every independent subtotal,
+an incorrect rank and short page loans, the second run refused
+39 faults. At the exclusive end both comparator choices yield
+zero and copy no words.

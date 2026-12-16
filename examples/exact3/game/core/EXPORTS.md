@@ -1663,3 +1663,32 @@ reuse an epoch during the walk. c.probes counts positioning
 comparisons. c.steps includes them and counts the matches,
 plus the first entry past the deadline for a Before scan.
 Charge the difference across calls, or the final total once.
+
+## Paged presentation proof capture
+
+Import shared/scopeloans.lsrk with proof and look_buffer. Use
+gc_stream_begin once at the captured revision with a nonrewinding
+serial counter. Supply u64 totals for physical Looks rows, scope
+reads, pending breaks and group turns. Use the existing widths
+of ten, four, one and two u64 words. Keep the captured revision
+and the immutable Look pool pinned until the stream is sealed
+or cancelled.
+
+Give gc_stream_append one empty page descriptor and four private
+output arenas. Each source loan may stop after any whole record.
+At least one must advance. Retain the descriptor, all four arenas
+and their Look pool together. On refusal discard the uncommitted
+arenas and retry the same page. On success save the page in order.
+Only gc_stream_seal makes the entire capture readable. Give
+gc_stream_read the matching output arena and the absolute record
+index. Kinds 0 through 3 select rows, reads, breaks and turns.
+The return value counts whole records copied. Zero consumes none.
+
+gc_stream_hold retains one claim for the complete sealed capture.
+Drop each claim through gc_stream_drop. Code zero refuses a stale
+claim, one preserves the other holders, two starts retirement and
+three finishes an empty stream. On two, call gc_stream_retire on
+every accepted page in reverse order with its original row arena
+and pool. Use the same procedure after dropping an unfinished
+capture. Keep a single authoritative mutable header and page
+descriptor for each allocation.
