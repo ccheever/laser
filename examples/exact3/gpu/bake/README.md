@@ -43,7 +43,7 @@ buffers. Only host operations can have externally visible effects.
 | coordinate_one | gb_coordinate rewrites SPIR-V composites and the ID bound | The driver loans initialized words and truncates the result |
 | compiler, route, output | gb_compile selects operation, retry, file index and cleanup. gb_command, gb_temp, gb_version, gb_env, gb_route, gb_output and gb_metal_abi handle tool inputs and results | The shim retains OS paths, status text and byte buffers. Rust constructs MetalAbi and projects the libraries for compile_metal_source |
 | game | gb_select checks source bytes, hashes layouts, orders jobs and groups repeated requests | Rust looks up the game, projects requests, dispatches jobs and encodes the final manifest |
-| reflect, sampling, entries | gb_override denies constants. gb_key hashes validated text. gb_effect writes the probe. gb_filter follows calls and loads. gb_vertex_kind and gb_binding classify fields | Rust parses and validates WGSL, flattens Naga nodes, lays out types, builds reflection records and checks the effect signature |
+| reflect, sampling, entries, owned/reflect_table | gb_fields orders bindings, inputs and interfaces. gb_conflict resolves vertex declarations. gb_stage_kind checks dimensions. gb_override denies constants. gb_key hashes validated text. gb_effect writes the probe. gb_filter follows calls and loads. gb_vertex_kind and gb_binding classify fields | Rust parses and validates WGSL, flattens Naga nodes, lays out types, builds reflection records and checks the effect signature |
 | metal, entries | gb_admit and gb_hold select entries. gb_slots and gb_mapping allocate resource slots and check layout limits | Rust packs Naga options, emits MSL, constructs and verifies the artifact |
 | rewrite, variants | gb_compact remaps live bytes. gb_handles resolves generations. gb_layout and gb_variants order and deduplicate jobs. gb_publish orders the temporary file effects | Rust traverses typed frames, gathers reflected sources and entry names, looks up final stages and encodes manifests. Host owns the file descriptor |
 | vulkan | gb_spirv_open, gb_spirv_args, gb_spirv_bytes and gb_spirv_validate select the version, bytes, request order and first error | Rust retains the path and child handles and builds, writes and seals SPIR-V modules |
@@ -76,10 +76,7 @@ Run `bash oracle/sweeps.sh` separately for the longer kmutate sweeps.
 The default check audits the saved TSVs and reruns the directed faults.
 The sweep driver writes to the target directory. See
 [the survivor log](mutation-survivors.tsv) for equivalence arguments.
-There are 2,019 source lines of oracle and replay scaffolding, 752 of
-adapter code and 53 in check.sh. Counts include blank lines and comments
-and exclude vectors, TSVs, vendor files and generated code. None count as K
-port coverage.
+Scaffolding counts are tracked separately from K port coverage in research.md.
 
 ## Coordinate repair
 

@@ -1,4 +1,5 @@
 #![allow(dead_code)]
+#[path="owned/reflect_table.rs"] mod reflect_table;
 mod reflection;
 use exact_gpu_bake::bake_metal;
 mod metal;
@@ -128,6 +129,8 @@ fn main() {
                 );
             }
         }
+        Some("reflect_table") => {let n=std::env::args().nth(2).unwrap().parse().unwrap();reflect_table::run(n,false)},
+        Some("reflect_table_vectors") => reflect_table::run(12,true),
         Some("hlsl") => samplers::scale(),
         Some("scale") => {
             let mut seed = 7891;

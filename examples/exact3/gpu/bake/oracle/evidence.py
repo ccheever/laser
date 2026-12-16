@@ -16,10 +16,11 @@ tests = json.loads((s / "tests.json").read_text())
 assert tests["ok"] and not tests["entry_errors"] and not tests["failed"]
 assert len(tests["entries"]) == 1 and tests["entries"][0]["status"] == "complete"
 assert tests["passed"] and len(tests["arms"]) == 3
-approved, total, residual = map(int, re.search(
-    r"(\d+)/(\d+) CheckIr sites approved by Lean, (\d+) residual",
-    (s / "build.log").read_text()).groups())
-assert approved + residual == total
+approved, total = map(int, re.search(
+    r"LEAN (\d+)/(\d+)", (s / "build.log").read_text()).groups())
+assert f"{approved}/{total} Lean-certified" in (s / "abi/bake.rs").read_text()
+residual = total - approved
+assert 0 <= residual <= total
 out = dict(host=platform.platform(), compiler=os.environ["K_PIN"], rust=os.environ["EXACT3_PIN"],
            rustc=subprocess.check_output(["rustc", "--version"], text=True).strip())
 assert out["compiler"][:12] in (s / "abi/bake.rs").read_text().splitlines()[0]
@@ -30,6 +31,10 @@ out["rung1"] = dict(
     approved=approved, residual=residual,
     wasm="laser build bake.lsrk --target=wasm32 --release --lean --wasm-export laser_gb_coordinate")
 vectors = Path("oracle/vectors").read_text().splitlines()
+for path in sorted(Path("oracle/owned").glob("*.vectors")):
+    vectors.extend(path.read_text().splitlines())
+generated = {k:int(v) for k,v in (line.split() for line in (s/"generated").read_text().splitlines())}
+assert generated and min(generated.values()) >= 1000000
 seeds = (s / "seeds").read_text().splitlines()
 assert seeds and len(vectors) < tests["passed"]
 out["rung2"] = dict(
@@ -39,13 +44,15 @@ out["rung2"] = dict(
               "oracle scale", "oracle hlsl", "python3 oracle/wasm.py",
               "laser build suite.lsrk --target=wasm32 --release --lean --wasm-export laser_gb_suite --wasm-ld-arg -zstack-size=1048576",
               "node oracle/wasm.js", "python3 oracle/seeds.py"],
-    vectors=len(vectors), cases_by_kind=Counter(line.split()[0] for line in vectors),
+    generated=generated, vectors=len(vectors), cases_by_kind=Counter(line.split()[0] for line in vectors),
     tests=tests["passed"], private_tests=tests["passed"]-len(vectors), arms=tests["arms"],
     hlsl_generated=int((s / "hlsl").read_text()), coordinate_generated=int((s / "scale").read_text()),
     wasm_suite=tests["passed"], wasm_coordinate=int((s / "wasm-count").read_text()),
     seeded_refusals=len(seeds), refused=seeds)
 out["archived_sweeps"] = dict(reproduce="bash oracle/sweeps.sh", files=counts(Path("oracle")))
+assert min(out["rung2"][key] for key in ("coordinate_generated","hlsl_generated"))>=1000000
 out["integration"] = results()
+out["integration"]["adapter_controls"] = json.loads((s/"owner-controls.json").read_text())
 bypass = (s / "bypass.log").read_text()
 out["integration"]["bypass_refused"] = int(re.search(r"(\d+) failed;", bypass).group(1))
 assert out["integration"]["bypass_refused"] == 2

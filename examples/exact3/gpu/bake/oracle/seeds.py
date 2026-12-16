@@ -1,5 +1,5 @@
 from pathlib import Path
-import json,os,subprocess
+import json,os,re,subprocess
 s=Path(os.environ['S'])
 source=(s/'replay.lsrk').read_text()
 seeds=[
@@ -32,12 +32,43 @@ seeds=[
     ('one=b', 'one=a'),
     ('ranges[p]=used-(next-start)', 'ranges[p]=used'),
     ('if job[2]!=0: next=6', 'if job[2]!=0: next=5'),
+    ('if stage==4:\n\t\tif dims[0]', 'if stage==3:\n\t\tif dims[0]'),
 ]
-for old,new in seeds:
-    assert (s/"bake.lsrk").read_text().count(old)==1,old
-    path=s/'seed.lsrk'
-    path.write_text(source.replace(old,new,1))
-    run=subprocess.run([os.environ['LASER'],'test',str(path),'--json'],text=True,stdout=subprocess.PIPE)
-    report=json.loads(run.stdout)
-    assert run.returncode==1 and report['failed'] and not report['entry_errors'],report
-    print(repr(old)+' -> '+repr(new),flush=True)
+# Build independent copies of each mutated function and its transitive
+# callers in one program. Every mutant needs its own failed test.
+defs={m[1]:m[0] for m in re.finditer(
+    r'^(?:pub )?fn (\w+)\([^\n]*\n(?:\t[^\n]*\n|\n)*',source+'\n',re.M)}
+calls={k:set(re.findall(r'\b(\w+)\(',v)) & defs.keys() for k,v in defs.items()}
+production=(s/'bake.lsrk').read_text()
+path=s/'seed.lsrk'
+with path.open('w') as f:
+    print(source,file=f)
+    for i,(old,new) in enumerate(seeds):
+        assert production.count(old)==1,old
+        owner,=[key for key,v in defs.items() if old in v and v in production+"\n"]
+        names={owner}
+        while more:={k for k,v in calls.items() if v & names}-names:
+            names.update(more)
+        assert any(k.startswith('test_') for k in names),owner
+        for key,body in defs.items():
+            if key not in names: continue
+            if key==owner: body=body.replace(old,new,1)
+            def rename(m):
+                name=m[1]
+                if name not in names: return name
+                return f'test_m{i}_'+name if name.startswith('test_') else f'm{i}_'+name
+            print(re.sub(r'\b(\w+)(?=\()',rename,body),file=f)
+run=subprocess.run([os.environ['LASER'],'test',str(path),'--json'],text=True,stdout=subprocess.PIPE)
+(s/'seed.json').write_text(run.stdout)
+report=json.loads(run.stdout)
+assert run.returncode==1 and report['failed'] and not report['entry_errors'],run.returncode
+assert report['entries'][0]['status']=='complete' and not report['fuel_exhausted']
+refused=set()
+for case in report['entries'][0]['tests']:
+    if case['status']=='passed': continue
+    match=re.match(r'test_m(\d+)_',case['name'])
+    assert match and case['status']=='failed',case
+    refused.add(int(match[1]))
+for i,(old,new) in enumerate(seeds):
+    assert i in refused,old
+    print(repr(old)+' -> '+repr(new))

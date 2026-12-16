@@ -1,0 +1,145 @@
+{
+  "compiler.ROUTE": {
+    "calls": {
+      "gb_env": 1
+    },
+    "sha256": "e17aa3a6beb80d2d3e47fed19adcf9ec031a766d32f1bd2732db7e69aa3fa09c"
+  },
+  "compiler.compile_in": {
+    "calls": {
+      "gb_command": 1,
+      "gb_compile": 1,
+      "gb_metal_abi": 1,
+      "gb_temp": 1,
+      "gb_version": 1
+    },
+    "sha256": "1db66b2f23e6cce37017a8a7ee3f1e47b8d145d4929508d535dd1fb8d2702a3b"
+  },
+  "compiler.xcrun": {
+    "calls": {
+      "gb_output": 1,
+      "gb_route": 1
+    },
+    "sha256": "2a31f167389efde8c3176bb9f1a130c385b562566226c10255f320bcf0c55d92"
+  },
+  "coordinate_one.match_coordinate_type": {
+    "calls": {
+      "gb_coordinate": 1
+    },
+    "sha256": "4df2b2b0a7846084a7d6531e59f6b3e2bb5bd4aeb5df47cd172624fe4c749680"
+  },
+  "dxil.direct_samplers": {
+    "calls": {
+      "gb_samplers": 1
+    },
+    "sha256": "da85a0a8256b627e94ca924d6faebfcf871402358d0ed2d862433719801a4991"
+  },
+  "game.select": {
+    "calls": {
+      "gb_select": 1
+    },
+    "sha256": "c5053beea3d6a3b8c248ad7c9cfe524d4065957db9c24cc099166e6bc8070086"
+  },
+  "metal.stage_slots": {
+    "calls": {
+      "gb_slots": 1
+    },
+    "sha256": "8d1abdc027f2c11944130a5194222c7a8975c790dc6d88258a9fd78e679bf13b"
+  },
+  "metal.translate": {
+    "calls": {
+      "gb_admit": 1,
+      "gb_hold": 1
+    },
+    "sha256": "2fcdfd86b54e3c37103989112555dc87c87568f75f58fe32d1e20c054cae3790"
+  },
+  "metal.vertex_mappings": {
+    "calls": {
+      "gb_mapping": 2
+    },
+    "sha256": "d0a07eda290de2502ff2c154538fd1e767f819591f35bdaee899d1b672d9db97"
+  },
+  "reflect.binding_kind": {
+    "calls": {
+      "gb_binding": 1
+    },
+    "sha256": "74893d0e4ca0d40f7591060710e802707d4efb0dde26d713652f550a3180aa5b"
+  },
+  "reflect.filtered_texture_globals": {
+    "calls": {
+      "gb_filter": 1
+    },
+    "sha256": "c6a2008ad7f207a48449584a9dc3aaa8e090009a95323ade713196b08fa49913"
+  },
+  "reflect.ordered": {
+    "calls": {
+      "gb_fields": 1
+    },
+    "sha256": "602f321f48bb43c3cb52fc76aaef378ff9c8880856fee0bf1b1cfe89578ee76e"
+  },
+  "reflect.parse": {
+    "calls": {
+      "gb_key": 1,
+      "gb_override": 1,
+      "gb_stage_kind": 1
+    },
+    "sha256": "3703fe63527b5d00beafbb8b38a71e8ac641de5ce626424bd4b9c443969919c7"
+  },
+  "reflect.validate_effect_snippet": {
+    "calls": {
+      "gb_effect": 1
+    },
+    "sha256": "2a3ff95ce2c606899e3f9d43bbe9e68f082d4e27cde7c14f34bea26f06a6f097"
+  },
+  "reflect.vertex_types": {
+    "calls": {
+      "gb_conflict": 1
+    },
+    "sha256": "ed58af225c5a840c197552ee108303199a8fff812888e0801a3490abd151f201"
+  },
+  "rewrite.compact_arena": {
+    "calls": {
+      "gb_compact": 1
+    },
+    "sha256": "ca71226708984396c4a99ca67cc15232555e319c32a0a5408b5a79c50fa0cc9c"
+  },
+  "rewrite.layout_key": {
+    "calls": {
+      "gb_layout": 1
+    },
+    "sha256": "abad655d31653d1d127410d0b35532c658e82c155c2897da3b4b1c689d95b29a"
+  },
+  "rewrite.rewrite_frames": {
+    "calls": {
+      "gb_handles": 1,
+      "gb_variants": 1
+    },
+    "sha256": "f54583795963dc9b4582e9b0fd633a00695585e180dcf264ed18e865a7836b21"
+  },
+  "rewrite.write_manifest": {
+    "calls": {
+      "gb_publish": 1,
+      "gb_temp": 1
+    },
+    "sha256": "022fae2354fb6889fa96498e4dd8ea80fc4efda28f8e12e1fa37a85fcc4449dd"
+  },
+  "vulkan.open": {
+    "calls": {
+      "gb_spirv_open": 1
+    },
+    "sha256": "ab875fecb4d278deef81f205dc7d7e1e249ac7285aa73dd8efd689f90f52b2b2"
+  },
+  "vulkan.validate": {
+    "calls": {
+      "gb_spirv_bytes": 1,
+      "gb_spirv_validate": 1
+    },
+    "sha256": "76b5fbcd755af2ab45adbbfa64461da9791841628e46b1dcaa2a4b1d770253ad"
+  },
+  "vulkan.validator_args": {
+    "calls": {
+      "gb_spirv_args": 1
+    },
+    "sha256": "69aaee7f27bca8ded8332ccd430928e99152d5db3c4ef2b73a88d9ff9f61cb3e"
+  }
+}

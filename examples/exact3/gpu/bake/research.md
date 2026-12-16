@@ -247,3 +247,33 @@ The projection and reexports in lib.rs receive no credit for the K paths
 called below them. The Vulkan reading example remains unchanged. The
 entire application still needs a WGSL implementation and native writers,
 the typed artifact assembly and a verification host for each platform.
+
+## Update 7 reflection
+
+The unchanged baseline check reproduced the previous 313 tests and 286
+vectors on compiler 3214567e49a7. The reflection pass imports one public
+GBRow definition. Its K arenas now replace binding sorting, input and
+interface ordering, and the per-entry vertex type map. The host still
+walks Naga, formats some errors and constructs typed results. The private
+K arena borrow needs an explicit index precondition. Converting an arena
+of records to a slice triggered LSR0107. Keeping the helper local with
+a borrowed arena and importing its element type works on both targets.
+
+The oracle keeps the original private Rust operations and extracts the
+ordering statements from the pinned source. It also compares projections
+of the stage block, with skip and error branches projected to tags. Sixty
+extra vectors and two misuse tests passed across all arms. Each of the
+five generated comparisons ran a million times. Lean approved 631 of 976
+production sites. All 40 mutations of the new table were refused.
+Unedited implementations retain their original TSVs. Each recorded
+digest includes the compiler pin, implementation, test and vector bytes
+and every vendor file. The default check compares against the latest
+published base snapshot by content. The 006 copy equals 007.
+
+The substitution gate compiles each original Rust replacement separately
+and checks which calls disappeared from rustc MIR. A reviewed function
+inventory with source digests catches a leftover call followed by a Rust
+answer. This is a structural control. The independent runtime control
+still disables coordinate repair and observes both original test failures.
+The directed faults run in disjoint copies of affected functions and all
+their callers. A failing test is required separately for each fault.

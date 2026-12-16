@@ -1,0 +1,131 @@
+"""Compile each Rust fallback independently and check call edges in rustc MIR.
+
+The inventory is committed. Deleting a call must not delete a control.
+The digest also catches a replacement that leaves a decoy call behind.
+The separate runtime control in bypass.py goes through Cargo's real tests.
+"""
+from collections import Counter
+from pathlib import Path
+import hashlib, json, os, re, shutil, subprocess, sys
+
+s = Path(os.environ['S'])
+src = Path(os.environ['RUST_TREE'])/'gpu/bake/src'
+work = s/'owners'
+if work.exists():
+    shutil.rmtree(work)
+shutil.copytree(s/'overlay/bake/src',work)
+inventory=Path('oracle/adapter/owners.json')
+deps={}
+for line in (s/'artifacts').read_text().splitlines():
+    obj=json.loads(line)
+    for file in obj.get('filenames',[]):
+        if file.endswith(('.rlib','.dylib','.so')):
+            deps[obj['target']['name']]=Path(file)
+
+# The Windows-only direct sampler pass has no SDK dependency. Type-check
+# that exact splice in isolation, alongside the other production modules.
+def section(text,a,b):
+    return text[text.index(a):text.index(b,text.index(a)+len(a))]
+
+def body(text,name):
+    if name=='ROUTE':
+        return section(text,'pub(crate) const ROUTE:', '};')+'};'
+    start=re.search(r'^( *)(?:pub(?:\(\w+\))? )?fn '+name+r'\b',text,re.M)
+    assert start,name
+    end=re.search(r'^'+start[1]+r'\}$',text[start.start():],re.M)
+    assert end,name
+    return text[start.start():start.start()+end.end()]
+
+def portable(text):
+    return ('use std::collections::BTreeMap;\nconst SAMPLER_INDEX_SPACE:u8=254;\n'
+            +body(text,'direct_samplers')+'\n')
+
+(work/'dxil.rs').write_text(portable((work/'dxil.rs').read_text()))
+with (work/'lib.rs').open('a') as f:
+    print('#[path="dxil.rs"] mod portable_dxil;',file=f)
+
+def collect():
+    owners={}
+    for p in sorted(work.glob('*.rs')):
+        text=p.read_text()
+        calls=Counter(re.findall(r'\bgb_\w+(?=\()',text))
+        if not calls: continue
+        for name in re.findall(r'^ *(?:pub(?:\(\w+\))? )?(?:fn|const) (\w+)',text,re.M):
+            if name!='ROUTE' and not re.search(r'^(?:    )?(?:pub(?:\(\w+\))? )?fn '+name+r'\b',text,re.M):continue
+            chunk=body(text,name)
+            found=Counter(re.findall(r'\bgb_\w+(?=\()',chunk))
+            if not found:continue
+            key=p.stem+'.'+name
+            assert key not in owners,key
+            owners[key]=dict(calls=found,sha256=hashlib.sha256(chunk.encode()).hexdigest())
+            calls.subtract(found)
+        assert not +calls and not -calls,(p,calls)
+    return owners
+
+def replace(file,name,live,stock):
+    if file=='coordinate_one' or file=='dxil':
+        return portable(stock) if file=='dxil' else stock
+    if name=='ROUTE':
+        return live.replace(body(live,name),section(stock,'#[cfg(target_env = "sim")]','/// Runs a Metal tool'))
+    if name=='select':
+        helper=Path('oracle/adapter/ledger.rs').read_text()
+        return stock+'\n'+helper[helper.index('pub(crate) fn append_layouts'):]
+    if name=='layout_key':
+        other='fn layout_key(layouts:&[VertexLayout])->[u8;32]{vertex_layouts_digest(layouts)}'
+    elif name=='ordered':
+        # This helper replaced all three sorts. Restore their original callers.
+        return stock
+    elif name=='validator_args':
+        other='fn validator_args(probe:bool)->String{if probe{"--version"}else{"--target-env\\0vulkan1.1\\0-"}.into()}'
+    elif name=='filtered_texture_globals':
+        return live.replace(body(live,name),section(stock,'fn resolve_image_global(', 'pub(crate) fn binding_kind(')).replace('filtered[h.index()]!=0','filtered.contains(&h)').replace('use exact_gpu_device::{','use std::collections::BTreeSet;\nuse exact_gpu_device::{',1)
+    else:
+        other=body(stock,name)
+    prefix=''
+    if name=='compile_in':
+        prefix='use exact_gpu_manifest::MANIFEST_VERSION;\nconst TRANSLATOR:&str=exact_gpu_manifest::SHADER_TRANSLATOR;\n'+section(stock,'struct TempDir','/// What the bake')
+    if name=='parse':
+        prefix='use std::collections::BTreeSet;\n'+section(stock,'fn resolve_image_global(', 'pub(crate) fn binding_kind(').replace('filtered_texture_globals','stock_filter')
+        other=other.replace('filtered_texture_globals','stock_filter')
+    if name=='vertex_types':
+        prefix='use exact_gpu_device::VertexFormat;use naga::ScalarKind;use std::collections::BTreeMap;\n'
+    if name=='binding_kind':
+        prefix='use naga::{ImageClass,ImageDimension,ScalarKind,StorageAccess,StorageFormat};\n'
+    if name=='stage_slots':
+        prefix='use exact_gpu_device::BindingKind;\n'+body(stock,'take_slot')+'\n'
+    return prefix+live.replace(body(live,name),other)
+
+def build():
+    cmd=['rustc','--edition=2024','--crate-type=lib','--crate-name=bake_owner',
+         '-Awarnings','--cfg','feature="vulkan"','--emit=mir',str(work/'lib.rs'),'-o',str(work/'check.mir')]
+    for path in sorted(set(p.parent for p in deps.values())):
+        cmd+=['-L','dependency='+str(path)]
+    for name in ['exact_gpu_manifest','exact_gpu_device','naga','naga_types','spirv']:
+        cmd+=['--extern',name+'='+str(deps[name])]
+    subprocess.run(cmd,check=True)
+    return Counter(re.findall(r'\b(gb_\w+)\(', (work/'check.mir').read_text()))
+
+actual=collect()
+if sys.argv[1:]==['--record']:
+    inventory.write_text(json.dumps(actual,indent=2,sort_keys=True)+'\n')
+    sys.exit()
+expected=json.loads(inventory.read_text())
+assert actual==expected,'adapter body or entry inventory changed'
+before=build()
+rejected=[]
+for key,entry in expected.items():
+    file,name=key.split('.')
+    p=work/(file+'.rs')
+    orig=p.read_text()
+    stock=(src/p.name).read_text()
+    try:
+        p.write_text(replace(file,name,orig,stock))
+        after=build()
+        missing=before-after
+        assert all(missing[c]>=n for c,n in entry['calls'].items()),(key,missing,entry)
+        rejected.append(key)
+        print('Rust substitution refused',key,flush=True)
+    finally:
+        p.write_text(orig)
+(s/'owner-controls.json').write_text(json.dumps(dict(entries=len(actual),refused=len(rejected),
+    names=rejected,bindings=sorted({c for r in actual.values() for c in r['calls']}))))

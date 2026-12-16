@@ -36,10 +36,22 @@ patch('reflect.rs','        let key = exact_gpu_manifest::shader_text_key(wgsl);
         assert!(crate::ffi::gb_key(wgsl.as_bytes(), &mut digest).unwrap());
         let key=ShaderKey(digest);''')
 patch('reflect.rs','    use BindingKind::*;', 'pub fn reflect_wgsl', (here/'classify.rs').read_text()+(here/'binding.rs').read_text())
-patch('reflect.rs','        // Exhaustive,', '        for ((entry, location)', '')
-p=src/'reflect.rs'
-p.write_text(p.read_text().replace('*input != Some(format)','!crate::ffi::gb_vertex_kind(attribute.format.clone() as u32, input.map_or(u32::MAX, |k|k as u32)).unwrap()'))
-patch('reflect.rs','    let check = format!(', '    let module = naga::front::wgsl::parse_str(&check)', '''    let mut text = vec![0;source.len()+256];
+patch('reflect.rs','/// Refuses a layout','/// Validates a complete',(here/'reflect_table.rs').read_text())
+patch('reflect.rs','            let (stage, workgroup_size)', '            let usage =', '''            let mut workgroup_size=ep.workgroup_size;
+            let stage=match crate::ffi::gb_stage_kind(ep.stage as u32,&mut workgroup_size).unwrap(){
+                0=>Stages::Vertex,1=>Stages::Fragment,3=>Stages::Compute,4=>continue,
+                _=>return Err(format!("{}: compute workgroup_size {:?} has a zero component; fix: supply positive x, y, z",ep.name,ep.workgroup_size)),
+            };''')
+patch('reflect.rs','            bindings.sort_by_key','            entries.push','''            let keys=bindings.iter().flat_map(|b|[b.group,b.binding]).collect::<Vec<_>>();
+            let bindings=ordered(0,&keys)?.into_iter().map(|i|bindings[i as usize].clone()).collect();
+            let mut inputs=Vec::new();
+            if stage==Stages::Vertex {
+                for arg in &ep.function.arguments {
+                    inputs.extend(locations(&module,&arg.binding,arg.ty).map(|p|p.0));
+                }
+            }
+            let vertex_inputs=ordered(1,&inputs)?;''')
+patch('reflect.rs','    let check = format!(', '    let module = naga::front::wgsl::parse_str(&check)', '''    let mut text = vec![0;(source.len()+256).min(u32::MAX as usize)];
     let n=crate::ffi::gb_effect(source.as_bytes(), &mut text).unwrap();
     text.truncate(n as usize);
     let check=String::from_utf8(text).unwrap();''')
@@ -61,7 +73,7 @@ patch('vulkan.rs','    fn validate(&self, words:', '/// Bakes a module',(here/'v
 p=src/'vulkan.rs'
 p.write_text(p.read_text().replace('.arg("--version")','.arg(validator_args(true))').replace('!result.status.success() || !result.stdout.starts_with(b"SPIRV-Tools v2025.1 ")','!crate::ffi::gb_spirv_open(result.status.success(),&result.stdout).unwrap()'))
 patch('dxil.rs','fn direct_samplers(', '/// Translates one entry', '''fn direct_samplers(source:&str)->Result<String,String> {
-    let mut dst=vec![0;source.len()*2+128];
+    let mut dst=vec![0;(source.len()*2+128).min(u32::MAX as usize)];
     let result=crate::ffi::gb_samplers(source.as_bytes(),&mut dst).unwrap();
     assert!(result>>32<2);
     dst.truncate(result as u32 as usize);
@@ -106,7 +118,7 @@ for file, replacements in {
     'reflect.rs': [('Stages, VertexFormat, VertexLayout','Stages, VertexLayout'),
                    ('ImageClass, ImageDimension, Module, ScalarKind, ShaderStage','Module, ShaderStage'),
                    ('StorageAccess, StorageFormat, TypeInner','TypeInner'),
-                   ('use std::collections::{BTreeMap, BTreeSet};','use std::collections::BTreeMap;'),
+                   ('use std::collections::{BTreeMap, BTreeSet};',''),
                    ('pub(crate) const TRANSLATOR: &str = exact_gpu_manifest::SHADER_TRANSLATOR;','')],
 }.items():
     p=src/file

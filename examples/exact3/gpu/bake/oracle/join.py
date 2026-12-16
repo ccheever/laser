@@ -1,0 +1,23 @@
+"""Keep the checked-in vendor modules byte-identical. Share numeric records by import."""
+import os
+from pathlib import Path
+import shutil
+
+def join():
+    directory = Path(os.environ['S'])
+    shutil.copyfile('owned/fields.lsrk', directory/'fields.lsrk')
+    sources = [Path(part+'.lsrk') for part in Path('order').read_text().split()]
+    sources.extend(p for p in sorted(Path('owned').glob('*.lsrk')) if p.name != 'fields.lsrk')
+    imports, lines = [], []
+    for p in sources:
+        for line in p.read_text().splitlines():
+            if line.startswith('from "'):
+                if line not in imports:
+                    imports.append(line)
+            else:
+                lines.append(line)
+        lines.append('')
+    return '\n'.join(imports+['']+lines)
+
+if __name__ == '__main__':
+    print(join())

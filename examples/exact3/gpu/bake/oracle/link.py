@@ -3,6 +3,8 @@ from pathlib import Path
 s=Path(os.environ['S'])
 src=Path(os.environ['RUST_TREE'])/'gpu/bake/src'
 (s/'entries.rs').write_text(Path('oracle/adapter/entries.rs').read_text().replace('crate::game::','crate::ledger::'))
+from rows import extract
+extract(src,s)
 deps={}
 for line in (s/'artifacts').read_text().splitlines():
     obj=json.loads(line)
@@ -11,7 +13,7 @@ for line in (s/'artifacts').read_text().splitlines():
             deps[obj['target']['name']]=Path(name)
 fixtures=(src/'coordinate_one_tests.rs').read_text().split('#[test]')[0]
 fixtures=fixtures.replace('use super::match_coordinate_type;', '')
-(s/'reflect.rs').write_text((src/'reflect.rs').read_text()+'\n'+Path('oracle/adapter/graph.rs').read_text()+Path('oracle/sampling.rs').read_text())
+(s/'reflect.rs').write_text((src/'reflect.rs').read_text().replace('#[cfg(any(feature = "vulkan", target_os = "windows"))]','')+'\n'+Path('oracle/adapter/graph.rs').read_text()+Path('oracle/sampling.rs').read_text())
 for module,path in [('reflect',s/'reflect.rs'),('compiler',src/'compiler.rs'),('original',src/'coordinate_one.rs'),('adapter',Path('oracle/adapter/coordinate_one.rs').resolve())]:
     fixtures+=f'#[path="{path}"] mod {module};\n'
 (s/'ledger.rs').write_text((src/'game.rs').read_text()+'\n'+Path('oracle/adapter/ledger.rs').read_text()+Path('oracle/ledger.rs').read_text())
