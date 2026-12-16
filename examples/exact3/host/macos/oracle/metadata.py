@@ -245,9 +245,7 @@ def publication(p,replace):
 
 def prebuilt(p,replace):
     replace(p,'    let mut input = fs::File::open(file)', '\n}', open('oracle/adapter/digest.rs').read())
-    p.write_text(p.read_text().replace('format!("{:x}", Sha256::digest(inputs))','crate::adapter::sha(&inputs)'))
     shutil.copyfile('oracle/adapter/recipe.rs',p.parent/'recipe.rs')
-    replace(p,'    let inputs = serde_json::to_vec(&(', '    Ok(Record {',
-            '    let inputs=crate::adapter::recipe_bytes(&args,plan.deployment_target.as_deref(),links,store.as_deref(),&plan.mac_store_sources);\n')
+    replace(p,'fn record(', 'pub(super) fn export(',open('oracle/adapter/record.rs').read()+'\n')
     replace(p,'pub(super) fn export(', '#[cfg(test)]',
             open('oracle/adapter/pack.rs').read()+'\n')

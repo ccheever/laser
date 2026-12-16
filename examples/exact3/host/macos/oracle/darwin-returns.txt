@@ -9,6 +9,7 @@ mac_disk_job
 mac_has_prop
 mac_image_job
 mac_node_features
+mac_pack_build
 mac_pack_decode
 mac_pack_matches
 mac_pack_record

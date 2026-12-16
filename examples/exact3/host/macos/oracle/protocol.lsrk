@@ -888,3 +888,23 @@ pub fn test_mac_admit_refusals() -> bool:
 	if mac_refusal(tag:2,edit dst:dst.as_mut_slice())!=219 or not dst.as_slice().eq_at(0,b"1\x00host.macos.press-feedback\x00macOS native host does not yet present tactile press feedback (`Table::PressFeedback`)\x00remove press-feedback styles (`-exact-press-opacity` / `:active` scale/opacity/background) or target iOS"): return false
 	if mac_refusal(tag:3,edit dst:dst.as_mut_slice())!=192 or not dst.as_slice().eq_at(0,b"1\x00host.macos.keyframe-animations\x00macOS native host supports only opacity tracks in CSS keyframe animations (`Table::KeyframeAnim`)\x00use opacity keyframes with fixed timing choices or target iOS"): return false
 	return mac_refusal(tag:4,edit dst:dst.as_mut_slice())==0
+
+pub fn test_mac_providers_empty_and_implicit() -> bool:
+	facets fuel
+	var kept: FixedArray[u8,1]=fixed_new()
+	var empty: FixedArray[u8,1]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	if mac_provider_job(origin:false,swift:false,typescript:false,store:false,file:false,sources:b"",native:b"",edit retained:empty.as_mut_slice().take_mut(0),edit dst:dst.as_mut_slice())!=0: return false
+	let notice=b"List the calls handled by store.rs in host.macos.storeSources when app.ts is present."
+	let job=mac_provider_job(origin:false,swift:false,typescript:true,store:true,file:true,sources:b"\x01\x00\x00\x00x",native:b"",edit retained:kept.as_mut_slice(),edit dst:dst.as_mut_slice())
+	return job==as_u64(notice.len)*256+6 and dst.as_slice().eq_at(0,notice)
+
+pub fn test_mac_prebuilt_prepare() -> bool:
+	for i in 0..<7:
+		if mac_pack_build(previous:i,store:true,ok:true)!=i+1: return false
+		if mac_pack_build(previous:i,store:true,ok:false)!=8: return false
+		if i!=1 and i!=2 and mac_pack_build(previous:i,store:false,ok:true)!=i+1: return false
+	if mac_pack_build(previous:1,store:false,ok:true)!=3: return false
+	if mac_pack_build(previous:1,store:false,ok:false)!=8: return false
+	if mac_pack_build(previous:2,store:false,ok:true)!=0: return false
+	return mac_pack_build(previous:7,store:true,ok:true)==0
