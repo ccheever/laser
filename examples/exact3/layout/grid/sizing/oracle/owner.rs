@@ -6,6 +6,7 @@ fn main() {
     let track = [0, 7, 0, 0, 0, 7, 0, 0, 7, 1, 7, 0, 0, 0];
     guards(&track);
     overflow();
+    readable();
     words();
     let mut cycles = 0;
     for round in 0..96 {
@@ -301,6 +302,74 @@ fn overflow() {
         assert_eq!(s.overflow(0).unwrap(), 3);
         s.destroy(0).unwrap();
     }
+}
+
+// Step an axis of two auto tracks to its Collect call.
+fn collecting(s: &mut host::Session) {
+    let auto = [1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    s.create(0).unwrap();
+    assert!(s.init(0, 0, 2, 0, true, 100, 0, i32::MAX, false, 0).unwrap());
+    let mut r = [0; 6];
+    for want in [1, 1, 1, 2] {
+        assert!(s.step(0, 2, &auto, 1, 0, false, false, &mut r).unwrap());
+        assert_eq!(r[0], want);
+    }
+    assert_eq!(r[1], 0);
+    assert!(s.step(0, 2, &[], 1, 0, false, false, &mut r).unwrap());
+    assert_eq!((r[0], r[1]), (2, 1));
+}
+
+// Where Rust panics with its state unchanged, or refuses, the session
+// stays readable as Rust's state does.
+fn readable() {
+    let mut s = host::Session::new(1).unwrap();
+    let mut r = [0; 6];
+    let mut dst = [0; 2];
+    // No finish yet: no overflow to name.
+    s.create(0).unwrap();
+    assert_eq!(s.overflow(0).unwrap(), 0);
+    s.destroy(0).unwrap();
+    // An empty span at the end line indexes past Rust's tracks (5).
+    collecting(&mut s);
+    let mut item = [0; 13];
+    item[6] = 11;
+    assert!(s.contribute(0, 2, 2, &item).unwrap());
+    for _ in 0..64 {
+        assert!(s.step(0, 2, &[], 1, 0, false, false, &mut r).unwrap());
+        if r[0] != 1 {
+            break;
+        }
+    }
+    assert_eq!(r[0], 5);
+    assert!(s.edges(0, &mut dst).unwrap());
+    assert_eq!(dst, [0, 0]);
+    assert_eq!(s.need(0, 0, 1).unwrap(), 2);
+    s.destroy(0).unwrap();
+    // A baseline reads only its start. One at the end line panics in Rust
+    // with nothing changed.
+    collecting(&mut s);
+    let mut baseline = [0; 13];
+    baseline[0] = 1;
+    baseline[2] = 5;
+    assert!(s.contribute(0, 0, u64::MAX, &baseline).unwrap());
+    assert!(s.contribute(0, 1, 0, &baseline).unwrap());
+    assert!(!s.contribute(0, 2, 3, &baseline).unwrap());
+    assert_eq!(s.need(0, 0, 1).unwrap(), 2);
+    assert!(s.contribute(0, 1, 1, &item).unwrap());
+    s.destroy(0).unwrap();
+    // A checked stop names only its own step: a refused line after it is a
+    // refusal, not a stop.
+    s.create(0).unwrap();
+    assert!(s.check_products(0, true).unwrap());
+    assert!(s.init(0, 0, 2, 0, true, 10, 0, i32::MAX, false, 0).unwrap());
+    let t = [0, 7, 0, 0, 0, 7, 0, 0, 7, 1, 7, 0, 0, 0];
+    assert!(s.step(0, 0, &t, 2, i64::MAX, false, false, &mut r).unwrap());
+    assert!(s.step(0, 0, &t, 2, 1, false, false, &mut r).unwrap());
+    assert_eq!((r[0], r[5]), (4, 2));
+    assert!(s.step(0, 0, &[], 1, 0, false, true, &mut r).unwrap());
+    assert_eq!((r[0], r[1], r[5]), (0, 0, 0));
+    assert_eq!(request(&mut s), 1);
+    s.destroy(0).unwrap();
 }
 
 // Each of the six readable track words lands in its own field. Distinct

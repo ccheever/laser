@@ -31,7 +31,6 @@ flex.lsrk	34	x<0	x<1	Same as the <= case above: x equal to zero gives a zero pro
 flex.lsrk	52	lu_wide(0)	lu_wide(1)	gd_sz_fraction raises the denominator to ONE_FR either way.
 flex.lsrk	100	lu_wide(0)	lu_wide(1)	gd_sz_fraction raises the denominator to ONE_FR either way.
 groups.lsrk	44	full: 0, flex: 0, unfixed: 0, fixed: 0	1 in any one field	These prefix fields are only compared between two endpoints or subtracted (groups.lsrk 22, 28, 120, 122, 124). A common offset in the first slot cancels.
-groups.lsrk	54	s.covered+input.delta	s.covered-input.delta	covered is only compared with zero. The negated sum is zero exactly when the sum is.
 groups.lsrk	68	p.intrinsic+1	p.intrinsic+2	The intrinsic prefix is compared between endpoints and with zero. Doubling every step preserves both.
 groups.lsrk	69	p.full+1	p.full+2	The full prefix is only compared between endpoints.
 groups.lsrk	71	p.flex+1	p.flex+2	The flex prefix is only compared between endpoints.

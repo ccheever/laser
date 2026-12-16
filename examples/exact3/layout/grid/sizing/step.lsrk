@@ -56,12 +56,11 @@ fn gd_axis_sizing_step(edit s: GdSzState, edit tracks: Arena[GdTrack], edit slot
 	var ok=true
 	let phase=s.phase
 	if phase==GD_SZ_COLLECT:
-		// Rust counts items in usize. The payload carries the low 32 bits;
-		// the owner reports the whole index from s.collected.
+		// Rust counts items in usize. The index is s.collected-1, whole;
+		// the 32-bit payload carries nothing.
 		if s.collected<item_count:
-			let i=s.collected
-			s.collected=i+1
-			return gd_sz_progress(tag: 2, payload: as_u32(i&4294967295))
+			s.collected=s.collected+1
+			return gd_sz_progress(tag: 2, payload: 0)
 		s.phase=GD_SZ_BASELINES
 	if phase==GD_SZ_BASELINES: ok=gd_sz_baseline(edit s:, edit slots:, edit items:, edit baselines:, edit flexes:)
 	if phase==GD_SZ_BEGIN: ok=gd_sz_begin(edit s:, slots:)

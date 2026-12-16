@@ -920,7 +920,8 @@ pub fn test_gd_sz_trapped() -> bool:
 	let grown=tracks[1]
 	return not s.trapped and grown.base==11
 
-// Rust counts collected items in usize; the payload carries the low 32 bits.
+// Rust counts collected items in usize; the index is s.collected-1 and the
+// payload carries nothing.
 pub fn test_gd_sz_wide_collect() -> bool:
 	facets no_gc, fuel
 	var tracks: Arena[GdTrack]=arena_new(0)
@@ -936,9 +937,9 @@ pub fn test_gd_sz_wide_collect() -> bool:
 	s.collected=4294967297
 	let input=GdSzInput(track: gd_track_collapsed(), cyclic: false, delta: 0, refused: false, refusal: 0)
 	let p=gd_axis_sizing_step(edit s:, edit tracks:, edit slots:, edit items:, edit baselines:, edit flexes:, edit candidates:, edit plans:, edit dirty:, item_count: 4294967299, input:)
-	if p.tag!=2 or p.payload!=1 or s.collected!=4294967298: return false
+	if p.tag!=2 or p.payload!=0 or s.collected!=4294967298: return false
 	let q=gd_axis_sizing_step(edit s:, edit tracks:, edit slots:, edit items:, edit baselines:, edit flexes:, edit candidates:, edit plans:, edit dirty:, item_count: 4294967299, input:)
-	if q.tag!=2 or q.payload!=2: return false
+	if q.tag!=2 or q.payload!=0 or s.collected!=4294967299: return false
 	let r=gd_axis_sizing_step(edit s:, edit tracks:, edit slots:, edit items:, edit baselines:, edit flexes:, edit candidates:, edit plans:, edit dirty:, item_count: 4294967299, input:)
 	return r.tag!=2 and s.phase!=GD_SZ_COLLECT
 

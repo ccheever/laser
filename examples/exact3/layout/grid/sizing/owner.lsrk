@@ -114,20 +114,19 @@ owner GdSizing:
 		if failed or states.len==0 or data.len<13: return false
 		var s=states[0]
 		if s.phase!=GD_SZ_COLLECT: return false
+		let c=GdContribution(has_baseline: as_u8(data[0]), last: as_u8(data[1]), baseline_min: as_i32(data[2]), baseline_max: as_i32(data[3]), specified_size: as_u8(data[4]), cap_automatic_minimum: as_u8(data[5]), minimum: as_i32(data[6]), authored_minimum: as_i32(data[7]), explicit_minimum: as_i32(data[8]), min_content: as_i32(data[9]), max_content: as_i32(data[10]), has_fixed_max: as_u8(data[11]), fixed_max: as_i32(data[12]))
 		let axis=s.axis
 		// Rust reads only the start of a baseline span and panics past its
 		// baseline table. Any other span panics past its prefix table. Rust
 		// changes nothing before either panic, so the session stays usable.
 		// A reversed span is refused the same way; Rust files it and panics
-		// later.
-		if data[0]!=0:
+		// later. The kernel keeps only the start of a baseline span, so a baseline
+		// end is passed in its low 32 bits.
+		if c.has_baseline!=0:
 			if first>=as_u64(axis.count): return false
 		else:
 			if end>=as_u64(slots.len) or first>end: return false
-		let c=GdContribution(has_baseline: as_u8(data[0]), last: as_u8(data[1]), baseline_min: as_i32(data[2]), baseline_max: as_i32(data[3]), specified_size: as_u8(data[4]), cap_automatic_minimum: as_u8(data[5]), minimum: as_i32(data[6]), authored_minimum: as_i32(data[7]), explicit_minimum: as_i32(data[8]), min_content: as_i32(data[9]), max_content: as_i32(data[10]), has_fixed_max: as_u8(data[11]), fixed_max: as_i32(data[12]))
-		var last=end
-		if data[0]!=0: last=first
-		let ok=gd_axis_sizing_contribution(edit s:, edit slots:, edit items:, edit baselines:, edit flexes:, span: GdRange(start: as_u32(first), end: as_u32(last)), contribution: c)
+		let ok=gd_axis_sizing_contribution(edit s:, edit slots:, edit items:, edit baselines:, edit flexes:, span: GdRange(start: as_u32(first), end: as_u32(end&4294967295)), contribution: c)
 		states[0]=s
 		if not ok: failed=true
 		return ok
