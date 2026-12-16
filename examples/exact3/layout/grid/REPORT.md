@@ -124,8 +124,8 @@ The [combined capture](evidence.json) comes from a clean archive of
 2c51b72a2c. The full suite and its audit took 31 minutes 58 seconds,
 including the delay starting tools. The 20-minute build budget applies
 to the two production compiles above. Two workers ran all 11 group
-scripts, then the lead
-checked the shared interfaces, named lines and integrated solver.
+scripts, then the lead checked the shared interfaces, named lines
+and integrated solver.
 All 65 grid tests and 192 enabled block tests passed. The combined
 run included the same two production build commands and source as the
 isolated build. Subsequent changes separated host bindings from
@@ -147,6 +147,14 @@ passed, then `npm run check` reported ETIMEDOUT in the caps tests,
 issues and references and exited 1 at 60.07 seconds. The standalone
 reference check passed for 337 documents, 2,371 references and 66,380
 files, with zero errors or unchecked entries.
+
+The clean clone at 82479d1b50 reproduced the compile-only capture
+in 15 seconds. The audit and three build tests passed there. After
+the combined suite finished, `npm run check` passed seven budget
+categories, all 22 validation tests and issue formatting, then hit
+`LLP references and metadata: spawnSync python3 ETIMEDOUT` and exited
+1 at 60.02 seconds. The separate reference scan passed again with
+the same counts in 70 seconds.
 
 The earlier combined check ran from a clean archive of
 c22aa7543e with Laser 3214567e, Lean and rustc 1.100.1. The
@@ -324,8 +332,9 @@ on 4,096 trees including 459 refusals.
   The [handoff results](oracle/handoffs.json) include the test name
   and output hash.
 * All 30 shared records and 198 fields passed in both directions on
-  optimized native, sanitizer, Pilot and Wasm. The core library without the seven owners
-  had 3,970 Lean approvals and 2,140 sites retaining runtime checks.
+  optimized native, sanitizer, Pilot and Wasm. The core library
+  without the seven owners had 3,970 Lean approvals and 2,140 sites
+  retaining runtime checks.
   The complete build passed with a missing Rust source directory.
   Geometry, placement and frame passed that check separately in
   earlier runs.
