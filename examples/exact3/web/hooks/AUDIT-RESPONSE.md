@@ -91,3 +91,12 @@ The original 13 hook tests, root submit and the publication exchange
 passed through the adapter. Both sides accepted 342 of 344 original
 publications and matched all 927 files. The new probes supplement the
 original tests without editing their sources or changing a byte limit.
+
+## Final comparison
+
+[observed] All phases ran on compiler 3214567e. The fresh stock
+comparison passed. All 88 web targets agreed, with 1,038 passes,
+46 failures and 250 ignored cases per build. Both dependent runs
+had 85 passes, six failures and 21 ignored cases. Rung 3 remains
+blocked. See `evidence.json` for the failure names, return codes,
+commands, traces, generated counts and linked object digests.

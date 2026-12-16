@@ -491,3 +491,15 @@ four additional pages. The unmodified retained_source still panics
 at form.rs:205. Real Chromium observations remain unavailable with
 the offline host. The 9,664-byte script fails the 8,909-byte bound
 in both builds.
+
+### Final gate on Update 7
+
+[observed] All 88 web targets agreed by name and counts. Both builds
+had 1,038 passes, 46 failures and 250 ignored tests. The 48 panic
+diagnostics on each side include one more offline std_site diagnostic
+than the historical retry. All six dependent failures and assertions
+matched, with 85 passes and 21 ignored tests. The adapter recorded
+92,173 assigned calls and 1,892,462 full-suite calls. Both archive
+objects matched the linked rlib. The stock comparison passed and rung 3
+remains blocked. The aggregate npm check exceeded 60 seconds on both
+attempts. All four components passed when run independently.
