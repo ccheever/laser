@@ -16,6 +16,13 @@ pub fn sample(wide: bool) -> (u128, u64, usize) {
     boxes.refit(0,&rows,bound);
     let mut spans = vec![(0,CHUNK)];
     boxes.filter(&mut spans, &planes);
+    assert!(spans.iter().copied().eq((0..CHUNK).step_by(2).map(|i| (i,i+1))));
+    for at in 0..CHUNK {
+        spans.clear();
+        spans.push((at,at+1));
+        boxes.filter(&mut spans, &planes);
+        assert!(spans.iter().copied().eq((at%2==0).then_some((at,at+1))));
+    }
     let mut sum = 0u64;
     let start = Instant::now();
     for i in 0..(if wide {64} else {2048}) {

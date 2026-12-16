@@ -1,0 +1,7 @@
+file	line	was	became	result	reason
+spatial/observer.lsrk	63	<	<=	SURVIVED	When start equals a the only additional operation assigns a to its current value.
+spatial/geometry.lsrk	88	!=	==	SURVIVED	Changing either exclusive-or to equality complements the parity bit for every scale. Its only use compares the two complemented endpoint bits for inequality, which gives the same reflection change.
+spatial/planes.lsrk	53	>=	>	SURVIVED	Only zero coefficients select a different corner. Multiplying by either finite coordinate gives zero. The sign of zero cannot affect the strict rejection test.
+spatial/planes.lsrk	56	>	>=	SURVIVED	The replacement chooses the other equal absolute magnitude. Both magnitudes are nonnegative with a cleared sign bit.
+spatial/cell.lsrk	112	false	true	SURVIVED	The switch changes only the sign of tied zero coordinates of this intermediate union. Absolute magnitudes discard the sign and final padding of at least 0.0001 removes it before any fitted coordinate is returned. Cell limits were stored before this union.
+spatial/cell.lsrk	113	false	true	SURVIVED	The second union has the same property. Only tied zero signs can differ, rc_peak takes the absolute value, and each coordinate is expanded by a strictly positive pad before it is returned.

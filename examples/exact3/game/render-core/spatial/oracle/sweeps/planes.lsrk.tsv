@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+planes.lsrk	6	1	!=	==	refused	3	return m!=0 and m<0x00800000
+planes.lsrk	6	1	and	or	refused	2	return m!=0 and m<0x00800000
+planes.lsrk	13	1	m.len<16 or dst.len<54	true	refused	3	if m.len<16 or dst.len<54: return false
+planes.lsrk	13	1	<	<=	refused	3	if m.len<16 or dst.len<54: return false
+planes.lsrk	13	1	false	true	refused	3	if m.len<16 or dst.len<54: return false
+planes.lsrk	13	1	or	and	refused	5	if m.len<16 or dst.len<54: return false
+planes.lsrk	13	1	m.len<16 or dst.len<54	false	refused	3	if m.len<16 or dst.len<54: return false
+planes.lsrk	14	1	<	<=	refused	0	for n in 0..<6:
+planes.lsrk	17	1	<	<=	refused	1	for c in 0..<4:
+planes.lsrk	21	1	n!=5	false	refused	5	if n!=5: h=m[4*c+3]
+planes.lsrk	22	1	rc_tiny(u) or rc_tiny(h)	false	refused	2	if rc_tiny(u) or rc_tiny(h): dst[p]=1
+planes.lsrk	22	1	rc_tiny(u) or rc_tiny(h)	true	refused	3	if rc_tiny(u) or rc_tiny(h): dst[p]=1
+planes.lsrk	22	1	or	and	refused	3	if rc_tiny(u) or rc_tiny(h): dst[p]=1
+planes.lsrk	23	1	==	!=	refused	3	if n==1 or n==3 or n==4: v=-v
+planes.lsrk	23	1	n==1 or n==3 or n==4	true	refused	2	if n==1 or n==3 or n==4: v=-v
+planes.lsrk	23	1	or	and	refused	2	if n==1 or n==3 or n==4: v=-v
+planes.lsrk	23	1	or	and	refused	5	if n==1 or n==3 or n==4: v=-v
+planes.lsrk	23	1	==	!=	refused	6	if n==1 or n==3 or n==4: v=-v
+planes.lsrk	23	1	==	!=	refused	3	if n==1 or n==3 or n==4: v=-v
+planes.lsrk	27	1	true	false	refused	3	return true
+planes.lsrk	32	1	planes.len<54	true	refused	2	if planes.len<54: return false
+planes.lsrk	32	1	<	<=	refused	3	if planes.len<54: return false
+planes.lsrk	32	1	false	true	refused	6	if planes.len<54: return false
+planes.lsrk	32	1	planes.len<54	false	refused	3	if planes.len<54: return false
+planes.lsrk	43	1	<	<=	refused	1	for n in 0..<6:
+planes.lsrk	45	1	!=	==	refused	2	if planes[p]!=0: continue
+planes.lsrk	45	1	planes[p]!=0	true	refused	3	if planes[p]!=0: continue
+planes.lsrk	45	1	planes[p]!=0	false	refused	3	if planes[p]!=0: continue
+planes.lsrk	48	1	<	<=	refused	1	for c in 0..<4:
+planes.lsrk	53	1	normal>=0.0	false	refused	4	if normal>=0.0: value=y
+planes.lsrk	53	1	normal>=0.0	true	refused	3	if normal>=0.0: value=y
+planes.lsrk	53	1	>=	>	SURVIVED	4	if normal>=0.0: value=y
+planes.lsrk	56	1	rc_abs64(y)>scale	true	refused	5	if rc_abs64(y)>scale: scale=rc_abs64(y)
+planes.lsrk	56	1	rc_abs64(y)>scale	false	refused	3	if rc_abs64(y)>scale: scale=rc_abs64(y)
+planes.lsrk	56	1	>	>=	SURVIVED	2	if rc_abs64(y)>scale: scale=rc_abs64(y)
+planes.lsrk	59	1	<	<=	refused	3	if mag<f32_to_f64(f32_from_bits(0x7f7fffff)) and best< -error: return true
+planes.lsrk	59	1	mag<f32_to_f64(f32_from_bits(0x7f7fffff)) and best< -error	true	refused	2	if mag<f32_to_f64(f32_from_bits(0x7f7fffff)) and best< -error: return true
+planes.lsrk	59	1	and	or	refused	2	if mag<f32_to_f64(f32_from_bits(0x7f7fffff)) and best< -error: return true
+planes.lsrk	59	1	true	false	refused	3	if mag<f32_to_f64(f32_from_bits(0x7f7fffff)) and best< -error: return true
+planes.lsrk	59	1	mag<f32_to_f64(f32_from_bits(0x7f7fffff)) and best< -error	false	refused	3	if mag<f32_to_f64(f32_from_bits(0x7f7fffff)) and best< -error: return true
