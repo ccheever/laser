@@ -113,6 +113,45 @@ macro_rules! generate {
 generate!(original, stock, time_stock);
 generate!(port, adapter, time_adapter);
 
+macro_rules! spelling {
+    ($m:ident) => {{
+        use $m::{InputWatch, SourceTarget::*};
+        let temp = tempfile::tempdir().unwrap();
+        let app = temp.path().canonicalize().unwrap();
+        let name = app.join(".input");
+        let slash = app.join(".input/");
+        let dot = app.join(".input/.");
+        change(&name, 1);
+        let mut w = InputWatch::new(&app);
+        let mut trace = Vec::new();
+        // A regular file is absent through a trailing directory component.
+        for (i, (platform, paths, complete)) in [
+            (Macos, vec![slash.clone()], true),
+            (Macos, vec![name.clone()], false),
+            (Web, vec![name.clone()], true),
+            (Web, vec![dot.clone(), name.clone()], true),
+            (Macos, vec![], true),
+            (Web, vec![name.clone(), dot.clone()], true),
+            (Macos, vec![slash.clone()], true),
+            (Web, vec![], true),
+            (Macos, vec![], true),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            w.observe(platform, paths, complete);
+            change(&name, 2 + i);
+            let mut count = 0;
+            w.rebuild(false, |_| {
+                count += 1;
+                assert!(count <= 2)
+            });
+            trace.push(count);
+        }
+        trace
+    }};
+}
+
 fn main() {
     if let Some(arm) = std::env::args().nth(1) {
         if arm == "k" {
@@ -122,6 +161,7 @@ fn main() {
         }
         return;
     }
+    assert_eq!(spelling!(original), spelling!(port));
     original::embedded();
     port::embedded();
     let mut seed = 6781u32;

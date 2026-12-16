@@ -27,20 +27,24 @@ impl Default for Loan {
     }
 }
 impl Loan {
-    fn put(&mut self, target: u32, path: &[u8], meta: &[u64]) {
+    fn put(&mut self, target: u32, path: &[u8], raw: &[u8], meta: &[u64]) {
         loop {
-            match k::xcli_watch_put(target, path, meta, &mut self.words, &mut self.names).unwrap() {
+            match k::xcli_watch_record(target, path, raw, meta, &mut self.words, &mut self.names)
+                .unwrap()
+            {
                 -1 => self.words.resize(self.words.len() * 2 + 8, 0),
-                -2 => self.names.resize(self.names.len() * 2 + path.len(), 0),
+                -2 => self
+                    .names
+                    .resize(self.names.len() * 2 + path.len() + raw.len() + 4, 0),
                 n if n >= 0 => break,
                 _ => unreachable!(),
             }
         }
     }
     fn probe(&mut self, i: u32, update: bool) -> bool {
-        let p = 2 + 8 * i as usize;
-        let a = self.words[p] as usize;
-        let bytes = &self.names[a..a + self.words[p + 1] as usize];
+        let span = k::xcli_watch_spelling(i, &self.words, &self.names).unwrap();
+        let a = span as u32 as usize;
+        let bytes = &self.names[a..a + (span >> 32) as usize];
         #[cfg(unix)]
         let path = Path::new(std::ffi::OsStr::from_bytes(bytes));
         #[cfg(not(unix))]
@@ -131,7 +135,8 @@ impl InputWatch {
             )
             .unwrap()
             {
-                self.edges.put(target, &bytes, &[]);
+                self.edges
+                    .put(target, &bytes, path.as_os_str().as_encoded_bytes(), &[]);
             }
         }
         let mut fresh = Loan {
@@ -211,7 +216,7 @@ impl InputWatch {
                     kind = meta[0] as u32;
                     dir = e.path();
                 }
-                7 => files.put(0, &key(&dir), &meta),
+                7 => files.put(0, &key(&dir), dir.as_os_str().as_encoded_bytes(), &meta),
                 8 => {
                     opened.pop().unwrap();
                 }
@@ -233,9 +238,12 @@ impl InputWatch {
                     self.native = Loan::default();
                 }
                 15 => match mac.next() {
-                    Some(path) => self
-                        .native
-                        .put(0, &key(&path), &facts(fs::metadata(path).ok())),
+                    Some(path) => self.native.put(
+                        0,
+                        &key(&path),
+                        path.as_os_str().as_encoded_bytes(),
+                        &facts(fs::metadata(&path).ok()),
+                    ),
                     None => ok = false,
                 },
                 16 => std::mem::swap(&mut self.files, &mut files),

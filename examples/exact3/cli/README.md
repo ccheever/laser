@@ -51,7 +51,16 @@ scaffolding and receive no port credit.
 
 The [dev interface](dev/README.md) lists the owners of the terminal,
 watch, preview server, command and device selection state. Run python3 -B oracle/coverage.py to
-refresh the ledger from group sheets after a merge.
+refresh the ledger from group sheets after a merge. This also uses
+the joined test outcomes recorded in evidence.json. Group-only runs
+cannot confirm cases that exercise more than one handler.
+
+Run ./check.sh join for the shared declarations and both target
+builds. [Current target evidence](joined-targets.json) contains the
+source list, commands and verification counts. The separate
+joined.json stores the last full group sweep at its own compiler pin.
+Run ./check.sh k for the group replays and ./check.sh all for the
+complete differential run and unmodified Cargo suites.
 
 ## Implemented sections
 
@@ -149,7 +158,7 @@ Rust in its adapter subdirectory, including probes.
 
 | Directory | Harness lines | Adapter lines |
 |---|---:|---:|
-| Root | 1,894 | 319 |
+| Root | 1,898 | 319 |
 | parse | 1,495 | 352 |
 | catalog | 1,508 | 297 |
 | fix | 4,244 | 1,256 |
@@ -158,7 +167,7 @@ Rust in its adapter subdirectory, including probes.
 | process | 1,774 | 733 |
 | launch | 1,329 | 543 |
 | feedback | 6,030 | 2,853 |
-| dev | 4,402 | 2,117 |
+| dev | 4,521 | 2,117 |
 | Shared tests and driver | 1,190 | 0 |
 
 The module

@@ -141,3 +141,29 @@ fn xdw_ordered() -> bool:
 	if xcli_watch_probe(i: 1,update: false,meta: m.as_slice(),edit rows: w.as_mut_slice())!=1: return false
 	m[2]=41
 	return xcli_watch_probe(i: 1,update: false,meta: m.as_slice(),edit rows: w.as_mut_slice())==0
+
+fn xdw_spell(n: u32) -> bool:
+	facets fuel
+	var a: FixedArray[u64,18]=fixed_new()
+	var b: FixedArray[u64,18]=fixed_new()
+	var source: FixedArray[u8,64]=fixed_new()
+	var dest: FixedArray[u8,64]=fixed_new()
+	let key=b"/f"
+	let raw=b"/f/"
+	if n<9:
+		var short_store: FixedArray[u8,8]=fixed_new()
+		let refused=xcli_watch_record(target: 2,key:,raw:,meta: b.as_slice(),edit rows: a.as_mut_slice(),edit names: short_store.as_mut_slice())
+		return refused==-2 and a[0]==0 and a[1]==0
+	let hit=xcli_watch_record(target: 2,key:,raw:,meta: b.as_slice(),edit rows: a.as_mut_slice(),edit names: source.as_mut_slice())
+	if hit!=0: return false
+	if xcli_watch_record(target: 2,key:,raw: b"//f",meta: b.as_slice(),edit rows: a.as_mut_slice(),edit names: source.as_mut_slice())!=0: return false
+	if a[1]!=9: return false
+	if xcli_watch_record(target: 1,key:,raw: b"/f/.",meta: b.as_slice(),edit rows: a.as_mut_slice(),edit names: source.as_mut_slice())!=0: return false
+	if xcli_watch_record(target: 1,key: b"/a",raw: b"/a",meta: b.as_slice(),edit rows: a.as_mut_slice(),edit names: source.as_mut_slice())!=0: return false
+	if not xcli_watch_retire(src: a.as_slice(),data: source.as_slice(),edit rows: b.as_mut_slice(),edit names: dest.as_mut_slice()): return false
+	let web=xcli_watch_spelling(i: 1,rows: b.as_slice(),names: dest.as_slice())
+	if (web>>32)!=4 or not dest.as_slice().eq_at(as_u32(web),b"/f/."): return false
+	if not xcli_observe(target: 1,complete: true,edit rows: b.as_mut_slice()): return false
+	if not xcli_watch_retire(src: b.as_slice(),data: dest.as_slice(),edit rows: a.as_mut_slice(),edit names: source.as_mut_slice()): return false
+	let mac=xcli_watch_spelling(i: 0,rows: a.as_slice(),names: source.as_slice())
+	return a[1]==9 and (mac>>32)==3 and source.as_slice().eq_at(as_u32(mac),raw)

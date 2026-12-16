@@ -1,7 +1,7 @@
 # Development command
 
-The dev group owns cli/src/ops/dev.rs and its submodules. These
-are the planned interfaces. See ../coverage.csv for what has run.
+The dev group owns cli/src/ops/dev.rs and its submodules. The
+following entries are active in the scratch CLI. See ../coverage.csv for what has run.
 
 | Rust interface | K entry | Ownership |
 |---|---|---|
@@ -40,6 +40,12 @@ and holds live handles until K requests close. xcli_watch_put orders
 the name and stamp rows. Each has a web bit, a native bit and an
 independent captured bit. xcli_observe clears one target on complete
 observations. xcli_watch_retire compacts only the remaining union.
+xcli_watch_record retains the first original spelling per target.
+xcli_watch_spelling returns the offset and byte count for a probe.
+The low halves of each row's two key fields name the normalized key.
+Their high halves store optional offsets plus one into the same byte
+loan, with lengths preceding the original bytes. Complete observations
+clear the corresponding spelling and membership together.
 xcli_watch_probe checks the previous stamp before an update.
 A pending frame stays on the caller's stack during a build callback,
 so a nested observe can replace the union without invalidating a loan.

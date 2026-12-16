@@ -2,6 +2,45 @@
 
 The CLI port remains experimental. Shipping Rust remains in place.
 
+## December 15, 23:53 Pacific
+
+The dev suite passed 1,140 tests per backend, 3,310 Wasm calls
+and 193 directed mutations. The subsequent seven ABI probes raised
+the Wasm count to 3,317 on the all-group replay. The 50 nonzero
+laser test exits in dev/evidence.json are expected mutant rejections.
+All 618 runner cases, 1,010 commands, 877 simulator comparisons,
+four Apple provider tests and the other dev host comparisons matched.
+All seven embedded dev tests and six publication tests passed in
+the joined adapter. The new watch benchmark is inconclusive.
+
+The three partial dev files depend on the upstream web compiler and
+asset cache, package graph and native builders. Windows path behavior
+is unverified. See NEEDS.md and dev/research.md. The standalone
+repository checks passed seven budget categories, 22 cap tests, issue
+format and 337 LLP documents with 2,475 references in 74,642 files.
+The original combined timeout remains a failure.
+
+## December 15, 23:44 Pacific
+
+All 249 selected sources joined on the pinned compiler. Neither
+target had a pending group. Native and Wasm each have 11,905
+approved sites and 6,244 residual checks. All 55 shared module
+tests passed per backend across 19 modules. The target results
+are recorded in joined-targets.json. The web publication peer
+passed four tests per backend and four Wasm calls with prepared
+handles supplied by the test. See dev/web-peer.json.
+
+The watch spelling comparison passed nine additional filesystem
+steps plus the previous 247 steps and two embedded tests. All four
+new directed changes were refused. The sweep refused 35 changes,
+then refused all five remaining changes with seven additional ABI
+tests. The expanded Wasm control passed 3,317 calls. The combined
+dev suite, all-group replay and full paired run are in progress.
+
+The local upstream merge at 23:36 was current. npm run check
+exhausted its 60-second budget during the budget scan and reported
+ETIMEDOUT for all four children. Standalone checks are in progress.
+
 ## December 15, 23:36 Pacific
 
 The Apple provider join passed the four additional interactive tests

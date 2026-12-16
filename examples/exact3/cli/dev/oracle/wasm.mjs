@@ -248,4 +248,15 @@ for(const [task,op,last,initial,size,generation,pid,want] of [
 }
 runnerWords(11,1,1,0,0,1,0)
 step(k.laser_xcli_ios(0,11,1,0,91n,view(4,9),base),16)
+// Compare raw path retention and compaction failures across the ABI.
+const probeRows=words(0,Array(10).fill(0))
+const probes=view(1,10)
+num(k.laser_xcli_watch_record(0,put(3,'/f'),put(4,'/f'),words(2,[1,5,4,0,0,0]),probeRows,probes,base),0)
+num(k.laser_xcli_watch_spelling(0,probeRows,probes,base),2*4294967296)
+num(k.laser_xcli_watch_spelling(1,probeRows,probes,base),0)
+flag(k.laser_xcli_watch_retire(probeRows,probes,view(2,9),view(3,12),base),false)
+flag(k.laser_xcli_watch_retire(probeRows,probes,view(2,10),view(3,1),base),false)
+words(0,Array(10).fill(0))
+num(k.laser_xcli_watch_record(1,put(3,'/f'),view(4,0),view(2,0),probeRows,probes,base),0)
+num(k.laser_xcli_watch_spelling(0,probeRows,probes,base),6)
 console.log(calls)
