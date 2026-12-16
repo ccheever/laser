@@ -634,4 +634,6 @@ pub fn test_st_delivery_names() -> bool:
 	if not st_check_name(name: b"school_missing_pose",arity: 3,code: 357): return false
 	let bad=st_resolve(name: b"arrive_slow_radius!",arity: 2)
 	let empty=st_resolve(name: b"",arity: 0)
+	let other=st_resolve(name: b"school_missing_posE",arity: 3)
+	if other.code!=0: return false
 	return bad.code==0 and empty.code==0
