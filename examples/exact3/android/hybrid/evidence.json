@@ -65,11 +65,15 @@
     "effects/transport.lsrk",
     "effects/deadlines.lsrk",
     "effects/local_calls.lsrk",
+    "shared/shaper_api.lsrk",
+    "shared/faces_api.lsrk",
+    "shared/paragraph_api.lsrk",
     "text/vendor/base/libm/integral.lsrk",
     "text/jni_measure.lsrk",
     "text/measure.lsrk",
     "text/cache.lsrk",
     "text/tier2_text.lsrk",
+    "text/boot.lsrk",
     "shared/haptics_api.lsrk",
     "shared/commits_api.lsrk",
     "shared/binding_api.lsrk",
@@ -177,12 +181,12 @@
   ],
   "rung1": {
     "native": {
-      "approved": 3791,
-      "residual": 2936
+      "approved": 3828,
+      "residual": 2939
     },
     "wasm32": {
-      "approved": 3791,
-      "residual": 2936
+      "approved": 3828,
+      "residual": 2939
     }
   },
   "differential": {
@@ -216,7 +220,7 @@
     ]
   },
   "adapter": {
-    "passed": 178,
+    "passed": 179,
     "failed": 0,
     "ignored": 12,
     "bypass_refused": [
@@ -485,21 +489,21 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "text/evidence.json",
-        "input_sha256": "0352753e170a8610918cab0a487e32517cca099b1a14163089d87c214fe80185",
-        "reused": true,
+        "input_sha256": "6f53327ce01d847fb04c5aebc82b4c80a56e8c43f9b09f3f9595c614763ce4e9",
+        "reused": false,
         "rung1": {
           "native": {
-            "approved": 204,
-            "residual": 211
+            "approved": 241,
+            "residual": 214
           },
           "wasm32": {
-            "approved": 204,
-            "residual": 211
+            "approved": 241,
+            "residual": 214
           }
         },
-        "bypasses": 9,
-        "vectors": 277,
-        "wasm": 277,
+        "bypasses": 41,
+        "vectors": 286,
+        "wasm": 286,
         "native": {
           "fixed": [
             1000000,
@@ -510,13 +514,13 @@
             1000000
           ]
         },
-        "faults": 8
+        "faults": 20
       },
       "motion": {
         "command": "./check.sh",
         "exit": 0,
         "evidence": "motion/evidence.json",
-        "input_sha256": "c70e345381c8cbbdca04ef6cb6ecc9b8b2c2d425f5d14efbee8f5ede80a986cc",
+        "input_sha256": "5d2f6139fd11f730f7d2f5397929fb087933337cdf6e9a6286fb653305349aed",
         "reused": false,
         "rung1": {
           "native": {

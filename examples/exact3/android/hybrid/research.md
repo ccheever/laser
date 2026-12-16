@@ -1800,3 +1800,18 @@ boundary still carries engine handles and borrows supplied plan and
 scene rows. The core-link hello-plan check only tests compilation and
 serialization. The last Tier-2 integration case reads Kotlin and JNI
 source. Both integration files therefore stay at rung zero.
+
+## Combined results with Tier-2 text
+
+The combined run at a936f5724a finished with the compiler checksum
+unchanged. Text, motion, the parent and all 36 shared modules ran
+again. Eleven other group results matched their standalone inputs.
+The joined native and Wasm programs each approved 3,828 sites with
+2,939 checks retained. No group lost approvals. All 31 record cases
+and four sum cases passed. The joined adapter passed 179 tests,
+including the new reentry case, with 12 ignored. The alternate tab
+suite passed 12 with one ignored. The 14 groups recorded 167 three-arm
+tests, 6,898 Wasm vectors, 34 million native cases, 251 rejected
+directed changes, 283 rejected bypasses and 2,401 of 2,434 mechanical
+edits rejected. The separate shared suite passed 117 tests and
+36 million cases. This run preceded the native-view storage change.

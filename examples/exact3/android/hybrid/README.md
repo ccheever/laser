@@ -10,15 +10,15 @@ files by Rust path.
 ## Verified scope
 
 All 14 groups passed the combined check on compiler `3214567e49`.
-Of 74 files, 36 reached rung 2. These include ten complete source
-files, 20 partial source files and six replayed test files. The
+Of 74 files, 36 reached rung 2. These include twelve complete source
+files, 18 partial source files and six replayed test files. The
 remaining two platform bridges and 36 test files are at rung 0.
-The [results by group](research.md#combined-results-with-motion)
+The [results by group](research.md#combined-results-with-tier-2-text)
 separate the portable comparisons from the Rust adapter tests.
 
 The complete sources cover fields, clipboard, navigation entries,
-JNI measurement, gestures, layout motion, symbols, video, vectors and
-dialogs.
+measurement, JNI measurement, Tier-2 text, gestures, layout motion,
+symbols, video, vectors and dialogs.
 The session, engine, snapshot and platform owners still supply parts
 of the other paths.
 There is no Cargo dependent to exercise this package at rung 3.
@@ -31,7 +31,8 @@ and the union index for video, vectors and transforms. The dialog
 controller also uses the node bank, frame store, ordered stack, row
 directory and invoker queue. Motion also uses the
 node bank, frame controller, registration controller, commit store
-and haptic queue. Eleven of the 41 shared interfaces have an
+and haptic queue. Text uses paragraph callbacks, the face cursor
+and shaper operations. Fourteen of the 41 shared interfaces have an
 integrated consumer. The [shared index](shared/README.md) lists
 the import for each operation.
 
