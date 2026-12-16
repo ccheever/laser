@@ -26,9 +26,12 @@ fn at_origin_map_names(data, pattern: Slice[u8], edit rows: Arena[AtSpan]) -> u3
 	var size: u32=0
 	while p<data.len:
 		var first=p
-		while p<data.len and data[p]!=10: p+=1
 		var end=p
-		if p<data.len: p+=1
+		while p<data.len:
+			let c=data[p]
+			p+=1
+			if c==10: break
+			end=p
 		let line=data.tail(first).take(end-first)
 		if pattern.len==0:
 			if at_origin_prefix(text: line, prefix: b"# Sections:"): break
@@ -59,6 +62,10 @@ fn at_origin_print_map(data: Slice[u8], rows: Arena[AtSpan], count: u32, pos: u6
 // This oracle receives the ledger provider's live names, not dead symbols.
 pub fn at_origin_unit_map(objects: Slice[u8], symbols: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets fuel
+	return at_origin_unit_checked(objects:, symbols:, credit: 0xffffffff, edit dst:)
+
+fn at_origin_unit_checked(objects, symbols: Slice[u8], credit: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
 	var rows: Arena[AtSpan]=arena_new(0)
 	let size=at_origin_map_names(data: objects, pattern: b"", edit rows:)
 	if size==0xffffffff: return -9223372036854775807
@@ -73,7 +80,8 @@ pub fn at_origin_unit_map(objects: Slice[u8], symbols: Slice[u8], edit dst: Slic
 		n=ks_append(edit dst:, pos: 0, word: b"the account app took its origin from [")
 		n=at_origin_print_map(data: objects, rows:, count: size, pos: n, prior: false, edit dst:)
 	else:
-		let foreign=at_origin_map_names(data: symbols, pattern: b"exact_origin_view_", edit rows:)
+		var foreign=at_origin_map_names(data: symbols, pattern: b"exact_origin_view_", edit rows:)
+		if foreign>credit: foreign=0xffffffff
 		if foreign==0xffffffff: return -9223372036854775807
 		if foreign!=0:
 			n=ks_append(edit dst:, pos: 0, word: b"the account app holds another origin's entries: [")

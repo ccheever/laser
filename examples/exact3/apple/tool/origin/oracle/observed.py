@@ -80,16 +80,17 @@ def replay_support(run,root,tree,work,env,native,src,refresh=False):
     body=src.replace('from "types.lsrk" import ', 'from "types.lsrk" import AtSpan, ',1)
     body+='\n'+'\n'.join(re.sub('^from .*$', '',p.read_text(),flags=re.M) for p in helpers)
     cases=replay(rows,body)
+    n=cases.count('pub fn test_origin_')
     (work/'observed.lsrk').write_text(body+cases)
     args=[env['LASER'],'test','observed.lsrk','--json','--native-timeout-ms','3600000']
     report=json.loads(run(args,settings=native))
-    assert report['ok'] and report['passed']==len(rows) and len(report['entries'])==1
+    assert report['ok'] and report['passed']==n and len(report['entries'])==1
     assert report['entries'][0]['status']=='complete' and not report['entry_errors']
     (work/'observed_wasm.lsrk').write_text(body+cases.replace('pub fn test_origin_','@export_abi\npub fn test_origin_'))
     lean=run([env['LASER'],'build','observed_wasm.lsrk','--release','--lean','--target=wasm32','-o','observed.wasm'])
     shutil.copyfile(root/'oracle/wasm.js',work/'wasm.js')
-    wasm=int(run(['node','wasm.js','observed.wasm',len(rows)]).split()[0])
-    assert wasm==len(rows)
+    wasm=int(run(['node','wasm.js','observed.wasm',n]).split()[0])
+    assert wasm==n
     summary=dict(operations=Counter(r[0] for r in rows),passed=report['passed'],wasm=wasm,lean=proof(lean))
     print(summary,flush=True)
     return summary

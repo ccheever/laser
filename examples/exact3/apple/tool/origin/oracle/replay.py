@@ -1,4 +1,5 @@
 import json,re
+from pathlib import Path
 
 def literal(x):
     if isinstance(x,str):
@@ -38,4 +39,6 @@ def replay(rows,src):
         else:
             lines.append(f'\treturn {call}=={literal(expected)}')
         cases.append('\n'.join(lines))
+    if any(r[0]=='unit_map' for r in rows):
+        cases.append(Path(__file__).with_name('limit.lsrk').read_text())
     return '\n\n'+'\n\n'.join(cases)+'\n'

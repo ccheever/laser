@@ -97,6 +97,10 @@ def main():
     ev['rung1']=proof(run([laser,'build','group.lsrk','--release','--lean','--static-lib','liborigin.a','--emit-abi','abi'],settings=native))
     if 'build' in sys.argv: return
     from observed import replay_support
+    from support_sweep import verify as support_mutations
+    if 'support-mutations' in sys.argv:
+        print(support_mutations(root,work,env,ev['compiler_pin'],src))
+        return
     if 'observe' in sys.argv:
         install()
         replay_support(run,root,tree,work,env,native,src,'refresh' in sys.argv)
@@ -148,6 +152,7 @@ def main():
     ev['generated']=stress(run,root,tree,work)
     ev['mutations']=audit_mutations(sweep(root,work,src,cases,ev['compiler_pin'],env,'sweep' in sys.argv))
     ev['observations']=replay_support(run,root,tree,work,env,native,src)
+    ev['support_mutations']=support_mutations(root,work,env,ev['compiler_pin'],src)
     graph=joined()
     ev['rung3']=traces(graph)
     from callers import cases as audit_cases

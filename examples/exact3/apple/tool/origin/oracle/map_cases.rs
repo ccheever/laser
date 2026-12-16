@@ -28,3 +28,19 @@ fn same_bundle_bytes(actual:u64,expected:u64)->Result<()>{
     observe(serde_json::json!(["bundle_equal",[actual,expected],answer.is_ok()]));
     answer
 }
+#[test]
+fn complete_clock_tables() {
+    for open in ["exact_origin_view_open","exact_origin_view_open_wall","exact_origin_view_open_monotonic","exact_origin_view_open_clocked"] {
+        let mut map=format!("# Symbols:\n# Address\tSize\tFile  Name\n0x1000\t0x10\t[  1] _{open}\n0x1010\t0x10\t[  1] _main\n").into_bytes();
+        check_origin_clock(&map,open,false).unwrap();
+        for entry in WAKE {
+            map.extend_from_slice(b"0x1020\t0x10\t[  1] ");
+            map.extend_from_slice(entry);
+            map.push(b'\n');
+        }
+        check_origin_clock(&map,open,true).unwrap();
+        assert!(check_origin_clock(&map,open,false).is_err());
+        map.extend_from_slice(b"0x1030\t0x10\t[  1] _exact_origin_view_open_other\n");
+        assert!(check_origin_clock(&map,open,true).is_err());
+    }
+}

@@ -31,3 +31,14 @@ fn absent_unit(){
         observe(serde_json::json!(["no_account",[std::str::from_utf8(&input).unwrap(),symbols],expected]));
     }
 }
+#[test]
+fn object_without_directory_or_archive_suffix(){
+    for entry in ["[  8] libexact_apple_account_origin.a(one.o)",
+                  "[  9] libexact_not_an_archive.o",
+                  "bad   libexact_orphan.a(one.o)",
+                  "[  1] /dir/libexact_bad.a",
+                  "[  2] libexact_.a(x)"] {
+        let data=format!("# Object files:\n{entry}\n# Sections:\n# Symbols:\n# Address\tSize    \tFile  Name\n0x1000\t0x10\t[  1] _main\n");
+        let _=account_link(data.as_bytes());
+    }
+}
