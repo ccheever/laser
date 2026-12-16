@@ -3978,3 +3978,34 @@ through all borrows. Each compressed section still goes through
 the existing block decoder. Keep the header parser, content
 section restrictions and capability name checks with Saves.
 See EXPORTS.md for exact prefix and body failure positions.
+
+## Results from the 05:25 UTC combined check
+
+### Events
+
+The run at 4fbbad378b now passes Events. The receipt reports
+2,823 admissions, 3,199 tests, 38 focused mutations and 48
+bypass checks. This supersedes the earlier missing primary-row
+fixture report for this snapshot.
+
+### Motion
+
+At 4fbbad378b the first failure moved to the vendored functions.
+
+    vendor/math/shader_fns.lsrk ../../math/shader_fns.lsrk differ: byte 565, line 19
+
+I checked every vendored Math K file again at 7b48f1d647.
+Refresh both shader_fns.lsrk and shaders/expand.lsrk from
+game/math. The expander still differs at byte 1468, line 46.
+The new min and max equality paths use GM_RIGHT_TIE. Keep the
+current Math tie selection in the standalone join and the
+signed-zero checks on both targets. Refresh affected sweep
+receipts and group evidence with this pair of sources.
+
+### Delivery and Schema
+
+The 06:41 UTC snapshot at 9d0213d155 reproduced the registered
+sweep failure at delivery/oracle/evidence.py line 129 and the
+wire assertion at schema/oracle/audit.py line 101. The fixes
+under Registered Delivery sweep and Schema fixture above still
+apply. Both failures precede their final group receipts.
