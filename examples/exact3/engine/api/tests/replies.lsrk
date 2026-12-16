@@ -117,3 +117,11 @@ pub fn test_ea_locked_mint() -> bool:
 	counter.value=0xffffffffffffffff
 	let failed=ea_mint_locked(edit counter:, k0: 0, k1: 0)
 	return counter.value==0xffffffffffffffff and failed.stamp==0 and failed.generation==0
+
+pub fn test_ea_issue_identity_bounds() -> bool:
+	facets no_gc
+	var words: FixedArray[u64,7]=fixed_new()
+	if ea_issue_words(session: 1, generation: 2, stamp: 0, ticket: 4, owner: 5, kind: EA_ONE_SHOT, recovery: 0, edit dst: words.as_mut_slice()): return false
+	if ea_issue_words(session: 1, generation: 2, stamp: 3, ticket: 4, owner: 5, kind: EA_ONE_SHOT, recovery: 0, edit dst: words.as_mut_slice().tail_mut(1)): return false
+	if words[0]!=0 or words[1]!=0: return false
+	return ea_issue_words(session: 1, generation: 2, stamp: 3, ticket: 4, owner: 5, kind: EA_ONE_SHOT, recovery: 0, edit dst: words.as_mut_slice())
