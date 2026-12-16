@@ -91,7 +91,7 @@ fn measure(cx: &crate::cx::LowerCx, key: &str) -> Option<(exact_forma::Kind, Vec
     crate::scale::values(cx, key).map(|v| (exact_forma::Kind::Length, v))
 }
 
-fn font_file(file: &File) -> Vec<(&contract_syntax::FontDecl, Span)> {
+fn font_file(file: &File) -> Vec<(&contract_syntax::FontDecl, Span, String)> {
     use crate::asset_document::{Document, NONE};
     let mut d = Document::default();
     let mut rows = vec![];
@@ -124,7 +124,16 @@ fn font_file(file: &File) -> Vec<(&contract_syntax::FontDecl, Span)> {
     .unwrap();
     sites[..n as usize * 2]
         .chunks_exact(2)
-        .map(|r| (owners[r[0] as usize].unwrap(), d.site(r[0], r[1])))
+        .enumerate()
+        .map(|(i, r)| {
+            let start = ends[..i].last().copied().unwrap_or(0) as usize;
+            let name = std::str::from_utf8(&names[start..ends[i] as usize]).unwrap();
+            (
+                owners[r[0] as usize].unwrap(),
+                d.site(r[0], r[1]),
+                name.to_owned(),
+            )
+        })
         .collect()
 }
 fn failure(
@@ -242,17 +251,23 @@ fn walk(e: &Expr, leaves: bool) -> Vec<(&Expr, u8)> {
 fn projection(e: &Expr) -> Vec<u8> {
     walk(e, false).into_iter().map(|(_, op)| op).collect()
 }
-fn arms(e: &mut Expr) -> Vec<&mut Expr> {
+// Apply K's prefix instructions to disjoint Rust borrows. Only the
+// selected strings and foldable templates may be published as targets.
+fn targets_mut<'e>(e: &'e mut Expr, program: &[u8]) -> Vec<&'e mut Expr> {
     let mut stack = vec![e];
     let mut result = vec![];
-    while let Some(x) = stack.pop() {
-        match x {
-            Expr::Ternary(_, a, b, _) => stack.extend([&mut **b, &mut **a]),
-            Expr::Match { some, none, .. } => stack.extend([&mut **none, &mut **some]),
-            Expr::Let { body, .. } => stack.push(body),
-            _ => result.push(x),
+    for &op in program {
+        let x = stack.pop().expect("missing requested family arm");
+        match (op, x) {
+            (1, Expr::Ternary(_, a, b, _)) => stack.extend([&mut **b, &mut **a]),
+            (2, Expr::Match { some, none, .. }) => stack.extend([&mut **none, &mut **some]),
+            (3, Expr::Let { body, .. }) => stack.push(body),
+            (0, x @ Expr::Str(..)) | (4, x @ Expr::Template(..)) => result.push(x),
+            (5, _) => {}
+            _ => unreachable!("family program mismatched the loan"),
         }
     }
+    assert!(stack.is_empty());
     result
 }
 fn fold(x: &mut Expr) {
@@ -301,9 +316,9 @@ impl Lowerer<'_> {
                 fonts[0].1,
             )
         })?;
-        for (f, span) in fonts {
-            if self.entry(&f.name, false).0.is_some() {
-                return Err(failure(3, &f.name, "", "", &[0; 3], span));
+        for (f, span, family_name) in fonts {
+            if self.entry(&family_name, false).0.is_some() {
+                return Err(failure(3, &family_name, "", "", &[0; 3], span));
             }
             let mut authored = vec![];
             let mut rows = vec![];
@@ -316,7 +331,8 @@ impl Lowerer<'_> {
                 let props = [lo, hi, u32::from(face.italic)];
                 authored.extend(props);
                 let source = &face.source;
-                let fail = |code, msg: &str| failure(code, &f.name, source, msg, &props, face.span);
+                let fail =
+                    |code, msg: &str| failure(code, &family_name, source, msg, &props, face.span);
                 let start = u32::try_from(text.len()).expect("asset offset exceeds u32");
                 text.push_str(source);
                 let mut row = [
@@ -393,13 +409,13 @@ impl Lowerer<'_> {
                 })
                 .collect();
             assert_eq!(faces.len(), count as usize);
-            let family = self.b.font_family(&f.name, &faces);
+            let family = self.b.font_family(&family_name, &faces);
             let stack = self
                 .b
                 .font_stack(&[(StackMemberKind::Family, Some(family))]);
-            self.font_stacks.insert(f.name.clone(), stack);
+            self.font_stacks.insert(family_name.clone(), stack);
             self.declared_fonts.insert(
-                f.name.clone(),
+                family_name.clone(),
                 DeclaredFont {
                     stack,
                     faces: faces.iter().map(|f| (f.weight[1], f.italic)).collect(),
@@ -421,7 +437,8 @@ impl Lowerer<'_> {
         let mut value = e.clone();
         let mut candidates = vec![];
         let mut spans = vec![];
-        for x in arms(&mut value) {
+        let program = projection(e);
+        for x in targets_mut(&mut value, &program) {
             fold(x);
             if let Expr::Str(name, span) = x {
                 for member in members(name, *span, false)? {
@@ -436,7 +453,7 @@ impl Lowerer<'_> {
             .unwrap();
         let bundled = spans.get(index as usize).copied();
         let mut dst = vec![0; 256];
-        match k::cl_family_stacks(&projection(e), bundled.is_some(), &mut dst).unwrap() {
+        match k::cl_family_stacks(&program, bundled.is_some(), &mut dst).unwrap() {
             0 => {}
             1 => self.replace_family(&mut value)?,
             n => {
@@ -461,11 +478,12 @@ impl Lowerer<'_> {
     pub(super) fn replace_family(&mut self, e: &mut Expr) -> Result<(), LowerError> {
         // Rust's replace_arms is unreachable for a dynamic arm. Ask K
         // before mutating the expression, including folded templates.
+        let program = projection(e);
         assert!(
-            k::cl_literal_arms(&projection(e), false).unwrap(),
+            k::cl_literal_arms(&program, false).unwrap(),
             "family_arms admitted only these"
         );
-        for x in arms(e) {
+        for x in targets_mut(e, &program) {
             let Expr::Str(name, span) = x else { continue };
             let (cached, key) = self.entry(name, true);
             let mut ids = vec![];
