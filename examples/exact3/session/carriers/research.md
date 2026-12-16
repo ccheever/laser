@@ -199,3 +199,15 @@ In oracle/pipe-factory.txt the unchanged five-second repeated-answer
 guard failed on both isolated runs. Each passed seven other tests.
 The direct comparison includes a process input test together with the
 seven tests in carried_tests.rs. These executions use projected payloads.
+
+With 3214567e the factory sweep rejected 43 of all 44 mutations
+without timeouts. See oracle/km/factory-3214567e.tsv. Reproduce with
+SES_STARTUP set to the absolute path of ../types.lsrk and
+`kmutate factory.lsrk --root . --run 'python3 oracle/mutate.py' --max 100`.
+At line 13 a built request can fall through to the general constructor.
+Its application has already been recorded and its operation handle
+is zero, so all seven request fields agree. See mutation-survivors.tsv.
+The initial sweep crossed a live compiler replacement and is retained
+as diagnostic output only. The other implementation files are unchanged.
+The lead's combined.assemble produced the same module as the group
+build after stripping blank lines and comments.
