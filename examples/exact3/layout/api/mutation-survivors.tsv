@@ -34,3 +34,5 @@ shared/styles.lsrk	38	>=	>	Text style at heap length cannot be null in a valid b
 shared/styles.lsrk	38	>=	>	Bytes at heap length violate the empty-text invariant or fail la_style_block for a nonempty string.
 shared/layout_job.lsrk	102	false	true	The solver return has already checked the live call and remaining credit. The next check matches budget[0]. Nothing changes any of these inputs before la_frame_end.
 shared/layout_job.lsrk	109	false	true	The call closed and any answer drained. The child has a checked kind, solver and flags, and a slot was reserved before the debit. la_frame_push always succeeds here.
+shared/calc_values.lsrk	11	1032	1033	Both local buffers hold exactly 129 whole eight-word instructions. The encoder and evaluator only access the complete prefix.
+shared/calc_values.lsrk	15	result.error==0	true	la_calc_install returns all errors before mutating count or compare. Copying these unchanged scalars back to the same owner is a no-op.

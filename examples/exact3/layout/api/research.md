@@ -1981,3 +1981,10 @@ The numeric row sweep detected 40/40. The first adapter sweep detected
 exact seven-word loan and the dimension error when adding two maximum
 size operands. The latter uses a 129-row Wasm loan, above the local
 fixed array byte limit. These additions leave the original cases intact.
+
+The tightened adapter sweep detected 20/22 with zero timeouts. Growing
+the buffer by one word cannot fit another eight-word instruction.
+Copying the original count and comparison flag on failure leaves them
+unchanged. Both survivors are recorded in mutation-survivors.tsv. The
+20 published implementations now detect 760/771 seeded faults, with
+eleven equivalent survivors.
