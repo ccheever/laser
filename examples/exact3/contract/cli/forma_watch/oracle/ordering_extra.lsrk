@@ -1,0 +1,43 @@
+pub fn test_cli_fw_order_bounds() -> bool:
+	var ends: FixedArray[u32,2]=fixed_new()
+	var tags: FixedArray[u32,1]=fixed_new()
+	var cuts: FixedArray[u32,2]=fixed_new()
+	var ids: FixedArray[u32,1]=fixed_new()
+	var tmp: FixedArray[u32,1]=fixed_new()
+	ends[1]=1
+	cuts[1]=1
+	ends[0]=1
+	if cli_fw_order(data: b"x",ends: ends.as_slice(),tags: tags.as_slice(),cuts: cuts.as_slice(),unique: true,edit ids: ids.as_mut_slice(),edit tmp: tmp.as_mut_slice())!= -2: return false
+	ends[0]=0
+	ends[1]=0
+	if cli_fw_order(data: b"x",ends: ends.as_slice(),tags: tags.as_slice(),cuts: cuts.as_slice(),unique: true,edit ids: ids.as_mut_slice(),edit tmp: tmp.as_mut_slice())!= -2: return false
+	ends[1]=1
+	cuts[0]=1
+	if cli_fw_order(data: b"x",ends: ends.as_slice(),tags: tags.as_slice(),cuts: cuts.as_slice(),unique: true,edit ids: ids.as_mut_slice(),edit tmp: tmp.as_mut_slice())!= -2: return false
+	cuts[0]=0
+	cuts[1]=0
+	if cli_fw_order(data: b"x",ends: ends.as_slice(),tags: tags.as_slice(),cuts: cuts.as_slice(),unique: true,edit ids: ids.as_mut_slice(),edit tmp: tmp.as_mut_slice())!= -2: return false
+	cuts[1]=1
+	if cli_fw_order(data: b"x",ends: ends.as_slice().take(0),tags: tags.as_slice(),cuts: cuts.as_slice(),unique: true,edit ids: ids.as_mut_slice(),edit tmp: tmp.as_mut_slice())!= -2: return false
+	if cli_fw_order(data: b"x",ends: ends.as_slice(),tags: tags.as_slice().take(0),cuts: cuts.as_slice(),unique: true,edit ids: ids.as_mut_slice(),edit tmp: tmp.as_mut_slice())!= -2: return false
+	if cli_fw_order(data: b"x",ends: ends.as_slice(),tags: tags.as_slice(),cuts: cuts.as_slice().take(0),unique: true,edit ids: ids.as_mut_slice(),edit tmp: tmp.as_mut_slice())!= -2: return false
+	if cli_fw_order(data: b"x",ends: ends.as_slice(),tags: tags.as_slice(),cuts: cuts.as_slice(),unique: true,edit ids: ids.as_mut_slice().take_mut(0),edit tmp: tmp.as_mut_slice())!= -1: return false
+	if cli_fw_order(data: b"x",ends: ends.as_slice(),tags: tags.as_slice(),cuts: cuts.as_slice(),unique: true,edit ids: ids.as_mut_slice(),edit tmp: tmp.as_mut_slice().take_mut(0))!= -1: return false
+	return cli_fw_order(data: b"x",ends: ends.as_slice(),tags: tags.as_slice(),cuts: cuts.as_slice(),unique: true,edit ids: ids.as_mut_slice(),edit tmp: tmp.as_mut_slice())==1
+
+pub fn test_cli_fw_component_order() -> bool:
+	var ends: FixedArray[u32,7]=fixed_new()
+	var tags: FixedArray[u32,6]=fixed_new()
+	var cuts: FixedArray[u32,7]=fixed_new()
+	var ids: FixedArray[u32,6]=fixed_new()
+	var tmp: FixedArray[u32,6]=fixed_new()
+	let lengths=b"\x00\x02\x03\x06\x08\x0a\x0c"
+	let result=b"\x01\x00\x02\x05\x03\x04"
+	for i in 0..<7:
+		ends[i]=as_u32(lengths[i])
+		cuts[i]=i
+	let n=cli_fw_order(data: b"aaaaaadadbcc",ends: ends.as_slice(),tags: tags.as_slice(),cuts: cuts.as_slice(),unique: true,edit ids: ids.as_mut_slice(),edit tmp: tmp.as_mut_slice())
+	if n!=6: return false
+	for i in 0..<6:
+		if ids[i]!=as_u32(result[i]): return false
+	return true

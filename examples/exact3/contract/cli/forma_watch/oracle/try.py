@@ -2,6 +2,7 @@
 from pathlib import Path
 import shutil, os, sys, subprocess, json
 import new_sweep
+import ordering
 
 root=Path(os.environ['CARGO_TARGET_DIR'])/'forma-watch'
 stage=root/('trial-'+sys.argv[1])
@@ -31,6 +32,7 @@ if group=='keybytes':
     assert run(['./retention'],stdout=subprocess.PIPE,text=True).stdout==Path('oracle/retention.tsv').read_text()
 else:
     shutil.copy('oracle/adapter/pool.rs',stage)
+    if group=="ordering":shutil.copy("oracle/order_adapter.rs",stage)
     if group=='session':
         import probes
         shutil.copy(root/'checker_body.rs',stage)

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+ordering.lsrk	8	1	<	<=	refused	0	for pair in 0..<cuts[a+1]-x:
+ordering.lsrk	11	1	tags[x]>tags[y]	false	refused	6	if tags[x]>tags[y]: return 2
+ordering.lsrk	11	1	>	>=	refused	6	if tags[x]>tags[y]: return 2
+ordering.lsrk	17	1	data[left+k]<data[right+k]	false	refused	14	if data[left+k]<data[right+k]: return 0
+ordering.lsrk	18	1	>	>=	refused	8	if data[left+k]>data[right+k]: return 2
+ordering.lsrk	19	1	<	<=	refused	6	if m<n: return 0
+ordering.lsrk	20	1	>	>=	refused	7	if m>n: return 2
+ordering.lsrk	23	1	x<cuts[a+1]	true	refused	7	if x<cuts[a+1]: return 2
+ordering.lsrk	24	1	y<cuts[b+1]	true	refused	7	if y<cuts[b+1]: return 0
+ordering.lsrk	24	1	<	<=	refused	6	if y<cuts[b+1]: return 0
+ordering.lsrk	24	1	y<cuts[b+1]	false	refused	7	if y<cuts[b+1]: return 0
+ordering.lsrk	33	1	!=	==	refused	7	if ends[0]!=0 or ends[tags.len]!=data.len or cuts[0]!=0: return -2
+ordering.lsrk	33	1	or	and	refused	15	if ends[0]!=0 or ends[tags.len]!=data.len or cuts[0]!=0: return -2
+ordering.lsrk	35	1	!=	==	refused	7	if cuts[n]!=tags.len: return -2
+ordering.lsrk	36	1	<	<=	refused	7	if ids.len<n or tmp.len<n: return -1
+ordering.lsrk	36	1	<	<=	refused	6	if ids.len<n or tmp.len<n: return -1
+ordering.lsrk	37	1	<	<=	refused	0	for i in 0..<tags.len:
+ordering.lsrk	38	1	ends[i]>ends[i+1]	false	refused	8	if ends[i]>ends[i+1]: return -2
+ordering.lsrk	38	1	ends[i]>ends[i+1]	true	refused	7	if ends[i]>ends[i+1]: return -2
+ordering.lsrk	44	1	width>=n	true	refused	5	if width>=n: break
+ordering.lsrk	44	1	width>=n	false	refused	7	if width>=n: break
+ordering.lsrk	47	1	start==n	false	SURVIVED	15	if start==n: break
+ordering.lsrk	47	1	start==n	true	refused	5	if start==n: break
+ordering.lsrk	53	1	==	!=	refused	6	if j==last or (i<mid and cli_fw_cmp(data:,ends:,tags:,cuts:,a: ids[i],b: ids[j])!=2):
+ordering.lsrk	53	1	or	and	refused	7	if j==last or (i<mid and cli_fw_cmp(data:,ends:,tags:,cuts:,a: ids[i],b: ids[j])!=2):
+ordering.lsrk	53	1	j==last or (i<mid and cli_fw_cmp(data:,ends:,tags:,cuts:,a: ids[i],b: ids[j])!=2)	true	refused	5	if j==last or (i<mid and cli_fw_cmp(data:,ends:,tags:,cuts:,a: ids[i],b: ids[j])!=2):
+ordering.lsrk	53	1	<	<=	refused	15	if j==last or (i<mid and cli_fw_cmp(data:,ends:,tags:,cuts:,a: ids[i],b: ids[j])!=2):
+ordering.lsrk	60	1	<	<=	refused	0	for k in 0..<n:
+ordering.lsrk	63	1	not unique	true	refused	6	if not unique: return as_i64(n)
+ordering.lsrk	66	1	or	and	refused	7	if size==0 or cli_fw_cmp(data:,ends:,tags:,cuts:,a: ids[size-1],b: ids[k])!=1:
+ordering.lsrk	66	1	==	!=	refused	7	if size==0 or cli_fw_cmp(data:,ends:,tags:,cuts:,a: ids[size-1],b: ids[k])!=1:
+ordering.lsrk	72	1	<	<=	SURVIVED	14	if x<y: return x
+ordering.lsrk	72	1	x<y	true	refused	7	if x<y: return x
+ordering.lsrk	72	1	x<y	false	refused	6	if x<y: return x
+ordering.lsrk	78	1	or	and	refused	6	if base_validate(sources)!=as_u64(sources.len) or base_validate(design)!=as_u64(design.len): return -2
+ordering.lsrk	81	1	status<0	true	refused	7	if status<0: return status
+ordering.lsrk	84	1	<	<=	refused	0	for i in 0..<design.len:
+ordering.lsrk	89	1	needed>0xffffffff	true	refused	6	if needed>0xffffffff: return -3
+ordering.lsrk	89	1	>	>=	refused	6	if needed>0xffffffff: return -3
+ordering.lsrk	90	1	needed>as_u64(limit)	false	refused	7	if needed>as_u64(limit): return -1
