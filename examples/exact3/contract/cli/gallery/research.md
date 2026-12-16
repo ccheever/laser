@@ -406,3 +406,23 @@ No timeout contributes a refusal. Tests and their raw transcripts,
 the reachable K files, vendored sources, compiler pin and table
 digests are checked on reuse. The full check compares sets of failed
 test names with stock and separately retains the fatal runtime error.
+
+## Updated coverage decision
+
+[observed] The full check exited zero on 3214567e. Across the 12 local
+replay roots, 344 tests passed on optimized native, sanitizer, Pilot
+and Wasm. Direct verification including the driver join approved
+451 of 866 sites, leaving 415 checks at run time. Each of the six
+seeded workloads ran one million inputs. The retry script ran 4,096
+random cases. The frame generator compared raw rounding bits for all
+five float inputs and checked the combined layout output.
+
+[observed] Stock and adapted Cargo each reported 1,794 passes, 82
+named failures, one ignored test and a stack overflow. No named failure
+changed. Each dependent run passed 19 tests. Each focused run passed
+34 tests. All 19 gallery cases reached K scope checks in 33 calls.
+All nine visual cases reached the K text compiler dispatcher in 39
+calls. Nineteen inputs compiled and 20 were refused as in the pinned
+transcript. The visual row moves from untouched at rung 0 to replayed
+at rung 2. All three production files remain partial. No row claims a
+clean integrated suite, complete ownership or performance parity.
