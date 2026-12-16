@@ -10,15 +10,28 @@ directory despite CARGO_TARGET_DIR. Create that directory in the private
 test copy before launching exact-web-routes-check. Without it the URL and
 history product fail at check.rs lines 696 and 945.
 
-The lead assembler accepts events alone and embed, sanitize, facts
-and events on both targets. The NumWidth conflict was resolved in
-the shared assembler. On b6a8643bd, 34 declarations conflict in the
-42-group assembly and in the control excluding events. The first is
-motion_word_is_number in edits/vendor/motion/linked.lsrk and
-styles/support/printer.lsrk. Holding out styles, windows and modules
-still brings styles back through peer resolution. This yields nine
-conflicts starting at motion_easing_validate. See join.json for the
-input lists, peer groups and errors.
+On 549c1a092f events verifies alone and with embed, sanitize and facts
+on both targets. The subset has 3,038 approved sites and 1,328 runtime
+checks. The assembler resolved the earlier NumWidth duplication.
+The 42-group build and the selection of 38 unheld groups fail on
+native64 in the staged images.lsrk. The latter also pulls history back
+in by import. The 41-group control excluding events fails verification
+too. Its output begins with cutpoint details, so the recorded diagnostics
+alone do not establish an identical failure.
+
+Both assembled headers import web_assets_url_for from images.lsrk.
+The assembler stages images/vendor/contract/lower/assets/images.lsrk,
+which lacks that symbol and calls cl_text and cl_same without definitions.
+The requested function is already in the joined body from images/paths.lsrk.
+The minimal control reproduces LSR0102 at line 6 without any event code.
+See join.json and import-control.json.
+
+For the lead and nodes owner, nodes/bytes.lsrk line 2 should reference
+the provider in images/paths.lsrk or resolve the existing declaration
+before falling back to a filename match in vendor. The two callers are
+nodes/props.lsrk and nodes/scoped.lsrk. Run
+`python3 -B repro/import_control.py` after oracle/join_check.py to
+compare staged hashes and reproduce the import with a minimal caller.
 
 Census repeated ancestry feeds focus row selection in oracle/census.lsrk.
 The expression site check consumes the command decision from events.
@@ -57,7 +70,7 @@ tooltip values or three field offsets for shortcuts. Each policy keeps
 its own table. A caller cannot mix a field index with another table.
 
 
-### Consumer check on b6a8643bd
+### Consumer check on 549c1a092f
 
 The new WebExprFrame, WebExprScope and WebExprFact descriptors
 are compatible with the required scope data. The expressions owner still

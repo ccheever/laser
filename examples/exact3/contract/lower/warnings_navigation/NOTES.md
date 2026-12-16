@@ -24,7 +24,13 @@ end and parent at 1 and 2, text at 3 and 4, payloads at 5 and 6,
 source, line, column, end column and occurrence at 7 through 11.
 Occurrence indexes the caller's original span including private identity.
 Pass valid typed rows. The K validator checks framing, links and UTF-8.
-It does not type-check the producer's AST a second time.
+String offsets include character boundaries even for empty ranges.
+Nonzero route replies on expression kinds 30 and 36 must index an aligned
+kind 78 row. The adapter checks text, word and reply sizes before narrowing.
+K checks each nontransient launch identity prefix before visiting its
+arguments. An excessive count is invalid input even with a short result
+loan. The adapter panics as the original Rust slice would. Transient
+resources skip this prefix check. K trusts the producer's AST types.
 
 The caller lends metadata, module tag and scoped child replies. For 6
 lend route entry rejection and route membership per element from routes

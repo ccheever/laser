@@ -166,3 +166,66 @@ The application oracle compares every paint and color row, compile
 attribute and static note against the linked Rust crate. It also sends
 valid and invalid thumb transitions and shadows through check_source.
 The original green tests alone were insufficient evidence for that path.
+
+The first expanded corpus matched 102 output lines but all four slider
+cases also lacked a control name. Adding a label lets both positive cases
+succeed. The oracle now checks for two successes and two lower-attr-tag
+failures as well as all 13 paint triples. This checks the application
+boundary independently of the motion parser vectors.
+
+## What the results cover
+
+The 1,935 answers include exact ordered name streams, diagnostics, both
+full editor outputs, every pinned schema style's selected fields and
+host terminators. The 108 exported replay groups include private
+projection and boundary tests. Five more tests from the joined sources
+run natively. The release Wasm test module approved 4,902 of 6,590 Lean
+sites. Its test code and dependencies differ from the production library.
+The replay does not establish behavior for untested mutations, arbitrary
+replacement schemas, malformed Rust compiler sources or a full native
+entry job. The linked corpus compares warning text, errors, spans and
+binding counts. It does not compare entire plan images.
+
+The group publishes NUL-delimited immutable name streams, typed
+ordinals, selected ranges, request cursors and status codes. The caller
+lends one generation. K owns selection, grouping, sorting, validation,
+message construction and the order in which it needs results. The adapter
+holds typed AST and plan references for providers. In particular, it
+materializes descriptors and static lifetimes for the Rust vocabulary API,
+orders and expands the input rows for style-host traversal, and retains
+the editor pipeline results across stages. The part-color split and error
+selection are entirely in K. The only validation service there is the
+existing values check on each requested TextColor in order.
+
+The labeled corpus matched all 102 lines. The valid shadow and transition
+succeeded. Both invalid declarations failed at line 5, column 9 with
+lower-attr-tag. The corrective lower run passed 205 tests across 13
+reports. The manifest warned about the unused serde_json build dependency
+at contract/lower/Cargo.toml line 46. The scratch build uses the K image
+and leaves the original Cargo manifest intact.
+
+## Integrated result on 335a4d45
+
+The final scratch adapter passed all 205 enabled contract-lower cases and
+25 exact-core-eval cases. Three full-width operand tests were ignored
+by the stock crate. No test filters or source edits were applied. The
+test directory and the three embedded test modules matched the reference.
+The compiler and checker hashes, joined K, bindings, generated constants
+and library matched the artifacts used for the focused checks.
+
+I ran the check phases separately on this busy host. The original
+two-package run hit E0463 for cl_ffi in lower and returned failure even
+though its dependent passed. Both package commands were rerun on the
+corrected scratch tree including the paint table fix. The recorded
+statuses and counts come from these final Cargo logs, using two target
+directories. The earlier adapter results do not contribute to the totals.
+
+The final repository gate retry passed all seven budget categories,
+22 caps tests and issue validation. It reported "LLP references and
+metadata: spawnSync python3 ETIMEDOUT", "Gate exceeded its 60-second
+budget." and "2 check(s) failed in 60.01s." Standalone ref-check then
+passed 2,239 references in 328 LLP documents, zero errors, zero unchecked.
+See REPORT.md for the current ownership ledger and provider boundaries.
+
+A further offline retry had the same reference timeout and reported
+"2 check(s) failed in 60.03s." The individual results above stand.

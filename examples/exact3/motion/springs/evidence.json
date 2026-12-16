@@ -7,7 +7,7 @@
   "group": "springs",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "combined": "../evidence.json",
-  "command": "../check.sh",
+  "command": "../check.sh resume",
   "paths": [
     "motion/src/spring.rs",
     "motion/src/uikit.rs",
@@ -23,18 +23,18 @@
       "springs/spring.lsrk": "63751e2d15abc1fa222ab57310996736298f8fdea231b3955b9aebf8088c446c",
       "springs/uikit.lsrk": "b724f807fc849e7b9c3bbb18e0893b3419b4a676fea5280fe241b6e9a9fbaebc"
     },
-    "joined": "44c47f56bccfa57f13399739882730dcf134c303d49b0eb2426468e026daa47d",
+    "joined": "19c9c023f1670ef1696065dfb57a7528386a81de968a320272e8aafbe91e99ff",
     "native64": {
-      "approved": 5723,
+      "approved": 5715,
       "residual": 4016,
-      "functions": 1151,
-      "fully_verified": 738
+      "functions": 1153,
+      "fully_verified": 741
     },
     "wasm32": {
-      "approved": 5723,
+      "approved": 5715,
       "residual": 4016,
-      "functions": 1151,
-      "fully_verified": 738
+      "functions": 1153,
+      "fully_verified": 741
     }
   },
   "rung2": {
@@ -67,8 +67,8 @@
       "uikit/settle",
       "uikit/duration_error"
     ],
-    "joined_passed": 53,
-    "wasm_passed": 53
+    "joined_passed": 55,
+    "wasm_passed": 55
   },
   "rung3": {
     "bypassed": [

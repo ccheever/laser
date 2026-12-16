@@ -4,7 +4,7 @@
   "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "rung1": {
     "debug_table": "all Unicode scalars match rustc",
-    "base": "vendor/base: 6 files match 006, copied 0",
+    "base": "$LANE_ROOT/laser/examples/exact3/web/events/vendor/base: 6 files match 007, copied 0",
     "source_audit": {
       "production": {
         "duplicates": [],
@@ -53,9 +53,9 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 15448.784,
+      "elapsed_ms": 15607.7,
       "wasm": 2,
-      "census_sha256": "7223df1b2a126d0fdd75e1d6eb105c92dbeaeab08eeef060287fdb6aee987a1e"
+      "census_sha256": "c2dcaad1a36f84b8a9b76c774ed7cb64c1af386a76b2bc3b7e430e185aab8070"
     },
     "ok": true,
     "passed": 2077,
@@ -68,7 +68,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 22864.664,
+    "elapsed_ms": 22591.121,
     "vectors": 2028,
     "wasm": 2077,
     "binding_bypasses_refused": [
@@ -484,7 +484,7 @@
     "env EVENT_BYPASS=tooltip.publish $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
     "$CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::routes --nocapture"
   ],
-  "source_sha256": "30c7bc0e03eb20133eb8a2de6a5680cb9548c3b93f686b23508901f05e331ba6",
+  "source_sha256": "6eb621d7fe7b6bc9ba0e6c1ce10a2a4896ad69b739faeb12238e3e75f863ee93",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "gates": {
     "rung2": "passed",

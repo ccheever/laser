@@ -1,13 +1,122 @@
-# Response to the independent audit of the `walk` group
+# Response to the independent audits of the `walk` group
 
-The audit judged revision aa1a78cb3 under compiler 2f0700f0 and refuted
-both rows. Each finding was checked again against the tree after
-94a72d93e. This section lists what still held, what changed, and which
-check now covers it. Unless a line says otherwise, all numbers are from
-`./check.sh` run from a `git archive` of this branch under compiler
-335a4d45 with rustc 1.100.1 (see [evidence.json](evidence.json)).
+## Round 3: AUDIT.md (revision 549c1a092f, compiler 335a4d45)
 
-## Finding 1: stack overflow on 150,000-deep `Expr::walk` and `Node::walk`
+The verdict was VERIFIED WITH GAPS, and both rows were confirmed
+`complete` at rung 3. Both rows remain so. The numbers in this section
+come from `./check.sh` run from a `git archive` of b9f5aca507 (the
+branch after merging `origin/port/exact3` at e8e8008207). It used
+compiler 3214567e, the pin `$K_PIN` names now, and rustc 1.100.1 (see
+[evidence.json](evidence.json)).
+
+### F1: `cs_spans_commit` accepted surplus replies, unguarded
+
+**Held.** The guard at `spans.lsrk:172` was right: it requires exactly
+five reply words per request. No test sent more replies than requests,
+though, so X11 (`replies.len/5!=requests.len` changed to `<`) passed
+everything. `kmutate` proposes `==`, `true`, `false` and `and` at this
+line, but not `<` or `>`. That is why the sweeps never tried it.
+
+**Changed.** spans.lsrk is unchanged. `test_cs_walk_reply_count` in
+`oracle/span_tests.lsrk` makes the audit's reproduction a test:
+- One request with 10 reply words is refused, and no cell changes.
+- 6 words and 4 words are refused.
+- Two requests with 5 words are refused.
+- One request with exactly 5 words commits and writes cells 0 to 4 as
+  1 to 5.
+
+The named fault `reply_surplus` applies X11 on every check.
+
+**Covered by:**
+- The three-arm run: 39/39 tests.
+- The named faults, which the check requires to fail: 39/39 rejected.
+- By hand under 3214567e: the fast replay fails (rc=1) for X11 and for
+  the `>` variant, against a passing control (rc=0).
+
+### F2: `eq_at` with a parameter needle
+
+**No defect, no change.** Each check run still compares 1,000,000
+generated binding queries with stock Rust.
+
+### The joined Lean count
+
+The audit counted 2,665 joined sites against the 2,666 committed; the
+difference comes from other groups' merged sources. Under 3214567e:
+- The joined module has 2,665 sites, 1,553 approved and 1,112 residual.
+- The standalone module stays at 186 of 493.
+
+### Vendored base (R13)
+
+This directory vendors no base file, and `$KPORT/STALE-BASE.tsv` has
+no row for `contract/syntax/walk`. Its `contract/syntax` row names the
+crate lead's `vendor/base`, which is not this group's to edit. All four
+files there are byte-identical to snapshot 007, the newest; `SNAPSHOT`
+still reads 006. The walk K calls no base function.
+
+### The repository gate
+
+The audit noted that `check.sh` does not run `npm run check`. That is
+the repository-wide gate, not part of this group's check. It was run
+once on the merged branch and passed (22/22 cap tests, issue format,
+337 LLP documents with 0 reference errors).
+
+### Rerun on compiler 3214567e
+
+| Check | Result |
+|---|---|
+| Lean | Standalone 186/493 sites. Joined 1,553/2,665 sites. Both modules built for native64 and wasm32, also with no Rust tree present (`./check.sh build`). |
+| Three-arm tests | 39/39 |
+| Named faults | 39/39 rejected |
+| Node WebAssembly | 309 walk queries and 158 span locations matched |
+| Native corpus | 159,284 boundary calls, 13,142 distinct inputs. 13,086 trees and 315,517 span visits matched. |
+| Generated binding queries | 1,000,000 matched |
+| Rung 3 | 167 contract-syntax tests and 1 contract-validate test passed with both files replaced. The 2 in-crate audit tests passed on stock Rust and on the adapter. |
+| Panics | Front and back matched |
+| Harvested replay | 13,086 files, 60,476 map entries; digest 49af920a5d74f029 on both sides |
+| Bypasses | 13/13 rejected |
+
+Every other evidence field equals the 335a4d45 run, except the
+compiler hashes and the joined module's sha256.
+
+### Mutation sweeps
+
+As STEER allows, the 335a4d45 results are kept for the two files whose
+text, vectors and tests did not change:
+- binds.lsrk: 69 of 69 refused.
+- walk.lsrk: 715 of 723 refused.
+
+spans.lsrk was swept again under 3214567e because its tests changed. It
+refused 535 of 544, and the 9 survivors are the same 9 already
+explained in [mutation-survivors.tsv](mutation-survivors.tsv).
+`oracle/mutations.tsv` holds the new spans rows; only the seconds
+column differs from the earlier ones.
+
+### Time under 3214567e
+
+`./check.sh bench`, per traversal, median over nine pairs:
+- Prepacked K: 530 ns slower than Rust (498 to 1,239).
+- Projected K: 4,123 ns slower (3,570 to 7,457).
+- The Rust-against-Rust control: -2 ns (-156 to 9).
+
+`oracle/scale.sh` at 15,000 reversed keys, best of five per round over
+three rounds:
+
+| Rebuild | K adapter | Rust |
+|---|---|---|
+| BTreeMap | 7.9 to 13.3 ms | 0.22 to 0.23 ms |
+| `extents` | 8.5 to 18.4 ms | 0.91 to 1.03 ms |
+
+The host's load average was 195 to 205 throughout.
+
+## Round 2: AUDIT-2.md (revision aa1a78cb3, compiler 2f0700f0)
+
+That audit refuted both rows. Each finding was checked again against
+the tree after 94a72d93e. The subsections below record what still
+held, what changed, and which check covered it. Their numbers come
+from `./check.sh` run under compiler 335a4d45, before round 3; the
+round-3 section above gives the current ones.
+
+### Finding 1: stack overflow on 150,000-deep `Expr::walk` and `Node::walk`
 
 **Still held.** The adapter's deep projection (`Shared::nodes` and
 `Shared::rootexpr` in deep mode, generated by `oracle/adapter/project.py`)
@@ -31,7 +140,7 @@ projection: the 13 trees and every answer are the same size, and only
 row IDs move. One unused row and list now come first, so no projected
 root has ID 0.
 
-## Finding 2: quadratic map rebuilds in `cs_walk_rekey` and `cs_walk_map_step`
+### Finding 2: quadratic map rebuilds in `cs_walk_rekey` and `cs_walk_map_step`
 
 **Still held.** Both functions used insertion into a sorted prefix.
 
@@ -78,7 +187,7 @@ stable sort by key, then keep the last of each run of equal keys.
   the map into rows. Growth from 1,000 to 15,000 keys is about 30 to 50
   times, not the 225 a quadratic sort would give.
 
-## Finding 3: mutants M1a (`ty==174`) and M1b (`ty==186`) survive, and BTreeMap masks K
+### Finding 3: mutants M1a (`ty==174`) and M1b (`ty==186`) survive, and BTreeMap masks K
 
 **Partly fixed already.** `test_cs_walk_map_kinds` (commit 94a72d93e,
 after the audited revision) rekeys a 173, a 174 and a 186 map. Both
@@ -107,7 +216,7 @@ requires identical output. Across the replay, 60,476 public map entries
 and 29 margin values were rebuilt, and 11 files carried collection
 writes. The stock and K digests both equal 49af920a5d74f029.
 
-## Finding 4: no `impl VisitSpans for ExpressionRanges` in the adapter
+### Finding 4: no `impl VisitSpans for ExpressionRanges` in the adapter
 
 **Still held.**
 
@@ -128,7 +237,7 @@ first stock run reported 0 of the 2 tests. The stock run now passes
 per-run rustflags (`-L dependency=$here`), as the integrated run already
 did, and the check requires `Compiling contract-syntax` in its log.
 
-## Finding 5: committed evidence.json was stale
+### Finding 5: committed evidence.json was stale
 
 **Already fixed** at b63653593 (compiler 9d7587d8). It is made again
 here under 335a4d45: Lean 186/493 standalone and 1,551/2,666 joined,
@@ -136,7 +245,7 @@ here under 335a4d45: Lean 186/493 standalone and 1,551/2,666 joined,
 panics, and 167 syntax tests plus 1 validate test. The compiler pin and
 rustc are read from the run.
 
-## Finding 6: `eq_at` with a parameter needle; `cs_binds_at` with single and names
+### Finding 6: `eq_at` with a parameter needle; `cs_binds_at` with single and names
 
 **No defect.** Compiler Update 2 made `eq_at` compare any needle.
 `cs_binds_contains` checks the length before `eq_at`, as that update
@@ -148,7 +257,7 @@ a singleton is `slice::from_ref`, so `Binds` holds one names slice.
 NOTES.md now states the precondition for direct K callers: pass one or
 the other.
 
-## Audit mutations and new sweeps
+### Audit mutations and new sweeps
 
 The audit's M2 to M9 were already refused. The full `kmutate` sweeps
 under 335a4d45 seeded every proposed fault in each file and ran it
@@ -163,7 +272,7 @@ a nonzero list ID and an offset range. Each now has a direct test:
 [mutation-survivors.tsv](mutation-survivors.tsv) with the reason the
 changed program is the same program.
 
-## Coverage
+### Coverage
 
 Both rows stay `complete` at rung 3. The coverage notes name what Rust
 does: it runs the caller's visitor closure and the `Ord` of opaque map

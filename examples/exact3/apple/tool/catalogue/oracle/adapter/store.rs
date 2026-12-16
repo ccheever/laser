@@ -28,13 +28,21 @@ fn digest(path:&Path)->io::Result<String> {
     let mut state=[0;11];
     let (mut tail,mut out)=([0;64],[0;64]);
     let mut update=|op,part:&[u8]|at_bridge::at_store_digest(op,part,&mut state,&mut tail,&mut out).unwrap();
-    let mut file=File::open(path)?;
-    let mut buffer=[0;128*1024];
-    assert_eq!(update(0,&[]),1);
+    let mut file=None;
+    let mut buffer=Vec::new();
+    let mut width=[0];
+    let (mut step,mut count)=(0,0);
     loop {
-        let n=file.read(&mut buffer)?;
-        if n==0 {assert_eq!(update(2,&[]),2);break;}
-        assert_eq!(update(1,&buffer[..n]),1);
+        step=at_bridge::at_store_stream(step,count,&mut width).unwrap();
+        match step {
+            0=>break,
+            1=>{file=Some(File::open(path)?);buffer.resize(width[0] as usize,0);}
+            2=>assert_eq!(update(0,&[]),1),
+            3=>count=file.as_mut().unwrap().read(&mut buffer)? as u32,
+            4=>assert_eq!(update(1,&buffer[..count as usize]),1),
+            5=>assert_eq!(update(2,&[]),2),
+            _=>unreachable!(),
+        }
     }
     Ok(String::from_utf8(out.to_vec()).unwrap())
 }

@@ -1,3 +1,5 @@
+from "xtc_authenticated.lsrk" import XtcAuthenticatedFloor, xtc_authenticated_new, xtc_authenticated_bind, xtc_authenticated_behind
+
 // The low word is the number of diagnostic bytes. The high word is
 // 1 for trust-refused and 2 for immutable-conflict. 255 means misuse.
 fn xtc_guard_error(kind,n: u32) -> u64:
@@ -20,7 +22,8 @@ pub fn xtc_origin_signer(mode: u32,migrated: bool,version: u64,domain,channel,ch
 	if chain.len!=0 and chain.len!=32: return 255
 	if stamp_hash.len!=0 and stamp_hash.len!=32: return 255
 	if targets.len!=32 or stamp.len!=32: return 255
-	if (live[0]!=0 and live[0]!=2) or live[2]>2: return 255
+	var floor=xtc_authenticated_new()
+	if not xtc_authenticated_bind(edit row: floor,migrated:,live:,snapshot: 0): return 255
 	if not xtc_guard_same(left: domain,right: realm) or not xtc_guard_same(left: channel,right: stream):
 		return xtc_guard_error(kind: 1,n: xtc_origin_put(edit dst: why,off: 0,text: b"signer trust floor domain/channel disagrees with active root"))
 	if version<pin[0]:
@@ -33,12 +36,7 @@ pub fn xtc_origin_signer(mode: u32,migrated: bool,version: u64,domain,channel,ch
 		let at=xtc_origin_put(edit dst: why,off: 0,text: b"refusing root chain divergence from signer floor pinned at v")
 		return xtc_guard_error(kind: 2,n: xtc_origin_number(edit dst: why,off: at,seq: pin[0]))
 	if mode==0: return 0
-	let target_old=live[0]==0 or live[1]<pin[1] or (live[1]==pin[1] and not target_hash.eq_at(0,targets))
-	var stamp_old=pin[2]>0
-	if live[2]!=0:
-		stamp_old=live[3]<pin[2] or (live[3]==pin[2] and stamp_hash.len!=0 and live[2]==2 and not stamp_hash.eq_at(0,stamp))
-	let lost=version==pin[0] and not migrated
-	if mode==1 and (target_old or stamp_old or live[4]<pin[3] or lost):
+	if xtc_authenticated_behind(row: floor,mode:,version:,pin:,target_hash:,stamp_hash:,targets:,stamp:):
 		let n=xtc_origin_put(edit dst: why,off: 0,text: b"origin trust metadata is behind or inconsistent with signer floor; run --repair-head ... --trust-bridge to recover forward")
 		return xtc_guard_error(kind: 1,n:)
 	// A successful targets merge remains visible on a later timestamp

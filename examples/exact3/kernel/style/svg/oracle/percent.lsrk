@@ -1,0 +1,12 @@
+// An inactive payload need not have been cleared by a K caller.
+@export_abi
+fn test_ks_svg_percentage_payload() -> bool:
+	var value=ks_dimension_new()
+	value.tag=3
+	value.aBits=f32_to_bits(25.0)
+	value.bBits=f32_to_bits(9.0)
+	let result=ks_svg_view(mode: 0,stage: 0,present: true,width: 120.0,height: 0.0,basis: 0.0,fraction: 0.0,value:,answer: 0)
+	if result!=(0x100000000|as_u64(f32_to_bits(30.0))): return false
+	value.tag=4
+	let calc=ks_svg_view(mode: 0,stage: 0,present: true,width: 120.0,height: 0.0,basis: 0.0,fraction: 0.0,value:,answer: 0)
+	return calc==(0x100000000|as_u64(f32_to_bits(39.0)))

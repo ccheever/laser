@@ -32,6 +32,20 @@ fn read(bytes: &[u8], plan: &[u8], query: &str, line: u32, col: u32) -> i64 {
     let stock = SourceMap::read_development_table(bytes, plan);
     let mut ix = [0; 16];
     let n = k::cli_source_map_read_development_table(bytes, plan, &mut ix).unwrap();
+    let mut published = [0; 16];
+    let mut rows = [0; 160];
+    let mut digest = [0; 32];
+    let mut revision = [0; 73];
+    let count = k::cli_loc_table(
+        bytes,
+        plan,
+        &mut published,
+        &mut rows,
+        &mut digest,
+        &mut revision,
+    )
+    .unwrap();
+    assert_eq!(count, if n < 0 { n } else { n - 1 });
     match stock {
         Err(e) => {
             let mut message = [0; 128];
@@ -55,7 +69,10 @@ fn read(bytes: &[u8], plan: &[u8], query: &str, line: u32, col: u32) -> i64 {
                 &label[..used as usize]
             );
             let mut keys = vec![];
-            for &slot in &ix[1..] {
+            assert_eq!(ix, &published[..n as usize]);
+            assert_eq!(digest, t.plan_digest());
+            assert_eq!(&revision[..used as usize], &label[..used as usize]);
+            for (entry, &slot) in ix[1..].iter().enumerate() {
                 let p = slot as usize;
                 let tag = bytes[p];
                 let id = u64::from_le_bytes(bytes[p + 1..p + 9].try_into().unwrap());
@@ -64,6 +81,14 @@ fn read(bytes: &[u8], plan: &[u8], query: &str, line: u32, col: u32) -> i64 {
                     k::cli_development_table_get(bytes, ix, tag, id).unwrap(),
                     slot
                 );
+                let decoded = &rows[10 * entry..][..10];
+                assert_eq!(
+                    &decoded[..4],
+                    &[tag as u64, id, (p + 13) as u64, r.path.len() as u64]
+                );
+                for (value, &actual) in r.range.into_iter().chain(r.position).zip(&decoded[4..]) {
+                    assert_eq!(value as u64, actual);
+                }
                 assert_eq!(r.path.as_bytes(), &bytes[p + 13..p + 13 + r.path.len()]);
                 let mut offset = p + 13 + r.path.len();
                 for x in r.range.into_iter().chain(r.position) {
@@ -113,6 +138,24 @@ fn main() {
     let (mut hello, map) =
         contract::compile_path_mapped(std::path::Path::new("apps/hello/app.contract")).unwrap();
     assert_eq!(hello.bindings.len(), 1);
+    // Cross each index leaf boundary, including absent keys between neighbors.
+    for count in 8..=15u64 {
+        let mut data = b"XST\x01".to_vec();
+        data.extend_from_slice(&Sha256::digest(b"leaf"));
+        for i in (0..count).rev() {
+            row(&mut data, 0, 2 * i, b"leaf", [0, 1, 1, 1, 1, 2]);
+        }
+        sign(&mut data);
+        assert_eq!(read(&data, b"leaf", "leaf", 1, 1), count as i64 + 1);
+        let mut ix = [0; 16];
+        let n = k::cli_source_map_read_development_table(&data, b"leaf", &mut ix).unwrap();
+        for i in 0..count {
+            assert_eq!(
+                k::cli_loc_rank(&data, &ix[..n as usize], 0, 2 * i + 1).unwrap(),
+                u32::MAX
+            );
+        }
+    }
     let mut state = seed;
     let mut done = 0;
     let mut accepted = 0;

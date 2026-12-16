@@ -163,15 +163,25 @@ fn main() {
             "bad",
         ][x % 5];
         let flag = ["true", "false", "null", "0"][(x >> 7) % 4];
+        let depth = if i % 23 == 0 { 1 + x % 205 } else { 1 };
+        let value = format!("{}{i}{}", "[".repeat(depth), "]".repeat(depth));
         let policy = format!(
-            r#"{{"ios_protection":"{label}","v":[{i}],"exclude_from_icloud_backup":{flag}}}"#
+            r#"{{"ios_protection":"{label}","v":{value},"exclude_from_icloud_backup":{flag}}}"#
         );
+        macro_rules! structured {
+            ($m:ident) => {
+                serde_json::from_str::<$m::FileStoragePolicy>(&policy)
+                    .map(|p| serde_json::to_vec(&p).unwrap())
+                    .map_err(|e| e.to_string())
+            };
+        }
+        assert_eq!(structured!(r), structured!(k), "{i} {policy}");
         let tag = serde_json::from_str::<r::FileStoragePolicy>(&policy)
             .map(|p| p.ios_protection as u32 + 4 * (p.exclude_from_icloud_backup as u32))
             .unwrap_or(u32::MAX);
         assert_eq!(
             tag,
-            k::k::doc_parse_policy(policy.as_bytes()).unwrap(),
+            k::k::doc_parse_policy(policy.as_bytes(), &mut vec![0; policy.len()]).unwrap(),
             "{i} {policy}"
         );
         let raw = manifest(i, x);

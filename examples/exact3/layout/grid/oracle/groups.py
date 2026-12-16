@@ -204,6 +204,31 @@ def joined(run, laser, work, groups, names):
     print('Grid join',stats,flush=True)
     return stats
 
+def sizing_fixture(folder):
+    """Keep a private helper with its caller in the one-case mutation build."""
+    script=folder/'oracle/check.py'
+    runner=script.read_text()
+    private=(folder/'oracle/private.lsrk').read_text()
+    marker='fn gd_sz_free_after('
+    case='pub fn test_gd_sz_indefinite_free('
+    old='src.write_text(prod.replace(old,new)+prefix+tests[case])'
+    if marker not in private or old not in runner:
+        return
+    assert runner.count(old)==private.count(marker)==private.count(case)==1
+    # The runner selects text starting at a public test. The helper
+    # immediately before that test would otherwise belong to the previous
+    # test. Restore exactly its source for that one invocation.
+    replacement="""test=tests[case]
+        if case=='indefinite_free':
+            start=suite.index('fn gd_sz_free_after(')
+            end=suite.index('pub fn test_gd_sz_indefinite_free(',start)
+            helper=suite[start:end]
+            assert helper.count('fn ')==1 and 'gd_sz_free_after(' in test
+            test=helper+test
+        src.write_text(prod.replace(old,new)+prefix+test)"""
+    script.write_text(runner.replace(old,replacement))
+
+
 def group_directory(group, work):
     # Stage each writer's sources and imports without changing its checkout.
     if group.name not in ('tracks','sizing'):
@@ -215,6 +240,7 @@ def group_directory(group, work):
     shutil.copytree('vendor/layout',stage/'vendor/layout')
     (stage/group.name/'evidence.json').unlink(missing_ok=True)
     if group.name=='sizing':
+        sizing_fixture(stage/group.name)
         (stage/'tracks').mkdir()
         for src in track_inputs():
             shutil.copyfile(src,stage/src)

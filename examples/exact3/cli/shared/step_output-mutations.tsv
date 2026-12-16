@@ -1,0 +1,39 @@
+file	line	class	was	became	result	seconds	source
+shared/step_output.lsrk	9	3	0	1	refused	3	return XcliStepOutput(field: 0,status:,elapsed:)
+shared/step_output.lsrk	12	1	true	false	refused	3	return true
+shared/step_output.lsrk	15	1	!=	==	refused	3	return i!=5
+shared/step_output.lsrk	15	3	5	4	refused	7	return i!=5
+shared/step_output.lsrk	15	3	5	6	refused	8	return i!=5
+shared/step_output.lsrk	18	1	!=	==	refused	5	return i!=4
+shared/step_output.lsrk	18	3	4	3	refused	4	return i!=4
+shared/step_output.lsrk	18	3	4	5	refused	3	return i!=4
+shared/step_output.lsrk	21	1	!=	==	refused	3	return i!=4 and i!=5
+shared/step_output.lsrk	21	1	and	or	refused	4	return i!=4 and i!=5
+shared/step_output.lsrk	21	1	!=	==	refused	4	return i!=4 and i!=5
+shared/step_output.lsrk	21	3	4	3	refused	4	return i!=4 and i!=5
+shared/step_output.lsrk	21	3	4	5	refused	4	return i!=4 and i!=5
+shared/step_output.lsrk	21	3	5	6	refused	4	return i!=4 and i!=5
+shared/step_output.lsrk	21	3	5	4	refused	4	return i!=4 and i!=5
+shared/step_output.lsrk	24	1	<	<=	SURVIVED	4	requires field<8
+shared/step_output.lsrk	24	3	8	9	SURVIVED	4	requires field<8
+shared/step_output.lsrk	24	3	8	7	refused	5	requires field<8
+shared/step_output.lsrk	26	2	+	-	refused	5	var i=field+1
+shared/step_output.lsrk	26	3	1	2	refused	3	var i=field+1
+shared/step_output.lsrk	26	3	1	0	refused	4	var i=field+1
+shared/step_output.lsrk	27	1	<	<=	SURVIVED	6	while i<8 and not accept(i): i+=1
+shared/step_output.lsrk	27	1	not	(removed)	refused	3	while i<8 and not accept(i): i+=1
+shared/step_output.lsrk	27	1	i<8 and not accept(i)	false	refused	0	while i<8 and not accept(i): i+=1
+shared/step_output.lsrk	27	1	and	or	refused	3	while i<8 and not accept(i): i+=1
+shared/step_output.lsrk	27	3	1	0	refused	134	while i<8 and not accept(i): i+=1
+shared/step_output.lsrk	27	3	1	2	refused	11	while i<8 and not accept(i): i+=1
+shared/step_output.lsrk	27	3	8	9	SURVIVED	4	while i<8 and not accept(i): i+=1
+shared/step_output.lsrk	27	3	8	7	SURVIVED	3	while i<8 and not accept(i): i+=1
+shared/step_output.lsrk	31	1	<	<=	SURVIVED	3	requires state.field<8
+shared/step_output.lsrk	31	3	8	9	SURVIVED	3	requires state.field<8
+shared/step_output.lsrk	31	3	8	7	refused	4	requires state.field<8
+shared/step_output.lsrk	32	1	state.status	false	refused	3	if state.status:
+shared/step_output.lsrk	32	1	state.status	true	refused	4	if state.status:
+shared/step_output.lsrk	33	1	state.elapsed	false	refused	4	if state.elapsed: state.field=xc_step_after(state.field,xc_step_all)
+shared/step_output.lsrk	33	1	state.elapsed	true	refused	4	if state.elapsed: state.field=xc_step_after(state.field,xc_step_all)
+shared/step_output.lsrk	36	1	state.elapsed	true	refused	4	if state.elapsed: state.field=xc_step_after(state.field,xc_step_no_status)
+shared/step_output.lsrk	36	1	state.elapsed	false	refused	5	if state.elapsed: state.field=xc_step_after(state.field,xc_step_no_status)

@@ -116,5 +116,7 @@ fn context_turns() {
         if let Some(rev) = session.take_revision() { session.acknowledge(rev.epoch).unwrap(); }
         let ctx = TimeContext {epoch_at_zero:epoch, ..old.clone()};
         assert_eq!(session.set_time_context(ctx).unwrap(), changed, "epoch {epoch}");
+        assert_eq!(session.due(), Some((1000., exact_core_plan::Due::LiveTime)),
+                   "countdown deadline after epoch {epoch}");
     }
 }

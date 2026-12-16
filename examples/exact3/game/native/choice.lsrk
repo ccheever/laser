@@ -1,0 +1,7 @@
+@export_abi
+pub fn gn_choice_line(selection: u32,name,text: Slice[u8],edit dst: Slice[u8]) -> u64:
+	if selection==0:
+		return gn_message(a: b"the game gave no shader bundle, which the ",b: name,c: b" screen draws from: the host stays on wgpu; fix: give the game's bundle to Start::shaders",d: b"",e: b"",edit dst:)
+	if selection==2:
+		return gn_message(a: b"the host runs on the ",b: name,c: b" screen (",d: text,e: b")",edit dst:)
+	return gn_message(a: text,b: b": the host stays on wgpu",c: b"",d: b"",e: b"",edit dst:)

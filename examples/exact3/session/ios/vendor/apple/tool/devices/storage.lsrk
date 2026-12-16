@@ -1,0 +1,95 @@
+// Path equality follows Unix components. Preserve the spelling used by
+// the first install, including repeated separators, for later reinstallation.
+fn at_devices_component(s: Slice[u8], edit p: u32) -> u32:
+	facets fuel
+	while p<s.len:
+		let start=p
+		p+=1
+		if s[start]==47:
+			if start==0: return start
+			continue
+		while p<s.len and s[p]!=47: p+=1
+		if start==0 or p-start!=1 or s[start]!=46: return start
+	return p
+
+fn at_devices_path_eq(a,b: Slice[u8]) -> bool:
+	facets fuel
+	var i: u32=0
+	var j: u32=0
+	while true:
+		let x=at_devices_component(s: a, edit p: i)
+		let y=at_devices_component(s: b, edit p: j)
+		if x==i or y==j: return x==i and y==j
+		if not at_devices_same(a: a.take(i).tail(x), b: b.take(j).tail(y)): return false
+	return false
+
+fn at_devices_frame(s: Slice[u8], edit d: Slice[u8], p: u32) -> u32:
+	if p>d.len or d.len-p<4 or s.len>d.len-p-4: return at_devices_bad
+	for i in 0..<4: d[p+i]=as_u8((s.len>>(8*i))&255)
+	return at_devices_put(edit d:, p: p+4, s:)
+
+// The lock protects one opaque byte buffer. K owns insertion, membership,
+// enumeration and indexing. A duplicate never needs new capacity.
+@export_abi
+pub fn at_simulator_remember(edit store: Slice[u8], used: u32, path: Slice[u8]) -> u32:
+	facets fuel
+	if used>store.len: return at_devices_bad
+	var i: u32=0
+	while i<used:
+		if used-i<4: return at_devices_bad
+		let n=store.read_u32_le(i)
+		i+=4
+		if n>used-i: return at_devices_bad
+		if at_devices_path_eq(a: store.tail(i).take(n), b: path): return used
+		i+=n
+	return at_devices_frame(s: path, edit d: store, p: used)
+
+@export_abi
+pub fn at_simulator_stored(store: Slice[u8], index: u32) -> u64:
+	facets fuel
+	var i: u32=0
+	var count: u32=0
+	while i<store.len:
+		if store.len-i<4: return 0xffffffffffffffff
+		let n=store.read_u32_le(i)
+		i+=4
+		if n>store.len-i: return 0xffffffffffffffff
+		if count==index: return at_devices_result(code: i, n:)
+		i+=n
+		count+=1
+	if index==at_devices_bad: return as_u64(count)
+	return 0xffffffffffffffff
+
+@export_abi
+pub fn at_simulator_operation(op: u64, id,name,runtime,device: Slice[u8], edit d: Slice[u8]) -> u32:
+	facets fuel
+	if op==0: return at_devices_put(edit d:, p: 0, s: b"list\x00devices\x00-j\x00")
+	if op==1: return at_devices_args(pattern: b"create\x00\x01\x00\x02\x00\x03\x00", a: name, b: device, c: runtime, e: b"", edit d:)
+	if op==2: return at_devices_args(pattern: b"boot\x00\x01\x00", a: id, b: b"", c: b"", e: b"", edit d:)
+	if op==3: return at_devices_args(pattern: b"bootstatus\x00\x01\x00-b\x00", a: id, b: b"", c: b"", e: b"", edit d:)
+	if op==4: return at_devices_args(pattern: b"spawn\x00\x01\x00launchctl\x00print\x00system/com.apple.SpringBoard\x00", a: id, b: b"", c: b"", e: b"", edit d:)
+	if op==6 or op==10: return at_devices_args(pattern: b"shutdown\x00\x01\x00", a: id, b: b"", c: b"", e: b"", edit d:)
+	if op==7: return at_devices_args(pattern: b"delete\x00\x01\x00", a: id, b: b"", c: b"", e: b"", edit d:)
+	if op==11: return at_devices_put(edit d:, p: at_devices_put(edit d:, p: 0, s: b"exact3-"), s: name)
+	return 0
+
+// The foreign API returns serde_json::Value. Emit a typed preorder tape,
+// including container ends, decoded string offsets and exact numeric bits.
+// An undersized loan returns MAX. Syntax failures return the public error.
+@export_abi
+pub fn at_simulator_value(raw: Slice[u8], edit cells: Slice[u64], edit d: Slice[u8]) -> u64:
+	facets fuel
+	if d.len<raw.len: return 0xffffffffffffffff
+	var t: Arena[AtDevicesToken]=arena_new(0)
+	var cursor: u32=0
+	let code=at_devices_parse(s: raw, edit text: d, edit t:, edit cursor:)
+	if code==36: return 0xffffffffffffffff
+	if code!=0: return at_devices_result(code: 1, n: at_devices_error(s: raw, code:, cursor:, start: 0, edit d:))
+	if t.len-1>cells.len/2: return 0xffffffffffffffff
+	for i in 1..<t.len:
+		let row=t.at(i)
+		let p=2*(i-1)
+		cells[p]=(as_u64(row.end-1)<<32)|as_u64(row.tag)
+		if row.tag==5 or row.tag==6: cells[p+1]=(as_u64(row.hi)<<32)|as_u64(row.lo)
+		else: cells[p+1]=row.bits
+	return as_u64(t.len-1)

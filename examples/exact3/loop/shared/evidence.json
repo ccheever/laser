@@ -1,0 +1,32 @@
+{
+  "passed": true,
+  "command": "bash check.sh",
+  "native": {
+    "command": "laser test unit_catalog_test.lsrk --json",
+    "passed": 9,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ]
+  },
+  "wasm32": {
+    "command": "laser build unit_catalog_test.lsrk --{dev,release} --lean --target=wasm32 && node oracle/catalog.js catalog.wasm 20000",
+    "rounds": 20000,
+    "limit_catalogs": 10,
+    "dev": {
+      "calls": 105030,
+      "refused_loads": 2502,
+      "stopped_edits": 8428
+    },
+    "release": {
+      "calls": 105030,
+      "refused_loads": 2502,
+      "stopped_edits": 8428
+    }
+  },
+  "sources": {
+    "unit_catalog.lsrk": "d0fbad600511a962ba051feab1745c429a73e47bbed78c5db9b95b0673be3ddd",
+    "unit_catalog_test.lsrk": "9cc9d1c4ae98470977e332af5ce9a7e7b3956661cc9e896ec4f2759ff7b51df0"
+  }
+}
