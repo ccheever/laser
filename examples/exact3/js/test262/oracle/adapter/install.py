@@ -118,7 +118,12 @@ pub(crate) fn defaults(runner:bool,images:bool)->Limits {
     replace('run','    let mut host = Refusing;', '/// With this variable',adapter('realm'))
     replace('run','    let judged_before_run =', '    let source_type =', '''    let phase=meta.negative.as_ref().map_or(0,|n|n.phase as u32+1);
     if !crate::ffi::t262_scan(phase,names.is_empty()).unwrap(){return None;}''')
-    replace('run','path.starts_with(**p)',')\n    {','crate::ffi::t262_prefix(path.as_bytes(),p.as_bytes()).unwrap()')
+    replace('run','    if let Some(prefix) = profile','    let raw=meta.flag',
+            '    if let Some(name)=exclusion(path,&profile,&meta){return Err(State::Unsupported(name));}')
+    replace('run','format!("metadata: {e}")', ')),','context(4,"",&e)')
+    replace('run','format!("calls {name}")','));','context(3,name,"")')
+    with (src/'run.rs').open('a') as f:
+        f.write(adapter('screen'))
     replace('cli','pub fn main_for', '        1 => suite::root()',adapter('main'))
     for name,es in [('test262-ibex3','false'),('test262-ibex3-es2024','true')]:
         (src/'bin'/(name+'.rs')).write_text(f'fn main() {{ exact_js_test262::cli::launch({es}) }}\n')

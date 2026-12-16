@@ -330,3 +330,29 @@ pub fn test_engine_exact_fit() -> bool:
 	if t262_publish(edit state:,edit rows:rows.as_mut_slice(),edit data:data.as_mut_slice(),key:b"ab",event:0)!=3: return false
 	if t262_publish(edit state:,edit rows:rows.as_mut_slice(),edit data:data.as_mut_slice(),key:b"ab",event:5)!=3: return false
 	return state.size==1 and state.used==2 and data.as_slice().eq_at(0,b"ab")
+
+pub fn test_mask_stage() -> bool:
+	var staged: FixedArray[u8,5]=fixed_new()
+	var ends: FixedArray[u64,2]=fixed_new()
+	if t262_stage(index:0,text:b"ab",edit ends:ends.as_mut_slice(),edit dst:staged.as_mut_slice().take_mut(2))!=3 or ends[0]!=0 or staged[0]!=0: return false
+	if t262_stage(index:0,text:b"ab",edit ends:ends.as_mut_slice(),edit dst:staged.as_mut_slice())!=3 or ends[0]!=3: return false
+	if t262_stage(index:1,text:b"c",edit ends:ends.as_mut_slice(),edit dst:staged.as_mut_slice())!=5 or ends[1]!=5: return false
+	if not staged.as_slice().eq_at(0,b"ab\x0ac\x0a"): return false
+	if t262_stage(index:2,text:b"",edit ends:ends.as_mut_slice(),edit dst:staged.as_mut_slice())!=0xffffffffffffffff: return false
+	ends[0]=4294967296
+	return t262_stage(index:1,text:b"x",edit ends:ends.as_mut_slice(),edit dst:staged.as_mut_slice())==0xffffffffffffffff
+
+pub fn test_mask_schedule() -> bool:
+	var slots: FixedArray[u32,4]=fixed_new()
+	if t262_schedule(mask:3,edit slots:slots.as_mut_slice())!=2 or slots[0]!=1 or slots[1]!=2: return false
+	if t262_schedule(mask:10,edit slots:slots.as_mut_slice())!=1 or slots[0]!=2 or slots[3]!=8: return false
+	if t262_schedule(mask:4,edit slots:slots.as_mut_slice())!=1 or slots[0]!=4 or slots[3]!=0: return false
+	if t262_schedule(mask:0,edit slots:slots.as_mut_slice())!=0: return false
+	var rows: FixedArray[T262Row,4]=fixed_new()
+	rows[0]=T262Row(key:T262Span(lo:0,hi:2),tag:0)
+	rows[1]=T262Row(key:T262Span(lo:2,hi:3),tag:1)
+	rows[2]=T262Row(key:T262Span(lo:3,hi:4),tag:2)
+	rows[3]=T262Row(key:T262Span(lo:4,hi:5),tag:2)
+	if t262_screen(path:b"a/b",data:b"a/xyx",rows:rows.as_slice())!=0: return false
+	if t262_screen(path:b"b/a",data:b"a/xyx",rows:rows.as_slice())!=3: return false
+	return t262_screen(path:b"b/a",data:b"a/zyx",rows:rows.as_slice())==4

@@ -227,3 +227,12 @@ include the Engine::thrown result for marked and unmarked payloads.
 A first K test used the reserved name out and failed LSR0002. Renaming
 the scratch array payload fixed it. A seeded capacity mutation accepted
 a strictly larger loan only. A new exact-fit test refuses it.
+
+## Run file
+
+[Observed] K now scans profile rows in prefix and declaration order,
+fills the run schedule and consumes harness read completions. A failed
+capacity check leaves both the byte loan and interval table untouched.
+Context diagnostics use a K renderer. The focused run passed 255 K cases,
+4,096 generated cases per operation and the 14 rules tests. The foreign
+scope walk and actual trait calls are still in the integration.
