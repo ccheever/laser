@@ -1,4 +1,7 @@
-use exact_core_data::{host_facts::HostFacts, kept::{KeptEntry, KeptImage}};
+use exact_core_data::{
+    host_facts::HostFacts,
+    kept::{KeptEntry, KeptImage},
+};
 use exact_plan::{builder::PlanBuilder, TypeKind, Value};
 
 fn literal(bytes: &[u8]) -> String {
@@ -14,10 +17,15 @@ fn main() {
     let row = b.resource("feed", "load", &[], ty, None);
     b.set_resource_keep(row);
     let mut image = KeptImage::for_account("A".into());
-    image.entries.insert("feed".into(), KeptEntry {
-        key: [36; 32], value: Value::Number(-0.), etag: Some(" tag ".into()),
-        last_modified: Some("now".into()),
-    });
+    image.entries.insert(
+        "feed".into(),
+        KeptEntry {
+            key: [36; 32],
+            value: Value::Number(-0.),
+            etag: Some(" tag ".into()),
+            last_modified: Some("now".into()),
+        },
+    );
     let wire = image.encode();
     let decoded = KeptImage::decode_for_account(b.plan(), &wire, Some("A")).unwrap();
     let (name, entry) = decoded.entries.first_key_value().unwrap();

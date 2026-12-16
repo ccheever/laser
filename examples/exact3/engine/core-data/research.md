@@ -987,3 +987,19 @@ The budgets, 22 cap tests and issue format checks passed. Running
 python3 -B ref-check separately verified 337 LLP documents and 2,371
 references in 66,342 files with zero errors or unchecked references.
 The clean crate check itself passed.
+
+## Shared boot data, December 16
+
+[inferred] Measure two workloads with the same validated bytes. First
+construct and release a scoped, one-entry retained table and query it
+once. Then include the default facts and selected sample and perform
+256 lookups and exclusive resize commits on that owner. Rotate release
+K, an optimized Rust equivalent and its repeat, and Rust with the
+shipping HostFacts and KeptImage. Compare per-round elapsed time,
+including allocation and release. Use 15 pairs and a seeded percentile
+bootstrap of median K/Rust ratios. Require a reproducible win with the
+upper 95% bound below one against both Rust paths for both workloads
+and an integrated comparison before adoption. A crossing interval
+leaves the result open. Compare logical retained bytes and process
+high-water memory separately. The consumer experiment cannot establish
+the cost of a whole mounted engine.

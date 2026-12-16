@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shared/core_data.lsrk	78	1	<	<=	refused	0	for i in 0..<span.len: dst[i]=pool.at(span.at+i)
+shared/core_data.lsrk	83	1	<	<=	refused	1	for i in 0..<span.len:
+shared/core_data.lsrk	84	1	>=	>	refused	1	if i>=value.len: return 1
+shared/core_data.lsrk	92	1	or	and	SURVIVED	5	if not cd_fit(span:, n: pool.len) or span.len!=value.len: return false
+shared/core_data.lsrk	124	1	not	(removed)	refused	1	if not cd_data_save(edit pool:, edit field:, value: resolved_locale): return cd_undo(edit pool:, mark:)
+shared/core_data.lsrk	143	1	facts.owner==0	true	refused	1	if facts.owner==0: return false
+shared/core_data.lsrk	158	1	not cd_data_save(edit pool:, edit field:, value:)	false	refused	2	if not cd_data_save(edit pool:, edit field:, value:): return false
+shared/core_data.lsrk	160	1	old.at+old.len!=start	false	refused	1	if old.at+old.len!=start:
+shared/core_data.lsrk	186	1	==	!=	refused	1	if facts.owner==0 or not cd_fit(span: range, n: rows.len): return 0
+shared/core_data.lsrk	197	1	not	(removed)	refused	3	if facts.owner==0 or not cd_fit(span: range, n: base): return false
+shared/core_data.lsrk	204	1	present	false	refused	2	if present:
+shared/core_data.lsrk	208	1	true	false	refused	2	var ok=true
+shared/core_data.lsrk	210	1	and	or	refused	1	if i==pos and present:
+shared/core_data.lsrk	233	1	==	!=	refused	1	if owner==0 or not cd_data_save(edit pool:, edit field:, value: account): return image
+shared/core_data.lsrk	252	1	!=	==	refused	1	if image.owner==0 or image.sealed!=0 or not cd_fit(span: range, n: rows.len): return false
+shared/core_data.lsrk	252	1	or	and	refused	3	if image.owner==0 or image.sealed!=0 or not cd_fit(span: range, n: rows.len): return false
+shared/core_data.lsrk	253	1	or	and	refused	1	if range.at+range.len!=rows.len or key.len!=32 or value.len==0 or value.len>262144: return false
+shared/core_data.lsrk	256	1	false	true	refused	1	if pos<rows.len and cd_data_equal(pool:, span: rows.at(pos).name, value: name): return false
+shared/core_data.lsrk	263	1	not cd_data_save(edit pool:, edit field: n, value: name)	true	refused	1	if not cd_data_save(edit pool:, edit field: n, value: name): return false
+shared/core_data.lsrk	285	1	>	>=	SURVIVED	6	if n>s.len-p-2: return bad
+shared/core_data.lsrk	285	1	n>s.len-p-2	true	refused	1	if n>s.len-p-2: return bad
+shared/core_data.lsrk	298	1	<	<=	SURVIVED	6	if p>s.len or s.len-p<2 or k>s.len or s.len-k<32 or v>s.len or s.len-v<4: return false
+shared/core_data.lsrk	298	1	or	and	SURVIVED	6	if p>s.len or s.len-p<2 or k>s.len or s.len-k<32 or v>s.len or s.len-v<4: return false
+shared/core_data.lsrk	298	1	or	and	SURVIVED	5	if p>s.len or s.len-p<2 or k>s.len or s.len-k<32 or v>s.len or s.len-v<4: return false
+shared/core_data.lsrk	304	1	e.len==0xffffffff or m.len==0xffffffff	true	refused	1	if e.len==0xffffffff or m.len==0xffffffff: return false
+shared/core_data.lsrk	314	1	not cd_fit(span: image.entries, n: rows.len)	true	refused	1	if not cd_fit(span: image.entries, n: rows.len): return false
+shared/core_data.lsrk	320	1	or	and	refused	1	if image.owner==0 or image.sealed!=1 or not cd_fit(span: range, n: rows.len): return 0
+shared/core_data.lsrk	323	1	not cd_data_equal(pool:, span: rows.at(i).name, value: name)	false	refused	1	if not cd_data_equal(pool:, span: rows.at(i).name, value: name): return 0
+shared/core_data.lsrk	351	1	or	and	refused	1	if owner==0 or mount.owner!=0: return false
+shared/core_data.lsrk	352	1	!=	==	refused	1	if facts.owner!=0 and facts.owner!=owner: return false
+shared/core_data.lsrk	353	1	kept.owner!=0 and (kept.owner!=owner or kept.sealed!=1)	true	refused	1	if kept.owner!=0 and (kept.owner!=owner or kept.sealed!=1): return false
+shared/core_data.lsrk	353	1	!=	==	refused	1	if kept.owner!=0 and (kept.owner!=owner or kept.sealed!=1): return false
+shared/core_data.lsrk	353	1	false	true	refused	1	if kept.owner!=0 and (kept.owner!=owner or kept.sealed!=1): return false
+shared/core_data.lsrk	359	1	false	true	refused	1	if not cd_data_view(edit mount: next, edit views:, environment:, sample: fallback): return false
+shared/core_data.lsrk	361	1	not cd_data_view(edit mount: next, edit views:, environment:, sample: selected)	true	refused	2	if not cd_data_view(edit mount: next, edit views:, environment:, sample: selected): return false
+shared/core_data.lsrk	368	1	owner==0 or owner!=mount.owner	true	refused	1	if owner==0 or owner!=mount.owner: return false
+shared/core_data.lsrk	373	1	or	and	SURVIVED	5	if mount.owner==0 or span.len!=34 or sample.len!=34 or not cd_fit(span:, n: views.len): return false
+shared/core_data.lsrk	378	1	or	and	refused	2	if not accepted or owner==0 or mount.owner!=owner or facts.owner!=owner: return false
+shared/core_data.lsrk	378	1	not accepted or owner==0 or mount.owner!=owner or facts.owner!=owner	false	refused	1	if not accepted or owner==0 or mount.owner!=owner or facts.owner!=owner: return false
+shared/core_data.lsrk	395	1	not accepted or owner==0 or owner!=mount.owner	true	refused	2	if not accepted or owner==0 or owner!=mount.owner: return false

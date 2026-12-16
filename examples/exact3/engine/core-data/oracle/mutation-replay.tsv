@@ -23,3 +23,16 @@ kept.lsrk	162	5	validator and n!=0 and cd_valid_validator(text)==0	false	failed-
 kept.lsrk	180	44	>=	>	survived
 modules.lsrk	42	7	>=	>	survived
 modules.lsrk	191	11	action==2	true	failed-test
+shared/core_data.lsrk	92	36	or	and	failed-test
+shared/core_data.lsrk	285	6	>	>=	failed-test
+shared/core_data.lsrk	298	23	<	<=	survived
+shared/core_data.lsrk	298	47	<	<=	failed-test
+shared/core_data.lsrk	298	72	<	<=	survived
+shared/core_data.lsrk	298	13	or	and	failed-test
+shared/core_data.lsrk	298	26	or	and	failed-test
+shared/core_data.lsrk	298	37	or	and	failed-test
+shared/core_data.lsrk	298	51	or	and	failed-test
+shared/core_data.lsrk	298	62	or	and	failed-test
+shared/core_data.lsrk	373	20	or	and	failed-test
+shared/core_data.lsrk	373	36	or	and	failed-test
+shared/core_data.lsrk	373	54	or	and	failed-test

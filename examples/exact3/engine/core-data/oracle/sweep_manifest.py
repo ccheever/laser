@@ -17,7 +17,7 @@ def table(path):
 def inventory():
     # Include every vendor file, even when the join selects one declaration.
     paths=set()
-    for pattern in ('vendor/**/*','*.lsrk','order','hosted','oracle/*.lsrk','oracle/*.txt',
+    for pattern in ('vendor/**/*','*.lsrk','shared/*.lsrk','order','hosted','oracle/*.lsrk','oracle/*.txt',
                     'oracle/*.py','oracle/*.js','oracle/*.rs','oracle/adapter/*.py',
                     'oracle/adapter/*.rs','oracle/*.tsv','oracle/mutations/*.tsv',
                     'oracle/expected*.json','oracle/base.sha256','mutation-survivors.tsv','check.sh'):
@@ -26,7 +26,7 @@ def inventory():
     inputs={p:h for p,h in files.items() if not p.endswith('.tsv')}
     shared=fingerprint(inputs)
     pins=table('oracle/mutation-pins.tsv')
-    assert sorted(r['file'] for r in pins)==sorted(str(p) for p in Path('.').glob('*.lsrk'))
+    assert sorted(r['file'] for r in pins)==sorted([str(p) for p in Path('.').glob('*.lsrk')]+['shared/core_data.lsrk'])
     replay=table('oracle/mutation-replay.tsv')
     reasons=table('mutation-survivors.tsv')
     entries={}

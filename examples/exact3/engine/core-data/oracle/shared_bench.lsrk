@@ -1,0 +1,41 @@
+from "core_data.lsrk" import CdDataSpan
+from "core_data.lsrk" import CdDeliveryFacts
+from "core_data.lsrk" import CdHostFacts
+from "core_data.lsrk" import CdKeptEntry
+from "core_data.lsrk" import CdKeptImage
+from "core_data.lsrk" import CdMountedData
+from "core_data.lsrk" import cd_facts_new
+from "core_data.lsrk" import cd_image_new
+from "core_data.lsrk" import cd_image_add
+from "core_data.lsrk" import cd_image_seal
+from "core_data.lsrk" import cd_image_match
+from "core_data.lsrk" import cd_data_empty
+from "core_data.lsrk" import cd_data_mount
+from "core_data.lsrk" import cd_data_commit_resize
+
+// Each call includes all allocations, one sealed table, and release.
+@export_abi
+pub fn cd_shared_measure(key: Slice[u8], n: u32) -> u64:
+	var pool: Arena[u8]=arena_new(0)
+	var entries: Arena[CdKeptEntry]=arena_new(0)
+	var image=cd_image_new(owner: 1, edit pool:, rows: entries, account: b"A")
+	if not cd_image_add(edit image:, edit pool:, edit rows: entries, name: b"feed", key:, value: b"\x00\x00\x00\x00\x00\x00\x00\x00\x80", etag: b"tag", modified: b"now"): return 0
+	if not cd_image_seal(edit image:, rows: entries, expected: 1): return 0
+	if n==1:
+		let id=cd_image_match(image:, pool:, rows: entries, account: b"A", name: b"feed", key:)
+		if id==0: return 0
+		return as_u64(pool.at(entries.at(id-1).value.at+8))
+	var views: Arena[u32]=arena_new(0)
+	var sample: FixedArray[u32, 34]=fixed_new()
+	var mount=cd_data_empty()
+	let facts=cd_facts_new(owner: 1, edit pool:)
+	if facts.owner==0: return 0
+	if not cd_data_mount(edit mount:, owner: 1, facts:, kept: image, edit views:, environment: 42, fallback: sample.as_slice(), selected: sample.as_slice()): return 0
+	var total: u64=0
+	for i in 0..<n:
+		sample[0]=i
+		if not cd_data_commit_resize(edit mount:, owner: 1, edit views:, environment: 0, sample: sample.as_slice(), accepted: true): return 0
+		let id=cd_image_match(image: mount.kept, pool:, rows: entries, account: b"A", name: b"feed", key:)
+		if id==0: return 0
+		total+=as_u64(pool.at(entries.at(id-1).value.at+8))+as_u64(views.at(mount.viewport.at))
+	return total+mount.environment+as_u64(pool.at(mount.facts.locale.at))
