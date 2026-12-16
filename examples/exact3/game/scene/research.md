@@ -153,8 +153,8 @@ The [audit response](AUDIT-RESPONSE.md) covers the other probes.
 
 | Implementation | Median ns per million calls | Median maximum RSS in bytes |
 |---|---:|---:|
-| Rust | 4,248,625.0 | 1,982,464 |
-| K | 16,355,354.5 | 1,982,464 |
+| Rust | 2,295,416.5 | 1,966,080 |
+| K | 10,093,666.5 | 1,966,080 |
 
 These measurements include K ABI overhead and whole-process RSS.
 They do not predict the cost of a game tick. Both implementations
