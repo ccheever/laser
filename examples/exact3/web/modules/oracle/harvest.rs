@@ -470,4 +470,51 @@ fn main() {
         "{}",
         json!({"op":"digest","files":files,"answer":witness::canonical_artifact_digest(&files)})
     );
+
+    // Audit controls. Use an empty Record so a dropped array check can change
+    // the diagnostic even when there are no fields to project.
+    for shape in [
+        json!({}),
+        json!([]),
+        json!(null),
+        json!(0),
+        json!("x"),
+        json!([["x", "U8"]]),
+    ] {
+        send(data("12"), json!({"w":{"go":{"record":shape}}}));
+    }
+    for pad in [" ", "\t", "\n", "\r", "\t\n\r ", "\u{b}", "\u{0}"] {
+        for which in 0..2 {
+            let mut args = data("0");
+            args[which] = format!("{pad}{}{pad}", args[which]);
+            send(args, json!({"w":{"go":"U8"}}));
+        }
+    }
+    for id in ["0", "1", "12", "invalid", "4294967296"] {
+        for n in 4..=6 {
+            let mut args = data(id);
+            args.extend(["req".into(), "extra".into()]);
+            args.truncate(n);
+            send(args, json!({"w":{"go":"U8"}}));
+        }
+    }
+    for source in [
+        "https://مثال.example",
+        "https://हिन्दी.example",
+        "https://عربي.example",
+        "https://नमस्ते.example",
+        "https://مثال1.example",
+        "https://اa.example",
+        "https://aا.example",
+        "https://िह.example",
+        "https://1.مثال.example",
+        "https://क.example",
+        "https://हिन्दी.भारत",
+        "https://مثال.عربي",
+    ] {
+        println!(
+            "{}",
+            json!({"op":"origin","source":source,"answer":url_origin(source)})
+        );
+    }
 }

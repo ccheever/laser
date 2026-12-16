@@ -34,7 +34,7 @@ def harvest(run, tmp, save):
             if name=="sha2" and "sha2@0.10." not in item["package_id"]: continue
             crates[name]=p
     libs=[]
-    for dep in ("exact_static_web","exact_plan","url","serde_json","base64","serde","sha2"):
+    for dep in ("exact_static_web","exact_plan","url","serde_json","base64","serde","sha2","idna_adapter"):
         libs.extend(["--extern",dep+"="+str(crates[dep])])
     for path in sorted(paths):
         libs.extend(["-L","dependency="+str(path)])
