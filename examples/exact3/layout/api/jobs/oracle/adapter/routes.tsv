@@ -39,6 +39,9 @@ la_jobs_factory	adapter	job::cold::jobs_audit::bounded_directories	1	1	0
 la_jobs_finish	adapter	job::cold::jobs_audit::bounded_directories	1	0	2
 la_jobs_finish_call	fixtures	a_write_at_each_checkpoint_restarts_to_the_same_final_tree	1	0	true
 la_jobs_finish_plan	adapter	job::cold::jobs_audit::provisional_precedence	1	0	6
+la_jobs_font_capabilities	fixtures	deterministic_shaper_uses_paragraph_byte_clusters_in_visual_order	1	0	7
+la_jobs_font_fallback	fixtures	deterministic_shaper_uses_paragraph_byte_clusters_in_visual_order	1	0	[1, 0, 3, 0, 1098907648]
+la_jobs_font_metrics	fixtures	deterministic_shaper_uses_paragraph_byte_clusters_in_visual_order	1	0	[1090519040, 1073741824, 0, 1090519040, 0, 3221225472, 1090519040]
 la_jobs_glyph_end	adapter	job::cold::jobs_audit::deferred_turn_and_shaper	1	0	2
 la_jobs_grow	adapter	job::cold::jobs_audit::bounded_directories	1	0	1
 la_jobs_hold	fixtures	a_write_at_each_checkpoint_restarts_to_the_same_final_tree	1	1	false
@@ -47,6 +50,7 @@ la_jobs_inline_allowed	fixtures	two_tree_stores_answer_the_same_documents_and_ch
 la_jobs_inline_slot	adapter	job::cold::jobs_audit::cache_owner	1	1	0
 la_jobs_limit	adapter	job::cold::jobs_audit::bounded_directories	1	0	3074
 la_jobs_lines	adapter	job::cold::jobs_audit::deferred_turn_and_shaper	1	0	1
+la_jobs_load_transfer	adapter	job::cold::jobs_audit::deferred_turn_and_shaper	1	0	1
 la_jobs_metric	adapter	job::cold::jobs_audit::reuse_equal_allocations	2	0	1
 la_jobs_mutability	adapter	job::cold::jobs_audit::busy_before_exhaustion_and_writes_before_panic	1	2	0
 la_jobs_nested	fixtures	a_write_at_each_checkpoint_restarts_to_the_same_final_tree	1	0	1
@@ -96,6 +100,7 @@ la_jobs_stage	adapter	job::cold::jobs_audit::seed_and_drain	1	0	true
 la_jobs_stage_mark	adapter	job::cold::jobs_audit::cold_attempt_and_bookmark	1	2	1
 la_jobs_standing	adapter	job::cold::jobs_audit::bounded_directories	1	1	0
 la_jobs_start_post	adapter	job::cold::jobs_audit::standing_text_boundary	1	0	[2, 0]
+la_jobs_store_transfer	adapter	job::cold::jobs_audit::deferred_turn_and_shaper	1	0	1
 la_jobs_take_capture	adapter	job::cold::jobs_audit::deferred_turn_and_shaper	1	0	1
 la_jobs_text_frame	fixtures	a_large_reply_is_checked_across_slices_before_it_can_be_reused	1	0	1
 la_jobs_ticket_batch	adapter	job::cold::jobs_audit::bounded_directories	1	0	true

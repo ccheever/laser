@@ -107,6 +107,8 @@ def witnesses(hits,label):
 
 def integrated():
     from retained import check_owners
+    from font_check import check as check_font
+    font=check_font("check")
     owners=check_owners(out,"check")
     work,env=prepare()
     reports=[]
@@ -118,6 +120,9 @@ def integrated():
             reports.append(report)
     reports.append(fixtures(work,env))
     reports[-1]['owners']=owners
+    font_cases=int((out/"font_cases.txt").read_text())
+    assert font_cases==1000000
+    reports[-1]['font_abi']=dict(sweep=font,native=2,wasm=2,generated=font_cases)
     extra=probes(work,env)
     from challenges import verify
     from witness import entries

@@ -161,3 +161,23 @@ The full check on 3214567e passed 356 focused and 11 joined cases on all three n
 LaJobColdPage passed 2 fixed cases on native and Wasm and 1,000,000 generated comparisons. Its test entry approved 62/69 sites on each target.
 
 LaJobFramePage passed 2 fixed cases on native and Wasm and 1,000,000 generated comparisons. Its test entry approved 118/123 sites on each target.
+
+## Deterministic font and queued edit cases
+
+The new probes cover four more paths in the stock job and adapter. They close an unsealed posting, drain an empty cold pass after serial wrap, retire a patch and reuse generation marks after clear and reclaim. The control inventory now requires each installed caller location to appear both in a runtime trace and in a skip, discard and masked substitution challenge.
+
+The original job tests now ask K for the deterministic metrics, fallback and capabilities in addition to shaping. The generated comparison uses an independent stream seeded with 0x63d0561873be401c. Every generated string goes to the unchanged Rust Shaper implementation. All seven metric results and both the original and resized face sizes travel as bit patterns. The producer accepts a u32 span. For larger strings the deterministic provider sees a nonempty maximum span and the ABI adds back the unaddressed suffix. It never reads the string. The fixed vectors cover empty strings, the maximum and one more than the maximum.
+
+The first font sample missed a changed NaN payload at an even low bit. The added quiet NaN vector catches that fault. The revised test refused 34 of 40 changes. The [six equivalents](oracle/font_survivors.tsv) cover two ways to assign the same maximum and four constants implied by the deterministic capabilities. The fixed inputs and the exact producer declarations are hashed independently of the older sweeps.
+
+The two-cancellation case also exercises the K transfer owner. It stores each captured token until consumption and keeps the spare ids for the next enqueue. Growth still follows K ring offsets. The host retains the anonymous edit and lends the correct tree at invocation. A paired wraparound case compares 16,388 numbered edits with the original VecDeque. It drains the ring after growth and uses the same job again. A first mutation sample missed an incorrect generation check and a missing session write because the output still held the input. A separate readback from a zero-generation row caught both. The updated sample refused all 40 mutations.
+
+The full check on 3214567e passed 356 focused and 11 joined cases on all three native arms and Wasm. Each target approved 1,675/3,174 focused sites and 9,487/16,288 joined sites. The gate replayed 245 vectors and 6,880 calls and ran at least one million generated comparisons per family. It refused 17 fixed faults and 22 integrated faults. API, columns and named providers passed 112, 22, 19 cases respectively. Both paired runs passed 23. The 125 bindings had 163 challenged routes across 159 of 159 installed caller locations.
+
+LaJobColdPage passed 2 fixed cases on native and Wasm and 1,000,000 generated comparisons. Its test entry approved 62/69 sites on each target.
+
+LaJobFramePage passed 2 fixed cases on native and Wasm and 1,000,000 generated comparisons. Its test entry approved 118/123 sites on each target.
+
+LaJobWritePage passed 2 fixed cases on native and Wasm and 1,000,000 generated comparisons. Its test entry approved 43/47 sites on each target.
+
+The independent generated pass matched all 1,000,000 font cases bit for bit against the stock Rust methods. The two font ABI vectors passed all native arms and Wasm. All 159 installed caller locations were observed and challenged. The four write routes additionally require actual Rust test failures when the K reply is withheld or replaced.

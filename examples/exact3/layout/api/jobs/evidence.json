@@ -97,17 +97,17 @@
     },
     "wasm": 11
   },
-  "adapter_sha256": "46443b5810474d0dc66b5b08a20abfd380f5180c4ebabbc666143fb3138771dc",
+  "adapter_sha256": "1270696f2ddb70ea5c5e3ce58616205f6d1a378402adba7151bc6a8273144478",
   "rung1": {
     "native64": {
-      "approved": 1653,
-      "residual": 1497,
-      "total": 3150
+      "approved": 1675,
+      "residual": 1499,
+      "total": 3174
     },
     "wasm32": {
-      "approved": 1653,
-      "residual": 1497,
-      "total": 3150
+      "approved": 1675,
+      "residual": 1499,
+      "total": 3174
     }
   },
   "rung2": {
@@ -380,6 +380,9 @@
           "la_jobs_finish",
           "la_jobs_finish_call",
           "la_jobs_finish_plan",
+          "la_jobs_font_capabilities",
+          "la_jobs_font_fallback",
+          "la_jobs_font_metrics",
           "la_jobs_glyph_end",
           "la_jobs_grow",
           "la_jobs_hold",
@@ -387,6 +390,7 @@
           "la_jobs_inline_allowed",
           "la_jobs_inline_slot",
           "la_jobs_limit",
+          "la_jobs_load_transfer",
           "la_jobs_metric",
           "la_jobs_mutability",
           "la_jobs_open",
@@ -416,6 +420,7 @@
           "la_jobs_stack_room",
           "la_jobs_standing",
           "la_jobs_start_post",
+          "la_jobs_store_transfer",
           "la_jobs_take_capture",
           "la_jobs_ticket_batch",
           "la_jobs_top",
@@ -471,12 +476,14 @@
           "la_jobs_factory",
           "la_jobs_finish",
           "la_jobs_finish_call",
+          "la_jobs_font_metrics",
           "la_jobs_grow",
           "la_jobs_hold",
           "la_jobs_inline",
           "la_jobs_inline_allowed",
           "la_jobs_inline_slot",
           "la_jobs_limit",
+          "la_jobs_load_transfer",
           "la_jobs_metric",
           "la_jobs_mutability",
           "la_jobs_open",
@@ -508,6 +515,7 @@
           "la_jobs_stack_room",
           "la_jobs_standing",
           "la_jobs_start_post",
+          "la_jobs_store_transfer",
           "la_jobs_take_capture",
           "la_jobs_ticket_batch",
           "la_jobs_top",
@@ -559,6 +567,9 @@
           "la_jobs_finish",
           "la_jobs_finish_call",
           "la_jobs_finish_plan",
+          "la_jobs_font_capabilities",
+          "la_jobs_font_fallback",
+          "la_jobs_font_metrics",
           "la_jobs_glyph_end",
           "la_jobs_grow",
           "la_jobs_hold",
@@ -566,6 +577,7 @@
           "la_jobs_inline_allowed",
           "la_jobs_inline_slot",
           "la_jobs_limit",
+          "la_jobs_load_transfer",
           "la_jobs_metric",
           "la_jobs_mutability",
           "la_jobs_nested",
@@ -597,6 +609,7 @@
           "la_jobs_stack_room",
           "la_jobs_standing",
           "la_jobs_start_post",
+          "la_jobs_store_transfer",
           "la_jobs_take_capture",
           "la_jobs_text_frame",
           "la_jobs_ticket_batch",
@@ -691,14 +704,72 @@
               "laser build frame_page_tests.lsrk --target=wasm32 --release --lean -o test.wasm --json",
               "laser build frame_page.lsrk --owner LaJobFramePage --release --lean --emit-abi . --static-lib libframe_page.a --json"
             ]
+          },
+          "write_page": {
+            "owner": "LaJobWritePage",
+            "generated": 1000000,
+            "native_owner": {
+              "approved": 9,
+              "total": 11
+            },
+            "inputs": {
+              "write_page.lsrk": "3a4e7f02c4ec337895d8d705a6a9fa8d0ca23474a9f968e92720623db7114cc4",
+              "write_page_tests.lsrk": "f2f2e44e465a7a0659e685625d8130c030711415356c1f27f559dda45dab27a8"
+            },
+            "targets": {
+              "native64": {
+                "approved": 43,
+                "residual": 4,
+                "total": 47
+              },
+              "wasm32": {
+                "approved": 43,
+                "residual": 4,
+                "total": 47
+              }
+            },
+            "tests": 2,
+            "arms": [
+              "native-o3",
+              "native-asan-ubsan",
+              "pilot"
+            ],
+            "wasm": 2,
+            "commands": [
+              "laser test write_page_tests.lsrk --target=native64 --json",
+              "laser verify write_page_tests.lsrk --target=native64 --lean --json",
+              "laser verify write_page_tests.lsrk --target=wasm32 --lean --json",
+              "laser build write_page_tests.lsrk --target=wasm32 --release --lean -o test.wasm --json",
+              "laser build write_page.lsrk --owner LaJobWritePage --release --lean --emit-abi . --static-lib libwrite_page.a --json"
+            ]
           }
+        },
+        "font_abi": {
+          "sweep": {
+            "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+            "inputs": {
+              "font_abi.lsrk": "ef0bdebba59a04272a663e609fb51d4b1cf41fe8b34a73455f012b46bf8e5f5b",
+              "producer.lsrk": "6fcc6e89d5bd3d44cdbff0692a4670b7324b60af7f7c78eff6f75c6afe19133f",
+              "tests.lsrk": "2147cc43bcfbf2095a8b9532cc7d5aab87d88d23d743b119f6e84c3e95c0b0b0",
+              "linked.py": "5c33ce8d87ed945bfd64f6dfba43eb38b21b5c8f1d7e642eea30bf2e82a477a9",
+              "font_check.py": "1a57f89cf8ac1a43a6ac84b8fe04b74b445493eeb19fe04df2bb265df4b8c08e",
+              "wasm.mjs": "8764ee979e9d2f09e20daa1e2157688bdcc60bfcfb2d0b4907474b325ce7b06f"
+            },
+            "tsv_sha256": "70e95309fb4b116b27b65e01943fe0cd173b3ba788297dd3709049921aedcaee",
+            "seeded": 40,
+            "refused": 34,
+            "equivalent": 6
+          },
+          "native": 2,
+          "wasm": 2,
+          "generated": 1000000
         }
       }
     ],
     "probes": [
       {
         "command": "cargo test --offline --locked --release -p exact-layout --lib jobs_audit:: -- --test-threads=1",
-        "passed": 18,
+        "passed": 23,
         "ignored": 0,
         "failed": 0,
         "role": "control",
@@ -706,7 +777,7 @@
       },
       {
         "command": "cargo test --offline --locked --release -p exact-layout --lib jobs_audit:: -- --test-threads=1",
-        "passed": 18,
+        "passed": 23,
         "ignored": 0,
         "failed": 0,
         "role": "adapter",
@@ -752,6 +823,7 @@
           "la_jobs_inline_slot",
           "la_jobs_limit",
           "la_jobs_lines",
+          "la_jobs_load_transfer",
           "la_jobs_metric",
           "la_jobs_mutability",
           "la_jobs_next_serial",
@@ -777,6 +849,7 @@
           "la_jobs_reply",
           "la_jobs_request_valid",
           "la_jobs_resume",
+          "la_jobs_retire_work",
           "la_jobs_root_mode",
           "la_jobs_root_prev",
           "la_jobs_root_ready",
@@ -787,6 +860,7 @@
           "la_jobs_service",
           "la_jobs_set_shaper",
           "la_jobs_settle",
+          "la_jobs_shape_release",
           "la_jobs_shape_stage",
           "la_jobs_sink",
           "la_jobs_stack_room",
@@ -794,6 +868,7 @@
           "la_jobs_stage_mark",
           "la_jobs_standing",
           "la_jobs_start_post",
+          "la_jobs_store_transfer",
           "la_jobs_take_capture",
           "la_jobs_ticket_batch",
           "la_jobs_top",
@@ -969,7 +1044,7 @@
         "assertion": "waiting release requires credit"
       }
     ],
-    "exports_called": 120,
+    "exports_called": 125,
     "controls": {
       "la_accepted_change": {
         "site": "pages.rs:404",
@@ -1083,6 +1158,18 @@
         "observed_sites": [
           "job.rs:1301",
           "job.rs:679"
+        ],
+        "other_sites": [
+          {
+            "site": "job.rs:679",
+            "suite": "exact-layout-columns",
+            "test": "a_static_anchor_uses_its_published_parent",
+            "occurrence": 2,
+            "skip": "Rust test failure",
+            "discard": "Rust test failure",
+            "substitution": "recorded reply",
+            "substitution_refused": true
+          }
         ]
       },
       "la_jobs_attempt": {
@@ -1318,7 +1405,7 @@
         ]
       },
       "la_jobs_capture": {
-        "site": "job.rs:1675",
+        "site": "job.rs:1729",
         "suite": "adapter",
         "test": "job::cold::jobs_audit::deferred_turn_and_shaper",
         "occurrence": 1,
@@ -1327,14 +1414,14 @@
         "substitution": "recorded reply",
         "substitution_refused": true,
         "installed_sites": [
-          "job.rs:1675"
+          "job.rs:1729"
         ],
         "observed_sites": [
-          "job.rs:1675"
+          "job.rs:1729"
         ],
         "write_cases": [
           {
-            "site": "job.rs:1675",
+            "site": "job.rs:1729",
             "suite": "fixtures",
             "test": "two_tree_stores_answer_the_same_documents_and_charge_the_same_work",
             "occurrence": 1,
@@ -1344,7 +1431,7 @@
             "substitution_refused": true
           },
           {
-            "site": "job.rs:1675",
+            "site": "job.rs:1729",
             "suite": "fixtures",
             "test": "a_write_at_each_checkpoint_restarts_to_the_same_final_tree",
             "occurrence": 1,
@@ -1469,6 +1556,28 @@
           "cold.rs:381",
           "cold.rs:626",
           "cold.rs:676"
+        ],
+        "other_sites": [
+          {
+            "site": "cold.rs:626",
+            "suite": "exact-layout-columns",
+            "test": "a_removed_container_leaves_no_record_behind",
+            "occurrence": 1,
+            "skip": "call 1 changed from la_mark_change to la_jobs_sink",
+            "discard": "call 1 changed from la_mark_change to la_jobs_sink",
+            "substitution": "recorded reply",
+            "substitution_refused": true
+          },
+          {
+            "site": "cold.rs:676",
+            "suite": "exact-layout-columns",
+            "test": "balancing_grows_past_a_broken_avoid_rule",
+            "occurrence": 1,
+            "skip": "call 1 changed from la_mark_change to la_jobs_sink",
+            "discard": "call 1 changed from la_mark_change to la_jobs_sink",
+            "substitution": "recorded reply",
+            "substitution_refused": true
+          }
         ]
       },
       "la_jobs_credit": {
@@ -1578,6 +1687,16 @@
             "discard": "Rust test failure",
             "substitution": "recorded reply",
             "substitution_refused": true
+          },
+          {
+            "site": "receipt.rs:693",
+            "suite": "fixtures",
+            "test": "editing_a_paragraph_evicts_old_shapes",
+            "occurrence": 5,
+            "skip": "Rust test failure",
+            "discard": "Rust test failure",
+            "substitution": "recorded reply",
+            "substitution_refused": true
           }
         ]
       },
@@ -1682,6 +1801,16 @@
         ],
         "other_sites": [
           {
+            "site": "job.rs:865",
+            "suite": "exact-layout",
+            "test": "a_leaf_answers_intrinsic_offers_on_both_axes",
+            "occurrence": 1,
+            "skip": "Rust test failure",
+            "discard": "Rust test failure",
+            "substitution": "recorded reply",
+            "substitution_refused": true
+          },
+          {
             "site": "job.rs:268",
             "suite": "fixtures",
             "test": "optional_factories_refuse_by_name_and_budget_never_overcharges",
@@ -1736,7 +1865,7 @@
         ]
       },
       "la_jobs_finish_call": {
-        "site": "job.rs:1874",
+        "site": "job.rs:1930",
         "suite": "fixtures",
         "test": "a_write_at_each_checkpoint_restarts_to_the_same_final_tree",
         "occurrence": 1,
@@ -1745,10 +1874,10 @@
         "substitution": "recorded reply",
         "substitution_refused": true,
         "installed_sites": [
-          "job.rs:1874"
+          "job.rs:1930"
         ],
         "observed_sites": [
-          "job.rs:1874"
+          "job.rs:1930"
         ]
       },
       "la_jobs_finish_plan": {
@@ -1765,6 +1894,54 @@
         ],
         "observed_sites": [
           "job.rs:1101"
+        ]
+      },
+      "la_jobs_font_capabilities": {
+        "site": "shaper.rs:453",
+        "suite": "fixtures",
+        "test": "deterministic_shaper_uses_paragraph_byte_clusters_in_visual_order",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true,
+        "installed_sites": [
+          "shaper.rs:453"
+        ],
+        "observed_sites": [
+          "shaper.rs:453"
+        ]
+      },
+      "la_jobs_font_fallback": {
+        "site": "shaper.rs:441",
+        "suite": "fixtures",
+        "test": "deterministic_shaper_uses_paragraph_byte_clusters_in_visual_order",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true,
+        "installed_sites": [
+          "shaper.rs:441"
+        ],
+        "observed_sites": [
+          "shaper.rs:441"
+        ]
+      },
+      "la_jobs_font_metrics": {
+        "site": "shaper.rs:434",
+        "suite": "fixtures",
+        "test": "deterministic_shaper_uses_paragraph_byte_clusters_in_visual_order",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true,
+        "installed_sites": [
+          "shaper.rs:434"
+        ],
+        "observed_sites": [
+          "shaper.rs:434"
         ]
       },
       "la_jobs_glyph_end": {
@@ -1807,16 +1984,16 @@
         "substitution": "recorded reply",
         "substitution_refused": true,
         "installed_sites": [
-          "job.rs:1604",
+          "job.rs:1643",
           "shaping.rs:590"
         ],
         "observed_sites": [
-          "job.rs:1604",
+          "job.rs:1643",
           "shaping.rs:590"
         ],
         "other_sites": [
           {
-            "site": "job.rs:1604",
+            "site": "job.rs:1643",
             "suite": "adapter",
             "test": "job::cold::jobs_audit::busy_before_exhaustion_and_writes_before_panic",
             "occurrence": 1,
@@ -1951,6 +2128,22 @@
           "shaping.rs:127"
         ]
       },
+      "la_jobs_load_transfer": {
+        "site": "job.rs:1596",
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::deferred_turn_and_shaper",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true,
+        "installed_sites": [
+          "job.rs:1596"
+        ],
+        "observed_sites": [
+          "job.rs:1596"
+        ]
+      },
       "la_jobs_metric": {
         "site": "shaping.rs:530",
         "suite": "adapter",
@@ -1995,7 +2188,20 @@
           "job.rs:647"
         ],
         "observed_sites": [
-          "job.rs:1061"
+          "job.rs:1061",
+          "job.rs:647"
+        ],
+        "other_sites": [
+          {
+            "site": "job.rs:647",
+            "suite": "adapter",
+            "test": "job::cold::jobs_audit::retire_patch_with_live_tree",
+            "occurrence": 1,
+            "skip": "Rust test failure",
+            "discard": "Rust test failure",
+            "substitution": "recorded reply",
+            "substitution_refused": true
+          }
         ]
       },
       "la_jobs_nested": {
@@ -2028,7 +2234,20 @@
           "cold.rs:437"
         ],
         "observed_sites": [
-          "cold.rs:213"
+          "cold.rs:213",
+          "cold.rs:437"
+        ],
+        "other_sites": [
+          {
+            "site": "cold.rs:437",
+            "suite": "adapter",
+            "test": "job::cold::jobs_audit::empty_cold_drain",
+            "occurrence": 1,
+            "skip": "Rust test failure",
+            "discard": "Rust test failure",
+            "substitution": "recorded reply",
+            "substitution_refused": true
+          }
         ]
       },
       "la_jobs_offer": {
@@ -2192,7 +2411,7 @@
         ]
       },
       "la_jobs_pop": {
-        "site": "job.rs:1761",
+        "site": "job.rs:1817",
         "suite": "fixtures",
         "test": "a_write_at_each_checkpoint_restarts_to_the_same_final_tree",
         "occurrence": 1,
@@ -2201,10 +2420,10 @@
         "substitution": "recorded reply",
         "substitution_refused": true,
         "installed_sites": [
-          "job.rs:1761"
+          "job.rs:1817"
         ],
         "observed_sites": [
-          "job.rs:1761"
+          "job.rs:1817"
         ]
       },
       "la_jobs_post": {
@@ -2270,7 +2489,7 @@
         ]
       },
       "la_jobs_push": {
-        "site": "job.rs:1782",
+        "site": "job.rs:1838",
         "suite": "adapter",
         "test": "job::cold::jobs_audit::bounded_directories",
         "occurrence": 1,
@@ -2279,14 +2498,14 @@
         "substitution": "recorded reply",
         "substitution_refused": true,
         "installed_sites": [
-          "job.rs:1782"
+          "job.rs:1838"
         ],
         "observed_sites": [
-          "job.rs:1782"
+          "job.rs:1838"
         ]
       },
       "la_jobs_queue": {
-        "site": "job.rs:1617",
+        "site": "job.rs:1656",
         "suite": "adapter",
         "test": "job::cold::jobs_audit::bounded_directories",
         "occurrence": 1,
@@ -2295,16 +2514,16 @@
         "substitution": "recorded reply",
         "substitution_refused": true,
         "installed_sites": [
-          "job.rs:1599",
-          "job.rs:1617"
+          "job.rs:1638",
+          "job.rs:1656"
         ],
         "observed_sites": [
-          "job.rs:1599",
-          "job.rs:1617"
+          "job.rs:1638",
+          "job.rs:1656"
         ],
         "other_sites": [
           {
-            "site": "job.rs:1599",
+            "site": "job.rs:1638",
             "suite": "adapter",
             "test": "job::cold::jobs_audit::busy_before_exhaustion_and_writes_before_panic",
             "occurrence": 1,
@@ -2316,7 +2535,7 @@
         ]
       },
       "la_jobs_queue_grow": {
-        "site": "job.rs:1607",
+        "site": "job.rs:1646",
         "suite": "adapter",
         "test": "job::cold::jobs_audit::deferred_turn_and_shaper",
         "occurrence": 1,
@@ -2325,14 +2544,14 @@
         "substitution": "recorded reply",
         "substitution_refused": true,
         "installed_sites": [
-          "job.rs:1607"
+          "job.rs:1646"
         ],
         "observed_sites": [
-          "job.rs:1607"
+          "job.rs:1646"
         ]
       },
       "la_jobs_read_frame": {
-        "site": "job.rs:1731",
+        "site": "job.rs:1787",
         "suite": "adapter",
         "test": "job::cold::jobs_audit::frame_loan",
         "occurrence": 1,
@@ -2341,10 +2560,10 @@
         "substitution": "recorded reply",
         "substitution_refused": true,
         "installed_sites": [
-          "job.rs:1731"
+          "job.rs:1787"
         ],
         "observed_sites": [
-          "job.rs:1731"
+          "job.rs:1787"
         ]
       },
       "la_jobs_rehash": {
@@ -2444,7 +2663,7 @@
         ]
       },
       "la_jobs_revision": {
-        "site": "job.rs:1629",
+        "site": "job.rs:1682",
         "suite": "exact-layout-columns",
         "test": "a_static_anchor_uses_its_published_parent",
         "occurrence": 1,
@@ -2453,10 +2672,10 @@
         "substitution": "recorded reply",
         "substitution_refused": true,
         "installed_sites": [
-          "job.rs:1629"
+          "job.rs:1682"
         ],
         "observed_sites": [
-          "job.rs:1629"
+          "job.rs:1682"
         ]
       },
       "la_jobs_root_answer": {
@@ -2554,7 +2773,7 @@
         ]
       },
       "la_jobs_save_frame": {
-        "site": "job.rs:1815",
+        "site": "job.rs:1871",
         "suite": "adapter",
         "test": "job::cold::jobs_audit::frame_loan",
         "occurrence": 1,
@@ -2563,14 +2782,14 @@
         "substitution": "recorded reply",
         "substitution_refused": true,
         "installed_sites": [
-          "job.rs:1815"
+          "job.rs:1871"
         ],
         "observed_sites": [
-          "job.rs:1815"
+          "job.rs:1871"
         ]
       },
       "la_jobs_save_step": {
-        "site": "job.rs:1737",
+        "site": "job.rs:1793",
         "suite": "fixtures",
         "test": "a_write_at_each_checkpoint_restarts_to_the_same_final_tree",
         "occurrence": 1,
@@ -2579,10 +2798,10 @@
         "substitution": "recorded reply",
         "substitution_refused": true,
         "installed_sites": [
-          "job.rs:1737"
+          "job.rs:1793"
         ],
         "observed_sites": [
-          "job.rs:1737"
+          "job.rs:1793"
         ]
       },
       "la_jobs_scope": {
@@ -2693,7 +2912,20 @@
           "shaping.rs:98"
         ],
         "observed_sites": [
-          "shaping.rs:58"
+          "shaping.rs:58",
+          "shaping.rs:98"
+        ],
+        "other_sites": [
+          {
+            "site": "shaping.rs:98",
+            "suite": "adapter",
+            "test": "job::cold::jobs_audit::release_unsealed_post",
+            "occurrence": 1,
+            "skip": "Rust test failure",
+            "discard": "Rust test failure",
+            "substitution": "recorded reply",
+            "substitution_refused": true
+          }
         ]
       },
       "la_jobs_shape_stage": {
@@ -2743,7 +2975,7 @@
         ]
       },
       "la_jobs_stack_room": {
-        "site": "job.rs:1797",
+        "site": "job.rs:1853",
         "suite": "adapter",
         "test": "job::cold::jobs_audit::bounded_directories",
         "occurrence": 1,
@@ -2752,10 +2984,10 @@
         "substitution": "recorded reply",
         "substitution_refused": true,
         "installed_sites": [
-          "job.rs:1797"
+          "job.rs:1853"
         ],
         "observed_sites": [
-          "job.rs:1797"
+          "job.rs:1853"
         ]
       },
       "la_jobs_stage": {
@@ -2822,8 +3054,8 @@
           "shaping.rs:174"
         ]
       },
-      "la_jobs_take_capture": {
-        "site": "job.rs:1691",
+      "la_jobs_store_transfer": {
+        "site": "job.rs:1609",
         "suite": "adapter",
         "test": "job::cold::jobs_audit::deferred_turn_and_shaper",
         "occurrence": 1,
@@ -2832,14 +3064,30 @@
         "substitution": "recorded reply",
         "substitution_refused": true,
         "installed_sites": [
-          "job.rs:1691"
+          "job.rs:1609"
         ],
         "observed_sites": [
-          "job.rs:1691"
+          "job.rs:1609"
+        ]
+      },
+      "la_jobs_take_capture": {
+        "site": "job.rs:1746",
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::deferred_turn_and_shaper",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true,
+        "installed_sites": [
+          "job.rs:1746"
+        ],
+        "observed_sites": [
+          "job.rs:1746"
         ],
         "write_cases": [
           {
-            "site": "job.rs:1691",
+            "site": "job.rs:1746",
             "suite": "fixtures",
             "test": "nested_questions_propagate_estimates_and_replay_the_final_child_proof",
             "occurrence": 1,
@@ -2849,7 +3097,7 @@
             "substitution_refused": true
           },
           {
-            "site": "job.rs:1691",
+            "site": "job.rs:1746",
             "suite": "fixtures",
             "test": "two_cancellations_hold_writes_only_during_solver_work",
             "occurrence": 1,
@@ -2907,7 +3155,7 @@
         ]
       },
       "la_jobs_top": {
-        "site": "job.rs:1744",
+        "site": "job.rs:1800",
         "suite": "adapter",
         "test": "job::cold::jobs_audit::bounded_directories",
         "occurrence": 1,
@@ -2916,10 +3164,10 @@
         "substitution": "recorded reply",
         "substitution_refused": true,
         "installed_sites": [
-          "job.rs:1744"
+          "job.rs:1800"
         ],
         "observed_sites": [
-          "job.rs:1744"
+          "job.rs:1800"
         ]
       },
       "la_jobs_transient": {
@@ -3066,7 +3314,30 @@
         ],
         "observed_sites": [
           "pages.rs:56",
+          "pages.rs:67",
           "pages.rs:72"
+        ],
+        "other_sites": [
+          {
+            "site": "pages.rs:67",
+            "suite": "adapter",
+            "test": "job::cold::jobs_audit::reuse_cleared_marks",
+            "occurrence": 3,
+            "skip": "input change at la_mark_query (call 1)",
+            "discard": "input change at la_mark_query (call 1)",
+            "substitution": "recorded reply",
+            "substitution_refused": true
+          },
+          {
+            "site": "pages.rs:72",
+            "suite": "adapter",
+            "test": "job::cold::jobs_audit::reuse_cleared_marks",
+            "occurrence": 5,
+            "skip": "input change at la_mark_query (call 1)",
+            "discard": "input change at la_mark_query (call 1)",
+            "substitution": "recorded reply",
+            "substitution_refused": true
+          }
         ]
       },
       "la_mark_query": {
@@ -3143,6 +3414,18 @@
         "observed_sites": [
           "pages.rs:224",
           "pages.rs:503"
+        ],
+        "other_sites": [
+          {
+            "site": "pages.rs:503",
+            "suite": "exact-layout",
+            "test": "leaf_undo_restores_posted_awaiting_and_absent_entries",
+            "occurrence": 3,
+            "skip": "Rust test failure",
+            "discard": "Rust test failure",
+            "substitution": "recorded reply",
+            "substitution_refused": true
+          }
         ]
       },
       "la_pages_release": {
@@ -3177,6 +3460,18 @@
         "observed_sites": [
           "pages.rs:265",
           "pages.rs:277"
+        ],
+        "other_sites": [
+          {
+            "site": "pages.rs:265",
+            "suite": "exact-layout",
+            "test": "receipt::tests::a_finished_diff_hands_its_unmatched_directory_to_the_arena",
+            "occurrence": 3,
+            "skip": "Rust test failure",
+            "discard": "Rust test failure",
+            "substitution": "recorded reply",
+            "substitution_refused": true
+          }
         ]
       },
       "la_table_change": {
@@ -3258,8 +3553,8 @@
         ]
       }
     },
-    "skips_refused": 120,
-    "substitutions_refused": 120
+    "skips_refused": 125,
+    "substitutions_refused": 125
   },
   "commands": [
     "cargo build --release --offline --locked -p exact-layout --message-format=json",

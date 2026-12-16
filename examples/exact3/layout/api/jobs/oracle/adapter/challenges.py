@@ -119,5 +119,8 @@ def verify(work,out,names):
         else:
             outcome.update(installed_sites=sorted(installed[name]),observed_sites=sorted(observed[name]))
             report[name]=outcome
+    for name,control in report.items():
+        challenged={control["site"],*(item["site"] for item in control.get("other_sites",[]))}
+        assert challenged==observed[name]==installed[name],(name,challenged,observed[name],installed[name])
     print("Adapter controls",len(report),"skips, discarded replies and masked substitutions refused")
     return report

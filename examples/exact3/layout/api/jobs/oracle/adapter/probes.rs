@@ -144,6 +144,75 @@ mod jobs_audit {
     }
 
     #[test]
+    fn captured_writes_wrap_grow_and_reuse() {
+        let (mut j, _) = sample();
+        let calls = std::rc::Rc::new(std::cell::Cell::new(0usize));
+        let mut issued = 0;
+        for (push, pop) in [(4097, 4096), (8193, 8194), (4097, 4097)] {
+            for _ in 0..push {
+                let position = issued;
+                let calls = calls.clone();
+                j.writes.push_back(Box::new(move |_| {
+                    assert_eq!(calls.get(), position);
+                    calls.set(position + 1);
+                }));
+                issued += 1;
+            }
+            for _ in 0..pop {
+                j.writes.pop_front().unwrap()(&mut j.tree);
+            }
+            assert_eq!(j.queued_writes(), issued - calls.get());
+        }
+        assert_eq!(calls.get(), issued);
+    }
+
+    #[test]
+    fn release_unsealed_post() {
+        let (mut j, n) = sample();
+        j.start(n, Default::default(), Solver::Block).unwrap();
+        let mut w = j.state.current.take().unwrap();
+        j.start_post(&mut w, vec![]);
+        assert!(w.posting.is_some());
+        assert!(!w.retire_one(&j.state.arena));
+        assert!(w.posting.is_none());
+    }
+
+    #[test]
+    fn empty_cold_drain() {
+        let (mut j, _) = sample();
+        j.state.pass_serial = u64::MAX;
+        let mut w = Work::default();
+        assert_eq!(j.drain_cold_observations(&mut w, CacheKind::Measure), 0);
+        assert_eq!(j.drain_cold_observations(&mut w, CacheKind::Layout), 1);
+        assert_eq!(j.state.pass_serial, 1);
+    }
+
+    #[test]
+    fn retire_patch_with_live_tree() {
+        let (mut j, n) = sample();
+        j.state.caches.cache_for(&j.state.arena, n).observed =
+            Some(Box::new(crate::incremental::ObservedNode {
+                has_patched_descendant: true, ..Default::default()
+            }));
+        let epoch = j.retire_patched_slow(n);
+        assert_eq!(epoch, j.tree.epoch(n));
+        assert!(!j.state.caches.observation(&n).unwrap().has_patched_descendant);
+    }
+
+    #[test]
+    fn reuse_cleared_marks() {
+        let (j, n) = sample();
+        let mut marks = NodeMarks::default();
+        assert!(marks.insert(n));
+        marks.clear();
+        assert!(marks.is_empty());
+        assert!(marks.insert(n));
+        marks.reclaim(&j.state.arena);
+        assert!(!marks.contains(&n));
+        assert!(marks.insert(n));
+    }
+
+    #[test]
     fn deferred_turn_and_shaper() {
         let (mut j, n) = sample();
         for _ in 0..65 {
