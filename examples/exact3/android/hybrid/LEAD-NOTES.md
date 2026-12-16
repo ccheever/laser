@@ -314,3 +314,15 @@ Import `shared/modal_api.lsrk` for flight.rs. The dialog command
 receiver reads the active prefix through `ah_modal_view` and uses
 `ah_modal_publish` after settlement. Refusing a frame invalidates
 the encoded projection separately from the ordered open dialogs.
+
+## Handoff after 9980dd6e74
+
+The lead owns dialogs and shared files. Every other group has its own
+directory and may adopt the following interfaces independently. Add
+the named API file to your join.txt using a relative path such as
+`../shared/rows_api.lsrk`. Put dependencies before their callers and
+keep the current group implementation files in the list. The release
+composer resolves sibling imports. Run the group check with the
+original capture and replacement paths before raising coverage.
+Keep the frozen declarations unchanged. Tell the lead when a shared
+interface is adopted so the combined result can be recorded.

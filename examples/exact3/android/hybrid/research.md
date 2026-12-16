@@ -1005,3 +1005,16 @@ The isolated dialog suite passed, but the joined session loan failed to
 compile with E0624 at lib.rs:879. It needs the length of the live stack.
 Open::len now has crate visibility and still derives its answer from
 ah_modal_view. The storage and mutation methods remain private.
+
+## Group handoff and independent adoption trials
+
+The lead kept dialogs and opened every other group for staffing at
+9980dd6e74. The earlier prototypes for the following interfaces used
+private copies of the group adapters in scratch. Their test counts,
+mutation observations and implementation notes describe those trials.
+Only the shared files, tests and integration instructions are published
+here for those groups. Each group owns the changes in its directory.
+A published interface does not change a consumer's coverage or prove
+that its release already uses the interface. SEAMS.tsv distinguishes
+publication from adoption. The combined check runs shared tests even
+when a consumer has yet to select the interface in its join list.
