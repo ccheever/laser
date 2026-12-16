@@ -1,0 +1,7 @@
+{
+  "hash": "067f7cd87c046b8ff7f40bae8516f2bf7a5cf19918e50c6970b783295171c48f",
+  "tsv": "224c37a53caa265c024d94f29b7e22a19036e7a0a346031296d50bca94a09f2a",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "fast": "(cat before; sed '/^from /d' variants.lsrk; cat after) > tests.lsrk && \"$LASER\" build tests.lsrk --release --lean --target=wasm32 -o tests.wasm && node wasm.js",
+  "command": "(cat before; sed '/^from /d' variants.lsrk; cat after) > tests.lsrk && \"$LASER\" test tests.lsrk --json --native-timeout-ms 3600000"
+}

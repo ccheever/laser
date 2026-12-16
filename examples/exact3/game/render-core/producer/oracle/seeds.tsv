@@ -39,3 +39,5 @@ look	if look!=wanted: return 0	if look==wanted: return 0
 length	return len!=0 and stride!=0	return len!=0 or stride!=0
 subscription	row.counted=1	row.counted=0
 subscribe	row.install=1	row.install=0
+pair	RcScenePair(encoded:,linear:)	RcScenePair(encoded:,linear: encoded)
+mip-side	let half=side/2	let half=side/3

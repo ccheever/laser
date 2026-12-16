@@ -340,3 +340,31 @@ fn rc_case_subscriptions(v: Slice[u8]) -> bool:
 		let same=row.told==before.told and row.counted==before.counted and row.count==before.count
 		if same!=(v.read_u32_le(at+16)!=0): return false
 	return true
+
+fn rc_case_variants(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[RcScenePair,6]=fixed_new()
+	var book=RcSceneBook(used: 0)
+	for j in 0..<6:
+		if (v.read_u32_le(0)&(1<<j))!=0:
+			if not rc_scene_append(edit book:,edit rows: rows.as_mut_slice(),encoded: j*2,linear: j*2+1): return false
+	for id in 0..<13:
+		let actual=rc_scene_linear(book:,rows: rows.as_slice(),id:)
+		let want=v.read_u32_le(4+4*id)
+		if want==0xffffffff:
+			if actual!=0x100000000: return false
+		else:
+			if actual!=as_u64(want): return false
+	return rc_next_mip(v.read_u32_le(56))==v.read_u32_le(60)
+
+pub fn test_rc_variant_limits() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[RcScenePair,2]=fixed_new()
+	var book=RcSceneBook(used: 0)
+	if not rc_scene_append(edit book:,edit rows: rows.as_mut_slice(),encoded: 2,linear: 3): return false
+	if rc_scene_append(edit book:,edit rows: rows.as_mut_slice(),encoded: 2,linear: 7): return false
+	if rc_scene_append(edit book:,edit rows: rows.as_mut_slice(),encoded: 1,linear: 9): return false
+	if book.used!=1 or rows[1].linear!=0: return false
+	if not rc_scene_append(edit book:,edit rows: rows.as_mut_slice(),encoded: 0xfffffffe,linear: 0xffffffff): return false
+	if rc_scene_append(edit book:,edit rows: rows.as_mut_slice(),encoded: 0xffffffff,linear: 1): return false
+	return book.used==2 and rc_scene_linear(book:,rows: rows.as_slice(),id: 0xfffffffe)==0xffffffff

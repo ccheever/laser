@@ -88,3 +88,4 @@ from the baseline commands with the actual binding identity.
 | Source change | Functions | Approved / sites per target | Vectors | Tests per arm | Named faults | Sweep refused / tried | Bypasses / wrong answers / direct |
 |---|---:|---:|---:|---:|---:|---:|---|
 | sync subscriptions | 76 | 99 / 181 | 2,019 | 33 | 41 | 323 / 326 | 312 / 14 / 31 |
+| producer scene pairs | 77 | 103 / 191 | 2,083 | 35 | 43 | 361 / 366 | 315 / 14 / 34 |

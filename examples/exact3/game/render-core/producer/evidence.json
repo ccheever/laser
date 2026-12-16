@@ -3,7 +3,7 @@
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.3-arm64-arm-64bit",
-  "source_sha256": "b2591e403de4803a14edb7b04371f647d8b634c660271c8a754f6522b3968db2",
+  "source_sha256": "6d6b488ea8631fe856d527278ace0c0c72fa574e39776816dd7dd1e01848c03a",
   "commands": [
     {
       "command": "$LASER verify unit.lsrk --lean --json --target=native64",
@@ -366,6 +366,22 @@
       "exit": 1
     },
     {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
       "command": "rustc --version",
       "exit": 0
     }
@@ -373,16 +389,16 @@
   "rungs": {
     "1": {
       "native64": {
-        "verified_fns": 76,
-        "lean_total_sites": 181,
-        "lean_approved_sites": 99,
-        "residual_sites": 82
+        "verified_fns": 77,
+        "lean_total_sites": 191,
+        "lean_approved_sites": 103,
+        "residual_sites": 88
       },
       "wasm32": {
-        "verified_fns": 76,
-        "lean_total_sites": 181,
-        "lean_approved_sites": 99,
-        "residual_sites": 82
+        "verified_fns": 77,
+        "lean_total_sites": 191,
+        "lean_approved_sites": 103,
+        "residual_sites": 88
       }
     },
     "2": {
@@ -404,11 +420,12 @@
         "texture": 10,
         "rows": 64,
         "check": 192,
-        "subscriptions": 64
+        "subscriptions": 64,
+        "variants": 64
       },
       "native_arms": 3,
-      "tests": 33,
-      "wasm": 33,
+      "tests": 35,
+      "wasm": 35,
       "refused": [
         "owner",
         "wrong_epoch",
@@ -450,7 +467,9 @@
         "look",
         "length",
         "subscription",
-        "subscribe"
+        "subscribe",
+        "pair",
+        "mip-side"
       ],
       "generated": {
         "phase_and_bias": 4096,
@@ -503,10 +522,15 @@
           "survived": 0,
           "hash": "a394666ef43f7983faf4f5ed73bd7a184fd4923dacc699431d418eb058f40035"
         },
+        "variants.lsrk": {
+          "tried": 40,
+          "survived": 2,
+          "hash": "067f7cd87c046b8ff7f40bae8516f2bf7a5cf19918e50c6970b783295171c48f"
+        },
         "subscriptions.lsrk": {
           "tried": 9,
           "survived": 0,
-          "hash": "8782781df5b8ea612b9b51e6523ef7f5cfc98faed8c30ee2a0b346ed6aa99d3d"
+          "hash": "129862aa661795fc2b3e9474db32dc6333c3a8cfe1b88d8df5e67c9d8f67d88a"
         }
       }
     }
@@ -517,18 +541,18 @@
       "every_test_file_is_registered"
     ],
     "diagnostic": "run the registration check with the workspace's Bun: Os { code: 2, kind: NotFound, message: \"No such file or directory\" }",
-    "archive_sha256": "5e2c1aec868f75d9f82925fb731217f6c73ca233dbcb0c49617b932760de5ea4",
+    "archive_sha256": "0215325b207aca6d53b4f656811ac3fd59200464fd66244ef62036b433b1fd83",
     "commands": [
       {
         "command": "cargo test --offline --locked --no-fail-fast -p exact-game-render-core -p exact-game-2d -- --test-threads=2",
         "exit": 101
       },
       {
-        "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name rc_ffi_37eee654fb2fa152 $work/witness.rs -Lnative=$work -lstatic=joined -o $target/rc-ffi/librc_ffi_37eee654fb2fa152.rlib",
+        "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name rc_ffi_391c0e4f5af0954a $work/witness.rs -Lnative=$work -lstatic=joined -o $target/rc-ffi/librc_ffi_391c0e4f5af0954a.rlib",
         "exit": 0
       },
       {
-        "command": "rustc --edition=2021 --extern k=$target/rc-ffi/librc_ffi_37eee654fb2fa152.rlib $work/constant.rs -o $work/constant",
+        "command": "rustc --edition=2021 --extern k=$target/rc-ffi/librc_ffi_391c0e4f5af0954a.rlib $work/constant.rs -o $work/constant",
         "exit": 0
       },
       {
@@ -571,19 +595,19 @@
         "the_initial_frame_never_reads_a_future_tick"
       ],
       "model_limit": [
-        "the_last_model_draws_and_the_next_is_refused_before_mutation",
-        "seeded_missing_model_limit_is_refused"
+        "seeded_missing_model_limit_is_refused",
+        "the_last_model_draws_and_the_next_is_refused_before_mutation"
       ],
       "pose_reads": [
         "cached_generation_does_not_read_replacement_pose",
         "cached_owner_reads_current_without_a_record",
         "removed_owner_reads_current_when_its_record_returns",
         "restored_page_counts_each_absence",
-        "seeded_generation_bypass_is_refused",
         "seeded_missing_work_is_refused",
         "seeded_unconditional_cache_read_is_refused",
-        "uncached_owner_reads_count_pending_membership",
-        "unsubscribed_owner_reads_pending_settlement"
+        "seeded_generation_bypass_is_refused",
+        "unsubscribed_owner_reads_pending_settlement",
+        "uncached_owner_reads_count_pending_membership"
       ],
       "producer_time": [
         "ordinary_empty_layout_keeps_one_vertex_buffer_descriptor",
@@ -625,7 +649,7 @@
         "a_view_with_no_camera_is_refused"
       ]
     },
-    "joined": "dae7e0dbad6cc7c32593576c9e5d8db06e6ef4b1917c7b9ccb377c9c94204c22",
+    "joined": "d9813f6874a849a7424f5bad62fbac512b371c65af2734048df224f02094217c",
     "trace": {
       "unit": {
         "passed": 51,
@@ -660,6 +684,7 @@
         "rc_layer_bound",
         "rc_layout",
         "rc_lit_message",
+        "rc_next_mip",
         "rc_ordered_change_pair",
         "rc_pass_hooks",
         "rc_pipeline_bias",
@@ -671,6 +696,8 @@
         "rc_records_release",
         "rc_refusal_name",
         "rc_registration_new",
+        "rc_scene_append",
+        "rc_scene_linear",
         "rc_schedule",
         "rc_scheduled_pass_tile",
         "rc_shader_origin",
@@ -680,7 +707,7 @@
         "rc_slots_new",
         "rc_validate_tile_rect"
       ],
-      "referenced": 325
+      "referenced": 328
     },
     "refused_bypasses": {
       "gmsh_limit": "arena::a_steady_frame_does_not_reallocate_its_arena",
@@ -818,6 +845,7 @@
       "rc_named_retire": "lit_scheduled::frame_lit_scheduled_edge_cases_and_target_view_lifecycle",
       "rc_named_sample": "cinematic_post::depth_steps_and_bloom_coexist_with_time_and_validate_in_naga",
       "rc_next_generation": "defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
+      "rc_next_mip": "mips::narrow_partial_chains_upload_each_row_once_and_leave_the_layer_queue_empty",
       "rc_next_token": "passes::attachments::pixel_clear_prepasses_split_by_a_rewritten_read_keep_the_scene_depth",
       "rc_notify_extra": "fallback_contract::a_restore_over_a_reparent_puts_a_root_slot_back",
       "rc_notify_order": "lifetime_and_unwind::view_overlay_pose_subscribers_reset_across_sim_lifetime_change",
@@ -920,6 +948,8 @@
       "rc_runs_take": "arena::a_steady_frame_does_not_reallocate_its_arena",
       "rc_sample_change": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
       "rc_sampler": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_scene_append": "cinematic_post::depth_steps_and_bloom_coexist_with_time_and_validate_in_naga",
+      "rc_scene_linear": "cinematic_post::depth_steps_and_bloom_coexist_with_time_and_validate_in_naga",
       "rc_scheduled_pass_camera": "lit_scheduled::frame_lit_scheduled_edge_cases_and_target_view_lifecycle",
       "rc_scheduled_pass_clear": "cinematic_post::depth_steps_and_bloom_coexist_with_time_and_validate_in_naga",
       "rc_scheduled_pass_clear_only": "frame_buffers::scheduled_ranges_follow_resize_and_retry",
@@ -1011,7 +1041,6 @@
       "rc_slot_find",
       "rc_splice_time",
       "rc_uniform_publish"
-    ],
-    "resume": "Direct include fixed after Rust rejected a second block. Reused completed builds and suite logs, reconstructed command list with actual crate id and repeated runtime controls."
+    ]
   }
 }

@@ -24,4 +24,12 @@
     assert!(k::rc_draw_subscribe(&mut row,false,99).unwrap());
     assert_eq!((row.counted,row.count,row.told,row.install),(1,0,1,1));
 }
+{
+    let mut book=k::RcSceneBook::default();
+    let mut pairs=[k::RcScenePair::default();2];
+    assert!(k::rc_scene_append(&mut book,&mut pairs,0,1).unwrap());
+    assert_eq!(k::rc_scene_linear(book,&pairs,0).unwrap(),1);
+    assert_eq!(k::rc_scene_linear(book,&pairs,1).unwrap(),1u64<<32);
+    assert_eq!(k::rc_next_mip(9).unwrap(),4);
+}
 }

@@ -159,3 +159,16 @@ tests run on a mutant only when its focused Wasm replay succeeds.
 The 4,096 generated float pairs check the full time tail and raw
 depth slope bits including signed zeros, infinities, NaNs and
 subnormals. No platform min or max participates in either operation.
+
+## Registered scene pipelines
+
+K now owns the sorted scene pairs, the live cursor and the search.
+The descriptor backing is lent by the renderer. Publication rejects a
+full table, a duplicate or a decreasing id before writing. The source
+of ids is the existing dense register operation. The post consumer uses
+the result to select the encoded or linear pipeline. Next-mip dimensions
+are calculated by K for the upload loop. The Rust oracle extracts the
+original post lookup and next_mip and varies declaration gaps across
+64 masks. The two surviving edits have the same returned id for every
+sorted input. Dropping the increment can make a miss cost the whole
+table. Retain the increment. No lookup speed measurement was made.

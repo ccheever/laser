@@ -135,3 +135,6 @@ mod stock_draw {
 """)
         f.write(cut(sync,'    pub fn told_pose(mut self)','    /// Subscribes this record alone'))
         f.write("}}\nmod records {pub fn install_seams(_: &mut super::stock_draw::Store){}}\n")
+        post=(src/'post.rs').read_text()
+        find=cut(post,'registered\n        .variants','\n    {').replace('registered\n        .variants','pairs')
+        f.write("fn stock_variant(pairs:&[(u32,u32)],id:u32)->Option<u32>{"+find+".map(|pair|pair.1)}\n")

@@ -183,6 +183,7 @@ fn main() {
         }
     }
     subscriptions();
+    variants();
 }
 
 // Exercise the public Adding loan repeatedly with the depth-only setup from
@@ -317,5 +318,24 @@ fn subscriptions() {
                 d.install.is_some() as u32,(actual==before) as u32]);
         }
         row("subscriptions",v);
+    }
+}
+
+fn variants() {
+    for mask in 0..64u32 {
+        let mut entries=Vec::new();
+        for slot in 0..6 {
+            if mask & (1<<slot)!=0 {
+                let encoded=slot*2;
+                entries.push((encoded,encoded+1));
+            }
+        }
+        let mut data=vec![mask];
+        for id in 0..13 {
+            data.push(stock_variant(&entries,id).unwrap_or(u32::MAX));
+        }
+        let side=[0,1,2,3,4,9,1<<31,u32::MAX][mask as usize%8];
+        data.extend([side,next_mip([side,1])[0]]);
+        row("variants",data);
     }
 }

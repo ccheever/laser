@@ -1,7 +1,7 @@
 # Producer and registration
 
 Run `./check.sh` with the lane environment or the variables in PORTING.md.
-It verifies this group's inventory and snapshot, replays 2,019 Rust vectors
+It verifies this group's inventory and snapshot, replays 2,083 Rust vectors
 and stages a disposable production join. `./check.sh bench` prints timing
 and process memory samples for mip offsets. `./check.sh sweep` refreshes
 the recorded kmutate results when their inputs change. See
@@ -62,7 +62,7 @@ Rust objects until their last callback. K never retains a reference to them.
 | Registrar::poses, report_rejections, pose_order, pose_order_y, deadline, displayed_tick | rc_registration_set and rc_hook_install. Host lends the order function. K publishes uniform state after admission. |
 | Registrar::pixel_view, shader_part, shader_part_named | Pixel initializer stays external. rc_part_words emits selection parts. Host retains names. |
 | Registrar::texture, mip_texture, array, mip_array, geometry | rc_mip_texture, rc_register_array, rc_mip_offset, rc_layer_install. Host lends image and geometry storage and device constructors. |
-| Registrar::pipeline, pipeline_for, scene_pipeline, passes | rc_pipeline_register, rc_pipeline_stage, rc_pipeline_target, rc_producer_draws. Registration owns the dense ids and variant pairs. Host lends names and resources. |
+| Registrar::pipeline, pipeline_for, scene_pipeline, passes | rc_pipeline_register, rc_pipeline_stage, rc_pipeline_target, rc_producer_draws. RcSceneBook and RcScenePair own the sorted variant table. rc_scene_append and rc_scene_linear publish and find pairs. rc_next_mip computes each side for uploads. Host lends names and resources. |
 | Registrar::depth_passes, depth_targets, back_to_front, clipping | Schedule's rc_depth_targets_new and host admission and clip hooks. |
 | Registrar::post, lit, multi_post, post_steps | RcPassHooks, rc_post_install, rc_post_multi. The host supplies the selected functions. |
 | Changes, arrival, tick, previous_tick, starts_over, restart, breaks, changed_poses | RcChanges and rc_changes_restart. Host lends tick metadata, lifetime, world observation and moved rows. |
