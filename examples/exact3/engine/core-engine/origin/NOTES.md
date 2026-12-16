@@ -1,0 +1,35 @@
+## For the lead
+
+No change to the shared records. Load join.list with the usual provider
+deduplication and resolve sibling types against the crate root.
+`oracle/adapter/install.py` exposes `install_source(src)` for a disposable
+engine src directory with ce_bindings linked. Invoke after the shell
+installation. This lane's own build isolates generated FFI in ce-bindings
+to preserve the engine's unsafe-code prohibition.
+
+The group ledger uses BRIEF counts, including the three embedded tests
+in terminal_companion.rs. The account and timer cases need a dynamic
+non-product engine. The third terminal test calls core-link admission
+directly and contains no origin group method.
+
+The aggregate already takes PLAN_HAPTIC_KINDS from data/support/haptic.lsrk.
+Keep origin/support/sources.lsrk in the aggregate. It selects only the
+host classification definitions from origin/vendor/plan/sources.lsrk and
+is compared byte for byte with that selection in the standalone check.
+The standalone archive can consume the whole vendor module.
+
+In the lead driver run the following from the group directory with an
+absolute path to the disposable src as argv[1].
+
+```python
+import sys
+from pathlib import Path
+sys.path.insert(0, "oracle")
+from adapter.install import install_source
+install_source(Path(sys.argv[1]))
+```
+
+Apply this after the shell rewrite so the new terminal carry path updates
+the same CeEngine and the accessors use self.shell. The standalone
+adapter reconstructs only the three shell fields it consumes. The lead
+driver needs to opt into this transform for combined Rust runs.

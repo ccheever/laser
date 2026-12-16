@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+visits.lsrk	11	1	>=	>	refused	2	if lo>=hi: break
+visits.lsrk	11	1	lo>=hi	true	refused	4	if lo>=hi: break
+visits.lsrk	13	1	rows[mid].id<visit	true	refused	2	if rows[mid].id<visit: lo=mid+1
+visits.lsrk	13	1	<	<=	refused	2	if rows[mid].id<visit: lo=mid+1
+visits.lsrk	18	1	<	<=	SURVIVED	2	requires count<rows.len
+visits.lsrk	20	1	and	or	refused	3	if p<count and rows[p].id==item.id:
+visits.lsrk	20	1	<	<=	refused	2	if p<count and rows[p].id==item.id:
+visits.lsrk	20	1	p<count and rows[p].id==item.id	false	refused	2	if p<count and rows[p].id==item.id:
+visits.lsrk	20	1	p<count and rows[p].id==item.id	true	refused	2	if p<count and rows[p].id==item.id:
+visits.lsrk	23	1	<	<=	refused	0	for step in 0..<count-p:
+visits.lsrk	31	1	end>as_u64(count) or end<2 or start>end-2	false	refused	2	if end>as_u64(count) or end<2 or start>end-2: return 0
+visits.lsrk	31	1	>	>=	refused	2	if end>as_u64(count) or end<2 or start>end-2: return 0
+visits.lsrk	31	1	or	and	refused	2	if end>as_u64(count) or end<2 or start>end-2: return 0
+visits.lsrk	38	1	packet.len<6 or state.len<7	true	refused	2	if packet.len<6 or state.len<7: return false
+visits.lsrk	41	1	n>rows.len or n>groups.len	true	refused	2	if n>rows.len or n>groups.len: return false
+visits.lsrk	41	1	>	>=	refused	3	if n>rows.len or n>groups.len: return false
+visits.lsrk	42	1	and	or	refused	3	if packet[3]!=0 and n==rows.len: return false
+visits.lsrk	52	1	packet[3]!=0	true	refused	2	if packet[3]!=0:
+visits.lsrk	52	1	!=	==	refused	2	if packet[3]!=0:
+visits.lsrk	55	1	tab	false	refused	2	if tab: stack=as_u32(packet[0])
+visits.lsrk	58	1	<	<=	refused	0	for i in 0..<7: state[i]=0
+visits.lsrk	61	1	end==0	true	refused	2	if end==0: return true
+visits.lsrk	61	1	end==0	false	refused	2	if end==0: return true
+visits.lsrk	66	1	==	!=	refused	2	if a==count or b==count: return false
+visits.lsrk	66	1	a==count or b==count	false	SURVIVED	2	if a==count or b==count: return false
+visits.lsrk	66	1	a==count or b==count	true	refused	2	if a==count or b==count: return false
+visits.lsrk	67	1	ce_routes_pair(group: rows[a].group, column: rows[a].column, route: rows[b].route, inspectors:)	true	refused	2	if ce_routes_pair(group: rows[a].group, column: rows[a].column, route: rows[b].route, inspectors:):
+visits.lsrk	80	1	==	!=	refused	3	if state.len<7 or state[1]==0 or state[0]>as_u64(rows.len): return 0
+visits.lsrk	80	1	state.len<7 or state[1]==0 or state[0]>as_u64(rows.len)	true	refused	2	if state.len<7 or state[1]==0 or state[0]>as_u64(rows.len): return 0
+visits.lsrk	80	1	<	<=	refused	2	if state.len<7 or state[1]==0 or state[0]>as_u64(rows.len): return 0
+visits.lsrk	83	1	not ce_attach_inspector(visit:, top: state[3], node:, presented: shown, mounted: present, attached: attach, same:)	false	refused	2	if not ce_attach_inspector(visit:, top: state[3], node:, presented: shown, mounted: present, attached: attach, same:): return 0
+visits.lsrk	84	1	==	!=	refused	2	else if op==1:
+visits.lsrk	85	1	true	false	refused	2	if not ce_routes_keep_inspector(detail:, visit:, first: state[2], last: state[3], paired: true, live: present): return 0
+visits.lsrk	85	1	not ce_routes_keep_inspector(detail:, visit:, first: state[2], last: state[3], paired: true, live: present)	false	refused	3	if not ce_routes_keep_inspector(detail:, visit:, first: state[2], last: state[3], paired: true, live: present): return 0
+visits.lsrk	86	1	op!=2 or not same or visit!=state[3]	false	refused	2	else if op!=2 or not same or visit!=state[3]: return 0
+visits.lsrk	86	1	!=	==	refused	2	else if op!=2 or not same or visit!=state[3]: return 0
+visits.lsrk	86	1	or	and	refused	2	else if op!=2 or not same or visit!=state[3]: return 0
+visits.lsrk	89	1	==	!=	refused	2	if pos==count or rows[pos].id!=visit: return 0
+visits.lsrk	89	1	or	and	refused	2	if pos==count or rows[pos].id!=visit: return 0
+visits.lsrk	98	1	attach	false	refused	2	if attach:

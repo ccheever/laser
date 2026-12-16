@@ -8,7 +8,10 @@ fn emit(name: &str, m: &[u32], data: &[u8], answer: &[u8]) {
     println!("{name}\t{}\t{}\t{}", m.iter().map(u32::to_string).collect::<Vec<_>>().join(","), hex(data), hex(answer));
 }
 
+include!("boundaries.rs");
 fn main() {
+    boundaries();
+    part_vectors();
     let mut inputs: Vec<_> = ["", "verdict='Accepted';", "verdict='Accepted';verdict='Accepted';",
         "λ\0verdict='Accepted';🔥", "verdict='Accepted'", "verdict='Refused';"].map(String::from).into();
     let root = std::path::PathBuf::from(std::env::var_os("RUST_TREE").unwrap()).join("web/src");

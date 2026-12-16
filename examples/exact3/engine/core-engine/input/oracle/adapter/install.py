@@ -56,8 +56,23 @@ def submit(text):
     return shown.storage(shown.patch(text,body,span,part),body,span,part)
 
 def inputs(text):
+    text=span(text,'                    let value = if crate::carried::control_type_of','                    (kind, Some(value))','''
+                    let control=crate::carried::control_type_of(&self.plan,&self.view.sites,session,id);
+                    let mut number=[0;1];
+                    let value=match input_k::ce_input_text_control(control.as_deref().unwrap_or_default().as_bytes(),
+                        text.as_bytes(),&mut number).unwrap(){
+                        0=>Value::str(text),2=>Value::Number(f64::from_bits(number[0])),
+                        code=>return Verdict::ALL[code as usize],
+                    };''')
+    text=span(text,'                let (has_handler, payload, raw_str) = {','                let input_record = Value::record',part('control'))
+    text=span(text,'        if textarea {','        if let Some(dynamic) = row.and_then','')
+    text=text.replace('if let Some(dynamic) = row.and_then','let dynamic=row.and_then',1)
+    text=span(text,'        }) {\n            return secure(Some(&dynamic));','\n    }','''
+        });
+        input_k::ce_input_secure_slot(textarea,dynamic.is_some(),dynamic.as_deref().unwrap_or_default().as_bytes(),
+            self.view.sites.control(site).unwrap_or_default().as_bytes()).unwrap()''')
     text=text.replace('kind == exact_scene::NativeEvent::Key && len > MAX_NATIVE_KEY_BYTES','!input_k::ce_key_payload_bound(kind as u32,len as u64).unwrap()')
-    text=text.replace('control.is_some_and(|c| c.eq_ignore_ascii_case("password"))','input_k::ce_input_password(control.unwrap_or_default().as_bytes()).unwrap()')
+    text=span(text,'fn secure(control: Option<&str>)','#[path = "input_scroll.rs"]','')
     text=span(text,'                if *request != 0 {','                let session = self.session.as_ref()', '''
                 use exact_plan::EventKind;
                 let op=input_k::ce_input_drag(*kind as u32,*request,false).unwrap();

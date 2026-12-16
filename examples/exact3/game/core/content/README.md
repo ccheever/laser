@@ -19,12 +19,17 @@ accessors to additional copies for fixture access. Each committed vector
 line ends in a vertical bar, including lines with empty byte fields.
 The adapter and native reference streams are also compared byte for byte.
 
-The generated oracle uses the stock rlib. Each of five comparisons runs
+The generated oracle uses the stock rlib. Each of the original five comparisons runs
 one million times with seed `81d0da7391fc309b`. The command comparison
 checks full UTF-8 diagnostics, including nested array and field paths.
 Look-part decoding compares error kind and offset, digest and round trip.
 Look-part admission compares the refusal code or successful decode count.
-The two other comparisons check closed primitive codecs and key membership.
+Two more comparisons check closed primitive codecs and key membership.
+Three further million-case runs use seed `c98df1426a7051b3` in
+oracle/owned.rs. These compare the setup and current words with stock
+Data, a sealed Blob with an encoded byte vector, and the digest of
+its canonical bytes with the stock Hasher. Refusals include malformed
+argument lengths and undersized output buffers.
 The extra 6,272-case endpoint matrix compares retained command bits,
 acceptance and complete text. It includes both signed zeros, infinities,
 NaNs and subnormals for both real widths and both extent parameters.
@@ -36,10 +41,14 @@ including Unicode and NUL, and retries each one byte short. A separate
 
 The integrated bindings can return a default result before calling K.
 The negative control sets GC_CONTENT_SKIP for all group bindings and
-then for 23 individual bindings. Each run must reach its selected
+then for 25 individual bindings. Each run must reach its selected
 bypass and either fail or differ from the stock vectors. The normal
 run must succeed with a byte-identical result. The tests do not use
-the bypass. Files under repro are isolated failure demonstrations,
+the bypass during the positive run. Three independent Cargo controls
+bypass the History publication call, the argument conversion and the
+digest. Run `repro/substitute.sh WORK` with the printed work directory
+to replace successful answers while keeping both K calls in place.
+Files under repro are isolated demonstrations,
 excluded from both joins.
 
 Use `./check.sh build` without a Rust tree. Use `./check.sh bench` to print
@@ -50,7 +59,7 @@ SAMPLE_JOBS to change those bounds. SAMPLE_SEED defaults to 1. The sweep writes 
 CARGO_TARGET_DIR and checks the unmodified copy first. It reuses the
 production provider definitions needed by content. The main check tests
 each targeted edit in a separate copy of the affected K functions.
-Equivalent changes in look_read.lsrk and command_value.lsrk can make
+Equivalent changes in roots.lsrk, look_read.lsrk and command_value.lsrk can make
 the supplemental sample exit nonzero. See mutation-survivors.tsv and the regression case
 for empty values in oracle/limits.lsrk.
 
@@ -89,7 +98,7 @@ work is excluded from the ported behavior.
 |---|---|---|
 | authoring | Listing order, eligibility and diagnostics, resource classification, numeric wrapper classification, command tool iteration, extent and default validation and full diagnostic text, duplicate command checks, column sort selection, node encoding and interning index, tool and key expansion, canonical writer, export and digests with or without names | Game declarations, reflection, derive, construction of the public object graph and delivery of host errors |
 | authoring/command_value | Complete byte walk, path and offset, integer bounds, real comparison, shortest decimal output and exact error text | Adapter packs borrowed descriptions and returns the UTF-8 bytes as a String |
-| content | Computed and supplied registration descriptors, setup request order, hook selection, failure handling, stage counters, source add, digest, collision, lookup and enumeration, distinct start and pending byte limits, start selection, digest and canonical checks, edit eligibility, order, free slot reuse, queue storage, due prefix, seeded registration flag and complete refusal text | Rust retains Rc roots, callbacks, typed decoders, load and setup closures, session publication, world setup counter, typed Fragment delivery, fault effects and live game payloads |
+| content | Separate sealed and current four-byte arguments on load, canonical resource digest from a detached payload, computed and supplied registration descriptors, setup request order, hook selection, failure handling, stage counters, source add, digest, collision, lookup and enumeration, distinct start and pending byte limits, start selection, digest and canonical checks, edit eligibility, order, free slot reuse, queue storage, due prefix, seeded registration flag and complete refusal text | Rust retains Rc roots, callbacks, typed decoders, load and setup closures, session publication, world setup counter, typed Fragment delivery, fault effects and live game payloads |
 | look_read | Description request, bake validation, provider and scope choice, declaration and identity, lookup, dependency flags, decode or clone request and completion | The game supplies constants and typed Data methods. The host performs the requested operation, records dependencies and raises the scope error |
 | look_rows | Directory insertion, replacement and spelling collisions, change comparison, retained packed transport, decode cursor, unpack and pack, digest, work counts, header, duplicate readers, row order, key, reader lookup and canonical comparison | Game payload codecs, typed Rc table, type names, reader closures and publication in the simulation |
 
@@ -122,6 +131,42 @@ directory, canonical bytes, scratch stack and session table and selects
 the live prefix. Scratch belongs to the operation, including on failure.
 Discard a detached candidate on failure or trap. The host owns allocation,
 retention and release of its backing buffers. See NOTES.md for the handoff.
+
+### Argument and payload ownership
+
+`oracle/imports.sh` exercises the shared providers through sibling
+imports. It creates a temporary directory in this writable group to
+link the original provider files and removes the links on exit.
+The production source uses the lead's shared join. No provider
+declaration is maintained by Content.
+
+In the Cargo adapter, the save reader lends two four-byte spans to
+`gc_content_argument_words`. K creates the sealed state, admits the
+current value, copies the capture and emits both words. The game
+decodes each returned span. Other argument shapes still go straight
+to the game. For `value_digest` the resource codec supplies canonical
+bytes. `gc_content_owned_digest` owns the temporary byte root and
+hashes its live span. On reservation failure K hashes the original
+span. The concrete world resource stays with Rust.
+
+The closed game also has a native owner in `native_owner.lsrk`.
+It builds separately with `--owner GcLiveSeal`. Its source projection
+uses the lead's shared declarations and the same Blob maker and hash
+as the group join. The owner holds the argument state and claims
+on one sealed resource per sharing domain across calls. Its opaque
+indices refer to immutable snapshots or game views. Releasing a view
+invalidates that index. The last claim releases the Blob. Destroying
+the owner reclaims its arenas. The method table exposes no byte writes.
+This specialization admits one decoded input per call and keeps no
+pending inputs between calls. It does not expose a typed World borrow.
+
+The independent host runs three NoContentSetup and eight Blob histories,
+100,000 seeded operations and ten bypasses covering construction and
+all eight methods. The portable replay appends a driver to the same
+owner source and runs all eleven histories in three-arm tests and
+Wasm. One invocation owns the lifetime of each sharing domain.
+The native owner is separate from the Cargo adapter. The adapter's runtime
+trace determines which behavior has rung 3 evidence.
 
 ## Reading the evidence
 
@@ -232,8 +277,8 @@ whose generic implementation belongs to game data.
 
 ## Size accounting
 
-The eight files in join total 2,139 lines of production K. The oracle
-harness is 3,261 lines across its top-level Rust, Python, shell, JavaScript
-and K test files. The adapter is another 1,607 lines including its overlay
+The nine files in join total 2,227 lines of production K. The separate
+native owner adds 118 lines. The oracle harness is 3,982 lines across its top-level Rust, Python, shell, JavaScript
+and K test files. The adapter is another 1,635 lines including its overlay
 and test script. These counts exclude vectors, logs, the group check
 driver and generated bindings. Neither harness nor adapter is ported code.

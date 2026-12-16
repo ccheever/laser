@@ -43,9 +43,10 @@
                 9=>return Ok(Restored{store,bindings:defaults,refusal:None}),
                 10=>return Ok(Restored{store,bindings,refusal:None}),
                 11=>{
-                    let reason=if gn::gn_start_coded(error.as_bytes()).unwrap(){error}else{
-                        format!("E0743: stored data is malformed ({error}); fix: reset it and keep a new save")
-                    };
+                    let render=|dst:&mut[u8]|gn::gn_stored_error(error.as_bytes(),dst).unwrap() as usize;
+                    let mut bytes=vec![0;render(&mut [])];
+                    render(&mut bytes);
+                    let reason=String::from_utf8(bytes).unwrap();
                     return Ok(Restored{store,bindings:defaults,refusal:Some(reason)})
                 }
                 12=>return Err(error),

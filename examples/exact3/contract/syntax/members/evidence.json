@@ -1,7 +1,7 @@
 {
-  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "laser_sha256": "e10467a90cac5b9281d06fa85488ae79cd7f4735c3d9f9365f11083fdd12270d",
+  "laser_sha256": "831042dc085cfce907e04baa807a417e388d91a514e6abae69d55e71b9a39abe",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "module": "9169f16c893294c2a32f3b85481c0e33bcb8893907197a81660856a57fee0b11",
@@ -14,20 +14,20 @@
       "wasm32"
     ],
     "vendor": {
-      "fields.lsrk": "006",
-      "number.lsrk": "006",
-      "radix.lsrk": "006",
-      "text.lsrk": "006"
+      "fields.lsrk": "007",
+      "number.lsrk": "007",
+      "radix.lsrk": "007",
+      "text.lsrk": "007"
     },
     "sources": 23,
-    "lean_approved": 972,
-    "residual": 571
+    "lean_approved": 973,
+    "residual": 570
   },
   "replay": {
     "rung": 2,
     "command": "./check.sh (laser test cases.lsrk, node oracle/wasm.js)",
-    "tests": 585,
-    "wasm32": 585,
+    "tests": 587,
+    "wasm32": 587,
     "vectors": 2032,
     "differential": "./generated",
     "inputs_per_text_entry": 1000000,
@@ -40,8 +40,17 @@
   "mutations": {
     "command": "./check.sh (laser test negative.lsrk)",
     "targeted_refused": 42,
-    "negative_tests": 72,
+    "negative_tests": 74,
     "sweep_command": "./check.sh sweep (kmutate --max 12 --seed 41)",
+    "sweep_pins": {
+      "tool": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+      "idioms": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "test_steps": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+      "params": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+      "anatomy": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+      "members": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "payload": "91ed8193ec878057442a32463ff2c33e4a7b57be"
+    },
     "sweep_refused": {
       "tool.lsrk": 12,
       "idioms.lsrk": 12,
@@ -62,6 +71,8 @@
     "abi_entries": 22,
     "runtime_routes": 160,
     "stock_fallbacks_rejected": 160,
+    "result_probes": 1023,
+    "probed_routes": 160,
     "contract_syntax": 167,
     "contract_validate": 1,
     "adapter_driver": "CS_ROUTES=adapted.routes ./adapted > adapted.tsv && cmp answers.tsv adapted.tsv && python3 oracle/routes.py verify",

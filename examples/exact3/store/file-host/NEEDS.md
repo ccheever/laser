@@ -6,6 +6,14 @@ are whole-file counts. Requests overlap. The current provider sources in
 declarations with their owners. A token for a foreign object in a file-host
 record names a loan from that owner.
 
+The web crate now publishes SwIo. Use its unchanged
+[shared/io.lsrk](vendor/web/shared/io.lsrk) for the request row.
+sw_io_ask reserves an operation, sw_io_answer delivers its completion,
+and sw_io_take consumes the answer. Preserve the original offset and
+charge only the actual count on a short read. This supplies the row
+transport for FileLayer. The live store, stream and callback payloads
+below are still needed.
+
 | Crate | Type | K interface needed and current provider | Waiting rows and lines | Lines |
 |---|---|---|---|---:|
 | exact-store-web-host | Debt, Seed | Publish the debt owner, rate, share and the charge, refusal, read and pay operations from web-host/src/debt.rs. No web-host directory is present in this merge. | `src/lib.rs` (960) | 960 |

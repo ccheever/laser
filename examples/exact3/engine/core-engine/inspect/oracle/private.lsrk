@@ -1,0 +1,57 @@
+@export_abi
+pub fn test_ce_inspect_place_refusal() -> bool:
+	var dst: FixedArray[u8,4]=fixed_new()
+	dst[0]=77
+	if ce_place_fmt(file:b"x",line:0,col:0,edit dst:dst.as_mut_slice())!=-1: return false
+	if ce_place_fmt(file:b"12345",line:0,col:0,edit dst:dst.as_mut_slice())!=-1: return false
+	if ce_place_fmt(file:b"\xff",line:1,col:1,edit dst:dst.as_mut_slice())!=-2: return false
+	return dst[0]==77
+
+@export_abi
+pub fn test_ce_inspect_decl_room() -> bool:
+	var a: FixedArray[u8,2]=fixed_new()
+	var pos: FixedArray[u32,2]=fixed_new()
+	if ce_declared(json:b"{}",kind:0,name:b"",edit file:a.as_mut_slice(),edit place:pos.as_mut_slice().take_mut(1))!=-1: return false
+	if ce_declared(json:b"{}",kind:0,name:b"",edit file:a.as_mut_slice().take_mut(1),edit place:pos.as_mut_slice())!=-1: return false
+	if ce_declared(json:b"{}",kind:3,name:b"",edit file:a.as_mut_slice(),edit place:pos.as_mut_slice())!=-2: return false
+	return ce_declared(json:b"{}",kind:0,name:b"\xff",edit file:a.as_mut_slice(),edit place:pos.as_mut_slice())==-2
+
+@export_abi
+pub fn test_ce_inspect_keys_room() -> bool:
+	var a: FixedArray[u8,1]=fixed_new()
+	var ends: FixedArray[u32,1]=fixed_new()
+	var id: FixedArray[u64,1]=fixed_new()
+	if ce_inspect_keys(address:b"",edit keys:a.as_mut_slice(),edit ends:ends.as_mut_slice(),edit instance:id.as_mut_slice().take_mut(0))!=-1: return false
+	if ce_inspect_keys(address:b":1:y:1:z",edit keys:a.as_mut_slice(),edit ends:ends.as_mut_slice(),edit instance:id.as_mut_slice())!=-1: return false
+	if ce_inspect_keys(address:b":4:n:12",edit keys:a.as_mut_slice(),edit ends:ends.as_mut_slice(),edit instance:id.as_mut_slice())!=-1: return false
+	return ce_inspect_keys(address:b":2:xy",edit keys:a.as_mut_slice(),edit ends:ends.as_mut_slice(),edit instance:id.as_mut_slice())==-1
+
+@export_abi
+pub fn test_ce_inspect_source() -> bool:
+	if ce_source_place(text:b"\xce\xb1\na",start:0)!=4294967297: return false
+	if ce_source_place(text:b"\xce\xb1\na",start:1)!=0: return false
+	if ce_source_place(text:b"\xce\xb1\na",start:2)!=4294967299: return false
+	if ce_source_place(text:b"\xce\xb1\na",start:3)!=8589934593: return false
+	if ce_source_place(text:b"\xce\xb1\na",start:4)!=8589934594: return false
+	if ce_source_place(text:b"\xce\xb1\na",start:5)!=0: return false
+	if ce_source_place(text:b"a\xff",start:1)!=0: return false
+	if ce_check_contract_revision(present:false,current:b"",expected:b""): return false
+	if ce_check_contract_revision(present:true,current:b"a",expected:b"b"): return false
+	return ce_check_contract_revision(present:true,current:b"a",expected:b"a")
+
+@export_abi
+pub fn test_ce_inspect_decl_unrelated() -> bool:
+	var a: FixedArray[u8,80]=fixed_new()
+	var pos: FixedArray[u32,2]=fixed_new()
+	let raw=b"{\"slots\":{\"x\":{\"file\":\"a\",\"other\":\"bad\"}}}"
+	if ce_declared(json:raw,kind:0,name:b"x",edit file:a.as_mut_slice(),edit place:pos.as_mut_slice())!=1: return false
+	return a[0]==97
+
+@export_abi
+pub fn test_ce_inspect_keys_width() -> bool:
+	var a: FixedArray[u8,8]=fixed_new()
+	var ends: FixedArray[u32,1]=fixed_new()
+	var id: FixedArray[u64,1]=fixed_new()
+	if ce_inspect_keys(address:b":5:x12:z",edit keys:a.as_mut_slice(),edit ends:ends.as_mut_slice(),edit instance:id.as_mut_slice())!=1: return false
+	if ends[0]!=5 or not a.as_slice().eq_at(0,b"x12:z"): return false
+	return ce_inspect_keys(address:b":1:y:1:z",edit keys:a.as_mut_slice(),edit ends:ends.as_mut_slice(),edit instance:id.as_mut_slice())==-1

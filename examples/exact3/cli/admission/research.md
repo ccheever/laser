@@ -454,3 +454,81 @@ canonicalization and the repeated Rust measurement also varies widely.
 All five still pay for converting the full tables on each adapter call.
 Profile the integrated check and reuse a provider loan before attempting
 adoption. No experiment here changes the shipping CLI.
+
+### Admission consumer boundary tests
+
+The first automatic sample of context.lsrk left eleven changes. A Node
+process stalled on the event-dispatch variant. Replaying the very same
+Wasm binary and fixtures in a fresh process failed at the request length
+(one word returned, four expected). Only then was the stalled process
+stopped. The second sample ran independently and rejected that change.
+
+The new private probes cover module shadowing, a zero-length native
+entry buffer, an incomplete site triple, four ways a drawing can be
+ineligible, a text loan shorter than its declared extent, a span past
+EOF and both empty and absolute locale names. The first test source
+used the reserved name out. Renaming the local to rows allowed the build.
+The next sample rejected 38 changes. The remaining malformed input guard
+used two disjunctions. Adding a short plan with a valid site list and
+a valid plan with no result space tests the other disjunction.
+
+The final automatic sample rejected 39 of 40 variants. The surviving
+unconditional clipboard scan has no observable result for named,
+module and send routes. Only the clipboard route reads that predicate.
+The scan is pure on valid provider rows. The guard avoids wasted work.
+See [the sweep](context-mutations.tsv) and the shared survivor ledger.
+
+The Node process for m16 stalled. A direct replay of the identical
+Wasm file with SHA-256 7540852ad8a6b520b81d32ee4adec148fcdb41a2983341d3daf6722f4867db48
+failed its assertion before the stalled child was stopped.
+
+The Node process for m20 stalled. A direct replay of the identical
+Wasm file with SHA-256 f48f918c7db41f88071617f4cad7f7a3182ece52728abe8e655dac4aa8d618bf
+failed its assertion before the stalled child was stopped.
+
+The Node process for m38 stalled. A direct replay of the identical
+Wasm file with SHA-256 5f9f51e2a552dfaff9dbd0a5061f0cc311c6e7347792f431b04673eaaab9d1a9
+failed its assertion before the stalled child was stopped.
+
+## Contract session requests and overlay storage
+
+[ownership] The compiler group supplies the schema, Unix path order,
+canonicalization protocol, ordered key and value ranges, capacity
+negotiation and callback state. Only K mutates the range and byte
+prefixes. A set becomes visible after all inserts. A present empty
+value is distinct from an absent key. The target and editor requests
+borrow one provider handle until the matching completion. Rust still
+populates CompileSession from the finished pairs and calls the actual
+graph compiler. The serde fallback for rejected input and alternate
+shapes remains. The three waiting rows stay partial.
+
+[observed] On 335a4d45 the [comparison](session-comparison.json)
+matched 130 cases. Suppressing the query or replacing its packet
+with a valid install packet changed cases 73, 76, 79, 82 and 88,
+including a symlink alias, with zero-based indexing. The generated
+parser and path comparison ran 1,000,000 inputs, with 560,891 buffer
+and 500,345 path acceptances. This generator exercises the decoder
+and path decisions. It does not compile a million source graphs.
+Two focused tests passed on all three arms. The Wasm run passed
+18,583 calls including the key phases, zero capacities, empty values,
+alias lookup, busy session, stale completion and target flags.
+
+[ergonomics] Passing an editable Slice of CliRange to the owner's
+read-only function produced LSR0105, which expected SlabView.
+Separate the lookup and retryable store to keep the original imports.
+A private local FixedArray of the imported row produced LSR1003
+and LSR0107. A local repeat of the declaration conflicts with the
+owner's type. The typed Rust and Wasm clients now lend their ranges.
+The first scratch control invocation resolved a relative artifact
+path against the CLI checkout. Using the absolute path fixed it.
+
+[performance] The [stream rerun](oracle/session-timing.json) used
+15 alternating triples of 32 calls to the shipping reader, adapter
+and repeated Rust control. Valid batches measured 94.304 ms in Rust
+and 214.623 ms through K. The median paired cost rose 126.40%
+(95% bootstrap interval +37.51% to +193.77%). Peak RSS in bytes
+was 9,404,416 and 10,993,664. Invalid batches measured 5.811 and
+24.042 ms, up 300.54% (+175.72% to +562.40%), with RSS 9,027,584
+and 9,879,552. The Rust control medians moved −3.49% and +42.39%.
+The adapter adds copying, path resolution and a second representation.
+Profile these separately after the graph driver lands. Keep Rust.

@@ -67,7 +67,9 @@ pub fn pc_profile_relax(edit profile: PcProfile, edit data: Slice[u64], edit tex
 	if as_u64(data.len)<131+%8*%as_u64(profile.stages) or as_u64(text.len)<12+as_u64(profile.bytes): return false
 	if not pc_profile_record(edit profile:, edit data:, edit text:, name: b"refresh", sub:, iter: 0, ns: refresh, work: refreshed): return false
 	if not solve: return true
-	var high=elapsed.hi-refresh.hi
+	// Refresh has been recorded even if the subsequent duration is invalid.
+	if elapsed.hi<refresh.hi or (elapsed.hi==refresh.hi and elapsed.lo<refresh.lo): return false
+	var high=elapsed.hi-%refresh.hi
 	if elapsed.lo<refresh.lo: high-=1
 	let ns=PcTime(lo: elapsed.lo-%refresh.lo, hi: high)
 	return pc_profile_record(edit profile:, edit data:, edit text:, name: b"relax", sub:, iter: 0, ns:, work: relaxed)

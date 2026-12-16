@@ -33,23 +33,20 @@ fn cl_design_sort(pool: Slice[u8], edit pairs: Slice[u32], n: u32) -> unit:
 @export_abi
 pub fn cl_theme_scan_read(pool: Slice[u8], ends: Slice[u32], strict: Slice[u8], edit table, edit hits, edit ranges, edit words, edit rows, edit ids: Slice[u32], edit priority: Slice[u8], edit slots, edit chosen: Slice[u32]) -> u64:
   if strict.len>ends.len: return 0xffffffffffffffff
-  let names=ends.len-strict.len
-  table.fill(0,table.len,0)
+  let names=cl_design_names(count: ends.len-strict.len,pool:,ends:,edit table:)
+  if names==CL_NONE: return 0xffffffffffffffff
   var start: u32=0
   var nw: u32=0
   var count: u32=0
-  for i in 0..<ends.len:
+  if names!=0: start=ends[names-1]
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  for i in names..<ends.len:
     let end=ends[i]
     if end<start or end>pool.len: return 0xffffffffffffffff
     let text=pool.tail(start).take(end-start)
-    if i<names:
-      if not cl_text(text): return 0xffffffffffffffff
-      let r=ClRange(start:,length: text.len)
-      let tag=cl_design_tag(pool:,r:,mode: 1)
-      if cl_design_item(pool:,r:,tag:,next: i,edit table:)==CL_NONE: return 0xffffffffffffffff
-      start=end
-      continue
     let line=i-names
+    let visit=cl_occ_add(edit rows: visits,generation: 0,node: line,parent: CL_NONE,scope: names)
+    if visit==CL_NONE: return 0xffffffffffffffff
     if strict[line]>1: return 0xffffffffffffffff
     let n=cl_theme_scan_words(text:,edit ranges: hits)
     if n==CL_NONE: return 0xffffffffffffffff
@@ -77,7 +74,7 @@ pub fn cl_theme_scan_read(pool: Slice[u8], ends: Slice[u32], strict: Slice[u8], 
       let r=ClRange(start: start+ranges[2*j],length: ranges[2*j+1])
       let key=cl_design_item(pool:,r:,tag: 5,next: count,edit table:)
       if key==CL_NONE: return 0xffffffffffffffff
-      let item=ClSynthetic(expr: key,span: line,strict: strict[line])
+      let item=ClSynthetic(expr: key,span: visits.at(visit).node,strict: strict[line])
       ids[count]=item.expr
       priority[count]=item.strict
       rows[3*count]=r.start
