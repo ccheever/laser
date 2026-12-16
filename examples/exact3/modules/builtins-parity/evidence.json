@@ -98,6 +98,240 @@
       "if old==as_u64(n-1)|if old==as_u64(n)",
       "return current or dir[0]!=0|return current and dir[0]!=0"
     ],
+    "refused_sha256": [
+      "e11bf68ed5eb49b9213e935aa4f89d8ccf1806c51811814386c977f520a0ae4d",
+      "20f0c329481aa1da01626f36e4e8ca75dd72d806a63830ce946c60e0e620c625",
+      "fcacca50690335ac14f0d54aec2d72813b3465b94b722bae7032fe3d4b0e0c11",
+      "188e0a610f1c38eeb20a82d14f313116eda27e0f4ec3cc8cf9734f0ff29ca077",
+      "3b1d3d9e74e70fd2a03bd2bd731a47faccb180cb02d5f02f138edac746d658de",
+      "2151d3ff4c536269759429588afd02073236be54901f2f9572c895450ee47f9b",
+      "7ea239702a9dc9f6197a9e05a40a800b52abf44ae41d6cdf26cfb89d76c4e573",
+      "d3559b6f39bab1292edc65da9bd19fb355f8ef2f4dca06839114c36d14d5776f",
+      "9d699fd6e63ed54ab9a10213e654b73af83a527f203c98d980e098edea8e4adc",
+      "fefddc21b16ca204d33655fed0e7bb6e8d4c9fc3ad9800da8ce127dc8322310e",
+      "4a3469adc09cc29eade288fc7299a73a04e11d17552186e0732943c25c0ba48c",
+      "8172bec52674245c82e18f483e6e190ed34d6cb77b1b95efd7011d92e6669e65",
+      "edaa9339d6122b5d0d84696915dec7e5cd987cfc775b650135125b35f466f0b3",
+      "212a527b33cf4cc8249ca10661a317dd50c2e4f54e0530337056b37ffc9d033e",
+      "37a0614cfd88e0da1c50d190ab657983da0dc1c70c3f3c58549afaeff8b8ef84",
+      "f5d034739d99fe0129df72680215f781a1b2bee302b4357a36b28503a081aa08",
+      "cb8c963693acfbbce3540d0c90d23f88543657ba18ba76a7472e1f3cc1cc4bbf",
+      "d1a65e74520ffcc01cc5229b3424f0794a0a10c25323a998a578d89be1f33b2c",
+      "af6627739918aab7306481c9c6cf8d6e4f0f79827f965b4bcdb7603c668d6682",
+      "e7ad2494e2104cb4b048db981f3a80a31b7ff87edd825ccff2e77cdef40eea08",
+      "ee36a48456f5840ef184486d387f800b50743a3ed96f1784c2e2308f26ad7e23",
+      "21e7bfbba21a68b992a8e97430e5bb71a0194aa2735e06d501314c566b8665ca",
+      "d69b755317734223c61ddd97e21cbdeedce573a9a83a6cedca1e0ef75a01bd90",
+      "214ef77eae73932e2f7125d04194e2bd8debbabe912400ec750c8c8335487ccb",
+      "9d9cbae3dad72a32bdf01835f22764350cd20ddcfd4e6c0541841e9a86fb1ba3",
+      "881dd2e02e2dab5299775cd382633077a3dc1c7e91431ad89270573d7968870e",
+      "4c7f1b71cd521bf379e1276bf9921671e6730cd902a18b46b5672e0dcd59fdb7",
+      "090368f52dcb56e40b7419ae870b7b2af2ff867aedac2353cd3be26eeb07f890",
+      "b9386b33314b1ea75ee8ebfc07a65b4af7c7da25e7afaa6594a8f0da65e9515a",
+      "b796fc7f93edcd50368e24bd6027f7c2dbf85b2ff9d934ce5233de4e52cc4366",
+      "800a486386a7c0fa5b9f37ab36e8cd7be959d3bea40bbaeaa535dec3beddd8f0",
+      "4bcaf5ddf6df7edf8799514b61eba5f655fbde6c10fc2166de64dfbb4120327d",
+      "06f3b563357daace1ddc31866ad4b4dfc5c6b3dafa917df0033ba362738ff068",
+      "079dffd9a5ee2da9c0f79d9f61cef999870b8ed122eb145c2f9618eb61f3758a"
+    ],
+    "failed_tests": [
+      [
+        "test_bi_share2",
+        "test_bi_share5",
+        "test_bi_share8"
+      ],
+      [
+        "test_bi_share1",
+        "test_bi_share3",
+        "test_bi_share6"
+      ],
+      [
+        "test_bi_share2",
+        "test_bi_share3",
+        "test_bi_share5",
+        "test_bi_share7",
+        "test_bi_share8"
+      ],
+      [
+        "test_bi_url5"
+      ],
+      [
+        "test_bi_url0",
+        "test_bi_url1",
+        "test_bi_url2",
+        "test_bi_url3",
+        "test_bi_url4",
+        "test_bi_url5",
+        "test_bi_url6",
+        "test_bi_url7",
+        "test_bi_url9",
+        "test_bi_url12",
+        "test_bi_url13",
+        "test_bi_url14",
+        "test_bi_url16",
+        "test_bi_url17",
+        "test_bi_url18",
+        "test_bi_url19",
+        "test_bi_url20",
+        "test_bi_url21",
+        "test_bi_url22",
+        "test_bi_url23",
+        "test_bi_url24",
+        "test_bi_url25",
+        "test_bi_url26",
+        "test_bi_url27",
+        "test_bi_url28",
+        "test_bi_url29",
+        "test_bi_bad_loans",
+        "test_bi_fifo"
+      ],
+      [
+        "test_bi_url0",
+        "test_bi_url3",
+        "test_bi_url4",
+        "test_bi_url9",
+        "test_bi_url12",
+        "test_bi_url13",
+        "test_bi_url14",
+        "test_bi_url16",
+        "test_bi_url18",
+        "test_bi_url22",
+        "test_bi_url24",
+        "test_bi_url28",
+        "test_bi_fifo"
+      ],
+      [
+        "test_bi_url0",
+        "test_bi_url4",
+        "test_bi_url9",
+        "test_bi_url12",
+        "test_bi_url13",
+        "test_bi_url14",
+        "test_bi_url16",
+        "test_bi_url18",
+        "test_bi_url22",
+        "test_bi_url24",
+        "test_bi_url28"
+      ],
+      [
+        "test_bi_session0",
+        "test_bi_session1",
+        "test_bi_session2",
+        "test_bi_session3",
+        "test_bi_session4",
+        "test_bi_short",
+        "test_bi_capacity",
+        "test_bi_rehash",
+        "test_bi_fifo",
+        "test_bi_acquire_request"
+      ],
+      [
+        "test_bi_session0",
+        "test_bi_session1",
+        "test_bi_session2",
+        "test_bi_session3",
+        "test_bi_session4",
+        "test_bi_capacity",
+        "test_bi_rehash",
+        "test_bi_fifo"
+      ],
+      [
+        "test_bi_session0",
+        "test_bi_session1",
+        "test_bi_session2",
+        "test_bi_session3",
+        "test_bi_session4"
+      ],
+      [
+        "test_bi_session0",
+        "test_bi_session1",
+        "test_bi_session2",
+        "test_bi_session3",
+        "test_bi_session4",
+        "test_bi_capacity"
+      ],
+      [
+        "test_bi_session0",
+        "test_bi_backend0"
+      ],
+      [
+        "test_bi_codec0",
+        "test_bi_codec7"
+      ],
+      [
+        "test_bi_codec3",
+        "test_bi_serde_fields",
+        "test_bi_transfer"
+      ],
+      [
+        "test_bi_codec0",
+        "test_bi_codec1",
+        "test_bi_json_escapes",
+        "test_bi_json_skip"
+      ],
+      [
+        "test_bi_short",
+        "test_bi_rehash",
+        "test_bi_acquire_request"
+      ],
+      [
+        "test_bi_share7"
+      ],
+      [
+        "test_bi_url16",
+        "test_bi_fifo"
+      ],
+      [
+        "test_bi_backend_capacity"
+      ],
+      [
+        "test_bi_fifo"
+      ],
+      [
+        "test_bi_codec1",
+        "test_bi_codec10",
+        "test_bi_json_escapes"
+      ],
+      [
+        "test_bi_serde_fields"
+      ],
+      [
+        "test_bi_transfer"
+      ],
+      [
+        "test_bi_transfer"
+      ],
+      [
+        "test_bi_acquire_request"
+      ],
+      [
+        "test_bi_acquire_request"
+      ],
+      [
+        "test_bi_acquire_request"
+      ],
+      [
+        "test_bi_scheme_windows"
+      ],
+      [
+        "test_bi_grant_windows"
+      ],
+      [
+        "test_bi_scheme_windows"
+      ],
+      [
+        "test_bi_directory"
+      ],
+      [
+        "test_bi_directory"
+      ],
+      [
+        "test_bi_directory"
+      ],
+      [
+        "test_bi_directory"
+      ]
+    ],
     "supplemental": 20,
     "arms": [
       "native-o3",
@@ -127,6 +361,8 @@
   "rung3": {
     "commands": [
       "(cd $WORK && cargo rustc --offline --locked --release -p exact-module-registry --example compare_builtins_parity -- -Lnative=$CARGO_TARGET_DIR/module-audit/builtins-parity -lstatic=port)",
+      "$CARGO_TARGET_DIR/release/examples/compare_builtins_parity 7315309 (partial Rust fallback)",
+      "(cd $WORK && cargo rustc --offline --locked --release -p exact-module-registry --example compare_builtins_parity -- -Lnative=$CARGO_TARGET_DIR/module-audit/builtins-parity -lstatic=port)",
       "$CARGO_TARGET_DIR/release/examples/compare_builtins_parity 7315309",
       "(cd $WORK && cargo test --offline --locked --lib -p exact-builtins-parity -- calls::)",
       "(cd $WORK && cargo test --offline --locked --lib -p exact-builtins-parity -- --exact calls::share)",
@@ -149,7 +385,20 @@
         "backend": 1000000,
         "payload": 1000000
       },
-      "sha256": "0e3084ce9a4eb7a0c7e9ce183dd62bc6eb7424fef3c561de73e6b578dc8d4e88"
+      "sha256": "ee4d42e7bd3ba35df8792996b4e9b93c4d74ae5b3d2df4b2700c0b040dce4d8f",
+      "generated_dependencies": {
+        "backend": 1184,
+        "open": 3892,
+        "payload": 2299,
+        "share": 3892,
+        "wake": 3892
+      },
+      "sample_sha256": "9da2b6f694f915e54f1041b48c4aaac9fede101074c03bdfbe1737d41e52e7c1",
+      "fallback_refused": {
+        "reason": "missing K call bi_scheme in open",
+        "sha256": "747771ae332b32ab246d5d1dc163d133a5a43a0d8e4b88d234909565c0d9d1c8"
+      },
+      "bindings_sha256": "cd1b251f52f5c47728283ff23985accf29fe4883805c7ba6768ae04fcf486e58"
     },
     "calls_sha256": "83fbbace74a3d6bb84661a80800b84d543232c4ba951aff4c449d86a4a11774c",
     "rust_bypass_refused": [
@@ -179,17 +428,17 @@
       "sha256": "8270d1cbafc1298c2bcca40196aac08e90accc98d2cad44399099d70a3c5b830"
     },
     "crate": [
-      "tests::seeded_refuses_ungranted_open_url_honest_android_no_handler_and_bad_share",
-      "tests::open_url_wakelock_and_share_work_across_desktop_and_mobile_backends"
+      "tests::open_url_wakelock_and_share_work_across_desktop_and_mobile_backends",
+      "tests::seeded_refuses_ungranted_open_url_honest_android_no_handler_and_bad_share"
     ],
     "crate_passed": 2,
     "dependent": [
+      "tests::e10_third_party_sdk_embed_closure_and_active_prewarm_deferral",
       "tests::unknown_declaration_entry_refuses_before_writing",
       "tests::optional_answer_uses_the_doors_null_or_bare_value_shape",
-      "tests::e10_third_party_sdk_embed_closure_and_active_prewarm_deferral",
       "tests::seeded_declaration_drift_refuses_mutated_operation_result",
-      "tests::exported_declarations_match_all_13_schemas_without_drift",
       "tests::e14_beta_13_capability_app_per_artifact_containment_and_toolchain_manifest",
+      "tests::exported_declarations_match_all_13_schemas_without_drift",
       "tests::seeded_rfc_properties_release_scan_and_l1_serialized_vs_native_overhead",
       "tests::full_beta_13_package_roster_validates_generates_and_builds_pure_host_support_table",
       "tests::declaration_drift_detects_bounds_stream_items_windows_and_view_fields",
@@ -201,8 +450,8 @@
       "comparisons": 30
     },
     "runtime": [
-      "runtime::codecs_and_callbacks",
       "runtime::page_ranges_and_reclamation",
+      "runtime::codecs_and_callbacks",
       "runtime::exhausted_token",
       "runtime::loan_boundaries"
     ],
@@ -228,7 +477,8 @@
       "calls::text_window",
       "calls::wake_label"
     ],
-    "instrumented_sha256": "4062b99ab8b486f5665989363f705f526a2f6b7dc0f196f798db845e989efa7d",
+    "instrumented_raw_sha256": "4062b99ab8b486f5665989363f705f526a2f6b7dc0f196f798db845e989efa7d",
+    "instrumented_sha256": "91857da07ce208991e46deaf1c36041eb4495af53b0f5f0e71b103950539e322",
     "k_calls": [
       "calls::acquire",
       "calls::active_pages",

@@ -27,6 +27,8 @@ The full run compares dispatch, share validation, wake transitions, backend JSON
 
 The unmodified crate tests and registry tests run with the K adapter. A separate test build runs each operation twice, changing one successful K return on the second run. The 20 probes in oracle/adapter/calls.rs require a change in the public answer or effect and must each fail on plain Rust for a missing call. Another scratch copy of Rust calls bi_share inside validate_share_payload and throws the answer away. The full check requires calls::share to fail specifically for ignoring that answer. See rung3.result_dependencies, rust_bypass_refused and discard_refused in evidence.json.
 
+The comparison example repeats eligible cases every 257 iterations. It must observe both the named K call and a changed public answer. An additional scratch build returns the original Rust result on a subset of inputs and must fail at the named watch. See rung3.differential.generated_dependencies and fallback_refused. Fixed mutation digests and failing test names align by index with rung2.refused. The raw watched binding digest includes the build path. The normalized digest substitutes $SOURCE for that path.
+
 ## Reproduction
 
 Set LASER to the compiler, LASER_LEAN_CHECK to its checker and LASER_CACHE_DIR and CARGO_TARGET_DIR to writable build directories. Set RUST_TREE to the pinned Exact3 checkout and RUSTUP_TOOLCHAIN to 1.100.1. Set K_PIN or LASER_PIN to the compiler commit. The full run records this value, the SHA-256 of the executable and the output of rustc --version. For a Rust archive without Git metadata, set EXACT3_PIN. Use a native C toolchain, Python 3.9 or newer, Node and the cached locked Cargo dependencies.
@@ -43,17 +45,8 @@ The first command regenerates the Rust vectors and compares their bytes to oracl
 
 All outputs, including vectors.txt, evidence.json and baseline.json, go under `$CARGO_TARGET_DIR/module-audit/builtins-parity/`. Committed evidence and oracle/baseline.json are snapshots. Rust tests run in a private workspace. Its Cargo.lock is pruned with offline cargo tree and checked against the source lock before offline locked builds. Only the selected package is overlaid. The registry uses all three as dev dependencies. Supplemental adapter tests run separately after the unmodified suites.
 
-For a mutation sweep run the following loop. The replay command uses the files in each copy created by kmutate. The rows of mutation-sweep.tsv record the compiler, source digest and counts for the last sweep of each file. The explanations in mutation-survivors.tsv include earlier revisions.
-
-```sh
-for file in *.lsrk vendor/*/*.lsrk
-do
-  count=40
-  case "$file" in vendor/*) count=10 ;; esac
-  kmutate "$file" --root . --max "$count" --run 'python3 -B oracle/mutate.py'
-done
-```
+The per-file results in mutation-sweep.tsv retain each original compiler pin and source digest. Explanations in mutation-survivors.tsv include historical cases. Run a new sweep only for changed inputs, with at most 40 faults and two jobs. Use the smallest affected K vector replay as the fast stage. The full K vector replay is `python3 -B oracle/mutate.py`.
 
 ## Scaffolding
 
-The Rust vector and comparison harnesses use 450 lines, the benchmark 23, the adapter 396 and its supplemental tests 341. The three Python drivers use 429 lines, the Node runner 11 and the supplemental K tests 308. Generated ABI bindings stay in the build directory.
+The Rust vector and comparison harnesses use 517 lines, the benchmark 23, the adapter 396 and its supplemental tests 341. The three Python drivers use 488 lines, the Node runner 11 and the supplemental K tests 308. Generated ABI bindings stay in the build directory.

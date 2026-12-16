@@ -100,6 +100,150 @@
       "(total+144)>>7|(total+143)>>7|edsignexact1",
       "if db[i]!=0: return false|if false: return false|rsa_pss_padding"
     ],
+    "refused_sha256": [
+      "8d21acea5159b245aade3aafc9b48f4bd25d3644617d457cff225e16f74dd784",
+      "dc9a2ad47d4efb10fa5a988fcaff3c1c6aa046900b4cffa67da1592d073bec0c",
+      "90f6439d11301ffc87ae5cfa90ae3cd96e3a54f4d1bcba33826240267567a502",
+      "94a51c99719c7893535c8b19c40d4d8a633214828cd4b11321f85ccde832414a",
+      "cb38c40706ef8708cf6c739da978f209219f0449aa1121604cd784090d6094b2",
+      "672199c8d6abdeb5a1caca37c4d01ea529cf0fd62662aea0cd8472b90217bc32",
+      "5fcae53e03e62ebdbd2c356e6940a89a5fee48472a8a8e01042672536c7b55ba",
+      "4ca4ccc4673b1f2bb30d1e6e4628da77a27972cacd49b53657bb70fa7efe262e",
+      "41e2ba603f470964f30cd8456fb724df3b39485bf9116c368d630db1d4e425cc",
+      "3fcd658a30265a1c76a8ec94bca9f0f92a8882754b852145deb72284a545adb0",
+      "89b0e8966bd2c8210bbf2fe3b66c068d2b9362a4fd32235be4fb7a82e75acf6f",
+      "75557ee3539f50a9b2b833d697a2b43e506bc59080f14db4c4348a19cf1a414d",
+      "c2b3af70274b559fe0aa3239445c5d387c39fedf7a49e336d75d8a59fe214ebc",
+      "5a82f1deeefc048d7eb5f4f5557a5b06550c9beed63deb7ec1491c9e304e7b66",
+      "d9b4247abab64768754deb12439f6bb7f412acf4758193cd935ffed8892baeda",
+      "1ab7aa8f4f63f678a74db982a785c3fcb8049e998c7261db48754e532b840526",
+      "e63bb78a0ae6adc83eff7f8debe395fd22b0b096b000a92a24d8397c22b8842b",
+      "920db37ae76273c51402500cc381fc4ca0aa6fb75323ff2c02048aebac25b64b",
+      "ed48214d723752124e3aaa937bd6da4a7dad8a1937190cc35794a765e9f72e5b",
+      "647ef3f6d73c2999486399eb89eff29aedf36d8a9507378d9c6f592280f6f560",
+      "6a7374aa08027cdbc51011bb9272abe7ecfaeddd3a2eb180b47bd9b8c41532d2",
+      "0d0d29c0fb442c460c9d8a8466131ad1eb862b5f35689fc9e854d3144bd874bf",
+      "546afb9c8020f4bb7b9dbe77b05236ba2a0c6ab6cd241d4d2d9aa6bcc197b631",
+      "068a7e8448431d61d1697f2f66e19f39dbd8ba1b70fad600a7741f3874b91654",
+      "0327138e80648192a3c75fd3e62be2ca902a5b7701ebc49e1fd9297dfbac151f",
+      "421ceb150a1b1d7713b750c7389281e825cbfb59942dfd1d45dd70e10cb51746",
+      "2578f9b8de921e745861b5241594330b355f5d80b7e850fd74099bba1766fb0a",
+      "c635d14e2cc67b139d7a57fdf158e97514e62e3b08713618cba0aa385a836f98",
+      "75ae9c34d2ccfce2d2372935a66e9dea43eef100c19934a327b1335cfef5781f",
+      "0bec4470f9971489e8983408423bb00a78de9aabb94256590804e8456ef212c7",
+      "ac422a643991cc4de73686031441b72205523321831dcfa476a369b869538d96",
+      "a063d0036fd17d458f12c8dd25034bdb57b175c4699397d8cc578146e363ff5d",
+      "4356eb5bd93d6ecd05111d1c2f2e48a4929e2f6ed79377b4d7e7f1151b76ef7d",
+      "7571a1e4b646897b3cf3e61cc051477ac54caeca4d6066bd0d8927a69a36e463",
+      "ab1edb5da9caa1eabec0c94048ae78204ddcdef9c576cc609f678673a1b021c0"
+    ],
+    "failed_tests": [
+      [
+        "test_sc_check0"
+      ],
+      [
+        "test_sc_seal0"
+      ],
+      [
+        "test_sc_seal1"
+      ],
+      [
+        "test_sc_empty"
+      ],
+      [
+        "test_sc_mac256"
+      ],
+      [
+        "test_sc_verify256_0"
+      ],
+      [
+        "test_sc_pb256_0_32"
+      ],
+      [
+        "test_sc_hkdf256_42"
+      ],
+      [
+        "test_sc_seed2"
+      ],
+      [
+        "test_sc_edsign"
+      ],
+      [
+        "test_sc_edverify0"
+      ],
+      [
+        "test_sc_scalar24"
+      ],
+      [
+        "test_sc_psign"
+      ],
+      [
+        "test_sc_pverify0"
+      ],
+      [
+        "test_sc_pverify2"
+      ],
+      [
+        "test_sc_rsa0_1"
+      ],
+      [
+        "test_sc_rsa1_1"
+      ],
+      [
+        "test_sc_rsa1_0"
+      ],
+      [
+        "test_sc_display1"
+      ],
+      [
+        "test_sc_rng"
+      ],
+      [
+        "test_sc_hkdferror"
+      ],
+      [
+        "test_sc_macpad384_112"
+      ],
+      [
+        "test_sc_macpad512_112"
+      ],
+      [
+        "test_sc_counter256"
+      ],
+      [
+        "test_sc_decimal20"
+      ],
+      [
+        "test_sc_compact0"
+      ],
+      [
+        "test_sc_high_counters"
+      ],
+      [
+        "test_sc_high_counters"
+      ],
+      [
+        "test_sc_split"
+      ],
+      [
+        "test_sc_window3"
+      ],
+      [
+        "test_sc_window2"
+      ],
+      [
+        "test_sc_pverify_edge1"
+      ],
+      [
+        "test_sc_compact_even"
+      ],
+      [
+        "test_sc_edsignexact1"
+      ],
+      [
+        "test_sc_rsa_pss_padding"
+      ]
+    ],
     "supplemental": 30,
     "arms": [
       "native-o3",
@@ -129,6 +273,8 @@
   "rung3": {
     "commands": [
       "(cd $WORK && cargo rustc --offline --locked --release -p exact-subtle-crypto --example compare_subtle_crypto -- -Lnative=$CARGO_TARGET_DIR/module-audit/subtle-crypto -lstatic=port)",
+      "$CARGO_TARGET_DIR/release/examples/compare_subtle_crypto 7315309 (partial Rust fallback)",
+      "(cd $WORK && cargo rustc --offline --locked --release -p exact-subtle-crypto --example compare_subtle_crypto -- -Lnative=$CARGO_TARGET_DIR/module-audit/subtle-crypto -lstatic=port)",
       "$CARGO_TARGET_DIR/release/examples/compare_subtle_crypto 7315309",
       "(cd $WORK && cargo test --offline --locked --lib -p exact-subtle-crypto -- calls::)",
       "(cd $WORK && cargo test --offline --locked --lib -p exact-subtle-crypto -- --exact calls::verify)",
@@ -156,7 +302,25 @@
         "p_verify": 1000000,
         "rsa": 1000000
       },
-      "sha256": "1ff1133ae25c834b47b2f92fa3e98cb65ec10256b6b7f0a5eab28828eb398245"
+      "sha256": "6a8c440749f21162bc5cb2d1dc24dbe66dede8b5bba9eb8f76b49ede960a18b8",
+      "generated_dependencies": {
+        "decrypt": 3892,
+        "ed_verify": 3892,
+        "encrypt": 3892,
+        "hkdf": 3892,
+        "p_sign": 3892,
+        "p_verify": 3892,
+        "pbkdf": 3892,
+        "rsa": 3892,
+        "sign": 3892,
+        "verify": 3892
+      },
+      "sample_sha256": "9da2b6f694f915e54f1041b48c4aaac9fede101074c03bdfbe1737d41e52e7c1",
+      "fallback_refused": {
+        "reason": "missing K call sc_p_verify in p_verify",
+        "sha256": "e2058fc9dae45c2a23af43211a747fded45fe87d7c5dec45d4cf45900652dba7"
+      },
+      "bindings_sha256": "6b5419ae9e24d3a41b00df1c46601fc0851f92e9fc0df0c166b09aeff5c64f77"
     },
     "calls_sha256": "0f69c1ca85122c308cabb9ad75c0c255884f9399d850bd43733f3ef22daf3e93",
     "rust_bypass_refused": [
@@ -183,21 +347,21 @@
     },
     "crate": [
       "tests::aes_gcm_128_and_256_match_nist_vectors_and_refuse_tampering",
-      "tests::hmac_matches_rfc_4231_case_2_and_refuses_forged_tag",
       "tests::hkdf_matches_rfc_5869_case_1_and_pbkdf2_matches_rfc_6070_sha256",
+      "tests::hmac_matches_rfc_4231_case_2_and_refuses_forged_tag",
       "tests::seeded_aes_gcm_refuses_tampered_ciphertext_aad_and_bad_iv_or_key",
       "tests::seeded_rsa_verify_refuses_corrupt_key_and_signature",
       "tests::ed25519_matches_rfc_8032_vector_1_and_ecdsa_p256_verifies_and_refuses_tamper"
     ],
     "crate_passed": 6,
     "dependent": [
-      "tests::unknown_declaration_entry_refuses_before_writing",
       "tests::e10_third_party_sdk_embed_closure_and_active_prewarm_deferral",
+      "tests::unknown_declaration_entry_refuses_before_writing",
       "tests::optional_answer_uses_the_doors_null_or_bare_value_shape",
-      "tests::e14_beta_13_capability_app_per_artifact_containment_and_toolchain_manifest",
-      "tests::seeded_declaration_drift_refuses_mutated_operation_result",
       "tests::exported_declarations_match_all_13_schemas_without_drift",
+      "tests::seeded_declaration_drift_refuses_mutated_operation_result",
       "tests::seeded_rfc_properties_release_scan_and_l1_serialized_vs_native_overhead",
+      "tests::e14_beta_13_capability_app_per_artifact_containment_and_toolchain_manifest",
       "tests::full_beta_13_package_roster_validates_generates_and_builds_pure_host_support_table",
       "tests::declaration_drift_detects_bounds_stream_items_windows_and_view_fields",
       "tests::e13_app_local_composition_drive_scoped_secrets_and_live_swift6_interface"
@@ -231,7 +395,8 @@
       "calls::sign",
       "calls::verify"
     ],
-    "instrumented_sha256": "f4af706cf553360d8e33d95c85949a2fc52bd31641e03fe7c72f9f7e938bd724",
+    "instrumented_raw_sha256": "f4af706cf553360d8e33d95c85949a2fc52bd31641e03fe7c72f9f7e938bd724",
+    "instrumented_sha256": "75d7e26840516523283cf3f66848ba220fbd3f6d919a76c243d485fc32f04156",
     "k_calls": [
       "calls::debug",
       "calls::decrypt",
