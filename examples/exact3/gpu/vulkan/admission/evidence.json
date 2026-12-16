@@ -4,10 +4,10 @@
   "host": "Linux x86_64",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "lean": {
-    "approved": 181,
-    "total": 339,
-    "residual": 158,
-    "sha256": "e71104bf5a7f69acd3b4a7ec2c07cde6d7c506dfc8360cce2601c84860670c48"
+    "approved": 413,
+    "total": 827,
+    "residual": 414,
+    "sha256": "fc345241c46af1e08f21d69dba2cc85afe88e2d58162164eef3782f49028d970"
   },
   "native": {
     "cases": [
@@ -16,11 +16,16 @@
       "admit::formats_and_mips",
       "attributes",
       "caps",
+      "diagnostic_bytes",
       "format_queries",
       "preflight::astc_frames",
       "preflight::command_boundaries",
+      "preflight::compute_reflection",
       "preflight::generated_frames",
+      "preflight::pipeline_boundaries",
+      "preflight::reflected_frames",
       "reflected_minima",
+      "snapshot_rows",
       "stage_limits",
       "support_boundaries"
     ],
@@ -47,18 +52,69 @@
       "gv_admission_shader",
       "gv_admission_minimums",
       "gv_admission_formats",
-      "gv_preflight_begin"
+      "gv_preflight_begin",
+      "gv_admission_snapshot",
+      "gv_admission_explain"
     ],
-    "sha256": "6b78fbeae911088053950edfed93b47c9c838db4a55ee9659db1272bf2d46004"
+    "sha256": "c1d2d803376107760dde06f61af7c23f87a03649103576e14261a84d25ac843e"
   },
   "replay": {
-    "vectors": 1360,
-    "tests": 137,
+    "vectors": 1573,
+    "tests": 161,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ]
+  },
+  "wasm": {
+    "approved": 1144,
+    "total": 1629,
+    "residual": 485,
+    "passed": 161
+  },
+  "integration": {
+    "rung3": false,
+    "exact-gpu-vulkan": {
+      "stock": {
+        "passed": 166,
+        "ignored": 11,
+        "failures": [
+          "vulkan_astc_negotiation_and_compressed_zero_init_pass_validation"
+        ],
+        "calls": []
+      },
+      "overlay": {
+        "passed": 166,
+        "ignored": 11,
+        "failures": [
+          "vulkan_astc_negotiation_and_compressed_zero_init_pass_validation"
+        ],
+        "calls": [
+          "gv_admission_binding",
+          "gv_admission_compute",
+          "gv_admission_explain",
+          "gv_admission_footprint",
+          "gv_admission_layout",
+          "gv_admission_shader",
+          "gv_admission_transient"
+        ]
+      }
+    },
+    "exact-gpu-census": {
+      "stock": {
+        "passed": 34,
+        "ignored": 13,
+        "failures": [],
+        "calls": []
+      },
+      "overlay": {
+        "passed": 34,
+        "ignored": 13,
+        "failures": [],
+        "calls": []
+      }
+    }
   },
   "mutations": {
     "admission.lsrk": {
@@ -82,159 +138,60 @@
       "refused": 40,
       "survivors": []
     },
-    "preflight.lsrk": {
+    "pipelines.lsrk": {
       "total": 40,
-      "refused": 25,
+      "refused": 40,
+      "survivors": []
+    },
+    "draw.lsrk": {
+      "total": 40,
+      "refused": 39,
       "survivors": [
         {
-          "file": "preflight.lsrk",
-          "line": "38",
+          "file": "draw.lsrk",
+          "line": "60",
           "class": "1",
-          "was": "old.first==e.first and old.second==e.second and old.offset==e.offset and old.bytes==e.bytes",
-          "became": "false",
+          "was": "<",
+          "became": "<=",
           "result": "SURVIVED",
           "seconds": "1",
-          "source": "if old.first==e.first and old.second==e.second and old.offset==e.offset and old.bytes==e.bytes: return 0"
-        },
+          "source": "else if held<instances: instances=held"
+        }
+      ]
+    },
+    "preflight.lsrk": {
+      "total": 40,
+      "refused": 40,
+      "survivors": []
+    },
+    "snapshot.lsrk": {
+      "total": 40,
+      "refused": 40,
+      "survivors": []
+    },
+    "diagnostics.lsrk": {
+      "total": 40,
+      "refused": 38,
+      "survivors": [
         {
-          "file": "preflight.lsrk",
-          "line": "38",
+          "file": "diagnostics.lsrk",
+          "line": "14",
           "class": "1",
-          "was": "and",
-          "became": "or",
-          "result": "SURVIVED",
-          "seconds": "2",
-          "source": "if old.first==e.first and old.second==e.second and old.offset==e.offset and old.bytes==e.bytes: return 0"
-        },
-        {
-          "file": "preflight.lsrk",
-          "line": "38",
-          "class": "1",
-          "was": "==",
-          "became": "!=",
-          "result": "SURVIVED",
-          "seconds": "1",
-          "source": "if old.first==e.first and old.second==e.second and old.offset==e.offset and old.bytes==e.bytes: return 0"
-        },
-        {
-          "file": "preflight.lsrk",
-          "line": "38",
-          "class": "1",
-          "was": "and",
-          "became": "or",
-          "result": "SURVIVED",
-          "seconds": "1",
-          "source": "if old.first==e.first and old.second==e.second and old.offset==e.offset and old.bytes==e.bytes: return 0"
-        },
-        {
-          "file": "preflight.lsrk",
-          "line": "72",
-          "class": "1",
-          "was": "a[2]==1 or a[3]==1 or a[4]==1",
+          "was": "false",
           "became": "true",
           "result": "SURVIVED",
           "seconds": "1",
-          "source": "if a[2]==1 or a[3]==1 or a[4]==1: linear=1"
+          "source": "let n=base_padded(x: value, hex: false, upper: false, width: 0, at: 0, edit dst: digits.as_mut_slice())"
         },
         {
-          "file": "preflight.lsrk",
-          "line": "75",
+          "file": "diagnostics.lsrk",
+          "line": "51",
           "class": "1",
-          "was": "a.len%8!=0",
-          "became": "false",
-          "result": "SURVIVED",
-          "seconds": "2",
-          "source": "if a.len%8!=0: return 254"
-        },
-        {
-          "file": "preflight.lsrk",
-          "line": "85",
-          "class": "1",
-          "was": "(compare!=0)!=(kind==5)",
-          "became": "false",
+          "was": "<",
+          "became": "<=",
           "result": "SURVIVED",
           "seconds": "1",
-          "source": "if (compare!=0)!=(kind==5): return 34"
-        },
-        {
-          "file": "preflight.lsrk",
-          "line": "106",
-          "class": "1",
-          "was": ">",
-          "became": ">=",
-          "result": "SURVIVED",
-          "seconds": "1",
-          "source": "if a[0]>a[5] or a[2]>a[6] or a[3]>a[7]: return 8"
-        },
-        {
-          "file": "preflight.lsrk",
-          "line": "106",
-          "class": "1",
-          "was": ">",
-          "became": ">=",
-          "result": "SURVIVED",
-          "seconds": "1",
-          "source": "if a[0]>a[5] or a[2]>a[6] or a[3]>a[7]: return 8"
-        },
-        {
-          "file": "preflight.lsrk",
-          "line": "124",
-          "class": "1",
-          "was": "op==14",
-          "became": "true",
-          "result": "SURVIVED",
-          "seconds": "2",
-          "source": "if op==14: pass.checked=0"
-        },
-        {
-          "file": "preflight.lsrk",
-          "line": "135",
-          "class": "1",
-          "was": "changed==1",
-          "became": "true",
-          "result": "SURVIVED",
-          "seconds": "1",
-          "source": "if changed==1: pass.checked=0"
-        },
-        {
-          "file": "preflight.lsrk",
-          "line": "135",
-          "class": "1",
-          "was": "changed==1",
-          "became": "false",
-          "result": "SURVIVED",
-          "seconds": "2",
-          "source": "if changed==1: pass.checked=0"
-        },
-        {
-          "file": "preflight.lsrk",
-          "line": "142",
-          "class": "1",
-          "was": "a[0]!=0",
-          "became": "true",
-          "result": "SURVIVED",
-          "seconds": "1",
-          "source": "if a[0]!=0: return 24"
-        },
-        {
-          "file": "preflight.lsrk",
-          "line": "143",
-          "class": "1",
-          "was": "gv_admission_find(rows:, space: 25, slot: a[1])<rows.len",
-          "became": "false",
-          "result": "SURVIVED",
-          "seconds": "2",
-          "source": "if gv_admission_find(rows:, space: 25, slot: a[1])<rows.len: return 25"
-        },
-        {
-          "file": "preflight.lsrk",
-          "line": "155",
-          "class": "1",
-          "was": "pass.compute_checked==0",
-          "became": "true",
-          "result": "SURVIVED",
-          "seconds": "1",
-          "source": "if pass.compute_checked==0:"
+          "source": "if align<256: align=256"
         }
       ]
     }
@@ -313,7 +270,39 @@
       "exit": 101
     },
     {
+      "command": "GV_BYPASS=gv_admission_snapshot $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/99a8ffa3c440697c/out/gv_wide-99a8ffa3c440697c --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_admission_explain $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/99a8ffa3c440697c/out/gv_wide-99a8ffa3c440697c --test-threads=1",
+      "exit": 101
+    },
+    {
       "command": "$LASER test $S/replay.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $S/replay.lsrk --target=wasm32 --release --lean -o $S/replay.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ../oracle/wasm.cjs $S/replay.wasm",
+      "exit": 0
+    },
+    {
+      "command": "GV_LIB=$S GV_CALL_FILE=$S/gpu-stock.calls cargo test --offline --locked --no-fail-fast --manifest-path $RUST_TREE/gpu/Cargo.toml -p exact-gpu-vulkan -- --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_LIB=$S GV_CALL_FILE=$S/gpu-overlay.calls cargo test --config profile.test.package.exact-gpu-vulkan.codegen-units=17 --offline --locked --no-fail-fast --manifest-path $S/integrated/gpu/Cargo.toml -p exact-gpu-vulkan -- --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_LIB=$S GV_CALL_FILE=$S/game-stock.calls cargo test --offline --locked --no-fail-fast --manifest-path $RUST_TREE/game/Cargo.toml -p exact-gpu-census -- --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "GV_LIB=$S GV_CALL_FILE=$S/game-overlay.calls cargo test --config profile.test.package.exact-gpu-vulkan.codegen-units=17 --offline --locked --no-fail-fast --manifest-path $S/integrated/game/Cargo.toml -p exact-gpu-census -- --test-threads=1",
       "exit": 0
     },
     {
@@ -321,15 +310,31 @@
       "exit": 0
     },
     {
-      "command": "kmutate $S/sweep/admission.lsrk --root $S/sweep --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix admission.lsrk limits.lsrk preflight.lsrk guards > check.lsrk && \"$LASER\" build check.lsrk --dev --lean --static-lib libcheck.a && cc \"$S/driver.o\" libcheck.a -lm -o check-bin && ./check-bin < \"$S/cases.bin\" --jobs 2 --timeout 90 --out $S/admission.lsrk.tsv",
+      "command": "kmutate $S/sweep/admission.lsrk --root $S/sweep --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix admission.lsrk limits.lsrk pipelines.lsrk draw.lsrk preflight.lsrk snapshot.lsrk diagnostics.lsrk guards > check.lsrk && \"$LASER\" build check.lsrk --dev --lean --static-lib libcheck.a && cc \"$S/driver.o\" libcheck.a -lm -o check-bin && ./check-bin < \"$S/cases.bin\" --jobs 2 --timeout 90 --out $S/admission.lsrk.tsv",
       "exit": 1
     },
     {
-      "command": "kmutate $S/sweep/limits.lsrk --root $S/sweep --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix admission.lsrk limits.lsrk preflight.lsrk guards > check.lsrk && \"$LASER\" build check.lsrk --dev --lean --static-lib libcheck.a && cc \"$S/driver.o\" libcheck.a -lm -o check-bin && ./check-bin < \"$S/cases.bin\" --jobs 2 --timeout 90 --out $S/limits.lsrk.tsv",
+      "command": "kmutate $S/sweep/limits.lsrk --root $S/sweep --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix admission.lsrk limits.lsrk pipelines.lsrk draw.lsrk preflight.lsrk snapshot.lsrk diagnostics.lsrk guards > check.lsrk && \"$LASER\" build check.lsrk --dev --lean --static-lib libcheck.a && cc \"$S/driver.o\" libcheck.a -lm -o check-bin && ./check-bin < \"$S/cases.bin\" --jobs 2 --timeout 90 --out $S/limits.lsrk.tsv",
       "exit": 0
     },
     {
-      "command": "kmutate $S/sweep/preflight.lsrk --root $S/sweep --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix admission.lsrk limits.lsrk preflight.lsrk guards > check.lsrk && \"$LASER\" build check.lsrk --dev --lean --static-lib libcheck.a && cc \"$S/driver.o\" libcheck.a -lm -o check-bin && ./check-bin < \"$S/cases.bin\" --jobs 2 --timeout 90 --out $S/preflight.lsrk.tsv",
+      "command": "kmutate $S/sweep/pipelines.lsrk --root $S/sweep --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix admission.lsrk limits.lsrk pipelines.lsrk draw.lsrk preflight.lsrk snapshot.lsrk diagnostics.lsrk guards > check.lsrk && \"$LASER\" build check.lsrk --dev --lean --static-lib libcheck.a && cc \"$S/driver.o\" libcheck.a -lm -o check-bin && ./check-bin < \"$S/cases.bin\" --jobs 2 --timeout 90 --out $S/pipelines.lsrk.tsv",
+      "exit": 0
+    },
+    {
+      "command": "kmutate $S/sweep/draw.lsrk --root $S/sweep --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix admission.lsrk limits.lsrk pipelines.lsrk draw.lsrk preflight.lsrk snapshot.lsrk diagnostics.lsrk guards > check.lsrk && \"$LASER\" build check.lsrk --dev --lean --static-lib libcheck.a && cc \"$S/driver.o\" libcheck.a -lm -o check-bin && ./check-bin < \"$S/cases.bin\" --jobs 2 --timeout 90 --out $S/draw.lsrk.tsv",
+      "exit": 1
+    },
+    {
+      "command": "kmutate $S/sweep/preflight.lsrk --root $S/sweep --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix admission.lsrk limits.lsrk pipelines.lsrk draw.lsrk preflight.lsrk snapshot.lsrk diagnostics.lsrk guards > check.lsrk && \"$LASER\" build check.lsrk --dev --lean --static-lib libcheck.a && cc \"$S/driver.o\" libcheck.a -lm -o check-bin && ./check-bin < \"$S/cases.bin\" --jobs 2 --timeout 90 --out $S/preflight.lsrk.tsv",
+      "exit": 0
+    },
+    {
+      "command": "kmutate $S/sweep/snapshot.lsrk --root $S/sweep --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix admission.lsrk limits.lsrk pipelines.lsrk draw.lsrk preflight.lsrk snapshot.lsrk diagnostics.lsrk guards > check.lsrk && \"$LASER\" build check.lsrk --dev --lean --static-lib libcheck.a && cc \"$S/driver.o\" libcheck.a -lm -o check-bin && ./check-bin < \"$S/cases.bin\" --jobs 2 --timeout 90 --out $S/snapshot.lsrk.tsv",
+      "exit": 0
+    },
+    {
+      "command": "kmutate $S/sweep/diagnostics.lsrk --root $S/sweep --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix admission.lsrk limits.lsrk pipelines.lsrk draw.lsrk preflight.lsrk snapshot.lsrk diagnostics.lsrk guards > check.lsrk && \"$LASER\" build check.lsrk --dev --lean --static-lib libcheck.a && cc \"$S/driver.o\" libcheck.a -lm -o check-bin && ./check-bin < \"$S/cases.bin\" --jobs 2 --timeout 90 --out $S/diagnostics.lsrk.tsv",
       "exit": 1
     }
   ]

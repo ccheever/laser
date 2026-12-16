@@ -19,4 +19,5 @@ if [[ $(uname -s) == Darwin && -z ${SDKROOT:-} ]]; then
         done
     fi
 fi
+if [[ ${1:-} == joined ]]; then exec python3 oracle/joined.py; fi
 exec python3 oracle/check.py "$@"

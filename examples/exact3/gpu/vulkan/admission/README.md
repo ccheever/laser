@@ -54,11 +54,14 @@ workspaces on Linux and the mutation campaign, then writes evidence.json.
 Integration records failures even when both sets of outcomes agree.
 `./check.sh record` refreshes expanded from Rust. The inherited oracle/vectors
 remains the five-entry baseline. `./check.sh bench` prints raw paired samples.
+Run `./check.sh joined` separately to rebuild the lead's aggregate and replay
+the same vectors against both the linked native library and Wasm32 with
+Node 24. This uses the lead's aggregate staging area.
 
 Production K totals 778 lines. Local scaffolding includes 868 lines of
 Rust oracle and benchmark fragments, 132 lines of reflection and draw
 marshalling for the oracle, 134 lines of runtime adapter fragments,
-246 lines of Python (including scratch patches and the C driver template),
-239 lines of K guards and 22 shell lines. These counts exclude shared lead
+279 lines of Python (including scratch patches and the C driver template),
+239 lines of K guards, 20 JavaScript lines and 23 shell lines. These counts exclude shared lead
 tools, generated bindings, the extracted Rust source and data. See
 coverage.csv for status and research.md for limits of the evidence.
