@@ -1,0 +1,15 @@
+file	line	class	was	became	result	seconds	source
+window/registration.lsrk	5	1	op==0	false	refused	4	if op==0: return ah_app_begin()
+window/registration.lsrk	5	1	==	!=	refused	4	if op==0: return ah_app_begin()
+window/registration.lsrk	5	1	op==0	true	refused	2	if op==0: return ah_app_begin()
+window/registration.lsrk	5	3	0	1	refused	5	if op==0: return ah_app_begin()
+window/registration.lsrk	6	1	or	and	refused	4	if op==1 or op==2: return ah_app_reply(op:,ok:)
+window/registration.lsrk	6	1	op==1 or op==2	true	refused	4	if op==1 or op==2: return ah_app_reply(op:,ok:)
+window/registration.lsrk	6	1	==	!=	refused	4	if op==1 or op==2: return ah_app_reply(op:,ok:)
+window/registration.lsrk	6	1	op==1 or op==2	false	refused	3	if op==1 or op==2: return ah_app_reply(op:,ok:)
+window/registration.lsrk	6	1	==	!=	refused	2	if op==1 or op==2: return ah_app_reply(op:,ok:)
+window/registration.lsrk	6	3	1	0	refused	3	if op==1 or op==2: return ah_app_reply(op:,ok:)
+window/registration.lsrk	6	3	2	1	refused	3	if op==1 or op==2: return ah_app_reply(op:,ok:)
+window/registration.lsrk	6	3	1	2	refused	6	if op==1 or op==2: return ah_app_reply(op:,ok:)
+window/registration.lsrk	6	3	2	3	refused	4	if op==1 or op==2: return ah_app_reply(op:,ok:)
+window/registration.lsrk	7	3	0	1	refused	4	return 0

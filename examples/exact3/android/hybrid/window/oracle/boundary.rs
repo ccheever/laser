@@ -60,3 +60,11 @@ fn ah_window_boundary() {
         session.set_viewport_fold(dual, horizontal, start, size, start, size);
     }
 }
+
+#[test]
+fn ah_window_decode() {
+    for bytes in [&b""[..], b"not a plan", &[0xff; 63]] {
+        let expected = exact_plan::Plan::decode(bytes).err().unwrap().to_string();
+        assert_eq!(AndroidApp::from_bytes(bytes).err().unwrap(), expected);
+    }
+}

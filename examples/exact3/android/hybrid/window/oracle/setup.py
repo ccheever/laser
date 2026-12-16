@@ -7,6 +7,10 @@ def swap(s, name, change):
     return s[:start]+"\n"+change(s[start:end])+"\n"+s[end:]
 
 def observe(s):
+    s=swap(s,"from_bytes",lambda b: """
+        let result=(||{""" + b + """})();
+        emit(20,&[result.is_ok() as u8],if result.is_ok(){&[1,2,3]}else{&[1,0]});
+        result""")
     s=s.replace("fn url_named(","fn original_url_named(")
     s=swap(s,"resize_window",lambda b:b.replace("let bottom =","let x=loan::resize(window,bars,keyboard,policy,safe);let bottom =")
         .replace("return None;","capture_resize(&x,0,viewport,edges,bottom,0.);return None;",1)
@@ -28,6 +32,18 @@ FOLD = "let x=[w.to_bits(),h.to_bits(),dual_screen as u32,horizontal as u32,hing
 SLOTS = "loan::slots(initial_url,insets,kept,saved_nav)"
 
 def adapt(s):
+    s=swap(s,"from_bytes",lambda b:"""
+        assert_eq!(k::ah_window_from_bytes(0,true).unwrap(),1);
+        let plan = exact_plan::Plan::decode(plan_bytes);
+        match k::ah_window_from_bytes(1,plan.is_ok()).unwrap() {
+            0 => Err(plan.err().unwrap().to_string()),
+            2 => {
+                let app = exact_core_engine::ExactApp::new(plan.unwrap());
+                assert_eq!(k::ah_window_from_bytes(2,true).unwrap(),3);
+                Ok(Self{app})
+            }
+            _ => unreachable!(),
+        }""")
     start=s.index("pub(crate) fn url_named(")
     s=s[:s.index("/// A refused URL")]+s[s.index("#[cfg(test)]",start):]
     s=swap(s,"resize_window",lambda b:"""
@@ -103,6 +119,7 @@ def trace_counts(work):
 def install(pkg,oracle):
     patch(pkg,oracle,False)
     return {
+        "ah_window_from_bytes":("0","exact_android","a_refused_url_is_named"),
         "ah_window_url_named":("256","exact_android","a_refused_url_is_named"),
         "ah_window_actions":("0","exact_android","a_refused_url_is_named"),
         "ah_window_resize_window":("0","exact_android","keyboard_policy_keeps_ime"),
@@ -118,6 +135,7 @@ OP_BYPASSES={
 }
 
 CHANGES=[
+    ("if op==1 or op==2: return ah_app_reply","if op==2: return ah_app_reply"),
     ("if b>=a or a!=a","if b>a or a!=a"),
     ("n==0 and c<=32","n==0 and c<32"),
     ("n>64: return ah_wn_label","n>=64: return ah_wn_label"),

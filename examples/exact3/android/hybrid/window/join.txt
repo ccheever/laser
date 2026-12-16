@@ -1,3 +1,5 @@
 ../shared/error_api.lsrk
 geometry.lsrk
 naming.lsrk
+../shared/appslot_api.lsrk
+registration.lsrk
