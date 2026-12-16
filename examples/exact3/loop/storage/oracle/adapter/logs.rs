@@ -9,7 +9,18 @@ use std::{
 };
 
 pub(super) const LOG_LIMIT: usize = 8000;
-const OWNED: &str = ".exact-hourly-logs";
+fn log_name(kind: u32, stem: &str) -> String {
+    let mut dst = vec![0; 64];
+    loop {
+        let n = lo_storage_log_name(kind, stem.as_bytes(), &mut dst).unwrap() as usize;
+        assert!(n > 0);
+        if n <= dst.len() {
+            dst.truncate(n);
+            return String::from_utf8(dst).unwrap();
+        }
+        dst.resize(n, 0);
+    }
+}
 
 pub(super) fn failure_log(log: &str, prefix: &str) -> String {
     let mut dst = vec![0; 32000];
@@ -58,6 +69,7 @@ fn drive(
             b.resize(b.len().max(s[6] as usize), 0);
             b[s[9] as usize..(s[9] + s[10]) as usize].copy_from_slice(&pending);
             r[5] = s[10];
+            pending.clear();
         } else {
             let arg = if matches!(s[4], 72 | 74) {
                 &input[range]
@@ -86,7 +98,7 @@ fn drive(
     if failure == 78 {
         return Err(io::Error::new(
             io::ErrorKind::UnexpectedEof,
-            "incomplete hourly log",
+            log_name(3, ""),
         ));
     }
     Err(errors
@@ -124,7 +136,20 @@ pub(super) fn start_capture(commands: &mut [Command]) -> io::Result<()> {
 
 fn write(file: &mut fs::File, output: &str, mode: u64) -> io::Result<(u64, u64)> {
     let mut input = mode.to_le_bytes().to_vec();
-    input.extend(output.as_bytes());
+    let data = output.as_bytes();
+    let mut plan = [0; 4];
+    let mut notice = [0; 64];
+    if lo_storage_segments(data.len() as u64, &[], &[], &mut plan, &mut notice).unwrap() == 1 {
+        let first = &data[plan[0] as usize..][..plan[1] as usize];
+        let last = &data[plan[2] as usize..][..plan[3] as usize];
+        assert_eq!(
+            lo_storage_segments(data.len() as u64, first, last, &mut plan, &mut notice).unwrap(),
+            2
+        );
+    }
+    input.extend(&data[..plan[0] as usize]);
+    input.extend(&notice[..plan[1] as usize]);
+    input.extend(&data[plan[2] as usize..]);
     let s = drive(4, &input, |s, arg, r, _| {
         match s[4] {
             71 => r[1] = file.seek(SeekFrom::End(0))?,
@@ -186,40 +211,39 @@ impl Capture {
 }
 
 fn retain(dir: &Path, input: &[u8]) -> io::Result<()> {
-    let mut entries = std::collections::HashMap::new();
+    let mut entries = None;
+    let mut current = None;
     drive(6, input, |s, arg, r, pending| {
         let name = OsStr::from_bytes(arg);
         match s[4] {
             120 => r[1] = fs::symlink_metadata(dir)?.is_dir() as u64,
-            121 => r[1] = fs::symlink_metadata(dir.join(OWNED))?.is_file() as u64,
+            121 => r[1] = fs::symlink_metadata(dir.join(log_name(0, "")))?.is_file() as u64,
             122 | 127 => {
-                for entry in fs::read_dir(dir)? {
-                    let entry = match entry {
-                        Ok(entry) => entry,
-                        Err(e) => {
-                            pending.push(0);
-                            return Err(e);
-                        }
-                    };
+                if entries.is_none() {
+                    entries = Some(fs::read_dir(dir)?);
+                }
+                current = entries.as_mut().unwrap().next().transpose()?;
+                if let Some(entry) = &current {
                     pending.extend(entry.file_name().as_bytes());
                     pending.push(0);
-                    entries.insert(entry.file_name(), entry);
                 }
             }
-            123 | 128 => r[1] = entries[name].file_type()?.is_file() as u64,
+            123 | 128 => r[1] = current.as_ref().unwrap().file_type()?.is_file() as u64,
             124 => fs::remove_file(dir.join(name))?,
-            125 => fs::remove_file(dir.join(OWNED))?,
+            125 => fs::remove_file(dir.join(log_name(0, "")))?,
             126 => fs::remove_dir(dir)?,
             129 => {
-                let t = entries[name].metadata()?.modified()?;
-                let ns = match t.duration_since(std::time::UNIX_EPOCH) {
-                    Ok(d) => d.as_nanos() as i128,
-                    Err(e) => -(e.duration().as_nanos() as i128),
+                let t = current.as_ref().unwrap().metadata()?.modified()?;
+                let (before, d) = match t.duration_since(std::time::UNIX_EPOCH) {
+                    Ok(d) => (false, d),
+                    Err(e) => (true, e.duration()),
                 };
-                r[1] = (ns.div_euclid(1_000_000_000) as u64) ^ (1 << 63);
-                r[5] = ns.rem_euclid(1_000_000_000) as u64;
+                assert_eq!(
+                    lo_storage_time(before, d.as_secs(), d.subsec_nanos(), r).unwrap(),
+                    0
+                );
             }
-            130 => retain(&dir.join(name), &0u64.to_le_bytes())?,
+            130 => retain(&dir.join(name), &2u64.to_le_bytes())?,
             _ => unreachable!(),
         }
         Ok(())
@@ -232,7 +256,7 @@ pub(super) fn publish(directory: &Path, record: &mut Record) -> Result<PathBuf, 
         || record.revision.clone(),
         |sub| sub.record_stem(&record.revision),
     );
-    let path = directory.join(format!("{stem}.json"));
+    let path = directory.join(log_name(2, &stem));
     let files = directory.join(&stem);
     let mut input = u64::from(record.subset.is_some()).to_le_bytes().to_vec();
     for cmd in &record.commands {
@@ -253,16 +277,16 @@ pub(super) fn publish(directory: &Path, record: &mut Record) -> Result<PathBuf, 
                         .write(true)
                         .create(true)
                         .truncate(false)
-                        .open(directory.join(".records.lock"))?,
+                        .open(directory.join(log_name(1, "")))?,
                 )
             }
             102 => lock.as_ref().unwrap().lock()?,
             103 => fs::create_dir(&files)?,
             104 => {
-                fs::File::create(files.join(OWNED))?;
+                fs::File::create(files.join(log_name(0, "")))?;
             }
             105 => r[1] = fs::symlink_metadata(&files)?.is_dir() as u64,
-            106 => r[1] = fs::symlink_metadata(files.join(OWNED))?.is_file() as u64,
+            106 => r[1] = fs::symlink_metadata(files.join(log_name(0, "")))?.is_file() as u64,
             107 => {
                 name = filename(&record.commands[index]);
                 temp = Some(tempfile::NamedTempFile::new_in(&files)?);
@@ -293,7 +317,7 @@ pub(super) fn publish(directory: &Path, record: &mut Record) -> Result<PathBuf, 
                 }
             }
             113 => {
-                let mut keep = 0u64.to_le_bytes().to_vec();
+                let mut keep = 2u64.to_le_bytes().to_vec();
                 for cmd in &record.commands {
                     if let Some(file) = cmd.log_file.as_ref().and_then(|p| p.file_name()) {
                         keep.extend(file.as_bytes());
@@ -303,7 +327,7 @@ pub(super) fn publish(directory: &Path, record: &mut Record) -> Result<PathBuf, 
                 retain(&files, &keep)?;
             }
             114 => {
-                let mut current = 1u64.to_le_bytes().to_vec();
+                let mut current = 3u64.to_le_bytes().to_vec();
                 current.extend(path.file_name().unwrap().as_bytes());
                 retain(directory, &current)?;
             }

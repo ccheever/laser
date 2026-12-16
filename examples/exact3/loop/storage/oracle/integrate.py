@@ -86,6 +86,8 @@ def bypasses(dest,entries,cargo,run):
         'route':unit+'a_lock_released_a_moment_late_is_still_taken',
         'debug':prune,'report':prune,
         'failure_log':log, 'filename':log, 'capture_row':log,
+        'segments':log, 'log_name':log,
+        'time':'hourly::log_tests::hourly_log_prunes_only_directories_of_records_older_than_the_newest_eight',
     }
     for name,case in witnesses.items():
         key='lo_storage_'+name

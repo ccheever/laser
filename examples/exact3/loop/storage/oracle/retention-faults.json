@@ -1,0 +1,434 @@
+{
+  "inputs": {
+    "retention.lsrk": "e1a477adb92fa146d0ef15c3ea96680aff003f81614ff1064223bccee8adcd03",
+    "names.lsrk": "c2244c99e1593eed4876d59e89607231aed5aa0fe8765a7e079f6ab779c31e77",
+    "walk.lsrk": "2c5b1af320ab71c22908d498a9c401d80d05eb2459f07a4114d574ab27c8478c",
+    "effects.lsrk": "cb0781760b35158d59b0eabb4c5de9b80f4aa863a3410949a2ccbd6f3bfaff3b",
+    "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "oracle/retention_test.lsrk": "57875cee863ee9262314497db124fd62cd38dd6c0085e837da735c7cf453f0a7",
+    "oracle/piece.py": "df17875b92f130ff9bb04127d192ce8a016f6d6cd3f3059e75684e7e4a48a4d4",
+    "oracle/probe.cjs": "4de791d82058dc6dc439011f1ded2d107b540fc733ff90a13c44a7a59ad13083",
+    "oracle/logprobe.py": "692f6fa445aa611b77f04bb55f56d68f2074e582e9b3d0bd48cd5b6dd2925cfa",
+    "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666"
+  },
+  "command": [
+    "kmutate",
+    "retention.lsrk",
+    "--root",
+    ".",
+    "--max",
+    "40",
+    "--jobs",
+    "2",
+    "--seed",
+    "147",
+    "--fast",
+    "python3 -B oracle/logprobe.py retention",
+    "--run",
+    "python3 -B oracle/logprobe.py retention all",
+    "--out",
+    "RESULT.tsv"
+  ],
+  "rows": [
+    {
+      "file": "retention.lsrk",
+      "line": "4",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if name.len!=45 and name.len!=69: return false"
+    },
+    {
+      "file": "retention.lsrk",
+      "line": "4",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "seconds": "5",
+      "source": "if name.len!=45 and name.len!=69: return false"
+    },
+    {
+      "file": "retention.lsrk",
+      "line": "15",
+      "class": "1",
+      "was": "i>64",
+      "became": "false",
+      "result": "refused",
+      "seconds": "5",
+      "source": "while i>64:"
+    },
+    {
+      "file": "retention.lsrk",
+      "line": "19",
+      "class": "1",
+      "was": "lo_storage_is(s: prev, key: current)",
+      "became": "false",
+      "result": "refused",
+      "seconds": "4",
+      "source": "if lo_storage_is(s: prev, key: current): break"
+    },
+    {
+      "file": "retention.lsrk",
+      "line": "20",
+      "class": "1",
+      "was": "not lo_storage_is(s: name, key: current)",
+      "became": "false",
+      "result": "refused",
+      "seconds": "5",
+      "source": "if not lo_storage_is(s: name, key: current):"
+    },
+    {
+      "file": "retention.lsrk",
+      "line": "20",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if not lo_storage_is(s: name, key: current):"
+    },
+    {
+      "file": "retention.lsrk",
+      "line": "20",
+      "class": "1",
+      "was": "not lo_storage_is(s: name, key: current)",
+      "became": "true",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if not lo_storage_is(s: name, key: current):"
+    },
+    {
+      "file": "retention.lsrk",
+      "line": "21",
+      "class": "1",
+      "was": "s[i-2]>seconds",
+      "became": "true",
+      "result": "refused",
+      "seconds": "5",
+      "source": "if s[i-2]>seconds: break"
+    },
+    {
+      "file": "retention.lsrk",
+      "line": "22",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if s[i-2]==seconds:"
+    },
+    {
+      "file": "retention.lsrk",
+      "line": "23",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "refused",
+      "seconds": "5",
+      "source": "if s[i-1]>nanos: break"
+    },
+    {
+      "file": "retention.lsrk",
+      "line": "24",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "SURVIVED",
+      "seconds": "10",
+      "source": "if s[i-1]==nanos and base_compare(a: prev, b: name)>=0: break"
+    },
+    {
+      "file": "retention.lsrk",
+      "line": "48",
+      "class": "1",
+      "was": "as_u64(q)>=s[22]",
+      "became": "false",
+      "result": "SURVIVED",
+      "seconds": "5",
+      "source": "if as_u64(q)>=s[22]: return lo_storage_finish(edit s:, error: 100)"
+    },
+    {
+      "file": "retention.lsrk",
+      "line": "53",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "10",
+      "source": "if s[20]==1: return lo_storage_finish(edit s:, error: 127)"
+    },
+    {
+      "file": "retention.lsrk",
+      "line": "53",
+      "class": "1",
+      "was": "s[20]==1",
+      "became": "true",
+      "result": "SURVIVED",
+      "seconds": "7",
+      "source": "if s[20]==1: return lo_storage_finish(edit s:, error: 127)"
+    },
+    {
+      "file": "retention.lsrk",
+      "line": "59",
+      "class": "1",
+      "was": "lo_storage_is(s: name, key: LO_STORAGE_MARKER)",
+      "became": "false",
+      "result": "refused",
+      "seconds": "4",
+      "source": "if lo_storage_is(s: name, key: LO_STORAGE_MARKER): continue"
+    },
+    {
+      "file": "retention.lsrk",
+      "line": "60",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "SURVIVED",
+      "seconds": "24",
+      "source": "if name.len>4 and name.eq_at(name.len-4,b\".log\"):"
+    },
+    {
+      "file": "retention.lsrk",
+      "line": "68",
+      "class": "1",
+      "was": "s[24]+4>as_u64(s.len)",
+      "became": "false",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if s[24]+4>as_u64(s.len):"
+    },
+    {
+      "file": "retention.lsrk",
+      "line": "74",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if s[20]==1:"
+    },
+    {
+      "file": "retention.lsrk",
+      "line": "77",
+      "class": "1",
+      "was": "s[23]==0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "9",
+      "source": "if s[23]==0: return lo_storage_request(edit s:, op: 9, flag: 125, handle: 0)"
+    },
+    {
+      "file": "retention.lsrk",
+      "line": "77",
+      "class": "1",
+      "was": "s[23]==0",
+      "became": "true",
+      "result": "refused",
+      "seconds": "4",
+      "source": "if s[23]==0: return lo_storage_request(edit s:, op: 9, flag: 125, handle: 0)"
+    },
+    {
+      "file": "retention.lsrk",
+      "line": "90",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if (stage==120 or stage==121) and (r[2]==1 or (r[2]==0 and r[1]==0)):"
+    },
+    {
+      "file": "retention.lsrk",
+      "line": "90",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "5",
+      "source": "if (stage==120 or stage==121) and (r[2]==1 or (r[2]==0 and r[1]==0)):"
+    },
+    {
+      "file": "retention.lsrk",
+      "line": "90",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if (stage==120 or stage==121) and (r[2]==1 or (r[2]==0 and r[1]==0)):"
+    },
+    {
+      "file": "retention.lsrk",
+      "line": "90",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "seconds": "4",
+      "source": "if (stage==120 or stage==121) and (r[2]==1 or (r[2]==0 and r[1]==0)):"
+    },
+    {
+      "file": "retention.lsrk",
+      "line": "92",
+      "class": "1",
+      "was": "r[2]!=0",
+      "became": "true",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if r[2]!=0: return lo_storage_finish(edit s:, error: stage)"
+    },
+    {
+      "file": "retention.lsrk",
+      "line": "92",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "4",
+      "source": "if r[2]!=0: return lo_storage_finish(edit s:, error: stage)"
+    },
+    {
+      "file": "retention.lsrk",
+      "line": "93",
+      "class": "1",
+      "was": "stage==120",
+      "became": "false",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if stage==120: return lo_storage_request(edit s:, op: 6, flag: 121, handle: 0)"
+    },
+    {
+      "file": "retention.lsrk",
+      "line": "95",
+      "class": "1",
+      "was": "stage==131 and s[5]>as_u64(s.len)",
+      "became": "false",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if stage==131 and s[5]>as_u64(s.len): return lo_storage_finish(edit s:, error: 101)"
+    },
+    {
+      "file": "retention.lsrk",
+      "line": "96",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "6",
+      "source": "if stage==122 or stage==127:"
+    },
+    {
+      "file": "retention.lsrk",
+      "line": "97",
+      "class": "1",
+      "was": "r[5]==0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "5",
+      "source": "if r[5]==0: s[50]=0"
+    },
+    {
+      "file": "retention.lsrk",
+      "line": "97",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "7",
+      "source": "if r[5]==0: s[50]=0"
+    },
+    {
+      "file": "retention.lsrk",
+      "line": "97",
+      "class": "1",
+      "was": "r[5]==0",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if r[5]==0: s[50]=0"
+    },
+    {
+      "file": "retention.lsrk",
+      "line": "99",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if stage==123:"
+    },
+    {
+      "file": "retention.lsrk",
+      "line": "99",
+      "class": "1",
+      "was": "stage==123",
+      "became": "true",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if stage==123:"
+    },
+    {
+      "file": "retention.lsrk",
+      "line": "101",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "seconds": "18",
+      "source": "if r[1]!=0 and not lo_storage_contains(input:, start: 8, end: input.len, name:):"
+    },
+    {
+      "file": "retention.lsrk",
+      "line": "104",
+      "class": "1",
+      "was": "stage==125",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if stage==125: return lo_storage_request(edit s:, op: 9, flag: 126, handle: 0)"
+    },
+    {
+      "file": "retention.lsrk",
+      "line": "105",
+      "class": "1",
+      "was": "stage==126",
+      "became": "true",
+      "result": "refused",
+      "seconds": "5",
+      "source": "if stage==126: return lo_storage_finish(edit s:, error: 0)"
+    },
+    {
+      "file": "retention.lsrk",
+      "line": "105",
+      "class": "1",
+      "was": "stage==126",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if stage==126: return lo_storage_finish(edit s:, error: 0)"
+    },
+    {
+      "file": "retention.lsrk",
+      "line": "108",
+      "class": "1",
+      "was": "stage==129",
+      "became": "false",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if stage==129:"
+    },
+    {
+      "file": "retention.lsrk",
+      "line": "108",
+      "class": "1",
+      "was": "stage==129",
+      "became": "true",
+      "result": "refused",
+      "seconds": "4",
+      "source": "if stage==129:"
+    }
+  ]
+}

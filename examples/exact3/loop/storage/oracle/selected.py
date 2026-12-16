@@ -1,7 +1,7 @@
 """Per-source kmutate records. A fast rejection runs no Cargo or generator."""
 import csv, hashlib, json, os, subprocess, tempfile
 from pathlib import Path
-import piece
+import piece,logprobe
 
 def digest(p):
     return hashlib.sha256(p.read_bytes()).hexdigest()
@@ -9,11 +9,13 @@ def digest(p):
 def audit(key):
     file=key+'.lsrk'
     dest=Path('oracle',key+'-faults.json')
-    paths=[Path(p) for p in piece.parts[key]]+[Path('oracle',key+'_test.lsrk'),Path('oracle/piece.py'),Path('oracle/probe.cjs')]
+    extra=key in logprobe.parts
+    paths=[Path(p) for p in (logprobe.parts if extra else piece.parts)[key]]+[Path('oracle',key+'_test.lsrk'),Path('oracle/piece.py'),Path('oracle/probe.cjs')]
+    if extra: paths.append(Path('oracle/logprobe.py'))
     if key=='routing': paths.append(Path('../types.lsrk'))
     inputs={str(p):digest(p) for p in paths}
     inputs['compiler']=subprocess.check_output([os.environ['LASER'],'--version'],text=True).strip()
-    fast='python3 -B oracle/piece.py '+key
+    fast='python3 -B oracle/'+('logprobe' if extra else 'piece')+'.py '+key
     cmd=['kmutate',file,'--root','.', '--max','40','--jobs','2','--seed','147',
          '--fast',fast,'--run',fast+' all','--out','RESULT.tsv']
     if dest.exists():

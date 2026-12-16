@@ -1,0 +1,433 @@
+{
+  "inputs": {
+    "segments.lsrk": "a935a6ef4a6b4e6489da9cc265b658aac2cfe5a48448a898b65f43a93047040a",
+    "names.lsrk": "c2244c99e1593eed4876d59e89607231aed5aa0fe8765a7e079f6ab779c31e77",
+    "vendor/base/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+    "vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+    "oracle/segments_test.lsrk": "c5c34cb8e38a78e8e963e1df575060e2a0d2b6c4d6cee104d6a42757d06d9c82",
+    "oracle/piece.py": "df17875b92f130ff9bb04127d192ce8a016f6d6cd3f3059e75684e7e4a48a4d4",
+    "oracle/probe.cjs": "4de791d82058dc6dc439011f1ded2d107b540fc733ff90a13c44a7a59ad13083",
+    "oracle/logprobe.py": "692f6fa445aa611b77f04bb55f56d68f2074e582e9b3d0bd48cd5b6dd2925cfa",
+    "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666"
+  },
+  "command": [
+    "kmutate",
+    "segments.lsrk",
+    "--root",
+    ".",
+    "--max",
+    "40",
+    "--jobs",
+    "2",
+    "--seed",
+    "147",
+    "--fast",
+    "python3 -B oracle/logprobe.py segments",
+    "--run",
+    "python3 -B oracle/logprobe.py segments all",
+    "--out",
+    "RESULT.tsv"
+  ],
+  "rows": [
+    {
+      "file": "segments.lsrk",
+      "line": "7",
+      "class": "1",
+      "was": ">=",
+      "became": ">",
+      "result": "refused",
+      "seconds": "4",
+      "source": "requires plan.len>=4 and notice.len>=64"
+    },
+    {
+      "file": "segments.lsrk",
+      "line": "7",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "SURVIVED",
+      "seconds": "8",
+      "source": "requires plan.len>=4 and notice.len>=64"
+    },
+    {
+      "file": "segments.lsrk",
+      "line": "7",
+      "class": "1",
+      "was": ">=",
+      "became": ">",
+      "result": "refused",
+      "seconds": "2",
+      "source": "requires plan.len>=4 and notice.len>=64"
+    },
+    {
+      "file": "segments.lsrk",
+      "line": "8",
+      "class": "1",
+      "was": "length<=16777216",
+      "became": "false",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if length<=16777216:"
+    },
+    {
+      "file": "segments.lsrk",
+      "line": "8",
+      "class": "1",
+      "was": "<=",
+      "became": "<",
+      "result": "refused",
+      "seconds": "5",
+      "source": "if length<=16777216:"
+    },
+    {
+      "file": "segments.lsrk",
+      "line": "14",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if first.len!=4 or last.len!=64:"
+    },
+    {
+      "file": "segments.lsrk",
+      "line": "14",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if first.len!=4 or last.len!=64:"
+    },
+    {
+      "file": "segments.lsrk",
+      "line": "21",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "while i>0 and (first[i]&192)==128: i-=1"
+    },
+    {
+      "file": "segments.lsrk",
+      "line": "21",
+      "class": "1",
+      "was": "i>0 and (first[i]&192)==128",
+      "became": "false",
+      "result": "refused",
+      "seconds": "2",
+      "source": "while i>0 and (first[i]&192)==128: i-=1"
+    },
+    {
+      "file": "segments.lsrk",
+      "line": "21",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "SURVIVED",
+      "seconds": "9",
+      "source": "while i>0 and (first[i]&192)==128: i-=1"
+    },
+    {
+      "file": "segments.lsrk",
+      "line": "21",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "seconds": "1",
+      "source": "while i>0 and (first[i]&192)==128: i-=1"
+    },
+    {
+      "file": "segments.lsrk",
+      "line": "24",
+      "class": "1",
+      "was": "true",
+      "became": "false",
+      "result": "refused",
+      "seconds": "3",
+      "source": "while true:"
+    },
+    {
+      "file": "segments.lsrk",
+      "line": "24",
+      "class": "1",
+      "was": "true",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "while true:"
+    },
+    {
+      "file": "segments.lsrk",
+      "line": "29",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "4",
+      "source": "while j<last.len and (last[j]&192)==128: j+=1"
+    },
+    {
+      "file": "segments.lsrk",
+      "line": "29",
+      "class": "1",
+      "was": "j<last.len and (last[j]&192)==128",
+      "became": "false",
+      "result": "refused",
+      "seconds": "6",
+      "source": "while j<last.len and (last[j]&192)==128: j+=1"
+    },
+    {
+      "file": "segments.lsrk",
+      "line": "29",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "while j<last.len and (last[j]&192)==128: j+=1"
+    },
+    {
+      "file": "segments.lsrk",
+      "line": "30",
+      "class": "1",
+      "was": "j==last.len",
+      "became": "true",
+      "result": "refused",
+      "seconds": "6",
+      "source": "if j==last.len: return 100"
+    },
+    {
+      "file": "segments.lsrk",
+      "line": "30",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if j==last.len: return 100"
+    },
+    {
+      "file": "segments.lsrk",
+      "line": "30",
+      "class": "1",
+      "was": "j==last.len",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if j==last.len: return 100"
+    },
+    {
+      "file": "segments.lsrk",
+      "line": "32",
+      "class": "1",
+      "was": "next==tail",
+      "became": "false",
+      "result": "refused",
+      "seconds": "17",
+      "source": "if next==tail:"
+    },
+    {
+      "file": "segments.lsrk",
+      "line": "32",
+      "class": "1",
+      "was": "next==tail",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if next==tail:"
+    },
+    {
+      "file": "segments.lsrk",
+      "line": "32",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if next==tail:"
+    },
+    {
+      "file": "segments.lsrk",
+      "line": "43",
+      "class": "1",
+      "was": "kind==0",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if kind==0: return lo_storage_fixed(name: b\".exact-hourly-logs\", edit dst:)"
+    },
+    {
+      "file": "segments.lsrk",
+      "line": "43",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if kind==0: return lo_storage_fixed(name: b\".exact-hourly-logs\", edit dst:)"
+    },
+    {
+      "file": "segments.lsrk",
+      "line": "44",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if kind==1: return lo_storage_fixed(name: b\".records.lock\", edit dst:)"
+    },
+    {
+      "file": "segments.lsrk",
+      "line": "45",
+      "class": "1",
+      "was": "kind==2",
+      "became": "false",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if kind==2:"
+    },
+    {
+      "file": "segments.lsrk",
+      "line": "47",
+      "class": "1",
+      "was": "n>as_u64(dst.len)",
+      "became": "false",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if n>as_u64(dst.len): return n"
+    },
+    {
+      "file": "segments.lsrk",
+      "line": "50",
+      "class": "1",
+      "was": "kind==3",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if kind==3: return lo_storage_fixed(name: b\"incomplete hourly log\", edit dst:)"
+    },
+    {
+      "file": "segments.lsrk",
+      "line": "50",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if kind==3: return lo_storage_fixed(name: b\"incomplete hourly log\", edit dst:)"
+    },
+    {
+      "file": "segments.lsrk",
+      "line": "50",
+      "class": "1",
+      "was": "kind==3",
+      "became": "false",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if kind==3: return lo_storage_fixed(name: b\"incomplete hourly log\", edit dst:)"
+    },
+    {
+      "file": "segments.lsrk",
+      "line": "56",
+      "class": "1",
+      "was": ">=",
+      "became": ">",
+      "result": "refused",
+      "seconds": "6",
+      "source": "requires r.len>=6"
+    },
+    {
+      "file": "segments.lsrk",
+      "line": "57",
+      "class": "1",
+      "was": "nanos>=1000000000",
+      "became": "false",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if nanos>=1000000000: return 1"
+    },
+    {
+      "file": "segments.lsrk",
+      "line": "57",
+      "class": "1",
+      "was": "nanos>=1000000000",
+      "became": "true",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if nanos>=1000000000: return 1"
+    },
+    {
+      "file": "segments.lsrk",
+      "line": "57",
+      "class": "1",
+      "was": ">=",
+      "became": ">",
+      "result": "refused",
+      "seconds": "7",
+      "source": "if nanos>=1000000000: return 1"
+    },
+    {
+      "file": "segments.lsrk",
+      "line": "60",
+      "class": "1",
+      "was": "before",
+      "became": "true",
+      "result": "refused",
+      "seconds": "7",
+      "source": "if before:"
+    },
+    {
+      "file": "segments.lsrk",
+      "line": "62",
+      "class": "1",
+      "was": "nanos==0",
+      "became": "true",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if nanos==0:"
+    },
+    {
+      "file": "segments.lsrk",
+      "line": "62",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if nanos==0:"
+    },
+    {
+      "file": "segments.lsrk",
+      "line": "62",
+      "class": "1",
+      "was": "nanos==0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if nanos==0:"
+    },
+    {
+      "file": "segments.lsrk",
+      "line": "63",
+      "class": "1",
+      "was": "seconds==0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if seconds==0: t=0"
+    },
+    {
+      "file": "segments.lsrk",
+      "line": "63",
+      "class": "1",
+      "was": "seconds==0",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if seconds==0: t=0"
+    }
+  ]
+}

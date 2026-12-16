@@ -1,7 +1,7 @@
 """Retain unchanged per-source results with the inputs and pin that produced them."""
 import hashlib,json,os,shutil,subprocess
 from pathlib import Path
-import selected,piece,boundaries
+import selected,piece,boundaries,logprobe,log_retry
 
 def fingerprint():
     sources=[Path(p) for p in Path('order').read_text().split()]
@@ -31,9 +31,10 @@ def prior():
     names=(frozen/'order').read_text().split()
     assert list(Path('order').read_text().split()[:len(names)])==names
     assert set(data['results'])==set(names)
+    names.remove('retention.lsrk')
     before=fingerprint()
     for file,sha in data['inputs'].items():
-        if file in ('order','oracle/fault.py'):
+        if file in ('order','oracle/fault.py','retention.lsrk'):
             assert selected.digest(frozen/Path(file).name)==sha
         else:
             assert before[file]==sha,file
@@ -46,12 +47,12 @@ def prior():
 def verify():
     original=prior()
     results={}
-    for key in piece.parts:
+    for key in [*piece.parts,*logprobe.parts]:
         data=selected.audit(key)
         rows=data['rows']
         survivors=[r for r in rows if r['result']=='SURVIVED']
         import retry
-        checks=retry.verify(key,survivors)
+        checks=(log_retry if key in logprobe.parts else retry).verify(key,survivors)
         results[key]=dict(refused=len(rows),additional_checks=checks,command=' '.join(data['command']),
                           record=selected.digest(Path('oracle',key+'-faults.json')))
     return dict(prior=original,changed=results)

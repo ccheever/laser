@@ -1,0 +1,19 @@
+pub fn test_lo_storage_retention_edges() -> bool:
+	var s: FixedArray[u64,72]=fixed_new()
+	s[24]=64
+	s[8]=1
+	let b=b"ba"
+	if lo_storage_insert(edit s: s.as_mut_slice(), b:, current: b"", seconds: 1, nanos: 2)!=64: return false
+	s[7]=1
+	if lo_storage_insert(edit s: s.as_mut_slice(), b:, current: b"", seconds: 1, nanos: 2)!=68: return false
+	if s[64]!=0 or s[68]!=1: return false
+	let input=b"\x02\x00\x00\x00\x00\x00\x00\x00"
+	s[4]=122
+	s[50]=1
+	if not lo_storage_advance(edit s: s.as_mut_slice(), b: b".log\x00", input:, n: 0, status: 0, size: 5, op: 7, stage: 122): return false
+	if s[23]!=1: return false
+	if not lo_storage_advance(edit s: s.as_mut_slice(), b: b"\x00", input:, n: 0, status: 0, size: 1, op: 0, stage: 122): return false
+	s[15]=0
+	s[21]=0
+	s[22]=0
+	return lo_storage_advance(edit s: s.as_mut_slice(), b: b"bad", input:, n: 0, status: 0, size: 3, op: 0, stage: 100)

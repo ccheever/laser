@@ -42,7 +42,7 @@ between running the suites and porting their upstream dependencies.
 
 ## State, failure and replay
 
-The final graph uses a three-word capture row per command. K decides whether
+The first integrated graph uses a three-word capture row per command. K decides whether
 to append, copy a recorded extent, write a fallback or propagate the save
 error. A reusable job owns the request counter, live slots and first error
 until completion. The caller initializes each new job and satisfies growth
@@ -57,8 +57,8 @@ committed record could have a zero publication count. Process those two
 completions before honoring cancellation. The second failure at
 test_lo_storage_read_error exposed that a batched read lost the successful
 prefix on iterator error. An empty final name now carries the error to its
-position in the walk. This still batches the calls, so concurrent renames
-during the listing may differ from streaming Rust.
+position in the walk. The original protocol batched these calls. The current log
+adapter streams entries through the same job, as described below.
 
 [Vectors](oracle/vectors.json) include 30 names, seven statuses, 14 excerpts,
 seven file boundaries, 12 walks, six products and one space floor. The
@@ -72,7 +72,7 @@ three-byte UTF-8 inputs. Its domain omits the full filesystem. In the
 original Rust test overlay the unmodified large-output fixture checks
 the actual persisted file.
 
-The final native and Wasm Lean builds each approved 764 sites and retained
+The pre-update native and Wasm Lean builds each approved 764 sites and retained
 653 runtime checks. All 124 tests passed on native O3, native ASan/UBSan
 and Pilot. Rejecting two named faults checks the slash escape and timeout
 classification. The sampled source sweep runs four changes per fragment
@@ -88,7 +88,7 @@ The four samples per file leave many untested changes.
 
 ## Baseline
 
-Measured on a loaded Linux host. Report the median of seven pairs with
+Measured before the ownership changes below on a loaded Linux host. Report the median of seven pairs with
 alternating order. Peak RSS is for the whole process in KiB. These
 measurements have no acceptance threshold.
 
@@ -125,25 +125,108 @@ applies when refreshing the mutation record. Running the helper directly
 without that environment failed at `posix_spawn` after collecting the
 40 samples. The regular check completed the additional probes.
 
-## Integration result
+## Ownership changes on compiler 3214567e
 
-The final [group check](evidence.json) passed on Linux. The stock and
-replacement modules passed the same 14 unit and 26 integration cases.
-Disabling each of the eight used K entries broke the contract. Seven
-also failed an unmodified test with the injected error. The unit fixtures
-supply their own disk floor. They bypass the default minimum.
+The unchanged group passed its full check first with 124 tests per
+arm and 764 approved and 653 residual sites per target. The first
+coverage change concerned the 925-line integration suite. The published
+K unit loader selects declaration files and validates unit names in
+the two planning cases. The same loader handles the duplicate-target
+fixture in the 275-line storage suite. Disabling the unit-name call
+in the fixture fails before the expected dispatch panic. These cases
+exercise shared K code. Dispatch itself remains in Rust. Linux did
+not supply a case-insensitive volume. A supplemental stock and adapter
+test gives the conditional alias fixture a symlink to the stale tree.
 
-The [ledger](coverage.csv) gives the two source files and log_tests.rs
-rung 2. Only the six-case log file is fully replayed. Keep the two
-mixed test files at rung 1 until their upstream inputs reach K. Rust
-still owns shared OS resources, projections and callbacks. The suite
-cannot show equivalence for arbitrary-length loans or prove that a
-particular filesystem is case insensitive. Cargo metadata reports zero
-workspace dependents. No dependent or whole-crate pass is claimed.
+In storage.rs the old host assembled the Git command, protection rows,
+lock filename, report paths, work totals and debug strings. K now does
+that work. An imported LoSpan array holds the parsed fields. The K
+report appends tagged bytes before descent frames disappear. The public
+Rust shape still requires vectors of C strings and paths. Regenerating
+the Unicode table from the pinned Rust renderer catches table drift.
+The storage checkpoint passed 129 tests per arm and all 40 originals
+in both configurations with 839 approved and 726 residual sites per
+target. The three new functions also passed a 20,000-set smoke run
+and the full million-set comparison.
+
+In logs.rs the adapter no longer caches a directory in a Rust map.
+K requests the next entry and the host holds one iterator and current
+DirEntry. K orders valid records by current status, epoch time and raw
+name. Mode 2 reuses the byte loan on every entry. Mode 3 keeps path
+bytes and grows its sorted rows by request. OS metadata and timestamp
+retrieval remain host effects. K constructs record basenames, selects
+the lock and marker names and supplies the incomplete-read diagnostic.
+
+The spool path used to copy the entire UTF-8 output into a job input.
+K now asks for two windows of four and 64 bytes at u64 offsets. With
+valid UTF-8 the first cut can move back by at most three bytes. The
+second window covers the notice including a 20-digit count and the
+three-byte maximum adjustment to a character boundary. Once the notice
+length stabilizes the adapter copies at most 16 MiB into the existing
+write job. This preserves the stored byte sequence. The syscall split
+can differ from the original three writes. A fault at the second or
+third write has no blanket parity claim.
+
+## Evidence and its limits
+
+The million-set check compares the original Rust name, failure predicate
+and excerpt bodies. It also checks Unix debug strings with raw bytes,
+lock paths and the projection of left names against Rust standard types.
+Additional checks cover JSON basenames, durations before and after the
+epoch, extension filtering and virtual file cuts across 4 GiB. These
+last comparisons use Rust standard operations and a reference calculation
+on small windows. They do not allocate a 4 GiB file or compare a million
+real filesystems. The stock large-output test reads back persisted bytes.
+There are no floating-point parameters in these storage operations.
+
+The mutation records retain the original four samples each on nine
+unchanged files. The original retention result is superseded. The
+four changed fragments have 40 samples each. Primary probes missed
+seven routing, four retention and two segment changes. The earlier
+message probe missed three. Focused replays now reject all 16. They
+cover capacity equalities, malformed input and timestamps tied through
+the last nanosecond. One rendering mutation changed binary search
+termination and required stopping the stuck process. The full check
+requires a successful control and a timeout on the faulty search with
+a six-second bound. The 196 samples and two named mutations leave
+many unsampled alternatives.
+
+The storage contract instruments entries discovered from the modules,
+the hourly caller and the contract. A substituted Rust answer has to
+pass the ordinary assertions and then fail the return witness. For
+internal projections the substitution is the expected first effect
+or byte sequence. [The supplemental probe](discard.json) also executes
+K before discarding its answer, then changes just the scalar return in
+a separate run. Each of the 14 entries rejected both. These are tests
+of the binding contract on specific inputs. They cannot detect every
+possible substitution inside an arbitrary future adapter. The default
+floor and destination table have direct contract coverage. The other
+12 entries have a negative control on an original unit case.
 
 The parent inventory failed with
 `AssertionError: ('storage', 'rows in both ledgers')`. A separate join
-probe found a duplicate base_Decimal declaration. [NOTES.md](NOTES.md)
-records the scratch result and both requested changes for the lead.
-The repository gate hit its 60-second budget. All four components
-passed separately, including 22 caps tests and 2,373 references.
+probe found a duplicate base_Decimal declaration. Redirecting the one
+BaseJsonStep import in scratch let the 11-module check pass with the
+latest storage code. [NOTES.md](NOTES.md) records both requests for the
+lead. Cargo metadata has no dependent of exact-loop at this pin. The
+two source files still need host-sized aggregate storage or a shared
+capture owner. The three test files are replayed. There is no claim of
+a whole-crate or dependent pass.
+
+## Final run
+
+[The full group check](evidence.json) passed on Linux with compiler
+3214567e and the pinned Rust 1.100.1. Native and Wasm Lean each approved
+872 sites and retained 748 checks. The separate native units loader
+approved 78 and retained 45. All 137 tests passed on each of native O3,
+ASan/UBSan and Pilot, including 77 regenerated Rust vectors, 36 scripted
+traces and 24 private tests. The native generator passed 1,000,000 sets.
+No parameter in this group requires floating-point comparisons.
+
+Stock and adapter suites passed the same 14 unit and 26 integration
+tests plus the separate alias fixture. Both the four loader deactivations
+and the two stock loader substitutions failed as required. Disabling
+the unit-name operation failed the two planning cases and the dispatch
+fixture. The aggregate repository check exceeded its 60-second budget.
+All four component checks passed separately, including 22 caps tests
+and verification of 2,373 references.

@@ -32,14 +32,24 @@ def install(k,dest,tree):
     binding=(k/'load/abi/load.rs').read_text()
     calls=sorted(set(re.findall(r'lo_port::ffi::(lo_units_load_\w+)\(',path.read_text())))
     assert calls
-    for name in calls:
+    for bit,name in enumerate(calls):
         sig=re.search(r'pub fn '+name+r'\([^)]*\) -> [^{]+\{',binding)
         assert sig
         binding=binding[:sig.end()]+f'''
         if std::env::var("LO_STORAGE_DISABLE").as_deref()==Ok("{name}") {{
             return Err(LaserError::Fail(123));
         }}
+        #[cfg(test)]
+        super::VISITED.with(|v| v.set(v.get() | (1u64<<{bit})));
 ''' + binding[sig.end():]
+    binding+=f'''
+#[cfg(test)]
+std::thread_local! {{ static VISITED: std::cell::Cell<u64> = const {{std::cell::Cell::new(0)}}; }}
+#[cfg(test)]
+pub(super) fn check_visits() {{
+    VISITED.with(|v| assert_eq!(v.get(), (1u64<<{len(calls)})-1, "missing loader result"));
+}}
+'''
     (src/'storage_load.rs').write_text(binding)
     with path.open('a') as out:
         out.write('\n#[path="storage_load.rs"] mod lo_port;\n')
@@ -84,6 +94,10 @@ def controls(cargo,profile,dest,run,calls,tree,overlay):
         log=run([binary,'--exact',case],dest/'loop',True,LO_STORAGE_DISABLE=name)
         assert '1 failed' in log and case in log and 'Fail(123)' in log,log[-900:]
     for name in calls: reject(unit,contract,name)
+    stock_answers=['paths','unit_id']
+    for key in stock_answers:
+        log=run([unit,'--exact',contract],dest/'loop',True,LO_STORAGE_ANSWER=key)
+        assert '1 failed' in log and contract in log and 'missing loader result' in log,log[-900:]
     duplicate='hourly::storage::tests::dispatcher_refuses_two_commands_with_the_same_private_target'
     reject(unit,duplicate,'lo_units_load_unit')
     integration=test_binary(cargo+profile+['--test','hourly_prune','--no-run','--message-format=json'])
@@ -95,4 +109,4 @@ def controls(cargo,profile,dest,run,calls,tree,overlay):
     stock=integrate.cases(run(cargo+args,other))
     actual=integrate.cases(run(cargo+profile+args,dest))
     assert stock==actual==[alias]
-    return dict(loader_bypasses=calls,duplicate_target_bypass=duplicate,planning_bypasses=plan,additional_alias=actual)
+    return dict(loader_bypasses=calls,stock_answers_rejected=stock_answers,duplicate_target_bypass=duplicate,planning_bypasses=plan,additional_alias=actual)

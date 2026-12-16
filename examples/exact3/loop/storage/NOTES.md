@@ -127,3 +127,24 @@ length, directory count, listings, visits and unlinks. Debug mode 0
 renders Path bytes, 1 renders CStr bytes and 2 renders a list from the
 tagged stream. oracle/debug.rs regenerates the pinned Unicode escape
 ranges only to check the committed data.
+
+## Log iterator and capture windows
+
+Operation 6 accepts two more modes. Mode 2 supplies the kept names for
+removal. Mode 3 supplies the current record for pruning. Both use the
+same payload as their batched counterparts. At 122 or 127 read one
+entry from the open iterator and return its NUL-terminated name.
+Zero length means EOF. Keep only that entry for the following file type
+and modification time calls. Convert the duration relative to the Unix
+epoch with lo_storage_time, passing the sign separately. On 131 grow the
+word loan to word 5 words without repeating a read. The extra four words
+store a record's span and timestamp. Nested removal at 130 uses mode 2.
+
+For spool writes, pass the full byte count as u64 to lo_storage_segments.
+A result of 0 selects all the input. A result of 1 gives two offset and
+length pairs for the second call. A result of 2 gives prefix length,
+notice length and suffix offset. Supply those three byte spans in order
+to operation 4 under the same lock. Memory for the staged payload is
+bounded by 16 MiB plus the mode word. An invalid window returns 100.
+lo_storage_log_name yields the marker, lock, record basename and short
+read message for selectors 0 through 3.

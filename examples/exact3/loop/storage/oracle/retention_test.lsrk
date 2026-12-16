@@ -1,0 +1,80 @@
+fn lo_storage_advance(edit s: Slice[u64], b,input: Slice[u8], n,status,size,op,stage: u64) -> bool:
+	var r: FixedArray[u64,6]=fixed_new()
+	r[1]=n
+	r[2]=status
+	r[5]=size
+	let code=lo_storage_retention(edit s:, b:, input:, r: r.as_slice())
+	if code!=as_u32(op): return false
+	if code==0: return s[15]==stage
+	return s[4]==stage
+
+pub fn test_lo_storage_remove_sequence() -> bool:
+	var s: FixedArray[u64,68]=fixed_new()
+	let input=b"\x02\x00\x00\x00\x00\x00\x00\x00k.log\x00"
+	let b=b"x.log\x00"
+	if not lo_storage_advance(edit s: s.as_mut_slice(), b: b, input: input, n: 0, status: 0, size: 0, op: 6, stage: 120): return false
+	if not lo_storage_advance(edit s: s.as_mut_slice(), b: b, input: input, n: 1, status: 0, size: 0, op: 6, stage: 121): return false
+	if not lo_storage_advance(edit s: s.as_mut_slice(), b: b, input: input, n: 1, status: 0, size: 0, op: 7, stage: 122): return false
+	if not lo_storage_advance(edit s: s.as_mut_slice(), b: b".exact-hourly-logs\x00", input: input, n: 0, status: 0, size: 19, op: 7, stage: 122): return false
+	if not lo_storage_advance(edit s: s.as_mut_slice(), b: b, input: input, n: 0, status: 0, size: 6, op: 6, stage: 123): return false
+	if not lo_storage_advance(edit s: s.as_mut_slice(), b: b, input: input, n: 1, status: 0, size: 0, op: 9, stage: 124): return false
+	if not lo_storage_advance(edit s: s.as_mut_slice(), b: b, input: input, n: 0, status: 0, size: 0, op: 7, stage: 122): return false
+	if not lo_storage_advance(edit s: s.as_mut_slice(), b: b, input: input, n: 0, status: 0, size: 0, op: 9, stage: 125): return false
+	if not lo_storage_advance(edit s: s.as_mut_slice(), b: b, input: input, n: 0, status: 0, size: 0, op: 9, stage: 126): return false
+	if not lo_storage_advance(edit s: s.as_mut_slice(), b: b, input: input, n: 0, status: 0, size: 0, op: 0, stage: 0): return false
+	s[4]=122
+	s[50]=1
+	if not lo_storage_advance(edit s: s.as_mut_slice(), b: b"k.log\x00", input: input, n: 0, status: 0, size: 6, op: 6, stage: 123): return false
+	if not lo_storage_advance(edit s: s.as_mut_slice(), b: b"k.log\x00", input: input, n: 1, status: 0, size: 0, op: 7, stage: 122): return false
+	if not lo_storage_advance(edit s: s.as_mut_slice(), b: b, input: input, n: 0, status: 0, size: 0, op: 0, stage: 0): return false
+	if s[23]!=1: return false
+	s[4]=120
+	if not lo_storage_advance(edit s: s.as_mut_slice(), b: b, input: input, n: 1, status: 1, size: 0, op: 0, stage: 0): return false
+	s[4]=121
+	if not lo_storage_advance(edit s: s.as_mut_slice(), b: b, input: input, n: 0, status: 0, size: 0, op: 0, stage: 0): return false
+	s[4]=123
+	if not lo_storage_advance(edit s: s.as_mut_slice(), b: b, input: input, n: 0, status: 2, size: 0, op: 0, stage: 123): return false
+	return true
+
+pub fn test_lo_storage_prune_sequence() -> bool:
+	var s: FixedArray[u64,68]=fixed_new()
+	let input=b"\x03\x00\x00\x00\x00\x00\x00\x00"
+	let b=b"0123456789abcdef0123456789abcdef01234567.json\x00"
+	if not lo_storage_advance(edit s: s.as_mut_slice(), b: b, input: input, n: 0, status: 0, size: 0, op: 7, stage: 127): return false
+	if not lo_storage_advance(edit s: s.as_mut_slice(), b: b, input: input, n: 0, status: 0, size: 46, op: 6, stage: 128): return false
+	if not lo_storage_advance(edit s: s.as_mut_slice(), b: b, input: input, n: 1, status: 0, size: 0, op: 6, stage: 129): return false
+	if not lo_storage_advance(edit s: s.as_mut_slice(), b: b, input: input, n: 9, status: 0, size: 5, op: 1, stage: 131): return false
+	if s[5]!=72 or s[11]!=3 or s[65]!=45 or s[66]!=9 or s[67]!=5: return false
+	if not lo_storage_advance(edit s: s.as_mut_slice(), b: b, input: input, n: 0, status: 0, size: 0, op: 0, stage: 101): return false
+	s[15]=0
+	s[4]=127
+	if not lo_storage_advance(edit s: s.as_mut_slice(), b: b, input: input, n: 0, status: 0, size: 0, op: 0, stage: 0): return false
+	if s[25]!=96: return false
+	s[25]=64
+	if lo_storage_old(edit s: s.as_mut_slice())!=20 or s[4]!=130 or s[25]!=68 or s[8]!=40: return false
+	if not lo_storage_advance(edit s: s.as_mut_slice(), b: b, input: input, n: 0, status: 0, size: 0, op: 0, stage: 0): return false
+	s[4]=127
+	s[21]=0
+	s[22]=0
+	if not lo_storage_advance(edit s: s.as_mut_slice(), b: b"\x00", input: input, n: 0, status: 0, size: 1, op: 0, stage: 127): return false
+	return true
+
+pub fn test_lo_storage_record_keys() -> bool:
+	if not lo_storage_record(b"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef.json"): return false
+	if lo_storage_record(b"0123456789abcdef0123456789abcdef01234567.Json"): return false
+	if lo_storage_record(b"0123456789abcdef0123456789abcdef0123456g.json"): return false
+	if lo_storage_record(b"0123456789abcdef0123456789abcdef0123456.json"): return false
+	var s: FixedArray[u64,96]=fixed_new()
+	let b=b"abcdefg"
+	let current=b"b"
+	s[8]=1
+	s[24]=64
+	for i in 0..<7:
+		s[7]=as_u64(i)
+		var seconds: u64=2
+		if i==1 or i==5: seconds=1
+		if i==4: seconds=3
+		var nanos: u64=0
+		if i==3: nanos=1
+		let at=lo_storage_insert(edit s: s.as_mut_slice(), b:, current:, seconds:, nanos:)
+	return s[24]==92 and s[64]==1 and s[68]==4 and s[72]==3 and s[76]==6 and s[80]==2 and s[84]==0 and s[88]==5

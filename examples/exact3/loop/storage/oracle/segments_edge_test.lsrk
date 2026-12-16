@@ -1,0 +1,8 @@
+// All four continuation bytes are invalid UTF-8. The bounded window must
+// still stop at index zero, even if a caller supplies those raw bytes.
+pub fn test_lo_storage_window_floor() -> bool:
+	var p: FixedArray[u64,4]=fixed_new()
+	var n: FixedArray[u8,64]=fixed_new()
+	var tail: FixedArray[u8,64]=fixed_new()
+	if lo_storage_segments(length: 16777217, first: b"\x80\x80\x80\x80", last: tail.as_slice(), edit plan: p.as_mut_slice(), edit notice: n.as_mut_slice())!=2: return false
+	return p[0]==4194301

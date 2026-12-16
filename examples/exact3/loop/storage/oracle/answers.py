@@ -10,6 +10,11 @@ def write(expr):
 # entries for which Rust has no distinct public function.
 answers={
     'capture_row':'2',
+    'log_name':write('format!("{}.json",std::str::from_utf8(stem).unwrap())'),
+    'segments':'plan[0]=length; plan[2]=length; 0',
+    'time':'''let ns=(seconds as i128 * 1_000_000_000+nanos as i128)*if before {-1} else {1};
+        r[1]=(ns.div_euclid(1_000_000_000) as u64)^(1u64<<63);
+        r[5]=ns.rem_euclid(1_000_000_000) as u64; 0''',
     'minimum':'32 * 1024 * 1024 * 1024',
     'same_volume':'parent == child',
     'route':write('format!("Cargo target directory\\0{}",std::str::from_utf8(target).unwrap())'),

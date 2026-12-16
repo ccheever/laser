@@ -1,0 +1,35 @@
+pub fn test_lo_storage_segments() -> bool:
+	var plan: FixedArray[u64,4]=fixed_new()
+	var notice: FixedArray[u8,64]=fixed_new()
+	var tail: FixedArray[u8,64]=fixed_new()
+	if lo_storage_segments(length: 16777216, first: b"", last: b"", edit plan: plan.as_mut_slice(), edit notice: notice.as_mut_slice())!=0: return false
+	if plan[0]!=16777216 or plan[1]!=0 or plan[2]!=plan[0]: return false
+	let length: u64=4294967297
+	if lo_storage_segments(length:, first: b"", last: b"", edit plan: plan.as_mut_slice(), edit notice: notice.as_mut_slice())!=1: return false
+	if plan[0]!=4194301 or plan[1]!=4 or plan[2]!=length-12582912 or plan[3]!=64: return false
+	if lo_storage_segments(length:, first: b"xxxx", last: b"", edit plan: plan.as_mut_slice(), edit notice: notice.as_mut_slice())!=1: return false
+	let expected=b"\n... 4278190117 bytes dropped ...\n"
+	tail[expected.len]=128
+	if lo_storage_segments(length:, first: b"xx\xce\xbb", last: tail.as_slice(), edit plan: plan.as_mut_slice(), edit notice: notice.as_mut_slice())!=2: return false
+	if plan[0]!=4194303 or plan[1]!=as_u64(expected.len) or plan[2]!=length-12582912+plan[1]+1: return false
+	if not notice.as_slice().eq_at(0,expected): return false
+	for i in 0..<64: tail[i]=128
+	return lo_storage_segments(length:, first: b"abcd", last: tail.as_slice(), edit plan: plan.as_mut_slice(), edit notice: notice.as_mut_slice())==100
+
+pub fn test_lo_storage_dates() -> bool:
+	var r: FixedArray[u64,6]=fixed_new()
+	if lo_storage_time(before: true, seconds: 4, nanos: 0, edit r: r.as_mut_slice())!=0 or r[1]!=0x7ffffffffffffffc or r[5]!=0: return false
+	if lo_storage_time(before: true, seconds: 0, nanos: 0, edit r: r.as_mut_slice())!=0 or r[1]!=0x8000000000000000: return false
+	if lo_storage_time(before: true, seconds: 0, nanos: 1, edit r: r.as_mut_slice())!=0 or r[1]!=0x7fffffffffffffff or r[5]!=999999999: return false
+	if lo_storage_time(before: false, seconds: 2, nanos: 999999999, edit r: r.as_mut_slice())!=0 or r[1]!=0x8000000000000002 or r[5]!=999999999: return false
+	return lo_storage_time(before: false, seconds: 0, nanos: 1000000000, edit r: r.as_mut_slice())==1
+
+pub fn test_lo_storage_log_names() -> bool:
+	var d: FixedArray[u8,64]=fixed_new()
+	if lo_storage_log_name(kind: 0, stem: b"", edit dst: d.as_mut_slice())!=18 or not d.as_slice().eq_at(0,b".exact-hourly-logs"): return false
+	if lo_storage_log_name(kind: 1, stem: b"", edit dst: d.as_mut_slice())!=13 or not d.as_slice().eq_at(0,b".records.lock"): return false
+	if lo_storage_log_name(kind: 3, stem: b"", edit dst: d.as_mut_slice())!=21 or not d.as_slice().eq_at(0,b"incomplete hourly log"): return false
+	if lo_storage_log_name(kind: 4, stem: b"", edit dst: d.as_mut_slice())!=0: return false
+	var short: FixedArray[u8,6]=fixed_new()
+	if lo_storage_log_name(kind: 2, stem: b"ab", edit dst: short.as_mut_slice())!=7 or short[0]!=0: return false
+	return lo_storage_log_name(kind: 2, stem: b"x", edit dst: short.as_mut_slice())==6 and short.as_slice().eq_at(0,b"x.json")
