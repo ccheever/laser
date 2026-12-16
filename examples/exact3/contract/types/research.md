@@ -1860,3 +1860,11 @@ scans earlier spellings to avoid hash collisions and walks descendants
 for each published expression. Measure large nested files and retained
 memory before replacing either algorithm. No speed claim follows from
 these six examples.
+
+[Observed] In [the paired sample](oracle/live-bench.txt), the K
+consumer probe took 27.49% longer than the Rust file check and
+receiver queries. The K peak RSS was 3,489,792 bytes, compared with
+5,423,104 bytes for Rust. The extra K misuse checks and the extra
+Rust whole-file validation mean these programs do different work.
+Keep this input for an integrated comparison after the driver can
+process the same file without those differences. Keep shipping Rust.

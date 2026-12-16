@@ -557,6 +557,9 @@ if __name__=="__main__":
     elif sys.argv[1:]==["expansion"]:
         import expand_check
         expand_check.check(sys.modules[__name__])
+    elif sys.argv[1:]==["bench-live"]:
+        import live_bench
+        live_bench.bench(sys.modules[__name__])
     elif sys.argv[1:]==["bench-expansion"]:
         import expansion_bench
         expansion_bench.bench(sys.modules[__name__])
@@ -568,4 +571,4 @@ if __name__=="__main__":
         providers.prepare(sys.modules[__name__])
     elif sys.argv[1:]==["joined"]: check(joined_only=True)
     elif len(sys.argv)==1: check()
-    else: raise SystemExit("usage: ./check.sh [live|imports|joined|providers|inputs|expansion|bench|bench-providers|bench-expansion|bench-joined [facts|holes]|build|build-inputs]")
+    else: raise SystemExit("usage: ./check.sh [live|bench-live|imports|joined|providers|inputs|expansion|bench|bench-providers|bench-expansion|bench-joined [facts|holes]|build|build-inputs]")

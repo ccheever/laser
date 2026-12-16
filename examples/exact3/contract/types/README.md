@@ -10,7 +10,7 @@ each group directory. See [REPORT.md](REPORT.md) for aggregate counts.
 Only implemented rows backed by evidence count. Keep shipping Rust.
 
 See [EXPORTS.md](EXPORTS.md) for the files to vendor and the stable
-interfaces for lower and CLI. [NEEDS.md](NEEDS.md) tracks the inputs
+interfaces for lower, CLI and analyze. [NEEDS.md](NEEDS.md) tracks the inputs
 that the driver still needs from other crates.
 
 ## Public API contract
@@ -425,7 +425,14 @@ The provider overlay also installs an iterative K stack for
 and holds recursive types, scopes and the public pointer map.
 The default check runs the supplemental gates first.
 
-The [expansion test](oracle/expand_check.py) uses parsed source
+The [live test](oracle/live.py) uses a separate import graph for the
+current syntax owner. It exercises the K [producer](shared/live/producer.lsrk)
+and [computed inference](shared/live/computed.lsrk) on new source
+leases and calls the CLI readers. It includes lifted state, nested
+purity, two scope choices for a computed receiver and refusal sites.
+The 1,421 lines under oracle/consumers/cli are unmodified fixtures.
+
+The [earlier expansion test](oracle/expand_check.py) uses parsed source
 and the syntax lease in isolation. It compares the surviving
 view, error order, exact UTF-8 IDs and messages and all four
 source coordinates with Rust. The [results](inputs/expansion-evidence.json)
@@ -471,10 +478,12 @@ NaNs by class. No NaN payload or sign is an expected arithmetic result.
 | Command | Work |
 |---|---|
 | `./check.sh` | Regenerate and compare the Rust vectors, run all three K arms, reject mutations, verify with Lean, run Wasm and test the scratch overlay. Rewrite evidence.json only on success. |
-| `./check.sh build-inputs` | Build the provider archive and Wasm module and verify the syntax API with no Rust tree. |
+| `./check.sh live` | Compare six source files with the stock checker and exercise K expansion, checked expression production, CLI readers and analyzer advice on native and Wasm. |
+| `./check.sh build-inputs` | Build the provider archive and Wasm module and verify the syntax and checked producer APIs with no Rust tree. |
 | `./check.sh inputs` | Reharvest all Plan signatures and three route table loans, then exercise short, exact and invalid loans on native and Wasm. |
 | `./check.sh providers` | Run the joined checker with route and Plan providers through Rust comparisons, suppression and the three Cargo suites. |
 | `./check.sh expansion` | Compare normalized K source and Rust expansion, including explicit unpublished cases, retry and stale leases. |
+| `./check.sh bench-live` | Time the K consumer probe and stock Rust on the same computed receiver input, including source parsing. |
 | `./check.sh bench-expansion` | Time parsing, normalization and checked expansion of an ordinary child and a file with ordered diagnostics. |
 | `./check.sh bench-providers` | Measure actions, 128-level ternary recording and publication with all checker inputs installed. |
 | `python3 oracle/input_audit.py` | Run kmutate on all four supplemental K files using the committed Rust vectors. |
@@ -515,10 +524,10 @@ and the shadow Cargo workspace stay separate from the Rust reference.
 
 | Scaffolding excluded from coverage | Lines |
 |---|---:|
-| Rust harvesters | 3735 |
+| Rust harvesters | 3871 |
 | Rust adapter including 37 lines for constant extraction | 1863 |
-| Rust benchmarks and allocator meter | 1048 |
+| Rust benchmarks and allocator meter | 1127 |
 | Rust producer and live checker fixtures | 915 |
-| Python runners | 3058 |
-| K replay helpers and private state tests | 1268 |
-| Shell entry and Node Wasm runners | 29 + 302 |
+| Python runners | 3298 |
+| K replay helpers and private state tests | 1458 |
+| Shell entry and Node Wasm runners | 29 + 324 |
