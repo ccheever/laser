@@ -739,3 +739,123 @@ pub fn test_web_instance_depths_9300() -> bool:
 	w[4]=0
 	w[8]=3
 	return web_test_depths(w: w.as_slice(), len: 10, want: -3)
+
+// The quote, span, digest and text helpers on the edges no writer
+// reaches with well-formed words. serde_json::to_string("</script>") is
+// "\"</script>\"": only inline scripts escape the closing tag.
+pub fn test_web_history_bytes_9500() -> bool:
+	var d: FixedArray[u8,16]=fixed_new()
+	if web_history_quote(edit dst: d.as_mut_slice(), pos: 0, s: b"</script>", inline_js: false)!=11: return false
+	if not web_history_equal(a: d.as_slice().take(11), b: b"\"</script>\""): return false
+	var e: FixedArray[u8,16]=fixed_new()
+	if web_history_quote(edit dst: e.as_mut_slice(), pos: 0, s: b"</script>", inline_js: true)<=11: return false
+	// Short at a nonzero position: plain, inline before and after escaping.
+	var f: FixedArray[u8,16]=fixed_new()
+	let s4=f.as_mut_slice()
+	if web_history_quote(edit dst: s4.take_mut(4), pos: 1, s: b"abcd", inline_js: false)!= -1: return false
+	if web_history_quote(edit dst: s4.take_mut(4), pos: 1, s: b"ab", inline_js: true)!= -1: return false
+	if web_history_quote(edit dst: s4.take_mut(12), pos: 1, s: b"</script>", inline_js: true)!= -1: return false
+	if web_history_quote(edit dst: s4.take_mut(12), pos: -3, s: b"", inline_js: false)!= -3: return false
+	if web_history_quote(edit dst: s4.take_mut(12), pos: 1, s: b"\xff", inline_js: false)!= -2: return false
+	return web_history_quote(edit dst: s4.take_mut(12), pos: 1, s: b"</script", inline_js: false)==11
+
+pub fn test_web_history_bytes_9501() -> bool:
+	var w: FixedArray[u32,3]=fixed_new()
+	w[1]=2
+	let m=w.as_slice()
+	if not web_history_span(m:, at: 0, data: b"ab"): return false
+	if web_history_span(m: m.take(1), at: 0, data: b"ab"): return false
+	if web_history_span(m: m.take(2), at: 1, data: b"ab"): return false
+	if web_history_span(m: m.take(2), at: 2, data: b"ab"): return false
+	if web_history_span(m: m.take(2), at: 3, data: b"ab"): return false
+	if web_history_span(m:, at: 0, data: b"a"): return false
+	var d: FixedArray[u8,64]=fixed_new()
+	if web_history_text(m:, at: 0, data: b"a", edit dst: d.as_mut_slice(), pos: 0, mode: 0)!= -2: return false
+	if web_history_text(m:, at: 2, data: b"ab", edit dst: d.as_mut_slice(), pos: 0, mode: 0)!= -2: return false
+	if web_history_text(m:, at: 0, data: b"ab", edit dst: d.as_mut_slice(), pos: 0, mode: 1)!=4: return false
+	if web_history_sha(s: b"", bytes: 8, edit dst: d.as_mut_slice(), pos: -1)!= -1: return false
+	if web_history_sha(s: b"", bytes: 8, edit dst: d.as_mut_slice(), pos: -3)!= -3: return false
+	// sha256("") starts e3b0c442 98fc1c14.
+	if web_history_sha(s: b"", bytes: 8, edit dst: d.as_mut_slice(), pos: 1)!=17: return false
+	return web_history_equal(a: d.as_slice().tail(1).take(16), b: b"e3b0c44298fc1c14")
+
+// Family words name a parent row at most the row count; guard rows hold
+// two flags and a tag of at most 3. The adapter never sends others.
+pub fn test_web_tab_select_9500() -> bool:
+	var w: FixedArray[u32,6]=fixed_new()
+	var d: FixedArray[u8,4]=fixed_new()
+	w[0]=2
+	if web_tab_select(m: w.as_slice().take(3), data: b"", edit dst: d.as_mut_slice())!= -3: return false
+	// The last row may be a parent.
+	return web_tab_select(m: w.as_slice(), data: b"", edit dst: d.as_mut_slice())==3
+
+pub fn test_web_tab_guards_9500() -> bool:
+	var w: FixedArray[u32,5]=fixed_new()
+	var d: FixedArray[u8,4]=fixed_new()
+	w[0]=9
+	if web_tab_guards(m: w.as_slice().take(2), data: b"", edit dst: d.as_mut_slice())!=1 or d[0]!=0: return false
+	if web_tab_guards(m: w.as_slice().take(1), data: b"", edit dst: d.as_mut_slice())!= -3: return false
+	w[2]=1
+	w[3]=1
+	w[4]=3
+	if web_tab_guards(m: w.as_slice(), data: b"", edit dst: d.as_mut_slice())!=2: return false
+	w[2]=2
+	if web_tab_guards(m: w.as_slice(), data: b"", edit dst: d.as_mut_slice())!= -3: return false
+	w[2]=1
+	w[3]=2
+	if web_tab_guards(m: w.as_slice(), data: b"", edit dst: d.as_mut_slice())!= -3: return false
+	w[3]=1
+	w[4]=4
+	return web_tab_guards(m: w.as_slice(), data: b"", edit dst: d.as_mut_slice())== -3
+
+// Policy and parameter counts whose rows would overflow the word list, and
+// an origin span past the data, with no routes.
+fn web_test_window(p, q, at: u32, want: i64) -> bool:
+	var w: FixedArray[u32,10]=fixed_new()
+	var d: FixedArray[u8,4096]=fixed_new()
+	w[3]=1
+	w[4]=1
+	w[6]=at
+	w[7]=1
+	w[8]=p
+	w[9]=q
+	let r=web_window_emit(m: w.as_slice(), data: b"/", edit dst: d.as_mut_slice())
+	if want>0: return r>want
+	return r==want
+
+pub fn test_web_window_emit_9500() -> bool:
+	if not web_test_window(p: 0, q: 0, at: 0, want: 1000): return false
+	if not web_test_window(p: 0x80000000, q: 0, at: 0, want: -3): return false
+	if not web_test_window(p: 1, q: 0, at: 0, want: -3): return false
+	if not web_test_window(p: 0, q: 0x30000000, at: 0, want: -3): return false
+	if not web_test_window(p: 0, q: 1, at: 0, want: -3): return false
+	return web_test_window(p: 0, q: 0, at: 5, want: -2)
+
+// A parameter row naming route m[0] is past the route table (Rust's
+// plan.routes.get is None) even when the words it would read as a name
+// spell a real route name: one route "a", and the router and openWindow
+// flags read as span (1,1) of "aa". The answer is that of the table
+// without the row.
+fn web_test_far(params: u32, edit d: Slice[u8]) -> i64:
+	var w: FixedArray[u32,29]=fixed_new()
+	w[0]=1
+	w[4]=1
+	w[7]=0xffffffff
+	w[8]=1
+	w[9]=1
+	w[14]=params
+	w[16]=1
+	w[17]=1
+	w[19]=1
+	w[22]=1
+	w[23]=1
+	w[24]=1
+	w[26]=1
+	return web_window_emit(m: w.as_slice().take(15+params*7), data: b"aa", edit dst: d)
+
+pub fn test_web_window_emit_9501() -> bool:
+	var a: FixedArray[u8,4096]=fixed_new()
+	var b: FixedArray[u8,4096]=fixed_new()
+	let n=web_test_far(params: 2, edit d: a.as_mut_slice())
+	if n<=0 or web_test_far(params: 1, edit d: b.as_mut_slice())!=n: return false
+	return web_history_equal(a: a.as_slice().take(as_u32(n)), b: b.as_slice().take(as_u32(n)))

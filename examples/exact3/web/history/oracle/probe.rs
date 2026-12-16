@@ -21,6 +21,70 @@ mod history_probe {
             input.record("stores_live",&[answer.is_some() as u8]);
         }
     }
+    fn text(raw:&mut exact_plan::Plan,s:&str)->exact_plan::StrId {
+        raw.strings.push(s);
+        exact_plan::StrId(raw.strings.len() as u32-1)
+    }
+    // Window runtimes over the routing conformance app (route guards, two
+    // identity queries) and the multi-window app, with policy and parameter
+    // rows reordered, repeated and past the routes, and route names that
+    // need inline-script escaping.
+    fn window_cases() {
+        use crate::route_window as w;
+        use exact_plan::RoutesId;
+        let conf=include_str!("../tests/route_conformance.rs");
+        let rich=conf.split_once("let rich_src = r#\"").unwrap().1.split_once("\"#;").unwrap().0;
+        let multi=include_str!("../tests/multi_window_1212.rs");
+        let with_window=multi.split_once("let with_window = r#\"").unwrap().1.split_once("\"#;").unwrap().0;
+        let origins=[Option::None,Option::Some(""),Option::Some("/"),Option::Some("///"),Option::Some("https://app.exact.test"),
+                     Option::Some("https://app.exact.test//"),Option::Some("a/b/")];
+        for src in [rich,with_window] {
+            let base=contract::compile(src).unwrap();
+            for variant in 0..7 {
+                let mut raw=base.clone();
+                let routes=raw.routes.len() as u32;
+                match variant {
+                    0=>{}
+                    1=>raw.route_guards.clear(),
+                    2=>for (i,name) in ["</script>","<!--a","zz","a\u{2028}"].iter().enumerate() {
+                        if let Option::Some(r)=raw.routes.get(i) {let id=r.name.0 as usize;raw.strings.set(id,*name);}
+                    },
+                    3=>{
+                        raw.route_windows.reverse();
+                        let first=raw.route_windows[0].clone();
+                        let mut again=first.clone();again.policy=first.policy+5;raw.route_windows.push(again);
+                        let mut far=first.clone();far.route=RoutesId(routes);raw.route_windows.push(far);
+                        let mut root=first;root.route=RoutesId(0);root.policy=3;raw.route_windows.insert(0,root);
+                    }
+                    4=>{
+                        let template=raw.route_params[0].clone();
+                        for (route,name,query,identity,default) in [(routes-1,"b",true,true,"1"),(0,"z",true,true,""),
+                            (routes-1,"a",true,true,"x</script>"),(routes,"far",true,true,""),(0,"q",true,false,""),(0,"p",false,true,"")] {
+                            let mut row=template.clone();
+                            row.route=RoutesId(route);row.is_query=query;row.identity=identity;
+                            row.name=text(&mut raw,name);row.default_value=text(&mut raw,default);
+                            raw.route_params.push(row);
+                        }
+                    }
+                    5=>raw.route_params.reverse(),
+                    _=>raw.router=Option::None,
+                }
+                let plan=Plan::new(&raw);
+                for (i,origin) in origins.iter().enumerate() {
+                    let id=[Option::None,Option::Some("com.exact.conformance")][i%2];
+                    Input::window(&plan,id,*origin).record("window_emit",w::runtime(&plan,id,*origin).as_bytes());
+                }
+            }
+        }
+        // Split widths are keyed by route name too.
+        let split=multi.split_once("let split_app = r#\"").unwrap().1.split_once("\"#;").unwrap().0;
+        let mut raw=contract::compile(split).unwrap();
+        for (i,name) in ["</script>","<!--b"].iter().enumerate() {
+            let id=raw.routes[i].name.0 as usize;
+            raw.strings.set(id,*name);
+        }
+        sample(&Plan::new(&raw));
+    }
     #[test]
     fn history_vectors() {
         route_instances::sample_instances();
@@ -86,6 +150,41 @@ mod history_probe {
         sample_tabs(&Plan::new(&contract::compile(&src).unwrap()));
         src.push_str(parts.next().unwrap().split_once("\"#").unwrap().0);
         sample_tabs(&Plan::new(&contract::compile(&src).unwrap()));
+        // Ancestor walks: through a list whose role is conditional up to the
+        // root, stopping at an inner list that is always a list, from a keyed
+        // non-tab, from a keyed list, and from a list inside the last arm.
+        let walks=r#"component App
+  state wide = false
+  state lastKey = ""
+  action keySeen(k: string)
+    lastKey = k
+  view
+    main
+      row role=(wide ? "tablist" : "list")
+        column
+          button role="tab" keydown=keySeen
+            text "A"
+      row role="tablist"
+        row role="tablist"
+          button role="tab" keydown=keySeen
+            text "B"
+        button role="tab"
+          text "C"
+      row role="tablist"
+        button role="button" keydown=keySeen
+          text "D"
+      column role="tablist" keydown=keySeen
+        button role="tab"
+          text "E"
+      if wide
+        row role="tablist"
+          button role="tab" keydown=keySeen
+            text "F"
+"#;
+        sample_tabs(&Plan::new(&contract::compile(walks).unwrap()));
+        for (from,to) in [("role=(wide ? \"tablist\" : \"list\")","role=\"tablist\""),("role=\"button\" keydown","role=\"tab\" keydown")] {
+            sample_tabs(&Plan::new(&contract::compile(&walks.replace(from,to)).unwrap()));
+        }
         for header in ["", "  header \"X-Test\" \"yes\"","  header \"Authorization\" \"x\"","  header \"Cookie\" \"y\""] {
             let src=format!(r#"type Note = {{ title: string }}
 source allNotes() -> Note[]:
@@ -106,6 +205,7 @@ component App:
         }
         sample_persist();
         sample_guards();
+        window_cases();
         for label in ["link_window_app","split_app","source"] {
             let part=test.split_once(&format!("let {label} = r#\"")).unwrap().1.split_once("\"#;").unwrap().0;
             let plan=contract::compile(part).unwrap();
