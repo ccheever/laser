@@ -134,3 +134,8 @@ segment backing even on equality. Signed zero compares equal while
 the new bit pattern survives. This tree follows the original public
 setter, which accepts a partial grid. The separately exported
 ks_environment_grid helper requires a full rectangular grid.
+
+The tree needs a private numeric row for retained cascade state. It is
+local to this group. If sharing it, move the declaration of KsTreeRow
+from tree/projection.lsrk to shared/records.lsrk unchanged and import
+it in the consumers. No existing shared fields need changing.

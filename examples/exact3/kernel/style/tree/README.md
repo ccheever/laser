@@ -47,3 +47,16 @@ ID. It compares all bytes emitted by both Rust clients and checks
 the count and final random state. The output includes authored and
 computed masks, inherited source, computed values, node choices,
 the cloned font and the result of a capturing row reader.
+
+## Interface for the retained cascade
+
+| Rust item | K state and call |
+|---|---|
+| StyleNode and StyleTree::apply | ks_tree_project records the two masks, named font, platform candidates and child predicates at the graph slot after each committed payload change. The tree owns this projection through replacement or drop. |
+| inherited_source, computed_source, says, StyleNodeRef::starts | ks_tree_resolve walks the retained rows and links, selects the first supplying slot or initial row, and handles the second bare text pass. The caller only converts the result to a typed borrow. |
+| StyleNodeRef::text_color | ks_tree_ink reads the selected packed color, including platform roles. The borrowed carriers retain all referenced registry entries. |
+
+The tree benchmark builds a chain, resolves inherited rows, clones the
+graph and drops both copies. Compare the same outputs on stock and
+integrated release builds before timing. Report the paired median over
+nine alternating rounds with a stock control and peak process RSS.
