@@ -1,0 +1,45 @@
+fn xda_test(name: Slice[u8],plan,want: Slice[u8],reject_at,link: u32,regular: bool,meta,read: u64,root,path: Slice[u8]) -> bool:
+	facets fuel
+	var st: FixedArray[u32,6]=fixed_new()
+	var op: u32=0
+	var pos: u32=0
+	for i in 0..<plan.len:
+		var size=meta
+		if op==6: size=read
+		let special=(op==5 and regular) or (op==2 and link==i)
+		op=xcli_asset(op:,ok: reject_at!=i,special:,size:,name:,root:,path:,edit st: st.as_mut_slice())
+		if op!=as_u32(plan[i])-48: return false
+		if op==2:
+			if st[3]>name.len or st[3]<=st[1]: return false
+			if not want.eq_at(pos,name.tail(st[1]).take(st[3]-st[1])): return false
+			pos+=st[3]-st[1]
+		if op==6:
+			if st[5]!=33554433: return false
+			if meta<=65536 and as_u64(st[4])!=meta: return false
+			if meta>65536 and st[4]!=65536: return false
+	return pos==want.len
+
+fn xda_resolve(raw: Slice[u8],plan: Slice[u8],found,redirect,doc: bool,hit,status,last: u32,want: Slice[u8]) -> bool:
+	facets fuel
+	var st: FixedArray[u32,3]=fixed_new()
+	var d: FixedArray[u8,96]=fixed_new()
+	var op: u32=0
+	var pos: u32=0
+	for i in 0..<plan.len:
+		let ok=(op==1 and found) or (op>1 and op==hit)
+		op=xcli_resolve(op:,ok:,redirect:,doc:,status:,raw:,edit d: d.as_mut_slice(),edit st: st.as_mut_slice())
+		if op!=as_u32(plan[i])-48 or st[2]>96: return false
+		if not want.eq_at(pos,d.as_slice().take(st[2])): return false
+		pos+=st[2]
+	return st[1]==last and pos==want.len
+
+fn xda_serve(method,raw,loc,plan: Slice[u8],code,kind,stage: u32,ok,redirect: bool,status,mime,head: u32,msg: Slice[u8]) -> bool:
+	facets fuel
+	var op: u32=0
+	var st: FixedArray[u32,4]=fixed_new()
+	var d: FixedArray[u8,64]=fixed_new()
+	for i in 0..<plan.len:
+		let success=(op==0 and ok) or (op!=0 and stage!=3)
+		op=xcli_serve(op:,code:,kind:,ok: success,failed: stage==1,ready: stage==2,redirect:,method:,raw:,location: loc,edit st: st.as_mut_slice(),edit d: d.as_mut_slice())
+		if op!=as_u32(plan[i])-48: return false
+	return st[0]==status and st[1]==mime and st[2]==head and st[3]==msg.len and d.as_slice().eq_at(0,msg)

@@ -870,3 +870,11 @@ Both Unix and non-Unix table declarations now match the complete
 Rust captures, 126,177 and 126,323 bytes with 23 engine verbs each.
 The integration driver now checks both before running Cargo against
 the adapter. This comparison does not cover every invalid TOML input.
+
+## Dev server request path
+
+[The dev study](dev/research.md) records the repeated-capture difference
+in the vendored location provider, file and HTTP comparisons, mutations
+and paired timings. The file mix is inconclusive and the writer remains
+slower. The call to the static web builder still needs an Exact3
+provider. The adapter tests a Unix host. Keep Rust in place.

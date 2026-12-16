@@ -1,0 +1,37 @@
+fn xdh_test(s: Slice[u8],port,width,fault,consumed,reads,clock,code: u32,a,b: Slice[u8]) -> bool:
+	facets fuel
+	var line: FixedArray[u8,8192]=fixed_new()
+	var req: FixedArray[u8,8192]=fixed_new()
+	var st: FixedArray[u32,8]=fixed_new()
+	var d: FixedArray[u8,128]=fixed_new()
+	var pos: u32=0
+	var end: u32=0
+	var filled: u32=0
+	var ticks: u32=0
+	var op: u32=0
+	var budget: u32=2048
+	while budget>0:
+		budget-=1
+		var kind: u32=0
+		if op==1:
+			if fault==5: kind=1
+			else: ticks+=1
+		if op==2 and pos==end:
+			filled+=1
+			if filled==1 and fault!=0:
+				if fault==1: kind=1
+				else if fault==4: kind=3
+				else: kind=2
+			else:
+				end+=width
+				if end>s.len: end=s.len
+		op=xcli_http_next(op:,kind:,port:,s: s.tail(pos).take(end-pos),edit line: line.as_mut_slice(),edit req: req.as_mut_slice(),edit st: st.as_mut_slice())
+		if op==0 or st[7]>end-pos: return false
+		pos+=st[7]
+		if op>2: break
+	if end!=consumed or reads!=filled or clock!=ticks or budget==0: return false
+	if op==3:
+		if code!=0 or st[4]!=a.len or st[5]!=a.len+b.len+1: return false
+		return req.as_slice().eq_at(0,a) and req.as_slice().eq_at(st[4]+1,b)
+	let n=xcli_http_issue(tag: op,edit d: d.as_mut_slice())
+	return as_u32(n>>32)==code and as_u32(n)==a.len and d.as_slice().eq_at(0,a)

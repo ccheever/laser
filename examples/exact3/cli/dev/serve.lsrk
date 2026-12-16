@@ -1,0 +1,48 @@
+// One snapshot loan per request. Decisions 1 and 2 ask for the
+// current snapshot and a resolved path. The final decisions select
+// message, version, build error, redirect, file or reloaded file.
+// Slots contain HTTP status, media kind, HEAD mode and message length.
+@export_abi
+pub fn xcli_serve(op,code,kind: u32,ok,failed,ready,redirect: bool,method,raw,location: Slice[u8],edit st: Slice[u32],edit d: Slice[u8]) -> u32:
+	if st.len<4 or op>2: return 0
+	st[1]=13
+	st[3]=0
+	var p: u32=0
+	if op==0:
+		st[2]=0
+		if not ok:
+			st[0]=code
+			return 3
+		if xdw_eq(a: method,b: b"HEAD"): st[2]=1
+		else if not xdw_eq(a: method,b: b"GET"):
+			st[0]=405
+			if not xds_reason(code: 405,edit d:,edit p:): return 0
+			st[3]=p
+			return 4
+		return 1
+	if op==1:
+		if not ok: return 0
+		if xdw_eq(a: raw.take(xdh_find(s: raw,a: 0,c: 63)),b: b"/__exact_dev/version"):
+			st[0]=200
+			return 5
+		if failed:
+			st[0]=500
+			st[1]=1
+			return 6
+		if ready: return 2
+		st[0]=503
+		if not xd_put(edit d:,edit p:,s: b"Building..."): return 0
+		st[3]=p
+		return 4
+	st[0]=code
+	if redirect:
+		if not xds_location(loc: location):
+			st[0]=500
+			if not xd_put(edit d:,edit p:,s: b"Invalid redirect location"): return 0
+			st[3]=p
+			return 4
+		st[2]=1
+		return 7
+	st[1]=kind
+	if kind==1: return 9
+	return 8

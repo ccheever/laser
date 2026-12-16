@@ -1,0 +1,55 @@
+fn xdr_test_redirect(alias: bool,raw,pattern,target,map,want: Slice[u8],found: bool) -> bool:
+	facets fuel
+	var a: FixedArray[u32,1024]=fixed_new()
+	var d: FixedArray[u8,256]=fixed_new()
+	let n=xcli_location(alias:,raw:,pattern:,target:,map:,edit a: a.as_mut_slice(),edit d: d.as_mut_slice())
+	if not found: return n==-2
+	return n==as_i64(want.len) and d.as_slice().eq_at(0,want)
+
+fn xdr_test_match(patterns,path: Slice[u8],want: u32) -> bool:
+	facets fuel
+	var i: u32=1
+	var a: u32=0
+	var best: u32=0
+	for j in 0..<patterns.len:
+		if patterns[j]==10:
+			let r=xcli_route(i:,prior: best,pattern: patterns.tail(a).take(j-a),path:)
+			best=as_u32(r)
+			if (r>>32)!=0: break
+			i+=1
+			a=j+1
+	return best==want
+
+fn xdr_test_rows(src,want: Slice[u8]) -> bool:
+	facets fuel
+	var tape: FixedArray[u32,512]=fixed_new()
+	var canon: FixedArray[u8,512]=fixed_new()
+	var text: FixedArray[u8,512]=fixed_new()
+	var rows: FixedArray[u64,25]=fixed_new()
+	let n=xcli_routes(src:,edit tape: tape.as_mut_slice(),edit canon: canon.as_mut_slice(),edit text: text.as_mut_slice(),edit rows: rows.as_mut_slice())
+	if n<0 or as_u32(n)!=as_u32(want[0]): return false
+	var p: u32=1
+	for i in 0..<as_u32(n)*5:
+		let v=rows[i]
+		if i%5==3:
+			if v!=as_u64(want.read_u32_le(p)): return false
+			p+=4
+		else:
+			let size=as_u32(want[p])
+			p+=1
+			if v==0:
+				if size!=255 and (i%5!=2 or size!=0): return false
+			else:
+				if size!=as_u32(v): return false
+				if not text.as_slice().eq_at(as_u32(v>>32)-1,want.tail(p).take(size)): return false
+				p+=size
+	return p==want.len
+
+pub fn test_xcli_route_malformed() -> bool:
+	facets fuel
+	var st: FixedArray[u32,135]=fixed_new()
+	var dst: FixedArray[u8,1]=fixed_new()
+	var p: u32=0
+	if xdr_skip(s: b"",tag: 2,edit st: st.as_mut_slice()): return false
+	if xdr_skip(s: b"",tag: 3,edit st: st.as_mut_slice()): return false
+	return xdr_string(s: b"\"xy\"",start: 0,edit text: dst.as_mut_slice(),edit p:)==0 and p==0

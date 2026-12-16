@@ -77,3 +77,6 @@ feedback/collector.lsrk	35	<	<=	At the exact end the additional IPv6 iteration s
 feedback/incoming.lsrk	46	tag!=3 and tag!=1	false	A scalar consumes the only root value. The next base_pull returns EOF or an error and xf_incoming_value rejects both. An initial parser error is sticky in state[7]. Replies with a scalar root already returned before the changed guard.
 feedback/incoming.lsrk	73	size<0	false	base_pull returned a valid string and checked surrogate pairs. Decoding a JSON string needs at most its source length. The destination holds the full input and previous strings consumed at most their distinct source spans. The next-offset loan has one cell.
 dev/watch.lsrk	43	<	<=	At rows.len == 2 the table contains only its header. A positive count exceeds capacity and a zero count rejects every unsigned index. Both versions return -1 without mutation.
+dev/route.lsrk	25	<	<=	The extra iteration at pattern.len reads no bytes. xdr_part returns that same offset twice and the first break runs before looking at the request.
+dev/response.lsrk	16	<	<=	At end of input the additional empty tail validates with zero valid bytes. The empty write succeeds at the current cursor and the loop breaks before replacement.
+dev/http.lsrk	90	>=	>	When value.len is seven the only possible matching scheme leaves an empty authority. xdh_authority rejects that value on every port.

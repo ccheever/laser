@@ -110,4 +110,86 @@ for(const [task,op,pending,stored,depth,f,s,n] of [
     assert.equal(m.readUInt32LE(base),0)
     calls++
 }
+for(const n of [0,1,31,32,33,40,64,96,512]){
+    for(const room of [0,1,3,4,5,8]){
+        for(const alias of [0,1]){
+            const fields=['/p/a','/p/:x','/v/:a','a=x'].map((s,i)=>put(i,s))
+            const expected=alias?'/v/:a':'/v/a'
+            m[start(4)+n*4]=m[start(5)+room]=233
+            const rc=k.laser_xcli_location(alias,...fields,view(4,n),view(5,room),base)
+            num(rc,room<expected.length||(!alias && n<512)?-1:expected.length)
+            if(m.readBigInt64LE(base)>=0n)assert.equal(m.toString('utf8',start(5),start(5)+expected.length),expected)
+            assert.equal(m[start(4)+n*4],233)
+            assert.equal(m[start(5)+room],233)
+        }
+    }
+}
+for(const doc of ['{"x":"a"}','[{"url":"a","document":"d"}]']){
+    const n=doc.length
+    for (const [a,b,c,d] of [[n,n,n,5],[n-1,n,n,5],[n,1,n,5],[n,n,1,5],[n,n,n,4]]){
+        for(const [i,len] of [[1,a*4],[2,b],[3,c],[4,d*8]])m[start(i)+len]=233
+        num(k.laser_xcli_routes(put(0,doc),view(1,a),view(2,b),view(3,c),view(4,d),base),a===n&&b===n&&c===n&&d===5?1:-1)
+        for(const [i,len] of [[1,a*4],[2,b],[3,c],[4,d*8]])assert.equal(m[start(i)+len],233)
+    }
+}
+let min=0
+for(let n=32;n<=600;n++){
+    const fields=['/p/a/b/c','/p/:x/:x/:x','/q/:z','z=x'].map((s,i)=>put(i,s))
+    m[start(4)+n*4]=233
+    const rc=k.laser_xcli_location(0,...fields,view(4,n),view(5,8),base)
+    assert.equal(rc,0)
+    const result=Number(m.readBigInt64LE(base))
+    if(result===4 && !min)min=n
+    num(rc,min?4:-1)
+    if(min)assert.equal(m.toString('utf8',start(5),start(5)+4),'/q/c')
+    assert.equal(m[start(4)+n*4],233)
+}
+assert.equal(min,271)
+const invalid=Buffer.from([60,47,98,111,100,121,62,255])
+const reload=n=>k.laser_xcli_reload(put(0,invalid),put(1,"x"),view(2,n),base)
+assert.equal(reload(512),0)
+const room=Number(m.readBigInt64LE(base))
+calls++
+for(let n=0;n<=room;n++){
+    m[start(2)+n]=211
+    num(reload(n),n<room?-1:room)
+    assert.equal(m[start(2)+n],211)
+}
+function step(rc,want){
+    assert.equal(rc,0)
+    assert.equal(m.readUInt32LE(base),want)
+    calls++
+}
+for(const [a,b,c] of [[8191,8192,8],[8192,8191,8],[8192,8192,7],[8192,8192,8]]){
+    m.fill(0,start(4),start(4)+32)
+    step(k.laser_xcli_http_next(0,0,80,view(0,0),view(1,a),view(2,b),view(4,c),base),a===8192&&b===8192&&c===8?1:0)
+}
+for(const [n,total,used,want] of [[8192,0,0,1],[8192,0,1,7],[5,32764,0,7],[1,32768,0,7],[1,32769,0,0]]){
+    m.fill(0,start(4),start(4)+32)
+    for (const [i,v] of [2,used,total].entries())m.writeUInt32LE(v,start(4)+4*i)
+    step(k.laser_xcli_http_next(2,0,80,put(0,'x'.repeat(n)),view(1,8192),view(2,8192),view(4,8),base),want)
+}
+for(let n=0;n<7;n++){
+    m.fill(0,start(4),start(4)+32)
+    step(k.laser_xcli_asset(0,1,0,0n,put(0,'f'),view(1,0),view(2,0),view(4,n),base),n===6?1:0)
+    m.fill(0,start(4),start(4)+32)
+    step(k.laser_xcli_resolve(0,0,0,0,0,put(0,'/abc'),view(1,n),view(4,3),base),n<4?0:1)
+    step(k.laser_xcli_serve(0,0,0,1,0,0,0,put(0,'GET'),view(1,0),view(2,0),view(4,n),view(5,0),base),n<4?0:1)
+}
+function scratch(...values){
+    m.fill(0,start(4),start(4)+32)
+    for(const [j,v] of values.entries())m.writeUInt32LE(v,start(4)+4*j)
+}
+for(const [op,seen,cursor,end,ok,want] of [[0,1,0,0,1,0],[1,1,3,2,1,0],[1,2,0,0,1,0],[1,1,0,0,0,0],[1,1,0,0,1,2],[7,7,0,0,1,0]]){
+    scratch(seen,0,cursor,end)
+    step(k.laser_xcli_asset(op,ok,0,0n,put(0,'ab'),view(1,0),view(2,0),view(4,6),base),want)
+}
+for(const [op,seen,width,n] of [[0,1,8,3],[1,2,8,3],[1,1,8,2],[7,7,8,3],[1,1,0,3],[4,4,6,3],[5,5,7,3],[6,6,16,3]]){
+    scratch(seen)
+    step(k.laser_xcli_resolve(op,0,0,0,0,put(0,'/abc'),view(1,width),view(4,n),base),0)
+}
+for(const [op,method,loc,n] of [[0,'POST','',2],[1,'GET','',3],[2,'HEAD','\r',0],[3,'GET','',32]]){
+    scratch()
+    step(k.laser_xcli_serve(op,200,0,1,0,0,1,put(0,method),view(1,0),put(2,loc),view(4,4),view(5,n),base),0)
+}
 console.log(calls)

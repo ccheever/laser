@@ -1,0 +1,146 @@
+fn xds_unsigned(edit d: Slice[u8],edit p: u32,x: u64) -> bool:
+	facets fuel
+	var n=x
+	var digits: FixedArray[u8,20]=fixed_new()
+	var j: u32=20
+	while true:
+		j-=1
+		digits[j]=48+as_u8(n%10)
+		n=n/10
+		if n==0: break
+	return xd_put(edit d:,edit p:,s: digits.as_slice().tail(j))
+
+fn xds_lossy(s: Slice[u8],edit d: Slice[u8],edit p: u32) -> bool:
+	facets fuel
+	var at: u32=0
+	while at<s.len:
+		let part=base_validate(s: s.tail(at))
+		let valid=as_u32(part)
+		if not xd_put(edit d:,edit p:,s: s.tail(at).take(valid)): return false
+		at+=valid
+		if at==s.len: break
+		if not xd_put(edit d:,edit p:,s: b"\xef\xbf\xbd"): return false
+		let bad=as_u32(part>>32)
+		if bad==0: break
+		at+=bad
+	return true
+
+@export_abi
+pub fn xcli_reload(body,revision: Slice[u8],edit d: Slice[u8]) -> i64:
+	facets fuel
+	var cut=body.len
+	if body.len>=7:
+		for i in 0..<body.len-6:
+			let j=body.len-7-i
+			if body.eq_at(j,b"</body>"):
+				cut=j
+				break
+	var p: u32=0
+	if not xds_lossy(s: body.take(cut),edit d:,edit p:): return -1
+	if not xd_put(edit d:,edit p:,s: b"<script>setInterval(async()=>{try{const r=await fetch('/__exact_dev/version',{cache:'no-store'});if(r.ok && await r.text() !== '"): return -1
+	if not xd_put(edit d:,edit p:,s: revision): return -1
+	if not xd_put(edit d:,edit p:,s: b"') location.reload()}catch{}},400)</script>"): return -1
+	if not xds_lossy(s: body.tail(cut),edit d:,edit p:): return -1
+	return as_i64(p)
+
+@export_abi
+pub fn xcli_error_page(message: Slice[u8],edit d: Slice[u8]) -> i64:
+	var p: u32=0
+	if not xd_put(edit d:,edit p:,s: b"<!doctype html><html><head><meta charset=\x22utf-8\x22><title>Build failed</title>"): return -1
+	if not xd_put(edit d:,edit p:,s: b"<style>body{font-family:ui-monospace,monospace;padding:24px;background:#161618;color:#f5f5f7}"): return -1
+	if not xd_put(edit d:,edit p:,s: b"h1{color:#ff6961;font-size:18px}pre{white-space:pre-wrap;line-height:1.45}</style></head>"): return -1
+	if not xd_put(edit d:,edit p:,s: b"<body><h1>Exact dev: build failed</h1><pre>"): return -1
+	for i in 0..<message.len:
+		let c=message[i]
+		if c==38:
+			if not xd_put(edit d:,edit p:,s: b"&amp;"): return -1
+		else if c==60:
+			if not xd_put(edit d:,edit p:,s: b"&lt;"): return -1
+		else if c==62:
+			if not xd_put(edit d:,edit p:,s: b"&gt;"): return -1
+		else:
+			if p==d.len: return -1
+			d[p]=c
+			p+=1
+	if not xd_put(edit d:,edit p:,s: b"</pre></body></html>"): return -1
+	return as_i64(p)
+
+@export_abi
+pub fn xcli_mime(ext: Slice[u8]) -> u32:
+	if xdw_eq(a: ext,b: b"html"): return 1
+	if xdw_eq(a: ext,b: b"js") or xdw_eq(a: ext,b: b"mjs"): return 2
+	if xdw_eq(a: ext,b: b"css"): return 3
+	if xdw_eq(a: ext,b: b"json"): return 4
+	if xdw_eq(a: ext,b: b"svg"): return 5
+	if xdw_eq(a: ext,b: b"png"): return 6
+	if xdw_eq(a: ext,b: b"jpg") or xdw_eq(a: ext,b: b"jpeg"): return 7
+	if xdw_eq(a: ext,b: b"wasm"): return 8
+	if xdw_eq(a: ext,b: b"woff2"): return 9
+	if xdw_eq(a: ext,b: b"woff"): return 10
+	if xdw_eq(a: ext,b: b"ttf"): return 11
+	if xdw_eq(a: ext,b: b"otf"): return 12
+	return 0
+
+fn xds_type(kind: u32,edit d: Slice[u8],edit p: u32) -> bool:
+	if kind==1: return xd_put(edit d:,edit p:,s: b"text/html; charset=utf-8")
+	if kind==2: return xd_put(edit d:,edit p:,s: b"text/javascript; charset=utf-8")
+	if kind==3: return xd_put(edit d:,edit p:,s: b"text/css; charset=utf-8")
+	if kind==4: return xd_put(edit d:,edit p:,s: b"application/json; charset=utf-8")
+	if kind==5: return xd_put(edit d:,edit p:,s: b"image/svg+xml")
+	if kind==6: return xd_put(edit d:,edit p:,s: b"image/png")
+	if kind==7: return xd_put(edit d:,edit p:,s: b"image/jpeg")
+	if kind==8: return xd_put(edit d:,edit p:,s: b"application/wasm")
+	if kind==9: return xd_put(edit d:,edit p:,s: b"font/woff2")
+	if kind==10: return xd_put(edit d:,edit p:,s: b"font/woff")
+	if kind==11: return xd_put(edit d:,edit p:,s: b"font/ttf")
+	if kind==12: return xd_put(edit d:,edit p:,s: b"font/otf")
+	if kind==13: return xd_put(edit d:,edit p:,s: b"text/plain; charset=utf-8")
+	return xd_put(edit d:,edit p:,s: b"application/octet-stream")
+
+fn xds_reason(code: u32,edit d: Slice[u8],edit p: u32) -> bool:
+	if code==301: return xd_put(edit d:,edit p:,s: b"Moved Permanently")
+	if code==302: return xd_put(edit d:,edit p:,s: b"Found")
+	if code==307: return xd_put(edit d:,edit p:,s: b"Temporary Redirect")
+	if code==308: return xd_put(edit d:,edit p:,s: b"Permanent Redirect")
+	if code==400: return xd_put(edit d:,edit p:,s: b"Bad Request")
+	if code==403: return xd_put(edit d:,edit p:,s: b"Forbidden")
+	if code==404: return xd_put(edit d:,edit p:,s: b"Not Found")
+	if code==405: return xd_put(edit d:,edit p:,s: b"Method Not Allowed")
+	if code==408: return xd_put(edit d:,edit p:,s: b"Request Timeout")
+	if code==431: return xd_put(edit d:,edit p:,s: b"Request Header Fields Too Large")
+	if code==500: return xd_put(edit d:,edit p:,s: b"Internal Server Error")
+	if code==503: return xd_put(edit d:,edit p:,s: b"Service Unavailable")
+	return xd_put(edit d:,edit p:,s: b"OK")
+
+fn xds_location(loc: Slice[u8]) -> bool:
+	for i in 0..<loc.len:
+		if loc[i]<32 or loc[i]==127: return false
+	return true
+
+@export_abi
+pub fn xcli_http_header(code,kind: u32,size: u64,has: bool,loc: Slice[u8],edit d: Slice[u8]) -> i64:
+	facets fuel
+	var p: u32=0
+	if not xd_put(edit d:,edit p:,s: b"HTTP/1.1 "): return -1
+	if not xds_unsigned(edit d:,edit p:,x: as_u64(code)): return -1
+	if not xd_put(edit d:,edit p:,s: b" "): return -1
+	if not xds_reason(code:,edit d:,edit p:): return -1
+	if not xd_put(edit d:,edit p:,s: b"\r\nContent-Type: "): return -1
+	if not xds_type(kind:,edit d:,edit p:): return -1
+	if not xd_put(edit d:,edit p:,s: b"\r\nContent-Length: "): return -1
+	if not xds_unsigned(edit d:,edit p:,x: size): return -1
+	if not xd_put(edit d:,edit p:,s: b"\r\nCache-Control: no-store\r\nConnection: close\r\n"): return -1
+	if has and xds_location(loc:):
+		if not xd_put(edit d:,edit p:,s: b"Location: "): return -1
+		if not xd_put(edit d:,edit p:,s: loc): return -1
+		if not xd_put(edit d:,edit p:,s: b"\r\n"): return -1
+	if not xd_put(edit d:,edit p:,s: b"\r\n"): return -1
+	return as_i64(p)
+
+// Writes are best-effort, even after a failed header or body.
+@export_abi
+pub fn xcli_http_send(step: u32,head: bool) -> u32:
+	if step==0: return 1
+	if step==1 and not head: return 2
+	if step==1 or step==2: return 3
+	return 0

@@ -31,6 +31,10 @@ def select(folder,containment=None,debug_only=False):
     if folder.name=='contract_surface':
         files=['surface']
         todo={'cli_surface_newer_rust','cli_publish_before'}
+    if folder.name=='location':
+        files=sorted(p.stem for p in folder.glob('*.lsrk'))
+        todo={'loc_rewrite','loc_lit','loc_list','loc_push','loc_pattern_parts',
+              'loc_byte','loc_len','loc_failed','loc_set','loc_alloc'}
     if debug_only:
         todo={'ms_debug'}
     paths=[folder/(s+'.lsrk') for s in files]
@@ -58,7 +62,7 @@ def select(folder,containment=None,debug_only=False):
         if key=='SC_ROM': continue
         todo|=(set(re.findall(r'\w+',defs[key]))&defs.keys())-used
     source='\n'.join(text for k,text in defs.items() if k in used)
-    if folder.name=='evolution':
+    if folder.name in ('evolution','location'):
         # Delivery indents with two spaces. K allows only one convention
         # per source. Change leading whitespace in the temporary join.
         source=re.sub('^(  )+',lambda m:'\t'*(len(m[0])//2),source,flags=re.M)

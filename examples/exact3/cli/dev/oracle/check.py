@@ -2,7 +2,7 @@
 from pathlib import Path
 import json,os,re,shutil,sys
 sys.path[:0]=['dev/oracle','oracle','fix/oracle']
-import run, batch, terminal, watch
+import run, batch, terminal, watch, route, response, http_cases, asset_cases
 from module_schema import select
 group=Path('dev').resolve()
 oracle=group/'oracle'
@@ -16,13 +16,17 @@ def source():
         header+='from "'+mod+'" import '+', '.join(names)+'\n'
     for file in Path('vendor/base').glob('*.lsrk'):shutil.copy(file,w)
     folder=Path(os.environ.get('KMUTATE_ROOT','.'))/'dev'
-    return header+select(group/'vendor/contract_surface')[1]+'\n'+'\n'.join((folder/name).read_text() for name in (group/'join.list').read_text().splitlines())
+    return header+select(group/'vendor/contract_surface')[1]+'\n'+select(group/'vendor/location')[1]+'\n'+'\n'.join((folder/name).read_text() for name in (group/'join.list').read_text().splitlines())
 
 def main():
     body=source()
     guard=terminal.replay(oracle)
     watch_tests=watch.replay(oracle)
-    tests=guard+watch_tests
+    routes=route.replay(oracle)
+    responses=response.replay(oracle)
+    http=http_cases.replay(oracle)
+    assets=asset_cases.replay(oracle)
+    tests=guard+watch_tests+routes+responses+http+assets
     print(w,flush=True)
     if mode!='sample':
         run.build(body)
@@ -41,13 +45,21 @@ def main():
         report['rustc']=run.run('rustc','--version').strip()
         report['terminal']=terminal.compare(run,w,oracle)
         report['watch']=watch.compare(run,w,oracle)
+        report['routes']=route.compare(run,w,oracle)
+        report['response']=response.compare(run,w,oracle)
+        report['http']=http_cases.compare(run,w,oracle)
+        report['serve']=asset_cases.compare(run,w,oracle)
         print('Transcripts',report['terminal'],flush=True)
     if mode=='bench':
         import cost
         cost.measure(w,oracle,report,'terminal_cases',10000)
         cost.measure(w,oracle,report,'watch_cases',150)
+        cost.measure(w,oracle,report,'route_cases',10000)
+        cost.measure(w,oracle,report,'response_cases',2000)
+        cost.measure(w,oracle,report,'http_cases',20000)
+        cost.measure(w,oracle,report,'asset_cases',2000)
     if mode=='all':
-        report['mutations']=terminal.mutations(run,batch,body,guard)+watch.mutations(run,batch,body,watch_tests)
+        report['mutations']=terminal.mutations(run,batch,body,guard)+watch.mutations(run,batch,body,watch_tests)+route.mutations(run,batch,body,routes)+response.mutations(run,batch,body,responses)+http_cases.mutations(run,batch,body,http)+asset_cases.mutations(run,batch,body,assets)
         (group/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
     shutil.rmtree(w)
 

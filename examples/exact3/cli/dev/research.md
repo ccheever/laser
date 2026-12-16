@@ -97,3 +97,66 @@ with no modification time, short completions, mismatched requests
 and directory stack underflow. The rerun caught 40 and 39 with no
 timeouts. The remaining header comparison cannot change the result.
 See ../mutation-survivors.tsv. The dev rerun made 1,080 Wasm calls.
+
+## Preview request path
+
+The reference uses private functions from the pinned server. Capture
+and replay 17 JSON inputs, 16 path sets and 312 redirect attempts.
+The duplicate capture /p/:x/:x with /p/a/b initially gave /q/a
+instead of /q/b. The location table keeps the first capture while
+Rust overwrites it. xdr_shadow hides previous bindings only within
+the private rule before loc_rewrite. The nine source files under
+vendor/location are byte-identical to the provider. The scratch
+join selects whole declarations, changing only indentation. K uses
+base_json to normalize duplicate keys and map ordering before
+base_pull and base_unquote read the row fields. The first directed
+alias mutation selected an input that both programs rejected. Keep
+the positive example and add an independent conflict rejection.
+
+The parser comparison covers 316 streams including interrupted reads,
+timeouts, EOF, UTF-8, line and aggregate budgets, authority and header
+rules. Compare consumed bytes, reads, clock effects and typed results.
+The writer comparison uses 864 schedules and 26 HTML cases. The
+integrated driver compares 17 file results and 600 byte streams from
+a simulated connection and real temporary files. It varies snapshots,
+verbs, authority, directory indexes, status overrides, redirects,
+missing files, symlinks and sparse files above the limit. These are
+Unix results. Path prefixes on Windows and actual network timing are
+unmeasured. Handles, snapshot storage and the typed Arc slice still
+reside in Rust.
+
+The measurements use 15 triplets as above. Cost includes adapter
+allocation. The file mix includes reading and opening real files and
+excludes network, bind, listen and build. Intervals bootstrap paired
+percent changes. RSS is the median process high water mark in bytes.
+
+| Work and raw samples | Calls per process | Rust ns | K ns | Paired change and interval | Repeat Rust change | RSS Rust / K / repeat |
+|---|---:|---:|---:|---|---:|---|
+| [Routing](oracle/route-cost.json) | 10,000 | 370 | 436 | +26.6% [11.1, 30.0] | +9.9% | 2883584 / 2752512 / 2867200 |
+| [Response](oracle/response-cost.json) | 2,000 | 1836 | 15686 | +748.7% [706.6, 784.8] | -2.0% | 2850816 / 2801664 / 2818048 |
+| [Request](oracle/http-cost.json) | 20,000 | 952 | 1116 | +13.5% [6.7, 20.7] | +1.2% | 3014656 / 2785280 / 3014656 |
+| [File mix](oracle/asset-cost.json) | 2,000 | 108766 | 107200 | -7.3% [-13.7, 9.4] | -0.5% | 3325952 / 3244032 / 3309568 |
+
+The file mix interval crosses zero. No comparison supports adoption.
+Keep the writer gap separate from the file mix and profile the
+allocation, validation and copying stages before changing the ABI.
+
+## Sub-RFC for checked output segments
+
+Can a K writer publish a bounded list of disjoint, borrowed spans
+over a constant script, original HTML and escaped bytes? Require
+the connection to retain every underlying buffer through the last
+write. Test short buffers, invalid UTF-8 replacement and retries on
+partial writes. Measure contiguous and vectored writers with identical
+flush order, including the cost of a fallback for non-vectored sinks.
+
+The initial sweeps of route, route_rows, response, http, assets and
+serve rejected 220 of 240 faults. The added cases and bounds checks
+rejected 16 more. Changing the end-of-input guard at route_rows:20
+from or to and loops on an empty producer. I stopped the isolated
+Node replay after 75 seconds. Count that separately as a timeout.
+Three equivalent boundaries are in ../mutation-survivors.tsv.
+The follow-up Wasm run added 18 invalid-completion probes to the
+2,578 calls in the first full report. The initial Wasm size probe
+reused a pending file request as the resolver's initial state and
+got 0 instead of 1. The two controllers now receive separate state.

@@ -141,6 +141,9 @@ pub fn build_signing_unavailable(host: &str) -> exact_diag::Diagnostic {
         (src/'ops'/f'{name}.rs').write_text(f'pub use crate::catalog::{name} as run;\n')
     (src/'ops/operations.rs').write_text('pub use crate::catalog::{operations as run, row};\n')
     install_fix(oracle,src)
+    import runpy
+    dev=oracle.parent/'dev/oracle'
+    runpy.run_path(str(dev/'server.py'))['install'](dev,src/'ops/dev/server.rs')
     shutil.copy(oracle.parent/'dev/oracle/adapter/terminal.rs',src/'ops/dev/terminal.rs')
     watch=src/'ops/dev/watch.rs'
     tests=watch.read_text().split('#[cfg(test)]',1)[1]
@@ -324,7 +327,8 @@ def compare_suites(oracle, work, tree):
     assert sorted(changed) == ['cli/build.rs', 'cli/src/build_why.rs', 'cli/src/dev_preflight.rs',
                                'cli/src/help.rs', 'cli/src/lib.rs', 'cli/src/main.rs',
                                'cli/src/ops/check.rs', 'cli/src/ops/check_admit.rs',
-                               'cli/src/ops/check_overlays.rs', 'cli/src/ops/dev/terminal.rs',
+                               'cli/src/ops/check_overlays.rs', 'cli/src/ops/dev/server.rs',
+                               'cli/src/ops/dev/terminal.rs',
                                'cli/src/ops/dev/watch.rs',
                                'cli/src/ops/explain.rs', 'cli/src/ops/feedback/identity.rs',
                                'cli/src/ops/feedback/mod.rs', 'cli/src/ops/feedback/redact.rs',

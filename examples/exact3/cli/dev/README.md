@@ -47,3 +47,30 @@ so a nested observe can replace the union without invalidating a loan.
 The current adapter is tested with Unix paths. See research.md for
 the provider and path limitations. All six publication tests passed with the K watcher
 and the original server in the integrated run.
+
+## Request path
+
+The server keeps each request buffer private to one connection. A reader
+calls xcli_http_next with an empty eight-word state and two 8192-byte
+loans. Requests 1 and 2 ask for a clock check and a buffered read.
+Advance the reader by slot 7. Result 3 borrows the method and target
+from the request loan, separated at slot 4 and ending at slot 5.
+Other positive results call xcli_http_issue for the code and message.
+Zero rejects an invalid completion.
+
+xcli_routes publishes five words per accepted row. Pattern, document,
+map and redirect reference the text loan using a one-based start in
+the high word and byte length in the low word. The fourth field stores
+one plus the optional status. Zero denotes absence. xcli_route keeps
+the first parametric candidate until an exact match. xcli_location
+owns a private arena for a single rewrite. Retry short loans on -1.
+A missing destination returns -2.
+
+xcli_asset steps through components and requests link metadata, the
+canonical path, an open, file metadata and a bounded read. Publish
+only on result 7. xcli_resolve selects a route, direct file, directory
+index, missing page or built-in response. xcli_serve requests one
+snapshot, then selects the status, content type and body source.
+xcli_reload and xcli_error_page build HTML. xcli_mime, xcli_http_header
+and xcli_http_send select the wire format and write order. Host storage
+for results stays live until the last write completes.

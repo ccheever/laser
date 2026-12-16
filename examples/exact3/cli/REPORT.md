@@ -2,6 +2,16 @@
 
 The CLI port remains experimental. Shipping Rust remains in place.
 
+## December 15, 22:39 Pacific
+
+The server request path reached partial rung 2. The full dev run passed
+727 cases per arm, 2,578 Wasm calls, 98 directed mutations, 345 route
+cases, 890 response comparisons, 316 streamed requests and 617 file or
+connection comparisons. A further Wasm run passed 2,596 calls. Across
+six automatic sweeps 236 faults were rejected after additional tests,
+three were equivalent and one timed out. See dev/research.md. The
+native and Wasm join passed. The listener and publisher are next.
+
 ## December 15, 22:15 Pacific
 
 After the TOML fix both table captures matched. The stock and adapted
@@ -278,9 +288,9 @@ reader changes. This is not a shipping replacement.
 
 | Rung | Rust files | Rust lines | Evidence |
 |---|---:|---:|---|
-| 0 | 8 | 4,762 | 2 source files and 6 Rust test files |
+| 0 | 7 | 3,871 | 1 source file and 6 Rust test files |
 | 1 | 1 | 343 | Partial build script |
-| 2 | 55 | 13,954 | Twenty-six complete sources, eleven partial sources and eighteen replayed test files |
+| 2 | 56 | 14,845 | Twenty-six complete sources, twelve partial sources and eighteen replayed test files |
 | 3 | 0 | 0 | Three existing integration failures |
 | 4 | 0 | 0 | No independent review |
 | Total | 64 | 19,059 | Each original file appears in one group |

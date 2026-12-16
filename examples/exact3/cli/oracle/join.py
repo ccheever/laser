@@ -47,12 +47,15 @@ def stitch(work, rows, root=root):
             if folder.exists():
                 pending.append(folder.name)
             continue
-        if item['group']=='dev' and (folder/'vendor/contract_surface').is_dir():
+        if item['group']=='dev':
             from module_schema import select
-            modules,functions=select(folder/'vendor/contract_surface')
-            for path in modules:
-                paths[path.resolve()]=None
-            bodies.append(functions)
+            for provider in ('contract_surface','location'):
+                source=folder/'vendor'/provider
+                if not source.is_dir(): continue
+                modules,functions=select(source)
+                for path in modules:
+                    paths[path.resolve()]=None
+                bodies.append(functions)
         if item['group']=='release' and (folder/'vendor/toolchain').is_dir():
             from module_schema import select
             for provider in ['toolchain','storage','providers','evolution','stamp']:
