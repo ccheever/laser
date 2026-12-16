@@ -682,3 +682,21 @@ mismatch returns 2 before publication. Initialize the release output to
 an empty request and dispatch only a nonzero serial. The joined test
 passes an actual Post verdict through ses_resident_complete, refuses a
 changed release and then accepts a fresh replay after a capacity retry.
+
+## Driver launch outcome
+
+[shared/started.lsrk](shared/started.lsrk) supplies the result of driver
+operation 2. Keep the requested directory. ses_started_status returns 0
+for New, 2 for Attached and 1 for an invalid or consumed row. New lends
+the inbox until close. Use ses_started_take once to release both resources
+after close and join only after successful close. The launch lane owns
+the handle arena and publishes a result with ses_started_publish.
+
+## Hosting saved edits
+
+Use [host_edits/lookup.lsrk](host_edits/lookup.lsrk) for SavedSplice.
+The host_edits installer replaces both private fields with SesHostLink.
+Use the same loan as host_edits/oracle/adapter/undo.rs in argument_splice.
+The owner can project that link in the undo module without exposing
+either private field to the hosting adapter. The larger wire and Debug
+representations for the remaining host payloads are still outstanding.

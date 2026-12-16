@@ -20,10 +20,10 @@ run the group checks in dependency order. The last aggregate in evidence.json pr
 
 ## Shared K interfaces
 
-[SEAMS.tsv](SEAMS.tsv) tracks 44 interfaces in descending order of
-affected lines. Seventeen have a production caller and 27 are published
+[SEAMS.tsv](SEAMS.tsv) tracks 45 interfaces in descending order of
+affected lines. Seventeen have a production caller and 28 are published
 for adoption. [EXPORTS.md](EXPORTS.md) covers 40 new records and
-139 functions across 43 K modules. The existing Carried.sent map
+143 functions across 44 K modules. The existing Carried.sent map
 belongs to carriers/channel.lsrk. The original 49 layouts are unchanged.
 
 The largest interface, SourcePath, touches five files with 3,134 lines.
@@ -99,7 +99,7 @@ comparison completed. No file reached rung 3.
   release builds with the 499-vector edit adapter. This is a filtered
   comparison. The additional component target projection and per-test
   call log were outside that run.
-* All 48 shared tests passed on those three arms and wasm32. The
+* All 50 shared tests passed on those three arms and wasm32. The
   shared consumer has 255 Lean approvals and 48 residual sites on
   both target widths. It rejected 60 invalid calls on the three arms.
 
@@ -116,7 +116,7 @@ comparison completed. No file reached rung 3.
   all trapped on both native builds and Pilot. Native and wasm32 also
   rejected the bad index through their exported bindings. The consumer
   had 245 Lean approvals and 44 residual checks per target.
-* The current 43 shared mutation samples rejected 399 of 407 changes. The eight
+* The current 44 shared mutation samples rejected 419 of 427 changes. The eight
   equivalent changes are [documented](shared/mutation-survivors.tsv).
   The source path wrapper rejected 12 of 12. The editing wrapper
   rejected ten of twelve with both equivalents documented separately.

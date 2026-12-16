@@ -1,0 +1,39 @@
+pub fn test_ses_started_capture() -> bool:
+	var owners: Arena[SesHandle]=arena_new(0)
+	let attached=ses_started_publish(edit owners:,threads: 0,inbox: 0)
+	if attached.tag!=2 or attached.handle!=0 or owners.len!=0: return false
+	if ses_started_status(edit owners:,result: attached)!=2: return false
+	if ses_started_inbox(edit owners:,result: attached)!=0: return false
+	let half=ses_started_publish(edit owners:,threads: 1,inbox: 0)
+	if half.tag!=0 or half.handle!=0 or owners.len!=0: return false
+	if ses_started_status(edit owners:,result: half)!=1: return false
+	let missing=ses_started_publish(edit owners:,threads: 0,inbox: 2)
+	if missing.tag!=0 or missing.handle!=0 or owners.len!=0: return false
+	let a=ses_started_publish(edit owners:,threads: 3,inbox: 7)
+	let b=ses_started_publish(edit owners:,threads: 5,inbox: 11)
+	if a.tag!=1 or a.handle!=1 or b.tag!=1 or b.handle!=2: return false
+	if owners.len!=2 or ses_started_status(edit owners:,result: b)!=0: return false
+	if ses_started_inbox(edit owners:,result: a)!=7: return false
+	let none=ses_started_take(edit owners:,result: attached)
+	if none.threads!=0 or none.inbox!=0: return false
+	let taken=ses_started_take(edit owners:,result: a)
+	if taken.threads!=3 or taken.inbox!=7: return false
+	if ses_started_inbox(edit owners:,result: a)!=0: return false
+	let stale=ses_started_take(edit owners:,result: a)
+	if stale.threads!=0 or stale.inbox!=0: return false
+	if ses_started_inbox(edit owners:,result: b)!=11: return false
+	let other=ses_started_take(edit owners:,result: b)
+	return other.threads==5 and other.inbox==11 and owners.len==2
+
+pub fn test_ses_started_invalid() -> bool:
+	var owners: Arena[SesHandle]=arena_new(0)
+	if not owners.push(SesHandle(threads: 1,inbox: 2)): return false
+	if not owners.push(SesHandle(threads: 0,inbox: 1)): return false
+	if not owners.push(SesHandle(threads: 2,inbox: 0)): return false
+	if ses_started_status(edit owners:,result: SesStarted(tag: 1,handle: 0))!=1: return false
+	if ses_started_status(edit owners:,result: SesStarted(tag: 1,handle: 4))!=1: return false
+	if ses_started_status(edit owners:,result: SesStarted(tag: 1,handle: 2))!=1: return false
+	if ses_started_status(edit owners:,result: SesStarted(tag: 1,handle: 3))!=1: return false
+	if ses_started_status(edit owners:,result: SesStarted(tag: 0,handle: 1))!=1: return false
+	if ses_started_status(edit owners:,result: SesStarted(tag: 2,handle: 1))!=1: return false
+	return ses_started_status(edit owners:,result: SesStarted(tag: 1,handle: 1))==0

@@ -488,3 +488,38 @@ one registry are serialized. A zero serial never authorizes a host call.
    until ses_engine_consumed confirms its serial and handle. The actor
    can then decide whether to Run with ses_resident_run_input. The
    actor serial must increase across rebuilds.
+
+## Started and Handle
+
+Import SesStarted and SesHandle from types.lsrk and the four operations
+from [shared/started.lsrk](shared/started.lsrk). A single directory owner
+lends an initially empty Arena[SesHandle]. Keep this arena until its
+last handle has been joined or released. Never reuse a slot in that arena.
+
+* Call ses_started_publish on successful start_chosen. A new session
+  supplies two nonzero references, one to its ordered thread list and
+  one to its inbox sender. An attached session supplies two zeros.
+  The result has tag 1 and a one-based handle for New, or tag 2 with
+  no handle for Attached. A zero tag rejected publication. The caller
+  retains both resources on rejection.
+* ses_started_status returns 0 for a live New, 2 for Attached and 1
+  for an invalid or consumed handle. Use it as the status for driver
+  operation 2 while keeping the directory in the completion resource.
+* ses_started_inbox borrows the inbox for a live New. Zero means absent.
+  Finish any such loan before consuming the handle.
+* ses_started_take transfers the thread list and sender and clears the
+  row. An invalid or repeated take returns two zeros. For a test run
+  join the ordered threads on operation 6 after successful close.
+  A failed close skips the join. Release the handle resources on that
+  path as well. Attachments never own the session's resources.
+
+## SavedSplice projection for hosting
+
+The host_edits provider defines SesHostLink and SesHostVisit in
+[lookup.lsrk](host_edits/lookup.lsrk). Import these from that provider.
+SesHostLink.inverse is zero for a forward edit and the one-based index
+of the edit it undid otherwise. Use ses_host_link to set the argument
+bit only for a forward edit. SesHostVisit.present distinguishes a
+missing splice from an ordinary forward splice with both fields zero.
+ses_host_argument returns the first matching page slot plus one, zero
+for a shadow and -1 to request another page.

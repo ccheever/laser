@@ -36,6 +36,7 @@
     "spill_handle.lsrk": "6a816dd75399d77eaf0c14f2b69625e8e52b2daaede5f1aaab5e2835fda25c77",
     "staged.lsrk": "6ad226ef94b83018602c919137815ebc020cfd1315ab3431559356cb589aa023",
     "start_counter.lsrk": "5d87b50f75c49b78299828c87b152355fd89d04d202cac01f7bc116210a1dfde",
+    "started.lsrk": "66e3b9c36a497fe0699673c70f92e7fd444ed34b9b9d4caee1246436b1cbd696",
     "starts.lsrk": "4f3f141e8439e485d582e0a6620a23363b3a0ea37508cf648d4561099e8856ce",
     "style_target.lsrk": "2a423f4a130f6c03ef39df4b0f2933b17de61d6942cb3ed38b86b029f7bc1aca",
     "target_name.lsrk": "d4288f48661608579efbe5bfc6663476bb5a1e9a26bd7b2f60fb982507e9fe87",
@@ -113,13 +114,13 @@
     "ses_probe_rank",
     "ses_probe_index_contract"
   ],
-  "passed": 48,
+  "passed": 50,
   "arms": [
     "native-o3",
     "native-asan-ubsan",
     "pilot"
   ],
-  "consumer": "3748909185f9bb986434106ba15201cf2cf492ecaede362681875517a30d6d6a",
+  "consumer": "49a759fc836cffeff0dee78f25af381948585781bb14684c2d42258b062f2c87",
   "native64": {
     "approved": 255,
     "residual": 48
@@ -128,5 +129,5 @@
     "approved": 255,
     "residual": 48
   },
-  "wasm": 48
+  "wasm": 50
 }
