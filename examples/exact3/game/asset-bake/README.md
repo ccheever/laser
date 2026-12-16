@@ -149,4 +149,11 @@ entries use `./check.sh internal` directly. The sample sizes, compiler
 windows and follow-up tests are recorded separately from the 88
 targeted mutations in the full check.
 
-Scaffolding includes 2354 lines under oracle/adapter and 5145 lines directly under oracle.
+Use `./check.sh capacity` for the three private workspace and error
+checks and their six negative controls. `./check.sh followup` also
+checks all 30 possible operator positions on the selected historical
+lines. The default check includes both. A deliberately changed
+program is expected to fail. A rejected or invalidated test entry
+cannot satisfy a negative control.
+
+Scaffolding includes 2354 lines under oracle/adapter and 5306 lines directly under oracle.

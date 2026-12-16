@@ -298,6 +298,36 @@
     "qualified": false,
     "packages": {}
   },
+  "capacity": {
+    "passed": 3,
+    "refused": 6,
+    "suite_sha256": "1cb069be3978106ae7cc2ae67568365c2eeb538e17c74ac038b15fe3fd49cb01",
+    "mutation_sha256": "0ced1e80fb2a56030da2fb6afd46f71182b1b434b3e0e9989a05294c73265eb8",
+    "commands": [
+      "./check.sh capacity"
+    ]
+  },
+  "followup": {
+    "columns": 30,
+    "batch_mismatches": 22,
+    "isolated": {
+      "outputs": {
+        "tests": 3,
+        "failed": 3,
+        "sha256": "20b59d2bc0972ee7bcca1dbcf16b430f079fda8b3e0b7e14a66b4ea9682675d0"
+      },
+      "sources": {
+        "tests": 4,
+        "failed": 3,
+        "sha256": "b9dcdbec9fbcfd523c929e7efaf2d9099511aa43fcfda8c96369c1f3121bbfff"
+      }
+    },
+    "suite_sha256": "a258529b321e849ecf731fc54e1429462317de2cf0dd26caca4b511b8cd6349d",
+    "note": "Separate from the historical kmutate results. See capacity for six column-specific checks.",
+    "commands": [
+      "./check.sh followup"
+    ]
+  },
   "kmutate": {
     "source": "oracle/mutations.tsv",
     "implementations": 65,
