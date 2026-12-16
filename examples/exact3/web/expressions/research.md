@@ -298,3 +298,53 @@ line 663. Name matches alone cannot rule out a different cause. The
 failed exits and output excerpts remain in evidence.json and
 oracle/failures. The default check remains red. The repository gate
 timed out at 60 seconds. Its four checks passed individually.
+
+## Shared plan and active walk at 3214567e
+
+The binding predicate now walks the lead's shared plan. Its roots must
+include every matching binding in a visible node, including a repeated
+property. Returning only the first binding from a lookup would skip
+reads. Ancestor traversal checks each enclosing arm against its baked
+ordinal. The K recovery walk also includes region subjects and keys,
+derive bodies, handler bodies and their authored argument expressions.
+An exact status text binding is excluded. K expands resource argument
+ranges, gate and each expressions and both matching page spans. The
+adapter receives gate and status flags and calls the K turn writers.
+The shared walk returns reached ids in slot mode. The active owner
+continues to choose the initial seeds for that separate consumer.
+
+The group join needs the walk, its private web_active_index helper and
+its plan declarations. Pulling in active's entire account runtime also
+required commands and event hooks, so the group join selects the exact
+helper declaration from active/auth.lsrk. The view queries come from
+shared/plan_view.lsrk. No view type or walker is redeclared. The old
+web_dataset_walk operates on a distinct, already expanded format and is
+still checked against the reference. It no longer implements either
+dataset walk in the adapter.
+
+Returning an imported row count directly in a K loop bound failed
+Lean cutpoint checks. Local bounds, a helper to expand resource spans
+and a separate scan of the six-word instructions passed. Both release
+targets reported 1,513 approvals and 665 residual checks in isolation,
+6,993 approvals and 3,645 residual checks with the joined peers.
+There are 2,656 standalone and 3,193 joined Wasm calls. All 1,237
+standalone tests passed on each arm. The joined test file ran 184 paint
+tests and lower's test_ce_order. The check requires every generated
+paint name and records the peer test separately.
+
+The reference harvest reproduced the 1,227 fixed vectors. One million
+cases per entry passed at 19 entries. This includes random plan root
+code, color property probes and the original gate rewrite differential.
+The plan generator concentrates on expression bytecode. Hand-built
+plans cover the other modes and invalid table and scratch boundaries.
+All 43 group exports and two provider calls failed their independent
+skip control. The field and program counters increment after checking
+JS or errors and every published CSS byte. The median 500-rewrite
+batch took 15.19 ms in K and 0.80 ms in Rust. Combined peak RSS was
+12,160 KiB on Linux. This timing measures retained rows, not plan walks.
+
+Three separate regression cases outside the passing set still fail
+on all arms. An action refresh needs the missing transaction context.
+Length of a literal still emits runtime JavaScript, so the computed
+slider width does not produce the two expected rules. Coverage remains
+partial for expr.rs, expr_print.rs and dataset.rs.
