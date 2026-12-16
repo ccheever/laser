@@ -1,4 +1,5 @@
 fn main() {
+    println!("cargo:rustc-check-cfg=cfg(ta_small_pages)");
     println!("cargo:rerun-if-env-changed=TA_ABI");
     let dir = std::env::var("TA_ABI").unwrap();
     println!("cargo:rustc-link-search=native={dir}");
