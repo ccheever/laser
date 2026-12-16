@@ -48,3 +48,11 @@ libtest result. It must invoke artifacts::refuse_empty_tests. The
 three inputs are blocking with 1 passed, blocking with 1 ignored,
 and nonblocking with 1 ignored. Replay cannot substitute a call to
 the scheduler or timing parser for the missing operation.
+
+### Lifetime of timing results
+
+Please provide a shared loan for the text and LoTiming IDs returned by
+parse, valid through all layout, dispatch and policy calls. The upstream
+Rust signatures return &Timing with owned Strings. A generated safe
+Rust owner for an arena would let us retain the typed records across
+calls. See repro/reading.lsrk and the lane blocker log.

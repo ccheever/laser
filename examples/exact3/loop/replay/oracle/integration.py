@@ -8,15 +8,18 @@ def run_cases(folder,work,target,args,**env):
                      env=dict(os.environ,CARGO_TARGET_DIR=str(work/(target+'-target')),**env))
     log=p.stdout
     label=env.get('REPLAY_DISABLE','contract' if 'lo_replay_boundary_contract' in args else '')
+    if 'REPLAY_POISON' in env: label='poison-'+env['REPLAY_POISON']
     path=work/(target+label+'.log')
     path.write_text(log)
     passed=re.findall(r'^test (\S+)(?: - should panic)? \.\.\. ok$',log,re.M)
-    failed=re.findall(r'^test (\S+) \.\.\. FAILED$',log,re.M)
+    failed=re.findall(r'^test (\S+)(?: - should panic)? \.\.\. FAILED$',log,re.M)
     summary=re.search(r'test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed',log)
     if not summary or not passed and not failed:
         print(log[-3000:])
         raise RuntimeError(path)
-    return dict(command=' '.join(args),exit=p.returncode,passed=int(summary[1]),failures=failed),log
+    assert (int(summary[1]),int(summary[2]))==(len(passed),len(failed))
+    assert bool(p.returncode)==bool(failed)
+    return dict(command=' '.join(args),exit=p.returncode,passed=int(summary[1]),failures=sorted(failed)),log
 
 
 def compare(folder,work,stage,cargo,cases,stock):
@@ -48,13 +51,17 @@ def controls(folder,work,names,binary,adapted):
           'lookup':'replay_timing_index_bounds_work',
           'parse':'replay_timing_index_bounds_work',
           'paths':'a_linux_assignment_needs_its_own_timing',
-          'step':'timing_paths_replay_names_the_relocated_input_on_parse_errors','layout':model,'jobs':model,'project_rows':model,'durations':'replay_holds_early_rows_to_the_target_pool','overrun':contract,'ceiling':model,'report':model,
+          'step':'timing_paths_replay_names_the_relocated_input_on_parse_errors','layout':'replay_holds_early_rows_to_the_target_pool','jobs':model,'project_rows':model,'durations':'replay_holds_early_rows_to_the_target_pool','overrun':contract,'ceiling':model,'report':model,
           'priority':contract,'decode':contract,'targets':contract,'early_target':contract,
-          'directory':contract}
+          'directory':contract,'compact':'replay_timing_index_bounds_work','assign':model,
+          'diagnostic':'a_candidate_cannot_edit_a_measured_line',
+          'writer_error':'replay_counts_only_real_shared_writers'}
     assert set(names)==set(keys)
     for name in names:
         case=keys[name]
         row,log=run_cases(folder,work,'adapter',cargo+[case],REPLAY_DISABLE=name)
         assert row['exit'] and row['failures'] and 'disabled replay binding '+name in log,log[-1500:]
+        row,log=run_cases(folder,work,'adapter',cargo+[case],REPLAY_POISON=name)
+        assert row['exit'] and row['failures'] and 'poisoned replay binding '+name in log,(name,log[-1500:])
         denied[name]=case
-    return dict(claimed=False,reason='no real dependent at the pin',adapter=adapted,contract=test['passed'],disabled=denied)
+    return dict(claimed=False,reason='no real dependent at the pin',adapter=adapted,contract=test['passed'],disabled=denied,poisoned=sorted(denied))

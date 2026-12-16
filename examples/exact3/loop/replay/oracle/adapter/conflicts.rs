@@ -2,7 +2,7 @@ pub(crate) fn appended(previous:&str,text:&str,file:&str)->Vec<String>{
     let mut suffix=[0;2];
     let line=super::abi::lo_replay_prefix(previous.as_bytes(),text.as_bytes(),&mut suffix).unwrap();
     if line!=0{
-        return vec![format!("restore base timing line {line}; retain every existing line as a prefix")];
+        return vec![diagnostic(6,"","",line,0,0)];
     }
     collect_conflicts(previous,"","",text,file,false)
 }

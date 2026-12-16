@@ -2,7 +2,7 @@
 import shutil,re,json
 from pathlib import Path
 
-def compare(c):
+def compare(c, rounds=1_000_000):
     folder=c.work/'examples'
     shutil.rmtree(folder/'loop')
     shutil.copytree(c.tree/'loop',folder/'loop',copy_function=shutil.copy)
@@ -11,7 +11,7 @@ def compare(c):
     with src.with_suffix('.rs').open('a') as f:
         f.write('\nmod abi;\n')
     with (src/'timings.rs').open('a') as f:
-        f.write('\n'+Path('oracle/generated.rs').read_text())
+        f.write('\n'+Path('oracle/generated.rs').read_text().replace('round<1_000_000u32',f'round<{rounds}u32'))
     build=folder/'loop/build.rs'
     build.write_text(build.read_text().replace('fn main() {',f'''fn main() {{
         println!(r"cargo:rustc-link-search=native={c.stage}");
@@ -20,8 +20,8 @@ def compare(c):
     log=c.run(args,cwd=folder)
     (c.work/'generated.log').write_text(log)
     m=re.search(r'REPLAY_GENERATED (\d+) (\[.+\])',log)
-    assert m and int(m[1])>=1000000 and '1 passed; 0 failed' in log
-    return dict(command=' '.join(args),per_entry=int(m[1]),entries=['decode','parse','paths','conflicts','prefix','provisional'],
+    assert m and int(m[1])==rounds and '1 passed; 0 failed' in log
+    return dict(command=' '.join(args),per_entry=int(m[1]),entries=['decode','parse','paths','conflicts','prefix','provisional','compact','assign'],
                 totals=dict(zip(['decoded','parsed','conflicts','prefix_errors','written','invalid_utf8'],json.loads(m[2]))))
 
 if __name__=='__main__':

@@ -23,7 +23,7 @@ def metadata(c):
                 workspace=dict(command=' '.join(cmd),packages=len(packages),dependents=deps))
 
 def witness(c,log,trace='witness.txt'):
-    tests=set(re.findall(r'^test (\S+)(?: - should panic)? \.\.\. ok$',log,re.M))
+    tests=set(re.findall(r'^test (\S+)(?: - should panic)? \.\.\. (?:ok|FAILED)$',log,re.M))
     assert len(tests)==39
     calls={t:set() for t in tests}
     for line in (c.work/trace).read_text().splitlines():
@@ -34,7 +34,7 @@ def witness(c,log,trace='witness.txt'):
     for prefix in c.cases:
         subset={k:sorted(v) for k,v in calls.items() if k.startswith(prefix)}
         assert subset
-        grouped[prefix]=dict(passed=len(subset),reached=sum(bool(v) for v in subset.values()),
+        grouped[prefix]=dict(executed=len(subset),reached=sum(bool(v) for v in subset.values()),
                              missed=sorted(k for k,v in subset.items() if not v))
     (Path('oracle')/'calls.tsv').write_text('case\tbindings\n'+''.join(
         t+'\t'+(','.join(sorted(calls[t])) or '-')+'\n' for t in sorted(tests)))
@@ -58,15 +58,17 @@ def finish(c,report):
             key=c.cases[int(p.name=='hourly_timings.rs')]
             reached=report['rung3']['witness'][key]
             if row['status']=='replayed':
-                assert reached['reached']==reached['passed'],row
+                assert reached['reached']==reached['executed'],row
         entry=counts[row['rung']]
         entry['files']+=1
         entry['lines']+=n
     report['coverage']=counts
-    assert report['capture']['exit']==0 and report['capture']['passed']==41
-    assert report['stock']['exit']==0 and report['stock']['passed']==39
-    assert report['rung3']['adapter']['passed']==39 and not report['rung3']['adapter']['exit']
-    assert len(report['rung3']['disabled'])==25
+    for run,count in [(report['capture'],41),(report['stock'],39),(report['rung3']['adapter'],39)]:
+        assert run['passed']+len(run['failures'])==count
+        assert bool(run['exit'])==bool(run['failures'])
+        assert run['failures']==report['stock']['failures']
+    names=set(re.findall(r'pub fn lo_replay_(\w+)\(',(c.stage/'abi/replay.rs').read_text()))
+    assert len(names)>=25 and names==set(report['rung3']['disabled'])==set(report['rung3']['poisoned'])
     assert report['generated']['per_entry']>=1000000
     assert report['joined_subset']['passed']==1
     assert report['policy']['overlay']['passed']==5

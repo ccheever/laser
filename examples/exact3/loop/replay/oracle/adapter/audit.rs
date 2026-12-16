@@ -1,4 +1,4 @@
-fn first_ids<'a>(ids:impl Iterator<Item=(&'a str,Option<&'a str>)>)->Vec<u32>{
+fn identities<'a>(ids:impl Iterator<Item=(&'a str,Option<&'a str>)>)->(Vec<u8>,Vec<u64>){
     let mut text=Vec::new();
     let mut rows=Vec::new();
     for (command,prepare) in ids{
@@ -11,6 +11,11 @@ fn first_ids<'a>(ids:impl Iterator<Item=(&'a str,Option<&'a str>)>)->Vec<u32>{
         }
         rows.extend([0;3]);
     }
+    (text,rows)
+}
+
+fn first_ids<'a>(ids:impl Iterator<Item=(&'a str,Option<&'a str>)>)->Vec<u32>{
+    let (text,rows)=identities(ids);
     let mut indices=vec![0;rows.len()/5];
     let mut slots=vec![0;indices.len()*3];
     assert!(super::abi::lo_replay_first(&text,&rows,&mut slots,&mut indices).unwrap());
@@ -35,4 +40,21 @@ fn audit_hosts()->[crate::units::Platform;2]{
         1=>crate::units::Platform::Macos,
         _=>unreachable!(),
     })
+}
+
+fn diagnostic(code:u32,file:&str,other:&str,line:u32,column:u32,bits:u64)->String {
+    let mut bytes=vec![0;file.len()+other.len()+512];
+    let n=super::abi::lo_replay_diagnostic(code,file.as_bytes(),other.as_bytes(),line,column,bits,
+        usize::BITS<64,&mut bytes).unwrap();
+    assert_ne!(n,0);
+    bytes.truncate(n as usize);
+    String::from_utf8(bytes).unwrap()
+}
+
+fn writer_error(section:&str,writers:usize,limit:usize)->Option<String>{
+    let mut dst=vec![0;320+2*section.len()];
+    let n=super::abi::lo_replay_writer_error(section.as_bytes(),writers as u64,limit as u64,&mut dst).unwrap();
+    assert_ne!(n,u32::MAX);
+    dst.truncate(n as usize);
+    (n!=0).then(||String::from_utf8(dst).unwrap())
 }

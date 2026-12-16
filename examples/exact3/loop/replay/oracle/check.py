@@ -58,6 +58,7 @@ def harvest():
     else:
         assert vectors.read_text()==data, 'oracle changed'
     return dict(command=' '.join(args), exit=p.returncode, vectors=len(rows),
+                failures=sorted(re.findall(r'^test (\S+)(?: - should panic)? \.\.\. FAILED$',p.stdout,re.M)),
                 passed=int(re.search(r'test result: \w+\. (\d+) passed',p.stdout)[1]))
 
 
@@ -107,7 +108,7 @@ if __name__=='__main__':
         build()
         bench.measure(stage,tree,run)
         sys.exit()
-    import evidence,generated,examples,cache,join,integration,policy,regressions
+    import evidence,generated,examples,changes,join,integration,policy
     c=sys.modules[__name__]
     result=evidence.metadata(c)
     try:
@@ -115,8 +116,9 @@ if __name__=='__main__':
         result['joined_subset']=join.compare(c)
         result['rung2']=test()
         result['rung2']['supplemental']=test(supplemental=True)
-        result['rung2']['mutations']=cache.named(c)
-        result['rung2']['sweep']=regressions.check(c)
+        r=result['rung2']
+        r['mutations'],r['sweep']=changes.prior(c)
+        r['additional']=changes.verify(c)
         result['capture']=harvest()
         result['capture']['examples']=examples.harvest(c)
         result['generated']=generated.compare(c)

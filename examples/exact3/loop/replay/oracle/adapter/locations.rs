@@ -36,12 +36,12 @@
                     match root.join(path).symlink_metadata(){
                         Ok(m)=>reply[1]=m.is_file() as u64,
                         Err(e) if matches!(e.kind(),ErrorKind::NotFound|ErrorKind::NotADirectory)=>{},
-                        Err(e)=>value=Err(format!("{path}: {e}")),
+                        Err(e)=>value=Err(diagnostic(5,path,&e.to_string(),0,0,0)),
                     }
                 }
                 (20,3)=>{
                     let path=std::str::from_utf8(&input[start..end]).unwrap();
-                    value=std::fs::read_to_string(root.join(path)).map_err(|e| format!("{path}: {e}"));
+                    value=std::fs::read_to_string(root.join(path)).map_err(|e| diagnostic(5,path,&e.to_string(),0,0,0));
                 }
                 (20,4|5)=>{
                     let args:Vec<_>=std::str::from_utf8(&bytes[start..end]).unwrap().split('\0').collect();
@@ -66,8 +66,8 @@
         match state[16]{
             0|1=>Ok((a,value?)),
             2=>Ok((b,value?)),
-            3=>Err(format!("keep exactly one of {a} and {b}; neither exists")),
-            4=>Err(format!("keep exactly one of {a} and {b}; both exist")),
+            3=>Err(diagnostic(3,a,b,0,0,0)),
+            4=>Err(diagnostic(4,a,b,0,0,0)),
             5=>Err(value.unwrap_err()),
             _=>unreachable!(),
         }

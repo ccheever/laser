@@ -1,0 +1,138 @@
+from "types.lsrk" import LoTiming, LoRefusal
+
+// Slots reference the raw input rows, possibly out of order. Stage the
+// effective readings before overwriting any raw row. Field IDs refer
+// to pairs of source spans. None and a zero-length span stay distinct.
+@export_abi
+pub fn lo_replay_compact(text: Slice[u8], edit rows: Slice[u64], edit slots: Slice[u64]) -> bool:
+	facets fuel
+	let n=slots.len/3
+	if slots.len%3!=0 or rows.len%5!=0 or n>rows.len/5: return false
+	var selected: Arena[LoTiming]=arena_new(0)
+	var spans: Arena[u64]=arena_new(0)
+	for i in 0..<n:
+		let id=slots[i*3]
+		if id>=as_u64(rows.len/5): return false
+		let at=as_u32(id)*5
+		let command=rows[at]
+		let prep=rows[at+1]
+		if not lo_replay_fits(span: command,capacity: text.len): return false
+		if prep!=LO_REPLAY_ABSENT and not lo_replay_fits(span: prep,capacity: text.len): return false
+		if rows[at+4]>1: return false
+		if not spans.push(command): return false
+		if not spans.push(prep): return false
+		let item=LoTiming(command: 2*i,build_prepare: 2*i+1,seconds: rows[at+2],build_seconds: rows[at+3],evidence: as_u32(rows[at+4]))
+		if not selected.push(item): return false
+	for i in 0..<n:
+		let item=selected.at(i)
+		rows[i*5]=spans.at(item.command)
+		rows[i*5+1]=spans.at(item.build_prepare)
+		rows[i*5+2]=item.seconds
+		rows[i*5+3]=item.build_seconds
+		rows[i*5+4]=as_u64(item.evidence)
+		slots[i*3]=as_u64(i)
+		slots[i*3+1]=LO_REPLAY_ABSENT
+		slots[i*3+2]=LO_REPLAY_ABSENT
+		slots[i*3+1+item.evidence]=as_u64(i)
+	return true
+
+// Both hosts share the missing-identity set. Output a reading ID for
+// every row, then ordered source IDs requiring an append. The lookup
+// index is the sealed result of compact. Scratch has three words per key.
+@export_abi
+pub fn lo_replay_assign(text: Slice[u8], rows, slots: Slice[u64], keys: Slice[u8], ids: Slice[u64], edit scratch: Slice[u64], edit readings: Slice[u32], edit missing: Slice[u32]) -> u32:
+	facets fuel
+	let n=ids.len/5
+	if missing.len<n or not lo_replay_first(text: keys,rows: ids,edit slots: scratch,edit first: readings): return LO_REPLAY_NONE
+	var absent: Arena[LoRefusal]=arena_new(0)
+	for i in 0..<n:
+		let name=ids[i*5]
+		let command=keys.tail(as_u32(name>>32)).take(as_u32(name))
+		var prep=ids[i*5+1]
+		let present=prep!=LO_REPLAY_ABSENT
+		if not present: prep=0
+		let prepare=keys.tail(as_u32(prep>>32)).take(as_u32(prep))
+		let id=lo_replay_lookup(text:,rows:,slots:,command:,prepare:,present:)
+		if id==LO_REPLAY_NONE and readings[i]==i:
+			if not absent.push(LoRefusal(file: i,reason: 1,append: i)): return LO_REPLAY_NONE
+		readings[i]=id
+	for i in 0..<absent.len: missing[i]=absent.at(i).append
+	return absent.len
+
+// The bound is tested before subtracting, including when the count
+// and bound straddle the signed range.
+@export_abi
+pub fn lo_replay_writer_error(section: Slice[u8], writers, limit: u64, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if writers<=limit: return 0
+	let size=lo_replay_report(section:,cold: false,code: 4,value: writers,limit:,growth: writers-limit,edit dst:)
+	if size==0: return LO_REPLAY_NONE
+	return size
+
+fn lo_replay_json_label(code: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	requires dst.len>=128
+	if code==16: return lo_replay_append(edit dst:,at: 0,src: b"EOF while parsing a list")
+	if code==17: return lo_replay_append(edit dst:,at: 0,src: b"EOF while parsing an object")
+	if code==18: return lo_replay_append(edit dst:,at: 0,src: b"EOF while parsing a string")
+	if code==19: return lo_replay_append(edit dst:,at: 0,src: b"EOF while parsing a value")
+	if code==20: return lo_replay_append(edit dst:,at: 0,src: b"expected `:`")
+	if code==21: return lo_replay_append(edit dst:,at: 0,src: b"expected `,` or `]`")
+	if code==22: return lo_replay_append(edit dst:,at: 0,src: b"expected `,` or `}`")
+	if code==23: return lo_replay_append(edit dst:,at: 0,src: b"expected ident")
+	if code==24: return lo_replay_append(edit dst:,at: 0,src: b"expected value")
+	if code==25: return lo_replay_append(edit dst:,at: 0,src: b"invalid escape")
+	if code==26: return lo_replay_append(edit dst:,at: 0,src: b"invalid number")
+	if code==27: return lo_replay_append(edit dst:,at: 0,src: b"number out of range")
+	if code==28: return lo_replay_append(edit dst:,at: 0,src: b"invalid unicode code point")
+	if code==29: return lo_replay_append(edit dst:,at: 0,src: b"control character (\\u0000-\\u001F) found while parsing a string")
+	if code==30: return lo_replay_append(edit dst:,at: 0,src: b"key must be a string")
+	if code==31: return lo_replay_append(edit dst:,at: 0,src: b"lone leading surrogate in hex escape")
+	if code==32: return lo_replay_append(edit dst:,at: 0,src: b"trailing comma")
+	if code==33: return lo_replay_append(edit dst:,at: 0,src: b"trailing characters")
+	if code==34: return lo_replay_append(edit dst:,at: 0,src: b"unexpected end of hex escape")
+	if code==35: return lo_replay_append(edit dst:,at: 0,src: b"recursion limit exceeded")
+	return lo_replay_append(edit dst:,at: 0,src: b"invalid timing record")
+
+// 3 and 4 describe an unresolvable pair of paths, 5 a host error,
+// 6 an edited prefix. Higher tags are parser refusals.
+@export_abi
+pub fn lo_replay_diagnostic(code: u32, file, other: Slice[u8], line, column: u32, value: u64, narrow: bool, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if as_u64(dst.len)<as_u64(file.len)+as_u64(other.len)+512: return 0
+	var n: u32=0
+	if code==3 or code==4:
+		n=lo_replay_append(edit dst:,at: 0,src: b"keep exactly one of ")
+		n=lo_replay_append(edit dst:,at: n,src: file)
+		n=lo_replay_append(edit dst:,at: n,src: b" and ")
+		n=lo_replay_append(edit dst:,at: n,src: other)
+		if code==3: return lo_replay_append(edit dst:,at: n,src: b"; neither exists")
+		return lo_replay_append(edit dst:,at: n,src: b"; both exist")
+	if code==6:
+		n=lo_replay_append(edit dst:,at: 0,src: b"restore base timing line ")
+		n=lo_replay_decimal(edit dst:,at: n,value: as_u64(line),min_digits: 1)
+		return lo_replay_append(edit dst:,at: n,src: b"; retain every existing line as a prefix")
+	n=lo_replay_append(edit dst:,at: 0,src: file)
+	if code==5:
+		n=lo_replay_append(edit dst:,at: n,src: b": ")
+		return lo_replay_append(edit dst:,at: n,src: other)
+	dst[n]=58
+	n=lo_replay_decimal(edit dst:,at: n+1,value: as_u64(line),min_digits: 1)
+	n=lo_replay_append(edit dst:,at: n,src: b": ")
+	if code==50 or code==51:
+		n=lo_replay_append(edit dst:,at: n,src: b"record finite ")
+		if code==51: n=lo_replay_append(edit dst:,at: n,src: b"build_")
+		n=lo_replay_append(edit dst:,at: n,src: b"seconds from 0 through 86400 seconds, got ")
+		let written=base_display(bits: value,single: false,json: false,edit dst: dst.tail_mut(n))
+		if written<0: return 0
+		return n+as_u32(written)
+	if code==52:
+		n=lo_replay_append(edit dst:,at: n,src: b"phase totals exceed ")
+		if narrow:
+			n=lo_replay_append(edit dst:,at: n,src: b"2147483648")
+		else:
+			n=lo_replay_append(edit dst:,at: n,src: b"4503599627370496")
+		return lo_replay_append(edit dst:,at: n,src: b" seconds and cannot be used for replay growth; check the timing values")
+	let size=lo_replay_json_label(code:,edit dst: dst.tail_mut(n))
+	n=lo_replay_append(edit dst:,at: n+size,src: b" at line 1 column ")
+	return lo_replay_decimal(edit dst:,at: n,value: as_u64(column),min_digits: 1)

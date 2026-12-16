@@ -75,14 +75,16 @@ def apply(src,replace):
     replace(timings,'        } else {\n            first.insert(id, command);','    failures\n}', '        }\n    }')
     replace(timings,'    let audit = changed.iter().any(', '    let bounds = ceilings.and_then(',
             (base/'resolve_audit.rs').read_text())
-    replace(timings,'        let timing = Timing {', '        refusals.push(Refusal {',
-            '        let line=provisional(command,build_prepare,unit);')
+    replace(timings,'    let mut missing = BTreeSet::new();','    let Some((file, [full_limit,',
+            (base/'assign.rs').read_text())
+    replace(timings,'    // Each host', '        let (early, [full, measured])',
+            '''    let mut rows=[Vec::new(),Vec::new()];
+    for ((host,_),id) in scheduled.iter().zip(readings) {
+        rows[*host].push(&timings.readings[id as usize]);
+    }
+    for ((host,commands),rows) in hosts.iter().zip(&rows) {''')
+    replace(timings,'        let writer_overrun =','        refusals.extend(',
+            '        let writer_overrun=writer_error(writer_section,writers,writer_limit);')
     t=timings.read_text().replace('if edited(RECORD_PATHS) {','if answer[3]!=0 {')
-    t=t.replace('let mut missing = BTreeSet::new();','').replace('if !missing.insert(id) {','if first[position] as usize!=position {')
-    t=t.replace('for (host, scheduled) in scheduled {','''let first=first_ids(scheduled.clone().map(|(_,c)|identity(c.command.as_str(),unit_for(units,c))));
-    for (position,(host, scheduled)) in scheduled.enumerate() {''')
-    t=t.replace('line: serde_json::to_string(&timing).expect("serialize provisional timing"),','line,')
     t=t.replace('= HOSTS','= audit_hosts()').replace('use std::collections::{BTreeMap, BTreeSet};','')
     timings.write_text(t+'\n'+(base/'audit.rs').read_text())
-    replace(timings,'            format!("[{writer_section}]', '        });\n        refusals.extend(',
-       '            super::replay::reason(writer_section,false,4,writers as u64,writer_limit as u64,growth as u64)')

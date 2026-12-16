@@ -31,6 +31,21 @@ def install(folder, stage):
         panic!("disabled replay binding {name}");
     }}
 '''+abi[i:]
+        # Force a valid ABI return after K has run. A second calculation
+        # that throws away the return will leave this negative test green.
+        j=abi.index('    Ok(out_ret)',i)
+        poison=dict(conflicts='0',prefix='0',step='0',diagnostic='0',
+                    provisional='0',report='0',writer_error='0',paths='0',
+                    lookup='u32::MAX',identity='3',host='2',ceiling='4',
+                    layout='0',assign='u32::MAX',parse='50').get(name)
+        if poison is None:
+            poison='!out_ret' if 'Result<bool,' in abi[abi.rindex('pub fn',0,i):i] else 'out_ret ^ 1'
+        abi=abi[:j]+f'''
+    if std::env::var("REPLAY_POISON").as_deref()==Ok("{name}") {{
+        eprintln!("poisoned replay binding {name}");
+        out_ret={poison};
+    }}
+'''+abi[j:]
     (src/'abi.rs').write_text(abi)
     with src.with_suffix('.rs').open('a') as f:
         f.write('\nmod abi;\n')

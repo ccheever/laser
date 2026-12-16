@@ -69,6 +69,35 @@ fn lo_replay_generated() {
         let code=lo_replay_parse(s.as_bytes(),false,&mut bytes,&mut rows,&mut slots,&mut progress).unwrap();
         assert_eq!(code==0,parsed.is_ok(),"parse {round} {s:?} returned {code}");
         assert_eq!(progress[0],count,"count {round} {s:?}");
+        // Compact only an index the parser has published. On refusal, the
+        // empty index is used for a second, independent missing-key check.
+        let k=if code==0 {progress[1] as usize} else {0};
+        let len=if code==0 {count as usize} else {0};
+        assert!(lo_replay_compact(&bytes,&mut rows[..len*5],&mut slots[..k*3]).unwrap(),"{s:?}");
+        let q=format!("missing-{round}");
+        let mut pool=q.clone().into_bytes();
+        let mut input=vec![q.len() as u64,u64::MAX,0,0,0].repeat(2);
+        if let Ok(index)=&parsed{
+            for v in index.values(){
+                let mut add=|x:&str|{
+                    let start=pool.len() as u64;
+                    pool.extend(x.as_bytes());
+                    start<<32|x.len() as u64
+                };
+                input.extend([add(&v.command),v.build_prepare.as_deref().map_or(u64::MAX,add),0,0,0]);
+            }
+        }
+        let mut found=[0;10];
+        let mut missing=[9;10];
+        let absent=lo_replay_assign(&bytes,&rows[..5*k],&slots[..3*k],&pool,&input,&mut [0;30],
+            &mut found,&mut missing).unwrap();
+        assert_eq!((absent,missing[0],found[0],found[1]),(1,0,u32::MAX,u32::MAX),"{s:?}");
+        for j in 0..k {assert_eq!(found[j+2],j as u32,"{s:?}");}
+        if code==50 || code==51{
+            let bits=rows[(count as usize-1)*5+2+(code-50) as usize];
+            let n=lo_replay_diagnostic(code,FILE.as_bytes(),b"",count,progress[3],bits,false,&mut emitted).unwrap();
+            assert_eq!(&emitted[..n as usize],parsed.as_ref().err().unwrap().as_bytes(),"{s:?}");
+        }
         if let Ok(values)=parsed{
             assert_eq!(progress[1] as usize,values.values().count());
             for v in values.values() {

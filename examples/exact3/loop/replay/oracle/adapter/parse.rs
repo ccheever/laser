@@ -16,46 +16,17 @@
         let [lines,keys,length,column]=progress;
         for _ in 0..lines {count();}
         if status!=0 {
-            let n=lines as usize;
-            let message = match status {
-                50|51=>{
-                    let phase=["seconds","build_seconds"][(status-50) as usize];
-                    let seconds=f64::from_bits(rows[(n-1)*5+2+(status-50) as usize]);
-                    format!("record finite {phase} from 0 through {MAX_PHASE_SECONDS} seconds, got {seconds}")
-                }
-                52=>format!("phase totals exceed {MAX_RECORD_SECONDS} seconds and cannot be used for replay growth; check the timing values"),
-                _=>{
-                    let label=match status {
-                        16=>"EOF while parsing a list",
-                        17=>"EOF while parsing an object",
-                        18=>"EOF while parsing a string",
-                        19=>"EOF while parsing a value",
-                        20=>"expected `:`",
-                        21=>"expected `,` or `]`",
-                        22=>"expected `,` or `}`",
-                        23=>"expected ident",
-                        24=>"expected value",
-                        25=>"invalid escape",
-                        26=>"invalid number",
-                        27=>"number out of range",
-                        28=>"invalid unicode code point",
-                        29=>"control character (\\u0000-\\u001F) found while parsing a string",
-                        30=>"key must be a string",
-                        31=>"lone leading surrogate in hex escape",
-                        32=>"trailing comma",
-                        33=>"trailing characters",
-                        34=>"unexpected end of hex escape",
-                        35=>"recursion limit exceeded",
-                        _=>"invalid timing record",
-                    };
-                    format!("{label} at line 1 column {column}")
-                }
+            let bits=match status{
+                50|51=>rows[(lines as usize-1)*5+2+(status-50) as usize],
+                _=>0,
             };
-            return Err(format!("{file}:{n}: {message}"));
+            return Err(diagnostic(status,file,"",lines,column,bits));
         }
         bytes.truncate(length as usize);
         rows.truncate(lines as usize*5);
         slots.truncate(keys as usize*3);
+        assert!(super::abi::lo_replay_compact(&bytes,&mut rows,&mut slots).unwrap());
+        rows.truncate(keys as usize*5);
         let string=|w:u64|{
             let start=(w>>32) as usize;
             String::from_utf8(bytes[start..start+(w as u32 as usize)].to_vec()).unwrap()
@@ -78,6 +49,6 @@
 
     #[cfg(test)]
     pub(super) fn values(&self)->impl Iterator<Item=&Timing>{
-        self.slots.chunks_exact(3).map(|slot|&self.readings[slot[0] as usize])
+        self.readings.iter()
     }
 }

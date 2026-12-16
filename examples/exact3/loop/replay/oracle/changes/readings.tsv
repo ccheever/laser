@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+readings.lsrk	10	1	slots.len%3!=0 or rows.len%5!=0 or n>rows.len/5	false	refused	2	if slots.len%3!=0 or rows.len%5!=0 or n>rows.len/5: return false
+readings.lsrk	21	1	rows[at+4]>1	false	refused	1	if rows[at+4]>1: return false
+readings.lsrk	78	1	code==19	true	refused	1	if code==19: return lo_replay_append(edit dst:,at: 0,src: b"EOF while parsing a value")
+readings.lsrk	81	1	==	!=	refused	1	if code==22: return lo_replay_append(edit dst:,at: 0,src: b"expected `,` or `}`")
+readings.lsrk	83	1	code==24	true	refused	2	if code==24: return lo_replay_append(edit dst:,at: 0,src: b"expected value")
+readings.lsrk	90	1	code==31	false	refused	1	if code==31: return lo_replay_append(edit dst:,at: 0,src: b"lone leading surrogate in hex escape")
+readings.lsrk	93	1	code==34	true	refused	1	if code==34: return lo_replay_append(edit dst:,at: 0,src: b"unexpected end of hex escape")
+readings.lsrk	102	1	<	<=	refused	1	if as_u64(dst.len)<as_u64(file.len)+as_u64(other.len)+512: return 0

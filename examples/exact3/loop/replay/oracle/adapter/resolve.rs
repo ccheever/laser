@@ -7,8 +7,8 @@
             0 => Ok(None),
             1 => Ok(Some((a, old.unwrap()))),
             2 => Ok(Some((b, new.unwrap()))),
-            3 => Err(format!("keep exactly one of {a} and {b}; neither exists")),
-            4 => Err(format!("keep exactly one of {a} and {b}; both exist")),
+            3=>Err(diagnostic(3,a,b,0,0,0)),
+            4=>Err(diagnostic(4,a,b,0,0,0)),
             _ => unreachable!(),
         }
     }

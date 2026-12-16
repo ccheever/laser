@@ -17,8 +17,7 @@
             1=>Some((a,values[0].unwrap())),
             2=>Some((b,values[1].unwrap())),
             code=>{
-                let problem=match code{3=>"neither exists",4=>"both exist",_=>unreachable!()};
-                let reason=format!("keep exactly one of {a} and {b}; {problem}");
+                let reason=diagnostic(code,a,b,0,0,0);
                 refusals.push(Refusal{file:a,reason,append:None});
                 None
             }
