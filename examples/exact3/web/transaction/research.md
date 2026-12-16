@@ -1,6 +1,6 @@
 # Transaction port findings
 
-The [ownership pass](#ownership-pass-on-335a4d45) supersedes the earlier implementation inventory. Prior observations retain their original measurements.
+The [audit pass](#audit-pass-on-3214567e) supersedes the earlier implementation inventory. Prior observations retain their original measurements.
 
 The first slice compares offsets and exact refusal categories on the original private Rust bodies. Snapshot 006 supplies base_find and base_validate. All strings cross as validated bytes. A word packs two u32 offsets with zero high word reserved for absence and failures. The wrapped navigation shape follows from the first selected byte. None of the five scans needs a heap allocation. Time eight alternating pairs of 2,000 calls on one hundred adjacent scripts, measuring the whole call including validation and FFI. Keep raw samples and make no shipping performance claim.
 
@@ -424,8 +424,8 @@ would make that diagnosis faster.
 
 ### Final section and integrated measurements
 
-[observed] The transaction source assembled for the [section samples](baseline.txt),
-[publication samples](publication.txt) and correctness run had the same
+[observed] The transaction source assembled for the [section samples](baseline-before-files.txt),
+[publication samples](publication-before-files.txt) and correctness run had the same
 SHA-256 digest. The eight-pair method and bootstrap above are unchanged.
 The previous comparison remains available to show run-to-run variability.
 Both measurements use the shipping Rust publication path as control.
@@ -461,7 +461,7 @@ build separately and repeat all affected comparisons after optimization.
 
 ### Final integration outcome
 
-[observed] The [full run](evidence.json) and the [pre-change control](oracle/before-ownership.json)
+[observed] The [full run](oracle/before-files.json) and the [pre-change control](oracle/before-ownership.json)
 have the same totals, failing names and panic locations. All 23 focused
 library cases, both adoption cases and all seven exact-web-bake cases
 passed. The default command exited 1. Both failing Cargo commands
@@ -490,3 +490,45 @@ Wasm verification.
 [decision] Keep the two completed files and four partial files at
 rung 2, and the two replayed test files at rung 1. No new row meets
 the complete ownership requirement. No rung 3 or shipping claim.
+
+## Audit pass on 3214567e
+
+[observed] The [response](AUDIT-RESPONSE.md) records the failing probes
+and the improved gate. The section tests use the original private Rust
+functions. The adapted build retains host providers, so its timing
+measures the change to the whole publication when those providers are
+still Rust. No outside review was convened in this lane. The lane brief
+excludes reviewers. The supplied independent report predates this pass.
+
+### Ownership and ergonomics
+
+[observed] The document lookup, boot module and final replacement in
+region_tx now use the lead's shared file map. The lazy writer loads the
+map once, gathers the requested source bodies, computes the ordered batch
+and publishes HTML and optional JS through the same index. No borrowed
+body survives a pool edit. A failed batch never publishes its draft.
+A one-byte arena exposed a missed insertion failure in the mutation
+tests. tx_opt now calls K on every apply_write, including when the Rust
+caller already holds a static copy. It interns the result in one of eight
+slots for the original static lifetime. Rust still supplies the plan,
+settlement and provider objects listed in [coverage](coverage.csv).
+
+[observed] The region comparison executes four operations on each of
+250,000 cases. Of one million lazy publication maps, only 405 changed.
+Eighty-two inserted JS and 84 replaced it. Many generated maps exercise
+missing entries or refusal. Counts alone overstate coverage of successful
+publication. The unchanged adoption cases exercise the real map and
+the return path. Direct comparison of the emitted files is essential
+because a test can pass with a skipped entry. The wake comparison checks
+both the final page and the exact generated module, URL and SRI.
+
+[inferred] Rebuilding a sorted index for every read and flattening after
+each publish can dominate the writer itself. The Rust reference keeps
+one map live. The next integrated profile should separate flat conversion,
+arena construction, digest work and output copies. Keeping the map alive
+inside a K root that also owns the providers would remove those round
+trips. A generation-checked retained owner would be another option.
+Sub-RFCs A and B above still apply. The three borrowed provider examples
+and the retained arena still fail at the same export boundaries on this
+pin. Local nested row arrays cannot outlive the call. No new syntax is
+needed for the one-call batch.
