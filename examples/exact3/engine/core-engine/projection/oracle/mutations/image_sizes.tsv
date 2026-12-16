@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+image_sizes.lsrk	16	1	start>pool.len or n>pool.len-start	false	refused	5	if start>pool.len or n>pool.len-start: return false
+image_sizes.lsrk	16	1	false	true	refused	4	if start>pool.len or n>pool.len-start: return false
+image_sizes.lsrk	30	1	listed!=CE_PROJECTION_ABSENT	false	refused	3	if listed!=CE_PROJECTION_ABSENT: return listed
+image_sizes.lsrk	43	1	and	or	refused	5	let clear=(w&0x7fffffff)==0 and (h&0x7fffffff)==0
+image_sizes.lsrk	47	1	not	(removed)	refused	5	if empty or not ce_projection_positive(w) or not ce_projection_positive(h): return CE_PROJECTION_REFUSE
+image_sizes.lsrk	50	1	header[4]!=0 and row[7]!=gen	false	refused	8	if header[4]!=0 and row[7]!=gen: return CE_PROJECTION_DROP
+image_sizes.lsrk	51	1	or	and	refused	8	if ce_node_generation(mount: row[8], listed: row[9])!=gen or row[10]==0: return CE_PROJECTION_DROP
+image_sizes.lsrk	52	1	not ce_projection_span(pool:, span: row[12])	false	refused	7	if not ce_projection_span(pool:, span: row[12]): return CE_PROJECTION_REFUSE
+image_sizes.lsrk	55	1	==	!=	refused	7	let present=row[14]==gen+%1
+image_sizes.lsrk	57	1	not present	true	refused	3	if not present: return CE_PROJECTION_IDLE
+image_sizes.lsrk	59	1	==	!=	refused	9	if present and row[15]==(w|(h<<32)): return CE_PROJECTION_IDLE
+image_sizes.lsrk	59	1	present and row[15]==(w|(h<<32))	true	refused	6	if present and row[15]==(w|(h<<32)): return CE_PROJECTION_IDLE
+image_sizes.lsrk	70	1	!=	==	refused	6	if words.len<7 or (words.len-7)%16!=0: return CE_PROJECTION_REFUSE
+image_sizes.lsrk	72	1	==	!=	refused	6	if count==0: return CE_PROJECTION_IDLE
+image_sizes.lsrk	73	1	!=	==	refused	5	if words[0]!=words[1]: return CE_PROJECTION_SESSION
+image_sizes.lsrk	73	1	words[0]!=words[1]	true	refused	3	if words[0]!=words[1]: return CE_PROJECTION_SESSION
+image_sizes.lsrk	81	1	verdict==CE_PROJECTION_DROP	true	refused	5	if verdict==CE_PROJECTION_DROP: continue
+image_sizes.lsrk	99	1	n==0	true	refused	2	if n==0:
+image_sizes.lsrk	99	1	==	!=	refused	6	if n==0:
+image_sizes.lsrk	99	1	n==0	false	refused	5	if n==0:
+image_sizes.lsrk	100	1	live	false	refused	3	if live: return CE_PROJECTION_IDLE
+image_sizes.lsrk	119	1	<=	<	refused	7	if decoded.len<=count: return CE_PROJECTION_SHORT
+image_sizes.lsrk	123	1	!=	==	refused	7	if row[0]!=session: return CE_PROJECTION_SESSION
+image_sizes.lsrk	125	1	or	and	refused	7	if row[1]!=revision or row[3]!=row[4]: continue
+image_sizes.lsrk	125	1	row[1]!=revision or row[3]!=row[4]	false	refused	4	if row[1]!=revision or row[3]!=row[4]: continue
+image_sizes.lsrk	126	1	not ce_projection_span(pool:, span: row[5])	true	refused	7	if not ce_projection_span(pool:, span: row[5]): return CE_PROJECTION_REFUSE
+image_sizes.lsrk	127	1	not ce_projection_same(pool:, a: row[2], b: row[5])	false	refused	7	if not ce_projection_same(pool:, a: row[2], b: row[5]): continue
+image_sizes.lsrk	130	1	and	or	refused	2	if n==0 and count>0: return CE_PROJECTION_DROP
+image_sizes.lsrk	137	1	!=	==	refused	3	return removed or (shown!=CE_PROJECTION_ABSENT and retained!=shown)
+image_sizes.lsrk	141	1	==	!=	refused	5	return revision!=0 and revision<=current and generation==shown
+image_sizes.lsrk	145	1	!=	==	refused	5	if session!=current or not web: return 0
+image_sizes.lsrk	151	1	!=	==	refused	2	if source.len!=current.len or base_validate(source)!=as_u64(source.len): return false
+image_sizes.lsrk	151	1	false	true	refused	11	if source.len!=current.len or base_validate(source)!=as_u64(source.len): return false
+image_sizes.lsrk	151	1	source.len!=current.len or base_validate(source)!=as_u64(source.len)	true	refused	4	if source.len!=current.len or base_validate(source)!=as_u64(source.len): return false
+image_sizes.lsrk	151	1	or	and	refused	6	if source.len!=current.len or base_validate(source)!=as_u64(source.len): return false
+image_sizes.lsrk	151	1	!=	==	refused	7	if source.len!=current.len or base_validate(source)!=as_u64(source.len): return false
+image_sizes.lsrk	156	1	==	!=	refused	8	return resource==current and ce_projection_positive(as_u64(w)) and ce_projection_positive(as_u64(h)) and as_u64(w)==frame
+image_sizes.lsrk	156	1	==	!=	refused	3	return resource==current and ce_projection_positive(as_u64(w)) and ce_projection_positive(as_u64(h)) and as_u64(w)==frame
+image_sizes.lsrk	160	1	not	(removed)	refused	6	return shown and not covered
+image_sizes.lsrk	165	1	and	or	refused	3	return resolved and ce_projection_span(pool: value, span: (as_u64(count)<<32)|as_u64(offset))

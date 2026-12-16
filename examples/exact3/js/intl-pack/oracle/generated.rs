@@ -44,12 +44,15 @@ fn main() {
     ];
     let mut checked = 0;
     let mut extra_seed = 0xedc0ffee;
-    for i in 0..2_000_000 {
+    let mut grammar = Grammar(0x1dea5eedc0ffee);
+    for i in 0..2_000_000 + BCP_CASES {
         checked += 1;
         let tag = if i < 1_000_000 {
             tag_case(i, &mut seed)
-        } else {
+        } else if i < 2_000_000 {
             extension_case(&mut extra_seed)
+        } else {
+            grammar.case(i - 2_000_000)
         };
         let reference = tag
             .parse::<icu_locale_core::Locale>()
@@ -99,7 +102,7 @@ fn main() {
             successes += 1
         }
         calls += 1;
-        if batch.len() >= 1024 || i == 999999 || i == 1999999 {
+        if batch.len() >= 1024 || (i + 1) % 1_000_000 == 0 {
             let group: Vec<_> = batch.iter().map(String::as_str).collect();
             assert!(compare(i, &group, &[&cal]));
             accepted += group.len();

@@ -1,5 +1,22 @@
 ## For the lead
 
+The 1,353-line mod.rs now uses CeProjection in mount.lsrk. It imports
+shared/frames, shared/views and shared/projection_store and takes the
+four image and collection records from types.lsrk. For the generated
+native Rust interface select --owner CeProjection on the scratch join.
+The ordinary engine join resolves the same imports through join.list.
+
+The shared tables hold u32 references. They do not provide a retained
+exact-plan Value and Code store, including typed row keys and argument
+code, or an EvalState with resource tails and exact-core-eval Scope/run
+returning the original trap and reads. The image's tree and roots need
+exact-kernel-style StyleTree apply, roots, node lookup, properties and
+release. Those Rust objects still back the adapter. K owns the links,
+bindings, view allocation, tuples, token spans, collections, region set,
+journal order, pair lookup and publication. Rust materializes borrowed
+results on demand. The live reader still supplies committed slots, route
+launch and scene properties. Keep mod.rs partial at rung 2.
+
 The parent ledger now omits all five style_snapshot rows. This directory
 owns their 2,639 lines. No shared declaration changes requested.
 The step construction scratch directory now needs six zeroed u32 words

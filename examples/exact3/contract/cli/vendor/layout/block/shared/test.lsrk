@@ -1,0 +1,29 @@
+from "alignment.lsrk" import LbAlignmentDispatch, lb_alignment_for, lb_alignment_configure, lb_alignment_slot
+
+pub fn test_lb_dispatch() -> bool:
+	facets no_gc, fuel
+	var edited=lb_alignment_for(6)
+	for factory in 0..<7:
+		let rules=lb_alignment_for(factory)
+		let _=lb_alignment_configure(edit rules: edited,factory:)
+		if edited.tag!=rules.tag: return false
+		for slot in 1..<4:
+			let got=lb_alignment_slot(rules: edited,request: slot)
+			if factory<5 and got!=0: return false
+			if factory>=5 and got!=slot: return false
+	if lb_alignment_slot(rules: edited,request: 0)!=0xffffffff: return false
+	if lb_alignment_slot(rules: edited,request: 4)!=0xffffffff: return false
+	let stale=LbAlignmentDispatch(tag: 2)
+	if lb_alignment_slot(rules: stale,request: 3)!=0xffffffff: return false
+	let _=lb_alignment_configure(edit rules: edited,factory: 4)
+	return edited.tag==0
+
+// Pass the factory from outside the graph so a bad caller cannot
+// bypass either public precondition through constant folding.
+pub fn lb_dispatch_probe(factory: u32, rebind: bool) -> u32:
+	var rules=LbAlignmentDispatch(tag: 0)
+	if rebind:
+		let _=lb_alignment_configure(edit rules:,factory:)
+	else:
+		rules=lb_alignment_for(factory)
+	return rules.tag

@@ -46,7 +46,7 @@ def sample(source,count,directory):
 
 def recheck(tmp):
     """Repeat the complete seeded sample for each file with a new survivor."""
-    initial=table(P('mutation-results.tsv'))
+    initial=table(P('oracle/initial-mutations.tsv'))
     same={key(row) for row in table(P('mutation-survivors.tsv')) if row['reason'].strip()}
     pending={r['file'] for r in initial if r['result']!='refused' and key(r) not in same}
     directory=tmp/'recheck'

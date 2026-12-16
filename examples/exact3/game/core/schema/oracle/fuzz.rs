@@ -512,4 +512,110 @@ fn main() {
     let [errors, denials] = messages(&mut r, &names);
     count("messages", errors);
     count("denials", denials);
+    count("payload", payloads(&mut r));
+    count("slots", slots(&mut r));
+}
+
+// A byte-owned type like save/resource_work.rs::Wide. The other type is
+// a distinct registered resource, including when both values are empty.
+#[derive(Clone)]
+struct Blob<const KIND: bool>(Vec<u8>);
+impl<const KIND: bool> AnyResource for Blob<KIND> {
+    fn clone_rc(&self) -> std::rc::Rc<dyn AnyResource> {
+        std::rc::Rc::new(self.clone())
+    }
+    fn encode(&self, w: &mut Writer) {
+        w.raw(&self.0);
+    }
+    fn as_any(&self) -> &dyn std::any::Any {
+        self
+    }
+    fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
+        self
+    }
+}
+fn payloads(r: &mut Stream) -> u32 {
+    let mut accepted = 0;
+    for i in 0..CASES {
+        let n = match i % 32 {
+            0 => 0,
+            1 => 1,
+            2 => 256,
+            _ => r.pick(33),
+        };
+        let bytes: Vec<_> = (0..n).map(|_| r.next() as u8).collect();
+        let kind = if i % 2 == 0 { 0 } else { u64::MAX };
+        let expected = if r.pick(4) == 0 { !kind } else { kind };
+        let limit = match r.pick(4) {
+            0 => n.saturating_sub(1) as u32,
+            1 => u32::MAX,
+            _ => n as u32,
+        };
+        let size = match r.pick(5) {
+            0 => n.saturating_sub(1),
+            1 => n + 1,
+            _ => n,
+        };
+        let present = r.pick(4) != 0;
+        let stored: Option<Box<dyn AnyResource>> = if !present || n > limit as usize {
+            None
+        } else if kind == 0 {
+            Some(Box::new(Blob::<false>(bytes.clone())))
+        } else {
+            Some(Box::new(Blob::<true>(bytes.clone())))
+        };
+        let typed = stored
+            .as_deref()
+            .and_then(|v| {
+                if expected == 0 {
+                    v.as_any().downcast_ref::<Blob<false>>().map(|b| &b.0)
+                } else {
+                    v.as_any().downcast_ref::<Blob<true>>().map(|b| &b.0)
+                }
+            })
+            .filter(|v| v.len() == size);
+        let mut dst = vec![0x55; size];
+        let got = gc::gc_schema_resource_value(kind, expected, present, &bytes, limit, &mut dst);
+        let valid = match typed {
+            Some(value) => {
+                accepted += 1;
+                &dst == value
+            }
+            None => dst.iter().all(|b| *b == 0x55),
+        };
+        assert!(got == Ok(typed.is_some()) && valid,
+            "payload {i} kind={kind} expected={expected} present={present} bytes={bytes:?} limit={limit} size={size} got {got:?} {dst:?}");
+    }
+    accepted
+}
+fn slots(r: &mut Stream) -> u32 {
+    let mut accepted = 0;
+    for i in 0..CASES {
+        let mut rows = Vec::new();
+        let mut resources = Vec::new();
+        for list in 0..r.pick(8) as u32 {
+            rows.extend([if r.pick(2) == 0 { 0 } else { 7 }, r.next(), 0, 0]);
+            rows.extend([1, r.next(), 0, 0]);
+            for entry in 0..r.pick(6) as u32 {
+                let id = r.next();
+                rows.extend([3, id, 0, 0]);
+                resources.push((list, entry, id));
+            }
+            rows.extend([4, r.next(), 0, 0]);
+        }
+        let index = if i % 11 == 0 {
+            u32::MAX
+        } else {
+            r.pick(resources.len() + 2) as u32
+        };
+        let want = resources.get(index as usize).copied();
+        accepted += u32::from(want.is_some());
+        let got = gc::gc_schema_resource_slot(&rows, index).map(|b| (b.list, b.entry, b.kind));
+        assert_eq!(
+            got,
+            Ok(want.unwrap_or((u32::MAX, 0, 0))),
+            "slot {i} rows={rows:?} ordinal={index}"
+        );
+    }
+    accepted
 }

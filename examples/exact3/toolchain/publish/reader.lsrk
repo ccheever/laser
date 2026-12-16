@@ -1,0 +1,16 @@
+from "xtc_reader.lsrk" import XtcRecordReader, xtc_reader_new, xtc_reader_bind, xtc_reader_take
+
+// Precompute the lowercase digest once, before visiting any head.
+@export_abi
+pub fn xtc_publish_record_hash(raw: Slice[u8], edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if dst.len!=64: return false
+	return xtc_publish_digest(raw:,edit dst:)
+
+@export_abi
+pub fn xtc_publish_record_of(want, current: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if current.len!=64: return 255
+	var row=xtc_reader_new()
+	xtc_reader_bind(edit row:,want:,current:)
+	return xtc_reader_take(edit row:)

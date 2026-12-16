@@ -1,0 +1,26 @@
+from "document.lsrk" import CsAstLease, CsAstEntry, CsAstEdge, CsAstSpan, CsAttrView, cs_ast_resolve, cs_ast_span, cs_attr_at, cs_attr_read, cs_ast_text
+from "source_files.lsrk" import SesSourceFile, ses_files_tree
+
+// The capture stores the syntax lease generation as its nonzero tree
+// handle. Test one node of the original walk and return the authored
+// attribute ID. Even a redirected expression keeps its original site.
+pub fn ses_edit_written(edit files: Arena[SesSourceFile], rank, revision, node, line, col: u32, lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], cells: Slice[u64], ranges: Slice[u32], kinds, text, property: Slice[u8], edit name: Slice[u8]) -> u32:
+	requires rank>0 and name.len>=property.len
+	facets fuel
+	if lease.revision!=revision: return 4294967295
+	if ses_files_tree(edit files:,rank:)!=lease.generation: return 4294967295
+	let body=cs_ast_resolve(lease:,edit entries:,node:)
+	if body==4294967295: return 4294967295
+	let item=entries.at(body)
+	if item.kind!=54 or item.tag!=0: return 4294967295
+	let head=cs_ast_span(lease:,edit entries:,cells:,node:)
+	if head.line!=line or head.col!=col: return 4294967295
+	let limit=links.len
+	for index in 0..<limit:
+		let id=cs_attr_at(lease:,edit entries:,edit links:,parent: node,index:)
+		if id==4294967295: break
+		let attr=cs_attr_read(lease:,edit entries:,cells:,node: id)
+		if attr.written==0: continue
+		let n=cs_ast_text(lease:,id: attr.name,ranges:,kinds:,text:,edit dst: name)
+		if n==property.len and name.eq_at(0,property): return id
+	return 4294967295

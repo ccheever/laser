@@ -7,8 +7,13 @@ fn word(n: usize) -> u32 {
 
 pub(super) fn dials(entries: &[ThemeEntry]) -> Vec<(String, forma::Kind)> {
     let flags: Vec<_> = entries.iter().map(|e| e.inherited as u8).collect();
+    selected_dials(entries, &flags)
+}
+
+pub(super) fn selected_dials(entries: &[ThemeEntry], flags: &[u8]) -> Vec<(String, forma::Kind)> {
+    assert_eq!(flags.len(), entries.len());
     let mut ids = vec![0; flags.len()];
-    let n = k::cl_theme_inherit_dials(&flags, &mut ids).unwrap();
+    let n = k::cl_theme_inherit_dials(flags, &mut ids).unwrap();
     assert_ne!(n, u32::MAX, "invalid dial projection");
     #[cfg(test)]
     tests::record(|work| work.binding_visits += flags.len());

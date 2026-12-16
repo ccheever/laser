@@ -1,0 +1,24 @@
+from "views.lsrk" import ClViewRow, cl_view_add
+
+@export_abi
+pub fn cl_view_guard(op, value: u32) -> bool:
+  facets fuel
+  var rows: Arena[ClViewRow]=arena_new(0)
+  if cl_view_add(edit rows:, generation: 1, source: 0, scope: 0, kind: 13, width: 1)!=0: return false
+  var source: u32=0
+  var scope: u32=0
+  var kind: u32=0
+  if op==0: source=value
+  if op==1: scope=value
+  if op==2: kind=value
+  return cl_view_add(edit rows:, generation: 1, source:, scope:, kind:, width: 0)==1
+
+@export_abi
+pub fn cl_view_capacity() -> bool:
+  facets fuel
+  var rows: Arena[ClViewRow]=arena_new(0)
+  if cl_view_add(edit rows:, generation: 1, source: 0, scope: 0, kind: 13, width: 1)!=0: return false
+  if cl_view_add(edit rows:, generation: 1, source: 42, scope: 0, kind: 2, width: 0)!=4294967295: return false
+  if rows.len!=1 or rows.at(0).count!=0 or rows.at(0).limit!=0 or rows.at(0).pending!=0: return false
+  if cl_view_add(edit rows:, generation: 1, source: 1, scope: 0, kind: 2, width: 0)!=1: return false
+  return rows.at(0).limit==2 and rows.at(1).ordinal==0

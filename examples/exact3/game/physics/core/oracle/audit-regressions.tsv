@@ -11,3 +11,9 @@ order	batches.lsrk	dst[3+%j]=0	dst[3+%j]=dst[3+%j]
 overfill	batches.lsrk	if tmp[k]>=count: return 3	if tmp[k]>count: return 3
 bounds	query/request.lsrk	if a<b: return a	if a<=b: return a
 bias	math.lsrk	if raw==bound:	if false:
+Y6	wide.lsrk	if b<a or a!=a: return b	if b<a: return b
+Y10	math.lsrk	if first==PC_ZERO: first=q.y	if first==PC_ZERO: first=q.z
+Y25	math.lsrk	if first==PC_ZERO: first=q.z	if first==PC_ZERO: first=q.y
+Y14	query/request.lsrk	lo.y!=hi.y and (bits&y)!=0	(bits&y)!=0
+Y10-pose	tier_inputs.lsrk	if first==PC_ZERO: first=q.y	if first==PC_ZERO: first=q.z
+Y25-pose	tier_inputs.lsrk	if first==PC_ZERO: first=q.z	if first==PC_ZERO: first=q.y

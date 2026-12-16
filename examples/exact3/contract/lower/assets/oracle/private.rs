@@ -92,4 +92,26 @@ fn asset_private() {
     println!("OBS computed {:?}", icons::kept(&cx));
     let expr = Expr::Template(vec![TemplatePart::Text("mono".into())], Span::default());
     println!("OBS template {}", Lowerer::literal_family_arms(&expr));
+    for values in [
+        None,
+        Some(vec![]),
+        Some(vec!["First, serif".to_owned(), "Second, Third".to_owned()]),
+    ] {
+        let attr = contract_syntax::Attr {
+            name: "font-family".into(),
+            value: Expr::Str("Literal".into(), Span::default()),
+            span: Span::default(),
+            written: true,
+        };
+        let uses = crate::fonts::font_uses(
+            &[attr],
+            |_| values.clone().map(|v| (exact_forma::Kind::Length, v)),
+            |s| Some(s.to_string()),
+        )
+        .unwrap();
+        println!(
+            "OBS tuple {:?}",
+            uses.iter().map(|u| (&u.font, u.italic)).collect::<Vec<_>>()
+        );
+    }
 }

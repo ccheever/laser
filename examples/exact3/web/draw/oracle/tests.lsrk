@@ -270,3 +270,43 @@ pub fn test_web_draw_list_error_priority() -> bool:
 	state[7]=49
 	if web_draw_list_error(s: b"null",edit state:,start: 0): return false
 	return state[7]==48 and state[0]==4
+
+// Audit F2 (N4): the host reads up to u32::MAX bytes. A read completion of
+// exactly 2^32-1 bytes commits, one byte more is refused as malformed.
+fn web_draw_test_read(bytes: u64,edit job: Slice[u64]) -> i64:
+	var b: FixedArray[u64,6]=fixed_new()
+	let request=b.as_mut_slice()
+	var c: FixedArray[u32,5]=fixed_new()
+	let progress=c.as_mut_slice()
+	var d: FixedArray[u8,80]=fixed_new()
+	var reply: FixedArray[u64,7]=fixed_new()
+	job[0]=18
+	job[1]=7
+	job[2]=0
+	job[3]=0
+	for op in 1..<3:
+		if web_draw_test_event(event: 0,credit: 3,completion: reply.as_slice(),edit job:,edit request:,edit progress:,edit dst: d.as_mut_slice())!=0: return -4
+		reply[0]=request[0]
+		reply[1]=18
+		reply[3]=8
+		reply[4]=1
+		reply[6]=7
+		if op==2: reply[5]=bytes
+		let n=web_draw_test_event(event: 1,credit: 2,completion: reply.as_slice(),edit job:,edit request:,edit progress:,edit dst: d.as_mut_slice())
+		if n!=0 or op==2: return n
+	return -4
+
+pub fn test_web_draw_read_boundary() -> bool:
+	var a: FixedArray[u64,4]=fixed_new()
+	let job=a.as_mut_slice()
+	if web_draw_test_read(bytes: 4294967295,edit job:)!=0 or job[2]!=4 or job[3]!=4294967295: return false
+	if web_draw_test_read(bytes: 4294967296,edit job:)!=-3 or job[2]!=3 or job[3]!=0: return false
+	return web_draw_test_read(bytes: 0,edit job:)==0 and job[2]==4 and job[3]==0
+
+// Sweep survivor bytes.lsrk:19. A window that starts inside the text and
+// runs past its end is a mismatch, at every offset, not a read past the end.
+pub fn test_web_draw_matches_window() -> bool:
+	let s=b"abc"
+	if not web_draw_matches(s:,at: 1,word: b"bc") or not web_draw_matches(s:,at: 3,word: b""): return false
+	if web_draw_matches(s:,at: 2,word: b"cd") or web_draw_matches(s:,at: 1,word: b"bcd"): return false
+	return not web_draw_matches(s:,at: 4,word: b"") and not web_draw_matches(s:,at: 0,word: b"abcd")
