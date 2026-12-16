@@ -1,5 +1,7 @@
 cp_bytecode
 mac_archive_names
+mac_artifact_check
+mac_artifact_word
 mac_bundle_id
 mac_cache_header
 mac_clipboard

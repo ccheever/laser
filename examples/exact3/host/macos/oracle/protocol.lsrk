@@ -1047,3 +1047,48 @@ pub fn test_mac_launch_exhausted_run() -> bool:
 	// until the next merge pass before it can report a duplicate.
 	if mac_launch_merge(count:4,left:b"b",right:b"b",unique:true,last_a:true,last_b:true,edit state:st.as_mut_slice())!=2 or st[4]!=0: return false
 	return mac_launch_merge(count:4,left:b"a",right:b"b",unique:true,last_a:true,last_b:true,edit state:st.as_mut_slice())==1
+
+pub fn test_mac_artifact_word() -> bool:
+	facets fuel
+	if mac_artifact_word(prior:0,text:b"")!=0 or mac_artifact_word(prior:0,text:b" \t\xc2\xa0\xe3\x80\x80")!=0: return false
+	if mac_artifact_word(prior:0,text:b"\xe2\x80\x83-\n")!=1: return false
+	if mac_artifact_word(prior:1,text:b"\n ")!=1 or mac_artifact_word(prior:1,text:b"-")!=2: return false
+	if mac_artifact_word(prior:2,text:b"-")!=2 or mac_artifact_word(prior:0,text:b"A")!=2: return false
+	if mac_artifact_word(prior:0,text:b"\xff")!=3 or mac_artifact_word(prior:3,text:b"")!=3: return false
+	return mac_artifact_word(prior:2,text:b"")==2 and mac_artifact_word(prior:0,text:b"- -")==2
+
+pub fn test_mac_artifact_preflight() -> bool:
+	facets fuel
+	var slots: FixedArray[u64,7]=fixed_new()
+	var buf: FixedArray[u8,88]=fixed_new()
+	for i in 0..<1024:
+		slots[4]=as_u64(i&4)
+		slots[5]=as_u64(i&16)
+		slots[6]=as_u64(i&32)
+		var id: u32=1
+		if (i&256)!=0: id=2
+		let reply=mac_artifact_check(slots:slots.as_slice(),release:(i&1)!=0,unsigned:(i&2)!=0,dmg:(i&8)!=0,exporting:(i&64)!=0,macos:(i&512)!=0,identity:id,profile:(i&128)/128,edit dst:buf.as_mut_slice())
+		if (i&1)==0 and (i&120)!=0:
+			let expected=b"packaging and prebuilt host packs require a macOS release"
+			if reply!=as_u64(expected.len)*256+5 or not buf.as_slice().eq_at(0,expected): return false
+		else if (i&16)!=0 and (i&390)!=388:
+			let expected=b"notarization requires a keychain profile and a Developer ID identity"
+			if reply!=as_u64(expected.len)*256+5 or not buf.as_slice().eq_at(0,expected): return false
+		else if (i&512)==0:
+			let expected=b"building a native macOS .app requires macOS with the Xcode macOS SDK"
+			if reply!=as_u64(expected.len)*256+5 or not buf.as_slice().eq_at(0,expected): return false
+		else if reply!=1: return false
+	return true
+
+pub fn test_mac_artifact_lengths() -> bool:
+	facets fuel
+	var slots: FixedArray[u64,7]=fixed_new()
+	var buf: FixedArray[u8,1]=fixed_new()
+	if mac_artifact_check(slots:slots.as_slice().take(6),release:true,unsigned:false,dmg:false,exporting:false,macos:true,identity:0,profile:0,edit dst:buf.as_mut_slice())!=0: return false
+	if mac_artifact_check(slots:slots.as_slice(),release:true,unsigned:false,dmg:false,exporting:false,macos:true,identity:3,profile:0,edit dst:buf.as_mut_slice())!=0: return false
+	if mac_artifact_check(slots:slots.as_slice(),release:true,unsigned:false,dmg:false,exporting:false,macos:true,identity:0,profile:3,edit dst:buf.as_mut_slice())!=0: return false
+	slots[4]=1
+	slots[5]=2
+	if mac_artifact_check(slots:slots.as_slice(),release:true,unsigned:false,dmg:false,exporting:false,macos:true,identity:2,profile:2,edit dst:buf.as_mut_slice())!=1: return false
+	let expected=b"notarization requires a keychain profile and a Developer ID identity"
+	return mac_artifact_check(slots:slots.as_slice(),release:true,unsigned:false,dmg:false,exporting:false,macos:true,identity:0,profile:1,edit dst:buf.as_mut_slice())==as_u64(expected.len)*256+5 and buf[0]==0

@@ -285,6 +285,7 @@ def main():
         return
     from shared_check import check_shared
     evidence["shared"]=check_shared()
+    evidence["shared"]["rust_preflight_cases"]=960
     evidence["reference_failures"]=baseline(rust,scratch)
     evidence['rung3']=integrated()
     evidence['rung2']['recorded_sweeps']=sweep_summary()

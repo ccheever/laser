@@ -15,6 +15,9 @@ def metadata(src, replace):
                  'use crate::adapter::render_plist as render;\n'
                  'pub(crate) use crate::adapter::entitlement as capture_entitlements;\n')
     p=src/'build.rs'
+    shutil.copyfile('oracle/adapter/artifact.rs',src/'artifact.rs')
+    replace(p,'    let use_pack = release.host_pack.is_some()', '    let app_dir = app_dir\n        .canonicalize()',
+            '    crate::adapter::artifact_gate(options, release).map_err(BuildError::Tool)?;\n')
     replace(p,'    format!("{:x}", Sha256::digest(bytes))','\n}', '    crate::adapter::sha(bytes)')
     replace(p,'fn compiler_work_dir(', 'fn swift_job_flags(',open('oracle/adapter/work.rs').read())
     replace(p,'    let mut flags = if release {','\n}', '    crate::adapter::swift_job(work,release,help)')

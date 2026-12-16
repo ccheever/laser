@@ -19,14 +19,25 @@ record, including optional fields and ordered string lists.
 | select::macos_target_triple, swift_target_triple | mac_target, mac_swift_target | K selects target bytes from host architecture and minimum OS |
 | links::emit_links | mac_links | K chooses and appends header and Swift fragments in order, including optional, desktop, update and module hooks |
 | plist::render_info_plist, render_info_plist_with_fonts | mac_plist | K validates config, escapes fields and emits the complete document into a byte loan |
-| MacosBuildOptions, MacosProduct, build::HOST_SOURCES | MacBuild, MacProduct, mac_host_sources | Caller supplies options. K owns staging, file inventory, digest, u64 byte totals and publication |
-| build::BuildError (Admission, Presentation, Tool), PresentationFailure | MacFailure, MacPresentation | K keeps failure kind, source map, plan and ordered refusals alive through formatting |
+| MacosBuildOptions, MacosProduct, build::HOST_SOURCES | MacosBuildOptions, MacosBuildRequest, MacProduct, mac_host_sources | Caller supplies options. K owns staging, file inventory, digest, u64 byte totals and publication |
+| build::BuildError (Admission, Presentation, Tool), PresentationFailure | BuildError, PresentationFailure, MacosBuildCompletion | K keeps failure kind, source map, plan and ordered refusals alive through formatting |
 | build::compile_app_or_origin, compile_app_plan | mac_compile, mac_plan | K owns source observations, plan bytes and optional envelope. Contract supplies compiler results |
 | build_app, build::build_app, build::build_artifacts | mac_build, mac_artifacts | K owns generation lock lifetime, work paths, tool jobs, validation, rollback and release |
 | build::app_has_worlds, dev_host_cache_key | mac_worlds, mac_cache_key | K owns manifest query, inventory order and hash state |
 | build::build_or_stamp_dev_host_generation, build_dev_generation_observing, build_or_stamp_dev_host | mac_generation, mac_observe, mac_dev_host | K owns generation choice, cache reuse, observed inputs and product transfer |
 | build::preview_recipe_args, emit_links, SelectedPlan, macos_target_triple, select_for_plan, swift_target_triple | mac_preview and the links/select entries above | K selects the recipe and ordered arguments |
-| package::MacosPackage, ReleaseOptions, package_dmg, package_release | MacPackage, MacRelease, mac_image | K owns image staging, signing, submission, verification, timeout and cleanup. Host performs requested operations |
+| package::MacosPackage, ReleaseOptions, package_dmg, package_release | MacPackage, ReleaseOptions, mac_image | K owns image staging, signing, submission, verification, timeout and cleanup. Host performs requested operations |
+
+## Shared macOS release types
+
+The [export list](EXPORTS.md) describes the stable request, both option
+records and the success, admission, presentation and tool completions.
+Vendor [one K module](shared/release.lsrk). It has no imports. Its
+[separate consumer](oracle/release_client.lsrk) exercises the interface
+without including the rest of the host. The adapter uses the records in
+the build preflight. It lends native paths and string slots and projects
+the returned failure into a Rust BuildError. Compilation and packaging
+effects still run in the existing providers.
 
 ## Boundary
 
@@ -103,6 +114,7 @@ driver uses the installed macOS 26 Command Line Tools SDK if available.
 
 | Command | Result |
 | --- | --- |
+| `./check.sh shared` | Compile a separate release client, run its three-arm tests and optimized wasm32 export and verify both targets with Lean |
 | `./check.sh build` | Release static library, bindings, IR hash and Lean counts |
 | `./check.sh replay` | Committed vectors and protocol tests on native optimized, sanitizer and Pilot builds |
 | `./check.sh differential` | Reharvest from locked, offline Rust, compare fixtures, run generated inputs, replay and seven deliberate faults |
@@ -157,10 +169,11 @@ The nine small examples under [repro](repro) exercise remaining provider
 boundaries. After sourcing oracle/sdk.sh, run `python3 -B repro/check.py`.
 The examples are separate from the port result.
 
-There are 4,256 local implementation lines in 28 K files. Scaffolding
-has 1,331 Rust adapter lines, 216 lines in the shared table projector,
-1,428 Rust harness lines, 1,781 Python lines including repro/check.py,
-84 shell lines, 17 JavaScript lines, 1,049 K protocol test lines, 84 K
+There are 4,401 local implementation lines in 30 K files. Scaffolding
+has 1,363 Rust adapter lines, 216 lines in the shared table projector,
+1,464 Rust harness lines, 1,854 Python lines including repro/check.py,
+88 shell lines, 17 JavaScript lines, 1,094 K protocol test lines, 74 K
+client lines, 84 K
 mutation regression lines and 87 K reproducer lines. These counts exclude
 generated ABI files and fixtures. WebAssembly tests the K implementation.
 Native integration was measured on macOS arm64.
