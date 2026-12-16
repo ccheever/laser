@@ -1,0 +1,9 @@
+file	line	was	became	reason
+lead/utf16.lsrk	10	2	3	Pass one (zero based) always returns after writing or refusing. No third pass executes.
+lead/utf16.lsrk	29	end<0	false	The first pass already validates all scalars and requires the exact UTF-8 capacity. The unchanged input yields only positive end offsets.
+lead/utf16.lsrk	29	<	<=	A successful scalar append advances at least one byte from a nonnegative offset. End cannot be zero.
+lead/utf16.lsrk	29	0	1	A successful scalar append advances at least one byte from a nonnegative offset. End cannot be zero.
+lead/utf16.lsrk	33	2	1	Every path exits on malformed input, short storage or pass one. The final return is unreachable.
+lead/utf16.lsrk	33	2	3	Every path exits on malformed input, short storage or pass one. The final return is unreachable.
+lead/hints.lsrk	14	<	<=	An equal node already returned on line 13. Only unequal keys reach this comparison.
+lead/hints.lsrk	11	2	3	With unique sorted keys either pivot lies in [lo,hi) and both branches exclude it. Changing the split only changes probe count.

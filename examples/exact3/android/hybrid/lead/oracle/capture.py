@@ -36,7 +36,7 @@ def generate(package):
 
 def capture(tree):
     files = generate(tree/"android/hybrid")
-    output = c.run(["cargo","run","--profile","test","--offline","--locked","-p",
+    output = c.run(["cargo","run","--jobs","1","--profile","test","--offline","--locked","-p",
                     "exact-android",*c.FEATURES,"--example","capture"], tree,
                    env=dict(os.environ,RUSTFLAGS=c.FLAGS))
     headers = [f"file\t{k}\t{path}\t{hashlib.sha256((tree/path).read_bytes()).hexdigest()}\n"
