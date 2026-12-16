@@ -119,3 +119,33 @@ pub fn test_gds_fields_names_damaged() -> bool:
 	if hp.name!=GDE_NONE or hp.name_len!=0 or hp.width!=2: return false
 	let m=gds_fields_match(graph:, words: words.as_slice(), bytes: bytes.as_slice(), shape: h, names: b"\x00\x00\x00\x00")
 	return m.code==3 and m.index==0
+
+// E07: record 3 { 1 a: U8, 2 a: Bool }. Rust compares the lists by
+// position, so [a, a] is the list; [a] is short and [a, a, a] long.
+// E08: record 99 { 1: [String; 0], 2: U8 } puts the U8 at 0. Past the
+// fields every part of the descriptor is MAX.
+pub fn test_gds_fields_positional() -> bool:
+	var none: FixedArray[u32, 1]=fixed_new()
+	var words: FixedArray[u64, 1024]=fixed_new()
+	var bytes: FixedArray[u8, 256]=fixed_new()
+	var graph=gds_graph()
+	let e=none.as_slice()
+	let wire: Slice[u8]=b"\x0f\x03\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x01\x00\x00\x00\x01\x02\x00\x00\x00\x00"
+	let s=gds_shape_declare(edit graph:, edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice(), wire:, names: b"\x00\x00\x00\x00\x01\x00\x00\x00a\x01\x00\x00\x00a", types: b"", defaults: b"", retired: e.take(0), marks: e.take(0))
+	let z=gds_shape_decode(edit graph:, edit words: words.as_mut_slice(), src: b"\x0f\x63\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x01\x00\x00\x00\x0d\x00\x00\x00\x00\x0b\x02\x00\x00\x00\x01")
+	if s.code!=0 or z.code!=0: return false
+	let w=words.as_slice()
+	let b=bytes.as_slice()
+	let two=gds_fields_match(graph:, words: w, bytes: b, shape: s.shape, names: b"\x01\x00\x00\x00a\x01\x00\x00\x00a")
+	if two.code!=0 or two.index!=2: return false
+	let one=gds_fields_match(graph:, words: w, bytes: b, shape: s.shape, names: b"\x01\x00\x00\x00a")
+	if one.code!=5 or one.index!=1 or one.field!=1: return false
+	let three=gds_fields_match(graph:, words: w, bytes: b, shape: s.shape, names: b"\x01\x00\x00\x00a\x01\x00\x00\x00a\x01\x00\x00\x00a")
+	if three.code!=4 or three.index!=2 or three.field!=0: return false
+	let empty=gds_field(graph:, words: w, bytes: b, shape: z.shape, i: 0)
+	let after=gds_field(graph:, words: w, bytes: b, shape: z.shape, i: 1)
+	if empty.kind!=13 or empty.width!=0 or empty.offset!=0: return false
+	if after.kind!=1 or after.width!=1 or after.offset!=0: return false
+	let past=gds_field(graph:, words: w, bytes: b, shape: z.shape, i: 2)
+	if past.index!=GDE_NONE or past.tag!=GDE_NONE or past.node!=GDE_NONE or past.kind!=GDE_NONE: return false
+	return past.name==GDE_NONE and past.name_len==GDE_NONE and past.width==GDE_NONE and past.offset==GDE_NONE

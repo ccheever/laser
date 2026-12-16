@@ -232,14 +232,14 @@ compares a declared name list with the record's names.
 
 | Record | Layout |
 |---|---|
-| GdsField | index, tag, node, kind, name, name_len, width, offset: u32. kind uses wire numbering (0 Bool .. 10 F64, 11 Str, 12 Seq, 13 Array, 14 Option, 15 Record, 16 Enum). width is the encoded size when every value has it (no Str, Seq, Option or Enum inside), otherwise u32::MAX. offset is the byte offset from the record's start when every earlier field has a width, otherwise u32::MAX. name is u32::MAX for a decoded shape. |
+| GdsField | index, tag, node, kind, name, name_len, width, offset: u32. kind uses wire numbering (0 Bool .. 10 F64, 11 Str, 12 Seq, 13 Array, 14 Option, 15 Record, 16 Enum). width is the encoded size when every value has it (no Str, Seq, Option or Enum inside, except under a zero-length array, which encodes nothing), otherwise u32::MAX. offset is the byte offset from the record's start when every earlier field has a width, otherwise u32::MAX. name is u32::MAX for a decoded shape. |
 | GdsFields | code, index, field: u32. code 0 matches; 1 means not a named record; 2 a malformed list; 3 an unknown name at index; 4 the name at index belongs to field; 5 the list ends at index. |
 
 | Operation | Contract |
 |---|---|
 | gds_field_count | The record's field count, or u32::MAX for any other shape. |
-| gds_field | Field i. Every part is u32::MAX past the fields. |
-| gds_fields_match | The snippet check over names, each a u32 length and UTF-8 text. Rust's `validate_fields` accepts exactly when the code is 0. |
+| gds_field | Field i. Every part, name_len included, is u32::MAX past the fields or for a shape that is not a record. |
+| gds_fields_match | The snippet check over names, each a u32 length and UTF-8 text, compared with the fields by position in one pass. Rust's `validate_fields` accepts exactly when the code is 0, in every build where it checks. A release wasm32 Rust build checks nothing (snippet.rs:258–259) and accepts every list; K checks in every build. |
 
 Evidence: 27 Rust rows from real `Data` derives. These are a shader
 parameter record (`[f32; 4]`, f32, u32, `[i16; 2]`, bool, a nested

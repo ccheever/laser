@@ -35,19 +35,28 @@ fn gdsh_refuse(why: u32) -> GdsStatus:
 
 // Walk the headers from word 0. A handle is valid only at a header
 // whose parts lie inside the used prefixes.
+// The end of the header at at, or zero when it does not hold together.
+fn gdsh_end(graph: GdsGraph, words: Slice[u64], at: u32) -> u32:
+	if at>graph.words or graph.words-at<GDS_HEAD: return 0
+	let end=words[at+9]
+	if end<=as_u64(at) or end>as_u64(graph.words): return 0
+	if as_u64(at)+as_u64(GDS_HEAD)+words[at]+words[at+8]!=end: return 0
+	return as_u32(end)
+
+// Whether the shape at h has its names, types and defaults in bytes.
+fn gdsh_spans(graph: GdsGraph, words: Slice[u64], h: u32) -> bool:
+	for k in 0..<3:
+		if words[h+2+2*k]+words[h+3+2*k]>as_u64(graph.bytes): return false
+	return true
+
 fn gdsh_valid(graph: GdsGraph, words: Slice[u64], h: u32) -> bool:
 	if graph.words>words.len: return false
 	var at: u32=0
 	for i in 0..<graph.shapes:
-		if at>graph.words or graph.words-at<GDS_HEAD: return false
-		let end=words[at+9]
-		if end<=as_u64(at) or end>as_u64(graph.words): return false
-		if as_u64(at)+as_u64(GDS_HEAD)+words[at]+words[at+8]!=end: return false
-		if at==h:
-			for k in 0..<3:
-				if words[h+2+2*k]+words[h+3+2*k]>as_u64(graph.bytes): return false
-			return true
-		at=as_u32(end)
+		let end=gdsh_end(graph:, words:, at:)
+		if end==0: return false
+		if at==h: return gdsh_spans(graph:, words:, h:)
+		at=end
 	return false
 
 pub fn gds_graph() -> GdsGraph:
@@ -292,10 +301,11 @@ pub fn gds_shape_find(graph: GdsGraph, words: Slice[u64], id: u64) -> u32:
 	if graph.words>words.len: return GD_NONE
 	var at: u32=0
 	for i in 0..<graph.shapes:
-		if not gdsh_valid(graph:, words:, h: at): return GD_NONE
+		let end=gdsh_end(graph:, words:, at:)
+		if end==0 or not gdsh_spans(graph:, words:, h: at): return GD_NONE
 		let kind=words[at+GDS_HEAD]
 		if (kind==15 or kind==16) and words[at+1]==id: return at
-		at=as_u32(words[at+9])
+		at=end
 	return GD_NONE
 
 // A copy shares the original's names, types and defaults.

@@ -715,11 +715,14 @@ fn match_row(s: &Shape, declared: &[&str]) {
     let names: Vec<&str> = record_fields(s).iter().map(|f| f.2).collect();
     let mut expect = (0u32, declared.len() as u32, 0u32);
     for (i, d) in declared.iter().enumerate() {
-        match names.iter().position(|n| n == d) {
-            None => { expect = (3, i as u32, 0); break }
-            Some(j) if j != i => { expect = (4, i as u32, j as u32); break }
-            _ => {}
+        if names.get(i) == Some(d) {
+            continue;
         }
+        expect = match names.iter().position(|n| n == d) {
+            None => (3, i as u32, 0),
+            Some(j) => (4, i as u32, j as u32),
+        };
+        break;
     }
     if expect.0 == 0 && declared.len() < names.len() {
         expect = (5, declared.len() as u32, declared.len() as u32);
@@ -791,6 +794,16 @@ pub fn fields() {
     lists(&typed::Tint::shape());
     lists(&typed::Unit::shape());
     lists(&typed::Inner::shape());
+    // E07: two fields with one name; the lists compare by position.
+    let twin = record(3, "Twin", vec![field(1, "a", Shape::U8), field(2, "a", Shape::Bool)]);
+    for list in [&["a", "a"][..], &["a"], &["a", "a", "a"], &["a", "b"]] {
+        match_row(&twin, list);
+    }
+    // E08: a zero-length array of Str encodes nothing.
+    // The derive takes no String field, so the record is declared by hand.
+    let names: [String; 0] = [];
+    let notext = record(99, "NoText", vec![field(1, "names", <[String; 0]>::shape()), field(2, "after", u8::shape())]);
+    layout_row(&notext, &[vec![size(&names), size(&7u8)]]);
 }
 
 // One typed evolution: the saved and current declarations, the input,
