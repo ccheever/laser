@@ -693,6 +693,17 @@ fn host_values() {
             blob(&encode(&next))
         ));
     }
+    let mut chain = d.clone();
+    for _ in 0..70 {
+        chain = d.clone().consequence(chain);
+    }
+    let location = Range::in_text("x", "z", 0, 1);
+    vector(format!(
+        "dg_deep(op: 30, s: {}, aux: {}, want: {})",
+        blob(&json(&chain)),
+        blob(&serde_json::to_vec(&location).unwrap()),
+        blob(&json(&chain.range(location)))
+    ));
     for bytes in [
         b"".as_slice(),
         b"\x00",
