@@ -348,6 +348,67 @@ pub fn test_ses_origin_paged_errors() -> bool:
 	var stack: FixedArray[u32,135]=fixed_new()
 	var dst: FixedArray[u8,256]=fixed_new()
 	var p=ses_origin_new_page()
+	if ses_origin_page(edit p:, edit stack: stack.as_mut_slice(), s: b"1.,", last: true, edit dst: dst.as_mut_slice())!=26: return false
+	p=ses_origin_new_page()
+	stack[1]=0
+	stack[2]=0
+	if ses_origin_page(edit p:, edit stack: stack.as_mut_slice(), s: b"-x", last: true, edit dst: dst.as_mut_slice())!=26: return false
+	p=ses_origin_new_page()
+	stack[1]=0
+	stack[2]=0
+	if ses_origin_page(edit p:, edit stack: stack.as_mut_slice(), s: b"9e308", last: true, edit dst: dst.as_mut_slice())!=27: return false
+	p=ses_origin_new_page()
+	stack[1]=0
+	stack[2]=0
+	if ses_origin_page(edit p:, edit stack: stack.as_mut_slice(), s: b"1e-9999999999", last: true, edit dst: dst.as_mut_slice())!=0: return false
+	p=ses_origin_new_page()
+	stack[1]=0
+	stack[2]=0
+	if ses_origin_page(edit p:, edit stack: stack.as_mut_slice(), s: b"{\x22app\x22:{\x22id\x22:\x22first\x22},\x22a\x5cu0070p\x22:{\x22id\x22:1e", last: true, edit dst: dst.as_mut_slice())!=19: return false
+	p=ses_origin_new_page()
+	stack[1]=0
+	stack[2]=0
+	if ses_origin_page(edit p:, edit stack: stack.as_mut_slice(), s: b"1.", last: true, edit dst: dst.as_mut_slice())!=19: return false
+	p=ses_origin_new_page()
+	stack[1]=0
+	stack[2]=0
+	if ses_origin_page(edit p:, edit stack: stack.as_mut_slice(), s: b"1e+", last: true, edit dst: dst.as_mut_slice())!=19: return false
+	p=ses_origin_new_page()
+	stack[1]=0
+	stack[2]=0
+	if ses_origin_page(edit p:, edit stack: stack.as_mut_slice(), s: b"1E-", last: true, edit dst: dst.as_mut_slice())!=19: return false
+	p=ses_origin_new_page()
+	stack[1]=0
+	stack[2]=0
+	if ses_origin_page(edit p:, edit stack: stack.as_mut_slice(), s: b"1e,", last: true, edit dst: dst.as_mut_slice())!=26: return false
+	p=ses_origin_new_page()
+	stack[1]=0
+	stack[2]=0
+	if ses_origin_page(edit p:, edit stack: stack.as_mut_slice(), s: b"1.1", last: true, edit dst: dst.as_mut_slice())!=0: return false
+	p=ses_origin_new_page()
+	stack[1]=0
+	stack[2]=0
+	if ses_origin_page(edit p:, edit stack: stack.as_mut_slice(), s: b"1e+1", last: true, edit dst: dst.as_mut_slice())!=0: return false
+	p=ses_origin_new_page()
+	stack[1]=0
+	stack[2]=0
+	if ses_origin_page(edit p:, edit stack: stack.as_mut_slice(), s: b"1e-1", last: true, edit dst: dst.as_mut_slice())!=0: return false
+	p=ses_origin_new_page()
+	stack[1]=0
+	stack[2]=0
+	if ses_origin_page(edit p:, edit stack: stack.as_mut_slice(), s: b"1e308", last: true, edit dst: dst.as_mut_slice())!=0: return false
+	p=ses_origin_new_page()
+	stack[1]=0
+	stack[2]=0
+	if ses_origin_page(edit p:, edit stack: stack.as_mut_slice(), s: b"0.0e9999999999", last: true, edit dst: dst.as_mut_slice())!=0: return false
+	p=ses_origin_new_page()
+	stack[1]=0
+	stack[2]=0
+	if ses_origin_page(edit p:, edit stack: stack.as_mut_slice(), s: b"{\x22abcd\x22:0}", last: true, edit dst: dst.as_mut_slice())!=0: return false
+	if p.size!=4 or p.key!=0x616263: return false
+	p=ses_origin_new_page()
+	stack[1]=0
+	stack[2]=0
 	if ses_origin_page(edit p:, edit stack: stack.as_mut_slice(), s: b"1e309", last: true, edit dst: dst.as_mut_slice())!=27: return false
 	p=ses_origin_new_page()
 	stack[2]=0
@@ -358,3 +419,9 @@ pub fn test_ses_origin_paged_errors() -> bool:
 	p=ses_origin_new_page()
 	stack[2]=0
 	return ses_origin_page(edit p:, edit stack: stack.as_mut_slice(), s: b"\"unfinished", last: true, edit dst: dst.as_mut_slice())==18
+
+@export_abi
+pub fn test_ses_origin_plural_count() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	let size=ses_origin_sentence(unsaved: 12, refused: 12, unconfirmed: 0, wait: 0, edit dst: dst.as_mut_slice())
+	return size==61 and dst.as_slice().eq_at(0,b"12 edits the app took were refused by the collection's writer")

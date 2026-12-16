@@ -73,7 +73,7 @@ fn ses_origin_end_number(edit p: SesOriginPage) -> u32:
 	p.number=0
 	if mode==1 or mode==4 or mode==6 or mode==7: return 26
 	if p.value==0: return 0
-	var scale=p.scale
+	var scale=p.scale%4294967296
 	if scale>2147483647: scale-=4294967296
 	if scale < -2147483648: scale+=4294967296
 	if p.minus==1: scale-=p.exponent
@@ -230,7 +230,7 @@ fn ses_origin_scan(edit p: SesOriginPage, edit stack: Slice[u32], s: Slice[u8], 
 			if err!=0: return err
 	if not last: return 1
 	if p.quoted!=0: return 18
-	if p.number==1: return 19
+	if p.number==1 or p.number==4 or p.number==6 or p.number==7: return 19
 	if p.number!=0:
 		let err=ses_origin_end_number(edit p:)
 		if err!=0: return err
