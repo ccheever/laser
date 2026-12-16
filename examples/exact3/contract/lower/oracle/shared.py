@@ -42,8 +42,14 @@ def builder_sources(src, source):
         for line in (src/'shared'/(module+'.lsrk')).read_text().splitlines():
             if line.startswith('from "builder.lsrk" import '):
                 roots.extend(line.split(' import ')[1].split(', '))
-    roots.extend('plan_builder_component_'+kind
-                 for kind in ('def','def_frame','use','use_frame','slot'))
+    # These are callback targets for the active job, including the node
+    # path that attaches an existing binding range without appending it.
+    roots.extend('plan_builder_'+kind for kind in (
+        'new', 'region', 'node', 'node_attached', 'axis', 'theme_token', 'theme_entry',
+        'component_def', 'component_def_frame', 'component_use', 'component_use_frame',
+        'component_slot', 'route', 'route_param', 'redirect', 'route_guard_full',
+        'set_route_policy', 'set_route_presentation', 'set_route_pages', 'set_router',
+        'route_split', 'route_split_bounds', 'route_inspector', 'route_window'))
     _,active=declarations(source)
     _,selected=declarations(reachable(text,roots))
     for name in selected.keys() & active.keys():
