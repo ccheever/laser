@@ -64,3 +64,9 @@ Use failure_save for Names::fail with the two save bits from fh_names_state. Kee
 [`shared/entry_map.lsrk`](shared/entry_map.lsrk) exports `entry_find`, `entry_put`, `entry_forget`, `entry_truncated`.
 
 Replace files.get, insert and remove with entry_find, entry_put and entry_forget over FhEntry. Use entry_truncated after a successful length change. Contents tokens index the run or log owner.
+
+### Log (including Tail and Chained)
+
+[`shared/log_owner.lsrk`](shared/log_owner.lsrk) exports `LogOwner`, `log_blank`, `log_loaded`, `log_resume`, `log_pending`, `log_barrier`.
+
+Use log_blank or log_loaded at construction. Transition from the scan through log_resume or log_pending and call log_barrier on completion. Keep web stream tokens alive throughout.

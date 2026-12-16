@@ -213,6 +213,13 @@ keep their coverage status until their adapters invoke the shared owners.
 | `src/native/handles.rs`, `src/native/retire.rs` | [`shared/volume_owner.lsrk`](shared/volume_owner.lsrk) | Use volume_blank and volume_register for Volume::blank and the session table. Pair volume_begin and volume_end around a call. Publish the root and head indices with volume_anchor after the last required barrier. |
 | `src/native/handles.rs` | [`shared/failure_text.lsrk`](shared/failure_text.lsrk) | Use failure_save for Names::fail with the two save bits from fh_names_state. Keep separate byte loans for the first error and the stop message. Only failure_reset clears the call error. |
 | `src/native/handles.rs`, `src/native/retire.rs` | [`shared/entry_map.lsrk`](shared/entry_map.lsrk) | Replace files.get, insert and remove with entry_find, entry_put and entry_forget over FhEntry. Use entry_truncated after a successful length change. Contents tokens index the run or log owner. |
+| `src/native/retire.rs` | [`shared/log_owner.lsrk`](shared/log_owner.lsrk) | Use log_blank or log_loaded at construction. Transition from the scan through log_resume or log_pending and call log_barrier on completion. Keep web stream tokens alive throughout. |
+
+### log
+
+| Rust path | Import | Change at the call site |
+|---|---|---|
+| `src/native/log.rs` | [`shared/log_owner.lsrk`](shared/log_owner.lsrk) | Use log_blank or log_loaded at construction. Transition from the scan through log_resume or log_pending and call log_barrier on completion. Keep web stream tokens alive throughout. |
 
 ### segments
 
@@ -220,6 +227,7 @@ keep their coverage status until their adapters invoke the shared owners.
 |---|---|---|
 | `src/native/segments.rs` | [`shared/volume_owner.lsrk`](shared/volume_owner.lsrk) | Use volume_blank and volume_register for Volume::blank and the session table. Pair volume_begin and volume_end around a call. Publish the root and head indices with volume_anchor after the last required barrier. |
 | `src/native/segments.rs` | [`shared/entry_map.lsrk`](shared/entry_map.lsrk) | Replace files.get, insert and remove with entry_find, entry_put and entry_forget over FhEntry. Use entry_truncated after a successful length change. Contents tokens index the run or log owner. |
+| `src/native/segments.rs` | [`shared/log_owner.lsrk`](shared/log_owner.lsrk) | Use log_blank or log_loaded at construction. Transition from the scan through log_resume or log_pending and call log_barrier on completion. Keep web stream tokens alive throughout. |
 
 ### recovery
 
@@ -228,6 +236,7 @@ keep their coverage status until their adapters invoke the shared owners.
 | `src/native/heads.rs`, `src/native/open.rs` | [`shared/volume_owner.lsrk`](shared/volume_owner.lsrk) | Use volume_blank and volume_register for Volume::blank and the session table. Pair volume_begin and volume_end around a call. Publish the root and head indices with volume_anchor after the last required barrier. |
 | `src/native/open.rs` | [`shared/failure_text.lsrk`](shared/failure_text.lsrk) | Use failure_save for Names::fail with the two save bits from fh_names_state. Keep separate byte loans for the first error and the stop message. Only failure_reset clears the call error. |
 | `src/native/open.rs` | [`shared/entry_map.lsrk`](shared/entry_map.lsrk) | Replace files.get, insert and remove with entry_find, entry_put and entry_forget over FhEntry. Use entry_truncated after a successful length change. Contents tokens index the run or log owner. |
+| `src/native/open.rs` | [`shared/log_owner.lsrk`](shared/log_owner.lsrk) | Use log_blank or log_loaded at construction. Transition from the scan through log_resume or log_pending and call log_barrier on completion. Keep web stream tokens alive throughout. |
 
 ### fill
 
@@ -235,6 +244,7 @@ keep their coverage status until their adapters invoke the shared owners.
 |---|---|---|
 | `src/native/fill.rs`, `src/native/witness.rs` | [`shared/volume_owner.lsrk`](shared/volume_owner.lsrk) | Use volume_blank and volume_register for Volume::blank and the session table. Pair volume_begin and volume_end around a call. Publish the root and head indices with volume_anchor after the last required barrier. |
 | `src/native/fill.rs`, `src/native/witness.rs` | [`shared/entry_map.lsrk`](shared/entry_map.lsrk) | Replace files.get, insert and remove with entry_find, entry_put and entry_forget over FhEntry. Use entry_truncated after a successful length change. Contents tokens index the run or log owner. |
+| `src/native/fill.rs`, `src/native/witness.rs` | [`shared/log_owner.lsrk`](shared/log_owner.lsrk) | Use log_blank or log_loaded at construction. Transition from the scan through log_resume or log_pending and call log_barrier on completion. Keep web stream tokens alive throughout. |
 
 ### volume
 
@@ -244,6 +254,7 @@ keep their coverage status until their adapters invoke the shared owners.
 | `src/native/volume.rs` | [`shared/lease_owner.lsrk`](shared/lease_owner.lsrk) | Use lease_start and lease_advance for the selector and symlink probes, blocking or nonblocking acquisition and Drop. A held lease releases its lock before closing its file. |
 | `src/native/volume.rs` | [`shared/failure_text.lsrk`](shared/failure_text.lsrk) | Use failure_save for Names::fail with the two save bits from fh_names_state. Keep separate byte loans for the first error and the stop message. Only failure_reset clears the call error. |
 | `src/native/volume.rs` | [`shared/entry_map.lsrk`](shared/entry_map.lsrk) | Replace files.get, insert and remove with entry_find, entry_put and entry_forget over FhEntry. Use entry_truncated after a successful length change. Contents tokens index the run or log owner. |
+| `src/native/volume.rs` | [`shared/log_owner.lsrk`](shared/log_owner.lsrk) | Use log_blank or log_loaded at construction. Transition from the scan through log_resume or log_pending and call log_barrier on completion. Keep web stream tokens alive throughout. |
 
 ### native
 
