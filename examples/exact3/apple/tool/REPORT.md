@@ -1197,3 +1197,7 @@ Published `catalogue_inputs::Snapshot::listing` for the same 1,487-line catalogu
 ## One-shot metadata resolution
 
 Published `catalogue_inputs::load_from(resolve)` for the same 1,487-line catalogue_inputs.rs row. 2 cases per target, 62 mutations refused. The combined `./check.sh targets` joined 390 files on native and wasm32, with 14016 Lean approvals and 7876 residuals on each. Five joined Wasm calls passed. A widening of the original provider precondition survived. Take now rejects unknown stored tags without consuming the call. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.
+
+## Snapshot watch requests
+
+Published `catalogue_inputs::watch(path)` for the same 1,487-line catalogue_inputs.rs row. 1 case per target, 57 mutations refused. The combined `./check.sh targets` joined 391 files on native and wasm32, with 14018 Lean approvals and 7878 residuals on each. Five joined Wasm calls passed. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.

@@ -258,3 +258,7 @@ result, including after a successful rename.
 ## One-shot metadata resolution
 
 `shared/metadata_call.lsrk` exports `AtMetadataCall`, `at_metadata_call_new`, `at_metadata_call_take` and `at_metadata_call_finish`. The stored provider selects Cargo (1) or a recording (2) on take. A bypass or repeated take returns 0. Finish checks the generation, recipe, loader and arena bound. Phase 2 holds metadata, 3 an error, 4 a bypass.
+
+## Snapshot watch requests
+
+`shared/watch_call.lsrk` exports `AtWatchCall`, `at_watch_begin` and `at_watch_complete`. Op 0 needs no host call. Op 4 requests metadata. Check generation, sequence, path and op before consuming a completion. ENOENT records absence. Other I/O errors close the request in phase 2. Discard the job on a failed storage append.
