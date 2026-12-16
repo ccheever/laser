@@ -234,6 +234,8 @@ fn main() {
         &android.replace("doubleLen","f").replace("label","q").replace("counter","z").replace("* 2","* 9").replace(" += 1"," += 3").replace(" = 0"," = 5"),
         &android.replace("doubleLen","A").replace("label","q"),
         &android.replace("doubleLen","z"),
+        &android.replace(" = 0", " = 9"),
+        &note.replace("turns","z").replace("}:", &format!("}}{}", "X".repeat(56))),
 
     ] {
         println!(

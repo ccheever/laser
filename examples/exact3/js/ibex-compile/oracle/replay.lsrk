@@ -254,3 +254,11 @@ fn test_jic_literal_limits() -> bool:
   if jic_literal(s:a.as_slice(),start:0)!=0: return false
   if jic_ascii(b"\x80") or jic_ascii(b"\r"): return false
   return jic_ascii(b"\x7f")
+
+fn test_jic_template_refusals() -> bool:
+  facets no_gc, fuel
+  var dst:FixedArray[u8,2048]=fixed_new()
+  if jic_template(name:b"a.ts",s:b"export function f(x: number): { __proto__: string } {\n return { __proto__: \x60x${x}\x60 }; }",edit dst:dst.as_mut_slice())!=6: return false
+  if jic_template(name:b"a.ts",s:b"export function f(x: number): { l: string } {\n return { l: \x60${x}\x60 }; }",edit dst:dst.as_mut_slice())!=6: return false
+  if jic_template(name:b"a.ts",s:b"let z = 0;\nexport function f(x: string): string { z += 1; return \x60${z}${x.toUpperCase()}\x60; }",edit dst:dst.as_mut_slice())!=6: return false
+  return jic_lower(name:b"a.ts",s:b"let ",ts:true,edit dst:dst.as_mut_slice())==6

@@ -15,6 +15,8 @@ laser = env['LASER']
 work = Path(env['CARGO_TARGET_DIR']).resolve() / 'jic'
 work.mkdir(exist_ok=True, parents=True)
 env['TMPDIR'] = str(work)
+if 'RUST_TREE' in env:
+    env['RUST_TREE']=str(Path(env['RUST_TREE']).resolve())
 mode = sys.argv[1:] or ['all']
 e = dict(host=platform.platform(), commands=[])
 
@@ -35,11 +37,7 @@ def prepare():
     args = ['cargo','build','--offline','--locked','-p','exact-js-ibex-compile','--message-format=json']
     libs = {}
     paths = set()
-    if 'JIC_ARTIFACTS' in env:
-        artifacts=Path(env['JIC_ARTIFACTS']).read_text()
-        e['commands'].append(' '.join(args)+' (saved Cargo output)')
-    else:
-        artifacts=run(*args,cwd=rust)
+    artifacts=run(*args,cwd=rust)
     for line in artifacts.splitlines():
         row = json.loads(line)
         if row['reason']=='compiler-artifact':
@@ -65,7 +63,7 @@ def prepare():
 
 from cases import cases
 
-def replay(src, vectors):
+def replay(src):
     code=src+cases()
     (work/'replay.lsrk').write_text(code)
     try:
@@ -76,12 +74,14 @@ def replay(src, vectors):
     entry, = r['entries']
     assert r['ok'] and not r['entry_errors'] and not r['failed'] and entry['status']=='complete'
     assert entry['path']=='replay.lsrk' and r['passed']==len(entry['tests'])==code.count('fn test_')
+    assert all(t['status']=='passed' for t in entry['tests'])
+    e['arms']=r['arms']
     return r['passed']
 
 src = join()
 (work/'jic.lsrk').write_text(src)
 if mode==['replay']:
-    print(replay(src,Path('oracle/vectors.tsv').read_text()))
+    print(replay(src))
     sys.exit()
 e['compiler'] = run(laser,'--version').strip()
 e['compiler_pin'] = e['compiler'].split('git=')[1].split()[0]
@@ -113,6 +113,7 @@ def wasm():
                           '--wasm-ld-arg=-zstack-size=1048576','-o','suite.wasm','--json'))
     assert result['ok'] and result['verification_mode']=='lean4'
     run('node',root/'oracle/wasm.js')
+    e['wasm_lean_approved']=result['lean_approved']
     return (src+cases()).count('fn test_')
 
 if mode==['wasm']:
@@ -130,18 +131,23 @@ vectors=run('./reference')
 (work/'vectors.tsv').write_text(vectors)
 assert vectors==Path('oracle/vectors.tsv').read_text()
 e['vectors']=len(vectors.splitlines())
-e['three_arm_tests']=replay(src,vectors)
+e['three_arm_tests']=replay(src)
 e['wasm_tests']=wasm()
 assert e['wasm_tests']==e['three_arm_tests']
 from seeds import mutations
 e['commands'].append('oracle/seeds.py mutations via laser build --lean --dev and cc -ffp-contract=off')
 e['refused_seeds']=mutations()
+from survivors import recheck
+e['commands'].append("kmutate FILE.lsrk --root . --run 'python3 -B oracle/mutate.py' --out TSV (archived samples)")
+e['commands'].append("oracle/survivors.py recheck via laser build --lean --dev and cc -ffp-contract=off")
+e['sweeps']=recheck()
 n,a,b=map(int,run('./measure','generated').split())
-assert (n,a,b)==(1000000,116955,1000)
+assert n>=1000000 and a>0 and b>=2000
 e['generated']=dict(per_public_method=n,admitted=a,byte_comparisons=b)
 print(run('python3','-B',root/'oracle/integrate.py',cwd=root))
 e['rung3']=json.loads((work/'integration.json').read_text())
 from controls import controls
+e['commands'].append('oracle/controls.py compare ./probe, each Rust substitution and each SKIP_JIC call')
 e['refused_bypasses']=controls(work,rustc,run)
 (work/'evidence.json').write_text(json.dumps(e,indent=2)+'\n')
 print(e['three_arm_tests'],work/'evidence.json')

@@ -45,3 +45,31 @@ language options. No import traversal or general JS compiler is available.
 Unsupported inputs leave status 6 outstanding. The adapter surfaces this
 as an explicit unsupported-fragment error. This differs from the Rust API
 on those inputs. See research.md for bounds and evidence.
+
+## Running the checks
+
+From this directory run `./check.sh` with LASER, LASER_LEAN_CHECK,
+LASER_CACHE_DIR, CARGO_TARGET_DIR, EXACT3_PIN and the pinned Rust toolchain
+selected. Set RUST_TREE to the original Exact3 workspace if it is not a
+sibling named rust. Cargo uses offline locked dependencies. Python 3, a C
+compiler and Node are required. The script builds the archive and bindings,
+regenerates the oracle vectors, compares the committed TSV, replays K,
+tests Wasm, applies targeted mutations and runs generated comparisons and
+the Rust adapter tests. Build products, logs and fresh evidence.json land
+in `$CARGO_TARGET_DIR/jic`. The checked-in evidence is a copy of that file.
+
+* `./check.sh build` only needs K and the vendored files.
+* `./check.sh replay` runs the three builds against committed vectors.
+* `./check.sh bench` prints seven paired samples and writes bench.json
+  alongside the evidence. Each process admits the same 20,000 bundles.
+* Reproduce a sampled sweep for each implementation file with
+  `kmutate FILE.lsrk --root . --run 'python3 -B oracle/mutate.py' --out PATH`.
+  The all-in-one check keeps deterministic targeted seeds as its fast gate.
+
+## Size accounting
+
+There are 864 handwritten implementation lines in five K files, plus 3,017
+lines of unchanged dependencies. Scaffolding accounts for 186 lines in the
+Rust adapter and 1,286 lines in the harness, including the shell driver,
+Rust oracle, probe, generator, Python drivers, K replay, C size check and
+Wasm runner. Data, documentation and generated bindings are excluded.

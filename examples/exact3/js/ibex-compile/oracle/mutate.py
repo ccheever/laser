@@ -18,8 +18,8 @@ def run_replay(code):
         Path(td,'cases.lsrk').write_text(code)
         b=json.loads(subprocess.check_output([os.environ['LASER'],'build','cases.lsrk','--lean','--dev','--json'],cwd=td))
         assert b['ok'] and b['verification_mode']=='lean4'
-        Path(td,'run.c').write_text("""extern unsigned laser_jic_suite(unsigned*);
-int main(void) { unsigned n=0; if(laser_jic_suite(&n))return 2; return n?1:0; }
+        Path(td,'run.c').write_text(Path('oracle/size.c').read_text()+"""extern unsigned laser_jic_suite(unsigned*);
+int main(void) { unsigned n=0; if(laser_jic_suite(&n))return 2; return n?1:size_boundary(); }
 """)
         subprocess.run(['cc','-ffp-contract=off','run.c',b['obj_path'],'-o','run','-lm'],cwd=td,check=True)
         return subprocess.run(['./run'],cwd=td).returncode

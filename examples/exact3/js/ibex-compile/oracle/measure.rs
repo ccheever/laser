@@ -141,8 +141,20 @@ fn generated() {
         compare(r, &dst, compile_bundle("q", &bundle, range).err(), &s);
 
         let name = format!("q{seed}.ts");
-        if i % 1000 == 0 {
-            let text = format!("export const v{seed} = {};", seed >> 1);
+        if i % 1000 < 2 {
+            let factor = 2 + (seed >> 16) % 8;
+            let init = (seed >> 24) % 10;
+            let inc = 1 + (seed >> 8) % 9;
+            let text = if i % 1000 == 0 {
+                format!("export const v{seed} = {};", seed >> 1)
+            } else {
+                match (seed >> 20) % 4 {
+                    0 => format!("export function f{seed}(x) {{ return x.length * {factor}; }}"),
+                    1 => format!("export function f{seed}(x: number): {{ tag: string }} {{\n  return {{ tag: `v{seed}=${{x}}` }};\n}}"),
+                    2 => format!("let c = {init};\nexport function f{seed}(x: string): number {{\n  c += {inc};\n  return x.length * {factor} + c;\n}}"),
+                    _ => format!("let c = {init};\nexport function f{seed}(x: string): string {{\n  c += {inc};\n  return `${{c}}:${{x.toUpperCase()}}`;\n}}"),
+                }
+            };
             let module = compile_module(&name, &text).unwrap();
             let r = k::jic_compile_module(
                 name.as_bytes(),
@@ -158,7 +170,7 @@ fn generated() {
             let bytes =
                 k::jic_lower(name.as_bytes(), text.as_bytes(), opts[0] != 0, &mut dst).unwrap();
             assert_eq!(bytes >> 32, 2, "{text}");
-            assert_eq!(&dst[..bytes as u32 as usize], module.bytes, "{text}");
+            assert_eq!(&dst[..bytes as u32 as usize], module.bytes, "{name}: {text}");
             emitted += 1;
         } else {
             let text = format!("{s} window;");
