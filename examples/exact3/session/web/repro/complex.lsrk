@@ -1,0 +1,6 @@
+// The host must preserve different Vec<String> values for these two
+// successful replies. Neither body has a K Answered::Texts decoder.
+pub fn test_sw_repro_complex() -> bool:
+	facets no_gc, fuel
+	if not sw_unit(b"{\"at\":{\"applied\":1,\"presented\":1},\"result\":{\"Ok\":{\"texts\":[\"a\"]}}}",0): return false
+	return sw_unit(b"{\"at\":{\"applied\":1,\"presented\":1},\"result\":{\"Ok\":{\"texts\":[\"b\"]}}}",0)

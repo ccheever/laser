@@ -202,6 +202,64 @@ pub fn test_lo_controls_storage() -> bool:
 	var more: Arena[u8]=arena_new(0)
 	return lo_controls_add(edit rows:, edit hits: more, text: b"ab", path: LoSpan(start: 1, count: 1), flags: b"\x01\x01\x01")==0xffffffff
 
+// Sixty-five units: a hits arena of 63 or 64 bytes refuses unit 63 or 64,
+// and the refused word is the one holding that unit's bit.
+fn lo_controls_t_wide(hb: u32) -> u64:
+	var w: FixedArray[u64,5]=fixed_new()
+	if not lo_controls_t_put(edit s: w.as_mut_slice(), i: 0, v: 1): return 0
+	if not lo_controls_t_put(edit s: w.as_mut_slice(), i: 1, v: 65): return 0
+	if not lo_controls_t_put(edit s: w.as_mut_slice(), i: 2, v: lo_controls_t_span(start: 0, count: 1)): return 0
+	if not lo_controls_t_put(edit s: w.as_mut_slice(), i: 3, v: 0x8000000000000001): return 0
+	if not lo_controls_t_put(edit s: w.as_mut_slice(), i: 4, v: 1): return 0
+	var rows: Arena[LoControlRow]=arena_new(0)
+	var hits: Arena[u8]=arena_new(hb)
+	return lo_controls_load(w: w.as_slice(), text: b"a", edit rows:, edit hits:)
+
+pub fn test_lo_controls_wide() -> bool:
+	if lo_controls_t_wide(hb: 0)!=0: return false
+	if lo_controls_t_wide(hb: 63)!=4: return false
+	return lo_controls_t_wide(hb: 64)==5
+
+// Rows a host built by hand over hits 1 1 1 0: row 0 holds hits 0 and 1,
+// row 1 claims hits 2 to 4 and row 2 hit 5, past the arena. Reads and
+// edits outside the arena refuse, store writes zero for those units, and
+// a text that no longer holds the stored paths refuses find and add.
+fn lo_controls_t_row(edit rows: Arena[LoControlRow], path, start, count: u32) -> bool:
+	return rows.push(LoControlRow(path: LoSpan(start: path, count: 1), hits: LoSpan(start:, count:)))
+
+pub fn test_lo_controls_spans() -> bool:
+	facets fuel
+	var rows: Arena[LoControlRow]=arena_new(0)
+	var hits: Arena[u8]=arena_new(0)
+	for i in 0..<4:
+		var v: u8=1
+		if i==3: v=0
+		if not hits.push(v): return false
+	if not lo_controls_t_row(edit rows:, path: 0, start: 0, count: 2): return false
+	if not lo_controls_t_row(edit rows:, path: 1, start: 2, count: 3): return false
+	if not lo_controls_t_row(edit rows:, path: 2, start: 5, count: 1): return false
+	if lo_controls_hit(rows:, hits:, row: 0, unit: 1)!=1 or lo_controls_hit(rows:, hits:, row: 0, unit: 2)!=0xffffffff: return false
+	if lo_controls_hit(rows:, hits:, row: 1, unit: 0)!=1 or lo_controls_hit(rows:, hits:, row: 1, unit: 1)!=0: return false
+	if lo_controls_hit(rows:, hits:, row: 1, unit: 2)!=0xffffffff or lo_controls_hit(rows:, hits:, row: 2, unit: 0)!=0xffffffff: return false
+	if lo_controls_set(rows:, edit hits:, row: 1, unit: 2, value: true) or lo_controls_set(rows:, edit hits:, row: 2, unit: 0, value: true): return false
+	if not lo_controls_set(rows:, edit hits:, row: 1, unit: 1, value: true): return false
+	if lo_controls_hit(rows:, hits:, row: 1, unit: 1)!=1: return false
+	if not lo_controls_all(rows:, hits:, row: 0) or lo_controls_all(rows:, hits:, row: 1) or lo_controls_all(rows:, hits:, row: 2): return false
+	var w: FixedArray[u64,8]=fixed_new()
+	if lo_controls_store(rows:, hits:, units: 3, edit w: w.as_mut_slice())!=8: return false
+	if lo_controls_t_at(s: w.as_slice(), i: 5)!=3 or lo_controls_t_at(s: w.as_slice(), i: 6)!=3 or lo_controls_t_at(s: w.as_slice(), i: 7)!=0: return false
+	if lo_controls_find(rows:, text: b"a", path: b"b")!=0xffffffff: return false
+	return lo_controls_add(edit rows:, edit hits:, text: b"a", path: LoSpan(start: 0, count: 1), flags: b"\x01\x01")==0xffffffff
+
+// A stored hit reads back as 1 for any nonzero flag or a set.
+pub fn test_lo_controls_values() -> bool:
+	var rows: Arena[LoControlRow]=arena_new(0)
+	var hits: Arena[u8]=arena_new(0)
+	if lo_controls_add(edit rows:, edit hits:, text: b"ab", path: LoSpan(start: 0, count: 1), flags: b"\x00\x07")!=0: return false
+	if lo_controls_hit(rows:, hits:, row: 0, unit: 1)!=1 or lo_controls_hit(rows:, hits:, row: 0, unit: 0)!=0: return false
+	if not lo_controls_set(rows:, edit hits:, row: 0, unit: 0, value: true): return false
+	return lo_controls_hit(rows:, hits:, row: 0, unit: 0)==1
+
 // The Wasm replay calls every test through this entry: zero or the failed test.
 @export_abi
 pub fn lo_controls_selftest() -> u32:
@@ -212,4 +270,7 @@ pub fn lo_controls_selftest() -> u32:
 	if not test_lo_controls_refusals(): return 5
 	if not test_lo_controls_empty(): return 6
 	if not test_lo_controls_storage(): return 7
+	if not test_lo_controls_wide(): return 8
+	if not test_lo_controls_spans(): return 9
+	if not test_lo_controls_values(): return 10
 	return 0

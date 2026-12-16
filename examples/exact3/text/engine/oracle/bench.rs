@@ -52,7 +52,7 @@ fn k_scan(bytes: &[u8], dst: &mut [u32]) -> i64 {
 }
 
 fn k_allocated(text: &str) -> Vec<usize> {
-    scan::Scan::synchronous(text, 1, &[]).offsets()
+    scan::Scan::synchronous(text, 1, &[], |row| row[0] as usize)
 }
 
 fn k_line(bytes: &[u8], dst: &mut [u32]) -> i64 {
@@ -60,7 +60,7 @@ fn k_line(bytes: &[u8], dst: &mut [u32]) -> i64 {
 }
 
 fn k_line_allocated(text: &str) -> Vec<usize> {
-    scan::Scan::synchronous(text, 2, &[]).offsets()
+    scan::Scan::synchronous(text, 2, &[], |row| row[0] as usize)
 }
 
 fn measure(mut f: impl FnMut(), repeats: usize) -> usize {

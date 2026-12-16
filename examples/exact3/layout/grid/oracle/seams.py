@@ -32,7 +32,12 @@ def coverage_source(folder=Path('shared')):
 api=Path('vendor/layout/api')
 
 def walk_parts(folder=Path('shared')):
-    return '\n'.join(body(f) for f in (api/'tree/children.lsrk',api/'tree/scan.lsrk',folder/'walk.lsrk'))
+    # The separate page classifier needs the layout admission subsystem.
+    # Join the published scan operations up to and including text_scan_step.
+    scan=body(api/'tree/scan.lsrk')
+    marker='@export_abi\npub fn la_tree_class_page('
+    assert scan.count(marker)==1
+    return '\n'.join([body(api/'tree/children.lsrk'),scan.split(marker)[0],body(folder/'walk.lsrk')])
 
 def walk_source(folder=Path('shared')):
     return body(api/'shared.lsrk')+'\n'+walk_parts(folder)
@@ -88,19 +93,15 @@ def owner_mutation(run,laser,work,folder,wasm):
     baseline_compare(run,work,abi,mutant=True)
 
 def covered_cells():
-    # In this assembly the sizing borrower never takes the key lists.
-    # Keep their original retirement counts even after publication.
-    owner=Path('place/owner.lsrk').read_text()
-    owner=once(owner,'\t\tif ready:\n\t\t\tinline_keys=0\n\t\t\tblock_keys=0\n','')
-    owner=once(owner,'s.coverage=coverage','s.coverage=gd_coverage_mask(coverage)')
-    owner=between(owner,'\tfn delta(', '\tfn set(', '''\tfn coverage(axis: u32,line: i64,edit dst: Slice[i64]) -> u32:
-\t\tfacets fuel
-\t\tif not ready or retired or failed or axis>1: return 0
-\t\tlet key=gd_coverage_line(axis:,line:)
-\t\treturn gd_coverage_find(table:,values:,key:,edit dst:)
-
-''')
-    return placement_core()+'\n'+local_helpers(coverage_source())+'\n'+owner
+    # Match the owner's published assembly, including declaration order.
+    imports,owner=Path('place/owner.lsrk').read_text().split('\n',1)
+    module,names=imports.split(' import ')
+    coverage=Path('shared/coverage.lsrk').read_text()
+    assert module=='from "coverage.lsrk"'
+    assert names.split(', ')==re.findall(r'^pub (?:record|fn) (\w+)',coverage,re.M)
+    files=[Path('shared.lsrk'),*sources([Path('place')])]
+    core=''.join(p.read_text() for p in files)+coverage+Path('shared/lookup.lsrk').read_text()
+    return local_helpers(core)+owner
 
 def libraries(run,laser,work,abi):
     code=covered_cells()
@@ -158,23 +159,17 @@ def test_module(run,laser,work,name,text,negative,expected,wasm):
                 refusals=bad['failed'],refusal_sha256=digest(negative))
 
 def placement(text):
-    text=once(text, 'use alloc::collections::BTreeMap;\n', '')
-    text=once(text, 'pub coverage: [Option<BTreeMap<i64, i64>>; 2],', 'pub repeat_flags: u32,')
-    text=once(text, 'coverage: Default::default(),', 'repeat_flags: 0,')
-    text=once(text, '''        for map in self.coverage.iter_mut().filter_map(Option::take) {
-            arena.retire_values(map);
-        }
-''', '')
-    text=between(text, '        let coverage =\n', '        let session = self.occupied.session', '')
-    text=once(text, 'advance(0, &data, coverage,', 'advance(0, &data, self.repeat_flags,')
-    text=between(text, '            for index in 0..dst[7]', '        }\n        Ok(true)', '')
-    return text+'\n'+Path('oracle/adapter/coverage.rs').read_text()
+    # The group has adopted the shared owner. The sizing runner still calls
+    # this entry after installing placement, so check the loan in place.
+    assert 'pub repeat_flags: u32,' in text and 'pub coverage:' not in text
+    assert text.count('session.coverage(0, axis as u32, line, &mut dst).unwrap()')==1
+    return text
 
 def sizing(text):
-    text=once(text, 'use alloc::collections::BTreeMap;\n', '')
-    text=once(text, 'coverage: Option<&BTreeMap<i64, i64>>,', 'coverage: &crate::placement::Placement,')
-    return between(text, '            delta = coverage\n','            let explicit =',
-                   '            delta = coverage.covered_line(axis, line).unwrap_or_default();\n')
+    assert 'coverage: &crate::placement::Placement,' in text
+    assert text.count('coverage.covered_line(axis, line).unwrap_or_default()')==1
+    assert 'BTreeMap' not in text
+    return text
 
 def driver(text):
     text=once(text, 'use alloc::collections::BTreeMap;\n', '')
@@ -221,14 +216,7 @@ def cancellation(run,rust,work,abi,flags):
     test=once(test,'include!("../adapter/placement.rs");',
               placement(Path('place/oracle/adapter/placement.rs').read_text()))
     test=once(test,'include!("../adapter/occupancy.rs");',Path('place/oracle/adapter/occupancy.rs').read_text())
-    test=once(test,'k.coverage[axis] = Some(BTreeMap::new());','k.repeat_flags |= 4 << axis;')
-    test=once(test,'assert_eq!(r.coverage, k.coverage);','''for axis in 0..2 {
-                let map = r.coverage[axis].as_ref();
-                for line in r.first[axis]-1..=r.end[axis]+1 {
-                    let expected = map.and_then(|m| m.get(&line)).copied();
-                    assert_eq!(k.covered_line(axis, line), expected, "coverage mismatch");
-                }
-            }''')
+    assert 'k.covered_line(axis, line)' in test and 'coverage mismatch' in test
     src=path/'retire.rs'
     exe=path/'test'
     def check(code,negative):

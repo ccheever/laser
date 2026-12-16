@@ -1,0 +1,12 @@
+from "shaper.lsrk" import AhShaperCall, ah_shaper_create, ah_shaper_find, ah_shaper_edit
+
+@export_abi
+pub fn ah_tier_request(op: u32,present: bool) -> u32:
+	if op>1: return 0
+	return ah_shaper_find(s:ah_shaper_create(faces:op==1,present:))
+
+@export_abi
+pub fn ah_tier_reply(op: u32) -> u32:
+	var s=AhShaperCall(op:)
+	ah_shaper_edit(edit s:)
+	return ah_shaper_find(s:)

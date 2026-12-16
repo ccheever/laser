@@ -1310,3 +1310,129 @@ all four sites. This addresses short-lived scratch space. The
 unbounded published directory in the caller's loan. The existing
 layout remains stable. A fixed-size scratch result does not establish
 throughput or allocation parity for the full checker.
+
+## Update 7 paired measurements
+
+`./check.sh bench` on `3214567e` produced these
+[raw samples](oracle/bench-lead-update7.txt). The compiler binary
+hash matched before and after. Rust 1.100.1 at the pinned Exact3
+revision provided the stock implementation, also used as the
+optimized reference. A second stock arm measures run-order noise.
+The third arm includes the K adapter. Each row uses 21 paired
+observations after warm-up, with rotating order. The reported
+change is the median within-pair ratio minus one. Intervals use
+10,000 bootstrap resamples of the paired ratios and seed 243.
+The two time columns give separate medians in ns per named call
+or batch. Allocation counts and requested bytes come from separate
+traced runs. They do not measure retained or peak memory.
+
+| Workload | Rust ns | K ns | Paired change | 95% interval | Rust allocations / bytes | K allocations / bytes |
+|---|---:|---:|---:|---:|---:|---:|
+| URL admission | 26.82 | 128.67 | +380.73% | +372.17% to +388.04% | 6 / 55 per eight | 24 / 411 per eight |
+| Frame lookup | 11.23 | 19.07 | +71.29% | +69.01% to +88.66% | 0 / 0 | 0 / 0 |
+| 24 diagnostics | 2,013.67 | 6,004.88 | +184.95% | +183.00% to +205.72% | 78 / 7,798 | 219 / 14,988 |
+| Eight literals | 939.62 | 1,461.75 | +56.32% | +52.35% to +71.85% | 30 / 1,044 | 8 / 2,501 |
+| Eight shadows | 1,140.95 | 5,564.78 | +383.32% | +375.07% to +391.77% | 27 / 2,587 | 103 / 10,001 |
+| Eight strings | 1,005.20 | 5,307.30 | +424.09% | +413.25% to +442.67% | 16 / 2,932 | 94 / 8,300 |
+| Five placeholders | 1,558.27 | 6,770.51 | +323.66% | +315.83% to +330.75% | 61 / 2,703 | 151 / 27,400 |
+| 32-action checker, ten lead replacements | 46,359.38 | 84,589.19 | +82.26% | +81.30% to +83.79% | 1,732 / 166,300 | 3,356 / 250,456 |
+| Wide construction | 61,236.97 | 87,169.28 | +42.64% | +41.47% to +44.43% | 1,505 / 118,052 | 1,685 / 160,754 |
+| 129 field probes | 6,697.91 | 6,328.12 | +7.12% | +4.45% to +18.73% | 0 / 0 | 0 / 0 |
+
+Frame setup used 65 allocations and 4,412 bytes for Rust and 139
+allocations and 5,708 bytes for K. The lookup benchmark probes
+the prepared index. It excludes type materialization on a miss or
+publication. The 24-diagnostic case includes surface updates and
+reads. Measure hole lookup and replacement separately before
+attributing this result to either store.
+
+The duplicate Rust changes ranged from −1.33% to +0.14%. Shared
+machine load displaced several individual samples. For field probes,
+dividing the independent medians would even reverse the paired
+conclusion. The paired result still favors Rust. None of the ten
+workloads establishes parity. Keep shipping Rust. In a separate
+optimization pass, profile copies of the encoded type forest,
+allocation of short result buffers and first publication of borrowed
+views. Repeat the same workloads and the integrated checker after
+any change. Retain the mutated binding and cloned-frame checks.
+
+### Joined checker across all thirteen groups
+
+`./check.sh bench-joined holes` rebuilt the joined library from
+source, replayed 50,570 Wasm results and compared the same optimized
+Rust checker with all installed K groups. The refinement API
+accepted two programs and refused 16. The compiler hashes before
+and after [the run](oracle/bench-joined-update7.txt) match. The
+paired bootstrap and arm rotation are as above. The checker
+retains the Rust driver portions identified in driver/coverage.csv.
+
+| Workload | Rust ns per call | K ns per call | Paired change | 95% interval | Rust allocations / bytes | K allocations / bytes |
+|---|---:|---:|---:|---:|---:|---:|
+| 32 actions | 46,056.64 | 142,309.89 | +211.16% | +207.70% to +330.38% | 1,732 / 166,300 | 6,641 / 675,061 |
+| Hole checking | 20,641.92 | 58,784.52 | +193.68% | +189.54% to +199.77% | 3,108 / 189,864 per four calls | 9,860 / 842,860 per four calls |
+
+The duplicate Rust arm changed −0.84% (−2.62% to −0.28%) for
+actions and −0.13% (−1.28% to +0.99%) for holes. Both K intervals
+exclude parity. The magnitude is sensitive to interruptions.
+Keep Rust. The lead-only and joined checks ran at different times
+and include different sets of adapters. Subtracting their medians
+would not identify one group's contribution. A separate profile
+should attribute allocation volume to each publication and count
+the number of repeated full-file and type projections before
+changing either representation.
+
+## Checked expressions, component scopes and advice
+
+Three downstream owners need the same facts in one check. The CLI
+needs purity and external-page tags for the expanded expression.
+Lower needs a type under its active bindings. Analyze needs both
+a declaration's original type and a display for the argument that
+the author wrote. [The interface](EXPORTS.md) separates the stable
+declaration from the result keyed by occurrence and frame. The
+directory owns neither the expansion nor any Rust reference.
+
+A numeric slot in the outer frame and a string parameter in the
+inner frame share a spelling. The same name expression resolves
+to two different types. Adding the performance clock succeeds in
+the outer frame and fails in the inner one. A third, unseen site
+stays absent. The real loop fixture also exercises a named record
+constructor as the receiver of a field access. The record survives
+as `ResultRow` even though its field and the action parameter both
+display as `number`. The loop key and argument see the same item.
+
+Flattening the view before checking lost the loop binding. Entering
+a region before the key and walking the body with that region fixes
+the order. Checking the literal identifier `x` in the test missed
+both occurrences after hygienic renaming. Read the actual expanded
+binder and compare the reference kind, index, frame and inferred
+type on each use. An expression operand that binds additional
+names still needs its contextual checker callback. Publishing
+a check made in the parent frame would allow the wrong answer.
+The view walker leaves such operands absent.
+
+The zero-copy part is the read. The caller still projects the
+syntax walk and supplies typed loans. K computes the flags and
+chooses each declaration ID and lookup result. The joined checker
+uses the existing K formatter. Declarative displays are retained
+once per generation. A separate branch of the adapter reconstructs
+a Rust frame while the rest of the checker needs its native types.
+The extra allocations, repeated lookup scans and spelling copies
+belong in the timed arm.
+
+### Sub-RFC for named result buffers
+
+A successful handler lookup writes five words. Its public order
+is fixed, but the ABI cannot express their distinct roles. Permit
+a returned borrowed view of a declared result record after a
+successful edit to a caller-provided buffer. Retain the existing
+length contract at entry, reject a second writer while a view is
+live, and forbid the view from escaping the file generation. The
+reader should be able to name the parameter type and frame fields
+without loading unrelated words. Compare generated loads and
+branches against the current five-word projection. Reject a design
+that accepts stale views, aliases two active writers or allocates
+a new result for every read. This is a proposal only.
+
+The lane brief explicitly rules out reviewers and remote commands.
+The Astra, Fable and Neon seats remain open. No panel verdict or
+independent review is claimed.

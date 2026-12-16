@@ -14,25 +14,60 @@ fn la_shape_paragraph_with_capacity(edit slots: Slice[u32], limit, capacity: u32
 	let n=slots.len/3
 	var free=n
 	var start: u32=0
-	for j in 0..<n:
-		let at=j*3
-		if slots[at]==0:
-			free=j
-			break
-	if free==n: return la_text_failure()
-	// Each overlap advances past at least one distinct live slot.
-	for k in 0..<n:
-		var changed=false
-		for i in 0..<n:
-			let at=i*3
-			if slots[at]==0: continue
+	// An unused last slot caches the end and next index of a contiguous
+	// prefix. Release and in-place extension invalidate this hint.
+	if n==0: return la_text_failure()
+	let last=(n-1)*3
+	var dense=true
+	if slots[last]==0 and slots[last+2]!=0:
+		free=slots[last+2]-1
+		start=slots[last+1]
+	else:
+		var live: Arena[u32]=arena_new(0)
+		for j in 0..<n:
+			let at=j*3
+			if slots[at]==0:
+				if free==n: free=j
+				continue
 			let pos=slots[at+1]
-			let end=pos+slots[at+2]
-			if end>start and pos<start+capacity:
-				if end>limit-capacity: return la_text_failure()
-				start=end
-				changed=true
-		if not changed: break
+			if free!=n or pos!=start: dense=false
+			start=pos+slots[at+2]
+			// A min-heap of offsets avoids scanning every slot again
+			// for each overlapping interval after out-of-order frees.
+			if slots[at+2]==0: continue
+			var child=live.len
+			if not live.push(at): return la_text_failure()
+			while child!=0:
+				let parent=(child-1)/2
+				let top=live.at(parent)
+				if slots[top+1]<=pos: break
+				live[child]=top
+				child=parent
+			live[child]=at
+		if free==n: return la_text_failure()
+		if not dense:
+			start=0
+			while live.len!=0:
+				let head=live.at(0)
+				let pos=slots[head+1]
+				if pos>=start and pos-start>=capacity: break
+				start=pos+slots[head+2]
+				let tail=live.at(live.len-1)
+				live.pop()
+				if live.len==0: break
+				var root: u32=0
+				while root<live.len/2:
+					var pick=root*2+1
+					if pick+1<live.len and slots[live.at(pick+1)+1]<slots[live.at(pick)+1]: pick+=1
+					let small=live.at(pick)
+					if slots[tail+1]<=slots[small+1]: break
+					live[root]=small
+					root=pick
+				live[root]=tail
+	if start>limit-capacity: return la_text_failure()
+	if dense and free+1<n:
+		slots[last+1]=start+capacity
+		slots[last+2]=free+2
 	let id=free*3
 	slots[id]=1
 	slots[id+1]=start
@@ -47,9 +82,16 @@ fn la_shape_paragraph_retain(edit slots: Slice[u32], p: LaShapeParagraph) -> boo
 	slots[p.id]=slots[p.id]+1
 	return true
 
+fn la_text_invalidate(edit slots: Slice[u32]) -> bool:
+	let last=(slots.len/3-1)*3
+	if slots[last]==0: slots[last+2]=0
+	return true
+
 fn la_shape_paragraph_release(edit slots: Slice[u32], p: LaShapeParagraph) -> bool:
 	if p.id>=slots.len or slots[p.id]==0: return false
 	slots[p.id]=slots[p.id]-1
+	if slots[p.id]==0:
+		let reset=la_text_invalidate(edit slots:)
 	return true
 
 fn la_text_extend(hash: u64, scalar: u32) -> u64:
@@ -107,12 +149,14 @@ fn la_shape_paragraph_push(edit slots: Slice[u32], edit store: Slice[u8], edit p
 			if extend and pos<start+need and pos+slots[at+2]>start: extend=false
 		if extend:
 			slots[id+2]=need
+			let reset=la_text_invalidate(edit slots:)
 		else:
 			let fresh=la_shape_paragraph_with_capacity(edit slots:, limit: store.len, capacity: need)
 			if not fresh.ok: return false
 			let dest=fresh.value
 			for i in 0..<n: store[dest.text.start+i]=store[start+i]
 			slots[id]=slots[id]-1
+			let reset=la_text_invalidate(edit slots:)
 			id=dest.id
 			start=dest.text.start
 	for i in 0..<add: store[start+n+i]=buf[i]

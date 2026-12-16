@@ -1,10 +1,13 @@
 from pathlib import Path
-import shutil
+import shutil, runpy
 here=Path(__file__).resolve().parent
 def project(lower):
     stream=(here.parents[2]/'tags/oracle/adapter/attrs.rs').read_text().split('    pub fn fixed(')[0]+'}\n'
     stream=stream.replace('Attr, Expr, Span, UnOp','Attr, Expr, UnOp')
     (lower/'attribute_projection.rs').write_text((here/'projection.rs').read_text()+'\nmod stream {\n'+stream+'}\n')
+    valued=(here.parents[2]/'tags/oracle/adapter/valued.rs').read_text()
+    with (lower/'attribute_projection.rs').open('a') as f:
+        f.write(valued[valued.index('pub(crate) fn project('):valued.index('pub(crate) fn requires_authored_value')])
     with (lower/'lib.rs').open('a') as f: f.write('\nmod attribute_projection;\n')
 
 def install(lower):
@@ -13,6 +16,7 @@ def install(lower):
     shutil.copy(here/'tables.rs',lower/'tables.rs')
     proj=lower/'attribute_projection.rs'
     code=proj.read_text().replace('u8::from(tag == "tr")','u8::from(cl_ffi::cl_tables_tag(tag.as_bytes()).unwrap()==5)')
+    code=code[:code.index('    let text = std::str::from_utf8(data)')]+(here/'report.rs').read_text()+code[code.index('    let id = match id {'):]
     proj.write_text(code)
     attrs=lower/'attrs.rs'
     code=attrs.read_text().replace("err, expr, fields, lint", "err, expr, lint")
@@ -39,6 +43,8 @@ def install(lower):
     code=code[:code.index("/// Possible links from the first")]+code[code.index("fn may_name("):]
     start=code.index('        let default_pending =', code.index('fn compile_route_guards('))
     code=code[:start]+(here/'guards.rs').read_text()+'\n'+code[code.index('    pub(crate) fn compile_path(',start):]
+    start=code.index('        for (i, part) in parts.iter().enumerate()',code.index('    pub(crate) fn compile_path('))
+    code=code[:start]+(here/'path.rs').read_text()+code[code.index('        Ok(Ty::String)',start):]
     routes.write_text(code+'\n'+(here/'routes.rs').read_text())
 
     path=lower/'match_view.rs'
@@ -50,7 +56,22 @@ def install(lower):
     code=code[:start]+(here/'action.rs').read_text()+(here/'arity.rs').read_text()+(here/'publish.rs').read_text()
     shutil.copy(here/'message_input.rs',lower/'message_input.rs')
     with (lower/'lib.rs').open('a') as f: f.write('\nmod message_input;\n')
-    handlers.write_text(code.replace('use crate::{err, LowerError','use crate::{LowerError'))
+    handlers.write_text(code.replace('use crate::{err, LowerError','use crate::{LowerError')+(here/'literal.rs').read_text())
+    with (lower/'expr.rs').open('a') as f:
+        f.write('\nimpl FnBudget {pub(super) fn attribute_inline(&self)->bool {self.depth!=0}}\n')
+    # Expose Plan's unchanged interning operation in the scratch workspace.
+    builder=lower.parents[2]/'plan/src/builder.rs'
+    raw=builder.read_text()
+    if 'pub fn expressions_body(' in raw:
+        handlers.write_text(handlers.read_text().replace('self.b.attribute_body(', 'self.b.expressions_body('))
+    else:
+        split='        let bytes = asm.finish();'
+        assert raw.count(split)==1
+        builder.write_text(raw.replace(split,'''        self.attribute_body(asm.finish())
+    }
+
+    /// Intern a body assembled by the attributes K adapter.
+    pub fn attribute_body(&mut self, bytes: Vec<u8>) -> Code {'''))
     code=attrs.read_text()
     code=code.replace("if prop == exact_kernel_style::PropId::Text && ty == Ty::Number {",
         "if cl_ffi::cl_compile_positional_prop(prop==exact_kernel_style::PropId::Text,ty==Ty::Number).unwrap() {")
@@ -68,7 +89,40 @@ def install(lower):
     special=special[:special.index('            5 =>')]+(here/'role.rs').read_text()
     code=code[:start]+special+code[stop:]
     start=code.index('        let module = native::is_module_tag')
-    attrs.write_text(code[:start]+(here/'guard.rs').read_text()+code[code.index('        match target {',start):])
+    code=code[:start]+(here/'guard.rs').read_text()+code[code.index('        match target {',start):]
+    code=code.replace('tags::attr_valued(&a.name, &a.value)', 'attribute_target(a)')
+    # Borrow the tags provider's static slices by K-selected ordinal.
+    tags=here.parents[2]/'tags/oracle/adapter'
+    source=(tags/'tags.rs').read_text()
+    constants=runpy.run_path(str(tags/'install.py'))['literals']()
+    target=source[source.index('fn target(index:'):source.index('/// Borrow an attribute target')]
+    target=target.replace('let data = descriptor(index)?;', 'let data = DESCRIPTORS[index as usize];')
+    code+='''\nfn attribute_target(a:&Attr)->Option<tags::AttrTarget>{
+    use tags::AttrTarget;
+    use exact_kernel_style::PropId;
+    let (text,nodes,_)=crate::attribute_projection::project(&a.value);
+    let index=cl_ffi::cl_attrs_target(a.name.as_bytes(),&text,&nodes).unwrap();
+'''+''.join(line+'\n' for line in constants.splitlines() if line.startswith(('const STYLE_OFFSET','const DESCRIPTORS','const STYLE_LISTS')))+target+'''
+    target(index.checked_sub(1)?)
+}
+'''
+    code=code.replace('native, prop_row, shorthands, style_row, svg', 'native, shorthands, svg')
+    code=code.replace('''                for &row in rows {
+                    bindings.push(style_row(row, code, a.written));
+                }''','''                let ids:Vec<_>=rows.iter().map(|r|*r as u32).collect();
+                publish_rows(bindings,1,&ids,code,a.written);''')
+    for kind,call,ids in [(0,'prop_row',['prop','key']),(1,'style_row',['row','StyleId::FontFamily'])]:
+        for key in ids:
+            for space in [' ', '']:
+                code=code.replace(f'bindings.push({call}({key},{space}code,{space}a.written));',f'publish_rows(bindings,{kind},&[{key} as u32],code,a.written);')
+    assert 'bindings.push(prop_row' not in code and 'bindings.push(style_row' not in code
+    start=code.index('                if (values::aria_words')
+    code=code[:start]+'''                let aria=values::aria_words(prop).is_some_and(|(_, w)| values::aria_takes_bool(w));
+                let op=cl_ffi::cl_attrs_conversion(aria,prop==PropId::Text,prop==PropId::NavigationKey,crate::message_input::tag(&ty)).unwrap();
+                assert_ne!(op,u32::MAX);
+                if op==1 { asm.call(exact_plan::Stdlib::ToString); }
+'''+code[code.index('                // An enumerated attribute',start):]
+    attrs.write_text(code+(here/'publish_rows.rs').read_text())
     code=path.read_text()
     code=code[:code.index("    if let Some(o) = outcome {")]+(here/"subject.rs").read_text()+code[code.index("/// Emit bytecode leaving"):]
     code=code[:code.index("    match pattern {")]+(here/"pattern_call.rs").read_text()+"\n"+code[code.index("/// Descriptor of one payload"):]
@@ -85,7 +139,16 @@ def probes(lower):
         f.write('\n#[cfg(test)] pub(crate) fn attribute_geometry(a:&Attr)->Option<(Expr,Expr)>{lift_geometry(a)}\n')
     with (lower/'match_view.rs').open('a') as f:
         f.write('\n#[cfg(test)] pub(crate) fn attribute_reads(nodes:&[Node],name:&str)->usize{count_ident_reads_in_nodes(nodes,name)}\n')
-    with (lower/'routes.rs').open('a') as f:
+    routes=lower/'routes.rs'
+    code=routes.read_text()
+    start=code.index('        for (i, part) in parts.iter().enumerate()',code.index('    pub(crate) fn compile_path('))
+    with routes.open('a') as f:
+        # Exercise the real path emission loop with the checked expansion supplied.
+        f.write('''\n#[cfg(test)] impl Lowerer<'_>{
+    pub(crate) fn attribute_path(&mut self, asm:&mut exact_plan::asm::Asm, parts:&[contract_types::routes::PathPart<'_>], scope:&Scope, locals:&mut u16)->Result<Ty,LowerError>{
+        use contract_types::routes::PathPart;
+        use exact_plan::{Opcode, Stdlib};
+''' + code[start:code.index('        Ok(Ty::String)',start)] + '        Ok(Ty::String)\n    }\n}\n')
         f.write('''
 #[cfg(test)]
 pub(crate) fn attribute_tabs(nodes:&[Node])->(Vec<Expr>,bool){linked_tabs(nodes)}

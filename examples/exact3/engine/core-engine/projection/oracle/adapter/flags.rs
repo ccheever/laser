@@ -4,10 +4,9 @@
             row.layout.is_some_and(|l| l.direction==exact_core_plan::Direction::Rtl) as u32,
             extended.map_or(0, |e| e.scrollbar_width as u32),
             (SELECT & exact_core_plan::SCROLL_ACTIONS != 0) as u32, (kind==Kind::Scroll) as u32,
-            (site.declaration==exact_core_plan::lists::VIEW) as u32,0,0,0,
-            row.layout.is_some_and(|l| l.pinned_bottom()) as u32];
+            (site.declaration==exact_core_plan::lists::VIEW) as u32,0,0,0,0];
         #[cfg(exact_native)]
-        {facts[13] = presentation.target as u32;}
+        {facts[13] = presentation.target as u32; facts[14] = row.layout.is_some_and(|l| l.pinned_bottom()) as u32;}
         if facts[8]!=0 && facts[9]!=0 && facts[10]==0 {
             let declaration = self.plan.node(exact_plan::NodesId(site.declaration));
             for id in declaration.handlers.iter() {

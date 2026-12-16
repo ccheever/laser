@@ -1,10 +1,17 @@
 ## For the lead
 
-No changes to shared records requested. Resource script and heading
+The active walk now consumes shared/adapter/plan_view.rs code(plan).
+For resource.rs please expose view-binding inertness, drawing codes,
+component arguments and frame slots, reply actions, timers and route
+guards as shared K inputs to reached. The current Code tables lack
+these root sources. Resource publication still needs the ordered
+census record/refuse and view function operations (census-maps).
+The isolated build needs web_active_index from active/auth.lsrk
+alongside walk.lsrk and the five plan files. Resource script and heading
 writers use caller-owned output storage. The isolated check imports
 web_routing_select from bytes.lsrk, web_number_rows from number_rows.lsrk,
 web_expr_print from expr_print.lsrk and web_escape_inline_script from
-sanitize.lsrk. Resolve these inside the web unit. Base snapshot 006 is
+sanitize.lsrk. Resolve these inside the web unit. Base snapshot 007 is
 unchanged.
 
 The consumer passes expression arguments as little-endian u32 lengths

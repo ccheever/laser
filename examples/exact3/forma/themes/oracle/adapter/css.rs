@@ -14,11 +14,22 @@ fn pack(values:&[String])->Vec<u8>{
     b
 }
 pub(super) fn literal(value:&str)->Option<String>{
-    super::colour_literal(value).or_else(||{
-        let mut tmp=vec![0;value.len()];
-        let text=crate::text(|dst|k::forma_theme_hsl(value.as_bytes(),&mut tmp,dst).unwrap());
-        if text.is_empty(){None}else{super::colour_literal(&text)}
-    })
+    let mut tmp=vec![0;value.len()];
+    let mut buf=vec![0;value.len()+5];
+    let mut reply:Option<String>=None;
+    let mut phase=0;
+    loop{
+        let cmd=crate::loan(|dst|k::forma_theme_literal(phase,value.as_bytes(),
+            reply.as_deref().unwrap_or_default().as_bytes(),reply.is_some(),&mut tmp,&mut buf,dst).unwrap());
+        let Some((&tag,body))=cmd.split_first() else{return None};
+        let text=std::str::from_utf8(body).unwrap();
+        phase=tag.into();
+        match tag{
+            1|3=>reply=super::colour_literal(text),
+            4=>return Some(text.to_owned()),
+            _=>unreachable!()
+        }
+    }
 }
 pub(super) fn read(css:&str,tail:bool)->Result<Sheet,Vec<Diagnostic>>{
     let (blocks,deep)=super::css_read(css);
@@ -28,50 +39,68 @@ pub(super) fn read(css:&str,tail:bool)->Result<Sheet,Vec<Diagnostic>>{
         let mut tmp=vec![0;text.len()];
         crate::loan(|dst|k::forma_theme_variant(text.as_bytes(),&mut tmp,dst).unwrap())
     }else{vec![]};
-    let mut sheet=Sheet{source:deep.len(),unmapped:vec![],decls:vec![],entries:vec![],first:None};
-    for d in deep{
-        let bytes=crate::loan(|dst|k::forma_theme_deep(d.why.as_bytes(),d.prelude.as_bytes(),d.line as u32,dst).unwrap());
-        sheet.unmapped.push(super::theme_report(&mut View(&bytes)))
-    }
-    for (seq,block) in blocks.into_iter().enumerate(){
+    let skipped=deep.len().try_into().unwrap();
+    let mut packet=vec![];
+    for block in &blocks{
         let s=pack(&block.context);
         let mut tmp=vec![0;s.len()];
         let cmd=crate::loan(|dst|k::forma_theme_context(&s,&custom,tail,&mut tmp,dst).unwrap());
-        let mut v=View(&cmd);let op=v.word();
-        if op==0{continue}
-        let label=v.text();
-        let mut targets=vec![];let mut bits=0;
-        let mut refused=None;
-        match op{
-            1|4=>{
-                if op==4{sheet.first.get_or_insert(seq);}
-                refused=Some(String::from_utf8(v.0.to_vec()).unwrap())
-            },
-            2=>{bits=v.word()|8;sheet.first.get_or_insert(seq);}
+        let mut v=View(&cmd);
+        let reply=match v.word(){
             3=>{
+                let _label=v.borrow();
                 let dark=v.word()!=0;
                 let mut rules=vec![];
                 while !v.0.is_empty(){rules.push(&block.context[v.word() as usize])}
                 let list=pack(&engine::nested(&rules));
                 let mut tmp=vec![0;list.len()];let mut buf=vec![0;list.len()+128];let mut err=buf.clone();
-                let raw=crate::loan(|dst|k::forma_theme_classify(&list,tail,dark,!rules.is_empty(),&mut tmp,&mut buf,&mut err,dst).unwrap());
-                let mut v=View(&raw);
-                if v.word()==1{refused=Some(String::from_utf8(v.0.to_vec()).unwrap())}
-                else if tail{bits=v.word()}
-                else{while !v.0.is_empty(){
+                crate::loan(|dst|k::forma_theme_classify(&list,tail,dark,!rules.is_empty(),&mut tmp,&mut buf,&mut err,dst).unwrap())
+            }
+            0|1|2|4=>vec![],
+            _=>unreachable!()
+        };
+        packet.extend(u32::try_from(block.decls.len()).unwrap().to_le_bytes());
+        for b in [cmd,reply]{packet.extend(u32::try_from(b.len()).unwrap().to_le_bytes());packet.extend(b)}
+    }
+    let mut rows=vec![0;5*blocks.len()];
+    let stream=crate::loan(|dst|k::forma_theme_sheet(&packet,skipped,tail,&mut rows,dst).unwrap());
+    let mut r=View(&stream);
+    let source=r.word() as usize;let first=r.word().checked_sub(1).map(|i|i as usize);
+    let mut sheet=Sheet{source,first,unmapped:vec![],decls:vec![],entries:vec![]};
+    for d in deep{
+        let bytes=crate::loan(|dst|k::forma_theme_deep(d.why.as_bytes(),d.prelude.as_bytes(),d.line as u32,dst).unwrap());
+        sheet.unmapped.push(super::theme_report(&mut View(&bytes)))
+    }
+    for (seq,block) in blocks.into_iter().enumerate(){
+        let op=r.word();
+        if op==0{continue}
+        let label=r.text();
+        match op{
+            1=>{
+                let why=r.text();
+                sheet.unmapped.extend(block.decls.into_iter().map(|(name,value)|
+                    Unmapped{block:label.clone(),name,value,why:why.clone(),token:None}))
+            }
+            2=>{
+                let bits=r.word();
+                sheet.entries.extend(block.decls.into_iter().map(|(name,value)|
+                    Entry{seq,block:label.clone(),name,value,bits}))
+            }
+            3=>{
+                let n=r.word() as usize;
+                let (payload,rest)=r.0.split_at(n);r.0=rest;
+                let mut v=View(payload);
+                let mut targets=vec![];
+                while !v.0.is_empty(){
                     let dark=v.word()!=0;let name=v.text();targets.push(((!name.is_empty()).then_some(name),dark))
-                }}
+                }
+                sheet.decls.extend(block.decls.into_iter().map(|(name,value)|
+                    (label.clone(),name,value,targets.clone())))
             }
             _=>unreachable!()
         }
-        sheet.source+=block.decls.len();
-        for (name,value) in block.decls{
-            if let Some(why)=&refused{
-                sheet.unmapped.push(Unmapped{block:label.clone(),name,value,why:why.clone(),token:None})
-            }else if tail{sheet.entries.push(Entry{seq,block:label.clone(),name,value,bits})}
-            else{sheet.decls.push((label.clone(),name,value,targets.clone()))}
-        }
     }
+    assert!(r.0.is_empty());
     Ok(sheet)
 }
 

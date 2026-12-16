@@ -19,6 +19,7 @@ def assemble(dest, units):
         shared.append('DtFinding')
         base.extend(['base_validate','base_find','base_compare','base_scalar','base_whitespace'])
     if 'mirror' in units:
+        bodies.append(Path('vendor/engine/core/shared/style.lsrk'))
         bodies.append(Path('vendor/engine/core/types.lsrk'))
         shared.append('DtCursor')
         base.append('base_validate')

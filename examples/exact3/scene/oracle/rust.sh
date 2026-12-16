@@ -76,5 +76,17 @@ else
     else
         "$compiler" "${flags[@]}" "$src/oracle/main.rs" -L . -l static=scene -o compare
         ./compare "$1"
+        if [ "$1" = compare ]; then
+            deps=()
+            while IFS=$'\t' read -r key value; do
+                case "$key" in
+                    path) deps+=(-L "dependency=$value");;
+                    exact_scene) scene="$value";;
+                esac
+            done <artifacts-native.tsv
+            flags=(--edition 2021 -C panic=abort -C opt-level=3 "${deps[@]}" --extern exact_scene="$scene")
+            "$compiler" "${flags[@]}" --cfg test --cfg compare_stack "$src/oracle/positions.rs" -L . -l static=scene -o stack-compare
+            ./stack-compare
+        fi
     fi
 fi

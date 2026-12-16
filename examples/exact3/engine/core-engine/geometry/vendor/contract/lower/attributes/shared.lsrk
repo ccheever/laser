@@ -1,0 +1,21 @@
+// All offsets refer to the unchanged tags stream (name and payload in UTF-8,
+// innermost numeric bits in little endian). Validate once at each ABI boundary.
+fn cl_attributes_has(a, name: Slice[u8]) -> bool:
+  return cl_tags_get(a:,name:,last:false)!=CL_NONE
+
+fn cl_attributes_word(a: Slice[u8], p: u32, word: Slice[u8]) -> bool:
+  return p<a.len and a[p]==1 and cl_tags_is(a:,p:,word:)
+
+fn cl_attributes_number(a: Slice[u8], p: u32) -> f64:
+  let n=f64_from_bits(a.read_u64_le(cl_tags_start(a:,p:)))
+  if a[p]==5: return -n
+  return n
+
+fn cl_attributes_numeric(k: u8) -> bool:
+  return k>=4 and k<=6
+
+fn cl_attributes_diag(p: u32, fmt, a, b, c: Slice[u8], edit dst: Slice[u8]) -> u64:
+  return cl_tags_failure(p:,size:cl_values_fmt(edit dst:,fmt:,a:,b:,c:))
+
+fn cl_attributes_error(p: u32, msg: Slice[u8], edit dst: Slice[u8]) -> u64:
+  return cl_tags_failure(p:,size:cl_put(edit dst:,pos:0,part:msg))
