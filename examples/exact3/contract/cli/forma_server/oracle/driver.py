@@ -1,0 +1,49 @@
+"""Fresh Rust captures, differential checks and mutation audit for Forma."""
+from pathlib import Path
+import hashlib,shutil,sys
+sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'oracle'))
+import group_runner as g
+import collect,traces,wire,protocol,journal,recovery
+
+modules=('wire','protocol','journal','recovery')
+w=g.work
+
+def stage():
+    for m in modules:
+        shutil.copyfile(g.repo/(m+'.lsrk'),w/(m+'.lsrk'))
+    for m in ['text','radix','digest','number','fields','pull','json']:
+        shutil.copyfile(g.repo.parent/'vendor/base'/(m+'.lsrk'),w/(m+'.lsrk'))
+
+    cli=g.repo.parent
+    for p in (cli/'paths/exports.lsrk',cli/'paths/workspace_policy.lsrk',cli/'shared.lsrk',cli/'forma_view/temporary.lsrk'):
+        shutil.copyfile(p,w/p.name)
+
+def compare(name):
+    if (w/name).read_bytes()!=(g.oracle/name).read_bytes():
+        raise RuntimeError(f'{name} differs from committed oracle')
+
+def check():
+    stage()
+    rows=collect.collect()
+    seen=traces.manifest(w,rows)
+    compare('observed.tsv')
+    g.evidence['cases']=dict(original=len(rows),observations=len(seen),requests=sum('request' in r for r in seen))
+    wire.generate()
+    protocol.generate(seen)
+    journal.generate(seen)
+    recovery.generate(seen)
+    out=[]
+    for m in modules:
+        h=hashlib.sha256((w/(m+'_test.lsrk')).read_bytes()).hexdigest()
+        out.append(f'{m}\t{h}\n')
+    (w/'vectors.sha256').write_text(''.join(out))
+    compare('vectors.sha256')
+    for m in modules:
+        g.run(1,'lean_'+m,[g.laser,'build',m+'.lsrk','--release','--lean'])
+        g.run(2,m,[g.laser,'test',m+'_test.lsrk'])
+        count=(w/(m+'_test.lsrk')).read_text().count('pub fn test_cli_')
+        assert count==g.evidence['rungs']['2'][-1]['passed']>0
+        g.wasm_replay(m+'_wasm',(m,))
+        g.audit(m)
+
+if __name__=='__main__':g.finish(check)

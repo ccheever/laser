@@ -1,0 +1,65 @@
+from "temporary.lsrk" import cli_fv_temp_name
+from "exports.lsrk" import cli_manifest_decode, cli_manifest_member
+from "workspace_policy.lsrk" import cli_policy_copy
+
+pub fn cli_forma_sweep(name: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return cli_fv_temp_name(name:) or (name.len==17 and name.eq_at(0,b"forma.journal.tmp"))
+
+// A file loan contains length-delimited paths, never a path suffix.
+// Unix filenames cannot contain the NUL that ends each entry.
+fn cli_journal_owns(files,path: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var start: u32=0
+	for i in 0..<files.len:
+		if files[i]!=0: continue
+		if i-start==path.len and files.eq_at(start,path): return true
+		start=i+1
+	return false
+
+fn cli_journal_error(head,value,tail: Slice[u8],edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if as_u64(head.len)+as_u64(value.len)+as_u64(tail.len)>as_u64(dst.len): return -1
+	let n=cli_policy_copy(s: head,pos: 0,edit dst:)
+	let m=cli_policy_copy(s: value,pos: n,edit dst:)
+	return -10-as_i64(cli_policy_copy(s: tail,pos: m,edit dst:))
+
+fn cli_journal_field(nodes: Slice[u32],buf,key: Slice[u8],obj: u32) -> u32:
+	facets no_gc, fuel
+	let at=cli_manifest_member(nodes:,buf:,obj:,key:,flag: 0)
+	if at==4294967295 or nodes[at]!=6: return 4294967295
+	return at
+
+// Four node addresses per rename, in tmp, file, digest, before order.
+// A negative result leaves the output unpublished. -1 asks for capacity.
+// Error bytes occupy -10-result bytes of dst.
+pub fn cli_forma_journal(s,files: Slice[u8],edit nodes: Slice[u32],edit buf: Slice[u8],edit rows: Slice[u32],edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let n=cli_manifest_decode(s:,edit nodes:,edit buf:,edit dst:)
+	if n<0: return n
+	let none: u32=4294967295
+	let list=cli_manifest_member(nodes:,buf:,obj: 0,key: b"renames",flag: 0)
+	if list==none or nodes[list]!=1: return cli_journal_error(head: b"no `renames`",value: b"",tail: b"",edit dst:)
+	var obj=list+7
+	var p: u32=0
+	while obj<nodes[list+6]:
+		if rows.len-p<4: return -1
+		rows[p]=cli_journal_field(nodes:,buf:,key: b"tmp",obj:)
+		if rows[p]==none: return cli_journal_error(head: b"a rename without its `",value: b"tmp",tail: b"`",edit dst:)
+		rows[p+1]=cli_journal_field(nodes:,buf:,key: b"file",obj:)
+		if rows[p+1]==none: return cli_journal_error(head: b"a rename without its `",value: b"file",tail: b"`",edit dst:)
+		rows[p+2]=cli_journal_field(nodes:,buf:,key: b"digest",obj:)
+		if rows[p+2]==none: return cli_journal_error(head: b"a rename without its `",value: b"digest",tail: b"`",edit dst:)
+		rows[p+3]=cli_journal_field(nodes:,buf:,key: b"before",obj:)
+		if rows[p+3]==none: return cli_journal_error(head: b"a rename without its `",value: b"before",tail: b"`",edit dst:)
+		let t=rows[p]
+		let tmp=buf.tail(nodes[t+4]).take(nodes[t+5]-nodes[t+4])
+		if not cli_fv_temp_name(name: tmp):
+			return cli_journal_error(head: b"`",value: tmp,tail: b"` is no temporary file of this server",edit dst:)
+		let f=rows[p+1]
+		let path=buf.tail(nodes[f+4]).take(nodes[f+5]-nodes[f+4])
+		if not cli_journal_owns(files:,path:):
+			return cli_journal_error(head: b"`",value: path,tail: b"` is no file of this design",edit dst:)
+		p+=4
+		obj=nodes[obj+6]
+	return as_i64(p)

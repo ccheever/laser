@@ -1,0 +1,82 @@
+from "exports.lsrk" import cli_manifest_decode, cli_manifest_member
+from "text.lsrk" import base_compare
+from "workspace_policy.lsrk" import cli_policy_copy
+
+const CLI_WIRE_NONE: u32=4294967295
+
+// The caller retains the decoded request through its reply. Indices
+// address seven-word nodes. Missing properties keep the sentinel.
+pub record CliFormaRequest:
+	words: u32
+	id: u32
+	method: u32
+	action: u32
+	present: bool
+	batch: bool
+	paths: bool
+	error: i64
+
+fn cli_wire_get(nodes: Slice[u32],buf,key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	return cli_manifest_member(nodes:,buf:,obj: 0,key:,flag: 0)
+
+fn cli_wire_tag(nodes: Slice[u32],buf,key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let at=cli_wire_get(nodes:,buf:,key:)
+	if at==CLI_WIRE_NONE: return 7
+	return nodes[at]
+
+fn cli_wire_method(name: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if base_compare(a: name,b: b"hello")==0: return 1
+	if base_compare(a: name,b: b"describe")==0: return 2
+	if base_compare(a: name,b: b"resolve")==0: return 3
+	if base_compare(a: name,b: b"explain")==0: return 4
+	if base_compare(a: name,b: b"uses")==0: return 5
+	if base_compare(a: name,b: b"propose")==0: return 6
+	if base_compare(a: name,b: b"scrub-fold")==0: return 7
+	if base_compare(a: name,b: b"transaction")==0: return 8
+	if base_compare(a: name,b: b"undo")==0: return 9
+	if base_compare(a: name,b: b"compare")==0: return 10
+	if base_compare(a: name,b: b"revert-plan")==0: return 11
+	if base_compare(a: name,b: b"import-plan")==0: return 12
+	if base_compare(a: name,b: b"export")==0: return 13
+	return 0
+
+pub fn cli_forma_serve_run(s: Slice[u8],edit nodes: Slice[u32],edit buf: Slice[u8],edit dst: Slice[u8]) -> CliFormaRequest:
+	facets no_gc, fuel
+	let none=CLI_WIRE_NONE
+	var row=CliFormaRequest(words: 0,id: none,method: none,action: 0,present: false,batch: false,paths: false,error: -1)
+	if dst.len<138: return row
+	let n=cli_manifest_decode(s:,edit nodes:,edit buf:,edit dst: dst.tail_mut(10))
+	if n<0:
+		if n<=-10:
+			let head=cli_policy_copy(s: b"not JSON: ",pos: 0,edit dst:)
+			row.error=as_i64(head)-10-n
+		return row
+	row.words=as_u32(n)
+	if nodes[0]!=3:
+		row.error=as_i64(cli_policy_copy(s: b"a request is an object",pos: 0,edit dst:))
+		return row
+	row.id=cli_wire_get(nodes:,buf:,key: b"id")
+	row.method=cli_wire_get(nodes:,buf:,key: b"method")
+	let m=row.method
+	if m==none or nodes[m]!=6:
+		row.error=as_i64(cli_policy_copy(s: b"no method (none)",pos: 0,edit dst:))
+		return row
+	let start=nodes[m+4]
+	let size=nodes[m+5]-start
+	row.action=cli_wire_method(name: buf.tail(start).take(size))
+	if row.action==12:
+		if cli_wire_tag(nodes:,buf:,key: b"marks")!=1 or cli_wire_tag(nodes:,buf:,key: b"source")!=7 or cli_wire_tag(nodes:,buf:,key: b"sources")!=7 or cli_wire_tag(nodes:,buf:,key: b"baseline")!=7:
+			row.action=0
+	if row.action==0:
+		if size>dst.len-10: return row
+		let k=cli_policy_copy(s: b"no method ",pos: 0,edit dst:)
+		row.error=as_i64(cli_policy_copy(s: buf.tail(start).take(size),pos: k,edit dst:))
+		return row
+	row.error=0
+	row.present=row.action>=3 and row.action<=5
+	row.batch=row.action==3 and cli_wire_get(nodes:,buf:,key: b"tokens")!=none
+	row.paths=row.action==1 and cli_wire_tag(nodes:,buf:,key: b"paths")==8
+	return row

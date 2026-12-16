@@ -1,0 +1,95 @@
+from "shared.lsrk" import CliRequest, CliCompletion
+from "text.lsrk" import base_compare
+
+// Each slot is 1 pending, 2 already landed or 3 edited externally.
+// A write may begin only after every pair of reads has succeeded.
+// 1 read journal, 2 decode, 3 sync state, 4 read temporary, 5 read
+// destination, 6 rename, 7 sync unique parents, 8 unlink journal,
+// 9 sync state, 10 report withdrawal. 0 returns the stored verdict.
+pub record CliFormaRecovery:
+	session: u32
+	generation: u32
+	sequence: u32
+	op: u32
+	count: u32
+	index: u32
+	moved: u32
+	landed: bool
+	tmp: bool
+	failure: u32
+
+pub fn cli_forma_recover(session,generation: u32) -> CliFormaRecovery:
+	return CliFormaRecovery(session:,generation:,sequence: 1,op: 1,count: 0,index: 0,moved: 0,landed: false,tmp: false,failure: 0)
+
+pub fn cli_forma_recover_request(job: CliFormaRecovery) -> CliRequest:
+	return CliRequest(session: job.session,generation: job.generation,sequence: job.sequence,op: job.op,handle: job.index,flags: job.moved,start: 0,length: job.count,offset: 0)
+
+fn cli_recover_next(edit job: CliFormaRecovery,slots: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	while job.index<job.count:
+		if slots[job.index]==1: return 6
+		job.index+=1
+	return 7
+
+// Both digests are views of the validated record. The observed loan
+// is the K SHA-256 digest of the bytes when a read returned a file.
+// Read result 0 means missing, 1 present. Decode gives the row count.
+// A refused completion changes neither cursor nor ownership.
+pub fn cli_forma_recover_complete(edit job: CliFormaRecovery,done: CliCompletion,observed,before,after: Slice[u8],edit slots: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if done.session!=job.session or done.generation!=job.generation or done.sequence!=job.sequence: return false
+	if job.op==0 or job.sequence==4294967295 or slots.len<job.count: return false
+	let op=job.op
+	if op==2 and done.result>as_i64(slots.len): return false
+	job.sequence+=1
+	job.op=0
+	if done.result<0 and op!=10:
+		job.failure=op
+		return true
+	let present=done.result>0
+	if op==1:
+		if present: job.op=2
+	else if op==2:
+		job.count=as_u32(done.result)
+		job.op=3
+	else if op==3:
+		job.op=4
+		if job.count==0: job.op=7
+	else if op==4:
+		if present and base_compare(a: observed,b: after)!=0:
+			job.failure=11
+			return true
+		job.tmp=present
+		job.op=5
+	else if op==5:
+		let matches=present and base_compare(a: observed,b: after)==0
+		if not job.tmp:
+			if not matches:
+				job.failure=12
+				return true
+			job.landed=true
+			slots[job.index]=2
+		else if matches or (present and base_compare(a: observed,b: before)==0):
+			slots[job.index]=1
+		else:
+			slots[job.index]=3
+			job.moved+=1
+		job.index+=1
+		if job.index<job.count:
+			job.op=4
+		else if job.moved>0:
+			if job.landed:
+				job.failure=13
+			else:
+				job.op=10
+		else:
+			job.index=0
+			job.op=cli_recover_next(edit job:,slots:)
+	else if op==6:
+		job.index+=1
+		job.op=cli_recover_next(edit job:,slots:)
+	else if op==7 or op==10:
+		job.op=8
+	else if op==8:
+		job.op=9
+	return true

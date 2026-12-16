@@ -22,3 +22,19 @@ protocol requests, replies and events against oracle/observed.tsv.
 Its digests normalize the scratch root and process IDs and assign each
 session a stable number in encounter order. Inverse counters remain
 significant. The unmodified Rust calls use the live values.
+
+## Progress
+
+The wire, protocol, journal and recovery modules cover the reader,
+SHA-256, dispatch through the method boundary, journal validation and
+recovery. The Rust observers include the private methods verbatim in
+scratch. For recovery the harness redirects the three filesystem
+operations to a trace recorder. It checks every read, sync, rename,
+removal, failure and withdrawal in order. Decoding reuses the paths
+group's JSON reader and the Forma view group's temporary name parser.
+The host supplies raw operation results. The journal and snapshot
+digests are produced in K.
+
+Dispatch replay of a case checks which method runs and when the reply
+requires presentation. The method result and the final reply still
+need their own checks. Test rows stay untouched until then.
