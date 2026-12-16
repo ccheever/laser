@@ -362,8 +362,8 @@ resource tables for the active walk as well.
 Both new files rejected all eight sampled mutations after adding direct
 checks for an incomplete triple and empty prior witness. The final
 standalone replay in oracle/k.json includes those checks. The adapter
-probe includes four additional faults after the K call. Each flips one
+probe now injects a second fault per entry after K returns. Four flip one
 output byte in the generated binding for web_lower_artifact, web_lower_sha256,
 web_lower_publish or web_lower_review. This catches an adapter that calls K
-but ignores the bytes. I ran this extended probe against the library and
+but ignores the bytes. The others change the scalar result. I ran this extended probe against the library and
 bindings from the full check. See oracle/probe.json.
