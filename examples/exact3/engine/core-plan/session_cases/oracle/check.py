@@ -1,0 +1,146 @@
+"""Run from session_cases with build products isolated from the source tree."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+import tempfile
+
+HERE = Path(__file__).resolve().parents[1]
+ROOT = HERE.parent
+sys.path[:0] = [str(ROOT / 'oracle'), str(ROOT)]
+from pins import pins
+import parity_report
+from session.oracle.inputs import dependencies
+
+RUST = Path(os.environ["RUST_TREE"]).resolve()
+TARGET = Path(os.environ["CARGO_TARGET_DIR"]).resolve()
+LASER = os.environ["LASER"]
+TARGET.mkdir(parents=True, exist_ok=True)
+WORK = Path(tempfile.mkdtemp(dir=TARGET, prefix="session_cases_"))
+os.environ["TMPDIR"] = str(WORK)
+report = dict(**pins(RUST, LASER), rungs={"1": [], "2": [], "3": []})
+
+
+def public(value):
+    for path, var in [(WORK, "BUILD"), (LASER, "LASER"), (RUST, "RUST_TREE"),
+                      (TARGET, "CARGO_TARGET_DIR"), (ROOT, "PLAN")]:
+        value = value.replace(str(path), "$" + var)
+    return value
+
+
+def run(rung, *args, cwd=WORK, wrapper=None, seed=None, **extra):
+    assert not wrapper
+    cmd = list(map(str, args))
+    result = subprocess.run(cmd, cwd=cwd, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    out = result.stdout
+    entry = dict(command=public(shlex.join(cmd)), cwd=public(str(cwd)), exit=result.returncode, **extra)
+    report["rungs"][str(rung)].append(entry)
+    if cmd[:2] == [LASER, "test"]:
+        passed, n = parity_report.counts(out, result.returncode, cwd, cmd[2])
+        entry.update(passed=passed, tests=n, test_report_version=2)
+        if seed and passed < n and result.returncode == 1:
+            entry.update(seed=seed, mutation_refused=True)
+            return out
+    if result.returncode or seed:
+        entry.update(output=public(out[-2000:]))
+        raise RuntimeError(str(entry))
+    proof = re.search(r"(\d+)/(\d+) (?:sites Lean-certified|CheckIr sites approved by Lean)|LEAN (\d+)/(\d+)", out)
+    if proof:
+        a, n = [int(x) for x in proof.groups() if x]
+        entry.update(lean_approved=a, lean_residual=n-a)
+    elif "--lean" in cmd and "--owner" not in cmd:
+        raise ValueError(out[-600:])
+    return out
+
+
+def clock_vectors():
+    src = (RUST / 'engine/core-plan/tests/state.rs').read_text()
+    name = 'fn the_clock_limit_holds_with_and_without_state()'
+    case = src[src.index(name):]
+    contract, = re.findall(r'("component App(?:\\.|[^"\\])*")', case)
+    (WORK / "state.contract").write_text(json.loads(contract))
+    shutil.copyfile(RUST / 'apps/hello/app.contract', WORK / 'hello.contract')
+    case = case.replace('../../../apps/hello/app.contract', 'hello.contract')
+    case = case.replace('s.advance(', 'step(&mut s, ')
+    marker = '        step(&mut s, 1.).unwrap();'
+    assert case.count(marker) == 1
+    case = case.replace(marker, '        println!("start\\t{}", s.now().to_bits());\n' + marker)
+    (WORK / "clock_case.rs").write_text(case)
+    shutil.copyfile(HERE / 'oracle/harvest.rs', WORK / 'harvest.rs')
+    flags = dependencies(run, RUST, False)
+    run(2, "rustc", "--edition=2024", *flags, WORK / "harvest.rs", "-o", WORK / "harvest", cwd=RUST)
+    data = run(2, "./harvest")
+    agree("clock.tsv", data)
+    return data
+
+
+def agree(name, data):
+    path = HERE / "oracle" / name
+    (WORK / name).write_text(data)
+    if data != path.read_text():
+        raise ValueError(f"Rust answers changed for {name}")
+    report[name] = dict(lines=len(data.splitlines()), sha256=hashlib.sha256(data.encode()).hexdigest())
+
+
+def clock_tests(data):
+    body = [(HERE / "oracle/replay.lsrk").read_text()]
+    count = 0
+    for line in data.splitlines():
+        op, *args = line.split('\t')
+        if op == 'start':
+            if count:
+                body.append('\treturn true')
+            count += 1
+            body.extend([f'pub fn test_cp_session_cases_clock_{count}() -> bool:',
+                         '\tfacets no_gc', '\tvar cell: FixedArray[u64,1]=fixed_new()', f'\tcell[0]={args[0]}'])
+        else:
+            assert op == 'advance'
+            before, delta, status, after = args
+            body.append(f'\tif not cp_session_cases_step(edit cell: cell.as_mut_slice(), before: {before}, '
+                        f'delta: {delta}, status: {status}, after: {after}): return false')
+    return '\n'.join([*body, '\treturn true', ''])
+
+
+def replay(stem, source, tests, mutations):
+    path = stem + '.lsrk'
+    (WORK / path).write_text(source + '\n' + tests)
+    run(1, LASER, 'verify', path, '--lean')
+    run(2, *parity_report.command(LASER, path))
+    n = report["rungs"]["2"][-1]["tests"]
+    run(1, LASER, "build", path, "--release", "--lean", "--target=wasm32", "-o", stem + ".wasm")
+    run(2, "node", ROOT / "oracle/wasm.js", stem + ".wasm", "--suite", path, n, passed=n, tests=n)
+    for name, old, new in mutations:
+        if source.count(old) != 1:
+            raise ValueError(old)
+        changed = name + '.lsrk'
+        (WORK / changed).write_text(source.replace(old, new) + '\n' + tests)
+        run(2, *parity_report.command(LASER, changed), seed=name)
+    print(f'{stem} passed {n} three-arm and wasm tests, rejected {len(mutations)} mutations', flush=True)
+
+
+def main():
+    data = clock_vectors()
+    replay('clock', (ROOT / 'session/clock.lsrk').read_text(), clock_tests(data), [
+        ('limit', 'now>9007199254740991.0', 'now>=9007199254740991.0'),
+        ('finite', 'return 3', 'return 4'),
+        ('bypass', 'clock[0]=f64_to_bits(now)', 'clock[0]=clock[0]'),
+        ('negative', 'step<=0.0', 'step< -1.0'),
+    ])
+
+
+if __name__ == '__main__':
+    try:
+        main()
+    except Exception as error:
+        print('Retained', WORK)
+        report['failure'] = public(str(error))
+        raise
+    else:
+        shutil.rmtree(WORK)
+    finally:
+        (HERE / 'evidence.json').write_text(json.dumps(report, indent=2) + '\n')

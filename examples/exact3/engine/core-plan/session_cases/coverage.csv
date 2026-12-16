@@ -7,6 +7,6 @@ engine/core-plan/src/state/landed_tests.rs,1390,test,untouched,0,,Awaiting repla
 engine/core-plan/src/state/remount_tests.rs,203,test,untouched,0,,Awaiting replay
 engine/core-plan/src/state/settings_tests.rs,90,test,untouched,0,,Awaiting replay
 engine/core-plan/src/state_work_tests.rs,1379,test,untouched,0,,Awaiting replay
-engine/core-plan/tests/state.rs,68,test,untouched,0,,Awaiting replay
+engine/core-plan/tests/state.rs,68,test,partial,2,oracle/replay.lsrk,Clock only. Trap and retry pending
 engine/core-plan/tests/routes.rs,259,test,untouched,0,,Awaiting replay
 engine/core-plan/tests/events.rs,181,test,untouched,0,,Awaiting replay

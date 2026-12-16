@@ -1,0 +1,120 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.3-arm64-arm-64bit",
+  "compiler_sha256": "b1a3a4272cdc253a449be480cda977f6b569c0f5eb329915cf444e73744014ca",
+  "workload": "stateless Session::advance",
+  "calls": 700000,
+  "pairs": [
+    {
+      "k": {
+        "ns": 17252125,
+        "checksum": 5611434587010575680,
+        "peak_bytes": 1654784
+      },
+      "rust": {
+        "ns": 694417,
+        "checksum": 5611434587010575680,
+        "peak_bytes": 1654784
+      }
+    },
+    {
+      "rust": {
+        "ns": 689041,
+        "checksum": 5611434587010575680,
+        "peak_bytes": 1654784
+      },
+      "k": {
+        "ns": 1049875,
+        "checksum": 5611434587010575680,
+        "peak_bytes": 1654784
+      }
+    },
+    {
+      "k": {
+        "ns": 50043000,
+        "checksum": 5611434587010575680,
+        "peak_bytes": 1654784
+      },
+      "rust": {
+        "ns": 666500,
+        "checksum": 5611434587010575680,
+        "peak_bytes": 1654784
+      }
+    },
+    {
+      "rust": {
+        "ns": 66514708,
+        "checksum": 5611434587010575680,
+        "peak_bytes": 1654784
+      },
+      "k": {
+        "ns": 4285083,
+        "checksum": 5611434587010575680,
+        "peak_bytes": 1654784
+      }
+    },
+    {
+      "k": {
+        "ns": 1118875,
+        "checksum": 5611434587010575680,
+        "peak_bytes": 1654784
+      },
+      "rust": {
+        "ns": 17429750,
+        "checksum": 5611434587010575680,
+        "peak_bytes": 1654784
+      }
+    },
+    {
+      "rust": {
+        "ns": 168047875,
+        "checksum": 5611434587010575680,
+        "peak_bytes": 1654784
+      },
+      "k": {
+        "ns": 998291,
+        "checksum": 5611434587010575680,
+        "peak_bytes": 1654784
+      }
+    },
+    {
+      "k": {
+        "ns": 29874958,
+        "checksum": 5611434587010575680,
+        "peak_bytes": 1654784
+      },
+      "rust": {
+        "ns": 709375,
+        "checksum": 5611434587010575680,
+        "peak_bytes": 1654784
+      }
+    },
+    {
+      "rust": {
+        "ns": 52988834,
+        "checksum": 5611434587010575680,
+        "peak_bytes": 1654784
+      },
+      "k": {
+        "ns": 181224666,
+        "checksum": 5611434587010575680,
+        "peak_bytes": 1654784
+      }
+    },
+    {
+      "k": {
+        "ns": 1252583,
+        "checksum": 5611434587010575680,
+        "peak_bytes": 1654784
+      },
+      "rust": {
+        "ns": 638334,
+        "checksum": 5611434587010575680,
+        "peak_bytes": 1654784
+      }
+    }
+  ],
+  "median_ratio": 1.962268968909693
+}
