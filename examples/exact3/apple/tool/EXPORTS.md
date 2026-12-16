@@ -238,3 +238,7 @@ result, including after a successful rename.
 ## Locked package identities
 
 `shared/lock_identities.lsrk` exports `AtLockIdentity`, `at_lock_identity_new`, `at_lock_identity_find`, `at_lock_identity_insert`, `at_locked_digest` and `at_locked_find`. Identity compares name, version and source. Absent source resolves to the interned empty string. Insert returns 0 on success, 1 on duplicate and 2 for an invalid record or storage failure. Both lookups use UINT32_MAX for a miss.
+
+## Shared path watches
+
+`shared/watch_list.lsrk` exports `AtPathList`, `at_path_list_new`, `at_path_list_add`, `at_path_list_get`, `at_path_list_find`, `at_shared_watch` and `at_watch_path`. Only the final range can grow. Shared watches copy the ordered set’s IDs. Get, find and key lookup return UINT32_MAX on a miss. Discard a failed capture.

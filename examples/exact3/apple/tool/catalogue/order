@@ -50,3 +50,4 @@ stream.lsrk
 ../shared/source_roots.lsrk
 ../shared/source_owners.lsrk
 ../shared/lock_identities.lsrk
+../shared/watch_list.lsrk

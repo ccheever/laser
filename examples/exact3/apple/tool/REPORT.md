@@ -1177,3 +1177,7 @@ Published `catalogue_inputs::Inputs::source_owners` for the same 1,487-line cata
 ## Locked package identities
 
 Published `catalogue_inputs::locked_packages(hashes)` for the same 1,487-line catalogue_inputs.rs row. 2 cases per target, 47 mutations refused. The combined `./check.sh targets` joined 385 files on native and wasm32, with 13994 Lean approvals and 7862 residuals on each. Five joined Wasm calls passed. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.
+
+## Shared path watches
+
+Published `catalogue_inputs::Inputs::shared_watch` for the same 1,487-line catalogue_inputs.rs row. 1 case per target, 44 mutations refused. The combined `./check.sh targets` joined 386 files on native and wasm32, with 13998 Lean approvals and 7868 residuals on each. Five joined Wasm calls passed. A survivor at the end of the key arena prompted an explicit lookup of its last key. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.
