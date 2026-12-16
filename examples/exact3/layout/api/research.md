@@ -2309,3 +2309,15 @@ remaining guard is equivalent at the end of the allocation. Validation
 checks short stores, a truncated turn, retries with the pending node,
 a mismatched session and generation, and a closed transaction. Its
 sweep rose from 28 to 40 of 40. Neither sweep timed out.
+
+### Page boundary checks
+
+The two-slot tree test removes nodes in reverse order, exercises
+invalid and cyclic links, takes the first free node, undoes its reuse
+and restores both original rows. This distinguishes a valid one-based
+link to the last row from a link past the end. The sweep improved
+from 26/40 to 40/40. The text test now rejects partial and stale scan
+loans, short checkpoints, mismatched release identities and a skipped
+first page, even when both pages have equal lengths. A blank suffix
+keeps the previous line-break class. The sweep improved from 33/40
+to 39/40. The only survivor computes a zero page count at EOF.
