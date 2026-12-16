@@ -102,6 +102,13 @@ the control varied from 24.43 to 76.24 ms. These measurements establish
 the heap improvement on this corpus. Timing remains too noisy to attribute
 a speed change to the allocation bound.
 
+Across the eleven pairs, the first and third quartiles of K time divided
+by Rust time were 1.57 and 1.68 in the baseline and 1.50 and 2.33 after
+the change. The matching Rust control ratios ranged between quartiles
+of 0.93 and 1.01, then 0.88 and 1.16. These are sample spreads on the
+owned lexer call. This run measures neither whole-command latency nor
+allocation costs inside other CLI groups.
+
 ## Differential results
 
 The runner regenerates 914 reader rows and 505 application rows from
@@ -133,3 +140,28 @@ retain the older 335a4d45 pin and rejected 350 of 360. Their previous
 evidence comes from revision 03cc742837. The check compares the current
 input hashes to that revision's staged hashes, retaining any distinction
 between a previously sampled and a refreshed import closure.
+
+## Account builds
+
+The observer captured all seven original cases in order. The eleven
+command rows span both watch entry targets, refused and successful web
+builds, two external app fixtures and two TypeScript flag combinations.
+There were three successful builds and eight refusals including the two
+unavailable-driver responses. Original assertions check preservation
+of existing bytes, absence of unwanted publications, diagnostic IDs and
+a successful plan decode. The observer separately checks stdout, stderr,
+exit status, publication, unchanged bytes and map presence. It does not
+compare all bytes of newly generated plans.
+
+Thirteen main and watch inputs produced matching raw and cooked token
+streams. The stock parser refused one standalone document. K scanned
+the other twelve parsed files under comparison, with 16 source lookups
+and no grant warnings. All eleven builds reached the independent
+kept-name comparison. The CLI still owns argument parsing, target
+selection, lowering and plan publication outside this group.
+
+The TypeScript test prints a missing-driver diagnostic and returns before
+its export check. The observer also tried the development flag with the
+same input. Both attempts failed with `contract-ts-tools-missing`. The
+native driver requires esbuild and tsc under the configured tools root.
+No successful bundle exports were checked here.
