@@ -496,3 +496,24 @@ medians of 11,447,825 ns (Rust) and 10,795,538 ns (K), with equal
 checksums and 21,292 KiB peak RSS for both. This measures the cold
 count kernel with process overhead on a shared host. It does not
 measure full-plan conversion or publication.
+
+## Completed linked inventory with the shared view
+
+[observed] At ed6e3fbcc8, compiler 3214567e, the 88 web targets had
+1,033 passes, 51 failures and 250 ignored. This includes the library
+and doc tests. No failing name was added or removed relative to the
+pre-change run recorded in af103cebcd. Fifty panic names and sites
+match the lead's stock log. Local stock reproduced the additional
+browser-parser failure. Routes had 85 passes, 6 failures and 21
+ignored, with 1,106 link projections. Its split record fails earlier
+locally on the parser import. Painted had 53 passes, 1 failure and
+1 ignored and no windows calls. All seven local failure comparisons
+matched after normalization. This is a failing integration check.
+
+[observed] The lead corrected the motion note at aa4e82d684.
+web/motion is a separate crate. No group in the web inventory is
+held. The verification of 42 groups plus shared applies to the
+shared-view changes through ed6e3fbcc8 on integration 03cc742837.
+The 271 tests, focused dispatch checks and file comparisons all
+passed. Four production rows still consume the external provider
+results detailed in NOTES.md. No status or rung was promoted.

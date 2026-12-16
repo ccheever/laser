@@ -103,5 +103,6 @@ At 03cc742837 with windows at ed6e3fbcc8, oracle.join.assemble accepted
 all 42 directories in GROUPS.tsv and added shared as a peer. The
 691-source unit verified with Lean on both targets, 43,842 approvals
 of 63,098 checks. This resolves the images import failure recorded
-above. The separately held motion group is outside that selection.
+above. The separate web/motion crate is outside that selection. The lead
+confirmed at aa4e82d684 that no group remains held.
 The windows color and num vendor hold no longer applies.
