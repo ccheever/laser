@@ -50,7 +50,10 @@ with no timeouts. All four survivors passed the additional Wasm replay.
 Their individual explanations remain in mutation-survivors.tsv.
 The current input hashes cover the compiler pin, all vendors, K,
 private tests, vectors and replay code. The other 25 samples retain
-their historical source revisions and pins.
+their historical source revisions and pins. I reproduced all 27
+digests from those revisions and the current archive. Scratch changes
+to the compiler pin, vendor, K, test, vector, Pilot harness and mutation
+script each invalidated the current sample.
 
 ### F3. Reproducibility and scaling
 
@@ -61,7 +64,9 @@ a duplicate separated by 100,000 keys. Those are independent results
 for the reviewed revision. The new checks ran on Linux x86-64.
 The local base copies still match all six files in 007. The check
 uses the newest snapshot by content even if a later directory has
-identical bytes.
+identical bytes. I tested a scratch snapshot named 008 with identical
+content, then added a newline to its text.lsrk. The first passed and
+the second failed the content check.
 
 ### Additional checks from the coordinator
 

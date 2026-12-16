@@ -121,8 +121,8 @@ Grid operation 3 wraps multiplication and operation 10 checks overflow.
 The binding sets pa_overflow_checks with rustc's -C overflow-checks=yes.
 The driver also builds stock and adapted code with debug assertions off
 and overflow checking on, then with the two settings reversed. In the
-wrapping case the low word selects the
-single-cell shortcut. Enumeration uses the full u64 product. Append an
+wrapping case the low word selects the single-cell shortcut.
+Enumeration uses the full u64 product. Append an
 optional little-endian u64 start cell to the 32-byte input. A leading
 byte of 2 means more cells follow the current page of 1,024. A leading
 zero ends the result and 1 introduces the diagnostic. The Rust caller
