@@ -48,6 +48,14 @@ exit code 2 and its response. The five adapter controls all refused
 the changed implementations. No render sources or evidence in this
 branch were edited to address the subprocess failure.
 
+An independent retry of the unchanged `./render/check.sh --group`
+in a second scratch tree passed. It recorded 218 vectors. All 190
+format and 28 editor checks passed on native and Wasm. The original
+combined run retained render exit 1. Shared, paths, agent and grants
+each exited 0. The suite failures remain recorded in
+[lead-evidence.json](lead-evidence.json). The aggregate covers the
+four joined adapters. It lists 41 separate drivers as pending.
+
 ## Published interfaces
 
 At f81c6e78ee all 67 requested interfaces are available. There are 50
