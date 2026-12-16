@@ -28,6 +28,13 @@ def parity(report,lead):
     if report['coverage']['recorded']!=47 or report['coverage']['unreported']:return False
     if any(row.get('exit')!=(1 if name in ('lead','gestures') else 0)
            for name,row in report['groups'].items()):return False
+    shot=report['groups']['snapshot']['observations']
+    if not shot['adapter_calls'] or not all(shot['adapter_calls'].values()):return False
+    if not set(shot['bypass'])==set(shot['result_controls'])==set(shot['adapter_calls']):return False
+    if any(row['discard']!='matched' or row['altered'] not in ('vectors','exit')
+           for row in shot['result_controls'].values()):return False
+    if any(v not in ('vectors','exit') for v in shot['bypass'].values()):return False
+    if not shot['verified_sweeps'].get('held') or not shot['faults']['refused']:return False
     native=report['native']
     stock=native['stock_full']
     if stock!=native['adapted_full'] or stock['exit']!=101 or not stock['errors']:return False
@@ -62,7 +69,11 @@ def controls(report,lead):
     altered=copy.deepcopy(report)
     altered['groups']['gestures']['integration']['inputs']['diagnostics']+='\ntest unexpected ... FAILED'
     assert not parity(altered,lead)
-    return ['default test name','discarded result','image source location','additional gesture failure']
+    altered=copy.deepcopy(report)
+    altered['groups']['snapshot']['observations']['result_controls']['apple_snapshot_publish']['discard']='changed'
+    assert not parity(altered,lead)
+    return ['default test name','discarded result','image source location','additional gesture failure',
+            'discarded snapshot publication']
 
 def classify(report,root):
     if not report['failed']:

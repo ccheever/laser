@@ -3,8 +3,8 @@
 Experimental work at the pinned Exact3 revision. [PLAN.md](PLAN.md) describes
 the lifetime of every shared store. [GROUPS.tsv](GROUPS.tsv) assigns the
 47 files. Root [coverage.csv](coverage.csv) covers the seven lead files.
-The other eight directories are open for group-lane staffing under
-[GROUPS.tsv](GROUPS.tsv). Each has landed work and its own ledger. The
+The lead also owns [snapshot](snapshot/README.md). The seven other groups
+are ready and open. Each has landed work and its own ledger. The
 combined check stages a copy of each landed group regardless of staffing
 state. Group evidence from this run stays in the scratch workspace and
 [combined-evidence.json](combined-evidence.json). Shipping Rust stays in
@@ -12,8 +12,8 @@ place. The interface below includes planned work.
 
 ## Shared Apple state
 
-[SEAMS.tsv](SEAMS.tsv) ranks 34 named Rust responsibilities. Nine have a
-checked consumer and 25 are published for adoption. The [path map](shared/waiting.tsv)
+[SEAMS.tsv](SEAMS.tsv) ranks 34 named Rust responsibilities. Ten have a
+checked consumer and 24 are published for adoption. The [path map](shared/waiting.tsv)
 has 31 distinct waiting paths and 12,622 Rust lines. A file can need several
 interfaces. These numbers include work outside the shared modules.
 

@@ -3,7 +3,7 @@ SessionState	object	apple/canvas/session.rs,apple/canvas/session_inputs_tests.rs
 RevisionLoan	storage	apple/canvas/session.rs,apple/canvas/session_inputs_tests.rs,apple/src/lib.rs,apple/src/native.rs,apple/src/snapshot.rs,apple/src/tests.rs,apple/src/tier2_text.rs,apple/src/viewport.rs,apple/tests/core_product.rs,apple/tests/ibex_carrier.rs,apple/tests/layout_env_abi_1245.rs,apple/tests/native.rs,apple/tests/window_abi_1212.rs	6765	published
 StyledMeasure	callback	apple/canvas/min_content.rs,apple/canvas/min_content_tests.rs,apple/canvas/session.rs,apple/src/core_product.rs,apple/src/lib.rs,apple/src/mac_text.rs,apple/src/text.rs,apple/src/window.rs,apple/src/window/launch.rs,apple/tests/styled.rs	4373	published
 PlatformMeasure	callback	apple/src/core_product.rs,apple/src/lib.rs,apple/src/tests.rs,apple/src/window.rs,apple/tests/core_product.rs,apple/tests/window_abi_1212.rs	4212	published
-Held	object	apple/src/observation.rs,apple/src/snapshot.rs,apple/src/tests.rs,apple/src/window.rs,apple/tests/layout_env_abi_1245.rs,apple/tests/window_abi_1212.rs	4018	published
+Held	object	apple/src/observation.rs,apple/src/snapshot.rs,apple/src/tests.rs,apple/src/window.rs,apple/tests/layout_env_abi_1245.rs,apple/tests/window_abi_1212.rs	4018	adopted
 PlatformStyledMeasure.runs	storage	apple/canvas/min_content.rs,apple/canvas/min_content_tests.rs,apple/canvas/session.rs,apple/src/lib.rs,apple/src/text.rs,apple/src/window.rs,apple/tests/styled.rs	3870	published
 ExactReorderRow	payload	apple/src/gestures.rs,apple/src/lib.rs,apple/src/snapshot.rs	3344	adopted
 ExactReorderRowEmit	callback	apple/src/gestures.rs,apple/src/lib.rs,apple/src/snapshot.rs	3344	adopted

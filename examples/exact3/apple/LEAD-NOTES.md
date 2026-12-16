@@ -10,8 +10,8 @@ that group's implementation or report.
 ## Current handoff
 
 Use the sections below for the merged tree at aa4e82d684 and compiler
-3214567e. The session controller, registry and gesture store consume
-nine interfaces in [SEAMS.tsv](SEAMS.tsv). The waiting counts retain a
+3214567e. The session controller, registry, gesture store and snapshot consume
+ten interfaces in [SEAMS.tsv](SEAMS.tsv). The waiting counts retain a
 partial path until its whole obligation is covered.
 Select only the symbols used by a given client. Import nested records
 from their defining file. The [test clients](shared/tests) show the
@@ -21,7 +21,7 @@ exact calling convention.
 
 ## Imports by group
 
-Use [EXPORTS.md](EXPORTS.md) for signatures and [NEEDS.md](NEEDS.md) for provider work. Each row below gives the Rust responsibility to replace, its shared K module and the affected file lengths. Paths are relative to the Exact3 root. A file may need several replacements. Only the controller has moved to complete in this pass. Adopted means one checked consumer uses the interface. Waiting counts exclude that consumer.
+Use [EXPORTS.md](EXPORTS.md) for signatures and [NEEDS.md](NEEDS.md) for provider work. Each row below gives the Rust responsibility to replace, its shared K module and the affected file lengths. Paths are relative to the Exact3 root. A file may need several replacements. Only the controller has moved to complete in this pass. Adopted means one checked consumer uses the interface. Waiting counts exclude a path once its entire obligation is met.
 
 ## Lead
 
@@ -39,6 +39,14 @@ the provider's live scene. Session retention and acknowledgement are
 separate operations in [shared/revisions.lsrk](shared/revisions.lsrk).
 
 ## Snapshot
+
+The lead owns these three files. The snapshot module now imports
+`AppleHeld` directly and uses `apple_shared_held_install` to replace
+root publication and cache invalidation. Use `apple_snapshot_cached`
+for either order and `apple_snapshot_retain` after a miss. Empty is a
+valid cached result. Read the live order for accessibility. The scene
+provider still owns typed rows, hit testing and entry loans. Keep those
+two source paths partial until the remaining work is covered.
 
 ### hooks
 

@@ -174,6 +174,9 @@ def run_group(name):
             state['observations']={key:data[key] for key in (
                 'vectors','wasm','native','lean','bypass','bypasses','seeds','generated',
                 'controller','differential','rung3') if key in data}
+            if name=='snapshot':
+                for key in ('adapter_calls','result_controls','verified_sweeps','faults'):
+                    state['observations'][key]=data[key]
 
     if result.returncode: failed.append(name)
     if name=='lead':
