@@ -155,7 +155,7 @@ def tests(rows):
                 for k,v in sorted(prior['inputs'].items()):
                     key,value=next(iter(v.items()))
                     previous+=entry(k,1 if key=='text' else 2,value.encode())
-            data=b''.join(entry(k,0,bytes(v)) for k,v in sorted(raw.items()))
+            data=b''.join(span(k.encode())+span(bytes(v)) for k,v in sorted(raw.items()))
             urls=b''.join(span(u.encode()) for u in expected.get('enumerated_urls',[]))
             lines+=['\tvar changes: FixedArray[u8,4096]=fixed_new()','\tvar size: FixedArray[u32,1]=fixed_new()']
             has=bool_literal(bool(prior))

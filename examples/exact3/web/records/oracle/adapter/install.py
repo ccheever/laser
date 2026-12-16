@@ -124,4 +124,6 @@ pub(crate) fn read_input(path:&Path,name:&str)->Result<Vec<u8>,Box<Diagnostic>>{
     old='''serde_json::to_vec(&table)
                 .map_err(|e| refusal(diagnostic::IO, e.to_string(), "Rebuild the site"))?'''
     assert code.count(old)==1
-    publisher.write_text(code.replace(old,'provenance::encode(&table)'))
+    files=Path('../shared/adapter/file_map.rs').resolve()
+    code=code.replace(old,'provenance::encode(&table)')
+    publisher.write_text(code+f'\n#[allow(dead_code)] #[path={json.dumps(str(files))}] mod records_files;\n')

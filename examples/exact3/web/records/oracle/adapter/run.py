@@ -36,7 +36,7 @@ def observe(t):
     code=path.read_text()
     def trace(m):
         marker=''
-        needles={'web_records_plan':'box-shadow','web_records_table':'probe'}
+        needles={'web_records_plan':'box-shadow','web_records_table':'probe','web_records_inputs':'probe'}
         if m[1] in needles:
             marker="""
     if out_ret>0 && std::env::var_os("WEB_RECORDS_ANSWER").is_some() {
@@ -143,7 +143,7 @@ def integration(work,rust,run,full=True):
                   t,stdout_file=f,stderr=subprocess.STDOUT,ok=False,env=probe)
         text=(work/(tag+'.log')).read_text(errors='replace')
         cases=re.findall(r'^test .*::web_records_answer_(\w+) \.\.\. (ok|FAILED)$',text,re.M)
-        names={'plan','table'}
+        names={'plan','table','inputs'}
         assert set(cases)=={(name,'ok' if marked else 'FAILED') for name in names},text[-1200:]
         assert (p.returncode==0)==marked
         if not marked:
@@ -174,7 +174,7 @@ def integration(work,rust,run,full=True):
     text=invoke('differential',['cargo','run','--offline','--locked','-p','exact-static-web','--example','web_records_diff'],env)
     matches=re.findall(r'^compared (\[.*?\])$',text,re.M)
     diff=summary['differential']
-    fields=['key','why','build_record_why','compiler_refusal','refusal','usage','filename','inline','ceiling','table']
+    fields=['key','why','build_record_why','compiler_refusal','refusal','usage','filename','inline','ceiling','table','inputs']
     assert diff['exit']==0 and len(matches)==1,diff
     counts=json.loads(matches[0])
     assert counts==[1000000]*len(fields) and re.findall(r'^grid (\d+)$',text,re.M)==['2800'],counts

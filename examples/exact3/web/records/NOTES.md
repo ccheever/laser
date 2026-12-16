@@ -27,6 +27,15 @@ selection program stay in the test host until those facts are available.
 K still tokenizes before typed validation, so nested error precedence
 also remains partial. No extension of a frozen record is required.
 
+For build_record.rs the shared WebFile and web_files_load are sufficient
+for the two current byte maps. K emits a typed receipt, so the public
+file map is consumed here and never stored back as files. The prior
+receipt retains its text/binary discriminator. The map has no field for
+this discriminator. The host still needs the file-stamp, canonical path,
+monotonic timer and no-replace persistence operations under host-io.
+The pages check needs prepared route and canonical URL facts from the
+same generation as the publication. These are outside the file map.
+
 The order file stages whole base modules except digest.
 linked/private.lsrk imports WebSpan, WebRequest and WebCompletion and
 selects the private SHA-256 helpers. The lead supplies the other

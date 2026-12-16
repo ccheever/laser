@@ -10,6 +10,8 @@ def stage(src):
 def add(tree):
     src=tree/'web/src'
     stage(src)
+    with (src/'build_record.rs').open('a') as f:
+        f.write(Path('oracle/adapter/input_tests.rs').read_text())
     data=Path('oracle/harvest.rs').read_text()
     # Private receipt layouts are deliberately different. Run every
     # vector before projections through the live carriers unchanged.

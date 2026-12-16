@@ -4,7 +4,7 @@ import re, os, hashlib
 
 def modules():
     folder=Path(os.environ.get("WEB_RECORDS_SHARED","../shared"))
-    return {name:folder/name for name in ('plan_view.lsrk',)}
+    return {name:folder/name for name in ('plan_view.lsrk','file_map.lsrk')}
 
 def dependencies():
     return {name:hashlib.sha256(path.read_bytes()).hexdigest() for name,path in modules().items()}

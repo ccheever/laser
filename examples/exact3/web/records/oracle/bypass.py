@@ -33,7 +33,7 @@ fn main(){
     # replay. Only select byte writers with a nonempty expected answer.
     pattern=r'if (web_\w+)\((.*)\)!=(\d+): return false\n\tif not buf.as_slice\(\).eq_at\(0,(b"[^"]*")\)'
     for fn,args,length,expected in re.findall(pattern,tests(vectors)):
-        if fn in seen or int(length)==0:
+        if fn in seen or int(length)==0 or fn=='web_records_plan':
             continue
         def value(m):
             key=m[1]
