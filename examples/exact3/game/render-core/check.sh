@@ -13,6 +13,14 @@ work=$(mktemp -d "$CARGO_TARGET_DIR/render.XXXXXXXX")
 export TMPDIR="$work"
 echo "Build and logs in $work"
 export PATH="$HOME/.bun-1.4.5/bin:$PATH"
+# Keep the configured Wasm compiler. Only the freestanding Wasm build
+# needs bulk memory for overlapping copies on Linux (workaround 59).
+if [[ $(uname -s) == Linux || -n ${LASER_WASM_CC:-} ]]; then
+    if [[ ${LASER_WASM_CC:-} != "$PWD/oracle/wasm-cc.sh" ]]; then
+        export RENDER_WASM_CLANG="${LASER_WASM_CC:-clang}"
+        export LASER_WASM_CC="$PWD/oracle/wasm-cc.sh"
+    fi
+fi
 mode=${1:-check}
 case "$mode" in
     profile|bench)
@@ -25,7 +33,8 @@ case "$mode" in
             (cd storage && ./check.sh bench)
         fi
         exit 0 ;;
-    check|build) ;;
+    build) exec python3 oracle/aggregate.py "$work" production ;;
+    check) ;;
     *) echo "usage: ./check.sh [check|build|bench|profile]" >&2; exit 2 ;;
 esac
 python3 oracle/imports.py "$work" "$mode"

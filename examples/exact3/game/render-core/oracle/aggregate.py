@@ -17,12 +17,12 @@ import join
 check_inventory = join.manifest
 
 
-def manifest():
+def manifest(*, reference=True):
     root = join.root
     with (root/'inventory.csv').open() as stream:
         inventory = list(csv.DictReader(stream))
     totals = {r['rust_path']: int(r['rust_lines']) for r in inventory}
-    if os.getenv('RUST_TREE') and 'build' not in sys.argv:
+    if reference and os.getenv('RUST_TREE') and 'build' not in sys.argv:
         rust = Path(os.environ['RUST_TREE'])
         for path,total in totals.items():
             assert (rust/path).read_bytes().count(b'\n')+1 == total, path
@@ -69,9 +69,26 @@ def collect_keys(work):
     shutil.copyfile(receipt,work/'examples/exact3/game/render-core/keys/evidence.json')
 
 
+def production(work):
+    """Link the real graph on both targets without building the test drivers."""
+    from imports import verify_base
+    groups, counts = manifest(reference=False)
+    base = verify_base(join.root)
+    result = join.join(groups)
+    result.update(coverage_by_rung=counts, base_snapshots=base)
+    for name in ('libjoined.a', 'joined.wasm'):
+        if not (work/name).stat().st_size:
+            raise SystemExit(f'empty joined output {name}')
+    (work/'joined.json').write_text(json.dumps(result,indent=2)+'\n')
+    print('Built',len(result['sources']),'production units on native64 and wasm32 with Lean')
+
+
 if __name__ == '__main__':
     join.work = Path(sys.argv[1])
     join.mode = sys.argv[2]
+    if join.mode == 'production':
+        production(join.work)
+        sys.exit(0)
     join.manifest = manifest
     join.main()
     if join.mode=='check':
