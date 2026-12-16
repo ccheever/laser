@@ -10,7 +10,7 @@ The original Rust files and tests stay unchanged in the reference.
 |---|---:|---|---|
 | browser.rs | 393 | K child state, declaration indexing, JSON event and frame codecs | Live scripts, Rust I/O diagnostics and Value conversion |
 | captures.rs | 513 | K command scheduler, LcCapture index, LcFrame lists, regeneration, paired reads and writes, rotation and drift | Shared 32-byte digest guard, OS diagnostics, wide inputs and live observations |
-| captures_tests.rs | 214 | Six of seven unchanged tests passed through the adapter | Ignored live rotation case |
+| captures_tests.rs | 214 | Six unchanged tests passed offline and the seventh passed separately with synthetic data | Real measurements for the live rotation case |
 
 The K group uses base 007 and the existing frames, styles and generator
 interfaces. The shared digest guard discrepancy and local span writer
@@ -79,9 +79,23 @@ Neither asset was configured. The missing live environment prevents
 full test replay. See the lane BLOCKERS.md for the compiler diagnostics
 and the 32-byte digest span request to the lead.
 
+The unchanged ignored rotation case passed separately with 608 synthetic
+documents in 30 batches. See oracle/rotation.json. Its input trace
+matches the stock CLI. The live result remains unknown.
+
+The source guards detect changed forwarding paths including calls whose
+answers are discarded. The 27 skip controls run dynamically. The discard
+controls are source substitutions, without separate executable builds.
+Large contiguous inputs above the binding limit and non-UTF-8 paths also
+remain outside the evidence. No path was raised to complete or replayed.
+
 ## Verification notes
 
-The first Wasm builds exceeded the stack limit. Production buffers were
+The merged baseline initially failed on missing shared generator imports
+and then a mutation matching a shared key helper. Adding the missing
+imports and scoping fault lookup to this group restored 429 tests and
+41 targeted failures. Four additional missed sample faults now have
+direct tests. The first Wasm builds exceeded the stack limit. Production buffers were
 resized from the measured high-water marks and the test stack was raised.
 Two initial targeted witnesses missed their faults and were replaced.
 The sample's remaining equivalent fault is listed separately. The

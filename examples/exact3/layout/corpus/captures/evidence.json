@@ -57,7 +57,8 @@
     "cargo build --release --offline --locked --target-dir $TMPDIR/peer-target -p exact-layout-corpus --bin exact-layout-corpus",
     "$TMPDIR/peer-target/release/exact-layout-corpus recapture",
     "$TMPDIR/peer-target/release/exact-layout-corpus capture",
-    "$TMPDIR/peer-target/release/exact-layout-corpus recapture"
+    "$TMPDIR/peer-target/release/exact-layout-corpus recapture",
+    "$TMPDIR/adapter-target/release/build/exact-layout-corpus/81cd693770b020d1/out/exact_layout_corpus-81cd693770b020d1 captures::tests::browser_recaptures_the_rotation_sample --ignored --exact"
   ],
   "rung": 2,
   "replay": {

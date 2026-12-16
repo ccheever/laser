@@ -80,8 +80,11 @@ with RUST_TREE pointing at the reference. The full command rebuilds
 oracle vectors, checks their exact bytes, runs replay and Lean builds,
 compares runtime observations, challenges the replay with mutations and
 checks the original tests in two workspaces. It also compares synthetic
-capture and recapture commands in private workspaces. Only those commands
-and the separate pipe probes see a scripted child. A matched upstream
+capture and recapture commands in private workspaces. The pipe probes, private
+CLI workspaces and separate rotation invocation use a scripted child.
+After a full run, ./check.sh rotation repeats the unchanged ignored test
+using the same LC_GATE_SLOT. See oracle/rotation.json for the synthetic
+record and the source hashes. A matched upstream
 failure has its own exit code in evidence.json and leaves rung3.passed false.
 A new failure or a different diagnostic fails the comparison.
 
@@ -122,7 +125,7 @@ build for each discarded answer. Review forwarding.json on adapter edits.
 The 13 implementation files contain 1,559 K lines. The group has
 1,101 lines of Rust adapter code in oracle/adapter.rs, browser.rs, store.rs
 and adapter/*.rs, plus 31 injected lines from the lead's geometry adapter
-and its import. The remaining 2,384 lines under oracle are test drivers,
+and its import. The remaining 2,449 lines under oracle are test drivers,
 probes, overlay setup and K replay helpers. These physical counts exclude
 generated bindings, fixtures, vendor copies, the shared group driver and
 the linked styles, generator and frames adapters.

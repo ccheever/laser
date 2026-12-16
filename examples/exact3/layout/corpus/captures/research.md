@@ -119,8 +119,12 @@ A scripted process peer compares 14 launch, response and termination
 traces. A separate command test returns predictable rectangles for each
 data-box attribute. It compares all outgoing requests, drift errors on
 the pinned data, both writers' 28 synthetic files and the next rotation
-against those files. The children run only in these extra probes. The
-unaltered Rust suites never see a substitute browser. The live tests
+against those files. The pinned suites run first against their original data.
+Then a separate invocation of the very same adapter test binary runs
+the unmodified ignored rotation test. It uses private copies of the 28
+synthetic files and the scripted peer. Its 30 requests for 608 documents
+equal the suffix of the stock CLI trace byte for byte. The original
+private files are restored on success or error. The live tests
 still need Chrome 156.0.8078.4 and Ahem. The parity suite reaches only
 the shared page code. Neither the command test nor parity establishes
 live layout equivalence.
