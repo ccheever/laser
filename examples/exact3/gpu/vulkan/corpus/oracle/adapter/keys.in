@@ -1,0 +1,22 @@
+// Use the shader-text mode from the manifest provider. The oracle records
+// source and key separately from any claims about compiled shader modules.
+fn checked_key(text: &str) -> ShaderKey {
+    use std::io::Write;
+    let expected = exact_gpu_manifest::shader_text_key(text);
+    let mut state = [0u8; 104];
+    let n = bridge::gm_sha_chunk(5, true, true, text.as_bytes(), &mut state).unwrap();
+    assert_eq!(n, 32, "differential gm_sha_chunk");
+    assert_eq!(state[..32], expected.0, "differential gm_sha_chunk");
+    if let Some(path) = std::env::var_os("GV_SHADERS") {
+        let mut file = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(path)
+            .unwrap();
+        file.write_all(&u32::try_from(text.len()).unwrap().to_le_bytes())
+            .unwrap();
+        file.write_all(text.as_bytes()).unwrap();
+        file.write_all(&expected.0).unwrap();
+    }
+    ShaderKey(state[..32].try_into().unwrap())
+}
