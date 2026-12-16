@@ -22,3 +22,38 @@ pub fn gdr_asset(path: Slice[u8], kind, generated, line, first, count, facts: u3
 @export_abi
 pub fn gdr_facts(clause: Slice[u8]) -> bool:
 	return clause.len==5 and clause.eq_at(0,b"facts")
+
+// Large paths can straddle an ABI slice. Keep both the complete hash and
+// the state since the last separator, even when '#' ends a fragment.
+pub record GdrHash:
+	whole: u64
+	picture: u64
+	suffix: u64
+	seen: u32
+
+@export_abi
+pub fn gdr_fragment(prior: GdrHash, bytes: Slice[u8], first: bool) -> GdrHash:
+	var s=prior
+	if first:
+		s=GdrHash(whole: 0xcbf29ce484222325, picture: 0, suffix: 0, seen: 0)
+	for i in 0..<bytes.len:
+		let b=bytes[i]
+		if b==35:
+			s.picture=s.whole
+			s.suffix=0xcbf29ce484222325
+			s.seen=1
+		else if s.seen!=0:
+			s.suffix=(s.suffix^as_u64(b))*%0x100000001b3
+		s.whole=(s.whole^as_u64(b))*%0x100000001b3
+	return s
+
+@export_abi
+pub fn gdr_finish_asset(s: GdrHash, row: GdrAsset) -> GdrAsset:
+	var r=row
+	if row.kind!=3:
+		r.handle=s.whole
+	else if s.seen!=0:
+		r.code=0
+		r.handle=s.picture
+		r.key=as_u32(s.suffix)&0x7fffffff
+	return r

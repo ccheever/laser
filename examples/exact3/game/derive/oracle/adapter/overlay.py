@@ -21,7 +21,7 @@ def bridge():
     sp.run(["rustc","-O","--edition=2021","--crate-name=gdr","--crate-type=rlib",here/"bridge.rs","-L",work,"-lstatic=gdr","-o",work/"libgdr.rlib"],check=True)
 
 def listing(s):
-    s=replace(s,'if section == "tracks" {','let section_id=gdr::gdr_section(section.to_string().as_bytes(),tracks_seen,false).unwrap();\n            if section_id==5 || section_id==9 {')
+    s=replace(s,'if section == "tracks" {','let section_id=gdr::gdr_section(crate::pieces::token(&section.to_string()),tracks_seen,false).unwrap();\n            if section_id==5 || section_id==9 {')
     s=replace(s,"if tracks_seen {","if section_id==9 {")
     s=splice(s,"                let mut paths = Vec::new();","            } else {",'''                let found=bindings(out.tracks.iter().map(|(ty,_,_)|(5,ty)));
                 for (plan,(path,_,_)) in found.iter().zip(&out.tracks) {
@@ -33,7 +33,7 @@ def listing(s):
     s=replace(s,'match section.to_string().as_str() {','match section_id {')
     for i,name in enumerate(["saved","engine_saved","derived","engine","looks","tracks","resources","cues"]):
         s=s.replace(f'"{name}" => &mut',f'{i} => &mut')
-    s=replace(s,'if !into.is_empty() {','if gdr::gdr_section(section.to_string().as_bytes(),false,!into.is_empty()).unwrap()==10 {')
+    s=replace(s,'if !into.is_empty() {','if gdr::gdr_section(crate::pieces::token(&section.to_string()),false,!into.is_empty()).unwrap()==10 {')
     s=splice(s,"        let fields = sections","        let deadline =", "        let fields=sections.tracks.get(binding.track as usize);\n")
     s=splice(s,"let ends: &[::exact_game_core::Tick]",'\n                }','''let values: &[Option<::exact_game_core::Tick>]=&[#(::exact_game_core::Track::deadline(&self.#fields)),*];
                     let mut ticks=[0u64; #count];
@@ -84,9 +84,9 @@ def data(s):
     s=replace(s,"seen.push(key);","")
     s=replace(s,"if !input.generics.params.is_empty() {","if gdr::gdr_type(!input.generics.params.is_empty(),false,false,false).unwrap()==1 {")
 
-    s=replace(s,'if !["ticks", "srgb8"].contains(&unit.value().as_str()) {','if gdr::gdr_about(0,0,unit.value().as_bytes(),0,&[]).unwrap().code!=0 {')
+    s=replace(s,'if !["ticks", "srgb8"].contains(&unit.value().as_str()) {','let meta=gdr::gdr_about(0,0,crate::pieces::token(&unit.value()),0,&[]).unwrap(); if meta.code!=0 || meta.unit_name==0 {')
     s=replace(s,'if out.retired.contains(&tag) {','if gdr::select(&out.retired,tag)!=u32::MAX {')
-    s=replace(s,'match head(&field.ty).as_deref() {','let h=head(&field.ty); let reason=gdr::gdr_head(h.as_deref().unwrap_or("").as_bytes(),a.owned).unwrap(); match h.as_deref() {')
+    s=replace(s,'match head(&field.ty).as_deref() {','let h=head(&field.ty); let reason=gdr::gdr_head(crate::pieces::token(h.as_deref().unwrap_or("")),a.owned).unwrap(); match h.as_deref() {')
     s=replace(s,'Some(kind @ ("Vec" | "String")) if !a.owned','Some(kind) if reason==7')
     s=replace(s,'Some(kind @ ("Cell" | "RefCell" | "UnsafeCell" | "OnceCell" | "Mutex" | "RwLock"))','Some(kind) if reason==11')
     s=splice(s,'let tag = a.tag.unwrap_or(', 'return Err(Error::new(field.span(), format!("tag', '''let decision=gdr::gdr_slot(&mut slots,i as u32,retired,explicit_tag,a.default,a.owned,CHECKED,a.tag.unwrap_or_default()).unwrap();
@@ -100,7 +100,7 @@ def data(s):
                 if decision.code==4 { panic!("attempt to add with overflow"); }
                 if decision.code==5 {
                     ''')
-    s=replace(s,'let short = ty.to_string();','let short = ty.to_string(); let id=gdr::gdr_id(name.as_bytes()).unwrap();')
+    s=replace(s,'let short = ty.to_string();','let short = ty.to_string(); let id=crate::pieces::id(&name);')
     s=replace(s,'__d::fnv1a(#name.as_bytes())','#id')
     s=splice(s,'    let reads = fields.iter()', '    let name_of =', '''    let (encode,get)=actions(fields,true,false);
     let bindings=fields.iter().map(|f|&f.binding);
@@ -117,8 +117,8 @@ def data(s):
     s=splice(s,'        let planned = fields.iter()', '        alts.push(', '''        let flags:Vec<_>=fields.iter().map(|f|f.flags).collect();
         let planned=gdr::gdr_planned(&flags,!retired.is_empty()).unwrap();
         let (put,get)=actions(fields,planned,true);
-        let vid=gdr::gdr_variant(gdr::gdr_id(enum_name.as_bytes()).unwrap(),*tag).unwrap();
-        let fp=gdr::gdr_print(enum_name.as_bytes(),name.as_bytes()).unwrap();
+        let vid=gdr::gdr_variant(crate::pieces::id(enum_name),*tag).unwrap();
+        let fp=crate::pieces::fingerprint(enum_name,&name);
         encodes.push(quote!{
             Self::#ident { #(#members: #bindings),* }=>{ w.u32(#tag); #put }
         });
@@ -141,17 +141,12 @@ def data(s):
     return s+"\n"+(here/"shell.rs").read_text()
 
 def assets(s):
-    s=replace(s,'if clause != "facts" {','if !gdr::gdr_facts(clause.to_string().as_bytes()).unwrap() {')
+    s=replace(s,'if clause != "facts" {','if !gdr::gdr_facts(crate::pieces::token(&clause.to_string())).unwrap() {')
     return replace(s,'consts.push(quote! { #vis const #name: #ty = <#ty>::named(#path); });',(here/"assets.rs").read_text())
 
 def library(s):
-    s=replace(s,'''let package = identity.replace('-', "_").to_uppercase();''','''let mut suffix=vec![0u8; identity.len().saturating_mul(4).min(u32::MAX as usize)];
-    let n=gdr::gdr_package(identity.as_bytes(),&mut suffix).unwrap();
-    let package=std::str::from_utf8(&suffix[..usize::try_from(n).unwrap()]).unwrap();''')
-    return replace(s,'.and_then(|s| s.parse::<u64>().ok());','''.and_then(|s|{
-                    let parsed=gdr::gdr_description(s.as_bytes()).unwrap();
-                    (parsed.code==0).then_some(parsed.value)
-                });''')
+    s=replace(s,'''let package = identity.replace('-', "_").to_uppercase();''','let package=pieces::package(&identity);')
+    return replace(s,'.and_then(|s| s.parse::<u64>().ok());','.and_then(|s|pieces::description(&s));')+"\nmod pieces;\n"
 
 def development(s):
     s=replace(s,"!matches!(declaration.data, syn::Data::Enum(_)) || !declaration.generics.params.is_empty()", "!gdr::gdr_commands(matches!(declaration.data,syn::Data::Enum(_)),!declaration.generics.params.is_empty()).unwrap()")
@@ -171,6 +166,7 @@ def overlay():
         if p.name!="game" and not (ref/p.name).exists(): (ref/p.name).symlink_to(p)
     if not (ref/"game").exists(): shutil.copytree(root/"game",ref/"game",symlinks=True)
     src=ref/"game/derive/src"
+    shutil.copyfile(here/"pieces.rs",src/"pieces.rs")
     for f,fn in [("lib",library),("list",listing),("data",data),("assets",assets),("development",development)]:
         (src/f"{f}.rs").write_text(fn((root/f"game/derive/src/{f}.rs").read_text()))
     for p in (src/"tests").iterdir(): assert p.read_bytes()==(root/"game/derive/src/tests"/p.name).read_bytes()

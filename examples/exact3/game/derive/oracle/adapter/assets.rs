@@ -2,9 +2,9 @@ let type_name=match ty {
     syn::Type::Path(t)=>t.path.segments.last().map(|s|quote!(#s).to_string()),
     _=>None,
 };
-let k=gdr::gdr_asset_kind(type_name.as_deref().unwrap_or("").as_bytes()).unwrap();
+let k=gdr::gdr_asset_kind(crate::pieces::token(type_name.as_deref().unwrap_or(""))).unwrap();
 let len=d.facts.len() as u32;
-let row=gdr::gdr_asset(path.value().as_bytes(),k,code as u32,line,0,len,len).unwrap();
+let row=crate::pieces::asset(&path.value(),k,code as u32,line,len);
 let id=row.handle;
 let key=row.key;
 let line=row.line;
