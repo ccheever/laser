@@ -74,9 +74,13 @@ instructions](README.md) include the offline regeneration command.
 
 ## G5. Fresh mutation evidence
 
-Removed the inherited one-fault records. oracle/mutate.py runs kmutate
-with a maximum of 40 faults per file. The unchanged copy must build
-and pass first. Each trial compiles the copied implementation to Wasm,
+Removed the inherited one-fault records. The 21 files received 675
+changes on compiler 3214567e. The general replay rejected 657 and
+the counter test below rejected one more. The table explains the
+17 equivalent changes plus M10 from the audit. No trial timed out.
+
+oracle/mutate.py runs kmutate with a maximum of 40 faults per file. The unchanged
+copy must build and pass first. Each trial compiles the copied implementation to Wasm,
 runs helper checks and compares the command output with the original
 3,233 committed vectors. The separate compiler entry uses the shared
 imports and producer cases. The full differential replay includes the
