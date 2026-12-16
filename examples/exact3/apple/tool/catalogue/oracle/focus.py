@@ -13,6 +13,13 @@ import native_report
 
 
 def focused(unit):
+    if unit=="audit_visit.lsrk":
+        import visit_tests
+        from projections import selected
+        return replay(list(visit_tests.cases()),[
+            selected(Path("../catalogue_inputs/loader.lsrk").read_text(),"at_ci_part at_ci_path"),
+            selected(Path("dependency_path.lsrk").read_text(),"at_audit_path_emit"),
+            Path(unit).read_text()])
     if unit=="dependency_path.lsrk":
         import record_tests
         from projections import selected

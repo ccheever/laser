@@ -1461,3 +1461,9 @@ Joined 451 sources on native and wasm32. Both recorded 14,605 approvals and 8,29
 The compiler audit uses a replacement map for IDs and two separate ordered sets for dependency records and explicit paths. The queue denies new dispatches after a failure and accepts outstanding completions in the same generation. The three new suites ran fresh. Earlier native logs were revalidated against unchanged inputs and Wasm ran for every suite. This publishes the last four outstanding shared interfaces. Publication does not credit the consuming Rust files.
 
 No new coverage rung. Consumer adoption and full integration still need verification.
+
+## Compiler input and record visits
+
+Joined 452 files with 14,616 approvals and 8,300 residual sites on both targets. The catalogue passed 497 cases on O3, ASan/UBSan, Pilot and Wasm. Of the 79 new cases, 60 use the pinned Rust functions in a private filesystem and 19 check call order and diagnostics. The visit sweep refused 135 of 136 faults with 1 documented equivalent. A previous unbounded scan stalled under a mutation and was discarded. Another sweep showed that output alone missed an unnecessary canonicalization. The new test includes a symlink from outside the build directory into it.
+
+The eight linked entries passed four distinct original cases. All 20 skips and replacements broke the selected case. Returning the original Rust result after K removed the effect of each fault. See joined-audit-visits.json and catalogue/oracle/provider-check.json. No test file or rung was promoted.

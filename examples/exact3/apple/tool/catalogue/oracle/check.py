@@ -26,6 +26,7 @@ import audit_tests
 import rule_tests
 import normalize_tests
 import record_tests
+import visit_tests
 
 work = Path(os.environ["AT_WORK"]).resolve()
 tree = work / "exact3"
@@ -57,6 +58,7 @@ def source():
     parts.insert(0,selected((root/"shared/lock.lsrk").read_text(),
                             "AtStoreLock at_lock_new at_lock_opened at_lock_acquired at_lock_take"))
     parts.insert(0,'from "store_rows.lsrk" import at_store_row, at_store_try_disable')
+    parts.insert(1,selected((root/"catalogue_inputs/loader.lsrk").read_text(),"at_ci_part at_ci_path"))
     body="\n".join(parts)
     pattern=r'^from "types\.lsrk" import ([^\n]+)\n'
     imports=sorted({k.strip() for group in re.findall(pattern,body,re.M) for k in group.split(',')})
@@ -129,6 +131,7 @@ def cases():
     result.extend(rule_tests.cases())
     result.extend(normalize_tests.cases())
     result.extend(record_tests.cases())
+    result.extend(visit_tests.cases())
     return "\n".join(result), len(result)
 
 
@@ -286,6 +289,7 @@ def fingerprint(unit):
             "../shared/restore.lsrk", "../shared/building.lsrk", "../shared/lock.lsrk",
             "../catalogue_inputs/recipe.lsrk"]
     deps.extend(p for p in Path("order").read_text().splitlines() if p.startswith("../vendor/"))
+    if unit=="audit_visit.lsrk": deps.extend(["../catalogue_inputs/loader.lsrk","dependency_path.lsrk"])
     inputs = {p: hashlib.sha256(Path(p).read_bytes()).hexdigest() for p in deps}
     return dict(source_sha256=hashlib.sha256(Path(unit).read_bytes()).hexdigest(),
                 providers=inputs, **compiler_guard.identity(),
@@ -309,7 +313,7 @@ def mutations():
         output = work/(unit+".tsv")
         output.unlink(missing_ok=True)
         check = "check.py once"
-        if unit in ("dependency_path.lsrk","normalized_path.lsrk","dependency_rule.lsrk","audit_environment.lsrk","machine.lsrk","store_io.lsrk","lifecycle.lsrk","message.lsrk","stream.lsrk"):
+        if unit in ("audit_visit.lsrk","dependency_path.lsrk","normalized_path.lsrk","dependency_rule.lsrk","audit_environment.lsrk","machine.lsrk","store_io.lsrk","lifecycle.lsrk","message.lsrk","stream.lsrk"):
             check = "focus.py " + unit
         cmd = ["kmutate", "catalogue/"+unit, "--root", ".", "--seed", "1",
                "--max", "1000", "--jobs", "1", "--out", output, "--run",
@@ -345,6 +349,7 @@ def main():
     pin = compiler_guard.identity()
     if sys.argv[1:]!=["build"]:
         subprocess.run([sys.executable,"-B","oracle/workspace.py"], cwd=root, check=True)
+        assert visit_tests.harvest(work) == visit_tests.vectors.read_text()
         assert record_tests.harvest(work) == record_tests.vectors.read_text()
         assert normalize_tests.harvest(work) == normalize_tests.vectors.read_text()
         assert rule_tests.harvest(work) == rule_tests.vectors.read_text()

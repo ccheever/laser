@@ -55,7 +55,7 @@ Run ./check.sh for the Rust reference, linked comparison and mutations.
 The original functions are compiled by path on macOS. This exercises
 the non-Unix implementation without changing the target of the crate.
 
-The harness has 240 Rust reference lines, 155 Rust adapter lines and 587 Python and shell lines.
+The catalogue harness has 427 Rust reference and probe lines, 692 Rust adapter lines and 1,825 Python, JavaScript and shell lines. Counts exclude vectors and generated bindings.
 
 ## Cargo arguments
 
@@ -153,49 +153,32 @@ No change is made to the generated bridge used by the original tests.
 
 ## Original provider tests
 
-From the tool root after a passing targets check that includes the
-corresponding exports, run
-`python3 -B catalogue/oracle/input_overlay.py "$AT_WORK/joined" manifest host`
-in the same sourced environment. A dedicated scratch AT_WORK is required.
-The runner refreshes its disposable Exact3 checkout and verifies the
-original test files byte for byte. It compiles once against the generated
-archive, then runs the two original cases individually. Negative controls
-are added only in the disposable test copy. Each skips or changes one
-runtime K answer, including the host error output. The scratch report
-is joined/provider-check.json. These individual cases cannot establish
-replay of the complete metadata or device-input test files.
+From the crate root run `./check.sh targets` in a sourced environment,
+then `python3 -B catalogue/oracle/input_overlay.py "$AT_WORK/joined" manifest host audit rule normalize record read visit`.
+Use a dedicated scratch AT_WORK. The script checks source identity,
+installs the adapters in a disposable tree and runs four original cases
+through eight entries. Each entry gets a separate invocation to isolate
+skip and replacement controls. Two error writers get their own controls.
+A probe version calls K and returns Rust's answer. It must remove the
+observable effect of each control. Ordinary adapters contain no fallback.
 
-The same disposable binary also runs a version of each adapter that
-calls K and then returns the original Rust result. Each ordinary case
-passes in this mode. Each fault must lose its effect, otherwise the
-probe has failed to distinguish the substitution. Both top-level entries
-and the host error call are covered. The original bodies are inserted
-only in the probe build. The binding has u32 lengths. Capacity growth
-saturates at that limit. A manifest requiring a larger single tape or
-three streams requiring a larger combined byte loan still needs chunking.
+Manifest projections and the three Cargo streams use u32 byte offsets.
+Larger single JSON tapes and combined streams need chunking.
 
 ## Compiler input checks
 
-The four audit files own the build script environment predicate, the first
-dependency rule, Unix path normalization and artifact-to-record mapping.
-The dependency scanner returns end offsets into a separate byte loan.
-Path input is raw OS bytes. An invalid UTF-8 stem or unit hash is an error
-only on the branches where the Rust function requests text. The diagnostic
-writers include the original message bytes. The Rust adapter supplies
-temporary byte loans and constructs the requested PathBuf or error.
+K checks the build environment, reads the first make rule, normalizes Unix
+paths and maps artifacts to dependency records. `at_audit_visit` requests
+canonicalization, a coverage lookup, directory metadata or link metadata
+only when needed. The record path must resolve inside the build tree.
+An input with a parent component must resolve to its normalized path.
+An uncovered symlink cannot trigger recursive enumeration. The Rust shim
+executes each operation, supplies OS display bytes and errors, and still
+drives recursion over the requested directory. The outer artifact scan
+and ordered collection remain in Rust. This is partial coverage.
 
-Run ./check.sh build here for 418 cases on each native arm and Wasm.
-The full check also compiles the four functions from the pinned sources
-and verifies their committed vectors. The audit-check.json and sweeps.json
-files under oracle/ identify the targeted run and its independent sweeps.
-The older evidence.json describes the store and argument check.
-
-From the crate directory, after ./check.sh targets with the host artifact
-reader included, run
-`python3 -B catalogue/oracle/input_overlay.py "$AT_WORK/joined" manifest host audit rule normalize record`.
-The original unkeyed include and build-script fixture is deliberately
-rerun once per adapter entry to isolate replacement and bypass controls.
-It exercises successful record and rule decoding. Standalone vectors
-cover their error renderers. None of these cases completes a test file.
-The outer audit, including ordered sets, file reads and traversal, remains
-in Rust.
+The visit oracle uses the pinned functions in a private filesystem tree.
+It records real paths and symlinks relative to a fixed fixture prefix.
+The standalone vectors check visit outcomes, request order and all six
+error forms. See oracle/visit-check.json for the current targeted run.
+Earlier audit-check.json and evidence.json describe older snapshots.

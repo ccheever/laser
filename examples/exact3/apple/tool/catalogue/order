@@ -112,3 +112,4 @@ dependency_path.lsrk
 ../shared/audit_manifests.lsrk
 ../shared/audit_sets.lsrk
 ../shared/recipe_queue.lsrk
+audit_visit.lsrk

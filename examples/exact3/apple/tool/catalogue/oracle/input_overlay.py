@@ -16,7 +16,7 @@ import compiler_guard
 entries = {
     **{k: (fn, "catalogue_tests.rs",
            "catalogue_miss_refuses_an_unkeyed_include_and_build_script_file")
-       for k, fn in [("rule", "dependencies"), ("record", "dependency_record"), ("normalize", "normalize")]},
+       for k, fn in [("visit", "check_path"), ("read", "read_record"), ("rule", "dependencies"), ("record", "dependency_record"), ("normalize", "normalize")]},
     "audit": ("check_build_environment", "catalogue_tests.rs",
               "catalogue_cargo_records_reject_an_undeclared_environment_input"),
     "manifest": ("root_manifest_input", "catalogue_metadata_tests.rs",
@@ -30,12 +30,12 @@ def install(tool, kinds, adapters, probes=False):
     original = Path(os.environ["RUST_TREE"]) / "apple/tool/src/build"
     changed = {}
     for kind in kinds:
-        target = build / ("catalogue_audit.rs" if kind in ("audit", "rule", "record", "normalize") else "catalogue.rs")
+        target = build / ("catalogue_audit.rs" if kind in ("audit", "rule", "record", "normalize", "visit", "read") else "catalogue.rs")
         assert target.read_bytes() == (original / target.name).read_bytes()
         source = changed.get(target, target.read_text())
         name, test, _ = entries[kind]
         assert (build / test).read_bytes() == (original / test).read_bytes()
-        visibility = "" if kind in ("rule", "record") else "pub(super) "
+        visibility = "" if kind in ("rule", "record", "visit", "read") else "pub(super) "
         start = source.index(visibility + "fn " + name + "(")
         end = source.index("\n}", start) + 2
         body = (adapters / (kind + ".rs")).read_text().rstrip()
@@ -46,6 +46,10 @@ def install(tool, kinds, adapters, probes=False):
             stock = source[start:end].replace("fn " + name + "(", "fn at_stock_" + name + "(", 1)
             linked = instrument(body, kind).replace("fn " + name + "(", "fn at_linked_" + name + "(", 1)
             arg = re.search(r"fn \w+\((\w+):", body)[1]
+            if kind == "visit":
+                arg = "path, build, covers"
+            if kind == "read":
+                arg = "record, build"
             signature = body[:body.index("{")]
             body = stock + "\n" + linked + "\n" + signature + """{
     let result = at_linked_NAME(ARG);
@@ -63,13 +67,29 @@ def install(tool, kinds, adapters, probes=False):
                     body = body.replace(term, term + ".map(|it| it.collect::<Vec<_>>().into_iter())")
         source = source[:start] + body + source[end:]
         changed[target] = source
+    if "read" in kinds or "visit" in kinds:
+        target = build / "catalogue_audit.rs"
+        helper = (adapters / "issue.rs").read_text()
+        changed[target] += "\n" + (instrument(helper, "issue") if probes else helper)
     for target, source in changed.items():
         target.write_text(source)
 
 
 def instrument(body, kind):
     # Negative controls exist only in the temporary test build.
-    if kind == "rule":
+    if kind == "visit":
+        before = "let code = crate::at_bridge::at_audit_visit"
+        after = '.expect("K audit request");'
+        name, result, bad = kind, "code", "10u32"
+    elif kind == "read":
+        before = "let code = crate::at_bridge::at_audit_visit"
+        after = '.expect("K record request");'
+        name, result, bad = kind, "code", "12u32"
+    elif kind == "issue":
+        before = "let n = crate::at_bridge::at_audit_issue"
+        after = '.expect("K audit diagnostic");'
+        name, result, bad = kind, "n", "1i64"
+    elif kind == "rule":
         before = "let count = k::at_audit_rule"
         after = '.expect("K dependency paths");'
         name, result, bad = kind, "count", "0i64"
@@ -146,7 +166,7 @@ def check(folder, kinds, adapters):
                 assert proc.returncode == 101 and "0 passed; 1 failed" in proc.stdout, proc.stdout[-1200:]
             assert case in proc.stdout
             return proc.returncode
-        controls = ["AT_" + op + "_" + key for key in ([kind, "error"] if kind == "host" else [kind])
+        controls = ["AT_" + op + "_" + key for key in ([kind, "error"] if kind == "host" else [kind, "issue"] if kind == "visit" else [kind])
                     for op in ("SKIP", "REPLACE")]
         baseline = run(kind, {})
         refused = {c: run(c, {c: "1"}) for c in controls}
@@ -163,5 +183,5 @@ def check(folder, kinds, adapters):
 
 if __name__ == "__main__":
     if len(sys.argv) < 3 or not set(sys.argv[2:]) <= set(entries):
-        raise SystemExit("usage: input_overlay.py JOINED_DIR [manifest host audit rule normalize record]")
+        raise SystemExit("usage: input_overlay.py JOINED_DIR [manifest host audit rule normalize record read visit]")
     check(Path(sys.argv[1]).resolve(), sys.argv[2:], Path(__file__).resolve().parent / "adapter")
