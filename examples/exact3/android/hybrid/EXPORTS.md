@@ -288,3 +288,37 @@ to clear. Zero reports success. A positive size requests that
 many u64 entries. `ah_popped_view` returns the remaining count
 for a start index. Both operations return all ones on a bad
 header. Growth leaves the original prefix intact.
+
+## JNI transfers
+
+[shared/loans.lsrk](shared/loans.lsrk) exports
+`AhVmLoan(kind: u32, step: u32, size: u32, expected: u32,
+index: u32)`. `ah_loan_create` starts a request,
+`ah_loan_find` reads its current operation and `ah_loan_reply`
+accepts the result of that operation. Use one header per outstanding
+operation. References and the memory they point at stay in the VM.
+
+[shared/loans_api.lsrk](shared/loans_api.lsrk) uses five words in
+field order with `ah_transfer_start` and `ah_transfer_complete`.
+Tag 0 reads a required Java string and 1 accepts null as empty.
+Tag 2 reads bytes and 3 reads an exact word count. Tags 4 through
+6 create a string, byte array and string array. Supply the expected
+word count or the outbound size. Length results are signed and
+exception queries return one on exception. Other operations that
+acquire a reference return one on success. A stale completion is
+rejected without advancing the header.
+
+| Operation | Requested action |
+|---|---|
+| 0, 1, 2 | Finish with failure, empty value or success |
+| 3, 4, 5 | Report size overflow, null int array or wrong length |
+| 6, 7 | Read length, check for a pending exception |
+| 8 | Read UTF-16 region |
+| 9, 10 | Acquire bytes, then copy and release with JNI_ABORT |
+| 11, 12 | Read int region, check for a pending exception |
+| 13 | Make a Java string |
+| 14, 15 | Allocate byte array, then set region |
+| 16, 17 | Find String class, allocate array and release class |
+| 18, 19 | Create current element, then check for exception |
+| 20, 21 | Write element and release it, then check for exception |
+| 22, 23 | Release element and array, or array alone |

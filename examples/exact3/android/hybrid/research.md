@@ -1213,3 +1213,27 @@ native comparisons included three growths, 52,319 clears and
 522,814 invalid offsets. The sweep rejected 37 of 38 changes.
 Replacing an empty list through the general path has the same
 effect as constructing a fresh header.
+
+## Isolated trial for loans — JNI transfer order
+
+A mock VM records length, exception probes, region copies,
+byte acquisition and abort release, object publication and
+reference deletion. The same fixture runs against the original
+unsafe entry points and the replacement. It injects an exception
+on UTF-16 and word region reads, array allocation failure,
+element creation failure and a failed element write. The
+original capture passed 58 with three ignored. It retained every
+old vector and added A, B and two exact int-array diagnostics.
+The adapter passed 57 with three ignored and rejected 32 bypasses,
+17 for the new transfer operations.
+
+The test file initially used the reserved name fail as a loop
+variable. After renaming it, three-arm and wasm32 execution passed.
+A million native transfer comparisons included 114,464 missing
+references, 163,215 explicit refusals, 118,363 failures and
+718,422 successful or empty results. The first mechanical run
+exposed missing negative-length and final cleanup checks. The
+new cases check an oversized expected length and the terminal
+state after an exception while publishing an array element.
+The resulting sweep refused 364 of 368 edits. The four weaker
+preconditions are unreachable through the checked entry points.

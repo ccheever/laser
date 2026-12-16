@@ -10,6 +10,7 @@ case "${1:-nodes}" in
     modal) cat modal_api.lsrk oracle/modal.lsrk > cases.lsrk ;;
     faces) cat faces_api.lsrk oracle/faces.lsrk > cases.lsrk ;;
     visits) cat visits_api.lsrk oracle/visits.lsrk > cases.lsrk ;;
+    loans) cat loans_api.lsrk oracle/loans.lsrk > cases.lsrk ;;
     flags) cat flags_api.lsrk oracle/flags.lsrk > cases.lsrk ;;
     retained) cat retained_api.lsrk oracle/retained.lsrk > cases.lsrk ;;
     names) { sed '1s/$/, ah_names_plan/' names_api.lsrk; cat oracle/names.lsrk; } > cases.lsrk ;;

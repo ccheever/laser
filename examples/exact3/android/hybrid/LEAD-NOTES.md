@@ -601,3 +601,19 @@ with its `AhPoppedVisits` header and release them at teardown.
 Import `shared/visits_api.lsrk` for delta.rs. Lend the
 `ah_popped_view` prefix to the entries encoder. The provider
 owns column geometry and the visit placeholder interpretation.
+
+## String and array loans
+
+### JNI
+
+Import `shared/loans_api.lsrk` for jni.rs and jni/raw.rs.
+`ah_transfer_start` replaces null handling, outbound size checks
+and operation selection. `ah_transfer_complete` chooses each
+following call, including release on a failed array element.
+Keep separate headers for the outer array and its nested string.
+The VM joins hold only references and the requested buffers.
+Gesture and window string arrays flow through that same writer.
+For jni/layout.rs the four-word float sample still has its own
+size and publication checks. The K transfer handles byte and
+integer regions. The VM owns global and local reference lifetimes.
+The refusal formatter is still host code.

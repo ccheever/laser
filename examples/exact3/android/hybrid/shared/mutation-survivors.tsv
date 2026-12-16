@@ -66,3 +66,7 @@ shared/flags_api.lsrk	7	1	0	The lower bound helper repeats the original pair cap
 shared/flags_api.lsrk	15	0	1	Replacement derives the new count and used extent from marks alone. The temporary row header is overwritten before either field is read.
 shared/flags_api.lsrk	15	0	1	Replacement derives the new count and used extent from marks alone. The temporary row header is overwritten before either field is read.
 shared/visits_api.lsrk	13	src.len==0	false	The general replacement copies zero elements for empty input and assigns a count of zero. It produces the same header and leaves the same backing words as create.
+shared/loans.lsrk	20	6	7	The exported start operation refuses tags greater than six before entering the private constructor or selector.
+shared/loans.lsrk	30	6	7	The exported start operation refuses tags greater than six before entering the private constructor or selector.
+shared/loans.lsrk	50	6	7	The exported start operation refuses tags greater than six before entering the private constructor or selector.
+shared/loans_api.lsrk	4	5	4	The two ABI calls both guard the five-word header before saving the result.
