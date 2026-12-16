@@ -56,7 +56,11 @@ pub fn test_cp_rows_transfers() -> u32:
 	if cp_rows_transfers(offset: 0, runs: r.as_slice().take(6), replacements: v.as_slice(), fresh: f.as_slice().take(0), edit sources: dst.as_mut_slice().take_mut(1), edit positions: pos.as_mut_slice().take_mut(1)): return 24
 	r[4]=1
 	r[5]=0
+	r[3]=2
 	if not cp_rows_transfers(offset: 0, runs: r.as_slice().take(6), replacements: v.as_slice(), fresh: f.as_slice().take(0), edit sources: dst.as_mut_slice().take_mut(1), edit positions: pos.as_mut_slice().take_mut(1)): return 25
+	r[3]=3
+	if cp_rows_transfers(offset: 0, runs: r.as_slice().take(6), replacements: v.as_slice(), fresh: f.as_slice().take(0), edit sources: dst.as_mut_slice().take_mut(1), edit positions: pos.as_mut_slice().take_mut(1)): return 31
+	r[3]=0
 	r[4]=2
 	if cp_rows_transfers(offset: 0, runs: r.as_slice().take(6), replacements: v.as_slice(), fresh: f.as_slice().take(0), edit sources: dst.as_mut_slice().take_mut(1), edit positions: pos.as_mut_slice().take_mut(1)): return 26
 	f[1]=4294967294

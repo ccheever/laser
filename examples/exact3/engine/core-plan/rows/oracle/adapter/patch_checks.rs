@@ -4,6 +4,7 @@ use api::host::Session;
 fn main(){
     let mut store=Session::new(1).unwrap();
     store.create(0).unwrap();
+    for field in 0..4 {assert_eq!(store.measure(0,field).unwrap(),0);}
     assert!(!store.view(0,&mut [],&mut [],&mut []).unwrap());
     assert!(!store.seal(0,3,&[1,2,1],&[],&[]).unwrap());
     assert_eq!(store.measure(0,1).unwrap(),0);
@@ -30,6 +31,7 @@ fn main(){
     assert_eq!((r,e,t),(spans,ends,*b"a\0b"));
     store.destroy(0).unwrap();
     store.create(0).unwrap();
+    for field in 0..4 {assert_eq!(store.measure(0,field).unwrap(),0);}
     assert!(!store.seal(0,1,&[u64::MAX,0,1],&[],b"").unwrap());
     assert!(store.seal(0,u64::MAX,&[0,0,u64::MAX-1],&[u64::MAX-1,1],b"w").unwrap());
     assert_eq!(store.measure(0,0).unwrap(),u64::MAX);
@@ -37,6 +39,7 @@ fn main(){
     assert_eq!(store.lookup(0,b"w",0).unwrap(),u64::MAX);
     store.destroy(0).unwrap();
     store.create(0).unwrap();
+    for field in 0..4 {assert_eq!(store.measure(0,field).unwrap(),0);}
     assert!(store.seal(0,0,&[],&[],b"").unwrap());
     assert!(store.view(0,&mut [],&mut [],&mut []).unwrap());
     store.destroy(0).unwrap();
