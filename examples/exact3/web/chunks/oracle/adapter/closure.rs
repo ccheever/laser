@@ -16,7 +16,10 @@ impl Free {
             )
             .unwrap();
             match code {
-                -1 => dst.resize(2 * dst.len(), 0),
+                -1 => dst.resize(
+                    next_capacity(dst.len()).ok_or("chunk result exceeds the u32 ABI")?,
+                    0,
+                ),
                 -3 | -2 => return Err("invalid Oxc transport".into()),
                 ..=-4 => {
                     dst.truncate((-4 - code) as usize);

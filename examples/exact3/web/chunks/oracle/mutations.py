@@ -1,5 +1,6 @@
 """A fast replay gate plus the slower per-site campaign."""
 import csv
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -51,6 +52,9 @@ def refuse(d,laser):
         assert any(n.startswith("test_web_chunks_"+prefix) for n in names),prefix
     return dict(command="laser test seeded.lsrk --json",changed=len(SEEDS),failed_checks=data["failed"])
 
+def sweep_hash(compiler,digest):
+    return hashlib.sha256(compiler.encode()+b"\0"+bytes.fromhex(digest)).hexdigest()
+
 def campaign(work,fingerprint):
     history=json.loads(Path("oracle/mutation-history.json").read_text())
     env=dict(os.environ,WEB_TYPES=str(Path("../types.lsrk").resolve()))
@@ -59,7 +63,8 @@ def campaign(work,fingerprint):
     for file in sorted(Path(".").glob("chunk_*.lsrk")):
         digest=fingerprint(file.stem)
         previous=history.get(file.name,{})
-        if previous.get("sha256")==digest:
+        if (previous and previous["replay_on"]==env["K_PIN"]
+                and previous["sha256"]==sweep_hash(previous["compiler"],digest)):
             counts[file.name]=dict(previous,retained=True)
             continue
         env["MUTATING_CHUNK"]=file.stem
@@ -78,7 +83,7 @@ def campaign(work,fingerprint):
             rows=list(csv.DictReader(stream,delimiter="\t"))
         if not rows or run.returncode!=int(any(r["result"]!="refused" for r in rows)):
             raise RuntimeError(f"inconsistent kmutate output for {file}")
-        counts[file.name]=dict(compiler=env["K_PIN"],sha256=digest,seeded=len(rows),refused=sum(row["result"]=="refused" for row in rows))
+        counts[file.name]=dict(compiler=env["K_PIN"],sha256=sweep_hash(env["K_PIN"],digest),seeded=len(rows),refused=sum(row["result"]=="refused" for row in rows))
         for row in rows:
             if row["result"]=="refused": continue
             key=f"{row['file']}\t{row['line']}\t{row['was']} to {row['became']}\t"

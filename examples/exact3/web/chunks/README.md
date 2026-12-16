@@ -47,7 +47,9 @@ inserts the page results into the caller's serde_json map in page order.
 It discards the map if a later page fails. Aggregate HTML can exceed 4 GiB.
 A single packed row, a CSP argument store and each individual ABI slice
 still need to fit u32. These bounds follow the shared interface. No
-equivalence above the individual slice limit is claimed.
+equivalence above the individual slice limit is claimed. Output buffers
+grow by doubling with a final step capped at u32::MAX. The adapter probe
+checks both sides of that transition without allocating a 4 GiB buffer.
 
 The standalone JavaScript fragment supports ASCII identifiers and
 retains source offsets. For arbitrary modules the integrated adapter
@@ -86,8 +88,8 @@ trees go under the scratch Cargo target. Run from this group directory.
   the standalone fragment. `joined` checks the lead build with embed.
 * `./check.sh mutate` uses kmutate on changed production implementations.
   The history in oracle/mutation-history.json keys each result by a
-  SHA-256 digest of the actual K replay and its imported files. The
-  recorded compiler accompanies each result. A changed replay, including
+  SHA-256 digest of the original compiler pin and the actual replay
+  with its imported files. Reuse is scoped to the current compiler. A changed replay, including
   changes to its vectors or tests, invalidates the corresponding entry.
   Each site runs a checked native build of the affected replay family
   from the mutated copy. The clean and combined-seed replays still use
@@ -99,7 +101,7 @@ trees go under the scratch Cargo target. Run from this group directory.
 * `./check.sh bench` prints raw pairs for ratchets256.
 
 Outside coverage the oracle, generated-input checks and benchmark have
-1,320 Rust lines, 668 Python lines, 354 K fixture lines and 14 JavaScript
-lines for Wasm. The adapter has 454 Rust lines and 10 Python lines. The
+1,329 Rust lines, 678 Python lines, 354 K fixture lines and 14 JavaScript
+lines for Wasm. The adapter has 469 Rust lines and 10 Python lines. The
 two reproductions add 12 Rust and 12 K lines. Counts exclude generated
 bindings, vector data and the shell launcher.

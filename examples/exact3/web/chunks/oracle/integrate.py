@@ -10,15 +10,17 @@ def types(src):
     policy=(src/"chunk_policy.rs").read_text()
     return policy[policy.index("pub(crate) type ImportMap"):policy.index("/// Each scripted")] + policy[policy.index("#[derive"):policy.index("fn is_strict_sha256")]
 
+buffer=(adapter/"buffer.rs").read_text()
+
 def closure():
     return (adapter/"oxc.rs").read_text()+(adapter/"closure.rs").read_text()
 
 def install(src,dest):
-    (dest/"chunk_closure.rs").write_text(closure())
+    (dest/"chunk_closure.rs").write_text(buffer+closure())
     api=(src/"chunk_api.rs").read_text()
     body=api[:api.index("    let mut nested_total")] + (adapter/"ratchets.rs").read_text()
     (dest/"chunk_api.rs").write_text(body)
-    (dest/"chunk_policy.rs").write_text(types(src)+(adapter/"policy.rs").read_text())
+    (dest/"chunk_policy.rs").write_text(types(src)+buffer+(adapter/"policy.rs").read_text())
 
 def link(d):
     sp.run(["rustc","--edition=2021","--crate-type=rlib","--crate-name=chunks","-O",d/"abi/chunks.rs",
@@ -50,7 +52,7 @@ def generate(d,tree,libs,name="generate"):
     src=tree/"web/src"
     text=f'#[path="{src}/chunk_policy.rs"] mod policy;\n'
     text+='mod adapted {use super::policy::{DocumentCspPolicy,ChunkCapabilities,CspError,ImportMap};\n'
-    text+=(adapter/"policy.rs").read_text()+"}\n"+Path(f"oracle/{name}.rs").read_text()
+    text+=buffer+(adapter/"policy.rs").read_text()+"}\n"+Path(f"oracle/{name}.rs").read_text()
     binary=compile_rs(d,tree,libs,name,text,["--extern",f"chunks={d}/libchecked.rlib"])
     return json.loads(sp.check_output([binary]))
 
@@ -74,7 +76,7 @@ def integrated(d,tree,work):
 def generate_js(d,tree,libs):
     import link as rust
     text=rust.header(tree)+f'#[path="{tree}/web/src/chunk_closure.rs"] mod closure;\n'
-    text+="mod adapted {"+closure()+"}\n"
+    text+="mod adapted {"+buffer+closure()+"}\n"
     text+=Path("oracle/generate_js.rs").read_text()
     binary=rust.compile_rs(d,tree,libs,"generate_js",text,["--extern",f"chunks={d}/libchecked.rlib"])
     return int(sp.check_output([binary]))
@@ -83,9 +85,9 @@ def adapter_probe(d,tree,libs):
     import link as rust
     api=(tree/"web/src/chunk_api.rs").read_text()
     original=api[api.index("pub fn check_chunk_ratchets"):api.index("    let mut nested_total")]
-    original+=(adapter/"ratchets.rs").read_text()+(adapter/"policy.rs").read_text()
+    original+=(adapter/"ratchets.rs").read_text()+buffer+(adapter/"policy.rs").read_text()
     original+=closure().replace("use std::collections::{BTreeMap, BTreeSet};","use std::collections::BTreeSet;")
-    skipped=forwarded=original
+    skipped=forwarded=discarded=original
     for name,value,args in [
         ("session_names",'Err(String::new())',"session"),
         ("close_templates",'Err(String::new())',"templates,session"),
@@ -103,9 +105,11 @@ def adapter_probe(d,tree,libs):
             return body[:pos]+"return "+expr+";"+body[pos:]
         skipped=inject(skipped,value)
         module="reference" if name in ("check_chunk_ratchets","session_names","close_templates","missing_session_helpers") else "policy"
-        forwarded=inject(forwarded,f"super::{module}::{name}({args})")
+        answer=f"super::{module}::{name}({args})"
+        forwarded=inject(forwarded,answer)
+        discarded=inject(discarded,"{ let _ = super::adapted::"+name+"("+args+"); "+answer+" }")
     text=rust.header(tree)
-    for name,body in [("adapted",original),("skipped",skipped),("forwarded",forwarded)]:
+    for name,body in [("adapted",original),("skipped",skipped),("forwarded",forwarded),("discarded",discarded)]:
         text+=f'#[allow(unreachable_code,unused_variables)] mod {name} {{\n'
         text+='use super::policy::{DocumentCspPolicy,ChunkCapabilities,CspError,ImportMap};\n'
         text+='use super::reference::{FunctionSpan,ChunkRatchetError};\n'+body+"}\n"

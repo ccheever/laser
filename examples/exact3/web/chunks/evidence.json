@@ -21,7 +21,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 24746.828,
+    "elapsed_ms": 15590.397,
     "test_report_version": 2,
     "entry_errors": 0,
     "complete_entries": [
@@ -39,43 +39,44 @@
     "adapter_bypasses_refused": 12,
     "adapter_rust_bypasses_refused": 12,
     "adapter_corrupt_results_refused": 12,
+    "adapter_discarded_results_refused": 12,
     "generated_ratchets": 1000000,
     "scale_us_rust_then_adapter": {
       "connect_20000_plus_10pct_repeated": [
-        9712,
-        20746
+        4413,
+        34413
       ],
       "connect_80000_plus_10pct_repeated": [
-        16232,
-        94259
+        17239,
+        93590
       ],
       "documents_20000": [
-        34453,
-        120667
+        37376,
+        61264
       ],
       "documents_4097MiB": [
-        5835,
-        342011
+        2554,
+        193870
       ],
       "failure_after_page": [
         17,
-        3002
+        701
       ],
       "scripts_1000": [
-        228,
-        610
+        274,
+        646
       ],
       "scripts_16": [
-        10,
-        9
+        9,
+        10
       ],
       "scripts_17": [
         4,
         12
       ],
       "sparse_8MiB": [
-        23267,
-        143624
+        7503,
+        69126
       ]
     },
     "generated_per_policy_entry": 1000000,
@@ -88,49 +89,56 @@
           "seeded": 66,
           "refused": 65,
           "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-          "sha256": "6f0d5b670238ee97da578de34671f0885ab2e1f1dc3cf94908013b0bebb229b4",
+          "sha256": "aea52b2eb6534b40c0e14d0e48d4a377f7bff2b6ced9ee277022328bbac4a3dd",
+          "replay_on": "3214567e49a7c269f30b969994aa3e2fde1541a2",
           "retained": true
         },
         "chunk_closure.lsrk": {
           "seeded": 40,
           "refused": 40,
           "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-          "sha256": "07f3f9a2ae1e8d0a070ec4a658e7ba74623bf0e2e450380aea1a1557d2813310",
+          "sha256": "edd4faaad0cbcad7c12a2ea5f1e56af9b3ededb318bc84a2e6dcff27ca44d51a",
+          "replay_on": "3214567e49a7c269f30b969994aa3e2fde1541a2",
           "retained": true
         },
         "chunk_diagnostic.lsrk": {
           "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-          "sha256": "d144a8a9a86557626655a866eff1b8702d880fcdc9da1855152be40416efb539",
+          "sha256": "59af80c3c0e031485506828bf31282be24a0a85803f724331d59b10ef30fba73",
           "seeded": 40,
           "refused": 40,
+          "replay_on": "3214567e49a7c269f30b969994aa3e2fde1541a2",
           "retained": true
         },
         "chunk_documents.lsrk": {
           "seeded": 40,
           "refused": 39,
           "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-          "sha256": "4807e2c4c31067353a7de809e9280571de0f0aca986a087419db5b7dff3fa6e7",
+          "sha256": "96048b8411a410f9a607548588180905b9217a7ed81015d785c02bf280d55769",
+          "replay_on": "3214567e49a7c269f30b969994aa3e2fde1541a2",
           "retained": true
         },
         "chunk_js.lsrk": {
           "seeded": 40,
           "refused": 39,
           "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-          "sha256": "07f3f9a2ae1e8d0a070ec4a658e7ba74623bf0e2e450380aea1a1557d2813310",
+          "sha256": "edd4faaad0cbcad7c12a2ea5f1e56af9b3ededb318bc84a2e6dcff27ca44d51a",
+          "replay_on": "3214567e49a7c269f30b969994aa3e2fde1541a2",
           "retained": true
         },
         "chunk_policy.lsrk": {
           "seeded": 40,
           "refused": 40,
           "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-          "sha256": "4807e2c4c31067353a7de809e9280571de0f0aca986a087419db5b7dff3fa6e7",
+          "sha256": "96048b8411a410f9a607548588180905b9217a7ed81015d785c02bf280d55769",
+          "replay_on": "3214567e49a7c269f30b969994aa3e2fde1541a2",
           "retained": true
         },
         "chunk_semantic.lsrk": {
           "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-          "sha256": "d144a8a9a86557626655a866eff1b8702d880fcdc9da1855152be40416efb539",
+          "sha256": "59af80c3c0e031485506828bf31282be24a0a85803f724331d59b10ef30fba73",
           "seeded": 40,
           "refused": 39,
+          "replay_on": "3214567e49a7c269f30b969994aa3e2fde1541a2",
           "retained": true
         }
       },
