@@ -1,6 +1,8 @@
 import json, os, platform, re, shutil, subprocess, sys
 from pathlib import Path
-import linker
+from adapter import install,workspace
+import integration, audit, collections
+import linker, stage, providers, replay as vectors_k
 
 here = Path.cwd()
 env = os.environ
@@ -12,8 +14,11 @@ mode = sys.argv[1] if len(sys.argv) > 1 else "check"
 report = {"host": platform.platform(), "machine": platform.machine(), "commands": []}
 
 def run(label, command, cwd=work, **kw):
-    report["commands"].append([label, *[str(a).replace(str(work), "$WORK").replace(
-        str(cli), "$CLI").replace(laser, "$LASER") for a in command]])
+    args=[str(a).replace(str(here.parent.parent),"$CONTRACT").replace(str(work), "$WORK").replace(
+        str(cli), "$CLI").replace(laser, "$LASER").replace(env["CARGO_TARGET_DIR"],"$CARGO_TARGET_DIR") for a in command]
+    if "--wasm-export" in args:
+        args=args[:args.index("--wasm-export")]+["--wasm-export laser_<each runtime case>",*args[-3:]]
+    report["commands"].append([label,*args])
     p = subprocess.run(command, cwd=cwd, text=True, capture_output=True, **kw)
     (work / (label+".log")).write_text(p.stdout + p.stderr)
     if p.returncode:
@@ -21,9 +26,10 @@ def run(label, command, cwd=work, **kw):
         raise SystemExit(f"{label} failed ({p.returncode})")
     return p.stdout
 
-def rust():
-    artifacts = run("cargo", ["cargo", "test", "--offline", "--locked", "-p", "contract",
-                    "--test", "behavior", "--test", "it", "--no-run", "--message-format=json"], cli)
+def rust(adapted=None):
+    artifacts = adapted or run("cargo", ["cargo", "test", "--offline", "--locked", "-p", "contract",
+                    "--test", "behavior", "--test", "it", "--no-run", "--message-format=json"], cli,
+                    env=dict(env,CARGO_TARGET_DIR=str(work/"oracle-target")))
     libs = {}
     deps = work / "deps"
     if deps.exists(): shutil.rmtree(deps)
@@ -36,21 +42,22 @@ def rust():
             dst = deps / f.name
             if not dst.exists(): dst.symlink_to(f)
             libs[item["target"]["name"]] = dst
-    (work/"support").unlink(missing_ok=True)
-    (work/"support").symlink_to(cli/"tests/support")
-    shutil.copy("oracle/harvest.rs", work)
-    src = (cli/"tests/behavior.rs").read_text()
-    src = src[src.index("#[test]"):].replace("    assert_eq!", Path("oracle/scene.rs").read_text()+"    assert_eq!")
-    (work/"behavior.rs").write_text("use crate::exact_runner;\n"+src)
+    shutil.copy("oracle/harvest.rs",work)
+    names = stage.stage(work,cli)
     cmd = ["rustc", "--test", "--edition=2024", "harvest.rs", "-Ldependency=deps"]
     for name, path in sorted(libs.items()):
         if name.startswith("exact_") or name in ("contract", "contract_syntax", "contract_lower", "sha2", "serde_json"):
             cmd += ["--extern", f"{name}=deps/{path.name}"]
-    run("link", cmd, env=dict(env, CARGO_MANIFEST_DIR=str(cli)))
-    trace = work/"trace"
+    root=cli if not adapted else work/"tree/contract/cli"
+    if adapted: cmd+=["-Ldependency=."]
+    run("link_adapted" if adapted else "link", cmd, env=dict(env, CARGO_MANIFEST_DIR=str(root)))
+    trace = work/("adapted.trace" if adapted else "trace")
     trace.unlink(missing_ok=True)
-    result = run("harvest", ["./harvest", "--test-threads=1"], env=dict(env, TRACE=str(trace)))
+    result = run("harvest_adapted" if adapted else "harvest", ["./harvest", "--test-threads=1"], env=dict(env, TRACE=str(trace)))
     report["rust_cases"] = int(re.search(r"(\d+) passed",result)[1])
+    assert report["rust_cases"]==len(names)
+    assert set(names)=={json.loads(line)[0] for line in trace.read_text().splitlines()}
+    if not adapted: vectors_k.harvest_lex(trace.read_text(),work,run,libs,mode)
     return trace.read_text()
 
 def array(name, data):
@@ -64,41 +71,143 @@ def scene(nodes, children, expected):
     if expected is None: return lines+["return not ok and result[0]==0 and result[1]==0 and result[2]==0"]
     return lines+["return ok"+"".join(f" and result[{i}]=={x}" for i,x in enumerate(expected))]
 
-def replay(trace):
-    source = Path("scene.lsrk").read_text()
-    for i,line in enumerate(trace.splitlines()):
-        name, (kind,*args) = json.loads(line)
-        lines = scene(*args)
-        source += f"\npub fn test_cli_runtime_cases_{kind}_{i}() -> bool:\n\t"+"\n\t".join(lines)+"\n"
-    (work/"cases.lsrk").write_text(source)
+def replay(trace,groups=None):
+    providers.local(work)
     decision = linker.probe(work)
     report["linker"] = decision
-    r = json.loads(run("test",[laser,"test","cases.lsrk","--json"],env=linker.test_env(work,decision)))
-    linker.tested(r,"cases.lsrk")
-    report["replay"] = {k:r[k] for k in ("arms","passed","failed")}
-    print(report["replay"])
+    opts=linker.test_env(work,decision)
+    suites=vectors_k.cases(trace,scene,groups)
+    suites['driver']=''
+    if not groups or 'lex' in groups:
+        import zlib
+        (work/'lex.lsrk').write_text(providers.syntax(False))
+        suites['lex']=vectors_k.lexical(zlib.decompress(Path('oracle/lex.zlib').read_bytes()))
+    if not groups or 'selection' in groups:
+        loc=work/'locations'
+        for f in loc.glob('*.lsrk'):
+            if f.name!='loc.lsrk':shutil.copy(f,work)
+        (work/'selection.lsrk').write_text((loc/'loc.lsrk').read_text())
+    report['replay']={}
+    for group,cases in suites.items():
+        if groups and group not in groups: continue
+        src=(work/(group+'.lsrk')).read_text()
+        helper=Path('oracle')/(group+'.lsrk')
+        if helper.exists(): src+='\n'+helper.read_text()
+        src+=cases
+        file=group+'_replay.lsrk'
+        (work/file).write_text(src)
+        names=re.findall(r'^pub fn (test_cli_runtime_cases_\w+)\(',src,re.M)
+        r=json.loads(run('test_'+group,[laser,'test',file,'--pilot-fuel','200000000','--json'],env=opts))
+        linker.tested(r,file)
+        assert sorted(re.findall(r"^(?:pub )?fn (test_\w+)\(",src,re.M))==sorted(t["name"] for t in r["entries"][0]["tests"])
+        data=report['replay'][group]={k:r[k] for k in ("arms","passed","failed")}
+        print(group,data,flush=True)
+        if mode=='fast': continue
+        exports=[arg for n in names for arg in ['--wasm-export','laser_'+n]]
+        wasm=group+'_replay.wasm'
+        k=verified('wasm_'+group,file,['--target=wasm32',*(['--wasm-ld-arg','-zstack-size=4194304'] if group not in ('driver','selection') else []),*exports,'-o',wasm])
+        data['wasm']=int(run('run_'+group,['node',here/'oracle/wasm.js',wasm]))
+        assert data['wasm']==len(names)
+
+def verified(label,file,args):
+    data=json.loads(run(label,[laser,'build',file,'--release','--lean',*args,'--json']))
+    assert data["ok"] and data["verification_mode"]=="lean4"
+    report[label]={k:data[k] for k in ("lean_total","lean_approved")}
+    report[label]["residual"]=data["lean_total"]-data["lean_approved"]
 
 def build():
-    shutil.copy("scene.lsrk",work)
-    for target, opts in [("native64",["--emit-abi","abi","--static-lib","libscene.a"]),
-                         ("wasm32",["--wasm-export","laser_cli_runtime_scene","-o","scene.wasm"])]:
-        data=json.loads(run(target,[laser,"build","scene.lsrk","--release","--lean","--target="+target,*opts,"--json"]))
-        assert data["ok"] and data["verification_mode"]=="lean4"
-        report[target]={k:data[k] for k in ("lean_total","lean_approved")}
-        report[target]["residual"]=data["lean_total"]-data["lean_approved"]
+    providers.local(work)
+    for name in ('driver','scene','lookup'):
+        verified('native_'+name,name+'.lsrk',['--target=native64','--emit-abi','abi','--static-lib','lib'+name+'.a'])
+
+def bench():
+    data=next(json.loads(line)[1][1:] for line in Path("oracle/vectors.jsonl").read_text().splitlines()
+              if json.loads(line)[1][0]=="scene")
+    (work/'scene_data.rs').write_text('('+','.join(str(x) for x in data)+')')
+    shutil.copy("oracle/bench.rs",work)
+    run("build_bench",["rustc","--edition=2024","-O","bench.rs","-Lnative=.","-lstatic=scene"])
+    samples=run("bench",["./bench"])
+    result="pair,implementation,ns_per_million\n"+samples
+    print(result)
+    return result
+
+def save():
+    Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
+
+def integrated():
+    out=report["integration"]={}
+    tree=Path(env['RUST_TREE']).resolve()
+    workspace.prepare(tree,work/'tree')
+    out["stock"]=integration.suite(work,"stock",dict(env))
+    save()
+    install.install(work,run)
+    opts=install.options(work)
+    artifacts,focus=integration.focused(work,opts,run,report['test_names'])
+    out["focused"]=focus
+    adapted=rust(artifacts)
+    assert adapted==Path("oracle/vectors.jsonl").read_text(),"adapted observations changed"
+    out["trace_equal"]=len(adapted.splitlines())
+    out['skips_refused']=integration.controls(work,opts,focus)
+    save()
+    out['adapted']=integration.suite(work,'adapted',opts)
+    integration.compare(out)
+    save()
+    if out['only_adapted'] or out['adapted']['aborts']!=out['stock']['aborts']:
+        raise SystemExit("see integration differences in evidence.json")
+
+def differential():
+    vectors=Path("oracle/vectors.jsonl")
+    report.update(exact3=env["EXACT3_PIN"],rustc=run("rustc",["rustc","--version"]).strip())
+    trace=rust()
+    if mode=="capture":
+        vectors.write_text(trace)
+        sys.exit()
+    assert trace==vectors.read_text(),"Rust observations changed, inspect $WORK/trace"
+    report["observations"]=dict(collections.Counter(json.loads(x)[1][0] for x in trace.splitlines()))
+    report["test_names"]=sorted({json.loads(x)[0] for x in trace.splitlines()})
+    providers.prepare(work,run,report)
+    build()
+    replay(trace)
+    report['mutations']=audit.audit(work,['driver','scene','lookup'])
+    import csv
+    with open('mutation-survivors.tsv') as handle:
+        allowed={(r['file'],r['line'],r['was'],r['became']) for r in csv.DictReader(handle,delimiter='\t') if r['reason']}
+    for group,stats in report['mutations'].items():
+        for row in stats['survivors']:
+            assert (group+'.lsrk',row['line'],row['was'],row['became']) in allowed,row
+    save()
 
 if __name__ == "__main__":
     report["compiler"] = run("compiler",[laser,"--version"]).strip()
     assert env["K_PIN"] in report["compiler"]
-    if mode == "build":
+    if mode == "audit":
+        import audit
+        groups=sys.argv[2:] or ["driver","lookup","scene"]
+        replay(Path("oracle/vectors.jsonl").read_text(),groups)
+        audit.audit(work,groups)
+        sys.exit()
+    if mode == "bench":
+        build()
+        Path("oracle/bench.csv").write_text(bench())
+        sys.exit()
+    if mode == "local":
         build()
         sys.exit()
-    vectors = Path("oracle/vectors.jsonl")
-    if mode != "replay":
-        report.update(exact3=env["EXACT3_PIN"], rustc=run("rustc",["rustc","--version"]).strip())
-        trace = rust()
-        if mode == "capture": vectors.write_text(trace)
-        assert trace == vectors.read_text(), "Rust observations changed, inspect $WORK/trace"
+    if mode in ('fast','trial'):
+        replay(Path('oracle/vectors.jsonl').read_text(),sys.argv[2:])
+        sys.exit()
+    if mode == "install":
+        install.install(work,run)
+        sys.exit()
+    if mode == "build":
+        providers.prepare(work,run,report)
         build()
-    replay(vectors.read_text())
-    if mode != "replay": Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
+        sys.exit()
+    if mode=="replay":
+        providers.prepare(work,run,report)
+        replay(Path("oracle/vectors.jsonl").read_text())
+        sys.exit()
+    if mode not in ["capture","check","differential"]: raise SystemExit("unknown check mode")
+    differential()
+    if mode=="check":
+        integrated()

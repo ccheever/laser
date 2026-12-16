@@ -1,0 +1,11 @@
+fn cli_runtime_graph(raw, names: Slice[u8], site: u32, message: Slice[u8]) -> bool:
+	var words: FixedArray[u32,1024]=fixed_new()
+	var h: FixedArray[u32,128]=fixed_new()
+	var dst: FixedArray[u8,512]=fixed_new()
+	let count=raw.len/4
+	for i in 0..<count: words[i]=raw.read_u32_le(4*i)
+	let p=words.as_slice().take(count)
+	let n=p[1]*5
+	let r=ct_checks_cycles(p:,a: names,b: b"",c: b"",d: b"",edit h: h.as_mut_slice().take_mut(n),edit dst: dst.as_mut_slice().take_mut(message.len))
+	if r!=((as_u64(site)<<32)|as_u64(message.len)): return false
+	return dst.as_slice().eq_at(0,message)

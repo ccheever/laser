@@ -1,0 +1,39 @@
+// An edit refers to two byte loans, the original source and the
+// concatenated replacement strings. Both ends are exclusive.
+pub record CsRepairRange:
+  lo: u32
+  hi: u32
+  start: u32
+  end: u32
+
+// Upper bound preserves insertion order for equal zero-width edits.
+pub fn cs_repair_after(edit rows: Arena[CsRepairRange], item: CsRepairRange) -> u32:
+  requires item.lo<=item.hi
+  var lo: u32=0
+  var hi=rows.len
+  while lo<hi:
+    let i=lo+(hi-lo)/2
+    let row=rows.at(i)
+    if row.lo<item.lo or (row.lo==item.lo and row.hi<=item.hi):
+      lo=i+1
+    else:
+      hi=i
+  return lo
+
+pub fn cs_repair_insert(edit rows: Arena[CsRepairRange], item: CsRepairRange) -> bool:
+  requires item.lo<=item.hi and item.start<=item.end
+  let i=cs_repair_after(edit rows:, item:)
+  if i>0:
+    let left=rows.at(i-1)
+    if left.hi>item.lo: return false
+  if i<rows.len:
+    let right=rows.at(i)
+    if item.hi>right.lo: return false
+  var j=rows.len
+  if not rows.push(item): return false
+  while j>i:
+    let prev=rows.at(j-1)
+    rows[j]=prev
+    j-=1
+  rows[i]=item
+  return true

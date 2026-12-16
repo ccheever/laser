@@ -1,0 +1,183 @@
+// Successful requests 0..8 use the ordinal of CsStmt. Collection writes
+// are delegated before deciding whether a plain name is an assignment.
+// Every successful head reserves one level until cs_p_stmt_end.
+const CS_ST_LET: u32=0
+const CS_ST_ASSIGN: u32=1
+const CS_ST_COMMAND: u32=2
+const CS_ST_SEND: u32=3
+const CS_ST_REFRESH: u32=4
+const CS_ST_MORE: u32=5
+const CS_ST_RETRY: u32=6
+const CS_ST_IF: u32=7
+const CS_ST_MATCH: u32=8
+const CS_ST_WRITE: u32=11
+const CS_ST_DEPTH: u32=20
+const CS_ST_NAME: u32=21
+const CS_ST_EQUAL: u32=22
+const CS_ST_BARE: u32=23
+const CS_ST_EXPECTED: u32=24
+const CS_ST_NEWLINE: u32=25
+const CS_ST_OPEN: u32=26
+
+fn cs_p_stmt_verb(p: CsParser, tokens: Slice[u32], text: Slice[u8]) -> u32:
+  if cs_p_peek2(p:, tokens:)!=CS_T_IDENT: return CS_NONE
+  if cs_p_at_ident(p:, tokens:, text:, word: b"send"): return CS_ST_SEND
+  if cs_p_at_ident(p:, tokens:, text:, word: b"let"): return CS_ST_LET
+  if cs_p_at_ident(p:, tokens:, text:, word: b"more"): return CS_ST_MORE
+  if cs_p_at_ident(p:, tokens:, text:, word: b"retry"): return CS_ST_RETRY
+  if cs_p_at_ident(p:, tokens:, text:, word: b"refresh"): return CS_ST_REFRESH
+  return CS_NONE
+
+fn cs_p_stmt_hyphen(t: CsToken, text: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  let start=t.text.start
+  let end=t.text.end
+  for i in start..<end:
+    if text[i]==45: return true
+  return false
+
+fn cs_p_stmt_inner(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], collection: bool) -> CsResult:
+  if cs_p_at_ident(p:, tokens:, text:, word: b"if"): return CsResult(status: CS_ST_IF, value: p.pos)
+  if cs_p_at_ident(p:, tokens:, text:, word: b"match"): return CsResult(status: CS_ST_MATCH, value: p.pos)
+  if collection: return CsResult(status: CS_ST_WRITE, value: p.pos)
+  let verb=cs_p_stmt_verb(p:, tokens:, text:)
+  if verb!=CS_NONE:
+    let keyword=cs_p_next(edit p:, tokens:)
+    let target=cs_p_ident(edit p:, tokens:, text:)
+    if target.status!=0: return CsResult(status: CS_ST_NAME, value: target.value)
+    if verb==CS_ST_SEND or verb==CS_ST_LET:
+      if not cs_p_eat_punct(edit p:, tokens:, text:, word: b"="):
+        return CsResult(status: CS_ST_EQUAL, value: p.pos)
+    return CsResult(status: verb, value: target.value)
+  let id=cs_p_ident(edit p:, tokens:, text:)
+  if id.status!=0: return CsResult(status: CS_ST_NAME, value: id.value)
+  if cs_p_eat_punct(edit p:, tokens:, text:, word: b"="):
+    return CsResult(status: CS_ST_ASSIGN, value: id.value)
+  let t=cs_token_at(tokens:, idx: id.value)
+  if cs_p_stmt_hyphen(t:, text:) and cs_p_eat_punct(edit p:, tokens:, text:, word: b"."):
+    let suffix=cs_p_ident(edit p:, tokens:, text:)
+    if suffix.status!=0: return CsResult(status: CS_ST_NAME, value: suffix.value)
+  if cs_p_eat_punct(edit p:, tokens:, text:, word: b"("):
+    return CsResult(status: CS_ST_COMMAND, value: id.value)
+  let k=cs_p_peek_kind(p:, tokens:)
+  if k==CS_T_NEWLINE or k==CS_T_DEDENT or k==CS_T_EOF or cs_p_at_punct(p:, tokens:, text:, word: b"}") or cs_p_at_punct(p:, tokens:, text:, word: b";"):
+    return CsResult(status: CS_ST_BARE, value: id.value)
+  return CsResult(status: CS_ST_EXPECTED, value: p.pos)
+
+fn cs_p_stmt_head(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], collection: bool) -> CsResult:
+  if p.stmt_depth>=64: return CsResult(status: CS_ST_DEPTH, value: p.pos)
+  let request=cs_p_stmt_inner(edit p:, tokens:, text:, collection:)
+  if request.status<CS_ST_DEPTH: p.stmt_depth=p.stmt_depth+1
+  return request
+
+// A completed source target is followed by '(' and an ordinary argument
+// list. Forward any failure through stmt_end to restore the parent depth.
+fn cs_p_stmt_send(edit p: CsParser, tokens: Slice[u32], text: Slice[u8]) -> CsResult:
+  if not cs_p_eat_punct(edit p:, tokens:, text:, word: b"("):
+    return CsResult(status: CS_ST_OPEN, value: p.pos)
+  return CsResult(status: CS_OK, value: p.pos)
+
+fn cs_p_stmt_end(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], request, child: CsResult) -> CsResult:
+  if request.status>=CS_ST_DEPTH: return request
+  if p.stmt_depth==0: return CsResult(status: CS_NONE, value: p.pos)
+  p.stmt_depth=p.stmt_depth-1
+  if child.status!=0 or request.status>=CS_ST_IF: return child
+  let end=cs_p_item_end(edit p:, tokens:, text:)
+  if end.status!=0: return CsResult(status: CS_ST_NEWLINE, value: end.value)
+  return child
+
+fn cs_p_stmt_name(tokens: Slice[u32], text: Slice[u8], head: u32, dotted: bool, pos: u32, edit dst: Slice[u8]) -> u32:
+  let t=cs_token_at(tokens:, idx: head)
+  var n=cs_p_print_atom(t:, text:, edit dst:, pos:)
+  if dotted:
+    let suffix=cs_token_at(tokens:, idx: head+2)
+    n=cs_bytes(edit dst:, pos: n, src: b".")
+    n=cs_p_print_atom(t: suffix, text:, edit dst:, pos: n)
+  return n
+
+fn cs_p_stmt_message(p: CsParser, tokens: Slice[u32], text: Slice[u8], r: CsResult, edit dst: Slice[u8]) -> u32:
+  if r.status==CS_ST_DEPTH: return cs_bytes(edit dst:, pos: 0, src: b"statements nest more than 64 levels deep")
+  if r.status==CS_ST_NAME: return cs_p_name_message(tokens:, text:, id: r.value, edit dst:)
+  if r.status==CS_ST_EQUAL: return cs_p_expected_message(tokens:, text:, word: b"=", id: r.value, option_case: false, edit dst:)
+  if r.status==CS_ST_OPEN: return cs_p_expected_message(tokens:, text:, word: b"(", id: r.value, option_case: false, edit dst:)
+  if r.status==CS_ST_NEWLINE: return cs_p_newline_message(tokens:, text:, id: r.value, edit dst:)
+  if r.status==CS_ST_EXPECTED:
+    return cs_bytes(edit dst:, pos: 0, src: b"expected \x60slot = expr\x60, \x60let name = expr\x60, a call of an action or command \x60name(args)\x60, \x60send mutation = source(args)\x60, \x60refresh resource\x60, \x60more resource\x60, \x60retry resource\x60, \x60if cond\x60, or \x60match option\x60")
+  if r.status!=CS_ST_BARE: return CS_NONE
+  let dotted=p.pos==r.value+3
+  var n=cs_bytes(edit dst:, pos: 0, src: b"write \x60")
+  n=cs_p_stmt_name(tokens:, text:, head: r.value, dotted:, pos: n, edit dst:)
+  n=cs_bytes(edit dst:, pos: n, src: b"()\x60 to call the action or command \x60")
+  n=cs_p_stmt_name(tokens:, text:, head: r.value, dotted:, pos: n, edit dst:)
+  n=cs_bytes(edit dst:, pos: n, src: b"\x60; a name alone is not a statement (\x60")
+  n=cs_p_stmt_name(tokens:, text:, head: r.value, dotted:, pos: n, edit dst:)
+  return cs_bytes(edit dst:, pos: n, src: b" = expr\x60 assigns a state)")
+
+// A head can consume four rows in 'two-part.command('. Lend a fifth
+// row to distinguish the token following it from a synthetic EOF.
+// The state words are consumed tokens, name/error token, current depth
+// and the optional named target to publish even if a later token fails.
+// No state is published on invalid input or insufficient output space.
+fn cs_p_statement_window(tokens: Slice[u32], text: Slice[u8], limit: u32) -> u32:
+  facets no_gc, fuel
+  if tokens.len<11 or tokens.len%11!=0: return 0
+  let count=tokens.len/11
+  if count<limit and tokens[(count-1)*11]!=CS_T_EOF: return 0
+  var window=count
+  if window>limit: window=limit
+  let size=window
+  for i in 0..<size:
+    let row=cs_token_at(tokens:, idx: i)
+    if row.kind>CS_T_EOF or row.text.start>row.text.end or row.text.end>text.len: return 0
+    if row.kind==CS_T_EOF and i+1!=size: return 0
+  return size
+
+@export_abi
+pub fn cs_p_statement(depth: u32, collection: bool, tokens: Slice[u32], text: Slice[u8], edit state: Slice[u32], edit dst: Slice[u8]) -> CsResult:
+  let invalid=CsResult(status: CS_NONE, value: 0)
+  if state.len<4: return invalid
+  let size=cs_p_statement_window(tokens:, text:, limit: 5)
+  if size==0: return invalid
+  var p=cs_p_init(size)
+  p.stmt_depth=depth
+  let r=cs_p_stmt_head(edit p:, tokens:, text:, collection:)
+  var n: u32=0
+  if r.status>=CS_ST_DEPTH:
+    n=cs_p_stmt_message(p:, tokens:, text:, r:, edit dst:)
+  else if r.status<CS_ST_IF:
+    let dotted=r.status==CS_ST_COMMAND and p.pos==4
+    n=cs_p_stmt_name(tokens:, text:, head: r.value, dotted:, pos: 0, edit dst:)
+  if n==CS_NONE: return invalid
+  state[0]=p.pos
+  state[1]=r.value
+  state[2]=p.stmt_depth
+  state[3]=CS_NONE
+  if r.status>=CS_ST_SEND and r.status<=CS_ST_RETRY: state[3]=r.value
+  if r.status==CS_ST_EQUAL and cs_p_at_ident(p: cs_p_init(size), tokens:, text:, word: b"send"):
+    state[3]=1
+  return CsResult(status: r.status, value: n)
+
+// Include the previous row when available for newline hints. A child
+// refusal needs only the pop, with no change to the original error.
+@export_abi
+pub fn cs_p_statement_close(tag, depth, previous: u32, failed: bool, tokens: Slice[u32], text: Slice[u8], edit state: Slice[u32], edit dst: Slice[u8]) -> CsResult:
+  let invalid=CsResult(status: CS_NONE, value: 0)
+  if state.len<3 or previous>1 or depth==0 or depth>64: return invalid
+  if tag>CS_ST_MATCH and tag!=CS_ST_WRITE: return invalid
+  let size=cs_p_statement_window(tokens:, text:, limit: previous+2)
+  if size<=previous: return invalid
+  var p=cs_p_init(size)
+  p.pos=previous
+  p.stmt_depth=depth
+  let request=CsResult(status: tag, value: 0)
+  var child=CsResult(status: CS_OK, value: 0)
+  if failed: child.status=1
+  let result=cs_p_stmt_end(edit p:, tokens:, text:, request:, child:)
+  var n: u32=0
+  if result.status==CS_ST_NEWLINE:
+    n=cs_p_stmt_message(p:, tokens:, text:, r: result, edit dst:)
+    if n==CS_NONE: return invalid
+  state[0]=p.pos-previous
+  state[1]=0
+  state[2]=p.stmt_depth
+  return CsResult(status: result.status, value: n)

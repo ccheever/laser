@@ -1,0 +1,160 @@
+// Signature rows hold pairs of parameter name token and type row ID.
+// A type request includes its optional refinement. The caller supplies
+// the component, callable and parameter IDs for the refinement target.
+const CS_SIG_TYPED: u32=32
+const CS_SIG_BARE: u32=33
+const CS_SIG_RETURN: u32=34
+const CS_SIG_ACTION: u32=35
+const CS_SIG_OPEN: u32=36
+const CS_SIG_CLOSE: u32=37
+const CS_SIG_COLON: u32=38
+const CS_SIG_ARROW: u32=39
+const CS_SIG_REPEATED: u32=40
+const CS_SIG_LEGACY: u32=41
+const CS_SIG_WRITES: u32=42
+const CS_SIG_BRACES: u32=43
+const CS_SIG_EMPTY: u32=44
+const CS_SIG_EQUAL: u32=45
+const CS_SIG_BLOCK: u32=46
+const CS_SIG_INLINE: u32=47
+const CS_SIG_LINE: u32=48
+
+fn cs_p_signature_end(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], action: bool) -> CsResult:
+  if action:
+    if cs_p_at_ident(p:, tokens:, text:, word: b"writes"):
+      return CsResult(status: CS_SIG_WRITES, value: p.pos)
+    return CsResult(status: CS_SIG_ACTION, value: p.pos)
+  if cs_p_at_punct(p:, tokens:, text:, word: b":"):
+    return CsResult(status: CS_SIG_LEGACY, value: p.pos)
+  if not cs_p_eat_punct(edit p:, tokens:, text:, word: b"->"):
+    return CsResult(status: CS_SIG_ARROW, value: p.pos)
+  return CsResult(status: CS_SIG_RETURN, value: p.pos)
+
+// Start at the keyword, then resume after each complete parameter.
+// The token following the keyword is the declared name on every success.
+fn cs_p_signature_next(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], head: u32, action: bool, params: Slice[u32], count: u32) -> CsResult:
+  facets no_gc, fuel
+  if count>params.len/2: return CsResult(status: CS_TOKEN_FULL, value: 0)
+  if p.pos==head:
+    if action:
+      let kw=cs_p_expect_word(edit p:, tokens:, text:, word: b"action")
+      if kw.status!=0: return kw
+    else:
+      let kw=cs_p_expect_word(edit p:, tokens:, text:, word: b"fn")
+      if kw.status!=0: return kw
+    let binding=cs_p_ident(edit p:, tokens:, text:)
+    if binding.status!=0: return binding
+    if not cs_p_eat_punct(edit p:, tokens:, text:, word: b"("):
+      if not action: return CsResult(status: CS_SIG_OPEN, value: p.pos)
+      return cs_p_signature_end(edit p:, tokens:, text:, action:)
+  else if not cs_p_eat_punct(edit p:, tokens:, text:, word: b","):
+    if not cs_p_eat_punct(edit p:, tokens:, text:, word: b")"):
+      return CsResult(status: CS_SIG_CLOSE, value: p.pos)
+    return cs_p_signature_end(edit p:, tokens:, text:, action:)
+  if cs_p_eat_punct(edit p:, tokens:, text:, word: b")"):
+    return cs_p_signature_end(edit p:, tokens:, text:, action:)
+  let id=cs_p_ident(edit p:, tokens:, text:)
+  if id.status!=0: return id
+  let name=cs_token_at(tokens:, idx: id.value)
+  let rest=text.tail(name.text.start)
+  let key=rest.take(name.text.end-name.text.start)
+  for i in 0..<count:
+    let prev=cs_token_at(tokens:, idx: params[i*2])
+    if cs_token_word(t: prev, text:, word: key):
+      return CsResult(status: CS_SIG_REPEATED, value: params[i*2])
+  if cs_p_eat_punct(edit p:, tokens:, text:, word: b":"):
+    return CsResult(status: CS_SIG_TYPED, value: id.value)
+  if action: return CsResult(status: CS_SIG_BARE, value: id.value)
+  return CsResult(status: CS_SIG_COLON, value: p.pos)
+
+fn cs_p_signature_add(request: CsResult, type_id, count: u32, edit params: Slice[u32]) -> CsResult:
+  if count>=params.len/2: return CsResult(status: CS_TOKEN_FULL, value: 0)
+  if request.status!=CS_SIG_TYPED and request.status!=CS_SIG_BARE: return request
+  params[2*count]=request.value
+  params[2*count+1]=type_id
+  if request.status==CS_SIG_BARE: params[2*count+1]=CS_NONE
+  return CsResult(status: CS_OK, value: count+1)
+
+fn cs_p_fn_body(edit p: CsParser, tokens: Slice[u32], text: Slice[u8]) -> CsResult:
+  if cs_p_at_punct(p:, tokens:, text:, word: b"{"):
+    return CsResult(status: CS_SIG_BRACES, value: p.pos)
+  let after=cs_p_peek2(p:, tokens:)
+  if (after==CS_T_NEWLINE or after==CS_T_EOF) and cs_p_eat_punct(edit p:, tokens:, text:, word: b":"):
+    let newline=cs_p_newline(edit p:, tokens:)
+    if cs_p_peek_kind(p:, tokens:)!=CS_T_INDENT:
+      return CsResult(status: CS_SIG_EMPTY, value: p.pos)
+    let indent=cs_p_next(edit p:, tokens:)
+    return CsResult(status: CS_SIG_BLOCK, value: p.pos)
+  if not cs_p_eat_punct(edit p:, tokens:, text:, word: b"="):
+    return CsResult(status: CS_SIG_EQUAL, value: p.pos)
+  let k=cs_p_peek_kind(p:, tokens:)
+  if k==CS_T_NEWLINE and cs_p_peek2(p:, tokens:)==CS_T_INDENT:
+    p.pos=p.pos+2
+    return CsResult(status: CS_SIG_BLOCK, value: p.pos)
+  if k==CS_T_NEWLINE or k==CS_T_INDENT: return CsResult(status: CS_SIG_LINE, value: p.pos)
+  return CsResult(status: CS_SIG_INLINE, value: p.pos)
+
+// Duplicate results carry the earlier name ID. The error span uses the
+// just-consumed name. Every other error carries the offending token ID.
+fn cs_p_signature_message(p: CsParser, tokens: Slice[u32], text: Slice[u8], head: u32, action: bool, r: CsResult, edit dst: Slice[u8]) -> u32:
+  let code=r.status
+  if code==CS_P_EXPECTED_NAME or code==CS_P_RESERVED:
+    return cs_p_name_message(tokens:, text:, id: r.value, edit dst:)
+  if code==CS_SIG_REPEATED:
+    let prev=cs_token_at(tokens:, idx: r.value)
+    let rest=text.tail(prev.text.start)
+    let name=rest.take(prev.text.end-prev.text.start)
+    if action: return cs_p_duplicate(what: b"action parameter", name:, first: prev.span, edit dst:)
+    return cs_p_duplicate(what: b"function parameter", name:, first: prev.span, edit dst:)
+  if code==CS_SIG_WRITES:
+    let owner_name=cs_token_at(tokens:, idx: head+1)
+    var n=cs_bytes(edit dst:, pos: 0, src: b"\x60")
+    n=cs_p_print_atom(t: owner_name, text:, edit dst:, pos: n)
+    return cs_bytes(edit dst:, pos: n, src: b"\x60's effects are inferred from its body: delete the \x60writes\x60 clause")
+  if code==CS_SIG_LEGACY:
+    return cs_bytes(edit dst:, pos: 0, src: b"legacy \x60: ReturnType\x60 on \x60fn\x60 was retired in Contract Slate v1 (LLP 1248): write \x60fn name(...) -> ReturnType\x60")
+  if code==CS_SIG_BRACES:
+    return cs_bytes(edit dst:, pos: 0, src: b"braced \x60{ ... }\x60 \x60fn\x60 bodies were retired in Contract Slate v1 (LLP 1248): write \x60fn name(...) -> Ret = expr\x60 or \x60fn name(...) -> Ret:\x60 with an indented body")
+  if code==CS_SIG_EMPTY:
+    return cs_bytes(edit dst:, pos: 0, src: b"\x60fn\x60 body after \x60:\x60 needs an indented block")
+  if code==CS_SIG_LINE: return cs_p_on_its_line(p:, tokens:, what: b"fn", edit dst:)
+  if code==CS_SIG_OPEN: return cs_p_expected_message(tokens:, text:, word: b"(", id: r.value, option_case: false, edit dst:)
+  if code==CS_SIG_CLOSE: return cs_p_expected_message(tokens:, text:, word: b")", id: r.value, option_case: false, edit dst:)
+  if code==CS_SIG_COLON: return cs_p_expected_message(tokens:, text:, word: b":", id: r.value, option_case: false, edit dst:)
+  if code==CS_SIG_ARROW: return cs_p_expected_message(tokens:, text:, word: b"->", id: r.value, option_case: false, edit dst:)
+  if code==CS_SIG_EQUAL: return cs_p_expected_message(tokens:, text:, word: b"=", id: r.value, option_case: false, edit dst:)
+  if action: return cs_p_expected_message(tokens:, text:, word: b"action", id: r.value, option_case: false, edit dst:)
+  return cs_p_expected_message(tokens:, text:, word: b"fn", id: r.value, option_case: false, edit dst:)
+
+// Request one typed child at a time. Modes 0 and 1 step through a
+// function and an action. Mode 2 resumes after the function return
+// type and its optional refinement. The caller publishes a parameter
+// only after the child succeeds.
+@export_abi
+pub fn cs_p_signature_step(head, pos, mode, count: u32, tokens: Slice[u32], text: Slice[u8], edit params, edit state: Slice[u32], edit dst: Slice[u8]) -> CsResult:
+  facets no_gc, fuel
+  let invalid=CsResult(status: CS_NONE, value: 0)
+  let size=tokens.len/11
+  if tokens.len%11!=0 or pos>=size or head>pos or mode>2 or state.len<2: return invalid
+  if tokens[(size-1)*11]!=CS_T_EOF or count>params.len/2: return invalid
+  if mode==2 and pos<=head+1: return invalid
+  for i in 0..<count:
+    if params[2*i]>=pos: return invalid
+  var p=cs_p_init(size)
+  p.pos=pos
+  var r=invalid
+  if mode==2:
+    r=cs_p_fn_body(edit p:, tokens:, text:)
+  else:
+    r=cs_p_signature_next(edit p:, tokens:, text:, head:, action: mode==1, params:, count:)
+  var n=r.value
+  if r.status==CS_SIG_TYPED or r.status==CS_SIG_BARE:
+    let add=cs_p_signature_add(request: r, type_id: count, count:, edit params:)
+    if add.status!=CS_OK: return invalid
+  else if r.status!=CS_SIG_ACTION and r.status!=CS_SIG_RETURN and r.status!=CS_SIG_INLINE and r.status!=CS_SIG_BLOCK:
+    n=cs_p_signature_message(p:, tokens:, text:, head:, action: mode==1, r:, edit dst:)
+    if n==CS_NONE: return invalid
+  state[0]=p.pos
+  state[1]=CS_NONE
+  if p.pos>head+1: state[1]=head+1
+  return CsResult(status: r.status, value: n)

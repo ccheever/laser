@@ -1,0 +1,289 @@
+// A declaration request leaves the keyword for the child production.
+// The last three entries share a grammar, as do all launch words.
+const CS_D_WORDS: Slice[u8]=b"font\x00sound\x00routes\x00type\x00collection\x00enum\x00style\x00api\x00assert\x00preview\x00app\x00data\x00decoration\x00atom\x00keyframes\x00timeline\x00color-profile\x00theme\x00fn\x00source\x00test\x00component\x00members\x00use\x00always\x00after\x00never\x00"
+const CS_D_LAUNCH_WORDS: Slice[u8]=b"size\x00at\x00epoch\x00time-zone\x00locale\x00seed\x00fresh\x00before\x00answer\x00fail\x00prefer\x00"
+const CS_D_FONT: u32=0
+const CS_D_SOUND: u32=1
+const CS_D_ROUTES: u32=2
+const CS_D_TYPE: u32=3
+const CS_D_COLLECTION: u32=4
+const CS_D_ENUM: u32=5
+const CS_D_STYLE: u32=6
+const CS_D_API: u32=7
+const CS_D_ASSERT: u32=8
+const CS_D_PREVIEW: u32=9
+const CS_D_APP: u32=10
+const CS_D_DATA: u32=11
+const CS_D_DECORATION: u32=12
+const CS_D_ATOM: u32=13
+const CS_D_KEYFRAMES: u32=14
+const CS_D_TIMELINE: u32=15
+const CS_D_COLOR_PROFILE: u32=16
+const CS_D_THEME: u32=17
+const CS_D_FN: u32=18
+const CS_D_SOURCE: u32=19
+const CS_D_TEST: u32=20
+const CS_D_COMPONENT: u32=21
+const CS_D_MEMBERS: u32=22
+const CS_D_USE: u32=23
+const CS_D_PROPERTY: u32=24
+const CS_D_LAUNCH: u32=25
+const CS_D_SEPARATOR: u32=26
+const CS_D_END: u32=27
+
+const CS_P_DECLARATION: u32=18
+const CS_P_SHAPE: u32=19
+const CS_P_ENUM: u32=20
+const CS_P_DUPLICATE: u32=21
+const CS_P_ROUTES: u32=22
+
+fn cs_p_declaration(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], has_routes: bool) -> CsResult:
+  facets no_gc, fuel
+  p.in_block=false
+  let start=p.pos
+  while cs_p_at_punct(p:, tokens:, text:, word: b"/-"):
+    p.pos=p.pos+1
+  let t=cs_p_peek(p:, tokens:)
+  if t.kind==CS_T_EOF: return CsResult(status: CS_OK, value: CS_D_END)
+  if t.kind==CS_T_NEWLINE or cs_p_at_punct(p:, tokens:, text:, word: b";"):
+    return CsResult(status: CS_OK, value: CS_D_SEPARATOR)
+  if t.kind==CS_T_IDENT:
+    let rest=text.tail(t.text.start)
+    let word=rest.take(t.text.end-t.text.start)
+    let id=cs_table_index(table: CS_D_WORDS, word:)
+    if id==CS_D_ROUTES and start==p.pos and has_routes:
+      return CsResult(status: CS_P_ROUTES, value: p.pos)
+    if id==CS_D_ENUM:
+      var eq=p
+      if p.tokens-p.pos<=2: return CsResult(status: CS_P_ENUM, value: p.pos)
+      eq.pos=p.pos+2
+      if not cs_p_at_punct(p: eq, tokens:, text:, word: b"="):
+        return CsResult(status: CS_P_ENUM, value: p.pos)
+    if id<CS_D_PROPERTY: return CsResult(status: CS_OK, value: id)
+    if id!=CS_NONE: return CsResult(status: CS_OK, value: CS_D_PROPERTY)
+    if cs_token_word(t:, text:, word: b"shape"): return CsResult(status: CS_P_SHAPE, value: p.pos)
+    if cs_table_index(table: CS_D_LAUNCH_WORDS, word:)!=CS_NONE:
+      return CsResult(status: CS_OK, value: CS_D_LAUNCH)
+  return CsResult(status: CS_P_DECLARATION, value: p.pos)
+
+// Timeline rows store the head ID. The next token supplies the name and
+// its exact span. Failed duplicates retain the original declaration.
+fn cs_p_timeline(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], prior: Slice[u32]) -> CsResult:
+  facets no_gc, fuel
+  let head=cs_p_expect_word(edit p:, tokens:, text:, word: b"timeline")
+  if head.status!=CS_OK: return head
+  let name=cs_p_ident(edit p:, tokens:, text:)
+  if name.status!=CS_OK: return name
+  let end=cs_p_newline(edit p:, tokens:)
+  if end.status!=CS_OK: return end
+  let value=cs_token_at(tokens:, idx: name.value)
+  let rest=text.tail(value.text.start)
+  let word=rest.take(value.text.end-value.text.start)
+  for i in 0..<prior.len:
+    let first=cs_token_at(tokens:, idx: prior[i]+1)
+    if cs_token_word(t: first, text:, word:):
+      return CsResult(status: CS_P_DUPLICATE, value: prior[i])
+  return head
+
+// Resume returns the number of errors including recovered children.
+// Stop on CS_D_STOP, finish the file on CS_D_CLOSE, otherwise continue.
+// A storage refusal discards the attempt, including its event prefix.
+const CS_D_MORE: u32=0
+const CS_D_STOP: u32=23
+const CS_D_CLOSE: u32=24
+
+fn cs_p_decl_resume(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], saved: CsParser, start: u32, child: CsResult, previous: u32, no_components: bool, edit hidden: Slice[u32], edit events: Slice[u32]) -> CsResult:
+  facets no_gc, fuel
+  let disabled=saved.pos!=start
+  if disabled:
+    let restored=cs_p_discard_end(edit p:, saved:)
+  if child.status!=CS_OK and child.status<=CS_OVERFLOW: return child
+  if child.status==CS_P_GROUPED: return child
+  if p.recovered>=CS_NONE-previous: return CsResult(status: CS_OVERFLOW, value: 0)
+  var n=previous+p.recovered
+  p.recovered=0
+  if child.status!=CS_OK:
+    n+=1
+    if not p.recover or n>=CS_MAX_REFUSALS: return CsResult(status: CS_D_STOP, value: n)
+    if not cs_p_refused(edit p:, start:, no_components:, tokens:, text:, edit hidden:):
+      return CsResult(status: CS_TOKEN_FULL, value: 0)
+    if p.pos==start:
+      let step=cs_p_next(edit p:, tokens:)
+    let skipped=cs_p_skip_to_declaration(edit p:, tokens:)
+  else:
+    if disabled:
+      var prefix=saved.pos
+      while prefix>start:
+        prefix-=1
+        let raw=tokens[prefix*11+5]
+        if not cs_p_finish(edit p:, tokens:, mark: raw, kind: 8, edit events:):
+          return CsResult(status: CS_STACK_FULL, value: 0)
+    else if tokens[start*11]==CS_T_EOF:
+      return CsResult(status: CS_D_CLOSE, value: n)
+    if n>=CS_MAX_REFUSALS: return CsResult(status: CS_D_STOP, value: n)
+  return CsResult(status: CS_D_MORE, value: n)
+
+fn cs_p_decl_message(p: CsParser, tokens: Slice[u32], text: Slice[u8], head: u32, result: CsResult, edit dst: Slice[u8]) -> u32:
+  let status=result.status
+  let id=result.value
+  if status==CS_P_EXPECTED:
+    return cs_p_expected_message(tokens:, text:, word: b"from", id:, option_case: false, edit dst:)
+  if status==CS_P_RESERVED or status==CS_P_EXPECTED_NAME:
+    return cs_p_name_message(tokens:, text:, id:, edit dst:)
+  if status==CS_P_NEWLINE: return cs_p_newline_message(tokens:, text:, id:, edit dst:)
+  if status==CS_P_PATH:
+    let n=cs_bytes(edit dst:, pos: 0, src: b"expected a file path in quotes, found ")
+    let t=cs_token_at(tokens:, idx: id)
+    return cs_p_describe(t:, text:, edit dst:, pos: n)
+  if status==CS_P_NO_IMPORTS:
+    var n=cs_bytes(edit dst:, pos: 0, src: b"\x60use \xe2\x80\xa6 from \x22")
+    let t=cs_token_at(tokens:, idx: p.pos-1)
+    let rest=text.tail(t.text.start)
+    n=cs_bytes(edit dst:, pos: n, src: rest.take(t.text.end-t.text.start))
+    return cs_bytes(edit dst:, pos: n, src: b"\x22\x60 is not admitted: only a \x60.contract\x60 file may be used \xe2\x80\x94 data comes from the app's Rust data source and formatting from the stdlib roster (LLP 1004 D4)")
+  if status==CS_P_ROUTES:
+    return cs_bytes(edit dst:, pos: 0, src: b"an app declares exactly one \x60routes\x60 table")
+  if status==CS_P_SHAPE:
+    return cs_bytes(edit dst:, pos: 0, src: b"\x60shape Name\x60 was retired in Contract Slate v1 (LLP 1248): write \x60type Name = { field: Type, ... }\x60")
+  if status==CS_P_ENUM:
+    return cs_bytes(edit dst:, pos: 0, src: b"legacy block \x60enum Name\x60 was retired in Contract Slate v1 (LLP 1248): write \x60enum Name = Variant | Variant(field: Type)\x60")
+  if status==CS_P_DUPLICATE:
+    let first=cs_token_at(tokens:, idx: id)
+    let name=cs_token_at(tokens:, idx: head+1)
+    let rest=text.tail(name.text.start)
+    return cs_p_duplicate(what: b"timeline", name: rest.take(name.text.end-name.text.start), first: first.span, edit dst:)
+  if status!=CS_P_DECLARATION: return CS_NONE
+  let hint=cs_p_continued_expression(p:, tokens:, text:, edit dst:)
+  if hint!=0: return hint
+  let n=cs_bytes(edit dst:, pos: 0, src: b"expected \x60routes\x60, \x60font\x60, \x60sound\x60, \x60type\x60, \x60enum\x60, \x60data\x60, \x60style\x60, \x60decoration\x60, \x60atom\x60, \x60keyframes\x60, \x60timeline\x60, \x60color-profile\x60, \x60theme\x60, \x60fn\x60, \x60source\x60, \x60use\x60, \x60component\x60, or \x60members\x60, found ")
+  let t=cs_token_at(tokens:, idx: id)
+  return cs_p_describe(t:, text:, edit dst:, pos: n)
+
+// A grouped name list is a separate grammar child. Resume at "from"
+// with its names already stored by the child. Even a failed declaration
+// can have a completed first name in the source map.
+@export_abi
+pub fn cs_p_import_line(start, after: u32, tokens: Slice[u32], text: Slice[u8], edit state, edit decl: Slice[u32], edit dst: Slice[u8]) -> CsResult:
+  facets no_gc, fuel
+  let invalid=CsResult(status: CS_NONE, value: 0)
+  let count=tokens.len/11
+  if tokens.len%11!=0 or start>=count or state.len<3: return invalid
+  if tokens[(count-1)*11]!=CS_T_EOF: return invalid
+  var p=cs_p_init(count)
+  p.pos=start
+  if not cs_p_at_ident(p:, tokens:, text:, word: b"use"): return invalid
+  var r=invalid
+  var first=CS_NONE
+  if after==CS_NONE:
+    r=cs_p_use_decl(edit p:, tokens:, text:, edit decl:)
+    if p.pos>start+1: first=start+1
+  else:
+    if after>=count or after<=start+1: return invalid
+    p.pos=after
+    r=cs_p_use_tail(edit p:, tokens:, text:, start:, count: 0, edit decl:)
+  if r.status==CS_TOKEN_FULL: return invalid
+  var n=r.value
+  if r.status!=CS_OK and r.status!=CS_P_GROUPED:
+    n=cs_p_decl_message(p:, tokens:, text:, head: start, result: r, edit dst:)
+    if n==CS_NONE: return invalid
+  state[0]=p.pos
+  state[1]=r.value
+  state[2]=first
+  return CsResult(status: r.status, value: n)
+
+// The typed child has already returned, including any discarded
+// declarations. This boundary commits its refusal count and hidden
+// names and positions the enclosing loop for the next declaration.
+@export_abi
+pub fn cs_p_decl_result(start, pos, failed, recover, previous, recovered, empty, first: u32, tokens: Slice[u32], text: Slice[u8], edit state, edit hidden: Slice[u32]) -> CsResult:
+  facets no_gc, fuel
+  let invalid=CsResult(status: CS_NONE, value: 0)
+  let count=tokens.len/11
+  if tokens.len%11!=0 or start>=count or pos>=count or state.len<3: return invalid
+  if tokens[(count-1)*11]!=CS_T_EOF: return invalid
+  var saved=cs_p_init(count)
+  saved.pos=start
+  var p=saved
+  p.pos=pos
+  p.recover=recover!=0
+  p.recovered=recovered
+  p.first_refused=first!=0
+  var status=CS_OK
+  if failed!=0: status=CS_P_DECLARATION
+  let child=CsResult(status:, value: start)
+  var events: FixedArray[u32, 1]=fixed_new()
+  let r=cs_p_decl_resume(edit p:, tokens:, text:, saved:, start:, child:, previous:, no_components: empty!=0, edit hidden:, edit events: events.as_mut_slice())
+  if r.status==CS_TOKEN_FULL or r.status==CS_OVERFLOW: return invalid
+  state[0]=p.pos
+  state[1]=p.hidden
+  state[2]=0
+  if p.first_refused: state[2]=1
+  return r
+
+// A typed child borrows one keyword at a time. Return the slashdash
+// prefix separately so its caller can isolate the child's side tables.
+@export_abi
+pub fn cs_p_decl_head(start, routes: u32, tokens: Slice[u32], text: Slice[u8], edit dst: Slice[u8]) -> CsResult:
+  facets no_gc, fuel
+  let invalid=CsResult(status: CS_NONE, value: 0)
+  let count=tokens.len/11
+  if tokens.len%11!=0 or start>=count: return invalid
+  if tokens[(count-1)*11]!=CS_T_EOF: return invalid
+  var p=cs_p_init(count)
+  p.pos=start
+  if cs_p_at_punct(p:, tokens:, text:, word: b"/-"): return CsResult(status: CS_OK, value: 28)
+  let r=cs_p_declaration(edit p:, tokens:, text:, has_routes: routes!=0)
+  if r.status==CS_OK: return r
+  let n=cs_p_decl_message(p:, tokens:, text:, head: start, result: r, edit dst:)
+  if n==CS_NONE: return invalid
+  return CsResult(status: r.status, value: n)
+
+@export_abi
+pub fn cs_p_timeline_row(start: u32, tokens: Slice[u32], text: Slice[u8], prior: Slice[u32], edit state: Slice[u32], edit dst: Slice[u8]) -> CsResult:
+  facets no_gc, fuel
+  let invalid=CsResult(status: CS_NONE, value: 0)
+  let count=tokens.len/11
+  if tokens.len%11!=0 or start>=count or state.len<2: return invalid
+  if tokens[(count-1)*11]!=CS_T_EOF: return invalid
+  for i in 0..<prior.len:
+    if prior[i]>=start: return invalid
+  var p=cs_p_init(count)
+  p.pos=start
+  if not cs_p_at_ident(p:, tokens:, text:, word: b"timeline"): return invalid
+  let r=cs_p_timeline(edit p:, tokens:, text:, prior:)
+  var n=r.value
+  if r.status!=CS_OK:
+    n=cs_p_decl_message(p:, tokens:, text:, head: start, result: r, edit dst:)
+    if n==CS_NONE: return invalid
+  state[0]=p.pos
+  state[1]=CS_NONE
+  if p.pos>start+1: state[1]=start+1
+  return CsResult(status: r.status, value: n)
+
+// Named children are compared in publication order. A members block
+// occupies the sole slot regardless of its name. For a duplicate the
+// caller uses the returned row index to borrow the original span.
+@export_abi
+pub fn cs_p_decl_conflict(kind: u32, name, text: Slice[u8], prior: Slice[u32]) -> CsResult:
+  facets no_gc, fuel
+  let invalid=CsResult(status: CS_NONE, value: 0)
+  if kind!=CS_D_KEYFRAMES and kind!=CS_D_SOURCE and kind!=CS_D_COMPONENT and kind!=CS_D_MEMBERS:
+    return invalid
+  if not cs_p_valid_keys(keys: prior, size: text.len): return invalid
+  let count=prior.len/2
+  for i in 0..<count:
+    let at=prior[2*i]
+    if kind==CS_D_MEMBERS or (prior[2*i+1]-at==name.len and cs_matches(data: text, pos: at, word: name)):
+      return CsResult(status: CS_P_DUPLICATE, value: i)
+  return CsResult(status: CS_OK, value: count)
+
+// Decide after deferred calls and misplaced properties have supplied
+// their diagnostics. Normalization is only allowed on a clean file.
+// 0 publishes, 1 normalizes, 2 keeps a partial file, 3 drops it.
+@export_abi
+pub fn cs_p_file_outcome(errors, first, normalize: u32) -> u32:
+  if errors!=0:
+    if first!=0: return 3
+    return 2
+  if normalize!=0: return 1
+  return 0

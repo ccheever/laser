@@ -1,10 +1,10 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/cli/tests/behavior.rs,56,test,partial,1,scene.lsrk,K selects geometry from a Rust engine revision. Compiler and layout pending.
-contract/cli/tests/behavior/conditional_attribute_selection.rs,357,test,untouched,0,,runtime_cases
-contract/cli/tests/behavior/duo_lab.rs,68,test,untouched,0,,runtime_cases
-contract/cli/tests/it/calls.rs,1393,test,untouched,0,,runtime_cases
-contract/cli/tests/it/calls/values.rs,186,test,untouched,0,,runtime_cases
-contract/cli/tests/it/fns.rs,256,test,untouched,0,,runtime_cases
-contract/cli/tests/it/function_graph.rs,44,test,untouched,0,,runtime_cases
-contract/cli/tests/support/core_runner.rs,1356,test,untouched,0,,runtime_cases
-contract/cli/tests/support/test_kernel.rs,239,test,untouched,0,,runtime_cases
+contract/cli/tests/behavior.rs,56,test,partial,1,scene.lsrk driver.lsrk,Region links and coordinates. Rust supplies the revision.
+contract/cli/tests/behavior/conditional_attribute_selection.rs,357,test,partial,1,oracle/selection.lsrk,K seals 28 tables. Rust supplies mapped inputs.
+contract/cli/tests/behavior/duo_lab.rs,68,test,partial,1,oracle/projection.lsrk,K processes declarations and writes device JSON.
+contract/cli/tests/it/calls.rs,1393,test,partial,1,driver.lsrk lookup.lsrk,Compile pass and live view observations. Rust supplies action evaluation.
+contract/cli/tests/it/calls/values.rs,186,test,partial,1,driver.lsrk lookup.lsrk,Value lookups and proof input replay. Rust supplies typed nodes.
+contract/cli/tests/it/fns.rs,256,test,partial,1,driver.lsrk lookup.lsrk,Calls and device updates. Rust evaluates derived values.
+contract/cli/tests/it/function_graph.rs,44,test,partial,1,oracle/cycles.lsrk,Seven ordered graph projections through K cycle checks.
+contract/cli/tests/support/core_runner.rs,1356,test,partial,1,scene.lsrk driver.lsrk,Rust runner shared by the fixture binaries. Engine replay pending.
+contract/cli/tests/support/test_kernel.rs,239,test,partial,1,lookup.lsrk,K reads test IDs from ordered style rows. Rust provides preorder.

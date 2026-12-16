@@ -11,3 +11,10 @@ fn record(value: serde_json::Value) {
 #[path = "support/core_runner.rs"]
 mod exact_runner;
 mod behavior;
+mod calls;
+mod fns;
+mod function_graph;
+mod conditional_attribute_selection;
+mod duo_lab;
+mod capture;
+mod store;

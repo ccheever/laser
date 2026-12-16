@@ -1,0 +1,11 @@
+fn cli_runtime_device(root: u32, pool, edges, rows, cells, want: Slice[u8]) -> bool:
+	facets fuel
+	var es: FixedArray[u32,256]=fixed_new()
+	var rs: FixedArray[u32,4096]=fixed_new()
+	var cs: FixedArray[u64,2048]=fixed_new()
+	var dst: FixedArray[u8,18000]=fixed_new()
+	for i in 0..<edges.len/4: es[i]=edges.read_u32_le(4*i)
+	for i in 0..<rows.len/4: rs[i]=rows.read_u32_le(4*i)
+	for i in 0..<cells.len/8: cs[i]=cells.read_u64_le(8*i)
+	let n=cli_tests_json(root:, bytes: pool, edges: es.as_slice().take(edges.len/4), rows: rs.as_slice().take(rows.len/4), cells: cs.as_slice().take(cells.len/8), edit dst: dst.as_mut_slice().take_mut(want.len))
+	return n==as_i64(want.len) and dst.as_slice().eq_at(0,want)

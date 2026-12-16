@@ -1,0 +1,33 @@
+// A stream of (kind, variant, count) triples allocates a document in
+// postorder. K consumes exactly one of the three input streams per triple.
+// The caller discards the entire suffix on refusal. Lengths commit last.
+@export_abi
+pub fn cs_tree_load(program: Slice[u32], payload: Slice[u64], items: Slice[u32], src: Slice[u8], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit text: Slice[u8], edit lengths: Slice[u32]) -> bool:
+  if program.len%3!=0 or lengths.len<5: return false
+  var t=cs_tree_new()
+  let n=program.len/3
+  for i in 0..<n:
+    let kind=program[i*3]
+    let tag=program[i*3+1]
+    let count=program[i*3+2]
+    let d=t.doc
+    if kind==0:
+      if tag!=0 or count>src.len-d.bytes: return false
+      let rest=src.tail(d.bytes)
+      if cs_tree_text(edit t:, edit ranges:, edit kinds:, edit text:, value: rest.take(count))==CS_NONE: return false
+    else if kind==1:
+      if tag!=0 or count>items.len-d.edges: return false
+      let rest=items.tail(d.edges)
+      if cs_tree_list(edit t:, edit ranges:, edit kinds:, edit edges:, ids: rest.take(count))==CS_NONE: return false
+    else:
+      if count>payload.len-d.cells: return false
+      let rest=payload.tail(d.cells)
+      if cs_tree_put(edit t:, edit rows:, edit cells:, ranges:, edges:, kinds:, kind:, tag:, payload: rest.take(count))==CS_NONE: return false
+  let result=t.doc
+  if result.cells!=payload.len or result.edges!=items.len or result.bytes!=src.len: return false
+  lengths[0]=result.rows
+  lengths[1]=result.cells
+  lengths[2]=t.ranges
+  lengths[3]=result.edges
+  lengths[4]=result.bytes
+  return true
