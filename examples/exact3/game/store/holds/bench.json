@@ -1,0 +1,145 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "command": "./check.sh bench",
+  "failures": [],
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "workload": "65,536 conditional writes and readbacks over 1,024 captured rows",
+  "rule": "One warmup, alternate first, median paired K / stock - 1. Stock repeat for noise.",
+  "columns": [
+    "rust_ns",
+    "k_ns",
+    "rust_repeat_ns",
+    "checksum"
+  ],
+  "samples": [
+    [
+      10841208,
+      6001375,
+      13508250,
+      34586624
+    ],
+    [
+      2349958,
+      11158292,
+      2340417,
+      34586624
+    ],
+    [
+      11097375,
+      7678958,
+      2352125,
+      34586624
+    ],
+    [
+      2351709,
+      22315416,
+      10154042,
+      34586624
+    ],
+    [
+      2350542,
+      13304250,
+      2983458,
+      34586624
+    ],
+    [
+      2254958,
+      6238542,
+      2981875,
+      34586624
+    ],
+    [
+      2353917,
+      5705625,
+      2980959,
+      34586624
+    ],
+    [
+      2295875,
+      6147250,
+      2266333,
+      34586624
+    ],
+    [
+      13880583,
+      5641000,
+      2978958,
+      34586624
+    ],
+    [
+      2256250,
+      5701291,
+      2986916,
+      34586624
+    ],
+    [
+      2981709,
+      7698291,
+      2357500,
+      34586624
+    ]
+  ],
+  "peak_rss_bytes": {
+    "rust": 2129920,
+    "k": 2146304
+  },
+  "native_imports": [
+    "GsSpan",
+    "GsShape",
+    "GsConflict",
+    "GsRowLoan",
+    "gs_loan_open",
+    "gs_loan_find",
+    "gs_loan_write",
+    "gs_loan_publish"
+  ],
+  "source_sha256": "51a0f8ba51f8cc46d92a1dbc3580309df9414cce629622cac1c4c0e7ea45f54f",
+  "paired_percent": 158.18,
+  "repeat_percent": 24.6,
+  "commands": {
+    "bench": [
+      "rustc --version",
+      "$LASER build $LANE_ROOT/scratch/holds-benchmark/native/store.lsrk --release --lean --emit-abi $LANE_ROOT/scratch/holds-benchmark/abi --static-lib $LANE_ROOT/scratch/holds-benchmark/libgs.a --json",
+      "$LASER build $LANE_ROOT/scratch/holds-benchmark/holds.lsrk --owner GsHolds --release --lean --emit-abi $LANE_ROOT/scratch/holds-benchmark/loans --static-lib $LANE_ROOT/scratch/holds-benchmark/libholds.a",
+      "cd $LANE_ROOT/scratch/holds-benchmark/bench-rust && cargo build --locked --offline --release --bin bench --target-dir $LANE_ROOT/scratch/holds-benchmark/bench-rust/target",
+      "/usr/bin/time -l $LANE_ROOT/scratch/holds-benchmark/bench-rust/target/release/bench",
+      "cd $LANE_ROOT/scratch/holds-benchmark/bench-k && cargo build --locked --offline --release --bin bench --target-dir $LANE_ROOT/scratch/holds-benchmark/bench-k/target",
+      "/usr/bin/time -l $LANE_ROOT/scratch/holds-benchmark/bench-k/target/release/bench",
+      "$LANE_ROOT/scratch/holds-benchmark/bench-k/target/release/bench",
+      "$LANE_ROOT/scratch/holds-benchmark/bench-rust/target/release/bench",
+      "$LANE_ROOT/scratch/holds-benchmark/bench-rust/target/release/bench",
+      "$LANE_ROOT/scratch/holds-benchmark/bench-rust/target/release/bench",
+      "$LANE_ROOT/scratch/holds-benchmark/bench-k/target/release/bench",
+      "$LANE_ROOT/scratch/holds-benchmark/bench-rust/target/release/bench",
+      "$LANE_ROOT/scratch/holds-benchmark/bench-k/target/release/bench",
+      "$LANE_ROOT/scratch/holds-benchmark/bench-rust/target/release/bench",
+      "$LANE_ROOT/scratch/holds-benchmark/bench-rust/target/release/bench",
+      "$LANE_ROOT/scratch/holds-benchmark/bench-rust/target/release/bench",
+      "$LANE_ROOT/scratch/holds-benchmark/bench-k/target/release/bench",
+      "$LANE_ROOT/scratch/holds-benchmark/bench-rust/target/release/bench",
+      "$LANE_ROOT/scratch/holds-benchmark/bench-k/target/release/bench",
+      "$LANE_ROOT/scratch/holds-benchmark/bench-rust/target/release/bench",
+      "$LANE_ROOT/scratch/holds-benchmark/bench-rust/target/release/bench",
+      "$LANE_ROOT/scratch/holds-benchmark/bench-rust/target/release/bench",
+      "$LANE_ROOT/scratch/holds-benchmark/bench-k/target/release/bench",
+      "$LANE_ROOT/scratch/holds-benchmark/bench-rust/target/release/bench",
+      "$LANE_ROOT/scratch/holds-benchmark/bench-k/target/release/bench",
+      "$LANE_ROOT/scratch/holds-benchmark/bench-rust/target/release/bench",
+      "$LANE_ROOT/scratch/holds-benchmark/bench-rust/target/release/bench",
+      "$LANE_ROOT/scratch/holds-benchmark/bench-rust/target/release/bench",
+      "$LANE_ROOT/scratch/holds-benchmark/bench-k/target/release/bench",
+      "$LANE_ROOT/scratch/holds-benchmark/bench-rust/target/release/bench",
+      "$LANE_ROOT/scratch/holds-benchmark/bench-k/target/release/bench",
+      "$LANE_ROOT/scratch/holds-benchmark/bench-rust/target/release/bench",
+      "$LANE_ROOT/scratch/holds-benchmark/bench-rust/target/release/bench",
+      "$LANE_ROOT/scratch/holds-benchmark/bench-rust/target/release/bench",
+      "$LANE_ROOT/scratch/holds-benchmark/bench-k/target/release/bench",
+      "$LANE_ROOT/scratch/holds-benchmark/bench-rust/target/release/bench",
+      "$LANE_ROOT/scratch/holds-benchmark/bench-k/target/release/bench",
+      "$LANE_ROOT/scratch/holds-benchmark/bench-rust/target/release/bench",
+      "$LANE_ROOT/scratch/holds-benchmark/bench-rust/target/release/bench"
+    ]
+  }
+}

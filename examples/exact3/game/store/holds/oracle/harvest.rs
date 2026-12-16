@@ -3,7 +3,7 @@ include!(env!("STORE_FALLBACK"));
 
 // Same fixture as tests/fallback.rs. Include the two page seams and the
 // final short page, then sample the interior with a reproducible stream.
-fn main() {
+pub fn presence() {
     let mut seed = 0xb0871u32;
     for rows in [64, 512] {
         let mut s = store(rows);
