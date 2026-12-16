@@ -45,19 +45,28 @@ def build():
         stats[arch] = dict(approved=n,residual=report['lean_total_sites']-n)
         args = ['--emit-abi','abi','--static-lib','libtools.a'] if arch=='native64' else ['-o','tools.wasm']
         run(laser,'build','tools.lsrk','--release','--lean',flag,*args)
-    print(stats,flush=True)
+    print(stats,flush=True,file=sys.stderr)
     return stats
 
 
 def harvest():
     game = Path(os.environ['RUST_TREE'])/'game'
-    artifacts = run('cargo','build','--offline','--locked','--message-format=json','-p','exact-game-core',cwd=game)
+    artifacts = run('cargo','build','--offline','--locked','--message-format=json','-p','exact-game-core','-p','exact-game-drift',cwd=game)
     paths = sorted({Path(f).parent for line in artifacts.splitlines() for f in json.loads(line).get('filenames',[])})
-    run('rustc','--edition=2021','-O','-Cdebug-assertions=yes','-Coverflow-checks=yes',
+    for file in ('games/mod.rs','tools.rs'):
+        out=Path(file)
+        out.parent.mkdir(exist_ok=True)
+        out.write_text((game/'core/tests'/file).read_text())
+    with Path('tools.rs').open('a') as f:
+        f.write((oracle/'observations.rs').read_text())
+    Path('stock.rs').write_text('mod games; mod tools;\n'+(oracle/'stock.rs').read_text().replace('fn main() {','fn main() { tools::harvest();'))
+    os.environ['CARGO_PKG_NAME']='exact-game-core'
+    run('rustc','-Adead_code','-Aunused_imports','-Aunused_macros','--extern',f'exact_game_drift={target}/debug/libexact_game_drift.rlib','--edition=2021','-O','-Cdebug-assertions=yes','-Coverflow-checks=yes',
         '--extern',f'exact_game_core={target}/debug/libexact_game_core.rlib',
-        *[f'-Ldependency={d}' for d in paths],oracle/'stock.rs','-o','stock')
+        *[f'-Ldependency={d}' for d in paths],'stock.rs','-o','stock')
     actual = run('./stock')
     Path('stock.tsv').write_text(actual)
+    if mode=='harvest': sys.exit()
     assert actual and actual == (oracle/'stock.tsv').read_text()
 
 
@@ -69,9 +78,9 @@ def tests():
     src = [library(), (oracle/'cases.lsrk').read_text()]
     for i, line in enumerate((oracle/'stock.tsv').read_text().splitlines()):
         kind,*args = line.split('\t')
-        assert kind=='clip'
-        params = ', '.join(f'{name}: {lit(value)}' for name,value in zip('abxy',args))
-        src.append(f'pub fn test_gc_tools_{kind}_{i}() -> bool:\n\treturn gc_tools_compare_clip({params})')
+        from vectors import case
+        src.append(f'pub fn test_gc_tools_{kind}_{i}() -> bool:')
+        src.extend('\t'+stmt for stmt in case(kind,args,lit))
     return '\n'.join(src)+'\n'
 
 
@@ -119,6 +128,11 @@ if mode=='mutation':
     sys.exit()
 if mode=='replay':
     replay()
+    sys.exit()
+if mode=='bench':
+    from bench import measure
+    build()
+    measure(run,oracle)
     sys.exit()
 lean = build()
 if mode=='build':

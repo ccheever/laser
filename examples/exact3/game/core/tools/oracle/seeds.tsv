@@ -1,1 +1,5 @@
 clip.lsrk	common-64	common-63	clip
+why.lsrk	counts[n-1]+=1	counts[n-1]+=2	input
+why.lsrk	ticks[i]<confirmed	ticks[i]>confirmed	waiting
+order.lsrk	section>=10	section>10	emissions
+order.lsrk	next.event=cursor+1	next.event=cursor+2	script

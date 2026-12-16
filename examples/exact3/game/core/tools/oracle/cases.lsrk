@@ -11,3 +11,57 @@ pub fn test_gc_tools_clip_failure() -> bool:
 	if gc_difference_at(a: b"", b: b"ab", edit left: l.as_mut_slice(), edit right: r.as_mut_slice())!=0xffffffffffffffff: return false
 	if gc_difference_at(a: b"\x80", b: b"", edit left: l.as_mut_slice(), edit right: r.as_mut_slice())!=0xffffffffffffffff: return false
 	return gc_difference_at(a: b"", b: b"\xff", edit left: l.as_mut_slice(), edit right: r.as_mut_slice())==0xffffffffffffffff
+
+fn gc_tools_order_case(seed, beginning, ticks: u64, events: u32, skip: bool, section: u32, answer: u64) -> bool:
+	let opened=gc_sim_permuted(seed:, opened: false)
+	if opened.command!=12: return false
+	let twin=gc_sim_permuted(seed: opened.remaining, opened: true)
+	if twin.command!=13 or twin.remaining!=seed: return false
+	var op=gc_first_order_dependence(last: 0, cursor: 0, events:, tick: beginning, other: beginning, remaining: ticks, accepted: true, skip:, section: 0)
+	var steps: u64=0
+	var inputs: u32=0
+	var last: u32=0
+	for i in 0..<4096:
+		let kind=op.command
+		if i<2 and kind!=i+1: return false
+		if kind==3 or kind==4:
+			if events==0: return false
+			if kind!=3+inputs/events or op.event!=inputs%events: return false
+			inputs+=1
+		if kind>=5 and inputs!=2*events: return false
+		if kind==5 and last!=2 and last!=4 and last!=7: return false
+		if kind==6 and last!=5: return false
+		if kind==7 and last!=6: return false
+		if kind==8: return op.tick==answer and op.section==section and last==7
+		if kind==9: return answer==0xffffffffffffffff and steps==ticks
+		var tag: u32=0
+		if kind==7:
+			if op.tick!=beginning+steps: return false
+			if beginning+steps==answer or answer==0xffffffffffffffff: tag=section
+			steps+=1
+		last=kind
+		op=gc_first_order_dependence(last:, cursor: op.event, events:, tick: op.tick, other: 0, remaining: op.remaining, accepted: true, skip:, section: tag)
+	return false
+
+pub fn test_gc_tools_order_refusals() -> bool:
+	let mismatch=gc_first_order_dependence(last: 0, cursor: 0, events: 0, tick: 2, other: 3, remaining: 0, accepted: true, skip: false, section: 0)
+	let refused=gc_first_order_dependence(last: 3, cursor: 0, events: 1, tick: 1, other: 1, remaining: 1, accepted: false, skip: false, section: 0)
+	if mismatch.command!=10 or refused.command!=11: return false
+	for i in 1..<14:
+		let result=gc_first_order_dependence(last: 7, cursor: 0, events: 0, tick: 4, other: 0, remaining: 1, accepted: true, skip: true, section: i)
+		if (result.command==9)!=(i==10 or i==11 or i==12): return false
+	return gc_tools_order_case(seed: 0, beginning: 0, ticks: 0, events: 0, skip: false, section: 0, answer: 0xffffffffffffffff)
+
+pub fn test_gc_tools_why_refusals() -> bool:
+	var a: FixedArray[u64,1]=fixed_new()
+	var n: FixedArray[u32,1]=fixed_new()
+	var t: FixedArray[u64,2]=fixed_new()
+	t[1]=7
+	let r=gc_sim_why_awake(marked: 0, running: 0, args: 0, ticks: t.as_slice(), arguments: b"\x00\x00", messages: t.as_slice(), cues: t.as_slice(), confirmed: 0, edit at: a.as_mut_slice(), edit counts: n.as_mut_slice())
+	if r.status!=1 or r.input!=0: return false
+	let s=gc_sim_why_awake(marked: 0, running: 0, args: 0, ticks: t.as_slice(), arguments: b"", messages: t.as_slice(), cues: t.as_slice(), confirmed: 0, edit at: a.as_mut_slice(), edit counts: n.as_mut_slice())
+	if s.status!=2: return false
+	var flags: FixedArray[u8,1]=fixed_new()
+	if gc_tools_since(began: 2, presented: 4, stale: true, walk: true, edit flags: flags.as_mut_slice())!=2 or flags[0]!=1: return false
+	if gc_tools_since(began: 2, presented: 4, stale: false, walk: false, edit flags: flags.as_mut_slice())!=4 or flags[0]!=0: return false
+	return gc_tools_since(began: 4, presented: 2, stale: true, walk: false, edit flags: flags.as_mut_slice())==2

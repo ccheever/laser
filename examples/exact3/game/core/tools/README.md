@@ -24,4 +24,3 @@ Use the pinned environment and set RUST_TREE to the Exact3 reference.
 Run ./check.sh for the receipt and ./check.sh bench for paired timings.
 The production order is listed in join, after the Core providers.
 
-The first harness has 25 lines of Rust. No integration adapter yet.

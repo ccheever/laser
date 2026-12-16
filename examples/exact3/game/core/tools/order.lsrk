@@ -1,0 +1,66 @@
+// Commands to the history owner. Lend each completion exactly once.
+// A failed request cancels both private copies without publishing a tick.
+record GcScript:
+	events: u32
+	ticks: u64
+
+record GcOrderDependence:
+	command: u32
+	event: u32
+	tick: u64
+	remaining: u64
+	section: u32
+
+@export_abi
+pub fn gc_sim_permuted(seed: u64, opened: bool) -> GcOrderDependence:
+	var op: u32=12
+	if opened: op=13
+	return GcOrderDependence(command: op, event: 0, tick: 0, remaining: seed, section: 0)
+
+// Commands 1/2 copy, 3/4 enqueue, 5/6 step, 7 compare.
+// 8 publishes the mismatch, 9 ends normally, 10 and 11 refuse.
+// Section codes follow GcSection plus one. Zero denotes equality.
+@export_abi
+pub fn gc_first_order_dependence(last, cursor, events: u32, tick, other, remaining: u64, accepted, skip: bool, section: u32) -> GcOrderDependence:
+	let script=GcScript(events:, ticks: remaining)
+	var next=GcOrderDependence(command: 11, event: cursor, tick:, remaining:, section: 0)
+	if not accepted: return next
+	if last==0:
+		next.command=1
+		if tick!=other: next.command=10
+		return next
+	if last==1:
+		next.command=2
+		return next
+	if last==2:
+		next.event=0
+		if script.events>0:
+			next.command=3
+			return next
+	else if last==3 or last==4:
+		if cursor>=script.events: return next
+		next.event=cursor+1
+		if next.event<script.events:
+			next.command=last
+			return next
+		next.event=0
+		if last==3:
+			next.command=4
+			return next
+	else if last==5 or last==6:
+		next.command=last+1
+		return next
+	else if last==7:
+		if script.ticks==0: return next
+		if section!=0 and not (skip and section>=10 and section<=12):
+			next.command=8
+			next.section=section
+			return next
+		if tick==0xffffffffffffffff: return next
+		next.tick=tick+1
+		next.remaining=script.ticks-1
+	else:
+		return next
+	next.command=5
+	if next.remaining==0: next.command=9
+	return next
