@@ -64,7 +64,7 @@ text only. No Rust source supplies K code or tables. The adapter exposes
 KEY_TABLE by materializing the committed K bytes as a Rust constant.
 All calls to key lookup still run K.
 
-Scaffolding is excluded from coverage. There are 1,206 lines of Rust
+Scaffolding is excluded from coverage. There are 1,251 lines of Rust
 oracle and benchmark code and 574 lines of K replay. The adapter has 857
 lines of Rust modules, a 17-line example fragment, 109 lines of Rust
 binding checks and a 314-line Python overlay builder. The builder also
@@ -102,6 +102,8 @@ results go to [evidence.json](evidence.json).
   Substitute the file stem for other groups. The default check verifies
   the archived source locations and reasons. It does not rerun the full
   offline mutation campaign.
+* `./check.sh math` reports exact Rust libm agreement and the distribution
+  of ULP differences against platform hypot on large pointer inputs.
 * `./check.sh record` refreshes vectors from the unmodified reference.
   Run the complete check afterward to refresh integration results.
 * `./check.sh bench` compares 12 alternating pairs of 272,500 pressure

@@ -58,10 +58,17 @@ def rust(mixed=False):
     options = ['rustc','--edition=2021','-O','-C','overflow-checks=yes']
     for name,path in libs.items():
         options.extend(['-L','dependency='+str(path.parent),'--extern',f'{name}={path}'])
-    if mode!='bench' and not mixed:
+    if mode not in ['bench','math'] and not mixed:
         from probes import check_calls
         check_calls(work,oracle,options,evidence)
     env['GA_API']=str(work/'abi/api.rs')
+    if mode!='bench' and not mixed:
+        assert 'libm' in libs
+        subprocess.run(options+['-L','native='+str(work),'-l','static=ga',oracle/'hypot.rs','-o','hypot'],cwd=directory,check=True)
+        evidence['commands'].append('rustc -O -C overflow-checks=yes oracle/hypot.rs with Cargo libm and libga.a')
+        evidence['hypot']=run('./hypot').strip()
+        print(evidence['hypot'],flush=True)
+        if mode=='math': sys.exit()
     for key,file,start,end in [('GA_FRAME_HOST','tests/android_host.rs','struct Clocks','#[test]'),('GA_PICTURES','src/pump.rs','    fn picture(id:', '    /// The readings of one turn')]:
         code=(tree/'game/android'/file).read_text()
         a=code.index(start)

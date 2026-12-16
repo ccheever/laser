@@ -2,7 +2,7 @@
 
 ## Pressure
 
-The release oracle links Cargo's unmodified package and encodes the two
+The reference oracle links Cargo's unmodified package and encodes the two
 independent levels after each transition. The fixed prefix includes the
 trim, thermal and restart example in android_host.rs. A deterministic
 LCG follows the boundary inputs. The API 34 mutant continues to accept
@@ -56,8 +56,10 @@ construction still belong to Rust.
 The state machine checks the persisted sequence after the lock, handles
 legacy migration before removal, reserves a mount before returning it
 and advances the local sequence only on rename success. A stale offer
-does not publish. File paths, locking including EINTR, OS error strings,
-the read and write buffers and the initial directory setup are Rust.
+does not publish. K requests directory creation and repeats interrupted locks on the
+same open file. It separates temporary write and rename for both a
+migration and a current write. File paths, file ownership, the primitive
+flock call, OS error strings and read and write buffers are Rust.
 The shared integer reader and printer are unchanged from base 007.
 The joining step omits the already satisfied fields import.
 The native generated input comparison uses Rust's parse and prefix
@@ -106,3 +108,95 @@ the destination fills so a later bad token still wins over excess count.
 The generated comparison checks a million strings including Unicode
 white space. A mutation switching to signed parsing survived the first
 standalone replay. Added the negative-one and maximum-u64 boundaries.
+
+## Carrier accounting
+
+GaCarrier keeps the lease id, notices posted in the current turn, saves
+still owed, stopped and destroyed flags, and drop count. Each command
+has a single effect. Stop spends its save before the handle can refuse,
+then changes foreground only on success. A wake or window end request
+prevents an otherwise eligible sleep. The host still owns the atomic
+wake and release flags, lifetimes of window owners, ordered outbox,
+deferred removals, post inbox and callbacks. The K-only state tests
+cover unobservable intermediate states. The hostless first-picture and
+controller fixtures exercise real handles and leases in the overlay.
+
+## Shader example
+
+The oracle runs the example in a child process because argument errors
+call process::exit. The K test compares command classifications from 16
+invocations, including a repeated output, a missing last meta value and
+both named games. The integration check also compares the exit status
+and both streams. Directory mode panics on this host. The thread id and
+panic site vary between builds, so the comparison starts at the bake
+error. The attempted positive cases stop with "cannot run spirv-val:
+No such file or directory (os error 2); fix: install the pinned SPIRV-Tools
+2025.1". No successful write or verification evidence. Filesystem work,
+game fixtures, shader tool calls and printing stay in Rust.
+
+## Dependency and numeric notes
+
+The byte comparison covers the unmodified Android shell input and
+view, base 007 fields, number and text, base libm roots and its license,
+game host view and types, game data types, text and digest, and game
+session data. The local queue credit calculation was replaced with
+ash_spare. No stand-in for an entire crate was used. GaEvent, GaSample,
+GaPicture and the constructor and device request tags are local projections
+of Rust event, reading, mount, world and GPU types. They carry just the
+fields needed for these decisions. The driver still calls Rust for
+opaque values, callbacks and unported operations. The game host refusal
+text is rendered in the shim. The mismatch diagnostic also asks the Rust
+host to display the projected pixel dimensions.
+
+Large pointer coordinates use the Android shell's f64 distance fallback.
+On Linux x86_64 the K roots implementation matched libm 0.2.16 on all
+1,000,000 distances between generated finite f32 coordinates. Platform
+f64::hypot matched on 968,148 pairs and differed by one ULP on 31,852.
+Among 470,621 comparisons with at least one absolute coordinate above
+u32::MAX, 120 strict orderings changed. This is a real observable
+difference on extreme coordinates. The port rule selects libm. The
+normal quantized path compares integer sums of squares.
+
+## Failures found during development
+
+* The stock Cargo build initially reported "The file `alsa.pc` needs to be
+  installed". The optional Linux helper resolves the installed runtime,
+  reads its version and creates a scratch link and pkg-config file.
+* A joined hosted replay missed base_digits. Joining the base number
+  source in standalone replay fixed the build. Rust requires references
+  to some exported records and passes smaller records by value.
+* An audio mutation could leave the replay waiting for completion. The
+  harness now bounds operation count and rejects unfinished traces.
+* Faults in delayed focus, a full queue, historical samples, an empty
+  move tail, reserving a release for a new touch and a zero-number legacy
+  save survived earlier sweeps. The new state tests cover each. Two
+  misspelled options and reentry after an argument error now have tests.
+* The first integration comparison of stderr failed with AssertionError
+  on the two general usage cases. The adapter said `<bundle.shaders>`
+  where the original diagnostic says `<bundle>`. Corrected the rendering
+  and selected the workspace's executable explicitly for each comparison.
+* An evidence check refused stale input sweep line 20 after the move to
+  ash_spare. The replacement sweep was running. Results are accepted only
+  with matching source lines. The sweeps sample up to 40 faults per
+  implementation file. They do not prove all possible mutations fail.
+
+## Scope of verification
+
+The check copies the Android package to the target directory and uses
+the original workspace's dependencies. It replaces functions in that
+copy only. Rust's crate-level forbid becomes deny in the copy to allow
+a scoped exemption for the generated FFI module. The unchanged test
+files and the original embedded test modules remain the oracle. The
+test-only pressure, input and save controls can deliberately bypass
+real operations to ensure a seeded bad implementation is detected.
+The overlay emits warnings for imports and helpers used only in the
+original bodies or test controls.
+
+Skipping one generated Android binding at a time in a separate probe
+must fail an assertion. These checks cover the ABI. They do not prove
+every original integration test enters every function. The full library
+vector comparison additionally exercises the Rust-facing API twice,
+once in the reference and once with the K overlay. Device and Java
+integration are outside the vector set. The test corpus is incompletely
+harvested. Test coverage rows for mixed runs use rung 1 conservatively.
+Neither Linux build supplies runnable dependent tests.
