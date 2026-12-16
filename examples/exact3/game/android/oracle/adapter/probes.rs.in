@@ -67,6 +67,9 @@ fn main() {
         serial: 3,
     };
     let mut buf = [0; 96];
+    assert_eq!(ga_leaf(b"g", 1, &seq, &mut buf).unwrap(), 6);
+    assert_eq!(ga_io_code(1, false, true).unwrap(), 3);
+    assert!(ga_reason(20, &seq, &seq, b"", b"", &mut [0; 256]).unwrap() > 0);
     assert!(ga_encode(&seq, &mut buf).unwrap());
     assert_eq!(ga_header(&buf).unwrap().serial, 3);
     assert_eq!(ga_number(b"1:3\n", true).unwrap().serial, 3);

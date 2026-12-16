@@ -202,6 +202,8 @@ def hosted():
 def readings():
     path=src/'readings.rs'
     code=path.read_text()
+    code=swap(code,'format!("{game}.ticks")','crate::save::leaf(game,25,Default::default())')
+    code=swap(code,'format!("{game}.readings")','crate::save::leaf(game,26,Default::default())')
     flag='any(feature = "readings", all(test, target_os = "linux"))'
     code=swap(code,'if named.len() > NAMED {', f'''let decision=crate::k::ga_readings(named.len() as u64,cfg!({flag})).unwrap();
         if decision==1 {{''')

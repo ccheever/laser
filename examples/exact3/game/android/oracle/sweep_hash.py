@@ -12,7 +12,9 @@ def signature(stem,pin):
     if stem!=group and Path('oracle/'+stem+'.lsrk').exists():
         files.append(Path('oracle/'+stem+'.lsrk'))
     if stem=='ring': files.append(Path('hosted.lsrk'))
+    if stem=='files': files.extend([Path('readings.lsrk'),Path('oracle/readings.lsrk'),Path('oracle/readings.bin')])
     if stem=='contacts': files.append(Path('oracle/contacts-invalid.lsrk'))
+    if stem=='outputs': files.extend([Path('host.lsrk'),Path('oracle/outputs-invalid.lsrk')])
     files.extend(sorted(f for f in Path('vendor').rglob('*') if f.is_file()))
     h=sha256(pin.encode())
     for f in files:

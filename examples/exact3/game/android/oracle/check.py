@@ -22,11 +22,12 @@ dependencies['pump']=['carrier']
 dependencies['carrier']=['pump']
 dependencies['ring']=['hosted-ring']
 dependencies['dispatch']=['pump','carrier']
+dependencies['files']=dependencies['readings']+['readings']
 dependencies['contacts']=dependencies['input']+['input']
 def parts(name):
     return dependencies.get(name,[])+['types',name]
-modules = dependencies['hosted']+dependencies['input']+dependencies['facts']+['types','pressure','facts','keys','audio','vulkan','save','pump','carrier','dispatch','contacts','ring','host','input','hosted','readings','bake']
-vectors = {'pressure':13,'keys':17,'facts':60,'audio':23,'vulkan':8,'save':73,'pump':30,'host':12,'input':36,'hosted':94,'readings':386,'bake':212,'dispatch':4,'contacts':12,'ring':21}
+modules = dependencies['hosted']+dependencies['input']+dependencies['facts']+['types','pressure','facts','keys','audio','vulkan','save','pump','carrier','dispatch','contacts','ring','files','host','input','hosted','readings','bake']
+vectors = {'pressure':13,'keys':17,'facts':60,'audio':23,'vulkan':8,'save':73,'pump':30,'host':12,'input':36,'hosted':94,'readings':386,'bake':212,'dispatch':4,'contacts':12,'ring':21,'files':256}
 
 def run(*args, cwd=work, refusal=False):
     cmd = [str(x) for x in args]
@@ -138,17 +139,17 @@ def test(src,refusal=False):
         assert j['passed'] and j['ok'], j
     return j['passed']
 
-def negative_contacts():
-    source=join(parts('contacts'))+join(['oracle/contacts-invalid'])
+def negative_contacts(name='contacts'):
+    source=join(parts(name))+join(['oracle/'+name+'-invalid'])
     (work/'test.lsrk').write_text(source)
     j=json.loads(run(laser,'test','test.lsrk','--json',refusal=True))
     assert j['entry_errors']==0 and len(j['entries'])==1 and j['entries'][0]['status']=='complete',j
     assert j['failed']==len(j['entries'][0]['tests']) and j['failed']>0,j
-    evidence['contacts_preconditions']=j['failed']
+    evidence[name+'_preconditions']=j['failed']
 
 print(work,flush=True)
 if mode=='replay':
-    if sys.argv[2]=='contacts': negative_contacts()
+    if sys.argv[2]=='contacts': negative_contacts(sys.argv[2])
     print(test(replay(parts(sys.argv[2]))))
     sys.exit()
 def vendor():
@@ -208,7 +209,7 @@ if mode in ['integrate','all']:
     integrated(work,evidence)
     if mode=='integrate': sys.exit()
     rust(mixed=True)
-mutants={'pressure':('api>=34','api>34'),'keys':('==code','!=code'),'facts':('w>8192','w>=8192'),'audio':('a.backoff*2','a.backoff*3'),'vulkan':('if failed: return 5','if failed: return 2'),'save':('left.serial>right.serial','left.serial>=right.serial'),'pump':('id<first.id','id<=first.id'),'host':('count==ga_outputs','count!=ga_outputs'),'input':('a.id>=32','a.id>32'),'hosted':('axis==3','axis==2'),'readings':('n>64','n>=64'),'bake':('i+1<total','i+1<=total'),'carrier':('if ended: return 1','if ended: return 2'),'dispatch':('if n<8','if n<0'),'contacts':('if first and ga_spare(s)<2','if first and ga_spare(s)<65'),'ring':('if hashes and','if hashes or')}
+mutants={'pressure':('api>=34','api>34'),'keys':('==code','!=code'),'facts':('w>8192','w>=8192'),'audio':('a.backoff*2','a.backoff*3'),'vulkan':('if failed: return 5','if failed: return 2'),'save':('left.serial>right.serial','left.serial>=right.serial'),'pump':('id<first.id','id<=first.id'),'host':('count==ga_outputs','count!=ga_outputs'),'input':('a.id>=32','a.id>32'),'hosted':('axis==3','axis==2'),'readings':('n>64','n>=64'),'bake':('i+1<total','i+1<=total'),'carrier':('if ended: return 1','if ended: return 2'),'dispatch':('if n<8','if n<0'),'contacts':('if first and ga_spare(s)<2','if first and ga_spare(s)<65'),'ring':('if hashes and','if hashes or'),'files':('if op==16:\n','if op==116:\n')}
 for name,(a,b) in mutants.items():
     source=replay(parts(name))
     assert source.count(a)==1
