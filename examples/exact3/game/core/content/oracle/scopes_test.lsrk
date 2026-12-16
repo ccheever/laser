@@ -6,9 +6,12 @@ pub fn test_gc_content_scope_bake() -> bool:
 	dir[4]=4
 	let rows=dir.as_slice()
 	let bytes=b"abcd"
-	if gc_content_validate_bake(description: 6, expected: 7, listed: true, rows:, bytes:).code!=752: return false
-	if gc_content_validate_bake(description: 6, expected: 7, listed: false, rows:, bytes:).code!=0: return false
-	if gc_content_validate_bake(description: 7, expected: 7, listed: true, rows:, bytes:).code!=0: return false
+	let stale=gc_content_validate_bake(description: 6, expected: 7, listed: true, rows:, bytes:)
+	if stale.code!=752 or stale.provider!=0 or stale.count!=0: return false
+	let absent=gc_content_validate_bake(description: 6, expected: 7, listed: false, rows:, bytes:)
+	if absent.code!=0 or absent.provider!=0 or absent.count!=0: return false
+	let unordered=gc_content_validate_bake(description: 7, expected: 7, listed: true, rows:, bytes:)
+	if unordered.code!=0 or unordered.provider!=1 or unordered.description!=7 or unordered.count!=2: return false
 	let first=rows.take(6)
 	let scope=gc_content_validate_bake(description: 7, expected: 7, listed: true, rows: first, bytes:)
 	if scope.code!=0 or scope.description!=7 or scope.count!=1: return false

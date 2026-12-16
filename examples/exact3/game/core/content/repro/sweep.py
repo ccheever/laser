@@ -1,4 +1,4 @@
-"""Recompute the inputs to the seed-37 sample before reusing its results."""
+"""Recompute the inputs to the seed-43 sample before reusing its results."""
 import csv
 import hashlib
 import os
@@ -25,9 +25,9 @@ def inputs():
 
 def verify(pin):
     digest = inputs()
-    with Path("oracle/sample-11-inputs.tsv").open() as f:
+    with Path("oracle/sample-12-inputs.tsv").open() as f:
         rows = list(csv.DictReader(f, delimiter="\t"))
-    assert sorted(row["file"] for row in rows) == ["look_error.lsrk", "native_owner.lsrk", "resource.lsrk", "style.lsrk", "tracking.lsrk"]
+    assert sorted(row["file"] for row in rows) == ["builder.lsrk", "catalog.lsrk", "decoding.lsrk", "restore.lsrk", "scopes.lsrk"]
     if any((row["compiler"], row["sha256"]) != (pin, digest) for row in rows):
         print("Changed compiler or inputs. No recorded mutation sample reused.", file=sys.stderr)
         return
@@ -37,9 +37,9 @@ def verify(pin):
     refused = equivalent = 0
     for row in rows:
         stem = Path(row["file"]).stem.replace("_", "-")
-        with Path(f"oracle/sample-11-{stem}.tsv").open() as f:
+        with Path(f"oracle/sample-12-{stem}.tsv").open() as f:
             faults = list(csv.DictReader(f, delimiter="\t"))
-        assert len(faults) == 8
+        assert len(faults) == 6
         for fault in faults:
             assert fault["file"] == row["file"]
             if fault["result"] == "refused":
@@ -48,7 +48,7 @@ def verify(pin):
                 key = (fault["file"], fault["line"], fault["was"], fault["became"])
                 assert fault["result"] == "SURVIVED" and key in reasons, fault
                 equivalent += 1
-    print("Verified recorded seed-37 mutation sample", refused, "refused,",
+    print("Verified recorded seed-43 mutation sample", refused, "refused,",
           equivalent, "documented equivalent on", pin, digest)
 
 

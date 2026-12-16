@@ -37,7 +37,7 @@ Path(sys.argv[2]).write_text(f'{sys.argv[1]}\t{pin}\t{h.hexdigest()}\n')
 PY
     fast=()
     case "$file" in
-        seeds.lsrk|command_value.lsrk|display.lsrk|resource.lsrk|style.lsrk|tracking.lsrk|look_error.lsrk|native_owner.lsrk)
+        restore.lsrk|builder.lsrk|catalog.lsrk|decoding.lsrk|scopes.lsrk|seeds.lsrk|command_value.lsrk|display.lsrk|resource.lsrk|style.lsrk|tracking.lsrk|look_error.lsrk|native_owner.lsrk)
             fast=(--fast "python3 oracle/fast.py $file") ;;
     esac
     kmutate "$file" --root . "${fast[@]+"${fast[@]}"}" --run "$driver" --seed "${SAMPLE_SEED:-1}" --max "${SAMPLE_SIZE:-6}" --jobs "${SAMPLE_JOBS:-2}" --out "$work/$file.tsv" || status=$?

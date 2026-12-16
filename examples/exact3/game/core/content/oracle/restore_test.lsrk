@@ -1,5 +1,10 @@
 pub fn test_gc_content_start_budget() -> bool:
 	facets fuel
+	var cells: Arena[GcPayloadCell]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	let item=gc_seal_empty(schema: 1, slot: 0, id: 23)
+	var obs: FixedArray[u64,3]=fixed_new()
+	if gc_content_observe_blob(edit cells:, edit bytes:, item:, edit sample: obs.as_mut_slice()): return false
 	var d: FixedArray[u64, 6]=fixed_new()
 	var p: FixedArray[u64, 6]=fixed_new()
 	var pairs: FixedArray[u64, 4]=fixed_new()
