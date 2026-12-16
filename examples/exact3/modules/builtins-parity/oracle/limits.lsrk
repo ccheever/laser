@@ -269,3 +269,40 @@ pub fn test_bi_grant_windows() -> bool:
   if bi_grant(scheme: b"a",grant: b"a",need: 0x100000001,have: 0x100000001)!=3: return false
   if bi_grant(scheme: b"a",grant: b"b",need: 1,have: 1)!=2: return false
   return bi_grant(scheme: b"a",grant: b"a",need: 1,have: 1)==0
+
+@export_abi
+pub fn test_bi_directory() -> bool:
+  facets no_gc, fuel
+  var data: FixedArray[u64,7]=fixed_new()
+  var words: FixedArray[u64,8]=fixed_new()
+  var temp: FixedArray[u64,4]=fixed_new()
+  let d=data.as_mut_slice()
+  let s=words.as_mut_slice()
+  let h=temp.as_mut_slice()
+  if bi_page_words()!=0x40000000 or bi_active(current: false,dir: d): return false
+  if not bi_active(current: true,dir: d) or bi_route(dir: d,token: 0)!=BI_BAD: return false
+  if bi_plan(state: s,requested: 8,limit: 8,edit dir: d,edit header: h)!=8: return false
+  if bi_plan(state: s.take(3),requested: 16,limit: 8,edit dir: d,edit header: h)!=0: return false
+  if bi_plan(state: s,requested: 16,limit: 8,edit dir: d.take_mut(0),edit header: h)!=0: return false
+  if bi_plan(state: s,requested: 16,limit: 8,edit dir: d,edit header: h.take_mut(3))!=0: return false
+  if bi_plan(state: s.take(4),requested: 16,limit: 8,edit dir: d.take_mut(1),edit header: h)!=0x100000003: return false
+  if bi_dir_size(0x7ffffffe)!=0xfffffffd or bi_dir_size(0x7fffffff)!=0xffffffff or bi_dir_size(0x80000000)!=0xffffffff: return false
+  s[0]=3
+  s[3]=2
+  for i in 0..<3:
+    s[2]=0x100000000+as_u64(i)
+    if bi_plan(state: s,requested: 16,limit: 8,edit dir: d,edit header: h)!=0x200000008: return false
+    if h[0]!=3 or h[1]!=0 or h[2]!=s[2] or h[3]!=0: return false
+    if bi_route(dir: d,token: s[2])!=i: return false
+  if not bi_active(current: false,dir: d) or d[0]!=3: return false
+  if bi_route(dir: d,token: 0xffffffff)!=0 or bi_route(dir: d,token: 0x100000003)!=BI_BAD: return false
+  if bi_plan(state: s,requested: 16,limit: 8,edit dir: d,edit header: h)!=0x10000000f: return false
+  if bi_retire(state: s,slot: 1,edit dir: d): return false
+  s[3]=0
+  if bi_retire(state: s,slot: 3,edit dir: d): return false
+  if not bi_retire(state: s,slot: 1,edit dir: d) or d[0]!=2: return false
+  if bi_route(dir: d,token: 0x100000000)!=0 or bi_route(dir: d,token: 0x100000002)!=1: return false
+  if not bi_retire(state: s,slot: 0,edit dir: d) or d[0]!=1: return false
+  if bi_route(dir: d,token: 0x100000002)!=0: return false
+  let _=bi_drop_pages(edit dir: d)
+  return not bi_active(current: false,dir: d)

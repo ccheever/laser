@@ -160,43 +160,88 @@ impl<'de> Deserialize<'de> for WakeLockBackend {
         d.deserialize_enum("WakeLockBackend", LABELS, Backend)
     }
 }
-pub struct WakeLockSession(Vec<u64>);
+// All allocations are opaque numeric loans. K owns the directory,
+// selects the slot to lend and orders publication and release.
+pub struct WakeLockSession {
+    current: Vec<u64>,
+    directory: Vec<u64>,
+    loans: Vec<Vec<u64>>,
+    page_words: u32,
+}
 impl WakeLockSession {
     pub fn new(backend: WakeLockBackend) -> Self {
         let mut words = vec![0; 4];
         assert_eq!(k::bi_wake(&mut words, 0, backend as u64).unwrap(), 1);
-        Self(words)
+        Self {
+            current: words,
+            directory: vec![0],
+            loans: Vec::new(),
+            page_words: k::bi_page_words().unwrap(),
+        }
     }
     fn query(&self, op: u32) -> u64 {
-        let mut header: [u64; 4] = self.0[..4].try_into().unwrap();
+        let mut header: [u64; 4] = self.current[..4].try_into().unwrap();
         k::bi_wake(&mut header, op, 0).unwrap()
     }
     pub fn backend(&self) -> WakeLockBackend {
         BACKENDS[self.query(1) as usize]
     }
     pub fn is_os_lock_active(&self) -> bool {
-        self.query(2) != 0
+        k::bi_active(self.query(2) != 0, &self.directory).unwrap()
     }
     pub fn acquire(&mut self) -> Option<u64> {
         let mut token = [0];
-        match k::bi_acquire(&mut self.0, &mut token).unwrap() {
+        match k::bi_acquire(&mut self.current, &mut token).unwrap() {
             0 => None,
             1 => Some(token[0]),
             2 => panic!("attempt to add with overflow"),
-            3 => panic!("wake storage exceeds K capacity"),
-            size => {
-                let mut next = vec![0; size as usize];
-                let value = k::bi_retry(&self.0, &mut next).unwrap();
-                self.0 = next;
-                Some(value)
-            }
+            3 => unreachable!("valid pages are at most 2^30 words"),
+            requested => loop {
+                let mut header = [0; 4];
+                let plan = k::bi_plan(
+                    &self.current,
+                    requested,
+                    self.page_words,
+                    &mut self.directory,
+                    &mut header,
+                )
+                .unwrap();
+                let size = plan as u32 as usize;
+                match plan >> 32 {
+                    0 => {
+                        let mut next = vec![0; size];
+                        let token = k::bi_retry(&self.current, &mut next).unwrap();
+                        self.current = next;
+                        break Some(token);
+                    }
+                    1 => self.directory.resize(size, 0),
+                    2 => {
+                        let mut next = vec![0; size];
+                        let token = k::bi_retry(&header, &mut next).unwrap();
+                        self.loans.push(std::mem::replace(&mut self.current, next));
+                        break Some(token);
+                    }
+                    _ => unreachable!(),
+                }
+            },
         }
     }
     pub fn release(&mut self, token: u64) -> bool {
-        k::bi_wake(&mut self.0, 4, token).unwrap() != 0
+        let slot = k::bi_route(&self.directory, token).unwrap();
+        if slot == u32::MAX {
+            return k::bi_wake(&mut self.current, 4, token).unwrap() != 0;
+        }
+        let loan = &mut self.loans[slot as usize];
+        let ok = k::bi_wake(loan, 4, token).unwrap() != 0;
+        if k::bi_retire(loan, slot, &mut self.directory).unwrap() {
+            self.loans.swap_remove(slot as usize);
+        }
+        ok
     }
     pub fn destroy(&mut self) {
-        k::bi_wake(&mut self.0, 5, 0).unwrap();
+        k::bi_wake(&mut self.current, 5, 0).unwrap();
+        k::bi_drop_pages(&mut self.directory).unwrap();
+        self.loans.clear();
     }
 }
 #[derive(Clone, Debug, PartialEq, Eq)]

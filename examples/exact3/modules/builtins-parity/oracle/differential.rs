@@ -23,6 +23,10 @@ fn main() {
     let grants = ["https".into(), "a9".into(), "z".into()].into();
     let mut a = r::WakeLockSession::new(r::WakeLockBackend::AppleIdleTimer);
     let mut b = k::WakeLockSession::new(k::WakeLockBackend::AppleIdleTimer);
+    // Exercise the production session at full page size and with the
+    // same allocator protocol forced to rotate at 2,048 words.
+    let mut paged = k::WakeLockSession::new(k::WakeLockBackend::AppleIdleTimer);
+    paged.page_words = 2048;
     let mut ids = vec![];
     let mut count = 0;
     for i in 0..1_000_000usize {
@@ -79,6 +83,7 @@ fn main() {
         if i < 50000 || (i >= 100000 && x & 3 < 2) {
             let t = a.acquire();
             assert_eq!(t, b.acquire(), "{i}");
+            assert_eq!(t, paged.acquire(), "{i} paged");
             ids.push(t.unwrap());
         } else {
             let t = if i < 100000 {
@@ -88,9 +93,16 @@ fn main() {
             } else {
                 x as u64
             };
-            assert_eq!(a.release(t), b.release(t), "{i} {t}");
+            let ok = a.release(t);
+            assert_eq!(ok, b.release(t), "{i} {t}");
+            assert_eq!(ok, paged.release(t), "{i} {t} paged");
         }
         assert_eq!(a.is_os_lock_active(), b.is_os_lock_active(), "{i}");
+        assert_eq!(
+            a.is_os_lock_active(),
+            paged.is_os_lock_active(),
+            "{i} paged"
+        );
         let label = [
             "apple-idle-timer",
             "android-keep-screen-on",

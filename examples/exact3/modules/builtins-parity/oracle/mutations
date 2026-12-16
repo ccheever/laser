@@ -28,3 +28,7 @@ return bi_wake(edit state: dst,op: 3,arg: 0)|return bi_wake(edit state: dst,op: 
 if last and i+1==s.len|if last and i+2==s.len
 if need!=have or not bi_equal|if need==have or not bi_equal
 if first and (bi_equal|if not first and (bi_equal
+if requested<=limit|if requested<limit
+if dir[1+2*mid]<token|if dir[1+2*mid]<=token
+if old==as_u64(n-1)|if old==as_u64(n)
+return current or dir[0]!=0|return current and dir[0]!=0

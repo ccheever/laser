@@ -37,7 +37,7 @@ fn codecs_and_callbacks() {
 #[should_panic(expected = "attempt to add with overflow")]
 fn exhausted_token() {
     let mut session = WakeLockSession::new(WakeLockBackend::WebScreenWakeLock);
-    session.0[2] = u64::MAX;
+    session.current[2] = u64::MAX;
     session.acquire();
 }
 
@@ -76,4 +76,28 @@ fn loan_boundaries() {
             Ok(())
         );
     }
+}
+
+#[test]
+fn page_ranges_and_reclamation() {
+    let mut s = WakeLockSession::new(WakeLockBackend::AppleIdleTimer);
+    s.page_words = 8;
+    s.current[2] = u32::MAX as u64 - 2;
+    let tokens: Vec<_> = (0..7).map(|_| s.acquire().unwrap()).collect();
+    assert_eq!(tokens[2], 1u64 << 32);
+    assert_eq!(s.loans.len(), 3);
+    for i in [3, 2, 6, 4, 1, 0, 5] {
+        assert!(s.is_os_lock_active());
+        assert!(s.release(tokens[i]));
+        assert!(!s.release(tokens[i]));
+    }
+    assert!(!s.is_os_lock_active());
+    assert!(s.loans.is_empty());
+    for _ in 0..10 {
+        s.acquire().unwrap();
+    }
+    s.destroy();
+    assert!(s.loans.is_empty());
+    assert!(!s.is_os_lock_active());
+    assert!(s.acquire().is_none());
 }

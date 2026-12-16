@@ -170,6 +170,8 @@ def differential():
     mod = dest/'audit_port'
     mod.mkdir()
     adapter = (oracle/'adapter/lib.rs').read_text().replace('mod k;', 'pub(super) mod k;')
+    # Only the comparison harness varies the loan size to force rollover.
+    adapter=adapter.replace("    page_words: u32,", "    pub(super) page_words: u32,")
     (mod/'mod.rs').write_text(adapter.replace('fn from_bytes(', 'pub(super) fn from_bytes('))
     shutil.copyfile(d/'port.rs',mod/'k.rs')
     src = oracle/'differential.rs'
@@ -185,6 +187,7 @@ def differential():
 # Only the test build changes a successful ABI return. The public
 # operation must observe the altered status, output bytes or state.
 changes = {
+    'bi_active': 'out_ret = !out_ret;',
     'bi_variant': 'out_ret = 1;',
     'bi_transfer': 'out_ret = 4;',
     'bi_expected': 'out_ret = 0;',

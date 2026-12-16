@@ -235,3 +235,4 @@ check!(
         png_bytes: None
     })
 );
+check!(active_pages, "bi_active", session().is_os_lock_active());
