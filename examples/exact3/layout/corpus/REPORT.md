@@ -89,7 +89,9 @@ All five Lean builds passed in 44.30 seconds. The clone remained clean.
 The coordinator controls when these commits reach the integration branch.
 At 21:39 Pacific I merged 31a620780c. No corpus or relevant provider
 files changed. The local fast-forward of the clean clone to 898822b7ca
-passed in 33.09 seconds with a byte-identical build report.
+passed in 33.09 seconds with a byte-identical build report. The 21:58
+fetch was current. The clean clone at a2216042d0 passed in 32.40
+seconds. The final full run produced the same source and Wasm bytes.
 
 The native and Wasm targets compiled the same 190 portable sources.
 Both approved 11,120 of 15,154 sites and retained 4,034 runtime checks.
@@ -131,12 +133,16 @@ The reproduction is in [research.md](research.md#source-list-completeness).
 
 ### Local integration results
 
-The full check run after the three groups landed completed all 15 group
-scripts. Thirteen passed. Captures and ledger exited 1. Both library
-targets built after those failures. The lead's paired Rust suites retained
-status 3 because of the pinned paragraph mismatch. The unmodified
-consumer and adapter each passed 161 tests and ignored 39. The release
-and debug outcomes are in the table below.
+The [190-source run](combined.json) finished at 21:59 Pacific on
+December 15. It exited 1 after all 15 group scripts ran. Thirteen passed.
+Captures and ledger exited 1. Both library targets built after those
+failures. The passing scripts plus frames, shared and provider tests
+account for 9,779 checks per K arm and 9,777 on Wasm. Those totals
+exclude both affected groups, including the separate ledger probe.
+The lead's paired Rust suites retained status 3 because of the pinned paragraph mismatch. The parity consumer
+passed 161 tests and ignored 39 on both paths. Both release corpus
+runs passed 304, failed one and ignored 130. Both debug inline runs
+passed 30, failed two and ignored 13.
 
 * **Captures** passed 441 checks on each arm and Wasm before its cache
   rejected changed drivers and four changed units. Those results cannot
@@ -151,7 +157,7 @@ and debug outcomes are in the table below.
   36 targeted changes and excluded stale historical samples.
 
 The local repository check passed 22 caps tests, issue validation and
-2,475 reference checks across 74,377 files. No reference was unchecked.
+2,475 reference checks across 74,411 files. No reference was unchecked.
 
 ### Earlier crate check
 

@@ -18,7 +18,7 @@ def report():
     summary = coverage(groups)
     assert summary['claimed'] == summary['scope'] and summary == joined['coverage']
     assert set(joined['groups']) == {row['group'] for row in groups}
-    assert joined['mode'] == ['full'] and not joined['failures']
+    assert joined['mode'] == ['full'] and not joined['failures'], joined['failures']
     assert joined['checks'] == {g: 0 for g in joined['groups'] if g != 'frames'}
     assert joined['shared']['shared_sha256'] == hashlib.sha256(Path('shared.lsrk').read_bytes()).hexdigest()
     records = joined['shared']

@@ -695,3 +695,18 @@ separately from the two-change samples in its original index.
   passed on all three K arms. The Wasm replay approved 3,991 of 5,356
   sites and passed all 504 tests. This isolated result does not clear
   the group's other failures.
+
+### Final paired gate on 31a620780c
+
+The next merge brought no new corpus files. At 21:58 Pacific a second
+fetch was current. The clean local fast-forward to a2216042d0 completed
+the fleet build in 32.40 seconds. Its build manifest, source and Wasm
+binary matched the earlier run. The full command finished at 21:59
+with status 1. The [aggregate](combined.json) names both failing scripts.
+The other 13 scripts passed. The counts from those scripts, frames,
+shared and the layout API borrower sum to 9,779 on each K arm and 9,777
+on Wasm. This subtotal excludes captures and ledger. The compiler
+hash matched the local executable on every included group report.
+The full command's joined K and Wasm were byte-identical to the clean
+build. The stock and adapter suite failures matched. No group evidence
+was overwritten in the checkout.
