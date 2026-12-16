@@ -52,8 +52,8 @@ cli/tests/fix_scenario.rs,230,test,replayed,2,fix/read.lsrk fix/records.lsrk fix
 cli/tests/fixtures.rs,238,test,untouched,0,,catalog
 cli/tests/hosts.rs,117,test,replayed,2,parse/parse.lsrk catalog/build.lsrk,All eight input lines hit K plus 23 engine rows from the K table builder. The last two session dispatch results still come from Rust.
 cli/tests/module.rs,140,test,untouched,0,,admission
-cli/tests/output.rs,56,test,replayed,2,process/s.lsrk process/t.lsrk process/r.lsrk process/e.lsrk process/a.lsrk process/m.lsrk process/ .lsrk process/e.lsrk process/n.lsrk process/v.lsrk process/e.lsrk process/l.lsrk process/o.lsrk process/p.lsrk process/e.lsrk process/ .lsrk process/r.lsrk process/e.lsrk process/n.lsrk process/d.lsrk process/e.lsrk process/r.lsrk,The three original stream tests reached K emit in the isolated CLI suite.
-cli/tests/panic.rs,48,test,replayed,2,process/p.lsrk process/a.lsrk process/n.lsrk process/i.lsrk process/c.lsrk,The two original tests used the K location and panic projections.
+cli/tests/output.rs,56,test,replayed,2,process/stream.lsrk process/envelope.lsrk process/render.lsrk,The three original stream tests reached K emit in the isolated CLI suite.
+cli/tests/panic.rs,48,test,replayed,2,process/panic.lsrk,The two original tests used the K location and panic projections.
 cli/tests/process.rs,913,test,untouched,0,,process
 cli/tests/render.rs,303,test,untouched,0,,process
 cli/tests/static_web.rs,226,test,untouched,0,,launch
