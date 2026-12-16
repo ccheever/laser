@@ -62,6 +62,7 @@ def adapted_session(work, dest, env, records):
     target = Path(env["CARGO_TARGET_DIR"])
     expected = Path("session/oracle/vectors.tsv").read_text()
     commands = []
+    manifests = []
 
     def run(rung, *cmd, cwd=build, wrapper=None):
         config = env.copy()
@@ -70,6 +71,8 @@ def adapted_session(work, dest, env, records):
             config["CP_BOOT_TRACE"] = "1"
         if wrapper:
             config.update(CP_INNER_WRAPPER=env["RUSTC_WORKSPACE_WRAPPER"], RUSTC_WORKSPACE_WRAPPER=str(wrapper))
+        if cmd[0] == "rustc" and "live_probe" in cmd:
+            config["OUT_DIR"] = env["LIVE_ABI"]
         if cmd[0] == "rustc":
             cmd = (*cmd, "-Ldependency=" + str(Path(env["REGIONS_RLIB"]).parent))
         proc = subprocess.run(cmd, cwd=cwd, env=config, stdout=subprocess.PIPE,
@@ -91,11 +94,15 @@ def adapted_session(work, dest, env, records):
         if proc.returncode:
             print(proc.stderr[-1500:], flush=True)
             raise RuntimeError("adapted session harvest failed")
+        if cmd[0] == "cargo" and not wrapper:
+            manifests.append(proc.stdout)
         return proc.stdout
 
     item = dict(command="adapted_session", steps=commands, exit=1)
     records.append(item)
     actual = harvest(run, dest, build)
+    from live_probe import compare
+    item["live_key_observations"] = compare(run, build, Path(os.environ["RUST_TREE"]), dest, env, manifests[0])
     (build / "actual.tsv").write_text(actual)
     from faults import check_boot, check_runs, check_style_calls, check_write_calls
     check_style_calls((work / "adapted-styles.log").read_text(), item)

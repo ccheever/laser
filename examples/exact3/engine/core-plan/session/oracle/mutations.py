@@ -956,3 +956,12 @@ EDITS.update({
     'query_aggregate': ('else if kind==4: cursor[0]=7','else if kind!=4: cursor[0]=7'),
     'query_trap': ('if reply==0: cursor[0]=9','if reply==0: cursor[0]=10'),
 })
+
+EDITS.update({
+    'bank_compact': ('if total<=65536: return 1', 'if total<65536: return 1'),
+    'bank_limit': ('if last>=0xfffffffe:', 'if last>0xfffffffe:'),
+    'bank_last': ('if left>=65536: return 65536', 'if left>=65536: return 65535'),
+    'bank_separator': ('key[as_u32(meta[2]-base)]!=47', 'key[as_u32(meta[2]-base)]==47'),
+    'bank_copy': ('key[j]=names.at(j)', 'key[j]=names.at(0)'),
+    'bank_head': ('meta[3]=span', 'meta[3]=0'),
+})

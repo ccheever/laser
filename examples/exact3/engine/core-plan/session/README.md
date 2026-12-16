@@ -1214,3 +1214,13 @@ through a u32 SlotsId, with the original pc carried into a refusal.
 The aggregate loan follows the slot read so a projected value keeps
 its subscription. The adapter lends typed values and question maps.
 Oracle op 158 checks both the answer and ordered provider calls.
+
+## Long live keys
+
+For a compact key the owner sends and lends one complete buffer.
+For a key larger than 65,536 bytes the session requests a bank of
+CpLiveStore owners. K checks the separator on the containing page
+and validates the total, index and width of later loans. Only the
+head holds the compact presentation table. A clone shares the
+sealed bank. Speculative failure drops the whole candidate. See
+EXPORTS.md for ops 5 through 7.

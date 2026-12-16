@@ -808,3 +808,26 @@ precede graph read 5 or slot read 6. Only a successful Value slot
 can request aggregate 7. Result 8 means malformed, 9 propagates the
 slot trap, 10 returns the value, 11 and 12 return false and true,
 and 13 returns the aggregate. Zero rejects an invalid reply.
+
+## Paged live context keys
+
+In the combined session call `cp_session_live_count(total)` with
+the locale and zone byte lengths plus one delimiter. A count of
+one keeps the compact API. Zero refuses an index beyond the
+generated u32 owner bank. Otherwise create a single CpLiveStore
+bank of that size. The head has index zero. For each index
+from one up to but excluding count, `cp_session_live_width`
+gives the exact loan length. No page exceeds 65,536 bytes.
+
+- Op 5 seals one page. Pass total, page index, locale length
+  and zero in meta and no word or presentation byte loans.
+  A partial allocation leaves that owner empty.
+- Op 7 seals the head with an empty key, the ordinary epoch and
+  offset, zero and total. Publish the bank only after every
+  owner accepts its message. Drop the whole bank on refusal.
+- Op 1 returns the stream length in word 3, zero for compact
+  images. Op 2 keeps its usual compact loan format. Op 6 lends
+  the page at the original total and index into a buffer of the
+  exact width. A page may end inside a UTF-8 scalar.
+
+The standalone clock tests can continue to use ops 0 through 4.

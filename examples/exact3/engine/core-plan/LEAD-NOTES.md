@@ -1125,3 +1125,12 @@ references to sibling groups. Keep each claim with its assigned writer.
   immediately after installing the snapshot. Standalone clocks keeps
   its own comparison and effect APIs. The session also supplies typed
   timer diagnostics and the borrowed Turn and Names call protocol.
+
+## Live key storage for clocks
+
+The full session now uses the paged CpLiveStore interface in
+EXPORTS.md and session/oracle/adapter/live_pages.rs. One generated
+bank replaces the Vec of independent Snapshot handles. The
+standalone clocks install_pages path can still use the compact
+interface. The two paths share cp_clocks_context_chunk and
+cp_clocks_stage_stream. Keep both inputs aligned at 65,536 bytes.

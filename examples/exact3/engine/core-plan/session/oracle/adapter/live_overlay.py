@@ -73,3 +73,25 @@ def install_snapshot(root, replace, *, session_abi=False):
             assert_eq!(k::cp_present_reply(op, call[1] as u32, bits(id), answer, &mut call).unwrap(), answer);
         };
 """)
+
+
+def install_session_pages(root, replace):
+    bridge = root / "src/live_bridge.rs"
+    body = bridge.read_text()
+    for old, new in [
+        ("struct SnapshotLoan {", "struct SnapshotLoan {\n    span: u64,"),
+        ("let mut rows = vec![0; meta[0]", "let span = meta[3];\n        let mut rows = vec![0; meta[0]"),
+        ("SnapshotLoan { meta,", "SnapshotLoan { span, meta,"),
+    ]:
+        assert body.count(old) == 1
+        body = body.replace(old, new)
+    bridge.write_text(body + "\n" + Path(__file__).with_name("live_pages.rs").read_text())
+    source = root / "src/live_time.rs"
+    replace(source, "        if streamed(&ctx.locale, &ctx.time_zone)",
+            "            dispatch(k::cp_clocks_stage_stream(", """        if streamed(&ctx.locale, &ctx.time_zone) || old.span != 0 {
+            let mut state = [0; 2];
+            let mut tail = [0; 704];
+            self.snapshot.compare(&old, ctx, &mut state, &mut tail)?;
+""")
+    replace(source, "snapshot: Snapshot::new(meta,", "&mut key,",
+            "snapshot: Snapshot::stage(ctx, meta, ")

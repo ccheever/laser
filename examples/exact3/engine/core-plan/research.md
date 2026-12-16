@@ -2033,3 +2033,21 @@ effect driver and boot diagnostic. In the complete session the
 shared clock cursor and nested evaluator diagnostics take those
 roles. The combined overlay now installs the clocks group's long
 key loan provider as well.
+
+## Clock key pages
+
+The previous integration kept a vector of handles to independent
+live images for a long locale/zone pair. The combined owner now
+requests one bank. K computes the count, seals each page at its
+ordinal and stores the previous key length alongside the compact
+clock table. The bank is shared by clones. Scratch buffers for
+one pair of pages remain in the Rust ABI driver. The compiler's
+u32 owner index permits at most 4,294,967,294 continuation pages.
+A larger request is refused before allocation.
+
+The integration probe runs the same clock cases against the
+stock live_time module and the generated module with both K
+libraries linked. Only the probe adds cases. The new locale puts
+the first byte of é or ê at the end of one page. A changed
+second byte, an unchanged pair, a slash suffix and a return to
+compact storage exercise retained names across settlement.

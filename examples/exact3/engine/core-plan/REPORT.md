@@ -11,7 +11,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead keeps session
-with 4,063 production K lines. The index handoff preserves 1,770
+with 4,121 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
 group is ready. Shared modules contain 2,574 production lines.
 Eighteen collaborator directories have landed through aa4e82d684. The
@@ -1823,3 +1823,17 @@ Both dependent runs passed 25 with six ignored. The integration
 driver returned `RuntimeError: 2 integration runs failed or diverged. See rung 3.`
 The driver reused the two unchanged stock logs. The next comparison
 includes the wide hook sites and data callbacks. No rung 3 credit.
+
+## Clock key storage
+
+All six seeded data query mutations were refused in the merged
+session. The new clock page tests passed 3/3 in native three-arm
+parity and 3/3 in wasm32 with 126/164 LEAN sites. The standalone
+CpLiveStore library built. The combined overlay probe and full
+replay are pending.
+
+The isolated clock comparison passed 3/3 tests in both builds,
+matching 29/29 observations including two-page UTF-8 and changes
+after replacing the public context. The combined Rust metadata
+check passed with 12 warnings. The new integration harness
+repeats the comparison using Cargo's dependency manifest.

@@ -358,8 +358,8 @@ impl Session {
     install_region_loans(state, directory, replace)
     from .live_overlay import install_snapshot
     install_snapshot(root, replace, session_abi=True)
-    from clocks.oracle.pages import install_pages
-    install_pages(root)
+    from .live_overlay import install_session_pages
+    install_session_pages(root, replace)
     from .write_overlay import install_writers
     install_writers(state, directory, replace)
     from .state_overlay import install_state
