@@ -13,6 +13,15 @@ import native_report
 
 
 def focused(unit):
+    if unit=="chain.lsrk":
+        import chain_tests
+        from projections import selected
+        return replay(list(chain_tests.cases()),[
+            selected(Path("../catalogue_inputs/loader.lsrk").read_text(),"at_ci_part"),
+            selected(Path("dependency_path.lsrk").read_text(),"AtAuditAtom at_audit_last at_audit_path_emit"),
+            selected(Path("audit_location.lsrk").read_text(),"at_audit_join_path"),
+            Path("normalized_path.lsrk").read_text(),
+            Path(unit).read_text()])
     if unit in ("remote.lsrk","store.lsrk","prune.lsrk","arguments.lsrk"):
         from check import cases
         from projections import selected

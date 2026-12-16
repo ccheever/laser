@@ -631,3 +631,7 @@ An archive lock protects the export only. A second lock must stay alive until th
 ### Loaded configurations
 
 A prefix match incorrectly accepts a loaded directory when only a descendant was present. It also freezes a nested configuration under an external home when the file's immediate parent differs. Two mutation survivors exposed missing tests for these cases. A private check now covers both. Parent canonicalization can succeed on a symlink alias even though the final component is no longer present. Resolving the entire path would lose this distinction. The current packed array scans the present inputs for each loaded path.
+
+### Ordered symlink resolution
+
+Normalizing a whole path before watching it can bypass a directory that Rust had already visited. Replaying each prefix retains that observation and permits a parent component after a symlink to apply to its target. The request loop reuses the audit normalizer on bounded prefixes. This can take quadratic time in the number of components. The initial vector emitter offered only the final normalized length. Paths containing repeated separators or cancelled components exposed that error. The normalizer needs scratch space equal to its input, and a separate check verifies its negative size reply.

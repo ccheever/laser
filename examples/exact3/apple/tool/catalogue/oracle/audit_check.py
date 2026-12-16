@@ -29,7 +29,8 @@ def run():
                         ("commands","compile force fresh"),
                         ("wrapper","wrapper launcher resident configuration fresh"),
                         ("reads","cfg_read configured unchanged"),
-                        ("complete_module","plan read audit normalize visit fresh configuration compile force wrapper launcher resident cfg_read configured unchanged"), ("tier","permission stamp private products hourly routing")]:
+                        ("chain","chain"),
+                        ("complete_module","plan read audit normalize visit fresh configuration compile force wrapper launcher resident cfg_read configured unchanged chain"), ("tier","permission stamp private products hourly routing")]:
         os.environ["AT_WORK"]=str(work)
         input_overlay.check(folder,kinds.split(),adapters,info,probes=label!="complete_module")
         records[label]=json.loads((folder/"provider-check.json").read_bytes())

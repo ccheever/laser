@@ -55,7 +55,7 @@ Run ./check.sh for the Rust reference, linked comparison and mutations.
 The original functions are compiled by path on macOS. This exercises
 the non-Unix implementation without changing the target of the crate.
 
-The catalogue harness has 1,251 Rust reference and probe lines, 1,474 Rust adapter lines and 4,041 Python, JavaScript and shell lines. Counts exclude vectors and generated bindings.
+The catalogue harness has 1,300 Rust reference and probe lines, 1,536 Rust adapter lines and 4,195 Python, JavaScript and shell lines. Counts exclude vectors and generated bindings.
 
 ## Cargo arguments
 
@@ -250,3 +250,9 @@ Run the wrapper and complete_module sections of the root audit to check the resi
 The reader classifies Cargo configuration files, distinguishes an external Cargo home from a watched workspace ancestor, and requests either chain tracking or retention of the exact bytes. The directory check runs before the file snapshot. The first error or change ends verification. To compare loaded files, K asks for canonicalization of the parent alone. It retains the original path on failure. The adapter lends present paths as a packed byte array and word offsets. K compares Unix components and stops on the first missing path. The diagnostic uses the original spelling.
 
 The reads and complete_module sections of the root audit exercise the original directory swap, temporary configuration and refused resident build cases. The packed table must fit u32 byte offsets.
+
+## Resolving a watched configuration
+
+at_chain_step owns the component cursor and symlink budget. It requests metadata for every significant prefix even if a later parent component removes it. at_chain_path reuses the audit normalizer only up to that prefix. A symlink restarts traversal at the root after K joins its target to the unvisited suffix. Directory and file watches remain distinct. Following a forty-first link returns InvalidInput before requesting its target. The OS adapter carries Unix bytes and propagates any failed operation.
+
+The chain section of the root audit runs the original directory swap test. The separate reference replaces the current-directory query and filesystem observations. It exercises relative, rooted and non-UTF-8 targets, repeated separators, parents, cycles and multiple successive links.
