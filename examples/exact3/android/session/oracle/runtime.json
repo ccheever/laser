@@ -6,5 +6,5 @@
   "src/jni/delivery_entries.rs": ["and_signed"],
   "src/ranges.rs": ["and_range"],
   "src/runtime_vector.rs": ["and_target_slots", "and_targets", "vector_decode_runtime", "and_draw", "and_finite", "and_mid", "and_nearer", "and_step"],
-  "src/session.rs": ["and_start", "and_gate", "and_viewport", "and_wake", "and_receive", "and_present", "and_posted", "and_ticket", "and_revision", "and_settle", "and_control", "and_notice", "and_input", "and_shown", "ew_step"]
+  "src/session.rs": ["and_start", "and_gate", "and_viewport", "and_wake", "and_receive", "and_present", "and_posted", "and_ticket", "and_revision", "and_settle", "and_control_head", "and_notice_head", "and_part", "and_text_part", "and_sequences", "and_input", "and_shown", "ew_step"]
 }

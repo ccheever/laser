@@ -30,16 +30,16 @@ impl HwuiVectorScene {
     }
     pub fn scrub_target(&self,pointer:f32)->Option<&HwuiHitTarget>{
         let rows=&self.hit_targets;
-        let n=u32::try_from(rows.len()).ok()?;
+        let n=rows.len() as u64;
         if n==0 || !ffi::and_finite(pointer).unwrap() {return None}
-        let (mut lo,mut hi)=(0,n);
-        while lo!=hi {
-            let probe=ffi::and_mid(lo,hi).unwrap();
-            let bounds=ffi::and_step(lo,hi,rows[probe as usize].x,pointer).unwrap();
-            (lo,hi)=(bounds as u32,(bounds>>32) as u32);
+        let mut bounds=[0,n];
+        while bounds[0]!=bounds[1] {
+            let probe=usize::try_from(ffi::and_mid(bounds[0],bounds[1]).unwrap()).unwrap();
+            assert!(ffi::and_step(&mut bounds,rows[probe].x,pointer).unwrap());
         }
-        let x=|i:u32| rows.get(i as usize).map_or(0.,|t| t.x);
+        let lo=bounds[0];
+        let x=|i:u64| usize::try_from(i).ok().and_then(|p| rows.get(p)).map_or(0.,|t| t.x);
         let index=ffi::and_nearer(lo,n,x(lo.wrapping_sub(1)),x(lo),pointer).unwrap();
-        rows.get(index as usize)
+        rows.get(usize::try_from(index).ok()?)
     }
 }

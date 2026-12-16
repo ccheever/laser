@@ -79,7 +79,7 @@ def suite(package,stock):
         (results/(package+'.tsv')).write_text('case\treturned entries\n'+''.join(
             case+'\t'+','.join(sorted(hits[case]))+'\n' for case in sorted(cases) if hits[case]))
     if flags:
-        required={'retain','copy','and_input','and_range','and_step','and_targets','and_draw','and_gate','and_start','and_slop','and_digest','and_control','and_handle','and_sample','ew_step','and_seed','queue_enqueue','queue_read','queue_remove','queue_strings','packet_append','packet_receive','and_wake','and_shutdown','and_run','and_worker','del_session','del_slot','del_release_json'}
+        required={'retain','copy','and_input','and_range','and_step','and_targets','and_draw','and_gate','and_start','and_slop','and_digest','and_control_head','and_handle','and_sample','ew_step','and_seed','queue_enqueue','queue_read','queue_remove','queue_strings','packet_append','packet_receive','and_wake','and_shutdown','and_run','and_worker','del_session','del_slot','del_release_json'}
         assert 'plan_adapter_decode' in hits['malformed_plan_creation_is_refused']
         assert required<=entries,required-entries
         claims=json.loads(Path('oracle/runtime.json').read_text())
@@ -94,6 +94,8 @@ def suite(package,stock):
         assert 'vector_decode_runtime' in hits['seeded_runtime_vector_refuses_overflow_and_dash_bomb_on_android']
         assert 'and_range' in hits['session::tests::every_generated_side_table_exposes_its_native_byte_length']
         assert 'and_input' in hits['input_door_checks_kind_and_exact_length_before_posting']
+        control='jni::tests::packed_control_record_carries_optional_ticket_and_ordered_notices'
+        assert {'and_control_head','and_notice_head','and_part','and_text_part','and_sequences'}<=hits[control]
         assert set(claims['src/gestures.rs'])<=hits['gestures::tests::seeded_android_hybrid_slop_scroll_and_haptics']
         assert all(hits[c] for c in cases),[c for c in cases if not hits[c]]
     else:

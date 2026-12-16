@@ -32,8 +32,10 @@ def generated(run,work,crate):
     projection=('mod projected {\nuse exact_android_session::runtime_vector::{HwuiDrawOp,HwuiHitTarget};\n'
                 +runtime[runtime.index('pub struct HwuiVectorScene'):runtime.index('fn resolve_paint')]
                 +Path('oracle/adapter/tape.rs').read_text()+Path('oracle/adapter/runtime.rs').read_text()+'}\n')
+    projection+=('trait Projected { fn projected_record(&self)->Vec<u8>; }\nimpl Projected for Drain {\n'
+                 +Path('oracle/adapter/control.rs').read_text().replace('pub fn control_record','fn projected_record'))
     src.write_text(projection+''.join(Path('oracle/'+name+'.rs').read_text()
-                                      for name in ('generate','extents','scenes')))
+                                      for name in ('generate','extents','scenes','stream')))
     errors=Path('oracle/adapter/tape.rs').read_text().split('const ERRORS:')[1]
     (examples/'errors.inc').write_text('const ERRORS:'+errors)
     data=next(line.split('\t')[1] for line in Path('oracle/vectors.tsv').read_text().splitlines() if line.startswith('wire\t') and line.endswith('\t0'))
@@ -47,10 +49,12 @@ def generated(run,work,crate):
         run('rustc','--edition=2021','-C','opt-level=3','-C','panic=abort','--extern','libm='+libm,
             '-L',work,'-lstatic=android_session','oracle/floats.rs','-o',work/'floats')
         floats=json.loads(run(work/'floats'))
-        counts,wires,guards=json.loads(run(exe,cwd=work/'workspace'))
+        counts,wires,guards,control=json.loads(run(exe,cwd=work/'workspace'))
         assert sum(wires)==counts[1] and min(guards)>0
         assert min(counts)>=1000000
         results=dict(zip(['targets','vector','digest','input','extents'],counts))
+        assert control>0
+        results['streamed_controls']=control
         results['wire_outcomes']=wires
         results['wire_boundaries']=guards
         for name,(n,d,ulp) in zip(['ceilf','hypotf'],floats):

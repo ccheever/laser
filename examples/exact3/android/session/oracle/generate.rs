@@ -69,5 +69,5 @@ fn main(){
         if code==0 {assert_eq!(got as u32,u32::from_le_bytes(msg[1..].try_into().unwrap()))}
         totals[3]+=1;
     }
-    println!("[{totals:?},{wires:?},{guards:?}]");
+    println!("[{totals:?},{wires:?},{guards:?},{}]",stream_controls());
 }
