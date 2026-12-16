@@ -509,9 +509,17 @@ and repeated decode before optimizing. Reuse a workspace only when
 the plan generation and output loans are disjoint. The integrated
 publication cost is still unknown.
 
-At aa4e82d684 the [joined run](combined.json) found nine incompatible
+At 9103dc16d5 the [joined run](combined.json) found nine incompatible
 route declarations and two definitions of web_split_stack. Restricting
 the build to the 14 groups needed by the consumer probes and shared
-gave 20,847 approvals and 9,782 residual checks on each target.
+gave 20,916 approvals and 9,831 residual checks on each target.
 That Wasm ran all 6,728 bindings cases, the scope and window probes
 and 189 embed calls. The full join remains blocked.
+
+The [full comparison](evidence.json) finished with matching failure
+sets and an incomplete rung 3. Both publication controls passed 100
+times. There were 46 web and six routes failures. Restoring the
+original Rust reproduced all names, panic locations and all 11 printed
+assertion comparisons. The harness now distinguishes a matched baseline
+from passing suites. The [second audit response](AUDIT-RESPONSE.md)
+explains the remaining Linux verification gap.

@@ -90,7 +90,7 @@ assembling its source in the harness.
 
 ## Remaining source dependencies
 
-Each row identifies a single missing operation at aa4e82d684. These
+Each row identifies a single missing operation at 9103dc16d5. These
 consumer signatures specify what the provider must expose. The
 compiler can express the calls once an implementation exists.
 `python3 -B repro/check.py` first searches production provider files
@@ -129,7 +129,7 @@ passed in the baseline. The historical comparison remains ignored.
 
 ## Assembly across groups
 
-At aa4e82d684 the [full join](combined.json) stopped on ten conflicting
+At 9103dc16d5 the [full join](combined.json) stopped on ten conflicting
 declarations. The unchanged core-eval route codec and location modules
 differ from routing/vendor/route/routing_route.lsrk at rtQuoted,
 rtParse, rtComponent, rtSegment, rtSearch, rtFragment, rtCanonical,
@@ -138,7 +138,7 @@ names from regions/vendor/route/region_route.lsrk. The tenth conflict
 is web_split_stack in history/route_split_cold.lsrk and split/selector.lsrk.
 Reproduce with `./check.sh combined`. The 14-group dependency build
 including active, expressions, shapes and windows plus shared passed
-with 20,847 approved and 9,782 retained per target.
+with 20,916 approved and 9,831 retained per target.
 
 ## Cross-target verification
 

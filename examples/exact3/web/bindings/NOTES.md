@@ -2,7 +2,7 @@
 
 ## For the lead
 
-The local integration branch at aa4e82d684 contains derives, windows,
+The local integration branch at 9103dc16d5 contains derives, windows,
 expressions and shapes. Preserve WebPlan, WebScope and WebTimers as
 published. The bindings probes lend raw tables for the lifetime of one
 call. A missing table is distinct from an empty table.
@@ -82,7 +82,7 @@ for the exact overlay generation and source points.
 Please align the route codec and location declarations in routing
 and regions with core-eval/vendor/route, and give history and split
 different private names for web_split_stack. The [full join](combined.json)
-at aa4e82d684 reports ten conflicts. Removing just routing exposes
+at 9103dc16d5 reports ten conflicts. Removing just routing exposes
 the same route declarations in regions. Removing both still leaves
 web_split_stack. The binding imports match core-eval byte for byte.
 

@@ -47,7 +47,7 @@
   "peer_groups": [
     "shared"
   ],
-  "identical_vendor_declarations": 497,
+  "identical_vendor_declarations": 508,
   "conflicts": [
     "bindings/vendor/engine/core-eval/vendor/route/codec.lsrk: rtQuoted differs from routing/vendor/route/routing_route.lsrk",
     "bindings/vendor/engine/core-eval/vendor/route/codec.lsrk: rtParse differs from routing/vendor/route/routing_route.lsrk",
@@ -316,6 +316,7 @@
       "windows/view.lsrk",
       "windows/cards.lsrk",
       "windows/lazy_view.lsrk",
+      "windows/drag_view.lsrk",
       "bindings/emit.lsrk",
       "bindings/hooks.lsrk",
       "bindings/queries.lsrk",
@@ -414,15 +415,15 @@
       "file_map.lsrk": "29a402122278bd9cd84927ffc6b79b9aa07034ff8c88b1f209328b782b9a518b",
       "types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
       "web_events_location.lsrk": "bed130baf68887c3b77fc16928458f98ec85198e9edbb34bfc95b9c80be1beac",
-      "webjoined.lsrk": "eccc84dd6255ddf3dc2c8496dc70847b18e7cb4cb4283136405ba21fab6f7f2d"
+      "webjoined.lsrk": "f581690c73955a4608a86cbe89c25e76584f4fe80c01f376fc72e07d2f4c5e07"
     },
     "native64": {
-      "approved": 20847,
-      "residual": 9782
+      "approved": 20916,
+      "residual": 9831
     },
     "wasm32": {
-      "approved": 20847,
-      "residual": 9782
+      "approved": 20916,
+      "residual": 9831
     },
     "public_functions": {
       "embed": 10,
@@ -433,16 +434,16 @@
       "expressions": 43,
       "derives": 40,
       "events": 120,
-      "controls": 52,
+      "controls": 56,
       "hooks": 31,
-      "windows": 92,
+      "windows": 94,
       "bindings": 42,
       "shapes": 2,
-      "active": 66
+      "active": 68
     },
     "embed": {
       "calls": 189,
-      "bytes": 2088800
+      "bytes": 2100595
     },
     "scope": {
       "derives": 4,
