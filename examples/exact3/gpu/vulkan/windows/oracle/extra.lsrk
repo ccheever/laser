@@ -914,3 +914,63 @@ pub fn test_gv_windows_pictures_limits() -> bool:
 		if gv_windows_pictures(edit q: q.as_mut_slice())!=4: return false
 		q[71+j]=4294967295
 	return gv_windows_pictures(edit q: q.as_mut_slice())==0 and q[33]==1
+pub fn test_gv_windows_owners_keys() -> bool:
+	facets fuel
+	var empty: FixedArray[u64,37]=fixed_new()
+	if gv_windows_owners(edit q: empty.as_mut_slice())!=2: return false
+	var cut: FixedArray[u64,38]=fixed_new()
+	if gv_windows_owners(edit q: cut.as_mut_slice())!=3: return false
+	var q: FixedArray[u64,51]=fixed_new()
+	let none: u64=4294967295
+	q[42]=none
+	q[43]=none
+	q[32]=4
+	if gv_windows_owners(edit q: q.as_mut_slice())!=0: return false
+	for j in 31..<51:
+		if j==36 or j==38 or j==49:
+			q[j]=18446744073709551615
+			continue
+		let saved=q[j]
+		q[j]=4294967296
+		if gv_windows_owners(edit q: q.as_mut_slice())!=4: return false
+		q[j]=saved
+	q[43]=1
+	if gv_windows_owners(edit q: q.as_mut_slice())!=2: return false
+	q[32]=3
+	if gv_windows_owners(edit q: q.as_mut_slice())!=4: return false
+	q[33]=1
+	if gv_windows_owners(edit q: q.as_mut_slice())!=0: return false
+	q[32]=2
+	q[45]=2
+	if gv_windows_owners(edit q: q.as_mut_slice())!=2: return false
+	q[45]=3
+	if gv_windows_owners(edit q: q.as_mut_slice())!=4: return false
+	q[45]=1
+	q[50]=2
+	if gv_windows_owners(edit q: q.as_mut_slice())!=4: return false
+	q[50]=1
+	q[42]=5
+	q[46]=1
+	q[47]=3
+	if gv_windows_owners(edit q: q.as_mut_slice())!=4: return false
+	q[47]=2
+	q[48]=1
+	if gv_windows_owners(edit q: q.as_mut_slice())!=4: return false
+	q[48]=0
+	q[43]=2
+	return gv_windows_owners(edit q: q.as_mut_slice())==2
+pub fn test_gv_windows_owners_aliases() -> bool:
+	facets fuel
+	var q: FixedArray[u64,65]=fixed_new()
+	q[43]=4294967295
+	q[57]=4294967295
+	q[32]=4
+	q[56]=1
+	if gv_windows_owners(edit q: q.as_mut_slice())!=4: return false
+	q[51]=8
+	q[56]=0
+	if gv_windows_owners(edit q: q.as_mut_slice())!=4: return false
+	q[56]=1
+	q[32]=2
+	q[33]=1
+	return gv_windows_owners(edit q: q.as_mut_slice())==4

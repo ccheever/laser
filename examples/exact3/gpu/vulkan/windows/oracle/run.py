@@ -39,8 +39,8 @@ for name in ['shared', 'shared/view_lease','shared/swapchain','shared/format_pro
     path = Path('..', name + '.lsrk')
     imports[path.name] = path.read_bytes()
     (scratch / path.name).write_bytes(path.read_bytes())
-imports['surface_entry.lsrk']=Path('../shared/surface.lsrk').read_bytes()
-(scratch/'surface_entry.lsrk').write_bytes(imports['surface_entry.lsrk'])
+imports['surface.lsrk']=Path('../shared/surface.lsrk').read_bytes()
+(scratch/'surface.lsrk').write_bytes(imports['surface.lsrk'])
 
 def join():
     lines = b'\n'.join(files.values()).splitlines(True)
@@ -105,7 +105,7 @@ g.commands = []
 for name in ['stage.py','config.in','lifetime.in','timing.in']:
     shutil.copyfile('oracle/'+name, oracle/name)
 (oracle/'guards.lsrk').write_bytes(Path('oracle/guards.lsrk').read_bytes()+Path('oracle/extra.lsrk').read_bytes())
-sources = ['config','wsi','extra','chain','sync','drawer','draw','xlib','fixtures','parts']
+sources = ['config','wsi','extra','chain','sync','drawer','draw','xlib','fixtures','parts','owners']
 adapter,controls=challenges.instrument((root/'oracle/adapter/rotation.in').read_text())
 adapter=adapter.replace('// FIXTURE CONSTANTS',(root/'oracle/challenges.in').read_text())
 (oracle/'config.in').write_bytes(b''.join(Path('oracle',name+'.in').read_bytes() for name in sources).replace(b'// HISTORY',Path('oracle/history.in').read_bytes())+adapter.encode())
