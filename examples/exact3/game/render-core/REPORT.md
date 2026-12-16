@@ -826,3 +826,11 @@ checker verified 2,372 references in 337 LLP documents across
 The expanded device group passed 42 tests per arm and rejected all
 80 directed faults. The archived benchmark, profile and combined
 run share source 10244761ed66 and archive 009086f96723.
+
+The first strict baked-shader run for the buffer changes failed
+with `error: unused import: crate::rc_native as k` at buffers.rs
+line 7. The adapter generator had already qualified each function.
+The buffer bridge now uses fully qualified calls throughout.
+Two attempts to reuse the scratch directory stopped at
+`FileExistsError` for overlay and baked-deps. I moved those prior
+build products aside and restarted the schedule and integration checks.

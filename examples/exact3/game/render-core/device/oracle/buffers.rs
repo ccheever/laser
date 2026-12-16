@@ -4,7 +4,6 @@ use crate::poses::ViewKey;
 use crate::producer::{FrameAt, Registrar};
 use crate::records::Store;
 use crate::Renderer;
-use crate::rc_native as k;
 use exact_game_core::math::Pose;
 use exact_game_core::{Owner, ViewId};
 
@@ -37,7 +36,7 @@ fn layout(d:&Declaration, entries:&mut Vec<BindingLayout>)->Box<Buffers>{
         entries.push(storage(row[0] as u32,stage));
     }
     Box::new(Buffers{rows:rows.into(),views:Vec::new(),pick:|b,v|{
-        let group=k::rc_view_pick(b.views.as_flattened(),v).unwrap();
+        let group=crate::rc_native::rc_view_pick(b.views.as_flattened(),v).unwrap();
         assert_ne!(group,0,"prepared view");
         handle(group)
     }})
@@ -49,10 +48,10 @@ impl Registrar<'_> {
         let stage=match stage {
             Stages::Vertex=>1,Stages::Fragment=>2,Stages::VertexFragment=>3,Stages::Compute=>4,
         };
-        if !k::rc_frame_declare(&d.words[..d.used as usize],binding,bytes,stage).unwrap(){
+        if !crate::rc_native::rc_frame_declare(&d.words[..d.used as usize],binding,bytes,stage).unwrap(){
             crate::refusal::frame_buffer()
         }
-        d.used=k::rc_frame_push(&mut d.words,d.used,binding,bytes,stage).unwrap();
+        d.used=crate::rc_native::rc_frame_push(&mut d.words,d.used,binding,bytes,stage).unwrap();
         assert_ne!(d.used,0);
         self.registered.admit[2]=Some(|r,registered|{
             let d=registered.buffers.as_ref().expect("declared buffers");
@@ -61,7 +60,7 @@ impl Registrar<'_> {
                 .chain(registered.arrays.iter().map(|a|a.binding))
                 .chain(registered.samplers.iter().map(|s|s.0));
             for other in std::iter::once(0).chain(bindings) {
-                if k::rc_frame_conflict(rows,registered.pixel.is_some(),other).unwrap(){
+                if crate::rc_native::rc_frame_conflict(rows,registered.pixel.is_some(),other).unwrap(){
                     crate::refusal::frame_buffer();
                 }
             }
@@ -81,7 +80,7 @@ impl FramePosePair {
     fn read(&mut self,poses:&Poses,before:Pose,now:Pose)->(Pose,Pose){
         let a=crate::poses::encode(&before);
         let b=crate::poses::encode(&now);
-        let plan=k::rc_view_cached(&mut self.keys,self.pair.is_some(),&a,&b).unwrap();
+        let plan=crate::rc_native::rc_view_cached(&mut self.keys,self.pair.is_some(),&a,&b).unwrap();
         let read=|n:u32,p|match n {
             0=>poses.admit(p),
             1|2=>self.pair.unwrap()[(n-1) as usize],
@@ -110,7 +109,7 @@ impl FrameData<'_> {
     pub fn fresh(&self)->bool {self.fresh}
     pub fn pair(&self,scope:Option<ViewId>,owner:&Owner,part:u32)->Option<(Pose,Pose)>{
         let record=self.store.get(&(scope,owner.clone(),part));
-        let action=k::rc_view_pair(record.is_some(),false,self.raw,self.now_only).unwrap();
+        let action=crate::rc_native::rc_view_pair(record.is_some(),false,self.raw,self.now_only).unwrap();
         match action {
             0=>None,
             1=>Some(self.poses.pair(record.unwrap().pose)),
@@ -122,13 +121,13 @@ impl FrameData<'_> {
     pub fn retained_pair(&self,scope:Option<ViewId>,owner:&Owner,part:u32,
         cache:&mut FramePosePair)->Option<(Pose,Pose)> {
         let record=self.store.get(&(scope,owner.clone(),part));
-        let action=k::rc_view_pair(record.is_some(),true,self.raw,self.now_only).unwrap();
+        let action=crate::rc_native::rc_view_pair(record.is_some(),true,self.raw,self.now_only).unwrap();
         if action==0{return None}
         let (before,now)=self.poses.pair(record.unwrap().pose);
         Some(cache.read(self.poses,match action{2=>before,3=>now,_=>unreachable!()},now))
     }
     pub fn write(&mut self,binding:u32,offset:u64,bytes:&[u8]){
-        let row=k::rc_frame_data_write(self.rows,binding,offset,bytes.len() as u64).unwrap();
+        let row=crate::rc_native::rc_frame_data_write(self.rows,binding,offset,bytes.len() as u64).unwrap();
         if row==0{crate::refusal::frame_write()}
         self.writer.write(handle(self.buffers[row as usize-1]),offset,bytes)
     }
@@ -138,7 +137,7 @@ impl FrameData<'_> {
 fn step(r:&mut Renderer,w:Option<&mut Writer>,view:ViewId,phase:f32)->bool {
     let Some(w)=w else {
         for b in r.gpu.made.iter_mut().filter_map(|m|m.extra.as_mut()){
-            k::rc_view_forget(b.views.as_flattened_mut(),view.0).unwrap();
+            crate::rc_native::rc_view_forget(b.views.as_flattened_mut(),view.0).unwrap();
         }
         return false;
     };
@@ -156,9 +155,9 @@ fn step(r:&mut Renderer,w:Option<&mut Writer>,view:ViewId,phase:f32)->bool {
     for (i,slot) in r.slots.iter_mut().enumerate(){
         let Some(mut held)=r.gpu.made[i].extra.take() else{continue};
         let payload=r.gpu.made[i].buffers[2].expect("prepared");
-        let mut cursor=k::rc_view_begin(view.0,shared).unwrap();
+        let mut cursor=crate::rc_native::rc_view_begin(view.0,shared).unwrap();
         let action=loop {
-            let action=k::rc_view_sweep(&mut cursor,held.views.as_flattened_mut(),id(payload.0)).unwrap();
+            let action=crate::rc_native::rc_view_sweep(&mut cursor,held.views.as_flattened_mut(),id(payload.0)).unwrap();
             if action!=0{break action}
             let row=held.views[cursor.release as usize];
             w.destroy(Kind::BindGroup,handle::<BindGroup>(row[1]));
@@ -178,18 +177,18 @@ fn step(r:&mut Renderer,w:Option<&mut Writer>,view:ViewId,phase:f32)->bool {
             _=>unreachable!(),
         }
         if matches!(action,1|2){
-            let bytes=k::rc_view_bytes(slot.store.payloads.mirror.stride() as u64,payload.1).unwrap();
+            let bytes=crate::rc_native::rc_view_bytes(slot.store.payloads.mirror.stride() as u64,payload.1).unwrap();
             let mut entries=r.gpu.made[i].bindings(payload.0,bytes,count+usize::from(r.pixel.is_some()));
             for (d,&buffer) in held.rows.chunks_exact(3).zip(&row[3..]){
                 entries.push(whole(d[0] as u32,handle(buffer),d[1]));
             }
             let group=r.gpu.group(w,i,entries,r.pixel.as_deref());
-            assert!(k::rc_view_commit(row,cursor.key,id(group),id(payload.0)).unwrap());
+            assert!(crate::rc_native::rc_view_commit(row,cursor.key,id(group),id(payload.0)).unwrap());
         }
         let mut out=FrameData{store:&slot.store,poses:&r.poses,rows:&held.rows,buffers:&row[3..3+count],
             writer:w,fresh:action==1,moving:false,now_only,raw};
         slot.producer.frame(&at,&mut out);
-        moving=k::rc_view_motion(moving,out.moving,ignored).unwrap();
+        moving=crate::rc_native::rc_view_motion(moving,out.moving,ignored).unwrap();
         r.gpu.made[i].extra=Some(held);
     }
     moving
