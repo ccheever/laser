@@ -143,3 +143,33 @@ mutation-survivors.tsv. The sweep hashes the release, replay, driver
 and compiler selection in oracle/mutation-key.json. Repeat with
 `./check.sh sweep`. A regular check also exercises the 26 directed
 edits using the three-build runner and requires a named test failure.
+
+## Joined release
+
+[observed] On compiler 3214567e and Exact3 fa6a2bcc with rustc
+1.100.1, 2,102 captured operations reduced to 399 distinct vectors.
+Twelve tests passed on all three K builds. Wasm replayed every
+vector. The standalone release approved 211 Lean sites with 154
+residual checks per target. The joined release approved 1,138 with
+906 residual per target. The larger graph includes the effects, text
+and flight releases. All 26 directed edits and all 16 live bypasses
+triggered test failures. See evidence.json for the commands, selected
+test names, source hashes and compiler identity.
+
+[observed] The expanded standalone adapter passed 129 tests with three
+ignored. Stock and installed passed the same five Ibex tests, two
+plain tests and one image-disabled Shop test under their respective
+feature selections. The plain variant now routes the refusal through
+K. The full hostless crate passed 178 tests in both the stock and
+joined packages with 12 ignored on each side. The sorted lists of
+passing names matched. The three assigned tests remained byte-identical
+to their pinned originals. The twelve ignored cases span Android
+device and JVM checks outside the session assignment.
+
+[inferred] The unmodified Cargo suites establish behavior at the
+installed call sites. They cannot demonstrate a K replacement for
+every source inspection, device check, plan decoder or engine
+operation. The Rust capture shares projections with the adapter.
+A missing field in that projection could affect both. The unmodified
+suite and targeted bypasses provide a second check on visible
+behavior. See the lead's NEEDS.md for the provider contracts.

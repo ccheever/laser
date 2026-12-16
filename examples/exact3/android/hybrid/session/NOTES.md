@@ -18,3 +18,9 @@ dialogs.rs in place of the concrete HashMap argument and a retained
 style and membership interface in gestures.rs. The current non-product
 selection uses public provider APIs. Product LINKS, typed engine and
 scene loans remain as requested in ../NEEDS.md.
+
+The four-group archive uses effects, text, flight and session in
+GROUPS.tsv order. The stock and installed hostless runs matched 178
+passing names and 12 ignored. No change to a sibling directory is
+needed to run this check. Session builds its own adapter after the
+others so it can update the flight consumer of popped visits.

@@ -4,6 +4,11 @@
     "failed": 0,
     "ignored": 3,
     "bypass_refused": [
+      "ah_core_engine_boot",
+      "ah_lib_boot_with_kept_and_ibc",
+      "ah_lib_quiet_interval",
+      "ah_index_reset",
+      "ah_retained_update",
       "ah_lib_pump_loader",
       "ah_session_admit",
       "ah_session_route",
@@ -40,29 +45,61 @@
     "inputs": {
       "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "files": {
-        "cases.lsrk": "955b91dc608e56b3ebc0542a73be94f725bba98a87826e6a74c2f7e374409230",
+        "cases.lsrk": "43f980cdbd3add9626e20c30908f7be94c5343527b3d24871b97f31cc0f6ae52",
         "types.lsrk": "dc94a13b5a6d1193953b67091dc5e790206a864abd1097d7a68922ebf14271e2",
-        "session/oracle/vectors.txt": "3752fb170794094edc3ab4eac19220675ba2381eaed449cb74ea190d4a6c4c8a",
+        "session/oracle/vectors.txt": "06f6d0b579a2f13d1edb2fe1b4d6c9d145e69cf6be5a5bc8f64412111e66536d",
         "session/check.sh": "1662d9b03d278aa6d18f95253edf98dd2c496187ef62e5aca5ab81a891f1b60f",
-        "session/oracle/setup.py": "440bd8c649bd2cb35d1d5597ab3a88ed02686bab469353a6d5617cce18d63ec5",
-        "session/oracle/sweep.py": "a1036edab83e0ffc71e6ef0209e9422ad23aeb81d5c838e9e732aa6d5c4a73f7",
-        "session/join.txt": "8ccd32fed6c2e85c0e04a26e6bf85eafe60e8366e1ede734890c87d71918c6b0",
+        "session/oracle/setup.py": "0efec667aec226089706232d966d7d1bdc8ef178327cc19172fc46f172cfddb0",
+        "session/oracle/sweep.py": "c44cca2793daffc8b45d50bca91ff4fb35e02bd6f81b9802cc88748545c3c369",
+        "session/join.txt": "ae605612c2acaa897beedccce0144e66e5eaefbc7e8b778c422ddf30beab8a47",
         "vendor/scene/bytes.lsrk": "04563fab4d81429ea8d7bff6c3bbf4c5029220e98608c749c761211c26cab272",
         "session/vendor/scene/read.lsrk": "1df17f52da1d76607e4e208a07a483c3aa2f4392b0321c312cee796e969f3e60",
         "session/vendor/engine/core-link/predicates.lsrk": "64cfe58f878cbc97645ff5034e8fdac5fc613a32f5f7545c9289d2d99c924cde",
-        "session/boot.lsrk": "1e3a4374731d217b310d9caa07157c4c84767be17465323f293dea42b990cb65",
-        "session/input.lsrk": "56db493a922f62d5fafe3cb6086c61ef44da9d55a8d80e2e7657d1beb4dc0d92",
+        "session/boot.lsrk": "fe2e681ef7dc586b63d899eb888cdf73e43ace869ac55c411cb1f8035e9e395f",
+        "session/input.lsrk": "6b03c00d6200c5f531530186f8369d0dc6e81f00df3fed14a0b309a9f94c1caa",
         "session/pump.lsrk": "82c6284ff2d011fabefe7211b6ba38d6176d7e7161d28017d38de3c3d09a2598",
-        "oracle/group.py": "3d5c367929fc49f11c4ccb65b897ca715eb792b0e6d8176877383d4ed1e79259",
+        "shared/rows_store.lsrk": "6dd7c6963e0ca3a227a648914ecd12b6fac36206b58406af9b3f5bd2e0eb1617",
+        "shared/rows_api.lsrk": "649f1d81545a67d79efbf8a6bbcc20ef1a94518e0450f04fa64fd36eacdf9e01",
+        "shared/retained_api.lsrk": "9ab46d96d927a32615ff32b2409967b215943b9156c6f8840d6f8016698f833c",
+        "shared/visits.lsrk": "fa3b38626ba0af01a919962149cf7f2e44af4c7988ad33ba5954c5fba8abe0e5",
+        "shared/visits_api.lsrk": "0a83a3c22d4903b32305518981a03c1d90bafda7b66495988c6ae495b633ccb2",
         "oracle/group.lsrk": "f6d6d6613b50649320cdafee3d73923a1d2f4f64502517e6b7f058b46266622e",
         "oracle/group.js": "d26b576267238c1c699182082f3d909bb81f56b62d53d9ffeea42a67a779d875",
+        "oracle/bridge.py": "7467354beac15008ab4f3f2cfb6435af7e922469adf1f31e78ba5658affc7920",
         "oracle/check.py": "7efd3b65e76d4bed80659a74eb1ae2d4fc80338c771c470e8f52aa181fba5979",
         "oracle/combined.py": "8092fbf929138c58b66d48f9c75ef97914a6349e3f8164bbeb6c4fcff7267db5",
-        "oracle/review.py": "405fa07981cfc8f452303fa789a86b0535e63eae12a3cafcf7228b77275d65bc"
+        "oracle/group.py": "3d5c367929fc49f11c4ccb65b897ca715eb792b0e6d8176877383d4ed1e79259",
+        "oracle/independent.py": "178f195d66fa31187f0d5c9ae5593c1f0c0ce51c25534da0ffa3ccf399d58ffb",
+        "oracle/integration.py": "8ce0051a373e3a76d03ec5d7498bf8ee2d99969d40fabda8bab8a877e1595ada",
+        "oracle/mutations.py": "ee2cfb72b066c97075474bef854c93485e5c7c83660c3db3fc8a031ec8a99f03",
+        "oracle/navigation.py": "f2ac2dd2a8cbe478147851d87839d1fd4d2238d399c3de2edbfcee565ce49b31",
+        "oracle/review.py": "405fa07981cfc8f452303fa789a86b0535e63eae12a3cafcf7228b77275d65bc",
+        "oracle/shared.py": "539c9ff3f3df32ffe5bb0c67609428f4b00db1c3264c9ac2ccc274fc58ead357",
+        "oracle/sweep.py": "fe46b7f6215b57425eaa0a5988f6fd2892bfbe99bf9db1b30b3ea41b24af984f"
       }
     }
   },
   "faults": [
+    [
+      "x[1]&127",
+      "x[1]&111"
+    ],
+    [
+      "packages.eq_at(start,b\"local/\")",
+      "packages.eq_at(start,b\"Local/\")"
+    ],
+    [
+      "if previous==4: return 5",
+      "if previous==4: return 6"
+    ],
+    [
+      "f64_from_bits(hi)",
+      "f64_from_bits(lo)"
+    ],
+    [
+      "AH_LIB_FLAG_AX_LIVE_OFF: u32=402653184",
+      "AH_LIB_FLAG_AX_LIVE_OFF: u32=0"
+    ],
     [
       "reply.count!=0 or reply.handle!=0",
       "reply.count!=0 and reply.handle!=0"
@@ -157,8 +194,8 @@
     "failed": 0,
     "ignored": 3,
     "detail": {
-      "observed": 1849,
-      "unique": 320
+      "observed": 2102,
+      "unique": 399
     }
   },
   "native": {
@@ -174,20 +211,25 @@
     "session/vendor/engine/core-link/predicates.lsrk",
     "session/boot.lsrk",
     "session/input.lsrk",
-    "session/pump.lsrk"
+    "session/pump.lsrk",
+    "shared/rows_store.lsrk",
+    "shared/rows_api.lsrk",
+    "shared/retained_api.lsrk",
+    "shared/visits.lsrk",
+    "shared/visits_api.lsrk"
   ],
   "rung1": {
     "native": {
-      "approved": 159,
-      "residual": 64
+      "approved": 211,
+      "residual": 154
     },
     "wasm32": {
-      "approved": 159,
-      "residual": 64
+      "approved": 211,
+      "residual": 154
     }
   },
   "replay": {
-    "vectors": 320,
+    "vectors": 399,
     "cases": {
       "1": 82,
       "11": 3,
@@ -199,15 +241,18 @@
       "17": 1,
       "18": 2,
       "19": 60,
-      "2": 5,
+      "2": 11,
       "20": 2,
       "3": 66,
-      "30": 65
+      "30": 65,
+      "31": 68,
+      "32": 4,
+      "33": 1
     },
-    "tests": 9,
+    "tests": 12,
     "arms": 3
   },
-  "wasm": 320,
+  "wasm": 399,
   "commands": [
     "$LASER --version",
     "$LASER build hybrid.lsrk --release --lean --static-lib libfields.a --emit-abi abi",
@@ -218,6 +263,11 @@
     "node $ROOT/oracle/group.js session",
     "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib --test session --test apps --test ibex_carrier --test dynamic_colours --test flight_1247 --test predictive_back --test dialogs --test native_views --test http_transport --test defect_pointer_occlusion --no-run --message-format=json",
     "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib --test session --test apps --test ibex_carrier --test dynamic_colours --test flight_1247 --test predictive_back --test dialogs --test native_views --test http_transport --test defect_pointer_occlusion",
+    "AH_SKIP=ah_core_engine_boot session boots_preloads_delivers",
+    "AH_SKIP=ah_lib_boot_with_kept_and_ibc session boots_preloads_delivers",
+    "AH_SKIP=ah_lib_quiet_interval session boots_preloads_delivers",
+    "AH_SKIP=ah_index_reset session boots_preloads_delivers",
+    "AH_SKIP=ah_retained_update session boots_preloads_delivers",
     "AH_SKIP=ah_lib_pump_loader session boots_preloads_delivers",
     "AH_SKIP=ah_session_admit dynamic_colours check_colour_boot_admission_covers",
     "AH_SKIP=ah_session_route exact_android dark_mode_switches",
@@ -232,5 +282,334 @@
     "$LASER test fault.lsrk --pilot-fuel 200000000 for each directed edit",
     "rustc --version"
   ],
-  "laser_version": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666"
+  "laser_version": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "sources": {
+    "android/hybrid/src/core_engine.rs": "79fae4048aa1e54e95242b2974e4843c96da175a4a8ce6f6a26649c4865a9ad8",
+    "android/hybrid/src/lib.rs": "e1a33f91758b814907543f2f8715b26eac43c970f85269922a1e8809f86ed6ee",
+    "android/hybrid/tests/apps.rs": "e5f6b38598ab46d5988d023191397f37021c8ffe9af52afa3b8283579171810c",
+    "android/hybrid/tests/session.rs": "c94d23ce265943810c0235bd325e724e293a216d20518ca097295bd740108375",
+    "android/hybrid/tests/ibex_carrier.rs": "9cf40a55c6ca85b1bce023ff04fcc566fbe6fcb1f88ac61221c74a874175c3b0"
+  },
+  "rustflags": "--cfg exact_android_canvas --cfg exact_native --cfg exact_scene_admission --cfg exact_typography --cfg exact_canvas_images --cfg exact_vectors --cfg exact_vector_images --cfg exact_video --cfg exact_transforms --cfg exact_hrefs --cfg exact_dynamic_colours --cfg exact_dialogs",
+  "benchmark": {
+    "reproduce": "./check.sh bench",
+    "samples": [
+      "oracle/bench.tsv",
+      "oracle/pump_bench.tsv"
+    ]
+  },
+  "variants": {
+    "ibex": {
+      "groups": [
+        "session"
+      ],
+      "stock_and_adapter": {
+        "passed": 5,
+        "failed": 0,
+        "ignored": 0,
+        "command": "cargo test --offline --locked -p exact-android --features inline-text,ibex-carrier --test ibex_carrier",
+        "names": [
+          "ibex_runtime_tests::corrupt_empty_or_missing_ibc_fails_closed_at_boot",
+          "ibex_runtime_tests::http_to_ibex_to_http_chain_pumps_without_extra_events",
+          "ibex_runtime_tests::ibex_delivery_syncs_sibling_window_auth_epoch",
+          "ibex_runtime_tests::session_drives_precompiled_ibex_calls_on_boot_and_events_end_to_end",
+          "non_ibc_boot_and_stub_isolation_contracts_hold"
+        ]
+      }
+    },
+    "plain": {
+      "groups": [
+        "session"
+      ],
+      "stock_and_adapter": {
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0,
+        "command": "cargo test --offline --locked -p exact-android --features inline-text --test ibex_carrier",
+        "names": [
+          "non_empty_ibc_and_app_source_plans_fail_closed_without_ibex_carrier_feature",
+          "non_ibc_boot_and_stub_isolation_contracts_hold"
+        ]
+      }
+    },
+    "no_images": {
+      "groups": [
+        "session"
+      ],
+      "stock_and_adapter": {
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "command": "cargo test --offline --locked -p exact-android --features inline-text --test apps shop_is_refused_by_name_without_the_image_selection",
+        "names": [
+          "shop_is_refused_by_name_without_the_image_selection"
+        ],
+        "config": "omit exact_canvas_images for exact_android and apps via oracle/no_images.py"
+      }
+    }
+  },
+  "joined": {
+    "groups": [
+      "effects",
+      "text",
+      "flight",
+      "session"
+    ],
+    "stock_and_adapter": {
+      "passed": 178,
+      "failed": 0,
+      "ignored": 12,
+      "command": "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --no-fail-fast",
+      "names": [
+        "a_box_with_a_press_handler_accepts_input_until_disabled",
+        "a_disabled_control_is_published_disabled_and_refused",
+        "a_launch_get_with_its_own_headers_is_not_preloaded",
+        "a_native_button_measures_its_title_again_when_pressed",
+        "a_window_names_which_step_refused_it",
+        "an_opaque_sibling_covers_the_live_controls_beneath_it",
+        "android_deadline_wake_source_contracts_p9_selection_and_line_caps_hold",
+        "android_dialog_source_contracts_p9_selection_and_line_caps_hold",
+        "android_field_host_source_contracts_and_line_caps_hold",
+        "android_http_headers_aborts_open_pump_launch_requests_and_body_ceiling_1240_001",
+        "android_http_settlement_redaction_and_handle_registration_contracts_hold",
+        "android_predictive_back_structural_and_p9_isolation_contracts_hold",
+        "android_scene_commit_image_pipeline_and_disk_cache_invariants_hold_1240_003",
+        "apk_contract_build_selects_android_package_admission",
+        "app_forma_family_tokens_and_font_family_pass_core_admission_measurement_and_wire",
+        "audio_and_video_controls_are_refused_by_core_plan_admission",
+        "authored_aria_roles_and_states_project_over_hybrid_wire_and_refuse_seed",
+        "authored_inert_stays_painted_while_covered_route_sets_flag_covered",
+        "back_if_visit_refuses_stale_swipe_during_withheld_publication_and_seeded_unqualified_fails",
+        "boots_preloads_delivers_and_publishes_incremental_deltas",
+        "build_script_uses_positional_args_for_all_optional_kotlin_sources_and_stub_omits_companion",
+        "capability_door::a_mismatched_ticket_cannot_settle_the_active_publication",
+        "capability_door::a_refused_press_cannot_publish_a_scene_or_start_a_request",
+        "capability_door::back_retires_the_old_request_even_when_the_same_detail_reopens",
+        "captured_submit_and_gestures_coexist_on_boot_and_in_app_and_refuse_bad_targets",
+        "changing_only_the_last_run_requires_its_own_measurement",
+        "check_colour_boot_admission_covers_all_four_cfg_combinations_p13",
+        "clipboard::tests::one_acknowledgement_releases_only_its_own_mounted_write",
+        "closing_press_checks_the_live_button_and_publishes_the_edits",
+        "combined_extf_exdg_frame_decodes_sequentially_to_exact_end",
+        "committed_due_action_still_reports_ran_even_when_sibling_due_action_refuses",
+        "declarative_modal_and_reset_routes_publish_and_toggle_inert_entries",
+        "dialog_tests::closed_dialogs_stay_hidden_ordinary_sheet_buttons_and_stacking_work_and_unrelated_edits_omit_exdg",
+        "dialog_tests::closedby_none_and_cancel_prevent_default_keep_dialog_open",
+        "dialog_tests::imperative_close_in_show_modal_press_handler_keeps_dialog_closed",
+        "dialog_tests::imperative_show_modal_close_delivers_close_event_and_unmounting_last_dialog_clears_exdg",
+        "dialog_tests::non_dialog_app_emits_zero_exdg_bytes_and_has_plan_uses_dialogs_false",
+        "dialog_tests::refused_dialog_events_and_stale_snapshots_do_not_mutate_open_stack",
+        "dialog_tests::uncommanded_role_alertdialog_stays_inline_and_alert_enabled_toggles_update_exdg",
+        "dialog_tests::wire_boundary_seed_omitting_dialog_root_flag_is_caught",
+        "due_timer_show_modal_blocks_fenced_and_direct_back_at_engine_dispatch",
+        "dynamic_colour_tests::colour_scope_dark_and_accent_color_override_follow_p1_invalidation",
+        "dynamic_colour_tests::dynamic_palette_resolves_roles_wallpaper_swaps_and_session_isolation_p12",
+        "dynamic_colour_tests::every_colour_role_matches_schema_table_index_p11",
+        "dynamic_colour_tests::incremental_role_to_literal_and_removal_transitions_update_wire",
+        "dynamic_colour_tests::material_glass_tint_and_intervening_overlay_drive_translucent_accent_contrast",
+        "dynamic_colour_tests::native_button_symbol_honors_semantic_and_literal_tint_over_inherited_color",
+        "dynamic_colour_tests::nested_colour_scope_flip_invalidates_translucent_accent_text_matching_whole_encode",
+        "dynamic_colour_tests::opaque_overlay_above_translucent_accent_yields_high_contrast_ink",
+        "dynamic_colour_tests::palette_update_during_outstanding_publication_flushes_after_ack",
+        "dynamic_colour_tests::resolve_backdrop_handles_host_surface_outer_accent_and_deep_translucent_stacks",
+        "dynamic_colour_tests::retained_image_switching_from_symbol_to_untinted_raster_clears_tint_and_tracks_transparent",
+        "dynamic_colour_tests::seeded_invalid_dynamic_palette_lengths_fail_closed_p13",
+        "dynamic_colour_tests::symbol_ignores_exact_tint_color_role_in_favor_of_symbol_tint",
+        "dynamic_colour_tests::translucent_accent_composites_against_surface_for_contrast_ink",
+        "dynamic_colour_tests::translucent_accent_resolves_painted_ancestor_backdrop_and_invalidates_on_change",
+        "dynamic_colour_tests::unstyled_text_inside_forced_dark_scope_resolves_dark_on_surface",
+        "dynamic_colours_tests::removing_sole_scope_parent_and_in_place_replacement_invalidate_incrementally",
+        "dynamic_colours_tests::unpainted_inner_accent_scope_preserves_outer_platform_on_primary_and_transparent_rgb_triggers_glass",
+        "dynamic_colours_tests::unscoped_platform_accent_overlay_contrasts_and_updates_without_scene_admission",
+        "dynamic_password_type_updates_field_hints_in_place_and_preserves_generation",
+        "entries_delta_strips_back_guarded_bit_from_wire_order_and_marks_back_top",
+        "event_filter_drops_unrelated_packages_and_sentinels",
+        "exact_native_inputs_during_in_flight_delta_coalesce_cleanly",
+        "field_hints_wire_projects_traits_placeholder_colour_and_refuses_seeded_drop",
+        "fields::field_unit_tests::e9_reconcile_blocks_delayed_echo_supersedes_held_and_releases_on_composition_end",
+        "fields::field_unit_tests::packed_traits_round_trip_and_preserve_transparent_colour",
+        "fields::field_unit_tests::scene_json_field_trait_discriminants_match_android_mapping",
+        "fields::field_unit_tests::utf16_decoder_preserves_nul_and_astral_emoji_and_rejects_lone_surrogates",
+        "gestures::tests::hybrid_gesture_session_drives_swipe_transform_and_handoff_sheet",
+        "gestures::tests::hybrid_reorder_delta_and_gesture_session_round_trip",
+        "gestures::tests::named_height_uses_the_last_position_and_returns_on_no_write",
+        "gestures::tests::ordinary_scale_interrupts_without_a_recognizer",
+        "gestures::tests::session_native_event_delivers_gesture_commits_and_projects_authored_translate",
+        "hello_plan_has_zero_custom_font_cost",
+        "horizontal_scroll_container_emits_content_width_exceeding_viewport_and_refuses_seed",
+        "http_requests_round_trip_through_their_frame_and_a_damaged_frame_is_refused",
+        "hybrid_build_script_handles_relative_out_paths_and_isolates_rustflags",
+        "ibex_runtime_tests::corrupt_empty_or_missing_ibc_fails_closed_at_boot",
+        "ibex_runtime_tests::http_to_ibex_to_http_chain_pumps_without_extra_events",
+        "ibex_runtime_tests::ibex_delivery_syncs_sibling_window_auth_epoch",
+        "ibex_runtime_tests::session_drives_precompiled_ibex_calls_on_boot_and_events_end_to_end",
+        "incoming::mark_back_incoming_matches_scene_entry_index_and_inspector_dismiss_group",
+        "intervening_press_never_starves_one_shot_and_timer_free_plans_never_wake",
+        "jni_measure::tests::hybrid_jni_uses_utf16_new_string_and_get_string_region_for_all_strings",
+        "jni_measure::tests::jni_measure_guard_clears_pending_exception_and_skips_array_read",
+        "jni_measure::tests::jni_wake_box_clears_pending_exception_and_scoped_env_detaches_transient_threads",
+        "kotlin_native_event_wire_ordinals_and_kind_match_scene_schema_p3_p11",
+        "kotlin_palette_role_order_and_indices_match_rust_abi_p3_p11",
+        "layout_motion::tests::layout_interrupts_from_the_displayed_box_and_snaps_when_disabled",
+        "lazy_image_flag_bit20_does_not_leak_into_selected_aria_flag",
+        "light_dismiss_refuses_non_topmost_stacked_dialog_while_request_close_and_programmatic_cascade",
+        "material_tests::color_scheme_scope_overrides_host_theme_for_material_fallback_and_dynamic_scope_changes",
+        "material_tests::liquid_glass_materials_groups_tints_and_button_styles_project_and_update_dynamically",
+        "material_tests::schema_material_and_button_style_ordinals_match_glass_host_contract",
+        "measure::tests::a_cold_session_allocates_no_table_and_an_entire_list_fits",
+        "measure::tests::a_stream_without_reuse_releases_all_old_rows_at_capacity",
+        "measure::tests::cache_distinguishes_text_style_and_width_while_reusing_equal_requests",
+        "measure::tests::keep_a_recurring_label_when_a_long_list_fills_the_cache",
+        "measure::tests::later_spans_and_their_boundaries_stay_in_the_key",
+        "measure::tests::rolling_over_the_request_count_keeps_only_the_recent_rows",
+        "native_call_tests::local_presentation_activation_belongs_to_one_accepted_input",
+        "native_call_tests::local_stream_preserves_one_lease_until_resource_stop_and_rejects_stale_samples",
+        "native_view_tests::local_view_releases_one_typed_call_and_consumes_its_ticket_once",
+        "native_view_tests::native_view_and_dialog_tails_coexist_in_same_delta",
+        "native_view_tests::native_view_authored_inert_ancestor_toggle_updates_descendant_and_events",
+        "native_view_tests::native_view_covered_flag_updates_on_incremental_route_push_and_pop",
+        "native_view_tests::native_view_late_first_mount_refreshes_stale_ancestors_after_route_pop_and_inert_unlock",
+        "native_view_tests::native_view_mounts_updates_props_routes_all_events_omits_unrelated_tail_and_retires",
+        "native_view_tests::seeded_native_view_tail_decoder_rejects_corrupt_frames",
+        "native_views::tests::payload_only_retirement_and_remount_keep_wire_kind_and_exnv_in_lockstep",
+        "native_views::tests::rev_touches_native_view_paths_ignores_unrelated_edits",
+        "navigation_forms_projects_status_live_region_and_invalid_fields_over_android_wire",
+        "non_ibc_boot_and_stub_isolation_contracts_hold",
+        "non_material_plan_has_plan_uses_material_false",
+        "non_vector_plan_has_plan_uses_vectors_false_and_stub_contracts_hold",
+        "non_video_plan_has_plan_uses_video_false_and_source_contracts_hold",
+        "notes_checks_refuse_their_seeds",
+        "notes_list_detail_save_and_back_through_the_wire",
+        "notes_takes_the_safe_area_and_a_cover_plan_the_window",
+        "one_in_flight_coalesces_until_ui_settlement",
+        "pending_dialog_presentation_blocks_activity_back_before_acknowledgment",
+        "plain_plan_does_not_enable_native_views",
+        "plain_plan_emits_zero_transform_or_href_bytes_and_kotlin_contracts_hold",
+        "plant_life_symbols_and_forma_icons_encode_to_tinted_android_vectors",
+        "post_back_for_visit_drops_when_due_timer_pushes_new_route_before_dispatch",
+        "pre_api_33_back_predicate_delegates_at_root_and_intercepts_when_pushed",
+        "press_observes_every_edit_in_order",
+        "refused_delta_resets_encoder_and_recovers_whole_snapshot",
+        "refused_inert_toggle_recovers_whole_snapshot_and_subsequent_incremental_inert_clear",
+        "repeating_every_timer_ticks_skips_stalled_beats_cancels_and_resumes_cleanly",
+        "rooted_depth_1_modal_does_not_enable_predictive_back",
+        "routes_back_top_and_popped_visits_match_exact_route_back_and_dismiss_group",
+        "seeded_apple_mode_collapses_forma_icon_while_portable_mode_preserves_it",
+        "seeded_hybrid_host_classes_reject_stale_or_damaged_products",
+        "session_wire_strips_back_guarded_bit_from_entr_tail",
+        "shop::shop_checks_refuse_their_seeds",
+        "shop::shop_home_product_collection_scroll_and_cart_through_the_wire",
+        "shop_product_links_carry_the_native_tables_only_in_the_device_selection",
+        "shop_search_input_projects_exact_field_hints_over_android_wire",
+        "stacked_modal_dismiss_under_inert_ancestor_restores_descendant_wire_inert",
+        "tab_back::back_at_a_secondary_root_preserves_the_first_stack_only_when_requested",
+        "tab_bar_tests::apple_mode_covers_authored_tablist_while_accepting_native_tab_press_and_respecting_inert",
+        "tab_bar_tests::root_symbol_tablist_projects_tab_bar_items_badge_search_hidden_and_dynamic_accessory",
+        "tab_bar_tests::tab_bar_preserves_nul_in_title_and_suppresses_hidden_parent_accessory",
+        "tab_bar_tests::text_only_and_appearance_none_tablists_stay_unprojected",
+        "tests::back_if_visit_drains_pre_queued_press_and_reports_back_verdict",
+        "tests::colour_scope_overrides_host_scheme_for_material_paint_and_text_and_refuses_seed",
+        "tests::dark_mode_switches_light_dark_paint_and_refuses_seeded_ignore",
+        "tests::gesture_table_projects_into_hybrid_delta",
+        "tests::in_place_replacement_and_deep_chain_propagate_wire_inert_accurately",
+        "tests::incremental_delta_omits_unchanged_fields_and_seeded_full_is_larger",
+        "tests::named_motion_survives_snapshot_and_recovery",
+        "tests::plant_life_contract_hud_surface_record_and_post_message_round_trip",
+        "tests::reparented_subtree_between_unchanged_scopes_invalidates_inherited_colours_and_accent_text",
+        "tests::reparented_subtree_updates_wire_inert_incrementally",
+        "tests::seeded_dropped_quiet_interval_is_detected",
+        "textarea_projects_field_multiline_flag_over_android_wire_and_refuses_seed_1245_s2",
+        "the_session_refuses_a_direct_press_on_a_covered_route",
+        "tier1_session_emits_zero_exgl_tail_bytes",
+        "transform_href_tests::sibling_auth_fence_while_in_flight_refuses_stale_external_href_even_after_sync",
+        "transform_href_tests::the_canvas_receives_the_signed_planar_angle_only_when_visible",
+        "transform_href_tests::translate_emits_extf_and_external_href_resolves_live_owner_state_without_exhr_mirror",
+        "transparent_unloaded_image_does_not_paint_opaque_placeholder_in_canvas",
+        "transparent_vs_authored_image_background_wire_projection",
+        "unknown_partial_node_without_geom_is_refused_by_wire_mirror",
+        "vector_tests::inline_svg_emits_exvc_tail_updates_dynamic_color_and_retires_cleanly",
+        "video_nested_below_depth_64_mounts_and_emits_exvd",
+        "video_tests::video_defaults_to_paused_when_neither_paused_nor_autoplay_is_authored",
+        "video_tests::video_node_admits_in_conditional_arm_projects_dynamic_props_and_retires_cleanly",
+        "video_tests::video_with_autoplay_true_starts_playing_and_other_schemes_are_not_bundled",
+        "viewport_fold_separating_vertical_crease_and_horizontal_tabletop_seam_1245",
+        "wave3_accessibility_states_value_and_flag_isolation_project_over_android_wire",
+        "window::tests::android_entries_delta_foldable_occlusion_and_selected_tab_predictive_back_1212_003",
+        "window::tests::keyboard_policy_keeps_ime_separate_and_counts_safe_placement_once",
+        "window::tests::stale_nav_snapshot_rejected_and_sibling_activity_receives_auth_fence_waker_1212_003",
+        "window::url_tests::a_refused_url_is_named_by_its_scheme_alone",
+        "window::url_tests::seeded_url_namings_that_keep_the_url_are_refused"
+      ]
+    },
+    "inputs": [
+      "vendor/scene/bytes.lsrk",
+      "shared/packets.lsrk",
+      "shared/packets_api.lsrk",
+      "shared/aborted.lsrk",
+      "shared/aborted_api.lsrk",
+      "shared/exchanges.lsrk",
+      "shared/exchanges_api.lsrk",
+      "shared/clock.lsrk",
+      "shared/clock_api.lsrk",
+      "shared/arm.lsrk",
+      "shared/arm_api.lsrk",
+      "shared/pending.lsrk",
+      "shared/pending_api.lsrk",
+      "shared/active.lsrk",
+      "shared/active_api.lsrk",
+      "shared/continuations.lsrk",
+      "shared/continuations_api.lsrk",
+      "shared/scripts.lsrk",
+      "shared/scripts_api.lsrk",
+      "shared/sequences.lsrk",
+      "shared/sequences_api.lsrk",
+      "shared/error_api.lsrk",
+      "effects/vendor/schema/wire.lsrk",
+      "effects/vendor/clipboard/identity.lsrk",
+      "effects/vendor/clipboard/writer.lsrk",
+      "effects/clipboard.lsrk",
+      "effects/vendor/base/radix.lsrk",
+      "effects/vendor/base/ascii.lsrk",
+      "effects/http.lsrk",
+      "effects/transport.lsrk",
+      "effects/pending.lsrk",
+      "effects/deadlines.lsrk",
+      "effects/local_calls.lsrk",
+      "effects/carrier.lsrk",
+      "effects/turn.lsrk",
+      "text/vendor/base/libm/integral.lsrk",
+      "text/jni_measure.lsrk",
+      "text/measure.lsrk",
+      "text/cache.lsrk",
+      "text/tier2_text.lsrk",
+      "shared/error_api.lsrk",
+      "flight/state.lsrk",
+      "flight/take.lsrk",
+      "session/vendor/scene/read.lsrk",
+      "session/vendor/engine/core-link/predicates.lsrk",
+      "session/boot.lsrk",
+      "session/input.lsrk",
+      "session/pump.lsrk",
+      "shared/rows_store.lsrk",
+      "shared/rows_api.lsrk",
+      "shared/retained_api.lsrk",
+      "shared/visits.lsrk",
+      "shared/visits_api.lsrk"
+    ],
+    "lean": {
+      "native": {
+        "approved": 1138,
+        "residual": 906
+      },
+      "wasm32": {
+        "approved": 1138,
+        "residual": 906
+      }
+    }
+  },
+  "rung3": {
+    "claimed": false,
+    "dependents": 0,
+    "reason": "The Exact3 pin has no Cargo dependent of exact-android."
+  }
 }
