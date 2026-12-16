@@ -5,7 +5,7 @@ fn filenames() -> Vec<String> {
     let tests=include_str!(concat!(env!("RUST_TREE"),"/contract/cli/tests/it/forma_serve.rs"));
     let mut names: Vec<_>=tests.split('"').filter(|s|s.ends_with(".tmp")).map(|s|s.trim_start_matches(".exact/").to_owned()).collect();
     assert!(!names.is_empty());
-    names.extend(["","forma-.tmp","forma--.tmp","forma-XY.tmp","forma-x.tmp.","Forma-A.tmp","forma-ê.tmp","forma-\0.tmp","forma.journal.tmp"].map(str::to_string));
+    names.extend(["","forma-.tmp","forma--.tmp","forma-XY.tmp","forma-x.tmp.","forma-X.temp","forma-a.tmP","Forma-A.tmp","forma-ê.tmp","forma-\0.tmp","forma.journal.tmp"].map(str::to_string));
     for c in "-,/09:@AZ[\u{60}az{".chars(){names.push(format!("forma-{c}.tmp"))}
     names
 }
@@ -42,6 +42,7 @@ fn main(){
         _=>{
             answer_vectors();
             package_vectors();
+            explain_vectors();
             for s in &names {
                 println!("{}",json!(["temp",s,answers::temp_name(s)]));
             }
@@ -130,4 +131,29 @@ fn package_vectors(){
 }
 fn nonempty(v:serde_json::Value)->serde_json::Value{
     if v==json!({}){serde_json::Value::Null}else{v}
+}
+fn explain_vectors(){
+    use contract_syntax::{params::ComponentParam,Span};
+    use contract_lower::params::ParamToken;
+    let mut app=contract::forma_params::AppParams::default();
+    app.files.push("app.contract".into());
+    let dir=std::path::Path::new("fixture");
+    std::fs::create_dir_all(dir).unwrap();
+    let src=include_str!(concat!(env!("RUST_TREE"),"/contract/cli/tests/it/forma_serve_explain.rs"));
+    let input=src.split('"').find(|v|v.contains("Card.fill = #123456")).unwrap().replace("\\n","\n");
+    for (line,a,b) in [(0,1,1),(1,0,1),(1,2,1),(1,1,2),(2,1,3),(2,2,3),(2,1,2),(2,3,3),(2,4,4),(3,1,2),(4,1,1),(5,1,1)]{
+        let param=ComponentParam{name:"fill".into(),kind:"color".into(),default:"fallback".into(),
+            default_span:Span::at(line,a,b,0),attrs:vec![],span:Span::at(4,6,10,0)};
+        let p=ParamToken{token:"param.a.Card.fill".into(),full:"app.contract#Card.fill".into(),
+            identity:"app.contract#Card".into(),param,package:None,root:None};
+        let snap=vec![("app.contract".into(),"z\r\né\r\nx\r\n".to_owned(),String::new()),
+            ("app.forma".into(),input.clone(),String::new())];
+        let file=if a==0 {"other"} else {"app.forma"};
+        vector(11,0,fv::param_loan(dir,file,&p,&app,&snap),explain::param(dir,file,&p,&app,&snap));
+    }
+    std::fs::write(dir.join("app.json"),r#"{"app":{"id":"dev.test.icons","name":"Icons"},"host":{"ios":{},"web":{},"linux":{}}}"#).unwrap();
+    let f=exact_forma::check("forma t\n\nicons\n  icon.a = icon(sf \"star\")\n",&contract_lower::forma_vocab()).unwrap();
+    for icon in &f.icons{
+        vector(12,0,fv::draw_loan(dir,&app,icon),explain::draws(dir,&app,icon));
+    }
 }

@@ -28,3 +28,8 @@ source and the first matching declaration, then writes the identity and
 conditions. The adapter still parses design sources in exact_forma and
 transports serde_json values. The ledger uses the brief's newline
 counts, which are one less per file than the lead's split counts.
+
+The param writer uses byte columns, accepts empty spans on a real
+line and falls back on UTF-8 splits. The adapter finds the supplied
+snapshot or reads a missing file and supplies parsed settings. Target
+discovery and asset selection still belong to contract-lower.

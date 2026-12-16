@@ -81,6 +81,10 @@ def compile_oracle():
     start=serve.index("pub fn digest(")
     header+=f'#[path="{src}/forma_packages.rs"] mod packages;\\n'.replace('\\n','\n')
     header+='mod forma_serve { use sha2::{Digest,Sha256}; '+serve[start:serve.index('\n}',start)+2]+'}\n'
+    ops=(src/'forma_ops.rs').read_text()
+    start=ops.index("pub(crate) fn files_json(")
+    header+='mod forma_ops { use serde_json::{json,Value}; '+ops[start:ops.index('\n}',start)+2]+'}\n'
+    header+=f'#[path="{src}/forma_explain.rs"] mod explain;\n'
     (work/'main.rs').write_text(header+P('oracle/main.rs').read_text())
     run(args)
 compile_oracle()

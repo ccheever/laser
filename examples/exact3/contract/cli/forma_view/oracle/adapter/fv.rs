@@ -103,3 +103,33 @@ pub(crate) fn extend(target:&mut Value,fields:Value){
         for (key,v) in object{target[key]=v}
     }
 }
+
+use contract_lower::params::ParamToken;
+use std::path::Path;
+pub(crate) fn draw_loan(dir:&Path,app:&AppParams,icon:&exact_forma::Icon)->Loan{
+    let mut loan=Loan::default();
+    let home=contract_lower::icons::Home::of(icon,Some(dir),&app.packages,&app.tokens);
+    for (target,source) in contract_lower::icons::draws(icon,dir,home){
+        loan.text(&target);loan.opt(source);
+    }
+    loan
+}
+pub(crate) fn param_loan(dir:&Path,design:&str,p:&ParamToken,app:&AppParams,snap:&[(String,String,String)])->Loan{
+    let span=p.param.span;
+    let id=span.source_id as usize;
+    let d=p.param.default_span;
+    let file=app.files.get(id).map_or("",String::as_str);
+    let source=snap.iter().find(|(f,..)|f==file).map(|(_,text,_)|text.clone()).or_else(||{
+        std::fs::read_to_string(app.paths.get(id).cloned().unwrap_or_else(||dir.join(file))).ok()
+    });
+    let mut loan=Loan::default();
+    for t in [p.identity.as_str(),&p.param.name,&p.full,file,&p.param.kind]{loan.text(t)}
+    loan.num(span.line);loan.num(span.col);
+    loan.text(&p.param.default);loan.opt(source.as_deref());
+    loan.num(d.line);loan.num(d.col);loan.num(d.end_col);
+    loan.text(design);
+    if let Some(parsed)=snap.iter().find(|(f,..)|f==design).and_then(|(_,t,_)|exact_forma::parse(t).ok()){
+        for e in parsed.params{loan.text(&e.name.value);loan.num(e.name.line);loan.text(&e.value.value)}
+    }
+    loan
+}

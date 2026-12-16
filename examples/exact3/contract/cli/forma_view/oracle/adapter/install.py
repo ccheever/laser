@@ -35,3 +35,7 @@ def install(src,work):
         }
     }''')
     path.write_text(s)
+    path=src/'forma_explain.rs'
+    s=body(path.read_text(),'fn param(', 'crate::fv::param_loan(dir,design,p,app,snap).write(11,0)')
+    s=body(s,'fn draws(', 'crate::fv::draw_loan(dir,app,icon).write(12,0)')
+    path.write_text(s)
