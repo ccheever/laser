@@ -1,7 +1,7 @@
 set -euo pipefail
 mkdir -p "$TMPDIR/layers"
 cd "$TMPDIR/layers"
-for src in look_buffer boxes equality declaration; do
+for src in look_buffer boxes equality declaration typed payload instance arguments calls presentation; do
     cp "$VIEWS/../shared/$src.lsrk" "$src.lsrk"
 done
 for name in "$@"; do

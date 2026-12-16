@@ -23,7 +23,7 @@ The live adapter still lends the Arc identity comparison.
 The following requests concern general game support beyond the
 closed contracts in [SEAMS.tsv](../SEAMS.tsv).
 
-* Looks needs an instance owner key, a LookRows loan with the
+* Looks needs a LookRows loan with the
   producer's bake operation and storage for open values. The
   owner must retain the producer's clone, comparison and release
   semantics. A comparison can unwind after earlier rows become visible.
@@ -53,9 +53,9 @@ in addition would acquire a redundant claim. Each View has a distinct
 pool. The host supplies the birth of the projected RowKey as the
 stable ID inside that namespace.
 
-The open path still needs an instance-key interner and a way to lend
+The open path still needs a way to lend
 typed references from the K table to row, changes and instances.
-LookValue::as_any and Look::until remain open. A lossless scalar
+General LookValue::as_any and Look::until remain open. A lossless scalar
 projection must come from the producer. A Look bound alone supplies
 neither bits nor an inverse. The Rc and Arc inside view_machine's
 Overlay cannot use the published Touchy comparison. Its latch is
@@ -78,6 +78,25 @@ to consumers. Please expose those loans from the common Looks owner.
   the same slot and birth. The live adapter currently projects the
   borrowed Indexed layout in scratch. Arbitrary Erased payloads need
   a lossless conversion and their own clone, drop and equality rules.
+
+### Instance, typed read and Scene providers through 03cc742837
+
+* For src/view.rs each overlay now interns a canonical scope and key
+  in an independent pool and orders it with gc_instance_order. The
+  Rust RowKey projection still requires Rc bytes for borrowed queries.
+  Please expose the common overlay root and index with a lifetime for
+  borrowed owner keys, restart logs and typed references. The current
+  producer still stages a Rust Run before the view receives the bytes.
+  gc_look_typed supplies closed current and previous words. Open Look
+  implementations need the game-specific reversible representation
+  or a typed loan carrying the actual producer and its operations.
+* The explicit resize Scene binding uses tag 4 of gc_calls_view.
+  The original game keeps its Overlay constructor private. The probe
+  registers a converter in the same module as the unchanged game.
+  A general Calls registry needs the game identity, its concrete look
+  codecs and its own camera and rig callbacks. The current tags cannot
+  express arbitrary calls to Read, game-defined rig mutation or unwind.
+  Please keep the retained camera across a failed callback.
 
 ## Compiler 335a4d45
 
