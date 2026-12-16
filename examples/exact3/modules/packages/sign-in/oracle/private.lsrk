@@ -313,3 +313,12 @@ pub fn test_root_user() -> bool:
 	if si_revocations(op: 1, edit users: a.as_mut_slice(), id: b"x")!=4294967295: return false
 	if si_revocations(op: 2, edit users: a.as_mut_slice(), id: b"")!=0: return false
 	return si_dispatch(op: 2, queued: false, users: a.as_slice(), id: b"")==2
+
+pub fn test_revoked_siblings() -> bool:
+	var q: FixedArray[u32,16]=fixed_new()
+	if si_revocations(op: 1, edit users: q.as_mut_slice(), id: b"a")!=0: return false
+	if si_revocations(op: 1, edit users: q.as_mut_slice(), id: b"b")!=0: return false
+	if si_dispatch(op: 2, queued: false, users: q.as_slice(), id: b"b")!=3: return false
+	if si_revocations(op: 2, edit users: q.as_mut_slice(), id: b"b")!=0: return false
+	if si_dispatch(op: 2, queued: false, users: q.as_slice(), id: b"b")!=2: return false
+	return si_dispatch(op: 2, queued: false, users: q.as_slice(), id: b"a")==3

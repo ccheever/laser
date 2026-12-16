@@ -666,3 +666,25 @@ pub fn test_input_order() -> bool:
 	if not dst.as_slice().eq_at(0,b"[{},[]]"): return false
 	if ph_step(tag: 1, name: b"pickMedia", id: 0, now: 0, target: b"ios", session: b"{}", durable: b"{}", payload: b"{}", edit dst: dst.as_mut_slice())!=4294967295: return false
 	return ph_step(tag: 2, name: b"pickMedia", id: 0, now: 0, target: b"ios", session: b"{}", durable: b"{}", payload: b"{}", edit dst: dst.as_mut_slice())==7
+
+pub fn test_upper_clamp() -> bool:
+	var s: FixedArray[u64,6]=fixed_new()
+	var tmp: FixedArray[u8,80]=fixed_new()
+	for i in 63..<66:
+		s[2]=as_u64(i)
+		if ph_stage(edit s: s.as_mut_slice(), op: 0, id: b"", uri: b"", kind: 0, edit dst: tmp.as_mut_slice())>80: return false
+		if i==63 and s[2]!=63: return false
+		if i>=64 and s[2]!=64: return false
+	s[2]=100
+	if ph_stage(edit s: s.as_mut_slice(), op: 0, id: b"", uri: b"", kind: 0, edit dst: tmp.as_mut_slice())>80: return false
+	if s[2]!=64: return false
+	for i in 0..<64:
+		if ph_stage(edit s: s.as_mut_slice(), op: 1, id: b"a", uri: b"", kind: 1, edit dst: tmp.as_mut_slice())!=0: return false
+		if ph_stage(edit s: s.as_mut_slice(), op: 4, id: b"a", uri: b"", kind: 1, edit dst: tmp.as_mut_slice())!=0: return false
+	let code=ph_stage(edit s: s.as_mut_slice(), op: 1, id: b"a", uri: b"", kind: 1, edit dst: tmp.as_mut_slice())
+	return code==3 and s[3]+1==65 and s[2]==64
+
+pub fn test_mime_bracket() -> bool:
+	var dst: FixedArray[u8,100]=fixed_new()
+	let n=ph_mime(s: b"Z[", size: 1, limit: 1, images: true, videos: true, edit dst: dst.as_mut_slice())
+	return (n>>32)==3 and dst.as_slice().eq_at(6,b"z[")

@@ -518,3 +518,11 @@ pub fn test_retry_request() -> bool:
 	if f[0]!=1: return false
 	if dev_request(edit frame: f.as_mut_slice(), edit queued: q.as_mut_slice(), edit awaiting: a.as_mut_slice(), id: 7, action: 1, completion: 1)!=5: return false
 	return q[0]==1 and q[1]==7 and q[2]==1
+
+pub fn test_one_spare() -> bool:
+	var q: FixedArray[u64,18]=fixed_new()
+	for i in 1..<9:
+		if dev_publish(edit slots: q.as_mut_slice(), id: as_u64(i), take: false)!=as_u64(i): return false
+	if dev_publish(edit slots: q.as_mut_slice(), id: 9, take: false)!=18446744073709551615: return false
+	if q[0]!=8 or q[17]!=0: return false
+	return dev_publish(edit slots: q.as_mut_slice(), id: 8, take: true)==8

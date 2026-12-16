@@ -40,3 +40,4 @@ suspended:dev_batch	0..<n: batch	0..<n-2: batch
 retry_request:dev_request	if completion==2: cmd=7	if false: cmd=7
 retry_request:dev_request	if op==4: return 11	if false: return 11
 retry_request:dev_batch	live.len==0 or live[0]==0	live.len==0 and live[0]==0
+one_spare:dev_queue	q.len-end<2	q.len-end<1

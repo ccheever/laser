@@ -47,3 +47,5 @@ fragment_ends	if i>=s.len or s[i]!=44: break	if i>s.len or s[i]!=44: break
 fragment_ends	i>=s.len or s[i]!=44: break	i>=s.len and s[i]!=44: break
 input_order	not ph_valid(durable)	false
 input_order	base_validate(target)!=as_u64(target.len)	false
+upper_clamp:ph_stage	s[2]>64: s[2]=64	s[2]>65: s[2]=65
+mime_bracket:ph_mime	c<=90: c+=32	c<=91: c+=32
