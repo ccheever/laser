@@ -27,11 +27,27 @@ def prepare_vectors(harness, web, shared, env):
     random = harness/"slot_generated.rs"
     random.write_text(random.read_text().replace("    let expected = web::read_slots(b, store);",
                                                   Path("oracle/open_generated.rs").read_text()))
+    # Preserve the shared reader projection. Only writes need the extra word.
+    slots=random.read_text()
+    assert slots.count("let loan = layout_loan(&layout);")==1
+    slots=slots.replace("let loan = layout_loan(&layout);",
+                        "let loan = super::write_layout_loan(&layout);")
+    count="        layout.list.count = r.next() as u32 | 1;"
+    assert slots.count(count)==1
+    slots=slots.replace(count, count+"""
+        if i % 17 == 0 { layout.list.root.as_mut().unwrap().file = 0; }""")
+    random.write_text(slots)
     # The randomized codec comparisons are independent of group H's clock trace.
     generated = (shared/"generate.rs").read_text()
     generated = generated.replace("mod clock_trace;", "").replace("    clock_trace::verify();","")
     generated = generated.replace("mod slot_generated;", "mod slot_generated; mod observe;")
     generated = generated.replace("0..1_000_000", "0..std::env::args().nth(1).unwrap().parse::<u32>().unwrap()")
+    # Keep the original stream by default. Allow an independent replay
+    # without editing the shared collector or its seed constant.
+    assert generated.count("let mut r = Stream(SEED);")==1
+    generated=generated.replace("let mut r = Stream(SEED);", """
+    let seed = std::env::args().nth(2).map(|s| s.parse::<u64>().unwrap()).unwrap_or(SEED);
+    let mut r = Stream(seed);""").replace("{SEED", "{seed")
     split="    let split = entry.len() / 2;"
     assert generated.count(split)==1
     generated=generated.replace(split,Path("oracle/format_generated.rs").read_text()+split)
@@ -55,6 +71,7 @@ def prepare_vectors(harness, web, shared, env):
     corrupt = between(original, "    pub(crate) fn corrupt(", "    pub(crate) fn update(")
     (harness/"corrupt.rs").write_text(counts+"use format::Wide;\nimpl Wide {\n"+corrupt+"}\n")
     projections = (shared/"adapter/slot.rs").read_text().split("fn decode_slots(")[0]
+    projections+=Path("oracle/adapter/write_layout.rs").read_text()
     (harness/"projections.rs").write_text('mod format;\nuse exact_store_web::native::{Slot,runs,parts};\n'+projections)
     env.update(SW_HEADS=str(harness/"heads.rs"), SW_LAYOUT=str(harness/"layout.rs"),
                SW_WORK=str(harness/"corrupt.rs"), SW_FORMAT=str(harness/"projections.rs"))
@@ -86,7 +103,8 @@ def host_vectors(fresh, recorded):
     current = fresh.split("@export_abi")
     previous = recorded.split("@export_abi")
     more = []
-    for live, saved in zip(current, previous, strict=True):
+    assert len(current)==len(previous), "different numbers of vector blocks"
+    for live, saved in zip(current, previous):
         if live == saved:
             continue
         name = re.search(r'pub fn test_sw_(arch|edges_work)_0\(', live)
@@ -95,3 +113,16 @@ def host_vectors(fresh, recorded):
         assert re.search(query, live)[0] != re.search(query, saved)[0]
         more.append("@export_abi" + saved.replace(name[0], name[0].replace("_0(", "_99(")))
     return fresh + "".join(more)
+
+
+def check_vector_lengths():
+    """Python 3.9 zip stops at the shorter input. Neither side may shrink."""
+    short = "@export_abi\n"
+    long = short + short
+    for live, saved in ((long, short), (short, long)):
+        try:
+            host_vectors(live, saved)
+        except AssertionError as mismatch:
+            assert str(mismatch) == "different numbers of vector blocks"
+        else:
+            raise AssertionError("accepted a missing vector block")
