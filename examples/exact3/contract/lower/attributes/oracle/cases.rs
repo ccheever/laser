@@ -47,6 +47,15 @@ fn attrs(s: &str) -> Vec<Attr> {
                 "?" => Expr::Ident("dynamic".into(), span),
                 "true" => Expr::Bool(true, span),
                 "false" => Expr::Bool(false, span),
+                _ if v.starts_with("~~") => Expr::Unary(
+                    contract_syntax::UnOp::Neg,
+                    Box::new(Expr::Unary(
+                        contract_syntax::UnOp::Neg,
+                        Box::new(Expr::Number(v[2..].parse().unwrap(), span)),
+                        span,
+                    )),
+                    span,
+                ),
                 _ if v.starts_with('~') => Expr::Unary(
                     contract_syntax::UnOp::Neg,
                     Box::new(Expr::Number(v[1..].parse().unwrap(), span)),
@@ -139,6 +148,20 @@ fn scroll() {
         random.push(format!("{}|{}", pick(), pick()));
     }
     samples.extend(random.iter().map(String::as_str));
+    samples.extend([
+        "position=absolute|top=?",
+        "position=absolute|bottom=?",
+        "position=absolute|top=?|bottom=?",
+        "position=absolute|inset-block-start=?",
+        "position=absolute|top=?|inset-block-end=?",
+        "flex-grow=~~0.5|inset-block-start=?",
+        "flex-grow=~~0|inset-block-start=?",
+        "flex-grow=~~-0.5|inset-block-start=?",
+        "flex-shrink=~~0",
+        "min-height=~~0",
+        "flex=~~0",
+        "flex=~~1",
+    ]);
     for (i, s) in samples.into_iter().enumerate() {
         let a = attrs(s);
         let tag = ["column", "button", "scroll", "view", "row"][i % 5];
@@ -348,6 +371,9 @@ fn bodies() {
             vec![row()],
         )],
         vec![Node::Empty(span), row(), Node::Empty(span)],
+        vec![branch(vec![row()], vec![row(), el("view", 3)])],
+        vec![branch(vec![el("view", 3), row()], vec![]), row()],
+        vec![branch(vec![row(), row()], vec![row(), row()])],
     ] {
         for tag in ["table", "view"] {
             let answer_nodes = tables::implied_bodies(tag, &children, span, 71);

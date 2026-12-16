@@ -12,8 +12,8 @@ from deps import prefix
 from adapter.integrate import observe,integrate
 env=os.environ
 mode=sys.argv[1:]
-if mode and mode not in (['harvest'],['replay'],['probe'],['bench'],['k-only']) and mode[0]!='sweep':
-    sys.exit('usage: check.sh [harvest | replay | probe | bench | k-only | sweep [FILE ...]]')
+if mode and mode not in (['harvest'],['replay'],['audit-edits'],['probe'],['bench'],['k-only']) and mode[0]!='sweep':
+    sys.exit('usage: check.sh [harvest | replay | audit-edits | probe | bench | k-only | sweep [FILE ...]]')
 work=Path(env['CARGO_TARGET_DIR']).resolve()/'lower_attributes_check'/('bench' if mode==['bench'] else 'group')
 work.mkdir(exist_ok=True,parents=True)
 env['TMPDIR']=str(work)
@@ -34,6 +34,9 @@ import inputs
 pin=inputs.compiler(run('compiler',laser,'--version',rung=1),env['K_PIN'])
 snapshots=inputs.snapshots(root)
 if not mode:
+    # Cargo can supply a bare executable name on Darwin.
+    wrapper=here/'adapter/wrapper.py'
+    assert run('path_lookup',wrapper,'rustc','--version',rung=1)==run('direct_rust','rustc','--version',rung=1)
     inventory=inputs.coverage(src,Path(env['RUST_TREE']))
 overlay=work/'tree'
 lower=overlay/'contract/lower/src'
@@ -103,6 +106,10 @@ for group,rows in groups.items():
         tests+='  return true\n'
 (work/'suite.lsrk').write_text(source+tests)
 from audit import record
+from mutate import regressions
+if mode==['audit-edits']:
+    regressions(work,run,deps,body,tests)
+    sys.exit(0)
 if mode[:1]==['sweep']:
     record(work,deps,tests,parts,mode[1:])
     sys.exit(0)
@@ -189,6 +196,7 @@ for key,path,sample in [('seeded','fault.lsrk',faults),('publication','publicati
     failed=run(key,laser,'test',path,'--native-timeout-ms','3600000',negative=True)
     for old,new,group in sample:
         assert 'FAIL test_cl_attributes_'+group in failed,(group,failed[-1500:])
+audit_edits=regressions(work,run,deps,body,tests)
 entries=build()
 portable=source+tests.replace('pub fn test_cl_attributes_', '@export_abi\npub fn test_cl_attributes_')
 (work/'portable.lsrk').write_text(portable)
@@ -210,7 +218,7 @@ result=dict(host=platform.platform(),rust=run('rust','rustc','--version',rung=1)
     types_sha256=digest((work/"types.lsrk").read_bytes()),
     source_sha256=digest(source.encode()),tests_sha256=digest(tests.encode()),vectors_sha256=digest(vectors.read_bytes()),
     rung1=dict(commands=commands[1],approved=approved,residual=sites-approved),
-    rung2=dict(commands=commands[2],tests=passed,vectors={g:len(v) for g,v in groups.items()},refused=len(faults)+len(publication_faults),wasm=total,
+    rung2=dict(commands=commands[2],audit_edits=audit_edits,tests=passed,vectors={g:len(v) for g,v in groups.items()},refused=len(faults)+len(publication_faults),wasm=total,
         kmutate=dict(seed=1153,maximum=8,compiler=pins,swept=changed,refused=dict(collections.Counter(r['file'] for r in audit)))),
     rung3=dict(commands=commands[3],results=results))
 report=json.dumps(result,indent=2)+'\n'
