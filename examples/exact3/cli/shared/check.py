@@ -19,12 +19,15 @@ def check_shared(root, work):
         assert out['ok']
         return out
     report={}
-    for client,entry in [('admission_tests','xcli_test_context'),('receipt_tests','xcli_test_receipt'),('host_pack_tests','xcli_test_host'),('build_options_tests','xcli_test_build_options'),('step_output_tests','xcli_test_step_output'),('sign_bundle_tests','xcli_test_sign'),('android_staging_tests','xcli_test_android'),('builder_stderr_tests','xcli_test_stderr'),('migration_files_tests','xcli_test_files'),('admission_sites_tests','xcli_test_site_map'),('admission_guidance_tests','xcli_test_guidance'),('fix_file_tests','xcli_test_fix_file'),('fix_asked_tests','xcli_test_asked')]:
+    for client,entry in [('admission_tests','xcli_test_context'),('receipt_tests','xcli_test_receipt'),('host_pack_tests','xcli_test_host'),('build_options_tests','xcli_test_build_options'),('step_output_tests','xcli_test_step_output'),('sign_bundle_tests','xcli_test_sign'),('android_staging_tests','xcli_test_android'),('builder_stderr_tests','xcli_test_stderr'),('migration_files_tests','xcli_test_files'),('admission_sites_tests','xcli_test_site_map'),('admission_guidance_tests','xcli_test_guidance'),('fix_file_tests','xcli_test_fix_file'),('fix_asked_tests','xcli_test_asked'),('fix_item_tests','xcli_test_item'),('fix_outcome_tests','xcli_test_outcome'),('fix_reason_tests','xcli_test_reason'),('fix_written_tests','xcli_test_written'),('fix_rows_tests','xcli_test_rows'),('fix_controller_tests','xcli_test_controller')]:
         source=client+'.lsrk'
-        tests=laser('test', source)
+        sources=[source]
+        if client=='fix_reason_tests':
+            sources.append('fix_reason.lsrk')
+        tests=laser('test', *sources)
         assert tests['test_report_version']==2 and not tests['entry_errors']
-        assert [(e['path'],e['status']) for e in tests['entries']]==[(source,'complete')]
-        assert len(tests['entries'][0]['tests'])==tests['passed']+tests['failed']
+        assert [(e['path'],e['status']) for e in tests['entries']]==[(path,'complete') for path in sources]
+        assert sum(len(e['tests']) for e in tests['entries'])==tests['passed']+tests['failed']
         assert tests['passed'] and not tests['failed'] and not tests['fuel_exhausted']
         targets={}
         for target,flags in [('native',['--static-lib',client+'.a']),

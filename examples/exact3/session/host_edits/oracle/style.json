@@ -1,0 +1,92 @@
+[
+  [
+    "staged",
+    0,
+    1,
+    1,
+    [
+      "ok",
+      [
+        "-    column padding=12 testId=\"sample\"",
+        "+    column padding=16 testId=\"sample\""
+      ]
+    ],
+    "component App\n  view\n    column padding=16 testId=\"sample\"\n"
+  ],
+  [
+    "staged",
+    1,
+    0,
+    0,
+    [
+      "cli.host-unsupported",
+      "`inspect` does not run on `test`",
+      "See where `inspect` runs"
+    ],
+    "component App\n  view\n    column padding=12 testId=\"sample\"\n"
+  ],
+  [
+    "staged",
+    2,
+    0,
+    0,
+    [
+      "cli.internal",
+      "The carrier has closed",
+      "Start the carrier"
+    ],
+    "component App\n  view\n    column padding=12 testId=\"sample\"\n"
+  ],
+  [
+    "staged",
+    3,
+    0,
+    0,
+    [
+      "session.refused",
+      "The staged selection recovery failed",
+      "Inspect the recovery"
+    ],
+    "component App\n  view\n    column padding=12 testId=\"sample\"\n"
+  ],
+  [
+    "staged",
+    4,
+    0,
+    0,
+    [
+      "session.refused",
+      "the node has no mounted identity; rebuild with development sites",
+      "Reopen the host with a matching carrier"
+    ],
+    "component App\n  view\n    column padding=12 testId=\"sample\"\n"
+  ],
+  [
+    "staged",
+    5,
+    0,
+    0,
+    [
+      "session.refused",
+      "the node has no mounted identity; rebuild with development sites",
+      "Reopen the host with a matching carrier"
+    ],
+    "component App\n  view\n    column padding=12 testId=\"sample\"\n"
+  ],
+  [
+    "plain",
+    false,
+    0,
+    false,
+    "<app>/app.contract: the source changed since this edit was checked. Restore write access or read the current source and retry.",
+    "component App\n  view\n    column padding=12 testId=\"sample\"\n      text \"External save\"\n"
+  ],
+  [
+    "plain",
+    true,
+    0,
+    true,
+    "<app>/app.contract: the source changed since this edit was checked. Restore write access or read the current source and retry.; reopen the accepted checkpoint: The carrier could not restore its launch",
+    "component App\n  view\n    column padding=12 testId=\"sample\"\n      text \"External save\"\n"
+  ]
+]

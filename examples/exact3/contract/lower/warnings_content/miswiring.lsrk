@@ -22,7 +22,7 @@ fn cl_wc_action(t:Slice[u8],p,a,x,prior,content:u32,name:Slice[u8],edit dst:Slic
   facets no_gc, fuel
   let control=cl_wc_find_name(t:,lo:cl_wc_body(t:,p:p),hi:t.read_u32_le(p),name:)
   if control>=CL_WC_FULL:
-    n=control
+    n=CL_WC_BAD
     return
   if control==0:
     let start=cl_wc_begin(edit dst:,edit n:,p:a,code:13)
@@ -35,7 +35,7 @@ fn cl_wc_action(t:Slice[u8],p,a,x,prior,content:u32,name:Slice[u8],edit dst:Slic
   else if content!=0 and control!=content:
     let inner=cl_wc_find_name(t:,lo:content,hi:t.read_u32_le(content),name:)
     if inner>=CL_WC_FULL:
-      n=inner
+      n=CL_WC_BAD
       return
     if inner!=0:
       let start=cl_wc_begin(edit dst:,edit n:,p:a,code:13)
@@ -50,13 +50,13 @@ fn cl_wc_list(t:Slice[u8],p,a,x,content:u32,edit dst:Slice[u8],edit n:u32) -> bo
   facets no_gc, fuel
   var mask:Arena[u8]=arena_new(0)
   if not cl_wc_name_mask(t:,x:,edit mask:):
-    n=CL_WC_FULL
+    n=CL_WC_BAD
     return false
   let all=mask.as_slice()
   var holes:u32=0
   var i:u32=0
   var any_name=false
-  while i<all.len:
+  while i<all.len and n<CL_WC_FULL:
     let start=i
     let prior=holes
     while i<all.len:
@@ -78,7 +78,7 @@ fn cl_wc_actions(t:Slice[u8],p,a,content:u32,edit dst:Slice[u8],edit n:u32) -> b
   if a==0: return false
   var x=cl_wc_first(t:,p:a)
   var possible=false
-  while x<t.read_u32_le(a):
+  while x<t.read_u32_le(a) and n<CL_WC_FULL:
     if t[x+20]==26:
       let cond=cl_wc_first(t:,p:x)
       x=t.read_u32_le(cond)
@@ -110,11 +110,11 @@ pub fn cl_warnings_swipe(t:Slice[u8],edit dst:Slice[u8]) -> u32:
   let x=cl_wc_first(t:,p:a)
   if not cl_wc_readable(t:,x:): return 0
   var mask:Arena[u8]=arena_new(0)
-  if not cl_wc_name_mask(t:,x:,edit mask:): return CL_WC_FULL
+  if not cl_wc_name_mask(t:,x:,edit mask:): return CL_WC_BAD
   let name=mask.as_slice()
   let content=cl_wc_find_name(t:,lo:cl_wc_body(t:,p:p),hi:t.read_u32_le(p),name:)
   if content==CL_WC_BAD: return 0
-  if content==CL_WC_FULL: return CL_WC_FULL
+  if content==CL_WC_FULL: return CL_WC_BAD
   if content==0:
     let start=cl_wc_begin(edit dst:,edit n:,p:a,code:13)
     cl_wc_put(edit dst:,edit n:,s:b"`swipeContent` names ")
@@ -123,6 +123,7 @@ pub fn cl_warnings_swipe(t:Slice[u8],edit dst:Slice[u8]) -> u32:
     cl_wc_finish(edit dst:,start:,n:)
   let left=cl_wc_actions(t:,p:,a:leading,content:,edit dst:,edit n:)
   let right=cl_wc_actions(t:,p:,a:trailing,content:,edit dst:,edit n:)
+  if n>=CL_WC_FULL: return n
   if not left and not right:
     let start=cl_wc_begin(edit dst:,edit n:,p:a,code:13)
     cl_wc_put(edit dst:,edit n:,s:b"`swipeContent` is written without `swipeLeading` or `swipeTrailing`, so the row has no action to reveal and iOS refuses it (`it names no swipeLeading or swipeTrailing control`): name the action button's `id` in `swipeTrailing`, a button inside this `scroll` after the content (docs/recipes/list-rows.md)")

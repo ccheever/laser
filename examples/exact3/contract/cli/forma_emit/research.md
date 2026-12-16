@@ -477,3 +477,113 @@ Both passed all 19 dependent tests. All 25 controls passed and all
 25 targeted bypasses failed. See REPORT.md for the comparison and
 evidence.json for individual counts and commands. The CSS row remains
 partial at rung 2.
+
+## Shared CSS admission and source discovery at d4ca98c7f4
+
+[observed] Both published interfaces from aa4e82d684 are live. CSS
+admission uses the shared request, metadata reply, dispatch and finish
+on the actual retry path. The host checks file metadata only when K
+asks. The standalone path does not install a design. The host still
+calls the compiler with the selected overlay and owns the isolated
+workspace and external effects. The app compiler and evaluator have
+no connected K producer here.
+
+[observed] The adapter for read_source holds OS paths keyed by ID and
+one directory iterator. It no longer maintains a traversal stack or a
+list of source pairs before sorting. The K walk reconstructs arena
+views from the initialized loans, executes the shared entry and supply
+functions, and publishes the pending directory IDs and source ends.
+It preserves the cursor when a file is read. K normalizes backslashes
+only in a directory result and extracts the basename of a single file.
+Sorting compares the text when normalized names collide. The test
+adapter retains the original read_source for comparison only in the
+scratch route test. The benchmark also uses the original body.
+
+[observed] The first native join diagnosed LSR0203, duplicate native
+export cli_fe_source_step. The lead's staging helper already extracts
+the selector. Keeping that definition in sources.lsrk outside order,
+importing it once from source_steps.lsrk and joining sort.lsrk puts the
+walk and selector checks on the same code. The first route control
+failed on macOS while creating a file with an invalid byte in its name
+(OS error 92, Illegal byte sequence). That fixture runs on Linux.
+Invalid UTF-8 contents, missing files, a link cycle, a link to a file,
+a broken link, hidden and mixed-case suffixes, nested directories and
+long reads ran here. All 25 controls and all 25 selective bypasses
+gave the required result. The private K walk tests also check short
+loans, malformed offsets, stale completions and invalid name bytes.
+Skipping entry failed two tests. Inverting supply success failed three.
+Skipping CSS finish failed 36 of 260 vectors. Changing the route failed
+42. The full ABI sweep adds a million generated walks, comparing
+operation order and sorted results, and resumes a synthetic state at
+9,999 files to check the next two admissions and the public error.
+This is separate from a million standalone entry selections.
+
+[inferred] This interface has linear live loan sizes but worst-case
+quadratic reconstruction for many qualifying files. The host currently
+keeps path handles until completion, including ignored entries. The
+file count is checked by the shared entry selector. The packed result
+and each loan must fit u32. Retiring handles sooner and avoiding
+reconstruction require explicit lifetime and completion tests. See
+NOTES.md for the requested producer and segmented storage support.
+
+### Paired measurement including directory effects
+
+[observed] The five workloads in samples.txt each have 15 optimized
+pairs and a second Rust control. Each walk sample reads the same
+temporary directory 20 times with 16 JSON files split between root
+and a subdirectory. Both arms perform the same OS calls for those
+fixtures. Timing includes the adapter, sorting and materializing
+the answer. Filesystem caches and load are uncontrolled. Intervals
+bootstrap paired ratios as above. Capacity is retained output storage,
+excluding transient loans, arena capacity, OS buffers and handle tables.
+
+| Operation | Rust ms | K ms | K/Rust (95%) | Control/Rust (95%) | Capacity sum Rust/K | Largest Rust/K |
+|---|---:|---:|---|---|---|---|
+| camel | 2.779 | 3.802 | 1.347 (0.979 to 1.392) | 0.956 (0.702 to 0.993) | 1600/4731 | 64/153 |
+| screaming | 4.083 | 6.412 | 1.568 (1.550 to 1.917) | 1.000 (0.975 to 1.029) | 1720/4731 | 64/153 |
+| walk | 43.301 | 45.794 | 1.561 (0.890 to 2.148) | 1.102 (0.689 to 1.698) | 1638/1638 | 1638/1638 |
+| cascade | 0.369 | 1.201 | 3.318 (3.175 to 3.393) | 0.997 (0.432 to 1.012) | 784/1536 | 556/512 |
+| retry | 0.287 | 0.805 | 2.816 (2.774 to 3.734) | 0.997 (0.973 to 1.001) | 4725/4662 | 3526/3362 |
+
+[inferred] The walk and camel timings are unresolved. The other three
+show regressions. None establishes parity or warrants adoption.
+
+### Targeted mutation results
+
+[observed] Seed 1 sampled six faults each in admission.lsrk, walk.lsrk,
+sources.lsrk and sort.lsrk. The first three rejected all 18. Five sort
+faults were refused. The sixth suppressed the fallback name when a
+single-source request omitted the name. That change passed the original
+plan sample. The new private test contrasts the same bytes with the
+name omitted and explicitly empty and checks a one-byte-short result
+loan. Repeating the identical six sort mutations refused all six.
+No sample timed out. The receipts in oracle/audit are css-admission.tsv,
+walk.tsv, selector.tsv, sort-initial.tsv and sort.tsv. A refusal may
+be a compiler rejection. Earlier sources.tsv refers to the combined
+sort and selector implementation.
+
+[observed] The implementation check uses clean revision d4ca98c7f4.
+The additional guard and runner at f0ce073097 changed no implementation
+or adapter. In a second clean checkout, without a Rust source tree,
+all 1,020 replay tests passed. All three guards passed in isolation.
+Each targeted fault failed its named guard, including the fallback name
+fault. See oracle/audit/source-guards.json. This run supersedes the
+two-guard result in the main comparison for this specific test group.
+
+[observed] The d4ca98c7f4 clean comparison exited 0 with no differential
+regressions. Native, sanitizer and Pilot agreed on 1,017 tests and
+Wasm on 1,095 comparisons. Bypassing all 36 entries failed 861 tests.
+Both Plan cases passed and both failed on bypass. Six fresh Rust
+captures matched. The adapted suite and control each returned 101,
+with 2,294 passes, 116 failures and two ignored cases. Both aborted
+on stack_depth::deep_whens_fit_a_small_stack. The inventories, named
+failures and ignored sets matched after recovery. Both passed the
+dependent suite 19/19. The 25 adapter controls passed and each failed
+under its selective bypass. The strict result is false. No full Rust
+source row meets the completion requirement.
+
+[observed] The repository gate passed budgets, 22/22 cap tests and
+issue format twice. Both combined runs timed out at 60.01 seconds
+during reference checking. Standalone ref-check passed with 337 LLP
+documents, 2,371 references in 66,344 files and no errors or unchecked
+references. The combined gate remains unresolved.

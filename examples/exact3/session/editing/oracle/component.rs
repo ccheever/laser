@@ -7,6 +7,27 @@ use std::path::{Path, PathBuf};
 include!("fixture.rs");
 include!("compiled.rs");
 include!("resolution.rs");
+use contract::resolved_use::UseViews;
+use exact_plan::NodesId;
+include!("views.rs");
+include!("theme.rs");
+include!("style.rs");
+use exact_plan::ComponentUsesId;
+include!("choice_types.rs");
+include!("expression.rs");
+include!("candidate_input.rs");
+include!("target_cases.rs");
+include!("arg_cases.rs");
+include!("value_cases.rs");
+include!("css_cases.rs");
+include!("restore_cases.rs");
+include!("apply_cases.rs");
+include!("recorded_cases.rs");
+include!("locate_cases.rs");
+#[cfg(not(adapted))]
+include!("derives.rs");
+include!("literal_input.rs");
+include!("literal.rs");
 include!("domains.rs");
 #[cfg(not(adapted))]
 include!("stock_calls.rs");
@@ -96,6 +117,15 @@ fn numbers() {
 pub fn cases() {
     mapped();
     domain_cases();
+    style_cases();
+    literal_cases();
+    component_target_cases();
+    argument_cases();
+    value_cases();
+    css_cases();
+    restore_cases();
+    apply_cases();
+    location_cases();
     instructions();
     numbers();
     for count in [1, 3, 50, 400] {
@@ -132,6 +162,9 @@ pub fn cases() {
                     rows.extend([f as u32, span.line, span.col]);
                     let (found, got) = calls.get(path, *span).unwrap();
                     assert_eq!(*span, found);
+                    assert!(same_start(*span, found));
+                    assert!(!same_start(*span, Span::point(found.line, found.col + 1)));
+                    assert!(!same_start(*span, Span::point(found.line + 1, found.col)));
                     assert!(std::ptr::eq(args.as_slice(), got));
                     queries.extend([f as u32, span.line, span.col, n as u32]);
                 }

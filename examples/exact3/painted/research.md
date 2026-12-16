@@ -134,15 +134,29 @@ with different scene representations remain untested.
 [observed] The generator first encountered a signed-zero mismatch on
 scene 479. This is separate from the NaN regression. The arm64 release
 build selected +0 in max(-0, +0). The previous test assumed ties always
-selected the first input. Both choices are tested in K. The generator
+selected the first input. The next audit refuted this assumption on x86-64. The generator
 continues to compare every non-NaN float by bits. See AUDIT-RESPONSE.md
 for the wide-scene comparison and the ordering algorithm.
+
+## Update 7
+
+[observed] Rust 1.100.1 on the Linux x86-64 target returned its second
+input on opposite-zero ties for both operations. K now matches all eight
+observations. The exact seven-node case compares the rectangle words,
+including the zero sign. oracle/linux-x86_64.json records the five million
+generated comparisons, wide scenes and raw signed-zero pairs. The
+Linux run used the same emitted K C file as the macOS check. I linked
+the unmodified generator against the stock crates for x86-64 Linux
+and ran the static ELF in an offline Ubuntu VM through Rosetta. The
+VM kernel and physical machine were arm64. The times in that transcript
+include translation and are unsuitable as a native benchmark. The full
+three-arm, Wasm, integration and benchmark driver ran on macOS.
 
 ## Standalone audit
 
 [observed] A clean git archive ran the driver on macOS arm64.
 SHA-256 checks before and after found no changed file in the crate.
-Linux x86-64 was not available for this run. An additional check
+An additional check
 instrumented the entry of each function in a disposable unoptimized
 Wasm build with a fresh hit flag. The replay executed all 40
 functions defined in the local implementation files. This establishes
@@ -154,6 +168,6 @@ entry coverage only. The ordinary replay used the uninstrumented build.
 572 residual and 483 on wasm32 with
 572 residual. The generated comparisons in the README use
 the same static library as the overlay. Baseline median paired time was
-1,066,166 ns in Rust and 2,011,583 ns in K. The separate single-sided
-processes peaked at 2,031,616 and 2,048,000 bytes of RSS
+4,894,625 ns in Rust and 4,055,916 ns in K. The separate single-sided
+processes peaked at 2,048,000 and 2,048,000 bytes of RSS
 respectively. These microbenchmarks use prepacked inputs on a shared host.

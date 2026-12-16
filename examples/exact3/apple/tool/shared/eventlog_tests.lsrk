@@ -1,0 +1,20 @@
+from "types.lsrk" import AtEvents
+from "event_stream.lsrk" import AtEventStream, at_event_stream_open, at_event_stream_lines, at_event_stream_stop, at_event_stream_reap
+
+@export_abi
+pub fn test_at_event_stream() -> bool:
+	let upper=at_event_stream_open(generation: 7, child: 4294967294, lines: 4294967294)
+	if upper.events.lines!=4294967294 or upper.events.child!=4294967294: return false
+	var stream=at_event_stream_open(generation: 4294967296, child: 8, lines: 0)
+	if stream.closing or stream.generation!=4294967296: return false
+	if at_event_stream_lines(stream:, generation: 0)!=4294967295 or at_event_stream_lines(stream:, generation: 4294967296)!=0: return false
+	if at_event_stream_reap(edit stream:, generation: 4294967296, child: 8)!=4294967295: return false
+	if at_event_stream_stop(edit stream:, generation: 0)!=4294967295 or stream.closing: return false
+	if at_event_stream_stop(edit stream:, generation: 4294967296)!=8 or not stream.closing: return false
+	if at_event_stream_lines(stream:, generation: 4294967296)!=4294967295: return false
+	if at_event_stream_stop(edit stream:, generation: 4294967296)!=4294967295: return false
+	if at_event_stream_reap(edit stream:, generation: 0, child: 8)!=4294967295: return false
+	if at_event_stream_reap(edit stream:, generation: 4294967296, child: 0)!=4294967295: return false
+	if at_event_stream_reap(edit stream:, generation: 4294967296, child: 8)!=0: return false
+	if stream.events.child!=4294967295 or stream.events.lines!=4294967295: return false
+	return at_event_stream_reap(edit stream:, generation: 4294967296, child: 8)==4294967295

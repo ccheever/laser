@@ -1,0 +1,14 @@
+pub fn test_cli_v_invalid_functions() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,1]=fixed_new()
+	if cli_function(name: b"\xff", edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_function(name: b"slice", edit dst: dst.as_mut_slice())!=-1: return false
+	if cli_signature(name: b"\xff", edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_signature(name: b"slice", edit dst: dst.as_mut_slice())!=-1: return false
+	return true
+
+pub fn test_cli_v_missing_signature() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,1]=fixed_new()
+	if cli_signature(name: b"notInRoster", edit dst: dst.as_mut_slice())!=0: return false
+	return not cli_v_names(call: b"`empty()`", name: b"")

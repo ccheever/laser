@@ -1,0 +1,52 @@
+// Joined after rows and packs. The lane implementation and the solver
+// borrow the same pack. No duplicate struct or serialized mirror.
+fn p3_pack_store(edit packs: Arena[P3Packed], slot: u32, value: P3Packed) -> bool:
+	requires value.len<=4
+	if value.len<2 or slot>packs.len: return false
+	if slot==packs.len: return packs.push(value)
+	packs[slot]=value
+	return true
+
+fn p3_points_store(edit points: Arena[P3RowWork], slot: u32, value: P3RowWork) -> bool:
+	if slot>points.len: return false
+	if slot==points.len: return points.push(value)
+	points[slot]=value
+	return true
+
+// Independent scalar copies. A pass reads and updates the shadow's
+// endpoint table. No lane velocities enter this path.
+record P3ScalarCopy:
+	row: P3Row
+	work: P3RowWork
+
+fn p3_shadow_copy(edit rows: Arena[P3ScalarCopy], row: P3Row, work: P3RowWork, bodies: u32) -> bool:
+	requires row.count<=4
+	if row.ends.i>=bodies or row.ends.j>=bodies or row.ends.i==row.ends.j: return false
+	return rows.push(P3ScalarCopy(row:, work:))
+
+fn p3_shadow_group(edit rows: Arena[P3ScalarCopy], edit bodies: Arena[P3RowEnd], group: P3BatchGroup, op: u32, limits: P3RowLimit) -> u64:
+	facets fuel
+	let pass=p3_pass(op)
+	if group.count==0 or group.count>4: return 0xffffffffffffffff
+	for k in 0..<group.count:
+		let slot=p3_batch_row(group:, lane: k)
+		if slot>=rows.len: return 0xffffffffffffffff
+		let ends=rows.at(slot).row.ends
+		if ends.i>=bodies.len or ends.j>=bodies.len: return 0xffffffffffffffff
+	var visits: u64=0
+	for k in 0..<group.count:
+		let slot=p3_batch_row(group:, lane: k)
+		var item=rows.at(slot)
+		let pair=item.row.ends
+		var w=item.work
+		w.a=bodies.at(pair.i)
+		w.b=bodies.at(pair.j)
+		w.visits=0
+		w=p3_row_apply(row: item.row, input: w, c: limits, op: pass.apply)
+		if pass.op==0: w=p3_row_apply(row: item.row, input: w, c: limits, op: 1)
+		bodies[pair.i]=w.a
+		bodies[pair.j]=w.b
+		visits=visits+w.visits
+		item.work=w
+		rows[slot]=item
+	return visits

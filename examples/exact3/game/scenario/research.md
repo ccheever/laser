@@ -670,3 +670,244 @@ budgets, 22/22 caps tests, issue format and 2,089 references across
 the nine integration test files with their original bytes, reconciled
 the runtime binding list with the scenario log and checked the six
 remaining ownership rows against the lane's diagnostic files.
+
+## Third audit and Update 7
+
+The third reviewer confirmed the coverage table on Linux, including
+the partial drive row. The reviewer compared 600,000 generated feedback
+cases, 24 edges and a million-key scale run with stock. Those are the
+reviewer's results. My fresh run used the merged 03cc742837 sources on
+macOS arm64. [The response](AUDIT-RESPONSE.md) records the two gaps.
+
+### Dependency and compiler checks
+
+I could reproduce the immediate failure on the integration tree with
+the Rust-free build. The final line was
+`AssertionError: vendor/base/006/cursor.lsrk`. All five K files were
+already identical to 007. I copied 007 and its updated index, refreshed
+the five peer trees and checked 406 files byte for byte. The production
+join still hashed to 1e73e7c9 before the tick change. The snapshot gate
+now accepts an identical new release and requires the actual contents
+of the latest version. I tried both a stale text file and an extra
+comment after simulating another identical snapshot. Each refusal ended
+with `AssertionError: ('edited or stale base', PosixPath('vendor/base/007/text.lsrk'))`.
+
+Three upstream files trip git's blank-line-at-EOF check. They are
+vendor/data/shared/diagnostics.lsrk, shapes.lsrk and values.lsrk. I
+kept the upstream bytes. None of those files enters the production join.
+
+The previous Lean result was 1,396 approved and 649 residual sites.
+With the resimulation change, Update 7 gave 1,401 approved and 644
+residual on each target. The new wrapping operation adds no checked
+addition. I reviewed every laser test call. Each existing invocation
+had one file and no parameterized test. I made the check examine
+version 2 JSON results, including the path and state of every entry.
+The one-hour timeout accommodates the shared host. The initial
+archive command was relative to the crate and git reported a missing
+pathspec. I reran it from the repository root. No build used a partial
+archive.
+
+### Rust horizon vectors and resimulation
+
+The changed operator in N6 passed the old selected replay (1/1).
+The new Rust vectors add 24 tick and step pairs under two budgets.
+The first failing step k ranges from 1 through 4. Times 0 through 5
+include a prior input, an input at k, and an input after k for every
+step. A separate Rust assertion compares the actual reduced schedule
+to the expected singleton or empty list. Both batches failed on the
+mutant (0/2) and passed on the original (2/2). Resimulation now uses K
+for the wrapping addition. The checked change failed the tick test
+with integer overflow at 18446744073709551616. The old and new Rust
+harnesses differ only in the added shrink vectors.
+
+### Incremental mutation checks
+
+I exported 2a0a13dbd3 as the previous crate and compared each selected
+test source. The new shrink vectors and resimulation test changed the
+selected joins for shrink, run/rollback, drive and report. The other
+13 files retained the earlier compiler pin and results. The comparison
+checks the previous complete source, vector and suite digests, the bytes
+of each implementation and the selected K source including the vector
+literals. The current control still includes every test. Run
+`./check.sh sweep` to regenerate all receipts independently. For a
+pin change the two Python commands in mutation-evidence.json specify the
+selected rerun and the previous crate path argument.
+
+### Audit repair verification on Update 7
+
+The build, default check and benchmark ran on a fresh git archive of
+e1ebb5087c and the published base snapshots. The source-only build, default
+check and benchmark all returned zero. All 683 source and snapshot files
+were unchanged. I checked the reference vector bytes, source hashes,
+compiler binary digests, all nine Rust test files and the binding lists
+against the fresh output. 761 vectors, 47 batches and 64 private tests
+covered 146 bodies. 94 test bindings and all 17 CLI and 13 feedback
+bindings failed individually when suppressed. The private scenario overlay emitted 9 warnings.
+
+Both targets approved 1,401 sites and retained 644 checks.
+The suite passed 111 tests per path. The 41 control groups passed and all
+180 manual mutations failed named tests. The combined mutation control
+passed 124 tests per path. Across 17 files kmutate refused 611 of
+627 faults, including compile failures. The other 16 changes have
+[individual equivalence explanations](mutation-survivors.tsv). None timed out.
+
+For 64,000 distinct keys and one response per event, K performed
+1,916,946 comparisons and answered every event. Recording and reporting
+took 162.95 and 148.20 ms in K, 13.29 and 9.14 ms in Rust. Many events with
+the same key can still scan a shared response bucket repeatedly.
+
+All ten paired history-600k checksums agreed. K took 51.022–332.626 ms
+and Rust took 0.609–138.818 ms. Combined peak RSS was 2,129,920 bytes.
+The K path includes ABI and UTF-8 checks. The machine was heavily
+shared during the run. These samples do not establish a speedup.
+
+### Private data in the five partial files
+
+I tried Update 7 against the remaining ownership limits. Nested numeric
+rows work through both targets and the generated bindings. Four record
+pairs now describe authored lines, runner samples, pending verdicts and
+screens. The earlier line payload was an eleven-word Rust array. K now
+validates and publishes the tag, both byte boundaries and eight operands
+into ScAuthored. The runner no longer has a Rust Sample type or a Rust
+match for the budget column. K computes the upload delta and rejects a
+decreasing counter without modifying the old row. A view snapshot
+preserves the raw size, scale and inset bits used for initialization,
+preflight, pointer conversion, observation and restore. Anchor objects
+remain with the live View. Both opened and refused runs keep verdict
+rows until publication, when the adapter moves the two original strings
+per line into the caller's report. K still owns the published counts.
+
+The row tests cover first and last fields, length mismatches on both
+sides, a refused replacement, every column, counter equality and reversal,
+the high bit of zero and a NaN payload. The payload tests also cover an
+unknown tag, invalid key and incorrect size. Five additional manual
+mutations change the debit, a column, a text index, an inset and a stored
+operand. I reviewed the generated nested record sizes as part of the
+fixed-array audit.
+
+A preview built with debug assertions against release dependencies gave
+E0560 on Settings.prove_scratch and E0599 on prove_scratch. Compiling
+that preview with the dependencies' release settings succeeded. The
+default check builds its own test workspace with normal assertions.
+
+An operation argument can specialize a call to a K function in the same
+module. A Rust game can install an arbitrary function over Read returning
+an owned ConditionValue. K cannot retain that pointer and its result as
+a field. Rust also keeps independently mutable public Vec and String
+fields, the generic Data protocol for embedding a drive among other
+fields, live game resources and module reexports. An envelope decoder
+would consume the enclosing reader incorrectly. The five mixed rows and
+the facade therefore keep their previous rungs.
+
+### Capacity guards found by mutation
+
+The first run on the nested rows refused 40/40 changes in rows.lsrk.
+The first run on run/types.lsrk refused 37/40. No seed timed out.
+One survivor allowed a three-word line state or a wrongly sized result.
+The new shape test reads the same valid line with too few, exact and
+too many state and result words. It also checks a truncated row.
+
+The other two survivors removed the sentinel check for literal text
+or changed the hex key length comparison. For a 24-byte prefix the
+previous integer division rejected 2,147,483,635 key bytes, even though
+the required length is 4,294,967,294. That length is representable one
+byte below SC_NONE. This is an arithmetic boundary, not an observed
+multi-gigabyte rendering. A scratch copy of the old length expressions
+failed the boundary test (0/1). With widened arithmetic both new tests
+passed. Each of three manual substitutions failed its named test.
+The capacity predicate receives the position, count and width as u32.
+The maximum product plus position fits u64. A literal requires one
+byte and each key byte requires two. Guard tests straddle the sentinel
+for odd and even prefix lengths without allocating the output.
+
+I stopped the initial follow-up check and sweep after the new finding.
+The preliminary storage build approved 1,414 sites and retained 648.
+The widened helper changed the reviewed counts to 1,412 and 651.
+I restarted from the corrected sources and rechecked both targets.
+
+After the helper changed the deterministic fault sample, a second
+run/types pass exposed three more holes (37/40 refused, zero timeouts).
+The K seed now checks a partially fitting hex pair, a new row in an
+incomplete slot, inconsistent counts and an invalid tag with otherwise
+valid storage. Previously the invalid tag test had an empty expectation
+store, which could independently reject the bad tag. Both new private
+tests passed in the selected native join. I stopped the superseded
+drive sweep, which reported "AssertionError: drive.lsrk" because no
+completed receipt was available, and restarted with those tests. Only
+the sweep reads oracle/seeds. The default run uses the same production
+K and regular test files.
+
+### Private runner storage verification on Update 7
+
+The build, default check and benchmark ran in a clean copy of the
+updated implementation using the initial Cargo and compiler caches.
+The source-only build, default
+check and benchmark all returned zero. All 688 source and snapshot files
+were unchanged. I checked the reference vector bytes, source hashes,
+compiler binary digests, all nine Rust test files and the binding lists
+against the fresh output. 761 vectors, 47 batches and 70 private tests
+covered 151 bodies. 98 test bindings and all 17 CLI and 13 feedback
+bindings failed individually when suppressed. The private scenario overlay emitted 9 warnings.
+
+Both targets approved 1,412 sites and retained 651 checks.
+The suite passed 117 tests per path. The 43 control groups passed and all
+188 manual mutations failed named tests. The combined mutation control
+passed 132 tests per path. Across 18 files kmutate refused 652 of
+667 faults, including compile failures. The other 15 changes have
+[individual equivalence explanations](mutation-survivors.tsv). None timed out.
+
+For 64,000 distinct keys and one response per event, K performed
+1,916,946 comparisons and answered every event. Recording and reporting
+took 40.18 and 58.81 ms in K, 103.90 and 51.36 ms in Rust. Many events with
+the same key can still scan a shared response bucket repeatedly.
+
+All ten paired history-600k checksums agreed. K took 10.329–62.831 ms
+and Rust took 0.604–4.909 ms. Combined peak RSS was 2,146,304 bytes.
+The K path includes ABI and UTF-8 checks. The machine was heavily
+shared during the run. These samples do not establish a speedup.
+
+The second clean run used Cargo's original job count. To stay within
+the lane limit while the sweeps ran, a scratch RUSTC_WRAPPER took an
+exclusive file lock and executed the original rustc with its unchanged
+arguments. The wrapper changed no source, flags or results. A change to the shared
+caption formatter also changed the joins for
+files outside the runner. I compared the selected K inputs before
+reusing any results. The previous crate for this pass was the
+Update 7 audit repair with its 627-fault receipt.
+
+### Verification details
+
+I matched the clean source copy against the committed production files,
+regular tests, adapter and check scripts. The two extra tests in
+oracle/seeds/rows.lsrk belong to the separate sweep. All six tests in
+the small line and target join passed on the three native paths. I
+corrupted that JSON report in seven ways. A missing test, invalidated
+entry, changed path, skipped status, entry error, changed test name
+and false overall result were each refused.
+
+All three new capacity mutations failed the intended tests. The
+weakened line shape guard failed the storage check.
+The inclusive sentinel and old integer division failed the arithmetic
+check. The final run/types sweep refused 40/40 with no timeouts. The
+same was true for the new rows module. The types module contains only
+declarations. Its unchanged control passed and kmutate found zero
+possible changes. The previous file set matched byte for byte only for
+plan, shrink and wasm after selecting reachable tests. The shrink
+receipt was already on Update 7. The other two retain the earlier pin.
+
+The verification run used macOS arm64. I could not repeat the Linux
+linker setup here. The upstream Node assertions ran with offline Cargo
+builds. No changes were made to the Exact3 reference or compiler.
+
+
+### Repository checks on the shared machine
+
+The repository gate ran out of its 60-second allowance three times. The first
+run reported "4 check(s) failed in 60.28s." The next reported "4 check(s)
+failed in 60.10s." A third run reported "4 check(s)
+failed in 60.09s." All three passed budgets, then reported ETIMEDOUT for the
+caps tests, issues and LLP reference checks. I ran the same four
+commands separately from the repository root. All returned zero.
+The budget scan passed, the caps tests passed 22/22, issue format passed
+and ref-check reported 337 LLP docs, 2,308 references in 60,960 files,
+zero errors and zero unchecked. The time limit was unchanged.

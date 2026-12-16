@@ -7,6 +7,10 @@
   "rungs": {
     "1": [
       {
+        "command": "$LASER build cohort.lsrk --release --lean --owner CpRowsBatch --symbol-prefix cp_CpRowsBatch_ --emit-abi abi --static-lib abi/libcohort.a",
+        "exit": 0
+      },
+      {
         "command": "$LASER build patch.lsrk --release --lean --owner CpRowsPatch --symbol-prefix cp_CpRowsPatch_ --emit-abi abi --static-lib abi/libpatch.a",
         "exit": 0
       },
@@ -23,6 +27,12 @@
         "exit": 0,
         "approved": 533,
         "residual": 589
+      },
+      {
+        "command": "$LASER build kept_tests.lsrk --release --lean --target=wasm32 -o kept.wasm",
+        "exit": 0,
+        "approved": 518,
+        "residual": 195
       },
       {
         "command": "$LASER verify suite.lsrk --lean",
@@ -48,6 +58,18 @@
         "vectors": 47
       },
       {
+        "command": "$LASER test kept_tests.lsrk --json",
+        "exit": 0,
+        "passed": 2,
+        "total": 2
+      },
+      {
+        "command": "node $PORT/../oracle/wasm.js kept.wasm --suite kept_tests.lsrk 2",
+        "exit": 0,
+        "passed": 2,
+        "total": 2
+      },
+      {
         "command": "rustc --edition=2021 maps.rs $CARGO_ARTIFACTS",
         "exit": 0
       },
@@ -57,7 +79,7 @@
         "vectors": 94
       },
       {
-        "command": "rustc --edition=2021 -O -Cdebug-assertions=yes trace.rs -L abi -lstatic=cprows -lstatic=patch -lstatic=rowstore $CARGO_ARTIFACTS",
+        "command": "rustc --edition=2021 -O -Cdebug-assertions=yes trace.rs -L abi -lstatic=cprows -lstatic=patch -lstatic=rowstore -lstatic=cohort $CARGO_ARTIFACTS",
         "exit": 0
       },
       {
@@ -130,6 +152,23 @@
         "passed": 1,
         "total": 2,
         "refused": true
+      },
+      {
+        "command": "rustc --edition=2021 cohort_checks.rs -L ../abi -lstatic=cohort && ./cohort_checks",
+        "exit": 0,
+        "bypasses_refused": 10,
+        "bindings": [
+          "r#begin",
+          "r#enclose",
+          "r#frame",
+          "r#lineage",
+          "r#part",
+          "r#pin",
+          "r#publish",
+          "r#read",
+          "r#release",
+          "r#row"
+        ]
       },
       {
         "command": "rustc --edition=2021 patch_checks.rs -L ../abi -lstatic=patch && ./patch_checks",
@@ -220,6 +259,15 @@
           "cp_rows_projections",
           "cp_rows_landing"
         ]
+      },
+      {
+        "command": "python3 -B oracle/mutant.py cohort seed",
+        "exit": 101,
+        "mutation": [
+          "dst[0]=as_u64(f.outer)",
+          "dst[0]=as_u64(f.region)"
+        ],
+        "refused": true
       },
       {
         "command": "python3 -B oracle/mutant.py page_views seed",

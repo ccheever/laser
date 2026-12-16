@@ -6,6 +6,7 @@ from stage import root, work
 from adapter.install import install, add_sources, add_verdicts, add_owner
 from forma import adapt
 from join_edits import edits
+import witness
 
 def save(key,value):
     (work/(key+'.json')).write_text(json.dumps(value,indent=2)+'\n')
@@ -26,6 +27,8 @@ def scoped():
     result=execute('linked-forma',True,extra=targeted)
     execute('extended-unit',True,extra=['--lib','tokens::'])
     save('capture-linked',capture('capture-linked',True))
+    witness.supplemental(dest/'web/src','scoped')
+    witness.save('scoped',dest/'web/src',['probe-scoped','linked-forma','extended-unit','capture-linked'])
     owned()
     return result
 
@@ -47,9 +50,12 @@ def owned():
     os.environ['DESIGN_IMPORTS']=str(work/'libdesign_imports.rlib')
     os.environ['DESIGN_FORMA']='1'
     os.environ['DESIGN_LOG']=str(work/'libdesign_storage.rlib')
+    witness.owner_links()
     execute('linked-owner',True,extra=targeted)
     execute('owner-unit',True,extra=['--lib','tokens::'])
     save('capture-owner',capture('capture-owner',True))
+    witness.supplemental(dest/'web/src','owners')
+    witness.save('owners',dest/'web/src',['probe-owners','linked-owner','owner-unit','capture-owner'])
 
 def negative():
     f=dest/'web/src/tokens.rs'
@@ -76,16 +82,9 @@ def stock():
     ref=execute('reference',extra=targeted)
     save('capture-stock',capture('capture-stock',False))
     execute('stock-dependent',False,routes)
-    control()
+    execute('stock-web')
+    witness.supplemental(dest/'web/src','stock')
     return ref
-
-def control():
-    targets=set(re.findall(r'-p exact-static-web (--lib|--test [\w-]+|--doc)',(work/'linked-web.log').read_text()))
-    names=read('linked-web')['failures']
-    if targets and names:
-        extra=[arg for t in sorted(targets) if t!='--doc' for arg in t.split()]
-        if extra:
-            execute('control-web',False,extra=extra+['--','--exact',*names])
 
 def diagnostics(run):
     if not run.get('output'): return {}
@@ -100,12 +99,14 @@ def diagnostics(run):
                               and line.strip()!='Blocking waiting for file lock on package cache').strip()
     return rows
 
-def compare():
+def collect():
     result={name:read(name) for name in ['reference','linked','dependent','linked-web',
             'linked-forma','extended-unit','linked-owner','owner-unit','capture-owner','capture-linked','capture-stock','stock-dependent','bypass']}
-    if result['linked-web']['failed']:
-        result['control-web']=read('control-web')
-    for a,b in [('linked','reference'),('linked-forma','reference'),('linked-owner','reference'),('dependent','stock-dependent'),('linked-web','control-web')]:
+    result['stock-web']=read('stock-web')
+    for variant in ['stock','broad','scoped','owners']:
+        result['probe-'+variant]=read('probe-'+variant)
+        assert result['probe-'+variant]['exit']==0
+    for a,b in [('linked','reference'),('linked-forma','reference'),('linked-owner','reference'),('dependent','stock-dependent'),('linked-web','stock-web')]:
         if b not in result: continue
         first,second=result[a],result[b]
         first['only_linked']=sorted(set(first['failures'])-set(second['failures']))
@@ -121,19 +122,53 @@ def compare():
     assert pinned==(work/'capture-owner.tsv').read_bytes()
     assert (work/'capture-stock.jsonl').read_bytes()==(work/'capture-owner.jsonl').read_bytes()
     result['public_calls']=dict(rows=len(pinned.splitlines())-1,vectors='oracle/calls.tsv',exact=True)
+    for name,run in result.items():
+        if name=='public_calls': continue
+        assert run['binaries']>0 and run['passed']+run['failed']>0,name
+        assert run['failed']==len(run['failures']),name
+        assert run['exit']==(101 if run['failed'] else 0),name
+        if name.startswith('capture-') or name.endswith('-unit'): assert not run['exit'],name
+    mismatches={}
+    for name,base in [('linked','reference'),('linked-forma','reference'),('linked-owner','reference'),
+                      ('dependent','stock-dependent'),('linked-web','stock-web')]:
+        a,b=result[name],result[base]
+        for field in ('passed','failed','ignored','failures','binaries','exit'):
+            if a[field]!=b[field]:
+                mismatches.setdefault(name,[]).append(field)
+    result['mismatched_fields']=mismatches
+    assert result['bypass']['failures']==['kept_style_edits_compare_script_parts_and_viewport_policy']
+    result['linked_sites']={k:json.loads((work/(k+'.sites')).read_text()) for k in ('broad','scoped','owners')}
+    for profile,sites in result['linked_sites'].items():
+        for op in ['web_design_payload','web_design_event','web_design_table','web_design_prepare_token_edit']:
+            found=[n for name,n in sites.items() if name.endswith(':'+op)]
+            assert found and all(found),(profile,op,found)
     return result
 
-def run():
+def require_match(result):
+    if result['mismatched_fields']:
+        raise SystemExit('Linked and stock suites differ: '+str(result['mismatched_fields']))
+
+def compare():
+    result=collect()
+    require_match(result)
+    return result
+
+def broad():
     stage_tree()
     edits()
     install(tree,dest)
     execute('linked',True,extra=targeted)
     execute('dependent',True,routes)
     execute('linked-web',True)
+    witness.supplemental(dest/'web/src','broad')
+    witness.save('broad',dest/'web/src',['probe-broad','linked','dependent','linked-web'])
+
+def run():
+    stock()
+    broad()
     scoped()
     negative()
-    stock()
-    return compare()
+    # check.finish writes the observations before enforcing the same comparison.
 
 if __name__=='__main__':
     for step in sys.argv[1:]:

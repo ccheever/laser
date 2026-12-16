@@ -13,6 +13,7 @@ fn la_shape_test_poll(edit state: Slice[u64], id: u32, inputs: Slice[u32], store
 	if state[0]==3: return 1
 	let done=la_shape_deterministic(edit state:, id:, inputs:, store:, edit words:, edit flags:, edit replies:)
 	if state[0]==4: replies[8]=4
+	if state[0]==5: replies[4]=2
 	return done
 
 pub fn test_la_shape_dispatch() -> bool:
@@ -28,6 +29,19 @@ pub fn test_la_shape_dispatch() -> bool:
 	let ticket=LaShapeTicket(session: 3, generation: 0x200000007, job_id: 0x300000006, node: LaNodeKey(index: 11, generation: 12), epoch: 0x400000005, run_index: 7)
 	var post=la_post_new(session: ticket.session, generation: ticket.generation, job: ticket.job_id, requested: 1, start: 0)
 	var rows: Arena[LaPostedShape]=arena_new(0)
+	if la_shape_source_live(slots: slots.as_slice().take(2), p: original): return false
+	var misaligned=original
+	misaligned.id=1
+	if la_shape_source_live(slots: slots.as_slice(), p: misaligned): return false
+	slots[original.id+1]=4
+	if la_shape_source_live(slots: slots.as_slice(), p: original): return false
+	if la_shape_issue(edit post:, edit rows:, ticket:, input:, index: 0, edit slots: slots.as_mut_slice(), store: store.as_slice()): return false
+	slots[original.id+1]=original.text.start
+	slots[original.id]=0xffffffff
+	if la_shape_issue(edit post:, edit rows:, ticket:, input:, index: 0, edit slots: slots.as_mut_slice(), store: store.as_slice()): return false
+	if slots[original.id]!=0xffffffff or rows.len!=0: return false
+	slots[original.id]=1
+	if la_shape_issue(edit post:, edit rows:, ticket:, input:, index: 0, edit slots: slots.as_mut_slice(), store: store.as_slice().take(2)): return false
 	if la_shape_issue(edit post:, edit rows:, ticket:, input:, index: 1, edit slots: slots.as_mut_slice(), store: store.as_slice()): return false
 	if slots[original.id]!=1: return false
 	if not la_shape_issue(edit post:, edit rows:, ticket:, input:, index: 0, edit slots: slots.as_mut_slice(), store: store.as_slice()): return false
@@ -39,25 +53,36 @@ pub fn test_la_shape_dispatch() -> bool:
 	requests[1]=7
 	var state: FixedArray[u64, 1]=fixed_new()
 	let host=LaShaper(collector: LaOptionalId(present: true, id: 8), window: 4096, local: true)
+	var stale=ticket
+	stale.epoch=5
+	if la_shape_collect(post:, rows:, ticket: stale, edit batch:, edit requests: requests.as_mut_slice()): return false
+	if requests[1]!=7 or batch.requests.count!=0: return false
 	if not la_shape_collect(post:, rows:, ticket:, edit batch:, edit requests: requests.as_mut_slice()): return false
 	if la_shape_batch_with(host:, edit batch:, requests: requests.as_slice().take(1), edit state: state.as_mut_slice(), poll: la_shape_test_collect)!=0: return false
-	if la_shape_batch_with(host:, edit batch:, requests: requests.as_slice(), edit state: state.as_mut_slice(), poll: la_shape_test_collect)!=1: return false
+	if la_shape_batch_with(host:, edit batch:, requests: requests.as_slice().take(2), edit state: state.as_mut_slice(), poll: la_shape_test_collect)!=1: return false
 	if not batch.posting or batch.requests.count!=1 or state[0]!=1: return false
 	if la_shape_collect(post:, rows:, ticket:, edit batch:, edit requests: requests.as_mut_slice()): return false
-	if la_shape_batch_with(host:, edit batch:, requests: requests.as_slice(), edit state: state.as_mut_slice(), poll: la_shape_test_collect)!=2: return false
+	if la_shape_batch_with(host:, edit batch:, requests: requests.as_slice().take(2), edit state: state.as_mut_slice(), poll: la_shape_test_collect)!=2: return false
 	if batch.posting or batch.requests.count!=0 or state[0]!=2: return false
 	var words: FixedArray[u32, 10]=fixed_new()
 	var flags: FixedArray[u8, 4]=fixed_new()
 	var run=la_post_empty(font)
-	for i in 0..<4:
+	var empty: FixedArray[u32, 10]=fixed_new()
+	empty[7]=1
+	let _=la_shape_run_words(run:, edit dst: empty.as_mut_slice())
+	if empty[7]!=0 or empty[4]!=0: return false
+	if la_shape_poll_with(post:, rows:, ticket:, slots: slots.as_slice().take(2), store: store.as_slice(), edit state: state.as_mut_slice(), edit words: words.as_mut_slice(), edit flags: flags.as_mut_slice(), edit run:, poll: la_shape_test_poll)!=0: return false
+	if la_shape_poll_with(post:, rows:, ticket:, slots: slots.as_slice(), store: store.as_slice().take(2), edit state: state.as_mut_slice(), edit words: words.as_mut_slice(), edit flags: flags.as_mut_slice(), edit run:, poll: la_shape_test_poll)!=0: return false
+	if state[0]!=2: return false
+	for i in 0..<5:
 		var ask=ticket
 		if i==0: ask.generation=7
 		let status=la_shape_poll_with(post:, rows:, ticket: ask, slots: slots.as_slice(), store: store.as_slice(), edit state: state.as_mut_slice(), edit words: words.as_mut_slice(), edit flags: flags.as_mut_slice(), edit run:, poll: la_shape_test_poll)
-		if (i==0 or i==2) and status!=0: return false
+		if (i==0 or i==2 or i==3) and status!=0: return false
 		if i==1 and status!=1: return false
-		if i<3 and run.glyphs.count!=0: return false
-		if i==3 and status!=2: return false
-	if state[0]!=5 or run.glyphs.count!=2 or words[0]!=233 or words[4]!=1 or words[5]!=97 or words[9]!=0: return false
+		if i<4 and run.glyphs.count!=0: return false
+		if i==4 and status!=2: return false
+	if state[0]!=6 or run.glyphs.count!=2 or words[0]!=233 or words[4]!=1 or words[5]!=97 or words[9]!=0: return false
 	if not run.unsafe_to_break.present or not run.unsafe_to_concat.present or run.unsafe_to_concat.value.start!=2: return false
 	let answer=LaShapeResult(ok: true, run: 0, failure: 0)
 	if not la_post_receive(post:, edit rows:, ticket:, answer:, run:): return false

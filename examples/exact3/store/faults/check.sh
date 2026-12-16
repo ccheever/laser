@@ -39,8 +39,10 @@ run 1 bash oracle/base_case.sh
 run 1 rustc -O --edition 2021 oracle/cut_replay.rs -L "$S" -lstatic=cut -o "$S/cutreplay"
 run 1 "$S/cutreplay"
 run 0 python3 oracle/cuts.py
-run 2 "$LASER" test "$S/cutv.lsrk"
-run 2 python3 oracle/mutate.py "$S/cutv.lsrk" oracle/cuts.tsv
+# One cut trace (test_sf_cuts_7) needs more than the 5M Pilot steps laser test
+# gives and passes with 10M; the stage allows 200M.
+run 2 "$LASER" test "$S/cutv.lsrk" --pilot-fuel 200000000
+run 2 python3 oracle/mutate.py "$S/cutv.lsrk" oracle/cuts.tsv --pilot-fuel 200000000
 bash oracle/extended.sh
 # The committed vectors kmutate compares with, replayed with no Rust tree.
 run 2 python3 oracle/regression.py

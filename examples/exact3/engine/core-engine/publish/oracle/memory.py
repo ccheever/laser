@@ -26,7 +26,7 @@ run(*flags,work/'meter.rs',*deps,
     '--extern','exact_scene='+str(release/'libexact_scene.rlib'),
     '--extern','publish_k='+str(work/'libmeter.rlib'),'-o',work/'meter')
 lines=run(work/'meter').splitlines()
-before=P('publication.txt').read_text().splitlines()[1:3]
+before=(work/'publication.txt').read_text().splitlines()[1:3]
 control=lines.pop()
 assert control.startswith("4096-word spill control ")
 assert len(lines)==2 and lines[0]==before[0]
@@ -40,4 +40,4 @@ result='Rust then bridge including K runtime: checksum, requests, cumulative byt
 result+='\n'.join(lines)+'\nK runtime only: %d %d\n'%tuple(runtime)
 result+=control+'\n'
 print(result)
-P('memory.txt').write_text(result)
+(work/'memory.txt').write_text(result)

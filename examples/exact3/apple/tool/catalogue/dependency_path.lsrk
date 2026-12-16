@@ -1,0 +1,87 @@
+// Keep the original spelling up to the significant parent. Consecutive
+// separators and interior dots are skipped for component comparisons
+// but are retained inside a borrowed path prefix.
+record AtAuditAtom:
+	parent: u32
+	start: u32
+	end: u32
+	normal: bool
+
+fn at_audit_last(file: Slice[u8]) -> AtAuditAtom:
+	facets no_gc, fuel
+	// A root alone has no file name. When a single normal component
+	// follows it, the root cannot supply a build hash, deps or out.
+	var part=AtAuditAtom(parent: 0, start: 0, end: 0, normal: false)
+	var start: u32=0
+	for i in 0..<file.len:
+		var end=i
+		if file[i]!=47:
+			if i+1!=file.len: continue
+			end=file.len
+		let name=file.tail(start).take(end-start)
+		let dot=name.len==1 and name[0]==46
+		if name.len!=0 and (not dot or start==0):
+			let normal=not dot and (name.len!=2 or not name.eq_at(0,b".."))
+			part=AtAuditAtom(parent: part.end, start:, end:, normal:)
+		start=i+1
+	return part
+
+fn at_audit_stem(name: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var length=name.len
+	for i in 1..<name.len:
+		if name[i]==46: length=i
+	return length
+
+fn at_audit_path_emit(a, b, c, d: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let n=as_i64(a.len)+as_i64(b.len)+as_i64(c.len)+as_i64(d.len)
+	if n>as_i64(dst.len): return n
+	for i in 0..<a.len: dst[i]=a[i]
+	for i in 0..<b.len: dst[a.len+i]=b[i]
+	for i in 0..<c.len: dst[a.len+b.len+i]=c[i]
+	for i in 0..<d.len: dst[a.len+b.len+c.len+i]=d[i]
+	return n
+
+// Negative results correspond to missing directory, unit hash or
+// artifact name. A positive count beyond capacity asks for a retry.
+@export_abi
+pub fn at_audit_record(file: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let leaf=at_audit_last(file:)
+	if leaf.end==0: return -1
+	let directory=file.take(leaf.parent)
+	let parent=at_audit_last(file: directory)
+	let base=directory.tail(parent.start).take(parent.end-parent.start)
+	let name=file.tail(leaf.start).take(leaf.end-leaf.start)
+	let script=b"build-script-build"
+	if name.len==script.len and name.eq_at(0,script):
+		if base_validate(s: base)!=as_u64(base.len): return -2
+		var hash: u32=0
+		for i in 0..<base.len:
+			if base[i]==45: hash=i+1
+		if hash==0: return -2
+		return at_audit_path_emit(a: directory, b: b"/build_script_build-", c: base.tail(hash), d: b".d", edit dst:)
+	if (base.len==4 and base.eq_at(0,b"deps")) or (base.len==3 and base.eq_at(0,b"out")):
+		if not leaf.normal: return -3
+		let stem=name.take(at_audit_stem(name:))
+		if base_validate(s: stem)!=as_u64(stem.len): return -3
+		var first: u32=0
+		if stem.len>=3 and stem.eq_at(0,b"lib"): first=3
+		return at_audit_path_emit(a: directory, b: b"/", c: stem.tail(first), d: b".d", edit dst:)
+	if not leaf.normal: return at_audit_path_emit(a: file, b: b"", c: b"", d: b"", edit dst:)
+	let stem=at_audit_stem(name:)
+	let length=leaf.start+stem
+	// The pinned with_extension leaves just two dots for a final
+	// dot stem. A trailing separator takes its other path.
+	if leaf.end==file.len and stem==1 and name[0]==46:
+		return at_audit_path_emit(a: file.take(length), b: b".", c: b"", d: b"", edit dst:)
+	return at_audit_path_emit(a: file.take(length), b: b".d", c: b"", d: b"", edit dst:)
+
+@export_abi
+pub fn at_audit_record_error(code: i64, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if code == -1: return at_audit_path_emit(a: b"Cargo artifact lacks its directory", b: b"", c: b"", d: b"", edit dst:)
+	if code == -2: return at_audit_path_emit(a: b"Cargo build script lacks its unit hash", b: b"", c: b"", d: b"", edit dst:)
+	if code == -3: return at_audit_path_emit(a: b"Cargo artifact lacks its name", b: b"", c: b"", d: b"", edit dst:)
+	return 0

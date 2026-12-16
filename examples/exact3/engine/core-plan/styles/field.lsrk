@@ -1,0 +1,66 @@
+@export_abi
+pub fn cp_field_valid_level(n:f64) -> bool:
+	return n>=1.0 and n<=6.0 and f64_trunc(n)==n
+
+@export_abi
+pub fn cp_styles_whole(n:f64) -> bool:
+	return n>=-9223372036854775808.0 and n<9223372036854775808.0 and f64_trunc(n)==n
+
+// Field tags: ordinary, column, string, role, heading, style, border,
+// string value, semantic tag, host style. Value tags: absent, option
+// none, boolean, number, text, composite. Success codes describe the
+// exact operation requested from the turn, including journaled unsets.
+@export_abi
+pub fn cp_field_publish(field,value:u32,n:f64,carried,columns:bool) -> u32:
+	if field>9 or value>5: return 8
+	if field==1:
+		if not carried or not columns: return 8
+		return 1
+	if value==0: return 0
+	if field==4:
+		if value!=3 or not cp_styles_whole(n): return 3
+		if cp_field_valid_level(n): return 4
+	if (field==2 or field==3 or field==7 or field==8) and value!=3 and value!=4: return 2
+	if value==1 and (field==5 or field==6): return 0
+	if value==2: return 5
+	if value==3:
+		if field==7: return 6
+		return 7
+	if value==4: return 9
+	return 10
+
+@export_abi
+pub fn cp_field_repeated(field:u32,words,descriptions,declared,paint:bool) -> u32:
+	if field==8 and words and descriptions: return 1
+	if field==9:
+		if not declared or not paint: return 8
+		return 2
+	return 0
+
+@export_abi
+pub fn cp_field_number(bits:u64, edit dst:Slice[u8]) -> i64:
+	if bits==0x8000000000000000:
+		return base_display(bits:0,single:false,json:false,edit dst:)
+	return base_display(bits:,single:false,json:false,edit dst:)
+
+@export_abi
+pub fn cp_field_dialog(field:u32, native:bool, text:Slice[u8]) -> u32:
+	if field!=8 or not native: return 0
+	if text.len==6 and text.eq_at(0,b"dialog"): return 2
+	return 1
+
+@export_abi
+pub fn cp_field_diagnostic(reason:u32, name:Slice[u8], edit dst:Slice[u8]) -> i64:
+	if reason!=2 and reason!=3: return -1
+	let heading=b"accessibilityHeadingLevel"
+	let first=b"invalid "
+	let last=b" value; unset"
+	var len=name.len
+	if reason==3: len=heading.len
+	if as_u64(len)+as_u64(first.len)+as_u64(last.len)>as_u64(dst.len): return -1
+	for i in 0..<first.len: dst[i]=first[i]
+	for i in 0..<len:
+		if reason==3: dst[first.len+i]=heading[i]
+		else: dst[first.len+i]=name[i]
+	for i in 0..<last.len: dst[first.len+len+i]=last[i]
+	return as_i64(first.len+len+last.len)

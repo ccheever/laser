@@ -28,7 +28,7 @@ def recount(D):
     report=json.loads(output.read_text())
     for label,item in report['suites'].items():
         report['suites'][label]=summary((D/(label+'.log')).read_text(),D,item['exit'],item['command'])
-    report['complete']=len(report['suites'])==4 and all('failure' not in x for x in report['suites'].values())
+    report['complete']=len(report['suites'])==5 and all('failure' not in x for x in report['suites'].values())
     output.write_text(json.dumps(report,indent=2)+'\n')
 
 def run_suites(D,tree,full,output):
@@ -58,6 +58,19 @@ def run_suites(D,tree,full,output):
     if full:
         suite('dependent','exact-web-routes-check')
         suite('web','exact-static-web')
+        # Keep the complete mechanism matrix in the normal suite. Also
+        # stress the exact two design pairs and their immediate predecessors.
+        tests=tree/'web/tests'
+        probe=tests/'active_design_probe.rs'
+        original=(tests/'mechanism_matrix.rs').read_text()
+        try:
+            probe.write_text(original[:original.index('#[test]')]+Path('oracle/design-probe.rs').read_text())
+            suite('probe','exact-static-web','--test','active_design_probe','--','--nocapture')
+        finally:
+            probe.unlink(missing_ok=True)
+        match=re.search(r'comparisons (\d+) ',(D/'probe.log').read_text())
+        assert match,'design probe did not run'
+        result['suites']['probe']['comparisons']=int(match[1])
     result['complete']=full and all('failure' not in x for x in result['suites'].values())
     output.write_text(json.dumps(result,indent=2)+'\n')
     return result

@@ -1,0 +1,65 @@
+from "effective.lsrk" import GsMarkVisits
+from "effective.lsrk" import GsMarkWindow
+from "effective.lsrk" import GsEffectiveWord
+from "effective.lsrk" import gs_visits_new
+from "effective.lsrk" import gs_window_empty
+from "effective.lsrk" import gs_marks_page
+from "effective.lsrk" import gs_marks_probe
+from "effective.lsrk" import gs_marks_merge
+from "effective.lsrk" import gs_marks_sparse
+from "effective.lsrk" import gs_marks_next
+
+@export_abi
+pub fn test_gs_effective_probes() -> bool:
+	var v=gs_visits_new()
+	var stamps: FixedArray[u64, 64]=fixed_new()
+	var window=gs_window_empty()
+	if gs_marks_page(edit visits: v, column_newest: 7, page_newest: 7, since: 7, excess: false) or v.pages!=0: return false
+	if gs_marks_page(edit visits: v, column_newest: 9, page_newest: 7, since: 7, excess: true) or v.pages!=2: return false
+	if not gs_marks_page(edit visits: v, column_newest: 9, page_newest: 8, since: 7, excess: false) or v.pages!=3: return false
+	window.now=1
+	window.before=6
+	window.start=7
+	window.prior=4
+	stamps[0]=8
+	stamps[1]=7
+	stamps[2]=6
+	stamps[63]=4
+	if gs_marks_probe(edit visits: v, window:, stamps: stamps.as_slice(), since: 7, every: false)!=1 or v.rows!=1: return false
+	if gs_marks_probe(edit visits: v, window:, stamps: stamps.as_slice(), since: 6, every: false)!=3 or v.rows!=4: return false
+	if gs_marks_probe(edit visits: v, window:, stamps: stamps.as_slice(), since: 4, every: false)!=7 or v.rows!=7: return false
+	if gs_marks_probe(edit visits: v, window:, stamps: stamps.as_slice(), since: 3, every: false)!=9223372036854775815 or v.rows!=71: return false
+	if gs_marks_probe(edit visits: v, window:, stamps: stamps.as_slice(), since: 7, every: true)!=1 or v.rows!=135: return false
+	window.now=65535
+	if gs_marks_probe(edit visits: v, window:, stamps: stamps.as_slice(), since: 7, every: false)!=1 or v.rows!=151: return false
+	window.now=131071
+	if gs_marks_probe(edit visits: v, window:, stamps: stamps.as_slice(), since: 7, every: false)!=1 or v.rows!=215: return false
+	window.floor=8
+	if gs_marks_probe(edit visits: v, window:, stamps: stamps.as_slice(), since: 7, every: true)!=18446744073709551615 or v.rows!=215: return false
+	return gs_marks_probe(edit visits: v, window:, stamps: stamps.as_slice(), since: 8, every: false)==0 and v.rows==279
+
+@export_abi
+pub fn test_gs_effective_sparse() -> bool:
+	var v=gs_visits_new()
+	var ids: FixedArray[u32, 7]=fixed_new()
+	ids[0]=63
+	ids[1]=64
+	ids[2]=65
+	ids[3]=65
+	ids[4]=67
+	ids[5]=127
+	ids[6]=128
+	var cursor: FixedArray[u32, 1]=fixed_new()
+	let members=gs_marks_sparse(edit visits: v, ids: ids.as_slice(), base: 64, edit cursor: cursor.as_mut_slice())
+	if members!=9223372036854775819 or cursor[0]!=6 or v.members!=6: return false
+	if gs_marks_sparse(edit visits: v, ids: ids.as_slice(), base: 128, edit cursor: cursor.as_mut_slice())!=1 or cursor[0]!=7 or v.members!=7: return false
+	var hit=gs_marks_merge(primary: 7, fallback: 10, primary_live: 4, fallback_live: 9, members:)
+	if hit.changed!=15 or hit.present!=13 or hit.selected!=11: return false
+	var alive=hit
+	if gs_marks_next(edit visits: v, edit word: hit, present_only: false)!=0: return false
+	if gs_marks_next(edit visits: v, edit word: hit, present_only: false)!=1: return false
+	if gs_marks_next(edit visits: v, edit word: hit, present_only: false)!=3: return false
+	if gs_marks_next(edit visits: v, edit word: hit, present_only: false)!=64: return false
+	if gs_marks_next(edit visits: v, edit word: alive, present_only: true)!=0: return false
+	if gs_marks_next(edit visits: v, edit word: alive, present_only: true)!=3: return false
+	return gs_marks_next(edit visits: v, edit word: alive, present_only: true)==64 and v.hits==5

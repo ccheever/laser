@@ -27,7 +27,11 @@ fn at_manifest(
     loop {
         let n = ffi::ms_assemble_android_manifest(&packet, &mut output).unwrap();
         match n {
-            -1 => output.resize(output.len() * 2, 0),
+            -1 => {
+                let next = (output.len() * 2).max(1).min(u32::MAX as usize);
+                assert!(next > output.len(), "K output exceeds the u32 slice limit");
+                output.resize(next, 0)
+            }
             -2 => return Err("invalid Android manifest packet".into()),
             n if n < 0 => {
                 return Err(String::from_utf8(output[..(-3 - n) as usize].to_vec()).unwrap())

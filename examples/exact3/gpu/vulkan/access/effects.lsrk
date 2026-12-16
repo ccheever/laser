@@ -1,0 +1,49 @@
+// One outstanding effect per lane of a generation. The first eight
+// words are the retained request. Word 8 is pending, 9 is action
+// (0 issue, 1 complete, 2 cancel). The host supplies a completion
+// at 10..15. K publishes raw result, value and count at 16..18.
+// A cancelled allocation must still be collected and released.
+@export_abi
+pub fn gv_access_effect(edit q:Slice[u64]) -> u32:
+	if q.len<19: return 3
+	let req=GvRequest(generation:as_u32(q[0]),ticket:q[1],operation:as_u32(q[2]),target:q[3],first:q[4],second:q[5],start:as_u32(q[6]),count:as_u32(q[7]))
+	if q[9]==0:
+		if q[8]!=0 or req.ticket==18446744073709551615: return 4
+		if (req.operation==768 or req.operation==773) and req.ticket==18446744073709551614: return 4
+		if req.operation<768 or req.operation>778: return 2
+		q[1]=req.ticket+1
+		q[8]=1
+		return 1
+	if q[8]==0: return 4
+	if q[9]==2:
+		q[8]=2
+		return 1
+	if q[9]!=1: return 4
+	let done=GvCompletion(generation:as_u32(q[10]),ticket:q[11],native:as_i32(as_u32(q[12])),status:as_u32(q[13]),value:q[14],count:as_u32(q[15]))
+	if req.generation!=done.generation or req.ticket!=done.ticket: return 4
+	let cancelled=q[8]==2
+	q[8]=0
+	q[16]=as_u64(as_u32(done.native))
+	if done.native!=0 or done.status!=0: return 2
+	if cancelled:
+		if req.operation!=768 and req.operation!=773: return 2
+		// 772 destroys a query pool and 774 releases a staging buffer.
+		q[2]=772
+		if req.operation==773: q[2]=774
+		q[3]=done.value
+		for i in 4..<8:
+			q[i]=0
+		q[1]=req.ticket+1
+		q[8]=1
+		return 1
+	q[17]=done.value
+	q[18]=as_u64(done.count)
+	return 0
+
+@export_abi
+pub fn gv_transfer_error(edit q:Slice[u64]) -> u32:
+	let msg=b"Vulkan staging size limit; fix: split large uploads"
+	if q.len<msg.len: return 0
+	for i in 0..<msg.len:
+		q[i]=as_u64(msg[i])
+	return msg.len

@@ -1,3 +1,6 @@
 file	line	was	became	source	reason
 rules.lsrk	81	<	<=	if q.len<2: return 0	At length two the original reads two live header words, then every recognized operation requires at least five words. Unknown operations also return zero without a write.
 rules.lsrk	112	>	>=	if q[2]>cap: q[2]=cap	At equality the extra assignment stores the exact existing u64 with no other effect.
+probe.lsrk	29	<	<=	if q[2]<api: api=q[2]	When the two API ceilings agree, assigning the same local value has no observable effect.
+instance.lsrk	73	>	>=	if q[4]>4206592: q[4]=4206592	At exactly Vulkan 1.3.0 the extra assignment writes the same application API value. The engine flags and version are unchanged.
+instance.lsrk	93	>	>=	if q[1]>4210687: q[1]=4210687	At the 1.3.4095 loader ceiling both branches retain the same u64 and report success. Equality is included in the version vectors.

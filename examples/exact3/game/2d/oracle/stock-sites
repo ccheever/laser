@@ -1,0 +1,122 @@
+# Original operation containing each binding's work. Line numbers are at the Exact3 pin.
+src/sort.rs 19 encode_y
+src/sort.rs 32 band pack
+src/sort.rs 45 rekey_y
+src/sort.rs 49 decode_order
+src/encode.rs 17 uv
+src/encode.rs 29 payload_size encode_payload
+src/encode.rs 57 word
+src/encode.rs 67 alpha
+src/font.rs 15 place
+src/font.rs 147 builtin_glyph
+src/font.rs 160 advance
+src/font.rs 168 bitmap
+src/font.rs 173 raster raster_bytes
+src/font.rs 192 ascii_set font_metric
+src/font.rs 212 char
+src/font.rs 231 format columns
+src/text.rs 131 inline
+src/text.rs 153 text_edit
+src/text.rs 203 pack_sets blit_set prepare_rows
+src/text.rs 282 validate_set
+src/text.rs 426 set_lookup
+src/text.rs 455 layout builtin_layout
+src/text.rs 538 validate_text
+src/text.rs 643 text_record text_meta old_part text_source
+src/report.rs 34 describe
+src/report.rs 75 describe_text
+src/report.rs 90 text_layout_digest
+src/report.rs 179 bounds_request bounds
+src/report.rs 232 corners projection
+src/atlas.rs 86 sprite sprite_set
+src/atlas.rs 161 atlas_new
+src/atlas.rs 175 single_grid
+src/atlas.rs 180 flat_size flat_plan flat
+src/atlas.rs 193 dimensions
+src/atlas.rs 196 cells
+src/atlas.rs 199 colour
+src/atlas.rs 209 atlas_region
+src/shapes.rs 53 shape_edit
+src/shapes.rs 132 geometry
+src/shapes.rs 208 shape_plan
+src/pictures.rs 66 shelf_plan
+src/pictures.rs 177 kept_grid
+src/pictures.rs 210 picture_past
+src/pictures.rs 256 picture_rows
+src/pictures.rs 317 region_source
+src/pictures.rs 336 picture_payload
+src/pictures.rs 355 pending_particle
+src/pictures.rs 363 pending_request pending_step
+src/hud.rs 55 anchor
+src/hud.rs 347 hud_sort
+src/hud.rs 353 hud_words
+src/hud.rs 360 held_find
+src/hud.rs 366 clip_acquire
+src/hud.rs 413 clip_release
+src/hud.rs 459 held_edit
+src/hud.rs 485 hud_rect
+src/hud.rs 497 hud_text
+src/hud.rs 516 hud_base
+src/hud.rs 526 forget_view
+src/hud.rs 582 hud_layout
+src/hud.rs 683 hud_pending
+src/hud.rs 689 hud_number
+src/lib.rs 327 kind_slot
+src/lib.rs 348 fault
+src/lib.rs 564 quad cutout registration kind kinds
+src/lib.rs 699 draw
+src/pixel.rs 17 grid
+src/pixel.rs 36 parallax_check parallax_add
+src/pixel.rs 70 pixel_view
+src/pixel.rs 86 pixel_register
+src/pixel.rs 126 parallax
+src/pixel.rs 137 pixel_report
+src/layers.rs 94 layer_bytes
+src/layers.rs 137 picture_word
+src/layers.rs 171 glyph_slot
+src/layers.rs 235 layer_shader
+src/layers.rs 322 layer_region picture_pivot
+src/layers.rs 390 binding layer_window
+src/layers.rs 543 layer_visibility
+src/layers.rs 559 layer_sample
+src/layers.rs 621 layer_write
+src/late.rs 56 wait
+src/late.rs 84 arrived pivot picture_visit
+src/late.rs 114 drain
+src/late.rs 140 picture_service
+src/particles.rs 18 defaults
+src/particles.rs 41 install
+src/particles.rs 187 generation
+src/particles.rs 194 entries
+src/particles.rs 199 history
+src/particles.rs 282 particle_shader
+src/particles.rs 301 admit particle_deadline particle_write particle_update arrival_query arrival_plan particle_row
+src/particles.rs 301 particle_bytes
+src/particle_report.rs 20 report_reject
+src/particle_report.rs 44 display frame_style report_seek report_route
+src/particle_report.rs 129 particle_quad
+src/numbers.rs 20 number_edit
+src/numbers.rs 42 number_drop
+src/numbers.rs 54 number_register
+src/numbers.rs 72 digit number_plan size_valid
+src/sync.rs 13 seek
+src/sync.rs 21 index_seed cache_edit
+src/sync.rs 51 cache_hash
+src/sync.rs 100 sync_order
+src/sync.rs 124 by_pose
+src/sync.rs 185 reuse
+src/sync.rs 259 sprite_effects sprite_payload sprite_batch
+src/refusal.rs 11 refuse delivery_count
+src/refusal.rs 23 message
+src/shader.rs 107 shader
+src/shader.rs 128 patch
+src/shader.rs 182 numbers
+src/shader.rs 199 shapes
+src/shader.rs 409 assembly shader_next
+examples/text_layout_hash_wasm.rs 2 text_layout_hash
+examples/text_layout_hash.rs 1 hash_line
+examples/lantern_sparks_wasm.rs 5 lantern
+examples/layered_wasm.rs 10 layered
+examples/particles_wasm.rs 13 particle_page frame_packet packet_size
+examples/picture_wait_wasm.rs 31 picture_page picture_next picture_result picture_boot picture_assets
+tests/particle_arrival/wasm.rs 13 arrival_next arrival_end

@@ -1,0 +1,77 @@
+// Modes 1 keys, 2 range, 3 batch. The caller can retry 11 with
+// header[0] words. No output loans are published on any other error.
+// On success the header contains count, range limit and direction.
+@export_abi
+pub fn wh_packet(data: Slice[u8], mode: u32, reverse: bool, edit header: Slice[u32], edit rows: Slice[u32]) -> u32:
+	facets fuel
+	requires header.len>=3
+	if data.len<4: return 7
+	var count=data.read_u32_le(0)
+	var width: u32=2
+	var pos: u32=4
+	if mode==2:
+		count=2
+		width=3
+		pos=0
+	else if mode==3:
+		if count>(data.len-4)/8: return 7
+		width=4
+	else if count>(data.len-4)/4:
+		return 7
+	if rows.len<count*width:
+		header[0]=count*width
+		return 11
+	var remaining=SAPI_MAX_BATCH_BYTES
+	for i in 0..<count:
+		let j=i*width
+		if mode==2:
+			if pos>=data.len: return 7
+			let tag=as_u32(data[pos])
+			pos+=1
+			if tag>2: return 7
+			rows[j]=tag
+			rows[j+1]=0
+			rows[j+2]=0
+			if tag==0: continue
+		if data.len-pos<4: return 7
+		let n=data.read_u32_le(pos)
+		pos+=4
+		var value: u32=0
+		if mode==3:
+			if data.len-pos<4: return 7
+			value=data.read_u32_le(pos)
+			pos+=4
+		if n>data.len-pos: return 7
+		if mode==2:
+			rows[j+1]=pos
+			rows[j+2]=n
+		else:
+			rows[j]=pos
+			rows[j+1]=n
+		if mode==3:
+			let tail=data.tail(pos)
+			let key=tail.take(n)
+			let checked=sapi_validate_key(key)
+			if checked.status!=0:
+				header[0]=n
+				return checked.status
+			pos+=n
+			rows[j+2]=pos
+			rows[j+3]=value
+			if value==4294967295: value=0
+			if value>data.len-pos: return 7
+			let charge=sapi_charge(remaining:, key:, bytes: as_u64(value))
+			if charge.status!=0: return charge.status
+			remaining=charge.detail
+			pos+=value
+		else:
+			pos+=n
+	header[0]=count
+	if mode==2:
+		if data.len-pos!=4: return 7
+		header[1]=data.read_u32_le(pos)
+		header[2]=0
+		if reverse: header[2]=1
+		return 0
+	if pos!=data.len: return 7
+	return 0

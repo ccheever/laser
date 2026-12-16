@@ -3,6 +3,16 @@ use exact_plan::Plan;
 use serde_json::Value;
 
 pub type Table = (Vec<u32>, Vec<u8>);
+// A capacity estimate can exceed the binding even when the actual
+// encoded prefix fits. Only the estimate saturates, never an input offset.
+pub fn digest_capacity(bytes: usize, extra: usize, padding: usize) -> usize {
+    bytes.saturating_add(extra).saturating_add(padding).min(u32::MAX as usize)
+}
+pub fn grow(n: usize) -> usize {
+    let next = n.saturating_mul(2).min(u32::MAX as usize);
+    assert!(next > n, "K loan length exhausted");
+    next
+}
 pub fn offset(n: usize) -> u32 {
     u32::try_from(n).expect("K loan length")
 }

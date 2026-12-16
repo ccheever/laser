@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+build.lsrk	8	1	not	(removed)	refused	12	if target.len!=wasm.len or not target.eq_at(0,wasm): return 0
+build.lsrk	8	1	target.len!=wasm.len or not target.eq_at(0,wasm)	true	refused	19	if target.len!=wasm.len or not target.eq_at(0,wasm): return 0
+build.lsrk	8	1	target.len!=wasm.len or not target.eq_at(0,wasm)	false	refused	10	if target.len!=wasm.len or not target.eq_at(0,wasm): return 0
+build.lsrk	8	1	or	and	refused	10	if target.len!=wasm.len or not target.eq_at(0,wasm): return 0
+build.lsrk	9	1	<	<=	refused	18	if dst.len<flags.len: return 4294967295
+build.lsrk	10	1	<	<=	refused	9	for i in 0..<flags.len: dst[i]=flags[i]

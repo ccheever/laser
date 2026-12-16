@@ -36,12 +36,15 @@ and checks all 198 fields on optimized native, sanitized native, Pilot
 and Wasm. Additional stable grid types have one defining module each
 under [shared](EXPORTS.md). Preserve the layout and name of each.
 
-Compiler 335a4d45 supports public records with nested values and bool
-fields. Import each type by name from its defining module. Direct calls
-can now edit a loan and check a precondition. The baseline tests import
-the arena operations and the coverage tests import the reply writer.
-The native owner compiler still needs executable functions in the entry
-file. The lead joins those operations in scratch. Build the production
+Compiler 3214567e accepts the same 30 declarations, including nested
+values and bool fields. Import each type by name from its defining module.
+Direct calls can edit a loan and check a precondition. The baseline tests
+import arena operations and the coverage tests import the reply writer.
+An owner can import a declaration-only module. On this pin the native
+owner builder rejects a module that also defines an executable helper.
+Keep the declaration import and join the required function bodies into
+the entry file in scratch. The lane's BLOCKERS.md gives the three-file
+reproduction and two working variants. Build the production
 archive in the following order, stripping imports resolved by the join.
 
 1. `vendor/layout/api/shared.lsrk` unchanged (La types), layout/unit and API
@@ -76,6 +79,14 @@ tree supplies one edge or text loan per request. A frame owns up to
 four independent baseline sessions. Dropping the frame or returning
 it to the pool releases their arenas. See [SEAMS.tsv](SEAMS.tsv) for
 the consumers and [NEEDS.md](NEEDS.md) for layout API loans.
+
+The build also links the six layout API job modules in a separate
+test unit. The [recipe](oracle/job_loans.py) puts unit and core types
+first, followed by lists, graph, projection, tree and the six modules.
+It shares one copy of the frozen layout declarations. Keep the live
+solver's existing typed job calls until the caller can lend that job's
+actual tables. No independent job or fragment queue may stand in for
+the one that received the request.
 
 Use Gd types, gd_ functions, GD_ constants and test_gd_ tests. Group-private
 cursors, storage and constructors stay local. Use Rust declaration order from

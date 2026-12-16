@@ -1,0 +1,197 @@
+// Only handles cross the renderer boundary. No pointer into a growing arena escapes.
+fn gp_find_scale(rows: Arena[GpScaleRow], view: u32) -> u32:
+	for i in 0..<rows.len:
+		if rows[i].view==view: return i
+	return rows.len
+
+fn gp_ensure_scale(edit rows: Arena[GpScaleRow], view: u32) -> u32:
+	let at=gp_find_scale(rows:,view:)
+	if at==rows.len:
+		let ok=rows.push(GpScaleRow(view:,percent: 0,published: false,width: 0,height: 0,hud: false))
+	return at
+
+fn gp_find_view(rows: Arena[GpView], view: u32) -> u32:
+	for i in 0..<rows.len:
+		if rows[i].view==view: return i
+	return rows.len
+
+fn gp_ensure_view(edit rows: Arena[GpView], view: u32) -> u32:
+	let at=gp_find_view(rows:,view:)
+	if at==rows.len:
+		let ok=rows.push(GpView(view:,tick: 0,retiring: false,linear: false,scheduled: false,count: 0,width: 0,height: 0,reversed: false,skipped: false,hud: false))
+	return at
+
+fn gp_lease_at(rows: Arena[GpLease], view, ordinal, entry: u32) -> u32:
+	for i in 0..<rows.len:
+		let v=rows[i]
+		if v.view==view and v.ordinal==ordinal and v.entry==entry: return i
+	return rows.len
+
+owner GpStore:
+	scales: Arena[GpScaleRow]=arena_new(0)
+	views: Arena[GpView]=arena_new(0)
+	leases: Arena[GpLease]=arena_new(0)
+	effects: Arena[u64]=arena_new(0)
+
+	fn set_scale(view, percent: u32) -> bool:
+		facets no_gc, fuel
+		if percent>100: return false
+		let i=gp_ensure_scale(edit rows: scales,view:)
+		if i==scales.len: return false
+		var v=scales[i]
+		v.percent=percent
+		scales[i]=v
+		return true
+
+	// 0 cache hit, 1 direct, 2 scaled, 3 insufficient storage.
+	fn scale_pass(view, width, height: u32, skip, hud: bool, edit size: Slice[u32]) -> u32:
+		facets no_gc, fuel
+		if size.len<2: return 3
+		let i=gp_ensure_scale(edit rows: scales,view:)
+		if i==scales.len: return 3
+		var v=scales[i]
+		size[0]=0
+		size[1]=0
+		let scaled=gp_scaled(width:,height:,percent: v.percent,skipped: skip,edit size:)
+		if v.published and v.width==size[0] and v.height==size[1] and v.hud==hud: return 0
+		v.published=true
+		v.width=size[0]
+		v.height=size[1]
+		v.hud=hud
+		scales[i]=v
+		if scaled: return 2
+		return 1
+
+	fn forget_scale(view: u32) -> bool:
+		facets no_gc, fuel
+		let i=gp_find_scale(rows: scales,view:)
+		if i==scales.len: return false
+		let last=scales[scales.len-1]
+		scales[i]=last
+		scales.pop()
+		return true
+
+	fn declare(id: u64) -> u32:
+		facets no_gc, fuel
+		for i in 0..<effects.len:
+			if effects[i]==id: return 1
+		if not effects.push(id): return 2
+		return 0
+
+	fn scene(view: u32, linear: bool) -> bool:
+		facets no_gc, fuel
+		let i=gp_ensure_view(edit rows: views,view:)
+		if i==views.len: return false
+		var v=views[i]
+		if v.linear!=linear: v.scheduled=false
+		v.linear=linear
+		views[i]=v
+		return true
+
+	// Begin returns 0 for unchanged tick, 1 for a new tick, 2 to drain.
+	fn begin(view: u32, tick: u64) -> u32:
+		facets no_gc, fuel
+		let i=gp_ensure_view(edit rows: views,view:)
+		if i==views.len: return 3
+		var v=views[i]
+		if v.retiring: return 2
+		if v.tick==tick: return 0
+		v.tick=tick
+		views[i]=v
+		return 1
+
+	fn put(view, ordinal, entry, handle: u32, moving, invalidate: bool) -> bool:
+		facets no_gc, fuel
+		let i=gp_find_view(rows: views,view:)
+		if i==views.len or entry>=effects.len: return false
+		var v=views[i]
+		if v.retiring: return false
+		let at=gp_lease_at(rows: leases,view:,ordinal:,entry:)
+		var row=GpLease(view:,ordinal:,entry:,handle:,moving:)
+		if at<leases.len:
+			if leases[at].handle!=handle: return false
+			leases[at]=row
+			return true
+		row.moving=false
+		if not leases.push(row): return false
+		var slot=at
+		for j in 0..<at:
+			let prev=leases[slot-1]
+			if prev.view<view or (prev.view==view and prev.ordinal<=ordinal): break
+			leases[slot]=prev
+			slot-=1
+		leases[slot]=row
+		if invalidate: v.scheduled=false
+		views[i]=v
+		return true
+
+	fn erase(view, ordinal, entry: u32, invalidate: bool) -> u64:
+		facets no_gc, fuel
+		let i=gp_find_view(rows: views,view:)
+		let at=gp_lease_at(rows: leases,view:,ordinal:,entry:)
+		if i==views.len or at==leases.len: return 0
+		let handle=leases[at].handle
+		let end=leases.len-1
+		for j in at..<end:
+			let next=leases[j+1]
+			leases[j]=next
+		leases.pop()
+		var v=views[i]
+		if invalidate: v.scheduled=false
+		views[i]=v
+		return as_u64(handle)+1
+
+	fn schedule(view, count, width, height: u32, reversed, skipped, hud: bool) -> bool:
+		facets no_gc, fuel
+		let i=gp_find_view(rows: views,view:)
+		if i==views.len: return false
+		var v=views[i]
+		if v.scheduled and v.count==count and v.width==width and v.height==height and v.reversed==reversed and v.skipped==skipped and v.hud==hud: return false
+		v.scheduled=true
+		v.count=count
+		v.width=width
+		v.height=height
+		v.reversed=reversed
+		v.skipped=skipped
+		v.hud=hud
+		views[i]=v
+		return true
+
+	fn forget(view: u32) -> bool:
+		facets no_gc, fuel
+		let i=gp_find_view(rows: views,view:)
+		if i==views.len: return false
+		var v=views[i]
+		v.retiring=true
+		views[i]=v
+		return true
+
+	fn finish(view: u32) -> bool:
+		facets no_gc, fuel
+		let i=gp_find_view(rows: views,view:)
+		if i==views.len or not views[i].retiring: return false
+		for j in 0..<leases.len:
+			if leases[j].view==view: return false
+		let last=views[views.len-1]
+		views[i]=last
+		views.pop()
+		return true
+
+	fn invalidate(view: u32) -> bool:
+		facets no_gc, fuel
+		let at=gp_find_view(rows: views,view:)
+		if at==views.len: return false
+		var v=views[at]
+		v.scheduled=false
+		views[at]=v
+		return true
+
+	fn ordered(view, index: u32) -> u64:
+		facets no_gc, fuel
+		var n: u32=0
+		for i in 0..<leases.len:
+			let row=leases[i]
+			if row.view==view:
+				if n==index: return as_u64(row.handle)+1
+				n+=1
+		return 0

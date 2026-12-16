@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-store/web/src/format.rs,285,src,partial,3,crc.lsrk format.lsrk work.lsrk,"CRC32C scalar and wide tables, entry bytes, headers, words, alignment, file status and counters. Rust retains table allocation, platform dispatch and spans."
-store/web/src/format/native.rs,141,src,partial,3,crc.lsrk eight.lsrk work.lsrk,"K owns the multipart checksum cursor, scalar sums and IEEE selection. Rust supplies CPU detection and instructions."
-store/web/src/native/crc_tests.rs,112,test,replayed,3,crc.lsrk eight.lsrk,All three cases on x86-64. Host supplies architecture and feature bits.
+store/web/src/format.rs,285,src,partial,3,crc.lsrk format.lsrk work.lsrk,"K sizes table and entry loans, edits raw CRC registers and checks full extents and windows. Rust backs the allocations, thread-local READ_BYTES and observer clock. Internal header spans remain incomplete."
+store/web/src/format/native.rs,141,src,partial,3,crc.lsrk eight.lsrk work.lsrk,"K advances the multipart and window cursor, consumes each processor reply and selects the operand, polynomial and width. Rust detects CPU features and executes SSE4.2 or ARM CRC instructions."
+store/web/src/native/crc_tests.rs,112,test,replayed,3,crc.lsrk eight.lsrk work.lsrk,All three cases on x86-64. Host supplies architecture and feature bits.
 store/web/src/native/heads_tests.rs,82,test,replayed,3,heads.lsrk slot.lsrk layout.lsrk,All three cases replayed and integrated.
-store/web/src/native/mod.rs,810,src,partial,3,crc.lsrk header.lsrk manifest.lsrk layout.lsrk slot.lsrk heads.lsrk eight.lsrk work.lsrk,"K headers, projections, layout, slot selection, CRC and byte meter including failed reads. Rust supplies result storage, thread-local cell and CPU features. ARM instructions not ported."
+store/web/src/native/mod.rs,810,src,partial,3,crc.lsrk header.lsrk manifest.lsrk layout.lsrk slot.lsrk heads.lsrk eight.lsrk work.lsrk,"K selects the root, decodes its layout and edits the meter on success and failure. Rust projects results, stores thread-local CRC32_BYTES and supplies ARM IEEE instructions."
 store/web/tests/native_parts/layout.rs,96,test,replayed,3,heads.lsrk slot.lsrk layout.lsrk,All three cases replayed and integrated.

@@ -1,0 +1,46 @@
+from "radix.lsrk" import base_padded
+
+// Error positions are byte columns. A newline at the cursor belongs
+// to the line it terminates when serde reports an offending character.
+fn ses_origin_label(code: u32, edit dst: Slice[u8]) -> u64:
+	if code==16: return ses_origin_part(edit dst:, n: 0, bytes: b"EOF while parsing a list")
+	if code==17: return ses_origin_part(edit dst:, n: 0, bytes: b"EOF while parsing an object")
+	if code==18: return ses_origin_part(edit dst:, n: 0, bytes: b"EOF while parsing a string")
+	if code==19: return ses_origin_part(edit dst:, n: 0, bytes: b"EOF while parsing a value")
+	if code==20: return ses_origin_part(edit dst:, n: 0, bytes: b"expected `:`")
+	if code==21: return ses_origin_part(edit dst:, n: 0, bytes: b"expected `,` or `]`")
+	if code==22: return ses_origin_part(edit dst:, n: 0, bytes: b"expected `,` or `}`")
+	if code==23: return ses_origin_part(edit dst:, n: 0, bytes: b"expected ident")
+	if code==24: return ses_origin_part(edit dst:, n: 0, bytes: b"expected value")
+	if code==25: return ses_origin_part(edit dst:, n: 0, bytes: b"invalid escape")
+	if code==26: return ses_origin_part(edit dst:, n: 0, bytes: b"invalid number")
+	if code==27: return ses_origin_part(edit dst:, n: 0, bytes: b"number out of range")
+	if code==28: return ses_origin_part(edit dst:, n: 0, bytes: b"invalid unicode code point")
+	if code==29: return ses_origin_part(edit dst:, n: 0, bytes: b"control character (\\u0000-\\u001F) found while parsing a string")
+	if code==30: return ses_origin_part(edit dst:, n: 0, bytes: b"key must be a string")
+	if code==31: return ses_origin_part(edit dst:, n: 0, bytes: b"lone leading surrogate in hex escape")
+	if code==32: return ses_origin_part(edit dst:, n: 0, bytes: b"trailing comma")
+	if code==33: return ses_origin_part(edit dst:, n: 0, bytes: b"trailing characters")
+	if code==34: return ses_origin_part(edit dst:, n: 0, bytes: b"unexpected end of hex escape")
+	if code==35: return ses_origin_part(edit dst:, n: 0, bytes: b"recursion limit exceeded")
+	return 0
+
+@export_abi
+pub fn ses_origin_error(s: Slice[u8], code, cursor: u32, edit dst: Slice[u8]) -> i64:
+	if cursor>s.len: return -2
+	let size=ses_origin_label(code:, edit dst:)
+	if size==0: return -2
+	var line: u64=1
+	var column: u64=0
+	for i in 0..<cursor:
+		if s[i]==10:
+			line+=1
+			column=0
+		else: column+=1
+	let before=ses_origin_part(edit dst:, n: size, bytes: b" at line ")
+	if before>as_u64(dst.len): return -1
+	let n=base_padded(x: line, hex: false, upper: false, width: 0, at: as_u32(before), edit dst:)
+	if n<0: return -1
+	let after=ses_origin_part(edit dst:, n: as_u64(n), bytes: b" column ")
+	if after>as_u64(dst.len): return -1
+	return base_padded(x: column, hex: false, upper: false, width: 0, at: as_u32(after), edit dst:)

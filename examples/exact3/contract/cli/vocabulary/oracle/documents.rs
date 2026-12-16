@@ -12,6 +12,21 @@ fn hex(data: &[u8]) -> String {
 
 fn main() {
     let blocks = docs::blocks();
+    if std::env::args().nth(1).as_deref() == Some("assemble") {
+        let parts: Vec<_> = blocks
+            .iter()
+            .filter(|b| b.doc.ends_with("navigation-stack.md") && b.info == "contract")
+            .filter_map(|b| Some((b.check.as_deref()?, b.body.as_str())))
+            .collect();
+        let routes = parts
+            .iter()
+            .filter(|(marker, _)| marker.starts_with("route "))
+            .count();
+        let (app, wrong) = docs::assemble(&parts);
+        assert!(wrong.is_empty() && routes > 0, "{wrong:?}");
+        println!("{routes}\t{}", hex(app.as_bytes()));
+        return;
+    }
     for path in docs::documents() {
         let mut wire = Vec::new();
         let mut count = 0;

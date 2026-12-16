@@ -14,15 +14,15 @@ pub fn script(text:&str)->Result<Vec<(u64,Line)>,String>{
             5=>Line::Event(Event::Button(PointerButton::ALL[a as usize],b!=0)),
             6=>Line::Event(Event::Pointer(xy(),[Phase::Down,Phase::Move,Phase::Up,Phase::Cancel][c as usize])),
             7=>Line::Event(Event::Focus(a!=0)),
-            8=>Line::Event(Event::Pad(a as u32,Pad::Joined(Player(b as u8)))),
-            9=>Line::Event(Event::Pad(a as u32,Pad::Left)),
-            10=>Line::Event(Event::Pad(a as u32,Pad::Button(PadButton::ALL[b as usize],c!=0))),
-            11=>Line::Event(Event::Pad(a as u32,Pad::Axis(Axis::ALL[b as usize],f32::from_bits(c as u32)))),
-            12=>Line::Draw(f32::from_bits(a as u32)),
+            8=>Line::Event(Event::Pad(u32::try_from(a).unwrap(),Pad::Joined(Player(u8::try_from(b).unwrap())))),
+            9=>Line::Event(Event::Pad(u32::try_from(a).unwrap(),Pad::Left)),
+            10=>Line::Event(Event::Pad(u32::try_from(a).unwrap(),Pad::Button(PadButton::ALL[b as usize],c!=0))),
+            11=>Line::Event(Event::Pad(u32::try_from(a).unwrap(),Pad::Axis(Axis::ALL[b as usize],f32::from_bits(u32::try_from(c).unwrap())))),
+            12=>Line::Draw(f32::from_bits(u32::try_from(a).unwrap())),
             13=>Line::Args(bytes[..a as usize].to_vec()),
             14=>return Err(format!("script line {}: `{}` refused; fix: {GRAMMAR}",n+1,line.trim())),
             15=>return Err(format!("script line {}: fix: order lines by tick",n+1)),
-            17=>Line::Event(Event::Size([a as u32,b as u32],f64::from_bits(c))),
+            17=>Line::Event(Event::Size([u32::try_from(a).unwrap(),u32::try_from(b).unwrap()],f64::from_bits(c))),
             _=>unreachable!()
         };
         out.push((tick,step));

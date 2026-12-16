@@ -1,0 +1,106 @@
+from "shared.lsrk" import TeGraphemeState, TeGraphemeCursor, TeWork
+
+fn te_grapheme_new() -> TeGraphemeState:
+	return TeGraphemeState(previous: 255, ri_odd: 0, linker: 0, pictographic: 0, pictographic_zwj: 0)
+
+fn te_g_control(cls: u32) -> bool:
+	return cls==TT_GCB_Control or cls==TT_GCB_CR or cls==TT_GCB_LF
+
+fn te_g_split(state: TeGraphemeState, cls, indic: u32, pict: bool) -> bool:
+	facets no_gc
+	let prev=as_u32(state.previous)
+	if prev==255: return true
+	if prev==TT_GCB_CR and cls==TT_GCB_LF: return false
+	if te_g_control(prev) or te_g_control(cls): return true
+	if prev==TT_GCB_L and (cls==TT_GCB_L or cls==TT_GCB_V or cls==TT_GCB_LV or cls==TT_GCB_LVT): return false
+	if (prev==TT_GCB_LV or prev==TT_GCB_V) and (cls==TT_GCB_V or cls==TT_GCB_T): return false
+	if (prev==TT_GCB_LVT or prev==TT_GCB_T) and cls==TT_GCB_T: return false
+	if cls==TT_GCB_Extend or cls==TT_GCB_ZWJ or cls==TT_GCB_SpacingMark or prev==TT_GCB_Prepend: return false
+	if state.linker!=0 and indic==TT_INCB_Consonant: return false
+	if state.pictographic_zwj!=0 and pict: return false
+	if prev==TT_GCB_RegionalIndicator and cls==TT_GCB_RegionalIndicator: return state.ri_odd==0
+	return true
+
+fn te_flag(value: bool) -> u8:
+	if value: return 1
+	return 0
+
+// Internal callers already hold validated scalar values.
+fn te_grapheme_advance(edit state: TeGraphemeState, cp: u32) -> bool:
+	facets no_gc
+	if cp>=32 and cp<=126:
+		let split=as_u32(state.previous)!=TT_GCB_Prepend
+		state=TeGraphemeState(previous: as_u8(TT_GCB_Other), ri_odd: 0, linker: 0, pictographic: 0, pictographic_zwj: 0)
+		return split
+	let cls=tt_grapheme_break_class(cp)
+	let indic=tt_indic_conjunct_break(cp)
+	let pict=tt_is_extended_pictographic(cp)
+	let boundary=te_g_split(state:, cls:, indic:, pict:)
+	state.ri_odd=te_flag(cls==TT_GCB_RegionalIndicator and state.ri_odd==0)
+	state.linker=te_flag(indic==TT_INCB_Linker or (indic==TT_INCB_Extend and state.linker!=0))
+	state.pictographic_zwj=te_flag(state.pictographic!=0 and cls==TT_GCB_ZWJ)
+	state.pictographic=te_flag(pict or (cls==TT_GCB_Extend and state.pictographic!=0))
+	state.previous=as_u8(cls)
+	return boundary
+
+fn te_grapheme_start(text: Slice[u8]) -> TeGraphemeCursor:
+	facets no_gc, fuel
+	var ascii: u8=1
+	for i in 0..<text.len:
+		if text[i]>=128:
+			ascii=0
+			break
+	return TeGraphemeCursor(byte: 0, written: 0, ascii:, pending: 0, done: 0)
+
+// Only a positive count publishes offsets. A charged but uncommitted
+// chunk can be retried with the same prefix and a larger backing store.
+// @ref LLP 0037#can-the-writer-describe-its-result — empty still publishes one end marker.
+fn te_grapheme_step(text: Slice[u8], edit cursor: TeGraphemeCursor, edit state: TeGraphemeState, edit work: TeWork, edit dst: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if cursor.done!=0: return as_i64(cursor.written)
+	while cursor.byte<text.len:
+		let at=cursor.byte
+		var n: u32=1
+		if cursor.ascii!=0:
+			n=text.len-at
+			if n>256: n=256
+		if cursor.pending==0:
+			cursor.pending=1
+			if te_work_due_chunk(edit work:, n:): return 0
+		if cursor.ascii!=0:
+			let end=at+n
+			var count=cursor.written
+			for i in at..<end:
+				if i>0 and text[i]==10 and text[i-1]==13: continue
+				if count>=dst.len: return -2
+				dst[count]=i
+				count+=1
+			cursor.written=count
+			cursor.byte=end
+		else:
+			let next=base_scalar(s: text, at:)
+			let cp=as_u32(next)
+			if cp==0xffffffff: return -1
+			var trial=state
+			if te_grapheme_advance(edit state: trial, cp:):
+				if cursor.written>=dst.len: return -2
+				dst[cursor.written]=at
+				cursor.written+=1
+			state=trial
+			cursor.byte=as_u32(next>>32)
+		cursor.pending=0
+	if cursor.written>=dst.len: return -2
+	dst[cursor.written]=text.len
+	cursor.written+=1
+	cursor.done=1
+	return as_i64(cursor.written)
+
+@export_abi
+pub fn te_grapheme_boundaries(text: Slice[u8], edit dst: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	certify no_alloc
+	var cursor=te_grapheme_start(text)
+	if cursor.ascii==0 and base_validate(text)!=as_u64(text.len): return -1
+	var state=te_grapheme_new()
+	var work=TeWork(steps: 0, scheduled: 0, releases: 0xffffffff)
+	return te_grapheme_step(text:, edit cursor:, edit state:, edit work:, edit dst:)
