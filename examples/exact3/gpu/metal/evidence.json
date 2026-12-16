@@ -3,8 +3,8 @@
     "seams": {
       "states": {
         "open": 0,
-        "published": 63,
-        "adopted": 15
+        "published": 62,
+        "adopted": 16
       },
       "owners": 78,
       "typed_arenas": 49,
@@ -79,6 +79,7 @@
     "modules": [
       "gm_accounting",
       "gm_callbacks",
+      "gm_copy",
       "gm_counts",
       "gm_directory",
       "gm_keys",
@@ -117,9 +118,9 @@
       "gm_queue",
       "gm_executor"
     ],
-    "exports": 190,
-    "approved": 649,
-    "residual": 516,
+    "exports": 268,
+    "approved": 1190,
+    "residual": 646,
     "schema": {
       "records": 50,
       "fields": 261,
@@ -132,9 +133,9 @@
       ]
     },
     "wasm32": {
-      "approved": 649,
-      "residual": 516,
-      "size": 52366,
+      "approved": 1190,
+      "residual": 646,
+      "size": 101264,
       "joined": true,
       "thread_products": 17,
       "counter_requests": {
@@ -143,17 +144,19 @@
       }
     },
     "shared": {
+      "texture_requests": 64,
       "ordered_operations": 208,
       "map_operations": 1152,
       "layer_operations": 384,
       "memory_snapshots": 40,
-      "passed": 142,
+      "passed": 151,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "wasm32": 142
+      "wasm32": 151,
+      "copy_sweep_refused": 40
     },
     "tests": 1,
     "arms": [
@@ -320,7 +323,7 @@
       },
       "rung2": {
         "added_adapter_controls": {
-          "entries": 22,
+          "entries": 24,
           "refused": [
             "gm_native_sdk",
             "gm_compute_stamp",
@@ -343,7 +346,9 @@
             "compile_pipeline",
             "swap_claim",
             "claim_layer",
-            "release_layer"
+            "release_layer",
+            "TextureCopy::encode/upload",
+            "TextureCopy::encode/readback"
           ]
         },
         "vectors": {
@@ -418,8 +423,8 @@
           "short": 10
         }
       },
-      "evidence_sha256": "0c05b203efe3f91abf079b49a3e2abe6c78e47867997d219374580b58b817879",
-      "published_evidence_sha256": "0c05b203efe3f91abf079b49a3e2abe6c78e47867997d219374580b58b817879"
+      "evidence_sha256": "3875cca516b1cd195993bb4d583e33a4e165110784169cce1dd5616a5d69e2e9",
+      "published_evidence_sha256": "3875cca516b1cd195993bb4d583e33a4e165110784169cce1dd5616a5d69e2e9"
     },
     "pacing": {
       "exit": 0,
@@ -778,6 +783,14 @@
     },
     {
       "command": "$LASER build $GM_WORK/graph/metal_joined.lsrk --target=wasm32 --release --lean -o $GM_WORK/graph/metal_joined.wasm",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 -O $GM_WORK/graph/copy.rs -o $GM_WORK/graph/copy_trace",
+      "exit": 0
+    },
+    {
+      "command": "$GM_WORK/graph/copy_trace",
       "exit": 0
     },
     {
@@ -1206,6 +1219,14 @@
     },
     {
       "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --test indexed_indirect parity_valid_indexed_indirect_u16_and_u32_with_offsets_and_base",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --test parity texture_upload_spans_two_staging_runs_with_padding",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --test parity texture_upload_spans_two_staging_runs_with_padding",
       "exit": 101
     },
     {
@@ -1671,6 +1692,7 @@
           "gm_stage",
           "gm_surfaces_claim",
           "gm_texture_open",
+          "gm_texture_request",
           "gm_transfers_budget",
           "gm_transfers_reserve"
         ],
@@ -1700,6 +1722,7 @@
           "gm_stage",
           "gm_surfaces_claim",
           "gm_texture_open",
+          "gm_texture_request",
           "gm_transfers_budget",
           "gm_transfers_reserve"
         ],
@@ -1735,6 +1758,7 @@
           "gm_stage",
           "gm_surfaces_claim",
           "gm_texture_open",
+          "gm_texture_request",
           "gm_transfers_budget",
           "gm_transfers_reserve"
         ],
@@ -1769,6 +1793,7 @@
           "gm_stage",
           "gm_surfaces_claim",
           "gm_texture_open",
+          "gm_texture_request",
           "gm_transfers_budget",
           "gm_transfers_reserve"
         ],
@@ -1800,6 +1825,7 @@
           "gm_stage",
           "gm_surfaces_claim",
           "gm_texture_open",
+          "gm_texture_request",
           "gm_transfers_budget",
           "gm_transfers_reserve"
         ],
@@ -1831,6 +1857,7 @@
           "gm_stage",
           "gm_surfaces_claim",
           "gm_texture_open",
+          "gm_texture_request",
           "gm_transfers_budget",
           "gm_transfers_reserve"
         ],
@@ -1863,6 +1890,7 @@
           "gm_stage",
           "gm_surfaces_claim",
           "gm_texture_open",
+          "gm_texture_request",
           "gm_transfers_budget",
           "gm_transfers_reserve"
         ],
@@ -1894,6 +1922,7 @@
           "gm_stage",
           "gm_surfaces_claim",
           "gm_texture_open",
+          "gm_texture_request",
           "gm_transfers_budget",
           "gm_transfers_reserve"
         ],
@@ -1925,6 +1954,7 @@
           "gm_stage",
           "gm_surfaces_claim",
           "gm_texture_open",
+          "gm_texture_request",
           "gm_transfers_budget",
           "gm_transfers_reserve"
         ],
@@ -1956,6 +1986,7 @@
           "gm_stage",
           "gm_surfaces_claim",
           "gm_texture_open",
+          "gm_texture_request",
           "gm_transfers_budget",
           "gm_transfers_reserve"
         ],
@@ -1987,6 +2018,7 @@
           "gm_stage",
           "gm_surfaces_claim",
           "gm_texture_open",
+          "gm_texture_request",
           "gm_transfers_budget",
           "gm_transfers_reserve"
         ],
@@ -2017,6 +2049,7 @@
           "gm_stage",
           "gm_surfaces_claim",
           "gm_texture_open",
+          "gm_texture_request",
           "gm_transfers_budget",
           "gm_transfers_reserve"
         ],
@@ -2047,6 +2080,7 @@
           "gm_stage",
           "gm_surfaces_claim",
           "gm_texture_open",
+          "gm_texture_request",
           "gm_transfers_budget",
           "gm_transfers_reserve"
         ],
@@ -2078,6 +2112,7 @@
           "gm_stage",
           "gm_surfaces_claim",
           "gm_texture_open",
+          "gm_texture_request",
           "gm_transfers_budget",
           "gm_transfers_reserve"
         ],
@@ -2109,6 +2144,7 @@
           "gm_stage",
           "gm_surfaces_claim",
           "gm_texture_open",
+          "gm_texture_request",
           "gm_transfers_budget",
           "gm_transfers_reserve"
         ],
@@ -2140,6 +2176,7 @@
           "gm_stage",
           "gm_surfaces_claim",
           "gm_texture_open",
+          "gm_texture_request",
           "gm_transfers_budget",
           "gm_transfers_reserve"
         ],
@@ -2218,6 +2255,7 @@
           "gm_stage",
           "gm_surfaces_claim",
           "gm_texture_open",
+          "gm_texture_request",
           "gm_transfers_budget",
           "gm_transfers_reserve",
           "gm_validation_draw",
@@ -2315,6 +2353,7 @@
           "gm_surfaces_extent",
           "gm_surfaces_present",
           "gm_texture_open",
+          "gm_texture_request",
           "gm_validation_draw",
           "gm_validation_texture"
         ],
@@ -2357,6 +2396,7 @@
           "gm_surfaces_extent",
           "gm_surfaces_present",
           "gm_texture_open",
+          "gm_texture_request",
           "gm_validation_texture"
         ],
         "without_either_link_the_layer_presents_through_next_drawable": [
@@ -2398,6 +2438,7 @@
           "gm_surfaces_extent",
           "gm_surfaces_present",
           "gm_texture_open",
+          "gm_texture_request",
           "gm_validation_texture"
         ]
       },
@@ -2491,6 +2532,7 @@
           "gm_surfaces_extent",
           "gm_surfaces_present",
           "gm_texture_open",
+          "gm_texture_request",
           "gm_validation_texture"
         ],
         "a_failed_join_is_reported_and_the_layer_acquires_nothing": [
@@ -2528,7 +2570,6 @@
           "gm_report_ns",
           "gm_scope_event",
           "gm_scope_open",
-          "gm_signal_finish",
           "gm_signal_open",
           "gm_surface_drawable",
           "gm_surface_missing",
@@ -2539,6 +2580,7 @@
           "gm_surfaces_extent",
           "gm_surfaces_present",
           "gm_texture_open",
+          "gm_texture_request",
           "gm_validation_texture"
         ],
         "a_refused_resume_is_a_fault_at_once": [
@@ -2682,6 +2724,7 @@
           "gm_stage",
           "gm_surfaces_claim",
           "gm_texture_open",
+          "gm_texture_request",
           "gm_transfers_budget",
           "gm_transfers_reserve",
           "gm_validation_draw",
@@ -2769,6 +2812,8 @@
       "parity_indexed_and_strip_draws",
       "parity_texture_arrays_mips_and_samplers",
       "parity_valid_indexed_indirect_u16_and_u32_with_offsets_and_base",
+      "upload: texture_upload_spans_two_staging_runs_with_padding",
+      "readback: texture_upload_spans_two_staging_runs_with_padding",
       "gm_observe_compute_counter_attachment",
       "a_throwing_presented_handler_is_recorded",
       "pipeline_callback_releases_unclaimed_result",

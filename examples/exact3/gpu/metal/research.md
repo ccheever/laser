@@ -1354,3 +1354,42 @@ the borrowed rectangle at five different positions among unrelated
 records. It verified all 64 messages, including 64-bit offsets, and
 1,024 invalid loans per build. Each refused loan left the packet
 and the input bytes intact.
+
+### Independent upload and readback checks
+
+The unchanged parity test texture_upload_spans_two_staging_runs_with_padding
+passed through the joined adapter on the real device. It stages a
+1,023 by 520 write at (1, 1), then reads the full 1,024 by 521 image.
+The test compares the output with wgpu and checks the last row. I ran
+the same test with the upload skipped and then with only the readback
+skipped. Each failed at the byte comparison with the following output.
+
+```text
+test texture_upload_spans_two_staging_runs_with_padding ... FAILED
+assertion `left == right` failed: differing bytes for (SubmissionId(1), 1, 0, 1024, 521, Rgba8Unorm)
+  left: 1860803
+ right: 0
+```
+
+Each run kept the opposite direction active. The recorder also checked
+the selector fields in isolation, so a missing copy and a wrong argument
+are covered by different controls. The normal per-case traces show 23
+unmodified tests reaching gm_texture_request.
+
+### Combined verification of texture requests
+
+The [combined run](evidence.json) at 9e63bf1cec passed in 680 seconds.
+All 14 Laser reports completed across optimized native, ASan/UBSan
+and Pilot. Each arm passed 937 tests, including 735 group tests,
+50 frozen records, 151 shared tests and the joined test. The shared
+wasm32 run also passed 151 tests. All nine Rust oracle tests passed.
+Metal passed 247 with five ignored and painter passed 60 with seven
+ignored. The 36 Metal test files and 27 painter Rust files matched
+the pin. Both previously intermittent assertions passed.
+
+The driver rejected 94 integrated bypasses and 55 stock-result
+substitutions. It verified the 40 new copy sweep results and the 155
+previous fixed-vector refusals by hash. The full and cold builds
+produced identical wasm32 bytes. Coverage stays at 34 rung-3 files
+including 19 partial files and 28 rung-0 files. The [external type
+requests](NEEDS.md) and [group blockers](BLOCKERS.md) still apply.
