@@ -1,0 +1,8 @@
+// plan::Value's inline text: a borrowed byte view in a variant.
+sum Value:
+	Bool(b: bool)
+	Text(bytes: Slice[u8])
+pub fn size(v: Value) -> u32:
+	match v:
+		Value.Bool(b: b): return 1
+		Value.Text(bytes: t): return t.len
