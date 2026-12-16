@@ -92,3 +92,21 @@ The bridge installs into a disposable Rust tree. It retains the original
 module tests and the source intervals listed in oracle/adapter/install.py.
 None of the bridge, vendored modules, generated bindings, Rust drivers,
 fixtures or tests counts toward the ported production total.
+
+### Line counts
+
+The eight top-level K files contain 1,336 lines. The following
+counts include comments and blank lines and exclude generated scratch
+files, logs, vectors and dependency copies.
+
+| Scaffolding | Lines |
+|---|---:|
+| Adapter Rust | 1,276 |
+| Adapter installer and embedded templates | 154 |
+| Rust drivers and observer fragments | 1,174 |
+| Python drivers | 1,195 |
+| K replay tests | 702 |
+| Wasm runner | 15 |
+| Shell scripts | 23 |
+| K reproductions | 29 |
+| Reproduction driver | 14 |

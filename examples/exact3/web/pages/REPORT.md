@@ -33,8 +33,20 @@ comparisons and 220,765 matching refusals. Diagnostic escaping matched
 Rust on 1,112,064 Unicode scalar values. All seven native bypass probes
 were detected. The three provider examples passed.
 
-The full linked comparison, mutation sweep and repository check are
+All 343 tests passed on native-o3, ASan/UBSan, Pilot and Wasm.
+The replay refused 62 export changes, nine audit changes and the root
+control. Of 160 fresh mutations in the four changed files, 159 were
+refused. The other edit changes a flag overwritten before its first
+read. The four unchanged files retain 19 refusals and one equivalent
+edit. All four active location tests passed and skipping loc_call failed.
+
+The stock web suite passed 1,034, failed 50 and ignored 250. The stock
+dependent passed 85, failed six and ignored 21. Linked results are
 pending. The previous evidence is from Update 6 until the new run exits.
+
+The repository command exceeded its 60-second limit twice. Its four
+component commands passed separately, including 22 budget tests and
+2,305 references across 337 LLP documents.
 
 ## Remaining work
 
