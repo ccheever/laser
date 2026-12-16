@@ -546,3 +546,60 @@ official attempts still fail. The lead owns the import resolution.
 at rung 2. There is no partial file and no language change needed to
 finish an individual file. A clean integrated run and paired end to
 end measurements remain prerequisites for adoption. Retain Rust.
+
+## Independent audit and update 7
+
+[observed] The audit at 03cc742837 confirmed all nine rung 2 rows. It
+found three surviving mutations, one probable equivalent and a real
+difference at an index the publisher does not generate. The changes
+and reproducible controls are in AUDIT-RESPONSE.md. The test for
+Either(4294967296) with Single failed on all three arms before the
+fix. Merely relaxing the shift guard would leave only 56 index bits.
+I kept the compact interface for replay and moved the adapter to a
+separate tag and u64 index. Both row generation and the reader value
+writer accept the full index.
+
+[observed] On 3214567e the evaluator copied from 03cc742837 had
+3,395 Lean approvals and 1,569 retained checks per target. It passed
+84 tests on each arm and 84 on wasm. The prior copy had 58. No
+evaluator body was edited locally. The controls builds had 391
+approvals and 952 retained checks per target. The latest snapshot
+was 007. All twenty base files matched its bytes.
+
+[observed] The installed adapter now asks K for the next ancestor.
+Only two optional IDs, a window flag and the remaining loop bound
+are needed at each step. The previous bridge copied parents and
+arm flags for every node at every query. The new walk trades these
+arrays for a foreign call per visited node. The focused run passed
+90 assigned and ten private tests with 122,418 and 2,630 K returns
+respectively. The unchanged inputs had previously produced 122,100
+and 2,618 returns. No integrated speedup is inferred from these counts.
+
+[observed] The nine methods sharing flags and fragments all refused
+a compiled variant that called K and then returned the Rust answer.
+A separate source guard refused 43 restored Rust bodies among 73
+installed methods and helpers. The real binaries also detected all
+47 single-entry omissions. In 35 trials the individual Rust test
+itself exited zero. A missing K return failed the gate in those
+cases. The original synthetic control alone could not show this.
+
+[observed] I repeated the paired baseline on the shared host. Each
+row uses 21 paired timings after three warm-ups. Intervals are the
+95 percent bootstrap intervals for median percent change. Positive
+means longer for K. The additional reader comparison compiles the
+actual adapter methods against the unmodified Rust enum and methods.
+
+| Workload | Calls per sample | K change | Rust repeat change |
+| --- | ---: | ---: | ---: |
+| Compact reader | 1,250,000 | +113.70% [104.10, 116.27] | +0.10% [-0.45, 0.48] |
+| Full-width adapter reader | 1,458,000 | +147.84% [113.11, 149.75] | -0.48% [-1.98, 0.00] |
+| Activation | 576 | -89.88% [-90.85, -89.20] | -6.26% [-25.09, -0.30] |
+
+[observed] Both full-width enums occupy sixteen bytes. Compact
+transport uses eight bytes for indices below 2^56. Activation
+returned 78,757 bytes and retained 108,544 bytes of K adapter
+capacity against 78,757 in Rust. The reader case sets changed with
+the interface. The earlier 289-pair measurement is historical.
+The activation repeat spread limits precision. The new reader
+timings are regressions. Keep Rust in place. Compare whole
+publication time and memory separately before adoption.

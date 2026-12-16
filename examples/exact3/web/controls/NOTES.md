@@ -65,3 +65,17 @@ then exited 0 with ok and lean_certify_ok true and zero entry
 diagnostics or certification errors. Lean approved 41,012 of 58,982
 sites. This tests the proposed resolution on native64 only. The
 shared assembler and the results of both official attempts stand.
+
+### After the audit
+
+The lead joined the import fix at 7c0eb90c38. At 03cc742837, no
+further edit is needed for the images dependency. Keep the separate
+core-eval service in the link. Its new module list includes the tests
+in review_test.lsrk. The default controls positions in GROUPS.tsv
+and the frozen types still work.
+
+For text readers the Rust bridge now passes separate tag and index
+arguments to reader_choose, reader_value and text_parts. The compact
+ABI remains for callers with a 56-bit payload. For unconditional
+mounts, ancestor requests one parent at a time, so the bridge needs
+no duplicate node table.
