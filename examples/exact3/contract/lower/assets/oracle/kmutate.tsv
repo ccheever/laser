@@ -65,12 +65,6 @@ font_walk.lsrk	40	1	==	!=	refused	6	if expr.tag==14 or expr.tag==15:	3214567e49a
 font_walk.lsrk	40	1	expr.tag==14 or expr.tag==15	false	refused	8	if expr.tag==14 or expr.tag==15:	3214567e49a7c269f30b969994aa3e2fde1541a2
 font_walk.lsrk	58	1	scope!=0	false	refused	5	while scope!=0:	3214567e49a7c269f30b969994aa3e2fde1541a2
 font_walk.lsrk	62	1	not	(removed)	refused	5	if not pending.push(ClAssetBranch(id: binder+1,parent: visit,scope:)): return CL_NONE	3214567e49a7c269f30b969994aa3e2fde1541a2
-bundled.lsrk	187	1	e.tag!=1	false	refused	29	if e.tag!=1: return CL_NONE-1	3214567e49a7c269f30b969994aa3e2fde1541a2
-bundled.lsrk	222	1	node==CL_NONE	true	refused	29	if node==CL_NONE:	3214567e49a7c269f30b969994aa3e2fde1541a2
-bundled.lsrk	249	1	source==0	false	refused	32	if source==0: skip=item.end	3214567e49a7c269f30b969994aa3e2fde1541a2
-bundled.lsrk	249	1	source==0	true	refused	28	if source==0: skip=item.end	3214567e49a7c269f30b969994aa3e2fde1541a2
-bundled.lsrk	283	1	or	and	refused	29	if kind<1 or kind>4 or b<a or b>text.len: return CL_ASSETS_ABSENT	3214567e49a7c269f30b969994aa3e2fde1541a2
-bundled.lsrk	285	1	slots.len==0	false	refused	30	if slots.len==0: return CL_ASSETS_ABSENT	3214567e49a7c269f30b969994aa3e2fde1541a2
 asset_document.lsrk	7	1	==	!=	refused	8	if lease.rows==0: return cs_ast_empty()	3214567e49a7c269f30b969994aa3e2fde1541a2
 asset_document.lsrk	10	1	not	(removed)	refused	8	if not cl_syntax_index(lease:,edit entries:,edit links:,cells:,edit uses:,generation: 1,root:): return cs_ast_empty()	3214567e49a7c269f30b969994aa3e2fde1541a2
 asset_document.lsrk	18	1	and	or	refused	8	if field!=3 and field!=4 and field!=14: return CL_NONE	3214567e49a7c269f30b969994aa3e2fde1541a2
@@ -173,3 +167,9 @@ publication.lsrk	70	1	<	<=	refused	4	if ids.len<total: return cl_assets_span(a: 
 publication.lsrk	85	1	!=	==	refused	4	if cl_assets_find(text: declared,ends: labels,key: names.take(end).tail(at),fold: true)!=CL_NONE: found=i	3214567e49a7c269f30b969994aa3e2fde1541a2
 publication.lsrk	110	1	>	>=	refused	3	if slot>1: start=ends[slot-2]	3214567e49a7c269f30b969994aa3e2fde1541a2
 publication.lsrk	115	1	==	!=	refused	4	if pos==slots.len: pos=0	3214567e49a7c269f30b969994aa3e2fde1541a2
+bundled.lsrk	33	1	not cl_text(s)	true	refused	10	if not cl_text(s): return CL_NONE	3214567e49a7c269f30b969994aa3e2fde1541a2
+bundled.lsrk	57	1	==	!=	refused	10	if end==s.len: break	3214567e49a7c269f30b969994aa3e2fde1541a2
+bundled.lsrk	116	1	or	and	refused	11	if kind<1 or kind>4 or a>b or b>s.len: return CL_NONE	3214567e49a7c269f30b969994aa3e2fde1541a2
+bundled.lsrk	239	1	owner==CL_NONE	false	SURVIVED	10	if owner==CL_NONE: return CL_NONE	3214567e49a7c269f30b969994aa3e2fde1541a2
+bundled.lsrk	265	1	<	<=	refused	10	if id<skip: continue	3214567e49a7c269f30b969994aa3e2fde1541a2
+bundled.lsrk	371	1	<	<=	SURVIVED	9	if end<0: return CL_NONE	3214567e49a7c269f30b969994aa3e2fde1541a2

@@ -173,3 +173,30 @@ pub fn test_cl_assets_missing_invalid_text() -> bool:
   if cl_assets_missing(name: b"ok",target: b"ok",has_sf: true,sf: b"ok",role: b"ok",svg: 1,package: false,owner: b"ok",file: b"ok",why: b"\xff",fix: b"ok",others: b"ok",ends: slots.as_slice().take(0),edit dst: dst.as_mut_slice())!=CL_ASSETS_ABSENT: return false
   if cl_assets_missing(name: b"ok",target: b"ok",has_sf: true,sf: b"ok",role: b"ok",svg: 1,package: false,owner: b"ok",file: b"ok",why: b"ok",fix: b"\xff",others: b"ok",ends: slots.as_slice().take(0),edit dst: dst.as_mut_slice())!=CL_ASSETS_ABSENT: return false
   return true
+
+@export_abi
+pub fn test_cl_assets_wide_watcher() -> bool:
+  facets fuel
+  var rows: FixedArray[u32,910]=fixed_new()
+  var keys: FixedArray[u64,12]=fixed_new()
+  var index: FixedArray[u64,12]=fixed_new()
+  var ranges: FixedArray[u32,4]=fixed_new()
+  for i in 0..<130:
+    rows[i*7]=1
+    rows[i*7+2]=12
+  rows[7]=4
+  rows[8]=22
+  rows[9]=32
+  rows[897]=2
+  rows[904]=12
+  rows[905]=22
+  let text=b"./deck/a.svgdeck/b.svgdeck/c.svg"
+  if cl_image_svg_paths(s: text,visits: rows.as_slice(),edit ranges: ranges.as_mut_slice(),edit keys: keys.as_mut_slice(),edit index: index.as_mut_slice())!=2: return false
+  if ranges[0]!=2 or ranges[1]!=10 or ranges[2]!=12 or ranges[3]!=10: return false
+  if cl_image_svg_paths(s: text,visits: rows.as_slice().take(909),edit ranges: ranges.as_mut_slice(),edit keys: keys.as_mut_slice(),edit index: index.as_mut_slice())!=CL_NONE: return false
+  if cl_image_svg_paths(s: text,visits: rows.as_slice(),edit ranges: ranges.as_mut_slice().take_mut(2),edit keys: keys.as_mut_slice(),edit index: index.as_mut_slice())!=CL_NONE: return false
+  if cl_image_svg_paths(s: text,visits: rows.as_slice(),edit ranges: ranges.as_mut_slice(),edit keys: keys.as_mut_slice().take_mut(0),edit index: index.as_mut_slice())!=CL_NONE: return false
+  var buf: FixedArray[u8,80]=fixed_new()
+  let message=b"invalid utf-8 sequence of 1 bytes from index 4294967297"
+  if cl_assets_utf8(s: b"abc\xff",origin: 4294967294,edit dst: buf.as_mut_slice())!=message.len or not buf.as_slice().eq_at(0,message): return false
+  return cl_assets_utf8(s: b"a\xff",origin: 0xffffffffffffffff,edit dst: buf.as_mut_slice())==CL_NONE

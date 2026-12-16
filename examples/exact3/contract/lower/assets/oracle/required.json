@@ -7,7 +7,8 @@
       "cl_bundled_check",
       "cl_bundled_outside",
       "cl_bundled_raster",
-      "cl_image_svg_paths"
+      "cl_image_svg_paths",
+      "cl_assets_text_page"
     ],
     "color_profile.rs": [
       "cl_assets_plan_profile",

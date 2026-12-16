@@ -28,15 +28,20 @@ pub fn test_cl_assets_family_limits() -> bool:
 pub fn test_cl_assets_sources() -> bool:
   facets no_gc, fuel
   var stack: FixedArray[u32,8]=fixed_new()
-  var result: FixedArray[u32,2]=fixed_new()
   if cl_bundled_source(tag: b"audio",attr: b"poster",positional: false)!=4 or cl_bundled_source(tag: b"video",attr: b"src",positional: false)!=2: return false
   if cl_bundled_source(tag: b"image",attr: b"src",positional: false)!=0 or cl_bundled_source(tag: b"audio",attr: b"",positional: true)!=3: return false
-  result[0]=12
-  result[1]=22
-  if cl_image_svg_paths(s: b"./deck/a.svgdeck/a.svg",ends: result.as_slice(),edit ranges: stack.as_mut_slice())!=1 or stack[0]!=2 or stack[1]!=10: return false
-  if cl_image_svg_paths(s: b"./deck/a.svgdeck/b.svg",ends: result.as_slice(),edit ranges: stack.as_mut_slice())!=2 or stack[2]!=12: return false
-  result[1]=11
-  return cl_image_svg_paths(s: b"./deck/a.svg",ends: result.as_slice(),edit ranges: stack.as_mut_slice())==CL_NONE
+  var visits: FixedArray[u32,14]=fixed_new()
+  var keys: FixedArray[u64,12]=fixed_new()
+  var index: FixedArray[u64,12]=fixed_new()
+  visits[0]=1
+  visits[2]=12
+  visits[7]=1
+  visits[8]=12
+  visits[9]=22
+  if cl_image_svg_paths(s: b"./deck/a.svgdeck/a.svg",visits: visits.as_slice(),edit ranges: stack.as_mut_slice(),edit keys: keys.as_mut_slice(),edit index: index.as_mut_slice())!=1 or stack[0]!=2 or stack[1]!=10: return false
+  if cl_image_svg_paths(s: b"./deck/a.svgdeck/b.svg",visits: visits.as_slice(),edit ranges: stack.as_mut_slice(),edit keys: keys.as_mut_slice(),edit index: index.as_mut_slice())!=2 or stack[2]!=12: return false
+  visits[9]=11
+  return cl_image_svg_paths(s: b"./deck/a.svg",visits: visits.as_slice(),edit ranges: stack.as_mut_slice(),edit keys: keys.as_mut_slice(),edit index: index.as_mut_slice())==CL_NONE
 
 @export_abi
 pub fn test_cl_assets_visits() -> bool:
@@ -405,12 +410,12 @@ pub fn test_cl_assets_wide_table() -> bool:
 pub fn test_cl_assets_file_text() -> bool:
   facets no_gc, fuel
   var dst: FixedArray[u8,64]=fixed_new()
-  if cl_assets_utf8(s: b"abc\xf0\x91\x91\x80",edit dst: dst.as_mut_slice())!=0: return false
-  if cl_assets_utf8(s: b"\xff",edit dst: dst.as_mut_slice().take_mut(2))!=CL_NONE: return false
+  if cl_assets_utf8(s: b"abc\xf0\x91\x91\x80",origin: 0,edit dst: dst.as_mut_slice())!=0: return false
+  if cl_assets_utf8(s: b"\xff",origin: 0,edit dst: dst.as_mut_slice().take_mut(2))!=CL_NONE: return false
   let bad=b"invalid utf-8 sequence of 3 bytes from index 0"
-  if cl_assets_utf8(s: b"\xf0\x91\x912",edit dst: dst.as_mut_slice())!=bad.len or not dst.as_slice().eq_at(0,bad): return false
+  if cl_assets_utf8(s: b"\xf0\x91\x912",origin: 0,edit dst: dst.as_mut_slice())!=bad.len or not dst.as_slice().eq_at(0,bad): return false
   let short=b"incomplete utf-8 byte sequence from index 1"
-  return cl_assets_utf8(s: b"a\xe0\xb5",edit dst: dst.as_mut_slice())==short.len and dst.as_slice().eq_at(0,short)
+  return cl_assets_utf8(s: b"a\xe0\xb5",origin: 0,edit dst: dst.as_mut_slice())==short.len and dst.as_slice().eq_at(0,short)
 
 @export_abi
 pub fn test_cl_assets_loading_match() -> bool:

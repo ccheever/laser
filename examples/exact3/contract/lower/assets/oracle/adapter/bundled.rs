@@ -8,12 +8,21 @@ fn is_outside(s: &str) -> bool {
 }
 
 pub(crate) fn asset_text(bytes: &[u8]) -> Result<&str, String> {
-    let mut buf = [0; 64];
-    let n = k::cl_assets_utf8(bytes, &mut buf).unwrap();
-    if n != 0 {
-        return Err(std::str::from_utf8(&buf[..n as usize]).unwrap().to_owned());
+    let mut offset = 0;
+    let mut serial = 0;
+    while offset < bytes.len() {
+        let page = &bytes[offset..bytes.len().min(offset.saturating_add(16384))];
+        let used = k::cl_assets_text_page(page, bytes.len() as u64, offset as u64, serial).unwrap();
+        if used == u32::MAX {
+            let mut buf = [0; 80];
+            let n = k::cl_assets_utf8(page, offset as u64, &mut buf).unwrap();
+            return Err(std::str::from_utf8(&buf[..n as usize]).unwrap().to_owned());
+        }
+        assert!(used > 0 && used as usize <= page.len());
+        offset += used as usize;
+        serial += 1;
     }
-    Ok(std::str::from_utf8(bytes).expect("K validated the file"))
+    Ok(std::str::from_utf8(&bytes[..offset]).expect("K validated the file"))
 }
 
 fn sources(view: &[Node]) -> (String, Vec<u32>, Vec<Span>) {
@@ -101,17 +110,19 @@ fn sources(view: &[Node]) -> (String, Vec<u32>, Vec<Span>) {
 /// Literal SVG paths for watcher registration.
 pub fn image_svg_paths(file: &File) -> Vec<String> {
     let (text, visits, _) = sources(&contract_syntax::inline(file).unwrap_or_default());
-    let mut data = String::new();
-    let mut ends = vec![];
-    for row in visits.chunks_exact(7).filter(|r| r[0] == 1) {
-        data.push_str(&text[row[1] as usize..row[2] as usize]);
-        ends.push(u32::try_from(data.len()).expect("asset offset exceeds u32"));
-    }
-    let mut ranges = vec![0; 2 * ends.len()];
-    let n = k::cl_image_svg_paths(data.as_bytes(), &ends, &mut ranges).unwrap();
+    let mut ranges = vec![0; 2 * (visits.len() / 7)];
+    let capacity = ranges.len() * 2 + 2;
+    let n = k::cl_image_svg_paths(
+        text.as_bytes(),
+        &visits,
+        &mut ranges,
+        &mut vec![0; capacity],
+        &mut vec![0; capacity],
+    )
+    .unwrap();
     ranges[..n as usize * 2]
         .chunks_exact(2)
-        .map(|r| data[r[0] as usize..(r[0] + r[1]) as usize].to_owned())
+        .map(|r| text[r[0] as usize..(r[0] + r[1]) as usize].to_owned())
         .collect()
 }
 
@@ -137,7 +148,7 @@ pub(crate) fn check(
         .unwrap();
         let skip = u32::try_from(result >> 32).unwrap();
         if skip != u32::MAX {
-            if let Ok(bytes) = std::fs::read(root.join(&s[skip as usize..])) {
+            if let Ok(bytes) = crate::icons::ordinary(&root.join(&s[skip as usize..])) {
                 if !k::cl_bundled_raster(&bytes[..bytes.len().min(12)]).unwrap() {
                     let parsed = asset_text(&bytes)
                         .and_then(|t| exact_svg_file::parse(t).map_err(|e| e.to_string()));

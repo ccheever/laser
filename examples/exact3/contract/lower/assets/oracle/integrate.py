@@ -30,6 +30,8 @@ private_faults={
     'cl_assets_family_values': ('token && out_ret>0','out_ret=0'),
 }
 public_faults={
+    'cl_image_svg_paths': ('out_ret>0 && out_ret!=u32::MAX','out_ret=0'),
+    'cl_assets_utf8': ('out_ret>0 && out_ret!=u32::MAX', "dst[0]=b'X'"),
     'cl_assets_sfnt_range': ('out_ret>0 && !table', 'out_ret=0'),
     'cl_assets_read_complete': ('out_ret==0 && published[0]>0', 'published[0]=0'),
     'cl_assets_read_open': ('out_ret==3 && !package', 'out_ret=0'),

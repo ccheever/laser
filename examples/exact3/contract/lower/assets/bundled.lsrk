@@ -1,3 +1,7 @@
+from "asset_windows.lsrk" import ClAssetWindow, cl_window_begin, cl_window_issue, cl_window_offer, cl_window_release
+from "asset_catalog.lsrk" import ClAssetCatalog, cl_catalog_build, cl_catalog_mark
+from "table.lsrk" import base_map_bytes
+
 fn cl_assets_lower(c: u8) -> u8:
   if c>=65 and c<=90: return c+32
   return c
@@ -80,32 +84,58 @@ pub fn cl_bundled_raster(s: Slice[u8]) -> bool:
   return s.eq_at(8,b"avif") or s.eq_at(8,b"avis") or s.eq_at(8,b"heic") or s.eq_at(8,b"heix") or s.eq_at(8,b"hevc") or s.eq_at(8,b"hevx") or s.eq_at(8,b"mif1") or s.eq_at(8,b"msf1")
 
 // Inlined image literals in visit order, one exclusive end per literal.
-// Publish normalized byte ranges once, even for files that do not exist.
+// The watcher borrows the original seven-word observations. Only image
+// sources contribute. Intern normalized spellings once and let the used
+// list preserve first occurrence across aligned pages.
 @export_abi
-pub fn cl_image_svg_paths(s: Slice[u8], ends: Slice[u32], edit ranges: Slice[u32]) -> u32:
-  facets no_gc, fuel
-  var i: u32=0
-  var n: u32=0
-  for j in 0..<ends.len:
-    let end=ends[j]
-    if end<i or end>s.len: return CL_NONE
-    let raw=s.tail(i).take(end-i)
-    if not cl_text(raw): return CL_NONE
-    let skip=cl_bundled_svg_path(raw)
-    if skip!=CL_NONE:
-      let path=raw.tail(skip)
-      var seen=false
-      for k in 0..<n:
-        let at=ranges[2*k]
-        if ranges[2*k+1]==path.len and s.eq_at(at,path): seen=true
-      if not seen:
-        if n>=ranges.len/2: return CL_NONE
-        ranges[2*n]=i+skip
-        ranges[2*n+1]=path.len
-        n+=1
-    i=end
-  if i!=s.len: return CL_NONE
-  return n
+pub fn cl_image_svg_paths(s: Slice[u8], visits: Slice[u32], edit ranges: Slice[u32], edit keys: Slice[u64], edit index: Slice[u64]) -> u32:
+  facets fuel
+  let length=as_u64(visits.len)
+  var w=cl_window_begin(generation: 1,serial: 0,handle: 0,length:,start: 0,size: length,stride: 7,text: false)
+  if w.phase==5: return CL_NONE
+  var icons: Arena[ClResolved]=arena_new(0)
+  var targets: Arena[ClTarget]=arena_new(0)
+  var stacks: Arena[ClFontStack]=arena_new(0)
+  var used: Arena[u32]=arena_new(0)
+  var refused: Arena[u32]=arena_new(0)
+  var state=cl_catalog_build(edit slots: index,generation: 1,empty: 0,icons:,targets:,stacks:,written: visits.take(0),exported: b"",edit used:,edit refused:)
+  if not state.live: return CL_NONE
+  for i in 0..<keys.len: keys[i]=0
+  while w.phase==0:
+    if cl_window_issue(edit state: w,capacity: 896)!=1: return CL_NONE
+    let q=w.request
+    let first=as_u32(q.offset)
+    let words=visits.tail(first).take(q.length)
+    let reply=ClCompletion(generation: 1,serial: q.serial,error: 0,handle: 0,count: words.len,data: first)
+    if cl_window_offer(edit state: w,reply:,bytes: b"",words:,cancel: false)!=2: return CL_NONE
+    for j in 0..<w.used/7:
+      let row=j*7
+      let kind=words[row]
+      let a=words[row+1]
+      let b=words[row+2]
+      if kind<1 or kind>4 or a>b or b>s.len: return CL_NONE
+      if kind!=1: continue
+      let raw=s.take(b).tail(a)
+      if not cl_text(raw): return CL_NONE
+      let skip=cl_bundled_svg_path(raw)
+      if skip==CL_NONE: continue
+      let start=a+skip
+      let size=b-start
+      let hit=base_map_bytes(edit slots: keys,data: s,at: start,n: size,op: 0,value: 0)
+      var id=used.len
+      if hit==0:
+        if base_map_bytes(edit slots: keys,data: s,at: start,n: size,op: 1,value: id)!=0x200000000: return CL_NONE
+      else:
+        if (hit>>32)!=1: return CL_NONE
+        id=as_u32(hit)
+      let before=used.len
+      if not cl_catalog_mark(edit state:,edit slots: index,generation: 1,name: id,refusal: false,edit names: used): return CL_NONE
+      if used.len!=before:
+        if before>=ranges.len/2: return CL_NONE
+        ranges[2*before]=start
+        ranges[2*before+1]=size
+    if cl_window_release(edit state: w,generation: 1,serial: q.serial,data: first,cancel: false)==5: return CL_NONE
+  return used.len
 
 // Positional source, src or poster. A zero result skips the expression.
 @export_abi
@@ -321,7 +351,7 @@ pub fn cl_assets_visit(text: Slice[u8], visits: Slice[u32], index: u32, edit dst
 // The host lends raw file bytes. Return zero for valid UTF-8 or the
 // byte length of the same diagnostic as Rust's FromUtf8Error.
 @export_abi
-pub fn cl_assets_utf8(s: Slice[u8], edit dst: Slice[u8]) -> u32:
+pub fn cl_assets_utf8(s: Slice[u8], origin: u64, edit dst: Slice[u8]) -> u32:
   facets no_gc, fuel
   let outcome=base_validate(s)
   let at=as_u32(outcome)
@@ -336,4 +366,7 @@ pub fn cl_assets_utf8(s: Slice[u8], edit dst: Slice[u8]) -> u32:
     n=cl_decimal(edit dst:,pos: n,value: size)
     n=cl_put(edit dst:,pos: n,part: b" bytes from index ")
   if n==CL_NONE: return n
-  return cl_decimal(edit dst:,pos: n,value: at)
+  if as_u64(at)>0xffffffffffffffff-origin: return CL_NONE
+  let end=base_padded(x: origin+as_u64(at),hex: false,upper: false,width: 0,at: n,edit dst:)
+  if end<0: return CL_NONE
+  return as_u32(end)

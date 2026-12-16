@@ -18,6 +18,14 @@ in `cl_icons_kept`. Their callers lend only input and result arrays.
 
 ## For the lead
 
+**Bundled watcher at 9103dc16d5.** K now selects image rows from
+the original seven-word visits. Aligned windows feed the same catalog
+across pages. Reads use the shared publication owner and UTF-8 failures
+retain a u64 byte offset. A ClAssetWindow indexes an existing loan.
+Please supply the inlined syntax file lease with pending child handles,
+a wide original-site index and a streaming exact_svg_file input. A
+single packed visit array and that parser's whole input still use u32.
+
 **Icon identity and publication at 9103dc16d5.** The group now
 uses the shared catalog for names, nonempty SF aliases, ordered
 exports, refusals, subsequent uses and retention. Its key projections
