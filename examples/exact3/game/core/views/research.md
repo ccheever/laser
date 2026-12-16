@@ -695,3 +695,41 @@ multi-GiB test was run. The [provider request](NOTES.md) describes
 why separate chunk identities would violate owner order. The
 slot and detached-scope probes still fail at line 4 and at LSR0106
 on line 16 respectively. Both source rows remain partial.
+
+## Final clean check at 2c0d7d4765
+
+On compiler 3214567e49a7c269f30b969994aa3e2fde1541a2 the final
+Git export and the earlier ba91203d83 export both finished with
+identical before and after source hashes within each checkout.
+The final [receipt](evidence.json) comes from the stronger controls.
+I compared the multiset of case names and dispositions between
+runs. There were no differences. Core passed 887 cases across ten
+suites with 19 ignored. Camera passed 147 across fourteen suites
+with none ignored. All 15 render bodies matched their traces,
+including three using only Tree. The unused workspace dependencies
+and unused Scopes::since generated warnings.
+
+* The same 835 vectors, 120 regular checks and 68 named faults
+  passed on native, ASan/UBSan, Pilot and wasm32. The import
+  tests passed 1, 7, 8 and 3 cases for anchors, layer, snapshot
+  and Scene respectively on all paths. The original Rust and
+  adapted validators agreed on all eight lenses in both wasm modes.
+* Each of twelve operations passed one million generated inputs.
+  The original and integrated game traces matched for 1,024 frames.
+  All 39 sites returned. The baseline, 36 entry skips, five
+  single-site skips and 36 post-return changes passed their gates.
+  I applied the external pixel substitution again to an export
+  of 2167e2b7bb. The regular adapter run observed all 39 sites and
+  exited 1 with `accepted skip gc_views_pixels`, even with the
+  automated seed enabled.
+* Lean approved 475 of 812 sites on each standalone target and
+  2,598 of 4,603 in the combined library. The 337 and 2,005
+  remaining checks stayed in place. The build with no Rust tree
+  supplied matched thirteen artifacts byte for byte. The full
+  243-source join checked with no diagnostics. The 166-row ledger
+  accepted the individual group receipt with --groups --newlines.
+  The repository's npm run check passed.
+* Seven alternating pairs of two million pixel conversions had
+  identical checksums. The medians in [bench.csv](bench.csv) were
+  6.302 ms in Rust and 10.487 ms through the native K binding,
+  with median peak RSS of 12,288 KiB each.
