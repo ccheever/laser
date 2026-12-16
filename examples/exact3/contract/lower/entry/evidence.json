@@ -1,0 +1,37 @@
+{
+  "pins": {
+    "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
+  },
+  "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
+  "checker_sha256": "c52a0e6653b9522effddb5976a53fd4ef0169dc253524d4fca76f24b6ba811ea",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "source_sha256": "eeb5cc1ecfb4b9852d4e36a7b4826944e40173c6be4297223110995cc6618143",
+  "rung1": {
+    "approved": 0,
+    "residual": 0
+  },
+  "rung2": {
+    "tests": 4,
+    "wasm": 4,
+    "vectors": 4,
+    "refused": 3
+  },
+  "commands": [
+    "$LASER --version",
+    "rustc --version",
+    "cargo build --offline --locked --release -p contract-lower -p contract-syntax -p contract-types -p contract-analyze --message-format=json",
+    "rustc --edition=2024 -O -C panic=abort vectors.rs [Cargo dependencies] -o vectors",
+    "./vectors",
+    "$LASER verify entry.lsrk --lean",
+    "$LASER build entry.lsrk --release --lean --static-lib libentry.a --emit-abi abi",
+    "$LASER test test.lsrk --json",
+    "$LASER build suite.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cl_entry_default_0 --wasm-export laser_test_cl_entry_tier_1 --wasm-export laser_test_cl_entry_tier_2 --wasm-export laser_test_cl_entry_tier_3",
+    "node $ENTRY/oracle/wasm.js test_cl_entry_default_0 test_cl_entry_tier_1 test_cl_entry_tier_2 test_cl_entry_tier_3",
+    "$LASER test fault.lsrk --json",
+    "$LASER test fault.lsrk --json",
+    "$LASER test fault.lsrk --json"
+  ]
+}

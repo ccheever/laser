@@ -1,0 +1,4 @@
+default	1
+tier	0	false	false
+tier	1	true	false
+tier	2	true	true
