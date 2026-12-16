@@ -1,5 +1,20 @@
 # Stable K services from contract-lower
 
+## Consumer requests
+
+| Crate | Operation | File to vendor and call |
+|---|---|---|
+| contract/cli | Plan lowering | [shared/cli_result.lsrk](shared/cli_result.lsrk) with [cli_plan](shared/cli_plan.lsrk) and [cli_app](shared/cli_app.lsrk). At phase 13 use cl_cli_build_begin for apps, wrappers, assertions or route pages. Complete the checked operations, admit and encode the builder, then call cl_cli_build_publish. It sends cl_cli_plan_reply through cl_cli_app_reply. Read the byte range with cl_cli_result_find. |
+| contract/cli | Sites | [shared/cli_sites.lsrk](shared/cli_sites.lsrk) with sites_ops and document. Begin the mapped lease with cl_cli_sites_begin. Use cl_cli_sites_node, cl_cli_sites_style and cl_cli_sites_link for source identifiers, provenance and folded tokens (link kind 10). cl_cli_build_publish seals it. Use cl_cli_sites_find and cl_cli_sites_lookup on that generation and plan. |
+
+See [phase 13](#phase-13-with-a-checked-file-and-a-private-plan-builder)
+for the sibling modules and body requests. The caller supplies live
+declarations, lowered bodies and source spans. A completed plan and
+its mapped lease must share a generation. Do not send a second reply
+after publication.
+
+## Expression occurrences
+
 Vendor [shared/occurrences.lsrk](shared/occurrences.lsrk) unchanged.
 Copy it next to the consumer. Import each record and function you name.
 All handles are local to the same lowering generation. The reserved
