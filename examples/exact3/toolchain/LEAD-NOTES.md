@@ -854,3 +854,16 @@ the result of run and lends the selected message to the chosen stream.
 In src/publish_main.rs the unsupported platform skips run and uses
 the existing xtc_publish_main diagnostic. Retain that refusal code
 and exit 3. The Windows entry point still needs a live CLI test.
+
+## Immutable object installation
+
+### publish
+
+Import XtcObjects, xtc_objects_new, xtc_objects_add, xtc_objects_slot
+and xtc_objects_finish from shared/objects/xtc_objects.lsrk. In
+src/publish.rs prepare adds only archives that actually need stages.
+Objects::install prepares the record before consuming any archive.
+Preserve the original archive order even if several pins coincide.
+Sync commits before the origin. The adapter still needs retained
+VerifiedArchive bytes and a real Pending table before it can replace
+the Rust Vec.

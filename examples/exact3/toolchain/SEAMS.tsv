@@ -30,7 +30,7 @@ Staged	storage	toolchain/src/origin.rs,toolchain/src/publish.rs	1322	adopted
 app_exchange::Stage	storage	toolchain/src/app_exchange.rs,toolchain/src/trust_bridge.rs,toolchain/src/update.rs	1309	published
 app_exchange::committed	callback	toolchain/src/app_exchange.rs,toolchain/src/trust_bridge.rs,toolchain/src/update.rs	1309	published
 publish::host_dispatch	callback	toolchain/src/publish.rs,toolchain/src/publish_main.rs	1249	published
-Objects	map	toolchain/src/publish.rs	1234	open
+Objects	map	toolchain/src/publish.rs	1234	published
 TrustBridgeArgs	payload	toolchain/src/publish.rs	1234	open
 publish::Pending	storage	toolchain/src/publish.rs	1234	open
 StagedAt	storage	toolchain/src/trust_publish_origin.rs	1211	open

@@ -2220,3 +2220,13 @@ The standalone native and Wasm checks passed, including invalid
 contracts. All six samples were refused. The unchanged joined graph
 passed build and Wasm replay on 3214567e, 6,487 approved and 3,114
 residual. This is a published interface without production credit.
+
+### Ordered object installation and sync in K
+
+Rank 32. The publisher is 1,234 lines. This queue handles
+empty and nonempty archive sets with or without a pending record.
+Tested failure at every step and both directory syncs.
+The standalone native and Wasm checks passed, including invalid
+contracts. All six samples were refused. The unchanged joined graph
+passed build and Wasm replay on 3214567e, 6,487 approved and 3,114
+residual. This is a published interface without production credit.

@@ -456,3 +456,14 @@ XtcPublishHost retains the platform, output stream and exit status.
 `xtc_host_dispatch(edit row, success)` accepts a zero or one result
 and dispatches once to stdout (1), stderr (2) or the unsupported-host
 diagnostic (3). A repeat returns zero. Run `./shared/host/check.sh`.
+
+## shared/objects/xtc_objects.lsrk
+
+XtcObjects references the pending archives by a compact list of
+positive stage slots. Start with `xtc_objects_new()` and append with
+`xtc_objects_add(edit row, edit slots, slot)` before installation.
+`xtc_objects_slot(row, slots)` selects the current archive or record.
+`xtc_objects_finish(edit row, op, record, ok)` advances operations 1
+through 5 for record preparation, archive and record installation,
+commits directory sync and origin sync. Supply the optional record
+slot on the first completion. States 6 and 7 are success and failure. Run `./shared/objects/check.sh`.
