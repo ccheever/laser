@@ -4,6 +4,8 @@ import re
 # A wrong successful reply catches adapters that invoke K and then
 # substitute a locally computed answer. Keep every fault independent.
 answers = {
+    'rc_notice_drain':'out_ret=1u64<<32',
+    'rc_order_route':'out_ret=0',
     'gd_tree':'out_ret.used=u32::MAX',
     'rc_user_change':'out_ret.code=99',
     'rc_user_step':'out_ret.count=0',
@@ -45,17 +47,17 @@ def install(work,binding):
         reply='out_ret=!out_ret' if ty=='bool' else answers[name]
         return m[1]+f'''
     static MODE:std::sync::OnceLock<String>=std::sync::OnceLock::new();
-    let mode=MODE.get_or_init(||std::env::var("RC_CHECK_CALL").unwrap_or_default());
-    if mode=="{name}" {{
+    let rc_probe_mode=MODE.get_or_init(||std::env::var("RC_CHECK_CALL").unwrap_or_default());
+    if rc_probe_mode=="{name}" {{
         eprintln!("BYPASSED {name}");
         return Err(LaserError::Fail(0x5243));
     }}
 '''+m[4]+f'''
-    if mode=="replace_{name}" {{
+    if rc_probe_mode=="replace_{name}" {{
         eprintln!("REPLACED {name}");
         {reply};
     }}
-    if mode=="trace" {{
+    if rc_probe_mode=="trace" {{
         std::thread_local!(static SEEN:std::cell::Cell<bool>=const{{std::cell::Cell::new(false)}});
         if !SEEN.replace(true){{eprintln!("ENTERED {name}");}}
     }}

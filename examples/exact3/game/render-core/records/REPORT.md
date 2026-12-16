@@ -1,7 +1,8 @@
 # Render-core records handoff
 
-The assigned files have differential evidence at rung 2. Integration
-is blocked. Keep the Rust implementation in production.
+No row was raised to complete. Four partial sources cover 1,662 lines,
+five replayed tests cover 1,631 lines, and the partial release-layout
+test covers 234 lines. All ten rows have differential evidence.
 
 | Highest rung | Sources | Tests | Physical lines |
 |---|---:|---:|---:|
@@ -11,59 +12,61 @@ is blocked. Keep the Rust implementation in production.
 | 3 | 0 | 0 | 0 |
 | 4 | 0 | 0 | 0 |
 
-Four partial sources cover 1,662 lines. Five replayed test files cover
-1,631 lines. The partial unit/reaches.rs accounts for 234 lines.
-These are the brief's physical counts. No source is complete.
+## Shared contract results
 
-K now handles entity chains, record fields, pose-order decisions, scope
-reference trees, clip slots and span cuts, counted membership, counted
-pipeline validation and draw requests. The Rust adapter and oracle are
-excluded from ported code. README.md indexes the ownership boundary.
+| Rust file | Moved into K | Still required |
+|---|---|---|
+| records.rs, 908 | Sorted instance and overlay keys, shared lease rows, generational issue, lookup and retirement, producer ids and owner-change publication | Persistent instance and scope owners for the live lists and pending queues. The renderer must supply per-scope identity. |
+| clip.rs, 328 | Producer-bound allocation and user capacity, checked edits, scissor overflow decisions, resumable span publication | Device Emit and the renderer's wake queue. |
+| counted.rs, 262 | Registration-bound choice, pipeline descriptor validation, checked request pages including refusal prefixes | Producer-issued pipeline book and sample loans, target filter and ordinary pass. The declaration test consumes RcPipelineBook. Production still lends the Rust list. |
+| records/seams.rs, 164 | Committed slot and registration checks, plain or spatial route, typed notice append and drain | Live Owner resolver, observer and open pose callback. |
+| tests/unit/reaches.rs, 234 | Six original debug tests exercised on the combined adapter | Two unchanged Rust release size assertions fail on both trees. |
 
-## Checks
+See NOTES.md for the requested provider signatures and the lane
+BLOCKERS.md and repro directory for the compiler examples.
 
-* 782 Rust vectors and 27 passing tests per configuration on optimized
-  native, native ASan/UBSan, Pilot and Wasm. 54/54 named faults refused.
-  The 240-edit sample refused 237 and left three equivalent mutations.
-* Lean approved 229/374 sites per target with 145 residual checks.
-  The full join approved 2,273/3,059 with 786 residual checks per target.
-* Debug stock and adapter each passed 499 render-core tests with one
-  failure and eight ignored. Dependent exact-game-2d passed 236 with
-  two ignored. Three ignored counted tests passed separately, including
-  native GPU readback. The four normal and seeded frame files matched.
-* 45/45 independent ABI bypasses caused an originally passing case to
-  fail. The controls test reachability. The differential and K mutations
-  check computed results.
-* Repository checks passed, including 22 cap tests and the reference scan.
-* The counted-index benchmark matched all 21 measured digests. Median
-  K time was 15.75% above stock and 508.01% above flat pairs. Its
-  explicit buffers used 49,152 bytes for nodes and 8,192 for packed
+## Checks on 3214567e
+
+* 782 Rust vectors, 42 tests each on optimized native, native
+  ASan/UBSan, Pilot and Wasm, and 54 of 54 targeted faults refused.
+  Recorded samples rejected 533 of 543 edits. The ten equivalent
+  edits have individual explanations in mutation-survivors.tsv.
+* Seven million generated comparisons across indices, scissors,
+  records and cuts, policy, batches, leases and notices. A second
+  million scissor comparisons used wrapping arithmetic with debug
+  assertions. The comparison covers selected operations. Full renderer
+  lifetimes and very large loans remain unverified.
+* Lean approved 294/490 sites locally and 2,391/3,228 in the combined
+  build on each target. The respective residuals are 196 and 837.
+* All 46 direct calls failed a positive witness when skipped. All
+  46 failed one when the binding substituted a wrong successful answer.
+* Stock and adapter each passed 499 render-core debug cases, failed
+  one and ignored eight. Each passed 236 exact-game-2d cases with
+  two ignored. Three ignored counted cases passed separately on
+  both builds, including Metal readback. All four frame files matched.
+* Repository checks passed, including 22 cap tests and the reference
+  scan with 2,549 references and zero errors.
+* The recorded 21-sample counted index benchmark matched every digest.
+  Median K time was 15.75% above stock and 508.01% above flat pairs.
+  Explicit buffers used 49,152 bytes for nodes and 8,192 for packed
   pairs plus a 72-byte header. See research.md and paired-current.csv.
 
-## Failures and next steps
+## Integration failures
 
-The standalone ./check.sh returns failure and saves integration_attempt
-in evidence.json. No changes were made to upstream tests.
+The scoped check rejects any new debug failure or release failure
+name against stock. evidence.json records integration_attempt with
+passed set to false. No Rust tests changed. No production readiness
+or performance parity claim is made.
 
-1. Both debug builds fail every_test_file_is_registered at
-   tests/suite/registered.rs:12. The required Bun 1.4.5 is absent.
-   The command reports `Os { code: 2, kind: NotFound, message: "No such file or directory" }`.
-2. Release Store assertions in tests/unit/reaches.rs expect 1,152 bytes.
-   Stock fails lines 225 and 233 with 1,168. The adapter passes 225
-   and fails 233 with 1,008. The layout contract needs upstream review.
-3. The lead manifest stops on `AssertionError: game/render-core/src/faults.rs`
-   because 237 physical lines appear as 238 in the inventory. The scoped
-   driver validates its ten paths then builds the unmodified production
-   join in scratch. Reconcile the conventions before root publication.
-4. records.rs still needs an issued producer epoch, owner and scope
-   tokens, instance claims, retained map and queue owners. The joined
-   ABI cannot store an Arena in a shared value. records/seams.rs needs
-   pose-use changes carrying the subscribed index and a spatial observer
-   interface. clip.rs needs device and wake callbacks. counted.rs needs
-   an admitted pipeline book and the filter and ordinary-pass interface.
-   K rejects stored functions and exported function parameters. NOTES.md
-   requests the lead interfaces. The lane BLOCKERS.md has reproducers.
-
-Recheck the full suite when the tools, contract and providers are ready.
-Release layout and workspace registration are independent of the remaining
-ownership work. No shipping or performance parity claim is made.
+* every_test_file_is_registered at tests/suite/registered.rs:12
+  cannot start the pinned Bun 1.4.5. Both runs report
+  `Os { code: 2, kind: NotFound, message: "No such file or directory" }`.
+* At tests/unit/reaches.rs:225 and :233, stock reported 1,168 bytes
+  against 1,152 twice. The adapter measured 976 bytes against
+  1,032 and 1,152. The earlier adapter passed the field-sum test.
+  Moving the map and queue storage changed its layout.
+* The lead's manifest stops at game/render-core/src/faults.rs with
+  237 physical lines against 238 in the inventory. The scoped check
+  validates its own ten paths, calls the production join in group order
+  and uses the unmodified lead overlay in scratch. The root witness
+  list also needs the new K callers identified in NOTES.md.

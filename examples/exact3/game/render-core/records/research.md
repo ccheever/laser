@@ -407,3 +407,47 @@ Local Lean approved 281/464 sites and the join approved 2,389/3,223.
 The staged adapter matched every stock debug outcome and rejected all
 43 bypasses and 43 changed replies. The two release assertions failed
 on both trees. The driver checks these sets independently.
+
+## Committed order routes and owner changes
+
+The original OrderHooks stored three host function pointers for two
+possible observers. The scratch overlay uses the shared slot table
+and registration to select the observer and validate the committed
+slot before reordering. Set and remove use the same closed observer
+tag. Selector 4 records a Y-only rule. Sync still performs the actual
+Y comparison. The producer can supply any function over a live Pose.
+
+Each queue page contains an RcOwnerChange paired with pose, kind,
+index and presence flags. The presence flags distinguish world from
+view zero and the unqualified spatial Bound notification from a
+named part zero. K writes each row and checks both live counts before
+drain. The host transports actual Owner loans in page order. Draining
+drops unconsumed loans on unwind. No token outlives its page.
+
+The first instrumented binding shadowed the route argument with the
+probe mode. The adapter build failed with E0308. Renaming the K
+argument to observer also avoids collision in the lead's own probe.
+The changed file's rerun refused 30/30 sampled edits. The unchanged
+notice page retained its 40/40 result. Reduced notice comparison
+passed 4,096 cases, including the original break and membership logic.
+
+## Final shared contract comparison
+
+The final driver refused 46 early errors and 46 changed successful
+replies. The 42 tests per arm and seven million checked comparisons
+plus one million wrapping comparisons passed. The 543 sampled edits
+include 533 refusals and ten documented equivalents. Local Lean
+approved 294 of 490, joined 2,391 of 3,228. The four frames match the
+stock hashes above. The final adapter measured 976 bytes against
+1032 and 1152. Both release tests and the missing-Bun registration
+failure remain visible in integration_attempt. The grouped test
+selection and the host identity loans do not establish parity for
+arbitrary producer callbacks, oversized name buffers, six-word AVL
+loans or multi-gigabyte record mirrors. Keep the rows partial.
+
+After the full comparison I removed an unused Record import from the
+scratch Rust seam overlay. I checked that the regenerated overlay
+differed only by that import, then reran the 51 render-core library
+tests. All passed. The release overlay still warns about unused
+planning_step and storage helpers. Repository checks passed, including
+22 cap cases and 2,549 references with no errors.

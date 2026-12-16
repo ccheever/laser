@@ -385,6 +385,7 @@ fn main() {
         ("policy", policy),
         ("batches", batches),
         ("leases", lease_cycles),
+        ("notices", notices),
     ] {
         if only.is_empty() || name == only {
             report.push(format!("\"{name}\":{}", run(n)))
@@ -548,4 +549,85 @@ fn lease_cycles(n: usize) -> usize {
             .all(|(a, b)| (a.generation, a.length) == (b.0, b.1)));
     }
     n
+}
+
+fn notices(n: usize) -> usize {
+    let mut seed = 91716;
+    let mut page = k::RcNoticePage::default();
+    let mut rows = [k::RcPoseNotice::default(); 7];
+    let mut expected = vec![];
+    let mut seen = 0;
+    for i in 0..n {
+        let flags = next(&mut seed) >> 16;
+        let index = next(&mut seed);
+        let draw = |f: u32| Draw {
+            told_pose: f & 1 != 0,
+            count: (f & 2 != 0).then_some(index),
+        };
+        let before = (flags & 16 != 0).then(|| Row {
+            told_pose: flags & 1 != 0,
+            record: draw(flags),
+        });
+        let mut rust = Seams { counted: vec![] };
+        if before.as_ref().is_some_and(|r| r.record.count.is_some()) {
+            rust.counted.push(index)
+        }
+        let mut members = [index, 0];
+        let mut used = rust.counted.len();
+        let change = rust.edit(index, draw(flags >> 2), before.as_ref());
+        let edges = k::rc_seam_edges(
+            flags & 4 != 0,
+            flags & 17 == 17,
+            flags & 8 != 0,
+            flags & 18 == 18,
+        )
+        .unwrap();
+        assert_eq!(edges & 1 != 0, change, "break {i} {flags}");
+        if edges & 2 != 0 {
+            used = k::rc_seam_member(&mut members, used as u32, index, flags & 8 != 0).unwrap()
+                as usize;
+        }
+        assert_eq!(&members[..used], rust.counted, "member {i} {flags}");
+        let kind = if change { 1 } else { (flags >> 6) % 4 };
+        let slot = if kind >= 2 { index } else { 0 };
+        let scope = if i % 3 == 0 { 0 } else { u64::from(index) + 1 };
+        let added = flags & 4 != 0;
+        let part = flags >> 9;
+        let pose = next(&mut seed);
+        assert!(k::rc_notice_append(
+            &mut page, &mut rows, scope, pose, kind, slot, part, true, added
+        )
+        .unwrap());
+        expected.push((scope, pose, kind, slot, part, added));
+        if expected.len() == rows.len() || i + 1 == n {
+            let count = expected.len() as u32;
+            assert_eq!(
+                k::rc_notice_drain(&mut page, count, count).unwrap(),
+                u64::from(count)
+            );
+            for (j, item) in expected.drain(..).enumerate() {
+                let r = rows[j];
+                assert_eq!(r.change.owner as usize, j);
+                let s = if r.view == 0 {
+                    0
+                } else {
+                    u64::from(r.change.scope) + 1
+                };
+                assert_eq!(
+                    (
+                        s,
+                        r.pose,
+                        u32::from(r.kind),
+                        r.index,
+                        r.change.part,
+                        r.change.removed == 0
+                    ),
+                    item,
+                    "notice {i} {j}"
+                );
+                seen += 1;
+            }
+        }
+    }
+    seen
 }

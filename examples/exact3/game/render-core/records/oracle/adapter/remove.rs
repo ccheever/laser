@@ -4,12 +4,12 @@
             true, spatial.is_some(), bound, row.record.count.is_some(), row.state.told != 0,
         ).unwrap();
         if requests & 1 != 0 {
-            changes.push((row.scope, row.owner.clone(), row.record.pose, PoseUse::Bound(index), false));
+            changes.publish(Some(row.part),(row.scope, row.owner.clone(), row.record.pose, PoseUse::Bound(index), false));
         }
         if requests & 2 != 0 {
             member(&mut self.counted, index, false);
         }
         if requests & 4 != 0 {
-            changes.push((row.scope, row.owner.clone(), row.record.pose, PoseUse::Break, false));
+            changes.publish(Some(row.part),(row.scope, row.owner.clone(), row.record.pose, PoseUse::Break, false));
         }
     }

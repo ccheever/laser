@@ -12,15 +12,6 @@ The production and isolated joins omit shared/contracts/declarations.lsrk
 and instance_rows.lsrk. Please include their provider closures in both
 before passing RcPipelineBook and RcInstanceLook through to consumers.
 
-RcOwnerChange currently has owner, part, scope and removed. Please add
-a companion shared pose-use request with fields change: RcOwnerChange,
-pose: u32, kind: u32 and index: u32, with kind 0 Sync, 1 Break, 2 Order,
-3 Bound. Please supply the live scope and owner token resolver to both
-records and sync. RcRecords needs a producer-issued epoch and scope token
-at Store::set time. The current Store::set signature supplies neither.
-A call-local fabricated producer would fail the identity contract. K now
-publishes ordered action bits and the adapter transports the typed owner.
-
 The stock release Store assertions at tests/unit/reaches.rs lines 225
 and 233 fail on this pin. Both compare 1,168 with 1,152. The registration
 test also needs the workspace's Bun 1.4.5, absent on this machine.
@@ -74,3 +65,41 @@ that loan and the target filter and ordinary-pass continuation with
 the checked batch, spans, clip ranges and scope. Today the adapter
 projects a selected descriptor and UTF-8 samples from the registered
 Rust pipelines. RcCheckedBatch is already nested in every K request.
+
+### Slot and observer consumer
+
+order_route.lsrk consumes the live RcSlotTable and RcRegistrationState
+from renderer/sync.rs. It checks the committed index and renderer before
+dispatch and reads selector 4 through rc_registration_has. The sibling
+sync group owns Y-coordinate comparison. Add shared/slots.lsrk after
+shared/registered.lsrk in the isolated records dependency list.
+
+notices.lsrk embeds RcOwnerChange in a group-local RcPoseNotice.
+Please publish this companion for sync with pose and subscribed index
+as u32, kind, view presence and part presence as u8. Kinds are Sync 0,
+Break 1, Order 2 and Bound 3. Bound notifications from spatial can lack
+a part. The owner index is local to the parallel page of actual Owner
+loans. To remove that page, lend the renderer's live owner resolver,
+spatial observer and the registered rule for the current Pose. The
+committed slot alone cannot call an open producer callback.
+
+### Joined control list
+
+Several formerly direct ABI calls are now internal K calls. Please
+update oracle/adapter/required.tsv and the payload replacements in
+oracle/adapter/bypass.py to target the following public callers. The
+per-entry passing witnesses are in records/evidence.json.
+
+| Former ABI controls | Current callers |
+|---|---|
+| rc_payload_vacant, rc_payload_issue | rc_lease_issue |
+| rc_payload_named | rc_lease_named |
+| rc_next_generation, rc_payload_retire | rc_lease_give |
+| rc_clip_alloc, rc_records_alloc_clip | rc_clip_issue |
+| rc_clip_change, rc_clip_split | rc_clip_edit, rc_clip_plan |
+| rc_count_next, rc_count_vertices, rc_count_step, rc_count_push | rc_count_page |
+| rc_count_select, rc_count_layout, rc_count_policy | rc_count_choose, rc_count_admit |
+
+The scoped checker verifies that no adapter call reaches the internal
+entries and that the production K still invokes each one. It checks
+both bypasses and changed successful replies on every direct entry.

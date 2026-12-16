@@ -10,12 +10,17 @@ def counted(s):
                   (here/'adapter/draw.rs').read_text() + (here/'counts.rs').read_text())
 
 def seams(s):
+    s=s.replace("Key, PoseUse, Record, Row", "Key, PoseUse, Row")
+    s=s.replace('use crate::poses::{Instances, Scope};', 'use crate::poses::Scope;')
+    s=splice(s,'pub(crate) struct OrderHooks', 'pub(super) struct Edits', (here/'adapter/order.rs').read_text())
+
+    s=s.replace('changes: &mut Vec<OwnerChange>', 'changes: &mut Notices')
     s=s.replace('self.observer.changed(index, before.is_none());','''if k::rc_seam_dispatch(false,self.observer.spatial().is_some(),NONE,false,false).unwrap()==8 {
             self.observer.changed(index,before.is_none());
         }''')
     s=splice(s,'        if draw.told_pose !=','    fn remove(&mut self, index: u32, row:', '''        let edges=k::rc_seam_edges(draw.told_pose,before.is_some_and(|r|r.told_pose),draw.count.is_some(),before.is_some_and(|r|r.record.count.is_some())).unwrap();
         if edges&1!=0 {
-            changes.push((key.0,key.1.clone(),pose,PoseUse::Break,draw.told_pose));
+            changes.publish(Some(key.2),(key.0,key.1.clone(),pose,PoseUse::Break,draw.told_pose));
         }
         if edges&2!=0 {member(&mut self.counted,index,draw.count.is_some())}
     }
@@ -23,7 +28,7 @@ def seams(s):
     s=s.replace('r|r.told_pose','r|r.state.told!=0')
     s=splice(s,'        if let Some(s) = self.observer.spatial_mut()', '    fn moved_bound(&mut self, index: u32, pose: &Pose) {', (here/'adapter/remove.rs').read_text())
     s=s.replace('r.scope == scope && keys.contains(&r.record.sort)','k::rc_record_in_scope(r.scope==scope,r.record.sort,keys.start,keys.end).unwrap()')
-    return s+'''
+    return s+(here/'adapter/notices.rs').read_text()+'''
 use crate::rc_native as k;
 fn member(values:&mut Vec<u32>,index:u32,add:bool){
     let used=values.len();
@@ -38,6 +43,23 @@ def records(s):
     import runpy
     rows=runpy.run_path(str(here/'adapter/rows.py'))
     s=rows['chains'](s)
+    s=s.replace('Edits, OwnerChange, PLAIN_ORDER','Edits, Notices, PLAIN_ORDER')
+    s+='\n#[cfg(all(test, not(debug_assertions)))] use seams::OwnerChange;\n'
+    s=s.replace('install_seams, OptionalRecords, OrderHooks,','install_seams, OptionalRecords, reorder, OrderHooks,')
+    for method,value in [('set','draw'), ('remove','')]:
+        args='key, '+('draw, ' if value else '')+'poses, to_end'
+        old=f'(self.edits.{method})(self, {args})'
+        assert s.count(old)==1
+        s=s.replace(old, f'''match self.edits.spatial {{
+            0 => self.{method}_ordered::<false>({args}),
+            1 => self.{method}_ordered::<true>({args}),
+            _ => unreachable!()
+        }}''')
+    s=s.replace('owner_changes: Vec<OwnerChange>', 'owner_changes: Notices')
+    s=s.replace('owner_changes: Vec::new()', 'owner_changes: Notices::default()')
+    import re
+    s,n=re.subn(r'(self.owner_changes\s*)\.push\(',r'\1.publish(Some(key.2),',s)
+    assert n==4,n
     s=s.replace('pub(crate) type Users = KeyMap<ScopeKey, u32>;', (here/'adapter/users.rs').read_text())
     s=splice(s,'            if named.get(sk).is_none()', '        }\n    }\n\n    /// Makes a key', '            named.change(sk, 0, true, names);\n')
 
@@ -65,6 +87,11 @@ def install(src):
     p.write_text(splice(p.read_text(),'fn split_spans(', 'impl crate::Records', (here/'adapter/split.rs').read_text()))
     p=src/'renderer/sync.rs'
     s=p.read_text()
+    old='''for slot in &mut self.slots {
+            let (bytes, writes) = (slot.store.edits.reorder)(slot, scope, state, to_end);'''
+    assert s.count(old)==1
+    s=s.replace(old,'''for (index,slot) in self.slots.iter_mut().enumerate() {
+            let (bytes, writes) = crate::records::reorder(&self.producer_of.header,index as u32,slot,scope,state,to_end);''')
     p.write_text(s[:s.index('    if linear {',s.index('pub(super) fn break_search('))]+'''    let result=crate::rc_native::rc_break_search(breaks,index,linear).unwrap();
     (result&1!=0,result>>1)
 }
