@@ -3,27 +3,27 @@
   "compiler_sha256": "0952ace380d7d1cd688b3b02f40d45a9dbcdac2e7be4bc9d91c0b1dce7d13af2",
   "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "scope": "Non-Unix module compiled by path on the build host, plus Unix archive paths and Cargo flag helpers, digest, cache verification, lock path, entry names, eviction machine cache resolution and file operations. No application build.",
+  "scope": "Non-Unix module compiled by path on the build host, plus Unix archive paths and Cargo flag helpers, digest, cache verification, lock path, entry names, eviction, machine cache resolution, file operations and complete cache lifecycle. No application build.",
   "library": {
     "command": "laser build catalogue.lsrk --release --lean --static-lib libcatalogue.a --emit-abi abi",
-    "approved": 392,
-    "residual": 156
+    "approved": 465,
+    "residual": 171
   },
   "wasm": {
     "command": "laser build catalogue_wasm.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=262144 -o catalogue.wasm",
-    "approved": 9144,
-    "residual": 1734
+    "approved": 9526,
+    "residual": 1865
   },
   "commands": [
     "cargo rustc --offline --locked -p exact-apple-tool --example at_catalogue_reference --message-format=json -- -C opt-level=3 -C debug-assertions=no",
     "cargo rustc --offline --locked -p exact-apple-tool --example at_catalogue_linked --message-format=json -- -C opt-level=3 -C debug-assertions=no -L native=$AT_WORK -l static=catalogue",
     "laser test catalogue_test.lsrk",
-    "node ../oracle/wasm.js catalogue.wasm 251"
+    "node ../oracle/wasm.js catalogue.wasm 265"
   ],
   "vectors": 235,
   "sha256": "32567b4360c0655c532ec068aec3dec4dfd66f71c9c36d83581691c3be736255",
-  "native": 251,
-  "wasm_passed": 251,
+  "native": 265,
+  "wasm_passed": 265,
   "linked": 235,
   "store_overlay": [
     {
@@ -47,6 +47,244 @@
       "filtered": 467
     }
   ],
+  "store_controls": {
+    "command": "cargo rustc --offline --locked -p exact-apple-tool --example at_store_observe --message-format=json -- -L native=$AT_WORK -l static=catalogue",
+    "observations": 22,
+    "diagnostics": 3,
+    "paths": 16,
+    "stdout_sha256": "ec1ba0ad7713c302606dde6b04cefaecbad29b0fdaa81041272a2bc87caf4694",
+    "stderr_sha256": "cc540a6b195cc3001fc64d04fb502c09f1c4744b016ca0f318788de16eb461cf",
+    "rejected": {
+      "skip:at_store_check": {
+        "exit": 0,
+        "stdout": true,
+        "stderr": true,
+        "files": true
+      },
+      "replace:at_store_check": {
+        "exit": 0,
+        "stdout": true,
+        "stderr": true,
+        "files": true
+      },
+      "skip:at_store_digest": {
+        "exit": 101,
+        "stdout": true,
+        "stderr": true,
+        "files": true
+      },
+      "replace:at_store_digest": {
+        "exit": 101,
+        "stdout": true,
+        "stderr": true,
+        "files": true
+      },
+      "skip:at_store_entry_key": {
+        "exit": 0,
+        "stdout": true,
+        "stderr": false,
+        "files": false
+      },
+      "replace:at_store_entry_key": {
+        "exit": 0,
+        "stdout": true,
+        "stderr": false,
+        "files": false
+      },
+      "skip:at_store_build_lock": {
+        "exit": 0,
+        "stdout": true,
+        "stderr": true,
+        "files": true
+      },
+      "replace:at_store_build_lock": {
+        "exit": 0,
+        "stdout": true,
+        "stderr": true,
+        "files": true
+      },
+      "skip:at_store_stat": {
+        "exit": 0,
+        "stdout": true,
+        "stderr": false,
+        "files": true
+      },
+      "replace:at_store_stat": {
+        "exit": 0,
+        "stdout": true,
+        "stderr": false,
+        "files": true
+      },
+      "skip:at_store_prune": {
+        "exit": 0,
+        "stdout": true,
+        "stderr": false,
+        "files": true
+      },
+      "replace:at_store_prune": {
+        "exit": 0,
+        "stdout": true,
+        "stderr": false,
+        "files": true
+      },
+      "skip:at_store_new": {
+        "exit": 101,
+        "stdout": true,
+        "stderr": true,
+        "files": true
+      },
+      "replace:at_store_new": {
+        "exit": 101,
+        "stdout": true,
+        "stderr": true,
+        "files": true
+      },
+      "skip:at_store_disable": {
+        "exit": 0,
+        "stdout": false,
+        "stderr": true,
+        "files": true
+      },
+      "replace:at_store_disable": {
+        "exit": 0,
+        "stdout": false,
+        "stderr": true,
+        "files": false
+      },
+      "skip:at_store_machine": {
+        "exit": 101,
+        "stdout": true,
+        "stderr": true,
+        "files": true
+      },
+      "replace:at_store_machine": {
+        "exit": 101,
+        "stdout": true,
+        "stderr": true,
+        "files": true
+      },
+      "skip:at_store_io": {
+        "exit": 101,
+        "stdout": true,
+        "stderr": true,
+        "files": true
+      },
+      "replace:at_store_io": {
+        "exit": 101,
+        "stdout": true,
+        "stderr": true,
+        "files": true
+      },
+      "skip:at_store_publish": {
+        "exit": 101,
+        "stdout": true,
+        "stderr": true,
+        "files": true
+      },
+      "replace:at_store_publish": {
+        "exit": 0,
+        "stdout": true,
+        "stderr": true,
+        "files": true
+      },
+      "skip:at_store_release": {
+        "exit": 101,
+        "stdout": true,
+        "stderr": true,
+        "files": true
+      },
+      "replace:at_store_release": {
+        "exit": 101,
+        "stdout": true,
+        "stderr": true,
+        "files": true
+      },
+      "skip:at_store_restore": {
+        "exit": 101,
+        "stdout": true,
+        "stderr": true,
+        "files": true
+      },
+      "replace:at_store_restore": {
+        "exit": 101,
+        "stdout": true,
+        "stderr": true,
+        "files": true
+      },
+      "skip:at_store_commit": {
+        "exit": 0,
+        "stdout": true,
+        "stderr": true,
+        "files": true
+      },
+      "replace:at_store_commit": {
+        "exit": 0,
+        "stdout": true,
+        "stderr": true,
+        "files": true
+      },
+      "skip:at_store_cleanup": {
+        "exit": 101,
+        "stdout": true,
+        "stderr": true,
+        "files": true
+      },
+      "replace:at_store_cleanup": {
+        "exit": 101,
+        "stdout": true,
+        "stderr": true,
+        "files": true
+      },
+      "skip:at_store_read": {
+        "exit": 101,
+        "stdout": true,
+        "stderr": true,
+        "files": true
+      },
+      "replace:at_store_read": {
+        "exit": 101,
+        "stdout": true,
+        "stderr": true,
+        "files": true
+      },
+      "skip:at_store_message": {
+        "exit": 101,
+        "stdout": true,
+        "stderr": true,
+        "files": true
+      },
+      "replace:at_store_message": {
+        "exit": 101,
+        "stdout": true,
+        "stderr": true,
+        "files": true
+      },
+      "skip:at_store_stream": {
+        "exit": 0,
+        "stdout": true,
+        "stderr": false,
+        "files": true
+      },
+      "replace:at_store_stream": {
+        "exit": 0,
+        "stdout": true,
+        "stderr": false,
+        "files": true
+      },
+      "skip:at_store_key": {
+        "exit": 101,
+        "stdout": true,
+        "stderr": true,
+        "files": true
+      },
+      "replace:at_store_key": {
+        "exit": 101,
+        "stdout": true,
+        "stderr": true,
+        "files": true
+      }
+    }
+  },
   "kmutate": {
     "remote.lsrk": {
       "seeded": 21,
@@ -116,6 +354,42 @@
       "refused": 209,
       "equivalent": 8,
       "directed_reruns": 3
+    },
+    "lifecycle.lsrk": {
+      "source_sha256": "c2011e524164b87ca4c5aaae73df4eb857aec7ec8f388ed425e2149d7b66400a",
+      "tests_sha256": "c3d327538175233214b16723afe98d89c3efb258b76062a539333b39487c85b7",
+      "comparisons": 3,
+      "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "compiler_sha256": "0952ace380d7d1cd688b3b02f40d45a9dbcdac2e7be4bc9d91c0b1dce7d13af2",
+      "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+      "seeded": 322,
+      "refused": 319,
+      "equivalent": 3,
+      "directed_reruns": 6
+    },
+    "message.lsrk": {
+      "source_sha256": "5d837110c3dfa91fa8f7a6effa72f731635172d94d681d9854184fa7560ab44a",
+      "tests_sha256": "74183201e0163f80ec865716f70eeec978419e7cc30b3157f6a2c342ada42beb",
+      "comparisons": 10,
+      "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "compiler_sha256": "0952ace380d7d1cd688b3b02f40d45a9dbcdac2e7be4bc9d91c0b1dce7d13af2",
+      "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+      "seeded": 50,
+      "refused": 49,
+      "equivalent": 1,
+      "directed_reruns": 0
+    },
+    "stream.lsrk": {
+      "source_sha256": "ee91df6fd74e814eb9b0b11ea48897f7c8e84ba5a60b1e49919a69abba794d73",
+      "tests_sha256": "2d4b48570160b9ee48492eba9d2859f9b3c88495d8276f43ea84b63f2450f7c1",
+      "comparisons": 1,
+      "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "compiler_sha256": "0952ace380d7d1cd688b3b02f40d45a9dbcdac2e7be4bc9d91c0b1dce7d13af2",
+      "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+      "seeded": 64,
+      "refused": 64,
+      "equivalent": 0,
+      "directed_reruns": 0
     }
   },
   "rung3": false

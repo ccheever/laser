@@ -1,0 +1,48 @@
+from "types.lsrk" import AtSpan
+from "input_names.lsrk" import AtInputName
+from "cargo_metadata.lsrk" import AtCargoRange, at_cargo_fits
+
+// For files under one directory the final component determines path
+// order. Supply the name map keyed by raw file-name bytes. Values are
+// stable full-path IDs, shared by the old and current directory reads.
+pub record AtLibraryDirectory:
+	path: u32
+	files: AtCargoRange
+
+pub fn at_library_directory_new(path, first, count: u32) -> AtLibraryDirectory:
+	requires path!=4294967295
+	return AtLibraryDirectory(path:, files: AtCargoRange(first:, count:))
+
+pub fn at_library_directory_find(rows: Arena[AtLibraryDirectory], path: u32) -> u32:
+	facets no_gc, fuel
+	requires path!=4294967295
+	for i in 0..<rows.len:
+		if rows.at(i).path==path: return i
+	return 4294967295
+
+fn at_library_directory_store(edit rows: Arena[AtLibraryDirectory], row: AtLibraryDirectory) -> bool:
+	facets fuel
+	let slot=at_library_directory_find(rows:, path: row.path)
+	if slot==4294967295: return rows.push(row)
+	rows[slot]=row
+	return true
+
+pub fn at_library_directory_capture(edit rows: Arena[AtLibraryDirectory], edit files: Arena[u32], path: u32, names: Arena[AtInputName]) -> bool:
+	facets fuel
+	requires path!=4294967295
+	let row=at_library_directory_new(path:, first: files.len, count: names.len)
+	var ready=true
+	for i in 0..<names.len:
+		let entry=names.at(i)
+		let component: AtSpan=entry.key
+		if component.length==0: return false
+		ready=ready and files.push(entry.value)
+	return ready and at_library_directory_store(edit rows:, row:)
+
+pub fn at_library_directory_same(row: AtLibraryDirectory, files: Arena[u32], names: Arena[AtInputName]) -> bool:
+	facets no_gc, fuel
+	let r=row.files
+	if not at_cargo_fits(range: r, length: files.len) or r.count!=names.len: return false
+	for i in 0..<r.count:
+		if files.at(r.first+i)!=names.at(i).value: return false
+	return true

@@ -43,7 +43,14 @@ the live syntax, typing, declared fonts and bound context addressed by
 ClRow. The file size is the credit held back, not a measure of Rust
 work remaining. The other two assigned files have no such dependency.
 
-The design writer now supplies the K leaf visitor and word scanner.
+The lead now supplies visit IDs, cached name table handles, class
+sources and tuple text selection. Each works within one invocation.
+A ClOccurrence refers to an external Expr. Neither ClDesignState nor
+ClThemeStore contains a callable LowerCx, and a ClClassSource alone
+does not synthesize a conditional attribute. The detailed missing
+loans and replies are in NOTES.md.
+
+The design writer supplies the K leaf visitor and word scanner.
 Its retained scan and bind functions still lack a callable generation
 carrying these payloads. Scope and shape services, the quiet sink and
 the provider objects still live in Rust. See NOTES.md for the requested
@@ -60,7 +67,7 @@ From this group with the lane environment loaded, run
     "$LASER" build capture.lsrk --release --lean --static-lib libcapture.a --emit-abi abi
     grep cl_rows_store abi/capture.{h,rs}
 
-On 335a4d4504ee the build succeeds. The two generated lines are
+On 3214567e49a7 the build succeeds. The two generated lines are
 
     abi/capture.h:uint32_t laser_cl_rows_store(LaserArena * rows, uint32_t attr, bool *out_ret);
     abi/capture.rs:    // C only. No Rust ABI for cl_rows_store.
@@ -73,12 +80,11 @@ above. The repro only shows why exporting its arena directly to the
 current Rust caller does not provide that bridge. The overlay uses
 disjoint slices and invocation-local arenas for now.
 
-## Shared checks at 549c1a092f
+## Shared checks at e8e8008207
 
-* The parent coverage audit stops at inventory.py:41 with
-  `AssertionError: contract/lower/src/bundled.rs`. Its group is marked
-  done while the assets ledger still reports partial.
-* Parent assembly stops at groups.py:86 with
-  `ValueError: groups/vendor/color/common.lsrk differs from shared warnings_content/vendor/color/common.lsrk`.
-  These copies differ in colour comparisons. The shared gate stays
-  enabled. No joined test count is claimed at this revision.
+The parent coverage audit now passes. The earlier bundled.rs
+disagreement no longer blocks this checkout. Parent assembly stops
+at groups.py:63 with
+`ValueError: unreviewed vendor difference: controls/vendor/color/common.lsrk versus vendor/color/common.lsrk`.
+The check exits 1 before compilation. The shared gate stays enabled.
+See joined.json for the run and tool identities.

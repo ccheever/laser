@@ -1,0 +1,103 @@
+// Each map owns one local handle namespace. Preserve the original
+// expression on a miss and the authored expression on a hit.
+fn cli_loc_command_key(words: Slice[u32], edit keys: Arena[CliLocSpan]) -> u32:
+	requires words.len>=4
+	let value=CliLocSpan(source: words[0],line: words[1],col: words[2],right: words[3])
+	return cli_loc_span_id(value:,edit spans: keys)
+
+@export_abi
+pub fn cli_loc_create(commands,generated,counts: Slice[u32],notfound,collection: bool,edit rewritten: Slice[u32],edit lease: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if commands.len%4!=0 or generated.len%4!=0 or counts.len!=3: return false
+	let n=commands.len/4
+	let m=generated.len/4
+	if rewritten.len<n or lease.len<7: return false
+	var keys: Arena[CliLocSpan]=arena_new(0)
+	var calls: Arena[u32]=arena_new(0)
+	var names: Arena[CliNameSource]=arena_new(0)
+	for i in 0..<n:
+		let key=cli_loc_command_key(words: commands.tail(i*4),edit keys:)
+		if key==CLI_LOC_NONE or not calls.push(key): return false
+	let first=n+m
+	for i in 0..<m:
+		let key=cli_loc_command_key(words: generated.tail(i*4),edit keys:)
+		if key==CLI_LOC_NONE or not names.push(CliNameSource(generated: key,authored: first+i)): return false
+	if not cli_map_commands(edit calls:,sources: names,first: 0): return false
+	for i in 0..<n:
+		let id=calls.at(i)
+		rewritten[i]=CLI_LOC_NONE
+		if id>=first: rewritten[i]=id-first
+	var maps: Arena[CliSourceMap]=arena_new(0)
+	var span=CLI_LOC_NONE
+	if collection: span=0
+	if not cli_map_create(edit maps:,sites: 0,sources: 0,snapshot: 0,graph: 0,streams: 0,collection: span,widgets: counts[0],activities: counts[1],watch: counts[2],notfound:): return false
+	let row=maps.at(0)
+	lease[0]=row.sites
+	lease[1]=row.sources
+	lease[2]=row.snapshot_input
+	lease[3]=row.graph_base
+	lease[4]=row.event_streams
+	lease[5]=as_u32(row.wrote_notfound)
+	lease[6]=row.collection
+	return true
+
+fn cli_loc_borrow_map(lease: Slice[u32],edit maps: Arena[CliSourceMap]) -> u32:
+	if lease.len!=7 or lease[1]==CLI_LOC_NONE or lease[5]>1: return CLI_LOC_NONE
+	if not maps.push(CliSourceMap(sites: lease[0],sources: lease[1],snapshot_input: lease[2],graph_base: lease[3],event_streams: lease[4],wrote_notfound: as_u8(lease[5]),collection: lease[6])): return CLI_LOC_NONE
+	return cli_map_find(maps:,sites: 0,graph: 0)
+
+// Columns carry handles into the caller's immutable path, origin, home,
+// digest and text stores. Only a complete fresh suffix can be published.
+fn cli_loc_load_units(columns: Slice[u32],edit units: Arena[CliSourceUnit],edit table: CliSourceTable) -> bool:
+	facets no_gc, fuel
+	if columns.len%5!=0: return false
+	let n=columns.len/5
+	for i in 0..<n:
+		let p=5*i
+		let unit=CliSourceUnit(path: columns[p],origin: columns[p+1],home: columns[p+2],digest: columns[p+3],text: columns[p+4])
+		if not cli_source_append(edit units:,edit table:,unit:): return false
+	return true
+
+@export_abi
+pub fn cli_loc_sources(lease,columns: Slice[u32],app: u32,edit dst: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	var maps: Arena[CliSourceMap]=arena_new(0)
+	let index=cli_loc_borrow_map(lease:,edit maps:)
+	if index==CLI_LOC_NONE: return -2
+	var units: Arena[CliSourceUnit]=arena_new(0)
+	var table=cli_source_table(units)
+	if not cli_loc_load_units(columns:,edit units:,edit table:): return -2
+	if dst.len<1 or (dst.len-1)/5<table.count: return -1
+	dst[0]=CLI_LOC_NONE
+	if app!=CLI_LOC_NONE:
+		if app>=table.count: return -2
+		let path=cli_source_unit(units:,table:,id: app).path
+		let hit=cli_source_find(units:,table:,path:)
+		if hit==CLI_LOC_NONE: return -2
+		// Two source IDs can alias a path. An explicit ID wins.
+		if hit!=app: dst[0]=app
+		else: dst[0]=hit
+	for i in 0..<table.count:
+		let unit=cli_source_unit(units:,table:,id: i)
+		let j=1+5*i
+		dst[j]=unit.path
+		dst[j+1]=unit.origin
+		dst[j+2]=unit.home
+		dst[j+3]=unit.digest
+		dst[j+4]=unit.text
+	return as_i64(table.count)
+
+@export_abi
+pub fn cli_loc_relocate(lease,columns,paths: Slice[u32],success: bool) -> u32:
+	facets no_gc, fuel
+	var maps: Arena[CliSourceMap]=arena_new(0)
+	let index=cli_loc_borrow_map(lease:,edit maps:)
+	if index==CLI_LOC_NONE: return CLI_LOC_NONE
+	let old=maps.at(index).sources
+	if old>=CLI_LOC_NONE-1: return CLI_LOC_NONE
+	var units: Arena[CliSourceUnit]=arena_new(0)
+	var table=cli_source_table(units)
+	if not cli_loc_load_units(columns:,edit units:,edit table:): return CLI_LOC_NONE
+	if not cli_source_relocate(edit units:,table:,paths:): return CLI_LOC_NONE
+	if not cli_map_relocate(edit maps:,index:,expected: old,relocated: old+1,success:): return CLI_LOC_NONE
+	return maps.at(index).sources

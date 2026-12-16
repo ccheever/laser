@@ -2,6 +2,7 @@
 from pathlib import Path
 import re
 import json
+from replay_result import complete
 import shutil
 
 
@@ -55,7 +56,7 @@ def materialize(dest):
 
 def exercise(run,dest,laser):
     records=materialize(dest)
-    stats=json.loads(run(laser,"test","records.lsrk","--json"))
+    stats=complete(json.loads(run(laser,"test","records.lsrk","--json")),"records.lsrk")
     assert stats["passed"]==len(records) and stats["ok"] and not stats["fuel_exhausted"]
     assert set(stats["arms"])=={"native-o3","native-asan-ubsan","pilot"}
     run(laser,"build","records.lsrk","--lean","--release","--target=wasm32","-o","records.wasm")

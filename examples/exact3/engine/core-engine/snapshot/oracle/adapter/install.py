@@ -100,7 +100,8 @@ def attach(source):
         start='self\n            .plan\n            .'+field+'\n            .iter()\n            .position('
         call=f'snapshot_name(self.plan.{field}.iter().map(|s|({owned},self.plan.str(s.name))),name,{root})'
         text=re.sub(re.escape(start)+r'[^\n]+?== name\)',lambda m:call,text)
-    f.write_text(text)
+    from . import mount
+    f.write_text(mount.snapshot(text,splice,snippet))
 
     f=source/'builder.rs'
     text=splice(f.read_text().replace('slots_by_owner.get(&arm)','slots_by_owner.get(arm.0 as usize)'), 'let idx = if matches!(subject' ,'if let Some(arm)', '''let tag = if matches!(subject, Value::Bool(true)) { 1 } else { 2 };
@@ -141,7 +142,7 @@ def attach(source):
         if effects&8!=0 { self.ops.push(Op::SetStyle{id,patch:Box::new(style_patch)}); }
 
 ''')
-    f.write_text(text.replace('items.len().min(32)',
+    f.write_text(mount.builder(text,splice).replace('items.len().min(32)',
         'snapshot_abi::builder::ce_snapshot_list_cap(items.len() as u32).unwrap() as usize'))
 
     f=source/'harness.rs'

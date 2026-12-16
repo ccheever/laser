@@ -21,6 +21,8 @@ def closure(program):
         pending.extend(set(re.findall(r'\b\w+\b',body)).intersection(sections)-seen)
     selected='\n'.join(s for name,s in sections.items() if name in seen)
     imports=''.join(m[0] for m in re.finditer(r'^from "types.lsrk" import (Cl\w+)\n',program,re.M) if m[1] in selected)
+    if 'ClOccurrence' in selected:
+        imports+=re.search(r'^from "occurrences.lsrk" import .*\n',program,re.M)[0]
     return imports+selected
 
 def check(name):

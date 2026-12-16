@@ -16,7 +16,8 @@
       "$LASER build $TMPDIR/projection.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libprojection.a",
       "$LASER build $TMPDIR/projection.lsrk --release --lean --target=wasm32 -o $TMPDIR/projection.wasm"
     ],
-    "base": "006",
+    "base": "007",
+    "nodes_sha256": "54d772a0a6cbe27adb07c9d4530295ce8b8d23eac40f605b46e7af78e22e8901",
     "slider_bytes": 1183,
     "control_cases": 768,
     "route_cases": 810,

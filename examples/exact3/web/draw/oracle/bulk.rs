@@ -2,6 +2,7 @@
 // arguments and the same valid core Wasm, including private custom bytes.
 #![allow(dead_code)]
 mod module_cases;
+mod module_grammar;
 mod module {
     include!(concat!(env!("TMPDIR"), "/drawing_module.rs"));
 }
@@ -194,6 +195,9 @@ fn main() {
     if std::env::args().nth(1).as_deref() == Some("edited") {
         return edited();
     }
+    if std::env::args().nth(1).as_deref() == Some("modules") {
+        return modules();
+    }
     let (layout, sig, id) = drawing_layout::number();
     let run = r#"(func (export "draw_run") (param i32 i32 i32) (result i32) i32.const 0)"#;
     let mut modules = Vec::new();
@@ -264,4 +268,36 @@ fn main() {
         counts[2][(status == 0) as usize] += 1;
     }
     println!("{counts:?}");
+}
+
+// R11 for the drawer reader: one million validated modules from the grammar
+// in module_grammar.rs, compared on status, output kind and every byte of
+// the served module or the diagnostic.
+fn modules() {
+    let (layout, sig, id) = drawing_layout::number();
+    let mut dst = vec![0u8; 1 << 16];
+    let counts = module_grammar::run(&sig, id, 1_000_000, |bytes, pages| {
+        let rust = match module::check(bytes, pages, &layout) {
+            Ok(m) => format!("ok {} {}", u8::from(m.pixels), hex(&m.bytes)),
+            Err(e) => format!("error {e}"),
+        };
+        let mut info = [0; 2];
+        let n = k::web_draw_module(bytes, &[0], pages as u32, &mut info, &mut dst).unwrap();
+        let k = if n < 0 {
+            format!("K returned {n}")
+        } else if info[0] == 0 {
+            format!("ok {} {}", info[1], hex(&dst[..n as usize]))
+        } else {
+            format!("error {}", String::from_utf8_lossy(&dst[..n as usize]))
+        };
+        let accepted = rust.starts_with("ok");
+        (accepted, rust, k)
+    });
+    let first = counts.first.as_ref().map(|(bytes, pages, rust, k)| {
+        serde_json::json!({"input_hex":hex(bytes),"pages":pages,"rust":rust,"k":k})
+    });
+    let report = serde_json::json!({"generated":counts.generated,"skipped_by_validator":counts.skipped,
+        "compared":counts.accepted+counts.refused+counts.different,"accepted":counts.accepted,
+        "identical_refusals":counts.refused,"different":counts.different,"first_difference":first});
+    println!("{report}");
 }

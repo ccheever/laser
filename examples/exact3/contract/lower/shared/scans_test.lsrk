@@ -1,0 +1,90 @@
+from "types.lsrk" import ClDesignScan, ClTyping, ClLowerCapture
+from "scans.lsrk" import ClScanOwner, ClRetainedScan, cl_scan_open, cl_scan_request, cl_scan_find, cl_scan_bind, cl_scan_drop
+
+fn cl_scan_capture() -> ClLowerCapture:
+  return ClLowerCapture(icon_paths: 3, retention: 4, synthetic_candidates: 5, rows: 6, left: 7, design_scan: 4294967295)
+
+pub fn test_cl_scan_reuse() -> bool:
+  var state=cl_scan_open(generation: 8)
+  var rows: Arena[ClRetainedScan]=arena_new(0)
+  var capture=cl_scan_capture()
+  let none: u32=4294967295
+  let typing=ClTyping(scope: 2, shapes: 3)
+  if cl_scan_drop(edit state:, edit rows:, generation: 8, ticket: 0): return false
+  if cl_scan_request(edit state:, edit rows:, generation: 8, keep: true, stop: true, declared: 0, views: 1, carried: 2)!=5: return false
+  if cl_scan_request(edit state:, edit rows:, generation: 8, keep: true, stop: false, declared: 0, views: 1, carried: 2)!=none: return false
+  if cl_scan_bind(edit state:, edit rows:, edit capture:, generation: 8, ticket: 1, typing:, read: 8, grouped: 9, left: 10, bound: 11)!=0: return false
+  if capture.rows!=6 or capture.left!=7 or capture.design_scan!=0 or state.bound!=11: return false
+  if cl_scan_request(edit state:, edit rows:, generation: 8, keep: false, stop: false, declared: 4, views: 5, carried: 6)!=0: return false
+  if state.ticket!=1 or state.offer!=0 or state.action!=0: return false
+  if cl_scan_request(edit state:, edit rows:, generation: 8, keep: true, stop: false, declared: 0, views: 1, carried: 2)!=11: return false
+  if state.ticket!=2 or state.pending!=0 or state.bound!=none or state.offer!=none: return false
+  if cl_scan_bind(edit state:, edit rows:, edit capture:, generation: 8, ticket: 1, typing:, read: none, grouped: none, left: none, bound: 12)!=none: return false
+  if cl_scan_bind(edit state:, edit rows:, edit capture:, generation: 8, ticket: 2, typing:, read: none, grouped: none, left: none, bound: 12)!=0: return false
+  if cl_scan_bind(edit state:, edit rows:, edit capture:, generation: 8, ticket: 2, typing:, read: 4, grouped: 5, left: 6, bound: 13)!=none: return false
+  if rows.len!=1 or state.bound!=12 or capture.rows!=9 or capture.left!=10 or capture.design_scan!=0: return false
+  let row=rows.at(0)
+  if row.scan.read!=8 or row.typing.scope!=2 or row.typing.shapes!=3 or row.left!=10: return false
+  if cl_scan_find(rows:, generation: 9, id: 0)!=none or cl_scan_find(rows:, generation: 8, id: 1)!=none: return false
+  if cl_scan_request(edit state:, edit rows:, generation: 8, keep: true, stop: true, declared: 0, views: 1, carried: 2)!=3: return false
+  if cl_scan_drop(edit state:, edit rows:, generation: 9, ticket: 3): return false
+  if cl_scan_drop(edit state:, edit rows:, generation: 8, ticket: 2): return false
+  if not cl_scan_drop(edit state:, edit rows:, generation: 8, ticket: 3): return false
+  if cl_scan_find(rows:, generation: 8, id: 0)!=none: return false
+  return not cl_scan_drop(edit state:, edit rows:, generation: 8, ticket: 3)
+
+pub fn test_cl_scan_replace() -> bool:
+  facets fuel
+  var state=cl_scan_open(generation: 1)
+  var rows: Arena[ClRetainedScan]=arena_new(0)
+  var capture=cl_scan_capture()
+  let none: u32=4294967295
+  let typing=ClTyping(scope: 0, shapes: 0)
+  var keys: FixedArray[u32,3]=fixed_new()
+  for i in 0..<4:
+    if i!=0: keys[i-1]=i
+    if cl_scan_request(edit state:, edit rows:, generation: 1, keep: true, stop: false, declared: keys[0], views: keys[1], carried: keys[2])!=13: return false
+    if state.ticket!=as_u64(i)+1 or state.action!=13: return false
+    if i!=0 and cl_scan_find(rows:, generation: 1, id: i-1)!=none: return false
+    let ticket=state.ticket
+    if cl_scan_bind(edit state:, edit rows:, edit capture:, generation: 1, ticket:, typing:, read: i, grouped: i+1, left: i+2, bound: i)!=i: return false
+    if cl_scan_find(rows:, generation: 1, id: i)!=i: return false
+    if capture.rows!=i+1 or capture.left!=i+2 or capture.design_scan!=i: return false
+    if capture.icon_paths!=3 or capture.retention!=4 or capture.synthetic_candidates!=5: return false
+  if not cl_scan_drop(edit state:, edit rows:, generation: 1, ticket: 4): return false
+  if cl_scan_find(rows:, generation: 1, id: 3)!=none or state.bound!=none: return false
+  return not cl_scan_drop(edit state:, edit rows:, generation: 1, ticket: 4)
+
+pub fn test_cl_scan_refuse() -> bool:
+  facets fuel
+  var state=cl_scan_open(generation: 1)
+  var rows: Arena[ClRetainedScan]=arena_new(0)
+  var capture=cl_scan_capture()
+  let none: u32=4294967295
+  if cl_scan_request(edit state:, edit rows:, generation: 2, keep: true, stop: false, declared: 1, views: 2, carried: 3)!=none: return false
+  if cl_scan_request(edit state:, edit rows:, generation: 1, keep: true, stop: false, declared: 1, views: 2, carried: 3)!=13: return false
+  for i in 0..<7:
+    var input: FixedArray[u32,7]=fixed_new()
+    input[i]=none
+    let typing=ClTyping(scope: input[0], shapes: input[1])
+    if cl_scan_bind(edit state:, edit rows:, edit capture:, generation: as_u64(input[6])+1, ticket: 1, typing:, read: input[2], grouped: input[3], left: input[4], bound: input[5])!=none: return false
+    if rows.len!=0 or capture.design_scan!=none or state.action!=13: return false
+  if not cl_scan_drop(edit state:, edit rows:, generation: 1, ticket: 1): return false
+  state.ticket=18446744073709551615
+  return cl_scan_request(edit state:, edit rows:, generation: 1, keep: true, stop: false, declared: 1, views: 2, carried: 3)==none
+
+pub fn test_cl_scan_foreign() -> bool:
+  var live=cl_scan_open(generation: 1)
+  var other=cl_scan_open(generation: 2)
+  var rows: Arena[ClRetainedScan]=arena_new(0)
+  var capture=cl_scan_capture()
+  let none: u32=4294967295
+  let typing=ClTyping(scope: 0, shapes: 1)
+  if cl_scan_request(edit state: live, edit rows:, generation: 1, keep: true, stop: false, declared: 0, views: 1, carried: 2)!=13: return false
+  if cl_scan_bind(edit state: live, edit rows:, edit capture:, generation: 1, ticket: 1, typing:, read: 8, grouped: 9, left: 10, bound: 11)!=0: return false
+  if cl_scan_request(edit state: other, edit rows:, generation: 2, keep: true, stop: false, declared: 0, views: 1, carried: 2)!=none: return false
+  if other.ticket!=0: return false
+  var empty: Arena[ClRetainedScan]=arena_new(0)
+  if cl_scan_drop(edit state: live, edit rows: empty, generation: 1, ticket: 1): return false
+  if live.offer!=0: return false
+  return cl_scan_drop(edit state: live, edit rows:, generation: 1, ticket: 1)
