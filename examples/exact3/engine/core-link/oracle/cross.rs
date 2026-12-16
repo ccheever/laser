@@ -35,6 +35,11 @@ fn main() {
     };
     let empty = &exact_plan::Plan::default();
     pair!(
+        "border_roles",
+        probes::border_test(&[0]),
+        k::border_test(&[0])
+    );
+    pair!(
         "easing",
         probes::ease_test(5, [0; 4]),
         k::ease_test(5, [0; 4])
@@ -149,6 +154,7 @@ fn main() {
             plan_uses_paragraphs,
             plan_uses_color_scheme,
             plan_uses_accent_color,
+            plan_uses_colour_roles,
             plan_uses_dialogs,
             plan_uses_element_scroll,
             plan_uses_field_commands,
@@ -362,6 +368,7 @@ fn reply(name: &str) -> &str {
         | "plan_uses_open_window"
         | "clip" => "queries",
         "plan_uses_native_tab_bar" | "plan_uses_standalone_translate" => "nodes",
+        "plan_uses_colour_roles" => "border_roles",
         "plan_uses_material" | "plan_uses_scroll_edge" => "surface",
         "plan_uses_android_transforms" => "android_transforms",
         "plan_uses_refresh" | "refresh_sites" => "refresh",

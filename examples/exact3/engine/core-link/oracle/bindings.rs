@@ -18,6 +18,7 @@ impl Random {
     }
 }
 fn main() {
+    border_checks(&mut Random(0x36981));
     easing_checks(&mut Random(0xaa3328));
     padding_checks(&mut Random(0x47113));
     fetch_checks(&mut Random(0x16826));
@@ -304,4 +305,20 @@ fn easing_checks(random: &mut Random) {
         runs += 1;
     }
     println!("easings={runs}");
+}
+
+fn border_checks(random: &mut Random) {
+    let mut runs = 0;
+    for _ in 0..1_000_000 {
+        let edits = (0..random.n(33))
+            .map(|_| random.n(256) as u32)
+            .collect::<Vec<_>>();
+        assert_eq!(
+            probes::border_test(&edits),
+            k::border_test(&edits),
+            "{edits:?}"
+        );
+        runs += 1;
+    }
+    println!("border_sequences={runs}");
 }

@@ -57,6 +57,7 @@ pub fn blur(v:&[Option<f32>])->Option<f32>{style::paint_values::probe_blur(v)}
     }.items():
         with (copy/(name+'.rs')).open('a') as f: print(src,file=f)
     fetch_probe(copy,mixed)
+    border_probe(copy,mixed)
     with (copy/'lib.rs').open('a') as f: print('pub use style::padding_test;',file=f)
     with (copy/'lib.rs').open('a') as f: print('pub use style::paint_values::ease_test;',file=f)
     from pathlib import Path
@@ -79,3 +80,30 @@ def fetch_probe(copy,mixed):
         code+='    let link = if pages '+src[src.index('{\n        format!("exact_core_fetch::with_pages'):src.index('    let theme = if p.theme')]
         code=code.replace('p.fetches.is_empty()', 'empty')+'fetches'
     with p.open('a') as f: print(sig+'{'+code+'}',file=f)
+
+def border_probe(copy,mixed):
+    src=(copy/'predicates.rs').read_text()
+    if mixed:
+        body='crate::bridge::ffi::cl_border_roles(edits).unwrap()'
+    else:
+        # Retain the original default state and final reduction. Substitute
+        # closed-value probe answers for calls into the theme/style parser.
+        body=src[src.index('        let mut style_can_draw'):src.index('        for bid in node.bindings.iter()',src.index('        let mut style_can_draw'))]
+        body+="""
+        for &word in edits {
+            let side=((word>>2)&3) as usize;
+            match word&3 {
+                0=>{style_can_draw[side]=word&16==0;style_always_inset[side]=word&32!=0;}
+                1=>width_can_draw[side]=word&16==0,
+                2=>{
+                    color_always_literal[side]=word&16!=0 && word&32!=0;
+                    color_literal_or_current[side]=word&64!=0;
+                    color_role_free[side]=word&128!=0;
+                }
+                _=>text_always_literal=word&16!=0,
+            }
+        }
+        """
+        a=src.index('        for side in 0..4 {',src.index('        let mut style_can_draw'))
+        body+=src[a:src.index('\n    }\n    false',a)]+'\nfalse'
+    with (copy/'lib.rs').open('a') as f: print('pub fn border_test(edits:&[u32])->bool{'+body+'}',file=f)

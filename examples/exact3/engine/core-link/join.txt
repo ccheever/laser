@@ -72,3 +72,5 @@ vendor/engine/core/fonts/value.lsrk
 fetch_link.lsrk
 padding.lsrk
 easing.lsrk
+./border_types.lsrk
+border.lsrk

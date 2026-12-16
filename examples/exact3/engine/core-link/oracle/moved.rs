@@ -1,4 +1,36 @@
 fn main() {
+    for side in 0..4 {
+        let s = side * 4u32;
+        for edits in [
+            vec![],
+            vec![s],
+            vec![s, s | 16],
+            vec![s | 16, s],
+            vec![s, s | 17],
+            vec![s, s | 17, s | 1],
+            vec![s, 19],
+            vec![s, 19, 3],
+            vec![s, s | 50],
+            vec![s, s | 34],
+            vec![s, s | 18],
+            vec![s | 32],
+            vec![s | 32, s | 2],
+            vec![s | 32, s | 130],
+            vec![s, s | 66, 19],
+            vec![s, s | 66],
+            vec![s, 19, s | 2],
+            vec![s, s | 50, s | 2],
+            vec![s, (s ^ 4) | 17],
+            vec![s | 17, s, (s ^ 4)],
+            vec![s | 32, s | 2, s | 16],
+            vec![s, s | 50, (s ^ 4)],
+        ] {
+            println!(
+                "{}",
+                serde_json::json!(["border", edits, probes::border_test(&edits)])
+            );
+        }
+    }
     let ease = |tag, points| {
         println!(
             "{}",
