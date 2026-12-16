@@ -52,24 +52,89 @@ assert sorted(r['rust_path'] for r in rows)==sorted(groups['records']['paths'].s
 for row in rows:
     assert int(row['rust_lines']) == len((rust/row['rust_path']).read_bytes().splitlines()),row
 joined = join.join(list(groups))
-stock = layout(rust,'stock')
-result = overlay.integrate(run,work,rust,target,laser)
-adapted = layout(work/'overlay','adapter-release')
-assert stock['tests']==adapted['tests'], (stock,adapted)
-report = json.loads((group/'evidence.json').read_text())
-entries = set()
+
+def suite(tree, name):
+    text = run('cargo','test','--offline','--locked','--no-fail-fast','-p','exact-game-render-core',
+               '-p','exact-game-2d','--','--test-threads=2', cwd=tree/'game',label=name+'.log', compare=True)
+    programs = 0
+    packages = {k:dict(passed=0,failed=0,ignored=0) for k in ('exact_game_render_core','exact_game_2d')}
+    for line in text.splitlines():
+        if 'Running unittests' in line or 'Doc-tests ' in line:
+            owner = next(k for k in packages if k in line)
+        match = re.match(r'test result: (?:FAILED|ok)\. (\d+) passed; (\d+) failed; (\d+) ignored',line)
+        if match:
+            programs += 1
+            for key,value in zip(packages[owner],match.groups()):
+                packages[owner][key] += int(value)
+    failures = sorted(re.findall(r'^test (.+) \.\.\. FAILED$',text,re.M))
+    assert all(p['passed'] for p in packages.values()) and 'Doc-tests exact_game_render_core' in text,text[-2000:]
+    assert sum(p['failed'] for p in packages.values())==len(failures),text[-2000:]
+    assert bool(failures)==bool(commands[-1]['exit']),text[-2000:]
+    if failures:
+        assert failures==['every_test_file_is_registered'] and "workspace's Bun: Os { code: 2" in text,text[-3000:]
+    print(name,packages,failures,flush=True)
+    return dict(packages=packages,programs=programs,failures=failures),text
+
+def exercise(tree, log, entries):
+    cases = {}
+    for key,n in [('records::tests',6),('renderer::counted_membership',2),('counted::tests',2),
+                  ('counted',11),('lifetimes',6),('order_pose',6),('scopes3',17)]:
+        pattern=r'^test '+key+r'::(\w+)(?: - should panic)? \.\.\. ok$'
+        cases[key]=sorted(re.findall(pattern,log,re.M))
+        assert len(cases[key])==n,(key,cases[key])
+    fixture=work/'counted-pages'
+    fixture.mkdir()
+    extra=run('env','COUNTED_FIXTURE='+str(fixture),'cargo','test','--offline','--locked',
+              '-p','exact-game-render-core','--test','suite','counted::','--','--ignored',
+              '--show-output','--test-threads=1',cwd=tree/'game',label='counted-extra.log')
+    cases['counted_ignored']=sorted(re.findall(r'^test counted::(\w+) \.\.\. ok$',extra,re.M))
+    assert len(cases['counted_ignored'])==3
+    assert (fixture/'counted.frame').read_bytes()!=(fixture/'seeded/counted.frame').read_bytes()
+    # Trace only positive witnesses. Run every original case above, including
+    # the workspace registration test even where the Bun process is missing.
+    witnesses = {}
+    for binary in re.findall(r'Running (?:unittests src/lib.rs|tests/(?:suite|screen_hud).rs) \((.*)\)',log):
+        exe=Path(binary)
+        if not exe.name.startswith(('exact_game_render_core-','suite-','screen_hud-')): continue
+        cwd=tree/'game'/('2d' if exe.name.startswith('screen_hud-') else 'render-core')
+        args=['--test-threads=1','--show-output']
+        if exe.name.startswith('suite-'):
+            args.extend(('counted::','lifetimes::','order_pose::','scopes3::','told_pose::',
+                         'spatial_bound::','spatial_transition::','blended_depth::','pose_remove_order::'))
+        trace=run('env','RC_CHECK_CALL=trace',exe,*args,cwd=cwd)
+        passed=set(re.findall(r'^test ([\w:]+) \.\.\. ok$',trace,re.M))
+        for case,body in re.findall(r'^---- ([\w:]+) stdout ----\n(.*?)(?=^---- |^successes:|\Z)',trace,re.M|re.S):
+            if case not in passed: continue
+            for entry in sorted(set(re.findall(r'ENTERED (rc_\w+)',body)) & entries - witnesses.keys()):
+                response=run('env','RC_CHECK_CALL='+entry,exe,'--exact',case,'--test-threads=1',
+                             cwd=cwd,compare=True,label='skip-'+entry+'.log')
+                if commands[-1]['exit'] and 'BYPASSED '+entry in response and 'test result: FAILED' in response:
+                    witnesses[entry]=case
+    assert entries<=witnesses.keys(), sorted(entries-witnesses.keys())
+    return cases,witnesses
+
+entries = {'rc_payload_issue','rc_payload_retire','rc_payload_vacant','rc_payload_extent'}
 for path in join.sources(group):
     entries.update(re.findall(r'@export_abi\npub fn (rc_\w+)',path.read_text()))
-proof = {k:result[k] for k in ('archive_sha256','programs','packages','exact_game_post_selected')}
-proof['cases'] = result['group_cases']['records']
-proof['refused_bypasses'] = {k:v for k,v in result['refused_bypasses'].items()
-                              if k in entries or k.startswith('rc_payload_')}
-assert entries <= proof['refused_bypasses'].keys(), entries-proof['refused_bypasses'].keys()
-proof['release_layout'] = dict(stock=stock,adapter=adapted)
-proof['commands'] = commands
-proof['join'] = dict(command='python3 oracle/adapter/check.py',sha256=joined['sha256'])
+stock = layout(rust,'stock-release')
+control,_ = suite(rust,'stock')
+tree,digest=overlay.prepare(run,work,rust,target,laser,trace=True)
+os.environ['CARGO_TARGET_DIR']=str(work/'adapter-target')
+result,log=suite(tree,'adapter')
+assert control==result,(control,result)
+cases,witnesses=exercise(tree,log,entries)
+adapted=layout(tree,'adapter-release')
+assert stock['tests']==adapted['tests'],(stock,adapted)
+report=json.loads((group/'evidence.json').read_text())
+proof=dict(archive_sha256=digest,control=control,adapter=result,cases=cases,
+           refused_bypasses=witnesses,release_layout=dict(stock=stock,adapter=adapted),commands=commands)
+proof['join']=dict(command='python3 oracle/adapter/check.py',sha256=joined['sha256'])
 for name in ('native64','wasm32'):
     proof['join'][name]={k:v for k,v in joined[name].items() if isinstance(v,int)}
-report['rungs']['3'] = proof
+proof['passed']=not (result['failures'] or adapted['failures'])
+if proof['passed']:
+    report['rungs']['3']=proof
+else:
+    report['integration_attempt']=proof
 (group/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
-print(proof['packages'],len(proof['refused_bypasses']),'records bypasses refused')
+print(len(witnesses),'records bypasses refused. Integration passed:',proof['passed'])

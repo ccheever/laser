@@ -1,0 +1,103 @@
+fn names<'a>(strings: impl Iterator<Item = &'a str>) -> Vec<u8> {
+    let mut data = Vec::new();
+    for name in strings {
+        data.extend_from_slice(&u32::try_from(name.len()).unwrap().to_le_bytes());
+        data.extend_from_slice(name.as_bytes());
+    }
+    data
+}
+
+pub(crate) fn draw(pass: &mut Pass<'_>, mut batch: Batch) {
+    let (original, vertices) = batch.counted.take().expect("a counted batch");
+    if k::rc_count_range(batch.range.is_some(), batch.base_vertex).unwrap() == 601 {
+        crate::refusal::counted_range();
+    }
+    let selected = pass.filter.map_or(Some(original.0), |filter| {
+        filter(pass.registered, original.0, pass.pass)
+    });
+    let pipelines = &pass.registered.pipelines;
+    let index = k::rc_count_select(
+        pipelines.len().try_into().unwrap(), original.0, selected.unwrap_or_default(), selected.is_some(),
+    ).unwrap();
+    let pipeline = u32::try_from(index).unwrap_or_else(|_| {
+        crate::refusal::batch_unregistered(pass.registered.name, pass.pass.name)
+    });
+    let p = &pipelines[pipeline as usize];
+    match k::rc_count_layout(p.layout.is_empty(), p.procedural, vertices).unwrap() {
+        0 => (),
+        1 => crate::refusal::counted_layout(),
+        2 => crate::refusal::counted_vertices(),
+        _ => unreachable!(),
+    }
+    let status = k::rc_count_policy(
+        selected.is_some(), pass.store.seeded(crate::RenderFault::ValidateDeclinedCount),
+        pass.validate_reads, p.role as u32, pass.pass.role as u32,
+        &names(p.samples.iter().map(|s| s.1)), &names(pass.pass.reads.iter().copied()),
+    ).unwrap();
+    match status as u32 {
+        0 => (),
+        244 => crate::refusal::batch_role(
+            pass.registered.name, pass.pass.name,
+            crate::refusal::role_name(p.role), crate::refusal::role_name(pass.pass.role),
+        ),
+        247 => crate::refusal::batch_sample(
+            pass.registered.name, pass.pass.name, p.samples[(status >> 32) as usize].1,
+        ),
+        _ => unreachable!(),
+    }
+    let counts = Counts::new(pass.store.counts(pass.scope, &batch.keys));
+    #[cfg(all(test, debug_assertions))]
+    let counts = Counts {
+        scan: pass.store.seeded(crate::RenderFault::CountPlanningScan),
+        ..counts
+    };
+    let mut plain = Vec::new();
+    Pass { collected: Some(&mut plain), draws: &mut 0, ..*pass }.ordinary(batch);
+    for normal in plain {
+        let row = k::RcCheckedBatch {
+            pipeline: normal.pipeline,
+            geometry: normal.geometry,
+            indexed: normal.indexed.into(),
+            first: normal.range.0,
+            count: normal.range.1,
+            base_vertex: normal.range.2,
+            deferred: pipelines[normal.pipeline as usize].back_to_front.into(),
+            ..Default::default()
+        };
+        let mut submit = |span, counted, count| {
+            let b = k::rc_count_push(&row, counted, pipeline, count, p.back_to_front).unwrap();
+            pass.store.planning_step();
+            *pass.draws += 1;
+            if let Some(out) = &mut pass.collected {
+                out.push(CheckedBatch {
+                    pipeline: b.pipeline, geometry: b.geometry, indexed: b.indexed != 0,
+                    deferred: b.deferred != 0, range: (b.first, b.count, b.base_vertex),
+                    spans: vec![span], clips: Vec::new(), scope: normal.scope,
+                });
+            }
+        };
+        for &(mut at, end) in &normal.spans {
+            while at < end {
+                pass.store.planning_step();
+                let next = counts.next(at, end);
+                let (position, n) = next.unwrap_or_default();
+                let product = k::rc_count_vertices(vertices, n).unwrap();
+                let step = k::rc_count_step(at, end, next.is_some(), position, product, selected.is_some()).unwrap();
+                assert_eq!(step.actions & 8, 0);
+                if step.actions & 1 != 0 {
+                    submit((at, step.plain_end), false, 0);
+                }
+                if step.actions & 2 != 0 {
+                    crate::refusal::counted_vertices();
+                }
+                if step.actions & 4 != 0 {
+                    submit((position, step.next), true, product as u32);
+                }
+                at = step.next;
+            }
+        }
+    }
+    #[cfg(debug_assertions)]
+    pass.store.planning_steps.set(pass.store.planning_steps.get() + counts.index.get().comparisons);
+}
+

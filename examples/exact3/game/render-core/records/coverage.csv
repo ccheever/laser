@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/render-core/src/clip.rs,328,src,partial,2,records/clip.lsrk records/users.lsrk,"K owns slots, scoped uses, generation and owner checks, edge math and ordered cuts. Rust transports ClipHooks, wake requests and device loans"
-game/render-core/src/counted.rs,262,src,partial,2,records/counted.lsrk,"K builds and searches the count tree, checks layout and product. Host holds pipeline selection, texture validation, batch traversal and submission"
+game/render-core/src/counted.rs,262,src,partial,2,records/counted.lsrk,"K chooses pipelines, checks range, layout, role and texture reads, indexes positions, cuts spans and builds draw requests. Host calls target filter and ordinary pass and transports batches"
 game/render-core/src/records.rs,908,src,partial,2,records/records.lsrk records/seams.lsrk shared/payload.lsrk storage/runs.lsrk records/users.lsrk,"K encodes the row and decides placement, names, pose order, generation and scope membership. Rust holds owner maps, lists, backing buffers and callbacks. K owns per-scope user trees, payload generations and lengths, chooses free record slots and trims the live prefix"
 game/render-core/src/records/seams.rs,164,src,partial,2,records/seams.lsrk,K owns the counted list and subscription transitions. Host dispatches observers and owns the owner-change vector
 game/render-core/tests/counted.rs,317,test,replayed,2,records/counted.lsrk records/seams.lsrk,"Unchanged counted (11), counted_ignored (3), counted::tests (2) via combined adapter"

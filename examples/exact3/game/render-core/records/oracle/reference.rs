@@ -9,9 +9,10 @@ fn row(name: &str, v: Vec<u32>) {
     println!()
 }
 fn main() {
+    std::panic::set_hook(Box::new(|_| {}));
+    planned_draws();
     cuts();
     scope_users();
-    std::panic::set_hook(Box::new(|_| {}));
     for old in 0..4u32 {
         for new in 0..4u32 {
             let draw = |flags: u32| Draw {
@@ -213,4 +214,30 @@ fn scope_users() {
         }
     }
     row("uses", words);
+}
+
+fn planned_draws() {
+    for pairs in [
+        vec![], vec![(1, 64)], vec![(1, 16_384)], vec![(1, 0)],
+        vec![(0,2),(1,3),(2,4),(3,9),(5,0),(7,3),(8,5)],
+        vec![(6,12),(4,3),(6,5),(8,4)], vec![(1,u32::MAX)], vec![(0, 1), (8, u32::MAX)],
+    ] {
+        for selected in [false,true] {
+            for vertices in [1,6] {
+                let mut out=Vec::new();
+                let err=catch_unwind(AssertUnwindSafe(|| {
+                    planning::draw(pairs.clone(),selected,vertices,&mut out)
+                })).is_err();
+                let mut v=vec![pairs.len() as u32,selected as u32,vertices,err as u32,out.len() as u32];
+                for &(i,n) in &pairs {v.extend([i,n])}
+                for b in out {
+                    assert_eq!(b.spans.len(),1);
+                    assert!(b.clips.is_empty());
+                    v.extend([b.pipeline,b.geometry,b.range.0,b.range.1,b.range.2 as u32,
+                        b.spans[0].0,b.spans[0].1,b.scope,b.indexed as u32,b.deferred as u32]);
+                }
+                row("planned",v)
+            }
+        }
+    }
 }

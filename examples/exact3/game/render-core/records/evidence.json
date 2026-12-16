@@ -3,7 +3,7 @@
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.3-arm64-arm-64bit",
-  "source_sha256": "385e7234760fc32004078bedc2738545b6c69fe19e7e08b36562a977063343cb",
+  "source_sha256": "9ce300cda5eb93f7d812738d50ccf4fd659070608cc287caf31bcf8b568e6918",
   "commands": [
     {
       "command": "$LASER verify unit.lsrk --lean --json --target=native64",
@@ -310,6 +310,70 @@
       "exit": 1
     },
     {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
       "command": "rustc --version",
       "exit": 0
     }
@@ -317,20 +381,21 @@
   "rungs": {
     "1": {
       "native64": {
-        "verified_fns": 59,
-        "lean_total_sites": 343,
-        "lean_approved_sites": 205,
-        "residual_sites": 138
+        "verified_fns": 63,
+        "lean_total_sites": 359,
+        "lean_approved_sites": 216,
+        "residual_sites": 143
       },
       "wasm32": {
-        "verified_fns": 59,
-        "lean_total_sites": 343,
-        "lean_approved_sites": 205,
-        "residual_sites": 138
+        "verified_fns": 63,
+        "lean_total_sites": 359,
+        "lean_approved_sites": 216,
+        "residual_sites": 143
       }
     },
     "2": {
       "cases": {
+        "planned": 32,
         "cuts": 52,
         "uses": 1,
         "seams": 16,
@@ -341,8 +406,8 @@
         "reuse": 1
       },
       "native_arms": 3,
-      "tests": 20,
-      "wasm": 20,
+      "tests": 22,
+      "wasm": 22,
       "refused": [
         "finite",
         "size",
@@ -377,7 +442,15 @@
         "user_scan",
         "user_need",
         "active",
-        "issued"
+        "issued",
+        "range",
+        "filter",
+        "ordinal",
+        "decline",
+        "prefix",
+        "consumed",
+        "indexed",
+        "deferred"
       ]
     }
   }

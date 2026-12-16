@@ -13,7 +13,7 @@ origin	point: x+f32_from_bits(table[p+4])	point: x+f32_from_bits(table[p+5])
 start	key: as_u64(start),mode: 1	key: as_u64(start),mode: 0
 end	nodes[p]<as_u64(end)	nodes[p]<=as_u64(end)
 counter	t.comparisons+=1	t.comparisons+=2
-product	product>0xffffffff	product>=0xffffffff
+product	product>0xffffffff: return	product>=0xffffffff: return
 empty	if vertices==0	if vertices!=0
 linear	if linear: mid=lo	if not linear: mid=lo
 probe	cost+=2	cost+=1
@@ -32,3 +32,11 @@ user_scan	next=p+1	next=p
 user_need	as_u64(t.used)+6	as_u64(t.used)+5
 active	table[384]!=0	table[384]==0
 issued	generation: as_u32(value>>32)	generation: as_u32(value)
+range	ranged or base!=0	ranged and base!=0
+filter	if accepted: index=chosen	if not accepted: index=chosen
+ordinal	as_u64(ordinal)<<32	as_u64(ordinal)<<31
+decline	not accepted and not force	not accepted or not force
+prefix	start<step.plain_end	start<=step.plain_end
+consumed	step.next=position+1	step.next=position+2
+indexed	batch.indexed=0	batch.indexed=1
+deferred	if deferred: batch.deferred=1	if deferred: batch.deferred=0

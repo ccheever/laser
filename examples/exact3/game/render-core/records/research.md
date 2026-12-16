@@ -67,3 +67,21 @@ the world, ViewId(0) and ViewId(u32::MAX). A failed growth request is
 retried against the original tree. 746 vectors and 34 seeded faults.
 The integrated suite reported one missing-tool failure in
 every_test_file_is_registered, so this revision limits claims to rung 2.
+
+## Counted requests
+
+The reference harness compiles the original span loop and push body.
+Its 32 runs include 64 and 16,384 repetitions, a zero product, gaps,
+adjacent cuts, duplicate positions, both filter answers and late
+overflow. The last case checks the preceding committed ordinary draw.
+K now publishes the actual pipeline, vertex range, indexed and deferred
+flags and successor address. The filter and ordinary pass are external
+calls. In the absence of a joined RcPipelineBook, the registration
+lends the dense prefix length and the selected descriptor. The adapter
+packs texture names as UTF-8 str bytes with u32 lengths. K compares
+bytes including the length and returns the first failing ordinal.
+The local check passed 778 vectors, 22 tests and 42 mutations.
+The first harvest printed the expected caught panic into the vector
+stream. Installing the quiet panic hook before all harness work fixed
+the parser failure. The product mutation needed the whole return guard
+to distinguish product calculation from planning.

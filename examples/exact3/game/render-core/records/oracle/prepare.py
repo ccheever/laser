@@ -6,18 +6,8 @@ def splice(s,start,end,repl):
     return s[:i]+repl+s[s.index(end,i):]
 
 def counted(s):
-    s=splice(s,'    if !p.layout.is_empty()', '    if selected.is_some()', '''    match k::rc_count_layout(p.layout.is_empty(),p.procedural,vertices).unwrap(){
-        1=>crate::refusal::counted_layout(),
-        2=>crate::refusal::counted_vertices(),
-        _=>{}
-    }
-''')
-    s=splice(s,'                let count = vertices','                if selected.is_some()', '''                let count=u32::try_from(k::rc_count_vertices(vertices,n).unwrap())
-                    .unwrap_or_else(|_|crate::refusal::counted_vertices());
-''')
-    s=splice(s,'    #[cfg(all(test, debug_assertions))]\n    pass.store','\n}\n\nfn push(', '')
-    s=s.replace('counts.index.comparisons()', 'counts.index.get().comparisons')
-    return splice(s,'struct Counts {','#[cfg(all(test, debug_assertions))]\nmod tests',(here/'counts.rs').read_text())
+    return splice(s,'pub(crate) fn draw(', '#[cfg(all(test, debug_assertions))]\nmod tests',
+                  (here/'adapter/draw.rs').read_text() + (here/'counts.rs').read_text())
 
 def seams(s):
     s=splice(s,'        if draw.told_pose !=','    fn remove(&mut self, index: u32, row:', '''        let edges=k::rc_seam_edges(draw.told_pose,before.is_some_and(|r|r.told_pose),draw.count.is_some(),before.is_some_and(|r|r.record.count.is_some())).unwrap();

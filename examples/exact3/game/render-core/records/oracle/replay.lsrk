@@ -286,3 +286,70 @@ pub fn test_rc_clip_publication() -> bool:
 	if not rc_clip_active(table.as_slice()): return false
 	if rc_records_update_clip(edit table: table.as_mut_slice(),id:,owner: 92,renderer: id.renderer,rect:): return false
 	return not rc_records_free_clip(edit table: table.as_mut_slice(),id:,owner: 91,renderer: 8,referenced: false)
+
+fn rc_records_batch_equal(b: RcCheckedBatch, start,end: u32, v: Slice[u8]) -> bool:
+	if b.pipeline!=v.read_u32_le(0) or b.geometry!=v.read_u32_le(4): return false
+	if b.first!=v.read_u32_le(8) or b.count!=v.read_u32_le(12) or b.base_vertex!=as_i32(v.read_u32_le(16)): return false
+	if start!=v.read_u32_le(20) or end!=v.read_u32_le(24) or b.scope!=v.read_u32_le(28): return false
+	if b.indexed!=v[32] or b.deferred!=v[36]: return false
+	return b.span_count==1 and b.clip_count==0 and b.clips==0 and b.spans==0
+
+fn rc_case_planned(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var pairs: FixedArray[u64,7]=fixed_new()
+	var nodes: FixedArray[u64,42]=fixed_new()
+	let n=v.read_u32_le(0)
+	let accepted=v[4]==1
+	let vertices=v.read_u32_le(8)
+	let failed=v[12]==1
+	let draws=v.read_u32_le(16)
+	for i in 0..<n:
+		pairs[i]=(as_u64(v.read_u32_le(20+8*i))<<32)|as_u64(v.read_u32_le(24+8*i))
+	let t=rc_count_index(values: pairs.as_slice().take(n),edit nodes: nodes.as_mut_slice())
+	let normal=RcCheckedBatch(pipeline: 0,geometry: 8,indexed: 1,first: 9,count: 7,base_vertex: -3,spans: 8,span_count: 2,clips: 2,clip_count: 2,scope: 5,deferred: 0)
+	var pos=20+8*n
+	var emitted: u32=0
+	for part in 0..<2:
+		var at: u32=0
+		var end: u32=3
+		if part==1:
+			at=4
+			end=9
+		while at<end:
+			let next=rc_count_next(tree: t,nodes: nodes.as_slice(),start: at,end:,scan: false)
+			let position=as_u32(next.old>>32)
+			let product=rc_count_vertices(vertices:,n: as_u32(next.old))
+			let step=rc_count_step(start: at,end:,found: next.found,position:,product:,accepted:)
+			if step.next<=at or step.next>end: return false
+			if (step.actions&1)!=0:
+				let b=rc_count_push(normal:,counted: false,pipeline: 1,vertices: 0,deferred: true)
+				if not rc_records_batch_equal(b:,start: at,end: step.plain_end,v: v.tail(pos)): return false
+				pos+=40
+				emitted+=1
+			if (step.actions&2)!=0: return failed and emitted==draws
+			if (step.actions&4)!=0:
+				let b=rc_count_push(normal:,counted: true,pipeline: 1,vertices: as_u32(product),deferred: true)
+				if not rc_records_batch_equal(b:,start: position,end: step.next,v: v.tail(pos)): return false
+				pos+=40
+				emitted+=1
+			at=step.next
+	return not failed and emitted==draws and pos==v.len
+
+pub fn test_rc_count_guards() -> bool:
+	facets no_gc, fuel
+	if rc_count_range(ranged: false,base: 0)!=0 or rc_count_range(ranged: true,base: 0)!=601 or rc_count_range(ranged: false,base: -1)!=601: return false
+	if rc_count_select(used: 2,original: 0,chosen: 2,accepted: true)!=0x100000000: return false
+	if rc_count_select(used: 2,original: 0,chosen: 1,accepted: true)!=1 or rc_count_select(used: 2,original: 0,chosen: 1,accepted: false)!=0: return false
+	if rc_count_step(start: 1,end: 1,found: true,position: 0,product: 0,accepted: true).actions!=0: return false
+	if rc_count_step(start: 1,end: 2,found: true,position: 2,product: 1,accepted: true).actions!=8: return false
+	if rc_count_step(start: 1,end: 2,found: true,position: 0,product: 1,accepted: true).actions!=8: return false
+	if rc_count_policy(accepted: false,force: false,validate: true,role: 1,expected: 0,samples: b"x",reads: b"")!=0: return false
+	if rc_count_policy(accepted: false,force: true,validate: true,role: 1,expected: 0,samples: b"x",reads: b"")!=244: return false
+	if rc_count_policy(accepted: true,force: false,validate: false,role: 1,expected: 1,samples: b"x",reads: b"")!=0: return false
+	let names=b"\x04\x00\x00\x00mask\x01\x00\x00\x00z"
+	if rc_count_policy(accepted: true,force: false,validate: true,role: 0,expected: 0,samples: names,reads: names)!=0: return false
+	if rc_count_policy(accepted: true,force: false,validate: true,role: 0,expected: 0,samples: names,reads: b"\x04\x00\x00\x00mask\x01\x00\x00\x00y")!=0x1000000f7: return false
+	for n in 1..<8:
+		if rc_count_policy(accepted: true,force: false,validate: true,role: 0,expected: 0,samples: names.take(n),reads: names)!=247: return false
+		if rc_count_policy(accepted: true,force: false,validate: true,role: 0,expected: 0,samples: names,reads: names.take(n))!=247: return false
+	return true
