@@ -1,0 +1,62 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "runs": [
+    {
+      "command": "$LASER --version",
+      "exit": 0,
+      "rung": 0
+    },
+    {
+      "command": "rustc --version",
+      "exit": 0,
+      "rung": 0
+    },
+    {
+      "command": "$LASER build watch.lsrk --lean --release --static-lib libwatch.a --emit-abi abi",
+      "exit": 0,
+      "rung": 1,
+      "approved": 83,
+      "residual": 44
+    },
+    {
+      "command": "rustc --edition=2021 -O names.rs -L . -l static=watch",
+      "exit": 0,
+      "rung": 0
+    },
+    {
+      "command": "./names",
+      "exit": 0,
+      "rung": 2,
+      "vectors": 9,
+      "random": 1000000
+    },
+    {
+      "command": "$LASER test tests.lsrk --json",
+      "exit": 0,
+      "rung": 2,
+      "passed": 10,
+      "arms": [
+        "O3",
+        "ASan/UBSan",
+        "Pilot"
+      ]
+    },
+    {
+      "command": "$LASER build wasm.lsrk --target=wasm32 --lean --release --wasm-export laser_cli_fw_run -o tests.wasm",
+      "exit": 0,
+      "rung": 1,
+      "approved": 141,
+      "residual": 44
+    },
+    {
+      "command": "node wasm.js",
+      "exit": 0,
+      "rung": 2,
+      "passed": 10
+    }
+  ],
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "sha256": "61f5a110b9a7f41be8c9ffe28b327769dc4356a5ff98870decdcbdefd6ebb82e"
+}
