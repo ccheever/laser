@@ -200,3 +200,14 @@ fifo.lsrk	14	3	12	13	refused	1	requires counts.len>=12	3214567e49a7c269f30b96999
 fifo.lsrk	14	3	12	11	SURVIVED	1	requires counts.len>=12	3214567e49a7c269f30b969994aa3e2fde1541a2
 fifo.lsrk	15	1	<	<=	refused	0	for i in 0..<src.len:	3214567e49a7c269f30b969994aa3e2fde1541a2
 fifo.lsrk	17	1	true	false	refused	1	let faded=ply_ramp(edit data: dst, limit: c.fade, rising: true)	3214567e49a7c269f30b969994aa3e2fde1541a2
+enqueue.lsrk	5	3	0	1	SURVIVED	1	let next=ply_admit(q:, bytes: as_u64(src.len), commands: 0)	3214567e49a7c269f30b969994aa3e2fde1541a2
+enqueue.lsrk	6	1	next.status!=0	true	refused	1	if next.status!=0: return next	3214567e49a7c269f30b969994aa3e2fde1541a2
+enqueue.lsrk	6	1	next.status!=0	false	refused	2	if next.status!=0: return next	3214567e49a7c269f30b969994aa3e2fde1541a2
+enqueue.lsrk	6	1	!=	==	refused	1	if next.status!=0: return next	3214567e49a7c269f30b969994aa3e2fde1541a2
+enqueue.lsrk	6	3	0	1	refused	2	if next.status!=0: return next	3214567e49a7c269f30b969994aa3e2fde1541a2
+enqueue.lsrk	8	1	end==0	false	refused	2	if end==0:	3214567e49a7c269f30b969994aa3e2fde1541a2
+enqueue.lsrk	8	1	==	!=	refused	1	if end==0:	3214567e49a7c269f30b969994aa3e2fde1541a2
+enqueue.lsrk	8	1	end==0	true	refused	1	if end==0:	3214567e49a7c269f30b969994aa3e2fde1541a2
+enqueue.lsrk	8	3	0	1	refused	1	if end==0:	3214567e49a7c269f30b969994aa3e2fde1541a2
+enqueue.lsrk	10	3	3	2	refused	2	refused.status=3	3214567e49a7c269f30b969994aa3e2fde1541a2
+enqueue.lsrk	10	3	3	4	refused	1	refused.status=3	3214567e49a7c269f30b969994aa3e2fde1541a2

@@ -567,7 +567,6 @@
     "ga_stream_room",
     "ga_wire",
     "ga_wire_room",
-    "ply_admit",
     "ply_apply",
     "ply_bank",
     "ply_batch",
@@ -576,6 +575,7 @@
     "ply_compact",
     "ply_decode_words",
     "ply_drain",
+    "ply_enqueue",
     "ply_envelope",
     "ply_feed",
     "ply_gain_new",
@@ -584,7 +584,6 @@
     "ply_mix",
     "ply_mix_begin",
     "ply_mix_new",
-    "ply_packet_write",
     "ply_plan",
     "ply_player_new",
     "ply_player_push",
@@ -592,12 +591,12 @@
     "ply_queue",
     "ply_ready",
     "ply_sample_count",
-    "ply_storage"
+    "ply_storage",
+    "ply_transfer"
   ],
   "handoff_queue_enforces_capacity_and_size_bounds_without_blocking": [
-    "ply_admit",
+    "ply_enqueue",
     "ply_envelope",
-    "ply_packet_write",
     "ply_plan",
     "ply_queue"
   ],
@@ -679,7 +678,6 @@
     "ga_stream_room",
     "ga_wire",
     "ga_wire_room",
-    "ply_admit",
     "ply_all",
     "ply_apply",
     "ply_bank",
@@ -690,6 +688,7 @@
     "ply_decode_words",
     "ply_drain",
     "ply_empty",
+    "ply_enqueue",
     "ply_envelope",
     "ply_feed",
     "ply_gain_new",
@@ -698,7 +697,6 @@
     "ply_mix",
     "ply_mix_begin",
     "ply_mix_new",
-    "ply_packet_write",
     "ply_plan",
     "ply_player_new",
     "ply_player_push",
@@ -706,7 +704,8 @@
     "ply_queue",
     "ply_ready",
     "ply_sample_count",
-    "ply_storage"
+    "ply_storage",
+    "ply_transfer"
   ],
   "live_player_resync_at_large_tick_does_not_overflow": [
     "ga_bank_bytes",
@@ -950,7 +949,6 @@
     "ga_wire",
     "ga_wire_room",
     "game_music_mix",
-    "ply_admit",
     "ply_apply",
     "ply_bank",
     "ply_batch",
@@ -959,6 +957,7 @@
     "ply_compact",
     "ply_decode_words",
     "ply_drain",
+    "ply_enqueue",
     "ply_envelope",
     "ply_feed",
     "ply_gain_new",
@@ -969,7 +968,6 @@
     "ply_mix_new",
     "ply_music_new",
     "ply_music_step",
-    "ply_packet_write",
     "ply_plan",
     "ply_player_new",
     "ply_player_push",
@@ -980,6 +978,7 @@
     "ply_set_volume",
     "ply_stopped",
     "ply_storage",
+    "ply_transfer",
     "ply_volume"
   ],
   "realtime_planar_and_interleaved_render_are_zero_alloc_and_bit_identical": [

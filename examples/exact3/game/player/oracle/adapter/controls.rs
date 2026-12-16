@@ -21,6 +21,10 @@ fn abi_helpers() {
     let q=PlyRing{capacity:2,head:1,count:1,..Default::default()};
     assert_eq!(ply_slot_capacity().unwrap(),4096);
     let mut meta=[0;6];
+    assert_eq!(ply_admit(&q,3,0).unwrap().count,2);
+    let mut payload=[0;3];
+    assert_eq!(ply_packet_write(&mut meta,&mut payload,0,0,8,b"abc").unwrap(),3);
+    assert_eq!(&payload,b"abc");
     let post=ply_post(&PlyRing{capacity:2,..Default::default()},&mut meta,99,b"abc").unwrap();
     assert_eq!((post.action,post.bytes,meta[0]),(1,3,99));
     let mut dst=[0;3];

@@ -10,3 +10,4 @@ packets.lsrk	16	and	or	Weakens a queue precondition. All rings built by ply_queu
 packets.lsrk	16	<	<=	Weakens a queue precondition. All rings built by ply_queue and advanced through the public API satisfy the original bound. Invalid states are outside the contract.
 packets.lsrk	39	start==4294967295	false	Removing the early sentinel check still rejects via ply_transfer for every storage loan up to 2 MiB. Only a foreign UINT32_MAX source and an empty destination can distinguish it.
 fifo.lsrk	14	12	11	Weakening the precondition admits a too-short count array. Every legal caller supplies at least twelve words, and ply_tick still accesses word eleven.
+enqueue.lsrk	5	0	1	ply_admit tests commands only against the realtime ceiling of 1024. Both 0 and 1 are below it and the field is never stored.
