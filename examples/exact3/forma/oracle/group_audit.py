@@ -88,6 +88,9 @@ def checker_campaign(folder, path):
 
 # Publish only a completed campaign. A selective rerun must not delete
 # the previous sample while another command is still reading it.
+checked = group / "oracle/mutation-checked.txt"
+guards = set(checked.read_text().split()) if checked.exists() else set()
+assert guards <= modules.keys()
 for name, path in modules.items():
     if name not in subset:
         continue
@@ -110,7 +113,8 @@ for name, path in modules.items():
             (folder / path).write_bytes(module)
             (folder / 'before').write_bytes(before)
             (folder / 'after').write_bytes(after)
-            (folder / 'driver.py').write_text(driver)
+            script = driver.replace(",'--release'", "") if name in guards else driver
+            (folder / 'driver.py').write_text(script)
             cmd = source + 'python3 driver.py ' + str(path)
         else:
             # The join can strip imports from some modules.

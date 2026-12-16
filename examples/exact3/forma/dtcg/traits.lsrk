@@ -1,0 +1,92 @@
+// Read order matters. A bound violation in a later definition still
+// comes before any axis or tuple diagnostic. JSON keys are not values.
+fn forma_dp_bounds(s: Slice[u8],edit err: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var link=s.read_u32_le(FORMA_DT_DEFS+4)
+	while link!=0:
+		let d=s.read_u32_le(link+4)
+		let path=s.read_u32_le(d+8)
+		var i=s.read_u32_le(d+16)
+		let end=s.read_u32_le(i+4)
+		while i<end:
+			let tag=s.read_u32_le(i)
+			let stop=s.read_u32_le(i+4)
+			if tag==6:
+				let n=forma_import_bound(mode: 0,tag: 0,line: 1,name: s.tail(path+4).take(s.read_u32_le(path)),value: s.tail(i+8).take(stop-i-8),edit dst: err)
+				if n!=0: return n
+			if tag==1 or tag==3: i+=8
+			else: i=stop
+		link=s.read_u32_le(link)
+	return 0
+
+fn forma_dp_add(s: Slice[u8],field,pos: u32,edit dst: Slice[u8]) -> u32:
+	if field==0: return pos
+	return forma_add(edit dst:,pos:,s: s.tail(field+4).take(s.read_u32_le(field)))
+
+fn forma_dp_spellings(s: Slice[u8],edit err: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var row=s.read_u32_le(FORMA_DT_WRITTEN+4)
+	while row!=0:
+		if s.read_u32_le(row+12)>1:
+			let axis=s.read_u32_le(row+4)
+			let mode=s.read_u32_le(row+8)
+			let start=forma_diag_open(edit dst: err,pos: 0,line: 1,col: 1,id: b"forma-import-axis")
+			var p=forma_write(edit dst: err,pos: start,v: 0)
+			if mode==0: p=forma_add(edit dst: err,pos: p,s: b"the axis `")
+			else:
+				p=forma_add(edit dst: err,pos: p,s: b"the value `")
+				p=forma_dp_add(s:,field: mode,pos: p,edit dst: err)
+				p=forma_add(edit dst: err,pos: p,s: b"` of `")
+			p=forma_dp_add(s:,field: axis,pos: p,edit dst: err)
+			p=forma_add(edit dst: err,pos: p,s: b"` is written ")
+			var link=s.read_u32_le(row+16)
+			while link!=0:
+				p=forma_dp_add(s:,field: s.read_u32_le(link+4),pos: p,edit dst: err)
+				link=s.read_u32_le(link)
+				if link!=0: p=forma_add(edit dst: err,pos: p,s: b" and ")
+			p=forma_add(edit dst: err,pos: p,s: b": name them apart in the source")
+			return forma_diag_close(edit dst: err,size: start,pos: p)
+		row=s.read_u32_le(row)
+	return 0
+
+fn forma_dp_host_axis(design,name: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=forma_count(s: design,field: 4)
+	for i in 0..<n:
+		let axis=forma_entry(s: design,field: 4,i:)
+		let h=design.read_u32_le(axis)
+		if design.read_u32_le(h)==name.len and design.eq_at(h+4,name): return axis
+	return 0
+
+fn forma_dp_present(design: Slice[u8],axis: u32,value: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let n=forma_count(s: design,field: axis+16)
+	for i in 0..<n:
+		let h=forma_entry(s: design,field: axis+16,i:)
+		if design.read_u32_le(h)==value.len and design.eq_at(h+4,value): return true
+	return false
+
+fn forma_dp_traits(s,design,name: Slice[u8],first,have: u32,edit err: Slice[u8]) -> u32:
+	let host=plan_semantics_words(s: name,words: b"scheme contrast color-scheme",fold: false)!=PLAN_NONE
+	var dark=false
+	var old: u32=0
+	if not host:
+		if have==0: return 0
+		dark=design.read_u32_le(have+12)!=0
+		if not dark and forma_count(s: design,field: have+16)>0:
+			old=forma_entry(s: design,field: have+16,i: 0)
+			if design.read_u32_le(old)==s.read_u32_le(first) and design.eq_at(old+4,s.tail(first+4).take(s.read_u32_le(first))): return 0
+	let start=forma_diag_open(edit dst: err,pos: 0,line: 1,col: 1,id: b"forma-import-axis")
+	var p=forma_write(edit dst: err,pos: start,v: 0)
+	if host: p=forma_add(edit dst: err,pos: p,s: b"a mode `")
+	else: p=forma_add(edit dst: err,pos: p,s: b"the design's axis `")
+	p=forma_add(edit dst: err,pos: p,s: name)
+	if host: p=forma_add(edit dst: err,pos: p,s: b"` is the host's trait, not an app axis: name it otherwise in the source")
+	else if dark: p=forma_add(edit dst: err,pos: p,s: b"` is `under scheme=dark`, which the source's modes are not")
+	else:
+		p=forma_add(edit dst: err,pos: p,s: b"` defaults to `")
+		p=forma_dp_add(s: design,field: old,pos: p,edit dst: err)
+		p=forma_add(edit dst: err,pos: p,s: b"`, the source's to `")
+		p=forma_dp_add(s:,field: first,pos: p,edit dst: err)
+		p=forma_add(edit dst: err,pos: p,s: b"`")
+	return forma_diag_close(edit dst: err,size: start,pos: p)

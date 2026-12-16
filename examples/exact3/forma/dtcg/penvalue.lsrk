@@ -1,0 +1,103 @@
+// Pencil aliases use a dollar prefix. A literal that would be
+// mistaken for an alias retains its original spelling and a refusal.
+// Only the first reason is reported, even if a value also fails.
+fn forma_pen_short(data: Slice[u8],at,pos: u32,edit dst: Slice[u8]) -> u32:
+	if at==0: return pos
+	let text=data.tail(at+4).take(data.read_u32_le(at))
+	return forma_add(edit dst:,pos:,s: text.take(forma_pen_prefix(s: text,count: 20)))
+
+fn forma_pen_mismatch(data: Slice[u8],target: Slice[u8],row,ty: u32,tab: Slice[u32],edit err: Slice[u8]) -> u32:
+	var p=forma_add(edit dst: err,pos: 0,s: b"an alias to `")
+	p=forma_add(edit dst: err,pos: p,s: target.take(forma_pen_prefix(s: target,count: 80)))
+	if row==FORMA_SHORT: return forma_add(edit dst: err,pos: p,s: b"`, which `variables` does not declare")
+	let other=tab[row+2]
+	if forma_dt_cmp(s: data,a: ty,b: other)==1: return 0
+	p=forma_add(edit dst: err,pos: p,s: b"`, a ")
+	p=forma_pen_short(data:,at: other,pos: p,edit dst: err)
+	p=forma_add(edit dst: err,pos: p,s: b", from a ")
+	return forma_pen_short(data:,at: ty,pos: p,edit dst: err)
+
+fn forma_pen_bad_alias(target: Slice[u8],edit err: Slice[u8]) -> u32:
+	if forma_pen_prefix(s: target,count: 128)!=target.len: return forma_add(edit dst: err,pos: 0,s: b"an alias to a name of more than 128 characters")
+	if forma_find(s: target,start: 0,byte: 123)==target.len and forma_find(s: target,start: 0,byte: 125)==target.len: return 0
+	var p=forma_add(edit dst: err,pos: 0,s: b"an alias to `")
+	p=forma_add(edit dst: err,pos: p,s: target.take(forma_pen_prefix(s: target,count: 80)))
+	return forma_add(edit dst: err,pos: p,s: b"`, a name with a brace, which no token can follow")
+
+fn forma_pen_literal(s: Slice[u8],at: u32,number: bool,edit err: Slice[u8]) -> u32:
+	let tag=s.read_u32_le(at)
+	if tag==1 or tag==3: return forma_add(edit dst: err,pos: 0,s: b"a value of no Pencil shape (a colour, number, string or boolean)")
+	if tag==6:
+		let raw=s.tail(at+8).take(s.read_u32_le(at+4)-at-8)
+		if raw.len>1024: return forma_add(edit dst: err,pos: 0,s: b"a value of more than 1024 bytes")
+		let a=forma_skip(s: raw,start: 0,stop: raw.len)
+		let b=forma_trim(s: raw,start: a,end: raw.len)
+		if a<b and raw[a]==123 and raw[b-1]==125: return 0
+	if number and not forma_dt_numeric(s:,at:): return forma_add(edit dst: err,pos: 0,s: b"a number variable whose value is no number")
+	return 0
+
+fn forma_pen_json_text(tag,pos: u32,text: Slice[u8],edit dst: Slice[u8]) -> u32:
+	let a=forma_write(edit dst:,pos:,v: tag)
+	if a==FORMA_SHORT or dst.len-a<4 or text.len>dst.len-a-4: return FORMA_SHORT
+	let b=forma_write(edit dst:,pos: a,v: a+4+text.len)
+	return forma_add(edit dst:,pos: b,s: text)
+
+// The dimension conversion writes the same sorted object as
+// the input tape, with a floating-point numeric member.
+fn forma_pen_dimension(s: Slice[u8],at,pos: u32,edit dst: Slice[u8]) -> u32:
+	if pos>dst.len or dst.len-pos<59: return FORMA_SHORT
+	let bits=f64_to_bits(forma_dt_qty(s:,at:))
+	let start=forma_write(edit dst:,pos:,v: 3)
+	let a=forma_write(edit dst:,pos: start,v: pos+59)
+	let b=forma_pen_json_text(tag: 5,pos: a,text: b"unit",edit dst:)
+	let c=forma_pen_json_text(tag: 6,pos: b,text: b"px",edit dst:)
+	let d=forma_pen_json_text(tag: 5,pos: c,text: b"value",edit dst:)
+	let e=forma_write(edit dst:,pos: d,v: 11)
+	let f=forma_write(edit dst:,pos: e,v: pos+59)
+	let g=forma_write(edit dst:,pos: f,v: as_u32(bits))
+	return forma_write(edit dst:,pos: g,v: as_u32(bits>>32))
+
+fn forma_pen_null(pos: u32,edit dst: Slice[u8]) -> u32:
+	let a=forma_write(edit dst:,pos:,v: 7)
+	if a==FORMA_SHORT: return a
+	return forma_write(edit dst:,pos: a,v: a+4)
+
+fn forma_pen_data(s: Slice[u8],at,kind,ty: u32,tab,order: Slice[u32],edit tmp: Slice[u8],edit dst: Slice[u8]) -> u64:
+	let p=dst.read_u32_le(FORMA_DT_FREE)
+	var end: u32=0
+	var size: u32=0
+	if s.read_u32_le(at)==6 and s.read_u32_le(at+4)>at+8 and s[at+8]==36:
+		let target=s.tail(at+9).take(s.read_u32_le(at+4)-at-9)
+		size=forma_pen_bad_alias(target:,edit err: tmp)
+		if size!=0: end=forma_pen_null(pos: p,edit dst:)
+		else:
+			let row=forma_pen_find(data: dst,tab:,order:,name: target)
+			size=forma_pen_mismatch(data: dst,target:,row:,ty:,tab:,edit err: tmp)
+			if dst.len-p<10+target.len: return FORMA_DT_SHORT
+			let a=forma_write(edit dst:,pos: p,v: 6)
+			let b=forma_write(edit dst:,pos: a,v: p+10+target.len)
+			let c=forma_add(edit dst:,pos: b,s: b"{")
+			let d=forma_add(edit dst:,pos: c,s: target)
+			end=forma_add(edit dst:,pos: d,s: b"}")
+	else:
+		size=forma_pen_literal(s:,at:,number: kind==1 or kind==2,edit err: tmp)
+		if size!=0: end=forma_pen_null(pos: p,edit dst:)
+		else if kind==1 and forma_dt_numeric(s:,at:): end=forma_pen_dimension(s:,at:,pos: p,edit dst:)
+		else:
+			end=forma_dt_dump(s:,at:,pos: p,edit dst:)
+			if s.read_u32_le(at)==6:
+				let raw=s.tail(at+8).take(s.read_u32_le(at+4)-at-8)
+				let a=forma_skip(s: raw,start: 0,stop: raw.len)
+				let b=forma_trim(s: raw,start: a,end: raw.len)
+				if a<b and raw[a]==123 and raw[b-1]==125: size=forma_add(edit dst: tmp,pos: 0,s: b"a literal in braces, which the importer would read as an alias")
+	if end==FORMA_SHORT or size==FORMA_SHORT or not forma_dt_keep(edit dst:,end:): return FORMA_DT_SHORT
+	if kind==9:
+		size=forma_add(edit dst: tmp,pos: 0,s: b"a Pencil `type` the importer does not name (`")
+		size=forma_pen_short(data: dst,at: ty,pos: size,edit dst: tmp)
+		size=forma_add(edit dst: tmp,pos: size,s: b"`)")
+		if size==FORMA_SHORT: return FORMA_DT_SHORT
+	var refused: u32=0
+	if size!=0:
+		refused=forma_dt_text(edit dst:,s: tmp.take(size),axis: false)
+		if refused==0: return FORMA_DT_SHORT
+	return (as_u64(refused)<<32)+as_u64(p)

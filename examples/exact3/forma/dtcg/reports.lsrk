@@ -1,0 +1,108 @@
+// One optional landing refusal per candidate, in candidate order.
+// Index the messages so the reporting pass still visits source order.
+fn forma_dp_replies(tab: Slice[u32],why: Slice[u8],edit at: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if at.len<tab[7]: return false
+	var p: u32=0
+	for i in 0..<tab[7]:
+		at[i]=0
+		if not forma_dp_made(tab:,path: i): continue
+		if why.len-p<4: return false
+		let size=why.read_u32_le(p)
+		p+=4
+		if size==0: continue
+		if size-1>why.len-p: return false
+		at[i]=p
+		p+=size-1
+	return p==why.len
+
+fn forma_dp_explain(s,pool,why: Slice[u8],tab: Slice[u32],d,row,answer: u32,edit tmp: Slice[u8]) -> u32:
+	let first=tab[row+3]
+	if first!=0:
+		var p=forma_add(edit dst: tmp,pos: 0,s: b"its name is `")
+		p=forma_dp_add(s:,field: tab[first],pos: p,edit dst: tmp)
+		p=forma_add(edit dst: tmp,pos: p,s: b"`'s (")
+		p=forma_dp_add(s:,field: tab[first+2],pos: p,edit dst: tmp)
+		return forma_add(edit dst: tmp,pos: p,s: b")")
+	if tab[d+3]==0: return forma_add(edit dst: tmp,pos: 0,s: b"declared again by a later layer, which wins")
+	let refused=s.read_u32_le(tab[d]+20)
+	if refused!=0: return forma_dp_add(s:,field: refused,pos: 0,edit dst: tmp)
+	if answer!=0:
+		var p: u32=0
+		let kind=tab[row+4]-1
+		if kind!=0:
+			var word: FixedArray[u8,32]=fixed_new()
+			let n=forma_kind_name(kind:,edit dst: word.as_mut_slice())
+			p=forma_add(edit dst: tmp,pos: 0,s: b"not a ")
+			p=forma_add(edit dst: tmp,pos: p,s: word.as_slice().take(n))
+			p=forma_add(edit dst: tmp,pos: p,s: b" Forma folds: ")
+		let size=why.read_u32_le(answer-4)-1
+		if p!=0 or size!=0: return forma_add(edit dst: tmp,pos: p,s: why.tail(answer).take(size))
+	let fate=tab[row+5]
+	if fate!=0 and pool.read_u32_le(fate)!=0: return forma_dp_add(s: pool,field: fate,pos: 0,edit dst: tmp)
+	return forma_add(edit dst: tmp,pos: 0,s: b"a colour in some modes, another kind in others")
+
+fn forma_dp_field(s: Slice[u8],at,pos: u32,edit dst: Slice[u8]) -> u32:
+	if at==0: return forma_write(edit dst:,pos:,v: 0)
+	return forma_add(edit dst:,pos:,s: s.tail(at).take(4+s.read_u32_le(at)))
+
+fn forma_dp_reason(s,pool,why: Slice[u8],tab,at: Slice[u32],d,pos: u32,edit tmp: Slice[u8],edit dst: Slice[u8]) -> u32:
+	var token: u32=0
+	var n: u32=0
+	if tab[d+1]!=0: n=forma_dp_add(s:,field: tab[d+1],pos: 0,edit dst: tmp)
+	else:
+		let path=tab[d+2]
+		let row=tab[6]+path*FORMA_DP_PATH
+		var k: u32=0
+		if tab[row+3]==0 and tab[d+3]!=0:
+			token=tab[row+2]
+			if s.read_u32_le(tab[d]+20)==0:
+				let ty=s.read_u32_le(tab[d]+12)
+				if ty!=0: k=forma_dt_kind(s: s.tail(ty+4).take(s.read_u32_le(ty)))
+				else if tab[row+7]!=0: k=tab[row+7]-1
+				else: k=14
+		if k>=9:
+			token=0
+			n=forma_dt_description(k:,edit dst: tmp)
+		else: n=forma_dp_explain(s:,pool:,why:,tab:,d:,row:,answer: at[path],edit tmp:)
+	if n==FORMA_SHORT: return n
+	let next=forma_string(edit dst:,pos:,s: tmp.take(n))
+	return forma_dp_field(s:,at: token,pos: next,edit dst:)
+
+fn forma_dp_unmapped(s,pool,why: Slice[u8],tab,at: Slice[u32],d,pos: u32,edit stack: Slice[u32],edit tmp: Slice[u8],edit dst: Slice[u8]) -> u32:
+	let item=tab[d]
+	let a=forma_dp_field(s:,at: s.read_u32_le(item+4),pos:,edit dst:)
+	let b=forma_dp_field(s:,at: s.read_u32_le(item+8),pos: a,edit dst:)
+	let value=s.read_u32_le(item+16)
+	var n: u32=0
+	if s.read_u32_le(value)==6: n=forma_add(edit dst: tmp,pos: 0,s: s.tail(value+8).take(s.read_u32_le(value+4)-value-8))
+	else: n=forma_dt_render(s:,at: value,pos: 0,edit stack:,edit dst: tmp)
+	if n==FORMA_SHORT: return n
+	let c=forma_string(edit dst:,pos: b,s: tmp.take(n))
+	return forma_dp_reason(s:,pool:,why:,tab:,at:,d:,pos: c,edit tmp:,edit dst:)
+
+// Header counts input, mapped and reported declarations. Each report
+// carries five text fields. Accepted candidate indices fill the tail.
+@export_abi
+pub fn forma_dtcg_report(s,pool,why: Slice[u8],tab: Slice[u32],edit at: Slice[u32],edit stack: Slice[u32],edit tmp: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if dst.len<12 or not forma_dp_replies(tab:,why:,edit at:): return FORMA_SHORT
+	var p: u32=12
+	var mapped: u32=0
+	for i in 0..<tab[4]:
+		let d=tab[5]+FORMA_DP_DEF*i
+		let path=tab[d+2]
+		if tab[d+1]==0 and tab[d+3]!=0 and forma_dp_made(tab:,path:) and at[path]==0:
+			mapped+=1
+			continue
+		p=forma_dp_unmapped(s:,pool:,why:,tab:,at:,d:,pos: p,edit stack:,edit tmp:,edit dst:)
+		if p==FORMA_SHORT: return p
+	let a=forma_write(edit dst:,pos: 0,v: tab[4])
+	let b=forma_write(edit dst:,pos: a,v: mapped)
+	let c=forma_write(edit dst:,pos: b,v: tab[4]-mapped)
+	var j: u32=0
+	for path in 0..<tab[7]:
+		if not forma_dp_made(tab:,path:): continue
+		if at[path]==0: p=forma_write(edit dst:,pos: p,v: j)
+		j+=1
+	return p

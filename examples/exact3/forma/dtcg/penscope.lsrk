@@ -1,0 +1,90 @@
+// Assemble a file label with the entry's theme conditions. Keep
+// the first undeclared condition but continue checking and charging
+// later ones. The condition keys come from a sorted JSON value.
+fn forma_pen_undeclared(axis,mode: Slice[u8],edit err: Slice[u8]) -> u32:
+	var p=forma_add(edit dst: err,pos: 0,s: b"its theme names `")
+	p=forma_add(edit dst: err,pos: p,s: axis)
+	p=forma_add(edit dst: err,pos: p,s: b"=")
+	p=forma_add(edit dst: err,pos: p,s: mode)
+	return forma_add(edit dst: err,pos: p,s: b"`, which `themes` does not declare, so it never holds")
+
+fn forma_pen_conditions(s,label: Slice[u8],theme,themes,scheme: u32,edit state: Slice[u64],edit parts: Slice[u32],edit tmp: Slice[u8],edit err: Slice[u8],edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var count: u32=0
+	var used: u32=0
+	var i: u32=0
+	var stop: u32=0
+	var p=forma_add(edit dst: tmp,pos: 0,s: label)
+	if theme!=0:
+		i=theme+8
+		stop=s.read_u32_le(theme+4)
+	while i<stop:
+		let v=s.read_u32_le(i+4)
+		let end=s.read_u32_le(v+4)
+		let axis=s.tail(i+8).take(v-i-8)
+		var size: u32=0
+		if s.read_u32_le(v)==6: size=end-v-8
+		let mode=s.tail(v+8).take(size)
+		if forma_spend(edit state:,amount: as_u64(axis.len)+as_u64(size))!=0: return forma_dt_over(budget: state,edit err:)
+		if i==theme+8: p=forma_add(edit dst: tmp,pos: p,s: b" (")
+		else: p=forma_add(edit dst: tmp,pos: p,s: b", ")
+		p=forma_add(edit dst: tmp,pos: p,s: axis)
+		p=forma_add(edit dst: tmp,pos: p,s: b"=")
+		p=forma_add(edit dst: tmp,pos: p,s: mode)
+		i=end
+		if not forma_pen_declared(s:,themes:,axis:,value: mode):
+			if used==0:
+				used=forma_pen_undeclared(axis:,mode:,edit err:)
+				if used==FORMA_SHORT: return FORMA_DT_SHORT
+			continue
+		if count>=parts.len/2: return FORMA_DT_SHORT
+		if forma_pen_eq(s:,p: scheme,key: axis):
+			parts[2*count]=1
+			parts[2*count+1]=forma_dtcg_class(s: mode,mode: true)
+		else:
+			let scope=forma_dt_axis(edit dst:,axis:,value: mode)
+			if scope==0: return FORMA_DT_SHORT
+			parts[2*count]=2
+			parts[2*count+1]=scope
+		count+=1
+	if p==FORMA_SHORT: return FORMA_DT_SHORT
+	if p>label.len: p=forma_add(edit dst: tmp,pos: p,s: b")")
+	if p==FORMA_SHORT: return FORMA_DT_SHORT
+	if forma_spend(edit state:,amount: as_u64(p))!=0: return forma_dt_over(budget: state,edit err:)
+	let block=forma_dt_text(edit dst:,s: tmp.take(p),axis: false)
+	if block==0: return FORMA_DT_SHORT
+	var reason: u32=0
+	var list: u32=0
+	if used!=0:
+		reason=forma_dt_text(edit dst:,s: err.take(used),axis: false)
+		if reason==0: return FORMA_DT_SHORT
+	else:
+		let scope=forma_dp_limit(edit dst:,parts: parts.take(2*count))
+		if scope==0: return FORMA_DT_SHORT
+		list=forma_dt_one(edit dst:,scope:)
+		if list==0: return FORMA_DT_SHORT
+	if parts.len<2: return FORMA_DT_SHORT
+	parts[0]=reason
+	parts[1]=list
+	return as_u64(block)
+
+fn forma_pen_push(block,path,ty,value,refused,list,reason: u32,edit dst: Slice[u8]) -> bool:
+	let h=forma_dt_alloc(edit dst:,size: 24)
+	if h==0: return false
+	let row=FormaDef(file: block,path:,ty:,value:,refused:)
+	let end=forma_dt_store(edit dst:,pos: h,end: h+24,row:)
+	return end!=FORMA_SHORT and forma_dt_layer(edit dst:,begin: h,end:,scopes: list,reason:)
+
+fn forma_pen_skip(block,name,why: u32,edit dst: Slice[u8]) -> bool:
+	var reason: u32=0
+	if why==1: reason=forma_dt_text(edit dst:,s: b"declared again later in `variables`, which stands",axis: false)
+	else if why==2: reason=forma_dt_text(edit dst:,s: b"a name of more than 128 characters",axis: false)
+	else if why==3: reason=forma_dt_text(edit dst:,s: b"it has no `value`",axis: false)
+	else if why==4: reason=forma_dt_text(edit dst:,s: b"its `value` is an empty list",axis: false)
+	else if why==5: reason=forma_dt_text(edit dst:,s: b"an entry is no `{value, theme?}`",axis: false)
+	else: reason=forma_dt_text(edit dst:,s: b"an entry's `theme` is no object of axes and values",axis: false)
+	if reason==0: return false
+	let value=dst.read_u32_le(FORMA_DT_FREE)
+	let p=forma_pen_null(pos: value,edit dst:)
+	if not forma_dt_keep(edit dst:,end: p): return false
+	return forma_pen_push(block:,path: name,ty: 0,value:,refused: 0,list: 0,reason:,edit dst:)

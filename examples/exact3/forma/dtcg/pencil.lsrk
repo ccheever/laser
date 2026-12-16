@@ -1,0 +1,116 @@
+// Keep source order and duplicate declarations at the three
+// ordered maps. Everything under a declaration, including nested
+// theme conditions, is an ordinary sorted JSON value.
+fn forma_pen_map(s: Slice[u8],at: u32) -> bool:
+	var key: FixedArray[u8,16]=fixed_new()
+	var next: FixedArray[u32,1]=fixed_new()
+	let used=base_unquote(s:,start: at,edit next: next.as_mut_slice(),edit dst: key.as_mut_slice())
+	if used<=0: return false
+	return plan_semantics_words(s: key.as_slice().take(as_u32(used)),words: b"themes variables imports",fold: false)!=PLAN_NONE
+
+fn forma_pen_reverse(edit tape: Slice[u32],head,close,stop: u32) -> bool:
+	facets no_gc, fuel
+	var cur=tape[head]
+	var next=close
+	while cur!=stop:
+		let old=tape[cur]
+		tape[cur]=next
+		next=cur
+		cur=old
+	tape[head]=next
+	return true
+
+fn forma_pen_wrong(s: Slice[u8],state: Slice[u32],event: u32,document: bool,edit tmp: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let h=forma_write(edit dst:,pos: 0,v: 1)
+	var p=forma_add(edit dst:,pos: h,s: b"invalid type: ")
+	if event==1: p=forma_add(edit dst:,pos: p,s: b"sequence")
+	else if event==7: p=forma_add(edit dst:,pos: p,s: b"null")
+	else if event==6:
+		var next: FixedArray[u32,1]=fixed_new()
+		let n=base_unquote(s:,start: state[3],edit next: next.as_mut_slice(),edit dst: tmp)
+		if n<0: return FORMA_SHORT
+		p=forma_add(edit dst:,pos: p,s: b"string \"")
+		p=forma_add(edit dst:,pos: p,s: tmp.take(as_u32(n)))
+		p=forma_add(edit dst:,pos: p,s: b"\"")
+	else:
+		if event==8 or event==12: p=forma_add(edit dst:,pos: p,s: b"boolean `")
+		else if event==11: p=forma_add(edit dst:,pos: p,s: b"floating point `")
+		else: p=forma_add(edit dst:,pos: p,s: b"integer `")
+		if event==11:
+			let bits=as_u64(state[5])+(as_u64(state[6])<<32)
+			let n=base_display(bits:,single: false,json: true,edit dst: tmp)
+			if n<0: return FORMA_SHORT
+			p=forma_add(edit dst:,pos: p,s: tmp.take(as_u32(n)))
+		else: p=forma_add(edit dst:,pos: p,s: s.tail(state[3]).take(state[4]-state[3]))
+		p=forma_add(edit dst:,pos: p,s: b"`")
+	if document: p=forma_add(edit dst:,pos: p,s: b", expected a `.pen` document, a JSON object")
+	else: p=forma_add(edit dst:,pos: p,s: b", expected an object")
+	var line: u32=1
+	var col: u32=0
+	var end=state[0]
+	if event==1: end=state[3]
+	for i in 0..<end:
+		if s[i]==10:
+			line+=1
+			col=0
+		else: col+=1
+	p=forma_add(edit dst:,pos: p,s: b" at line ")
+	p=forma_check_count(edit dst:,pos: p,n: as_u64(line))
+	p=forma_add(edit dst:,pos: p,s: b" column ")
+	return forma_check_count(edit dst:,pos: p,n: as_u64(col))
+
+fn forma_pen_tape(s: Slice[u8],edit tape: Slice[u32],edit tmp: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if tape.len<s.len: return FORMA_SHORT
+	var state: FixedArray[u32,135]=fixed_new()
+	var doc=true
+	var ordered=false
+	var pending=false
+	while true:
+		let event=base_pull(s:,edit state: state.as_mut_slice())
+		if event==0: break
+		if event>=16: return forma_json_error(s:,prefixed: false,edit dst:)
+		if doc or pending:
+			if event!=3: return forma_pen_wrong(s:,state: state.as_slice(),event:,document: doc,edit tmp:,edit dst:)
+			ordered=pending
+			pending=false
+			doc=false
+		if event==3: tape[state[3]]=s.len
+		if event==5:
+			let head=state[7+state[1]]
+			let key=state[3]
+			tape[key]=tape[head]
+			tape[head]=key
+			if state[1]==1: pending=forma_pen_map(s:,at: key)
+		if event==4:
+			let head=state[8+state[1]]
+			let close=state[3]
+			if state[1]==0 or (state[1]==1 and ordered):
+				let linked=forma_pen_reverse(edit tape:,head:,close:,stop: s.len)
+				ordered=false
+			else:
+				let sorted=base_key_sort(s:,edit tape:,head:,close:)
+	return forma_json_tape(s:,tape:,edit dst:)
+
+fn forma_pen_doc(s: Slice[u8],key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p: u32=12
+	var found: u32=0
+	let end=s.read_u32_le(8)
+	while p<end:
+		let at=s.read_u32_le(p+4)
+		if forma_pen_eq(s:,p:,key:): found=at
+		p=s.read_u32_le(at+4)
+	return found
+
+fn forma_pen_prefix(s: Slice[u8],count: u32) -> u32:
+	facets no_gc, fuel
+	var j: u32=0
+	var left=count
+	while j<s.len:
+		if (s[j]&192)!=128:
+			if left==0: break
+			left-=1
+		j+=1
+	return j

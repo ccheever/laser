@@ -1,0 +1,75 @@
+// A variable can read one label from several properties. Within
+// each (variable, label) bucket, sum the counts and retain the
+// pixel flag only if all of them were read as pixels. The second
+// merge changes the first key to the root of a number alias set.
+fn forma_pen_cmp(s: Slice[u8],rows: Slice[u32],a,b: u32) -> u32:
+	let key=forma_dt_cmp(s:,a: rows[a],b: rows[b])
+	if key!=1: return key
+	return forma_dt_cmp(s:,a: rows[a+1],b: rows[b+1])
+
+fn forma_pen_swap(edit rows: Slice[u32],a,b: u32) -> bool:
+	for i in 0..<4:
+		let v=rows[a+i]
+		rows[a+i]=rows[b+i]
+		rows[b+i]=v
+	return true
+
+fn forma_pen_sink(s: Slice[u8],edit rows: Slice[u32],root,end: u32) -> bool:
+	facets no_gc, fuel
+	var p=root
+	while p<end/2:
+		var child=p*2+1
+		if child+1<end and forma_pen_cmp(s:,rows:,a: 4*child,b: 4*child+4)==0: child+=1
+		if forma_pen_cmp(s:,rows:,a: 4*p,b: 4*child)!=0: break
+		let moved=forma_pen_swap(edit rows:,a: 4*p,b: 4*child)
+		p=child
+	return true
+
+fn forma_pen_group(s: Slice[u8],edit rows: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var n=rows.len/4
+	var root=n/2
+	while root!=0:
+		root-=1
+		let ok=forma_pen_sink(s:,edit rows:,root:,end: n)
+	while n>1:
+		n-=1
+		let swapped=forma_pen_swap(edit rows:,a: 0,b: 4*n)
+		let moved=forma_pen_sink(s:,edit rows:,root: 0,end: n)
+	var p: u32=0
+	var i: u32=0
+	while i<rows.len:
+		if p!=0 and forma_pen_cmp(s:,rows:,a: p-4,b: i)==1:
+			rows[p-2]=rows[p-2]&rows[i+2]
+			rows[p-1]+=rows[i+3]
+		else:
+			for j in 0..<4: rows[p+j]=rows[i+j]
+			p+=4
+		i+=4
+	return p
+
+fn forma_pen_uses(s: Slice[u8],rows: Slice[u32],name: u32) -> u32:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=rows.len/4
+	while lo<hi:
+		let m=lo+(hi-lo)/2
+		if forma_dt_cmp(s:,a: rows[m*4],b: name)==0: lo=m+1
+		else: hi=m
+	return lo*4
+
+fn forma_pen_list(s: Slice[u8],rows: Slice[u32],pixel: u32,pos: u32,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p=pos
+	for i in 0..<rows.len/4:
+		let at=4*i
+		if rows[at+2]!=pixel: continue
+		if p!=pos: p=forma_add(edit dst:,pos: p,s: b", ")
+		p=forma_dp_add(s:,field: rows[at+1],pos: p,edit dst:)
+		if rows[at+3]!=1:
+			p=forma_add(edit dst:,pos: p,s: b" (")
+			if p>=dst.len: return FORMA_SHORT
+			let size=base_digits(bits: as_u64(rows[at+3]),is_signed: false,edit dst: dst.tail_mut(p))
+			if size<0: return FORMA_SHORT
+			p=forma_add(edit dst:,pos: p+as_u32(size),s: b")")
+	return p

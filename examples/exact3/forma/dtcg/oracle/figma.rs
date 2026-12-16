@@ -1,4 +1,5 @@
 fn readings(files:&[(&str,&str)]){
+    mode_input(files,"tokens",&[]);
     let docs:Vec<_>=files.iter().map(|(k,s)|(k.to_string(),s.to_string())).collect();
     let input=file_list(files);
     let run=|limit|crate::budget::measured(limit,||crate::import::dtcg::sample_read(&docs));

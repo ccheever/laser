@@ -1,4 +1,7 @@
 fn forma_dtcg_probe(op: u32,s,x: Slice[u8],edit dst: Slice[u8]) -> u32:
+	if op==21: return forma_pen_test_read(s:,x:,edit dst:)
+	if op==20: return forma_dp_test_plan(s:,x:,edit dst:)
+	if op==19: return forma_dp_test_modes(s:,x:,edit dst:)
 	if op==18: return forma_dt_test_resolve(s:,x:,edit dst:)
 	if op==17: return forma_dt_test_kinds(s:,x:,edit dst:)
 	if op==16: return forma_dt_test_read(s:,x:,edit dst:)

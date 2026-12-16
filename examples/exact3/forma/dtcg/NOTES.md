@@ -1,10 +1,10 @@
 # Design tokens
 
-Run `./dtcg/check.sh` from Forma to compare the current reader with
+Run `./dtcg/check.sh` from Forma to compare the readers and planner with
 the source crate. The stock example exposes private functions in a
 scratch copy. It records the input, exact result or error, and work
 spent. The check regenerates those vectors before running K on all
-three test arms and in Wasm. The public importer still runs in Rust.
+three test arms and in Wasm. The public importer uses the same K functions in the integrated tests.
 
 ## Reader storage
 
@@ -96,8 +96,7 @@ appearance order, including the default mode.
   it out of the unused report. A failed unused set rolls back just
   its provisional definitions and contributes one refusal.
 
-The K answer owns its values. The Rust adapter reconstructs the
-types borrowed by the current planner. Only the original tests and
+The K answer owns its values. The planner borrows the packet directly through a complete import. Only the original tests and
 oracle examples inspect the reference implementation.
 
 ## Typed values and tuple resolution
@@ -135,3 +134,113 @@ when leaving the tuple.
   loan returns `0xffffffff`. Neither result commits the new offsets
   or the budget. An overspend still retains already completed inner
   successes. Only top-level failures can be reused by another walk.
+
+## Planning a source against a design
+
+The two readers produce the same packet. Keep the packet and the
+design's checked input alive through report construction. Do not mix
+the design, checker or session from another revision. Text fields in
+a packet use byte lengths and UTF-8. All handles stay relative to the
+packet named in the call. An all-ones u32 means the caller needs a
+larger loan. Retry with unchanged input and work state.
+
+1. `forma_dtcg_prepare` accepts the packet, the checker design input,
+   the proposed prefix and the four work words. It checks source
+   value bounds and spelling before allocating paths. It indexes
+   normalized names in declaration order and stores one winning
+   definition per tuple and path. A nonzero result other than the
+   short-buffer marker is the size of one diagnostic.
+2. `forma_dtcg_winners` projects the tuple's pairs of declaration
+   and name handles. A zero name still permits an alias to use a
+   collided declaration. Give each tuple its own zeroed type and
+   colour rows. The memo bytes can share one growing loan.
+3. `forma_dtcg_observations` starts a separate text packet.
+   `forma_dtcg_cursor` selects each path in lexical order and then
+   its tuples. The high word selects the zero-based tuple and the
+   low word names the path in the original packet. Zero ends the
+   walk. Pass that path's bytes to `forma_dtcg_evaluate`. The
+   first result word is the source kind, or 16 for an untyped path
+   or 17 for an absent declaration. A mapped kind has a second
+   word. Two asks for a literal and consumes no work yet. Supply
+   replies using the [literal format](#typed-values-and-tuple-resolution).
+   Pass every complete result to `forma_dtcg_observe`. If its loan
+   is short, repeat that operation with the same evaluation.
+4. `forma_dtcg_cycles` collects the union of successful references
+   across tuples. It accounts for repeated graph visits, preserves
+   ordinary aliases and replaces unavailable and cyclic references
+   with resolved values. `forma_dtcg_choices` emits the candidates in
+   path order. It considers less specific conditions first. When a
+   combination would otherwise be ambiguous it emits a condition
+   even if the desired value matches the default.
+5. Lend the checker and landing operation the candidates and axes.
+   Pass one optional refusal per candidate to `forma_dtcg_report`.
+   Each absent refusal is a zero u32. A present one has a u32
+   equal to one plus the byte length, followed by the message.
+   The first three result words count source, mapped and reported
+   declarations. Reports have five counted strings in source order
+   for block, path, value, reason and suggested token. The final
+   words are accepted candidate indices. Use these for the existing
+   reconciliation, accounting and proposal-bound operations.
+
+The planner table starts with sixteen words. The first five count
+axes, combinations per side, the scheme flag, all tuples and
+declarations. Words 5 through 9 give the declaration table offset,
+the path table offset, the number of paths, the start of the winner
+matrix and its end. Words 10 through 12 track the observation cursor
+and end of its table. Remaining header words are reserved. The
+[adapter](oracle/adapter/plan.rs) borrows this memory and transports
+requests. The stock harness compares intermediate candidates before
+landing as well as final reports, work charges and literal requests.
+
+## Pencil variables and themes
+
+`forma_pen_read` takes the file name, JSON bytes, prefix and current
+work state. It returns the number of bytes of a flat Read packet.
+Read the first u32 before interpreting the packet. A one is followed
+by a diagnostic and no usable definitions. Success returns zero in
+that field. The separate note buffer begins with the end offset, then
+a sequence of counted messages. Attach those messages to a successful
+plan. A short loan leaves work unchanged.
+
+The reader retains order and duplicates in `themes`, `variables` and
+`imports`. Other maps follow the ordinary JSON value rules. The
+last declaration of a variable stands. Earlier entries each produce
+a report. Scopes combine every condition on an entry. The scheme
+axis is the first dark and light or dark and default pair.
+
+For numeric variables the reader follows the frame properties that
+actually bind variables. Descendant keys identify nodes. Their
+overrides can contribute uses. A shadow offset is a pixel reading
+and a gradient position is a number. The reader groups aliases by
+their roots, merges per-property counts and promotes a group to
+lengths only when every reading uses pixels. The reported property
+lists preserve lexical order. A string read exclusively by the
+font family property is a family.
+
+`forma_dtcg_flat` initializes storage for another flat input.
+`forma_dtcg_register` adds an axis value and returns a scope handle.
+`forma_dtcg_insert` links a contiguous batch of definitions beginning
+at the packet's free offset. The end is exclusive. Supply either a
+counted reason placed at that end or a list of scope pairs. The
+empty list selects the base. A scheme pair holds one and its dark
+bit. An axis pair holds two and the registered handle.
+
+## Integrated checks
+
+The harness removes the stock readers and planner in the integrated
+copy. The adapter lends K byte and word buffers, routes requests to
+the exchange providers and projects final replies back into Import.
+The public test binaries run unchanged. The harness also repeats all
+cases from `import.rs` and `import_pen.rs`, compares their call arguments
+and results byte for byte and checks that every case made a call.
+
+The [binding test](oracle/guards.py) runs the shared CLI transfer
+example against stock and K. It measures the same DTCG transaction
+again so a change to work alone is observable. It skips one generated
+binding at a time and also changes a candidate value and mapped count.
+It restores the generated binding file afterwards.
+
+Use `./dtcg/check.sh audit MODULE` to sample a changed implementation
+file. Use its stem for MODULE. The independent sampler keeps native
+arithmetic checks on for [these modules](oracle/mutation-checked.txt).
+The targeted mutations all run on the three test arms.

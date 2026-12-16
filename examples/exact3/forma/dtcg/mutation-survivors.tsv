@@ -14,4 +14,9 @@ dtcg/value.lsrk	34	<	<=	All successful encodings here have positive length. A qu
 dtcg/memo.lsrk	55	<	<=	The calling walk returns immediately on FORMA_DT_SHORT. The unwind only sees a completed literal length or a tagged diagnostic.
 dtcg/memo.lsrk	64	slots[j]!=0	true	A zero slot marks a failed inner walk. Such rows had no cache offset on entry or the walk would have stopped before pushing that row. Active rows are distinct. Writing zero again makes the same table.
 dtcg/family.lsrk	21	c==FORMA_SHORT	false	The bare-name test also rejects an invalid scalar in the punctuation and alphanumeric test immediately below. The error sentinel 0xffffffff is neither blank, hyphen, underscore nor a Unicode alphanumeric code point.
-dtcg/winners.lsrk	15	<	<=	The byte comparison is reached only after the equal prefix has been consumed and both strings still have bytes. The next bytes differ. The other mutation on this line extends the length guard and was refused.
+dtcg/paths.lsrk	26	>	>=	A final heap of size one swaps the remaining item with itself and sinks into an empty range. No other row changes.
+dtcg/paths.lsrk	49	false	true	forma_dp_span writes three offsets into preallocated storage and always returns true. Its caller cannot take this branch.
+dtcg/paths.lsrk	113	<	<=	A path's first declaration index uniquely identifies it. Ties point at the same row, so the selected source is identical.
+dtcg/precedence.lsrk	14	<	<=	The unequal-byte comparison follows the loop over all matching bytes. Equality cannot occur if both byte positions are still in range. The shorter query is exercised separately.
+dtcg/precedence.lsrk	22	rows[i]==0	false	An absent winner starts with keep[i] zero. The only prefixes considered have a positive winner index, so the additional pass can only write zero back to keep[i].
+dtcg/precedence.lsrk	30	<	<=	The candidate and its proper prefix have distinct paths. One declaration cannot supply both. Their nonzero declaration indices must differ.

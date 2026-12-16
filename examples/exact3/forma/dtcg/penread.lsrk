@@ -1,0 +1,126 @@
+// The checker bound applies to literal strings in the variable
+// values alone. Alias names and the theme labels have other limits.
+fn forma_pen_check_value(s,name: Slice[u8],at: u32,edit err: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if at==0: return 0
+	var i=at
+	let end=s.read_u32_le(i+4)
+	while i<end:
+		let tag=s.read_u32_le(i)
+		let stop=s.read_u32_le(i+4)
+		if tag==6 and (i+8==stop or s[i+8]!=36):
+			let code=forma_import_bound(mode: 0,tag: 0,line: 1,name:,value: s.tail(i+8).take(stop-i-8),edit dst: err)
+			if code!=0: return code
+		if tag==1 or tag==3: i+=8
+		else: i=stop
+	return 0
+
+fn forma_pen_bound(s: Slice[u8],vars: u32,edit err: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if vars==0: return 0
+	var i=vars+8
+	let end=s.read_u32_le(vars+4)
+	while i<end:
+		let def=s.read_u32_le(i+4)
+		let name=s.tail(i+8).take(def-i-8)
+		let value=forma_dt_get(s:,at: def,key: b"value")
+		if value!=0 and s.read_u32_le(value)==1:
+			var j=value+8
+			let stop=s.read_u32_le(value+4)
+			while j<stop:
+				let at=forma_dt_get(s:,at: j,key: b"value")
+				let n=forma_pen_check_value(s:,name:,at:,edit err:)
+				if n!=0: return n
+				j=s.read_u32_le(j+4)
+		else:
+			let n=forma_pen_check_value(s:,name:,at: value,edit err:)
+			if n!=0: return n
+		i=s.read_u32_le(def+4)
+	return 0
+
+fn forma_pen_version(s: Slice[u8],edit err: Slice[u8]) -> u64:
+	let field=forma_pen_doc(s:,key: b"version")
+	if field==0 or s.read_u32_le(field)!=6: return forma_dt_why(forma_add(edit dst: err,pos: 0,s: b"no `version`: is this a Pencil `.pen` file?"))
+	let version=s.tail(field+8).take(s.read_u32_le(field+4)-field-8)
+	if version.eq_at(0,b"2."): return 0
+	let a=forma_add(edit dst: err,pos: 0,s: b"a `.pen` of version ")
+	let b=forma_add(edit dst: err,pos: a,s: version.take(forma_pen_prefix(s: version,count: 20)))
+	return forma_dt_why(forma_add(edit dst: err,pos: b,s: b": this importer reads 2.x"))
+
+fn forma_pen_read_doc(s,file: Slice[u8],themes,vars: u32,edit state: Slice[u64],edit tab: Slice[u32],edit order: Slice[u32],edit uses: Slice[u32],edit joined: Slice[u32],edit work: Slice[u32],edit tmp: Slice[u8],edit err: Slice[u8],edit notes: Slice[u8],edit dst: Slice[u8]) -> u64:
+	let invalid=forma_pen_version(s:,edit err:)
+	if invalid!=0: return invalid
+	if forma_dtcg_flat(edit dst:)==FORMA_SHORT or notes.len<4: return FORMA_DT_SHORT
+	let cleared=forma_write(edit dst: notes,pos: 0,v: 4)
+	let scheme=forma_pen_axes(s:,themes:,edit state:,edit err:,edit dst:)
+	if scheme>=FORMA_DT_SHORT: return scheme
+	let children=forma_pen_doc(s:,key: b"children")
+	let linked=forma_pen_readers(s:,root: children,edit state:,edit rows: uses,edit trail: work,edit dst:)
+	if linked==FORMA_SHORT: return FORMA_DT_SHORT
+	if linked==1: return forma_dt_over(budget: state,edit err:)
+	let used=forma_pen_group(s: dst,edit rows: uses.take_mut(linked))
+	let label=file.take(forma_pen_prefix(s: file,count: 120))
+	if forma_spend(edit state:,amount: as_u64(label.len))!=0: return forma_dt_over(budget: state,edit err:)
+	let block=forma_dt_text(edit dst:,s: label,axis: false)
+	if block==0: return FORMA_DT_SHORT
+	let n=forma_pen_variables(s:,at: vars,edit state:,edit tab:,edit spans: work,edit order:,edit dst:)
+	if n==FORMA_SHORT: return FORMA_DT_SHORT
+	if n==FORMA_DT_POOL_SHORT: return forma_dt_over(budget: state,edit err:)
+	if not forma_pen_union(s:,data: dst,edit tab:,order: order.take(n),edit state:): return forma_dt_over(budget: state,edit err:)
+	let m=forma_pen_join(data: dst,edit tab:,order: order.take(n),uses: uses.take(used),edit joined:,edit state:)
+	if m==FORMA_SHORT: return FORMA_DT_SHORT
+	if m==FORMA_DT_POOL_SHORT: return forma_dt_over(budget: state,edit err:)
+	if children!=0 and s.read_u32_le(children)==1 and s.read_u32_le(children+4)>children+8:
+		if not forma_pen_add_note(edit notes:,text: b"the file's frames and components are not imported (its variables and themes are)"): return FORMA_DT_SHORT
+	return forma_pen_layers(s:,label:,block:,themes:,scheme: as_u32(scheme),edit tab:,order: order.take(n),uses: uses.take(used),joined: joined.take(m),edit state:,edit parts: work,edit tmp:,edit err:,edit notes:,edit dst:)
+
+fn forma_pen_error(file,reason: Slice[u8],named,axes: bool,edit dst: Slice[u8]) -> u32:
+	let h=forma_write(edit dst:,pos: 0,v: 1)
+	var id: u32=0
+	if axes: id=forma_diag_open(edit dst:,pos: h,line: 1,col: 1,id: b"forma-axes")
+	else: id=forma_diag_open(edit dst:,pos: h,line: 1,col: 1,id: b"forma-import-source")
+	var p=forma_write(edit dst:,pos: id,v: 0)
+	if named:
+		p=forma_add(edit dst:,pos: p,s: file)
+		p=forma_add(edit dst:,pos: p,s: b": ")
+	p=forma_add(edit dst:,pos: p,s: reason)
+	return forma_diag_close(edit dst:,size: id,pos: p)
+
+fn forma_pen_request(file,text,prefix: Slice[u8],edit state: Slice[u64],edit tape: Slice[u32],edit tree: Slice[u8],edit tab: Slice[u32],edit order: Slice[u32],edit uses: Slice[u32],edit joined: Slice[u32],edit work: Slice[u32],edit tmp: Slice[u8],edit err: Slice[u8],edit notes: Slice[u8],edit dst: Slice[u8]) -> u32:
+	if forma_pen_prefix(s: prefix,count: 128)!=prefix.len: return forma_pen_error(file:,reason: b"a prefix is at most 128 characters",named: false,axes: false,edit dst:)
+	if forma_spend(edit state:,amount: as_u64(text.len))!=0:
+		let n=forma_work_message(state:,edit dst: err)
+		if n==FORMA_SHORT: return n
+		return forma_pen_error(file:,reason: err.take(n),named: false,axes: false,edit dst:)
+	let bytes=forma_pen_tape(s: text,edit tape:,edit tmp:,edit dst: tree)
+	if bytes==FORMA_SHORT: return bytes
+	if tree.read_u32_le(0)!=0: return forma_pen_error(file:,reason: tree.tail(4).take(bytes-4),named: true,axes: false,edit dst:)
+	let s=tree.take(bytes)
+	let themes=forma_pen_doc(s:,key: b"themes")
+	if themes!=0:
+		let n=forma_pen_member_count(s:,at: themes)
+		if n>16:
+			let a=forma_check_count(edit dst: err,pos: 0,n: as_u64(n))
+			let p=forma_add(edit dst: err,pos: a,s: b" axes in `themes`: at most 16")
+			if p==FORMA_SHORT: return p
+			return forma_pen_error(file:,reason: err.take(p),named: true,axes: true,edit dst:)
+	let vars=forma_pen_doc(s:,key: b"variables")
+	let limit=forma_pen_bound(s:,vars:,edit err:)
+	if limit==FORMA_SHORT: return limit
+	if limit!=0:
+		let h=forma_write(edit dst:,pos: 0,v: 1)
+		return forma_add(edit dst:,pos: h,s: err.take(limit))
+	let code=forma_pen_read_doc(s:,file:,themes:,vars:,edit state:,edit tab:,edit order:,edit uses:,edit joined:,edit work:,edit tmp:,edit err:,edit notes:,edit dst:)
+	if code==FORMA_DT_SHORT: return FORMA_SHORT
+	if code>=FORMA_DT_FAILURE: return forma_pen_error(file:,reason: err.take(as_u32(code)),named: true,axes: false,edit dst:)
+	return dst.read_u32_le(FORMA_DT_FREE)
+
+@export_abi
+pub fn forma_pen_read(file,text,prefix: Slice[u8],edit state: Slice[u64],edit tape: Slice[u32],edit tree: Slice[u8],edit tab: Slice[u32],edit order: Slice[u32],edit uses: Slice[u32],edit joined: Slice[u32],edit work: Slice[u32],edit tmp: Slice[u8],edit err: Slice[u8],edit notes: Slice[u8],edit dst: Slice[u8]) -> u32:
+	if state.len!=4: return FORMA_SHORT
+	var budget: FixedArray[u64,4]=fixed_new()
+	for i in 0..<4: budget[i]=state[i]
+	let n=forma_pen_request(file:,text:,prefix:,edit state: budget.as_mut_slice(),edit tape:,edit tree:,edit tab:,edit order:,edit uses:,edit joined:,edit work:,edit tmp:,edit err:,edit notes:,edit dst:)
+	if n!=FORMA_SHORT:
+		for i in 0..<4: state[i]=budget[i]
+	return n

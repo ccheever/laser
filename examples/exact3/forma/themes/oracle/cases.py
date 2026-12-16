@@ -51,21 +51,22 @@ fn {wrapper}(source:&{arg},prefix:&str,d:&exact_forma::Design{signature})->Resul
     body+='\npub fn run(){\n'+''.join(f'println!("case\\t{stem}::{key}");{key}();\n' for key in cases)+'}}\n'
     return body,[stem+'::'+name for name in cases]
 
-def compare(c,stock):
+def compare(c,stock,stems=('import','scale_css'),wrap=wrapped,group='theme'):
     counts={};digest=hashlib.sha256()
-    path=c.work/'theme-calls.txt'
+    path=c.work/(group+'-calls.txt')
+    example=group+'_cases'
     for folder in [stock,c.work/'integrated']:
         code='#[path="../../tests/it/common.rs"] mod common;\n'
         names=[]
-        for stem in ['import','scale_css']:
-            body,keys=wrapped(folder,stem)
+        for stem in stems:
+            body,keys=wrap(folder,stem)
             code+=body
             names.extend(keys)
-        code+='fn main(){import::run(); scale_css::run()}\n'
-        c.write(folder/'forma/examples/theme_cases/main.rs',code)
-        c.cargo(folder,'build','-p','exact-forma','--example','theme_cases',env={'FORMA_ABI':str(c.abi)})
+        code+='fn main(){'+' '.join(stem+'::run();' for stem in stems)+'}\n'
+        c.write(folder/'forma/examples'/example/'main.rs',code)
+        c.cargo(folder,'build','-p','exact-forma','--example',example,env={'FORMA_ABI':str(c.abi)})
         target=c.target_dir if folder==stock else c.target_dir/'integrated'
-        exe=target/'release/examples/theme_cases'
+        exe=target/'release/examples'/example
         with path.open('wb' if folder==stock else 'rb') as f,subprocess.Popen([exe],stdout=subprocess.PIPE) as child:
             for line in child.stdout:
                 if folder==stock:
@@ -87,4 +88,4 @@ def compare(c,stock):
             if folder!=stock:assert not f.read(1)
         assert list(counts)==names and all(counts.values())
     path.unlink()
-    c.stage['theme_cases']={'cases':counts,'calls':sum(counts.values()),'input_and_output_sha256':digest.hexdigest()}
+    c.stage[example]={'cases':counts,'calls':sum(counts.values()),'input_and_output_sha256':digest.hexdigest()}

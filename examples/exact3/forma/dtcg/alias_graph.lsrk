@@ -1,0 +1,96 @@
+// Per-tuple aliases can form a cycle across several modes even if
+// each tuple was acyclic. Store unique outgoing paths in lexical
+// order. The traversal charges every pop, including a repeated path.
+fn forma_dp_made(tab: Slice[u32],path: u32) -> bool:
+	let row=tab[6]+path*FORMA_DP_PATH
+	return tab[row+2]!=0 and tab[row+5]==0
+
+fn forma_dp_insert(edit graph: Slice[u32],base,end,node: u32) -> u32:
+	facets no_gc, fuel
+	var p=base
+	while p<end and graph[p]<node: p+=1
+	if p<end and graph[p]==node: return end
+	if end>=graph.len: return FORMA_SHORT
+	var i=end
+	while i>p:
+		graph[i]=graph[i-1]
+		i-=1
+	graph[p]=node
+	return end+1
+
+fn forma_dp_graph(tab: Slice[u32],edit graph: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let count=tab[7]
+	if graph.len<=count: return FORMA_SHORT
+	var p=count+1
+	for i in 0..<count:
+		let start=p
+		graph[i]=p
+		if not forma_dp_made(tab:,path: i): continue
+		for j in 0..<tab[3]:
+			let cell=forma_dp_cell(tab:,path: i,tuple: j)
+			let link=tab[cell+2]
+			if link==0 or not forma_dp_made(tab:,path: link-1): continue
+			p=forma_dp_insert(edit graph:,base: start,end: p,node: link-1)
+			if p==FORMA_SHORT: return p
+	graph[count]=p
+	return p-count-1
+
+fn forma_dp_reaches(graph: Slice[u32],start: u32,edit stack: Slice[u32],edit visited: Slice[u32],edit budget: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var top: u32=0
+	var at=start
+	while true:
+		var edge=graph[at]
+		let end=graph[at+1]
+		while edge<end:
+			stack[top]=graph[edge]
+			top+=1
+			edge+=1
+		while true:
+			if top==0: return 0
+			if forma_spend(edit state: budget,amount: 1)!=0: return 2
+			top-=1
+			at=stack[top]
+			if at==start: return 1
+			if visited[at]!=start+1:
+				visited[at]=start+1
+				break
+	return 0
+
+fn forma_dp_literalize(edit tab: Slice[u32],cycles: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<tab[7]:
+		if not forma_dp_made(tab:,path: i): continue
+		for j in 0..<tab[3]:
+			let cell=forma_dp_cell(tab:,path: i,tuple: j)
+			let link=tab[cell+2]
+			if cycles[i]!=0 or (link!=0 and not forma_dp_made(tab:,path: link-1)):
+				tab[cell]=tab[cell+1]
+				tab[cell+2]=0
+	return true
+
+@export_abi
+pub fn forma_dtcg_cycles(edit tab: Slice[u32],edit graph: Slice[u32],edit stack: Slice[u32],edit visited: Slice[u32],edit cycles: Slice[u32],edit state: Slice[u64],edit tmp: Slice[u8],edit err: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=tab[7]
+	if state.len!=4 or visited.len<n or cycles.len<n: return FORMA_SHORT
+	let edges=forma_dp_graph(tab:,edit graph:)
+	if edges==FORMA_SHORT or stack.len<edges: return FORMA_SHORT
+	var budget: FixedArray[u64,4]=fixed_new()
+	for j in 0..<4: budget[j]=state[j]
+	for i in 0..<n: visited[i]=0
+	var failed=forma_spend(edit state: budget.as_mut_slice(),amount: 1)!=0
+	for i in 0..<n:
+		if failed: break
+		let result=forma_dp_reaches(graph:,start: i,edit stack:,edit visited:,edit budget: budget.as_mut_slice())
+		cycles[i]=result
+		failed=result==2
+	var code: u32=0
+	if failed:
+		code=forma_dp_charge_error(budget: budget.as_slice(),edit tmp:,edit err:)
+		if code==FORMA_SHORT: return code
+	else:
+		let done=forma_dp_literalize(edit tab:,cycles:)
+	for j in 0..<4: state[j]=budget[j]
+	return code

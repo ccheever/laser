@@ -44,6 +44,8 @@ pub(super) fn harvest() {
     groups();
     kind_inputs();
     resolve_inputs();
+    mode_inputs();
+    pen_inputs();
     token_inputs();
     document_inputs();
     file_inputs();

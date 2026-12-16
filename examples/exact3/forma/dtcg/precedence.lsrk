@@ -1,0 +1,109 @@
+// A winner row stores declaration index plus one. Group conflicts
+// consult the original table even after a previous path has lost.
+fn forma_dp_find(s: Slice[u8],tab: Slice[u32],path: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var a: u32=0
+	var b=tab[7]
+	while a<b:
+		let m=a+(b-a)/2
+		let at=tab[tab[6]+m*FORMA_DP_PATH]
+		let len=s.read_u32_le(at)
+		var j: u32=0
+		while j<len and j<path.len and s[at+4+j]==path[j]: j+=1
+		if j==len and j==path.len: return m
+		if j==len or (j<path.len and s[at+4+j]<path[j]): a=m+1
+		else: b=m
+	return FORMA_SHORT
+
+fn forma_dp_prune(s: Slice[u8],tab: Slice[u32],edit rows: Slice[u32],edit keep: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<rows.len: keep[i]=rows[i]
+	for i in 0..<rows.len:
+		if rows[i]==0: continue
+		let key=tab[tab[6]+i*FORMA_DP_PATH]
+		let path=s.tail(key+4).take(s.read_u32_le(key))
+		for j in 0..<path.len:
+			if path[j]!=46: continue
+			let other=forma_dp_find(s:,tab:,path: path.take(j))
+			if other==FORMA_SHORT or rows[other]==0: continue
+			if rows[i]<rows[other]: keep[i]=0
+			else if rows[other]<rows[i]: keep[other]=0
+	for i in 0..<rows.len: rows[i]=keep[i]
+	return true
+
+fn forma_dp_choose(s: Slice[u8],tab: Slice[u32],tuple: u32,edit rows: Slice[u32],edit tmp: Slice[u32],edit budget: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<rows.len: rows[i]=0
+	var layer=s.read_u32_le(FORMA_DT_LAYERS+4)
+	while layer!=0:
+		if forma_dp_active(s:,tab:,list: s.read_u32_le(layer+4),tuple:):
+			var i=s.read_u32_le(layer+8)
+			let end=s.read_u32_le(layer+12)
+			while i<end:
+				let d=tab[5]+i*FORMA_DP_DEF
+				if tab[d+1]==0:
+					if forma_spend(edit state: budget,amount: 1)!=0: return false
+					rows[tab[d+2]]=i+1
+				i+=1
+		layer=s.read_u32_le(layer)
+	if s.read_u32_le(24)==0: return forma_dp_prune(s:,tab:,edit rows:,edit keep: tmp)
+	return true
+
+fn forma_dp_winners(s: Slice[u8],edit tab: Slice[u32],edit rows: Slice[u32],edit tmp: Slice[u32],edit budget: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let width=tab[7]
+	let n=tab[3]
+	let base=tab[8]
+	if width>(tab.len-base)/n: return FORMA_SHORT
+	for tuple in 0..<n:
+		if not forma_dp_choose(s:,tab:,tuple:,edit rows: rows.take_mut(width),edit tmp:,edit budget:): return 1
+		for i in 0..<width:
+			let v=rows[i]
+			tab[base+tuple*width+i]=v
+			if v!=0: tab[tab[5]+(v-1)*FORMA_DP_DEF+3]=1
+	tab[9]=base+n*width
+	return 0
+
+fn forma_dp_charge_error(budget: Slice[u64],edit tmp: Slice[u8],edit err: Slice[u8]) -> u32:
+	let why=forma_work_message(state: budget,edit dst: tmp)
+	if why==FORMA_SHORT: return why
+	let h=forma_diag_open(edit dst: err,pos: 0,line: 1,col: 1,id: b"forma-import-source")
+	return forma_string(edit dst: err,pos: h,s: tmp.take(why))
+
+// On success tab[9] ends the word table. The names are retained in
+// the same packet as their declarations. A nonzero result contains
+// a diagnostic length or FORMA_SHORT and does not publish names.
+@export_abi
+pub fn forma_dtcg_prepare(edit s: Slice[u8],design,prefix: Slice[u8],edit state: Slice[u64],edit tab: Slice[u32],edit spans: Slice[u32],edit order: Slice[u32],edit tmp: Slice[u8],edit err: Slice[u8]) -> u32:
+	if state.len!=4: return FORMA_SHORT
+	let status=forma_dtcg_modes(s:,design:,edit tab:,edit err:)
+	if status!=0: return status
+	if not forma_dp_index(s:,edit tab:,edit spans:,edit order:): return FORMA_SHORT
+	var budget: FixedArray[u64,4]=fixed_new()
+	for i in 0..<4: budget[i]=state[i]
+	let start=s.read_u32_le(FORMA_DT_FREE)
+	var code=forma_dp_names(edit s:,prefix:,edit tab:,edit spans:,edit order:,edit tmp:,edit budget: budget.as_mut_slice())
+	if code==0: code=forma_dp_winners(s:,edit tab:,edit rows: order,edit tmp: spans,edit budget: budget.as_mut_slice())
+	if code!=0:
+		let reset=forma_write(edit dst: s,pos: FORMA_DT_FREE,v: start)
+		if code==1: code=forma_dp_charge_error(budget: budget.as_slice(),edit tmp:,edit err:)
+		if code==FORMA_SHORT: return code
+	for i in 0..<4: state[i]=budget[i]
+	return code
+
+// Emit the winning definition and optional name in path order.
+// Return the word count consumed by the tuple resolver.
+@export_abi
+pub fn forma_dtcg_winners(tab: Slice[u32],tuple: u32,edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let width=tab[7]
+	let base=tab[8]+tuple*width
+	var p: u32=0
+	for i in 0..<width:
+		let v=tab[base+i]
+		if v==0: continue
+		if dst.len-p<2: return FORMA_SHORT
+		dst[p]=tab[tab[5]+(v-1)*FORMA_DP_DEF]
+		dst[p+1]=tab[tab[6]+i*FORMA_DP_PATH+2]
+		p+=2
+	return p

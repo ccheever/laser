@@ -1,0 +1,146 @@
+// Reader flags are inherited down arrays. Typed maps contribute
+// their holder to their children. Descendant keys denote ids and
+// their object values introduce an override holder.
+const FORMA_PEN_PIXELS: Slice[u8]=b"cornerRadius gap padding fontSize letterSpacing strokeWidth width height radius blur"
+const FORMA_PEN_SIDES: Slice[u8]=b"top right bottom left topLeft topRight bottomRight bottomLeft"
+const FORMA_PEN_BIND: Slice[u8]=b"fill stroke colors color opacity rotation enabled flipX flipY clip underline strikethrough fontWeight fontStyle lineHeight fontFamily content innerRadius startAngle sweepAngle polygonCount weight position icon library model"
+
+fn forma_pen_eq(s: Slice[u8],p: u32,key: Slice[u8]) -> bool:
+	return p!=0 and s.read_u32_le(p+4)-p-8==key.len and s.eq_at(p+8,key)
+
+fn forma_pen_in(s: Slice[u8],p: u32,words: Slice[u8]) -> bool:
+	if p==0: return false
+	return plan_semantics_words(s: s.tail(p+8).take(s.read_u32_le(p+4)-p-8),words:,fold: false)!=PLAN_NONE
+
+// A zero result discards a non-binding. A set low bit records
+// pixels and the next bit asks for the parent in the label.
+fn forma_pen_use(s: Slice[u8],k,parent,outer,flags: u32) -> u32:
+	if k==0: return 0
+	let gradient=(flags&1)!=0
+	let opaque=(flags&2)!=0
+	let pixel=forma_pen_in(s:,p: k,words: FORMA_PEN_PIXELS)
+	let side=forma_pen_in(s:,p: k,words: FORMA_PEN_SIDES) and forma_pen_in(s:,p: parent,words: FORMA_PEN_PIXELS)
+	let offset=outer==1 and forma_pen_eq(s:,p: parent,key: b"offset") and forma_pen_in(s:,p: k,words: b"x y")
+	let stop=gradient and forma_pen_eq(s:,p: parent,key: b"colors")
+	if not (opaque or side or offset or pixel):
+		if not forma_pen_in(s:,p: k,words: FORMA_PEN_BIND): return 0
+		if not stop and forma_pen_eq(s:,p: k,key: b"position"): return 0
+	var result: u32=4
+	if not gradient and not opaque and (pixel or side or offset): result+=1
+	if parent!=0 and (side or offset or opaque or gradient): result+=2
+	return result
+
+fn forma_pen_member_count(s: Slice[u8],at: u32) -> u32:
+	facets no_gc, fuel
+	let end=s.read_u32_le(at+4)
+	var i=at+8
+	var count: u32=0
+	while i<end:
+		count+=1
+		i=s.read_u32_le(s.read_u32_le(i+4)+4)
+	return count
+
+// Rows hold the counted name and property, pixel bit and count.
+// At most one row is emitted per string node. The packet holds
+// counted names and labels so sorted keys need no further copies.
+fn forma_pen_reference(s: Slice[u8],frame: Slice[u32],edit state: Slice[u64],edit rows: Slice[u32],count: u32,edit dst: Slice[u8]) -> u32:
+	let at=frame[0]
+	let end=s.read_u32_le(at+4)
+	if end==at+8 or s[at+8]!=36: return count
+	let k=frame[2]
+	let parent=frame[3]
+	let mode=forma_pen_use(s:,k:,parent:,outer: frame[5],flags: frame[6])
+	if mode==0: return count
+	let name=s.tail(at+9).take(end-at-9)
+	let size=s.read_u32_le(k+4)-k-8
+	var label=size
+	if (mode&2)!=0: label+=s.read_u32_le(parent+4)-parent-7
+	if forma_spend(edit state:,amount: as_u64(name.len)+as_u64(label))!=0: return 1
+	if count>rows.len or rows.len-count<4: return FORMA_SHORT
+	let p=forma_dt_text(edit dst:,s: name,axis: false)
+	if p==0: return FORMA_SHORT
+	let mark=dst.read_u32_le(FORMA_DT_FREE)
+	var pos=forma_write(edit dst:,pos: mark,v: label)
+	if (mode&2)!=0:
+		pos=forma_add(edit dst:,pos:,s: s.tail(parent+8).take(label-size-1))
+		pos=forma_add(edit dst:,pos:,s: b".")
+	pos=forma_add(edit dst:,pos:,s: s.tail(k+8).take(size))
+	if not forma_dt_keep(edit dst:,end: pos): return FORMA_SHORT
+	rows[count]=p
+	rows[count+1]=mark
+	rows[count+2]=mode&1
+	rows[count+3]=1
+	return count+4
+
+// A walk frame keeps node, next child, key, parent key, holder,
+// outer holder, flags, the new holder and the inherited flags.
+// Holder zero is absent, one shadow and two any other typed object.
+fn forma_pen_object(s: Slice[u8],edit f: Slice[u32],edit state: Slice[u64]) -> bool:
+	let n=forma_pen_member_count(s:,at: f[0])
+	if forma_spend(edit state:,amount: as_u64(n))!=0: return false
+	let ids=(f[6]&4)!=0
+	var ty: u32=0
+	if not ids:
+		ty=forma_dt_get(s:,at: f[0],key: b"type")
+		if ty!=0 and s.read_u32_le(ty)!=6: ty=0
+	f[7]=0
+	if forma_pen_eq(s:,p: ty,key: b"shadow"): f[7]=1
+	else if ty!=0 or (not ids and forma_pen_eq(s:,p: f[2],key: b"descendants")): f[7]=2
+	var flags=f[6]&3
+	if forma_pen_eq(s:,p: ty,key: b"gradient"): flags=flags|1
+	if f[4]!=0 and forma_pen_in(s:,p: f[2],words: b"uniforms inputs metadata"): flags=flags|2
+	f[8]=flags
+	return true
+
+fn forma_pen_readers(s: Slice[u8],root: u32,edit state: Slice[u64],edit rows: Slice[u32],edit trail: Slice[u32],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if root==0: return 0
+	if trail.len<9: return FORMA_SHORT
+	for i in 0..<9: trail[i]=0
+	trail[0]=root
+	var base: u32=0
+	var count: u32=0
+	while true:
+		let node=trail[base]
+		let tag=s.read_u32_le(node)
+		let end=s.read_u32_le(node+4)
+		if trail[base+1]==0:
+			if forma_spend(edit state:,amount: 1)!=0: return 1
+			trail[base+1]=end
+			if tag==6:
+				count=forma_pen_reference(s:,frame: trail.tail(base),edit state:,edit rows:,count:,edit dst:)
+				if count==1 or count==FORMA_SHORT: return count
+			if tag==1 or tag==3:
+				trail[base+1]=node+8
+				if tag==3 and not forma_pen_object(s:,edit f: trail.tail_mut(base),edit state:): return 1
+		let key=trail[base+1]
+		if key==end:
+			if base==0: return count
+			base-=9
+			continue
+		let child=base+9
+		if trail.len-child<9: return FORMA_SHORT
+		var value=key
+		if tag==1:
+			for i in 2..<7: trail[child+i]=trail[base+i]
+		else:
+			value=s.read_u32_le(key+4)
+			if forma_spend(edit state:,amount: as_u64(value-key-8))!=0: return 1
+			let ids=(trail[base+6]&4)!=0
+			let flags=trail[base+8]
+			let opaque=(flags&2)!=0
+			if (ids and s.read_u32_le(value)!=3) or (not ids and not opaque and forma_pen_eq(s:,p: key,key: b"theme")):
+				trail[base+1]=s.read_u32_le(value+4)
+				continue
+			trail[child+2]=key
+			if ids: trail[child+2]=trail[base+2]
+			trail[child+3]=trail[base+2]
+			trail[child+4]=trail[base+7]
+			trail[child+5]=trail[base+4]
+			trail[child+6]=flags
+			if not ids and not opaque and forma_pen_eq(s:,p: key,key: b"descendants"): trail[child+6]=flags|4
+		trail[base+1]=s.read_u32_le(value+4)
+		trail[child]=value
+		trail[child+1]=0
+		base=child
+	return count
