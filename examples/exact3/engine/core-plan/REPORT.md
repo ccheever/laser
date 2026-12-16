@@ -11,7 +11,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead keeps session
-with 3,723 production K lines. The index handoff preserves 1,770
+with 3,776 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
 group is ready. Shared modules contain 2,441 production lines.
 Ten collaborator directories have landed through 03cc742837. The
@@ -1661,3 +1661,12 @@ the two pre-settlement faults. The integration gate exited with
 Both nonzero entries are the census reported above. The send probe
 now takes its DATA branch explicitly from the pin even when invoked
 from an overlay. A fixture comparison verified identical Rust source.
+
+## Action invocation
+
+All six seeded send changes were rejected by native session replay.
+The invocation stage passed 425/425 tests on native three-arm and
+wasm32. Wasm32 LEAN certified 7,634/10,425 sites. The generated owner
+also passed the metadata check with the typed action adapter. An
+initial test used the reserved word fail as the index and produced
+`LSR0002 expected loop index variable`. Renaming the index fixed it.

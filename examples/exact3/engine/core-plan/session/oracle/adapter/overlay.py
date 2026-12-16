@@ -80,24 +80,6 @@ def install(root):
         msg[2] = self.state.as_ref().is_some_and(|s| s.action_hook.is_some()) as u64;
         assert_eq!(self.port.call(15, &mut msg), 0);
         msg[0] != 0""")
-    replace(directory / "actions.rs", "        let row = plan\n            .actions", "        for (id, value)", """        let maybe = plan.actions.get(id.0 as usize);
-        let expected = maybe.map_or(0, |r| r.params.len as usize);
-        match port::native::ffi::cp_session_preflight(
-            id.0.into(), plan.actions.len() as u64, expected as u64, params.len() as u64
-        ).unwrap() {
-            0 => (),
-            9 => return Err(ActionError::UnknownAction(id)),
-            11 => return Err(ActionError::Arity {
-                action: plan.str(maybe.unwrap().name).into(),
-                expected,
-                actual: params.len(),
-            }),
-            code => panic!("action status {code}"),
-        }
-        let row = maybe.unwrap();
-""")
-    replace(directory / "actions.rs", "        for (id, value) in row.params.iter().zip(params)",
-            "        let writes = |plan: &Plan", "        port::check_parameters(&plan, row, params)?;\n")
     replace(directory / "turns.rs", "        if modal_group == 0", "        let snapshot = state.split_saved_styles.clone();", """        let state = self.state.as_mut();
         let prior = state.as_ref().and_then(|s| s.split_saved_styles.modal_bounds.get(&modal_group).copied());
         let (w, h) = bounds.unwrap_or_default();
@@ -225,7 +207,7 @@ def install(root):
     install_effects(directory / "settlement.rs")
     install_agenda(directory / "settlement.rs")
     install_region_work(directory / "settlement.rs")
-    install_intents(state, directory / "actions.rs")
+    install_intents(state)
     install_live_time(root, state, directory / "turns.rs")
     install_viewport(directory)
     install_mount(mount)
@@ -274,10 +256,6 @@ impl Session {
     replace(state, "    #[cfg(not(exact_core_no_std))]\n    running_action:", "\n}", "")
     replace(state, "        if let Some(action) = self.state.running_action.get()", "\n        self.writes.push",
             f"        self.{handle}.store_pc(slot, u32::try_from(pc).unwrap());")
-    replace(directory / "actions.rs", "                state.last_write_pcs.borrow_mut().clear();", "\n            }",
-            f"                {handle}.begin_action(id.0);")
-    replace(directory / "actions.rs", "                state.running_action.set(None);", "\n",
-            f"                {handle}.end_action();")
     replace(hooks, "        self.state\n            .as_ref()?\n            .last_write_pcs",
             "\n    }", "        self.port.last_pc(slot)")
     replace(hooks, "            state.last_write_pcs.borrow_mut().clear();", "\n",
@@ -369,7 +347,7 @@ impl Session {
             state.data.as_mut().unwrap().reschedule_poll(index, nominal, done, cutoff);
         }""")
     from .run_overlay import install_run
-    install_run(state, directory, replace)
+    install_run(state, directory)
     from .timer_overlay import install_table
     install_table(state, directory, replace)
     from .style_overlay import install_styles
@@ -812,7 +790,7 @@ def install_guard(path):
                         }""")
 
 
-def install_intents(state, actions):
+def install_intents(state):
     replace(state, "    allowed: Option<(&'a Plan, exact_plan::WritesRange)>,", "    sends:", """    allowed: Option<(&'a Plan, exact_plan::WritesRange)>,
     declared: Vec<u64>,
     writes: Vec<(SlotsId, Value)>,
@@ -823,10 +801,6 @@ def install_intents(state, actions):
             writes: Vec::new(),
             demands: Vec::new(),
 """)
-    replace(actions, "            scope.allowed = Some((plan, row.writes));", "\n",
-            """            scope.allowed = Some((plan, row.writes));
-            scope.declared = row.writes.iter().map(|id| plan.write(id).slot.0.into()).collect();""")
-    replace(actions, "                demands: scope.demands,", "\n", "                demands: port::demands(scope.demands),")
     replace(state, "        if !DATA\n            || self.state.data.is_none()\n            || !self.allowed", "        self.sends.push(",
             """        let slot = if DATA && self.state.data.is_some() {
             self.allowed.map_or(0, |(plan, _)| plan.mutations[index].slot.0)

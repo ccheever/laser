@@ -1896,3 +1896,16 @@ the pinned Send implementation. The 180 vectors cover disabled data,
 empty sends, nested options and collections, mixed good and bad sends,
 nonfinite numbers and a pc at usize::MAX. No other validation is used
 as an oracle.
+
+## Invocation and lifetime
+
+The parameter cursor pins the row and holds separate indices for the
+plan table and argument loan. A failing parameter cannot start a
+settlement. The writer is entered inside settle because a missing
+router can refuse it before activation. Both marked and ordinary
+evaluation signal a reply. Even a trap must clear the active site
+before it propagates. Send validation only runs on success. A stale
+action, parameter index or phase cannot advance the cursor. The
+adapter substitutes the entire actions module and lends the typed
+Image from the state provider. Tests cover each failure point and
+the final legal parameter id.

@@ -78,3 +78,47 @@ pub fn test_cp_send_loans() -> bool:
 		if cp_session_send_reply(request: 2, at: 0, pc:, arity:, arg:, value: b"\x03", edit cursor: c.as_mut_slice())!=8: return false
 	if cp_session_send_reply(request: 2, at: 0, pc: 41, arity: 1, arg: 0, value: b"\x03", edit cursor: c.as_mut_slice())!=3: return false
 	return cp_session_send_reply(request: 2, at: 0, pc: 41, arity: 1, arg: 0, value: b"\x03", edit cursor: c.as_mut_slice())==8
+
+pub fn test_cp_invoke_preflight() -> bool:
+	facets no_gc, fuel
+	var c: FixedArray[u64,6]=fixed_new()
+	if cp_session_invoke(action: 2, total: 2, first: 0, arity: 0, actual: 1, edit cursor: c.as_mut_slice())!=9: return false
+	if cp_session_invoke(action: 1, total: 2, first: 0, arity: 1, actual: 0x100000001, edit cursor: c.as_mut_slice())!=11: return false
+	if cp_session_invoke(action: 1, total: 2, first: 0xffffffff, arity: 2, actual: 2, edit cursor: c.as_mut_slice())!=8: return false
+	if cp_session_invoke(action: 1, total: 2, first: 0, arity: 0, actual: 0, edit cursor: c.as_mut_slice())!=2: return false
+	if cp_session_invoke_reply(request: 2, action: 0, index: 0, error: 0, edit cursor: c.as_mut_slice())!=8: return false
+	if cp_session_invoke_reply(request: 2, action: 1, index: 1, error: 0, edit cursor: c.as_mut_slice())!=8: return false
+	return cp_session_invoke_reply(request: 2, action: 1, index: 0, error: 0, edit cursor: c.as_mut_slice())==3
+
+pub fn test_cp_invoke_cleanup() -> bool:
+	facets no_gc, fuel
+	for refusal in 0..<6:
+		var c: FixedArray[u64,6]=fixed_new()
+		let action: u32=0xffffffff
+		if cp_session_invoke(action:, total: 0x100000000, first: 0xfffffffd, arity: 3, actual: 3, edit cursor: c.as_mut_slice())!=1: return false
+		for i in 0..<3:
+			if c[2]!=0xfffffffd+as_u64(i) or c[4]!=as_u64(i): return false
+			var err: u64=0
+			if i==refusal: err=33
+			let step=cp_session_invoke_reply(request: 1, action:, index: as_u64(i), error: err, edit cursor: c.as_mut_slice())
+			if i==refusal:
+				if step!=10 or c[5]!=33 or c[4]!=as_u64(i): return false
+				break
+			if i==2:
+				if step!=2: return false
+			else if step!=1: return false
+		if refusal<3: continue
+		for j in 2..<7:
+			var err: u64=0
+			if j==4 and refusal==3: err=99
+			if j==6 and refusal==4: err=101
+			let step=cp_session_invoke_reply(request: j, action:, index: 3, error: err, edit cursor: c.as_mut_slice())
+			if j==5 and refusal==3:
+				if step!=12 or c[5]!=99: return false
+				break
+			if j==6 and refusal==4:
+				if step!=13 or c[5]!=101: return false
+				break
+			if step!=j+1: return false
+		if cp_session_invoke_reply(request: 6, action:, index: 3, error: 0, edit cursor: c.as_mut_slice())!=8: return false
+	return true

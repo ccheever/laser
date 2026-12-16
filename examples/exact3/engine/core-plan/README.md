@@ -942,7 +942,7 @@ earn no source coverage.
 
 | Rust item | K destination | Writer |
 |---|---|---|
-| `Session::action` | `CpSession.send` 24 for numeric bodies, cp_session_scalars and cp_session_values for mounted actions, 113–115 for active sites, cp_session_sends and cp_session_send_reply for staged sends | session |
+| `Session::action` | cp_session_invoke and cp_session_invoke_reply for the writer, `CpSession.send` 24 for numeric bodies, cp_session_scalars and cp_session_values for mounted actions, 113–115 for active sites, cp_session_sends and cp_session_send_reply for staged sends | session |
 
 ### `src/state/boot.rs`
 
