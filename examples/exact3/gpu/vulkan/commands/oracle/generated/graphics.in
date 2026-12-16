@@ -1,0 +1,14 @@
+#[test]
+fn generated_graphics(){
+    let mut seed=0x6bb2_8e74;
+    for i in 0..crate::trials(){
+        let x=crate::next(&mut seed);
+        let mode=x&1;
+        let ext=(x>>8)&1;
+        let (op,edge)=if i<16{(7+i/8,i%8)}else{(1+x%11,i)};
+        graphics(op,mode,ext,x,edge as usize);
+        barrier(mode,ext,((x>>16)%6) as usize,((x>>25)%5) as usize,x);
+    }
+    println!("generated graphics {}",crate::trials());
+    println!("generated barriers {}",crate::trials());
+}

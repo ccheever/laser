@@ -7,3 +7,4 @@ frame.lsrk	140	>	>=	The readback alignment starts at four. Assigning pixel width
 render.lsrk	36	false	true	Every first admitted draw requires a pipeline. The first pipeline overwrites dynamic before any draw can read it.
 lease.lsrk	89	drained!=0	false	The session owns a 27-word cache initialized empty. Only pool operations change occupancy and keep it at most four. The drain opcode is the constant two. None of the three refusal conditions can hold.
 lease.lsrk	114	taken!=0	false	The same private cache has sufficient space and occupancy from zero through four. Take sets opcode zero and cannot return an error.
+dispatch.lsrk	17	result!=0	false	The internal selector receives ten words and only a family from one through six. Neither selector refusal applies.

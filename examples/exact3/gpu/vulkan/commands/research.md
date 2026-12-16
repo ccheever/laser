@@ -273,3 +273,24 @@ The two controls each refused 20 substitutions. Mutation campaigns
 refused 592 of 600. See mutation-survivors.tsv for the rest.
 Lean approved 1,109 of 1,936 extended and 3,394 of 5,089 manifest sites.
 The stock and overlay suites retained the same outcomes.
+
+## Graphics bindings and dependencies
+
+The fixed graphics request now covers every ffi/encode.rs call. The
+barrier request stores both buffer and image dependencies in a typed
+K arena. The payload retains layouts, ranges, offsets, sizes and
+full stage and access masks. The legacy branch forwards both arrays
+and returns the access provider's count. The Rust test sink records
+that boundary. Legacy stage grouping belongs to access/legacy.lsrk.
+The modern sink reads the native dependency info at the call site.
+Rendering info remains an opaque synchronous loan, with its identity
+checked through a framebuffer handle or view mask. The generated
+graphics words include both zeros, both infinities, NaNs and subnormal
+values at every float position. No arithmetic occurs in these setters.
+
+The full check measured 1,148 fixed vectors and 214 tests on
+each native arm and Wasm, plus 12,000,000 generated comparisons.
+The two controls each refused 22 substitutions. Mutation campaigns
+refused 631 of 640. See mutation-survivors.tsv for the rest.
+Lean approved 1,191 of 2,046 extended and 3,476 of 5,199 manifest sites.
+The stock and overlay suites retained the same outcomes.

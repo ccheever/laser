@@ -91,7 +91,7 @@ def sweep(file):
     if name in ("render","compute","scopes"):
         files["shared.lsrk"]=Path("../shared.lsrk").read_bytes()
         prefix='from "shared.lsrk" import GvSlot\n'+Path("../core/slots.lsrk").read_text()
-    if name=="copies":prefix=Path("native.lsrk").read_text()
+    if name in ("copies","dispatch"):prefix=Path("native.lsrk").read_text()
     if name=="image":prefix=join(["../vendor/device/types.lsrk","commands.lsrk"])
     if name=="frame":
         files["presentation.lsrk"]=Path("../shared/presentation.lsrk").read_bytes()
