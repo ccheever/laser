@@ -17,3 +17,10 @@ RcPreparedKeys. The Rust facade currently exposes a writable BTreeMap
 and separately owns the source references used by Data and SnippetField.
 The baked profile must keep the two definition-site macros as long as
 Rust consumers supply the source expressions.
+
+The prepass path passes::attachments::pixel_clear_encoded_pass_uses_the_prepass_resolved_depth
+is a positive rc_next_token witness. The current namespace implementation
+tokenizes inside K, so its outer trace shows rc_scope only. The joined
+witness checker can find the token call through the unfiltered suite.
+The new builder has a local u32 decimal writer because the provider
+subset does not include gd_digits. No edits to the provider are required.

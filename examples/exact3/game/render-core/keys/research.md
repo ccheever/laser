@@ -190,3 +190,94 @@ renderer. K assembly borrows output and allocates no heap. The host
 queries the size, allocates the exact result and checks UTF-8. For the
 builder, two passes plus a fresh table for each insertion can become
 quadratic. Measure repeated inserts and lookups before adoption.
+
+## Verification at 3214567e
+
+The reference is Exact3 fa6a2bcc with rustc 1.100.1. The group verifies
+340 of 566 sites on each target and keeps 226 runtime checks. The
+production join verifies 1,927 of 2,514 on each and keeps 587. These
+numbers are for portable K under the entry conditions. They do not
+prove native emission or termination. All 399 committed vectors match
+the Rust oracle. The optimized, forced-check sanitizer, Pilot and Wasm
+runs agree on 23 group tests plus two boundary tests. The 38 directed
+changes in oracle/seeds.tsv were refused. The seeded release comparison
+repeated one million tables (380,634 valid, 619,366 refused), token
+streams, namespace expansions, assemblies and hash pairs per category,
+plus the three direct track texts.
+
+A shared loan of the builder image initially outlived its last use
+(LSR1003). Inline the slice at each read. A counted copy back to live
+passed native replay but failed the Wasm Lean cutpoint check. A bounded
+gd_copy works on both targets. Arena[u64] has no as_slice (LSR0107).
+The token reader now takes the arena by loan. Passing the arena between
+calls is still unavailable on Wasm. A record retaining a static name
+slice fails LSR1001. The public Rust map, Data reflection and static
+references, renderer slots and GPU fields, and definition-site macros
+still need their host owners. Rust also renders the unrecorded and
+undeclared messages and the list of named parts.
+
+### Generated mutations
+
+Run ./check.sh smoke and use the absolute work directory in the first
+line of output. In Bash, from this directory, run
+
+```bash
+./oracle/sweep.sh "$WORK" $(sed 's/\.lsrk$//' sources.order)
+```
+
+The sweep makes a scratch copy per change, requires a passing unchanged
+copy, then replays the tests reaching each file with a Lean development
+Wasm build. The graph comes from the unchanged definitions. The default
+limit is 40 sites per file. Snapshots on the same pin were run in
+batches. After adding cases, the affected files were swept again.
+The source of every receipt was compared to the final implementation.
+The command exits nonzero on survivors. Inspect oracle/kmutate.tsv and
+mutation-survivors.tsv for the seven changes with identical behavior.
+
+| File | Seeded | Refused | Survived |
+| --- | ---: | ---: | ---: |
+| keys | 40 | 40 | 0 |
+| prelude | 0 | 0 | 0 |
+| shader | 40 | 37 | 3 |
+| keyed | 37 | 37 | 0 |
+| snippet | 40 | 40 | 0 |
+| tokens | 40 | 39 | 1 |
+| scope | 40 | 40 | 0 |
+| table | 40 | 39 | 1 |
+| builder | 40 | 40 | 0 |
+| layout | 40 | 40 | 0 |
+| prepared | 40 | 38 | 2 |
+| diagnostic | 40 | 40 | 0 |
+| api | 20 | 20 | 0 |
+| Total | 457 | 450 | 7 |
+
+The 450 include one timeout in the inner Node replay. Forcing the
+nested comment opener true at tokens.lsrk line 32 advances two bytes
+even with one remaining, misses the equality check for EOF and ran
+past 30 seconds. It is counted separately from output mismatches.
+The prelude is a single constant with no eligible sites. The oracle
+compares the entire literal.
+
+### Integration and infrastructure
+
+The runner checks the original test files byte for byte after staging
+the combined adapter. The Cargo run passed 736 tests across 38 programs
+for exact-game-render-core and exact-game-2d. Ten were ignored in that
+run. The suite includes all eight keys, seven key_refusals and seven
+track_text cases. The baked program ran its three negative controls.
+The first positive trace filter missed the raster path and stopped with
+`AssertionError: ['rc_next_token']`. Tracing all 415 passing suite cases
+found four prepass users. The corrected filter includes the pixel clear
+attachments. Resumed the trace and delivery stages against the same
+compiled binaries, archive and Cargo log. Returning an error in place
+of each of the 26 observed bindings broke a passing program. Twenty-five
+witnesses are original tests. The other is the lead's independent
+direct.rs vector consumer for rc_shader_origin. This detects bypasses.
+A wrong successful answer requires the separate differential checks.
+
+The repository gate timed out after 60.01 seconds with
+`LLP references and metadata: spawnSync python3 ETIMEDOUT` and
+`Gate exceeded its 60-second budget.` The four components passed
+individually. The budget checker inspected seven categories, the caps
+suite passed 22 of 22, issue format passed and ref-check found no errors
+or unchecked references across 337 documents and 2,305 references.

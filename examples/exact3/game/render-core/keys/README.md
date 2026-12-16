@@ -72,6 +72,7 @@ the target representation even where the host still owns a field.
 
 The Rust oracle has 286 lines of vector harvesting, 150 lines of
 generated comparisons and 48 benchmark lines. The adapter fragments
-have 295 Rust lines. The Python overlay splices them into a disposable
-copy. No scaffolding is included in coverage. See research.md for
-the mutation protocol, failed trials and remaining integration work.
+have 294 Rust lines. The group also has 423 K test lines, 317 Python
+lines including the scratch overlay and 11 shell lines for the sweep.
+No scaffolding is included in coverage. See research.md for the mutation
+protocol, failed trials and remaining integration work.

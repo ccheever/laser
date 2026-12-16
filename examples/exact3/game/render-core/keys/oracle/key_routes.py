@@ -10,7 +10,7 @@ def witnesses(run,work,tree,log):
         required.update(re.findall(r'::(rc_\w+)\(', (src/(name+'.rs')).read_text()))
     entries={}
     for test,package,filters in [
-            ('suite','render-core',['keys::','key_refusals::','track_text::','hostless::','pixel::']),
+            ('suite','render-core',['keys::','key_refusals::','track_text::','hostless::','pixel::','passes::attachments::pixel_clear_']),
             ('screen_hud','2d',[])]:
         exe=re.search(r'Running tests/'+test+r'\.rs \((.*)\)',log)[1]
         cwd=tree/'game'/package

@@ -31,7 +31,7 @@ def install(src):
     s=s[:s.index('    keys: ShaderKeys,')]+"""    state: k::RcPreparedKeys,
     image: Vec<u8>,
 """+s[s.index('}',s.index('    keys: ShaderKeys,')):]
-    s=s[:s.index('    pub fn prepare_shader_keys')]+(here/'prepared.rs').read_text()+s[s.index('    /// Whether a producer attached'):]
+    s=s[:s.index('    pub fn prepare_shader_keys')]+(here/'prepared.rs').read_text()+'\n'+s[s.index('    /// Whether a producer attached'):]
     s=s.replace('if !self.slots.is_empty() {','if !k::rc_record_selections(self.slots.len() as u64).unwrap() {')
     s=s[:s.index('    let mut words = registered.selection')]+'''    let input=registered.selection.as_ref()?;
     let timed=registered.time.is_some();

@@ -50,4 +50,3 @@
         self.gpu.pixel_key = pixel;
         self.keys = Some(keys);
     }
-
