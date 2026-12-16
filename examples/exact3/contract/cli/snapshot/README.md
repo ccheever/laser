@@ -40,3 +40,55 @@ Exact3 tree. The named benchmark for `./check.sh bench` is a full traversal
 of StyleId::ALL and PropId::ALL in declaration order after warming Rust's
 schema cache. Report paired elapsed nanoseconds, identical admitted counts
 and incremental heap traffic in the measured loops. Retain shipping Rust.
+
+## Implemented operations
+
+| K module | Implemented work | Boundary |
+|---|---|---|
+| admission, images | Style and property lookup and local path, template and ternary validation | Rust lends wire IDs or a preorder expression stream |
+| entry, tree | Component closure, simultaneous run and link counts | Rust enumerates names, edges and syntax events |
+| inline, refresh | Half-point proposals, leaf classification, counter updates and acceptance, answer actions and exact refresh error bytes | Rust supplies evaluated props, answers and typed mismatch detail |
+| payload | Typed envelope escaping, numeric widths, cumulative budget and refusal charge | Rust supplies the decoded JSON value tape and formats the final charge |
+| activity_schema, placements | Canonical JSON Schema, SHA-256 shape ID, selection and interning of all eight placement roots | Rust locates the state type, lends validated rows and materializes the returned Value or slots |
+| declarations | TypeScript State, Attributes and ContentState including quoted names, lists, enums and nullable types | Differential only. Rust still writes the files in the integrated suite |
+| pipeline | Ordered batch, admission selection, cancellation, rollback, discard and release order | K-only tests with supplied completions. No integration claim |
+
+The names in the first table describe the intended interface. Operations
+outside this second table still belong to Rust. For example the slot
+constants, general entry compilation and source_plan have no connected K
+implementation. [NOTES.md](NOTES.md) identifies the remaining work by row.
+
+## Running and interpreting the check
+
+Run `./check.sh` from this directory after setting the environment in the
+brief, including RUST_TREE, CARGO_TARGET_DIR and the pinned toolchain.
+Build output, generated tests, the scratch Cargo copy and logs use
+`$CARGO_TARGET_DIR/cli-snapshot`. The check imports the group's shared
+schema, agent/values.lsrk and unchanged files from the CLI base vendor.
+The other modules are independent. Stage text and number before images
+and payload, and the base JSON and SHA dependencies before values and
+the two activity writers. Stage refresh and the shared records before
+pipeline. The Rust tree supplies oracle inputs only.
+
+The check compares regenerated Rust transcripts byte for byte, then
+runs laser test and the same predicates in Node on wasm32. It checks
+the current compiler, imported K, inputs and mutation tool before reusing
+a sample. Set CLI_FRESH_MUTATIONS=1 to repeat all seeded faults. Each
+sample has at most 40 faults. The normal check also runs the unmodified
+contract and exact-agent-mcp suites on two copies of the same source
+tree, with test opt-level 2 and debug info disabled on both sides.
+The second pass changes production bodies only. It compares the complete
+multiset of package, case and outcome, including ignored tests. A match
+can coexist with stock failures. See [research.md](research.md).
+
+The adapter uses generated bindings in an external Rust library. A second
+version for the CLI unit-test binary supports tracing and negative controls.
+For every installed K export the harness skips the call and separately
+overwrites its answer after the call. Each must break a snapshot test.
+This independently checks use of the returned value even for a function
+that also edits a destination. The dependent runs with the regular library.
+
+Scaffolding counts exclude generated code, shared runners and vector data.
+There are 1,092 lines of group Rust and Python oracle code, 107 lines of
+private K tests and 388 lines under oracle/adapter (236 Rust and 152
+Python). None of these lines count toward the Rust coverage total.

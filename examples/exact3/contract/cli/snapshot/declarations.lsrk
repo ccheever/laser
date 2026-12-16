@@ -1,0 +1,106 @@
+from "values.lsrk" import cli_put
+from "json.lsrk" import base_quote
+
+// CLI plan transport, as in activity_schema. Names are quoted with the
+// JSON writer even when they happen to be valid TypeScript identifiers.
+fn cli_activity_quote(pos: u32, s: Slice[u8], edit dst: Slice[u8]) -> u32:
+	if pos>dst.len: return 4294967295
+	let n=base_quote(s:, edit dst: dst.tail_mut(pos))
+	if n<0: return 4294967295
+	return pos+as_u32(n)
+
+fn cli_activity_primitive(tag, pos: u32, edit dst: Slice[u8]) -> u32:
+	if tag==0: return cli_put(pos:, s: b"number", edit dst:)
+	if tag==1: return cli_put(pos:, s: b"boolean", edit dst:)
+	if tag==2: return cli_put(pos:, s: b"string", edit dst:)
+	return cli_put(pos:, s: b"null", edit dst:)
+
+// The type row and its next field form one frame. Only the selected
+// state is expanded. A repeated child in another branch is visited again.
+pub fn cli_activity_type(plan: Slice[u32], text: Slice[u8], ty: u32, edit stack: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if plan.len<8 or plan[7]!=plan.len: return -2
+	if plan[0]!=8 or plan[1]<8 or plan[1]>plan[2] or plan[2]>plan[3] or plan[3]>plan.len: return -2
+	if stack.len<2: return -1
+	let types=(plan[2]-plan[1])/5
+	let fields=(plan[3]-plan[2])/2
+	let strings=(plan[1]-8)/2
+	stack[0]=ty
+	stack[1]=0
+	var pos: u32=0
+	var depth: u32=2
+	while depth>0:
+		if pos==4294967295: return -1
+		let top=depth-2
+		let current=stack[top]
+		if current>=types or depth/2>types: return -2
+		let at=plan[1]+current*5
+		let tag=plan[at]
+		let first=plan[at+2]
+		let count=plan[at+3]
+		let i=stack[top+1]
+		if tag>6 or first>fields or count>fields-first: return -2
+		if tag<=3 and (tag!=2 or count==0):
+			pos=cli_activity_primitive(tag:, pos:, edit dst:)
+			depth=top
+			continue
+		var child=plan[at+1]
+		if tag==4 or tag==5:
+			if i!=0:
+				if tag==4:
+					pos=cli_put(pos:, s: b" | null)", edit dst:)
+				else:
+					pos=cli_put(pos:, s: b")[]", edit dst:)
+				depth=top
+				continue
+			pos=cli_put(pos:, s: b"(", edit dst:)
+		else:
+			if tag==6:
+				if i==0:
+					pos=cli_put(pos:, s: b"{ ", edit dst:)
+				else:
+					pos=cli_put(pos:, s: b";", edit dst:)
+			if i==count:
+				if tag==6: pos=cli_put(pos:, s: b" }", edit dst:)
+				depth=top
+				continue
+			if i!=0:
+				if tag==6:
+					pos=cli_put(pos:, s: b" ", edit dst:)
+				else:
+					pos=cli_put(pos:, s: b" | ", edit dst:)
+			let pair=plan[2]+2*(first+i)
+			if plan[pair]>=strings: return -2
+			let name=8+2*plan[pair]
+			let start=plan[name]
+			let end=plan[name+1]
+			if end<start or end>text.len: return -2
+			pos=cli_activity_quote(pos:, s: text.tail(start).take(end-start), edit dst:)
+			if tag==2:
+				stack[top+1]=i+1
+				continue
+			pos=cli_put(pos:, s: b": ", edit dst:)
+			child=plan[pair+1]
+		if stack.len-depth<2: return -1
+		stack[top+1]=i+1
+		stack[depth]=child
+		stack[depth+1]=0
+		depth+=2
+	if pos==4294967295: return -1
+	return as_i64(pos)
+
+@export_abi
+pub fn cli_activity_declarations(plan: Slice[u32], text: Slice[u8], ty: u32, kind, digest: Slice[u8], edit stack: Slice[u32], edit dst: Slice[u8]) -> i64:
+	var pos=cli_put(pos: 0, s: b"// @generated from Contract; do not edit.\nexport type State = ", edit dst:)
+	if pos==4294967295: return -1
+	let n=cli_activity_type(plan:, text:, ty:, edit stack:, edit dst: dst.tail_mut(pos))
+	if n<0: return n
+	pos=cli_put(pos: pos+as_u32(n), s: b";\nexport type Attributes = { kind: ", edit dst:)
+	pos=cli_activity_quote(pos:, s: kind, edit dst:)
+	pos=cli_put(pos:, s: b"; generation: string; shape: ", edit dst:)
+	pos=cli_activity_quote(pos:, s: digest, edit dst:)
+	pos=cli_put(pos:, s: b" };\nexport type ContentState = { shape: ", edit dst:)
+	pos=cli_activity_quote(pos:, s: digest, edit dst:)
+	pos=cli_put(pos:, s: b"; state: State };\n", edit dst:)
+	if pos==4294967295: return -1
+	return as_i64(pos)

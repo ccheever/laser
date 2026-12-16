@@ -113,6 +113,10 @@ def main():
     from placements import placements
     build('placements')
     placements(replay,vectors)
+    from declarations import declarations
+    build('declarations')
+    declarations(replay,vectors)
+    sweep('declarations')
     sweep('placements')
     sweep('pipeline')
     sweep('activity_schema')
