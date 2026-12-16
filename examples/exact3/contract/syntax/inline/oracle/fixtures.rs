@@ -19,6 +19,7 @@ fn fixtures(){
         Node::WithStyle{attrs:vec![],body:vec![outlet.clone()],span:s},
         Node::Each{tag:1,var:"e".into(),index:None,list:id("l"),key:id("k"),body:vec![outlet.clone()],span:s},
         section.clone(),use_node("Child",vec![outlet.clone()])];
+    crate::views(&file,&views);
     for arm in 0..2 {
         let mut d=Doc::new();
         let args=[d.put(&id("m")),0,d.put(&s)];

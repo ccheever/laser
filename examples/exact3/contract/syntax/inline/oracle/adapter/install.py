@@ -196,3 +196,12 @@ for name in d.get::<Vec<String>>(d.at(p,0)){out.insert(Reader::Call(names[name.a
 for name in d.get::<Vec<String>>(d.at(p,1)){out.insert(Reader::Derive(names[name.as_str()]));}
 out''')
 replace('use_node','expr_mentions_free','let x=d.put(expr);let y=d.list(&names.iter().map(|n|n.to_string()).collect::<Vec<_>>());d.run(34,x,y,0)==1')
+replace('','inline_nodes',(here/'view.rs').read_text())
+p=src/'inline.rs'
+s=p.read_text()
+p.write_text(s[:s.index('#[inline(never)]\nfn inline_when')] + s[s.index('fn inline_nodes('):])
+p=src/'inline/vnext.rs'
+s=p.read_text()
+i=s.rindex('#[inline(never)]',0,s.index('pub(super) fn inline_element'))
+j=s.index('#[cfg(test)]\nthread_local!')
+p.write_text(s[:i]+s[j:s.index('#[inline(never)]',j)])

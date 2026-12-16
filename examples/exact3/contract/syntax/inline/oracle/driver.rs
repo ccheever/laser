@@ -31,6 +31,7 @@ include!(concat!(env!("here"),"/private.rs"));
 include!("fixtures.rs");
 include!("requests.rs");
 include!("actions.rs");
+include!("view.rs");
 fn main(){
     fixtures();
     requests();

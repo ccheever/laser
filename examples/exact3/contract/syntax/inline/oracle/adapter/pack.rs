@@ -82,3 +82,6 @@ impl Wire for SyntaxError {
         Self{id:static_id(&d.get::<String>(a[0])),message:d.get(a[1]),span:d.get(a[2])}
     }
 }
+impl Doc {
+    fn variant(&self,id:u64)->u64 {self.0[id as usize+1]}
+}

@@ -44,5 +44,10 @@ pub fn cs_in_apply(op, x, y, z: u32, edit a: Slice[u64]) -> u32:
   else if op==32: result=cs_in_value_names(edit a:, c: x)
   else if op==33: result=cs_in_clock(edit a:, file: x)
   else if op==34: result=cs_in_bool(cs_in_mentions(edit a:, e: x, names: y))
+  else if op==35: result=cs_in_view_start(edit a:, nodes: x, config: y, scope: z)
+  else if op==36: result=cs_in_step(edit a:, state: x)
+  else if op==37:
+    cs_norm_extend(edit a:, x:, y:)
+    result=x
   if a[0]==0: return CS_NONE
   return result

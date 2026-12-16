@@ -13,6 +13,19 @@ fn cs_in_identity(edit a: Slice[u64], c,input,column: u32) -> u32:
 
 @export_abi
 pub fn cs_in_query(op,x,y,z: u32, edit a: Slice[u64]) -> u32:
+  if op==38:
+    // Inputs have no references to renamed bindings. Substitution
+    // is identity throughout and every use in the view is compiled.
+    let empty=cs_norm_ls0(edit a:)
+    let renamed=cs_in_rename(edit a:, nodes: x, map: empty, n: 0, discarded: empty)
+    let state=cs_in_view_start(edit a:, nodes: cs_in_first(a:, x: renamed), config: y, scope: z)
+    for iteration in 0..<a.len:
+      if a[0]==0: return CS_NONE
+      let job=cs_in_step(edit a:, state:)
+      if a[0]==0: return CS_NONE
+      if job==0: return cs_norm_get(a:, x: state, i: 2)
+      if cs_norm_tag(a:, x: job)!=1: return 0
+    return 0
   if op==26: return cs_in_identity(edit a:, c: x, input: y, column: z)
   if op==27 or op==28:
     let index=cs_in_early(edit a:, root: x, owners: cs_in_first(a:, x: y), owned: cs_in_second(a:, x: y), errors: z)

@@ -9,4 +9,5 @@ visits.lsrk
 requests.lsrk
 rename.lsrk
 actions.lsrk
+view.lsrk
 entry.lsrk
