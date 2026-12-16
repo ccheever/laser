@@ -14,12 +14,12 @@ cli=g.repo.parent
 base=cli/'vendor/base'
 w=g.work
 
-def syntax():
+def syntax(oracle=g.oracle):
     # Same dependency order and private joins as contract/syntax.
     lex=cli/'vendor/contract/syntax/lex'
     components=[base/(k+'.lsrk') for k in ('fields','text','radix','number')]
     components.append(lex.parent/'shared.lsrk')
-    components.extend(lex/name for name in (g.oracle/'syntax/sources.txt').read_text().splitlines())
+    components.extend(lex/name for name in (oracle/'syntax/sources.txt').read_text().splitlines())
     body=[]
     for p in components:
         s=p.read_text()
@@ -61,7 +61,13 @@ def main():
     g.run(2,'round',[g.laser,'test','round_test.lsrk'])
     boundary.generate(cli,w,g.oracle)
     g.run(2,'baked',[g.laser,'test','baked_test.lsrk'])
-    g.wasm_replay('round_wasm',('round','baked'))
+    # Both standalone test units include the same private codec driver.
+    # Link just the generated entries against one common driver in wasm.
+    helper=(g.oracle/'round.in').read_text()
+    baked=(w/'baked_test.lsrk').read_text()
+    assert baked.startswith(helper)
+    (w/'baked_entries_test.lsrk').write_text(baked[len(helper):])
+    g.wasm_replay('round_wasm',('round','baked_entries'))
     for m in ['boundary','envelope']:
         g.run(2,m,[g.laser,'test',m+'_test.lsrk'])
     g.wasm_replay('boundary_wasm',('boundary',))
@@ -69,14 +75,14 @@ def main():
     controls.run()
 
 
-def collection_wasm():
+def collection_wasm(count=4,oracle=g.oracle):
     # Keep the freestanding target closed over its imports. Bind just
     # the overlap-safe byte move clang introduced during optimization.
     g.run(1,'move',['clang-18','--target=wasm32','-O2','-ffreestanding','-fno-builtin',
-                     '-c',g.oracle/'move.c','-o','move.o'])
+                     '-c',oracle/'move.c','-o','move.o'])
     names=[line.split('(')[0].split()[-1] for line in (w/'envelope_test.lsrk').read_text().splitlines()
            if line.startswith('pub fn test_cli_envelope_')]
-    assert len(names)==4
+    assert len(names)==count
     args=[x for name in names for x in ('--wasm-export','laser_'+name)]
     g.run(1,'build_collection',[g.laser,'build','envelope_test.lsrk','--target=wasm32',
           '--release','--lean','--wasm-ld-arg=move.o','--wasm-ld-arg=-zstack-size=262144',

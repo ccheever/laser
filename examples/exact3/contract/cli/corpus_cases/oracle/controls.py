@@ -4,7 +4,7 @@ import shutil
 import group_runner as g
 
 
-def run():
+def run(arguments=True):
     work=g.work
     stage=work/'negative'
     stage.mkdir(exist_ok=True)
@@ -31,17 +31,18 @@ def run():
         step.update(negative=True,refused=failed,mutations=edits)
         assert step['passed']==0 and step['tests']==len(keys)
 
-    # Each changed helper is called only by its corresponding case.
-    verify('arguments','boundary',[
-        ('name.eq_at(0,b".")','name.eq_at(0,b"@")'),
-        ('expected.eq_at(r.lo,part)','expected.eq_at(r.lo+1,part)'),
-        ('return base_find(s: rendered,needle: c,start: as_u32(second)+b.len)>=0',
-         'return base_find(s: rendered,needle: c,start: 0)<0'),
-        ('cli_bake_resource_at(resources:,index: 1).value==two',
-         'cli_bake_resource_at(resources:,index: 0).value==two'),
-        ('if not cli_corpus_suffix(path: resolved,suffix: b".json"):',
-         'if cli_corpus_suffix(path: resolved,suffix: b".json"):')],
-        ['tree','repair','build','baked','static'])
+    if arguments:
+        # Each changed helper is called only by its corresponding case.
+        verify('arguments','boundary',[
+            ('name.eq_at(0,b".")','name.eq_at(0,b"@")'),
+            ('expected.eq_at(r.lo,part)','expected.eq_at(r.lo+1,part)'),
+            ('return base_find(s: rendered,needle: c,start: as_u32(second)+b.len)>=0',
+             'return base_find(s: rendered,needle: c,start: 0)<0'),
+            ('cli_bake_resource_at(resources:,index: 1).value==two',
+             'cli_bake_resource_at(resources:,index: 0).value==two'),
+            ('if not cli_corpus_suffix(path: resolved,suffix: b".json"):',
+             'if cli_corpus_suffix(path: resolved,suffix: b".json"):')],
+            ['tree','repair','build','baked','static'])
     verify('lexer','tokens',[('if b==10:\n    rt.kind=CS_EOL',
                               'if b==10:\n    rt.kind=CS_ERROR')],['tokens'])
     # Change the output writer while leaving the decoder untouched.

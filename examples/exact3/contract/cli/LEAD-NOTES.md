@@ -25,7 +25,8 @@ file complete.
 
 ## Group handoff
 
-The lead is working on paths. All other rows are ready to start.
+Paths is done at rung 2. The lead is working on corpus_cases.
+All open rows are ready to start.
 Use [GROUPS.tsv](GROUPS.tsv) for assignment and [PLAN.md](PLAN.md)
 for the interface and release rules. A directory containing only
 coverage.csv has no implementation yet. Keep ownership of the

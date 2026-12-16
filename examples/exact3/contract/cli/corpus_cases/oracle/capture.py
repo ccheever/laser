@@ -9,12 +9,12 @@ import group_runner as g
 groups = ['audit_regressions','llp1245_wave2','llp1248_wave1','llp1249_record_updates','it/corpus']
 w = g.work
 
-def prepare():
-    src = (g.oracle/'syntax/vectors.rs').read_text()
+def prepare(oracle=g.oracle):
+    src = (oracle/'syntax/vectors.rs').read_text()
     (w/'vector.rs').write_text(src[:src.index('fn collect(')]+src[src.index('fn push('):src.index('fn main(')])
-    src = (g.oracle/'syntax/compare.rs').read_text()
+    src = (oracle/'syntax/compare.rs').read_text()
     (w/'abi.rs').write_text('#[path="abi/syntax.rs"] mod k;\nfn main(){\n'+src[src.index('    let data = std::fs::read("cases.bin")'):])
-    shutil.copyfile(g.oracle/'syntax/wasm.js',w/'scan.js')
+    shutil.copyfile(oracle/'syntax/wasm.js',w/'scan.js')
     os.environ['CARGO_BIN_EXE_contract'] = str(g.target/'release/contract')
     g.run(2,'cargo',['cargo','build','--offline','--locked','--release','-p','contract','--lib',
                      '--bin','contract','--message-format=json'],cwd=g.rust)

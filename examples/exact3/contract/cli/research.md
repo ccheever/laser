@@ -1073,3 +1073,31 @@ Both CLI runs had 2,275 passing, 116 failing and four ignored, with
 identical failing names. The 69 tracked cases and all 19 agent MCP
 tests passed in both. The failed_steps field retains both failed
 runs in lead-evidence.json. This result gives no rung 3 credit.
+
+### CLI source case replay
+
+The lead handoff at 98a52e120c follows the last unstaffed entry in the
+group list. Every group already had a directory for its coverage ledger.
+The lead therefore checks for any file besides coverage.csv before
+taking a new group. The 17 earlier group directories with work in
+them were excluded from this search. The shared type handoff remains
+complete and all open groups are ready.
+
+The corpus observer invokes the pinned tests in child processes. It
+preserves the failing Shop formatter assertion and separately probes
+each app graph, keeping failed files unconverted. The replay compares
+lexer rows with the syntax owner's native and wasm APIs. Its typed
+plan and EXCL comparisons use the plan owner's codec and projection.
+The app_text filter and two static-file error cases in boundary.in
+are test-local stand-ins. They cover the file events and replies in
+these cases only. The compiler, runtime, renderer and evaluator still
+provide reference events. No production coverage is inferred from
+these tests. The only C in the wasm replay supplies memmove, which
+clang generated for overlapping copies in the plan/account owner.
+
+Initially the generated wasm suite defined cli_verify_plan twice.
+The separate three-way tests require a helper each. The combined
+unit now has one definition and imports only the second unit's tests.
+The first lexer control used the shortest input and missed a changed
+newline token. The control now uses an input containing a newline.
+The first combined run and the failing control remain in lane scratch.
