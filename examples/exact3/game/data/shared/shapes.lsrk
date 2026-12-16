@@ -369,13 +369,14 @@ pub fn gds_shape_plan(graph: GdsGraph, words: Slice[u64], old, now: u32, mapping
 // TooLong, floats are canonical, and a missing field's default is
 // decoded as its type. Code 8 asks for room: words is the offset slots
 // (one per saved node) and bytes the output size, known once the
-// offsets suffice.
+// offsets suffice. steps counts the kind-1 reads read_limit bounds.
 pub fn gds_shape_evolve(graph: GdsGraph, words: Slice[u64], bytes: Slice[u8], old, now: u32, src: Slice[u8], edit dst: Slice[u8], edit offsets: Slice[u32], fault, read_limit: u32) -> GdsStatus:
 	if not gdsh_valid(graph:, words:, h: old) or not gdsh_valid(graph:, words:, h: now) or graph.bytes>bytes.len: return gdsh_refuse(why: 1)
 	let x=gds_shape_read(graph:, words:, shape: old)
 	let y=gds_shape_read(graph:, words:, shape: now)
 	let r=gd_decode(old: words.tail(x.nodes).take(x.node_words), now: words.tail(y.nodes).take(y.node_words), retired: words.tail(y.retired).take(y.retired_words), src:, defaults: bytes.tail(y.defaults).take(y.defaults_len), edit dst:, edit offsets:, fault:, read_limit:)
 	var s=gdsh_from(r)
+	s.steps=as_u64(r.reads)
 	if r.code==8:
 		s.words=x.node_words/8
 		s.bytes=dst.len

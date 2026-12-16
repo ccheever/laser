@@ -144,6 +144,13 @@ fn slot<O: Data, N: Data>(old: &O, fault: CodecFault, manual: bool) {
     w.u32(reads as u32);
     w.bool(manual);
     w.section(|w| defaults(w, &b, None));
+    let mut pairs = Vec::new();
+    extras::retired_pairs(&b, &mut pairs, &mut 0);
+    w.u32(pairs.len() as u32);
+    for (node, tag) in pairs {
+        w.u32((node / 8) as u32);
+        w.u32(tag);
+    }
     outcome(&mut w, decoded.as_ref().err().cloned(), r.position());
     w.bytes(&decoded.map(|v| encode(&v)).unwrap_or_default());
     let tail = r.u32();
@@ -265,6 +272,7 @@ fn main() {
     shared::sorts();
     shared::fields();
     shared::evolves();
+    shared::slot_cases();
     // The limit probes deliberately catch a panic. Other panics still fail the command.
     let hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(|_| {}));

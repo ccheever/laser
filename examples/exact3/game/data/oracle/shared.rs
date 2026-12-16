@@ -304,6 +304,42 @@ mod typed {
         pub after: u8,
     }
 
+    // The slot replays count kind-1 (U8) reads as nested.rs's counted
+    // Byte, so these slot cases use U16 leaves.
+    #[derive(Clone, Copy, Debug, PartialEq, exact_game_core::Data)]
+    #[data(name = "gds.duo")]
+    pub struct Duo {
+        #[data(tag = 1)]
+        pub a: u16,
+        #[data(tag = 2)]
+        pub b: u16,
+    }
+
+    #[derive(Clone, Copy, Debug, PartialEq, exact_game_core::Data)]
+    #[data(name = "gds.duo", retired = [1])]
+    pub struct DuoKept {
+        #[data(tag = 2)]
+        pub b: u16,
+    }
+
+    #[derive(Clone, Debug, PartialEq, exact_game_core::Data)]
+    #[data(name = "gds.duos")]
+    pub struct Duos {
+        #[data(tag = 1, owned)]
+        pub items: Vec<Duo>,
+        #[data(tag = 2)]
+        pub after: u16,
+    }
+
+    #[derive(Clone, Debug, PartialEq, exact_game_core::Data)]
+    #[data(name = "gds.duos")]
+    pub struct DuosKept {
+        #[data(tag = 1, owned)]
+        pub items: Vec<DuoKept>,
+        #[data(tag = 2)]
+        pub after: u16,
+    }
+
     #[derive(Clone, Debug, PartialEq, exact_game_core::Data)]
     #[data(name = "gds.text")]
     pub struct Wide {
@@ -806,6 +842,17 @@ fn d_nan(w: &mut Writer) {
 fn d_long(w: &mut Writer) {
     w.str("x");
     w.u8(0);
+}
+
+/// E01 through the crate and shared slot replays: a retired saved field
+/// is stepped over at the top and inside a list.
+pub fn slot_cases() {
+    use typed::*;
+    for fault in [CodecFault::None, CodecFault::DecodeToSkip] {
+        super::slot::<Duo, DuoKept>(&Duo { a: 33, b: 99 }, fault, false);
+        let items = vec![Duo { a: 1, b: 2 }, Duo { a: 3, b: 4 }];
+        super::slot::<Duos, DuosKept>(&Duos { items, after: 5 }, fault, false);
+    }
 }
 
 pub fn evolves() {
