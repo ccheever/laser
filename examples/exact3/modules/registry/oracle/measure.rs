@@ -48,7 +48,10 @@ fn grammar() {
         alphabet[(seed as usize) % alphabet.len()]
     };
     let mut ok = 0;
+    let mut total = 0;
+    let mut invalid = 0;
     for i in 0..1_000_000usize {
+        total += 1;
         let msg: String = (0..i % 17).map(|_| token()).collect();
         let (a, b, c) = (token(), token(), token());
         let r = fixture(msg.clone());
@@ -93,16 +96,22 @@ fn grammar() {
         }
     }
     for b in 128..=255 {
+        invalid += 1;
         let mut dst = [0; 128];
         assert_eq!(k::mr_manifest(&[b], b"", &mut dst).unwrap(), -2);
     }
     println!(
         "{}",
-        serde_json::json!({"sanitize":1000000,"manifest_ok":ok,"manifest_errors":1000000-ok,"invalid_utf8":128})
+        serde_json::json!({"sanitize":total,"manifest_ok":ok,"manifest_errors":total-ok,"invalid_utf8":invalid})
     );
 }
 
+include!("codec.inc");
+include!("codec_gen.inc");
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("codec") {
+        return codec_run();
+    }
     if std::env::args().nth(1).as_deref() == Some("grammar") {
         return grammar();
     }

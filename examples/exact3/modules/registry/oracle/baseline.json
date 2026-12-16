@@ -1,0 +1,50 @@
+{
+  "host": "macOS-27.3-arm64-arm-64bit",
+  "workload": "5000 sanitized release records, eight lines each",
+  "columns": [
+    "rust_ns",
+    "k_ns",
+    "rust_control_ns"
+  ],
+  "pairs": [
+    [
+      6748875,
+      28281167,
+      2950333
+    ],
+    [
+      3731708,
+      16762125,
+      5918458
+    ],
+    [
+      2715917,
+      20850542,
+      2828458
+    ],
+    [
+      4064458,
+      22986333,
+      2606875
+    ],
+    [
+      6654708,
+      17888125,
+      3726958
+    ],
+    [
+      2566292,
+      21842875,
+      6521709
+    ],
+    [
+      6273958,
+      19989167,
+      3242417
+    ]
+  ],
+  "combined_process_peak_bytes": 2359296,
+  "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
+}

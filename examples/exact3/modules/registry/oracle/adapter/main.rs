@@ -7,7 +7,8 @@ fn main() {
     loop {
         match k::mr_main(argc, finished, errors.as_bytes(), &mut dst).unwrap() {
             -1 => {
-                errors = exact_module_registry::messages(write_declarations().err().unwrap_or_default());
+                errors =
+                    exact_module_registry::messages(write_declarations().err().unwrap_or_default());
                 finished = true;
             }
             -2 => dst.resize(dst.len() * 2, 0),

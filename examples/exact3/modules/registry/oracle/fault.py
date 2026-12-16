@@ -3,7 +3,7 @@ import json, os, subprocess, sys, tempfile
 import join, replay
 from traces import test_traces
 
-groups={'main':['main'],'filesystem':['step'],'manifest':['manifest','tier','wave'],'release':['sanitize'],
+groups={'codec':['encode','decode'],'main':['main'],'filesystem':['step'],'manifest':['manifest','tier','wave'],'release':['sanitize'],
         'roster':['roster','schemas','support'],'declaration':['prepare','plan']}
 ops=groups[sys.argv[1]]
 cases=list(replay.cases())

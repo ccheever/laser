@@ -129,6 +129,7 @@ fn support() {
 include!("fixtures.inc");
 
 fn main() {
+    codecs();
     let roster: Vec<_> = all_roster_packages()
         .into_iter()
         .map(|p| (p.tier as u32, p.wave as u32, p.schema))
@@ -211,5 +212,48 @@ fn main() {
             _ => (pick(), pick(), pick()),
         };
         sanitize(r, a, b, c);
+    }
+}
+
+include!("codec.inc");
+fn codecs() {
+    let mut inputs = samples();
+    for (kind, raw) in [
+        (0, r#""Tier1A""#),
+        (1, r#"{"wave3":true}"#),
+        (2, r#"["a","v","tier2","wave2","u",0]"#),
+        (2, r#"["a","v","tier2",false,"u"]"#),
+        (
+            2,
+            r#"{"package_id":"x","package_id":"y","version":"v","tier":"tier2","wave":"wave2","toolchain_uri":"u"}"#,
+        ),
+        (
+            3,
+            r#"["a","v",{"x":null,"x":["a","v","tier2","wave2","u"]}]"#,
+        ),
+        (4, r#"["a","b","c",[],[]]"#),
+        (4, r#"["a","b","c",{},[false]]"#),
+        (4, r#"["a","b","c",{"x":42},[]]"#),
+        (4, r#"{}"#),
+    ] {
+        inputs.push((kind, raw.as_bytes().to_vec()));
+    }
+    inputs.push((4, vec![255]));
+    inputs.push((
+        3,
+        serde_json::to_vec(&build_toolchain_manifest("0.3.0", &"c".repeat(64)).unwrap()).unwrap(),
+    ));
+    for (kind, s) in inputs {
+        let tag = [kind as u8];
+        if let Some((wire, canonical)) = codec_oracle(kind, &s) {
+            emit("decode", &[&tag, &s], Ok(wire.clone()));
+            emit("encode", &[&tag, &wire], Ok(canonical));
+        } else {
+            let hex: String = s.iter().map(|b| format!("{b:02x}")).collect();
+            println!(
+                "{}",
+                serde_json::json!(["decode", [format!("{kind:02x}"), hex], -2, ""])
+            );
+        }
     }
 }

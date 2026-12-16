@@ -10,7 +10,7 @@ laser=env['LASER']
 target=Path(env['CARGO_TARGET_DIR']).resolve()
 scratch=Path(env['TMPDIR']).resolve()
 d=Path(tempfile.mkdtemp(dir=scratch))
-work=scratch/'reference'
+work=scratch/'workspace'
 crate=work/'modules/registry'
 package='exact-module-registry'
 report={'host':platform.platform(),'machine':platform.machine(),'compiler_pin':env['K_PIN']}
@@ -50,7 +50,7 @@ def prepare():
     if not work.exists():
         shutil.copytree(origin,work,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
         marker.write_text(identity)
-    assert marker.read_text()==identity
+    assert marker.read_text()==identity, 'Use a clean CARGO_TARGET_DIR parent for a different reference'
     if crate.exists():shutil.rmtree(crate)
     shutil.copytree(origin/'modules/registry',crate)
     env['CLANG_MODULE_CACHE_PATH']=str(scratch/'swift-modules')
@@ -92,10 +92,12 @@ def replay_all():
     print('K replay',r['passed'],flush=True)
     stage.update(arms=r['arms'],passed=r['passed'],failed=r['failed'])
     stage['rust_vectors']=dict(Counter(json.loads(line)[0] for line in Path('oracle/vectors.jsonl').read_text().splitlines()))
+    stage['replay_groups']=dict(Counter(t['name'].split('_')[1] for t in r['entries'][0]['tests']))
     stage['usage_vectors']=len(Path('oracle/cli.txt').read_text().splitlines())
     run(laser,'build','cases.lsrk','--release','--lean','--target=wasm32','--wasm-ld-arg','-zstack-size=4194304','-o','cases.wasm')
     n=int(run('node',root/'oracle/wasm.js','cases.wasm').split()[-1])
     assert n==r['passed']
+    print('Wasm replay',n,flush=True)
     stage['wasm_passed']=n
 
 def mutations():
@@ -133,13 +135,18 @@ report['source_sha256']=hashlib.sha256(body.encode()).hexdigest()
 if mode!=['bench']:
     for arch in ['native64','wasm32']:
         stage[arch]=verify(arch)
-    run(laser,'build','registry.lsrk','--release','--lean','--target=wasm32','-o','registry.wasm')
+    run(laser,'build','registry.lsrk','--release','--lean','--target=wasm32','--wasm-ld-arg','-zstack-size=1048576','-o','registry.wasm')
 build()
 if mode==['k']:
     print(json.dumps(report,indent=2))
     sys.exit()
 
 stage=report['rung2']={'commands':[]}
+if mode!=['bench']:
+    replay_all()
+    if mode==['replay']:sys.exit()
+    mutations()
+
 if mode!=['replay']:
     prepare()
     if mode==['bench']:
@@ -153,17 +160,29 @@ if mode!=['replay']:
     stage['cargo_dependents']=len(tree)-1
     assert len(tree)==1 and tree[0].startswith(package)
     run('rustc',root/'oracle/cli.rs','-o','cli')
+    control=d/'rust-only'
+    control.mkdir()
+    env['MR_HITS']=str(control)
     stage['reference'],names=suite()
     exe=target/'debug/export-declarations'
     original=cli(exe)
+    del env['MR_HITS']
+    assert not list(control.iterdir())
+    required={'roster','schemas','manifest','support','sanitize','plan','step','main'}
+    try:
+        host.hits(control,required)
+    except ValueError:
+        stage['rust_only_refused']=True
+    else:
+        raise AssertionError('unmodified Rust passed the K integration gate')
+
     harvest.install(crate)
     observed=cargo('run','--release','--example','capture')
     assert observed==Path('oracle/vectors.jsonl').read_text(),'Rust vectors changed'
-    stage['generated']=json.loads(run(measure(),'grammar'))
+    driver=measure()
+    stage['generated']=json.loads(run(driver,'grammar'))
+    stage['generated']['codec']=json.loads(run(driver,'codec'))
     shutil.rmtree(crate/'examples')
-replay_all()
-if mode==['replay']:sys.exit()
-mutations()
 stage=report['integration']={'commands':[],'dependent':'none in pinned workspace','rung3':False}
 overlay.install(crate,d)
 hits=d/'hits'
@@ -171,7 +190,6 @@ hits.mkdir()
 env['MR_HITS']=str(hits)
 stage['adapter'],adapted=suite()
 assert stage['adapter']==report['rung2']['reference'] and adapted==names
-required={'roster','schemas','manifest','support','sanitize','plan','step','main'}
 stage['test_calls']=host.hits(hits,required)
 hits=d/'cli-hits'
 hits.mkdir()
@@ -179,6 +197,6 @@ env['MR_HITS']=str(hits)
 assert cli(exe)==original
 stage['cli_calls']=host.hits(hits,{'schemas','plan','step','main','messages'})
 stage['filesystem_cases']=list(original)
-stage['missing_witness_controls']=len(required)+5
+stage['missing_witness_controls']=len(required)+len(stage['cli_calls'])
 Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
 print('Registry checks passed')

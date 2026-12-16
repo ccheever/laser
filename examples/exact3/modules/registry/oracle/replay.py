@@ -45,6 +45,13 @@ pub fn test_usage_{argc}() -> bool:
   var tape: FixedArray[u32,{size}]=fixed_new()
 '''
             args=f's: {literal(data[0])}, edit work: work.as_mut_slice(), edit tape: tape.as_mut_slice(), '
+        if op in ('encode','decode'):
+            size=max(len(data[1])*3+64,size)
+            args=f'kind: {data[0][0]}, '
+            if op=='decode':
+                prep=f'  var work: FixedArray[u8,{size}]=fixed_new()\n'
+                args+=f'text: {literal(data[1])}, edit work: work.as_mut_slice(), '
+            else: args+=f's: {literal(data[1])}, '
         if op=='support': size+=262144
         if op=='sanitize':
             prep='  var a: FixedArray[u8,4096]=fixed_new()\n  var b: FixedArray[u8,4096]=fixed_new()\n'

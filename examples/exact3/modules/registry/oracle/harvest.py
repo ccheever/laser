@@ -4,6 +4,7 @@ import shutil
 def install(crate):
     dest = crate/'examples'
     dest.mkdir(exist_ok=True)
+    for f in Path('oracle').glob('codec*.inc'): shutil.copyfile(f,dest/f.name)
     shutil.copyfile('oracle/capture.rs',dest/'capture.rs')
     (dest/'capture').mkdir(exist_ok=True)
     shutil.copyfile('vendor/schema/oracle/adapter/rows.rs',dest/'capture/rows.rs')
