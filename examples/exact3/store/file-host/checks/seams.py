@@ -101,6 +101,7 @@ def combined(work):
     import run
     import runpy
     runpy.run_path('volume/oracle/web_slots.py')
+    assert Path('shared/wh_rate.lsrk').read_bytes()==Path('vendor/web-host/rate.lsrk').read_bytes()
     src=small()
     digest,modules=links.stage(src,work)
     (work/'seams.lsrk').write_text(src)

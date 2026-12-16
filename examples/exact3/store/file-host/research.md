@@ -1214,3 +1214,31 @@ disposable copy. kmutate rejected 30 of 32 changes to slots.lsrk, all
 shared/sw_length.lsrk. The two equivalent cap comparisons are in
 volume/mutation-survivors.tsv. Use the volume replay for the provider
 fragment as well as the two group sources.
+
+## Numbered charge and held slice bound
+
+store/held.lsrk imports the unchanged web-host rate. The standalone
+check pins it to the vendored module. The Rust reference uses its own
+BASE, PER, THIRD and rate from store/web-host/src/debt.rs and the
+original u128 calculation in file-host. Only the integration copy of
+the path-included Rust module changes. The regular store supplies
+size to the K price calculation. The observe path supplies the peak
+size and the backpressure limit for the full bound.
+
+One MiB contributes 256 whole units. Decomposing the limit into
+4096-byte units and a tail leaves at most 4095 bytes to multiply
+before rounding. Even the maximum rate, 10 plus u64::MAX divided
+by 11534336, leaves room for the rounding addition. Subtract the
+rounded charge and two last calls from u64::MAX before checking the
+whole-unit product. Only a product that fits is evaluated. This
+keeps the exact result even when adding a MiB to the original limit
+would overflow u64. The calculation has no allocation. The live
+debt ledger, peak size and web handle remain Rust state.
+
+The generated comparison includes the last representable input and
+both neighbors at many rates. The independent store replay rejected
+26 of 27 edits to held.lsrk and 39 of 40 edits to store.lsrk. The
+surviving changes return the same result at u64::MAX and at the
+replay limit respectively. See store/mutation-survivors.tsv. All
+five edits to shared/wh_rate.lsrk failed the store replay. The
+admission benchmark does not time this path.
