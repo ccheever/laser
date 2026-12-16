@@ -31,9 +31,21 @@ affect the cost of a comparison. Two K arenas use 8n logical bytes for
 the indices, 320,000 bytes at 40,000 rows, plus allocator overhead.
 For these fixed eleven-byte IDs the adapter also packs 16n bytes and
 reserves 27n output bytes. The actual output is 639,998 bytes at 40,000.
-Rust allocates map nodes and strings. The whole-harness maximum RSS
-includes compilers and cannot isolate either helper. No memory or speed
-parity claim follows. The largest ratio interval spans one.
+Rust allocates map nodes and strings. The largest time ratio interval
+spans one. No parity claim follows.
+
+[observed] The whole-harness maximum RSS includes compilers. A separate
+measurement ran one implementation per fresh process with the same
+input allocation and compared all output bytes. See summary-rss.json
+for eleven alternating pairs and Rust repeats per size. These peaks
+include process startup and the input. They measure the full helper path,
+including host allocations, and cannot separate individual arena costs.
+
+| Distinct IDs | Rust median RSS bytes | K median RSS bytes | Rust repeat median RSS bytes |
+|---:|---:|---:|---:|
+| 1,000 | 2,801,664 | 2,670,592 | 2,785,280 |
+| 10,000 | 4,374,528 | 3,555,328 | 4,358,144 |
+| 40,000 | 9,437,184 | 6,045,696 | 9,437,184 |
 
 ## Script rewriting
 

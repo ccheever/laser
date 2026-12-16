@@ -63,6 +63,8 @@ This is the interface plan. A name in the table does not imply integrated covera
 * `./check.sh bench` measures tag, script and diagnostic helpers.
   The paired samples include a Rust repeat. The footprint experiment
   measures fresh processes and compares script bytes on macOS or Linux.
+  Run `python3 -B oracle/summary_rss.py` afterward with the same target
+  to measure summary peaks separately and generate summary-rss.json.
 * Run the individual commands in mutations.json for the sampled sweeps.
   Compare accepted edits with mutation-survivors.tsv. An injected
   nonadvancing loop can reach the mutation runner's timeout.
@@ -123,7 +125,7 @@ in evidence.json describe which suites ran, independently of coverage.csv.
 
 ## Scaffolding
 
-The oracle and check script contain 2336 lines of source. The adapter
+The oracle and check script contain 2388 lines of source. The adapter
 directory contains 361 lines, including the Rust forwarding code,
 compiler wrapper, private module comparison and installation script.
 The three K probes in repro add 53 lines.
