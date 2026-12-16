@@ -49,7 +49,9 @@ let long_files=vec![(huge.clone(),b.into(),"digest".into())];
 let mut long_plan=exact_forma::Planned{files:vec![],changed:vec![],class:exact_forma::Class::Live,
     diff:String::new(),synthetic:vec![],values:vec![]};
 out!(plan(root,"d.forma",&long_files,&[(other,set.clone())],&[],true,&mut long_plan).is_err());
-out!(plan(root,"d.forma",&long_files,&[],&[(huge,inverse(a,b))],true,&mut long_plan).is_ok(),long_plan.files.len());
+out!(plan(root,"d.forma",&long_files,&[],&[(huge,inverse(a,b))],true,&mut long_plan).is_ok(),long_plan.files.len(),contract::plan_digest(long_plan.diff.as_bytes()));
+let raw=format!("{prefix}\0file");
+out!(contract::plan_digest(file_diff(&raw,"a\0b","c\0d").as_bytes()));
 let pos=split(&json!([{"op":"set-row","file":"x.contract","at":{"line":2,"col":3},"sha256":contract::plan_digest(b.as_bytes()),"row":"color","value":"green"}])).unwrap().1.remove(0).1;
 out!(plan(root,"d.forma",&files,&[("x.contract".into(),set),("x.contract".into(),pos)],&[],true,&mut planned),planned);
 let dir=std::env::temp_dir().join(format!("fe-probe-{}",std::process::id()));
@@ -58,6 +60,15 @@ let file=dir.join("app.contract");
 std::fs::write(&file,"component App\n  view\n    column\n").unwrap();
 out!(contract::compile_path_source_all(&file,"component Snapshot\n  view\n    column\n",false).is_ok(),contract::compile_path_source_all(&file,"style S\n",false).is_err());
 out!(owned(&dir,&contract::source_graph(&file)));
+let mut projected=contract::source_graph(&file);
+let child=dir.canonicalize().unwrap().join("sub");
+std::fs::create_dir_all(&child).unwrap();
+projected.sources[0].path=child.join("child.contract");
+for contents in [r#"{"name":"app"}"#,r#"{"name":1}"#,r#"{"name":""}"#,"{}","{"]{
+    std::fs::write(child.join("package.json"),contents).unwrap();
+    out!(owned(&dir,&projected));
+}
+std::fs::remove_dir_all(&child).unwrap();
 let loaded=contract::forma_params::params_of(&file);
 out!(loaded.failed,loaded.identities,loaded.library.len(),contract::forma_params::params_of(&dir.join("absent.contract")).failed);
 let mut session=contract::CompileSession::new();

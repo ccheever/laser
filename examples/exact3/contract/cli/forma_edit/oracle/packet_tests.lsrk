@@ -1,0 +1,9 @@
+
+pub fn test_cli_fe_writer_results() -> bool:
+	var dst: FixedArray[u8,3]=fixed_new()
+	var w=CliFeWriter(n: 3,status: 0)
+	if cli_fe_byte(edit w:,edit dst: dst.as_mut_slice(),x: 7): return false
+	if w.n!=3 or w.status!=2: return false
+	w=CliFeWriter(n: 0,status: 0)
+	if cli_fe_string(edit w:,edit dst: dst.as_mut_slice(),s: b"x"): return false
+	return w.n==3 and w.status==2

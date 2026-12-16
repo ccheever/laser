@@ -25,7 +25,7 @@
     for s in &graph.sources {
         let named=s.path.ancestors().skip(1).take_while(|d|d.starts_with(&app)&&*d!=app)
             .any(|d|std::fs::read_to_string(d.join("package.json")).ok()
-                .and_then(|t|serde_json::from_str::<Value>(&t).ok()).is_some_and(|m|m["name"].is_string()));
+                .and_then(|t|serde_json::from_str::<Value>(&t).ok()).is_some_and(|m|crate::forma_ops::optional(&m,"name").is_ok_and(|name|name.is_some())));
         input.extend([id(s.path.as_os_str().as_encoded_bytes()),u32::from(!matches!(s.origin,contract::Origin::App)),named as u32]);
     }
     let watch:Vec<_>=graph.consulted.iter().map(|path|id(path.as_os_str().as_encoded_bytes())).collect();

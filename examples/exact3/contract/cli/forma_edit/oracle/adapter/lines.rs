@@ -17,6 +17,20 @@ pub(crate) fn restore(text:&str,op:&Op)->Result<String,String>{
     Ok(String::from_utf8(dst).unwrap())
 }
 fn file_diff(path:&str,a:&str,b:&str)->String{
+    // Path bytes are opaque to diff layout. For an oversized repeated
+    // field borrow a single marker, then expand just the two header slots.
+    // NULs in the body or the original path remain untouched.
+    if path.len()>65536 {
+        let bytes=crate::fe_packet::write(a.len()+b.len(),|dst|crate::fe::cli_file_diff(b"\0",a.as_bytes(),b.as_bytes(),dst));
+        let mut parts=bytes.splitn(3,|c|*c==0);
+        let mut result=Vec::new();
+        for _ in 0..2{
+            result.extend_from_slice(parts.next().unwrap());
+            result.extend_from_slice(path.as_bytes());
+        }
+        result.extend_from_slice(parts.next().unwrap());
+        return String::from_utf8(result).unwrap()
+    }
     let bytes=crate::fe_packet::write(a.len()+b.len(),|dst|crate::fe::cli_file_diff(path.as_bytes(),a.as_bytes(),b.as_bytes(),dst));
     String::from_utf8(bytes).unwrap()
 }
