@@ -10,11 +10,6 @@ def workspace(rust,work):
         shutil.copytree(rust,dest,symlinks=True,ignore=ignore)
     return dest
 
-def replace(text,begin,end,body):
-    start=text.index(begin)
-    stop=text.index(end,start+len(begin))
-    return text[:start]+body+'\n'+text[stop:]
-
 def install(rust,work):
     dest=workspace(rust,work)
     module=Path('engine/core-plan')
@@ -30,8 +25,9 @@ def install(rust,work):
     println!("cargo:rerun-if-changed={abi}/admission.rs");
     std::fs::copy(format!("{abi}/admission.rs"),std::path::Path::new(&std::env::var("OUT_DIR").unwrap()).join("admission_ffi.rs")).unwrap();'''))
     lib=(src/'src/lib.rs').read_text()
-    lib+='\nmod admission_abi {include!(concat!(env!("OUT_DIR"),"/admission_ffi.rs"));}\n'
-    (out/'src/lib.rs').write_text(lib)
+    lib+='\n#[allow(unused_imports)] mod admission_abi {include!(concat!(env!("OUT_DIR"),"/admission_ffi.rs"));}\n'
+    from adapter.overlay import overlay
+    overlay(src/'src',out/'src',lib)
     (out/'src/state/selection.rs').write_bytes(Path('oracle/adapter/selection.rs').read_bytes())
     return dest
 
@@ -46,16 +42,26 @@ def suites(rust,work,evidence,clean):
         print(name,*cmd,flush=True)
         p=subprocess.run(cmd,cwd=tree,env=env,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
         (work/(name+'.log')).write_text(p.stdout)
-        results=re.findall(r'test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored',p.stdout)
-        failures=re.findall(r'^test (\S+) \.\.\. FAILED$',p.stdout,re.M)
-        row=dict(workspace=name,command=' '.join(cmd),exit=p.returncode,failures=failures,
+        outcomes.append((name,p.stdout,p.returncode,census))
+    compare_suites(outcomes,evidence,clean)
+
+def compare_suites(runs,evidence,clean):
+    outcomes=[]
+    cmd='cargo test --locked --offline --no-fail-fast -p exact-core-plan -p exact-engine-origin'.split()
+    for name,log,rc,census in runs:
+        results=re.findall(r'test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored',log)
+        failures=re.findall(r'^test (\S+) \.\.\. FAILED$',log,re.M)
+        row=dict(workspace=name,command=' '.join(cmd),exit=rc,failures=failures,
                  counts=[sum(map(int,c)) for c in zip(*results)],suites=len(results))
-        if p.returncode:
-            row['error']=clean('\n'.join(s for s in p.stdout.splitlines() if 'census differs' in s or s.startswith('error'))[-1500:])
+        if rc:
+            row['error']=clean('\n'.join(s for s in log.splitlines() if 'census differs' in s or s.startswith('error'))[-1500:])
         if census.is_file(): row['census_sha256']=hashlib.sha256(census.read_bytes()).hexdigest()
         evidence['rungs']['3'].append(row)
         print(row,flush=True)
-        outcomes.append((results,failures,row.get('census_sha256'),p.returncode))
+        names=sorted(re.findall(r'^test (.+?) \.\.\. (ok|FAILED|ignored)\b',log,re.M))
+        assert names and len(names)==sum(row['counts'])
+        row['test_outcomes_sha256']=hashlib.sha256(repr(names).encode()).hexdigest()
+        outcomes.append((results,failures,row.get('census_sha256'),rc,names))
     assert outcomes[0]==outcomes[1] and outcomes[0][0] and outcomes[0][2]
     if outcomes[0][3]:
         assert outcomes[0][1]==['app_and_declared_fixture_plans']

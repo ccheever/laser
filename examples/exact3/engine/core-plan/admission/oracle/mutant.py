@@ -1,10 +1,16 @@
 import os, subprocess, tempfile
 from pathlib import Path
-from replay import suite_for
+from replay import suite_for,fragment
 
 name=os.environ['FAULT']
-src=Path(name+'.lsrk').read_text()
-suite=suite_for(name)
+src=fragment(Path(name+'.lsrk'))
+if name=='lookup':
+    src=fragment(Path('links.lsrk'))+fragment(Path('inspection.lsrk'))+src
+if name=='status':
+    src+=fragment(Path('vendor/core/admission.lsrk'))
+    suite=suite_for('admission')
+else:
+    suite=suite_for(name)
 with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as tmp:
     Path(tmp,'suite.lsrk').write_text(src+'\n'+suite)
     subprocess.run([os.environ['LASER'],'build','suite.lsrk','--dev','--lean','--target=wasm32','-o','suite.wasm'],

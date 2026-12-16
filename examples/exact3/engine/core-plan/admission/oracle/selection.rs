@@ -121,7 +121,10 @@ fn main() {
                 }
             }
             assert_eq!(trace, actual, "{bits} {fail}");
-            print!("{trace} ");
+            if fail != 0 {
+                print!(" ");
+            }
+            print!("{trace}");
         }
         println!();
     }

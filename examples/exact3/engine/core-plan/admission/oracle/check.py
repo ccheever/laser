@@ -21,9 +21,9 @@ def clean(s):
         s=s.replace(str(p),'$'+n)
     return s
 
-def run(r,*args,cwd=work,label=None,**options):
+def run(r,*args,cwd=None,label=None,**options):
     print(label or clean(shlex.join(list(map(str,args)))), flush=True)
-    proc=subprocess.run(args,cwd=cwd,capture_output=True,text=True,**options)
+    proc=subprocess.run(args,cwd=cwd or work,capture_output=True,text=True,**options)
     row=dict(command=label or clean(shlex.join(list(map(str,args)))),exit=proc.returncode)
     evidence['rungs'][str(r)].append(row)
     if proc.returncode:
@@ -62,7 +62,7 @@ def compile_rs(name,libs,names):
     shutil.copy(root/'oracle'/name,work)
     if name=='selection.rs': args+=['--cfg','exact_tier2_text']
     run(2,'rustc','--edition=2021','-O','-Cpanic=abort',name,'-L','abi','-lstatic=cpadm',*args,
-        label='rustc -O -Cpanic=abort --edition=2021 '+name+' -L abi -lstatic=cpadm $CARGO_LIBS')
+        label='rustc -O -Cpanic=abort --edition=2021 '+('--cfg exact_tier2_text ' if name=='selection.rs' else '')+name+' -L abi -lstatic=cpadm $CARGO_LIBS')
 
 def library():
     (work/'admission.lsrk').write_text(source())
@@ -101,6 +101,31 @@ def vectors():
         row[name]=len(values)
         compare(name+'.vec',''.join(values))
 
+    original=(rust/'engine/core-plan/src/inspection.rs').read_text()
+    section=original[original.index('    for r in &p.routes {'):original.index('    let nodes = p.nodes.len();')]
+    (work/'route.rs').write_text('{'+section+'}')
+    compile_rs('inspection.rs',libs,['exact_core_plan'])
+    p,row=run(2,'./inspection')
+    row['routes']=int(p.stderr)
+    assert row['routes']>=1000000
+    compare('inspection.vec',p.stdout)
+
+    lookup(libs)
+
+def lookup(libs):
+    original=(rust/'engine/core-plan/src/lib.rs').read_text()
+    section=original[original.index('    fn target_lookup'):original.index('    pub fn admit(self')]
+    (work/'target.rs').write_text('impl Links {\n'+section+'}\n')
+    names=re.findall(r'"([a-zA-Z.]+)"',section)
+    names+=['command.'+s for s in re.findall(r'"(\w+)"',original.split('fn appkit_command')[1].split('}')[0])]
+    names+=['command.setRootFontSize','table.resource_pages','style.visibility','other','']
+    (work/'lookup_names.rs').write_text(json.dumps(sorted(set(names))))
+    compile_rs('lookup.rs',libs,['exact_core_plan'])
+    p,row=run(2,'./lookup')
+    row.update(generated=int(p.stderr),trace_rows=len(p.stdout.splitlines()))
+    assert row['generated']>=1000000
+    compare('lookup.vec',p.stdout)
+
 def compare(path,actual):
     path=Path('oracle',path)
     if 'harvest' in sys.argv and not path.exists(): path.write_text(actual)
@@ -117,16 +142,34 @@ def portable():
     row['passed']=int(p.stdout)
     assert row['passed']==data['passed']
 
-def mutations():
+def harvested():
+    from cases import cases
+    cmd='cargo test --offline --locked --no-run --message-format=json -p exact-core-plan -p exact-engine-origin'
+    p,_=run(2,*cmd.split(),cwd=rust)
+    cases(work,rust,run,libraries(p.stdout),compare,evidence)
+
+def mutation_results(path,row):
+    with path.open() as file: rows=list(csv.DictReader(file,delimiter='\t'))
+    row.update(tried=len(rows),refused=sum(x['result']=='refused' for x in rows))
+    print(row,flush=True)
+    assert rows and row['refused']==len(rows),path
+
+def mutation_commands():
+    # Only the unchanged upstream core file is outside this group's sweep.
     for f in Path('join.txt').read_text().splitlines():
-        path=work/(f+'.tsv')
+        if f.startswith('vendor/'): continue
+        name=Path(f).stem
+        limit=['--max','12'] if name in ('inspection','lookup','entry') else []
+        yield f,['kmutate',f,'--root','.',*limit,'--run','python3 -B oracle/mutant.py','--out',work/(f+'.tsv')]
+
+def mutations():
+    for f,cmd in mutation_commands():
+        path=cmd[-1]
         path.unlink(missing_ok=True)
-        os.environ['FAULT']=Path(f).stem
-        p,row=run(2,'kmutate',f,'--root','.','--run','python3 -B oracle/mutant.py','--out',path,cwd=root)
-        with path.open() as file: rows=list(csv.DictReader(file,delimiter='\t'))
-        row.update(tried=len(rows),refused=sum(x['result']=='refused' for x in rows))
-        print(row)
-        assert rows and row['refused']==len(rows),path
+        env=dict(os.environ,FAULT=Path(f).stem,CP_ADMISSION_TYPES=str(root.parent/'types.lsrk'))
+        p,row=run(2,*cmd,cwd=root,env=env)
+        row.update(file=f)
+        mutation_results(path,row)
 
 def benchmark():
     pairs=[]
@@ -147,6 +190,13 @@ if __name__=='__main__':
     if 'bench' in sys.argv:
         benchmark()
         sys.exit()
+    from audit import audit
+    from integration import suites
+    audit(work,run,evidence)
     portable()
+    harvested()
     mutations()
-    Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+    try:
+        suites(rust,work,evidence,clean)
+    finally:
+        Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
