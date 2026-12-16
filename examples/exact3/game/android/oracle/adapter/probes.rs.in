@@ -234,6 +234,7 @@ fn main() {
     assert_eq!(ga_axis(0, 1f32.to_bits()).unwrap(), 1f32.to_bits());
     assert_eq!(ga_ring(2, 5).unwrap().lost, 3);
     let mut h = GaHistory {
+        wrapped: false,
         capacity: 1,
         written: 0,
     };
@@ -244,8 +245,10 @@ fn main() {
     };
     assert_eq!(ga_record(&mut h, &mut rows, &value, false).unwrap(), 1);
     let mut kept = [GaReading::default()];
-    assert_eq!(ga_snapshot(h, &rows, &mut kept).unwrap(), 1);
+    assert_eq!(ga_snapshot(&h, &rows, &mut kept).unwrap(), 1);
     assert_eq!(kept[0].index, 9);
+    h.written = 2;
+    assert_eq!(ga_lost(&h).unwrap(), 1);
     assert!(ga_observe(true, false).unwrap());
     assert_eq!(ga_readings(65, true).unwrap(), 1);
     assert_eq!(ga_ticks(b"1", &mut [0]).unwrap().count, 1);

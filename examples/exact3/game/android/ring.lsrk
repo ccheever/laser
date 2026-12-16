@@ -16,13 +16,22 @@ pub fn ga_record(edit h: GaHistory, edit dst: Slice[GaReading], value: GaReading
 pub fn ga_snapshot(h: GaHistory, src: Slice[GaReading], edit dst: Slice[GaReading]) -> u32:
 	facets fuel
 	let index=ga_ring(capacity: h.capacity, written: h.written)
-	let count=h.written-index.lost
+	var count=h.written-index.lost
+	if h.wrapped: count=index.capacity
 	if count>as_u64(src.len) or count>as_u64(dst.len): return 0
 	let live=as_u32(count)
 	var at: u32=0
-	if index.overwrite: at=as_u32(index.slot)
+	if index.overwrite or h.wrapped: at=as_u32(index.slot)
 	for i in 0..<live:
 		dst[i]=src[at]
 		at+=1
 		if at==live: at=0
 	return live
+
+// A wrapped write counter still describes a full ring. Rust computes
+// lost as written minus the live length with the same wraparound.
+@export_abi
+pub fn ga_lost(h: GaHistory) -> u64:
+	if h.wrapped and h.written<h.capacity:
+		return 0xffffffffffffffff-(h.capacity-h.written-1)
+	return ga_ring(capacity: h.capacity, written: h.written).lost

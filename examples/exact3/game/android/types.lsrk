@@ -143,6 +143,7 @@ pub record GaReading:
 	present: u32
 
 pub record GaHistory:
+	wrapped: bool
 	written: u64
 	capacity: u64
 

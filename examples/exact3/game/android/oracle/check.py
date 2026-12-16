@@ -81,6 +81,9 @@ def rust(mixed=False):
         a=code.index(start)
         (work/key).write_text(code[a:code.index(end,a)])
         env[key]=str(work/key)
+    if not mixed and mode!='bench':
+        from overflow import overflow
+        overflow(work,oracle,options,evidence)
     env['TMPDIR']=str(directory)
     program='bench' if mode=='bench' else 'answers'
     subprocess.run(options+['-L','native='+str(work),'-l','static=ga',oracle/(program+'.rs'),'-o',program],cwd=directory,check=True)

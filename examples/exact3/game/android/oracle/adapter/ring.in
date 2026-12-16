@@ -50,6 +50,7 @@ impl<T: Copy> Readings<T> {
         Self(Rc::new(RefCell::new(Ring {
             slots: Vec::with_capacity(n as usize),
             history: GaHistory {
+                wrapped: false,
                 capacity: n,
                 written: 0,
             },
@@ -62,13 +63,13 @@ impl<T: Copy> Readings<T> {
             return Vec::new();
         };
         let mut out = vec![GaReading::default(); r.slots.len()];
-        let n = crate::k::ga_snapshot(r.history, &r.slots, &mut out).unwrap();
+        let n = crate::k::ga_snapshot(&r.history, &r.slots, &mut out).unwrap();
         out.into_iter().take(n as usize).map(decode).collect()
     }
     pub fn counts(&self) -> (u64, u64) {
         let r = self.0.borrow();
         let n = r.history.written;
-        (n, crate::k::ga_ring(r.history.capacity, n).unwrap().lost)
+        (n, crate::k::ga_lost(&r.history).unwrap())
     }
     #[cfg(debug_assertions)]
     pub fn writes(&self) -> u64 {
@@ -94,6 +95,7 @@ impl<T: Sample> Readings<T> {
                 2 => slots.push(Default::default()),
                 3 => {
                     history.written += 1;
+                    history.wrapped = true;
                     break;
                 }
                 _ => unreachable!(),
