@@ -10,6 +10,7 @@ def check(run,work,root,cases):
     targets={
         'rules':{
             'retain':'metadata_reads_flow_and_block_lists_and_negative',
+            'lookup':'metadata_reads_flow_and_block_lists_and_negative',
             'parse':'metadata_reads_flow_and_block_lists_and_negative',
             'opens_strict':'a_strict_directive_is_found_past_comments',
             'judge':'negative_tests_pass_only_on_their_phase_and_type',
@@ -51,7 +52,10 @@ def check(run,work,root,cases):
     for methods in targets.values():
         for name in methods:
             pattern=rf'(?m)^pub fn t262_{name}\(.*\{{\s*$'
-            insert='\n    if std::env::var("T262_SKIP").as_deref()==Ok("'+name+'") { return Ok(Default::default()); }\n'
+            # Zero is a hit at the first flag. Return the missing sentinel
+            # so the original assertion on wrapped.flag("raw") tests lookup.
+            value='u32::MAX' if name=='lookup' else 'Default::default()'
+            insert='\n    if std::env::var("T262_SKIP").as_deref()==Ok("'+name+'") { return Ok('+value+'); }\n'
             bindings,n=re.subn(pattern,lambda m:m[0]+insert,bindings)
             assert n==1,name
     # This second build is for probes only. Record the first call to each

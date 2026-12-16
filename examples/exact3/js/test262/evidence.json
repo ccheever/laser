@@ -11,7 +11,7 @@
   },
   "rung2": {
     "command": "laser test tests.lsrk --json",
-    "tests": 441,
+    "tests": 471,
     "paths": 611,
     "harvest": "cargo rustc --offline --locked --release --example harvest -- -L DIR -lstatic=t262",
     "vectors": [
@@ -28,8 +28,8 @@
     "mutations_refused": 1,
     "committed_cases": {
       "engine": 269,
-      "vectors": 100,
-      "private": 46
+      "vectors": 125,
+      "private": 51
     },
     "arithmetic_profiles": {
       "-C overflow-checks=yes -C debug-assertions=no": 5,
@@ -55,12 +55,29 @@
       "profile global lookup",
       "realm export"
     ],
-    "faults_rejected": 44
+    "faults_rejected": 62,
+    "verified_sweep_inputs": {
+      "meta": {
+        "edits": 40,
+        "refused": 40,
+        "table": "2f3c282206a8c94b281074dfbecf4c113fd53da91b528ab534fc2d9eef2a9e20"
+      },
+      "stream": {
+        "edits": 40,
+        "refused": 39,
+        "table": "3c55825f2cd91d370ccd2dc4c8b12b44ad9731e0d68e4d1826fcfe3f0bd790ba"
+      },
+      "bytes": {
+        "edits": 40,
+        "refused": 40,
+        "table": "70520af94d822dcf59cb3246dc4211f3133f5ec1758b0608a02b0b246810732d"
+      }
+    }
   },
   "rung3": "no dependent",
   "wasm": {
     "command": "laser build tests.lsrk --release --lean --target=wasm32 -o tests.wasm && node oracle/wasm.js tests.wasm",
-    "passed": 441
+    "passed": 471
   },
   "reference": {
     "command": "cargo test --release --offline --locked -- --test-threads=2",
@@ -202,6 +219,7 @@
     },
     "skip_refused": [
       "retain",
+      "lookup",
       "parse",
       "opens_strict",
       "judge",

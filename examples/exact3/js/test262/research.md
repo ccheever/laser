@@ -384,3 +384,16 @@ unlisted names, and a reversed global guard is caught by a seeded
 fault. Callback ownership remains open. See README and coverage.csv
 for each remaining Rust responsibility. The runner still requires
 the actual JS compiler and VM, and a real dependent is absent.
+
+## Independent audit
+
+The reviewer confirmed the metadata row with one missing boundary test.
+See AUDIT-RESPONSE.md for the reproducer, focused replay, control builds
+and sampled mutations. The first version of the page test harness used
+a variable loop bound and the Wasm compiler reported a Lean cutpoint
+failure in t262_check_pages. A fixed 2,048-step limit for the short
+committed examples and an explicit fuel facet resolved that check.
+This bound belongs only to the fixture driver. The production cursor
+does not use it. The first sweep launch used a file outside the named
+copy and kmutate refused it. The corrected command passes the file
+inside the copied root.
