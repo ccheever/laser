@@ -1711,3 +1711,62 @@ generation cannot satisfy the active builder's file check.
 For counts, read a checked result by occurrence and scope. A missing
 answer still needs the infer provider. In var_tokens use the authored
 file ID on CtFileLease and preserve the expansion ID separately.
+
+## Live File, Expr and Attr
+
+Import CsAstLease, CsAstEntry and CsAstEdge from the unchanged
+[document.lsrk](vendor/contract/syntax/shared/document.lsrk). Import
+ClSyntaxUse, cl_syntax_index, cl_syntax_find and cl_syntax_visit from
+[syntax_index.lsrk](shared/syntax_index.lsrk). Keep the scratch and
+input lifetimes in the [index contract](EXPORTS.md#syntax-document-index).
+
+### assets
+
+Use cs_file_declaration for fonts and sounds. Read each expression
+through cs_expr_read and cs_ast_text. Keep source IDs for images,
+bundled paths and profiles from cs_ast_span on the original node.
+
+### params
+
+In params, rewrite, var_tokens and motion stage replacements against
+original IDs. Commit once, then recreate the index. Use cs_attr_at
+for parent-local ordinals and retain duplicate names.
+
+### collections and expressions
+
+Replace pointer identity in collection, origin and expr with the
+cl_syntax_visit result, including repeated uses of one expression.
+Read operators, literal bits and immediate children from cs_expr_read
+and cs_expr_children. Use cs_function_body for file functions.
+
+### warnings_content
+
+In counts retain each use's parent and end. Use cs_ast_span for
+coordinate comparison, keeping the visit ID separate. Request
+statement lists via cs_file_statements and cs_statement_children.
+
+### vocabulary and styles
+
+For vocab, style_hosts, dataset, part_colors, class and each style
+consumer, use written, value and name on the indexed attributes.
+Resolve name bytes via cs_ast_text. cs_attr_at and cs_attr_read give
+the ordered list for a particular parent before filtering.
+
+### design and design_rows
+
+Use cs_file_read and cs_file_declaration for theme, scan, rows,
+scheme and package inputs. Keep each active and retained document
+on its own revision. A stale index rejects cl_syntax_find.
+
+### anatomy
+
+Use cs_component_view on the selected declaration. Preserve authored
+sites through replacements and independent use IDs for the library,
+platform and slot passes. The index supplies preorder and subtree ends.
+
+### components and attributes
+
+Use the original sites for component frames and sharing. For attrs,
+handlers, routes and match_view read committed values via the authored
+node. Preserve expansion and instance identity in addition to the
+visit ID. These operations do not perform component expansion.

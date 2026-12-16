@@ -623,3 +623,30 @@ Reserve each occurrence once before sending it to the checker.
 The checker still supplies the inferred answers, component scopes,
 purity and external references. A table of projections does not check
 a source file by itself.
+
+## Syntax document index
+
+Vendor [document.lsrk](vendor/contract/syntax/shared/document.lsrk)
+from contract-syntax unchanged. Its [lease and field order](../syntax/EXPORTS.md)
+also govern [syntax_index.lsrk](shared/syntax_index.lsrk). Stage those
+siblings with occurrences.lsrk. Keep the initialized buffers and the
+two document arenas live and unchanged while borrowing a revision.
+
+1. Open a CsAstLease with cs_ast_open and attach the parsed root using
+   cs_file_publish or cs_file_finish. Use a generation between 1 and
+   4294967294 for both the checked and syntax owners.
+2. Run cl_syntax_index once in an empty ClSyntaxUse arena with the
+   actual root. On success, rows are attributes and expressions in
+   preorder, one per use. parent names the nearest retained ancestor,
+   end skips the whole subtree. Use cl_syntax_find before reading a row.
+   Duplicate attributes remain in order. written, name and value refer
+   to the resolved body. span and node still refer to the authored use.
+3. For each lowering visit call cl_syntax_visit with its expression
+   index, lexical scope and enclosing visit or 0xffffffff. Feed the
+   resulting ID to the checked provider. To read literal bits or the
+   operator use cs_expr_read with the **original node**. Use
+   cs_expr_children for immediate children and cs_ast_text for bytes.
+4. Stage edits by ID and commit via cs_ast_commit. Reindex into a fresh
+   arena after committing. Use a new checked generation before checking
+   an edited document again. Retire the borrowed index and outstanding
+   visitors before releasing a document.

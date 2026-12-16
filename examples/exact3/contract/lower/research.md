@@ -1551,3 +1551,23 @@ mutation-survivors.tsv. The first messages rollback loop mutant timed
 out on an empty arena. Checking the immediately preceding rejected ID
 now catches that fault without a timeout. No unchanged file was selected
 for a new kmutate sweep.
+
+## Checked providers and the Update 7 join
+
+The 526-file snapshot after e8e8008207 is in join_e8e8008207.
+Verification, native release and Wasm release agreed on 30,556 Lean
+approvals and 17,208 residual sites. All 143 record layouts with 647
+fields passed both targets. The 19 services ran 61 parity and 61 Wasm
+tests plus 65 contract refusals and 19 capacity cases. Three joined
+Wasm calls and 66 CLI tests covering 662 Rust answers passed. The
+foundation_3214567e run passed 111 parity and 111 Wasm tests with
+three ABI probes, 19 bypass refusals and 58 fixed negative tests.
+
+Later changes use contract-types lexical, inferred, checked,
+checked_shapes and ternaries and contract-syntax document unchanged.
+The consumer now associates authored nodes with a distinct ID per
+use. A replacement keeps the old site. Failed outer inference can
+keep typed child answers until the visitor exits. A duplicate answer
+or wrong scope rolls back the import. These modules own storage and
+lookups. Actual inference, checking and expansion still require their
+producers. No additional Rust path has been promoted from these tests.
