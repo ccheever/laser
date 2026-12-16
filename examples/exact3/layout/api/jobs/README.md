@@ -51,7 +51,7 @@ The release controller consumes a handle once, drains active work before new job
 
 The combined build also includes [dispatch](dispatch.lsrk) and [handoff](handoff.lsrk). Its private tests use the actual tree, list, graph, scene, leaf, observation and transaction interfaces. They cover generation checks, charged and deferred leaf work, retained cache hits, stale answers, failed reservations, cold record effects, saved children and an escalated isolated answer. These two files have direct K tests. The Rust runtime substitutions are listed separately in [coverage.csv](coverage.csv). The shaping and retirement rows claim whole-file replacement. The main job and cold rows claim only the listed projections.
 
-The [configured probe](owners/probe_page.lsrk) is exercised in an additional pair of library tests. Both use the stock cache-identity assertion and all three default question kinds. The control keeps the original local factory. In the paired adapter the factory passes its captures to K at construction. The original integration test file remains byte-identical.
+The [configured probe](owners/probe_page.lsrk) is exercised in an additional pair of library tests. Both use the stock cache-identity assertion and all three default question kinds. The control keeps the original local factory. In the paired adapter the factory passes its captures to K at construction. The original integration test file remains byte-identical. The additional adapter case is compiled before tracing the bindings, so it appears once in the API total of 113 and again among the 24 paired cases. The original API suite has 112 cases.
 
 ## Reproduction
 

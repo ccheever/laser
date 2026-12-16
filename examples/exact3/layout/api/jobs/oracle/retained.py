@@ -85,4 +85,3 @@ if __name__=="__main__":
     name,mode=sys.argv[1:]
     with tempfile.TemporaryDirectory() as tmp:
         build(name,Path(tmp),mode)
-

@@ -188,7 +188,7 @@ The configured fixture puts its Probe type inside the Rust test function. Its fa
 
 A third turn is an error in both implementations. Fixed tests cover that signal, invalid questions, a short loan, duplicate capture and independent owners. The generated model checks the two asks and third-turn signal over fresh owners. The reduced paired runs passed. Skipping either capture or ask and independently replacing its reply all failed the selected Rust case. All 40 sampled mutations were refused by the fixed tests.
 
-The full check on 3214567e passed 356 focused and 11 joined cases on all three native arms and Wasm. Each target approved 1,675/3,174 focused sites and 9,487/16,288 joined sites. The gate replayed 245 vectors and 6,880 calls and ran at least one million generated comparisons per family. It refused 17 fixed faults and 22 integrated faults. API, columns and named providers passed 113, 22, 19 cases respectively. Both paired runs passed 24. The 127 bindings had 165 challenged routes across 161 of 161 installed caller locations.
+The full check on 3214567e passed 356 focused and 11 joined cases on all three native arms and Wasm. Each target approved 1,675/3,174 focused sites and 9,487/16,288 joined sites. The gate replayed 245 vectors and 6,880 calls and ran at least one million generated comparisons per family. It refused 17 fixed faults and 22 integrated faults. The API pass counted 113 successes including all 112 stock cases and the extra configured case. Columns passed 22 cases and the named providers passed 19. Both paired runs passed 24, including the configured case again. It is a single extra case. The original API and columns tests reached 96 bindings, with the two additional configured methods bringing that count to 98. The 127 bindings had 165 challenged routes across 161 of 161 installed caller locations.
 
 LaJobColdPage passed 2 fixed cases on native and Wasm and 1,000,000 generated comparisons. Its test entry approved 62/69 sites on each target.
 
@@ -197,3 +197,7 @@ LaJobFramePage passed 2 fixed cases on native and Wasm and 1,000,000 generated c
 LaJobProbe passed 2 fixed cases on native and Wasm and 1,000,000 generated comparisons. Its test entry approved 23/26 sites on each target.
 
 LaJobWritePage passed 2 fixed cases on native and Wasm and 1,000,000 generated comparisons. Its test entry approved 43/47 sites on each target.
+
+## Runner formatting review
+
+The four owner sweeps used oracle/retained.py with SHA-256 `2b859c2d55fb81f4f30eb51a11c80eec481dcf210779a90296a448b53fe6b570`. Removing one blank line at EOF changed the reviewed script key to `ea900ab5fac77f42a9b0ff515fc0b76dbaa41945e215a63cb8f2111efd9a6b98`. I compared the parsed Python trees including source positions, reran the four owner samples and checked that each current ledger differs only in that script hash. The K inputs, test vectors, compiler pins and raw TSV hashes are unchanged.
