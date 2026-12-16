@@ -1,0 +1,19 @@
+owner TaSession:
+	bytes: Arena[u32]=arena_new(0)
+	units: Arena[u32]=arena_new(0)
+	reply: Arena[u32]=arena_new(0)
+
+	fn fill(text: Slice[u8]) -> bool:
+		facets fuel
+		return ta_fill(text:, edit bytes:, edit units:)
+
+	fn offset(which, index: u32) -> u32:
+		if which==0: return ta_units(units)
+		if which==1: return ta_at(map: bytes, index:)
+		return ta_at(map: units, index:)
+
+	fn read(edit dst: Slice[u32]) -> bool:
+		facets fuel
+		if dst.len!=reply.len: return false
+		for i in 0..<dst.len: dst[i]=reply[i]
+		return true

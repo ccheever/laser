@@ -1,0 +1,41 @@
+fn ta_check_wire(wire, expected: Slice[u8]) -> bool:
+	facets fuel
+	var reply: Arena[u32]=arena_new(0)
+	let ok=ta_decode(wire:, edit reply:)
+	if not ok: return expected.len==0
+	if expected.len<4 or reply[0]!=expected.read_u32_le(0): return false
+	var p: u32=4
+	var i: u32=1
+	while i<reply.len:
+		if expected.read_u32_le(p)!=reply[i]: return false
+		for j in 0..<4:
+			if expected.read_u32_le(p+4+j*4)!=reply[i+3+j]: return false
+		let n=reply[i+2]
+		if expected.read_u32_le(p+20)!=n: return false
+		p+=24
+		for j in 0..<n:
+			if as_u32(wire[reply[i+1]+j])!=expected.read_u32_le(p): return false
+			p+=4
+		i+=7
+	return p==expected.len
+
+fn ta_check_map(text, expected: Slice[u8]) -> bool:
+	facets fuel
+	var m: TaSession=TaSession()
+	if not m.fill(text: text): return false
+	let n=m.offset(which: 0, index: 0)
+	if n!=expected.read_u32_le(0): return false
+	let nb=text.len+2
+	let nu=n+2
+	for j in 0..<nb:
+		if m.offset(which: 1, index: j)!=expected.read_u32_le(4+j*4): return false
+	for j in 0..<nu:
+		if m.offset(which: 2, index: j)!=expected.read_u32_le(4+(nb+j)*4): return false
+	return true
+
+pub fn test_ta_invalid_map() -> bool:
+	var m: TaSession=TaSession()
+	if m.offset(which: 0, index: 0)!=0 or m.offset(which: 2, index: 0)!=0: return false
+	if not m.fill(text: b"abc") or not m.fill(text: b"a"): return false
+	if m.offset(which: 1, index: 2)!=1: return false
+	return not m.fill(text: b"\xff")

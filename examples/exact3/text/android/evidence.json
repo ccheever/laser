@@ -4,27 +4,37 @@
   "rung1": {
     "commands": [
       "laser verify android.lsrk --lean --json",
-      "laser build android.lsrk --release --lean --emit-abi . --static-lib libandroid.a"
+      "laser build android.lsrk --release --lean --emit-abi . --static-lib libandroid.a",
+      "laser build owned.lsrk --owner TaSession --release --lean --emit-abi . --static-lib libowned.a"
     ],
-    "approved": 5,
-    "residual": 3
+    "approved": 90,
+    "residual": 58
   },
   "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "harvested": [
+    "packed_wire_round_trip_and_utf16_surrogate_mapping",
+    "android_shaper_prepares_and_lays_out_multilingual_bidi_bold_and_thai",
+    "fallback_snaps_mid_grapheme_host_transitions_to_grapheme_boundaries",
+    "seeded_surrogate_and_rtl_cluster_order_hazards_are_caught",
+    "decode_packed_run_rejects_unbounded_counts_and_truncated_buffers_without_allocating"
+  ],
   "rung2": {
     "commands": [
       "cargo build --release --offline --locked -p exact-text-android -p exact-text",
       "rustc -O oracle/make.rs && ./make",
-      "laser test replay.lsrk --json"
+      "laser test replay.lsrk --json",
+      "rustc -O oracle/fixtures.rs && ./fixtures",
+      "laser test mut.lsrk --json"
     ],
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 24,
+    "passed": 123,
     "failed": 0,
     "rejected": [
       "reverse direction"

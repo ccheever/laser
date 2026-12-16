@@ -1,3 +1,4 @@
+import source, fixtures
 import json, os, platform, subprocess, sys, re, hashlib
 from pathlib import Path
 
@@ -40,15 +41,16 @@ def suite():
 def test(code):
     src=out/'replay.lsrk'
     src.write_text(code)
-    r=json.loads(run(laser,'test',src,'--json'))
+    r=json.loads(run(laser,'test',src,'--pilot-fuel','200000000','--json'))
     assert r['ok'] and r['passed'] and r['entry_errors']==0 and len(r['entries'])==1
     assert r['entries'][0]['status']=='complete' and len(r['entries'][0]['tests'])==r['passed']
     assert set(r['arms'])=={'native-o3','native-asan-ubsan','pilot'}
     return {k:r[k] for k in ('arms','passed','failed')}
 
 def main():
-    src=Path('clusters.lsrk').read_text()
-    if mode=='replay': print(test(src+suite())); return
+    src=source.portable()
+    if mode=='codec': print(test(source.private(src)+source.join('session').split('\n\tfn step(')[0]+suite()+fixtures.replay())); return
+    if mode=='replay': print(test(source.owner()+suite()+fixtures.replay())); return
     path=out/'android.lsrk'
     path.write_text(src)
     e['rung1']={'commands':['laser verify android.lsrk --lean --json','laser build android.lsrk --release --lean --emit-abi . --static-lib libandroid.a']}
@@ -57,20 +59,27 @@ def main():
     a,t=v['lean_approved_sites'],v['lean_total_sites']
     e['rung1'].update(approved=a,residual=t-a)
     run(laser,'build',path,'--release','--lean','--emit-abi',out,'--static-lib',out/'libandroid.a')
+    owned=out/'owned.lsrk'
+    owned.write_text(source.owner())
+    run(laser,'build',owned,'--owner','TaSession','--release','--lean','--emit-abi',out,'--static-lib',out/'libowned.a')
     if mode=='build': return
     version=run(laser,'--version').strip()
     e.update(compiler=version,compiler_pin=re.search(r'git=(\w+)',version)[1],
              exact3_pin=os.environ['EXACT3_PIN'],rustc=run('rustc','--version',cwd=tree).strip())
     assert e['compiler_pin']==os.environ['K_PIN']
     harvest()
+    e['harvested']=fixtures.fixtures(tree,out,run,rust(),mode)
+    if mode=='harvest': return
     tests=suite()
     e['rung2']=dict(commands=['cargo build --release --offline --locked -p exact-text-android -p exact-text',
-                                'rustc -O oracle/make.rs && ./make','laser test replay.lsrk --json'],**test(src+tests))
+                                'rustc -O oracle/make.rs && ./make','laser test replay.lsrk --json'],**test(source.owner()+tests+fixtures.replay()))
     mutant=out/'mut.lsrk'
     mutant.write_text(src.replace('if not rtl:', 'if rtl:')+tests)
     m=subprocess.run([laser,'test',mutant,'--json'],cwd=out,capture_output=True,text=True)
     assert m.returncode==1 and json.loads(m.stdout)['failed']>0
     e['rung2']['rejected']=['reverse direction']
+    e['rung1']['commands'].append('laser build owned.lsrk --owner TaSession --release --lean --emit-abi . --static-lib libowned.a')
+    e['rung2']['commands']+=['rustc -O oracle/fixtures.rs && ./fixtures','laser test mut.lsrk --json']
     e['ok']=True
     print(e)
 
