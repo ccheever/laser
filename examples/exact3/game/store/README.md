@@ -237,7 +237,7 @@ Each group owns one ledger. Run its check.sh to rebuild the shared program and R
 
 | Rust entry or operation | K entry or file | Retained host work |
 |---|---|---|
-| Sparse lookup, staging, band commit, slot reservation and prepared epochs | [Index transitions](index/coverage.csv) | Typed keys, ordering, returned references and callbacks |
+| Sparse lookup, staging, band commit, indexed edit epochs, arrival and settlement gates, slot reservations and prepared map epochs | [Index transitions](index/coverage.csv) | Typed keys, ordering, returned references and callbacks |
 | Mut dereference and drop | gs_guard_action | Row addresses and watch hooks |
 | Shared component changes and fallback registration | gs_change, gs_advance, gs_bind | Pointer identity, layout metadata, typed callbacks and unwinding |
 | Store::install and Column::encode_span | gs_capture_match, gs_restore_charge, gs_span_header | Retaining, replacing and dropping typed tables, row encoding |
@@ -283,6 +283,10 @@ GsWork owns the 39 counters, fault limbs, permutation mode, ordered diagnostics 
 ## Column statistics
 
 The per-store GsWork session owns an arena of GsColumnCounters. Each column has one u32 slot. A not-yet-assigned slot reads as four zeros. It counts writes on each edit and charges each 64-row range at most once in the epoch that copied its page. Single-row and dense edits share the same mask. Rust keeps the slot in a Cell, lends the page epoch and mask, and supplies the registered name for the returned span. K supplies the field labels and ordering to the Debug formatter. The host projects the twelve typed fields so the caller retains formatting and escaping control. Store row and slot counts fit u32. An independently constructed public snapshot may have larger fields. K compares all eleven numeric fields and the UTF-8 name and checks the full product against the host usize ceiling before rounding.
+
+## Indexed edits
+
+The adapter stores the four words of gs_index_edits for epoch, added slots, attempted removals and preparation status. K starts the next edit before any band receives the epoch. A missed removal still closes the arrival gate. Rust invokes the typed callbacks and delivers their final insertion count only after all have succeeded. K requests the additional space with the original saturating headroom. On publication the host commits typed bands before K clears the preparation flag. This keeps the pending phase intact across an unwinding commit. See [the contract and tests](index/NOTES.md).
 
 ## Allocator and mark loans
 
