@@ -16,11 +16,15 @@ def apply(dest):
     span('struct StyleNode {','    props: PropList,','#[derive(Default)]\nstruct StyleNode {\n')
     span('    by_id: HashMap','    document_style:', '    graph: Graph,\n')
     s=s.replace("    display_scale: f32,", "    settings: k::KsTreeSettings,")
+    s=s.replace("ios_starts: OnceLock<Vec<StyleProps>>", "ios_starts: TextCache")
     span('static HEADER_START:', 'impl StyleTree {')
     span('    /// Create an empty style tree', '    /// Alias for')
     span('    /// Environment populated with root', '    /// Update the environment')
     span('    /// Find all node ids', '\n}\n')
     s=s.replace('self.tree.nodes[s].id','self.tree.graph.record(s).id')
+    s=s.replace("    env: Env,", "    env: Page,")
+    method('env', 'self.env.read()')
+    method('set_env', 'self.env=Page::install(env); self.resolve_relative();')
     method('children','self.tree.graph.children(self.idx).to_vec()')
     method('child_nodes', '''let tree=self.tree;
         let ids=tree.graph.children(self.idx);
@@ -44,4 +48,4 @@ def apply(dest):
             }
         }
         out''')
-    p.write_text(s+'\n'+'\n'.join((here/(part+'.inc')).read_text() for part in ('graph','tree','cascade','starts','initial','queries','document')))
+    p.write_text(s+'\n'+'\n'.join((here/(part+'.inc')).read_text() for part in ('graph','tree','cascade','starts','initial','queries','document','page')))

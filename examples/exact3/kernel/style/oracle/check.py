@@ -332,6 +332,7 @@ def check():
         stage["dependent"]=regressions.dependent(cargo,run,work,env)
         stage["files"]+=["tests/grammar_and_recursion.rs","src/lib.rs (diagnostic)"]
         writers.compare(cargo,"integrated",stage,env)
+        stage["tree_sessions"]=runpy.run_path("tree/oracle/sessions.py")["compare"](cargo,work,env)
         probes=["harvest","errors","mask_cases","copy_cases","diff_cases","generator"]
         for directory in writers.entries():
             probes.append(directory.parent.name)

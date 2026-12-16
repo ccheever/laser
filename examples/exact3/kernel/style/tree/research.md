@@ -142,3 +142,68 @@ Wasm Lean approved 504 of 792 sites. All 28 omitted bindings and
 13 targeted mutations were detected. The document sweep refused
 40 of 40. Total for seven modules is 279 detections and one equivalent
 change out of 280.
+
+## Full public projections and snapshots
+
+The first generated client passed the stock parser a mixture including
+percentages for FontSize. It stopped at “WrongKind { style: FontSize,
+expected: "nonnegative number" }”. The success generator now uses em
+and rem expressions accepted by the stock setter. It also supplies
+named styles, masks, written bits, control kinds, roles, navigation
+keys and shorthand flags. The clone and original use different roots.
+Every eleventh session changes parentage and adds an absent child.
+Run the same source with both libraries and compare complete streams
+before retaining a digest. On both the seven-module and ten-module
+adapters, 1,114,112 public queries matched 35,471,575 stock bytes.
+The SHA-256 was
+`57a3b9fd17f82087f920e9440a3c8c42a70f8ff194c8c746603c37c70a905912`.
+
+The selection module searches template IDs in K. Numeric leading
+and weight change values while leaving the supplied IDs invariant.
+All seven targeted selection changes were detected. The 31-site
+sweep detected 25, leaving six equivalent changes explained in
+mutation-survivors.tsv. The cache now requests single cells from a
+synchronized table. Earlier adapters materialized every schema row
+on the first read. The new snapshot copies only the live prefixes
+and rehashes every node ID in a fresh half-full table. The adapter
+matched all 740 records and detected all 30 omitted tree bindings.
+The separate shared client passed five tests on native O3, ASan
+and UBSan, Pilot and Wasm with 230 of 314 Lean sites approved.
+
+A snapshot refusal comparison first failed with LSR0010, “mixing
+operator precedence classes requires explicit parentheses”. The
+shift now has explicit parentheses. The replay with a conditional
+clone on the last graph edit then failed the Wasm gate at 488/891.
+“tree_replay.ks_tt_graph (function 59), declared on K line 785:
+Lean cutpoint check failed. Function not proved. See the loop on
+K line 795.” The new ks_tt_versions checks the original and clone
+after every operation. All 52 focused tests passed on the three
+native arms and Node, with 578 of 890 Wasm sites approved.
+
+## Page state
+
+The environment now lives in KsEnv with a typed segment backing
+and a separate optional store for each of eight payload kinds.
+The page fixture projects all 1,024 combinations of the two cell
+rules and eight optional values. It supplies a control family in
+UTF-8, segment counts that disagree with the shape, a page root
+distinct from the document, and two zeros with opposite signs.
+The clone retains the old grid and sign. Stock and the adapter
+matched 741 records. All 31 required tree bindings were called.
+Skipping any one changed the output or failed the example.
+
+Two trials of an empty KsRect window failed with LSR0107 on
+`take` and LSR0102 on a zero-length FixedArray. An internal helper
+now accepts checked prefix lengths. The first targeted change
+from 255 to 254 in the column mask survived because all previously
+checked column counts were even. The grid test now also iterates
+over every u8 width and complementary height. The first cache
+and snapshot sweeps left two unchecked refusal fields and two
+exact-length comparisons. The replay now checks every refusal
+field and clones each graph from full and exact-sized buffers.
+
+All 53 focused tests passed on native O3, ASan and UBSan, Pilot and
+Wasm. The Wasm build reported 630 of 963 sites approved. The two
+earlier joined runs stopped with a steering interruption during
+the integrated examples and the document mutations respectively.
+Neither produced a completed report.

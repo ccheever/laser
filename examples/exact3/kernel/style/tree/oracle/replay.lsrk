@@ -60,6 +60,14 @@ fn ks_tt_kids(v: Slice[u8],n: u32,edit kids: Slice[u32]) -> unit:
 	for j in 0..<n: kids[j]=v.read_u32_le(16+j*4)
 	return
 
+fn ks_tt_versions(s: Slice[u8],h: Slice[u32],a,index: Slice[u64],e,r: Slice[u32]) -> u32:
+	facets fuel
+	let len=ks_tt_snapshot(s:,h:,a:,index:,e:,r:)
+	if len==0: return 0
+	if not ks_tt_clone(s: s.take(len),source: h,records: a,links: e,documents: r): return 0
+	if not ks_tt_clone(s: s.take(len),source: h,records: a.take(h[0]*2),links: e.take(h[1]),documents: r.take(h[2])): return 0
+	return len
+
 fn ks_tt_graph(s: Slice[u8]) -> bool:
 	facets fuel
 	var h: FixedArray[u32,4]=fixed_new()
@@ -85,7 +93,7 @@ fn ks_tt_graph(s: Slice[u8]) -> bool:
 			let missing=ks_tree_view(id: op.id,head: h.as_slice(),nodes: a.as_slice(),index: index.as_slice(),roots: r.as_slice())
 			if missing.tree!=0: return false
 		at+=28+4*n+m
-		let len=ks_tt_snapshot(s: s.tail(at),h: h.as_slice(),a: a.as_slice(),index: index.as_slice(),e: e.as_slice(),r: r.as_slice())
+		let len=ks_tt_versions(s: s.tail(at),h: h.as_slice(),a: a.as_slice(),index: index.as_slice(),e: e.as_slice(),r: r.as_slice())
 		if len==0: return false
 		at+=len
 	return at==s.len
@@ -124,6 +132,7 @@ fn ks_tt_case(tag: u32,s: Slice[u8]) -> bool:
 	if tag==1: return ks_tt_graph(s)
 	if tag==17: return ks_tt_document(s)
 	if tag==18: return ks_tt_transfer(s)
+	if tag==19: return ks_tt_page(s)
 	if tag==11: return ks_tt_platform(s)
 	if tag==12: return ks_tt_insets(s)
 	if tag==13: return ks_tt_initial(s)
@@ -443,10 +452,17 @@ fn ks_tt_initial(s: Slice[u8]) -> bool:
 	let present=s.read_u32_le(8)!=0
 	let leading=s.read_u32_le(12)
 	let count=s.read_u32_le(16)
+	var state: u32=slot<<8
+	if slot==1: state=1
+	if slot==2: state=8
+	if slot==3: state=16
+	if slot==4: state=0
 	if count>12 or count*12+20!=s.len: return false
 	var seen: u32=0
 	for i in 0..<count:
 		let row=ks_tree_initial(slot:,pos: i,weight:,hasLeading: present,leading:)
+		let id=s.read_u32_le(20+i*12)
+		if ks_tree_start_row(state:,named: slot==4,bare: false,id:)!=slot: return false
 		for j in 0..<count:
 			let at=20+j*12
 			if row.payload!=s.read_u32_le(at): continue
@@ -548,3 +564,147 @@ fn test_ks_tree_document_bounds() -> bool:
 				if result[j]!=(as_u64(1)<<(id%64)): return false
 			else if result[j]!=0: return false
 	return result[4]==123
+
+@export_abi
+fn test_ks_tree_selection_protocol() -> bool:
+	let state=as_u32(9<<8)|25
+	if ks_tree_start_row(state:,named: true,bare: true,id: 47)!=0: return false
+	if ks_tree_start_row(state:,named: true,bare: true,id: 65)!=4: return false
+	if ks_tree_start_row(state:,named: false,bare: true,id: 65)!=0: return false
+	if ks_tree_start_row(state:,named: true,bare: false,id: 47)!=1: return false
+	if ks_tree_start_row(state:,named: true,bare: false,id: 88)!=2: return false
+	if ks_tree_start_row(state:,named: true,bare: false,id: 49)!=3: return false
+	if ks_tree_start_row(state:,named: true,bare: false,id: 65)!=4: return false
+	if ks_tree_start_row(state:,named: true,bare: false,id: 68)!=9: return false
+	if ks_tree_start_row(state:,named: false,bare: false,id: 65)!=9: return false
+	if ks_tree_start_row(state:,named: true,bare: false,id: 0)!=0: return false
+	return ks_tree_start_row(state:,named: true,bare: false,id: 0xffffffff)==0
+
+@export_abi
+fn test_ks_tree_cache_requests() -> bool:
+	let root=as_u32(0x41e00000)
+	for id in 0..<11:
+		for column in 0..<6:
+			let slot=ks_tree_font_slot(id:,column:,count: 11)
+			let req=ks_tree_cache(slot:,styles: 11,root:)
+			if req.first!=id: return false
+			if column==1:
+				if req.op!=2 or req.count!=11 or req.key!=0x41e0000000000001: return false
+			else:
+				if req.op!=1 or req.count!=44: return false
+				if column<4:
+					if req.key!=as_u64(column): return false
+				else if req.key!=0: return false
+	let rejected=ks_tree_cache(slot: 0,styles: 1,root:)
+	if rejected.op!=0 or rejected.first!=0 or rejected.count!=0 or rejected.key!=0: return false
+	if ks_tree_cache(slot: 1,styles: 257,root:).op!=0: return false
+	if ks_tree_cache(slot: 2,styles: 1,root:).op!=0: return false
+	if ks_tree_cache(slot: 5,styles: 1,root:).op!=0: return false
+	if ks_tree_cache(slot: 0x80000000,styles: 256,root:).op!=0: return false
+	if ks_tree_cache(slot: 0x80000002,styles: 1,root:).op!=0: return false
+	if ks_tree_cache(slot: 0x80000100,styles: 256,root:).first!=255: return false
+	return ks_tree_cache(slot: 1024,styles: 256,root:).first==255
+
+fn ks_tt_clone(s: Slice[u8],source: Slice[u32],records: Slice[u64],links,documents: Slice[u32]) -> bool:
+	facets fuel
+	var h: FixedArray[u32,4]=fixed_new()
+	var a: FixedArray[u64,32]=fixed_new()
+	var index: FixedArray[u64,32]=fixed_new()
+	var e: FixedArray[u32,64]=fixed_new()
+	var r: FixedArray[u32,16]=fixed_new()
+	var cap: FixedArray[u32,4]=fixed_new()
+	for i in 0..<32: index[i]=0xffffffffffffffff
+	for step in 0..<5:
+		let result=ks_tree_snapshot(source:,records:,links:,documents:,edit head: h.as_mut_slice(),edit nodes: a.as_mut_slice().take_mut(cap[0]),edit index: index.as_mut_slice().take_mut(cap[1]),edit edges: e.as_mut_slice().take_mut(cap[2]),edit roots: r.as_mut_slice().take_mut(cap[3]))
+		let action=as_u32(result>>32)
+		let n=as_u32(result)
+		if action==1:
+			if n!=source[0] or h[3]!=2*n: return false
+			for i in 0..<3:
+				if h[i]!=source[i]: return false
+			return ks_tt_snapshot(s:,h: h.as_slice(),a: a.as_slice().take(cap[0]),index: index.as_slice().take(cap[1]),e: e.as_slice().take(cap[2]),r: r.as_slice().take(cap[3]))==s.len
+		if action<8 or action>11 or cap[action-8]!=0: return false
+		if action<10 and n!=2*source[0]: return false
+		if action==10 and n!=source[1]: return false
+		if action==11 and n!=source[2]: return false
+		if h[0]!=0 or h[1]!=0 or h[2]!=0 or h[3]!=0: return false
+		cap[action-8]=n
+	return false
+
+@export_abi
+fn test_ks_tree_snapshot_refusals() -> bool:
+	facets fuel
+	var h: FixedArray[u32,4]=fixed_new()
+	var source: FixedArray[u32,4]=fixed_new()
+	var a: FixedArray[u64,2]=fixed_new()
+	var index: FixedArray[u64,2]=fixed_new()
+	var e: FixedArray[u32,1]=fixed_new()
+	var r: FixedArray[u32,1]=fixed_new()
+	var records: FixedArray[u64,2]=fixed_new()
+	var links: FixedArray[u32,1]=fixed_new()
+	var documents: FixedArray[u32,1]=fixed_new()
+	h[0]=42
+	for k in 0..<5:
+		var dest: u32=4
+		var src: u32=4
+		if k<3: source[k]=2
+		if k==3: src=3
+		if k==4: dest=3
+		let answer=ks_tree_snapshot(source: source.as_slice().take(src),records: records.as_slice(),links: links.as_slice(),documents: documents.as_slice(),edit head: h.as_mut_slice().take_mut(dest),edit nodes: a.as_mut_slice(),edit index: index.as_mut_slice(),edit edges: e.as_mut_slice(),edit roots: r.as_mut_slice())
+		if answer!=(as_u64(12)<<32) or h[0]!=42: return false
+		if k<3: source[k]=0
+	return true
+
+fn ks_tt_page(s: Slice[u8]) -> bool:
+	facets fuel
+	if s.len!=4128: return false
+	var meta: FixedArray[u32,9]=fixed_new()
+	meta[0]=0x80000000
+	meta[1]=f32_to_bits(2.0)
+	meta[2]=f32_to_bits(-3.0)
+	meta[3]=f32_to_bits(4.0)
+	meta[4]=0x302
+	meta[5]=f32_to_bits(350.0)
+	meta[6]=f32_to_bits(850.0)
+	meta[7]=f32_to_bits(27.0)
+	for flags in 0..<1024:
+		meta[8]=flags
+		let p=ks_tree_environment(meta: meta.as_slice(),count: 1)
+		if p.topBits!=s.read_u32_le(0) or p.rightBits!=s.read_u32_le(4) or p.bottomBits!=s.read_u32_le(8) or p.leftBits!=s.read_u32_le(12): return false
+		if (p.cols|(p.rows<<8))!=s.read_u32_le(16) or p.segments!=0: return false
+		if p.viewportWidthBits!=s.read_u32_le(20) or p.viewportHeightBits!=s.read_u32_le(24) or p.rootFontSizeBits!=s.read_u32_le(28): return false
+		let mask=s.read_u32_le(32+flags*4)
+		if p.cellBorders!=(mask&1) or p.cellSpaces!=((mask>>1)&1): return false
+		if p.borderScale!=ks_tt_handle(mask&4) or p.controlTextStyles!=ks_tt_handle(mask&8): return false
+		if p.buttonFonts!=ks_tt_handle(mask&16) or p.screen!=ks_tt_handle(mask&32): return false
+		if p.regions!=ks_tt_handle(mask&64) or p.titlebarArea!=ks_tt_handle(mask&128): return false
+		if p.rootLocal!=ks_tt_handle(mask&256) or p.local!=ks_tt_handle(mask&512): return false
+	return true
+
+fn ks_tt_handle(bit: u32) -> u32:
+	if bit==0: return 0xffffffff
+	return 0
+
+@export_abi
+fn test_ks_tree_env_grid() -> bool:
+	var meta: FixedArray[u32,9]=fixed_new()
+	var src: FixedArray[KsRect,1]=fixed_new()
+	var many: FixedArray[KsRect,2]=fixed_new()
+	var dst: FixedArray[KsRect,1]=fixed_new()
+	var env=ks_tree_environment(meta: meta.as_slice().take(0),count: 0)
+	if env.cols!=1 or env.rows!=1 or env.segments!=0xffffffff or env.rootFontSizeBits!=0x41800000: return false
+	if not ks_tree_grid(edit page: env,shape: 0x302,old: many.as_slice(),next: dst.as_slice()): return false
+	if env.cols!=2 or env.rows!=3 or env.segments!=0: return false
+	if ks_tree_grid(edit page: env,shape: 0x302,old: dst.as_slice(),next: src.as_slice()): return false
+	if not ks_tree_grid(edit page: env,shape: 0xff00,old: src.as_slice(),next: many.as_slice()): return false
+	if env.cols!=0 or env.rows!=255 or env.segments!=0: return false
+	if ks_tree_grid_prefix(edit page: env,shape: 0,oldCount: 2,nextCount: 0,old: src.as_slice(),next: dst.as_slice()): return false
+	if ks_tree_grid_prefix(edit page: env,shape: 0,oldCount: 0,nextCount: 2,old: src.as_slice(),next: dst.as_slice()): return false
+	if env.cols!=0 or env.rows!=255 or env.segments!=0: return false
+	if not ks_tree_grid_prefix(edit page: env,shape: 0xff00,oldCount: 1,nextCount: 0,old: src.as_slice(),next: dst.as_slice()): return false
+	if env.cols!=0 or env.rows!=255 or env.segments!=0xffffffff: return false
+	for i in 0..<256:
+		let shape=i|((255-i)<<8)
+		if not ks_tree_grid_prefix(edit page: env,shape:,oldCount: 0,nextCount: 1,old: src.as_slice(),next: dst.as_slice()): return false
+		if env.cols!=i or env.rows!=255-i or env.segments!=0: return false
+	return true

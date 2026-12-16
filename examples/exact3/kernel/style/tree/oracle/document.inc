@@ -3,8 +3,7 @@ impl StyleTree {
         let settings = k::ks_tree_settings().unwrap();
         let mut document_style = StyleProps::default();
         document_style.font_size = f32::from_bits(settings.rootFontBits);
-        let mut env = Env::default();
-        env.root_font_size = document_style.font_size;
+        let env = Page::install(Env::default());
         Self {
             graph: Graph::default(),
             nodes: Vec::new(),
@@ -27,7 +26,7 @@ impl StyleTree {
             1 => {}
             2 => {
                 self.document_style.font_size = f32::from_bits(self.settings.rootFontBits);
-                self.env.root_font_size = self.document_style.font_size;
+                self.env.live.rootFontSizeBits = self.settings.rootFontBits;
                 self.ios_starts.take();
             }
             _ => unreachable!(),
