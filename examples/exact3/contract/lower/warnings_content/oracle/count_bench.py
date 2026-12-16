@@ -8,7 +8,15 @@ assert (d/'cases.inc').read_bytes()==(oracle/'count_cases.inc').read_bytes()
 assert (d/'wc/counts.rs').read_bytes()==b''.join((oracle/'adapter'/f).read_bytes() for f in ['counts.inc','count_driver.inc'])
 shutil.copyfile(oracle/'count_bounds.rs',d/'count_bounds.rs')
 shutil.copyfile(oracle/'count_bench.rs',d/'measure.rs')
-libs={r['target']['name']:Path(f) for r in map(json.loads,(work/'count-artifacts.jsonl').read_text().splitlines())
+# A later stock Cargo build may overwrite the release rlib at the same
+# path. Reacquire the checked bridge's artifacts before linking the timer.
+env['CARGO_PROFILE_RELEASE_LTO']='false'
+loan=work/'types-loan'/'overlay'
+assert (loan/'contract/types/src/lib.rs').read_bytes()==(
+    (Path(env['RUST_TREE'])/'contract/types/src/lib.rs').read_bytes()+
+    (oracle/'adapter/checked_bridge.inc').read_bytes())
+raw=run(['cargo','build','--offline','--locked','-p','contract-lower','--release','--message-format=json'],loan)
+libs={r['target']['name']:Path(f) for r in map(json.loads,raw.splitlines())
       if r['reason']=='compiler-artifact' for f in r['filenames'] if f.endswith(('.rlib','.so','.dylib'))}
 args=['rustc','--edition=2021','-Cpanic=abort','-O','-Awarnings','measure.rs','-L..','-lstatic=content']
 for directory in sorted({p.parent for p in libs.values()}):

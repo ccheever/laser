@@ -111,7 +111,10 @@ Run `python3 -B oracle/wide.py` after a full check to time wide state
 and SVG views. The columns are visitor, width, pair, implementation,
 nanoseconds and warning count. Prepared times exclude projection.
 Run `python3 -B oracle/count_bench.py` after the full check for the
-count comparison, including projection and type requests. A separate
+count comparison, including projection and type requests. Set
+`WC_COUNT_COMPONENT=1` to measure component identifiers, additions
+and local shadowing together. The timer refreshes the Cargo artifacts
+for the private type bridge before linking. A separate
 process checks malformed rows, capacity and 16,384 live frames. Timings use
 the same columns as the matcher. It uses wait4 to measure peak RSS in
 separate invocations of each arm with identical prepared inputs.
@@ -121,8 +124,8 @@ dependencies are listed in sources.txt. The lead joins one copy of each
 dependency and imports the records from ../types.lsrk. No production K
 source or table is generated from the Rust checkout.
 
-The adapter directory contains 799 lines. Other harness sources directly
-in oracle contain 2,545 lines, including the installer, constructed
+The adapter directory contains 886 lines. Other harness sources directly
+in oracle contain 3,164 lines, including the installer, constructed
 fixtures and replay driver. These counts exclude TSV data, generated
 bindings and the top-level check script. Scaffolding earns no coverage.
 
@@ -154,4 +157,4 @@ The archived kmutate rows are in oracle/km-sample.tsv. The driver checks
 oracle/sample.json against the compiler pin, shared and vendored sources,
 replay inputs and result ledgers. The Pilot runner builds offline from the
 Laser checkout for a new sweep. The ordinary check uses the recorded
-sample. See mutation-survivors.tsv for the two equivalent comparisons.
+sample. See mutation-survivors.tsv for the three equivalent comparisons.

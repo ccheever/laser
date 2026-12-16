@@ -11,35 +11,39 @@ only the assigned group. Production Rust remains in place.
 | 0, 1 and 4 | 0 | 0 |
 | Total | 10 | 2,283 |
 
-[The audit response](AUDIT-RESPONSE.md) covers F1–F7 and G1–G5.
-The second audit refuted the sound row. The table reflects local retesting after the fix. The only assigned partial path is counts.rs.
-K resolves direct number, string and boolean holes, interns types, owns lexical
-and local frames, and replays checked facts by visit and scope. The
-lead's six published interfaces are in use. The full-file consumer
-reads expression uses and statement lists from a K document. The live
-Rust Checked argument supplies a sparse document of spans and numbers.
+## Component lookup at 2eb275736a
 
-The remaining 481 lines depend on the contract-types driver. As of
-31a620780c the K tree lacks ct_types_component_scope and ct_infer.
-The Rust provider constructs a native argument from the K frame
-snapshot and infers the remaining expressions. It can refuse a resolved
-identifier using private Shapes data. See [the precise remaining
-interfaces](NOTES.md#for-the-lead) and [the identifier
-case](repro/count-scope.lsrk). Keep Rust in production.
+**No row was raised.** The sole partial row is counts.rs. The
+[published module](../vendor/contract/types/shared/component_lookup.lsrk)
+now supplies the component directory, child frames, name resolution
+and checked occurrence lookup. K decides bound identifier holes
+using the selected declaration and the collection read span. The
+adapter no longer calls Types::component_scope.
+
+The checked reader cannot produce a missing type for a computed
+operand such as `quantity + 1`. The [remaining interface](NOTES.md#for-the-lead)
+needs the expanded use and active frame, action context and shapes.
+Rust still provides contract_types::infer for these misses, unbound
+names and initializers requiring full types. The disposable test copy
+lends private metadata through [two small methods](oracle/adapter/checked_bridge.inc).
+It retains the original inference bodies. The reference checkout is
+unchanged. [The earlier audit response](AUDIT-RESPONSE.md) covers F1–F7
+and G1–G5.
 
 ## Verification scope
 
-The K-only check passed with RUST_TREE unset in a clean archive with an empty compiler cache. The driver stages the published K modules unchanged and
+The K-only check passed with RUST_TREE unset in a clean archive with
+an empty compiler cache. The driver stages the published K modules unchanged and
 records their hashes. All 17 base sources match snapshot 007. This
 run targets macOS arm64. Earlier archive and Linux cross-checks on
 335a4d45 remain historical results in [research.md](research.md).
 
-Seed 813 rejected 89 of [91 sampled mutations](oracle/km-sample.tsv).
-The 71 new samples and 20 retained contrast and style samples all
-name 3214567e. The [two equivalent changes](mutation-survivors.tsv)
-affect the exhausted name output buffer and the style index header.
-The [manifest](oracle/sample.json) binds the recorded sample to
-the pin, sources, dependencies, corpus and replay code.
+Only count_walk.lsrk changed in production K. Seed 813 rejected
+23 of its 24 sampled faults. The remaining [equivalent change](mutation-survivors.tsv)
+removes a redundant comparison after publishing one component.
+The [ledger](oracle/km-sample.tsv) retains 90 earlier samples on
+3214567e. The [manifest](oracle/sample.json) records the current
+dependencies and replay inputs. No other implementation file was swept.
 
 ## Reproduction
 
@@ -50,25 +54,25 @@ is read-only throughout. Cargo runs offline and locked.
 
 | Check | Observed result |
 |---|---|
-| Rust capture | 222 lower tests including 17 additional fixtures, 177 origin tests, 7,416 calls |
-| Three arms | 396/396 groups on 3,999 distinct visitor calls and 172 path vectors |
-| Wasm and ABI | 393/393 exported tests and 3,999/3,999 native visitor replies, with short-buffer retries |
-| Lean | 2,804 approved and 1,918 residual of 4,722 |
-| Mutations | 49 deliberate K faults, 28 skipped entries, three skipped services, a substituted Rust answer and a replaced K reply rejected. 31 live reply changes and 89 kmutate samples rejected, two equivalent |
+| Rust capture | 223 lower tests including 18 additional fixtures, 177 origin tests, 7,420 calls |
+| Three arms | 398/398 groups on 4,003 distinct visitor calls and 172 path vectors |
+| Wasm and ABI | 395/395 exported tests and 4,003/4,003 native visitor replies, with short-buffer retries |
+| Lean | 2,873 approved and 1,988 residual of 4,861 |
+| Mutations | 49 deliberate K faults, 28 skipped entries, three skipped services, a substituted Rust answer and a replaced K reply rejected. 31 live reply changes and the new binding replacement rejected. The sample ledger has 111 refusals and three equivalents |
 | Text | 1,000,000 cases each matched for path masks, template names and ARIA token selection |
-| Counts | 1,000,000 generated jobs matched unmodified counts.rs, including 679,719 ordered diagnostics. 248 distinct count calls and 18 exact scope traces replayed |
+| Counts | 1,000,000 generated jobs matched unmodified counts.rs, including 679,719 ordered diagnostics. 252 distinct count calls and 18 exact scope traces replayed |
 | Bounds | Both count entry points rejected 22 malformed projections. 16,384 plan frames, 32,769 checked arrow frames and 65,536 bindings passed with exact and short storage tested |
 | Color | 1,000,000 inputs matched, 128 invalid UTF-8 inputs refused, 256 channels exact against libm. Platform powf differed on 23 by at most one ULP |
 | Style stress | 5,000 inserts, 10,000 lookups and 5,000 range scans matched Rust on 955 keys |
-| K adapter | 205 lower and 177 origin tests passed. Three and two ignored as in stock Rust. 10,343 runtime K calls including 186 count plans and 186 checked walks |
-| Parent join | 636 inputs assembled. Eight LSR0102 errors from collections in the combined check |
+| K adapter | 205 lower and 177 origin tests passed. Three and two ignored as in stock Rust. 10,512 runtime K calls including 186 count plans and 186 checked walks |
+| Parent join | 720 inputs, three modules, zero diagnostics with groups.production_source |
 
-The 186 count walks did not request additional inference in the
-stock suites. The generated million-job comparison exercises those
+Each of the 186 stock plans finished in one walk without an
+additional inference request. The generated million-job comparison exercises those
 requests, including the negative and shadowed cases.
-The stock suites leave six of the 31 entries uncalled. Eighteen extra
-adapter tests make 2,992 calls and reach all six. Rust and K matched
-6,710 ordered results by test and operation. These include 204 complete
+The stock suites leave six of the 31 entries uncalled. Nineteen extra
+adapter tests make 2,787 calls and reach all six. Rust and K matched
+6,714 ordered results by test and operation. These include 204 complete
 filtered warning lists. Each of 31 changed K replies was detected in a
 separate run of a test that passed with the ordinary return. The adapter
 retains typed attributes and spans for its Rust callers. The map's
@@ -90,10 +94,12 @@ remain open.
   expensive for many holes. See the performance notes in research.md.
 - The parent inventory passed. It counts each trailing split field,
   giving 2,293 fields for the 2,283 assigned lines.
-- The lead join omits Plan builder and kernel style functions used by
-  collections/session.lsrk and collections/metrics.lsrk. The resulting
-  eight unknown calls are listed in BLOCKERS.md. The standalone group
-  checks and parent ledger are independent of this failure.
+- The earlier parent join reported eight unresolved Plan and style
+  calls. The new production join stages their dependencies and passed.
+- The initial component child call reported LSR0107 for as_slice on a
+  u32 arena. The helper now borrows space after the result words.
+- Git flags a trailing tab on a visitor vector with an empty reply.
+  That separator preserves the required third TSV field.
 - A single tree needs u32 offsets. The adapter rejects a projection at
   4 GiB. Arbitrary splits would lose ancestor context, site identity and
   first-match order. An oversized segmented reader remains open.
@@ -115,10 +121,13 @@ remain open.
   module was still loaded. Standalone K bytes were identical. I
   restarted the full command with the final recipe. It passed and
   published fresh evidence. The source digest matches the clean archive.
-- `npm run check` reported ETIMEDOUT for budgets, cap tests, issues and
-  references after exhausting its 60-second budget. Run separately,
-  all seven budget categories, 22 cap tests and issue checks passed.
-  `python3 -B ref-check` checked 337 LLP documents and 2,475 references
+- The first concurrent timer link reported E0463 for contract_lower.
+  A stock release build could replace the library at the path recorded
+  by the checked bridge build. The timer now reacquires those artifacts
+  before linking and runs after the checked job.
+- `npm run check` exhausted its 60-second budget at the reference check.
+  The seven budget categories, 22 cap tests and issue checks passed.
+  `python3 -B ref-check` separately checked 337 LLP documents and 2,549 references
   with zero errors and zero unchecked references.
 
 ## Earlier audit failures
@@ -180,7 +189,29 @@ They rely on the producer for well-typed variant arity. The test bridge rejects 
 The color predicate returns false if its temporary lowercased byte arena refuses growth.
 Allocation exhaustion was not forced during the comparisons.
 
-## Performance after the second audit
+## Component scope performance
+
+Run `python3 -B oracle/count_bench.py` after the full check. Repeat with
+`WC_COUNT_COMPONENT=1` for state reads, addition, local shadowing and
+restoration. Each run compares the exact diagnostics for 2,048 prepared
+jobs before timing, warms both visitors and repeats each job eight times
+per arm. The first arm alternates over 11 pairs. Each pair ends with a
+Rust repeat. Times include the K projection and remaining native calls.
+Parsing and initial checking are outside the timed loop.
+
+| Jobs | Warnings per arm | Median Rust ms | Median K ms | Paired K/Rust median (range) | Rust repeat/Rust range |
+|---|---:|---:|---:|---:|---:|
+| [Mixed](oracle/s-count.txt) | 11,160 | 16.03 | 85.51 | 5.43 (2.74–13.97) | 0.67–1.13 |
+| [Component](oracle/s-component.txt) | 57,344 | 23.98 | 183.20 | 7.31 (4.19–35.51) | 0.72–1.60 |
+
+Separate processes peaked at [62,210,048 bytes for Rust and 62,996,480 for K](oracle/s-count-rss.txt)
+on mixed jobs and [65,634,304 and 66,650,112 bytes](oracle/s-component-rss.txt)
+on component jobs, including prepared inputs. These are observed ranges
+on a shared host. Every K sample took longer than its paired Rust run.
+The measurements cover the count visitor with its adapter. Whole-system
+parity remains unresolved. Keep Rust in production.
+
+## Historical measurements before the component change
 
 These are paired elapsed times on a busy macOS arm64 host. Ranges
 give the extremes of the paired ratios. The extra Rust run measures

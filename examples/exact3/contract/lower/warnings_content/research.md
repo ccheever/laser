@@ -813,3 +813,64 @@ vendor/num/records.lsrk, visitors.tsv, mutant.py and part_bounds.lsrk.
 It accepted the restored tree. The repeated Rust capture returned
 7,416 records. Subtracting the previous set from the canonical one
 gave 55 new rows with none lost, including 25 sound requests.
+
+## Published component directory at 2eb275736a
+
+[observed] The earlier component-scope blocker narrowed. The live walk
+imports all five operations from the owner's component_lookup.lsrk.
+The lower copy matches the types owner byte for byte. A fresh directory
+keeps file functions under empty frame zero and puts the expanded
+component in frame one. K assigns reference kinds and indices in source
+order, suppresses colliding implicit names and publishes the child frames
+for function and action parameters. The shared occurrence lookup checks
+the exact frame. No group copy redeclares these interfaces.
+
+[observed] The type of a bound name alone is insufficient for a warning.
+Rust can refuse a name at a collection read site. The private test overlay
+lends the read spans without classifying the expression. K compares all
+four coordinates, ignoring the parser's expression extent as Span does.
+For a template hole a bound Number can warn only outside those reads.
+Depth checks on a Number always succeed. For a different bound type,
+failure and successful inference give the same nonnumeric decision.
+Initializers that require a full type do not use that shortcut.
+
+[observed] A second test-only access method creates a native argument
+from the K-selected declaration rows and the component's private capture
+and pagination metadata. It supplies no inferred result. For a computed
+expression the checked handle still comes from contract_types::infer
+on a miss. The producer is absent from the published module. The
+addition in [component_count_bindings](oracle/boundaries.inc) depends
+on the active lexical frame. Treating a miss as failure suppresses a
+real warning in the numeric case. Treating the addition as numeric
+under a string shadow invents one. The [remaining request](NOTES.md#for-the-lead)
+therefore keeps the row partial.
+
+[observed] The first 24-fault sample exposed nine survivors. New
+private-state tests exercise an empty lexical root, invalid parameter
+type and component IDs, short child storage, truncated number rows,
+absent read metadata, premature termination and unused answers. The
+repeat refused 23 changes. The remaining comparison follows a successful
+insert into a fresh directory with no intervening writer. The lookup
+must return that same frame. No other K implementation file changed.
+
+[observed] Borrowing the u32 arena as a slice failed with LSR0107.
+The call now borrows a tail of the request buffer for the projected
+child records. A read-only u32 arena slice with its lifetime ending
+before any edit would remove that extra size calculation. The change
+uses existing K and does not require a language extension for correctness.
+
+[observed] The [paired count runs](REPORT.md#component-scope-performance)
+alternate optimized Rust and the K adapter over 16,384 visits per arm
+and compare all 2,048 prepared inputs before timing. The mixed run
+returned 11,160 warnings with a median K/Rust ratio of 5.43 (2.74–13.97).
+The component run returned 57,344 with a ratio of 7.31 (4.19–35.51).
+K peak RSS exceeded Rust by 786,432 and 1,015,808 bytes respectively.
+The largest Rust repeat ratio was 1.60. Even the smallest K ratio
+exceeded it. Both runs include projection. Neither measures a full
+lowering pass or isolates the cost of lookup. Keep shipping Rust.
+
+[proposed] When the checked expression producer lands, compare the same
+state under direct reads and computed uses. Count prefix rebuilds and
+bytes projected in separate profiling runs before deciding whether to
+retain a checked table across visits. Recheck shadowing and read sites
+before accepting any reuse.
