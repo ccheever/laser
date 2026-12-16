@@ -42,6 +42,9 @@ REPORT.md. Ignored simulator cases remain ignored. Rung 3 is open.
 * `./check.sh build` builds the static library and ABI with no Exact3
   Rust checkout. `./check.sh replay` also runs the frozen corpus.
 * `./check.sh bench` prints paired timings and refreshes baseline.json.
+* After a previous linked run, `./check.sh resident` restores the
+  original bodies in scratch, runs the isolated resident Canvas test,
+  reinstalls the K adapter and runs it again.
 * Delete only the local copy of oracle/mutations.json to force a fresh
   sweep. The normal run checks its graph digest and replays every
   survivor. The mutation table includes unchanged and changed tokens.
@@ -74,3 +77,19 @@ private to that archive. `oracle/schema.py` checks the loan against the
 unchanged K clipboard package declaration in vendor/package.lsrk. The
 Swift body is generated per request. The check compares its length and
 contents with Rust before the adapter is accepted.
+
+## Scaffolding excluded from the count
+
+| Files | Lines |
+| --- | ---: |
+| Rust reference, generation and benchmark harnesses in oracle | 801 |
+| Rust adapter and instrumentation in oracle/adapter, including the 216-line Tables encoder | 679 |
+| Selection view encoder copied into scratch from the lead adapter | 43 |
+| K test helpers in oracle | 200 |
+| Python check drivers in oracle | 786 |
+| Python adapter installation and bypass probes | 152 |
+
+Generated bindings and per-case wrappers are build output. The additional
+stock test sets up plans through the crate's actual contract compiler.
+The independent bypass build calls one original Rust body at a time.
+An inner call to K cannot satisfy the outer entry's instrumentation.

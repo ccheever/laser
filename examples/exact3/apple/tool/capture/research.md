@@ -27,7 +27,7 @@ remain in the first Lean build in production order. Rust still selects
 commands. Astra 6.3, Fable and Neon seats are open under the lane's explicit
 ban on reviewers. No new language construct proposed.
 
-[observed] The first standalone run in baseline.json used current_dir
+[observed] The first standalone run in baseline-first.json used current_dir
 as the root provider. Rust requests it for every source and K's bridge
 requests it once. The median K/Rust ratio was 0.214, with 17 versus
 27 allocation requests. This mixes provider calls with writer cost.
@@ -60,8 +60,8 @@ original caller. It checks argument order and where the work stops.
 It cannot establish that a particular SDK will accept the commands.
 
 [observed] The first selection sweep found that a removed Switch call
-survived when vectors started from flags. Add a case starting at a real
-node and role binding. Keep the original sweep and replay its survivors.
+survived when vectors started from flags. The subsequent run starts at a real
+node and role binding. The first sweep remains in the preceding commit history.
 
 ## Moving provider logic across the interface
 
@@ -119,3 +119,39 @@ collision between the original workspace and the scratch copy. Separate
 Cargo outputs avoid cross-tree reuse. The first stock comparison had
 the same collision. The other failure is a Swift source ceiling outside
 the seven assigned paths. Both are retained in the integration record.
+
+## Final measurements
+
+[observed] The replay in evidence.json includes 1,661 original build
+outputs, 67 clipboard request steps and ten extra link strings. Six
+additional tests cover misuse, short loans and provider boundaries.
+The standalone Swift provider has its own differential test. Total
+per execution target is 1,745. The generated native run checked one
+million command lists with 4,497,528 callbacks and one million clock
+traces. It exercises classification and archive agreement separately
+from decoding. The linked probe caught all 22 original-body bypasses.
+It also compared the partial outputs preceding field panics.
+
+[observed] The original selection fault needed a real Switch binding.
+The override change needed a combination carrying target_id. A fresh
+sweep then found two more gaps, an imported clipboard writer alias
+and an action row immediately following an empty binding range.
+The supplemental replays cover both. The two sweeps rejected 69/72
+and 7/8. Each surviving change has an equivalence argument in
+mutation-survivors.tsv. This sampling leaves untried sites.
+
+[observed] The final run in baseline.json has 17 alternating pairs.
+The median K/Rust ratio is 1.160 with a 95% paired bootstrap interval
+of 1.146 to 1.183. The repeated Rust ratio is 0.998. Allocation
+requests remained 21 and 1,403 bytes for K plus bridge, 27 and
+2,053 bytes for Rust per call. Results were identical before timing.
+The preceding fixed-root run gave 1.240 (1.136 to 1.307). The allocator
+counts requests in Rust's global allocator. It does not track maximum
+live memory or reserved stack space. Parallel builds shared the machine.
+
+[inferred] Keep shipping Rust. The emitter lost on time and the
+integrated cost of rebuilding plan views remains unmeasured. Check
+whether retaining the sizing pass's result can eliminate a repeated
+walk while preserving atomic publication on a short destination.
+There is no language change proposed and no independent review.
+The explicit lane restrictions keep all three design seats open.

@@ -29,10 +29,6 @@ at_capture_command folds name and arity with a running mask starting at
 zero. Bits 0–2 mean share, open and reply. at_capture_refusal returns
 0 for acceptance. Use the plan provider for command iteration.
 
-## For the lead
-
-The shared At records remain unchanged. See the projection request below.
-
 ## Provider loans
 
 Pass validated core-plan tables from the bytecode provider to
@@ -49,7 +45,7 @@ Use `at_capture_host` for flags 12 and 13 of the plan input call.
 Its 33-byte nodes, 12-byte bindings, event bytes and original code
 pool are the same loans as selection uses.
 
-### Projection request
+## For the lead
 
 The lead's current core-plan projection omits CpClipboardSite. Add
 CpClipboardSite alongside CpInstruction in the core_plan/types.lsrk

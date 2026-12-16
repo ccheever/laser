@@ -84,14 +84,17 @@ def fixed(code):
 
 def main():
     mode=sys.argv[1:]
-    if mode not in [[],['bench'],['build'],['replay']]:
-        raise SystemExit('usage: ./check.sh [build|bench|replay]')
+    if mode not in [[],['bench'],['build'],['replay'],['resident']]:
+        raise SystemExit('usage: ./check.sh [build|bench|replay|resident]')
     pin=compiler_guard.identity()
     code=source()
     native=compile_k(code,['--static-lib','libcapture.a','--emit-abi','abi'])
     native['clipboard_provider']=schema_check.compile_provider()
     print(native,flush=True)
     if mode==['build']: return
+    if mode==['resident']:
+        from resident import confirm
+        return confirm()
     if mode==['bench']: return benchmark()
     if mode==['replay']: return fixed(code)
     check_reference()
