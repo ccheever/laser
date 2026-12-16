@@ -12,3 +12,8 @@ launch.lsrk
 archives.lsrk
 selection.lsrk
 sdui.lsrk
+hooks.lsrk
+features.lsrk
+acceptance.lsrk
+host.lsrk
+composite.lsrk

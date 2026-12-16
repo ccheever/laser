@@ -19,7 +19,6 @@ fn at_swift_override(s, key: Slice[u8], fallback: bool) -> bool:
 		if event==0: return flag
 		if event>=16: return fallback
 		if event==5:
-			pending=false
 			if depth==1:
 				pending=at_swift_token(s:, pos: st[3], word: b"apple")
 				if pending: flag=fallback

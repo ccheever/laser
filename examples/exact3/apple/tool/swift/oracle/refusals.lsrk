@@ -1,0 +1,24 @@
+@export_abi
+pub fn test_at_bad_provider_text() -> bool:
+	facets fuel
+	var f: FixedArray[u8,121]=fixed_new()
+	var d: FixedArray[u8,1]=fixed_new()
+	if at_swift_hooks_emit(flags: f.as_slice(), host_only: false, session: b"", viewport: b"", owner: b"\xff", app: b"", auth: b"", surface: b"", contacts: b"", edit dst: d.as_mut_slice())!= -4294967296: return false
+	if at_swift_hooks_emit(flags: f.as_slice(), host_only: false, session: b"", viewport: b"", owner: b"", app: b"\x80", auth: b"", surface: b"", contacts: b"", edit dst: d.as_mut_slice())!= -4294967296: return false
+	if at_swift_hooks_emit(flags: f.as_slice(), host_only: false, session: b"\x80", viewport: b"", owner: b"", app: b"", auth: b"", surface: b"", contacts: b"", edit dst: d.as_mut_slice())!= -4294967296: return false
+	if at_swift_hooks_emit(flags: f.as_slice(), host_only: false, session: b"", viewport: b"\xff", owner: b"", app: b"", auth: b"", surface: b"", contacts: b"", edit dst: d.as_mut_slice())!= -4294967296: return false
+	if at_swift_hooks_emit(flags: f.as_slice(), host_only: false, session: b"", viewport: b"", owner: b"", app: b"", auth: b"\xff", surface: b"", contacts: b"", edit dst: d.as_mut_slice())!= -4294967296: return false
+	return at_swift_hooks_emit(flags: f.as_slice(), host_only: false, session: b"", viewport: b"", owner: b"", app: b"", auth: b"", surface: b"\xff", contacts: b"", edit dst: d.as_mut_slice())== -4294967296
+
+@export_abi
+pub fn test_at_first_refusal() -> bool:
+	facets fuel
+	var f: FixedArray[u8,121]=fixed_new()
+	var d: FixedArray[u8,1]=fixed_new()
+	let h=at_swift_read(f.as_slice())
+	let policy=at_swift_policy(f.as_slice())
+	var n: u64=0
+	let first=at_swift_base(h:, policy:, surface: b"", contacts: b"", edit dst: d.as_mut_slice(), edit n:)
+	if first>=0: return false
+	let total=at_swift_hooks_emit(flags: f.as_slice(), host_only: false, session: b"", viewport: b"", owner: b"", app: b"", auth: b"", surface: b"", contacts: b"", edit dst: d.as_mut_slice())
+	return total==first

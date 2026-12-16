@@ -1,0 +1,82 @@
+@export_abi
+pub fn test_at_publication() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,32]=fixed_new()
+	if at_swift_header(which: 8, edit dst: dst.as_mut_slice())!= -4294967296: return false
+	if at_create_app_session(create: b"\xff", measure: b"", resident: false, edit dst: dst.as_mut_slice())!= -4294967296: return false
+	if at_create_app_session(create: b"", measure: b"\xff", resident: false, edit dst: dst.as_mut_slice())!= -4294967296: return false
+	if at_sdui_target(enabled: false, simulator: true, edit dst: dst.as_mut_slice())!=0: return false
+	if at_sdui_target(enabled: true, simulator: true, edit dst: dst.as_mut_slice().take_mut(20))!= -21: return false
+	if at_sdui_command(root: b"", target: b"\xff", directory: b"", edit dst: dst.as_mut_slice())!= -4294967296: return false
+	if at_sdui_attach(root: b"", enabled: true, edit dst: dst.as_mut_slice())>=0: return false
+	if at_optional_feature_archive_args(target: b"T", catalogue: b"C", piece: b"", gestures: false, ibex_carrier: false, edit dst: dst.as_mut_slice())!= -4294967296: return false
+	if at_optional_feature_archive_args(target: b"\x80", catalogue: b"C", piece: b"", gestures: true, ibex_carrier: false, edit dst: dst.as_mut_slice())!= -4294967296: return false
+	if at_optional_feature_archive_args(target: b"T", catalogue: b"\xff", piece: b"", gestures: true, ibex_carrier: false, edit dst: dst.as_mut_slice())!= -4294967296: return false
+	if at_optional_feature_archive_args(target: b"T", catalogue: b"C", piece: b"\xff", gestures: true, ibex_carrier: false, edit dst: dst.as_mut_slice())!= -4294967296: return false
+	if at_optional_feature_archive_args(target: b"T", catalogue: b"C", piece: b"", gestures: true, ibex_carrier: false, edit dst: dst.as_mut_slice())>=0: return false
+	return true
+
+@export_abi
+pub fn test_at_requests() -> bool:
+	facets fuel
+	if at_row_raster_enabled(reports: false, development: false, simulator: false, stage: 0, present: false, data: b"")!=0: return false
+	if at_row_raster_enabled(reports: true, development: false, simulator: false, stage: 0, present: false, data: b"")!=2: return false
+	if at_row_raster_enabled(reports: true, development: false, simulator: false, stage: 1, present: false, data: b"")!=3: return false
+	if at_row_raster_enabled(reports: true, development: false, simulator: false, stage: 2, present: false, data: b"")!=1: return false
+	if at_row_raster_enabled(reports: true, development: false, simulator: false, stage: 3, present: true, data: b"")!=4: return false
+	return true
+
+@export_abi
+pub fn test_at_configuration() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,7]=fixed_new()
+	if at_swift_configure_window_hosts(resident: false, navigation: true, in_app_abi: false, styled: true, development: true, dynamic_core: false, keyboard: true, split_count: 1, presentations: b"\x02", edit dst: dst.as_mut_slice())!=7: return false
+	if not dst.as_slice().eq_at(0,b"\x01\x01\x00\x01\x01\x01\x01"): return false
+	if at_swift_configure_window_hosts(resident: false, navigation: false, in_app_abi: true, styled: false, development: true, dynamic_core: true, keyboard: false, split_count: 0, presentations: b"", edit dst: dst.as_mut_slice())!=7: return false
+	if not dst.as_slice().eq_at(0,b"\x00\x00\x01\x00\x00\x00\x00"): return false
+	return at_swift_configure_window_hosts(resident: false, navigation: true, in_app_abi: false, styled: false, development: false, dynamic_core: false, keyboard: false, split_count: 0, presentations: b"", edit dst: dst.as_mut_slice().take_mut(6))== -7
+
+@export_abi
+pub fn test_at_fields() -> bool:
+	facets fuel
+	var flags: FixedArray[u8,121]=fixed_new()
+	if at_swift_window_flags(flags.as_slice().take(120))!=0xffffffff: return false
+	for i in 0..<121:
+		flags[i]=4
+		if at_swift_window_flags(flags.as_slice())!=0xffffffff: return false
+		flags[i]=0
+	if at_swift_window_flags(flags.as_slice())!=0: return false
+	flags[95]=1
+	flags[96]=1
+	flags[90]=1
+	if at_swift_window_flags(flags.as_slice())!=6: return false
+	flags[49]=1
+	flags[50]=1
+	if at_swift_window_flags(flags.as_slice())!=14: return false
+	flags[46]=1
+	flags[117]=1
+	if at_swift_window_flags(flags.as_slice())!=22: return false
+	return true
+
+@export_abi
+pub fn test_at_guard_manifest() -> bool:
+	facets fuel
+	let data=b"{\"apple\":{\"rowRaster\":true},\"unrelated\":false}"
+	if at_row_raster_enabled(reports: true, development: true, simulator: false, stage: 2, present: true, data:)!=1: return false
+	// OS path bytes survive. Exercise the carrier path without either gesture.
+	var full: FixedArray[u8,1024]=fixed_new()
+	let n=at_attach_optional_bridges(root: b"\xff", gestures: false, layout_pan: false, ibex_carrier: true, row_raster: false, edit dst: full.as_mut_slice())
+	if n<=0: return false
+	let header=full.as_slice().read_u32_le(0)
+	return full.as_slice().eq_at(header+8,b"\xff/apple/swift/IbexCarrier.swift")
+
+@export_abi
+pub fn test_at_guard_windows() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,128]=fixed_new()
+	var scratch: FixedArray[u8,32]=fixed_new()
+	var text: FixedArray[u8,2]=fixed_new()
+	if at_swift_archive_result(messages: b"\xff", library: b"a", package: b"p", edit scratch: scratch.as_mut_slice(), edit dst: dst.as_mut_slice())!= -4294967296: return false
+	if at_swift_archive_result(messages: b"{}", library: b"\xff", package: b"p", edit scratch: scratch.as_mut_slice(), edit dst: dst.as_mut_slice())!= -4294967296: return false
+	let n=at_sdui_result(status: 0, target: b"t", reply: b"{}", link: false, edit text: text.as_mut_slice(), edit scratch: scratch.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return n==4294967354 and dst.as_slice().eq_at(0,b"Cargo did not report the exact-sdui-host staticlib archive")

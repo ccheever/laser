@@ -1,0 +1,29 @@
+worker_engine_enabled
+    k::selection(app_dir,"EXACT_APPLE_WORKER",|stage,present,data|k::at_worker_engine_enabled(
+        reports,uses_transform,clock,own_core,text_styles,navigation,native_hints,field,ibex_carrier,
+        tier2,worlds,development,simulator,stage,present,data))
+
+row_raster_enabled
+    k::selection(app_dir,"EXACT_APPLE_ROW_RASTER",|stage,present,data|
+        k::at_row_raster_enabled(reports,development,simulator,stage,present,data))
+
+emit_row_raster_hooks
+    out.push_str(&k::string(|d|k::at_emit_row_raster_hooks(heading,typography,text_styles,images,d)));
+
+attach_row_raster_sources
+    let enabled=row_raster_enabled(reports,development,simulator,app_dir);
+    let bytes=k::bytes(|d|k::at_attach_optional_bridges(root.as_os_str().as_encoded_bytes(),false,false,false,enabled,d));
+    k::attach(&bytes,&mut String::new(),sources);
+    enabled
+
+attach_optional_bridges
+    let (gestures,layout_pan,reports,development,simulator)=flags;
+    let carrier=app_dir.join("app.ibc").is_file();
+    let raster=row_raster_enabled(reports,development,simulator,app_dir);
+    let bytes=k::bytes(|d|k::at_attach_optional_bridges(root.as_os_str().as_encoded_bytes(),gestures,layout_pan,carrier,raster,d));
+    k::attach(&bytes,header,sources);
+    (carrier,raster)
+
+emit_row_raster_list_links
+    let [session,viewport,owner,_]=super::SwiftHooks{row_recycle:true,row_raster,scroll:true,..Default::default()}.provider_loans(false);
+    k::string(|d|k::at_emit_row_raster_list_links(row_raster,session.as_bytes(),viewport.as_bytes(),owner.as_bytes(),d))

@@ -1,0 +1,23 @@
+bridge_include
+    let bytes=k::bytes(|d|k::at_sdui_attach(root.as_os_str().as_encoded_bytes(),true,d));
+    k::text(k::frames(&bytes)[0])
+
+swift_source
+    let bytes=k::bytes(|d|k::at_sdui_attach(root.as_os_str().as_encoded_bytes(),true,d));
+    k::path(k::frames(&bytes)[1])
+
+tree_view_swift_source
+    let bytes=k::bytes(|d|k::at_sdui_attach(root.as_os_str().as_encoded_bytes(),true,d));
+    k::path(k::frames(&bytes)[2])
+
+build_archive
+    Ok(k_command(root,target,out_dir,false)?.remove(0).into())
+
+attach
+    let bytes=k::bytes(|d|k::at_sdui_attach(root.as_os_str().as_encoded_bytes(),enabled,d));
+    k::attach(&bytes,bridge,sources);
+
+link_if_selected
+    let target=k::string(|d|k::at_sdui_target(enabled,simulator,d));
+    if !target.is_empty(){args.extend(k_command(root,&target,out_dir,true)?);}
+    Ok(())

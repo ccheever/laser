@@ -1,0 +1,88 @@
+fn at_swift_acceptance(h: AtSwiftHooks, edit dst: Slice[u8], edit n: u64) -> i64:
+	facets fuel
+	let acceptance=at_swift_has_acceptance(h)
+	if at_swift_suites(h):
+		at_swift_put(edit dst:, edit n:, s: b"  func attachAcceptanceSuites() {\n")
+		if h.tabs_acceptance!=0:
+			at_swift_put(edit dst:, edit n:, s: b"    if acceptanceSuite(TabChecks.self) == nil && CommandLine.arguments.contains(\"--tabs-suite\") { acceptanceSuites.append(TabChecks(self)) }\n")
+		if h.navigation_acceptance!=0:
+			at_swift_put(edit dst:, edit n:, s: b"    if acceptanceSuite(NavigationChecks.self) == nil && CommandLine.arguments.contains(\"--navigation-suite\") { acceptanceSuites.append(NavigationChecks(self)) }\n")
+		if h.appearance_acceptance!=0:
+			at_swift_put(edit dst:, edit n:, s: b"    if acceptanceSuite(AppearanceChecks.self) == nil && CommandLine.arguments.contains(\"--appearance-suite\") { acceptanceSuites.append(AppearanceChecks(self)) }\n")
+		if h.alerts_acceptance!=0:
+			at_swift_put(edit dst:, edit n:, s: b"    if acceptanceSuite(AlertChecks.self) == nil && CommandLine.arguments.contains(\"--alerts-suite\") { acceptanceSuites.append(AlertChecks(self)) }\n")
+		if h.fields_acceptance!=0:
+			at_swift_put(edit dst:, edit n:, s: b"    if acceptanceSuite(FieldChecks.self) == nil && CommandLine.arguments.contains(\"--fields-suite\") { acceptanceSuites.append(FieldChecks(self)) }\n")
+		if h.image_acceptance!=0:
+			at_swift_put(edit dst:, edit n:, s: b"    if acceptanceSuite(ImageProductChecks.self) == nil && CommandLine.arguments.contains(\"--image-suite\") { acceptanceSuites.append(ImageProductChecks(self)) }\n")
+		if h.list_acceptance!=0:
+			at_swift_put(edit dst:, edit n:, s: b"    if acceptanceSuite(ListChecks.self) == nil && CommandLine.arguments.contains(\"--list-suite\") { acceptanceSuites.append(ListChecks(self)) }\n")
+		if h.image_accessibility_acceptance!=0:
+			at_swift_put(edit dst:, edit n:, s: b"    if acceptanceSuite(MixedChecks.self) == nil && CommandLine.arguments.contains(\"--image-accessibility-suite\") { acceptanceSuites.append(MixedChecks(self)) }\n")
+		if h.accessibility_acceptance!=0:
+			at_swift_put(edit dst:, edit n:, s: b"    if acceptanceSuite(AccessibilityChecks.self) == nil && CommandLine.arguments.contains(\"--accessibility-suite\") { acceptanceSuites.append(AccessibilityChecks(self)) }\n")
+		if h.window_split_acceptance!=0:
+			at_swift_put(edit dst:, edit n:, s: b"    if acceptanceSuite(WindowSplitChecks.self) == nil && CommandLine.arguments.contains(\"--window-split-suite\") { acceptanceSuites.append(WindowSplitChecks(self)) }\n")
+		at_swift_put(edit dst:, edit n:, s: b"  }\n")
+	else:
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func attachAcceptanceSuites() {}\n")
+	if n>as_u64(dst.len): return -as_i64(n)
+	let used_emit_release_session_stubs=at_emit_release_session_stubs(emit: h.development==0 and (acceptance or h.simulator_nav_walk!=0), edit dst: dst.tail_mut(as_u32(n)))
+	if used_emit_release_session_stubs<0: return -as_i64(n)+used_emit_release_session_stubs
+	n+=as_u64(used_emit_release_session_stubs)
+	if h.navigation_acceptance!=0 and h.development!=0:
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func allowZeroScrollSeed() -> Bool { seeded(\"chrome-zero-scroll\") }\n")
+	else:
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func allowZeroScrollSeed() -> Bool { false }\n")
+	if h.navigation_acceptance!=0:
+		at_swift_put(edit dst:, edit n:, s: b"  func notifyLateScrollFrame() { acceptanceSuite(NavigationChecks.self)?.captureFirstLateScrollFrame() }\n")
+		at_swift_put(edit dst:, edit n:, s: b"  func notifyExternalHrefCompleted(_ destination: String, _ opened: Bool) { acceptanceSuite(NavigationChecks.self)?.externalCompleted(destination, opened) }\n")
+	else:
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func notifyLateScrollFrame() {}\n")
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func notifyExternalHrefCompleted(_ destination: String, _ opened: Bool) {}\n")
+	if h.list_acceptance!=0:
+		at_swift_put(edit dst:, edit n:, s: b"  func listPostsClose() -> Bool { acceptanceSuite(ListChecks.self)?.postsClose == true }\n")
+		if h.clock!=0:
+			at_swift_put(edit dst:, edit n:, s: b"  func recordListCloseWake() { acceptanceSuite(ListChecks.self)?.recordCloseWake(wake.timer != nil) }\n")
+		else:
+			at_swift_put(edit dst:, edit n:, s: b"  func recordListCloseWake() { acceptanceSuite(ListChecks.self)?.recordCloseWake(false) }\n")
+	else:
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func listPostsClose() -> Bool { false }\n")
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func recordListCloseWake() {}\n")
+	if h.images!=0:
+		if h.image_acceptance!=0:
+			at_swift_put(edit dst:, edit n:, s: b"  func configureImageMountProbe(_ view: SceneImageView) {\n")
+			at_swift_put(edit dst:, edit n:, s: b"    let probe = acceptanceSuite(ImageProductChecks.self)?.mountProbe\n")
+			at_swift_put(edit dst:, edit n:, s: b"    view.mountProbe = probe\n")
+			at_swift_put(edit dst:, edit n:, s: b"    probe?.configured(view)\n")
+			at_swift_put(edit dst:, edit n:, s: b"  }\n")
+		else:
+			at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func configureImageMountProbe(_ view: SceneImageView) {}\n")
+	if h.canvas_acceptance!=0:
+		at_swift_put(edit dst:, edit n:, s: b"  var canvasPixels: ResidentCanvasPixels {\n")
+		at_swift_put(edit dst:, edit n:, s: b"    if let existing = acceptanceSuite(ResidentCanvasPixels.self) { return existing }\n")
+		at_swift_put(edit dst:, edit n:, s: b"    let created = ResidentCanvasPixels(self)\n")
+		at_swift_put(edit dst:, edit n:, s: b"    acceptanceSuites.append(created)\n")
+		at_swift_put(edit dst:, edit n:, s: b"    return created\n")
+		at_swift_put(edit dst:, edit n:, s: b"  }\n")
+		at_swift_put(edit dst:, edit n:, s: b"  func prepareAcceptanceTraitsOnMount() { canvasPixels.prepareTraitsOnMount() }\n")
+		at_swift_put(edit dst:, edit n:, s: b"  func seedCanvasRevision(_ revision: inout Revision) {\n")
+		at_swift_put(edit dst:, edit n:, s: b"    if canvasPixels.refuseNextDrawing(revision) { revision = Revision(exact_revision_wrong_base(revision.raw)!) }\n")
+		at_swift_put(edit dst:, edit n:, s: b"  }\n")
+		at_swift_put(edit dst:, edit n:, s: b"  func notifyCanvasPublished() { canvasPixels.published() }\n")
+		at_swift_put(edit dst:, edit n:, s: b"  func notifyCanvasRefused(_ error: Error) { canvasPixels.refused(error) }\n")
+	else:
+		if acceptance:
+			at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func prepareAcceptanceTraitsOnMount() {}\n")
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func seedCanvasRevision(_ revision: inout Revision) {}\n")
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func notifyCanvasPublished() {}\n")
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func notifyCanvasRefused(_ error: Error) {}\n")
+	if h.canvas_acceptance!=0 and h.images!=0 and h.resident!=0:
+		at_swift_put(edit dst:, edit n:, s: b"  func exerciseDeferredCanvasOpen() { canvasPixels.exerciseDeferredOpen() }\n")
+	else:
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func exerciseDeferredCanvasOpen() {}\n")
+	if h.canvas_acceptance!=0 and h.images!=0:
+		at_swift_put(edit dst:, edit n:, s: b"  func notifyCanvasImageMountAcknowledged() { canvasPixels.acknowledgedImageMount() }\n")
+	else:
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func notifyCanvasImageMountAcknowledged() {}\n")
+	return 0
