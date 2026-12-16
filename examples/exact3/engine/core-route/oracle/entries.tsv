@@ -1,44 +1,44 @@
 entry	outcome	exit	seconds	first_failure
-heap.rs:5:Heap::work	refused	-6	4.7	thread 'main' panicked at adapter/heap.rs:9:31:
-heap.rs:20:Heap::node	accessor, no K call under the entry	0	175.0	
-heap.rs:38:Heap::input	refused	-6	48.4	thread 'main' panicked at pairs.rs:38:9:
-heap.rs:65:Heap::entry	accessor, no K call under the entry	0	184.1	
-heap.rs:80:Heap::router	accessor, no K call under the entry	0	181.4	
-heap.rs:97:Heap::list	accessor, no K call under the entry	0	191.3	
-heap.rs:102:Heap::text	accessor, no K call under the entry	0	195.2	
-heap.rs:105:Heap::num	accessor, no K call under the entry	0	186.5	
-heap.rs:108:Heap::value	accessor, no K call under the entry	0	190.7	
-heap.rs:123:Heap::table	accessor, no K call under the entry	0	187.0	
-heap.rs:146:Heap::read_entry	accessor, no K call under the entry	0	220.4	
-heap.rs:160:Heap::read_router	accessor, no K call under the entry	0	316.7	
-heap.rs:178:Heap::run	refused	-6	95.5	thread 'main' panicked at adapter/heap.rs:9:31:
-lib.rs:76:web_entry_url	refused	-6	4.7	thread 'main' panicked at pairs.rs:38:9:
+heap.rs:5:Heap::work	refused	-6	5.5	thread 'main' panicked at adapter/heap.rs:9:31:
+heap.rs:20:Heap::node	accessor, no K call under the entry	0	228.5	
+heap.rs:38:Heap::input	refused	-6	50.0	thread 'main' panicked at pairs.rs:38:9:
+heap.rs:65:Heap::entry	accessor, no K call under the entry	0	181.5	
+heap.rs:80:Heap::router	accessor, no K call under the entry	0	191.0	
+heap.rs:97:Heap::list	accessor, no K call under the entry	0	225.1	
+heap.rs:102:Heap::text	accessor, no K call under the entry	0	202.6	
+heap.rs:105:Heap::num	accessor, no K call under the entry	0	269.6	
+heap.rs:108:Heap::value	accessor, no K call under the entry	0	211.2	
+heap.rs:123:Heap::table	accessor, no K call under the entry	0	176.7	
+heap.rs:146:Heap::read_entry	accessor, no K call under the entry	0	198.2	
+heap.rs:160:Heap::read_router	accessor, no K call under the entry	0	271.8	
+heap.rs:178:Heap::run	refused	-6	81.5	thread 'main' panicked at adapter/heap.rs:9:31:
+lib.rs:76:web_entry_url	refused	-6	3.0	thread 'main' panicked at pairs.rs:38:9:
 lib.rs:79:canonical_url	refused	-6	3.7	thread 'main' panicked at pairs.rs:38:9:
-lib.rs:88:check_open_patterns	refused	-6	4.2	thread 'main' panicked at pairs.rs:38:9:
-lib.rs:115:Selected::over	refused	-6	110.2	thread 'main' panicked at adapter/heap.rs:9:31:
-lib.rs:127:Routes::new	refused	-6	6.3	thread 'main' panicked at adapter/heap.rs:9:31:
-lib.rs:168:Routes::presentations	accessor, no K call under the entry	0	421.6	
-lib.rs:171:Routes::splits	accessor, no K call under the entry	0	426.7	
-lib.rs:174:Routes::window_policies	accessor, no K call under the entry	0	414.0	
-lib.rs:177:Routes::identity_queries	accessor, no K call under the entry	0	354.4	
-lib.rs:180:Routes::detents	accessor, no K call under the entry	0	308.3	
-lib.rs:183:Routes::canonical_url	refused	-6	5.8	thread 'main' panicked at pairs.rs:38:9:
-lib.rs:188:Routes::entity_key	refused	-6	68.9	thread 'main' panicked at pairs.rs:38:9:
-lib.rs:206:Routes::resolve_redirect	refused	-6	17.3	thread 'main' panicked at pairs.rs:38:9:
-lib.rs:247:Routes::from_launch	refused	-6	64.1	thread 'main' panicked at adapter/heap.rs:9:31:
-lib.rs:250:Routes::from_launch_rooted	refused	-6	64.2	thread 'main' panicked at adapter/heap.rs:9:31:
-lib.rs:253:Routes::launch_refusal	accessor, no K call under the entry	0	225.5	
-lib.rs:256:Routes::launch	refused	-6	59.6	thread 'main' panicked at adapter/heap.rs:9:31:
-lib.rs:259:Routes::launch_rooted	refused	-6	54.9	thread 'main' panicked at adapter/heap.rs:9:31:
-lib.rs:262:Routes::value	refused	-6	58.2	thread 'main' panicked at adapter/heap.rs:9:31:
-lib.rs:268:Routes::entry_value	refused	-6	56.8	thread 'main' panicked at adapter/heap.rs:9:31:
-lib.rs:281:Routes::entry	refused	-6	52.3	thread 'main' panicked at adapter/heap.rs:9:31:
-lib.rs:297:Routes::router	refused	-6	48.2	thread 'main' panicked at adapter/lib.rs:326:22:
-lib.rs:320:Routes::spelled	refused	-6	54.4	thread 'main' panicked at adapter/heap.rs:9:31:
-lib.rs:335:Routes::selected	refused	-6	55.6	thread 'main' panicked at adapter/heap.rs:9:31:
-lib.rs:358:Routes::tab_return	refused	-6	55.6	thread 'main' panicked at adapter/heap.rs:9:31:
-lib.rs:362:Routes::back_top_visit	refused	-6	55.2	thread 'main' panicked at adapter/heap.rs:9:31:
-lib.rs:365:Routes::back_popped_visits	refused	-6	55.9	thread 'main' panicked at adapter/heap.rs:9:31:
-wire.rs:5:width	accessor, no K call under the entry	0	222.6	
-wire.rs:28:Wire::current	accessor, no K call under the entry	0	184.4	
-wire.rs:70:Wire::plan	accessor, no K call under the entry	0	174.3	
+lib.rs:88:check_open_patterns	refused	-6	3.6	thread 'main' panicked at pairs.rs:38:9:
+lib.rs:115:Selected::over	refused	-6	71.4	thread 'main' panicked at adapter/heap.rs:9:31:
+lib.rs:127:Routes::new	refused	-6	5.3	thread 'main' panicked at adapter/heap.rs:9:31:
+lib.rs:168:Routes::presentations	accessor, no K call under the entry	0	229.0	
+lib.rs:171:Routes::splits	accessor, no K call under the entry	0	178.7	
+lib.rs:174:Routes::window_policies	accessor, no K call under the entry	0	170.6	
+lib.rs:177:Routes::identity_queries	accessor, no K call under the entry	0	182.5	
+lib.rs:180:Routes::detents	accessor, no K call under the entry	0	173.2	
+lib.rs:183:Routes::canonical_url	refused	-6	2.4	thread 'main' panicked at pairs.rs:38:9:
+lib.rs:188:Routes::entity_key	refused	-6	43.0	thread 'main' panicked at pairs.rs:38:9:
+lib.rs:206:Routes::resolve_redirect	refused	-6	13.9	thread 'main' panicked at pairs.rs:38:9:
+lib.rs:247:Routes::from_launch	refused	-6	41.1	thread 'main' panicked at adapter/heap.rs:9:31:
+lib.rs:250:Routes::from_launch_rooted	refused	-6	40.0	thread 'main' panicked at adapter/heap.rs:9:31:
+lib.rs:253:Routes::launch_refusal	accessor, no K call under the entry	0	162.1	
+lib.rs:256:Routes::launch	refused	-6	42.9	thread 'main' panicked at adapter/heap.rs:9:31:
+lib.rs:259:Routes::launch_rooted	refused	-6	36.5	thread 'main' panicked at adapter/heap.rs:9:31:
+lib.rs:262:Routes::value	refused	-6	38.1	thread 'main' panicked at adapter/heap.rs:9:31:
+lib.rs:268:Routes::entry_value	refused	-6	42.6	thread 'main' panicked at adapter/heap.rs:9:31:
+lib.rs:281:Routes::entry	refused	-6	39.3	thread 'main' panicked at adapter/heap.rs:9:31:
+lib.rs:297:Routes::router	refused	-6	35.6	thread 'main' panicked at adapter/lib.rs:326:22:
+lib.rs:320:Routes::spelled	refused	-6	37.7	thread 'main' panicked at adapter/heap.rs:9:31:
+lib.rs:335:Routes::selected	refused	-6	36.9	thread 'main' panicked at adapter/heap.rs:9:31:
+lib.rs:358:Routes::tab_return	refused	-6	39.8	thread 'main' panicked at adapter/heap.rs:9:31:
+lib.rs:362:Routes::back_top_visit	refused	-6	46.1	thread 'main' panicked at adapter/heap.rs:9:31:
+lib.rs:365:Routes::back_popped_visits	refused	-6	41.1	thread 'main' panicked at adapter/heap.rs:9:31:
+wire.rs:5:width	accessor, no K call under the entry	0	152.1	
+wire.rs:28:Wire::current	accessor, no K call under the entry	0	138.9	
+wire.rs:70:Wire::plan	accessor, no K call under the entry	0	141.3	

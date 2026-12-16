@@ -6,12 +6,12 @@
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "rung1": {
     "native64": {
-      "approved": 4201,
-      "residual": 779
+      "approved": 4213,
+      "residual": 781
     },
     "wasm32": {
-      "approved": 4201,
-      "residual": 779
+      "approved": 4213,
+      "residual": 781
     }
   },
   "rung2": {
@@ -102,6 +102,17 @@
     "cd $RUST_TREE && rustc --edition=2021 -O $K_OUT/surface/surface.rs -Cpanic=abort -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/arcstr/993b629d9ce86704/out -Ldependency=$CARGO_TARGET_DIR/release/build/block-buffer/2707e424eab53468/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg-if/372cd222c2c6f9e7/out -Ldependency=$CARGO_TARGET_DIR/release/build/cpufeatures/0286182dbc9095c1/out -Ldependency=$CARGO_TARGET_DIR/release/build/crypto-common/535ed87a23c2f110/out -Ldependency=$CARGO_TARGET_DIR/release/build/digest/3423102092a20e27/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-location/7ad6d2b080cbf8a5/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/4197636e3c67b9c6/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-plan/3b65ee150ecc0aef/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-route/e8ab297b93e96791/out -Ldependency=$CARGO_TARGET_DIR/release/build/form_urlencoded/6d9c92661b15d498/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/d163eda4de5b14e5/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/3b183e4aed5ba29b/out -Ldependency=$CARGO_TARGET_DIR/release/build/libc/5ba8a8aaf5f0afdf/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/1b23d2c415d24734/out -Ldependency=$CARGO_TARGET_DIR/release/build/percent-encoding/a61bb92f68ca52a1/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/f9e9444d4eb9f8c1/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/7e41ad3757fa6520/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/23b66c4c0319714d/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/28ba11b2d96157ff/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/8d77b52fd00cbb21/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/bdee86346bc3d1fc/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_derive/25d8347e2e4009e1/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/d1ec7f8efe150519/out -Ldependency=$CARGO_TARGET_DIR/release/build/sha2/57338e27cbca76fe/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/cf945f81b9038011/out -Ldependency=$CARGO_TARGET_DIR/release/build/triomphe/eea90c02cb0038ee/out -Ldependency=$CARGO_TARGET_DIR/release/build/typenum/a611e901d81e0896/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/8acea27688f06cee/out -Ldependency=$CARGO_TARGET_DIR/release/build/version_check/e4d96b06dde6e564/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/2a80a9dded85a09e/out --extern exact_location=$CARGO_TARGET_DIR/release/build/exact-location/7ad6d2b080cbf8a5/out/libexact_location-7ad6d2b080cbf8a5.rlib --extern exact_num=$CARGO_TARGET_DIR/release/build/exact-num/4197636e3c67b9c6/out/libexact_num-4197636e3c67b9c6.rlib --extern exact_plan=$CARGO_TARGET_DIR/release/build/exact-plan/3b65ee150ecc0aef/out/libexact_plan-3b65ee150ecc0aef.rlib --extern exact_route=$CARGO_TARGET_DIR/release/build/exact-route/e8ab297b93e96791/out/libexact_route-e8ab297b93e96791.rlib --extern exact_core_route=$CARGO_TARGET_DIR/release/libexact_core_route.rlib -Lnative=$K_OUT -lstatic=port -o $K_OUT/surface/probe",
     "cd $CRATE && $K_OUT/surface/probe"
   ],
+  "mutation_sweeps": {
+    "files": [
+      "declarations.lsrk",
+      "routes.lsrk",
+      "selection.lsrk",
+      "values.lsrk"
+    ],
+    "unswept": [],
+    "stale": [],
+    "current": true
+  },
   "generated": {
     "audit_canonical": {
       "compared": 15,
@@ -245,98 +256,98 @@
         "entry": "heap.rs:5:Heap::work",
         "outcome": "refused",
         "exit": -6,
-        "seconds": 4.7,
+        "seconds": 5.5,
         "first_failure": "thread 'main' panicked at adapter/heap.rs:9:31:"
       },
       {
         "entry": "heap.rs:20:Heap::node",
         "outcome": "accessor, no K call under the entry",
         "exit": 0,
-        "seconds": 175.0,
+        "seconds": 228.5,
         "first_failure": ""
       },
       {
         "entry": "heap.rs:38:Heap::input",
         "outcome": "refused",
         "exit": -6,
-        "seconds": 48.4,
+        "seconds": 50.0,
         "first_failure": "thread 'main' panicked at pairs.rs:38:9:"
       },
       {
         "entry": "heap.rs:65:Heap::entry",
         "outcome": "accessor, no K call under the entry",
         "exit": 0,
-        "seconds": 184.1,
+        "seconds": 181.5,
         "first_failure": ""
       },
       {
         "entry": "heap.rs:80:Heap::router",
         "outcome": "accessor, no K call under the entry",
         "exit": 0,
-        "seconds": 181.4,
+        "seconds": 191.0,
         "first_failure": ""
       },
       {
         "entry": "heap.rs:97:Heap::list",
         "outcome": "accessor, no K call under the entry",
         "exit": 0,
-        "seconds": 191.3,
+        "seconds": 225.1,
         "first_failure": ""
       },
       {
         "entry": "heap.rs:102:Heap::text",
         "outcome": "accessor, no K call under the entry",
         "exit": 0,
-        "seconds": 195.2,
+        "seconds": 202.6,
         "first_failure": ""
       },
       {
         "entry": "heap.rs:105:Heap::num",
         "outcome": "accessor, no K call under the entry",
         "exit": 0,
-        "seconds": 186.5,
+        "seconds": 269.6,
         "first_failure": ""
       },
       {
         "entry": "heap.rs:108:Heap::value",
         "outcome": "accessor, no K call under the entry",
         "exit": 0,
-        "seconds": 190.7,
+        "seconds": 211.2,
         "first_failure": ""
       },
       {
         "entry": "heap.rs:123:Heap::table",
         "outcome": "accessor, no K call under the entry",
         "exit": 0,
-        "seconds": 187.0,
+        "seconds": 176.7,
         "first_failure": ""
       },
       {
         "entry": "heap.rs:146:Heap::read_entry",
         "outcome": "accessor, no K call under the entry",
         "exit": 0,
-        "seconds": 220.4,
+        "seconds": 198.2,
         "first_failure": ""
       },
       {
         "entry": "heap.rs:160:Heap::read_router",
         "outcome": "accessor, no K call under the entry",
         "exit": 0,
-        "seconds": 316.7,
+        "seconds": 271.8,
         "first_failure": ""
       },
       {
         "entry": "heap.rs:178:Heap::run",
         "outcome": "refused",
         "exit": -6,
-        "seconds": 95.5,
+        "seconds": 81.5,
         "first_failure": "thread 'main' panicked at adapter/heap.rs:9:31:"
       },
       {
         "entry": "lib.rs:76:web_entry_url",
         "outcome": "refused",
         "exit": -6,
-        "seconds": 4.7,
+        "seconds": 3.0,
         "first_failure": "thread 'main' panicked at pairs.rs:38:9:"
       },
       {
@@ -350,196 +361,196 @@
         "entry": "lib.rs:88:check_open_patterns",
         "outcome": "refused",
         "exit": -6,
-        "seconds": 4.2,
+        "seconds": 3.6,
         "first_failure": "thread 'main' panicked at pairs.rs:38:9:"
       },
       {
         "entry": "lib.rs:115:Selected::over",
         "outcome": "refused",
         "exit": -6,
-        "seconds": 110.2,
+        "seconds": 71.4,
         "first_failure": "thread 'main' panicked at adapter/heap.rs:9:31:"
       },
       {
         "entry": "lib.rs:127:Routes::new",
         "outcome": "refused",
         "exit": -6,
-        "seconds": 6.3,
+        "seconds": 5.3,
         "first_failure": "thread 'main' panicked at adapter/heap.rs:9:31:"
       },
       {
         "entry": "lib.rs:168:Routes::presentations",
         "outcome": "accessor, no K call under the entry",
         "exit": 0,
-        "seconds": 421.6,
+        "seconds": 229.0,
         "first_failure": ""
       },
       {
         "entry": "lib.rs:171:Routes::splits",
         "outcome": "accessor, no K call under the entry",
         "exit": 0,
-        "seconds": 426.7,
+        "seconds": 178.7,
         "first_failure": ""
       },
       {
         "entry": "lib.rs:174:Routes::window_policies",
         "outcome": "accessor, no K call under the entry",
         "exit": 0,
-        "seconds": 414.0,
+        "seconds": 170.6,
         "first_failure": ""
       },
       {
         "entry": "lib.rs:177:Routes::identity_queries",
         "outcome": "accessor, no K call under the entry",
         "exit": 0,
-        "seconds": 354.4,
+        "seconds": 182.5,
         "first_failure": ""
       },
       {
         "entry": "lib.rs:180:Routes::detents",
         "outcome": "accessor, no K call under the entry",
         "exit": 0,
-        "seconds": 308.3,
+        "seconds": 173.2,
         "first_failure": ""
       },
       {
         "entry": "lib.rs:183:Routes::canonical_url",
         "outcome": "refused",
         "exit": -6,
-        "seconds": 5.8,
+        "seconds": 2.4,
         "first_failure": "thread 'main' panicked at pairs.rs:38:9:"
       },
       {
         "entry": "lib.rs:188:Routes::entity_key",
         "outcome": "refused",
         "exit": -6,
-        "seconds": 68.9,
+        "seconds": 43.0,
         "first_failure": "thread 'main' panicked at pairs.rs:38:9:"
       },
       {
         "entry": "lib.rs:206:Routes::resolve_redirect",
         "outcome": "refused",
         "exit": -6,
-        "seconds": 17.3,
+        "seconds": 13.9,
         "first_failure": "thread 'main' panicked at pairs.rs:38:9:"
       },
       {
         "entry": "lib.rs:247:Routes::from_launch",
         "outcome": "refused",
         "exit": -6,
-        "seconds": 64.1,
+        "seconds": 41.1,
         "first_failure": "thread 'main' panicked at adapter/heap.rs:9:31:"
       },
       {
         "entry": "lib.rs:250:Routes::from_launch_rooted",
         "outcome": "refused",
         "exit": -6,
-        "seconds": 64.2,
+        "seconds": 40.0,
         "first_failure": "thread 'main' panicked at adapter/heap.rs:9:31:"
       },
       {
         "entry": "lib.rs:253:Routes::launch_refusal",
         "outcome": "accessor, no K call under the entry",
         "exit": 0,
-        "seconds": 225.5,
+        "seconds": 162.1,
         "first_failure": ""
       },
       {
         "entry": "lib.rs:256:Routes::launch",
         "outcome": "refused",
         "exit": -6,
-        "seconds": 59.6,
+        "seconds": 42.9,
         "first_failure": "thread 'main' panicked at adapter/heap.rs:9:31:"
       },
       {
         "entry": "lib.rs:259:Routes::launch_rooted",
         "outcome": "refused",
         "exit": -6,
-        "seconds": 54.9,
+        "seconds": 36.5,
         "first_failure": "thread 'main' panicked at adapter/heap.rs:9:31:"
       },
       {
         "entry": "lib.rs:262:Routes::value",
         "outcome": "refused",
         "exit": -6,
-        "seconds": 58.2,
+        "seconds": 38.1,
         "first_failure": "thread 'main' panicked at adapter/heap.rs:9:31:"
       },
       {
         "entry": "lib.rs:268:Routes::entry_value",
         "outcome": "refused",
         "exit": -6,
-        "seconds": 56.8,
+        "seconds": 42.6,
         "first_failure": "thread 'main' panicked at adapter/heap.rs:9:31:"
       },
       {
         "entry": "lib.rs:281:Routes::entry",
         "outcome": "refused",
         "exit": -6,
-        "seconds": 52.3,
+        "seconds": 39.3,
         "first_failure": "thread 'main' panicked at adapter/heap.rs:9:31:"
       },
       {
         "entry": "lib.rs:297:Routes::router",
         "outcome": "refused",
         "exit": -6,
-        "seconds": 48.2,
+        "seconds": 35.6,
         "first_failure": "thread 'main' panicked at adapter/lib.rs:326:22:"
       },
       {
         "entry": "lib.rs:320:Routes::spelled",
         "outcome": "refused",
         "exit": -6,
-        "seconds": 54.4,
+        "seconds": 37.7,
         "first_failure": "thread 'main' panicked at adapter/heap.rs:9:31:"
       },
       {
         "entry": "lib.rs:335:Routes::selected",
         "outcome": "refused",
         "exit": -6,
-        "seconds": 55.6,
+        "seconds": 36.9,
         "first_failure": "thread 'main' panicked at adapter/heap.rs:9:31:"
       },
       {
         "entry": "lib.rs:358:Routes::tab_return",
         "outcome": "refused",
         "exit": -6,
-        "seconds": 55.6,
+        "seconds": 39.8,
         "first_failure": "thread 'main' panicked at adapter/heap.rs:9:31:"
       },
       {
         "entry": "lib.rs:362:Routes::back_top_visit",
         "outcome": "refused",
         "exit": -6,
-        "seconds": 55.2,
+        "seconds": 46.1,
         "first_failure": "thread 'main' panicked at adapter/heap.rs:9:31:"
       },
       {
         "entry": "lib.rs:365:Routes::back_popped_visits",
         "outcome": "refused",
         "exit": -6,
-        "seconds": 55.9,
+        "seconds": 41.1,
         "first_failure": "thread 'main' panicked at adapter/heap.rs:9:31:"
       },
       {
         "entry": "wire.rs:5:width",
         "outcome": "accessor, no K call under the entry",
         "exit": 0,
-        "seconds": 222.6,
+        "seconds": 152.1,
         "first_failure": ""
       },
       {
         "entry": "wire.rs:28:Wire::current",
         "outcome": "accessor, no K call under the entry",
         "exit": 0,
-        "seconds": 184.4,
+        "seconds": 138.9,
         "first_failure": ""
       },
       {
         "entry": "wire.rs:70:Wire::plan",
         "outcome": "accessor, no K call under the entry",
         "exit": 0,
-        "seconds": 174.3,
+        "seconds": 141.3,
         "first_failure": ""
       }
     ]

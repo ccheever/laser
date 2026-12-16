@@ -6,12 +6,12 @@
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "rung1": {
     "native64": {
-      "approved": 1044,
-      "residual": 706
+      "approved": 1065,
+      "residual": 718
     },
     "wasm32": {
-      "approved": 1044,
-      "residual": 706
+      "approved": 1065,
+      "residual": 718
     }
   },
   "rung2": {
@@ -181,35 +181,35 @@
         "entry": "lib.rs:96:decode_observed",
         "outcome": "refused",
         "exit": -6,
-        "seconds": 0.0,
+        "seconds": 0.1,
         "first_failure": "thread 'main' panicked at pairs.rs:38:9:"
       },
       {
         "entry": "lib.rs:99:state_schema",
         "outcome": "refused",
         "exit": -6,
-        "seconds": 1.1,
+        "seconds": 1.0,
         "first_failure": "thread 'main' panicked at pairs.rs:38:9:"
       },
       {
         "entry": "wire.rs:2:width",
         "outcome": "accessor, no K call under the entry",
         "exit": 0,
-        "seconds": 7.0,
+        "seconds": 5.2,
         "first_failure": ""
       },
       {
         "entry": "wire.rs:13:Columns::read",
         "outcome": "accessor, no K call under the entry",
         "exit": 0,
-        "seconds": 6.9,
+        "seconds": 5.3,
         "first_failure": ""
       },
       {
         "entry": "wire.rs:48:pack",
         "outcome": "accessor, no K call under the entry",
         "exit": 0,
-        "seconds": 8.0,
+        "seconds": 5.4,
         "first_failure": ""
       }
     ]
@@ -227,11 +227,11 @@
       "failed": 4,
       "ignored": 10,
       "errors": [
-        "thread 'observe_tests::a_module_read_is_a_host_fact_and_its_source_a_module' (827642189) panicked at semantics/difftest/src/observe_tests.rs:351:10:",
-        "thread 'observe_tests::a_polled_module_answer_that_moves_is_outside' (827642197) panicked at semantics/difftest/src/observe_tests.rs:470:10:",
-        "thread 'observe_tests::an_unanswered_module_read_is_no_fact' (827642391) panicked at semantics/difftest/src/observe_tests.rs:445:10:",
-        "thread '<unnamed>' (827643431) panicked at semantics/difftest/src/suggest_tests.rs:211:25:",
-        "thread 'suggest::precision_tests::caltrain_suggestions_survive_without_existing_property_suppression' (827643429) panicked at semantics/difftest/src/suggest_tests.rs:222:43:",
+        "thread 'observe_tests::a_module_read_is_a_host_fact_and_its_source_a_module' (829849601) panicked at semantics/difftest/src/observe_tests.rs:351:10:",
+        "thread 'observe_tests::a_polled_module_answer_that_moves_is_outside' (829849620) panicked at semantics/difftest/src/observe_tests.rs:470:10:",
+        "thread 'observe_tests::an_unanswered_module_read_is_no_fact' (829849658) panicked at semantics/difftest/src/observe_tests.rs:445:10:",
+        "thread '<unnamed>' (829849891) panicked at semantics/difftest/src/suggest_tests.rs:211:25:",
+        "thread 'suggest::precision_tests::caltrain_suggestions_survive_without_existing_property_suppression' (829849890) panicked at semantics/difftest/src/suggest_tests.rs:222:43:",
         "error: test failed, to rerun pass `-p contract-difftest --lib`",
         "error: 1 target failed:"
       ]
