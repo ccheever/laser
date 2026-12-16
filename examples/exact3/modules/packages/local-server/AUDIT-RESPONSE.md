@@ -1,10 +1,49 @@
 # Local server audit response
 
+## Follow-up on the two source rows
+
+The current [evidence](evidence.json) adds generated JNI and readiness
+comparisons and a replay of each decision in the FFI and wake matrices.
+Both rows now have rung 3 evidence. The earlier downgrade is recorded below.
+
+[The generator](oracle/branches.py) checks the set of direct K bindings
+against the adapters. Only the disposable control binary changes the
+returned scalar or a published record word. It calls the real binding
+first. [The runner](oracle/branches.rs) records an unmodified trace, then
+changes one result per run. Each run must reach the identical prefix
+and fail its case. The committed [FFI](oracle/ffi_branches.json) and
+[wake](oracle/wake_branches.json) lists independently constrain the
+order and count. A disappearing call invalidates the list.
+
+The four tests refused 108 FFI decisions plus 16 injected completions,
+and 73 wake decisions plus 48 setup failure decisions. The independent
+47 controls still cover the indirect lookup. Original integration runs
+use the real ABI. The disposable control binary uses Rust calling
+conventions where caught panics would otherwise cross a C boundary,
+and guards against an invalid injected drop. Shortcuts on inputs outside
+the recorded cases can still escape these finite tests. The live platform
+was macOS arm64. The third review predates these changes.
+
+### Two additional adapter substitutions
+
+In a disposable copy I kept the K calls but returned BindFailed directly
+for a destroyed session and computed the half-close sequence in Rust.
+The 47 earlier checks still passed. The new checks failed both tests,
+with the following diagnostics.
+
+    failed_bind ignored decision 4: ls_publish:false,false
+    half ignored decision 1: ls_signal:0,false
+
+The scratch runner continued after the first rejected case to record
+both failures. The committed check fails immediately.
+
+## Earlier review
+
 The third review tested b32b33794 on Linux x86-64. The reviewer
 reported no differences across 2,000,214 additional Rust comparisons.
 The integration accepted three Rust substitutions. I lowered ffi.rs
 and wake.rs to **partial, rung 2** in [coverage.csv](coverage.csv).
-All five source rows now have that status. The five test files retain
+At that revision all five source rows had that status. The five test files retain
 rung 3 replay. The extra controls below cover the reported branches.
 They do not generate a Rust replacement at every adapter branch.
 
@@ -129,7 +168,7 @@ each library. The unchanged library passed. M2 failed on the first
 generated case, `localhost:0:` at 10, returning true where Rust returned
 false.
 
-## Update 7 verification
+## Previous update 7 verification
 
 I ran `./check.sh reuse` on a clean archive of e3501bc7b7 with
 the published snapshot, then compared all 132 archived crate files
