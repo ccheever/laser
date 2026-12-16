@@ -1,0 +1,66 @@
+// A successful surface returns the checked arguments in source order.
+// A callback returns the actual type. Its tag occupies one byte here.
+fn ct_ck_surface(p: Slice[u32],b: Slice[u8],edit dst: Slice[u8]) -> u64:
+	if p[6]!=6: return 0
+	let count=p[12]
+	var named: u32=0
+	for j in 0..<count:
+		let i=p[11]+j
+		if p[ct_ck_at(i:)]==5:
+			named=ct_ck_at(i:)
+			break
+	if count>dst.len: return 0xffffffffffffffff
+	for j in 0..<count:
+		let i=p[11]+j
+		let at=ct_ck_at(i:)
+		if p[at]==5:
+			if ct_ck_before(p:,b:,i:):
+				return ct_ck_format(id: 1,site: i+1,fmt: b"duplicate surface argument `$a`",x: b.tail(p[at+1]).take(p[at+2]),y: b"",z: b"",edit dst:)
+		else if named!=0:
+			return ct_ck_format(id: 1,site: i+1,fmt: b"use either named or positional surface arguments (`$a` is named)",x: b.tail(p[named+1]).take(p[named+2]),y: b"",z: b"",edit dst:)
+		let v=ct_ck_arg(p:,i:)
+		let tag=p[ct_ck_at(v)+7]
+		if tag==0xffffffff: return ct_ck_need(v)
+		dst[j]=as_u8(tag)
+	return ct_ag_result(code: 0,n: count)
+
+fn ct_ck_class(p: Slice[u32],b: Slice[u8],edit dst: Slice[u8]) -> u64:
+	if p[6]==13: return 0
+	if p[6]==7:
+		let i=p[11]
+		if p[ct_ck_at(i+1)]==13 and p[ct_ck_at(i+2)]==13:
+			let at=ct_ck_at(i:)
+			if p[at+7]==0xffffffff: return ct_ck_need(i:)
+			if p[at+7]==5: return 0
+			return ct_ck_format(id: 3,site: i+1,fmt: b"a condition must be a bool, given `$a`",x: b.tail(p[at+8]).take(p[at+9]),y: b"",z: b"",edit dst:)
+	return ct_ck_error(id: 2,site: 0,msg: b"`class=` names a style declared with `style Name`, or chooses between two: `class=(cond ? A : B)`",edit dst:)
+
+fn ct_ck_handler(p: Slice[u32],a,b,c,d: Slice[u8],edit dst: Slice[u8]) -> u64:
+	let target=p[4]&3
+	if target==2 and p[6]==6 and p[5]!=0: return ct_ag_result(code: 202,n: 0)
+	if target!=0: return 0
+	let name=b.tail(p[7]).take(p[8])
+	if (p[4]&4)!=0:
+		return ct_ag_msg(code: 260,fmt: b"`$a` is an action of `$b`, not in `$c`'s scope: `$d=` names an action of its own component or an `action` prop; pass it as one (`$a: action` under `props`, `$a=$a` at the use) or `provide` it",a: name,b: d,c:,d: a,edit dst:)
+	if p[5]!=0:
+		return ct_ck_format(id: 4,site: 1,fmt: b"`$a` is a `fn`, not an action: `$b=` names an action of its own component or an `action` prop",x: name,y: a,z: b"",edit dst:)
+	return 0
+
+@export_abi
+pub fn ct_checks_attr(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	if p[0]==1: return ct_ck_surface(p:,b:,edit dst:)
+	if ct_ag_eq(a:,b: b"dataTransfer") and p[6]==6 and ct_ck_word(p:,b:,i: 0,word: b"DataTransfer"):
+		for j in 0..<p[12]:
+			let at=ct_ck_at(p[11]+j)
+			if p[at]!=5: continue
+			let v=p[at+5]
+			if p[ct_ck_at(v)+7]==0xffffffff: return ct_ck_need(v)
+		return 0
+	if ct_ag_eq(a:,b: b"class"): return ct_ck_class(p:,b:,edit dst:)
+	if p[2]!=0: return ct_ag_result(code: 200,n: 0)
+	if ct_ag_eq(a:,b: b"glassGroup"): return ct_ag_result(code: 201,n: 0)
+	if p[3]!=0 and (p[6]==6 or p[6]==13):
+		let r=ct_ck_handler(p:,a:,b:,c:,d:,edit dst:)
+		if r!=0: return r
+	if p[13]==0xffffffff: return ct_ck_need(0)
+	return 0

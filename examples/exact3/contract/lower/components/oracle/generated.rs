@@ -54,7 +54,76 @@ fn case(i: u32, random: u32, tag: &[u8], name: &[u8]) {
         (n != NONE).then(|| &dst[..n as usize]),
         qualified.as_deref()
     );
+    let spelled = if i % 8 == 0 { &b"auto"[..] } else { name };
+    let kind = if i % 2 == 0 { 1 } else { 7 };
+    let mut doc = [NONE; 8];
+    let e = cl_components_document(
+        1,
+        NONE,
+        2,
+        &[2, 0, 0, 5, 58, kind, 5, 7, 55, 0, 7, 11],
+        &[0, 0, 0, 0, 0, 0, 0, 0, 1, 0, (i % 2) as u64],
+        &[0, spelled.len() as u32],
+        &[0],
+        &[],
+        spelled,
+        name,
+        &mut dst,
+        &mut doc,
+    )
+    .unwrap();
+    assert_eq!(
+        e,
+        if kind == 7 {
+            u32::from(spelled == name)
+        } else {
+            4 * u32::from(spelled == b"auto")
+        }
+    );
+    assert_eq!(&doc[..6], &[0, 0, i % 2, 1, 0, kind]);
+    let mut types = [NONE; 11];
+    let mut ids = [NONE; 4];
+    let (a, b) = (random % 2, i % 2);
+    assert_eq!(
+        cl_components_type_table(
+            1,
+            &[1, i, a, 0, 1, i, b, 0],
+            &mut [],
+            &mut types,
+            &mut [],
+            &mut ids
+        )
+        .unwrap(),
+        0
+    );
+    assert_eq!(ids, [0, 1, u32::from(a != b), 1]);
+    assert_eq!(
+        cl_components_checked(1, i, i, i, 0, 1, ids[0], ids[2], &types).unwrap(),
+        u32::from(a > b)
+    );
     let code = i % 7;
+    let mut words = [NONE; 9];
+    let mut packet = vec![0; name.len() + 40];
+    let source = [random, i, i + 1, random ^ i, i];
+    let origin =
+        cl_components_diagnostic(1, i, code, &source, name, &mut words, &mut packet).unwrap();
+    if valid.is_some() && code < 6 {
+        let id = [
+            "lower-uninlined-use",
+            "lower-uninlined-use",
+            "lower-missing-prop",
+            "lower-missing-prop",
+            "lower-action-prop",
+            "lower-unknown-action",
+        ][code as usize];
+        assert_eq!(origin, i);
+        assert_eq!(&words[4..], &source);
+        assert_eq!(&packet[..words[1] as usize], id.as_bytes());
+        assert_eq!(&packet[words[2] as usize..words[3] as usize], name);
+    } else {
+        assert_eq!(origin, NONE);
+    }
+
     let msg = valid
         .zip(std::str::from_utf8(tag).ok())
         .and_then(|(name, prop)| {
@@ -377,6 +446,85 @@ fn rows(i: u32, r: u32) {
             }
         }
     }
+    let mut attrs = [NONE; 8];
+    let split = r % 8;
+    let handle = 1 + i % 3;
+    let last = 1 + r % 2;
+    let n = cl_components_class_rows(
+        i.into(),
+        handle,
+        &[1, r % 4, split, last, i % 4, 7],
+        &ids,
+        &mut attrs,
+    )
+    .unwrap();
+    let expected = if last == handle {
+        Some((1, &ids[split as usize..]))
+    } else if handle == 1 {
+        Some((0, &ids[..split as usize]))
+    } else {
+        None
+    };
+    if let Some((source, values)) = expected {
+        assert_eq!(n as usize, values.len() + 1);
+        assert_eq!(attrs[0], source);
+        assert_eq!(&attrs[1..n as usize], values);
+    } else {
+        assert_eq!(n, 0);
+    }
+    let events: Vec<_> = (0..7).flat_map(|j| [ids[(j + 1) % 7], j as u32]).collect();
+    let mut observed = [NONE; 14];
+    let n = cl_components_frame_visits(i.into(), &events, &ids, &ids, &mut [0; 28], &mut observed)
+        .unwrap();
+    let mut seen = BTreeSet::new();
+    let mut expected = Vec::new();
+    for j in 0..7 {
+        let pair = [ids[(j + 1) % 7], ids[j]];
+        if seen.insert(pair) {
+            expected.extend(pair);
+        }
+    }
+    assert_eq!(&observed[..n as usize * 2], expected);
+    let mut free = [9; 5];
+    let mut scoped = [NONE; 6];
+    let depth = i % 4;
+    let tag = 1 + r % 11;
+    let index = if (8..=10).contains(&tag) {
+        r % (depth + 1)
+    } else {
+        i
+    };
+    for owner in [false, true] {
+        let events = [1, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0];
+        assert_eq!(
+            cl_sharing_scope(
+                1,
+                depth,
+                owner,
+                &[tag, index, 0],
+                &events,
+                &mut [0; 27],
+                &mut [0; 8],
+                &mut scoped
+            )
+            .unwrap(),
+            1
+        );
+    }
+    assert_eq!(scoped, [0, 0, tag, index, tag, index]);
+    let mut walk = [NONE; 2];
+    let shape = [13, 1, 0, 0, 4, 0, 0, 1, 13, 1, 2, 2, 7, 0, 2, 3];
+    assert_eq!(
+        cl_components_forest(1, i, &shape, &[ids[1], 0], &ids[..3], &mut free, &mut walk).unwrap(),
+        2
+    );
+    assert_eq!(walk, [1, 3]);
+    let mut want = [0; 5];
+    want[ids[0] as usize] = 1;
+    if ids[2] != ids[1] {
+        want[ids[2] as usize] = 1;
+    }
+    assert_eq!(free, want);
     let mut refs = [NONE; 6];
     let tree = [0, 0, 0, 0, 1, 1, ids[0], 1, 1, 1, ids[0], 1];
     let hidden = ids[0] == ids[1];

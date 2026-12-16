@@ -51,3 +51,27 @@ pub fn wg_fixture(first, present: bool) -> u32:
 		return 0
 	if present: return 2
 	return 3
+
+// The low word requests the next effect, the high word counts output bytes.
+// 1 open device, 2 and 3 read arguments, 4 read fixture, 5 check, 6 and 7 reject arguments, 8 and 9 propagate host failures.
+@export_abi
+pub fn wg_example(after: u32, present: bool, edit dst: Slice[u8]) -> u64:
+	facets fuel
+	if after==0: return 1
+	if after==1:
+		if present: return 2
+		return 8
+	if after==2:
+		if wg_fixture(first: true, present:)==1: return 3
+		let n=wg_append(edit dst:, at: 0, s: b"pass the baked fixture directory")
+		return (as_u64(n)<<32)|6
+	if after==3:
+		if wg_fixture(first: false, present:)==2:
+			let n=wg_append(edit dst:, at: 0, s: b"assertion failed: args.next().is_none()")
+			return (as_u64(n)<<32)|7
+		let size=wg_append(edit dst:, at: 0, s: b"wgpu.frame")
+		return (as_u64(size)<<32)|4
+	if after==4:
+		if present: return 5
+		return 9
+	return 0

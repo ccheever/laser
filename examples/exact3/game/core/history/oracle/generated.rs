@@ -51,6 +51,7 @@ fn main() {
         bytes[..16].copy_from_slice(&encoded);
         bytes[16..].copy_from_slice(&random.next().to_le_bytes());
         let n = if i % 2 == 0 { 16 } else { random.next() as usize % 25 };
+        verify_leaves(i as usize, &bytes, b);
         let n_float = if i % 2 == 0 { 4 } else { (b % 9) as usize };
         let single = &bytes[..n_float];
         let expected = data::decode::<f32>(single).map(|v| u64::from(v.to_bits())).unwrap_or(u64::MAX);
@@ -91,4 +92,61 @@ fn main() {
         cases += 1;
     }
     println!("{cases}");
+}
+
+// Independent raw bytes exercise all scalar leaves, including invalid
+// bools and truncation. Encoding must also match canonical NaN handling.
+fn scalar(tag: u32, raw: &[u8]) -> Result<(u64, Vec<u8>), data::DecodeError> {
+    macro_rules! read {
+        ($ty:ty, $bits:expr) => {{
+            let v = data::decode::<$ty>(raw)?;
+            (($bits)(v), data::encode(&v))
+        }};
+    }
+    Ok(match tag {
+        0 => read!((), |_| 0),
+        1 => read!(bool, u64::from),
+        2 => read!(u32, u64::from),
+        3 => read!(u64, |x| x),
+        4 => read!(f32, |v:f32| u64::from(v.to_bits())),
+        5 => read!(f64, |v:f64| v.to_bits()),
+        _ => unreachable!(),
+    })
+}
+
+fn verify_leaves(i: usize, bytes: &[u8], pick: u64) {
+    for (tag, width) in [(0, 0), (1, 1), (2, 4), (3, 8), (4, 4), (5, 8)] {
+        let n = if i % 2 == 0 { width } else { (pick % 12) as usize };
+        let boolean = [(pick & 1) as u8];
+        let raw = if tag == 1 && i % 4 == 0 { &boolean[..] } else { &bytes[..n] };
+        let result = k::gc_history_decode(tag, raw).unwrap();
+        let mut out = [0; 64];
+        let used = k::gc_history_reason(tag, raw, &mut out).unwrap() as usize;
+        match scalar(tag, raw) {
+            Ok((bits, encoded)) => {
+                assert_eq!((result.code, result.ty, used), (0, bits, 0), "decode {i} {tag} {raw:?}");
+                let count = k::gc_history_encode(tag, bits, &mut out).unwrap() as usize;
+                assert_eq!(&out[..count], encoded, "encode {i} {tag} {raw:?}");
+            }
+            Err(error) => {
+                let (code, at) = match error {
+                    data::DecodeError::End { at } => (1, at),
+                    data::DecodeError::Invalid { at, .. } => (2, at),
+                    _ => panic!("{tag} {raw:?} {error}"),
+                };
+                assert_eq!((result.code, result.at as usize), (code, at), "refusal {i} {tag} {raw:?}");
+                assert_eq!(&out[..used], error.to_string().as_bytes(), "reason {i} {tag} {raw:?}");
+            }
+        }
+        let bits = u64::from_le_bytes(bytes[..8].try_into().unwrap());
+        let value = match tag { 0 => 0, 1 => bits & 1, 2 | 4 => bits & 0xffff_ffff, _ => bits };
+        let cap = if i % 3 == 0 { (pick % 9) as usize } else { 8 };
+        let count = k::gc_history_encode(tag, value, &mut out[..cap]).unwrap();
+        if width > cap {
+            assert_eq!(count, u32::MAX, "short output {i} {tag} {value} {cap}");
+        } else {
+            let encoded = scalar(tag, &value.to_le_bytes()[..width]).unwrap().1;
+            assert_eq!(&out[..count as usize], encoded, "write {i} {tag} {value}");
+        }
+    }
 }

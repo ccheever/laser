@@ -1,0 +1,418 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "commands": [
+    [
+      "laser --version",
+      0
+    ],
+    [
+      "rustc --version",
+      0
+    ],
+    [
+      "laser build packages.lsrk --release --lean --static-lib libpackages.a --emit-abi abi",
+      0
+    ],
+    [
+      "rustc --edition=2021 -O reference.rs",
+      0
+    ],
+    [
+      "./reference",
+      0
+    ],
+    [
+      "rustc --edition=2021 -O driver.rs",
+      0
+    ],
+    [
+      "./driver",
+      0
+    ],
+    [
+      "rustc --edition=2021 -O paths.rs",
+      0
+    ],
+    [
+      "./paths",
+      0
+    ],
+    [
+      "rustc --edition=2021 -O stage.rs",
+      0
+    ],
+    [
+      "./stage",
+      0
+    ],
+    [
+      "rustc --edition=2021 -O images.rs",
+      0
+    ],
+    [
+      "./images",
+      0
+    ],
+    [
+      "laser test test.lsrk --json",
+      0
+    ],
+    [
+      "laser build wasm.lsrk --target=wasm32 --release --lean -o packages.wasm",
+      0
+    ],
+    [
+      "node ./oracle/wasm.js packages.wasm 364",
+      0
+    ],
+    [
+      "laser build linked/packages.lsrk --release --lean --static-lib libpackages.a --emit-abi abi",
+      0
+    ],
+    [
+      "laser test bad.lsrk",
+      1
+    ],
+    [
+      "laser test bad.lsrk",
+      1
+    ],
+    [
+      "laser test bad.lsrk",
+      1
+    ],
+    [
+      "laser test bad.lsrk",
+      1
+    ],
+    [
+      "laser test bad.lsrk",
+      1
+    ],
+    [
+      "laser test bad.lsrk",
+      1
+    ],
+    [
+      "laser test bad.lsrk",
+      1
+    ],
+    [
+      "laser test bad.lsrk",
+      1
+    ],
+    [
+      "laser test bad.lsrk",
+      1
+    ],
+    [
+      "laser test bad.lsrk",
+      1
+    ],
+    [
+      "laser test bad.lsrk",
+      1
+    ],
+    [
+      "laser test bad.lsrk",
+      1
+    ],
+    [
+      "laser test bad.lsrk",
+      1
+    ],
+    [
+      "laser test bad.lsrk",
+      1
+    ],
+    [
+      "laser test bad.lsrk",
+      1
+    ],
+    [
+      "laser test bad.lsrk",
+      1
+    ],
+    [
+      "laser test bad.lsrk",
+      1
+    ],
+    [
+      "laser test bad.lsrk",
+      1
+    ],
+    [
+      "laser test bad.lsrk",
+      1
+    ],
+    [
+      "laser test bad.lsrk",
+      1
+    ],
+    [
+      "laser test bad.lsrk",
+      1
+    ],
+    [
+      "laser test bad.lsrk",
+      1
+    ],
+    [
+      "laser test bad.lsrk",
+      1
+    ],
+    [
+      "laser test bad.lsrk",
+      1
+    ],
+    [
+      "laser test bad.lsrk",
+      1
+    ],
+    [
+      "laser test bad.lsrk",
+      1
+    ],
+    [
+      "laser test bad.lsrk",
+      1
+    ],
+    [
+      "laser test bad.lsrk",
+      1
+    ],
+    [
+      "laser test bad.lsrk",
+      1
+    ],
+    [
+      "laser test bad.lsrk",
+      1
+    ],
+    [
+      "laser test bad.lsrk",
+      1
+    ],
+    [
+      "laser test bad.lsrk",
+      1
+    ],
+    [
+      "laser test bad.lsrk",
+      1
+    ],
+    [
+      "laser test bad.lsrk",
+      1
+    ],
+    [
+      "laser test bad.lsrk",
+      1
+    ],
+    [
+      "laser test bad.lsrk",
+      1
+    ],
+    [
+      "laser test bad.lsrk",
+      1
+    ],
+    [
+      "laser test bad.lsrk",
+      1
+    ]
+  ],
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_sha256": "8fbe5b55a357696f495f4e19d5d131e63606f4c5c71d4e1bc829f4c03020726c",
+  "source_sha256": "a79b7fd96debba709d6079f80130bb2df9338946e405e2948bcb8d3c8ab1be97",
+  "vectors_sha256": "9a540d9375614a42545f270624934663b97f083c7d153ff3e95710e4628733b9",
+  "compiler": "laser 0.1.0 git=335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 source=ebb8e4ca28e6544d9f82cd30f08b3859b56a31b3ef912166036e8625d1179a94",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "lean": {
+    "approved": 1301,
+    "residual": 798
+  },
+  "oracle": {
+    "command": "cargo test --offline --locked -p exact-apple-tool --lib -- native_views::probe::harvest_packages",
+    "exit": 0,
+    "passed": 1,
+    "failed": 0,
+    "ignored": 0
+  },
+  "vectors": {
+    "adapter": 5,
+    "artifact": 15,
+    "attach": 12,
+    "compile": 18,
+    "directory": 12,
+    "driver": 36,
+    "embed": 15,
+    "flags": 16,
+    "fragment": 5,
+    "graph": 12,
+    "has_local": 2,
+    "host": 12,
+    "image": 26,
+    "interfaces": 11,
+    "manifest": 10,
+    "pump": 8,
+    "registry": 6,
+    "resolve": 6,
+    "route_source": 64,
+    "sdk_directory": 6,
+    "select": 8,
+    "sign": 8,
+    "tool_args": 15,
+    "url_schemes": 8,
+    "version": 17,
+    "views": 4
+  },
+  "replay": {
+    "ok": true,
+    "passed": 364,
+    "failed": 0,
+    "pilot_fuel": 5000000,
+    "fuel_exhausted": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "failures": [],
+    "elapsed_ms": 11672.364
+  },
+  "wasm": {
+    "approved": 5878,
+    "residual": 865,
+    "passed": 364
+  },
+  "linked": {
+    "approved": 1843,
+    "residual": 1093,
+    "source_sha256": "93ea848f227a1f4381607979560a873165187e839ebb09a079d9a93fc75bab3d",
+    "sources": [
+      "symbols/vendor/base/text.lsrk",
+      "symbols/vendor/base/radix.lsrk",
+      "symbols/names.lsrk",
+      "symbols/io.lsrk",
+      "symbols/v0.lsrk",
+      "symbols/ledger.lsrk",
+      "symbols/map.lsrk",
+      "symbols/escape.lsrk",
+      "symbols/live.lsrk",
+      "symbols/forbidden.lsrk",
+      "symbols/render.lsrk",
+      "symbols/files.lsrk",
+      "packages/vendor/modules/schema/wire.lsrk",
+      "packages/vendor/modules/schema/codegen.lsrk",
+      "packages/hooks.lsrk",
+      "packages/writer.lsrk",
+      "packages/routes.lsrk",
+      "packages/registry.lsrk",
+      "packages/vendor/base/fields.lsrk",
+      "packages/vendor/base/number.lsrk",
+      "packages/vendor/base/codec.lsrk",
+      "packages/vendor/modules/schema/rows.lsrk",
+      "packages/vendor/modules/schema/unicode.lsrk",
+      "packages/vendor/modules/schema/debug.lsrk",
+      "packages/vendor/modules/schema/type_name.lsrk",
+      "packages/vendor/modules/schema/reach.lsrk",
+      "packages/layout.lsrk",
+      "packages/views.lsrk",
+      "packages/calls.lsrk",
+      "packages/schema.lsrk",
+      "packages/local.lsrk",
+      "packages/frameworks.lsrk",
+      "packages/reuse.lsrk",
+      "packages/directory.lsrk",
+      "packages/compile.lsrk",
+      "packages/sdk.lsrk",
+      "packages/provider.lsrk",
+      "packages/images.lsrk",
+      "packages/interfaces.lsrk",
+      "packages/cache.lsrk"
+    ],
+    "groups": [
+      "symbols",
+      "packages"
+    ]
+  },
+  "refused": [
+    "fragment",
+    "pump",
+    "routes",
+    "registry",
+    "schemes",
+    "views",
+    "adapter",
+    "layout",
+    "selection",
+    "prefix",
+    "reuse",
+    "import",
+    "host",
+    "attach",
+    "graph",
+    "manifest",
+    "provider",
+    "swift",
+    "platform",
+    "dynamic",
+    "install",
+    "rpath",
+    "embed",
+    "version",
+    "signing",
+    "directory",
+    "ordering",
+    "loans",
+    "capacity",
+    "interfaces",
+    "retry_read",
+    "cache_equality",
+    "clang",
+    "swift_cache",
+    "artifact",
+    "probe",
+    "path_bytes",
+    "staging"
+  ],
+  "integration": [
+    {
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib -- native_views:: --test-threads=1",
+      "exit": 0,
+      "passed": 10,
+      "failed": 0,
+      "ignored": 5
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib -- native_views:: --ignored --test-threads=1",
+      "exit": 0,
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-apple-tool --test native_views",
+      "exit": 0,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 9
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-apple-tool --test native_input_links",
+      "exit": 0,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 1
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-macos --no-fail-fast -- --test-threads=1",
+      "exit": 0,
+      "passed": 128,
+      "failed": 0,
+      "ignored": 77
+    }
+  ]
+}

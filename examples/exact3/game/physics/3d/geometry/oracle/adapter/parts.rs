@@ -15,7 +15,8 @@ impl Part<'_> {
 }
 impl Patch {
     pub fn nearest(&self)->Option<(f32,Witness)>{
-        let m=kg::p3_geo_nearest(&rounded::incoming_ref(self)).unwrap();
+        let row=kg::p3_patch_capture(&rounded::incoming_ref(self),0,1,0,0).unwrap();
+        let m=kg::p3_patch_nearest(&row).unwrap();
         let h=m.hit;
         m.found.then(||(m.gap,Witness{a:rv(h.a),b:rv(h.b),feature:[h.i,h.j]}))
     }

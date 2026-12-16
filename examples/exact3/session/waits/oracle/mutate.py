@@ -38,18 +38,46 @@ def verify(text):
         return result.returncode==0
 if __name__=='__main__':raise SystemExit(0 if verify(program()) else 1)
 
+def digest(data):
+    import hashlib
+    return hashlib.sha256(data).hexdigest()
+
+def fingerprints():
+    # Keep the actual rendered tests, including their input and expected
+    # bytes, in the key. Additional file-specific tests belong to that file.
+    base='\n'.join([*check.replay(Path('oracle/revisions.tsv').read_text().splitlines()),
+                    *replay.suite(small=True,extras=False),Path('oracle/edges.lsrk').read_text()]).encode()
+    for src in sorted(Path('.').glob('*.lsrk')):
+        extra=Path('oracle',src.stem+'_tests.lsrk')
+        tests=base+(extra.read_bytes() if extra.exists() else b'')
+        yield src,dict(source=digest(src.read_bytes()),tests=digest(tests))
+
 def suite():
-    import csv
-    # kmutate copies only the group. Isolate its artifacts and shared records
-    # from the native, Cargo and portable output directories.
+    import csv,json
     work=d/'mutations'
     work.mkdir(exist_ok=True)
     env['WAIT_TYPES']=str(Path('../types.lsrk').resolve())
     env['WAIT_MUTATIONS']=env['TMPDIR']=str(work)
     timeout_marker=work/'driver-timeout'
     timeout_marker.unlink(missing_ok=True)
+    manifest=Path('oracle/mutation-pins.json')
+    history=Path('oracle/mutations.tsv')
+    old=json.loads(manifest.read_text())
+    assert old['rows']==digest(history.read_bytes())
+    with history.open() as f:
+        previous=list(csv.DictReader(f,delimiter='\t'))
     rows=[]
-    for src in sorted(Path('.').glob('*.lsrk')):
+    pins={}
+    changed=[]
+    for src,inputs in fingerprints():
+        prior=old['files'].get(src.name,{})
+        if all(prior.get(k)==v for k,v in inputs.items()):
+            saved=[r for r in previous if r['file']==src.name]
+            assert saved and prior['compiler']
+            print('Retaining',src,prior['compiler'],len(saved),flush=True)
+            rows.extend(saved)
+            pins[src.name]=prior
+            continue
         path=work/(src.stem+'.tsv')
         path.unlink(missing_ok=True)
         limit=96 if src.stem in ('observed','schedule') else 40
@@ -62,7 +90,20 @@ def suite():
         possible=int(re.search(r'(\d+) possible faults',log)[1])
         assert len(current)==min(limit,possible) and all(r['file']==src.name for r in current)
         rows+=current
-    return summarize(rows)
+        pins[src.name]=dict(inputs,compiler=env['K_PIN'])
+        changed.append(src.name)
+    audit=old['audit']
+    if audit['source']!=digest(Path('oracle/audit.py').read_bytes()) or {'observed.lsrk','schedule.lsrk'}.intersection(changed):
+        ids=json.loads(run('python3','oracle/audit.py').splitlines()[-1])
+        audit=dict(source=digest(Path('oracle/audit.py').read_bytes()),compiler=env['K_PIN'],refused=ids)
+    assert audit['refused']==[f'M{i:02}' for i in range(1,15)]
+    counts=summarize(rows)
+    assert counts.keys()==pins.keys()
+    if changed or audit!=old['audit']:
+        manifest.write_text(json.dumps(dict(files=pins,audit=audit,rows=digest(history.read_bytes())),indent=2)+'\n')
+    for name in counts:
+        counts[name]['compiler']=pins[name]['compiler']
+    return dict(files=counts,seed=41,audit_refused=audit['refused'],audit_compiler=audit['compiler'],swept=changed)
 
 def summarize(rows):
     import csv

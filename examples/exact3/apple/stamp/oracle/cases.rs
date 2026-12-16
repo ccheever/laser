@@ -564,6 +564,37 @@ pub fn directory_cases() {
     use std::path::Path;
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();
+    // Some filesystems reject non-UTF-8 names on creation. Always test
+    // the stable collision after slash normalization in the shared trace.
+    fn accepted(result: std::io::Result<()>) -> bool {
+        match result {
+            Ok(()) => true,
+            Err(e) if e.raw_os_error() == Some(libc::EILSEQ) => false,
+            Err(e) => panic!("creating raw filename: {e}"),
+        }
+    }
+    assert!(!accepted(Err(std::io::Error::from_raw_os_error(
+        libc::EILSEQ
+    ))));
+    let raw = root.join("raw");
+    fs::create_dir(&raw).unwrap();
+    if accepted(fs::write(
+        raw.join(std::ffi::OsStr::from_bytes(b"\xff")),
+        [0; 5],
+    )) {
+        fs::write(raw.join(std::ffi::OsStr::from_bytes(b"\xfe")), [0; 6]).unwrap();
+        let copied = root.join("copied");
+        copy_dir_confined(&raw, &copied, true).unwrap();
+        for dir in [raw, copied] {
+            assert_eq!(
+                dir_bytes(&dir).unwrap(),
+                (11, vec![("�".into(), 6), ("�".into(), 5)])
+            );
+        }
+        println!("RAW_NAMES\tpassed");
+    } else {
+        println!("RAW_NAMES\tskipped EILSEQ");
+    }
     let src = root.join("source");
     let dst = root.join("dest");
     for (i, name) in [
@@ -571,8 +602,8 @@ pub fn directory_cases() {
         b"b/3",
         b"b/2",
         b"a\\b",
-        b"\xff",
-        b"\xfe",
+        b"w\\n",
+        b"w/n",
         b"b-",
     ]
     .iter()

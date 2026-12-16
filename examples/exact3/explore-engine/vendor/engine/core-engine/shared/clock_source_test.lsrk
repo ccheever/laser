@@ -1,0 +1,69 @@
+from "types.lsrk" import CeRequest, CeCompletion
+from "clock_source.lsrk" import CeClockReader, ce_reader_new, ce_reader_begin, ce_reader_complete
+
+fn ce_reader_reply(serial: u64, sample: f64) -> CeCompletion:
+	return CeCompletion(serial:,epoch:4294967298,status:0,handle:7,count:1,bytes:f64_to_bits(sample),payload:0)
+
+fn ce_reader_idle(reader: CeClockReader) -> bool:
+	let r=reader.pending
+	return r.serial==0 and r.epoch==0 and r.operation==0 and r.handle==0 and r.payload==0 and r.capacity==0
+
+fn ce_reader_issue(edit r: CeClockReader, purpose: u32) -> u32:
+	return ce_reader_begin(edit reader:r,epoch:4294967298,source:7,purpose:,stamped:true,order:1,floor:3.0)
+
+@export_abi
+fn test_ce_reader_requests() -> bool:
+	var r=ce_reader_new()
+	if not ce_reader_idle(r) or r.last!=0 or r.reading!=0 or r.floor!=0: return false
+	if ce_reader_issue(edit r:,purpose:0)!=2: return false
+	if ce_reader_begin(edit reader:r,epoch:1,source:0,purpose:1,stamped:false,order:0,floor:4.0)!=0: return false
+	if ce_reader_begin(edit reader:r,epoch:1,source:7,purpose:3,stamped:false,order:0,floor:4.0)!=0: return false
+	if ce_reader_begin(edit reader:r,epoch:1,source:7,purpose:3,stamped:true,order:3,floor:4.0)!=0: return false
+	if r.last!=0 or not ce_reader_idle(r): return false
+	for i in 1..<4:
+		if ce_reader_issue(edit r:,purpose:i)!=3: return false
+		let q=r.pending
+		if q.serial!=as_u64(i) or q.epoch!=4294967298 or q.operation!=i or q.handle!=7 or q.capacity!=1 or q.payload!=0: return false
+		if ce_reader_issue(edit r:,purpose:i)!=2: return false
+		let reply=ce_reader_reply(serial:q.serial,sample:2.0)
+		if ce_reader_complete(edit reader:r,answer:reply)!=0: return false
+		if not ce_reader_idle(r) or r.last!=as_u64(i): return false
+		if i==2:
+			if r.reading!=f64_to_bits(2.0): return false
+		else:
+			if r.reading!=f64_to_bits(3.0): return false
+		if ce_reader_complete(edit reader:r,answer:reply)!=2: return false
+	return true
+
+@export_abi
+fn test_ce_reader_stale_and_refused() -> bool:
+	var r=ce_reader_new()
+	if ce_reader_issue(edit r:,purpose:1)!=3: return false
+	var reply=ce_reader_reply(serial:1,sample:12.0)
+	reply.handle=9
+	if ce_reader_complete(edit reader:r,answer:reply)!=2 or r.pending.serial!=1: return false
+	reply.handle=7
+	reply.epoch=2
+	if ce_reader_complete(edit reader:r,answer:reply)!=2 or r.pending.serial!=1: return false
+	reply.epoch=4294967298
+	if ce_reader_complete(edit reader:r,answer:reply)!=0 or r.reading!=f64_to_bits(12.0): return false
+	if ce_reader_issue(edit r:,purpose:1)!=3: return false
+	reply.serial=2
+	reply.status=5
+	if ce_reader_complete(edit reader:r,answer:reply)!=5 or not ce_reader_idle(r): return false
+	if ce_reader_issue(edit r:,purpose:1)!=3: return false
+	reply.serial=3
+	reply.status=0
+	reply.count=0
+	if ce_reader_complete(edit reader:r,answer:reply)!=2 or not ce_reader_idle(r): return false
+	r.last=18446744073709551615
+	return ce_reader_issue(edit r:,purpose:1)==2 and r.reading==f64_to_bits(12.0)
+
+@export_abi
+fn test_ce_reader_zero_epoch() -> bool:
+	var r=ce_reader_new()
+	if ce_reader_begin(edit reader:r,epoch:0,source:7,purpose:1,stamped:false,order:0,floor:0.0)!=3: return false
+	var answer=ce_reader_reply(serial:1,sample:1.0)
+	if ce_reader_complete(edit reader:r,answer:)!=2 or r.pending.serial!=1: return false
+	answer.epoch=0
+	return ce_reader_complete(edit reader:r,answer:)==0 and ce_reader_idle(r)

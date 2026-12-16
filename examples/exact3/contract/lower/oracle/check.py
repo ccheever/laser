@@ -63,11 +63,12 @@ if only_adapter or only_shared:
     from groups import assemble, build_join
     combined = build_join(run,work,laser,*assemble())
     require_unchanged(initial, 'joined build')
+    # Preserve the verified library even when the subsequent Rust overlay fails.
+    result = dict(**initial, inventory=inventory, combined=combined,
+                  scope='Shared sibling tests and joined native and Wasm builds. No Rust suites.')
+    (work/'shared.json').write_text(json.dumps(result,indent=2)+'\n')
+    print('Shared service report',work/'shared.json',flush=True)
     if only_shared:
-        result = dict(**initial, inventory=inventory, combined=combined,
-                      scope='Shared sibling tests and joined native and Wasm builds. No Rust suites.')
-        (work/'shared.json').write_text(json.dumps(result,indent=2)+'\n')
-        print('Shared service report',work/'shared.json',flush=True)
         sys.exit(0)
     result = dict(**initial, inventory=inventory, combined=combined, rung3=run_adapter(),
                   scope='Record imports, joined library and adapter only. Group and foundation drivers excluded.')

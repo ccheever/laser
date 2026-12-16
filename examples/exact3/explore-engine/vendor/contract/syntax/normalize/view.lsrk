@@ -1,0 +1,135 @@
+// The same stack visits lists for three distinct passes. Jobs 0, 1, 2
+// normalize, expand and substitute. The remaining tags resume suspended
+// fragment or section work. A destination list is unpublished until its
+// last job completes, including when a later sibling rejects.
+fn cs_norm_queue(edit a: Slice[u64], stack, mode, src, dst, fill: u32) -> unit:
+  let n=cs_norm_len(a:, x: src)
+  for i in 0..<n: cs_norm_push(edit a:, x: stack, value: cs_norm_row3(edit a:, k: 0, t: mode, f0: cs_norm_get(a:, x: src, i: n-1-i), f1: dst, f2: fill))
+  return
+
+fn cs_norm_copy_node(edit a: Slice[u64], node: u32) -> u32:
+  let result=cs_norm_copy(edit a:, x: node)
+  if cs_norm_tag(a:, x: node)==5: cs_norm_set(edit a:, x: result, i: 2, v: cs_norm_copy(edit a:, x: cs_norm_get(a:, x: node, i: 2)))
+  if cs_norm_tag(a:, x: node)==6:
+    let arms=cs_norm_copy(edit a:, x: cs_norm_get(a:, x: node, i: 3))
+    let n=cs_norm_len(a:, x: arms)
+    for i in 0..<n: cs_norm_set(edit a:, x: arms, i:, v: cs_norm_copy(edit a:, x: cs_norm_get(a:, x: arms, i:)))
+    cs_norm_set(edit a:, x: result, i: 3, v: arms)
+  return result
+
+fn cs_norm_local(a: Slice[u64], fragments, owner, name: u32) -> u32:
+  let n=cs_norm_len(a:, x: fragments)
+  for i in 0..<n:
+    let pair=cs_norm_get(a:, x: fragments, i:)
+    let key=cs_norm_get(a:, x: pair, i: 0)
+    if cs_norm_eq(a:, x: cs_norm_get(a:, x: key, i: 0), y: owner) and (name==0 or cs_norm_eq(a:, x: cs_norm_get(a:, x: key, i: 1), y: name)): return cs_norm_get(a:, x: pair, i: 1)
+  return 0
+
+fn cs_norm_fragment(edit a: Slice[u64], job, stack, active: u32) -> unit:
+  let node=cs_norm_get(a:, x: job, i: 0)
+  let dst=cs_norm_get(a:, x: job, i: 1)
+  let frag=cs_norm_get(a:, x: job, i: 2)
+  let fill=cs_norm_get(a:, x: job, i: 3)
+  let body=cs_norm_get(a:, x: frag, i: 2)
+  var bound=body
+  if cs_norm_len(a:, x: cs_norm_get(a:, x: node, i: 3))>0: bound=cs_norm_ls0(edit a:)
+  let target=bound
+  let params=cs_norm_get(a:, x: frag, i: 1)
+  let n=cs_norm_len(a:, x: params)
+  for j in 0..<n:
+    let i=n-1-j
+    let param=cs_norm_get(a:, x: params, i:)
+    let name=cs_norm_get(a:, x: param, i: 0)
+    let named_arg=cs_norm_find(a:, xs: cs_norm_get(a:, x: node, i: 2), name:, reverse: false)
+    var arg=cs_norm_get(a:, x: named_arg, i: 1)
+    if arg==0: arg=cs_norm_get(a:, x: cs_norm_get(a:, x: node, i: 1), i:)
+    if arg==0:
+      let _=cs_norm_error(edit a:, span: cs_norm_get(a:, x: node, i: 4), id: b"syntax-missing-prop", message: cs_norm_join(edit a:, x: cs_norm_join(edit a:, x: cs_norm_join(edit a:, x: cs_norm_join(edit a:, x: cs_norm_text(edit a:, s: b"fragment `"), y: cs_norm_get(a:, x: frag, i: 0)), y: cs_norm_text(edit a:, s: b"` requires argument `")), y: name), y: cs_norm_text(edit a:, s: b"`")))
+      return
+    if cs_norm_get(a:, x: param, i: 1)!=0: arg=cs_norm_row3(edit a:, k: 58, t: 23, f0: arg, f1: cs_norm_get(a:, x: param, i: 1), f2: cs_norm_get(a:, x: node, i: 4))
+    bound=cs_norm_ls1(edit a:, f0: cs_norm_row4(edit a:, k: 54, t: 9, f0: name, f1: arg, f2: bound, f3: cs_norm_get(a:, x: param, i: 2)))
+  cs_norm_push(edit a:, x: active, value: cs_norm_get(a:, x: node, i: 0))
+  cs_norm_push(edit a:, x: stack, value: cs_norm_row1(edit a:, k: 0, t: 4, f0: 0))
+  // For a parameterless fragment the substituted list is populated by
+  // pending jobs. Enqueue expansion only after those writes finish.
+  cs_norm_push(edit a:, x: stack, value: cs_norm_row2(edit a:, k: 0, t: 5, f0: bound, f1: dst))
+  if cs_norm_len(a:, x: cs_norm_get(a:, x: node, i: 3))>0: cs_norm_queue(edit a:, stack:, mode: 2, src: body, dst: target, fill:)
+  return
+
+fn cs_norm_accept(edit a: Slice[u64], node, styles_map, stack, dst: u32) -> bool:
+  let t=cs_norm_tag(a:, x: node)
+  if t==7: return false
+  if t==10:
+    let attrs=cs_norm_get(a:, x: node, i: 0)
+    let n=cs_norm_len(a:, x: attrs)
+    for i in 0..<n:
+      let attr=cs_norm_get(a:, x: attrs, i:)
+      let name=cs_norm_get(a:, x: attr, i: 0)
+      if not cs_norm_allowed(a:, name:):
+        let _=cs_norm_error(edit a:, span: cs_norm_get(a:, x: attr, i: 2), id: b"syntax-with-style-non-inherited", message: cs_norm_join(edit a:, x: cs_norm_join(edit a:, x: cs_norm_join(edit a:, x: cs_norm_join(edit a:, x: cs_norm_text(edit a:, s: b"`with style(...)` only admits inherited/contextual properties ("), y: cs_norm_text(edit a:, s: CS_NORM_WITH_STYLE_ALLOWED)), y: cs_norm_text(edit a:, s: b"); `")), y: name), y: cs_norm_text(edit a:, s: b"` is a box property and must be set directly on an element or `style`")))
+        return false
+  if t==0:
+    cs_norm_set(edit a:, x: node, i: 2, v: cs_norm_styles(edit a:, attrs: cs_norm_get(a:, x: node, i: 2), styles: styles_map))
+    if cs_norm_failed(a:): return false
+    if cs_norm_word(a:, x: cs_norm_get(a:, x: node, i: 0), s: b"list"):
+      let kids=cs_norm_get(a:, x: node, i: 3)
+      let n=cs_norm_len(a:, x: kids)
+      for i in 0..<n:
+        if cs_norm_tag(a:, x: cs_norm_get(a:, x: kids, i:))==11:
+          cs_norm_sections(edit a:, node:, stack:, dst:)
+          return false
+  return true
+
+fn cs_norm_view(edit a: Slice[u64], src, styles_map, fragments, owner, mode: u32) -> u32:
+  facets fuel
+  let result=cs_norm_ls0(edit a:)
+  let stack=cs_norm_ls0(edit a:)
+  let active=cs_norm_ls0(edit a:)
+  let slots=cs_norm_ls0(edit a:)
+  cs_norm_queue(edit a:, stack:, mode:, src:, dst: result, fill: 0)
+  while cs_norm_len(a:, x: stack)>0 and not cs_norm_failed(a:):
+    let job=cs_norm_pop(edit a:, x: stack)
+    let op=cs_norm_tag(a:, x: job)
+    let node=cs_norm_get(a:, x: job, i: 0)
+    let dst=cs_norm_get(a:, x: job, i: 1)
+    let fill=cs_norm_get(a:, x: job, i: 2)
+    if op==3:
+      cs_norm_fragment(edit a:, job:, stack:, active:)
+      continue
+    if op==4:
+      let _=cs_norm_pop(edit a:, x: active)
+      continue
+    if op==5:
+      cs_norm_queue(edit a:, stack:, mode: 1, src: node, dst:, fill: 0)
+      continue
+    if op==6:
+      cs_norm_extend(edit a:, x: dst, y: node)
+      continue
+    if op==7:
+      return cs_norm_error(edit a:, span: node, id: b"syntax-list-empty-no-loop", message: cs_norm_text(edit a:, s: b"`@empty` requires a `for` loop in `@rows` or `@grid` to check emptiness"))
+    if op==2 and cs_norm_tag(a:, x: node)==2:
+      cs_norm_extend(edit a:, x: dst, y: fill)
+      continue
+    if op==1 and cs_norm_tag(a:, x: node)==0:
+      let name=cs_norm_get(a:, x: node, i: 0)
+      let frag=cs_norm_local(a:, fragments:, owner:, name:)
+      if frag!=0:
+        if cs_norm_has(a:, xs: active, name:): return cs_norm_error(edit a:, span: cs_norm_get(a:, x: node, i: 4), id: b"syntax-fragment-cycle", message: cs_norm_join(edit a:, x: cs_norm_join(edit a:, x: cs_norm_text(edit a:, s: b"local fragment `"), y: name), y: cs_norm_text(edit a:, s: b"` calls itself recursively; fragments must be acyclic")))
+        let children_fill=cs_norm_ls0(edit a:)
+        let children_src=cs_norm_get(a:, x: node, i: 3)
+        cs_norm_push(edit a:, x: stack, value: cs_norm_row4(edit a:, k: 0, t: 3, f0: node, f1: dst, f2: frag, f3: children_fill))
+        cs_norm_queue(edit a:, stack:, mode: 1, src: children_src, dst: children_fill, fill: 0)
+        continue
+    let fresh=cs_norm_copy_node(edit a:, node:)
+    if op==0 and not cs_norm_accept(edit a:, node: fresh, styles_map:, stack:, dst:): continue
+    cs_norm_push(edit a:, x: dst, value: fresh)
+    cs_norm_children(edit a:, stack: slots, node: fresh)
+    let count=cs_norm_len(a:, x: slots)
+    for i in 0..<count:
+      let pair=cs_norm_get(a:, x: slots, i:)
+      let body=cs_norm_slot(a:, pair:)
+      let child_dst=cs_norm_ls0(edit a:)
+      cs_norm_set(edit a:, x: cs_norm_get(a:, x: pair, i: 0), i: cs_norm_get(a:, x: pair, i: 1), v: child_dst)
+      cs_norm_queue(edit a:, stack:, mode: op, src: body, dst: child_dst, fill:)
+    if slots!=0: a[slots+2]=0
+  return result

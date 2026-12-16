@@ -1,0 +1,386 @@
+pub record GsSpan:
+	first: u32
+	count: u32
+
+pub record GsHandle:
+	slot: u32
+	generation: u32
+
+pub record GsEntity:
+	index: u32
+	generation: u32
+
+pub record GsDecoded:
+	index: u32
+	generation: u32
+	pos: u32
+	code: u32
+	at: u32
+
+pub record GsBase:
+	list: u64
+	base: u32
+
+pub record GsComponent:
+	id: u64
+	list: u64
+	index: u32
+	class: u32
+	schema: u32
+
+pub record GsMode:
+	low: u64
+	high: u64
+	seed: u64
+	permuted: u32
+
+pub record GsTie:
+	at: u32
+	winner: GsEntity
+	other: GsEntity
+	key: GsSpan
+
+pub record GsBest:
+	winner: u64
+	other: u64
+	take: u32
+
+pub record GsProjection:
+	value: u64
+	present: u32
+
+pub record GsColumnStats:
+	id: u64
+	name: GsSpan
+	class: u32
+	row_bytes: u64
+	page_rows: u32
+	live_rows: u32
+	allocated_pages: u32
+	page_slots: u32
+	pages_copied: u64
+	bytes_copied: u64
+	rows_written: u64
+	copied_subpages_64: u64
+
+pub record GsKind:
+	component: GsComponent
+	name: GsSpan
+	rows: u32
+	size: u64
+	alignment: u64
+	offset: u64
+	owned: u32
+
+pub record GsPage:
+	kind: u32
+	refs: u32
+	generation: u32
+	mask: u32
+	payload: u32
+
+pub record GsTable:
+	kind: u32
+	slots: GsSpan
+	first_page: u32
+
+pub record GsSide:
+	marks: u32
+	recent: u32
+	newest: u64
+	floor: u64
+	epoch: u64
+	hash: u64
+	hashed: u32
+	copied_epoch: u64
+	copied_subpages: u32
+
+pub record GsColumn:
+	table: GsTable
+	fallback: u32
+	sides: GsSpan
+	holds: u32
+	retired: u32
+	prepared: u32
+	epoch: u64
+	newest: u64
+
+pub record GsAllocator:
+	generations: u32
+	alive: u32
+	len: u32
+	free: u32
+	retired: u32
+	lowest: u32
+
+pub record GsStore:
+	identity: u64
+	columns: GsSpan
+	bases: GsSpan
+	allocator: GsAllocator
+	revision: u64
+	watermark: u64
+	pages_copied: u64
+	frozen: u32
+	changing: u32
+	cause: u32
+	refused: u32
+
+pub record GsCapture:
+	tables: GsSpan
+	fallbacks: GsSpan
+	bases: GsSpan
+	allocator: GsAllocator
+
+pub record GsReplaced:
+	tables: GsSpan
+	pages: u64
+
+pub record GsDirtyPages:
+	columns: GsSpan
+	generations: GsSpan
+	alive: GsSpan
+
+pub record GsStaged:
+	store: u64
+	batch: GsSpan
+	rows: GsSpan
+	tables: GsSpan
+	by_index: u32
+
+pub record GsTerm:
+	column: u32
+	fallback: u32
+	mutable: u32
+	required: u32
+	excluded: u32
+
+pub record GsShape:
+	terms: GsSpan
+	excluded: u32
+	fell: u32
+
+pub record GsHold:
+	row: u32
+	mutable: u32
+	live: u32
+	at: u32
+	shape: GsShape
+	via: u32
+
+pub record GsConflict:
+	at: u32
+	mutable: u32
+	query: u32
+	whole: u32
+	via: u32
+
+pub record GsGuard:
+	column: u32
+	entity: GsEntity
+	hold: u32
+	alternate: u32
+	written: u32
+
+pub record GsPlan:
+	terms: GsSpan
+	filters: GsSpan
+	shape: GsShape
+	holds: GsSpan
+	at: u32
+
+pub record GsCursor:
+	page: u32
+	word: u32
+	bits: u64
+	row: u32
+
+pub record GsRun:
+	page: GsHandle
+	start: u32
+	len: u32
+	hold: u32
+
+pub record GsWrote:
+	component: u64
+	index: u32
+	how: u32
+	before: GsSpan
+	after: GsSpan
+	at: u32
+
+pub record GsNode:
+	children: GsSpan
+	table: u32
+	marks: GsSpan
+	refs: u32
+	hash: u64
+	hashed: u32
+
+pub record GsPagedVec:
+	root: GsHandle
+	kind: u32
+	serial: u32
+	len: u32
+	levels: u32
+	fault: u32
+
+pub record GsPagedDifference:
+	field: GsSpan
+	a: GsSpan
+	b: GsSpan
+
+pub record GsSparse:
+	roots: GsSpan
+	pages: GsSpan
+	inactive: GsSpan
+
+pub record GsStaging:
+	rows: GsSpan
+	free: GsSpan
+	retired: GsSpan
+	order: GsSpan
+
+pub record GsPreparedMap:
+	published: u32
+	spare: u32
+	changes: GsSpan
+	arrivals: GsSpan
+	arrival_epoch: u64
+	epoch: u64
+	peak: u32
+	replayed: u64
+
+pub record GsIndexed:
+	bands: GsSpan
+	epoch: u64
+	values: GsSpan
+	free: GsSpan
+	added: u32
+	removed: u32
+
+pub record GsPresentWork:
+	gathered: u64
+	comparisons: u64
+	visited: u64
+	copied: u64
+	allocated: u64
+	membership: u64
+	scope_slots: u64
+	user_steps: u64
+	page_probes: u64
+	row_probes: u64
+	full_slots: u64
+	watermarks: u64
+	lookups: u64
+	judgments: u64
+	replayed: u64
+
+// Additional owner records. All spans are offsets into the owning bank.
+pub record GsShared:
+	identity: u64
+	revision: u64
+	pages_copied: u64
+	watermark: u64
+	frozen: u32
+	work: u32
+	changing: u32
+	component: u64
+	refused: u32
+	wrote: GsSpan
+
+pub record GsInner:
+	counts: GsSpan
+	mode: GsMode
+	ties: GsSpan
+	keys: GsSpan
+	locations: GsSpan
+
+pub record GsRecent:
+	words: GsSpan
+	start: u64
+	prior: u64
+
+pub record GsCodec:
+	id: u64
+	shape: u64
+	kind: u32
+	schema: u64
+
+pub record GsWatching:
+	bits: u64
+	codec: u32
+	rows: GsSpan
+
+pub record GsWatchedRow:
+	index: u32
+	before: GsSpan
+	present: u32
+
+pub record GsAt:
+	file: GsSpan
+	line: u32
+	column: u32
+
+pub record GsColumnCounters:
+	pages_copied: u64
+	bytes_copied: u64
+	rows_written: u64
+	copied_subpages_64: u64
+
+pub record GsBundleItem:
+	entity: GsEntity
+	column: u32
+	value: GsHandle
+
+pub record GsIndexedValue:
+	value: GsHandle
+	live: u32
+	generation: u64
+
+pub record GsPagedMut:
+	vector: GsHandle
+	index: u32
+	serial: u32
+
+pub record GsMarked:
+	column: u32
+	since: u64
+	pages: u32
+	page: u32
+	words: GsSpan
+	word: u32
+	base: u32
+	bits: u64
+
+pub record GsBand:
+	id: u64
+	rows: GsPreparedMap
+	listed: u32
+
+pub record GsBands:
+	pages: GsSpan
+	edited: GsSpan
+	len: u32
+	replayed: u64
+	visits: u64
+
+pub record GsMergePages:
+	primary: GsSpan
+	fallback: GsSpan
+	first: u32
+	second: u32
+
+pub record GsMergeMarked:
+	column: u32
+	fallback: u32
+	primary: GsMarked
+	secondary: GsMarked
+	ready: u32
+	left: u32
+	right: u32
+
+pub record GsSparsePage:
+	rows: GsSpan
+	presence: GsSpan
+	live: u32

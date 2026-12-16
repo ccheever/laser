@@ -1,6 +1,80 @@
 # Collection lowering experiment
 
-## Shared services on 335a4d45
+## Checked syntax, types and lowering on 3214567e
+
+The syntax lease distinguishes the node, its place in the use index
+and each visit under a scope. In the repeated-attribute test, two
+attributes share a unary expression. The index visits it twice.
+The literal reader follows each unary minus and flips the sign bit.
+Logical negation leaves the value nonnumeric. A single-function
+lookup selects the expression returned by cs_function_body. The Rust
+bridge converts the resulting node ID back into a borrowed declaration.
+It generates the argument converters from the K syntax schema and
+lends either the file's functions or an ordered list under a style.
+The slice projection has no original parent, authored expansion map
+or private expression extent.
+
+Lexical names are interned together with the query. A frame's first matching
+declaration wins and only a region increases the item distance. A
+collection member can use its checked field directly when the owner
+is the current item and the site has no write result. The bridge
+uses the general inference engine for other expressions. Type loans
+carry one row per constructor and place nested types before the parent.
+The field and write paths keep spelling identity across both arguments
+to the conversion. The destination carrier alone cannot decide whether
+to emit ToString. One million generated cases each cover lexical lookup,
+key types, fields and directional conversion.
+
+One lowerer allocates a generation. Each complete body borrows a private
+job region under that generation. K emits a pending body, the Plan
+builder interns the bytes, and K checks its completion against the
+receipt. The synchronous bridge reconstructs a one-body job to admit
+the code ID. The private arenas end at the call boundary. This does
+not supply a persistent job with an active assembler, type inference,
+site storage, paging or final publication. Those requests are in
+[NOTES.md](NOTES.md). The earlier diagnostic measurements do not
+measure the cost of serializing these loans.
+
+The standalone join stages the parent's checked modules and services.
+Where two files import one record, the join combines their import lists
+in source order. The focused mutation join also needs ClJob and ClTyping
+via ClCheckedJob. CtCheckedExpr is needed only when used by the selected
+test. In the inherited-style module, only the partition entry needs
+external linkage. Keeping its helpers private avoids duplicate native
+base functions.
+
+### Sampled faults in this revision
+
+The sweeps used seed 13 and 40 samples per edited production file.
+The stored samples retain the probe outcomes before targeted replays.
+
+| File | Rejected by probe | Rejected by extra test | Equivalent |
+|---|---:|---:|---:|
+| session | 40 | 0 | 0 |
+| bodies | 36 | 0 | 4 |
+| arguments | 37 | 1 | 2 |
+| loans | 40 | 0 | 0 |
+| document_view | 35 | 4 | 1 |
+| field_facts | 37 | 1 | 2 |
+| Total | 225 | 6 | 9 |
+
+The additional checks in oracle/refused.py cover generation zero in
+both a field table and a coercion, logical negation of a number, a
+file with attributes and no function, repeated style references and
+allocation failure during a function visit. The same script retains
+the forced failures for the margin and write parent guards. The write
+parent guard was in the previous sample. See mutation-survivors.tsv
+for the equivalent outcomes. In particular, the leave operation changes
+private state after successful admission. Only the cleared pending word
+and type ID escape, so a client cannot distinguish a skipped leave.
+A persistent entry job must preserve that operation.
+
+Across the sixteen current production file samples there are 640
+attempts, 618 initial refusals, 21 initial survivors and one historical
+timeout. Seven of the 21 have a separate refusing test. The equivalence
+table also retains findings from older samples of unchanged files.
+
+## Earlier shared services on 335a4d45
 
 Two commits, aa63bb5e89 and fabb3d5d29, adopt the implementations
 in lower/shared. session.lsrk and margin.lsrk borrow syntax ordinals,

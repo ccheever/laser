@@ -173,6 +173,122 @@ fn clock(bits: u64, truncated: bool) {
     }
 }
 
+#[path = "web_event.in"]
+mod event;
+#[path = "web_holding.in"]
+mod holding;
+fn damage(bytes: &mut Vec<u8>, x: u64, i: usize) {
+    let n = bytes.len();
+    let at = (x as usize) % n.max(1);
+    match i % 13 {
+        0 => bytes.truncate(at),
+        1 => bytes.push(255),
+        2 if n > 0 => bytes[at] ^= 255,
+        3 if n >= 4 => {
+            let p = at.min(n - 4);
+            bytes[p..p + 4].fill(255);
+        }
+        4 if n > 0 => bytes[at] = x.to_be_bytes()[0],
+        5 => bytes.clear(),
+        _ => {}
+    }
+}
+
+fn event_case(i: usize, name: &str, x: u64) {
+    use exact_game_core::{
+        Inbound, InputEvent, InputKind::*, LookPart, Pointer as Point, PointerPhase, Ray, Tick,
+    };
+    let axis = |v: usize| {
+        f32::from_bits(match v % 11 {
+            0 => 0,
+            1 => 1 << 31,
+            2 => 0x7f800000,
+            3 => 0xff800000,
+            4 => 0x7fc00010,
+            5 => 1,
+            _ => x.rotate_left(v as u32) as u32,
+        })
+    };
+    let point = Point {
+        position: [x as i32, -7],
+        view_size: [x as u32, 0],
+        view: (x >> 32) as u32,
+        phase: [
+            PointerPhase::Down,
+            PointerPhase::Move,
+            PointerPhase::Up,
+            PointerPhase::Cancel,
+        ][x as usize % 4],
+        ray: (x & 8 != 0).then_some(Ray {
+            origin: [0, 1, -1],
+            direction: [i32::MIN, x as i32, 0],
+        }),
+    };
+    let kind = match i % 7 {
+        0 => Pressed(name.into()),
+        1 => Released(name.into()),
+        2 => Axis(name.into(), [axis(i), axis(i + 3)]),
+        3 => Pointer(point),
+        4 => Arguments(name.as_bytes().to_vec()),
+        5 => Message(Inbound {
+            topic: name.into(),
+            payload: x.to_le_bytes().to_vec(),
+        }),
+        _ => Content {
+            resource: x,
+            digest: !x,
+        },
+    };
+    let input = InputEvent {
+        at: Tick(x),
+        player: Player(x as u8),
+        kind,
+    };
+    let values = vec![input.clone(); i % 4];
+    assert_eq!(
+        holding::snapshot(&values).unwrap(),
+        data::encode(&values),
+        "{input:?}"
+    );
+    let mut bytes = data::encode(&input);
+    if i % 17 == 0 {
+        bytes[9..13].copy_from_slice(&((i % 256) as u32).to_le_bytes());
+    }
+    damage(&mut bytes, x, i);
+    let expected = data::decode::<InputEvent>(&bytes);
+    let actual = event::decode(&bytes).map(|e| event::project(e, &bytes));
+    let bits = |v: &InputEvent| {
+        if let Axis(_, a) = &v.kind {
+            Some(a.map(f32::to_bits))
+        } else {
+            None
+        }
+    };
+    assert_eq!(
+        expected.as_ref().ok().and_then(bits),
+        actual.as_ref().ok().and_then(bits),
+        "{bytes:?}"
+    );
+    assert_eq!(
+        expected.map(|v| data::encode(&v)),
+        actual.map(|v| data::encode(&v)),
+        "{bytes:?}"
+    );
+
+    let mut look = x.to_le_bytes().repeat(2);
+    let count = (x % 4) as u32;
+    look.extend(count.to_le_bytes());
+    for j in 0..count {
+        look.extend(x.rotate_left(j).to_le_bytes().repeat(2));
+        look.extend(data::encode(&x.to_le_bytes().to_vec()));
+        look.extend(data::encode(&name.to_owned()));
+    }
+    damage(&mut look, x.rotate_left(11), i + 2);
+    let code = k::gw_look(&look).unwrap();
+    let actual = (code != 0).then(|| event::error(code as u32, (code >> 32) as usize, 0));
+    assert_eq!(actual, LookPart::decode(&look).err(), "{look:?}");
+}
+
 fn main() {
     let mut rng = Random(SEED);
     let mut count = 0;
@@ -271,9 +387,18 @@ fn main() {
             0 => 0,
             1 => 1 << 63,
             2 => f64::MAX.to_bits(),
+            3 => f64::INFINITY.to_bits(),
+            4 => f64::NEG_INFINITY.to_bits(),
+            5 => f64::NAN.to_bits(),
+            6 => 1,
             _ => tick,
         };
         let result = std::panic::catch_unwind(|| {
+            event_case(i as usize, &name, tick);
+            frame_case(i as usize, tick);
+            physical_case(i as usize, &name, tick);
+            placement_case(i as usize, bits, tick);
+            axis_case(i as usize, tick as u32);
             wire(&bytes);
             parse_actions(&raw);
             binding(&controls);
@@ -287,6 +412,203 @@ fn main() {
         count += 1;
     }
     println!(
-        "{count} cases each: adopt seed omit actions binding validate adopted receipt mode time"
+        "{count} cases each: adopt seed omit actions binding validate adopted receipt mode time event look frame physical holding placement axis"
+    );
+}
+
+#[path = "web_frame.in"]
+mod frame;
+fn frame_case(i: usize, x: u64) {
+    use exact_gpu_device::{BufferDesc, BufferUsage, Command::*, Frame, Handle, Span};
+    let mut commands = vec![];
+    if i % 3 == 0 {
+        commands.push(EndRenderPass);
+    }
+    if i % 5 == 0 {
+        commands.push(DispatchWorkgroups(x as u32, 0, u32::MAX));
+    }
+    if i % 7 == 0 {
+        commands.push(Draw(
+            Span {
+                start: 0,
+                end: x as u32,
+            },
+            Span { start: 1, end: 3 },
+        ));
+    }
+    if i % 4 == 0 {
+        commands.push(CreateBuffer(
+            Handle::new(1, 2),
+            BufferDesc {
+                size: x,
+                usage: BufferUsage(x as u32),
+            },
+        ));
+    }
+    let frame = Frame {
+        commands,
+        bytes: x.to_le_bytes().repeat(i % 11),
+    };
+    let mut words = frame::project(&frame);
+    let mut bytes = vec![0; words.len() * 8 + 32];
+    let live = x & 1 != 0;
+    let result = k::gw_encode(&mut words, &mut bytes, live, false).unwrap();
+    let mut expected = vec![];
+    if live {
+        frame.encode_live(&mut expected);
+    } else {
+        expected = exact_gpu_device::encode(&frame);
+    }
+    assert_eq!(result.length as usize, expected.len(), "{frame:?}");
+    assert_eq!(&bytes[..expected.len()], expected, "{frame:?}");
+    assert_eq!(result.staged, u32::from(i % 4 == 0));
+    assert_eq!(result.arena as usize, frame.bytes.len());
+}
+
+fn physical_case(i: usize, name: &str, x: u64) {
+    use exact_game_web::devices::Physical;
+    let sample = Physical {
+        keys: vec![name.into(); i % 3],
+        actions: vec![name.into(); i % 2],
+        buttons: vec![(i % 6) as u32; i % 5],
+        pads: vec![[x as u32, (x >> 32) as u32]; i % 4],
+    };
+    let mut bytes = data::encode(&sample);
+    damage(&mut bytes, x, i);
+    let status = k::gw_sample(&bytes, 0, &mut []).unwrap();
+    let count = (status >> 8) as usize;
+    let code = (status & 255) as u32;
+    let expected = match data::decode::<Physical>(&bytes) {
+        Ok(v) => v,
+        Err(e) => {
+            assert_ne!(code, 0, "{bytes:?}");
+            assert_eq!(event::error(code, count, 0), e, "{bytes:?}");
+            return;
+        }
+    };
+    if expected.buttons.iter().any(|b| *b >= 5) {
+        assert_eq!(code, 10, "{bytes:?}");
+        return;
+    }
+    assert_eq!(code, 0, "{bytes:?}");
+    let mut rows = vec![k::WebControl::default(); count];
+    assert_eq!(status, k::gw_sample(&bytes, 0, &mut rows).unwrap());
+    let mut rows = rows.into_iter();
+    for (op, values) in [(1, expected.keys), (2, expected.actions)] {
+        for value in values {
+            let r = rows.next().unwrap();
+            assert_eq!(op, r.op);
+            assert_eq!(
+                &bytes[r.first as usize..][..r.second as usize],
+                value.as_bytes()
+            );
+        }
+    }
+    for button in expected.buttons {
+        let r = rows.next().unwrap();
+        assert_eq!((r.op, r.first), (3, button));
+    }
+    for [index, bits] in expected.pads {
+        let r = rows.next().unwrap();
+        assert_eq!((r.op, r.first, r.second), (4, index, bits));
+        for j in 0..exact_game_session::GamepadButton::ALL.len() {
+            if bits & (1 << j) != 0 {
+                let b = rows.next().unwrap();
+                assert_eq!((b.op, b.first, b.second), (5, index, j as u32));
+            }
+        }
+    }
+    assert!(rows.next().is_none());
+}
+
+// Exercise rebasing and stable ordering, including unordered enqueue_deferred
+// timestamps. The next open tick and the clamp derive from the real host.
+fn placement_case(i: usize, began: u64, random: u64) {
+    use exact_game_host::{place, HostTime};
+    use std::num::NonZeroU32;
+    let stamp = |j: usize| match j % 19 {
+        0 => 0,
+        1 => 1 << 63,
+        2 => f64::INFINITY.to_bits(),
+        3 => f64::NEG_INFINITY.to_bits(),
+        4 => f64::NAN.to_bits(),
+        5 => 1,
+        6 => began,
+        _ => random.rotate_left(j as u32),
+    };
+    let stamps = [stamp(i), stamp(i + 7)];
+    let mut rows = [k::WebItem::default(); 2];
+    let mut order = [0; 2];
+    let mut times = [0; 2];
+    for (n, &bits) in stamps.iter().enumerate() {
+        assert_eq!(
+            k::gw_enqueue(
+                &mut rows[..=n],
+                bits,
+                &Default::default(),
+                &Default::default(),
+                true
+            )
+            .unwrap(),
+            n as u32
+        );
+    }
+    assert_eq!(k::gw_prepare(&rows, &mut times, &mut order).unwrap(), 2);
+    assert_eq!(times, stamps);
+    let first = usize::from(f64::from_bits(times[0]) > f64::from_bits(times[1]));
+    assert_eq!(order, [first as u32, 1 - first as u32]);
+    let age = ((f64::from_bits(began) - f64::from_bits(times[first])).max(0.0) * 1e6 + 0.5) as u64;
+    let hz = (random as u32) % 241;
+    let ticks = ((random >> 32) as u8).max(1);
+    let placed = place(
+        HostTime(age),
+        NonZeroU32::new(hz.max(1)).unwrap(),
+        ticks,
+        HostTime(0),
+    )
+    .unwrap();
+    let mut state = k::WebDrive::default();
+    let effect = k::gw_drive(
+        &mut rows,
+        &order,
+        &mut state,
+        ticks.into(),
+        hz,
+        began,
+        false,
+        false,
+        0,
+        0,
+    )
+    .unwrap();
+    assert_eq!(effect, if placed.offset == 1 { 4 } else { 2 }, "{times:?}");
+    assert_eq!(state.clamps, u64::from(placed.clamped));
+    assert_eq!(state.consumed, u64::from(placed.offset == 1));
+}
+fn axis_case(i: usize, random: u32) {
+    let x = match i % 29 {
+        0 => 0,
+        1 => 1 << 31,
+        2 => f32::INFINITY.to_bits(),
+        3 => f32::NEG_INFINITY.to_bits(),
+        4 => f32::NAN.to_bits(),
+        5 => 1,
+        _ => random,
+    };
+    let code = i as u32 % 8;
+    let d = k::WebDevice {
+        op: 14,
+        code,
+        x: x.into(),
+        ..Default::default()
+    };
+    let valid = exact_game_session::GamepadAxis::ALL
+        .get(code as usize)
+        .is_some()
+        && f32::from_bits(x).is_finite();
+    assert_eq!(
+        k::gw_signal(&d, &[]).unwrap(),
+        if valid { 0 } else { 4 },
+        "{d:?}"
     );
 }

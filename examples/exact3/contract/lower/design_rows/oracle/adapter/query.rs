@@ -280,7 +280,11 @@ fn ask(cx: &LowerCx, r: &Row, inherited: bool) -> Result<bool, LowerError> {
                 } else {
                     r.fonts.as_ref().unwrap()
                 };
-                match crate::fonts::font_use(cx, &f.declared.fonts, &f.attrs) {
+                match crate::fonts::font_uses(
+                    &f.attrs,
+                    |name| measure(cx, name),
+                    |name| declared(&f.declared.fonts, name),
+                ) {
                     Err(_) => unread = true,
                     Ok(u) if step == 9 => uses = u,
                     Ok(_) => {}
@@ -320,7 +324,7 @@ fn ask(cx: &LowerCx, r: &Row, inherited: bool) -> Result<bool, LowerError> {
                     value: component(a, i)?,
                     ..a.clone()
                 };
-                crate::values::check_style_value(
+                style_value(
                     cx,
                     &part,
                     &[*id],
@@ -333,11 +337,11 @@ fn ask(cx: &LowerCx, r: &Row, inherited: bool) -> Result<bool, LowerError> {
         }
         5 => {
             let (ty, t) = r.computed.as_ref().unwrap();
-            crate::values::check_style_value(cx, a, &ids, ty, &uses, &t.scope, &t.shapes)?;
+            style_value(cx, a, &ids, ty, &uses, &t.scope, &t.shapes)?;
         }
         6 | 7 => {
             let ty = if op == 6 { Ty::Number } else { Ty::String };
-            crate::values::check_style_value(cx, a, &ids, &ty, &uses, &scope, &shapes)?;
+            style_value(cx, a, &ids, &ty, &uses, &scope, &shapes)?;
         }
         _ => unreachable!(),
     }
@@ -531,22 +535,12 @@ fn query(
         _ => return None,
     };
     assert_ne!(count, u32::MAX, "invalid failure projection");
-    Some(
-        dst[..count as usize * 2]
-            .chunks_exact(2)
-            .map(|item| {
-                let p = item[0] as usize * 7;
-                let r = places[p] as usize;
-                let row = Attr {
-                    span: spans[places[p + 1] as usize],
-                    ..rows[r].attr.clone()
-                };
-                let error = LowerError {
-                    span: spans[item[1] as usize],
-                    ..errors[r].clone().unwrap()
-                };
-                Broken { row, error }
-            })
-            .collect(),
-    )
+    Some(messages(
+        rows,
+        errors,
+        &places,
+        &spans,
+        &coords,
+        &dst[..count as usize * 2],
+    ))
 }

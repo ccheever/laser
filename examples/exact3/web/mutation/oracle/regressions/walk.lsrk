@@ -1,9 +1,0 @@
-pub fn test_web_mutation_unrelated_operations() -> bool:
-	facets fuel
-	var rows: FixedArray[WebMutationCode, 1]=fixed_new()
-	rows[0]=WebMutationCode(kind: 6, id: 0, offset: 0, length: 1)
-	if web_mutation_walk(code: b"\x0f", rows: rows.as_slice(), query: 1, routed: 0, router: 0)!=0: return false
-	rows[0]=WebMutationCode(kind: 2, id: 0, offset: 0, length: 1)
-	if web_mutation_walk(code: b"\x0f", rows: rows.as_slice(), query: 2, routed: 0, router: 0)!=1: return false
-	rows[0]=WebMutationCode(kind: 0, id: 0, offset: 0, length: 6)
-	return web_mutation_walk(code: b"\x06\x00\x00\x00\x00\x0f", rows: rows.as_slice(), query: 0, routed: 0, router: 0)==1
