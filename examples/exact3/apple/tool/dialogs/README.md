@@ -45,3 +45,21 @@ The Rust assertions on actual UIKit reports remain in the original
 tests. A successful compile cannot establish whether a screen reader
 could reach a background view, a popover used the safe anchor or a
 transition completed in the right order.
+
+## Evidence boundaries
+
+Each of the three files has one test. Two are ignored by default. The
+popover test permits a compile-only return when no runtime is available.
+This replay does not assert that such a return occurred. The 37 Swift
+outputs use 46 distinct source digests across the control and edited
+variants. The host stores the original Rust-generated property lists and
+source files for the compiler. K owns argument words, output paths, case
+selection arguments and publication order. `at_simulator_launch` and
+`at_simulator_install` come from the devices group, and
+`at_check_ios_plan` comes from admission.
+
+The local harness is 132 lines of Rust, 595 lines of Python and nine
+lines of shell. The generated bindings and those 736 lines of scaffolding
+are excluded from the port. The mutation receipts include each edit and
+hash the exact staged provider, cases, scripts and compiler. Unchanged
+sweeps validate these inputs before reuse.
