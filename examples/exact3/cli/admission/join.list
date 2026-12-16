@@ -13,3 +13,6 @@ paths.lsrk
 context.lsrk
 session.lsrk
 site_map.lsrk
+vendor/macos/bytes.lsrk
+vendor/macos/admit.lsrk
+guidance.lsrk

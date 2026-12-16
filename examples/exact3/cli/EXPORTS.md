@@ -165,3 +165,12 @@ xcli_sites_collect with that ordinal for ordered triples. The return
 counts words, −1 asks for growth and −2 indicates an invalid ordinal
 or insufficient backing for existing rows. Keep both loans together
 for the duration of one admission.
+
+## shared/admission_guidance.lsrk
+
+XcliAdmissionGuidance holds request, first and end (u32).
+xcli_guidance_begin(preview:) issues request 1 only for a native
+adviser. On request 1, lend the result of the host mac_guidance
+call to xcli_guidance_complete(edit s:,packet:). Request 0 means
+there is no host hint. Request 2 selects a half-open hint interval.
+False means malformed input, with the request still pending.

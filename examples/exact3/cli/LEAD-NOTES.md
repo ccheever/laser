@@ -124,6 +124,14 @@ ordinal's ordered triples via xcli_site_ids. An explicit empty set
 must remain distinct from a missing key. Release still receives
 its own borrowed site set from the host.
 
+In check.rs and check_admit.rs (843 lines) use
+shared/admission_guidance.lsrk and admission/guidance.lsrk in place
+of the preview branch and the format_refusal_guidance closure body.
+The actual callback now converts one key and returns K's optional
+message. Preserve the order of the root drawing override and the
+general binding repair. The provider under admission/vendor/macos
+is unchanged from host/macos.
+
 ## release
 
 Use the same sibling `shared/admission_context.lsrk` through the

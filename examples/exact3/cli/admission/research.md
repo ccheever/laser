@@ -581,3 +581,38 @@ The handler requests keys in missing-map order.
 
 Measure scan, shift and ABI costs on an integrated check. The larger
 cases regress and the small comparison remains unresolved. Keep Rust.
+
+## Host guidance
+
+[observed] On 3214567e, all [288 cases](guidance-comparison.json)
+agreed with the Rust callback. These exercise ten provider keys,
+every ordered pair of keys, embedded NUL, Unicode, a missing last
+byte and generic messages, in both modes. Both controls changed
+all 130 nonempty results. The unmodified 130 stream, 308 site
+and 264 compiled-plan comparisons still passed along with the
+earlier controls. The call uses a named predicate on the selected
+mode. The host owns provider order. The CLI owns the decision to
+request it and the lifetime of the returned hint.
+
+[correctness] The shared sweep refused 40 of 40. The client refused
+26 of 35 with the actual host. The ten nonempty provider responses
+measure 148, 149, 138, 194, 78, 159, 81, 102, 64 and 80 bytes.
+Each has one NUL and two nonempty fields. Unknown input returns
+zero. Invalid UTF-8 returns the maximum u64, also covered in Wasm.
+Thus 511, 512 and 513 byte buffers and thresholds agree. No malformed
+packet can arrive from this provider. The shared tests cover the
+malformed case independently. On an absent response both offsets
+stay zero, so skipping the early return produces the same length.
+See ../mutation-survivors.tsv for each equivalent change. Recheck
+these bounds when replacing the vendored files.
+
+[performance] The [18 rotating triples](oracle/guidance-timing.json)
+each include 9,216 requests. Preview took 0.0142 and 0.2068 ms at
+the median with maximum RSS of 2,686,976 and 2,703,360 bytes. The
+paired change was +1,360.04% (95% bootstrap interval +1,334.19%
+to +1,393.81%). Rust against itself moved +0.29% (−0.59% to +0.89%).
+Native guidance took 0.6843 and 3.3459 ms, with RSS of 2,801,664 and
+2,703,360 bytes. Paired change was +413.04% (+292.99% to +600.38%).
+Rust against itself moved +19.40% (+2.83% to +108.69%). Both paths
+regress. Measure the allocation per callback and the cost of crossing
+the ABI on an integrated check. Keep shipping Rust.

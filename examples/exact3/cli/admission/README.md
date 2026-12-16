@@ -220,3 +220,12 @@ selection. The Rust adapter only converts the provider's seven
 variants, sizes backing buffers and passes the K result to the range
 consumer. The original release refusal signature still accepts an
 immutable provider set. See site_map-comparison.json.
+
+## Guidance callback
+
+The preview callback yields no platform hint. Other targets use the
+mac_guidance function re-exported by the macOS host. The vendored
+bytes.lsrk and admit.lsrk match host/macos exactly. K selects the
+provider and slices its reply. The adapter supplies an owned string
+only when K found a hint. Generic callback probes still observe
+whether a hint was requested and whether a supplied hint was empty.

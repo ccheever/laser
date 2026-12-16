@@ -136,9 +136,9 @@ Rust in its adapter subdirectory, including probes.
 | parse | 1,495 | 350 |
 | catalog | 1,193 | 276 |
 | fix | 2,903 | 1,089 |
-| admission | 4,912 | 1,399 |
+| admission | 5,051 | 1,412 |
 | release | 5,125 | 1,426 |
-| Shared tests and driver | 745 | 0 |
+| Shared tests and driver | 773 | 0 |
 
 The module
 schema provider supplies another 313 lines of borrowed adapter code.

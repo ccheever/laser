@@ -38,13 +38,17 @@ def install(oracle,target,with_sites=False):
     a=text.index('/// A target may supply')
     b=text.index('\n}',text.index('fn prop_id_by_key(',a))+2
     projection=(oracle.parent/'vendor/bytecode/tables.rs').read_text()
-    bodies='\n'.join((adapter/(name+'.rs')).read_text() for name in ['admit','context','paths'])
+    bodies='\n'.join((adapter/(name+'.rs')).read_text() for name in ['admit','context','paths','guidance'])
     admit.write_text(text[:a]+'mod cli_projection {\nextern crate alloc;\n'+projection+'}\n'+bodies+text[b:])
     install_report(oracle,target)
     source=target.read_text()
     a=source.index('                admission_sites\n')
     b=source.index('                    .insert(id);',a)+len('                    .insert(id);')
     source=source[:a]+'                admission_sites.add(&key, Some(id));'+source[b:]
+    a=source.index('                    |k| {',source.index('admit::push_admission_missing('))
+    b=source.index('                    &mut findings,',a)
+    assert 'exact_macos::format_refusal_guidance(k).1' in source[a:b]
+    source=source[:a]+'                    |key| admit::platform_guidance(key,preview),\n'+source[b:]
     source=source.replace('Some(text) => session.check_path_source(&path, &text),','''Some(text) => check_provider("",true,|op,flags|{
                 assert_eq!((op,flags),(34,0));
                 let report=session.check_path_source(&path,&text);

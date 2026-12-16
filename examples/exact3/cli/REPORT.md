@@ -216,6 +216,14 @@ On 3214567e the combined check passed 7,149 tests per arm,
 53,927 Wasm calls, 13 layout cases and 33 shared tests.
 Native approved 6,954 checks and retained 3,957.
 Wasm approved 6,954 and retained 3,957.
+The K platform guidance callback matched all 288 comparisons.
+Both controls changed 130 answers. The shared sweep rejected 40 of
+40. The fixed provider makes nine of the 35 client changes equivalent.
+Both timing comparisons regressed. The CLI keeps Rust.
+On 3214567e the combined check passed 7,437 tests per arm,
+54,772 Wasm calls, 13 layout cases and 35 shared tests.
+Native approved 6,988 checks and retained 3,966.
+Wasm approved 6,988 and retained 3,966.
 See k-only.json. The full Rust comparison runs separately.
 
 The module study uses 335a4d45. Earlier figures below use Update 5. This section uses the last completed

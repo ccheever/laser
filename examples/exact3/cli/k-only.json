@@ -17,7 +17,7 @@
           "pilot"
         ],
         "failures": [],
-        "elapsed_ms": 8331.629,
+        "elapsed_ms": 7788.285,
         "test_report_version": 2,
         "entry_errors": 0,
         "entries": [
@@ -47,7 +47,7 @@
           "pilot"
         ],
         "failures": [],
-        "elapsed_ms": 21903.209,
+        "elapsed_ms": 25146.526,
         "test_report_version": 2,
         "entry_errors": 0,
         "entries": [
@@ -77,7 +77,7 @@
           "pilot"
         ],
         "failures": [],
-        "elapsed_ms": 17746.282,
+        "elapsed_ms": 22276.672,
         "test_report_version": 2,
         "entry_errors": 0,
         "entries": [
@@ -97,7 +97,7 @@
     "admission": {
       "tests": {
         "ok": true,
-        "passed": 3288,
+        "passed": 3576,
         "failed": 0,
         "pilot_fuel": 200000000,
         "fuel_exhausted": 0,
@@ -107,21 +107,21 @@
           "pilot"
         ],
         "failures": [],
-        "elapsed_ms": 86118.449,
+        "elapsed_ms": 104419.309,
         "test_report_version": 2,
         "entry_errors": 0,
         "entries": [
           {
             "path": "replay.lsrk",
             "status": "complete",
-            "count": 3288
+            "count": 3576
           }
         ]
       },
       "wasm32": {
-        "approved": 5452,
-        "residual": 3300,
-        "calls": 18845
+        "approved": 5486,
+        "residual": 3309,
+        "calls": 19690
       }
     },
     "release": {
@@ -137,7 +137,7 @@
           "pilot"
         ],
         "failures": [],
-        "elapsed_ms": 39039.126,
+        "elapsed_ms": 41045.653,
         "test_report_version": 2,
         "entry_errors": 0,
         "entries": [
@@ -167,7 +167,7 @@
           "pilot"
         ],
         "failures": [],
-        "elapsed_ms": 9114.085,
+        "elapsed_ms": 11464.628,
         "test_report_version": 2,
         "entry_errors": 0,
         "entries": [
@@ -286,6 +286,9 @@
       "admission/context.lsrk",
       "admission/session.lsrk",
       "admission/site_map.lsrk",
+      "admission/vendor/macos/bytes.lsrk",
+      "admission/vendor/macos/admit.lsrk",
+      "admission/guidance.lsrk",
       "release/vendor/toolchain/types.lsrk",
       "release/vendor/toolchain/writer.lsrk",
       "release/vendor/toolchain/core.lsrk",
@@ -324,6 +327,7 @@
       "release/stderr.lsrk",
       "release/files.lsrk",
       "shared/admission_context.lsrk",
+      "shared/admission_guidance.lsrk",
       "shared/admission_ranges.lsrk",
       "shared/admission_sites.lsrk",
       "shared/android_staging.lsrk",
@@ -337,8 +341,8 @@
     ],
     "pending": [],
     "native": {
-      "approved": 6954,
-      "residual": 3957,
+      "approved": 6988,
+      "residual": 3966,
       "command": [
         "$LASER",
         "build",
@@ -353,8 +357,8 @@
       ]
     },
     "wasm32": {
-      "approved": 6954,
-      "residual": 3957,
+      "approved": 6988,
+      "residual": 3966,
       "command": [
         "$LASER",
         "build",
@@ -531,6 +535,22 @@
       "wasm32": {
         "approved": 55,
         "residual": 51
+      }
+    },
+    "admission_guidance_tests": {
+      "tests": 2,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "native": {
+        "approved": 7,
+        "residual": 0
+      },
+      "wasm32": {
+        "approved": 7,
+        "residual": 0
       }
     }
   }

@@ -67,3 +67,8 @@ Both zero-capacity and exact-capacity loans are legal.
 Use admission_sites_tests.lsrk to check insertion, capacities,
 ordering, lookup, duplicates and empty sets. Run ./admission/check.sh
 sample to mutate admission/site_map.lsrk with the Wasm client.
+
+The admission_guidance_tests.lsrk importer checks response shape,
+retry and absent guidance. Run python3 -B admission/oracle/guidance_sample.py
+at the CLI root for the client sweep. It links the same host provider
+and executes all 288 captured inputs through Wasm.

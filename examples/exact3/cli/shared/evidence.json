@@ -158,5 +158,21 @@
       "approved": 55,
       "residual": 51
     }
+  },
+  "admission_guidance_tests": {
+    "tests": 2,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "native": {
+      "approved": 7,
+      "residual": 0
+    },
+    "wasm32": {
+      "approved": 7,
+      "residual": 0
+    }
   }
 }

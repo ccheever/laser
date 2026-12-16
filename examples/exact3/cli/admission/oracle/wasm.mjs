@@ -557,4 +557,18 @@ import {contextCalls} from "./context_wasm.mjs"
         expected.forEach((word,i)=>assert.equal(mem.readUInt32LE(at(3)+4*i),word))
     }
 }
+for(const [text,preview,hint] of JSON.parse(fs.readFileSync('guidance.json'))){
+    const want=Buffer.from(hint??'')
+    const input=loan(0,text)
+    for(const cap of new Set([0,Math.max(0,want.length-1),want.length,want.length+1])){
+        mem[at(9)+cap]=0xfe
+        const n=call(k.laser_xcli_platform_guidance(Number(preview),input,slice(9,cap),base+128))
+        assert.equal(n,cap<want.length?-1:want.length)
+        if(n>=0)assert.deepEqual(mem.subarray(at(9),at(9)+n),want)
+        assert.equal(mem[at(9)+cap],0xfe)
+    }
+}
+for(const preview of [0,1]){
+    assert.equal(call(k.laser_xcli_platform_guidance(preview,loan(0,[0xff]),slice(9,256),base+128)),preview?0:-2)
+}
 console.log(calls+await contextCalls())
