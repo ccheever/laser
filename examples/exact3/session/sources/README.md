@@ -46,7 +46,7 @@ runs must agree on test totals, exit status and failing names. The
 | `./check.sh bench` | Eleven paired Shift::range timings and process memory in bench.json |
 
 The 655 lines of local implementation K exclude dependencies. The
-oracle has 2,240 lines of Rust, Python and K including its replay.
+oracle has 2,242 lines of Rust, Python and K including its replay.
 The adapter has another 835 lines, including its installer. There are
 663 lines of borrowed style adapter Rust. None count toward coverage.
 The linked style fixtures exercise the separate exact-style library.

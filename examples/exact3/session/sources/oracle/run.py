@@ -177,8 +177,9 @@ def main():
             rejected.append(seed)
             print("refused",i+1,seed.split("\t")[0],flush=True)
     report[phase]["rejected"]=rejected
-    if mode=="portable":
+    if mode in ("portable","all"):
         (target/"portable.json").write_text(json.dumps(report,indent=2)+"\n")
+    if mode=="portable":
         return
     if mode=="all":
         from integration import integration

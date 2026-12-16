@@ -45,5 +45,5 @@ In joined mode oracle/stage.py resolves the shift capture import from
 shared/shift_capture.lsrk in the root module and gives its functions
 private visibility. The record still imports SesShift from types.lsrk.
 The normal build uses the explicit module import. The separate style
-test library keeps digest functions private so that only session exports
-the four base digest symbols.
+test library keeps the shared base functions private. Its own narrow
+module exports base_extent to the style adapter.

@@ -28,7 +28,8 @@ K validates column presence and path chains and formats positions.
   style library has 1,488 approved sites and 869 residual sites.
 * 256 Rust observations matched. All 270 source tests passed on native
   O3, ASan/UBSan, Pilot and wasm32. The sources and shared subset passed
-  318 on each, plus 49 descriptor round trips and ABI checks.
+  318 on each, plus 49 descriptor round trips and ABI checks. Adding
+  archive and history gave 736 passing tests on each target.
 * One million generated iterations, 10,000 path operations and 1,029
   range cases for each arithmetic policy matched. The checked build
   matched 527 panics. All 34 skipped entries and 34 substituted answers

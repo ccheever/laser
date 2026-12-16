@@ -67,7 +67,11 @@ The lead's isolated join of sources with shared code passed 318 on
 the same targets. It also checked 49 descriptor round trips and Rust
 ABI projections. See [joined.json](oracle/sources-joined.json) and
 [suite.json](oracle/sources-suite.json). This subset cannot establish
-that all other groups build together.
+that all other groups build together. A second join in TSV order
+with archive, sources and history passed 736 on each target, including
+the 48 shared cases. See [the build](oracle/history-joined.json)
+and [the replay](oracle/history-suite.json). Both joins used the
+lead's combined.joined and suite.replay in a separate scratch copy.
 
 The release comparison ran one million seeded iterations, with
 499,968 invalid UTF-8 samples, 484,911 manifests with a string name,
@@ -117,7 +121,11 @@ resolves the same provider in the root in scratch.
 
 Linking both libraries first failed with `duplicate symbol: laser_crypto_digest`
 and the three base SHA symbols. Removing the ABI annotation alone left
-public symbols. The style assembly now keeps its copy private. A cached
+public symbols. The style selection fixture then linked both
+libraries' number and text functions, including laser_base_compare and
+laser_base_digits. The style assembly now keeps the shared base modules
+private. Only its narrow provider needs to expose base_extent. The
+resulting archives exported 96 and 67 Laser symbols with no overlap. A cached
 Cargo build script also selected an older archive after the scratch ABI
 directory changed. The package now links a local copy named by its
 content digest. This preserves the vendored sources.
