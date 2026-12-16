@@ -916,3 +916,12 @@ negative zero, both infinities, NaNs and positive and negative subnormals.
 The adapter still has to walk Reported::each_many and append the places
 while its FX and renderer loans are valid. Two scalar calls became one
 record return. That changes no count of retained original lines.
+
+### late.rs
+
+The wait operation now returns both the renderer request and the
+ordered table edit before any host write. Its replay checks the action
+against Rust and the requested edits with both present and absent
+scopes. A stored Shelf::ready closure and an Rc cancellation identity
+still have to survive later sync calls. A named operation does not
+keep such a subscription alive.

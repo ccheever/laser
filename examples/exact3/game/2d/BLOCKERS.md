@@ -143,7 +143,7 @@ K requests for that region. Its size is not a verbatim line count.
 | Rust file and measured lines | Share | Capability needed and remaining work | Minimal K |
 |---|---:|---|---|
 | hud.rs 81–320,459–842 | 449/842 (53.3%) | Live producer clip table. K edits the complete held rows, instance keys and pending views. Records::alloc_clip, update_clip and free_clip must use the original ClipId. Rust retains HUD look wrappers, shader registration and record publication. | identity.lsrk |
-| late.rs 10–157 | 89/157 (56.7%) | Renderer-owned wait subscription. K orders both token tables and handles cancellation, readiness, placement failure and rewriting. The shelf closure and Rc wait identity have to remain the same object until cancellation. | loans.lsrk |
+| late.rs 10–157 | 89/157 (56.7%) | Renderer-owned wait subscription. K orders both token tables and emits the edit and subscription together before publication. The shelf closure and Rc wait identity have to remain the same object until cancellation. | loans.lsrk |
 | layers.rs 53–572,608–673 | 242/729 (33.2%) | Live texture registrar. Rust registers arrays and bindings with Registrar::array. K emits declarations, samples and vertex patches including glyph pictures and the placeholder. | loans.lsrk |
 | lib.rs 204–747 | 466/747 (62.4%) | Producer registration with a live pass. K chooses pose callbacks, sampler, quad bytes, kind list and draw plan. Rust retains installed objects and invokes the renderer. | loans.lsrk |
 | particle_report.rs 7–128 | 78/158 (49.4%) | Scoped Reported traversal. K returns the full display time and directs generation lookup, budget rejection, style and geometry. Rust feeds posed records and FX readings to the visitor and publishes places. | loans.lsrk |
