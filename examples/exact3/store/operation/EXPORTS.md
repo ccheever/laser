@@ -2,16 +2,23 @@
 
 Vendor [shared/operation.lsrk](shared/operation.lsrk) as one file.
 [shared/runtime.sh](shared/runtime.sh) regenerates it from the committed
-K sources. The module needs
-no Rust tree, test harness or generated bindings.
+K sources. The module needs no Rust tree, test harness or generated
+bindings.
 
 ```bash
 cp shared/operation.lsrk "$CARGO_TARGET_DIR/operation.lsrk"
 ```
 
-The default output is the module built by [join.sh](join.sh) for the
-Rust adapter. Build it separately from other modules. Its base helpers
-are private. Link one copy of the operation implementation per program.
+For a K consumer, put the file beside the importing source and select
+the entry points you use.
+
+```text
+from "operation.lsrk" import op_checked, op_call
+```
+
+[join.sh](join.sh) builds the same file as a standalone module for the
+Rust adapter. Its base helpers are private. Link one copy of the
+operation implementation per program.
 [shared/abi.txt](shared/abi.txt) fixes the 16 public signatures. The
 [buffer layouts and statuses](README.md#ownership-and-abi) are part of
 the interface. An incompatible change needs a new name.
@@ -43,7 +50,12 @@ rejects malformed replies. See [the callback test](oracle/requests.lsrk).
 
 [Agent MCP](../../agent/mcp/oracle/run.py) already vendors the operation
 sources. Its source join is an alternative to copying the assembled file.
-The [Metal request table](../../gpu/metal/NEEDS.md) assigns all seven
-requests to `exact-gpu-device` and `exact-gpu-manifest`. “Owner and types”
-and “Waiting rows” are column headings. No Metal row depends on this
-crate and no GPU type is defined here.
+
+The two zero-line entries in the dependency list at `643e171b76`
+came from column headings. Neither consumer needs a store operation
+file to vendor.
+
+| Consumer | Headings in the request table | Owners of the actual requests |
+| --- | --- | --- |
+| [gpu/metal](../../gpu/metal/NEEDS.md) | Owner and types · Waiting rows | All seven rows name `exact-gpu-device` or `exact-gpu-manifest`. |
+| [apple/tool](../../apple/tool/NEEDS.md) | Provider · Apple side | The integration table names `contract`, `exact-diag`, `exact-delivery`, `exact-loader`, `exact-plan`, `exact-module-schema`, `exact-filesystem` and `base`. |
