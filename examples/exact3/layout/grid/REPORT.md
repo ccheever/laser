@@ -139,8 +139,8 @@ omissions. [Four tests](oracle/test_sweeps.py) also checked invalidation,
 outcome integrity, caps and explanations for survivors. The audit passed
 in the staged tree, checkout and a clean archive of fa443aaa8a.
 
-On fa443aaa8a, two repository checks passed 22 of 22 validation cases
-and the issue format check, then reported
+Four repository checks across fa443aaa8a and a6e1d8e3d7 passed 22 of
+22 validation cases and the issue format check, then reported
 `LLP references and metadata: spawnSync python3 ETIMEDOUT` at the
 60-second gate limit. Running `python3 ref-check` separately passed
 with 337 documents and 2,371 references in 66,377 files. There were
