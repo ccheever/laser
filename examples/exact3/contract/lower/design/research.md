@@ -599,3 +599,97 @@ favored Rust. The control ratio had median 0.996 and ranged from
 measuring. Noise and one memory sample per arm preclude a parity
 or memory advantage claim. Retain Rust and profile the integrated
 job once the remaining generations and sinks can be lent together.
+
+## Shared source maps, roles and Forma inputs at aa4e82d684
+
+[observed] Laser 3214567e and Exact3 fa6a2bcc. The integration fetch
+at 02:55 UTC on December 16 was already current. Six separate commits
+cover the rows in descending Rust size. The group still covers 3,639
+source lines in six partial files. No complete row or higher rung
+follows from exercising an isolated service.
+
+[observed] The scan now asks K for the original spellings that read an
+alias and the canonical names used by Left. Registration occurs only
+for admitted entries. K opens a fresh role store for that batch,
+preserves duplicates and returns unprefixed rows with span ordinals.
+The adapter retains the mapped spans and publishes the list to the
+Rust context. No Rust strip_prefix or alias selection remains there.
+The name index trims whole values before exact and role lookups. That
+distinction matters for non-role names surrounded by Unicode space.
+The retained view packet includes recursively typed defaults. JSON
+objects use sorted keys, arrays preserve order and signed floating zero
+compares equal. Integers and floats have separate tags.
+
+[observed] The checked ABI reports multiplication and addition overflow
+separately. The shared two-argument helper retains wrapping arithmetic.
+cl_source_map_line checks the inverse before accepting a location for
+a kept declaration. For parameter and inline locations the return
+handle selects the whole original span. Rebuilding the visible fields
+would lose the parser occurrence. The binding currently projects both
+span arrays for each call. Keeping them once per declaration should
+remove repeated copying when a checked owner is available.
+
+[observed] The standalone service test merges an app and a package in
+one FormaDesign arena. It keeps the source book for alias resolution,
+materializes the override selection, verifies rollback on short output,
+seals a refusal and maps it back to package source 27, line 4. A second
+case passes two explicit CSS replies through a sealed FormaFolding,
+then writes a Plan axis and token. It checks both deferred slices and
+the default in order. The checked caller still needs to produce those
+answers. These tests do not feed an empty Plan into a live Lowerer.
+
+[observed] The release root certified 812 of 1,467 sites with 655
+residuals. The 22-module link certified 1,354 of 2,452 with 1,098
+residuals. The 590-source parent library compiled with 32,899 of
+52,262 certified. Duplicate private cursor names required local
+qualification in the sibling harness. A long Plan test exhausted
+the Lean tracker's 32-container limit. Moving Plan installation to
+a function of the folded slice and PlanText arena restored the
+Wasm build without changing the assertions.
+
+[observed] Three first samples survived. The tests now supply a
+decreasing and an oversized role end, a short package span and two
+keys sharing a bucket and spelling across different namespaces.
+All 16 fresh samples in role_rows, origins, packages and index then
+failed in tests. The other 14 files keep their original draws. Each
+original suite digest was checked against the earlier joined source
+and tests before recording the current graph and witness digests in
+oracle/replays.json. The shared overflow test now spells the checked
+helper cl_theme_banded. Its inputs and expected results are unchanged.
+
+[observed] The full run matched 858 Rust vectors on both harvests.
+All 903 parity cases and four service tests passed on all three
+native arms and Node Wasm. The 48 inverted-return checks and two
+schema tests passed. The live witness run rejected 70 compiled
+samples and the three audit faults. Two compiler rejections are
+excluded. One million generated comparisons included 1,784 expected
+Rust slice panics, each with its corresponding K refusal. One
+million invalid byte trials ran. All 224 overflow results agreed,
+including 80 panics.
+
+[observed] The first integration attempt reached neither raw helper
+through Rust after moving both calls behind their K services. Tests
+now check the raw ABI against all 42 location cases and 30 band cases.
+Both the skipped call and replaced answer controls detected all 48
+public bindings, with 25 failed tests and 23 changed answers in each
+sweep. The unmodified lower suite reached 28 bindings with 205 tests
+passing and three ignored. The dependent reached three with 25 passing.
+The adapted harvest reached all 48. These controls establish the
+executed subset only. See NOTES.md for the missing owners by file.
+
+[observed] The [paired baseline](oracle/bench-services.csv) uses 13
+alternating batches of 50,000 package message rewrites. Median times
+were 3,658,750 ns for optimized shipping Rust, 3,860,875 ns for K
+and 3,663,542 ns for the Rust repeat. The median paired K/Rust ratio
+was 1.071, with inclusive quartiles 1.045 and 1.108 and range 1.014
+to 1.226. Rust won all 13 pairs. The repeat ratio ranged from 0.855
+to 1.195 with median 0.999. Peak process RSS was 2,605,056 bytes for
+K and 2,654,208 for Rust. Both processes check both implementations.
+These single RSS samples cannot establish a memory advantage.
+
+[decision] Keep shipping Rust. This experiment measures diagnostic
+rewriting only. It does not measure the cost of lending spans and
+names per call or the complete binding. Profile the whole job once
+the source book, checker and builder share one lifetime. Measure
+the effect of retaining a source map and reusing byte buffers there
+before making a performance or adoption decision.
