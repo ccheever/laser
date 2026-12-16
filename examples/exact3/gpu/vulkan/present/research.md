@@ -266,3 +266,24 @@ The 40,440 schedules exercise 323,640 transitions, including the four
 prefix operations on the shorter schedules. Duplicate loans are stored
 once for portable replay. The runtime driver still checks each occurrence.
 This does not exercise descriptor lifetimes or count a gated-out case.
+
+## Paired fence closure
+
+On two windows, each with a submitted image in the portable driver,
+the oracle injects timeout, host-memory failure or device-memory failure
+at acquisition and presentation waits. Each of three image positions
+runs through a failed finish, retry and independent closure of the other
+chain. K matches request targets, order, first error and terminal status.
+The driver retains both chains until explicit detach and none afterward.
+These scripted completions cannot establish real GPU fence signals.
+
+The five programs in repro/ isolate the first pending host effect or
+the ownership rule that a physical executor must satisfy. The runner
+checks each program on the three Laser arms. These tests have their own
+counts in evidence.json. No compiler defect was needed to explain the
+remaining host and cross-group requirements.
+
+The first automatic repro run stopped on an invalid native module name
+for queue-boundary.lsrk. The runner now emits queue_boundary.lsrk and
+uses the same identifier convention for all five files. No test was
+removed or counted from the rejected entry.

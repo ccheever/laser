@@ -74,6 +74,9 @@ prefixes. An error from recording preserves the credit.
 
 `./check.sh` compares fixed vectors, requires native, sanitized and Pilot
 agreement, runs the Wasm tests and validates the mutation records.
+It also stages each file in [repro](repro) after its K provider, with
+the same shared imports as the vector tests. These five tests isolate
+host dependencies and are reported separately in policy.repro.
 `./check.sh manifest` links the explicitly listed sources in scratch.
 `./check.sh bench` prints paired times for 500,000 three-slot acquisition
 scans and retries. It includes ABI cost. See [research](research.md).
@@ -85,8 +88,8 @@ bytes, closure deadlines and generation-wide teardown. The remaining
 methods have differential or partial coverage only. Native WSI and the
 Linux-only Vulkan path in gpu-census require a supported machine.
 
-The differential Rust fragments have 1,346 lines. The benchmark adds
+The differential Rust fragments have 1,390 lines. The benchmark adds
 52 Rust lines. The adapter has 457 Rust lines and 37 Python lines.
-The other 505 Python lines cover staging, observation, benchmarks,
+The other 534 Python lines cover staging, observation, benchmarks,
 manifests and integration. Generated bindings, vectors and pinned
 sources are excluded from these counts.

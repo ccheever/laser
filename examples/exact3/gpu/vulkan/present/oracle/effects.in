@@ -137,3 +137,47 @@ fn release_order() {
         effect_trace(q,&d.cx.effects.take(),None);
     }
 }
+
+// Real queued entries in the portable ledger, including the second
+// window that must remain owned while the first window's fence stalls.
+#[test]
+fn paired_fence_closure() {
+    use ash::vk::Handle as _;
+    for point in [ffi::Point::WaitAcquire,ffi::Point::WaitPresent] {
+        for result in [R::TIMEOUT,R::ERROR_OUT_OF_HOST_MEMORY,R::ERROR_OUT_OF_DEVICE_MEMORY] {
+            for index in 0..3 {
+                let mut d=VulkanDevice::new();
+                for id in 0..2 {
+                    on(&mut d,id);
+                    d.cx.ledger.borrow_mut().next_image=Some((index+id)%3);
+                    d.show(id).unwrap();
+                }
+                let cx=d.cx.clone();
+                let identities=cx.ledger.borrow().chains.clone();
+                cx.ledger.borrow_mut().armed=Some((point,result));
+                for id in [0,0,1] {
+                    let c=d.surfaces.get_mut(&id).unwrap().chain.as_mut().unwrap();
+                    let mut q=loan(2,c.chain.handle().as_raw(),6);
+                    q[9]=1;
+                    for slot in &c.slots {
+                        q.push(if slot.acquired {slot.fence.raw.as_raw()}else{0});
+                    }
+                    for image in &c.images {
+                        q.push(if image.fence_pending {image.fence.as_ref().unwrap().raw.as_raw()}else{0});
+                    }
+                    let armed=cx.ledger.borrow().armed.is_some();
+                    cx.effects.take();
+                    let actual=c.finish(&cx,Instant::now()+BOUND);
+                    let events=cx.effects.take();
+                    assert_eq!(actual.err(),armed.then_some(result));
+                    effect_trace(q,&events,actual.err().map(|r|(events.len()-1,r)));
+                    assert_eq!(cx.ledger.borrow().chains,identities);
+                }
+                d.detach_surface(SurfaceId(0)).unwrap();
+                assert_eq!(cx.ledger.borrow().chains.len(),1);
+                d.detach_surface(SurfaceId(1)).unwrap();
+                assert!(cx.ledger.borrow().chains.is_empty());
+            }
+        }
+    }
+}

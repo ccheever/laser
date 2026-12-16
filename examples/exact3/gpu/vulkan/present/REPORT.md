@@ -22,12 +22,14 @@ and the replay commands in README.md. The host was Darwin arm64 with
 rustc 1.100.1. Exact3 was fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
 The lane compiler reported 3214567e49a7c269f30b969994aa3e2fde1541a2.
 
-- `./check.sh` passed 1,036 vectors in 128 K tests on each of optimized
+- `./check.sh` passed 1,078 vectors in 131 K tests on each of optimized
   native, ASan/UBSan, Pilot and Wasm32. The joined group build including
   providers had 822 of 1,343 sites approved by Lean and 521 residual.
-- The extended fixture passed 39 cases with 1,436 comparisons. The 40,440
+- The extended fixture passed 40 cases with 1,625 comparisons. The 40,440
   lifetime schedules checked 323,640 surface table transitions. The full
-  resource lifetime assertions still need a device.
+  resource lifetime assertions still need a device. The portable driver
+  also exercised 64 resizes and paired fence closure after timeouts
+  and memory errors. Five host boundary tests passed on three arms.
 - 12 mutation campaigns rejected 478 of 480 changes. The ledger
   in oracle/mutation-survivors.tsv explains both equivalent changes.
   One permits a read-only timing scan. The other leaves rejection of
@@ -51,6 +53,14 @@ The lane compiler reported 3214567e49a7c269f30b969994aa3e2fde1541a2.
   allocation in the loop. The Rust fixture added a 96-byte inline chain.
   See oracle/bench.txt for raw results. This excludes GPU and frame costs.
 
+## What changed on Update 7
+
+The initial rerun matched the stored evidence. K now sequences loader
+callbacks, checks readiness before acquisition, orders typed picture
+rows and preserves readback IDs. It formats extent, transform, native
+result and refusal diagnostics. The executable repros cover each of
+the five unfinished files. None changed rung or status.
+
 ## Blockers and next steps
 
 1. The unmodified root `./check.sh build` exited 1 before reaching
@@ -67,7 +77,8 @@ The lane compiler reported 3214567e49a7c269f30b969994aa3e2fde1541a2.
    connect those decisions to retained resources and callbacks.
 3. The shipping library excludes macOS. The Android target check exited
    101. The installed targets are macOS arm64 and Wasm32. The Android
-   tests need a native window, loader and synchronization validation.
+   double needs a Vulkan loader, headless surface and synchronization
+   validation. Phone qualification also needs a native window.
    The fence, recreation and lifetime suites need real images, waits,
    destruction and resource bindings on a supported Vulkan host.
 

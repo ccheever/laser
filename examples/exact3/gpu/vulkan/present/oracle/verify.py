@@ -143,8 +143,20 @@ def native(focus=None):
     diagnostics.unlink(missing_ok=True)
     total=extra/"loader-total"
     total.unlink(missing_ok=True)
-    filters = {"registry.lsrk":["ordered_views","lifetime_surface_projection"],"surface.lsrk":["admission_and_reads","remaining","replacement_and_closure","renewal_and_recovery","consecutive_replacements","lifetime_surface_projection"],"reason.lsrk":["diagnostics"],"batch.lsrk":["ordered_pictures"],"platform.lsrk":["platform_probes","loader_callbacks","generated_loader_lists","android_platform_enables","a_missing_window"]}
-    log = g.run([*args, *filters[focus]] if focus else args, "policy-native", env={"GV_LIFETIME_STEPS":str(step_path),"GV_REASON_TOTAL":str(diagnostics),"GV_LOADER_COUNT":"512" if focus else "1000000","GV_LOADER_TOTAL":str(total),"GV_ORDERS":str(orders_path),"GV_CAPTURE":str(capture), "GV_CALLED":str(calls)})
+    filters = {
+        "effects.lsrk":["constructor_effects","closure_effects","paired_fence_closure","release_order"],
+        "registry.lsrk":["ordered_views","lifetime_surface_projection"],
+        "surface.lsrk":["admission_and_reads","remaining","replacement_and_closure",
+                        "renewal_and_recovery","consecutive_replacements","lifetime_surface_projection"],
+        "reason.lsrk":["diagnostics"],
+        "batch.lsrk":["ordered_pictures"],
+        "platform.lsrk":["platform_probes","loader_callbacks","generated_loader_lists",
+                         "android_platform_enables","a_missing_window"],
+    }
+    log = g.run([*args, *filters[focus]] if focus else args, "policy-native", env={
+        "GV_LIFETIME_STEPS":str(step_path),"GV_REASON_TOTAL":str(diagnostics),
+        "GV_LOADER_COUNT":"512" if focus else "1000000","GV_LOADER_TOTAL":str(total),
+        "GV_ORDERS":str(orders_path),"GV_CAPTURE":str(capture),"GV_CALLED":str(calls)})
     cases = re.findall(r"^test (.*?) \.\.\. ok$", log, re.M)
     assert len(calls.read_text().splitlines()) == len(capture.read_text().splitlines())
     pairs = list(zip(calls.read_text().splitlines(), capture.read_text().splitlines()))
@@ -164,7 +176,10 @@ def native(focus=None):
     generated = int(total.read_text()) if total.exists() else 0
     reasons=int(diagnostics.read_text()) if diagnostics.exists() else 0
     if not focus: assert min(generated, reasons) >= 1000000
-    return dict(cases=cases, generated_lists=generated, generated_diagnostics=reasons, table_steps=int(step_path.read_text()) if step_path.exists() or not focus else 0, projected_orders=int(orders_path.read_text()) if orders_path.exists() or not focus else 0, comparisons=len(pairs), bypasses_refused=seen)
+    return dict(cases=cases, generated_lists=generated, generated_diagnostics=reasons,
+                table_steps=int(step_path.read_text()) if step_path.exists() or not focus else 0,
+                projected_orders=int(orders_path.read_text()) if orders_path.exists() or not focus else 0,
+                comparisons=len(pairs), bypasses_refused=seen)
 
 
 def replay(filename, prior):
@@ -227,6 +242,19 @@ def replay(filename, prior):
     return result
 
 
+def repros():
+    checks={}
+    for name,source in (("loader","platform"),("queue","effects"),("recreation","surface"),
+                        ("lifetime","registry"),("fences","effects")):
+        unit=extra/(name+"_boundary.lsrk")
+        src=source+".lsrk"
+        unit.write_bytes(providers(src)+Path(src).read_bytes()+b"\n"+Path("repro",name+".lsrk").read_bytes())
+        result=json.loads(g.run([g.laser,"test",unit,"--json"],"boundary-"+name))
+        assert result["passed"]>0
+        checks[name]=result["passed"]
+    return checks
+
+
 def main():
     version = g.run([g.laser, "--version"], "compiler")
     pin = re.search(r"git=([0-9a-f]+)",version)[1]
@@ -258,6 +286,7 @@ def main():
     snapshot,radix=radix_source()
     print("radix matches base",snapshot,flush=True)
     policy = dict(radix=dict(snapshot=snapshot,sha256=faults.digest(radix)),lean=build(), native=native())
+    policy["repro"]=repros()
     import integrate
     policy["portable"]=integrate.check(g,extra)
     policy["crate"]=integrate.suite(g,extra,policy["portable"]["entries"])

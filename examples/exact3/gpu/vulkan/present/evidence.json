@@ -212,6 +212,26 @@
       "exit": 101
     },
     {
+      "command": "$LASER test $S/policy/loader_boundary.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $S/policy/queue_boundary.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $S/policy/recreation_boundary.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $S/policy/lifetime_boundary.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $S/policy/fences_boundary.lsrk --json",
+      "exit": 0
+    },
+    {
       "command": "rustc --edition=2024 --crate-type=rlib --crate-name bridge -O $S/policy/live.rs -L native=$S/policy -lstatic=policy -o $S/policy/liblive.rlib",
       "exit": 0
     },
@@ -519,6 +539,7 @@
         "present::ordered_pictures_preflight",
         "present::ordered_views",
         "present::orders::lifetime_surface_projection",
+        "present::paired_fence_closure",
         "present::picture_credits",
         "present::platform_probes",
         "present::receipts",
@@ -537,7 +558,7 @@
       "generated_diagnostics": 1000000,
       "table_steps": 323640,
       "projected_orders": 40440,
-      "comparisons": 1436,
+      "comparisons": 1625,
       "bypasses_refused": {
         "gv_present_account": "present::accounting_snapshots",
         "gv_acquire": "present::acquisition_order",
@@ -556,6 +577,13 @@
         "gv_present_receipt": "present::receipts",
         "gv_present_timing": "present::timed_pictures"
       }
+    },
+    "repro": {
+      "loader": 1,
+      "queue": 1,
+      "recreation": 1,
+      "lifetime": 1,
+      "fences": 1
     },
     "portable": {
       "stock": [
@@ -870,22 +898,22 @@
       }
     },
     "effects.lsrk": {
-      "vectors": 174,
-      "tests": 19,
+      "vectors": 216,
+      "tests": 22,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "wasm": 19,
-      "vectors_sha256": "e8505844f15bec79f3290eb6befd0fb2a3c1aa7fa11e9d4f553ae648cf168600",
+      "wasm": 22,
+      "vectors_sha256": "44e8a3575e01b8c3766f542310cffd37f7eeb26a70d5ca7022e77bdc557ffd4f",
       "mutations": {
         "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "files": {
           "effects.lsrk": "32b65e75282408f24fca66269bbebc5c989326d951f0f63b6bb267ae45b27425",
           "prefix": "79255f1f2f24b697011033ea5d6b898b96ceb5c4304e719e39aa812c5fb2c0ec",
           "shared.lsrk": "b3c2d672389077c9d9d20b073587090662dea85ddf25359fd7478bad5322c86b",
-          "tests": "6e563127452411dcdaff415d1a17963f4fd842fe2e3d689abb9eb67c625ce539",
+          "tests": "aee93de8e472333b39174b563273639a7eb0f939eca0633ab4d236f296f73462",
           "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
         },
         "command": [
@@ -908,7 +936,7 @@
           "--out",
           "../mutants.tsv"
         ],
-        "inputs_sha256": "ee915aa0568bbc16c2eac24fbcdc97010ff76721ea8a3c6b846edc87f3bb5bf9",
+        "inputs_sha256": "dd2e234e2b4d2f88bde4ca02866ebb31821fa84c7b779f2fdc9207f1977ccda9",
         "seeded": 40,
         "refused": 40,
         "fast_refused": 40,
@@ -1264,9 +1292,9 @@
     }
   },
   "totals": {
-    "vectors": 1036,
-    "tests": 128,
-    "wasm": 128,
+    "vectors": 1078,
+    "tests": 131,
+    "wasm": 131,
     "seeded": 480,
     "refused": 478
   }
