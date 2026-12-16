@@ -31,7 +31,7 @@ fn put(t:u32,v:u32,f:&[u64])->Vec<u64> {
     let mut cells=vec![0;f.len()];
     let id=members_ffi::cs_member_put(t,v,f,&mut cursor,&mut row,&mut cells).unwrap();
     assert_eq!(id,0,"type {t} variant {v}");
-    assert_eq!(row,[t,v,0,u32::try_from(f.len()).unwrap()]);
+    assert_eq!(row,[t,v,0,u32::try_from(f.len()).unwrap()],"invalid K row");
     assert_eq!(cursor,[1,row[3]]);
     cells
 }
@@ -71,7 +71,7 @@ fn put(t:u32,v:u32,f:&[u64])->Vec<u64> {
                             result.append(f"let {key}={key}.map(through);")
                     if ty in ("Vec<ParamAttr>","Vec<Mark>","Vec<PartDecl>","Vec<MembersLine>","Vec<ComponentParam>"):
                         result.append(f"let {key}: {ty}={key}.into_iter().map(through).collect();")
-                    back=f"{{ assert_eq!({cell},{field}); {key} }}"
+                    back=f"{{ assert_eq!({cell},{field},\"invalid K handle\"); {key} }}"
                 pack.append(field)
                 read.append(back if style=="tuple" else f"{key}: {back}")
             binding="cells" if fields else "_"

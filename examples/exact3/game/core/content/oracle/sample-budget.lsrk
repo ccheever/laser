@@ -1,0 +1,17 @@
+// A full table can still be checked. Capacity for a later enqueue
+// is a separate guard. Exercise both full active and pending prefixes.
+pub fn test_gc_content_private_budget_window() -> bool:
+	var rows: FixedArray[u64, 6]=fixed_new()
+	var plan: FixedArray[u64, 6]=fixed_new()
+	var table: FixedArray[u64, 5]=fixed_new()
+	var seen: FixedArray[u8, 1]=fixed_new()
+	rows[0]=42
+	rows[4]=268435456
+	plan[2]=1
+	table[2]=42
+	if gc_content_budget(rows: rows.as_slice(), table: table.as_slice(), plan: plan.as_slice(), active: 1, pending: 0, candidate: 42, edit seen: seen.as_mut_slice())!=0: return false
+	if seen[0]!=1: return false
+	if gc_content_budget(rows: rows.as_slice(), table: table.as_slice(), plan: plan.as_slice(), active: 0, pending: 1, candidate: 42, edit seen: seen.as_mut_slice())!=0: return false
+	if gc_content_budget(rows: rows.as_slice(), table: table.as_slice(), plan: plan.as_slice(), active: 1, pending: 1, candidate: 42, edit seen: seen.as_mut_slice())!=8: return false
+	if gc_content_budget(rows: rows.as_slice(), table: table.as_slice().take(4), plan: plan.as_slice(), active: 1, pending: 0, candidate: 42, edit seen: seen.as_mut_slice())!=8: return false
+	return gc_content_budget(rows: rows.as_slice(), table: table.as_slice(), plan: plan.as_slice().take(5), active: 1, pending: 0, candidate: 42, edit seen: seen.as_mut_slice())==8

@@ -7,6 +7,10 @@ extern "C" fn port(_: *mut c_void, _: u32, _: *mut f64) -> bool {
     false
 }
 unsafe extern "C" fn visit(_: *const c_void, _: *mut c_void, _: Option<ExactReorderRowEmit>) {}
+extern "C" fn emitted(ctx: *mut c_void, node: u64, wire: u32, _: *const u8, n: usize) {
+    let v = unsafe { &mut *ctx.cast::<Vec<(u64, u32, usize)>>() };
+    v.push((node, wire, n));
+}
 fn main() {
     use std::ptr::{null, null_mut};
     let mut result = Vec::<String>::new();
@@ -82,6 +86,12 @@ fn main() {
             take_commits,
             exact_gesture_take_commits(p, null_mut(), None)
         );
+        seed_drops(p);
+        let mut calls = Vec::<(u64, u32, usize)>::new();
+        observe!(take_commits, {
+            let n = exact_gesture_take_commits(p, (&raw mut calls).cast(), Some(emitted));
+            (n, calls)
+        });
         observe!(
             reorder_sync_snapshot,
             exact_gesture_reorder_sync_snapshot(

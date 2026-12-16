@@ -1,0 +1,28 @@
+from "dispatcher.lsrk" import AtDispatcher, at_dispatcher_new, at_dispatcher_executable, at_dispatcher_publish, at_dispatcher_find, at_dispatcher_options
+
+@export_abi
+pub fn test_at_dispatcher_options() -> bool:
+	facets fuel
+	let no: u32=4294967295
+	let last: u32=4294967294
+	var rows: Arena[AtDispatcher]=arena_new(0)
+	var a=at_dispatcher_new(target: last)
+	if a.target!=last or a.executable!=no or a.parent!=no: return false
+	if not at_dispatcher_publish(edit rows:, row: a): return false
+	if not at_dispatcher_executable(edit row: a, executable: last, parent: no): return false
+	if a.executable!=last or a.parent!=no: return false
+	if not at_dispatcher_executable(edit row: a, executable: 9, parent: last): return false
+	if at_dispatcher_executable(edit row: a, executable: no, parent: 0): return false
+	if a.executable!=9 or a.parent!=last: return false
+	a.target=0
+	if not at_dispatcher_publish(edit rows:, row: a): return false
+	if not at_dispatcher_executable(edit row: a, executable: no, parent: no): return false
+	if a.executable!=no or a.parent!=no: return false
+	if at_dispatcher_find(rows:, target: last)!=0 or at_dispatcher_find(rows:, target: 0)!=1: return false
+	if at_dispatcher_find(rows:, target: 1)!=no: return false
+	if at_dispatcher_options(rows:, slot: no, target: no, home: no)!=0: return false
+	if at_dispatcher_options(rows:, slot: no, target: last, home: no)!=4: return false
+	if at_dispatcher_options(rows:, slot: 2, target: no, home: last)!=8: return false
+	if at_dispatcher_options(rows:, slot: 0, target: last, home: no)!=5: return false
+	if at_dispatcher_options(rows:, slot: 1, target: no, home: no)!=3: return false
+	return at_dispatcher_options(rows:, slot: 1, target: 3, home: 0)==15

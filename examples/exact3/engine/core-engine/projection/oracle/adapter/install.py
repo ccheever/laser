@@ -94,12 +94,10 @@ def publication(src):
 def structure(src):
     from .structure import adapt
     path=src/'publication/structure.rs'
-    text=body(path.read_text(),'heaviest_increasing','''
-    let p=values.iter().map(|v|v.map_or(0,|x|u32::try_from(x+1).unwrap())).collect::<Vec<_>>();
-    let weights=(0..values.len()).map(weight).collect::<Vec<_>>();
-    let mut result=vec![0;values.len()];
-    assert_eq!(ce_bindings::ce_projection_stays(n.try_into().unwrap(),&p,&weights,&mut result).unwrap(),0);
-    result.into_iter().map(|x|x!=0).collect()''',0)
+    text=path.read_text().split('fn heaviest_increasing(')[0].rstrip()
+    # Its only production caller now passes its untrimmed lists to K.
+    while text.splitlines()[-1].lstrip().startswith(('///','#[','//')):
+        text=text.rsplit('\n',1)[0].rstrip()
     path.write_text(adapt(text))
 
 def install(src):

@@ -94,8 +94,9 @@ publication outside these functions still enter the upstream Rust owners.
   The combined artifact builds with Lean for both targets. Two private
   tests exercise ordering and activation with sibling outputs.
 * `./check.sh resume` reruns the suites. It reuses the seeded mutation
-  sample when both pins, assembled source, cases, mutation runner,
-  orders, shared types and TSV digests agree. The initial Update 6
+  sample when the Rust pin, assembled source, cases, mutation runner,
+  orders, shared types and TSV digests agree. A compiler-only update
+  retains the original sample pin. The initial Update 6
   sample was collected by file, rerunning edited files with their
   additional cases. The evidence records each file, vector and sample
   hash. Resume also accepts a recorded untouched history run only when
@@ -113,7 +114,7 @@ scaffolding and do not contribute ported lines.
 
 The adapter has 486 physical source lines in 10 files, including 258
 lines of Python for scratch instrumentation. The rest of oracle has
-3,310 source lines across 54 Rust, Python, JavaScript and K files.
+3,335 source lines across 55 Rust, Python, JavaScript and K files.
 These counts exclude fixture data, output, the shell launcher and
 generated bindings. The 17 production K files in this group contain
 1,220 lines excluding vendor. No harness, adapter or vendor lines

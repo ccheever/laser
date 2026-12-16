@@ -11,6 +11,7 @@ def runtime(e):
     e['observed']['compile']=observed['compile']
     e['observed']['SWEEP_CASES']=observed['SWEEP_CASES']
     e['observed']['bypasses']=len(observed['bypasses'])
+    e['observed']['flipped']=sorted(observed['flipped'])
 
 def collect():
     def load(path):return json.loads(Path(path).read_text())

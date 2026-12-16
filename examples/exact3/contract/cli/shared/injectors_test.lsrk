@@ -1,0 +1,40 @@
+from "injectors.lsrk" import CliLinkBucket, CliComponentLink, cli_link_key, cli_link_bind, cli_link_first, cli_injected_by
+
+pub fn test_cli_injectors() -> bool:
+	facets no_gc, fuel
+	var keys: Arena[CliLinkBucket]=arena_new(0)
+	var links: Arena[CliComponentLink]=arena_new(48)
+	var dst: FixedArray[u32,3]=fixed_new()
+	let none: u32=4294967295
+	let top: u32=4294967294
+	if cli_link_first(keys,0)!=none or cli_link_bind(edit keys:,edit links:,key: 0,component: 0): return false
+	if cli_injected_by(keys:,links:,key: 0,edit dst: dst.as_mut_slice())!=0: return false
+	for i in 0..<3:
+		if not cli_link_key(edit keys:): return false
+		if keys.at(i).first!=none or keys.at(i).last!=none or keys.at(i).count!=0: return false
+	if not cli_link_bind(edit keys:,edit links:,key: 0,component: top): return false
+	if not cli_link_bind(edit keys:,edit links:,key: 1,component: 22): return false
+	if not cli_link_bind(edit keys:,edit links:,key: 0,component: 7): return false
+	if not cli_link_bind(edit keys:,edit links:,key: 0,component: top): return false
+	if cli_link_bind(edit keys:,edit links:,key: 1,component: 0): return false
+	if keys.at(0).last!=3 or keys.at(0).count!=3 or keys.at(1).count!=1 or links.len!=4: return false
+	if cli_link_first(keys,1)!=1 or cli_link_first(keys,0)!=0 or cli_link_first(keys,2)!=none: return false
+	if cli_injected_by(keys:,links:,key: 0,edit dst: dst.as_mut_slice().take_mut(2))!=-1 or dst[0]!=0: return false
+	if cli_injected_by(keys:,links:,key: 0,edit dst: dst.as_mut_slice())!=3: return false
+	if dst[0]!=top or dst[1]!=7 or dst[2]!=top: return false
+	if cli_injected_by(keys:,links:,key: 2,edit dst: dst.as_mut_slice())!=0: return false
+	return cli_injected_by(keys:,links:,key: 1,edit dst: dst.as_mut_slice())==1 and dst[0]==22
+
+pub fn test_cli_wrong_link_table() -> bool:
+	facets no_gc, fuel
+	var keys: Arena[CliLinkBucket]=arena_new(0)
+	var links: Arena[CliComponentLink]=arena_new(0)
+	var dst: FixedArray[u32,2]=fixed_new()
+	if not keys.push(CliLinkBucket(first: 0,last: 0,count: 1)): return false
+	if cli_link_bind(edit keys:,edit links:,key: 0,component: 1): return false
+	if cli_injected_by(keys:,links:,key: 0,edit dst: dst.as_mut_slice())!=-2: return false
+	if not links.push(CliComponentLink(key: 1,component: 0,next: 0)): return false
+	if cli_link_bind(edit keys:,edit links:,key: 0,component: 1): return false
+	if cli_injected_by(keys:,links:,key: 0,edit dst: dst.as_mut_slice())!=-2: return false
+	links[0]=CliComponentLink(key: 0,component: 0,next: 0)
+	return cli_injected_by(keys:,links:,key: 0,edit dst: dst.as_mut_slice())==-2

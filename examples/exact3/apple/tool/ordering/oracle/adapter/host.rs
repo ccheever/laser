@@ -61,6 +61,7 @@ impl Host {
             assert_eq!(op as u64,self.job[11]);
             let mut d=[0;8];
             d[..4].copy_from_slice(&self.job[9..13]);
+            if self.job[4]==0{error.clear()}
             if let Err(e)=self.effect(data,&mut d){
                 d[4]=u64::MAX;
                 d[5]=e.raw_os_error().unwrap_or(0) as u64;
@@ -70,14 +71,12 @@ impl Host {
                     _=>0,
                 };
                 if self.job[4]==0{error=e.to_string()}
-            } else if op==13 && d[4]==0 {
-                error="failed to write whole buffer".into()
             }
             op=at_ordering_resume(&mut self.job,&d,false).unwrap();
         }
         let code=self.job[4] as u32;
         if code!=0{
-            let path=if self.candidate.as_os_str().is_empty(){&self.path}else{&self.candidate};
+            let path=[&self.path,&self.candidate][self.job[13] as usize];
             return Err(failure(code,path.to_string_lossy().as_bytes(),error.as_bytes(),0,0));
         }
         Ok(self.job[8])

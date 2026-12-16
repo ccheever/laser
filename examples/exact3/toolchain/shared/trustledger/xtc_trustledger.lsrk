@@ -1,0 +1,51 @@
+// Slots 1 and 2 hold the loaded checkpoint and its original signed bytes.
+// Slots 3 and 4 are the proposed pair. Publish both only on a synced write.
+pub record XtcTrustLedger:
+	floor: u32
+	raw: u32
+	pending: u32
+	failed: u32
+
+pub fn xtc_trustledger_new(commit, present: bool) -> XtcTrustLedger:
+	facets no_gc, fuel
+	var row=XtcTrustLedger(floor: 0,raw: 0,pending: 1,failed: 0)
+	if commit:
+		row.pending=4
+		if present:
+			row.floor=1
+			row.raw=2
+			row.pending=3
+	return row
+
+pub fn xtc_trustledger_arg(row: XtcTrustLedger) -> u32:
+	requires row.pending>=1 and row.pending<=11
+	facets no_gc, fuel
+	if row.pending==1: return 65536
+	if row.pending==6: return 384
+	return 0
+
+// Read, verify, compare, sign, parent, stage, persist, sync.
+// Replies are success, absent (read only), or failure. A failed load
+// hides the cause. A failed commit preserves the exact error.
+pub fn xtc_trustledger_finish(edit row: XtcTrustLedger, op, reply: u32) -> u32:
+	requires row.pending>=1 and row.pending<=11
+	facets no_gc, fuel
+	if op!=row.pending or op>8 or reply<1 or reply>3: return 255
+	if reply==2 and op!=1: return 255
+	if reply==3:
+		row.failed=op
+		row.pending=11
+		if op<=2: row.pending=10
+	else if reply==2:
+		row.pending=9
+	else if op==2:
+		row.floor=1
+		row.raw=2
+		row.pending=9
+	else if op==8:
+		row.floor=3
+		row.raw=4
+		row.pending=9
+	else:
+		row.pending=op+1
+	return row.pending

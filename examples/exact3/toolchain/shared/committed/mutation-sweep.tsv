@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+shared/committed/xtc_committed.lsrk	18	1	<=	<	refused	1	requires row.armed<=1
+shared/committed/xtc_committed.lsrk	23	1	==	!=	refused	1	if tag==0: return XtcCommitBody.Noop
+shared/committed/xtc_committed.lsrk	34	1	row.armed==0	false	refused	1	if row.armed==0: return 0
+shared/committed/xtc_committed.lsrk	34	1	row.armed==0	true	refused	1	if row.armed==0: return 0
+shared/committed/xtc_committed.lsrk	39	1	and	or	refused	1	requires row.body<=1 and row.armed<=1
+shared/committed/xtc_committed.lsrk	39	1	<=	<	refused	1	requires row.body<=1 and row.armed<=1

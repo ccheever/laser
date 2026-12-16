@@ -1,0 +1,46 @@
+from "color.lsrk" import KsColorTable, KsPackedColor, ks_color_table, ks_color_pack, ks_color_get, ks_color_set, ks_color_valid, ks_color_find
+
+@export_abi
+pub fn test_ks_colors_storage() -> bool:
+	var tags: FixedArray[u32,3]=fixed_new()
+	var payloads: FixedArray[u64,3]=fixed_new()
+	var table=ks_color_table()
+	let pair=ks_color_pack(tag: 1,a: 0xffffffff,b: 0xff000000,c: 0,d: 0)
+	let fixed=ks_color_pack(tag: 0,a: 0xffffffff,b: 1,c: 1,d: 1)
+	let frame=ks_color_pack(tag: 5,a: 65535,b: 32768,c: 32767,d: 255)
+	if pair.bits!=0xff000000ffffffff or fixed.bits!=0xffffffff or frame.bits!=0xff7fff8000ffff: return false
+	if ks_color_set(edit table:,edit tags: tags.as_mut_slice(),edit payloads: payloads.as_mut_slice(),at: 1,value: pair): return false
+	if not ks_color_set(edit table:,edit tags: tags.as_mut_slice(),edit payloads: payloads.as_mut_slice(),at: 0,value: pair): return false
+	if not ks_color_set(edit table:,edit tags: tags.as_mut_slice(),edit payloads: payloads.as_mut_slice(),at: 1,value: fixed): return false
+	if not ks_color_set(edit table:,edit tags: tags.as_mut_slice(),edit payloads: payloads.as_mut_slice(),at: 2,value: frame): return false
+	if ks_color_set(edit table:,edit tags: tags.as_mut_slice(),edit payloads: payloads.as_mut_slice(),at: 3,value: frame): return false
+	if ks_color_find(table:,tags: tags.as_slice(),payloads: payloads.as_slice(),value: frame)!=2: return false
+	if not ks_color_set(edit table:,edit tags: tags.as_mut_slice(),edit payloads: payloads.as_mut_slice(),at: 0,value: fixed): return false
+	if ks_color_find(table:,tags: tags.as_slice(),payloads: payloads.as_slice(),value: fixed)!=0: return false
+	if ks_color_find(table:,tags: tags.as_slice(),payloads: payloads.as_slice(),value: pair)!=3: return false
+	if ks_color_get(table:,tags: tags.as_slice(),payloads: payloads.as_slice(),at: 3).tag!=7: return false
+	let other=ks_color_pack(tag: 0,a: 1,b: 0,c: 0,d: 0)
+	if ks_color_find(table:,tags: tags.as_slice(),payloads: payloads.as_slice(),value: other)!=3: return false
+	let got=ks_color_get(table:,tags: tags.as_slice(),payloads: payloads.as_slice(),at: 2)
+	return table.count==3 and got.tag==5 and got.bits==frame.bits
+
+@export_abi
+pub fn test_ks_colors_lanes() -> bool:
+	for i in 0..<7:
+		var limit: u32=65535
+		if i==2: limit=255
+		if i<2: limit=0xffffffff
+		let v=ks_color_pack(tag: i,a: limit,b: 0,c: 0,d: 0)
+		if not ks_color_valid(v) or v.tag!=i or v.bits!=as_u64(limit): return false
+		if i>=2:
+			let over=ks_color_pack(tag: i,a: limit+1,b: 0,c: 0,d: 0)
+			if over.tag!=7 or ks_color_valid(over): return false
+		if i!=1:
+			var end=as_u64(limit)+1
+			if i==5: end=0x100000000000000
+			if ks_color_valid(KsPackedColor(tag: i,bits: end)): return false
+			if not ks_color_valid(KsPackedColor(tag: i,bits: end-1)): return false
+	if ks_color_pack(tag: 7,a: 0,b: 0,c: 0,d: 0).tag!=7: return false
+	if ks_color_pack(tag: 5,a: 0,b: 65536,c: 0,d: 0).tag!=7: return false
+	if ks_color_pack(tag: 5,a: 0,b: 0,c: 65536,d: 0).tag!=7: return false
+	return ks_color_pack(tag: 5,a: 0,b: 0,c: 0,d: 256).tag==7

@@ -1,0 +1,8 @@
+from "types.lsrk" import SesAsked
+from "module_ask.lsrk" import SesPost, ses_post_new
+pub fn test_bad_post_kind() -> bool:
+	let a=ses_post_new(kind: 2,operation: 1)
+	return a.pending==0
+pub fn test_bad_post_reference() -> bool:
+	let a=ses_post_new(kind: 0,operation: 0)
+	return a.pending==0

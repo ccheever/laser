@@ -43,14 +43,28 @@
                         if entry.digest.is_some() {return Ok(())}
                         if schema.content.contains(&slot) {return Err(LoadError::UnknownStorage{id:entry.id,storage:PACKED})}
                         let mut wire=Wire::default();
-                        entry.shape().evolved(&(resource.shape)(),entry.id,&mut wire)?;
-                        let r=&mut Reader::evolving(&p.resource_values[i],&wire);
-                        if r.bool()? {
-                            let value=(resource.decode)(r)?;
+                        let ty=(resource.shape)();
+                        entry.shape().evolved(&ty,entry.id,&mut wire)?;
+                        let raw=&p.resource_values[i];
+                        let sequence=byte_sequence(&ty);
+                        let stage=wire.is_empty() && (sequence || saved_width(&ty).is_some());
+                        let mut dst=Scratch::<u8,64>::new(if stage {raw.len()} else {0});
+                        let code=if stage {k::gc_saves_unpack(entry.id,sequence,raw,&mut dst).unwrap()} else {5};
+                        let r=&mut Reader::evolving(if code==5 {raw} else {&dst},&wire);
+                        let present=match code {
+                            0|1=>{r.take(1)?;code==1},
+                            2=>return Err(DecodeError::End{at:0}.into()),
+                            3=>return Err(DecodeError::Invalid{at:0,what:"a bool"}.into()),
+                            4=>return Err(DecodeError::Invalid{at:1,what:"the end of the value"}.into()),
+                            5=>r.bool()?,
+                            _=>unreachable!(),
+                        };
+                        let value=present.then(||(resource.decode)(r)).transpose()?;
+                        r.finish()?;
+                        if let Some(value)=value {
                             let revision=world.store.mark();
                             world.resources.set(slot,value,revision);
                         }
-                        r.finish()?;
                     }
                     6=>{
                         let outbox=world.outbox.get_mut();

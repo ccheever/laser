@@ -468,3 +468,51 @@ caught immediately. Reading the placed ordinal and probing non-mesh
 placement with an empty store reject two further edits. The other six
 are documented in shared/mutation-survivors.tsv and
 terrain/mutation-survivors.tsv. No trial timed out.
+
+## Provider refresh after the Geometry join
+
+At 549c1a092f the seven providers supply 324 K files. The refresh changed
+or added 47. The closure selects the physics-core PC_IEEE_ZERO declaration
+with pc_contact_bias and keeps its upstream value. The batch guard and
+level clearing come from the same provider. The new game/data GDReader
+carries a u64 absolute offset. The mesh and geometry decoders start with
+the provider's gd_reader, so neither exporter needs a duplicate layout.
+These changes invalidate earlier source digests wherever the selected
+reader, contact bias or batching code appears.
+
+## Temporary storage for contacts
+
+An Arena on update 6 accepts element reads and writes but has no
+as_mut_slice method for borrowing its initialized prefix. The minimal
+reproducer is recorded in the lane blockers. The release join
+specializes the existing K contact functions for arena arguments,
+replaces two prefix lengths explicitly and preserves the slice versions
+for direct comparison. The adapter neither allocates nor grows the
+three buffers in the owned entries. The side, travel and test controls
+still cross the boundary. A future persistent tick owner can reuse
+capacity within one call.
+
+The first two mutation runs on the retry loop were interrupted. Replacing
+the entire growth test with false also removed the call and a refusal
+looped indefinitely. Those runs contribute no rejections. The revised
+loop has at most 32 attempts. Eight records, successive doublings up to
+2^28 and a final clamp fit in 27 growths. The shape that exposed the
+problem is still in the replay. An arena growth can also replace the
+Wasm memory buffer. The module check reloads the result view after the
+call. This fixed a detached view that previously returned undefined.
+
+The first geometry adapter fault run stopped when a substituted front
+normal broke the selection of a folded fixture. The observer now takes
+the cluster of the first saved input triangle from the topology.
+Unchanged vectors and the full fault list passed after that correction.
+
+## Contact capacity guard checks
+
+Run `./check.sh contact-limits` to reproduce the additional 48 Wasm
+calls. They seal a unit triangle in K and probe a rounded contact, a mesh
+contact and a source contact with zero budget and on both sides of the
+maximum. Three independent variants of each kernel narrow or widen the
+precondition. Eight changes have distinct observable outcomes. The wider
+ordinary limit is also checked inside p3_scratch_create. On an invalid
+call the output must retain its sentinel. The two mesh paths must accept
+the precise maximum without materializing a maximum-size buffer.

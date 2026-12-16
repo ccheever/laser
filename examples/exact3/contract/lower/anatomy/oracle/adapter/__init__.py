@@ -9,6 +9,13 @@ def replace(path,start,body):
     last=old.index('\n}',first)+2
     path.write_text(old[:first]+body+old[last:])
 
+def use_leaves(path, count):
+    source=path.read_text()
+    source,n=re.subn(r'let mut leaves = Vec::new\(\);\s*crate::theme::leaves\(([^,]+), &mut Vec::new\(\), &mut leaves\);',
+                     r'let leaves = super::anatomy_leaves(\1);',source)
+    assert n==count
+    path.write_text(source)
+
 def install(lower):
     a=lower/'anatomy.rs'
     a.write_text(a.read_text().replace('use crate::{tags, LowerError, Lowerer};',
@@ -28,6 +35,8 @@ def install(lower):
     replace(lower/'anatomy/library.rs','fn knob(','''fn knob(id:StyleId)->bool {
         cl_ffi::cl_anatomy_library_knob(id as u32).unwrap()
     }''')
+    a.write_text(a.read_text()+'\n'+(here/'input.rs').read_text()+(here/'leaves.rs').read_text())
+    use_leaves(lower/'anatomy/library.rs',3)
     slot=lower/'anatomy/slot.rs'
     project=(here.parent/'vectors.rs').read_text().split('fn project(',1)[1].split('fn emit(',1)[0]
     replace(slot,'pub fn reach(', (here/'reach.rs').read_text()+'\nfn project('+project.replace('&Folding','&exact_forma::Folding'))

@@ -168,8 +168,17 @@ for entry, default in stubs.items():
     marker = 'fn '+entry+("<'a>" if entry=='root' else '')+'('
     pos = adapted.index('{',adapted.index(marker))+1
     adapted = adapted[:pos]+'if crate::skip("'+entry+'"){return '+default+';}'+adapted[pos:]
+call='let step = cli_k::cli_missing(path, reply, yes, &mut state, &mut dst).unwrap();'
+assert adapted.count(call)==1
+adapted=adapted.replace(call, 'if crate::skip("skip_key_call"){return None;}'+call+
+                        'let step=if step==4 && crate::skip("replace_key_answer"){0}else{step};')
+overlay_call='let found = cli_k::cli_overlay_lookup('
+overlay_answer='assert!(matches!(found, 0 | 1));'
+assert adapted.count(overlay_call)==1 and adapted.count(overlay_answer)==1
+adapted=adapted.replace(overlay_call,'if crate::skip("skip_overlay_call"){status=1;continue;}'+overlay_call)
+adapted=adapted.replace(overlay_answer,overlay_answer+'let found=if crate::skip("replace_overlay_answer"){1-found}else{found};')
 Path('resolver_fault.rs').write_text(adapted.replace('fn missing_file_key(', 'pub(crate) fn missing_file_key('))
-Path('resolve_entries.txt').write_text('\n'.join(stubs)+'\n')
+Path('resolve_entries.txt').write_text('\n'.join(stubs)+'\nskip_key_call\nreplace_key_answer\nskip_overlay_call\nreplace_overlay_answer\n')
 
 # Reuse the pinned schema test app, including a type-only module import.
 cases=(src.parents[2]/'modules/schema/src/local/tests.rs').read_text()
