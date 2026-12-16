@@ -192,7 +192,7 @@ fn main() {
                 );
             }
             Ok(f) => println!(
-                "0 {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {}",
+                "0 {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {}",
                 f.names.extents.len(),
                 f.names.names.len(),
                 f.names.sources.len(),
@@ -348,6 +348,46 @@ fn main() {
                                     add(attr.span.line);
                                     add(attr.span.col);
                                     add(attr.span.end_col);
+                                }
+                            }
+                        }
+                    }
+                    hash
+                },
+                {
+                    use contract_syntax::{CollectionOp, Stmt};
+                    let mut hash = 0u32;
+                    let mut add = |v| hash = hash.wrapping_mul(257).wrapping_add(v);
+                    for (key, write) in f.names.collection_writes() {
+                        for s in [key, &write.action, &write.target_span, &write.op_span] {
+                            for n in [s.line, s.col, s.end_col, s.source_id] {
+                                add(n);
+                            }
+                        }
+                        for byte in write.target.bytes() {
+                            add(byte as u32);
+                        }
+                        add(match write.op {
+                            CollectionOp::Add => 0,
+                            CollectionOp::Put => 1,
+                            CollectionOp::Set => 2,
+                            CollectionOp::Remove => 3,
+                        });
+                        if let Some((name, span)) = &write.result {
+                            add(span.col);
+                            for byte in name.bytes() {
+                                add(byte as u32);
+                            }
+                        }
+                    }
+                    for c in &f.components {
+                        for action in &c.actions {
+                            for stmt in &action.body {
+                                if let Stmt::Command { name, args, .. } = stmt {
+                                    for byte in name.bytes() {
+                                        add(byte as u32);
+                                    }
+                                    add(args.len() as u32);
                                 }
                             }
                         }

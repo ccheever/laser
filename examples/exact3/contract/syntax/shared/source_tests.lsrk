@@ -144,6 +144,7 @@ pub fn cs_probe_source(src: Slice[u8], mode: u32, edit summary: Slice[u32], edit
   if status!=0: return status
   summary[28]=cs_probe_lines(b:, edit right:, payload:, spans: spans.as_slice(), items: items.as_slice(), types: types.as_slice(), bytes: bytes.as_slice(), edit output:)
   if summary[28]>output.len-512: return 41
+  summary[15]=cs_probe_writes(b:, names:, edit right:, payload:, spans: spans.as_slice(), items: items.as_slice(), bytes: bytes.as_slice())
   summary[14]=cs_probe_elements(b:, edit right:, payload:, spans: spans.as_slice(), items: items.as_slice(), bytes: bytes.as_slice())
   summary[18]=cs_probe_tasks(b:, edit right:, payload:, spans: spans.as_slice(), items: items.as_slice(), bytes: bytes.as_slice())
   summary[23]=cs_probe_margins(names:, edit right:, payload:, spans: spans.as_slice(), items: items.as_slice(), bytes: bytes.as_slice())
@@ -681,3 +682,64 @@ fn test_cs_read_element_tags() -> bool:
   let src=b"component A:\n  view:\n    a\n    div\n    img\n"
   let status=cs_probe_small(src:, mode: 0, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
   return status==0 and s[14]==3170209577
+
+fn cs_probe_write_map(names: u32, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32], bytes: Slice[u8]) -> u32:
+  var hash: u32=0
+  let ns=right.at(names)
+  let tables=as_u32(payload[ns.start+5])
+  if tables!=4294967295:
+    let table=right.at(tables)
+    let list=as_u32(payload[table.start+1])
+    for i in spans[2*list]..<spans[2*list+1]:
+      let pair=right.at(items[i])
+      let write=right.at(as_u32(payload[pair.start+1]))
+      let key=right.at(as_u32(payload[pair.start]))
+      for j in 0..<4:
+        hash=hash*%257+%as_u32(payload[key.start+j])
+      for j in 0..<3:
+        let site=right.at(as_u32(payload[write.start+2*j]))
+        for k in 0..<4:
+          hash=hash*%257+%as_u32(payload[site.start+k])
+      let name=as_u32(payload[write.start+1])
+      for j in spans[2*name]..<spans[2*name+1]:
+        hash=hash*%257+%as_u32(bytes[j])
+      hash=hash*%257+%as_u32(payload[write.start+3])
+      let status=as_u32(payload[write.start+5])
+      if status!=4294967295:
+        let result=right.at(status)
+        let at=right.at(as_u32(payload[result.start+1]))
+        hash=hash*%257+%as_u32(payload[at.start+1])
+        let label=as_u32(payload[result.start])
+        for j in spans[2*label]..<spans[2*label+1]:
+          hash=hash*%257+%as_u32(bytes[j])
+  return hash
+
+fn cs_probe_writes(b: CsAstLease, names: u32, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32], bytes: Slice[u8]) -> u32:
+  var hash=cs_probe_write_map(names:, edit right:, payload:, spans:, items:, bytes:)
+  let comps=as_u32(cs_ast_field(lease: b, edit entries: right, cells: payload, node: b.root, field: 26))
+  for i in spans[2*comps]..<spans[2*comps+1]:
+    let c=right.at(items[i])
+    let actions=as_u32(payload[c.start+10])
+    for j in spans[2*actions]..<spans[2*actions+1]:
+      let action=right.at(items[j])
+      let body=as_u32(payload[action.start+3])
+      for k in spans[2*body]..<spans[2*body+1]:
+        let stmt=right.at(items[k])
+        if stmt.tag!=2: continue
+        let name=as_u32(payload[stmt.start])
+        for m in spans[2*name]..<spans[2*name+1]:
+          hash=hash*%257+%as_u32(bytes[m])
+        let args=as_u32(payload[stmt.start+1])
+        hash=hash*%257+%(spans[2*args+1]-spans[2*args])
+  return hash
+
+fn test_cs_read_collection_write() -> bool:
+  var scratch: FixedArray[u64,2048]=fixed_new()
+  var s: FixedArray[u32,36]=fixed_new()
+  var sink: FixedArray[u8,1024]=fixed_new()
+  let src=b"component A:\n  action go:\n    write notes.remove(1)\n"
+  let status=cs_probe_small(src:, mode: 0, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  if status!=0 or s[15]!=2295209015: return false
+  let bad=b"component A:\n  action go:\n    write notes.wrong(1)\n"
+  if cs_probe_small(src: bad, mode: 0, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())!=1: return false
+  return s[0]==3 and s[1]==17 and sink.as_slice().eq_at(0,b"syntax-collection-operation")

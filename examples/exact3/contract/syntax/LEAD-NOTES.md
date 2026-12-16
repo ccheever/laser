@@ -911,3 +911,20 @@ Use cs_source_read for mount, gated and keyed task headers and
 every, after, frame and change entries. The schedule kind is the
 scalar in field 1 of type 52. Row 183 holds the duration expression,
 action spelling and timer keyword span. Options are type 184 triples.
+
+## Action writes
+
+### decl
+
+cs_source_write drives cs_p_collection_write and request 2 through
+cs_p_call_args. Keep the token for the optional result and the target
+and operation tokens. The File producer uses the collection operation
+ordinal in type 70. This release covers action body entries directly.
+Nested collection children in statement controls still return 201.
+
+### parse_cases
+
+cs_source_read publishes action writes in NameSpans field 5. Read
+CollectionSyntax field 1 into cs_writes_read. A disabled statement
+can leave a command in the captured body while the map entry and
+extent disappear, as in the pinned action_body implementation.

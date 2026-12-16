@@ -313,6 +313,7 @@ shared/source_calls.lsrk, shared/source_duplicates.lsrk,
 shared/source_functions.lsrk, shared/source_slate.lsrk,
 shared/source_members.lsrk, shared/source_nodes.lsrk, shared/source_routes.lsrk,
 shared/source_resources.lsrk, shared/source_endpoints.lsrk, shared/source_tasks.lsrk,
+shared/source_writes.lsrk,
 shared/attribute.lsrk, shared/source_keyframes.lsrk, shared/source_styles.lsrk and
 shared/source_kernel.lsrk. No Rust
 adapter, fixture or host parsing callback enters the module.
@@ -341,6 +342,10 @@ adapter, fixture or host parsing callback enters the module.
   with typed parameters, shape or remote profile and word lines, and components
   with inline parameters, props, inject, provide,
   state, derive, resource, mutation, action, task and view members.
+  Direct action writes populate both a command statement and the
+  ordered write pairs in field 1 of CollectionSyntax, accessed through
+  NameSpans field 5. The type 186 pair links the statement span to a
+  type 70 payload. Nested writes still require the statement child.
   Component field 11 holds tasks. Type 52 stores a numeric schedule
   kind, optional gate and key, a type 183 timer and type 184 options.
   The duration is in milliseconds. Frame and change have a zero

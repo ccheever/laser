@@ -2,6 +2,22 @@ const assert = require("node:assert/strict")
 const fs = require("node:fs")
 const {execFileSync} = require("node:child_process")
 const cases = [
+  'component A:\n  action go:\n    /- write notes.remove(1)\n',
+  'component A:\n  action go:\n    /- hide(1)\n    show(2)\n',
+  'component A:\n  action go:\n    write notes.remove(1)\n',
+  'component A:\n  action go:\n    write result = notes.add(1)\n',
+  'component A:\n  action go:\n    write status = notes.put(value)\n    write notes.remove(key)\n',
+  'component A:\n  action go:\n    write notes.set(key, title="hi")\n',
+  'component A:\n  action go:\n    write notes.add(Note(title=draft))\n',
+  'component A:\n  action go:\n    /- write notes.put(1)\n    write notes.remove(2)\n',
+  'component A:\n  action go:\n    write notes.add(1)\n  action reset:\n    write other.remove(9)\n',
+  'component A:\n  action go:\n    write notes.wrong(1)\n',
+  'component A:\n  action go:\n    write notes.put\n',
+  'component A:\n  action go:\n    write done = notes remove(1)\n',
+  'component A:\n  action go:\n    write done = 1\n',
+  'component A:\n  action go:\n    write done = notes.add(1) then show()\n',
+  'component A:\n  action go:\n    write notes.remove(1)\n      else failed()\n',
+  'component A:\n  action go:\n    write notes.set(key, title: "hi")\n',
   'component A:\n  view:\n    a\n',
   'component A:\n  view:\n    a()\n',
   'component A:\n  view:\n    a href="dest"\n',
@@ -320,7 +336,7 @@ function run(input,mode=0) {
   if(status===45) return [...Array.from({length:11},(_,i)=>word(i?s[i-1]:0,s[i]-(i?s[i-1]:0))),s[11],s[12]].join(" ")
   if(status===44) return [...s.slice(0,7),word(0,s[7]),word(s[7],s[8])].join(" ")
   if(status===43) return [...s.slice(0,9),s[9]?word(0,s[9]):"-"].join(" ")
-  if(status===0) return [0,...[0,1,2,3,23,6,7,8,9,10,34,35,11,22,16,21,17,18,24,27,29,30,14,33,4,5,19,20].map(i=>s[i]),s[31]?word(0,s[31]):"-",s[32],s[25],s[28]?word(512,s[28]).replaceAll("\n","\\n"):"-"].join(" ")
+  if(status===0) return [0,...[0,1,2,3,23,6,7,8,9,10,34,35,11,22,16,21,17,18,24,27,29,30,14,15,33,4,5,19,20].map(i=>s[i]),s[31]?word(0,s[31]):"-",s[32],s[25],s[28]?word(512,s[28]).replaceAll("\n","\\n"):"-"].join(" ")
   if(status===1) return [1,...s.slice(0,4),word(0,s[4]),word(s[4],s[5]).replaceAll("\n","\\n")].join(" ")
   return [status,s[0],s[1]].join(" ")
 }
@@ -331,7 +347,7 @@ for(const [i,input] of cases.entries()) {
 }
 assert.equal(failures,0)
 assert.match(run(Buffer.from([0xff])),/^3 /)
-assert.equal(run('component Foo:\n  view:\n    div\n'), "0 1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 4163037119 1 0 0 0 0 - 0 0 -")
+assert.equal(run('component Foo:\n  view:\n    div\n'), "0 1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 4163037119 0 1 0 0 0 0 - 0 0 -")
 assert.match(run('component Foo:\n  view:\n    match state:\n      div\n'),/^4 0 21$/)
 assert.match(run('timeline t',1),/^2 /)
 assert.match(run('timeline t',2),/^2 /)

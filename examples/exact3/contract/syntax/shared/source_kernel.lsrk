@@ -84,6 +84,16 @@ fn cs_source_maps(margins: u32, tokens: Slice[u32], side: Slice[u32], edit x: Cs
   payload[6]=4294967295
   let logs=x.logs
   if logs>stack.len: return CS_NONE
+  var writes: u32=0
+  for i in 0..<logs:
+    if side[4*i]!=9: continue
+    stack[writes]=side[4*i+1]
+    writes+=1
+  if writes!=0:
+    let pairs=cs_ex_ids(edit x:, edit ranges:, edit kinds:, edit edges:, ids: stack.take(writes))
+    let tables=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 60, tag: 0, n: 3, a: empty, b: pairs, c: empty, d: 0, e: 0, g: 0)
+    if tables==CS_NONE: return CS_NONE
+    payload[5]=as_u64(tables)
   for group in 0..<4:
     var n: u32=0
     for i in 0..<logs:

@@ -2458,3 +2458,30 @@ div and button rewriting. A hand-written expected tuple initially put
 the view checksum before the component count. The independent Rust
 and K projections both put it after the count. Fixed that literal,
 retained the original count, and reran all 443 comparisons successfully.
+
+## Direct collection writes
+
+Replayed the surviving change to the first conjunction of the
+a-tag check against the new element projection. It was rejected
+on a() and a with href, including 1714038626 versus 1201580978.
+All three sampled changes in the style reader, dispatcher and
+task producer were rejected for each of those files.
+
+A direct write pauses the declaration owner at request 2 and runs
+the same argument builder as the other commands. Replay with one
+child returns the target, operation ordinal and result token.
+The reader materializes type 70 and type 186 before appending
+the type 51 command. The first combined projection of command
+arguments and write metadata hit a Lean cutpoint error at 637
+residual sites. Splitting the map traversal from the command
+traversal kept all boundary checks and passed certification.
+
+A disabled put followed by a live remove produced 422276666 in K
+and 2971810795 in Rust. The Rust action_body closure pushes both
+commands even though discarding restores the names and expression
+tables. Keep the command rows while restoring the previous side-log
+length. Added two more cases including a standalone disabled write.
+The 459 Rust comparisons now pass. The projection includes target,
+operation, optional result, containing action, source coordinates,
+command spelling and argument count. Nested writes inside control
+statements still request a child on the standalone statement path.

@@ -59,15 +59,26 @@ fn cs_source_action(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit 
     var logs: u32=0
     x.top=frame[1]
     let head=cs_p_action_begin(edit p:, tokens:, text:, edit maps: decl, edit logs:)
-    let item=cs_action_run(edit p:, tokens:, text:, head:, aliases: keys.as_slice().take(0), names: b"", edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stk: stack, edit side:, edit events:, edit msg:, edit maps: decl, edit logs:, control: true)
+    var item=head
+    if head.status==CS_ST_WRITE:
+      let write=cs_source_write(edit p:, tokens:, text:, action: span, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit a: decl, edit msg:)
+      if write==CS_NONE: return CS_NONE
+      item=cs_p_stmt_end(edit p:, tokens:, text:, request: head, child: CsResult(status: 0, value: write))
+    else:
+      item=cs_action_run(edit p:, tokens:, text:, head:, aliases: keys.as_slice().take(0), names: b"", edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stk: stack, edit side:, edit events:, edit msg:, edit maps: decl, edit logs:, control: true)
     if item.status==CS_EX_FULL: return cs_ex_full(edit x:)
     if item.status!=0 or x.status!=0: return CS_NONE
     let resumed=cs_p_block_resume(edit p:, tokens:, saved:, item:, edit frame: frame.as_mut_slice(), edit events:, edit items: stack)
     if resumed!=0: return cs_ex_full(edit x:)
     if phase==CS_P_DISCARD:
-      x=before
+      // action_body pushes into its captured body before discarding
+      // parser side tables. Retain the command but drop the write map.
+      if frame[1]>=stack.len: return cs_ex_full(edit x:)
+      stack[frame[1]]=item.value
+      frame[1]+=1
+      x.logs=before.logs
       continue
-    if not cs_source_expression_logs(edit side:, start: before.logs, end: x.logs): return CS_NONE
+    if head.status!=CS_ST_WRITE and not cs_source_expression_logs(edit side:, start: before.logs, end: x.logs): return CS_NONE
     for i in 0..<logs:
       var tag=decl[4*i]
       let owner=decl[4*i+1]
