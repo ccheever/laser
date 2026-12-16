@@ -1066,3 +1066,50 @@ suite failed on a skipped append to the queue and on a false
 empty result after a real pop. The four target controls also
 failed as intended in both groups. This completes layout.rs
 and layout/cold.rs, 2,064 lines together.
+
+### Selecting the child cursor
+
+[observed] The stored choice is already in the frozen frame header.
+It lives longer than a single offer, so an immediate function
+parameter would not represent the full lifetime. K decodes the
+measured byte to a private sum and matches it to the two API
+constructors in [factory.lsrk](shared/factory.lsrk). The five-word
+cursor includes the mode and parent. The trait adapter uses the
+returned words to construct the API value. There is no stored Rust
+function pointer. The sibling check exercises both choices, an
+out-of-range tag and a short span with an intact adjacent sentinel.
+The sample on 335a4d45 rejected all 11 possible changes. We kept the
+same K file and tests for the 3214567e combined run.
+
+### Queue and child section costs on 3214567e
+
+[observed] The [driver](oracle/bench_shared.rs) uses the generated
+production binding and the real adapter conversions. It runs four
+warmups and twenty rotating paired rounds with the same interval
+convention as the target study. The [raw measurements](oracle/pin3214567e-shared.csv)
+include both copies of the shipping arm. All four arms returned
+matching checksums. Queue inputs also round-trip through the API
+word projection with both optional values present and absent.
+
+| Workload | K median ns | K / shipping | K / matched | Control / shipping |
+| --- | ---: | --- | --- | --- |
+| Pending entries | 1,171,584 | 7.194 [6.944, 15.238] | 2.913 [2.844, 12.133] | 0.997 [0.986, 1.000] |
+| Child cursors | 396,688 | 1.147 [1.146, 1.149] | 1.065 [1.064, 1.067] | 1.000 [0.999, 1.001] |
+
+[observed] Each queue starts empty. Repeat 2,048 times, appending
+16 entries, removing eight, appending eight, then draining. This
+forces compaction in the flat layout. Matched Rust does the same
+work on 17-word rows. Shipping uses VecDeque on the Rust API type.
+The queue header plus allocated slots cost 864 bytes in shipping
+and 2,208 bytes in K or matched Rust, excluding allocator metadata.
+That projection is costly even before crossing the ABI. The wide
+interval on the K arm also cautions against precise estimates.
+
+[observed] Each cursor round makes 32,768 alternating raw and
+measured cursors on a parent with text and counts 16,384 positive
+raw tests. The shipping representation calls the stored Rust
+function. Matched Rust projects and decodes five cursor words.
+K uses the same API constructors and decode through the binding.
+The stored selector alone costs eight bytes as a pointer or one as
+a tag. This excludes frame padding and the common API cursor and
+raw walk allocation. Neither section meets the adoption goal.
