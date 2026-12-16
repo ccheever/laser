@@ -17,8 +17,8 @@ def install(src):
     path.write_text(s[s.index('/// A shader the renderer'):s.index('#[cfg(not(exact_baked_shaders))]\nimpl Shader')]+(here/'shader.rs').read_text())
     path=src/'snippet.rs'
     s=path.read_text()
-    s=s[:s.index('    /// Packs two generations')]+(here/'snippet.rs').read_text()+s[s.index('#[cfg(any(debug_assertions',s.index('fn namespaced')):s.index('/// Byte ranges')]
-    path.write_text(s.replace('exact_game_core::data::fnv1a(source.as_bytes())','k::rc_text_digest(source.as_bytes()).unwrap()')+'\nuse crate::rc_native as k;\n')
+    s=s[:s.index('pub struct ShaderSnippet')]+(here/'layout.rs').read_text()+(here/'snippet.rs').read_text()
+    path.write_text(s+'\nuse crate::rc_native as k;\n')
     path=src/'keyed.rs'
     s=path.read_text()
     s=s[:s.index('            let slot = self.slots.iter().find')]+'''            for slot in &self.slots {

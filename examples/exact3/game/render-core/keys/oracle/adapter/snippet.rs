@@ -25,13 +25,13 @@
     pub fn assemble_seeded<N:AsRef<str>>(&self,namespace:N)->String{self.namespaced(namespace.as_ref(),true)}
     #[cfg(not(exact_baked_shaders))]
     fn namespaced(&self,ns:&str,unscoped:bool)->String{
-        let t:Vec<_>=tokens(self.source).map(|(a,b)|((a as u64)<<32)|b as u64).collect();
-        let mut flags=vec![0;t.len()];
-        let mut call=|dst:&mut [u8]|k::rc_scope(self.source.as_bytes(),ns.as_bytes(),&t,unscoped,&mut flags,dst).unwrap();
+        let mut shadow=[0];
+        let mut call=|dst:&mut [u8]|k::rc_scope(self.source.as_bytes(),ns.as_bytes(),unscoped,&mut shadow,dst).unwrap();
         let n=call(&mut []);
+        assert_ne!(n,u64::MAX,"invalid or oversized shader source");
         if n==u64::MAX-1{panic!("effect `{}` has no `fn effect`",self.name)}
         if n>>63!=0{
-            let pair=t[n as u32 as usize];
+            let pair=shadow[0];
             crate::refusal::post_shadowed(self.name,&self.source[(pair>>32) as usize..pair as u32 as usize])
         }
         let mut dst=vec![0;n as usize];

@@ -28,6 +28,7 @@ fn main(){
     lexical();
     builders();
     std::panic::set_hook(Box::new(|_|{}));
+    layouts();
     let plain=Shader::assemble("main","");
     std::fs::write("prelude",&plain.text).unwrap();
     for text in ["","a","\n\nλ","@vertex fn test() {}","a\0b","fn effect(){}","\u{85}"]{
@@ -120,7 +121,12 @@ fn main(){
             let module=ShaderSnippet::new::<Params>("t",text,FIELDS);
             let result=catch_unwind(||if unscoped{module.assemble_seeded("ns")}else{module.assemble("ns")});
             let status=match &result{Ok(_)=>0,Err(_) if text.contains("fn effect")=>2,Err(_)=>1};
-            row("scope",&[unscoped as u32,status],&[text.as_bytes(),result.unwrap_or_default().as_bytes()]);
+            let shadow=if status==2 {
+                let err=result.as_ref().unwrap_err();
+                let msg=err.downcast_ref::<String>().expect("shadow diagnostic");
+                msg.split("declares `").nth(1).unwrap().split('`').next().unwrap()
+            }else{""};
+            row("scope",&[unscoped as u32,status],&[text.as_bytes(),result.as_deref().unwrap_or_default().as_bytes(),shadow.as_bytes()]);
         }
     }
 }
@@ -170,5 +176,34 @@ fn builders() {
             }
         }
         row("builder",&[],&[&first.encode(),&second.encode(),&third.encode(),&state.table().encode(),&errors]);
+    }
+}
+
+fn layouts() {
+    const WRONG: &[SnippetField]=&[FIELDS[1],FIELDS[0]];
+    const SHORT: &[SnippetField]=&[FIELDS[0]];
+    for fields in [FIELDS,WRONG,SHORT,&[]] {
+        for record in [false,true] {
+            for keyed in [false,true] {
+                let got=catch_unwind(|| match (record,keyed) {
+                    (true,true)=>ShaderSnippet::keyed::<Params>("p",u64::MAX,fields),
+                    (false,true)=>ShaderSnippet::keyed::<u32>("p",u64::MAX,fields),
+                    (true,false)=>ShaderSnippet::module::<Params>("p","λ",fields),
+                    (false,false)=>ShaderSnippet::module::<u32>("p","λ",fields),
+                });
+                let (code,digest,n)=match got {
+                    Ok(s)=>(0,s.digest(),s.fields().len() as u32),
+                    Err(e)=>{
+                        let message=e.downcast_ref::<String>().unwrap();
+                        let code=if message.contains("must be a Data struct"){1}
+                        else{assert!(message.contains("fields disagree"));2};
+                        (code,0,0)
+                    }
+                };
+                let names:Vec<_>=fields.iter().flat_map(|f|(f.name.len() as u32).to_le_bytes().into_iter().chain(f.name.bytes())).collect();
+                let tags:Vec<_>=fields.iter().map(|f|f.blend as u8).collect();
+                row("layout",&[record as u32,keyed as u32,code,digest as u32,(digest>>32) as u32,n],&[&names,&tags]);
+            }
+        }
     }
 }

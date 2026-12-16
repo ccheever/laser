@@ -6,5 +6,6 @@ replay=$1
 shift
 export TMPDIR="$CARGO_TARGET_DIR" PYTHONDONTWRITEBYTECODE=1
 for file in "$@"; do
-    kmutate "keys/$file.lsrk" --root . --run "python3 oracle/mutate.py keys '$replay'" --out "$replay/$file.tsv" --jobs 1
+    kmutate "keys/$file.lsrk" --root . --run "python3 keys/oracle/mutate.py '$replay'" --out "$replay/$file.tsv" --jobs 1 || failed=1
 done
+exit "${failed:-0}"

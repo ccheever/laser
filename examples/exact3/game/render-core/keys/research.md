@@ -98,3 +98,19 @@ across many inserts. K drops all three intermediate arenas at return.
 The decimal writer is local because the lead's provider selection includes
 gd_copy and gd_put but excludes the base digit writer. It emits only u32
 selection words. Rust still formats the remaining key refusals.
+
+## Snippet checkpoint
+
+rc_scope now allocates Arena[u64] token pairs and Arena[u8] marks,
+borrows both for rewriting and returns just one span on shadowing.
+Pilot, optimized, forced checks and Wasm agreed on the 44 scope outcomes
+including the exact identifier in the original panic. The constructor
+consumes ordered reflected names and blend tags. Sixteen constructor
+vectors compare both creation modes, digest, count and refusal class.
+The host reflects T::shape(), retains static references, materializes
+Rust result containers and raises panics from K decisions. Rust's release
+game profile checks integer overflow, including the 33rd mask bit.
+
+The first builder sweep accepted eight faults including an unconditional
+publication and missing UTF-8 validation. Added short output sentinels,
+malformed provenance and a sweep of bounded diagnostic arenas.

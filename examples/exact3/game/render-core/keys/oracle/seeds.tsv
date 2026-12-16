@@ -26,3 +26,7 @@ lookup	if order==0: return at	if order!=0: return at
 same_selection	old.eq_at(old_key,fresh.tail(new_key).take(40))	old.eq_at(old_key,fresh.tail(new_key).take(32))
 first_origin	row: old,prior:,origin:	row: old,prior: origin,origin:
 merge_order	if order<=0:	if order<0:
+shape	if shape==0: return 1	if shape==0: return 2
+field_order	shape==1 and base_compare	shape==2 and base_compare
+source_digest	info.digest=rc_text_digest(src)	info.digest=0
+shadow_span	shadow[0]=t[as_u32(result)]	shadow[0]=0

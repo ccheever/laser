@@ -45,9 +45,9 @@ fn main(){
     let mut cases=0;
     let mut hashes=0;
     let mut prefix=0;
-    let mut tokens_seen=Vec::new();
+
     let mut scratch=vec![0;8192];
-    let mut mask=vec![0;8192];
+
     let mut key=[0;32];
     let mut baseline=ShaderKeys::default();
     let spaces=[" ","\t","\n","\r\n","\u{b}","\u{c}","\u{85}","\u{200e}","\u{200f}","\u{2028}","\u{2029}","/* /* */ */","//x\n"];
@@ -76,16 +76,8 @@ fn main(){
         }
         assert_eq!(k::rc_next_token(src,at).unwrap(),0,"seed {seed} input {generated:?}");
         token_count+=1;
-        let mut cursor=0;
-        tokens_seen.clear();
-        loop{
-            let span=k::rc_next_token(source.as_bytes(),cursor).unwrap();
-            if span==0 {break}
-            tokens_seen.push(span);
-            cursor=span as u32;
-        }
         let expected=snippet.assemble(&ns);
-        let n=k::rc_scope(source.as_bytes(),ns.as_bytes(),&tokens_seen,false,&mut mask,&mut scratch).unwrap();
+        let n=k::rc_scope(source.as_bytes(),ns.as_bytes(),false,&mut [0],&mut scratch).unwrap();
         assert_eq!(n,expected.len() as u64,"seed {seed} scope {source:?} {ns}");
         assert_eq!(&scratch[..n as usize],expected.as_bytes(),"seed {seed} scope {source:?} {ns}");
         scopes+=1;

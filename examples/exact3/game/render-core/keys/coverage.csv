@@ -3,7 +3,7 @@ game/render-core/src/baked.rs,33,src,partial,3,keys/prelude.lsrk,Delivery join o
 game/render-core/src/keyed.rs,189,src,partial,3,keys/keyed.lsrk keys/shader.lsrk shared/registered.lsrk,K admits key transactions and computes registered words. Host holds prepared keys and renderer slots. Registration identity and selectors now use the K header
 game/render-core/src/keys.rs,216,src,partial,2,keys/keys.lsrk keys/table.lsrk keys/builder.lsrk,K checks and merges rows with provenance and ordered conflicts. Public BTreeMap and other refusal formatting remain Rust
 game/render-core/src/shader.rs,177,src,complete,3,keys/shader.lsrk keys/prelude.lsrk,K assembles plain and timed modules and maps diagnostics. Static prelude compared to linked Rust
-game/render-core/src/snippet.rs,309,src,partial,3,keys/snippet.lsrk keys/tokens.lsrk keys/scope.lsrk,K scans scopes and packs and blends parameters. Rust owns Data shape reflection and Vec storage
+game/render-core/src/snippet.rs,309,src,partial,2,keys/snippet.lsrk keys/layout.lsrk keys/tokens.lsrk keys/scope.lsrk,K owns tokens fields validation digest packing and blending. Rust reflects Data and lends static metadata
 game/render-core/tests/baked_warnings.rs,588,test,replayed,3,keys/shader.lsrk keys/prelude.lsrk,Three negative probes and the ignored eleven-crate delivery check with object scan and golden output
 game/render-core/tests/key_refusals.rs,225,test,replayed,3,keys/keyed.lsrk keys/keys.lsrk,Seven original cases with K transaction guards and key checks
 game/render-core/tests/keys.rs,216,test,replayed,3,keys/keys.lsrk keys/keyed.lsrk,All eight original tests ran on the overlay including malformed and stale bundles
