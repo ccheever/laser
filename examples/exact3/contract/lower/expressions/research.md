@@ -340,3 +340,60 @@ The first two repository checks reached the LLP step and reported
 `Gate exceeded its 60-second budget.` The standalone reference check
 passed. After the clean run, the unchanged `npm run check` command
 passed in 28.77 seconds with zero errors and zero unchecked references.
+
+## Consuming the checked and syntax interfaces
+
+At 03cc742837 the lead supplied eight services used here. The compiler
+builds 18 modules including the consumer, assembler, declarations, base
+table, five contract-types modules and the syntax document. The six
+type and syntax siblings are byte-compared with their upstream paths
+before staging. The group also uses the syntax tree's codec generator
+in the scratch Rust checkout. No generated syntax is needed for K-only
+replay. The flat group join, including the shared modules, passed release
+Lean with 2,599 of 4,147 sites certified. The parent inventory accounted
+for all 186 paths. Its source assembler collected 553 files, clearing
+the earlier color mismatch. It did not include visits.lsrk. See NOTES.md
+for the separate consumer and assembler inputs.
+
+K now selects the closed subtree path and builds its postorder edges
+from cs_expr_children. The caller interns only the strings of an
+accepted projection. An unsupported tag requests the general visitor.
+A broken document or failed emission never does. The file loan is the
+original list of function declarations, including parameters, types
+and bodies. K reads and checks the authored body and returns the name
+range for each declaration. The rewritten body for the inline call is
+the corresponding entry of the shared list and can be a different tree.
+
+The lowering overlay lends frame contents, preserving empty regions.
+It no longer calls Scope.lookup in expr.rs. K constructs the lexical
+directory and determines the nearest spelling, region depth, target
+and checked type. The Rust spelling table encodes equal strings with
+equal IDs. Type IDs come from ct_ty_intern, including real Unknown,
+nominal carriers, list bounds and action parameters. Field overflow
+uses the wide checked position so the author sees the actual index.
+The isolated function, arrow, option arm and let bindings take their
+slots from cl_locals_push and cl_locals_resolve. A Rust Scope is still
+needed by the unported checker. Each query rebuilds its temporary
+directory, so this boundary does more work than a retained generation.
+
+The recorder maps each structural event to the nearest open ternary
+slot. Non-ternary visits retain their scoped links without acquiring a
+memo entry. A first run reported failures in test_cl_expressions_memo,
+test_cl_expressions_memo_missing and test_cl_expressions_recorded on
+all three arms. The reverse loop started at n minus two and tried to
+close the root before the last child. Starting at n minus one restored
+the expected nested answers. The producer still runs the original
+inference walk. K owns the typed directory, reservations, finalization,
+transfer to occurrences and cleanup on both exits.
+
+The first release build failed the two cutpoint checks recorded in
+BLOCKERS.md. Moving header construction into separate helpers fixed
+both. An exploratory Wasm sweep then reported
+`40 seeded, 37 refused, 0 timed out, 3 SURVIVED`. The replacements
+forced every body to be a reference, ignored a rejected local frame
+or refused a minimum-sized directory. The new empty-loans case
+rejected all three in the native release library. It also rejects the
+other strict comparison change on the same line. The regular sweep
+uses generated C ABI declarations and a fresh process per edit. This
+allows cache reuse of the 17 unchanged dependency modules. Each
+test must return a successful ABI status and a true result.
