@@ -96,19 +96,19 @@ The mapped K functions decide how to service the calls.
 | deadlines | `Session::wake_deadline` | `ah_deadlines_wake_deadline` | Session clock, transport and tickets |
 | deadlines | `Session::set_test_clock_ms` | `ah_deadlines_set_test_clock_ms` | Session clock, transport and tickets |
 | deadlines | `Session::set_clock_paused_for_test` | `ah_deadlines_set_clock_paused_for_test` | Session clock, transport and tickets |
-| measure | `AndroidMeasure` | `AhMeasureRequest → AhMetrics` | Session cache, shaper and VM guard |
-| measure | `AndroidMeasure::measure` | `ah_measure_measure` | Session cache, shaper and VM guard |
-| measure | `AndroidMeasure::measure_styled` | `ah_measure_measure_styled` | Session cache, shaper and VM guard |
+| measure | `AndroidMeasure` | `ah_measure_start`, `ah_measure_continue` | Session cache, shaper and VM guard |
+| measure | `AndroidMeasure::measure` | `ah_measure_continue` platform request | Session cache, shaper and VM guard |
+| measure | `AndroidMeasure::measure_styled` | `ah_measure_measure_paragraph` style words | Session cache, shaper and VM guard |
 | measure | `AndroidMeasure::measure_paragraph` | `ah_measure_measure_paragraph` | Session cache, shaper and VM guard |
 | measure | `FixedMeasure` | `ah_measure_fixed` | Session cache, shaper and VM guard |
 | measure | `FixedMeasure::measure` | `ah_measure_fixed` | Session cache, shaper and VM guard |
 | tier2_text | `GLYPH_TAIL_MAGIC` | `AH_GLYPH_TAIL_MAGIC` | Immutable |
-| tier2_text | `install_with_bridge` | `ah_tier2_text_install_with_bridge` | Session cache, shaper and VM guard |
-| tier2_text | `install_jni` | `ah_tier2_text_install_jni` | Session cache, shaper and VM guard |
+| tier2_text | `install_with_bridge` | `ah_tier_attach`, `ah_tier_register` | Session cache, shaper and VM guard |
+| tier2_text | `install_jni` | `ah_tier_jni` | Session cache, shaper and VM guard |
 | tier2_text | `invalidate_env` | `ah_tier2_text_invalidate_env` | Session cache, shaper and VM guard |
-| tier2_text | `Session::boot_tier2_with_bridge` | `ah_tier2_text_boot_tier2_with_bridge` | Session cache, shaper and VM guard |
-| tier2_text | `Session::boot_tier2_with_bridge_and_kept` | `ah_tier2_text_boot_tier2_with_bridge_and_kept` | Session cache, shaper and VM guard |
-| tier2_text | `Session::invalidate_tier2_env` | `ah_tier2_text_invalidate_tier2_env` | Session cache, shaper and VM guard |
+| tier2_text | `Session::boot_tier2_with_bridge` | `ah_tier_boot` | Session cache, shaper and VM guard |
+| tier2_text | `Session::boot_tier2_with_bridge_and_kept` | `ah_tier_boot`, `ah_tier_attach` | Session cache, shaper and VM guard |
+| tier2_text | `Session::invalidate_tier2_env` | `ah_tier_request`, `ah_tier_reply`, `ah_tier2_text_invalidate_env` | Session cache, shaper and VM guard |
 | gestures | `SCROLL_ALLOW_SIMULTANEOUS` | `AH_SCROLL_ALLOW_SIMULTANEOUS` | Immutable |
 | gestures | `SCROLL_REQUIRE_FAILURE` | `AH_SCROLL_REQUIRE_FAILURE` | Immutable |
 | gestures | `SCROLL_BLOCK_INTERCEPT` | `AH_SCROLL_BLOCK_INTERCEPT` | Immutable |

@@ -1043,3 +1043,38 @@ The motion group publishes `ah_gesture_axis`, `ah_gesture_action`,
 `motion/outputs.lsrk`. Use the session's active handle. Preserve all
 64 bits of a node ID before converting to the requested array format.
 The haptics and commit operations still release once per drain.
+
+## Text integration at 5872d098cd
+
+### Text
+
+The feature check builds the Android text provider unchanged from
+`text/vendor/android`. Its portable, TaSession and TaJni programs stay
+separate. K requests the bridge and deletes the borrowed local even
+after a failed constructor. The check compares a 28-session VM trace
+against the original Android-only boot bodies.
+
+### Delta and flight
+
+Use `shared/faces_api.lsrk` for the two-word cursor. Keep one cursor
+per session. A whole frame requests face index zero. Commit the new
+count with the actual byte result from the glyph encoder. A failed
+write releases the pending loan without advancing the cursor. A reset
+is already wired in the text adapter.
+
+### Session and window
+
+Use `shared/paragraph_api.lsrk` to call the measurer. Each active call
+needs its own six words. Release cache access before operation two.
+A nested call can insert another key or publish the same key. Return
+the current byte count after the platform callback to size operation
+three. The original and K-backed sessions now exercise both cases.
+
+### JNI
+
+Use `shared/shaper_api.lsrk` for reset, revision publication, entries
+and face count. The text group owns `ah_tier_jni` and `ah_tier_boot`.
+The SDK and measurer-field lookups are still your operations. The
+new host fixture covers null handles, exception paths, fallback SDK,
+failed bridge setup and release of locals and globals. It uses a
+simulated table and leaves the device journeys outstanding.
