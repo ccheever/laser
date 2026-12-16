@@ -1,5 +1,40 @@
 # Spatial findings
 
+## Round 3 on compiler update 7
+
+The packed graph's first limit was a row, membership or edge word
+offset, depending on the input. Status 5 now transfers live envelopes
+and ordered adjacency into separate loans. K splits the public ID into
+page and slot and emits a bounded hit list per page, in order. The
+fallback trades the packed directory's lookup speed for a scan over
+allocated page prefixes. A very sparse high slot can still require a
+full page. A page covers at most 65,536 rows.
+
+The normal test forces a migration on a small resize and compares all
+of the graph trace with the original Rust. For an additional comparison,
+`bash oracle/page_stress.sh` sets the packed edge high-water mark to
+u32::MAX minus three in a scratch owner. The next overlapping insertion
+requests migration through the ordinary status-5 path. The test allocates
+no inaccessible tail and checks that only the selected owner migrated.
+Across 2,000 deterministic updates and removals, the packed and paged
+owners agreed on 262,000 ordered neighbor lists and 2,000 queries.
+This comparison is between two K representations. It is separate from
+the Rust oracle and does not claim a full-scale memory measurement.
+
+The live projected-row adapter supplies the pose, optional matrix, half
+extents, offset, layer presence and handle to K. Native validation now
+selects the extent or placement error before the host formats its typed
+diagnostic. The ECS still supplies marks and typed borrows. A release
+layout assertion fails in the original and the integrated builds at
+different fields. The ordinary debug spatial suite and steering suite
+remain the integration comparison.
+
+The placement microbenchmark produced checksum 1083172401384368 for
+100,000 offset boxes in each alternating run. K took 3.440, 2.380 and
+2.359 ms. Rust took 4.744, 1.408 and 1.412 ms. Combined peak RSS was
+1,966,080 bytes. The median K placement was slower. These shared-host
+timings do not measure paged scans or a running ECS.
+
 ## Compiler update 5 and closed audit
 
 The original numeric entity bound disappeared when the overlap graph

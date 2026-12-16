@@ -191,5 +191,9 @@ counts. K repeats the ExactEach fault and checks that it exceeds the
 bound. This replay covers selection.rs. General batch callbacks and
 arbitrary edit histories remain partial.
 
+After the full check, run `bash oracle/page_stress.sh` to compare the
+packed and paged owners on the same cross-page edit sequence. It forces
+the edge high-water mark close to u32::MAX in a separate scratch build.
+
 Coverage excludes 2,045 adapter lines including any patch context and
-5,639 other lines in `oracle/`, including drivers, tests and recorded sweeps.
+5,751 other lines in `oracle/`, including drivers, tests and recorded sweeps.
