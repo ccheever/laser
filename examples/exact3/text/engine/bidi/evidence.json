@@ -9,22 +9,32 @@
     "1": {
       "lean": {
         "native64": {
-          "approved": 303,
-          "residual": 299
+          "approved": 791,
+          "residual": 487
         },
         "wasm32": {
-          "approved": 303,
-          "residual": 299
+          "approved": 791,
+          "residual": 487
+        },
+        "owners": {
+          "direction": {
+            "approved": 820,
+            "residual": 491
+          },
+          "css": {
+            "approved": 840,
+            "residual": 491
+          }
         }
       },
-      "wasm": 47,
+      "wasm": 117,
       "commands": [
         "$LASER verify engine.lsrk --target=native64 --lean --json",
         "$LASER build engine.lsrk --target=native64 --lean --release --emit-abi native",
         "$LASER verify engine.lsrk --target=wasm32 --lean --json",
         "$LASER build engine.lsrk --target=wasm32 --lean --release -o engine.wasm",
         "$LASER build cases.lsrk --target=wasm32 --lean --release -o replay.wasm",
-        "node $ENGINE/oracle/wasm.mjs"
+        "node $ENGINE/bidi/oracle/wasm.mjs"
       ]
     },
     "2": {
@@ -32,47 +42,19 @@
         "rustc --version",
         "(cd $TMPDIR/recording && cargo test --locked --offline --target-dir $TMPDIR/probe_target -p exact-text --lib te_record_)",
         "$LASER test cases.lsrk --target=native64 --json",
-        "$LASER test removed.lsrk --target=native64 --json",
-        "$LASER test isolate.lsrk --target=native64 --json",
-        "$LASER test direction.lsrk --target=native64 --json",
-        "$LASER test canonical.lsrk --target=native64 --json",
-        "$LASER test implicit.lsrk --target=native64 --json",
-        "$LASER test controls.lsrk --target=native64 --json",
-        "$LASER test checkpoint.lsrk --target=native64 --json",
-        "$LASER test nsm.lsrk --target=native64 --json",
-        "$LASER test arabic.lsrk --target=native64 --json",
-        "$LASER test comma.lsrk --target=native64 --json",
-        "$LASER test currency.lsrk --target=native64 --json",
-        "$LASER test depth.lsrk --target=native64 --json",
-        "$LASER test preceding.lsrk --target=native64 --json",
-        "$LASER test neutral.lsrk --target=native64 --json",
-        "$LASER test budget.lsrk --target=native64 --json",
-        "$LASER test capacity.lsrk --target=native64 --json",
-        "$LASER test forced.lsrk --target=native64 --json",
-        "$LASER test end.lsrk --target=native64 --json",
-        "$LASER test wrap.lsrk --target=native64 --json",
-        "$LASER test emergency.lsrk --target=native64 --json",
-        "$LASER test sa.lsrk --target=native64 --json",
-        "$LASER test loose.lsrk --target=native64 --json",
-        "$LASER test digit.lsrk --target=native64 --json",
-        "$LASER test uax.lsrk --target=native64 --json",
-        "$LASER test visual_reset.lsrk --target=native64 --json",
-        "$LASER test visual_order.lsrk --target=native64 --json",
-        "$LASER test visual_seek.lsrk --target=native64 --json",
-        "$LASER test visual_hyphen.lsrk --target=native64 --json",
-        "$LASER test visual_capacity.lsrk --target=native64 --json",
-        "$LASER test override.lsrk --target=native64 --json",
-        "$LASER test embedding_limit.lsrk --target=native64 --json",
-        "$LASER test isolates.lsrk --target=native64 --json",
-        "$LASER test bracket_overflow.lsrk --target=native64 --json",
-        "$LASER test checkpoint_depth.lsrk --target=native64 --json",
-        "$LASER test base.lsrk --target=native64 --json",
-        "$LASER test visual_init.lsrk --target=native64 --json"
+        "$LASER test faults_classes.lsrk --target=native64 --json",
+        "$LASER test faults_seq.lsrk --target=native64 --json",
+        "$LASER test faults_css.lsrk --target=native64 --json",
+        "$LASER test faults_visual.lsrk --target=native64 --json",
+        "$LASER test faults_embedding.lsrk --target=native64 --json",
+        "$LASER test faults_paragraph.lsrk --target=native64 --json",
+        "$LASER test faults_projection.lsrk --target=native64 --json",
+        "$LASER test faults_tailor.lsrk --target=native64 --json"
       ],
-      "passed_per_arm": 47,
+      "passed_per_arm": 117,
       "mutations_refused": {
         "removed": 1,
-        "isolate": 15,
+        "isolate": 1,
         "direction": 3,
         "canonical": 1,
         "implicit": 3,
@@ -86,7 +68,7 @@
         "preceding": 10,
         "neutral": 9,
         "budget": 1,
-        "capacity": 1,
+        "capacity": 11,
         "forced": 20,
         "end": 20,
         "wrap": 15,
@@ -95,77 +77,57 @@
         "loose": 7,
         "digit": 14,
         "uax": 15,
-        "visual_reset": 2,
+        "nowrap": 1,
+        "visual_reset": 3,
         "visual_order": 3,
-        "visual_seek": 2,
+        "visual_seek": 3,
         "visual_hyphen": 3,
         "visual_capacity": 1,
+        "visual_init": 3,
         "override": 1,
         "embedding_limit": 6,
         "isolates": 6,
         "bracket_overflow": 2,
         "checkpoint_depth": 8,
         "base": 9,
-        "visual_init": 3
+        "first_strong": 17,
+        "pair": 11,
+        "resume": 5,
+        "compact": 36,
+        "pure": 8,
+        "page_charges": 24,
+        "projection": 13,
+        "hanging": 8,
+        "split": 2,
+        "forced_map": 13,
+        "history": 10,
+        "words": 8,
+        "request": 1,
+        "generation": 1,
+        "cj": 3
       },
       "vectors": {
         "classes": 675,
         "seq": 213,
         "css": 2448,
-        "visual": 144,
-        "embedding": 44
+        "visual": 160,
+        "embedding": 44,
+        "paragraph": 1267,
+        "tailor": 189,
+        "projection": 644
       },
       "sha256": {
         "classes": "3cc8be7f1f477df01b056185a4a87050ab38dc8f1a9f8bbecb3a7526be44791e",
         "seq": "ae8c6a941f6c00c1a5d8713fa3fb5b17d9b3c6fee1430f351845d4cbba0b0415",
         "css": "cda2e074a1fd915c3892f693968b0c2b25ea9b9530c653d1dc644103b8ee6aca",
-        "visual": "703b7f4a218fa69f20cfb92642f254bea05a7ce616d8ed21597621ad5c672c5e",
-        "embedding": "4ebe440820595b184432819916efd64e15599b77f798e6cb083510917f497afa"
+        "visual": "27d9960fb9bcfee9b8dc0fed6fa79086b8bbd3147c5ab3508d433e214d31b1db",
+        "embedding": "4ebe440820595b184432819916efd64e15599b77f798e6cb083510917f497afa",
+        "paragraph": "fcc7bf47ddc4bd6430c3b3a7d1e9e7bab402f021095de92d8c85828715e55098",
+        "tailor": "3abd4ee30fc9177a032a24dd5a0ea98a00f717a8b79fa5a04f6e62a8aabc73fd",
+        "projection": "58c5a42d09a430387ce17ed99b8b601ee2027ebb3ca17078e64949ccbbcccebf"
       }
     },
     "3": {
-      "extra": {},
-      "native": {
-        "successful": [
-          "te_bidi_canonical",
-          "te_bidi_direction",
-          "te_bidi_implicit",
-          "te_bidi_isolate",
-          "te_bidi_removed",
-          "te_checkpoint_compatible",
-          "te_controls",
-          "te_css_decide",
-          "te_embed",
-          "te_seq_run",
-          "te_visual_begin",
-          "te_visual_index",
-          "te_visual_step"
-        ],
-        "missing_return_refused": [
-          "te_bidi_canonical",
-          "te_bidi_direction",
-          "te_bidi_implicit",
-          "te_bidi_isolate",
-          "te_bidi_removed",
-          "te_checkpoint_compatible",
-          "te_controls",
-          "te_css_decide",
-          "te_embed",
-          "te_seq_run",
-          "te_visual_begin",
-          "te_visual_index",
-          "te_visual_step"
-        ]
-      },
-      "commands": [
-        "clang -std=c11 -O3 -ffp-contract=off -c native/engine.c -o engine.o",
-        "ar rcs libengine.a engine.o",
-        "rustc --crate-type=rlib --crate-name engine_k --edition=2021 -O -L native=. -l static=engine native/engine.rs -o libengine_k.rlib",
-        "(cd $TMPDIR/stock && cargo test --locked --offline -p exact-text)",
-        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text)",
-        "(cd $TMPDIR/stock && cargo test --locked --offline -p exact-text-balance)",
-        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text-balance)"
-      ],
       "tests": {
         "exact-text": {
           "passed": 81,
@@ -174,15 +136,130 @@
         "exact-text-balance": {
           "passed": 3,
           "ignored": 0
+        },
+        "hourly": {
+          "passed": 3,
+          "ignored": 0
         }
       },
+      "native": {
+        "successful": [
+          "te_bidi_compact",
+          "te_bidi_level",
+          "te_checkpoint_compatible",
+          "te_controls",
+          "te_css_add",
+          "te_css_begin",
+          "te_css_charge",
+          "te_css_cluster",
+          "te_css_config",
+          "te_css_count",
+          "te_css_inject",
+          "te_css_language",
+          "te_css_original",
+          "te_css_poll",
+          "te_css_read",
+          "te_css_reads",
+          "te_css_reply",
+          "te_css_restore",
+          "te_css_seal",
+          "te_css_steps",
+          "te_css_sync",
+          "te_css_text",
+          "te_css_visits",
+          "te_css_word",
+          "te_direction_checkpoint",
+          "te_direction_copy_line",
+          "te_direction_index",
+          "te_direction_line_begin",
+          "te_direction_ordered",
+          "te_direction_policy",
+          "te_direction_poll",
+          "te_direction_read",
+          "te_direction_reads",
+          "te_direction_start",
+          "te_direction_step",
+          "te_direction_steps",
+          "te_direction_summary"
+        ],
+        "missing_return_refused": [
+          "te_bidi_compact",
+          "te_bidi_level",
+          "te_checkpoint_compatible",
+          "te_controls",
+          "te_css_add",
+          "te_css_begin",
+          "te_css_charge",
+          "te_css_cluster",
+          "te_css_config",
+          "te_css_count",
+          "te_css_inject",
+          "te_css_language",
+          "te_css_original",
+          "te_css_poll",
+          "te_css_read",
+          "te_css_reads",
+          "te_css_reply",
+          "te_css_restore",
+          "te_css_seal",
+          "te_css_steps",
+          "te_css_sync",
+          "te_css_text",
+          "te_css_visits",
+          "te_css_word",
+          "te_direction_checkpoint",
+          "te_direction_copy_line",
+          "te_direction_index",
+          "te_direction_line_begin",
+          "te_direction_ordered",
+          "te_direction_policy",
+          "te_direction_poll",
+          "te_direction_read",
+          "te_direction_reads",
+          "te_direction_start",
+          "te_direction_step",
+          "te_direction_steps",
+          "te_direction_summary"
+        ]
+      },
+      "commands": [
+        "$LASER build te_direction.lsrk --owner TeDirectionOwner --lean --release --emit-abi te_direction --static-lib libte_direction.a --json",
+        "rustc --crate-type=rlib --crate-name te_direction --edition=2021 -O -L native=. -l static=te_direction te_direction/te_direction.rs -o libte_direction.rlib",
+        "$LASER build te_css.lsrk --owner TeCssOwner --lean --release --emit-abi te_css --static-lib libte_css.a --json",
+        "rustc --crate-type=rlib --crate-name te_css --edition=2021 -O -L native=. -l static=te_css te_css/te_css.rs -o libte_css.rlib",
+        "clang -std=c11 -O3 -ffp-contract=off -c native/engine.c -o engine.o",
+        "ar rcs libengine.a engine.o",
+        "rustc --crate-type=rlib --crate-name engine_k --edition=2021 -O -L native=. -l static=engine native/engine.rs -o libengine_k.rlib",
+        "(cd $TMPDIR/stock && cargo test --locked --offline -p exact-text)",
+        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text)",
+        "(cd $TMPDIR/stock && cargo test --locked --offline -p exact-text-balance)",
+        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text-balance)",
+        "(cd $TMPDIR/stock && cargo test --locked --offline -p exact-text --release --test streaming_edits --test walk_and_tight -- --ignored)",
+        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text --release --test streaming_edits --test walk_and_tight -- --ignored)",
+        "rustc --edition=2021 --cfg direction -O -L native=. -l static=te_direction $ENGINE/bidi/oracle/owners.rs -o owner_direction",
+        "./owner_direction",
+        "rustc --edition=2021 --cfg css -O -L native=. -l static=te_css $ENGINE/bidi/oracle/owners.rs -o owner_css",
+        "./owner_css"
+      ],
       "bypassed": [
         "Bidi class predicates, controls, checkpoint equality, canonicalization, implicit levels",
         "Isolating run sequence W1 to W7 and N0 to N2",
         "CSS cluster break decisions and tailoring",
         "VisualOrder L1 reset, X9 search and L2 reorder",
-        "X1 through X8 embedding and override stack, explicit checkpoint eligibility"
-      ]
+        "X1 through X8 embedding and override stack, explicit checkpoint eligibility",
+        "Whole paragraph and resume, fast LTR, X9 links, sequences, scatter and publication",
+        "CSS tokenization, requests, word offsets, projection, restart snapshots and restoration"
+      ],
+      "owner_replay": {
+        "direction": {
+          "cases": 1427,
+          "cancellations": 16
+        },
+        "css": {
+          "cases": 189,
+          "cancellations": 16
+        }
+      }
     }
   }
 }

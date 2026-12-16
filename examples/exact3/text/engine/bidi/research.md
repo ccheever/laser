@@ -41,7 +41,7 @@ absent level as present survived. Adding an explicit RTL embedding followed
 by a space and a removed soft hyphen exposed the lost trailing reset.
 All five sampled visual mutants then failed.
 
-The first nine-pair measurement in bench.json took a median 16.20 ms in
+The first nine-pair measurement at 80f35d670f took a median 16.20 ms in
 Rust and 33.54 ms through K including ABI conversion, with maximum process
 RSS of 2,555,904 and 2,637,824 bytes. This measures whole processes on
 a shared machine. It cannot isolate allocator effects or show parity.
@@ -60,3 +60,50 @@ A direct text input has no projected flow length. Querying byte zero on
 that input distinguishes the exact lookup. The expanded checks refused
 each of these edits. The sweep is a sample and does not establish
 exhaustive branch coverage.
+
+## Final run
+
+The eight vector sets total 5,640 records. Fresh recordings agreed byte
+for byte with the committed data. All 117 tests per arm passed with
+optimization, sanitizers and forced checks, Pilot, and a separate Wasm
+replay. The driver rejected 52 targeted changes. The group Lean counts
+were 791 approved and 487 residual per target. The separate native owner
+builds had 820 and 491 for direction, 840 and 491 for CSS. These builds
+share code, so their site counts overlap.
+
+The native audit observed 37 distinct returns after generated binding
+status checks. Deleting each witness separately caused the audit to
+fail. This tests the call ledger. Behavioral differences are checked by
+the stock tests and vector replay. The native probes compared 1,427
+directional results and 189 CSS results. A supplemental scratch test
+also invoked the public css_breaks adapter with empty, Latin, Thai,
+mixed Latin and Thai, Han and Lao input, each with empty or character
+boundary replies. All 12 break lists and Shaper call counts matched stock.
+
+A separate parent join of all nine groups built both targets with
+1,595 Lean approvals and 998 residual checks each. The parent stage
+linked its native helpers and both group owners. Stock and staged runs
+each passed 81 engine, 3 balance and 12 typeset tests. The parent join
+and direct CSS probe are supplementary observations outside the group
+check. The group check also ran the two streaming tests and walk
+benchmark in release. Four larger Unicode tests need external files.
+The bundled Unicode subset is included. Scripts harvest representative
+cases plus boundary and generated inputs. Whole-engine interactions also
+run through the original tests. No claim of exhaustive input coverage
+or independent review is made.
+
+The final nine pairs in bench.json have median elapsed times of 29.16 ms
+for Rust, 129.17 ms for K through the adapter and 39.33 ms for the repeat
+Rust control. The median of the paired K/Rust ratios is 3.70. Maximum
+process RSS was 2,572,288 bytes for Rust and 2,703,360 bytes for K.
+Both the control variation and the change since the earlier run make
+the size of the regression uncertain. K was slower in every final pair.
+Inputs, checksums and charges agree. The benchmark times the work inside
+each process including ABI copies. It does not attribute the cost to
+individual operations. No platform floating point or additional external
+crate implementation was required here.
+
+See [BLOCKERS.md](BLOCKERS.md) for the borrow failure, generated ABI
+limit and harness corrections. The native bridge makes additional
+uncharged passes to register inputs and reconstruct typed results.
+A direct consumer of the K arenas could avoid those copies.

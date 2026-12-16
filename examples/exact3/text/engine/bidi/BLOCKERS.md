@@ -1,0 +1,62 @@
+# Bidi group
+
+No open implementation blocker within the pinned binding limits. No
+shared type changes requested. Four optional full Unicode tests remain
+unrun because EXACT_UCD_DIR was unavailable. The checked-in fixtures ran.
+
+## Friction
+
+The paragraph resolver in src/bidi.rs uses the current run count to
+schedule another phase. Passing it from the edited job in the same
+call failed. A minimal example for laser verify alias-check.lsrk
+--target=native64 --lean follows.
+
+```text
+record TeExample:
+	count: u32
+
+fn save(edit j: TeExample, chunks: u32) -> bool:
+	j.count=chunks
+	return true
+
+fn copy_count(edit j: TeExample) -> bool:
+	return save(edit j:, chunks: j.count)
+```
+
+```text
+[LSR1003] Error line 9:2 (153..190): aliasing conflict on `j`: cannot acquire Shared access while Exclusive lock (from 168..204) is active (Law 1)
+hint: Separate the conflicting accesses. If a call needs a scalar from the value it edits, read that scalar into a local before the call.
+```
+
+I wanted the scalar read evaluated before the edit loan starts. I used
+a local before te_bidi_next instead. This keeps the transition in K.
+
+The generated owner binding for a text slice such as
+`fn poll(text: Slice[u8]) -> i32` emits the following guard.
+
+```rust
+if arg_text.len() > i32::MAX as usize { return Err(Error::Bounds); }
+```
+
+The original API borrows a Rust str. The generated ABI cannot address
+the entire u32 range of a single slice. The adapter unwraps failures,
+so larger slices are outside this claim. No large allocation was attempted.
+A full u32 slice length in the binding would extend the range.
+
+## Corrected harness failures
+
+* `AssertionError [ERR_ASSERTION]: laser_test_te_seq_0` with
+  `undefined !== 1` came from a detached Wasm view after memory growth.
+  The group runner now reacquires the view after each test.
+* `error[E0463]: can't find crate for te_direction` stopped Cargo with
+  exit 101. The scratch build script adds the direct crate search path.
+* `error[E0428]: the name FIRST is defined multiple times` came from
+  applying instrumentation again to the same ABI. Rebuilding clean
+  bindings before instrumentation resolved it.
+* `KeyError: 'tests'` followed passing Rust suites. The driver now wraps
+  suite results and the runtime audit in the same structure as the lead.
+* The initial mutation campaigns reported survivors for the removed
+  character level, short break reads, repeated visual initialization,
+  projection finalization, exact offset lookup and early restore.
+  The added cases in the visual recorder, replay and native probes
+  refused all six on rerun. See research.md and mutation-sample.tsv.
