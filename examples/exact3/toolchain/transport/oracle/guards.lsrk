@@ -8,6 +8,11 @@ fn xtc_request_guards() -> bool:
 	r[0]=1
 	if xtc_http_attempt(action: 3,optional: false,edit job: j.as_mut_slice(),reply: r.as_slice())!=255: return false
 	if xtc_http_attempt(action: 1,optional: false,edit job: j.as_mut_slice(),reply: r.as_slice().take(1))!=255: return false
+	for ticket in 1..<5:
+		r[0]=as_u64(ticket)
+		if j[4]!=0: return false
+		if xtc_http_attempt(action: 1,optional: false,edit job: j.as_mut_slice(),reply: r.as_slice())!=ticket+1: return false
+	if j[4]!=15: return false
 	j[0]=7
 	if xtc_http_attempt(action: 1,optional: false,edit job: j.as_mut_slice(),reply: r.as_slice())!=255: return false
 	for op in 1..<7:
@@ -23,6 +28,9 @@ fn xtc_error_guards() -> bool:
 
 fn xtc_protocol_guards() -> bool:
 	facets no_gc, fuel
+	var text: FixedArray[u8,128]=fixed_new()
+	if xtc_http_reason(tag: 10,limit: 0,label: b"obj",edit dst: text.as_mut_slice())!=0: return false
+	if xtc_http_reason(tag: 9,limit: 0,label: b"obj",edit dst: text.as_mut_slice())==0: return false
 	var j: FixedArray[u64,8]=fixed_new()
 	var r: FixedArray[u64,3]=fixed_new()
 	if xtc_http_step(action: 0,status: 200,limit: 8,header: b"",edit job: j.as_mut_slice(),reply: r.as_slice())!=1: return false
@@ -57,6 +65,12 @@ fn xtc_staging_guards() -> bool:
 fn xtc_head_guards() -> bool:
 	facets no_gc, fuel
 	var st: FixedArray[u32,135]=fixed_new()
+	var buf: FixedArray[u8,32]=fixed_new()
+	var meta: FixedArray[u64,12]=fixed_new()
+	if xtc_head_parse(s: b"{\"target\":",edit buf: buf.as_mut_slice(),edit meta: meta.as_mut_slice()): return false
+	if meta[3]!=0: return false
+	st[4]=2
+	if xtc_head_field(s: b"\"\"",st: st.as_slice())!=7: return false
 	st[4]=9
 	if xtc_head_field(s: b"\"sequence\"",st: st.as_slice())!=7: return false
 	st[4]=10
@@ -83,6 +97,15 @@ fn xtc_record_guards() -> bool:
 	var buf: FixedArray[u8,180]=fixed_new()
 	var scratch: FixedArray[u8,180]=fixed_new()
 	var meta: FixedArray[u64,70]=fixed_new()
+	// A failed value pull can leave the preceding key span in st.
+	// Never publish that key as the value, even into private scratch.
+	if xtc_record_parse(s: b"{\"commit\":",edit scratch: scratch.as_mut_slice(),edit buf: buf.as_mut_slice(),edit meta: meta.as_mut_slice()): return false
+	if meta[9]!=0: return false
+	let item=b"{\"commit\":\"C\"}"
+	if xtc_record_parse(s: item,edit scratch: scratch.as_mut_slice().take_mut(5),edit buf: buf.as_mut_slice(),edit meta: meta.as_mut_slice()): return false
+	if xtc_record_parse(s: item,edit scratch: scratch.as_mut_slice(),edit buf: buf.as_mut_slice().take_mut(0),edit meta: meta.as_mut_slice()): return false
+	if xtc_record_archive(s: b"false",edit st: st.as_mut_slice(),edit scratch: scratch.as_mut_slice(),edit buf: buf.as_mut_slice(),edit meta: meta.as_mut_slice(),at: 10): return false
+	st[3]=0
 	st[4]=5
 	if xtc_record_key(s: b"\"tree\"",st: st.as_slice(),edit names: names.as_mut_slice())!=255: return false
 	st[4]=6

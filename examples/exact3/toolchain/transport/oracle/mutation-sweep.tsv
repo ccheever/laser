@@ -5,48 +5,18 @@ transport/wire.lsrk	35	1	false	true	refused	21	if s.len%2!=0 or s.len/2!=dst.len
 transport/wire.lsrk	45	1	bytes.len>dst.len/2	true	refused	22	if bytes.len>dst.len/2: return false
 transport/wire.lsrk	74	1	false	true	refused	24	if v.len==0 or v.len>64: return false
 transport/wire.lsrk	107	1	end>0 and base[end-1]==47	false	refused	26	while end>0 and base[end-1]==47: end-=1
-transport/protocol.lsrk	41	1	>	>=	refused	4	if n>limit: return xtc_http_done(edit job:,tag: 6)
-transport/protocol.lsrk	60	1	!=	==	refused	4	if action!=1 or reply.len!=3 or reply[0]!=job[1]: return 255
-transport/protocol.lsrk	73	1	==	!=	refused	4	if reply[2]==0 or job[5]==0xffffffffffffffff:
-transport/protocol.lsrk	74	1	job[3]!=0 and job[4]!=job[5]	true	refused	4	if job[3]!=0 and job[4]!=job[5]: return xtc_http_done(edit job:,tag: 7)
-transport/protocol.lsrk	88	1	tag==13	true	refused	4	"if tag==13: return xtc_wire_add(edit dst:,p: 0,s: b""use a 40-digit commit hash"")"
-transport/protocol.lsrk	89	1	tag==14	false	refused	4	"if tag==14: return xtc_wire_add(edit dst:,p: 0,s: b""catalog page digest must be 64 lowercase hex digits"")"
 transport/read.lsrk	59	1	source!=0	true	refused	15	if source!=0:
 transport/read.lsrk	74	1	"kind.len==11 and kind.eq_at(0,b""signing key"")"	true	refused	15	"if kind.len==11 and kind.eq_at(0,b""signing key""): job[6]=1"
 transport/read.lsrk	82	1	job[2]==0	true	refused	16	if job[2]==0: job[2]=99
 transport/read.lsrk	97	1	!=	==	refused	15	if reply[1]!=0: return xtc_read_close(edit job:,tag: 5)
 transport/read.lsrk	113	1	==	!=	refused	15	if tag==2:
 transport/read.lsrk	119	1	==	!=	refused	14	if tag==8:
-transport/head.lsrk	14	1	"n==9 and key.eq_at(0,b""signed_at"")"	true	refused	4	"if n==9 and key.eq_at(0,b""signed_at""): return 1"
-transport/head.lsrk	28	1	start!=1 and start!=3	false	SURVIVED	4	if start!=1 and start!=3: return false
-transport/head.lsrk	42	1	field<2	true	refused	4	if field<2:
-transport/head.lsrk	52	1	!=	==	refused	4	if base_pull(s:,edit state: st.as_mut_slice())!=start+1: return false
-transport/head.lsrk	73	1	and	or	refused	3	if not xtc_wire_digit(c) and not xtc_wire_alpha(c) and c!=45 and c!=95: return 1
-transport/head.lsrk	78	1	xtc_target(target)>=4	false	refused	3	if xtc_target(target)>=4: return 3
-transport/record.lsrk	17	1	"n==4 and names.eq_at(0,b""tree"")"	true	refused	16	"if n==4 and names.eq_at(0,b""tree""): return 1"
-transport/record.lsrk	33	1	<	<=	refused	16	if n<0 or next[0]!=st[4]: return false
-transport/record.lsrk	63	1	field==4	false	refused	19	if field==4:
-transport/record.lsrk	79	1	==	!=	refused	17	if at==0: continue
-transport/record.lsrk	98	1	true	false	refused	16	while true:
-transport/record.lsrk	105	1	id==0 or id>=12	false	refused	22	if id==0 or id>=12: return false
 transport/deadline.lsrk	10	1	or	and	refused	26	if fraction>=1000000000 or sub>=1000000000 or left.len!=2: return false
 transport/deadline.lsrk	25	1	or	and	refused	22	if op==0 or op>5 or job[3]!=as_u64(mode): return 255
 transport/deadline.lsrk	33	1	job[4]==0	false	refused	24	if job[4]==0:
 transport/deadline.lsrk	45	1	==	!=	refused	27	if status==2: return xtc_http_done(edit job:,tag: 17)
 transport/deadline.lsrk	53	1	status!=0	true	refused	21	if status!=0: return 255
 transport/deadline.lsrk	72	1	job[1]!=0	true	refused	22	if job[1]!=0: return 255
-transport/stage.lsrk	11	1	action==0	false	refused	21	if action==0:
-transport/stage.lsrk	12	1	job[1]!=0 or job[6]>=0xffffffff or job[7]!=0	false	refused	22	if job[1]!=0 or job[6]>=0xffffffff or job[7]!=0: return 255
-transport/stage.lsrk	12	1	or	and	refused	19	if job[1]!=0 or job[6]>=0xffffffff or job[7]!=0: return 255
-transport/stage.lsrk	19	1	==	!=	refused	23	if op==1 or op==6: return xtc_http_done(edit job:,tag: 99)
-transport/stage.lsrk	22	1	action!=1 or reply.len!=4 or reply[0]!=job[1]	false	refused	21	if action!=1 or reply.len!=4 or reply[0]!=job[1]: return 255
-transport/stage.lsrk	22	1	!=	==	refused	20	if action!=1 or reply.len!=4 or reply[0]!=job[1]: return 255
-transport/errors.lsrk	4	1	or	and	refused	4	if kind==0 or kind==6 or kind==7: return 8
-transport/errors.lsrk	5	1	==	!=	refused	4	if kind==1 or kind==12: return 9
-transport/errors.lsrk	7	1	(kind>=3 and kind<=5) or (kind>=8 and kind<=11)	true	refused	4	if (kind>=3 and kind<=5) or (kind>=8 and kind<=11): return 19
-transport/errors.lsrk	8	1	and	or	refused	4	if kind>=13 and kind<=15: return 7
-transport/errors.lsrk	8	1	<=	<	refused	4	if kind>=13 and kind<=15: return 7
-transport/errors.lsrk	14	1	and	or	refused	4	if not file and not dirs:
 transport/bundle.lsrk	18	1	>	>=	refused	16	if role==0 or words.len<2 or words[1]!=as_u64(role) or words[0]!=ticket or ticket>0xffffffff: return false
 transport/bundle.lsrk	24	1	not	(removed)	refused	14	if not xtc_lease_release(edit lease: file,slot: 1,generation: as_u32(ticket),role:): return false
 transport/bundle.lsrk	51	1	op==6	false	refused	14	if op==6:
@@ -59,18 +29,6 @@ transport/roots.lsrk	27	1	>	>=	refused	10	if job[1]!=0 or path>2: return 255
 transport/roots.lsrk	34	1	==	!=	refused	15	if action==2: return xtc_http_done(edit job:,tag: 99)
 transport/roots.lsrk	52	1	and	or	refused	19	if sizes.len<2 or variable<1 or variable>2 or (tag>3 and tag!=10): return false
 transport/roots.lsrk	59	1	==	!=	refused	11	if tag==2:
-transport/settings.lsrk	7	1	not present and debug and not queried	true	refused	4	if not present and debug and not queried: return 1
-transport/settings.lsrk	8	1	present and (debug or not queried) and key.len==32	false	refused	4	if present and (debug or not queried) and key.len==32:
-transport/settings.lsrk	17	1	output.len<1 or nanos>=1000000000	false	refused	4	if output.len<1 or nanos>=1000000000: return 255
-transport/settings.lsrk	18	1	!=	==	refused	3	if negative and (seconds!=0 or nanos!=0):
-transport/settings.lsrk	28	1	not debug	true	refused	3	if not debug: return 0
-transport/settings.lsrk	30	1	not present	true	refused	4	if not present: return 0
-transport/request.lsrk	7	1	<	<=	refused	4	if job.len<7: return 255
-transport/request.lsrk	7	1	job.len<7	true	refused	3	if job.len<7: return 255
-transport/request.lsrk	13	1	==	!=	refused	4	if op==0 or op>6 or (job[3]==1)!=optional: return 255
-transport/request.lsrk	13	1	!=	==	refused	4	if op==0 or op>6 or (job[3]==1)!=optional: return 255
-transport/request.lsrk	13	1	op==0 or op>6 or (job[3]==1)!=optional	true	refused	3	if op==0 or op>6 or (job[3]==1)!=optional: return 255
-transport/request.lsrk	22	1	reply[1]!=0	false	refused	4	if reply[1]!=0: return 255
 transport/pem.lsrk	22	1	not keep	false	refused	1	if not keep: return 0
 transport/pem.lsrk	22	1	not	(removed)	refused	1	if not keep: return 0
 transport/pem.lsrk	41	1	used==8	false	refused	1	if used==8:
@@ -191,3 +149,283 @@ transport/route.lsrk	173	1	or	and	refused	1	if kind==1 or kind==2 or kind==6:
 transport/route.lsrk	173	1	kind==1 or kind==2 or kind==6	true	refused	1	if kind==1 or kind==2 or kind==6:
 transport/route.lsrk	179	1	base>as_u64(dst.len)	false	refused	1	if base>as_u64(dst.len): return base+7
 transport/route.lsrk	187	1	==	!=	refused	1	if kind==3 or kind==5: return p
+transport/settings.lsrk	7	1	not present and debug and not queried	true	refused	1	if not present and debug and not queried: return 1
+transport/settings.lsrk	7	1	and	or	refused	1	if not present and debug and not queried: return 1
+transport/settings.lsrk	7	1	not	(removed)	refused	1	if not present and debug and not queried: return 1
+transport/settings.lsrk	7	1	and	or	refused	1	if not present and debug and not queried: return 1
+transport/settings.lsrk	7	1	not present and debug and not queried	false	refused	1	if not present and debug and not queried: return 1
+transport/settings.lsrk	7	1	not	(removed)	refused	1	if not present and debug and not queried: return 1
+transport/settings.lsrk	8	1	present and (debug or not queried) and key.len==32	false	refused	1	if present and (debug or not queried) and key.len==32:
+transport/settings.lsrk	8	1	or	and	refused	1	if present and (debug or not queried) and key.len==32:
+transport/settings.lsrk	8	1	present and (debug or not queried) and key.len==32	true	refused	1	if present and (debug or not queried) and key.len==32:
+transport/settings.lsrk	8	1	==	!=	refused	1	if present and (debug or not queried) and key.len==32:
+transport/settings.lsrk	8	1	not	(removed)	refused	1	if present and (debug or not queried) and key.len==32:
+transport/settings.lsrk	8	1	and	or	refused	1	if present and (debug or not queried) and key.len==32:
+transport/settings.lsrk	8	1	and	or	refused	1	if present and (debug or not queried) and key.len==32:
+transport/settings.lsrk	8	3	32	33	refused	1	if present and (debug or not queried) and key.len==32:
+transport/settings.lsrk	9	1	xtc_release_decode(s: value,edit dst: key)	true	refused	1	if xtc_release_decode(s: value,edit dst: key): return 0
+transport/settings.lsrk	9	1	xtc_release_decode(s: value,edit dst: key)	false	refused	1	if xtc_release_decode(s: value,edit dst: key): return 0
+transport/settings.lsrk	17	1	output.len<1 or nanos>=1000000000	false	refused	1	if output.len<1 or nanos>=1000000000: return 255
+transport/settings.lsrk	17	1	or	and	refused	1	if output.len<1 or nanos>=1000000000: return 255
+transport/settings.lsrk	17	1	output.len<1 or nanos>=1000000000	true	refused	1	if output.len<1 or nanos>=1000000000: return 255
+transport/settings.lsrk	17	1	>=	>	refused	1	if output.len<1 or nanos>=1000000000: return 255
+transport/settings.lsrk	17	1	<	<=	refused	0	if output.len<1 or nanos>=1000000000: return 255
+transport/settings.lsrk	17	3	1000000000	1000000001	refused	1	if output.len<1 or nanos>=1000000000: return 255
+transport/settings.lsrk	17	3	1000000000	999999999	refused	1	if output.len<1 or nanos>=1000000000: return 255
+transport/settings.lsrk	18	1	!=	==	refused	1	if negative and (seconds!=0 or nanos!=0):
+transport/settings.lsrk	18	1	!=	==	refused	1	if negative and (seconds!=0 or nanos!=0):
+transport/settings.lsrk	18	1	and	or	refused	1	if negative and (seconds!=0 or nanos!=0):
+transport/settings.lsrk	18	1	negative and (seconds!=0 or nanos!=0)	false	refused	1	if negative and (seconds!=0 or nanos!=0):
+transport/settings.lsrk	18	1	negative and (seconds!=0 or nanos!=0)	true	refused	1	if negative and (seconds!=0 or nanos!=0):
+transport/settings.lsrk	18	1	or	and	refused	1	if negative and (seconds!=0 or nanos!=0):
+transport/settings.lsrk	18	3	0	1	refused	1	if negative and (seconds!=0 or nanos!=0):
+transport/settings.lsrk	18	3	0	1	refused	1	if negative and (seconds!=0 or nanos!=0):
+transport/settings.lsrk	28	1	not debug	true	refused	1	if not debug: return 0
+transport/settings.lsrk	28	1	not debug	false	refused	1	if not debug: return 0
+transport/settings.lsrk	28	1	not	(removed)	refused	1	if not debug: return 0
+transport/settings.lsrk	29	1	not	(removed)	refused	1	if not queried: return 1
+transport/settings.lsrk	29	1	not queried	false	refused	1	if not queried: return 1
+transport/settings.lsrk	29	1	not queried	true	refused	1	if not queried: return 1
+transport/settings.lsrk	30	1	not present	true	refused	1	if not present: return 0
+transport/settings.lsrk	30	1	not	(removed)	refused	1	if not present: return 0
+transport/settings.lsrk	30	1	not present	false	refused	1	if not present: return 0
+transport/errors.lsrk	4	1	==	!=	refused	1	if kind==0 or kind==6 or kind==7: return 8
+transport/errors.lsrk	4	1	or	and	refused	1	if kind==0 or kind==6 or kind==7: return 8
+transport/errors.lsrk	5	1	==	!=	refused	1	if kind==1 or kind==12: return 9
+transport/errors.lsrk	5	1	==	!=	refused	1	if kind==1 or kind==12: return 9
+transport/errors.lsrk	5	1	or	and	refused	1	if kind==1 or kind==12: return 9
+transport/errors.lsrk	5	1	kind==1 or kind==12	true	refused	1	if kind==1 or kind==12: return 9
+transport/errors.lsrk	5	1	kind==1 or kind==12	false	refused	1	if kind==1 or kind==12: return 9
+transport/errors.lsrk	6	1	==	!=	refused	1	if kind==2: return 21
+transport/errors.lsrk	6	1	kind==2	false	refused	1	if kind==2: return 21
+transport/errors.lsrk	7	1	<=	<	refused	1	if (kind>=3 and kind<=5) or (kind>=8 and kind<=11): return 19
+transport/errors.lsrk	7	1	and	or	refused	1	if (kind>=3 and kind<=5) or (kind>=8 and kind<=11): return 19
+transport/errors.lsrk	7	1	<=	<	refused	1	if (kind>=3 and kind<=5) or (kind>=8 and kind<=11): return 19
+transport/errors.lsrk	7	1	>=	>	refused	1	if (kind>=3 and kind<=5) or (kind>=8 and kind<=11): return 19
+transport/errors.lsrk	8	1	kind>=13 and kind<=15	true	refused	1	if kind>=13 and kind<=15: return 7
+transport/errors.lsrk	8	1	and	or	refused	1	if kind>=13 and kind<=15: return 7
+transport/errors.lsrk	9	1	kind==16	true	refused	1	if kind==16: return 20
+transport/errors.lsrk	14	1	and	or	refused	1	if not file and not dirs:
+transport/errors.lsrk	14	1	not file and not dirs	false	refused	1	if not file and not dirs:
+transport/errors.lsrk	14	1	not	(removed)	refused	1	if not file and not dirs:
+transport/errors.lsrk	17	1	file	true	refused	1	"if file: p=xtc_wire_add(edit dst:,p:,s: b""SSL_CERT_FILE"")"
+transport/errors.lsrk	18	1	file and dirs	false	refused	1	"if file and dirs: p=xtc_wire_add(edit dst:,p:,s: b"" and "")"
+transport/errors.lsrk	19	1	dirs	false	refused	1	"if dirs: p=xtc_wire_add(edit dst:,p:,s: b""SSL_CERT_DIR"")"
+transport/errors.lsrk	19	1	dirs	true	refused	1	"if dirs: p=xtc_wire_add(edit dst:,p:,s: b""SSL_CERT_DIR"")"
+transport/errors.lsrk	21	1	and	or	refused	1	"if file and dirs: p=xtc_wire_add(edit dst:,p:,s: b""them"")"
+transport/errors.lsrk	21	1	file and dirs	false	refused	1	"if file and dirs: p=xtc_wire_add(edit dst:,p:,s: b""them"")"
+transport/errors.lsrk	30	1	lengths.len<2	true	refused	1	if lengths.len<2: return 255
+transport/errors.lsrk	33	1	<	<=	refused	1	if tag<19:
+transport/errors.lsrk	33	1	tag<19	false	refused	1	if tag<19:
+transport/errors.lsrk	38	1	tag==19	false	refused	1	"if tag==19: p=xtc_wire_add(edit dst: reason,p:,s: b""make the configured origin reachable and retry"")"
+transport/errors.lsrk	38	1	==	!=	refused	1	"if tag==19: p=xtc_wire_add(edit dst: reason,p:,s: b""make the configured origin reachable and retry"")"
+transport/errors.lsrk	39	1	tag==20	false	refused	1	"else if tag==20: p=xtc_wire_add(edit dst: reason,p:,s: b""configure a valid HTTPS origin URL"")"
+transport/errors.lsrk	41	1	>=	>	refused	1	"if linux and general.len>=30 and general.eq_at(0,b""No CA certificates were loaded""):"
+transport/errors.lsrk	41	1	"linux and general.len>=30 and general.eq_at(0,b""No CA certificates were loaded"")"	false	refused	1	"if linux and general.len>=30 and general.eq_at(0,b""No CA certificates were loaded""):"
+transport/errors.lsrk	43	1	not queried	true	refused	1	if not queried:
+transport/errors.lsrk	43	1	not queried	false	refused	1	if not queried:
+transport/errors.lsrk	47	1	false	true	refused	1	var present=false
+transport/errors.lsrk	48	1	<	<=	refused	0	for i in 0..<dirs.len:
+transport/errors.lsrk	49	1	true	false	refused	1	if dirs[i]!=58: present=true
+transport/errors.lsrk	49	1	dirs[i]!=58	true	refused	1	if dirs[i]!=58: present=true
+transport/errors.lsrk	49	1	!=	==	refused	1	if dirs[i]!=58: present=true
+transport/stage.lsrk	10	1	<	<=	refused	1	if job.len<8: return 255
+transport/stage.lsrk	11	1	action==0	false	refused	1	if action==0:
+transport/stage.lsrk	11	1	action==0	true	refused	1	if action==0:
+transport/stage.lsrk	12	1	job[1]!=0 or job[6]>=0xffffffff or job[7]!=0	false	refused	1	if job[1]!=0 or job[6]>=0xffffffff or job[7]!=0: return 255
+transport/stage.lsrk	12	1	or	and	refused	1	if job[1]!=0 or job[6]>=0xffffffff or job[7]!=0: return 255
+transport/stage.lsrk	12	1	or	and	refused	1	if job[1]!=0 or job[6]>=0xffffffff or job[7]!=0: return 255
+transport/stage.lsrk	12	1	!=	==	refused	1	if job[1]!=0 or job[6]>=0xffffffff or job[7]!=0: return 255
+transport/stage.lsrk	12	1	job[1]!=0 or job[6]>=0xffffffff or job[7]!=0	true	refused	1	if job[1]!=0 or job[6]>=0xffffffff or job[7]!=0: return 255
+transport/stage.lsrk	17	1	or	and	refused	1	if op==0 or op>6 or job[3]!=size or directory!=(op==6): return 255
+transport/stage.lsrk	17	1	or	and	refused	1	if op==0 or op>6 or job[3]!=size or directory!=(op==6): return 255
+transport/stage.lsrk	17	1	!=	==	refused	1	if op==0 or op>6 or job[3]!=size or directory!=(op==6): return 255
+transport/stage.lsrk	18	1	action==2	true	refused	1	if action==2:
+transport/stage.lsrk	19	1	==	!=	refused	1	if op==1 or op==6: return xtc_http_done(edit job:,tag: 99)
+transport/stage.lsrk	19	1	==	!=	refused	1	if op==1 or op==6: return xtc_http_done(edit job:,tag: 99)
+transport/stage.lsrk	22	1	action!=1 or reply.len!=4 or reply[0]!=job[1]	false	refused	1	if action!=1 or reply.len!=4 or reply[0]!=job[1]: return 255
+transport/stage.lsrk	22	1	!=	==	refused	1	if action!=1 or reply.len!=4 or reply[0]!=job[1]: return 255
+transport/stage.lsrk	22	1	action!=1 or reply.len!=4 or reply[0]!=job[1]	true	refused	1	if action!=1 or reply.len!=4 or reply[0]!=job[1]: return 255
+transport/stage.lsrk	24	1	op>=2 and op<=5	true	refused	1	if op>=2 and op<=5:
+transport/stage.lsrk	25	1	not	(removed)	refused	1	if not xtc_stream_check(edit words: job.tail_mut(6),role: 3,ticket: reply[3],retire: op==5): return 255
+transport/stage.lsrk	27	1	!=	==	refused	1	if status!=0: return xtc_http_done(edit job:,tag: 6)
+transport/stage.lsrk	27	1	status!=0	false	refused	1	if status!=0: return xtc_http_done(edit job:,tag: 6)
+transport/stage.lsrk	29	1	==	!=	refused	1	if op==5:
+transport/stage.lsrk	32	1	==	!=	refused	1	if op==1:
+transport/stage.lsrk	32	1	op==1	true	refused	1	if op==1:
+transport/stage.lsrk	33	1	!=	==	refused	1	if status!=0: return xtc_http_done(edit job:,tag: 1)
+transport/stage.lsrk	33	1	status!=0	false	refused	1	if status!=0: return xtc_http_done(edit job:,tag: 1)
+transport/stage.lsrk	34	1	not xtc_stream_acquire(edit words: job.tail_mut(6),role: 3)	false	refused	1	if not xtc_stream_acquire(edit words: job.tail_mut(6),role: 3): return 255
+transport/stage.lsrk	34	1	not xtc_stream_acquire(edit words: job.tail_mut(6),role: 3)	true	refused	1	if not xtc_stream_acquire(edit words: job.tail_mut(6),role: 3): return 255
+transport/stage.lsrk	34	1	not	(removed)	refused	1	if not xtc_stream_acquire(edit words: job.tail_mut(6),role: 3): return 255
+transport/stage.lsrk	36	1	status!=0	true	refused	1	else if status!=0: return xtc_stage_drop(edit job:,tag: 1)
+transport/stage.lsrk	36	1	!=	==	refused	1	else if status!=0: return xtc_stage_drop(edit job:,tag: 1)
+transport/stage.lsrk	37	1	op==2	false	refused	1	if op==2:
+transport/stage.lsrk	38	1	>	>=	refused	1	if reply[2]>size-job[4]: return 255
+transport/stage.lsrk	39	1	reply[2]==0	true	refused	1	if reply[2]==0: return xtc_stage_drop(edit job:,tag: 7)
+transport/stage.lsrk	39	1	reply[2]==0	false	refused	1	if reply[2]==0: return xtc_stage_drop(edit job:,tag: 7)
+transport/stage.lsrk	42	1	job[4]<size	true	refused	1	if job[4]<size: return xtc_http_request(edit job:,op: 2)
+transport/stage.lsrk	42	1	<	<=	refused	1	if job[4]<size: return xtc_http_request(edit job:,op: 2)
+transport/stage.lsrk	44	1	op==3	true	refused	1	if op==3: return xtc_http_request(edit job:,op: 4)
+transport/stage.lsrk	45	1	not xtc_stream_check(edit words: job.tail_mut(6),role: 3,ticket: reply[3],retire: true)	false	refused	1	if not xtc_stream_check(edit words: job.tail_mut(6),role: 3,ticket: reply[3],retire: true): return 255
+transport/stage.lsrk	45	1	true	false	refused	1	if not xtc_stream_check(edit words: job.tail_mut(6),role: 3,ticket: reply[3],retire: true): return 255
+transport/request.lsrk	7	1	<	<=	refused	1	if job.len<7: return 255
+transport/request.lsrk	7	1	job.len<7	true	refused	0	if job.len<7: return 255
+transport/request.lsrk	7	1	job.len<7	false	refused	1	if job.len<7: return 255
+transport/request.lsrk	8	1	action==0	true	refused	1	if action==0:
+transport/request.lsrk	8	1	==	!=	refused	1	if action==0:
+transport/request.lsrk	9	1	job[1]!=0	false	refused	0	if job[1]!=0: return 255
+transport/request.lsrk	9	1	job[1]!=0	true	refused	1	if job[1]!=0: return 255
+transport/request.lsrk	10	1	optional	true	refused	1	if optional: job[3]=1
+transport/request.lsrk	13	1	==	!=	refused	0	if op==0 or op>6 or (job[3]==1)!=optional: return 255
+transport/request.lsrk	13	1	!=	==	refused	1	if op==0 or op>6 or (job[3]==1)!=optional: return 255
+transport/request.lsrk	13	1	op==0 or op>6 or (job[3]==1)!=optional	true	refused	0	if op==0 or op>6 or (job[3]==1)!=optional: return 255
+transport/request.lsrk	13	1	or	and	refused	1	if op==0 or op>6 or (job[3]==1)!=optional: return 255
+transport/request.lsrk	13	1	or	and	refused	1	if op==0 or op>6 or (job[3]==1)!=optional: return 255
+transport/request.lsrk	13	1	==	!=	refused	1	if op==0 or op>6 or (job[3]==1)!=optional: return 255
+transport/request.lsrk	14	1	action==2	false	refused	0	if action==2: return xtc_http_done(edit job:,tag: 99)
+transport/request.lsrk	14	1	==	!=	refused	1	if action==2: return xtc_http_done(edit job:,tag: 99)
+transport/request.lsrk	15	1	!=	==	refused	1	if action!=1 or reply.len!=2 or reply[0]!=job[1]: return 255
+transport/request.lsrk	15	1	action!=1 or reply.len!=2 or reply[0]!=job[1]	false	refused	0	if action!=1 or reply.len!=2 or reply[0]!=job[1]: return 255
+transport/request.lsrk	15	1	or	and	refused	1	if action!=1 or reply.len!=2 or reply[0]!=job[1]: return 255
+transport/request.lsrk	15	1	!=	==	refused	1	if action!=1 or reply.len!=2 or reply[0]!=job[1]: return 255
+transport/request.lsrk	15	1	or	and	refused	1	if action!=1 or reply.len!=2 or reply[0]!=job[1]: return 255
+transport/request.lsrk	15	1	action!=1 or reply.len!=2 or reply[0]!=job[1]	true	refused	1	if action!=1 or reply.len!=2 or reply[0]!=job[1]: return 255
+transport/request.lsrk	15	1	!=	==	refused	1	if action!=1 or reply.len!=2 or reply[0]!=job[1]: return 255
+transport/request.lsrk	16	1	reply[1]==1	true	refused	1	if reply[1]==1: return xtc_http_done(edit job:,tag: 10)
+transport/request.lsrk	17	1	==	!=	refused	1	if op==6:
+transport/request.lsrk	17	1	op==6	false	refused	1	if op==6:
+transport/request.lsrk	17	1	op==6	true	refused	1	if op==6:
+transport/request.lsrk	18	1	reply[1]==0	true	refused	1	if reply[1]==0: return xtc_http_done(edit job:,tag: 0)
+transport/request.lsrk	18	1	reply[1]==0	false	refused	1	if reply[1]==0: return xtc_http_done(edit job:,tag: 0)
+transport/request.lsrk	18	1	==	!=	refused	1	if reply[1]==0: return xtc_http_done(edit job:,tag: 0)
+transport/request.lsrk	19	1	reply[1]!=2	true	refused	1	if reply[1]!=2: return 255
+transport/request.lsrk	19	1	reply[1]!=2	false	refused	1	if reply[1]!=2: return 255
+transport/request.lsrk	19	1	!=	==	refused	1	if reply[1]!=2: return 255
+transport/request.lsrk	20	1	optional	false	refused	1	if optional: return xtc_http_done(edit job:,tag: 1)
+transport/request.lsrk	20	1	optional	true	refused	1	if optional: return xtc_http_done(edit job:,tag: 1)
+transport/request.lsrk	22	1	reply[1]!=0	false	refused	0	if reply[1]!=0: return 255
+transport/request.lsrk	22	1	reply[1]!=0	true	refused	0	if reply[1]!=0: return 255
+transport/request.lsrk	22	1	!=	==	refused	0	if reply[1]!=0: return 255
+transport/request.lsrk	23	1	op==4	true	refused	1	if op==4:
+transport/request.lsrk	23	1	op==4	false	refused	1	if op==4:
+transport/protocol.lsrk	4	1	not present	false	refused	6	if not present: return 60000
+transport/protocol.lsrk	8	1	not xtc_wire_digit(value[i])	false	refused	6	if not xtc_wire_digit(value[i]): return 0
+transport/protocol.lsrk	26	1	false	true	refused	1	var digits=false
+transport/protocol.lsrk	33	1	not	(removed)	refused	1	if ended or not xtc_wire_digit(c): return xtc_http_done(edit job:,tag: 4)
+transport/protocol.lsrk	35	1	n>1844674407370955161 or (n==1844674407370955161 and c>53)	true	refused	1	if n>1844674407370955161 or (n==1844674407370955161 and c>53): return xtc_http_done(edit job:,tag: 4)
+transport/protocol.lsrk	37	1	not digits	true	refused	1	if not digits: return xtc_http_done(edit job:,tag: 4)
+transport/protocol.lsrk	38	1	job[3]!=0 and n!=job[4]	false	refused	2	if job[3]!=0 and n!=job[4]: return xtc_http_done(edit job:,tag: 5)
+transport/protocol.lsrk	38	1	and	or	refused	1	if job[3]!=0 and n!=job[4]: return xtc_http_done(edit job:,tag: 5)
+transport/protocol.lsrk	38	1	!=	==	refused	1	if job[3]!=0 and n!=job[4]: return xtc_http_done(edit job:,tag: 5)
+transport/protocol.lsrk	41	1	>	>=	refused	1	if n>limit: return xtc_http_done(edit job:,tag: 6)
+transport/protocol.lsrk	41	1	n>limit	false	refused	1	if n>limit: return xtc_http_done(edit job:,tag: 6)
+transport/protocol.lsrk	51	1	action==0	false	refused	1	if action==0:
+transport/protocol.lsrk	58	1	!=	==	refused	1	if job[0]==0 or limit!=job[7]: return 255
+transport/protocol.lsrk	59	1	==	!=	refused	1	if action==2: return xtc_http_done(edit job:,tag: 99)
+transport/protocol.lsrk	60	1	!=	==	refused	1	if action!=1 or reply.len!=3 or reply[0]!=job[1]: return 255
+transport/protocol.lsrk	60	1	action!=1 or reply.len!=3 or reply[0]!=job[1]	false	refused	1	if action!=1 or reply.len!=3 or reply[0]!=job[1]: return 255
+transport/protocol.lsrk	60	1	!=	==	refused	1	if action!=1 or reply.len!=3 or reply[0]!=job[1]: return 255
+transport/protocol.lsrk	60	1	!=	==	refused	1	if action!=1 or reply.len!=3 or reply[0]!=job[1]: return 255
+transport/protocol.lsrk	60	1	or	and	refused	1	if action!=1 or reply.len!=3 or reply[0]!=job[1]: return 255
+transport/protocol.lsrk	61	1	==	!=	refused	1	if job[0]==1:
+transport/protocol.lsrk	62	1	reply[1]==0	false	refused	1	if reply[1]==0: return xtc_http_length(header:,limit:,edit job:)
+transport/protocol.lsrk	62	1	==	!=	refused	1	if reply[1]==0: return xtc_http_length(header:,limit:,edit job:)
+transport/protocol.lsrk	66	1	reply[1]==2	true	refused	1	if reply[1]==2: return xtc_http_done(edit job:,tag: 8)
+transport/protocol.lsrk	67	1	reply[1]==3	true	refused	2	if reply[1]==3: return xtc_http_done(edit job:,tag: 9)
+transport/protocol.lsrk	68	1	==	!=	refused	1	if reply[1]==4: return xtc_http_done(edit job:,tag: 7)
+transport/protocol.lsrk	70	1	reply[1]!=0 or reply[2]>job[6]	true	refused	1	if reply[1]!=0 or reply[2]>job[6]: return 255
+transport/protocol.lsrk	73	1	==	!=	refused	1	if reply[2]==0 or job[5]==0xffffffffffffffff:
+transport/protocol.lsrk	73	1	==	!=	refused	1	if reply[2]==0 or job[5]==0xffffffffffffffff:
+transport/protocol.lsrk	74	1	job[3]!=0 and job[4]!=job[5]	true	refused	1	if job[3]!=0 and job[4]!=job[5]: return xtc_http_done(edit job:,tag: 7)
+transport/protocol.lsrk	86	1	==	!=	refused	1	"if tag==11: return xtc_wire_add(edit dst:,p: 0,s: b""configure an HTTPS origin URL without credentials, query or fragment"")"
+transport/protocol.lsrk	88	1	tag==13	true	refused	1	"if tag==13: return xtc_wire_add(edit dst:,p: 0,s: b""use a 40-digit commit hash"")"
+transport/protocol.lsrk	88	1	tag==13	false	refused	6	"if tag==13: return xtc_wire_add(edit dst:,p: 0,s: b""use a 40-digit commit hash"")"
+transport/protocol.lsrk	89	1	tag==14	false	refused	7	"if tag==14: return xtc_wire_add(edit dst:,p: 0,s: b""catalog page digest must be 64 lowercase hex digits"")"
+transport/protocol.lsrk	96	1	==	!=	refused	1	"if tag==17: return xtc_wire_add(edit dst:,p:,s: b""the reader stopped without a result; retry"")"
+transport/protocol.lsrk	97	1	==	!=	refused	1	"if tag==2: return xtc_wire_add(edit dst:,p:,s: b""configure the final origin URL directly"")"
+transport/protocol.lsrk	98	1	tag==3	false	refused	1	"if tag==3: return xtc_wire_add(edit dst:,p:,s: b""serve this object from the configured origin and retry"")"
+transport/protocol.lsrk	99	1	tag==4	true	refused	1	"if tag==4: return xtc_wire_add(edit dst:,p:,s: b""serve a valid decimal Content-Length header"")"
+transport/protocol.lsrk	100	1	tag==5	false	refused	1	"if tag==5: return xtc_wire_add(edit dst:,p:,s: b""serve a single consistent Content-Length header"")"
+transport/protocol.lsrk	105	1	==	!=	refused	1	"if tag==7: return xtc_wire_add(edit dst:,p:,s: b""retry with an origin serving the complete object"")"
+transport/protocol.lsrk	107	1	tag==9	true	refused	1	"if tag==9: return xtc_wire_add(edit dst:,p:,s: b""use an origin with a TLS certificate trusted by this machine"")"
+transport/head.lsrk	11	1	<	<=	SURVIVED	10	if n<0 or next[0]!=st[4]: return 7
+transport/head.lsrk	11	1	or	and	refused	3	if n<0 or next[0]!=st[4]: return 7
+transport/head.lsrk	14	1	"n==9 and key.eq_at(0,b""signed_at"")"	true	refused	2	"if n==9 and key.eq_at(0,b""signed_at""): return 1"
+transport/head.lsrk	14	1	and	or	refused	3	"if n==9 and key.eq_at(0,b""signed_at""): return 1"
+transport/head.lsrk	15	1	"n==6 and key.eq_at(0,b""target"")"	false	refused	4	"if n==6 and key.eq_at(0,b""target""): return 2"
+transport/head.lsrk	16	1	"n==6 and key.eq_at(0,b""commit"")"	false	refused	3	"if n==6 and key.eq_at(0,b""commit""): return 3"
+transport/head.lsrk	16	1	and	or	refused	4	"if n==6 and key.eq_at(0,b""commit""): return 3"
+transport/head.lsrk	17	1	==	!=	refused	3	"if n==13 and key.eq_at(0,b""record_sha256""): return 4"
+transport/head.lsrk	17	1	and	or	refused	4	"if n==13 and key.eq_at(0,b""record_sha256""): return 4"
+transport/head.lsrk	17	1	"n==13 and key.eq_at(0,b""record_sha256"")"	true	refused	4	"if n==13 and key.eq_at(0,b""record_sha256""): return 4"
+transport/head.lsrk	18	1	==	!=	refused	4	"if n==11 and key.eq_at(0,b""core_sha256""): return 5"
+transport/head.lsrk	19	1	"n==9 and key.eq_at(0,b""signature"")"	false	refused	3	"if n==9 and key.eq_at(0,b""signature""): return 6"
+transport/head.lsrk	19	1	and	or	refused	3	"if n==9 and key.eq_at(0,b""signature""): return 6"
+transport/head.lsrk	19	1	"n==9 and key.eq_at(0,b""signature"")"	true	refused	3	"if n==9 and key.eq_at(0,b""signature""): return 6"
+transport/head.lsrk	19	1	==	!=	refused	3	"if n==9 and key.eq_at(0,b""signature""): return 6"
+transport/head.lsrk	28	1	start!=1 and start!=3	false	SURVIVED	8	if start!=1 and start!=3: return false
+transport/head.lsrk	28	1	!=	==	refused	3	if start!=1 and start!=3: return false
+transport/head.lsrk	28	1	and	or	refused	3	if start!=1 and start!=3: return false
+transport/head.lsrk	34	1	start==3	true	refused	4	if start==3:
+transport/head.lsrk	35	1	base_pull(s:,edit state: st.as_mut_slice())!=5	true	refused	3	if base_pull(s:,edit state: st.as_mut_slice())!=5: return false
+transport/head.lsrk	39	1	!=	==	refused	3	if (mask&bit)!=0: return false
+transport/head.lsrk	42	1	field<2	true	refused	3	if field<2:
+transport/head.lsrk	43	1	event!=9	false	refused	4	if event!=9: return false
+transport/head.lsrk	46	1	event!=6	false	refused	3	if event!=6: return false
+transport/head.lsrk	46	1	event!=6	true	refused	4	if event!=6: return false
+transport/head.lsrk	48	1	n<0 or next[0]!=st[4]	true	refused	4	if n<0 or next[0]!=st[4]: return false
+transport/head.lsrk	52	1	!=	==	refused	3	if base_pull(s:,edit state: st.as_mut_slice())!=start+1: return false
+transport/head.lsrk	53	1	==	!=	refused	4	return base_pull(s:,edit state: st.as_mut_slice())==0
+transport/head.lsrk	62	1	==	!=	refused	3	if meta[0]==0: return 1
+transport/head.lsrk	62	1	meta[0]==0	false	refused	3	if meta[0]==0: return 1
+transport/head.lsrk	62	1	meta[0]==0	true	refused	3	if meta[0]==0: return 1
+transport/head.lsrk	69	1	not	(removed)	refused	3	if not xtc_wire_lower(s: record,n: 64) or not xtc_wire_lower(s: core,n: 64): return 1
+transport/head.lsrk	70	1	==	!=	refused	4	if target.len==0: return 1
+transport/head.lsrk	73	1	and	or	refused	2	if not xtc_wire_digit(c) and not xtc_wire_alpha(c) and c!=45 and c!=95: return 1
+transport/head.lsrk	73	1	!=	==	refused	3	if not xtc_wire_digit(c) and not xtc_wire_alpha(c) and c!=45 and c!=95: return 1
+transport/head.lsrk	73	1	not	(removed)	refused	3	if not xtc_wire_digit(c) and not xtc_wire_alpha(c) and c!=45 and c!=95: return 1
+transport/head.lsrk	73	1	not xtc_wire_digit(c) and not xtc_wire_alpha(c) and c!=45 and c!=95	true	refused	3	if not xtc_wire_digit(c) and not xtc_wire_alpha(c) and c!=45 and c!=95: return 1
+transport/head.lsrk	75	1	not xtc_release_decode(s: signature,edit dst: sig.as_mut_slice())	true	refused	4	if not xtc_release_decode(s: signature,edit dst: sig.as_mut_slice()): return 2
+transport/head.lsrk	77	1	not trust_ed25519(key:,msg: msg.take(as_u32(length)),sig: sig.as_slice())	true	refused	4	if not trust_ed25519(key:,msg: msg.take(as_u32(length)),sig: sig.as_slice()): return 2
+transport/head.lsrk	78	1	xtc_target(target)>=4	false	refused	1	if xtc_target(target)>=4: return 3
+transport/record.lsrk	15	1	!=	==	refused	3	if n<0 or next[0]!=st[4]: return 255
+transport/record.lsrk	17	1	"n==4 and names.eq_at(0,b""tree"")"	true	refused	4	"if n==4 and names.eq_at(0,b""tree""): return 1"
+transport/record.lsrk	21	1	and	or	refused	4	"if n==13 and names.eq_at(0,b""archive_bytes""): return 5"
+transport/record.lsrk	33	1	<	<=	refused	4	if n<0 or next[0]!=st[4]: return false
+transport/record.lsrk	42	1	false	true	refused	4	if start!=1 and start!=3: return false
+transport/record.lsrk	56	1	field!=4 and field!=5	false	refused	4	if field!=4 and field!=5:
+transport/record.lsrk	61	1	(mask&bit)!=0	true	refused	5	if (mask&bit)!=0: return false
+transport/record.lsrk	63	1	field==4	false	refused	4	if field==4:
+transport/record.lsrk	64	1	or	and	refused	4	if event!=6 or not xtc_record_take(s:,st:,edit buf:,edit meta:,index: at+2): return false
+transport/record.lsrk	64	1	not	(removed)	refused	4	if event!=6 or not xtc_record_take(s:,st:,edit buf:,edit meta:,index: at+2): return false
+transport/record.lsrk	66	1	!=	==	refused	3	if event!=9: return false
+transport/record.lsrk	79	1	==	!=	refused	4	if at==0: continue
+transport/record.lsrk	82	1	>	>=	refused	4	while rank>0:
+transport/record.lsrk	85	1	base_compare(a: other,b: name)<0	false	refused	5	if base_compare(a: other,b: name)<0: break
+transport/record.lsrk	98	1	true	false	refused	4	while true:
+transport/record.lsrk	103	1	or	and	SURVIVED	9	if n<0 or next[0]!=st[4]: return false
+transport/record.lsrk	105	1	id==0 or id>=12	false	refused	4	if id==0 or id>=12: return false
+transport/record.lsrk	105	1	id==0 or id>=12	true	refused	4	if id==0 or id>=12: return false
+transport/record.lsrk	105	1	==	!=	refused	4	if id==0 or id>=12: return false
+transport/record.lsrk	108	1	not xtc_record_take(s:,st:,edit buf:,edit meta:,index: at)	true	refused	4	if not xtc_record_take(s:,st:,edit buf:,edit meta:,index: at): return false
+transport/record.lsrk	108	1	not xtc_record_take(s:,st:,edit buf:,edit meta:,index: at)	false	refused	4	if not xtc_record_take(s:,st:,edit buf:,edit meta:,index: at): return false
+transport/record.lsrk	119	1	==	!=	refused	4	if event==0 or event>12: return false
+transport/record.lsrk	119	1	event==0 or event>12	false	refused	13	if event==0 or event>12: return false
+transport/record.lsrk	120	1	==	!=	refused	4	if st[1]==depth: return true
+transport/record.lsrk	126	1	base_pull(s:,edit state: st.as_mut_slice())!=3	true	refused	3	if base_pull(s:,edit state: st.as_mut_slice())!=3: return false
+transport/record.lsrk	126	1	base_pull(s:,edit state: st.as_mut_slice())!=3	false	refused	3	if base_pull(s:,edit state: st.as_mut_slice())!=3: return false
+transport/record.lsrk	128	1	true	false	refused	3	while true:
+transport/record.lsrk	130	1	key==4	true	refused	4	if key==4: break
+transport/record.lsrk	130	1	key==4	false	refused	4	if key==4: break
+transport/record.lsrk	133	1	field==255	false	refused	4	if field==255: return false
+transport/record.lsrk	133	1	==	!=	refused	4	if field==255: return false
+transport/record.lsrk	134	1	field==7	false	refused	4	if field==7:
+transport/record.lsrk	135	1	not	(removed)	refused	4	if not xtc_record_extra(s:,edit st: st.as_mut_slice()): return false
+transport/record.lsrk	151	1	!=	==	refused	4	if event!=6: return false
+transport/record.lsrk	151	1	event!=6	false	refused	4	if event!=6: return false
+transport/record.lsrk	154	1	false	true	refused	4	if not xtc_record_take(s:,st: st.as_slice(),edit buf:,edit meta:,index:): return false
+transport/record.lsrk	155	1	(mask&121)!=121	false	refused	4	if (mask&121)!=121: return false
+transport/record.lsrk	161	1	<	<=	refused	4	if meta.len<70 or buf.len<s.len or scratch.len<s.len: return false
+transport/record.lsrk	167	1	or	and	refused	4	if meta[row.commit+1]!=as_u64(commit.len) or not buf.eq_at(as_u32(meta[row.commit]),commit): return false
+transport/record.lsrk	178	1	false	true	refused	4	if not xtc_archive_bind(edit row: pin,bytes: buf,offset: as_u32(meta[at+2]),width: as_u32(meta[at+3]),length: meta[at+4]): return false

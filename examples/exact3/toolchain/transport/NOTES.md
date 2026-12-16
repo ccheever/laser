@@ -92,13 +92,9 @@ and kernel operations, Rust Arc and URL backing, and the public Instant
 representation used by callers and unmodified tests.
 
 The stock toolchain suite requires a Git index for pack_test.py:616.
-For an exported RUST_TREE use a scratch copy with git init and
-git add -f . before the stock run. The group check does this now.
-
-Preserving the original mtimes on the indexed copy caused Cargo to
-reuse an old CARGO_MANIFEST_DIR in the archive executable. Use fresh
-mtimes for the scratch copy and check the embedded manifest before
-testing. See transport/oracle/integration.py.
+The lead's adapter now indexes both scratch workspaces and gives
+stock a fresh Cargo target to avoid a stale CARGO_MANIFEST_DIR in
+the archive test. The group uses that driver directly.
 
 The original Unix crate suite hit 29 of 32 transport host entries.
 xtc_release_decode, xtc_release_read_reason and xtc_roots_text remain

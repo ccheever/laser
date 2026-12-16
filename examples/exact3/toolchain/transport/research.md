@@ -256,7 +256,7 @@ No production row is complete. None of the interfaces has a floating
 parameter. The debug build flag controls CA policy, key discovery
 and tracing. It does not select arithmetic overflow behavior.
 
-## Final results
+## Results before the independent review
 
 The group check used K 3214567e and Rust fa6a2bcc. The differential
 passed. The joined audit exited 1. The top-level failure in
@@ -312,3 +312,45 @@ No row was promoted. The unmodified fetch test remains replayed. HTTP,
 release and fetch remain partial, covering 1,285 lines. A host binding
 audit, a clean dependent and replacement of the remaining Rust-owned
 work are still required. The shipping Rust tree is unchanged.
+
+## Independent audit follow-up
+
+See [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) for reproduction of F1
+through F3. No production wrong answer was reported. The original
+transcript check failed when the fixtures changed. A byte comparison
+found only insertions after original rows 486 and 601. Both errno
+fixtures are checked even on a machine which produces only one.
+The fixed run now comes before the generator. An isolated M4 copy
+failed both Wasm commands on the new deadline.
+
+The error adapter used to read two CA variables on every Linux rustls
+error. K now requests the keys by name only after recognizing the empty
+store. The original classifier, both CA keys and all four combinations
+of presence are covered by the Rust comparison. A short diagnostic
+initially trapped when replay tried to read a full prefix. Checking the
+length before comparing the prefix fixed this in the test.
+
+The first Cargo artifact search only collected rlibs. rustc could
+not resolve serde_derive until the search also collected the reported
+dynamic library directories. A separate checkout and initially empty
+target passed build without Rust sources configured, then fixed and
+controls. The group uses the shared driver's indexed stock copy and
+fresh reference target for the joined audit.
+
+In the first follow-up sweep attempt, duplicated head test setup in
+the record guard shadowed its buffers. Unchanged Wasm trapped and
+kmutate correctly seeded nothing. The wrapper had read stale TSV
+files left by the previous run. I discarded those receipts, corrected
+the test and made the wrapper require new output. The unchanged
+full replay and the four affected sweeps then passed their baselines.
+
+Of the seven refreshed samples, 273 edits failed in the focused
+stage and another four failed the full replay. Three equivalent
+edits remained. The other eight files retain 149 refusals and one
+equivalent edit. The first-pass receipts for errors, settings and
+stage predate additions to the other four families' guards. Their
+original input hashes are in sweeps-audit.json. The current receipts
+for protocol, request, head and record are in sweeps.json.
+The three previous 40-fault samples keep their original manifest
+in sweeps-previous.json. The other five six-fault samples have source
+and compiler pins only.
