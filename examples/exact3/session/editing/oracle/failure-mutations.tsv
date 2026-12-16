@@ -1,0 +1,25 @@
+file	line	class	was	became	result	seconds	source
+editing/failure.lsrk	17	1	!=	==	refused	14	if end==x or end-x!=as_u32(b)-y: break
+editing/failure.lsrk	17	1	end==x or end-x!=as_u32(b)-y	false	refused	14	if end==x or end-x!=as_u32(b)-y: break
+editing/failure.lsrk	41	1	<	<=	SURVIVED	17	while i<root.len:
+editing/failure.lsrk	44	1	i==as_u32(a>>32)	false	refused	17	if i==as_u32(a>>32): break
+editing/failure.lsrk	45	1	n!=at	false	refused	14	if n!=at: n=ses_edit_copy(s: b"/",at: n,edit dst:)
+editing/failure.lsrk	57	1	true	false	refused	14	slash=true
+editing/failure.lsrk	66	1	path.len>0 and path[0]==47	false	refused	15	if path.len>0 and path[0]==47:
+editing/failure.lsrk	69	1	hi<path.len	false	refused	14	while hi<path.len:
+editing/failure.lsrk	71	1	==	!=	refused	14	if as_u32(next)==as_u32(next>>32): break
+editing/failure.lsrk	73	1	==	!=	refused	21	if lo==hi and captured: return ses_edit_copy(s: b".",at:,edit dst:)
+editing/failure.lsrk	79	1	not	(removed)	refused	15	if not resolved: return -2
+editing/failure.lsrk	84	1	!=	==	refused	13	if as_u32(ses_component(path: app,cursor: as_u32(common>>32))>>32)!=app.len:
+editing/failure.lsrk	86	1	==	!=	refused	17	relative=as_u32(ses_component(path: root,cursor: as_u32(common>>32))>>32)==root.len
+editing/failure.lsrk	88	1	and	or	refused	16	if captured and relative:
+editing/failure.lsrk	88	1	captured and relative	false	refused	15	if captured and relative:
+editing/failure.lsrk	105	1	==	!=	refused	17	if n==4294967295: return -1
+editing/failure.lsrk	110	1	>	>=	refused	17	if needle.len>s.len or needle.len==0: return -1
+editing/failure.lsrk	120	1	i<tail.len	false	refused	18	while i<tail.len:
+editing/failure.lsrk	134	1	base_compare(a: id,b: b"contract-use-unreadable")==0 or base_compare(a: id,b: b"contract-unreadable")==0	true	refused	16	if base_compare(a: id,b: b"contract-use-unreadable")==0 or base_compare(a: id,b: b"contract-unreadable")==0:
+editing/failure.lsrk	138	1	sep>=0	false	refused	17	if sep>=0:
+editing/failure.lsrk	146	1	n==4294967295	true	refused	16	if n==4294967295: continue
+editing/failure.lsrk	151	1	split>=0	true	refused	14	if split>=0: at=as_u32(split)+2
+editing/failure.lsrk	154	1	named	false	refused	14	if named:
+editing/failure.lsrk	161	1	base_compare(a: id,b: b"lower-font-unreadable")==0	true	refused	17	if base_compare(a: id,b: b"lower-font-unreadable")==0:
