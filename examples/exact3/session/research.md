@@ -683,3 +683,49 @@ leave additional bounded scans on absence. They are explained in
 editing/mutation-survivors.tsv. The K reader has no end-to-end
 adapter credit. The Rust parser, Plan bindings and edit proof still
 own parts of edit_component.rs.
+
+## Joining transport and the archive page loan
+
+Transport added 101 portable tests and 443 captured client calls to
+the group replay. The named test entry constructs the same line,
+answer, error and send-failure cases as the group renderer and harvest.
+The generated Rust adapter now installs the transport driver against
+the joined bindings. Each wasm32 export can grow memory, so the Node
+test reads a fresh view after each return. The larger stack used by
+archive tests cannot use the borrowed arena link path. Only the test
+assembly inlines the unchanged page operations with private visibility.
+The production module still imports the provider.
+
+The client log separates aggregate u64 ordinals from page-local u32
+indices. Changing the first out-of-range ordinal from inclusive to
+exclusive initially survived. Holding a snapshot across a later append
+on the same page exposed the difference. All twelve sampled changes
+then failed. Another twelve failed for the canonical root operation.
+
+## Session image projection
+
+The engine API defines ImageSize. The consumer, core-engine, validates
+a seven-word header and 16 words per report. The API reader packs two
+f32 values into its sixth word. The consumer needs their raw bits in
+separate words and nine more words from the scene. The new session
+projection packs the reported identity and retains a separate resolved
+slot. A scene node and a layout slot can both be zero and can have
+different generations. Reusing the reported identity as the slot would
+write to the wrong layout object.
+
+The test builds the unchanged engine API in scratch with its own
+assembler and uses the projection owner's image_sizes.lsrk and
+image.jsonl. It recovers API reports from all 50 captured batches,
+compares each staged row to ea_image_row, checks the entire reconstructed
+packet and calls the original primary or companion scene entry.
+Accepted operations carry the expected dimension bits and resolve
+by input ordinal to distinct fixture slots. For a clear the raw report
+retains signed zeros and the accepted optional dimension becomes absent.
+The test does not run core-plan's layout turn or change another owner's
+coverage. See [the report](oracle/image_projection.json).
+
+An unneeded search limit was removed after the first mutation sample.
+A duplicate ordinal test now uses the same operation tag twice so a
+clear versus set mismatch cannot mask an ordering bug. The final
+sample left only the eight-word header equivalence documented in
+shared/mutation-survivors.tsv.
