@@ -321,10 +321,12 @@ def rerun(cmd,extra):
     p=subprocess.Popen(cmd,cwd=crate,env=dict(env,**extra),stdout=subprocess.PIPE,stderr=subprocess.PIPE,start_new_session=True)
     try:
         out,err=p.communicate(timeout=600)
+        rerun.out=out
         return p.returncode,err
     except subprocess.TimeoutExpired:
         os.killpg(p.pid,9)
         p.communicate()
+        rerun.out=b''
         return 'timeout',b''
 
 def negative_controls(calls):
@@ -401,7 +403,7 @@ def rust_paths():
     assert found==set(listed), dict(unlisted=sorted(found-set(listed)),stale=sorted(set(listed)-found))
     return len(listed)
 
-def site_probes(calls):
+def site_probes(calls, printed):
     # Each K call site in the installed adapter, outside #[test] functions,
     # must be reached by a run, and a zeroed or perturbed result at that
     # site alone must make a run that reached it fail. An adapter path that
@@ -431,14 +433,19 @@ def site_probes(calls):
                 exe,cmd=witness(label,marker)
                 print('Probe',key,mode,'in',label,exe.name,flush=True)
                 code,err=rerun(cmd,dict(PORT_PROBE=key+'@'+mode))
+                # The example runs pass by printing what Rust printed.
+                if not code and label in printed and rerun.out!=printed[label]:
+                    code='output'
                 if code:
                     refused[key]=dict(mode=mode,label=label,exit=code)
                     break
             if key in refused: break
-        assert key in refused, ('a corrupted K result at this site changed no run', key)
+    survived=sorted(set(sites)-set(refused))
+    assert not survived, ('a corrupted K result at these sites changed no run', survived)
     return dict(sites=len(sites),reached=len(sites),refused=len(refused),
                 zeroed=sum(r['mode']=='zero' for r in refused.values()),
                 perturbed=sum(r['mode']=='flip' for r in refused.values()),
+                by_output=sum(r['exit']=='output' for r in refused.values()),
                 hung=sum(r['exit']=='timeout' for r in refused.values()))
 
 def integrate():
@@ -482,8 +489,8 @@ def integrate():
         actual=example('mounted')
         collect('selection')
         (work/'linked.jsonl').write_text(actual)
-        assert reference==actual and len(reference.splitlines())==6, 'mounted selections differ'
-        suites["selection"]=dict(command="cargo run --offline --locked -p exact-style --example k_style_mounted", matched_traces=6)
+        assert reference==actual and len(reference.splitlines())==10, 'mounted selections differ'
+        suites["selection"]=dict(command="cargo run --offline --locked -p exact-style --example k_style_mounted", matched_traces=10)
         observe('linked_vectors')
         linked=example('vectors')
         collect('linked_vectors')
@@ -497,7 +504,7 @@ def integrate():
         skipped=negative_controls(calls)
         assert required.issubset(skipped)
         rust_only=rust_paths()
-        probes=site_probes(calls)
+        probes=site_probes(calls,dict(selection=reference.encode(),linked_vectors=linked.encode()))
         e['rungs'][3]=dict(suites=suites,completed_native_calls=calls,
                            skipped_entries_refused=skipped,
                            adapter_site_probes=probes,
