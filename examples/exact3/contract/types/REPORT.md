@@ -1925,3 +1925,51 @@ second mutation pass caught 39 of 40. A named lookup would
 catch a stale frame later, masking a weakened guard. Four new
 probes exercise absent computed operands, which have no fallback
 name to resolve.
+
+### Component scope in the joined checker
+
+The [advice run](oracle/advice-joined.json) at `8e9a05b564` used
+the K directory in the checker's `Types::component_scope` method.
+All 285 unmodified Cargo tests passed, with three ignored lower
+cases. Native and Wasm Lean each approved 8,601 sites and retained
+7,515 checks. The run passed 41 shared tests per target, 50,570
+Wasm observations and 337 surface answers. Both producers gave
+identical output for the live expansion and shadowing cases,
+including the loop and computed receiver. The gate detected all
+13 producer skips, 54 suppressed lead calls and three substituted
+rows, including a slot changed to a derive. The first advice
+mutation sweep caught 33 of 40. Added tests cover minimal loans,
+a missing declaration type, counts beyond the display buffer,
+a missing display row and a valid result ending at capacity.
+All three advice tests then passed on native O3, ASan/UBSan,
+Pilot and Wasm. The third component sweep rejected 40 of 40.
+
+The independent run of `128b5efba4` passed algebra, events, routes
+and collections. A Node invocation testing a data fault slept for
+about ten minutes after producing a refusal. Repeating that exact
+Wasm file produced `AssertionError [ERR_ASSERTION]: json vector
+559` with `73 !== 71`. Stopping the stuck process let its parent
+continue. Treat this run as historical. The new runner retries a
+timed-out negative Wasm probe once and requires the expected
+assertion and vector. A second timeout fails the check.
+
+### Driver baseline at c39ad7fc89
+
+The [paired measurements](oracle/bench-producer-update7.txt) include
+the checker continuation, operand rules and component directory.
+Each arm ran 64 checks per sample for 21 samples. The table gives
+median microseconds per check and the median of the paired changes
+with a 95% bootstrap interval. The allocation pass counts requested
+bytes per check.
+
+| Program | Stock | Stock control | Joined | Paired change | Stock allocations / bytes | Joined allocations / bytes |
+|---|---:|---:|---:|---:|---:|---:|
+| 32 actions | 45.93 | 45.99 | 193.49 | +350.88% [+318.03, +460.40] | 1,732 / 166,300 | 7,655 / 686,651 |
+| 13 published expressions | 20.95 | 21.48 | 67.49 | +221.86% [+218.27, +246.78] | 709 / 44,230 | 2,545 / 207,970 |
+
+The independent data replay also passed on update 7 with 1,335
+vectors and 88 refused directed faults. The advice rerun rejected
+39 of 40. Changing `>` to `>=` at the exact end of the display loan
+gives the same answer for both zero and positive lengths. See
+[the survivor ledger](mutation-survivors.tsv) for that case and
+the redundant assignment at the end of selective expansion.

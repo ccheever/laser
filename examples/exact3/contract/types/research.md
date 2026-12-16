@@ -1436,3 +1436,46 @@ a new result for every read. This is a proposal only.
 The lane brief explicitly rules out reviewers and remote commands.
 The Astra, Fable and Neon seats remain open. No panel verdict or
 independent review is claimed.
+
+### Checker continuations and operator inference
+
+The syntax and declaration loans live in the adapter. A continuation
+in K selects each service and consumes its reply before advancing.
+The verification path retains sites and omits callers, an earlier
+refusal rules out selective expansion, and a collection placement
+failure releases the pending root while returning holes. A failed
+reply to a different operation leaves the pending service intact.
+The first two K tests cover 384 combinations of modes and replies
+plus invalid operations, short loans and terminal reads.
+
+For operator inference the context request precedes inference of
+either operand. This keeps enum literal comparisons and unquoted
+unary tokens in their original order. The next request uses the
+two actual type tags. The equality service still checks opaque
+IDs, held values and unification. Unknown arithmetic remains
+unknown until the next fixpoint pass. Unknown comparisons produce
+bool. K writes operand diagnostic bytes only after proving the
+entire output fits. Every one of the 2,535 operator and tag triples
+has a test, as do short buffers and the exact user-facing messages.
+
+Both services currently cross a Rust ABI for each request. A
+profile should separate time in the underlying checks from the
+number of calls and the allocation traffic in each projection.
+Fusion is worth testing only if it preserves refusal order,
+independent hole collection and the provenance flags.
+
+The [joined baseline](oracle/bench-producer-update7.txt) from
+c39ad7fc89 includes thin LTO, a duplicate stock arm and a separate
+allocation pass. Parsing is outside the publication workload.
+Both arms return identical ordered spans, optional display strings,
+purity and external call flags. Stock returns them directly. The
+mixed path also builds a reusable directory and reads it back.
+The latter cost matters for the first reader. This comparison
+says nothing about the break-even point over repeated reads.
+The 95% intervals for the stock controls include zero. The mixed
+action and publication medians regressed by 350.88% and 221.86%.
+The publication path requested 207,970 bytes against 44,230 for
+stock. Those are cumulative requested bytes, not peak live memory.
+Keep both Rust paths. A separate profiling pass should count the
+directory rebuilds, type encodings and display allocations per
+request before choosing an optimization.
