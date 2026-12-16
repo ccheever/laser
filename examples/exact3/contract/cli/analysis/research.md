@@ -218,3 +218,13 @@ and 1,024 generated comparisons passed. Shifting rows can cost quadratic
 time on reverse input. Do not infer a gain from the earlier reducer
 timing. The shared record and arena support sufficed without a language
 change.
+
+[observed] Termination now owns the entry order and the relative order
+of placement and inspector refusals. A CliEntryTermination arena holds
+indices into the pinned payload dictionaries, and an index arena holds
+unplaced warnings. The adapter converts the selected leases when K
+finishes. The UTF-8 writer uses base's checked cursor for the main
+source and four public messages. Seven tests passed. A reduced pass
+matched 1,024 messages and 1,024 tables. The same inspector still
+owns the original Plans, Checks and map callbacks. A read-only snapshot
+of these inputs would eliminate the temporary flag vector.

@@ -1,0 +1,31 @@
+from "entries.lsrk" import cli_entry_table, cli_entry_text
+
+pub fn test_cli_entry_table() -> bool:
+	var rows: FixedArray[u32,6]=fixed_new()
+	var rejected: FixedArray[u32,7]=fixed_new()
+	let flags=b"\x01\x00\x02\x03\x01\x01"
+	if cli_entry_table(flags:,errors: 2,edit reports: rows.as_mut_slice(),edit refused: rejected.as_mut_slice().take_mut(5))!=5: return false
+	for i in 0..<6:
+		if rows[i]!=i: return false
+	if rejected[0]!=0 or rejected[1]!=4 or rejected[2]!=5 or rejected[3]!=6 or rejected[4]!=7: return false
+	rows[0]=17
+	if cli_entry_table(flags:,errors: 2,edit reports: rows.as_mut_slice(),edit refused: rejected.as_mut_slice().take_mut(4))!=-1: return false
+	if cli_entry_table(flags:,errors: 0,edit reports: rows.as_mut_slice().take_mut(5),edit refused: rejected.as_mut_slice())!=-1: return false
+	if cli_entry_table(flags: b"",errors: 0,edit reports: rows.as_mut_slice(),edit refused: rejected.as_mut_slice())!=-2: return false
+	if cli_entry_table(flags: b"\x00\x04",errors: 0,edit reports: rows.as_mut_slice(),edit refused: rejected.as_mut_slice())!=-2: return false
+	if cli_entry_table(flags:,errors: 4294967289,edit reports: rows.as_mut_slice(),edit refused: rejected.as_mut_slice())!=-1: return false
+	if cli_entry_table(flags:,errors: 4294967290,edit reports: rows.as_mut_slice(),edit refused: rejected.as_mut_slice())!=-3: return false
+	if rows[0]!=17: return false
+	return cli_entry_table(flags: b"\x00",errors: 0,edit reports: rows.as_mut_slice().take_mut(1),edit refused: rejected.as_mut_slice().take_mut(0))==0
+
+pub fn test_cli_entry_invalid() -> bool:
+	var buffer: FixedArray[u8,180]=fixed_new()
+	if cli_entry_text(code: 5,kind: b"",detail: b"",edit dst: buffer.as_mut_slice())!=-2: return false
+	if cli_entry_text(code: 2,kind: b"\xff",detail: b"",edit dst: buffer.as_mut_slice())!=-2: return false
+	if cli_entry_text(code: 2,kind: b"",detail: b"\x80",edit dst: buffer.as_mut_slice())!=-2: return false
+	for i in 0..<5:
+		let n=cli_entry_text(code: i,kind: b"watch",detail: b"bad",edit dst: buffer.as_mut_slice())
+		if n<=0: return false
+		for j in 0..<as_u32(n):
+			if cli_entry_text(code: i,kind: b"watch",detail: b"bad",edit dst: buffer.as_mut_slice().take_mut(j))!=-1: return false
+	return true
