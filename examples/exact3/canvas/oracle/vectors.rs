@@ -149,6 +149,37 @@ fn structural(b: &[u8], initial: &[u32]) {
         }
     }
     emit("list", b, &answer);
+    lend(b);
+}
+// The shared rows (shared/list.lsrk): list::records with each record's
+// opcode, operand count and operand offset, text_at(record, 0) as scalars
+// and whether every operand is finite; or Malformed's Display.
+fn lend(b: &[u8]) {
+    let mut answer = Vec::new();
+    match records(b) {
+        Ok(records) => {
+            answer.push(0);
+            let mut at = HEADER;
+            for r in records {
+                let n = r.len();
+                answer.extend((r.op as u32).to_le_bytes());
+                answer.extend((n as u32).to_le_bytes());
+                answer.extend(((at + 8) as u32).to_le_bytes());
+                let text: Vec<u32> = text_at(&r, 0).chars().map(|c| c as u32).collect();
+                answer.extend((text.len() as u32).to_le_bytes());
+                for c in text {
+                    answer.extend(c.to_le_bytes());
+                }
+                answer.push(r.operands().all(f64::is_finite) as u8);
+                at += 8 + 8 * n;
+            }
+        }
+        Err(e) => {
+            answer.push(1);
+            answer.extend(e.to_string().as_bytes());
+        }
+    }
+    emit("lend", b, &answer);
 }
 fn lists() {
     for (code, n) in [

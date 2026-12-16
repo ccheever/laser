@@ -4,7 +4,7 @@ crate=sys.argv[1]
 src,work=map(Path,sys.argv[2:4])
 library=len(sys.argv)>4
 files=sorted((src/'vendor/libm').glob('*.lsrk'))+sorted((src/'vendor/base').glob('*.lsrk'))+sorted((src/'vendor/color/num').glob('*.lsrk'))+sorted((src/'vendor/color').glob('*.lsrk'))+sorted((src/'vendor/svg').glob('*.lsrk'))+sorted(src.glob('*.lsrk'))
-if not library: files+=[src/'oracle/base.lsrk']+[src/'oracle/replay.lsrk']
+if not library: files+=sorted(p for p in (src/'shared').glob('*.lsrk') if not p.name.endswith('_tests.lsrk'))+[src/'oracle/base.lsrk']+[src/'oracle/replay.lsrk']
 with (work/(crate+'.lsrk')).open('w') as k:
  names = {}
  for f in files:

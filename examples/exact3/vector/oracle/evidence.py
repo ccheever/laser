@@ -58,4 +58,6 @@ integration['original_passed']=dict(integration['passed'])
 integration['original_passed']['exact-'+crate]-=len(integration['supplemental_in_passed'])+len(integration['contract_in_passed'])
 integration['supplemental_only_sites']=[k for k,v in integration['bypass_faults'].items() if v['source']=='supplemental']
 evidence['rungs']['3']=integration
+sweep=(work/'sweep.log').read_text().splitlines()[-1].split()
+evidence['mutation_sweep']={'command':'python3 oracle/sweep_hash.py verify','rows':int(sweep[0]),'hashes_current':int(sweep[3]),'problems':int(sweep[6])}
 (work/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
