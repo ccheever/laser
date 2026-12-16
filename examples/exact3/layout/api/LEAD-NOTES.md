@@ -1850,6 +1850,13 @@ built native64 and wasm32 in 111 seconds with an empty compiler cache.
 Use `./check.sh build` for compilation and `./check.sh joined` for
 the consumer tests. The production record layouts are unchanged.
 
+The build fix is confined to oracle/groups.py. Against aa4e82d684f
+with only that file from 7e219c6c7a, the empty-cache build took 159
+seconds. The archive and Wasm module matched the full lead branch byte
+for byte. Keep the rest of the lead changes when integrating. The
+consumer replay and the focused session tests need the corresponding
+node journal and import changes.
+
 ### tree
 
 Accepted the journal recipe. The module join stages tree, styles,
@@ -1893,6 +1900,16 @@ and the paragraph slot across each outstanding shape request.
 No new shared record edits requested. Keep the frame child constructor
 and the private list constructor separate as in the module join.
 The lists pin and scene case 308 failures above remain open.
+
+### lists
+
+On 3214567e both `./lists/check.sh build` and `./lists/check.sh vectors`
+passed with the restored flat loader. The build approved 1,464/2,798
+Lean sites per target with 1,334 residual. Pilot passed 334 stored
+vector and private tests. These two modes skip compiler_commit() in
+lists/oracle/gate.py. The independent gate still sees 335a4d45 in
+lists/oracle/compiler-pin. Keep its assertion, update the pin to the
+current compiler and regenerate the full evidence as requested above.
 
 ## Journal integration follow-up at 736747af47
 
