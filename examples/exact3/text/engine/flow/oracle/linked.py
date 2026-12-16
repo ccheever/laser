@@ -11,6 +11,7 @@ from workspace import dependency_paths, prepare, src
 from integrate import suite
 import runtime_calls
 import stage
+import dirty
 
 
 def binding(instrument):
@@ -19,6 +20,8 @@ def binding(instrument):
     shutil.copyfile(scratch / "abi/flow.rs", native / "engine.rs")
     if instrument:
         runtime_calls.instrument()
+        path = native/"engine.rs"
+        path.write_text(dirty.inject(path.read_text(),linked=True))
     run("llvm-ar", "rcsD", "libflow.a", "flow.o")
     run("rustc", "--crate-type=rlib", "--crate-name", "engine_k", "--edition=2021", "-O",
         "-L", "native=.", "-l", "static=flow", "native/engine.rs", "-o", "libengine_k.rlib")
@@ -60,8 +63,28 @@ def integrated():
     results["hourly"] = suite(run, scratch / "stock", "exact-text", hourly=True)
     assert suite(linked_run, dest, "exact-text", True, True) == results["hourly"]
     results["supplemental_values"] = supplemental(dest, linked_run)
+    results["dirty_fill"] = challenge(dest, linked_run)
     results["native"] = runtime_calls.audit(["flow"])
     return results
+
+
+def challenge(dest, linked_run):
+    lib = dest / "text/engine/src/lib.rs"
+    original = lib.read_bytes()
+    try:
+        lib.write_bytes(original + b"""
+#[test]
+fn te_dirty_fill() {
+    let answer = crate::whitespace::collapse_normal("a  b");
+    assert_eq!(answer, "X b");
+}
+""")
+        out = linked_run("cargo","test","--locked","--offline","-p","exact-text",
+                         "--lib","te_dirty_fill",cwd=dest,env=dict(os.environ,TE_TEST_DIRTY="1"))
+        assert "1 passed" in out
+        return "X b"
+    finally:
+        lib.write_bytes(original)
 
 
 def supplemental(dest, linked_run):
@@ -70,7 +93,8 @@ def supplemental(dest, linked_run):
         lib = workspace / "text/engine/src/lib.rs"
         original = lib.read_bytes()
         try:
-            lib.write_bytes(original + (here / "flow/oracle/probe.rs").read_bytes())
+            lib.write_bytes(original + (here / "flow/oracle/audit_cases.rs").read_bytes()
+                            + (here / "flow/oracle/probe.rs").read_bytes())
             out = invoke("cargo", "test", "--locked", "--offline", "-p", "exact-text",
                          "--lib", "te_record_flow", "--", "--nocapture", cwd=workspace, env=os.environ)
             trace, = re.findall(r"FLOW_TRACE (\[[^\n]+\])", out)

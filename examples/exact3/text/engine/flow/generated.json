@@ -1,5 +1,20 @@
 {
+  "audit_cases": 13,
+  "cloned_graphs": 1000000,
   "controls": {
+    "dirty_output": [
+      "byte",
+      "length"
+    ],
+    "bypass_refused": {
+      "probe": [
+        "a b"
+      ],
+      "discard": [
+        "injected 10001",
+        "a b"
+      ]
+    },
     "entries": [
       "te_cell_ch",
       "te_cell_is_atomic",
@@ -426,6 +441,14 @@
     "./controls 256 -63",
     "./controls 256 64",
     "./controls 256 -64",
+    "./controls 0 10001",
+    "./controls 0 10002",
+    "rustc --edition=2021 -O -C panic=abort -C lto=thin -C codegen-units=1 -L native=. -L dependency=. -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/8115c832df757362/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-text/c959bc5f2a5b9ded/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-text-tables/0e2e626bbb585e59/out -L dependency=$CARGO_TARGET_DIR/release/build/foldhash/e6c3994fefb0873d/out -L dependency=$CARGO_TARGET_DIR/release/build/hashbrown/f1900028538c59f7/out --extern exact_text=$CARGO_TARGET_DIR/release/libexact_text.rlib --extern exact_layout=$CARGO_TARGET_DIR/release/libexact_layout.rlib --extern engine_k=libfaults.rlib --extern paragraph_k=libsessionfaults.rlib bypass.rs -o bypass",
+    "./bypass 0 0",
+    "./bypass 0 10001",
+    "rustc --edition=2021 -O -C panic=abort -C lto=thin -C codegen-units=1 -L native=. -L dependency=. -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/8115c832df757362/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-text/c959bc5f2a5b9ded/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-text-tables/0e2e626bbb585e59/out -L dependency=$CARGO_TARGET_DIR/release/build/foldhash/e6c3994fefb0873d/out -L dependency=$CARGO_TARGET_DIR/release/build/hashbrown/f1900028538c59f7/out --extern exact_text=$CARGO_TARGET_DIR/release/libexact_text.rlib --extern exact_layout=$CARGO_TARGET_DIR/release/libexact_layout.rlib --extern engine_k=libfaults.rlib --extern paragraph_k=libsessionfaults.rlib bypass.rs -o bypass",
+    "./bypass 0 0",
+    "./bypass 0 10001",
     "rustc --edition=2021 -O -C panic=abort -C lto=thin -C codegen-units=1 -L native=. -L dependency=. -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/8115c832df757362/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-text/c959bc5f2a5b9ded/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-text-tables/0e2e626bbb585e59/out -L dependency=$CARGO_TARGET_DIR/release/build/foldhash/e6c3994fefb0873d/out -L dependency=$CARGO_TARGET_DIR/release/build/hashbrown/f1900028538c59f7/out --extern exact_text=$CARGO_TARGET_DIR/release/libexact_text.rlib --extern exact_layout=$CARGO_TARGET_DIR/release/libexact_layout.rlib --extern engine_k=libfaults.rlib --extern paragraph_k=libsessionfaults.rlib --crate-type=cdylib witness.rs -o libwitness.dylib",
     "clang -O2 -DENTRY=0 $ENGINE/flow/oracle/choose.c -L. -lwitness -Wl,-rpath,$TMPDIR -o choice",
     "./choice 0 0 0",

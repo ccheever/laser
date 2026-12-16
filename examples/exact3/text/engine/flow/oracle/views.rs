@@ -9,6 +9,7 @@ fn view_cases() {
         if mode == Pre { examples.push(Items::plain(&"界".repeat(1025))); }
         let styles=[TextStyle{white_space:mode,..Default::default()},
                     TextStyle{white_space:PreLine,..Default::default()}];
+        if mode == Normal {examples.extend(audit_cases!(items));}
         for items in &examples {
             let mut input = capture(items, mode, 3, 254);
             let f=phase::phase_one(items,&styles);

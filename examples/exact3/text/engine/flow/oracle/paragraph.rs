@@ -75,6 +75,8 @@ fn box_items(plain: bool, place: bool) -> Items {
     items
 }
 
+include!("audit_cases.rs");
+
 fn paragraph_cases() {
     use WhiteSpace::*;
     let mut data=vec![];
@@ -103,12 +105,20 @@ fn paragraph_cases() {
             add(capture(&Items::plain(line), Normal, 3, 0));
         }
     }
+    let mut audit=Vec::new();
+    for input in audit_cases!(items) {
+        let case=capture(&input,Normal,3,255);
+        words(&mut audit,&[case.len() as u32]);
+        audit.extend(case);
+    }
+    std::fs::write("audit.bin",&audit).unwrap();
+    data.extend(audit);
     std::fs::write("paragraph.bin", data).unwrap();
 }
 
 fn publication() {
     let mut data=vec![];
-    for s in ["a  b", "字  𝄞", "   space   ", "abc é", "ببببببب", "x 🇨🇦"] {
+    for s in ["a  b", "字  𝄞", "   space   ", "abc é", "ببببببب", "x 🇨🇦", "a\u{2028}b"] {
         let f=phase::phase_one(&Items::plain(s), &[TextStyle::default()]);
         words(&mut data,&[s.len() as u32,f.text.len() as u32]);
         data.extend(f.text.hash().to_le_bytes());
