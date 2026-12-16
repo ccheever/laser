@@ -16,6 +16,10 @@ I also merged the entire lead branch at `58bddebb69` into a disposable copy of `
 
 A command guard recorded exactly two `laser build` calls with `--lean` per successful run. The first attempt to generate separate owner bindings triggered `rustc` and failed the guard. The final build includes the four owners directly in K. Binding generation stays in the full suite. A copy without Rust sources, Cargo files or K test clients also built successfully. Forcing either target to fail made the command exit nonzero. Invalid owner code, a missing provider symbol and a bad index type each failed separately. The build changes no coverage claims.
 
+A separate [source comparison](research.md#comparing-the-compiler-inputs) found the same 625 top-level definitions on both targets for the integration snapshot with the build fix, and 646 on both targets after the full local merge. The script also rejected ten simulated bad compiler results, five per target, even with a zero process exit code.
+
+After the 21:06 Pacific sync at `aa4e82d684f`, I ran the full `./check.sh` separately on lead commit `17e361f061` to refresh the local checkpoint after the script change. All eight groups passed in 5 minutes 58 seconds. The 350 individual cases detected 700 omissions. All 11 evidence files matched their earlier SHA-256 hashes, and the new checkpoint matched the inputs, compiler, log and test binaries.
+
 ## Coverage
 
 | Highest rung | Files | Physical Rust lines in those files |
