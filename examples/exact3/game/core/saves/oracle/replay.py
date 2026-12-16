@@ -64,9 +64,9 @@ if __name__ == '__main__':
     for name in ('capabilities','arrange','description','staging','scalar','active','directories','fragments','transforms','graphs','columns','hooks'):
         if group in ('all', name):
             print(Path(__file__).with_name(name+'_tests.lsrk').read_text())
-    if group in ('all','catalog'):
+    if group in ('all','catalog','claims'):
         raw=Path(__file__).with_name('published.tsv').read_text().splitlines()[0]
         print('const GC_SAVES_PUBLISHED: Slice[u8]='+literal(bytes.fromhex(raw[1:-1].replace(',',''))))
-    for name in ('catalog','roots','continuation','candidate'):
+    for name in ('catalog','roots','continuation','candidate','stream','claims'):
         if group in ('all',name):
             print(Path(__file__).with_name(name+'_tests.lsrk').read_text())
