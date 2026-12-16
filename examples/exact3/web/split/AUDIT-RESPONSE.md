@@ -32,8 +32,24 @@ compiler's printed interface hash to identify a changed program.
 
 ## G2 — stages after replay
 
-The reviewer stopped during the Rust build. The new gate compares full
-web, routes and cold-scroll with local stock Rust, including each failed
+The reviewer stopped during the Rust build. The replacement run of
+`./check.sh` completed in 68 minutes and 17 seconds on this machine.
+It exited zero. The [ledger](evidence.json) retains the underlying
+exit codes. Six Rust harvest tests reproduced the inputs. All 276
+cases passed on the four execution targets, with eight direct wasm ABI
+checks. All 16 original split tests, both million-case subject tests
+and 40 SDUI cases passed. The five publications matched over 52 files
+and 833,455 bytes. Each of 22 bindings had both an early-return witness
+and a rejected Rust substitution.
+
+The full web comparison was 1,041 passed, 43 failed and 250 ignored
+on both sides. The names of the failing tests, the 23 failing targets
+and the cleaned panic messages matched. The routes dependent had 86
+passes, five failures and 21 ignored on both sides. Cold-scroll still
+failed before building in both runs.
+
+The gate compares web, routes and cold-scroll with local stock Rust,
+including each failed
 test name and target with multiplicity, suite counts, pass, fail and
 ignore totals and exit status. It rejects a build failure, an empty
 suite or a truncated failure list. Each raw suite still has its own
@@ -45,8 +61,14 @@ native verification. It reported 208 diagnostics, including unknown
 web_events_put and web_hooks_actions. Adding events and hooks exposed
 187 diagnostics for missing WebControlsState and related controls
 functions. The [join list](oracle/joined.py) now includes all three
-owners in the lead's order. The next run rechecks the executable
+owners in the lead's order. The next run rechecked the executable
 witnesses by input hash. They also matched a clean K-only export.
+
+Before the next merge, the 13-group build exported 581 functions
+on each target. After merging the new peer sources I reran
+`python3 -B oracle/joined.py` in fresh scratch. The result was 599 exports
+and 189 embed calls. Both builds include 21 split exports. The standalone
+production, script, test and provider hashes were unchanged.
 
 The [binding checks](oracle/skip.py) require an early return to break
 a real consumer and the restored call to pass. Replacing a completed

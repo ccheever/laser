@@ -459,7 +459,11 @@ The integration build now includes events, controls and hooks. The
 13 groups exported 581 functions including 21 from split. Both targets
 had 16,177 approvals and 7,564 residual checks. The larger totals
 reflect a different set of source files. The 1,650,405-byte Wasm
-module passed 189 embed calls. A fresh Git export of the standalone
+module passed 189 embed calls. Merging peer changes during the suite
+required a second join. At b7bf5293ad the same 13 groups exported
+599 functions. The new artifact passed 189 embed calls over 1,696,824
+bytes. Each target had 16,651 approvals and 7,676 residual checks.
+A fresh Git export of the standalone
 unit and providers passed the 276 K tests with no configured Rust tree.
 
 [observed] A quoted path or runtime can contain a line separator with
@@ -480,3 +484,12 @@ in Rust. First move the parser and publisher state into their owners,
 then borrow the resolved spans and one plan view across the operation.
 The loader and file-map measurements justify profiling copies and
 validation separately at that point. No syntax change is proposed.
+
+[observed] The completed local control for the second audit reproduces
+all 43 failed web tests and the same 23 targets across 88 harnesses.
+The cleaned failure excerpts agree. Both suites still returned 101.
+Both routes runs failed the same five cases and both cold-scroll runs
+failed at line 28. All 22 Rust-answer substitutions were detected.
+The five site trees matched byte for byte. These observations support
+keeping the coverage rows partial. The original Rust implementation
+still owns required behavior and the unmodified suites remain red.

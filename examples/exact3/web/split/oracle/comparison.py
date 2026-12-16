@@ -23,7 +23,7 @@ def summarize(label,cmd,code):
         result['errors']=re.findall(r'^test (\S+) \.\.\. FAILED$',log,re.M)
         panics=re.findall(r"thread '([^']+)' (?:\(\d+\) )?panicked at ([^\n]+)\n([^\n]*)",log)
         result['messages']={name:scrub(where+' '+line)[:360] for name,where,line in panics}
-        result['output']=scrub(log[-750:])
+        result["output"]=scrub(log)[-750:]
     return result
 
 def baseline():
