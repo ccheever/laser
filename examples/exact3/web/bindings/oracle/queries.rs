@@ -196,6 +196,17 @@ fn queries() -> Vec<serde_json::Value> {
     ] {
         probe_selection(&mut results, &contract::compile(source).unwrap());
     }
+    let mut fixture=contract::compile(&format!(include_str!("bindings_window.txt"),virtualized=false)).unwrap();
+    let end=fixture.code.len();
+    for seed in [0,8,9,11,13,15,24,25,521,520,553,552,1032,1033,1037,1065] {
+        members::observe_case(&mut fixture,end,seed,Some(&mut results));
+    }
+    let dir=tempfile::tempdir().unwrap();
+    let app=dir.path().join("app.contract");
+    std::fs::write(&app,include_str!("../tests/clock-tabs.contract")).unwrap();
+    let (mut tabs,_)=contract::compile_path_mapped_with_omissions(&app,false).unwrap();
+    let end=tabs.code.len();
+    members::observe_case(&mut tabs,end,1039,Some(&mut results));
     probe_parts(&mut results);
     probe_styles(&mut results);
     probe_plan_rows(&mut results);

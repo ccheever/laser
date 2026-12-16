@@ -53,6 +53,29 @@ def query_cases():
             routes=array('routes',b)
             lines.append(f'if web_bindings_name_guard(data: {data(a)}, frames: {frames}, visit: {arg})!= {value}: return false')
             lines.append(f'if web_bindings_visit_name(data: {data(a)}, frames: {frames}, routes: {routes}, visit: {arg})!={rest[0]}: return false')
+        if op in (29,30):
+            def loan(name,items):
+                lines.append(f'var {name}: FixedArray[u64,{max(1,len(items))}]=fixed_new()')
+                for j,x in enumerate(items): lines.append(f'{name}[{j}]={x}')
+                return f'{name}.as_slice().take({len(items)})'
+            names=['roots','derives','args','pages'] if op==29 else ['roots','handlers','actions','derives','args','pages','init']
+            terms={name:loan(name,items) for name,items in zip(names,b)}
+            terms['resources']=array('resources',rest[0])
+            lines.extend(['var ranges: FixedArray[u64,256]=fixed_new()','var ends: FixedArray[u32,64]=fixed_new()','var stack: FixedArray[u64,256]=fixed_new()','var dst: FixedArray[u64,256]=fixed_new()'])
+            if op==29:
+                call=f'web_bindings_member_policy(flags: {arg[0]}, common: {arg[1]}, arms: {arg[2]}, data: {data(a)}, owners: {data(rest[1])}, '
+                expected=value
+            else:
+                call=f'web_bindings_reached(router: {arg}, initial: {len(rest[1])}, data: {data(a)}, '
+                lines.append('var seeds: FixedArray[u32,256]=fixed_new()')
+                for j,x in enumerate(rest[1]): lines.append(f'seeds[{j}]={x}')
+                terms['edit seeds']='seeds.as_mut_slice()'
+                expected=len(value)
+            call+=', '.join(name+': '+expr for name,expr in terms.items())
+            call+=', edit ranges: ranges.as_mut_slice(), edit ends: ends.as_mut_slice(), edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())'
+            lines.append(f'if {call}!= {expected}: return false')
+            if op==30:
+                for j,x in enumerate(value): lines.append(f'if dst[{j}]!={x}: return false')
         if op==28:
             size=len(a.encode())
             lines.append(f'var decoded: FixedArray[u8,{max(size,1)}]=fixed_new()')
@@ -212,7 +235,7 @@ def query_cases():
             if value>0: lines.append(f'if web_bindings_stop_message(reason: {arg}, continuous: {flag}, edit dst: dst.as_mut_slice().take_mut({value-1}))!= -1: return false')
         assert lines
         tests.extend(lines)
-        if 4<=op<=15 or op in (18,20,21,22,23,24,25,26,27,28) or len(tests)>=20 or i==len(unique)-1:
+        if 4<=op<=15 or op in (18,20,21,22,23,24,25,26,27,28,29,30) or len(tests)>=20 or i==len(unique)-1:
             cases.append(f'pub fn test_web_bindings_query_{i}() -> bool:\n\tfacets fuel\n\t'+'\n\t'.join(tests)+'\n\treturn true\n')
             tests=[]
     return '\n'.join(cases)

@@ -56,6 +56,21 @@ generation-scoped handles and preserve first-refusal ordering.
   Please expose the style census commit operation for declared masks,
   shadow alternatives, paint offsets and ordered errors.
 
+The membership reader uses active/walk.lsrk for the local-slot test
+in bindings.rs and the reached-slot closure in binding-members.rs.
+It uses the lead’s code(plan) loan from shared/adapter/plan_view.rs.
+The five plan imports match active byte for byte. The standalone
+build also needs the private web_active_index from active/auth.lsrk
+for two additional public predicates in walk.lsrk. Please include
+that private dependency in the standalone recipe.
+
+The Code loan omits visible bindings, drawing code spans, timer and
+reply action ids, handler argument slices, component-frame slots and
+owner flags. The adapter borrows those projected facts from the current
+plan. The shared active walk closes the roots and resource references.
+It supplies neither Scope::at_arm nor the list-window inclusion verdict.
+Those remain necessary for a complete tree.
+
 ## Assembly
 
 [The seven-group run](combined.json) joins embed, sanitize, facts,

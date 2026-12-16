@@ -22,6 +22,8 @@ fn harvest_web_bindings_generated() {
         .collect::<Vec<_>>()
         .join(";");
     let dom_src = crate::control_emission::row_runtime();
+    let mut observer=contract::compile(&format!(include_str!("bindings_window.txt"),virtualized=false)).unwrap();
+    let observer_offset=observer.code.len();
     let mut list = list_fixture();
     let region = list
         .regions
@@ -99,6 +101,7 @@ fn harvest_web_bindings_generated() {
             } else {
                 seed
             };
+            members::observe_case(&mut observer,observer_offset,seed,None);
             stops::generated_symbol(seed, None);
             stops::writer_case(&mut writer_plan, writer_offset, seed, None);
             stops::lookup_case(
@@ -442,5 +445,5 @@ fn harvest_web_bindings_generated() {
             eprintln!("generated through {}", start + 1000);
         }
     }
-    std::fs::write(path,serde_json::to_vec(&serde_json::json!({"seed":"599c1749428127df","inputs_per_entry":n,"extra_binary_pairs":binary_pairs,"entries":["constant","direct_read","scalar_leaf","members_read","name_guard","visit_name","visit_answer","passive","row_action","row","css","emit","dom","scope_runtime","print","versions","exclusions","plan_row","writers","stop_lookup","member_region","arms","style_text","style_parts","symbol"]})).unwrap()).unwrap();
+    std::fs::write(path,serde_json::to_vec(&serde_json::json!({"seed":"599c1749428127df","inputs_per_entry":n,"extra_binary_pairs":binary_pairs,"entries":["constant","direct_read","scalar_leaf","members_read","name_guard","visit_name","visit_answer","passive","row_action","row","css","emit","dom","scope_runtime","print","versions","exclusions","plan_row","writers","stop_lookup","member_region","arms","style_text","style_parts","symbol","member_policy","reached"]})).unwrap()).unwrap();
 }

@@ -119,7 +119,33 @@ def install(tree,rust):
     s=caller.read_text().replace('    let mut all = membership.codes.clone();','    let mut arms=membership.take_arms();\n    let mut all = membership.codes.clone();')
     s=s.replace('membership.arms.values().flatten()', 'arms.iter().flat_map(|(_,codes)|codes)')
     s=s.replace('std::mem::take(&mut membership.arms)', 'std::mem::take(&mut arms)').replace('membership.arms.', 'arms.')
+    a=s.index('    let local = |codes| {')
+    b=s.index('    let mut arms=membership.take_arms();',a)
+    s=s[:a]+s[b:]
+    a=s.index('    let wide = membership.collection')
+    b=s.index('    let mut flags = ",m";',a)
+    s=s[:a]+"""    let policy=members::member_policy(plan,membership.collection as u32 | ((membership.deeper as u32)<<1),
+        membership.codes.len(),arms.len(),&all);
+    let wide=policy&1!=0;
+    let partitioned=policy&2!=0;
+"""+s[b:]
     caller.write_text(s)
+    s=member.read_text()
+    a=s.index('pub(super) fn tree(')
+    b=s.index('    let mut rows = Vec::new();',a)
+    signature=s[a:b]
+    inner=signature.replace('pub(super) fn tree(', 'fn tree_inner(reached: &[u32],')
+    tail=s[b:].replace('tree(plan,','tree_inner(reached,plan,').replace('crate::resource::slots(plan).iter()', 'reached.iter()')
+    member.write_text(s[:b]+"""    let owned;
+    let reached=if let Some(cold)=&plan.facts.cold_region {
+        &cold.slots
+    } else {
+        owned=member_reached(plan);
+        &owned
+    };
+    tree_inner(reached,plan,parent,arm,scope,membership)
+}
+"""+inner+tail+'\n'+Path('oracle/adapter/observe.rs').read_text())
     patch('binding-stops.rs',{
         'print':'''let slot=crate::expr::lower(plan,code,scope)?;
     let bits=stops.iter().map(|n|n.to_bits()).collect::<Vec<_>>();
@@ -174,7 +200,8 @@ impl Scope {
 def link(tree,rust):
     src=tree/'web/src'
     lib=src/'lib.rs'
-    lib.write_text((rust/'web/src/lib.rs').read_text()+'\nextern crate web_bindings_adapter as web_k;\n')
+    provider=Path('../shared/adapter/plan_view.rs').resolve()
+    lib.write_text((rust/'web/src/lib.rs').read_text()+f'\n#[path="{provider}"] mod bindings_plan_view;\n'+'\nextern crate web_bindings_adapter as web_k;\n')
     build=tree/'web/build.rs'
     build.write_text((rust/'web/build.rs').read_text().replace('fn main() {','''fn main() {
     println!("cargo:rustc-link-search={}",env!("WEB_LIB_DIR"));
