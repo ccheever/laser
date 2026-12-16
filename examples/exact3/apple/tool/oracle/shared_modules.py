@@ -1,6 +1,10 @@
 """Each interface suite and the complete set of modules it imports."""
 modules={"store":["store_rows"], "recipe":["recipe_rows"],
          "set":["recipe_set","recipe_rows"], "input":["input_rows"],
+         "swiftargs":["swift_arguments"],
+         "frameworkrow":["sdk_framework","discovery_bytes"],
+         "swiftpaths":["swift_paths"],
+         "sdkmaps":["sdk_maps","discovery_bytes"],
          "candidate":["candidate_index"],
          "appids":["installed_udids","input_names"],
          "poolids":["pool_udids","input_names"],

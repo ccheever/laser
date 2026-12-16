@@ -319,6 +319,14 @@ resolver. Keep compiler-artifact order and the optional link path intact.
 
 ## packages
 
+For `apple/tool/src/build/native_views/reuse.rs`, import `shared/swift_arguments.lsrk`. Keep the framed output of `at_host_object` live through `at_packages_cached`. When caching is absent, collect `at_packages_driver` mode 0. Give `at_swift_arguments` those two prefixes and the cached predicate.
+
+For `apple/tool/src/build/native_views/frameworks.rs` (296 lines), import `shared/sdk_framework.lsrk`. Retain path, name, optional version, architecture, install ID and framed dependency list through embedding. Supply the fat binary flag separately.
+
+For `apple/tool/src/build/native_views.rs`, `apple/tool/src/build/native_views/sdk.rs`, import `shared/swift_paths.lsrk`. Use `at_swift_paths_index` for the nonnegative output prefix of `at_discover_swift_sources` or `at_packages_entries`. Keep one private arena per walk. Discard it on failure.
+
+For `apple/tool/src/build/native_views/sdk.rs`, `apple/tool/src/build/native_views/frameworks.rs`, import `shared/sdk_maps.lsrk`. Lend the current map prefix to `at_packages_sdk_select` and pass only successful results to `at_sdk_map_publish`. Retain the byte table until the last graph clone is dropped.
+
 For `apple/tool/src/build/native_views/local.rs` (1,017 lines), import `shared/package_purposes.lsrk` and extend the job's ordered name map in provider order. Use the published key spans and value handles to read display strings. Retain both stores until emission finishes.
 
 For `apple/tool/src/build/native_views/local.rs` (1,017 lines), import `AtNativeProvider` from `shared/native_provider.lsrk`. Lend the assembled bindings, Swift module, target directory and ordered range of source IDs. Reject a repeated module with the first provider's package ID before publishing the new row.

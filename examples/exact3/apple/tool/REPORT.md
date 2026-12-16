@@ -1422,3 +1422,18 @@ Joined 444 sources on native and wasm32. Both recorded 14,575 approvals and 8,28
 All twelve new suites ran fresh. The other native logs were checked against unchanged inputs, compiler and driver before reuse. Wasm ran for every suite. The simulator checks use inert handles and in-memory observations. The child fixture now checks a terminal job that is short by one word. The candidate index checks truncation at every interior offset and refusal after the first complete row when only one slot is available. An earlier 444-source graph lacking the capacity check was discarded.
 
 No new coverage rung. Consumer adoption and full integration still need verification.
+
+## Publish immutable SDK maps, path indexes and host arguments
+
+Joined 448 sources on native and wasm32. Both recorded 14,599 approvals and 8,287 residual sites. Five Wasm calls passed. See joined-swift-storage.json. Each case count below applies to both targets.
+
+| Published interface | Cases | Mutations | Refused | Equivalent |
+| --- | ---: | ---: | ---: | ---: |
+| `native_views::sdk::Graph::frameworks` | 1 | 61 | 59 | 2 |
+| `native_views::walk_swift(sources)` | 1 | 48 | 48 | 0 |
+| `native_views::frameworks::Framework` | 1 | 35 | 35 | 0 |
+| `native_views::reuse(cache_flags)` | 1 | 13 | 13 | 0 |
+
+Four shared suites cover eight interfaces. The same immutable map storage serves AtGraph.packages, AtGraph.frameworks and AtGraph.bundles. Both Swift discovery and SDK directory enumeration produce framed paths with the same completion contract. The argument assembler retains host and cache command bytes through the driver call. Every new suite ran fresh. Earlier native logs were revalidated against unchanged inputs and Wasm ran for all suites. No Swift compiler or signing process was launched by these tests.
+
+No new coverage rung. Consumer adoption and full integration still need verification.

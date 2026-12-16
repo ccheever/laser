@@ -461,3 +461,19 @@ order files owned by the two writers.
 ## Indexing available simulators
 
 `at_candidate_index` retains offsets and sizes for each complete five-field candidate in arrival order. Retain the original byte loan and use the ordinals returned by `at_rank_rows` to select spans. This checks framing. The inventory writer validates the strings.
+
+## Immutable SDK package, framework and bundle maps
+
+`at_sdk_map_slot` returns the immutable framed map for packages (0), frameworks (1) or bundles (2). Initialize each with an empty byte slot. `at_sdk_map_publish` checks the old loan, frame boundaries and byte capacity before changing the selected field of `AtGraph`. The earlier graph still resolves the previous slot.
+
+## Swift sources and SDK directory entries
+
+`at_swift_paths_index` checks the terminal request generation, pending operation, error status and capacity before accepting a path list. Each span addresses one raw path in the immutable framed output. Original order and non-UTF-8 bytes are preserved.
+
+## Framework embedding rows
+
+`AtSdkFramework` contains the original path and string slots plus the fat flag. `at_sdk_framework_add` validates every loan before insertion. The only optional slot is version, where u32::MAX represents absence. The dependency bytes remain in declaration order.
+
+## Assembling Swift host and cache arguments
+
+`at_swift_arguments` owns final argv assembly for host builds. The caller owns the two immutable loans and a distinct destination. A negative size requests growth before writing. A cached command receives no further flags. Retain the result through the Swift process completion.

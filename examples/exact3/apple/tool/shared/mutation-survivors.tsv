@@ -72,3 +72,5 @@ shared/simctl_child.lsrk	13	>=	>	Only the absent child reaches the extra branch.
 shared/simctl_child.lsrk	13	4294967295	4294967296	Only the absent child reaches the extra branch. It writes the same sentinel and returns the same sentinel.
 shared/pool_udids.lsrk	8	1	2	The set always inserts unit value zero. Both upper bounds admit exactly that value for this caller.
 shared/installed_udids.lsrk	8	1	2	The set always inserts unit value zero. Both upper bounds admit exactly that value for this caller.
+shared/sdk_maps.lsrk	20	<	<=	Exactly four bytes leave space only for a length word. A zero length is invalid and any positive length is truncated. Both paths refuse without publishing.
+shared/sdk_maps.lsrk	20	4	5	Exactly four bytes leave space only for a length word. A zero length is invalid and any positive length is truncated. Both paths refuse without publishing.
