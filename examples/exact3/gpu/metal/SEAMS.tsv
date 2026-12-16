@@ -21,7 +21,7 @@ ffi::PresentedHandler	callback	gpu/metal/src/ffi/present.rs,gpu/metal/src/surfac
 pacing::Paced	payload	gpu/metal/src/pacing.rs,gpu/metal/src/surface.rs,gpu/metal/src/frame_executor.rs	2656	published
 surface::ExecutorSlot	storage	gpu/metal/src/surface.rs,gpu/metal/src/frame_executor.rs,gpu/metal/src/pacing.rs	2656	published
 indirect::IndirectClamp	storage	gpu/metal/src/indirect.rs,gpu/metal/src/lib.rs,gpu/metal/src/memory.rs,gpu/metal/src/transfer.rs	2647	published
-ffi::Claim	object	gpu/metal/src/ffi.rs,gpu/metal/src/surface.rs,gpu/metal/src/pacing.rs,gpu/metal/src/ffi/link.rs	2638	published
+ffi::Claim	object	gpu/metal/src/ffi.rs,gpu/metal/src/surface.rs,gpu/metal/src/pacing.rs,gpu/metal/src/ffi/link.rs	2638	adopted
 surface::NextDrawable	payload	gpu/metal/src/surface.rs,gpu/metal/src/transfer.rs,gpu/metal/src/pacing.rs	2591	published
 validate::BindingSizes	map	gpu/metal/src/validate.rs,gpu/metal/src/resources.rs,gpu/metal/src/compute.rs,gpu/metal/src/lib.rs	2500	published
 ffi::LinkControl	object	gpu/metal/src/ffi/link.rs,gpu/metal/src/pacing.rs,gpu/metal/src/frame_executor.rs	2484	published

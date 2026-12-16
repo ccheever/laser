@@ -364,6 +364,13 @@ loan. Window size, display ownership and drawable lifetimes remain.
 | ffi/present.rs | ffi::on_main | gm_callbacks.lsrk | gm_on_main selects immediate execution or posting an owned operation on the main queue. |
 | ffi.rs | ffi::PipelineResult delivery | gm_callbacks.lsrk | Use gm_signal_open with tag 4. gm_signal_finish sends the state, delivers the error or returns the unclaimed retain for release. |
 
+Claim and release now go through gm_layer_claim in gm_owners. Read
+the live SDK association under the layer monitor every time. A clone
+of a Layer does not hold a current claim. Release the expected token
+before requesting its replacement in the same local GmLayer. Publish
+the new association once after both operations succeed. Surface and
+pacing owners can continue handing off the opaque retained Claim.
+
 The native overlay now imports gm_callbacks for both presented and
 completed SDK blocks, main-thread dispatch and command-buffer error
 classification. Keep signal storage local to its registered block.

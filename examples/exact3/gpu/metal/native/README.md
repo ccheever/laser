@@ -8,7 +8,7 @@ interfaces. Consult [coverage.csv](coverage.csv) before using an operation.
 |---|---|---|
 | EncoderScope::open, Encoding::end and Drop, FailedEncoding::close and Drop | gm_scope_open, gm_scope_event, gm_encoding_open, gm_encoding_close | K records a close before the native call, orders retries, retains a failed pair through recovery and decides final quarantine. Host holds both Objective-C objects. |
 | native, error_text, command_buffer_error, consumed_payload_refusal, os_build, host_time_ns | gm_native_message, gm_native_background, gm_completion_failure, gm_native_step, gm_native_os_build, gm_report_ns | K owns exception diagnostics, domain and code classification, bounded error traversal, build identifier length and clock conversion. SDK owns raw exceptions, error objects and clock. |
-| Layer, Claim, swap_claim | gm_layer_open, gm_layer_raw, gm_layer_drop, gm_native_claim | Host enters the layer monitor and reads association identity. K authorizes replacement. The host releases on the designated thread. |
+| Layer, Claim, swap_claim | gm_layer_open, gm_layer_raw, gm_layer_drop, gm_layer_claim, gm_native_claim | Host enters the layer monitor and reads association identity. K authorizes replacement. The host releases on the designated thread. |
 | texture, write, read, draw, sizes, pass_color, pipeline_color | gm_native_texture, gm_native_span, gm_native_rows, gm_native_draw, gm_native_inline, gm_native_color | K selects shape, usage, count, offset and valid buffer ranges. Host binds descriptors, lends bytes and issues encoder calls. |
 | read_bytes, private_buffer, load_clamp_pipeline, compute_sizes, compute_set_bytes | gm_native_span, gm_native_scratch, gm_native_clamp, gm_native_inline | K checks bounds and decides allocation and pipeline order. SDK owns the library, buffer, function and actual dispatch. |
 | on_presented, record_presented, presenting_completion, on_completed, on_main, session_state | gm_native_handler, gm_signal_open, gm_signal_finish, gm_native_presented, gm_on_main, gm_native_session | K selects a handler, consumes its ticket, classifies buffer status, routes main-thread work and classifies session observations. Host registers and retains blocks and owns the atomic flag. |
@@ -78,4 +78,19 @@ each have a separate stock-result control. The snapshot-only completion
 registration runs on the recording SDK. The default Cargo configuration
 does not exercise that feature.
 
-Scaffolding totals 1578 Rust oracle lines, 541 Rust adapter lines, 840 Python lines, 157 K replay lines, 18 shell lines and 34 Node lines.
+## Layer association
+
+The native monitor and the SDK association are shared across devices.
+The shim reads the association once and lends the observed identity to
+K. A release has to match the owner. Acquisition has to find the slot
+free. A replacement applies both operations before making a single SDK
+write. A failed operation leaves the association unchanged. The shim
+uses only the original live pointer or nil for that write. A comparison
+with no incoming or outgoing token still uses gm_native_claim.
+
+The recording monitor checks all 27 combinations of two tokens and
+nil against the pinned swap. It checks the final identity, read and
+write counts and monitor exit. The swap, claim and release entries
+have independent stock-result controls.
+
+Scaffolding totals 1653 Rust oracle lines, 576 Rust adapter lines, 928 Python lines, 157 K replay lines, 18 shell lines and 34 Node lines.

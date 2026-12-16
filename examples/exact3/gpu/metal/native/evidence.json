@@ -352,6 +352,54 @@
       "exit": 101
     },
     {
+      "command": "$LASER build $GM_NATIVE/gm_owners.lsrk --release --lean --emit-abi $GM_NATIVE/abi --static-lib $GM_NATIVE/libclaims_ordinary.a",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $GM_NATIVE/gm_owners.lsrk --release --lean --emit-abi $GM_NATIVE/abi --static-lib $GM_NATIVE/libclaims_alternate.a",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings $GM_NATIVE/claim_probe.rs -L $GM_NATIVE -lstatic=claims_ordinary -lstatic=native_host -o $GM_NATIVE/claim_probe",
+      "exit": 0
+    },
+    {
+      "command": "$GM_NATIVE/claim_probe",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings $GM_NATIVE/claim_probe.rs -L $GM_NATIVE -lstatic=claims_alternate -lstatic=native_host -o $GM_NATIVE/claim_probe",
+      "exit": 0
+    },
+    {
+      "command": "$GM_NATIVE/claim_probe",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings $GM_NATIVE/claim_probe.rs -L $GM_NATIVE -lstatic=claims_alternate -lstatic=native_host -o $GM_NATIVE/claim_probe",
+      "exit": 0
+    },
+    {
+      "command": "$GM_NATIVE/claim_probe",
+      "exit": 101
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings $GM_NATIVE/claim_probe.rs -L $GM_NATIVE -lstatic=claims_alternate -lstatic=native_host -o $GM_NATIVE/claim_probe",
+      "exit": 0
+    },
+    {
+      "command": "$GM_NATIVE/claim_probe",
+      "exit": 101
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings $GM_NATIVE/claim_probe.rs -L $GM_NATIVE -lstatic=claims_alternate -lstatic=native_host -o $GM_NATIVE/claim_probe",
+      "exit": 0
+    },
+    {
+      "command": "$GM_NATIVE/claim_probe",
+      "exit": 101
+    },
+    {
       "command": "rustc --version",
       "exit": 0
     }
@@ -392,7 +440,7 @@
   },
   "rung2": {
     "added_adapter_controls": {
-      "entries": 18,
+      "entries": 21,
       "refused": [
         "gm_native_sdk",
         "gm_compute_stamp",
@@ -411,7 +459,10 @@
         "on_completed",
         "on_main",
         "session_state",
-        "command_buffer_error"
+        "command_buffer_error",
+        "swap_claim",
+        "claim_layer",
+        "release_layer"
       ]
     },
     "vectors": {

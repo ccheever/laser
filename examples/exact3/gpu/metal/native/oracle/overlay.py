@@ -99,9 +99,8 @@ def overlay(tree):
     body(ffi,"/// Darwin/POSIX `ENOENT`","/// An error with `code`", "errors.rs")
     body(ffi, "pub(super) fn native<", "mod compute;", "message.rs")
     body(ffi, "    if status != 0 {", "use std::sync::mpsc;", "host.rs")
-    replace(ffi,"objc2::ffi::objc_getAssociatedObject(object, key) != pointer(expected)",
-            "!gm_host::gm_native_claim(objc2::ffi::objc_getAssociatedObject(object, key).addr() as u64, "
-            "pointer(expected) as usize as u64).unwrap()")
+    body(ffi, "        if objc2::ffi::objc_getAssociatedObject(object, key)",
+         "pub(super) fn claim_layer(", "claims.rs")
     replace(ffi,'|| "Metal returned neither a result nor an error description".into(),\n        |d| d.to_string(),',
             '|| native_message(1, ""),\n        |d| native_message(2, &d.to_string()),')
     replace(ffi,"""err.domain().isEqualToString(domain)
@@ -197,6 +196,22 @@ def bypass(tree,cargo,run):
         names.append(name)
     finally:
         path.write_text(original)
+    # Failing the initial claim would hide a missed release on reattachment.
+    path=src/"../ffi.rs"
+    original=path.read_text()
+    for action,suite,name in [
+        ("replacement","--test","attachment_sizes_a_fresh_layer"),
+        ("expected","--lib","a_link_without_updates_releases_its_claim_on_detach_loss_and_drop"),
+    ]:
+        try:
+            anchor=f"        if {action}.is_some() && !gm_owners::gm_layer_claim("
+            replace(path,anchor,f"        if {action}.is_some() {{ return false; }}\n"+anchor)
+            args=["--test","boundaries"] if suite=="--test" else ["--lib"]
+            out=run(cargo(tree,*args,name),name+"-claim-skip.log",expected_failure=True)
+            assert name+" ... FAILED" in out and "Metal layer already attached" in out, out[-1500:]
+            names.append("claim: "+name)
+        finally:
+            path.write_text(original)
     independent = names
     names = []
     try:
