@@ -1,5 +1,6 @@
 """Generate calls from the pinned signatures, never implementation code for K."""
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -79,7 +80,9 @@ def seeded(work, src):
     for name in ['exact_game_core','exact_gpu_device']:
         flags.extend(['--extern',name+'='+libs[name]])
     source = Path(__file__).resolve().with_name('seeded.rs')
-    subprocess.run(['rustc','--edition=2021','--cfg','test','-C','debug-assertions=yes',
-                    '-C','overflow-checks=yes','-O','-Adead_code','-Aunused_imports',*flags,source,'-o',work/'seeded'],
-                   cwd=game,check=True)
+    cmd = ['rustc','--edition=2021','--cfg','test','-C','debug-assertions=yes',
+           '-C','overflow-checks=yes','-O','-Adead_code','-Aunused_imports']
+    subprocess.run([*cmd,*flags,source,'-o',work/'seeded'],cwd=game,check=True)
+    if 'VALUES_SEED_COMMAND' in os.environ:
+        Path(os.environ['VALUES_SEED_COMMAND']).write_text(' '.join([*cmd,'$cargo_flags','oracle/seeded.rs','-o','$work/seeded']))
     (work/'seeded.txt').write_bytes(subprocess.check_output([work/'seeded'],cwd=game))

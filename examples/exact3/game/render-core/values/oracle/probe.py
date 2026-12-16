@@ -12,6 +12,7 @@ here = Path(__file__).resolve().parent
 # Inject after a successful K call. A Rust fallback using the original
 # result instead of the returned words must lose this negative control.
 replacements = {
+    'rc_screen_matrix': 'words[0]=0;',
     'rc_camera_at': 'mixed[0]=0x3f800000;',
     'rc_view_build': 'm[0]=0;',
     'rc_view_project': 'dst[0]=0x7fc00000;',
@@ -26,8 +27,14 @@ replacements = {
 }
 
 
+def screen(src):
+    return re.search(r'^pub\(crate\) fn screen_matrix\(.*?^}',(src/'schedule.rs').read_text(),re.M|re.S)[0]
+
+
 def modules(src, pinned):
     parts = view_modules(pinned)
+    imports = '' if src==pinned else 'use crate::rc_native as k;'
+    parts.append('mod schedule {'+imports+screen(src)+'}')
     for name in ['looks','view','refusal']:
         parts.append(f'#[path="{src}/{name}.rs"] mod '+('actual' if name=='refusal' else name)+';')
     parts.append(f'#[path="{src.parents[1]}/data/src/refusal.rs"] mod wire;')
@@ -60,6 +67,7 @@ def compare(run, work, rust, tree, target):
     entries = set()
     for path in [*(here/'adapter').glob('*.rs'), here/'prepare.py']:
         entries.update(re.findall(r'\b(?:k|rc_native)::(rc_\w+)\(',path.read_text()))
+    entries.update(re.findall(r'\bk::(rc_\w+)\(',screen(tree/'game/render-core/src')))
     pinned = rust/'game/render-core/src'
     assert set(replacements)==entries, entries
     trace = set()
@@ -103,6 +111,8 @@ def compare(run, work, rust, tree, target):
             views=len(re.findall('^view_refusal ',expected,re.M))
             assert views==len(re.findall(b'^bad_lens ',vectors,re.M))>0
             result[profile+'_view_refusals']=views
+            result[profile+'_accessors']=len(re.findall('^accessors ',expected,re.M))
+            assert result[profile+'_accessors']>0
             result[profile]=len(re.findall('^'+profile+' ',expected,re.M))
             result['sink_stops']=len(re.findall('^sink ',expected,re.M))
     assert trace == entries == set(controls), (trace,entries)
