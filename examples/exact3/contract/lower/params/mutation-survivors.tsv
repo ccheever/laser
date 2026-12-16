@@ -48,8 +48,6 @@ packages.lsrk	50	at==0 -> false	The next materialization receives the failed end
 packages.lsrk	84	> -> >=	An offset at the end has zero available bytes. A valid sealed header occupies at least twenty bytes.
 packages.lsrk	84	or -> and	Successful loans always have a complete header. Added a five-byte offset into a 24-byte loan in oracle/edge_tests.lsrk to reject a short header after sampling.
 timing.lsrk	9	> -> >=	When h equals the loan length the following header-size check also refuses. A sealed end equal to the loan length has its own positive test.
-kernel.lsrk	24	depth==32 -> false	An extra opening block beyond level 32 already causes the linked evaluator to reject nesting before retry. A retry still encounters the same nesting limit.
-kernel.lsrk	29	< -> <=	With depth positive a scratch loan exactly as long as the input also fails the remaining capacity comparison. Zero depth never needs a retry.
-kernel.lsrk	29	or -> and	Adapter scratch always holds the expression plus 32 closers. A short loan below the input length now has an extra rejection test in oracle/edge_tests.lsrk.
-kernel.lsrk	37	n==0 -> false	The two admitted kinds with eighty scratch words produce success or a status with nonempty diagnostic text. No unrecognized status reaches the writer.
-kernel.lsrk	44	tag!=2 and tag!=3 -> false	For other tags the linked reader returns an invalid-kind status. Its missing reason maps back to the same all-ones refusal.
+kernel.lsrk	25	depth==32 -> false	An extra opening block beyond level 32 already causes the linked evaluator to reject nesting before retry. A retry still encounters the same nesting limit.
+kernel.lsrk	30	< -> <=	With depth positive a scratch loan exactly as long as the input also fails the remaining capacity comparison. Zero depth never needs a retry.
+kernel.lsrk	55	>= -> >	Exactly the prefix cannot include a closing parenthesis. The original rejects the unclosed call, and the changed version has no replacement and returns zero.

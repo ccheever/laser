@@ -1177,12 +1177,32 @@ negative controls discard or corrupt individual K answers.
 
 The five new implementation files were sampled with kmutate seed
 1245 and 40 edits each. Three revised suites included extra invalid
-wire and short-output cases. Of 200 mutations, 182 were refused and
-18 survived. None timed out. The archive keeps the results actually
+wire and short-output cases. Of 200 mutations, 184 were refused and
+16 survived. None timed out. The archive keeps the results actually
 observed. Added tests do not retroactively change them. Appending
 oracle/provider_tests.lsrk and oracle/edge_tests.lsrk to the production
-join passed all four tests on native, sanitizer and Pilot. The edge
+join passed all five tests on native, sanitizer and Pilot. The edge
 file covers a short header with no requested values, an undersized
-expression loan and an absent first pair. Future sampling includes
-these tests. The full archive retains 16 earlier timeouts. No unchanged
+expression loan and an absent first pair, nested platform calls and short paint loans.
+Future sampling includes these tests. The full archive retains 16 earlier timeouts. No unchanged
 implementation file was resampled.
+
+The first full check at eb426f3105 exposed two independent failures.
+A public Forma arena helper became a host entry in the flat Wasm
+build. It failed before writing new evidence. The sibling module
+still exports both helpers, while the production flat join now
+keeps both private. All 171 Wasm tests passed in a separate build.
+
+The extra CLI ran before that build. Comparing against the pinned
+control found a single added failure, the platform shadow test
+a_platform_colour_named_for_a_base_is_kept_whole. Its native
+color asset is called space.md. The reference must remain intact
+even though the name also denotes a length. The linked shadow
+reader expects a resolved color. The corrected bundle includes
+the kernel resolve entry. K validates the full platform spelling
+with ks_theme_color and lends the fallback to the shadow grammar
+for validation. The output and diagnostic still use the original
+column text. Nested commas are skipped. A registered color profile
+still needs the caller's registry. Direct tests cover both shadow
+kinds, a light-dark fallback, an invalid native name, a truncated
+reference and a reference inside another function.

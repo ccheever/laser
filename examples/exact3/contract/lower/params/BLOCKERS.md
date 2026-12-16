@@ -82,6 +82,21 @@ its helpers public leaked extra functions into the generated ABI.
 The projection now hides those functions. A join preserving separate
 module scopes and public record identity would avoid this second file.
 
+### Arena visibility on 3214567e
+
+The initial flattened test suite failed its Wasm build with
+
+```
+error: suite.forma_materialize: Wasm Arena, Pool and Handle values must stay inside a call. Export a function that operates on caller slices.
+```
+
+The shared functions need public visibility for separate imports.
+In the flat module both forma_materialize and forma_probe_fold
+are private. The caller keeps their arenas and exposes only slices.
+This preserved the published files and all 171 Wasm tests passed.
+A module export list independent of helper visibility would simplify
+this join.
+
 ## Remaining work on Update 7
 
 These are integration dependencies. No new compiler rejection was found.
@@ -165,7 +180,9 @@ merged and laid-out design.
 
 K now calls ks_scale_evaluate, ks_shadow_link and ks_shadow_reason.
 It handles implicit closing parentheses at EOF and preserves ordered
-diagnostics. The repro exercises base-name hiding. Only the caller
+diagnostics. It validates platform references with ks_theme_color
+and lends their fallback to the shadow reader. A registered profile
+still needs the live registry. The repro exercises base-name hiding. Only the caller
 knows which declarations are live. The open LowerCx.scale_declared
 and by_column seam still requires Rust to retain the declared names,
 map typed values to the proper column batches and project pairs.
@@ -189,10 +206,11 @@ locations and reads checked kinds from first-tuple records.
 
 ## Crate assembly
 
-The previous vendor difference at be6944e574 is resolved. The lead's
-assembler at 170bdc323c joined 558 source files including all 29
-params sources. Lean verified the aggregate. The release static
-library and ABI built with 31,848 of 50,178 sites certified.
+The prior vendor conflict is resolved. The published assembler
+accepted all 35 params entries in the 598-file aggregate including
+the resolve, scale and shadows projection. Lean certified 34,440
+of 54,734 sites. The static library and ABI built. The group's
+Wasm check is separate from that native aggregate.
 
 ## WebAssembly result buffer
 
