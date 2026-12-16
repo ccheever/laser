@@ -1056,3 +1056,25 @@ for text. The measured inline path ended at u32::MAX. All 19 traces
 agreed across five successive calls, 95 steps total. This probe uses
 the existing Rust text scan on both sides to isolate frame behavior.
 The integrated suites use the K scan.
+
+### Verification of the independent review changes
+
+On 920d9be32b the K-only and full group commands both exited zero.
+Both targets approved 3,530 of 5,634 sites with 2,104 residual, up
+29 approvals and one residual from fea82fd4dc. The native and Wasm
+release outputs were built without RUST_TREE. The archive's 1,164
+file hashes were unchanged. The replay passed 198 tests and the
+limits stage passed 30. The adapter suites passed 112 and 67, including
+the ignored cases. The negative builds refused 35 method omissions,
+89 binding bypasses and 16 changed answers. All 39 directed mutations
+failed tests. The sweep verifier accepted the 139 earlier fast-stage
+refusals and repeated 15 comparisons against single-test witnesses.
+
+The original limits reporter assumed a single shared test. Adding
+nan_subtree to trace.lsrk made that count stale. On 50c069c24b I
+reran the limits stage in another clean archive with the main-stage
+outputs. It now intersects the test names and finds trace and
+nan_subtree. The two runs had byte-identical K inputs and reach
+tables, with 441 of 441 entries observed. Only the overlap count
+changed in evidence.json. The second archive retained all 1,166
+original file hashes.

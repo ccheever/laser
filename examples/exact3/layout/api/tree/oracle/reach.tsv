@@ -375,6 +375,9 @@ session.lsrk	la_tree_capture_hold	1
 session.lsrk	la_tree_exchange_hold	1
 session.lsrk	la_tree_release_hold	1
 session.lsrk	la_tree_restore_ticket	1
+windows.lsrk	la_tree_frame_open	1
+windows.lsrk	la_tree_frame_finish	1
+windows.lsrk	la_tree_anonymous_fields	1
 provider.lsrk	la_tree_leaf_save	1
 provider.lsrk	la_tree_leaf_pop	1
 provider.lsrk	la_tree_bind_removed	1

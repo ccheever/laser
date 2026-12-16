@@ -62,6 +62,7 @@
     "LA_TREE_OMIT=children ./methods",
     "LA_TREE_OMIT=parent ./methods",
     "LA_TREE_OMIT=style ./methods",
+    "LA_TREE_OMIT=anonymous_style ./methods",
     "LA_TREE_OMIT=text_style ./methods",
     "LA_TREE_OMIT=paragraph_limit ./methods",
     "LA_TREE_OMIT=text ./methods",
@@ -135,6 +136,7 @@
     "LA_TREE_SKIP=la_display_is_grid_like ./calls",
     "LA_TREE_SKIP=la_tree_ancestor_allowed ./calls",
     "LA_TREE_SKIP=la_tree_ancestor_page ./calls",
+    "LA_TREE_SKIP=la_tree_anonymous_fields ./calls",
     "LA_TREE_SKIP=la_tree_calc_pop ./calls",
     "LA_TREE_SKIP=la_tree_calc_read ./calls",
     "LA_TREE_SKIP=la_tree_calc_resolve ./calls",
@@ -144,8 +146,11 @@
     "LA_TREE_SKIP=la_tree_class_page ./calls",
     "LA_TREE_SKIP=la_tree_close_action ./calls",
     "LA_TREE_SKIP=la_tree_count_fits ./calls",
+    "LA_TREE_SKIP=la_tree_frame_finish ./calls",
+    "LA_TREE_SKIP=la_tree_frame_open ./calls",
     "LA_TREE_SKIP=la_tree_leaf_pop ./calls",
     "LA_TREE_SKIP=la_tree_leaf_save ./calls",
+    "laser test mutant_00.lsrk --json --native-timeout-ms 3600000",
     "LA_TREE_SKIP=la_tree_mutations_begin_turn ./calls",
     "LA_TREE_SKIP=la_tree_mutations_removed_nodes ./calls",
     "LA_TREE_SKIP=la_tree_mutations_touch_local ./calls",
@@ -158,10 +163,10 @@
     "LA_TREE_SKIP=la_tree_overflow ./calls",
     "LA_TREE_SKIP=la_tree_page_hold ./calls",
     "LA_TREE_SKIP=la_tree_page_insert ./calls",
+    "laser test mutant_01.lsrk --json --native-timeout-ms 3600000",
     "LA_TREE_SKIP=la_tree_page_live ./calls",
     "LA_TREE_SKIP=la_tree_page_next ./calls",
     "LA_TREE_SKIP=la_tree_page_open ./calls",
-    "laser test mutant_01.lsrk --json --native-timeout-ms 3600000",
     "LA_TREE_SKIP=la_tree_page_scan ./calls",
     "LA_TREE_SKIP=la_tree_page_take ./calls",
     "LA_TREE_SKIP=la_tree_page_write ./calls",
@@ -177,7 +182,6 @@
     "LA_TREE_SKIP=la_tree_project_flex ./calls",
     "LA_TREE_SKIP=la_tree_project_index ./calls",
     "LA_TREE_SKIP=la_tree_project_info ./calls",
-    "laser test mutant_00.lsrk --json --native-timeout-ms 3600000",
     "LA_TREE_SKIP=la_tree_project_length ./calls",
     "LA_TREE_SKIP=la_tree_project_limit ./calls",
     "LA_TREE_SKIP=la_tree_project_live ./calls",
@@ -222,12 +226,12 @@
     "rustc --edition=2024 --crate-type=rlib --crate-name=tree_k -Copt-level=3 $OUT/tree.rs -Lnative=$OUT -lstatic=tree -o $OUT/libtree_k.rlib",
     "rustc -vV",
     "rustc --edition=2024 --crate-type=rlib --crate-name=tree_k -Copt-level=3 --target wasm32-unknown-unknown $OUT/tree.rs -Lnative=$OUT/wasm -lstatic=tree -o $OUT/wasm/libtree_k.rlib",
-    "laser test mutant_03.lsrk --json --native-timeout-ms 3600000",
     "laser test mutant_02.lsrk --json --native-timeout-ms 3600000",
+    "laser test mutant_03.lsrk --json --native-timeout-ms 3600000",
     "laser test mutant_04.lsrk --json --native-timeout-ms 3600000",
     "laser test mutant_05.lsrk --json --native-timeout-ms 3600000",
-    "laser test mutant_07.lsrk --json --native-timeout-ms 3600000",
     "laser test mutant_06.lsrk --json --native-timeout-ms 3600000",
+    "laser test mutant_07.lsrk --json --native-timeout-ms 3600000",
     "laser test mutant_08.lsrk --json --native-timeout-ms 3600000",
     "laser test mutant_09.lsrk --json --native-timeout-ms 3600000",
     "laser test mutant_11.lsrk --json --native-timeout-ms 3600000",
@@ -236,8 +240,8 @@
     "laser test mutant_13.lsrk --json --native-timeout-ms 3600000",
     "laser test mutant_14.lsrk --json --native-timeout-ms 3600000",
     "laser test mutant_15.lsrk --json --native-timeout-ms 3600000",
-    "laser test mutant_17.lsrk --json --native-timeout-ms 3600000",
     "laser test mutant_16.lsrk --json --native-timeout-ms 3600000",
+    "laser test mutant_17.lsrk --json --native-timeout-ms 3600000",
     "laser test mutant_18.lsrk --json --native-timeout-ms 3600000",
     "laser test mutant_19.lsrk --json --native-timeout-ms 3600000",
     "laser test mutant_20.lsrk --json --native-timeout-ms 3600000",
@@ -255,7 +259,10 @@
     "laser test mutant_32.lsrk --json --native-timeout-ms 3600000",
     "laser test mutant_33.lsrk --json --native-timeout-ms 3600000",
     "laser test mutant_34.lsrk --json --native-timeout-ms 3600000",
-    "laser test mutant_35.lsrk --json --native-timeout-ms 3600000"
+    "laser test mutant_35.lsrk --json --native-timeout-ms 3600000",
+    "laser test mutant_36.lsrk --json --native-timeout-ms 3600000",
+    "laser test mutant_37.lsrk --json --native-timeout-ms 3600000",
+    "laser test mutant_38.lsrk --json --native-timeout-ms 3600000"
   ],
   "includes": {
     "calc_values.lsrk": "d4345cddaf3738a539c149d96d3868bac584486a38236049510f465c166a7fbd",
@@ -290,17 +297,17 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung1": {
     "native64": {
-      "approved": 3501,
-      "residual": 2103
+      "approved": 3530,
+      "residual": 2104
     },
     "wasm32": {
-      "approved": 3501,
-      "residual": 2103
+      "approved": 3530,
+      "residual": 2104
     }
   },
   "vectors": 136,
   "rung2": {
-    "passed": 181,
+    "passed": 198,
     "failed": 0,
     "arms": [
       "native-o3",
@@ -316,10 +323,16 @@
       "seed": "0x5eed1248"
     },
     "refusals": 17,
+    "bitmap_state": {
+      "edges": 24,
+      "appends": 52,
+      "polls": 680331,
+      "seed": "0x9b709385"
+    },
     "bitmap_ops": [
-      66869,
-      66579,
-      66552
+      166996,
+      166437,
+      166567
     ],
     "case_mappings": 2224128,
     "debug_scalars": 1112064,
@@ -341,6 +354,9 @@
     "if rule==4: return class!=1",
     "bit=la_tree_next(m:, h:, r:, start: bit+1)",
     "if refusal!=0: return refusal",
+    "m[r+37]!=0: return 2",
+    "g.count<128:",
+    "as_u64(i)==m[r+18] or",
     "m[16]=m[16]+%1",
     "m[10]=m[10]+1",
     "if t.properties.present: hints.unproven_natural_height",
@@ -395,6 +411,7 @@
     "children",
     "parent",
     "style",
+    "anonymous_style",
     "text_style",
     "paragraph_limit",
     "text",
@@ -501,6 +518,7 @@
     "la_display_is_grid_like",
     "la_tree_ancestor_allowed",
     "la_tree_ancestor_page",
+    "la_tree_anonymous_fields",
     "la_tree_calc_pop",
     "la_tree_calc_read",
     "la_tree_calc_resolve",
@@ -510,6 +528,8 @@
     "la_tree_class_page",
     "la_tree_close_action",
     "la_tree_count_fits",
+    "la_tree_frame_finish",
+    "la_tree_frame_open",
     "la_tree_leaf_pop",
     "la_tree_leaf_save",
     "la_tree_mutations_begin_turn",
@@ -576,7 +596,7 @@
     "la_tree_undo_request",
     "la_tree_unlink_field"
   ],
-  "mutations_refused": 36,
+  "mutations_refused": 39,
   "rung3": {
     "suites": [
       {
@@ -617,14 +637,14 @@
     ]
   },
   "limits": {
-    "passed": 29,
+    "passed": 30,
     "failed": 0,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "repeated": 1,
+    "repeated": 2,
     "txn_peer_tests": 9,
     "command": "laser test limits.lsrk --json --native-timeout-ms 3600000",
     "escape_table": {
@@ -637,10 +657,10 @@
     }
   },
   "direct_replay": {
-    "entered": 438,
-    "functions": 438,
+    "entered": 441,
+    "functions": 441,
     "absent": [],
-    "production": 414,
+    "production": 417,
     "adapter": 24,
     "commands": [
       "laser build calls.lsrk --target=native64 --release --lean --static-lib libcalls.a --emit-abi .",
@@ -649,6 +669,135 @@
       "laser build calls.lsrk --target=native64 --release --lean --static-lib libcalls.a --emit-abi .",
       "clang -std=c11 -O0 -fno-strict-aliasing -ffp-contract=off -fno-fast-math observed.c tree.c styles.c leaves.c fields.c calculations.c paged_tree.c -lm -o observed",
       "./observed"
+    ]
+  },
+  "sweeps": {
+    "records": 160,
+    "refused": {
+      "tree.lsrk": 38,
+      "order.lsrk": 27,
+      "bitmap.lsrk": 36,
+      "windows.lsrk": 38
+    },
+    "confirmed": [
+      [
+        "tree.lsrk",
+        "156",
+        "nan!=0",
+        "true"
+      ],
+      [
+        "order.lsrk",
+        "40",
+        "not la_simple_tree_contains(m:, key: child)",
+        "false"
+      ],
+      [
+        "order.lsrk",
+        "53",
+        "<",
+        "<="
+      ],
+      [
+        "order.lsrk",
+        "90",
+        "false",
+        "true"
+      ],
+      [
+        "order.lsrk",
+        "95",
+        "false",
+        "true"
+      ],
+      [
+        "order.lsrk",
+        "131",
+        "g.count!=0",
+        "false"
+      ],
+      [
+        "order.lsrk",
+        "175",
+        "j<n-1",
+        "false"
+      ],
+      [
+        "order.lsrk",
+        "209",
+        "j!=to",
+        "false"
+      ],
+      [
+        "order.lsrk",
+        "225",
+        "i<to",
+        "false"
+      ],
+      [
+        "order.lsrk",
+        "262",
+        "false",
+        "true"
+      ],
+      [
+        "bitmap.lsrk",
+        "30",
+        "false",
+        "true"
+      ],
+      [
+        "bitmap.lsrk",
+        "101",
+        "<",
+        "<="
+      ],
+      [
+        "bitmap.lsrk",
+        "117",
+        "b.up and as_u64(i)>=size and la_tree_has(m:, h:, r:, i: as_u32(size-1))",
+        "true"
+      ],
+      [
+        "windows.lsrk",
+        "21",
+        "walk[1]==0",
+        "false"
+      ],
+      [
+        "windows.lsrk",
+        "28",
+        "walk[1]==2",
+        "true"
+      ]
+    ],
+    "inputs_sha256": "4c8d5949f5cf8af3d195693a1ec19ea165a3b7367c277d2d9868320e583f47d3",
+    "ledger_sha256": "25c85226a62baf2a6800ba9a9a2d9598cc6f9119868f8f65bb0ba8f25c5ebf02",
+    "commands": [
+      "laser test confirm_0_0.lsrk --json --native-timeout-ms 3600000",
+      "laser test confirm_0_1.lsrk --json --native-timeout-ms 3600000",
+      "laser test confirm_1_0.lsrk --json --native-timeout-ms 3600000",
+      "laser test confirm_1_1.lsrk --json --native-timeout-ms 3600000",
+      "laser test confirm_2_0.lsrk --json --native-timeout-ms 3600000",
+      "laser test confirm_2_1.lsrk --json --native-timeout-ms 3600000",
+      "laser test confirm_3_1.lsrk --json --native-timeout-ms 3600000",
+      "laser test confirm_4_1.lsrk --json --native-timeout-ms 3600000",
+      "laser test confirm_5_0.lsrk --json --native-timeout-ms 3600000",
+      "laser test confirm_5_1.lsrk --json --native-timeout-ms 3600000",
+      "laser test confirm_6_1.lsrk --json --native-timeout-ms 3600000",
+      "laser test confirm_7_0.lsrk --json --native-timeout-ms 3600000",
+      "laser test confirm_7_1.lsrk --json --native-timeout-ms 3600000",
+      "laser test confirm_8_1.lsrk --json --native-timeout-ms 3600000",
+      "laser test confirm_9_1.lsrk --json --native-timeout-ms 3600000",
+      "laser test confirm_10_0.lsrk --json --native-timeout-ms 3600000",
+      "laser test confirm_10_1.lsrk --json --native-timeout-ms 3600000",
+      "laser test confirm_11_0.lsrk --json --native-timeout-ms 3600000",
+      "laser test confirm_11_1.lsrk --json --native-timeout-ms 3600000",
+      "laser test confirm_12_0.lsrk --json --native-timeout-ms 3600000",
+      "laser test confirm_12_1.lsrk --json --native-timeout-ms 3600000",
+      "laser test confirm_13_0.lsrk --json --native-timeout-ms 3600000",
+      "laser test confirm_13_1.lsrk --json --native-timeout-ms 3600000",
+      "laser test confirm_14_1.lsrk --json --native-timeout-ms 3600000"
     ]
   }
 }
