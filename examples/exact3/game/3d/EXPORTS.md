@@ -8,10 +8,11 @@ against these imports separately from the combined native library.
 
 ## Imports by group
 
-[shared/types.lsrk](shared/types.lsrk) links to the frozen schema.
-It has 91 records and 502 fields. Keep that file beside the three
-shared modules when staging a caller. Copy through the link when
-staging outside the crate. The schema is defined only once.
+[shared/types.lsrk](shared/types.lsrk) holds the frozen schema.
+It has 91 records and 502 fields. The original root path links to it.
+Keep the file beside the three modules when staging a caller.
+The [direct import receipt](shared/handoff.json) covers all three
+sibling clients on native and Wasm. The schema is defined only once.
 
 The middle column lists the original records named directly by each
 group's production K. The last column includes the modules its adapter

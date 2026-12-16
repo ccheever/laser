@@ -1882,3 +1882,27 @@ of its original compiler invocation. The three schema inputs also
 matched. The new vendor and assignment audit, including 91 record
 round trips and edits on both targets, passed on the refreshed tree.
 The combined receipt keeps the count from the original invocation.
+
+## Direct imports for the staffing handoff
+
+At 17:05 the group-only commit 07eb7e02b5 opened all assignments
+except animation. Each already had its own directory. The shared
+modules and their per-group import table cover all assignments.
+
+A first direct invocation in shared/ used a relative link there
+pointing to the root schema. It exited 1 with two passes and two
+entry errors. The diagnostics were
+
+```text
+animation_work.lsrk: K line 1: expected a unique sibling file for types.lsrk
+playing_slots.lsrk: K line 1: expected a unique sibling file for types.lsrk
+```
+
+The compiler requires an actual sibling. Moving the unchanged schema
+into shared/ and leaving the root path as the link fixed both imports.
+The SHA-256 is unchanged. All three entries completed, with seven
+passes on each native arm, Pilot and Wasm. The staged shared gate
+also passed. [Direct checks](shared/handoff.json) include commands
+and output hashes. Repeating the 91-record audit through the original
+path and recomposing all 26 production and replay inputs reproduced
+the provider comparison byte for byte.

@@ -18,9 +18,9 @@ live implementations. A replay fixture grants no provider coverage.
 
 ## Shared wire format
 
-[types.lsrk](types.lsrk) is frozen at 9ec12ed12, SHA-256
+[shared/types.lsrk](shared/types.lsrk) holds the original schema, frozen at 9ec12ed12, SHA-256
 `a8554a6b0ed1e11a251645767d45c769cc68e98d27e10aa93a603a1a45d67520`.
-Only the lead changes this file. It remains the sole declaration site
+The original root path links to this file. Only the lead changes it. It remains the sole declaration site
 for the 91 original records. Stage the file unchanged alongside a native consumer and use
 `from "types.lsrk" import G3Material, G3Override`. The native import
 probe constructs and reads 91 records, 502 fields. Prefix functions g3_,
