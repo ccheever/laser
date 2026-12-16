@@ -347,3 +347,17 @@ K already had a tested nearest-provider walk. The adapter now supplies
 its actual package IDs from the shared arena instead of re-comparing
 package spellings in Rust. The extra dictionary and eager per-round
 viewport evaluations are unmeasured integration costs.
+
+### Evidence for the name decisions
+
+The new native comparisons ran one million generated inputs each for
+component membership and parameter refusals. The membership harness
+takes the original Rust filter up to platform dispatch and the library
+predicate from described. It also has 48 fixed File cases using the
+real description API. The parameter run compares the whole param_lines
+result, including IDs, message bytes and spans. Non-UTF-8 probes use
+the refusal contract because a Rust string cannot carry those bytes.
+The membership sweep rejected all 36 candidates with zero timeouts.
+The retained hashes cover the assembled vector tests, their dependencies
+and compiler. The generated ABI still needs each borrowed table to fit
+a u32 slice. No claim is made for larger file generations.

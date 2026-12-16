@@ -90,8 +90,8 @@ pairs with the same graph as reach and emits one selection byte per
 chain. Its span and reason helpers receive ordered diagnostics with
 canonical IDs. The caller supplies both candidate and previous fold graphs.
 
-The oracle's Rust scaffolding has 1,771 lines including benchmark code.
-The adapter has 500 Rust and 361 Python lines. Neither is part of the
+The oracle's Rust scaffolding has 1,860 lines including benchmark code.
+The adapter has 555 Rust and 407 Python lines. Neither is part of the
 ported line count.
 
 ## Component inputs
@@ -286,3 +286,24 @@ blocks propagation there even for an untainted value, and searches
 upstream in the package with a visited bitmap. Syntax conversion,
 function summaries, the outer inject loop, the resource checks and
 the public platform diagnostic still run in Rust.
+
+### Diagnostic and mutation checks
+
+The adapter encodes the parameter declarations, identity list and both
+library tables for `cl_anatomy_param_diagnostic`. K resolves names and
+produces the library refusals. The adapter reconstructs each LowerError
+from its ID, bytes and original line and column. Rust still merges the
+warnings in `unknown_params`.
+
+The full check compares one million generated component inputs and
+one million design parameter queries to the pinned Rust predicates.
+Invalid UTF-8 cases exercise the K admission boundary before Rust can
+construct a string. The CLI tests must detect both a missing call and
+a substituted answer at every adapter entry. A missing seed stops
+the overlay build. Run `python3 -B oracle/naming_mutations.py` after
+changes to the component membership source or its replay. The sweep
+writes `membership.tsv` and `membership-hashes.json` in the anatomy
+build directory. Review the results before copying them to
+`oracle/membership-mutations.tsv` and `oracle/membership-hashes.json`.
+The default check compares the staged sources, replay and compiler
+with those hashes.
