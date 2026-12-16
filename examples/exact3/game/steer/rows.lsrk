@@ -15,3 +15,9 @@ pub record StPoseRow:
 	ax: u32
 	ay: u32
 	az: u32
+
+pub record StRates:
+	code: u32
+	max_speed: f32
+	turn_rate: f32
+	hz: u32

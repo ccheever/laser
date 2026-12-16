@@ -44,3 +44,4 @@ f64_from_bits(distances[j])<=r*r	f64_from_bits(distances[j])<r*r
 returned>0xffffffffffffffff-totals[0]	returned>=0xffffffffffffffff-totals[0]
 if keys.len!=order.len: return 0xffffffff	if false: return 0xffffffff
 if keep: return start	if not keep: return start
+max_speed: f32_from_bits(cfg.speed)	max_speed: f32_from_bits(cfg.rate)

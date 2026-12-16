@@ -598,3 +598,12 @@ pub fn test_pose_holes() -> bool:
 	let hole=st_lookup(rows: rows.as_slice(),slot: 1,generation: 0)
 	let last=st_lookup(rows: rows.as_slice(),slot: 2,generation: 0)
 	return m==3 and hole.live==0 and last.live==1 and last.az==0xbf800000
+
+pub fn test_rate_storage() -> bool:
+	let good=st_rates(speed: 0x80000000,rate: 1,hz: 0xffffffff)
+	if good.code!=0 or good.hz!=0xffffffff or f32_to_bits(good.max_speed)!=0x80000000 or f32_to_bits(good.turn_rate)!=1: return false
+	let a=st_rates(speed: 0x7f800000,rate: 0,hz: 1)
+	let b=st_rates(speed: 0,rate: 0xff800000,hz: 1)
+	let c=st_rates(speed: 1,rate: 0x80000000,hz: 0)
+	let d=st_rates(speed: 0x7fc00000,rate: 0,hz: 2)
+	return a.code==1 and b.code==2 and c.code==3 and d.code==1

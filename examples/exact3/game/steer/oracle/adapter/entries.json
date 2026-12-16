@@ -29,11 +29,11 @@
   },
   "src/lib.rs": {
     "calls": [
-      "st_limits",
+      "st_rates",
       "st_limits_dt",
       "st_limits"
     ],
-    "sha256": "8c32c2fc497472d3a66528478ebe1b1d3f50ba82f409c1992e74a6309904d08a"
+    "sha256": "3d74af923f9ec7f11fb183ab82d98f9fad4f1a58d982dc314fe0047756a37684"
   },
   "src/motion.rs": {
     "calls": [
