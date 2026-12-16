@@ -457,3 +457,40 @@ A timing change under shared load cannot establish a correctness fix.
 The full run used byte-identical copies of the four test sources in
 scope. The archive hashes matched for replay, comparison and integration.
 The collector failed on the five invalid range edits and integration.
+
+## Second review of the evaluator and dispatcher
+
+The base pull parser bounds the stack needed for materialized JSON.
+Serde's IgnoredAny path only needs to find the end of a syntactically
+valid value. Its object keys and string values use the same skip path.
+It checks hex syntax even for an unpaired surrogate but never needs the
+scalar. Likewise a number requires digits after a decimal point or
+exponent but needs no finite floating-point representation. Calling the
+normal base reader in this position introduced three mismatches at once.
+
+The K reader now keeps one expected closing delimiter per level. Once
+the key is known to be unrecognized, its scratch bytes become the stack.
+The parser can resume from the returned position with the outer object
+still open. A colon or a comma never permits an immediate closing
+delimiter. Top-level keys still use Unicode decoding. The adapter's
+error path requires a Rust error to print, so an overzealous refusal
+cannot silently hand valid parsing back to Rust. The original reader
+failed 20 of the initial replay cases, including an invalid raw byte in
+a nested key. The 100,000-deep example uses the native binding to avoid
+building a very large local array for every K test arm.
+
+The original resource-row comparison used a stand-in for quoted names.
+The current comparison extracts quote, escape_inline_script and the
+row format from the pinned tree. It fixes the gate result and varies
+the name through both emitted fields. The fixture includes U+2028 and
+U+2029 separately from the seeded million. The generated comparisons
+also run on edits that survive the replay stage. Each such invocation
+rebuilds the edited join, including its generated Rust binding.
+
+Five earlier proposed K edits were invalid range operators. The
+historical errors remain attached to the original run. Separate tests
+drop iteration zero at the same five loops. The entry mutation exposed
+an unchecked first write index in the tests. The smallest example has
+one source, no mutations in the plan and one invalid mutation index.
+It must leave with status 5. The new sweep records both the original
+text and executable replacement for any proposed inclusive range.

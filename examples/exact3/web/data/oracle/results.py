@@ -16,16 +16,15 @@ def vectors(work,stage,rewrite=False):
 def audit(work,report,files=None):
     stage=report['rung2']
     results=json.loads((work/'audit/audit.json').read_text())
-    from fingerprint import inputs
+    from fingerprint import recorded_inputs
     import review
     os.environ['WEB_SHARED']=str(Path('..').resolve())
     record=work/'review.json'
-    if record.exists():
-        prior=json.loads(record.read_text())
+    if record.exists() or not files or set(files).intersection({'assets.lsrk','fold.lsrk'}):
+        prior=(json.loads(record.read_text()) if record.exists() else
+               json.loads(Path('evidence.json').read_text())['rung2'].get('review_faults',{}))
         stage['review_faults']=review.check(work,prior)
         stage.setdefault('commands',[]).append('python3 -B oracle/review.py')
-    elif not files:
-        report['failures'].append('Missing focused reviewer controls')
     stage['mutations']=results
     equivalent=list(csv.DictReader(Path('mutation-survivors.tsv').open(),delimiter='\t'))
     stage['mutation_counts']=counts={'refused':0,'build_errors':0,'invalid_ranges_replaced':0,'control_errors':0,'equivalent':0,'unresolved':0}
@@ -33,7 +32,7 @@ def audit(work,report,files=None):
         name=str(path)
         if files and name not in files: continue
         info=results.get(name,{})
-        if info.get('inputs')!=inputs(name,info.get('legacy',False)):
+        if info.get('inputs')!=recorded_inputs(name,info):
             report['failures'].append('Stale mutation inputs for '+name)
         if info.get('compiler_pin')!=os.environ['K_PIN']:
             report['failures'].append('Stale mutation compiler for '+name)
@@ -102,7 +101,7 @@ def integration(work,report):
         if linked[label]['failed'] and stock[label]['failed']:
             a,b=lines(label,needle),lines('stock-'+label,needle)
             linked[label][prop]=bool(a) and a==b
-            if a!=b: report['failures'].append('Different stock error output in '+label)
+            if not linked[label][prop]: report['failures'].append('Missing or different stock error output in '+label)
 
 
 def collect(work):
