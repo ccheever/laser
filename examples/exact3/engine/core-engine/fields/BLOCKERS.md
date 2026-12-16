@@ -72,8 +72,8 @@ The contract error is reproduced by the unmodified Cargo command
 above, before any test can call K. A minimal K program cannot exhibit
 either the missing Rust field or the absent Lake executable.
 
-The earlier combined assembly and coverage problems cleared by
-aa1a78cb3. No shared declaration edit is required.
+The earlier assembly and coverage problems cleared by aa1a78cb3.
+A new assembly conflict is described below.
 
 ## Friction continued
 
