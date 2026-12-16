@@ -199,3 +199,20 @@ and Lean checker hashes stayed fixed. Lean approved 457 sites and
 retained 278 checks per target. The remaining evidence, including
 the operation transcripts and both sets of 34 runtime witnesses,
 matched the fourth update.
+
+## Compiler updates 6 and 7
+
+The unchanged run on 335a4d45 passed 343 cases per native arm and
+343 Wasm cases. Lean approved 457 sites and retained 278 checks per
+target. The separate guard and its five negative tests passed. The
+paired schedule medians were 14.388 ms for Rust and 13.361 ms for K.
+Requested bytes remained 10,754,811 and 3,715,072 respectively.
+
+The update 7 runner requires a version 2 report with exactly the
+requested complete entry, no entry errors or fuel exhaustion and an
+explicit status for every test. A negative probe needs a failing
+assertion. Conformance K, vectors and cases are unchanged. The four
+seed 5 samples retain their original compiler in oracle/kmutate-pins.tsv.
+Of the 160 independent edits, 154 were rejected after replay and six
+were equivalent. See mutation-survivors.tsv. The combined SQLite
+driver now also crosses the stage and diagnostic bindings.
