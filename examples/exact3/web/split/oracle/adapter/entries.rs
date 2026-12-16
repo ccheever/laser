@@ -1,6 +1,7 @@
 // data_arms route_test
-    let (test,routes,nodes,arms,derives,code,[router,parent,arm,seeds])=selector_rows(plan,region);
-    let result=split_k::web_split_route_test(&test,&routes,&nodes,&arms,&derives,&code,router,parent,arm,seeds).unwrap();
+    let (v,routes,derives,[router,each,seeds])=selector_rows(plan);
+    let result=split_k::web_split_route_test(&v.nodes,&v.regions,&v.arms,&v.strs,&v.text,&plan.code,
+        &routes,&derives,u32::try_from(region).unwrap(),router,each,seeds).unwrap();
     assert!(result>=0);
     (result>0).then(|| plan.str(plan.routes[result as usize-1].name))
 // data_library share

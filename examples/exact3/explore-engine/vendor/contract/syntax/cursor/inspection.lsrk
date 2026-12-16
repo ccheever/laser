@@ -1,0 +1,42 @@
+// Project a complete parser subtree for readers across the host ABI.
+// K callers keep the same lease and use document.lsrk directly. Each
+// record is [node, kind, tag, source, occurrence, child count, IDs...].
+// Statement children skip arm records, expression children skip parts.
+// Publish only the returned word count. A refusal invalidates scratch.
+@export_abi
+pub fn cs_p_tree_view(root: u32, rows: Slice[u32], cells: Slice[u64], ranges: Slice[u32], kinds: Slice[u8], edges: Slice[u32], text: Slice[u8], edit dst: Slice[u32]) -> u32:
+  var entries: Arena[CsAstEntry]=arena_new(0)
+  var links: Arena[CsAstEdge]=arena_new(0)
+  var frames: Arena[CsVisitStep]=arena_new(0)
+  let lease=cs_ast_open(generation: 1, edit entries:, edit links:, rows:, cells:, ranges:, kinds:, edges:, text:)
+  if lease.generation==0: return CS_NONE
+  var walk=cs_visit_begin(lease:, edit frames:, node: root)
+  var used: u32=0
+  while true:
+    let id=cs_visit_next(lease:, edit entries:, edit links:, edit frames:, edit visit: walk)
+    if id==CS_NONE: break
+    let row=entries.at(id)
+    if row.kind!=51 and row.kind!=58 and row.kind!=55: continue
+    if dst.len-used<6: return CS_NONE
+    let at=cs_ast_span(lease:, edit entries:, cells:, node: id)
+    dst[used]=id
+    dst[used+1]=row.kind
+    dst[used+2]=row.tag
+    dst[used+3]=at.source_id
+    dst[used+4]=at.occurrence
+    used+=6
+    var count: u32=0
+    if row.kind==51:
+      count=cs_statement_children(lease:, edit entries:, edit links:, node: id, edit dst: dst.tail_mut(used))
+    else if row.kind==58:
+      count=cs_expr_children(lease:, edit entries:, edit links:, node: id, edit dst: dst.tail_mut(used))
+    else:
+      let attr=cs_attr_read(lease:, edit entries:, cells:, node: id)
+      if used==dst.len or attr.body==CS_NONE: return CS_NONE
+      dst[used]=attr.value
+      count=1
+    if count==CS_NONE or count>dst.len-used: return CS_NONE
+    dst[used-1]=count
+    used+=count
+  if walk.failed!=0: return CS_NONE
+  return used

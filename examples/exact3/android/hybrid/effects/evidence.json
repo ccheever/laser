@@ -33,7 +33,9 @@
       "ah_local_calls_take_local_calls",
       "ah_local_calls_publish_local_sample",
       "ah_local_calls_complete_local_call",
-      "ah_local_next"
+      "ah_local_next",
+      "ah_message_write",
+      "ah_message_view"
     ]
   },
   "mechanical": {
@@ -117,7 +119,7 @@
       "released[0]=0"
     ]
   ],
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
@@ -145,6 +147,7 @@
   },
   "inputs": [
     "vendor/scene/bytes.lsrk",
+    "shared/error_api.lsrk",
     "effects/vendor/schema/wire.lsrk",
     "effects/vendor/clipboard/identity.lsrk",
     "effects/vendor/clipboard/writer.lsrk",
@@ -158,12 +161,12 @@
   ],
   "rung1": {
     "native": {
-      "approved": 475,
-      "residual": 332
+      "approved": 524,
+      "residual": 370
     },
     "wasm32": {
-      "approved": 475,
-      "residual": 332
+      "approved": 524,
+      "residual": 370
     }
   },
   "replay": {
@@ -236,6 +239,8 @@
     "AH_SKIP=ah_local_calls_publish_local_sample native_views local_stream_preserves",
     "AH_SKIP=ah_local_calls_complete_local_call native_views local_presentation_activation",
     "AH_SKIP=ah_local_next exact_android ah_local_script_serial",
+    "AH_SKIP=ah_message_write deadlines committed_due_action_still_reports_ran",
+    "AH_SKIP=ah_message_view deadlines committed_due_action_still_reports_ran",
     "$LASER test fault.lsrk --pilot-fuel 200000000 for each directed edit",
     "rustc --version"
   ]

@@ -1,8 +1,9 @@
 # Response to both independent audits
 
 The later review is AUDIT.md and the earlier review is AUDIT-2.md.
-The revised table has ten complete files and one partial file, all at
-rung 3. The remaining exception is the const API described below.
+The reviews originally identified a partial delivery.rs. The Update 7
+revision restores the const API through the same K functions used at
+runtime. This response describes the current checks.
 [REPORT.md](REPORT.md) summarizes the run and [evidence.json](evidence.json)
 records the commands, pins, counts, checks and timings.
 
@@ -10,8 +11,9 @@ records the commands, pins, counts, checks and timings.
 
 **Later F1, earlier F5, Q1 and Q2, R9 and R10.** The previous oracle
 could detect a wrong answer but accepted the reviewers' two correct
-Rust replacements. The generated wrapper now surrounds each public
-runtime body and Default implementation before appending any tests.
+Rust replacements. The generated wrapper surrounds each native entry and Default
+implementation before appending any tests. The two const methods use
+separate Wasm execution probes, explained below.
 A per-thread count increments after a call to a K analysis entry.
 Packing a request or calling the size preflight cannot increment it.
 A normal return with no increment fails with the entry name.
@@ -19,7 +21,8 @@ A normal return with no increment fails with the entry name.
 The probe build also injects an early return of the correct answer
 into each wrapper. Every such invocation must be rejected by the same
 counter check. The driver requires equality between the instrumented
-entry set and the observed bypass rejections. All 67 were exercised.
+entry set and the observed bypass rejections. This covers 65 native
+entries and two Wasm entries.
 A separate scratch rerun of the two exact stock substitutions failed
 with `K bypass in device::is_device_line:0` and `K bypass in lib::sends:1`.
 The guard detects omitted calls. A call alone cannot establish that its
@@ -46,12 +49,14 @@ in the replay, with negative tests in oracle/mutations.tsv.
 | B2, hex digit g | Delivery includes valid escaped f and malformed g in the id. Accepting g changes the compatibility result. |
 | B3 and M06 | See the last two rows of mutation-survivors.tsv for the strict JSON precondition and all-ones shift identity. |
 
-The Update 5 kmutate run covered every local implementation file. It
-seeded 858 changes in 26 files, rejected 837 and timed out on none.
+The combined kmutate survey covers all 27 local implementation files.
+It seeded 861 changes, rejected 840 and timed out on none. The per-file
+table retains the original compiler pin for each unchanged source.
+The two authority files were tested again with Update 7.
 The remaining 21 have individual equivalence arguments. The additional
 tests cover a longer trust token, empty store fallback, AVL height on
 a left-heavy subtree, missing data and short loans. Trap probes reached
-all 144 local functions. This campaign samples mutations. It provides
+all 146 local functions. This campaign samples mutations. It provides
 no proof that every possible change would fail.
 
 ## Shared code and portable checks
@@ -59,7 +64,7 @@ no proof that every possible change would fail.
 **Later F3 and F5, earlier F1, Q5, R1–R4, R6–R8 and R13.**
 
 * The old JSON, number and text copies were stale. The six required
-  base files now match snapshot 006, including fields, radix and pull.
+  base files now match snapshot 007, including fields, radix and pull.
   Each run prints and records every matching snapshot and requires the
   newest one. An edited text.lsrk in a scratch copy failed with zero
   matches before compilation.
@@ -71,6 +76,8 @@ no proof that every possible change would fail.
   lists. The count comes from the run. The duplicate and missing-name
   guard now checks every assembled suite and both library links.
   Deliberate duplicate and missing references both failed validation.
+  Every positive and negative Laser test checks the version 2 report for
+  the requested path and completed entry. A timeout is never a pass.
 * The new receipt identifies the compiler from the environment, records
   the executable digest and rustc version and measures the Lean sites.
   The coverage check compares all eleven file names and newline counts
@@ -124,13 +131,36 @@ the offending input and round. The generator runs inside the full check.
 | Selected and full code streams with field comparisons, sends, loads, malformed endings and varying lengths | tools::sends, rows::repeated, row_dependencies, Reads::of_codes, Reads::of |
 | Valid and unknown words | orientation::types and Posture::from_keyword |
 
+A separate seeded float comparison covers each size, ratio, keyboard
+height, gap and comparison operand. It includes signed zeros, infinities,
+NaNs and positive and negative subnormals. Grid outputs and viewport
+fields preserve non-NaN bits. The comparison and media predicates cover
+all six comparison operators.
+
 ## Const API
 
-**Later F6 and earlier F6.** The ordinary adapter calls K for the
-development constructor and predicate. Stable rustc rejects such
-calls in a const function with E0015. The separate pa_const_authority
-configuration restores const usage with a private Rust tag. A consumer
-declares const authorities and predicates and compares the output to
-stock Rust. This configuration cannot simultaneously prove runtime K
-ownership of those two methods. delivery.rs stays partial. See
-[BLOCKERS.md](BLOCKERS.md) for the reproducer.
+**Later F6 and earlier F6.** The previous adapter used direct Rust tag
+construction and inspection in a separate const build. Stable Rust
+rejected calling the native K export inside a const function with E0015.
+The new adapter uses one implementation for both evaluation contexts.
+
+The K development link supplies pa_development_linked. Both links supply
+pa_authority. At build time the check extracts the compiled Wasm
+function bodies by export name without evaluating them. Both const
+methods run these instructions through the same small interpreter.
+The development constructor stays absent from production. Native K
+continues to decide admission. There is no Rust policy branch or
+build-time lookup table of results.
+
+* The same rlib supplies the full Rust replay, the generated comparison
+  and the consumer with genuine const declarations and runtime calls.
+* Node executes the original modules on all byte tags and three wide
+  values. The test compares these results with the interpreter and
+  checks the linked constructor separately.
+* A trap in the compiled body proves runtime entry. The probe replaces
+  each method with its direct Rust answer and requires detection of the
+  missing trap. Inserting each replacement into the genuine method in a
+  separate scratch run also caused the probe to exit 101.
+* The K-only replay covers both tags, the production link and the
+  development link. The additional inverted predicate must fail the
+  delivery suite. Both changed K files rejected every kmutate seed.

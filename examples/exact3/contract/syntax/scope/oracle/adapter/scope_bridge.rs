@@ -1,12 +1,21 @@
 use crate::scope::{Kind,Scope,Missing,Elsewhere};
 const KINDS:[Kind;7]=[Kind::Component,Kind::Call,Kind::Style,Kind::Decoration,Kind::Atom,Kind::Keyframes,Kind::Timeline];
 struct Table<'a>{
+    unit:u32,
     words:Vec<u32>,
     other:HashMap<u32,&'a Elsewhere>,
     foreign:HashMap<u32,&'a str>,
 }
 impl Store {
     fn scope<'a>(&mut self,s:&'a Scope)->Table<'a>{
+        // Unit keys are opaque Rust indices. Use one injective mapping per
+        // loan so that equality in K also covers keys above u32::MAX.
+        let mut ids=HashMap::new();
+        let mut handle=|key:usize|{
+            let next=u32::try_from(ids.len()).expect("too many distinct unit handles");
+            *ids.entry(key).or_insert(next)
+        };
+        let unit=handle(s.unit);
         let mut words=vec![];
         let mut other=HashMap::new();
         let mut foreign=HashMap::new();
@@ -15,12 +24,12 @@ impl Store {
         }
         for ((kind,name),row) in s.elsewhere.iter(){
             other.insert((words.len()/4).try_into().unwrap(),row);
-            words.extend([7+*kind as u32,self.word(name),self.word(&row.declared),row.unit.try_into().unwrap()]);
+            words.extend([7+*kind as u32,self.word(name),self.word(&row.declared),handle(row.unit)]);
         }
         for (name,owners) in s.foreign_shapes.iter(){
             for (unit,file) in owners{
                 foreign.insert((words.len()/4).try_into().unwrap(),file.as_str());
-                words.extend([14,self.word(name),self.word(file),(*unit).try_into().unwrap()]);
+                words.extend([14,self.word(name),self.word(file),handle(*unit)]);
             }
         }
         for (ns,set) in [(15,&s.builtin_types),(16,&s.shapes),(17,&s.modules),(18,&s.data_bindings)] {
@@ -29,21 +38,21 @@ impl Store {
                 words.extend([ns,id,id,0]);
             }
         }
-        Table{words,other,foreign}
+        Table{unit,words,other,foreign}
     }
 }
 pub(crate) fn elsewhere<'a>(s:&'a Scope,kind:Kind,name:&str)->Option<&'a Elsewhere>{
     let mut d=Store::default();
     let t=d.scope(s);
     let key=d.word(name);
-    let i=scope_ffi::cs_scope_elsewhere(kind as u32,key,s.unit.try_into().unwrap(),&t.words,&d.ranges,&d.bytes).unwrap();
+    let i=scope_ffi::cs_scope_elsewhere(kind as u32,key,t.unit,&t.words,&d.ranges,&d.bytes).unwrap();
     t.other.get(&i).copied()
 }
 pub(crate) fn foreign_shape<'a>(s:&'a Scope,name:&str)->Option<&'a str>{
     let mut d=Store::default();
     let t=d.scope(s);
     let key=d.word(name);
-    let i=scope_ffi::cs_scope_foreign_shape(key,s.unit.try_into().unwrap(),&t.words,&d.ranges,&d.bytes).unwrap();
+    let i=scope_ffi::cs_scope_foreign_shape(key,t.unit,&t.words,&d.ranges,&d.bytes).unwrap();
     t.foreign.get(&i).copied()
 }
 pub(crate) fn rewrite(file:&mut File,s:&Scope)->Result<(),SyntaxError>{
@@ -53,7 +62,7 @@ pub(crate) fn rewrite(file:&mut File,s:&Scope)->Result<(),SyntaxError>{
         let mut d=Store::default();
         let id=file.pack(&mut d);
         let t=d.scope(s);
-        let mut meta=d.reserve(s.unit.try_into().unwrap(),extra);
+        let mut meta=d.reserve(t.unit,extra);
         let mut log=vec![0;extra];
         let status=scope_ffi::cs_rescope(id,&t.words,s.roster.is_some(),&replies,&mut d.rows,&mut d.cells,&mut d.ranges,&mut d.edges,&mut d.bytes,&mut meta,&mut log).unwrap();
         if status==NIL {extra*=2;continue;}

@@ -21,6 +21,7 @@ vendor/base/007/number.lsrk
 box_values.lsrk
 style.lsrk
 grid.lsrk
+template_store.lsrk
 math.lsrk
 cli.lsrk
 product.lsrk

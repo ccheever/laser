@@ -6,7 +6,7 @@
         let start=edges.len();
         edges.extend(reads.unwrap_or_default());
         let middle=edges.len();
-        edges.extend(active::access(plan,plan.action(plan.timers[i].action).body,Opcode::StoreSlot));
+        edges.extend(region_access(plan,plan.action(plan.timers[i].action).body,Opcode::StoreSlot));
         timers.extend([known as usize,start,middle-start,middle,edges.len()-middle].map(|v|u32::try_from(v).unwrap()));
     }
     let mut result=vec![0;timers.len()/5];

@@ -5,7 +5,7 @@ import csv,os,subprocess,sys
 def retained(work):
     """Reuse only unchanged source with every original generated case intact."""
     import re,json,hashlib
-    archive=Path('oracle/update6-before')
+    archive=Path('oracle/pre-map')
     data=json.loads((archive/'retained.json').read_text())
     sha=lambda b:hashlib.sha256(b).hexdigest()
     assert sha((archive/'mutations.tsv').read_bytes())==data['tsv']
@@ -24,7 +24,7 @@ def run(work,files):
     if env.get('LANE_ROOT'):
         command='. "$LANE_ROOT/lane-env.sh"; '+command
     cache=retained(work)
-    saved=Path('oracle/update6-before/mutations.tsv').read_text().splitlines()
+    saved=Path('oracle/pre-map/mutations.tsv').read_text().splitlines()
     for name in files:
         path=dest/(name+'.tsv')
         if name in cache:
@@ -68,7 +68,7 @@ def collect(dest,files):
             for line in data[1:]:print(line,file=out)
     return dict(counts=result,unexplained=unknown)
 
-files=['agent_manifest','config','delivery','document','folded','inventory','local_delivery','measure','paths','publish','result','errors','workers','delivery_map']
+files=['agent_manifest','config','delivery','document','folded','inventory','local_delivery','measure','paths','publish','result','errors','workers','delivery_map','publication_files','signed_files','sidecar_files']
 if __name__=='__main__':
     status=run(Path(os.environ['TMPDIR']),sys.argv[1:] or files)
     print(status)

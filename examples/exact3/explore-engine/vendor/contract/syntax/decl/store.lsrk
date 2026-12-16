@@ -4,6 +4,7 @@
 const CS_DECL_ERROR: u32=401
 const CS_DECL_REQUEST: u32=402
 const CS_DECL_INPUT: u32=403
+const CS_DECL_PANIC: u32=404
 
 fn cs_decl_full() -> CsResult:
   return CsResult(status: CS_STACK_FULL, value: CS_NONE)
@@ -166,3 +167,38 @@ fn cs_decl_message(tokens: Slice[u32], text: Slice[u8], a: Slice[u32], r: CsResu
       let rest=text.tail(t.text.start)
       pos=cs_bytes(edit dst:, pos:, src: rest.take(t.text.end-t.text.start))
   return pos
+
+// A suspension retries one unfinished item. Remember the header and the
+// three circular lists to which an item can append before requesting a
+// child. Other lists are linked only after the final child has answered.
+// State 0..3 holds root, block start, route parent and cursor. The caller
+// keeps the same token, text, reply prefix and construction loans alive.
+fn cs_decl_save(p: CsParser, a: Slice[u32], edit state: Slice[u32], root, begin, parent, singleton: u32) -> bool:
+  state[0]=root
+  state[1]=begin
+  state[2]=parent
+  state[3]=p.pos
+  for i in 0..<12: state[4+i]=a[i]
+  state[16]=singleton
+  for i in 0..<3:
+    var head: u32=7
+    if i==1: head=11
+    if i==2: head=singleton
+    if head!=CS_NONE:
+      let last=a[head]
+      state[17+i]=last
+      if last!=CS_NONE: state[20+i]=a[last+2]
+  return true
+
+fn cs_decl_restore(edit p: CsParser, edit a: Slice[u32], state: Slice[u32]) -> bool:
+  p.pos=state[3]
+  for i in 0..<12: a[i]=state[4+i]
+  for i in 0..<3:
+    var head: u32=7
+    if i==1: head=11
+    if i==2: head=state[16]
+    if head!=CS_NONE:
+      let last=state[17+i]
+      a[head]=last
+      if last!=CS_NONE: a[last+2]=state[20+i]
+  return true

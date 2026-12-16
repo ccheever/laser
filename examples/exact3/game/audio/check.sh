@@ -61,6 +61,7 @@ bash oracle/adapter/run.sh
 bash oracle/harvest.sh
 bash oracle/profile.sh
 bash oracle/round3.sh
+bash oracle/large.sh
 bash oracle/bypass.sh
 bash oracle/generated.sh
 python3 oracle/check.py

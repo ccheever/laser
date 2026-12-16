@@ -1,0 +1,118 @@
+const CS_T_IDENT: u32=0
+const CS_T_NUMBER: u32=1
+const CS_T_UNIT: u32=2
+const CS_T_STR: u32=3
+const CS_T_TEMPLATE: u32=4
+const CS_T_PUNCT: u32=5
+const CS_T_NEWLINE: u32=6
+const CS_T_INDENT: u32=7
+const CS_T_DEDENT: u32=8
+const CS_T_EOF: u32=9
+const CS_LEX_IDS: Slice[u8]=b"syntax-tab-indent\x00syntax-bad-dedent\x00syntax-unexpected-char\x00syntax-unterminated-template\x00syntax-bad-number\x00syntax-bad-escape\x00syntax-unterminated-string\x00"
+
+fn cs_token_at(tokens: Slice[u32], idx: u32) -> CsToken:
+  let i=idx*11
+  let span=cs_span_at(line: tokens[i+1], col: tokens[i+2], end_col: tokens[i+3], source_id: tokens[i+4])
+  let range=CsRange(start: tokens[i+6], end: tokens[i+7])
+  let bits=as_u64(tokens[i+8])|(as_u64(tokens[i+9])<<32)
+  return CsToken(kind: tokens[i], span:, raw_idx: tokens[i+5], text: range, bits:, unit_id: tokens[i+10])
+
+fn cs_error_at(errors: Slice[u32], idx: u32) -> CsLexError:
+  let i=idx*7
+  let span=cs_span_at(line: errors[i+1], col: errors[i+2], end_col: errors[i+3], source_id: errors[i+4])
+  return CsLexError(id: errors[i], span:, message: CsRange(start: errors[i+5], end: errors[i+6]))
+
+fn cs_emit(edit st: CsLexer, edit tokens: Slice[u32], kind: u32, span: CsSpan, idx, end: u32, bits: u64, unit_id: u32) -> bool:
+  if st.count>=tokens.len/11:
+    st.status=CS_TOKEN_FULL
+    return false
+  if end==CS_NONE:
+    st.status=CS_TEXT_FULL
+    return false
+  let i=st.count*11
+  tokens[i]=kind
+  tokens[i+1]=span.line
+  tokens[i+2]=span.col
+  tokens[i+3]=span.end_col
+  tokens[i+4]=span.source_id
+  tokens[i+5]=idx
+  tokens[i+6]=st.bytes
+  tokens[i+7]=end
+  tokens[i+8]=as_u32(bits)
+  tokens[i+9]=as_u32(bits>>32)
+  tokens[i+10]=unit_id
+  st.count=st.count+1
+  st.bytes=end
+  return true
+
+fn cs_synthetic(edit st: CsLexer, edit tokens: Slice[u32], kind: u32, span: CsSpan) -> bool:
+  let end=st.bytes
+  return cs_emit(edit st:, edit tokens:, kind:, span:, idx: CS_NONE, end:, bits: 0, unit_id: CS_NONE)
+
+fn cs_literal(edit st: CsLexer, edit tokens: Slice[u32], edit text: Slice[u8], kind: u32, span: CsSpan, idx: u32, src: Slice[u8], lo, hi: u32) -> bool:
+  let tail=src.tail(lo)
+  let word=tail.take(hi-lo)
+  let end=cs_bytes(edit dst: text, pos: st.bytes, src: word)
+  return cs_emit(edit st:, edit tokens:, kind:, span:, idx:, end:, bits: 0, unit_id: CS_NONE)
+
+// false stops this line. Resource refusals also invalidate the whole attempt.
+fn cs_refuse(edit st: CsLexer, edit errors: Slice[u32], id: u32, span: CsSpan, end: u32) -> bool:
+  if end==CS_NONE:
+    st.status=CS_TEXT_FULL
+    return false
+  if st.errors>=errors.len/7:
+    st.status=CS_ERRORS_FULL
+    return false
+  let i=st.errors*7
+  errors[i]=id
+  errors[i+1]=span.line
+  errors[i+2]=span.col
+  errors[i+3]=span.end_col
+  errors[i+4]=span.source_id
+  errors[i+5]=st.bytes
+  errors[i+6]=end
+  st.errors=st.errors+1
+  st.bytes=end
+  return false
+
+fn cs_token_word(t: CsToken, text, word: Slice[u8]) -> bool:
+  return t.text.end-t.text.start==word.len and cs_matches(data: text, pos: t.text.start, word:)
+
+fn cs_is_attr_block(tokens: Slice[u32], count: u32, text: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var i=count
+  while i>0:
+    i-=1
+    let kind=tokens[i*11]
+    if kind==CS_T_DEDENT: return false
+    if kind==CS_T_INDENT:
+      i+=1
+      var first=true
+      while i<count:
+        let k=tokens[i*11]
+        if first and k!=CS_T_NEWLINE:
+          if k!=CS_T_IDENT or i+1==count: return false
+          let eq=cs_token_at(tokens:, idx: i+1)
+          if eq.kind!=CS_T_PUNCT or not cs_token_word(t: eq, text:, word: b"="): return false
+        first=k==CS_T_NEWLINE
+        i+=1
+      return true
+  return false
+
+fn cs_midi_bytes(tokens: Slice[u32], count: u32, text: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var i=count
+  while i>0 and tokens[(i-1)*11]<CS_T_NEWLINE:
+    i-=1
+  if count-i<3: return false
+  let op=cs_token_at(tokens:, idx: i)
+  let midi=cs_token_at(tokens:, idx: i+1)
+  if op.kind!=CS_T_IDENT or midi.kind!=CS_T_IDENT: return false
+  if not cs_token_word(t: midi, text:, word: b"midi"): return false
+  if not cs_token_word(t: op, text:, word: b"tap") and not cs_token_word(t: op, text:, word: b"expect"): return false
+  var saw_string=false
+  for j in i+2..<count:
+    let t=cs_token_at(tokens:, idx: j)
+    if t.kind==CS_T_STR: saw_string=true
+    if t.kind==CS_T_IDENT and (cs_token_word(t:, text:, word: b"at") or cs_token_word(t:, text:, word: b"clock")): return false
+  return saw_string

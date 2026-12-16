@@ -1,0 +1,120 @@
+file	line	class	was	became	result	seconds	source
+bytes.lsrk	37	1	==	!=	refused	12	while j>lo and (s[j]&192)==128: j=j-1
+bytes.lsrk	47	1	lf<s.len	false	refused	356	if lf<s.len: return lf+1
+bytes.lsrk	61	1	true	false	refused	12	while true:
+bytes.lsrk	65	1	==	!=	refused	10	if x==0: break
+bytes.lsrk	75	1	x<base_word24(data:table,i:mid*3)	false	SURVIVED	12	if x<base_word24(data:table,i:mid*3):
+bytes.lsrk	79	1	==	!=	SURVIVED	13	return lo%2==1
+bytes.lsrk	83	1	c==34	false	SURVIVED	12	if c==34: return t262_put(edit dst:,pos:,s:b"\x5c\x22")
+bytes.lsrk	87	1	==	!=	SURVIVED	10	if c==9: return t262_put(edit dst:,pos:,s:b"\x5ct")
+bytes.lsrk	88	1	c==13	true	SURVIVED	12	if c==13: return t262_put(edit dst:,pos:,s:b"\x5cr")
+bytes.lsrk	89	1	not t262_escape(c)	true	SURVIVED	9	if not t262_escape(c): return t262_put(edit dst:,pos:,s:original)
+bytes.lsrk	89	1	not t262_escape(c)	false	SURVIVED	12	if not t262_escape(c): return t262_put(edit dst:,pos:,s:original)
+bytes.lsrk	106	1	<	<=	SURVIVED	14	while p<s.len:
+cli.lsrk	4	1	==	!=	refused	9	if tag==2: return t262_put(edit dst:,pos:,s:b"failed")
+cli.lsrk	5	1	tag==3	false	refused	8	if tag==3: return t262_put(edit dst:,pos:,s:b"refused")
+cli.lsrk	6	1	tag==4	true	refused	8	if tag==4: return t262_put(edit dst:,pos:,s:b"trapped")
+cli.lsrk	16	1	or	and	refused	9	if c==9 or c==10 or c==13: c=32
+cli.lsrk	28	1	==	!=	refused	9	if tag==0 or tag==1 or tag==5: return n
+cli.lsrk	38	1	<	<=	refused	9	if spans.len<3: return 9
+cli.lsrk	54	1	<	<=	refused	1	for tag in 0..<7:
+cli.lsrk	65	1	t262_eq(a:first,b:b"worker")	false	SURVIVED	9	if t262_eq(a:first,b:b"worker"): return 3
+ibex3.lsrk	9	1	field==2	false	refused	8	if field==2:
+ibex3.lsrk	17	1	==	!=	refused	9	if text.len==0 or text[0]!=1: return 0
+ibex3.lsrk	17	1	!=	==	refused	8	if text.len==0 or text[0]!=1: return 0
+ibex3.lsrk	17	1	text.len==0 or text[0]!=1	true	refused	7	if text.len==0 or text[0]!=1: return 0
+ibex3.lsrk	46	1	not t262_at(s:message,p:id.len,word:b": ")	false	refused	8	if not t262_at(s:message,p:id.len,word:b": "): return false
+ibex3.lsrk	53	1	request and link	false	refused	8	if request and link: return 3
+ibex3.lsrk	66	1	base_whitespace(as_u32(x))	true	SURVIVED	8	if base_whitespace(as_u32(x)):
+ibex3.lsrk	87	1	and	or	refused	7	if step==4 and modu: return 5
+lib.lsrk	6	1	step==0	false	refused	4	if step==0: return 1
+lib.lsrk	7	1	==	!=	refused	4	if step==1 and (trapped or retired): return 0
+lib.lsrk	7	1	and	or	refused	6	if step==1 and (trapped or retired): return 0
+lib.lsrk	8	1	==	!=	refused	5	if step==1 and images: return 2
+lib.lsrk	10	1	and	or	refused	4	if step==3 and images and not retired: return 4
+lib.lsrk	11	1	step<=4 and not retired	true	refused	4	if step<=4 and not retired: return 5
+lib.lsrk	17	1	modu	false	refused	4	if modu: return 4
+lib.lsrk	24	1	==	!=	refused	5	return not empty and (phase==0 or phase==3)
+main.lsrk	9	2	+	-	refused	7	return 256+t262_command(first:,second:,present:)
+main.lsrk	9	3	256	255	refused	6	return 256+t262_command(first:,second:,present:)
+main.lsrk	9	3	256	257	refused	7	return 256+t262_command(first:,second:,present:)
+meta.lsrk	10	1	t262_at(s:, p:, word: b"/*")	false	refused	8	if t262_at(s:, p:, word: b"/*"):
+meta.lsrk	12	1	end==s.len	false	SURVIVED	8	if end==s.len: return false
+meta.lsrk	15	1	or	and	refused	6	return t262_at(s:, p:, word: b"\x22use strict\x22") or t262_at(s:, p:, word: b"'use strict'")
+meta.lsrk	27	1	>	>=	refused	10	while hi>lo and t262_quote(s[hi-1]): hi=hi-1
+meta.lsrk	29	1	n>rows.len or rows.len-n<3	true	refused	8	if n>rows.len or rows.len-n<3: return 0
+meta.lsrk	29	1	or	and	refused	8	if n>rows.len or rows.len-n<3: return 0
+meta.lsrk	36	1	==	!=	refused	9	return c==32 or c==9
+meta.lsrk	39	1	t262_eq(a: s, b: b"parse")	true	refused	8	if t262_eq(a: s, b: b"parse"): return 1
+meta.lsrk	46	1	t262_eq(a: s, b: b"flags")	true	refused	8	if t262_eq(a: s, b: b"flags"): return 2
+meta.lsrk	48	1	t262_eq(a: s, b: b"negative")	false	refused	8	if t262_eq(a: s, b: b"negative"): return 4
+meta.lsrk	56	1	!=	==	refused	8	if base_validate(s)!=as_u64(s.len): return -7
+meta.lsrk	61	1	==	!=	refused	8	if stop==s.len: return -2
+meta.lsrk	68	1	p<stop	false	refused	9	while p<stop:
+meta.lsrk	73	1	start==end or t262_indent(data[start])	true	refused	8	if start==end or t262_indent(data[start]): continue
+meta.lsrk	73	1	==	!=	refused	8	if start==end or t262_indent(data[start]): continue
+meta.lsrk	75	1	==	!=	refused	9	if colon==end: continue
+meta.lsrk	75	1	colon==end	true	refused	6	if colon==end: continue
+meta.lsrk	77	1	key==0	true	refused	8	if key==0: continue
+meta.lsrk	77	1	key==0	false	refused	10	if key==0: continue
+meta.lsrk	79	1	false	true	refused	8	var typed=false
+meta.lsrk	92	1	t262_eq(a: k, b: b"phase")	false	refused	6	if t262_eq(a: k, b: b"phase"):
+meta.lsrk	101	1	rows[0]==4	true	refused	8	if rows[0]==4:
+meta.lsrk	101	1	==	!=	refused	8	if rows[0]==4:
+meta.lsrk	105	1	not typed	false	refused	8	if not typed: return -5
+meta.lsrk	105	1	not	(removed)	refused	7	if not typed: return -5
+meta.lsrk	109	1	lo==hi	true	refused	7	if lo==hi:
+meta.lsrk	115	1	a<b	false	refused	8	if a<b:
+meta.lsrk	116	1	not t262_at(s: data.take(b), p: a, word: b"- ")	true	refused	8	if not t262_at(s: data.take(b), p: a, word: b"- "): break
+meta.lsrk	116	1	not	(removed)	refused	11	if not t262_at(s: data.take(b), p: a, word: b"- "): break
+meta.lsrk	118	1	n==0	false	refused	7	if n==0: return -6
+meta.lsrk	121	1	!=	==	refused	9	if data[lo]!=91:
+meta.lsrk	123	1	==	!=	refused	8	if n==0: return -6
+meta.lsrk	128	1	<	<=	SURVIVED	10	while lo<bracket:
+meta.lsrk	131	1	==	!=	refused	8	if n==0: return -6
+meta.lsrk	131	1	n==0	false	refused	9	if n==0: return -6
+meta.lsrk	131	1	n==0	true	refused	10	if n==0: return -6
+meta.lsrk	132	1	last==bracket	false	SURVIVED	9	if last==bracket: break
+meta.lsrk	132	1	==	!=	refused	9	if last==bracket: break
+meta.lsrk	134	1	bracket<hi or p==stop	true	refused	8	if bracket<hi or p==stop: break
+meta.lsrk	134	1	==	!=	refused	9	if bracket<hi or p==stop: break
+run.lsrk	5	1	block and no	false	SURVIVED	11	if block and no: return 32
+run.lsrk	6	1	not	(removed)	SURVIVED	14	if not block and yes: return 64
+run.lsrk	16	1	<	<=	SURVIVED	16	if kinds<2: return 16
+run.lsrk	22	1	count==0	false	SURVIVED	13	if count==0: return 7
+run.lsrk	34	1	p<s.len	false	refused	10	while p<s.len:
+run.lsrk	39	1	false	true	refused	13	return false
+run.lsrk	56	1	done	true	refused	15	if done: return 0
+run.lsrk	67	1	==	!=	refused	15	if n<log.len and (log[n]&192)==128: return false
+run.lsrk	75	1	end==2	false	refused	14	if end==2: return as_u64(3)<<32
+run.lsrk	78	1	end==1	false	refused	13	if end==1:
+run.lsrk	105	1	end==5	false	refused	13	if end==5:
+run.lsrk	122	1	==	!=	refused	12	if phase==3:
+suite.lsrk	6	1	path.len>=13 and path.eq_at(0,b"test/staging/")	true	refused	10	if path.len>=13 and path.eq_at(0,b"test/staging/"): return false
+suite.lsrk	9	1	true	false	refused	10	return true
+suite.lsrk	20	1	path[i]==47	false	refused	10	if path[i]==47:
+suite.lsrk	33	1	>	>=	refused	9	while n>0:
+suite.lsrk	53	1	or	and	refused	11	return t262_eq(a: s,b: b"V8") or t262_eq(a: s,b: b"SpiderMonkey") or t262_eq(a: s,b: b"JavaScriptCore") or t262_eq(a: s,b: b"JSC") or t262_eq(a: s,b: b"Chakra") or t262_eq(a: s,b: b"ChakraCore")
+suite.lsrk	68	1	i==1	false	refused	10	if i==1:
+suite.lsrk	69	1	==	!=	refused	10	if first!=10 and first!=127 and not (first==192 and x==168) and not (first==172 and x>=16 and x<=31): return false
+suite.lsrk	69	1	==	!=	refused	11	if first!=10 and first!=127 and not (first==192 and x==168) and not (first==172 and x>=16 and x<=31): return false
+suite.lsrk	99	1	==	!=	SURVIVED	10	if count==1500: return false
+suite.lsrk	104	1	true	false	SURVIVED	10	return true
+suite.lsrk	108	1	i%128==0 or phase>=2	false	SURVIVED	9	if i%128==0 or phase>=2: return owed+1
+suite.lsrk	114	1	base_sha256(s:,edit dst: h.as_mut_slice())!=32	false	refused	10	if base_sha256(s:,edit dst: h.as_mut_slice())!=32: return false
+totals.lsrk	36	1	tag>=5	true	refused	9	if tag>=5: return as_i64(t262_right(s: dst,lo: 0,hi: n))
+totals.lsrk	80	1	not	(removed)	refused	10	if not t262_less(data:,ends:,i: v,j: ids[child]): break
+totals.lsrk	88	1	ends.len==0 or ends[0]!=0	false	SURVIVED	9	if ends.len==0 or ends[0]!=0: return false
+totals.lsrk	88	1	or	and	SURVIVED	10	if ends.len==0 or ends[0]!=0: return false
+totals.lsrk	90	1	ends[n]!=data.len or n>ids.len or dst.len<16	false	SURVIVED	10	if ends[n]!=data.len or n>ids.len or dst.len<16: return false
+totals.lsrk	91	1	or	and	SURVIVED	9	if buf.len<data.len or buf.len-data.len<n: return false
+totals.lsrk	117	1	tag<2	false	SURVIVED	9	if tag<2: return tag
+totals.lsrk	151	1	==	!=	SURVIVED	9	if s.len>0 and s[0]==35: return 0
+vm_api.lsrk	5	1	<	<=	refused	6	if words.len<4: return false
+vm_api.lsrk	5	1	false	true	refused	6	if words.len<4: return false
+vm_api.lsrk	13	1	not images	false	refused	7	if not images: words[3]=1048576
+vm_api.lsrk	14	1	true	false	refused	5	return true
+vm_api.lsrk	18	1	false	true	SURVIVED	6	if seed.len!=32 or locale.len!=2 or zone.len!=3: return false
+vm_api.lsrk	18	1	or	and	SURVIVED	5	if seed.len!=32 or locale.len!=2 or zone.len!=3: return false
+vm_api.lsrk	18	1	seed.len!=32 or locale.len!=2 or zone.len!=3	true	refused	5	if seed.len!=32 or locale.len!=2 or zone.len!=3: return false
+vm_api.lsrk	18	1	seed.len!=32 or locale.len!=2 or zone.len!=3	false	SURVIVED	5	if seed.len!=32 or locale.len!=2 or zone.len!=3: return false

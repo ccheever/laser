@@ -1,0 +1,72 @@
+// Selection is by declaration order, not the offset within the message.
+// Return the key and hint as two NUL-separated strings.
+@export_abi
+pub fn mac_guidance(raw: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if base_validate(raw)!=as_u64(raw.len): return 0xffffffffffffffff
+	if base_find(s:raw,needle:b"value.style.field_sizing",start:0)>=0:
+		return mac_append(edit dst:, n:0, value:b"value.style.field_sizing\x00use literal `field-sizing=\"content\"` on a textarea with `value` and an `input` handler that updates it, or use fixed sizing")
+	if base_find(s:raw,needle:b"style.backdrop_filter",start:0)>=0:
+		return mac_append(edit dst:, n:0, value:b"style.backdrop_filter\x00use `backgroundMaterial=\"thin\"` (or `\"regular\"` / `\"thick\"` / `\"ultra-thin\"`) for a system material or its translucent fallback")
+	if base_find(s:raw,needle:b"list.window-insets",start:0)>=0:
+		return mac_append(edit dst:, n:0, value:b"list.window-insets\x00put padding and gap on the row wrapper inside the virtualized `<list>` rather than `padding`/`gap` directly on `<list>`")
+	if base_find(s:raw,needle:b"handlers.event.transformgeometry",start:0)>=0:
+		return mac_append(edit dst:, n:0, value:b"handlers.event.transformgeometry\x00If you only need the release, remove `transformDragFor` and `transformgeometry`. Put `gesture=\"photo-transform()\"` and `transformrelease=` on the moving element.")
+	if base_find(s:raw,needle:b"handlers.refresh-target",start:0)>=0:
+		return mac_append(edit dst:, n:0, value:b"handlers.refresh-target\x00attach `refresh=` only on `<scroll>` or `<list>` nodes")
+	if base_find(s:raw,needle:b"value.prop.navigationDetent",start:0)>=0:
+		return mac_append(edit dst:, n:0, value:b"value.prop.navigationDetent\x00use ascending space-separated sheet heights such as `medium large`, `45% large`, `300 large` or `fit-content large` in every branch")
+	if base_find(s:raw,needle:b"value.prop.navigationGrabber",start:0)>=0:
+		return mac_append(edit dst:, n:0, value:b"value.prop.navigationGrabber\x00choose `visible`, `hidden` or `auto` in every branch")
+	if base_find(s:raw,needle:b"prop.navigationDetent",start:0)>=0:
+		return mac_append(edit dst:, n:0, value:b"prop.navigationDetent\x00set `navigationDetent` on a dialog sheet or declare `detents` on the modal route")
+	if base_find(s:raw,needle:b"prop.navigationGrabber",start:0)>=0:
+		return mac_append(edit dst:, n:0, value:b"prop.navigationGrabber\x00set `navigationGrabber` on a dialog sheet")
+	if base_find(s:raw,needle:b"prop.refreshing-target",start:0)>=0:
+		return mac_append(edit dst:, n:0, value:b"prop.refreshing-target\x00attach `refreshing=` only on `<scroll>` or `<list>` nodes")
+	return 0
+
+// Snapshot of the four optional fields of each keyframe stop in
+// declaration order. An empty animation has no stops.
+@export_abi
+pub fn mac_opacity(forms_available: bool, tracks: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if not forms_available: return false
+	for i in 0..<tracks.len:
+		if tracks[i]!=0: return false
+	return true
+
+@export_abi
+pub fn mac_present(refresh, press, animations: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc
+	var n: u32=0
+	if refresh!=0:
+		if n<dst.len: dst[n]=1
+		n+=1
+	if press!=0:
+		if n<dst.len: dst[n]=2
+		n+=1
+	if animations!=0:
+		if n<dst.len: dst[n]=3
+		n+=1
+	return n
+
+// 1 load config, 2 workspace, 3 resources, 4 launch, 5 reader, 6 native
+// views, 7 providers. These fail fast. Presentation (8), clipboard (9)
+// and optional linking (10) accumulate refusals in that order.
+@export_abi
+pub fn mac_admit(previous: u32, failed, origin, links, any_refusal: bool) -> u32:
+	facets no_gc
+	if previous>10: return 0
+	if previous>=1 and previous<=7 and failed: return 11
+	if previous<9: return previous+1
+	if previous==9 and links and not origin: return 10
+	if any_refusal: return 12
+	return 13
+
+@export_abi
+pub fn mac_clipboard(required, origin: bool) -> u32:
+	facets no_gc
+	if not required: return 0
+	if origin: return 1
+	return 2
