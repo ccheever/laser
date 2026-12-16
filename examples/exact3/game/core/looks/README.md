@@ -13,7 +13,7 @@ two-present log. Tracks and declarations are caller values.
 | Rust | K | State owner |
 |---|---|---|
 |enum `Owner` &nbsp; Entity (0), Instance (scope, key)|`GcOwner`|Caller value|
-|function `Owner::ordered_ordinal`|`gc_owner_ordered_ordinal`|Caller value|
+|function `Owner::ordered_ordinal`|`gc_owner_ordered_ordinal` and `gc_looks_paged_ordinal`|Caller value|
 |enum `Change` &nbsp; Added, Changed, Removed|`GcChange`|Looks session|
 |struct `LookChange`|`GcLookChange`|Looks session|
 |function `LookChange::owner`|`gc_look_change_owner`|Looks session|
@@ -41,22 +41,22 @@ two-present log. Tracks and declarations are caller values.
 |function `Phase::from_bits`|`gc_phase_from_bits`|Caller value|
 |function `Phase::bits`|`gc_phase_bits`|Caller value|
 |function `Phase::as_f32`|`gc_phase_as_f32`|Caller value|
-|trait `TrackValue`|`GcLooksTrackField (scalar and colour)`|Caller value|
-|function `TrackValue::is_finite`|`gc_track_value_is_finite`|Caller value|
+|trait `TrackValue`|`GcTrackSpec` for built-ins and arrays|Caller value|
+|function `TrackValue::is_finite`|`gc_looks_finite` and `gc_track_finite`|Caller value|
 |enum `TrackFault` &nbsp; FloatBoundary, ZeroDurationValue, NonFiniteTarget|`GcTrackFault`|Caller value|
 |struct `Track` (value, target, start, phase, ticks, curve)|`GcTrack`|Caller value|
 |function `Track::constant`|`gc_track_constant`|Caller value|
 |function `Track::ends`|`gc_track_ends`|Caller value|
 |function `Track::deadline`|`gc_track_deadline`|Caller value|
-|function `Track::at`|`gc_track_at`|Caller value|
-|function `Track::at_fraction`|`gc_track_at_fraction`|Caller value|
+|function `Track::at`|`gc_looks_typed_sample` and `gc_track_at`|Caller value|
+|function `Track::at_fraction`|`gc_looks_typed_sample` and `gc_track_at_fraction`|Caller value|
 |function `Track::at_seeded`|`gc_track_at_seeded`|Caller value|
-|function `Track::retarget`|`gc_track_retarget`|Caller value|
+|function `Track::retarget`|`gc_looks_splice` and `gc_track_retarget`|Caller value|
 |function `Track::retarget_seeded`|`gc_track_retarget_seeded`|Caller value|
 |module `publish`|`gc_publish_*`|Projection|
 |struct `Publication / publish::Publication`|`GcPublication`|Caller value|
 |function `Publication::named`|`gc_publication_named`|Caller value|
-|function `Publication::shape`|`gc_publication_shape`|Caller value|
+|function `Publication::shape`|`gc_looks_sidecar` and `gc_publication_shape`|Publication directory|
 |struct `Publish / publish::Publish`|`GcPublish`|Caller value|
 |function `Publish::new`|`gc_publish_new`|Caller value|
 |function `Publish::name`|`gc_publish_name`|Caller value|
@@ -68,7 +68,7 @@ two-present log. Tracks and declarations are caller values.
 |function `Looks::publications`|`gc_looks_publications`|Projection|
 |function `Looks::publication_changes`|`gc_looks_publication_changes` and `gc_looks_log_probe`|Projection|
 |function `Looks::has_publication`|`gc_looks_has_publication`|Projection|
-|function `Looks::read_publication`|`gc_looks_read_publication`|Projection|
+|function `Looks::read_publication`|`gc_looks_reader` and `gc_looks_read_publication`|Projection|
 |function `Looks::publication`|`gc_looks_publication`|Projection|
 |struct `publish::PublicationChange`|`GcPublishPublicationChange`|Projection|
 |function `publish::PublicationChange::name`|`gc_publish_publication_change_name`|Projection|
@@ -141,9 +141,19 @@ of 16 presentations with [the Rust game](oracle/scalar.rs). See
 [the calling convention](NOTES.md) for capacity and lifetime.
 This closed path is separate from the generic Cargo adapter.
 
+[Segmented instance keys](segmented.lsrk) use the shared pieces provider.
+A native comparison borrows each Rc and captures a complete key. K issues
+one serial, seals the pages, compares the scope and bytes and releases
+the claim. The first 64 bytes use stack storage. Longer keys use additional
+4,096-byte pages. The ordinal reader accepts a split prefix or suffix.
+The public Rust Owner still holds the original Rc across frames.
+
 The live [track operations](dispatch.lsrk) use the registered K
 interpolation routines for primitive, vector, quaternion, pose and array
-fields. A Track passes its eased weight once. The derive lends the Timed
+fields. The descriptor carries the element count from the declared array
+dimensions. The shared TrackValue provider checks finiteness, samples
+into detached storage and splices a validated target. A Track passes
+its eased weight once. The derive lends the Timed
 track fields for the K deadline calculation. Empty boxes and Still have
 no deadline. The game's own callbacks remain available for other types.
 
@@ -164,6 +174,14 @@ slot. K reassigns those slots before publication, keeping superseded
 values readable through their last log entry. The clone bridge transfers
 the committed header and cells through a nine-word loan. The standalone
 batch ABI also exercises the slot and retained-name protocol.
+
+[Publication declarations](catalog.lsrk) use a shared directory and
+declared Data graph. K binds each static name, shape and decoder slot
+and seals the candidate. A value keeps its declaration through the
+last log read. The live reader looks up the name and current value
+before asking for the requested shape. It can bind a new request in
+a private copy. K returns absence, mismatch or the decoder operation.
+Rust supplies the original Shape metadata and the custom decoder body.
 
 GcLooksField carries field and type name spans, tag and
 type ID beside the three-word limit nodes. K compares those rows and
@@ -239,6 +257,9 @@ track deadlines and both directions of the publication codec.
 The projection driver compares 64 presentations and their saved copies
 in reverse order with the original Rust game. It skips each of the 15
 owner calls and separately substitutes each answer after dispatch.
+The same game exercises the seven shape bindings, segmented key loans
+and typed tracks. The comparisons include keys with pages split inside
+the ordinal, nested arrays and an enum with a record field.
 The [observer driver](oracle/observer.rs) also challenges both tag and
 tick and checks a deliberately substituted Rust answer. An unmodified
 Rust observer is the independent reference in the ordinary run.
@@ -283,9 +304,9 @@ The generic game graph, unwinding and weak references remain Rust observations.
 
 ## Size accounting
 
-The nineteen production sources listed in join have 2,246 lines. The
-adapter has 1,081 lines, comprising 597 Rust lines and 484 Python lines.
-The other harness sources and check.sh have 4,505 lines, including 2,155
+The twenty-one production sources listed in join have 2,360 lines. The
+adapter has 1,587 lines, comprising 1,005 Rust lines and 582 Python lines.
+The other harness sources and check.sh have 4,814 lines, including 2,365
 lines of K test fixtures. Counts use wc -l and exclude data files,
 generated programs and the two intentional compiler failures in repro/.
 Only the production sources count as the port.

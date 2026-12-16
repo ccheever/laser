@@ -78,3 +78,26 @@ pub fn test_gc_looks_types_full() -> bool:
 		if i>=2 and at!=4294967295: return false
 		if graph.shapes!=1 or graph.words!=20 or state.names!=1: return false
 	return true
+
+// Both names have the same shape and decoder. Lookup must consult the
+// returned name ordinal, independently of the fault selector at word 4.
+pub fn test_gc_looks_types_second_name() -> bool:
+	var state=gc_looks_catalog()
+	var graph=gds_graph()
+	var words: FixedArray[u64,100]=fixed_new()
+	var heap: FixedArray[u8,16]=fixed_new()
+	var index: FixedArray[u64,12]=fixed_new()
+	var text: FixedArray[u8,2]=fixed_new()
+	var rows: FixedArray[GcPublicationType,3]=fixed_new()
+	for i in 0..<4:
+		var name: FixedArray[u8,1]=fixed_new()
+		var wire: FixedArray[u8,1]=fixed_new()
+		name[0]=97
+		if i!=0: name[0]=98
+		if i==3: wire[0]=255
+		let probes=index[2]
+		let at=gc_looks_register(edit state:, edit index: index.as_mut_slice(), edit text: text.as_mut_slice(), edit rows: rows.as_mut_slice(), name: name.as_slice(), edit graph:, edit words: words.as_mut_slice(), edit heap: heap.as_mut_slice(), wire: wire.as_slice(), names: b"", types: b"", codec: 1)
+		if i==0 and at!=0: return false
+		if (i==1 or i==2) and at!=1: return false
+		if i==3 and (at!=4294967295 or index[2]!=probes): return false
+	return graph.shapes==2 and state.count==2 and state.names==2
