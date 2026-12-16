@@ -51,6 +51,10 @@ scaffolding and receive no port credit.
 
 ## Implemented sections
 
+The [process group](process/README.md) owns terminal envelope rendering,
+including the receipt input and diagnostic tree. The process entry
+points in lib.rs still run in Rust.
+
 The lead ports spec.rs, help.rs and reference.rs in manual/, and
 parse.rs and ops/mod.rs in [parse/](parse/README.md). [Catalog](catalog/README.md) covers version, help, operation listing, both schemas, diagnostic explanation and table generation.
 [Fix](fix/README.md) projects decided items into rows, counts, artifacts,
@@ -132,12 +136,13 @@ Rust in its adapter subdirectory, including probes.
 
 | Directory | Harness lines | Adapter lines |
 |---|---:|---:|
-| Root | 1,627 | 319 |
+| Root | 1,630 | 319 |
 | parse | 1,495 | 350 |
 | catalog | 1,193 | 276 |
-| fix | 4,232 | 1,256 |
+| fix | 4,244 | 1,256 |
 | admission | 5,051 | 1,412 |
 | release | 5,125 | 1,426 |
+| process | 325 | 175 |
 | Shared tests and driver | 1,190 | 0 |
 
 The module

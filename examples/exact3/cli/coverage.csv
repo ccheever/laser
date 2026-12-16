@@ -37,7 +37,7 @@ cli/src/ops/verify.rs,91,src,partial,2,release/verify.lsrk,K validates hostless 
 cli/src/ops/version.rs,19,src,complete,2,catalog/version.lsrk,Typed version result and text in K. Caller lends version and foreign metadata.
 cli/src/parse.rs,749,src,complete,2,parse/line.lsrk parse/tokens.lsrk parse/parse.lsrk parse/refusals.lsrk parse/output.lsrk,K owns parsing and ordered diagnoses. K reads current fields after edits and retains original starts. Stat is a host effect.
 cli/src/reference.rs,38,src,complete,2,manual/reference.lsrk,Full page. Base 006 owns JSON pretty printing.
-cli/src/render.rs,51,src,untouched,0,,process
+cli/src/render.rs,51,src,complete,2,process/fields.lsrk process/render.lsrk catalog/vendor/diag/render.lsrk fix/shape.lsrk,K renders terminal envelopes from field loans including scalar widths and quoting. 100 stock comparisons and 12 seeded changes.
 cli/src/schema.rs,123,src,partial,2,catalog/input.lsrk catalog/output.lsrk catalog/envelope.lsrk,All 52 input and output schemas matched. Invalid schema panic text partly remains in Rust. Five directed schema faults refused.
 cli/src/session.rs,51,src,untouched,0,,launch
 cli/src/spec.rs,170,src,complete,2,shared.lsrk manual/words.lsrk manual/spec.lsrk,Closed tags and typed rows. Catalog owns input validation.

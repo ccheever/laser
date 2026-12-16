@@ -1,0 +1,28 @@
+# CLI process and terminal
+
+The first section replaces cli/src/render.rs. Run ./process/check.sh
+from the CLI directory with the environment in [the crate guide](../README.md).
+Use k for the three K arms and Wasm, sample for just Wasm, or bench
+for paired timings. The integration runner installs the adapter over
+the original render module.
+
+| Rust entry | K entry | Boundary |
+|---|---|---|
+| render::envelope | xcli_render | Borrow the envelope fields until the terminal string is published. |
+| Diagnostic and Value serialization | xcli_render_field | Walk a caller-owned stack and the shared fix diagnostic field schema. |
+| render_argv and render | dg_arg and dg_render | The unchanged diagnostic provider quotes arguments and walks consequences. |
+
+The first four words of the envelope loan carry verdict, signed exit
+code and both halves of elapsed milliseconds. The next eight words
+locate text, findings, next commands, artifacts, tool, version, argv
+and input. Within each region a string starts with its byte length.
+Sequences start with a count. An optional starts with zero or one.
+Enum tags follow the Rust declaration order. A Value carries its
+variant and raw scalar bits or the child count. No rendered strings
+or JSON fragments cross from the host.
+
+K controls layout, escaping, width, punctuation and number conversion.
+It measures the rendered commands in Unicode scalars, rewinds the
+private writer and publishes them with padding. A negative result
+discards all output. Retry −1 with larger scratch. Treat −2 as a
+malformed transfer. Rust lends storage and reconstructs the String.

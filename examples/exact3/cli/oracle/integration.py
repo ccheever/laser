@@ -88,6 +88,9 @@ def install(oracle, work, dest):
     with (src/'lib.rs').open('a') as f:
         f.write('\nmod bridge;\n')
     bindings(oracle, work, src, "joined")
+    process=oracle.parent/'process/oracle/adapter'
+    shutil.copy(process/'render.rs',src/'render.rs')
+    shutil.copy(process/'loan.rs',src/'loan.rs')
     parser=oracle.parent/'parse/oracle/adapter'
     original=(src/'parse.rs').read_text()
     # Keep the embedded Rust tests verbatim.
@@ -246,7 +249,7 @@ def compare_suites(oracle, work, tree):
                                'cli/src/ops/help.rs', 'cli/src/ops/mod.rs', 'cli/src/ops/module.rs',
                                'cli/src/ops/operations.rs', 'cli/src/ops/release.rs', 'cli/src/ops/update.rs',
                                'cli/src/ops/verify.rs', 'cli/src/ops/version.rs',
-                               'cli/src/parse.rs', 'cli/src/reference.rs', 'cli/src/schema.rs', 'cli/src/spec.rs'], changed
+                               'cli/src/parse.rs', 'cli/src/reference.rs', 'cli/src/render.rs', 'cli/src/schema.rs', 'cli/src/spec.rs'], changed
     # Compare the exceptions as well as the successful case names.
     for package in runs['stock']:
         def names(label):

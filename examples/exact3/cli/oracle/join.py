@@ -187,7 +187,7 @@ def main(mode):
         run=subprocess.run(args,cwd=overlay/group)
         report['groups'][group]=dict(command=args,exit=run.returncode)
         ok &= run.returncode==0
-        if mode=='all' and group in ('parse','catalog','fix','admission','release') and not run.returncode:
+        if mode=='all' and group in ('parse','catalog','fix','admission','release','process') and not run.returncode:
             # Read inherited checks in the private tree. Only refresh
             # evidence in directories still owned by this lane.
             evidence=overlay/group/'evidence.json'
