@@ -374,10 +374,10 @@ exchange only.
 
 | Themes scaffolding | Handwritten lines |
 |---|---:|
-| Rust boundary and callback adapter | 530 |
-| Input packets, Rust examples and stress tests | 1069 |
-| K replay | 526 |
-| Python setup, case transcripts and binding checks | 421 |
+| Rust boundary and callback adapter | 558 |
+| Input packets, Rust examples and stress tests | 1216 |
+| K replay | 650 |
+| Python setup, case transcripts and binding checks | 478 |
 | Shell launcher | 14 |
 
 Themes uses the exchange packets and checker design loan. The table
@@ -385,7 +385,7 @@ counts the additional source under themes only.
 
 | Shared interface tests | Handwritten lines |
 |---|---:|
-| K sibling probes | 605 |
+| K sibling probes | 792 |
 | Rust input and callback oracles | 125 |
 | Python and JavaScript verification, vendoring, callback replay and shell launcher | 490 |
 

@@ -1,7 +1,13 @@
 {
+  "shared/axis.lsrk": {
+    "refused": 40
+  },
   "shared/design.lsrk": {
     "refused": 39,
     "SURVIVED": 1
+  },
+  "shared/drafts.lsrk": {
+    "refused": 40
   },
   "shared/folding.lsrk": {
     "refused": 39,
@@ -11,6 +17,9 @@
     "refused": 39,
     "SURVIVED": 1
   },
+  "shared/literal.lsrk": {
+    "refused": 40
+  },
   "shared/materialize.lsrk": {
     "refused": 39,
     "SURVIVED": 1
@@ -18,6 +27,10 @@
   "shared/origins.lsrk": {
     "refused": 36,
     "SURVIVED": 4
+  },
+  "shared/sheet.lsrk": {
+    "refused": 39,
+    "SURVIVED": 1
   },
   "shared/transfer.lsrk": {
     "refused": 40

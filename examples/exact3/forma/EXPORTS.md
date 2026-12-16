@@ -330,3 +330,58 @@ The [provider probe](shared/oracle/transfer.rs) exports a checked
 design and exercises explicit, kept and fresh baselines, a DTCG
 dimension and a Pen colour. The [K caller](oracle/transfers.py)
 checks the text and all seven table handles against those replies.
+
+## CSS sheet and first theme block
+
+Vendor [shared/sheet.lsrk](shared/sheet.lsrk). `FormaSheet` holds
+`source`, `first`, `used` and `tail` in that order. All four fields are
+u32. `forma_sheet_create(deep, tail)` initializes the source count
+with the number of deep declarations. Pass true for Tailwind.
+`forma_sheet_append(edit book, s, at, edit rows)` consumes a declaration
+count and two counted byte strings for the context and any selector
+reply. Only a nested-selector context has a reply. Pass the next input
+offset it returns to the following call. A zero return leaves the
+published rows intact. `forma_sheet_find(book, seq)` takes a zero-based
+block number and returns its word offset plus one, or zero for a miss.
+Each row stores the action, block offset, payload offset, flags and
+exclusive end. Actions in order are skip, report, Tailwind entry and
+shadcn declaration. `first` is the first theme block's ordinal plus
+one or zero if absent. Both [CSS adapters](themes/oracle/adapter/css.rs)
+consume the commands produced by [sheet.lsrk](themes/sheet.lsrk).
+
+## shadcn literal fallback
+
+Vendor [shared/literal.lsrk](shared/literal.lsrk). Call
+`forma_shadcn_literal(phase, raw, reply, present, edit dst)` starting
+at phase zero with no reply. The first byte of a nonempty result is
+the next request. Tags 1 and 3 read the remaining bytes as a colour.
+Tag 2 requests the legacy HSL spelling. Return the tag as the phase,
+the provider's bytes as the reply and the success flag as present.
+Tag 4 completes with the remaining bytes. A zero return refuses the
+literal. The all-ones u32 requests more storage. The [K adapter](themes/literal.lsrk)
+performs the spelling request locally.
+
+## shadcn draft replies
+
+Vendor [shared/drafts.lsrk](shared/drafts.lsrk). `FormaDraftRequests`
+holds two u32 fields, `field` and `left`. Start with `forma_draft_create()`.
+`forma_draft_next(edit book, s, failed)` returns the next counted value
+field or zero at completion. Start with false and then pass whether
+the last bare-value callback failed. One failure skips the rest of
+that group. Use a trusted selection stream of owner ordinals, a
+diagnostic and, when the diagnostic is empty, a list of theme and
+value pairs. `forma_draft_member(data, group, index)` reads an owner
+ordinal from the review packet or returns the all-ones u32 on a miss.
+The [reply builder](themes/replies.lsrk) owns the checked values and
+the first failure of each group.
+
+## shadcn theme axis
+
+Vendor [shared/axis.lsrk](shared/axis.lsrk). `FormaThemeAxis` has
+two u32 fields, `values` and `end`. Start with a loan of at least
+13 bytes for `forma_theme_axis_create(edit dst)`. The import owns
+the name `theme` even with an empty list. For each validated unique
+target use `forma_theme_axis_append(edit axis, name, edit dst)`.
+The first also inserts `default`. A short loan returns false and
+keeps the old prefix. `forma_theme_axis_find(axis, data, i)` returns
+the counted name offset by zero-based index or zero if absent.

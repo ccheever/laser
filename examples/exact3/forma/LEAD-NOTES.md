@@ -235,3 +235,11 @@ first complete row at this boundary, 575 lines. Shadcn and Tailwind
 retain partial status until K owns the sheet and the outstanding
 shadcn callback state. Reuse the settlement directory directly for
 ordered source groups and keep its loan alive across any check.
+
+### shadcn and Tailwind
+
+Use FormaSheet for both block readers. Do not reconstruct counts
+after executing the commands. The shared literal and draft operations
+own retries and early stopping. The packed theme axis supplies the
+ownership name even without a new axis. See the tests beside each
+module for exact-size loans and misses.

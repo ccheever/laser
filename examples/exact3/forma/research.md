@@ -967,3 +967,29 @@ The integrated tests matched stock for 279 Forma and
 Each of four public import entry points ran one million generated
 comparisons. This closes Astryx. The archive is the source-directory
 snapshot, before the later package-table and override API for lower.
+
+### CSS sheet and remaining shadcn operations
+
+The K packet distinguishes the counted source, the first theme
+block and the output route for every block. The typed shadcn replies
+now include owners and accepted values. Injecting a wrong answer in
+the declaration copy originally changed nothing. Mutating the actual
+returned pair instead changed the public result. In the focused run,
+all 37 skipped bindings were visible and all four changed successful
+replies changed output. The 121-call transcript matched stock.
+
+The three-group capacity test exercises all shorter outputs through
+an exact 170-byte fit. The first two groups fail for distinct reasons
+and the third accepts a value. Four equivalent sample changes remain
+in replies. An empty list can finish at its count word, but a pair
+needs both offsets and two lengths. The expanded group sample rejected
+1,454 of 1,497, with 43 explanations. The ten shared modules alongside
+it rejected 391 of 400, with nine explanations and 34 test functions
+across the imported probes. Full importer coverage awaits integration.
+
+The combined preview with the four additional modules, the CLI
+generation and transfer APIs and the lower probes verified 1,339
+functions per target. Each target approved 9,527 checks and retained
+9,797. The Wasm library was 835,963 bytes. The preview result in
+[joins.json](shared/oracle/joins.json) includes a digest of the exact
+join. It is separate from the full stock and integrated run.
