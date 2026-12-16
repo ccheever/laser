@@ -2082,3 +2082,29 @@ native archive, Wasm module and receipt. Independent reassembly
 matched the recorded paths and source, and all four hashes matched.
 See `fleet-aa4-build` in [the evidence](evidence.json). The additional
 25 inputs in the earlier lane measurement are absent from this base.
+
+## File tokens on 3214567e
+
+[The token file](shared/file_tokens.lsrk) uses the params ordinal
+selection, original syntax span coordinates, Forma kind spelling,
+tags expansion and kernel style admission. Four tests passed on
+native, ASan/UBSan, Pilot and release Wasm. They exercise the name
+loan through a real rewrite and diagnostic, reused and mismatched
+fold lengths, state-prefixed special rows, mixed physical kinds,
+duplicate literals, a wrapping collision and stale leases.
+The Wasm contract and capacity checks cover the reserved handle,
+truncated loans, allocation failure and rollback before publication.
+
+Of 40 mutations, 31 failed the fast Wasm cases, four more failed the
+full stage, and four of five survivors failed the new boundary cases.
+The sole [equivalence](mutation-survivors.tsv) has the same result at
+the end of a cell slice. The 31 recorded campaigns now total 1,240
+seeds, 1,085 initial and 126 additional refusals, 29 equivalents and
+no timeouts. Results describe their own recorded inputs. No group
+coverage was promoted on the strength of the shared tests.
+
+A clean clone with the lane changes through acbf973a45 passed
+`./check.sh build` on all 615 inputs in 235.07 s, peak 1,498,636 KiB
+RSS. Both release builds certified 34,493 of 54,914 sites with Lean.
+Their remaining 20,421 checks stay live. The latest fetch at 04:59 UTC
+was unchanged at aa4e82d684f.
