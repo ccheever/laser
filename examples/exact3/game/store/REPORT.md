@@ -2,6 +2,16 @@
 
 This is a **partial port** on `lane/game-store-lead`. The full crate has no rung 3 claim. Shipping Rust stays. The original public interface, plan and shared record file were frozen together at `18252870`. SHA-256 of types.lsrk remains `8a9160f1a510f9ceae8e9122d3e47420f81f94a370dc2a1fe5a4514c03180131`. All 61 paths and physical line counts match BRIEF.md.
 
+## Joined owner check at abb2834c40
+
+I omitted both store owners from a scratch copy of `e7b2565e3f`. The old build accepted 78 files with only four owners. Lean approved 981 of 1,538 checks on each target. Both output sizes matched those of the complete program, so size alone could not expose the omission.
+
+The [driver](oracle/build.py) now requires GsSchema and GsByteColumn alongside GsWork, GsSlots, GsSlab and GsHolds. I repeated the two omissions together and then omitted each of the six owners in turn. All seven commands failed before invoking Laser and named the missing owners.
+
+I applied only the `check.sh` dispatch from `fe1e465743` and the `oracle/build.py` driver from `abb2834c40` to a clean checkout of the reported failure at `9103dc16d5`. Both targets built 77 production files and six owners in 2.830 seconds. Lean approved 928 of 1,492 checks per target.
+
+A fresh local clone of `31a620780c` fast-forwarded to `abb2834c40`. With an empty cache, `./check.sh build` joined 80 K files and six owners in 2.950 seconds. Lean approved 1,020 of 1,620 sites per target. The other 600 retain runtime checks. The only commands recorded by the tool guard were the native64 and wasm32 Lean builds. Forcing either target to fail stopped the command. The checkout stayed clean.
+
 ## Borrowed column checks at 0915bae255
 
 The [full combined check](evidence.json) passed in 9 minutes 17 seconds. Store passed 370 tests and ignored 5. Core passed 887 and ignored 19. No test failed. All eight groups passed with 350 cases and 700 omission checks. The group-owned reports were unchanged. The two existing store adapter warnings remain in the release check.

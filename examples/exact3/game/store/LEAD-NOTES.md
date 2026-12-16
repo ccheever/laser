@@ -1,6 +1,6 @@
 # Store integration notes
 
-For the coordinator, the [build failure on 9103dc16d5](REPORT.md#integration-build-fix-for-9103dc16d5) is fixed on this branch. The standalone fix `fe1e465743` changes only check.sh and oracle/build.py. Merging the full lead branch also brings it in. Both merge orders were tested against `31a620780c`. No group changes are required.
+For the coordinator, the [build failure on 9103dc16d5](REPORT.md#integration-build-fix-for-9103dc16d5) is fixed on this branch. The standalone fix `fe1e465743` changes only check.sh and oracle/build.py. The full lead branch also includes the [six-owner check](REPORT.md#joined-owner-check-at-abb2834c40) in `abb2834c40`. It fast-forwards from `31a620780c`. No group changes are required.
 
 Base and index remain with the lead. The merge of `9103dc16d5` takes the holds and store notes, ledgers and independent reports exactly as published. The lead runs the combined check in scratch. The per-group results from that run live under [oracle/joined](oracle/joined). Each independent report stays with its writer.
 
