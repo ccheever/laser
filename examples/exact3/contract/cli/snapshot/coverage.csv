@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/cli/src/snapshot.rs,329,src,untouched,0,,snapshot
+contract/cli/src/snapshot.rs,329,src,partial,2,admission.lsrk,Style and prop columns only. Rust owns AST checks.
 contract/cli/src/snapshot/activities.rs,428,src,untouched,0,,snapshot
 contract/cli/src/snapshot/activity_tests.rs,467,test,untouched,0,,snapshot
 contract/cli/src/snapshot/entry.rs,1191,src,untouched,0,,snapshot

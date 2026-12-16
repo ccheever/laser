@@ -1,0 +1,102 @@
+{
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rungs": {
+    "1": [
+      {
+        "name": "verify_admission",
+        "cwd": "$WORK",
+        "command": "$LASER verify admission.lsrk --lean",
+        "exit": 0,
+        "approved": 2,
+        "residual": 0
+      },
+      {
+        "name": "build_admission",
+        "cwd": "$WORK",
+        "command": "$LASER build admission.lsrk --release --lean --emit-abi abi --static-lib libadmission.a",
+        "exit": 0,
+        "approved": 2,
+        "residual": 0
+      },
+      {
+        "name": "build_admission_wasm",
+        "cwd": "$WORK",
+        "command": "$LASER build admission_wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_snapshot_style --wasm-export laser_test_cli_snapshot_prop -o admission_wasm.wasm",
+        "exit": 0,
+        "approved": 4,
+        "residual": 0
+      }
+    ],
+    "2": [
+      {
+        "name": "version",
+        "cwd": "$RUST_TREE",
+        "command": "rustc --version",
+        "exit": 0
+      },
+      {
+        "name": "cargo",
+        "cwd": "$RUST_TREE",
+        "command": "cargo build --offline --locked --release -p contract --lib --message-format=json",
+        "exit": 0
+      },
+      {
+        "name": "compile_answers",
+        "cwd": "$WORK",
+        "command": "rustc @answers.args",
+        "exit": 0
+      },
+      {
+        "name": "schema",
+        "cwd": "$WORK",
+        "command": "./answers",
+        "exit": 0,
+        "vectors": 582
+      },
+      {
+        "name": "replay_admission",
+        "cwd": "$WORK",
+        "command": "$LASER test admission_test.lsrk --json",
+        "exit": 0,
+        "passed": 2,
+        "arms": [
+          "native",
+          "sanitizers",
+          "Pilot"
+        ]
+      },
+      {
+        "name": "wasm_admission_wasm",
+        "cwd": "$WORK",
+        "command": "node $CLI/shared/oracle/wasm.js admission_wasm.wasm test_cli_snapshot_style test_cli_snapshot_prop",
+        "exit": 0,
+        "passed": 2,
+        "tests": 2,
+        "target": "wasm32"
+      },
+      {
+        "name": "audit_admission",
+        "cwd": "$WORK/audit",
+        "command": "kmutate admission.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/admission-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test admission_test.lsrk'",
+        "exit": 0,
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs_sha256": "e0c2951770285b71d6756eaa02be0761e20f881d7d8dd011f38d89bed8b7f473",
+        "replay_sha256": "e0c2951770285b71d6756eaa02be0761e20f881d7d8dd011f38d89bed8b7f473",
+        "possible": 14,
+        "seeded": 14,
+        "refused": 14,
+        "survivors": [],
+        "timeouts": []
+      }
+    ],
+    "3": []
+  },
+  "env": {
+    "CARGO_MANIFEST_DIR": "$RUST_TREE/contract/cli",
+    "TMPDIR": "$WORK"
+  },
+  "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "failed_steps": []
+}
