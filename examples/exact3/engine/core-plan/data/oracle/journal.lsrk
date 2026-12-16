@@ -18,4 +18,15 @@ pub fn test_cp_data_journal() -> bool:
 	if cp_data_journal_read(ids:, writes:, used: 3, index: 2)!=7: return false
 	if cp_data_journal_read(ids:, writes:, used: 3, index: 3)!=0xffffffffffffffff: return false
 	if cp_data_journal_append(edit writes:, used: 3, more: batch.as_slice(), initial: false)!=CP_DATA_NONE: return false
-	return cp_data_journal_read(ids:, writes:, used: 3, index: 2)==7
+	if cp_data_journal_read(ids:, writes:, used: 3, index: 2)!=7: return false
+	var last: FixedArray[u32,1]=fixed_new()
+	if cp_data_journal_append(edit writes:, used: 3, more: last.as_slice(), initial: false)!=4: return false
+	return cp_data_journal_read(ids:, writes:, used: 4, index: 0)==0xffffffff00000000
+
+pub fn test_cp_data_journal_limit() -> bool:
+	facets no_gc
+	if cp_data_journal_fits(used: CP_DATA_NONE, extra: 0): return false
+	if cp_data_journal_fits(used: 1000, extra: 4294966295): return false
+	if not cp_data_journal_fits(used: 1000, extra: 4294966294): return false
+	if cp_data_journal_fits(used: 0, extra: CP_DATA_NONE): return false
+	return cp_data_journal_fits(used: 4294967294, extra: 0)

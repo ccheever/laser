@@ -37,6 +37,10 @@ from source import implementation
 
 def build():
     from native import check_owner
+    limited=work/'limited'
+    limited.mkdir(exist_ok=True)
+    check_owner(run, limited, laser, limited=True)
+    ev['rungs']['2'][-1].update(passed=1,limited=True)
     check_owner(run, work, laser)
     ev['rungs']['2'][-1]['passed']=1
     write(work/'cpdata.lsrk',implementation())
@@ -72,11 +76,13 @@ def replay(source, suite, refuse=False):
     write(work/'replay.lsrk',source+suite)
     raw=run(2,laser,'test','replay.lsrk','--json',refused=refuse)
     j=json.loads(raw)
+    assert set(j['arms'])=={'native-o3','native-asan-ubsan','pilot'}
+    assert j['fuel_exhausted']==0
     e,=j['entries']
     assert e['status']=='complete' and Path(e['path']).name=='replay.lsrk'
     assert j['passed']+j['failed']==suite.count('fn test_cp_')>0
     assert j['ok']==(not refuse) and (j['failed']>0)==refuse
-    ev['rungs']['2'][-1].update(passed=j['passed'],failed=j['failed'])
+    ev['rungs']['2'][-1].update(passed=j['passed'],failed=j['failed'],arms=j['arms'])
     print(j['passed'], 'passed,', j['failed'], 'failed',flush=True)
 
 def main():
@@ -112,7 +118,14 @@ def main():
                          ('separator=38','separator=63')]:
         assert before in source
         replay(source.replace(before,after,1),suite,True)
-        ev['rungs']['2'][-1].update(mutation=[before,after])
+        ev['rungs']['2'][-1].update(mutation=[before,after],refused=True)
+    from regress import trials
+    extra,changed=trials()
+    assert len(changed)==10
+    replay(source,extra,True)
+    rec=ev['rungs']['2'][-1]
+    assert rec['failed']==len(changed)
+    rec.update(mutation='prior survivors',tried=len(changed),refused_count=len(changed),changes=changed)
     ok=True
     if not args: ok=integration(ev)
     Path('evidence.json').write_text(json.dumps(ev,indent=2)+'\n')

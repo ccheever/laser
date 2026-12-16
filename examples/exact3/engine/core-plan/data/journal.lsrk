@@ -15,11 +15,17 @@ fn cp_data_remember(edit ids: Arena[u32], slot: u32) -> u64:
 	if not ids.push(slot): return 0xffffffffffffffff
 	return (as_u64(1)<<32)|as_u64(next)
 
+// Reserve the sentinel without adding two potentially full u32s.
+fn cp_data_journal_fits(used, extra: u32) -> bool:
+	facets no_gc
+	if used==CP_DATA_NONE: return false
+	return extra<=CP_DATA_NONE-1-used
+
 // The initial receipt stays in its original order. A nonempty
 // follow-up orders the entire union. Only the live prefix is exposed.
 fn cp_data_journal_append(edit writes: Arena[u32], used: u32, more: Slice[u32], initial: bool) -> u32:
 	facets no_gc, fuel
-	if used>writes.len or more.len>CP_DATA_NONE-1-used: return CP_DATA_NONE
+	if used>writes.len or not cp_data_journal_fits(used:, extra: more.len): return CP_DATA_NONE
 	if more.len==0: return used
 	for i in 0..<more.len:
 		let at=used+i
