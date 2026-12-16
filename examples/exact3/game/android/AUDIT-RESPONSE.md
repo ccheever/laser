@@ -95,3 +95,20 @@ The archive covered 694 faults across 20 files, including eight
 equivalents. The skip and answer probes covered 67 bindings, eight
 through public shims. The evidence file tracks the latest full run
 including subsequent port work.
+
+## Follow-up on the partial pump
+
+After commit 329527ae00, ga_batch took over the input drain, lifecycle
+ordering, pressure transitions and notice reservations. The same 288
+stock dispatch records now exercise it directly. The pump remains
+partial because leases, atomic wake and release, callbacks and the
+mount loop still use Rust.
+
+The new full run kept all 4,373 rows and both sets of 179 Cargo passes.
+Test name multisets and the 80 device skips matched fresh stock runs.
+K and Wasm passed 44 tests each. Both widths verified 201 functions,
+with 570 approved sites and 395 residual. All 30 targeted faults and
+all 68 binding skips and substitutions were caught. Across 21 files,
+725 of 734 sampled faults were refused and nine were equivalent.
+See [research.md](research.md) for the initial lifecycle survivors,
+the resolved build failure and remaining host limits.

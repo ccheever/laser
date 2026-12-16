@@ -5,7 +5,7 @@ import json
 
 index=Path('oracle/sweeps/index.json')
 def signature(stem,pin):
-    group={'target':'vulkan','carrier':'pump','outputs':'host'}.get(stem,stem)
+    group={'lifecycle':'dispatch','target':'vulkan','carrier':'pump','outputs':'host'}.get(stem,stem)
     files=[Path(stem+'.lsrk'),Path('oracle/sweeps/'+stem+'.tsv')]
     for suffix in ['.lsrk','.bin']:
         if group!='product' or suffix!='.bin': files.append(Path('oracle/'+group+suffix))

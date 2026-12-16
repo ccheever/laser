@@ -82,6 +82,27 @@ Rust stores the original Output values in 32 externally borrowed slots
 to preserve outputs() returning references. Rust executes the exceptional
 sequence increment at u64::MAX under the workspace overflow setting.
 
+## Lifecycle batches after the audit
+
+The pump now lends the live input queue and both state records to
+ga_batch. K reserves enough rows for the entire drain before writing
+anything. A growth request leaves the input, counters, pressure and
+output untouched. A deferred gain follows the events that filled the
+queue. Start then emits a pressure snapshot. Thermal and trim bypass
+pending input. Stop and destroy charge save credits through ga_post.
+Rust supplies a lifecycle tag and timestamp, resizes storage and calls
+the mount. This change leaves the ownership of leases and wakeups in Rust.
+
+The new replay drives ga_batch on the 288 existing Rust dispatch records.
+Fixed tests check payloads, ordering, compaction, growth retries and
+destruction. The initial sweep missed the exact 65-event limit and an
+unnecessary extra reservation on a stop. A full input batch and an
+exactly fitting one-row stop now reject both mutations. The remaining
+flag substitution has no effect on a drain. Five invalid-argument tests
+cover short and long backing slices, an excessive count, reversed queue
+bounds and an end beyond capacity. All twenty prior replay groups were
+byte-identical when adding this module.
+
 ## Input
 
 The adapter lends the batch and fixed queue rows to K. K owns the live
@@ -273,16 +294,25 @@ The following issues were corrected during this pass.
   reading ring. It does not establish parity at exhaustion of every
   other counter or for fields longer than a u32 slice.
 
+One post-audit run stopped at the command grammar link with “crate
+`x11_dl` required to be available in rlib format” and the same error
+for `alsa_sys`. I had launched a separate stock Cargo test against the
+same target directory while changing PKG_CONFIG_PATH. Cargo rebuilt
+both libraries during the direct rustc step. The fallback now omits
+an empty trailing search entry. I ran the stock and mixed checks
+sequentially for the final comparison.
+
 ## Results on this host
 
 The replay contains 4,373 records including 16 example commands.
 The mixed library comparison reproduced all 4,357 library records.
-The three K builds agreed on 40 tests and Node ran the same 40 exports.
-The native64 and wasm32 API each verified 200 functions with 564 sites
-approved and 390 residual. The replay refused 29 selected semantic
-faults. The separate binding probe detected 67 skips and 67 answer
-substitutions. The archived campaign refused 686 of 694 faults.
-The eight equivalent changes and the independent review’s equivalent clamp mutation are listed in
+The three K builds agreed on 44 tests and Node ran the same 44 exports.
+The native64 and wasm32 API each verified 201 functions with 570 sites
+approved and 395 residual. The replay refused 30 selected semantic
+faults. The separate binding probe detected 68 skips and 68 answer
+substitutions. The archived campaign refused 725 of 734 faults.
+The nine equivalent changes and the reviewer’s equivalent clamp
+mutation are listed in
 [mutation-survivors.tsv](mutation-survivors.tsv). The declaration-only
 types file offered no fault sites.
 

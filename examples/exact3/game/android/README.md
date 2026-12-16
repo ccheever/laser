@@ -32,7 +32,7 @@ Host objects and callbacks remain opaque to K.
 | SaveSeq { mount_id, seq }, Mounted { kept, mount_id }, AtomicSaveWriter open, open_mount, last_written, write_envelope, read_latest | ga_save, ga_header, ga_number, ga_leaf, ga_io_code, ga_reason | K orders locks, migration, reservation and publication, generates filenames and renders refusals. Rust joins PathBufs and owns handles, buffers and OS error details |
 | Lease owner, drop, Pumped { ended, overflow }, refuse_overflow | ga_lease, ga_overflow | Host controls atomic release and borrowed window lifetime. K selects refusal and end requests |
 | FirstPicture, Pictured (Presented, Queued), latch, first, settled, Pictures first_picture | ga_picture, ga_settled | K retains earliest qualifying submission, publishes after earlier work settles |
-| Pump new, restoring, held, waiting, refused_presses, dropped, opening, apply, take, flush, settle | GaCarrier, ga_carrier, ga_edge, ga_flush, ga_lease, GaDispatch, ga_post, ga_front, ga_finish | K maintains notice and retry queues, delivered pad ids and save credits. Rust invokes handles and retains lease owners |
+| Pump new, restoring, held, waiting, refused_presses, dropped, opening, apply, take, flush, settle | GaCarrier, ga_carrier, ga_edge, ga_flush, ga_lease, GaDispatch, ga_batch, ga_post, ga_front, ga_finish | K orders input drains, lifecycle notices and pressure updates. It maintains retries, delivered pad ids and save credits. Rust supplies backing storage, invokes handles and retains lease owners |
 | register_wake, shell_wake, clear_wake, park, drive, drive_with_surface, drive_with_surface_and_audio | ga_drive, ga_resume, ga_wait | Host owns thread wakeups, post inbox and callbacks. K selects foreground, wake, completion and sleep duration. Rust invokes the callbacks |
 | SURFACE, CAPABILITIES, OPTIONAL_CAPABILITIES, select_capabilities | ga_caps | K selects base and supported optional bits |
 | Owner, WindowOf, VulkanSurface new, DetachDevice is_lost, detach_surface, free detach_surface | ga_surface, ga_detach, ga_target | K selects window attachment, offscreen and resize operations, fit, close and loss during detach. Rust calls the device |
@@ -67,9 +67,9 @@ KEY_TABLE by materializing the committed K bytes as a Rust constant.
 All calls to key lookup still run K.
 
 Scaffolding is excluded from coverage. There are 1,916 Rust oracle and
-benchmark lines and 991 K test lines. The adapter has 909 lines of Rust
-modules, 214 lines of Rust fragments, 276 lines of binding and public
-shim probes and a 430-line Python overlay builder. The builder includes
+benchmark lines and 1,149 K test lines. The adapter has 919 lines of Rust
+modules, 209 lines of Rust fragments, 284 lines of binding and public
+shim probes and a 433-line Python overlay builder. The builder includes
 Rust replacement bodies. The counts exclude generated declarations and
 the portions of the original modules retained in the mixed workspace.
 
