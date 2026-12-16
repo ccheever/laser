@@ -8,7 +8,7 @@ def files():
 
 def fingerprint():
     h=sha256(subprocess.check_output([os.environ['LASER'],'--version']))
-    for p in files()+sorted(Path('oracle').glob('*.txt'))+sorted(Path('vendor').rglob('*.lsrk'))+list(map(Path,['order','oracle/stage.py','oracle/vectors.jsonl','oracle/quick.py','oracle/wasm.js','oracle/sweep.py','oracle/protocol.lsrk','oracle/mutations.py'])):
+    for p in files()+sorted(Path('oracle').glob('*.txt'))+sorted(Path('vendor').rglob('*.lsrk'))+list(map(Path,['order','oracle/stage.py','oracle/vectors.jsonl','oracle/quick.py','oracle/wasm.js','oracle/regression.js','oracle/sweep.py','oracle/protocol.lsrk','oracle/mutations.py'])):
         h.update(str(p).encode()+b'\0'+sha256(p.read_bytes()).digest())
     return h.hexdigest()
 
@@ -21,7 +21,7 @@ def quick(source):
             shutil.copyfile(f,work/f.name)
         (work/'artifacts.lsrk').write_text(source)
         subprocess.run([os.environ['LASER'],'build','artifacts.lsrk','--target=wasm32','--dev','--lean','-o','fault.wasm'],cwd=work,check=True,stdout=subprocess.DEVNULL)
-        return subprocess.run(['node','oracle/wasm.js',work/'fault.wasm'],capture_output=True,text=True,timeout=15)
+        return subprocess.run(['node','-',work/'fault.wasm'],input=Path('oracle/wasm.js').read_text()+Path('oracle/regression.js').read_text(),capture_output=True,text=True,timeout=15)
 
 if __name__=='__main__':
     p=quick('\n'.join(f.read_text() for f in files()))

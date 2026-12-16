@@ -18,11 +18,14 @@ fn lo_artifacts_shell(action: u32,input: Slice[u8],edit state: Slice[u64],edit b
 		state[17]=reply[2]
 		state[5]=reply[1]
 		return lo_artifacts_request(edit state:,phase: 61,op: 20,start: 0,n: 0,output: 0,capacity: bytes.len)
+	// Preserve the first cause internally. Rust propagates cleanup first.
+	var reported=state[17]
+	if reply[2]!=0: reported=reply[2]
 	if state[17]==0: state[17]=reply[2]
 	var status: u32=0
 	if state[17]!=0: status=1
 	if state[18]!=0: status=2
-	return lo_artifacts_complete(edit state:,status:,code: as_u32(state[17]),start: 0,n: 0)
+	return lo_artifacts_complete(edit state:,status:,code: as_u32(reported),start: 0,n: 0)
 
 // Guard::finish marks reaped before calling process. Drop must not retry
 // a refused reap. Duplicate and stale completions cannot retire a lease.
@@ -80,21 +83,20 @@ pub fn lo_artifacts_documentation(log: Slice[u8],success: bool,edit dst: Slice[u
 		used+=1
 	return used
 
-// [success, timed out, optional exit code, elapsed ms, CPU ms].
-// Docs do not add build time to execution. The last failed code wins.
+// Row zero is the accumulated Output. Retain one six-word LoOutput per
+// completed run, even if the checked sum overflows and the host retries.
 @export_abi
-pub fn lo_artifacts_accumulate(edit total: Slice[u64],run: Slice[u64],docs: bool,checked: bool) -> u32:
-	if total.len!=5 or run.len!=5 or total[0]>1 or total[1]>1 or run[0]>1 or run[1]>1: return 2
-	if total[1]!=0: return 1
-	if not docs:
-		if checked:
-			total[3]+=run[3]
-			total[4]+=run[4]
-		else:
-			total[3]=total[3]+%run[3]
-			total[4]=total[4]+%run[4]
-		total[1]=run[1]
-	if run[0]==0:
-		total[0]=0
-		total[2]=run[2]
-	return as_u32(total[1])
+pub fn lo_artifacts_accumulate(edit w: Slice[u64],part: u32,docs,checked: bool) -> u32:
+	if w.len%6!=0 or part==0 or part>=w.len/6: return 2
+	let p=part*6
+	if w[0]>1 or w[1]>1 or w[p]>1 or w[p+1]>1: return 2
+	if w[2]>0xffffffff or w[p+2]>0xffffffff or w[3]>0xffffffff or w[p+3]>0xffffffff: return 2
+	if w[1]!=0: return 1
+	let result=lo_output_fold(edit w:,total: 0,part:,timed: not docs)
+	if result!=2 or checked or docs: return result
+	// The shared fold refuses time overflow without changing either row.
+	// Cargo release builds with checks disabled wrap both additions.
+	w[4]=w[4]+%w[p+4]
+	w[5]=w[5]+%w[p+5]
+	w[1]=w[p+1]
+	return lo_output_fold(edit w:,total: 0,part:,timed: false)

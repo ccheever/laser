@@ -1,21 +1,23 @@
-fn folded(total: &mut Output, run: &Output, docs: bool) -> bool {
-    let words = |r:&Output| [r.success as u64,r.timed_out as u64,
-        r.code.map_or(u64::MAX,|v|v as u32 as u64),r.elapsed_ms,r.cpu_ms];
-    let mut output=words(total);
-    let status=match art_abi::lo_artifacts_accumulate(&mut output,&words(run),docs,true) {
-        Err(art_abi::LaserError::OverflowTrap)=>{
-            let _overflow=std::hint::black_box(u64::MAX)+1;
-            output=words(total);
-            art_abi::lo_artifacts_accumulate(&mut output,&words(run),docs,false).unwrap()
-        }
-        v=>v.unwrap(),
-    };
+fn artifact_output(r:&Output,log:u64)->[u64;6]{
+    [r.success as u64,r.timed_out as u64,r.code.map_or(u32::MAX as u64,|v|v as u32 as u64),
+        log,r.elapsed_ms,r.cpu_ms]
+}
+
+fn folded(rows:&mut Vec<u64>,total:&mut Output,run:&Output,docs:bool)->bool{
+    let part=u32::try_from(rows.len()/6).unwrap();
+    rows.extend(artifact_output(run,part as u64));
+    let mut status=art_abi::lo_artifacts_accumulate(rows,part,docs,true).unwrap();
+    if status==2 {
+        // Only time overflow can fail on these well-formed Unix rows.
+        let _overflow=std::hint::black_box(u64::MAX)+1;
+        status=art_abi::lo_artifacts_accumulate(rows,part,docs,false).unwrap();
+    }
     assert!(status<=1);
-    total.success=output[0]!=0;
-    total.timed_out=output[1]!=0;
-    total.code=(output[2]!=u64::MAX).then_some(output[2] as i32);
-    total.elapsed_ms=output[3];
-    total.cpu_ms=output[4];
+    total.success=rows[0]!=0;
+    total.timed_out=rows[1]!=0;
+    total.code=(rows[2]!=u32::MAX as u64).then_some(rows[2] as i32);
+    total.elapsed_ms=rows[4];
+    total.cpu_ms=rows[5];
     status==1
 }
 

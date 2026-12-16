@@ -35,13 +35,6 @@ def graph():
         # process already joins the identical snapshot JSON implementations.
         for f in ['radix.lsrk','pull.lsrk','json.lsrk']:
             assert (Path('artifacts/vendor/base')/f).read_bytes()==(Path('process/vendor/base')/f).read_bytes()
-        process=folder/'process.lsrk'
-        process.write_text(process.read_text().replace('from "fields.lsrk" import BaseJsonStep','from "base.lsrk" import BaseJsonStep'))
-        module=folder/'artifacts.lsrk'
-        s=module.read_text()
-        for f in ['pull','json']:
-            s=s.replace(f'from "{f}.lsrk" import ', 'from "process.lsrk" import ')
-        module.write_text(s)
         shutil.copy('artifacts/vendor/base/digest.lsrk',folder)
         report=dict(groups=list(hooks),**joined.probe(folder,hooks))
         for target,args in [('native',['--static-lib','libcombined.a']),('wasm',['--target=wasm32','-o','loop.wasm'])]:

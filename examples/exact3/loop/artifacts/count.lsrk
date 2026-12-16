@@ -1,7 +1,6 @@
-from "process.lsrk" import lo_process_shell
-from "pull.lsrk" import base_pull
-from "json.lsrk" import base_quote, base_unquote
-from "digest.lsrk" import base_sha256
+from "process.lsrk" import lo_process_shell, base_pull, base_quote, base_unquote
+from "tree_digest.lsrk" import lo_digest
+from "process_output.lsrk" import lo_output_fold
 from "text.lsrk" import base_scalar, base_validate, base_whitespace, base_find, base_compare
 
 fn lo_artifacts_eq(a,b: Slice[u8]) -> bool:

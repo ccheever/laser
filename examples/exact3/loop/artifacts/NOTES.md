@@ -2,16 +2,23 @@
 
 Remove the eight artifacts placeholders from loop/coverage.csv when
 integrating this directory. No shared record edits requested.
-The initial combined check also needs a refresh of vendor/piece_table/api.lsrk.
-The lead driver failed the byte equality assertion at oracle/check.py line 88.
-Stage artifacts/vendor/base/digest.lsrk as digest.lsrk next to artifacts.lsrk.
-Use its base_sha256 symbol in the main archive. The process archive is
-separate. Keep the joined base text import.
+The merge at 9103dc16d5 also has placeholders for inventory, policy and
+storage. The first reported overlapping group is inventory. The lead
+driver now handles the digest and BaseJsonStep staging.
 
-The plan key imports base_quote from json.lsrk. Stage the vendored
-json, pull and radix modules, routing their fields, number and text
-imports to the same joined base as the rest of the graph. The standalone
-graph passes Lean with all seven original sibling names.
+The production module imports the common lo_digest and lo_output_fold.
+The former replaces the local workspace digest frame. Plan::execute
+uses the frozen six-word LoOutput table in arrival order, with row zero
+for the total and each subsequent row holding the next result. Its log
+word identifies the corresponding run. The adapter retains the real log
+bytes. Documentation folds with timed false. If a time sum overflows,
+the table is unchanged on refusal. The adapter checks Rust overflow
+behavior before retrying the fold with wraparound enabled.
+
+The joined process module already exports base_pull, base_quote and
+base_unquote from its base snapshot. Artifacts now imports them from
+that module with lo_process_shell. Standalone checks assemble these same
+sources from the unchanged local copies. No import rewrites requested.
 
 Operation 3 takes two little endian u64 byte lengths followed by checkout
 root, literal manifest and NUL-separated tracked names. Operation 6 takes
@@ -19,9 +26,9 @@ UTF-8 script bytes. Operation 4 has no input. State words 16 through 19
 are phase, saved length or first error, prior stat error or cancellation,
 and operation. A new call needs 20 zeroed words. Stat completion value
 is is_file with canonical bytes. Spawn returns locate output or an opaque
-process result. Callback 20 drains nested groups. The process stand-in
-stages the two actual process functions lo_process_put and lo_process_shell
-from unchanged copies of commands and effects.
+process result. Callback 20 drains nested groups. The standalone build
+stages the actual process functions lo_process_put and lo_process_shell
+from unchanged copies of commands and effects, plus the JSON sources.
 
 ## Interfaces for units and dispatch
 
@@ -37,15 +44,8 @@ until copying out the name/ID pairs.
 
 ## Combined staging probe
 
-The process order already contains byte-identical radix, pull and json
-sources. In the joined module, route the imports of base_pull,
-base_quote and base_unquote to process.lsrk. Stage the unchanged
-digest.lsrk as a sibling as above. The script oracle/graph.py tests
-this approach using the lead's actual group_source and probe functions
-in scratch. It makes no changes to the lead files.
-
-The process fragment also imports BaseJsonStep from fields.lsrk. Route
-that symbol to base.lsrk along with base_* names. Otherwise both modules
-declare base_Decimal. With that change in the temporary assembly, the
-native and Wasm graph compiled under Lean and the record probe passed.
-The exact driver and result are oracle/graph.py and oracle/graph.json.
+The probe in oracle/graph.py uses the current lead's module assembly
+and record exercise in scratch. It does not skip or replace the lead
+ledger check in the actual combined command. Before the new shared
+modules landed, the earlier graph required a local BaseJsonStep import
+fix and routing of JSON exports. Those workarounds are retired.

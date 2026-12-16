@@ -52,20 +52,21 @@ const lone=slice([0,0],8)
 assert.equal(call('counts',text('build\r'),lone),1)
 assert.equal(word(lone,0),0n)
 assert.equal(call('documentation',text('a'),1,slice(Buffer.alloc(1))),0xffffffff)
-for(let i=0;i<6;i++){
-  let total=[1,0,0,1,1], run=[1,0,0,1,1]
-  if(i===0) total.push(0)
-  if(i===1) run.push(0)
-  if(i===2 || i===3) total[i-2]=2
-  if(i===4 || i===5) run[i-4]=2
-  assert.equal(call('accumulate',slice(total,8),slice(run,8),0,1),2)
+for(const i of [0,1,2,3,6,7,8,9]){
+  const w=[1,0,0,0,0,0, 1,0,0,1,0,0]
+  w[i]=i%6<2?2:1n<<32n
+  assert.equal(call('accumulate',slice(w,8),1,0,1),2)
 }
-const longRun=slice([1,0,0,1,1],8)
-assert.equal(api.laser_lo_artifacts_accumulate(slice([1,0,0,none,none],8),longRun,0,1,alloc(8)),2)
-const wrapped=slice([1,0,0,none,none],8)
-assert.equal(call('accumulate',wrapped,longRun,0,0),0)
-assert.equal(word(wrapped,3),0n)
+const whole=[1,0,0,0,none,none, 1,0,0,1,1,1]
+const wrapped=slice(whole,8)
+assert.equal(call('accumulate',wrapped,1,0,1),2)
+assert.equal(word(wrapped,4),none)
+assert.equal(call('accumulate',wrapped,1,0,0),0)
 assert.equal(word(wrapped,4),0n)
+assert.equal(word(wrapped,5),0n)
+assert.equal(call('accumulate',wrapped,0,0,1),2)
+assert.equal(call('accumulate',wrapped,2,0,1),2)
+assert.equal(call('accumulate',slice(whole.concat(0),8),1,0,1),2)
 at=base
 assert.equal(call('plan',text('cargo build'),0,1,0,slice(Buffer.alloc(64)),slice({length:32},8),slice(Buffer.alloc(4))),none-1n)
 at=base

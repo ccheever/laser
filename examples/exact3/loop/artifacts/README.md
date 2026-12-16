@@ -12,7 +12,7 @@ entry in the owner column is still required on the adapter path.
 | Plan::key, check_key | key | K parses, sorts assignments and serializes JSON. Rust suppresses the key on workspace mismatch. |
 | Plan::cacheable, for_command | parse | Rust checks documentation, clones snapshots, replaces args from K and zeros CPU. |
 | Plan::build | plan, package, script | K decides workspace admissibility, Cargo arguments, default member set, name and ID matching and exclusion. Rust supplies metadata, doctest target discovery, compiler artifact parsing, environment and snapshot acquisition. |
-| Plan::execute | accumulate, documentation | K folds failures and times, stops at timeout and filters JSON. Rust launches the snapshots, applies deadlines, retains the log and appends headers. |
+| Plan::execute | accumulate, documentation | K folds shared LoOutput rows, stops at timeout and filters JSON. Rust launches the snapshots, applies deadlines, retains the log and appends headers. |
 | option_values | option | K returns the subspan, next-word marker or absence. Rust steps through the caller's borrowed words. |
 | undeclared, shared_writer, guard_declared | policy | K decides three bits. Rust projects facts about the unit and its commands. |
 | Guard, new, directory, own_target | script, step (4) | K writes the private Cargo, wrapper and simulator programs and orders release. Rust owns the temporary directory, modes, PATH and target leases. |
@@ -29,7 +29,7 @@ entry in the owner column is still required on the adapter path.
 | Workspaces, check, shell_prepare, mismatched, Clone, Default, Debug, PartialEq | identify | K decides mismatch and field updates. Rust stores, displays and compares the optional roots. |
 | relative_manifest | relative | K folds path components into loaned bytes. |
 | identify | step (3), identify | Rust supplies commands, sorted unique candidates and Git's listing. K normalizes, checks tracking and canonical paths, issues locate-project, decodes JSON and selects roots. |
-| directory, reexported as workspace_directory | directory | K frames and hashes UTF-8 paths into lowercase hex. |
+| directory, reexported as workspace_directory | directory | K lends workspace and path spans to the shared lo_digest implementation. |
 
 ## Running the checks
 
@@ -83,11 +83,11 @@ unpublished until success. The effect protocol is in NOTES.md.
 
 ## Source accounting
 
-The fourteen implementation files total 1,525 lines before vendoring.
-The Rust adapter fragments use 421 lines including the 34-line contract,
-with 145 lines of Python installation code. The separate Rust oracle and
+The fourteen implementation files total 1,526 lines before vendoring.
+The Rust adapter fragments use 424 lines including the 35-line contract,
+with 147 lines of Python installation code. The separate Rust oracle and
 benchmark total 150 lines. Additional harness code includes 67 lines of
-K protocol tests and 345 lines of JavaScript. These counts exclude
+K protocol tests and 347 lines of JavaScript. These counts exclude
 compiler output and fixture data. No test or adapter code contributes
 to coverage.
 

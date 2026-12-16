@@ -30,5 +30,6 @@ fn artifact_binding_contract() {
     assert_eq!(counts,[1,1]);
     assert_eq!(lo_artifacts_documentation(b"{}\npassed",true,&mut data).unwrap(),7);
     assert_eq!(&data[..7],b"passed\n");
-    assert!(folded(&mut result,&Output{timed_out:true,..Default::default()},false));
+    let mut table=artifact_output(&result,0).to_vec();
+    assert!(folded(&mut table,&mut result,&Output{timed_out:true,..Default::default()},false));
 }

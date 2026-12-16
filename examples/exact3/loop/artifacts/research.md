@@ -117,10 +117,10 @@ file modes, path setup and the temporary directory. The adapter begins
 with 16 KiB per wrapper and doubles on capacity refusal.
 
 [observed] K requests a drain after shell failure or cancellation and
-stores the first error. During a simultaneous launch and cleanup error,
+stores the first error. In the first version, during a simultaneous launch and cleanup error,
 the original Guard::shell propagates the cleanup error via the question
-mark operator. The first-error protocol in PLAN.md therefore needs an
-explicit mapping to the public error at integration. One 40-byte row
+mark operator. The initial mapping therefore needed to distinguish the retained cause
+from the returned error. The update below fixes that case. One 40-byte row
 holds accumulated success, timeout, code and two charges. A timed-out
 run ends the fold. Control flags select wrapping or checked arithmetic.
 The adapter retains the process result, application of the deadline and
@@ -153,7 +153,7 @@ base_Decimal. Routing BaseJsonStep to the joined base and reusing the
 process JSON exports fixed this. The scratch graph linked four groups
 and checked all 503 fields of 89 records on the three test arms and
 Wasm. The approved and residual totals were 4,905 and 4,395 per target.
-The lead files are unchanged. The group alone has 1,245 approved and
+The lead files are unchanged. The earlier group build had 1,245 approved and
 908 residual sites per target.
 
 [observed] During a scan-loop rewrite an edit removed two cursor updates.
@@ -176,7 +176,7 @@ returns are explained in mutation-survivors.tsv. No exhaustive claim.
 
 ## Timing update
 
-[observed] The final paired sample in oracle/finalbench.json has median
+[observed] The second paired sample in oracle/finalbench.json has median
 K/Rust 9.35, range 6.83 to 10.29. Median absolute drift between the
 two Rust controls was 5.78%. The log allocation stays at 11,136 bytes
 and neither implementation allocates in the counted loop. The earlier
@@ -200,3 +200,27 @@ checked overflow, reply capacity, and the boundary of a pooled job.
 The original 112 samples stay in oracle/sweep. The recorded signature
 covers the compiler version, joined code, vendor tree and fast-stage
 inputs. The follow-up reruns from source with its own comparison script.
+
+
+## Adoption of the shared output and digest modules
+
+[observed] The merge of 9103dc16d5 published both contracts. The
+release build now has 1,332 approved and 1,098 residual sites per
+target. The native adapter retains six u64 words for row zero and
+six more per run. Documentation leaves both accumulated times alone.
+The shared fold checks both additions before touching the total. A
+separate path preserves wrapping when the Rust settings permit it.
+The public error now follows Rust cleanup precedence on double failure,
+while the first launch cause remains in private state. Cancellation
+waits for the drain completion.
+
+[observed] The new directory implementation lends two spans, nine
+prefix bytes and the path to the shared digest. For a path of n bytes
+it builds n+9 text bytes and n+25 scratch bytes, excluding arena spare
+capacity. The first implementation needed only the latter frame.
+The new table removes the local length and hexadecimal loops, at
+the cost of another copy. A segmented digest interface could avoid
+that copy. No language change is needed. The size-guard test isolates
+the pre-allocation block after UTF-8 validation and supplies path
+lengths near the u32 limit. It checks the actual condition without
+requiring an allocation of four GiB.

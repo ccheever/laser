@@ -1,5 +1,4 @@
 const LO_ARTIFACTS_NONE: u32=0xffffffff
-const LO_ARTIFACTS_HEX: Slice[u8]=b"0123456789abcdef"
 
 // Only the returned prefix is published. The destination holds a stack
 // of components. Its longest intermediate path fits in the input length.
@@ -37,18 +36,19 @@ pub fn lo_artifacts_relative(text: Slice[u8],edit dst: Slice[u8]) -> u32:
 pub fn lo_artifacts_directory(path: Slice[u8],edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if dst.len<64 or base_validate(path)!=as_u64(path.len): return 0
-	var frame: Arena[u8]=arena_new(0)
-	let head=b"\x09\x00\x00\x00\x00\x00\x00\x00workspace"
+	if path.len>0xffffffff-25: return 0
+	var text: Arena[u8]=arena_new(0)
+	var scratch: Arena[u8]=arena_new(0)
+	let head=b"workspace"
 	for j in 0..<head.len:
-		if not frame.push(head[j]): return 0
-	for j in 0..<8:
-		if not frame.push(as_u8(as_u64(path.len)>>(8*j))): return 0
+		if not text.push(head[j]): return 0
 	for j in 0..<path.len:
-		if not frame.push(path[j]): return 0
-	var hash: FixedArray[u8,32]=fixed_new()
-	if base_sha256(s: frame.as_slice(),edit dst: hash.as_mut_slice())!=32: return 0
-	for j in 0..<32:
-		let b=as_u32(hash[j])
-		dst[2*j]=LO_ARTIFACTS_HEX[b>>4]
-		dst[2*j+1]=LO_ARTIFACTS_HEX[b&15]
+		if not text.push(path[j]): return 0
+	for j in 0..<path.len+25:
+		if not scratch.push(0): return 0
+	var parts: FixedArray[u64,2]=fixed_new()
+	parts[0]=9
+	parts[1]=lo_artifacts_span(start: 9,n: path.len)
+	let size=lo_digest(parts: parts.as_slice(),text: text.as_slice(),edit scratch: scratch.as_mut_slice(),edit hex: dst)
+	if size!=as_u64(path.len)+25: return 0
 	return 64

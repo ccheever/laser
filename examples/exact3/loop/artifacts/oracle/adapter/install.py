@@ -89,13 +89,15 @@ fn artifact_guard_script(kind: u32, root: &str, directory: &str, real: &str, dec
             &directory.path().to_string_lossy(),real.trim(),declared);''')
     splice(path,'            let path = quote(', '            std::fs::write(&xcrun', '''
             let script=artifact_guard_script(2,"","",inherited_path.to_str().ok_or("PATH is not UTF-8")?,false);''')
+    loop='        for (path, cwd, env, header) in &self.runs {'
+    path.write_text(path.read_text().replace(loop,'        let mut artifact_rows=artifact_output(&total,0).to_vec();\n'+loop))
     splice(path,'            total.elapsed_ms += output.elapsed_ms;', '            total.log.push_str(header);',
-           '            let stopped=folded(&mut total,&output,false);')
+           '            let stopped=folded(&mut artifact_rows,&mut total,&output,false);')
     splice(path,'            if total.timed_out {', '        Ok(total)', '''
             if stopped {return Ok(total)}
         }
         if let Some(docs)=&self.documentation {
-            folded(&mut total,docs,true);
+            folded(&mut artifact_rows,&mut total,docs,true);
             let mut dst=vec![0;docs.log.len()+1];
             let used=art_abi::lo_artifacts_documentation(docs.log.as_bytes(),docs.success,&mut dst).unwrap();
             total.log.push_str(std::str::from_utf8(&dst[..used as usize]).unwrap());

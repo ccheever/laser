@@ -9,6 +9,9 @@ def sources(tree):
     print('base snapshot',snapshot,flush=True)
     for f in Path('vendor/process').glob('*.lsrk'):
         assert (Path('../process')/f.name).read_bytes()==f.read_bytes(),f
+    for f in Path('vendor/shared').glob('*.lsrk'):
+        original=Path('..')/f.name if f.name=='types.lsrk' else Path('../shared')/f.name
+        assert original.read_bytes()==f.read_bytes(),f
     with open('coverage.csv') as stream:
         rows=list(csv.DictReader(stream))
     assert len(rows)==8

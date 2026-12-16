@@ -53,7 +53,7 @@ fn test_lo_artifacts_drain() -> bool:
 	reply[0]=2
 	reply[2]=88
 	if lo_artifacts_step(action: 1,operation: 6,input:,edit state: state.as_mut_slice(),edit bytes: buf.as_mut_slice(),reply: reply.as_slice())!=0: return false
-	return state[11]==2 and state[15]==77 and state[13]==2
+	return state[11]==2 and state[15]==88 and state[17]==77 and state[13]==2
 
 fn test_lo_artifacts_reap_once() -> bool:
 	var state: FixedArray[u64,20]=fixed_new()

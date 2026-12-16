@@ -1,4 +1,5 @@
 """Rerun exactly the recorded survivors with an expanded comparison."""
+import capacity
 import csv, hashlib, json, os, shutil, subprocess, tempfile
 from pathlib import Path
 from quick import files, fingerprint
@@ -18,6 +19,7 @@ def check(folder,work):
     with tempfile.TemporaryDirectory() as tmp:
         d=Path(tmp)
         stage_process(d)
+        capacity.check(d,Path('workspaces.lsrk').read_text(),False)
         for f in Path('vendor/base').glob('*.lsrk'):
             shutil.copy(f,d)
         def build(fault=None,change=None):
@@ -51,6 +53,9 @@ def check(folder,work):
                 assert spans,row
                 for hit in spans:
                     lines[i]=original[:hit.start()]+row['became'].replace('(removed)','')+original[hit.end():]
+                    if was=='path.len>0xffffffff-25':
+                        capacity.check(d,''.join(lines),True)
+                        continue
                     test=build(fault,''.join(lines))
                     assert test.returncode==1 and 'AssertionError' in test.stderr,(row,test.stderr[:500])
                 result.append([str(fault),i+1,was,row['became'],len(spans)])
