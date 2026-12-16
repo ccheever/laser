@@ -535,3 +535,9 @@ A Wasm function with local arenas can grow memory and detach a saved
 JavaScript typed array. Reload both the input and return views from
 the current memory buffer for every vector. This affects the observer
 only and leaves the K ABI unchanged.
+
+At upstream `03cc742837`, 393 dependency files match the seven
+provider trees byte for byte. This includes the Owed codec and the
+new schema and call records. The projection's selected dependencies
+did not change in this merge. Three generated data files retain
+the provider's trailing blank line.
