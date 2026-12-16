@@ -2,10 +2,10 @@
 
 K owns the fullDrawIndexUint32 check, binding alignment and range, compute workgroup limits, transfer footprint, transient constraints and texture limits including mip byte counts. The format arithmetic uses the vendored device implementation unchanged. The oracle compares refusal categories and returned sizes. Rust retains public diagnostic formatting.
 
-ValidationView, live resource and shader tables and the physical format snapshot are required to run preflight in command order. The ASTC integration target only executes on Linux or Android and the library gate excludes Darwin. This host cannot run either the frame comparison or the validation-enabled ASTC dispatch.
-
-The host check is reproducible from the Rust workspace with the command in
-README.md. Only the rows with measured K comparisons receive rung 2.
+On Linux x86_64 the inherited five entries replayed 461 vectors in 45
+tests on three arms. Lean approved 61 of 73 sites. The stock crate on
+this host reports ERROR_LAYER_NOT_PRESENT at astc_zero_init.rs line 83.
+The second test can return early. Neither result qualifies GPU execution.
 
 For nonzero z the saturating 96-bit product exceeds a u32 limit exactly
 when x times y exceeds the limit divided by z. The latter product always
