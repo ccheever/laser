@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 apple/tool/tests/fields.rs,269,test,untouched,0,,Pending host and fixture replay
 apple/tool/tests/fields/completed.rs,1140,test,untouched,0,budget.lsrk,Measured resize budget replayed. UIKit walks still outstanding.
-apple/tool/tests/fields/xctest.rs,43,test,untouched,0,,Pending host and fixture replay
+apple/tool/tests/fields/xctest.rs,43,test,replayed,1,oracle/xctest.lsrk,All three caller names plus Unicode. File and xcodebuild completions scripted. Six failure prefixes each. No live XCTest.
 apple/tool/tests/ios_keyboard_resize.rs,1137,test,untouched,0,,Pending host and fixture replay
 apple/tool/tests/simulator/fields.rs,132,test,untouched,0,,Pending host and fixture replay
 apple/tool/tests/simulator/notes.rs,564,test,untouched,0,,Pending host and fixture replay

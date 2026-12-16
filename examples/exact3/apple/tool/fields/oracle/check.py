@@ -47,6 +47,13 @@ def harness():
         shutil.copyfile("oracle/budget.rs",work/"budget.rs")
         run(args+libs(("serde_json","exact_apple_tool")))
         rows += run([work/"budget"])
+    x=(tests/"fields/xctest.rs").read_text()
+    x=x[x.index("pub(super) fn"):].replace("use exact_apple_tool::{run, strings};","use exact_apple_tool::strings;")
+    (work/"xctest.inc").write_text(x)
+    shutil.copyfile(tests/"fields/Burst.swift",work/"Burst.swift")
+    shutil.copyfile("oracle/xctest.rs",work/"xctest.rs")
+    run(["rustc","--edition=2021","xctest.rs","-o","xctest",*libs(("serde_json","exact_apple_tool"))])
+    rows += run([work/"xctest"])
     return rows
 
 @functools.lru_cache(None)
@@ -55,13 +62,18 @@ def libs(names):
     cmd=["cargo","test","--offline","--locked","-p","exact-apple-tool","--test","fields","--no-run","--message-format=json"]
     manifest.write_text(run(cmd,cwd=rust))
     paths={}
+    folders=set()
     for row in map(json.loads,manifest.read_text().splitlines()):
         if row["reason"]=="compiler-artifact":
             for p in row["filenames"]:
+                folders.add(str(Path(p).parent))
                 if p.endswith(".rlib"): paths[row["target"]["name"]]=p
-    return [x for folder in sorted({str(Path(p).parent) for p in paths.values()}) for x in ("-L","dependency="+folder)] + [x for n in names for x in ("--extern",n+"="+paths[n])]
+    return [x for folder in sorted(folders) for x in ("-L","dependency="+folder)] + [x for n in names for x in ("--extern",n+"="+paths[n])]
 
 def case(row):
+    if row[0]=="xctest":
+        from cases import xctest
+        return xctest(row)
     _, values, turns, checked, expected = row
     lines=[f"var data: FixedArray[u64,{max(1,len(values))}]=fixed_new()"]
     lines.extend(f"data[{i}]={v}" for i,v in enumerate(values))
@@ -71,7 +83,7 @@ def case(row):
 def replay(rows):
     cases = [case(r) for r in rows]
     cases.append("var data: FixedArray[u64,1]=fixed_new()\nreturn at_fields_budget(rows: data.as_slice(), turns: 0, checked: true)==2")
-    return "".join(f"\npub fn test_at_fields_{i}() -> bool:\n\tfacets fuel\n\t"+c.replace("\n","\n\t")+"\n" for i,c in enumerate(cases))
+    return Path("oracle/xctest_bounds.lsrk").read_text()+"".join(f"\npub fn test_at_fields_{i}() -> bool:\n\tfacets fuel\n\t"+c.replace("\n","\n\t")+"\n" for i,c in enumerate(cases))
 
 def verify(source, cases):
     count=cases.count("pub fn test_at_fields_")
@@ -88,7 +100,8 @@ def verify(source, cases):
     return dict(command="laser "+" ".join(cmd[1:]),arms=report["arms"],passed=count,wasm=wasm)
 
 def main(mode):
-    source=join()
+    shutil.copyfile("../vendor/base/text.lsrk",work/"text.lsrk")
+    source=Path("oracle/xctest.lsrk").read_text()+join()
     (work/"fields.lsrk").write_text(source)
     lean=build("fields.lsrk",["--static-lib","libfields.a","--emit-abi","abi"])
     if mode=="build": return
