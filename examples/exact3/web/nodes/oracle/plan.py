@@ -61,7 +61,8 @@ mod nodes_adapter { pub fn detail(_: &str) {} }
     run('rustc','--edition=2021','-O','-Awarnings',work/'plan_oracle.rs',*args,
         '-L',work,'-lstatic=nodes','-o',exe)
     result=json.loads(run(exe))
-    assert result['code']>=1000000 and result['properties']>0
+    assert min(result[k] for k in ('code','strings','types'))>=1_000_000
+    assert min(result[k] for k in ('properties','paths','events'))>0
     result['refused']=[]
     for name in faults:
         failure=run(exe,name,reject=True)

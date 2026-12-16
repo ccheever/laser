@@ -382,3 +382,22 @@ lexical order. Scope intentionally checks an explicit arm first, matching
 enclosing_arm. Validation includes capacity, out-of-range and cycle cases.
 The 15-module check passed. The general declaration map and source
 diagnostic still depend on the Rust plan cache.
+
+## Shared reader checks
+
+The new Rust oracle takes the original reader functions from the pin
+and uses the same plan row conversion as the linked test build. It
+checks the direct bytecode reader, site lookup and type classification
+on the same million spans. The generator varies length and tag bytes
+and retains validated string references. The nonliteral type outcome
+requests lowering, whose separate correctness is outside this check.
+It also compares 128 nested scopes, route inputs on and off for every
+event, and empty, wrong-kind and duplicate binding ranges. Skipping
+six K answers separately triggers a mismatch with Rust.
+
+The changed-file mutation sample caught the route reader, ID validation
+and loading mutations. Suppressing &quot; in props.lsrk initially
+survived. The added exact-capacity and one-short tests include all
+five replacement bytes from projection::escape. The same mutation
+then failed. See oracle/mutations for both runs. One sampled fault per
+changed file and the targeted adapter checks leave untested branches.
