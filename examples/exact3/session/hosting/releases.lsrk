@@ -38,16 +38,19 @@ pub fn ses_host_find(edit rows: Slice[SesHostRelease], buckets: Slice[u32], coun
 	while cursor!=0:
 		if cursor>count: return SES_HOST_NONE
 		let row=rows[cursor-1]
-		if ses_host_equal(a: row.capability, b: c, scoped:): return cursor
 		if row.previous>=cursor: return SES_HOST_NONE
+		if ses_host_equal(a: row.capability, b: c, scoped:): return cursor
 		cursor=row.previous
 	return 0
+
+fn ses_host_full(count,capacity: u32) -> bool:
+	return count>=capacity or count>=4294967294
 
 @export_abi
 pub fn ses_host_remember(edit rows: Slice[SesHostRelease], edit buckets: Slice[u32], count: u32, c: SesCapability, scoped: bool) -> u32:
 	let existing=ses_host_find(edit rows:, buckets:, count:, c:, scoped:)
 	if existing!=0: return existing
-	if count>=rows.len or count>=4294967294: return 0
+	if ses_host_full(count:,capacity: rows.len): return 0
 	let at=ses_host_bucket(c:, size: buckets.len)
 	rows[count]=SesHostRelease(capability: c, previous: buckets[at])
 	buckets[at]=count+1

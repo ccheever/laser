@@ -160,4 +160,104 @@ path = "lib.rs"
                 }
             }
 ''')
+    between('        let name = subject\n            .strip_suffix','        let held = self.held.get_mut(name).ok_or_else','''
+        let n=k::ses_host_build(subject.as_bytes()).unwrap();
+        if n==u32::MAX {return Err("name a target as <host>/publication".into())}
+        let name=&subject[..n as usize];
+''')
+    between('        if held.unrestored.is_some() {','        let carrier = held.host.calls().expect','''
+        let active=held.replay.as_ref().and_then(|s|s.wake.as_ref()).map_or(0,|key|Arc::as_ptr(key) as usize as u64);
+        if !k::ses_host_hear(active,Arc::as_ptr(key) as usize as u64,held.unrestored.is_some()).unwrap() {
+            return
+        }
+''')
+    between('        let Launched::InPlace(carrier) = &mut self.host else {\n            unreachable!("only a kept carrier can offer an edit")',
+            '    fn observe(host:',(adapters/"offer.rs").read_text())
+    between('                return crate::condition::presented(', '            }\n            Until::Settled','''
+                let mut buf=[0;192];
+                let status=k::ses_host_presented(at.applied,at.presented,wanted.unwrap_or(0),wanted.is_some(),&mut buf).unwrap();
+                let seen=String::from_utf8(buf[..status as u32 as usize].to_vec()).unwrap();
+                return if status>>32==0 {Ok(seen)} else {Err(seen)}
+''')
+    change('        let admitted = (|| {\n            match until {','''        let (kind,bound)=match until {
+            Until::State{..}=>(0,false), Until::Presented(w)=>(1,w.is_some()),
+            Until::Shows{..}=>(2,false), Until::Settled(_)=>(3,false),
+        };
+        let probe=k::ses_host_admit_wait(kind,bound).unwrap();
+        let admitted = (|| {
+            match until {''')
+    change('Until::Presented(wanted) if wanted.is_none() =>','Until::Presented(wanted) if probe==23 =>')
+    change('                Until::State { read, .. } => {','                Until::State { read, .. } if probe==1 => {')
+    change('        if result.is_ok() {\n            let mut retired = std::mem::replace(&mut self.host, candidate);','''        let mut retire=[0];
+        let winner=k::ses_host_replace(result.is_ok(),1,2,&mut retire).unwrap();
+        if winner==2 {
+            let mut retired = std::mem::replace(&mut self.host, candidate);''')
+    between('            let path = match event {','            return Err(format!(\n                "The checkpoint predates','''
+            let (tag,verb)=event.projection();
+            let path=match (k::ses_host_saved(tag,verb).unwrap(),event) {
+                (0,_)=>continue,
+                (1,Sent::Styled(_,file,_))=>file.as_str(),
+                (2,Sent::Inverse(_,index))=>self.edits[*index].saved().splice.file.as_str(),
+                (3,_)=>"app.forma",
+                _=>unreachable!(),
+            };
+''')
+    between('        if let Some(Err(message)) = known(held).map', '            let replay = held.host.calls().expect','''
+        let target=known(held);
+        let route=k::ses_host_reopen(target.is_some(),false,held.replay.is_some(),matches!(held.host,Launched::InPlace(_)),
+            held.first_secure_type.map_or(0,|i|(i+1) as u32),target.unwrap_or(0) as u32).unwrap();
+        if route==1 {
+            self.sent+=1;
+            return Err(not(held.ensure_replayable(target.unwrap()).unwrap_err()));
+        }
+        held.ready()?;
+        let n=target.ok_or(Refused::new(Code::UnknownCheckpoint,message))?;
+        self.sent+=1;
+        let reached_at=held.reached_at(n);
+        if route==4 {
+            let scope=held.replay.as_mut().unwrap();
+''')
+    change('        if matches!(held.host, Launched::InPlace(_)) {\n            return held\n                .reopen_in_place','        if route==5 {\n            return held\n                .reopen_in_place')
+    change('''        let Some(held) = self.held.get_mut(name) else {
+            if query == Query::Current {''','''        let q=match &query { Query::Select(_)=>0, Query::Deselect=>1, Query::Current=>2 };
+        let Some(held) = self.held.get_mut(name) else {
+            if k::ses_host_selection(q,false,false,false).unwrap()==0 {''')
+    change('        let result = match query.candidate(current) {','''        use exact_session_host::selection::Candidate;
+        let next=match (k::ses_host_selection(q,true,false,current.is_some()).unwrap(),&query) {
+            (0,_)=>None,
+            (1,Query::Select(target))=>Some(Candidate::Target(target.clone())),
+            (2,_)=>Some(Candidate::Site(current.unwrap().clone())),
+            _=>unreachable!(),
+        };
+        let result = match next {''')
+    between('        if matches!(\n            (&query, &result),','                let reached = if let Launched::InPlace(carrier)','''
+        // Debug omits enclosing callers. Preserve the full identity in the
+        // typed Rust boundary until the host publishes its complete codec.
+        let current=held.selection.last().and_then(|(_,mount)|mount.as_ref());
+        let update=k::ses_host_change(q,result.is_ok(),matches!(result,Ok(Selection::Mounted(_))),
+            identity.is_some(),current.is_some(),&serde_json::to_vec(&identity).unwrap(),
+            &serde_json::to_vec(&current).unwrap()).unwrap();
+        if update==3 {
+            return Ok(Said::Selection(Err(
+                "the host supplied no authored identity; reopen the host and select again".into(),
+            )));
+        }
+        if update!=0 {
+            let change=if update==1 {None} else {identity};
+            {
+''')
+    between('        let (Record::SetToken { name, value, range }, None)', '            let d = Diagnostic::new(\n                ids::SESSION_REFUSED,\n                format!("\x60{name}\x60: use a kept','''
+        let route=k::ses_host_edit(false,false,matches!(record,Record::SetToken{..}),self.refuses(&record).is_some(),
+            app.is_some(),matches!(self.host,Launched::InPlace(_)),matches!(record,Record::SetToken{range:Some(_),..}),true).unwrap();
+        if route==3 {return json(self.send(record)).map(Said::Host)}
+        if route==4 {return Err(Refused::new(Code::Malformed,"the session acts for no app directory, so it holds no design to edit"))}
+        let app=app.unwrap();
+        let mut answer=None;
+        let mut reached=None;
+        if route==5 {return self.edit_kept_design(&app,record,permit)}
+        let Record::SetToken{name,value,..}=&record else {unreachable!()};
+        if route==6 {
+''')
+    change('        if contract::design_path(&app).is_none() {','''        if k::ses_host_edit(false,false,true,false,true,false,false,contract::design_path(&app).is_some()).unwrap()==7 {''')
+    change('        if permit.superseded() {','''        if k::ses_host_edit(false,permit.superseded(),false,false,false,false,false,false).unwrap()==2 {''')
     hosts.write_text(text)

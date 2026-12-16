@@ -35,6 +35,8 @@ def run(*args, cwd=build, fail=False):
 
 
 def assemble():
+    from providers import stage
+    stage(build)
     chunks = []
     shutil.copy("../types.lsrk", build)
     for path in Path("sources.order").read_text().split():
@@ -80,6 +82,10 @@ def suite(code):
     vectors=run("./candidate")
     assert vectors==Path("oracle/candidate.tsv").read_text()
     stage["candidate_traces"]=len(vectors.splitlines())
+    from generated import generate
+    from probe import probe
+    stage["generated"]=generate(run,build,tree)
+    stage["bypass_rejected"]=probe(run,build)
     data=test(code)
     stage.update(passed=data["passed"],arms=data["arms"])
     run(laser,"build","suite.lsrk","--release","--lean","--target=wasm32","-o","suite.wasm")
@@ -92,7 +98,17 @@ def suite(code):
         stage["rejected"].append(label)
 
 
+def record():
+    Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
+
+
 source=assemble()
+if mode=="sweep":
+    sys.exit(subprocess.call(["python3","-B","oracle/sweep.py",*sys.argv[2:]]))
+if mode=="generated":
+    from generated import generate
+    print(generate(run,build,tree))
+    sys.exit()
 if mode=="mutant":
     test(source+"\n"+replay())
     sys.exit()
@@ -105,5 +121,28 @@ if mode=="bench":
     Path("bench.json").write_text(result)
     sys.exit()
 commands=[]
+from harvest import prepare, harvest
+from integration import suite as packages, compare
+if mode=="all":
+    work=prepare(tree,build)
+    vectors=harvest(work,build)
+    assert vectors==Path("oracle/journal.tsv").read_text()
+    evidence["oracle"]=dict(command="cargo test --offline --locked -p exact-session --lib hosts::hosting_vectors::harvest_hosting -- --exact",
+                            journal_vectors=len(vectors.splitlines()))
+elif mode!="portable":
+    sys.exit("usage: ./check.sh [portable|library|bench|sweep]")
 suite(source+"\n"+replay())
-Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
+evidence["rung2"]["journal_vectors"]=len(Path("oracle/journal.tsv").read_text().splitlines())
+evidence["rung2"]["vector_sha256"]=hashlib.sha256(replay().encode()).hexdigest()
+if mode=="portable":
+    (build/"portable.json").write_text(json.dumps(evidence,indent=2)+"\n")
+    print("portable",evidence["rung2"]["passed"])
+else:
+    record()
+    evidence["stock"]=packages(work,build,{},False)
+    record()
+    evidence["rung3"]=packages(work,build,{},True)
+    evidence["integrated"]=compare(evidence["stock"],evidence["rung3"])
+    record()
+    if not evidence["integrated"]:
+        sys.exit("Unfiltered suites failed. See evidence.json for stock and linked failures.")

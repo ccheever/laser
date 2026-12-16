@@ -1,0 +1,2 @@
+file	line	mutation	reason
+journal.lsrk	98	sample.len==0 to false	On valid Rust Debug strings the empty slice compares equal at offset zero, including in an empty entry. The first loop iteration returns the same false. The early return also avoids an overflowing range at a theoretical u32::MAX byte entry.

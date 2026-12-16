@@ -24,7 +24,13 @@ def cargo(work,build,label,args,section):
 
 def suite(work,build,stage,linked):
     if linked:
+        from live import capture
+        stage["live"]=capture(work,build)
         install(work,build)
+        from harvest import harvest
+        linked_vectors=harvest(work,build)
+        assert linked_vectors==Path("oracle/journal.tsv").read_text()
+        stage["linked_vectors"]=len(linked_vectors.splitlines())
     prefix="linked_" if linked else "stock_"
     stage["browser"]=browser(work)
     os.environ["EXACT_SESSION_TEST_PREBUILT"]="1"

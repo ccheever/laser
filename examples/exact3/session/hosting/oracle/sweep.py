@@ -1,3 +1,4 @@
+"""Mutate staged copies only. Release lookups have no text dependencies."""
 import os
 from pathlib import Path
 import shutil
@@ -6,13 +7,29 @@ import sys
 import tempfile
 from render import replay
 
-with tempfile.TemporaryDirectory(dir=os.environ["TMPDIR"]) as tmp:
-    d=Path(tmp)
-    shutil.copy("../types.lsrk",d)
-    for f in Path("sources.order").read_text().split():
-        shutil.copy(f,d)
-    names=[Path(f).name for f in Path("sources.order").read_text().split() if not f.startswith("vendor/")]
-    (d/"vectors.lsrk").write_text("\n"+replay())
-    command='cat '+" ".join(names)+' vectors.lsrk > cases.lsrk && "$LASER" test cases.lsrk --pilot-fuel 200000000 --json'
-    for name in sys.argv[1:] or names:
-        subprocess.run(["kmutate",str(d/name),"--root",tmp,"--run",command,"--out",str(Path.cwd()/"oracle"/(name+".tsv"))],check=True)
+
+def sweep(name):
+    with tempfile.TemporaryDirectory(dir=os.environ["TMPDIR"]) as tmp:
+        d=Path(tmp)
+        shutil.copy("../types.lsrk",d)
+        if name=="releases.lsrk":
+            # Keep the index sweep independent of the text and JSON providers.
+            src=Path("oracle/hosts.lsrk").read_text()
+            tests=src[src.index("@export_abi\npub fn test_ses_host_releases"):src.index("@export_abi\npub fn test_ses_host_wait")]
+            (d/"header.lsrk").write_text('from "types.lsrk" import SesCapability, SesReleaseKey\nconst SES_HOST_NONE: u32=4294967295\n')
+            shutil.copy(name,d)
+            names=["header.lsrk",name]
+        else:
+            from providers import stage
+            stage(d)
+            for f in Path("sources.order").read_text().split():
+                shutil.copy(f,d)
+            names=[Path(f).name for f in Path("sources.order").read_text().split() if not f.startswith("vendor/")]
+            tests=replay()
+        (d/"vectors.lsrk").write_text("\n"+tests)
+        command='cat '+ " ".join(names)+' vectors.lsrk > cases.lsrk && "$LASER" test cases.lsrk --pilot-fuel 200000000 --json'
+        return subprocess.run(["kmutate",str(d/name),"--root",tmp,"--run",command,"--max",os.getenv("SWEEP_LIMIT","40"),
+                         "--out",str(Path.cwd()/"oracle"/(name+".tsv"))]).returncode
+
+
+sys.exit(max(sweep(name) for name in (sys.argv[1:] or ["replay.lsrk","releases.lsrk","hosts.lsrk","journal.lsrk"])))

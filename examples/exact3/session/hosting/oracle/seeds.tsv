@@ -2,3 +2,7 @@ skip cleanup	if state.candidate!=0: return	if state.candidate==0: return
 ignore epoch	r.epoch!=done.epoch	r.epoch==done.epoch
 retain secure payload	sent.payload=0	sent.payload=3
 ignore release owner	a.owner!=b.owner	a.owner==b.owner
+ignore secure barrier	present and first<wanted	present and first<=wanted
+journal omitted events	if disposition==0:	if disposition!=0:
+skip rollback	offer.failure=q.op	offer.failure=0
+acknowledge wrong replay	if disposition!=wanted:	if disposition==wanted:

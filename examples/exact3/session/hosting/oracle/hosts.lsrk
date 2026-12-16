@@ -94,6 +94,20 @@ pub fn test_ses_host_releases() -> bool:
 	var buckets: FixedArray[u32,1]=fixed_new()
 	var grown: FixedArray[u32,8]=fixed_new()
 	let a=SesCapability(session: 1, generation: 1, owner: 1, kind: 0, ticket: 7)
+	if ses_host_full(count: 4294967293,capacity: 4294967295): return false
+	if not ses_host_full(count: 4294967294,capacity: 4294967295): return false
+	if not ses_host_full(count: 0,capacity: 0): return false
+	if ses_host_reindex(edit rows: rows.as_mut_slice(),edit buckets: buckets.as_mut_slice(),count: 6): return false
+	if ses_host_find(edit rows: rows.as_mut_slice(),buckets: buckets.as_slice(),count: 6,c: a,scoped: true)!=4294967295: return false
+	if ses_host_find(edit rows: rows.as_mut_slice(),buckets: buckets.as_slice().take(0),count: 0,c: a,scoped: true)!=4294967295: return false
+	buckets[0]=1
+	rows[0]=SesHostRelease(capability: a,previous: 0)
+	if ses_host_find(edit rows: rows.as_mut_slice(),buckets: buckets.as_slice(),count: 0,c: a,scoped: true)!=4294967295: return false
+	rows[0]=SesHostRelease(capability: a,previous: 1)
+	if ses_host_find(edit rows: rows.as_mut_slice(),buckets: buckets.as_slice(),count: 1,c: a,scoped: true)!=4294967295: return false
+	rows[0]=SesHostRelease(capability: a,previous: 2)
+	if ses_host_find(edit rows: rows.as_mut_slice(),buckets: buckets.as_slice(),count: 1,c: a,scoped: true)!=4294967295: return false
+	buckets[0]=0
 	let key=ses_host_key(a)
 	if key.session!=1 or key.generation!=1 or key.owner!=1 or key.ticket!=7: return false
 	var b=a
@@ -111,6 +125,7 @@ pub fn test_ses_host_releases() -> bool:
 	if ses_host_find(edit rows: rows.as_mut_slice(), buckets: buckets.as_slice(), count: 5, c: a, scoped: false)!=1: return false
 	if not ses_host_alias(old: a,live: b,same_request: true): return false
 	if ses_host_alias(old: a,live: b,same_request: false) or ses_host_alias(old: a,live: a,same_request: true): return false
+	if not ses_host_reindex(edit rows: rows.as_mut_slice(),edit buckets: grown.as_mut_slice(),count: 5): return false
 	b.ticket=8
 	if ses_host_alias(old: a,live: b,same_request: true): return false
 	if ses_host_remember(edit rows: rows.as_mut_slice(), edit buckets: buckets.as_mut_slice(), count: 5, c: b, scoped: true)!=0: return false
