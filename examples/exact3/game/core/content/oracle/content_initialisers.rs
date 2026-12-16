@@ -1,4 +1,5 @@
 pub fn harvest() {
+    for (n,tick) in [(1,0),(8,2),(127,4),(1024,5)] { capture_load(n,tick); }
     #[cfg(not(content_adapter))]
     let description = authoring::describe::<Supplied, ()>().unwrap();
     #[cfg(content_adapter)]
@@ -81,4 +82,53 @@ pub fn harvest() {
         changed.data.code, refused.data.code
     );
     println!("budget {}", data::CONTENT_BYTES);
+}
+
+fn capture_load(n: usize, tick: u64) {
+    let (source, a, b) = source(n);
+    let mut game = start::<0>(&source, a);
+    edit(&mut game, Blob::ID, b, tick).unwrap();
+    let save = game.save();
+    let first = encode(&Blob(vec![17; n]));
+    let second = encode(&Blob(vec![29; n]));
+    let mut words = [0u64; 10];
+    #[cfg(not(content_adapter))]
+    let missing = {
+        fn observe(sim: &Sim, dst: &mut [u64]) {
+            let bytes = &sim.world().resource::<Blob>().0;
+            dst[0] = Sim::inspect(&sim.save()).unwrap().content[0].1;
+            dst[1] = bytes.len() as u64;
+            dst[2] = bytes.iter().fold(0u64, |v, b| v.wrapping_mul(257).wrapping_add(u64::from(*b)));
+        }
+        let partial = Content::default();
+        partial.add(first.clone());
+        let Err(LoadError::Content(err)) = Sim::load_with::<Supplied>(&save, &partial) else { panic!() };
+        let mut loaded = Sim::load_with::<Supplied>(&save, &source).unwrap();
+        loaded.hold_confirmation();
+        let checkpoint = loaded.checkpoint();
+        observe(&loaded, &mut words);
+        loaded.step(tick + 1);
+        observe(&loaded, &mut words[3..]);
+        loaded.restore(&checkpoint).unwrap();
+        observe(&loaded, &mut words[6..]);
+        words[9] = loaded.content_work().resolutions;
+        err.data.code[1..].parse::<u32>().unwrap()
+    };
+    #[cfg(content_adapter)]
+    let missing = {
+        let pending = [tick, Blob::ID, b];
+        let mut storage = vec![0; first.len() + second.len()];
+        let mut scratch = vec![0; first.len()];
+        let missing = crate::closed_game::gc_content_restore_blob(
+            Blob::ID, &save, &first, &[], &pending, &mut storage, &mut scratch, &mut words
+        ).unwrap();
+        assert_eq!(words, [0; 10]);
+        assert_eq!(crate::closed_game::gc_content_restore_blob(
+            Blob::ID, &save, &first, &second, &pending, &mut storage, &mut scratch, &mut words
+        ).unwrap(), 0);
+        missing
+    };
+    print!("capture_load {} {n} {tick} {b} {} {missing}", Blob::ID, crate::hex(&save));
+    for v in words { print!(" {v}"); }
+    println!();
 }

@@ -240,14 +240,13 @@ replace('content.rs','    let init = schema\n        .registration','    (init.m
     let init=selected.unwrap();
 """)
 replace('content.rs','    let active = starts','\n}',"""
-    let Some(source)=source else {return Ok(())};
-    let plan=schema.registration.initialisers.iter()
-        .flat_map(|init|[init.id,0,init.supplied as u64,0,0,0]).collect::<Vec<_>>();
+    let plan=hook_plan(schema);
     let starts=starts.iter().flat_map(|&(id,d)|[id,d]).collect::<Vec<_>>();
     let events=pending.content().flat_map(|(t,id,d)|[t.0,id,d]).collect::<Vec<_>>();
-    let s=source.0.borrow();
-    let mut seen=vec![0;s.directory.len()/6];
-    if k::gc_content_check_source(&s.directory,&plan,&starts,&events,&mut seen).unwrap()!=0 {
+    let s=source.map(|s|s.0.borrow());
+    let rows=s.as_ref().map_or(&[][..],|s|s.directory.as_slice());
+    let mut seen=vec![0;rows.len()/6];
+    if k::gc_content_start_budget(source.is_some(),rows,&plan,&starts,&events,&mut seen).unwrap()!=0 {
         return Err(content_limit());
     }
     Ok(())""")
@@ -318,14 +317,14 @@ abi=Path(os.environ['CONTENT_ABI'])
 # Derive the inventory from the installed Rust code, including the
 # closed fixture and the Game Data binding. Check every named wrapper.
 functions=set()
-for file in [*src.rglob("*.rs"),group/"oracle/content.rs"]:
+for file in [*src.rglob("*.rs"),group/"oracle/content.rs",group/"oracle/content_initialisers.rs",group/"oracle/parts.rs",group/"oracle/look_rows.rs"]:
     functions.update(re.findall(r"\b(?:k|content_k|closed_game)::((?:gc|gd)_\w+)\(",file.read_text()))
 assert 0<len(functions)<=128
 bits={name:i for i,name in enumerate(sorted(functions))}
 Path("adapter.entries").write_text("".join(name+"\n" for name in bits))
 # For a successful zero status, inject the corresponding refusal.
 faults=dict(gc_content_canonical="493",gc_content_check_bytes="1",
-            gc_content_check_source="1",gc_content_pending="496",
+            gc_content_start_budget="1",gc_content_restore_blob="8",gc_content_pending="496",
             gc_content_part_header="752",gc_content_gate="490",
             gc_content_readers="1",gc_content_lookup_hook="u32::MAX",
             gc_content_sort="1",gc_content_find="u32::MAX")

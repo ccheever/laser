@@ -366,3 +366,11 @@ faults.extend([
 ])
 faults.append(([tracking], 'entries.len<3 or entries.len%3!=0',
                'entries.len<3 and entries.len%3!=0', 590))
+
+restore = 'gc_content_restore_blob'
+faults.extend([
+    (['gc_content_start_budget'], 'source: as_u64(source)', 'source: 0', 591),
+    ([restore], 'second.len!=0', 'false', 592),
+    ([restore], 'item.digest=restored.item.digest', 'item.digest=0', 592),
+    ([restore], 'dst[9]=live.session.work.resolutions', 'dst[9]=0', 592),
+])

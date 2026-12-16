@@ -7,6 +7,8 @@ group = Path(__file__).resolve().parents[1]
 core = group.parent
 sys.path.insert(0, str(core / 'oracle'))
 from base.wire_provider import source
+from base.save_provider import source as saves
+from base.capture_provider import source as capture
 from base.recording_provider import source as recorder
 from shared import directory, internal, with_meter
 
@@ -54,6 +56,13 @@ def providers():
         entity = re.search(r'^record GcEntity:.*\n(?:\t.*\n)+', ops, re.M)[0]
         assert entity in ''.join(sources)
         sources.append(ops.replace(entity, ''))
+    if directory/'parsed.lsrk' in chosen:
+        # The base already owns block decompression and Game Data.
+        ops = saves(core)
+        sources.append(ops[ops.index('record GcSavesHead:'):].replace('pub fn ', 'fn ').replace('pub record ', 'record '))
+    if directory/'capture.lsrk' in chosen:
+        ops = re.sub(r'^from .*\n', '', capture(core), flags=re.M)
+        sources.append(ops.replace('pub fn ', 'fn ').replace('pub record ', 'record '))
     sources.extend(internal(p) for p in exports if p in chosen)
     for path in local:
         body = path.read_text()

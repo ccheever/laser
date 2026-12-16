@@ -74,8 +74,10 @@ receipt['rung2']['command_edges']=len(edges)
 imports=json.loads(Path("imports.json").read_text())
 assert imports["ok"] and imports["passed"]==5
 bindings=json.loads(Path("bindings.json").read_text())
+published=json.loads(Path("published.json").read_text())
+assert published["ok"] and published["passed"]>=5
 assert bindings["ok"] and bindings["passed"]>=1
-receipt['rung2']['import_checks']=imports["passed"]+bindings["passed"]
+receipt['rung2']['import_checks']=imports["passed"]+bindings["passed"]+published["passed"]
 receipt["rung2"]["additional_commands"].append("oracle/bindings.sh consuming shared game providers")
 receipt["rung2"]["additional_commands"].append("oracle/imports.sh consuming shared/arguments, payload, calls, argwire and registration")
 receipt['rung2']['checkpoint_cases']=int(Path("open.count").read_text())

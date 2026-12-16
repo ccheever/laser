@@ -1,9 +1,12 @@
 ## For the lead
 
-The wider oracle/providers.py now reports a mismatch at shared/lerp.lsrk
-against its upstream provider on 9103dc16d5. Please synchronize that
-projection. The shared records comparison now passes. Content does
-not import lerp.
+At 2eb275736a the provider comparison passes. Content imports
+initialised, loadcontent, parsed and capture in restore.lsrk. The
+supplied Blob case now admits a save, applies a pending edit and
+restores a checkpoint entirely in K. Open content.rs still needs
+gc_initialised_install for codecs other than the supplied Blob
+(codec 11), plus typed setup, source and maker state and a way to
+publish the resulting slots into the same live World across calls.
 
 Content consumes the argument and payload interfaces from shared/join.
 The independent module check links the published files as sibling
