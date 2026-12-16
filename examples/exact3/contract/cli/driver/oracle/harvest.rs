@@ -16,6 +16,8 @@ fn warning(e: &CompileError, said: &str, n: usize) {
 }
 
 fn main() {
+    snapshot(&std::fs::read_to_string("swap.contract").unwrap());
+    snapshot("component App\n  view\n    text \"ok\"\n");
     let path = std::env::current_dir().unwrap().join("icons/app.contract");
     let (plan, warnings) = contract::compile_path_all_warned(&path, false);
     plan.unwrap();
@@ -42,5 +44,25 @@ fn main() {
             _ => format!("Ω:{seed} {e}"),
         };
         warning(&e, &said, [0,1,usize::MAX,10,1,seed as usize,1,999][i]);
+    }
+}
+
+fn snapshot(src: &str) {
+    for path in [false,true] {
+        let (plan, notes)= if path {
+            contract::testing::compile_snapshot_at(src,std::path::Path::new("icons/app.contract"))
+        } else {
+            contract::testing::compile_snapshot(src)
+        };
+        let errors=contract_syntax::parse(src).unwrap();
+        let checked=contract_types::check_all(&errors,false,contract_lower::tags::style,None).unwrap();
+        let stale=contract_analyze::read_after_assign(&checked);
+        let failures=contract_analyze::check_all(&checked).err().unwrap_or_default();
+        println!("S\t{path}\t{}\t{}\t{}\t{}\t{}",
+            stale.iter().map(|e| e.id).collect::<Vec<_>>().join(","),
+            failures.iter().map(|e| e.id).collect::<Vec<_>>().join(","),
+            notes.iter().map(|e|format!("{}:{}",e.pass,e.id)).collect::<Vec<_>>().join(","),
+            plan.as_ref().err().map_or("",|e| &e.id),
+            plan.as_ref().map(|p|contract::plan_digest(&p.encode())).unwrap_or_default());
     }
 }

@@ -27,3 +27,16 @@ web_only_line calls=100000 rust_ns=10719208 k_ns=17557333
 web_only_line calls=100000 rust_ns=10117709 k_ns=16181041
 paired process maxrss 1785856 Darwin
 ```
+
+## Historical snapshot entry
+
+The two entry points share an immutable pass log. K rejects a stale
+session, generation, sequence or operation, and stops after cancellation
+or first failure. A text import requests production compilation before
+profile checking. Only analysis errors with the exact stale-read ID can
+be skipped. The compiler's own swap and a plain text plan each run with
+and without a fixture path. The vectors retain plan digests for the
+adapter. The K replay alone checks pass order and diagnostic disposition,
+without generating the foreign plan. An initial mutation that removed
+the log extent check survived because the extra row was already invalid.
+A correctly addressed extra row now catches that mutation.

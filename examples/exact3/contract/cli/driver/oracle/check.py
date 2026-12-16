@@ -49,7 +49,7 @@ def rustc(name, link=False):
     args=['-Cpanic=abort','--edition=2024','-O',str(oracle/(name+'.rs')),'-o',name]
     for p in sorted(paths):
         args += ['-L','dependency='+p]
-    for lib in ['contract','contract_syntax','contract_lower','exact_plan']:
+    for lib in ['contract','contract_syntax','contract_lower','exact_plan','contract_types','contract_analyze']:
         args += ['--extern',lib+'='+libs[lib]]
     if link:
         args += ['-L','native=.','-l','static=driver']
@@ -60,25 +60,17 @@ def fixture():
     src=(rust/'contract/cli/tests/it/forma_icons.rs').read_text()
     block=src.split('fn warnings_that_change_the_native_app_come_first')[1]
     view=json.loads(re.search(r'let view = (".*");',block)[1])
+    calls=(rust/'contract/cli/tests/it/calls.rs').read_text().split('fn raw_snapshot_reads_remain_pinned')[1]
+    (work/'swap.contract').write_text(json.loads(re.search(r'let src = (".*");',calls)[1]))
     d=work/'icons'
     d.mkdir(exist_ok=True)
     (d/'app.contract').write_text(view)
     (d/'app.json').write_text('{"app":{"id":"dev.test.icons","name":"Icons"},"host":{"ios":{},"web":{}}}')
     (d/'app.forma').write_text("forma t\n\ntheme\n  ink = #000000\n\nicons\n")
 
-def lit(h):
-    return 'b"'+''.join('\\x%02x'%c for c in bytes.fromhex(h))+'"'
-
 def replay(vectors):
-    content = (work/'driver.lsrk').read_text()+'\n'+(oracle/'warnings.lsrk').read_text()
-    for i,row in enumerate(vectors.splitlines()):
-        tag,key,msg,said,n,rank,web,info,parsed,result=row.split('\t')
-        assert tag=='W'
-        content+=f'''
-pub fn test_cli_driver_vector_{i}() -> bool:
-	facets no_gc, fuel
-	return cli_driver_warning_case(id: {lit(key)}, message: {lit(msg)}, said: {lit(said)}, count: {n}, rank: {rank}, web: {web}, info: {info}, parsed: {parsed}, expected: {lit(result)})
-'''
+    from replay import tests
+    content = (work/'driver.lsrk').read_text()+'\n'+'\n'.join(tests(vectors).values())
     (work/'tests.lsrk').write_text(content)
     result=json.loads(run(2,'test',[laser,'test','tests.lsrk','--json','--native-timeout-ms','3600000']))
     entry,=result['entries']
@@ -113,11 +105,8 @@ def main():
     rustc('generated',True)
     n=int(run(2,'generated',['./generated']))
     rungs['2'][-1]['cases']=n
-    from audit import sweep
-    files=[work/n for n in ['types.lsrk','cursor.lsrk','text.lsrk','fields.lsrk','radix.lsrk','lower.lsrk']]
-    report=sweep(root/'warnings.lsrk',(work/'tests.lsrk').read_text()[len((work/'driver.lsrk').read_text()):],files)
-    print(report)
-    rungs['2'].append(report)
+    from audit import audit
+    rungs['2'].extend(audit(vectors))
 
 if __name__=='__main__':
     try:

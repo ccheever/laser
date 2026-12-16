@@ -9,11 +9,13 @@ from stage import root, work
 
 def sweep(module, replay, dependencies):
     d = work/('audit_'+module.stem)
-    d.mkdir(exist_ok=True)
+    if d.exists(): shutil.rmtree(d)
+    d.mkdir()
     for f in dependencies:
         shutil.copy(f,d)
     shutil.copy(module,d)
-    (d/'tests').write_text(replay)
+    (d/'tests').write_text(replay.replace('pub fn test_cli_', '@export_abi\npub fn test_cli_'))
+    shutil.copy(root/'oracle/wasm.js',d)
     digest = hashlib.sha256(os.environ['K_PIN'].encode())
     for f in sorted(d.iterdir()):
         digest.update(f.name.encode())
@@ -24,7 +26,7 @@ def sweep(module, replay, dependencies):
         cached=json.loads(record.read_text())
         if cached['sha256']==key: return cached
     out=work/(module.stem+'-mutations.tsv')
-    cmd='if [ -n "$DRIVER_ENV" ]; then . "$DRIVER_ENV"; fi; cat '+module.name+' tests > replay.lsrk && "$LASER" test replay.lsrk --json'
+    cmd='if [ -n "$DRIVER_ENV" ]; then . "$DRIVER_ENV"; fi; cat '+module.name+' tests > replay.lsrk && "$LASER" build replay.lsrk --release --lean --target=wasm32 -o tests.wasm && node wasm.js'
     args=['kmutate',module.name,'--root','.','--seed','1','--run',cmd,'--out',str(out)]
     with (work/(module.stem+'-audit.log')).open('w') as log:
         status=subprocess.call(args,cwd=d,stdout=log,stderr=subprocess.STDOUT)
@@ -35,3 +37,18 @@ def sweep(module, replay, dependencies):
                 survivors=[r for r in rows if r['result']=='SURVIVED'],exit=status)
     record.write_text(json.dumps(report,indent=2)+'\n')
     return report
+
+def audit(vectors):
+    from replay import tests
+    blocks=tests(vectors)
+    deps={'warnings':['types','cursor','text','fields','radix','lower']}
+    for name in blocks:
+        body=blocks[name]
+        if name=='testing':
+            body=(root/'sequence.lsrk').read_text()+body
+        report=sweep(root/(name+'.lsrk'),body,[work/(n+'.lsrk') for n in deps.get(name,[])])
+        print(name,report['refused'],report['survivors'],flush=True)
+        yield report
+
+if __name__=='__main__':
+    list(audit((root/'oracle/vectors.tsv').read_text()))

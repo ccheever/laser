@@ -10,16 +10,16 @@
         "cwd": "$WORK",
         "name": "native",
         "exit": 0,
-        "approved": 235,
-        "residual": 117
+        "approved": 254,
+        "residual": 119
       },
       {
         "command": "$LASER build driver.lsrk --release --lean --target=wasm32 -o driver.wasm",
         "cwd": "$WORK",
         "name": "wasm",
         "exit": 0,
-        "approved": 235,
-        "residual": 117
+        "approved": 254,
+        "residual": 119
       }
     ],
     "2": [
@@ -46,8 +46,8 @@
         "cwd": "$WORK",
         "name": "test",
         "exit": 0,
-        "passed": 13,
-        "vectors": 12,
+        "passed": 20,
+        "vectors": 16,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -59,15 +59,15 @@
         "cwd": "$WORK",
         "name": "build_tests",
         "exit": 0,
-        "approved": 257,
-        "residual": 120
+        "approved": 332,
+        "residual": 158
       },
       {
         "command": "node $DRIVER/oracle/wasm.js",
         "cwd": "$WORK",
         "name": "wasm_tests",
         "exit": 0,
-        "passed": 13
+        "passed": 20
       },
       {
         "command": "rustc @generated.args",
@@ -92,11 +92,11 @@
           "--seed",
           "1",
           "--run",
-          "if [ -n \"$DRIVER_ENV\" ]; then . \"$DRIVER_ENV\"; fi; cat warnings.lsrk tests > replay.lsrk && \"$LASER\" test replay.lsrk --json",
+          "if [ -n \"$DRIVER_ENV\" ]; then . \"$DRIVER_ENV\"; fi; cat warnings.lsrk tests > replay.lsrk && \"$LASER\" build replay.lsrk --release --lean --target=wasm32 -o tests.wasm && node wasm.js",
           "--out",
           "$WORK/warnings-mutations.tsv"
         ],
-        "sha256": "9395fb64b0cd5c302eabb1bbee4d5e6e6391e9f37d1945cf00af85fef5846107",
+        "sha256": "37c6f5d02d970a0774b81758b4e2c6e058e3661c1acdebf850c6d67fe7b55430",
         "seeded": 40,
         "refused": 35,
         "survivors": [
@@ -107,7 +107,7 @@
             "was": "<",
             "became": "<=",
             "result": "SURVIVED",
-            "seconds": "3",
+            "seconds": "0",
             "source": "if end<0: return false"
           },
           {
@@ -117,7 +117,7 @@
             "was": ">=",
             "became": ">",
             "result": "SURVIVED",
-            "seconds": "3",
+            "seconds": "0",
             "source": "if at>=0: n=as_u32(at)"
           },
           {
@@ -127,7 +127,7 @@
             "was": "false",
             "became": "true",
             "result": "SURVIVED",
-            "seconds": "2",
+            "seconds": "1",
             "source": "let end=base_padded(x: count, hex: false, upper: false, width: 0, at: pos[0], edit dst:)"
           },
           {
@@ -137,7 +137,7 @@
             "was": "end<0",
             "became": "false",
             "result": "SURVIVED",
-            "seconds": "4",
+            "seconds": "1",
             "source": "if end<0: return -1"
           },
           {
@@ -147,11 +147,51 @@
             "was": "<",
             "became": "<=",
             "result": "SURVIVED",
-            "seconds": "3",
+            "seconds": "1",
             "source": "if end<0: return -1"
           }
         ],
         "exit": 1
+      },
+      {
+        "name": "kmutate_sequence",
+        "command": [
+          "kmutate",
+          "sequence.lsrk",
+          "--root",
+          ".",
+          "--seed",
+          "1",
+          "--run",
+          "if [ -n \"$DRIVER_ENV\" ]; then . \"$DRIVER_ENV\"; fi; cat sequence.lsrk tests > replay.lsrk && \"$LASER\" build replay.lsrk --release --lean --target=wasm32 -o tests.wasm && node wasm.js",
+          "--out",
+          "$WORK/sequence-mutations.tsv"
+        ],
+        "sha256": "3f352b107e511802ab827266ce0f736e7a11816cfb92768973313d3b6e0d0864",
+        "seeded": 40,
+        "refused": 40,
+        "survivors": [],
+        "exit": 0
+      },
+      {
+        "name": "kmutate_testing",
+        "command": [
+          "kmutate",
+          "testing.lsrk",
+          "--root",
+          ".",
+          "--seed",
+          "1",
+          "--run",
+          "if [ -n \"$DRIVER_ENV\" ]; then . \"$DRIVER_ENV\"; fi; cat testing.lsrk tests > replay.lsrk && \"$LASER\" build replay.lsrk --release --lean --target=wasm32 -o tests.wasm && node wasm.js",
+          "--out",
+          "$WORK/testing-mutations.tsv"
+        ],
+        "sha256": "8525cf44ee32696d273ff6656582e14cff5a2c32cb5f5284d1a256d6902f196e",
+        "seeded": 40,
+        "refused": 40,
+        "survivors": [],
+        "exit": 0
       }
     ],
     "3": []

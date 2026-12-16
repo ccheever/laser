@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/cli/src/lib.rs,1466,src,partial,2,warnings.lsrk,Warning classification and web summary. Rust retains pipeline and remaining diagnostics.
 contract/cli/src/properties.rs,205,src,untouched,0,,driver
-contract/cli/src/testing.rs,74,src,untouched,0,,driver
+contract/cli/src/testing.rs,74,src,partial,2,sequence.lsrk testing.lsrk,Snapshot pass order and diagnostic selection. Rust retains provider objects and warning storage.
 contract/cli/tests/account_work.rs,26,test,untouched,0,,driver
 contract/cli/tests/compile_cost.rs,120,test,untouched,0,,driver
 contract/cli/tests/growth.rs,473,test,untouched,0,,driver

@@ -18,7 +18,18 @@ def stage():
     for name in ['bytes','error','warning_rank']:
         source += (lower/(name+'.lsrk')).read_text()+'\n'
     (work/'lower.lsrk').write_text(source)
-    (work/'driver.lsrk').write_text((root/'warnings.lsrk').read_text())
+    files = [(root/(n+'.lsrk')).read_text() for n in (root/'order').read_text().split()]
+    (work/'driver.lsrk').write_text(join(files))
+
+def join(files):
+    lines='\n'.join(files).splitlines()
+    modules={}
+    for line in lines:
+        if line.startswith('from '):
+            path,names=line.split(' import ')
+            modules.setdefault(path,{}).update(dict.fromkeys(names.split(', ')))
+    imports=[path+' import '+', '.join(names) for path,names in modules.items()]
+    return '\n'.join(imports+[l for l in lines if not l.startswith('from ')])+'\n'
 
 if __name__ == '__main__':
     stage()
