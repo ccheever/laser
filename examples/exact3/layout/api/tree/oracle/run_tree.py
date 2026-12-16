@@ -52,7 +52,7 @@ def production():
     paths=Path("SOURCES").read_text().split()
     if not os.environ.get("TREE_PORTABLE"):
         paths[paths.index("portable.lsrk")]="session.lsrk"
-        paths.extend(["provider.lsrk","journal.lsrk","pages.lsrk","calcs.lsrk","transactions.lsrk"])
+        paths.extend(["provider.lsrk","journal.lsrk","pages.lsrk","calcs.lsrk","transactions.lsrk","debug.lsrk"])
     return paths
 
 def siblings():
@@ -95,7 +95,7 @@ def sources():
     files.append(here/"vendor/base/002/text.lsrk")
     files.extend(api/"lengths"/n for n in (api/"lengths/SOURCES").read_text().split())
     if not os.environ.get("TREE_PORTABLE"):
-        for name in ["calc_values.lsrk","paged_text.lsrk","ancestors.lsrk","node_journal.lsrk",
+        for name in ["calc_values.lsrk","paged_text.lsrk","ancestors.lsrk","node_journal.lsrk","style_debug.lsrk",
                      "../graph/lifetime.lsrk","../txn/rollback.lsrk","../txn/owners/capture.lsrk"]:
             path=(api/"shared"/name).resolve()
             files.append(path)
@@ -219,6 +219,7 @@ def replay_source(src):
     if not os.environ.get("TREE_PORTABLE"):
         src+="\n"+Path("oracle/session.lsrk").read_text()
         src+="\n"+(api/"shared/ancestors_tests.lsrk").read_text()
+        src+="\n"+(api/"shared/style_debug_tests.lsrk").read_text()
     src+="\n"+(api/"leaf/table.lsrk").read_text()
     return src+"\n"+"\n".join(session_calls(Path(f"oracle/{p}.lsrk").read_text()) for p in ["lengths","trace","rollback","children","boundaries","regressions"])+"\n"+vectors()
 

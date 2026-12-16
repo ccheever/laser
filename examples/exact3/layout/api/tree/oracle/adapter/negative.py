@@ -45,6 +45,7 @@ def check_calls(src):
         "la_tree_calc_pop":"header[0]^=1",
         "la_tree_page_insert":"result[0]^=16",
         "la_tree_page_write":"dst[0]=65",
+        "la_tree_style_field":"if cursor[1]!=0 {dst[0]=88}",
         "la_tree_ancestor_page":"data[31]=0",
         "la_tree_node_push":"wire[10]^=8",
         "la_tree_node_push.ordinal":"meta[2]^=1",

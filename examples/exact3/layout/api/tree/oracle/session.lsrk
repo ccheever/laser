@@ -275,6 +275,7 @@ pub fn test_la_tree_node_journal() -> u32:
 		meta[0]=0
 		if not la_tree_prepare_fields(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), index: 0, generation: 0, data: data.as_slice(), text: b"x", version: 3, epoch: 5, style_epoch: 7): return 2
 		if not la_tree_node_push(m: m.as_slice(), edit h: h.as_mut_slice(), edit owner: owner.as_mut_slice(), ordinal: 4, index: 0xffffffff, generation: 0, depth: 3, edit wire: wire.as_mut_slice(), edit meta: meta.as_mut_slice()): return 3
+		if la_tree_node_push(m: m.as_slice(), edit h: h.as_mut_slice(), edit owner: owner.as_mut_slice(), ordinal: 4, index: 0xffffffff, generation: 0, depth: 3, edit wire: wire.as_mut_slice(), edit meta: meta.as_mut_slice()): return 11
 		if meta[10]!=1 or meta[6]!=0xffffffff or meta[4]!=as_u64(state)+1 or wire[2]!=0xffffffff: return 4
 		if la_tree_node_take(job: 16, transaction: 23, ordinal: 4, serial: owner[1], depth: 5, retire: false, edit wire: wire.as_mut_slice(), edit meta: meta.as_mut_slice()): return 5
 		if la_tree_node_take(job: 16, transaction: 23, ordinal: 5, serial: owner[1], depth: 3, retire: true, edit wire: wire.as_mut_slice(), edit meta: meta.as_mut_slice()): return 6
@@ -332,4 +333,40 @@ pub fn test_la_tree_removed_pages() -> u32:
 	if view[1]!=0x100000000 or view[2]!=3 or h[7]!=0 or child[2]!=0x100000000: return 6
 	if not la_tree_remove_finish(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit heap: heap.as_mut_slice(), identity: 97, restore: true): return 7
 	if m[2]!=0 or m[25]!=1 or m[24]!=0 or h[3]!=0: return 8
+	return 0
+
+pub fn test_la_tree_style_callback() -> u32:
+	facets fuel
+	var image: FixedArray[u64, 205]=fixed_new()
+	var dst: FixedArray[u8, 768]=fixed_new()
+	var cursor: FixedArray[u32, 2]=fixed_new()
+	var context: FixedArray[u64, 2]=fixed_new()
+	let _=la_tree_write_box_style(edit m: image.as_mut_slice(), at: 0, v: la_box_style_default())
+	if la_tree_style_field(tag: 14, edit cursor: cursor.as_mut_slice(), image: image.as_slice(), context: context.as_slice().take(0), edit dst: dst.as_mut_slice().take_mut(639)): return 1
+	for i in 0..<40:
+		if not la_tree_style_field(tag: 14, edit cursor: cursor.as_mut_slice(), image: image.as_slice(), context: context.as_slice().take(0), edit dst: dst.as_mut_slice()): return 2
+		if i>=34 and i<=36:
+			if cursor[0]!=i or cursor[1]!=0: return 3
+			context[0]=91
+			context[1]=93
+			if not la_tree_style_field(tag: 14, edit cursor: cursor.as_mut_slice(), image: image.as_slice(), context: context.as_slice(), edit dst: dst.as_mut_slice()): return 4
+		if cursor[0]!=i+1 or cursor[1]==0: return 5
+		let bytes=dst.as_slice().take(cursor[1])
+		if i==1 and not la_debug_check(actual: bytes, expected: b", writing: Writing { mode: HorizontalTb, direction: Ltr }"): return 6
+		if i==6 and not la_debug_check(actual: bytes, expected: b", size: [Auto, Auto]"): return 7
+		if i==10 and not la_debug_check(actual: bytes, expected: b", trimmed_margins: [false, false, false, false]"): return 8
+		if i==34 and not la_debug_check(actual: bytes, expected: b", grid: []"): return 9
+	var words: FixedArray[u64, 20]=fixed_new()
+	words[0]=1
+	words[1]=0x80000000
+	words[5]=2
+	words[6]=0x40000000
+	words[10]=4
+	words[11]=99
+	words[15]=5
+	words[16]=3
+	let n=la_tree_debug_lengths(words: words.as_slice(), edit dst: dst.as_mut_slice())
+	if not la_debug_check(actual: dst.as_slice().take(n), expected: b"[Px(-0.0), Percent(2.0), Calc(CalcId(99)), Keyword(Stretch)]"): return 10
+	words[1]=0x3f000000
+	if la_tree_debug_lengths(words: words.as_slice(), edit dst: dst.as_mut_slice())!=0: return 11
 	return 0

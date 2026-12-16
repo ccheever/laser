@@ -158,10 +158,14 @@ all records the outer transaction must lend a shared journal arena
 and its current count. Rust currently pops that stack. Commit drains
 the provider separately after dropping the field records.
 
-State writing now needs full typed BoxStyle and TextStyle debug fields,
-including optional nested grid, column, calc, flex and typography values
-with Rust-compatible floating point output. The other nested fields have
-K formatters. See la_tree_state_nested and la_tree_state_string.
+For actions 14 and 15 the linked job now calls shared/style_debug.lsrk
+for every field. The remaining callback cases need K Debug for grid,
+grid_container, grid_item, non-intrinsic leaf sizing, flex outset,
+columns, aspect ratio, shared text properties, vertical lengths,
+authored percentages and arbitrary f32 values. Supply a context with
+the actual nested spans and Rust-compatible shortest float formatting.
+The group adds writing, layout sides, overflow, margins, dependency
+counts and length arrays with whole floats, calc IDs and keywords.
 
 ### Published field and removal saves
 
