@@ -44,6 +44,7 @@ cat "$S"/v[012].log
 bash oracle/adapter/run.sh
 # Compare the unchanged mutation harness with the same committed corpus.
 TRIAL_DIR="$S/control" bash oracle/mutation.sh >"$S/control.log"
+python3 oracle/typed.py | tee "$S/typed.log"
 "$LASER" test repro/closed.lsrk --json > "$S/closed.log"
 python3 oracle/identity.py > "$S/end.json"
 cmp "$S/start.json" "$S/end.json"

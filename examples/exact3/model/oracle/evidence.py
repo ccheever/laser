@@ -23,6 +23,8 @@ def arm(file,path=None):
     expected=Path(path) if path else s/Path(file).with_suffix('.lsrk')
     assert Path(entry['path']).resolve()==expected.resolve() and entry['status']=='complete'
     assert len(entry['tests'])==r['passed']>0 and all(t['status']=='passed' for t in entry['tests'])
+    declared=re.findall(r'^(?:pub )?fn (test_\w+)\(',expected.read_text(),re.M)
+    assert sorted(t['name'] for t in entry['tests'])==sorted(declared)
     return r['passed']
 verified=json.loads(log('verify.json'))
 assert verified['ok'] and verified['certify_ok'] and verified['verification_mode']=='lean4'
@@ -57,7 +59,9 @@ assert f'wasm matched {wasm} vectors' in log('control.log')
 protocol=log('reference-protocol.log').splitlines()
 assert protocol and protocol==log('integrated-protocol.log').splitlines()
 skipped=re.findall(r'^refused skip (\S+)$',log('skip.log'),re.M)
-assert skipped and len(skipped)==len(set(skipped))
+assert len(skipped)==len(set(skipped))==36
+typed=log('typed.log').count('refused ')
+assert typed==4
 generated={}
 for line in log('generated.log').splitlines():
     label,mode,ok,bad,_,seed=line.split()
@@ -81,14 +85,14 @@ result={
   '1':{'commands':['python3 oracle/identity.py','bash oracle/join.sh','laser verify model.lsrk --lean --target=native64 --json',
                    'bash oracle/native.sh vectors codec loans search cap protocol','laser build model.lsrk --release --lean --target=wasm32 -o model.wasm'],
        'lean_approved':approved,'lean_residual':total-approved,'verified':verified['lean_certify_ok'],'verified_fns':verified['verified_fns'],'total_fns':verified['total_fns'],'targets':['native64','wasm32']},
-  '2':{'commands':['bash oracle/reference.sh','python3 oracle/harvest.py','bash oracle/json.sh','bash oracle/generated.sh','bash oracle/mutation.sh','laser test repro/closed.lsrk --json','bash oracle/slice.sh','bash oracle/echo.sh','vectors','codec','loans',
+  '2':{'commands':['bash oracle/reference.sh','python3 oracle/harvest.py','bash oracle/json.sh','bash oracle/generated.sh','TRIAL_DIR=$S/control bash oracle/mutation.sh','python3 oracle/typed.py','laser test repro/closed.lsrk --json','bash oracle/slice.sh','bash oracle/echo.sh','vectors','codec','loans',
                    'python3 oracle/cases.py turns json codec','node oracle/wasm.js','laser test loans.lsrk --json',
                    'laser test v{0,1,2}.lsrk --json (separately)','search','python3 oracle/mutate.py','bash oracle/adapter/run.sh'],
        'reference_tests':tests('tests.log'),'prefixes':int(first(r'harvested (\d+)','harvest.log')),
        'three_arm_vectors':counts,'three_arm_groups':groups,'echo_app_vectors':echo,'three_arm_total':echo+sum(groups)+arm('loantest.log',s/'loans.lsrk')+arm('slice.log',s/'verdict.lsrk')+arm('closed.log','repro/closed.lsrk'),
        'wasm_vectors':wasm+echo,'incremental_sessions':sessions,'incremental_steps':steps,'native_codec_cases':int(first(r'matched (\d+)','codec.log')),
        'generated_inputs':generated,'native_verdicts':int(first(r'matched all (\d+)','slice.log')),'loan_checks':log('loans.log').strip(),
-       'explorer':log('search.log').splitlines()[-1],'refused_mutations':{'wasm':seeds,'verdict':1,'explorer':mutants}},
+       'explorer':log('search.log').splitlines()[-1],'refused_mutations':{'wasm':seeds,'typed_wasm':typed,'verdict':1,'explorer':mutants}},
   '3':{'commands':['cap','protocol','diff -u reference-protocol.log integrated-protocol.log','python3 oracle/adapter/skip.py','bash oracle/adapter/run.sh','diff -u reference-cap.log integrated-cap.log',
           'cargo test --release --offline --locked -p exact-model -- --test-threads=1 --nocapture',
           'cargo test --release --offline --locked -p exact-explore'],
