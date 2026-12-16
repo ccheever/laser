@@ -20,7 +20,7 @@ def sample(n,order,arm):
 report=dict(compiler_pin=env['K_PIN'],rust_pin=env['EXACT3_PIN'],host=platform.platform(),
             rustc=subprocess.check_output(['rustc','--version'],text=True).strip(),
             columns=['rust_ns','k_ns','rust_repeat_ns','rust_rss_bytes','k_rss_bytes','rust_repeat_rss_bytes'])
-for n in (128,1024,4096):
+for n in (128,1024,4096,16384,65536):
     for order in ('sorted','reverse'):
         samples=[]
         for i in range(11):

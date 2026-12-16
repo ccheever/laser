@@ -71,6 +71,9 @@ function policies() {
     check('collect',[body,Buffer.from('cold'),file('/','a'),file('a','ok'),1,1,0,Uint32Array.of(0)],
         Buffer.concat([file('a','ok'),file('routes.json','{"/":"a"}'),key]))
     check('collect',[empty,empty,empty,body,0,0,1,Uint32Array.of(0)],body)
+    const controls=String.fromCharCode(...Array.from({length:32},(_,i)=>i))
+    check('collect',[empty,empty,file(controls,controls),empty,0,1,0,Uint32Array.of(0)],
+        file('routes.json',JSON.stringify({[controls]:controls})))
     check('seal',[file('a','x'),key,empty,empty,0,Uint32Array.of(0)],file('a','x</body></html>'))
     check('seal',[body,key,empty,Buffer.from('root'),1,Uint32Array.of(0)],body)
     check('missing',[old,Buffer.from('en'),0,0],old)

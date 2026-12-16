@@ -180,7 +180,7 @@ def main():
         ('entry','job.wasm=0','job.wasm=1'),
         ('diagnostics','b"; "','b", "'),
         ('preparation','if launch: flags=flags|256','if launch: flags=flags|512'),
-        ('files','if has_table:', 'if not has_table:'),
+        ('files','replace: has_table', 'replace: not has_table'),
         ('sheet','covered and split.len==0','covered or split.len==0'),
         ('refusal','if order!=0: return order<0','if order!=0: return order>0'),
         ('effects','reply.count>=1000000000','reply.count>1000000000'),

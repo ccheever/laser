@@ -1,30 +1,116 @@
-from "file_map.lsrk" import WebFile, web_files_count, web_files_find, web_files_insert, web_files_load, web_files_none, web_files_splice, web_files_store, web_files_stored_len
+from "file_map.lsrk" import WebFile, web_files_count, web_files_insert, web_files_none, web_files_store, web_files_stored_len
 from "route_window.lsrk" import web_tab_emit
 from "document.lsrk" import web_open_document
-from "text.lsrk" import base_validate
+from "text.lsrk" import base_compare, base_validate
 from "json.lsrk" import base_quote
 
-// The file map owns opaque bodies. Only paths have String semantics.
-// A negative result discards all arenas and the entire output loan.
-fn web_publication_paths(index: Arena[WebFile], data: Slice[u8]) -> bool:
-	for i in 0..<web_files_count(index:):
-		let f=index[i]
-		if base_validate(data.tail(f.path).take(f.path_len))!=as_u64(f.path_len): return false
+// WebFile spans borrow the input loan until the last output byte is written.
+// Move only descriptors. Keep left before right on ties, then keep the last
+// entry in each run (BTreeMap::extend).
+fn web_publication_cmp(data: Slice[u8], rows: Arena[WebFile], a, b: u32) -> i32:
+	let l=rows[a]
+	let r=rows[b]
+	return base_compare(a: data.tail(l.path).take(l.path_len), b: data.tail(r.path).take(r.path_len))
+
+fn web_publication_sort(data: Slice[u8], edit rows: Arena[WebFile]) -> bool:
+	var ordered=true
+	for i in 1..<rows.len:
+		if web_publication_cmp(data:, rows:, a: i-1, b: i)>=0: ordered=false
+	if ordered: return true
+	var tmp: Arena[WebFile]=arena_new(0)
+	for i in 0..<rows.len:
+		if not tmp.push(rows[i]): return false
+	var width: u32=1
+	while width<rows.len:
+		var start: u32=0
+		while start<rows.len:
+			var mid=rows.len
+			if width<rows.len-start: mid=start+width
+			var end=rows.len
+			if width<rows.len-mid: end=mid+width
+			var l=start
+			var r=mid
+			for i in start..<end:
+				if r==end or (l<mid and web_publication_cmp(data:, rows:, a: l, b: r)<=0):
+					tmp[i]=rows[l]
+					l+=1
+				else:
+					tmp[i]=rows[r]
+					r+=1
+			start=end
+		for i in 0..<rows.len: rows[i]=tmp[i]
+		width+=width
+	var used: u32=0
+	for i in 0..<rows.len:
+		if i+1==rows.len or web_publication_cmp(data:, rows:, a: i, b: i+1)!=0:
+			rows[used]=rows[i]
+			used+=1
+	while rows.len>used:
+		if not rows.pop(): return false
 	return true
 
-fn web_publication_store(index: Arena[WebFile], bytes: Arena[u8], edit dst: Slice[u8]) -> i64:
-	if web_files_stored_len(index:)>as_u64(dst.len): return -1
-	return web_files_store(index:, bytes:, edit dst:)
+fn web_publication_word(data: Slice[u8], at: u32) -> u32:
+	return as_u32(data[at])|(as_u32(data[at+1])<<8)|(as_u32(data[at+2])<<16)|(as_u32(data[at+3])<<24)
 
-// Return the file map followed by a set of names encoded as empty files.
-fn web_publication_maps(index: Arena[WebFile], bytes: Arena[u8], names: Arena[WebFile], keys: Arena[u8], edit cut: Slice[u32], edit dst: Slice[u8]) -> i64:
-	if cut.len!=1: return -3
-	let n=web_publication_store(index:, bytes:, edit dst:)
-	if n<0: return n
-	let m=web_publication_store(index: names, bytes: keys, edit dst: dst.tail_mut(as_u32(n)))
-	if m<0: return m
-	cut[0]=as_u32(n)
-	return n+m
+fn web_publication_file_index(data: Slice[u8], edit rows: Arena[WebFile]) -> i64:
+	var at: u32=0
+	while at<data.len:
+		if data.len-at<8: return -3
+		let n=web_publication_word(data:, at:)
+		if n>data.len-at-8: return -3
+		let path=at+4
+		let m=web_publication_word(data:, at: path+n)
+		let body=path+n+4
+		if m>data.len-body: return -3
+		if not rows.push(WebFile(path:, path_len: n, body:, body_len: m)): return -4
+		at=body+m
+	if not web_publication_sort(data:, edit rows:): return -4
+	for i in 0..<rows.len:
+		let f=rows[i]
+		if base_validate(data.tail(f.path).take(f.path_len))!=as_u64(f.path_len): return -2
+	return 0
+
+fn web_publication_set(edit dst: Slice[u8], at, v: u32) -> unit:
+	dst[at]=as_u8(v&255)
+	dst[at+1]=as_u8((v>>8)&255)
+	dst[at+2]=as_u8((v>>16)&255)
+	dst[at+3]=as_u8(v>>24)
+	return
+
+fn web_publication_frame(path, body: Slice[u8], edit pos: u32, edit dst: Slice[u8]) -> bool:
+	if dst.len-pos<8: return false
+	web_publication_set(edit dst:, at: pos, v: path.len)
+	pos+=4
+	if not web_publication_put(edit dst:, edit pos:, text: path): return false
+	if dst.len-pos<4: return false
+	web_publication_set(edit dst:, at: pos, v: body.len)
+	pos+=4
+	return web_publication_put(edit dst:, edit pos:, text: body)
+
+// Advance one sorted input as far as the next key of the other input.
+fn web_publication_files_before(data, path: Slice[u8], rows: Arena[WebFile], edit cursor: u32, edit pos: u32, edit dst: Slice[u8]) -> i64:
+	while cursor<rows.len:
+		let f=rows[cursor]
+		let key=data.tail(f.path).take(f.path_len)
+		let order=base_compare(a: key, b: path)
+		if order>0: return 0
+		cursor+=1
+		if order==0: return 1
+		if not web_publication_frame(path: key, body: data.tail(f.body).take(f.body_len), edit pos:, edit dst:): return -1
+	return 0
+
+fn web_publication_tail(data: Slice[u8], rows: Arena[WebFile], cursor: u32, edit pos: u32, edit dst: Slice[u8]) -> i64:
+	for i in cursor..<rows.len:
+		let f=rows[i]
+		if not web_publication_frame(path: data.tail(f.path).take(f.path_len), body: data.tail(f.body).take(f.body_len), edit pos:, edit dst:): return -1
+	return as_i64(pos)
+
+fn web_publication_extra(data: Slice[u8], rows: Arena[WebFile], path, body: Slice[u8], edit dst: Slice[u8]) -> i64:
+	var pos: u32=0
+	var cursor: u32=0
+	if web_publication_files_before(data:, path:, rows:, edit cursor:, edit pos:, edit dst:)<0: return -1
+	if not web_publication_frame(path:, body:, edit pos:, edit dst:): return -1
+	return web_publication_tail(data:, rows:, cursor:, edit pos:, edit dst:)
 
 fn web_publication_quoted(s: Slice[u8], edit pos: u32, edit dst: Slice[u8]) -> i64:
 	let n=base_quote(s:, edit dst: dst.tail_mut(pos))
@@ -54,98 +140,128 @@ fn web_publication_room(maximum: u64, capacity: u32) -> u32:
 	if maximum>as_u64(capacity): return capacity
 	return as_u32(maximum)
 
-// Replay the source order. Assets precede routes.json, a snapshot
-// overrides a cold table and emitted pages override either of them.
+// Merge assets with the table and then the pages. A page called
+// routes.json wins even if the snapshot replaced a cold table.
+fn web_publication_merge(assets, table, pages: Slice[u8], replace, embedded: bool, edit cut: Slice[u32], edit dst: Slice[u8]) -> i64:
+	if cut.len!=1: return -3
+	var index: Arena[WebFile]=arena_new(0)
+	let a=web_publication_file_index(data: assets, edit rows: index)
+	if a<0: return a
+	var emitted: Arena[WebFile]=arena_new(0)
+	let p=web_publication_file_index(data: pages, edit rows: emitted)
+	if p<0: return p
+	var pos: u32=0
+	var cursor: u32=0
+	var pending=replace
+	for i in 0..<emitted.len:
+		let f=emitted[i]
+		let path=pages.tail(f.path).take(f.path_len)
+		if pending:
+			let order=base_compare(a: b"routes.json", b: path)
+			if order<0:
+				if web_publication_files_before(data: assets, path: b"routes.json", rows: index, edit cursor:, edit pos:, edit dst:)<0: return -1
+				if not web_publication_frame(path: b"routes.json", body: table, edit pos:, edit dst:): return -1
+			if order<=0: pending=false
+		if web_publication_files_before(data: assets, path:, rows: index, edit cursor:, edit pos:, edit dst:)<0: return -1
+		if not web_publication_frame(path:, body: pages.tail(f.body).take(f.body_len), edit pos:, edit dst:): return -1
+	if pending:
+		if web_publication_files_before(data: assets, path: b"routes.json", rows: index, edit cursor:, edit pos:, edit dst:)<0: return -1
+		if not web_publication_frame(path: b"routes.json", body: table, edit pos:, edit dst:): return -1
+	if web_publication_tail(data: assets, rows: index, cursor:, edit pos:, edit dst:)<0: return -1
+	let split=pos
+	if not embedded:
+		for i in 0..<emitted.len:
+			let f=emitted[i]
+			if not web_publication_frame(path: pages.tail(f.path).take(f.path_len), body: b"", edit pos:, edit dst:): return -1
+	cut[0]=split
+	return as_i64(pos)
+
 @export_abi
 pub fn web_publication_collect(assets, table, routes, pages: Slice[u8], has_table, snapshot, embedded: bool, edit cut: Slice[u32], edit dst: Slice[u8]) -> i64:
 	facets fuel
-	var index: Arena[WebFile]=arena_new(0)
-	var bytes: Arena[u8]=arena_new(0)
-	if not web_files_load(edit index:, edit bytes:, flat: assets): return -3
-	if has_table:
-		if web_files_insert(edit index:, edit bytes:, path: b"routes.json", content: table)==web_files_none(): return -4
 	if snapshot:
 		var rows: Arena[WebFile]=arena_new(0)
-		var data: Arena[u8]=arena_new(0)
-		if not web_files_load(edit index: rows, edit bytes: data, flat: routes): return -3
+		let result=web_publication_file_index(data: routes, edit rows:)
+		if result<0: return result
 		var json: Arena[u8]=arena_new(0)
 		if not json.fill(web_publication_room(maximum: as_u64(routes.len)*6+2, capacity: dst.len),0): return -4
 		var pos: u32=0
-		let n=web_publication_object(rows:, data: data.as_slice(), quoted: true, edit pos:, edit dst: json.as_mut_slice())
+		let n=web_publication_object(rows:, data: routes, quoted: true, edit pos:, edit dst: json.as_mut_slice())
 		if n<0: return n
-		if web_files_insert(edit index:, edit bytes:, path: b"routes.json", content: json.as_slice().take(pos))==web_files_none(): return -4
-	var emitted: Arena[WebFile]=arena_new(0)
-	var source: Arena[u8]=arena_new(0)
-	if not web_files_load(edit index: emitted, edit bytes: source, flat: pages): return -3
-	var names: Arena[WebFile]=arena_new(0)
-	var keys: Arena[u8]=arena_new(0)
-	let view=source.as_slice()
-	for i in 0..<web_files_count(index: emitted):
-		let f=emitted[i]
-		let path=view.tail(f.path).take(f.path_len)
-		if web_files_insert(edit index:, edit bytes:, path:, content: view.tail(f.body).take(f.body_len))==web_files_none(): return -4
-		if not embedded and web_files_insert(edit index: names, edit bytes: keys, path:, content: b"")==web_files_none(): return -4
-	if not web_publication_paths(index:, data: bytes.as_slice()): return -2
-	return web_publication_maps(index:, bytes:, names:, keys:, edit cut:, edit dst:)
+		return web_publication_merge(assets:, table: json.as_slice().take(pos), pages:, replace: true, embedded:, edit cut:, edit dst:)
+	return web_publication_merge(assets:, table:, pages:, replace: has_table, embedded:, edit cut:, edit dst:)
 
-fn web_publication_tab(root: Slice[u8], fragment: bool, authored, capacity, r: u32, edit index: Arena[WebFile], edit bytes: Arena[u8]) -> i64:
-	var mode: FixedArray[u32,2]=fixed_new()
-	mode[0]=authored
-	if fragment: mode[1]=1
-	var script: Arena[u8]=arena_new(0)
-	if not script.fill(web_publication_room(maximum: as_u64(root.len)*6+4096, capacity:),0): return -4
-	let n=web_tab_emit(m: mode.as_slice(), data: root, edit dst: script.as_mut_slice())
-	if n<0: return n
-	let end=index[r].body_len
-	if not web_files_splice(edit index:, edit bytes:, r:, at: end, remove: 0, insert: script.as_slice().take(as_u32(n))): return -4
-	return 0
+fn web_publication_find(rows: Arena[WebFile], data, path: Slice[u8]) -> u32:
+	var lo: u32=0
+	var hi=rows.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let f=rows[mid]
+		let order=base_compare(a: data.tail(f.path).take(f.path_len), b: path)
+		if order==0: return mid
+		if order<0: lo=mid+1
+		else: hi=mid
+	return web_files_none()
 
-// Only documents still present after splitting receive a keyboard script.
-// The second returned set feeds native_route::settle_reasons.
+// Emit directly into the final loan. Neither appending the keyboard script
+// nor closing the document copies the body a second time.
 @export_abi
 pub fn web_publication_seal(flat, documents, tabs, root: Slice[u8], fragment: bool, edit cut: Slice[u32], edit dst: Slice[u8]) -> i64:
 	facets fuel
+	if cut.len!=1: return -3
 	var index: Arena[WebFile]=arena_new(0)
-	var bytes: Arena[u8]=arena_new(0)
 	var docs: Arena[WebFile]=arena_new(0)
-	var paths: Arena[u8]=arena_new(0)
 	var handlers: Arena[WebFile]=arena_new(0)
-	var kinds: Arena[u8]=arena_new(0)
-	if not web_files_load(edit index:, edit bytes:, flat:): return -3
-	if not web_files_load(edit index: docs, edit bytes: paths, flat: documents): return -3
-	if not web_files_load(edit index: handlers, edit bytes: kinds, flat: tabs): return -3
-	if not web_publication_paths(index: handlers, data: kinds.as_slice()): return -2
-	for i in 0..<web_files_count(index: handlers):
+	let a=web_publication_file_index(data: flat, edit rows: index)
+	if a<0: return a
+	let b=web_publication_file_index(data: documents, edit rows: docs)
+	if b<0: return b
+	let c=web_publication_file_index(data: tabs, edit rows: handlers)
+	if c<0: return c
+	for i in 0..<handlers.len:
 		let h=handlers[i]
-		if h.body_len!=1 or kinds[h.body]>1: return -3
+		if h.body_len!=1 or tabs[h.body]>1: return -3
 	var names: Arena[WebFile]=arena_new(0)
 	var keys: Arena[u8]=arena_new(0)
-	let view=paths.as_slice()
-	for i in 0..<web_files_count(index: docs):
+	var mode: FixedArray[u32,2]=fixed_new()
+	if fragment: mode[1]=1
+	var pos: u32=0
+	var cursor: u32=0
+	for i in 0..<docs.len:
 		let d=docs[i]
 		if d.body_len!=0: return -3
-		let path=view.tail(d.path).take(d.path_len)
-		let r=web_files_find(index:, bytes:, path:)
-		if r==web_files_none(): return -5
-		let h=web_files_find(index: handlers, bytes: kinds, path:)
+		let path=documents.tail(d.path).take(d.path_len)
+		let found=web_publication_files_before(data: flat, path:, rows: index, edit cursor:, edit pos:, edit dst:)
+		if found<0: return found
+		if found==0: return -5
+		let f=index[cursor-1]
+		if not web_publication_frame(path:, body: flat.tail(f.body).take(f.body_len), edit pos:, edit dst:): return -1
+		let start=pos-f.body_len
+		let h=web_publication_find(rows: handlers, data: tabs, path:)
 		if h!=web_files_none():
-			let result=web_publication_tab(root:, fragment:, authored: as_u32(kinds[handlers[h].body]), capacity: dst.len, r:, edit index:, edit bytes:)
-			if result<0: return result
+			mode[0]=as_u32(tabs[handlers[h].body])
+			let n=web_tab_emit(m: mode.as_slice(), data: root, edit dst: dst.tail_mut(pos))
+			if n<0: return n
+			pos+=as_u32(n)
+			// Documents already ascend strictly, so this can only append.
 			if web_files_insert(edit index: names, edit bytes: keys, path:, content: b"")==web_files_none(): return -4
-		if not fragment:
-			let end=index[r].body_len
-			if not web_files_splice(edit index:, edit bytes:, r:, at: end, remove: 0, insert: b"</body></html>"): return -4
-	if not web_publication_paths(index:, data: bytes.as_slice()): return -2
-	return web_publication_maps(index:, bytes:, names:, keys:, edit cut:, edit dst:)
+		if not fragment and not web_publication_put(edit dst:, edit pos:, text: b"</body></html>"): return -1
+		web_publication_set(edit dst:, at: start-4, v: pos-start)
+	if web_publication_tail(data: flat, rows: index, cursor:, edit pos:, edit dst:)<0: return -1
+	if web_files_stored_len(index: names)>as_u64(dst.len-pos): return -1
+	let m=web_files_store(index: names, bytes: keys, edit dst: dst.tail_mut(pos))
+	if m<0: return m
+	cut[0]=pos
+	return as_i64(pos)+m
 
 // Match entry(...).or_insert_with: preserve even an empty existing body.
 @export_abi
 pub fn web_publication_missing(flat, lang: Slice[u8], edit_only, embedded: bool, edit dst: Slice[u8]) -> i64:
 	facets fuel
 	var index: Arena[WebFile]=arena_new(0)
-	var bytes: Arena[u8]=arena_new(0)
-	if not web_files_load(edit index:, edit bytes:, flat:): return -3
-	if not edit_only and not embedded and web_files_find(index:, bytes:, path: b"404.html")==web_files_none():
+	let result=web_publication_file_index(data: flat, edit rows: index)
+	if result<0: return result
+	if not edit_only and not embedded and web_publication_find(rows: index, data: flat, path: b"404.html")==web_files_none():
 		var fields: Arena[u8]=arena_new(0)
 		if not web_publication_push(edit buf: fields, text: b"Not found"): return -4
 		var offsets: FixedArray[u32,13]=fixed_new()
@@ -162,9 +278,9 @@ pub fn web_publication_missing(flat, lang: Slice[u8], edit_only, embedded: bool,
 		if n<0: return n
 		var pos=as_u32(n)
 		if not web_publication_put(edit dst: html.as_mut_slice(), edit pos:, text: b"</body></html>"): return -1
-		if web_files_insert(edit index:, edit bytes:, path: b"404.html", content: html.as_slice().take(pos))==web_files_none(): return -4
-	if not web_publication_paths(index:, data: bytes.as_slice()): return -2
-	return web_publication_store(index:, bytes:, edit dst:)
+		return web_publication_extra(data: flat, rows: index, path: b"404.html", body: html.as_slice().take(pos), edit dst:)
+	var cursor: u32=0
+	return web_publication_tail(data: flat, rows: index, cursor: 0, edit pos: cursor, edit dst:)
 
 fn web_publication_location(file: Slice[u8], row: Slice[u64], edit dst: Slice[u8]) -> i64:
 	var pos: u32=0
@@ -191,7 +307,11 @@ fn web_publication_element(fields: Slice[u8], row: Slice[u64], at, a, b, c, capa
 	if not value.fill(web_publication_room(maximum: as_u64(c-b)*6+144, capacity:),0): return -4
 	let n=web_publication_location(file: fields.tail(b).take(c-b), row:, edit dst: value.as_mut_slice())
 	if n<0: return n
-	if web_files_insert(edit index: elements, edit bytes: data, path: key.as_slice(), content: value.as_slice().take(as_u32(n)))==web_files_none(): return -4
+	let path=data.len
+	if not web_publication_push(edit buf: data, text: key.as_slice()): return -4
+	let body=data.len
+	if not web_publication_push(edit buf: data, text: value.as_slice().take(as_u32(n))): return -4
+	if not elements.push(WebFile(path:, path_len: key.len, body:, body_len: as_u32(n))): return -4
 	return 0
 
 // Element rows carry the exclusive byte ends of url, path, file, then
@@ -211,6 +331,7 @@ fn web_publication_locations(hash, fields: Slice[u8], ranges: Slice[u64], edit d
 		if result<0: return result
 		at=c
 	if at!=fields.len: return -3
+	if not web_publication_sort(data: data.as_slice(), edit rows: elements): return -4
 	var pos: u32=0
 	if not web_publication_put(edit dst:, edit pos:, text: b"{\"version\":1,\"inputs_sha256\":"): return -1
 	let h=web_publication_quoted(s: hash, edit pos:, edit dst:)
@@ -225,14 +346,14 @@ fn web_publication_locations(hash, fields: Slice[u8], ranges: Slice[u64], edit d
 pub fn web_publication_provenance(flat, hash, fields: Slice[u8], ranges: Slice[u64], development, edit_only: bool, edit dst: Slice[u8]) -> i64:
 	facets fuel
 	var index: Arena[WebFile]=arena_new(0)
-	var bytes: Arena[u8]=arena_new(0)
-	if not web_files_load(edit index:, edit bytes:, flat:): return -3
+	let result=web_publication_file_index(data: flat, edit rows: index)
+	if result<0: return result
 	if development and not edit_only:
 		var json: Arena[u8]=arena_new(0)
 		let cap=(as_u64(hash.len)+as_u64(fields.len))*6+as_u64(ranges.len)*24+64
 		if not json.fill(web_publication_room(maximum: cap, capacity: dst.len),0): return -4
 		let n=web_publication_locations(hash:, fields:, ranges:, edit dst: json.as_mut_slice())
 		if n<0: return n
-		if web_files_insert(edit index:, edit bytes:, path: b"provenance.json", content: json.as_slice().take(as_u32(n)))==web_files_none(): return -4
-	if not web_publication_paths(index:, data: bytes.as_slice()): return -2
-	return web_publication_store(index:, bytes:, edit dst:)
+		return web_publication_extra(data: flat, rows: index, path: b"provenance.json", body: json.as_slice().take(as_u32(n)), edit dst:)
+	var cursor: u32=0
+	return web_publication_tail(data: flat, rows: index, cursor: 0, edit pos: cursor, edit dst:)
