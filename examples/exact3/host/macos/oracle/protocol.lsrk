@@ -908,3 +908,19 @@ pub fn test_mac_prebuilt_prepare() -> bool:
 	if mac_pack_build(previous:1,store:false,ok:false)!=8: return false
 	if mac_pack_build(previous:2,store:false,ok:true)!=0: return false
 	return mac_pack_build(previous:7,store:true,ok:true)==0
+
+pub fn test_mac_workspace_ordered_validation() -> bool:
+	facets fuel
+	let names=b"\x01\x00\x00\x00a\x01\x00\x00\x00b"
+	let reversed=b"\x01\x00\x00\x00b\x01\x00\x00\x00a"
+	let dup=b"\x01\x00\x00\x00b\x01\x00\x00\x00b"
+	var slots: FixedArray[u32,2]=fixed_new()
+	var offsets: FixedArray[u32,3]=fixed_new()
+	offsets[1]=5
+	offsets[2]=5
+	if mac_workspace_plan(names:,nodes:reversed,kinds:b"\x02\x01",types:b"range",offsets:offsets.as_slice(),panes:1,dividers:1,edit matches:slots.as_mut_slice())!=0: return false
+	if mac_workspace_plan(names:,nodes:reversed,kinds:b"\x02\x01",types:b"other",offsets:offsets.as_slice(),panes:1,dividers:1,edit matches:slots.as_mut_slice())!=0x200000002: return false
+	if mac_workspace_plan(names:,nodes:reversed,kinds:b"\x02\x03",types:b"other",offsets:offsets.as_slice(),panes:1,dividers:1,edit matches:slots.as_mut_slice())!=0x100000001: return false
+	if mac_workspace_plan(names:,nodes:dup,kinds:b"\x02\x03",types:b"other",offsets:offsets.as_slice(),panes:1,dividers:1,edit matches:slots.as_mut_slice())!=0x500000002: return false
+	if mac_workspace_plan(names:,nodes:b"",kinds:b"\x02\x03",types:b"other",offsets:offsets.as_slice(),panes:1,dividers:1,edit matches:slots.as_mut_slice())!=0x600000001: return false
+	return mac_workspace_plan(names:,nodes:reversed,kinds:b"\x02\x01",types:b"",offsets:offsets.as_slice(),panes:1,dividers:1,edit matches:slots.as_mut_slice())==0xffffffffffffffff

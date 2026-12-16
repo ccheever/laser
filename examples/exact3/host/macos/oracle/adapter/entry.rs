@@ -22,7 +22,7 @@ pub(crate) fn render(f: impl Fn(&mut [u8]) -> Result<u64, k::LaserError>) -> Str
     String::from_utf8(data).unwrap()
 }
 
-fn pack(names: &[String]) -> Vec<u8> {
+pub(crate) fn pack(names: &[String]) -> Vec<u8> {
     let mut data = Vec::new();
     for name in names {
         data.extend(u32::try_from(name.len()).unwrap().to_le_bytes());
@@ -243,15 +243,6 @@ pub(crate) fn presentation(refresh:usize,press:usize,animations:usize)->Vec<u8>{
     entries
 }
 
-pub(crate) fn workspace_nodes(ids:&[&String],nodes:&[&str])->Result<Vec<u32>,usize>{
-    let names=pack(&ids.iter().map(|s|s.to_string()).collect::<Vec<_>>());
-    let nodes=pack(&nodes.iter().map(|s|s.to_string()).collect::<Vec<_>>());
-    let mut result=vec![0;ids.len()];
-    let code=k::mac_workspace_nodes(&names,&nodes,&mut result).unwrap();
-    assert_ne!(code,u32::MAX);
-    note("mac_workspace_nodes");
-    if code==0 {Ok(result)}else{Err((code-1) as usize)}
-}
 include!("order.rs");
 include!("queries.rs");
 include!("recipe.rs");

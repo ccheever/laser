@@ -44,7 +44,6 @@ mac_work
 mac_worker
 mac_workspace
 mac_workspace_json
-mac_workspace_kind
-mac_workspace_nodes
+mac_workspace_plan
 mac_workspace_prop
 mac_workspace_slots

@@ -125,18 +125,6 @@ fn checked(cmd:&mut Command,op:&str)->Result<Output,String>{
     };
 ''')
     p=src/'workspace.rs'
-    text=p.read_text().replace('for id in workspace.identifiers() {','for (index,id) in workspace.identifiers().enumerate() {')
-    p.write_text(text)
-    replace(p,'            let expected = if workspace.panes.contains(id)', '                return Err(format!("host.macos.workspace testId {id:?} requires',
-    '''            let tag=match kind {
-                Some(NodeType::View)=>1,Some(NodeType::Control)=>2,
-                Some(NodeType::ScrollView)=>3,Some(NodeType::TextInput)=>4,_=>0
-            };
-            let error=crate::adapter::k::mac_workspace_kind(index as u32,workspace.panes.len() as u32,
-                workspace.dividers.len() as u32,tag,ty.unwrap_or_default().as_bytes()).unwrap();
-            if error!=0 {
-                let description=["","pane","range input","scroll","text field"][error as usize];
-''')
     for n in ['select','reader','workspace','plist']:
         p=src/(n+'.rs')
         text=p.read_text().replace('exact_apple_tool::selection::literal_string','crate::adapter::literal_string')
@@ -156,19 +144,7 @@ fn checked(cmd:&mut Command,op:&str)->Result<Output,String>{
     replace(p,'/// Returns structured refusals for motion','/// Checks whether',open('oracle/adapter/presentation.rs').read()+'\n')
     p=src/'workspace.rs'
     p.write_text(p.read_text().replace('let mut names = BTreeMap::new();','let mut nodes = Vec::new();'))
-    replace(p,'                if names.insert(id, kind)', '            let tag=match kind',
-        '''                nodes.push((id,kind));
-            }
-        }
-        let ids=workspace.identifiers().collect::<Vec<_>>();
-        let names=nodes.iter().map(|pair|pair.0).collect::<Vec<_>>();
-        let found=crate::adapter::workspace_nodes(&ids,&names)
-            .map_err(|index|format!("host.macos.workspace testId {:?} occurs more than once",ids[index]))?;
-        for (index,id) in ids.into_iter().enumerate() {
-            let Some(&(_, (kind,ty)))=nodes.get(found[index] as usize) else {
-                return Err(format!("host.macos.workspace references missing literal testId {id:?}"));
-            };
-''')
+    replace(p,'                if names.insert(id, kind)', '\n    }',open('oracle/adapter/workspace_plan.rs').read())
     # Keep the development fallback expression in the compiled Rust module.
     # Both core-plan calls in that module resolve to vendored K queries.
     p=src/'build.rs'
