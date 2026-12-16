@@ -7,15 +7,13 @@
   ],
   "source_sha256": "6cec1325836e0b5154c43bf7ec294f73a26f47e819bf70b427571b7147620844",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "results": [
     {
       "pair": 0,
       "arm": "stock",
-      "ok": false,
-      "diagnostics": [
-        "M4: resumed visible RenderedWorld must resume producing pictures (pics=3, hidden=3, ended=false, refusal=None)"
-      ]
+      "ok": true,
+      "diagnostics": []
     },
     {
       "pair": 0,
@@ -42,16 +40,16 @@
     {
       "pair": 2,
       "arm": "stock",
-      "ok": true,
-      "diagnostics": []
-    },
-    {
-      "pair": 2,
-      "arm": "integrated",
       "ok": false,
       "diagnostics": [
         "M4: resumed visible RenderedWorld must resume producing pictures (pics=3, hidden=3, ended=false, refusal=None)"
       ]
+    },
+    {
+      "pair": 2,
+      "arm": "integrated",
+      "ok": true,
+      "diagnostics": []
     }
   ]
 }

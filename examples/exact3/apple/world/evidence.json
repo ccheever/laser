@@ -1,8 +1,8 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler_sha256": "b940e064d175de71b6e7714c3d6ffaba45a7a3231e52fc5ec533ce000ae0c478",
+  "compiler_sha256": "5e415e8e96258aab0154d945b7419d4346b0521c87d914570234ed6bfcda5eb8",
   "source_sha256": "6cec1325836e0b5154c43bf7ec294f73a26f47e819bf70b427571b7147620844",
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
   "commands": [
@@ -34,7 +34,7 @@
   "ok": false,
   "vendor": {
     "files": 300,
-    "base": "006",
+    "base": "007",
     "sha256": "96bda1353d22b8e7e7572df80e4a29a8f14c0d83257a2b85f2ba725932f95bc8"
   },
   "bypass": {
@@ -167,9 +167,9 @@
     ]
   },
   "rung1": {
-    "approved": 273,
+    "approved": 274,
     "total": 362,
-    "residual": 89
+    "residual": 88
   },
   "differential": {
     "vectors": 584,
@@ -221,7 +221,7 @@
     },
     "wasm": {
       "passed": 61,
-      "bytes": 100296
+      "bytes": 100212
     }
   },
   "mutations": {
@@ -245,7 +245,9 @@
       "seeded": 40,
       "refused": 36,
       "equivalent": 4,
-      "unresolved": []
+      "unresolved": [],
+      "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+      "inputs_sha256": "ec65c2279132548323ce69ad22a2022b36cb0cdf75808f77f2d7774f85f4cf4d"
     },
     "controls.lsrk": {
       "command": [
@@ -267,7 +269,9 @@
       "seeded": 33,
       "refused": 33,
       "equivalent": 0,
-      "unresolved": []
+      "unresolved": [],
+      "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+      "inputs_sha256": "13da4bb789d5e9916ac82556b6cb5111ea7343f1893e8678a5b9145e5dd04dc3"
     },
     "envelope.lsrk": {
       "command": [
@@ -289,7 +293,9 @@
       "seeded": 40,
       "refused": 40,
       "equivalent": 0,
-      "unresolved": []
+      "unresolved": [],
+      "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+      "inputs_sha256": "1e8afb463049185490403f5a653a51ba65f0140c0f2309cda2877f1d94fbe0a3"
     },
     "ffi.lsrk": {
       "command": [
@@ -311,7 +317,9 @@
       "seeded": 40,
       "refused": 39,
       "equivalent": 1,
-      "unresolved": []
+      "unresolved": [],
+      "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+      "inputs_sha256": "1a7c283a699da7627bf4f1f9576d763e15a1babd5cbd6af79a0ba39879b40df8"
     },
     "fixture.lsrk": {
       "command": [
@@ -333,7 +341,9 @@
       "seeded": 40,
       "refused": 37,
       "equivalent": 3,
-      "unresolved": []
+      "unresolved": [],
+      "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+      "inputs_sha256": "efc2473639cfeeaa0a7d53113abb111079493e8e6a5aa247021dce2b97fc2fa8"
     },
     "host.lsrk": {
       "command": [
@@ -355,7 +365,9 @@
       "seeded": 40,
       "refused": 38,
       "equivalent": 2,
-      "unresolved": []
+      "unresolved": [],
+      "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+      "inputs_sha256": "5486e88b0d5c1306be652108845233829922aee84d2c89e93be1eaaec5832728"
     },
     "hosted.lsrk": {
       "command": [
@@ -377,7 +389,9 @@
       "seeded": 40,
       "refused": 38,
       "equivalent": 2,
-      "unresolved": []
+      "unresolved": [],
+      "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+      "inputs_sha256": "3284db02e824b53b2a51bd2164f07e29f87d9dbb3c76f7e228e1d1c42f07eaeb"
     },
     "lib.lsrk": {
       "command": [
@@ -399,7 +413,9 @@
       "seeded": 40,
       "refused": 39,
       "equivalent": 1,
-      "unresolved": []
+      "unresolved": [],
+      "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+      "inputs_sha256": "6df685b8fa2c71be6e0fedf0066817945e4353e36c1439788055d4b7499d7b5c"
     },
     "rendered.lsrk": {
       "command": [
@@ -421,7 +437,9 @@
       "seeded": 40,
       "refused": 40,
       "equivalent": 0,
-      "unresolved": []
+      "unresolved": [],
+      "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+      "inputs_sha256": "1d8725047a4f67fb189b5b1afdd015a63ae51384071cd3b72424148811e455d9"
     },
     "scene.lsrk": {
       "command": [
@@ -443,7 +461,9 @@
       "seeded": 40,
       "refused": 39,
       "equivalent": 1,
-      "unresolved": []
+      "unresolved": [],
+      "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+      "inputs_sha256": "ca154ea6fec80fee0f21eec3df05c460b72c5d3639ea4f9fc26043629d7bf506"
     },
     "session.lsrk": {
       "command": [
@@ -465,7 +485,9 @@
       "seeded": 40,
       "refused": 40,
       "equivalent": 0,
-      "unresolved": []
+      "unresolved": [],
+      "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+      "inputs_sha256": "7d54f7c06176344a4373dfca61267668326eeb2a512f40ed1b7a276dff94c9b2"
     },
     "store.lsrk": {
       "command": [
@@ -487,23 +509,18 @@
       "seeded": 40,
       "refused": 39,
       "equivalent": 1,
-      "unresolved": []
+      "unresolved": [],
+      "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+      "inputs_sha256": "d9e3a65e96f1886ad3dc8236f78cc7d508daa56b7f6c2a3c431581575b1c16dc"
     }
   },
   "unresolved": [],
   "stock": {
     "skipped": [],
-    "ok": false,
-    "passed": 73,
-    "failed": [
-      "m3_m4_rendered_world_rests_when_hidden_and_recovers_after_suspend"
-    ],
-    "diagnostics": [
-      "thread 'm3_m4_rendered_world_rests_when_hidden_and_recovers_after_suspend' (198001657) panicked at $RUST_TREE/apple/world/tests/d33_and_m3_m4.rs:259:5:",
-      "M4: resumed visible RenderedWorld must resume producing pictures (pics=3, hidden=3, ended=false, refusal=None)",
-      "error: test failed, to rerun pass `-p exact-apple-world --test d33_and_m3_m4`",
-      "error: 1 target failed:"
-    ]
+    "ok": true,
+    "passed": 74,
+    "failed": [],
+    "diagnostics": []
   },
   "integration": {
     "chronobounce": {
@@ -1751,7 +1768,7 @@
         ]
       },
       "diagnostics": [
-        "thread 'm3_m4_rendered_world_rests_when_hidden_and_recovers_after_suspend' (198111926) panicked at $WORK/integrated/apple/world/tests/d33_and_m3_m4.rs:259:5:",
+        "thread 'm3_m4_rendered_world_rests_when_hidden_and_recovers_after_suspend' (211684248) panicked at $WORK/integrated/apple/world/tests/d33_and_m3_m4.rs:259:5:",
         "M4: resumed visible RenderedWorld must resume producing pictures (pics=3, hidden=3, ended=false, refusal=None)",
         "error: test failed, to rerun pass `-p exact-apple-world --test d33_and_m3_m4`",
         "error: 1 target failed:"
@@ -1817,7 +1834,7 @@
     },
     "passed": {
       "stock": 2,
-      "integrated": 0
+      "integrated": 1
     }
   },
   "anchors": {

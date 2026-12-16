@@ -489,3 +489,22 @@ conversions the median elapsed times were 5,053,709 ns for Rust and
 from the earlier timing series on the same shared host. These samples
 cannot establish a stable speed or memory advantage. See
 [the latest samples](oracle/bench.txt).
+
+## Update 7 baseline before changes
+
+The merge to 03cc742837 left the crate unchanged. I ran the full
+check in a scratch export of this tree, substituting only the recorded
+mutation results at their original 9d7587d8 pin as directed. The six
+vendored base files also match snapshot 007. At 3214567e the 584
+answers matched, 61 tests passed on the three arms and Wasm (100,212
+bytes), and Lean approved 274/362 sites, up one with 88 residual.
+The generated and rounding comparisons passed. Stock passed 74/74.
+Integrated Apple passed 73/74, failing M4 at line 259 with pics=3 and
+hidden=3. The isolated M4 counts were 2/3 stock and 1/3 integrated.
+Chronobounce passed 7/7, the conditional build passed 66/66 and all
+60 anchor trials passed. The combined command exited 1.
+
+Each retained mutation group now carries its own compiler pin and
+SHA-256 over the file, the transitively selected replay, the raw
+answers, the fault runner and that file's equivalence explanations.
+Any changed group is sampled again.
