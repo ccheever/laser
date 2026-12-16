@@ -33,7 +33,7 @@ impl CornerShape {
         u32::try_from(css.len()).ok()?;
         let state = *SESSION.lock().unwrap();
         let mut words = [0; 4];
-        k::ks_corner_dispatch(&state, cfg!(target_arch = "wasm32"), css.as_bytes(), &mut words)
+        k::ks_corner_dispatch(state, cfg!(target_arch = "wasm32"), css.as_bytes(), &mut words)
             .unwrap()
             .then(|| Self::unpack(words))
     }
@@ -109,7 +109,7 @@ pub(crate) static SESSION: std::sync::Mutex<k::KsGrammar> =
 
 pub fn link() {
     let mut state = SESSION.lock().unwrap();
-    *state = k::ks_corner_register(&state).unwrap();
+    *state = k::ks_corner_register(*state).unwrap();
     assert_ne!(state.flags, 0);
 }
 

@@ -30,7 +30,8 @@ if __name__=='__main__' and sys.argv[1:]==['--joined']:
     sys.argv.pop()
     import check as c, writers, json
     c.work.mkdir(parents=True,exist_ok=True)
-    result=writers.mutation_pass(here,code(),tests(),c.run,c.laser,c.arms,c.work)
+    fixture=tests()+"\n"+(here/"clip_tests.lsrk").read_text()+"\n"+(here/"guards.lsrk").read_text()
+    result=writers.mutation_pass(here,code(),fixture,c.run,c.laser,c.arms,c.work)
     result['commands']=c.stage['commands']
     (here.parent/'joined.json').write_text(json.dumps(result,indent=2)+'\n')
     print(result['tests'],len(result['refused']))

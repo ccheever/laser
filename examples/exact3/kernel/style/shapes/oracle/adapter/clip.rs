@@ -2,7 +2,7 @@ use laser_style as k;
 
 pub(crate) fn register() {
     let mut state = crate::corner::SESSION.lock().unwrap();
-    *state = k::ks_clip_register(&state).unwrap();
+    *state = k::ks_clip_register(*state).unwrap();
     assert_ne!(state.flags, 0);
 }
 
@@ -53,7 +53,7 @@ impl ClipPath {
         let mut id = Vec::new();
         loop {
             let v = k::ks_clip_dispatch(
-                &state,
+                state,
                 web,
                 css.as_bytes(),
                 &mut shape,
