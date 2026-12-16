@@ -612,3 +612,79 @@ The reference check then passed on the merged tree.
 ```text
 ref-check: ok — 337 LLP docs, 2305 refs in 60882 files, 0 errors, 0 unchecked
 ```
+
+## Pre-audit run on 3214567e
+
+The pre-edit archive of b1514f676c exited 1. Native passed 241 tests
+with 22 ignored and guide passed 22. Native-sound passed 33 with one
+ignored. The four failures were in quiet.rs. Each reported the same
+watchdog error.
+
+```text
+test seeded_three_a_return_queue_dropped_early_is_refused ... FAILED
+test seeded_three_a_vec_made_in_the_callback_is_refused ... FAILED
+test seeded_three_storage_that_grows_in_a_burst_is_refused ... FAILED
+test three_callbacks_neither_allocate_nor_free_through_a_burst_and_a_reopen ... FAILED
+Error: "the world's thread hangs"
+Error: "the world's thread hangs"
+Error: "the world's thread hangs"
+Error: "the world's thread hangs"
+test result: FAILED. 0 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 240.51s
+error: 1 target failed:
+    `-p exact-game-native-sound --test quiet`
+```
+
+I ran the reference workspace separately with
+`RUST_TEST_THREADS=1 cargo test --offline --locked --no-fail-fast -p exact-game-native-sound`.
+It passed 37 tests with one ignored, including all four above in
+188.26 seconds. These were separate runs under varying load. The
+reference result alone cannot establish why the baseline timed out.
+The check still propagates any failing suite and compares its failure
+names with a fresh stock run.
+
+The repository gate timed out again. The executable name below
+omits the local Node installation directory.
+
+```text
+
+> check
+> node scripts/check.mjs
+
+
+Checking budgets
+budgets: spawnSync node ETIMEDOUT
+
+Checking caps tests
+caps tests: spawnSync node ETIMEDOUT
+
+Checking issues
+issues: spawnSync node ETIMEDOUT
+
+Checking LLP references and metadata
+LLP references and metadata: spawnSync python3 ETIMEDOUT
+Gate exceeded its 60-second budget.
+
+5 check(s) failed in 60.78s.
+```
+
+The four commands passed separately.
+
+```text
+All budgets within cap. 7 categories inspected.
+22/22 passed
+Issue format passed.
+ref-check: ok — 337 LLP docs, 2371 refs in 66338 files, 0 errors, 0 unchecked
+```
+
+## Shared key encoder after the archive
+
+After the merge of 9103dc16d5 I ran `python3 -B oracle/audit.py isolated`
+in the working tree against the initial archive's evidence. It stopped at
+
+```text
+AssertionError: vendor/game/render-core/keys/keys.lsrk
+```
+
+The upstream key bundle writer now takes RcSelection. The decoder used
+by admission is unchanged. I copied the keys and shared types files
+verbatim and included the shared record declarations in the join.

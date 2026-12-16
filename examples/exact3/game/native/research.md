@@ -563,3 +563,62 @@ All six base files still match snapshot 007. The final measurements
 are in oracle/bench_update7.csv. The two Rust runs bracket a noisy
 shared workload. Their medians differ by about 34 milliseconds per
 batch. The histogram comparison measures storage for that array only.
+
+## Independent checkout preparation on 3214567e
+
+The pre-edit archive at b1514f676c passed 2,490 K tests on all
+three arms and matched 417 stock cases. It exited 1 on four sound
+watchdogs. A separate unmodified stock run later passed these tests.
+The logs in BLOCKERS.md distinguish these runs. No test time limit
+was extended. The aggregate repository gate also timed out. Its four
+constituent commands passed separately.
+
+The new check accepts tool, cache and tree locations through its
+environment. It reads Cargo artifact paths from the build messages.
+It keeps generated overlays, proofs, trace rows and new copies of
+vectors outside the checkout. I also ran the build with RUST_TREE,
+EXACT3_BASE, LANE_ROOT, KPORT and EXACT3_PIN unset. The source and
+IR digests agreed with the full check. The command list in the
+full evidence includes rustc --version for the Rust reference. The
+K-only build has no such command.
+
+Metrics and publication now use typed f32 values at the arithmetic
+and comparison sites. Two additional tests exercise bad dimensions
+together with short output, unchanged output on failure, maximum
+width and height, the white endpoint, signed zero, adjacent rectangle
+lengths and nonfinite values in each coordinate. The generated float
+comparison checks NaNs by class and every other bit pattern exactly.
+The earlier strict payload regression remains in the K tests.
+
+For the Atlas tick boundary I compiled the original Rust increment
+and the shim separately from the UI. The harness compares the panic
+outcome and the counter after unwinding at 0, 1, MAX-1 and MAX.
+At MAX the K refusal precedes any state change. The shim triggers
+the original Rust arithmetic under the active overflow setting. When
+that succeeds it requests the K wrap to zero. Both checked builds
+left MAX after panic and both unchecked builds produced zero. This
+does not qualify the interactive editor for rung 3.
+
+The adapter checks directory counts, key buffer capacity and other
+integer conversions. Hex output uses bounded chunks to avoid a single
+doubled slice. The one-slice shader decoder and directory counts still
+have u32 limits. I did not allocate multi-gigabyte directories or
+shader bundles. The existing file-level partials retain those limits,
+host object ownership and the remaining serde work.
+
+Each generated wrapper was exercised with an early return. A second
+control in a separate executable calls each wrapper normally, changes
+the result at the ABI boundary, then repeats with a substitution of
+the original answer after the call. The in-place case changes one
+byte. This checks forwarding through the generated wrapper. It does
+not replay the entire host suite with 119 separate faults or establish
+that every host branch consumes every output. The case trace and
+launcher probes are independent evidence of runtime entry.
+
+The current kmutate samples for metrics and publication each rejected
+eight changes. Animation, pointer and timing each rejected five. I
+kept the other 39 module results and their historical attribution.
+The ledger also contains three superseded first samples. Those are
+excluded from the 44-module totals in REPORT.md. The timing samples
+in oracle/bench_audit.csv are noisy. In particular the Rust control
+median differs from the initial Rust median by 57.7 ms per batch.
