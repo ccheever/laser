@@ -27,9 +27,9 @@ def vendor():
 def main():
     vendor()
     plan=runpy.run_path(str(folder/"stage.py"))
-    source=plan["group_source"]()+"\n"
+    source=plan["group_source"]()
 
-    (scratch/"engine.lsrk").write_text(source)
+    (scratch/"engine.lsrk").write_text(source+"\n")
     def run(*args):
         print(*args,flush=True)
         return subprocess.check_output([os.environ["LASER"],*args],cwd=scratch,text=True)
