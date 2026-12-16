@@ -401,3 +401,24 @@ carry style ids 51, 52 and 44, the same numbers as navigationKey,
 navigationBack and id among props. The contract `tabs_style_ids` puts
 them on a tab panel's ancestors and refuses the fault. The check
 stopped before Rung 3, as designed, and was run again.
+
+### Admission baseline on 3214567e
+
+[observed] `./check.sh bench`, nine paired samples of 62 rows × 20,000
+loops (1.24 million calls each), both sides admitting 780,000 rows per
+sample:
+
+* Rust: median 592,458 ns (range 591,125 to 627,542).
+* K through the ABI: median 1,389,000 ns (range 1,291,166 to 1,428,916).
+* The combined process peaked at 7,667,712 bytes RSS.
+
+Another lane's check was running on the machine at the same time. The
+pairing alternates sides, but the absolute numbers carry that load.
+
+[inferred] As before, this measures the predicate and the call
+boundary, not whole-plan analysis: each K call crosses the generated
+ABI and returns a checked result. On this workload K is about 2.3×
+slower, so Rust stays the shipping predicate until a whole-plan
+comparison shows parity (PORTING rule). The earlier 2f0700f0 medians
+were 514,750 ns and 1,526,375 ns. The two runs used different machine
+load, so the change is not attributed to the compiler.
