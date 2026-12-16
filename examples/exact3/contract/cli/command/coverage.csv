@@ -1,9 +1,9 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/cli/src/build.rs,637,build,partial,1,options.lsrk build.lsrk advice.lsrk publication.lsrk messages.lsrk summary.lsrk,"K orders diagnostics, renders summaries and selects publication loans. The session, source map and publisher remain separate providers."
-contract/cli/src/build/ts.rs,197,src,partial,1,ts.lsrk ts_io.lsrk ts_reply.lsrk ts_request.lsrk messages.lsrk publication.lsrk,"K encodes driver input, decodes typed results, selects process failures and sequences sidecars. Host owns process I/O."
-contract/cli/src/main.rs,951,src,partial,1,dispatch.lsrk main.lsrk report.lsrk messages.lsrk output.lsrk preview.lsrk summary.lsrk,"K dispatches and sequences command effects, output streams, previews, source graphs, usage and diagnostics. Actual provider joins await the crate adapter."
-contract/cli/src/verify.rs,119,src,complete,1,verify.lsrk ts_io.lsrk,"K requests canonicalization, SDK metadata and the child job. The host supplies filesystem and process results."
-contract/cli/tests/it/ahead.rs,195,test,untouched,0,,command
-contract/cli/tests/it/build_refusals.rs,219,test,untouched,0,,command
-contract/cli/tests/it/build_warnings.rs,130,test,untouched,0,,command
-contract/cli/tests/it/main.rs,200,test,untouched,0,,command
+contract/cli/src/build.rs,637,build,complete,2,options.lsrk build.lsrk advice.lsrk publication.lsrk messages.lsrk summary.lsrk,"K orders diagnostics, renders summaries and selects publication loans. The session, source map and publisher remain separate providers."
+contract/cli/src/build/ts.rs,197,src,complete,2,ts.lsrk ts_io.lsrk ts_reply.lsrk ts_request.lsrk messages.lsrk publication.lsrk,"K encodes driver input, decodes typed results, selects process failures and sequences sidecars. Host owns process I/O."
+contract/cli/src/main.rs,951,src,complete,2,dispatch.lsrk main.lsrk report.lsrk messages.lsrk output.lsrk preview.lsrk summary.lsrk,"K dispatches and sequences command effects, output streams, previews, source graphs, usage and diagnostics. Actual provider joins await the crate adapter."
+contract/cli/src/verify.rs,119,src,complete,2,verify.lsrk ts_io.lsrk,"K requests canonicalization, SDK metadata and the child job. The host supplies filesystem and process results."
+contract/cli/tests/it/ahead.rs,195,test,replayed,2,oracle/inputs.in dispatch.lsrk options.lsrk ../vendor/contract/syntax/lex/lexer.lsrk ../vendor/plan/shared/plan.lsrk ../shared/compile_call.lsrk ../shared/diagnostics.lsrk,Original CLI invocations and source inputs captured against the pin and replayed on native and Wasm.
+contract/cli/tests/it/build_refusals.rs,219,test,replayed,2,oracle/inputs.in dispatch.lsrk options.lsrk ../vendor/contract/syntax/lex/lexer.lsrk ../vendor/plan/shared/plan.lsrk ../shared/compile_call.lsrk ../shared/diagnostics.lsrk,Four original cases with one tool-pack skip. An independent probe covers the skipped fixture inputs. The native TypeScript tool pack is absent.
+contract/cli/tests/it/build_warnings.rs,130,test,replayed,2,oracle/inputs.in dispatch.lsrk options.lsrk ../vendor/contract/syntax/lex/lexer.lsrk ../vendor/plan/shared/plan.lsrk ../shared/compile_call.lsrk ../shared/diagnostics.lsrk,Original CLI invocations and source inputs captured against the pin and replayed on native and Wasm.
+contract/cli/tests/it/main.rs,200,test,replayed,2,oracle/inputs.in,The test root has no cases of its own. The observer checks and pins its module roster.

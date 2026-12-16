@@ -1,7 +1,7 @@
 # Command ownership and checks
 
-Source the lane environment and run `./check.sh`. The group is in
-progress. There are four source files and four Rust test files.
+Source the lane environment and run `./check.sh`. The group covers
+four source files and four Rust test files at rung 2.
 
 | Rust | K owner and boundary |
 |---|---|

@@ -1328,3 +1328,19 @@ The trace suite checks completion ordering, including wait before
 reporting a write error, and stale session tokens. The browser-free
 preview harness captures stdout and stderr separately around the pinned
 loop. It checks the exit value independently of the human layout.
+
+## Command group verification
+
+The command check passed at 0ed751a7b4. The 16 implementation modules
+passed 3,133 comparisons each on native and Wasm. Native runs compare
+optimized code, sanitizer builds and Pilot. The audit refused 625 of
+640 mutations. The remaining 15 have equivalence arguments in the
+group ledger. No mutation timed out. The Lean builds recorded 18,577
+approved and 9,559 residual checks across the module builds.
+
+The observer invoked ten original cases and one additional probe.
+Both targets matched 17 calls. The Wasm scanner matched 962 raw
+tokens. One original TypeScript publication case returned early
+because its native tool pack was absent. The probe replayed the five
+fixture writes independently. This gives no evidence of a live
+tool-pack run. The command adapter is still pending.

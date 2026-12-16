@@ -137,11 +137,11 @@ The table counts harness source lines separately from ported code.
 
 | Directory | Oracle | Adapter |
 |---|---:|---:|
-| Root and render | 1,980 | 231 |
+| Root and render | 2,020 | 231 |
 | Paths | 5,205 | 1,890 |
-| Agent | 2,395 | 791 |
-| Grants | 2,444 | 512 |
-| Shared | 714 | 0 |
+| Agent | 3,081 | 800 |
+| Grants | 3,335 | 551 |
+| Shared | 820 | 0 |
 | Corpus cases | 7,586 | 0 |
 | Motion cases | 250 | 0 |
 | Control cases | 372 | 0 |
@@ -156,7 +156,7 @@ The table counts harness source lines separately from ported code.
 | Runtime cases | 389 | 0 |
 | Component cases | 265 | 0 |
 | Preflight cases | 307 | 0 |
-| Command | 2,200 | 0 |
+| Command | 2,203 | 0 |
 
 These counts exclude launch scripts, vectors, vendored sources and
 generated bindings. The unchanged schema dependency adapter adds 908 lines of scaffolding. See
