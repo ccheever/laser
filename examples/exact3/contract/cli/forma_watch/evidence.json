@@ -17,8 +17,8 @@
       "command": "$LASER build watch.lsrk --lean --release --static-lib libwatch.a --emit-abi abi",
       "exit": 0,
       "rung": 1,
-      "approved": 83,
-      "residual": 44
+      "approved": 132,
+      "residual": 135
     },
     {
       "command": "rustc --edition=2021 -O names.rs -L . -l static=watch",
@@ -33,10 +33,21 @@
       "random": 1000000
     },
     {
+      "command": "rustc --edition=2021 -O checker.rs",
+      "exit": 0,
+      "rung": 0
+    },
+    {
+      "command": "./checker",
+      "exit": 0,
+      "rung": 2,
+      "events": 160
+    },
+    {
       "command": "$LASER test tests.lsrk --json",
       "exit": 0,
       "rung": 2,
-      "passed": 10,
+      "passed": 13,
       "arms": [
         "O3",
         "ASan/UBSan",
@@ -47,16 +58,16 @@
       "command": "$LASER build wasm.lsrk --target=wasm32 --lean --release --wasm-export laser_cli_fw_run -o tests.wasm",
       "exit": 0,
       "rung": 1,
-      "approved": 141,
-      "residual": 44
+      "approved": 236,
+      "residual": 155
     },
     {
       "command": "node wasm.js",
       "exit": 0,
       "rung": 2,
-      "passed": 10
+      "passed": 13
     }
   ],
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "sha256": "61f5a110b9a7f41be8c9ffe28b327769dc4356a5ff98870decdcbdefd6ebb82e"
+  "sha256": "caa7c12e911980677425eb5e4a0867bf015b63418d43dfe5ffb2c8ab9426d71d"
 }

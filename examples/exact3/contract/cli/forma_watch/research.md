@@ -26,3 +26,19 @@ Rust additionally allocates its reference vector and the conversion
 vector. Snapshot 007 supplies UTF-8 validation. A lexical guard before
 reading the previous byte avoids a second cursor. The Rust implementation
 includes a trailing hyphen despite the comment about the lexer.
+[observed] Initial scanner medians were 4.556 ms Rust, 6.174 ms K and
+4.495 ms control. Paired K/Rust median 1.355, range 0.258 to 2.918.
+The [triples](oracle/bench.tsv) show scheduling noise. Validation and
+the call boundary need separate profiles before optimizing.
+
+## Checker
+
+[observed] A zeroed loan uses 788 bytes plus eight bytes per key. K
+chooses growth before mutation, evictions, pin lists and requests.
+The deterministic Rust channel harness runs the original methods on
+160 events. The job comparison uses whole-job identity, while completed
+results use key and fingerprint. The worker can report an older failure
+after the newest send. A success alone cannot clear that failure until
+known observes a matching fingerprint. The session fixture still has
+Rust channels and an interner. A scan of failed keys can become linear.
+The original hash map may be much cheaper in a long broken session.

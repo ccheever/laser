@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/cli/src/forma_check.rs,548,src,untouched,0,,forma_watch
+contract/cli/src/forma_check.rs,548,src,partial,1,checker.lsrk,verdicts completed jobs sends and loss
 contract/cli/src/forma_scrub.rs,596,src,untouched,0,,forma_watch
 contract/cli/src/forma_walk.rs,789,src,partial,1,names.lsrk,slot row name scanner
 contract/cli/tests/it/forma_limits.rs,263,test,untouched,0,,forma_watch

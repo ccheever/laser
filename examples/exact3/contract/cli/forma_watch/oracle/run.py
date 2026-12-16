@@ -37,6 +37,9 @@ def tests():
                       f'\tif cli_row_names(value: {lit(bytes.fromhex(raw))}, edit spans: dst.as_mut_slice())!={len(words)}: return false'])
         for j,v in enumerate(words): lines.append(f'\tif dst[{j}]!={v}: return false')
         lines.append('\treturn true')
+    events=bytes(map(int,Path("oracle/checker.tsv").read_text().split()))
+    lines.append(Path("oracle/checker.lsrk").read_text())
+    lines.append("pub fn test_cli_fw_checker() -> bool:\n\treturn cli_fw_events("+lit(events)+")")
     return '\n'.join(lines)+'\n'+Path('oracle/guards.lsrk').read_text()
 
 def original():
@@ -56,6 +59,16 @@ def original():
     runs[-1].update(vectors=len(values.splitlines()),random=1000000)
     if mode=='capture': Path('oracle/names.tsv').write_text(values)
     assert Path('oracle/names.tsv').read_text()==values
+    check=(rust/'contract/cli/src/forma_check.rs').read_text()
+    body=check[check.index('use std::collections'):check.index('/// What the background build reads')]
+    body+=check[check.index('impl Checker {'):check.index('#[cfg(test)]\nmod tests')]
+    (work/'checker_body.rs').write_text(body)
+    shutil.copy('oracle/checker.rs',work)
+    call(['rustc','--edition=2021','-O','checker.rs'])
+    events=call(['./checker'],2)
+    runs[-1].update(events=len(events.splitlines()))
+    if mode=='capture': Path('oracle/checker.tsv').write_text(events)
+    assert Path('oracle/checker.tsv').read_text()==events
 
 for p in Path('vendor/base').glob('*.lsrk'):
     if mode!='replay':
