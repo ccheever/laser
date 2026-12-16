@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/cli/src/forma_levels.rs,417,src,partial,2,words.lsrk index.lsrk levels.lsrk answers.lsrk queries.lsrk,K selects levels and emits JSON. Rust owns parse results and packet storage. Name lookups are linear
-contract/cli/src/forma_params.rs,711,src,partial,2,params.lsrk components.lsrk policy.lsrk,K admission and diagnostics and grouping and pinning and edit and fold order. Rust loads and lowers and materializes IR
+contract/cli/src/forma_params.rs,711,src,partial,2,params.lsrk components.lsrk policy.lsrk diagnostic.lsrk projection.lsrk,K builds spelling and folded indices and orders component members and formats diagnostics. Rust loads and lowers and materializes IR
 contract/cli/src/forma_uses.rs,930,src,partial,2,words.lsrk uses.lsrk reads.lsrk sites.lsrk spans.lsrk flow_rows.lsrk plan_reads.lsrk node_ids.lsrk instances.lsrk,K owns read graph and via and state selection and node matching. Rust lends Expr and StyleId and Value plus std::fs and Path
 contract/cli/tests/it/forma_levels.rs,685,test,replayed,2,oracle/levels.lsrk,All ten cases. 23 fixture snapshots plus two extra inputs. Traces in oracle/integration.json
 contract/cli/tests/it/forma_native_params.rs,580,test,untouched,0,,11/12 cases entered K. Other cases need compiler or tooling providers

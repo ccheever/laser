@@ -32,6 +32,11 @@ def sweep(name,update):
             providers.stage(root)
             subset=base+['params','policy']
             tests=policy.tests(c.oracle,c.literal)
+        elif name in ('diagnostic','projection'):
+            import providers,diagnostic,projection
+            providers.stage(root)
+            subset=base+['params']+(['policy','components'] if name=='projection' else [])+[name]
+            tests=(projection if name=='projection' else diagnostic).tests(c.oracle,c.literal)
         elif name=='components':
             import components
             subset=base+['components']
@@ -57,7 +62,7 @@ def sweep(name,update):
         for f in subset:
             if f!='width': shutil.copy(f+'.lsrk',root)
         for f in ('fault.py','wasm.js'): shutil.copy(c.oracle/f,root)
-        if name in ('components','sites','spans','flow_rows','plan_reads'):
+        if name in ('components','sites','spans','flow_rows','plan_reads','diagnostic','projection'):
             runner=root/'fault.py'
             runner.write_text(runner.read_text().replace('args,text=True','args,text=True,timeout=8 if args[0]=="node" else 90'))
         (root/'vectors').write_text(tests)

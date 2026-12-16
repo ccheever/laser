@@ -65,6 +65,11 @@ def source_controls(root,rust):
 # Each expression is one valid ABI boundary. Public text comparisons
 # and arbitrary codes have separate generated Rust differential runs.
 probes={
+'fp_short':'b"dir#Name",b"x",4,&mut dst',
+'fp_projection':'&z,0,0,&mut u,&mut w,&mut a,&mut h',
+'fp_package_text':'&z,0,&[1,2],2,4,b"msg",&mut u,&mut dst',
+'fp_message':'b"msg",&[],&mut u,&mut w,&mut dst',
+'fp_diagnose':'&z,b"msg",&[],b"file",b"id",1,2,true,&mut u,&mut w,&mut a,&mut m,&mut e,&mut f,&mut dst',
 'bare':'b"name"',
 'names':'b"x a!",b"a"',
 'fp_answer':'&z,24,1,0,&mut dst',
@@ -76,19 +81,12 @@ probes={
 'params_of':'0,true,false',
 'fp_member':'0,true,true',
 'shown_index_fmt_debug':'&mut dst',
-'fp_index':'&[],&mut u,&mut w',
-'app_params_shown':'b"test",&[],&[],&[],&mut dst',
-'fp_unband':'b"message",&mut dst',
-'relocate':'&z,1,1,&mut u,&mut dst',
-'located':'b"file",1,3,b"d",b"message",&mut dst',
 'hide':'b"param.test"',
 'aliases':'&z,&mut u',
 'motion_sites':'&z',
 'icon_sites':'&z',
-'components':'&z,&mut u,&mut w',
 'fp_pinned':'&z,4,4,&mut u',
 'fold_with':'2,false',
-'fp_packaged':'&[1,2],2,4',
 'edit_design_token_in':'3,false,false',
 'edit_design_token':'false,false,&mut dst',
 'fp_restore':'b"publish",b"disk",&mut dst',
@@ -144,7 +142,7 @@ def runtime(oracle,work,rust,run):
 thread_local!{static CALLED:Cell<bool>=Cell::new(false);static MODE:Cell<u32>=Cell::new(0);static ANSWER:Cell<u64>=Cell::new(0);}
 mod k{include!("witness.rs");}
 fn main(){
-    let z=[0u8;64];let mut u=[0u32;24];let mut w=[0u32;24];let mut dst=[0u8;512];
+    let mut a=[0;24];let mut h=[0;24];let mut m=[0;256];let mut e=[0;256];let mut f=[0;256];let z=[0u8;64];let mut u=[0u32;24];let mut w=[0u32;24];let mut dst=[0u8;512];
 '''.replace('>=','> =')+'\n'.join(tests)+'\n}\n')
     run(['rustc','--edition=2024','-Awarnings','-O','controls.rs','-L','.','-lstatic=forma'])
     observed=run(['./controls']).splitlines()

@@ -10,7 +10,7 @@ impl<'a> Reach<'a> {
         folding: Option<&'a exact_forma::Folding>,
         design: &exact_forma::Design,
         app: &AppParams,
-        lines: &std::collections::HashMap<&str, &exact_forma::Token>,
+        fields: &[u32],
     ) -> Self {
         let mut b = Packet::new(3);
         let mut names = Vec::new();
@@ -44,11 +44,13 @@ impl<'a> Reach<'a> {
         let params: Vec<_> = app
             .tokens
             .iter()
-            .map(|q| {
+            .enumerate()
+            .map(|(i, q)| {
                 let name = b.string(&q.token);
                 let value = b.string(
-                    lines
-                        .get(q.token.as_str())
+                    design
+                        .params
+                        .get(fields[i * 3] as usize)
                         .map_or(&q.param.default, |t| &t.value.value),
                 );
                 b.tuple(&[name, value])
@@ -82,21 +84,4 @@ impl<'a> Reach<'a> {
             .map(|&i| app.shown(self.names[i as usize]))
             .collect()
     }
-}
-
-fn group_members<'a>(app: &'a AppParams) -> Vec<Vec<(&'a ParamToken, u32)>> {
-    let mut b = Packet::new(3);
-    let ids = b.strings(&app.identities);
-    let rows: Vec<_> = app.tokens.iter().map(|t| b.param(t)).collect();
-    let ps = b.list(&rows);
-    b.put(1, ps);
-    b.put(2, ids);
-    let mut groups = vec![0; rows.len()];
-    let mut shorts = vec![0; rows.len()];
-    let count = cli_k::cli_components(&b.0, &mut groups, &mut shorts).unwrap();
-    let mut out = vec![Vec::new(); usize::try_from(count).unwrap()];
-    for ((q, g), s) in app.tokens.iter().zip(groups).zip(shorts) {
-        out[g as usize].push((q, s));
-    }
-    out
 }

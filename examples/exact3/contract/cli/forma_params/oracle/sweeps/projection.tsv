@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+projection.lsrk	4	1	<	<=	refused	0	for i in 0..<b.read_u32_le(list):
+projection.lsrk	5	1	cli_fp_same(b:,x: key,y: cli_fp_at(b:,list:,i:))	true	refused	1	if cli_fp_same(b:,x: key,y: cli_fp_at(b:,list:,i:)): return i
+projection.lsrk	5	1	cli_fp_same(b:,x: key,y: cli_fp_at(b:,list:,i:))	false	refused	1	if cli_fp_same(b:,x: key,y: cli_fp_at(b:,list:,i:)): return i
+projection.lsrk	17	1	n>rows.len/4	true	refused	1	if n>rows.len/4: return -1
+projection.lsrk	17	1	>	>=	refused	1	if n>rows.len/4: return -1
+projection.lsrk	17	1	n>rows.len/4	false	refused	1	if n>rows.len/4: return -1
+projection.lsrk	17	2	-	+	refused	0	if n>rows.len/4: return -1
+projection.lsrk	19	1	count<0	true	refused	1	if count<0: return count
+projection.lsrk	19	1	count<0	false	SURVIVED	5	if count<0: return count
+projection.lsrk	19	1	<	<=	SURVIVED	5	if count<0: return count
+projection.lsrk	20	1	as_u32(count)>ends.len	false	refused	1	if as_u32(count)>ends.len: return -1
+projection.lsrk	20	1	as_u32(count)>ends.len	true	refused	1	if as_u32(count)>ends.len: return -1
+projection.lsrk	20	1	>	>=	refused	1	if as_u32(count)>ends.len: return -1
+projection.lsrk	20	2	-	+	refused	0	if as_u32(count)>ends.len: return -1
+projection.lsrk	21	1	<	<=	refused	0	for i in 0..<n:
+projection.lsrk	25	2	+	-	refused	1	rows[i*3+1]=cli_fp_folded(b:,list: tokens,key:)
+projection.lsrk	28	1	<	<=	refused	0	for g in 0..<as_u32(count):
+projection.lsrk	29	1	<	<=	refused	0	for i in 0..<n:
+projection.lsrk	30	1	groups[i]==g	true	refused	1	if groups[i]==g:
+projection.lsrk	30	1	==	!=	refused	1	if groups[i]==g:
+projection.lsrk	30	1	groups[i]==g	false	refused	1	if groups[i]==g:
+projection.lsrk	39	1	offset==CLI_FP_NONE	false	refused	1	if offset==CLI_FP_NONE: return -4
+projection.lsrk	39	1	==	!=	refused	1	if offset==CLI_FP_NONE: return -4
+projection.lsrk	39	1	offset==CLI_FP_NONE	true	refused	1	if offset==CLI_FP_NONE: return -4
+projection.lsrk	39	2	-	+	refused	0	if offset==CLI_FP_NONE: return -4
+projection.lsrk	40	1	offset>owner.len	false	refused	1	if offset>owner.len: return -2
+projection.lsrk	40	1	>	>=	refused	1	if offset>owner.len: return -2
+projection.lsrk	40	1	offset>owner.len	true	refused	1	if offset>owner.len: return -2
+projection.lsrk	42	1	base_validate(suffix)!=as_u64(suffix.len) or base_validate(name)!=as_u64(name.len)	true	refused	1	if base_validate(suffix)!=as_u64(suffix.len) or base_validate(name)!=as_u64(name.len): return -2
+projection.lsrk	42	1	!=	==	refused	1	if base_validate(suffix)!=as_u64(suffix.len) or base_validate(name)!=as_u64(name.len): return -2
+projection.lsrk	42	1	base_validate(suffix)!=as_u64(suffix.len) or base_validate(name)!=as_u64(name.len)	false	refused	1	if base_validate(suffix)!=as_u64(suffix.len) or base_validate(name)!=as_u64(name.len): return -2
+projection.lsrk	42	1	or	and	refused	1	if base_validate(suffix)!=as_u64(suffix.len) or base_validate(name)!=as_u64(name.len): return -2
+projection.lsrk	42	1	!=	==	refused	1	if base_validate(suffix)!=as_u64(suffix.len) or base_validate(name)!=as_u64(name.len): return -2
+projection.lsrk	52	1	==	!=	refused	1	if pos.len==0: return -1
+projection.lsrk	52	1	pos.len==0	false	refused	1	if pos.len==0: return -1
+projection.lsrk	52	1	pos.len==0	true	refused	1	if pos.len==0: return -1
+projection.lsrk	55	2	>>	<<	refused	1	let k=as_u32(p>>32)
+projection.lsrk	57	1	k!=0	true	refused	1	if k!=0:
+projection.lsrk	57	1	!=	==	refused	1	if k!=0:
+projection.lsrk	57	1	k!=0	false	refused	1	if k!=0:

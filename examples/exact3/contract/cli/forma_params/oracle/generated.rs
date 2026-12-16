@@ -129,7 +129,7 @@ fn main() {
     let root = std::env::current_dir().unwrap().join("generated-fixture");
     std::fs::create_dir_all(&root).unwrap();
     let path = root.join("app.contract");
-    std::fs::write(&path,"component App\n  view\n    text \"x\"\n").unwrap();
+    std::fs::write(&path, "component App\n  view\n    text \"x\"\n").unwrap();
     std::fs::write(root.join("app.forma"),"forma t\n\ntheme\n  ink = #111111\n\ncomponent Map\n  params\n    paint: color = ink\n    painting: color = ink\n").unwrap();
     let app = forma_params::params_of(&path);
     assert_eq!(app.tokens.len(), 2);
@@ -289,6 +289,34 @@ fn main() {
             expected.as_bytes(),
             "spelling {i} {msg:?}"
         );
+        let n =
+            k::cli_fp_message(msg.as_bytes(), &pairs, &mut slots, &mut lengths, &mut dst).unwrap();
+        assert_eq!(&dst[..n as usize], expected.as_bytes(), "message {i}");
+        let mut pos = [0; 4];
+        let mut shown = [0; 512];
+        let mut clean = [0; 512];
+        let mut file = [0; 512];
+        let diag = loans::diagnostics(&app);
+        let expected = forma_params::located(&d, &app, "file".as_ref());
+        let n = k::cli_fp_diagnose(
+            &diag.0,
+            d.message.as_bytes(),
+            &pairs,
+            b"file",
+            d.id.as_bytes(),
+            d.line,
+            d.col,
+            true,
+            &mut slots,
+            &mut lengths,
+            &mut pos,
+            &mut shown,
+            &mut clean,
+            &mut file,
+            &mut dst,
+        )
+        .unwrap();
+        assert_eq!(&dst[..n as usize], expected.as_bytes(), "diagnose {i}");
         let key = match i % 11 {
             0 => "AccentColor",
             1 => "SECONDARY-label",

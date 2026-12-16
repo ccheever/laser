@@ -15,20 +15,16 @@ def params(s):
     s=splice(s,'    let band = app', '\n}', read('packaged'))
     s=splice(s,'fn words(text:',"/// The IR's tokens with every",Path(__file__).with_name('components.rs').read_text()+'\n')
     s=splice(s,'fn short(p:',"/// The IR's `library`",'')
-    s=splice(s,'    let mut groups:', '    let resolver = params::Resolver', '    let groups=group_members(app);\n')
-    s=s.replace('let reach = Reach::new','let mut reach = Reach::new')
-    s=splice(s,'    let sharing = sharing','        let list: Vec<Value>',"""    for members in &groups {
-        let identity=&members[0].0.identity.as_str();
-""")
-    s=s.replace('.map(|q| {\n                let attr', '.map(|(q,offset)| {\n                let attr')
-    s=splice(s,"                // Each token or icon the default", "                let num =", """                let pinned=reach.pinned(app,q,set);
-                let short=(offset!=u32::MAX).then(||format!("{}.{}",&q.identity[offset as usize..],q.param.name));
-""")
+    s=splice(s,'    let mut groups:', '                let num =',read('projection'))
+    s=s.replace('folded_icons.get(q.token.as_str())?', 'f.icons.get(fields[i*3+2] as usize)?')
+    s=s.replace('folded_tokens.get(q.token.as_str())?', 'f.tokens.get(fields[i*3+1] as usize)?')
     s=s.replace('short(q, &sharing)','short')
-    s=s.replace('OnceLock<params::Shown>','OnceLock<Spelling>')
+    s=s.replace('ShownIndex(std::sync::OnceLock<params::Shown>)','ShownIndex')
     s=s.replace('f.write_str("ShownIndex")','f.write_str(&buffer(|dst| cli_k::cli_shown_index_fmt_debug(dst).unwrap()).unwrap())')
-    s=splice(s,'        self.shown_index','\n    }','''        let table=self.shown_index.0.get_or_init(||Spelling::new(self));
-        buffer(|dst|cli_k::cli_app_params_shown(message.as_bytes(),&table.data,&table.slots,&table.lengths,dst).unwrap()).unwrap()''')
+    s=splice(s,'        self.shown_index','\n    }','''        let data=crate::fp::pairs(self);
+        let mut slots=vec![0;self.tokens.len()*10];
+        let mut lengths=vec![0;self.tokens.len()];
+        buffer(|dst|cli_k::cli_fp_message(message.as_bytes(),&data,&mut slots,&mut lengths,dst).unwrap()).unwrap()''')
     s=splice(s,'        Err(e) if e.kind()','    let dir = app_contract','''        Err(e) => return failed_load(if e.kind()==std::io::ErrorKind::NotFound {1} else {2},false),
     };
     let Ok(root)=crate::app_root(app_contract) else {return failed_load(0,false)};

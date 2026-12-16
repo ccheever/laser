@@ -91,9 +91,9 @@
         "stock": "fmt"
       },
       "shown": {
-        "sha": "cd076cef151602f6e25ceb7a921b23f5055d18dcbc7c068c70c3b43a6fb2841e",
+        "sha": "369e4888edb72d023292be1831d74ab43c2c12e0e5f52583bcf303d63ae41095",
         "bindings": [
-          "cli_app_params_shown"
+          "cli_fp_message"
         ],
         "stock": "shown"
       },
@@ -123,14 +123,14 @@
         "stock": "fold_with"
       },
       "packaged": {
-        "sha": "1ba49e6b3155001259fd49d6bbd8239eb43a635949390192c824d6e06db41f34",
+        "sha": "0c209275187cfb2a21f1f4c6af949a12acb26fe91464e1f61bf616af106d8c1c",
         "bindings": [
-          "cli_fp_packaged"
+          "cli_fp_package_text"
         ],
         "stock": "packaged"
       },
       "new": {
-        "sha": "091a604108eb2b8e83fcc139049642bc7efee339de1a7a83ea2b0d8cb48ced15",
+        "sha": "9fade81befde882d810599c495d7e0fcb1bf866881a4788760324a377070f700",
         "bindings": [],
         "stock": "new"
       },
@@ -138,13 +138,6 @@
         "sha": "bcef5aa98bd16a1bbc4c0de18d4b3559e6aa846d7b9730ec01c8de406bd77775",
         "bindings": [
           "cli_fp_pinned"
-        ],
-        "stock": null
-      },
-      "group_members": {
-        "sha": "0568f5be4c360ee2ada6dc29967e86ca18a706932020c08eeed431e1d524c2ee",
-        "bindings": [
-          "cli_components"
         ],
         "stock": null
       },
@@ -156,19 +149,15 @@
         "stock": "hide"
       },
       "components": {
-        "sha": "ffc883d26874ea7d912394033c484bc901cada93616510b81fbf9769b9ecfd35",
-        "bindings": [],
+        "sha": "fe65da13e6494b7b9535023016ccebc2bf0aca2ff9b145bce35d38536700b0be",
+        "bindings": [
+          "cli_fp_projection",
+          "cli_fp_short"
+        ],
         "stock": "components"
       },
-      "new_": {
-        "sha": "b7d4096ca12e89d5a7e1a2f3f88f8cf2c03ffdc58940a0d5607dde93e300833e",
-        "bindings": [
-          "cli_fp_index"
-        ],
-        "stock": "new"
-      },
       "buffer": {
-        "sha": "a43507109d832fbad0440a3ed6282380a11fd6ddc6df02c36bd002d3a04a41e6",
+        "sha": "31b645aedff3b27f36984a7b8a5051c33a6d7eb289b551bf3d5df5118d9eebf5",
         "bindings": [],
         "stock": null
       },
@@ -179,23 +168,25 @@
         ],
         "stock": null
       },
-      "fp_relocate": {
-        "sha": "e2febd44940958b03ed27c37694533f62c9ba8d2287bfd11d12e908cd038afb0",
+      "fp_diagnostic": {
+        "sha": "321a0bdde6f1cf549ce7a33337335f2d4d01b45b05b81de53735b056eb3707ec",
         "bindings": [
-          "cli_fp_unband",
-          "cli_relocate"
+          "cli_fp_diagnose"
         ],
         "stock": null
       },
+      "fp_relocate": {
+        "sha": "ff9483757e78daefc98ebf56c4e9488571f5133a4339353cb89cd618177e43f6",
+        "bindings": [],
+        "stock": null
+      },
       "fp_located": {
-        "sha": "2a2a1217caf92683c579b2c922a70e5cce00a5d5b479d4f077a42b9edaf327fa",
-        "bindings": [
-          "cli_located"
-        ],
+        "sha": "ccaf8c10bb0acb014a077d1f44ab73adde67d511f0fe9d3370cb6a5be80b231c",
+        "bindings": [],
         "stock": null
       }
     },
-    "sha": "5c3a394484c6dfc53fca8adef2ef0f76c824e9fba8677a49adc46c58775f5be5"
+    "sha": "8de1023280a52a02cefe43b3e8a7b07e137a103b9ce450b9dd84cd5627a0c1e7"
   },
   "forma_uses": {
     "entries": {

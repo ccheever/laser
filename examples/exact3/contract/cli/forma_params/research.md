@@ -220,3 +220,18 @@ the resolved path, with forma_params::located. The snapshot ledger pins
 the number of parameters and diagnostics and the load result in order.
 No supplemental case counts toward the integrated call trace. The check
 requires direct or supplemental evidence for each case marked replayed.
+
+## Parameter projection
+
+The adapter no longer constructs a Spelling object, resolver map, token
+and icon maps or nested member vectors. The K call uses scratch slots and
+lengths for the vendored lowerer. It rebuilds the table per call. This
+assumes immutable AppParams tokens for the lifetime of a load and trades
+the old first-use cache for repeated work. The projection returns first
+matching line, token and icon indices per declaration, an ordered list of
+members and group end offsets. K renders short names, package diagnostics,
+and complete or relocated diagnostics. The raw projection vectors include
+repeated folded names and two parameter rows with the same spelling and
+distinct token IDs. An empty message and an empty resolved file distinguish
+zero bytes written from an error. Rust still builds JSON from the returned
+ordinals, calls the providers and renders numeric and CSS values.

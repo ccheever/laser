@@ -93,7 +93,7 @@ def run():
         prefix=Path(row['rust_path']).stem+'::'
         keys=[name for name in expected if name.startswith(prefix)]
         assert keys and all(calls[k] or supplemental.get(k) for k in keys),prefix
-    assert set().union(*calls.values()) >= {'cli_fp_answer','cli_components','cli_params_of','cli_fold_with','cli_fp_plan_sites'}
+    assert set().union(*calls.values()) >= {'cli_fp_answer','cli_fp_projection','cli_params_of','cli_fold_with','cli_fp_plan_sites'}
     for key in ('contract','exact-agent-mcp'):
         assert sum(stock[key].values())+len(stock['aborted'])==sum(adapted[key].values())+len(adapted['aborted'])
     return not (b-a or stock['missing'] or adapted['missing'] or not adapted['exact-agent-mcp']['passed'] or adapted['exact-agent-mcp']['failed'])
