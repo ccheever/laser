@@ -57,7 +57,10 @@ def instrument(module,source):
     for name,i in entries[module].items():
         m=re.search(r'\bfn '+name+r'[<(][^{]*\{',source)
         assert m,name
-        source=source[:m.end()]+f'\n    let _proof=cli_k::observe({i},"{name}");'+source[m.end():]
+        end=source.index('\n}',m.end())
+        body=source[m.end():end]
+        source=(source[:m.end()]+f'\n    let _proof=cli_k::observe({i},"{name}");'
+                +'\n    let answer=(||{'+body+'\n    })();\n    _proof.answered(answer)'+source[end:])
     return source
 
 def start(work):

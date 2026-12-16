@@ -22,6 +22,7 @@ fn refusal(path: &Path, message: String) -> CompileError {
 // No K slice can describe a wider document. Keep the original I/O snapshot
 // (including path and byte offsets) for this explicitly partial Rust path.
 fn wide(path: &Path, keys: bool, bytes: &[u8]) -> Maps {
+    cli_k::discard(keys as usize);
     if keys {
         return Ok(Some((
             Args::new(),
@@ -108,7 +109,13 @@ fn decode(
         &mut [u8],
     ) -> Result<i64, cli_k::LaserError>,
 ) -> Maps {
-    let invalid = || refusal(path, "invalid surface projection".into());
+    if state == 1 && input.len() > limit {
+        return wide(path, keys, input);
+    }
+    let invalid = || {
+        cli_k::discard(keys as usize);
+        refusal(path, "invalid surface projection".into())
+    };
     let mut previous = 0;
     while let Some(cap) = capacity(input.len(), previous, limit) {
         previous = cap;
@@ -146,9 +153,12 @@ fn decode(
         let mut list = None;
         for row in rows[..n as usize].chunks_exact(3) {
             let a = row[1] as usize;
-            let text = String::from_utf8(strings[a..a + row[2] as usize].to_vec()).unwrap();
+            let end = a.checked_add(row[2] as usize).ok_or_else(invalid)?;
+            let bytes = strings.get(a..end).ok_or_else(invalid)?;
+            let text = String::from_utf8(bytes.to_vec()).map_err(|_| invalid())?;
             match row[0] {
                 1 if keys => {
+                    list = None;
                     surface = Some(text.clone());
                     actions.insert(text, Args::new());
                 }
@@ -156,31 +166,31 @@ fn decode(
                     list = Some(text.clone());
                     args.insert(text, vec![]);
                 }
-                2 => {
+                2 if keys => {
                     list = Some(text.clone());
                     actions
-                        .get_mut(surface.as_ref().unwrap())
-                        .unwrap()
+                        .get_mut(surface.as_ref().ok_or_else(invalid)?)
+                        .ok_or_else(invalid)?
                         .insert(text, vec![]);
                 }
                 3 => {
                     let map = if keys {
-                        actions.get_mut(surface.as_ref().unwrap()).unwrap()
+                        actions
+                            .get_mut(surface.as_ref().ok_or_else(invalid)?)
+                            .ok_or_else(invalid)?
                     } else {
                         &mut args
                     };
-                    map.get_mut(list.as_ref().unwrap()).unwrap().push(text);
+                    map.get_mut(list.as_ref().ok_or_else(invalid)?)
+                        .ok_or_else(invalid)?
+                        .push(text);
                 }
-                _ => unreachable!(),
+                _ => return Err(invalid()),
             }
         }
         return Ok(Some((args, actions)));
     }
-    if state == 1 {
-        wide(path, keys, input)
-    } else {
-        Err(invalid())
-    }
+    Err(invalid())
 }
 
 pub(super) fn arguments(app_root: &Path) -> Result<Option<Args>, CompileError> {
@@ -289,6 +299,7 @@ fn lint(message: String) -> BakeError {
     }
 }
 fn fallback_shape(plan: &Plan) -> Result<(), BakeError> {
+    cli_k::discard(2);
     wide_shape(plan).map_err(|error| match error {
         BakeError::Lint { message, .. } => lint(message),
         other => other,
@@ -296,8 +307,11 @@ fn fallback_shape(plan: &Plan) -> Result<(), BakeError> {
 }
 
 pub(super) fn shape(plan: &Plan) -> Result<(), BakeError> {
-    // Guard the packed table extent before narrowing any offset.
-    let size = 124u128
+    shape_with(plan, ABI_LIMIT, cli_k::cli_surface_plan)
+}
+
+fn shape_extent(plan: &Plan) -> u128 {
+    124u128
         + plan
             .strings
             .iter()
@@ -309,31 +323,40 @@ pub(super) fn shape(plan: &Plan) -> Result<(), BakeError> {
         + 8 * plan.args.len() as u128
         + 12 * plan.derives.len() as u128
         + plan.code.len() as u128
-        + 4 * plan.surfaces.len() as u128;
-    if size > ABI_LIMIT as u128 {
+        + 4 * plan.surfaces.len() as u128
+}
+
+fn shape_with(
+    plan: &Plan,
+    limit: usize,
+    mut call: impl FnMut(&[u8], &mut [u8], &mut [u8]) -> Result<i64, cli_k::LaserError>,
+) -> Result<(), BakeError> {
+    // Guard the packed table extent before narrowing any offset.
+    if shape_extent(plan) > limit as u128 {
         return fallback_shape(plan);
     }
+    let invalid = || {
+        cli_k::discard(2);
+        lint("invalid surface plan reply".into())
+    };
     let doc = loan::surface_loan(plan);
     let mut previous = 0;
-    while let Some(cap) = capacity(doc.len(), previous, ABI_LIMIT) {
-        let size = if previous == 0 { 256 } else { cap };
+    while let Some(cap) = capacity(doc.len(), previous, limit) {
+        let size = if previous == 0 { 256.min(limit) } else { cap };
         previous = size;
-        let (Some(mut dst), Some(mut detail)) = (loan(size), loan(size)) else {
-            break;
-        };
-        let Ok(code) = cli_k::cli_surface_plan(&doc, &mut detail, &mut dst) else {
-            break;
-        };
-        match code {
+        let mut dst = loan(size).ok_or_else(invalid)?;
+        let mut detail = loan(size).ok_or_else(invalid)?;
+        match call(&doc, &mut detail, &mut dst).map_err(|_| invalid())? {
             0 => return Ok(()),
             -1 => continue,
-            n if n < 0 || n as usize > size => break,
             n => {
+                let len = usize::try_from(n).map_err(|_| invalid())?;
+                let bytes = dst.get(..len).ok_or_else(invalid)?;
                 return Err(lint(
-                    String::from_utf8(dst[..usize::try_from(n).unwrap()].to_vec()).unwrap(),
+                    String::from_utf8(bytes.to_vec()).map_err(|_| invalid())?,
                 ));
             }
         }
     }
-    fallback_shape(plan)
+    Err(invalid())
 }
