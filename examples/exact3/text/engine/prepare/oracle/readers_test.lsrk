@@ -1,0 +1,64 @@
+fn te_check_readers(row: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let op=row.read_u32_le(0)
+	let n=row.read_u32_le(4)
+	let target=row.read_u32_le(8)
+	let start=row.read_u32_le(12)
+	let count=row.read_u32_le(16)
+	let expected=row.read_u32_le(20)
+	if op==2:
+		var pair: FixedArray[TeBreakPoint,2]=fixed_new()
+		pair[0]=TeBreakPoint(byte: 1, kind: start)
+		pair[1]=TeBreakPoint(byte: 2, kind: count)
+		var policy: FixedArray[u8,2]=fixed_new()
+		policy[0]=as_u8(n)
+		policy[1]=as_u8(n)
+		return te_prepare_select(rows: pair.as_slice(), policy: policy.as_slice(), filter: target)==as_u64(expected)
+	var cursor=TePrepareBound(lo: 0, hi: 0, index: 0, request: 0)
+	var key: u64=0
+	for i in 0..<10:
+		if not te_prepare_bound(edit search: cursor, size: as_u64(n), key:, target: as_u64(target), after: op==1): return false
+		if cursor.request==0: break
+		if cursor.index>=as_u64(n): return false
+		key=as_u64(row.read_u32_le(24+as_u32(cursor.index)*8))
+	if cursor.request!=0 or cursor.index>as_u64(n): return false
+	var at=as_u32(cursor.index)
+	if op==0:
+		var hyphens: Arena[TeDiscretionary]=arena_new(0)
+		for j in 0..<n:
+			let limit=row.read_u32_le(24+j*8)
+			let cell=row.read_u32_le(28+j*8)
+			if not te_hyphen_add(edit rows: hyphens, cell:, end: limit, width: 0.0, glyphs: j, following: 0): return false
+			if at==j:
+				if not te_prepare_discretionary(start: as_u64(start), end: as_u64(target), count: as_u64(count), cell: as_u64(cell), limit: as_u64(limit)): at=n
+		if te_hyphen_find(rows: hyphens, start:, end: target, count:)!=expected: return false
+	return at==expected
+
+@export_abi
+fn test_te_prepare_search_limits() -> bool:
+	facets no_gc, fuel
+	var cursor=TePrepareBound(lo: 0, hi: 0, index: 0, request: 0)
+	let top: u64=0xffffffffffffffff
+	if not te_prepare_bound(edit search: cursor, size: top, key: 0, target: top, after: true): return false
+	if cursor.index!=top/2 or cursor.request!=1: return false
+	for i in 0..<64:
+		if not te_prepare_bound(edit search: cursor, size: top, key: top, target: top, after: true): return false
+	if cursor.index!=top or cursor.request!=0: return false
+	cursor=TePrepareBound(lo: 1, hi: 3, index: 2, request: 1)
+	if te_prepare_bound(edit search: cursor, size: 2, key: 2, target: 3, after: false): return false
+	cursor.index=0
+	if te_prepare_bound(edit search: cursor, size: 3, key: 2, target: 3, after: false): return false
+	cursor.index=3
+	if te_prepare_bound(edit search: cursor, size: 3, key: 2, target: 3, after: false): return false
+	cursor.index=1
+	if not te_prepare_bound(edit search: cursor, size: 3, key: 4, target: 3, after: false): return false
+	if cursor.index!=1 or cursor.request!=0: return false
+	var points: FixedArray[TeBreakPoint,1]=fixed_new()
+	points[0]=TeBreakPoint(byte: 1, kind: 2)
+	if te_prepare_select(rows: points.as_slice(), policy: b"", filter: 2)!=0x100000000: return false
+	if te_prepare_select(rows: points.as_slice(), policy: b"", filter: 3)!=0x100000000: return false
+	if te_prepare_select(rows: points.as_slice(), policy: b"", filter: 1)!=1: return false
+	points[0]=TeBreakPoint(byte: 1, kind: 4)
+	// Layout returns the input index before consulting even the first row.
+	if te_prepare_select(rows: points.as_slice(), policy: b"", filter: 0)!=0: return false
+	return te_prepare_select(rows: points.as_slice(), policy: b"", filter: 1)==0x100000000

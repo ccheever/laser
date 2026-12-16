@@ -48,15 +48,37 @@ Three stages answer the porting rules directly:
   the generated adapter calls) the adapted crate must change a result:
   the native traces in `oracle/native.rs` differ from stock Rust, or an
   integrated test fails. An adapter entry that returned early or
-  answered from Rust fails this stage.
+  answered from Rust fails this stage. Each entry that fills a byte
+  buffer (`gd_poll`'s frames, `gd_reason`'s text and seven more) is a
+  second canary, `NAME:out`, in which every byte K wrote is flipped, so
+  an adapter that calls K but uses Rust's own data is seen too.
+- The stock suites are the control (WORKAROUNDS item 7): check.sh does
+  not stop on a stock failure, and evidence.py requires every integrated
+  test to have the stock outcome, by name. A test that fails in both
+  (`generated_frames_are_current_and_stale_seeds_fail` without `bun` on
+  the PATH, for example) is recorded, not hidden.
+- `oracle/large.rs` (R12) validates three 300 MB frames, built once
+  against the stock crate and once against the adapted one, with equal
+  output required. The adapter's old word estimate (16 words a byte)
+  passed `u32::MAX` there and panicked; the image now grows from the
+  measured need (at most 1.34 words a byte to decode) and never past
+  `u32::MAX` words. It runs in `oracle/adapter/native.sh`.
+- `oracle/sweeps.py` checks `mutation-sweeps.tsv`, the kmutate sweeps
+  recorded with hashes of the swept file and of everything the sweep
+  command read, and the compiler pin. A row whose hashes or pin no longer
+  hold fails the check; that file is swept again rather than its count
+  replayed.
 - `shared/check.sh` checks the K forms published for other crates
   (EXPORTS.md: Handle, Command and ShaderKey), using a separate consumer
   that imports them. It runs their tests on every native arm and in
   Wasm, verifies each file under Lean, and runs `shared/probe.rs`. The
   probe compares the handle table with Rust's validator, the command
   stream with Rust's `encode` and `encode_live`, and key order with
-  Rust's. check.sh runs this stage last, and evidence.json records it
-  under `published`.
+  Rust's. It takes the stock rlib and its dependencies' directories from
+  cargo's JSON messages, and checks that the generated pushes in
+  `shared/command.lsrk` are what `shared/gen_commands.py` writes.
+  check.sh runs this stage last, and evidence.json records it under
+  `published`.
 
 Scalars are raw `u32` bits throughout and the device does no float
 arithmetic, so there is no NaN result to compare by class (R4); every
@@ -72,10 +94,15 @@ failure is recorded for that vector, the remaining jobs still run, and
 the evidence step fails. Only passing jobs are cached.
 
 `./check.sh bench` runs the paired decode workload. For the separate
-mutation sweep, from this directory run the following for each source.
+mutation sweep, from this directory run the following for each source,
+then record it in the ledger (`trial.py` is already the cheapest stage
+that refuses: recorded vectors, no Rust build).
 
 ```bash
-kmutate commands.lsrk --root . --run 'python3 -B oracle/trial.py'
+kmutate view.lsrk --root . --run 'python3 -B oracle/trial.py' --max 40 --jobs 2 --seed 9 --out view.tsv
+python3 oracle/sweeps.py record view.lsrk 9 view.tsv - 'python3 -B oracle/trial.py'
+# a published file: the K tests first, then the probe against the stock rlib
+(cd shared && kmutate handle.lsrk --root . --fast 'python3 -B check.py tests' --run "python3 -B check.py trial $RLIB" --max 40 --jobs 2 --seed 8 --out handle.tsv)
 ```
 
 The trial reads the copy's sources.order, builds with forced checks,

@@ -1,0 +1,286 @@
+from "flow.lsrk" import TeFlowSlot, te_slot, te_slot_scalar, te_slot_place, te_slot_outside, te_slots_append, te_slots_at, te_slot_tag
+from "columns.lsrk" import TeCellColumn, te_column_push, te_column_find, te_column_change
+from "levels.lsrk" import TeLevelRow, te_level_add, te_level_resolve, te_level_get
+from "breaks.lsrk" import TeBreakEntry, te_break_store, te_break_lower
+from "runs.lsrk" import TeRunRange, TeBoxRange, te_run_add, te_run_containing, te_box_enter, te_box_exit
+from "safety.lsrk" import TeRunSafety, TeSafetyWord, te_word_append, te_safety, te_safety_at
+from "discretionary.lsrk" import TeDiscretionary, te_hyphen_add, te_hyphen_find
+from "prepared_refs.lsrk" import TeCoreLease, te_core_publish, te_core_acquire, te_core_drop
+from "shape_wait.lsrk" import TeShapeWait, te_wait_new, te_wait_reply, te_wait_cancel
+from "placements.lsrk" import TePlacement, TePlacementSpan, te_placements_open, te_place, te_placements_seal, te_placement
+from "paint_state.lsrk" import TePaintTrim, te_paint_trim, te_paint_take, te_paint_cancel
+from "alignment_map.lsrk" import TeGroupEntry, te_group_root, te_group_for, te_group_open, te_group_shift
+from "piece_map.lsrk" import TePieceKey, te_piece_value, te_piece_insert
+from "ends.lsrk" import TeEndCursor, te_end_open
+// Each slow candidate owns one bank. Links are one-based. A cell can be
+// revisited by the shaper before visual order consumes it. Keep the font
+// of the final append, just as a Slot does. Float payloads stay raw.
+pub record TePaintChain:
+	first: u32
+	last: u32
+	face: u32
+	size: u32
+	advance: f64
+	end: u32
+
+pub record TePaintInk:
+	id: u32
+	cluster: u32
+	advance: u32
+	x: u32
+	y: u32
+	next: u32
+
+fn te_paint_empty_chain() -> TePaintChain:
+	return TePaintChain(first: 0, last: 0, face: 0, size: 0, advance: 0.0, end: 0)
+
+owner TeInkBank:
+	cells: Arena[TePaintChain]=arena_new(0)
+	ink: Arena[TePaintInk]=arena_new(0)
+
+	flow: Arena[TeFlowSlot]=arena_new(0)
+	columns: Arena[TeCellColumn]=arena_new(0)
+	levels: Arena[TeLevelRow]=arena_new(0)
+	cores: Arena[TeCoreLease]=arena_new(0)
+	trims: Arena[TePaintTrim]=arena_new(0)
+	breaks: Arena[TeBreakEntry]=arena_new(0)
+	waits: Arena[TeShapeWait]=arena_new(0)
+	hyphens: Arena[TeDiscretionary]=arena_new(0)
+	output: Arena[TePlacement]=arena_new(0)
+	spans: Arena[TePlacementSpan]=arena_new(0)
+
+	groups: Arena[TeGroupEntry]=arena_new(0)
+	boxes: Arena[TeBoxRange]=arena_new(0)
+
+	ranges: Arena[TeRunRange]=arena_new(0)
+	words: Arena[TeSafetyWord]=arena_new(0)
+
+	// A heap lookup borrows only the two boundary words, even when the
+	// prepared run spans an entire paragraph. No full-run copy per line.
+	fn cached(run, lo, hi, a, b, flags, tag: u32, bits: u64, heap: Slice[u64], left, right: u32, capable, whole_run: bool) -> bool:
+		if tag>3 or a<lo or b>hi or a>=b: return false
+		if not te_run_add(edit rows: ranges, start: lo, end: hi, run:): return false
+		let id=te_run_containing(rows: ranges, byte: as_u64(a))
+		if id>=ranges.len or ranges.at(id).run!=run: return false
+		if (flags&4)!=0: return false
+		let joined=(flags&3)!=0
+		if joined and not whole_run: return false
+		var l=a==lo or (flags&1)!=0
+		var r=b==hi or (flags&2)!=0
+		if l and r: return true
+		if not capable: return false
+		var i: u32=0
+		while i<2:
+			var index=left
+			if i==1: index=right
+			if index!=0xffffffff:
+				let first=words.len
+				var count: u32=0
+				if tag==3 and index/64<heap.len:
+					if not te_word_append(edit words:, bits: heap[index/64]): return false
+					index=index&63
+					count=1
+				let row=te_safety(run:, tag:, inline_bits: bits, first:, count:)
+				if te_safety_at(words:, row:, idx: as_u64(index)):
+					if i==0: l=true
+					else: r=true
+			i+=1
+		return l and r
+
+	fn group(index, box_id, parent, align, start, end: u32) -> bool:
+		if index==0: return te_group_root(edit groups:)
+		if index!=groups.len or parent>=index or start>end: return false
+		var top: u32=0xffffffff
+		if parent>0: top=parent-1
+		if not te_box_enter(edit rows: boxes, top:, start:, payload: box_id): return false
+		var bx=boxes.at(index-1)
+		bx.end=end
+		boxes[index-1]=bx
+		return te_group_open(edit groups:, box_id: bx.payload, parent:, anchored: align==3 or align==6)
+
+	fn exit_group(index: u32) -> bool:
+		if index==0 or index>boxes.len: return false
+		let b=boxes.at(index-1)
+		return te_box_exit(edit rows: boxes, top: index-1, end: b.end)
+
+	fn shift(index: u32, bits: u64) -> bool:
+		if index>=groups.len: return false
+		return te_group_shift(edit groups:, index:, down: f64_from_bits(bits))
+
+	fn offset(box_id: u32) -> u64:
+		let index=te_group_for(groups:, box_id:)
+		if index==groups.len: return 0x7ff8000000000000
+		return f64_to_bits(groups.at(index).down)
+
+	fn begin(first, end, byte, kind: u32) -> bool:
+		if first>end or cores.len!=0 or kind>3: return false
+		if not te_core_publish(edit rows: cores, core: 0): return false
+		if te_core_acquire(edit rows: cores, slot: 0)!=0: return false
+		if not te_break_store(edit rows: breaks, byte: as_u64(byte), kind:, lookahead: 0, restart: 0): return false
+		if not trims.push(te_paint_trim(first:, end:)): return false
+		return spans.push(te_placements_open(output))
+
+	fn take(first, end, phase, fit, places, hyphen: u32, edit dst: Slice[u32]) -> bool:
+		if trims.len!=1 or first>fit or fit>end or dst.len<3: return false
+		var trim=trims.at(0)
+		var c=te_end_open(start: first, first:, fit:, end:, placed: false, positions: false, soft: false, paragraph: false)
+		c.phase=phase
+		c.places=places
+		c.hyphen=hyphen
+		if not te_paint_take(edit job: trim, cursor: c): return false
+		trims[0]=trim
+		dst[0]=trim.fit
+		dst[1]=trim.places
+		dst[2]=trim.hyphen
+		return true
+
+	fn close() -> bool:
+		if trims.len!=1 or cores.len!=1 or cores.at(0).closed!=0: return false
+		var trim=trims.at(0)
+		if trim.phase==0:
+			if not te_paint_cancel(edit job: trim): return false
+			trims[0]=trim
+		if waits.len!=0:
+			var w=waits.at(waits.len-1)
+			if w.phase==0:
+				if not te_wait_cancel(edit job: w): return false
+				waits[waits.len-1]=w
+		if te_core_drop(edit rows: cores, slot: 0, owner: false)!=1: return false
+		return te_core_drop(edit rows: cores, slot: 0, owner: true)==2
+
+	fn shape(run: u32, ready: bool) -> bool:
+		if run==0xffffffff: return false
+		if not ready:
+			if waits.len!=0 and waits.at(waits.len-1).phase==0: return false
+			return waits.push(te_wait_new(ticket: run, action: 1))
+		if waits.len==0: return false
+		var w=waits.at(waits.len-1)
+		if not te_wait_reply(edit job: w, ticket: run, reply: run): return false
+		waits[waits.len-1]=w
+		return w.phase==2
+
+	fn project(byte, limit, packed, start, end, style, original, resolved, level: u32) -> bool:
+		if byte>=limit or limit-byte>4 or start>end or original>=23 or resolved>=23: return false
+		if level>126 and level!=255: return false
+		if columns.len!=0 and columns.at(columns.len-1).limit!=byte: return false
+		if not te_slots_append(edit rows: flow, byte:, packed:): return false
+		if not te_column_push(edit rows: columns, byte:, limit:, source_start: start, source_end: end, style:): return false
+		if not te_level_add(edit rows: levels, original:, resolved: original, level: 255): return false
+		return te_level_resolve(edit rows: levels, index: flow.len-1, resolved:, level:)
+
+	fn locate(byte: u32) -> u32:
+		return te_column_find(rows: columns, byte: as_u64(byte))
+
+	fn read(index, base: u32, edit dst: Slice[u32]) -> bool:
+		if index>=columns.len or index>=flow.len or base>1 or dst.len<6: return false
+		let c=te_slots_at(rows: flow, index:)
+		let col=columns.at(index)
+		dst[0]=c.byte
+		dst[1]=c.packed
+		dst[2]=col.source_start
+		dst[3]=col.source_end
+		dst[4]=col.style
+		dst[5]=te_level_get(rows: levels, base:, index: as_u64(index))
+		return true
+
+	fn hyphen(cell, end: u32, width: u64, following: u32) -> bool:
+		if following>3: return false
+		return te_hyphen_add(edit rows: hyphens, cell:, end:, width: f64_from_bits(width), glyphs: hyphens.len, following:)
+
+	fn choice(start, end, count, cell, byte: u32) -> u32:
+		if start>end or end>count: return 0xffffffff
+		let b=te_break_lower(rows: breaks, byte: as_u64(byte))
+		if b>=breaks.len or breaks.at(b).kind!=0: return 0xffffffff
+		let i=te_hyphen_find(rows: hyphens, start:, end:, count:)
+		if i>=hyphens.len or hyphens.at(i).cell!=cell: return 0xffffffff
+		return hyphens.at(i).glyphs
+
+	fn place(tag, payload, start, end: u32, pen, baseline: i32) -> bool:
+		if tag>3 or spans.len==0: return false
+		var span=spans.at(0)
+		if not te_place(edit rows: output, edit span:, tag:, payload:, start:, end:, pen:, baseline:): return false
+		spans[0]=span
+		return true
+
+	fn seal() -> u32:
+		if spans.len==0: return 0xffffffff
+		var span=spans.at(0)
+		if not te_placements_seal(edit span:): return 0xffffffff
+		spans[0]=span
+		if span.count==0: return 0
+		return te_placement(rows: output, span:, index: as_u64(span.count-1))+1
+
+	fn open(index: u32) -> bool:
+		if index!=cells.len: return false
+		return cells.push(te_paint_empty_chain())
+
+	fn append(index, id, cluster, advance, x, y, face, size: u32, measured: bool) -> bool:
+		if index>=cells.len: return false
+		var cell=cells.at(index)
+		if not ink.push(TePaintInk(id:, cluster:, advance:, x:, y:, next: 0)): return false
+		if cell.last==0: cell.first=ink.len
+		else:
+			var prev=ink.at(cell.last-1)
+			prev.next=ink.len
+			ink[cell.last-1]=prev
+		cell.last=ink.len
+		cell.face=face
+		cell.size=size
+		if not measured: cell.advance=cell.advance+f32_to_f64(f32_from_bits(advance))
+		cells[index]=cell
+		return true
+
+	// The cluster boundary is assigned only to a nonempty glyph chain.
+	fn measure(index, end: u32, edit dst: Slice[u64]) -> bool:
+		if index>=cells.len or dst.len<2: return false
+		var cell=cells.at(index)
+		if cell.first!=0: cell.end=end
+		cells[index]=cell
+		dst[0]=f64_to_bits(cell.advance)
+		dst[1]=as_u64(cell.first)
+		return true
+
+	fn decorate(index, end: u32, remove, show: bool, width, extra: u64) -> u64:
+		if index>=cells.len: return 0x7ff8000000000000
+		var cell=cells.at(index)
+		var value=f64_from_bits(width)
+		if remove:
+			cell=te_paint_empty_chain()
+			value=0.0
+		if show:
+			cell.end=end
+			value=value+f64_from_bits(extra)
+		cells[index]=cell
+		return f64_to_bits(value)
+
+	fn present(index: u32) -> bool:
+		if index>=cells.len: return false
+		return cells.at(index).first!=0
+
+	fn select(index, byte, hyphen, source: u32, taken: bool, edit dst: Slice[u32]) -> bool:
+		if index>=cells.len or dst.len<3: return false
+		let cell=cells.at(index)
+		if cell.first==0: return false
+		var end=cell.end
+		if taken and byte<hyphen and source<end: end=source
+		dst[0]=cell.face
+		dst[1]=cell.size
+		dst[2]=end
+		return true
+
+	// 0 exhausted, 1 ordinary glyph, 2 final glyph, 3 invalid request.
+	fn pop(index: u32, edit dst: Slice[u32]) -> u32:
+		if index>=cells.len or dst.len<5: return 3
+		var cell=cells.at(index)
+		if cell.first==0: return 0
+		let g=ink.at(cell.first-1)
+		dst[0]=g.id
+		dst[1]=g.advance
+		dst[2]=g.x
+		dst[3]=g.y
+		dst[4]=g.cluster
+		cell.first=g.next
+		if g.next==0: cell.last=0
+		cells[index]=cell
+		if g.next==0: return 2
+		return 1

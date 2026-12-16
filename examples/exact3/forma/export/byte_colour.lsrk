@@ -1,0 +1,57 @@
+// Prefer the exact sRGB spelling when hex and all components agree.
+// Zero asks the DTCG reader for its general colour spelling.
+fn forma_ex_digit(c: u8) -> u32:
+	if c>=48 and c<=57: return as_u32(c)-48
+	let lower=forma_vlower(c)
+	if lower>=97 and lower<=102: return as_u32(lower)-87
+	return 256
+
+@export_abi
+pub fn forma_export_byte_colour(s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let hex=forma_dt_get(s:,at: 4,key: b"hex")
+	if hex==0 or s.read_u32_le(hex)!=6 or forma_ex_end(s:,at: hex)!=hex+15 or s[hex+8]!=35: return 0
+	if not forma_ex_is(s:,at: forma_dt_get(s:,at: 4,key: b"colorSpace"),t: b"srgb"): return 0
+	let components=forma_dt_get(s:,at: 4,key: b"components")
+	if components==0 or s.read_u32_le(components)!=1 or forma_ex_count(s:,at: components)!=3: return 0
+	var p=components+8
+	for i in 0..<3:
+		var hi=forma_ex_digit(s[hex+9+2*i])
+		if s[hex+9+2*i]==43: hi=0
+		let lo=forma_ex_digit(s[hex+10+2*i])
+		if hi>15 or lo>15 or not forma_ex_num(s:,at: p): return 0
+		if not forma_ex_close(a: forma_ex_number(s:,at: p)*255.0,b: i64_to_f64(as_i64(16*hi+lo))): return 0
+		p=forma_ex_end(s:,at: p)
+	let alpha=forma_dt_get(s:,at: 4,key: b"alpha")
+	var n: u32=7
+	var byte: u32=0
+	if alpha!=0:
+		if not forma_ex_num(s:,at: alpha): return 0
+		let x=forma_ex_number(s:,at: alpha)
+		if x<0.0: return 0
+		if x<1.0:
+			let a=x*255.0
+			if not forma_ex_close(a:,b: f64_round(a)): return 0
+			n=9
+			byte=color_byte(a)
+	if dst.len<n: return FORMA_SHORT
+	for i in 0..<7: dst[i]=forma_vlower(s[hex+8+i])
+	if n==9:
+		let digits=b"0123456789abcdef"
+		dst[7]=digits[byte>>4]
+		dst[8]=digits[byte&15]
+	return n
+
+@export_abi
+pub fn forma_export_colour_line(a,b: Slice[u8],force: bool,edit dst: Slice[u8]) -> u32:
+	if not force and forma_equal(a:,b:): return forma_add(edit dst:,pos: 0,s: a)
+	var p=forma_add(edit dst:,pos: 0,s: b"light-dark(")
+	p=forma_add(edit dst:,pos: p,s: a)
+	p=forma_add(edit dst:,pos: p,s: b", ")
+	p=forma_add(edit dst:,pos: p,s: b)
+	return forma_add(edit dst:,pos: p,s: b")")
+
+@export_abi
+pub fn forma_export_compact(css: Slice[u8]) -> u32:
+	if css.len==9 and css[0]==35 and css.eq_at(7,b"ff"): return 7
+	return css.len

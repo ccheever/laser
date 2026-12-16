@@ -1,0 +1,127 @@
+// These guards use the same ABI as the corresponding Rust fixtures.
+fn xtc_request_guards() -> bool:
+	facets no_gc, fuel
+	var j: FixedArray[u64,7]=fixed_new()
+	var r: FixedArray[u64,2]=fixed_new()
+	if xtc_http_attempt(action: 0,optional: false,edit job: j.as_mut_slice().take_mut(6),reply: r.as_slice())!=255: return false
+	if xtc_http_attempt(action: 0,optional: false,edit job: j.as_mut_slice(),reply: r.as_slice())!=1: return false
+	r[0]=1
+	if xtc_http_attempt(action: 3,optional: false,edit job: j.as_mut_slice(),reply: r.as_slice())!=255: return false
+	if xtc_http_attempt(action: 1,optional: false,edit job: j.as_mut_slice(),reply: r.as_slice().take(1))!=255: return false
+	for ticket in 1..<5:
+		r[0]=as_u64(ticket)
+		if j[4]!=0: return false
+		if xtc_http_attempt(action: 1,optional: false,edit job: j.as_mut_slice(),reply: r.as_slice())!=ticket+1: return false
+	if j[4]!=15: return false
+	j[0]=7
+	if xtc_http_attempt(action: 1,optional: false,edit job: j.as_mut_slice(),reply: r.as_slice())!=255: return false
+	for op in 1..<7:
+		if not xtc_attempt_cancel(at: op): return false
+	return true
+
+fn xtc_error_guards() -> bool:
+	facets no_gc, fuel
+	var msg: FixedArray[u8,128]=fixed_new()
+	var fix: FixedArray[u8,128]=fixed_new()
+	var lengths: FixedArray[u64,2]=fixed_new()
+	return xtc_http_error(kind: 1,linux: false,queried: false,file: false,general: b"",display: b"",dirs: b"",label: b"object",edit reason: msg.as_mut_slice(),edit remedy: fix.as_mut_slice(),edit lengths: lengths.as_mut_slice().take_mut(1))==255
+
+fn xtc_protocol_guards() -> bool:
+	facets no_gc, fuel
+	var text: FixedArray[u8,128]=fixed_new()
+	if xtc_http_reason(tag: 10,limit: 0,label: b"obj",edit dst: text.as_mut_slice())!=0: return false
+	if xtc_http_reason(tag: 9,limit: 0,label: b"obj",edit dst: text.as_mut_slice())==0: return false
+	var j: FixedArray[u64,8]=fixed_new()
+	var r: FixedArray[u64,3]=fixed_new()
+	if xtc_http_step(action: 0,status: 200,limit: 8,header: b"",edit job: j.as_mut_slice(),reply: r.as_slice())!=1: return false
+	r[0]=1
+	r[1]=1
+	if xtc_http_step(action: 1,status: 200,limit: 7,header: b"",edit job: j.as_mut_slice(),reply: r.as_slice())!=255: return false
+	if xtc_http_step(action: 3,status: 200,limit: 8,header: b"",edit job: j.as_mut_slice(),reply: r.as_slice())!=255: return false
+	if xtc_http_step(action: 1,status: 200,limit: 8,header: b"",edit job: j.as_mut_slice(),reply: r.as_slice().take(2))!=255: return false
+	for i in 0..<7:
+		if not xtc_http_fault(kind: as_u64(i)): return false
+	return true
+
+fn xtc_staging_guards() -> bool:
+	facets no_gc, fuel
+	var j: FixedArray[u64,8]=fixed_new()
+	var r: FixedArray[u64,4]=fixed_new()
+	if not xtc_stage_guards(): return false
+	if xtc_release_stage(action: 0,directory: true,size: 0,edit job: j.as_mut_slice().take_mut(7),reply: r.as_slice())!=255: return false
+	j[7]=3
+	if xtc_release_stage(action: 0,directory: true,size: 0,edit job: j.as_mut_slice(),reply: r.as_slice())!=255: return false
+	j[7]=0
+	if xtc_release_stage(action: 0,directory: true,size: 0,edit job: j.as_mut_slice(),reply: r.as_slice())!=6: return false
+	r[0]=1
+	if xtc_release_stage(action: 3,directory: true,size: 0,edit job: j.as_mut_slice(),reply: r.as_slice())!=255: return false
+	if xtc_release_stage(action: 1,directory: true,size: 0,edit job: j.as_mut_slice(),reply: r.as_slice().take(3))!=255: return false
+	if xtc_release_stage(action: 2,directory: true,size: 0,edit job: j.as_mut_slice(),reply: r.as_slice())!=0 or j[2]!=99: return false
+	for op in 1..<5:
+		if not xtc_stage_private(fault: op,cancel: false): return false
+		if not xtc_stage_private(fault: op,cancel: true): return false
+	return xtc_stage_private(fault: 7,cancel: false)
+
+fn xtc_head_guards() -> bool:
+	facets no_gc, fuel
+	var st: FixedArray[u32,135]=fixed_new()
+	var buf: FixedArray[u8,32]=fixed_new()
+	var meta: FixedArray[u64,12]=fixed_new()
+	if xtc_head_parse(s: b"{\"target\":",edit buf: buf.as_mut_slice(),edit meta: meta.as_mut_slice()): return false
+	if meta[3]!=0: return false
+	st[4]=2
+	if xtc_head_field(s: b"\"\"",st: st.as_slice())!=7: return false
+	st[4]=9
+	if xtc_head_field(s: b"\"sequence\"",st: st.as_slice())!=7: return false
+	st[4]=10
+	if xtc_head_field(s: b"\"sequence\"",st: st.as_slice())!=0: return false
+	st[4]=10
+	if xtc_head_field(s: b"\"sequencc\"",st: st.as_slice())!=7: return false
+	st[4]=13
+	if xtc_head_field(s: b"\"core_sha257\"",st: st.as_slice())!=7: return false
+	st[4]=11
+	if xtc_head_field(s: b"\"signed_au\"",st: st.as_slice())!=7: return false
+	st[4]=8
+	if xtc_head_field(s: b"\"targeu\"",st: st.as_slice())!=7: return false
+	st[4]=16
+	if xtc_head_field(s: b"\"record_sha256x\"",st: st.as_slice())!=7: return false
+	st[4]=15
+	if xtc_head_field(s: b"\"record_sha256\"",st: st.as_slice())!=4: return false
+	return xtc_head_field(s: b"\"unknown_field\"",st: st.as_slice())==7
+
+fn xtc_record_guards() -> bool:
+	facets no_gc, fuel
+	if not xtc_record_rejects_bad_fields(): return false
+	var st: FixedArray[u32,135]=fixed_new()
+	var names: FixedArray[u8,32]=fixed_new()
+	var buf: FixedArray[u8,180]=fixed_new()
+	var scratch: FixedArray[u8,180]=fixed_new()
+	var meta: FixedArray[u64,70]=fixed_new()
+	// A failed value pull can leave the preceding key span in st.
+	// Never publish that key as the value, even into private scratch.
+	if xtc_record_parse(s: b"{\"commit\":",edit scratch: scratch.as_mut_slice(),edit buf: buf.as_mut_slice(),edit meta: meta.as_mut_slice()): return false
+	if meta[9]!=0: return false
+	let item=b"{\"commit\":\"C\"}"
+	if xtc_record_parse(s: item,edit scratch: scratch.as_mut_slice().take_mut(5),edit buf: buf.as_mut_slice(),edit meta: meta.as_mut_slice()): return false
+	if xtc_record_parse(s: item,edit scratch: scratch.as_mut_slice(),edit buf: buf.as_mut_slice().take_mut(0),edit meta: meta.as_mut_slice()): return false
+	if xtc_record_archive(s: b"false",edit st: st.as_mut_slice(),edit scratch: scratch.as_mut_slice(),edit buf: buf.as_mut_slice(),edit meta: meta.as_mut_slice(),at: 10): return false
+	st[3]=0
+	st[4]=5
+	if xtc_record_key(s: b"\"tree\"",st: st.as_slice(),edit names: names.as_mut_slice())!=255: return false
+	st[4]=6
+	if xtc_record_key(s: b"\"tree\"",st: st.as_slice(),edit names: names.as_mut_slice())!=1: return false
+	st[4]=6
+	if xtc_record_key(s: b"\"trex\"",st: st.as_slice(),edit names: names.as_mut_slice())!=7: return false
+	st[4]=10
+	if xtc_record_key(s: b"\"version2\"",st: st.as_slice(),edit names: names.as_mut_slice())!=7: return false
+	st[4]=15
+	if xtc_record_key(s: b"\"archive_bytez\"",st: st.as_slice(),edit names: names.as_mut_slice())!=7: return false
+	st[4]=7
+	if xtc_record_key(s: b"\"partx\"",st: st.as_slice(),edit names: names.as_mut_slice())!=7: return false
+	st[4]=9
+	if xtc_record_key(s: b"\"versiox\"",st: st.as_slice(),edit names: names.as_mut_slice())!=7: return false
+	st[4]=8
+	if xtc_record_key(s: b"\"tarzet\"",st: st.as_slice(),edit names: names.as_mut_slice())!=7: return false
+	let raw=b"{\"commit\":\"C\",\"target\":\"aarch64-apple-darwin\",\"archive_bytes\":1,\"hash\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"parts\":{}}"
+	if xtc_release_parse_record(s: raw,commit: b"C",target: b"",has_target: false,edit scratch: scratch.as_mut_slice(),edit buf: buf.as_mut_slice(),edit meta: meta.as_mut_slice().take_mut(69)): return false
+	return xtc_release_parse_record(s: raw,commit: b"C",target: b"",has_target: false,edit scratch: scratch.as_mut_slice(),edit buf: buf.as_mut_slice(),edit meta: meta.as_mut_slice())

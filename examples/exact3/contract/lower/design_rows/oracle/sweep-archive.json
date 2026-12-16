@@ -1,0 +1,60 @@
+{
+  "answers": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "program_sha256": "a623b2b21541244c3f4cdf7d4f8e1bc0b0dc8ec96dbcac9509c6653b51b34cb2",
+    "source": "9433a1343e157369a73d2c107e4e9c8cc18527052ffce852e0bbad384aad64e7"
+  },
+  "authored": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "source": "185f8b9b3d87612008efe4cd984adcedd8b1d2b89366813bd3961856d20b9215"
+  },
+  "calls": {
+    "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "source": "d595a1df108c51bbe3a3745c955cd41440ecd3c4056b8471c818991fa5d6c67f"
+  },
+  "checks": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "program_sha256": "da34e6ab9fa3fadc0fd7852020c70abd9c313434b29579a6cd22bda38d94cc13",
+    "source": "12769fee270246109c126678281840a95027daf6563889b7a49417a8fec41fd8"
+  },
+  "identity": {
+    "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "source": "a8a320918a2a9a48a37a98c82d50d68acfd7945bf34fc4f67aea4cd2b836c574"
+  },
+  "loan": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "source": "b32e214b498c73a9fa703a3ad0ccdfeeb2e404645f182a78ddbaf04c20826340"
+  },
+  "preview": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "source": "a7caaf628816be8ece5979f1d2afa364ede61d9f6dd80a1f44cf84c18f2fd78e"
+  },
+  "providers": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "source": "c32ad1548578b6b804b36a24d5fa7015d29d2157fc52c46f720318f828ff1b9a"
+  },
+  "query": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "source": "ed482798bb4fa8ed623e2c58243ed3e6eff7374a42f2d5cf8e43494cb9c8461b"
+  },
+  "rows": {
+    "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "source": "0058493d81a361a72984f8113a2480adba3ec3c1c9bd64d50e65acb739e78949"
+  },
+  "services": {
+    "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "source": "e873c73c7d1c638b53331c8aeadccaeac904208429897bc834bd8b0ad8ec07a8"
+  },
+  "storage": {
+    "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "source": "56d26f1af3923844ea5bbe6aa302bdc5bb7867496f3a50fcb40d2606131bfa40"
+  },
+  "tokens": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "source": "00c27d51f8476aaaf3367af8bec4d0b551f62a18ff41c60b9f89efa70bce4ced"
+  },
+  "typing": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "source": "514db3374203cf4b8bcfbae27627840fb4970f08441777ca338b422e7bbaa46f"
+  }
+}

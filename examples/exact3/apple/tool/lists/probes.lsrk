@@ -1,0 +1,76 @@
+// Predicates search bytes in host-decoded UTF-8 output. No text is
+// constructed or returned from these calls.
+fn at_lists_has(s, needle: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if needle.len==0: return true
+	if s.len<needle.len: return false
+	let limit=s.len-needle.len+1
+	for i in 0..<limit:
+		if s.eq_at(i,needle): return true
+	return false
+
+@export_abi
+pub fn at_lists_scroll(line: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return at_lists_has(s: line, needle: b"Test Case") or at_lists_has(s: line, needle: b"Executed ")
+
+@export_abi
+pub fn at_lists_child(ok: bool, stdout: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if not ok: return false
+	let prefix=b"test result: ok. 1 passed;"
+	for i in 0..<stdout.len:
+		if prefix.len>stdout.len-i: return false
+		if (i==0 or stdout[i-1]==10) and stdout.eq_at(i,prefix): return true
+	return false
+
+// The failure messages are concatenated in report order. The offsets
+// include the final end. A malformed range cannot authorize a seed.
+@export_abi
+pub fn at_lists_wake(seed: u32, armed, stalled: bool, text: Slice[u8], bounds: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if bounds.len==0 or bounds[0]!=0 or bounds[bounds.len-1]!=text.len: return false
+	if seed<2: return bounds.len==1
+	if seed>4 or (seed==4 and (not armed or stalled)): return false
+	var matched=false
+	for i in 1..<bounds.len:
+		let lo=bounds[i-1]
+		let hi=bounds[i]
+		if lo>hi or hi>text.len: return false
+		let msg=text.take(hi).tail(lo)
+		if seed==2 and msg.len>=14 and msg.eq_at(0,b"the edge fired"): matched=true
+		if seed==3 and msg.len>=15 and msg.eq_at(0,b"page 2 asked at"): matched=true
+		if seed==4 and msg.len>=36 and msg.eq_at(0,b"a wake armed after the search closed"): matched=true
+	return matched
+
+// First forbidden symbol in declaration order, even when the object
+// lists a later symbol first. The names at 7 and 10 both contain
+// RefreshHost and are therefore reported at 1.
+@export_abi
+pub fn at_lists_symbol(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if at_lists_has(s:, needle: b"RefreshHost"): return 1
+	if at_lists_has(s:, needle: b"UIRefreshControl"): return 2
+	if at_lists_has(s:, needle: b"didMoveToWindow"): return 3
+	if at_lists_has(s:, needle: b"refreshFaceHook"): return 4
+	if at_lists_has(s:, needle: b"flushPendingBeginRefreshingHook"): return 5
+	if at_lists_has(s:, needle: b"beginRefreshPostedTurnHook"): return 6
+	if at_lists_has(s:, needle: b"retireRefreshHook"): return 8
+	if at_lists_has(s:, needle: b"resetRecycledRefreshHook"): return 9
+	return 0
+
+// Refresh control, no post, no teardown, no dedup, fold control,
+// wrong controller, no regions, no horizontal division.
+@export_abi
+pub fn at_lists_probe(kind: u32, ok: bool, stdout, stderr: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if kind==0: return ok and at_lists_has(s: stdout, needle: b"PULL_TO_REFRESH_RUNTIME_PASSED")
+	if kind==4: return ok and at_lists_has(s: stdout, needle: b"S1_FOLD_HOST_SIM_PASSED")
+	if ok: return false
+	if kind==1: return at_lists_has(s: stderr, needle: b"expected 1 refresh event")
+	if kind==2: return at_lists_has(s: stderr, needle: b"row removal must clear scroll.refreshControl")
+	if kind==3: return at_lists_has(s: stderr, needle: b"expected 1 refresh event after rapid double pull")
+	if kind==5: return at_lists_has(s: stderr, needle: b"wrong controller regions")
+	if kind==6: return at_lists_has(s: stderr, needle: b"ExactLayoutRegions.present = true")
+	if kind==7: return at_lists_has(s: stderr, needle: b"tabletop")
+	return false

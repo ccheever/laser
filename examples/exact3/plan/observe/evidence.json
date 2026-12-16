@@ -101,6 +101,16 @@
     "cd $RUST_TREE && cargo test --offline --locked --no-fail-fast -p exact-plan-observe -- --test-threads=1",
     "cd $RUST_TREE && cargo test --offline --locked --no-fail-fast -p contract-difftest -- --test-threads=1"
   ],
+  "mutation_sweeps": {
+    "files": [
+      "codec.lsrk",
+      "quote.lsrk",
+      "schema.lsrk"
+    ],
+    "unswept": [],
+    "stale": [],
+    "current": true
+  },
   "generated": {
     "decode": {
       "compared": 1000000,
@@ -143,63 +153,63 @@
         "entry": "lib.rs:27:quote_json",
         "outcome": "refused",
         "exit": -6,
-        "seconds": 0.3,
+        "seconds": 0.2,
         "first_failure": "thread 'main' panicked at pairs.rs:38:9:"
       },
       {
         "entry": "lib.rs:31:encode",
         "outcome": "refused",
         "exit": -6,
-        "seconds": 0.2,
+        "seconds": 0.0,
         "first_failure": "thread 'main' panicked at pairs.rs:38:9:"
       },
       {
         "entry": "lib.rs:39:decode_string",
         "outcome": "refused",
         "exit": -6,
-        "seconds": 0.3,
+        "seconds": 0.0,
         "first_failure": "thread 'main' panicked at pairs.rs:38:9:"
       },
       {
         "entry": "lib.rs:93:decode",
         "outcome": "refused",
         "exit": -6,
-        "seconds": 0.4,
+        "seconds": 0.0,
         "first_failure": "thread 'main' panicked at adapter/lib.rs:50:25:"
       },
       {
         "entry": "lib.rs:96:decode_observed",
         "outcome": "refused",
         "exit": -6,
-        "seconds": 0.8,
+        "seconds": 0.0,
         "first_failure": "thread 'main' panicked at pairs.rs:38:9:"
       },
       {
         "entry": "lib.rs:99:state_schema",
         "outcome": "refused",
         "exit": -6,
-        "seconds": 4.3,
+        "seconds": 1.1,
         "first_failure": "thread 'main' panicked at pairs.rs:38:9:"
       },
       {
         "entry": "wire.rs:2:width",
         "outcome": "accessor, no K call under the entry",
         "exit": 0,
-        "seconds": 18.8,
+        "seconds": 7.0,
         "first_failure": ""
       },
       {
         "entry": "wire.rs:13:Columns::read",
         "outcome": "accessor, no K call under the entry",
         "exit": 0,
-        "seconds": 16.1,
+        "seconds": 6.9,
         "first_failure": ""
       },
       {
         "entry": "wire.rs:48:pack",
         "outcome": "accessor, no K call under the entry",
         "exit": 0,
-        "seconds": 15.4,
+        "seconds": 8.0,
         "first_failure": ""
       }
     ]
@@ -217,11 +227,11 @@
       "failed": 4,
       "ignored": 10,
       "errors": [
-        "thread 'observe_tests::a_module_read_is_a_host_fact_and_its_source_a_module' (820591269) panicked at semantics/difftest/src/observe_tests.rs:351:10:",
-        "thread 'observe_tests::a_polled_module_answer_that_moves_is_outside' (820591276) panicked at semantics/difftest/src/observe_tests.rs:470:10:",
-        "thread 'observe_tests::an_unanswered_module_read_is_no_fact' (820591924) panicked at semantics/difftest/src/observe_tests.rs:445:10:",
-        "thread '<unnamed>' (820594975) panicked at semantics/difftest/src/suggest_tests.rs:211:25:",
-        "thread 'suggest::precision_tests::caltrain_suggestions_survive_without_existing_property_suppression' (820594974) panicked at semantics/difftest/src/suggest_tests.rs:222:43:",
+        "thread 'observe_tests::a_module_read_is_a_host_fact_and_its_source_a_module' (827642189) panicked at semantics/difftest/src/observe_tests.rs:351:10:",
+        "thread 'observe_tests::a_polled_module_answer_that_moves_is_outside' (827642197) panicked at semantics/difftest/src/observe_tests.rs:470:10:",
+        "thread 'observe_tests::an_unanswered_module_read_is_no_fact' (827642391) panicked at semantics/difftest/src/observe_tests.rs:445:10:",
+        "thread '<unnamed>' (827643431) panicked at semantics/difftest/src/suggest_tests.rs:211:25:",
+        "thread 'suggest::precision_tests::caltrain_suggestions_survive_without_existing_property_suppression' (827643429) panicked at semantics/difftest/src/suggest_tests.rs:222:43:",
         "error: test failed, to rerun pass `-p contract-difftest --lib`",
         "error: 1 target failed:"
       ]

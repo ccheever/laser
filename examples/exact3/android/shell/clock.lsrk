@@ -14,7 +14,9 @@ pub fn ash_wall(offset, boot: u64) -> u64:
 
 @export_abi
 pub fn ash_nanos(seconds, nanos: u64, edit stamp: Slice[u64]) -> u32:
-	// A failed conversion must leave the previous stamp untouched.
+	// Overflow preserves the checked word. An optional second word
+	// carries the result for callers built without overflow checks.
+	if stamp.len>1: stamp[1]=seconds*%1000000000+%nanos
 	if seconds>18446744073: return 1
 	let base=seconds*1000000000
 	if nanos>0xffffffffffffffff-base: return 2

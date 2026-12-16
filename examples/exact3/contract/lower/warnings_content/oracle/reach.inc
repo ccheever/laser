@@ -25,3 +25,13 @@ fn wc_live_entries(){
     miswiring::image_source(Some(&Expr::Str("star".into(),span(3))),true,&mut out);
     assert_eq!(out.iter().map(|e|e.id).collect::<Vec<_>>(),["lower-navigation-key","lower-image-source"]);
 }
+
+#[test]
+fn wc_payloads(){
+    let key=(span(1),2,"button".to_owned());
+    let mut map=TextStyles::new();
+    let style=text_styles::TextStyle{native:Some(true),font:None,layout:vec![],parent_horizontal_flex:None};
+    map.entry(key.clone()).or_insert(Some(style.clone()));
+    assert!(map.get(&key)==Some(&Some(style)));
+    assert!(wc::fits(b"assets/\xff.wav","assets/clip.wav"));
+}

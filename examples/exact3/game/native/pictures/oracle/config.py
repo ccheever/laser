@@ -29,22 +29,8 @@ def stock(g,libs):
     g["env"]["TINY_RENEW"]=str(src)
     g["rustc"]("oracle/adapter/renew.rs",g["work"]/"renew",link=True)
     g["counts"]["renewal_comparisons"]=int(g["run"](g["work"]/"renew"))
-    # Probe availability without attempting a download.
-    import subprocess, sys, os
-    if sys.platform=="darwin" and not os.environ.get("EXACT_METAL_TOOLCHAIN"):
-        cmd=["xcrun","--sdk","macosx","metal","--version"]
-        result=subprocess.run(cmd,text=True,capture_output=True)
-        g["evidence"]["commands"].append([" ".join(cmd),result.returncode])
-        if result.returncode and "missing Metal Toolchain" in result.stderr:
-            g["evidence"]["platform"]=result.stderr.strip()
-            both=(g["root"]/"game/native/pictures/tests/both.rs").read_text()
-            source=g["work"]/"isolation.rs"
-            source.write_text("use std::path::PathBuf;\n"+both[both.index("fn own("):both.index("/// A game's window")])
-            g["rustc"](source,g["work"]/"isolation",flags=["--test"])
-            g["tests"]("directory tests extracted from both.rs",g["run"](g["work"]/"isolation"))
-            print("Unavailable: native pictures.",result.stderr)
-            return
-    g["tests"]("stock native pictures",g["cargo"]("test",["exact-game-native-pictures"],"--tests"))
+    import runpy
+    runpy.run_path("oracle/portable.py")["suite"](g)
 
 def generated(g, n):
     results={}

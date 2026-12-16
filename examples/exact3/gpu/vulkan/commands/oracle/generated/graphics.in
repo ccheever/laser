@@ -1,0 +1,36 @@
+#[test]
+fn generated_graphics(){
+    let mut seed=0x6bb2_8e74;
+    let mut observed=0u64;
+    for i in 0..crate::trials(){
+        let x=crate::next(&mut seed);
+        let mode=x&1;
+        let ext=(x>>8)&1;
+        let (op,edge)=if i<16{(7+i/8,i%8)}else{(1+x%11,i)};
+        graphics(op,mode,ext,x,edge as usize);
+        barrier(mode,ext,((x>>16)%6) as usize,((x>>25)%5) as usize,x);
+        observed+=1;
+    }
+    println!("generated graphics {observed}");
+    println!("generated barriers {observed}");
+}
+
+// Capture the arguments before calling the original Encoder, then
+// compare its native sink with K on the borrowed test's exact ranges.
+pub(super) fn readback_barrier(cmd:u64,b:&[vk::BufferMemoryBarrier2],i:&[vk::ImageMemoryBarrier2]){
+    let enc=Encoder::new(cmd,1,0,0);
+    let mut q=vec![1,0,cmd,b.len() as u64,i.len() as u64,0];
+    q.resize(14,u64::MAX);
+    macro_rules! fields {($r:ident)=>{q.extend([$r.src_stage_mask.as_raw(),$r.src_access_mask.as_raw(),
+        $r.dst_stage_mask.as_raw(),$r.dst_access_mask.as_raw(),$r.src_queue_family_index as u64,$r.dst_queue_family_index as u64])}}
+    for r in b{fields!(r);q.extend([r.buffer.as_raw(),r.offset,r.size])}
+    for r in i{fields!(r);q.extend([r.image.as_raw(),r.old_layout.as_raw() as u64,r.new_layout.as_raw() as u64]);q.extend(range(r.subresource_range))}
+    let count=enc.barrier(b,i);
+    let log=enc.cx.raw.1.borrow();
+    let end=q.len();
+    q.resize(end+log.len()-7,u64::MAX);
+    let mut out=q.clone();
+    out[6..13].copy_from_slice(&log[..7]);out[13]=count;
+    out[end..].copy_from_slice(&log[7..]);
+    compare!(gv_commands_barriers,q,out,0);
+}

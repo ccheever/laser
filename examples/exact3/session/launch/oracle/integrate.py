@@ -28,8 +28,10 @@ def guard(dest):
     lane = Path(os.environ['LANE_ROOT']).resolve()
     runner = dest/'runner'
     runner.write_text('''#!/usr/bin/env bash
+prior_target="$CARGO_TARGET_DIR"
 source "$LANE_ROOT/lane-env.sh"
-exec /usr/bin/sandbox-exec -f "$LAUNCH_SB" "$@"
+export CARGO_TARGET_DIR="$prior_target"
+exec sandbox-exec -f "$LAUNCH_SB" "$@"
 ''')
     runner.chmod(0o755)
     profile = dest/'session.sb'

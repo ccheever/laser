@@ -1,5 +1,5 @@
 file	line	class	was	became	result	seconds	source
-privacy.lsrk	47	1	or	and	refused	25	if i==begin or x>255 or (i-begin>1 and s[begin]==48): return false
-privacy.lsrk	84	1	lo_checks_suffix(s:, i: j)	false	refused	5	if lo_checks_suffix(s:, i: j): return true
-privacy.lsrk	103	1	and	or	refused	21	while i<s.len and (s[i]==32 or s[i]==130): i+=1
-privacy.lsrk	166	1	==	!=	refused	24	if part==1 and line[i]!=62: return 0
+privacy.lsrk	47	1	or	and	refused	113	if i==begin or x>255 or (i-begin>1 and s[begin]==48): return false
+privacy.lsrk	84	1	lo_checks_suffix(s:, i: j)	false	refused	109	if lo_checks_suffix(s:, i: j): return true
+privacy.lsrk	103	1	and	or	refused	43	while i<s.len and (s[i]==32 or s[i]==130): i+=1
+privacy.lsrk	166	1	==	!=	refused	87	if part==1 and line[i]!=62: return 0

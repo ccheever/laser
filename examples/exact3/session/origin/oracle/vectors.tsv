@@ -44,6 +44,7 @@ host	{"set_token":["n","v"]}	true
 host	{"set_token":["n","v",null]}	true
 host	{"set_token":["n","v",["0:1",null]]}	true
 host	{"set_token":{"name":"n","range":{"bounds":"x"},"value":"v"}}	false
+host	{"set_token":{"name":"n","range":null,"value":"v"}}	false
 host	{"set_style":["n","v","x"]}	true
 host	{"set_style":["n","v",null]}	true
 host	{"set_style":["n","v",0]}	true

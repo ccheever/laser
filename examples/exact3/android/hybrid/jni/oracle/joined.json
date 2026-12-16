@@ -1,0 +1,39 @@
+{
+  "groups": [
+    "lead",
+    "effects",
+    "text",
+    "motion",
+    "colours",
+    "media",
+    "views",
+    "navigation",
+    "dialogs",
+    "delta",
+    "flight",
+    "session",
+    "window",
+    "jni"
+  ],
+  "inputs": 164,
+  "lean": {
+    "native": {
+      "approved": 4139,
+      "residual": 3088
+    },
+    "wasm32": {
+      "approved": 4139,
+      "residual": 3088
+    }
+  },
+  "tests": {
+    "passed": 178,
+    "failed": 0,
+    "ignored": 12
+  },
+  "commands": [
+    "$LASER build hybrid.lsrk --release --lean --static-lib libfields.a --emit-abi abi",
+    "$LASER build hybrid.lsrk --release --lean --target=wasm32 -o fields.wasm",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --no-fail-fast"
+  ]
+}

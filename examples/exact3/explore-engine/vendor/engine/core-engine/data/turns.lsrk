@@ -1,0 +1,38 @@
+from "types.lsrk" import CeTurnLog, CeSpan
+from "../shared/journal_store.lsrk" import CeTurnStore, ce_turn_store, ce_turn_append, ce_turn_lookup, ce_turn_suffix
+
+// The API retains the contiguous Turn values. The data owner keeps the
+// handle suffix produced by this drive. Its watermark is the absolute
+// index of the first new turn, including previously forgotten turns.
+@export_abi
+pub fn ce_data_turn_begin(forgotten: u64, retained: u32) -> CeTurnStore:
+	var store=ce_turn_store(turns:1,refused:0)
+	var log=store.log
+	log.forgotten=forgotten+as_u64(retained)
+	store.log=log
+	return store
+
+@export_abi
+pub fn ce_data_turn_index(store: CeTurnStore) -> u64:
+	return store.log.forgotten+as_u64(store.count)
+
+// Each new API turn is a single append. Lend only that suffix to the
+// shared arena to avoid rematerializing every earlier row on each edit.
+// The returned handle addresses the payload in the full API vector.
+@export_abi
+pub fn ce_data_turn_append(edit store: CeTurnStore, edit handles: Slice[u32], index: u64, handle: u32) -> u32:
+	if store.count>=handles.len or index!=ce_data_turn_index(store): return 0
+	var suffix=ce_data_turn_begin(forgotten:index,retained:0)
+	var rows: Arena[u32]=arena_new(0)
+	if not ce_turn_append(edit store:suffix,edit rows:,handle:): return 0
+	let saved=ce_turn_lookup(store:suffix,edit rows:,index:)
+	handles[store.count]=saved
+	store.count+=1
+	return saved
+
+@export_abi
+pub fn ce_data_turn_get(store: CeTurnStore, handles: Slice[u32], index: u64) -> u32:
+	if store.count>handles.len or index<store.log.forgotten: return 0
+	let span=ce_turn_suffix(forgotten:store.log.forgotten,count:store.count,start:index)
+	if span.count==0: return 0
+	return handles[span.first]

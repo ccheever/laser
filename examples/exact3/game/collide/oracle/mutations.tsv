@@ -71,3 +71,6 @@ if found<key: left=mid+1	if found>key: left=mid+1
 if kind==3: return co_fill	if kind==4: return co_fill
 if name.len==14 and name.eq_at(0,b"batch_mismatch"): return 0	if name.len==14 and name.eq_at(0,b"batch_mismatch"): return 1
 item.phase=item.phase&1	item.phase=item.phase&0
+co_abs(v.x)<=co_abs(v.z)	co_abs(v.x)<co_abs(v.z)
+if t>length: return miss	if t>=length: return miss
+n.d-radius-tol*0.5	n.d-radius-tol*0.25

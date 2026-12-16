@@ -45,10 +45,12 @@ fn migration_driver(
     let mut files = k::xcli_files_begin().unwrap();
     let mut names = Vec::new();
     let mut ends = Vec::new();
-    let mut listed = 0;
-    let mut cut = false;
+    let mut loan = k::CliCompileSession::default();
+    let mut walk = [0u32; 2];
     let mut reply = 0;
     loop {
+        let [listed, clipped] = walk;
+        let cut = clipped != 0;
         let op = k::xcli_migrate(
             inventory,
             prior,
@@ -94,7 +96,6 @@ fn migration_driver(
                 match p.list_contract_files(None, usize::MAX, st[6] as usize, usize::MAX) {
                     Ok((_, paths, truncated)) => {
                         file = "";
-                        cut = truncated;
                         ends.resize(paths.len(),0);
                         for path in paths {
                             while !k::xcli_files_push(&mut files, &mut ends, &mut names, path.as_bytes()).unwrap() {
@@ -102,8 +103,10 @@ fn migration_driver(
                                 names.resize(names.len().saturating_mul(2).clamp(256, u32::MAX as usize), 0);
                             }
                         }
-                        listed = files.count;
-                        session = Some(contract::CompileSession::with_workspace_policy(p.clone()));
+                        if k::xcli_migration_open(&mut loan, files.count, truncated, &mut walk).unwrap() {
+                            assert_eq!((loan.workspace_policy, loan.cache, loan.contract_overlays), (1, 2, 3));
+                            session = Some(contract::CompileSession::with_workspace_policy(policy.take().unwrap()));
+                        }
                     }
                     Err(e) => {
                         reply = 1;
@@ -115,7 +118,7 @@ fn migration_driver(
                 let span = k::xcli_files_select(files, &ends, st[2]).unwrap();
                 assert!(span.found);
                 file = std::str::from_utf8(&names[span.first as usize..span.end as usize]).unwrap();
-                let p = policy.as_ref().unwrap();
+                let p = session.as_ref().unwrap().workspace_policy().unwrap();
                 match p.read_relative_file(file, p.max_file_bytes()) {
                     Ok((full, _, text)) => {
                         path = full;

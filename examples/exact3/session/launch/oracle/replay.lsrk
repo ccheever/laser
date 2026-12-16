@@ -29,3 +29,14 @@ pub fn test_ses_launch_wrapping() -> bool:
 	if b.tag!=3 or b.insert!=0: return false
 	let expected=b"the session closed with 1 edit unsaved: 2 edits the app took were refused by the collection's writer; 18446744073709551615 edits the app took had no answer from the collection's writer within 1 ms"
 	return dst.as_slice().eq_at(0,expected) and b.size==as_u64(expected.len)
+
+pub fn test_ses_launch_field_chunks() -> bool:
+	facets fuel
+	var dst:FixedArray[u8,2]=fixed_new()
+	if not ses_launch_piece(offset:4294967295,total:4294967297,src:b"ab",edit dst:dst.as_mut_slice()): return false
+	if ses_launch_piece(offset:4294967296,total:4294967297,src:b"cd",edit dst:dst.as_mut_slice()): return false
+	if ses_launch_piece(offset:4294967298,total:4294967297,src:b"xy",edit dst:dst.as_mut_slice()): return false
+	if ses_launch_piece(offset:0,total:2,src:b"z",edit dst:dst.as_mut_slice()): return false
+	if ses_launch_piece(offset:0,total:2,src:b"zz",edit dst:dst.as_mut_slice().take_mut(1)): return false
+	if not dst.as_slice().eq_at(0,b"ab"): return false
+	return ses_launch_piece(offset:1,total:1,src:b"",edit dst:dst.as_mut_slice().take_mut(0))

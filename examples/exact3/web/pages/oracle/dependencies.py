@@ -7,7 +7,8 @@ def route(work, run):
     body=text[text.index("pub fn base_scalar("):text.index("// Case data")]
     parts=[body.replace("pub fn ","fn ").replace("@export_abi\n","").expandtabs(2)]
     for name in "geometry values codec vendor/location/store vendor/location/url location table index chain router project runner api".split():
-        src=Path('vendor/route')/(name+'.lsrk')
+        # Use the same location source as the pages overlay.
+        src=(Path('.') if name.startswith('vendor/location/') else Path('vendor/route'))/(name+'.lsrk')
         parts.append(src.read_text())
     source=work/'pagesroute.lsrk'
     source.write_text('\n'.join(parts))
@@ -19,8 +20,8 @@ def records(work,run):
     import sys
     src=work/'pagesrecords.lsrk'
     run(sys.executable,'-B','-c',
-        'import sys;sys.path.insert(0,"oracle");from join import join;from pathlib import Path;'
-        'Path(sys.argv[1]).write_text(join(sorted(Path(".").glob("*.lsrk"))))',
+        'import sys;sys.path.insert(0,"oracle");from join import join,stage;from pathlib import Path;'
+        'stage(Path(sys.argv[1]),join(sorted(Path(".").glob("*.lsrk"))))',
         src,cwd='../records')
     # The pages graph already exports the common base symbols.
     src.write_text(src.read_text().replace('pub fn base_', 'fn base_'))

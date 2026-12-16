@@ -1,0 +1,1636 @@
+{
+  "inputs": {
+    "files": {
+      "../shared/plan_view.lsrk": "ef9a8b5585188a58706e42d5c356bcf254a8efe5367cc969e36453fa05732176",
+      "../types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
+      "assets.lsrk": "cc02c5f6e702faf784738cba7e2a0503313f5f8d3acba1d6a3195e421bc4c9b3",
+      "code/mutation_rows.lsrk": "9a3f2fe9a68c3c2a0150b23976a754184f1317697e7e8bb12897dc1857aecfc9",
+      "oracle/mutants.py": "a03d12345d452d3194731947532c370367a537be1c307ade98850b67e0e8fe78",
+      "oracle/resume.py": "4dc3d9ee17950dd2c2c91c0195d1f48a02707e2a437c7d0f4f8a1279f20e3812",
+      "oracle/saves/order": "1d6871a7e22c837f8978ebe9a37a4f0ec3fd71bf1ce683918b60d6a3d10f52e6",
+      "oracle/saves/rows.lsrk": "0adb07c1bf0cc9826334e1fc3b4aa923a5ae21fca53f22c8013b2b7e4ad4b14a",
+      "oracle/test_report.py": "8155159ec317d97cccf2ce1aaea53b3590701ce24190d8bfebe8b0141061c9ab",
+      "order": "33dd9a848b813e958a68c4fc87c778d029b8f3425f987c75ea26110bbaf06708",
+      "vendor/base/007/digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+      "vendor/base/007/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "vendor/base/007/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+      "vendor/base/007/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "vendor/base/007/pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+      "vendor/base/007/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "vendor/base/007/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "vendor/draw/bytes.lsrk": "ef571cbcca0bed02a4dfbd55c570f004e4217e23de4f76a5321b37a89cc40147",
+      "vendor/draw/turn.lsrk": "7beaabc337b8d00dcdf0ecee1578502319170a9bbdfd6cc816d5cbc7a3351499",
+      "vendor/plan/code/decode.lsrk": "05c27e63ed500c6bce6acb8442228ac65b8822e3c7a32e7d4878ea4bc59da720",
+      "vendor/plan/code/layout.lsrk": "445bc1043205d61e4c7c79a999c515d5d2c79730c9a308a5007077082f920231",
+      "vendor/plan/reader.lsrk": "fb39e68786739c5ca0e5880d01678f3689e905a0ff0caef598a7095a1bac68a5",
+      "vendor/plan/types.lsrk": "56c6fa004b608f50f6f913f11d860621bbcc18fe888dd2f83e8439497d016ce6",
+      "vendor/routing/bytes.lsrk": "57e6236854f8df6ac2534f3a75f2cab5fec010fcd1264f040c879c251e0489a9",
+      "vendor/routing/transport.lsrk": "cc19250755406934fcd5cc8b18a984e2b0577947b3d63a19dae63b533aada109"
+    },
+    "helpers": "0a979716158ab43e85372f515c41825b412abca0b1c02c90c50e2aa67abb874c",
+    "k": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "limit": 5,
+    "runner": "dd1b9ca8b93b02d452e8312b7c6211375a48dd5c5616fd66e455e5ed020552c3",
+    "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "seed": 1
+  },
+  "samples": {
+    "code/actions.lsrk": {
+      "checks": [
+        [
+          "base",
+          "all",
+          "complete",
+          7,
+          0,
+          ""
+        ],
+        [
+          "base-fast",
+          "fast",
+          "complete",
+          7,
+          0,
+          ""
+        ],
+        [
+          "m1",
+          "fast",
+          "complete",
+          6,
+          1,
+          ""
+        ],
+        [
+          "m0",
+          "fast",
+          "complete",
+          6,
+          1,
+          ""
+        ],
+        [
+          "m3",
+          "fast",
+          "complete",
+          4,
+          3,
+          ""
+        ],
+        [
+          "m2",
+          "fast",
+          "complete",
+          6,
+          1,
+          ""
+        ],
+        [
+          "m4",
+          "fast",
+          "complete",
+          2,
+          5,
+          ""
+        ]
+      ],
+      "hash": "5aa7965b34340416ed55f3ada0be51e79f34c994c649c0da08a67baa689e4610",
+      "inputs": {
+        "file": "0d5252499958f82dda1ad5b1dfbabf6dea29ac6051c24903f9a949480adb3e5e",
+        "sizes": {
+          "all": 7,
+          "fast": 7
+        },
+        "vectors": {
+          "all": "dcd88dbf81defc1518c573ddf2de41127ce647e02ee5daabd4757d05ce391f09",
+          "fast": "dcd88dbf81defc1518c573ddf2de41127ce647e02ee5daabd4757d05ce391f09"
+        }
+      },
+      "tsv": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\ncode/actions.lsrk\t19\t1\t!=\t==\trefused\t10\tif actions.len%5!=0 or strs.len%2!=0: return -3\ncode/actions.lsrk\t22\t1\toff>text.len or strs[2*i+1]>text.len-off\ttrue\trefused\t12\tif off>text.len or strs[2*i+1]>text.len-off: return -3\ncode/actions.lsrk\t46\t1\tn<0\tfalse\trefused\t12\tif n<0: return n\ncode/actions.lsrk\t59\t1\tresult==0\tfalse\trefused\t12\telse if result==0: result=1\ncode/actions.lsrk\t79\t1\tor\tand\trefused\t12\tif off>text.len or size>text.len-off: return -3\n"
+    },
+    "code/defaults.lsrk": {
+      "checks": [
+        [
+          "base",
+          "all",
+          "complete",
+          1,
+          0,
+          ""
+        ],
+        [
+          "base-fast",
+          "fast",
+          "complete",
+          1,
+          0,
+          ""
+        ],
+        [
+          "m1",
+          "fast",
+          "complete",
+          0,
+          1,
+          ""
+        ],
+        [
+          "m0",
+          "fast",
+          "complete",
+          0,
+          1,
+          ""
+        ],
+        [
+          "m2",
+          "fast",
+          "rejected",
+          0,
+          0,
+          "fault.lsrk: K line 4076: expected exclusive upper bound '..<'"
+        ],
+        [
+          "m3",
+          "fast",
+          "complete",
+          0,
+          1,
+          ""
+        ],
+        [
+          "m4",
+          "fast",
+          "complete",
+          0,
+          1,
+          ""
+        ]
+      ],
+      "hash": "bfae72816a9ad0d010b1212b7325fd385929319b69d22b29c73d1ae149c4bc9c",
+      "inputs": {
+        "file": "ce05b04904fcced1519936a9ef33ff8628a2a9c613bdad3bde566f16388a775f",
+        "sizes": {
+          "all": 1,
+          "fast": 1
+        },
+        "vectors": {
+          "all": "b722b656a7640310f247c06da618152ef0aa21810aa4210c0bd870d397131c6a",
+          "fast": "b722b656a7640310f247c06da618152ef0aa21810aa4210c0bd870d397131c6a"
+        }
+      },
+      "tsv": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\ncode/defaults.lsrk\t25\t1\t<\t<=\trefused\t0\tfor i in 0..<names.len:\ncode/defaults.lsrk\t29\t1\tat<data.len\tfalse\trefused\t13\twhile at<data.len:\ncode/defaults.lsrk\t38\t1\tnot rows.push(row)\tfalse\trefused\t13\tif not rows.push(row): return -1\ncode/defaults.lsrk\t38\t1\tnot rows.push(row)\ttrue\trefused\t15\tif not rows.push(row): return -1\ncode/defaults.lsrk\t38\t1\tnot\t(removed)\trefused\t15\tif not rows.push(row): return -1\n"
+    },
+    "code/mutation_index.lsrk": {
+      "checks": [
+        [
+          "base",
+          "all",
+          "complete",
+          43,
+          0,
+          ""
+        ],
+        [
+          "base-fast",
+          "fast",
+          "complete",
+          42,
+          0,
+          ""
+        ],
+        [
+          "m1",
+          "fast",
+          "complete",
+          23,
+          19,
+          ""
+        ],
+        [
+          "m0",
+          "fast",
+          "complete",
+          29,
+          13,
+          ""
+        ],
+        [
+          "m3",
+          "fast",
+          "rejected",
+          0,
+          0,
+          "fault.lsrk: K line 2687: expected exclusive upper bound '..<'"
+        ],
+        [
+          "m2",
+          "fast",
+          "complete",
+          40,
+          2,
+          ""
+        ],
+        [
+          "m4",
+          "fast",
+          "complete",
+          12,
+          30,
+          ""
+        ]
+      ],
+      "hash": "8d91c35bc985948d3f10f1cd5f4764269c4b6cd498388af997e6542aca4c16f9",
+      "inputs": {
+        "file": "a939023ff146cc0bf5e341d75c90a3ab6929429ff5a2dce2ac39fa16d3d41d95",
+        "sizes": {
+          "all": 43,
+          "fast": 42
+        },
+        "vectors": {
+          "all": "bd2d21b69d1e86138378f3c6a1fc7f572a5cbd46c9a0686716e8b1bc310e1020",
+          "fast": "d6266cbf603ccd91dfe13802a7748e95bd5cf668b0a964334c7d6ba8b229cb06"
+        }
+      },
+      "tsv": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\ncode/mutation_index.lsrk\t16\t1\tnot buckets.push(WebMutationBucket(key: 0, position: 0))\ttrue\trefused\t12\tif not buckets.push(WebMutationBucket(key: 0, position: 0)): return false\ncode/mutation_index.lsrk\t17\t1\t<\t<=\trefused\t0\tfor i in 0..<count:\ncode/mutation_index.lsrk\t27\t1\t==\t!=\trefused\t13\tif p==size: p=0\ncode/mutation_index.lsrk\t36\t1\trow.position==0 or row.key==key\ttrue\trefused\t16\tif row.position==0 or row.key==key: return row.position\ncode/mutation_index.lsrk\t36\t1\trow.position==0 or row.key==key\tfalse\trefused\t16\tif row.position==0 or row.key==key: return row.position\n"
+    },
+    "code/mutation_walk.lsrk": {
+      "checks": [
+        [
+          "base",
+          "all",
+          "complete",
+          7,
+          0,
+          ""
+        ],
+        [
+          "base-fast",
+          "fast",
+          "complete",
+          6,
+          0,
+          ""
+        ],
+        [
+          "m1",
+          "fast",
+          "complete",
+          4,
+          2,
+          ""
+        ],
+        [
+          "m0",
+          "fast",
+          "complete",
+          5,
+          1,
+          ""
+        ],
+        [
+          "m3",
+          "fast",
+          "complete",
+          5,
+          1,
+          ""
+        ],
+        [
+          "m2",
+          "fast",
+          "complete",
+          3,
+          3,
+          ""
+        ],
+        [
+          "m4",
+          "fast",
+          "complete",
+          5,
+          1,
+          ""
+        ]
+      ],
+      "hash": "81f62ba0c77dd0002d486f0e8f4581678580f0153bd164c6ea19df0142d14f64",
+      "inputs": {
+        "file": "9fc0885235d3f7d30b27804ae9d6a99b469c79ffe57fcdd033c05e9aa70e4e47",
+        "sizes": {
+          "all": 7,
+          "fast": 6
+        },
+        "vectors": {
+          "all": "08b66cf772f200329e417a356dde00b0192031d8cbe5f6ad1469c6a22bf3ebc5",
+          "fast": "2f86162ef54c68ec9ede55357af0f5ce6b1e7ee4d7f28f24136e88c4704cd2fc"
+        }
+      },
+      "tsv": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\ncode/mutation_walk.lsrk\t12\t1\tmode==2\tfalse\trefused\t21\tif mode==2: return kind==2\ncode/mutation_walk.lsrk\t26\t1\t==\t!=\trefused\t19\tif old.offset==row.offset and old.length==row.length: return true\ncode/mutation_walk.lsrk\t65\t1\tpc<data.len\tfalse\trefused\t21\twhile pc<data.len:\ncode/mutation_walk.lsrk\t72\t1\tand\tor\trefused\t19\tif mode<3 and web_mutation_guarded(op.as_slice()): return 1\ncode/mutation_walk.lsrk\t73\t1\tmode==4 and web_mutation_unread_router(ops: op.as_slice(), first: first.as_slice(), router:)==0\tfalse\trefused\t20\tif mode==4 and web_mutation_unread_router(ops: op.as_slice(), first: first.as_slice(), router:)==0: return 0\n"
+    },
+    "code/schema.lsrk": {
+      "checks": [
+        [
+          "base",
+          "all",
+          "complete",
+          3,
+          0,
+          ""
+        ],
+        [
+          "base-fast",
+          "fast",
+          "complete",
+          3,
+          0,
+          ""
+        ],
+        [
+          "m0",
+          "fast",
+          "complete",
+          2,
+          1,
+          ""
+        ],
+        [
+          "m1",
+          "fast",
+          "complete",
+          1,
+          2,
+          ""
+        ],
+        [
+          "m2",
+          "fast",
+          "complete",
+          1,
+          2,
+          ""
+        ],
+        [
+          "m3",
+          "fast",
+          "complete",
+          2,
+          1,
+          ""
+        ],
+        [
+          "m4",
+          "fast",
+          "complete",
+          1,
+          2,
+          ""
+        ]
+      ],
+      "hash": "2a0b3620af32d870025595572828a185eddb7fd4b9b1f54e0b2b37e2f663812c",
+      "inputs": {
+        "file": "587e1d7043405919086f579a8fa500c861077e205bbd6b2eee16791622acdb4f",
+        "sizes": {
+          "all": 3,
+          "fast": 3
+        },
+        "vectors": {
+          "all": "b16698fa77494db90fb72a2352b285b9a6bdedcefa4a206ae0c7aa725c25e6ad",
+          "fast": "b16698fa77494db90fb72a2352b285b9a6bdedcefa4a206ae0c7aa725c25e6ad"
+        }
+      },
+      "tsv": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\ncode/schema.lsrk\t12\t1\trow.id==bindings[j]\ttrue\trefused\t14\tif row.id==bindings[j]: return true\ncode/schema.lsrk\t34\t1\t==\t!=\trefused\t12\tif ids.len==0 or transition>1: return -3\ncode/schema.lsrk\t47\t1\t>\t>=\trefused\t12\tif name.start>name.end or name.end>bytes.len or name.flag>1: return -3\ncode/schema.lsrk\t53\t1\trow.flag==1\tfalse\trefused\t14\tif row.flag==1:\ncode/schema.lsrk\t53\t1\trow.flag==1\ttrue\trefused\t11\tif row.flag==1:\n"
+    },
+    "code/slots.lsrk": {
+      "checks": [
+        [
+          "base",
+          "all",
+          "complete",
+          63,
+          0,
+          ""
+        ],
+        [
+          "base-fast",
+          "fast",
+          "complete",
+          63,
+          0,
+          ""
+        ],
+        [
+          "m1",
+          "fast",
+          "complete",
+          62,
+          1,
+          ""
+        ],
+        [
+          "m0",
+          "fast",
+          "complete",
+          63,
+          0,
+          ""
+        ],
+        [
+          "m0",
+          "all",
+          "complete",
+          63,
+          0,
+          ""
+        ],
+        [
+          "m2",
+          "fast",
+          "complete",
+          62,
+          1,
+          ""
+        ],
+        [
+          "m4",
+          "fast",
+          "complete",
+          62,
+          1,
+          ""
+        ],
+        [
+          "m3",
+          "fast",
+          "complete",
+          47,
+          16,
+          ""
+        ]
+      ],
+      "hash": "7922c04b18909762531f13dad577328543c3ce2c2236e7e9f6cae4407eba2eea",
+      "inputs": {
+        "file": "d385dc192404f121a24b2e119b79b306edb30c709851b3cd6429808896f83b5d",
+        "sizes": {
+          "all": 63,
+          "fast": 63
+        },
+        "vectors": {
+          "all": "520a4cc2ffbf86cb9e4edf51d992e6021ca2f066d677c517b80dd17f458668f9",
+          "fast": "520a4cc2ffbf86cb9e4edf51d992e6021ca2f066d677c517b80dd17f458668f9"
+        }
+      },
+      "tsv": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\ncode/slots.lsrk\t8\t1\tnot web_mutation_valid(init)\ttrue\trefused\t14\tif not web_mutation_valid(init): return -2\ncode/slots.lsrk\t58\t1\texcluded[mid]<index\tfalse\trefused\t15\tif excluded[mid]<index: low=mid+1\ncode/slots.lsrk\t85\t1\t==\t!=\trefused\t14\tif split==1 and not web_mutation_excluded(excluded:, index:):\ncode/slots.lsrk\t87\t1\t<\t<=\tSURVIVED\t30\tif extra<0: return extra\ncode/slots.lsrk\t104\t1\treached[i]!=continuation[i]\ttrue\trefused\t14\tif reached[i]!=continuation[i]: return -35\n"
+    },
+    "code/tables.lsrk": {
+      "checks": [
+        [
+          "base",
+          "all",
+          "complete",
+          2,
+          0,
+          ""
+        ],
+        [
+          "base-fast",
+          "fast",
+          "complete",
+          2,
+          0,
+          ""
+        ],
+        [
+          "m1",
+          "fast",
+          "complete",
+          1,
+          1,
+          ""
+        ],
+        [
+          "m0",
+          "fast",
+          "complete",
+          1,
+          1,
+          ""
+        ],
+        [
+          "m2",
+          "fast",
+          "complete",
+          1,
+          1,
+          ""
+        ],
+        [
+          "m3",
+          "fast",
+          "complete",
+          1,
+          1,
+          ""
+        ],
+        [
+          "m4",
+          "fast",
+          "complete",
+          0,
+          2,
+          ""
+        ]
+      ],
+      "hash": "64552af77b763ff67db572713a2461d706b810a1f0361d85c5f2cf2d03c1ab9e",
+      "inputs": {
+        "file": "3b531f8bacfe0ab9a8e21cae221eeacfcd91366a4e64c4637523318a0971eb1e",
+        "sizes": {
+          "all": 2,
+          "fast": 2
+        },
+        "vectors": {
+          "all": "0ee3bb797bf161d3895734f62fb06650ca13266e7f03d468856396680dbe622b",
+          "fast": "0ee3bb797bf161d3895734f62fb06650ca13266e7f03d468856396680dbe622b"
+        }
+      },
+      "tsv": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\ncode/tables.lsrk\t39\t1\t==\t!=\trefused\t11\tif parent.key==1 and row.kind!=6 and row.kind!=9: return -3\ncode/tables.lsrk\t46\t1\tparent.key==1\tfalse\trefused\t13\tif parent.key==1: parent.key=0\ncode/tables.lsrk\t58\t1\tnot stack.push(WebMutationFrame(kind: row.kind, remaining: as_u32(row.bits), first: 1, key:))\tfalse\trefused\t11\tif not stack.push(WebMutationFrame(kind: row.kind, remaining: as_u32(row.bits), first: 1, key:)): return -1\ncode/tables.lsrk\t58\t1\tnot\t(removed)\trefused\t12\tif not stack.push(WebMutationFrame(kind: row.kind, remaining: as_u32(row.bits), first: 1, key:)): return -1\ncode/tables.lsrk\t99\t1\t>=\t>\trefused\t12\tif start+1>=styles or styles>=rows.len or rows[start+1].kind!=7 or rows[styles].kind!=8: return -3\n"
+    },
+    "code/view.lsrk": {
+      "checks": [
+        [
+          "base",
+          "all",
+          "complete",
+          4,
+          0,
+          ""
+        ],
+        [
+          "base-fast",
+          "fast",
+          "complete",
+          3,
+          0,
+          ""
+        ],
+        [
+          "m0",
+          "fast",
+          "complete",
+          2,
+          1,
+          ""
+        ],
+        [
+          "m1",
+          "fast",
+          "complete",
+          1,
+          2,
+          ""
+        ],
+        [
+          "m2",
+          "fast",
+          "complete",
+          2,
+          1,
+          ""
+        ],
+        [
+          "m3",
+          "fast",
+          "complete",
+          1,
+          2,
+          ""
+        ],
+        [
+          "m4",
+          "fast",
+          "complete",
+          1,
+          2,
+          ""
+        ]
+      ],
+      "hash": "7435a2a3bfcf1b63d79284e7cb6a55569dd9fb551ae0a0d8f9b2d477239c29f4",
+      "inputs": {
+        "file": "522920e87a910dc74c26156d915e4fdca88eb5ef14a3cc7a7379c00266600a6f",
+        "sizes": {
+          "all": 4,
+          "fast": 3
+        },
+        "vectors": {
+          "all": "819a739153ad8c262fcafd446ed9512df69ee56e9573c982a36573fd7283c9e0",
+          "fast": "02bfa76cc7e75ccdd2fc3a087cb4a0daaff6c72784f127f058bd7d6f98e4d5de"
+        }
+      },
+      "tsv": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\ncode/view.lsrk\t26\t1\t>=\t>\trefused\t18\tif p>=nodes.len/8: return -3\ncode/view.lsrk\t55\t1\tnot web_mutation_root_add(kind:, id:, span: data[i], edit table:)\ttrue\trefused\t18\tif not web_mutation_root_add(kind:, id:, span: data[i], edit table:): return false\ncode/view.lsrk\t90\t1\ttag==2\tfalse\trefused\t20\telse if tag==2:\ncode/view.lsrk\t130\t1\t==\t!=\trefused\t19\tif kind!=1 or action==web_view_none(): continue\ncode/view.lsrk\t137\t1\tkind!=2 or tag==5\tfalse\trefused\t17\tif kind!=2 or tag==5: continue\n"
+    },
+    "code/wire.lsrk": {
+      "checks": [
+        [
+          "base",
+          "all",
+          "complete",
+          22,
+          0,
+          ""
+        ],
+        [
+          "base-fast",
+          "fast",
+          "complete",
+          22,
+          0,
+          ""
+        ],
+        [
+          "m1",
+          "fast",
+          "complete",
+          22,
+          0,
+          ""
+        ],
+        [
+          "m0",
+          "fast",
+          "complete",
+          21,
+          1,
+          ""
+        ],
+        [
+          "m1",
+          "all",
+          "complete",
+          22,
+          0,
+          ""
+        ],
+        [
+          "m2",
+          "fast",
+          "complete",
+          14,
+          8,
+          ""
+        ],
+        [
+          "m3",
+          "fast",
+          "complete",
+          21,
+          1,
+          ""
+        ],
+        [
+          "m4",
+          "fast",
+          "complete",
+          20,
+          2,
+          ""
+        ]
+      ],
+      "hash": "58a4d9b29b51ecc20c3de4d64248b520d2f4e5952ccff71ce4680d4e6d813124",
+      "inputs": {
+        "file": "7ef6a9686d749e839656b3502b1b47ce755b6c28dc5ecd61468439f74e556977",
+        "sizes": {
+          "all": 22,
+          "fast": 22
+        },
+        "vectors": {
+          "all": "44dc91ecf942b41e557799bf229acab3f618a0bbf5d237c0c5fb5e494a8bf9d4",
+          "fast": "44dc91ecf942b41e557799bf229acab3f618a0bbf5d237c0c5fb5e494a8bf9d4"
+        }
+      },
+      "tsv": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\ncode/wire.lsrk\t7\t1\tchecked!=0\tfalse\trefused\t15\tif checked!=0: return checked\ncode/wire.lsrk\t10\t1\tn<0\tfalse\trefused\t20\tif n<0: return n\ncode/wire.lsrk\t13\t1\t<\t<=\tSURVIVED\t36\tif size<0: return size\ncode/wire.lsrk\t16\t1\tm== -3 and status[0]!=0\tfalse\trefused\t17\tif m== -3 and status[0]!=0: return -37-as_i64(status[0])\ncode/wire.lsrk\t17\t1\tm<0\tfalse\trefused\t15\tif m<0: return m\n"
+    },
+    "development.lsrk": {
+      "checks": [
+        [
+          "base",
+          "all",
+          "complete",
+          27,
+          0,
+          ""
+        ],
+        [
+          "base-fast",
+          "fast",
+          "complete",
+          7,
+          0,
+          ""
+        ],
+        [
+          "m0",
+          "fast",
+          "complete",
+          7,
+          0,
+          ""
+        ],
+        [
+          "m1",
+          "fast",
+          "complete",
+          7,
+          0,
+          ""
+        ],
+        [
+          "m0",
+          "all",
+          "complete",
+          24,
+          3,
+          ""
+        ],
+        [
+          "m1",
+          "all",
+          "complete",
+          24,
+          3,
+          ""
+        ],
+        [
+          "m2",
+          "fast",
+          "complete",
+          7,
+          0,
+          ""
+        ],
+        [
+          "m3",
+          "fast",
+          "complete",
+          7,
+          0,
+          ""
+        ],
+        [
+          "m2",
+          "all",
+          "complete",
+          7,
+          20,
+          ""
+        ],
+        [
+          "m3",
+          "all",
+          "complete",
+          9,
+          18,
+          ""
+        ],
+        [
+          "m4",
+          "fast",
+          "complete",
+          6,
+          1,
+          ""
+        ]
+      ],
+      "hash": "d5e71ea85b729f1ecfcc961ebd836e7d38fbb8ffec12b45f8aba730cda0000f5",
+      "inputs": {
+        "file": "645cf2ec3f2430b06ab932ef2861bb04d0b3b9c4bad208be7798f73a8d2de941",
+        "sizes": {
+          "all": 27,
+          "fast": 7
+        },
+        "vectors": {
+          "all": "73da6e9e104041190c56fb232380c03acaf13865c00c88293843dab31ebfb019",
+          "fast": "efa9ea20bf8202de1f97d9b3f2ed6b7872ebd224efbb0aa550764f3e6ae0f63f"
+        }
+      },
+      "tsv": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\ndevelopment.lsrk\t45\t1\tleaves\ttrue\trefused\t24\tif leaves:\ndevelopment.lsrk\t62\t1\t!=\t==\trefused\t32\tlet modes=(flags&2)!=0\ndevelopment.lsrk\t91\t1\t(flags&512)!=0\ttrue\trefused\t30\tif (flags&512)!=0: n=web_mutation_omit(edit dst:, size: n)\ndevelopment.lsrk\t95\t1\t!=\t==\trefused\t25\tif (flags&2048)!=0: n=web_mutation_put(edit dst:, pos: n, text: WEB_MUTATION_HOST_EDIT_LAYOUT)\ndevelopment.lsrk\t108\t1\tand\tor\trefused\t12\tif end-start==5 and keys.eq_at(start,b\"tuple\"): mask=mask|64\n"
+    },
+    "errors.lsrk": {
+      "checks": [
+        [
+          "base",
+          "all",
+          "complete",
+          124,
+          0,
+          ""
+        ],
+        [
+          "base-fast",
+          "fast",
+          "complete",
+          78,
+          0,
+          ""
+        ],
+        [
+          "m0",
+          "fast",
+          "complete",
+          77,
+          1,
+          ""
+        ],
+        [
+          "m1",
+          "fast",
+          "complete",
+          64,
+          14,
+          ""
+        ],
+        [
+          "m3",
+          "fast",
+          "complete",
+          77,
+          1,
+          ""
+        ],
+        [
+          "m2",
+          "fast",
+          "complete",
+          44,
+          34,
+          ""
+        ],
+        [
+          "m4",
+          "fast",
+          "complete",
+          44,
+          34,
+          ""
+        ]
+      ],
+      "hash": "98fc90317d6cb991df964d3d24b7b12223ce418aa27a685349c20f2ae7a0c7b4",
+      "inputs": {
+        "file": "c49b90800e3ad485476705875290be79020db9ee52e8d488cd07b77b73f1d929",
+        "sizes": {
+          "all": 124,
+          "fast": 78
+        },
+        "vectors": {
+          "all": "74d271e5e2ba211e0b9f23ad7eacbb49d5ecbf7a80bc988fa7ac2f9dff048dd3",
+          "fast": "ee9b513c965020876a9614e42b69f1ad0edafad9b2477b96a63425097c6189d8"
+        }
+      },
+      "tsv": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\nerrors.lsrk\t5\t1\tcode== -11\tfalse\trefused\t12\tif code== -11: return web_mutation_put(edit dst:, pos: 0, text: b\"event attachment needs exactly one \\\"/*resource.gates.end*/\\\" hook; restore the DOM attachment seam\")\nerrors.lsrk\t13\t1\t==\t!=\trefused\t13\tif code== -19: return web_mutation_put(edit dst:, pos: 0, text: b\"event attachment needs exactly one \\\"/*control.late-restore*/\\\" hook; restore the DOM attachment seam\")\nerrors.lsrk\t14\t1\t==\t!=\trefused\t19\tif code== -20: return web_mutation_put(edit dst:, pos: 0, text: b\"event attachment needs exactly one \\\"/*control.instance-save*/\\\" hook; restore the DOM attachment seam\")\nerrors.lsrk\t27\t1\t==\t!=\trefused\t12\tif code== -33: return web_mutation_put(edit dst:, pos: 0, text: b\"mutation actions cannot mix sends and mutation assignments; put the assignment in a separate action\")\nerrors.lsrk\t37\t1\tcode== -44\tfalse\trefused\t12\tif code== -44: return web_mutation_put(edit dst:, pos: 0, text: b\"event attachment needs exactly one \\\"/*request.decode*/\\\" hook; restore the DOM attachment seam\")\n"
+    },
+    "gates.lsrk": {
+      "checks": [
+        [
+          "base",
+          "all",
+          "complete",
+          489,
+          0,
+          ""
+        ],
+        [
+          "base-fast",
+          "fast",
+          "complete",
+          334,
+          0,
+          ""
+        ],
+        [
+          "m1",
+          "fast",
+          "complete",
+          310,
+          24,
+          ""
+        ],
+        [
+          "m0",
+          "fast",
+          "complete",
+          285,
+          49,
+          ""
+        ],
+        [
+          "m2",
+          "fast",
+          "complete",
+          326,
+          8,
+          ""
+        ],
+        [
+          "m3",
+          "fast",
+          "complete",
+          332,
+          2,
+          ""
+        ],
+        [
+          "m4",
+          "fast",
+          "complete",
+          285,
+          49,
+          ""
+        ]
+      ],
+      "hash": "dc7630772054eccc5a7f733011032aee44f92a29fed6677f4078bb8f4286e661",
+      "inputs": {
+        "file": "e15878803dbda285912f99c35b3a197a22bad28a82f8c98ecf74b18877cd4e5c",
+        "sizes": {
+          "all": 489,
+          "fast": 334
+        },
+        "vectors": {
+          "all": "18ca5bc52f0f8bfde4491997abe62ee7ee8372b52a17148596aecf9810020845",
+          "fast": "840516f80721651f9e33623680033611e076083558dd3db136eb276c57ea6764"
+        }
+      },
+      "tsv": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\ngates.lsrk\t20\t1\tnot\t(removed)\trefused\t19\tif not web_mutation_valid(gate) or not web_mutation_valid(mounted) or not web_mutation_valid(stand): return -2\ngates.lsrk\t30\t1\t==\t!=\trefused\t16\tif keyed==1:\ngates.lsrk\t42\t1\tnot web_mutation_valid(source)\ttrue\trefused\t19\tif not web_mutation_valid(source): return -2\ngates.lsrk\t44\t1\tcycle==0\ttrue\trefused\t13\tif cycle==0: return n\ngates.lsrk\t65\t1\t==\t!=\trefused\t16\tif op==8 or op==42 or op==43 or op==45 or op==50: return true\n"
+    },
+    "host.lsrk": {
+      "checks": [
+        [
+          "base",
+          "all",
+          "complete",
+          112,
+          0,
+          ""
+        ],
+        [
+          "base-fast",
+          "fast",
+          "complete",
+          20,
+          0,
+          ""
+        ],
+        [
+          "m1",
+          "fast",
+          "rejected",
+          0,
+          0,
+          "fault.lsrk: K line 3035: expected exclusive upper bound '..<'"
+        ],
+        [
+          "m0",
+          "fast",
+          "complete",
+          19,
+          1,
+          ""
+        ],
+        [
+          "m2",
+          "fast",
+          "complete",
+          18,
+          2,
+          ""
+        ],
+        [
+          "m3",
+          "fast",
+          "complete",
+          18,
+          2,
+          ""
+        ],
+        [
+          "m4",
+          "fast",
+          "complete",
+          18,
+          2,
+          ""
+        ]
+      ],
+      "hash": "ec601f70b62ab6a4b7b081fa480e561991d1a4af9c69c7270a71c62e39e584fa",
+      "inputs": {
+        "file": "91130c8752578729a4dccad6a2388b7669948621e8e0017dd053fab42bca7b6d",
+        "sizes": {
+          "all": 112,
+          "fast": 20
+        },
+        "vectors": {
+          "all": "d33bb9eb919ad3da76b70c1a923daf93fef3b4074047a9440a85a979772016af",
+          "fast": "5c9f33a0d2616432a9d1d4e553258b20bcf1a9856e814e6a4cf4e28cd4228a2d"
+        }
+      },
+      "tsv": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\nhost.lsrk\t72\t1\tor\tand\trefused\t16\tif ops.len!=first.len or ops.len!=second.len: return -3\nhost.lsrk\t79\t1\t<\t<=\trefused\t0\tfor j in 0..<app_sources.len:\nhost.lsrk\t80\t1\t==\t!=\trefused\t16\tif second[i]==app_sources[j]: app=true\nhost.lsrk\t81\t1\t==\t!=\trefused\t16\telse if ops[i]==34:\nhost.lsrk\t85\t1\tstores\tfalse\trefused\t17\tif stores: return -33\n"
+    },
+    "mutation.lsrk": {
+      "checks": [
+        [
+          "base",
+          "all",
+          "complete",
+          85,
+          0,
+          ""
+        ],
+        [
+          "base-fast",
+          "fast",
+          "complete",
+          62,
+          0,
+          ""
+        ],
+        [
+          "m1",
+          "fast",
+          "complete",
+          61,
+          1,
+          ""
+        ],
+        [
+          "m0",
+          "fast",
+          "complete",
+          61,
+          1,
+          ""
+        ],
+        [
+          "m3",
+          "fast",
+          "complete",
+          60,
+          2,
+          ""
+        ],
+        [
+          "m2",
+          "fast",
+          "complete",
+          29,
+          33,
+          ""
+        ],
+        [
+          "m4",
+          "fast",
+          "complete",
+          60,
+          2,
+          ""
+        ]
+      ],
+      "hash": "dd4102006156a8422e3d8b9c5ce01767c70070ab0a17a879dc334be9718a0ef3",
+      "inputs": {
+        "file": "c785ad0ea54f119e66802acfc23bc57d8e0351c7a0444afd5b1585524aaf76be",
+        "sizes": {
+          "all": 85,
+          "fast": 62
+        },
+        "vectors": {
+          "all": "cf9efe0871e5389bea01562e09f9f95314128c9bee110c5bbd1e1c0637448fd8",
+          "fast": "885e1d2fc4a9f7eb9a43804c92ffefbc8b7de70b2ddccbcd16b01f49e871233c"
+        }
+      },
+      "tsv": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\nmutation.lsrk\t37\t1\t==\t!=\trefused\t17\tlet axis=f[9]==1 and f[10]==1\nmutation.lsrk\t50\t1\tand\tor\trefused\t12\tif optimized or (not cold and empty and (split or quiet)): return 1\nmutation.lsrk\t66\t1\tand\tor\trefused\t14\tif begin!=0xffffffff and (begin>end or end>tail.len): return -3\nmutation.lsrk\t66\t1\tbegin!=0xffffffff and (begin>end or end>tail.len)\tfalse\trefused\t14\tif begin!=0xffffffff and (begin>end or end>tail.len): return -3\nmutation.lsrk\t147\t1\tregions>1 or spans.len<6\tfalse\trefused\t17\tif regions>1 or spans.len<6: return -3\n"
+    },
+    "oracle/columns.lsrk": {
+      "checks": [
+        [
+          "base",
+          "all",
+          "complete",
+          1,
+          0,
+          ""
+        ],
+        [
+          "base-fast",
+          "fast",
+          "complete",
+          1,
+          0,
+          ""
+        ],
+        [
+          "m1",
+          "fast",
+          "complete",
+          0,
+          1,
+          ""
+        ],
+        [
+          "m0",
+          "fast",
+          "complete",
+          0,
+          1,
+          ""
+        ],
+        [
+          "m3",
+          "fast",
+          "complete",
+          0,
+          1,
+          ""
+        ],
+        [
+          "m2",
+          "fast",
+          "complete",
+          0,
+          1,
+          ""
+        ],
+        [
+          "m4",
+          "fast",
+          "complete",
+          0,
+          1,
+          ""
+        ]
+      ],
+      "hash": "a6137c4f93dbd994aaab0552ff9d7ae353b0ba7bc6957c1ff246bddd78bc29b3",
+      "inputs": {
+        "file": "db49334a8e93c244a42f0a7d99b121d563f87454a353ff0c18cff7358360bbf2",
+        "sizes": {
+          "all": 1,
+          "fast": 1
+        },
+        "vectors": {
+          "all": "b0c01b8237bb94d33087c7829f1aafda38f6881dc243b17f77f6a03512d640c1",
+          "fast": "b0c01b8237bb94d33087c7829f1aafda38f6881dc243b17f77f6a03512d640c1"
+        }
+      },
+      "tsv": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\noracle/columns.lsrk\t11\t1\tor\tand\trefused\t17\tif end<start or end>code.len: return -3\noracle/columns.lsrk\t11\t1\t>\t>=\trefused\t14\tif end<start or end>code.len: return -3\noracle/columns.lsrk\t22\t1\tcount>=ops.len or count>=first.len or count>=second.len\tfalse\trefused\t26\tif count>=ops.len or count>=first.len or count>=second.len: return -1\noracle/columns.lsrk\t29\t1\tflags<0\ttrue\trefused\t19\tif flags<0: return flags\noracle/columns.lsrk\t32\t1\tstart!=code.len\ttrue\trefused\t19\tif start!=code.len: return -3\n"
+    },
+    "oracle/flat_walk.lsrk": {
+      "checks": [
+        [
+          "base",
+          "all",
+          "complete",
+          1,
+          0,
+          ""
+        ],
+        [
+          "base-fast",
+          "fast",
+          "complete",
+          1,
+          0,
+          ""
+        ],
+        [
+          "m1",
+          "fast",
+          "complete",
+          0,
+          1,
+          ""
+        ],
+        [
+          "m0",
+          "fast",
+          "complete",
+          0,
+          1,
+          ""
+        ],
+        [
+          "m2",
+          "fast",
+          "complete",
+          0,
+          1,
+          ""
+        ],
+        [
+          "m3",
+          "fast",
+          "complete",
+          0,
+          1,
+          ""
+        ],
+        [
+          "m4",
+          "fast",
+          "complete",
+          0,
+          1,
+          ""
+        ]
+      ],
+      "hash": "e77fd68913d6827e1e62655610a83c8cda14f182e83a1a1c93ec641b28ea1e86",
+      "inputs": {
+        "file": "0f4008df453c94f5f6f22a69c273036cd48bf1ce31ad87b9ff73835309ad0ff4",
+        "sizes": {
+          "all": 1,
+          "fast": 1
+        },
+        "vectors": {
+          "all": "cee3fe58c803299c5cf6c86eb39421b6bff8976e035282ebde1815dd01fe9ca5",
+          "fast": "cee3fe58c803299c5cf6c86eb39421b6bff8976e035282ebde1815dd01fe9ca5"
+        }
+      },
+      "tsv": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\noracle/flat_walk.lsrk\t37\t1\t==\t!=\trefused\t15\tif mode==4 and web_mutation_unread_router(ops: op.as_slice(), first: first.as_slice(), router:)==0: return 0\noracle/flat_walk.lsrk\t39\t1\tand\tor\trefused\t20\tif resource and mode==3: return 1\noracle/flat_walk.lsrk\t43\t1\tor\tand\trefused\t15\tlet target=(resource and kind==6) or (not resource and (kind==4 or kind==5))\noracle/flat_walk.lsrk\t46\t1\tmode==4\tfalse\trefused\t20\tif mode==4: return 1\noracle/flat_walk.lsrk\t46\t1\t==\t!=\trefused\t16\tif mode==4: return 1\n"
+    },
+    "oracle/saves/history.lsrk": {
+      "checks": [
+        [
+          "base",
+          "all",
+          "complete",
+          4,
+          0,
+          ""
+        ],
+        [
+          "base-fast",
+          "fast",
+          "complete",
+          4,
+          0,
+          ""
+        ],
+        [
+          "m1",
+          "fast",
+          "complete",
+          3,
+          1,
+          ""
+        ],
+        [
+          "m0",
+          "fast",
+          "complete",
+          3,
+          1,
+          ""
+        ],
+        [
+          "m2",
+          "fast",
+          "complete",
+          2,
+          2,
+          ""
+        ],
+        [
+          "m3",
+          "fast",
+          "complete",
+          1,
+          3,
+          ""
+        ],
+        [
+          "m4",
+          "fast",
+          "complete",
+          3,
+          1,
+          ""
+        ]
+      ],
+      "hash": "e94f58fe791af2b949baa3ae4ed72105e937f734066f98db78309c59a71d4b9d",
+      "inputs": {
+        "file": "250b47966b65b0e404cfc9032c6281b6780e3a5cbd889d8ba2e0b061405b6844",
+        "sizes": {
+          "all": 4,
+          "fast": 4
+        },
+        "vectors": {
+          "all": "263fa10ce30014dc122d92458964bbf5c90979d3a049e1e5174f6dabfc55b979",
+          "fast": "263fa10ce30014dc122d92458964bbf5c90979d3a049e1e5174f6dabfc55b979"
+        }
+      },
+      "tsv": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\noracle/saves/history.lsrk\t23\t1\tand\tor\trefused\t16\tif old.end-old.start==end-start and bytes.eq_at(old.start,bytes.tail(start).take(end-start)): return old.index\noracle/saves/history.lsrk\t25\t1\t==\t!=\trefused\t15\tif p==table.len: p=0\noracle/saves/history.lsrk\t46\t1\t>\t>=\trefused\t16\tif start>end or end>bytes.len or table.len==0: return -3\noracle/saves/history.lsrk\t51\t1\t!=\t==\trefused\t17\tif n!=0 and ranges[n-1]==i: ranges[n-1]=i+1\noracle/saves/history.lsrk\t57\t1\tstart!=bytes.len\tfalse\trefused\t16\tif start!=bytes.len: return -3\n"
+    },
+    "oracle/saves/product.lsrk": {
+      "checks": [
+        [
+          "base",
+          "all",
+          "complete",
+          2,
+          0,
+          ""
+        ],
+        [
+          "base-fast",
+          "fast",
+          "complete",
+          2,
+          0,
+          ""
+        ],
+        [
+          "m0",
+          "fast",
+          "complete",
+          1,
+          1,
+          ""
+        ],
+        [
+          "m1",
+          "fast",
+          "complete",
+          1,
+          1,
+          ""
+        ],
+        [
+          "m2",
+          "fast",
+          "complete",
+          1,
+          1,
+          ""
+        ],
+        [
+          "m3",
+          "fast",
+          "complete",
+          1,
+          1,
+          ""
+        ],
+        [
+          "m4",
+          "fast",
+          "complete",
+          1,
+          1,
+          ""
+        ]
+      ],
+      "hash": "efde15c586bf2d8c351bd9991b10a22c84a17327758aac37d93d9928b91cfef1",
+      "inputs": {
+        "file": "27faa602b44bdb793fb88f1e4669ab75e095d6598d2d9c735dc0c0509af7e1be",
+        "sizes": {
+          "all": 2,
+          "fast": 2
+        },
+        "vectors": {
+          "all": "8e9a17982164f62629f6d8e6d00a02d664a42a95b319917fb5c9fa6c2d142ca1",
+          "fast": "8e9a17982164f62629f6d8e6d00a02d664a42a95b319917fb5c9fa6c2d142ca1"
+        }
+      },
+      "tsv": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\noracle/saves/product.lsrk\t11\t1\t<\t<=\trefused\t20\tif row.begin<end or row.begin>row.end or row.end>count: return -3\noracle/saves/product.lsrk\t14\t1\tn==indices.len\tfalse\trefused\t15\tif n==indices.len: return -1\noracle/saves/product.lsrk\t28\t1\tdepth[0]!=0\tfalse\trefused\t17\tif depth[0]!=0: return web_mutation_put(edit dst:, pos: 0, text: b\"`option<option<?>>` holds\")\noracle/saves/product.lsrk\t29\t1\tname.len==0 and rows[0].assign!=0 and as_u64(rows[0].count)*as_u64(rows[0].sends)>1\ttrue\trefused\t18\tif name.len==0 and rows[0].assign!=0 and as_u64(rows[0].count)*as_u64(rows[0].sends)>1:\noracle/saves/product.lsrk\t29\t1\t==\t!=\trefused\t14\tif name.len==0 and rows[0].assign!=0 and as_u64(rows[0].count)*as_u64(rows[0].sends)>1:\n"
+    },
+    "oracle/saves/support.lsrk": {
+      "checks": [
+        [
+          "base",
+          "all",
+          "complete",
+          121,
+          0,
+          ""
+        ],
+        [
+          "base-fast",
+          "fast",
+          "complete",
+          121,
+          0,
+          ""
+        ],
+        [
+          "m0",
+          "fast",
+          "complete",
+          73,
+          48,
+          ""
+        ],
+        [
+          "m1",
+          "fast",
+          "complete",
+          114,
+          7,
+          ""
+        ],
+        [
+          "m2",
+          "fast",
+          "complete",
+          120,
+          1,
+          ""
+        ],
+        [
+          "m3",
+          "fast",
+          "complete",
+          116,
+          5,
+          ""
+        ],
+        [
+          "m4",
+          "fast",
+          "complete",
+          119,
+          2,
+          ""
+        ]
+      ],
+      "hash": "505bc7f9c1397218d76deb456d38f2d2e56b878c0412daa60941aea77d295fff",
+      "inputs": {
+        "file": "f5a473aa82315567dcfb66f233600c28ed2ba23e75a74c265b5c2d4fc82ef706",
+        "sizes": {
+          "all": 121,
+          "fast": 121
+        },
+        "vectors": {
+          "all": "7a2ff3a9b0dab896484e03f82c1f74f194b9c8c7bc7baccb6f3f70d86a68c773",
+          "fast": "7a2ff3a9b0dab896484e03f82c1f74f194b9c8c7bc7baccb6f3f70d86a68c773"
+        }
+      },
+      "tsv": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\noracle/saves/support.lsrk\t13\t1\tweb_mutation_matches(text: name, want: b\"queue-batch\")\tfalse\trefused\t15\tif web_mutation_matches(text: name, want: b\"queue-batch\"): return 1\noracle/saves/support.lsrk\t18\t1\tand\tor\trefused\t19\tif s.bound==65 and s.separate==0 and web_mutation_matches(text: mode, want: b\"parallel\"): return 1\noracle/saves/support.lsrk\t21\t1\t!=\t==\trefused\t15\tif s.assign!=0 or s.deferred!=0 or s.gap!=0: return 0\noracle/saves/support.lsrk\t37\t1\tstatus==297 and list==1\tfalse\trefused\t13\tif status==297 and list==1:\noracle/saves/support.lsrk\t40\t1\t==\t!=\trefused\t19\tif status==204: return 0\n"
+    },
+    "request.lsrk": {
+      "checks": [
+        [
+          "base",
+          "all",
+          "complete",
+          134,
+          0,
+          ""
+        ],
+        [
+          "base-fast",
+          "fast",
+          "complete",
+          134,
+          0,
+          ""
+        ],
+        [
+          "m1",
+          "fast",
+          "rejected",
+          0,
+          0,
+          "fault.lsrk: K line 3251: expected exclusive upper bound '..<'"
+        ],
+        [
+          "m0",
+          "fast",
+          "complete",
+          129,
+          5,
+          ""
+        ],
+        [
+          "m2",
+          "fast",
+          "complete",
+          131,
+          3,
+          ""
+        ],
+        [
+          "m3",
+          "fast",
+          "complete",
+          25,
+          109,
+          ""
+        ],
+        [
+          "m4",
+          "fast",
+          "complete",
+          134,
+          0,
+          ""
+        ],
+        [
+          "m4",
+          "all",
+          "complete",
+          134,
+          0,
+          ""
+        ]
+      ],
+      "hash": "a1a3ece9bf9eb2b198991788d032426ccf8fae60ed2efc660579adba849ec621",
+      "inputs": {
+        "file": "2044a653d17726d07e5523160719ec478e4326dda1fbfabd033a5a8d358ce8b7",
+        "sizes": {
+          "all": 134,
+          "fast": 134
+        },
+        "vectors": {
+          "all": "c2116407be13953e7d59eccf617166864c1eff6fc3c4886dbc1ce247ce485270",
+          "fast": "c2116407be13953e7d59eccf617166864c1eff6fc3c4886dbc1ce247ce485270"
+        }
+      },
+      "tsv": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\nrequest.lsrk\t4\t1\t<\t<=\tSURVIVED\t28\tif n<0: return n\nrequest.lsrk\t20\t1\tat>0\tfalse\trefused\t14\twhile at>0:\nrequest.lsrk\t41\t1\t<\t<=\trefused\t0\tfor i in 0..<ends.len:\nrequest.lsrk\t50\t1\t!=\t==\trefused\t13\tif start!=names.len: return -3\nrequest.lsrk\t51\t1\tbody==0\tfalse\trefused\t14\tif body==0: return web_mutation_put(edit dst:, pos: n, text: b\",body:'',headers:[['Accept','application/json']]})\")\n"
+    },
+    "templates.lsrk": {
+      "checks": [
+        [
+          "base",
+          "all",
+          "complete",
+          261,
+          0,
+          ""
+        ],
+        [
+          "base-fast",
+          "fast",
+          "complete",
+          135,
+          0,
+          ""
+        ],
+        [
+          "m1",
+          "fast",
+          "complete",
+          129,
+          6,
+          ""
+        ],
+        [
+          "m0",
+          "fast",
+          "complete",
+          134,
+          1,
+          ""
+        ],
+        [
+          "m3",
+          "fast",
+          "complete",
+          132,
+          3,
+          ""
+        ],
+        [
+          "m2",
+          "fast",
+          "complete",
+          135,
+          0,
+          ""
+        ],
+        [
+          "m4",
+          "fast",
+          "complete",
+          129,
+          6,
+          ""
+        ],
+        [
+          "m2",
+          "all",
+          "complete",
+          261,
+          0,
+          ""
+        ]
+      ],
+      "hash": "b2c7bbe2df0edfb51fa3023a1396825afba70758337e75b0f9cfe2b6f91954f8",
+      "inputs": {
+        "file": "71c153a6fbc82df54bb4793f2de2150fb4f534b7a854ca51f93d307b35f9ec16",
+        "sizes": {
+          "all": 261,
+          "fast": 135
+        },
+        "vectors": {
+          "all": "d3cc10136d99935e96227045a9e4df0e0eb258de9c21be74fa079b68fa9f88ad",
+          "fast": "528b027a1800ab7f72b2ec72cb403bd081046c9b03cf93f45893f35ecb7c4b88"
+        }
+      },
+      "tsv": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\ntemplates.lsrk\t18\t1\tnext>end\ttrue\trefused\t12\tif next>end:\ntemplates.lsrk\t22\t1\t<\t<=\tSURVIVED\t35\telse if next<end:\ntemplates.lsrk\t38\t1\tn<0\ttrue\trefused\t14\tif n<0: return n\ntemplates.lsrk\t76\t1\t>\t>=\trefused\t14\tif writes>1 or scheduled>1: return -3\ntemplates.lsrk\t105\t1\t==\t!=\trefused\t19\treturn web_mutation_choose(edit dst:, size: n, opening: b\"/*delivery{*/\", closing: b\"/*}delivery*/\", selected: local==0)\n"
+    }
+  }
+}

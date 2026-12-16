@@ -91,6 +91,18 @@
         "pending-request",
         "short-completion"
       ],
+      "mutation_inputs": {
+        "sfl_tests.lsrk": "40e9fad2aae893992fb4d3a7cfe8023ee5ee8e3d11c3aa2c44fae98c60c363ca",
+        "mutations.tsv": "9f301d106a7edd7097420178b60226b516e6f6d33148c9430b4b99e31e754c00",
+        "vectors.lsrk": "877a824ec2d1915026e8db31e4dc907e15f786acd911948f7aee3be650c5b409",
+        "vectors.in.gz": "5af3e64e8c9d481fff1412fade65c15735d79e839c1729d409b994f19bb0f0fc",
+        "vectors.out.gz": "69eda6b3a5a7009a903f0cef31ff16887fb3c50c7c89e429d0743ffb4dc5f50a",
+        "run.sh": "5d553ae49d26a1c85294cb8d34a4a63f2fb469b5f98fc4dcc88a71a89db52eb2",
+        "check.sh": "7feb69ec99140dd49c8fb6bf1e16ce60b29f1760d15d04d7a26c427398b327a1",
+        "mutate.py": "f50d5884d2ebefde0bbf5a4308447c34dfbf9784c321895dc056fbc2335fc973",
+        "limit.py": "0d6edca9a52eacd077b28b1159475bb44969f1fa14437583372169962a2539e7",
+        "test_report.py": "93cea794bbb7803ff3645fdaa15ef27fdb202a8b5502a255ac6c46184d8c0ca1"
+      },
       "shared": {
         "sha256": "87906d8d9a4a3ec03cb4ab913a4dad50e1108f835424d7fdb4a8eee1229c7a01",
         "native64": {
@@ -123,13 +135,13 @@
           "wasm32": 3
         },
         "web": {
-          "passed": 24,
+          "passed": 35,
           "arms": [
             "native-o3",
             "native-asan-ubsan",
             "pilot"
           ],
-          "wasm32": 24
+          "wasm32": 35
         }
       }
     },
@@ -141,6 +153,8 @@
           "laser_sfl_step"
         ],
         "probes": 4,
+        "changed": 4,
+        "entries_refused": 3,
         "generated": {
           "refusal_equality": 1000000
         }

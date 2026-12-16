@@ -1,0 +1,56 @@
+from "types.lsrk" import RcCheckedBatch
+from "counted.lsrk" import RcCountStep, rc_count_next, rc_count_vertices, rc_count_step, rc_count_push
+
+pub record RcCountSpec:
+	pipeline: u32
+	vertices: u32
+	accepted: u8
+	deferred: u8
+	scan: u8
+
+pub record RcCountRequest:
+	batch: RcCheckedBatch
+	start: u32
+	end: u32
+
+pub record RcCountPage:
+	next: u32
+	used: u32
+	steps: u64
+	status: u32
+
+// A successor can emit both an ordinary prefix and a procedural draw.
+// Reserve both before charging a lookup. A late refusal still publishes
+// the ordinary prefix, and a retry starts at the unconsumed position.
+@export_abi
+pub fn rc_count_page(edit tree: GDTree, nodes: Slice[u64], normal: RcCheckedBatch, spec: RcCountSpec, start,end: u32, edit requests: Slice[RcCountRequest]) -> RcCountPage:
+	facets no_gc, fuel
+	var page=RcCountPage(next: start,used: 0,steps: 0,status: 0)
+	while page.next<end:
+		if requests.len-page.used<2:
+			page.status=2
+			return page
+		page.steps+=1
+		let query=rc_count_next(tree:,nodes:,start: page.next,end:,scan: spec.scan!=0)
+		tree=query
+		let position=as_u32(query.old>>32)
+		let product=rc_count_vertices(vertices: spec.vertices,n: as_u32(query.old))
+		let step=rc_count_step(start: page.next,end:,found: query.found,position:,product:,accepted: spec.accepted!=0)
+		if (step.actions&8)!=0:
+			page.status=3
+			return page
+		if (step.actions&1)!=0:
+			let batch=rc_count_push(normal:,counted: false,pipeline: 0,vertices: 0,deferred: false)
+			requests[page.used]=RcCountRequest(batch:,start: page.next,end: step.plain_end)
+			page.used+=1
+			page.steps+=1
+		if (step.actions&2)!=0:
+			page.status=1
+			return page
+		if (step.actions&4)!=0:
+			let batch=rc_count_push(normal:,counted: true,pipeline: spec.pipeline,vertices: as_u32(product),deferred: spec.deferred!=0)
+			requests[page.used]=RcCountRequest(batch:,start: position,end: step.next)
+			page.used+=1
+			page.steps+=1
+		page.next=step.next
+	return page

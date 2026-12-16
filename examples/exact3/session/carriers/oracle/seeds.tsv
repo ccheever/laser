@@ -27,3 +27,5 @@ wrong post ticket	ses_post_finish(edit post:, epoch:, ticket:)	ses_post_finish(e
 wrong answer ticket	ses_notice_bind(edit slot:, epoch:, ticket:, tag:, payload:)	ses_notice_bind(edit slot:, epoch:, ticket: 0, tag:, payload:)
 stale notice	ses_notice_take(edit slot:, epoch: h[SES_C_EPOCH]	ses_notice_take(edit slot:, epoch: 8
 count failed start	ses_counter_commit(edit c:, started:)	ses_counter_commit(edit c:, started: true)
+short crit-bit walk	for i in 0..<64:	for i in 0..<63:
+short saved chain	+23)/24	+22)/24

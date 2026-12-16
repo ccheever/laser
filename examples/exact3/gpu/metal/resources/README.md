@@ -105,7 +105,12 @@ updating oracle/adapter-digests.json. Other hosts replay the Apple fixtures
 and skip SDK observations and integration. Use the lane environment and set
 RUST_TREE to the Exact3 checkout outside a lane.
 
-The check verifies the input hashes and results in oracle/sweeps.json.
+The check verifies the original input hashes and results in
+oracle/sweeps.json. The [replay lock](oracle/replay-lock.json) binds
+that record to the integrated vendor inventory and generator. The
+generated resource test program must match the original bytes before
+any recorded refusal is credited. Keep the historical record intact
+when reviewing a vendor or generator change.
 Run only the changed provider with `./check.sh sweep-registry`, replacing
 registry with resources, plan, tables, flight or effects as needed. The
 fast command runs the fixed wasm32 vectors. The native suite runs only for

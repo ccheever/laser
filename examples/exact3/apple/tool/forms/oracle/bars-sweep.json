@@ -17,7 +17,7 @@
     },
     "driver": {
       "forms/oracle/replay.py": "56cbf9fcababcc9d1a7ec3f6faa1b1520c6bc9352296edecdd7018060a758529",
-      "forms/oracle/sweep.py": "4bc143cc08ce10d38927b33285695b3d52623673e9563bf3853ec5743e4737de",
+      "forms/oracle/sweep.py": "15b6004a4537620a4b9d2eec4a4d98abb10370a64bfe6a0ef37bfde1d1f5c3b3",
       "forms/oracle/bar_check.py": "635e873fa38d520d08163b59ee3b9726621f5898a0bed89d6d519f79d16e0503",
       "oracle/projections.py": "65a7f7d1a7b182d17dff6704afa726502ad201f42bf6bb7e2e334aa8016497ee",
       "oracle/compiler_guard.py": "abe776b116bf266f487d67fa815afaa4df090d6b07765ec33fa3e5df94791163",
@@ -33,7 +33,7 @@
       "was": "and",
       "became": "or",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "return s.len!=0 and at_devices_arg(s)"
     },
     {
@@ -43,7 +43,7 @@
       "was": "!=",
       "became": "==",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "return s.len!=0 and at_devices_arg(s)"
     },
     {
@@ -63,7 +63,7 @@
       "was": "words[i]==0",
       "became": "false",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "if words[i]==0:"
     },
     {
@@ -93,7 +93,7 @@
       "was": "not",
       "became": "(removed)",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "if not at_forms_valid(words.take(i).tail(at)): return at_devices_bad"
     },
     {
@@ -103,7 +103,7 @@
       "was": "not at_forms_valid(words.take(i).tail(at))",
       "became": "false",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "if not at_forms_valid(words.take(i).tail(at)): return at_devices_bad"
     },
     {
@@ -123,7 +123,7 @@
       "was": "or",
       "became": "and",
       "result": "refused",
-      "seconds": "1",
+      "seconds": "0",
       "source": "if at==0 or at!=words.len: return at_devices_bad"
     },
     {
@@ -163,7 +163,7 @@
       "was": "not at_forms_valid(sdk) or not at_forms_valid(output)",
       "became": "false",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "if not at_forms_valid(sdk) or not at_forms_valid(output): return at_devices_bad"
     },
     {
@@ -183,7 +183,7 @@
       "was": "or",
       "became": "and",
       "result": "refused",
-      "seconds": "1",
+      "seconds": "4",
       "source": "if not at_forms_valid(sdk) or not at_forms_valid(output): return at_devices_bad"
     },
     {
@@ -193,7 +193,7 @@
       "was": "not at_forms_valid(sdk) or not at_forms_valid(output)",
       "became": "true",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "if not at_forms_valid(sdk) or not at_forms_valid(output): return at_devices_bad"
     },
     {
@@ -203,7 +203,7 @@
       "was": "arm",
       "became": "true",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "if arm: p=at_devices_put(edit d:, p:, s: b\"arm64\")"
     },
     {
@@ -213,7 +213,7 @@
       "was": "arm",
       "became": "false",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "if arm: p=at_devices_put(edit d:, p:, s: b\"arm64\")"
     },
     {
@@ -223,7 +223,7 @@
       "was": "defines[i]!=0",
       "became": "true",
       "result": "refused",
-      "seconds": "1",
+      "seconds": "0",
       "source": "if defines[i]!=0: continue"
     },
     {
@@ -273,7 +273,7 @@
       "was": "not at_forms_valid(defines.take(i).tail(at))",
       "became": "true",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "if not at_forms_valid(defines.take(i).tail(at)): return at_devices_bad"
     },
     {
@@ -293,7 +293,7 @@
       "was": "!=",
       "became": "==",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "3",
       "source": "if at!=defines.len: return at_devices_bad"
     },
     {
@@ -313,7 +313,7 @@
       "was": "index>1 or not at_forms_valid(root)",
       "became": "false",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "if index>1 or not at_forms_valid(root): return at_devices_bad"
     },
     {
@@ -323,7 +323,7 @@
       "was": "not",
       "became": "(removed)",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "if index>1 or not at_forms_valid(root): return at_devices_bad"
     },
     {
@@ -373,7 +373,7 @@
       "was": "index==0",
       "became": "true",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "if index==0: p=at_devices_put(edit d:, p:, s: b\"false\\x00\")"
     },
     {
@@ -393,7 +393,7 @@
       "was": "not",
       "became": "(removed)",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "if not at_forms_valid(id) or not at_forms_valid(bin): return at_devices_bad"
     },
     {
@@ -403,7 +403,7 @@
       "was": "not",
       "became": "(removed)",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "2",
       "source": "if not at_forms_valid(id) or not at_forms_valid(bin): return at_devices_bad"
     },
     {
@@ -413,7 +413,7 @@
       "was": "not at_forms_valid(id) or not at_forms_valid(bin)",
       "became": "false",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "if not at_forms_valid(id) or not at_forms_valid(bin): return at_devices_bad"
     },
     {

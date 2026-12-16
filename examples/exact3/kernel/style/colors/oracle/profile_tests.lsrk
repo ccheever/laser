@@ -1,0 +1,93 @@
+fn ks_profile_probe(v: Slice[u64],src,intent: Slice[u8],edit rows: Slice[u32],edit pool: Slice[u8]) -> u32:
+	facets fuel
+	return ks_profile_intern(css: b"color(--b 1)",src:,intent:,v:,edit rows:,edit pool:)
+
+@export_abi
+fn test_ks_profile_identity() -> bool:
+	facets fuel
+	var rows: FixedArray[u32,46]=fixed_new()
+	var pool: FixedArray[u8,60]=fixed_new()
+	var v: FixedArray[u64,7]=fixed_new()
+	v[0]=13
+	v[1]=4
+	for i in 2..<7:
+		v[i]=as_u64(i)
+	if ks_profile_probe(v: v.as_slice(),src: b"A",intent: b"B",edit rows: rows.as_mut_slice(),edit pool: pool.as_mut_slice().take_mut(13))!=0xffffffff: return false
+	if rows[0]!=0 or rows[1]!=0 or pool[0]!=0: return false
+	if ks_profile_probe(v: v.as_slice(),src: b"A",intent: b"B",edit rows: rows.as_mut_slice().take_mut(13),edit pool: pool.as_mut_slice().take_mut(14))!=0: return false
+	if rows[0]!=1 or rows[1]!=14 or not pool.as_slice().eq_at(0,b"color(--b 1)AB"): return false
+	if rows[2]!=0 or rows[3]!=0 or rows[4]!=12 or rows[5]!=1 or rows[6]!=1: return false
+	for i in 1..<7:
+		if as_u64(rows[6+i])!=v[i]: return false
+	v[0]=14
+	if ks_profile_probe(v: v.as_slice(),src: b"A",intent: b"B",edit rows: rows.as_mut_slice().take_mut(13),edit pool: pool.as_mut_slice().take_mut(14))!=0: return false
+	if ks_profile_probe(v: v.as_slice(),src: b"A",intent: b"C",edit rows: rows.as_mut_slice(),edit pool: pool.as_mut_slice())!=1: return false
+	if ks_profile_probe(v: v.as_slice(),src: b"C",intent: b"B",edit rows: rows.as_mut_slice(),edit pool: pool.as_mut_slice())!=2: return false
+	if ks_profile_probe(v: v.as_slice(),src: b"AB",intent: b"",edit rows: rows.as_mut_slice(),edit pool: pool.as_mut_slice())!=3: return false
+	if ks_profile_read(id: 3,rows: rows.as_slice())!=35 or ks_profile_read(id: 4,rows: rows.as_slice())!=0: return false
+	if ks_profile_read(id: 3,rows: rows.as_slice().take(45))!=0: return false
+	return ks_profile_probe(v: v.as_slice(),src: b"C",intent: b"B",edit rows: rows.as_mut_slice(),edit pool: pool.as_mut_slice())==2
+
+@export_abi
+fn test_ks_profile_scope() -> bool:
+	var current: FixedArray[u32,1]=fixed_new()
+	if ks_profile_scope(next: 5,edit active: current.as_mut_slice().take_mut(0))!=0xffffffff: return false
+	let outer=ks_profile_scope(next: 7,edit active: current.as_mut_slice())
+	let inner=ks_profile_scope(next: 2,edit active: current.as_mut_slice())
+	if inner!=7 or outer!=0 or current[0]!=2: return false
+	if ks_profile_scope(next: outer,edit active: current.as_mut_slice())!=2: return false
+	return ks_profile_scope(next: inner,edit active: current.as_mut_slice())==0 and current[0]==7
+
+@export_abi
+fn test_ks_profile_boundaries() -> bool:
+	facets fuel
+	var rows: FixedArray[u32,11277]=fixed_new()
+	var pool: FixedArray[u8,64]=fixed_new()
+	var v: FixedArray[u64,7]=fixed_new()
+	rows[0]=1025
+	if ks_profile_read(id: 1024,rows: rows.as_slice())!=0: return false
+	rows[0]=1024
+	if ks_profile_read(id: 1023,rows: rows.as_slice())!=11255: return false
+	rows[0]=0
+	if ks_profile_read(id: 0,rows: rows.as_slice())!=0: return false
+	v[1]=1
+	if ks_profile_probe(v: v.as_slice(),src: b"",intent: b"",edit rows: rows.as_mut_slice(),edit pool: pool.as_mut_slice())!=0xffffffff: return false
+	v[0]=13
+	if ks_profile_probe(v: v.as_slice().take(6),src: b"",intent: b"",edit rows: rows.as_mut_slice(),edit pool: pool.as_mut_slice())!=0xffffffff: return false
+	if ks_profile_probe(v: v.as_slice(),src: b"\xff",intent: b"",edit rows: rows.as_mut_slice(),edit pool: pool.as_mut_slice())!=0xffffffff: return false
+	if ks_profile_probe(v: v.as_slice(),src: b"",intent: b"\xff",edit rows: rows.as_mut_slice(),edit pool: pool.as_mut_slice())!=0xffffffff: return false
+	if ks_profile_intern(css: b"\xff",src: b"",intent: b"",v: v.as_slice(),edit rows: rows.as_mut_slice(),edit pool: pool.as_mut_slice())!=0xffffffff: return false
+	v[0]=12
+	if ks_profile_probe(v: v.as_slice(),src: b"X",intent: b"",edit rows: rows.as_mut_slice(),edit pool: pool.as_mut_slice())!=0xffffffff: return false
+	if ks_profile_probe(v: v.as_slice(),src: b"",intent: b"X",edit rows: rows.as_mut_slice(),edit pool: pool.as_mut_slice())!=0xffffffff: return false
+	if ks_profile_probe(v: v.as_slice(),src: b"",intent: b"",edit rows: rows.as_mut_slice(),edit pool: pool.as_mut_slice())!=0: return false
+	if rows[2]!=12 or rows[0]!=1: return false
+	v[0]=11
+	if ks_profile_probe(v: v.as_slice(),src: b"",intent: b"",edit rows: rows.as_mut_slice(),edit pool: pool.as_mut_slice())!=1: return false
+	if ks_profile_intern(css: b"color",src: b"",intent: b"",v: v.as_slice(),edit rows: rows.as_mut_slice(),edit pool: pool.as_mut_slice())!=2: return false
+	v[0]=13
+	if ks_profile_probe(v: v.as_slice(),src: b"abc",intent: b"def",edit rows: rows.as_mut_slice(),edit pool: pool.as_mut_slice())!=3: return false
+	if ks_profile_probe(v: v.as_slice(),src: b"abc",intent: b"d",edit rows: rows.as_mut_slice(),edit pool: pool.as_mut_slice())!=4: return false
+	rows[0]=1025
+	if ks_profile_probe(v: v.as_slice(),src: b"abc",intent: b"d",edit rows: rows.as_mut_slice(),edit pool: pool.as_mut_slice())!=0xffffffff: return false
+	rows[0]=1024
+	if ks_profile_probe(v: v.as_slice(),src: b"abc",intent: b"d",edit rows: rows.as_mut_slice(),edit pool: pool.as_mut_slice())!=4: return false
+	rows[0]=6
+	if ks_profile_probe(v: v.as_slice(),src: b"abc",intent: b"d",edit rows: rows.as_mut_slice().take_mut(57),edit pool: pool.as_mut_slice())!=0xffffffff: return false
+	rows[0]=5
+	rows[1]=65
+	return ks_profile_probe(v: v.as_slice(),src: b"abc",intent: b"d",edit rows: rows.as_mut_slice(),edit pool: pool.as_mut_slice())==0xffffffff
+
+@export_abi
+fn test_ks_profile_arity_guard() -> bool:
+	facets fuel
+	var rows: FixedArray[u32,13]=fixed_new()
+	var pool: FixedArray[u8,12]=fixed_new()
+	var v: FixedArray[u64,7]=fixed_new()
+	v[0]=13
+	if ks_profile_probe(v: v.as_slice(),src: b"",intent: b"",edit rows: rows.as_mut_slice(),edit pool: pool.as_mut_slice())!=0xffffffff: return false
+	v[1]=5
+	if ks_profile_probe(v: v.as_slice(),src: b"",intent: b"",edit rows: rows.as_mut_slice(),edit pool: pool.as_mut_slice())!=0xffffffff: return false
+	v[1]=1
+	if ks_profile_probe(v: v.as_slice(),src: b"",intent: b"",edit rows: rows.as_mut_slice().take_mut(1),edit pool: pool.as_mut_slice())!=0xffffffff: return false
+	return rows[0]==0 and rows[1]==0

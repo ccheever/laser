@@ -32,7 +32,7 @@ fn core_effect_boundaries() {
         "Swift providers require a per-app core or Tier-2 UIKit archive"
     );
     assert!(seed.clipboard_writer);
-    assert!(seed.own == Some(Own::Seed));
+    assert!(seed.suffix() == "-core-seed");
 
     let selectable = contract::compile(
         "component App:\n  view:\n    column:\n      text \"Words\" user-select=\"text\"\n",
@@ -44,7 +44,12 @@ fn core_effect_boundaries() {
         panic!("missing finding")
     };
     assert_eq!(rows[0].message, "the incremental core does not admit this plan whole: selectable paragraphs require a native Apple text presenter; build it on the current engine");
-    assert!(plain.images && plain.links.is_none());
+    assert!(
+        plain
+            .ios_plan(false, ("rust", "aarch64-apple-ios", "session"), false)
+            .images
+            && plain.links.is_none()
+    );
     assert_eq!(h, "previous h");
     assert_eq!(r, "previous r");
 }

@@ -1,0 +1,7 @@
+pub fn test_web_resources_region_lengths() -> bool:
+	facets no_gc, fuel
+	var args: FixedArray[u8,28]=fixed_new()
+	var dst: FixedArray[u8,80]=fixed_new()
+	if web_resource_region(kind: 0, count: 1, flags: 8, args: args.as_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	args[0]=255
+	return web_resource_region(kind: 0, count: 1, flags: 0, args: args.as_slice(), edit dst: dst.as_mut_slice())==-3

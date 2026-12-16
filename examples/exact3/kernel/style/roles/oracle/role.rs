@@ -1,6 +1,11 @@
 use laser_style as k;
 fn flags(r: &ColorRole) -> u32 {
-    k::ks_role_flags(r.name.as_bytes(), r.ios.as_bytes(), r.macos.as_bytes()).unwrap()
+    // The longest equality test is 11 ASCII bytes and all prefix
+    // tests are shorter. Lend at least 12 bytes of longer UTF-8 strings.
+    fn prefix(s: &str) -> &[u8] {
+        &s.as_bytes()[..s.floor_char_boundary(s.len().min(16))]
+    }
+    k::ks_role_flags(prefix(r.name), prefix(r.ios), prefix(r.macos)).unwrap()
 }
 pub fn role(text: &str) -> Option<u8> {
     u8::try_from(k::ks_role(text.as_bytes()).unwrap()).ok()
@@ -17,28 +22,59 @@ pub fn follows_accent(id: u8, macos: bool) -> bool {
 pub fn is_tint_role(id: u8) -> bool {
     role_of(id).is_some_and(|r| flags(r) & 16 != 0)
 }
-pub fn role_pair(id: u8, column: Column) -> ColorValue {
-    let v = k::ks_role_pair(id.into(), column == Column::Neutral).unwrap();
-    if role_of(id).is_none() {
-        return ColorValue::Fixed(Color::TRANSPARENT);
-    }
-    ColorValue::LightDark(Color(v as u32), Color((v >> 32) as u32))
-}
 pub fn theme_property(role: &ColorRole) -> String {
-    let mut dst = vec![0; 8 + 2 * role.name.len()];
-    let len = k::ks_theme_property(role.name.as_bytes(), &mut dst).unwrap();
-    dst.truncate(len as usize);
-    String::from_utf8(dst).unwrap()
+    let mut result = Vec::new();
+    let mut rest = role.name;
+    let lead = rest.as_bytes().first().copied().unwrap_or(0);
+    let mut first = true;
+    loop {
+        let n = rest.floor_char_boundary(rest.len().min(65536));
+        let (part, next) = rest.split_at(n);
+        let old = result.len();
+        result.resize(old + 8 + 2 * n, 0);
+        let written = k::ks_roles_property_chunk(
+            part.as_bytes(),
+            lead,
+            first,
+            next.is_empty(),
+            &mut result[old..],
+        )
+        .unwrap();
+        result.truncate(old + written as usize);
+        if next.is_empty() {
+            return String::from_utf8(result).unwrap();
+        }
+        first = false;
+        rest = next;
+    }
 }
 #[track_caller]
 pub fn overridden(id: u8) -> Option<ColorValue> {
-    let bindings = bound().overrides();
-    let packed = session::keys(&bindings);
-    let index = k::ks_roles_override(&packed, id.into()).unwrap();
-    bindings.get(index as usize).map(|x| x.1)
+    let owner = bound();
+    let s = owner.0.borrow();
+    unpack(k::ks_style_roles_overridden(&s.keys, &s.tags, &s.bits, id.into()).unwrap())
 }
 pub fn native_name_ok(name: &str) -> bool {
-    k::ks_native_name_ok(name.as_bytes()).unwrap()
+    let bytes = name.as_bytes();
+    let mut rest = bytes;
+    loop {
+        let (part, next) = rest.split_at(rest.len().min(65536));
+        if !k::ks_roles_native_chunk(
+            part,
+            &bytes[..bytes.len().min(6)],
+            &bytes[bytes.len().saturating_sub(5)..],
+            rest.len() == bytes.len(),
+            next.is_empty(),
+        )
+        .unwrap()
+        {
+            return false;
+        }
+        if next.is_empty() {
+            return true;
+        }
+        rest = next;
+    }
 }
 pub fn intern_literals(text: &str) {
     let mut at = 0;
@@ -54,32 +90,44 @@ pub fn intern_literals(text: &str) {
 pub fn parse_platform(text: &str) -> Option<ColorValue> {
     let mut v = [0; 9];
     let canonical =
-        Color::k_css(|dst| k::ks_parse_platform(text.as_bytes(), &mut v, dst).unwrap())?;
-    let name = |i: usize| {
-        (v[i + 1] != 0).then(|| Box::<str>::from(&text[v[i] as usize..(v[i] + v[i + 1]) as usize]))
-    };
-    let fallback = match v[6] {
-        0 => ColorValue::Fixed(Color(v[7])),
-        1 => ColorValue::LightDark(Color(v[7]), Color(v[8])),
-        _ => unreachable!(),
-    };
-    let mut table = PLATFORM.lock().ok()?;
-    let found = table
-        .iter()
-        .position(|p| p.text == canonical)
-        .unwrap_or(table.len());
-    let slot = k::ks_platform_slot(table.len() as u32, found as u32).unwrap();
-    if slot == u32::MAX {
-        return Some(fallback);
+        write_css(|dst| k::ks_roles_parse_platform(text.as_bytes(), &mut v, dst).unwrap())?;
+    let mut registry = PLATFORM.lock().ok()?;
+    let (handles, rows, lengths, tags, bits) = &mut *registry;
+    let mut cursor = 0;
+    let mut previous = "";
+    loop {
+        let result = k::ks_roles_intern(
+            rows,
+            lengths,
+            tags,
+            bits,
+            handles.len() as u32,
+            &v,
+            canonical.as_bytes(),
+            cursor,
+            previous.as_bytes(),
+        )
+        .unwrap();
+        if result.tag == 8 {
+            let slot = result.bits as usize;
+            previous = &handles[slot].text;
+            cursor = slot as u32 + 1;
+            continue;
+        }
+        if result.tag == 3 && result.bits == handles.len() as u64 {
+            let row = rows[result.bits as usize];
+            let name = |start: u32, len: u32| {
+                (len != 0).then(|| Box::<str>::from(&text[start as usize..(start + len) as usize]))
+            };
+            let fallback = k::ks_roles_overrides(tags, bits, row.fallback).unwrap();
+            handles.push(Arc::new(PlatformColor {
+                ios: name(v[0], row.ios),
+                macos: name(v[2], row.macos),
+                web: name(v[4], row.web),
+                fallback: unpack(fallback).unwrap(),
+                text: canonical,
+            }));
+        }
+        return unpack(result);
     }
-    if slot as usize == table.len() {
-        table.push(Arc::new(PlatformColor {
-            ios: name(0),
-            macos: name(2),
-            web: name(4),
-            fallback,
-            text: canonical,
-        }));
-    }
-    Some(ColorValue::Platform(slot as u16))
 }

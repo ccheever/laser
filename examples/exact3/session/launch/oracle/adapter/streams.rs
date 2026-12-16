@@ -1,14 +1,14 @@
 // The index and free slots live in K. Only OS resources stay opaque.
 #[derive(Default)]
 struct Streams {
-    table: k::SesLaunchStreams,
-    rows: Vec<k::SesLaunchStream>,
+    table: k::SesLaunchIndex,
+    rows: Vec<k::SesLaunchNode>,
     native: Vec<Option<UnixStream>>,
 }
 
 impl Streams {
     fn slot(&mut self, op: u32, id: usize) -> Option<usize> {
-        let slot = k::ses_launch_stream(&mut self.table, &mut self.rows, op, id as u64).unwrap();
+        let slot = k::ses_launch_index(&mut self.table, &mut self.rows, op, id as u64).unwrap();
         slot.checked_sub(1).map(|i| i as usize)
     }
 
@@ -30,7 +30,10 @@ impl Streams {
     fn shutdown(&mut self) {
         for rank in 0..self.table.count {
             let slot = self.slot(2, rank as usize).unwrap();
-            let _ = self.native[slot].as_ref().unwrap().shutdown(std::net::Shutdown::Read);
+            let _ = self.native[slot]
+                .as_ref()
+                .unwrap()
+                .shutdown(std::net::Shutdown::Read);
         }
     }
 }

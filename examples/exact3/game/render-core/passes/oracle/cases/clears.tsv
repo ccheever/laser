@@ -1,0 +1,41 @@
+file	line	was	became	result
+clears.lsrk	19	+	-	refused
+clears.lsrk	20	end>uniforms	true	refused
+clears.lsrk	20	>	>=	SURVIVED
+clears.lsrk	20	end>uniforms	false	refused
+clears.lsrk	20	-	+	refused
+clears.lsrk	21	<	<=	refused
+clears.lsrk	23	==	!=	refused
+clears.lsrk	23	==	!=	refused
+clears.lsrk	23	and	or	refused
+clears.lsrk	23	item.format==key.format and item.samples==key.samples and item.depth==key.depth	true	refused
+clears.lsrk	23	==	!=	refused
+clears.lsrk	23	item.format==key.format and item.samples==key.samples and item.depth==key.depth	false	refused
+clears.lsrk	23	and	or	refused
+clears.lsrk	30	request.create!=1 or request.index!=handles or handles>=keys.len	false	refused
+clears.lsrk	30	false	true	refused
+clears.lsrk	30	>=	>	refused
+clears.lsrk	30	request.create!=1 or request.index!=handles or handles>=keys.len	true	refused
+clears.lsrk	30	or	and	refused
+clears.lsrk	30	or	and	refused
+clears.lsrk	30	!=	==	refused
+clears.lsrk	30	!=	==	refused
+clears.lsrk	32	true	false	refused
+clears.lsrk	36	and	or	refused
+clears.lsrk	36	not	(removed)	refused
+clears.lsrk	36	changed and not asleep	true	refused
+clears.lsrk	36	changed and not asleep	false	refused
+clears.lsrk	36	+%	-%	refused
+clears.lsrk	43	not configured	false	refused
+clears.lsrk	43	not configured	true	refused
+clears.lsrk	43	not	(removed)	refused
+clears.lsrk	44	0	1	refused
+clears.lsrk	45	owner	true	refused
+clears.lsrk	45	owner	false	refused
+clears.lsrk	46	buffer	false	refused
+clears.lsrk	46	buffer	true	refused
+clears.lsrk	47	|	&	refused
+clears.lsrk	48	owner	true	refused
+clears.lsrk	48	owner	false	refused
+clears.lsrk	48	|	&	refused
+clears.lsrk	48	2	1	refused

@@ -6,6 +6,20 @@ if mode=="bench": sys.argv[1]="test"
 import group as g
 from group import run, S
 
+def vendor():
+    root=Path("../../../base/snapshot")
+    if not root.exists() and "LANE_ROOT" in os.environ:
+        root=Path(os.environ["LANE_ROOT"])/"laser/examples/exact3/base/snapshot"
+    current=max(p for p in root.iterdir() if p.name.isdigit())
+    checked={}
+    for path in sorted(Path("../vendor/base").glob("*/**/*.lsrk")):
+        ref=current/Path(*path.parts[4:])
+        assert path.read_bytes()==ref.read_bytes(),(path,ref)
+        checked[str(path)]=current.name
+        print("Base snapshot",current.name,path,flush=True)
+    assert checked
+    return checked
+
 def bench():
     g.build()
     args=["cargo","build","--offline","--locked","--release","--manifest-path",g.rust/"gpu/Cargo.toml",
@@ -28,6 +42,7 @@ if mode=="bench": bench()
 else:
     import extra
     if mode=="check":
+        verified=vendor()
         version=run([g.laser,"--version"],"compiler").strip()
         assert "git="+os.environ["K_PIN"] in version
         g.main()
@@ -41,6 +56,10 @@ else:
     extra.extra(data,mode)
     if mode=="check":
         data["extended_mutations"]={p:extra.sweep(p) for p in Path("join.txt").read_text().splitlines()[1:]}
+        import qualify
+        data["base_snapshots"]=verified
+        entries=data["native"]["bypasses_refused"]+data["extended"]["bypasses_refused"]
+        data["generated"]=qualify.check(entries)
         import graph
         result=graph.build()
         data["manifest_graph"]={"sources":int(re.search(r"Joining (\d+) sources",result)[1])}

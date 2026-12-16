@@ -7,7 +7,7 @@ tool=group.parent
 work=Path(os.environ["TMPDIR"])/"linked"
 os.environ.update(AT_WORK=str(work),CARGO_TARGET_DIR=str(work/"target"),
                   CARGO_PROFILE_DEV_DEBUG="0", CARGO_PROFILE_TEST_DEBUG="0",
-                  CARGO_NET_OFFLINE="true",AT_TEST_TMPDIR=os.getenv("AT_TEST_TMPDIR",str(work.parent.parent.parent)))
+                  CARGO_NET_OFFLINE="true",AT_TEST_TMPDIR=os.getenv("AT_TEST_TMPDIR",str(work.parent.parent)))
 folder=work/"selection"
 folder.mkdir(parents=True,exist_ok=True)
 os.chdir(tool)
@@ -16,8 +16,8 @@ sys.path.insert(0,str(tool/"oracle"))
 import integration
 from adapter import overlay
 
-def suite(package, target, name):
-    args=["cargo","test","--offline","--locked","-p",package,*target,"--","--test-threads=1","--nocapture"]
+def suite(package, target, name, flags=()):
+    args=["cargo","test","--offline","--locked","-p",package,*target,"--",*flags,"--test-threads=1","--nocapture"]
     env=overlay.isolated()
     env["TMPDIR"]=os.environ["AT_TEST_TMPDIR"]
     log=work/(name+".log")
@@ -30,9 +30,13 @@ def suite(package, target, name):
     result=dict(command=" ".join(args),exit=p.returncode,suites=len(outcomes),
         calls={f:text.count("K returned "+f+"\n") for f in ["style_rows","typography"]},
         **dict(zip(["passed","failed","ignored"],map(sum,zip(*[map(int,x) for x in outcomes])))))
+    result["failures"]=sorted(name.strip()
+        for block in re.findall(r"^failures:\n((?:    [^\n]+\n)+)",text,re.M)
+        for name in block.splitlines())
     if p.returncode:
-        result["failure"]=[s.replace(str(work),"$WORK") for s in text.splitlines()
-                           if "panicked at" in s or "Precondition failed" in s or s.startswith("error:")]
+        assert result["failed"] and len(result["failures"])==result["failed"],text[-900:]
+        result["failure"]=[s.replace(str(work),"$WORK").replace(str(Path.home()),"$HOME") for s in text.splitlines()
+                           if "panicked at" in s or "Precondition failed" in s or "Error: " in s or s.startswith("error:")]
     print(name,result,flush=True)
     return result
 
@@ -49,6 +53,10 @@ def control(result):
     try:
         shutil.copytree(Path(os.environ["RUST_TREE"])/"apple/tool/src",src)
         result["stock"]=suite("exact-macos",["--no-fail-fast"],"stock")
+        result["stock_fixture"]=suite("exact-apple-tool",["--test","text_styles"],"stock-fixture")
+        result["stock_device"]=suite("exact-apple-tool",["--test","text_styles"],"stock-device",
+                                     ("--ignored","--exact","typography::line_height_device_bytes"))
+        assert not any(result["stock_device"]["calls"].values())
     finally:
         shutil.rmtree(src)
         backup.rename(src)
@@ -61,7 +69,7 @@ def confirm(result):
     (overlay.tool/"src/lib.rs").touch()
     result["linked_after_control"]=suite("exact-macos",["--no-fail-fast"],"linked-after-control")
     assert result["linked_after_control"]["calls"]["typography"]>0
-    (group/"oracle/integration.json").write_text(json.dumps(result,indent=2)+"\n")
+    (Path(os.environ["TYPO_OUT"])/"integration.json").write_text(json.dumps(result,indent=2)+"\n")
 
 def main():
     subprocess.run([sys.executable,"-B","oracle/workspace.py"],check=True)
@@ -93,20 +101,16 @@ def main():
     result=dict(compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],
                 provider_sha256=hashlib.sha256(source.encode()).hexdigest(),
                 adapter="selection/oracle/integration.py install",build="laser "+" ".join(cmd[1:]))
+    match=re.search(r"LEAN (\d+)/(\d+)",(folder/"build.log").read_text())
+    result["lean"]=dict(approved=int(match[1]),residual=int(match[2])-int(match[1]))
     result["fixture"]=suite("exact-apple-tool",["--test","text_styles"],"text_styles")
     result["dependent"]=suite("exact-macos",["--no-fail-fast"],"macos")
-    (group/"oracle/integration.json").write_text(json.dumps(result,indent=2)+"\n")
+    (Path(os.environ["TYPO_OUT"])/"integration.json").write_text(json.dumps(result,indent=2)+"\n")
     control(result)
     assert result["fixture"]["calls"]["style_rows"] and result["dependent"]["calls"]["typography"]
-    if any(row["exit"] for row in result.values() if isinstance(row,dict) and "exit" in row):
+    if result["fixture"]["failures"]!=result["stock_fixture"]["failures"] or any(
+              result[key]["failures"]!=result["stock"]["failures"]
+              for key in ("dependent","repeat","linked_after_control") if key in result):
         raise SystemExit("linked or control suite failed, see oracle/integration.json")
 
-if __name__=="__main__":
-    if sys.argv[1:]==["confirm"]:
-        confirm(json.loads((group/"oracle/integration.json").read_text()))
-    elif sys.argv[1:]==["repeat"]:
-        result=json.loads((group/"oracle/integration.json").read_text())
-        result["dependent"]["failure"]=[s for s in (work/"macos.log").read_text().splitlines()
-            if "panicked at" in s or "Precondition failed" in s or s.startswith("error:")]
-        control(result)
-    else: main()
+if __name__=="__main__": main()

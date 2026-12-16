@@ -268,6 +268,10 @@ fn at_ci_probe_storage(){
 
 #[test]
 fn at_ci_probe_projection(){
+    assert_eq!(LockProjection::growth(0),1);
+    assert_eq!(LockProjection::growth(0x7fff_ffff),0xffff_fffe);
+    assert_eq!(LockProjection::growth(0x8000_0000),0xffff_ffff);
+    assert_eq!(LockProjection::growth(0xffff_ffff),0xffff_ffff);
     // Only the oracle uses toml::to_string. Compare the exact bytes
     // before hashing, including the real workspace and every package.
     let full=fs::read(root().join("Cargo.lock")).unwrap();
@@ -304,5 +308,15 @@ fn at_ci_probe_projection(){
     ]{
         let err=locked_packages(&root(),raw.as_bytes(),&empty,&Default::default()).unwrap_err();
         assert!(err.to_string().contains(msg),"{raw} {err}");
+    }
+}
+
+#[test]
+fn at_ci_probe_manifest(){
+    let raw=fs::read(root().join("Cargo.toml")).unwrap();
+    for bytes in [raw.as_slice(),b"",b"[workspace]\nmembers=['a']\nresolver='3'\n",
+                  b"workspace.exclude=['excluded']\n", b"[package]\nname='demo'\n", b"\xff",b"abc\xe2\x82"] {
+        assert_eq!(root_manifest_input(bytes).map_err(|e|e.to_string()),
+                   reference_manifest(bytes).map_err(|e|e.to_string()));
     }
 }

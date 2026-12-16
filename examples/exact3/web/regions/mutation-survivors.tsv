@@ -5,3 +5,5 @@ bytes.lsrk	35	false	true	The u32 argument is zero extended to u64. base_digits c
 cold.lsrk	55	<	<=	The declaration writer emits a fixed nonempty prefix and a semicolon on success. It cannot return zero.
 loader.lsrk	90	<	<=	The literal terminator search starts at byte 12. base_find returns -1 or a position at least 12, so zero cannot occur.
 access.lsrk	264	depth==2	true	Field 4 scans a nested status. Its end is read only after the value closes at depth 2, which overwrites every earlier end in both versions. Truncated values fail base_accept before the scan.
+loader.lsrk	120	 or c==13	(removed)	Audit N7. Only the two frozen templates reach compact selection. Neither contains CR. Caller templates use web_routing_select.
+loader.lsrk	96	>=	>	Audit N9. The frozen inputs nest at most three markers deep. Depth 30 cannot be reached by any caller.

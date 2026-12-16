@@ -1,0 +1,89 @@
+from "types.lsrk" import RcBox3
+
+// Input to compact is one keyed sample per order entry. Only the
+// returned prefix is published. The same rows then serve every pass.
+pub record RcSpatialBand:
+	key: u64
+	end: u32
+	present: u32
+	bounds: RcBox3
+
+pub record RcSpatialHead:
+	row: u32
+	dirty: u32
+
+// Mark or drain a chunk. On repeated edits the last representative
+// wins. The dirty queue has one slot per chunk until drained.
+@export_abi
+pub fn rc_spatial_mark(edit head: RcSpatialHead, id,count,row: u32, clean: bool, edit queue: Slice[u32], used: u32) -> u64:
+	if id>=count or used>queue.len: return 0
+	if clean:
+		head.dirty=0
+		return 0x100000000|as_u64(head.row)
+	let action=rc_spatial_touch(id:,count:,row:,dirty: head.dirty!=0)
+	var n=used
+	if (action>>33)!=0:
+		if used==queue.len: return 0
+		queue[used]=id
+		n+=1
+	head.row=as_u32(action)
+	head.dirty=1
+	return 0x100000000|as_u64(n)
+
+@export_abi
+pub fn rc_spatial_compact(edit rows: Slice[RcSpatialBand], n: u32, ordered_zero: bool) -> u32:
+	facets no_gc, fuel
+	if n>512 or n>rows.len: return 0
+	var count: u32=0
+	for i in 0..<n:
+		let sample=rows[i]
+		var current=sample
+		if count!=0: current=rows[count-1]
+		let action=rc_spatial_refit(at: i,previous: current.key,key: sample.key,bounded: current.present!=0,present: sample.present!=0)
+		let op=action>>32
+		if op<=2:
+			count+=1
+			current=sample
+		else if op==3:
+			current.bounds=rc_box_union(a: current.bounds,b: sample.bounds,ordered_zero:)
+		else:
+			current.present=0
+		current.end=as_u32(action)
+		rows[count-1]=current
+	return count
+
+// Return the number of probes in the high word. The low word is the
+// number of emitted pairs plus one. Zero refuses an invalid loan.
+@export_abi
+pub fn rc_spatial_filter(rows: Slice[RcSpatialBand], n,a,b,offset: u32, planes: Slice[u64], edit dst: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	if n>rows.len or n>512 or planes.len<54 or dst.len<2*n: return 0
+	var state: FixedArray[u32,7]=fixed_new()
+	var end: u32=0
+	var reads: u32=0
+	var used: u32=0
+	var run: u64=0
+	while true:
+		let op=rc_spatial_plan(edit s: state.as_mut_slice(),a:,b:,offset:,bands: n,end:)
+		if op==0: break
+		if op==4: return 0
+		let index=state[1]
+		let row=rows[index]
+		if op!=3:
+			reads+=1
+			end=row.end
+			continue
+		let lo=state[5]
+		let hi=state[6]
+		let visible=lo<hi and (row.present==0 or not rc_outside(planes:,b: row.bounds))
+		let step=rc_span_step(open: run,lo:,hi:,visible:)
+		if as_u32(step)!=0:
+			dst[used]=as_u32(step)-1
+			dst[used+1]=lo
+			used+=2
+		run=step>>32
+	if run!=0:
+		dst[used]=as_u32(run)-1
+		dst[used+1]=b
+		used+=2
+	return (as_u64(reads)<<32)|as_u64(used/2+1)

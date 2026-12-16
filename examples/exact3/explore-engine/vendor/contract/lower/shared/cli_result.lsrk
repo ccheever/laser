@@ -1,0 +1,200 @@
+from "checked.lsrk" import CtFileLease, CtCheckedExpr, ct_checked_find, ct_checked_lookup, ct_checked_expression
+from "cli_plan.lsrk" import ClPlanLowering, cl_cli_plan_find, cl_cli_eval_step, cl_cli_eval_code
+from "cli_app.lsrk" import ClCliApp, cl_cli_app_begin, cl_cli_app_reply
+from "cli_sites.lsrk" import ClCliSites, cl_cli_sites_publish, cl_cli_sites_find
+from "records.lsrk" import PlanCode, PlanBytes, PlanBuilder, PlanHeader, PlanText, PlanTable, PlanStrings, PlanError, PlanCodeError
+from "builder.lsrk" import plan_builder_code, plan_builder_finish, plan_builder_plan, plan_codec_empty_header, plan_encode
+
+// One private checked builder and output tail per phase-13 request.
+// The plan ID is its first encoded byte. Keep the output and all source
+// leases private until both the application and the outer job succeed.
+pub record ClCliBuild:
+  app: ClCliApp
+  input: CtFileLease
+  kind: u32
+  flags: u32
+  terminal: bool
+  first: u32
+  length: u32
+  nodes: u32
+  regions: u32
+  uses: u32
+  sites: u32
+  error: PlanError
+
+// 0 checked app, 1 wrapper, 2 assertions, 3 route pages. A wrapper is
+// always web. A fallback may replace the input before this boundary.
+pub fn cl_cli_build_begin(job: ClPlanLowering, checked, revision, builder, kind, stop: u32, terminal: bool, file: Slice[u32], dst: Arena[u8]) -> ClCliBuild:
+  facets fuel
+  requires kind<=3 and file.len>=7 and builder<4294967295 and stop<=3
+  let none: u32=4294967295
+  let input=ct_checked_find(file:, generation: revision)
+  var app=cl_cli_app_begin(job:, builder:, stop:)
+  if job.checked!=checked or input.status!=2 or (job.wrapper!=0)!=(kind==1) or (kind!=0 and terminal): app.phase=0
+  if kind>=2 and app.phase!=0:
+    app.phase=10
+    if stop!=0 or (job.flags&1)!=0: app.phase=0
+  let code=PlanCodeError(tag: 0, pc: 0, name: 0, value: 0)
+  let error=PlanError(tag: 0, table: none, row: none, field: none, x: 0, y: 0, code:)
+  return ClCliBuild(app:, input:, kind:, flags: job.flags, terminal:, first: dst.len, length: 0, nodes: 0, regions: 0, uses: 0, sites: none, error:)
+
+fn cl_cli_build_live(state: ClCliBuild, job: ClPlanLowering, generation: u64, builder, phase: u32) -> bool:
+  return state.app.phase==phase and state.app.builder==builder and state.app.generation==generation and job.generation==generation and job.checked==state.app.checked and job.phase==13 and job.flags==state.flags and (job.wrapper!=0)==(state.kind==1)
+
+// Reply to the body operations, compiled effects (38) and selection
+// program (40). Builder admission, encoding and publication are local.
+pub fn cl_cli_build_reply(edit state: ClCliBuild, edit job: ClPlanLowering, generation: u64, builder, phase: u32, ok, errors: bool) -> bool:
+  if state.kind>=2 and phase!=10 and phase!=35: return false
+  if phase==37 or phase==39 or phase==41: return false
+  if not cl_cli_build_live(state:, job:, generation:, builder:, phase:): return false
+  var app=state.app
+  if not cl_cli_app_reply(edit app:, edit job:, generation:, phase:, ok: ok and (state.kind<2 or not errors), errors:, value: 4294967295): return false
+  if state.kind>=2 and app.phase==36: app.phase=37
+  state.app=app
+  return true
+
+fn cl_cli_build_input(state: ClCliBuild, file: Slice[u32]) -> bool:
+  if file.len<7: return false
+  let input=ct_checked_find(file:, generation: state.input.generation)
+  return input.status==2 and input.file==state.input.file and input.expanded==state.input.expanded and input.types==state.input.types and input.expressions==state.input.expressions
+
+// The expression rows are indexed by typed expansion occurrence, or
+// authored occurrence when no expansion replaced it. A Code ID indexes
+// the private list of PlanCode ranges, never a pointer into scratch.
+pub fn cl_cli_build_code(state: ClCliBuild, job: ClPlanLowering, generation: u64, builder, occurrence, scope: u32, file, entries, rows, edges: Slice[u32], edit tmp: Slice[u8], edit code: Arena[u8], edit bodies: Arena[PlanText], edit links: Arena[u32], edit ranges: Arena[PlanCode]) -> u32:
+  facets fuel
+  let none: u32=4294967295
+  let phase=state.app.phase
+  if phase==0 or phase>=37 or not cl_cli_build_live(state:, job:, generation:, builder:, phase:): return none
+  if not cl_cli_build_input(state:, file:): return none
+  let slot=ct_checked_lookup(file:, entries:, generation: state.input.generation, occurrence:, scope:)
+  if slot>=state.input.expressions: return none
+  let fact=ct_checked_expression(file:, entries:, generation: state.input.generation, slot:)
+  var expr=fact.expanded
+  if expr==none: expr=fact.occurrence
+  let n=cl_cli_eval_code(rows:, edges:, edit code: tmp, expr:, scope:)
+  if n==none: return none
+  var body: Arena[u8]=arena_new(0)
+  for i in 0..<n:
+    if not body.push(tmp[i]): return none
+  let value=plan_builder_code(edit code:, edit bodies:, edit links:, body:)
+  let id=ranges.len
+  if value.offset==none or not ranges.push(value): return none
+  return id
+
+// For temporary plans, run only the selected pure pages or assertion
+// sides, after shape declaration. Each side is (occurrence, refusal),
+// with u32 max for no refusal. A failed lhs skips its rhs. The retained
+// item triples use selection ordinals and private Code IDs.
+pub fn cl_cli_build_eval(edit state: ClCliBuild, edit job: ClPlanLowering, generation: u64, builder: u32, file, entries, rows, edges, has_rhs, sides: Slice[u32], locale, format_ready: bool, edit tmp: Slice[u8], edit code: Arena[u8], edit bodies: Arena[PlanText], edit links: Arena[u32], edit ranges: Arena[PlanCode], edit items, edit errors: Slice[u32]) -> u32:
+  facets fuel
+  let none: u32=4294967295
+  if state.kind<2 or not cl_cli_build_live(state:, job:, generation:, builder:, phase: 11): return none
+  if has_rhs.len==0 or has_rhs.len!=sides.len/4 or sides.len%4!=0 or has_rhs.len>items.len/3 or has_rhs.len>errors.len: return none
+  for i in 0..<has_rhs.len:
+    if has_rhs[i]>1 or (state.kind==3 and has_rhs[i]!=0): return none
+  var cursor: FixedArray[u32,5]=fixed_new()
+  var reply: u32=0
+  var value: u32=0
+  for i in 0..<sides.len/2+1:
+    let step=cl_cli_eval_step(has_rhs:, edit cursor: cursor.as_mut_slice(), edit items:, edit errors:, reply:, value:, locale:, format_ready:)
+    let request=as_u32(step>>32)
+    if request==3 or request==4:
+      state.app.phase=37
+      if request==3: state.app.phase=35
+      return 0
+    if request==5:
+      var app=state.app
+      if not cl_cli_app_reply(edit app:, edit job:, generation:, phase: 11, ok: false, errors: true, value: none): return none
+      state.app=app
+      return cursor[4]
+    if request!=1 and request!=2: return none
+    let at=4*as_u32(step&0xffffffff)+2*(request-1)
+    reply=2
+    value=sides[at+1]
+    if value==none:
+      reply=1
+      value=cl_cli_build_code(state:, job:, generation:, builder:, occurrence: sides[at], scope: 0, file:, entries:, rows:, edges:, edit tmp:, edit code:, edit bodies:, edit links:, edit ranges:)
+      if value==none: return none
+  return none
+
+// Finish the actual builder, including delayed strings and Plan's
+// structural and semantic checks. Keep Plan's first refusal verbatim.
+pub fn cl_cli_build_admit(edit state: ClCliBuild, edit job: ClPlanLowering, generation: u64, builder: u32, edit b: PlanBuilder, edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], edit pool: PlanStrings, edit spans: Arena[PlanText], edit text: Arena[u8], edit index: Arena[u32], edit pending: Arena[PlanText], edit targets: Arena[u64], edit saved: Arena[u8], header: PlanHeader, labels, bytes, code: Arena[u8], edit strings, edit raw, edit instructions: Slice[u8], edit scratch: Slice[u32]) -> u32:
+  facets fuel
+  if not cl_cli_build_live(state:, job:, generation:, builder:, phase: 37): return 5
+  if tables.len!=60 or capacity.len!=tables.len or state.first==4294967295: return 5
+  let e=plan_builder_finish(edit b:, edit tables:, edit cells:, edit capacity:, edit pool:, edit spans:, edit text:, edit index:, edit pending:, edit targets:, edit saved:, header:, labels:, bytes:, code:, edit strings:, edit raw:, edit instructions:, edit scratch:)
+  state.error=e
+  var app=state.app
+  if not cl_cli_app_reply(edit app:, edit job:, generation:, phase: 37, ok: e.tag==0, errors: false, value: state.first): return 5
+  state.app=app
+  if e.tag!=0: return 1
+  if state.kind>=2: state.app.phase=39
+  state.nodes=tables.at(28).rows
+  state.regions=tables.at(24).rows
+  state.uses=tables.at(48).rows
+  return 0
+
+fn cl_cli_profile(edit labels: Arena[u8], edit header: PlanHeader, name: Slice[u8]) -> bool:
+  facets fuel
+  let start=labels.len
+  for i in 0..<name.len:
+    if not labels.push(name[i]): return false
+  header.surface=PlanText(offset: start, len: name.len, lent: true)
+  return true
+
+// Refresh the Plan loan after compiled effects have changed the string
+// pool. Append only the selected surface to the private labels. A short
+// loan or a failed encode restores both tails for a capacity retry.
+pub fn cl_cli_build_encode(edit state: ClCliBuild, edit job: ClPlanLowering, generation: u64, builder: u32, header: PlanHeader, tables: Arena[PlanTable], cells: Arena[u64], spans: Arena[PlanText], edit labels: Arena[u8], text, bytes, code: Arena[u8], edit strings, edit raw, edit instructions: Slice[u8], edit dst: Arena[u8]) -> u32:
+  facets fuel
+  if not cl_cli_build_live(state:, job:, generation:, builder:, phase: 39) or dst.len!=state.first: return 5
+  if tables.len!=60 or tables.at(28).rows!=state.nodes or tables.at(24).rows!=state.regions or tables.at(48).rows!=state.uses: return 5
+  let mark=labels.len
+  var h=header
+  var ok=false
+  if state.kind>=2: ok=true
+  else if state.terminal: ok=cl_cli_profile(edit labels:, edit header: h, name: b"terminal")
+  else: ok=cl_cli_profile(edit labels:, edit header: h, name: b"gui")
+  var loan=plan_codec_empty_header()
+  if ok and plan_builder_plan(header: h, labels:, text:, bytes:, code:, edit loan:, edit strings:, edit raw:, edit instructions:):
+    if plan_encode(header: loan, tables:, cells:, data: b"", spans:, text: strings.take(text.len+labels.len), bytes: raw.take(bytes.len), code: instructions.take(code.len), edit dst:):
+      var app=state.app
+      if cl_cli_app_reply(edit app:, edit job:, generation:, phase: 39, ok: true, errors: false, value: 0):
+        if state.kind>=2: app.phase=41
+        state.app=app
+        state.length=dst.len-state.first
+        return 0
+  for i in mark..<labels.len: labels.pop()
+  for i in state.first..<dst.len: dst.pop()
+  return 2
+
+// Seal a mapped result against actual Plan table counts. A mismatched
+// lease remains private. The enclosing job still owns its error merge.
+pub fn cl_cli_build_publish(edit state: ClCliBuild, edit job: ClPlanLowering, generation: u64, builder: u32, file: Slice[u32], dst: Arena[u8], edit lease: ClCliSites, owners: u64, edit why: Slice[u8]) -> u32:
+  facets fuel
+  let none: u32=4294967295
+  if not cl_cli_build_live(state:, job:, generation:, builder:, phase: 41) or file.len<7: return none
+  if not cl_cli_build_input(state:, file:): return none
+  if state.length==0 or dst.len<state.first or dst.len-state.first!=state.length: return none
+  var app=state.app
+  if (job.flags&1)!=0:
+    let n=cl_cli_sites_publish(edit lease:, generation:, plan: state.first, nodes: state.nodes, uses: state.uses, regions: as_u64(state.regions), owners:, edit dst: why)
+    if n==none: return none
+    if n!=0:
+      if not cl_cli_app_reply(edit app:, edit job:, generation:, phase: 41, ok: false, errors: false, value: none): return none
+      state.app=app
+      return n
+    state.sites=cl_cli_sites_find(lease:, generation:, plan: state.first)
+  if not cl_cli_app_reply(edit app:, edit job:, generation:, phase: 41, ok: true, errors: false, value: state.first): return none
+  state.app=app
+  return 0
+
+// The high word is the plan offset, the low word its encoded length.
+pub fn cl_cli_result_find(state: ClCliBuild, job: ClPlanLowering, generation: u64, dst: Arena[u8]) -> u64:
+  facets fuel
+  let bad: u64=0xffffffffffffffff
+  if state.app.phase!=42 or state.app.generation!=generation or state.app.checked!=job.checked: return bad
+  if cl_cli_plan_find(state: job, generation:)!=state.first or state.first>dst.len or state.length>dst.len-state.first: return bad
+  return (as_u64(state.first)<<32)|as_u64(state.length)

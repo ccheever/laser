@@ -1,14 +1,17 @@
 {
   "adapter": {
-    "passed": 92,
+    "passed": 183,
     "failed": 0,
-    "ignored": 2,
+    "ignored": 12,
     "bypass_refused": [
+      "ah_window_new_in_app",
+      "ah_window_resume",
+      "ah_window_error",
+      "ah_window_from_bytes",
       "ah_window_url_named",
       "ah_window_actions",
       "ah_window_resize_window",
       "ah_window_set_viewport_fold",
-      "ah_window_actions@1",
       "ah_window_actions@2",
       "ah_window_actions@3",
       "ah_window_actions@4",
@@ -20,20 +23,39 @@
   "mechanical": {
     "results": {
       "window/geometry.lsrk": {
-        "tried": 44,
-        "refused": 44,
+        "tried": 40,
+        "refused": 40,
         "equivalent": 0
       },
       "window/naming.lsrk": {
-        "tried": 38,
-        "refused": 36,
+        "tried": 40,
+        "refused": 38,
         "equivalent": 2
+      },
+      "window/open.lsrk": {
+        "tried": 40,
+        "refused": 40,
+        "equivalent": 0
+      },
+      "window/refusal.lsrk": {
+        "tried": 40,
+        "refused": 37,
+        "equivalent": 3
+      },
+      "window/registration.lsrk": {
+        "tried": 14,
+        "refused": 14,
+        "equivalent": 0
       }
     },
     "reproduce": "./check.sh audit",
     "fresh": false
   },
   "faults": [
+    [
+      "if op==1 or op==2: return ah_app_reply",
+      "if op==2: return ah_app_reply"
+    ],
     [
       "if b>=a or a!=a",
       "if b>a or a!=a"
@@ -97,19 +119,56 @@
     [
       "x[0]==0 or x[0]==2",
       "x[0]==0 or x[0]==1"
+    ],
+    [
+      "x[5]&x[7]",
+      "x[5]|x[7]"
+    ],
+    [
+      "r.ticket==c.ticket",
+      "r.ticket!=c.ticket"
+    ],
+    [
+      "if hook==0 or s[3]!=0",
+      "if hook==0 or s[3]==0"
+    ],
+    [
+      "if (accepted&2)==0",
+      "if (accepted&2)!=0"
+    ],
+    [
+      "if (r.flags&8)!=0",
+      "if (r.flags&8)==0"
+    ],
+    [
+      "if c.status==5: return AH_WN_RELEASE",
+      "if c.status==0: return AH_WN_RELEASE"
+    ],
+    [
+      "if op==AH_WN_RELEASE: return AH_WN_FAILED",
+      "if op==AH_WN_RELEASE: return AH_WN_READY"
+    ],
+    [
+      "src:b\"the window refused to open \"",
+      "src:b\"the window refused to reopen \""
+    ],
+    [
+      "if n>as_u64(dst.len): return n\n\treturn ah_wn_format",
+      "if n>=as_u64(dst.len): return n\n\treturn ah_wn_format"
     ]
   ],
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
   "reference": {
-    "passed": 93,
+    "passed": 185,
     "failed": 0,
-    "ignored": 2,
+    "ignored": 12,
     "detail": {
-      "observed": 146,
-      "unique": 64
+      "observed": 235,
+      "unique": 99,
+      "other_arch": 2
     }
   },
   "native": {
@@ -124,49 +183,61 @@
     "vendor/scene/bytes.lsrk",
     "shared/error_api.lsrk",
     "window/geometry.lsrk",
-    "window/naming.lsrk"
+    "window/naming.lsrk",
+    "shared/appslot_api.lsrk",
+    "window/registration.lsrk",
+    "shared/hook_api.lsrk",
+    "window/open.lsrk",
+    "window/refusal.lsrk"
   ],
   "rung1": {
     "native": {
-      "approved": 129,
-      "residual": 59
+      "approved": 185,
+      "residual": 83
     },
     "wasm32": {
-      "approved": 129,
-      "residual": 59
+      "approved": 185,
+      "residual": 83
     }
   },
   "replay": {
-    "vectors": 64,
+    "vectors": 101,
     "cases": {
-      "1": 10,
-      "11": 13,
+      "1": 11,
+      "11": 16,
       "12": 2,
       "13": 1,
-      "14": 1,
+      "14": 2,
       "15": 3,
       "2": 1,
-      "3": 24,
+      "20": 2,
+      "21": 20,
+      "22": 8,
+      "3": 26,
       "4": 9
     },
-    "tests": 8,
+    "tests": 14,
     "arms": 3
   },
-  "wasm": 64,
+  "wasm": 101,
   "commands": [
     "$LASER build hybrid.lsrk --release --lean --static-lib libfields.a --emit-abi abi",
     "$LASER build hybrid.lsrk --release --lean --target=wasm32 -o group.wasm",
-    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib --test apps --test ibex_carrier --test regressions_1241 --test defect_spurious_history_entries --test session --test predictive_back",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib --tests",
     "$LASER test cases.lsrk --pilot-fuel 200000000",
     "$LASER build cases.lsrk --target=wasm32 --release --lean --wasm-ld-arg=-zstack-size=524288 -o cases.wasm",
     "node $ROOT/oracle/group.js window",
-    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib --test apps --test ibex_carrier --test regressions_1241 --test defect_spurious_history_entries --test session --test predictive_back --no-run --message-format=json",
-    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib --test apps --test ibex_carrier --test regressions_1241 --test defect_spurious_history_entries --test session --test predictive_back",
+    "$LASER build hybrid.lsrk --release --lean --static-lib libfields.a --emit-abi abi",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib --tests --no-run --message-format=json",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib --tests",
+    "AH_SKIP=ah_window_new_in_app exact_android a_refused_url_is_named",
+    "AH_SKIP=ah_window_resume exact_android a_refused_url_is_named",
+    "AH_SKIP=ah_window_error exact_android a_refused_url_is_named",
+    "AH_SKIP=ah_window_from_bytes exact_android a_refused_url_is_named",
     "AH_SKIP=ah_window_url_named exact_android a_refused_url_is_named",
     "AH_SKIP=ah_window_actions exact_android a_refused_url_is_named",
     "AH_SKIP=ah_window_resize_window exact_android keyboard_policy_keeps_ime",
     "AH_SKIP=ah_window_set_viewport_fold regressions_1241 viewport_fold_separating",
-    "AH_SKIP=ah_window_actions@1 exact_android ah_window_boundary",
     "AH_SKIP=ah_window_actions@2 exact_android a_refused_url_is_named",
     "AH_SKIP=ah_window_actions@3 exact_android ah_window_boundary",
     "AH_SKIP=ah_window_actions@4 exact_android ah_window_boundary",
@@ -175,5 +246,97 @@
     "AH_SKIP=ah_message_view exact_android a_refused_url_is_named",
     "$LASER test fault.lsrk --pilot-fuel 200000000 for each directed edit",
     "rustc --version"
-  ]
+  ],
+  "provider": {
+    "registry": {
+      "windows_native": {
+        "approved": 355,
+        "residual": 353
+      },
+      "windows_wasm32": {
+        "approved": 355,
+        "residual": 353
+      },
+      "route_native": {
+        "approved": 1695,
+        "residual": 276
+      },
+      "route_wasm32": {
+        "approved": 1695,
+        "residual": 276
+      }
+    },
+    "plan": {
+      "approved": 1377,
+      "residual": 659,
+      "command": "$LASER build image.lsrk --release --lean --static-lib libimage.a --emit-abi imageabi --symbol-prefix ah_window_plan_"
+    },
+    "inputs": [
+      "vendor/scene/bytes.lsrk",
+      "vendor/scene/types.lsrk",
+      "vendor/scene/revision.lsrk",
+      "vendor/scene/presented_stack.lsrk",
+      "vendor/scene/entry_index.lsrk",
+      "navigation/vendor/route/project.lsrk",
+      "navigation/wire.lsrk",
+      "navigation/entries.lsrk",
+      "session/vendor/scene/read.lsrk",
+      "session/vendor/engine/core-link/predicates.lsrk",
+      "session/boot.lsrk",
+      "session/input.lsrk",
+      "shared/error_api.lsrk",
+      "window/geometry.lsrk",
+      "window/naming.lsrk",
+      "shared/appslot_api.lsrk",
+      "window/registration.lsrk",
+      "shared/hook_api.lsrk",
+      "window/open.lsrk",
+      "window/refusal.lsrk"
+    ],
+    "commands": [
+      "python3 shared/oracle/app_provider.py $WORK/app-provider $TREE",
+      "python3 window/oracle/adapter/plan.py $TREE",
+      "exact_android window:: --nocapture --test-threads=1"
+    ],
+    "observed": [
+      "ce_attach_app",
+      "ce_broadcast_auth_fence_if_attached",
+      "ce_column_rects",
+      "ce_drop",
+      "ce_exact_app_auth_epoch",
+      "ce_exact_app_broadcast_fence",
+      "ce_exact_app_fence_snapshot",
+      "ce_exact_app_find_window_by_target",
+      "ce_exact_app_new",
+      "ce_exact_app_plan",
+      "ce_exact_app_register_window",
+      "ce_exact_app_unregister_window",
+      "ce_exact_app_update_window_target",
+      "ce_exact_app_window_count",
+      "ce_export_nav_snapshot",
+      "ce_nav_snapshot_decode",
+      "ce_nav_snapshot_encode",
+      "ce_nav_snapshot_route_table_digest",
+      "ce_seen_auth_epoch",
+      "ce_set_fold_geometry",
+      "ce_sync_auth_fence",
+      "ce_sync_window_target",
+      "ce_target_content_identifier",
+      "ce_window_waker_close",
+      "ce_window_waker_new",
+      "ce_windows_begin",
+      "ce_windows_candidate",
+      "ce_windows_collect",
+      "ce_windows_complete",
+      "ce_windows_digit",
+      "ce_windows_external",
+      "ce_windows_fence_due",
+      "ce_windows_reserve",
+      "ce_windows_target_slot",
+      "ce_windows_trim",
+      "route_run"
+    ],
+    "plan_decode": true,
+    "window_tests": 9
+  }
 }

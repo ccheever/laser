@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-links.lsrk	5	1	>	>=	refused	6	if a.len!=3 or e.len!=3 or a[2]>2: return -3
-links.lsrk	5	1	a.len!=3 or e.len!=3 or a[2]>2	false	refused	2	if a.len!=3 or e.len!=3 or a[2]>2: return -3
-links.lsrk	5	1	a.len!=3 or e.len!=3 or a[2]>2	true	refused	2	if a.len!=3 or e.len!=3 or a[2]>2: return -3
-links.lsrk	5	1	!=	==	refused	4	if a.len!=3 or e.len!=3 or a[2]>2: return -3
-links.lsrk	5	1	or	and	refused	5	if a.len!=3 or e.len!=3 or a[2]>2: return -3
-links.lsrk	7	1	!=	==	refused	2	if a[0]!=0:
-links.lsrk	7	1	a[0]!=0	true	refused	3	if a[0]!=0:
-links.lsrk	13	1	<	<=	refused	3	while i<e[1]:
-links.lsrk	16	1	not base_whitespace(x: as_u32(point&0xffffffff))	true	refused	2	if not base_whitespace(x: as_u32(point&0xffffffff)):
-links.lsrk	17	1	i<start	true	refused	8	if i<start: start=i
-links.lsrk	20	1	a[1]==0 or end==0	true	refused	4	if a[1]==0 or end==0:
-links.lsrk	20	1	or	and	refused	7	if a[1]==0 or end==0:
-links.lsrk	23	1	a[2]==0	false	refused	3	if a[2]==0:
-links.lsrk	23	1	a[2]==0	true	refused	4	if a[2]==0:
-links.lsrk	23	1	==	!=	refused	3	if a[2]==0:
-links.lsrk	28	1	or	and	refused	3	let web=(scheme.len==4 and scheme.eq_at(0,b"http")) or (scheme.len==5 and scheme.eq_at(0,b"https"))
-links.lsrk	28	1	and	or	refused	3	let web=(scheme.len==4 and scheme.eq_at(0,b"http")) or (scheme.len==5 and scheme.eq_at(0,b"https"))
-links.lsrk	28	1	==	!=	refused	3	let web=(scheme.len==4 and scheme.eq_at(0,b"http")) or (scheme.len==5 and scheme.eq_at(0,b"https"))
-links.lsrk	28	1	==	!=	refused	3	let web=(scheme.len==4 and scheme.eq_at(0,b"http")) or (scheme.len==5 and scheme.eq_at(0,b"https"))
-links.lsrk	29	1	==	!=	refused	3	let contact=(scheme.len==6 and scheme.eq_at(0,b"mailto")) or (scheme.len==3 and scheme.eq_at(0,b"tel"))
-links.lsrk	29	1	or	and	refused	3	let contact=(scheme.len==6 and scheme.eq_at(0,b"mailto")) or (scheme.len==3 and scheme.eq_at(0,b"tel"))
-links.lsrk	29	1	==	!=	refused	4	let contact=(scheme.len==6 and scheme.eq_at(0,b"mailto")) or (scheme.len==3 and scheme.eq_at(0,b"tel"))
-links.lsrk	29	1	and	or	refused	4	let contact=(scheme.len==6 and scheme.eq_at(0,b"mailto")) or (scheme.len==3 and scheme.eq_at(0,b"tel"))
-links.lsrk	30	1	or	and	refused	6	if a[2]==2 and (web or contact):
-links.lsrk	30	1	a[2]==2 and (web or contact)	false	refused	2	if a[2]==2 and (web or contact):
-links.lsrk	30	1	and	or	refused	3	if a[2]==2 and (web or contact):
-links.lsrk	30	1	a[2]==2 and (web or contact)	true	refused	4	if a[2]==2 and (web or contact):
-links.lsrk	30	1	==	!=	refused	3	if a[2]==2 and (web or contact):
-links.lsrk	41	1	e.len!=2	false	refused	3	if e.len!=2: return -3
-links.lsrk	41	1	!=	==	refused	4	if e.len!=2: return -3
-links.lsrk	41	1	e.len!=2	true	refused	5	if e.len!=2: return -3
-links.lsrk	43	1	>	>=	refused	4	var local=t.len>0
-links.lsrk	44	1	and	or	refused	2	if t.len>=2 and t.eq_at(0,b"//"): local=false
-links.lsrk	46	1	t[i]<=32 or t[i]==92 or t[i]==58	false	refused	3	if t[i]<=32 or t[i]==92 or t[i]==58:
-links.lsrk	46	1	==	!=	refused	6	if t[i]<=32 or t[i]==92 or t[i]==58:
-links.lsrk	46	1	or	and	refused	3	if t[i]<=32 or t[i]==92 or t[i]==58:
-links.lsrk	46	1	or	and	refused	4	if t[i]<=32 or t[i]==92 or t[i]==58:
-links.lsrk	46	1	t[i]<=32 or t[i]==92 or t[i]==58	true	refused	7	if t[i]<=32 or t[i]==92 or t[i]==58:
-links.lsrk	47	1	false	true	refused	3	local=false
-links.lsrk	49	1	local	true	refused	4	if local:
+links.lsrk	9	1	not	(removed)	refused	6	if not base_whitespace(x: as_u32(point&0xffffffff)):
+links.lsrk	10	1	i<start	false	refused	7	if i<start: start=i
+links.lsrk	13	1	end==0	true	refused	4	if end==0: return WebSpan(start: 0, count: 0)
+links.lsrk	13	1	==	!=	refused	3	if end==0: return WebSpan(start: 0, count: 0)
+links.lsrk	18	1	and	or	refused	6	let web=(scheme.len==4 and scheme.eq_at(0,b"http")) or (scheme.len==5 and scheme.eq_at(0,b"https"))
+links.lsrk	18	1	or	and	refused	5	let web=(scheme.len==4 and scheme.eq_at(0,b"http")) or (scheme.len==5 and scheme.eq_at(0,b"https"))
+links.lsrk	19	1	and	or	refused	4	let contact=(scheme.len==6 and scheme.eq_at(0,b"mailto")) or (scheme.len==3 and scheme.eq_at(0,b"tel"))
+links.lsrk	20	1	or	and	refused	5	return web or contact
+links.lsrk	25	1	and	or	refused	6	if t.len>=2 and t.eq_at(0,b"//"): local=false
+links.lsrk	25	1	false	true	refused	4	if t.len>=2 and t.eq_at(0,b"//"): local=false
+links.lsrk	26	1	<	<=	refused	1	for i in 0..<t.len:
+links.lsrk	27	1	<=	<	refused	5	if t[i]<=32 or t[i]==92 or t[i]==58:
+links.lsrk	36	1	or	and	refused	5	if a.len!=3 or e.len!=3 or a[2]>2: return -3
+links.lsrk	42	1	a[1]==0 or span.count==0	true	refused	6	if a[1]==0 or span.count==0:
+links.lsrk	45	1	a[2]==0	false	refused	5	if a[2]==0:
+links.lsrk	50	1	==	!=	refused	5	if a[2]==2 and web_shapes_scheme(scheme):
+links.lsrk	50	1	a[2]==2 and web_shapes_scheme(scheme)	true	refused	5	if a[2]==2 and web_shapes_scheme(scheme):
+links.lsrk	61	1	e.len!=2	false	refused	5	if e.len!=2: return -3
+links.lsrk	61	1	!=	==	refused	4	if e.len!=2: return -3
+links.lsrk	63	1	web_shapes_local(t)	true	refused	6	if web_shapes_local(t):
+links.lsrk	74	1	s.len>=7 and s.eq_at(0,b"mailto:")	false	refused	6	if s.len>=7 and s.eq_at(0,b"mailto:"):
+links.lsrk	74	1	and	or	refused	5	if s.len>=7 and s.eq_at(0,b"mailto:"):
+links.lsrk	80	1	not	(removed)	refused	5	return s.len-at<2 or not s.eq_at(at,b"//")
+links.lsrk	87	1	or	and	refused	5	if a.len!=9 or e.len!=3 or a[1]>3 or a[8]>3: return -3
+links.lsrk	87	1	a.len!=9 or e.len!=3 or a[1]>3 or a[8]>3	false	refused	7	if a.len!=9 or e.len!=3 or a[1]>3 or a[8]>3: return -3
+links.lsrk	87	1	>	>=	refused	5	if a.len!=9 or e.len!=3 or a[1]>3 or a[8]>3: return -3
+links.lsrk	87	1	or	and	refused	5	if a.len!=9 or e.len!=3 or a[1]>3 or a[8]>3: return -3
+links.lsrk	89	1	>	>=	refused	4	if a[i]>1: return -3
+links.lsrk	91	1	a[0]!=0	false	refused	5	if a[0]!=0:
+links.lsrk	97	1	or	and	refused	6	if a[1]==2 or a[1]==3: flags+=16
+links.lsrk	97	1	==	!=	refused	5	if a[1]==2 or a[1]==3: flags+=16
+links.lsrk	98	1	==	!=	refused	5	if a[1]==1 and href.len>0:
+links.lsrk	98	1	a[1]==1 and href.len>0	false	refused	6	if a[1]==1 and href.len>0:
+links.lsrk	98	1	a[1]==1 and href.len>0	true	refused	5	if a[1]==1 and href.len>0:
+links.lsrk	99	1	a[8]==0	true	refused	5	if a[8]==0:
+links.lsrk	103	1	and	or	refused	5	if not web_shapes_local(href) and not web_shapes_contact_path(href):
+links.lsrk	103	1	not	(removed)	refused	6	if not web_shapes_local(href) and not web_shapes_contact_path(href):
+links.lsrk	103	1	not	(removed)	refused	5	if not web_shapes_local(href) and not web_shapes_contact_path(href):
+links.lsrk	113	1	<	<=	SURVIVED	5	if p<0: return p
+links.lsrk	115	1	size<0	false	SURVIVED	6	if size<0: return size

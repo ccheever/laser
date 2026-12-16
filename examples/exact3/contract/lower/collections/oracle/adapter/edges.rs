@@ -3,6 +3,10 @@
 use super::k;
 #[test]
 fn theme_and_flow() {
+    // The statement token window can include units. Exercise its unit
+    // encoder even on corpora that only write strings.
+    assert_eq!(format_ffi::cs_known_unit_static(b"em").unwrap(), 5);
+    assert_eq!(format_ffi::cs_known_unit_static(b"EM").unwrap(), u32::MAX);
     let mut instruction = [0; 3];
     assert_eq!(k::cl_col_assemble(0x10226, 0, &mut instruction).unwrap(), 3);
     assert_eq!(instruction, [38, 2, 1]);
@@ -261,4 +265,83 @@ fn checked_work_limits() {
         k::cl_col_filter_visits(&offsets, &mut table).unwrap(),
         u64::MAX
     );
+}
+
+#[test]
+fn deep_document_literals() {
+    use contract_syntax::{Expr, Span, UnOp};
+    let span = Span::default();
+    for number in [0.0, -0.0, 1.25, f64::INFINITY, f64::NAN] {
+        let mut expr = Expr::Number(number, span);
+        for depth in 0..=1001 {
+            if matches!(depth, 0 | 1 | 999 | 1000 | 1001) {
+                let expected = crate::values::numeric_literal(&expr).unwrap();
+                let actual = crate::collection::numeric_literal(&expr).unwrap();
+                if expected.is_nan() {
+                    assert!(actual.is_nan());
+                } else {
+                    assert_eq!(actual.to_bits(), expected.to_bits(), "depth {depth}");
+                }
+            }
+            expr = Expr::Unary(UnOp::Neg, Box::new(expr), span);
+        }
+        let other = Expr::Unary(UnOp::Not, Box::new(expr), span);
+        assert!(crate::values::numeric_literal(&other).is_none());
+        assert!(crate::collection::numeric_literal(&other).is_none());
+    }
+    // The original generated projection overflowed a normal test thread
+    // stack here. Avoid making recursive Drop part of the test.
+    let mut deep = Expr::Number(-0.0, span);
+    for _ in 0..4096 {
+        deep = Expr::Unary(UnOp::Neg, Box::new(deep), span);
+    }
+    assert_eq!(
+        crate::collection::numeric_literal(&deep).unwrap().to_bits(),
+        crate::values::numeric_literal(&deep).unwrap().to_bits()
+    );
+    while let Expr::Unary(_, inner, _) = deep {
+        deep = *inner;
+    }
+    let mut list = Expr::Number(1.0, span);
+    for _ in 0..1000 {
+        list = Expr::List(vec![list], span);
+    }
+    assert!(crate::values::numeric_literal(&list).is_none());
+    assert!(crate::collection::numeric_literal(&list).is_none());
+}
+
+#[test]
+fn statement_boundary() {
+    // The Rust parser refuses the second statement at column 11. Without
+    // K's close operation, both assignments are silently accepted.
+    let source = "component A:\n  action start:\n    x = 1 x = 2\n  view:\n    text \"ok\"\n";
+    let error = contract_syntax::parse(source).unwrap_err();
+    assert_eq!(error.id, "syntax-expected-newline");
+    assert_eq!(error.message, "expected end of line, found `x`");
+    assert_eq!(
+        (error.span.line, error.span.col, error.span.end_col),
+        (3, 11, 12)
+    );
+}
+
+#[test]
+fn report_location() {
+    // The first attribute, container and key are all different sites.
+    let mut word = [0; 9];
+    let mut bytes = [0; 768];
+    let mut scratch = [0; 736];
+    let mut sites = [0; 24];
+    for (i, n) in sites.iter_mut().enumerate() { *n = i as u32; }
+    for (result, id, index) in [
+        (14, "lower-collection-unbounded", 0),
+        (25, "lower-reorder-key", 1),
+        (0x100000011, "lower-collection-edge", 3),
+    ] {
+        let handle = k::cl_col_report(7, 0, result, false, 2, 1, &[], &sites, b"xreachend",
+            &[1,9], b"list", b"number", &mut scratch, &mut word, &mut bytes).unwrap();
+        assert_eq!(handle as usize, 6 * index + 1);
+        assert_eq!(word[4..], sites[6*index+1..6*index+6]);
+        assert_eq!(&bytes[..word[1] as usize], id.as_bytes());
+        assert!(word[3] > word[2]);
+    }
 }

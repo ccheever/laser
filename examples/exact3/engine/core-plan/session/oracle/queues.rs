@@ -403,6 +403,30 @@ fn command_payloads() {
         assert!(s.commands().is_empty());
         record(trace,121,"",&[],&[0],0,&[2,0]);
     }
+    for (i,bits) in [0x7ff8_1111_cafe_1212,0xfff0_0000_0000_0000,0x8000_0000_0000_0000].into_iter().enumerate() {
+        for depth in [0,1,62,64,65,136] {
+            let mut item=Value::Number(f64::from_bits(bits));
+            for _ in 0..depth {item=Value::some(item);}
+            let args=vec![Value::str("modal 🪴"),item,Value::list(vec![Value::Unit,Value::NONE])];
+            let wire=Value::list(args.clone()).to_bytes();
+            let name="showModal";
+            s.restore_commands(vec![(name.to_owned(),args)]);
+            assert_eq!(s.commands().len(),1);
+            assert_eq!(Value::list(s.commands()[0].1.clone()).to_bytes(),wire);
+            let received=s.drain_commands();
+            assert_eq!(received.len(),1);
+            assert_eq!(received[0].0,name);
+            let actual=Value::list(received[0].1.clone()).to_bytes();
+            assert_eq!(wire,actual);
+            assert!(s.commands().is_empty());
+            let mut data=name.as_bytes().to_vec();
+            data.extend(&wire);
+            let header=((name.len() as u64)<<32)|received[0].1.len() as u64;
+            let sum=actual.iter().enumerate().map(|(i,b)|((i+1) as u64)*u64::from(*b)).sum::<u64>();
+            record_bytes(&format!("cmdpool_step_{i}_{depth}"),230,&data,&[header,wire.len() as u64],&[],0,
+                &[received.len() as u64,actual.len() as u64,sum]);
+        }
+    }
 }
 
 fn modal_batches() {

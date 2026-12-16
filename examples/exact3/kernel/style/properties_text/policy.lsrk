@@ -1,0 +1,30 @@
+from "types.lsrk" import KsRange, KsProgress
+
+// Presence is independent of the value's type and spelling.
+@export_abi
+pub fn ks_control_control_kind(node: u32,kind,role: Slice[u8],hasValue,hasStart: bool) -> u32:
+	return ks_pt_control(node:,kind:,role:,present: hasValue or hasStart)
+
+@export_abi
+pub fn ks_control_is_option_node(node: u32,tag: Slice[u8]) -> bool:
+	return ks_pt_option(text: node==1,tag:)
+
+@export_abi
+pub fn ks_control_option_label(text: Slice[u8],edit dst: Slice[u8]) -> u64:
+	if not num_utf8(text): return ~as_u64(0)
+	return ks_pt_label(s: text,edit dst:)
+
+@export_abi
+pub fn ks_range_of(low,high,step: Slice[u8],positiveTie: bool) -> KsRange:
+	var v: FixedArray[f64,3]=fixed_new()
+	if not ks_pt_range(low:,high:,step:,positiveTie:,edit dst: v.as_mut_slice()):
+		return KsRange(minBits: 0,maxBits: 0,stepBits: 0,hasStep: SC_NONE)
+	let has=sc_flag(on: v[2]!=0.0,mask: 1)
+	return KsRange(minBits: f64_to_bits(v[0]),maxBits: f64_to_bits(v[1]),stepBits: f64_to_bits(v[2]),hasStep: has)
+
+@export_abi
+pub fn ks_progress_of(value,high: Slice[u8]) -> KsProgress:
+	var v: FixedArray[f64,2]=fixed_new()
+	if not ks_pt_progress(value:,high:,edit dst: v.as_mut_slice()):
+		return KsProgress(valueBits: 0,maxBits: 0)
+	return KsProgress(valueBits: f64_to_bits(v[0]),maxBits: f64_to_bits(v[1]))

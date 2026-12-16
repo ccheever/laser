@@ -441,6 +441,132 @@ fn resource(r: &mut Random, i: u32, p: &Plan, ty: exact_plan::TypesId) -> bool {
     !expected.is_empty()
 }
 
+// Keep the immutable Rust and K list indexes for the same eight probes.
+// A second field disambiguates duplicate keys without comparing addresses.
+fn lookup_cases(seed: u64) -> serde_json::Value {
+    let mut r = Random(seed);
+    let plan = std::sync::Arc::new(PlanBuilder::new(0, 0).plan().clone());
+    let mut idx = index::PlanIndex::new(plan.clone());
+    let (mut checked, mut last, mut misses, mut rejected) = (0, 0, 0, 0);
+    for case in 0..125_000u32 {
+        let id = case % 256;
+        if id == 0 {
+            idx = index::PlanIndex::new(plan.clone());
+        }
+        let n = (r.next() % 16) as usize;
+        let mut keys: Vec<_> = (0..n).map(|_| 1 + r.next() % 23).collect();
+        if n > 0 && case % 13 == 0 {
+            keys[n - 1] = 0;
+        }
+        let rows: Vec<_> = keys
+            .iter()
+            .enumerate()
+            .map(|(i, &key)| {
+                let name = if key == 0 {
+                    Value::Unit
+                } else {
+                    Value::str(&key.to_string())
+                };
+                Value::record(vec![name, Value::Number(i as f64)])
+            })
+            .collect();
+        let list = Value::list(rows.clone());
+        let mut table = vec![0; n + 1];
+        let status = code::ce_snapshot_pk_index(true, &keys, &mut table).unwrap();
+        for probe in 0..8 {
+            let key = match probe {
+                0 => keys.last().copied().unwrap_or(1),
+                1 => keys.first().copied().unwrap_or(1),
+                2 => u32::MAX,
+                _ => 1 + r.next() % 23,
+            };
+            let want = idx.try_pk_lookup(id, 0, &list, &key.to_string());
+            let got = match status {
+                5 => {
+                    rejected += 1;
+                    None
+                }
+                0 => {
+                    let hit = code::ce_snapshot_try_pk_lookup(&keys, &table, key).unwrap() as usize;
+                    Some(if hit == 0 {
+                        misses += 1;
+                        Value::NONE
+                    } else {
+                        last += u32::from(hit == n);
+                        Value::some(rows[hit - 1].clone())
+                    })
+                }
+                _ => panic!("pk_index {keys:?} status {status}"),
+            };
+            assert_eq!(got, want, "lookup {case}: {keys:?} key={key}");
+            checked += 1;
+        }
+    }
+    assert!(last > 0 && misses > 0 && rejected > 0);
+    json!({"cases":checked, "last":last, "miss":misses, "disabled":rejected})
+}
+
+fn tied_roots(seed: u64) -> usize {
+    let mut r = Random(seed);
+    let mut checked = 0;
+    for n in [16, 17, 18, 40]
+        .into_iter()
+        .chain((0..200).map(|i| 18 + i * 2))
+    {
+        let mut b = PlanBuilder::new(0, 0);
+        let mut rows = Vec::new();
+        for id in 0..n {
+            let order = match n {
+                18 => (n - id) / 3,
+                40 => id % 2,
+                _ => r.next() % 4,
+            };
+            b.node(0, None, None, order, &[], &[], None);
+            rows.extend([0, id, 0, 0, order, 0]);
+        }
+        let stock = index::PlanIndex::new(std::sync::Arc::new(b.plan().clone()));
+        let wanted: Vec<_> = stock
+            .children(None, None)
+            .iter()
+            .map(|child| match child {
+                index::ChildItem::Node(id) => id.0,
+                _ => unreachable!(),
+            })
+            .collect();
+        let mut ids = vec![0; n as usize];
+        let mut offsets = vec![0; ids.len() + 2];
+        let mut each = vec![0; ids.len()];
+        assert_eq!(
+            child::ce_plan_index_new(&rows, n, 0, &mut offsets, &mut each, &mut ids).unwrap(),
+            0
+        );
+        assert_eq!(ids, wanted, "ties {rows:?}");
+        checked += 1;
+    }
+    checked
+}
+
+// A malformed unowned derive is outside the admitted plan domain.
+// PlanIndex::new panics before publication. K reports status 2 and
+// the adapter checks the status before it can construct the index.
+fn malformed_derive() -> u32 {
+    let mut b = PlanBuilder::new(0, 0);
+    let ty = b.primitive(TypeKind::Number);
+    b.derive("bad", ty, Code { offset: 0, len: 1 });
+    let mut plan = b.plan().clone();
+    plan.code = vec![].into();
+    let status = code::ce_snapshot_constants(&[0, 0, 1], &plan.code, &mut [0]).unwrap();
+    assert_eq!(status, 2);
+    let hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(|_| {}));
+    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        index::PlanIndex::new(std::sync::Arc::new(plan))
+    }));
+    std::panic::set_hook(hook);
+    assert!(result.is_err());
+    status
+}
+
 fn stress() -> serde_json::Value {
     let n = 200000;
     let rows: Vec<_> = (0..n).flat_map(|id| [0, id, 0, 0, n - id, 0]).collect();
@@ -536,6 +662,6 @@ fn main() {
     }
     println!(
         "{}",
-        json!({"seed":seed,"cases_per_entry":totals[0],"valid_keys":totals[1],"lowered":totals[2],"pk_find":totals[3],"decoded_values":totals[4],"stress":stress()})
+        json!({"seed":seed,"cases_per_entry":totals[0],"valid_keys":totals[1],"lowered":totals[2],"pk_find":totals[3],"decoded_values":totals[4],"stress":stress(), "tied_roots":tied_roots(seed), "lookups":lookup_cases(seed), "malformed_derive":malformed_derive()})
     );
 }

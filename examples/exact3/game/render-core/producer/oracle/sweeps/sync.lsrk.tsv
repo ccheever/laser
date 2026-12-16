@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+sync.lsrk	3	1	!=	==	refused	0	return expected!=0 and actual==expected
+sync.lsrk	3	1	and	or	refused	0	return expected!=0 and actual==expected
+sync.lsrk	3	1	==	!=	refused	0	return expected!=0 and actual==expected
+sync.lsrk	8	1	bypass	true	refused	0	if bypass: return 3
+sync.lsrk	8	1	bypass	false	refused	0	if bypass: return 3
+sync.lsrk	9	1	renderer!=issued	true	refused	0	if renderer!=issued: return 1
+sync.lsrk	9	1	renderer!=issued	false	refused	0	if renderer!=issued: return 1
+sync.lsrk	10	1	!=	==	refused	0	if owner!=producer: return 2
+sync.lsrk	10	1	owner!=producer	true	refused	0	if owner!=producer: return 2
+sync.lsrk	10	1	owner!=producer	false	refused	0	if owner!=producer: return 2
+sync.lsrk	15	1	>	>=	refused	0	if stride==0 or bytes%stride!=0 or first>held: return 0x100000000
+sync.lsrk	15	1	stride==0 or bytes%stride!=0 or first>held	true	refused	0	if stride==0 or bytes%stride!=0 or first>held: return 0x100000000
+sync.lsrk	15	1	or	and	refused	0	if stride==0 or bytes%stride!=0 or first>held: return 0x100000000
+sync.lsrk	15	1	or	and	refused	0	if stride==0 or bytes%stride!=0 or first>held: return 0x100000000
+sync.lsrk	15	1	==	!=	refused	0	if stride==0 or bytes%stride!=0 or first>held: return 0x100000000
+sync.lsrk	15	1	!=	==	refused	0	if stride==0 or bytes%stride!=0 or first>held: return 0x100000000
+sync.lsrk	15	1	stride==0 or bytes%stride!=0 or first>held	false	refused	0	if stride==0 or bytes%stride!=0 or first>held: return 0x100000000
+sync.lsrk	17	1	n>as_u64(held-first)	false	refused	0	if n>as_u64(held-first): return 0x100000000
+sync.lsrk	17	1	>	>=	refused	0	if n>as_u64(held-first): return 0x100000000
+sync.lsrk	17	1	n>as_u64(held-first)	true	refused	0	if n>as_u64(held-first): return 0x100000000
+sync.lsrk	22	1	<	<=	refused	0	return at<n
+sync.lsrk	26	1	<=	<	refused	0	return part<=65535
+sync.lsrk	31	1	supported	false	refused	0	if supported:
+sync.lsrk	31	1	supported	true	refused	0	if supported:
+sync.lsrk	32	1	and	or	refused	0	if token and slot!=clip: return 1
+sync.lsrk	32	1	token and slot!=clip	true	refused	0	if token and slot!=clip: return 1
+sync.lsrk	33	1	not token and clip!=0	true	refused	0	if not token and clip!=0: return 1
+sync.lsrk	33	1	not	(removed)	refused	0	if not token and clip!=0: return 1
+sync.lsrk	33	1	not token and clip!=0	false	refused	0	if not token and clip!=0: return 1
+sync.lsrk	35	1	!=	==	refused	0	if token or clip!=0: return 2
+sync.lsrk	35	1	or	and	refused	0	if token or clip!=0: return 2
+sync.lsrk	35	1	token or clip!=0	false	refused	0	if token or clip!=0: return 2
+sync.lsrk	35	1	token or clip!=0	true	refused	0	if token or clip!=0: return 2
+sync.lsrk	36	1	==	!=	refused	0	if sort==0xffffffffffffffff: return 3
+sync.lsrk	36	1	sort==0xffffffffffffffff	false	refused	0	if sort==0xffffffffffffffff: return 3
+sync.lsrk	36	1	sort==0xffffffffffffffff	true	refused	0	if sort==0xffffffffffffffff: return 3
+sync.lsrk	37	1	and	or	refused	0	if ordered and not registered: return 4
+sync.lsrk	37	1	ordered and not registered	false	refused	0	if ordered and not registered: return 4
+sync.lsrk	37	1	not	(removed)	refused	0	if ordered and not registered: return 4
+sync.lsrk	37	1	ordered and not registered	true	refused	0	if ordered and not registered: return 4

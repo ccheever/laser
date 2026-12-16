@@ -37,8 +37,28 @@ fn cl_graphics_exercise(text: Slice[u8], nodes, owners: Slice[u32], answers, cal
     else:
       if not success: return code==0
       if code!=1 or dst[0]!=expected.len/4: return false
-      return cl_graphics_compare(data: dst.tail(1).take(dst[0]),expected:)
+      if not cl_graphics_compare(data: dst.tail(1).take(dst[0]),expected:): return false
+      return cl_graphics_shrunk(text:,nodes:,owners:,replies:,hoist:,edit stack:,edit folded:,edit dst:,size: dst[0]+1,expected:)
   return false
+
+// With every reply known, each output shorter than the answer asks for
+// a retry (2), and so does a stack too short for the open then-arms. A
+// sufficient stack reproduces the answer exactly.
+fn cl_graphics_shrunk(text: Slice[u8], nodes, owners, replies: Slice[u32], hoist: bool, edit stack: Slice[u32], edit folded: Slice[u32], edit dst: Slice[u32], size: u32, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  for k in 0..<size:
+    var code: u32=0
+    if hoist: code=cl_svg_hoist(text:,nodes:,owners:,replies:,edit stack:,edit folded:,edit dst: dst.take_mut(k))
+    else: code=cl_svg_constant_children(text:,nodes:,owners:,replies:,edit stack:,edit dst: dst.take_mut(k))
+    if code!=2: return false
+  for k in 0..<5:
+    var code: u32=0
+    if hoist: code=cl_svg_hoist(text:,nodes:,owners:,replies:,edit stack: stack.take_mut(k),edit folded:,edit dst:)
+    else: code=cl_svg_constant_children(text:,nodes:,owners:,replies:,edit stack: stack.take_mut(k),edit dst:)
+    if code==1:
+      if dst[0]+1!=size or not cl_graphics_compare(data: dst.tail(1).take(dst[0]),expected:): return false
+    else if code!=2: return false
+  return true
 
 @export_abi
 pub fn test_cl_graphics_tree_capacity() -> bool:
@@ -54,3 +74,58 @@ pub fn test_cl_graphics_tree_capacity() -> bool:
   if cl_svg_constant_children(text: b"g",nodes: a.as_slice(),owners: s,replies: s,edit stack: stack.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(2))!=2: return false
   if cl_svg_constant_children(text: b"g",nodes: a.as_slice(),owners: s,replies: s,edit stack: stack.as_mut_slice(),edit dst: dst.as_mut_slice())!=1: return false
   return dst[0]==2 and dst[1]==0 and dst[2]==0
+
+fn cl_graphics_rows(edit a: Slice[u32], i, kind, end, other, start, size, tag: u32) -> bool:
+  let p=i*6
+  a[p]=kind
+  a[p+1]=end
+  a[p+2]=other
+  a[p+3]=start
+  a[p+4]=size
+  a[p+5]=tag
+  return true
+
+@export_abi
+pub fn test_cl_graphics_tree_bounds() -> bool:
+  facets no_gc, fuel
+  var a: FixedArray[u32,18]=fixed_new()
+  var b: FixedArray[u32,1]=fixed_new()
+  var o: FixedArray[u32,1]=fixed_new()
+  let none=b.as_slice().take(0)
+  // A node's exclusive end must pass its own index.
+  if not cl_graphics_rows(edit a: a.as_mut_slice(),i: 0,kind: 1,end: 1,other: 0,start: 0,size: 4,tag: 0): return false
+  if not cl_svg_plain(text: b"rect",nodes: a.as_slice().take(6),owners: none): return false
+  a[1]=0
+  if cl_svg_plain(text: b"rect",nodes: a.as_slice().take(6),owners: none): return false
+  // A when is plain unless an owner holds its condition tag.
+  if not cl_graphics_rows(edit a: a.as_mut_slice(),i: 0,kind: 2,end: 3,other: 2,start: 0,size: 0,tag: 7): return false
+  if not cl_graphics_rows(edit a: a.as_mut_slice(),i: 1,kind: 1,end: 2,other: 0,start: 0,size: 4,tag: 0): return false
+  if not cl_graphics_rows(edit a: a.as_mut_slice(),i: 2,kind: 1,end: 3,other: 0,start: 0,size: 4,tag: 0): return false
+  o[0]=5
+  if not cl_svg_plain(text: b"rect",nodes: a.as_slice(),owners: o.as_slice()): return false
+  // Rows come in sixes over valid UTF-8.
+  if cl_svg_plain(text: b"rect\xff",nodes: a.as_slice(),owners: o.as_slice()): return false
+  if cl_svg_plain(text: b"rect",nodes: a.as_slice().take(17),owners: o.as_slice()): return false
+  o[0]=7
+  return not cl_svg_plain(text: b"rect",nodes: a.as_slice(),owners: o.as_slice())
+
+@export_abi
+pub fn test_cl_graphics_tree_root() -> bool:
+  facets no_gc, fuel
+  var a: FixedArray[u32,24]=fixed_new()
+  var b: FixedArray[u32,1]=fixed_new()
+  var stack: FixedArray[u32,4]=fixed_new()
+  var folded: FixedArray[u32,9]=fixed_new()
+  var dst: FixedArray[u32,9]=fixed_new()
+  let none=b.as_slice().take(0)
+  // No nodes, or a root that is not an element, is not hoisted, even
+  // when the root's tag reads svg and a condition waits inside it.
+  if cl_svg_hoist(text: b"svgrect",nodes: a.as_slice().take(0),owners: none,replies: none,edit stack: stack.as_mut_slice(),edit folded: folded.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+  if not cl_graphics_rows(edit a: a.as_mut_slice(),i: 0,kind: 2,end: 4,other: 4,start: 0,size: 3,tag: 0): return false
+  if not cl_graphics_rows(edit a: a.as_mut_slice(),i: 1,kind: 2,end: 4,other: 3,start: 0,size: 0,tag: 0): return false
+  if not cl_graphics_rows(edit a: a.as_mut_slice(),i: 2,kind: 1,end: 3,other: 0,start: 3,size: 4,tag: 0): return false
+  if not cl_graphics_rows(edit a: a.as_mut_slice(),i: 3,kind: 1,end: 4,other: 0,start: 3,size: 4,tag: 0): return false
+  if cl_svg_hoist(text: b"svgrect",nodes: a.as_slice(),owners: none,replies: none,edit stack: stack.as_mut_slice(),edit folded: folded.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+  // As an element the same root requests the inner condition.
+  a[0]=1
+  return cl_svg_hoist(text: b"svgrect",nodes: a.as_slice(),owners: none,replies: none,edit stack: stack.as_mut_slice(),edit folded: folded.as_mut_slice(),edit dst: dst.as_mut_slice())==3 and dst[0]==1

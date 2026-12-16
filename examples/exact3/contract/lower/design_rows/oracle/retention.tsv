@@ -1,9 +1,41 @@
 file	line	class	was	became	result	seconds	source
-retention.lsrk	16	1	meta.len%3!=0	true	refused	41	if meta.len%3!=0: return CL_NONE-1
-retention.lsrk	17	1	<	<=	refused	3	for i in 0..<meta.len/3:
-retention.lsrk	62	1	!=	==	refused	32	if pending!=0: return 5
-retention.lsrk	78	1	k==1 or k==2 or k==3	true	refused	48	if k==1 or k==2 or k==3: ty=as_u32(k)
-retention.lsrk	98	1	kind==6	false	refused	33	if kind==6: return 6
-retention.lsrk	104	1	or	and	refused	30	if (r>=4 and r<=6) or r>10: return 0
-retention.lsrk	118	1	==	!=	refused	30	if i==4 and keys[a+3]!=0: continue
-retention.lsrk	178	1	index>=count	true	refused	22	if index>=count: return 0
+retention.lsrk	19	1	flags>7	false	refused	9	if flags>7: return CL_NONE-1
+retention.lsrk	20	1	(flags&1)!=0	true	refused	6	if (flags&1)!=0: return i
+retention.lsrk	27	1	!=	==	refused	10	return current==18446744073709551615 or resolved!=current or length!=observed or time!=modified
+retention.lsrk	27	1	or	and	refused	7	return current==18446744073709551615 or resolved!=current or length!=observed or time!=modified
+retention.lsrk	36	1	false	true	refused	5	if target!=4 and target!=5: return false
+retention.lsrk	45	1	==	!=	refused	6	if not cl_text(name) or kinds.len==0: return 5
+retention.lsrk	55	1	k==4 or k==5	false	refused	5	if k==4 or k==5:
+retention.lsrk	58	1	k!=6	false	refused	5	if k!=6: pending=pending-1
+retention.lsrk	59	1	and	or	refused	5	if k!=2 and k!=3:
+retention.lsrk	75	1	stack.len==0	false	refused	9	if stack.len==0: return CL_NONE
+retention.lsrk	78	1	or	and	refused	10	if k==1 or k==2 or k==3: ty=as_u32(k)
+retention.lsrk	78	1	==	!=	refused	7	if k==1 or k==2 or k==3: ty=as_u32(k)
+retention.lsrk	79	1	k==4 or k==5	false	refused	6	if k==4 or k==5:
+retention.lsrk	85	1	a==0 or a==b	false	refused	6	if a==0 or a==b: ty=b
+retention.lsrk	88	1	stack.len!=1	false	refused	10	if stack.len!=1: return CL_NONE
+retention.lsrk	96	1	kinds.len==0	false	refused	6	if kinds.len==0: return 0
+retention.lsrk	96	1	==	!=	refused	6	if kinds.len==0: return 0
+retention.lsrk	98	1	kind==6	true	refused	7	if kind==6: return 6
+retention.lsrk	101	1	k!=2 and k!=3 and k!=4 and k!=7 and k!=8 and k!=9	false	refused	8	if k!=2 and k!=3 and k!=4 and k!=7 and k!=8 and k!=9: return 0
+retention.lsrk	105	1	==	!=	refused	5	if kind==2 or kind==7: return 2
+retention.lsrk	106	1	kind==3 or kind==4 or kind==8 or kind==9	true	SURVIVED	17	if kind==3 or kind==4 or kind==8 or kind==9: return kind
+retention.lsrk	106	1	or	and	refused	8	if kind==3 or kind==4 or kind==8 or kind==9: return kind
+retention.lsrk	118	1	==	!=	refused	7	if i==4 and keys[a+3]!=0: continue
+retention.lsrk	118	1	and	or	refused	6	if i==4 and keys[a+3]!=0: continue
+retention.lsrk	124	1	!=	==	refused	5	if keys.len%6!=0: return CL_NONE
+retention.lsrk	124	1	keys.len%6!=0	true	refused	8	if keys.len%6!=0: return CL_NONE
+retention.lsrk	130	1	not slots.push(CL_NONE)	true	refused	10	if not slots.push(CL_NONE): return CL_NONE
+retention.lsrk	135	1	<	<=	refused	1	for j in 0..<6:
+retention.lsrk	136	1	==	!=	refused	9	if j==4 and keys[p+3]!=0: continue
+retention.lsrk	141	1	old==CL_NONE	false	refused	9	if old==CL_NONE:
+retention.lsrk	157	1	kinds.len==0 or dst.len<2	true	refused	7	if kinds.len==0 or dst.len<2: return CL_NONE
+retention.lsrk	158	1	cl_rows_whole(name:,target:,computed:)	false	refused	8	if cl_rows_whole(name:,target:,computed:):
+retention.lsrk	165	1	k==4 or k==5	false	refused	7	if k==4 or k==5: continue
+retention.lsrk	179	1	target==4	false	refused	9	if target==4: return 1
+retention.lsrk	193	1	end<start or end>names.len	true	refused	10	if end<start or end>names.len: return CL_NONE
+retention.lsrk	193	1	>	>=	refused	8	if end<start or end>names.len: return CL_NONE
+retention.lsrk	194	1	choice==CL_NONE and cl_same(a: names.take(end).tail(start),b: b"class")	false	refused	7	if choice==CL_NONE and cl_same(a: names.take(end).tail(start),b: b"class"): choice=i
+retention.lsrk	196	1	start!=names.len	true	refused	5	if start!=names.len: return CL_NONE
+retention.lsrk	199	1	kind!=8 and kind!=4	true	refused	8	if kind!=8 and kind!=4: return 2
+retention.lsrk	199	1	!=	==	refused	8	if kind!=8 and kind!=4: return 2

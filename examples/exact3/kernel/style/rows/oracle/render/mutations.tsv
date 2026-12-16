@@ -1,0 +1,4 @@
+render_line	tag: 29+v.tag	tag: 30+v.tag
+render_ramp	entry.unit==3: tag=4	entry.unit==3: tag=2
+render_segment	if linked: state=ks_env_hooks(state)	if not linked: state=ks_env_hooks(state)
+render_tree	tree.len==0: return num_bytes	tree.len==1: return num_bytes

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+grid/limits.lsrk	7	1	and	or	refused	2	if tag>=4 and tag<=7: return true
+grid/limits.lsrk	19	1	false	true	refused	2	var automatic=false
+grid/limits.lsrk	20	1	true	false	refused	2	var fixed=true
+grid/limits.lsrk	24	1	<	<=	refused	2	while i<events.len:
+grid/limits.lsrk	29	1	==	!=	refused	2	if tag==11:
+grid/limits.lsrk	29	1	tag==11	true	refused	2	if tag==11:
+grid/limits.lsrk	32	1	false	true	refused	2	if multiple==0 or multiple>65537: return false
+grid/limits.lsrk	32	1	multiple==0 or multiple>65537	true	refused	2	if multiple==0 or multiple>65537: return false
+grid/limits.lsrk	32	1	==	!=	refused	2	if multiple==0 or multiple>65537: return false
+grid/limits.lsrk	34	1	automatic	false	refused	2	if automatic: return false
+grid/limits.lsrk	34	1	false	true	refused	2	if automatic: return false
+grid/limits.lsrk	35	1	true	false	refused	2	automatic=true
+grid/limits.lsrk	37	1	true	false	refused	2	repeating=true
+grid/limits.lsrk	40	1	tag==12	false	refused	2	if tag==12:
+grid/limits.lsrk	41	1	not repeating or count==first	true	refused	2	if not repeating or count==first: return false
+grid/limits.lsrk	41	1	false	true	refused	2	if not repeating or count==first: return false
+grid/limits.lsrk	42	1	false	true	refused	2	repeating=false
+grid/limits.lsrk	45	1	tag==10	false	refused	2	if tag==10:
+grid/limits.lsrk	46	1	events.len-i<2	true	refused	2	if events.len-i<2: return false
+grid/limits.lsrk	49	1	or	and	refused	2	if not ks_grid_ok(a) or not ks_grid_ok(b): return false
+grid/limits.lsrk	49	1	not	(removed)	refused	2	if not ks_grid_ok(a) or not ks_grid_ok(b): return false
+grid/limits.lsrk	50	1	and	or	refused	2	if not ks_grid_fixed(a) and not ks_grid_fixed(b): fixed=false
+grid/limits.lsrk	50	1	not	(removed)	refused	2	if not ks_grid_fixed(a) and not ks_grid_fixed(b): fixed=false
+grid/limits.lsrk	50	1	not	(removed)	refused	2	if not ks_grid_fixed(a) and not ks_grid_fixed(b): fixed=false
+grid/limits.lsrk	53	1	==	!=	refused	2	if tag==0 or tag>9 or not ks_grid_ok(t): return false
+grid/limits.lsrk	53	1	tag==0 or tag>9 or not ks_grid_ok(t)	true	refused	2	if tag==0 or tag>9 or not ks_grid_ok(t): return false
+grid/limits.lsrk	53	1	not	(removed)	refused	3	if tag==0 or tag>9 or not ks_grid_ok(t): return false
+grid/limits.lsrk	53	1	tag==0 or tag>9 or not ks_grid_ok(t)	false	refused	2	if tag==0 or tag>9 or not ks_grid_ok(t): return false
+grid/limits.lsrk	53	1	>	>=	refused	2	if tag==0 or tag>9 or not ks_grid_ok(t): return false
+grid/limits.lsrk	54	1	not ks_grid_fixed(t)	false	refused	2	if not ks_grid_fixed(t): fixed=false
+grid/limits.lsrk	54	1	false	true	refused	2	if not ks_grid_fixed(t): fixed=false
+grid/limits.lsrk	54	1	not ks_grid_fixed(t)	true	refused	2	if not ks_grid_fixed(t): fixed=false
+grid/limits.lsrk	56	1	false	true	refused	2	if count>10000: return false
+grid/limits.lsrk	56	1	>	>=	refused	2	if count>10000: return false
+grid/limits.lsrk	56	1	count>10000	false	refused	2	if count>10000: return false
+grid/limits.lsrk	56	1	count>10000	true	refused	2	if count>10000: return false
+grid/limits.lsrk	57	1	!=	==	refused	2	return not repeating and count!=0 and (not automatic or fixed)
+grid/limits.lsrk	57	1	and	or	refused	2	return not repeating and count!=0 and (not automatic or fixed)
+grid/limits.lsrk	57	1	not	(removed)	refused	2	return not repeating and count!=0 and (not automatic or fixed)
+grid/limits.lsrk	57	1	and	or	refused	2	return not repeating and count!=0 and (not automatic or fixed)

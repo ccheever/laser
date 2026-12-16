@@ -1,4 +1,4 @@
-# The Exact command manual and parser in K
+# The Exact CLI in Laser K
 
 **Type:** Research
 
@@ -14,6 +14,29 @@ This is the CLI lane's supplement to [LLP 0042](../../../llp/0042-parallel-exact
 Shipping Rust stays. The lane permits crate-local work only. Astra 6.3,
 Fable and Neon seats are open because the brief excludes reviewers and
 remote calls. Findings below are the author's own.
+
+## Current assessment
+
+The [lead report](REPORT.md) separates K implementation, input replay
+and unmodified Cargo results. Keep shipping Rust. The K port has
+reproducible gaps in simulator ranking, runner overhead and HTTP
+response construction. The latest watch repeat spans both a speedup
+and a slowdown. A measured difference in either direction cannot
+stand in for an adoption comparison across the primary workloads.
+
+The [development study](dev/research.md) records the new writer,
+watch, simulator, runner and publication comparisons. The dev
+controller selects the next effect and retains each generation
+through the matching reply. A native web compiler cache, the
+TypeScript package traversal and signed platform builds still need
+their provider implementations. Live device effects were modeled
+in the study. No real signing or GUI launch was exercised.
+
+The next integrated measurement should separate conversion of device
+records and per-write crossings from the K selection and response
+algorithms. Keep each Rust control on the same input. Retain the
+failure schedules, checked ownership and retained-memory measurement
+when remeasuring. No parity claim follows from the current results.
 
 ## Method fixed before measuring
 
@@ -859,12 +882,12 @@ In the first joined 007 run the Rust table had 23 engine verbs.
 The adapter reported 52. session_rows_take_the_hosts_they_list
 failed at hosts.rs:90 and the fixture comparison additionally
 reported cli.host-unsupported. The new reader stores the root child
-count at event word 8. The inherited emitter reads that count for
-absent boolean fields. The joint driver stages a K default using
-the existing checked xcli_b_bit for required, positional, engine
-and host_optional. It changes only the four matching accesses during
-assembly. Remove oracle/catalog_defaults.lsrk and the join rule once
-the catalog group guards its own lookups.
+count at event word 8. The inherited emitter read that count for
+absent boolean fields. The temporary joint driver used a K default
+for required, positional, engine and host_optional. Catalog now
+handles absent children in xcli_bg_bit. On integration of 2eb275736a
+I removed the rewrite and its local helper. The assembled K source
+was byte-identical before and after removal.
 
 Both Unix and non-Unix table declarations now match the complete
 Rust captures, 126,177 and 126,323 bytes with 23 engine verbs each.
@@ -895,3 +918,22 @@ but lacks a producer for that table at the CLI boundary. Live web
 builds still use Rust. The Mac build and watch list are also Rust
 providers. No imitation of a successful device build is installed
 in the CLI.
+
+## Admission transfer review
+
+The admission group asked for the values between compilation, engine
+linking and the host refusal callbacks. A plan alone cannot describe
+which link policy ran or whether missing bindings had already been
+reported. The three companion records in shared/cli_transfers.lsrk
+retain the original plan layout. The compiler still owns all graph
+and source handles. Check owns the link policy and borrows the sorted
+missing counts or the error. It captures engine acceptance and the
+finding prefix before host callbacks. The platform codes in EXPORTS.md
+now distinguish the four tuple-producing cases from strict checks
+without a host and independent web validation.
+
+These declarations give a consumer field names, widths and lifetimes.
+The import probe tests every field through two modules. The probe
+cannot verify that a provider publishes a real graph or that admission
+uses one. SEAMS.tsv keeps those contracts published until a consumer
+lands. No file moves up the ladder on a declaration alone.

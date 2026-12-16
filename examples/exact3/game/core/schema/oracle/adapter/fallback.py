@@ -121,6 +121,11 @@ fn schema_discard(name: &str) -> bool {
     insert('hier.rs','for cell in dst[..count * 2].chunks_exact(2) {',
            'if '+selected('gc_schema_rebuild')+' { return false; }\n    for cell in dst[..count * 2].chunks_exact(2) {')
     stock=(reference/'resources.rs').read_text()
+    old_plan=stock[stock.index('        if content && !rehash {',stock.index('pub fn hash(')):stock.index('        scratch.clear();',stock.index('pub fn hash('))]
+    insert('resources.rs','        match plan.action {',
+           '        if '+selected('gc_resource_hash_plan')+' {\n'+old_plan+'        } else { match plan.action {')
+    insert('resources.rs','            _ => unreachable!(),\n        }\n        scratch.clear();',
+           '            _ => unreachable!(),\n        }}\n        scratch.clear();')
     h=stock[stock.index('let mut hash = Hasher::new();'):stock.index('        store\n',stock.index('let mut hash = Hasher::new();'))]
     insert('resources.rs','cell.set(Some(digest));\n        digest',
            'let digest = if '+selected('gc_engine_resource_chunk')+' { use crate::data::Hasher; '+h+'hash.finish() } else { digest };\n        cell.set(Some(digest));\n        digest')

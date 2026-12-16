@@ -18,6 +18,8 @@ def install(oracle, work, dest):
     verify.install(oracle, src / 'ops/verify.rs')
     for module in (setups, signing, steps, host_packs, builds, android, pushes, symbols, migrations):
         module.install(oracle, src / 'ops/release.rs')
+    import presentations
+    presentations.install(oracle,src/'ops/release.rs')
     for name in ('build_why', 'ops/update', 'ops/verify', 'ops/release'):
         path = src / (name + '.rs')
         path.write_text(path.read_text().replace('parse::Reader', 'bridge::Reader'))

@@ -110,12 +110,16 @@ leaves the evidence untouched. Use fresh scratch when changing pins.
 Neither the reference nor this checkout receives generated files.
 
 Integration covers exact-engine-carrier, Caltrain, both ignored cold
-builds and the drawing configuration. It reruns the vector generator
+builds and the drawing configuration. It also runs five public-API edge
+tests from [oracle/edges.rs](oracle/edges.rs): a config read error, a
+carrier that stops reading, a full queue, a send to a dead worker and
+the drawing roster. They pass against the original Rust crate too, and
+they are what makes six adapter sites depend on K's answer. It reruns the vector generator
 against K. Cargo uses its own carrier subdirectory under the target.
 
-The 1,321 implementation lines exclude 7,257 vendored K lines, 1,354
-adapter and installer lines, 1,330 harness and driver lines, 768 K helper
-and test lines, 251 vector lines, 146 directed edits and the four-line
+The 1,387 implementation lines exclude 7,740 vendored K lines, 1,379
+adapter and installer lines, 1,841 harness and driver lines, 829 K helper
+and test lines, 315 vector lines, 166 directed edits and the four-line
 shell wrapper. Original Rust retained by the installer receives no K credit.
 
 NaN results are compared by class. Other floating results use exact

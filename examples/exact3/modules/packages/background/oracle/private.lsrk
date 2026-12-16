@@ -254,3 +254,74 @@ pub fn test_bg_update_exact_fit() -> bool:
 	if bg_update(edit dst: dst.as_mut_slice(), p: 0, s: b"{}", obj: 0, field: b"f", key: b"x", value: b"1", edit tmp: short.as_mut_slice())!=BG_FULL: return false
 	let n=bg_update(edit dst: dst.as_mut_slice(), p: 0, s: b"{}", obj: 0, field: b"f", key: b"x", value: b"1", edit tmp: fits.as_mut_slice())
 	return n==13 and gr_eq(a: dst.as_slice(), b: b"{\"f\":{\"x\":1}}")
+
+pub fn test_bg_segments_authority() -> bool:
+	facets fuel
+	if bg_segment(state: 0, url: b"HTTPS://Ex", cap: b"net.fetch", scheme: b"https", host: b"exa", port: 443, last: false)!=8590262715: return false
+	if bg_segment(state: 328123, url: b"ample:0", cap: b"net.fetch", scheme: b"https", host: b"ample", port: 443, last: false)!=21475819520: return false
+	if bg_segment(state: 983040, url: b"443?q", cap: b"net.fetch", scheme: b"https", host: b"", port: 443, last: true)!=3: return false
+	if bg_segment(state: 0, url: b"https://", cap: b"net.fetch", scheme: b"https", host: b"x", port: 443, last: false)!=197051: return false
+	if bg_segment(state: 0, url: b"http://X", cap: b"net.fetch", scheme: b"http", host: b"x", port: 80, last: true)!=3: return false
+	if bg_segment(state: 0, url: b"https://X", cap: b"net.fetch", scheme: b"https", host: b"x", port: 443, last: true)!=3: return false
+	if bg_segment(state: 0, url: b"http://X#@", cap: b"net.fetch", scheme: b"http", host: b"x", port: 80, last: true)!=3: return false
+	if bg_segment(state: 0, url: b"https://X/@", cap: b"net.fetch", scheme: b"https", host: b"x", port: 443, last: false)!=3: return false
+	if bg_segment(state: 0, url: b"https://X?@", cap: b"net.fetch", scheme: b"https", host: b"x", port: 443, last: true)!=3: return false
+	if bg_segment(state: 0, url: b"https://x:00000", cap: b"net.fetch", scheme: b"https", host: b"x", port: 0, last: true)!=3: return false
+	if bg_segment(state: 0, url: b"https://x:65535", cap: b"net.fetch", scheme: b"https", host: b"x", port: 65535, last: true)!=3: return false
+	if bg_segment(state: 0, url: b"https://x:", cap: b"net.fetch", scheme: b"https", host: b"x", port: 443, last: false)!=4295819264: return false
+	if bg_segment(state: 0, url: b"https://x:6", cap: b"net.fetch", scheme: b"https", host: b"x", port: 443, last: false)!=4295950342: return false
+	if bg_segment(state: 0, url: b"https://x:6553", cap: b"net.fetch", scheme: b"https", host: b"x", port: 443, last: false)!=4295956889: return false
+	if bg_segment(state: 989593, url: b"6", cap: b"net.fetch", scheme: b"https", host: b"", port: 443, last: true)!=1: return false
+	return true
+
+pub fn test_bg_segments_reject() -> bool:
+	facets fuel
+	if bg_segment(state: 0, url: b"", cap: b"net.fetch", scheme: b"https", host: b"x", port: 443, last: true)!=1: return false
+	if bg_segment(state: 0, url: b"x", cap: b"net.fetch", scheme: b"https", host: b"x", port: 443, last: true)!=1: return false
+	if bg_segment(state: 0, url: b"https:/", cap: b"net.fetch", scheme: b"https", host: b"x", port: 443, last: true)!=1: return false
+	if bg_segment(state: 0, url: b"https://", cap: b"net.fetch", scheme: b"https", host: b"x", port: 443, last: true)!=1: return false
+	if bg_segment(state: 0, url: b"http://", cap: b"net.fetch", scheme: b"https", host: b"x", port: 443, last: true)!=1: return false
+	if bg_segment(state: 0, url: b"http://?", cap: b"net.fetch", scheme: b"https", host: b"x", port: 443, last: true)!=1: return false
+	if bg_segment(state: 0, url: b"ftp://x", cap: b"net.fetch", scheme: b"https", host: b"x", port: 443, last: true)!=1: return false
+	if bg_segment(state: 0, url: b"https://@", cap: b"net.fetch", scheme: b"https", host: b"x", port: 443, last: true)!=1: return false
+	if bg_segment(state: 0, url: b"https://:1", cap: b"net.fetch", scheme: b"https", host: b"x", port: 443, last: true)!=1: return false
+	if bg_segment(state: 0, url: b"https://x ", cap: b"net.fetch", scheme: b"https", host: b"x", port: 443, last: true)!=1: return false
+	if bg_segment(state: 0, url: b"https://x\x7f", cap: b"net.fetch", scheme: b"https", host: b"x", port: 443, last: true)!=1: return false
+	if bg_segment(state: 0, url: b"https://x\\", cap: b"net.fetch", scheme: b"https", host: b"x", port: 443, last: true)!=1: return false
+	if bg_segment(state: 0, url: b"https://x:", cap: b"net.fetch", scheme: b"https", host: b"x", port: 443, last: true)!=1: return false
+	if bg_segment(state: 0, url: b"https://x:a", cap: b"net.fetch", scheme: b"https", host: b"x", port: 443, last: true)!=1: return false
+	if bg_segment(state: 0, url: b"https://x:65536", cap: b"net.fetch", scheme: b"https", host: b"x", port: 443, last: true)!=1: return false
+	if bg_segment(state: 0, url: b"https://[]", cap: b"net.fetch", scheme: b"https", host: b"x", port: 443, last: true)!=1: return false
+	if bg_segment(state: 0, url: b"https://[", cap: b"net.fetch", scheme: b"https", host: b"x", port: 443, last: true)!=1: return false
+	if bg_segment(state: 0, url: b"https://[a", cap: b"net.fetch", scheme: b"https", host: b"x", port: 443, last: true)!=1: return false
+	if bg_segment(state: 0, url: b"https://[a]x", cap: b"net.fetch", scheme: b"https", host: b"x", port: 443, last: true)!=1: return false
+	if bg_segment(state: 0, url: b"https://[a]:", cap: b"net.fetch", scheme: b"https", host: b"x", port: 443, last: true)!=1: return false
+	return true
+
+pub fn test_bg_segments_brackets() -> bool:
+	facets fuel
+	if bg_segment(state: 0, url: b"https://[A:B]", cap: b"net.fetch", scheme: b"https", host: b"[a:b]", port: 443, last: true)!=3: return false
+	if bg_segment(state: 0, url: b"https://[a]:80", cap: b"net.fetch", scheme: b"https", host: b"[a]", port: 80, last: true)!=3: return false
+	if bg_segment(state: 0, url: b"https://[", cap: b"net.fetch", scheme: b"https", host: b"[a", port: 443, last: false)!=4295426491: return false
+	if bg_segment(state: 459195, url: b":", cap: b"net.fetch", scheme: b"https", host: b":]", port: 443, last: false)!=4295557563: return false
+	if bg_segment(state: 590267, url: b"]", cap: b"net.fetch", scheme: b"https", host: b"]", port: 443, last: false)!=4295688635: return false
+	if bg_segment(state: 721339, url: b":443", cap: b"net.fetch", scheme: b"https", host: b"", port: 443, last: true)!=3: return false
+	return true
+
+pub fn test_bg_segments_denied() -> bool:
+	facets fuel
+	if bg_segment(state: 0, url: b"https://X", cap: b"net.fetch", scheme: b"https", host: b"X", port: 443, last: true)!=2: return false
+	if bg_segment(state: 0, url: b"https://X", cap: b"net.fetch", scheme: b"https", host: b"xy", port: 443, last: true)!=2: return false
+	if bg_segment(state: 0, url: b"https://xy", cap: b"net.fetch", scheme: b"https", host: b"x", port: 443, last: true)!=2: return false
+	if bg_segment(state: 0, url: b"https://x", cap: b"net.fetch", scheme: b"https", host: b"x", port: 80, last: true)!=2: return false
+	if bg_segment(state: 0, url: b"https://x", cap: b"net.fetchX", scheme: b"https", host: b"x", port: 443, last: true)!=2: return false
+	if bg_segment(state: 0, url: b"https://x", cap: b"net.fetch", scheme: b"httpsX", host: b"x", port: 443, last: true)!=2: return false
+	if bg_segment(state: 0, url: b"http://x", cap: b"net.fetch", scheme: b"https", host: b"x", port: 80, last: true)!=2: return false
+	if bg_segment(state: 0, url: b"https://y", cap: b"net.fetch", scheme: b"https", host: b"x", port: 443, last: false)!=4295229883: return false
+	if bg_segment(state: 262587, url: b"/", cap: b"net.fetch", scheme: b"https", host: b"", port: 443, last: true)!=2: return false
+	return true
+
+pub fn test_bg_segments_wrong_scheme() -> bool:
+	facets fuel
+	if bg_segment(state: 0, url: b"http://X", cap: b"net.fetch", scheme: b"http", host: b"x", port: 80, last: true)!=3: return false
+	return bg_segment(state: 0, url: b"abcd://X", cap: b"net.fetch", scheme: b"http", host: b"x", port: 80, last: true)==1

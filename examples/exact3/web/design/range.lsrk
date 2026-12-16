@@ -1,4 +1,4 @@
-from "text.lsrk" import base_scalar, base_whitespace
+from "text.lsrk" import base_scalar, base_whitespace, base_validate
 from "number.lsrk" import base_float
 from "types.lsrk" import WebSpan
 

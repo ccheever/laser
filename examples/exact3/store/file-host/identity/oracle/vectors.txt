@@ -204,14 +204,32 @@ fh_marker x65786163742d6e61746976652d616e636573746f722d76310b false
 fh_marker x false
 fh_marker x65786163742d6e61746976652d616e636573746f722d7631 false
 fh_marker x65786163742d6e61746976652d616e636573746f722d76310a78 false
-fh_foreign_entries false false false false
-fh_foreign_entries false false true true
-fh_foreign_entries false true false true
-fh_foreign_entries false true true true
-fh_foreign_entries true false false false
-fh_foreign_entries true false true false
-fh_foreign_entries true true false false
-fh_foreign_entries true true true false
+fh_foreign_entries false x 1
+fh_foreign_entries false x00 2
+fh_foreign_entries false x01 2
+fh_foreign_entries false x02 4
+fh_foreign_entries false x0000 0
+fh_foreign_entries false x0001 3
+fh_foreign_entries false x0002 4
+fh_foreign_entries false x0100 3
+fh_foreign_entries false x0101 3
+fh_foreign_entries false x0102 4
+fh_foreign_entries false x0200 4
+fh_foreign_entries false x0201 4
+fh_foreign_entries false x0202 4
+fh_foreign_entries true x 1
+fh_foreign_entries true x00 2
+fh_foreign_entries true x01 2
+fh_foreign_entries true x02 4
+fh_foreign_entries true x0000 0
+fh_foreign_entries true x0001 0
+fh_foreign_entries true x0002 4
+fh_foreign_entries true x0100 0
+fh_foreign_entries true x0101 0
+fh_foreign_entries true x0102 4
+fh_foreign_entries true x0200 4
+fh_foreign_entries true x0201 4
+fh_foreign_entries true x0202 4
 fh_short_stage 0 0 true
 fh_short_stage 1 0 true
 fh_short_stage 254 0 true

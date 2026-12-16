@@ -1,0 +1,4 @@
+arm units allocation_calls requested_bytes peak_live_bytes
+rust 1450000 350000 5500000 36
+abi 1450000 0 0 0
+adapter 1450000 400000 7400000 74

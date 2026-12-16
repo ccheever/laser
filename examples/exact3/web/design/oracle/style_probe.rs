@@ -14,7 +14,13 @@ include!("shape_methods.rs");
 include!("styles_adapter.rs");
 
 fn adapt(s: &Shape) -> Styles {
-    let mut out = Styles::default();
+    adapt_with_limit(s, Styles::default().limit)
+}
+fn adapt_with_limit(s: &Shape, limit: usize) -> Styles {
+    let mut out = Styles {
+        limit,
+        ..Styles::default()
+    };
     out.add(1, b"", &s.environment);
     for (p, css) in s.sheets.iter().rev() {
         out.add(128, p.as_bytes(), css);
@@ -126,6 +132,33 @@ fn differential() {
                 );
             }
             _ => panic!("pair mismatch for seed {seed} at {i}"),
+        }
+        if i < 16384 {
+            let left = adapt_with_limit(&a, 4 + i % 9);
+            let right = adapt_with_limit(&b, 4 + i % 11);
+            for (x, y) in [(&left, &bb), (&aa, &right), (&left, &right)] {
+                assert_eq!(
+                    x.assess(
+                        y,
+                        same,
+                        a.has_omitted_styles != b.has_omitted_styles,
+                        b.shadow.used
+                    ),
+                    (flags, action),
+                    "paged {seed} at {i}"
+                );
+            }
+            match (a.pair_color(scheme), left.pair(scheme)) {
+                (Ok(None), Ok(None)) | (Err(_), Err(-10)) => (),
+                (Ok(Some(s)), Ok(Some(k))) => {
+                    assert_eq!(k.rows(), adapt(&s).rows());
+                    assert_eq!(
+                        k.document(),
+                        output::document_sheet(s.sheets.values().next().unwrap())
+                    );
+                }
+                _ => panic!("paged pair mismatch for seed {seed} at {i}"),
+            }
         }
         count += 1;
     }

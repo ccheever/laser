@@ -34,6 +34,13 @@ def binary(name,flags,out,run):
 
 def generated(tree,out,run,flags):
     linked=compile_adapter(tree,out,run,flags)
+    scaling=[]
+    for row in run(binary('scale',linked,out,run)).splitlines():
+        n,rust,k,faces,rb,kb=map(int,row.split())
+        assert faces==n+1
+        print('catalogue',n,'Rust ns',rust,'K ns',k,'Rust bytes',rb,'adapter bytes',kb,flush=True)
+        scaling.append(n)
+    assert scaling==[1000,2000,4000,8000]
     result=run(binary('generated',linked,out,run))
     maps,valid,bad,long_names=map(int,result.split())
     assert maps==valid+bad==1000000 and valid and bad and long_names==512
@@ -52,4 +59,7 @@ def generated(tree,out,run,flags):
         r=subprocess.run([fault],cwd=out,capture_output=True,text=True,env=dict(os.environ,TA_SKIP=name))
         assert r.returncode or r.stdout!=reference,name
         rejected.append(name)
-    return dict(maps=maps,maximum_face_cases=long_names,valid_wires=valid,rejected_wires=bad,bypasses_refused=rejected)
+    paged=compile_adapter(tree,out,run,[*flags,'--cfg','ta_small_pages'])
+    observations=int(run(binary('pages',paged,out,run)))
+    assert observations>0
+    return dict(paged_observations=observations,catalogue_sizes=scaling,maps=maps,maximum_face_cases=long_names,valid_wires=valid,rejected_wires=bad,bypasses_refused=rejected)

@@ -1,0 +1,55 @@
+from "shared.lsrk" import TeTabStop
+
+@export_abi
+pub fn te_prepare_inline(cells: u32, edges, place, paint: bool) -> bool:
+	return cells<=1024 and not edges and not place and not paint
+
+@export_abi
+pub fn te_prepare_tab(space, size: f64, length: bool) -> TeTabStop:
+	var interval=size
+	if not length: interval=space*size
+	return TeTabStop(interval_bits: f64_to_bits(interval), minimum_bits: f64_to_bits(space*0.5))
+
+// The end of one text item can include a forced break. An adjacent
+// forced break from another item must leave its soft opportunity intact.
+// 0 keep the previous range, 1 append, 2 extend.
+@export_abi
+pub fn te_prepare_spaces(text, preserve, forced, adjacent, prev_text, same_style, same_level, prev_space, same_item: bool) -> u32:
+	if text and preserve:
+		if adjacent and prev_text and same_style and same_level: return 2
+		return 1
+	if forced and adjacent and prev_space and same_item: return 2
+	return 0
+
+// All ten optional tables are independently sufficient to retain RareData.
+@export_abi
+pub fn te_prepare_rare(bases, spaces, hyphens, tabs, edges, prefix, removed, fonts, words, calc: bool) -> bool:
+	return bases or spaces or hyphens or tabs or edges or prefix or removed or fonts or words or calc
+
+@export_abi
+pub fn te_prepare_header(empty, breaks, concat: bool, styles: u32, plain: bool, base: u32, rtl, bases, boxes, tabs, edges, hyphens, place, paint, failed, contiguous, baseline, preserved, hangs, letter, word, justify: bool) -> bool:
+	if empty: return true
+	if not breaks or not concat or styles!=1 or not plain: return false
+	if base>1 or (base!=0 and not rtl): return false
+	if bases or boxes or tabs or edges or hyphens or place or paint or failed: return false
+	return contiguous and baseline and not preserved and not hangs and not letter and not word and not justify
+
+// Bit 0 certifies soft, forced and end boundaries. Bit 1 adds emergency
+// breaks. A cursive run precludes the latter even on a safe start.
+@export_abi
+pub fn te_prepare_exact_start(header, safe, joining: bool) -> u32:
+	if not header or not safe: return 0
+	if joining: return 1
+	return 3
+
+@export_abi
+pub fn te_prepare_exact_check(state, kind: u32, empty: bool) -> bool:
+	if empty: return false
+	if kind==2: return (state&2)!=0
+	return (state&1)!=0
+
+@export_abi
+pub fn te_prepare_exact_finish(state, kind: u32, safe: bool) -> u32:
+	if safe: return state
+	if kind==2: return state&1
+	return 0

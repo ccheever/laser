@@ -44,6 +44,20 @@ def harvest():
            '--extern','exact_game_core='+deps['exact_game_core'],
            '--extern','exact_game_render_core='+deps['exact_game_render_core']]
     source=game/'render-core/src'
+    if mode in ('check','smoke','focus'):
+        global generated
+        probe=work/'generated'
+        probe.mkdir()
+        for name in ['poses','order','mirror']:
+            shutil.copy(source/(name+'.rs'),probe)
+        for name in ['generated.rs','order_cases.rs']:
+            shutil.copy(oracle/name,probe)
+        shutil.copytree(work/'abi',probe/'abi')
+        run('rustc',*flags,probe/'generated.rs','-Lnative='+str(work),'-lstatic=storage','-o',probe/'probe',cwd=game)
+        count=1000000 if mode=='check' else 4096
+        generated=int(run(probe/'probe',count))
+        assert generated==count
+        print('Generated comparisons per entry',generated,flush=True)
     (work/'mirror.rs').write_text((source/'mirror.rs').read_text()+'''
 impl Dirty {
     pub fn raw(&self) -> &[(u32,u32)] { &self.runs }
@@ -65,7 +79,7 @@ impl Dirty {
     for row in run('./reference').splitlines():
         case,data=row.split(' ',1)
         results[case].append(data)
-    if mode in ('check','smoke','integrate'):
+    if mode in ('check','smoke','integrate','focus'):
         from prepare import order_module, poses_module
         (work/'poses.rs').write_text(poses_module(poses))
         (work/'order.rs').write_text(order_module(body))
@@ -148,7 +162,24 @@ def check():
         raw=b''.join(int(n).to_bytes(4,'little') for n in rows.split())
         blob=''.join('\\x%02x'%n for n in raw)
         tests+=f'\npub fn test_rc_{k}() -> bool:\n\tfacets no_gc, fuel\n\treturn rc_replay_{k}(b"{blob}")\n'
+    baseline=tests
+    for name in Path('sources.order').read_text().split()[17:]:
+        unit='\n'+re.sub(r'^from .*','',Path(name).read_text(),flags=re.M)
+        assert baseline.count(unit)==1,name
+        baseline=baseline.replace(unit,'')
+    (work/'original-tests.lsrk').write_text(baseline)
+    tests+='\n'+(oracle/'extra.lsrk').read_text()
     (work/'tests.lsrk').write_text(tests)
+    if mode=='focus':
+        from sweep import affected,functions
+        selected=set()
+        for name in os.environ['STORAGE_FOCUS'].split():
+            selected.update(functions(Path(name).read_text()))
+        (work/'focus.lsrk').write_text(affected(tests,selected))
+        cases=check_report(run(laser,'test','focus.lsrk',*OPTIONS),'focus.lsrk')
+        run(laser,'build','focus.lsrk','--release','--lean','--target=wasm32','-o','tests.wasm')
+        assert int(run('node',oracle/'wasm.js','subset'))==cases
+        return
     verify=json.loads(run(laser,'verify','storage.lsrk','--json','--lean'))
     assert verify['ok'] and verify['lean_certify_ok']
     native=check_report(run(laser,'test','tests.lsrk',*OPTIONS),'tests.lsrk')
@@ -158,7 +189,7 @@ def check():
     if mode=='smoke': return
     if mode=='integrate':
         from integration import integrate
-        result=integrate(run,work,rust,target)
+        result=integrate(run,work,rust,target,flags)
         (work/'integration.json').write_text(json.dumps(result,indent=2))
         return
     def pin(filename,key):
@@ -169,18 +200,18 @@ def check():
         return os.environ[key]
     compiler=pin('compiler-pin','LASER_PIN')
     os.environ['STORAGE_PIN']=compiler
-    from seeds import validate, execute, edits
+    from reseed import check as verify_seeds, edits
     from audit_storage import audit
     if mode=='seeds':
-        execute(work,compiler)
+        verify_seeds(work,compiler,True)
         return
     if mode=='sweep':
-        from sweep import sweep
-        sweep(work,Path('sources.order').read_text().split())
-        print(audit(work,compiler,True))
+        from refresh import refresh
+        refresh(work,compiler,Path('sources.order').read_text().split())
+        print(audit(work,compiler))
         return
     assert mode=='check',mode
-    seed_digest=validate(work,compiler)
+    seed_digest=verify_seeds(work,compiler)
     swept=audit(work,compiler)
     print('Mutation inputs verified',len(edits),swept,flush=True)
     from provider import provider
@@ -190,10 +221,10 @@ def check():
     evidence=dict(host=platform.platform(),commands=commands,rustc=version,
         exact3=pin('exact3-pin','EXACT3_PIN'), compiler=compiler,
         rungs={1:{k:verify[k] for k in ['total_fns','verified_fns','lean_total_sites','lean_approved_sites','lean_residuals']},
-               2:dict(inputs={k:len(v.splitlines()) for k,v in data.items() if k!='stream'},native_trace_operations=14240,generation_frames=512,scoped_owner_rounds=32,scoped_owner_operations=4032,mutations=len(edits),seed_digest=seed_digest,sweep=swept,instance_comparisons=shared,wasm=wasm,native=native,arms=3)})
+               2:dict(generated_per_entry=generated,generated_entries=['decode','encode','admit','mix','order_cmp'],inputs={k:len(v.splitlines()) for k,v in data.items() if k!='stream'},native_trace_operations=14240,generation_frames=512,scoped_owner_rounds=32,scoped_owner_operations=4032,mutations=len(edits),seed_digest=seed_digest,sweep=swept,instance_comparisons=shared,wasm=wasm,native=native,arms=3)})
     if not os.environ.get('RC_JOIN_CHECK'):
         from integration import integrate
-        evidence['rungs'][3]=integrate(run,work,rust,target)
+        evidence['rungs'][3]=integrate(run,work,rust,target,flags)
     print('Storage Lean',verify['lean_approved_sites'],'of',verify['lean_total_sites'],
           'residuals',len(verify['lean_residuals']))
     print(evidence['rungs'][2])

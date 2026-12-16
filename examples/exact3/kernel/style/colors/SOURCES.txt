@@ -4,3 +4,10 @@ profiled.lsrk
 marks.lsrk
 reclaim.lsrk
 table.lsrk
+profiles.lsrk
+holders.lsrk
+registry.lsrk
+lifetime.lsrk
+captures.lsrk
+traversal.lsrk
+declarations.lsrk

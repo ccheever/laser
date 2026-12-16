@@ -10,8 +10,8 @@ static LIVE: AtomicUsize = AtomicUsize::new(0);
 static OWNERS: AtomicUsize = AtomicUsize::new(0);
 // Snapshot all owners at the same high-water mark on the single benchmark
 // thread. No allocator hook may allocate while capturing a snapshot.
-static BY_OWNER: [AtomicUsize; 6] = [const { AtomicUsize::new(0) }; 6];
-static AT_HIGH: [AtomicUsize; 6] = [const { AtomicUsize::new(0) }; 6];
+static BY_OWNER: [AtomicUsize; 7] = [const { AtomicUsize::new(0) }; 7];
+static AT_HIGH: [AtomicUsize; 7] = [const { AtomicUsize::new(0) }; 7];
 fn track(size: usize) {
     let live = LIVE.fetch_add(size, Relaxed) + size;
     if live > HIGH.fetch_max(live, Relaxed) {
@@ -46,7 +46,7 @@ pub fn peak(f: impl FnOnce()) -> usize {
     assert_eq!(before, BY_OWNER.each_ref().map(|a| a.load(Relaxed)));
     #[cfg(owner_meter)]
     {
-        let amounts: [usize; 6] =
+        let amounts: [usize; 7] =
             std::array::from_fn(|i| AT_HIGH[i].load(Relaxed).checked_sub(before[i]).unwrap());
         eprintln!("owners {:?}", amounts);
     }

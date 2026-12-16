@@ -26,7 +26,7 @@ pub fn one(s:&str)->Option<Vec<String>>{ replay_argv(s) }
 pub fn probe(value:&Value,_wait:bool)->Vec<exact_op::Next>{'''+commands+'}\n')
         name='kverify' if typed else 'stockverify'
         flags=['--cfg','typed','-L','.','-lstatic=manual'] if typed else []
-        run.link(w/'verify_cases.rs',name,*flags,crates=('contract','exact_module_schema','exact_delivery','serde','exact_toolchain_api','exact_toolchain','exact_session_host','exact_session_api','exact_static_web','exact_session','exact_apple_stamp','tempfile'))
+        run.link(w/'verify_cases.rs',name,*flags,crates=('contract','exact_module_schema','exact_delivery','serde','exact_toolchain_api','exact_toolchain','exact_session_host','exact_session_api','exact_static_web','exact_session','exact_apple_stamp','tempfile','contract_syntax','exact_core_plan','exact_plan','exact_schema','exact_core_link','contract_lower','exact_macos'))
         outputs.append(run.run(w/name))
         print(name,len(outputs[-1].splitlines()),flush=True)
     stock,actual=outputs

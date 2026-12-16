@@ -86,3 +86,78 @@ dimension for its value at the specified basis and submit its bits
 at stage 2. A 4 means invalid protocol. The input owner keeps the
 dimension and environment through the last request. Simple lengths
 and percentages use the same K basis arithmetic as the CSS rows.
+
+### Shared group check
+
+The lead check stopped in oracle/shared.py waiting() at the lookup
+for StyleValue and kernel/style/src/style/cells.rs. Please regenerate
+the waiting sets in SEAMS.tsv from the partial rows and consumers.
+The ledger comparison at 31a620780c plus the SVG promotions found
+nine stale paths and no missing paths. Under src/style these were
+cells.rs and calc/{substitute,text,simplify}.rs. The other five
+are under src/svg. Remove filter.rs from nine lists, mod.rs from
+ten, shape.rs from sixteen, length.rs from six and transform.rs
+from five. The lists overlap across 35 rows. Path was already clear.
+Recompute the line sums and sort by decreasing waiting size.
+
+The following entries have no waiting paths after those removals.
+Mark them adopted when refreshing the table.
+
+- svg::Viewport, svg::resolve_property and svg::AttributeLength
+- svg::MarkerRef and svg::FilterFn
+- svg::dash_scale and svg::polyline
+- exact_svg_parse::Affine and exact_svg_parse::ViewBox
+
+The SVG check uses the lead's production join, Cargo workspace
+and verification helpers independently of the dependency ledger.
+No shared types changed. Use the actual SVG symbols in the
+[interface table](README.md#interface-and-ownership) for calls.
+Several older operations in the parent public map share one
+ks_svg_ export, selected by a mode or tag. In particular
+ks_svg_view implements all six viewport reads with ks_svg_diagonal,
+and ks_svg_paint handles both paints and markers. Keep the packed
+transport tags in this note separate from zero-based snapshot enums.
+
+## Node and value calls
+
+ks_svg_shape_input returns a field selector below an operation code.
+Query slots zero through five until a zero reply. Operations 0, 1
+and 2 read a coordinate through the matching viewport axis. Operations
+3 and 4 request optional radii. Operation 5 borrows path or point bytes
+by PropId. Operations 6 and 7 ask for a length prop against width or
+height. For numeric reads, IDs 1 through 9 are cx, cy, r, rx, ry,
+x, y, width and height in that order. Keep the replies in request
+order. Submit six words, with zero padding, to ks_svg_shape_geometry.
+It uses caller-owned scratch for commands or point pairs and publishes
+a count of seven-word segments. Discard both slices and retry on
+0xffffffff. Pass the exact published prefix to ks_svg_shape_dash_scale.
+
+ks_svg_shape_radius asks for substitution with reply 2 and a viewport
+read with reply 3, encoded in the upper word. Continue with stage 1
+after substitution and stage 2 after resolution. Results 0 and 1 are
+absence and a used radius. A resolved comparison uses its identity
+and the shared comparison pool. ks_svg_shape_comparison borrows
+the five calculation context words and the caller's evaluation stack.
+It returns presence above the used binary32 value.
+
+ks_svg_color consumes the authored service's KsColorValue. Tag 7 is
+a miss and requests plain color parsing in K. The result uses the
+shared packed color convention. Keep the registry live through use
+of a published ID. ks_paint_fallback returns a non-server paint tag
+or zero for absent. ks_paint_resolve selects no receiver, current color
+or the stored color with 0, 1 or 2. Call the appearance owner only
+for a selected color. ks_marker_ref_url retains a presence word even
+for a zero-length constructed ID.
+
+ks_filter_list_css and ks_filter_list_wire take the same six-word
+rows used for grammar. For printing, the last two words bound a URL
+or an already requested color spelling in the supplied text pool.
+Zero means invalid rows. The returned size includes the complete
+result even on short storage. Discard short writes before retry.
+Do not escape a fragment before calling the CSS writer.
+
+ks_transform_origin_point returns x in the low word and y in the
+high word. Set translate for point and clear it for resolve. Each
+coordinate starts with the packed origin tag and number, plus a
+separate Calc offset. ks_transform_origin_is_finite reads projected
+KsDimension fields, including the offset on environmental lengths.

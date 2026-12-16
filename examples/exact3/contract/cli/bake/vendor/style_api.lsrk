@@ -20,6 +20,11 @@ fn num_unsigned(edit dst: Slice[u8], pos, v: u64) -> u64:
 	let s=all.tail(start)
 	return num_bytes(edit dst:, pos:, s:)
 
+pub record KsRowValue:
+	tag: u32
+	payload: u32
+	bits: u64
+
 pub record KsStyleOp:
 	tag: u32
 	id: u32
@@ -38,6 +43,7 @@ pub record KsStyleNode:
 	props: u32
 	style: u32
 
+const SC_NONE: u32=4294967295
 fn ks_tree_node(at: u32,nodes: Slice[u64]) -> KsStyleNode:
 	if at>=nodes.len/2: return KsStyleNode(id: 0,nodeType: 0,parent: 0,children: 0,props: 0,style: 0)
 	let key=nodes[2*at]
@@ -212,6 +218,217 @@ fn ks_tree_error(code,id: u32,edit dst: Slice[u8]) -> u64:
 
 // The payload slot is one based. A missing node has tree zero.
 // The parent field refers to a slot, so ID zero and u32::MAX both work.
+fn ks_tree_cascade(mode: u32,own,written,inherited,parent: bool,start: u32,document: bool) -> u32:
+	if mode==2:
+		if written: return 8
+		if own or not inherited: return 0
+	if mode==3 and written: return 0
+	if mode<2 and own: return 1
+	if not written:
+		if start==2: return 9
+		if start==1:
+			if mode==3: return 8
+			if mode==4: return 5
+			if mode==1: return 3
+			return 0
+	if mode==3: return 0
+	if mode==4:
+		if parent: return 2
+		if document: return 6
+		return 7
+	if not inherited:
+		if mode==1: return 1
+		return 0
+	if parent: return 2
+	if mode==1: return 4
+	return 0
+
+// Project the requested inherited rows that the local mask leaves open.
+fn ks_tree_spelling(text,word: Slice[u8]) -> bool:
+	return text.len==word.len and text.eq_at(0,word)
+
+fn ks_tree_start(column,kind,appearance,control: u32,semantic,role: Slice[u8],navigation: bool) -> u32:
+	var state: u32=0
+	if column==3:
+		if navigation and ks_tree_spelling(text: semantic,word: b"header"): state=1
+		if ks_tree_spelling(text: role,word: b"tablist"): state=state|2
+		if ks_tree_spelling(text: role,word: b"radiogroup"): state=state|4
+	var template: u32=0
+	if control==9:
+		template=6
+		if ks_tree_spelling(text: role,word: b"tab") or ks_tree_spelling(text: role,word: b"menuitem") or ks_tree_spelling(text: role,word: b"menuitemcheckbox") or ks_tree_spelling(text: role,word: b"menuitemradio"):
+			template=7
+	else if kind==5 and appearance!=1:
+		template=5
+	if column==3 and template!=0: template+=3
+	return state|(template<<8)
+
+// A missing child cannot be a radio. A tab list needs only one
+// qualifying tab, whereas every member of a segmented group must match.
+fn ks_initial_row(id,tag,bits: u32) -> KsRowValue:
+	return KsRowValue(tag:,payload: id,bits: as_u64(bits))
+
+fn ks_initial_end() -> KsRowValue:
+	return KsRowValue(tag: 0,payload: 0,bits: 0)
+
+// Neutral header metrics in schema order. Roles 20, 12 and 17 are
+// background, label and separator. These constant cells are verified
+// against all fields of the Rust tree's computed header.
+fn ks_initial_header(pos: u32) -> KsRowValue:
+	if pos==0: return ks_initial_row(id: 47,tag: 2,bits: 20)
+	if pos==1: return ks_initial_row(id: 75,tag: 2,bits: 12)
+	if pos==2: return ks_initial_row(id: 55,tag: 2,bits: 17)
+	if pos==3: return ks_initial_row(id: 45,tag: 4,bits: f32_to_bits(1.0))
+	if pos==4: return ks_initial_row(id: 90,tag: 5,bits: 2)
+	if pos==5: return ks_initial_row(id: 3,tag: 3,bits: f32_to_bits(32.0))
+	if pos==6 or pos==8: return ks_initial_row(id: pos,tag: 3,bits: f32_to_bits(6.0))
+	if pos==7 or pos==9: return ks_initial_row(id: pos,tag: 3,bits: f32_to_bits(16.0))
+	if pos==10: return ks_initial_row(id: 23,tag: 5,bits: 3)
+	if pos==11: return ks_initial_row(id: 24,tag: 3,bits: 0)
+	return ks_initial_end()
+
+fn ks_initial_tab_bar(pos: u32) -> KsRowValue:
+	if pos==0: return ks_initial_row(id: 47,tag: 2,bits: 20)
+	if pos==1: return ks_initial_row(id: 43,tag: 4,bits: f32_to_bits(1.0))
+	if pos==2: return ks_initial_row(id: 88,tag: 5,bits: 2)
+	if pos==3: return ks_initial_row(id: 53,tag: 2,bits: 17)
+	return ks_initial_end()
+
+fn ks_initial_segmented(pos: u32) -> KsRowValue:
+	if pos==0: return ks_initial_row(id: 47,tag: 2,bits: 28)
+	if pos<=4: return ks_initial_row(id: pos+5,tag: 3,bits: f32_to_bits(3.0))
+	if pos<=8: return ks_initial_row(id: pos+44,tag: 3,bits: f32_to_bits(8.0))
+	return ks_initial_end()
+
+fn ks_initial_control(slot,pos: u32) -> KsRowValue:
+	let field=slot==5 or slot==8
+	let projected=slot==7 or slot==10
+	if pos==0:
+		if field: return ks_initial_row(id: 68,tag: 1,bits: 0)
+		return ks_initial_row(id: 68,tag: 5,bits: 1)
+	if pos==1: return ks_initial_row(id: 177,tag: 1,bits: 0)
+	if pos==2: return ks_initial_row(id: 151,tag: 1,bits: 0)
+	if not projected and pos==3: return ks_initial_row(id: 140,tag: 1,bits: 0)
+	if not field:
+		if (projected and pos==3) or (not projected and pos==4): return ks_initial_row(id: 77,tag: 5,bits: 0)
+	if slot==8:
+		if pos==4: return ks_initial_row(id: 69,tag: 8,bits: f32_to_bits(1.25))
+		if pos==5: return ks_initial_row(id: 75,tag: 2,bits: 9)
+	if slot==9 or slot==10:
+		var start: u32=5
+		if projected: start=4
+		if pos==start: return ks_initial_row(id: 69,tag: 7,bits: 0)
+		if pos==start+1: return ks_initial_row(id: 224,tag: 1,bits: 0)
+		if pos==start+2: return ks_initial_row(id: 72,tag: 1,bits: 0)
+		if pos==start+3: return ks_initial_row(id: 65,tag: 6,bits: 500)
+	return ks_initial_end()
+
+// Named text styles take their column's external weight and optional
+// leading. The iOS leading is sampled again after a root font change.
+fn ks_tree_initial(slot,pos,weight: u32,hasLeading: bool,leading: u32) -> KsRowValue:
+	if slot==1: return ks_initial_header(pos)
+	if slot==2: return ks_initial_tab_bar(pos)
+	if slot==3: return ks_initial_segmented(pos)
+	if slot==4:
+		if pos==0: return ks_initial_row(id: 65,tag: 6,bits: weight)
+		if pos==1:
+			if hasLeading: return ks_initial_row(id: 69,tag: 8,bits: leading)
+			return ks_initial_row(id: 69,tag: 7,bits: 0)
+	if slot>=5 and slot<=10: return ks_initial_control(slot:,pos:)
+	return ks_initial_end()
+
+// Each cursor pins one snapshot. Read the child only when next or
+// next_back is called. Missing nodes must not fail iterator creation.
+pub fn ks_style_node_ref_value(direction,fontSizeBits: u32) -> u32:
+	if direction>1: return SC_NONE
+	var magnitude=fontSizeBits
+	if fontSizeBits==0x80000000: magnitude=0x7f800000
+	else if fontSizeBits>=0x7f800000: return SC_NONE
+	return (direction<<31)|magnitude
+
+fn ks_ref_valid(value: u32) -> bool:
+	return (value&0x7fffffff)<=0x7f800000
+
+pub fn ks_style_node_ref_computed_row(node,property: u32) -> u32:
+	if not ks_ref_valid(node): return SC_NONE
+	if property==42: return node>>31
+	if property!=64: return SC_NONE
+	let size=node&0x7fffffff
+	if size==0x7f800000: return 0x80000000
+	return size
+
+// Slots are one-based, just like ks_style_tree_find. Each mask uses
+// bit zero for Direction and bit one for FontSize. A platform start
+// is the first matching start in the caller's ordered provider list.
+pub fn ks_style_node_ref_set(edit rows: Slice[u32],slot,own,written,starts,bare,local,platform,text: u32) -> bool:
+	if slot==0 or slot>rows.len/4: return false
+	if (own|written|starts|bare)>3: return false
+	if not ks_ref_valid(local) or not ks_ref_valid(platform) or not ks_ref_valid(text): return false
+	let at=4*(slot-1)
+	rows[at]=own|(written<<2)|(starts<<4)|(bare<<6)
+	rows[at+1]=local
+	rows[at+2]=platform
+	rows[at+3]=text
+	return true
+
+fn ks_ref_read(nodes: Slice[u64],rows: Slice[u32],count,origin,bit,property,documentMask,document: u32) -> u32:
+	facets fuel
+	for pass in 0..<2:
+		var slot=origin
+		var mode: u32=1
+		var shift: u32=4
+		if pass==1:
+			mode=4
+			shift=6
+		for step in 0..<count:
+			if slot==0 or slot>count: return SC_NONE
+			let i=4*(slot-1)
+			let flags=rows[i]
+			if flags>255: return SC_NONE
+			let parent=ks_tree_node(at: slot-1,nodes:).parent
+			var start: u32=0
+			if (flags&(bit<<shift))!=0: start=1
+			let op=ks_tree_cascade(mode:,own: (flags&bit)!=0,written: (flags&(bit<<2))!=0,inherited: true,parent: parent!=0,start:,document: (documentMask&bit)!=0)
+			if op==1: return ks_style_node_ref_computed_row(node: rows[i+1],property:)
+			if op==3: return ks_style_node_ref_computed_row(node: rows[i+2],property:)
+			if op==5: return ks_style_node_ref_computed_row(node: rows[i+3],property:)
+			if op==6: return ks_style_node_ref_computed_row(node: document,property:)
+			if op==7: return ks_style_node_ref_computed_row(node: rows[4*(origin-1)+1],property:)
+			if op==4:
+				slot=0
+				break
+			slot=parent
+		if slot!=0: return SC_NONE
+	return SC_NONE
+
+// Resolve both properties against the same graph version. Serving
+// the two fields from different ancestors is allowed.
+pub fn ks_style_node_ref_lend(tree: KsTreeBatch,nodes: Slice[u64],rows: Slice[u32],slot,documentMask,document: u32) -> u32:
+	facets fuel
+	if tree.status!=0 or slot==0 or slot>tree.nodes: return SC_NONE
+	if tree.nodes>nodes.len/2 or tree.nodes>rows.len/4 or documentMask>3: return SC_NONE
+	if not ks_ref_valid(document): return SC_NONE
+	let dir=ks_ref_read(nodes:,rows:,count: tree.nodes,origin: slot,bit: 1,property: 42,documentMask:,document:)
+	if dir>1: return SC_NONE
+	let size=ks_ref_read(nodes:,rows:,count: tree.nodes,origin: slot,bit: 2,property: 64,documentMask:,document:)
+	return ks_style_node_ref_value(direction: dir,fontSizeBits: size)
+
+pub fn ks_style_node_ref_find(tree: KsTreeBatch,nodes,index: Slice[u64],rows: Slice[u32],id,documentMask,document: u32) -> u32:
+	facets fuel
+	let slot=ks_style_tree_find(tree:,index:,id:)
+	return ks_style_node_ref_lend(tree:,nodes:,rows:,slot:,documentMask:,document:)
+
+// Project only the strut font size in the existing 48-byte header.
+// The caller uses the return value as its layout direction.
+pub fn ks_style_node_ref_layout(node: u32,edit header: Slice[u8]) -> u32:
+	if header.len<48 or not ks_ref_valid(node): return SC_NONE
+	let bits=ks_style_node_ref_computed_row(node:,property: 64)
+	for i in 0..<4:
+		header[12+i]=as_u8(bits>>(8*i))
+	return ks_style_node_ref_computed_row(node:,property: 42)
+
+// Preserve the eight KsDimension fields from types.lsrk. IDs for
+// comparisons belong to the snapshot and refer to its retained pool.
 pub record KsTreeBatch:
 	status: u32
 	operation: u32
@@ -299,6 +516,12 @@ pub fn ks_style_tree_root(tree: KsTreeBatch,roots: Slice[u32],at: u32) -> u64:
 pub fn ks_style_tree_error(tree: KsTreeBatch,edit dst: Slice[u8]) -> u64:
 	if tree.status!=6 and tree.status!=7: return 0
 	return ks_tree_error(code: tree.status,id: tree.id,edit dst:)
+
+// Enumerate only the control template, excluding headers, parent
+// roles and named text. A zero tag ends the enumeration.
+pub fn ks_style_control_start(column,kind,appearance,control: u32,role: Slice[u8],pos: u32) -> KsRowValue:
+	let state=ks_tree_start(column:,kind:,appearance:,control:,semantic: b"",role:,navigation: false)
+	return ks_tree_initial(slot: state>>8,pos:,weight: 0,hasLeading: false,leading: 0)
 
 // The consumer retains the text pool. A successful link borrows its
 // source through the last CSS or motion read. Offsets count UTF-8 bytes.

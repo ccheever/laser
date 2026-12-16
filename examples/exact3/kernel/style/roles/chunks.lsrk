@@ -1,0 +1,36 @@
+// A property name can expand to twice its input plus a prefix. The
+// first byte determines conversion for all subsequent UTF-8 windows.
+// Only a complete, single-window name can be the AccentColor alias.
+@export_abi
+fn ks_roles_property_chunk(part: Slice[u8],lead: u8,first,last: bool,edit dst: Slice[u8]) -> u64:
+	if first and last: return ks_theme_property(name: part,edit dst:)
+	if part.len==0 or not num_utf8(part): return 0
+	if first and lead!=part[0]: return 0
+	var n: u64=0
+	if first: n=ks_append(edit dst:,pos: 0,word: b"--exact-")
+	if not ks_role_upper(lead): return ks_append(edit dst:,pos: n,word: part)
+	for i in 0..<part.len:
+		let c=part[i]
+		if (not first or i!=0) and ks_role_upper(c): n=num_byte(edit dst:,pos: n,c: 45)
+		n=num_byte(edit dst:,pos: n,c: color_lower(as_u32(c)))
+	return n
+
+// A multi-window name has at least seven bytes. The head and tail
+// are exact loans of its first six and last five bytes. Split only
+// after the prefix. All accepted bytes are ASCII.
+@export_abi
+fn ks_roles_native_chunk(part,head,tail: Slice[u8],first,last: bool) -> bool:
+	if first and last: return ks_native_name_ok(part)
+	if head.len!=6 or tail.len!=5 or part.len==0: return false
+	if first and not part.eq_at(0,head): return false
+	if head.eq_at(0,b"named:"):
+		var start: u32=0
+		if first: start=6
+		for i in start..<part.len:
+			let c=part[i]
+			if not ks_role_alnum(c) and c!=95 and c!=45 and c!=46 and c!=47 and c!=32: return false
+		return true
+	if head[0]<97 or head[0]>122 or not tail.eq_at(0,b"Color"): return false
+	for i in 0..<part.len:
+		if not ks_role_alnum(part[i]): return false
+	return true

@@ -6,7 +6,7 @@ fn rc_same_bounds(b: RcBox3,v: Slice[u8]) -> bool:
 	return b.lo_x==a.lo_x and b.lo_y==a.lo_y and b.lo_z==a.lo_z and b.hi_x==a.hi_x and b.hi_y==a.hi_y and b.hi_z==a.hi_z
 
 fn rc_case_union(v: Slice[u8]) -> bool:
-	return rc_same_bounds(b: rc_box_union(a: rc_read_bounds(v),b: rc_read_bounds(v.tail(24))),v: v.tail(48))
+	return rc_same_bounds(b: rc_box_union(a: rc_read_bounds(v),b: rc_read_bounds(v.tail(24)),ordered_zero: false),v: v.tail(48))
 
 fn rc_case_morton(v: Slice[u8]) -> bool:
 	return rc_morton(x: v.read_u32_le(0),y: v.read_u32_le(4),z: v.read_u32_le(8),radius: v.read_u32_le(12),cell: 0x3f800000)==v.read_u32_le(16)
@@ -84,3 +84,261 @@ fn rc_case_kept(v: Slice[u8]) -> bool:
 
 fn rc_case_rekey(v: Slice[u8]) -> bool:
 	return rc_spatial_sort(sort: v.read_u64_le(0),code: v.read_u32_le(8))==v.read_u64_le(12)
+
+fn rc_case_settle(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let now=v.read_u32_le(0)
+	var pending: FixedArray[u32,4]=fixed_new()
+	var due: FixedArray[u32,4]=fixed_new()
+	var ids: FixedArray[u32,8]=fixed_new()
+	var count: u32=0
+	var n: u32=0
+	for i in 0..<4:
+		let bits=v.read_u32_le(4+4*i)
+		pending[i]=bits&6
+		if (bits&1)!=0:
+			for j in 0..<2:
+				let r=rc_spatial_queue(edit pending: pending.as_mut_slice(),edit ids: ids.as_mut_slice(),used: count,index: i,slot: 0)
+				if r==0: return false
+				count=as_u32(r)
+		if (v.read_u32_le(16-4*i)&(2<<now))!=0:
+			due[n]=3-i
+			n+=1
+	let r=rc_spatial_settle(edit pending: pending.as_mut_slice(),due: due.as_slice().take(n),now:,edit changed: ids.as_mut_slice(),used: count)
+	if r!=0x100000000+as_u64(v.read_u32_le(36)): return false
+	for i in 0..<4:
+		if pending[i]!=v.read_u32_le(20+4*i): return false
+	for i in 0..<as_u32(r):
+		if ids[i]!=v.read_u32_le(40+4*i): return false
+	return true
+
+pub fn test_rc_queue_refusal() -> bool:
+	facets no_gc, fuel
+	var pending: FixedArray[u32,2]=fixed_new()
+	var ids: FixedArray[u32,2]=fixed_new()
+	var bad: FixedArray[u32,2]=fixed_new()
+	bad[1]=2
+	pending[0]=2
+	ids[0]=17
+	if rc_spatial_queue(edit pending: pending.as_mut_slice(),edit ids: ids.as_mut_slice(),used: 2,index: 0,slot: 2)!=0: return false
+	if rc_spatial_queue(edit pending: pending.as_mut_slice(),edit ids: ids.as_mut_slice(),used: 3,index: 0,slot: 1)!=0: return false
+	if rc_spatial_queue(edit pending: pending.as_mut_slice(),edit ids: ids.as_mut_slice(),used: 0,index: 2,slot: 1)!=0: return false
+	if rc_spatial_queue(edit pending: pending.as_mut_slice(),edit ids: ids.as_mut_slice(),used: 0,index: 0,slot: 3)!=0: return false
+	if rc_spatial_settle(edit pending: pending.as_mut_slice(),due: bad.as_slice(),now: 0,edit changed: ids.as_mut_slice(),used: 0)!=0: return false
+	bad[1]=1
+	if rc_spatial_settle(edit pending: pending.as_mut_slice(),due: bad.as_slice(),now: 0,edit changed: ids.as_mut_slice(),used: 1)!=0: return false
+	if rc_spatial_settle(edit pending: pending.as_mut_slice(),due: bad.as_slice(),now: 2,edit changed: ids.as_mut_slice(),used: 0)!=0: return false
+	if rc_spatial_settle(edit pending: pending.as_mut_slice(),due: bad.as_slice(),now: 1,edit changed: ids.as_mut_slice(),used: 3)!=0: return false
+	if pending[0]!=2 or ids[0]!=17: return false
+	if rc_spatial_queue(edit pending: pending.as_mut_slice(),edit ids: ids.as_mut_slice(),used: 1,index: 0,slot: 2)!=0x100000002: return false
+	if rc_spatial_queue(edit pending: pending.as_mut_slice(),edit ids: ids.as_mut_slice(),used: 2,index: 0,slot: 2)!=0x100000002: return false
+	return ids[1]==0 and pending[0]==6
+
+fn rc_case_bands(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let n=v.read_u32_le(0)
+	let a=v.read_u32_le(4)
+	let b=v.read_u32_le(8)
+	var ends: FixedArray[u32,32]=fixed_new()
+	var bounds: FixedArray[u32,32]=fixed_new()
+	var bands: u32=0
+	var previous: u64=0
+	var bounded=false
+	for i in 0..<n:
+		let key=rc_band_key(as_u64(v.read_u32_le(20+8*i))<<31)
+		let point=v.read_u32_le(24+8*i)
+		let action=rc_spatial_refit(at: i,previous:,key:,bounded:,present: point!=2)
+		let op=action>>32
+		if op==1 or op==2:
+			if (op==1)!=(i==0): return false
+			bounds[bands]=point
+			bands+=1
+			bounded=point!=2
+		else if op==3:
+			if not bounded or point==2: return false
+			if point==0: bounds[bands-1]=0
+		else if op==4:
+			bounded=false
+			bounds[bands-1]=2
+		else: return false
+		ends[bands-1]=as_u32(action)
+		previous=key
+	var s: FixedArray[u32,7]=fixed_new()
+	var end: u32=0
+	var reads: u32=0
+	var run: u64=0
+	var pos=20+8*n
+	while true:
+		let op=rc_spatial_plan(edit s: s.as_mut_slice(),a:,b:,offset: a,bands:,end:)
+		if op==0: break
+		if op==1 or op==2:
+			end=ends[s[1]]
+			reads+=1
+			if reads>48: return false
+		else if op==3:
+			let step=rc_span_step(open: run,lo: s[5],hi: s[6],visible: bounds[s[1]]!=1)
+			if as_u32(step)!=0:
+				if v.read_u32_le(pos)!=as_u32(step)-1 or v.read_u32_le(pos+4)!=s[5]: return false
+				pos+=8
+			run=step>>32
+		else: return false
+	if run!=0:
+		if v.read_u32_le(pos)!=as_u32(run)-1 or v.read_u32_le(pos+4)!=b: return false
+		pos+=8
+	return pos==v.len and reads==v.read_u32_le(12) and (v.len-20-8*n)/4==v.read_u32_le(16)
+
+pub fn test_rc_observer_loans() -> bool:
+	facets no_gc, fuel
+	if rc_spatial_touch(id: 0,count: 0,row: 8,dirty: false)!=0: return false
+	if rc_spatial_touch(id: 0,count: 1,row: 0xffffffff,dirty: false)!=0x3ffffffff: return false
+	if rc_spatial_touch(id: 1,count: 2,row: 8,dirty: true)!=0x100000008: return false
+	if rc_spatial_refit(at: 512,previous: 1,key: 2,bounded: true,present: true)!=0: return false
+	if rc_spatial_refit(at: 511,previous: 0,key: 2,bounded: true,present: false)!=0x200000200: return false
+	var s: FixedArray[u32,7]=fixed_new()
+	var short: FixedArray[u32,6]=fixed_new()
+	if rc_spatial_plan(edit s: short.as_mut_slice(),a: 0,b: 1,offset: 0,bands: 1,end: 0)!=4: return false
+	if rc_spatial_plan(edit s: s.as_mut_slice(),a: 0,b: 1,offset: 0,bands: 0,end: 0)!=4: return false
+	if rc_spatial_plan(edit s: s.as_mut_slice(),a: 0,b: 1,offset: 0,bands: 513,end: 0)!=4: return false
+	if rc_spatial_plan(edit s: s.as_mut_slice(),a: 0,b: 1,offset: 512,bands: 1,end: 0)!=4: return false
+	if rc_spatial_plan(edit s: s.as_mut_slice(),a: 0,b: 0,offset: 0,bands: 1,end: 0)!=4: return false
+	if rc_spatial_plan(edit s: s.as_mut_slice(),a: 1,b: 513,offset: 1,bands: 1,end: 0)!=4: return false
+	if rc_spatial_plan(edit s: s.as_mut_slice(),a: 1023,b: 1024,offset: 511,bands: 512,end: 0)!=1: return false
+	if rc_spatial_plan(edit s: s.as_mut_slice(),a: 1023,b: 1024,offset: 511,bands: 512,end: 512)!=2: return false
+	if rc_spatial_plan(edit s: s.as_mut_slice(),a: 1023,b: 1024,offset: 511,bands: 512,end: 513)!=4: return false
+	if rc_spatial_plan(edit s: s.as_mut_slice(),a: 1023,b: 1024,offset: 511,bands: 512,end: 512)!=3: return false
+	if s[5]!=1023 or s[6]!=1024: return false
+	s[0]=1
+	s[1]=1
+	if rc_spatial_plan(edit s: s.as_mut_slice(),a: 0,b: 1,offset: 0,bands: 1,end: 0)!=4: return false
+	s[1]=0
+	s[3]=0
+	if rc_spatial_plan(edit s: s.as_mut_slice(),a: 1,b: 2,offset: 1,bands: 1,end: 1)!=0: return false
+	s[0]=2
+	if rc_spatial_plan(edit s: s.as_mut_slice(),a: 0xfffffffe,b: 0xffffffff,offset: 510,bands: 1,end: 512)!=4: return false
+	if rc_spatial_plan(edit s: s.as_mut_slice(),a: 0xfffffffe,b: 0xffffffff,offset: 510,bands: 1,end: 511)!=3: return false
+	s[0]=8
+	return rc_spatial_plan(edit s: s.as_mut_slice(),a: 0,b: 1,offset: 0,bands: 1,end: 1)==4
+
+fn rc_case_sync(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let live=v.read_u32_le(0)
+	let rekey=v.read_u32_le(4)
+	let n=v.read_u32_le(8)
+	var rows: FixedArray[u32,5]=fixed_new()
+	for i in 0..<n: rows[i]=n-i-1
+	var dirty: FixedArray[u32,5]=fixed_new()
+	dirty[0]=7
+	var count: u32=1
+	var s: FixedArray[u64,7]=fixed_new()
+	var action=rc_spatial_sync(edit s: s.as_mut_slice(),rows: rows.as_slice().take(n),live: false,old: 0xffffffffffffffff,result: 0)
+	var pos: u32=28
+	var cleaning=false
+	while action!=0:
+		if action!=v.read_u32_le(pos): return false
+		pos+=4
+		let index=as_u32(s[2])
+		if action!=4:
+			if index!=v.read_u32_le(pos): return false
+			pos+=4
+		var answer=false
+		var result: u64=0
+		if action==1:
+			answer=(live&(1<<index))!=0
+			result=0x12345678ffffffff
+			if (rekey&(1<<index))!=0: result=rc_spatial_sort(sort: result,code: index)
+		else if action==2:
+			if s[6]!=v.read_u64_le(pos): return false
+			pos+=8
+			result=as_u64(index+1)*4
+		else if action==3:
+			dirty[count]=index
+			count+=1
+		else if action==4:
+			cleaning=true
+		else if action==5:
+			answer=index!=7
+		if cleaning:
+			action=rc_spatial_sync(edit s: s.as_mut_slice(),rows: dirty.as_slice().take(count),live: answer,old: 0,result:)
+		else:
+			action=rc_spatial_sync(edit s: s.as_mut_slice(),rows: rows.as_slice().take(n),live: answer,old: 0x12345678ffffffff,result:)
+	return pos==v.len and s[4]==as_u64(v.read_u32_le(12)) and s[5]==as_u64(v.read_u32_le(16)) and s[3]==v.read_u64_le(20)
+
+pub fn test_rc_spatial_identity() -> bool:
+	facets no_gc, fuel
+	let id=rc_spatial_bound(renderer: 0x100000002,owner: 4,index: 5)
+	if not rc_spatial_named(id:,renderer: 0x100000002,owner: 4,count: 6): return false
+	if rc_spatial_named(id:,renderer: 2,owner: 4,count: 6): return false
+	if rc_spatial_named(id:,renderer: 0x100000002,owner: 3,count: 6): return false
+	if rc_spatial_named(id:,renderer: 0x100000002,owner: 4,count: 5): return false
+	if rc_spatial_install(valid: false,installed: true)!=1 or rc_spatial_install(valid: false,installed: false)!=1: return false
+	if rc_spatial_install(valid: true,installed: true)!=2 or rc_spatial_install(valid: true,installed: false)!=0: return false
+	var counters: FixedArray[u64,2]=fixed_new()
+	var short: FixedArray[u64,1]=fixed_new()
+	counters[0]=0xffffffffffffffff
+	if rc_spatial_keep(old: true,enabled: false,edit counters: short.as_mut_slice()): return false
+	if rc_spatial_keep(old: false,enabled: false,edit counters: counters.as_mut_slice()): return false
+	if not rc_spatial_keep(old: false,enabled: true,edit counters: counters.as_mut_slice()): return false
+	if counters[0]!=0 or counters[1]!=1: return false
+	if not rc_spatial_keep(old: true,enabled: false,edit counters: counters.as_mut_slice()): return false
+	if counters[0]!=1 or counters[1]!=2: return false
+	if rc_spatial_view(matrix: true,force_view: true) or rc_spatial_view(matrix: false,force_view: false): return false
+	return rc_spatial_view(matrix: true,force_view: false)
+
+pub fn test_rc_spatial_rows() -> bool:
+	facets no_gc, fuel
+	var ids: FixedArray[u32,4]=fixed_new()
+	ids[0]=0xffffffff
+	ids[1]=1
+	ids[2]=2
+	ids[3]=1
+	if rc_spatial_observe(ids: ids.as_slice(),at: 5,id: 0,kind: 1,flags: b"",inside: false)!=0: return false
+	if rc_spatial_observe(ids: ids.as_slice(),at: 0,id: 0,kind: 5,flags: b"",inside: false)!=0: return false
+	if rc_spatial_observe(ids: ids.as_slice(),at: 4,id: 0,kind: 0,flags: b"",inside: false)!=7: return false
+	if rc_spatial_observe(ids: ids.as_slice(),at: 1,id: 0,kind: 0,flags: b"",inside: false)!=6: return false
+	if rc_spatial_observe(ids: ids.as_slice(),at: 2,id: 0,kind: 1,flags: b"",inside: false)!=4: return false
+	if rc_spatial_observe(ids: ids.as_slice(),at: 4,id: 0,kind: 2,flags: b"",inside: false)!=0: return false
+	if rc_spatial_observe(ids: ids.as_slice(),at: 0,id: 0,kind: 2,flags: b"",inside: false)!=1: return false
+	if rc_spatial_observe(ids: ids.as_slice(),at: 1,id: 0,kind: 2,flags: b"",inside: true)!=1: return false
+	if rc_spatial_observe(ids: ids.as_slice(),at: 2,id: 0,kind: 2,flags: b"",inside: false)!=2: return false
+	if rc_spatial_observe(ids: ids.as_slice(),at: 0,id: 1,kind: 3,flags: b"",inside: false)!=0x100000001: return false
+	if rc_spatial_observe(ids: ids.as_slice(),at: 2,id: 1,kind: 3,flags: b"",inside: false)!=0x100000003: return false
+	if rc_spatial_observe(ids: ids.as_slice(),at: 0,id: 1,kind: 4,flags: b"\x00\x00\x01",inside: false)!=0x100000002: return false
+	if rc_spatial_observe(ids: ids.as_slice(),at: 3,id: 1,kind: 4,flags: b"\x00\x00\x01",inside: false)!=0x100000004: return false
+	let r=rc_spatial_entry(sort: 5,part: 65539,slot: 4,order: b"")
+	if r.part!=3 or r.slot!=4 or r.owner!=4 or r.sort!=5: return false
+	let e=rc_spatial_entry(sort: 0,part: 0,slot: 0,order: b"\x01\x02\x03\x04")
+	if e.slot!=0x04030201: return false
+	var p=RcPlacement(code: 2,cell: 1,bounds: 1,settle: 0)
+	if rc_spatial_place(p:,now: 1)!=0: return false
+	p.settle=1
+	if rc_spatial_place(p:,now: 0)!=2 or rc_spatial_place(p:,now: 1)!=1 or rc_spatial_place(p:,now: 2)!=3: return false
+	p.settle=2
+	return rc_spatial_place(p:,now: 0)==3
+
+pub fn test_rc_spatial_invalid_sync() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,7]=fixed_new()
+	var short: FixedArray[u64,6]=fixed_new()
+	var row: FixedArray[u32,1]=fixed_new()
+	if rc_spatial_sync(edit s: short.as_mut_slice(),rows: row.as_slice(),live: false,old: 0,result: 0)!=7: return false
+	s[0]=7
+	if rc_spatial_sync(edit s: s.as_mut_slice(),rows: row.as_slice(),live: false,old: 0,result: 0)!=7: return false
+	s[0]=2
+	s[4]=0xffffffffffffffff
+	if rc_spatial_sync(edit s: s.as_mut_slice(),rows: row.as_slice(),live: false,old: 0,result: 1)!=7: return false
+	s[5]=0xffffffffffffffff
+	if rc_spatial_sync(edit s: s.as_mut_slice(),rows: row.as_slice(),live: false,old: 0,result: 0)!=7: return false
+	s[5]=0
+	if rc_spatial_sync(edit s: s.as_mut_slice(),rows: row.as_slice(),live: false,old: 0,result: 0)!=3: return false
+	s[1]=2
+	return rc_spatial_sync(edit s: s.as_mut_slice(),rows: row.as_slice(),live: false,old: 0,result: 0)==7
+
+pub fn test_rc_spatial_zero() -> bool:
+	facets no_gc, fuel
+	let a=RcBox3(lo_x: 0,lo_y: 0x80000000,lo_z: 0xbf800000,hi_x: 0,hi_y: 0x80000000,hi_z: 0x40000000)
+	let b=RcBox3(lo_x: 0x80000000,lo_y: 0,lo_z: 0xc0000000,hi_x: 0x80000000,hi_y: 0,hi_z: 0x3f800000)
+	let z=rc_box_union(a:,b:,ordered_zero: true)
+	if z.lo_x!=0x80000000 or z.lo_y!=0x80000000 or z.lo_z!=0xc0000000: return false
+	if z.hi_x!=0 or z.hi_y!=0 or z.hi_z!=0x40000000: return false
+	let x=rc_box_union(a:,b:,ordered_zero: false)
+	return x.lo_x==0 and x.lo_y==0x80000000 and x.hi_x==0 and x.hi_y==0x80000000

@@ -33,4 +33,4 @@ def probe():
     shutil.copyfile(root/'oracle/import_probe.rs',work/'import_probe.rs')
     from boundary import checked
     count,refused=checked('design_imports','mapabi/imports.rs','import_probe.rs',['put','find','row','count'])
-    return dict(command='./probe sweep',edits=count,lookups=2*count,refused_bypasses=refused)
+    return dict(command='./probe sweep',small_budget_rechecks=16384,edits=count,lookups=2*count,refused_bypasses=refused)

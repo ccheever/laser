@@ -1,0 +1,4 @@
+// apps.rs reads Android sources at Rust compile time, outside Session.
+pub fn app_source() -> u32:
+	let code=include_str!("../app/src/main/java/exact/android/Scene.kt")
+	return code.len

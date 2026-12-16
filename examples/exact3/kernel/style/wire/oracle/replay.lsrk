@@ -1,24 +1,84 @@
+fn ks_wire_projection(tag: u32,b: u64) -> u32:
+	if tag==0: return 0
+	if tag==1 or tag==2: return tag+1
+	if tag<=6: return 5+(tag-3)*256
+	if tag==7: return 4
+	if tag<=13: return 7+(tag-8)*256
+	if tag<=23: return 8+(tag-14)*256
+	if tag==24: return 9
+	if tag==25: return 6+as_u32(b)*256
+	return 1+(tag-26)*256
+
+fn ks_wire_typed_json(id,tag: u32,w,text: Slice[u8],edit dst: Slice[u8]) -> u64:
+	let a=w.read_u64_le(0)
+	let b=w.read_u64_le(8)
+	let c=w.read_u64_le(16)
+	var kind: u32=0
+	var sub: u32=0
+	var row: u32=28
+	if tag<29:
+		let d=ks_wire_projection(tag:,b:)
+		sub=d&255
+		kind=d>>8
+	else if tag<32:
+		row=0
+		sub=tag-29
+	else if tag==32: row=29
+	else if tag==33: row=31
+	else if tag<=35:
+		row=30
+		sub=tag-34
+	else if tag==36: row=32
+	else if tag==37: row=35
+	else: row=34
+	return ks_row_json_row_json(id:,row:,sub:,kind:,a:,b:,c:,found: true,text:,edit dst:)
+
 fn ks_wire_case(op,id,flags,code: u32,w,s,outbuf: Slice[u8]) -> bool:
 	facets fuel
 	var dst: FixedArray[u64,7]=fixed_new()
-	var buf: FixedArray[u8,512]=fixed_new()
+	var buf: FixedArray[u8,1024]=fixed_new()
+	if op==18:
+		let n=ks_row_json_row_json(id: 0,row: id,sub: flags,kind: as_u32(w.read_u64_le(24)),a: w.read_u64_le(0),b: w.read_u64_le(8),c: w.read_u64_le(16),found: true,text: s,edit dst: buf.as_mut_slice())
+		return n==as_u64(outbuf.len) and buf.as_slice().eq_at(0,outbuf)
+	if op==16:
+		let n=ks_row_json_row_json(id: 0,row: id,sub: flags,kind: 0,a: w.read_u64_le(0),b: 0,c: 0,found: false,text: s,edit dst: buf.as_mut_slice())
+		return n==as_u64(outbuf.len) and buf.as_slice().eq_at(0,outbuf)
+	if op==17:
+		dst[0]=w.read_u64_le(0)
+		let n=ks_writer_color_value(op: id,tag: flags,found: false,values: dst.as_slice(),edit dst: buf.as_mut_slice())
+		return n==outbuf.len and buf.as_slice().eq_at(0,outbuf)
 	if op==15:
-		let status=ks_wire_sequence(mode: id,s:,edit d: dst.as_mut_slice())
-		return status==code and dst[0]==w.read_u64_le(0) and dst[1]==w.read_u64_le(8)
+		var rows: FixedArray[f64,512]=fixed_new()
+		let status=ks_wire_read_motion(mode: id,s:,edit d: dst.as_mut_slice(),edit rows: rows.as_mut_slice())
+		if status!=code or dst[0]!=w.read_u64_le(0) or dst[1]!=w.read_u64_le(8): return false
+		if status!=0: return true
+		let size=ks_wire_write_motion(mode: id,rows: rows.as_slice().take(as_u32(dst[2])),names: s,edit dst: buf.as_mut_slice())
+		return size==as_u64(outbuf.len) and buf.as_slice().eq_at(0,outbuf)
 	if op==12:
 		for i in 0..<13:
 			if ks_wire_motion(field: i,v: as_u8(id))!=outbuf.read_u32_le(i*4): return false
 		return true
 	if op==13:
+		let typed=ks_wire_typed_json(id:,tag: flags,w:,text: s,edit dst: buf.as_mut_slice())
+		if typed!=as_u64(outbuf.len) or not buf.as_slice().eq_at(0,outbuf): return false
 		let n=ks_wire_json(id:,tag: flags,a: w.read_u64_le(0),b: w.read_u64_le(8),c: w.read_u64_le(16),text: s,edit dst: buf.as_mut_slice())
 		return n==as_u64(outbuf.len) and buf.as_slice().eq_at(0,outbuf)
 	if op==14:
+		var r=ks_reader_new(buf.as_slice().take(flags))
+		if not ks_reader_bytes(edit r:,n: id): return false
+		let ok=ks_reader_align8(edit r:)
+		if ok!=(code==0) or as_u64(r.pos)!=w.read_u64_le(8): return false
+		if ks_wire_codec_align8(as_u64(id))!=as_u64(outbuf.len): return false
+		if ks_wire_buffer(op: 0,pos: 0,at: 0,v: 0,src: outbuf.take(id),edit dst: buf.as_mut_slice())!=id: return false
+		for j in id..<outbuf.len: buf[j]=99
+		if ks_wire_buffer(op: 1,pos: id,at: 0,v: 0,src: b"",edit dst: buf.as_mut_slice())!=outbuf.len: return false
+		if not buf.as_slice().eq_at(0,outbuf): return false
 		let pad=ks_wire_pad(as_u64(id))
 		if as_u64(id+pad)!=w.read_u64_le(0): return false
 		let next=ks_wire_take(pos: as_u64(id),limit: as_u64(flags),n: as_u64(pad))
 		if next== ~as_u64(0): return code==1 and w.read_u64_le(8)==as_u64(id)
 		return code==0 and next==w.read_u64_le(8)
-	let r=ks_wire_decode(op:,id:,auto: flags!=0,linked: true,s:,edit dst: dst.as_mut_slice())
+	let r=ks_wire_read(op:,id:,auto: flags!=0,linked: true,s:,edit d: dst.as_mut_slice())
 	if r!=code or dst[0]!=w.read_u64_le(0) or dst[1]!=w.read_u64_le(8): return false
 	if r==6 or r==9 or r==10: return dst[2]==w.read_u64_le(16)
 	if r!=0: return true
@@ -26,6 +86,16 @@ fn ks_wire_case(op,id,flags,code: u32,w,s,outbuf: Slice[u8]) -> bool:
 		if dst[j]!=w.read_u64_le(8*j): return false
 	let tag=as_u32(dst[2])
 	if op==9: dst[3]=dst[4]
+	if op<=3:
+		let size=ks_wire_scalar_write(op:,bits: dst[3],edit dst: buf.as_mut_slice())
+		if size!=outbuf.len or not buf.as_slice().eq_at(0,outbuf): return false
+	if op==5:
+		let d=ks_wire_projection(tag:,b: dst[4])
+		let size=ks_writer_dimension(sub: d&255,kind: d>>8,values: dst.as_slice().tail(3),edit dst: buf.as_mut_slice())
+		if size!=outbuf.len or not buf.as_slice().eq_at(0,outbuf): return false
+	if op==10 or op==11:
+		let size=ks_writer_color_value(op:,tag:,found: true,values: dst.as_slice().tail(3),edit dst: buf.as_mut_slice())
+		if size!=outbuf.len or not buf.as_slice().eq_at(0,outbuf): return false
 	var n=ks_wire_encode(op:,tag:,values: dst.as_slice().tail(3),edit dst: buf.as_mut_slice())
 	if n==0: return false
 	if op==9: n=as_u32(num_bytes(edit dst: buf.as_mut_slice(),pos: as_u64(n),s: s.tail(4).take(as_u32(dst[4]))))
@@ -86,3 +156,257 @@ fn test_ks_wire_text_request() -> bool:
 	if d[0]!=9 or d[2]!=3 or d[3]!=6 or d[4]!=3: return false
 	if ks_wire_sequence(mode: 3,s: text,edit d: d.as_mut_slice())!=12: return false
 	return ks_wire_sequence(mode: 2,s: text,edit d: d.as_mut_slice().take_mut(6))==12
+
+@export_abi
+fn test_ks_wire_cursor_retry() -> bool:
+	var b: FixedArray[u8,9]=fixed_new()
+	var w=ks_writer_new(7)
+	if not ks_writer_is_empty(w) or not ks_writer_bytes(edit w:,edit dst: b.as_mut_slice(),src: b"abcde"): return false
+	if ks_writer_pad8(edit w:,edit dst: b.as_mut_slice()) or w.pos!=5 or w.needed!=8: return false
+	if ks_writer_bytes(edit w:,edit dst: b.as_mut_slice(),src: b"xyz") or w.pos!=5 or b[5]!=0: return false
+	w.limit=8
+	if not ks_writer_pad8(edit w:,edit dst: b.as_mut_slice()) or ks_writer_len(w)!=8: return false
+	if ks_writer_put_u32_at(w:,edit dst: b.as_mut_slice(),at: 5,v: 42): return false
+	if ks_writer_put_u32_at(w:,edit dst: b.as_mut_slice(),at: 9,v: 42): return false
+	if ks_wire_buffer(op: 2,pos: 8,at: 4,v: 0x01020304,src: b"",edit dst: b.as_mut_slice())!=8: return false
+	if not b.as_slice().eq_at(0,b"abcd\x04\x03\x02\x01"): return false
+	if ks_wire_buffer(op: 3,pos: 8,at: 4,v: 0,src: b"",edit dst: b.as_mut_slice())!=0: return false
+	let got=ks_writer_into_vec(edit w:)
+	if got.first!=0 or got.count!=8 or w.limit!=0: return false
+	w=ks_writer_new(9)
+	if not ks_writer_bytes(edit w:,edit dst: b.as_mut_slice(),src: b"123456789"): return false
+	ks_writer_clear(edit w:)
+	if w.limit!=9 or w.needed!=0 or w.pos!=0: return false
+	var r=ks_reader_new(b.as_slice())
+	if not ks_reader_bytes(edit r:,n: 9) or not ks_reader_is_empty(r): return false
+	if ks_reader_position(r)!=9 or ks_reader_remaining(r)!=0: return false
+	return ks_wire_codec_max_string_bytes()==16777216 and not ks_reader_bytes(edit r:,n: 1)
+
+@export_abi
+fn test_ks_wire_motion_retry() -> bool:
+	var d: FixedArray[u64,7]=fixed_new()
+	var rows: FixedArray[f64,20]=fixed_new()
+	var dst: FixedArray[u8,9]=fixed_new()
+	let s=b"\x06\x02\x03\x01"
+	if ks_wire_read_motion(mode: 2,s:,edit d: d.as_mut_slice(),edit rows: rows.as_mut_slice().take_mut(19))!=19: return false
+	if d[0]!=0 or d[2]!=20: return false
+	if ks_wire_read_motion(mode: 2,s:,edit d: d.as_mut_slice(),edit rows: rows.as_mut_slice())!=0: return false
+	if d[0]!=4 or d[2]!=20 or rows[12]!=6.0 or rows[13]!=770.0 or rows[14]!=1.0: return false
+	if ks_wire_write_motion(mode: 2,rows: rows.as_slice(),names: b"",edit dst: dst.as_mut_slice().take_mut(0))!=4: return false
+	if ks_wire_write_motion(mode: 2,rows: rows.as_slice(),names: b"",edit dst: dst.as_mut_slice().take_mut(4))!=4: return false
+	if not dst.as_slice().eq_at(0,s): return false
+	for i in 0..<20:
+		if ks_wire_write_motion(mode: 2,rows: rows.as_slice().take(i),names: b"",edit dst: dst.as_mut_slice())!=0: return false
+	if ks_wire_write_motion(mode: 3,rows: rows.as_slice(),names: b"",edit dst: dst.as_mut_slice())!=0: return false
+	rows[12]=9.0
+	if ks_wire_write_motion(mode: 2,rows: rows.as_slice(),names: b"",edit dst: dst.as_mut_slice())!=0: return false
+	rows[12]=7.0
+	rows[19]=1.0
+	if ks_wire_write_motion(mode: 2,rows: rows.as_slice(),names: b"",edit dst: dst.as_mut_slice())!=0: return false
+	rows[19]=0.0
+	rows[1]=1.0
+	if ks_wire_write_motion(mode: 1,rows: rows.as_slice(),names: b"",edit dst: dst.as_mut_slice())!=0: return false
+	rows[1]=0.0
+	rows[2]=1.0
+	if ks_wire_write_motion(mode: 1,rows: rows.as_slice(),names: b"\xff",edit dst: dst.as_mut_slice())!=0: return false
+	rows[1]=31.0
+	return ks_wire_write_motion(mode: 0,rows: rows.as_slice(),names: b"",edit dst: dst.as_mut_slice())==0
+
+@export_abi
+fn test_ks_wire_typed_boundaries() -> bool:
+	var bytes: FixedArray[u8,36]=fixed_new()
+	var v: FixedArray[u64,7]=fixed_new()
+	var masks: FixedArray[u64,4]=fixed_new()
+	for i in 0..<4:
+		masks[i]=0x8000000000000000
+		v[i]=0x7fffffffffffffff
+		if not ks_reader_style_mask(words: v.as_slice().take(4),reserved: masks.as_slice()): return false
+		v[i]=0x8000000000000000
+		if ks_reader_style_mask(words: v.as_slice().take(4),reserved: masks.as_slice()): return false
+		v[i]=0
+	if ks_reader_style_mask(words: v.as_slice(),reserved: masks.as_slice()): return false
+	if ks_row_json_row_json(id: 0,row: 32,sub: 0,kind: 0,a: 0,b: 0,c: 0,found: true,text: b"\xff",edit dst: bytes.as_mut_slice())!=0: return false
+	if ks_row_json_row_json(id: 0,row: 30,sub: 3,kind: 0,a: 0,b: 0,c: 0,found: true,text: b"blue",edit dst: bytes.as_mut_slice())!=6: return false
+	if not bytes.as_slice().eq_at(0,b"\"blue\""): return false
+	var colors=ks_color_table()
+	var tags: FixedArray[u32,4]=fixed_new()
+	v[2]=3
+	if ks_wire_bind_color(edit table: colors,edit tags: tags.as_mut_slice(),edit payloads: masks.as_mut_slice(),at: 0,d: v.as_slice(),registry: 65536): return false
+	if not ks_wire_bind_color(edit table: colors,edit tags: tags.as_mut_slice(),edit payloads: masks.as_mut_slice(),at: 0,d: v.as_slice(),registry: 65535): return false
+	let entry=ks_color_get(table: colors,tags: tags.as_slice(),payloads: masks.as_slice(),at: 0)
+	return entry.bits==65535 and entry.tag==3
+
+@export_abi
+fn test_ks_wire_motion_windows() -> bool:
+	var rows: FixedArray[f64,20]=fixed_new()
+	var dst: FixedArray[u8,32]=fixed_new()
+	rows[0]=1.0
+	rows[11]=8.0
+	// End-of-slice is a valid location for an empty name.
+	rows[1]=1.0
+	if ks_wire_write_motion(mode: 1,rows: rows.as_slice(),names: b"a",edit dst: dst.as_mut_slice())!=22: return false
+	rows[1]=0.0
+	rows[2]=1.0
+	for i in 0..<24:
+		dst[1]=254
+		if ks_wire_write_motion(mode: 1,rows: rows.as_slice(),names: b"a",edit dst: dst.as_mut_slice().take_mut(i))!=23: return false
+		if i>=5 and dst[1]!=1: return false
+		if i<5 and dst[1]!=254: return false
+	rows[10]=9.0
+	return ks_wire_write_motion(mode: 1,rows: rows.as_slice(),names: b"a",edit dst: dst.as_mut_slice())==0
+
+@export_abi
+fn test_ks_wire_facade() -> bool:
+	var b: FixedArray[u8,32]=fixed_new()
+	var d: FixedArray[u64,7]=fixed_new()
+	let widths=b"\x02\x04\x08\x04\x08\x04"
+	for i in 0..<6:
+		let n=as_u32(widths[i])
+		if ks_wire_scalar_write(op: 12+i,bits: 0x1122334455667788,edit dst: b.as_mut_slice().take_mut(n-1))!=0: return false
+		if ks_wire_scalar_write(op: 12+i,bits: 0x1122334455667788,edit dst: b.as_mut_slice().take_mut(n))!=n: return false
+		if ks_wire_read(op: 12+i,id: 0,auto: false,linked: false,s: b.as_slice().take(n),edit d: d.as_mut_slice())!=0: return false
+		if d[0]!=as_u64(n) or d[3]!=ks_wire_load(s: b.as_slice(),at: 0,n:): return false
+	var w=ks_writer_new(7)
+	if ks_writer_string(edit w:,edit dst: b.as_mut_slice(),text: b"auto") or w.needed!=8 or w.pos!=0: return false
+	w.limit=32
+	if ks_writer_string(edit w:,edit dst: b.as_mut_slice(),text: b"\xff"): return false
+	if not ks_writer_tracks(edit w:,edit dst: b.as_mut_slice(),text: b"auto"): return false
+	if not ks_writer_placement(edit w:,edit dst: b.as_mut_slice(),text: b"1 / 2"): return false
+	if w.pos!=17: return false
+	var r=ks_reader_new(b.as_slice().take(17))
+	if ks_reader_tracks(edit r:,s: b.as_slice(),edit d: d.as_mut_slice())!=0 or r.pos!=8: return false
+	if ks_reader_placement(edit r:,s: b.as_slice(),edit d: d.as_mut_slice())!=0 or r.pos!=17: return false
+	if ks_reader_string(edit r:,s: b.as_slice(),edit d: d.as_mut_slice())!=1 or r.pos!=17: return false
+	if ks_wire_read(op: 18,id: 0,auto: false,linked: false,s: b.as_slice(),edit d: d.as_mut_slice())!=0: return false
+	if ks_wire_read(op: 19,id: 0,auto: false,linked: false,s: b.as_slice(),edit d: d.as_mut_slice())!=0: return false
+	if ks_wire_read(op: 20,id: 0,auto: false,linked: false,s: b.as_slice(),edit d: d.as_mut_slice())!=12: return false
+	if ks_wire_scalar_write(op: 4,bits: 1,edit dst: b.as_mut_slice())!=0: return false
+	if ks_reader_string(edit r:,s: b.as_slice().take(16),edit d: d.as_mut_slice())!=12: return false
+	r.pos=18
+	if ks_reader_string(edit r:,s: b.as_slice(),edit d: d.as_mut_slice())!=12: return false
+	return ks_reader_string(edit r:,s: b.as_slice(),edit d: d.as_mut_slice().take_mut(6))==12
+
+@export_abi
+fn test_ks_wire_registry() -> bool:
+	var table=ks_color_table()
+	var tags: FixedArray[u32,7]=fixed_new()
+	var payloads: FixedArray[u64,7]=fixed_new()
+	var d: FixedArray[u64,7]=fixed_new()
+	d[3]=13
+	for i in 0..<7:
+		d[2]=as_u64(i)
+		if not ks_wire_bind_color(edit table:,edit tags: tags.as_mut_slice(),edit payloads: payloads.as_mut_slice(),at: i,d: d.as_slice(),registry: 99): return false
+		let c=ks_color_get(table:,tags: tags.as_slice(),payloads: payloads.as_slice(),at: i)
+		if c.tag!=i: return false
+		if i==3 or i==4 or i==6:
+			if c.bits!=99: return false
+		else if c.bits!=13: return false
+	if not ks_wire_bind_color(edit table:,edit tags: tags.as_mut_slice(),edit payloads: payloads.as_mut_slice(),at: 0,d: d.as_slice(),registry: 0): return false
+	d[2]=7
+	if ks_wire_bind_color(edit table:,edit tags: tags.as_mut_slice(),edit payloads: payloads.as_mut_slice(),at: 0,d: d.as_slice(),registry: 0): return false
+	return not ks_wire_bind_color(edit table:,edit tags: tags.as_mut_slice(),edit payloads: payloads.as_mut_slice(),at: 0,d: d.as_slice().take(6),registry: 0)
+
+@export_abi
+fn test_ks_wire_at_capacity() -> bool:
+	var bytes: FixedArray[u8,64]=fixed_new()
+	if ks_wire_buffer(op: 2,pos: 4,at: 0,v: 7,src: b"",edit dst: bytes.as_mut_slice().take_mut(4))!=4 or bytes[0]!=7: return false
+	let segment=b"\"env(viewport-segment-width 1 2)\""
+	if ks_wire_json_dimension(id: 0,tag: 7,kind: 0,a: 0,b: 1,c: 2,text: b"",edit dst: bytes.as_mut_slice())!=as_u64(segment.len): return false
+	if not bytes.as_slice().eq_at(0,segment): return false
+	if ks_wire_json_dimension(id: 0,tag: 9,kind: 0,a: 0,b: 0,c: 0,text: b"x",edit dst: bytes.as_mut_slice())!=3: return false
+	if not bytes.as_slice().eq_at(0,b"\"x\""): return false
+	bytes[0]=78
+	if ks_wire_json_dimension(id: 0,tag: 8,kind: 10,a: 0,b: 0,c: 0,text: b"",edit dst: bytes.as_mut_slice())!=0 or bytes[0]!=78: return false
+	return ks_wire_dimension_tag(tag: 10,kind: 0)==255
+
+@export_abi
+fn test_ks_wire_windowed_text() -> bool:
+	var b: FixedArray[u8,12]=fixed_new()
+	for i in 0..<37:
+		let n=ks_row_json_row_json(id: 0,row: 512+i,sub: 3,kind: 0,a: 0,b: 0,c: 0,found: true,text: b"a",edit dst: b.as_mut_slice())
+		if i==0 or i==28 or i==29 or i==31 or i==33 or i==34 or i==35:
+			if n!=0: return false
+		else if n!=2 or not b.as_slice().eq_at(0,b"\"a"): return false
+	if ks_row_json_row_json(id: 0,row: 800,sub: 0,kind: 0,a: 0,b: 0,c: 0,found: true,text: b"\n",edit dst: b.as_mut_slice())!=2: return false
+	if not b.as_slice().eq_at(0,b"\\n"): return false
+	if ks_row_json_row_json(id: 0,row: 284,sub: 9,kind: 0,a: 0,b: 0,c: 0,found: true,text: b"\x01",edit dst: b.as_mut_slice())!=7: return false
+	return b.as_slice().eq_at(0,b"\\u0001\"")
+
+@export_abi
+fn test_ks_wire_raw_model() -> bool:
+	var rows: FixedArray[f64,20]=fixed_new()
+	var dst: FixedArray[u8,22]=fixed_new()
+	rows[0]=1.0
+	rows[3]=u32_to_f64(0xffc00042)
+	rows[4]=u32_to_f64(0x80000000)
+	rows[5]=u32_to_f64(0x7fc00003)
+	rows[11]=8.0
+	if ks_wire_write_motion(mode: 257,rows: rows.as_slice(),names: b"",edit dst: dst.as_mut_slice())!=22: return false
+	if not dst.as_slice().eq_at(5,b"\x42\x00\xc0\xff\x00\x00\x00\x80\x00\x03\x00\xc0\x7f"): return false
+	if ks_wire_write_motion(mode: 256,rows: rows.as_slice(),names: b"",edit dst: dst.as_mut_slice())!=11: return false
+	return dst.as_slice().eq_at(2,b"\x42\x00\xc0\xff\x00\x00\x00\x80\x00")
+
+@export_abi
+fn test_ks_wire_component_fields() -> bool:
+	var buf: FixedArray[u8,80]=fixed_new()
+	var data: FixedArray[u64,6]=fixed_new()
+	if ks_wire_dimension_model(code: 29,a: 0,b: 0,c: 0)!=0xffffffff: return false
+	if ks_wire_dimension_model(code: 7,a: 1,b: 2,c: 0)!=4: return false
+	if ks_wire_dimension_model(code: 13,a: 1,b: 15,c: 16)!=0xffffffff: return false
+	if ks_wire_dimension_model(code: 23,a: 1,b: 0,c: 0)!=2312: return false
+	if ks_wire_dimension_model(code: 25,a: 1,b: 4,c: 3)!=197638: return false
+	if ks_wire_dimension_model(code: 24,a: 0,b: 0,c: 0)!=9: return false
+	if ks_wire_dimension_model(code: 28,a: 0,b: 0,c: 0)!=513: return false
+	if ks_wire_dimension_model(code: 6,a: 0,b: 0,c: 0)!=196613: return false
+	if ks_wire_dimension_model(code: 2,a: 0,b: 0,c: 0)!=3: return false
+	if ks_wire_dimension_model(code: 0,a: 0,b: 0,c: 0)!=0: return false
+	if ks_wire_grid_write(placement: false,text: b"auto",edit dst: buf.as_mut_slice().take_mut(7))!=8: return false
+	if ks_wire_grid_write(placement: true,text: b"auto",edit dst: buf.as_mut_slice().take_mut(8))!=8: return false
+	if not buf.as_slice().eq_at(0,b"\x04\x00\x00\x00auto"): return false
+	if ks_wire_grid_write(placement: false,text: b"\xff",edit dst: buf.as_mut_slice())!=0: return false
+	for i in 0..<32:
+		let p=(i&1)!=0
+		let strict=(i&2)!=0
+		let parsed=(i&4)!=0
+		let left=(i&8)!=0
+		let right=(i&16)!=0
+		if ks_wire_grid_accept(placement: p,strict:,parsed:,left:,right:)!=(parsed and (not p or not strict or (left and right))): return false
+	let s=b"color(display-p3 1 0 0)"
+	if ks_wire_admit_color(tag: 4,text: s,profiles: b"",edit scratch: buf.as_mut_slice())!=4: return false
+	if ks_wire_admit_color(tag: 3,text: s,profiles: b"",edit scratch: buf.as_mut_slice())!=0: return false
+	if ks_wire_admit_color(tag: 6,text: b"color(--x 1 0 0)",profiles: b"",edit scratch: buf.as_mut_slice().take_mut(0))!=8: return false
+	for j in 0..<8:
+		let n=ks_wire_resource(tag: j,id: 0,platformOffset: 0,text: s,edit dst: buf.as_mut_slice())
+		if j==3 or j==4 or j==6:
+			if n!=as_u64(s.len) or not buf.as_slice().eq_at(0,s): return false
+		else if n!=0: return false
+	var tree: FixedArray[u64,2]=fixed_new()
+	tree[0]=256
+	if ks_wire_comparison(tree: tree.as_slice(),edit data: data.as_mut_slice().take_mut(3))!=0: return false
+	if ks_wire_comparison(tree: tree.as_slice().take(1),edit data: data.as_mut_slice())!=0: return false
+	return (ks_wire_comparison(tree: tree.as_slice(),edit data: data.as_mut_slice())>>32)==2 and data[2]==256
+// Exercise invalid projections that cannot come from Rust's typed enums.
+@export_abi
+fn test_ks_wire_invalid_window() -> bool:
+	var buf: FixedArray[u8,16]=fixed_new()
+	if ks_wire_dimension_tag(tag: 5,kind: 4)!=255: return false
+	if ks_row_json_row_json(id: 0,row: 1056,sub: 0,kind: 0,a: 0,b: 0,c: 0,found: true,text: b"z",edit dst: buf.as_mut_slice())!=0: return false
+	return ks_row_json_row_json(id: 0,row: 544,sub: 0,kind: 0,a: 0,b: 0,c: 0,found: true,text: b"",edit dst: buf.as_mut_slice())==0
+
+@export_abi
+fn test_ks_wire_grid_windows() -> bool:
+	var buf: FixedArray[u8,32]=fixed_new()
+	var meta: FixedArray[u64,7]=fixed_new()
+	if ks_wire_grid_raw(text: b"auto",edit dst: buf.as_mut_slice().take_mut(7))!=8: return false
+	if ks_wire_grid_raw(text: b"auto",edit dst: buf.as_mut_slice().take_mut(8))!=8: return false
+	if ks_wire_grid_raw(text: b"\xff",edit dst: buf.as_mut_slice())!=0: return false
+	if not buf.as_slice().eq_at(0,b"\x04\x00\x00\x00auto"): return false
+	var reader=ks_reader_new(buf.as_slice())
+	if ks_wire_grid_read(edit r: reader,s: buf.as_slice().take(31),id: 37,edit d: meta.as_mut_slice())!=12: return false
+	if ks_wire_grid_read(edit r: reader,s: buf.as_slice(),id: 37,edit d: meta.as_mut_slice().take_mut(6))!=12: return false
+	reader.pos=33
+	if ks_wire_grid_read(edit r: reader,s: buf.as_slice(),id: 37,edit d: meta.as_mut_slice())!=12: return false
+	if ks_wire_resource(tag: 4,id: 9,platformOffset: 3,text: b"abc",edit dst: buf.as_mut_slice())!=3: return false
+	if ks_wire_resource(tag: 3,id: 9,platformOffset: 4,text: b"abc",edit dst: buf.as_mut_slice())!=0: return false
+	if ks_wire_resource(tag: 3,id: 9,platformOffset: 1,text: b"abc",edit dst: buf.as_mut_slice())!=2: return false
+	return buf.as_slice().eq_at(0,b"bc")

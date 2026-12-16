@@ -2,8 +2,11 @@
 
 Builds a canary copy of the generated K interface in which the result of one
 K function, chosen at run time by GD_CANARY, is perturbed (low bit flipped,
-bool negated). Every K function the generated adapter calls is a canary in
-turn. With that canary active, the adapted crate must change an observed
+bool negated). With GD_CANARY=NAME:out the return value stays and every
+byte of the byte buffers NAME fills (gd_poll's dst, gd_reason's text) is
+flipped instead, so an adapter that calls K but reads Rust's own data is
+seen too (the second audit's B2). Every K function the generated adapter
+calls is a canary in turn, and each one with a byte buffer a second time. With that canary active, the adapted crate must change an observed
 result: the native traces differ from stock Rust, an integrated test fails,
 or a run does not finish. An adapter entry that returned early or answered
 from Rust would leave the canary unseen, and this stage fails naming it.
@@ -20,11 +23,17 @@ abi = (s / 'abi/device.rs').read_text()
 names = re.findall(r'^pub fn (gd_\w+)\(', abi, re.M)
 out = []
 current = None
+fills = {}
 for line in abi.splitlines():
-    m = re.match(r'pub fn (gd_\w+)\(', line)
+    m = re.match(r'pub fn (gd_\w+)\((.*)\) ->', line)
     if m:
         current = m.group(1)
+        bufs = re.findall(r'(\w+): &mut \[u8\]', m.group(2))
+        if bufs:
+            fills[current] = bufs
     if current and line.strip() == 'Ok(out_ret)':
+        for b in fills.get(current, []):
+            out.append(f'    if crate::__picked("{current}:out") {{ for x in {b}.iter_mut() {{ *x ^= 1; }} }}')
         line = line.replace('Ok(out_ret)', f'Ok(crate::__canary("{current}", out_ret))')
         current = None
     out.append(line)
@@ -36,9 +45,12 @@ impl Canary for u32 { fn canary(self) -> Self { self ^ 1 } }
 impl Canary for u64 { fn canary(self) -> Self { self ^ 1 } }
 impl Canary for i64 { fn canary(self) -> Self { self ^ 1 } }
 impl Canary for () { fn canary(self) -> Self { self } }
-pub(crate) fn __canary<T: Canary>(name: &str, x: T) -> T {
+pub(crate) fn __picked(name: &str) -> bool {
     static PICK: std::sync::OnceLock<String> = std::sync::OnceLock::new();
-    if PICK.get_or_init(|| std::env::var("GD_CANARY").unwrap_or_default()) == name { x.canary() } else { x }
+    PICK.get_or_init(|| std::env::var("GD_CANARY").unwrap_or_default()) == name
+}
+pub(crate) fn __canary<T: Canary>(name: &str, x: T) -> T {
+    if __picked(name) { x.canary() } else { x }
 }
 ''')
 (c / 'device.rs').write_text('\n'.join(out) + '\n')
@@ -89,8 +101,9 @@ def suite(pick):
 # Control: with no canary the canary build behaves as the real one.
 assert native(''), 'canary build differs from stock with no canary'
 assert suite('') is None, 'canary build fails with no canary'
+picks = used + [n + ':out' for n in used if n in fills]
 missed = []
-for pick in used:
+for pick in picks:
     try:
         same = native(pick)
     except subprocess.TimeoutExpired:
@@ -104,5 +117,6 @@ for pick in used:
     else:
         print(f'{pick}: NOT DETECTED', flush=True)
         missed.append(pick)
-print(f'{len(used) - len(missed)} of {len(used)} adapter K entries detected')
+print(f'{len(picks) - len(missed)} of {len(picks)} canaries detected: the return values of {len(used)} '
+      f'adapter K entries and the filled byte buffers of {len(picks) - len(used)}')
 sys.exit(1 if missed else 0)

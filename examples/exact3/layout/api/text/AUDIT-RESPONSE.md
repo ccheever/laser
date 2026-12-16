@@ -1,8 +1,111 @@
 # Responses to the independent layout text audits
 
+## December 16 review of 31a620780c
+
+The audit confirmed both partial source rows and the four replayed
+line-record tests at rung 3. It found no wrong result under the
+review rules and rejected M1 through M8. The changes below address
+the observations and a separate failure on a long borrowed string.
+
+### O1. A conditional Rust answer could escape detection
+
+I installed the stock accepts_glyph body only for Some(previous) in
+a disposable copy. The old check accepted it and reported 73 rejected
+substitutions. [dispatch.rs](oracle/dispatch.rs) now runs four scenarios.
+They cover None, an equal cluster and both order violations, even and
+odd levels, UTF-8 lengths from one to four bytes, different font and
+metric bits, and different records and credits. Fixed defaults have
+no input. The original, short and paged calls have separate trace
+checks. Reinstalling the same bypass now fails on glyph@1 through
+glyph@3 and paged_glyph@1 through paged_glyph@3.
+
+[The driver](oracle/adapter/integrate.py) compares the ordered results
+of both executables and checks that every scenario contains every
+entry. Each observation must lose its trace on substitution with the
+stock result. In a separate process a changed K reply must change that
+operation's result or produce a panic after the injection. The sample
+covers 80 entries in four scenarios, 320 substitutions and 320
+perturbations. This is finite input coverage.
+
+### O2. NaN payload in the folded example
+
+[The runtime comparison](oracle/runtime_metrics.rs) reads its seed and
+count from arguments and passes the em bits through black_box. It
+compares 0x7fc12345 and 1,000,000 xorshift inputs, 3,870 of them NaNs.
+Both binaries emit the input and all seven f32 fields in little-endian
+order. The 32,000,032 bytes agree exactly. Every adapted call must
+return from K metrics, while every stock trace must be empty. Only
+the separate arithmetic check on foldable literals in generated.rs
+allows NaNs to agree by class. Raw copies and signed zeros retain
+bit equality.
+
+### O3. Panic diagnostics and precedence
+
+[The refusal test](oracle/refusals.rs) first passed on stock and
+failed on the overlay with `invalid shaping bounds` for byte 2 of
+`aé`. [The K checks](oracle/span.lsrk) now decide containment before
+the target slice. For a rejected target the adapter requests Rust's
+slice diagnostic from the original str. For a rejected context it
+reports the original assertion. The test compares the panic payload
+on seven invalid requests, including simultaneous errors and
+usize::MAX. The existing test keeps the distinction between validation
+and a direct shape with a context endpoint inside a scalar.
+
+### Physical string lengths
+
+The adapter no longer narrows a paragraph length through index().
+The retained K owner loads and copies scalar-aligned pages and carries
+the digest into the next owner. The stable String view, comparison,
+fallback and fallback windows use bounded loans or u64 extents.
+[The page operations](oracle/paged.lsrk) select the next part of the
+target, check endpoint samples and restore absolute cluster offsets.
+Only emitted clusters need to fit u32 on direct shape.
+
+A new 64-bit test borrowed a 4,294,967,303-byte string. After the
+fallback repair, stock passed and the overlay still raised
+`OverflowTrap` on request validation. With paged validation and shape,
+both pass, including the cluster at u32::MAX, the next cluster's panic,
+and an empty target beyond that limit. [large.rs](oracle/large.rs)
+checks multi-page retained strings in both directions. The largest
+retained test is 430 MB. A retained 4 GiB allocation was not tested.
+
+### O4. Clean checkout, missing Wasm linker and interrupted Cargo run
+
+I ran the checks on Linux x86-64 from a git archive of e1db00ae55
+with a new Cargo target and no lane variables required by the gate.
+The reviewer ran out of disk during the stock build on Darwin. The
+Linux run rebuilt the native and Wasm artifacts and passed the
+release-link test on both stock and overlay. Each passed all 115
+exact-layout tests including the four line-record cases, all 12
+exact-text-typeset tests and eight additional tests. Both passed
+14 window and two page cases and emitted 430,000,002 Debug bytes.
+The adapted release executable and Node on the new Wasm module
+matched all 498 vectors. macOS remains untested here.
+
+### Snapshot and evidence
+
+The vendored UTF-8 file already matched snapshot 007 byte for byte.
+The check verifies this before building. [evidence.json](evidence.json)
+now reports the extra shared line-hold test and seven new local tests,
+606 in the main replay. There are also ten owner tests, one dispatch
+test and one graph test on all three arms. It includes the newly
+computed native and Wasm Lean totals, source digests, mutation report
+hash and runtime metric counts.
+
+### Mutation follow-up
+
+Three changed implementations received new bounded searches. Wasm
+refused 115 of 118 changes. The two owner survivors at lines 52 and
+54 now fail on a stale hold and a missing leaf respectively. The
+span survivor at line 18 now fails a negative precondition test
+with a two-word output and empty text. The main gate replays all
+three changes and their controls. See [the search records](oracle/sweeps.json)
+and [research.md](research.md) for provenance. The auditor's eight
+mutations all failed existing tests and required no new exception.
+
 ## Confirmed review, December 15
 
-The current AUDIT.md confirms two partial sources and one replayed
+The December 15 report confirmed two partial sources and one replayed
 test file, all at rung 3. Those classifications remain unchanged.
 
 ### G1. Discarding the K answer
@@ -194,7 +297,7 @@ the stock multiplication result for signaling NaNs.
 ## Remaining scope
 
 The shared layout records and physical loans still have u32 lengths.
-In particular, line storage and paragraph data must fit the arena.
+Line storage must fit the arena. Paragraphs can span many arenas.
 The generated owner binding limits individual native slice arguments
 to i32::MAX elements. Paragraph import and export use smaller chunks.
 The adapter supplies each packed line offer as one argument. Rust

@@ -60,3 +60,41 @@ fn resolved_digest(schema:&Schema,slot:usize,source:Option<&crate::Content>,save
     });
     result
 }
+
+// Retain the source and table together through publication. Rust's
+// original resolver supplies the typed object and any custom failures.
+struct PreparedContent {
+    id:u64,
+    digest:u64,
+    _table:Vec<u64>,
+    _storage:Vec<u8>,
+}
+fn prepare_content(p:&Parsed<'_>,schema:&Schema,pending:&Pending,source:Option<&crate::Content>)->Option<PreparedContent> {
+    let source=source?;
+    let [slot]=schema.content.as_slice() else {return None};
+    let res=schema.resources[*slot];
+    if p.catalog.sealed!=1 || res.name!="content-lifecycle.Blob"
+        || !schema.registration.initialisers.iter().any(|r|r.id==res.id && r.supplied)
+        || resource_body(res,&(res.shape)())!=2 {return None}
+    let start=p.resources.get(*p.content_slots.first()? as usize)?.digest?;
+    let mut keys=std::collections::BTreeSet::from([start]);
+    let mut edits=Vec::new();
+    for (tick,id,key) in pending.content() {
+        keys.insert(key);
+        edits.extend([tick.0,id,key]);
+    }
+    let mut raw=Vec::new();
+    let mut sizes=Vec::new();
+    source.each(|key,wire| {
+        if keys.contains(&key) {sizes.push(save_count(wire.len()));raw.extend_from_slice(wire);}
+    });
+    let count=(p.catalog.columns+p.catalog.resources) as usize;
+    let mut storage=vec![0;raw.len()];
+    let mut table=vec![0;5*(1+edits.len()/3)];
+    let ready=crate::ks::gc_saves_content(&p.catalog,&p.directory[..count],res.id,save_count(*slot),
+        &raw,&sizes,&edits,&mut vec![0;sizes.len()*6],&mut vec![0;sizes.len()],
+        &mut storage,&mut vec![0;sizes.iter().copied().max().unwrap_or(0) as usize],&mut table).unwrap();
+    // Open resolvers need not implement the closed Blob codec.
+    if ready.status!=0 {return None}
+    Some(PreparedContent{id:res.id,digest:ready.word,_table:table,_storage:storage})
+}

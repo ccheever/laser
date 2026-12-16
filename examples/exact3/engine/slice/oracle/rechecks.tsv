@@ -50,3 +50,6 @@ toml.lsrk	50	false	true	test_slice_toml_error_order
 toml.lsrk	83	!=	==	test_slice_scratch_refusal test_slice_toml_capacity
 toml.lsrk	102	w.full	false	test_slice_toml_error_order
 toml.lsrk	127	<	<=	equivalent
+slice_parts.lsrk	10	w.full	false	test_slice_parts
+slice_parts.lsrk	10	1	0	test_slice_parts
+slice_parts.lsrk	10	1	2	test_slice_parts

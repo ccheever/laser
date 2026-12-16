@@ -125,8 +125,21 @@ def adapted_session(work, dest, env, records):
     # Unknown ids, bad arity and nonfinite parameters fail before evaluation.
     # Division by zero and overflow still send their intents to settlement.
     # The live timer increments its key in one additional numeric action.
-    if len(calls) != 18 or item["numeric_stores"] != 31:
-        raise RuntimeError(f"expected eighteen numeric actions and thirty-one stores in K, got {calls}")
+    wide = re.findall(r"^K wide begin (\d+) (\d+)\n(.*?)^K wide end$",
+                      (work / "adapted-session.log").read_text(), re.M | re.S)
+    projections = [line.split("\t") for line in expected.splitlines() if line.startswith("wide_step_")]
+    if len(wide)!=8 or len(wide)!=len(projections):
+        raise RuntimeError("missing wide action probes")
+    for (count, kind, trace), row in zip(wide,projections):
+        slots, mixed, *_ = row[4].split(",")
+        result = list(map(int,row[6].split(",")))
+        store = ("K action 0 stores 1" if kind=="0" else f"K scalar 0 stores {result[1:4]}")
+        if (count,kind)!=(slots,mixed) or trace.splitlines().count(store)!=1:
+            raise RuntimeError(f"unmatched projected action {slots} {mixed} {store}")
+    numeric = sum(kind=="0" for _,kind,_ in wide)
+    if numeric!=4 or len(calls)-numeric!=18 or item["numeric_stores"]-numeric!=31:
+        raise RuntimeError(f"expected eighteen original numeric actions plus four wide actions, got {calls}")
+    item["wide_projections"]=len(wide)
     batches = re.findall(r"^K journal (\d+) lines (\d+)$", (work / "adapted-session.log").read_text(), re.M)
     item["journal_batches"] = [[int(before), int(after)] for before, after in batches]
     # The refused turn and empty batch do not submit any lines.
@@ -144,9 +157,12 @@ def adapted_session(work, dest, env, records):
     item["queue_drains"] = [[int(mode), int(n), int(take)] for mode, n, take in queue]
     inserts = [tuple(map(int,m)) for m in re.findall(r"^K enqueue (\d+) (\d+) (\d+)$",
                 (work / "adapted-session.log").read_text(), re.M)]
-    if not any(a==1 for a,n,t in inserts) or not any(a==0 and n>1 for a,n,t in inserts) or sum(t for a,n,t in inserts)!=1:
+    if not any(a==1 for a,n,t in inserts) or not any(a==0 and n>1 for a,n,t in inserts) or sum(t for a,n,t in inserts)!=0:
         raise RuntimeError(f"unexercised typed command queue {inserts}")
     item.update(queued_commands=sum(n for a,n,t in inserts),exceptional_batches=sum(t for a,n,t in inserts))
+    wide=re.findall(r"^K wide queue (\d+) (\d+)$",(work / "adapted-session.log").read_text(),re.M)
+    if wide!=[("0","70010")]:
+        raise RuntimeError(f"missing pooled 70,000-byte argument {wide}")
     want_predicate, want_queue = [], []
     for line in expected.splitlines():
         trace, op, _, args, msg, _, values = line.split("\t")
@@ -158,6 +174,8 @@ def adapted_session(work, dest, env, records):
                 want_predicate.append([len(order), int(taken)])
             else:
                 want_queue.append([int(msg), len(order), int(taken)])
+        elif op == "230":
+            want_queue.append([0,1,1])
         elif trace == "stateful":
             if op == "0":
                 pending = 0
@@ -177,6 +195,14 @@ def adapted_session(work, dest, env, records):
     pending = [[0, 0], [0, 0], [1, 1], [0, 0], [2, 0], [1, 1], [0, 2], [2, 0], [0, 2]]
     pending.extend([[2,0],[0,1],[1,2],[3,3],[1,2],[0,1]])
     pending.extend([[0,0]]*8)
+    direct_sizes = [(int(depth),int(size),row[6].split(",")[0]=="1")
+                    for row in (line.split("\t") for line in expected.splitlines() if line.startswith("direct_step_"))
+                    for depth,size in [row[4].split(",")]]
+    assert len(direct_sizes)==9 and sum(ok for _,_,ok in direct_sizes)==8
+    pending.extend([[0,0]]*len(direct_sizes))
+    runtime=[bytes.fromhex(line.split("\t")[2]) for line in expected.splitlines() if line.startswith("runtime_step_")]
+    assert len(runtime)==30
+    pending.extend([[0,0]]*len(runtime))
     pending.extend([9-i,i] for i in range(10))
     pending.append([9,0])
     prefixes = re.findall(r"^K prefix \[([0-9, ]+)\]$", (work / "adapted-session.log").read_text(), re.M)
@@ -193,9 +219,11 @@ def adapted_session(work, dest, env, records):
         raise RuntimeError(f"mismatched published direct values {payloads}")
     borrowed=[(int(i),bytes(json.loads(data))) for i,data in re.findall(
         r"^K borrowed (\d+) (\[.*?\])$", (work / "adapted-session.log").read_text(), re.M)]
-    if borrowed!=[(3,pooled[0]),*((0,wire) for wire in pooled[1:])]:
+    extended=[(0,b"\x05"*d+b"\x02"+n.to_bytes(4,"little")+bytes(n)) for d,n,_ in direct_sizes]
+    extended.extend((0,wire) for wire in runtime)
+    if borrowed!=[(3,pooled[0]),*((0,wire) for wire in pooled[1:]),*extended]:
         raise RuntimeError(f"mismatched borrowed direct values {borrowed}")
-    item.update(direct_batches=len(prefixes), pooled_reads=len(payloads), borrowed_reads=len(borrowed))
+    item.update(extended_direct=len(extended),direct_batches=len(prefixes), pooled_reads=len(payloads), borrowed_reads=len(borrowed))
     if item["direct_writes"] != pending:
         raise RuntimeError(f"unexpected K direct positions {item['direct_writes']}")
     names = re.findall(r"^K name (\d+) result (\d+)$", (work / "adapted-session.log").read_text(), re.M)
@@ -721,6 +749,11 @@ def adapted_session(work, dest, env, records):
             requested.append((args, str(int(int(values.split(",")[1]) != 2**64 - 1))))
         if op == "40":
             requested.append((args, values.split(",")[0]))
+        if op == "233":
+            words = values.split(",")
+            if len(words) != 5 or words[0] != "1":
+                raise RuntimeError("incomplete wide store sequence")
+            requested.append((str(int(words[1])&0xffffffff), "1"))
         if op == "82":
             words = values.split(",")
             if len(words) != 1+3*int(words[0]):
@@ -730,7 +763,7 @@ def adapted_session(work, dest, env, records):
     if len(projected)!=241 or projected!=wanted_values or value_sites!=443 or value_commands!=6:
         raise RuntimeError(f"unexpected value actions {len(projected)} or stores {value_sites}")
     item.update(value_actions=len(projected), value_stores=value_sites, value_commands=value_commands)
-    if len(requested) != 116+value_sites or sites != requested:
+    if len(requested) != 116+8+value_sites or sites != requested:
         raise RuntimeError(f"unexpected K write-site reads {len(sites)}, first calls {sites[:8]}")
     log = (work / "adapted-session.log").read_text()
     views = re.findall(r"^K journal view (\d+) words (\d+)$", log, re.M)

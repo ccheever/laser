@@ -493,3 +493,49 @@ failed at line 28. All 22 Rust-answer substitutions were detected.
 The five site trees matched byte for byte. These observations support
 keeping the coverage rows partial. The original Rust implementation
 still owns required behavior and the unmodified suites remain red.
+
+## Moving the binding index into K
+
+[observed] An early collision in one scope affects the result even when
+a later module cannot be read. With `let $c;` in the first activation
+and `broken` as module b, shipping share returned Ok(None). The previous
+adapter returned Err("The b module does not open as an activation").
+The new [order test](oracle/scope_order.rs) compares four collisions and
+four near misses against the pinned body. K checks each resolved scope
+before the next parse. The ordinary library intersection still has to
+check for reserved reads in statements that might move.
+
+[observed] The adapter no longer creates a second BTreeSet to intern
+names or sorts use triples. K stores ranks and WebSplitUse records in
+separate arenas. The Oxc reader still builds its own scope maps. The
+[generated comparison](oracle/bindings_cases.rs) uses Rust sorted keys
+and tuple order as the oracle for this representation. It cannot test
+whether a JavaScript name resolved to the correct declaration. A
+mutation dropping role 16 from the use list survived the first fixed
+tests because the global fell between statements. Another test now
+puts local role 15 and global role 16 at the same statement start in
+successive calls.
+
+[observed] Each [library pair](library-cost.json) times ten calls after
+one warmup batch. The harness alternates order, checks library bytes and
+both rewritten modules first, and keeps Oxc in both paths. Rust runs the
+shipping function, including its initializer logic. The adapter calls
+K for that logic and includes conversion. The web and plan crates use
+optimization level 3. Other dependencies retain the test profile.
+The combined process peaked at 12,058,624 bytes.
+
+| Declarations per module in pairs | Median Rust ms | Median adapter ms | Median paired adapter/Rust | Range over 9 pairs |
+|---:|---:|---:|---:|---:|
+| 4 | 0.505 | 0.742 | 2.204 | 0.849–3.827 |
+| 128 | 41.415 | 18.834 | 0.453 | 0.244–1.657 |
+
+[inferred] Neither range settles parity. The result includes the
+original intersection algorithm, scope resolution and reparsing.
+A separate integrated profile should count comparisons and allocations
+and measure copying from Oxc before crediting the change in ratio to
+the K index. Reusing the index across rewrites needs a stable source
+lifetime. No language extension is required for this local table.
+
+[observed] The selector rerun in the same profile yielded a median
+full adapter/Rust ratio of 31.349 (25.421–44.429) and a prepared-view
+ratio of 0.464 (0.363–0.557). Peak process RSS was 31,719,424 bytes.

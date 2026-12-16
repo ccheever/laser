@@ -14,14 +14,26 @@ fn at_catalogue_frame(edit stream: Arena[u8], data: Slice[u8]) -> bool:
 		if not stream.push(as_u8(size>>(8*j))): return false
 	return at_ci_bytes(edit stream:,data:)
 
+// Check the full framed size before narrowing to the arena budget.
+fn at_ci_key_space(length, arguments: u32) -> u32:
+	let bytes=64+as_u64(length)+8*as_u64(arguments)
+	if bytes>4294967295: return 0
+	return as_u32(bytes)
+
 @export_abi
 pub fn at_catalogue_archive_key(common, sources, data: Slice[u8], ends: Slice[u32], edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
 	if common.len!=32 or sources.len!=32: return 0
 	if dst.len<64: return -64
-	let bytes=64+as_u64(data.len)+8*as_u64(ends.len)
-	if bytes>4294967295: return 0
-	var stream: Arena[u8]=arena_new(as_u32(bytes))
+	let bytes=at_ci_key_space(length: data.len,arguments: ends.len)
+	return at_ci_key_write(bytes:,common:,sources:,data:,ends:,edit dst:)
+
+// Zero denotes an unrepresentable framed length. Never pass that
+// sentinel to arena_new, where it would select an unbounded arena.
+fn at_ci_key_write(bytes: u32, common, sources, data: Slice[u8], ends: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if bytes==0: return 0
+	var stream: Arena[u8]=arena_new(bytes)
 	if not at_ci_bytes(edit stream:,data: common): return 0
 	if not at_ci_bytes(edit stream:,data: sources): return 0
 	var pos: u32=0

@@ -4,6 +4,12 @@ from collections import Counter
 
 def install(root, work):
     from adapter import policy, providers
+    # Expose the same read operation used by Manifest::read, retaining the
+    # bytes it already returns. The original reader body stays unchanged.
+    reader=root/'contract/cli/src/manifest.rs'
+    decl='pub(crate) fn read_with_source('
+    assert reader.read_text().count(decl)==1
+    reader.write_text(reader.read_text().replace(decl,'/// Read the manifest with the bytes it parsed.\n    pub fn read_with_source('))
     providers.install(root/"apple/tool")
     policy.install(root)
     lib=root/'apple/tool'
@@ -39,13 +45,19 @@ def run(work):
              EXACT_HOURLY_SHARED_PRODUCTS='', CARGO_NET_OFFLINE='true')
     suites=[['-p','exact-apple-tool','--test','origin_startup'],
             ['-p','exact-apple-tool','--lib','--','build::origin_tests::','build::origin_product_tests::','tests::build_request_checks_the_plan_before_prebuilding'],
-            ['-p','exact-session-ios','--lib','--','resident_tests::caltrain::']]
+            ['-p','exact-session-ios','--lib','--','resident_tests::caltrain::'],
+            ['-p','exact-apple-tool','--test','box_shadow'],
+            ['-p','exact-apple-tool','--test','open_url'],
+            ['-p','exact-apple-tool','--test','native_bar_identifiers']]
     results={}
     for mode in ['stock','linked']:
         lib=root/'apple/tool'
         if mode=='stock':
             (lib/'build.rs').unlink(missing_ok=True)
             (lib/'src/build/product_inputs.rs').unlink(missing_ok=True)
+            reader='contract/cli/src/manifest.rs'
+            if (tree/reader).read_bytes()!=(root/reader).read_bytes():
+                shutil.copyfile(tree/reader,root/reader)
             for name in ['src/build/products.rs','src/build.rs']:
                 shutil.copyfile(tree/'apple/tool'/name,lib/name)
         else: install(root,work)
@@ -74,7 +86,12 @@ def run(work):
         assert (a['passed'],a['failed'],a['ignored'])==(b['passed'],b['failed'],b['ignored'])
         assert b['calls'],b
         assert a['output']==b['output'] and a['exit']==b['exit']
-    for entry in ['at_build_at','at_products_inputs','at_world_contacts','at_recorded_canvas_check_plan']:
+    for entry in ['at_build_at','at_products_inputs','at_products_manifest','at_recorded_canvas_check_plan']:
         assert results['linked'][1]['calls'].get(entry,0)>0,entry
+    # The compile-only products reach the K feature lattice and session
+    # constructor with the real providers and the iOS simulator SDK.
+    for entry in ['at_products_features','at_products_create','at_products_worker','at_products_declaration']:
+        for suite in results['linked'][3:]:
+            assert suite['calls'].get(entry,0)>0,entry
     Path('integration.json').write_text(json.dumps(results,indent=2)+'\n')
     return results

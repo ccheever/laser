@@ -20,17 +20,27 @@ impl Looks {
         codec: Option<&ViewsScalar>,
         old: &[RowKey],
         new: Vec<Declaration>,
-    ) -> (Vec<RowKey>, crate::ViewReport) {
+    ) -> (Vec<RowKey>, crate::ViewReport, Vec<u64>) {
         use crate::views_word::Token;
         let mut keys = Vec::with_capacity(new.len());
         for (mut key, mut value, _) in new {
             self.prepare(self.serial);
             let birth = if let Owner::Instance {scope, key: bytes} = &mut key.0 {
-                let mut canonical = vec![0;bytes.len()];
+                // Retain the same header on repeated declarations. The
+                // layer needs only a handle after full segmented comparison.
+                for (prior, id) in old {
+                    if *id==key.1 {
+                        if let Owner::Instance {scope:s,key:k}=prior {
+                            if s==scope && k==bytes { *bytes=k.clone(); break; }
+                        }
+                    }
+                }
+                let handle=bytes.serial().to_be_bytes();
+                let mut canonical=[0;8];
                 let born = layer.instance(0, scope.0, scope.1, key.1, self.epoch, self.serial,
-                                          bytes, &mut canonical).unwrap();
+                                          &handle, &mut canonical).unwrap();
                 assert_ne!(born,0,"instance key refused");
-                *bytes = canonical.into();
+                assert_eq!(handle,canonical);
                 born
             } else {
                 self.locate(&key).map_or(self.epoch, |i| self.rows.at(i).born)
@@ -93,12 +103,14 @@ impl Looks {
         let mut report = [0; 4];
         assert!(layer.finish(0, self.serial, &mut removed, &mut report).unwrap());
         self.prepare(self.serial);
+        let mut births=Vec::new();
         for &index in &removed[..report[2] as usize] {
+            births.push(self.rows.get(&old[index as usize]).unwrap().born);
             self.remove(&old[index as usize], None, &mut Delta::default());
         }
         self.reserve_publish();
         self.finish_overlay_batch();
         let [added, changed, removed, kept] = report;
-        (keys, crate::ViewReport { added, changed, removed, kept })
+        (keys, crate::ViewReport { added, changed, removed, kept },births)
     }
 }

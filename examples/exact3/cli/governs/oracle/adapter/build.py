@@ -1,9 +1,9 @@
 """Overlay only in scratch. Preserve module sources for discovery and all test bodies."""
 import os,re
 from pathlib import Path
-s=Path(os.environ.get('WORK_DIR') or Path(os.environ['LANE_ROOT'])/'scratch').resolve()
+s=Path(os.environ['WORK_DIR']).resolve()
 repo=s/'repo'
-rust_tree=Path(os.environ.get('RUST_TREE') or Path(os.environ['LANE_ROOT'])/'rust').resolve()
+rust_tree=Path(os.environ['RUST_TREE']).resolve()
 src=rust_tree/'cli/governs'
 out=s/'overlay'
 out.mkdir(exist_ok=True)

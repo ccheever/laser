@@ -9,22 +9,19 @@ def script(body):
 '''+body[end:]
     start=body.index('            let end = "})();</script>";',body.index('pub(crate) fn script('))
     end=body.index('        if input(plan)',start)
-    body=body[:start]+'''            script=k::write("modal",script.len()+split::MODAL_ESCAPE_JS.len(),|dst|
-                k::web_routing_splice(script.as_bytes(),split::MODAL_ESCAPE_JS.as_bytes(),0,dst)).unwrap();
+    body=body[:start]+'''            script=k::splice("modal",&script,split::MODAL_ESCAPE_JS,0).unwrap();
         }
 '''+body[end:]
     start=body.index('            script = format!("{body}{helpers}{end}");')
     end=body.index('        }\n        page.activation',start)
-    body=body[:start]+'''            script=k::write("splice",script.len()+helpers.len(),|dst|
-                k::web_routing_splice(script.as_bytes(),helpers.as_bytes(),1,dst)).map_err(|_|"route script wrapper")?;
+    body=body[:start]+'''            script=k::splice("splice",&script,&helpers,1).map_err(|_|"route script wrapper")?;
 '''+body[end:]
     start=body.index('    let mut js = format!(',body.index('pub(crate) fn script('))
     end=body.index('    let runtime = crate::head::simple_patch',start)
     body=body[:start]+Path('oracle/adapter/script.rs').read_text()+body[end:]
     start=body.index('    js.push_str("const view=()=>");')
     end=body.index('    page.activation = crate::expr::script',start)
-    return body[:start]+'''    let js=k::write("view",js.len()+view.len()+160,|dst|
-        k::web_routing_view(js.as_bytes(),view.as_bytes(),dst)).unwrap();
+    return body[:start]+'''    let js=k::pair("view",&js,&view,160,k::web_routing_view).unwrap();
 '''+body[end:]
 
 def tables(body):

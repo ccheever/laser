@@ -1,0 +1,21 @@
+file	line	class	was	became	result	seconds	source
+editing/publish.lsrk	8	1	or	and	refused	3	if result.len<2 or not ses_edit_range(text: before,start:,end: stop): return false
+editing/publish.lsrk	8	1	false	true	refused	2	if result.len<2 or not ses_edit_range(text: before,start:,end: stop): return false
+editing/publish.lsrk	8	1	result.len<2 or not ses_edit_range(text: before,start:,end: stop)	true	refused	2	if result.len<2 or not ses_edit_range(text: before,start:,end: stop): return false
+editing/publish.lsrk	8	1	not	(removed)	refused	3	if result.len<2 or not ses_edit_range(text: before,start:,end: stop): return false
+editing/publish.lsrk	9	1	argument	false	refused	3	if argument:
+editing/publish.lsrk	11	1	or	and	refused	2	if tail>after.len or start>after.len-tail: return false
+editing/publish.lsrk	11	1	tail>after.len or start>after.len-tail	false	refused	3	if tail>after.len or start>after.len-tail: return false
+editing/publish.lsrk	13	1	false	true	refused	2	if not ses_edit_range(text: after,start:,end:): return false
+editing/publish.lsrk	14	1	not after.eq_at(0,before.take(start)) or not after.eq_at(end,before.tail(stop))	true	refused	3	if not after.eq_at(0,before.take(start)) or not after.eq_at(end,before.tail(stop)): return false
+editing/publish.lsrk	14	1	not	(removed)	refused	3	if not after.eq_at(0,before.take(start)) or not after.eq_at(end,before.tail(stop)): return false
+editing/publish.lsrk	14	1	false	true	refused	3	if not after.eq_at(0,before.take(start)) or not after.eq_at(end,before.tail(stop)): return false
+editing/publish.lsrk	17	1	true	false	refused	3	return true
+editing/publish.lsrk	18	1	!=	==	refused	4	if head.len!=4 or (extent.len!=0 and extent.len!=4): return false
+editing/publish.lsrk	18	1	false	true	refused	3	if head.len!=4 or (extent.len!=0 and extent.len!=4): return false
+editing/publish.lsrk	18	1	and	or	refused	3	if head.len!=4 or (extent.len!=0 and extent.len!=4): return false
+editing/publish.lsrk	21	1	extent.len!=0	false	refused	2	if extent.len!=0:
+editing/publish.lsrk	21	1	extent.len!=0	true	refused	2	if extent.len!=0:
+editing/publish.lsrk	26	1	>	>=	SURVIVED	826	if first<0 or first>end or end>as_i64(before.len): return false
+editing/publish.lsrk	26	1	<	<=	refused	2	if first<0 or first>end or end>as_i64(before.len): return false
+editing/publish.lsrk	26	1	or	and	SURVIVED	65	if first<0 or first>end or end>as_i64(before.len): return false

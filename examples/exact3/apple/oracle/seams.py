@@ -95,41 +95,10 @@ def prepare(name, mode):
 def gesture_sample(cwd):
     # Use the group's existing cache format and runner. Recompute its
     # fingerprints in the disposable copy before staging the exact TSVs.
-    # Include the lead replay extensions in the disposable client digest.
     import runpy
-    # The group's fixed-vector Wasm replay is the cheap first stage.
-    # Only its survivors also need the native and interpreter arms.
-    runner=cwd/'oracle/mutations.py'
-    script=runner.read_text()
-    original="'--run','python3 -B oracle/fault.py'"
-    if script.count(original)!=1: raise ValueError('Check gesture mutation command')
-    # The lead adds memory-pressure vectors just for store. Select
-    # matching sections of both drivers with the group's own parser.
-    for base,extra in [('boundary.lsrk','gesture_store.lsrk'),('wasm.mjs','gesture_store.mjs')]:
-        with (cwd/'oracle'/base).open('ab') as stream:
-            stream.write((root/'oracle'/extra).read_bytes())
-    stage='(audit/"oracle/boundary.lsrk").write_bytes(boundaries(name))'
-    for old,new in [
-        ('def boundaries(name):','def boundaries(name,source="oracle/boundary.lsrk"):'),
-        ('Path("oracle/boundary.lsrk").read_bytes().split(marker)','Path(source).read_bytes().split(marker)'),
-        ('boundaries(name) if p=="oracle/boundary.lsrk"','boundaries(name,p) if p in ("oracle/boundary.lsrk","oracle/wasm.mjs")'),
-        (stage,stage+'\n        (audit/"oracle/wasm.mjs").write_bytes(boundaries(name,"oracle/wasm.mjs"))')]:
-        if script.count(old)!=1:raise ValueError('Check gesture section selection')
-        script=script.replace(old,new)
-    runner.write_text(script.replace(original,
-        "'--fast','python3 -B oracle/fault.py','--run','python3 -B oracle/fault.py native'"))
-    fault=cwd/'oracle/fault.py'
-    with fault.open('a') as f:
-        f.write("""
-    import subprocess,sys
-    if sys.argv[1:]==['native']:
-        subprocess.run([os.environ['LASER'],'test',Path(here)/'traces.lsrk',
-                        '--native-timeout-ms','3600000','--json'],check=True)
-""")
-    path=root/'gestures/evidence.json'
-    record=json.loads(path.read_text()) if path.exists() else {}
-    samples=[json.loads((root/'oracle/gesture-sweeps.json').read_text()),record]
-    replays=[s.get('rung2',{}) for s in samples if s.get('rust_pin')==os.environ['EXACT3_PIN']]
+    record=json.loads((root/'gestures/evidence.json').read_text())
+    assert record['rust_pin']==os.environ['EXACT3_PIN']
+    replay=record['rung2']
     cache=Path(os.environ['CARGO_TARGET_DIR']).resolve()/'apple-gestures/sweeps'
     cache.mkdir(exist_ok=True,parents=True)
     before=Path.cwd()
@@ -137,6 +106,7 @@ def gesture_sample(cwd):
         os.chdir(cwd)
         audit=runpy.run_path('oracle/mutations.py')
         names=audit['names']
+        limits={name:audit['sample_limit'](name) for name in names}
         # The writer can publish new K or change a sweep before its next
         # report lands. Leave those inputs to the group's own runner.
         fresh=[]
@@ -147,18 +117,17 @@ def gesture_sample(cwd):
             pin=os.environ['K_PIN']
             if saved.exists() and json.loads(saved.read_text())['pin']!=pin:
                 saved.rename(cache/(key+'.previous'))
-            for replay in replays:
-                meta=replay.get('mutation_provenance',{}).get(name,{})
-                if (meta.get('pin'),meta.get('seed'),meta.get('limit'),meta.get('inputs'))==(
-                        pin,audit['seed'],audit['limit'],key):
-                    break
-            else:
+            meta=replay['mutation_provenance'].get(name,{})
+            if (meta.get('pin'),meta.get('seed'),meta.get('limit'),meta.get('inputs'))!=(
+                    pin,audit['seed'],limits[name],key):
                 fresh.append(name)
                 continue
+            # The group regenerates the bounded owner check on each run.
+            meta={k:v for k,v in meta.items() if k!='bounded_owner'}
             imported[name]=meta
             lines=replay['mutations'][name]
             raw='\n'.join(lines)+'\n'
-            assert meta['seed']==audit['seed'] and meta['limit']==audit['limit']
+            assert meta['seed']==audit['seed'] and meta['limit']==limits[name]
             assert meta['inputs']==key and meta['result']==audit['digest'](raw.encode()), name
             assert len(lines)==meta['limit']+1
             assert all(row.split('\t')[0]==name+'.lsrk' and row.split('\t')[5]=='refused'
@@ -166,7 +135,40 @@ def gesture_sample(cwd):
             (cache/(key+'.json')).write_text(json.dumps(dict(meta,tsv=raw)))
     finally:
         os.chdir(before)
-    return dict(reused=bool(imported),files=imported,group_runner=fresh,seed=audit['seed'],limit=audit['limit'])
+    return dict(reused=bool(imported),files=imported,group_runner=fresh,seed=audit['seed'],limits=limits)
+
+def gesture_client(cwd,folder,env):
+    # Use a separate module so neither the bounded owner nor a per-file
+    # mutation driver needs to export a lead-only probe.
+    if folder.exists(): shutil.rmtree(folder)
+    folder.mkdir(parents=True)
+    shutil.copyfile(root/'types.lsrk',folder/'types.lsrk')
+    assemble="""import runpy,sys
+from pathlib import Path
+sys.path.insert(0,str(Path('oracle').resolve()))
+out=Path(sys.argv[1])
+src=runpy.run_path('oracle/test.py')['joined'](out)
+(out/'client.lsrk').write_text(src)
+"""
+    subprocess.run([sys.executable,'-B','-c',assemble,folder],cwd=cwd,env=env,check=True)
+    with (folder/'client.lsrk').open('a') as f:
+        for source in ('gesture_boundaries.lsrk','gesture_store.lsrk'):
+            f.write('\n'+(root/'oracle'/source).read_text())
+    driver=(cwd/'oracle/wasm.mjs').read_text()
+    for source in ('gesture_memory.mjs','gesture_store.mjs'):
+        driver+='\n'+(root/'oracle'/source).read_text()
+    (folder/'client.mjs').write_text(driver)
+    def run(*args):
+        return subprocess.check_output(args,cwd=folder,env=env,text=True)
+    native=checked(run(laser,'test','client.lsrk','--native-timeout-ms','3600000','--json'),['client.lsrk'])
+    build=json.loads(run(laser,'build','client.lsrk','--release','--lean','--target=wasm32',
+                         '-o','client.wasm','--json'))
+    assert build['ok'] and build['verification_mode']=='lean4'
+    wasm=json.loads(run('node','client.mjs','client.wasm'))
+    assert native['passed']==wasm['passed']==3
+    return dict(native=native['passed'],wasm32=wasm['passed'],
+                allocation_controls=['normal append','allocation failure and retry',
+                                     'cue allocation failure','commit row allocation failure'])
 
 def digest(folder):
     return {f.name:hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(folder.iterdir())

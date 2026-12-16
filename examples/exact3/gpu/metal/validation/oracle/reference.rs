@@ -1,5 +1,6 @@
 mod reference {
     include!("original.rs");
+    include!("preflight.rs");
     #[derive(Clone, Copy, PartialEq)]
     struct TextureUsage(u32);
     impl TextureUsage {
@@ -42,7 +43,7 @@ mod reference {
         width: u32,
         height: u32,
     }
-    #[derive(Clone, Copy)]
+    #[derive(Clone, Copy, PartialEq)]
     enum IndexFormat {
         Uint16,
         Uint32,
@@ -56,6 +57,7 @@ mod reference {
         Uint32,
         Unorm8x4,
     }
+    #[derive(Clone, Copy)]
     enum VertexStep {
         Vertex,
         Instance,
@@ -79,6 +81,7 @@ mod reference {
         max_total_threads: u64,
     }
     pub fn harvest() {
+        preflight_cases();
         let mut t = Checks {
             indexed: None,
             vertices: [None; 16],

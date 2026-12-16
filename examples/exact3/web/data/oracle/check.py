@@ -158,16 +158,17 @@ def main():
         audit_cmd=['python3','-B','oracle/audit.py']
         stage['commands'].append(shlex.join(audit_cmd))
         stage=report['rung3']=dict(commands=[])
-        # A serial mutation worker can run alongside the linked Cargo tests.
-        with subprocess.Popen(audit_cmd) as audit:
-            if not suite.suite(work,rust,run,clean,stage):
-                report['failures'].append('Integrated suite failed. See rung3 for the affected commands.')
-            if audit.wait()!=0:
-                raise RuntimeError('mutation worker failed')
+        # The slow mutation stage builds a Cargo example. Finish it
+        # before installing the adapter into that scratch workspace.
+        subprocess.run(['python3','-B','oracle/review.py'],check=True)
+        subprocess.run(audit_cmd,check=True)
         results.audit(work,report)
-        if any(stage.get(k,{}).get('failed') for k in ('authored-data','app-data')):
-            from reference import run_reference
-            report['reference']=run_reference(work,rust)
+        stock={'commands':[]}
+        suite.suite(work/'stock',rust,run,clean,stock,stock=True)
+        (work/'stock/suite.json').write_text(json.dumps(stock,indent=2)+'\n')
+        suite.suite(work,rust,run,clean,stage)
+        (work/'suite.json').write_text(json.dumps(stage,indent=2)+'\n')
+        results.integration(work,report)
         if report['failures']: raise SystemExit(1)
 
 

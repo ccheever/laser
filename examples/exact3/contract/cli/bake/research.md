@@ -803,3 +803,79 @@ calls. No timed loop allocated through the Rust allocator. The K loans
 used 441 input and 256 output bytes. This sample is slower than the
 earlier baseline and the host load varied. It excludes packing and
 does not measure the new evaluator or kernel paths.
+
+## Independent review at 31a620780c
+
+The reduced child-edge test uses the same original Rust lint body as
+the half-point comparisons. The layout callback acknowledges the
+requested root and leaves the supplied frames intact. The sequence
+100, NaN, 40 leaves 100 as the extent. Replacing NaN by 120 makes 120
+the extent. Both positive and negative diagnostics run in fixed replay,
+as do positive and negative zero viewports and grants separated by
+either LF or bare CR. The three newly named mutants failed focused
+Wasm replay before the full run.
+
+### Why wide trees scaled poorly
+
+A hidden column with a label on each button has 2N+1 rows. Finding
+the column separately for each button scanned all of the preceding
+siblings. The new state is one arena of parent links, hidden and
+placeholder flags, a replacement flag and direct child maximums.
+When the current parent differs from the last row, following the
+stored link removes that row permanently from the active stack. The
+first pass makes at most N pushes and N pops for N rows. A reverse
+pass propagates replacement, followed by ordered diagnostic selection.
+Property and name validation cost is proportional to the lent data.
+Frame maxima are read only for a strictly positive extent.
+
+These medians of five calls use the same timed command with the
+original and revised K. The Rust call includes layout. The K call
+includes arena work and starts after the adapter packs the frames.
+The timing check also verifies that all calls return success.
+
+| Buttons | Rows | Original K ms | Revised K ms | Rust ms in the full run |
+|---:|---:|---:|---:|---:|
+| 1,000 | 2,001 | 1.560 | 0.345 | 2.381 |
+| 4,000 | 8,001 | 31.835 | 1.395 | 9.252 |
+| 16,000 | 32,001 | 330.506 | 3.205 | 27.908 |
+| 32,000 | 64,001 | 1,117.846 | 6.530 | 59.778 |
+
+### Computed rows
+
+The kernel now publishes ks_style_node_ref_lend. I regenerated
+vendor/style_api.lsrk with the tree and computed groups. The adapter
+packs candidates nearest first, including document, platform and bare
+text starts. Each direction is carried directly. Each font is referred
+to by its word offset, always below 2^30. The kernel selects a carrier
+without interpreting its magnitude. The layout writer returns the
+original bits, including signed zero. This also avoids narrowing an
+authored font to the provider's finite positive encoding.
+
+The oracle creates three real Rust StyleTree nodes with independently
+authored directions and sizes and changes the document font. Its fixed
+cases cover all 128 combinations of six mask bits and a document bit.
+Separate Wasm guards vary starts, bare text, written bits, either
+scratch slice, short headers and invalid direction and mask values.
+The smallest one-row loan caught the inclusive header mutation. The
+mutation changing subtraction to addition in the row count only
+differs at the top of the u32 domain. A 4,294,967,292-byte native
+loan returned -1 with short scratch. The mutation trapped with status
+2 before reaching that guard. The existing native resource boundary
+remains checked in the same run.
+
+### Verification on compiler 3214567e
+
+The optimized native and Wasm builds each approved 1,824 of 2,924
+sites. All 2,970 parity tests, 2,894 Wasm vectors, 99 controls and 47
+named faults gave the required results. The native generator compared
+53,001,408 answers. The three current sweeps refused all 120 mutations
+after boundary rechecks. The [manifest](oracle/mutation-inputs.json)
+covers the current joined dependencies, scripts, vectors and logs.
+The earlier records keep their individual source hashes and pins.
+
+The full comparison exited zero. Both Cargo runs returned 101.
+The same 116 contract tests failed on each side. All six scoped panic
+messages matched after normalizing thread IDs and ordering. Both
+runs passed 19 dependent tests. The MIDI shape benchmark measured
+5,051,282 ns in Rust and 56,906,591 ns in K at the median of nine
+paired batches of 100,000 calls.

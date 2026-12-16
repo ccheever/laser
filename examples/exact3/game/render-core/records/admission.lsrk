@@ -1,0 +1,29 @@
+from "types.lsrk" import RcPipeline, RcRecords
+from "registered.lsrk" import RcRegistrationState
+from "counted.lsrk" import rc_count_select, rc_count_layout, rc_count_policy
+
+// Keep the selected slot and producer together across the read of
+// the selected pipeline's sample names. The book spans all views.
+pub record RcCountChoice:
+	store: RcRecords
+	index: u64
+	accepted: u8
+
+@export_abi
+pub fn rc_count_choose(header: RcRegistrationState, used,original,chosen: u32, accepted: bool) -> RcCountChoice:
+	let store=RcRecords(producer: header.owner,scope: 0,epoch: header.renderer)
+	let index=rc_count_select(used:,original:,chosen:,accepted:)
+	var flag: u8=0
+	if accepted: flag=1
+	return RcCountChoice(store:,index:,accepted: flag)
+
+// Revalidate the loan before consuming the descriptor. Only the
+// absence of a vertex layout is relevant here. Sample names borrow
+// the producer's UTF-8 bytes for this call.
+@export_abi
+pub fn rc_count_admit(header: RcRegistrationState, used: u32, choice: RcCountChoice, p: RcPipeline, vertices,role: u32, force,validate: bool, samples,reads: Slice[u8]) -> u64:
+	if choice.store.producer!=header.owner or choice.store.epoch!=header.renderer: return 3
+	if choice.index>=as_u64(used) or choice.accepted>1: return 3
+	let layout=rc_count_layout(empty: p.layout==0,procedural: p.procedural==1,vertices:)
+	if layout!=0: return as_u64(layout)
+	return rc_count_policy(accepted: choice.accepted==1,force:,validate:,role: p.role,expected: role,samples:,reads:)

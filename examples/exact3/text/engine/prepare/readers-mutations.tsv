@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+readers.lsrk	17	1	search.request!=0	true	refused	1	if search.request!=0:
+readers.lsrk	17	1	search.request!=0	false	refused	1	if search.request!=0:
+readers.lsrk	21	1	or	and	refused	0	if hi>size or i<lo or i>=hi: return false
+readers.lsrk	21	1	>=	>	refused	1	if hi>size or i<lo or i>=hi: return false
+readers.lsrk	21	1	<	<=	refused	1	if hi>size or i<lo or i>=hi: return false
+readers.lsrk	21	1	hi>size or i<lo or i>=hi	true	refused	0	if hi>size or i<lo or i>=hi: return false
+readers.lsrk	21	1	>	>=	refused	1	if hi>size or i<lo or i>=hi: return false
+readers.lsrk	21	1	or	and	refused	1	if hi>size or i<lo or i>=hi: return false
+readers.lsrk	22	1	key<target or (after and key==target)	false	refused	1	if key<target or (after and key==target): lo=i+1
+readers.lsrk	22	1	and	or	refused	1	if key<target or (after and key==target): lo=i+1
+readers.lsrk	22	1	key<target or (after and key==target)	true	refused	1	if key<target or (after and key==target): lo=i+1
+readers.lsrk	22	1	==	!=	refused	1	if key<target or (after and key==target): lo=i+1
+readers.lsrk	24	1	<	<=	refused	1	search=TePrepareBound(lo:, hi:, index: lo+(hi-lo)/2, request: as_u32(lo<hi))
+readers.lsrk	25	1	true	false	refused	1	return true
+readers.lsrk	31	1	start>cell	true	refused	1	if start>cell: return false
+readers.lsrk	31	1	>	>=	refused	1	if start>cell: return false
+readers.lsrk	31	1	false	true	refused	1	if start>cell: return false
+readers.lsrk	31	1	start>cell	false	refused	1	if start>cell: return false
+readers.lsrk	32	1	==	!=	refused	1	if end==count and limit==end: return true
+readers.lsrk	32	1	and	or	refused	1	if end==count and limit==end: return true
+readers.lsrk	32	1	end==count and limit==end	false	refused	1	if end==count and limit==end: return true
+readers.lsrk	32	1	==	!=	refused	1	if end==count and limit==end: return true
+readers.lsrk	33	1	>	>=	refused	1	return cell<end and end-cell>1
+readers.lsrk	33	1	<	<=	SURVIVED	2	return cell<end and end-cell>1
+readers.lsrk	40	1	>	>=	refused	1	if filter>2: return 0x100000000
+readers.lsrk	40	1	filter>2	false	refused	1	if filter>2: return 0x100000000
+readers.lsrk	40	1	filter>2	true	refused	0	if filter>2: return 0x100000000
+readers.lsrk	41	1	==	!=	refused	1	if filter==0: return 0
+readers.lsrk	41	1	filter==0	true	refused	1	if filter==0: return 0
+readers.lsrk	41	1	filter==0	false	refused	1	if filter==0: return 0
+readers.lsrk	44	1	>	>=	refused	1	if kind>3: return 0x100000000
+readers.lsrk	46	1	filter==2 and kind==2	false	refused	1	if filter==2 and kind==2:
+readers.lsrk	46	1	==	!=	refused	1	if filter==2 and kind==2:
+readers.lsrk	46	1	filter==2 and kind==2	true	refused	1	if filter==2 and kind==2:
+readers.lsrk	46	1	and	or	refused	0	if filter==2 and kind==2:
+readers.lsrk	47	1	>=	>	refused	0	if i>=policy.len: return 0x100000000
+readers.lsrk	47	1	i>=policy.len	false	refused	1	if i>=policy.len: return 0x100000000
+readers.lsrk	49	1	te_filter_break(kind:, filter:, anywhere: (flags&1)!=0, break_word: (flags&2)!=0)!=4	false	refused	0	if te_filter_break(kind:, filter:, anywhere: (flags&1)!=0, break_word: (flags&2)!=0)!=4: return as_u64(i)
+readers.lsrk	49	1	!=	==	refused	1	if te_filter_break(kind:, filter:, anywhere: (flags&1)!=0, break_word: (flags&2)!=0)!=4: return as_u64(i)
+readers.lsrk	49	1	te_filter_break(kind:, filter:, anywhere: (flags&1)!=0, break_word: (flags&2)!=0)!=4	true	refused	1	if te_filter_break(kind:, filter:, anywhere: (flags&1)!=0, break_word: (flags&2)!=0)!=4: return as_u64(i)

@@ -1,0 +1,96 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "digest": "bedd4d22e16b922ab259d315afd573c37842ad7ddf1032a020001b9157be1945",
+  "rows": [
+    {
+      "became": "true",
+      "class": "1",
+      "file": "session.lsrk",
+      "line": "43",
+      "result": "refused",
+      "seconds": "4",
+      "was": "s.state>1 or s.steps!=0 or s.job.phase==17"
+    },
+    {
+      "became": "or",
+      "class": "1",
+      "file": "session.lsrk",
+      "line": "77",
+      "result": "refused",
+      "seconds": "6",
+      "was": "and"
+    },
+    {
+      "became": "true",
+      "class": "1",
+      "file": "session.lsrk",
+      "line": "81",
+      "result": "refused",
+      "seconds": "6",
+      "was": "next==18"
+    },
+    {
+      "became": "true",
+      "class": "1",
+      "file": "session.lsrk",
+      "line": "96",
+      "result": "refused",
+      "seconds": "4",
+      "was": "not te_wait_reply(edit job: waiting, ticket:, reply: payload)"
+    },
+    {
+      "became": "false",
+      "class": "1",
+      "file": "session.lsrk",
+      "line": "99",
+      "result": "refused",
+      "seconds": "4",
+      "was": "failed"
+    },
+    {
+      "became": "true",
+      "class": "1",
+      "file": "session.lsrk",
+      "line": "99",
+      "result": "refused",
+      "seconds": "4",
+      "was": "failed"
+    },
+    {
+      "became": "and",
+      "class": "1",
+      "file": "session.lsrk",
+      "line": "110",
+      "result": "refused",
+      "seconds": "4",
+      "was": "or"
+    },
+    {
+      "became": "==",
+      "class": "1",
+      "file": "session.lsrk",
+      "line": "112",
+      "result": "refused",
+      "seconds": "4",
+      "was": "!="
+    },
+    {
+      "became": "==",
+      "class": "1",
+      "file": "session.lsrk",
+      "line": "112",
+      "result": "refused",
+      "seconds": "4",
+      "was": "!="
+    },
+    {
+      "became": "==",
+      "class": "1",
+      "file": "session.lsrk",
+      "line": "114",
+      "result": "refused",
+      "seconds": "4",
+      "was": "!="
+    }
+  ]
+}

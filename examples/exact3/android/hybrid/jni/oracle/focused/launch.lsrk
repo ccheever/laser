@@ -1,0 +1,24 @@
+fn ah_plan_case(app,first: bool,expected: Slice[u8]) -> bool:
+	var storage: FixedArray[u8,32]=fixed_new()
+	let n=ah_jni_plan(app:,first:,detail:b"ab",edit dst:storage.as_mut_slice())
+	if n!=expected.len: return false
+	for i in 0..<n:
+		if storage[i]!=expected[i]: return false
+	return true
+
+@export_abi
+pub fn test_ah_launch_trace() -> bool:
+	for op in 0..<6:
+		if ah_jni_launch(op:,ok:false,tier:false,flags:0)!=0: return false
+		if ah_jni_launch(op:,ok:true,tier:false,flags:7)!=op+1: return false
+	if ah_jni_launch(op:4,ok:true,tier:false,flags:8)!=9: return false
+	if ah_jni_launch(op:6,ok:false,tier:false,flags:0)!=7: return false
+	if ah_jni_launch(op:6,ok:true,tier:true,flags:0)!=8: return false
+	if ah_jni_launch(op:7,ok:true,tier:true,flags:0)!=0: return false
+	if not ah_plan_case(app:true,first:true,expected:b"the app refused the plan: ab"): return false
+	if not ah_plan_case(app:false,first:true,expected:b"the session refused the plan: ab"): return false
+	if not ah_plan_case(app:true,first:false,expected:b"ab"): return false
+	var short: FixedArray[u8,26]=fixed_new()
+	if ah_jni_plan(app:false,first:true,detail:b"",edit dst:short.as_mut_slice())!=0: return false
+	if ah_jni_plan(app:true,first:true,detail:b"",edit dst:short.as_mut_slice())!=26: return false
+	return ah_jni_plan(app:true,first:true,detail:b"a",edit dst:short.as_mut_slice())==0

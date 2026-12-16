@@ -1,0 +1,5 @@
+
+pub fn test_tui_serve_outbound_loan() -> bool:
+	let row=tui_serve_message(closing: true,binary: false,code: 3001.25)
+	if row.owner!=0 or row.token!=0 or row.bytes!=0 or row.reason!=0: return false
+	return row.kind==3 and row.code==3001

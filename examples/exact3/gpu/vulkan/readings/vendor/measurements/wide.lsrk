@@ -1,0 +1,100 @@
+// Public Work values can carry arbitrary u128 numerators, even though a
+// pair of u64 counter samples needs only 65 bits. The ABI passes low first.
+fn gm_product(lo, hi, scale: u64, edit limbs: Slice[u32]) -> bool:
+	var carry: u64=0
+	for i in 0..<4:
+		var x=lo
+		if i>=2: x=hi
+		let v=((x>>((i%2)*32))&0xffffffff)*scale+carry
+		limbs[i]=as_u32(v)
+		carry=v>>32
+	return carry!=0
+
+@export_abi
+pub fn gm_wide_met(a,b,c,e: u64, checked: bool) -> u32:
+	var x: FixedArray[u32, 4]=fixed_new()
+	var y: FixedArray[u32, 4]=fixed_new()
+	let f=gm_product(lo: a, hi: b, scale: GM_TOTAL, edit limbs: x.as_mut_slice())
+	let g=gm_product(lo: c, hi: e, scale: GM_SHARE, edit limbs: y.as_mut_slice())
+	if checked and (f or g): return 2
+	for k in 0..<4:
+		let i=3-k
+		if x[i]<y[i]: return 1
+		if x[i]>y[i]: return 0
+	return 1
+
+fn gm_float128(lo, hi: u64) -> f64:
+	if hi==0: return gm_double(x: lo, half: 0)*0.5
+	let z=clz64(hi)
+	var top=hi
+	var tail=lo
+	if z!=0:
+		top=(hi<<z)|(lo>>(64-z))
+		tail=lo<<z
+	var sticky: u32=0
+	if tail!=0: sticky=1
+	let scale=f64_from_bits(as_u64(1086-z)<<52)
+	return gm_double(x: top, half: sticky)*scale
+
+@export_abi
+pub fn gm_wide_ratio(a,b,c,e: u64) -> f64:
+	return gm_float128(lo: a, hi: b)/gm_float128(lo: c, hi: e)
+
+@export_abi
+pub fn gm_wide_half(lo,hi: u64, edit d: Slice[u8]) -> u32:
+	facets fuel
+	// A sum of two recorded u64 counters fits the compact formatter.
+	if hi<2: return gm_halved(x: (lo>>1)|(hi<<63), half: as_u32(lo&1), edit d:)
+	var words: FixedArray[u32, 4]=fixed_new()
+	words[0]=as_u32(lo>>1)
+	words[1]=as_u32((lo>>33)|(hi<<31))
+	words[2]=as_u32(hi>>1)
+	words[3]=as_u32(hi>>33)
+	var digits: FixedArray[u8, 39]=fixed_new()
+	var n: u32=0
+	while true:
+		var rem: u64=0
+		var more=false
+		for k in 0..<4:
+			let i=3-k
+			let x=(rem<<32)|as_u64(words[i])
+			words[i]=as_u32(x/10)
+			rem=x%10
+			if words[i]!=0: more=true
+		digits[n]=as_u8(rem+48)
+		n+=1
+		if not more: break
+	if n>d.len: return GM_SHORT
+	for k in 0..<n: d[k]=digits[n-1-k]
+	if lo%2==0: return n
+	return gm_put(edit d:, p: n, t: b".5")
+
+@export_abi
+pub fn gm_wide_said(a,b,c,e,core: u64, counted,checked: bool, of,frame,reason: Slice[u8], edit d: Slice[u8]) -> u32:
+	if base_validate(of)!=as_u64(of.len) or base_validate(frame)!=as_u64(frame.len) or base_validate(reason)!=as_u64(reason.len): return GM_SHORT-1
+	var p=gm_put(edit d:, p: 0, t: of)
+	p=gm_put(edit d:, p:, t: b": ")
+	p=gm_put(edit d:, p:, t: frame)
+	if not counted:
+		p=gm_put(edit d:, p:, t: b" unread: ")
+		return gm_put(edit d:, p:, t: reason)
+	let met=gm_wide_met(a:, b:, c:, e:, checked:)
+	if met==2: return GM_SHORT-1
+	if met==1:
+		p=gm_put(edit d:, p:, t: b" met: ")
+	else:
+		p=gm_put(edit d:, p:, t: b" missed: ")
+	if a==0 and b==0 and c==0 and e==0:
+		p=gm_put(edit d:, p:, t: b"NaN")
+	else:
+		p=gm_fixed(edit d:, start: p, x: gm_wide_ratio(a:, b:, c:, e:))
+	p=gm_put(edit d:, p:, t: b" of the reference's cycles, ")
+	if p>d.len: return GM_SHORT
+	let left=gm_wide_half(lo: a, hi: b, edit d: d.tail_mut(p))
+	if left==GM_SHORT: return GM_SHORT
+	p=gm_put(edit d:, p: p+left, t: b" against ")
+	if p>d.len: return GM_SHORT
+	let right=gm_wide_half(lo: c, hi: e, edit d: d.tail_mut(p))
+	if right==GM_SHORT: return GM_SHORT
+	p=gm_put(edit d:, p: p+right, t: b" a block of 100 frames, held to core ")
+	return gm_num(edit d:, p:, x: core)

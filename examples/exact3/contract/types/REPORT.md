@@ -2457,3 +2457,74 @@ bindings, five substituted results and 13 publication omissions.
 The three unmodified suites passed 78, two and 205 active tests
 respectively. Three lower tests were ignored. The nine base
 copies matched snapshot 007.
+
+### Full run completed December 16 at 00:19 Pacific
+
+`./check.sh` exited zero after 9,391.03 seconds with a maximum
+resident set of 1,368,883,200 bytes. The run started at dbec54172a
+on December 15 at 21:42 Pacific on compiler 3214567e. Only reports,
+measurement records, the audit ledger and refreshed evidence changed
+while it ran. The [root evidence](evidence.json) includes all four
+verified audit results and the hashes of the twelve fresh group
+reports. Every group hash matched the corresponding file, check
+script and coverage table. The driver evidence matched byte for byte.
+
+| Scope | Tests per arm | Vectors | Directed changes rejected |
+|---|---:|---:|---:|
+| Ten lead files | 238 | 1,715 | 137 |
+| Twelve independent groups | 8,576 | 50,570 | 1,307 |
+| Total | 8,814 | 52,285 | 1,444 |
+
+Three initial Wasm attempts expired. The group logs printed
+`Timed out, repeating Wasm probe` for `ct_patterns_persist`
+(fault 28), `ct_patterns_property` (44) and `ct_holes_describe`
+(24). All three reruns completed with the required vector mismatch
+after a successful unchanged control in the same module. The
+[patterns](patterns/evidence.json) and [holes](holes/evidence.json)
+records retain the invalid attempts. Only completed mismatches count.
+
+The joined checker approved 8,714 sites and retained 7,562 checks
+per target. No prior approval count fell. The 22 shared files passed
+61 tests, and 53 record definitions with 237 fields passed the
+sibling checks. The Wasm surface returned 337 answers on 27 visits.
+The probes rejected 12 short loans, 14 boundary changes, 13 omitted
+producer operations, 74 skipped bindings and five substituted
+results. The refinement probe matched two successes and 16 refusals.
+Generated entries ran one million cases each.
+
+The lead adapter and the joined adapter each passed 78 type tests,
+two analyzer tests and 205 lower tests, with three ignored in lower.
+These include all 29 scope tests and three page tests. Repeated
+suite executions do not add cases to the totals. All 67 inventory
+paths appear exactly once across the coverage tables. Twelve groups
+are done. The driver still has one partial row for the
+[expansion and ownership blockers](BLOCKERS.md#checked-expansion-at-9103dc16d5).
+Keep shipping Rust.
+
+### Unused child action on December 16
+
+The local merge remained at 31a620780c. The compiler, production
+sources, ordinary tests and benchmark inputs are unchanged from the
+full run above. The new [standalone reproducer](BLOCKERS.md#file-wide-action-cycle-in-an-unused-child)
+distinguishes an unused child's recursive action from a valid write.
+Rust catches the cycle before child checking. The K action service
+refuses a draft and sees only the root after publication. This keeps
+the same driver row partial. No group assignments changed.
+
+The first scratch build returned `LSR0203` for the missing imports
+`CsAstLease`, `CsExpandedView`, `CsOwnerView` and `CsSourceReply`.
+A scratch retry looked for `./cycle` in the wrong work directory
+and failed with `FileNotFoundError`. With all four types imported
+and the executable in the same work directory, both inputs reproduced
+the expected difference on native O3, ASan/UBSan, Pilot and Wasm.
+Lean approved two sites and retained two checks per target in this
+probe.
+
+With the new reproducer staged, `npm run check` passed all seven
+budget categories, then repeated the three `ETIMEDOUT` messages
+recorded above and ended with `4 check(s) failed in 60.05s.`
+The three affected commands passed separately. All 22 budget tests
+took 8.48 seconds and issue format passed in 0.16 seconds.
+`ref-check` took 68.80 seconds with 337 LLP documents and 2,475
+references in 74,419 files, zero errors and zero unchecked.
+The four mutation input records verified without a new sweep.

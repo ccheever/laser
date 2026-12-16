@@ -1,477 +1,477 @@
 file	line	class	was	became	result	seconds	source
-hybrid_verify.lsrk	5	2	>>	<<	refused	1	let start=as_u32(span>>32)
-hybrid_verify.lsrk	5	3	32	33	refused	1	let start=as_u32(span>>32)
-hybrid_verify.lsrk	5	3	32	31	refused	1	let start=as_u32(span>>32)
-hybrid_verify.lsrk	7	1	start>end	true	refused	1	if start>end: return -1
-hybrid_verify.lsrk	7	1	>	>=	SURVIVED	1	if start>end: return -1
-hybrid_verify.lsrk	7	1	start>end	false	SURVIVED	1	if start>end: return -1
-hybrid_verify.lsrk	7	2	-	+	refused	0	if start>end: return -1
-hybrid_verify.lsrk	7	3	1	0	refused	1	if start>end: return -1
-hybrid_verify.lsrk	7	3	1	2	refused	1	if start>end: return -1
-hybrid_verify.lsrk	8	1	false	true	refused	1	var dot=false
-hybrid_verify.lsrk	9	1	<	<=	refused	0	for i in start..<end:
-hybrid_verify.lsrk	11	1	c==46	false	refused	2	if c==46:
-hybrid_verify.lsrk	11	1	c==46	true	refused	1	if c==46:
-hybrid_verify.lsrk	11	1	==	!=	refused	1	if c==46:
-hybrid_verify.lsrk	11	3	46	45	refused	1	if c==46:
-hybrid_verify.lsrk	11	3	46	47	refused	1	if c==46:
-hybrid_verify.lsrk	12	1	true	false	refused	2	dot=true
-hybrid_verify.lsrk	14	1	not	(removed)	refused	1	if c!=45 and not at_letter(c) and (c<48 or c>57): return -1
-hybrid_verify.lsrk	14	1	<	<=	refused	1	if c!=45 and not at_letter(c) and (c<48 or c>57): return -1
-hybrid_verify.lsrk	14	1	!=	==	refused	1	if c!=45 and not at_letter(c) and (c<48 or c>57): return -1
-hybrid_verify.lsrk	14	1	and	or	refused	1	if c!=45 and not at_letter(c) and (c<48 or c>57): return -1
-hybrid_verify.lsrk	14	1	or	and	refused	1	if c!=45 and not at_letter(c) and (c<48 or c>57): return -1
-hybrid_verify.lsrk	14	1	c!=45 and not at_letter(c) and (c<48 or c>57)	true	refused	1	if c!=45 and not at_letter(c) and (c<48 or c>57): return -1
-hybrid_verify.lsrk	14	1	c!=45 and not at_letter(c) and (c<48 or c>57)	false	refused	1	if c!=45 and not at_letter(c) and (c<48 or c>57): return -1
-hybrid_verify.lsrk	14	1	and	or	refused	1	if c!=45 and not at_letter(c) and (c<48 or c>57): return -1
-hybrid_verify.lsrk	14	1	>	>=	refused	1	if c!=45 and not at_letter(c) and (c<48 or c>57): return -1
-hybrid_verify.lsrk	14	2	-	+	refused	0	if c!=45 and not at_letter(c) and (c<48 or c>57): return -1
-hybrid_verify.lsrk	14	3	45	44	refused	1	if c!=45 and not at_letter(c) and (c<48 or c>57): return -1
-hybrid_verify.lsrk	14	3	45	46	refused	1	if c!=45 and not at_letter(c) and (c<48 or c>57): return -1
-hybrid_verify.lsrk	14	3	48	49	refused	1	if c!=45 and not at_letter(c) and (c<48 or c>57): return -1
-hybrid_verify.lsrk	14	3	1	2	refused	1	if c!=45 and not at_letter(c) and (c<48 or c>57): return -1
-hybrid_verify.lsrk	14	3	1	0	refused	1	if c!=45 and not at_letter(c) and (c<48 or c>57): return -1
-hybrid_verify.lsrk	14	3	57	56	refused	1	if c!=45 and not at_letter(c) and (c<48 or c>57): return -1
-hybrid_verify.lsrk	14	3	57	58	refused	1	if c!=45 and not at_letter(c) and (c<48 or c>57): return -1
-hybrid_verify.lsrk	14	3	48	47	refused	1	if c!=45 and not at_letter(c) and (c<48 or c>57): return -1
-hybrid_verify.lsrk	15	1	not dot	true	refused	1	if not dot: return -1
-hybrid_verify.lsrk	15	1	not dot	false	refused	1	if not dot: return -1
-hybrid_verify.lsrk	15	1	not	(removed)	refused	1	if not dot: return -1
-hybrid_verify.lsrk	15	2	-	+	refused	0	if not dot: return -1
-hybrid_verify.lsrk	15	3	1	0	refused	1	if not dot: return -1
-hybrid_verify.lsrk	15	3	1	2	refused	1	if not dot: return -1
-hybrid_verify.lsrk	16	1	>	>=	refused	1	if end-start>dst.len: return -2
-hybrid_verify.lsrk	16	1	end-start>dst.len	false	refused	1	if end-start>dst.len: return -2
-hybrid_verify.lsrk	16	1	end-start>dst.len	true	refused	1	if end-start>dst.len: return -2
-hybrid_verify.lsrk	16	2	-	+	refused	0	if end-start>dst.len: return -2
-hybrid_verify.lsrk	16	2	-	+	refused	1	if end-start>dst.len: return -2
-hybrid_verify.lsrk	16	3	2	1	refused	1	if end-start>dst.len: return -2
-hybrid_verify.lsrk	16	3	2	3	refused	1	if end-start>dst.len: return -2
-hybrid_verify.lsrk	17	1	<	<=	refused	0	for i in start..<end:
-hybrid_verify.lsrk	19	1	c==45	false	refused	1	if c==45: c=95
-hybrid_verify.lsrk	19	1	==	!=	refused	1	if c==45: c=95
-hybrid_verify.lsrk	19	1	c==45	true	refused	1	if c==45: c=95
-hybrid_verify.lsrk	19	3	95	96	refused	1	if c==45: c=95
-hybrid_verify.lsrk	19	3	45	44	refused	1	if c==45: c=95
-hybrid_verify.lsrk	19	3	45	46	refused	1	if c==45: c=95
-hybrid_verify.lsrk	19	3	95	94	refused	1	if c==45: c=95
-hybrid_verify.lsrk	20	2	-	+	refused	1	dst[i-start]=c
-hybrid_verify.lsrk	21	2	-	+	refused	1	return as_i64(end-start)
-hybrid_verify.lsrk	26	1	at_eq(a: s,b: b"classes.dex")	false	refused	1	if at_eq(a: s,b: b"classes.dex"): return 1
-hybrid_verify.lsrk	26	1	at_eq(a: s,b: b"classes.dex")	true	refused	1	if at_eq(a: s,b: b"classes.dex"): return 1
-hybrid_verify.lsrk	26	3	1	2	refused	1	if at_eq(a: s,b: b"classes.dex"): return 1
-hybrid_verify.lsrk	26	3	1	0	refused	1	if at_eq(a: s,b: b"classes.dex"): return 1
-hybrid_verify.lsrk	27	1	or	and	refused	1	if s.len<12 or not s.eq_at(0,b"classes") or not s.eq_at(s.len-4,b".dex") or s[7]==48: return 0
-hybrid_verify.lsrk	27	1	not	(removed)	refused	1	if s.len<12 or not s.eq_at(0,b"classes") or not s.eq_at(s.len-4,b".dex") or s[7]==48: return 0
-hybrid_verify.lsrk	27	1	<	<=	refused	1	if s.len<12 or not s.eq_at(0,b"classes") or not s.eq_at(s.len-4,b".dex") or s[7]==48: return 0
-hybrid_verify.lsrk	27	1	or	and	refused	1	if s.len<12 or not s.eq_at(0,b"classes") or not s.eq_at(s.len-4,b".dex") or s[7]==48: return 0
-hybrid_verify.lsrk	27	1	s.len<12 or not s.eq_at(0,b"classes") or not s.eq_at(s.len-4,b".dex") or s[7]==48	false	refused	1	if s.len<12 or not s.eq_at(0,b"classes") or not s.eq_at(s.len-4,b".dex") or s[7]==48: return 0
-hybrid_verify.lsrk	27	1	not	(removed)	refused	1	if s.len<12 or not s.eq_at(0,b"classes") or not s.eq_at(s.len-4,b".dex") or s[7]==48: return 0
-hybrid_verify.lsrk	27	1	s.len<12 or not s.eq_at(0,b"classes") or not s.eq_at(s.len-4,b".dex") or s[7]==48	true	refused	1	if s.len<12 or not s.eq_at(0,b"classes") or not s.eq_at(s.len-4,b".dex") or s[7]==48: return 0
-hybrid_verify.lsrk	27	1	==	!=	refused	1	if s.len<12 or not s.eq_at(0,b"classes") or not s.eq_at(s.len-4,b".dex") or s[7]==48: return 0
-hybrid_verify.lsrk	27	1	or	and	SURVIVED	1	if s.len<12 or not s.eq_at(0,b"classes") or not s.eq_at(s.len-4,b".dex") or s[7]==48: return 0
-hybrid_verify.lsrk	27	2	-	+	refused	1	if s.len<12 or not s.eq_at(0,b"classes") or not s.eq_at(s.len-4,b".dex") or s[7]==48: return 0
-hybrid_verify.lsrk	27	3	4	3	refused	1	if s.len<12 or not s.eq_at(0,b"classes") or not s.eq_at(s.len-4,b".dex") or s[7]==48: return 0
-hybrid_verify.lsrk	27	3	48	49	refused	1	if s.len<12 or not s.eq_at(0,b"classes") or not s.eq_at(s.len-4,b".dex") or s[7]==48: return 0
-hybrid_verify.lsrk	27	3	7	6	refused	1	if s.len<12 or not s.eq_at(0,b"classes") or not s.eq_at(s.len-4,b".dex") or s[7]==48: return 0
-hybrid_verify.lsrk	27	3	4	5	refused	1	if s.len<12 or not s.eq_at(0,b"classes") or not s.eq_at(s.len-4,b".dex") or s[7]==48: return 0
-hybrid_verify.lsrk	27	3	48	47	refused	1	if s.len<12 or not s.eq_at(0,b"classes") or not s.eq_at(s.len-4,b".dex") or s[7]==48: return 0
-hybrid_verify.lsrk	27	3	7	8	refused	1	if s.len<12 or not s.eq_at(0,b"classes") or not s.eq_at(s.len-4,b".dex") or s[7]==48: return 0
-hybrid_verify.lsrk	27	3	12	13	refused	1	if s.len<12 or not s.eq_at(0,b"classes") or not s.eq_at(s.len-4,b".dex") or s[7]==48: return 0
-hybrid_verify.lsrk	27	3	0	1	refused	1	if s.len<12 or not s.eq_at(0,b"classes") or not s.eq_at(s.len-4,b".dex") or s[7]==48: return 0
-hybrid_verify.lsrk	27	3	12	11	SURVIVED	1	if s.len<12 or not s.eq_at(0,b"classes") or not s.eq_at(s.len-4,b".dex") or s[7]==48: return 0
-hybrid_verify.lsrk	27	3	0	1	refused	1	if s.len<12 or not s.eq_at(0,b"classes") or not s.eq_at(s.len-4,b".dex") or s[7]==48: return 0
-hybrid_verify.lsrk	28	3	0	1	refused	1	var n: u64=0
-hybrid_verify.lsrk	29	1	<	<=	refused	0	for i in 7..<s.len-4:
-hybrid_verify.lsrk	29	2	-	+	refused	1	for i in 7..<s.len-4:
-hybrid_verify.lsrk	29	3	4	5	refused	1	for i in 7..<s.len-4:
-hybrid_verify.lsrk	29	3	4	3	refused	1	for i in 7..<s.len-4:
-hybrid_verify.lsrk	30	1	<	<=	refused	1	if s[i]<48 or s[i]>57: return 0
-hybrid_verify.lsrk	30	1	or	and	refused	1	if s[i]<48 or s[i]>57: return 0
-hybrid_verify.lsrk	30	1	>	>=	refused	1	if s[i]<48 or s[i]>57: return 0
-hybrid_verify.lsrk	30	1	s[i]<48 or s[i]>57	true	refused	1	if s[i]<48 or s[i]>57: return 0
-hybrid_verify.lsrk	30	1	s[i]<48 or s[i]>57	false	refused	1	if s[i]<48 or s[i]>57: return 0
-hybrid_verify.lsrk	30	3	48	47	refused	1	if s[i]<48 or s[i]>57: return 0
-hybrid_verify.lsrk	30	3	0	1	refused	1	if s[i]<48 or s[i]>57: return 0
-hybrid_verify.lsrk	30	3	57	58	refused	1	if s[i]<48 or s[i]>57: return 0
-hybrid_verify.lsrk	30	3	48	49	refused	1	if s[i]<48 or s[i]>57: return 0
-hybrid_verify.lsrk	30	3	57	56	refused	1	if s[i]<48 or s[i]>57: return 0
-hybrid_verify.lsrk	31	2	-	+	refused	1	let digit=as_u64(s[i]-48)
-hybrid_verify.lsrk	31	3	48	49	refused	1	let digit=as_u64(s[i]-48)
-hybrid_verify.lsrk	31	3	48	47	refused	1	let digit=as_u64(s[i]-48)
-hybrid_verify.lsrk	32	1	n>(0xffffffffffffffff-digit)/10	true	refused	1	if n>(0xffffffffffffffff-digit)/10: return 0
-hybrid_verify.lsrk	32	1	n>(0xffffffffffffffff-digit)/10	false	refused	1	if n>(0xffffffffffffffff-digit)/10: return 0
-hybrid_verify.lsrk	32	1	>	>=	refused	1	if n>(0xffffffffffffffff-digit)/10: return 0
-hybrid_verify.lsrk	32	2	-	+	refused	1	if n>(0xffffffffffffffff-digit)/10: return 0
-hybrid_verify.lsrk	32	3	0xffffffffffffffff	0x10000000000000000	refused	0	if n>(0xffffffffffffffff-digit)/10: return 0
-hybrid_verify.lsrk	32	3	10	9	refused	1	if n>(0xffffffffffffffff-digit)/10: return 0
-hybrid_verify.lsrk	32	3	10	11	refused	1	if n>(0xffffffffffffffff-digit)/10: return 0
-hybrid_verify.lsrk	32	3	0xffffffffffffffff	0xfffffffffffffffe	refused	1	if n>(0xffffffffffffffff-digit)/10: return 0
-hybrid_verify.lsrk	32	3	0	1	refused	1	if n>(0xffffffffffffffff-digit)/10: return 0
-hybrid_verify.lsrk	33	2	+	-	refused	1	n=n*10+digit
-hybrid_verify.lsrk	33	3	10	9	refused	1	n=n*10+digit
-hybrid_verify.lsrk	33	3	10	11	refused	1	n=n*10+digit
-hybrid_verify.lsrk	34	1	n<2	true	refused	1	if n<2: return 0
-hybrid_verify.lsrk	34	1	<	<=	refused	1	if n<2: return 0
-hybrid_verify.lsrk	34	1	n<2	false	refused	2	if n<2: return 0
-hybrid_verify.lsrk	34	3	0	1	refused	1	if n<2: return 0
-hybrid_verify.lsrk	34	3	2	1	refused	1	if n<2: return 0
-hybrid_verify.lsrk	34	3	2	3	refused	1	if n<2: return 0
-hybrid_verify.lsrk	39	1	s.len<suffix.len	false	refused	1	if s.len<suffix.len: return false
-hybrid_verify.lsrk	39	1	false	true	refused	1	if s.len<suffix.len: return false
-hybrid_verify.lsrk	39	1	<	<=	refused	1	if s.len<suffix.len: return false
-hybrid_verify.lsrk	39	1	s.len<suffix.len	true	refused	1	if s.len<suffix.len: return false
-hybrid_verify.lsrk	40	2	-	+	refused	1	let tail=s.tail(s.len-suffix.len)
-hybrid_verify.lsrk	41	1	<	<=	refused	0	for i in 0..<suffix.len:
-hybrid_verify.lsrk	43	1	c>=65 and c<=90	false	refused	1	if c>=65 and c<=90: c+=32
-hybrid_verify.lsrk	43	1	and	or	refused	1	if c>=65 and c<=90: c+=32
-hybrid_verify.lsrk	43	1	<=	<	refused	1	if c>=65 and c<=90: c+=32
-hybrid_verify.lsrk	43	1	c>=65 and c<=90	true	refused	1	if c>=65 and c<=90: c+=32
-hybrid_verify.lsrk	43	1	>=	>	SURVIVED	1	if c>=65 and c<=90: c+=32
-hybrid_verify.lsrk	43	3	32	31	refused	1	if c>=65 and c<=90: c+=32
-hybrid_verify.lsrk	43	3	90	91	SURVIVED	1	if c>=65 and c<=90: c+=32
-hybrid_verify.lsrk	43	3	32	33	refused	1	if c>=65 and c<=90: c+=32
-hybrid_verify.lsrk	43	3	90	89	refused	1	if c>=65 and c<=90: c+=32
-hybrid_verify.lsrk	43	3	65	66	SURVIVED	1	if c>=65 and c<=90: c+=32
-hybrid_verify.lsrk	43	3	65	64	SURVIVED	1	if c>=65 and c<=90: c+=32
-hybrid_verify.lsrk	44	1	!=	==	refused	1	if c!=suffix[i]: return false
-hybrid_verify.lsrk	44	1	c!=suffix[i]	false	refused	1	if c!=suffix[i]: return false
-hybrid_verify.lsrk	44	1	c!=suffix[i]	true	refused	1	if c!=suffix[i]: return false
-hybrid_verify.lsrk	44	1	false	true	refused	1	if c!=suffix[i]: return false
-hybrid_verify.lsrk	45	1	true	false	refused	1	return true
-hybrid_verify.lsrk	50	1	not	(removed)	refused	1	if s.len<=18 or not s.eq_at(0,b"assets/app_assets/"): return 0
-hybrid_verify.lsrk	50	1	<=	<	SURVIVED	1	if s.len<=18 or not s.eq_at(0,b"assets/app_assets/"): return 0
-hybrid_verify.lsrk	50	1	or	and	refused	1	if s.len<=18 or not s.eq_at(0,b"assets/app_assets/"): return 0
-hybrid_verify.lsrk	50	1	s.len<=18 or not s.eq_at(0,b"assets/app_assets/")	false	refused	1	if s.len<=18 or not s.eq_at(0,b"assets/app_assets/"): return 0
-hybrid_verify.lsrk	50	1	s.len<=18 or not s.eq_at(0,b"assets/app_assets/")	true	refused	1	if s.len<=18 or not s.eq_at(0,b"assets/app_assets/"): return 0
-hybrid_verify.lsrk	50	3	0	1	refused	1	if s.len<=18 or not s.eq_at(0,b"assets/app_assets/"): return 0
-hybrid_verify.lsrk	50	3	0	1	refused	1	if s.len<=18 or not s.eq_at(0,b"assets/app_assets/"): return 0
-hybrid_verify.lsrk	50	3	18	17	SURVIVED	1	if s.len<=18 or not s.eq_at(0,b"assets/app_assets/"): return 0
-hybrid_verify.lsrk	50	3	18	19	SURVIVED	1	if s.len<=18 or not s.eq_at(0,b"assets/app_assets/"): return 0
-hybrid_verify.lsrk	51	1	!=	==	refused	1	if base_validate(s)!=as_u64(s.len): return 0
-hybrid_verify.lsrk	51	1	base_validate(s)!=as_u64(s.len)	false	refused	1	if base_validate(s)!=as_u64(s.len): return 0
-hybrid_verify.lsrk	51	1	base_validate(s)!=as_u64(s.len)	true	refused	1	if base_validate(s)!=as_u64(s.len): return 0
-hybrid_verify.lsrk	51	3	0	1	refused	1	if base_validate(s)!=as_u64(s.len): return 0
-hybrid_verify.lsrk	52	1	true	false	refused	1	var first=true
-hybrid_verify.lsrk	53	1	<	<=	refused	0	for i in 18..<s.len:
-hybrid_verify.lsrk	55	1	c==92 or (first and (c==47 or c==46))	false	refused	1	if c==92 or (first and (c==47 or c==46)): return 0
-hybrid_verify.lsrk	55	1	==	!=	refused	1	if c==92 or (first and (c==47 or c==46)): return 0
-hybrid_verify.lsrk	55	1	or	and	refused	1	if c==92 or (first and (c==47 or c==46)): return 0
-hybrid_verify.lsrk	55	1	==	!=	refused	1	if c==92 or (first and (c==47 or c==46)): return 0
-hybrid_verify.lsrk	55	1	c==92 or (first and (c==47 or c==46))	true	refused	1	if c==92 or (first and (c==47 or c==46)): return 0
-hybrid_verify.lsrk	55	1	or	and	refused	1	if c==92 or (first and (c==47 or c==46)): return 0
-hybrid_verify.lsrk	55	1	==	!=	refused	1	if c==92 or (first and (c==47 or c==46)): return 0
-hybrid_verify.lsrk	55	1	and	or	refused	1	if c==92 or (first and (c==47 or c==46)): return 0
-hybrid_verify.lsrk	55	3	92	91	refused	1	if c==92 or (first and (c==47 or c==46)): return 0
-hybrid_verify.lsrk	55	3	0	1	refused	1	if c==92 or (first and (c==47 or c==46)): return 0
-hybrid_verify.lsrk	55	3	47	48	refused	1	if c==92 or (first and (c==47 or c==46)): return 0
-hybrid_verify.lsrk	55	3	46	47	refused	1	if c==92 or (first and (c==47 or c==46)): return 0
-hybrid_verify.lsrk	55	3	46	45	refused	1	if c==92 or (first and (c==47 or c==46)): return 0
-hybrid_verify.lsrk	55	3	92	93	refused	1	if c==92 or (first and (c==47 or c==46)): return 0
-hybrid_verify.lsrk	55	3	47	46	refused	1	if c==92 or (first and (c==47 or c==46)): return 0
-hybrid_verify.lsrk	56	1	==	!=	refused	1	first=c==47
-hybrid_verify.lsrk	56	3	47	46	refused	1	first=c==47
-hybrid_verify.lsrk	56	3	47	48	refused	1	first=c==47
-hybrid_verify.lsrk	57	1	at_ext(s:,suffix: b".png") or at_ext(s:,suffix: b".jpg") or at_ext(s:,suffix: b".jpeg") or at_ext(s:,suffix: b".webp")	true	refused	1	if at_ext(s:,suffix: b".png") or at_ext(s:,suffix: b".jpg") or at_ext(s:,suffix: b".jpeg") or at_ext(s:,suffix: b".webp"): return 1
-hybrid_verify.lsrk	57	1	or	and	refused	1	if at_ext(s:,suffix: b".png") or at_ext(s:,suffix: b".jpg") or at_ext(s:,suffix: b".jpeg") or at_ext(s:,suffix: b".webp"): return 1
-hybrid_verify.lsrk	57	1	at_ext(s:,suffix: b".png") or at_ext(s:,suffix: b".jpg") or at_ext(s:,suffix: b".jpeg") or at_ext(s:,suffix: b".webp")	false	refused	1	if at_ext(s:,suffix: b".png") or at_ext(s:,suffix: b".jpg") or at_ext(s:,suffix: b".jpeg") or at_ext(s:,suffix: b".webp"): return 1
-hybrid_verify.lsrk	57	1	or	and	refused	1	if at_ext(s:,suffix: b".png") or at_ext(s:,suffix: b".jpg") or at_ext(s:,suffix: b".jpeg") or at_ext(s:,suffix: b".webp"): return 1
-hybrid_verify.lsrk	57	1	or	and	refused	1	if at_ext(s:,suffix: b".png") or at_ext(s:,suffix: b".jpg") or at_ext(s:,suffix: b".jpeg") or at_ext(s:,suffix: b".webp"): return 1
-hybrid_verify.lsrk	57	3	1	2	refused	1	if at_ext(s:,suffix: b".png") or at_ext(s:,suffix: b".jpg") or at_ext(s:,suffix: b".jpeg") or at_ext(s:,suffix: b".webp"): return 1
-hybrid_verify.lsrk	57	3	1	0	refused	1	if at_ext(s:,suffix: b".png") or at_ext(s:,suffix: b".jpg") or at_ext(s:,suffix: b".jpeg") or at_ext(s:,suffix: b".webp"): return 1
-hybrid_verify.lsrk	58	1	or	and	refused	1	if at_ext(s:,suffix: b".gif") or at_ext(s:,suffix: b".bmp") or at_ext(s:,suffix: b".heic") or at_ext(s:,suffix: b".heif"): return 1
-hybrid_verify.lsrk	58	1	at_ext(s:,suffix: b".gif") or at_ext(s:,suffix: b".bmp") or at_ext(s:,suffix: b".heic") or at_ext(s:,suffix: b".heif")	true	refused	1	if at_ext(s:,suffix: b".gif") or at_ext(s:,suffix: b".bmp") or at_ext(s:,suffix: b".heic") or at_ext(s:,suffix: b".heif"): return 1
-hybrid_verify.lsrk	58	1	or	and	refused	1	if at_ext(s:,suffix: b".gif") or at_ext(s:,suffix: b".bmp") or at_ext(s:,suffix: b".heic") or at_ext(s:,suffix: b".heif"): return 1
-hybrid_verify.lsrk	58	1	or	and	refused	1	if at_ext(s:,suffix: b".gif") or at_ext(s:,suffix: b".bmp") or at_ext(s:,suffix: b".heic") or at_ext(s:,suffix: b".heif"): return 1
-hybrid_verify.lsrk	58	1	at_ext(s:,suffix: b".gif") or at_ext(s:,suffix: b".bmp") or at_ext(s:,suffix: b".heic") or at_ext(s:,suffix: b".heif")	false	refused	1	if at_ext(s:,suffix: b".gif") or at_ext(s:,suffix: b".bmp") or at_ext(s:,suffix: b".heic") or at_ext(s:,suffix: b".heif"): return 1
-hybrid_verify.lsrk	58	3	1	0	refused	1	if at_ext(s:,suffix: b".gif") or at_ext(s:,suffix: b".bmp") or at_ext(s:,suffix: b".heic") or at_ext(s:,suffix: b".heif"): return 1
-hybrid_verify.lsrk	58	3	1	2	refused	1	if at_ext(s:,suffix: b".gif") or at_ext(s:,suffix: b".bmp") or at_ext(s:,suffix: b".heic") or at_ext(s:,suffix: b".heif"): return 1
-hybrid_verify.lsrk	59	1	or	and	refused	1	if at_ext(s:,suffix: b".mp4") or at_ext(s:,suffix: b".m4v"): return 2
-hybrid_verify.lsrk	59	1	at_ext(s:,suffix: b".mp4") or at_ext(s:,suffix: b".m4v")	false	refused	2	if at_ext(s:,suffix: b".mp4") or at_ext(s:,suffix: b".m4v"): return 2
-hybrid_verify.lsrk	59	1	at_ext(s:,suffix: b".mp4") or at_ext(s:,suffix: b".m4v")	true	refused	1	if at_ext(s:,suffix: b".mp4") or at_ext(s:,suffix: b".m4v"): return 2
-hybrid_verify.lsrk	59	3	2	1	refused	2	if at_ext(s:,suffix: b".mp4") or at_ext(s:,suffix: b".m4v"): return 2
-hybrid_verify.lsrk	59	3	2	3	refused	1	if at_ext(s:,suffix: b".mp4") or at_ext(s:,suffix: b".m4v"): return 2
-hybrid_verify.lsrk	60	1	at_ext(s:,suffix: b".ttf") or at_ext(s:,suffix: b".otf")	false	refused	1	if at_ext(s:,suffix: b".ttf") or at_ext(s:,suffix: b".otf"): return 3
-hybrid_verify.lsrk	60	1	at_ext(s:,suffix: b".ttf") or at_ext(s:,suffix: b".otf")	true	refused	1	if at_ext(s:,suffix: b".ttf") or at_ext(s:,suffix: b".otf"): return 3
-hybrid_verify.lsrk	60	1	or	and	refused	1	if at_ext(s:,suffix: b".ttf") or at_ext(s:,suffix: b".otf"): return 3
-hybrid_verify.lsrk	60	3	3	4	refused	1	if at_ext(s:,suffix: b".ttf") or at_ext(s:,suffix: b".otf"): return 3
-hybrid_verify.lsrk	60	3	3	2	refused	1	if at_ext(s:,suffix: b".ttf") or at_ext(s:,suffix: b".otf"): return 3
-hybrid_verify.lsrk	61	3	0	1	refused	1	return 0
-hybrid_verify.lsrk	68	1	starts.len<2	true	refused	1	if starts.len<2: return 1
-hybrid_verify.lsrk	68	1	<	<=	refused	2	if starts.len<2: return 1
-hybrid_verify.lsrk	68	1	starts.len<2	false	refused	1	if starts.len<2: return 1
-hybrid_verify.lsrk	68	3	2	1	refused	1	if starts.len<2: return 1
-hybrid_verify.lsrk	68	3	1	2	refused	1	if starts.len<2: return 1
-hybrid_verify.lsrk	68	3	1	0	refused	1	if starts.len<2: return 1
-hybrid_verify.lsrk	68	3	2	3	refused	1	if starts.len<2: return 1
-hybrid_verify.lsrk	69	1	or	and	refused	1	if opts.len<10 or starts[0]!=0 or starts[starts.len-1]!=data.len: return 10
-hybrid_verify.lsrk	69	1	opts.len<10 or starts[0]!=0 or starts[starts.len-1]!=data.len	false	refused	1	if opts.len<10 or starts[0]!=0 or starts[starts.len-1]!=data.len: return 10
-hybrid_verify.lsrk	69	1	<	<=	refused	1	if opts.len<10 or starts[0]!=0 or starts[starts.len-1]!=data.len: return 10
-hybrid_verify.lsrk	69	1	!=	==	refused	1	if opts.len<10 or starts[0]!=0 or starts[starts.len-1]!=data.len: return 10
-hybrid_verify.lsrk	69	1	or	and	refused	1	if opts.len<10 or starts[0]!=0 or starts[starts.len-1]!=data.len: return 10
-hybrid_verify.lsrk	69	1	!=	==	refused	1	if opts.len<10 or starts[0]!=0 or starts[starts.len-1]!=data.len: return 10
-hybrid_verify.lsrk	69	1	opts.len<10 or starts[0]!=0 or starts[starts.len-1]!=data.len	true	refused	1	if opts.len<10 or starts[0]!=0 or starts[starts.len-1]!=data.len: return 10
-hybrid_verify.lsrk	69	2	-	+	refused	1	if opts.len<10 or starts[0]!=0 or starts[starts.len-1]!=data.len: return 10
-hybrid_verify.lsrk	69	3	0	1	refused	1	if opts.len<10 or starts[0]!=0 or starts[starts.len-1]!=data.len: return 10
-hybrid_verify.lsrk	69	3	0	1	refused	1	if opts.len<10 or starts[0]!=0 or starts[starts.len-1]!=data.len: return 10
-hybrid_verify.lsrk	69	3	1	0	refused	1	if opts.len<10 or starts[0]!=0 or starts[starts.len-1]!=data.len: return 10
-hybrid_verify.lsrk	69	3	1	2	refused	1	if opts.len<10 or starts[0]!=0 or starts[starts.len-1]!=data.len: return 10
-hybrid_verify.lsrk	69	3	10	11	refused	1	if opts.len<10 or starts[0]!=0 or starts[starts.len-1]!=data.len: return 10
-hybrid_verify.lsrk	69	3	10	11	refused	1	if opts.len<10 or starts[0]!=0 or starts[starts.len-1]!=data.len: return 10
-hybrid_verify.lsrk	69	3	10	9	refused	1	if opts.len<10 or starts[0]!=0 or starts[starts.len-1]!=data.len: return 10
-hybrid_verify.lsrk	69	3	10	9	refused	1	if opts.len<10 or starts[0]!=0 or starts[starts.len-1]!=data.len: return 10
-hybrid_verify.lsrk	70	1	<	<=	refused	0	for j in 1..<starts.len:
-hybrid_verify.lsrk	71	1	starts[j]<starts[j-1]	true	refused	1	if starts[j]<starts[j-1]: return 10
-hybrid_verify.lsrk	71	1	<	<=	refused	1	if starts[j]<starts[j-1]: return 10
-hybrid_verify.lsrk	71	1	starts[j]<starts[j-1]	false	refused	1	if starts[j]<starts[j-1]: return 10
-hybrid_verify.lsrk	71	2	-	+	refused	1	if starts[j]<starts[j-1]: return 10
-hybrid_verify.lsrk	71	3	10	9	refused	1	if starts[j]<starts[j-1]: return 10
-hybrid_verify.lsrk	71	3	1	2	refused	1	if starts[j]<starts[j-1]: return 10
-hybrid_verify.lsrk	71	3	10	11	refused	1	if starts[j]<starts[j-1]: return 10
-hybrid_verify.lsrk	71	3	1	0	refused	1	if starts[j]<starts[j-1]: return 10
-hybrid_verify.lsrk	72	3	10	9	refused	1	var state: FixedArray[u32,10]=fixed_new()
-hybrid_verify.lsrk	72	3	10	11	SURVIVED	1	var state: FixedArray[u32,10]=fixed_new()
-hybrid_verify.lsrk	73	3	1	0	refused	1	state[0]=1
-hybrid_verify.lsrk	73	3	0	1	refused	1	state[0]=1
-hybrid_verify.lsrk	73	3	1	2	refused	1	state[0]=1
-hybrid_verify.lsrk	74	2	-	+	refused	1	let n=starts.len-1
-hybrid_verify.lsrk	74	3	1	0	refused	1	let n=starts.len-1
-hybrid_verify.lsrk	74	3	1	2	refused	1	let n=starts.len-1
-hybrid_verify.lsrk	75	3	1	2	refused	1	var i: u32=1
-hybrid_verify.lsrk	75	3	1	0	refused	1	var i: u32=1
-hybrid_verify.lsrk	76	1	<	<=	refused	1	while i<n:
-hybrid_verify.lsrk	76	1	i<n	false	refused	1	while i<n:
-hybrid_verify.lsrk	77	2	+	-	refused	1	let flag=data.tail(starts[i]).take(starts[i+1]-starts[i])
-hybrid_verify.lsrk	77	2	-	+	refused	1	let flag=data.tail(starts[i]).take(starts[i+1]-starts[i])
-hybrid_verify.lsrk	77	3	1	2	refused	1	let flag=data.tail(starts[i]).take(starts[i+1]-starts[i])
-hybrid_verify.lsrk	77	3	1	0	refused	1	let flag=data.tail(starts[i]).take(starts[i+1]-starts[i])
-hybrid_verify.lsrk	78	3	0	1	refused	1	var slot: u32=0
-hybrid_verify.lsrk	79	1	at_eq(a: flag,b: b"--app-dir")	true	refused	1	if at_eq(a: flag,b: b"--app-dir"): slot=1
-hybrid_verify.lsrk	79	1	at_eq(a: flag,b: b"--app-dir")	false	refused	1	if at_eq(a: flag,b: b"--app-dir"): slot=1
-hybrid_verify.lsrk	79	3	1	2	refused	1	if at_eq(a: flag,b: b"--app-dir"): slot=1
-hybrid_verify.lsrk	79	3	1	0	refused	1	if at_eq(a: flag,b: b"--app-dir"): slot=1
-hybrid_verify.lsrk	80	1	at_eq(a: flag,b: b"--package")	false	refused	1	else if at_eq(a: flag,b: b"--package"): slot=2
-hybrid_verify.lsrk	80	1	at_eq(a: flag,b: b"--package")	true	refused	1	else if at_eq(a: flag,b: b"--package"): slot=2
-hybrid_verify.lsrk	80	3	2	1	refused	1	else if at_eq(a: flag,b: b"--package"): slot=2
-hybrid_verify.lsrk	80	3	2	3	refused	1	else if at_eq(a: flag,b: b"--package"): slot=2
-hybrid_verify.lsrk	81	1	at_eq(a: flag,b: b"--expect-world")	false	refused	1	else if at_eq(a: flag,b: b"--expect-world"): slot=3
-hybrid_verify.lsrk	81	1	at_eq(a: flag,b: b"--expect-world")	true	refused	1	else if at_eq(a: flag,b: b"--expect-world"): slot=3
-hybrid_verify.lsrk	81	3	3	2	refused	1	else if at_eq(a: flag,b: b"--expect-world"): slot=3
-hybrid_verify.lsrk	81	3	3	4	refused	1	else if at_eq(a: flag,b: b"--expect-world"): slot=3
-hybrid_verify.lsrk	82	1	at_eq(a: flag,b: b"--no-world")	false	refused	1	else if at_eq(a: flag,b: b"--no-world"):
-hybrid_verify.lsrk	82	1	at_eq(a: flag,b: b"--no-world")	true	refused	1	else if at_eq(a: flag,b: b"--no-world"):
-hybrid_verify.lsrk	83	3	0	1	refused	1	state[3]=0
-hybrid_verify.lsrk	83	3	3	2	refused	1	state[3]=0
-hybrid_verify.lsrk	83	3	3	4	refused	1	state[3]=0
-hybrid_verify.lsrk	84	3	1	0	refused	1	state[9]=1
-hybrid_verify.lsrk	84	3	1	2	refused	1	state[9]=1
-hybrid_verify.lsrk	84	3	9	8	refused	1	state[9]=1
-hybrid_verify.lsrk	84	3	9	10	refused	1	state[9]=1
-hybrid_verify.lsrk	85	1	at_eq(a: flag,b: b"--unstripped-android")	false	refused	1	else if at_eq(a: flag,b: b"--unstripped-android"): slot=4
-hybrid_verify.lsrk	85	1	at_eq(a: flag,b: b"--unstripped-android")	true	refused	1	else if at_eq(a: flag,b: b"--unstripped-android"): slot=4
-hybrid_verify.lsrk	85	3	4	3	refused	1	else if at_eq(a: flag,b: b"--unstripped-android"): slot=4
-hybrid_verify.lsrk	85	3	4	5	refused	1	else if at_eq(a: flag,b: b"--unstripped-android"): slot=4
-hybrid_verify.lsrk	86	1	at_eq(a: flag,b: b"--unstripped-surface")	false	refused	1	else if at_eq(a: flag,b: b"--unstripped-surface"): slot=5
-hybrid_verify.lsrk	86	1	at_eq(a: flag,b: b"--unstripped-surface")	true	refused	1	else if at_eq(a: flag,b: b"--unstripped-surface"): slot=5
-hybrid_verify.lsrk	86	3	5	4	refused	1	else if at_eq(a: flag,b: b"--unstripped-surface"): slot=5
-hybrid_verify.lsrk	86	3	5	6	refused	1	else if at_eq(a: flag,b: b"--unstripped-surface"): slot=5
-hybrid_verify.lsrk	87	1	at_eq(a: flag,b: b"--allow-cleartext")	false	refused	1	else if at_eq(a: flag,b: b"--allow-cleartext"): state[6]=1
-hybrid_verify.lsrk	87	1	at_eq(a: flag,b: b"--allow-cleartext")	true	refused	1	else if at_eq(a: flag,b: b"--allow-cleartext"): state[6]=1
-hybrid_verify.lsrk	87	3	1	0	refused	1	else if at_eq(a: flag,b: b"--allow-cleartext"): state[6]=1
-hybrid_verify.lsrk	87	3	6	7	refused	1	else if at_eq(a: flag,b: b"--allow-cleartext"): state[6]=1
-hybrid_verify.lsrk	87	3	6	5	refused	1	else if at_eq(a: flag,b: b"--allow-cleartext"): state[6]=1
-hybrid_verify.lsrk	87	3	1	2	refused	1	else if at_eq(a: flag,b: b"--allow-cleartext"): state[6]=1
-hybrid_verify.lsrk	88	1	at_eq(a: flag,b: b"--expect-dynamic-colours")	false	refused	1	else if at_eq(a: flag,b: b"--expect-dynamic-colours"): state[7]=1
-hybrid_verify.lsrk	88	1	at_eq(a: flag,b: b"--expect-dynamic-colours")	true	refused	1	else if at_eq(a: flag,b: b"--expect-dynamic-colours"): state[7]=1
-hybrid_verify.lsrk	88	3	1	2	refused	1	else if at_eq(a: flag,b: b"--expect-dynamic-colours"): state[7]=1
-hybrid_verify.lsrk	88	3	7	6	refused	1	else if at_eq(a: flag,b: b"--expect-dynamic-colours"): state[7]=1
-hybrid_verify.lsrk	88	3	7	8	refused	1	else if at_eq(a: flag,b: b"--expect-dynamic-colours"): state[7]=1
-hybrid_verify.lsrk	88	3	1	0	refused	1	else if at_eq(a: flag,b: b"--expect-dynamic-colours"): state[7]=1
-hybrid_verify.lsrk	89	1	at_eq(a: flag,b: b"--expect-native-views")	true	refused	1	else if at_eq(a: flag,b: b"--expect-native-views"):
-hybrid_verify.lsrk	89	1	at_eq(a: flag,b: b"--expect-native-views")	false	refused	1	else if at_eq(a: flag,b: b"--expect-native-views"):
-hybrid_verify.lsrk	90	1	state[8]==2	true	refused	1	if state[8]==2: return 7
-hybrid_verify.lsrk	90	1	==	!=	refused	1	if state[8]==2: return 7
-hybrid_verify.lsrk	90	1	state[8]==2	false	refused	1	if state[8]==2: return 7
-hybrid_verify.lsrk	90	3	2	1	refused	1	if state[8]==2: return 7
-hybrid_verify.lsrk	90	3	2	3	refused	1	if state[8]==2: return 7
-hybrid_verify.lsrk	90	3	7	6	refused	1	if state[8]==2: return 7
-hybrid_verify.lsrk	90	3	8	7	refused	1	if state[8]==2: return 7
-hybrid_verify.lsrk	90	3	8	9	refused	1	if state[8]==2: return 7
-hybrid_verify.lsrk	90	3	7	8	refused	1	if state[8]==2: return 7
-hybrid_verify.lsrk	91	3	8	9	refused	1	state[8]=1
-hybrid_verify.lsrk	91	3	1	2	refused	1	state[8]=1
-hybrid_verify.lsrk	91	3	1	0	refused	1	state[8]=1
-hybrid_verify.lsrk	91	3	8	7	refused	1	state[8]=1
-hybrid_verify.lsrk	92	1	at_eq(a: flag,b: b"--no-native-views")	true	refused	1	else if at_eq(a: flag,b: b"--no-native-views"):
-hybrid_verify.lsrk	92	1	at_eq(a: flag,b: b"--no-native-views")	false	refused	1	else if at_eq(a: flag,b: b"--no-native-views"):
-hybrid_verify.lsrk	93	1	state[8]==1	false	refused	1	if state[8]==1: return 7
-hybrid_verify.lsrk	93	1	state[8]==1	true	refused	1	if state[8]==1: return 7
-hybrid_verify.lsrk	93	1	==	!=	refused	1	if state[8]==1: return 7
-hybrid_verify.lsrk	93	3	8	7	refused	1	if state[8]==1: return 7
-hybrid_verify.lsrk	93	3	1	0	refused	1	if state[8]==1: return 7
-hybrid_verify.lsrk	93	3	7	8	refused	1	if state[8]==1: return 7
-hybrid_verify.lsrk	93	3	1	2	refused	1	if state[8]==1: return 7
-hybrid_verify.lsrk	93	3	8	9	refused	1	if state[8]==1: return 7
-hybrid_verify.lsrk	93	3	7	6	refused	1	if state[8]==1: return 7
-hybrid_verify.lsrk	94	3	2	1	refused	1	state[8]=2
-hybrid_verify.lsrk	94	3	8	9	refused	1	state[8]=2
-hybrid_verify.lsrk	94	3	2	3	refused	1	state[8]=2
-hybrid_verify.lsrk	94	3	8	7	refused	1	state[8]=2
-hybrid_verify.lsrk	96	3	0	1	refused	1	opts[0]=i
-hybrid_verify.lsrk	97	3	8	9	refused	1	return 8
-hybrid_verify.lsrk	97	3	8	7	refused	1	return 8
-hybrid_verify.lsrk	98	3	1	0	refused	1	i+=1
-hybrid_verify.lsrk	98	3	1	2	refused	1	i+=1
-hybrid_verify.lsrk	99	1	slot!=0	false	refused	1	if slot!=0:
-hybrid_verify.lsrk	99	1	!=	==	refused	1	if slot!=0:
-hybrid_verify.lsrk	99	1	slot!=0	true	refused	1	if slot!=0:
-hybrid_verify.lsrk	99	3	0	1	refused	1	if slot!=0:
-hybrid_verify.lsrk	100	1	>=	>	refused	1	if i>=n: return slot+1
-hybrid_verify.lsrk	100	1	i>=n	true	refused	1	if i>=n: return slot+1
-hybrid_verify.lsrk	100	1	i>=n	false	refused	1	if i>=n: return slot+1
-hybrid_verify.lsrk	100	2	+	-	refused	1	if i>=n: return slot+1
-hybrid_verify.lsrk	100	3	1	0	refused	1	if i>=n: return slot+1
-hybrid_verify.lsrk	100	3	1	2	refused	1	if i>=n: return slot+1
-hybrid_verify.lsrk	101	1	==	!=	refused	1	if slot==2 or slot==3:
-hybrid_verify.lsrk	101	1	==	!=	refused	1	if slot==2 or slot==3:
-hybrid_verify.lsrk	101	1	slot==2 or slot==3	true	refused	1	if slot==2 or slot==3:
-hybrid_verify.lsrk	101	1	slot==2 or slot==3	false	refused	2	if slot==2 or slot==3:
-hybrid_verify.lsrk	101	1	or	and	refused	1	if slot==2 or slot==3:
-hybrid_verify.lsrk	101	3	2	3	refused	1	if slot==2 or slot==3:
-hybrid_verify.lsrk	101	3	3	2	refused	1	if slot==2 or slot==3:
-hybrid_verify.lsrk	101	3	3	4	refused	1	if slot==2 or slot==3:
-hybrid_verify.lsrk	101	3	2	1	refused	1	if slot==2 or slot==3:
-hybrid_verify.lsrk	102	2	-	+	refused	1	let value=data.tail(starts[i]).take(starts[i+1]-starts[i])
-hybrid_verify.lsrk	102	2	+	-	refused	1	let value=data.tail(starts[i]).take(starts[i+1]-starts[i])
-hybrid_verify.lsrk	102	3	1	0	refused	1	let value=data.tail(starts[i]).take(starts[i+1]-starts[i])
-hybrid_verify.lsrk	102	3	1	2	refused	1	let value=data.tail(starts[i]).take(starts[i+1]-starts[i])
-hybrid_verify.lsrk	103	1	base_validate(value)!=as_u64(value.len)	true	refused	1	if base_validate(value)!=as_u64(value.len): return slot+1
-hybrid_verify.lsrk	103	1	base_validate(value)!=as_u64(value.len)	false	refused	1	if base_validate(value)!=as_u64(value.len): return slot+1
-hybrid_verify.lsrk	103	1	!=	==	refused	1	if base_validate(value)!=as_u64(value.len): return slot+1
-hybrid_verify.lsrk	103	2	+	-	refused	1	if base_validate(value)!=as_u64(value.len): return slot+1
-hybrid_verify.lsrk	103	3	1	0	refused	1	if base_validate(value)!=as_u64(value.len): return slot+1
-hybrid_verify.lsrk	103	3	1	2	refused	1	if base_validate(value)!=as_u64(value.len): return slot+1
-hybrid_verify.lsrk	104	1	slot==3	false	refused	1	if slot==3: state[9]=1
-hybrid_verify.lsrk	104	1	==	!=	refused	1	if slot==3: state[9]=1
-hybrid_verify.lsrk	104	1	slot==3	true	refused	1	if slot==3: state[9]=1
-hybrid_verify.lsrk	104	3	1	2	refused	1	if slot==3: state[9]=1
-hybrid_verify.lsrk	104	3	9	10	refused	1	if slot==3: state[9]=1
-hybrid_verify.lsrk	104	3	3	2	refused	1	if slot==3: state[9]=1
-hybrid_verify.lsrk	104	3	1	0	refused	1	if slot==3: state[9]=1
-hybrid_verify.lsrk	104	3	9	8	refused	1	if slot==3: state[9]=1
-hybrid_verify.lsrk	104	3	3	4	refused	1	if slot==3: state[9]=1
-hybrid_verify.lsrk	105	2	+	-	refused	1	state[slot]=i+1
-hybrid_verify.lsrk	105	3	1	2	refused	1	state[slot]=i+1
-hybrid_verify.lsrk	105	3	1	0	refused	1	state[slot]=i+1
-hybrid_verify.lsrk	106	3	1	0	refused	1	i+=1
-hybrid_verify.lsrk	106	3	1	2	refused	1	i+=1
-hybrid_verify.lsrk	107	1	<	<=	refused	0	for j in 0..<10:
-hybrid_verify.lsrk	107	3	10	11	refused	1	for j in 0..<10:
-hybrid_verify.lsrk	107	3	10	9	refused	1	for j in 0..<10:
-hybrid_verify.lsrk	109	3	0	1	refused	1	return 0
-hybrid_verify.lsrk	115	3	2654435761	2654435760	SURVIVED	1	var k=(site*%2654435761)%slots.len
-hybrid_verify.lsrk	115	3	2654435761	2654435762	SURVIVED	1	var k=(site*%2654435761)%slots.len
-hybrid_verify.lsrk	116	1	<	<=	refused	0	for i in 0..<slots.len:
-hybrid_verify.lsrk	118	1	==	!=	refused	1	if p==0 or bytes.read_u32_le(p)==site: return k
-hybrid_verify.lsrk	118	1	==	!=	refused	1	if p==0 or bytes.read_u32_le(p)==site: return k
-hybrid_verify.lsrk	118	1	p==0 or bytes.read_u32_le(p)==site	false	refused	1	if p==0 or bytes.read_u32_le(p)==site: return k
-hybrid_verify.lsrk	118	1	p==0 or bytes.read_u32_le(p)==site	true	refused	1	if p==0 or bytes.read_u32_le(p)==site: return k
-hybrid_verify.lsrk	118	1	or	and	refused	1	if p==0 or bytes.read_u32_le(p)==site: return k
-hybrid_verify.lsrk	118	3	0	1	refused	1	if p==0 or bytes.read_u32_le(p)==site: return k
-hybrid_verify.lsrk	119	3	1	0	refused	2	k+=1
-hybrid_verify.lsrk	119	3	1	2	refused	1	k+=1
-hybrid_verify.lsrk	120	1	==	!=	refused	1	if k==slots.len: k=0
-hybrid_verify.lsrk	120	1	k==slots.len	false	refused	2	if k==slots.len: k=0
-hybrid_verify.lsrk	120	1	k==slots.len	true	refused	1	if k==slots.len: k=0
-hybrid_verify.lsrk	120	3	0	1	SURVIVED	1	if k==slots.len: k=0
-hybrid_verify.lsrk	126	1	bytes.len<4	true	refused	1	if bytes.len<4: return 1
-hybrid_verify.lsrk	126	1	<	<=	refused	1	if bytes.len<4: return 1
-hybrid_verify.lsrk	126	1	bytes.len<4	false	refused	1	if bytes.len<4: return 1
-hybrid_verify.lsrk	126	3	1	0	refused	1	if bytes.len<4: return 1
-hybrid_verify.lsrk	126	3	1	2	refused	1	if bytes.len<4: return 1
-hybrid_verify.lsrk	126	3	4	3	refused	1	if bytes.len<4: return 1
-hybrid_verify.lsrk	126	3	4	5	refused	1	if bytes.len<4: return 1
-hybrid_verify.lsrk	127	3	0	1	refused	1	let count=bytes.read_u32_le(0)
-hybrid_verify.lsrk	128	1	==	!=	refused	1	if count==0: return 2
-hybrid_verify.lsrk	128	1	count==0	true	refused	1	if count==0: return 2
-hybrid_verify.lsrk	128	1	count==0	false	refused	1	if count==0: return 2
-hybrid_verify.lsrk	128	3	0	1	refused	1	if count==0: return 2
-hybrid_verify.lsrk	128	3	2	3	refused	1	if count==0: return 2
-hybrid_verify.lsrk	128	3	2	1	refused	1	if count==0: return 2
-hybrid_verify.lsrk	130	2	-	+	refused	1	let maxrows=(bytes.len-4)/9
-hybrid_verify.lsrk	130	3	9	8	refused	1	let maxrows=(bytes.len-4)/9
-hybrid_verify.lsrk	130	3	4	3	refused	1	let maxrows=(bytes.len-4)/9
-hybrid_verify.lsrk	130	3	9	10	refused	1	let maxrows=(bytes.len-4)/9
-hybrid_verify.lsrk	130	3	4	5	refused	1	let maxrows=(bytes.len-4)/9
-hybrid_verify.lsrk	132	1	rows>maxrows	false	refused	2	if rows>maxrows: rows=maxrows
-hybrid_verify.lsrk	132	1	rows>maxrows	true	refused	1	if rows>maxrows: rows=maxrows
-hybrid_verify.lsrk	132	1	>	>=	SURVIVED	1	if rows>maxrows: rows=maxrows
-hybrid_verify.lsrk	133	1	or	and	refused	1	if slots.len<=rows or detail.len<2: return 8
-hybrid_verify.lsrk	133	1	slots.len<=rows or detail.len<2	false	refused	2	if slots.len<=rows or detail.len<2: return 8
-hybrid_verify.lsrk	133	1	<=	<	refused	1	if slots.len<=rows or detail.len<2: return 8
-hybrid_verify.lsrk	133	1	<	<=	refused	1	if slots.len<=rows or detail.len<2: return 8
-hybrid_verify.lsrk	133	1	slots.len<=rows or detail.len<2	true	refused	1	if slots.len<=rows or detail.len<2: return 8
-hybrid_verify.lsrk	133	3	8	7	refused	1	if slots.len<=rows or detail.len<2: return 8
-hybrid_verify.lsrk	133	3	8	9	refused	1	if slots.len<=rows or detail.len<2: return 8
-hybrid_verify.lsrk	133	3	2	1	refused	1	if slots.len<=rows or detail.len<2: return 8
-hybrid_verify.lsrk	133	3	2	3	refused	1	if slots.len<=rows or detail.len<2: return 8
-hybrid_verify.lsrk	134	1	<	<=	refused	0	for j in 0..<slots.len: slots[j]=0
-hybrid_verify.lsrk	134	3	0	1	refused	1	for j in 0..<slots.len: slots[j]=0
-hybrid_verify.lsrk	135	3	4	5	refused	1	var pos: u32=4
-hybrid_verify.lsrk	135	3	4	3	refused	1	var pos: u32=4
-hybrid_verify.lsrk	136	1	<	<=	refused	1	for i in 0..<count:
-hybrid_verify.lsrk	137	1	bytes.len-pos<8	true	refused	1	if bytes.len-pos<8: return 1
-hybrid_verify.lsrk	137	1	<	<=	refused	1	if bytes.len-pos<8: return 1
-hybrid_verify.lsrk	137	1	bytes.len-pos<8	false	refused	1	if bytes.len-pos<8: return 1
-hybrid_verify.lsrk	137	2	-	+	refused	1	if bytes.len-pos<8: return 1
-hybrid_verify.lsrk	137	3	8	9	refused	1	if bytes.len-pos<8: return 1
-hybrid_verify.lsrk	137	3	1	0	refused	1	if bytes.len-pos<8: return 1
-hybrid_verify.lsrk	137	3	1	2	refused	1	if bytes.len-pos<8: return 1
-hybrid_verify.lsrk	137	3	8	7	refused	1	if bytes.len-pos<8: return 1
-hybrid_verify.lsrk	140	2	+	-	refused	1	let n=bytes.read_u32_le(pos+4)
-hybrid_verify.lsrk	140	3	4	3	refused	1	let n=bytes.read_u32_le(pos+4)
-hybrid_verify.lsrk	140	3	4	5	refused	1	let n=bytes.read_u32_le(pos+4)
-hybrid_verify.lsrk	141	3	8	9	refused	1	pos+=8
-hybrid_verify.lsrk	141	3	8	7	refused	1	pos+=8
-hybrid_verify.lsrk	142	1	n==0	false	refused	1	if n==0:
-hybrid_verify.lsrk	142	1	==	!=	refused	1	if n==0:
-hybrid_verify.lsrk	142	1	n==0	true	refused	1	if n==0:
-hybrid_verify.lsrk	142	3	0	1	refused	1	if n==0:
-hybrid_verify.lsrk	143	1	bytes.len-pos<4	false	refused	1	if bytes.len-pos<4: return 3
-hybrid_verify.lsrk	143	1	bytes.len-pos<4	true	refused	1	if bytes.len-pos<4: return 3
-hybrid_verify.lsrk	143	1	<	<=	refused	1	if bytes.len-pos<4: return 3
-hybrid_verify.lsrk	143	2	-	+	refused	1	if bytes.len-pos<4: return 3
-hybrid_verify.lsrk	143	3	4	5	refused	1	if bytes.len-pos<4: return 3
-hybrid_verify.lsrk	143	3	3	4	refused	1	if bytes.len-pos<4: return 3
-hybrid_verify.lsrk	143	3	4	3	refused	1	if bytes.len-pos<4: return 3
-hybrid_verify.lsrk	143	3	3	2	refused	1	if bytes.len-pos<4: return 3
-hybrid_verify.lsrk	145	1	==	!=	refused	1	if slots[at_site(bytes:,slots:,site: alias)]==0:
-hybrid_verify.lsrk	145	1	slots[at_site(bytes:,slots:,site: alias)]==0	true	refused	2	if slots[at_site(bytes:,slots:,site: alias)]==0:
-hybrid_verify.lsrk	145	1	slots[at_site(bytes:,slots:,site: alias)]==0	false	refused	1	if slots[at_site(bytes:,slots:,site: alias)]==0:
-hybrid_verify.lsrk	145	3	0	1	refused	1	if slots[at_site(bytes:,slots:,site: alias)]==0:
-hybrid_verify.lsrk	146	3	0	1	refused	1	detail[0]=site
-hybrid_verify.lsrk	147	3	1	0	refused	1	detail[1]=alias
-hybrid_verify.lsrk	147	3	1	2	refused	1	detail[1]=alias
-hybrid_verify.lsrk	148	3	4	3	refused	1	return 4
-hybrid_verify.lsrk	148	3	4	5	refused	1	return 4
-hybrid_verify.lsrk	149	3	4	5	refused	1	pos+=4
-hybrid_verify.lsrk	149	3	4	3	refused	1	pos+=4
-hybrid_verify.lsrk	151	1	>	>=	refused	1	if n>bytes.len-pos: return 5
-hybrid_verify.lsrk	151	1	n>bytes.len-pos	false	refused	1	if n>bytes.len-pos: return 5
-hybrid_verify.lsrk	151	1	n>bytes.len-pos	true	refused	1	if n>bytes.len-pos: return 5
-hybrid_verify.lsrk	151	2	-	+	refused	1	if n>bytes.len-pos: return 5
-hybrid_verify.lsrk	151	3	5	4	refused	1	if n>bytes.len-pos: return 5
-hybrid_verify.lsrk	151	3	5	6	refused	1	if n>bytes.len-pos: return 5
-hybrid_verify.lsrk	154	1	slots[k]!=0	true	refused	1	if slots[k]!=0:
-hybrid_verify.lsrk	154	1	!=	==	refused	1	if slots[k]!=0:
-hybrid_verify.lsrk	154	1	slots[k]!=0	false	refused	1	if slots[k]!=0:
-hybrid_verify.lsrk	154	3	0	1	refused	1	if slots[k]!=0:
-hybrid_verify.lsrk	155	3	0	1	refused	1	detail[0]=site
-hybrid_verify.lsrk	156	3	6	5	refused	1	return 6
-hybrid_verify.lsrk	156	3	6	7	refused	1	return 6
-hybrid_verify.lsrk	158	1	pos!=bytes.len	true	refused	1	if pos!=bytes.len: return 7
-hybrid_verify.lsrk	158	1	pos!=bytes.len	false	refused	1	if pos!=bytes.len: return 7
-hybrid_verify.lsrk	158	1	!=	==	refused	1	if pos!=bytes.len: return 7
-hybrid_verify.lsrk	158	3	7	6	refused	1	if pos!=bytes.len: return 7
-hybrid_verify.lsrk	158	3	7	8	refused	1	if pos!=bytes.len: return 7
-hybrid_verify.lsrk	159	3	0	1	refused	1	return 0
+hybrid_verify.lsrk	5	2	>>	<<	refused	21	let start=as_u32(span>>32)
+hybrid_verify.lsrk	5	3	32	33	refused	38	let start=as_u32(span>>32)
+hybrid_verify.lsrk	5	3	32	31	refused	5	let start=as_u32(span>>32)
+hybrid_verify.lsrk	7	1	start>end	true	refused	9	if start>end: return -1
+hybrid_verify.lsrk	7	1	>	>=	SURVIVED	6	if start>end: return -1
+hybrid_verify.lsrk	7	1	start>end	false	SURVIVED	6	if start>end: return -1
+hybrid_verify.lsrk	7	2	-	+	refused	11	if start>end: return -1
+hybrid_verify.lsrk	7	3	1	0	refused	12	if start>end: return -1
+hybrid_verify.lsrk	7	3	1	2	refused	4	if start>end: return -1
+hybrid_verify.lsrk	8	1	false	true	refused	6	var dot=false
+hybrid_verify.lsrk	9	1	<	<=	refused	1	for i in start..<end:
+hybrid_verify.lsrk	11	1	c==46	false	refused	4	if c==46:
+hybrid_verify.lsrk	11	1	c==46	true	refused	6	if c==46:
+hybrid_verify.lsrk	11	1	==	!=	refused	8	if c==46:
+hybrid_verify.lsrk	11	3	46	45	refused	15	if c==46:
+hybrid_verify.lsrk	11	3	46	47	refused	10	if c==46:
+hybrid_verify.lsrk	12	1	true	false	refused	4	dot=true
+hybrid_verify.lsrk	14	1	not	(removed)	refused	4	if c!=45 and not at_letter(c) and (c<48 or c>57): return -1
+hybrid_verify.lsrk	14	1	<	<=	refused	3	if c!=45 and not at_letter(c) and (c<48 or c>57): return -1
+hybrid_verify.lsrk	14	1	!=	==	refused	3	if c!=45 and not at_letter(c) and (c<48 or c>57): return -1
+hybrid_verify.lsrk	14	1	and	or	refused	3	if c!=45 and not at_letter(c) and (c<48 or c>57): return -1
+hybrid_verify.lsrk	14	1	or	and	refused	4	if c!=45 and not at_letter(c) and (c<48 or c>57): return -1
+hybrid_verify.lsrk	14	1	c!=45 and not at_letter(c) and (c<48 or c>57)	true	refused	4	if c!=45 and not at_letter(c) and (c<48 or c>57): return -1
+hybrid_verify.lsrk	14	1	c!=45 and not at_letter(c) and (c<48 or c>57)	false	refused	6	if c!=45 and not at_letter(c) and (c<48 or c>57): return -1
+hybrid_verify.lsrk	14	1	and	or	refused	7	if c!=45 and not at_letter(c) and (c<48 or c>57): return -1
+hybrid_verify.lsrk	14	1	>	>=	refused	7	if c!=45 and not at_letter(c) and (c<48 or c>57): return -1
+hybrid_verify.lsrk	14	2	-	+	refused	12	if c!=45 and not at_letter(c) and (c<48 or c>57): return -1
+hybrid_verify.lsrk	14	3	45	44	refused	19	if c!=45 and not at_letter(c) and (c<48 or c>57): return -1
+hybrid_verify.lsrk	14	3	45	46	refused	23	if c!=45 and not at_letter(c) and (c<48 or c>57): return -1
+hybrid_verify.lsrk	14	3	48	49	refused	6	if c!=45 and not at_letter(c) and (c<48 or c>57): return -1
+hybrid_verify.lsrk	14	3	1	2	refused	6	if c!=45 and not at_letter(c) and (c<48 or c>57): return -1
+hybrid_verify.lsrk	14	3	1	0	refused	6	if c!=45 and not at_letter(c) and (c<48 or c>57): return -1
+hybrid_verify.lsrk	14	3	57	56	refused	18	if c!=45 and not at_letter(c) and (c<48 or c>57): return -1
+hybrid_verify.lsrk	14	3	57	58	refused	14	if c!=45 and not at_letter(c) and (c<48 or c>57): return -1
+hybrid_verify.lsrk	14	3	48	47	refused	5	if c!=45 and not at_letter(c) and (c<48 or c>57): return -1
+hybrid_verify.lsrk	15	1	not dot	true	refused	3	if not dot: return -1
+hybrid_verify.lsrk	15	1	not dot	false	refused	4	if not dot: return -1
+hybrid_verify.lsrk	15	1	not	(removed)	refused	5	if not dot: return -1
+hybrid_verify.lsrk	15	2	-	+	refused	2	if not dot: return -1
+hybrid_verify.lsrk	15	3	1	0	refused	26	if not dot: return -1
+hybrid_verify.lsrk	15	3	1	2	refused	15	if not dot: return -1
+hybrid_verify.lsrk	16	1	>	>=	refused	2	if end-start>dst.len: return -2
+hybrid_verify.lsrk	16	1	end-start>dst.len	false	refused	4	if end-start>dst.len: return -2
+hybrid_verify.lsrk	16	1	end-start>dst.len	true	refused	5	if end-start>dst.len: return -2
+hybrid_verify.lsrk	16	2	-	+	refused	11	if end-start>dst.len: return -2
+hybrid_verify.lsrk	16	2	-	+	refused	18	if end-start>dst.len: return -2
+hybrid_verify.lsrk	16	3	2	1	refused	12	if end-start>dst.len: return -2
+hybrid_verify.lsrk	16	3	2	3	refused	27	if end-start>dst.len: return -2
+hybrid_verify.lsrk	17	1	<	<=	refused	3	for i in start..<end:
+hybrid_verify.lsrk	19	1	c==45	false	refused	3	if c==45: c=95
+hybrid_verify.lsrk	19	1	==	!=	refused	9	if c==45: c=95
+hybrid_verify.lsrk	19	1	c==45	true	refused	7	if c==45: c=95
+hybrid_verify.lsrk	19	3	95	96	refused	5	if c==45: c=95
+hybrid_verify.lsrk	19	3	45	44	refused	5	if c==45: c=95
+hybrid_verify.lsrk	19	3	45	46	refused	6	if c==45: c=95
+hybrid_verify.lsrk	19	3	95	94	refused	23	if c==45: c=95
+hybrid_verify.lsrk	20	2	-	+	refused	18	dst[i-start]=c
+hybrid_verify.lsrk	21	2	-	+	refused	25	return as_i64(end-start)
+hybrid_verify.lsrk	26	1	at_eq(a: s,b: b"classes.dex")	false	refused	4	if at_eq(a: s,b: b"classes.dex"): return 1
+hybrid_verify.lsrk	26	1	at_eq(a: s,b: b"classes.dex")	true	refused	5	if at_eq(a: s,b: b"classes.dex"): return 1
+hybrid_verify.lsrk	26	3	1	2	refused	20	if at_eq(a: s,b: b"classes.dex"): return 1
+hybrid_verify.lsrk	26	3	1	0	refused	6	if at_eq(a: s,b: b"classes.dex"): return 1
+hybrid_verify.lsrk	27	1	or	and	refused	3	if s.len<12 or not s.eq_at(0,b"classes") or not s.eq_at(s.len-4,b".dex") or s[7]==48: return 0
+hybrid_verify.lsrk	27	1	not	(removed)	refused	3	if s.len<12 or not s.eq_at(0,b"classes") or not s.eq_at(s.len-4,b".dex") or s[7]==48: return 0
+hybrid_verify.lsrk	27	1	<	<=	refused	3	if s.len<12 or not s.eq_at(0,b"classes") or not s.eq_at(s.len-4,b".dex") or s[7]==48: return 0
+hybrid_verify.lsrk	27	1	or	and	refused	4	if s.len<12 or not s.eq_at(0,b"classes") or not s.eq_at(s.len-4,b".dex") or s[7]==48: return 0
+hybrid_verify.lsrk	27	1	s.len<12 or not s.eq_at(0,b"classes") or not s.eq_at(s.len-4,b".dex") or s[7]==48	false	refused	6	if s.len<12 or not s.eq_at(0,b"classes") or not s.eq_at(s.len-4,b".dex") or s[7]==48: return 0
+hybrid_verify.lsrk	27	1	not	(removed)	refused	6	if s.len<12 or not s.eq_at(0,b"classes") or not s.eq_at(s.len-4,b".dex") or s[7]==48: return 0
+hybrid_verify.lsrk	27	1	s.len<12 or not s.eq_at(0,b"classes") or not s.eq_at(s.len-4,b".dex") or s[7]==48	true	refused	6	if s.len<12 or not s.eq_at(0,b"classes") or not s.eq_at(s.len-4,b".dex") or s[7]==48: return 0
+hybrid_verify.lsrk	27	1	==	!=	refused	6	if s.len<12 or not s.eq_at(0,b"classes") or not s.eq_at(s.len-4,b".dex") or s[7]==48: return 0
+hybrid_verify.lsrk	27	1	or	and	SURVIVED	6	if s.len<12 or not s.eq_at(0,b"classes") or not s.eq_at(s.len-4,b".dex") or s[7]==48: return 0
+hybrid_verify.lsrk	27	2	-	+	refused	23	if s.len<12 or not s.eq_at(0,b"classes") or not s.eq_at(s.len-4,b".dex") or s[7]==48: return 0
+hybrid_verify.lsrk	27	3	4	3	refused	10	if s.len<12 or not s.eq_at(0,b"classes") or not s.eq_at(s.len-4,b".dex") or s[7]==48: return 0
+hybrid_verify.lsrk	27	3	48	49	refused	5	if s.len<12 or not s.eq_at(0,b"classes") or not s.eq_at(s.len-4,b".dex") or s[7]==48: return 0
+hybrid_verify.lsrk	27	3	7	6	refused	26	if s.len<12 or not s.eq_at(0,b"classes") or not s.eq_at(s.len-4,b".dex") or s[7]==48: return 0
+hybrid_verify.lsrk	27	3	4	5	refused	8	if s.len<12 or not s.eq_at(0,b"classes") or not s.eq_at(s.len-4,b".dex") or s[7]==48: return 0
+hybrid_verify.lsrk	27	3	48	47	refused	6	if s.len<12 or not s.eq_at(0,b"classes") or not s.eq_at(s.len-4,b".dex") or s[7]==48: return 0
+hybrid_verify.lsrk	27	3	7	8	refused	5	if s.len<12 or not s.eq_at(0,b"classes") or not s.eq_at(s.len-4,b".dex") or s[7]==48: return 0
+hybrid_verify.lsrk	27	3	12	13	refused	14	if s.len<12 or not s.eq_at(0,b"classes") or not s.eq_at(s.len-4,b".dex") or s[7]==48: return 0
+hybrid_verify.lsrk	27	3	0	1	refused	6	if s.len<12 or not s.eq_at(0,b"classes") or not s.eq_at(s.len-4,b".dex") or s[7]==48: return 0
+hybrid_verify.lsrk	27	3	12	11	SURVIVED	6	if s.len<12 or not s.eq_at(0,b"classes") or not s.eq_at(s.len-4,b".dex") or s[7]==48: return 0
+hybrid_verify.lsrk	27	3	0	1	refused	4	if s.len<12 or not s.eq_at(0,b"classes") or not s.eq_at(s.len-4,b".dex") or s[7]==48: return 0
+hybrid_verify.lsrk	28	3	0	1	refused	15	var n: u64=0
+hybrid_verify.lsrk	29	1	<	<=	refused	1	for i in 7..<s.len-4:
+hybrid_verify.lsrk	29	2	-	+	refused	9	for i in 7..<s.len-4:
+hybrid_verify.lsrk	29	3	4	5	refused	13	for i in 7..<s.len-4:
+hybrid_verify.lsrk	29	3	4	3	refused	12	for i in 7..<s.len-4:
+hybrid_verify.lsrk	30	1	<	<=	refused	3	if s[i]<48 or s[i]>57: return 0
+hybrid_verify.lsrk	30	1	or	and	refused	5	if s[i]<48 or s[i]>57: return 0
+hybrid_verify.lsrk	30	1	>	>=	refused	8	if s[i]<48 or s[i]>57: return 0
+hybrid_verify.lsrk	30	1	s[i]<48 or s[i]>57	true	refused	6	if s[i]<48 or s[i]>57: return 0
+hybrid_verify.lsrk	30	1	s[i]<48 or s[i]>57	false	refused	7	if s[i]<48 or s[i]>57: return 0
+hybrid_verify.lsrk	30	3	48	47	refused	19	if s[i]<48 or s[i]>57: return 0
+hybrid_verify.lsrk	30	3	0	1	refused	12	if s[i]<48 or s[i]>57: return 0
+hybrid_verify.lsrk	30	3	57	58	refused	5	if s[i]<48 or s[i]>57: return 0
+hybrid_verify.lsrk	30	3	48	49	refused	4	if s[i]<48 or s[i]>57: return 0
+hybrid_verify.lsrk	30	3	57	56	refused	9	if s[i]<48 or s[i]>57: return 0
+hybrid_verify.lsrk	31	2	-	+	refused	34	let digit=as_u64(s[i]-48)
+hybrid_verify.lsrk	31	3	48	49	refused	6	let digit=as_u64(s[i]-48)
+hybrid_verify.lsrk	31	3	48	47	refused	7	let digit=as_u64(s[i]-48)
+hybrid_verify.lsrk	32	1	n>(0xffffffffffffffff-digit)/10	true	refused	3	if n>(0xffffffffffffffff-digit)/10: return 0
+hybrid_verify.lsrk	32	1	n>(0xffffffffffffffff-digit)/10	false	refused	7	if n>(0xffffffffffffffff-digit)/10: return 0
+hybrid_verify.lsrk	32	1	>	>=	refused	5	if n>(0xffffffffffffffff-digit)/10: return 0
+hybrid_verify.lsrk	32	2	-	+	refused	4	if n>(0xffffffffffffffff-digit)/10: return 0
+hybrid_verify.lsrk	32	3	0xffffffffffffffff	0x10000000000000000	refused	3	if n>(0xffffffffffffffff-digit)/10: return 0
+hybrid_verify.lsrk	32	3	10	9	refused	27	if n>(0xffffffffffffffff-digit)/10: return 0
+hybrid_verify.lsrk	32	3	10	11	refused	7	if n>(0xffffffffffffffff-digit)/10: return 0
+hybrid_verify.lsrk	32	3	0xffffffffffffffff	0xfffffffffffffffe	refused	6	if n>(0xffffffffffffffff-digit)/10: return 0
+hybrid_verify.lsrk	32	3	0	1	refused	6	if n>(0xffffffffffffffff-digit)/10: return 0
+hybrid_verify.lsrk	33	2	+	-	refused	10	n=n*10+digit
+hybrid_verify.lsrk	33	3	10	9	refused	10	n=n*10+digit
+hybrid_verify.lsrk	33	3	10	11	refused	5	n=n*10+digit
+hybrid_verify.lsrk	34	1	n<2	true	refused	4	if n<2: return 0
+hybrid_verify.lsrk	34	1	<	<=	refused	3	if n<2: return 0
+hybrid_verify.lsrk	34	1	n<2	false	refused	4	if n<2: return 0
+hybrid_verify.lsrk	34	3	0	1	refused	6	if n<2: return 0
+hybrid_verify.lsrk	34	3	2	1	refused	5	if n<2: return 0
+hybrid_verify.lsrk	34	3	2	3	refused	6	if n<2: return 0
+hybrid_verify.lsrk	39	1	s.len<suffix.len	false	refused	3	if s.len<suffix.len: return false
+hybrid_verify.lsrk	39	1	false	true	refused	3	if s.len<suffix.len: return false
+hybrid_verify.lsrk	39	1	<	<=	refused	6	if s.len<suffix.len: return false
+hybrid_verify.lsrk	39	1	s.len<suffix.len	true	refused	7	if s.len<suffix.len: return false
+hybrid_verify.lsrk	40	2	-	+	refused	56	let tail=s.tail(s.len-suffix.len)
+hybrid_verify.lsrk	41	1	<	<=	refused	1	for i in 0..<suffix.len:
+hybrid_verify.lsrk	43	1	c>=65 and c<=90	false	refused	4	if c>=65 and c<=90: c+=32
+hybrid_verify.lsrk	43	1	and	or	refused	6	if c>=65 and c<=90: c+=32
+hybrid_verify.lsrk	43	1	<=	<	refused	5	if c>=65 and c<=90: c+=32
+hybrid_verify.lsrk	43	1	c>=65 and c<=90	true	refused	7	if c>=65 and c<=90: c+=32
+hybrid_verify.lsrk	43	1	>=	>	SURVIVED	14	if c>=65 and c<=90: c+=32
+hybrid_verify.lsrk	43	3	32	31	refused	18	if c>=65 and c<=90: c+=32
+hybrid_verify.lsrk	43	3	90	91	SURVIVED	12	if c>=65 and c<=90: c+=32
+hybrid_verify.lsrk	43	3	32	33	refused	6	if c>=65 and c<=90: c+=32
+hybrid_verify.lsrk	43	3	90	89	refused	6	if c>=65 and c<=90: c+=32
+hybrid_verify.lsrk	43	3	65	66	SURVIVED	8	if c>=65 and c<=90: c+=32
+hybrid_verify.lsrk	43	3	65	64	SURVIVED	5	if c>=65 and c<=90: c+=32
+hybrid_verify.lsrk	44	1	!=	==	refused	3	if c!=suffix[i]: return false
+hybrid_verify.lsrk	44	1	c!=suffix[i]	false	refused	4	if c!=suffix[i]: return false
+hybrid_verify.lsrk	44	1	c!=suffix[i]	true	refused	9	if c!=suffix[i]: return false
+hybrid_verify.lsrk	44	1	false	true	refused	6	if c!=suffix[i]: return false
+hybrid_verify.lsrk	45	1	true	false	refused	5	return true
+hybrid_verify.lsrk	50	1	not	(removed)	refused	3	if s.len<=18 or not s.eq_at(0,b"assets/app_assets/"): return 0
+hybrid_verify.lsrk	50	1	<=	<	SURVIVED	3	if s.len<=18 or not s.eq_at(0,b"assets/app_assets/"): return 0
+hybrid_verify.lsrk	50	1	or	and	refused	4	if s.len<=18 or not s.eq_at(0,b"assets/app_assets/"): return 0
+hybrid_verify.lsrk	50	1	s.len<=18 or not s.eq_at(0,b"assets/app_assets/")	false	refused	6	if s.len<=18 or not s.eq_at(0,b"assets/app_assets/"): return 0
+hybrid_verify.lsrk	50	1	s.len<=18 or not s.eq_at(0,b"assets/app_assets/")	true	refused	11	if s.len<=18 or not s.eq_at(0,b"assets/app_assets/"): return 0
+hybrid_verify.lsrk	50	3	0	1	refused	11	if s.len<=18 or not s.eq_at(0,b"assets/app_assets/"): return 0
+hybrid_verify.lsrk	50	3	0	1	refused	28	if s.len<=18 or not s.eq_at(0,b"assets/app_assets/"): return 0
+hybrid_verify.lsrk	50	3	18	17	SURVIVED	6	if s.len<=18 or not s.eq_at(0,b"assets/app_assets/"): return 0
+hybrid_verify.lsrk	50	3	18	19	SURVIVED	18	if s.len<=18 or not s.eq_at(0,b"assets/app_assets/"): return 0
+hybrid_verify.lsrk	51	1	!=	==	refused	2	if base_validate(s)!=as_u64(s.len): return 0
+hybrid_verify.lsrk	51	1	base_validate(s)!=as_u64(s.len)	false	refused	5	if base_validate(s)!=as_u64(s.len): return 0
+hybrid_verify.lsrk	51	1	base_validate(s)!=as_u64(s.len)	true	refused	5	if base_validate(s)!=as_u64(s.len): return 0
+hybrid_verify.lsrk	51	3	0	1	refused	21	if base_validate(s)!=as_u64(s.len): return 0
+hybrid_verify.lsrk	52	1	true	false	refused	5	var first=true
+hybrid_verify.lsrk	53	1	<	<=	refused	1	for i in 18..<s.len:
+hybrid_verify.lsrk	55	1	c==92 or (first and (c==47 or c==46))	false	refused	2	if c==92 or (first and (c==47 or c==46)): return 0
+hybrid_verify.lsrk	55	1	==	!=	refused	3	if c==92 or (first and (c==47 or c==46)): return 0
+hybrid_verify.lsrk	55	1	or	and	refused	4	if c==92 or (first and (c==47 or c==46)): return 0
+hybrid_verify.lsrk	55	1	==	!=	refused	6	if c==92 or (first and (c==47 or c==46)): return 0
+hybrid_verify.lsrk	55	1	c==92 or (first and (c==47 or c==46))	true	refused	5	if c==92 or (first and (c==47 or c==46)): return 0
+hybrid_verify.lsrk	55	1	or	and	refused	6	if c==92 or (first and (c==47 or c==46)): return 0
+hybrid_verify.lsrk	55	1	==	!=	refused	7	if c==92 or (first and (c==47 or c==46)): return 0
+hybrid_verify.lsrk	55	1	and	or	refused	10	if c==92 or (first and (c==47 or c==46)): return 0
+hybrid_verify.lsrk	55	3	92	91	refused	39	if c==92 or (first and (c==47 or c==46)): return 0
+hybrid_verify.lsrk	55	3	0	1	refused	11	if c==92 or (first and (c==47 or c==46)): return 0
+hybrid_verify.lsrk	55	3	47	48	refused	22	if c==92 or (first and (c==47 or c==46)): return 0
+hybrid_verify.lsrk	55	3	46	47	refused	6	if c==92 or (first and (c==47 or c==46)): return 0
+hybrid_verify.lsrk	55	3	46	45	refused	10	if c==92 or (first and (c==47 or c==46)): return 0
+hybrid_verify.lsrk	55	3	92	93	refused	6	if c==92 or (first and (c==47 or c==46)): return 0
+hybrid_verify.lsrk	55	3	47	46	refused	11	if c==92 or (first and (c==47 or c==46)): return 0
+hybrid_verify.lsrk	56	1	==	!=	refused	6	first=c==47
+hybrid_verify.lsrk	56	3	47	46	refused	16	first=c==47
+hybrid_verify.lsrk	56	3	47	48	refused	13	first=c==47
+hybrid_verify.lsrk	57	1	at_ext(s:,suffix: b".png") or at_ext(s:,suffix: b".jpg") or at_ext(s:,suffix: b".jpeg") or at_ext(s:,suffix: b".webp")	true	refused	4	if at_ext(s:,suffix: b".png") or at_ext(s:,suffix: b".jpg") or at_ext(s:,suffix: b".jpeg") or at_ext(s:,suffix: b".webp"): return 1
+hybrid_verify.lsrk	57	1	or	and	refused	3	if at_ext(s:,suffix: b".png") or at_ext(s:,suffix: b".jpg") or at_ext(s:,suffix: b".jpeg") or at_ext(s:,suffix: b".webp"): return 1
+hybrid_verify.lsrk	57	1	at_ext(s:,suffix: b".png") or at_ext(s:,suffix: b".jpg") or at_ext(s:,suffix: b".jpeg") or at_ext(s:,suffix: b".webp")	false	refused	3	if at_ext(s:,suffix: b".png") or at_ext(s:,suffix: b".jpg") or at_ext(s:,suffix: b".jpeg") or at_ext(s:,suffix: b".webp"): return 1
+hybrid_verify.lsrk	57	1	or	and	refused	6	if at_ext(s:,suffix: b".png") or at_ext(s:,suffix: b".jpg") or at_ext(s:,suffix: b".jpeg") or at_ext(s:,suffix: b".webp"): return 1
+hybrid_verify.lsrk	57	1	or	and	refused	6	if at_ext(s:,suffix: b".png") or at_ext(s:,suffix: b".jpg") or at_ext(s:,suffix: b".jpeg") or at_ext(s:,suffix: b".webp"): return 1
+hybrid_verify.lsrk	57	3	1	2	refused	6	if at_ext(s:,suffix: b".png") or at_ext(s:,suffix: b".jpg") or at_ext(s:,suffix: b".jpeg") or at_ext(s:,suffix: b".webp"): return 1
+hybrid_verify.lsrk	57	3	1	0	refused	10	if at_ext(s:,suffix: b".png") or at_ext(s:,suffix: b".jpg") or at_ext(s:,suffix: b".jpeg") or at_ext(s:,suffix: b".webp"): return 1
+hybrid_verify.lsrk	58	1	or	and	refused	4	if at_ext(s:,suffix: b".gif") or at_ext(s:,suffix: b".bmp") or at_ext(s:,suffix: b".heic") or at_ext(s:,suffix: b".heif"): return 1
+hybrid_verify.lsrk	58	1	at_ext(s:,suffix: b".gif") or at_ext(s:,suffix: b".bmp") or at_ext(s:,suffix: b".heic") or at_ext(s:,suffix: b".heif")	true	refused	4	if at_ext(s:,suffix: b".gif") or at_ext(s:,suffix: b".bmp") or at_ext(s:,suffix: b".heic") or at_ext(s:,suffix: b".heif"): return 1
+hybrid_verify.lsrk	58	1	or	and	refused	7	if at_ext(s:,suffix: b".gif") or at_ext(s:,suffix: b".bmp") or at_ext(s:,suffix: b".heic") or at_ext(s:,suffix: b".heif"): return 1
+hybrid_verify.lsrk	58	1	or	and	refused	5	if at_ext(s:,suffix: b".gif") or at_ext(s:,suffix: b".bmp") or at_ext(s:,suffix: b".heic") or at_ext(s:,suffix: b".heif"): return 1
+hybrid_verify.lsrk	58	1	at_ext(s:,suffix: b".gif") or at_ext(s:,suffix: b".bmp") or at_ext(s:,suffix: b".heic") or at_ext(s:,suffix: b".heif")	false	refused	5	if at_ext(s:,suffix: b".gif") or at_ext(s:,suffix: b".bmp") or at_ext(s:,suffix: b".heic") or at_ext(s:,suffix: b".heif"): return 1
+hybrid_verify.lsrk	58	3	1	0	refused	40	if at_ext(s:,suffix: b".gif") or at_ext(s:,suffix: b".bmp") or at_ext(s:,suffix: b".heic") or at_ext(s:,suffix: b".heif"): return 1
+hybrid_verify.lsrk	58	3	1	2	refused	9	if at_ext(s:,suffix: b".gif") or at_ext(s:,suffix: b".bmp") or at_ext(s:,suffix: b".heic") or at_ext(s:,suffix: b".heif"): return 1
+hybrid_verify.lsrk	59	1	or	and	refused	4	if at_ext(s:,suffix: b".mp4") or at_ext(s:,suffix: b".m4v"): return 2
+hybrid_verify.lsrk	59	1	at_ext(s:,suffix: b".mp4") or at_ext(s:,suffix: b".m4v")	false	refused	4	if at_ext(s:,suffix: b".mp4") or at_ext(s:,suffix: b".m4v"): return 2
+hybrid_verify.lsrk	59	1	at_ext(s:,suffix: b".mp4") or at_ext(s:,suffix: b".m4v")	true	refused	4	if at_ext(s:,suffix: b".mp4") or at_ext(s:,suffix: b".m4v"): return 2
+hybrid_verify.lsrk	59	3	2	1	refused	35	if at_ext(s:,suffix: b".mp4") or at_ext(s:,suffix: b".m4v"): return 2
+hybrid_verify.lsrk	59	3	2	3	refused	12	if at_ext(s:,suffix: b".mp4") or at_ext(s:,suffix: b".m4v"): return 2
+hybrid_verify.lsrk	60	1	at_ext(s:,suffix: b".ttf") or at_ext(s:,suffix: b".otf")	false	refused	6	if at_ext(s:,suffix: b".ttf") or at_ext(s:,suffix: b".otf"): return 3
+hybrid_verify.lsrk	60	1	at_ext(s:,suffix: b".ttf") or at_ext(s:,suffix: b".otf")	true	refused	5	if at_ext(s:,suffix: b".ttf") or at_ext(s:,suffix: b".otf"): return 3
+hybrid_verify.lsrk	60	1	or	and	refused	7	if at_ext(s:,suffix: b".ttf") or at_ext(s:,suffix: b".otf"): return 3
+hybrid_verify.lsrk	60	3	3	4	refused	73	if at_ext(s:,suffix: b".ttf") or at_ext(s:,suffix: b".otf"): return 3
+hybrid_verify.lsrk	60	3	3	2	refused	5	if at_ext(s:,suffix: b".ttf") or at_ext(s:,suffix: b".otf"): return 3
+hybrid_verify.lsrk	61	3	0	1	refused	6	return 0
+hybrid_verify.lsrk	68	1	starts.len<2	true	refused	3	if starts.len<2: return 1
+hybrid_verify.lsrk	68	1	<	<=	refused	3	if starts.len<2: return 1
+hybrid_verify.lsrk	68	1	starts.len<2	false	refused	7	if starts.len<2: return 1
+hybrid_verify.lsrk	68	3	2	1	refused	32	if starts.len<2: return 1
+hybrid_verify.lsrk	68	3	1	2	refused	7	if starts.len<2: return 1
+hybrid_verify.lsrk	68	3	1	0	refused	13	if starts.len<2: return 1
+hybrid_verify.lsrk	68	3	2	3	refused	9	if starts.len<2: return 1
+hybrid_verify.lsrk	69	1	or	and	refused	3	if opts.len<10 or starts[0]!=0 or starts[starts.len-1]!=data.len: return 10
+hybrid_verify.lsrk	69	1	opts.len<10 or starts[0]!=0 or starts[starts.len-1]!=data.len	false	refused	3	if opts.len<10 or starts[0]!=0 or starts[starts.len-1]!=data.len: return 10
+hybrid_verify.lsrk	69	1	<	<=	refused	3	if opts.len<10 or starts[0]!=0 or starts[starts.len-1]!=data.len: return 10
+hybrid_verify.lsrk	69	1	!=	==	refused	5	if opts.len<10 or starts[0]!=0 or starts[starts.len-1]!=data.len: return 10
+hybrid_verify.lsrk	69	1	or	and	refused	5	if opts.len<10 or starts[0]!=0 or starts[starts.len-1]!=data.len: return 10
+hybrid_verify.lsrk	69	1	!=	==	refused	6	if opts.len<10 or starts[0]!=0 or starts[starts.len-1]!=data.len: return 10
+hybrid_verify.lsrk	69	1	opts.len<10 or starts[0]!=0 or starts[starts.len-1]!=data.len	true	refused	5	if opts.len<10 or starts[0]!=0 or starts[starts.len-1]!=data.len: return 10
+hybrid_verify.lsrk	69	2	-	+	refused	12	if opts.len<10 or starts[0]!=0 or starts[starts.len-1]!=data.len: return 10
+hybrid_verify.lsrk	69	3	0	1	refused	14	if opts.len<10 or starts[0]!=0 or starts[starts.len-1]!=data.len: return 10
+hybrid_verify.lsrk	69	3	0	1	refused	22	if opts.len<10 or starts[0]!=0 or starts[starts.len-1]!=data.len: return 10
+hybrid_verify.lsrk	69	3	1	0	refused	7	if opts.len<10 or starts[0]!=0 or starts[starts.len-1]!=data.len: return 10
+hybrid_verify.lsrk	69	3	1	2	refused	5	if opts.len<10 or starts[0]!=0 or starts[starts.len-1]!=data.len: return 10
+hybrid_verify.lsrk	69	3	10	11	refused	6	if opts.len<10 or starts[0]!=0 or starts[starts.len-1]!=data.len: return 10
+hybrid_verify.lsrk	69	3	10	11	refused	5	if opts.len<10 or starts[0]!=0 or starts[starts.len-1]!=data.len: return 10
+hybrid_verify.lsrk	69	3	10	9	refused	6	if opts.len<10 or starts[0]!=0 or starts[starts.len-1]!=data.len: return 10
+hybrid_verify.lsrk	69	3	10	9	refused	6	if opts.len<10 or starts[0]!=0 or starts[starts.len-1]!=data.len: return 10
+hybrid_verify.lsrk	70	1	<	<=	refused	2	for j in 1..<starts.len:
+hybrid_verify.lsrk	71	1	starts[j]<starts[j-1]	true	refused	3	if starts[j]<starts[j-1]: return 10
+hybrid_verify.lsrk	71	1	<	<=	refused	4	if starts[j]<starts[j-1]: return 10
+hybrid_verify.lsrk	71	1	starts[j]<starts[j-1]	false	refused	10	if starts[j]<starts[j-1]: return 10
+hybrid_verify.lsrk	71	2	-	+	refused	17	if starts[j]<starts[j-1]: return 10
+hybrid_verify.lsrk	71	3	10	9	refused	9	if starts[j]<starts[j-1]: return 10
+hybrid_verify.lsrk	71	3	1	2	refused	6	if starts[j]<starts[j-1]: return 10
+hybrid_verify.lsrk	71	3	10	11	refused	16	if starts[j]<starts[j-1]: return 10
+hybrid_verify.lsrk	71	3	1	0	refused	7	if starts[j]<starts[j-1]: return 10
+hybrid_verify.lsrk	72	3	10	9	refused	8	var state: FixedArray[u32,10]=fixed_new()
+hybrid_verify.lsrk	72	3	10	11	SURVIVED	6	var state: FixedArray[u32,10]=fixed_new()
+hybrid_verify.lsrk	73	3	1	0	refused	6	state[0]=1
+hybrid_verify.lsrk	73	3	0	1	refused	9	state[0]=1
+hybrid_verify.lsrk	73	3	1	2	refused	14	state[0]=1
+hybrid_verify.lsrk	74	2	-	+	refused	16	let n=starts.len-1
+hybrid_verify.lsrk	74	3	1	0	refused	13	let n=starts.len-1
+hybrid_verify.lsrk	74	3	1	2	refused	6	let n=starts.len-1
+hybrid_verify.lsrk	75	3	1	2	refused	17	var i: u32=1
+hybrid_verify.lsrk	75	3	1	0	refused	19	var i: u32=1
+hybrid_verify.lsrk	76	1	<	<=	refused	4	while i<n:
+hybrid_verify.lsrk	76	1	i<n	false	refused	4	while i<n:
+hybrid_verify.lsrk	77	2	+	-	refused	19	let flag=data.tail(starts[i]).take(starts[i+1]-starts[i])
+hybrid_verify.lsrk	77	2	-	+	refused	28	let flag=data.tail(starts[i]).take(starts[i+1]-starts[i])
+hybrid_verify.lsrk	77	3	1	2	refused	11	let flag=data.tail(starts[i]).take(starts[i+1]-starts[i])
+hybrid_verify.lsrk	77	3	1	0	refused	11	let flag=data.tail(starts[i]).take(starts[i+1]-starts[i])
+hybrid_verify.lsrk	78	3	0	1	refused	4	var slot: u32=0
+hybrid_verify.lsrk	79	1	at_eq(a: flag,b: b"--app-dir")	true	refused	3	if at_eq(a: flag,b: b"--app-dir"): slot=1
+hybrid_verify.lsrk	79	1	at_eq(a: flag,b: b"--app-dir")	false	refused	7	if at_eq(a: flag,b: b"--app-dir"): slot=1
+hybrid_verify.lsrk	79	3	1	2	refused	9	if at_eq(a: flag,b: b"--app-dir"): slot=1
+hybrid_verify.lsrk	79	3	1	0	refused	12	if at_eq(a: flag,b: b"--app-dir"): slot=1
+hybrid_verify.lsrk	80	1	at_eq(a: flag,b: b"--package")	false	refused	3	else if at_eq(a: flag,b: b"--package"): slot=2
+hybrid_verify.lsrk	80	1	at_eq(a: flag,b: b"--package")	true	refused	5	else if at_eq(a: flag,b: b"--package"): slot=2
+hybrid_verify.lsrk	80	3	2	1	refused	6	else if at_eq(a: flag,b: b"--package"): slot=2
+hybrid_verify.lsrk	80	3	2	3	refused	8	else if at_eq(a: flag,b: b"--package"): slot=2
+hybrid_verify.lsrk	81	1	at_eq(a: flag,b: b"--expect-world")	false	refused	4	else if at_eq(a: flag,b: b"--expect-world"): slot=3
+hybrid_verify.lsrk	81	1	at_eq(a: flag,b: b"--expect-world")	true	refused	7	else if at_eq(a: flag,b: b"--expect-world"): slot=3
+hybrid_verify.lsrk	81	3	3	2	refused	21	else if at_eq(a: flag,b: b"--expect-world"): slot=3
+hybrid_verify.lsrk	81	3	3	4	refused	28	else if at_eq(a: flag,b: b"--expect-world"): slot=3
+hybrid_verify.lsrk	82	1	at_eq(a: flag,b: b"--no-world")	false	refused	3	else if at_eq(a: flag,b: b"--no-world"):
+hybrid_verify.lsrk	82	1	at_eq(a: flag,b: b"--no-world")	true	refused	6	else if at_eq(a: flag,b: b"--no-world"):
+hybrid_verify.lsrk	83	3	0	1	refused	12	state[3]=0
+hybrid_verify.lsrk	83	3	3	2	refused	5	state[3]=0
+hybrid_verify.lsrk	83	3	3	4	refused	8	state[3]=0
+hybrid_verify.lsrk	84	3	1	0	refused	20	state[9]=1
+hybrid_verify.lsrk	84	3	1	2	refused	6	state[9]=1
+hybrid_verify.lsrk	84	3	9	8	refused	8	state[9]=1
+hybrid_verify.lsrk	84	3	9	10	refused	7	state[9]=1
+hybrid_verify.lsrk	85	1	at_eq(a: flag,b: b"--unstripped-android")	false	refused	7	else if at_eq(a: flag,b: b"--unstripped-android"): slot=4
+hybrid_verify.lsrk	85	1	at_eq(a: flag,b: b"--unstripped-android")	true	refused	7	else if at_eq(a: flag,b: b"--unstripped-android"): slot=4
+hybrid_verify.lsrk	85	3	4	3	refused	5	else if at_eq(a: flag,b: b"--unstripped-android"): slot=4
+hybrid_verify.lsrk	85	3	4	5	refused	10	else if at_eq(a: flag,b: b"--unstripped-android"): slot=4
+hybrid_verify.lsrk	86	1	at_eq(a: flag,b: b"--unstripped-surface")	false	refused	5	else if at_eq(a: flag,b: b"--unstripped-surface"): slot=5
+hybrid_verify.lsrk	86	1	at_eq(a: flag,b: b"--unstripped-surface")	true	refused	6	else if at_eq(a: flag,b: b"--unstripped-surface"): slot=5
+hybrid_verify.lsrk	86	3	5	4	refused	10	else if at_eq(a: flag,b: b"--unstripped-surface"): slot=5
+hybrid_verify.lsrk	86	3	5	6	refused	5	else if at_eq(a: flag,b: b"--unstripped-surface"): slot=5
+hybrid_verify.lsrk	87	1	at_eq(a: flag,b: b"--allow-cleartext")	false	refused	2	else if at_eq(a: flag,b: b"--allow-cleartext"): state[6]=1
+hybrid_verify.lsrk	87	1	at_eq(a: flag,b: b"--allow-cleartext")	true	refused	6	else if at_eq(a: flag,b: b"--allow-cleartext"): state[6]=1
+hybrid_verify.lsrk	87	3	1	0	refused	5	else if at_eq(a: flag,b: b"--allow-cleartext"): state[6]=1
+hybrid_verify.lsrk	87	3	6	7	refused	11	else if at_eq(a: flag,b: b"--allow-cleartext"): state[6]=1
+hybrid_verify.lsrk	87	3	6	5	refused	11	else if at_eq(a: flag,b: b"--allow-cleartext"): state[6]=1
+hybrid_verify.lsrk	87	3	1	2	refused	8	else if at_eq(a: flag,b: b"--allow-cleartext"): state[6]=1
+hybrid_verify.lsrk	88	1	at_eq(a: flag,b: b"--expect-dynamic-colours")	false	refused	3	else if at_eq(a: flag,b: b"--expect-dynamic-colours"): state[7]=1
+hybrid_verify.lsrk	88	1	at_eq(a: flag,b: b"--expect-dynamic-colours")	true	refused	4	else if at_eq(a: flag,b: b"--expect-dynamic-colours"): state[7]=1
+hybrid_verify.lsrk	88	3	1	2	refused	13	else if at_eq(a: flag,b: b"--expect-dynamic-colours"): state[7]=1
+hybrid_verify.lsrk	88	3	7	6	refused	13	else if at_eq(a: flag,b: b"--expect-dynamic-colours"): state[7]=1
+hybrid_verify.lsrk	88	3	7	8	refused	6	else if at_eq(a: flag,b: b"--expect-dynamic-colours"): state[7]=1
+hybrid_verify.lsrk	88	3	1	0	refused	16	else if at_eq(a: flag,b: b"--expect-dynamic-colours"): state[7]=1
+hybrid_verify.lsrk	89	1	at_eq(a: flag,b: b"--expect-native-views")	true	refused	3	else if at_eq(a: flag,b: b"--expect-native-views"):
+hybrid_verify.lsrk	89	1	at_eq(a: flag,b: b"--expect-native-views")	false	refused	7	else if at_eq(a: flag,b: b"--expect-native-views"):
+hybrid_verify.lsrk	90	1	state[8]==2	true	refused	3	if state[8]==2: return 7
+hybrid_verify.lsrk	90	1	==	!=	refused	6	if state[8]==2: return 7
+hybrid_verify.lsrk	90	1	state[8]==2	false	refused	6	if state[8]==2: return 7
+hybrid_verify.lsrk	90	3	2	1	refused	6	if state[8]==2: return 7
+hybrid_verify.lsrk	90	3	2	3	refused	7	if state[8]==2: return 7
+hybrid_verify.lsrk	90	3	7	6	refused	5	if state[8]==2: return 7
+hybrid_verify.lsrk	90	3	8	7	refused	8	if state[8]==2: return 7
+hybrid_verify.lsrk	90	3	8	9	refused	14	if state[8]==2: return 7
+hybrid_verify.lsrk	90	3	7	8	refused	14	if state[8]==2: return 7
+hybrid_verify.lsrk	91	3	8	9	refused	5	state[8]=1
+hybrid_verify.lsrk	91	3	1	2	refused	12	state[8]=1
+hybrid_verify.lsrk	91	3	1	0	refused	5	state[8]=1
+hybrid_verify.lsrk	91	3	8	7	refused	5	state[8]=1
+hybrid_verify.lsrk	92	1	at_eq(a: flag,b: b"--no-native-views")	true	refused	6	else if at_eq(a: flag,b: b"--no-native-views"):
+hybrid_verify.lsrk	92	1	at_eq(a: flag,b: b"--no-native-views")	false	refused	6	else if at_eq(a: flag,b: b"--no-native-views"):
+hybrid_verify.lsrk	93	1	state[8]==1	false	refused	4	if state[8]==1: return 7
+hybrid_verify.lsrk	93	1	state[8]==1	true	refused	6	if state[8]==1: return 7
+hybrid_verify.lsrk	93	1	==	!=	refused	7	if state[8]==1: return 7
+hybrid_verify.lsrk	93	3	8	7	refused	17	if state[8]==1: return 7
+hybrid_verify.lsrk	93	3	1	0	refused	11	if state[8]==1: return 7
+hybrid_verify.lsrk	93	3	7	8	refused	6	if state[8]==1: return 7
+hybrid_verify.lsrk	93	3	1	2	refused	5	if state[8]==1: return 7
+hybrid_verify.lsrk	93	3	8	9	refused	4	if state[8]==1: return 7
+hybrid_verify.lsrk	93	3	7	6	refused	5	if state[8]==1: return 7
+hybrid_verify.lsrk	94	3	2	1	refused	21	state[8]=2
+hybrid_verify.lsrk	94	3	8	9	refused	5	state[8]=2
+hybrid_verify.lsrk	94	3	2	3	refused	6	state[8]=2
+hybrid_verify.lsrk	94	3	8	7	refused	7	state[8]=2
+hybrid_verify.lsrk	96	3	0	1	refused	6	opts[0]=i
+hybrid_verify.lsrk	97	3	8	9	refused	29	return 8
+hybrid_verify.lsrk	97	3	8	7	refused	6	return 8
+hybrid_verify.lsrk	98	3	1	0	refused	5	i+=1
+hybrid_verify.lsrk	98	3	1	2	refused	7	i+=1
+hybrid_verify.lsrk	99	1	slot!=0	false	refused	3	if slot!=0:
+hybrid_verify.lsrk	99	1	!=	==	refused	4	if slot!=0:
+hybrid_verify.lsrk	99	1	slot!=0	true	refused	6	if slot!=0:
+hybrid_verify.lsrk	99	3	0	1	refused	6	if slot!=0:
+hybrid_verify.lsrk	100	1	>=	>	refused	3	if i>=n: return slot+1
+hybrid_verify.lsrk	100	1	i>=n	true	refused	3	if i>=n: return slot+1
+hybrid_verify.lsrk	100	1	i>=n	false	refused	3	if i>=n: return slot+1
+hybrid_verify.lsrk	100	2	+	-	refused	32	if i>=n: return slot+1
+hybrid_verify.lsrk	100	3	1	0	refused	6	if i>=n: return slot+1
+hybrid_verify.lsrk	100	3	1	2	refused	7	if i>=n: return slot+1
+hybrid_verify.lsrk	101	1	==	!=	refused	3	if slot==2 or slot==3:
+hybrid_verify.lsrk	101	1	==	!=	refused	3	if slot==2 or slot==3:
+hybrid_verify.lsrk	101	1	slot==2 or slot==3	true	refused	3	if slot==2 or slot==3:
+hybrid_verify.lsrk	101	1	slot==2 or slot==3	false	refused	3	if slot==2 or slot==3:
+hybrid_verify.lsrk	101	1	or	and	refused	4	if slot==2 or slot==3:
+hybrid_verify.lsrk	101	3	2	3	refused	24	if slot==2 or slot==3:
+hybrid_verify.lsrk	101	3	3	2	refused	28	if slot==2 or slot==3:
+hybrid_verify.lsrk	101	3	3	4	refused	11	if slot==2 or slot==3:
+hybrid_verify.lsrk	101	3	2	1	refused	7	if slot==2 or slot==3:
+hybrid_verify.lsrk	102	2	-	+	refused	12	let value=data.tail(starts[i]).take(starts[i+1]-starts[i])
+hybrid_verify.lsrk	102	2	+	-	refused	18	let value=data.tail(starts[i]).take(starts[i+1]-starts[i])
+hybrid_verify.lsrk	102	3	1	0	refused	19	let value=data.tail(starts[i]).take(starts[i+1]-starts[i])
+hybrid_verify.lsrk	102	3	1	2	refused	6	let value=data.tail(starts[i]).take(starts[i+1]-starts[i])
+hybrid_verify.lsrk	103	1	base_validate(value)!=as_u64(value.len)	true	refused	3	if base_validate(value)!=as_u64(value.len): return slot+1
+hybrid_verify.lsrk	103	1	base_validate(value)!=as_u64(value.len)	false	refused	6	if base_validate(value)!=as_u64(value.len): return slot+1
+hybrid_verify.lsrk	103	1	!=	==	refused	6	if base_validate(value)!=as_u64(value.len): return slot+1
+hybrid_verify.lsrk	103	2	+	-	refused	20	if base_validate(value)!=as_u64(value.len): return slot+1
+hybrid_verify.lsrk	103	3	1	0	refused	17	if base_validate(value)!=as_u64(value.len): return slot+1
+hybrid_verify.lsrk	103	3	1	2	refused	8	if base_validate(value)!=as_u64(value.len): return slot+1
+hybrid_verify.lsrk	104	1	slot==3	false	refused	3	if slot==3: state[9]=1
+hybrid_verify.lsrk	104	1	==	!=	refused	3	if slot==3: state[9]=1
+hybrid_verify.lsrk	104	1	slot==3	true	refused	5	if slot==3: state[9]=1
+hybrid_verify.lsrk	104	3	1	2	refused	24	if slot==3: state[9]=1
+hybrid_verify.lsrk	104	3	9	10	refused	6	if slot==3: state[9]=1
+hybrid_verify.lsrk	104	3	3	2	refused	5	if slot==3: state[9]=1
+hybrid_verify.lsrk	104	3	1	0	refused	6	if slot==3: state[9]=1
+hybrid_verify.lsrk	104	3	9	8	refused	12	if slot==3: state[9]=1
+hybrid_verify.lsrk	104	3	3	4	refused	5	if slot==3: state[9]=1
+hybrid_verify.lsrk	105	2	+	-	refused	5	state[slot]=i+1
+hybrid_verify.lsrk	105	3	1	2	refused	5	state[slot]=i+1
+hybrid_verify.lsrk	105	3	1	0	refused	6	state[slot]=i+1
+hybrid_verify.lsrk	106	3	1	0	refused	5	i+=1
+hybrid_verify.lsrk	106	3	1	2	refused	7	i+=1
+hybrid_verify.lsrk	107	1	<	<=	refused	2	for j in 0..<10:
+hybrid_verify.lsrk	107	3	10	11	refused	18	for j in 0..<10:
+hybrid_verify.lsrk	107	3	10	9	refused	6	for j in 0..<10:
+hybrid_verify.lsrk	109	3	0	1	refused	6	return 0
+hybrid_verify.lsrk	115	3	2654435761	2654435760	SURVIVED	26	var k=(site*%2654435761)%slots.len
+hybrid_verify.lsrk	115	3	2654435761	2654435762	SURVIVED	17	var k=(site*%2654435761)%slots.len
+hybrid_verify.lsrk	116	1	<	<=	refused	2	for i in 0..<slots.len:
+hybrid_verify.lsrk	118	1	==	!=	refused	3	if p==0 or bytes.read_u32_le(p)==site: return k
+hybrid_verify.lsrk	118	1	==	!=	refused	3	if p==0 or bytes.read_u32_le(p)==site: return k
+hybrid_verify.lsrk	118	1	p==0 or bytes.read_u32_le(p)==site	false	refused	3	if p==0 or bytes.read_u32_le(p)==site: return k
+hybrid_verify.lsrk	118	1	p==0 or bytes.read_u32_le(p)==site	true	refused	4	if p==0 or bytes.read_u32_le(p)==site: return k
+hybrid_verify.lsrk	118	1	or	and	refused	6	if p==0 or bytes.read_u32_le(p)==site: return k
+hybrid_verify.lsrk	118	3	0	1	refused	5	if p==0 or bytes.read_u32_le(p)==site: return k
+hybrid_verify.lsrk	119	3	1	0	refused	14	k+=1
+hybrid_verify.lsrk	119	3	1	2	refused	7	k+=1
+hybrid_verify.lsrk	120	1	==	!=	refused	3	if k==slots.len: k=0
+hybrid_verify.lsrk	120	1	k==slots.len	false	refused	3	if k==slots.len: k=0
+hybrid_verify.lsrk	120	1	k==slots.len	true	refused	4	if k==slots.len: k=0
+hybrid_verify.lsrk	120	3	0	1	SURVIVED	5	if k==slots.len: k=0
+hybrid_verify.lsrk	126	1	bytes.len<4	true	refused	3	if bytes.len<4: return 1
+hybrid_verify.lsrk	126	1	<	<=	refused	4	if bytes.len<4: return 1
+hybrid_verify.lsrk	126	1	bytes.len<4	false	refused	5	if bytes.len<4: return 1
+hybrid_verify.lsrk	126	3	1	0	refused	6	if bytes.len<4: return 1
+hybrid_verify.lsrk	126	3	1	2	refused	6	if bytes.len<4: return 1
+hybrid_verify.lsrk	126	3	4	3	refused	5	if bytes.len<4: return 1
+hybrid_verify.lsrk	126	3	4	5	refused	28	if bytes.len<4: return 1
+hybrid_verify.lsrk	127	3	0	1	refused	5	let count=bytes.read_u32_le(0)
+hybrid_verify.lsrk	128	1	==	!=	refused	3	if count==0: return 2
+hybrid_verify.lsrk	128	1	count==0	true	refused	4	if count==0: return 2
+hybrid_verify.lsrk	128	1	count==0	false	refused	4	if count==0: return 2
+hybrid_verify.lsrk	128	3	0	1	refused	15	if count==0: return 2
+hybrid_verify.lsrk	128	3	2	3	refused	7	if count==0: return 2
+hybrid_verify.lsrk	128	3	2	1	refused	5	if count==0: return 2
+hybrid_verify.lsrk	130	2	-	+	refused	8	let maxrows=(bytes.len-4)/9
+hybrid_verify.lsrk	130	3	9	8	refused	5	let maxrows=(bytes.len-4)/9
+hybrid_verify.lsrk	130	3	4	3	refused	13	let maxrows=(bytes.len-4)/9
+hybrid_verify.lsrk	130	3	9	10	refused	15	let maxrows=(bytes.len-4)/9
+hybrid_verify.lsrk	130	3	4	5	refused	10	let maxrows=(bytes.len-4)/9
+hybrid_verify.lsrk	132	1	rows>maxrows	false	refused	3	if rows>maxrows: rows=maxrows
+hybrid_verify.lsrk	132	1	rows>maxrows	true	refused	5	if rows>maxrows: rows=maxrows
+hybrid_verify.lsrk	132	1	>	>=	SURVIVED	5	if rows>maxrows: rows=maxrows
+hybrid_verify.lsrk	133	1	or	and	refused	3	if slots.len<=rows or detail.len<2: return 8
+hybrid_verify.lsrk	133	1	slots.len<=rows or detail.len<2	false	refused	3	if slots.len<=rows or detail.len<2: return 8
+hybrid_verify.lsrk	133	1	<=	<	refused	6	if slots.len<=rows or detail.len<2: return 8
+hybrid_verify.lsrk	133	1	<	<=	refused	5	if slots.len<=rows or detail.len<2: return 8
+hybrid_verify.lsrk	133	1	slots.len<=rows or detail.len<2	true	refused	6	if slots.len<=rows or detail.len<2: return 8
+hybrid_verify.lsrk	133	3	8	7	refused	18	if slots.len<=rows or detail.len<2: return 8
+hybrid_verify.lsrk	133	3	8	9	refused	5	if slots.len<=rows or detail.len<2: return 8
+hybrid_verify.lsrk	133	3	2	1	refused	6	if slots.len<=rows or detail.len<2: return 8
+hybrid_verify.lsrk	133	3	2	3	refused	7	if slots.len<=rows or detail.len<2: return 8
+hybrid_verify.lsrk	134	1	<	<=	refused	2	for j in 0..<slots.len: slots[j]=0
+hybrid_verify.lsrk	134	3	0	1	refused	6	for j in 0..<slots.len: slots[j]=0
+hybrid_verify.lsrk	135	3	4	5	refused	15	var pos: u32=4
+hybrid_verify.lsrk	135	3	4	3	refused	4	var pos: u32=4
+hybrid_verify.lsrk	136	1	<	<=	refused	2	for i in 0..<count:
+hybrid_verify.lsrk	137	1	bytes.len-pos<8	true	refused	3	if bytes.len-pos<8: return 1
+hybrid_verify.lsrk	137	1	<	<=	refused	6	if bytes.len-pos<8: return 1
+hybrid_verify.lsrk	137	1	bytes.len-pos<8	false	refused	11	if bytes.len-pos<8: return 1
+hybrid_verify.lsrk	137	2	-	+	refused	13	if bytes.len-pos<8: return 1
+hybrid_verify.lsrk	137	3	8	9	refused	19	if bytes.len-pos<8: return 1
+hybrid_verify.lsrk	137	3	1	0	refused	6	if bytes.len-pos<8: return 1
+hybrid_verify.lsrk	137	3	1	2	refused	12	if bytes.len-pos<8: return 1
+hybrid_verify.lsrk	137	3	8	7	refused	6	if bytes.len-pos<8: return 1
+hybrid_verify.lsrk	140	2	+	-	refused	8	let n=bytes.read_u32_le(pos+4)
+hybrid_verify.lsrk	140	3	4	3	refused	6	let n=bytes.read_u32_le(pos+4)
+hybrid_verify.lsrk	140	3	4	5	refused	19	let n=bytes.read_u32_le(pos+4)
+hybrid_verify.lsrk	141	3	8	9	refused	19	pos+=8
+hybrid_verify.lsrk	141	3	8	7	refused	4	pos+=8
+hybrid_verify.lsrk	142	1	n==0	false	refused	5	if n==0:
+hybrid_verify.lsrk	142	1	==	!=	refused	8	if n==0:
+hybrid_verify.lsrk	142	1	n==0	true	refused	16	if n==0:
+hybrid_verify.lsrk	142	3	0	1	refused	6	if n==0:
+hybrid_verify.lsrk	143	1	bytes.len-pos<4	false	refused	3	if bytes.len-pos<4: return 3
+hybrid_verify.lsrk	143	1	bytes.len-pos<4	true	refused	3	if bytes.len-pos<4: return 3
+hybrid_verify.lsrk	143	1	<	<=	refused	4	if bytes.len-pos<4: return 3
+hybrid_verify.lsrk	143	2	-	+	refused	16	if bytes.len-pos<4: return 3
+hybrid_verify.lsrk	143	3	4	5	refused	19	if bytes.len-pos<4: return 3
+hybrid_verify.lsrk	143	3	3	4	refused	24	if bytes.len-pos<4: return 3
+hybrid_verify.lsrk	143	3	4	3	refused	10	if bytes.len-pos<4: return 3
+hybrid_verify.lsrk	143	3	3	2	refused	6	if bytes.len-pos<4: return 3
+hybrid_verify.lsrk	145	1	==	!=	refused	3	if slots[at_site(bytes:,slots:,site: alias)]==0:
+hybrid_verify.lsrk	145	1	slots[at_site(bytes:,slots:,site: alias)]==0	true	refused	3	if slots[at_site(bytes:,slots:,site: alias)]==0:
+hybrid_verify.lsrk	145	1	slots[at_site(bytes:,slots:,site: alias)]==0	false	refused	6	if slots[at_site(bytes:,slots:,site: alias)]==0:
+hybrid_verify.lsrk	145	3	0	1	refused	7	if slots[at_site(bytes:,slots:,site: alias)]==0:
+hybrid_verify.lsrk	146	3	0	1	refused	5	detail[0]=site
+hybrid_verify.lsrk	147	3	1	0	refused	6	detail[1]=alias
+hybrid_verify.lsrk	147	3	1	2	refused	5	detail[1]=alias
+hybrid_verify.lsrk	148	3	4	3	refused	6	return 4
+hybrid_verify.lsrk	148	3	4	5	refused	17	return 4
+hybrid_verify.lsrk	149	3	4	5	refused	6	pos+=4
+hybrid_verify.lsrk	149	3	4	3	refused	5	pos+=4
+hybrid_verify.lsrk	151	1	>	>=	refused	4	if n>bytes.len-pos: return 5
+hybrid_verify.lsrk	151	1	n>bytes.len-pos	false	refused	4	if n>bytes.len-pos: return 5
+hybrid_verify.lsrk	151	1	n>bytes.len-pos	true	refused	5	if n>bytes.len-pos: return 5
+hybrid_verify.lsrk	151	2	-	+	refused	15	if n>bytes.len-pos: return 5
+hybrid_verify.lsrk	151	3	5	4	refused	44	if n>bytes.len-pos: return 5
+hybrid_verify.lsrk	151	3	5	6	refused	6	if n>bytes.len-pos: return 5
+hybrid_verify.lsrk	154	1	slots[k]!=0	true	refused	4	if slots[k]!=0:
+hybrid_verify.lsrk	154	1	!=	==	refused	5	if slots[k]!=0:
+hybrid_verify.lsrk	154	1	slots[k]!=0	false	refused	7	if slots[k]!=0:
+hybrid_verify.lsrk	154	3	0	1	refused	6	if slots[k]!=0:
+hybrid_verify.lsrk	155	3	0	1	refused	8	detail[0]=site
+hybrid_verify.lsrk	156	3	6	5	refused	8	return 6
+hybrid_verify.lsrk	156	3	6	7	refused	14	return 6
+hybrid_verify.lsrk	158	1	pos!=bytes.len	true	refused	4	if pos!=bytes.len: return 7
+hybrid_verify.lsrk	158	1	pos!=bytes.len	false	refused	4	if pos!=bytes.len: return 7
+hybrid_verify.lsrk	158	1	!=	==	refused	7	if pos!=bytes.len: return 7
+hybrid_verify.lsrk	158	3	7	6	refused	19	if pos!=bytes.len: return 7
+hybrid_verify.lsrk	158	3	7	8	refused	7	if pos!=bytes.len: return 7
+hybrid_verify.lsrk	159	3	0	1	refused	6	return 0

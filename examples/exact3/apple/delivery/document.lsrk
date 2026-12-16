@@ -1,0 +1,40 @@
+// Signed metadata and update bundles are contiguous at the C boundary.
+// Keep the original loan for the dependency. Never narrow its total size.
+pub record AdDocument:
+  size: u64
+  offset: u64
+  error: u32
+
+@export_abi
+pub fn ad_window(remaining: u64) -> u32:
+  if remaining>65536: return 65536
+  return as_u32(remaining)
+
+// 15 asks for another loan. 16 publishes the size diagnostic. A missing
+// clock takes precedence over size and is reported by the host session.
+@export_abi
+pub fn ad_document(op: u32, live: bool, bad: u32, now: u64, edit job: AdDocument, part: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if dst.len<96: return 1
+  if op!=4 and op!=7: return 1
+  if job.offset>job.size: return 1
+  let left=job.size-job.offset
+  if as_u64(part.len)>left: return 1
+  var manifest: FixedArray[u8,32]=fixed_new()
+  var digest: FixedArray[u8,32]=fixed_new()
+  let action=ad_step(op:,live:,bad:,data: part,blob: b"",path: b"",edit manifest: manifest.as_mut_slice(),edit digest: digest.as_mut_slice())
+  if action!=104 and action!=107: return action
+  let gate=del_host_input(now:,bytes: job.size,bundle: op==7)
+  if gate==1: return action
+  if gate!=0:
+    var limit=DEL_METADATA_LIMIT
+    if gate==3: limit=DEL_BUNDLE_LIMIT
+    var p=del_copy(edit dst:,pos: 0,data: b"signed update metadata (")
+    p=del_decimal(edit dst:,pos: p,v: job.size)
+    p=del_copy(edit dst:,pos: p,data: b" bytes) exceeds limit (")
+    p=del_decimal(edit dst:,pos: p,v: limit)
+    job.error=del_copy(edit dst:,pos: p,data: b" bytes)")
+    return 16
+  job.offset+=as_u64(part.len)
+  if job.offset<job.size: return 15
+  return action

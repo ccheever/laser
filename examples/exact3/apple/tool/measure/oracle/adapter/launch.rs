@@ -1,3 +1,50 @@
+fn frame_launch(buf:&mut Vec<u8>,word:&str){
+    buf.extend(u32::try_from(word.len()).unwrap().to_le_bytes());
+    buf.extend(word.as_bytes());
+}
+fn series(launches:&[Launch],report:bool,dst:&mut [u64])->Result<()> {
+    let mut wire=Vec::new();
+    for l in launches {
+        wire.extend((l.round as u64).to_le_bytes());
+        wire.extend((l.arm as u32).to_le_bytes());
+        frame_launch(&mut wire,&l.asked);
+        frame_launch(&mut wire,&l.mark.launch);
+        frame_launch(&mut wire,&l.mark.product);
+        for f in [l.mark.process_start,l.mark.present_target,l.mark.ms]{
+            wire.extend(f.to_bits().to_le_bytes());
+        }
+    }
+    let result=k::at_measure_series(&wire,report,dst).unwrap();
+    match result as u32{
+        0=>Ok(()),
+        1..=4=>{
+            let n=(result>>32) as usize-1;
+            let l=&launches[n];
+            Err(admission_error(result as u32,n,l.arm,l.round))
+        }
+        5=>Err(format!("a reading is {} launches, not {} launches",schedule().len(),launches.len()).into()),
+        _=>unreachable!()
+    }
+}
+fn format_report(load:&[u64], report:&[u64])->String{
+    let mut dst=vec![];
+    let n=k::at_measure_lines_of(load,report,&mut dst).unwrap();
+    dst.resize(u32::try_from(-n).unwrap() as usize,0);
+    assert_eq!(k::at_measure_lines_of(load,report,&mut dst).unwrap(),-n);
+    String::from_utf8(dst).unwrap()
+}
+fn report_words(reading:&Value)->[u64;36]{
+    let mut words=[0;36];
+    let bits=|v:&Value|v.as_f64().unwrap_or(f64::NAN).to_bits();
+    for (chunk,name) in words.chunks_exact_mut(12).zip(["core","current","difference"]){
+        let data=&reading[name];
+        for (i,x) in chunk[..10].iter_mut().enumerate(){*x=bits(&data["samplesMs"][i])}
+        chunk[10]=bits(&data["medianMs"]);
+        chunk[11]=bits(&data["spreadMs"]);
+    }
+    words
+}
+
 fn admission_error(status:u32,n:usize,arm:Arm,round:usize)->Failure{
         let name=format!("{} of round {}",arm.name(),round);
         match status {
@@ -56,24 +103,10 @@ Ok(Mark{product:product.into(),launch:launch.into(),process_start:f64::from_bits
     ((pair/2) as usize,if pair&1==0 {Arm::Core}else{Arm::Current})
 }).collect()
 // -- fn admit(
-let mut before=f64::NEG_INFINITY;
-for (n,l) in launches.iter().enumerate() {
-    let m=&l.mark;
-    let status=k::at_measure_admit(n.try_into().unwrap(),l.round as u64,l.arm as u32,l.asked.as_bytes(),
-        m.launch.as_bytes(),m.product.as_bytes(),m.process_start.to_bits(),before.to_bits()).unwrap();
-    if status!=0 {
-        return Err(admission_error(status,n,l.arm,l.round))
-    }
-    before=m.present_target;
-}
-Ok(())
+series(launches,false,&mut [])
 // -- pub fn statistics(
-admit(launches)?;
-let values:Vec<_>=launches.iter().map(|l|l.mark.ms.to_bits()).collect();
 let mut d=[0;36];
-if !k::at_statistics(&values,&mut d).unwrap() {
-    return Err(format!("a reading is {} launches, not {} launches",schedule().len(),values.len()).into());
-}
+series(launches,true,&mut d)?;
 distribution_report(&d)
 // -- pub fn distribution(
 let mut d=[0;12];
@@ -83,7 +116,9 @@ distribution_value(&d)
 let median=reading["difference"]["medianMs"].as_f64().unwrap();
 let spread=reading["difference"]["spreadMs"].as_f64().unwrap();
 if k::at_not_slower(median.to_bits(),spread.to_bits()).unwrap(){Ok(())}
-else{Err(format!("the core launches {median} ms later at the median of pairs spread {spread} ms"))}
+else{Err(format_report(&[],&[median.to_bits(),spread.to_bits()]))}
+// -- fn lines_of(
+format_report(&load.map(f64::to_bits),&report_words(reading)).split('\n').map(str::to_owned).collect()
 // -- fn mark_in(
 let mut scratch=vec![0;line.len()];
 let mut d=[0;4];
@@ -99,9 +134,9 @@ k::at_measure_identifier(value.as_bytes()).unwrap()
 // -- fn is_bundle_identifier(
 k::at_measure_bundle(value.as_bytes()).unwrap()
 // -- pub fn of(args:
-args.iter().find_map(|arg|match k::at_measure_command(arg.as_bytes()).unwrap(){
-    0=>Some(Self::Stage),1=>Some(Self::Launch),_=>None
-})
+let mut wire=vec![];
+for arg in args {frame_launch(&mut wire,arg)}
+match k::at_measure_command_of(&wire).unwrap(){0=>Some(Self::Stage),1=>Some(Self::Launch),_=>None}
 // -- pub fn template(
 let mut buf=[0;128];
 let n=k::at_measure_template(self as u32,&mut buf).unwrap();

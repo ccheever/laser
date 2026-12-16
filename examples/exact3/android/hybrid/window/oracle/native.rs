@@ -10,40 +10,7 @@ fn ah_generated() {
     let path = std::env::var("AH_RESULTS").unwrap();
     let mut dst = [0; 65];
     if std::env::var("AH_MODE").unwrap() == "bench" {
-        let mut out = String::new();
-        let urls = ["\tHtTpS:private", "1error:/", "test-3.4+ab:path", "ß:"];
-        for i in 0..10 {
-            for j in 0..3 {
-                let arm = ["rust", "abi", "adapter"][(i + j) % 3];
-                let t = std::time::Instant::now();
-                let mut count = 0;
-                for u in urls.iter().cycle().take(200000) {
-                    let s = black_box(*u);
-                    if arm == "rust" {
-                        count += black_box(original_url_named(s)).len();
-                        continue;
-                    }
-                    let n = (k::ah_window_url_named(s.as_bytes(), 0, true, &mut dst).unwrap() - 256)
-                        as usize;
-                    count += if arm == "abi" {
-                        black_box(&dst[..n]).len()
-                    } else {
-                        black_box(String::from_utf8(dst[..n].to_vec()).unwrap()).len()
-                    };
-                }
-                let ns = t.elapsed().as_nanos();
-                assert_eq!(
-                    count,
-                    urls.iter()
-                        .map(|u| original_url_named(u).len())
-                        .sum::<usize>()
-                        * 50000
-                );
-                if i > 0 {
-                    out += &format!("{i} {arm} {ns} {count}\n");
-                }
-            }
-        }
+        let out = crate::window::timing::measure();
         std::fs::write(path, out).unwrap();
         return;
     }
@@ -113,4 +80,21 @@ fn ah_generated() {
         format!("scheme 1000000 {} {} {}\n", counts[0], counts[1], counts[2]),
     )
     .unwrap();
+}
+
+#[test]
+fn ah_target_max() {
+    for a in [0.0_f32, -0.] {
+        for b in [0.0_f32, -0.] {
+            let mut y = [0; 9];
+            let mut x = [0; 10];
+            x[0] = 1.0f32.to_bits();
+            x[1] = x[0];
+            x[5] = a.to_bits();
+            x[7] = b.to_bits();
+            x[9] = (cfg!(target_arch = "aarch64") as u32) << 1;
+            assert_eq!(k::ah_window_resize_window(&x, &mut y).unwrap(), 1);
+            assert_eq!(y[7], black_box(a).max(black_box(b)).to_bits());
+        }
+    }
 }

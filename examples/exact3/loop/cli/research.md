@@ -32,7 +32,7 @@ kmeasure.rs instead. The executable links generated bindings at run
 time. The stock run uses a separate Cargo target to avoid stale binaries.
 
 A partial projection holds names and the prepare/check/source/gate
-columns rather than all fields of LoCatalogUnit. Rust still loads Units,
+columns of LoCatalogUnit. Rust still loads Units,
 builds GateOptions from K spans, looks up environment paths and calls the
 pinned external group bodies. K lends back the read/write sequence and
 the results of each accounting decision. In this early overlay toml_edit owned document nodes,
@@ -53,7 +53,7 @@ deterministic CPU samples. The observations include blocking reader, edited
 row and final file order. The script extracts Rust source only to run the
 oracle. No compiled K depends on Rust source.
 
-The comparison on copied rows is limited. The generator concentrates on
+At this checkpoint, comparison on copied rows was limited. The generator concentrates on
 unit declarations and the fixed rows include copied table headers and
 array indices. Inline insertion, dotted-key layouts, invalid document
 diagnostics, preservation of every CRLF pattern and revalidation of an
@@ -77,9 +77,9 @@ independent call count detects the second. These controls apply to the
 binding contracts. They do not prove each branch was reached by an
 unmodified end-to-end test.
 
-## What the check establishes
+## First checkpoint at a00eaf5b06
 
-On the host and pins recorded in evidence.json the differential has
+At this checkpoint the differential had
 203 fixed observations in nine categories. The 190 test functions
 batch related assertions and add checks for private state and misuse.
 All passed on optimized native, ASan/UBSan, Pilot and the Node Wasm
@@ -139,7 +139,7 @@ separate the focused overlays and each indexed workspace. Full-suite
 counts use the last libtest summary per Cargo target because subprocesses
 also print their own libtest reports.
 
-## Whole package comparison
+## Initial indexed package comparison at a00eaf5b06
 
 The two indexed workspaces each ran
 `cargo test --offline --locked -p exact-loop --no-fail-fast -- --test-threads=1`.
@@ -165,15 +165,14 @@ integrated rung unclaimed.
 | queue_receipts | 13 | 27 | 0 |
 | Doc tests | 0 | 0 | 0 |
 
-See [failure names](oracle/full.json), [stock output](oracle/stock-failures.log)
-and [adapter output](oracle/adapter-failures.log). Observed messages
+The original comparison is preserved at a00eaf5b06. Observed messages
 include `sh: bun: command not found`, `xcrun: error: unable to find
 utility "simctl"`, wide process argument assertions, gate fixture
 failures, undeclared fixed lookups and the defects census. Matching
 failures do not establish equivalence on the paths those failures
 prevented from running.
 
-## Remaining work by owner
+## Open items at the first checkpoint
 
 - main.rs still requires queue and dispatch results, option and path
   materialization and JSON conversions for gate, check and hourly records.
@@ -191,3 +190,148 @@ prevented from running.
   of the repository, or a supplied EXACT_LOOP_ROWS selection and runnable
   tools. A disposable index has no original history. Running the entire
   workload would exceed this lane's tool and process allowances.
+
+## Second pass on main.rs
+
+The pre-edit check on the environment compiler reproduced 190 tests on
+each arm and Wasm, four million generator trials and both 12-case suites.
+The first follow-up moves option precedence, Unix byte joins and default
+paths into a K array of the lead's LoSpan. It moves queue report iteration,
+timing conversion, ordering and line publication into one K function.
+The adapter lends buffers and prints the resulting bytes. It converts the
+other groups' options and serializes their returned values.
+
+The new run passed 194 K tests, 4,096 verdict comparisons, 146 exit cases,
+nine empty responses and 210 float edge comparisons. Both elapsed inputs
+include signed zeros, infinities, NaN and signed subnormals as raw bits.
+The outputs are integer milliseconds and text. Overflow probes used
+opposing overflow and debug settings. Twenty-two entries, including four
+now called internally by K, rejected default, substituted and discarded
+results. The 80 new mutations produced 76 refusals and four documented
+equivalences. The prior records retain their original digest and pin in
+oracle/sweeps/prior.json. A changed source or effective test input triggers
+a new sweep with a file-specific fast path.
+
+## Historical priority
+
+A page of 16 imported LoTiming records is filled and searched in K.
+Two live observations per key survive page boundaries. The latest positive
+measured row wins, then the latest apportioned row, then any zero
+measurement. K selects tool_build when build_prepare is absent and converts
+the fallback u64 millisecond value. The historical fixture now has its
+own mutation run. All 40 changes were refused after adding the odd
+millisecond case. One million generated lookups matched the raw seconds
+bits from the original previous_seconds and Timings::parse_at. The test
+library is built separately so the test-only implementation never enters
+the joined production order. The two ignored dispatcher workloads still
+depend on the real scheduler and dispatch service. The row rises to
+differential evidence for the covered subset. The complete CLI check
+passed 196 K tests per backend and both focused suites.
+
+## Operation case coverage
+
+All six operation inputs ran on both sides. Five original tests ran
+natively. The macOS replay of the sixth copies the Linux-only Rust test
+function verbatim into a second target, imports the original support
+module and supplies Platform::Linux at the one host lookup in hourly.rs
+in disposable copies. No fixture command, filesystem assertion, tier,
+message or exit check is changed. The supplementary run called K 23
+times, including 14 step calls. Native Linux coverage is still unverified.
+The fresh check passed 196 tests on all four backends, five million
+generated comparisons and all 13 focused Rust cases per side counting
+the additional replay. Operation moves to replayed at rung 2.
+
+## Measurement storage and publication
+
+The host now loans the same catalog as the units group. In the adapter
+copy of budget.rs, report_data.rs only converts the private Rust fields
+to the lead's wire format. K loads the five arenas, validates the spans
+and projects the required fields for measurement. The original operation
+case exercises the shared loader. A two-package and two-copy test caught
+an arena limit of one. The combined-byte guard is exercised at the limit
+and one past it without allocating a multi-gigabyte buffer. The shared
+format caps units, packages and copies at 65,535 each and labels and
+numbers at 1,048,575 each. This implementation cannot stream a larger
+catalog or an input pool over u32::MAX.
+
+The Rust map and pending document strings have gone. K indexes drafts
+by the first matching file row. It checks each read again, keeps the
+previous draft on a failed edit, compacts adjacent drafts and publishes
+a span for the final file write. K also collects trimmed loads, logs,
+errors and measurement JSON. A single selection operation now builds
+the keys, sorts row indices and renders the rows and report. The header
+and loan sizes are described in README.md. Rust performs the actual
+process calls, clock reads and filesystem work. Units loading and pricing,
+gate and artifact methods, Value conversion and the other groups'
+verdict types still cross the Rust boundary.
+
+Eight additional direct toml_edit comparisons cover inline insertion,
+replacements, trailing commas, whitespace, arrays and comments. They
+are separate from the fixed capture and million unit tables. The
+[remaining counterexample](repro/README.md) adds the two prices at the
+root for a dotted assignment. Rust preserves the table prefix. The
+reproducer failed on all three Laser arms. Arbitrary edits, CRLF and
+toml_edit parse messages still require a lossless document model.
+
+## Latest differential check
+
+On 3214567e the final CLI run approved 1,777 sites with 1,218 residual
+in each production build. Wasm with tests approved 5,333 with 1,444
+residual. All 209 tests passed on native O3, ASan/UBSan, Pilot and Wasm.
+The nine fixed capture categories contain 203 observations. Five
+million native comparisons covered argv, drift, document, quote and
+historical lookups in equal numbers. There were 606,559 matching argv
+refusals. There were also 4,461 diagnostic and timing comparisons and
+18 overflow probes.
+
+The focused 12-case Rust suites passed, plus one projected case per
+side. The adapter reached 13 entries in 607 calls and the projected
+case made another 23 calls. The contract checks target all 17 direct
+entries and nine helpers now used internally. Each of the 26 was
+checked normally, with a suppressed call, a reference answer and a
+discarded result. All 78 negatives failed as expected. For status-only
+returns the last control discards the published output buffers too.
+
+The 18 sweeps refused 706 of 720 faults with 14 equivalences listed in
+mutation-survivors.tsv. The catalog sweep refused all 40. The archived
+results retain their pins. Before adding the independent catalog module
+to the standalone build, the check verified the 17 existing results
+and compared the source and vector hashes before and after staging.
+oracle/sweeps/before-catalog.json also binds those record hashes to
+the current driver, vendored files and transitive K sources. The full
+CLI run verified these records in place.
+
+The parent ledger still fails on the inventory overlap. The independent
+joined build with group launches disabled passed 7 group round trips,
+89 records, 503 fields and 978 scheduler observations. Each combined
+production target had 7,366 approvals and 6,791 residual sites.
+
+## Indexed adapter check at 2935745ab1
+
+I repeated the entire adapter side on the final K archive. The saved
+control at the same Exact3 pin used the same Cargo command. All 909
+files under loop/ matched the pinned sources byte for byte. The saved
+control report also matched the indexed stock report in scratch. The
+archive hash is in [the retry record](oracle/defects-retries.json).
+
+| Full run | Targets | Passed | Failed | Ignored | Cargo exit |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Stock control | 12 | 586 | 39 | 12 | 101 |
+| Updated adapter | 12 | 585 | 40 | 12 | 101 |
+
+The comparison **failed**. The additional name was
+`runner::an_hourly_kill_reaps_nested_candidates`. At runner.rs line 530
+the fixture found its candidate alive after the hourly job ended.
+All other failure names matched. See [comparison](oracle/full.json),
+[stock output](oracle/stock-failures.log) and
+[adapter output](oracle/adapter-failures.log).
+
+Rerunning the full defects_census target on the same two indexed copies
+gave 49 passes and one failure on each side. Only defects_census failed.
+I then ran the unchanged child-process case five times per build,
+alternating which side ran first. The same assertion failed once in
+stock and twice in the adapter. Both builds can reproduce the problem.
+These runs cannot establish its cause or whether its frequency changed.
+The additional failure remains in the indexed comparison. The retries
+preserve the commands and failure output. The runner and process
+cleanup implementations belong to other groups.

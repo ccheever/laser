@@ -1,0 +1,56 @@
+from "types.lsrk" import SesAppPlan
+
+// Slots are nonreusable. The first slot holds both provider handles
+// and counts all outstanding loans, including the suite's own loan.
+// Clearing its root releases that loan without expiring a running test.
+pub record SesSuiteLoan:
+	root: u32
+	count: u32
+	pair: SesAppPlan
+
+fn ses_suite_empty() -> SesAppPlan:
+	return SesAppPlan(tag: 0,plan: 0,source_map: 0)
+
+pub fn ses_suite_save(edit loans: Arena[SesSuiteLoan], pair: SesAppPlan) -> u32:
+	if pair.tag!=0 or pair.plan==0 or pair.source_map==0: return 0
+	var owner=SesSuiteLoan(root: 0,count: 1,pair:)
+	if not loans.push(owner): return 0
+	owner.root=loans.len
+	loans[owner.root-1]=owner
+	return owner.root
+
+fn ses_suite_root(edit loans: Arena[SesSuiteLoan], ticket: u32) -> u32:
+	if ticket==0 or ticket>loans.len: return 0
+	return loans.at(ticket-1).root
+
+pub fn ses_suite_pair(edit loans: Arena[SesSuiteLoan], ticket: u32) -> SesAppPlan:
+	let root=ses_suite_root(edit loans:,ticket:)
+	if root==0: return ses_suite_empty()
+	return loans.at(root-1).pair
+
+pub fn ses_suite_clone(edit loans: Arena[SesSuiteLoan], ticket: u32) -> u32:
+	let root=ses_suite_root(edit loans:,ticket:)
+	if root==0: return 0
+	var owner=loans.at(root-1)
+	if owner.count==4294967295: return 0
+	if not loans.push(SesSuiteLoan(root:,count: 0,pair: ses_suite_empty())): return 0
+	owner.count+=1
+	loans[root-1]=owner
+	return loans.len
+
+// Release the returned Plan and SourceMap together. An empty pair
+// means no provider action, including on a repeated release.
+pub fn ses_suite_release(edit loans: Arena[SesSuiteLoan], ticket: u32) -> SesAppPlan:
+	let root=ses_suite_root(edit loans:,ticket:)
+	if root==0: return ses_suite_empty()
+	var slot=loans.at(ticket-1)
+	slot.root=0
+	loans[ticket-1]=slot
+	var owner=loans.at(root-1)
+	owner.count-=1
+	var drop=ses_suite_empty()
+	if owner.count==0:
+		drop=owner.pair
+		owner.pair=ses_suite_empty()
+	loans[root-1]=owner
+	return drop

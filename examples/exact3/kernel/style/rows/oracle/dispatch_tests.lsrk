@@ -1,0 +1,61 @@
+@export_abi
+fn test_ks_rows_routes() -> bool:
+	let choices=b"\x02\x01\x02\x00\x02\x02\x01\x02\x02\x02\x00\x01\x00\x00\x00"
+	for i in 0..<choices.len:
+		if ks_rows_choice(op: i/5,tag: i%5)!=as_u32(choices[i]): return false
+	if ks_rows_parse(env: true,phase: 0,found: false)!=1: return false
+	if ks_rows_parse(env: false,phase: 0,found: false)!=2: return false
+	if ks_rows_parse(env: true,phase: 1,found: false)!=2: return false
+	if ks_rows_parse(env: true,phase: 1,found: true)!=3: return false
+	if ks_rows_parse(env: false,phase: 2,found: false)!=0: return false
+	if ks_rows_parse(env: false,phase: 2,found: true)!=3: return false
+	let p=ks_rows_fixed(0x87654321)
+	return p.tag==0 and p.bits==0x87654321 and KS_ROWS_GRID_LIMIT==10000
+
+@export_abi
+fn test_ks_rows_segment_order() -> bool:
+	var words: FixedArray[u64,4]=fixed_new()
+	words[0]=1
+	words[3]=0x8000000000000001
+	let mask=words.as_slice()
+	if ks_rows_segments(words: mask,phase: 0,id: 0,undefined: true,copying: false)!=256: return false
+	if ks_rows_segments(words: mask,phase: 1,id: 0,undefined: false,copying: false)!=448: return false
+	if ks_rows_segments(words: mask,phase: 1,id: 192,undefined: true,copying: false)!=1: return false
+	if ks_rows_segments(words: mask,phase: 1,id: 192,undefined: true,copying: true)!=704: return false
+	if ks_rows_segments(words: mask,phase: 2,id: 192,undefined: true,copying: true)!=511: return false
+	if ks_rows_segments(words: mask,phase: 1,id: 255,undefined: true,copying: true)!=767: return false
+	if ks_rows_segments(words: mask,phase: 2,id: 255,undefined: false,copying: true)!=0: return false
+	if ks_rows_segments(words: mask,phase: 1,id: 256,undefined: true,copying: true)!=2: return false
+	if ks_rows_segments(words: mask,phase: 1,id: 1,undefined: false,copying: true)!=2: return false
+	if ks_rows_segments(words: mask,phase: 3,id: 0,undefined: false,copying: true)!=2: return false
+	return ks_rows_segments(words: mask.take(3),phase: 0,id: 0,undefined: false,copying: false)==2
+
+@export_abi
+fn test_ks_rows_provider_answers() -> bool:
+	let misses=b"\x01\x02\x03\x06\x00"
+	let hits=b"\x01\x04\x05\x05\x00"
+	for stage in 0..<hits.len:
+		if ks_rows_grammar(stage:,found: false)!=as_u32(misses[stage]): return false
+		if ks_rows_grammar(stage:,found: true)!=as_u32(hits[stage]): return false
+	let absent=b"\x00\x01\x04\x03\x07\x00"
+	let present=b"\x00\x04\x05\x06\x05\x00"
+	let matches=b"\x00\x04\x02\x06\x05\x00"
+	for j in 0..<absent.len:
+		let request=j+3
+		if ks_rows_compare(request:,present: false,same: false)!=as_u32(absent[j]): return false
+		if ks_rows_compare(request:,present: true,same: false)!=as_u32(present[j]): return false
+		if ks_rows_compare(request:,present: true,same: true)!=as_u32(matches[j]): return false
+	return true
+
+@export_abi
+fn test_ks_rows_edge_requests() -> bool:
+	let linked=b"\x00\x00\x00\x10\x10\x10\x00\x00"
+	let plain=b"\x00\x00\x00\x00\x10\x10\x00\x00"
+	for kind in 0..<linked.len:
+		if ks_rows_medium(kind:,hairline: true)!=as_u32(linked[kind]): return false
+		if ks_rows_medium(kind:,hairline: false)!=as_u32(plain[kind]): return false
+	var step=ks_rows_box(previous: 0,empty: false)
+	for i in 0..<8:
+		if step!=2+i or ks_rows_box(previous: step,empty: false)!=0: return false
+		step=ks_rows_box(previous: step,empty: true)
+	return step==1 and ks_rows_box(previous: 1,empty: true)==10 and ks_rows_box(previous: 10,empty: false)==10

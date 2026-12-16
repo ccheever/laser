@@ -7,4 +7,5 @@ oracle="$(dirname "$0")/oracle"
 python3 -B "$oracle/check.py" "$@"
 if [[ $# -eq 0 ]]; then
   python3 -B "$oracle/refused.py"
+  python3 -B "$oracle/pins.py"
 fi

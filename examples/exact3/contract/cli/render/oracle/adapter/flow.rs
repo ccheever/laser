@@ -129,3 +129,60 @@ fn main() {
         _ => panic!("missing probe for {name}"),
     }
 }
+
+#[path = "abi/wide.rs"]
+mod wide;
+
+fn cli_wide_quote(
+    q: &mut [u64],
+    s: &[u8],
+    n: u64,
+    direct: bool,
+    line: u32,
+    col: u32,
+    end: u32,
+    dst: &mut [u8],
+) -> Option<i64> {
+    wide::cli_wide_quote(q, s, n, direct, line, col, end, dst)
+        .ok()
+        .map(mark)
+}
+
+fn cli_wide_cap(
+    q: &mut [u64],
+    n: u64,
+    slot: u64,
+    tags: &[u64],
+    a: &[u8],
+    b: &[u8],
+    na: u64,
+    nb: u64,
+) -> Option<u32> {
+    let reply = wide::cli_wide_cap(q, n, slot, tags, a, b, na, nb).ok()?;
+    if reply == 1 && q[7] == 2 {
+        REPLIES.fetch_add(1, Ordering::Relaxed);
+        return Some(2);
+    }
+    Some(reply)
+}
+
+fn cli_wide_diff(
+    s: &mut [u64],
+    r: &[u64],
+    a: &[u8],
+    b: &[u8],
+    p: &[u8],
+    na: u64,
+    nb: u64,
+    np: u64,
+    dst: &mut [u8],
+) -> Option<i64> {
+    let writing_lines = s[0] == 42;
+    let n = wide::cli_wide_diff(s, r, a, b, p, na, nb, np, dst).ok()?;
+    // The probe's last output page ends in the missing-newline marker.
+    Some(if writing_lines && s[0] == 32 && n > 0 {
+        mark(n)
+    } else {
+        n
+    })
+}

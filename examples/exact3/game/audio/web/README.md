@@ -25,12 +25,12 @@ The two policies are gaw_mixer and gaw_plain. They use the same ply_bank operati
 
 ## Audit trail
 
-Use the pinned rustc and export K_PIN and EXACT3_PIN. Cargo runs offline and locked. The default check writes evidence.json under `$CARGO_TARGET_DIR/tiny/web`. The committed file is the recorded run. The shared driver is in game/web/store/oracle. Use `./check.sh build` for the main K library without a Rust tree. The benchmark writes bench.txt in the same target directory. Round zero warms up. The rotating controls and K run share one RSS peak.
+Use the pinned rustc and export K_PIN and EXACT3_PIN. Cargo runs offline and locked. The default check writes evidence.json under `$CARGO_TARGET_DIR/tiny/web`. Use `./check.sh build` for the main K library without a Rust tree. The benchmark writes bench.txt in the same target directory. Round zero warms up. The rotating controls and K run share one RSS peak.
 
-14 tests passed on each of optimized native, ASan/UBSan, Pilot and Wasm. Lean approved 6 of 8 sites, leaving 2 residual checks. The driver rejected 8 directed Wasm edits.
+14 K cases passed on each of optimized native, ASan/UBSan, Pilot and Wasm (14 vectors). Lean approved 6 of 8 sites, leaving 2 residual checks. The check rejected 8 directed Wasm edits.
 
-The native adapter controls cover 18 entries in oracle/entries.txt. The generator instruments calls in the local adapter sources and checks the list against that manifest. Each control build contains isolated alternatives selected one at a time in fresh processes. Perturbing the K result must change the comparison. Replacing the perturbed output with the Rust answer must then pass output comparison and fail that sensitivity requirement. These counts exclude calls wholly owned by upstream dependencies.
+The native sensitivity check verified 18 controls in oracle/entries.txt. Each generated control binary selects a single change per process. Perturbing the K result must change the comparison. The Rust substitute must restore agreement. This measures the listed local sites and excludes upstream implementation calls.
 
-The separate seed 1 sweeps rejected 6 of 8 mutations. See oracle/mutation-inputs.json for the pin, inputs and counts. Set TINY_DRIVER to the absolute path of game/web/store/oracle/run.py under examples/exact3 and export it. From this directory repeat the main sweep with `kmutate web.lsrk --root . --run './check.sh mutant' --seed 1 --max 8`. See mutation-survivors.tsv for equivalent edits.
+The separate seed 1 sweeps rejected 6 of 8 mutations. See AUDIT-RESPONSE.md for the verified inputs and test categories. The shared driver is in game/web/store/oracle. To repeat the main sweep, export TINY_DRIVER as the absolute path of that run.py. Use `kmutate web.lsrk --root . --fast './check.sh mutant' --run './check.sh replay' --max 8 --seed 1 --jobs 1`. See mutation-survivors.tsv for equivalent edits.
 
-Scaffolding includes 47 local Rust adapter lines, 106 other harness and benchmark lines, 1798 K test and vector lines, and 4 shell lines. The shared harness adds 447 lines counted once under game/web/store. These and generated bindings are excluded from implementation counts.
+Scaffolding includes 47 local Rust adapter lines, 106 other harness and benchmark lines, 1798 K test and vector lines, and 4 shell lines. The shared harness adds 527 lines counted once under game/web/store. These and generated bindings are excluded from implementation counts.

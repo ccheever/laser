@@ -6,6 +6,8 @@ use crate::{
 pub struct LookBake {
     #[cfg(not(all(target_arch = "wasm32", not(debug_assertions))))]
     pub(crate) description: u64,
+    #[cfg(not(all(target_arch = "wasm32", not(debug_assertions))))]
+    scope: Option<k::GcScopeBake>,
     pub(crate) rows: &'static [(u64, u64, &'static [u8])],
 }
 impl LookBake {
@@ -15,6 +17,8 @@ impl LookBake {
         Self {
             #[cfg(not(all(target_arch = "wasm32", not(debug_assertions))))]
             description,
+            #[cfg(not(all(target_arch = "wasm32", not(debug_assertions))))]
+            scope: None,
             rows,
         }
     }
@@ -35,16 +39,18 @@ pub fn look_bake<G: crate::Game, A: Authored>() -> Result<Option<LookBake>, data
         unreachable!("delivery requested a development description");
         #[cfg(not(all(target_arch = "wasm32", not(debug_assertions))))]
         {
-            let b = bake.unwrap();
+            let mut b = bake.unwrap();
             let expected = crate::authoring::describe::<G, A>()
                 .unwrap_or_else(|e| panic!("{e}"))
                 .digest();
-            if k::gc_authoring_look_bake(b.description(), expected, bake.is_some(), delivery)
-                .unwrap()
-                != 0
-            {
+            let (rows, bytes) = directory(bake);
+            let scope = k::gc_content_validate_bake(b.description(), expected, true, &rows, &bytes)
+                .unwrap();
+            if scope.code != 0 {
                 return Err(crate::look_rows::no::description(b.description, expected));
             }
+            b.scope = Some(scope);
+            return Ok(Some(b));
         }
     }
     Ok(bake)
@@ -96,15 +102,32 @@ pub(crate) fn read<T: LookRow>(
     } else {
         directory
     };
-    let read = k::gc_content_scope(
-        directory,
-        T::NAME.as_bytes(),
-        key.as_bytes(),
-        &keys,
-        mode,
-        delivery,
-    )
-    .unwrap();
+    let read_scope = || {
+        k::gc_content_scope(
+            directory,
+            T::NAME.as_bytes(),
+            key.as_bytes(),
+            &keys,
+            mode,
+            delivery,
+        )
+        .unwrap()
+    };
+    #[cfg(all(target_arch = "wasm32", not(debug_assertions)))]
+    let read = read_scope();
+    #[cfg(not(all(target_arch = "wasm32", not(debug_assertions))))]
+    let read = match (provider, bake.and_then(|b| b.scope)) {
+        (1, Some(scope)) => k::gc_content_baked_scope(
+            &scope,
+            directory,
+            T::NAME.as_bytes(),
+            key.as_bytes(),
+            &keys,
+            mode == 2,
+        )
+        .unwrap(),
+        _ => read_scope(),
+    };
     let data = baked.get(read.index as usize).map_or(&[][..], |r| r.2);
     #[cfg(not(all(target_arch = "wasm32", not(debug_assertions))))]
     if let Some(recorder) = recorder {

@@ -1,0 +1,40 @@
+// calls holds the first observation of each move. Zero in present
+// means the corresponding call count was absent or not unsigned.
+@export_abi
+pub fn at_lists_counts(calls: Slice[u64], present: u32) -> u32:
+	if calls.len!=3: return 7
+	var bad: u32=0
+	if (present&1)==0 or calls[0]<1 or calls[0]>6: bad=1
+	if (present&2)==0 or calls[1]!=0: bad=bad|2
+	if (present&4)==0 or calls[2]!=1: bad=bad|4
+	return bad
+
+// Two (compared,calls,entries,bytes) rows. Preserve the early return
+// for invalid comparison counts before accumulating both table errors.
+@export_abi
+pub fn at_lists_sessions(s: Slice[u64]) -> u32:
+	if s.len!=8 or s[0]==0 or s[4]==0: return 1
+	var bad: u32=0
+	if s[1]==0 or s[5]!=0: bad=2
+	if s[2]==0 or s[2]>4096 or s[3]==0 or s[3]>1048576 or s[2]!=s[6] or s[3]!=s[7]: bad=bad|4
+	return bad
+
+// Capacity and cache observations are in Rust diagnostic order.
+// The caller projects typed readings, including exact tuple widths.
+@export_abi
+pub fn at_lists_corpus(x: Slice[u64]) -> u32:
+	if x.len!=36: return 4096
+	var bad: u32=0
+	if x[0]!=2526: bad=1
+	if x[1]!=0: bad=bad|2
+	if x[2]!=1 or x[3]!=1 or x[4]!=1 or x[5]!=1 or x[6]!=0 or x[7]!=x[9] or x[8]==x[10]: bad=bad|4
+	if x[11]!=1 or x[12]!=1: bad=bad|8
+	if x[13]!=1 or x[14]!=1: bad=bad|16
+	if x[15]!=0: bad=bad|32
+	if x[16]!=4 or x[17]==0 or x[17]>2048: bad=bad|64
+	if x[18]!=0 or x[19]!=1 or x[20]!=2 or x[21]!=2 or x[22]!=1 or x[23]==0 or x[23]!=x[24] or x[25]==0 or x[25]>=x[23]: bad=bad|128
+	if x[26]==0 or x[27]!=0 or x[28]!=1: bad=bad|256
+	if x[29]!=4096: bad=bad|512
+	if x[30]<1040000 or x[30]>1048576 or x[31]==0 or x[31]>1048576: bad=bad|1024
+	if x[32]!=64 or x[33]!=16 or x[34]!=0 or x[35]!=0: bad=bad|2048
+	return bad

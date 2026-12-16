@@ -77,28 +77,32 @@
       "status": 1
     },
     {
+      "command": "$LASER test replay.lsrk --pilot-fuel 30000000 --native-timeout-ms 3600000 --json",
+      "status": 1
+    },
+    {
       "command": "rustc --version",
       "status": 0
     }
   ],
   "rung1": {
-    "approved": 3455,
-    "residual": 2080,
-    "ir_hash": "ab68b8e357d95fb9c8805ee50d92f1e132b4f0c5f978851c3722b7a174e276a4"
+    "approved": 3484,
+    "residual": 2083,
+    "ir_hash": "1f4d905f9f03f246d98bf8601db9c1e56cdbbcfba22c16b00c382984b896774c"
   },
   "source_scan": {
-    "declarations": 699,
+    "declarations": 709,
     "duplicates": [],
     "i64_slices": 0,
     "arenas": 5,
     "largest_fixed_elements": 350
   },
   "wasm": {
-    "passed": 1243,
-    "approved": 8947,
-    "residual": 2115,
-    "bytes": 1846423,
-    "sha256": "56911c7b9e4bf6c51e7f7184cd23fcafa3dd1e92610df4c4fab8e422e2830e15"
+    "passed": 1258,
+    "approved": 9077,
+    "residual": 2119,
+    "bytes": 1855956,
+    "sha256": "d9e94acc4dc226d99b704b752b2e346decc9d606f609721dd11cf5331b263fb7"
   },
   "rung2": {
     "pack_cases": 23,
@@ -127,7 +131,7 @@
     },
     "replay": {
       "ok": true,
-      "passed": 1243,
+      "passed": 1258,
       "failed": 0,
       "pilot_fuel": 30000000,
       "fuel_exhausted": 0,
@@ -137,7 +141,7 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 153922.842,
+      "elapsed_ms": 53158.435,
       "test_report_version": 2,
       "entry_errors": 0,
       "entries": [
@@ -5116,6 +5120,66 @@
             {
               "name": "test_mac_workspace_ordered_validation",
               "status": "passed"
+            },
+            {
+              "name": "test_mac_documents_backslash_htm",
+              "status": "passed"
+            },
+            {
+              "name": "test_mac_documents_backslash_html",
+              "status": "passed"
+            },
+            {
+              "name": "test_mac_documents_colon",
+              "status": "passed"
+            },
+            {
+              "name": "test_mac_documents_question",
+              "status": "passed"
+            },
+            {
+              "name": "test_mac_documents_hash",
+              "status": "passed"
+            },
+            {
+              "name": "test_mac_documents_base64_header",
+              "status": "passed"
+            },
+            {
+              "name": "test_mac_launch_empty_inner_name",
+              "status": "passed"
+            },
+            {
+              "name": "test_mac_launch_merge_pair",
+              "status": "passed"
+            },
+            {
+              "name": "test_mac_updates_plan_resource",
+              "status": "passed"
+            },
+            {
+              "name": "test_mac_launch_windows",
+              "status": "passed"
+            },
+            {
+              "name": "test_mac_launch_stream_order",
+              "status": "passed"
+            },
+            {
+              "name": "test_mac_launch_stream_path",
+              "status": "passed"
+            },
+            {
+              "name": "test_mac_workspace_messages",
+              "status": "passed"
+            },
+            {
+              "name": "test_mac_launch_trailing_run",
+              "status": "passed"
+            },
+            {
+              "name": "test_mac_launch_exhausted_run",
+              "status": "passed"
             }
           ],
           "imported_tests": [],
@@ -5129,6 +5193,7 @@
       "b\"ExactApp\"": 6,
       "while i<end/2:": 2,
       "var root=end/2": 1,
+      " or c==92": 2,
       "leaf.len>4": 1,
       "(status_items and dialogs)": 1
     },
@@ -5236,9 +5301,9 @@
       "calls": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
       "captured": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
       "config": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-      "documents": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "documents": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "features": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-      "launch": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "launch": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "links": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
       "links_desktop": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
       "links_optional": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
@@ -5254,7 +5319,7 @@
       "reader": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
       "resources": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "select": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-      "updates": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "updates": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "validate": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
       "weights": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
       "workspace": "3214567e49a7c269f30b969994aa3e2fde1541a2"
@@ -5565,6 +5630,11 @@
             "case": "seeded_workspace_requires_one_unique_binding_per_divider",
             "caught_by": "libtest"
           },
+          "mac_workspace_error": {
+            "case": "answers",
+            "caught_by": "supplemental Rust assertion",
+            "stock_case": "seeded_workspace_requires_one_unique_binding_per_divider"
+          },
           "mac_workspace_json": {
             "case": "only_workspace_apps_declare_the_document_class",
             "caught_by": "libtest"
@@ -5583,6 +5653,10 @@
           }
         },
         "missing": [],
+        "order_sites": {
+          "sources": "seeded_launch_requires_declared_local_sources_and_preserves_order",
+          "cache": "llp_1258_002_dev_host_hardening_and_release_dsym_contracts_hold"
+        },
         "supplemental_assertions": [
           "cp_bytecode",
           "mac_archive_names",
@@ -5607,7 +5681,8 @@
           "mac_web_find",
           "mac_window",
           "mac_work",
-          "mac_worker"
+          "mac_worker",
+          "mac_workspace_error"
         ],
         "discarded_returns": [
           "at_selection_literal_string",
@@ -5674,6 +5749,7 @@
           "mac_work",
           "mac_worker",
           "mac_workspace",
+          "mac_workspace_error",
           "mac_workspace_json",
           "mac_workspace_plan",
           "mac_workspace_prop",
@@ -5702,22 +5778,48 @@
   },
   "reference_failures": {
     "exact-macos": {
-      "command": "cargo test --offline --locked -p exact-macos --test navigation_insets -- --exact appkit_navigation_scroll_keeps_native_range_and_indicator_clearance",
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-macos",
       "status": 0,
-      "failed": false,
-      "diagnostics": [
-        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 9.67s"
-      ]
+      "suites": 14,
+      "passed": 128,
+      "failed": 0,
+      "ignored": 77,
+      "failures": []
     },
     "exact-cli": {
-      "command": "cargo test --offline --locked -p exact-cli --test fixtures -- --exact every_cli_id_is_produced_by_its_fixture",
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-cli",
       "status": 101,
-      "failed": true,
+      "suites": 21,
+      "passed": 166,
+      "failed": 1,
+      "ignored": 0,
+      "failures": [
+        "every_cli_id_is_produced_by_its_fixture"
+      ],
       "diagnostics": [
         "push.evolution-refused: the CLI produces",
         "  \"message\": \"The candidate failed the compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\",",
         "  \"message\": \"The candidate failed the persisted-state compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\",",
-        "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.31s"
+        "error: test failed, to rerun pass `-p exact-cli --test fixtures`",
+        "error: 1 target failed:"
+      ]
+    }
+  },
+  "comparison": {
+    "exact-macos": {
+      "matches": false,
+      "stock": [],
+      "overlay": [
+        "appkit_navigation_scroll_keeps_native_range_and_indicator_clearance"
+      ]
+    },
+    "exact-cli": {
+      "matches": true,
+      "stock": [
+        "every_cli_id_is_produced_by_its_fixture"
+      ],
+      "overlay": [
+        "every_cli_id_is_produced_by_its_fixture"
       ]
     }
   },

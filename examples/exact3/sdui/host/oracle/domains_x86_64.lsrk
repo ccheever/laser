@@ -1,0 +1,52 @@
+pub fn test_sh_zero_a1_x86_64() -> bool:
+	var raw: FixedArray[u64,4]=fixed_new()
+	raw[0]=9223372036854775808
+	raw[1]=4607182418800017408
+	raw[2]=0
+	raw[3]=4611686018427387904
+	return sh_zero_domain(arm: false,mark: 0,raw: raw.as_slice().take(4),xmin: 0x00000000,xmax: 0x00000000,ymin: 0x3f800000,ymax: 0x40000000)
+pub fn test_sh_zero_a2_x86_64() -> bool:
+	var raw: FixedArray[u64,4]=fixed_new()
+	raw[0]=0
+	raw[1]=4607182418800017408
+	raw[2]=9223372036854775808
+	raw[3]=4611686018427387904
+	return sh_zero_domain(arm: false,mark: 0,raw: raw.as_slice().take(4),xmin: 0x80000000,xmax: 0x80000000,ymin: 0x3f800000,ymax: 0x40000000)
+pub fn test_sh_zero_a3_x86_64() -> bool:
+	var raw: FixedArray[u64,4]=fixed_new()
+	raw[0]=4607182418800017408
+	raw[1]=9223372036854775808
+	return sh_zero_domain(arm: false,mark: 1,raw: raw.as_slice().take(2),xmin: 0x3f800000,xmax: 0x3f800000,ymin: 0x00000000,ymax: 0x80000000)
+pub fn test_sh_zero_a4_x86_64() -> bool:
+	var raw: FixedArray[u64,4]=fixed_new()
+	raw[0]=9223372036854775808
+	raw[1]=9223372036854775808
+	return sh_zero_domain(arm: false,mark: 2,raw: raw.as_slice().take(2),xmin: 0x80000000,xmax: 0x80000000,ymin: 0x00000000,ymax: 0x80000000)
+pub fn test_sh_zero_a5_x86_64() -> bool:
+	var raw: FixedArray[u64,4]=fixed_new()
+	raw[0]=4607182418800017408
+	raw[1]=0
+	raw[2]=4611686018427387904
+	raw[3]=9223372036854775808
+	return sh_zero_domain(arm: false,mark: 2,raw: raw.as_slice().take(4),xmin: 0x3f800000,xmax: 0x40000000,ymin: 0x00000000,ymax: 0x80000000)
+pub fn test_sh_zero_a6_x86_64() -> bool:
+	var raw: FixedArray[u64,4]=fixed_new()
+	raw[0]=0
+	raw[1]=0
+	raw[2]=9223372036854775808
+	raw[3]=9223372036854775808
+	return sh_zero_domain(arm: false,mark: 3,raw: raw.as_slice().take(4),xmin: 0x80000000,xmax: 0x80000000,ymin: 0x80000000,ymax: 0x80000000)
+pub fn test_sh_zero_a7_x86_64() -> bool:
+	var raw: FixedArray[u64,4]=fixed_new()
+	raw[0]=9223372036854775808
+	raw[1]=4617315517961601024
+	raw[2]=0
+	raw[3]=4617315517961601024
+	return sh_zero_domain(arm: false,mark: 5,raw: raw.as_slice().take(4),xmin: 0x00000000,xmax: 0x00000000,ymin: 0x40a00000,ymax: 0x40a00000)
+pub fn test_sh_zero_a12_x86_64() -> bool:
+	var raw: FixedArray[u64,4]=fixed_new()
+	raw[0]=4607182418800017408
+	raw[1]=0
+	raw[2]=4611686018427387904
+	raw[3]=9223372036854775808
+	return sh_zero_domain(arm: false,mark: 4,raw: raw.as_slice().take(4),xmin: 0x3f800000,xmax: 0x40000000,ymin: 0x80000000,ymax: 0x80000000)

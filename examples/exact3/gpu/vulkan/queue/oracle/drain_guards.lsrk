@@ -1,0 +1,35 @@
+pub fn test_gv_queue_drain_bounds() -> bool:
+	var q: FixedArray[u64, 26]=fixed_new()
+	if gv_queue_drain(edit q: q.as_mut_slice().take_mut(11))!=3: return false
+	if gv_queue_drain(edit q: q.as_mut_slice())!=4: return false
+	q[0]=4294967296
+	if gv_queue_drain(edit q: q.as_mut_slice())!=4: return false
+	q[0]=4294967295
+	if gv_queue_drain(edit q: q.as_mut_slice().take_mut(12))!=0: return false
+	q[3]=4
+	if gv_queue_drain(edit q: q.as_mut_slice())!=4: return false
+	q[3]=1
+	if gv_queue_drain(edit q: q.as_mut_slice().take_mut(17))!=3: return false
+	q[4]=3
+	if gv_queue_drain(edit q: q.as_mut_slice())!=3: return false
+	q[4]=0
+	q[5]=3
+	if gv_queue_drain(edit q: q.as_mut_slice())!=3: return false
+	q[5]=1
+	q[20]=4294967296
+	if gv_queue_drain(edit q: q.as_mut_slice())!=4: return false
+	q[20]=4294967295
+	if gv_queue_drain(edit q: q.as_mut_slice().take_mut(21))!=0 or q[5]!=1: return false
+	q[5]=0
+	q[14]=1
+	for i in 15..<18:
+		q[i]=4294967296
+		if gv_queue_drain(edit q: q.as_mut_slice())!=4: return false
+		q[i]=4294967295
+	if gv_queue_drain(edit q: q.as_mut_slice().take_mut(25))!=3 or q[3]!=1: return false
+	if gv_queue_drain(edit q: q.as_mut_slice())!=0 or q[10]!=2: return false
+	q[4]=1
+	q[2]=1
+	q[13]=2
+	if gv_queue_drain(edit q: q.as_mut_slice().take_mut(15))!=3: return false
+	return gv_queue_drain(edit q: q.as_mut_slice().take_mut(16))==0

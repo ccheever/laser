@@ -67,7 +67,11 @@ fn gv_calendar(edit p: DgState, edit b: Slice[u8], e: Slice[u32], n: u32) -> u64
 
 // Parse TOML 1.1 via vendor/base/toml/reader.lsrk and project into the node pool.
 // On a syntax error t[18] holds the view of the toml crate's message.
-fn gv_toml(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], edit ev: Slice[u32], s: Slice[u8], lazy: bool) -> u32:
+// `mode` is the type serde deserializes the document into: 0 a typed
+// struct, 1 `toml::Table`, 2 `toml::Value`. A struct converts numbers only
+// where its fields ask (gv_conversion); a table or value visits everything
+// (gv_private).
+fn gv_toml(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], edit ev: Slice[u32], s: Slice[u8], mode: u32) -> u32:
 	facets no_gc, fuel
 	if b.len<p.used or b.len-p.used<s.len:
 		p.err=1
@@ -77,11 +81,11 @@ fn gv_toml(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], edit ev: Slic
 	if parsed==bt_full or ev.len<4:
 		p.err=1
 		return 0
-	// A number that does not convert fails only where serde visits it when
-	// the target is a typed struct (`lazy`); the reader then still publishes
-	// the whole sorted tree, each such number an event of kind 15.
+	// A number that does not convert fails only where serde visits it; the
+	// reader then still publishes the whole sorted tree, each such number an
+	// event of kind 15.
 	let late=parsed<0 and (ev[0]==17 or ev[0]==18)
-	if parsed<0 and not (lazy and late):
+	if parsed<0 and not late:
 		// The toml crate's own message for the first error, as `e.message()` gives it.
 		let n=base_toml_diagnostic(s:, events: ev, full: false, edit dst: b.tail_mut(base))
 		if n>b.len-base:
@@ -178,7 +182,280 @@ fn gv_toml(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], edit ev: Slic
 			if cur_ev==0: break
 			cur_ev=ev[cur_ev+11]
 	if p.err!=0: return 0
+	if mode!=0:
+		let why=gv_private(edit p:, edit t:, edit b:, root:, value: mode==2)
+		if p.err!=0: return 0
+		if why!=0:
+			t[18]=why
+			p.err=2
+			return 0
 	return root
+
+// What `toml::Value`'s visitor makes of a parsed document, in serde's
+// visiting order (sorted keys, array order): the first error, or zero.
+// A number that does not convert fails as the reader reported it, a u64
+// beyond i64 as `u64 value was too large`. A table whose first key is
+// `$__toml_private_datetime` is a datetime: its value must be a string
+// `toml_datetime` parses, and the table becomes that datetime, its other
+// keys unvisited. The root is such a table only for a `Value` (`value`); a
+// `toml::Table` root is a map of values.
+fn gv_private(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], root: u32, value: bool) -> u64:
+	facets no_gc, fuel
+	var n=root
+	while p.err==0:
+		var down=true
+		let tag=t[n+14]
+		if tag==15:
+			if t[n+13]==1: return gv_str(edit p:, edit b:, v: b"u64 value was too large")
+			return t[n+15]
+		if tag>=10 and tag<=13: down=false
+		let first=gv_first(t:, n:)
+		if down and t[n]==4 and first!=0 and (n!=root or value) and gv_eq(b:, a: t[first+1], x: b"$__toml_private_datetime"):
+			down=false
+			let why=gv_datetime_key(edit p:, edit t:, edit b:, n:, v: first)
+			if why!=0: return why
+		if down and first!=0:
+			n=first
+			continue
+		while n!=root and gv_next(t:, n:)==0:
+			n=as_u32(t[n+6])
+		if n==root: return 0
+		n=gv_next(t:, n:)
+	return 0
+
+// `DatetimeFromString` on the value `v` of table `n`'s private key. When it
+// parses, the table keeps only that key, its value the datetime's display.
+fn gv_datetime_key(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], n: u32, v: u32) -> u64:
+	facets no_gc, fuel
+	let want=b"string containing a datetime"
+	if t[v+14]==15: return gv_conversion(edit p:, t:, edit b:, node: v, want:)
+	if t[v]!=1 or t[v+14]!=14: return gv_invalid_type(edit p:, t:, edit b:, node: v, want:)
+	var e: FixedArray[u32, 16]=fixed_new()
+	let code=gv_dt_parse(b:, a: t[v+2], edit e: e.as_mut_slice())
+	if code!=0: return gv_dt_error(edit p:, edit b:, code:)
+	let shown=gv_calendar(edit p:, edit b:, e: e.as_slice(), n: 0)
+	t[v+2]=shown
+	t[v+5]=0
+	t[n+4]=as_u64(v)
+	t[n+14]=as_u64(e[0])
+	return 0
+
+// toml_datetime's lexer (1.1.3): the kind of the token at `i` (1 digits,
+// 2 `-`, 3 `:`, 4 `.`, 5 `T` or `t`, 6 space, 7 `Z` or `z`, 8 `+`, 9 the
+// unknown rest), 0 at the end; `end` receives where it ends.
+fn gv_dt_token(s: Slice[u8], i: u32, edit end: u32) -> u32:
+	facets no_gc, fuel
+	end=i
+	if i>=s.len: return 0
+	let c=s[i]
+	end=i+1
+	if c>=48 and c<=57:
+		var j=i
+		while j<s.len and s[j]>=48 and s[j]<=57:
+			j+=1
+		end=j
+		return 1
+	if c==45: return 2
+	if c==58: return 3
+	if c==46: return 4
+	if c==84 or c==116: return 5
+	if c==32: return 6
+	if c==90 or c==122: return 7
+	if c==43: return 8
+	end=s.len
+	return 9
+
+// The value of a run of at most nine digits (`raw.parse()` of a token whose
+// width was checked first).
+fn gv_dt_value(s: Slice[u8], lo: u32, hi: u32) -> u32:
+	facets no_gc, fuel
+	var v: u32=0
+	for i in lo..<hi:
+		v=v*10+as_u32(s[i]-48)
+	return v
+
+// toml_datetime's `FromStr`, step for step: 0 with the fields in `e` as the
+// base reader lays them out for gv_calendar (word 0 the tag: 10 date, 11
+// time, 12 local date-time, 13 offset date-time), or the error's code
+// (gv_dt_error).
+fn gv_dt_parse(b: Slice[u8], a: u64, edit e: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let s=b.tail(as_u32(a)).take(dg_len(a:))
+	var at: u32=0
+	var end: u32=0
+	let first=gv_dt_token(s:, i: 0, edit end:)
+	if first!=1: return 1
+	let ylo=at
+	let yhi=end
+	at=end
+	let sep=gv_dt_token(s:, i: at, edit end:)
+	var date=false
+	if sep==2:
+		at=end
+		let mlo=at
+		if gv_dt_token(s:, i: at, edit end:)!=1: return 3
+		let mhi=end
+		at=end
+		if gv_dt_token(s:, i: at, edit end:)!=2: return 4
+		at=end
+		let dlo=at
+		if gv_dt_token(s:, i: at, edit end:)!=1: return 5
+		let dhi=end
+		at=end
+		if yhi-ylo!=4: return 6
+		if mhi-mlo!=2: return 7
+		if dhi-dlo!=2: return 8
+		let year=gv_dt_value(s:, lo: ylo, hi: yhi)
+		let month=gv_dt_value(s:, lo: mlo, hi: mhi)
+		let day=gv_dt_value(s:, lo: dlo, hi: dhi)
+		if month<1 or month>12: return 9
+		var last: u32=31
+		var code: u32=13
+		if month==2:
+			last=28
+			code=10
+			if year%4==0 and (year%100!=0 or year%400==0):
+				last=29
+				code=11
+		else if month==4 or month==6 or month==9 or month==11:
+			last=30
+			code=12
+		if day<1 or day>last: return code
+		e[7]=(year<<16)|(month<<8)|day
+		e[0]=10
+		date=true
+	else if sep==3:
+		at=0
+	else:
+		return 2
+	var time=not date
+	if date:
+		let delim=gv_dt_token(s:, i: at, edit end:)
+		if delim!=0:
+			if delim!=5 and delim!=6: return 14
+			at=end
+			time=true
+	if time:
+		let hlo=at
+		if gv_dt_token(s:, i: at, edit end:)!=1: return 15
+		let hhi=end
+		at=end
+		if gv_dt_token(s:, i: at, edit end:)!=3: return 16
+		at=end
+		let nlo=at
+		if gv_dt_token(s:, i: at, edit end:)!=1: return 17
+		let nhi=end
+		at=end
+		var slo: u32=0
+		var shi: u32=0
+		var second=false
+		if gv_dt_token(s:, i: at, edit end:)==3:
+			at=end
+			slo=at
+			if gv_dt_token(s:, i: at, edit end:)!=1: return 18
+			shi=end
+			at=end
+			second=true
+		var ns: u32=0
+		var fraction=false
+		if second and gv_dt_token(s:, i: at, edit end:)==4:
+			at=end
+			if gv_dt_token(s:, i: at, edit end:)!=1: return 19
+			// `s_to_nanoseconds`: the first nine digits.
+			var scale: u32=100000000
+			for i in at..<end:
+				if i-at<9:
+					ns=ns+scale*as_u32(s[i]-48)
+					scale=scale/10
+			at=end
+			fraction=true
+		if hhi-hlo!=2: return 20
+		if nhi-nlo!=2: return 21
+		if second and shi-slo!=2: return 22
+		let hour=gv_dt_value(s:, lo: hlo, hi: hhi)
+		let minute=gv_dt_value(s:, lo: nlo, hi: nhi)
+		var sec: u32=0
+		if second: sec=gv_dt_value(s:, lo: slo, hi: shi)
+		if hour>23: return 23
+		if minute>59: return 24
+		if sec>60: return 25
+		var bits=hour|(minute<<5)
+		if second: bits=bits|((sec+1)<<11)
+		e[8]=bits
+		if fraction: e[9]=ns+1
+		if date: e[0]=12
+		else: e[0]=11
+	if date and time:
+		let mark=gv_dt_token(s:, i: at, edit end:)
+		if mark==7:
+			at=end
+			e[8]=e[8]|0x40000000
+			e[0]=13
+		else if mark==8 or mark==2:
+			at=end
+			let olo=at
+			if gv_dt_token(s:, i: at, edit end:)!=1: return 26
+			let ohi=end
+			at=end
+			if gv_dt_token(s:, i: at, edit end:)!=3: return 27
+			at=end
+			let qlo=at
+			if gv_dt_token(s:, i: at, edit end:)!=1: return 28
+			let qhi=end
+			at=end
+			if ohi-olo!=2: return 29
+			if qhi-qlo!=2: return 30
+			let hours=gv_dt_value(s:, lo: olo, hi: ohi)
+			let minutes=gv_dt_value(s:, lo: qlo, hi: qhi)
+			if hours>23: return 31
+			if minutes>59: return 32
+			var offset=1440+hours*60+minutes
+			if mark==2: offset=1440-hours*60-minutes
+			e[8]=e[8]|0x80000000|(offset<<18)
+			e[0]=13
+		else if mark!=0:
+			return 33
+	if at<s.len: return 34
+	return 0
+
+// `DatetimeParseError`'s display for gv_dt_parse's code.
+fn gv_dt_error(edit p: DgState, edit b: Slice[u8], code: u32) -> u64:
+	facets no_gc, fuel
+	if code==1: return gv_str(edit p:, edit b:, v: b"invalid datetime, expected year or hour")
+	if code==2: return gv_str(edit p:, edit b:, v: b"invalid datetime, expected `-` (YYYY-MM) or `:` (HH:MM)")
+	if code==3: return gv_str(edit p:, edit b:, v: b"invalid date, expected month")
+	if code==4: return gv_str(edit p:, edit b:, v: b"invalid date, expected `-` (MM-DD)")
+	if code==5: return gv_str(edit p:, edit b:, v: b"invalid date, expected day")
+	if code==6: return gv_str(edit p:, edit b:, v: b"invalid date, expected a four-digit year (YYYY)")
+	if code==7: return gv_str(edit p:, edit b:, v: b"invalid date, expected a two-digit month (MM)")
+	if code==8: return gv_str(edit p:, edit b:, v: b"invalid date, expected a two-digit day (DD)")
+	if code==9: return gv_str(edit p:, edit b:, v: b"invalid date, expected month between 01 and 12")
+	if code==10: return gv_str(edit p:, edit b:, v: b"invalid date, expected day between 01 and 28")
+	if code==11: return gv_str(edit p:, edit b:, v: b"invalid date, expected day between 01 and 29")
+	if code==12: return gv_str(edit p:, edit b:, v: b"invalid date, expected day between 01 and 30")
+	if code==13: return gv_str(edit p:, edit b:, v: b"invalid date, expected day between 01 and 31")
+	if code==14: return gv_str(edit p:, edit b:, v: b"invalid date-time, expected `T` between date and time")
+	if code==15: return gv_str(edit p:, edit b:, v: b"invalid time, expected hour")
+	if code==16: return gv_str(edit p:, edit b:, v: b"invalid time, expected `:` (HH:MM)")
+	if code==17: return gv_str(edit p:, edit b:, v: b"invalid time, expected minute")
+	if code==18: return gv_str(edit p:, edit b:, v: b"invalid time, expected second")
+	if code==19: return gv_str(edit p:, edit b:, v: b"invalid time, expected nanosecond")
+	if code==20: return gv_str(edit p:, edit b:, v: b"invalid time, expected a two-digit hour (HH)")
+	if code==21: return gv_str(edit p:, edit b:, v: b"invalid time, expected a two-digit minute (MM)")
+	if code==22: return gv_str(edit p:, edit b:, v: b"invalid time, expected a two-digit second (SS)")
+	if code==23: return gv_str(edit p:, edit b:, v: b"invalid time, expected hour between 00 and 23")
+	if code==24: return gv_str(edit p:, edit b:, v: b"invalid time, expected minute between 00 and 59")
+	if code==25: return gv_str(edit p:, edit b:, v: b"invalid time, expected second between 00 and 60")
+	if code==26: return gv_str(edit p:, edit b:, v: b"invalid offset, expected hour")
+	if code==27: return gv_str(edit p:, edit b:, v: b"invalid offset, expected `:` (HH:MM)")
+	if code==28: return gv_str(edit p:, edit b:, v: b"invalid offset, expected minute")
+	if code==29: return gv_str(edit p:, edit b:, v: b"invalid offset, expected a two-digit hour (HH)")
+	if code==30: return gv_str(edit p:, edit b:, v: b"invalid offset, expected a two-digit minute (MM)")
+	if code==31: return gv_str(edit p:, edit b:, v: b"invalid offset, expected hours between 00 and 23")
+	if code==32: return gv_str(edit p:, edit b:, v: b"invalid offset, expected minutes between 00 and 59")
+	if code==33: return gv_str(edit p:, edit b:, v: b"invalid offset, expected `Z`, +OFFSET, -OFFSET")
+	if code==34: return gv_str(edit p:, edit b:, v: b"invalid datetime")
+	return 0
 
 fn gv_malformed(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], list: u32, file: u64, msg: u64) -> u32:
 	facets no_gc, fuel
@@ -324,6 +601,20 @@ fn gv_unconverted(t: Slice[u64], n: u32) -> u64:
 fn gv_copy_error(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], item: u32) -> u64:
 	facets no_gc, fuel
 	if t[item+14]==15: return gv_conversion(edit p:, t:, edit b:, node: item, want: b"struct Copy")
+	if t[item]==3:
+		// The derive's `visit_seq`: the fields in declaration order; a
+		// missing one is an invalid length, and later elements are not read.
+		var j=gv_first(t:, n: item)
+		for i in 0..<5:
+			if j==0: return gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"invalid length "), z: gv_dec(edit p:, edit b:, n: i)), z: gv_str(edit p:, edit b:, v: b", expected struct Copy with 5 elements"))
+			if i==4:
+				if t[j+14]==15: return gv_conversion(edit p:, t:, edit b:, node: j, want: b"a boolean")
+				if t[j]!=6: return gv_invalid_type(edit p:, t:, edit b:, node: j, want: b"a boolean")
+			else:
+				if t[j+14]==15: return gv_conversion(edit p:, t:, edit b:, node: j, want: b"a string")
+				if t[j]!=1: return gv_invalid_type(edit p:, t:, edit b:, node: j, want: b"a string")
+			j=gv_next(t:, n: j)
+		return 0
 	if t[item]!=4: return gv_invalid_type(edit p:, t:, edit b:, node: item, want: b"struct Copy")
 	var j=gv_first(t:, n: item)
 	while j!=0:
@@ -390,7 +681,7 @@ fn gv_copies(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], edit ev: Sl
 		let err=gv_read_error(edit p:, edit b:, s:, rc:, what: gv_str(edit p:, edit b:, v: b"a copy record"))
 		if err!=0: let wrote203=gv_malformed(edit p:, edit t:, edit b:, list: errors, file:, msg: err)
 		else:
-			let parsed=gv_toml(edit p:, edit t:, edit b:, edit ev:, s:, lazy: true)
+			let parsed=gv_toml(edit p:, edit t:, edit b:, edit ev:, s:, mode: 0)
 			let items=gv_get(t:, b:, n: parsed, key: b"copy")
 			var why: u64=0
 			if parsed==0: why=gv_parse_error(edit p:, t:)
@@ -413,12 +704,24 @@ fn gv_copies(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], edit ev: Sl
 				var row=gv_first(t:, n: items)
 				while row!=0 and p.err==0:
 					let obj=gv_node(edit p:, edit t:, parent: list, kind: 4, val: 0)
-					let wrote220=gv_clone_field(edit p:, edit t:, edit b:, src: row, dest: obj, key: b"path")
-					let wrote221=gv_clone_field(edit p:, edit t:, edit b:, src: row, dest: obj, key: b"from")
-					let wrote222=gv_clone_field(edit p:, edit t:, edit b:, src: row, dest: obj, key: b"oracle")
-					let wrote223=gv_clone_field(edit p:, edit t:, edit b:, src: row, dest: obj, key: b"check")
-					let wrote224=gv_clone_field(edit p:, edit t:, edit b:, src: row, dest: obj, key: b"gate")
-					let wrote225=gv_put(edit p:, edit t:, edit b:, n: obj, key: b"file", a: file)
+					if t[row]==3:
+						var x=gv_first(t:, n: row)
+						let wrote216=gv_copy_tree(edit p:, edit t:, src: x, parent: obj, key: gv_str(edit p:, edit b:, v: b"path"))
+						x=gv_next(t:, n: x)
+						let wrote217=gv_copy_tree(edit p:, edit t:, src: x, parent: obj, key: gv_str(edit p:, edit b:, v: b"from"))
+						x=gv_next(t:, n: x)
+						let wrote218=gv_copy_tree(edit p:, edit t:, src: x, parent: obj, key: gv_str(edit p:, edit b:, v: b"oracle"))
+						x=gv_next(t:, n: x)
+						let wrote219=gv_copy_tree(edit p:, edit t:, src: x, parent: obj, key: gv_str(edit p:, edit b:, v: b"check"))
+						x=gv_next(t:, n: x)
+						let wrote220=gv_copy_tree(edit p:, edit t:, src: x, parent: obj, key: gv_str(edit p:, edit b:, v: b"gate"))
+					else:
+						let wrote221=gv_clone_field(edit p:, edit t:, edit b:, src: row, dest: obj, key: b"path")
+						let wrote222=gv_clone_field(edit p:, edit t:, edit b:, src: row, dest: obj, key: b"from")
+						let wrote223=gv_clone_field(edit p:, edit t:, edit b:, src: row, dest: obj, key: b"oracle")
+						let wrote224=gv_clone_field(edit p:, edit t:, edit b:, src: row, dest: obj, key: b"check")
+						let wrote225=gv_clone_field(edit p:, edit t:, edit b:, src: row, dest: obj, key: b"gate")
+					let wrote226=gv_put(edit p:, edit t:, edit b:, n: obj, key: b"file", a: file)
 					row=gv_next(t:, n: row)
 	var i=as_u32(t[f+9])
 	while i!=0:
@@ -469,7 +772,7 @@ fn gv_owner(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], edit ev: Sli
 	else:
 		var err=gv_read_error(edit p:, edit b:, s:, rc:, what: gv_str(edit p:, edit b:, v: b"the ownership map"))
 		if err==0:
-			let tree=gv_toml(edit p:, edit t:, edit b:, edit ev:, s:, lazy: false)
+			let tree=gv_toml(edit p:, edit t:, edit b:, edit ev:, s:, mode: 2)
 			if tree==0: err=gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"the ownership map does not parse: "), z: gv_parse_error(edit p:, t:))
 			else:
 				let best=gv_best_owner(edit p:, edit t:, b:, tree:, path: t[f+2])

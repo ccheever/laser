@@ -20,3 +20,4 @@ broad/incidence.lsrk	4	<=	<	header start	The private helper is called only for a
 broad/incidence.lsrk	4	and	or	header length	The update checks at least six words for the header and another six per existing entry before any read. Both conjuncts are true on every call.
 broad/incidence.lsrk	4	6	5	header length	The update validates the entire six word entry before each read.
 broad/incidence.lsrk	13	>	>=	maximum	Choosing either of two equal endpoint indices leaves the same maximum.
+broad/family.lsrk	27	at==links.len	false	stop on missing root	Every link in this private arena has the requested root. Each of the links.len iterations finds the element at start and advances by one, so no iteration reaches a missing link.

@@ -1,0 +1,169 @@
+// Feed observed replies through both request stages. Tag 1 and the
+// trace offset identify the replied color even when the words repeat.
+fn ks_fx_check_layers(kind: u32,s,r,w: Slice[u8]) -> bool:
+	facets fuel
+	var state: FixedArray[u32,18]=fixed_new()
+	var rows: FixedArray[u32,80]=fixed_new()
+	var tags: FixedArray[u32,8]=fixed_new()
+	var bits: FixedArray[u64,8]=fixed_new()
+	var ids: FixedArray[u64,8]=fixed_new()
+	var data: FixedArray[u32,5]=fixed_new()
+	let missing=KsPackedColor(tag: 7,bits: 0)
+	var reply=missing
+	var pos: u32=0
+	var count: u32=0
+	var start=true
+	while true:
+		let v=ks_fx_layers(kind:,s:,start:,reply:,edit state: state.as_mut_slice(),edit rows: rows.as_mut_slice(),edit tags: tags.as_mut_slice(),edit bits: bits.as_mut_slice())
+		start=false
+		if v.tag!=0xffffffff:
+			if pos!=r.len or w.read_u32_le(0)!=0 or v.bits!=as_u64((w.len-4)/20): return false
+			if kind==1 and v.tag!=19: return false
+			if kind==2:
+				if v.tag!=21 or (v.payload==0xffffffff)!=(v.bits==0): return false
+			else if v.payload!=0: return false
+			if kind==3 and v.tag!=29: return false
+			if kind==4 and v.tag!=27: return false
+			for i in 0..<as_u32(v.bits):
+				let c=ks_fx_layer(value: v,rows: rows.as_slice(),index: i,edit dst: data.as_mut_slice())
+				if i>=count:
+					if c.tag!=8: return false
+				else if c.tag!=1 or c.bits!=ids[i]: return false
+				for j in 0..<5:
+					if w.read_u32_le(4+20*i+4*j)!=data[j]: return false
+			return ks_fx_layer(value: v,rows: rows.as_slice(),index: as_u32(v.bits),edit dst: data.as_mut_slice()).tag==7
+		if v.payload>2: return v.payload==w.read_u32_le(0) and pos==r.len and v.bits==0
+		if v.payload==1:
+			reply=missing
+			continue
+		if v.payload!=2 or pos>=r.len: return false
+		let n=r.read_u32_le(pos)
+		let m=r.read_u32_le(pos+4)
+		if n!=state[12]-state[11] or not r.eq_at(pos+8,s.take(state[12]).tail(state[11])): return false
+		if m!=0:
+			reply=KsPackedColor(tag: 1,bits: 0xfedcba9800000000|as_u64(pos))
+			if count<8: ids[count]=reply.bits
+			count+=1
+		pos+=8+n+m
+	return false
+
+@export_abi
+fn test_ks_fx_retry() -> bool:
+	var state: FixedArray[u32,18]=fixed_new()
+	var rows: FixedArray[u32,20]=fixed_new()
+	var tags: FixedArray[u32,1]=fixed_new()
+	var bits: FixedArray[u64,1]=fixed_new()
+	let c=KsPackedColor(tag: 0,bits: 0)
+	for i in 0..<3:
+		var len: u32=20
+		if i==0: len=19
+		let s=b"0 1px #0000,0 1px #0000"
+		for j in 0..<3:
+			let v=ks_fx_layers(kind: 1,s:,start: j==0,reply: c,edit state: state.as_mut_slice(),edit rows: rows.as_mut_slice().take_mut(len),edit tags: tags.as_mut_slice(),edit bits: bits.as_mut_slice())
+			if j!=2:
+				if v.payload!=1: return false
+			else if i==0:
+				if v.tag!=0xffffffff or v.payload!=21 or v.bits!=0: return false
+			else:
+				if v.bits!=2 or state[17]!=1: return false
+				if rows[7]!=0 or rows[17]!=0 or rows[8]!=0: return false
+				if rows[5]!=6 or rows[6]!=5 or rows[15]!=18 or rows[16]!=5: return false
+	return true
+
+@export_abi
+fn test_ks_fx_layer_refusals() -> bool:
+	var state: FixedArray[u32,18]=fixed_new()
+	var rows: FixedArray[u32,10]=fixed_new()
+	var tags: FixedArray[u32,1]=fixed_new()
+	var bits: FixedArray[u64,1]=fixed_new()
+	var dst: FixedArray[u32,5]=fixed_new()
+	let c=KsPackedColor(tag: 2,bits: 0)
+	let bad=KsPackedColor(tag: 2,bits: 256)
+	let s=b"red"
+	if ks_fx_layers(kind: 4,s:,start: true,reply: c,edit state: state.as_mut_slice().take_mut(17),edit rows: rows.as_mut_slice(),edit tags: tags.as_mut_slice(),edit bits: bits.as_mut_slice()).payload!=21: return false
+	if ks_fx_layers(kind: 4,s:,start: true,reply: c,edit state: state.as_mut_slice(),edit rows: rows.as_mut_slice(),edit tags: tags.as_mut_slice(),edit bits: bits.as_mut_slice().take_mut(0)).payload!=21: return false
+	for i in 0..<6:
+		let v=ks_fx_layers(kind: i,s:,start: true,reply: c,edit state: state.as_mut_slice(),edit rows: rows.as_mut_slice(),edit tags: tags.as_mut_slice(),edit bits: bits.as_mut_slice())
+		if i==0 or i==5:
+			if v.payload!=19: return false
+		else if v.payload!=1: return false
+	state[15]=0
+	if ks_fx_layers(kind: 4,s:,start: false,reply: c,edit state: state.as_mut_slice(),edit rows: rows.as_mut_slice(),edit tags: tags.as_mut_slice(),edit bits: bits.as_mut_slice()).payload!=22: return false
+	state[15]=1
+	state[17]=2
+	if ks_fx_layers(kind: 4,s:,start: false,reply: c,edit state: state.as_mut_slice(),edit rows: rows.as_mut_slice(),edit tags: tags.as_mut_slice(),edit bits: bits.as_mut_slice()).payload!=22: return false
+	state[17]=0
+	if ks_fx_layers(kind: 4,s:,start: false,reply: bad,edit state: state.as_mut_slice(),edit rows: rows.as_mut_slice(),edit tags: tags.as_mut_slice(),edit bits: bits.as_mut_slice()).payload!=22: return false
+	if ks_fx_layers(kind: 4,s:,start: false,reply: c,edit state: state.as_mut_slice(),edit rows: rows.as_mut_slice(),edit tags: tags.as_mut_slice().take_mut(0),edit bits: bits.as_mut_slice().take_mut(0)).payload!=21: return false
+	if ks_fx_layers(kind: 4,s:,start: false,reply: c,edit state: state.as_mut_slice(),edit rows: rows.as_mut_slice().take_mut(9),edit tags: tags.as_mut_slice(),edit bits: bits.as_mut_slice()).payload!=21: return false
+	let invalid=KsRowValue(tag: 20,payload: 0,bits: 1)
+	if ks_fx_layer(value: invalid,rows: rows.as_slice(),index: 0,edit dst: dst.as_mut_slice()).tag!=7: return false
+	let v=ks_fx_publish(kind: 1,n: 8)
+	if ks_fx_layer(value: v,rows: rows.as_slice(),index: 0,edit dst: dst.as_mut_slice().take_mut(4)).tag!=7: return false
+	if ks_fx_layer(value: v,rows: rows.as_slice(),index: 0,edit dst: dst.as_mut_slice()).tag!=0: return false
+	let huge=ks_fx_publish(kind: 1,n: 9)
+	if ks_fx_layer(value: huge,rows: rows.as_slice(),index: 0,edit dst: dst.as_mut_slice()).tag!=7: return false
+	state[16]=1
+	return not ks_fx_append(state: state.as_slice(),edit rows: rows.as_mut_slice(),tags: tags.as_slice(),bits: bits.as_slice())
+
+@export_abi
+fn test_ks_fx_palette_limit() -> bool:
+	var state: FixedArray[u32,18]=fixed_new()
+	var rows: FixedArray[u32,30]=fixed_new()
+	var tags: FixedArray[u32,3]=fixed_new()
+	var bits: FixedArray[u64,3]=fixed_new()
+	let color=KsPackedColor(tag: 1,bits: 0xffffffff00000000)
+	for i in 0..<6:
+		let v=ks_fx_layers(kind: 4,s: b"a b c d e",start: i==0,reply: color,edit state: state.as_mut_slice(),edit rows: rows.as_mut_slice(),edit tags: tags.as_mut_slice(),edit bits: bits.as_mut_slice())
+		if v.tag!=0xffffffff or v.bits!=0: return false
+		if i<5:
+			if v.payload!=1 or state[11]!=2*i: return false
+		else if v.payload!=19: return false
+	return state[14]==3 and state[17]==1 and rows[29]==0xffffffff
+
+@export_abi
+fn test_ks_fx_invalid_resume() -> bool:
+	var state: FixedArray[u32,18]=fixed_new()
+	var rows: FixedArray[u32,90]=fixed_new()
+	var tags: FixedArray[u32,1]=fixed_new()
+	var bits: FixedArray[u64,1]=fixed_new()
+	let color=KsPackedColor(tag: 0,bits: 0xff)
+	let s=b"red 1px"
+	if ks_fx_layers(kind: 5,s:,start: false,reply: color,edit state: state.as_mut_slice(),edit rows: rows.as_mut_slice(),edit tags: tags.as_mut_slice(),edit bits: bits.as_mut_slice()).payload!=19: return false
+	if ks_fx_layers(kind: 3,s:,start: true,reply: color,edit state: state.as_mut_slice(),edit rows: rows.as_mut_slice(),edit tags: tags.as_mut_slice(),edit bits: bits.as_mut_slice()).payload!=1: return false
+	// Corrupt the pending count while keeping spare backing storage.
+	state[14]=8
+	let v=ks_fx_layers(kind: 3,s:,start: false,reply: color,edit state: state.as_mut_slice(),edit rows: rows.as_mut_slice(),edit tags: tags.as_mut_slice(),edit bits: bits.as_mut_slice())
+	return v.tag==0xffffffff and v.payload==21 and rows[81]==0
+
+@export_abi
+fn test_ks_fx_palette_gate() -> bool:
+	facets fuel
+	var state: FixedArray[u32,18]=fixed_new()
+	var rows: FixedArray[u32,10]=fixed_new()
+	var tags: FixedArray[u32,1]=fixed_new()
+	var bits: FixedArray[u64,1]=fixed_new()
+	let color=KsPackedColor(tag: 0,bits: 0xff)
+	for i in 0..<2:
+		var flags: u32=63
+		if i==1: flags=64
+		let v=ks_fx_session(flags:,web: true,kind: 4,s: b"red",start: true,reply: color,edit state: state.as_mut_slice(),edit rows: rows.as_mut_slice(),edit tags: tags.as_mut_slice(),edit bits: bits.as_mut_slice())
+		if i==0 and v.payload!=22: return false
+		if i==1 and v.payload!=1: return false
+	return true
+
+@export_abi
+fn test_ks_fx_stroke_gate() -> bool:
+	facets fuel
+	var state: FixedArray[u32,18]=fixed_new()
+	var rows: FixedArray[u32,10]=fixed_new()
+	var tags: FixedArray[u32,1]=fixed_new()
+	var bits: FixedArray[u64,1]=fixed_new()
+	let color=KsPackedColor(tag: 0,bits: 0xff)
+	for i in 0..<2:
+		var flags: u32=127
+		if i==1: flags=128
+		let v=ks_fx_session(flags:,web: true,kind: 3,s: b"red",start: true,reply: color,edit state: state.as_mut_slice(),edit rows: rows.as_mut_slice(),edit tags: tags.as_mut_slice(),edit bits: bits.as_mut_slice())
+		if i==0 and v.payload!=22: return false
+		if i==1 and v.payload!=1: return false
+	return true

@@ -36,6 +36,53 @@ The production group needs no additional frozen declarations.
 
 ## For the lead
 
+**Declarations at 2eb275736a.** The Shapes comparison holds the
+single resource, replaces it, restores the pin, reads both claims
+and retires the displaced owner. It checks the restored bytes
+against a real Sim restore for both paged and ordinary registration.
+To remove the remaining host step, supply the live ResourceNested
+slot loan, its concrete constructor, encoder and paged difference
+function, and link its schema lifetime to the allocator, columns,
+dependencies and presentation roots of the same checkpoint. The
+current projection transports canonical values. It cannot restore
+an entire simulation or perform arbitrary authoring traversal.
+
+
+**Engine at 2eb275736a.** The Store probe returns K cursor order
+from each sealed primary and fallback word. To retain it across
+calls, supply a cache owner for each Store column, the actual
+world epoch and revision, invalidation on restore and write, and
+a source borrowed across repeated traversals. The detached Sample
+binding uses a game-written single-column bundle and query. Supply
+the live allocator mask, registered writer tag, exclusive page,
+shared query stack, spawn break and typed release operations on
+the actual World to connect other game bundles. The shared hash
+plan selects live memo hits, sealed content, paged requests and
+ordinary encoding. Map, Values, Value and ResourceNested have
+closed K operations. Publish the binding tag on PagedHash at
+registration with the map roots, value view or canonical nested
+loan, memo and metering on that slot. An opaque function pointer
+does not identify the body. Preserve custom callbacks separately.
+
+
+**Registry at 2eb275736a.** The current projection and the original
+gd_describe wrapper now pass the fixture check. The earlier stale
+Math and Data copies were refreshed by the lead. The closed session
+uses a gate per registration and world. Its six concrete bodies
+have no list and never lend state outside one dispatch. For live
+World calls expose the stable maker id, optional list and world
+epoch at registration and supply a typed state image and abort
+operation for each additional hook. Poison and visible effects
+remain with the caller. Core Identity uses the published derive
+graph. The provider needs the game-specific manifests, including
+Plant, Gesture, Pack, Fighter and their constructors. The bounded
+row decoder needs an exact end for each row. A multi-row run has
+no such offsets. Please provide a prefix entry taking the actual
+reader position and returning the next position without rejecting
+a suffix. Custom readers and the final Store installation still
+need their registered bodies and ownership transfer.
+
+
 **Joined check at 31a620780c.** The stock provider gate reports
 shared/lerp.lsrk differs from its provider. Game Math has changed
 tie handling. A separate byte comparison also finds differences in

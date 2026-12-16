@@ -1,0 +1,33 @@
+from "rows.lsrk" import FixtureHull, FixturePulse, FixtureBell, GcTransform, GcPose, GcVec3, GcQuat
+from "engine.lsrk" import fixture_ship, fixture_orbit, fixture_tuned, fixture_bell
+
+fn check_orbit(bodies, movers, ticks: u32, expected: Slice[u8]) -> bool:
+	var rows: Arena[GcTransform]=arena_new(0)
+	if not fixture_orbit(edit rows:, bodies:, movers:, ticks:): return false
+	if expected.len!=44*rows.len: return false
+	for i in 0..<rows.len:
+		let p=rows.at(i).pose
+		let offset=44*i
+		if expected.read_u32_le(offset)!=i: return false
+		if expected.read_u32_le(offset+4)!=f32_to_bits(p.translation.x): return false
+		if expected.read_u32_le(offset+8)!=f32_to_bits(p.translation.y): return false
+		if expected.read_u32_le(offset+12)!=f32_to_bits(p.translation.z): return false
+		if expected.read_u32_le(offset+16)!=f32_to_bits(p.rotation.x): return false
+		if expected.read_u32_le(offset+20)!=f32_to_bits(p.rotation.y): return false
+		if expected.read_u32_le(offset+24)!=f32_to_bits(p.rotation.z): return false
+		if expected.read_u32_le(offset+28)!=f32_to_bits(p.rotation.w): return false
+		if expected.read_u32_le(offset+32)!=f32_to_bits(p.scale.x): return false
+		if expected.read_u32_le(offset+36)!=f32_to_bits(p.scale.y): return false
+		if expected.read_u32_le(offset+40)!=f32_to_bits(p.scale.z): return false
+	return true
+
+pub fn test_gc_integration_callback_limits() -> bool:
+	var hulls: Arena[FixtureHull]=arena_new(0)
+	if fixture_ship(edit hulls:, game: 4): return false
+	if fixture_ship(edit hulls:, game: 9): return false
+	var short: Arena[FixtureHull]=arena_new(1)
+	if fixture_ship(edit hulls: short, game: 5): return false
+	var transforms: Arena[GcTransform]=arena_new(1)
+	if fixture_orbit(edit rows: transforms, bodies: 1, movers: 1, ticks: 1): return false
+	var pulses: Arena[FixturePulse]=arena_new(1)
+	return not fixture_tuned(edit pulses:, first: 0, next: 1)

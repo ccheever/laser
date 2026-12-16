@@ -11,6 +11,8 @@ def install(src):
     assert!(k::rc_text_key(text.as_bytes(),&mut key).unwrap());
     ShaderKey(key)''')
     s=s.replace('const MAGIC: &[u8; 8] = b"EXGSKEY1";','use crate::rc_native as k;')
+    start=s.index('pub(crate) fn undeclared(')
+    s=s[:s.index('    format!(',start)]+'    registration_diagnostic(5, name)\n'+s[s.index('\n}',start)+1:]
     path.write_text(s.replace('pub(crate) const DISPLAYED_TICK: u32 = u32::MAX;', 'const _: u32 = u32::MAX;'))
     path=src/'shader.rs'
     s=path.read_text()
@@ -21,6 +23,8 @@ def install(src):
     path.write_text(s+'\nuse crate::rc_native as k;\n')
     path=src/'keyed.rs'
     s=path.read_text()
+    start=s.index('pub(crate) fn unrecorded(')
+    s=s[:s.index('    format!(',start)]+'    crate::keys::registration_diagnostic(6, name)\n'+s[s.index('\n}',start)+1:]
     s=s[:s.index('            let slot = self.slots.iter().find')]+'''            for slot in &self.slots {
                 let n=k::rc_shader_origin(slot.shader.text.as_bytes(),source.as_bytes(),slot.registered.shader.as_bytes()).unwrap();
                 if n == -2 {return None}

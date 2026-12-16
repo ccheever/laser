@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+index.lsrk	16	1	>	>=	refused	3	if c<48 or c>57: return 4294967296
+index.lsrk	33	1	s.len-at<31	true	refused	4	if s.len-at<31: return false
+index.lsrk	34	1	s[at]<48 or s[at]>49	false	refused	5	if s[at]<48 or s[at]>49: return false
+index.lsrk	34	1	false	true	refused	4	if s[at]<48 or s[at]>49: return false
+index.lsrk	39	1	action>4294967295 or id>4294967295	false	refused	4	if action>4294967295 or id>4294967295: return false
+index.lsrk	39	1	false	true	refused	4	if action>4294967295 or id>4294967295: return false
+index.lsrk	39	1	action>4294967295 or id>4294967295	true	refused	5	if action>4294967295 or id>4294967295: return false
+index.lsrk	39	1	>	>=	refused	4	if action>4294967295 or id>4294967295: return false
+index.lsrk	39	1	or	and	refused	5	if action>4294967295 or id>4294967295: return false
+index.lsrk	41	1	size>as_u64(s.len-first)	true	refused	4	if size>as_u64(s.len-first): return false
+index.lsrk	41	1	size>as_u64(s.len-first)	false	refused	4	if size>as_u64(s.len-first): return false
+index.lsrk	41	1	false	true	refused	6	if size>as_u64(s.len-first): return false
+index.lsrk	43	1	not rows.push(WebShapesEntry(present:, action: as_u32(action), id: as_u32(id), first:, end: at))	false	refused	5	if not rows.push(WebShapesEntry(present:, action: as_u32(action), id: as_u32(id), first:, end: at)): return false
+index.lsrk	43	1	not	(removed)	refused	3	if not rows.push(WebShapesEntry(present:, action: as_u32(action), id: as_u32(id), first:, end: at)): return false
+index.lsrk	43	1	not rows.push(WebShapesEntry(present:, action: as_u32(action), id: as_u32(id), first:, end: at))	true	refused	4	if not rows.push(WebShapesEntry(present:, action: as_u32(action), id: as_u32(id), first:, end: at)): return false
+index.lsrk	43	1	false	true	SURVIVED	5	if not rows.push(WebShapesEntry(present:, action: as_u32(action), id: as_u32(id), first:, end: at)): return false
+index.lsrk	44	1	true	false	refused	5	return true
+index.lsrk	51	1	lo>=hi	false	refused	3	if lo>=hi: break
+index.lsrk	51	1	>=	>	refused	5	if lo>=hi: break
+index.lsrk	55	1	==	!=	refused	5	if r.present==present:
+index.lsrk	56	1	<	<=	SURVIVED	6	before=r.action<action
+index.lsrk	69	1	>	>=	refused	5	if a.len<3 or e.len!=3 or a[0]>3 or a[1]>1: return -3
+index.lsrk	69	1	a.len<3 or e.len!=3 or a[0]>3 or a[1]>1	true	refused	4	if a.len<3 or e.len!=3 or a[0]>3 or a[1]>1: return -3
+index.lsrk	69	1	>	>=	refused	4	if a.len<3 or e.len!=3 or a[0]>3 or a[1]>1: return -3
+index.lsrk	69	1	<	<=	refused	4	if a.len<3 or e.len!=3 or a[0]>3 or a[1]>1: return -3
+index.lsrk	69	1	a.len<3 or e.len!=3 or a[0]>3 or a[1]>1	false	refused	5	if a.len<3 or e.len!=3 or a[0]>3 or a[1]>1: return -3
+index.lsrk	69	1	or	and	refused	5	if a.len<3 or e.len!=3 or a[0]>3 or a[1]>1: return -3
+index.lsrk	70	1	a[0]!=1 and a.len!=3	true	refused	5	if a[0]!=1 and a.len!=3: return -3
+index.lsrk	70	1	a[0]!=1 and a.len!=3	false	refused	4	if a[0]!=1 and a.len!=3: return -3
+index.lsrk	70	1	!=	==	refused	4	if a[0]!=1 and a.len!=3: return -3
+index.lsrk	74	1	not web_shapes_index_rows(s:, edit rows:)	true	refused	5	if not web_shapes_index_rows(s:, edit rows:): return -3
+index.lsrk	76	1	a[0]==1	false	refused	5	if a[0]==1:
+index.lsrk	81	1	<	<=	refused	1	for i in 0..<3:
+index.lsrk	96	1	pos<rows.len	false	refused	4	if pos<rows.len:
+index.lsrk	99	1	and	or	refused	4	if r.present==a[1] and r.action==a[2] and r.end-r.first==key.len and s.eq_at(r.first,key):
+index.lsrk	99	1	r.present==a[1] and r.action==a[2] and r.end-r.first==key.len and s.eq_at(r.first,key)	true	refused	4	if r.present==a[1] and r.action==a[2] and r.end-r.first==key.len and s.eq_at(r.first,key):
+index.lsrk	102	1	hit	false	refused	5	if hit:
+index.lsrk	109	1	a[0]==0	false	refused	5	if a[0]==0: web_shapes_put(edit p:, edit d:, s: b"shape")
+index.lsrk	109	1	==	!=	refused	6	if a[0]==0: web_shapes_put(edit p:, edit d:, s: b"shape")
+index.lsrk	111	1	hit	false	refused	5	if hit: return p

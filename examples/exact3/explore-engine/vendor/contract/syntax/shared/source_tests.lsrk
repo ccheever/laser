@@ -1,0 +1,745 @@
+from "document.lsrk" import CsVisitStep, CsFileVisit, CsAstLease, CsAstEntry, CsAstEdge, CsAstSpan, CsParseDiagnostic, cs_file_declaration, cs_component_view, cs_ast_empty, cs_ast_field, cs_ast_span, cs_ast_text, cs_file_diagnostic, cs_ast_child
+from "source.lsrk" import CsSourceReply, cs_source_read, cs_source_normalize
+from "equality.lsrk" import cs_file_cleared_equal
+
+from "expanded.lsrk" import cs_expanded_visit, cs_expanded_next, CsExpandedView, CsInstanceView, CsOwnedView, CsOwnerView, CsRetainedCall, cs_expanded_begin, cs_expanded_instance, cs_expanded_call, cs_expanded_error, cs_expanded_owner
+from "expand_views.lsrk" import cs_expand_views, cs_expand_checked, cs_expand_checked_regions, cs_expand_actions
+
+fn cs_probe_small(src: Slice[u8], mode: u32, edit summary: Slice[u32], edit output: Slice[u8], edit scratch: Slice[u64]) -> u32:
+  var raw: FixedArray[u32,384]=fixed_new()
+  var tokens: FixedArray[u32,768]=fixed_new()
+  var rows: FixedArray[u32,384]=fixed_new()
+  var cells: FixedArray[u64,512]=fixed_new()
+  var dst: FixedArray[u32,768]=fixed_new()
+  var payload: FixedArray[u64,512]=fixed_new()
+  return cs_probe_source(src:, mode:, edit summary:, edit output:, edit scratch:, edit raw: raw.as_mut_slice(), edit tokens: tokens.as_mut_slice(), edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), edit dst: dst.as_mut_slice(), edit payload: payload.as_mut_slice())
+
+@export_abi
+pub fn cs_probe_source(src: Slice[u8], mode: u32, edit summary: Slice[u32], edit output: Slice[u8], edit scratch: Slice[u64], edit raw: Slice[u32], edit tokens: Slice[u32], edit rows: Slice[u32], edit cells: Slice[u64], edit dst: Slice[u32], edit payload: Slice[u64]) -> u32:
+  if summary.len<36 or output.len<1024: return 7
+  var errors: FixedArray[u32,140]=fixed_new()
+  var stack: FixedArray[u32,384]=fixed_new()
+  var side: FixedArray[u32,384]=fixed_new()
+  var lines: FixedArray[u32,384]=fixed_new()
+  var prior: FixedArray[u32,128]=fixed_new()
+  var text: FixedArray[u8,1024]=fixed_new()
+  var msg: FixedArray[u8,1024]=fixed_new()
+  var ranges: FixedArray[u32,384]=fixed_new()
+  var kinds: FixedArray[u8,256]=fixed_new()
+  var edges: FixedArray[u32,384]=fixed_new()
+  var buf: FixedArray[u8,1024]=fixed_new()
+  var a=cs_ast_empty()
+  var left: Arena[CsAstEntry]=arena_new(0)
+  var la: Arena[CsAstEdge]=arena_new(0)
+  var cap=rows.len
+  if mode==1 and cap>2: cap=2
+  let reply=cs_source_read(src:, source_id: 47, generation: 1, edit lease: a, edit entries: left, edit links: la, edit raw: raw, edit tokens: tokens, edit errors: errors.as_mut_slice(), edit stack: stack.as_mut_slice(), edit side: side.as_mut_slice(), edit lines: lines.as_mut_slice(), edit prior: prior.as_mut_slice(), edit text: text.as_mut_slice(), edit msg: msg.as_mut_slice(), edit rows: rows.take_mut(cap), edit cells: cells, edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit edges: edges.as_mut_slice(), edit buf: buf.as_mut_slice())
+  summary[0]=reply.pos
+  summary[1]=reply.production
+  if reply.status>1:
+    if a.generation!=0 or left.len!=0: return 8
+    return reply.status
+  if a.generation!=1: return 9
+  if reply.status==1:
+    if a.root!=4294967295 or a.errors==0: return 10
+    return cs_probe_diagnostic(a:, edit left:, edit la:, cells:, ranges: ranges.as_slice(), kinds: kinds.as_slice(), buf: buf.as_slice(), edit summary:, edit output:)
+  var right: Arena[CsAstEntry]=arena_new(0)
+  var lb: Arena[CsAstEdge]=arena_new(0)
+  var b=cs_ast_empty()
+  var spans: FixedArray[u32,384]=fixed_new()
+  var types: FixedArray[u8,512]=fixed_new()
+  var items: FixedArray[u32,384]=fixed_new()
+  var bytes: FixedArray[u8,1024]=fixed_new()
+  var limit=scratch.len
+  if mode==2: limit=1
+  var generation: u32=2
+  if mode==3: generation=1
+  let normalized=cs_source_normalize(input: a, rows: rows, cells: cells, ranges: ranges.as_slice(), edges: edges.as_slice(), buf: buf.as_slice(), generation:, edit lease: b, edit entries: right, edit links: lb, edit scratch: scratch.take_mut(limit), edit dst: dst, edit payload: payload, edit spans: spans.as_mut_slice(), edit kinds: types.as_mut_slice(), edit items: items.as_mut_slice(), edit bytes: bytes.as_mut_slice())
+  if normalized.status==1:
+    if b.generation!=2 or b.root!=4294967295 or b.errors==0: return 12
+    return cs_probe_diagnostic(a: b, edit left: right, edit la: lb, cells: payload, ranges: spans.as_slice(), kinds: types.as_slice(), buf: bytes.as_slice(), edit summary:, edit output:)
+  if normalized.status!=0:
+    if b.generation!=0: return 12
+    return normalized.status
+  if b.generation!=2 or b.errors!=0 or b.root>=b.rows: return 13
+  if mode>=4:
+    var instances: Arena[CsInstanceView]=arena_new(0)
+    var owners: Arena[CsOwnedView]=arena_new(0)
+    var calls: Arena[CsRetainedCall]=arena_new(0)
+    var which=mode-4
+    if mode>=6: which=2
+    if mode==9 or mode>=11: which=0
+    if mode==10: which=3
+    var view=cs_expanded_begin(lease: b, edit entries: right, edit links: lb, cells: payload, edit instances:, edit owners:, mode: which, capture_callers: true)
+    var compiled: FixedArray[u32,1]=fixed_new()
+    var sites: FixedArray[u32,1]=fixed_new()
+    compiled[0]=cs_file_declaration(lease: b, edit entries: right, edit links: lb, field: 26, index: 1)
+    sites[0]=cs_component_view(lease: b, edit entries: right, edit links: lb, node: view.original, index: 0)
+    if mode==7: sites[0]=4294967295
+    if mode>=11:
+      var faults: Arena[u32]=arena_new(0)
+      var regions: Arena[u32]=arena_new(0)
+      var check: u32=0
+      if mode==22:
+        check=cs_expand_checked_regions(edit view:, edit lease: b, edit entries: right, edit links: lb, edit instances:, edit owners:, edit calls:, edit rows: dst, edit cells: payload, edit ranges: spans.as_mut_slice(), edit kinds: types.as_mut_slice(), edit edges: items.as_mut_slice(), edit text: bytes.as_mut_slice(), edit errors: faults, compiled: compiled.as_slice(), sites: sites.as_slice(), restrict_sites: mode>=7, edit regions:)
+      else:
+        check=cs_expand_checked(edit view:, edit lease: b, edit entries: right, edit links: lb, edit instances:, edit owners:, edit calls:, edit rows: dst, edit cells: payload, edit ranges: spans.as_mut_slice(), edit kinds: types.as_mut_slice(), edit edges: items.as_mut_slice(), edit text: bytes.as_mut_slice(), edit errors: faults, compiled: compiled.as_slice(), sites: sites.as_slice(), restrict_sites: mode>=7)
+      if check!=0: return check
+      if view.sealed!=1 or view.root==view.original: return 24
+      if mode==22:
+        return cs_probe_regions(view:, lease: b, edit entries: right, edit links: lb, edit regions:, cells: payload, ranges: spans.as_slice(), kinds: types.as_slice(), text: bytes.as_slice(), edit summary:, edit output:)
+      if mode>=20:
+        let prev=view.root
+        let applied=cs_expand_actions(edit view:, edit lease: b, edit entries: right, edit links: lb, edit owners:, edit rows: dst, edit cells: payload, edit ranges: spans.as_mut_slice(), edit kinds: types.as_mut_slice(), edit edges: items.as_mut_slice(), edit text: bytes.as_mut_slice(), hygienic: mode==21)
+        if applied!=0: return applied
+        if prev==view.root: return 27
+        let owner=cs_expanded_owner(view:, lease: b, edit owners:, field: 10, index: 0)
+        let active=cs_ast_child(lease: b, edit entries: right, edit links: lb, node: view.root, field: 10, index: 0)
+        let original=cs_ast_child(lease: b, edit entries: right, edit links: lb, node: view.original, field: 10, index: 0)
+        if owner.node!=active or owner.instance!=0 or active==original: return 28
+        return cs_probe_actions(lease: b, edit entries: right, edit links: lb, cells: payload, ranges: spans.as_slice(), kinds: types.as_slice(), text: bytes.as_slice(), id: active, edit summary:, edit output:)
+      let error=cs_expanded_error(view:, lease: b, edit errors: faults, index: mode-11)
+      if error>=b.rows: return 25
+      let row=right.at(error)
+      let span=cs_ast_span(lease: b, edit entries: right, cells: payload, node: error)
+      let seq=as_u32(cs_ast_field(lease: b, edit entries: right, cells: payload, node: view.root, field: 16))
+      summary[0]=view.instances
+      summary[1]=spans[2*seq+1]-spans[2*seq]
+      summary[2]=view.errors
+      summary[3]=span.line
+      summary[4]=span.col
+      summary[5]=span.end_col
+      summary[6]=span.source_id
+      let n=cs_ast_text(lease: b, id: as_u32(payload[row.start]), ranges: spans.as_slice(), kinds: types.as_slice(), text: bytes.as_slice(), edit dst: output)
+      if n>=output.len: return 26
+      summary[7]=n
+      summary[8]=cs_ast_text(lease: b, id: as_u32(payload[row.start+1]), ranges: spans.as_slice(), kinds: types.as_slice(), text: bytes.as_slice(), edit dst: output.tail_mut(n))
+      return 44
+    let status=cs_expand_views(edit view:, edit lease: b, edit entries: right, edit links: lb, edit instances:, edit owners:, edit calls:, edit rows: dst, edit cells: payload, edit ranges: spans.as_mut_slice(), edit kinds: types.as_mut_slice(), edit edges: items.as_mut_slice(), text: bytes.as_slice(), compiled: compiled.as_slice(), sites: sites.as_slice(), restrict_sites: mode>=7)
+    if status!=0: return status
+    if mode==9 or mode==10:
+      return cs_probe_operand(lease: b, edit entries: right, edit links: lb, cells: payload, ranges: spans.as_slice(), kinds: types.as_slice(), text: bytes.as_slice(), view:, edit summary:, edit output:)
+    if view.sealed!=1 or view.root==view.original or view.instances!=2: return 15
+    let child=cs_expanded_instance(view:, lease: b, edit instances:, index: 1)
+    if child.parent!=0 or child.component!=compiled[0] or (child.span==4294967295)!=(mode==5): return 16
+    let result=cs_component_view(lease: b, edit entries: right, edit links: lb, node: view.root, index: 0)
+    if mode==6 or mode==8:
+      let site=cs_expanded_call(view:, lease: b, edit calls:, index: 0)
+      if site.node!=sites[0] or site.node!=result or site.instance!=1: return 17
+    else:
+      if result==sites[0] or view.unexpanded!=0: return 18
+      if cs_ast_field(lease: b, edit entries: right, cells: payload, node: result, field: 5)!=1: return 19
+    return 42
+  summary[33]=0
+  if cs_file_cleared_equal(a:, edit left:, ac: cells, ar: ranges.as_slice(), ae: edges.as_slice(), at: buf.as_slice(), b:, edit right:, bc: payload, br: spans.as_slice(), be: items.as_slice(), bt: bytes.as_slice()): summary[33]=1
+  let names=as_u32(cs_ast_field(lease: b, edit entries: right, cells: payload, node: b.root, field: 0))
+  for i in 0..<4:
+    let id=as_u32(cs_ast_field(lease: b, edit entries: right, cells: payload, node: names, field: i))
+    summary[i]=spans[2*id+1]-spans[2*id]
+  for i in 2..<29:
+    if i==15 or i==16 or i==27: continue
+    let id=as_u32(cs_ast_field(lease: b, edit entries: right, cells: payload, node: b.root, field: i))
+    summary[4+i]=spans[2*id+1]-spans[2*id]
+  let status=cs_probe_routes(b:, edit right:, payload:, spans: spans.as_slice(), types: types.as_slice(), items: items.as_slice(), bytes: bytes.as_slice(), edit summary:, edit output:)
+  if status!=0: return status
+  summary[28]=cs_probe_lines(b:, edit right:, payload:, spans: spans.as_slice(), items: items.as_slice(), types: types.as_slice(), bytes: bytes.as_slice(), edit output:)
+  if summary[28]>output.len-512: return 41
+  summary[15]=cs_probe_writes(b:, names:, edit right:, payload:, spans: spans.as_slice(), items: items.as_slice(), bytes: bytes.as_slice())
+  summary[14]=cs_probe_elements(b:, edit right:, payload:, spans: spans.as_slice(), items: items.as_slice(), bytes: bytes.as_slice())
+  summary[18]=cs_probe_tasks(b:, edit right:, payload:, spans: spans.as_slice(), items: items.as_slice(), bytes: bytes.as_slice())
+  summary[23]=cs_probe_margins(names:, edit right:, payload:, spans: spans.as_slice(), items: items.as_slice(), bytes: bytes.as_slice())
+  summary[22]=cs_probe_styles(b:, edit right:, payload:, spans: spans.as_slice(), items: items.as_slice(), bytes: bytes.as_slice())
+  summary[21]=cs_probe_keyframes(b:, edit right:, payload:, spans: spans.as_slice(), items: items.as_slice())
+  summary[32]=cs_probe_resources(b:, edit right:, payload:, spans: spans.as_slice(), items: items.as_slice())
+  summary[34]=cs_probe_fields(lease: b, edit entries: right, edit links: lb, cells: payload, ranges: spans.as_slice(), field: 5, count: summary[9])
+  summary[35]=cs_probe_fields(lease: b, edit entries: right, edit links: lb, cells: payload, ranges: spans.as_slice(), field: 6, count: summary[10])
+  return 0
+
+fn test_cs_read_source() -> bool:
+  var scratch: FixedArray[u64,2048]=fixed_new()
+  var s: FixedArray[u32,36]=fixed_new()
+  var sink: FixedArray[u8,1024]=fixed_new()
+  let src=b"use A, B as C from \x22./x.contract\x22\ntimeline demo\nsound \x22x.wav\x22\n"
+  if cs_probe_small(src:, mode: 0, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())!=0: return false
+  if s[1]!=2 or s[6]!=1 or s[8]!=1 or s[17]!=1: return false
+  if cs_probe_small(src:, mode: 1, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())!=2: return false
+  if cs_probe_small(src:, mode: 2, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())!=2: return false
+  if cs_probe_small(src:, mode: 3, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())!=3: return false
+  if cs_probe_small(src: b"use A from \x22b.js\x22", mode: 0, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())!=1: return false
+  return s[0]==1 and s[1]==1 and s[3]==47 and s[4]==19
+
+fn cs_probe_operand(lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], cells: Slice[u64], ranges: Slice[u32], kinds, text: Slice[u8], view: CsExpandedView, edit summary: Slice[u32], edit output: Slice[u8]) -> u32:
+  if view.sealed!=1 or view.root==view.original: return 20
+  let node=cs_component_view(lease:, edit entries:, edit links:, node: view.root, index: 0)
+  if node>=lease.rows: return 21
+  var id=cs_ast_child(lease:, edit entries:, edit links:, node:, field: 1, index: 0)
+  if id>=lease.rows:
+    let attr=cs_ast_child(lease:, edit entries:, edit links:, node:, field: 2, index: 0)
+    id=cs_ast_child(lease:, edit entries:, edit links:, node: attr, field: 1, index: 0)
+  summary[0]=view.instances
+  summary[1]=as_u32(cs_ast_field(lease:, edit entries:, cells:, node:, field: 5))
+  var depth: u32=0
+  var typed: u32=0
+  while id<lease.rows:
+    let expr=entries.at(id)
+    if expr.kind!=58: return 22
+    var child: u32=4294967295
+    let count=expr.count
+    for j in 0..<count:
+      let edge=links.at(expr.first+j)
+      let item=entries.at(edge.child)
+      if item.kind==58:
+        child=edge.child
+        break
+    if child==4294967295:
+      let site=cs_ast_span(lease:, edit entries:, cells:, node: id)
+      summary[2]=depth
+      summary[3]=typed
+      summary[4]=expr.tag
+      summary[5]=site.line
+      summary[6]=site.col
+      summary[7]=site.end_col
+      summary[8]=site.source_id
+      summary[9]=0
+      if expr.tag==1 or expr.tag==7:
+        summary[9]=cs_ast_text(lease:, id: as_u32(cells[expr.start]), ranges:, kinds:, text:, edit dst: output)
+      return 43
+    depth+=1
+    if expr.tag==23: typed+=1
+    id=child
+  return 23
+
+fn cs_probe_actions(lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], cells: Slice[u64], ranges: Slice[u32], kinds, text: Slice[u8], id: u32, edit summary: Slice[u32], edit output: Slice[u8]) -> u32:
+  let input=cs_ast_child(lease:, edit entries:, edit links:, node: id, field: 1, index: 0)
+  if input>=lease.rows: return 29
+  let local=cs_ast_child(lease:, edit entries:, edit links:, node: id, field: 3, index: 0)
+  if local>=lease.rows: return 29
+  let read=cs_ast_child(lease:, edit entries:, edit links:, node: local, field: 1, index: 0)
+  if read>=lease.rows: return 29
+  let call=cs_ast_child(lease:, edit entries:, edit links:, node: id, field: 3, index: 1)
+  if call>=lease.rows: return 29
+  let arg=cs_ast_child(lease:, edit entries:, edit links:, node: call, field: 1, index: 0)
+  if arg>=lease.rows: return 29
+  let bound=cs_ast_child(lease:, edit entries:, edit links:, node: call, field: 2, index: 0)
+  if bound>=lease.rows: return 29
+  let init=cs_ast_child(lease:, edit entries:, edit links:, node: bound, field: 1, index: 0)
+  if init>=lease.rows: return 29
+  let temp=cs_ast_child(lease:, edit entries:, edit links:, node: call, field: 2, index: 1)
+  if temp>=lease.rows: return 29
+  let value=cs_ast_child(lease:, edit entries:, edit links:, node: temp, field: 1, index: 0)
+  if value>=lease.rows: return 29
+  let assign=cs_ast_child(lease:, edit entries:, edit links:, node: call, field: 2, index: 2)
+  if assign>=lease.rows: return 29
+  let result=cs_ast_child(lease:, edit entries:, edit links:, node: assign, field: 1, index: 0)
+  if result>=lease.rows: return 29
+  var ids: FixedArray[u32,11]=fixed_new()
+  ids[0]=input
+  ids[1]=local
+  ids[2]=read
+  ids[3]=call
+  ids[4]=arg
+  ids[5]=bound
+  ids[6]=init
+  ids[7]=temp
+  ids[8]=value
+  ids[9]=assign
+  ids[10]=result
+  let stmt=entries.at(call)
+  if stmt.kind!=51 or stmt.tag!=10: return 30
+  var end: u32=0
+  for i in 0..<11:
+    let row=entries.at(ids[i])
+    let name=as_u32(cells[row.start])
+    let n=cs_ast_text(lease:, id: name, ranges:, kinds:, text:, edit dst: output.tail_mut(end))
+    if n==4294967295: return 31
+    end+=n
+    summary[i]=end
+  summary[11]=as_u32(cells[stmt.start+3])
+  summary[12]=as_u32(cells[stmt.start+4])
+  return 45
+
+fn test_cs_expand_arguments() -> bool:
+  var scratch: FixedArray[u64,8192]=fixed_new()
+  var s: FixedArray[u32,36]=fixed_new()
+  var sink: FixedArray[u8,1024]=fixed_new()
+  let src=b"component App:\n  view:\n    Item(title=old)\ncomponent Item(title: string):\n  view:\n    text title\n"
+  let status=cs_probe_small(src:, mode: 9, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  if status!=43 or s[0]!=2 or s[1]!=1 or s[4]!=7 or s[5]!=6 or s[9]!=3: return false
+  if not sink.as_slice().eq_at(0,b"old"): return false
+  let typed=cs_probe_small(src:, mode: 10, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  return typed==43 and s[2]==1 and s[3]==1 and s[5]==3 and s[8]==47
+
+fn test_cs_expand_refusals() -> bool:
+  var scratch: FixedArray[u64,8192]=fixed_new()
+  var s: FixedArray[u32,36]=fixed_new()
+  var sink: FixedArray[u8,1024]=fixed_new()
+  let src=b"component App:\n  view:\n    Child()\n    Missing()\ncomponent Child:\n  view:\n    App()\n"
+  let first=cs_probe_small(src:, mode: 11, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  if first!=44 or s[2]!=2 or s[3]!=7 or not sink.as_slice().eq_at(0,b"syntax-inline-depth"): return false
+  let next=cs_probe_small(src:, mode: 12, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  return next==44 and s[3]==4 and sink.as_slice().eq_at(0,b"syntax-unknown-component")
+
+fn test_cs_expand_action_hygiene() -> bool:
+  var scratch: FixedArray[u64,8192]=fixed_new()
+  var s: FixedArray[u32,36]=fixed_new()
+  var sink: FixedArray[u8,1024]=fixed_new()
+  let src=b"component App:\n  action run(x: number):\n    let y = x\n    save(y)\n  action save(y: number):\n    let x = y\n    count = x\n"
+  let status=cs_probe_small(src:, mode: 21, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  if status!=45 or s[11]!=1 or s[12]!=0: return false
+  return sink.as_slice().eq_at(0,b"x@c1y@b2x@c1savey@b2y@s1y@b2x@v2y@s1countx@v2")
+
+fn cs_probe_fields(lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], cells: Slice[u64], ranges: Slice[u32], field, count: u32) -> u32:
+  var total: u32=0
+  for j in 0..<count:
+    let node=cs_file_declaration(lease:, edit entries:, edit links:, field:, index: j)
+    let seq=as_u32(cs_ast_field(lease:, edit entries:, cells:, node:, field: 1))
+    total+=ranges[2*seq+1]-ranges[2*seq]
+  return total
+
+fn test_cs_source_declarations() -> bool:
+  var scratch: FixedArray[u64,8192]=fixed_new()
+  var s: FixedArray[u32,36]=fixed_new()
+  var sink: FixedArray[u8,1024]=fixed_new()
+  let src=b"type User = {name: string, age: number}\nenum Status = Open | Done(at: number)\n"
+  let status=cs_probe_small(src:, mode: 0, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  if status!=0 or s[9]!=1 or s[10]!=1 or s[34]!=2 or s[35]!=2: return false
+  let duplicate=b"type User = {name: string, name: string}\n"
+  let error=cs_probe_small(src: duplicate, mode: 0, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  return error==1 and s[3]==47 and sink.as_slice().eq_at(0,b"syntax-duplicate-declaration")
+
+fn cs_probe_routes(b: CsAstLease, edit right: Arena[CsAstEntry], payload: Slice[u64], spans: Slice[u32], types: Slice[u8], items: Slice[u32], bytes: Slice[u8], edit summary: Slice[u32], edit output: Slice[u8]) -> u32:
+  let routes=as_u32(cs_ast_field(lease: b, edit entries: right, cells: payload, node: b.root, field: 1))
+  summary[4]=0
+  summary[5]=0
+  summary[19]=0
+  summary[20]=0
+  summary[31]=0
+  if routes<b.rows:
+    let table=right.at(routes)
+    for i in 0..<3:
+      let seq=as_u32(payload[table.start+1+i])
+      let start=spans[2*seq]
+      let end=spans[2*seq+1]
+      if i==0: summary[19]=end-start
+      if i==1:
+        summary[4]=end-start
+        for j in start..<end:
+          let row=right.at(items[j])
+          let path=as_u32(payload[row.start+1])
+          let size=cs_ast_text(lease: b, id: path, ranges: spans, kinds: types, text: bytes, edit dst: output.tail_mut(summary[31]))
+          if size>output.len-summary[31]: return 32
+          summary[31]=summary[31]+size
+          for k in 8..<10:
+            let params=as_u32(payload[row.start+k])
+            summary[20]=summary[20]+(spans[2*params+1]-spans[2*params])
+          if payload[row.start+10]!=4294967295: summary[20]=summary[20]+1
+      if i==2:
+        for j in start..<end:
+          let redirect=right.at(items[j])
+          summary[5]=summary[5]+%as_u32(payload[redirect.start+3])
+  return 0
+
+// Compare the ordered resource clauses as a compact projection alongside
+// the source links, table counts and normalized document comparison.
+fn cs_probe_resources(b: CsAstLease, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32]) -> u32:
+  let list=as_u32(cs_ast_field(lease: b, edit entries: right, cells: payload, node: b.root, field: 26))
+  var result: u32=0
+  for i in spans[2*list]..<spans[2*list+1]:
+    let component=right.at(items[i])
+    let resources=as_u32(payload[component.start+8])
+    for j in spans[2*resources]..<spans[2*resources+1]:
+      let row=right.at(items[j])
+      let name=as_u32(payload[row.start+1])
+      let args=as_u32(payload[row.start+2])
+      let identity=as_u32(payload[row.start+3])
+      var split: u32=0
+      if identity<b.rows:
+        let count=right.at(identity)
+        split=1+as_u32(payload[count.start])
+      var flags: u32=0
+      for field in 5..<11:
+        let value=payload[row.start+field]
+        var present=value!=4294967295
+        if field==8 or field==9: present=value!=0
+        flags=flags*2
+        if present: flags+=1
+      result=result*%257+%(spans[2*name+1]-spans[2*name])
+      result=result*%257+%(spans[2*args+1]-spans[2*args])
+      result=result*%257+%split
+      result=result*%257+%flags
+  return result
+
+fn cs_probe_diagnostic(a: CsAstLease, edit left: Arena[CsAstEntry], edit la: Arena[CsAstEdge], cells: Slice[u64], ranges: Slice[u32], kinds, buf: Slice[u8], edit summary: Slice[u32], edit output: Slice[u8]) -> u32:
+  let d=cs_file_diagnostic(lease: a, edit entries: left, edit links: la, cells: cells, index: 0)
+  let span=cs_ast_span(lease: a, edit entries: left, cells: cells, node: d.span)
+  summary[0]=span.line
+  summary[1]=span.col
+  summary[2]=span.end_col
+  summary[3]=span.source_id
+  let n=cs_ast_text(lease: a, id: d.code, ranges: ranges, kinds: kinds, text: buf, edit dst: output)
+  if n>=output.len: return 11
+  summary[4]=n
+  summary[5]=cs_ast_text(lease: a, id: d.message, ranges: ranges, kinds: kinds, text: buf, edit dst: output.tail_mut(n))
+  return 1
+
+fn cs_probe_regions(view: CsExpandedView, lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], edit regions: Arena[u32], cells: Slice[u64], ranges: Slice[u32], kinds, text: Slice[u8], edit summary: Slice[u32], edit output: Slice[u8]) -> u32:
+  if view.errors!=0: return 34
+  var frames: Arena[CsVisitStep]=arena_new(0)
+  var visit=cs_expanded_visit(view:, lease:, edit frames:, original: false)
+  var n: u32=4
+  var size: u32=0
+  summary[2]=view.instances
+  summary[3]=regions.len
+  while visit.depth>0:
+    let id=cs_expanded_next(view:, lease:, edit entries:, edit links:, edit frames:, edit visit:, original: false)
+    if visit.failed!=0: return 35
+    if id>=lease.rows: break
+    let row=entries.at(id)
+    if row.kind!=54: continue
+    if n+5>summary.len: return 36
+    summary[n]=row.tag
+    n+=1
+    if row.tag==0:
+      summary[n]=as_u32(cells[row.start+5])
+      n+=1
+      continue
+    if row.tag!=3 and row.tag!=4: return 37
+    let tag=as_u32(cells[row.start])
+    if tag==0 or tag>regions.len: return 38
+    summary[n]=tag
+    summary[n+1]=regions.at(tag-1)
+    var at=row.start+1
+    if row.tag==4: at=row.start+3
+    let expr=entries.at(as_u32(cells[at]))
+    if expr.tag!=7: return 39
+    let name=as_u32(cells[expr.start])
+    let bytes=cs_ast_text(lease:, id: name, ranges:, kinds:, text:, edit dst: output.tail_mut(size))
+    if bytes>output.len-size: return 40
+    size+=bytes
+    let seq=as_u32(cells[row.start+3])
+    if row.tag==3:
+      let yes=as_u32(cells[row.start+2])
+      summary[n+2]=ranges[2*yes+1]-ranges[2*yes]
+      summary[n+3]=ranges[2*seq+1]-ranges[2*seq]
+    else:
+      let body=as_u32(cells[row.start+5])
+      summary[n+2]=ranges[2*body+1]-ranges[2*body]
+      summary[n+3]=0
+      if cells[row.start+2]!=4294967295: summary[n+3]=1
+    n+=4
+  summary[0]=n
+  summary[1]=size
+  return 46
+
+fn test_cs_source_routes_and_resource() -> bool:
+  var scratch: FixedArray[u64,8192]=fixed_new()
+  var s: FixedArray[u32,36]=fixed_new()
+  var sink: FixedArray[u8,1024]=fixed_new()
+  let src=b"routes nav:\n  home \x22/\x22\n    post \x22/:id: uint\x22\n  redirect \x22/old\x22 -> home status=301\n"
+  let status=cs_probe_small(src:, mode: 0, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  if status!=0 or s[4]!=2 or s[5]!=301 or s[20]!=1 or not sink.as_slice().eq_at(0,b"//:id"): return false
+  let bad=b"component App:\n  resource r = read()\n  view:\n    div\n"
+  let error=cs_probe_small(src: bad, mode: 0, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  return error==1 and s[0]==2 and s[3]==47 and sink.as_slice().eq_at(0,b"syntax-expected")
+
+fn test_cs_expand_control_regions() -> bool:
+  var scratch: FixedArray[u64,8192]=fixed_new()
+  var s: FixedArray[u32,36]=fixed_new()
+  var sink: FixedArray[u8,1024]=fixed_new()
+  let src=b"component App:\n  view:\n    Block()\ncomponent Block:\n  view:\n    if flag:\n      for row in rows key=row.id:\n        div\n    else:\n      div\n"
+  let status=cs_probe_small(src:, mode: 22, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  if status!=46 or s[2]!=2 or s[3]!=2 or not sink.as_slice().eq_at(0,b"flagrows"): return false
+  if s[4]!=3 or s[5]!=1 or s[6]!=1 or s[7]!=1 or s[8]!=1: return false
+  return s[9]==4 and s[10]==2 and s[11]==1 and s[12]==1 and s[13]==0
+
+// Keep the authored kind and bytes of each source word, including
+// the numeric spelling. Endpoint data occupies the upper output half.
+fn cs_probe_lines(b: CsAstLease, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32], types, bytes: Slice[u8], edit output: Slice[u8]) -> u32:
+  let list=as_u32(cs_ast_field(lease: b, edit entries: right, cells: payload, node: b.root, field: 21))
+  var size: u32=512
+  for i in spans[2*list]..<spans[2*list+1]:
+    let endpoint=right.at(items[i])
+    let lines=as_u32(payload[endpoint.start+4])
+    if size>=output.len: return 4294967295
+    output[size]=as_u8(48+as_u32(payload[endpoint.start+2]))
+    size+=1
+    for j in spans[2*lines]..<spans[2*lines+1]:
+      let line=right.at(items[j])
+      let key=as_u32(payload[line.start])
+      let n=cs_ast_text(lease: b, id: key, ranges: spans, kinds: types, text: bytes, edit dst: output.tail_mut(size))
+      if n>output.len-size: return 4294967295
+      size+=n
+      let words=as_u32(payload[line.start+1])
+      for k in spans[2*words]..<spans[2*words+1]:
+        let word=right.at(items[k])
+        if size>=output.len: return 4294967295
+        output[size]=as_u8(48+word.tag)
+        size+=1
+        let value=as_u32(payload[word.start])
+        let count=cs_ast_text(lease: b, id: value, ranges: spans, kinds: types, text: bytes, edit dst: output.tail_mut(size))
+        if count>output.len-size: return 4294967295
+        size+=count
+  return size-512
+
+fn cs_probe_keyframes(b: CsAstLease, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32]) -> u32:
+  let list=as_u32(cs_ast_field(lease: b, edit entries: right, cells: payload, node: b.root, field: 12))
+  var result: u32=0
+  for i in spans[2*list]..<spans[2*list+1]:
+    let group=right.at(items[i])
+    let frames=as_u32(payload[group.start+1])
+    result=result*%257+%(spans[2*frames+1]-spans[2*frames])
+    for j in spans[2*frames]..<spans[2*frames+1]:
+      let frame=right.at(items[j])
+      let offsets=as_u32(payload[frame.start])
+      let attrs=as_u32(payload[frame.start+1])
+      result=result*%257+%(spans[2*offsets+1]-spans[2*offsets])
+      for k in spans[2*offsets]..<spans[2*offsets+1]:
+        let selector=right.at(items[k])
+        let bits=payload[selector.start]
+        result=result*%257+%as_u32(bits)
+        result=result*%257+%as_u32(bits>>32)
+      result=result*%257+%(spans[2*attrs+1]-spans[2*attrs])
+      for k in spans[2*attrs]..<spans[2*attrs+1]:
+        let attr=right.at(items[k])
+        let name=as_u32(payload[attr.start])
+        let value=right.at(as_u32(payload[attr.start+1]))
+        result=result*%257+%(spans[2*name+1]-spans[2*name])
+        result=result*%257+%value.tag
+        if value.tag==0:
+          let bits=payload[value.start]
+          result=result*%257+%as_u32(bits)
+          result=result*%257+%as_u32(bits>>32)
+  return result
+
+fn test_cs_read_keyframes() -> bool:
+  var scratch: FixedArray[u64,2048]=fixed_new()
+  var s: FixedArray[u32,36]=fixed_new()
+  var sink: FixedArray[u8,1024]=fixed_new()
+  let src=b"keyframes A:\n  from x=-0.5\n"
+  let status=cs_probe_small(src:, mode: 0, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  if status!=0 or s[16]!=1 or s[21]!=538580484: return false
+  let bad=b"keyframes A:\n  101% x=1\n"
+  if cs_probe_small(src: bad, mode: 0, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())!=1: return false
+  return s[0]==2 and s[1]==3 and s[3]==47 and sink.as_slice().eq_at(0,b"syntax-keyframe-selector")
+
+fn cs_probe_styles(b: CsAstLease, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32], bytes: Slice[u8]) -> u32:
+  let list=as_u32(cs_ast_field(lease: b, edit entries: right, cells: payload, node: b.root, field: 7))
+  var result: u32=0
+  for i in spans[2*list]..<spans[2*list+1]:
+    let style=right.at(items[i])
+    let label=as_u32(payload[style.start])
+    for j in spans[2*label]..<spans[2*label+1]:
+      result=result*%257+%as_u32(bytes[j])
+    let attrs=as_u32(payload[style.start+3])
+    result=result*%257+%(spans[2*attrs+1]-spans[2*attrs])
+    for j in spans[2*attrs]..<spans[2*attrs+1]:
+      let attr=right.at(items[j])
+      let name=as_u32(payload[attr.start])
+      for k in spans[2*name]..<spans[2*name+1]:
+        result=result*%257+%as_u32(bytes[k])
+      let value=right.at(as_u32(payload[attr.start+1]))
+      result=result*%257+%value.tag
+      let bits=payload[value.start]
+      if value.tag==0 or value.tag==3:
+        result=result*%257+%as_u32(bits)
+        result=result*%257+%as_u32(bits>>32)
+      else:
+        let id=as_u32(bits)
+        for k in spans[2*id]..<spans[2*id+1]:
+          result=result*%257+%as_u32(bytes[k])
+  return result
+
+fn test_cs_read_styles() -> bool:
+  var scratch: FixedArray[u64,2048]=fixed_new()
+  var s: FixedArray[u32,36]=fixed_new()
+  var sink: FixedArray[u8,1024]=fixed_new()
+  let src=b"style A:\n  /- x=2\n  x=true\n"
+  let status=cs_probe_small(src:, mode: 0, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  if status!=0 or s[11]!=1 or s[22]!=167622846: return false
+  let bad=b"style A:\n  x=1\n  x=2\n"
+  if cs_probe_small(src: bad, mode: 0, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())!=1: return false
+  return s[0]==3 and s[1]==3 and s[3]==47 and sink.as_slice().eq_at(0,b"syntax-duplicate-attr")
+
+fn test_cs_read_signature_failures() -> bool:
+  var scratch: FixedArray[u64,2048]=fixed_new()
+  var s: FixedArray[u32,36]=fixed_new()
+  var sink: FixedArray[u8,1024]=fixed_new()
+  let src=b"fn f(): number = 0\n"
+  let status=cs_probe_small(src:, mode: 0, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  if status!=1 or s[0]!=1 or s[1]!=7 or not sink.as_slice().eq_at(0,b"syntax-legacy-fn-return"): return false
+  let bad=b"component A:\n  action go(a, a):\n    let v = 1\n"
+  if cs_probe_small(src: bad, mode: 0, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())!=1: return false
+  if s[0]!=2 or s[1]!=16 or not sink.as_slice().eq_at(0,b"syntax-duplicate-declaration"): return false
+  let pending=b"fn f() -> number where 1..5 = 3\n"
+  return cs_probe_small(src: pending, mode: 0, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())==4
+
+fn cs_probe_margins(names: u32, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32], bytes: Slice[u8]) -> u32:
+  let map=right.at(names)
+  let ids=as_u32(payload[map.start+3])
+  var hash: u32=0
+  for i in spans[2*ids]..<spans[2*ids+1]:
+    let pair=right.at(items[i])
+    let key=right.at(as_u32(payload[pair.start]))
+    let entry=right.at(as_u32(payload[pair.start+1]))
+    let site=right.at(as_u32(payload[entry.start]))
+    for j in 0..<4:
+      hash=hash*%257+%as_u32(payload[key.start+j])
+    for j in 0..<4:
+      hash=hash*%257+%as_u32(payload[site.start+j])
+    let text=as_u32(payload[entry.start+1])
+    for j in spans[2*text]..<spans[2*text+1]:
+      hash=hash*%257+%as_u32(bytes[j])
+  return hash
+
+fn test_cs_read_element_margin() -> bool:
+  var scratch: FixedArray[u64,2048]=fixed_new()
+  var s: FixedArray[u32,36]=fixed_new()
+  var sink: FixedArray[u8,1024]=fixed_new()
+  let src=b"component A:\n  view:\n    text margin=-8 user\n"
+  let status=cs_probe_small(src:, mode: 0, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  return status==0 and s[3]==1 and s[23]==2206469383
+
+fn cs_probe_tasks(b: CsAstLease, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32], bytes: Slice[u8]) -> u32:
+  let list=as_u32(cs_ast_field(lease: b, edit entries: right, cells: payload, node: b.root, field: 26))
+  var hash: u32=0
+  for i in spans[2*list]..<spans[2*list+1]:
+    let comp=right.at(items[i])
+    let tasks=as_u32(payload[comp.start+11])
+    for j in spans[2*tasks]..<spans[2*tasks+1]:
+      let task=right.at(items[j])
+      let kind=as_u32(payload[task.start+1])
+      hash=hash*%257+%(kind+1)
+      for k in 2..<4:
+        hash=hash*%257
+        if payload[task.start+k]!=4294967295: hash=hash+%1
+      let timer=right.at(as_u32(payload[task.start+4]))
+      let label=as_u32(payload[task.start])
+      let action=as_u32(payload[timer.start+1])
+      for k in spans[2*label]..<spans[2*label+1]:
+        hash=hash*%257+%as_u32(bytes[k])
+      for k in spans[2*action]..<spans[2*action+1]:
+        hash=hash*%257+%as_u32(bytes[k])
+      let ms=right.at(as_u32(payload[timer.start]))
+      if ms.tag==0:
+        let bits=payload[ms.start]
+        hash=hash*%257+%as_u32(bits)
+        hash=hash*%257+%as_u32(bits>>32)
+      let options=as_u32(payload[task.start+5])
+      hash=hash*%257+%(spans[2*options+1]-spans[2*options])
+      for k in spans[2*options]..<spans[2*options+1]:
+        let option=right.at(items[k])
+        let name=as_u32(payload[option.start])
+        for h in spans[2*name]..<spans[2*name+1]:
+          hash=hash*%257+%as_u32(bytes[h])
+        let at=right.at(as_u32(payload[option.start+2]))
+        hash=hash*%257+%as_u32(payload[at.start+1])
+  return hash
+
+fn test_cs_read_task() -> bool:
+  var scratch: FixedArray[u64,2048]=fixed_new()
+  var s: FixedArray[u32,36]=fixed_new()
+  var sink: FixedArray[u8,1024]=fixed_new()
+  let src=b"component A:\n  task t mount:\n    every(frame, tick)\n"
+  let status=cs_probe_small(src:, mode: 0, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  if status!=0 or s[18]!=2106514978: return false
+  let bad=b"component A:\n  task t mount:\n    after(frame, tick)\n"
+  if cs_probe_small(src: bad, mode: 0, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())!=1: return false
+  return s[0]==3 and s[1]==11 and sink.as_slice().eq_at(0,b"contract-task-body")
+
+fn cs_probe_elements(b: CsAstLease, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32], bytes: Slice[u8]) -> u32:
+  let list=as_u32(cs_ast_field(lease: b, edit entries: right, cells: payload, node: b.root, field: 26))
+  var hash: u32=0
+  for i in spans[2*list]..<spans[2*list+1]:
+    let comp=right.at(items[i])
+    let view=as_u32(payload[comp.start+16])
+    for j in spans[2*view]..<spans[2*view+1]:
+      let node=right.at(items[j])
+      if node.tag!=0: continue
+      let tag=as_u32(payload[node.start])
+      hash=hash*%257+%(spans[2*tag+1]-spans[2*tag])
+      for k in spans[2*tag]..<spans[2*tag+1]:
+        hash=hash*%257+%as_u32(bytes[k])
+      let args=as_u32(payload[node.start+1])
+      let attrs=as_u32(payload[node.start+2])
+      let children=as_u32(payload[node.start+3])
+      hash=hash*%257+%(spans[2*args+1]-spans[2*args])
+      hash=hash*%257+%(spans[2*children+1]-spans[2*children])
+      hash=hash*%257+%(spans[2*attrs+1]-spans[2*attrs])
+      for k in spans[2*attrs]..<spans[2*attrs+1]:
+        let attr=right.at(items[k])
+        let name=as_u32(payload[attr.start])
+        for h in spans[2*name]..<spans[2*name+1]:
+          hash=hash*%257+%as_u32(bytes[h])
+        let at=right.at(as_u32(payload[attr.start+2]))
+        for h in 0..<3:
+          hash=hash*%257+%as_u32(payload[at.start+h])
+  return hash
+
+fn test_cs_read_element_tags() -> bool:
+  var scratch: FixedArray[u64,2048]=fixed_new()
+  var s: FixedArray[u32,36]=fixed_new()
+  var sink: FixedArray[u8,1024]=fixed_new()
+  let src=b"component A:\n  view:\n    a\n    div\n    img\n"
+  let status=cs_probe_small(src:, mode: 0, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  return status==0 and s[14]==3170209577
+
+fn cs_probe_write_map(names: u32, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32], bytes: Slice[u8]) -> u32:
+  var hash: u32=0
+  let ns=right.at(names)
+  let tables=as_u32(payload[ns.start+5])
+  if tables!=4294967295:
+    let table=right.at(tables)
+    let list=as_u32(payload[table.start+1])
+    for i in spans[2*list]..<spans[2*list+1]:
+      let pair=right.at(items[i])
+      let write=right.at(as_u32(payload[pair.start+1]))
+      let key=right.at(as_u32(payload[pair.start]))
+      for j in 0..<4:
+        hash=hash*%257+%as_u32(payload[key.start+j])
+      for j in 0..<3:
+        let site=right.at(as_u32(payload[write.start+2*j]))
+        for k in 0..<4:
+          hash=hash*%257+%as_u32(payload[site.start+k])
+      let name=as_u32(payload[write.start+1])
+      for j in spans[2*name]..<spans[2*name+1]:
+        hash=hash*%257+%as_u32(bytes[j])
+      hash=hash*%257+%as_u32(payload[write.start+3])
+      let status=as_u32(payload[write.start+5])
+      if status!=4294967295:
+        let result=right.at(status)
+        let at=right.at(as_u32(payload[result.start+1]))
+        hash=hash*%257+%as_u32(payload[at.start+1])
+        let label=as_u32(payload[result.start])
+        for j in spans[2*label]..<spans[2*label+1]:
+          hash=hash*%257+%as_u32(bytes[j])
+  return hash
+
+fn cs_probe_writes(b: CsAstLease, names: u32, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32], bytes: Slice[u8]) -> u32:
+  var hash=cs_probe_write_map(names:, edit right:, payload:, spans:, items:, bytes:)
+  let comps=as_u32(cs_ast_field(lease: b, edit entries: right, cells: payload, node: b.root, field: 26))
+  for i in spans[2*comps]..<spans[2*comps+1]:
+    let c=right.at(items[i])
+    let actions=as_u32(payload[c.start+10])
+    for j in spans[2*actions]..<spans[2*actions+1]:
+      let action=right.at(items[j])
+      let body=as_u32(payload[action.start+3])
+      for k in spans[2*body]..<spans[2*body+1]:
+        let stmt=right.at(items[k])
+        if stmt.tag!=2: continue
+        let name=as_u32(payload[stmt.start])
+        for m in spans[2*name]..<spans[2*name+1]:
+          hash=hash*%257+%as_u32(bytes[m])
+        let args=as_u32(payload[stmt.start+1])
+        hash=hash*%257+%(spans[2*args+1]-spans[2*args])
+  return hash
+
+fn test_cs_read_collection_write() -> bool:
+  var scratch: FixedArray[u64,2048]=fixed_new()
+  var s: FixedArray[u32,36]=fixed_new()
+  var sink: FixedArray[u8,1024]=fixed_new()
+  let src=b"component A:\n  action go:\n    write notes.remove(1)\n"
+  let status=cs_probe_small(src:, mode: 0, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  if status!=0 or s[15]!=2295209015: return false
+  let bad=b"component A:\n  action go:\n    write notes.wrong(1)\n"
+  if cs_probe_small(src: bad, mode: 0, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())!=1: return false
+  return s[0]==3 and s[1]==17 and sink.as_slice().eq_at(0,b"syntax-collection-operation")

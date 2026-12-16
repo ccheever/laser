@@ -1,0 +1,296 @@
+// UIAutomator and accessibility probes. All ranges are byte ranges in
+// borrowed UTF-8. These are test-only consumers, outside the APK graph.
+fn ah_ax_find(s,q: Slice[u8]) -> u32:
+	facets fuel
+	for i in 0..<s.len:
+		if q.len<=s.len-i and s.eq_at(i,q): return i
+	return s.len
+
+fn ah_ax_has(s,q: Slice[u8]) -> bool:
+	facets fuel
+	return ah_ax_find(s:,q:)<s.len
+
+fn ah_ax_eq(s,q: Slice[u8]) -> bool:
+	return s.len==q.len and s.eq_at(0,q)
+
+// Rust str::trim uses Unicode White_Space.
+fn ah_ax_space(s: Slice[u8]) -> u32:
+	let c=s[0]
+	if c==32 or (c>=9 and c<=13): return 1
+	if s.len>=2 and c==194 and (s[1]==133 or s[1]==160): return 2
+	if s.len<3: return 0
+	let d=s[1]
+	let e=s[2]
+	if c==225 and d==154 and e==128: return 3
+	if c==226 and d==128 and ((e>=128 and e<=138) or e==168 or e==169 or e==175): return 3
+	if c==226 and d==129 and e==159: return 3
+	if c==227 and d==128 and e==128: return 3
+	return 0
+
+fn ah_ax_trim(s: Slice[u8]) -> u64:
+	facets fuel
+	var first=s.len
+	var end=s.len
+	var i: u32=0
+	while i<s.len:
+		let n=ah_ax_space(s:s.tail(i))
+		if n>0: i=i+n
+		else:
+			if first==s.len: first=i
+			i=i+1
+			end=i
+	return (as_u64(first)<<32)|as_u64(end-first)
+
+fn ah_ax_owned(s: Slice[u8]) -> bool:
+	facets fuel
+	let event=ah_ax_find(s:,q:b"EventType:")
+	var end=ah_ax_find(s:,q:b"Text:")
+	let desc=ah_ax_find(s:,q:b"ContentDescription:")
+	if desc<end: end=desc
+	if event>=end: return false
+	let head=s.take(end).tail(event)
+	let key=ah_ax_find(s:head,q:b"PackageName:")
+	if key==head.len: return false
+	let rest=head.tail(key+12)
+	let field=rest.take(ah_ax_find(s:rest,q:b";"))
+	let span=ah_ax_trim(s:field)
+	return ah_ax_eq(s:field.tail(as_u32(span>>32)).take(as_u32(span)),q:b"org.exact.axprobe")
+
+// Bits 0..5 report ownership, live, muted, expanded, invalid and state.
+// Bit 6 certifies exactly one live announcement and all API requirements.
+@export_abi
+pub fn ah_flight_events(log: Slice[u8],api: u32) -> u32:
+	facets fuel
+	var at: u32=0
+	var seen: u32=0
+	var live: u32=0
+	while at<log.len:
+		let n=ah_ax_find(s:log.tail(at),q:b"\x0a")
+		let line=log.tail(at).take(n)
+		at=at+n
+		if at<log.len: at=at+1
+		if not ah_ax_owned(s:line): continue
+		seen=seen|1
+		if not ah_ax_has(s:line,q:b"EventType: TYPE_WINDOW_CONTENT_CHANGED"): continue
+		if ah_ax_has(s:line,q:b"Status synced."):
+			seen=seen|2
+			live=live+1
+		if ah_ax_has(s:line,q:b"Muted note"): seen=seen|4
+		if ah_ax_has(s:line,q:b"CONTENT_CHANGE_TYPE_EXPANDED"): seen=seen|8
+		if ah_ax_has(s:line,q:b"CONTENT_CHANGE_TYPE_CONTENT_INVALID"): seen=seen|16
+		if ah_ax_has(s:line,q:b"CONTENT_CHANGE_TYPE_STATE_DESCRIPTION"): seen=seen|32
+	if live!=1 or (seen&4)!=0: return seen
+	if api>=36 and (seen&8)==0: return seen
+	if api>=34 and (seen&16)==0: return seen
+	if api>=30 and (seen&32)==0: return seen
+	return seen|64
+
+// Attributes are fixed slots, with the last occurrence winning.
+fn ah_ax_key(s: Slice[u8]) -> u32:
+	if ah_ax_eq(s:,q:b"resource-id"): return 0
+	if ah_ax_eq(s:,q:b"class"): return 2
+	if ah_ax_eq(s:,q:b"text"): return 4
+	if ah_ax_eq(s:,q:b"content-desc"): return 6
+	if ah_ax_eq(s:,q:b"checkable"): return 8
+	if ah_ax_eq(s:,q:b"checked"): return 10
+	if ah_ax_eq(s:,q:b"enabled"): return 12
+	if ah_ax_eq(s:,q:b"bounds"): return 14
+	if ah_ax_eq(s:,q:b"package"): return 16
+	return 18
+
+fn ah_ax_attr(tag: Slice[u8],edit fields: Slice[u32]) -> unit:
+	facets fuel
+	var i: u32=0
+	while i<tag.len:
+		let n=ah_ax_find(s:tag.tail(i),q:b"=\x22")
+		if n==tag.len-i: break
+		let raw=tag.tail(i).take(n)
+		let span=ah_ax_trim(s:raw)
+		let k=ah_ax_key(s:raw.tail(as_u32(span>>32)).take(as_u32(span)))
+		i=i+n+2
+		let size=ah_ax_find(s:tag.tail(i),q:b"\x22")
+		if size==tag.len-i: break
+		if k<18:
+			fields[k]=i
+			fields[k+1]=size
+		i=i+size+1
+
+fn ah_ax_replace(edit s: Slice[u8],q: Slice[u8],v: u8) -> u32:
+	facets fuel
+	var i: u32=0
+	var n: u32=0
+	while i<s.len:
+		if q.len<=s.len-i and s.eq_at(i,q):
+			s[n]=v
+			i=i+q.len
+		else:
+			s[n]=s[i]
+			i=i+1
+		n=n+1
+	return n
+
+fn ah_ax_decode(s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var amp=false
+	for i in 0..<s.len:
+		dst[i]=s[i]
+		if s[i]==38: amp=true
+	if not amp: return s.len
+	var n=ah_ax_replace(edit s:dst.take_mut(s.len),q:b"&amp;",v:38)
+	n=ah_ax_replace(edit s:dst.take_mut(n),q:b"&lt;",v:60)
+	n=ah_ax_replace(edit s:dst.take_mut(n),q:b"&gt;",v:62)
+	n=ah_ax_replace(edit s:dst.take_mut(n),q:b"&quot;",v:34)
+	return ah_ax_replace(edit s:dst.take_mut(n),q:b"&apos;",v:39)
+
+fn ah_ax_bounds(s: Slice[u8],edit row: Slice[u32]) -> bool:
+	facets fuel
+	if s.len<10 or s[0]!=91: return false
+	var i: u32=1
+	for j in 0..<4:
+		if i>=s.len: return false
+		let neg=s[i]==45
+		if neg or s[i]==43: i=i+1
+		let first=i
+		var x: u64=0
+		while i<s.len and s[i]>=48 and s[i]<=57:
+			x=x*10+as_u64(s[i]-48)
+			if x>2147483647+as_u64(neg): return false
+			i=i+1
+		if i==first or i>=s.len: return false
+		if neg and x!=0: x=4294967296-x
+		row[9+j]=as_u32(x)
+		if j%2==0 and s[i]!=44: return false
+		if j%2==1 and s[i]!=93: return false
+		i=i+1
+		if j==1:
+			if i>=s.len or s[i]!=91: return false
+			i=i+1
+	return i==s.len
+
+// Materialize four strings, flags, four coordinates and a one-based
+// parent index. Hidden ancestors use index zero. A blank parent is
+// distinct from skipping that frame and inheriting the grandparent.
+fn ah_ax_row(tag: Slice[u8],paint: bool,edit dst: Slice[u8],edit row: Slice[u32],base: u32) -> bool:
+	facets fuel
+	var fields: FixedArray[u32,18]=fixed_new()
+	ah_ax_attr(tag:,edit fields:fields.as_mut_slice())
+	if not paint and not ah_ax_eq(s:tag.tail(fields[16]).take(fields[17]),q:b"org.exact.axprobe"): return false
+	row[8]=0
+	for j in 0..<8:
+		let k=j*2
+		let start=fields[k]
+		let value=tag.tail(start).take(fields[k+1])
+		let off=base+start
+		let n=ah_ax_decode(s:value,edit dst:dst.tail_mut(off))
+		let decoded=dst.tail(off).take(n)
+		if j<4:
+			row[k]=off
+			row[k+1]=n
+		else if j<7:
+			if ah_ax_eq(s:decoded,q:b"true"): row[8]=row[8]|(1<<(j-4))
+		else:
+			if ah_ax_bounds(s:decoded,edit row:): row[8]=row[8]|8
+	return true
+
+// The paint test uses a simpler parser. It searches literal node starts
+// and stops at the first '>', even in a quoted attribute.
+@export_abi
+pub fn ah_flight_tree(xml: Slice[u8],stage: u32,edit dst: Slice[u8],edit rows: Slice[u32],edit stack: Slice[u32]) -> u32:
+	facets fuel
+	let paint=stage==5
+	if dst.len<xml.len: return 0xffffffff
+	var depth: u32=0
+	var count: u32=0
+	var i: u32=0
+	while i<xml.len:
+		if paint: i=i+ah_ax_find(s:xml.tail(i),q:b"<node ")
+		else: i=i+ah_ax_find(s:xml.tail(i),q:b"<")
+		if i==xml.len: break
+		i=i+1
+		let first=i
+		var quoted=false
+		while i<xml.len:
+			if not paint and xml[i]==34: quoted=not quoted
+			if xml[i]==62 and not quoted: break
+			i=i+1
+		if i==xml.len: break
+		let tag=xml.tail(first).take(i-first)
+		i=i+1
+		if tag.len<5: continue
+		if tag.eq_at(0,b"/node"):
+			if depth>0: depth=depth-1
+			continue
+		if not tag.eq_at(0,b"node "): continue
+		let closed=paint or tag[tag.len-1]==47
+		var size=tag.len-5
+		if not paint and closed: size=size-1
+		var row: FixedArray[u32,14]=fixed_new()
+		var parent: u32=0
+		if ah_ax_row(tag:tag.tail(5).take(size),paint:,edit dst:,edit row:row.as_mut_slice(),base:first+5):
+			if count>=rows.len/14: return 0xffffffff
+			if depth>0: row[13]=stack[depth-1]
+			for j in 0..<14: rows[14*count+j]=row[j]
+			count=count+1
+			parent=count
+		if not closed:
+			if depth>=stack.len: return 0xffffffff
+			stack[depth]=parent
+			depth=depth+1
+	return count*2+as_u32(ah_ax_snapshot(d:dst,r:rows.take(count*14),stage:))
+
+// Stages 0..4 follow initial, agree, mute, update and cover. Lookup is
+// first-match, including for duplicate IDs in a single dump.
+fn ah_ax_is(d: Slice[u8],r: Slice[u32],i,k: u32,q: Slice[u8]) -> bool:
+	if i>=r.len: return false
+	return ah_ax_eq(s:d.tail(r[i+k]).take(r[i+k+1]),q:)
+
+fn ah_ax_first(d: Slice[u8],r: Slice[u32],k: u32,q: Slice[u8]) -> u32:
+	facets fuel
+	for j in 0..<r.len/14:
+		if ah_ax_is(d:,r:,i:14*j,k:,q:): return 14*j
+	return r.len
+
+fn ah_ax_menu(d: Slice[u8],r: Slice[u32],i: u32) -> bool:
+	return ah_ax_is(d:,r:,i:,k:2,q:b"android.widget.ListView") and ah_ax_is(d:,r:,i:,k:6,q:b"Actions")
+
+fn ah_ax_parent(r: Slice[u32],i: u32) -> u32:
+	if i>=r.len or r[i+13]==0: return r.len
+	return 14*(r[i+13]-1)
+
+fn ah_ax_snapshot(d: Slice[u8],r: Slice[u32],stage: u32) -> bool:
+	facets fuel
+	let chk=ah_ax_first(d:,r:,k:0,q:b"org.exact.axprobe:id/chk-agree")
+	let sw=ah_ax_first(d:,r:,k:0,q:b"org.exact.axprobe:id/sw-mute")
+	if stage==1: return chk<r.len and (r[chk+8]&2)!=0
+	if stage==2: return sw<r.len and (r[sw+8]&2)==0
+	if stage==3: return ah_ax_first(d:,r:,k:4,q:b"Status synced.")<r.len
+	if stage==4:
+		let cover=ah_ax_first(d:,r:,k:0,q:b"org.exact.axprobe:id/cover-label")
+		return ah_ax_is(d:,r:,i:cover,k:4,q:b"Cover Active") and chk==r.len and sw==r.len and ah_ax_first(d:,r:,k:0,q:b"org.exact.axprobe:id/open-cover")==r.len
+	var menu=false
+	for j in 0..<r.len/14:
+		let i=j*14
+		let text=d.tail(r[i+4]).take(r[i+5])
+		if stage==5:
+			if ah_ax_is(d:,r:,i:,k:0,q:b"org.exact.paintprobe:id/home-beacon") or ah_ax_has(s:text,q:b"INACTIVE HOME BEACON"): return false
+			continue
+		if ah_ax_has(s:text,q:b"Hidden secret") or ah_ax_has(s:text,q:b"Hidden field value"): return false
+		if ah_ax_is(d:,r:,i:,k:0,q:b"org.exact.axprobe:id/hidden-secret") or ah_ax_is(d:,r:,i:,k:0,q:b"org.exact.axprobe:id/hidden-field"): return false
+		if ah_ax_menu(d:,r:,i:): menu=true
+	if stage==5: return true
+	if stage!=0 or not menu or chk==r.len or sw==r.len: return false
+	let hdr=ah_ax_first(d:,r:,k:0,q:b"org.exact.axprobe:id/hdr")
+	if not ah_ax_is(d:,r:,i:hdr,k:4,q:b"Accessibility Probe"): return false
+	let alert=ah_ax_first(d:,r:,k:0,q:b"org.exact.axprobe:id/empty-alert")
+	if alert<r.len and r[alert+7]!=0: return false
+	let box=ah_ax_first(d:,r:,k:0,q:b"org.exact.axprobe:id/live-box")
+	if box==r.len or r[box+5]!=0 or r[box+7]!=0: return false
+	let banner=ah_ax_first(d:,r:,k:4,q:b"Live banner")
+	if not ah_ax_is(d:,r:,i:ah_ax_parent(r:,i:banner),k:0,q:b"org.exact.axprobe:id/live-box"): return false
+	let item=ah_ax_first(d:,r:,k:4,q:b"Menu action")
+	if not ah_ax_menu(d:,r:,i:ah_ax_parent(r:,i:item)): return false
+	let bar=ah_ax_first(d:,r:,k:0,q:b"org.exact.axprobe:id/prog-det")
+	if not ah_ax_is(d:,r:,i:bar,k:2,q:b"android.widget.ProgressBar"): return false
+	if not ah_ax_is(d:,r:,i:chk,k:2,q:b"android.widget.CheckBox") or not ah_ax_is(d:,r:,i:chk,k:6,q:b"Accept terms") or (r[chk+8]&7)!=5: return false
+	return ah_ax_is(d:,r:,i:sw,k:2,q:b"android.widget.Switch") and (r[sw+8]&3)==3
+

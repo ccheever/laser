@@ -1,0 +1,24 @@
+// The two producers own separate Run directories. The same canonical
+// key can be redeclared within one directory. Across directories it
+// conflicts even if the second Look id is different.
+fn gc_frames_peers(high, low: u32, key: Slice[u8], mixed, entity: bool) -> bool:
+	facets fuel
+	var a: GcFrameRun=GcFrameRun()
+	var b: GcFrameRun=GcFrameRun()
+	var result: FixedArray[u64,7]=fixed_new()
+	if not a.prepare(published: false, edit prefix: result.as_mut_slice().take_mut(3)): return false
+	if not b.prepare(published: false, edit prefix: result.as_mut_slice().take_mut(3)): return false
+	if not a.declare(instance: true, high:, low:, key:, look: 90, edit result: result.as_mut_slice()): return false
+	if not a.declare(instance: true, high:, low:, key:, look: 90, edit result: result.as_mut_slice()): return false
+	if result[0]!=0 or result[1]!=1 or result[3]!=1: return false
+	if not b.declare(instance: true, high:, low:, key:, look: 91, edit result: result.as_mut_slice()): return false
+	if result[0]!=0 or result[1]!=1 or result[3]!=0: return false
+	let scope=(as_u64(high)<<32)|as_u64(low)
+	let equal=gc_frames_piece(a: scope, b: scope, n: as_u64(key.len), m: as_u64(key.len), at: 0, x: key, y: key, edit next: result.as_mut_slice().take_mut(1))==2
+	if gc_frames_conflict(different_scope: true, same_owner: equal, instance: true, same_look: false)!=mixed: return false
+	if gc_frames_conflict(different_scope: true, same_owner: true, instance: false, same_look: true)!=entity: return false
+	return a.retire() and b.retire()
+
+pub fn test_gc_frames_peers() -> bool:
+	facets fuel
+	return gc_frames_peers(PEERS)

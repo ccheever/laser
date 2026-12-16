@@ -1,0 +1,60 @@
+mod delivery {
+    use std::{num::NonZeroU32,thread::{self,Thread},sync::{Arc,Mutex}};
+    // PACING STATE
+    #[test]
+    fn callbacks(){
+        for rate in [0,60,120,500_000_000,u32::MAX as u64]{
+            for active in [false,true]{
+                let mut q=[0u64;23];q[0]=u32::MAX as u64;q[1]=8;q[10]=rate;q[13]=active as u64;
+                let sink=UpdateSink(Arc::new(Mutex::new(State{run:8,thread:active.then(thread::current),
+                    rate:NonZeroU32::new(rate as u32),..Default::default()})));
+                for (act,run,at,target) in [
+                    (0,7,99,900),(0,8,10,100),(0,8,11,100),(0,8,9,99),(0,8,12,110),
+                    (0,8,13,200),(2,8,20,0),(0,8,31,500),(0,9,32,109),(0,9,33,110),
+                    (0,9,34,111),(0,9,35,16_666_775),(0,9,36,16_666_776),(2,9,37,0),
+                    (0,9,38,34_000_000),(0,9,39,34_000_001),(2,9,40,0),
+                    (0,9,41,60_000_000),(2,9,60_000_000,0),(2,9,61_000_000,0),
+                    (0,9,62_000_000,u64::MAX),(2,9,63_000_000,0),
+                ]{
+                    let run=if run==9{sink.0.lock().unwrap().run}else{run};
+                    q[15..].copy_from_slice(&[act,run,at,target,at+1,99,99,99]);
+                    let mut e=q;e[20..].fill(0);
+                    let prior=sink.0.lock().unwrap().display_unparks;
+                    if act==0{
+                        sink.observe(UpdateRequest(run),at,Some(DisplayUpdate{at,target,period:at+1}));
+                    }else{
+                        let now=at;
+                        let mut state=sink.0.lock().unwrap();
+                        if state.thread.is_some(){
+                            if let Some(update)=state.pending.take(){
+                                // TAKE UPDATE
+                                e[21]=resume as u64;e[22]=usable as u64;
+                            }
+                        }
+                    }
+                    let s=sink.0.lock().unwrap();
+                    e[1]=s.run;e[2]=s.last_taken.unwrap_or(0);e[3]=s.last_taken.is_some() as u64;
+                    if let Some(p)=s.pending{e[4..7].copy_from_slice(&[p.at,p.target,p.period])}
+                    e[7]=s.pending.is_some() as u64;e[8]=s.untaken as u64;e[9]=s.last_display;
+                    e[11]=s.phase;e[12]=s.enabled_at;e[20]=(s.display_unparks-prior) as u64;
+                    q=compare!(gv_windows_delivery,q,e,0).1;
+                }
+            }
+        }
+    }
+    #[test]
+    fn exhausted(){
+        for terminal in [false,true]{
+            let sink=UpdateSink(Arc::new(Mutex::new(State{thread:Some(thread::current()),terminal,..Default::default()})));
+            let mut q=[0u64;23];q[13]=1;q[14]=terminal as u64;q[15]=1;
+            for at in 0..6{
+                q[17]=at;
+                let prior=sink.0.lock().unwrap().display_unparks;
+                sink.observe(UpdateRequest(0),at,None);
+                let s=sink.0.lock().unwrap();
+                let mut e=q;e[8]=s.untaken as u64;e[9]=s.last_display;e[20]=(s.display_unparks-prior) as u64;
+                q=compare!(gv_windows_delivery,q,e,0).1;
+            }
+        }
+    }
+}

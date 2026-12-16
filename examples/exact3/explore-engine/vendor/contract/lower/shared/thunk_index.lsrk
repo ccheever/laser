@@ -1,0 +1,65 @@
+from "document.lsrk" import CsAstLease, CsAstEntry, CsAstSpan, cs_ast_span
+from "expanded.lsrk" import CsExpandedView, CsOwnerView, CsThunkView, cs_expanded_live, cs_expanded_thunk, cs_owner_equal
+from "syntax_equality.lsrk" import cs_expr_equal
+from "thunk_ops.lsrk" import cl_selection_index, cl_selection_lookup
+from "equality.lsrk" import ClEquality, cl_equality_begin, cl_equality_reply, cl_equality_finish
+
+// Reuse the sites group's four-word index, first for Span::coordinates
+// (never the private occurrence), then for the normalized inline owner.
+fn cl_thunk_column(coords: Slice[u32], edit index: Slice[u32], edit triples: Slice[u32], column: u32) -> bool:
+  facets fuel
+  let none: u32=4294967295
+  if cl_selection_index(coords:, edit index:)==none: return false
+  for i in 0..<coords.len/4:
+    let id=cl_selection_lookup(coords:, index:, key: coords.tail(4*i).take(4))
+    if id==none: return false
+    triples[3*i+column]=id
+  return true
+
+// Build the same two-pass predecessor index as Sharing::new. Supply a
+// sealed expansion, original syntax arrays and fresh scratch. Successful
+// prior entries are one-based links, zero for first, u32 max for a skip.
+pub fn cl_thunk_index(generation: u64, document: u32, view: CsExpandedView, lease: CsAstLease, edit entries: Arena[CsAstEntry], edit thunks: Arena[CsThunkView], cells: Slice[u64], ranges, edges: Slice[u32], text: Slice[u8], edit coords, edit index, edit triples, edit classes, edit prior: Slice[u32], edit slots: Slice[u64]) -> u32:
+  facets fuel
+  requires document<4294967295
+  let none: u32=4294967295
+  if not cs_expanded_live(view:, lease:) or view.sealed!=1 or view.errors!=0 or lease.revision==none: return 5
+  if entries.len<lease.rows or cells.len<lease.cells or ranges.len/2<lease.ranges or edges.len<lease.edges or text.len<lease.bytes: return 5
+  let n=view.thunks
+  if n!=thunks.len: return 5
+  if coords.len/4<n or index.len<n or triples.len/3<n or classes.len<n or prior.len<n: return 2
+  for i in 0..<n:
+    let item=cs_expanded_thunk(view:, lease:, edit thunks:, index: i)
+    if item.instance>=view.instances or item.expr>=lease.rows or entries.at(item.expr).kind!=58: return 5
+    let span=cs_ast_span(lease:, edit entries:, cells:, node: item.expr)
+    if entries.at(item.expr).site>=lease.rows: return 5
+    triples[3*i]=item.instance
+    coords[4*i]=span.line
+    coords[4*i+1]=span.col
+    coords[4*i+2]=span.end_col
+    coords[4*i+3]=span.source_id
+  if not cl_thunk_column(coords: coords.take(4*n), edit index:, edit triples:, column: 1): return 2
+  for i in 0..<n:
+    let owner=thunks.at(i).owner
+    if not cs_owner_equal(a: owner, b: owner): return 5
+    coords[4*i]=owner.kind
+    coords[4*i+1]=0
+    coords[4*i+2]=0
+    coords[4*i+3]=0
+    if owner.kind==2:
+      coords[4*i+1]=owner.tag
+      coords[4*i+2]=owner.arm
+  if not cl_thunk_column(coords: coords.take(4*n), edit index:, edit triples:, column: 2): return 2
+  var job=cl_equality_begin(generation:, document:, revision: lease.revision, triples: triples.take(3*n), edit slots:, edit prior:, edit classes:)
+  // Each negative comparison strictly decreases the predecessor.
+  // A positive comparison advances to a later thunk.
+  for i in 0..<n:
+    if job.status!=1: break
+    let left=job.left
+    for j in 0..<left:
+      if job.status!=1 or job.left!=left: break
+      let right=job.right
+      let equal=cs_expr_equal(lease:, edit entries:, cells:, ranges:, edges:, text:, left: thunks.at(left).expr, right: thunks.at(right).expr)
+      if not cl_equality_reply(edit job:, generation:, document:, revision: lease.revision, left:, right:, equal:, prior:, edit classes:): return 5
+  if job.status!=0: return job.status
+  return cl_equality_finish(edit job:, generation:, document:, revision: lease.revision, triples: triples.take(3*n), classes:, edit slots:, edit prior:)

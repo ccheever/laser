@@ -28,35 +28,49 @@ fn at_fields_log(report: Slice[u8], edit buf: Arena[u8]) -> bool:
 			if not at_fields_append(edit buf:, s: line) or not buf.push(10): return false
 	return true
 
-fn at_fields_dir(base, test: Slice[u8], edit buf: Arena[u8]) -> bool:
+// Reserve space for each request fragment before copying it. The public
+// ABI permits the full u32 range. Small private arenas exercise refusal.
+fn at_fields_piece(capacity: u32, edit buf: Arena[u8], s: Slice[u8]) -> bool:
 	facets fuel
-	return at_fields_append(edit buf:, s: base) and buf.push(47) and at_fields_append(edit buf:, s: test)
+	if buf.len>capacity or s.len>capacity-buf.len: return false
+	return at_fields_append(edit buf:, s:)
 
-fn at_fields_project(scheme: bool, edit buf: Arena[u8]) -> bool:
+fn at_fields_dir(capacity: u32, base, test: Slice[u8], edit buf: Arena[u8]) -> bool:
 	facets fuel
-	if scheme: return at_fields_append(edit buf:, s: b"/Observe.xcodeproj/xcshareddata/xcschemes/Observe.xcscheme")
-	return at_fields_append(edit buf:, s: b"/Observe.xcodeproj/project.pbxproj")
+	// PathBuf::join replaces the base for rooted paths. The suffix
+	// owns one separator, including for an empty or slash-ended test.
+	if test.len==0: return at_fields_piece(capacity:, edit buf:, s: base)
+	if test[0]!=47:
+		if not at_fields_piece(capacity:, edit buf:, s: base) or not at_fields_piece(capacity:, edit buf:, s: b"/"): return false
+	var end=test.len
+	if test[end-1]==47: end-=1
+	return at_fields_piece(capacity:, edit buf:, s: test.take(end))
 
-fn at_fields_request(n: u32, root, base, test, id, swift, report: Slice[u8], edit buf: Arena[u8]) -> bool:
+fn at_fields_project(capacity: u32, scheme: bool, edit buf: Arena[u8]) -> bool:
+	facets fuel
+	if scheme: return at_fields_piece(capacity:, edit buf:, s: b"/Observe.xcodeproj/xcshareddata/xcschemes/Observe.xcscheme")
+	return at_fields_piece(capacity:, edit buf:, s: b"/Observe.xcodeproj/project.pbxproj")
+
+fn at_fields_request(n, capacity: u32, root, base, test, id, swift, report: Slice[u8], edit buf: Arena[u8]) -> bool:
 	facets fuel
 	if n==0:
-		if not at_fields_append(edit buf:, s: b"mkdir\x00") or not at_fields_dir(base:, test:, edit buf:): return false
-		return at_fields_append(edit buf:, s: b"/Observe.xcodeproj/xcshareddata/xcschemes")
+		if not at_fields_piece(capacity:, edit buf:, s: b"mkdir\x00") or not at_fields_dir(capacity:, base:, test:, edit buf:): return false
+		return at_fields_piece(capacity:, edit buf:, s: b"/Observe.xcodeproj/xcshareddata/xcschemes")
 	if n==1 or n==2:
-		if not at_fields_append(edit buf:, s: b"copy\x00") or not at_fields_append(edit buf:, s: root): return false
-		if not at_fields_append(edit buf:, s: b"/apple/tool/tests/dialog_access") or not at_fields_project(scheme: n==2, edit buf:): return false
-		if not buf.push(0) or not at_fields_dir(base:, test:, edit buf:): return false
-		return at_fields_project(scheme: n==2, edit buf:)
+		if not at_fields_piece(capacity:, edit buf:, s: b"copy\x00") or not at_fields_piece(capacity:, edit buf:, s: root): return false
+		if not at_fields_piece(capacity:, edit buf:, s: b"/apple/tool/tests/dialog_access") or not at_fields_project(capacity:, scheme: n==2, edit buf:): return false
+		if not at_fields_piece(capacity:, edit buf:, s: b"\x00") or not at_fields_dir(capacity:, base:, test:, edit buf:): return false
+		return at_fields_project(capacity:, scheme: n==2, edit buf:)
 	if n==3:
-		if not at_fields_append(edit buf:, s: b"write\x00") or not at_fields_dir(base:, test:, edit buf:): return false
-		return at_fields_append(edit buf:, s: b"/Observe.swift\x00") and at_fields_append(edit buf:, s: swift)
+		if not at_fields_piece(capacity:, edit buf:, s: b"write\x00") or not at_fields_dir(capacity:, base:, test:, edit buf:): return false
+		return at_fields_piece(capacity:, edit buf:, s: b"/Observe.swift\x00") and at_fields_piece(capacity:, edit buf:, s: swift)
 	if n==6: return at_fields_log(report:, edit buf:)
-	if not at_fields_append(edit buf:, s: b"xcodebuild\x00-project\x00") or not at_fields_dir(base:, test:, edit buf:): return false
-	if not at_fields_append(edit buf:, s: b"/Observe.xcodeproj\x00-scheme\x00Observe\x00-derivedDataPath\x00") or not at_fields_dir(base:, test:, edit buf:): return false
-	if not at_fields_append(edit buf:, s: b"/build\x00-jobs\x006\x00-parallel-testing-enabled\x00NO\x00ARCHS=arm64\x00CODE_SIGNING_ALLOWED=NO\x00-destination\x00id="): return false
-	if not at_fields_append(edit buf:, s: id): return false
-	if n==4: return at_fields_append(edit buf:, s: b"\x00-quiet\x00build-for-testing")
-	return at_fields_append(edit buf:, s: b"\x00test-without-building\x00-only-testing:Observe/Observe/") and at_fields_append(edit buf:, s: test)
+	if not at_fields_piece(capacity:, edit buf:, s: b"xcodebuild\x00-project\x00") or not at_fields_dir(capacity:, base:, test:, edit buf:): return false
+	if not at_fields_piece(capacity:, edit buf:, s: b"/Observe.xcodeproj\x00-scheme\x00Observe\x00-derivedDataPath\x00") or not at_fields_dir(capacity:, base:, test:, edit buf:): return false
+	if not at_fields_piece(capacity:, edit buf:, s: b"/build\x00-jobs\x006\x00-parallel-testing-enabled\x00NO\x00ARCHS=arm64\x00CODE_SIGNING_ALLOWED=NO\x00-destination\x00id="): return false
+	if not at_fields_piece(capacity:, edit buf:, s: id): return false
+	if n==4: return at_fields_piece(capacity:, edit buf:, s: b"\x00-quiet\x00build-for-testing")
+	return at_fields_piece(capacity:, edit buf:, s: b"\x00test-without-building\x00-only-testing:Observe/Observe/") and at_fields_piece(capacity:, edit buf:, s: test)
 
 // Supply the previous operation's error handle, or zero for success.
 // job = next stage, first error. Stage 7 is terminal. The operation
@@ -71,7 +85,7 @@ pub fn at_fields_xctest(edit job: Slice[u32], error: u32, root, base, test, id, 
 		return 0
 	if base_validate(s: test)!=as_u64(test.len) or base_validate(s: id)!=as_u64(id.len): return -4294967296
 	var buf: Arena[u8]=arena_new(0)
-	if not at_fields_request(n: job[0], root:, base:, test:, id:, swift:, report:, edit buf:): return -4294967296
+	if not at_fields_request(n: job[0], capacity: 4294967295, root:, base:, test:, id:, swift:, report:, edit buf:): return -4294967296
 	let wrote=at_fields_output(buf:, edit dst:)
 	if wrote>=0: job[0]+=1
 	return wrote

@@ -4,7 +4,7 @@ import os, runpy, sys
 root = Path(__file__).resolve().parents[1]
 parts = (root/'sources.txt').read_text().splitlines()
 vendored = (root/'vendor.txt').read_text().splitlines()
-services = ['design','occurrences','expansion','classes','syntax_index','facts','source_map','cli_params','param_ranges']
+services = ['design','occurrences','expansion','classes','syntax_index','facts','source_map','cli_params','param_folded','file_tokens','element_attrs','param_visit','param_ranges']
 contracts=['syntax/shared/document']+['types/shared/'+x for x in ['lexical','inferred','checked','checked_shapes','ternaries']]
 def body(standalone=False):
     files = vendored+parts if standalone else parts
@@ -19,6 +19,22 @@ def origin_source(parent,lead):
         [re.search(r'(?m)^pub fn '+name+r'\([^\n]*\n(?:[ \t][^\n]*\n|\n)*',origin)[0] for name in ops])
     return origin
 
+def token_dependencies(parent,lead,source):
+    # Resolve only the tags, state, physical row and spelling operations.
+    # Each is a normal shared input to the lead aggregate.
+    import re
+    import subprocess
+    paths=['vendor/contract/syntax/'+n for n in ('shared','lex/text','lex/grammar_table','tree/state')]
+    paths+=['vendor/forma/values/measure']
+    paths+=['vendor/kernel/style/vendor/kernel/schema/'+n for n in ('rom','common','build/rows','vocabulary')]
+    paths+=['tags/tables','tags/lookup','tags/valued','design_rows/vendor/kernel/style/lengths/theme','design_rows/inherit']
+    extra='\n'.join(lead['joined'](parent/(p+'.lsrk')).expandtabs(2) for p in paths)
+    functions=['cs_state_of','cl_tags_rows','cl_theme_inherit_kind','forma_kind_name']
+    module=subprocess.run([sys.executable,'-B','-c',
+        'from cli import reachable;import sys;sys.stdout.write(reachable(sys.stdin.read(),sys.argv[1:]))',
+        *functions],input=extra,text=True,stdout=subprocess.PIPE,cwd=parent/'oracle',check=True)
+    return module.stdout.replace('@export_abi\n','')
+
 def library(parent=None):
     """Use the lead's production join, including its shared service definitions once."""
     parent = parent or root.parent
@@ -32,6 +48,7 @@ def library(parent=None):
     origin=origin_source(parent,lead)
     source=lead['library'](extra=['table','number'])+'\n'+origin+'\n'+'\n'.join(lead['joined'](p).expandtabs(2) for p in files)
 
+    source+='\n'+token_dependencies(parent,lead,source)
     # Flattening makes every public helper a Wasm host entry. Keep the
     # materializer's arenas inside the calling slice-based operations.
     for name in ('forma_materialize','forma_probe_fold'):
@@ -63,7 +80,7 @@ def check_snapshots():
     return result
 
 def test_source():
-    return '\n'.join((root/'oracle'/name).read_text() for name in ['replay.lsrk','document_tests.lsrk','document_bounds.lsrk','provider_tests.lsrk','written_tests.lsrk','kernel_tests.lsrk'])
+    return '\n'.join((root/'oracle'/name).read_text() for name in ['replay.lsrk','document_tests.lsrk','document_bounds.lsrk','provider_tests.lsrk','written_tests.lsrk','service_tests.lsrk','kernel_tests.lsrk'])
 
 def stage_services(work):
     """Exercise the sibling imports as well as the lead's flattened production build."""
@@ -82,6 +99,30 @@ def stage_services(work):
     subprocess.run([sys.executable,'-B','-c',
                     'from pathlib import Path; from cli import stage_cli; import sys; stage_cli(Path("..").resolve(),Path(sys.argv[1]))',
                     str(work.resolve())],cwd=parent/'oracle',check=True)
+    (work/'checksum.lsrk').write_text((parent/'vendor/base/checksum.lsrk').read_text().replace('@export_abi\n',''))
+    # Use the same folding module as the consumer so the book is one type.
+    pf=work/'param_folded.lsrk'
+    pf.write_text(pf.read_text().replace('"folding.lsrk"', '"forma_inputs.lsrk"'))
+    import subprocess
+    subprocess.run([sys.executable,'-B','-c',
+        'from shared import stage_file_tokens; from pathlib import Path; import sys; stage_file_tokens(Path(sys.argv[1]),sys.stdin.read())',
+        str(work.resolve())],input=library(),text=True,cwd=parent/'oracle',check=True)
+    import re
+    subprocess.run([sys.executable,'-B','-c',
+        'from shared import stage_param_visit; from pathlib import Path; import sys; stage_param_visit(Path(sys.argv[1]),sys.stdin.read())',
+        str(work.resolve())],input=library(),text=True,cwd=parent/'oracle',check=True)
+    for path in [work/'token_ops.lsrk',work/'rewrite_ops.lsrk']:
+        prefix=path.stem+'_'
+        module=path.read_text()
+        for key in re.findall(r'(?m)^(?:pub )?record (\w+)',module):
+            module=re.sub(r'\b'+key+r'\b','Cl'+path.stem.replace('_','')+key,module)
+        sibling=work/('file_tokens.lsrk' if path.stem=='token_ops' else 'param_visit.lsrk')
+        api=sibling.read_text()
+        for key in re.findall(r'(?m)^pub fn (\w+)',module):
+            module=re.sub(r'\b'+key+r'\b',prefix+key,module)
+            api=re.sub(r'\b'+key+r'\b',prefix+key,api)
+        sibling.write_text(api)
+        path.write_text(module)
     # Select only the location operations. The unband formatter also
     # brings in a second copy of the base text and cursor definitions.
     none=next(line for line in (parent/'foundation/bytes.lsrk').read_text().splitlines() if line.startswith('const CL_NONE:'))
@@ -125,7 +166,13 @@ def stage_services(work):
     for name in re.findall(r'^pub record (\w+):',fields,re.M):
         if re.search(r'\b'+name+r'\b',core):
             imports.add('from "fields.lsrk" import '+name)
-    for name in ['base_scalar','base_validate','base_whitespace']:
+    checksum=lead['joined'](parent/'vendor/base/checksum.lsrk').expandtabs(2)
+    assert core.count(checksum)==1
+    core=core.replace(checksum,'')
+    for name in ('base_fnv64','base_crc32'):
+        if name in core or any(name in s for s in consumers):
+            imports.add('from "checksum.lsrk" import '+name)
+    for name in ['base_scalar' ,'base_validate','base_whitespace']:
         core,n=re.subn(r'(?m)^@export_abi\npub fn '+name+r'\([^\n]*\n(?:[ \t][^\n]*\n|\n)*','',core)
         assert n==1,name
         imports.add('from "forma_parser.lsrk" import '+name)

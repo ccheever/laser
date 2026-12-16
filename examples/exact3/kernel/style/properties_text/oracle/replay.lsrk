@@ -13,6 +13,8 @@ fn ks_pt_test_font(kind: u32,s,t,w: Slice[u8]) -> bool:
 		if ks_pt_font(s:,axes: kind==2,edit pairs: pairs.as_mut_slice())!=n: return false
 		if n>16: return true
 		if ks_pt_lookup(pairs: pairs.as_slice().take(2*n),tag: 0x77676874)!=w.read_u64_le(4): return false
+	let view=ks_pt_font_view(axes: kind!=1,count: n)
+	if as_u32(view)!=n or ((view>>32)!=0)!=(n==0): return false
 	for i in 0..<2*n:
 		if pairs[i]!=w.read_u32_le(offset+4*i): return false
 	let size=ks_pt_font_text(pairs: pairs.as_slice().take(2*n),axes: kind!=1,edit dst: dst.as_mut_slice())
@@ -35,14 +37,29 @@ fn ks_pt_test_edits(s,t,w: Slice[u8]) -> bool:
 	if not ks_pt_resolve(change: change.as_slice(),edit spans: spans.as_mut_slice()): return false
 	for i in 0..<11:
 		if spans[i]!=w.read_u64_le(128+i*24): return false
-	return true
+	var names: FixedArray[u32,11]=fixed_new()
+	for i in 0..<11: spans[i]=w.read_u64_le(112+i*24)
+	let result=ks_decorations_reconcile(before: s,after: t,edit spans: spans.as_mut_slice(),edit names: names.as_mut_slice())
+	if result.provisional!=change[5] or result.first!=0: return false
+	var kept: u32=0
+	for i in 0..<11:
+		let expected=w.read_u64_le(128+i*24)
+		if expected==0: continue
+		if names[kept]!=i or spans[kept]!=expected: return false
+		kept+=1
+	return kept==result.count
 
-fn ks_pt_test_numbers(s,t,w: Slice[u8]) -> bool:
+fn ks_pt_test_numbers(s,t,w: Slice[u8],positiveTie: bool) -> bool:
 	let a=w.read_u32_le(0)
 	let b=w.read_u32_le(4)
 	let high=s.tail(a).take(b)
+	let bounds=ks_range_of(low: s.take(a),high:,step: s.tail(a+b),positiveTie:)
+	if bounds.minBits!=w.read_u64_le(8) or bounds.maxBits!=w.read_u64_le(16): return false
+	if bounds.stepBits!=w.read_u64_le(24) or bounds.hasStep!=sc_flag(on: bounds.stepBits!=0,mask: 1): return false
+	let progress=ks_progress_of(value: t,high:)
+	if progress.valueBits!=w.read_u64_le(56) or progress.maxBits!=w.read_u64_le(64): return false
 	var r: FixedArray[f64,3]=fixed_new()
-	if not ks_pt_range(low: s.take(a),high:,step: s.tail(a+b),edit dst: r.as_mut_slice()): return false
+	if not ks_pt_range(low: s.take(a),high:,step: s.tail(a+b),positiveTie:,edit dst: r.as_mut_slice()): return false
 	for i in 0..<3:
 		if f64_to_bits(r[i])!=w.read_u64_le(8+8*i): return false
 	var dst: FixedArray[f64,2]=fixed_new()
@@ -57,10 +74,13 @@ fn ks_pt_test_numbers(s,t,w: Slice[u8]) -> bool:
 fn ks_pt_test_props(kind: u32,s,t,r,w: Slice[u8]) -> bool:
 	if kind==6:
 		let node=w.read_u32_le(0)
-		let id=ks_pt_control(node:,kind: s,role: t,present: w.read_u32_le(4)!=0)
+		let present=w.read_u32_le(4)!=0
+		let id=ks_control_control_kind(node:,kind: s,role: t,hasValue: false,hasStart: present)
+		if ks_control_control_kind(node:,kind: s,role: t,hasValue: present,hasStart: false)!=id: return false
 		if id!=w.read_u32_le(8): return false
-		if ks_pt_option(text: node==1,tag: r)!=(w.read_u32_le(12)!=0): return false
+		if ks_control_is_option_node(node:,tag: r)!=(w.read_u32_le(12)!=0): return false
 		if id==SC_NONE: return true
+		if ks_control_default_control_size(kind: id,column: 0,em: 16.0)!=w.read_u64_le(16): return false
 		let size=ks_pt_size(id)
 		for i in 0..<2:
 			var v=as_u32(size>>(i*32))
@@ -68,12 +88,13 @@ fn ks_pt_test_props(kind: u32,s,t,r,w: Slice[u8]) -> bool:
 			if v!=w.read_u32_le(16+4*i): return false
 		return true
 	if kind==7:
-		let limit=ks_pt_maxlength(tag: t,kind: s,limit: as_i64(w.read_u64_le(0)),maxIndex: 0xffffffffffffffff)
+		let limit=ks_control_text_maxlength(tag: t,kind: s,hasType: true,limit: as_i64(w.read_u64_le(0)),maxIndex: 0xffffffffffffffff)
 		if as_u64(limit)!=w.read_u64_le(8): return false
-		return ks_pt_limit(s: r,limit: as_u64(limit))==w.read_u32_le(16)
+		let span=ks_control_limit_text(s: r,limit: as_u64(limit))
+		return span.first==0 and span.count==w.read_u32_le(16)
 	if kind==8:
 		var text: FixedArray[u8,64]=fixed_new()
-		let len=ks_pt_label(s:,edit dst: text.as_mut_slice())
+		let len=ks_control_option_label(text: s,edit dst: text.as_mut_slice())
 		return len==as_u64(t.len) and text.as_slice().eq_at(0,t)
 	if kind==9:
 		let n=w.len/4-3
@@ -121,10 +142,31 @@ fn ks_replay_properties_text(data: Slice[u8]) -> bool:
 			if not ks_pt_test_font(kind: m,s:,t:,w:): return false
 		else if m==4:
 			if not ks_pt_test_edits(s:,t:,w:): return false
-		else if m==5:
-			if not ks_pt_test_numbers(s:,t:,w:): return false
+		else if m==5 or m==15:
+			if not ks_pt_test_numbers(s:,t:,w:,positiveTie: m==15): return false
 		else if m<11:
 			if not ks_pt_test_props(kind: m,s:,t:,r: body.tail(a+b).take(c),w:): return false
+		else if m==20:
+			if not ks_pt_test_strings(s:,t:,heap: w.read_u32_le(0)!=0): return false
+		else if m==21:
+			if not ks_pt_test_value(w:): return false
+		else if m==22:
+			if ks_pt_prefix(count: w.read_u32_le(0),clear: w.read_u32_le(4)!=0)!=w.read_u64_le(8): return false
+		else if m==18:
+			var error: FixedArray[u8,128]=fixed_new()
+			let code=w.read_u32_le(0)
+			if ks_pt_font_error(code:,edit dst: error.as_mut_slice())!=t.len: return false
+			if not error.as_slice().eq_at(0,t): return false
+		else if m==19:
+			let size=ks_control_default_control_size(kind: w.read_u32_le(0),column: w.read_u32_le(4),em: f32_from_bits(w.read_u32_le(8)))
+			if size!=w.read_u64_le(12): return false
+		else if m==16:
+			var font: FixedArray[u32,3]=fixed_new()
+			if not ks_pt_default_font(edit dst: font.as_mut_slice()): return false
+			for j in 0..<3:
+				if font[j]!=w.read_u32_le(j*4): return false
+		else if m==17:
+			if not ks_pt_test_projection(w:): return false
 		else if m==14:
 			let span=ks_pt_name(mode: w.read_u32_le(0),id: w.read_u32_le(4))
 			if span!=w.read_u64_le(8) or as_u32(span>>32)-as_u32(span)!=s.len: return false
@@ -146,7 +188,7 @@ fn test_ks_pt_abi_guards() -> bool:
 	var input: FixedArray[u32,4]=fixed_new()
 	var v: FixedArray[f64,3]=fixed_new()
 	let bad=b"\xff"
-	if ks_pt_range(low: b"",high: b"",step: b"",edit dst: v.as_mut_slice().take_mut(2)): return false
+	if ks_pt_range(low: b"",high: b"",step: b"",positiveTie: false,edit dst: v.as_mut_slice().take_mut(2)): return false
 	if ks_pt_progress(value: b"",high: b"",edit dst: v.as_mut_slice().take_mut(1)): return false
 	if ks_pt_sanitize(low: 1.0,high: 0.0,step: 1.0,stepped: true,x: 2.0,shown: false,s: b"",edit dst: v.as_mut_slice()): return false
 	if ks_pt_sanitize(low: 1.0,high: 1.0,step: 1.0,stepped: true,x: 2.0,shown: false,s: b"",edit dst: v.as_mut_slice().take_mut(0)): return false
@@ -154,6 +196,8 @@ fn test_ks_pt_abi_guards() -> bool:
 	if ks_pt_edit(before: bad,after: b"",edit dst: words.as_mut_slice()): return false
 	if ks_pt_edit(before: b"",after: bad,edit dst: words.as_mut_slice()): return false
 	if ks_pt_resolve(change: words.as_slice().take(4),edit spans: spans.as_mut_slice()): return false
+	var text: FixedArray[u8,2]=fixed_new()
+	if ks_control_option_label(text: bad,edit dst: text.as_mut_slice())!= ~as_u64(0): return false
 	if ks_pt_limit(s: bad,limit: 1)!=0xffffffff: return false
 	if ks_pt_maxlength(tag: b"",kind: b"text",limit: 4294967296,maxIndex: 4294967295)!= -1: return false
 	if ks_pt_maxlength(tag: b"",kind: b"text",limit: 4294967295,maxIndex: 4294967295)!=4294967295: return false
@@ -234,7 +278,16 @@ fn test_ks_pt_update_limits() -> bool:
 @export_abi
 fn test_ks_pt_zero_tie() -> bool:
 	let z=f32_from_bits(0x80000000)
-	return f32_to_bits(ks_pt_max(a: 0.0,b: z))==0 and f32_to_bits(ks_pt_max(a: z,b: 0.0))==0
+	for i in 0..<4:
+		var a: f32=0.0
+		var b: f32=0.0
+		if i>=2: a=z
+		if i%2!=0: b=z
+		let arm=ks_pt_max(a:,b:,positiveTie: true)
+		let host=ks_pt_max(a:,b:,positiveTie: false)
+		if f32_to_bits(arm)!=(f32_to_bits(a)&f32_to_bits(b)): return false
+		if f32_to_bits(host)!=f32_to_bits(b): return false
+	return true
 
 @export_abi
 fn test_ks_pt_resolve_minimum() -> bool:
@@ -243,3 +296,244 @@ fn test_ks_pt_resolve_minimum() -> bool:
 	spans[0]=0x100000000
 	if not ks_pt_resolve(change: change.as_slice(),edit spans: spans.as_mut_slice()): return false
 	return spans[0]==0
+
+@export_abi
+fn test_ks_pt_metric_limits() -> bool:
+	if ks_control_default_control_size(kind: 12,column: 0,em: 1.0)!= ~as_u64(0): return false
+	if ks_control_default_control_size(kind: 1,column: 6,em: 1.0)!= ~as_u64(0): return false
+	return ks_control_text_maxlength(tag: b"",kind: b"",hasType: false,limit: 0,maxIndex: 0)==0
+
+fn ks_pt_test_projection(w: Slice[u8]) -> bool:
+	let paragraph=w.read_u32_le(0)!=0
+	var mask: FixedArray[u64,4]=fixed_new()
+	var src: FixedArray[u64,47]=fixed_new()
+	var dst: FixedArray[u64,47]=fixed_new()
+	if not ks_from_style_rows_request(paragraph:,edit mask: mask.as_mut_slice()): return false
+	for i in 0..<4:
+		if mask[i]!=w.read_u64_le(4+8*i): return false
+	for j in 0..<3:
+		for i in 0..<4: mask[i]=w.read_u64_le(4+32*j+8*i)
+		for i in 0..<47: src[i]=w.read_u64_le(100+376*j+8*i)
+		var count: u32=4
+		if j==0: count=0
+		if not ks_from_style_rows_take(paragraph:,mask: mask.as_slice().take(count),src: src.as_slice(),edit dst: dst.as_mut_slice()): return false
+	if not ks_from_style_rows_finish(paragraph:,edit rows: dst.as_mut_slice()): return false
+	for i in 0..<47:
+		if dst[i]!=w.read_u64_le(1228+8*i): return false
+	return true
+
+@export_abi
+fn test_ks_pt_projection_refusal() -> bool:
+	var mask: FixedArray[u64,5]=fixed_new()
+	var src: FixedArray[u64,47]=fixed_new()
+	var dst: FixedArray[u64,47]=fixed_new()
+	var font: FixedArray[u32,2]=fixed_new()
+	if ks_pt_default_font(edit dst: font.as_mut_slice()): return false
+	if ks_from_style_rows_request(paragraph: true,edit mask: mask.as_mut_slice()): return false
+	if ks_from_style_rows_request(paragraph: false,edit mask: mask.as_mut_slice().take_mut(3)): return false
+	if ks_from_style_rows_finish(paragraph: true,edit rows: dst.as_mut_slice().take_mut(46)): return false
+	if ks_from_style_rows_take(paragraph: true,mask: mask.as_slice(),src: src.as_slice(),edit dst: dst.as_mut_slice()): return false
+	let empty=mask.as_slice().take(0)
+	if ks_from_style_rows_take(paragraph: true,mask: empty,src: src.as_slice().take(46),edit dst: dst.as_mut_slice()): return false
+	if ks_from_style_rows_take(paragraph: true,mask: empty,src: src.as_slice(),edit dst: dst.as_mut_slice().take_mut(46)): return false
+	src[4]=8
+	src[11]=16
+	src[7]=0x200000000
+	src[12]=1
+	src[13]=5
+	if not ks_from_style_rows_take(paragraph: true,mask: empty,src: src.as_slice(),edit dst: dst.as_mut_slice()): return false
+	dst[12]=1
+	dst[13]=4
+	if not ks_from_style_rows_finish(paragraph: false,edit rows: dst.as_mut_slice()): return false
+	if dst[13]!=4: return false
+	dst[13]=5
+	dst[7]=src[7]
+	for i in 0..<14:
+		if i!=4 and i!=7 and i!=11 and i!=12 and i!=13: continue
+		let old=src[i]
+		if i==7: src[i]=0x300000000
+		else: src[i]+=1
+		if ks_from_style_rows_take(paragraph: true,mask: empty,src: src.as_slice(),edit dst: dst.as_mut_slice()): return false
+		if dst[i]!=old: return false
+		if i==7 or i>=12:
+			if ks_from_style_rows_finish(paragraph: true,edit rows: src.as_mut_slice()): return false
+		src[i]=old
+	return true
+
+@export_abi
+fn test_ks_pt_publication() -> bool:
+	var names: FixedArray[u32,1]=fixed_new()
+	var spans: FixedArray[u64,1]=fixed_new()
+	var delta: FixedArray[u32,6]=fixed_new()
+	var bytes: FixedArray[u8,2]=fixed_new()
+	if ks_pt_copy_text(s: b"xyz",edit dst: bytes.as_mut_slice()): return false
+	if ks_pt_copy_text(s: b"a\xff",edit dst: bytes.as_mut_slice()): return false
+	if bytes[0]!=0 or not ks_pt_copy_text(s: b"xy",edit dst: bytes.as_mut_slice()): return false
+	if not bytes.as_slice().eq_at(0,b"xy"): return false
+	spans[0]=1
+	let bad=ks_decorations_reconcile(before: b"x",after: b"\xff",edit spans: spans.as_mut_slice(),edit names: names.as_mut_slice())
+	if bad.provisional!=SC_NONE or bad.first!=0 or bad.count!=0 or spans[0]!=1: return false
+	for i in 0..<9:
+		var len: u32=6
+		var capacity: u32=1
+		for j in 0..<6: delta[j]=0
+		if i==0: len=5
+		if i==1: capacity=0
+		if i==2: delta[5]=2
+		if i==3 or i==4: delta[0]=1
+		if i==3:
+			delta[2]=1
+			delta[4]=1
+		if i==4: delta[3]=1
+		if i==4 or i==5: delta[1]=1
+		if i==6: delta[2]=1
+		if i==7: delta[3]=1
+		if i==8: delta[4]=1
+		let r=ks_decorations_resolve(change: delta.as_slice().take(len),edit spans: spans.as_mut_slice(),edit names: names.as_mut_slice().take_mut(capacity))
+		if r.provisional!=SC_NONE or r.count!=0 or spans[0]!=1: return false
+	return true
+
+@export_abi
+fn test_ks_pt_font_limits() -> bool:
+	var buf: FixedArray[u8,1]=fixed_new()
+	if ks_pt_font_view(axes: true,count: 9)!= ~as_u64(0): return false
+	if ks_pt_font_view(axes: false,count: 17)!= ~as_u64(0): return false
+	if ks_pt_font_error(code: 16,edit dst: buf.as_mut_slice())!=SC_NONE: return false
+	if ks_pt_font_error(code: 22,edit dst: buf.as_mut_slice())!=SC_NONE: return false
+	return ks_pt_font_error(code: 17,edit dst: buf.as_mut_slice())==SC_SHORT
+
+fn ks_pt_test_strings(s,t: Slice[u8],heap: bool) -> bool:
+	var local: FixedArray[u8,23]=fixed_new()
+	var shared: FixedArray[u8,3072]=fixed_new()
+	let size=ks_pt_shared_capacity(s.len)
+	if (size!=0)!=heap: return false
+	let text=ks_pt_string(s:,edit local: local.as_mut_slice(),edit shared: shared.as_mut_slice().take_mut(size))
+	if text.refs!=1 or text.count!=t.len or text.first!=0: return false
+	if not heap: return local.as_slice().eq_at(0,t)
+	var item=text
+	if not ks_pt_retain(edit item:) or item.refs!=2: return false
+	if not ks_pt_release(edit item:) or item.refs!=1 or item.count!=s.len: return false
+	if not shared.as_slice().eq_at(item.first,t): return false
+	if not ks_pt_release(edit item:) or item.refs!=0 or item.count!=0 or item.first!=SC_NONE: return false
+	return not ks_pt_retain(edit item:) and not ks_pt_release(edit item:)
+
+fn ks_pt_test_value(w: Slice[u8]) -> bool:
+	let tag=w.read_u32_le(0)
+	let bits=w.read_u64_le(8)
+	let value=ks_pt_read_value(tag:,bits:,text: 1,want: SC_NONE)
+	if value.tag!=w.read_u32_le(4) or value.bits!=bits: return false
+	for i in 0..<4:
+		let v=ks_pt_read_value(tag:,bits:,text: 1,want: i)
+		if (v.tag!=SC_NONE)!=(w.read_u32_le(16+i*12)!=0): return false
+		if v.bits!=w.read_u64_le(20+i*12): return false
+	return true
+
+@export_abi
+fn test_ks_pt_value_guards() -> bool:
+	var local: FixedArray[u8,23]=fixed_new()
+	var shared: FixedArray[u8,23]=fixed_new()
+	let a=ks_pt_string(s: b"012345678901234567890123",edit local: local.as_mut_slice(),edit shared: shared.as_mut_slice())
+	let b=ks_pt_string(s: b"\xff",edit local: local.as_mut_slice(),edit shared: shared.as_mut_slice())
+	if a.refs!=0 or a.first!=SC_NONE or b.refs!=0 or b.first!=SC_NONE: return false
+	var full=KsText(first: 0,count: 24,refs: SC_NONE)
+	if ks_pt_retain(edit item: full) or full.refs!=SC_NONE: return false
+	let x=ks_pt_read_value(tag: 0,bits: 1,text: SC_NONE,want: 0)
+	let y=ks_pt_read_value(tag: 1,bits: 2,text: 0,want: 1)
+	let z=ks_pt_read_value(tag: 4,bits: 0,text: 0,want: SC_NONE)
+	if x.tag!=SC_NONE or y.tag!=SC_NONE or z.tag!=SC_NONE: return false
+	let list=KsPropList(first: 0xfffffffe,count: 3)
+	if ks_prop_list_iter(list:,index: 0)!=0xfffffffe or ks_prop_list_iter(list:,index: 1)!=SC_NONE: return false
+	if ks_prop_list_iter(list:,index: 2)!=SC_NONE: return false
+	return ks_prop_list_iter(list: ks_prop_list_new(),index: 0)==SC_NONE
+
+@export_abi
+fn test_ks_pt_offsets() -> bool:
+	let huge=KsSpan(first: 0xfffffffe,count: 2)
+	if ks_pt_span_fits(span: huge,size: 0xffffffff): return false
+	if ks_pt_span_fits(span: huge,size: 1): return false
+	if ks_pt_span_fits(span: KsSpan(first: 2,count: 2),size: 3): return false
+	if not ks_pt_span_fits(span: KsSpan(first: 3,count: 0),size: 3): return false
+	if not ks_pt_span_fits(span: KsSpan(first: 0,count: 3),size: 3): return false
+	var empty: FixedArray[u32,132]=fixed_new()
+	if not ks_pt_run_offsets(s: b"",edit runs: empty.as_mut_slice()): return false
+	if ks_pt_run_offsets(s: b"",edit runs: empty.as_mut_slice().take_mut(11)): return false
+	if ks_pt_run_offsets(s: b"a",edit runs: empty.as_mut_slice()): return false
+	var words: FixedArray[u32,36]=fixed_new()
+	let text=b"a\xc3\xa9"
+	words[0]=1
+	if ks_pt_run_offsets(s: b"\xff",edit runs: words.as_mut_slice()): return false
+	if ks_pt_run_offsets(s: text,edit runs: words.as_mut_slice().take_mut(35)): return false
+	if not ks_pt_run_offsets(s: b"",edit runs: words.as_mut_slice().take_mut(0)): return false
+	words[0]=1
+	words[12]=1
+	words[24]=1
+	if ks_pt_run_offsets(s: text,edit runs: words.as_mut_slice()): return false
+	words[12]=0
+	if ks_pt_run_offsets(s: text,edit runs: words.as_mut_slice()): return false
+	words[24]=0xffffffff
+	if ks_pt_run_offsets(s: text,edit runs: words.as_mut_slice()): return false
+	if words[12]!=0: return false
+	words[24]=2
+	for i in 0..<3:
+		for j in 1..<12: words[i*12+j]=i*12+j
+	if not ks_pt_run_offsets(s: text,edit runs: words.as_mut_slice()): return false
+	for i in 0..<3:
+		for j in 1..<12:
+			if words[i*12+j]!=i*12+j: return false
+	return words[0]==1 and words[12]==1 and words[24]==3
+
+@export_abi
+fn test_ks_pt_pool() -> bool:
+	var keys: FixedArray[u32,3]=fixed_new()
+	var slots: FixedArray[u32,3]=fixed_new()
+	if ks_pt_pool_write(edit keys: keys.as_mut_slice(),edit slots: slots.as_mut_slice(),count: 1,allocated: 0,id: 2,put: false)!= ~as_u64(0): return false
+	if ks_pt_pool_write(edit keys: keys.as_mut_slice(),edit slots: slots.as_mut_slice(),count: 0,allocated: 4,id: 2,put: false)!= ~as_u64(0): return false
+	for i in 0..<3:
+		let r=ks_pt_pool_write(edit keys: keys.as_mut_slice(),edit slots: slots.as_mut_slice(),count: i,allocated: i,id: 3-i,put: true)
+		if as_u32(r)!=i or as_u32(r>>32)!=i+1: return false
+	for i in 0..<3:
+		let e=ks_pt_entry(keys: keys.as_slice(),slots: slots.as_slice(),count: 3,index: i)
+		if e.id!=i+1 or e.value!=2-i: return false
+	for i in 0..<4:
+		var len: u32=3
+		var n: u32=3
+		var capacity: u32=3
+		if i==1: len=2
+		if i==2: n=2
+		if i==3: capacity=2
+		if ks_pt_pool_write(edit keys: keys.as_mut_slice().take_mut(len),edit slots: slots.as_mut_slice().take_mut(capacity),count: 3,allocated: n,id: 4,put: true)!= ~as_u64(0): return false
+		if i==0: continue
+		let e=ks_pt_entry(keys: keys.as_slice().take(len),slots: slots.as_slice().take(capacity),count: n,index: 2)
+		if e.id!=SC_NONE or e.value!=SC_NONE: return false
+	if ks_pt_pool_write(edit keys: keys.as_mut_slice(),edit slots: slots.as_mut_slice(),count: 3,allocated: 3,id: 2,put: true)!=0x300000001: return false
+	if ks_pt_pool_write(edit keys: keys.as_mut_slice(),edit slots: slots.as_mut_slice(),count: 3,allocated: 3,id: 2,put: false)!=0x200000001: return false
+	if ks_pt_pool_write(edit keys: keys.as_mut_slice(),edit slots: slots.as_mut_slice(),count: 2,allocated: 3,id: 2,put: false)!=0x2ffffffff: return false
+	if ks_pt_pool_write(edit keys: keys.as_mut_slice(),edit slots: slots.as_mut_slice(),count: 2,allocated: 3,id: 4,put: true)!=0x300000001: return false
+	return keys[2]==4 and slots[2]==1
+
+@export_abi
+fn test_ks_pt_choice() -> bool:
+	var a: FixedArray[u8,2]=fixed_new()
+	var b: FixedArray[u8,3]=fixed_new()
+	for i in 0..<4:
+		let options=b"xyzabcd\xff"
+		var pos: u32=0
+		var size: u32=2
+		var at: u32=3
+		var n: u32=3
+		if i==0: size=3
+		if i==1: n=4
+		if i==2:
+			pos=7
+			size=1
+		if i==3:
+			at=7
+			n=1
+		let bad=ks_control_choice_copy(view: 7,disabled: true,value: options.tail(pos).take(size),label: options.tail(at).take(n),edit a: a.as_mut_slice(),edit b: b.as_mut_slice())
+		if bad.value!=SC_NONE or bad.label!=SC_NONE or bad.view!=0 or bad.disabled!=0: return false
+		if a[0]!=0 or b[0]!=0: return false
+	for i in 0..<2:
+		let pair=ks_control_choice_copy(view: 7,disabled: i!=0,value: b"xy",label: b"abc",edit a: a.as_mut_slice(),edit b: b.as_mut_slice())
+		if pair.value!=0 or pair.label!=1 or pair.view!=7 or pair.disabled!=i: return false
+		if not a.as_slice().eq_at(0,b"xy") or not b.as_slice().eq_at(0,b"abc"): return false
+	return true

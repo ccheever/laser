@@ -74,10 +74,25 @@ pub fn ses_inspect_board_id(code: u32, edit dst: Slice[u8]) -> i64:
 @export_abi
 pub fn ses_inspect_pretty(src: Slice[u8], newline: bool, edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
+	var state=SesInspectJson(depth: 0, quoted: false, escape: false, previous: 0)
+	return ses_inspect_pretty_page(src:, following: 0, last: true, newline:, edit state:, edit dst:)
+
+pub record SesInspectJson:
+	depth: u32
+	quoted: bool
+	escape: bool
+	previous: u8
+
+// A failed page is retryable. Publish the next cursor only on success.
+@export_abi
+pub fn ses_inspect_pretty_page(src: Slice[u8], following: u8, last, newline: bool, edit state: SesInspectJson, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
 	if src.len==0 or base_validate(src)!=as_u64(src.len): return -2
-	var quoted=false
-	var escape=false
-	var depth: u32=0
+	var quoted=state.quoted
+	var escape=state.escape
+	var depth=state.depth
+	if depth>2147483647: return -2
+	var previous=state.previous
 	var n: u32=0
 	for i in 0..<src.len:
 		let c=src[i]
@@ -86,11 +101,12 @@ pub fn ses_inspect_pretty(src: Slice[u8], newline: bool, edit dst: Slice[u8]) ->
 		if close:
 			if depth==0: return -2
 			depth-=1
-			if i>0 and src[i-1]!=91 and src[i-1]!=123:
+			if previous!=91 and previous!=123:
 				let next=base_indent(edit dst:, at: n, depth:)
 				if next<0: return -1
 				n=as_u32(next)
 		if n>=dst.len: return -1
+		previous=c
 		dst[n]=c
 		n+=1
 		if quoted:
@@ -105,13 +121,19 @@ pub fn ses_inspect_pretty(src: Slice[u8], newline: bool, edit dst: Slice[u8]) ->
 			if open:
 				if depth>=2147483647: return -1
 				depth+=1
-				if i+1<src.len and (src[i+1]==93 or src[i+1]==125): continue
+				var after=following
+				if i+1<src.len: after=src[i+1]
+				if after==93 or after==125: continue
 			let next=base_indent(edit dst:, at: n, depth:)
 			if next<0: return -1
 			n=as_u32(next)
-	if depth!=0 or quoted: return -2
-	if newline:
+	if last and (depth!=0 or quoted): return -2
+	if last and newline:
 		if n>=dst.len: return -1
 		dst[n]=10
 		n+=1
+	state.depth=depth
+	state.quoted=quoted
+	state.escape=escape
+	state.previous=previous
 	return as_i64(n)

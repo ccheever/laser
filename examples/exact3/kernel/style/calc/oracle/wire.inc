@@ -10,19 +10,54 @@ pub(super) fn decode(r: &mut Reader<'_>, row: StyleId) -> Result<Comparison, Dec
         0 => checked_tree(r, 0).map(Comparison::intern),
         1 => {
             let text = std::str::from_utf8(&s[5..status as u32 as usize]).unwrap();
-            let tag = laser_style::ks_calc_request(text.as_bytes(), row as u32, false, &mut [0; 3])
+            let mut size = 64;
+            loop {
+                let mut tree = vec![0; size];
+                let mut span = [0; 3];
+                let action = laser_style::ks_calc_wire_text(
+                    text.as_bytes(),
+                    row as u32,
+                    row.refuses_percent(),
+                    super::env::linked(),
+                    &mut vec![0; size],
+                    &mut vec![0; size * 4 + 4],
+                    &mut tree,
+                    &mut span,
+                )
                 .unwrap();
-            if tag != 1 {
+                match action {
+                    u32::MAX => {
+                        size = super::bridge::grow(size);
+                        continue;
+                    }
+                    1 => {
+                        let c = Comparison::substitution(text, row);
+                        if laser_style::ks_calc_text_accept(text.as_bytes(), &c.0.key, row as u32)
+                            .unwrap()
+                        {
+                            return Ok(c);
+                        }
+                    }
+                    2 => {
+                        let _held = Comparison::substitution(
+                            &text[span[0] as usize..span[1] as usize],
+                            row,
+                        );
+                        drop(Comparison::substitution(text, row));
+                    }
+                    3 | 4 => {
+                        let _held = Comparison::intern(super::bridge::unpack(
+                            &mut tree[..span[2] as usize].chunks_exact(2),
+                        ));
+                        if action == 3 {
+                            drop(Comparison::substitution(text, row));
+                        }
+                    }
+                    0 => {}
+                    _ => unreachable!(),
+                }
                 return Err(invalid);
             }
-            let value = crate::StyleValue::Text(text.into()).dimension(row, row.admits_auto());
-            if let Ok(crate::Dimension::Compare(c)) = value {
-                if laser_style::ks_calc_text_accept(text.as_bytes(), &c.0.key, row as u32).unwrap()
-                {
-                    return Ok(c);
-                }
-            }
-            Err(invalid)
         }
         2 => Err(DecodeError::Truncated {
             needed: detail[0] as usize,

@@ -1,0 +1,263 @@
+// Continuation for a staged document that outgrows all simultaneous loans.
+// The first 128 words are the parser's directory. A miss saves the PC of
+// the access, with operands still on the stack. K requests a fresh window
+// by page number. The backing may be discontiguous and lazily zeroed.
+const PG_PC: u32=128
+const PG_FP: u32=129
+const PG_SP: u32=130
+const PG_PAGE: u32=131
+const PG_STATUS: u32=132
+const PG_ARGS: u32=144
+
+@export_abi
+pub fn pg_words() -> u32:
+	facets no_gc
+	return PG_WORDS
+
+@export_abi
+pub fn pg_begin(op: u64, a: u64, b: u64, n: u64, lines: u64, arg: u64, kinds: u64, faces: u64, mode: u64, edit state: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if state.len<PG_WORDS: return 2
+	for i in 0..<PG_WORDS: state[i]=0
+	state[PG_FP]=as_u64(PG_ARGS)
+	state[PG_SP]=as_u64(PG_ARGS)+as_u64(PG_FRAMES[0])
+	state[PG_ARGS]=op
+	state[PG_ARGS+1]=a
+	state[PG_ARGS+2]=b
+	state[PG_ARGS+3]=n
+	state[PG_ARGS+4]=lines
+	state[PG_ARGS+5]=arg
+	state[PG_ARGS+6]=kinds
+	state[PG_ARGS+7]=faces
+	state[PG_ARGS+8]=mode
+	return 0
+
+fn pg_compare(op: u32, a: u64, b: u64) -> bool:
+	facets no_gc
+	if op==PG_EQ: return a==b
+	if op==PG_NE: return a!=b
+	if op==PG_LT: return a<b
+	if op==PG_LE: return a<=b
+	if op==PG_GT: return a>b
+	return a>=b
+
+fn pg_binary(op: u32, a: u64, b: u64) -> u64:
+	facets no_gc, fuel
+	if op==PG_ADD: return a+b
+	if op==PG_SUB: return a-b
+	if op==PG_MUL: return a*b
+	if op==PG_DIV: return a/b
+	if op==PG_MOD: return a%b
+	if op==PG_BAND: return a&b
+	if op==PG_BOR: return a|b
+	if op==PG_XOR: return a^b
+	if op==PG_SHL: return a<<b
+	if op==PG_SHR: return a>>b
+	if op==PG_WRAP_ADD: return a+%b
+	if op==PG_WRAP_MUL: return a*%b
+	if op==PG_SCALE: return pg_scale(level: a, code: b!=0)
+	if op==PG_BYTE: return as_u64(PG_DATA[as_u32(a+4+b)])
+	if pg_compare(op:, a:, b:): return 1
+	return 0
+
+@export_abi
+pub fn pg_step(edit state: Slice[u64], edit page: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if state.len<PG_WORDS or page.len==0: return 2
+	var pc=as_u32(state[PG_PC])
+	var fp=as_u32(state[PG_FP])
+	var sp=as_u32(state[PG_SP])
+	let base=state[PG_PAGE]*as_u64(page.len)
+	while pc<PG_CODE.len/4:
+		let word=PG_CODE.read_u32_le(pc*4)
+		let op=word&255
+		let v=word>>8
+		pc+=1
+		if op==PG_LOAD:
+			state[sp]=state[fp+v]
+			sp+=1
+		else if op==PG_PUSH:
+			state[sp]=as_u64(v)
+			sp+=1
+		else if op==PG_SAVE:
+			sp-=1
+			state[fp+v]=state[sp]
+		else if op==PG_GET or op==PG_STORE:
+			var pos=sp-1
+			if op==PG_STORE: pos-=1
+			let index=state[pos]
+			if index<128:
+				if op==PG_GET: state[pos]=state[as_u32(index)]
+				else: state[as_u32(index)]=state[sp-1]
+			else if index>=base and index-base<as_u64(page.len):
+				if op==PG_GET: state[pos]=page[as_u32(index-base)]
+				else: page[as_u32(index-base)]=state[sp-1]
+			else:
+				state[PG_PAGE]=index/as_u64(page.len)
+				state[PG_PC]=as_u64(pc-1)
+				state[PG_FP]=as_u64(fp)
+				state[PG_SP]=as_u64(sp)
+				return 1
+			sp=pos+1
+		else if op==PG_CALL:
+			state[sp]=as_u64(pc)
+			state[sp+1]=as_u64(fp)
+			fp=sp-(v>>16)
+			pc=v&65535
+			sp=fp+as_u32(PG_FRAMES[pc])
+		else if op==PG_RETURN:
+			let result=state[sp-1]
+			if fp==PG_ARGS:
+				state[PG_STATUS]=result
+				return 0
+			pc=as_u32(state[fp+v])
+			sp=fp+1
+			state[fp]=result
+			fp=as_u32(state[fp+v+1])
+		else if op==PG_JUMP: pc=v
+		else if op==PG_FALSE:
+			sp-=1
+			if state[sp]==0: pc=v
+		else if op==PG_AND or op==PG_OR:
+			if (op==PG_AND)==(state[sp-1]==0): pc=v
+			else: sp-=1
+		else if op==PG_NOT: state[sp-1]=1-state[sp-1]
+		else if op==PG_INDENT: state[sp-1]=pg_indent(depth: state[sp-1])
+		else if op==PG_ALPHA: state[sp-1]=as_u64(MD_ALPHA.read_u32_le(as_u32(state[sp-1])))
+		else if op==PG_LENGTH: state[sp-1]=as_u64(PG_DATA.read_u32_le(as_u32(state[sp-1])))
+		else if op==PG_MASK: state[sp-1]=state[sp-1]&0xffffffff
+		else if op==PG_BIG:
+			state[sp]=PG_DATA.read_u64_le(v)
+			sp+=1
+		else if op==PG_SPACE:
+			state[sp]=0xffffffffffffffff
+			sp+=1
+		else:
+			sp-=1
+			state[sp-1]=pg_binary(op:, a: state[sp-1], b: state[sp])
+	return 3
+
+// Select the cheapest loan that can hold the request. A zero-length
+// initial loan requests the wide path. A zero retry requests promotion.
+@export_abi
+pub fn pg_initial(n: u64, arg: u64, kinds: u64, faces: u64, stride: u32) -> u32:
+	facets no_gc
+	let limit=as_u64(stride)
+	if n>limit or arg>limit or kinds>limit or faces>limit: return 0
+	let hint=n*96+(arg+kinds+faces)*64
+	if hint>=8192: return 12288
+	return 4096+as_u32(hint)
+
+@export_abi
+pub fn pg_grow(words: u32, minimum: u32) -> u32:
+	facets no_gc
+	var size=as_u64(words)*2
+	if size<as_u64(minimum): size=as_u64(minimum)
+	if size>0xffffffff: size=0xffffffff
+	if size<=as_u64(words): return 0
+	return as_u32(size)
+
+@export_abi
+pub fn pg_retry(words: u32, minimum: u32) -> u32:
+	facets no_gc
+	let size=pg_grow(words:, minimum:)
+	if minimum==0 or size>400000000: return 0
+	return size
+
+// plan[0..4] carries size, wire endpoints and flags. The next four
+// entries are the staging destinations, followed by the overflow mode.
+// Return 1/2 for direct 8/128 bank calls, 3 for staged, 4 for paging.
+@export_abi
+pub fn pg_plan(op: u32, a: u32, b: u32, mode: u32, n: u64, arg: u64, kinds: u64, faces: u64, stride: u32, old: u64, minimum: u64, edit plan: Slice[u64]) -> u32:
+	requires plan.len>=9
+	facets no_gc, fuel
+	let width=as_u64(stride)
+	let limit=width*128
+	let split=n>width or arg>width or kinds>width or faces>width
+	var size=limit+1
+	if old!=0:
+		if old<limit:
+			size=old*2
+			if size<minimum: size=minimum
+			if size>limit: size=limit
+	else if n<=limit and arg<=limit and kinds<=limit and faces<=limit:
+		size=8192+80*n+64*(arg+kinds+faces)
+	plan[0]=size
+	plan[1]=as_u64(a)
+	plan[2]=as_u64(b)
+	plan[3]=as_u64(mode&3)
+	plan[4]=128
+	plan[5]=137+n
+	plan[6]=plan[5]+arg
+	plan[7]=plan[6]+kinds
+	plan[8]=1
+	if not split and size<=limit:
+		if size<=width*8: return 1
+		return 2
+	if op==5 or op==6:
+		if split: plan[1]=as_u64(a)|(as_u64(b)<<32)
+	if op==3 and (mode&4)!=0:
+		plan[2]=0xffffffffffffffff
+		plan[8]=0
+	if size<=limit: return 3
+	// Only the working window is fixed. The number of requests is unbounded.
+	plan[0]=1048576
+	if width<1048576: plan[0]=width
+	return 4
+
+// Decimal encoding of materialized values, including usize byte lengths.
+@export_abi
+pub fn pg_number(n: u64, colon: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if dst.len<21: return 0
+	var x=n
+	var i: u32=0
+	while true:
+		dst[i]=as_u8(x%10+48)
+		i+=1
+		x=x/10
+		if x==0: break
+	var j: u32=0
+	while j<i/2:
+		dst.swap(j,i-1-j)
+		j+=1
+	if colon!=0:
+		dst[i]=58
+		i+=1
+	return i
+
+fn pg_copy(s: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<s.len:
+		dst[i]=s[i]
+	return s.len
+
+// Fixed parts of the private configuration encoding. The adapter supplies
+// enum discriminants and quoted strings in field order.
+@export_abi
+pub fn pg_schema(field: u32, form: u32, role: u32, first: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if dst.len<32: return 0
+	if field==0: return pg_copy(s: b"[", edit dst:)
+	if field==1:
+		if first!=0: return pg_copy(s: b"{\"name\":", edit dst:)
+		return pg_copy(s: b",{\"name\":", edit dst:)
+	if field==2:
+		if form==1: return pg_copy(s: b",\"scheme\":", edit dst:)
+		if form==2: return pg_copy(s: b",\"link\":\"relative\"", edit dst:)
+		return pg_copy(s: b",\"prefix\":", edit dst:)
+	if field==3:
+		if role==0: return pg_copy(s: b",\"role\":\"button\"}", edit dst:)
+		return pg_copy(s: b",\"role\":\"link\"}", edit dst:)
+	if field==4:
+		if first!=0: return pg_copy(s: b"{\"source\":", edit dst:)
+		return pg_copy(s: b",{\"source\":", edit dst:)
+	if field==5: return pg_copy(s: b",\"label\":", edit dst:)
+	if field==6: return pg_copy(s: b",\"icon\":", edit dst:)
+	if field==7: return pg_copy(s: b",\"title\":", edit dst:)
+	if field==8: return pg_copy(s: b",\"color\":", edit dst:)
+	if field==9: return pg_copy(s: b",\"backgroundColor\":", edit dst:)
+	if field==10: return pg_copy(s: b",\"direction\":", edit dst:)
+	if field==11: return pg_copy(s: b",\"ariaLabel\":", edit dst:)
+	if field==12: return pg_copy(s: b"}", edit dst:)
+	return pg_copy(s: b"]", edit dst:)

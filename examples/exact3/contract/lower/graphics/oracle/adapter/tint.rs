@@ -24,7 +24,7 @@ pub(crate) fn tints(nodes: &[Node], file: &File, lowered: &TextStyles, out: &mut
             break count as usize;
         }
         assert!(messages.len() <= (g.text.len() + 512) * (1 + g.nodes.len() / 10));
-        messages.resize(messages.len() * 2, 0);
+        messages.resize({ let n = messages.len(); assert!(n < u32::MAX as usize, "graphics buffer at the u32 limit"); n.saturating_mul(2).max(1).min(u32::MAX as usize) }, 0);
     };
     if n == 0 {
         return;

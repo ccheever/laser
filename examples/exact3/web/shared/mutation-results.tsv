@@ -600,3 +600,44 @@ style_parts.lsrk	231	2	+	-	refused	2	dst[at+i]=bytes[c.text+i]
 style_parts.lsrk	231	2	+	-	refused	2	dst[at+i]=bytes[c.text+i]
 style_parts.lsrk	239	1	<	<=	refused	0	for r in 0..<css.len:
 style_parts.lsrk	240	2	+	-	refused	2	n+=8+as_u64(css[r].len)
+# plan_view_more.lsrk: kmutate --max 40 --jobs 2 --seed 1, compiler 3214567e; --fast laser test plan_view_more_tests.lsrk; --run adds its wasm32 build and node oracle/wasm.mjs
+plan_view_more.lsrk	48	1	or	and	refused	3	return id==WEB_MORE_NONE or id<size
+plan_view_more.lsrk	48	1	<	<=	refused	3	return id==WEB_MORE_NONE or id<size
+plan_view_more.lsrk	52	1	<=	<	refused	3	return x<=1
+plan_view_more.lsrk	60	1	false	true	refused	4	if surfaces.len%WEB_MORE_SURFACE!=0 or surface_args.len%WEB_MORE_SURFACE_ARG!=0: return false
+plan_view_more.lsrk	64	1	<	<=	refused	0	for s in 0..<ns:
+plan_view_more.lsrk	66	1	surfaces[at]>1	false	refused	3	if surfaces[at]>1: return false
+plan_view_more.lsrk	68	1	true	false	refused	3	return true
+plan_view_more.lsrk	75	1	routes.len%WEB_MORE_ROUTE!=0 or regions.len%WEB_MORE_REGION!=0	false	refused	3	if routes.len%WEB_MORE_ROUTE!=0 or regions.len%WEB_MORE_REGION!=0: return false
+plan_view_more.lsrk	75	1	!=	==	refused	3	if routes.len%WEB_MORE_ROUTE!=0 or regions.len%WEB_MORE_REGION!=0: return false
+plan_view_more.lsrk	80	1	not	(removed)	refused	3	if not web_more_flag(x: routes[at+3]) or not web_more_flag(x: routes[at+4]): return false
+plan_view_more.lsrk	82	1	!=	==	refused	3	if route_arm.len!=regions.len/WEB_MORE_REGION: return false
+plan_view_more.lsrk	92	1	derives.len%WEB_MORE_DERIVE!=0 or derives.len/WEB_MORE_DERIVE!=count	true	refused	3	if derives.len%WEB_MORE_DERIVE!=0 or derives.len/WEB_MORE_DERIVE!=count: return false
+plan_view_more.lsrk	92	1	!=	==	refused	3	if derives.len%WEB_MORE_DERIVE!=0 or derives.len/WEB_MORE_DERIVE!=count: return false
+plan_view_more.lsrk	94	1	not	(removed)	refused	4	if not web_more_ref(id: derives[d*WEB_MORE_DERIVE], size: arms.len): return false
+plan_view_more.lsrk	94	1	not web_more_ref(id: derives[d*WEB_MORE_DERIVE], size: arms.len)	true	refused	3	if not web_more_ref(id: derives[d*WEB_MORE_DERIVE], size: arms.len): return false
+plan_view_more.lsrk	95	1	not web_more_flag(x: derives[d*WEB_MORE_DERIVE+1])	false	refused	3	if not web_more_flag(x: derives[d*WEB_MORE_DERIVE+1]): return false
+plan_view_more.lsrk	102	1	timers.len%WEB_MORE_TIMER!=0	false	refused	4	if timers.len%WEB_MORE_TIMER!=0: return false
+plan_view_more.lsrk	105	1	>=	>	refused	3	if timers[at]>=actions: return false
+plan_view_more.lsrk	106	1	not	(removed)	refused	3	if not web_more_flag(x: timers[at+1]) or not web_more_flag(x: timers[at+4]): return false
+plan_view_more.lsrk	107	1	not	(removed)	refused	3	if not web_more_span(first: timers[at+2], count: timers[at+3], size: code): return false
+plan_view_more.lsrk	107	1	not web_more_span(first: timers[at+2], count: timers[at+3], size: code)	false	refused	3	if not web_more_span(first: timers[at+2], count: timers[at+3], size: code): return false
+plan_view_more.lsrk	108	1	not web_more_span(first: timers[at+5], count: timers[at+6], size: code)	true	refused	3	if not web_more_span(first: timers[at+5], count: timers[at+6], size: code): return false
+plan_view_more.lsrk	116	1	!=	==	refused	3	if uses.len%WEB_MORE_USE!=0 or use_frames.len%WEB_MORE_FRAME!=0 or use_actions.len%WEB_MORE_USE_ACTION!=0: return false
+plan_view_more.lsrk	128	1	use_frames[at]>=nu	true	refused	3	if use_frames[at]>=nu: return false
+plan_view_more.lsrk	129	1	not web_more_span(first: use_frames[at+1], count: use_frames[at+2], size: nx)	true	refused	3	if not web_more_span(first: use_frames[at+1], count: use_frames[at+2], size: nx): return false
+plan_view_more.lsrk	130	1	not web_more_ref(id: use_frames[at+3], size: arms.len)	true	refused	3	if not web_more_ref(id: use_frames[at+3], size: arms.len): return false
+plan_view_more.lsrk	130	1	not	(removed)	refused	3	if not web_more_ref(id: use_frames[at+3], size: arms.len): return false
+plan_view_more.lsrk	134	1	not web_more_span(first: use_actions[at+1], count: use_actions[at+2], size: args)	false	refused	4	if not web_more_span(first: use_actions[at+1], count: use_actions[at+2], size: args): return false
+plan_view_more.lsrk	142	1	!=	==	refused	3	if mutations.len%WEB_MORE_MUTATION!=0: return false
+plan_view_more.lsrk	145	1	>=	>	refused	3	if mutations[at]>=slots or not web_more_ref(id: mutations[at+1], size: actions): return false
+plan_view_more.lsrk	157	1	arm!=WEB_MORE_NONE and not web_view_baked_arm(regions:, arms:, baked:, arm:)	false	refused	3	if arm!=WEB_MORE_NONE and not web_view_baked_arm(regions:, arms:, baked:, arm:): return WEB_MORE_NONE
+plan_view_more.lsrk	162	1	>=	>	SURVIVED	7	if after>=nr: return WEB_MORE_NONE
+plan_view_more.lsrk	162	1	after>=nr	true	refused	3	if after>=nr: return WEB_MORE_NONE
+plan_view_more.lsrk	162	1	after>=nr	false	SURVIVED	7	if after>=nr: return WEB_MORE_NONE
+plan_view_more.lsrk	174	1	not	(removed)	refused	4	if arm!=WEB_MORE_NONE and not web_view_baked_arm(regions:, arms:, baked:, arm:): return WEB_MORE_NONE
+plan_view_more.lsrk	174	1	and	or	refused	3	if arm!=WEB_MORE_NONE and not web_view_baked_arm(regions:, arms:, baked:, arm:): return WEB_MORE_NONE
+plan_view_more.lsrk	178	1	>=	>	SURVIVED	8	if after>=nu: return WEB_MORE_NONE
+plan_view_more.lsrk	178	1	after>=nu	true	refused	3	if after>=nu: return WEB_MORE_NONE
+plan_view_more.lsrk	194	1	off<=text.len and len<=text.len-off and len==name.len	true	refused	3	if off<=text.len and len<=text.len-off and len==name.len:
+plan_view_more.lsrk	195	1	text.tail(off).take(len).eq_at(0, name)	true	refused	3	if text.tail(off).take(len).eq_at(0, name): return r

@@ -4,6 +4,13 @@ d=pathlib.Path(os.environ['OVERLAY'])/'markdown'
 r=pathlib.Path(os.environ['R'])/'markdown/src'
 out=pathlib.Path('oracle/adapter/forward.rs').read_text()
 out+='\n'+pathlib.Path('oracle/adapter/limits.rs').read_text()+'\n'
+out+='\n'+pathlib.Path('oracle/adapter/carry.rs').read_text()+'\n'
+# The provider API lends a static str. Only the strings in K's vocabulary
+# need static storage. The K call still selects and emits the actual name.
+providers=pathlib.Path('segment.lsrk').read_text().split('fn md_provider(')[1]
+names=re.findall(r'md_field\(s: b"([a-z]+)"',providers)
+if not names:raise ValueError('missing provider literals')
+out=out.replace('/*provider literals*/',','.join('"'+v+'"' for v in names))
 wide=pathlib.Path('oracle/adapter/wide.rs').read_text()
 for n in [8,128]:
     wide=wide.replace(f'/*{n} banks*/',','.join(['next()']*n))

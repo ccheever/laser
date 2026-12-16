@@ -1,0 +1,5 @@
+// recording.rs lends its candidate TOML event tape to the shared parser.
+pub fn at_measure_tape() -> u32:
+	facets fuel
+	var events: Arena[u32]=arena_new(0)
+	return events.as_mut_slice().len

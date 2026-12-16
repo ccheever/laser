@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+pieces.lsrk	9	1	not	(removed)	refused	9	if a>b or not te_edit_edge(text:, pos: a) or not te_edit_edge(text:, pos: b): return 1
+pieces.lsrk	9	1	a>b or not te_edit_edge(text:, pos: a) or not te_edit_edge(text:, pos: b)	true	refused	6	if a>b or not te_edit_edge(text:, pos: a) or not te_edit_edge(text:, pos: b): return 1
+pieces.lsrk	12	1	kind>8	false	refused	11	if kind>8: return 3
+pieces.lsrk	14	1	and	or	refused	11	if kind!=1 and kind!=2 and kind!=4:
+pieces.lsrk	14	1	kind!=1 and kind!=2 and kind!=4	false	refused	8	if kind!=1 and kind!=2 and kind!=4:
+pieces.lsrk	15	1	end-start==flat.len and text.eq_at(start,flat)	false	refused	11	if end-start==flat.len and text.eq_at(start,flat): tag=0
+pieces.lsrk	17	1	not	(removed)	refused	13	if not te_source_piece(edit rows:, start:, end:, style:, kind: tag, payload:): return 3
+pieces.lsrk	30	1	start>stop or length>0xffffffff-start	false	refused	9	if start>stop or length>0xffffffff-start: return false
+pieces.lsrk	30	1	false	true	refused	8	if start>stop or length>0xffffffff-start: return false
+pieces.lsrk	31	1	not	(removed)	refused	8	if not te_edit_clear(edit rows: dst): return false
+pieces.lsrk	35	1	start==stop	true	refused	10	if start==stop: run=te_source_split(rows:, byte: start)
+pieces.lsrk	38	1	<	<=	refused	0	for i in 0..<n:
+pieces.lsrk	40	1	and	or	refused	15	if p.end>stop and p.end-stop>0xffffffff-finish: return false
+pieces.lsrk	40	1	p.end>stop and p.end-stop>0xffffffff-finish	true	refused	6	if p.end>stop and p.end-stop>0xffffffff-finish: return false
+pieces.lsrk	40	1	>	>=	SURVIVED	10	if p.end>stop and p.end-stop>0xffffffff-finish: return false
+pieces.lsrk	42	1	<	<=	refused	14	if run.first<=i and i<run.end:
+pieces.lsrk	42	1	<=	<	refused	9	if run.first<=i and i<run.end:
+pieces.lsrk	45	1	te_edit_piece_part(a: as_u64(p.start), b: as_u64(p.end), tag: as_u64(p.kind), style: as_u64(p.style), start: as_u64(start), stop: as_u64(stop), finish: as_u64(finish), side:, split:, edit state: state.as_mut_slice())	true	refused	11	if te_edit_piece_part(a: as_u64(p.start), b: as_u64(p.end), tag: as_u64(p.kind), style: as_u64(p.style), start: as_u64(start), stop: as_u64(stop), finish: as_u64(finish), side:, split:, edit state: state.as_mut_slice()):
+pieces.lsrk	46	1	not te_source_piece(edit rows: dst, start: as_u32(state[0]), end: as_u32(state[1]), style: p.style, kind: p.kind, payload: p.payload)	true	refused	7	if not te_source_piece(edit rows: dst, start: as_u32(state[0]), end: as_u32(state[1]), style: p.style, kind: p.kind, payload: p.payload): return false
+pieces.lsrk	46	1	false	true	refused	7	if not te_source_piece(edit rows: dst, start: as_u32(state[0]), end: as_u32(state[1]), style: p.style, kind: p.kind, payload: p.payload): return false
+pieces.lsrk	47	1	side==0 and length!=0	false	refused	7	if side==0 and length!=0:
+pieces.lsrk	49	1	run.first<n	true	refused	11	if run.first<n: style=run.style
+pieces.lsrk	56	1	>	>=	refused	11	if start>end or end>size or index>rows.len or dst.len<5: return -1
+pieces.lsrk	59	1	<	<=	refused	0	for i in index..<n:
+pieces.lsrk	63	1	code==1	false	refused	7	if code==1:
+pieces.lsrk	63	1	code==1	true	refused	9	if code==1:
+pieces.lsrk	84	1	fields.len!=8	true	refused	10	if fields.len!=8: return 3
+pieces.lsrk	86	1	kind==1 or kind==2	false	refused	8	if kind==1 or kind==2:
+pieces.lsrk	88	1	not boxes.push(TeEditBox(node: fields[0], generation: fields[1], padding: fields[2], border: fields[3], margin: fields[4], align: fields[5], paint: fields[6], bits: fields[7]))	true	refused	9	if not boxes.push(TeEditBox(node: fields[0], generation: fields[1], padding: fields[2], border: fields[3], margin: fields[4], align: fields[5], paint: fields[6], bits: fields[7])): return 3
+pieces.lsrk	92	1	not te_atomic_add(edit cells:, cell:)	false	refused	9	if not te_atomic_add(edit cells:, cell:): return 3
+pieces.lsrk	92	1	not	(removed)	refused	7	if not te_atomic_add(edit cells:, cell:): return 3
+pieces.lsrk	96	1	kind==1 or kind==2	true	SURVIVED	14	if kind==1 or kind==2: boxes.pop()
+pieces.lsrk	96	1	==	!=	refused	9	if kind==1 or kind==2: boxes.pop()
+pieces.lsrk	97	1	kind==4	true	SURVIVED	11	if kind==4: cells.pop()
+pieces.lsrk	102	1	dst.len!=13	true	refused	14	if dst.len!=13: return -1
+pieces.lsrk	106	1	==	!=	refused	9	if dst[3]==1 or dst[3]==2:
+pieces.lsrk	106	1	dst[3]==1 or dst[3]==2	false	refused	8	if dst[3]==1 or dst[3]==2:
+pieces.lsrk	117	1	dst[3]==4	false	refused	11	if dst[3]==4:
+pieces.lsrk	117	1	==	!=	refused	9	if dst[3]==4:
+pieces.lsrk	118	1	>=	>	refused	7	if payload>=cells.len: return -1

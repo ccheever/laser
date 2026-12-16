@@ -177,6 +177,32 @@ and all 147 ce_native cases passed on the three arms and Wasm.
 The lead did not edit the native group or credit that diagnostic
 as an aggregate pass.
 
+Snapshot repeated 206 K passes, seven dependent passes, 94 engine
+library passes and 160 other passes. Viewport passed 144 K tests,
+79 layout tests, 41 worker tests and 248 other tests. Both reported
+the unchanged stock E0063. The aggregate rejected viewport's false
+rung 3 result despite exit 0. Data passed 92 K tests but still has
+no rungs object. Both native development suites reported 100 passes
+and two failures.
+
+Routes stopped on the changed core-route declaration prefix. A
+scratch refresh passed all 44 provider comparisons and laser check.
+Input first stopped on the lead's premature deletion of its receiver
+evidence. The new runner retains the original file and requires a
+fresh report. With the original file present, input rejected its
+stale source digest. No standalone pass is claimed for either group.
+
+Projection passed 183 cases per arm and Wasm, rejected 39 fixed
+changes and caught 58 adapter bypasses. The assigned, library and
+dependent suites passed 17, 81 and 41 tests. Publish passed 236
+cases per arm and Wasm, rejected 57 fixed changes and caught all
+75 early returns. The lead originally looked for publish/evidence.json
+in the scratch copy and saw a missing file. The corrected reader
+checked the actual ce-publish report against its production digest
+and rejected incomplete and stale reports in separate tests. Both
+groups matched stock on the contract compile failure. Publish's
+regression gate passed and its rung 3 result remained false.
+
 The preceding full group run on aa4e82d684 reached snapshot before
 the merge superseded it. Snapshot passed 206 K tests, seven tests
 of exact-style, 94 engine library tests and 160 other engine tests.

@@ -1,0 +1,8 @@
+{
+  "inputs": {
+    "oracle/late.js": "6eb3254c4b716dd0922e6908b991d0646a0f5d02fa8ee074a8ceea9afa0cf8ed",
+    "oracle/late.py": "4496ed55ea035126fd9cf150c5154b6b527c748dfff9a58ab54510d265188d2f"
+  },
+  "line": 304,
+  "refused": 1
+}

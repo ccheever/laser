@@ -1,0 +1,153 @@
+record CsSuCalls:
+  local: bool
+  actions: u32
+  writes: u32
+  errors: u32
+  curried: u32
+  size: u32
+  over: bool
+  changed: bool
+  path: u32
+  depth: u32
+
+fn cs_su_calls(local: bool, writes: u32) -> CsSuCalls:
+  return CsSuCalls(local:, actions: CS_NONE, writes:, errors: CS_NONE, curried: CS_NONE, size: 0, over: false, changed: false, path: CS_NONE, depth: 0)
+
+fn cs_su_span_eq(a, z: u32, r: Slice[u32], c: Slice[u64]) -> bool:
+  for i in 0..<4:
+    if c[r[a*4+2]+i]!=c[r[z*4+2]+i]: return false
+  return true
+
+fn cs_su_strip(key: u32, edit x: CsSu, edit g: Slice[u32], edit h: Slice[u8], b: Slice[u8]) -> u32:
+  let mark=CS_SU_MARK
+  if not cs_su_prefix(name: key, prefix: mark, g:, b:): return key
+  let id=x.ranges
+  if id>=g.len/2 or id>=h.len: return CS_NONE
+  g[id*2]=g[key*2]+mark.len
+  g[id*2+1]=g[key*2+1]
+  h[id]=0
+  x.ranges+=1
+  return id
+
+fn cs_su_path_at(cx: CsSuCalls, index: u32, w: Slice[u32]) -> u32:
+  facets fuel
+  var pos=cx.path
+  let n=cx.depth-1-index
+  for j in 0..<n: pos=w[pos]
+  return w[pos+1]
+
+fn cs_su_seen(head, name: u32, r: Slice[u32], c: Slice[u64], g: Slice[u32], b: Slice[u8]) -> bool:
+  facets fuel
+  var node=head
+  while node!=CS_NONE:
+    let key=cs_su_field(id: node, i: 1, r:, c:)
+    if cs_su_eq(a: name, z: key, g:, b:): return true
+    node=cs_su_field(id: node, i: 0, r:, c:)
+  return false
+
+// Keep the same two LIFO orders as the Rust search. In particular,
+// an arm encountered last is popped first, but an if visits then first.
+fn cs_su_recursive_write(cx: CsSuCalls, start: u32, edit x: CsSu, edit r: Slice[u32], edit c: Slice[u64], edit g: Slice[u32], edit h: Slice[u8], e: Slice[u32], b: Slice[u8], w: Slice[u32]) -> CsResult:
+  facets fuel
+  let full=CsResult(status: CS_STACK_FULL, value: CS_NONE)
+  let miss=CsResult(status: 0, value: CS_NONE)
+  if cs_walk_len(id: cx.writes, ranges: g)==0: return miss
+  var pending=CS_NONE
+  var seen=CS_NONE
+  for i in start..<cx.depth:
+    let name=cs_su_path_at(cx:, index: i, w:)
+    pending=cs_su_cons(head: pending, value: name, edit x:, edit r:, edit c:)
+    if pending==CS_NONE: return full
+  while pending!=CS_NONE:
+    let name=cs_su_field(id: pending, i: 1, r:, c:)
+    pending=cs_su_field(id: pending, i: 0, r:, c:)
+    if cs_su_seen(head: seen, name:, r:, c:, g:, b:): continue
+    seen=cs_su_cons(head: seen, value: name, edit x:, edit r:, edit c:)
+    if seen==CS_NONE: return full
+    let action=cs_su_first(actions: cx.actions, name:, r:, c:, g:, e:, b:)
+    if action==CS_NONE: continue
+    let body=cs_su_field(id: action, i: 3, r:, c:)
+    var blocks=cs_su_cons(head: CS_NONE, value: body, edit x:, edit r:, edit c:)
+    if blocks==CS_NONE: return full
+    while blocks!=CS_NONE:
+      let list=cs_su_field(id: blocks, i: 1, r:, c:)
+      blocks=cs_su_field(id: blocks, i: 0, r:, c:)
+      let n=cs_walk_len(id: list, ranges: g)
+      for k in 0..<n:
+        let id=e[g[list*2]+k]
+        let tag=r[id*4+1]
+        if tag==2:
+          let writes=cx.writes
+          let count=cs_walk_len(id: writes, ranges: g)
+          for j in 0..<count:
+            let pair=e[g[writes*2]+j]
+            if cs_su_span_eq(a: as_u32(c[r[id*4+3]-1]), z: cs_su_field(id: pair, i: 0, r:, c:), r:, c:): return CsResult(status: 0, value: as_u32(c[r[id*4+3]-1]))
+          let target=cs_su_field(id: id, i: 0, r:, c:)
+          if cx.local and not cs_su_host(name: target, g:, b:) and cs_su_first(actions: cx.actions, name: target, r:, c:, g:, e:, b:)!=CS_NONE:
+            pending=cs_su_cons(head: pending, value: target, edit x:, edit r:, edit c:)
+            if pending==CS_NONE: return full
+        if tag==10:
+          let key=cs_su_field(id: id, i: 0, r:, c:)
+          let target=cs_su_strip(key:, edit x:, edit g:, edit h:, b:)
+          if target==CS_NONE: return full
+          pending=cs_su_cons(head: pending, value: target, edit x:, edit r:, edit c:)
+          if pending==CS_NONE: return full
+        var j: u32=0
+        while true:
+          var at=j
+          if (tag==7 or tag==8) and j<2: at=1-j
+          let child=cs_su_block(id:, i: at, r:, c:, g:, e:)
+          if not child.present: break
+          blocks=cs_su_cons(head: blocks, value: child.value, edit x:, edit r:, edit c:)
+          if blocks==CS_NONE: return full
+          j+=1
+  return miss
+
+fn cs_su_refuse(edit cx: CsSuCalls, reason, target, span: u32, edit x: CsSu, edit r: Slice[u32], edit c: Slice[u64], edit g: Slice[u32], edit h: Slice[u8], edit b: Slice[u8], w: Slice[u32]) -> bool:
+  facets fuel
+  var code=CS_NONE
+  if reason==1: code=cs_su_literal(word: b"syntax-call-target", edit x:, edit g:, edit h:, edit b:)
+  if reason==2: code=cs_su_literal(word: b"syntax-call-cycle", edit x:, edit g:, edit h:, edit b:)
+  if reason==3: code=cs_su_literal(word: b"syntax-call-size", edit x:, edit g:, edit h:, edit b:)
+  if reason==4: code=cs_su_literal(word: b"syntax-collection-write-cycle", edit x:, edit g:, edit h:, edit b:)
+  if code==CS_NONE: return false
+  let start=x.bytes
+  if reason==1:
+    if not cs_su_append(word: b"`", edit x:, edit b:): return false
+    if not cs_su_copy(name: target, shown: false, edit x:, g:, edit b:): return false
+    if not cs_su_append(word: b"` is not an action", edit x:, edit b:): return false
+  if reason==2:
+    if not cs_su_append(word: b"calling `", edit x:, edit b:): return false
+    if not cs_su_copy(name: target, shown: true, edit x:, g:, edit b:): return false
+    if not cs_su_append(word: b"` comes back to an action already on the way: ", edit x:, edit b:): return false
+    for i in 0..<cx.depth:
+      let name=cs_su_path_at(cx:, index: i, w:)
+      if not cs_su_copy(name:, shown: true, edit x:, g:, edit b:): return false
+      if not cs_su_append(word: b" \xe2\x86\x92 ", edit x:, edit b:): return false
+    if not cs_su_copy(name: target, shown: true, edit x:, g:, edit b:): return false
+    if not cs_su_append(word: b"; an action never calls itself, directly or through others", edit x:, edit b:): return false
+  if reason==3:
+    let root=cs_su_path_at(cx:, index: 0, w:)
+    if not cs_su_append(word: b"`", edit x:, edit b:): return false
+    if not cs_su_copy(name: root, shown: true, edit x:, g:, edit b:): return false
+    if not cs_su_append(word: b"` grows past 1024 statements as its calls expand, at this call of `", edit x:, edit b:): return false
+    if not cs_su_copy(name: target, shown: true, edit x:, g:, edit b:): return false
+    if not cs_su_append(word: b"`: an action and every action it calls are one body; call fewer, or move the shared work into one action", edit x:, edit b:): return false
+  if reason==4:
+    if not cs_su_append(word: b"a recursive call reaches this write; move the write to a bounded action", edit x:, edit b:): return false
+  let message=cs_su_text(start:, edit x:, edit g:, edit h:)
+  if message==CS_NONE: return false
+  var node=cx.errors
+  while node!=CS_NONE:
+    let error=cs_su_field(id: node, i: 1, r:, c:)
+    let old=cs_su_field(id: error, i: 0, r:, c:)
+    let prior=cs_su_field(id: error, i: 1, r:, c:)
+    if cs_su_eq(a: old, z: code, g:, b:) and cs_su_eq(a: prior, z: message, g:, b:) and cs_su_span_eq(a: cs_su_field(id: error, i: 2, r:, c:), z: span, r:, c:): return true
+    node=cs_su_field(id: node, i: 0, r:, c:)
+  let id=cs_su_row(kind: 145, tag: 0, len: 3, edit x:, edit r:, edit c:)
+  if id==CS_NONE: return false
+  c[r[id*4+2]]=as_u64(code)
+  c[r[id*4+2]+1]=as_u64(message)
+  c[r[id*4+2]+2]=as_u64(span)
+  cx.errors=cs_su_cons(head: cx.errors, value: id, edit x:, edit r:, edit c:)
+  return cx.errors!=CS_NONE

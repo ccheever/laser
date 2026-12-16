@@ -1,5 +1,5 @@
 use exact_kernel_style::{
-    style::{Color, ColorValue, Dimension as D},
+    style::{Color, ColorValue, Dimension as D, theme, roles, wide, profiled},
     svg::{
         filter::{FilterFn as F, FilterList},
         length::AttributeLength,
@@ -53,17 +53,9 @@ pub fn origin(s: &str) -> Option<TransformOrigin> {
     if !k::ks_svg_origin(s.as_bytes(), &mut pair).unwrap() {
         return None;
     }
-    let one = |x: u64| {
-        let v = f32::from_bits(x as u32);
-        match x >> 32 {
-            1 => D::Points(v),
-            2 => D::Percent(v),
-            _ => unreachable!(),
-        }
-    };
     Some(TransformOrigin {
-        x: one(pair[0]),
-        y: one(pair[1]),
+        x: axis(pair[0]),
+        y: axis(pair[1]),
     })
 }
 pub fn order(s: &str) -> Option<PaintOrder> {
@@ -73,9 +65,10 @@ pub fn order(s: &str) -> Option<PaintOrder> {
 pub fn dash(s: &str) -> Option<DashArray> {
     let mut data = [0; 64];
     let n = k::ks_svg_dash(s.as_bytes(), &mut data).unwrap();
-    (n != u32::MAX).then(|| {
+    let span=k::ks_svg_dash_snapshot(n,data.len() as u32).unwrap();
+    (span.count != u32::MAX).then(|| {
         DashArray(
-            data[..n as usize]
+            data[span.first as usize..(span.first+span.count) as usize]
                 .iter()
                 .copied()
                 .map(f32::from_bits)
@@ -103,8 +96,72 @@ pub fn marker(s: &str) -> Option<MarkerRef> {
         _ => unreachable!(),
     }
 }
+pub(super) fn project_color(value: Option<ColorValue>) -> k::KsColorValue {
+    use ColorValue::*;
+    let (tag, a, b, c, d) = match value {
+        None => (7, 0, 0, 0, 0),
+        Some(Fixed(x)) => (0, x.0, 0, 0, 0),
+        Some(LightDark(x, y)) => (1, x.0, y.0, 0, 0),
+        Some(Role(id)) => (2, id as u32, 0, 0, 0),
+        Some(Platform(id)) => (3, id as u32, 0, 0, 0),
+        Some(Wide(id)) => (4, id as u32, 0, 0, 0),
+        Some(Moving(rgb, alpha)) => (
+            5,
+            rgb[0] as u16 as u32,
+            rgb[1] as u16 as u32,
+            rgb[2] as u16 as u32,
+            alpha as u32,
+        ),
+        Some(Profiled(id)) => (6, id as u32, 0, 0, 0),
+    };
+    k::KsColorValue { tag, a, b, c, d }
+}
 fn color(s: &str) -> Option<ColorValue> {
-    ColorValue::parse_light_dark(s).or_else(|| Color::parse(s).map(Into::into))
+    use ColorValue::*;
+    let (entries,inside)=theme::svg_table();
+    let mut pool=Vec::new();
+    let mut rows=Vec::new();
+    for entry in entries.iter().flat_map(|t|t.iter()) {
+        let start=pool.len() as u32;
+        pool.extend(entry.name.bytes());
+        let next=pool.len() as u32;
+        pool.extend(entry.value.bytes());
+        rows.extend([start,entry.name.len() as u32,next,entry.value.len() as u32,entry.kind as u32,entry.role as u32 | ((entry.varies as u32)<<1)]);
+    }
+    let table=k::KsThemeTable{handle:0,count:(rows.len()/6) as u32};
+    let mut scratch=vec![0;s.len().max(pool.len())];
+    let a=k::ks_svg_authored(table,&rows,&pool,s.as_bytes(),&profiled::svg_names(),inside,&mut scratch).unwrap();
+    let text=if a.entry==u32::MAX {s} else {
+        let e=&entries.as_ref().unwrap()[a.entry as usize];
+        theme::svg_note(&e.name);
+        &e.value
+    };
+    let authored=match a.tag {
+        0=>Some(Fixed(Color(a.bits as u32))),
+        1=>Some(LightDark(Color(a.bits as u32),Color((a.bits>>32) as u32))),
+        2=>Some(Role(a.bits as u8)),
+        3=>Some(roles::parse_platform(text)?),
+        4=>Some(wide::parse_wide(text)?),
+        6=>Some(profiled::parse_profiled(text)?),
+        7=>None,
+        _=>unreachable!(),
+    };
+    let v = k::ks_svg_color(s.as_bytes(), &project_color(authored)).unwrap();
+    let x = v.bits;
+    Some(match v.tag {
+        0 => Fixed(Color(x as u32)),
+        1 => LightDark(Color(x as u32), Color((x >> 32) as u32)),
+        2 => Role(x as u8),
+        3 => Platform(x as u16),
+        4 => Wide(x as u16),
+        5 => Moving(
+            [x as i16, (x >> 16) as i16, (x >> 32) as i16],
+            (x >> 48) as u8,
+        ),
+        6 => Profiled(x as u16),
+        7 => return None,
+        _ => unreachable!(),
+    })
 }
 pub fn paint(s: &str) -> Option<Paint> {
     let mut spans = [0; 4];
@@ -124,16 +181,22 @@ pub fn paint(s: &str) -> Option<Paint> {
     })
 }
 pub fn filters(s: &str) -> Option<FilterList> {
+    filter_rows(s,None)
+}
+pub fn filter_rows(s:&str,link:Option<(bool,bool)>) -> Option<FilterList> {
     let mut data = vec![0; 24];
     let n = loop {
-        let n = k::ks_svg_filter(s.as_bytes(), &mut data).unwrap();
+        let n = match link {
+            Some((web,linked))=>k::ks_svg_effect_list(s.as_bytes(),web,linked,&mut data).unwrap().count,
+            None=>k::ks_filter_list_parse(s.as_bytes(), &mut data).unwrap(),
+        };
         if n == u32::MAX {
             return None;
         }
         if n != u32::MAX - 1 {
             break n as usize;
         }
-        data.resize(data.len() * 2, 0)
+        grow(&mut data)
     };
     let mut v = Vec::with_capacity(n);
     for r in data[..n * 6].chunks_exact(6) {
@@ -189,7 +252,7 @@ pub fn shape(
     }
     Some(segments(&data[..n as usize * 7]))
 }
-fn segments(data: &[u32]) -> Path {
+pub(super) fn segments(data: &[u32]) -> Path {
     Path(
         data.chunks_exact(7)
             .map(|r| {
@@ -216,8 +279,8 @@ pub fn motion(s: &str) -> Option<exact_motion::PathValue> {
         if n != u32::MAX {
             break n as usize;
         }
-        rows.resize(rows.len() * 2, 0);
-        cmds.resize(cmds.len() * 2, 0);
+        grow(&mut rows);
+        grow(&mut cmds);
     };
     Some(exact_motion::PathValue(
         cmds[..9 * n]
@@ -250,8 +313,8 @@ pub fn path(s: &str, whole: bool) -> (Path, Vec<usize>) {
         if n != u64::MAX {
             break n;
         }
-        rows.resize(rows.len() * 2, 0);
-        cmds.resize(cmds.len() * 2, 0);
+        grow(&mut rows);
+        grow(&mut cmds);
     };
     (
         segments(&rows[..7 * n as u32 as usize]),
@@ -268,10 +331,37 @@ pub fn points(s: &str) -> Vec<(f32, f32)> {
         if n != u32::MAX {
             break n as usize;
         }
-        data.resize(data.len() * 2, 0);
+        grow(&mut data);
     };
     data[..n * 2]
         .chunks_exact(2)
         .map(|r| (f32::from_bits(r[0]), f32::from_bits(r[1])))
         .collect()
+}
+pub fn point(
+    o: &TransformOrigin,
+    (a, b, w, h): (f32, f32, f32, f32),
+    translate: bool,
+) -> (f32, f32) {
+    let (x, dx) = pack(&o.x);
+    let (y, dy) = pack(&o.y);
+    let bits = k::ks_transform_origin_point(x, y, dx, dy, a, b, w, h, translate).unwrap();
+    (
+        f32::from_bits(bits as u32),
+        f32::from_bits((bits >> 32) as u32),
+    )
+}
+
+pub fn axis(x: u64) -> D {
+    let v = f32::from_bits(x as u32);
+    match x >> 32 {
+        1 => D::Points(v),
+        2 => D::Percent(v),
+        _ => unreachable!(),
+    }
+}
+pub(super) fn grow(words: &mut Vec<u32>) {
+    let size = words.len().saturating_mul(2).min(u32::MAX as usize);
+    assert!(size > words.len(), "SVG storage exhausted");
+    words.resize(size, 0);
 }
