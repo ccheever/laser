@@ -56,19 +56,19 @@ frozen. Five additional imports now have live consumers in the group.
 
 ## Joined build
 
-At 04:07 UTC on December 16 the merge found aa4e82d684 and no new
-group requests. That revision lacked the fleet's build mode. Commit
-c82460b8af adds `./check.sh build`. The two-file change passed against
-the integration snapshot and the clean lane checkout passed both Lean
-targets. Keep production controllers at the group root, fixed replays
-under oracle and sibling records in the shared catalog.
+The 05:47 UTC fetch on December 16 brought in 31a620780c. Its TUI
+subtree matches 9103dc16d5. Both revisions predate the build command.
+The lane contains the command and the integrated surface group.
+The coordinator can merge the lane without a separate patch.
+For the original snapshot the lane root has host-tui-stub-build.patch,
+which changes only check.sh and oracle/build.py. It includes both
+surface owners and the group's Plan formatter. The earlier patch
+for aa4e82d684f is archived as host-tui-stub-build-aa4e82d684f.patch.
 
-The 04:32 UTC fetch still returned aa4e82d684f and no new requests.
-That exact tree exits 2 on `./check.sh build`. The lane includes the
-fix and can fast-forward that tip. The lane root also has an isolated
-`host-tui-stub-build.patch` for reproducing the two-target check on
-aa4e82d684f alone. It leaves the old benchmark modes unchanged. The
-normal lane merge includes the fix and needs no additional patch.
+Keep each production source in the group order or the controller
+manifest. Missing inputs now stop the build before compilation.
+Put test fixtures under oracle/ and sibling records in the shared
+catalog. No surface group request changed in this merge.
 
 ## Serve integration
 

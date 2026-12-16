@@ -66,6 +66,15 @@ distinct production sources contributed 674 top-level functions,
 230 records, 11 sums and two owners. The group K check in scratch
 also passed its 32 scalar and 13 storage cases per arm independently.
 
+The 31a620780c integration tip has the same TUI sources as
+9103dc16d5. Both predate the build dispatch. The isolated two-file
+fix on that source graph passed in 23.966 seconds from a clean clone.
+Both targets verified 2,365 of 3,345 sites and exported 130 operations.
+Only the two release builds ran. The driver also rejects incomplete
+checkouts. The previous version returned success without the two
+surface owners when their directory was missing. See research.md for
+the failure, corrected checks and the isolated patch digest.
+
 ### Earlier build at aa4e82d684f
 
 Commit c82460b8af adds `./check.sh build`. A clean integration clone

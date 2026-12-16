@@ -8,6 +8,7 @@ import shutil
 import subprocess
 
 from groups import combine, inventory, members
+import reload_units
 from sources import MODULES, VENDORS, implementation, production
 
 
@@ -21,8 +22,6 @@ def storage():
     """Surface's two owners and its diagnostic formatter, in dependency order."""
     from runpy import run_path
     folder = Path("surface/storage")
-    if not folder.is_dir():
-        return []
     parts = []
     for path in run_path("surface/oracle/transport.py")["FORMAT"]:
         # The Plan snapshot includes five files from the same decimal
@@ -50,26 +49,37 @@ def stage(out):
     parts = [scalar_entry(production())]
     included = {Path(p).resolve() for p in VENDORS}
     included.update(implementation(key).resolve() for key in MODULES)
-    if Path("vendor/num").is_dir():
-        from surface_units import NUM
-        parts.extend(p.read_text() for p in NUM)
-        included.update(p.resolve() for p in NUM)
+    # A group's order may cover only its scalar probe. Require the
+    # remaining runtime inputs even if a partial checkout omits them.
+    required = {
+        "reload": reload_units.sources(),
+        "serve": [Path("serve/policy.lsrk"), Path("serve/effects.lsrk")],
+        "build": [Path("build/payload.lsrk")],
+    }
+    # The integration snapshot predates the two controller manifests.
+    # When a manifest is present every source it names is mandatory.
+    if Path("oracle/serve_units.py").is_file():
+        import serve_units
+        required["serve"].extend(serve_units.sources())
+    controllers = []
+    if Path("oracle/surface_units.py").is_file():
+        import surface_units
+        parts.extend(p.read_text() for p in surface_units.NUM)
+        included.update(p.resolve() for p in surface_units.NUM)
+        controllers = surface_units.sources()
 
     for name in groups:
         folder = Path(name)
         if not folder.is_dir():
             raise FileNotFoundError(folder)
-        # Some order files describe a standalone probe. The remaining
-        # top-level files are controllers linked only in the full crate.
-        for path in members(name) + sorted(folder.glob("*.lsrk")):
+        extra = set(folder.glob("*.lsrk")).union(required.get(name, ()))
+        for path in members(name) + sorted(extra):
             canonical = path.resolve()
             if canonical not in included:
                 parts.append(path.read_text())
                 included.add(canonical)
 
-    if Path("controllers").is_dir():
-        from surface_units import sources
-        parts.extend(p.read_text() for p in sources())
+    parts.extend(p.read_text() for p in controllers)
     parts.extend(storage())
 
     # Keep live imports. K rejects unused imports, so include the

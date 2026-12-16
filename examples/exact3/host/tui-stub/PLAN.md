@@ -55,7 +55,9 @@ Private implementation records stay with their owning module.
 The fleet command `./check.sh build` uses that production graph without
 any probe, test vector or Rust source. It reads GROUPS.tsv in dependency
 order and includes each group's order entries and additional top-level
-K controllers. Put test helpers under oracle. Maintain the shared catalog
+K controllers. The build also requires every declared runtime helper,
+controller source and surface storage module. Missing directories or
+modules fail the build. Put test helpers under oracle. Maintain the shared catalog
 when adding a sibling. The build retains live imports and joins the
 bodies of catalog modules that lack a consumer, keeping their arena
 functions private in the generated entry. See BLOCKERS.md for the two
