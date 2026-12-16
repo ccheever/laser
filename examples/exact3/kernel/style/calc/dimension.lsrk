@@ -1,0 +1,108 @@
+@export_abi
+fn ks_style_calc_parse_nonnegative_row(row: u32) -> bool:
+	if row<=9 or (row>=20 and row<=22) or row==28 or row==29: return true
+	if (row>=43 and row<=46) or (row>=49 and row<=52): return true
+	if row==64 or row==69 or row==94 or row==99: return true
+	if row==110 or row==114 or row==115 or row==181 or row==183: return true
+	if row>=194 and row<=197: return true
+	return row==223 or row==225 or (row>=229 and row<=232)
+
+// Return 1 to clamp, 2 for a forbidden negative and 3 for radius
+// finiteness. A negative container is a literal only outside math.
+@export_abi
+fn ks_calc_signed(row,tag,bits: u32,math,finite: bool,tree: Slice[u64]) -> u32:
+	var negative=(tag==2 or tag==3 or tag==8) and f32_from_bits(bits)<0.0
+	if not math and tag==9 and tree.len==2 and tree[0]>=3328 and tree[0]<=4608:
+		negative=f64_from_bits(tree[1])<0.0
+	if negative and ks_style_calc_parse_nonnegative_row(row):
+		if math: return 1
+		return 2
+	if row>=49 and row<=52 and (not finite or negative): return 3
+	return 0
+
+fn ks_calc_exact(bits: u64) -> bool:
+	return f64_to_bits(f32_to_f64(f64_to_f32(f64_from_bits(bits))))==bits
+
+// Return the Dimension ordinal and the original compact payload.
+@export_abi
+fn ks_calc_dimension(tree: Slice[u64],edit dst: Slice[u32]) -> u32:
+	if dst.len<2 or tree.len<2 or (tree.len&1)!=0: return 0
+	dst[0]=0
+	dst[1]=0
+	if tree.len==2 and (tree[0]&255)==0:
+		let unit=tree[0]>>8
+		if unit==2:
+			dst[0]=ks_style_calc_narrow(tree[1])
+			return 2
+		if unit<1 or unit>12 or not ks_calc_exact(tree[1]): return 9
+		dst[0]=f32_to_bits(f64_to_f32(f64_from_bits(tree[1])))
+		if unit==1: return 3
+		dst[1]=as_u32(unit)-3
+		return 8
+	var at: u32=0
+	if tree.len==6 and tree[0]==514:
+		if not ks_calc_exact(tree[3]): return 9
+		dst[0]=f32_to_bits(f64_to_f32(f64_from_bits(tree[3])))
+		if tree[2]==256 and tree[4]==512 and ks_calc_exact(tree[5]):
+			dst[1]=f32_to_bits(f64_to_f32(f64_from_bits(tree[5])))
+			return 4
+		if tree[2]!=512 or f64_from_bits(tree[3])==0.0: return 9
+		at=4
+	else if tree.len!=2: return 9
+	if (tree[at]&255)!=1: return 9
+	let t=as_u32(tree[at]>>8)
+	dst[1]=t
+	if t<4: return 5
+	if t>=16 and t<=35: return 6
+	if (t&255)>=8 and (t&255)<=13: return 7
+	return 9
+
+// Bits 0 and 1 retain the shared percent/rem flags. Bits 2, 3 and 4
+// mark viewport, container and environment. The two edge nibbles
+// start at 8 (local only) and 12 (all safe inset readers).
+@export_abi
+fn ks_calc_dependencies(tree: Slice[u64]) -> u32:
+	facets fuel
+	var flags=ks_comparison_inputs(tree)
+	for j in 0..<tree.len/2:
+		let code=as_u32(tree[2*j])
+		let t=(code>>8)&255
+		if (code&255)==0:
+			if t>=3 and t<=12: flags=flags|4
+			if t>=13 and t<=18: flags=flags|8
+		if (code&255)==1:
+			flags=flags|16
+			if t>=4 and t<=7: flags=flags|(256<<(t&3))
+			if t<8 or (t>=16 and t<=19): flags=flags|(4096<<(t&3))
+	return flags
+
+@export_abi
+fn ks_calc_localize(edit tree: Slice[u64],points: Slice[u32]) -> bool:
+	if points.len<4 or (tree.len&1)!=0: return false
+	var changed=false
+	for i in 0..<tree.len/2:
+		let code=tree[2*i]
+		if (code&255)!=1 or code<1025 or code>1793: continue
+		let edge=as_u32(code>>8)-4
+		tree[2*i]=512
+		tree[2*i+1]=f64_to_bits(f32_to_f64(f32_from_bits(points[edge])))
+		changed=true
+	return changed
+
+@export_abi
+fn ks_calc_local_text(s: Slice[u8],edge: u32) -> bool:
+	facets fuel
+	if not num_utf8(s): return false
+	var name: FixedArray[u8,64]=fixed_new()
+	for region in 0..<6:
+		var n: u64=0
+		if region==5: n=num_bytes(edit dst: name.as_mut_slice(),pos: 0,s: b"--exact-safe-area-inset-")
+		else:
+			name[0]=45
+			n=ks_calc_region(region:,pos: 1,edit dst: name.as_mut_slice())
+		if edge<4: n=ks_calc_edge(edge:,pos: n,edit dst: name.as_mut_slice())
+		let key=name.as_slice().take(as_u32(n))
+		for j in 0..<s.len:
+			if s.len-j<key.len: break
+			if s.eq_at(j,key): return true
+	return false

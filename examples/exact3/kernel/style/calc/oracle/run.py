@@ -7,10 +7,15 @@ sys.path.insert(0,str(root/'oracle'))
 def tests():
     vectors=[bytes.fromhex(line.split()[1]) for line in (here/'vectors.txt').read_text().splitlines()]
     text=(here/'replay.lsrk').read_text()
-    for i in range(0,len(vectors),24):
-        raw=b''.join(vectors[i:i+24])
+    i=0
+    while i<len(vectors):
+        count=1 if vectors[i][0]>=9 else min(24,len(vectors)-i)
+        if count>1:
+            count=next((j for j in range(1,count) if vectors[i+j][0]>=9),count)
+        raw=b''.join(vectors[i:i+count])
         word=''.join('\\x%02x'%c for c in raw)
         text+=f'\n@export_abi\nfn test_ks_calc_{i}() -> bool:\n\tfacets fuel\n\treturn ks_replay_calc(b"{word}")\n'
+        i+=count
     return text
 
 def code():
@@ -19,7 +24,7 @@ def code():
     def source(files):
         return '\n'.join(re.sub('^from .* import .*$', '', (root/(p+'.lsrk')).read_text(), flags=re.M) for p in files)+'\n'
     base="vendor/base/snapshot/007/"
-    body=source([base+"text",base+"libm/integral","types","words","ratio","style_viewport","environment/env"]+["vendor/num/"+n for n in ["records","decimal","writer","lib","digits","text","utf8"]])
+    body=source([base+"text",base+"radix",base+"libm/integral","shared/records","shared/comparison","types","words","ratio","style_viewport","environment/env"]+["vendor/num/"+n for n in ["records","decimal","writer","lib","digits","text","utf8"]])
     if (here/"provider.py").is_file():body+=runpy.run_path(str(here/"provider.py"))["providers"](source)
     main=source(["calc/"+p[:-5] for p in (here.parent/'SOURCES.txt').read_text().splitlines()])
     return focus(body+main,main,tests())

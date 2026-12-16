@@ -285,6 +285,8 @@ fn main() {
     let count = Arc::strong_count(&key);
     let b = Table::intern(&TABLE, key.clone(), ());
     emit(6, &[], &[], &[id as u64, b.id as u64, count as u64]);
+    parser_cases();
+    substitution_cases();
 }
 
 fn expressions() {
@@ -355,5 +357,87 @@ fn expressions() {
         let n = q::scan(&b).1.unwrap();
         emit(7, &b, q::css(&n).as_bytes(), &[]);
         emit(8, &b, &q::wire(&q::folded(n)), &[]);
+    }
+}
+
+fn calculation(s: &str) {
+    let n=q::parsed(s);
+    let mut words = [q::decision(s),0,0,0,0];
+    let mut bytes=vec![];
+    if let Some(n)=n {
+        bytes=q::wire(&n);
+        words[1]=q::flags(&n);
+        words[2..].copy_from_slice(&q::compact(n));
+    }
+    emit(9,s.as_bytes(),&bytes,&words);
+}
+fn parser_cases() {
+    exact_kernel_style::link_segments();
+    for s in ["min(17px, 53%)","min(0px, 54%)","min(199999px, 54%)","calc(1px - 2% + 3px)",
+        "clamp(none, 20%, none)", "clamp(2px, min(5px, 10%), 90%)","calc(2 * (3rem + 4px))",
+        "max(1vw, 2cqi)", "calc(1px+ 2px)", "calc(1px +2px)", "calc(1px/**/+ 2px)",
+        "calc(1px / 1px)","calc(1px * 1px)","calc(2px/0)","calc(2 + 1px)","calc(1px / pi)",
+        "calc(e * 1px)", "calc(-infinity * 1%)", "calc(NaN * 1px)","calc(infinity * 1rem)",
+        "calc(0)","calc(1px", "calc(1px))", "min()", "clamp()", "max(none, 1px)",
+        "clamp(1px,none,2px)","clamp(none,2px)", "calc(2em)","calc(2fr)", "calc(unknown())",
+        "auto","10px", "0", "1cqw", "1PX + min(1%, 2px)", "0.1%", "1.5vw", "calc(20% + 1px)",
+        "calc(0.1% + 1px)", "calc(1e999px)", "calc(1px + (2px - (10% + 1px)))",
+        "env(safe-area-inset-top)", "env(titlebar-area-x)", "env(viewport-segment-right 2 +3)",
+        "env(viewport-segment-width 0)", "env(viewport-segment-width -1 0)",
+        "env(viewport-segment-width 16 0)", "env(bad)", "min(env(bad),1px)",
+        "env(safe-area-inset-left, 0px)", "var(--exact-safe-area-inset-top)", "var(--bad)",
+        "var(--exact-safe-area-inset-top,1px)", "var(--exact-keyboard-inset-bottom)",
+        "calc(env(-exact-safe-area-corners-inset-bottom) + 7px)",
+        "calc(0px + env(safe-area-inset-left))","calc(1px + env(safe-area-inset-left))",
+        "c\\61 lc(1p\\78 )", "/*a*/MiN(1px,2rem)","calc(1px * (pi + 2))"] {
+        calculation(s)
+    }
+    for u in ["px","rem","vw","vh","vmin","vmax","svw","svh","lvw","lvh","dvw","dvh",
+        "cqw","cqh","cqi","cqb","cqmin","cqmax","in","cm","mm","q","pt","pc","ch","lh"] {
+        calculation(&format!("calc(2.5{u})"))
+    }
+    for depth in [31,32,33,66,67] {
+        calculation(&format!("{}1%{}", "clamp(none, ".repeat(depth), ", none)".repeat(depth)));
+        calculation(&format!("min({})",(0..depth).map(|i|format!("{i}%")).collect::<Vec<_>>().join(", ")));
+    }
+}
+
+fn substitution_cases() {
+    emit(12,&[],&q::signs(),&[]);
+    for (i,key) in ["top","right","bottom","left"].iter().enumerate(){
+        let text=format!("var(--exact-safe-area-inset-{key})");
+        let n=q::parsed(&text).unwrap();
+        emit(13,text.as_bytes(),&[],&[i as u64,q::local_points(&n).unwrap() as u64]);
+    }
+    for text in [
+        "calc(env(safe-area-inset-top, 1px) + env(viewport-segment-width 1 0, 1)0px)",
+        "calc(1px +env(viewport-segment-width 1 0, 2px) )",
+        "calc(1px /env(viewport-segment-width 1 0, *2))",
+        "env(viewport-segment-width 1 0, a)x",
+        "env(viewport-segment-width 1 0, /* c */ auto /* d */)",
+        "env(viewport-segment-width 1 0) env(viewport-segment-width 1 0, 1px)",
+        "env(viewport-segment-width 1 0, env(titlebar-area-x, 7px))",
+        "env(titlebar-area-x,env(safe-area-inset-left,20px))",
+        "env(titlebar-area-x,env(unknown))", "env(titlebar-area-x, 3rem)",
+        "env(titlebar-area-x, 1px;)","env(titlebar-area-x, 1px) !",
+        "env(viewport-segment-width +1 0,)", "env(safe-area-inset-right,)",
+        "env(titlebar-area-x, [a b] {c})", "env(safe-area-inset-left, 1rem)",
+        "env(viewport-segment-left 0 1, var(--exact-keyboard-inset-bottom))",
+        "var(--exact-safe-area-inset-left, 1px)","var(--exact-safe-area-inset-top, 0)",
+        "var(--exact-safe-area-inset-bottom, -2px)","var(--exact-safe-area-inset-left, 5%)",
+        "var(--exact-layout-margins-corners-inset-left, 5px)",
+        "var(--exact-safe-area-corners-inset-top)", "var(--exact-keyboard-inset-bottom)",
+        "calc(var(--exact-keyboard-inset-bottom) + 10%)",
+        "var(--exact-layout-margins-inset-top)", "calc(2px + var(--exact-readable-content-inset-left))",
+        "var(--exact-readable-content-corners-inset-bottom)", "var(--unknown)", "auto","a/**/b",
+    ] {
+        let v=q::substituted(text);
+        let (found,owner)=q::substitution(text);
+        emit(10,text.as_bytes(),v.as_deref().unwrap_or("").as_bytes(),
+            &[v.is_some() as u64, found.map_or(2,u64::from), owner.map_or(2,u64::from),q::local_reads(text),q::auto(text) as u64]);
+        for bind in [true,false] {
+            let css=q::owner_css(text,bind);
+            emit(11,text.as_bytes(),css.as_deref().unwrap_or("").as_bytes(),&[bind as u64])
+        }
     }
 }

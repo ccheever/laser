@@ -116,7 +116,7 @@ def skips():
     positive = run(exe,env=dict(KS_TRACE_PATH=str(trace)))
     seen = set(trace.read_text().splitlines())
     required = set(re.findall(r"(?:k|laser_style)::(ks_\w+)\(", "".join(
-        (here/name).read_text() for name in ("bridge.rs","overlay.py","owner.rs"))))
+        (here/name).read_text() for name in ("bridge.rs","overlay.py","owner.rs","parse.inc","intern.inc","substitute.inc"))))
     refused=[]
     for name in sorted(seen):
         r=subprocess.run([exe],env=dict(os.environ,KS_SKIP_K=name),capture_output=True,timeout=35)

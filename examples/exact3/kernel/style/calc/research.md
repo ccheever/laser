@@ -90,3 +90,19 @@ the printer cases to products, double inversion, negation, distribution
 and the folded wire bytes gave 1,409 matching records and 68 tests on
 all three arms. The shared consumer snapshot remains separate from this
 transient scratch.
+
+[observed] The first parser overlay passed 153 style and 30 SVG tests
+in both builds. The bypass audit then failed with
+`AssertionError: ['ks_calc_local_text', 'ks_calc_localize']`. The probes
+did not exercise local text or convert a local leaf to a point. Added
+observations of all four edges and owner text. The next check must
+also distinguish the staging and substitution calls.
+
+[observed] A local K scanner replaces cssparser on the length path.
+It keeps original byte offsets and decodes escapes at lookup. The
+parser reserves sum and product headers and the simplifier consumes
+singleton groups. A segment link is an input. Fixed CSS limits and
+wire limits are separate. The 97 initial parser records compare the
+first error, candidate selection, canonical bytes, flags and compact
+forms. K reads the shared record and the original num and environment
+implementations through the group join.

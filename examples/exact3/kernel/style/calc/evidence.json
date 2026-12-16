@@ -8,12 +8,12 @@
       "cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style --example calc"
     ],
     "stock_vectors": {
-      "count": 1237,
-      "sha256": "7d204d7d9b53322ec7b77eb1d347edddaa45b12c52b7a774482a653cae6d1cd9"
+      "count": 1506,
+      "sha256": "9141c14643ebedfe85d1893a4b58605b71a53861c013742feec6e76436030bf1"
     }
   },
   "rung1": {
-    "sha256": "6e1b3eaf4ea5079c8249a23017b6e9fc17e498c88f4562d7125a18f204da6bc6",
+    "sha256": "47771867b75d91b736fa182d41ff0b9b41d8782225da2ffea8702db80197ae95",
     "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/ks-build/style.lsrk --lean --target=native64 --json",
@@ -21,24 +21,93 @@
       "rustc -O --edition=2021 --crate-name laser_style --crate-type rlib $CARGO_TARGET_DIR/ks-build/abi/style.rs -Lnative=$CARGO_TARGET_DIR/ks-build/abi -lstatic=style --out-dir $CARGO_TARGET_DIR/ks-build/abi"
     ],
     "native64": {
-      "approved": 413,
-      "residual": 253,
-      "functions": 76,
-      "verified": 29
+      "approved": 733,
+      "residual": 503,
+      "functions": 129,
+      "verified": 49
     }
   },
   "rung2": {
     "commands": [
       "$LASER test $CARGO_TARGET_DIR/ks-build/replay.lsrk --json"
     ],
-    "passed": 61,
+    "passed": 165,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ]
   },
-  "rung3": {},
+  "rung3": {
+    "commands": [
+      "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated -p exact-kernel-style --example calc",
+      "KS_TRACE_PATH=$CARGO_TARGET_DIR/ks-build/trace_exact-kernel-style cargo test --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style",
+      "KS_TRACE_PATH=$CARGO_TARGET_DIR/ks-build/trace_exact-svg-file cargo test --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-svg-file",
+      "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' KS_TRACE_PATH=$CARGO_TARGET_DIR/ks-build/trace_exact-kernel-style cargo test --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated -p exact-kernel-style",
+      "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' KS_TRACE_PATH=$CARGO_TARGET_DIR/ks-build/trace_exact-svg-file cargo test --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated -p exact-svg-file",
+      "KS_TRACE_PATH=$CARGO_TARGET_DIR/ks-build/trace $CARGO_TARGET_DIR/integrated/release/examples/calc"
+    ],
+    "integrated_vectors": {
+      "count": 1506,
+      "sha256": "9141c14643ebedfe85d1893a4b58605b71a53861c013742feec6e76436030bf1"
+    },
+    "stock": {
+      "exact-kernel-style": 153,
+      "exact-svg-file": 30
+    },
+    "bindings": {
+      "exact-kernel-style": [
+        "ks_calc_dependencies",
+        "ks_calc_dimension",
+        "ks_calc_limits",
+        "ks_calc_localize",
+        "ks_calc_next",
+        "ks_calc_owner",
+        "ks_calc_parse",
+        "ks_calc_read",
+        "ks_calc_signed",
+        "ks_calc_simplify",
+        "ks_calc_substitutes",
+        "ks_calc_top",
+        "ks_calc_unlink",
+        "ks_calc_value",
+        "ks_calc_write",
+        "ks_comparison_css",
+        "ks_style_calc_narrow",
+        "ks_style_calc_parse_nonnegative_row"
+      ],
+      "exact-svg-file": [
+        "ks_calc_signed",
+        "ks_style_calc_parse_nonnegative_row"
+      ]
+    },
+    "integrated": {
+      "exact-kernel-style": 153,
+      "exact-svg-file": 30
+    },
+    "skipped_calls": [
+      "ks_calc_dependencies",
+      "ks_calc_dimension",
+      "ks_calc_limits",
+      "ks_calc_literal",
+      "ks_calc_next",
+      "ks_calc_number",
+      "ks_calc_owner",
+      "ks_calc_parse",
+      "ks_calc_read",
+      "ks_calc_simplify",
+      "ks_calc_sub_value",
+      "ks_calc_substitutes",
+      "ks_calc_top",
+      "ks_calc_unit",
+      "ks_calc_unlink",
+      "ks_calc_value",
+      "ks_calc_write",
+      "ks_calc_write_text",
+      "ks_comparison_css",
+      "ks_style_calc_narrow"
+    ]
+  },
   "wasm32": {
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/ks-build/style.lsrk --lean --target=wasm32 --json",
@@ -47,13 +116,13 @@
       "node oracle/wasm.mjs $CARGO_TARGET_DIR/ks-build/replay.wasm"
     ],
     "wasm32": {
-      "approved": 413,
-      "residual": 253,
-      "functions": 76,
-      "verified": 29
+      "approved": 733,
+      "residual": 503,
+      "functions": 129,
+      "verified": 49
     },
-    "style.wasm": 48846,
-    "replay.wasm": 197943,
+    "style.wasm": 81259,
+    "replay.wasm": 280391,
     "tests": [
       "laser_test_ks_calc_handles",
       "laser_test_ks_calc_workspace",
@@ -115,11 +184,117 @@
       "laser_test_ks_calc_1152",
       "laser_test_ks_calc_1176",
       "laser_test_ks_calc_1200",
-      "laser_test_ks_calc_1224"
+      "laser_test_ks_calc_1224",
+      "laser_test_ks_calc_1248",
+      "laser_test_ks_calc_1272",
+      "laser_test_ks_calc_1296",
+      "laser_test_ks_calc_1320",
+      "laser_test_ks_calc_1344",
+      "laser_test_ks_calc_1368",
+      "laser_test_ks_calc_1392",
+      "laser_test_ks_calc_1409",
+      "laser_test_ks_calc_1410",
+      "laser_test_ks_calc_1411",
+      "laser_test_ks_calc_1412",
+      "laser_test_ks_calc_1413",
+      "laser_test_ks_calc_1414",
+      "laser_test_ks_calc_1415",
+      "laser_test_ks_calc_1416",
+      "laser_test_ks_calc_1417",
+      "laser_test_ks_calc_1418",
+      "laser_test_ks_calc_1419",
+      "laser_test_ks_calc_1420",
+      "laser_test_ks_calc_1421",
+      "laser_test_ks_calc_1422",
+      "laser_test_ks_calc_1423",
+      "laser_test_ks_calc_1424",
+      "laser_test_ks_calc_1425",
+      "laser_test_ks_calc_1426",
+      "laser_test_ks_calc_1427",
+      "laser_test_ks_calc_1428",
+      "laser_test_ks_calc_1429",
+      "laser_test_ks_calc_1430",
+      "laser_test_ks_calc_1431",
+      "laser_test_ks_calc_1432",
+      "laser_test_ks_calc_1433",
+      "laser_test_ks_calc_1434",
+      "laser_test_ks_calc_1435",
+      "laser_test_ks_calc_1436",
+      "laser_test_ks_calc_1437",
+      "laser_test_ks_calc_1438",
+      "laser_test_ks_calc_1439",
+      "laser_test_ks_calc_1440",
+      "laser_test_ks_calc_1441",
+      "laser_test_ks_calc_1442",
+      "laser_test_ks_calc_1443",
+      "laser_test_ks_calc_1444",
+      "laser_test_ks_calc_1445",
+      "laser_test_ks_calc_1446",
+      "laser_test_ks_calc_1447",
+      "laser_test_ks_calc_1448",
+      "laser_test_ks_calc_1449",
+      "laser_test_ks_calc_1450",
+      "laser_test_ks_calc_1451",
+      "laser_test_ks_calc_1452",
+      "laser_test_ks_calc_1453",
+      "laser_test_ks_calc_1454",
+      "laser_test_ks_calc_1455",
+      "laser_test_ks_calc_1456",
+      "laser_test_ks_calc_1457",
+      "laser_test_ks_calc_1458",
+      "laser_test_ks_calc_1459",
+      "laser_test_ks_calc_1460",
+      "laser_test_ks_calc_1461",
+      "laser_test_ks_calc_1462",
+      "laser_test_ks_calc_1463",
+      "laser_test_ks_calc_1464",
+      "laser_test_ks_calc_1465",
+      "laser_test_ks_calc_1466",
+      "laser_test_ks_calc_1467",
+      "laser_test_ks_calc_1468",
+      "laser_test_ks_calc_1469",
+      "laser_test_ks_calc_1470",
+      "laser_test_ks_calc_1471",
+      "laser_test_ks_calc_1472",
+      "laser_test_ks_calc_1473",
+      "laser_test_ks_calc_1474",
+      "laser_test_ks_calc_1475",
+      "laser_test_ks_calc_1476",
+      "laser_test_ks_calc_1477",
+      "laser_test_ks_calc_1478",
+      "laser_test_ks_calc_1479",
+      "laser_test_ks_calc_1480",
+      "laser_test_ks_calc_1481",
+      "laser_test_ks_calc_1482",
+      "laser_test_ks_calc_1483",
+      "laser_test_ks_calc_1484",
+      "laser_test_ks_calc_1485",
+      "laser_test_ks_calc_1486",
+      "laser_test_ks_calc_1487",
+      "laser_test_ks_calc_1488",
+      "laser_test_ks_calc_1489",
+      "laser_test_ks_calc_1490",
+      "laser_test_ks_calc_1491",
+      "laser_test_ks_calc_1492",
+      "laser_test_ks_calc_1493",
+      "laser_test_ks_calc_1494",
+      "laser_test_ks_calc_1495",
+      "laser_test_ks_calc_1496",
+      "laser_test_ks_calc_1497",
+      "laser_test_ks_calc_1498",
+      "laser_test_ks_calc_1499",
+      "laser_test_ks_calc_1500",
+      "laser_test_ks_calc_1501",
+      "laser_test_ks_calc_1502",
+      "laser_test_ks_calc_1503",
+      "laser_test_ks_calc_1504",
+      "laser_test_ks_calc_1505"
     ]
   },
   "crate_rung3": false,
-  "failures": [],
+  "failures": [
+    "['ks_calc_local_text', 'ks_calc_localize']"
+  ],
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
 }

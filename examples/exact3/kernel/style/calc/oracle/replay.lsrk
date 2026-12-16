@@ -90,6 +90,11 @@ fn ks_ct_wire(mode: u32,s,t,w: Slice[u8]) -> bool:
 
 fn ks_ct_record(mode: u32,s,t,w: Slice[u8]) -> bool:
 	facets fuel
+	if mode==9: return ks_ct_parser(s:,t:,w:)
+	if mode==10: return ks_ct_sub(s:,t:,w:)
+	if mode==11: return ks_ct_owner_tree(s:,t:,w:)
+	if mode==12: return ks_ct_sign(t)
+	if mode==13: return ks_ct_locals(w)
 	if mode==0: return ks_ct_text(s:,w:)
 	if mode==1: return ks_ct_literal(s:,t:,w:)
 	if mode==2 or mode==3 or mode==7 or mode==8: return ks_ct_wire(mode:,s:,t:,w:)
@@ -255,3 +260,122 @@ fn test_ks_calc_bad_header() -> bool:
 	if ks_calc_read(s: b"\x01\x08",edit nodes: tree.as_mut_slice())!=2: return false
 	tree[0]=9
 	return ks_calc_write(tree: tree.as_slice(),edit frames: frames.as_mut_slice(),edit dst: dst.as_mut_slice())==0
+
+fn ks_ct_parser(s,t,w: Slice[u8]) -> bool:
+	facets fuel
+	var raw: FixedArray[u64,512]=fixed_new()
+	let auth=ks_calc_parse(s:,mode: 5,limited: true,linked: true,edit tree: raw.as_mut_slice())
+	if as_u32(auth)!=w.read_u32_le(0): return false
+	let n=as_u32(ks_calc_parse(s:,mode: 0,limited: false,linked: true,edit tree: raw.as_mut_slice())>>32)
+	if n==0: return t.len==0
+	var work: FixedArray[u64,1400]=fixed_new()
+	var dst: FixedArray[u64,512]=fixed_new()
+	let m=ks_calc_simplify(tree: raw.as_slice().take(n*2),edit work: work.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if m==0 or m>256: return false
+	let tree=dst.as_slice().take(m*2)
+	if not ks_ct_encode(tree:,t:): return false
+	if ks_calc_dependencies(tree)!=w.read_u32_le(8): return false
+	var payload: FixedArray[u32,2]=fixed_new()
+	let tag=ks_calc_dimension(tree:,edit dst: payload.as_mut_slice())
+	if tag!=w.read_u32_le(16): return false
+	return tag==9 or (payload[0]==w.read_u32_le(24) and payload[1]==w.read_u32_le(32))
+
+fn ks_ct_sub(s,t,w: Slice[u8]) -> bool:
+	facets fuel
+	if ks_calc_keyword(s:,word: b"auto")!=(w.read_u64_le(32)!=0): return false
+	var dst: FixedArray[u8,512]=fixed_new()
+	var ctx: FixedArray[u32,4]=fixed_new()
+	ctx[0]=1
+	ctx[1]=1
+	let n=ks_calc_substitute(s:,linked: true,ctx: ctx.as_slice(),edit dst: dst.as_mut_slice())
+	if (n>>32)!=w.read_u64_le(0) or as_u32(n)!=t.len: return false
+	if not dst.as_slice().eq_at(0,t): return false
+	let fallback=ks_calc_fallback(s:,linked: true)
+	var found: u64=2
+	if fallback==0: found=0
+	if fallback==64: found=1
+	if found!=w.read_u64_le(8): return false
+	var flags: u64=0
+	if ks_calc_local_text(s:,edge: 4): flags=1
+	for e in 0..<4:
+		if ks_calc_local_text(s:,edge: e): flags=flags|(as_u64(2)<<e)
+	if flags!=w.read_u64_le(24): return false
+	if found!=0: return found==w.read_u64_le(16)
+	var raw: FixedArray[u64,100]=fixed_new()
+	let candidate=ks_calc_owner(text: s,math: ks_calc_top(s)!=0)
+	let matched=candidate and (ks_calc_parse(s:,mode: 3,limited: true,linked: true,edit tree: raw.as_mut_slice())>>32)!=0
+	return matched==(w.read_u64_le(16)==1)
+
+fn ks_ct_owner_tree(s,t,w: Slice[u8]) -> bool:
+	facets fuel
+	if not ks_calc_owner(text: s,math: ks_calc_top(s)!=0): return t.len==0
+	var mode: u32=3
+	if w.read_u64_le(0)==0: mode=4
+	var raw: FixedArray[u64,100]=fixed_new()
+	let n=as_u32(ks_calc_parse(s:,mode:,limited: true,linked: true,edit tree: raw.as_mut_slice())>>32)
+	if n==0: return t.len==0
+	var work: FixedArray[u64,400]=fixed_new()
+	var tree: FixedArray[u64,200]=fixed_new()
+	let size=ks_calc_simplify(tree: raw.as_slice().take(n*2),edit work: work.as_mut_slice(),edit dst: tree.as_mut_slice())
+	if size==0 or size>100: return false
+	var dst: FixedArray[u8,512]=fixed_new()
+	let bytes=ks_comparison_css(tree: tree.as_slice().take(size*2),edit frames: work.as_mut_slice(),edit dst: dst.as_mut_slice())
+	return bytes==as_u64(t.len) and dst.as_slice().eq_at(0,t)
+
+fn ks_ct_sign(t: Slice[u8]) -> bool:
+	var a: FixedArray[u64,2]=fixed_new()
+	for i in 0..<256:
+		if ks_style_calc_parse_nonnegative_row(i)!=(t[i*4]==1): return false
+		if ks_calc_signed(row: i,tag: 2,bits: 0xbf800000,math: false,finite: true,tree: a.as_slice())!=as_u32(t[i*4+1]): return false
+		if ks_calc_signed(row: i,tag: 3,bits: 0xbf800000,math: true,finite: true,tree: a.as_slice())!=as_u32(t[i*4+2]): return false
+		if ks_calc_signed(row: i,tag: 2,bits: 0x7f800000,math: false,finite: false,tree: a.as_slice())!=as_u32(t[i*4+3]): return false
+	return true
+
+@export_abi
+fn test_ks_calc_css_invalid() -> bool:
+	facets fuel
+	var a: FixedArray[u64,2]=fixed_new()
+	var frames: FixedArray[u64,2]=fixed_new()
+	var dst: FixedArray[u8,80]=fixed_new()
+	if ks_comparison_css(tree: a.as_slice().take(0),edit frames: frames.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	if ks_comparison_css(tree: a.as_slice().take(1),edit frames: frames.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	if ks_comparison_css(tree: a.as_slice(),edit frames: frames.as_mut_slice().take_mut(0),edit dst: dst.as_mut_slice())!=0: return false
+	a[0]=9
+	if ks_comparison_css(tree: a.as_slice(),edit frames: frames.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	a[0]=2056
+	return ks_comparison_css(tree: a.as_slice(),edit frames: frames.as_mut_slice(),edit dst: dst.as_mut_slice())==0
+
+@export_abi
+fn test_ks_calc_index() -> bool:
+	var a: FixedArray[u64,24]=fixed_new()
+	if ks_calc_index(edit a: a.as_mut_slice().take_mut(18),op: 0,key: 0,id: 0,cursor: 0)!=2: return false
+	let one=ks_calc_index(edit a: a.as_mut_slice().take_mut(18),op: 3,key: 7,id: 1,cursor: 0)
+	let two=ks_calc_index(edit a: a.as_mut_slice().take_mut(18),op: 3,key: 7,id: 3,cursor: 0)
+	if one==0 or two==0 or one==two: return false
+	if ks_calc_index(edit a: a.as_mut_slice().take_mut(18),op: 3,key: 8,id: 4,cursor: 0)!=0: return false
+	if ks_calc_lookup(a: a.as_slice().take(18),key: 7,id: 0,cursor: 0)!=two: return false
+	if ks_calc_lookup(a: a.as_slice().take(18),key: 7,id: 0,cursor: two)!=one: return false
+	if ks_calc_index(edit a: a.as_mut_slice(),op: 0,key: 0,id: 0,cursor: 0)!=3: return false
+	if ks_calc_index(edit a: a.as_mut_slice(),op: 4,key: 0,id: 3,cursor: one)!=0: return false
+	if ks_calc_index(edit a: a.as_mut_slice(),op: 4,key: 0,id: 1,cursor: one)!=one: return false
+	if ks_calc_lookup(a: a.as_slice(),key: 7,id: 0,cursor: 0)!=two: return false
+	if ks_calc_lookup(a: a.as_slice(),key: 0,id: 1,cursor: 0)!=0: return false
+	if ks_calc_lookup(a: a.as_slice(),key: 0,id: 3,cursor: 0)!=two: return false
+	if ks_calc_index(edit a: a.as_mut_slice(),op: 3,key: 9,id: 3,cursor: 0)!=0: return false
+	if ks_calc_index(edit a: a.as_mut_slice(),op: 3,key: 9,id: 4,cursor: 0)!=one: return false
+	if ks_calc_index(edit a: a.as_mut_slice(),op: 4,key: 0,id: 1,cursor: one)!=0: return false
+	if ks_calc_index(edit a: a.as_mut_slice(),op: 4,key: 0,id: 4,cursor: one)!=one: return false
+	if ks_calc_index(edit a: a.as_mut_slice(),op: 4,key: 0,id: 3,cursor: two)!=two: return false
+	return a[1]==0 and ks_calc_lookup(a: a.as_slice(),key: 7,id: 0,cursor: 0)==0
+
+fn ks_ct_locals(w: Slice[u8]) -> bool:
+	var tree: FixedArray[u64,2]=fixed_new()
+	tree[0]=1025+256*w.read_u64_le(0)
+	var points: FixedArray[u32,4]=fixed_new()
+	points[0]=0x40000000
+	points[1]=0x40400000
+	points[2]=0x40a00000
+	points[3]=0x40e00000
+	if not ks_calc_localize(edit tree: tree.as_mut_slice(),points: points.as_slice()): return false
+	if tree[0]!=512 or ks_style_calc_narrow(tree[1])!=w.read_u32_le(8): return false
+	return not ks_calc_localize(edit tree: tree.as_mut_slice(),points: points.as_slice())
