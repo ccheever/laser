@@ -228,3 +228,16 @@ the joined production order. The two ignored dispatcher workloads still
 depend on the real scheduler and dispatch service. The row rises to
 differential evidence for the covered subset. The complete CLI check
 passed 196 K tests per backend and both focused suites.
+
+## Operation case coverage
+
+All six operation inputs ran on both sides. Five original tests ran
+natively. The macOS replay of the sixth copies the Linux-only Rust test
+function verbatim into a second target, imports the original support
+module and supplies Platform::Linux at the one host lookup in hourly.rs
+in disposable copies. No fixture command, filesystem assertion, tier,
+message or exit check is changed. The supplementary run called K 23
+times, including 14 step calls. Native Linux coverage is still unverified.
+The fresh check passed 196 tests on all four backends, five million
+generated comparisons and all 13 focused Rust cases per side counting
+the additional replay. Operation moves to replayed at rung 2.

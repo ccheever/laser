@@ -224,7 +224,35 @@
         "command": "rustc --edition=2021 -O -C overflow-checks=no -C debug-assertions=yes overflow.rs -L . -lstatic=cli && ./overflow",
         "cases": 9
       }
-    ]
+    ],
+    "operation": {
+      "mode": "projected Platform::Linux on macOS",
+      "case": "hourly_with_no_linux_rows_exits_successfully_without_a_record",
+      "command": "cargo test --offline --locked -p exact-loop --test cli_linux -- --exact hourly_with_no_linux_rows_exits_successfully_without_a_record --test-threads=1",
+      "results": {
+        "stock": [
+          "hourly_with_no_linux_rows_exits_successfully_without_a_record"
+        ],
+        "adapter": [
+          "hourly_with_no_linux_rows_exits_successfully_without_a_record"
+        ]
+      },
+      "calls": {
+        "empty": 2,
+        "failure": 1,
+        "finish": 3,
+        "paths": 3,
+        "step": 14
+      },
+      "covered": [
+        "check_json_has_no_selection_counters",
+        "hourly_only_refusals_name_the_missing_value_and_unknown_unit",
+        "hourly_with_no_linux_rows_exits_successfully_without_a_record",
+        "measure_writes_five_readings_and_only_budget_values_and_failed_checks_write_nothing",
+        "operation_errors_start_with_their_kind",
+        "the_unavailable_integrate_operation_returns_usage"
+      ]
+    }
   },
   "rung3": {
     "claimed": false,

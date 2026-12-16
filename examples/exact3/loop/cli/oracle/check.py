@@ -120,6 +120,16 @@ def main(mode):
         shutil.copytree(folder/'abi',lib/'abi',dirs_exist_ok=True)
         shutil.copy(folder/'libcli.a',lib)
         evidence['rung3']['suites']=suites(cargo,overlay,lib)
+        from operation import operation
+        projection=operation(cargo,overlay,lib)
+        cases=set(re.findall(r'^fn (\w+)\(\) \{', (tree/'loop/tests/operation.rs').read_text(), re.M))
+        for label in ('stock','adapter'):
+            native=evidence['rung3']['suites'][label][0]
+            assert not native['failures']
+            replayed=cases.intersection(native['cases'])
+            if 'results' in projection: replayed.update(projection['results'][label])
+            assert replayed==cases and cases
+        evidence['rung2']['operation']=dict(projection,covered=sorted(cases))
         if mode=='full':
             from full import full
             evidence['rung3']['full']=full(tree,work,lib,cargo)
