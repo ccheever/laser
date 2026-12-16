@@ -65,3 +65,48 @@ The job holds three u32 cells through synchronous file completions.
 The resident provider still owns canonicalization and recursive copy.
 Generation and sequence checks reject stale completions before progress.
 The bridge still performs path joins. No compiler change proposed.
+
+## Vector and raw path reassessment
+
+[observed] K builds each 24-command catalogue with at_catalogue_target
+from catalogue_inputs. The Swift command uses SDK and cache replies,
+a local projection of the path mappings from build/paths.rs and one
+compiler completion. The adapter passes a display string to argument
+generation and raw Unix bytes to path joins. The K image and archive
+joins supersede the earlier adapter joins. No generated script runs
+during K compilation to reconstruct these assets.
+
+[observed] The first vector survey missed a host with no cache flags.
+The Rust probe now replays that completion. The first declaration survey
+was discarded. A seeded inclusive end in the line loop stopped making
+progress and the mutant process was terminated. Scanning line endings
+in a bounded byte loop removed that failure mode. The new tests include
+an exact_ name at column zero, an absent status slot and malformed UTF-8.
+The SDK and filesystem requests are synchronous. The caller owns the
+exclusive job, so generation 1 is local to a single invocation. Refusal
+never publishes an archive. No new language feature is needed.
+
+## Cost on this host
+
+[observed] The paired samples in benchmark.json report nanoseconds per
+batch as Rust, K and a second Rust measurement. Both sides use the same
+generated headers and Swift application fixture. Rust builds the original
+module bodies with rustc -O. The pinned dependencies use the dev profile.
+The K library uses --release with Lean. Timing includes the generated ABI
+and the lookup or Rust vector materialization. These are experimental
+measurements under concurrent load. No end-to-end Xcode build was timed.
+
+| Batch | Median paired change | Bootstrap 95% interval |
+| --- | ---: | ---: |
+| 4,096 passes over 64 scene inputs | +96.8% | +76.1 to +114.8% |
+| 32 lists for each of two targets | +8.9% | +7.2 to +12.5% |
+| 32,768 scans of projected apple-images nodes | −78.8% | −81.6 to −78.5% |
+| 256 event scans including the adapter projection | +6,656% | +5,932 to +8,005% |
+
+[observed] Peak RSS for the mixed process was 27,279,360 bytes.
+Static header selection and preprojected event selection have no heap
+allocation. Vector output requires a byte buffer in addition to the
+returned Vec of strings. The adapter currently copies plan fields that
+the image scan does not read. The difference between both event
+workloads warrants a separate integrated pass with a plan loan reused
+over the whole build. Keep Rust in production.

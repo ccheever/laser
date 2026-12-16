@@ -1,0 +1,31 @@
+// Paths are OS bytes. The suffixes below are relative names, including
+// the Swift sources returned by at_sources_attach.
+@export_abi
+pub fn at_sources_join(base, leaf: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let sep=base.len>0 and base[base.len-1]!=47
+	var size=as_i64(base.len)+as_i64(leaf.len)
+	if sep: size+=1
+	if size>as_i64(dst.len): return -size
+	var n=at_sources_write(base,0,edit dst:)
+	if sep:
+		dst[n]=47
+		n+=1
+	return as_i64(at_sources_write(leaf,n,edit dst:))
+
+@export_abi
+pub fn at_sources_asset_dir(base: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	return at_sources_join(base:, leaf: b"assets", edit dst:)
+
+@export_abi
+pub fn at_sources_archive(base: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	return at_sources_join(base:, leaf: b"libExactVectors.a", edit dst:)
+
+@export_abi
+pub fn at_sources_sdk_name(edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let name=b"ExactVectors"
+	if dst.len<name.len: return -as_i64(name.len)
+	return as_i64(at_sources_write(name,0,edit dst:))

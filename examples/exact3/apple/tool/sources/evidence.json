@@ -9,7 +9,7 @@
     "./reference",
     "laser test replay.lsrk --json --native-timeout-ms 3600000 --pilot-fuel 100000000",
     "laser build replay.lsrk --release --lean --target=wasm32 -o cases.wasm",
-    "node ../oracle/wasm.js cases.wasm 249",
+    "node ../oracle/wasm.js cases.wasm 307",
     "laser test fault.lsrk --json --native-timeout-ms 3600000 --pilot-fuel 100000000"
   ],
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
@@ -17,11 +17,11 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "lean": {
-    "approved": 177,
-    "residual": 85
+    "approved": 270,
+    "residual": 99
   },
   "native": {
-    "tests": 249,
+    "tests": 307,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -29,11 +29,11 @@
     ]
   },
   "wasm": {
-    "approved": 1073,
-    "residual": 85,
-    "passed": 249
+    "approved": 1652,
+    "residual": 99,
+    "passed": 307
   },
   "scene_seed_refusals": 32,
-  "vectors": 247,
-  "sha256": "aed0080df52e11f88be076f701affd4b77bf8d9bd2204be542120c644e6459fb"
+  "vectors": 291,
+  "sha256": "5765ae2c6324546f08c49d58d09b49264c48df5008d1159de62e53e1eb260a43"
 }

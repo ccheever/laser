@@ -1,5 +1,7 @@
 #![allow(dead_code)]
 include!("images.in");
+include!("vectors.in");
+include!("fixtures.in");
 include!("catalogue.in");
 fn main() {
     for flags in 0u8..64 {
@@ -11,5 +13,8 @@ fn main() {
         println!("scene {flags} {index}");
     }
     image_cases();
+    controls();
     declarations();
+    path_cases();
+    vector_provider::record();
 }

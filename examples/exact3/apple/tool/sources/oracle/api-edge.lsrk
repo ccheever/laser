@@ -1,0 +1,8 @@
+@export_abi
+pub fn test_at_sources_bad_api_loan() -> bool:
+	var status: FixedArray[u32, 1]=fixed_new()
+	var buf: FixedArray[u8, 1]=fixed_new()
+	buf[0]=91
+	if at_sources_image_api(source: b"", swift: false, edit status: status.as_mut_slice().take_mut(0), edit dst: buf.as_mut_slice())!=0: return false
+	if at_sources_image_api(source: b"\xff", swift: true, edit status: status.as_mut_slice(), edit dst: buf.as_mut_slice())!=0: return false
+	return status[0]==2 and buf[0]==91

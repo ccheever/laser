@@ -86,3 +86,67 @@ def install(work,ref):
         body='\n'.join((adapter/(p+'.rs')).read_text() for p in parts)
         path.write_text(body+'\n'+keep)
         assert path.read_text().endswith(keep)
+
+
+def compare(stock,linked):
+    failures=[]
+    for key in stock:
+        a,b=stock[key],linked[key]
+        if (not a['suites'] or not b['suites'] or not b['passed']
+                or a['exit'] and not a['failed'] or b['exit'] and not b['failed']):
+            failures.append(key+' did not finish')
+        for field in ('passed','failed','failures','filtered','ignored','suites','passed_names_sha256'):
+            if a[field]!=b[field]:
+                failures.append(key+' differs in '+field)
+    return failures
+
+
+def verify(work,reuse=False):
+    import json
+    ref=setup(work)
+    if reuse:
+        stock=json.loads((work/'stock.json').read_text())
+    else:
+        stock=suites(work,ref,'stock')
+        (work/'stock.json').write_text(json.dumps(stock,indent=2))
+    install(work,ref)
+    linked=suites(work,ref,'linked')
+    (work/'linked.json').write_text(json.dumps(linked,indent=2))
+    return dict(stock=stock,linked=linked,differences=compare(stock,linked))
+
+# Do not allow the original Rust routine to reappear behind a K call.
+# The caller also runs the suites on the resulting checkout.
+def boundaries(work):
+    out={}
+    for name in ['images','vectors','scene']:
+        source=(adapter/(name+'.rs')).read_text()
+        for m in re.finditer(r'(?m)^([ \t]*)(?:pub(?:\(super\))? )?fn (\w+)\(',source):
+            indent,fn=m.groups()
+            end=source.index('\n'+indent+'}',m.end())
+            body=source[source.index('{',m.end())+1:end].strip()
+            out[name+'.'+fn]=body
+    return out
+
+
+def audit():
+    import json
+    bodies=boundaries(None)
+    expected=json.loads((adapter/'audit.json').read_text())
+    def matches(candidate):
+        return {key:hashlib.sha256(value.encode()).hexdigest() for key,value in candidate.items()}==expected
+    assert matches(bodies),'forwarding code changed since audit'
+    count=0
+    for key in bodies:
+        unit,fn=key.split('.')
+        if fn=='assets': continue  # internal driver, no corresponding Rust entry
+        file='scene_headers' if unit=='scene' else unit
+        original=(Path(os.environ['RUST_TREE'])/'apple/tool/src/build'/(file+'.rs')).read_text()
+        m=re.search(r'(?m)^([ \t]*)(?:pub(?:\(super\))? )?fn '+fn+r'\(',original)
+        body=original[original.index('{',m.end())+1:original.index('\n'+m[1]+'}',m.end())].strip()
+        if fn=='image_api':
+            # The stock public wrapper also calls image_api_from. Its
+            # original helper must travel with it to bypass K.
+            body=body.replace('image_api_from(', 'stock::image_api_from(')
+        assert not matches({**bodies,key:body}),key
+        count+=1
+    return dict(method='static forwarding-body comparison',entries=count,original_substitutions_refused=count)

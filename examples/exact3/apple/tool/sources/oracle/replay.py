@@ -55,6 +55,22 @@ def tests(rows):
                 want=calls[i+1][0] if i+1<len(calls) else 5+copy
                 body.append(f'if at_sources_assets(edit job: job.as_mut_slice(), generation: 11, sequence: {i}, action: {op}, copy: {flag(flags&4)}, direct: false, ok: {flag(ok)})!={want}: return false')
             yield case(f'asset_{n}',body+['return true'])
+        elif key=='recipe':
+            sim,data=args
+            yield writer(f'recipe_{n}',f'at_sources_recipes(simulator: {bit(sim)}, ',data)
+        elif key=='swift':
+            dev,host,out,sdk,triple,module,cache,data=args
+            call=(f'at_vectors_emit(root: b"/workspace", dir: {lit(out)}, sdk: {lit(sdk)}, '
+                  f'triple: {lit(triple)}, module_dir: {lit(module)}, cache: {lit(cache)}, '
+                  f'development: {bit(dev)}, host: {bit(host)}, ')
+            yield writer(f'swift_{n}',call,data)
+        elif key=='join':
+            i,base,data=args
+            call=['at_sources_asset_dir','at_sources_archive','at_sources_join'][int(i)]
+            leaf='leaf: b"apple/swift/ImageLoad.swift", ' if i=='2' else ''
+            yield writer(f'join_{n}',f'{call}(base: {lit(base)}, '+leaf,data)
+        elif key=='sdk':
+            yield writer(f'sdk_{n}','at_sources_sdk_name(',args[0])
         else:
             raise ValueError(key)
 
@@ -77,3 +93,29 @@ def writer(name,call,expected):
     body.extend([f'if {call}edit dst: buf.as_mut_slice().take_mut({n}))!={n}: return false',
                  f'return buf[{n}]==91 and buf.as_slice().eq_at(0, {lit(expected)})'])
     return case(name,body)
+
+
+def vector_edges():
+    for host in (False,True):
+        actions=[0,1,2,3] if host else [0,3]
+        for stop in actions[1:]+[4]:
+            body=['var job: FixedArray[u32, 3]=fixed_new()']
+            for i,action in enumerate(actions):
+                want=5 if action==stop else (actions+[4])[i+1]
+                call=f'at_sources_vector_step(edit job: job.as_mut_slice(), generation: 9, sequence: {i}, action: {action}, host: {flag(host)}, ok: {flag(action!=stop)})'
+                if action==0:
+                    body.extend([f'if {call.replace("9,","0,")}!=6: return false',
+                                 f'if {call.replace("as_mut_slice()","as_mut_slice().take_mut(2)")}!=6: return false'])
+                else:
+                    body.extend([f'if {call.replace("9,","1,")}!=6: return false',
+                                 f'if {call.replace(f"sequence: {i}", "sequence: 0")}!=6: return false',
+                                 f'if {call.replace(f"action: {action}", "action: 0")}!=6: return false'])
+                body.append(f'if {call}!={want}: return false')
+                if action==stop: break
+            body.append(f'return at_sources_vector_step(edit job: job.as_mut_slice(), generation: 9, sequence: {i+1}, action: {want}, host: {flag(host)}, ok: true)==6')
+            yield case(f'vector_job_{int(host)}_{stop}',body)
+    args='root dir sdk triple module_dir cache'.split()
+    for j in range(7):
+        labels=', '.join(k+(': b"\\xff"' if i==j else ': b"x"' if i==5 and j==6 else ': b""') for i,k in enumerate(args))
+        yield case(f'vector_bad_{j}',['var buf: FixedArray[u8, 1]=fixed_new()',
+                  f'return at_vectors_emit({labels}, development: false, host: true, edit dst: buf.as_mut_slice())==0'])

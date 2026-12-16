@@ -98,7 +98,7 @@ fn image_cases() {
 fn declarations() {
     let source=include_str!(concat!(env!("RUST_TREE"),"/apple/include/Session.h"));
     let anchor="void *exact_snapshot_create(void);";
-    let mut inputs=vec![source.into(),source.replace(anchor,""),source.replace(anchor,&anchor.repeat(2)),
+    let mut inputs=vec![format!("{source}\nexact_unfinished;"),format!("\n{source}\nexact_snapshot_x();\n"),source.into(),source.replace(anchor,""),source.replace(anchor,&anchor.repeat(2)),
         String::new(), source.replace(anchor,&anchor.repeat(12)),source.replace('\n',"\r\n"),
         format!("{source}\nvoid exact_unfinished;"),format!("{source}\nvoid exact_snapshot_extra();\nvoid exact_snapshot_extra();"),
         format!("{source}\nvoid *exact_revision_new_header(void);\nvoid exact_snapshot_test(exact_snapshot_test);\n// π\n")];
@@ -130,4 +130,16 @@ fn declarations() {
         if let Err(ref e)=result {assert_eq!(e.to_string(),"copy request");}
         println!("asset {n} {}",result.is_err() as u8);
     }
+}
+
+fn path_cases() {
+    use std::os::unix::ffi::OsStrExt;
+    for bytes in [b"".as_slice(),b"/",b"x",b"base",b"folder//",b"bad-\xff",b"one/two"] {
+        let base=Path::new(std::ffi::OsStr::from_bytes(bytes));
+        for (i,name) in ["assets","libExactVectors.a","apple/swift/ImageLoad.swift"].iter().enumerate() {
+            println!("join {i} {} {}",hex(bytes),hex(base.join(name).as_os_str().as_bytes()));
+        }
+    }
+    let sdk=include_str!(concat!(env!("RUST_TREE"),"/apple/tool/src/build/vectors.rs")).split("sdk_directory(out, \"").nth(1).unwrap().split('"').next().unwrap();
+    println!("sdk {}",hex(sdk.as_bytes()));
 }

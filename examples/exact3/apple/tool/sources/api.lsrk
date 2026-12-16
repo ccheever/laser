@@ -68,15 +68,13 @@ fn at_sources_api_pass(source: Slice[u8], starts: Arena[u32], swift, diagnostic:
 		if count!=1: return at_sources_error(name:, count:, required: true, edit w:, edit dst:)
 		first=i+1
 	var p: u32=0
-	while p<source.len:
-		let newline=base_find(s: source, needle: b"\n", start: p)
-		var end=source.len
+	for i in 0..<source.len:
+		if source[i]!=10 and i+1!=source.len: continue
 		let start=p
-		if newline<0:
-			p=end
-		else:
-			end=as_u32(newline)
-			p=end+1
+		p=i+1
+		var end=p
+		if source[i]==10:
+			end=i
 			if end>start and source[end-1]==13: end-=1
 		if end==start or source[end-1]!=59: continue
 		let line=source.tail(start).take(end-start)

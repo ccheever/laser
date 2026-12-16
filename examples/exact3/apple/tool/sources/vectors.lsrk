@@ -1,0 +1,76 @@
+// A single consumer owns each synchronous job. The provider borrows the
+// paths only for the current request. 1 SDK, 2 cache, 3 compiler, 4 success,
+// 5 propagate the provider error, 6 reject an invalid continuation.
+@export_abi
+pub fn at_sources_vector_step(edit job: Slice[u32], generation, sequence, action: u32, host, ok: bool) -> u32:
+	facets no_gc
+	if job.len!=3 or generation==0: return 6
+	if action!=job[0] or sequence!=job[2] or action>=4: return 6
+	if action==0:
+		job[1]=generation
+		job[0]=3
+		if host: job[0]=1
+	else:
+		if generation!=job[1]: return 6
+		if ok:
+			job[0]=action+1
+		else:
+			job[0]=5
+	job[2]+=1
+	return job[0]
+
+fn at_sources_path(dir, leaf: Slice[u8], edit w: AtSourcesWriter, edit dst: Slice[u8]) -> unit:
+	facets no_gc, fuel
+	at_sources_add(edit w:, edit dst:, dir)
+	if dir.len!=0 and dir[dir.len-1]!=47: at_sources_add(edit w:, edit dst:, b"/")
+	at_sources_add(edit w:, edit dst:, leaf)
+	at_sources_add(edit w:, edit dst:, b"\x00")
+
+fn at_sources_map(path, target: Slice[u8], edit w: AtSourcesWriter, edit dst: Slice[u8]) -> unit:
+	facets no_gc, fuel
+	for kind in 0..<2:
+		if kind==0:
+			at_sources_add(edit w:, edit dst:, b"-file-prefix-map\x00")
+		else:
+			at_sources_add(edit w:, edit dst:, b"-debug-prefix-map\x00")
+		at_sources_add(edit w:, edit dst:, path)
+		at_sources_add(edit w:, edit dst:, target)
+
+// cache is a loan of NUL-terminated words returned by cache_flags.
+// Other inputs are UTF-8 display strings from the build's path owner.
+@export_abi
+pub fn at_vectors_emit(root, dir, sdk, triple, module_dir, cache: Slice[u8], development, host: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(root)!=as_u64(root.len) or base_validate(dir)!=as_u64(dir.len): return 0
+	if base_validate(sdk)!=as_u64(sdk.len) or base_validate(triple)!=as_u64(triple.len): return 0
+	if host and (base_validate(module_dir)!=as_u64(module_dir.len) or base_validate(cache)!=as_u64(cache.len)): return 0
+	if host and cache.len>0 and cache[cache.len-1]!=0: return 0
+	for pass in 0..<2:
+		var w=AtSourcesWriter(n: 0, write: pass==1)
+		at_sources_add(edit w:, edit dst:, b"swiftc\x00-parse-as-library\x00-Osize\x00-whole-module-optimization\x00-swift-version\x005\x00-module-name\x00ExactVectors\x00-sdk\x00")
+		at_sources_add(edit w:, edit dst:, sdk)
+		at_sources_add(edit w:, edit dst:, b"\x00-target\x00")
+		at_sources_add(edit w:, edit dst:, triple)
+		at_sources_add(edit w:, edit dst:, b"\x00-emit-library\x00-static\x00-emit-module\x00-emit-module-path\x00")
+		if host:
+			at_sources_path(dir: module_dir, leaf: b"ExactVectors.swiftmodule", edit w:, edit dst:)
+			at_sources_add(edit w:, edit dst:, cache)
+		else:
+			at_sources_path(dir:, leaf: b"ExactVectors.swiftmodule", edit w:, edit dst:)
+		if development:
+			at_sources_add(edit w:, edit dst:, b"-D\x00VECTOR_SEEDS\x00")
+		else:
+			at_sources_add(edit w:, edit dst:, b"-Xfrontend\x00-disable-reflection-metadata\x00")
+		at_sources_map(path: root, target: b"=exact3\x00", edit w:, edit dst:)
+		at_sources_map(path: dir, target: b"=exact3/generated/apple\x00", edit w:, edit dst:)
+		at_sources_map(path: sdk, target: b"=sdk\x00", edit w:, edit dst:)
+		at_sources_add(edit w:, edit dst:, b"-file-compilation-dir\x00exact3\x00-Xlinker\x00-oso_prefix\x00-Xlinker\x00")
+		at_sources_add(edit w:, edit dst:, root)
+		at_sources_add(edit w:, edit dst:, b"/\x00")
+		at_sources_path(dir: root, leaf: b"apple/vectors/swift/VectorRecord.swift", edit w:, edit dst:)
+		at_sources_path(dir: root, leaf: b"apple/vectors/swift/VectorView.swift", edit w:, edit dst:)
+		at_sources_add(edit w:, edit dst:, b"-o\x00")
+		at_sources_path(dir:, leaf: b"libExactVectors.a", edit w:, edit dst:)
+		if w.n>as_u64(dst.len): return -as_i64(w.n)
+		if w.write: return as_i64(w.n)
+	return 0

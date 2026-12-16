@@ -54,6 +54,14 @@ def compile_oracle(name):
     shutil.copyfile('oracle/images.in',folder/'images.in')
     views=Path('../selection/oracle/adapter/views.rs').read_text().split('// cp_ancestor')[0]
     (folder/'views.in').write_text(views)
+    import fixtures
+    (folder/'fixtures.in').write_text(fixtures.controls(tree))
+    rs=tree/'apple/tool/src/build'
+    paths=(rs/'paths.rs').read_text()
+    (folder/'paths.in').write_text(paths[paths.index('pub(super) fn source_paths'):paths.index('/// Runtime availability')])
+    target=(rs/'catalogue_recipe.rs').read_text()
+    (folder/'target.in').write_text(target[target.index('pub(super) fn target'):target.index('pub(super) fn declared')])
+    (folder/'vectors.in').write_text(Path('oracle/vectors.in').read_text().replace('../src/build/',str(rs)+'/'))
     text=Path('oracle/'+name+'.rs').read_text().replace('../src/build/',str(tree/'apple/tool/src/build')+'/')
     (folder/(name+'.rs')).write_text(text)
     if name=='bench': args.extend(['-L','native=.','-l','static=sources'])
@@ -61,9 +69,15 @@ def compile_oracle(name):
     evidence['commands'].append(f'rustc --edition=2021 -O {name}.rs (Cargo artifact paths)')
     subprocess.run(args,cwd=folder,env=env,check=True)
 
-def harvest():
+def harvest(mode):
     compile_oracle('reference')
-    return run(['./reference'])
+    vectors=run(['./reference'])
+    refusals=(folder/'refusals.txt').read_text()
+    path=Path('oracle/refusals.txt')
+    if mode=='record': path.write_text(refusals)
+    assert refusals==path.read_text(), 'pre-projection failure changed'
+    evidence['fixture_refusals']=refusals.splitlines()
+    return vectors
 
 def join():
     for file in Path('vendor/base').glob('*.lsrk'):
@@ -82,7 +96,8 @@ def verify(code, vectors):
     rows=vectors.splitlines()
     cases=list(replay.tests(rows))
     assert len([x for x in rows if x.startswith('scene ')])==64
-    extra=Path('oracle/edge.lsrk').read_text().split('@export_abi')[1:]
+    cases.extend(replay.vector_edges())
+    extra=(Path('oracle/edge.lsrk').read_text()+Path('oracle/api-edge.lsrk').read_text()).split('@export_abi')[1:]
     cases.extend('@export_abi'+x for x in extra)
     suite=code+'\n'+'\n'.join(cases)
     path='replay.lsrk'
@@ -115,14 +130,38 @@ def main(mode):
             import timing
             compile_oracle('bench')
             return timing.measure(folder,run)
-        vectors=harvest()
+        vectors=harvest(mode)
         if mode=='record': path.write_text(vectors)
         assert vectors==path.read_text(), 'Rust answers changed'
     verify(code,path.read_text())
     print(evidence['native'],evidence['lean'])
+    if mode in ('check','differential','resume'):
+        import integrate,mutations
+        evidence['adapter_audit']=integrate.audit()
+        evidence['mutations']={}
+        for path in Path('order').read_text().splitlines():
+            if '/' in path: continue
+            unit=Path(path).stem
+            data=mutations.check(folder,native,pin,unit)
+            evidence['commands'].append(f'python3 -B oracle/mutations.py {unit}')
+            evidence['mutations'][unit]=data
+        evidence['unresolved_mutations']=mutations.unresolved()
+    if mode in ('check','resume'):
+        import integrate
+        evidence['integration']=integrate.verify(work,reuse=(mode=='resume'))
     if mode!='replay':
         evidence['commands']=[x.replace(str(root.parent),'..').replace(str(folder),'$WORK') for x in evidence['commands']]
+        evidence['rung1']={'command':evidence['commands'][2],**evidence['lean']}
+        evidence['rung2']=dict(vectors=evidence['vectors'],native=evidence['native'],wasm=evidence['wasm'],
+                              seeded=evidence['scene_seed_refusals'])
+        if 'integration' in evidence:
+            evidence['rung3']=dict(claimed=False,reason='Stock failures and excluded PID 1 and network cases. See integration.')
         Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+        if evidence.get('unresolved_mutations') or evidence.get('integration',{}).get('differences'):
+            raise SystemExit('unresolved mutation or integration difference, see evidence.json')
 
 if __name__=='__main__':
-    main(sys.argv[1] if len(sys.argv)>1 else 'check')
+    mode=sys.argv[1] if len(sys.argv)>1 else 'check'
+    if mode not in ('build','check','record','bench','differential','resume','replay'):
+        raise SystemExit('unknown check mode')
+    main(mode)

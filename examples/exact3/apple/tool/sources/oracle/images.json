@@ -1,0 +1,9 @@
+{
+  "inputs": "73e33b4e9d7f86bf60948002afb93fe70f5101bd8cc3acdccbd38cb0f26c474f",
+  "results": "07b84a02322e82abb78ac5cbb521829121597ef5d011af64d48115d9c0da3e41",
+  "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exit": 0,
+  "summary": [
+    "kmutate: images.lsrk: 40 seeded, 40 refused, 0 timed out, 0 SURVIVED"
+  ]
+}

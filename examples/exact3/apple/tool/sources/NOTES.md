@@ -9,3 +9,19 @@ Keep both loans alive until the generated files are staged.
 ## For the lead
 
 No shared layout change requested.
+
+Borrow selection's 33-byte nodes, 12-byte bindings and one-byte events.
+at_sources_select returns load in bit 0 and error in bit 1. Store those
+in AtImageEvents and pass them separately to at_sources_emit. Use a fresh
+window and advance by its nonnegative result. The negative magnitude is
+the required size. at_sources_image_edges writes the constant in full.
+at_sources_image_api takes the Session.h bytes and a Swift flag. Check
+status before publishing. 0 selects output, 1 returns the diagnostic in
+the same window and 2 reports invalid input or allocation failure.
+
+at_sources_recipes separates words by NUL and commands by an extra NUL.
+at_vectors_emit consumes terminated cache words and returns terminated
+argv. Its paths are display text. at_sources_asset_dir, at_sources_archive
+and at_sources_join take OS bytes. The two step functions use three
+initially zero u32 cells for action, generation and sequence. Follow
+the adapter's provider order and stop on the first refusal.

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+api.lsrk	9	1	<	<=	refused	0	for i in 0..<starts.len:
+api.lsrk	11	1	and	or	refused	4	if name.len<source.len-p and source[p+name.len]==40 and source.eq_at(p,name): n+=1
+api.lsrk	19	1	not	(removed)	refused	7	if not required:
+api.lsrk	30	1	number==0	true	refused	5	if number==0: break
+api.lsrk	44	1	>=	>	SURVIVED	5	let header=name.len>=7 and name.eq_at(name.len-7,b"_header")
+api.lsrk	46	1	<	<=	SURVIVED	9	while p<line.len:
+api.lsrk	48	1	<	<=	refused	5	if found<0:
+api.lsrk	48	1	found<0	false	refused	5	if found<0:
+api.lsrk	53	1	header and k!=0 and line[k-1]==42	true	refused	4	if header and k!=0 and line[k-1]==42:
+api.lsrk	53	1	and	or	refused	6	if header and k!=0 and line[k-1]==42:
+api.lsrk	53	1	header and k!=0 and line[k-1]==42	false	refused	4	if header and k!=0 and line[k-1]==42:
+api.lsrk	64	1	<	<=	refused	0	for i in 0..<exports.len:
+api.lsrk	68	1	!=	==	refused	6	if count!=1: return at_sources_error(name:, count:, required: true, edit w:, edit dst:)
+api.lsrk	72	1	and	or	refused	5	if source[i]!=10 and i+1!=source.len: continue
+api.lsrk	72	1	!=	==	refused	5	if source[i]!=10 and i+1!=source.len: continue
+api.lsrk	76	1	source[i]==10	true	refused	4	if source[i]==10:
+api.lsrk	78	1	==	!=	refused	5	if end>start and source[end-1]==13: end-=1
+api.lsrk	78	1	and	or	refused	5	if end>start and source[end-1]==13: end-=1
+api.lsrk	78	1	end>start and source[end-1]==13	false	refused	4	if end>start and source[end-1]==13: end-=1
+api.lsrk	78	1	>	>=	refused	4	if end>start and source[end-1]==13: end-=1
+api.lsrk	79	1	==	!=	refused	5	if end==start or source[end-1]!=59: continue
+api.lsrk	82	1	offset<0	false	refused	5	if offset<0: continue
+api.lsrk	82	1	offset<0	true	refused	5	if offset<0: continue
+api.lsrk	85	1	left<0	true	refused	7	if left<0:
+api.lsrk	90	1	and	or	refused	4	let snapshot=name.len>=15 and name.eq_at(0,b"exact_snapshot_")
+api.lsrk	92	1	not snapshot and not revision	false	refused	6	if not snapshot and not revision: continue
+api.lsrk	92	1	not	(removed)	refused	5	if not snapshot and not revision: continue
+api.lsrk	94	1	false	true	refused	5	if count!=1: return at_sources_error(name:, count:, required: false, edit w:, edit dst:)
+api.lsrk	95	1	not	(removed)	refused	5	if not diagnostic: at_sources_declare(line:, name:, swift:, edit w:, edit dst:)
+api.lsrk	95	1	not diagnostic	true	refused	5	if not diagnostic: at_sources_declare(line:, name:, swift:, edit w:, edit dst:)
+api.lsrk	104	1	status.len==0	false	refused	5	if status.len==0: return 0
+api.lsrk	106	1	base_validate(source)!=as_u64(source.len)	true	refused	4	if base_validate(source)!=as_u64(source.len): return 0
+api.lsrk	109	1	source.len-i>=6 and source.eq_at(i,b"exact_")	false	refused	6	if source.len-i>=6 and source.eq_at(i,b"exact_"):
+api.lsrk	109	1	>=	>	SURVIVED	6	if source.len-i>=6 and source.eq_at(i,b"exact_"):
+api.lsrk	110	1	not starts.push(i)	false	refused	12	if not starts.push(i): return 0
+api.lsrk	111	1	false	true	refused	5	var w=AtSourcesWriter(n: 0, write: false)
+api.lsrk	112	1	false	true	refused	5	let code=at_sources_api_pass(source:, starts:, swift:, diagnostic: false, edit w:, edit dst:)
+api.lsrk	114	1	w.n>as_u64(dst.len)	false	refused	5	if w.n>as_u64(dst.len): return -as_i64(w.n)
+api.lsrk	114	1	>	>=	refused	5	if w.n>as_u64(dst.len): return -as_i64(w.n)
+api.lsrk	115	1	true	false	refused	12	w=AtSourcesWriter(n: 0, write: true)
