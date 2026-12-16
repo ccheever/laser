@@ -1,0 +1,66 @@
+// A tuple keeps one offset per path. Pool entries carry the byte
+// count of a reply followed by its result word and payload. No cache
+// offset is published during a callback or a short-buffer retry.
+const FORMA_DT_POOL_SHORT: u32=4294967294
+
+fn forma_dt_held_colour(s: Slice[u8],w: Slice[u32],target: u32,resolved: Slice[u8],edit dst: Slice[u8]) -> u32:
+	var name: u32=0
+	if target!=FORMA_SHORT: name=w[2*target+1]
+	var p=forma_write(edit dst:,pos: 0,v: 0)
+	if name!=0: p=forma_string(edit dst:,pos: p,s: s.tail(name+4).take(s.read_u32_le(name)))
+	else: p=forma_string(edit dst:,pos: p,s: resolved)
+	p=forma_string(edit dst:,pos: p,s: resolved)
+	if name==0: return forma_write(edit dst:,pos: p,v: 0)
+	let path=s.read_u32_le(w[2*target]+8)
+	p=forma_write(edit dst:,pos: p,v: s.read_u32_le(path)+1)
+	return forma_add(edit dst:,pos: p,s: s.tail(path+4).take(s.read_u32_le(path)))
+
+fn forma_dt_rejected(msg: Slice[u8],edit dst: Slice[u8]) -> u32:
+	let a=forma_write(edit dst:,pos: 0,v: 1)
+	return forma_add(edit dst:,pos: a,s: msg)
+
+fn forma_dt_no_colour(s: Slice[u8],at: u32,edit err: Slice[u8]) -> u64:
+	if s.read_u32_le(at)==6:
+		let text=s.tail(at+8).take(s.read_u32_le(at+4)-at-8)
+		if color_parse(text).tag!=0: return forma_dt_why(forma_add(edit dst: err,pos: 0,s: b"a colour Forma does not fold yet"))
+	return forma_dt_why(forma_add(edit dst: err,pos: 0,s: b"not a colour Forma reads"))
+
+// Only successful inner results survive. A failure may depend on the
+// active path, so cache it at the first frame only. On overspend,
+// retain the already completed inner answers and discard the rest.
+fn forma_dt_unwind(s: Slice[u8],w,chain: Slice[u32],next: u32,reply: u64,edit budget: Slice[u64],edit slots: Slice[u32],edit cache: Slice[u32],edit pool: Slice[u8],edit err: Slice[u8],literal: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var target=next
+	var pos=pool.read_u32_le(0)
+	if pos==0: pos=4
+	var i=chain.len
+	var n: u32=0
+	while i!=0:
+		i-=1
+		var size=as_u64(as_u32(reply))
+		if reply<FORMA_DT_SHORT:
+			n=forma_dt_held_colour(s:,w:,target:,resolved: literal.take(as_u32(reply)),edit dst:)
+			if n==FORMA_SHORT: return n
+			size=as_u64(n-16)
+		else if i==0:
+			n=forma_dt_rejected(msg: err.take(as_u32(reply)),edit dst:)
+			if n==FORMA_SHORT: return n
+		if forma_spend(edit state: budget,amount: 2*size)!=0:
+			let over=forma_dt_over(budget:,edit err:)
+			if over==FORMA_DT_SHORT: return FORMA_SHORT
+			n=forma_dt_rejected(msg: err.take(as_u32(over)),edit dst:)
+			if n==FORMA_SHORT: return n
+			i+=1
+			break
+		if reply<FORMA_DT_SHORT or i==0:
+			let p=forma_write(edit dst: pool,pos:,v: n)
+			let q=forma_add(edit dst: pool,pos: p,s: dst.take(n))
+			if q==FORMA_SHORT: return FORMA_DT_POOL_SHORT
+			slots[i]=pos
+			pos=q
+		else: slots[i]=0
+		target=chain[i]
+	for j in i..<chain.len:
+		if slots[j]!=0: cache[chain[j]]=slots[j]
+	let end=forma_write(edit dst: pool,pos: 0,v: pos)
+	return n

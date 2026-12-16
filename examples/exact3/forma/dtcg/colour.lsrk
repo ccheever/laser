@@ -1,0 +1,66 @@
+fn forma_dt_component(s: Slice[u8],at,pos: u32,edit dst: Slice[u8]) -> u32:
+	if pos>dst.len: return FORMA_SHORT
+	if s.read_u32_le(at)==6:
+		if s.read_u32_le(at+4)!=at+12 or not s.eq_at(at+8,b"none"): return 0
+		return forma_add(edit dst:,pos:,s: b"none")
+	if not forma_dt_numeric(s:,at:): return 0
+	let n=base_display(bits: f64_to_bits(forma_dt_qty(s:,at:)),single: false,json: false,edit dst: dst.tail_mut(pos))
+	if n<0: return FORMA_SHORT
+	return pos+as_u32(n)
+
+// A colour object may offer both components and a fallback hex
+// spelling. Report a present candidate with one plus its byte count.
+fn forma_dt_components(s: Slice[u8],at,alpha: u32,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let start=forma_dt_str(s:,at:,key: b"colorSpace")
+	let items=forma_dt_get(s:,at:,key: b"components")
+	if start==0 or items==0 or s.read_u32_le(items)!=1: return 0
+	let space=s.tail(start).take(forma_dt_len(s:,start:))
+	var p: u32=0
+	if plan_semantics_words(s: space,words: b"oklch oklab lab lch hsl hwb",fold: false)!=PLAN_NONE:
+		p=forma_add(edit dst:,pos: 0,s: space)
+		p=forma_add(edit dst:,pos: p,s: b"(")
+	else if plan_semantics_words(s: space,words: b"srgb srgb-linear display-p3 a98-rgb prophoto-rgb rec2020 xyz-d50 xyz-d65",fold: false)!=PLAN_NONE:
+		p=forma_add(edit dst:,pos: 0,s: b"color(")
+		p=forma_add(edit dst:,pos: p,s: space)
+		p=forma_add(edit dst:,pos: p,s: b" ")
+	else: return 0
+	var cur=forma_dt_first(s:,group: items)
+	while cur!=0:
+		if cur!=items+8: p=forma_add(edit dst:,pos: p,s: b" ")
+		p=forma_dt_component(s:,at: cur,pos: p,edit dst:)
+		if p==0 or p==FORMA_SHORT: return p
+		cur=forma_dt_advance(s:,group: items,entry: cur)
+	if alpha!=0:
+		p=forma_add(edit dst:,pos: p,s: b" / ")
+		p=forma_dt_component(s:,at: alpha,pos: p,edit dst:)
+	p=forma_add(edit dst:,pos: p,s: b")")
+	if p==FORMA_SHORT: return p
+	return p+1
+
+fn forma_dt_candidate(s: Slice[u8],at: u32,hex: bool,edit dst: Slice[u8]) -> u32:
+	let tag=s.read_u32_le(at)
+	if tag==6:
+		if hex: return 0
+		let n=forma_add(edit dst:,pos: 0,s: s.tail(at+8).take(s.read_u32_le(at+4)-at-8))
+		if n==FORMA_SHORT: return n
+		return n+1
+	if tag!=3: return 0
+	var alpha=forma_dt_get(s:,at:,key: b"alpha")
+	if not forma_dt_numeric(s:,at: alpha) or forma_dt_qty(s:,at: alpha)>=1.0: alpha=0
+	if not hex: return forma_dt_components(s:,at:,alpha:,edit dst:)
+	let start=forma_dt_str(s:,at:,key: b"hex")
+	if start==0: return 0
+	let n=forma_dt_len(s:,start:)
+	if alpha!=0 and n!=7: return 0
+	let p=forma_add(edit dst:,pos: 0,s: s.tail(start).take(n))
+	if p==FORMA_SHORT: return p
+	if alpha==0: return p+1
+	if dst.len-p<2: return FORMA_SHORT
+	let x=forma_dt_qty(s:,at: alpha)
+	var a: u32=0
+	if x>0.0: a=as_u32(f64_to_i32_sat(f64_round(x*255.0)))
+	let digits=b"0123456789abcdef"
+	dst[p]=digits[a>>4]
+	dst[p+1]=digits[a&15]
+	return p+3

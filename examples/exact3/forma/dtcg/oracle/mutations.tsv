@@ -71,3 +71,60 @@ resolver	context_order	if (pass==0)!=(sources==preferred):	if (pass==0)==(source
 resolver	orphaned_set	which does not read	which will not read
 resolver	source_shape	is a list of sources	is a list of names
 class	dark_class	forma_dt_mode(s:)==2	forma_dt_mode(s:)==1
+value	negative_json	is_signed: tag==10	is_signed: false
+value	key_separator	if not sep: p=forma_add	if sep: p=forma_add
+value	float_variant	single: false,json: true	single: false,json: false
+value	integer_bits	high*4294967296.0	high*2147483648.0
+quantity	weight_normal	if p>=12: return 0	if p>=4: return 0
+quantity	weight_black	b"ultrablack"): return 950	b"ultrablack"): return 900
+quantity	object_ratio	forma_dt_qty(s:,at: n)/100.0	forma_dt_qty(s:,at: n)/10.0
+quantity	string_ratio	f64_from_bits(pct.bits)/100.0	f64_from_bits(pct.bits)/10.0
+quantity	default_px	s: b"px"	s: b"pt"
+family	control_char	if base_control(c) or	if false or
+family	quote_member	c==34 or c==92	c==33 or c==92
+family	first_digit	head and c>=48	head and c>=50
+family	list_syntax	let css=not list	let css=list
+typography	text_case	kind>=3 and	kind>=4 and
+typography	italic_word	s: b"italic "	s: b"oblique "
+typography	space_word	kind==0 and	kind==1 and
+typography	size_error	no `fontSize`	no `size`
+typography	leading_unit	and not percent:	and percent:
+motion	seconds_ms	value*1000.0	value*100.0
+motion	time_unit	if seconds or	if seconds and
+motion	curve_size	0..<4:	0..<3:
+motion	curve_fifth	if cur==0: return	if cur!=0: return
+colour	fallback_alpha	if alpha!=0 and n!=7	if alpha!=0 and n==7
+colour	alpha_channel	x*255.0	x*245.0
+colour	color_keyword	b"color("	b"rgb("
+colour	component_none	b"none"): return 0	b"None"): return 0
+colour	alpha_skip	alpha)>=1.0	alpha)>1.0
+kinds	absent_reply	if size==0: continue	if size==1: continue
+kinds	shadow_x	n==0 and i==0	n==0 and i==2
+kinds	shadow_layer	i!=at+8	i==at+8
+kinds	shadow_inner	s: b"inset "	s: b"inset-"
+kinds	color_request	phase in 0..<2	phase in 0..<1
+kinds	unknown_type	Forma's DTCG mapping	Forma's token mapping
+winners	path_order	s[at+4+j]<path[j]	s[at+4+j]>path[j]
+winners	type_charge	if ty!=0:	if ty==0:
+winners	type_clear	types[walk[depth]]=found	types[walk[depth]]=1
+winners	cycle_message	b"a cycle of aliases through "	b"a cycle through "
+winners	unknown_target	b" is no token in this mode"	b" is no token"
+raw	raw_cost	amount: forma_dt_size(s:,at:,members: false)	amount: 1
+raw	stack_family	s.eq_at(ty+4,b"fontFamilies")	s.eq_at(ty+4,b"FontFamilies")
+raw	quote_strip	s[a]==34 or s[a]==39	s[a]==34 or s[a]==38
+raw	raw_depth	active>256	active>=256
+raw	composite_depth	depth>=FORMA_REFERENCE_DEPTH	depth>FORMA_REFERENCE_DEPTH
+raw	restore_path	active=frames[k+3]	active=1
+raw	raw_status	let a=forma_write(edit dst:,pos: 0,v: 1)	let a=forma_write(edit dst:,pos: 0,v: 2)
+seen	seen_depth	if depth>256:	if depth>=256:
+seen	seen_prior	amount: 1	amount: 2
+seen	seen_literal	reply==FORMA_DT_ABSENT	reply!=FORMA_DT_ABSENT
+seen	seen_target	next=row	next=FORMA_SHORT
+seen	seen_inner	s.read_u32_le(d+20)	s.read_u32_le(d+4)
+seen	seen_charge	if n>=FORMA_DT_POOL_SHORT or	if n==FORMA_SHORT or
+memo	seen_commit	amount: 2*size	amount: size
+memo	seen_length	size=as_u64(n-16)	size=as_u64(n-12)
+memo	seen_cyclic	or i==0:	or i==1:
+memo	seen_alias	if target!=FORMA_SHORT: name=	if target==0: name=
+memo	seen_unfolded	color_parse(text).tag!=0	color_parse(text).tag==0
+memo	seen_short	if q==FORMA_SHORT: return FORMA_DT_POOL_SHORT	if q==FORMA_SHORT: return FORMA_SHORT

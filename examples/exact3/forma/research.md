@@ -1186,3 +1186,18 @@ include the first counted field after an exact-size header and
 insertion into an empty sorted list. A separate joined import run
 passed 73 cases with the stock reader removed. The planner and
 Pencil's own calls to the layer methods still use Rust.
+
+### DTCG typed values and tuple resolution
+
+The expanded [reader check](dtcg/evidence.json) covers the reader,
+type walk, composite expansion and colour references. Each target
+verified 305 functions with 2,110 approvals and 1,806 residuals.
+The 115 tests cover 2,247 vectors on all three native arms and
+Wasm. The suite refused all 130 targeted changes. The independent
+audit refused 1,070 of 1,086 changes with the remaining sixteen
+[accounted for](dtcg/mutation-survivors.tsv). The joined import
+filter passed 73 tests after the adapter began growing the memo pool
+separately from the working buffer. Before the fix, three tests hit
+an overflow trap and the run used over 21 GB. The successful run
+used about 760 MB. The public planner and Pencil still need their
+own joined evidence.

@@ -42,6 +42,8 @@ fn document(raw: &str, keys: &[&str]) {
 
 pub(super) fn harvest() {
     groups();
+    kind_inputs();
+    resolve_inputs();
     token_inputs();
     document_inputs();
     file_inputs();

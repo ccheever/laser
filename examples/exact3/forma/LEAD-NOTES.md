@@ -270,3 +270,13 @@ import. A layer may have several scopes and an axis may have several
 original spellings. Keep the sorted spelling report separate from
 the ordered modes. The root directory is the original source list,
 so a relative reference never requires a filesystem callback.
+
+### DTCG typed values and aliases
+
+Give [each tuple](dtcg/NOTES.md#typed-values-and-tuple-resolution)
+its own winner pairs and caches. Definitions and token names are
+shared. A value's type follows the first typed path through an
+alias chain, even when the referenced value cannot be imported.
+A colour keeps both its spelling and its resolved text. The
+planner uses the latter to break cycles across modes. A missing
+name at a collision still allows resolution by path.

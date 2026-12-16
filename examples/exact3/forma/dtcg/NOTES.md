@@ -99,3 +99,39 @@ appearance order, including the default mode.
 The K answer owns its values. The Rust adapter reconstructs the
 types borrowed by the current planner. Only the original tests and
 oracle examples inspect the reference implementation.
+
+## Typed values and tuple resolution
+
+Use `forma_dtcg_value` on one JSON tape. The reply begins with
+zero for text, one for a diagnostic, two for a request to parse a
+colour literal, or three for no colour. The payload is UTF-8. A
+literal reply contributes a zero word on refusal, otherwise one
+plus the length and the text. Retry with the accumulated replies.
+K chooses whether to try the hex spelling and how to join shadows.
+The adapter forwards each request to the exchange literal reader.
+
+For one mode tuple, lend the packet and winner pairs in bytewise
+path order. A pair contains the definition offset and the optional
+counted token-name offset. The zero name means a collision. Such
+a path still has a definition. Release all cache storage together
+when leaving the tuple.
+
+* `forma_dtcg_type` remembers the typed definition's counted string
+  offset for each alias it passes. Zero in the result means no type.
+  Cache cells distinguish unknown, no type and an active walk. An
+  unsuccessful scratch allocation clears the active marks.
+* `forma_dtcg_raw` expands a composite on a fresh tape, following
+  aliases in leaves. The array and object frames remember the active
+  chain at entry, so sibling aliases can use the same target.
+  A string from `fontFamilies` inside a composite becomes a list.
+* `forma_dtcg_seen` resolves colour references. A successful reply
+  holds a zero word, two counted strings for the spelling and its
+  resolved colour, and an optional referenced path. A missing path
+  is zero, a present one uses one plus its length and the bytes.
+  Status one and two use the same payloads as `forma_dtcg_value`.
+  A cache entry points at the reply length in a separate byte pool.
+  The first word of a new pool is zero. A short pool returns
+  `0xfffffffe`. Grow only the pool for this result. A short working
+  loan returns `0xffffffff`. Neither result commits the new offsets
+  or the budget. An overspend still retains already completed inner
+  successes. Only top-level failures can be reused by another walk.

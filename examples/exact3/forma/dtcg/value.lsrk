@@ -1,0 +1,76 @@
+// DTCG works on JSON values, including the original signed, unsigned
+// and floating number variants. Only callers asking for a quantity
+// convert those bits to a double.
+fn forma_dt_numeric(s: Slice[u8],at: u32) -> bool:
+	if at==0: return false
+	let tag=s.read_u32_le(at)
+	return tag==9 or tag==10 or tag==11
+
+fn forma_dt_qty(s: Slice[u8],at: u32) -> f64:
+	let tag=s.read_u32_le(at)
+	let bits=s.read_u64_le(at+8)
+	if tag==11: return f64_from_bits(bits)
+	if tag==10: return i64_to_f64(as_i64(bits))
+	let high=i64_to_f64(as_i64(bits>>32))
+	return high*4294967296.0+i64_to_f64(as_i64(bits&4294967295))
+
+fn forma_dt_amount(value: f64,pos: u32,edit dst: Slice[u8]) -> u32:
+	if pos>dst.len: return FORMA_SHORT
+	let n=forma_number(bits: f64_to_bits(value),edit dst: dst.tail_mut(pos))
+	if n==FORMA_SHORT: return n
+	return pos+n
+
+fn forma_dt_json_leaf(s: Slice[u8],at,pos: u32,edit dst: Slice[u8]) -> u32:
+	if pos>dst.len: return FORMA_SHORT
+	let tag=s.read_u32_le(at)
+	if tag==7: return forma_add(edit dst:,pos:,s: b"null")
+	if tag==8: return forma_add(edit dst:,pos:,s: b"true")
+	if tag==12: return forma_add(edit dst:,pos:,s: b"false")
+	var n: i64=0
+	if tag==5 or tag==6:
+		n=base_quote(s: s.tail(at+8).take(s.read_u32_le(at+4)-at-8),edit dst: dst.tail_mut(pos))
+	else if tag==11: n=base_display(bits: s.read_u64_le(at+8),single: false,json: true,edit dst: dst.tail_mut(pos))
+	else: n=base_digits(bits: s.read_u64_le(at+8),is_signed: tag==10,edit dst: dst.tail_mut(pos))
+	if n<0: return FORMA_SHORT
+	return pos+as_u32(n)
+
+// Serialise only the subtree appearing in an error, in the same map
+// order as the exchange tape. Each open array or map takes one slot.
+fn forma_dt_render(s: Slice[u8],at,pos: u32,edit stack: Slice[u32],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p=pos
+	var i=at
+	var depth: u32=0
+	var sep=false
+	while true:
+		if p==FORMA_SHORT: return p
+		if depth!=0 and i==s.read_u32_le(stack[depth-1]+4):
+			depth-=1
+			if s.read_u32_le(stack[depth])==1: p=forma_add(edit dst:,pos: p,s: b"]")
+			else: p=forma_add(edit dst:,pos: p,s: b"}")
+			if depth==0: return p
+			sep=true
+			continue
+		if sep: p=forma_add(edit dst:,pos: p,s: b",")
+		let tag=s.read_u32_le(i)
+		if tag==1 or tag==3:
+			if depth>=stack.len: return FORMA_SHORT
+			stack[depth]=i
+			depth+=1
+			if tag==1: p=forma_add(edit dst:,pos: p,s: b"[")
+			else: p=forma_add(edit dst:,pos: p,s: b"{")
+			i+=8
+			sep=false
+		else:
+			p=forma_dt_json_leaf(s:,at: i,pos: p,edit dst:)
+			if depth==0: return p
+			i=s.read_u32_le(i+4)
+			sep=tag!=5
+			if not sep: p=forma_add(edit dst:,pos: p,s: b":")
+	return FORMA_SHORT
+
+fn forma_dt_invalid(s: Slice[u8],at: u32,why: Slice[u8],edit stack: Slice[u32],edit err: Slice[u8]) -> u64:
+	let a=forma_add(edit dst: err,pos: 0,s: b"`")
+	let b=forma_dt_render(s:,at:,pos: a,edit stack:,edit dst: err)
+	let c=forma_add(edit dst: err,pos: b,s: b"` ")
+	return forma_dt_why(forma_add(edit dst: err,pos: c,s: why))

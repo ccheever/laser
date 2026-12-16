@@ -1,4 +1,6 @@
 fn forma_dtcg_probe(op: u32,s,x: Slice[u8],edit dst: Slice[u8]) -> u32:
+	if op==18: return forma_dt_test_resolve(s:,x:,edit dst:)
+	if op==17: return forma_dt_test_kinds(s:,x:,edit dst:)
 	if op==16: return forma_dt_test_read(s:,x:,edit dst:)
 	if op==15: return forma_dt_test_files(s:,x:,edit dst:)
 	if op>=9: return forma_dt_document_test(op:,s:,x:,edit dst:)

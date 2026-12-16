@@ -2,6 +2,10 @@
   "dtcg/class.lsrk": {
     "refused": 10
   },
+  "dtcg/colour.lsrk": {
+    "refused": 39,
+    "SURVIVED": 1
+  },
   "dtcg/deref.lsrk": {
     "refused": 40
   },
@@ -14,17 +18,32 @@
   "dtcg/extend.lsrk": {
     "refused": 40
   },
+  "dtcg/family.lsrk": {
+    "refused": 39,
+    "SURVIVED": 1
+  },
   "dtcg/figma.lsrk": {
     "refused": 40
   },
   "dtcg/files.lsrk": {
     "refused": 40
   },
+  "dtcg/kinds.lsrk": {
+    "refused": 40
+  },
   "dtcg/layers.lsrk": {
     "refused": 37,
     "SURVIVED": 3
   },
+  "dtcg/memo.lsrk": {
+    "refused": 38,
+    "SURVIVED": 2
+  },
   "dtcg/merge.lsrk": {
+    "refused": 39,
+    "SURVIVED": 1
+  },
+  "dtcg/motion.lsrk": {
     "refused": 39,
     "SURVIVED": 1
   },
@@ -33,6 +52,12 @@
     "SURVIVED": 1
   },
   "dtcg/pointers.lsrk": {
+    "refused": 40
+  },
+  "dtcg/quantity.lsrk": {
+    "refused": 40
+  },
+  "dtcg/raw.lsrk": {
     "refused": 40
   },
   "dtcg/read.lsrk": {
@@ -45,6 +70,9 @@
   "dtcg/roots.lsrk": {
     "refused": 40
   },
+  "dtcg/seen.lsrk": {
+    "refused": 40
+  },
   "dtcg/sets.lsrk": {
     "refused": 40
   },
@@ -53,6 +81,18 @@
     "SURVIVED": 1
   },
   "dtcg/tokens.lsrk": {
+    "refused": 39,
+    "SURVIVED": 1
+  },
+  "dtcg/typography.lsrk": {
+    "refused": 39,
+    "SURVIVED": 1
+  },
+  "dtcg/value.lsrk": {
+    "refused": 39,
+    "SURVIVED": 1
+  },
+  "dtcg/winners.lsrk": {
     "refused": 39,
     "SURVIVED": 1
   }

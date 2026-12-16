@@ -1,4 +1,4 @@
-"""Check the in-progress reader without claiming integration for the group."""
+"""Check the reader and tuple resolver without claiming integration for the group."""
 from pathlib import Path
 import json
 import hashlib
@@ -53,6 +53,6 @@ c.stage.update(approved=b["lean_approved"],residual=b["lean_total"]-b["lean_appr
 assert c.report["compiler_pin"]==c.compiler_pin() and c.report["tool_sha256"]==c.tools()
 for p in list(group.glob("*.lsrk")) + list(local.glob("*.rs")) + list(local.glob("*.lsrk")) + [vectors]:
     assert p.read_bytes()==(mirror/p).read_bytes(),p
-c.report["scope"]="DTCG reader differential only"
+c.report["scope"]="DTCG reader, typed values and tuple resolution"
 c.write(group/"evidence.json",json.dumps(c.report,indent=2)+"\n")
-print("DTCG reader",c.report["rung2"]["vectors"],"vectors",r["passed"],"tests",len(c.report["rung2"]["refused"]),"faults")
+print("DTCG reader and resolver",c.report["rung2"]["vectors"],"vectors",r["passed"],"tests",len(c.report["rung2"]["refused"]),"faults")
