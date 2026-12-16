@@ -1,0 +1,9 @@
+kmutate: discover.lsrk: 1349 possible faults, trying 40; unchanged copy passed in 59 s
+kmutate: discover.lsrk: 40 seeded, 32 refused, 1 timed out, 7 SURVIVED
+  SURVIVED discover.lsrk:140  `<` -> `<=`   if c<128:
+  SURVIVED discover.lsrk:146  `and` -> `or`   if cp!=4294967295 and next<=hi:
+  SURVIVED discover.lsrk:160  `false` -> `true`   var r_alpha=false
+  SURVIVED discover.lsrk:163  `rc<128` -> `true`   if rc<128:
+  SURVIVED discover.lsrk:170  `rcp!=4294967295 and rn<=hi` -> `false`   if rcp!=4294967295 and rn<=hi:
+  SURVIVED discover.lsrk:234  `or` -> `and`   if stem==~0 or not dg_utf(s: b.tail(as_u32(stem)).take(dg_len(a: stem))): stem=0
+  SURVIVED discover.lsrk:321  `true` -> `false`   return true

@@ -1,0 +1,9 @@
+kmutate: answer.lsrk: 582 possible faults, trying 40; unchanged copy passed in 99 s
+kmutate: answer.lsrk: 40 seeded, 33 refused, 0 timed out, 7 SURVIVED
+  SURVIVED answer.lsrk:17  `<=` -> `<`   if tail!=0 and t[tail+7]<=t[i+7]: link=tail+5
+  SURVIVED answer.lsrk:23  `t[link]==0` -> `false`   if t[link]==0: t[list+4]=as_u64(i)
+  SURVIVED answer.lsrk:26  `true` -> `false`   return true
+  SURVIVED answer.lsrk:111  `true` -> `false`   return true
+  SURVIVED answer.lsrk:115  `false` -> `true`   if not dg_utf(s:): return false
+  SURVIVED answer.lsrk:118  `or` -> `and`   if s[i]!=76 or not dg_at(s:, i:, v: b"LLP "):
+  SURVIVED answer.lsrk:132  `dg_at(s:, i:, v: b" or ")` -> `false`   else if dg_at(s:, i:, v: b" or "): start=i+4

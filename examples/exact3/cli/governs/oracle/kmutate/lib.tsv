@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+lib.lsrk	6	1	op>=3 and op<=8	true	refused	61	if op>=3 and op<=8: return gv_tree(edit p:, edit t:, edit b:, f:, op:, stage:, rc:, s:)
+lib.lsrk	6	1	>=	>	refused	54	if op>=3 and op<=8: return gv_tree(edit p:, edit t:, edit b:, f:, op:, stage:, rc:, s:)
+lib.lsrk	16	1	==	!=	refused	36	if op==13:
+lib.lsrk	16	1	op==13	true	refused	44	if op==13:
+lib.lsrk	23	1	!=	==	refused	93	if kind!=0:
+lib.lsrk	31	1	op==14	false	refused	57	if op==14:
+lib.lsrk	31	1	==	!=	refused	57	if op==14:
+lib.lsrk	35	1	path!=0	true	refused	55	if path!=0: return gv_done(edit t:, f:, result: gv_node(edit p:, edit t:, parent: 0, kind: 1, val: path))
+lib.lsrk	38	1	==	!=	refused	73	if op==11:
+lib.lsrk	38	1	op==11	false	SURVIVED	66	if op==11:
+lib.lsrk	41	1	op==15	true	refused	47	if op==15: return gv_workspace(edit p:, edit t:, edit b:, edit ev:, f:, stage:, rc:, s:)
+lib.lsrk	43	1	==	!=	refused	35	if op==104 or op==105: return gv_resolve(edit p:, edit t:, edit b:, edit ev:, f:, stage:, rc:, s:)
+lib.lsrk	44	1	==	!=	refused	36	if op==17: return gv_done(edit t:, f:, result: gv_cargo(edit p:, edit t:, edit b:, head: gv_first(t:, n: gv_arg(t:, f:))))
+lib.lsrk	44	1	op==17	false	SURVIVED	81	if op==17: return gv_done(edit t:, f:, result: gv_cargo(edit p:, edit t:, edit b:, head: gv_first(t:, n: gv_arg(t:, f:))))
+lib.lsrk	45	1	op==18	false	SURVIVED	46	if op==18:
+lib.lsrk	51	1	==	!=	refused	61	if op==19:
+lib.lsrk	55	1	==	!=	refused	69	if op==20: return gv_run(edit p:, edit t:, edit b:, f:, stage:, edit dst:)
+lib.lsrk	55	1	op==20	false	refused	54	if op==20: return gv_run(edit p:, edit t:, edit b:, f:, stage:, edit dst:)
+lib.lsrk	56	1	==	!=	refused	40	if op==21:
+lib.lsrk	62	1	pkg!=0	false	refused	54	if pkg!=0: return gv_done(edit t:, f:, result: pkg)
+lib.lsrk	68	1	tag==1	true	refused	42	if tag==1: word=gv_str(edit p:, edit b:, v: b"fails")
+lib.lsrk	69	1	tag==2	false	refused	33	if tag==2: word=gv_str(edit p:, edit b:, v: b"unmeasured")
+lib.lsrk	72	1	tag==5	false	refused	93	if tag==5: word=gv_str(edit p:, edit b:, v: b"absent")
+lib.lsrk	72	1	==	!=	refused	40	if tag==5: word=gv_str(edit p:, edit b:, v: b"absent")
+lib.lsrk	73	1	==	!=	refused	49	if tag==6: word=gv_str(edit p:, edit b:, v: b"git")
+lib.lsrk	76	1	op==100	true	SURVIVED	98	if op==100:
+lib.lsrk	92	1	command<104	true	refused	48	if command<104:
+lib.lsrk	105	1	p.err==1	true	refused	51	if p.err==1: return ~0
+lib.lsrk	106	1	root==0	true	refused	90	if root==0: return ~1
+lib.lsrk	108	1	==	!=	SURVIVED	64	if t[root]==3 and (command==4 or command==12 or command==15): path=gv_bytes(edit p:, t:, edit b:, n: root)
+lib.lsrk	109	1	==	!=	refused	58	if p.err==1: return ~0
+lib.lsrk	117	1	p.err==0 and t[9]!=0	false	refused	43	while p.err==0 and t[9]!=0:
+lib.lsrk	120	1	!=	==	refused	56	if tag!=0: break
+lib.lsrk	121	1	==	!=	refused	118	if p.err==1: return ~0
+lib.lsrk	122	1	p.err!=0	true	refused	45	if p.err!=0: return ~1
+lib.lsrk	130	1	and	or	refused	44	if command<100 and t[14]==0:
+lib.lsrk	130	1	<	<=	SURVIVED	79	if command<100 and t[14]==0:
+lib.lsrk	130	1	==	!=	refused	39	if command<100 and t[14]==0:
+lib.lsrk	133	1	==	!=	refused	45	if obj==0: return ~1
+lib.lsrk	134	1	not gv_json(t:, b:, root: obj, edit w:, edit dst:)	true	refused	53	if not gv_json(t:, b:, root: obj, edit w:, edit dst:): return ~0

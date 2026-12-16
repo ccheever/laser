@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+pool.lsrk	45	1	<	<=	refused	0	for j in as_u32(a)..<hi-x.len+1:
+pool.lsrk	67	1	b[i+1]==128 and (z>=128 and z<=138 or z==168 or z==169 or z==175)	true	refused	43	if b[i+1]==128 and (z>=128 and z<=138 or z==168 or z==169 or z==175): return 3
+pool.lsrk	76	1	and	or	refused	30	while j>as_u32(a) and (b[j]&192)==128:
+pool.lsrk	119	1	>=	>	refused	47	while x/scale>=10:
+pool.lsrk	121	1	>	>=	refused	47	while scale>0:
+pool.lsrk	122	1	not	(removed)	refused	47	if not dg_save(edit p:, edit b:, x: as_u8(48+x/scale)): return 0
+pool.lsrk	198	1	i!=0	false	refused	38	while i!=0:
+pool.lsrk	259	1	p.i<s.len and s[p.i]==46	false	refused	34	if p.i<s.len and s[p.i]==46:
+pool.lsrk	265	1	p.i==digits	true	refused	28	if p.i==digits:
+pool.lsrk	269	1	false	true	refused	39	whole=false
+pool.lsrk	284	1	fits	true	SURVIVED	55	if fits: n=n*10+d
+pool.lsrk	295	1	not	(removed)	refused	50	if not dg_utf(s:): return 0
+pool.lsrk	295	1	not dg_utf(s:)	true	refused	56	if not dg_utf(s:): return 0
+pool.lsrk	322	1	s[p.i]!=34	true	refused	53	if s[p.i]!=34: return 0
+pool.lsrk	328	1	dg_at(s:, i: p.i, v: b"true")	false	SURVIVED	76	else if dg_at(s:, i: p.i, v: b"true"):
+pool.lsrk	334	1	dg_at(s:, i: p.i, v: b"null")	false	refused	38	else if dg_at(s:, i: p.i, v: b"null"):
+pool.lsrk	337	1	or	and	refused	46	else if a==45 or (a>=48 and a<=57): node=gv_json_number(edit p:, edit t:, edit b:, s:, parent: par, key:)
+pool.lsrk	338	1	or	and	SURVIVED	62	if node==0 or p.err!=0: return 0
+pool.lsrk	342	1	more	true	refused	69	if more: return 0
+pool.lsrk	347	1	==	!=	refused	29	if s[p.i]==close:
+pool.lsrk	356	1	not dg_space(edit p:, s:, json: true, lines: true) or not dg_eat(edit p:, s:, x: 58)	false	refused	63	if not dg_space(edit p:, s:, json: true, lines: true) or not dg_eat(edit p:, s:, x: 58): return 0
+pool.lsrk	364	1	t[n]!=3	true	refused	55	if t[n]!=3: return t[n+2]
+pool.lsrk	367	1	!=	==	refused	49	while i!=0:
+pool.lsrk	379	1	i<s.len	false	refused	43	while i<s.len:
+pool.lsrk	388	1	and	or	refused	40	if not (a==224 and x<160 or a==237 and x>=160 or a==240 and x<144 or a==244 and x>=144):
+pool.lsrk	388	1	and	or	refused	39	if not (a==224 and x<160 or a==237 and x>=160 or a==240 and x<144 or a==244 and x>=144):
+pool.lsrk	388	1	<	<=	refused	53	if not (a==224 and x<160 or a==237 and x>=160 or a==240 and x<144 or a==244 and x>=144):
+pool.lsrk	419	1	==	!=	refused	39	if x0>=224 and x0<=244 and i<hi and (b[i]&192)==128:
+pool.lsrk	421	1	==	!=	SURVIVED	65	if not (x0==224 and x<160 or x0==237 and x>=160 or x0==240 and x<144 or x0==244 and x>=144):
+pool.lsrk	421	1	==	!=	refused	52	if not (x0==224 and x<160 or x0==237 and x>=160 or x0==240 and x<144 or x0==244 and x>=144):
+pool.lsrk	423	1	>=	>	SURVIVED	54	if x0>=240 and i<hi and (b[i]&192)==128: i+=1
+pool.lsrk	433	1	root==0	true	refused	27	if root==0: return 0
+pool.lsrk	444	1	==	!=	refused	41	if a==src: break
+pool.lsrk	448	1	z==0	false	SURVIVED	56	if z==0: return 0
+pool.lsrk	493	1	t[par]==4	true	refused	36	if t[par]==4:
+pool.lsrk	497	1	kind==1	true	refused	42	if kind==1:
+pool.lsrk	501	1	dg_utf(s: b.tail(as_u32(a)).take(dg_len(a:)))	false	refused	47	if dg_utf(s: b.tail(as_u32(a)).take(dg_len(a:))): let ok8392=dg_quote(edit w:, edit dst:, b:, a:)
+pool.lsrk	513	1	==	!=	refused	51	if t[n+2]==0: let wrote280=dg_put(edit w:, edit dst:, v: b"false")
+pool.lsrk	518	1	kind==4	true	refused	46	if kind==4:
+pool.lsrk	530	1	n==root	true	refused	51	if n==root: return not w.full

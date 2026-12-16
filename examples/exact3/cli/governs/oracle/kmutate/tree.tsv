@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+tree.lsrk	17	1	gv_eq(b:, a:, x: b"..")	true	refused	30	if gv_eq(b:, a:, x: b".."):
+tree.lsrk	21	1	or	and	refused	39	else if not gv_eq(b:, a:, x: b".") and (dg_len(a:)!=0 or i==gv_first(t:, n: parts) and gv_starts(b:, a: path, x: b"/")):
+tree.lsrk	87	1	gv_ends(b:, a:, x: b"/")	true	refused	34	if gv_ends(b:, a:, x: b"/"): a=gv_view(lo: as_u32(a), hi: gv_end(a:)-1)
+tree.lsrk	92	1	<	<=	refused	0	for j in as_u32(a)..<hi:
+tree.lsrk	94	1	false	true	refused	29	if c==42 or c==47 or c==63 or c==91 or (not star and (c==33 or c==35)): ok=false
+tree.lsrk	94	1	or	and	refused	32	if c==42 or c==47 or c==63 or c==91 or (not star and (c==33 or c==35)): ok=false
+tree.lsrk	94	1	==	!=	refused	36	if c==42 or c==47 or c==63 or c==91 or (not star and (c==33 or c==35)): ok=false
+tree.lsrk	94	1	==	!=	refused	32	if c==42 or c==47 or c==63 or c==91 or (not star and (c==33 or c==35)): ok=false
+tree.lsrk	94	1	c==42 or c==47 or c==63 or c==91 or (not star and (c==33 or c==35))	true	refused	64	if c==42 or c==47 or c==63 or c==91 or (not star and (c==33 or c==35)): ok=false
+tree.lsrk	94	1	==	!=	refused	55	if c==42 or c==47 or c==63 or c==91 or (not star and (c==33 or c==35)): ok=false
+tree.lsrk	94	1	or	and	refused	56	if c==42 or c==47 or c==63 or c==91 or (not star and (c==33 or c==35)): ok=false
+tree.lsrk	103	1	or	and	refused	38	if gv_starts(b:, a: name, x: b".") or gv_contains(t:, b:, n: gv_get(t:, b:, n: obj, key: b"names"), a: name): return true
+tree.lsrk	108	1	false	true	refused	49	return false
+tree.lsrk	113	1	stage==0	true	refused	34	if stage==0:
+tree.lsrk	118	1	stage==1 and rc==0	true	refused	64	if stage==1 and rc==0: return gv_ask(edit t:, f:, stage: 2, op: 4, path: 0)
+tree.lsrk	119	1	stage==2 and rc==0 and dg_len(a: gv_trim(b:, a: gv_lossy(edit p:, edit b:, s:)))!=0	false	refused	29	if stage==2 and rc==0 and dg_len(a: gv_trim(b:, a: gv_lossy(edit p:, edit b:, s:)))!=0: return gv_ask(edit t:, f:, stage: 3, op: 5, path: 0)
+tree.lsrk	119	1	==	!=	refused	65	if stage==2 and rc==0 and dg_len(a: gv_trim(b:, a: gv_lossy(edit p:, edit b:, s:)))!=0: return gv_ask(edit t:, f:, stage: 3, op: 5, path: 0)
+tree.lsrk	120	1	stage<=3	false	refused	35	if stage<=3:
+tree.lsrk	121	1	==	!=	refused	42	if stage==1 or stage==2 and rc==0 or stage==3 and rc==1: t[f+9]=1
+tree.lsrk	125	1	rc==2	false	refused	37	if rc==2:
+tree.lsrk	126	1	t[f+9]!=0	true	refused	31	if t[f+9]!=0:
+tree.lsrk	133	1	==	!=	refused	36	if stage==5 or stage==6:
+tree.lsrk	142	1	rc==1	true	SURVIVED	39	else if rc==1: let wrote125=gv_node(edit p:, edit t:, parent: list, kind: 1, val: t[f+11])
+tree.lsrk	142	1	==	!=	refused	59	else if rc==1: let wrote125=gv_node(edit p:, edit t:, parent: list, kind: 1, val: t[f+11])
+tree.lsrk	144	1	i!=0	false	refused	40	while i!=0:
+tree.lsrk	146	1	dg_len(a: name)>0	false	refused	31	if dg_len(a: name)>0:
+tree.lsrk	154	1	rc==0 and dg_utf(s:)	true	SURVIVED	39	if rc==0 and dg_utf(s:): text=gv_str(edit p:, edit b:, v: s)
+tree.lsrk	162	1	not	(removed)	refused	36	if not gv_skips(t:, b:, obj: as_u32(t[f+10]), name:):
+tree.lsrk	166	1	==	!=	refused	37	if t[i+7]==1: let wrote147=gv_node(edit p:, edit t:, parent: list, kind: 1, val: child)
+tree.lsrk	166	1	t[i+7]==1	false	refused	66	if t[i+7]==1: let wrote147=gv_node(edit p:, edit t:, parent: list, kind: 1, val: child)
+tree.lsrk	167	1	==	!=	refused	38	else if t[i+7]==2:
+tree.lsrk	173	1	!=	==	refused	45	if top!=0:
+tree.lsrk	184	1	==	!=	refused	35	if op==3:
+tree.lsrk	184	1	op==3	true	refused	56	if op==3:
+tree.lsrk	184	1	op==3	false	refused	65	if op==3:
+tree.lsrk	189	1	==	!=	refused	69	if op==4: return gv_root(edit p:, edit t:, edit b:, f:, stage:, rc:)
+tree.lsrk	191	1	==	!=	refused	32	if op==6:
+tree.lsrk	192	1	stage==0	true	refused	60	if stage==0: return gv_ask(edit t:, f:, stage: 1, op: 1, path: gv_str(edit p:, edit b:, v: b".gitignore"))
+tree.lsrk	199	1	gv_skips(t:, b:, obj: a, name: t[gv_next(t:, n: a)+2])	true	SURVIVED	37	if gv_skips(t:, b:, obj: a, name: t[gv_next(t:, n: a)+2]): flag=1
+tree.lsrk	201	1	stage==0	true	refused	37	if stage==0: return gv_ask(edit t:, f:, stage: 1, op: 3, path: t[f+2])

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+record.lsrk	5	1	!=	==	refused	64	return s.len!=0 and gv_number_end(s:, i: 0)==s.len
+record.lsrk	11	1	<	<=	refused	0	for i in as_u32(a)..<hi:
+record.lsrk	13	1	not	(removed)	refused	49	if c==45 and not gap: gap=true
+record.lsrk	14	1	or	and	refused	72	else if gv_digit(x: c) or c>=97 and c<=122: gap=false
+record.lsrk	41	1	not dir	false	refused	48	if not dir: return gv_same(b:, a:, z: path)
+record.lsrk	52	1	c==92 or c==42 or c==63 or c==91 or c==32	true	refused	37	if c==92 or c==42 or c==63 or c==91 or c==32: return false
+record.lsrk	52	1	false	true	refused	56	if c==92 or c==42 or c==63 or c==91 or c==32: return false
+record.lsrk	55	1	!=	==	SURVIVED	72	if c!=47: stop+=1
+record.lsrk	97	1	gv_same(b:, a: t[i+2], z: num)	false	refused	37	if gv_same(b:, a: t[i+2], z: num): return i
+record.lsrk	103	1	not	(removed)	refused	35	if dg_len(a:)<2 or not gv_starts(b:, a:, x: b"`") or not gv_ends(b:, a:, x: b"`"): return 0
+record.lsrk	119	1	not gv_valid_item(b:, x:)	true	refused	42	if not gv_valid_item(b:, x:): let wrote104=gv_problem(edit p:, edit t:, edit b:, src:, line:, msg: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"`"), z: a), z: gv_str(edit p:, edit b:, v: b"` is not one backticked item")))
+record.lsrk	121	1	and	or	SURVIVED	56	else if gv_starts(b:, a:, x: b"LLP ") and gv_number(b:, a: gv_view(lo: as_u32(a)+4, hi: gv_end(a:))):
+record.lsrk	127	1	!=	==	refused	49	while item!=0:
+record.lsrk	144	1	dg_len(a: x)>=2 and gv_starts(b:, a: x, x: b"|") and gv_ends(b:, a: x, x: b"|")	false	refused	38	if dg_len(a: x)>=2 and gv_starts(b:, a: x, x: b"|") and gv_ends(b:, a: x, x: b"|"):
+record.lsrk	150	1	gv_count(t:, n: list)!=4	false	refused	61	if gv_count(t:, n: list)!=4: return false
+record.lsrk	154	1	dg_len(a:)==0	true	refused	94	if dg_len(a:)==0: return false
+record.lsrk	157	1	!=	==	refused	62	if b[i]!=45 and b[i]!=58: return false
+record.lsrk	164	1	size!=4	false	refused	39	if size!=4: return gv_problem(edit p:, edit t:, edit b:, src:, line:, msg: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"a row has 4 cells, not "), z: gv_dec(edit p:, edit b:, n: size)), z: gv_str(edit p:, edit b:, v: b"; a cell holds no `|`")))
+record.lsrk	169	1	not gv_under(b:, a: id, x: num) or not gv_slug(b:, a: gv_view(lo: as_u32(id)+dg_len(a: num)+1, hi: gv_end(a: id)))	true	refused	34	if not gv_under(b:, a: id, x: num) or not gv_slug(b:, a: gv_view(lo: as_u32(id)+dg_len(a: num)+1, hi: gv_end(a: id))):
+record.lsrk	171	1	gv_contains(t:, b:, n: props, a: id)	false	refused	52	if gv_contains(t:, b:, n: props, a: id): return gv_problem(edit p:, edit t:, edit b:, src:, line:, msg: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"`"), z: id), z: gv_str(edit p:, edit b:, v: b"` is declared twice")))
+record.lsrk	204	1	or	and	SURVIVED	70	if gv_count(t:, n: list)!=4 or not gv_eq(b:, a: t[a+2], x: b"Id") or not gv_eq(b:, a: t[c+2], x: b"Statement") or not gv_eq(b:, a: t[d+2], x: b"Check") or not gv_eq(b:, a: t[gv_next(t:, n: d)+2], x: b"Status"):
+record.lsrk	208	1	not gv_rule(t:, b:, list: bar)	false	refused	43	if not gv_rule(t:, b:, list: bar): return gv_problem(edit p:, edit t:, edit b:, src:, line: line+1, msg: gv_str(edit p:, edit b:, v: b"the header must be followed by `|---|---|---|---|`"))
+record.lsrk	230	1	gv_eq(b:, a:, x: b"Governs")	false	refused	47	if gv_eq(b:, a:, x: b"Governs"): return 64
+record.lsrk	231	1	gv_eq(b:, a:, x: b"Supersedes")	true	refused	34	if gv_eq(b:, a:, x: b"Supersedes"): return 128
+record.lsrk	245	1	gv_eq(b:, a: ty, x: b"rfc") or gv_eq(b:, a: ty, x: b"spec") or gv_eq(b:, a: ty, x: b"research") or gv_eq(b:, a: ty, x: b"plan") or gv_eq(b:, a: ty, x: b"principle") or gv_eq(b:, a: ty, x: b"explainer")	false	refused	57	if gv_eq(b:, a: ty, x: b"rfc") or gv_eq(b:, a: ty, x: b"spec") or gv_eq(b:, a: ty, x: b"research") or gv_eq(b:, a: ty, x: b"plan") or gv_eq(b:, a: ty, x: b"principle") or gv_eq(b:, a: ty, x: b"explainer"): return num
+record.lsrk	271	1	not gv_prefix(b:, a: heading, x: lead)	true	refused	70	if not gv_prefix(b:, a: heading, x: lead): return gv_problem(edit p:, edit t:, edit b:, src:, line: 1, msg: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"the first line must be `# LLP "), z: num), z: gv_str(edit p:, edit b:, v: b": <title>`")))
+record.lsrk	271	1	not gv_prefix(b:, a: heading, x: lead)	false	refused	52	if not gv_prefix(b:, a: heading, x: lead): return gv_problem(edit p:, edit t:, edit b:, src:, line: 1, msg: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"the first line must be `# LLP "), z: num), z: gv_str(edit p:, edit b:, v: b": <title>`")))
+record.lsrk	274	1	!=	==	refused	56	if old!=0: parent=0
+record.lsrk	304	1	==	!=	refused	40	else if bit==2:
+record.lsrk	310	1	false	true	refused	50	let wrote288=gv_header_list(edit p:, edit t:, edit b:, src:, line:, label: key, value: x, list: sups, paths: false)
+record.lsrk	313	1	false	true	refused	36	let wrote291=gv_header_list(edit p:, edit t:, edit b:, src:, line:, label: key, value: x, list: back, paths: false)
+record.lsrk	338	1	and	or	SURVIVED	56	if stop<hi and cut>pos and b[cut-1]==13: cut-=1
+record.lsrk	361	1	==	!=	refused	60	if alt==0: return false
+record.lsrk	376	1	==	!=	refused	51	if other==0 or not gv_contains(t:, b:, n: back, a: t[doc+2]):
+record.lsrk	376	1	not	(removed)	refused	27	if other==0 or not gv_contains(t:, b:, n: back, a: t[doc+2]):
+record.lsrk	400	1	doc!=0	false	refused	37	while doc!=0:
+record.lsrk	456	1	==	!=	refused	38	while j!=0 and p.err==0:
+record.lsrk	456	1	!=	==	refused	54	while j!=0 and p.err==0:
+record.lsrk	476	1	t[i+7]==1 and dg_len(a: name)>0 and gv_digit(x: b[as_u32(name)])	true	refused	30	if t[i+7]==1 and dg_len(a: name)>0 and gv_digit(x: b[as_u32(name)]):
+record.lsrk	487	1	or	and	SURVIVED	67	if not dg_utf(s: a) or not dg_utf(s: path): return false

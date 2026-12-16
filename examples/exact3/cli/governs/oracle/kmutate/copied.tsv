@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+copied.lsrk	9	1	i!=0	false	refused	38	while i!=0:
+copied.lsrk	10	1	gv_same(b:, a: t[i+1], z: key)	false	refused	37	if gv_same(b:, a: t[i+1], z: key): return i
+copied.lsrk	28	1	!=	==	refused	44	if e[n]!=11:
+copied.lsrk	57	1	offset<1440	false	refused	43	if offset<1440:
+copied.lsrk	81	1	or	and	SURVIVED	94	if parsed==bt_full or ev.len<4:
+copied.lsrk	88	1	<	<=	SURVIVED	57	if parsed<0 and not late:
+copied.lsrk	88	1	parsed<0 and not late	false	refused	53	if parsed<0 and not late:
+copied.lsrk	112	1	<=	<	refused	35	if tag>=1 and tag<=4:
+copied.lsrk	140	1	node==0	true	refused	53	if node==0: return 0
+copied.lsrk	149	1	false	true	refused	39	let n=base_toml_diagnostic(s:, events: head.as_slice(), full: false, edit dst: b.tail_mut(at))
+copied.lsrk	172	1	p.err!=0	false	SURVIVED	64	if p.err!=0: return 0
+copied.lsrk	213	1	or	and	refused	44	if down and t[n]==4 and first!=0 and (n!=root or value) and gv_eq(b:, a: t[first+1], x: b"$__toml_private_datetime"):
+copied.lsrk	235	1	code!=0	true	refused	43	if code!=0: return gv_dt_error(edit p:, edit b:, code:)
+copied.lsrk	249	1	i>=s.len	false	refused	37	if i>=s.len: return 0
+copied.lsrk	252	1	c>=48 and c<=57	false	refused	33	if c>=48 and c<=57:
+copied.lsrk	296	1	gv_dt_token(s:, i: at, edit end:)!=1	false	refused	41	if gv_dt_token(s:, i: at, edit end:)!=1: return 3
+copied.lsrk	299	1	!=	==	refused	51	if gv_dt_token(s:, i: at, edit end:)!=2: return 4
+copied.lsrk	323	1	<	<=	SURVIVED	59	if day<1 or day>last: return code
+copied.lsrk	346	1	gv_dt_token(s:, i: at, edit end:)!=1	true	refused	46	if gv_dt_token(s:, i: at, edit end:)!=1: return 17
+copied.lsrk	379	1	hour>23	true	refused	42	if hour>23: return 23
+copied.lsrk	407	1	!=	==	refused	68	if qhi-qlo!=2: return 30
+copied.lsrk	427	1	==	!=	refused	61	if code==4: return gv_str(edit p:, edit b:, v: b"invalid date, expected `-` (MM-DD)")
+copied.lsrk	431	1	==	!=	refused	52	if code==8: return gv_str(edit p:, edit b:, v: b"invalid date, expected a two-digit day (DD)")
+copied.lsrk	434	1	code==11	false	SURVIVED	33	if code==11: return gv_str(edit p:, edit b:, v: b"invalid date, expected day between 01 and 29")
+copied.lsrk	437	1	==	!=	refused	32	if code==14: return gv_str(edit p:, edit b:, v: b"invalid date-time, expected `T` between date and time")
+copied.lsrk	448	1	code==25	true	refused	38	if code==25: return gv_str(edit p:, edit b:, v: b"invalid time, expected second between 00 and 60")
+copied.lsrk	486	1	c==9	true	refused	34	else if c==9: ok=dg_save(edit p:, edit b:, x: 92) and dg_save(edit p:, edit b:, x: 116)
+copied.lsrk	487	1	c==0	true	refused	27	else if c==0: ok=dg_save(edit p:, edit b:, x: 92) and dg_save(edit p:, edit b:, x: 48)
+copied.lsrk	529	1	==	!=	refused	35	else if kind==1: ok=ok and gv_str(edit p:, edit b:, v: b"string ")!=0 and gv_debug(edit p:, edit b:, v: t[node+2])
+copied.lsrk	529	1	and	or	refused	51	else if kind==1: ok=ok and gv_str(edit p:, edit b:, v: b"string ")!=0 and gv_debug(edit p:, edit b:, v: t[node+2])
+copied.lsrk	548	1	s.len-i>=2 and s[i]==48	false	refused	39	if s.len-i>=2 and s[i]==48:
+copied.lsrk	550	1	s[i+1]==111	true	refused	42	if s[i+1]==111: radix=8
+copied.lsrk	588	1	t[j+14]==15 and t[j+13]==0	false	refused	31	if t[j+14]==15 and t[j+13]==0: return t[j+15]
+copied.lsrk	595	1	j==n	false	timeout	300	if j==n: return 0
+copied.lsrk	622	1	or	and	SURVIVED	49	let known=gv_eq(b:, a: key, x: b"gate") or gv_eq(b:, a: key, x: b"path") or gv_eq(b:, a: key, x: b"from") or gv_eq(b:, a: key, x: b"oracle") or gv_eq(b:, a: key, x: b"check")
+copied.lsrk	630	1	t[j]!=6	false	refused	36	if t[j]!=6: return gv_invalid_type(edit p:, t:, edit b:, node: j, want: b"a boolean")
+copied.lsrk	674	1	entry!=0	false	SURVIVED	42	while entry!=0:
+copied.lsrk	707	1	t[row]==3	true	refused	26	if t[row]==3:
+copied.lsrk	755	1	and	or	refused	36	if t[i]==1 and gv_pattern(b:, a:, path:, op: 1) and (best==0 or dg_len(a:)>size):
+copied.lsrk	776	1	tree==0	true	refused	73	if tree==0: err=gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"the ownership map does not parse: "), z: gv_parse_error(edit p:, t:))

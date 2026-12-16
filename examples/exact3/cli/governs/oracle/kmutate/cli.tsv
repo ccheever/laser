@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+cli.lsrk	22	1	not left	true	refused	27	if not left: let wrote18=gv_append(edit p:, edit b:, a:)
+cli.lsrk	22	1	not left	false	refused	36	if not left: let wrote18=gv_append(edit p:, edit b:, a:)
+cli.lsrk	25	1	left	false	refused	26	if left: let wrote21=gv_append(edit p:, edit b:, a:)
+cli.lsrk	31	1	n==1	false	refused	27	if n==1: return label
+cli.lsrk	49	1	<	<=	refused	0	for i in as_u32(a)..<hi:
+cli.lsrk	52	1	and	or	refused	31	if not gv_alnum(x: c) and c!=45 and c!=95 and c!=46 and c!=47 and c!=58 and c!=61 and c!=64 and c!=37 and c!=43 and c!=44: plain=false
+cli.lsrk	59	1	c==13	true	refused	26	if c==13: let wrote52=gv_str(edit p:, edit b:, v: b"\\r")
+cli.lsrk	88	1	i!=0	false	refused	31	if i!=0: let wrote80=gv_str(edit p:, edit b:, v: b"; ")
+cli.lsrk	96	1	b[j]==10	false	refused	29	if b[j]==10: n+=1
+cli.lsrk	96	1	b[j]==10	true	refused	29	if b[j]==10: n+=1
+cli.lsrk	115	1	gv_first(t:, n: by)!=0	false	SURVIVED	42	if gv_first(t:, n: by)!=0: note=gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: note, z: gv_str(edit p:, edit b:, v: b"; superseded by LLP ")), z: gv_join(edit p:, edit b:, t:, list: by, sep: b", LLP "))
+cli.lsrk	117	1	gv_first(t:, n: props)!=0	true	refused	38	if gv_first(t:, n: props)!=0:
+cli.lsrk	126	1	gv_status(b:, a: x)==k	false	refused	31	if gv_status(b:, a: x)==k:
+cli.lsrk	131	1	prev	false	refused	28	if prev: note=gv_join2(edit p:, edit b:, a: note, z: gv_str(edit p:, edit b:, v: b", "))
+cli.lsrk	166	1	not	(removed)	refused	32	if not gv_eq(b:, a: gv_val(t:, b:, n: j, key: b"status"), x: b"holds"):
+cli.lsrk	176	1	==	!=	refused	31	if gv_first(t:, n: open)==0: return true
+cli.lsrk	182	1	!=	==	refused	28	while i!=0 and p.err==0:
+cli.lsrk	184	1	false	true	SURVIVED	44	let id=gv_pad(edit p:, edit b:, a: gv_val(t:, b:, n: q, key: b"id"), width:, left: false)
+cli.lsrk	208	1	tail!=0 and gv_before(t:, b:, j: tail, i:)	true	refused	30	if tail!=0 and gv_before(t:, b:, j: tail, i:): link=tail+5
+cli.lsrk	208	1	!=	==	refused	28	if tail!=0 and gv_before(t:, b:, j: tail, i:): link=tail+5
+cli.lsrk	211	1	not	(removed)	refused	28	if not gv_before(t:, b:, j:, i:): break
+cli.lsrk	214	1	t[link]==0	false	SURVIVED	45	if t[link]==0: t[list+4]=as_u64(i)
+cli.lsrk	214	1	t[link]==0	true	SURVIVED	49	if t[link]==0: t[list+4]=as_u64(i)
+cli.lsrk	256	1	c!=95 and not gv_digit(x: c) and (c<97 or c>122)	false	SURVIVED	42	if c!=95 and not gv_digit(x: c) and (c<97 or c>122): return 0
+cli.lsrk	256	1	and	or	refused	34	if c!=95 and not gv_digit(x: c) and (c<97 or c>122): return 0
+cli.lsrk	280	1	==	!=	refused	37	if t[j+9]==0 and t[i+8]==t[j+8] and gv_same(b:, a: head, z: t[j+7]):
+cli.lsrk	286	1	entries>=3	true	refused	34	if entries>=3:
+cli.lsrk	291	1	and	or	SURVIVED	35	if t[i+8]==t[k+8] and gv_same(b:, a: head, z: t[k+7]): t[k+9]=1
+cli.lsrk	314	1	b[j]==13 or b[j]==10	false	refused	34	if b[j]==13 or b[j]==10: b[j]=32
+cli.lsrk	314	1	==	!=	refused	36	if b[j]==13 or b[j]==10: b[j]=32
+cli.lsrk	341	1	index<available%size	false	refused	26	if index<available%size: room+=1
+cli.lsrk	345	1	j!=0	false	refused	30	while j!=0:
+cli.lsrk	366	1	slash!=gv_end(a: path)	true	refused	32	if slash!=gv_end(a: path): return gv_view(lo: as_u32(path), hi: slash+1)
+cli.lsrk	367	1	gv_eq(b:, a: kind, x: b"directory")	true	refused	29	if gv_eq(b:, a: kind, x: b"directory"): return gv_join2(edit p:, edit b:, a: path, z: gv_str(edit p:, edit b:, v: b"/"))
+cli.lsrk	411	1	==	!=	refused	40	while i!=0 and p.err==0:
+cli.lsrk	421	1	!=	==	refused	34	if n!=1: times=gv_join2(edit p:, edit b:, a: gv_dec(edit p:, edit b:, n:), z: gv_str(edit p:, edit b:, v: b" times"))
+cli.lsrk	457	1	stage==0	true	refused	31	if stage==0:
+cli.lsrk	464	1	stage==1	false	refused	36	if stage==1:
+cli.lsrk	469	1	stage==3	true	refused	34	if stage==3:
+cli.lsrk	470	1	t[z]==1	false	refused	26	if t[z]==1: return gv_refused(edit p:, edit t:, edit b:, f:, msg: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"the record in `llp/` cannot be read: "), z: t[z+2]), actual: gv_str(edit p:, edit b:, v: b"an unreadable `llp/`"))

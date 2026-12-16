@@ -1,0 +1,53 @@
+copied.lsrk	81->81	or	and	caught
+copied.lsrk	88->88	<	<=	SURVIVED
+copied.lsrk	172->172	p.err!=0	false	SURVIVED
+copied.lsrk	323->323	<	<=	caught
+copied.lsrk	434->434	code==11	false	caught
+copied.lsrk	622->622	or	and	caught,caught,caught,caught
+copied.lsrk	674->674	entry!=0	false	SURVIVED
+discover.lsrk	140->140	<	<=	SURVIVED
+discover.lsrk	146->146	and	or	SURVIVED
+discover.lsrk	160->160	false	true	SURVIVED
+discover.lsrk	163->163	rc<128	true	caught
+discover.lsrk	170->170	rcp!=4294967295 and rn<=hi	false	caught
+discover.lsrk	234->234	or	and	SURVIVED
+discover.lsrk	321->321	true	false	SURVIVED
+checks.lsrk	56->56	or	and	caught
+checks.lsrk	61->61	or	and	caught,caught
+checks.lsrk	318->318	p.err!=1	true	SURVIVED
+checks.lsrk	335->335	and	or	caught
+cli.lsrk	115->115	gv_first(t:, n: by)!=0	false	caught
+cli.lsrk	184->184	false	true	caught
+cli.lsrk	214->214	t[link]==0	false	SURVIVED
+cli.lsrk	214->214	t[link]==0	true	SURVIVED
+cli.lsrk	256->256	c!=95 and not gv_digit(x: c) and (c<97 or c>122)	false	caught
+cli.lsrk	291->291	and	or	caught
+tree.lsrk	142->142	rc==1	true	caught
+tree.lsrk	154->154	rc==0 and dg_utf(s:)	true	caught
+tree.lsrk	199->199	gv_skips(t:, b:, obj: a, name: t[gv_next(t:, n: a)+2])	true	caught
+record.lsrk	55->55	!=	==	caught
+record.lsrk	121->121	and	or	caught
+record.lsrk	204->204	or	and	caught,caught,caught,caught
+record.lsrk	338->338	and	or	caught,SURVIVED
+record.lsrk	487->487	or	and	SURVIVED
+answer.lsrk	17->17	<=	<	SURVIVED
+answer.lsrk	23->23	t[link]==0	false	SURVIVED
+answer.lsrk	26->26	true	false	SURVIVED
+answer.lsrk	111->111	true	false	SURVIVED
+answer.lsrk	115->115	false	true	SURVIVED
+answer.lsrk	118->118	or	and	caught
+answer.lsrk	132->132	dg_at(s:, i:, v: b" or ")	false	caught
+lib.lsrk	38->38	op==11	false	line moved
+lib.lsrk	44->41	op==17	false	SURVIVED
+lib.lsrk	45->42	op==18	false	SURVIVED
+lib.lsrk	76->73	op==100	true	SURVIVED
+lib.lsrk	108->105	==	!=	caught,caught,caught,caught
+lib.lsrk	130->127	<	<=	SURVIVED
+pool.lsrk	284->284	fits	true	SURVIVED
+pool.lsrk	328->328	dg_at(s:, i: p.i, v: b"true")	false	caught
+pool.lsrk	338->338	or	and	SURVIVED
+pool.lsrk	421->421	==	!=	caught,caught,caught,caught
+pool.lsrk	423->423	>=	>	caught
+pool.lsrk	448->448	z==0	false	SURVIVED
+path.lsrk	29->29	hi-lo==2 and b[lo]==46 and b[lo+1]==46	false	SURVIVED
+path.lsrk	116->116	<	<=	SURVIVED

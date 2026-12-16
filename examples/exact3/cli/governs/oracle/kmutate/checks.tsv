@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+checks.lsrk	10	1	rc==0	false	refused	40	if rc==0: m=gv_toml(edit p:, edit t:, edit b:, edit ev:, s:, mode: 1)
+checks.lsrk	11	1	m==0 and p.err!=1	false	refused	30	if m==0 and p.err!=1: p.err=0
+checks.lsrk	12	1	==	!=	refused	34	if stage==1:
+checks.lsrk	15	1	!=	==	refused	37	if t[members]!=3: return gv_done(edit t:, f:, result: gv_node(edit p:, edit t:, parent: 0, kind: 1, val: gv_str(edit p:, edit b:, v: b"the root Cargo.toml lists no workspace members")))
+checks.lsrk	56	1	or	and	SURVIVED	41	if gv_eq(b:, a: w, x: b"--color") or gv_eq(b:, a: w, x: b"-Z"): return true
+checks.lsrk	61	1	or	and	SURVIVED	46	return gv_eq(b:, a: w, x: b"--message-format") or gv_eq(b:, a: w, x: b"--config") or gv_eq(b:, a: w, x: b"--exclude")
+checks.lsrk	88	1	i==0	false	refused	32	if i==0: return gv_node(edit p:, edit t:, parent: 0, kind: 1, val: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"`"), z: w), z: gv_str(edit p:, edit b:, v: b"` has no value")))
+checks.lsrk	91	1	harness	false	refused	37	if harness:
+checks.lsrk	94	1	gv_eq(b:, a: w, x: b"--include-ignored")	true	refused	26	else if gv_eq(b:, a: w, x: b"--include-ignored"): t[ignored+2]=2
+checks.lsrk	98	1	or	and	refused	33	if gv_eq(b:, a: w, x: b"-p") or gv_eq(b:, a: w, x: b"--package"): let wrote91=gv_node(edit p:, edit t:, parent: packages, kind: 1, val: v)
+checks.lsrk	105	1	or	and	refused	29	else if t[c+7]==0 and (gv_eq(b:, a: w, x: b"--no-run") or gv_eq(b:, a: w, x: b"--doc") or gv_eq(b:, a: w, x: b"--bench") or gv_eq(b:, a: w, x: b"--benches") or gv_eq(b:, a: w, x: b"--example") or gv_eq(b:, a: w, x: b"--examples")): t[c+7]=w
+checks.lsrk	105	1	t[c+7]==0 and (gv_eq(b:, a: w, x: b"--no-run") or gv_eq(b:, a: w, x: b"--doc") or gv_eq(b:, a: w, x: b"--bench") or gv_eq(b:, a: w, x: b"--benches") or gv_eq(b:, a: w, x: b"--example") or gv_eq(b:, a: w, x: b"--examples"))	true	refused	31	else if t[c+7]==0 and (gv_eq(b:, a: w, x: b"--no-run") or gv_eq(b:, a: w, x: b"--doc") or gv_eq(b:, a: w, x: b"--bench") or gv_eq(b:, a: w, x: b"--benches") or gv_eq(b:, a: w, x: b"--example") or gv_eq(b:, a: w, x: b"--examples")): t[c+7]=w
+checks.lsrk	106	1	not	(removed)	refused	27	if not needs and not gv_starts(b:, a: w, x: b"-"): let wrote99=gv_node(edit p:, edit t:, parent: filters, kind: 1, val: w)
+checks.lsrk	111	1	exact	true	refused	32	if exact: return gv_same(b:, a: name, z: filter)
+checks.lsrk	121	1	mode==0 and ignore or mode==1 and not ignore	false	refused	35	if mode==0 and ignore or mode==1 and not ignore: return false
+checks.lsrk	121	1	or	and	refused	28	if mode==0 and ignore or mode==1 and not ignore: return false
+checks.lsrk	121	1	mode==0 and ignore or mode==1 and not ignore	true	refused	34	if mode==0 and ignore or mode==1 and not ignore: return false
+checks.lsrk	126	1	true	false	refused	32	if gv_matches_filter(b:, name:, filter: t[j+2], exact:): ok=true
+checks.lsrk	163	1	!=	==	refused	30	if gv_eq(b:, a: kind, x: b"test") and ((flags&4)!=0 or gv_contains(t:, b:, n: tests, a: id)): picked=true
+checks.lsrk	163	1	and	or	refused	33	if gv_eq(b:, a: kind, x: b"test") and ((flags&4)!=0 or gv_contains(t:, b:, n: tests, a: id)): picked=true
+checks.lsrk	179	1	i-as_u32(name)>=2	false	refused	32	while i-as_u32(name)>=2:
+checks.lsrk	192	1	==	!=	refused	33	while i!=0 and p.err==0:
+checks.lsrk	199	1	(gv_same(b:, a: gv_segment(b:, name:), z: last) or gv_suffix(b:, a: name, x: filter)) and not gv_contains(t:, b:, n: names, a: name)	false	refused	30	if (gv_same(b:, a: gv_segment(b:, name:), z: last) or gv_suffix(b:, a: name, x: filter)) and not gv_contains(t:, b:, n: names, a: name): let wrote185=gv_node(edit p:, edit t:, parent: names, kind: 1, val: name)
+checks.lsrk	215	1	!=	==	refused	47	if ok and gv_val(t:, b:, n: c, key: b"exact")!=0: ok=gv_str(edit p:, edit b:, v: b" under `--exact`, which compares the whole name")!=0
+checks.lsrk	218	1	j!=0 and ok	false	refused	32	while j!=0 and ok:
+checks.lsrk	236	1	!=	==	refused	28	if t[c+7]!=0: return gv_done(edit t:, f:, result: gv_node(edit p:, edit t:, parent: 0, kind: 1, val: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"`"), z: t[c+7]), z: gv_str(edit p:, edit b:, v: b"` runs no `#[test]` function this record can read; name tests the harness runs"))))
+checks.lsrk	236	1	t[c+7]!=0	true	refused	31	if t[c+7]!=0: return gv_done(edit t:, f:, result: gv_node(edit p:, edit t:, parent: 0, kind: 1, val: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"`"), z: t[c+7]), z: gv_str(edit p:, edit b:, v: b"` runs no `#[test]` function this record can read; name tests the harness runs"))))
+checks.lsrk	247	1	==	!=	refused	25	if stage==0 or t[f+9]==0:
+checks.lsrk	247	1	stage==0 or t[f+9]==0	false	refused	25	if stage==0 or t[f+9]==0:
+checks.lsrk	252	1	not	(removed)	refused	28	if not run:
+checks.lsrk	268	1	true	false	refused	30	if gv_same(b:, a: wanted, z: gv_val(t:, b:, n: j, key: b"name")): found=true
+checks.lsrk	276	1	t[c+11]==0	true	refused	31	if t[c+11]==0: return gv_done(edit t:, f:, result: gv_node(edit p:, edit t:, parent: 0, kind: 1, val: gv_hints(edit p:, edit t:, edit b:, c:)))
+checks.lsrk	288	1	or	and	refused	28	if piece and (gv_find(b:, a: text, x: b"&")!=gv_end(a: text) or gv_find(b:, a: text, x: b"|")!=gv_end(a: text) or gv_find(b:, a: text, x: b";")!=gv_end(a: text) or gv_find(b:, a: text, x: b"\n")!=gv_end(a: text)):
+checks.lsrk	290	1	stage==3 and t[gv_result(t:)]==1	false	refused	34	if stage==3 and t[gv_result(t:)]==1: return gv_done(edit t:, f:, result: gv_result(t:))
+checks.lsrk	292	1	==	!=	refused	32	while t[f+8]!=0 and p.err==0:
+checks.lsrk	318	1	p.err!=1	true	SURVIVED	46	if p.err!=1: p.err=0
+checks.lsrk	325	1	t[scope]==1	true	refused	41	if t[scope]==1: return gv_done(edit t:, f:, result: gv_node(edit p:, edit t:, parent: 0, kind: 1, val: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"`--manifest-path "), z: gv_shown(edit p:, edit b:, path: t[c+8], root: t[ws+2])), z: gv_str(edit p:, edit b:, v: b"`: ")), z: t[scope+2])))
+checks.lsrk	327	1	j!=0	false	refused	34	while j!=0:
+checks.lsrk	330	1	k==0	false	refused	35	if k==0: return gv_done(edit t:, f:, result: gv_node(edit p:, edit t:, parent: 0, kind: 1, val: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"`"), z: name), z: gv_str(edit p:, edit b:, v: b"` is not a package of the workspace"))))
+checks.lsrk	335	1	and	or	SURVIVED	41	if gv_eq(b:, a: t[c+2], x: b"test") or piece and gv_eq(b:, a: t[c+2], x: b"run"): return gv_call(edit p:, edit t:, f:, stage: 3, op: 16, path: 0, input: c)

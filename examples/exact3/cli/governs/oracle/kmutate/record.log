@@ -1,0 +1,7 @@
+kmutate: record.lsrk: 1115 possible faults, trying 40; unchanged copy passed in 65 s
+kmutate: record.lsrk: 40 seeded, 35 refused, 0 timed out, 5 SURVIVED
+  SURVIVED record.lsrk:55  `!=` -> `==`   if c!=47: stop+=1
+  SURVIVED record.lsrk:121  `and` -> `or`   else if gv_starts(b:, a:, x: b"LLP ") and gv_number(b:, a: gv_view(lo: as_u32(a)+4, hi: gv_end(a:))):
+  SURVIVED record.lsrk:204  `or` -> `and`   if gv_count(t:, n: list)!=4 or not gv_eq(b:, a: t[a+2], x: b"Id") or not gv_eq(b:, a: t[c+2], x: b"Statement")
+  SURVIVED record.lsrk:338  `and` -> `or`   if stop<hi and cut>pos and b[cut-1]==13: cut-=1
+  SURVIVED record.lsrk:487  `or` -> `and`   if not dg_utf(s: a) or not dg_utf(s: path): return false

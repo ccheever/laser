@@ -1,0 +1,17 @@
+kmutate: path.lsrk: 341 possible faults, trying 40; unchanged copy passed in 25 s
+kmutate: path.lsrk: 40 seeded, 21 refused, 4 timed out, 15 SURVIVED
+  SURVIVED path.lsrk:14  `or` -> `and`   if n==0 or b[lo]==47 or b[lo]!=46: return false
+  SURVIVED path.lsrk:29  `==` -> `!=`   if hi-lo==2 and b[lo]==46 and b[lo+1]==46: return 3
+  SURVIVED path.lsrk:29  `==` -> `!=`   if hi-lo==2 and b[lo]==46 and b[lo+1]==46: return 3
+  SURVIVED path.lsrk:29  `hi-lo==2 and b[lo]==46 and b[lo+1]==46` -> `false`   if hi-lo==2 and b[lo]==46 and b[lo+1]==46: return 3
+  SURVIVED path.lsrk:38  `>` -> `>=`   while k>lo+before and b[k-1]!=47:
+  SURVIVED path.lsrk:116  `<` -> `<=`   if pos<hi: pos+=1
+  SURVIVED path.lsrk:140  `<` -> `<=`   if next<hi: next+=1
+  SURVIVED path.lsrk:140  `next<hi` -> `false`   if next<hi: next+=1
+  SURVIVED path.lsrk:141  `kind!=0` -> `true`   if kind!=0: return j
+  SURVIVED path.lsrk:158  `false` -> `true`   var taken=false
+  SURVIVED path.lsrk:169  `or` -> `and`   else if ar or ac:
+  SURVIVED path.lsrk:174  `zk!=0` -> `true`   if zk!=0: return ~0
+  SURVIVED path.lsrk:183  `or` -> `and`   if ak==0 or ak!=zk: return ~0
+  SURVIVED path.lsrk:184  `==` -> `!=`   if ak==4:
+  SURVIVED path.lsrk:207  `>` -> `>=`   while j>pos and b[j-1]!=47:

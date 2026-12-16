@@ -1,0 +1,4 @@
+kmutate: path.lsrk: 341 possible faults, trying 40; unchanged copy passed in 49 s
+kmutate: path.lsrk: 40 seeded, 33 refused, 5 timed out, 2 SURVIVED
+  SURVIVED path.lsrk:29  `hi-lo==2 and b[lo]==46 and b[lo+1]==46` -> `false`   if hi-lo==2 and b[lo]==46 and b[lo+1]==46: return 3
+  SURVIVED path.lsrk:116  `<` -> `<=`   if pos<hi: pos+=1
