@@ -153,7 +153,15 @@ def save():
             '3':{'passed':report.get('integration',{}).get('rung3_passed',False),
                  'gate':'stock and adapted suites must both pass for rung 3'}
         }
-    Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
+    # The aggregate CLI runner compares these fields across all groups.
+    report['compiler_pin']=re.search(r'git=([a-f0-9]+)',report['compiler'])[1]
+    report['exact3_pin']=report['exact3']
+    report['rustc_version']=report['rustc']
+    assert report['compiler_pin']==env['K_PIN'] and report['exact3_pin']==env['EXACT3_PIN']
+    # Keep each argv together so that command details do not bury the results.
+    commands='[\n    '+',\n    '.join(map(json.dumps,report['commands']))+'\n  ]'
+    result=json.dumps(dict(report,commands=None),indent=2)
+    Path("evidence.json").write_text(result.replace('"commands": null','"commands": '+commands,1)+"\n")
 
 def integrated():
     env['EXACT_ROOT']=str(work/'tree')

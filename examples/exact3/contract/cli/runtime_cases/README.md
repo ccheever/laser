@@ -2,14 +2,19 @@
 
 This group owns the nine test rows in [coverage.csv](coverage.csv).
 The [plan](../PLAN.md) keeps the Rust assertions and support modules as
-the reference. The tables describe the interface, including planned
-operations. The ledger distinguishes actual replay from pending work.
+the reference. All nine rows are fixture replays. Rung 2 covers the
+captured inputs and comparisons below. See [research](research.md)
+for the parts that still need Rust and [evidence](evidence.json) for
+results.
 No production CLI symbol belongs to this group.
 
 ## Case interface
 
-Each Rust test fn maps to `test_cli_runtime_cases_<module>_<case>` or
-its numbered invocations. The harness owns case names, raw input files,
+Each Rust test name labels an ordered set of records in
+`oracle/vectors.jsonl`. K test names use `test_cli_runtime_cases_` with
+the operation and trace offset or the source ordinal. The source order
+comes from oracle/replay.py. Duplicate inputs keep their own positions.
+The harness owns case names, raw input files,
 expected responses and assertions. K owns the replay's decisions and
 temporary storage within one invocation. A completed observation holds
 no pointers. On refusal discard unpublished storage and release all
@@ -19,8 +24,8 @@ producer until the last query returns.
 | Rust module or entry | K interface | State |
 | --- | --- | --- |
 | behavior::exact_runner, conditional_description_uses_the_runner_region_links | cli_runtime_scene | Revision lends ordered nodes and child IDs, K selects the second detail and reads its geometry |
-| behavior::conditional_attribute_selection | cli_runtime_selection | Map owns XST, replay owns guard ranges, counts and winner checks |
-| behavior::duo_lab | cli_tests_json, cli_runtime_device | Syntax owns declarations, projection owns JSON, fixture owns host and step counts |
+| behavior::conditional_attribute_selection | cli_runtime_selection | Map supplies the base XST and selection document, K publishes the sealed bytes |
+| behavior::duo_lab | cli_tests_json, cli_runtime_device | K handles tokens, device steps and JSON, Rust checks hosts and step counts |
 | it::calls, it::calls::values, it::fns | cli_compile_begin, cli_compile_resume, cli_runtime_lookup | Compiler owns plan or errors, runner owns successive snapshots, replay selects properties and actions |
 | it::function_graph | ct_checks_cycles | Type checker owns traversal and first cycle on a borrowed declaration graph |
 
@@ -38,16 +43,16 @@ entry point. Re-exported foreign items retain their producer's ABI.
 | KeyboardEvent::chord, ScrollEvent, Event::{key,scroll_payload,of_host_kind} | Host event input | Runner owns parsed payload and errors |
 | Event variants, Advanced, RunnerError, CommitReceipt | Dispatch and clock completions | Runner owns status, turns, layout flag and receipts |
 | PendingRequest, Command, CollectionSnapshot, IntersectDue, Carried | Ordered effect, snapshot and store rows | Runner retains active tickets and router, caller owns drained rows |
-| Runner::{boot,boot_stored,boot_carrying}, engine, data | Boot request | Case owns runner lifetime, engine owns revisions |
+| Runner::{boot,boot_stored,boot_carrying}, engine, data | ce_sample on boot | Case owns runner lifetime, engine owns revisions |
 | plan, kernel, kernel_mut, core_node, roots, data, data_ref, site_of, handlers | Snapshot queries | Runner lends current graph and data |
 | bind_roles, set_full_evaluation, top_layer | Empty operation | No change |
 | collections, intersect_due, intersect_delivered | Preorder queries and receipt | Snapshot owns views |
 | host_root, store_changed, host_go, host_back, take_router_change, carry, set_surface_record | Navigation and refresh requests | Runner owns prior URL, top, notification and carried slots |
-| slot, derive, resource, resource_args, head, inactive, handlers_of, journal | Value and metadata reads | Engine and snapshot lend values |
+| slot, derive, resource, resource_args, head, inactive, handlers_of, journal | ce_snapshot_named on root slots and derives, remaining metadata reads stay in Rust | Engine and snapshot lend values |
 | now_ms, timer_due_ms, wants_frames, present_frames, frame, advance_timed, advance, land_then | Time requests | Runner owns presentation flag, engine owns deadlines |
-| viewport, page, root_font_size, host_root_font_size, set_root_font_size, set_display_scale, set_viewport, set_preferences, set_bold_text, set_page, set_fold | Device requests | Runner owns viewport and page, kernel owns style environment |
-| take_commands, take_requests, pending, holds, fulfill | Effect queue | Runner consumes capabilities and pending work |
-| act, dispatch | Action and event requests | Engine owns evaluation, runner refreshes kernel |
+| viewport, page, root_font_size, host_root_font_size, set_root_font_size, set_display_scale, set_viewport, set_preferences, set_bold_text, set_page, set_fold | ce_sample on resize, other device changes stay in Rust | Runner owns viewport and page, kernel owns style environment |
+| take_commands, take_requests, pending, holds, fulfill | ce_drain_session_commands on take_commands, remaining queue operations stay in Rust | Runner consumes capabilities and pending work |
+| act, dispatch | ce_snapshot_named, ce_dev_style_snapshot_map_back, ce_dispatch_node_event | Engine owns evaluation, runner refreshes kernel |
 | agent::{state,tree,node,logs} | Inspection request | Caller owns JSON, runner lends snapshot |
 | FailureCode, Answer, CallOrigin, DataError, DataSource, Dispatch, FailureKind, Outcome, Overlaid, Reply, Request, RequestOut, Response, Store, Work, Write | Data seam leases | Data provider |
 | time, Launch, Place, WallTime, vm, Items, Value | Time and plan leases | Origin and plan providers |
@@ -66,5 +71,47 @@ entry point. Re-exported foreign items retain their producer's ABI.
 | TestNodeRef::{frame,key,id,node_type,parent,is_root,props,style}, children, child_nodes | Snapshot rows and edges | Kernel retains tree through final read |
 | source_of, starts, says, computed, computed_row, computed_style, text_color, color_scheme_dark, is_inline_run | Computed-style queries | Style tree |
 
-Run `./check.sh` with the port environment and `RUST_TREE` pointing to
-the pinned workspace. Harness and adapter lines have no port credit.
+## How to run
+
+Source the lane environment and run `./check.sh`. Outside a lane, set
+LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, K_PIN, EXACT3_PIN, RUST_TREE,
+CARGO_TARGET_DIR and the pinned Rust toolchain. Use absolute paths.
+The runner needs offline Cargo dependencies, Python 3, Node, Clang,
+kmutate and the K toolchain. Cargo uses --offline --locked. The check
+puts all staging under CARGO_TARGET_DIR/runtime-cases and keeps the
+reference checkout intact.
+
+| Command | Result |
+| --- | --- |
+| `./check.sh build` | Build the ten native libraries with Lean from K sources alone |
+| `./check.sh replay` | Replay committed vectors on all three arms and run the exported Wasm cases |
+| `./check.sh differential` | Also regenerate and compare the Rust trace, tokens and seeds, run the lookup generator and verify mutation receipts |
+| `./check.sh` | Also run the original suites, compare traces and exercise individual missing-binding controls |
+| `./check.sh bench` | Repeat seven paired million-query batches over the same eight-node scene |
+| `./check.sh capture` | Replace the Rust trace and compressed token vectors when intentionally refreshing the pin |
+
+The default check writes evidence.json. It refuses a new failing test,
+target or changed abort and records the stock suite errors even when
+the two failure sets agree. A green comparison alone gives no rung 3
+credit. Stock and adapted logs and recovery output stay under the work
+directory.
+
+## Scope and ownership
+
+The local K files total 62 lines. The harness has 1,200 lines including
+check.sh, the Rust capture and generators, orchestration, replay K and
+Wasm runner. The scratch adapter has 270 more lines under oracle/adapter.
+These counts exclude data files, generated bindings, vendor and the
+other groups’ existing adapters. Scaffolding and dependencies receive
+no source credit.
+
+Rust pins the plan and revision and lends ordered rows for each query.
+K selects the next text pass and checks terminal or refused requests.
+K resolves the scene's first two-child node and looks up the second
+child by ID. The test-ID query returns an ordered list and the first
+text span. Only successful outputs are published. Short storage returns
+-1 and invalid key or row input returns -2. Pools for row values come
+from typed Rust strings. A failed call discards its entire output.
+K keeps no cross-case handles. The caller releases storage when the
+assertions complete. Full compilation and runner evaluation still
+require Rust. See [the integration notes](NOTES.md).

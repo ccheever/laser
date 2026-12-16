@@ -1,34 +1,124 @@
-# Runtime replay observations
+# Runtime replay findings
 
-The first revision contains eight rows. Node IDs differ from row offsets.
-A second-child lookup over these immutable views needs no heap. Rust still
-produces the plan and full revision. K selects the list, resolves its
-second child and publishes three raw float words on success.
+## What the comparisons establish
 
-The benchmark workload is this same list query over identical compact
-columns. Compare seven alternating pairs of optimized Rust and K calls,
-including the checked native boundary and excluding setup. Record raw
-elapsed nanoseconds per batch. Neither query grows a container. Count
-input words and output storage separately. This cannot measure the engine
-or establish speed parity. Wasm build JSON omits native lsri_hash, so
-the check reads the verification counts common to both reports.
+The original fixture modules contain 72 tests. Their two support files
+have no standalone test functions. The harness redirects observation
+sites in scratch copies, links the original Cargo libraries and records
+666 JSON lines in test order. This includes raw source, file maps,
+ordered errors, encoded plan lengths and SHA-256 digests, text results,
+graph and selection loans, command payloads and proof text. The second
+harvest uses the adapted libraries and must match every byte. The
+original binaries also run separately, with byte comparisons of all
+contract/cli/tests Rust files before running them.
 
-## Producer joins
+All 72 test names contributed source text. The 305 lexical records use
+the syntax group's Rust oracle and binary format. The check regenerates
+their bytes against the pinned library before replay. Repeated inputs
+remain separate. The Wasm runner checks the status and the returned
+boolean of every exported fixture. Two helper tests from the joined
+projection source are native-only.
 
-The pinned driver group had no implementation. The local text stage
-query uses the lead's compile_call module. It reconstructs the small
-successful prefix on each request and discards the private record. The
-adapter supplies each requested callback, preserving Rust's original
-vars warning discard. Rust still implements the callbacks for expansion,
-analysis and lowering. This stage query does not replace them.
+| Replay | Per K arm | Wasm | Operation checked |
+| --- | ---: | ---: | --- |
+| Lexical | 305 | 305 | Tokens and lexical diagnostics across the seven case modules |
+| Scene | 34 | 34 | One real revision, 32 seeded revisions and loan refusals |
+| Lookup | 236 | 236 | 202 preorder snapshots, 32 seeded snapshots and two boundary tests |
+| Cycles | 7 | 7 | First recursive site and exact diagnostic text or success |
+| Projection | 25 | 23 | Device declarations serialized to JSON and two producer tests |
+| Selection | 28 | 28 | Base table and guard document to exact sealed XST bytes |
+| Engine | 168 | 168 | 78 boots, 13 resizes, 63 dispatches, five actions, seven root names, a drain and a refusal test |
+| Driver | 1 | 1 | Text stage transitions and refusal after each prefix |
+| Total | 804 | 802 | Optimized native, ASan/UBSan and Pilot all agree |
 
-The group reuses projection, proof and location joins in scratch. Native
-integration compiled the unmodified behavior and it tests with the K
-syntax lexer, device step parser, function-cycle detector, JSON writer,
-Lean emitter and selection map code. Both focused binaries passed in
-the initial producer experiment. The full stock suite failed seven
-targets including an aborted small-stack process. An early adapted
-experiment exposed a cfg-gated steps audit observer to the source scan.
-Use the parser bridge and converter only. Separate the oracle target
-from integration to prevent Cargo reusing adapted artifacts in stock.
-The first attempt to share a target produced E0463 for contract-lower.
+## Ownership and remaining work
+
+The driver group currently contains only its ledger. The local
+cli_runtime_compile stand-in asks the lead's cli_compile_begin and
+cli_compile_resume for the next operation. It reconstructs the small
+successful prefix and discards the private record. Rust retains the
+file through successive callbacks, including the discard of warnings
+from vars. K owns pass order and the terminal state. Rust still does
+the outer parse, expansion, semantic analysis, lowering and most path
+work. The checks compare plans by encoded length and digest. They
+cannot establish a K implementation of every Plan field.
+
+Sibling projection, proof and locations joins supply the K JSON writer,
+Lean emitter and selection operations. The standalone table replay
+starts with a supplied selection document. The original tests also
+exercise K mapping and document construction in the adapter. The
+function graph replay gets a borrowed expression walk from Rust. K
+chooses whether and where to report recursion.
+
+The engine consumes the published snapshot and viewport K routines.
+K quantizes constraints, selects names, maps view IDs, chooses delivery
+results and decides if draining is available. Typed Rust rows provide
+the live target, committed values and actual command list. Rust still
+executes handlers, maintains session state and computes layout.
+Likewise K reads ordered test IDs and first text from style rows, while
+Rust walks the tree. The scene query follows region links on a borrowed
+revision. It is replay-only. A Rust result used to supply a producer
+completion gives no evidence for the implementation of that producer.
+The full suite therefore cannot confer production ownership here.
+
+Vendor contains byte-matched subsets of base 007, contract/syntax,
+contract/types, engine/core, engine/core-engine/snapshot and
+engine/core-engine/viewport. Staging selects the single bounds
+constant from core/types, joins private helpers and removes redundant
+ABI exports from the embedded syntax base. The original copies remain
+unchanged. check.sh build also succeeded in a fresh output directory
+with RUST_TREE pointing to a nonexistent path.
+
+## Strength and limits of the tests
+
+The lookup generator ran one million seeded inputs, including all
+single-byte tags, empty keys, control bytes, combining characters,
+multibyte text, malformed UTF-8, absent rows and duplicate keys.
+Rust and native K agreed on 644,862 successes, 214,619 short buffers
+and 140,519 invalid keys. These counts concern the local key reader
+only. There is no new parser here. Upstream parser coverage belongs
+to the syntax provider.
+
+The mutation runner used seed 1, two workers and a maximum of 40 changes
+per file. It checked the committed answers first on Wasm and then on
+all three K arms for survivors. The receipts include hashes of the
+staged modules, tests, runner and compiler pin. All 40 lookup changes,
+39 of 40 scene changes and 21 of 28 driver changes failed. See
+mutation-survivors.tsv for the eight equivalent changes. The controls
+also return a binding error before each observed native K call in turn
+and require a failing Rust assertion or unwrap. This tests omission.
+It cannot rule out every possible adapter that calls K and discards
+its result.
+
+## Timing and memory
+
+The revision has eight rows and eight child IDs. Both implementations
+read the same 224 bytes of input and write 12 bytes of result. There
+is no per-query heap allocation. These are payload sizes, excluding
+ABI frames, compiler temporaries, the Rust runner and revision setup.
+The timing includes the generated boundary and identical result checks.
+One warm-up pair precedes seven alternating pairs of one million calls
+each. Median elapsed time was 3,463,709 ns for optimized Rust and
+3,931,125 ns for K, about 13.5% slower on this host. Raw measurements
+are in oracle/bench.csv. This small query gives no whole-CLI timing or
+memory estimate. The adapter materializes preorder and name vectors on
+each call, which would be costly on large trees.
+
+## Integration history
+
+The first suite run lacked EXACT_ROOT. CLI subprocesses reported that
+the binary was outside an Exact3 checkout. That stock run had 191
+failures. The adapted run had 192 plus a rustdoc import failure.
+The additional failure was in growth.rs at line 321.
+
+```text
+8x composed uses took 9.68x CPU time (14.342709ms -> 138.897209ms), exceeding 9.2x linear ceiling
+error[E0432]: unresolved import `projection`
+```
+
+The check sets EXACT_ROOT to the same scratch tree in both runs and
+passes the CLI libraries to rustdoc. It leaves the growth threshold
+unchanged. The corrected comparison matched by name with 120 failures
+and a reproducible stack overflow on both sides. Recovery enumerates
+the it binary and invokes every unreported test with an exact filter.
+It retains the failed process status. See BLOCKERS.md and evidence.json.
