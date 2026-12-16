@@ -20,3 +20,8 @@ def install_host(body,here,read,write):
     write("host",s)
     s=read("host")
     write("host",s[:s.index("impl CrashMarkerSlot {")]+(here/"slot.rs").read_text()+s[s.index("/// Session-owned"):])
+    s=body(read("host"),"    pub fn launch_json(","Self::launch_input(0,config_json,None,None,&[],prior)")
+    s=body(s,"    pub fn launch_json_in(","Self::launch_input(1,config_json,Some(base_dir),None,&[],prior)")
+    s=body(s,"    pub fn launch_bootstrap_assets_json(",
+           "Self::launch_input(2,bootstrap_json,None,Some((store_root,embedded_dir)),embedded_assets_json,prior)")
+    write("host",s+"\nimpl HostSession {\n"+(here/"input.rs").read_text()+"}\n")

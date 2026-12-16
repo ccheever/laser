@@ -110,6 +110,18 @@ pub fn test_cr_policy_override() -> bool:
   let auto=cr_canonical(plan: p.as_slice(), raw:, mode: 4, origin: b"", edit a: a.as_mut_slice())
   return auto==0 and a[1]==0 and a[2]==0
 
+// A region exactly as long as the plan holds it. Mode 6 needs no more
+// space and succeeds; one word less is a capacity refusal.
+pub fn test_cr_exact_region() -> bool:
+  var p: FixedArray[u32,320]=fixed_new()
+  var a: FixedArray[u32,320]=fixed_new()
+  var b: FixedArray[u32,319]=fixed_new()
+  let _=cr_sample(edit p: p.as_mut_slice())
+  let fits=cr_canonical(plan: p.as_slice(), raw: b"/item/42", mode: 6, origin: b"", edit a: a.as_mut_slice())
+  if fits!=0 or a[0]!=320 or a[1]!=0 or a[2]!=0: return false
+  let short=cr_canonical(plan: p.as_slice(), raw: b"/item/42", mode: 6, origin: b"", edit a: b.as_mut_slice())
+  return short==0 and b[1]==1
+
 pub fn test_cr_mapping_ignores_bare_key() -> bool:
   var p: FixedArray[u32,128]=fixed_new()
   var a: FixedArray[u32,128]=fixed_new()

@@ -1,3 +1,7 @@
+from "shared.lsrk" import CliCompileError
+from "diagnostics.lsrk" import CliDiagnosticBatch, cli_diagnostic, cli_diagnostics, cli_diagnostic_push
+from "text.lsrk" import base_validate
+
 // Parse, resolve clocks, apply params and vars. Imports restart production
 // compilation. Otherwise probe the profile, optionally load strings, check
 // types and collections, collect stale reads, analyze, then lower for Web.
@@ -31,3 +35,39 @@ pub fn cli_snapshot_diagnostic(op, index: u32, warning: bool, id: Slice[u8]) -> 
 		return 0
 	if index==0: return 1
 	return 0
+
+// A producer lends its warnings followed by its refusal rows. K keeps
+// the surviving rows in order. The last output word names the first
+// refusal or the absent ID. A pass may publish warnings and fail.
+@export_abi
+pub fn cli_snapshot_batch(op, notes: u32, text: Slice[u8], ends: Slice[u32], edit dst: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if op<21 or op>32 or notes>ends.len: return -2
+	if notes!=0 and op!=24 and op!=30 and op!=32: return -2
+	if op==30 and notes!=ends.len: return -2
+	if dst.len==0: return -1
+	var rows: Arena[CliCompileError]=arena_new(0)
+	let batch=cli_diagnostics(rows:, limit: (dst.len-1)/2)
+	var refusal: u32=4294967295
+	var start: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<start or end>text.len: return -2
+		let id=text.take(end).tail(start)
+		if base_validate(id)!=as_u64(id.len): return -2
+		start=end
+		let warning=i<notes
+		var index=i
+		if not warning: index-=notes
+		let role=cli_snapshot_diagnostic(op:, index:, warning:, id:)
+		if role==1 and refusal==4294967295: refusal=i
+		if role>=2:
+			let row=cli_diagnostic(phase: role, id: i, message: i, span: i, file: i, related: i)
+			if not cli_diagnostic_push(edit rows:, batch:, row:): return -1
+	if start!=text.len: return -2
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		dst[i*2]=row.id
+		dst[i*2+1]=row.pass
+	dst[rows.len*2]=refusal
+	return as_i64(rows.len)

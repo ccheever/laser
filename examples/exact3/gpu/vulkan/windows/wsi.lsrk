@@ -1,0 +1,33 @@
+from "shared.lsrk" import GvError
+from "native_result.lsrk" import GvNativeOutcome, gv_native_error, gv_native_outcome, gv_native_lost
+from "context.lsrk" import GvContextLease, gv_context_observe, gv_context_can_release
+
+// One pending injection site per suspended operation. The nested error
+// payload and the generation loss latch are committed together.
+fn gv_windows_observe(edit state: GvContextLease, edit pending: Slice[GvNativeOutcome], site: u32, native: i32) -> bool:
+	requires pending.len==1 and site<40
+	let failure=gv_native_error(kind: 2, native:, a: 0, b: 0)
+	pending[0]=gv_native_outcome(point: site, e: failure, n: 0)
+	return gv_context_observe(edit row: state, result: native)
+
+@export_abi
+pub fn gv_windows_context(edit q: Slice[u64]) -> u32:
+	if q.len<13: return 3
+	if q[0]>4294967295 or q[1]>1 or q[2]>1 or q[3]>1 or q[4]>=40: return 4
+	var state=GvContextLease(generation: as_u32(q[0]), instance: 0, physical: 0, device: 0, queue: 0, family: 0, profile: 0, properties: 0, compiler: 0, memory: 0, idle: as_u32(q[2]), lost: as_u32(q[1]))
+	var pending: FixedArray[GvNativeOutcome,1]=fixed_new()
+	let site=as_u32(q[4])
+	let first=gv_windows_observe(edit state:, edit pending: pending.as_mut_slice(), site:, native: as_i32(as_u32(q[5])))
+	let row=pending[0]
+	q[1]=as_u64(state.lost)
+	q[6]=0
+	if first: q[6]=1
+	q[7]=0
+	if gv_native_lost(e: row.error): q[7]=1
+	q[8]=0
+	if gv_context_can_release(row: state): q[8]=1
+	q[9]=q[3]
+	q[10]=as_u64(row.point)
+	q[11]=as_u64(row.error.kind)
+	q[12]=as_u64(as_u32(row.error.native))
+	return 0

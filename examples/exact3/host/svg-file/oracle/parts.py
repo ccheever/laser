@@ -2,7 +2,7 @@ from pathlib import Path
 import re
 def joined():
     files=["vendor/base/text","vendor/base/radix","vendor/kernel/style/words"]+["vendor/num/"+x for x in "records decimal writer lib digits text utf8".split()]
-    files+="types lib text xml natural vendor/base/order vendor/base/table css values vendor/base/fields vendor/base/number schema lower cascade attribute diagnostics".split()
+    files+="types lib text xml pages natural vendor/base/order vendor/base/table css values vendor/base/fields vendor/base/number schema lower cascade attribute diagnostics".split()
     # Keep one source order for native, Wasm, and the mutation copies.
     code = "\n".join(line for x in files for line in Path(x+".lsrk").read_text().split("\n")
                      if not line.startswith(('from "fields.lsrk" import ', 'from "base_text.lsrk" import ')))
@@ -28,9 +28,9 @@ def vector_path(tag):
     return Path("oracle/"+("css_cases.txt" if tag=="CSS" else tag.lower()+"s.txt"))
 
 def make_cases(log=None):
-    cases=[Path("oracle/replay.lsrk").read_text()]
+    cases=[Path("oracle/replay.lsrk").read_text(),Path("oracle/pages.lsrk").read_text()]
     counts={}
-    for tag in ("VECTOR","XML","SIZE","CSS","FONT","VALUE","TREE","WORK","MSG","PROP"):
+    for tag in ("VECTOR","XML","SIZE","CSS","FONT","VALUE","TREE","WORK","MSG","PROP","AUDIT"):
         if log is None:
             vectors = vector_path(tag).read_text().splitlines()
         else:

@@ -1,5 +1,42 @@
 # Saves port study
 
+## Result sensitivity on the merged 3214567e build
+
+The independent review's Q1 substitution retained the admission call
+and slot array. Running a scratch copy of the stock loop after that
+call reproduced the identical successful load and the same early
+return failure. The [four substituted answers](oracle/adapter/results.py)
+distinguished that loop from the real adapter. The ordinary pair
+loads at tick 2 with Left 13 and Right 42. A skipped first restore
+prints 13 and 0. Changing the parsed tick alone prints 3, 13 and 42.
+The two tests use independent changes to the successful result.
+
+Some initial probes changed unused storage. For an unchanged field
+gd_field_change can return a count of zero. Editing the reserved row
+then left the public outcome unchanged. The final control publishes
+one changed field and its count. The check requires a different
+adoption transcript. Similarly, an empty move list has no bytes in
+the hash. The final held-move test suppresses the returned byte count
+on an actual populated list and checks the stock hash distinction.
+A broad exploratory filter timed out at 45 seconds. Exact test names
+isolate the relevant inputs without a timeout on the full suite.
+
+At the slice boundary, a required size and a growth estimate have
+different semantics. Doubling a capacity just above 2^31 exceeded
+the ABI width even for a representable requirement. The adapter now
+limits that estimate and still refuses the first unrepresentable
+request. The unit test covers count conversion, panic, refusal and
+retry. The wide frame comparison still uses the stock segmented reader
+above u32::MAX. No claim is made for multi-slice writes.
+
+The [mutation verifier](oracle/sweeps.py) covers 23 executable sources.
+The remaining file in the join only declares records. The five samples
+have 896 outcomes with 24 surviving edits. Three edits have the same
+source coordinates and replacement in active.lsrk. The equivalence
+table also retains earlier explanations outside the five samples.
+The recorded compiler belongs to each sample. Earlier compiler runs
+are historical coverage and are not counted as new mutation passes.
+
 ## Registration, argument wire values, directories and hierarchy
 
 On 3214567e the [standalone builds](oracle/imports.sh) import
@@ -731,3 +768,107 @@ target and compiler caches. The receipt matched byte for byte and all
 68,735 archived regular file hashes remained unchanged. Both ledger
 modes agreed on ownership and status for all seven rows. The group's
 newline count is 3,250 and the assignment inventory counts 3,257.
+
+## December 16 published save providers
+
+The group join uses the lead's original definitions and the content
+slices from the lead's maker and seal generators. Integrated Core already
+owns those dependencies. The group adds only its own sources to that join.
+
+### Frame and registered values
+
+[Catalog](catalog.lsrk) admits one pinned frame, constructs its typed
+directory, finds the registered content slots and reads each compact
+section independently. The adapter retries a short directory with the
+returned count. Inspect validates the pending section before publishing
+the directory. Events supplies the decoded contact fields. The shared
+anchor writer emits primary and held rows, including the empty primary
+prefix on a slots-only tail. The scalar column journal obtains the
+page layout from the same kind registration as the shared provider.
+
+[Roots](roots.lsrk) stages the three registered bodies, releases the
+source claim before encoding the clone and checks that every successful
+operation empties the private pool. The game still owns its typed
+object. A supplied Blob uses the matching immutable bytes only after
+the existing resolver and budget checks succeed. The capture remains
+readable after releasing the live claim. The closed tests pass setup
+and current arguments separately to the computed maker. A registration
+closure has no extractor for the constant fill, so a live computed
+maker still runs through the game. A save body above half the slice
+range retains the original writer because two copies cannot share
+the same byte arena.
+
+A first integration run requested a resource shape before checking
+for a supplied source. The stock content mutation test reported
+“header mutation 56 allocated 129 times, past the fixed bound of 128”.
+Moving the request after those gates restored the original bound.
+All 10,000 mutations passed, with no edits to the tests.
+
+### Routes and adoption
+
+[Continuation](continuation.lsrk) consumes the registration, flattened
+identity pairs and header. It distinguishes ordinary, reported and
+work-only loads. A path with zero steps still changes identity. The
+prepared reply selects the outgoing identity including the seeded fault.
+The registration supplies the resource key. A 128-word declaration
+buffer failed the first graph test. The three closed shape declarations
+fit in 256 words, with the original 19-byte maximum output. Tests cover
+each key, an unknown key and short output names.
+
+[Candidate](candidate.lsrk) uses the parsed identity returned alongside
+the inspected header through success and refusal. The generator runs
+the original Sim::adopt_save for a game with no routes against a
+million frames varying both identity halves, tick rate and truncation.
+It checks outcome, known identity and change flag. The fixed transcripts
+also cover changed descriptions, continued games and report deltas.
+The registration fixture checks all three concrete resource bodies and
+a live primary contact. Each of five individual output substitutions
+changes its matching stock transcript. The paired game independently
+checks the selection error and both directory consumers.
+
+The remaining host ownership and requested interfaces are in
+[the lead notes](NOTES.md). None of the three source rows meets the
+ownership requirements for complete.
+
+### Published provider mutation coverage
+
+The changed sample contains 40 mutations each in catalog, roots and
+columns, 22 in continuation and seven in candidate. All available
+mutations were tried where there were fewer than 40. An earlier pass
+exposed missing cases for adjacent column runs, failed inspections and
+multiple contacts. Those vectors now exercise the affected operations.
+All 40 catalog faults and all seven candidate faults failed the check.
+Four column cleanup and page invariants, the two root invariants and
+four graph scratch sizes survived. Their bounds are recorded in the
+equivalence table. The first graph declaration uses at most 164 words
+and 47 name and type bytes. The column sample now uses the standalone
+import stage after fast replay. No unchanged file was swept again.
+
+The five older sample fingerprints still verify with their original
+inputs. The verifier skips the superseded column rows only after it
+finds the complete newer sample. A scratch check altered the hash input
+for twelve files individually, covering shared K and generator inputs,
+the join, local K, fixed vectors, scripts, both affected samples and
+the explanation table. Each change failed verification.
+
+The named fault generator originally found the same pending clause in
+two functions. A preflight identified both sites before the first
+archive reached its fault stage. The run was stopped and two explicit
+targets now exercise the two consumers independently. The repeated
+run refused all 53 named edits including both of these faults.
+
+### Verification from a clean archive
+
+The refresh ran on 85174a0da6 and the default check on 2c9ce70095.
+Both compared all 76,836 regular files before and after the run. The
+default check started with new Cargo and Laser caches. The committed
+receipt, generated source, bindings, native archive and Wasm all
+matched byte for byte. The independent build with RUST_TREE and
+EXACT3_BASE unset produced the same four build outputs. The joined
+314-source library passed Lean verification on both targets with
+9,535 of 17,263 sites approved. The group alone approved 2,901 of
+5,259 per target. The remaining sites retain dynamic checks.
+
+The [report](REPORT.md) records each suite count. All 20 assigned
+tests ran unchanged. The status and K paths matched both group
+ledger modes for seven files. No source was promoted to complete.

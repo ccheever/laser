@@ -1,0 +1,42 @@
+from "capability.lsrk" import GcCapability
+
+pub record GcProbeState:
+	count: u32
+	write: bool
+	panic: bool
+
+sum GcHookBody:
+	Observe
+	Missing
+
+fn gc_hook_body(body: u32) -> GcHookBody:
+	if body==4: return GcHookBody.Observe
+	return GcHookBody.Missing
+
+pub fn gc_probe_new() -> GcProbeState:
+	return GcProbeState(count: 0, write: false, panic: false)
+
+// Only invoke the registered hook after World has frozen the store.
+// Capture the observed tick before either fallible branch. Leave all
+// capability slots installed, even during propagation of a failure.
+pub fn gc_boundary_call(edit rows: Arena[GcCapability], slot: u32, frozen: bool, tick: u64, edit probe: GcProbeState, edit ticks: Arena[u64]) -> u32:
+	requires probe.count<=ticks.len
+	if slot>=rows.len or not frozen: return 3
+	match gc_hook_body(rows.at(slot).body):
+		GcHookBody.Missing: return 3
+		GcHookBody.Observe:
+			if probe.count==ticks.len and not ticks.push(tick): return 4
+			ticks[probe.count]=tick
+			probe.count+=1
+			if probe.write: return 1
+			if probe.panic: return 2
+			return 0
+
+// Tear down the Dropper only after the World exits its boundary.
+pub fn gc_boundary_retire(edit rows: Arena[GcCapability], slot: u32) -> bool:
+	if slot>=rows.len: return false
+	var row=rows.at(slot)
+	if row.body!=3: return false
+	row.body=0
+	rows[slot]=row
+	return true

@@ -1,3 +1,4 @@
+from source import joined as join_modules
 """Rebuild the reference, generate framed little-endian cases and test the K owner."""
 from results import validate
 import hashlib, json, os, platform, re, subprocess, sys
@@ -80,6 +81,9 @@ def rust():
     compare(s,r,run,flags,ev)
     stock=run('cargo','test','--offline','--locked','-p','exact-game-scenario',cwd=r)
     (s/'stock-tests.log').write_text(stock)
+    dependent=run('cargo','test','--offline','--locked','-p','exact-game-playtest',cwd=r)
+    (s/'stock-playtest.log').write_text(dependent)
+    ev['stock_playtest']=sum(map(int,re.findall(r'test result: ok. (\d+) passed',dependent)))
     ev['stock_tests']=sum(map(int,re.findall(r'test result: ok. (\d+) passed',stock)))
     assert ev['stock_tests']>0
     raw=run(s/'stock')
@@ -98,11 +102,18 @@ def main():
     ev['laser']=compiler_pin()
     ev['compiler_sha256']=hashlib.sha256(Path(laser).read_bytes()).hexdigest()
     # Resolve native-only imports in the fixed join. Original files stay byte-identical.
-    body='\n'.join(re.sub(r'^from "fields.lsrk" import .*$', '', Path(x).read_text(),flags=re.M)
-                   for x in Path('modules').read_text().split())
+    body=join_modules()
     from audit import audit,float_literals
     ev['source_audit']=audit(body)
     float_literals('\n'.join(Path(x).read_text() for x in Path('modules').read_text().split() if not x.startswith('vendor/')))
+    # The ABI still requires a single input. Separately compile the full
+    # operation join against the original, unmodified record sibling.
+    records=Path('types.lsrk').read_text()
+    kinds=re.findall(r'^pub record (\w+):',records,re.M)
+    assert body.count(records)==1 and kinds
+    (s/'types.lsrk').write_text(records)
+    (s/'operations.lsrk').write_text('from "types.lsrk" import '+', '.join(kinds)+'\n'+body.replace(records,''))
+    run(laser,'check','operations.lsrk',cwd=s)
     src=s/'sc.lsrk'
     src.write_text(body)
     ev['source_sha256']=hashlib.sha256(body.encode()).hexdigest()
@@ -126,6 +137,12 @@ def main():
     if sys.argv[1:]==['build']:
         run(laser,'build',src,'--target=wasm32','--lean','--release','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576','-o',s/'sc.wasm')
         return
+    if not bench:
+        from policy import policy
+        policy(s,r,run,ev)
+    if not bench:
+        from receipts import verify
+        ev['sweep_inputs']=verify()
     tests=rust()
     if bench: return
     replay='\n'.join(x.read_text() for x in sorted(Path('oracle').glob('*.lsrk')))
@@ -138,6 +155,11 @@ def main():
     tests['tree']=''
     tests['rows']=''
     tests['space']=''
+    tests['runtime']=''
+    tests['sources']=''
+    tests['pins']=''
+    tests['drive_items']=''
+    tests['directory']=''
     tests['limits']=''
     suite=s/'suite.lsrk'
     suite.write_text(body+replay+''.join(tests.values()))
@@ -152,25 +174,13 @@ def main():
     from adapter.overlay import integrated
     integrated(s,r,run,ev)
     ev['rungs'][3]=ev.pop('integration')
-    from mutants import select
-    killed=[]
-    controls=set()
-    for line in Path('oracle/mutations.tsv').read_text().splitlines():
-        group,old,new=line.split('\t')
-        assert body.count(old)==1,old
-        mutant=s/'mutant.lsrk'
-        unit=select(body+replay+tests[group],group)
-        assert unit.count(old)==1,old
-        if group not in controls:
-            mutant.write_text(unit)
-            parity(mutant)
-            controls.add(group)
-        mutant.write_text(unit.replace(old,new))
-        parity(mutant,group)
-        killed.append(line)
-        print('refused',len(killed),group,flush=True)
+    from controls import controls
+    assert (s/'vectors.txt').read_bytes()==Path('oracle/vectors.txt').read_bytes()
+    named=controls(s/'named')
+    killed=list(named['refused'])
+    ev['named_mutations']=named
     ev['rungs'][2]=dict(vectors=sum(ev['vectors'].values()),mutations=killed,
-                        controls=len(controls),tests_per_arm=count,wasm=wasm.strip())
+                        controls=named["groups"],tests_per_arm=count,wasm=wasm.strip())
     print(wasm.strip(),len(killed),'mutations refused',flush=True)
     assert compiler_pin()==ev['laser']
     assert hashlib.sha256(Path(laser).read_bytes()).hexdigest()==ev['compiler_sha256']

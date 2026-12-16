@@ -1,0 +1,67 @@
+from "unit_catalog.lsrk" import lo_catalog_span, lo_catalog_compare
+
+// The unit set is a membership query, not an ordering. Visit the catalog
+// in declaration order and use the same gate tie rule as jobs. Store
+// the representative beside the range until the artifact query returns.
+fn lo_replay_member(text: Slice[u8], id: LoSpan, labels: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<labels.len:
+		if lo_catalog_compare(text:,a: id,b: lo_catalog_span(labels[i]))==1: return true
+	return false
+
+@export_abi
+pub fn lo_replay_members(w: Slice[u64], text: Slice[u8], ids, ranges: Slice[u64], edit rows: Slice[u64], edit members: Slice[u32]) -> u32:
+	facets fuel
+	if rows.len/4<ranges.len: return 1
+	var units: Arena[LoCatalogUnit]=arena_new(0)
+	var packages: Arena[LoCatalogPackage]=arena_new(0)
+	var copies: Arena[LoCatalogCopy]=arena_new(0)
+	var labels: Arena[LoSpan]=arena_new(0)
+	var numbers: Arena[u64]=arena_new(0)
+	if lo_catalog_load(w:,text:,edit units:,edit packages:,edit copies:,edit labels:,edit numbers:)!=0: return 1
+	for i in 0..<ids.len:
+		if not lo_replay_fits(span: ids[i],capacity: text.len): return 1
+	var used: u32=0
+	for i in 0..<ranges.len:
+		if not lo_replay_fits(span: ranges[i],capacity: ids.len): return 1
+		let part=lo_catalog_span(ranges[i])
+		let names=ids.tail(part.start).take(part.count)
+		let start=used
+		for j in 0..<units.len:
+			if lo_replay_member(text:,id: units.at(j).id,labels: names):
+				if used>=members.len: return 3
+				members[used]=j
+				used+=1
+		rows[4*i]=lo_replay_span(start:,count: used-start)
+		let chosen=lo_replay_representative(units:,members: members.tail(start).take(used-start))
+		rows[4*i+1]=as_u64(chosen)
+	return 0
+
+// Index zero belongs to the implicit build-directory resource. The rest
+// of the IDs refer to the caller's flattened, one-based resource list.
+@export_abi
+pub fn lo_replay_compilation(flags: Slice[u32], early: Slice[u8], ends: Slice[u32], edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if flags.len!=early.len or ends.len!=flags.len or dst.len==0: return 0
+	var begin: u32=0
+	var used: u32=1
+	dst[0]=0
+	for i in 0..<flags.len:
+		let f=flags[i]
+		if f>=32768 or early[i]>1 or ends[i]<begin: return 0
+		if lo_replay_shared(flags: f,early: early[i]!=0) and not lo_replay_product(f) and lo_replay_artifact(f):
+			if ends[i]-begin>dst.len-used: return 0
+			for j in begin..<ends[i]:
+				dst[used]=j+1
+				used+=1
+		begin=ends[i]
+	return used
+
+// Only private names participate. The first repeat determines the panic.
+@export_abi
+pub fn lo_replay_directories(text: Slice[u8], rows: Slice[u64], edit index: Slice[u64], edit first: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if not lo_replay_first(text:,rows:,edit slots: index,edit first:): return LO_REPLAY_NONE
+	for i in 0..<rows.len/5:
+		if first[i]!=i: return i+1
+	return 0

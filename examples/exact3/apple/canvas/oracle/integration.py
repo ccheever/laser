@@ -52,15 +52,19 @@ def suite(src,tree,work,flags):
             assert (tree/f).read_bytes()==(src/f).read_bytes()
     return result
 
-def validate(results):
+def validate(results,apple):
     for name,pair in results.items():
         assert pair['stock']==pair['adapted'], name+' stock/adapted divergence'
-    for name,count in [('focused',3),('dependent',3),('default',42)]:
+    # apple/src/lib.rs includes this module only on Apple targets.
+    settings='settings::tests::settings_read_only_the_current_app_and_keep_the_last_bounded_value'
+    for name in ('default','lib'):
+        assert (settings in results[name]['stock']['passed'])==apple,name
+    for name,count in [('focused',3),('dependent',3),('default',41+int(apple))]:
         assert results[name]['stock']['exit']==0 and len(results[name]['stock']['passed'])==count,name
 
     # A matching build failure must never stand in for a test run.
     lib=results['lib']['stock']
-    assert len(lib['passed'])+len(lib['failed'])==41 and not lib['errors']
+    assert len(lib['passed'])+len(lib['failed'])==40+int(apple) and not lib['errors']
     if lib['exit']:
         assert len(lib['failed'])==24 and len(lib['diagnostics'])==2
     inputs=results['inputs']['stock']

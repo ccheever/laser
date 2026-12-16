@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-live.lsrk	5	1	op==0	true	refused	4	if op==0:
+live.lsrk	5	1	op==0	true	refused	2	if op==0:
 live.lsrk	5	1	op==0	false	refused	2	if op==0:
 live.lsrk	5	1	==	!=	refused	2	if op==0:
-live.lsrk	6	1	installed	false	refused	1	if installed: return 2
+live.lsrk	6	1	installed	false	refused	2	if installed: return 2
 live.lsrk	6	1	installed	true	refused	2	if installed: return 2
 live.lsrk	7	1	late	true	refused	2	if late: return 4
-live.lsrk	9	1	op==1	false	refused	1	if op==1:
+live.lsrk	9	1	op==1	false	refused	2	if op==1:
 live.lsrk	9	1	op==1	true	refused	2	if op==1:
-live.lsrk	9	1	==	!=	refused	1	if op==1:
-live.lsrk	10	1	not	(removed)	refused	1	if installed and not late: return 1
+live.lsrk	9	1	==	!=	refused	2	if op==1:
+live.lsrk	10	1	not	(removed)	refused	3	if installed and not late: return 1
 live.lsrk	10	1	installed and not late	true	refused	2	if installed and not late: return 1
-live.lsrk	11	1	==	!=	refused	1	if op==2:
+live.lsrk	11	1	==	!=	refused	4	if op==2:
 live.lsrk	11	1	op==2	true	refused	2	if op==2:
-live.lsrk	12	1	and	or	refused	1	if installed and not disabled: return 5
+live.lsrk	12	1	and	or	refused	2	if installed and not disabled: return 5
 live.lsrk	12	1	installed and not disabled	false	refused	2	if installed and not disabled: return 5
-live.lsrk	18	1	skip	true	refused	1	if skip: return 0
+live.lsrk	18	1	skip	true	refused	2	if skip: return 0
 live.lsrk	18	1	skip	false	refused	2	if skip: return 0
 live.lsrk	19	1	==	!=	refused	2	if tag==1 or tag==2: return 1
 live.lsrk	19	1	or	and	refused	2	if tag==1 or tag==2: return 1
 live.lsrk	19	1	tag==1 or tag==2	true	refused	2	if tag==1 or tag==2: return 1
-live.lsrk	20	1	tag==3	false	refused	1	if tag==3: return 2
-live.lsrk	20	1	tag==3	true	refused	1	if tag==3: return 2
-live.lsrk	20	1	==	!=	refused	2	if tag==3: return 2
-live.lsrk	21	1	cancel	true	refused	1	if cancel: return 3
+live.lsrk	20	1	tag==3	false	refused	2	if tag==3: return 2
+live.lsrk	20	1	tag==3	true	refused	4	if tag==3: return 2
+live.lsrk	20	1	==	!=	refused	4	if tag==3: return 2
+live.lsrk	21	1	cancel	true	refused	4	if cancel: return 3
 live.lsrk	21	1	cancel	false	refused	2	if cancel: return 3
 live.lsrk	30	1	and	or	refused	2	if not (phase>=zero and phase<=one):
-live.lsrk	30	1	not (phase>=zero and phase<=one)	false	refused	2	if not (phase>=zero and phase<=one):
+live.lsrk	30	1	not (phase>=zero and phase<=one)	false	refused	3	if not (phase>=zero and phase<=one):
 live.lsrk	30	1	not	(removed)	refused	2	if not (phase>=zero and phase<=one):
-live.lsrk	31	1	report	false	refused	1	if report: return 5
-live.lsrk	31	1	report	true	refused	1	if report: return 5
+live.lsrk	31	1	report	false	refused	2	if report: return 5
+live.lsrk	31	1	report	true	refused	3	if report: return 5
 live.lsrk	33	1	report	true	refused	2	if report: return 2
 live.lsrk	33	1	report	false	refused	2	if report: return 2
-live.lsrk	34	1	and	or	refused	1	if arriving and not show: return 6
-live.lsrk	34	1	not	(removed)	refused	1	if arriving and not show: return 6
-live.lsrk	35	1	wall	false	refused	1	if wall: return 3
-live.lsrk	35	1	wall	true	refused	1	if wall: return 3
-live.lsrk	53	1	indexed	false	refused	1	if indexed: f.dirty=1
-live.lsrk	58	1	or	and	refused	1	return owed or nudged or wants
-live.lsrk	68	1	draw	false	refused	3	if draw: t.draw=1
-live.lsrk	68	1	draw	true	refused	1	if draw: t.draw=1
+live.lsrk	34	1	and	or	refused	2	if arriving and not show: return 6
+live.lsrk	34	1	not	(removed)	refused	3	if arriving and not show: return 6
+live.lsrk	35	1	wall	false	refused	4	if wall: return 3
+live.lsrk	35	1	wall	true	refused	2	if wall: return 3
+live.lsrk	53	1	indexed	false	refused	2	if indexed: f.dirty=1
+live.lsrk	58	1	or	and	refused	2	return owed or nudged or wants
+live.lsrk	68	1	draw	false	refused	2	if draw: t.draw=1
+live.lsrk	68	1	draw	true	refused	2	if draw: t.draw=1

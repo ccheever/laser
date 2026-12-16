@@ -1,0 +1,17 @@
+// Four publisher variants per (tier, vectors, images) catalogue.
+// A single handle preserves the C and Swift declarations as a pair.
+@export_abi
+pub fn at_scene_headers(scene_admission, vectors, native_hints, typography, images, tier2_text: bool) -> u32:
+	facets no_gc
+	certify no_alloc
+	var slot: u32=0
+	if scene_admission:
+		slot=3
+	else if native_hints:
+		slot=2
+	else if typography:
+		slot=1
+	if images: slot+=4
+	if vectors: slot+=8
+	if tier2_text: slot+=16
+	return slot

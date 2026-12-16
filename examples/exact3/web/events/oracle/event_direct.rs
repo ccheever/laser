@@ -148,3 +148,142 @@ fn gestures() {
     println!("gestures compared {compared} controls {controls}");
     assert!(compared >= 1_000_000);
 }
+
+// Compare the entire runtime plus the row template. The ordinary adapter
+// calls runtime_for with input=false for row_wire, so probe the helper
+// separately too. Both copies expose it only to this test.
+#[test]
+fn emitters() {
+    use crate::{control_emission::RowHooks, events as stock};
+    use exact_plan::EventKind as E;
+    use stock::reach::EdgeMargin;
+    let max = u32::MAX as usize;
+    for (len, want) in [
+        (128, 256),
+        (max / 2, max - 1),
+        (max / 2 + 1, max),
+        (max - 1, max),
+        (max, max),
+    ] {
+        assert_eq!(event_bindings::grow_len(len), want);
+    }
+    let audit = option_env!("EXACT_CONTROL_AUDIT").is_some();
+    assert_eq!(audit, std::env::var_os("EXACT_CONTROL_AUDIT").is_some());
+    let mut arguments = 0;
+    for carried in [
+        stock::Carried::Text,
+        stock::Carried::Checked,
+        stock::Carried::Number,
+        stock::Carried::Control,
+    ] {
+        let row = stock::Lowered {
+            carried,
+            ..stock::admit(E::Input).unwrap()
+        };
+        for window in [false, true] {
+            for count in [0, 1, 2, usize::MAX] {
+                let want = stock::arguments(row, count, window);
+                if count == 1 {
+                    assert_eq!(want.as_ref().unwrap()[0].contains("/*control*/"), audit);
+                }
+                assert_eq!(
+                    events::arguments(row, count, window),
+                    want,
+                    "{carried:?} {count} {window}"
+                );
+                arguments += 1;
+            }
+        }
+    }
+    let fixed = [
+        (E::Submit, 16384),
+        (E::Contextmenu, 0),
+        (E::Message, 65536),
+        (E::Blur, 0),
+        (E::Heightrelease, 0),
+        (E::Press, 1),
+        (E::Input, 6147),
+        (E::Input, 4098),
+    ];
+    let mut seed = 0x6b82_5879u32;
+    let mut draw = || {
+        seed ^= seed << 13;
+        seed ^= seed >> 17;
+        seed ^= seed << 5;
+        seed
+    };
+    let mut count = 0;
+    let mut seen = [false; 92];
+    let mut mask = 0;
+    for i in 0..(60_000 + fixed.len()) {
+        let (kinds, flags) = if i < fixed.len() {
+            (vec![fixed[i].0], fixed[i].1)
+        } else {
+            let n = i - fixed.len();
+            let ks = match n {
+                0 => vec![],
+                1 => (0..92).map(|k| E::from_wire(k).unwrap()).collect(),
+                2..=93 => vec![E::from_wire((n - 2) as u8).unwrap()],
+                _ => (0..draw() % 12)
+                    .map(|_| E::from_wire((draw() % 92) as u8).unwrap())
+                    .collect(),
+            };
+            let mut word = draw() & 0x1ffff;
+            if n % 3 == 0 {
+                word &= draw() & draw();
+            }
+            (ks, word)
+        };
+        mask |= flags;
+        for k in &kinds {
+            seen[*k as usize] = true;
+        }
+        let bit = |j: u32| flags & (1u32 << j) != 0;
+        let g = draw();
+        let hooks = RowHooks {
+            retired_events: bit(4),
+            menu_pointer: bit(5),
+            layout_pan: bit(6),
+            retain_events: bit(7),
+            control_dispatch: if bit(9) {
+                Some(true)
+            } else if bit(8) {
+                Some(false)
+            } else {
+                None
+            },
+            window_scroll: bit(10),
+            unbound_multi_input: bit(11),
+            settle_cancelled_input: bit(12),
+            text_input: bit(13),
+            ordered: bit(14),
+            route_blur: bit(15),
+            native_views: bit(16),
+            window_reach: g & 1 != 0,
+            contained_reach: g & 2 != 0,
+            window_measured_reach: (g & 4 != 0, g & 8 != 0),
+            window_margin: (
+                g & 16 != 0,
+                match g >> 5 & 3 {
+                    0 => None,
+                    1 => Some(EdgeMargin::default()),
+                    2 => Some(EdgeMargin::StartOnly(None)),
+                    _ => Some(EdgeMargin::Uniform([(37.5, false), (4.0, true)])),
+                },
+            ),
+            click: ["", "β\\\"", "\n", "<", "\u{2028}", "if(row.tag!=='input')"]
+                [(g as usize >> 8) % 6],
+            ..Default::default()
+        };
+        let want = stock::probe_runtime(&kinds, bit(0), bit(1), bit(2), bit(3), &hooks);
+        let got = events::probe_runtime(&kinds, bit(0), bit(1), bit(2), bit(3), &hooks);
+        assert_eq!(want, got, "runtime {i} {kinds:?} {flags} {g}");
+        let want = stock::row_wire(&kinds, bit(2), bit(0), bit(1), &hooks, "", bit(3));
+        let got = events::row_wire(&kinds, bit(2), bit(0), bit(1), &hooks, "", bit(3));
+        assert_eq!(want, got, "row_wire {i} {kinds:?} {flags} {g}");
+        count += 1;
+    }
+    assert!(seen.iter().all(|&k| k));
+    assert_eq!(mask, 0x1ffff);
+    println!("audit={audit} runtime and row_wire {count} arguments {arguments}");
+}

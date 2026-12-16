@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+document.lsrk	11	1	true	false	refused	3	while true:
+document.lsrk	13	1	==	!=	refused	2	if pos==0: return row
+document.lsrk	13	1	pos==0	false	refused	2	if pos==0: return row
+document.lsrk	15	1	events[row]!=5 and events[row]!=6	true	refused	3	if events[row]!=5 and events[row]!=6: return 0xffffffff
+document.lsrk	23	1	child==0 and events[row]<=4	false	refused	3	if child==0 and events[row]<=4:
+document.lsrk	23	1	==	!=	refused	3	if child==0 and events[row]<=4:
+document.lsrk	23	1	<=	<	refused	2	if child==0 and events[row]<=4:
+document.lsrk	27	1	==	!=	refused	3	if row==0: return 0xffffffff
+document.lsrk	27	1	row==0	false	refused	2	if row==0: return 0xffffffff
+document.lsrk	51	1	p!=0	true	refused	2	if p!=0:
+document.lsrk	54	1	field<2	true	refused	3	if field<2:
+document.lsrk	66	1	field==2	false	refused	2	else if field==2: at=lo_cli_put(edit dst:, at:, s: b"measured_ms = ")
+document.lsrk	72	1	!=	==	refused	3	if i!=0: at=lo_cli_put(edit dst:, at:, s: b", ")
+document.lsrk	76	1	p!=0	false	refused	3	if p!=0:
+document.lsrk	79	1	raw[end-1]==10	false	refused	2	if raw[end-1]==10: return at
+document.lsrk	90	1	!=	==	refused	3	if row!=0: start=lo_cli_line(raw:, start: e[row+6])
+document.lsrk	93	1	!=	==	refused	2	while p!=0:
+document.lsrk	94	1	!=	==	refused	2	if e[p]!=1 and e[p]!=2 and e[p]!=6:
+document.lsrk	94	1	and	or	refused	3	if e[p]!=1 and e[p]!=2 and e[p]!=6:
+document.lsrk	97	1	<	<=	refused	2	if rank<5:
+document.lsrk	105	1	!=	==	refused	2	if missing[0]!=0:
+document.lsrk	106	1	or	and	refused	2	if count!=2 or e[row]==4: return LO_CLI_EMPTY
+document.lsrk	108	1	and	or	refused	3	if end>0 and raw[end-1]!=10: n=lo_cli_put(edit dst:, at: n, s: b"\n")
+document.lsrk	108	1	>	>=	refused	3	if end>0 and raw[end-1]!=10: n=lo_cli_put(edit dst:, at: n, s: b"\n")
+document.lsrk	108	1	!=	==	refused	2	if end>0 and raw[end-1]!=10: n=lo_cli_put(edit dst:, at: n, s: b"\n")
+document.lsrk	114	1	at==0	false	refused	5	if at==0: break
+document.lsrk	127	1	count==2	false	refused	3	else if count==2:
+document.lsrk	134	1	p==fields[3]	true	refused	3	if p==fields[3]: i=6
+document.lsrk	138	1	==	!=	refused	2	if fields[2]==0 or fields[3]==0:
+document.lsrk	138	1	or	and	refused	3	if fields[2]==0 or fields[3]==0:
+document.lsrk	139	1	==	!=	refused	2	if e[row]==4: return LO_CLI_EMPTY
+document.lsrk	144	1	fields[i]==0	true	refused	3	if fields[i]==0: n=lo_cli_write_field(edit dst:, n:, raw:, events: e, p: 0, field: i, values:)
+document.lsrk	147	1	==	!=	refused	3	if fields[plan[3]]==0: return LO_CLI_EMPTY
+document.lsrk	147	1	fields[plan[3]]==0	true	refused	3	if fields[plan[3]]==0: return LO_CLI_EMPTY
+document.lsrk	149	1	<	<=	refused	0	for i in 0..<5:
+document.lsrk	156	1	i<2 and fields[i]==0	true	refused	3	if i<2 and fields[i]==0: continue
+document.lsrk	160	1	p!=0	false	refused	3	while p!=0:
+document.lsrk	162	1	and	or	refused	2	if rank<5 and fields[rank]==p:
+document.lsrk	172	1	!=	==	refused	2	if values.len!=7: return LO_CLI_EMPTY
+document.lsrk	175	1	words<=0	true	refused	3	if words<=0: return LO_CLI_EMPTY

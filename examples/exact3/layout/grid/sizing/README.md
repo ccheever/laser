@@ -76,21 +76,28 @@ checks it panics as the original does; otherwise it wraps and K resumes
 the same step with wrapping arithmetic. The adapter keeps no state
 between calls.
 
-For independent fault discovery, run every kmutate fault in each file.
-Each invocation rejoins the copied K files, runs the native K replay and
-then the generated owner tests:
+For independent fault discovery, sample kmutate faults in each file whose
+K or vectors changed. The fast stage replays the native K tests and refuses
+most faults. A fault that passes it also runs the generated owner tests:
 
 ```sh
 cd examples/exact3/layout/grid
 for f in flex step owner groups axis spread; do
-  kmutate sizing/$f.lsrk --root . --max 100000 --jobs 4 --seed 11 --timeout 300 \
+  kmutate sizing/$f.lsrk --root . --max 40 --jobs 2 --seed 13 --timeout 300 \
+    --fast 'cd sizing && python3 oracle/mutate.py >/dev/null 2>&1' \
     --run 'cd sizing && python3 oracle/mutate.py >/dev/null 2>&1 && python3 oracle/mutate.py owner >/dev/null 2>&1'
 done
 ```
 
+The earlier exhaustive runs (seed 11, every fault) are kept with their
+trees.
 Every surviving fault is either a row of `oracle/mutations.tsv` with the
-K test that refuses it, or an equivalence in
+K test that refuses it, a case of the owner tests, or an equivalence in
 [mutation-survivors.tsv](mutation-survivors.tsv).
+[kmutate-runs.tsv](oracle/kmutate-runs.tsv) records each run of each
+file with the hashes of the file, the joined K, the tests, the compiler
+pin and binary, and [kmutate-survivors.tsv](oracle/kmutate-survivors.tsv)
+its survivors.
 
 The lead's [plan](../PLAN.md) defines the exchange fields. [NOTES.md](NOTES.md)
 lists the source order, call contract and shared track helpers.
@@ -112,16 +119,20 @@ The arena length limit is INT32_MAX. A resumable axis reserves one
 prefix row and accepts up to 2,147,483,646 tracks. The synchronous path
 accepts one more. Item counts are u64, as Rust's usize is on this host.
 Row indices are checked before conversion to u32. An empty contribution
-span is filed in a length-0 group as in Rust, and an empty span at the
-end line panics where Rust's does, with the state unchanged. K refuses a
-reversed span, which Rust files and panics on some calls later; the
-adapter then panics at the contribution. The grid never sends one.
+span is filed in a length-0 group as in Rust, and so is a reversed one,
+whose `Range::len` is 0. Across flexible tracks a reversed span joins the
+flexible group, as in Rust. Its spread then stops on Rust's usize
+`end - first`, which panics with overflow checks. Without them it scans on
+until the space is spent or it indexes past the tracks. Its fraction
+search also walks past the end. Wherever Rust indexes past a row, K
+reports the row's length and the index (`fault()`). The adapter then
+performs that index, so the panic is Rust's, with Rust's message.
 Rust uses usize for collections and can express larger inputs. The
 bridge exposes the track and gap state through K operations. Other grid
 modules do not access the `tracks` and `gap` fields directly.
 
-Production totals 1,026 K lines including the standalone owner. The
-adapter has 322 Rust lines. Oracle scaffolding excluding that adapter
-and recorded data totals 3,753 lines across Rust, Python, K, C and
+Production totals 1,267 K lines including the standalone owner. The
+adapter has 381 Rust lines. Oracle scaffolding excluding that adapter
+and recorded data totals 4,611 lines across Rust, Python, K, C and
 JavaScript. The shell entry adds eight lines. All harness and adapter
 lines are excluded from port totals.

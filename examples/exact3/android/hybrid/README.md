@@ -10,14 +10,16 @@ files by Rust path.
 ## Verified scope
 
 All 14 groups passed the combined check on compiler `3214567e49`.
-Of 74 files, 36 reached rung 2. These include nine complete source
-files, 21 partial source files and six replayed test files. The
-remaining two platform bridges and 36 test files are at rung 0.
-The [results by group](research.md#combined-results-after-the-dialog-handoff)
+Of 74 files, 37 reached rung 2. These include 16 complete source
+files, 14 partial source files and seven replayed test files. The
+remaining two platform bridges and 35 test files are at rung 0.
+The [results by group](research.md#combined-results-with-delta-projection)
 separate the portable comparisons from the Rust adapter tests.
 
 The complete sources cover fields, clipboard, navigation entries,
-JNI measurement, layout motion, symbols, video, vectors and dialogs.
+measurement, JNI measurement, Tier-2 text, gestures, layout motion,
+symbols, video, vectors, native views, dialogs, dynamic colours,
+material fallback and deadlines.
 The session, engine, snapshot and platform owners still supply parts
 of the other paths.
 There is no Cargo dependent to exercise this package at rung 3.
@@ -28,9 +30,20 @@ waiting on each local type. The [stable exports](EXPORTS.md) and
 state that other crates supply. The node bank replaces Rust live sets
 and the union index for video, vectors and transforms. The dialog
 controller also uses the node bank, frame store, ordered stack, row
-directory and invoker queue. Seven of the 41 published interfaces have
-an integrated consumer. The [shared index](shared/README.md) lists
-the import for each operation.
+directory and invoker queue. Motion also uses the
+node bank, frame controller, registration controller, commit store
+and haptic queue. Text uses paragraph callbacks, the face cursor
+and shaper operations. Native views use the node set and path
+directory. Colours use the traversal stack, row directory and
+reverse subscription index. Delta stores sent generations, ordered
+roots, child sequences, quiet bounds and identifier bytes. Effects
+uses K clocks and deadlines, ticket directories, continuation slots
+and HTTP queues. Navigation retains the popped visits from flight
+for the delta encoder. In total 34 of the 41 shared interfaces have
+an integrated consumer. The [shared index](shared/README.md) lists the
+imports. The [segmented operations](EXPORTS.md#segmented-effects-queues)
+are ready for the effects adapter. Until that adapter uses them,
+aggregate queue size and ID rollover remain open.
 
 ## Public interface
 
@@ -93,19 +106,19 @@ The mapped K functions decide how to service the calls.
 | deadlines | `Session::wake_deadline` | `ah_deadlines_wake_deadline` | Session clock, transport and tickets |
 | deadlines | `Session::set_test_clock_ms` | `ah_deadlines_set_test_clock_ms` | Session clock, transport and tickets |
 | deadlines | `Session::set_clock_paused_for_test` | `ah_deadlines_set_clock_paused_for_test` | Session clock, transport and tickets |
-| measure | `AndroidMeasure` | `AhMeasureRequest → AhMetrics` | Session cache, shaper and VM guard |
-| measure | `AndroidMeasure::measure` | `ah_measure_measure` | Session cache, shaper and VM guard |
-| measure | `AndroidMeasure::measure_styled` | `ah_measure_measure_styled` | Session cache, shaper and VM guard |
+| measure | `AndroidMeasure` | `ah_measure_start`, `ah_measure_continue` | Session cache, shaper and VM guard |
+| measure | `AndroidMeasure::measure` | `ah_measure_continue` platform request | Session cache, shaper and VM guard |
+| measure | `AndroidMeasure::measure_styled` | `ah_measure_measure_paragraph` style words | Session cache, shaper and VM guard |
 | measure | `AndroidMeasure::measure_paragraph` | `ah_measure_measure_paragraph` | Session cache, shaper and VM guard |
 | measure | `FixedMeasure` | `ah_measure_fixed` | Session cache, shaper and VM guard |
 | measure | `FixedMeasure::measure` | `ah_measure_fixed` | Session cache, shaper and VM guard |
 | tier2_text | `GLYPH_TAIL_MAGIC` | `AH_GLYPH_TAIL_MAGIC` | Immutable |
-| tier2_text | `install_with_bridge` | `ah_tier2_text_install_with_bridge` | Session cache, shaper and VM guard |
-| tier2_text | `install_jni` | `ah_tier2_text_install_jni` | Session cache, shaper and VM guard |
+| tier2_text | `install_with_bridge` | `ah_tier_attach`, `ah_tier_register` | Session cache, shaper and VM guard |
+| tier2_text | `install_jni` | `ah_tier_jni` | Session cache, shaper and VM guard |
 | tier2_text | `invalidate_env` | `ah_tier2_text_invalidate_env` | Session cache, shaper and VM guard |
-| tier2_text | `Session::boot_tier2_with_bridge` | `ah_tier2_text_boot_tier2_with_bridge` | Session cache, shaper and VM guard |
-| tier2_text | `Session::boot_tier2_with_bridge_and_kept` | `ah_tier2_text_boot_tier2_with_bridge_and_kept` | Session cache, shaper and VM guard |
-| tier2_text | `Session::invalidate_tier2_env` | `ah_tier2_text_invalidate_tier2_env` | Session cache, shaper and VM guard |
+| tier2_text | `Session::boot_tier2_with_bridge` | `ah_tier_boot` | Session cache, shaper and VM guard |
+| tier2_text | `Session::boot_tier2_with_bridge_and_kept` | `ah_tier_boot`, `ah_tier_attach` | Session cache, shaper and VM guard |
+| tier2_text | `Session::invalidate_tier2_env` | `ah_tier_request`, `ah_tier_reply`, `ah_tier2_text_invalidate_env` | Session cache, shaper and VM guard |
 | gestures | `SCROLL_ALLOW_SIMULTANEOUS` | `AH_SCROLL_ALLOW_SIMULTANEOUS` | Immutable |
 | gestures | `SCROLL_REQUIRE_FAILURE` | `AH_SCROLL_REQUIRE_FAILURE` | Immutable |
 | gestures | `SCROLL_BLOCK_INTERCEPT` | `AH_SCROLL_BLOCK_INTERCEPT` | Immutable |
@@ -420,6 +433,14 @@ never call it. The file stays at rung 0.
 
 ## Reproduction
 
+For the fleet's joined build, run `./check.sh build` from this
+directory in a clean checkout. Set `LASER`, `LASER_LEAN_CHECK`,
+`LASER_CACHE_DIR` and `CARGO_TARGET_DIR` to the pinned tools and
+scratch locations. The build joins all landed groups in manifest
+order, runs the Lean check on native and wasm32 and exits on the
+first failed target. It runs no tests and requires no Rust tree.
+See [clean build measurements](research.md#clean-joined-builds).
+
 Run `./check.sh` with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
 CARGO_TARGET_DIR, K_PIN, EXACT3_PIN and RUST_TREE in the environment.
 Use the pinned Rust toolchain and a populated offline Cargo cache. The
@@ -466,7 +487,7 @@ exact-android, so the hostless adapter alone cannot establish rung 3.
 
 By physical lines the Rust oracle uses 371 for harvest and 341 for
 stress and timing. The test adapter uses 169 plus 13 for its build
-script. Replay tests use 226 K lines. The parent driver uses 1,295 Python,
+script. Replay tests use 226 K lines. The parent driver uses 1,299 Python,
 95 JavaScript and 18 shell lines. These counts exclude vectors, reports,
 generated bindings and the unchanged vendor files. None earn port
 credit. The four field implementation files total 222 K lines.

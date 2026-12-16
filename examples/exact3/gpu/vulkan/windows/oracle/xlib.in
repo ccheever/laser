@@ -1,0 +1,135 @@
+
+#[allow(non_snake_case)]
+mod x_calls{
+    use ::std::{ffi::*,ptr,rc::Rc,cell::RefCell};
+    use ash::vk;
+    use exact_gpu_device::{Size,Format,SurfaceId};
+    type Call=[u64;8];
+    thread_local!{static LOG:RefCell<Vec<Call>>=RefCell::new(vec![]);}
+    fn send(c:Call){LOG.with(|log|log.borrow_mut().push(c))}
+    fn times(op:u64)->u64{LOG.with(|log|log.borrow().iter().filter(|c|c[0]==op).count() as u64)}
+    mod std{
+        pub use ::std::{io,env,process,fs};
+        pub mod time{
+            pub use ::std::time::Duration;
+            use super::super::{times,send};
+            pub struct Instant;
+            impl Instant{
+                pub fn now()->Duration{
+                    let n=times(87)+times(92);
+                    let start=times(86)>times(87);
+                    send([if start{87}else{92},0,0,0,0,0,n*10000000,0]);
+                    Duration::from_millis(n*10)
+                }
+            }
+        }
+        pub mod thread{
+            pub use ::std::thread::current;
+            pub fn sleep(d:super::time::Duration){super::super::send([89,0,0,d.as_nanos() as u64,0,0,0,0])}
+        }
+    }
+    #[derive(PartialEq,Debug)]
+    enum SurfacePlatform{Xlib}
+    struct Cx;
+    impl Cx{fn platform(&self)->Option<SurfacePlatform>{Some(SurfacePlatform::Xlib)}}
+    struct VulkanDevice{cx:Cx}
+    impl VulkanDevice{
+        unsafe fn attach_native_surface(&self,id:SurfaceId,s:Size,f:Format,w:Rc<Window>,create:impl FnOnce(&(),&(),&Window)->Result<(u64,u64),()>)->Result<(),()>{
+            assert_eq!(id.0,0);
+            let (d,x)=create(&(),&(),&w)?;
+            send([93,d,x,crate::convert::format(f).as_raw() as u64,s.width as u64,s.height as u64,0,0]);Ok(())
+        }
+    }
+    mod khr{pub mod xlib_surface{
+        pub struct Instance;
+        impl Instance{
+            pub fn new(_:&(),_:&())->Self{Self}
+            pub fn create_xlib_surface(&self,i:&ash::vk::XlibSurfaceCreateInfoKHR<'_>,_:Option<()>)->Result<(u64,u64),()>{
+                Ok((i.dpy as u64,i.window as u64))
+            }
+        }
+    }}
+    fn XInitThreads()->c_int{send([80,0,0,0,0,0,1,0]);1}
+    fn XOpenDisplay(_:*const c_char)->*mut vk::Display{send([81,0,0,0,0,0,301,0]);ptr::without_provenance_mut(301)}
+    fn XDefaultRootWindow(d:*mut vk::Display)->c_ulong{send([82,d as u64,0,0,0,0,302,0]);302}
+    fn XCreateSimpleWindow(d:*mut vk::Display,p:c_ulong,_:c_int,_:c_int,w:c_uint,h:c_uint,_:c_uint,_:c_ulong,_:c_ulong)->c_ulong{
+        send([83,d as u64,p as u64,0,w as u64,h as u64,303,0]);303
+    }
+    fn XSelectInput(d:*mut vk::Display,x:c_ulong,m:c_long){send([84,d as u64,x as u64,m as u64,0,0,0,0]);}
+    fn XMapWindow(d:*mut vk::Display,x:c_ulong){send([85,d as u64,x as u64,0,0,0,0,0]);}
+    fn XSync(d:*mut vk::Display,_:c_int){send([86,d as u64,0,0,0,0,0,0]);}
+    fn XCheckTypedWindowEvent(d:*mut vk::Display,x:c_ulong,t:c_int,_:&mut [c_long;24])->c_int{
+        let yes=(times(88)>0) as u64;send([88,d as u64,x as u64,t as u64,0,0,yes,0]);yes as c_int
+    }
+    fn XResizeWindow(d:*mut vk::Display,x:c_ulong,w:c_uint,h:c_uint){send([90,d as u64,x as u64,0,w as u64,h as u64,0,0]);}
+    fn XGetGeometry(d:*mut vk::Display,x:c_ulong,_:&mut c_ulong,_:&mut c_int,_:&mut c_int,w:&mut c_uint,h:&mut c_uint,_:&mut c_uint,_:&mut c_uint)->c_int{
+        let i=times(91);
+        *w=if i==1{91}else{92};*h=if i==2{83}else{84};
+        let ok=(i!=0) as u64;
+        send([91,d as u64,x as u64,0,0,0,*w as u64|((*h as u64)<<32),ok]);ok as c_int
+    }
+    fn XDestroyWindow(d:*mut vk::Display,x:c_ulong){send([94,d as u64,x as u64,0,0,0,0,0]);}
+    fn XCloseDisplay(d:*mut vk::Display){send([95,d as u64,0,0,0,0,0,0]);}
+    // XLIB
+    #[test]
+    fn owners(){
+        let mut seed=88u32;
+        for size in [0,1,77,u32::MAX,8192,27,13,101]{
+            seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            let w=Window::open(Size{width:size,height:seed});
+            let mut q=[0;24];q[0]=3;q[16]=w.display as u64;q[17]=w.window;q[23]=Rc::strong_count(&w) as u64;
+            let mut refs=vec![];
+            for _ in 0..seed%7{
+                q[15]=5;
+                refs.push(w.clone());
+                let mut e=q;e[23]=Rc::strong_count(&w) as u64;
+                compare!(gv_windows_x_owner,q,e,0);
+                q=e;
+            }
+            refs.push(w);
+            LOG.with(|log|log.take());
+            while let Some(owner)=refs.pop(){
+                q[15]=4;
+                drop(owner);
+                let mut e=q;
+                e[23]=refs.last().map_or(0,|w|Rc::strong_count(w) as u64);
+                let calls=LOG.with(|log|log.take());
+                for c in calls{
+                    if c[0]==95{e[17]=0}
+                    e[1]+=1;e[2]=2048+c[0];e[9..14].copy_from_slice(&c[1..6]);
+                    compare!(gv_windows_x_owner,q,e,1);
+                    q=e;q[3]=q[0];q[4]=q[1];e=q;
+                }
+                if refs.is_empty(){e[16]=0;e[2]=0}
+                compare!(gv_windows_x_owner,q,e,0);
+                q=e;
+            }
+        }
+    }
+
+    #[test]
+    fn xlib_protocol(){
+        let size=Size{width:800,height:400};
+        let mut d=VulkanDevice{cx:Cx};
+        let w=Window::open(size);
+        w.attach(&mut d,size);
+        w.resize(Size{width:92,height:84});
+        drop(w);
+        let mut q=[0u64;23];q[0]=99;q[15]=1;q[19]=800;q[20]=400;q[22]=2;
+        let calls=LOG.with(|log|log.take());
+        let mut e=q;
+        for c in calls{
+            match c[0]{93=>q[15]=2,90=>{q[15]=3;q[19]=92;q[20]=84},94=>q[15]=4,_=>()}
+            if q[2]==0{e=q}
+            e[1]+=1;e[2]=2048+c[0];e[9..14].copy_from_slice(&c[1..6]);
+            compare!(gv_windows_xlib,q,e,1);
+            q=e;q[3]=q[0];q[4]=q[1];q[5]=c[7];q[6]=c[6];
+            e=q;e[2]=0;
+            match c[0]{81=>e[16]=c[6],82=>e[18]=c[6],83=>e[17]=c[6],87=>e[21]=c[6],94=>e[17]=0,95=>e[16]=0,_=>()}
+            if matches!(c[0],93|95) || (c[0]==88 && c[6]!=0) || (c[0]==91 && c[7]!=0 && c[6]==92+(84<<32)){
+                compare!(gv_windows_xlib,q,e,0);
+                q=e;q[4]=0;
+            }
+        }
+    }
+}

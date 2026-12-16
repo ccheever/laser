@@ -13,7 +13,7 @@
                     #[cfg(not(all(target_arch = "wasm32", not(debug_assertions))))]
                     {
                         tick.bake=self.scopes.bake;
-                        tick.look_rows=self.scopes.look_rows.as_deref();
+                        tick.look_rows=self.scopes.look_rows.as_deref().map(crate::LookRows::views_loan);
                     }
                     let read_only=self.world.store.read_only();
                     let run=loop {

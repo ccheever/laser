@@ -1,0 +1,119 @@
+{
+  "lean": {
+    "command": "laser build linked.lsrk --release --lean --static-lib liblinked.a --emit-abi abi",
+    "approved": 208,
+    "residual": 141
+  },
+  "comparison": {
+    "exact-apple-tool": {
+      "stock": {
+        "counts": {
+          "ignored": 51,
+          "ok": 13
+        },
+        "calls": {},
+        "command": "cargo test --offline --locked -p exact-apple-tool --test navigation --test navigation_phase --test tab_observation -- --test-threads=1"
+      },
+      "linked": {
+        "counts": {
+          "ignored": 51,
+          "ok": 13
+        },
+        "calls": {
+          "navigation_chrome": 1,
+          "hrefs": 1,
+          "viewport": 1,
+          "native": 10,
+          "appearance": 1
+        },
+        "command": "cargo test --offline --locked -p exact-apple-tool --test navigation --test navigation_phase --test tab_observation -- --test-threads=1"
+      }
+    },
+    "exact-macos": {
+      "stock": {
+        "counts": {
+          "ok": 128,
+          "ignored": 77
+        },
+        "calls": {},
+        "command": "cargo test --offline --locked -p exact-macos --no-fail-fast -- --test-threads=1"
+      },
+      "linked": {
+        "counts": {
+          "ok": 128,
+          "ignored": 77
+        },
+        "calls": {
+          "native": 2916,
+          "appearance": 359,
+          "navigation_chrome": 359,
+          "hrefs": 616,
+          "viewport": 359
+        },
+        "command": "cargo test --offline --locked -p exact-macos --no-fail-fast -- --test-threads=1"
+      }
+    }
+  },
+  "bypass": {
+    "native": {
+      "counts": {
+        "ok": 2
+      },
+      "calls": {
+        "navigation_chrome": 1,
+        "hrefs": 1,
+        "viewport": 1,
+        "appearance": 1
+      },
+      "command": "cargo test --offline --locked -p exact-apple-tool --test navigation --test navigation_phase --test tab_observation -- --test-threads=1 navigation_fixture_selects_native_links_chrome_and_viewport painted_scroll_fixture_compiles"
+    },
+    "navigation_chrome": {
+      "counts": {
+        "ok": 2
+      },
+      "calls": {
+        "hrefs": 1,
+        "viewport": 1,
+        "native": 6,
+        "appearance": 1
+      },
+      "command": "cargo test --offline --locked -p exact-apple-tool --test navigation --test navigation_phase --test tab_observation -- --test-threads=1 navigation_fixture_selects_native_links_chrome_and_viewport painted_scroll_fixture_compiles"
+    },
+    "viewport": {
+      "counts": {
+        "ok": 2
+      },
+      "calls": {
+        "navigation_chrome": 1,
+        "hrefs": 1,
+        "native": 6,
+        "appearance": 1
+      },
+      "command": "cargo test --offline --locked -p exact-apple-tool --test navigation --test navigation_phase --test tab_observation -- --test-threads=1 navigation_fixture_selects_native_links_chrome_and_viewport painted_scroll_fixture_compiles"
+    },
+    "hrefs": {
+      "counts": {
+        "ok": 2
+      },
+      "calls": {
+        "navigation_chrome": 1,
+        "viewport": 1,
+        "native": 6,
+        "appearance": 1
+      },
+      "command": "cargo test --offline --locked -p exact-apple-tool --test navigation --test navigation_phase --test tab_observation -- --test-threads=1 navigation_fixture_selects_native_links_chrome_and_viewport painted_scroll_fixture_compiles"
+    },
+    "appearance": {
+      "counts": {
+        "ok": 2
+      },
+      "calls": {
+        "navigation_chrome": 1,
+        "hrefs": 1,
+        "viewport": 1,
+        "native": 6
+      },
+      "command": "cargo test --offline --locked -p exact-apple-tool --test navigation --test navigation_phase --test tab_observation -- --test-threads=1 navigation_fixture_selects_native_links_chrome_and_viewport painted_scroll_fixture_compiles"
+    }
+  }
+}

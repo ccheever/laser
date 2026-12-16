@@ -103,6 +103,64 @@ fn cp_clock_generated_text() {
             expected,
             "diagnostic {i} {bytes:?}"
         );
+        let mut diagnostic = [0; 1024];
+        let n = k::cp_clocks_boot_wire(&[22, 0, 0, 0], bytes, &mut diagnostic).unwrap();
+        if let Ok(value) = decoded {
+            let expected = format!("timer boot: Trap(Constraint({value:?}))");
+            assert_eq!(n as usize, expected.len(), "diagnostic {i} {value:?}");
+            assert_eq!(
+                &diagnostic[..n as usize],
+                expected.as_bytes(),
+                "diagnostic {i} {value:?}"
+            );
+        } else {
+            assert_eq!(n, u32::MAX);
+        }
+        let mut trap = [0; 146];
+        let expected = [b"timer boot: Trap(".as_slice(), bytes, b")"].concat();
+        assert_eq!(
+            k::cp_clocks_boot_message(3, bytes, &mut trap),
+            Ok(expected.len() as u64),
+        );
+        assert_eq!(&trap[..expected.len()], expected);
+        assert_eq!(
+            k::cp_clocks_equal(dt, dt, off, off, bytes, right),
+            Ok(bytes == right)
+        );
+        assert_eq!(
+            k::cp_clocks_field_page(
+                dt.to_bits(),
+                dt.to_bits(),
+                off.to_bits(),
+                off.to_bits(),
+                bytes,
+                right
+            ),
+            Ok(bytes == right)
+        );
+        let a = [
+            dt.to_bits(),
+            off.to_bits(),
+            bytes.len() as u64,
+            bytes.len() as u64 + 1,
+        ];
+        let b = [
+            dt.to_bits(),
+            off.to_bits(),
+            right.len() as u64,
+            right.len() as u64 + 1,
+        ];
+        let left_key = [bytes, b"/"].concat();
+        let right_key = [right, b"/"].concat();
+        assert_eq!(
+            k::cp_clocks_fields(&a, &b, &left_key, &right_key),
+            Ok(bytes == right)
+        );
+        let size = seed % 65538;
+        assert_eq!(
+            k::cp_clocks_paged(size, bytes.len() as u64),
+            Ok(size + bytes.len() as u64 >= 65536)
+        );
         let mut ctx = [0; 132];
         let status = k::cp_time_context(
             false,

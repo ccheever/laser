@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
 events.lsrk	10	1	==	!=	refused	4	if kind==2: return 132609 // hover
-events.lsrk	20	1	kind==12	false	refused	7	if kind==12: return 263937 // scroll
-events.lsrk	49	1	kind==48	false	refused	4	if kind==48: return 2049 // wheel
-events.lsrk	57	1	kind==63	true	refused	5	if kind==63: return 1 // close
-events.lsrk	57	1	==	!=	refused	5	if kind==63: return 1 // close
-events.lsrk	58	1	kind==82	false	refused	8	if kind==82: return 786433 // swipeleft
-events.lsrk	59	1	==	!=	refused	7	if kind==85: return 790017 // detentrelease
+events.lsrk	20	1	kind==12	false	refused	4	if kind==12: return 263937 // scroll
+events.lsrk	49	1	kind==48	false	refused	5	if kind==48: return 2049 // wheel
+events.lsrk	57	1	kind==63	true	refused	6	if kind==63: return 1 // close
+events.lsrk	57	1	==	!=	refused	4	if kind==63: return 1 // close
+events.lsrk	58	1	kind==82	false	refused	5	if kind==82: return 786433 // swipeleft
+events.lsrk	59	1	==	!=	refused	4	if kind==85: return 790017 // detentrelease
 events.lsrk	59	1	kind==85	false	refused	4	if kind==85: return 790017 // detentrelease
 events.lsrk	61	1	kind==91	false	refused	4	if kind==91: return 720897 // pancancel
-events.lsrk	67	1	bits!=0	false	refused	8	if bits!=0: dom=kind+1
-events.lsrk	75	1	==	!=	refused	7	if kind==60: return web_events_copy(s: b"intersect needs a row inside an admitted windowed list", edit dst:)
-events.lsrk	78	1	kind==2	false	refused	4	if kind==2: return web_events_copy(s: b"pointerenter", edit dst:)
+events.lsrk	67	1	bits!=0	false	refused	4	if bits!=0: dom=kind+1
+events.lsrk	75	1	==	!=	refused	5	if kind==60: return web_events_copy(s: b"intersect needs a row inside an admitted windowed list", edit dst:)
+events.lsrk	78	1	kind==2	false	refused	5	if kind==2: return web_events_copy(s: b"pointerenter", edit dst:)
 events.lsrk	83	1	==	!=	refused	5	if kind==7: return web_events_copy(s: b"load", edit dst:)
-events.lsrk	88	1	==	!=	refused	7	if kind==12: return web_events_copy(s: b"scroll", edit dst:)
+events.lsrk	88	1	==	!=	refused	4	if kind==12: return web_events_copy(s: b"scroll", edit dst:)
 events.lsrk	89	1	==	!=	refused	4	if kind==13: return web_events_copy(s: b"navigate", edit dst:)
-events.lsrk	92	1	==	!=	refused	5	if kind==16: return web_events_copy(s: b"transformrelease", edit dst:)
-events.lsrk	95	1	kind==19	false	refused	4	if kind==19: return web_events_copy(s: b"reachend", edit dst:)
-events.lsrk	97	1	kind==21	true	refused	10	if kind==21: return web_events_copy(s: b"durationchange", edit dst:)
-events.lsrk	100	1	==	!=	refused	7	if kind==24: return web_events_copy(s: b"playing", edit dst:)
-events.lsrk	101	1	kind==25	true	refused	6	if kind==25: return web_events_copy(s: b"pause", edit dst:)
-events.lsrk	107	1	kind==31	false	refused	6	if kind==31: return web_events_copy(s: b"volumechange", edit dst:)
-events.lsrk	113	1	kind==37	false	refused	9	if kind==37: return web_events_copy(s: b"input", edit dst:)
+events.lsrk	92	1	==	!=	refused	3	if kind==16: return web_events_copy(s: b"transformrelease", edit dst:)
+events.lsrk	95	1	kind==19	false	refused	5	if kind==19: return web_events_copy(s: b"reachend", edit dst:)
+events.lsrk	97	1	kind==21	true	refused	4	if kind==21: return web_events_copy(s: b"durationchange", edit dst:)
+events.lsrk	100	1	==	!=	refused	3	if kind==24: return web_events_copy(s: b"playing", edit dst:)
+events.lsrk	101	1	kind==25	true	refused	4	if kind==25: return web_events_copy(s: b"pause", edit dst:)
+events.lsrk	107	1	kind==31	false	refused	4	if kind==31: return web_events_copy(s: b"volumechange", edit dst:)
+events.lsrk	113	1	kind==37	false	refused	6	if kind==37: return web_events_copy(s: b"input", edit dst:)
 events.lsrk	122	1	==	!=	refused	4	if kind==46: return web_events_copy(s: b"selectionchange needs its own web delivery mechanism", edit dst:)
-events.lsrk	129	1	==	!=	refused	6	if kind==53: return web_events_copy(s: b"seekto needs its own web delivery mechanism", edit dst:)
-events.lsrk	142	1	==	!=	refused	8	if kind==66: return web_events_copy(s: b"beforeinput needs its own web delivery mechanism", edit dst:)
-events.lsrk	143	1	kind==67	false	refused	6	if kind==67: return web_events_copy(s: b"midimessage needs its own web delivery mechanism", edit dst:)
-events.lsrk	144	1	==	!=	refused	8	if kind==68: return web_events_copy(s: b"dragenter needs its own web delivery mechanism", edit dst:)
-events.lsrk	145	1	kind==69	false	refused	6	if kind==69: return web_events_copy(s: b"dragleave needs its own web delivery mechanism", edit dst:)
-events.lsrk	151	1	kind==75	false	refused	7	if kind==75: return web_events_copy(s: b"download needs its own web delivery mechanism", edit dst:)
+events.lsrk	129	1	==	!=	refused	5	if kind==53: return web_events_copy(s: b"seekto needs its own web delivery mechanism", edit dst:)
+events.lsrk	142	1	==	!=	refused	4	if kind==66: return web_events_copy(s: b"beforeinput needs its own web delivery mechanism", edit dst:)
+events.lsrk	143	1	kind==67	false	refused	7	if kind==67: return web_events_copy(s: b"midimessage needs its own web delivery mechanism", edit dst:)
+events.lsrk	144	1	==	!=	refused	5	if kind==68: return web_events_copy(s: b"dragenter needs its own web delivery mechanism", edit dst:)
+events.lsrk	145	1	kind==69	false	refused	4	if kind==69: return web_events_copy(s: b"dragleave needs its own web delivery mechanism", edit dst:)
+events.lsrk	151	1	kind==75	false	refused	5	if kind==75: return web_events_copy(s: b"download needs its own web delivery mechanism", edit dst:)
 events.lsrk	151	1	kind==75	true	refused	4	if kind==75: return web_events_copy(s: b"download needs its own web delivery mechanism", edit dst:)
-events.lsrk	153	1	kind==77	false	refused	7	if kind==77: return web_events_copy(s: b"userpromptopened needs its own web delivery mechanism", edit dst:)
-events.lsrk	157	1	kind==81	true	refused	4	if kind==81: return web_events_copy(s: b"historyswipe needs its own web delivery mechanism", edit dst:)
-events.lsrk	158	1	==	!=	refused	7	if kind==82: return web_events_copy(s: b"swipeleft", edit dst:)
+events.lsrk	153	1	kind==77	false	refused	4	if kind==77: return web_events_copy(s: b"userpromptopened needs its own web delivery mechanism", edit dst:)
+events.lsrk	157	1	kind==81	true	refused	5	if kind==81: return web_events_copy(s: b"historyswipe needs its own web delivery mechanism", edit dst:)
+events.lsrk	158	1	==	!=	refused	4	if kind==82: return web_events_copy(s: b"swipeleft", edit dst:)
 events.lsrk	179	1	kind.len==8 and kind.eq_at(0,b"checkbox")	true	refused	7	if kind.len==8 and kind.eq_at(0,b"checkbox"): return 3
-events.lsrk	185	1	==	!=	refused	4	return kind==5 or kind==58 or kind==59
-events.lsrk	185	1	or	and	refused	4	return kind==5 or kind==58 or kind==59
-events.lsrk	189	1	and	or	refused	9	return web_events_keyboard(kind) and params>args and params-args>1
-events.lsrk	208	1	==	!=	refused	7	if k==6 or k==48 or k==50 or k==40 or k==41 or k==42: return true
-events.lsrk	208	1	or	and	refused	6	if k==6 or k==48 or k==50 or k==40 or k==41 or k==42: return true
-events.lsrk	222	1	==	!=	refused	10	if kinds[i]==kind: return true
+events.lsrk	185	1	==	!=	refused	5	return kind==5 or kind==58 or kind==59
+events.lsrk	185	1	or	and	refused	5	return kind==5 or kind==58 or kind==59
+events.lsrk	189	1	and	or	refused	3	return web_events_keyboard(kind) and params>args and params-args>1
+events.lsrk	208	1	==	!=	refused	3	if k==6 or k==48 or k==50 or k==40 or k==41 or k==42: return true
+events.lsrk	208	1	or	and	refused	4	if k==6 or k==48 or k==50 or k==40 or k==41 or k==42: return true
+events.lsrk	222	1	==	!=	refused	4	if kinds[i]==kind: return true

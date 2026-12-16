@@ -1,0 +1,204 @@
+pub fn test_lo_trace_ranges() -> bool:
+	facets no_gc, fuel
+	var dst:FixedArray[u8,128]=fixed_new()
+	if lo_trace_message(kind:3,id:b"id",edit dst:dst.as_mut_slice())!=0xffffffff: return false
+	if lo_trace_message(kind:0,id:b"\xff",edit dst:dst.as_mut_slice())!=0xffffffff: return false
+	if lo_trace_message(kind:2,id:b"a\x00b",edit dst:dst.as_mut_slice())!=0xffffffff: return false
+	if lo_trace_changed(b"loop/tables/units.toml")!=1 or lo_trace_changed(b"copied/.toml")!=1: return false
+	if lo_trace_changed(b"copied/path/id.toml")!=0 or lo_trace_changed(b"copied/id.tom")!=0: return false
+	if lo_trace_mac(gate:2,platform:1) or lo_trace_mac(gate:1,platform:0) or lo_trace_mac(gate:3,platform:1): return false
+	if not lo_trace_mac(gate:0,platform:0xffffffff) or lo_trace_mac(gate:1,platform:2): return false
+	var opt:FixedArray[u32,1]=fixed_new()
+	let size=lo_trace_identities(check:b"x",prepare:b"y",has_prepare:true,has_build:true,has_tool:true,edit dst:dst.as_mut_slice(),edit result:opt.as_mut_slice())
+	if size!=19 or opt[0]!=1 or not dst.as_slice().eq_at(0,b"prepare: y\ncheck: x"): return false
+	return lo_trace_identities(check:b"x",prepare:b"",has_prepare:false,has_build:false,has_tool:true,edit dst:dst.as_mut_slice(),edit result:opt.as_mut_slice())==1 and opt[0]==2
+
+pub fn test_lo_trace_diff() -> bool:
+	facets no_gc, fuel
+	var files:FixedArray[u64,32]=fixed_new()
+	var writes:FixedArray[u64,8]=fixed_new()
+	// c deleted, b unchanged, d changed, a added. Repeat d to test last-wins.
+	for i in 0..<8:
+		files[4*i]=1+(as_u64(i%4)<<32)
+	files[0]=12884901889
+	files[24]=4294967297
+	files[31]=1
+	let n=lo_trace_delta(text:b"abcd",files:files.as_slice(),before:4,edit writes:writes.as_mut_slice())
+	if n!=3 or writes[0]!=1 or writes[1]!=8589934593 or writes[2]!=12884901889: return false
+	if lo_trace_delta(text:b"abcd",files:files.as_slice(),before:9,edit writes:writes.as_mut_slice())!=0xffffffff: return false
+	files[17]=1
+	files[22]=1
+	if lo_trace_delta(text:b"abcd",files:files.as_slice().take(24),before:4,edit writes:writes.as_mut_slice())!=4: return false
+	var dst:FixedArray[u8,96]=fixed_new()
+	if lo_trace_snapshot(inside:true,path:b"products1",id:b"x",edit dst:dst.as_mut_slice())!=0xffffffff: return false
+	if lo_trace_snapshot(inside:true,path:b"product",id:b"x",edit dst:dst.as_mut_slice())!=0xffffffff: return false
+	if lo_trace_snapshot(inside:false,path:b"foo",id:b"x",edit dst:dst.as_mut_slice())!=3: return false
+	if lo_trace_snapshot(inside:true,path:b"products",id:b"x",edit dst:dst.as_mut_slice())!=28: return false
+	return lo_trace_snapshot(inside:true,path:b"products/item",id:b"x",edit dst:dst.as_mut_slice())==33 and dst.as_slice().eq_at(0,b"target/hourly/row-x/products/item")
+
+pub fn test_lo_trace_selection() -> bool:
+	facets no_gc, fuel
+	var result:FixedArray[u32,5]=fixed_new()
+	var units:FixedArray[u64,9]=fixed_new()
+	var ids:FixedArray[u64,3]=fixed_new()
+	var flags:FixedArray[u8,3]=fixed_new()
+	var exclusive:FixedArray[u64,1]=fixed_new()
+	var err:FixedArray[u8,128]=fixed_new()
+	for i in 0..<3:
+		ids[i]=(as_u64(i)<<32)+1
+		units[i*3]=ids[i]
+		units[i*3+1]=1
+		units[i*3+2]=1
+	units[8]=0
+	exclusive[0]=12884901897
+	flags[0]=1
+	let text=b"abcsimulator"
+	if not lo_trace_coverage(text:,units:units.as_slice(),exclusive:exclusive.as_slice(),ids:ids.as_slice().take(1),provisional:flags.as_slice().take(1),edit result:result.as_mut_slice()): return false
+	if result[0]!=1 or result[1]!=1 or result[2]!=0: return false
+	var ranges:FixedArray[u64,2]=fixed_new()
+	ranges[0]=1
+	ranges[1]=4294967298
+	flags[0]=0
+	if lo_trace_request(text:,ids:ids.as_slice(),mac:ids.as_slice(),names:ids.as_slice(),commands:ranges.as_slice(),marked:flags.as_slice().take(2),edit result:result.as_mut_slice(),edit err:err.as_mut_slice())==0: return false
+	if result[0]!=3 or result[1]!=0 or result[2]!=1 or result[3]!=1: return false
+	if not err.as_slice().eq_at(0,b"c: request each hourly command once"): return false
+	if lo_trace_request(text:,ids:ids.as_slice(),mac:ids.as_slice().take(1),names:ids.as_slice(),commands:ranges.as_slice(),marked:flags.as_slice().take(2),edit result:result.as_mut_slice(),edit err:err.as_mut_slice())==0: return false
+	if result[0]!=1 or not err.as_slice().eq_at(0,b"b: name an existing macOS hourly unit"): return false
+	if lo_trace_request(text:,ids:ids.as_slice().take(2),mac:ids.as_slice(),names:ids.as_slice(),commands:ranges.as_slice(),marked:flags.as_slice().take(2),edit result:result.as_mut_slice(),edit err:err.as_mut_slice())!=0: return false
+	var parents:FixedArray[u32,3]=fixed_new()
+	parents[0]=1
+	parents[1]=0
+	parents[2]=1
+	if not lo_trace_needed(requested:result.as_slice().tail(1).take(1),edges:ranges.as_slice(),parents:parents.as_slice(),edit selected:flags.as_mut_slice().take_mut(2)): return false
+	if flags[0]!=1 or flags[1]!=1: return false
+	parents[2]=2
+	return not lo_trace_needed(requested:result.as_slice().tail(1).take(1),edges:ranges.as_slice(),parents:parents.as_slice(),edit selected:flags.as_mut_slice().take_mut(2))
+
+pub fn test_lo_trace_results() -> bool:
+	facets no_gc, fuel
+	var dst:FixedArray[u8,192]=fixed_new()
+	var result:FixedArray[u32,2]=fixed_new()
+	var ids:FixedArray[u64,2]=fixed_new()
+	ids[0]=1
+	ids[1]=4294967297
+	if lo_trace_unchanged(had:false,has:false,old:b"",fresh:b"",edit err:dst.as_mut_slice())!=0: return false
+	if lo_trace_unchanged(had:true,has:false,old:b"",fresh:b"",edit err:dst.as_mut_slice())==0: return false
+	if lo_trace_unchanged(had:true,has:true,old:b"x",fresh:b"y",edit err:dst.as_mut_slice())==0: return false
+	for i in 0..<6:
+		let n=lo_trace_outcome(status:b"passed",captured:i==3 or i==5,requested:i==4,has_tail:false,text:b"xyz",ids:ids.as_slice(),id:as_u64(i%3)<<32|1,edit result:result.as_mut_slice(),edit message:dst.as_mut_slice())
+		if i==4:
+			if result[0]!=4 or n==0 or not dst.as_slice().eq_at(0,b"capture did not run; refresh a row that runs in an hourly worker"): return false
+		else if i==3 or i==5:
+			if result[0]!=3 or result[1]!=i%3: return false
+		else if result[0]!=0: return false
+		if lo_trace_outcome(status:b"failed",captured:true,requested:true,has_tail:i==1,text:b"",ids:ids.as_slice(),id:0,edit result:result.as_mut_slice(),edit message:dst.as_mut_slice())!=0: return false
+		if (i==1 and result[0]!=2) or (i!=1 and result[0]!=1): return false
+	return true
+
+pub fn test_lo_trace_lifecycle() -> bool:
+	facets no_gc, fuel
+	var state:FixedArray[u64,20]=fixed_new()
+	var reply:FixedArray[u64,6]=fixed_new()
+	var dst:FixedArray[u8,128]=fixed_new()
+	let input=b"\x01\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00"
+	if lo_trace_step(action:0,operation:5,input:b"",edit state:state.as_mut_slice(),edit bytes:dst.as_mut_slice(),reply:reply.as_slice())!=0: return false
+	if state[11]!=1 or not dst.as_slice().eq_at(0,b"run scripts/hourly refresh-apple-trace ROW... on macOS"): return false
+	for failure in 0..<15:
+		var op=lo_trace_step(action:0,operation:5,input:,edit state:state.as_mut_slice(),edit bytes:dst.as_mut_slice(),reply:reply.as_slice())
+		if op!=32: return false
+		var calls:u64=0
+		var cleanup=false
+		var closed=false
+		while op!=0:
+			calls+=1
+			if calls>15 or state[1]!=calls or state[13]!=calls or state[11]!=4: return false
+			let phase=state[4]
+			if (phase==3 or phase==9) and op!=3: return false
+			if phase==13: cleanup=true
+			if phase==14: closed=true
+			reply[0]=state[1]
+			reply[1]=0
+			reply[2]=0
+			reply[3]=state[2]
+			reply[4]=state[3]+1
+			reply[5]=42
+			if lo_trace_step(action:1,operation:5,input:,edit state:state.as_mut_slice(),edit bytes:dst.as_mut_slice(),reply:reply.as_slice())!=op or state[1]!=calls: return false
+			reply[4]=state[3]
+			if phase==as_u64(failure) and failure<=12: reply[2]=9
+			if phase==13: reply[2]=11
+			if failure==13 and phase==8: reply[1]=1
+			if failure==14 and phase==10:
+				if lo_trace_step(action:2,operation:5,input:,edit state:state.as_mut_slice(),edit bytes:dst.as_mut_slice(),reply:reply.as_slice())!=op: return false
+			op=lo_trace_step(action:1,operation:5,input:,edit state:state.as_mut_slice(),edit bytes:dst.as_mut_slice(),reply:reply.as_slice())
+		if closed!=(failure!=1 and failure!=2): return false
+		if cleanup!=(failure==11 or failure==12 or failure==14): return false
+		if failure==0:
+			if state[12]!=42 or state[11]!=0: return false
+		else if state[12]!=0: return false
+		if failure>=1 and failure<=12 and (state[15]!=9 or state[11]!=1): return false
+	return true
+
+pub fn test_lo_trace_directory_stack() -> bool:
+	facets no_gc, fuel
+	var slots:FixedArray[u32,4]=fixed_new()
+	if lo_trace_directory(event:0,handle:3,edit stack:slots.as_mut_slice().take_mut(2))!=1: return false
+	if lo_trace_directory(event:0,handle:7,edit stack:slots.as_mut_slice().take_mut(1))!=4: return false
+	if lo_trace_directory(event:0,handle:7,edit stack:slots.as_mut_slice())!=1 or slots[1]!=7 or slots[0]!=0: return false
+	if lo_trace_directory(event:2,handle:8,edit stack:slots.as_mut_slice())!=2 or slots[0]!=1: return false
+	if lo_trace_directory(event:2,handle:9,edit stack:slots.as_mut_slice())!=2 or slots[0]!=2: return false
+	if lo_trace_directory(event:3,handle:10,edit stack:slots.as_mut_slice())!=3 or slots[0]!=2: return false
+	if lo_trace_directory(event:2,handle:10,edit stack:slots.as_mut_slice())!=4 or slots[0]!=2: return false
+	if lo_trace_directory(event:1,handle:0,edit stack:slots.as_mut_slice())!=1 or slots[1]!=9: return false
+	if lo_trace_directory(event:1,handle:0,edit stack:slots.as_mut_slice())!=1 or slots[1]!=8: return false
+	if lo_trace_directory(event:1,handle:0,edit stack:slots.as_mut_slice())!=0: return false
+	if lo_trace_directory(event:4,handle:0,edit stack:slots.as_mut_slice())!=0xffffffff: return false
+	slots[0]=3
+	return lo_trace_directory(event:1,handle:0,edit stack:slots.as_mut_slice())==0xffffffff
+
+pub fn test_lo_trace_delimiters() -> bool:
+	facets no_gc, fuel
+	var d:FixedArray[u8,3]=fixed_new()
+	if lo_trace_frame(i:0,count:0,edit dst:d.as_mut_slice())!=3 or not d.as_slice().eq_at(0,b"[]\n"): return false
+	if lo_trace_frame(i:0,count:1,edit dst:d.as_mut_slice())!=2 or not d.as_slice().eq_at(0,b"[\n"): return false
+	if lo_trace_frame(i:1,count:2,edit dst:d.as_mut_slice())!=2 or not d.as_slice().eq_at(0,b",\n"): return false
+	if lo_trace_frame(i:2,count:2,edit dst:d.as_mut_slice())!=3 or not d.as_slice().eq_at(0,b"\n]\n"): return false
+	if lo_trace_frame(i:1,count:1,edit dst:d.as_mut_slice().take_mut(2))!=0xffffffff: return false
+	return lo_trace_frame(i:2,count:1,edit dst:d.as_mut_slice())==0xffffffff
+
+pub fn test_lo_trace_reads() -> bool:
+	facets no_gc, fuel
+	var p:FixedArray[u64,3]=fixed_new()
+	var a:FixedArray[u64,2]=fixed_new()
+	let file=b"loop/src/hourly/apple-trace.json"
+	let copy=b"copied/a.toml"
+	if lo_trace_audit_read(event:0,paths:a.as_slice(),text:file,present:false,ok:true,rows:0,edit plan:p.as_mut_slice())!=0: return false
+	a[0]=as_u64(copy.len)
+	if lo_trace_audit_read(event:0,paths:a.as_slice(),text:copy,present:false,ok:true,rows:0,edit plan:p.as_mut_slice())!=1 or p[0]!=1: return false
+	if lo_trace_audit_read(event:1,paths:a.as_slice(),text:copy,present:true,ok:true,rows:0,edit plan:p.as_mut_slice())!=0 or p[1]!=1 or p[2]!=0: return false
+	if lo_trace_audit_read(event:1,paths:a.as_slice(),text:copy,present:true,ok:true,rows:1,edit plan:p.as_mut_slice())!=4 or p[2]!=1: return false
+	a[0]=as_u64(file.len)
+	if lo_trace_audit_read(event:0,paths:a.as_slice(),text:file,present:false,ok:true,rows:0,edit plan:p.as_mut_slice())!=1 or p[0]!=2: return false
+	if lo_trace_audit_read(event:1,paths:a.as_slice(),text:file,present:false,ok:true,rows:0,edit plan:p.as_mut_slice())!=2 or p[1]!=0: return false
+	if lo_trace_audit_read(event:1,paths:a.as_slice(),text:file,present:true,ok:false,rows:2,edit plan:p.as_mut_slice())!=3 or p[1]!=1 or p[2]!=0: return false
+	if lo_trace_audit_read(event:2,paths:a.as_slice(),text:file,present:true,ok:false,rows:2,edit plan:p.as_mut_slice())!=4 or p[2]!=0: return false
+	if lo_trace_audit_read(event:2,paths:a.as_slice(),text:file,present:true,ok:true,rows:2,edit plan:p.as_mut_slice())!=4 or p[2]!=2: return false
+	if lo_trace_audit_read(event:3,paths:a.as_slice(),text:file,present:true,ok:true,rows:2,edit plan:p.as_mut_slice())!=0xffffffff: return false
+	return lo_trace_audit_read(event:0,paths:a.as_slice(),text:copy,present:false,ok:true,rows:0,edit plan:p.as_mut_slice())==0xffffffff
+
+pub fn test_lo_trace_refusal_space() -> bool:
+	facets no_gc, fuel
+	var w:FixedArray[u64,8]=fixed_new()
+	var dst:FixedArray[u8,128]=fixed_new()
+	var r:FixedArray[u64,3]=fixed_new()
+	if lo_trace_refusals(w:w.as_slice(),text:b"\xff",units:1,current:1,previous_error:b"",scan:false,edit results:r.as_mut_slice(),edit dst:dst.as_mut_slice()): return false
+	if lo_trace_refusals(w:w.as_slice(),text:b"",units:1,current:1,previous_error:b"invalid",scan:false,edit results:r.as_mut_slice(),edit dst:dst.as_mut_slice().take_mut(0)): return false
+	if lo_trace_refusals(w:w.as_slice(),text:b"",units:1,current:1,previous_error:b"invalid",scan:false,edit results:r.as_mut_slice().take_mut(2),edit dst:dst.as_mut_slice()): return false
+	return true
+
+pub fn test_lo_trace_repeated_files() -> bool:
+	facets no_gc, fuel
+	var rows:FixedArray[u64,12]=fixed_new()
+	var writes:FixedArray[u64,1]=fixed_new()
+	if lo_trace_delta(text:b"",files:rows.as_slice().take(4),before:1,edit writes:writes.as_mut_slice())!=1: return false
+	rows[11]=1
+	return lo_trace_delta(text:b"",files:rows.as_slice(),before:1,edit writes:writes.as_mut_slice())==1

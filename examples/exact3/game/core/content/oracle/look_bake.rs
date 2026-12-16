@@ -33,6 +33,7 @@ pub fn harvest() {
         })
     }))
     .unwrap_err();
+    super::look_error(refused.downcast_ref::<data::refusal::Fragment>().unwrap());
     println!(
         "undeclared {}",
         refused

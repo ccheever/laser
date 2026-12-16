@@ -68,9 +68,11 @@ fn forma_edit_lookup_wide(names, roles, name: Slice[u8], got: u64, diag: Slice[u
 	facets no_gc, fuel
 	var err: FixedArray[u8,8192]=fixed_new()
 	for i in 0..<FORMA_EDIT_STEPS.len:
-		for c in 0..<2:
-			var cap: u32=1024
-			if c==1: cap=0xfffffff
+		for c in 0..<3:
+			// 1014 bytes after `no token \`` fill the kept 1024 exactly.
+			var cap: u32=1014
+			if c==1: cap=1024
+			if c==2: cap=0xfffffff
 			let wide=forma_edit_lookup_parts(names:, roles:, name:, step: forma_edit_part_size(i), cap:, edit err: err.as_mut_slice())
 			if wide!=got: return false
 			if (wide>>32)==1 and not err.as_slice().eq_at(0,diag.take(as_u32(wide))): return false
@@ -139,9 +141,11 @@ fn forma_edit_declaration_probe(src, roles, name, value, expected: Slice[u8], wi
 	let got=forma_edit_resolve(t:, roles:, name:, heads: heads.as_slice().take(width), rows: rows.as_slice(), edit err: err.as_mut_slice())
 	if width==1:
 		for i in 0..<FORMA_EDIT_STEPS.len:
-			for c in 0..<2:
-				var cap: u32=1024
-				if c==1: cap=0xfffffff
+			for c in 0..<3:
+				// 1023 bytes after the opening quote fill the kept 1024.
+				var cap: u32=1023
+				if c==1: cap=1024
+				if c==2: cap=0xfffffff
 				let other=forma_edit_resolve_parts(t:, roles:, name:, rows: rows.as_slice().take(8*count), step: forma_edit_part_size(i), cap:, edit err: wide.as_mut_slice())
 				if other!=got: return false
 				if (other>>32)==1 and not wide.as_slice().eq_at(0,err.as_slice().take(as_u32(other))): return false
@@ -751,3 +755,90 @@ pub fn test_forma_edit_single_retry() -> bool:
 	if forma_apply_all_with(src:, p:, roles: b"", start: 0, mode: 0, single: false, edit scan: scan.as_mut_slice(), edit words: words.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit tape: tape.as_mut_slice(), edit buf: buf.as_mut_slice(), edit dst: dst.as_mut_slice(), edit inverse: inv.as_mut_slice(), edit err: err.as_mut_slice(), edit result: res.as_mut_slice())!=7: return false
 	if forma_apply_all_with(src:, p:, roles: b"", start: 0, mode: 0, single: true, edit scan: scan.as_mut_slice(), edit words: words.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit tape: tape.as_mut_slice(), edit buf: buf.as_mut_slice(), edit dst: dst.as_mut_slice(), edit inverse: inv.as_mut_slice(), edit err: err.as_mut_slice(), edit result: res.as_mut_slice())!=0: return false
 	return res[0]==1 and res[1]==1 and res[6]==0
+
+// The in-parts exports refuse a short state or a malformed table and
+// never read past it.
+@export_abi
+pub fn test_forma_edit_part_loans() -> bool:
+	facets no_gc, fuel
+	let roles=b"\x00\x05\x00\x00\x00label\x01\x02\x00\x00\x00ab"
+	var state: FixedArray[u8,3]=fixed_new()
+	if not forma_edit_role_part(roles:, part: b"ab", at: 0, edit state: state.as_mut_slice()): return false
+	if forma_edit_role_done(roles:, size: 2, state: state.as_slice())!=1: return false
+	if forma_edit_role_part(roles:, part: b"ab", at: 0, edit state: state.as_mut_slice().take_mut(2)): return false
+	if forma_edit_role_part(roles:, part: b"ab", at: 0, edit state: state.as_mut_slice().take_mut(0)): return false
+	if forma_edit_role_done(roles:, size: 2, state: state.as_slice().take(2))!=FORMA_SHORT: return false
+	if forma_edit_role_done(roles:, size: 2, state: state.as_slice().take(0))!=FORMA_SHORT: return false
+	let cuts=b"\x01\x04\x06\x09\x0b\x0e"
+	for i in 0..<cuts.len:
+		let cut=roles.take(as_u32(cuts[i]))
+		var fresh: FixedArray[u8,3]=fixed_new()
+		if forma_edit_role_part(roles: cut, part: b"ab", at: 0, edit state: fresh.as_mut_slice()): return false
+		if forma_edit_role_done(roles: cut, size: 2, state: fresh.as_slice())!=FORMA_SHORT: return false
+	let names=b"\x02\x00\x00\x00ab\x03\x00\x00\x00abc"
+	var found: FixedArray[u8,2]=fixed_new()
+	var err: FixedArray[u8,2048]=fixed_new()
+	if not forma_edit_lookup_part(names:, part: b"abc", at: 0, edit state: found.as_mut_slice()): return false
+	if forma_edit_lookup_done(names:, roles: b"", head: b"abc", size: 3, role: FORMA_SHORT, state: found.as_slice(), edit err: err.as_mut_slice())!=1: return false
+	if forma_edit_lookup_done(names:, roles: b"", head: b"abc", size: 2, role: FORMA_SHORT, state: found.as_slice(), edit err: err.as_mut_slice())!=0x200000000: return false
+	if forma_edit_lookup_part(names:, part: b"abc", at: 0, edit state: found.as_mut_slice().take_mut(1)): return false
+	if forma_edit_lookup_done(names:, roles: b"", head: b"abc", size: 3, role: FORMA_SHORT, state: found.as_slice().take(1), edit err: err.as_mut_slice())!=0x200000000: return false
+	let ends=b"\x01\x03\x05\x07\x09\x0c"
+	for i in 0..<ends.len:
+		let cut=names.take(as_u32(ends[i]))
+		var none: FixedArray[u8,2]=fixed_new()
+		if forma_edit_lookup_part(names: cut, part: b"abc", at: 0, edit state: none.as_mut_slice()): return false
+		if forma_edit_lookup_done(names: cut, roles: b"", head: b"abc", size: 3, role: FORMA_SHORT, state: none.as_slice(), edit err: err.as_mut_slice())!=0x200000000: return false
+	// One token `ab` at byte 0 of a two-string tape.
+	let t=b"\x02\x00\x00\x00ab\x00\x00"
+	var rows: FixedArray[u32,8]=fixed_new()
+	rows[1]=3
+	rows[2]=1
+	rows[3]=FORMA_SHORT
+	rows[5]=FORMA_SHORT
+	var flags: FixedArray[u8,2]=fixed_new()
+	var roled: FixedArray[u8,1]=fixed_new()
+	if not forma_edit_resolve_part(t:, roles: b"", part: b"ab", at: 0, rows: rows.as_slice(), edit flags: flags.as_mut_slice(), edit state: roled.as_mut_slice()): return false
+	if forma_edit_resolve_done(t:, roles: b"", head: b"ab", size: 2, rows: rows.as_slice(), flags: flags.as_slice(), state: roled.as_slice(), edit err: err.as_mut_slice())!=0: return false
+	if forma_edit_resolve_done(t:, roles: b"", head: b"ab", size: 1, rows: rows.as_slice(), flags: flags.as_slice(), state: roled.as_slice(), edit err: err.as_mut_slice())!=0x200000000: return false
+	if forma_edit_resolve_done(t:, roles: b"", head: b"ab", size: 2, rows: rows.as_slice(), flags: flags.as_slice().take(1), state: roled.as_slice(), edit err: err.as_mut_slice())!=0x200000000: return false
+	if forma_edit_resolve_done(t:, roles: b"", head: b"ab", size: 2, rows: rows.as_slice(), flags: flags.as_slice().take(0), state: roled.as_slice(), edit err: err.as_mut_slice())!=0x200000000: return false
+	if forma_edit_resolve_part(t:, roles: b"", part: b"ab", at: 0, rows: rows.as_slice(), edit flags: flags.as_mut_slice().take_mut(1), edit state: roled.as_mut_slice()): return false
+	if forma_edit_resolve_part(t:, roles: b"", part: b"ab", at: 0, rows: rows.as_slice(), edit flags: flags.as_mut_slice().take_mut(0), edit state: roled.as_mut_slice()): return false
+	if forma_edit_resolve_part(t:, roles: b"", part: b"ab", at: 0, rows: rows.as_slice(), edit flags: flags.as_mut_slice(), edit state: roled.as_mut_slice().take_mut(0)): return false
+	if forma_edit_resolve_part(t: t.take(3), roles: b"", part: b"ab", at: 0, rows: rows.as_slice(), edit flags: flags.as_mut_slice(), edit state: roled.as_mut_slice()): return false
+	if forma_edit_resolve_part(t: t.take(5), roles: b"", part: b"ab", at: 0, rows: rows.as_slice(), edit flags: flags.as_mut_slice(), edit state: roled.as_mut_slice()): return false
+	rows[0]=6
+	if forma_edit_resolve_part(t:, roles: b"", part: b"ab", at: 0, rows: rows.as_slice(), edit flags: flags.as_mut_slice(), edit state: roled.as_mut_slice()): return false
+	rows[0]=5
+	if forma_edit_resolve_part(t:, roles: b"", part: b"ab", at: 0, rows: rows.as_slice(), edit flags: flags.as_mut_slice(), edit state: roled.as_mut_slice()): return false
+	rows[0]=6
+	if forma_edit_resolve_done(t:, roles: b"", head: b"ab", size: 2, rows: rows.as_slice(), flags: flags.as_slice(), state: roled.as_slice(), edit err: err.as_mut_slice())!=0x200000000: return false
+	rows[0]=5
+	if forma_edit_resolve_done(t:, roles: b"", head: b"ab", size: 2, rows: rows.as_slice(), flags: flags.as_slice(), state: roled.as_slice(), edit err: err.as_mut_slice())!=0x200000000: return false
+	rows[0]=0
+	if forma_edit_resolve_done(t: t.take(5), roles: b"", head: b"ab", size: 2, rows: rows.as_slice(), flags: flags.as_slice(), state: roled.as_slice(), edit err: err.as_mut_slice())!=0x200000000: return false
+	rows[0]=0
+	// A name that ends where the tape ends is read.
+	if not forma_edit_resolve_part(t: t.take(6), roles: b"", part: b"ab", at: 0, rows: rows.as_slice(), edit flags: flags.as_mut_slice(), edit state: roled.as_mut_slice()): return false
+	// A refusal loan too short for the kept words, and a head too short
+	// to reach them, are refused as short, never written past.
+	var tiny: FixedArray[u8,20]=fixed_new()
+	if forma_edit_lookup_done(names:, roles: b"", head: b"zz", size: 2, role: FORMA_SHORT, state: found.as_slice(), edit err: tiny.as_mut_slice())!=0x200000000: return false
+	if forma_edit_lookup_done(names:, roles: b"", head: b"zz", size: 5000, role: FORMA_SHORT, state: found.as_slice(), edit err: err.as_mut_slice())!=0x200000000: return false
+	if forma_edit_resolve_done(t:, roles: b"", head: b"zz", size: 5000, rows: rows.as_slice(), flags: flags.as_slice(), state: roled.as_slice(), edit err: err.as_mut_slice())!=0x200000000: return false
+	if forma_edit_lookup_done(names:, roles: b"", head: b"zz", size: 2, role: FORMA_SHORT, state: found.as_slice(), edit err: err.as_mut_slice())!=(0x100000000|29): return false
+	rows[0]=9
+	return not forma_edit_resolve_part(t:, roles: b"", part: b"ab", at: 0, rows: rows.as_slice(), edit flags: flags.as_mut_slice(), edit state: roled.as_mut_slice())
+
+// Typed equality needs equal shapes and equal-length 8-byte payloads.
+@export_abi
+pub fn test_forma_edit_equivalent_shapes() -> bool:
+	facets no_gc, fuel
+	let zero=b"\x00\x00\x00\x00\x00\x00\x00\x00"
+	let two=b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	if not forma_edit_equivalent(left: b"s", right: b"s", a: zero, b: zero): return false
+	if forma_edit_equivalent(left: b"s", right: b"t", a: zero, b: zero): return false
+	if forma_edit_equivalent(left: b"s", right: b"s", a: zero, b: two): return false
+	if forma_edit_equivalent(left: b"s", right: b"s", a: two, b: zero): return false
+	return not forma_edit_equivalent(left: b"s", right: b"s", a: zero.take(4), b: zero.take(4))

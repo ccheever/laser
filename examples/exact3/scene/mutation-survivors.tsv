@@ -7,3 +7,19 @@ presented_stack.lsrk	44	slots[i]>slots[last] to >=	The slots form a permutation.
 presented_stack.lsrk	65	left-lo>1 to >=	The only extra range is a singleton. The hi-lo<2 guard discards it immediately, and at most one range per bit plus the current one fits in the 65 entries.
 presented_stack.lsrk	124	work>as_u64(count)*2 to >=	This branch runs only in the seeded linear test for count 64, where 2080 exceeds 128. No production path calls the helper.
 presented_stack.lsrk	200	sorted-order assertion to false	Only the failing arm of the fixed test changes. Its eight IDs are sorted by the unchanged partition, so this condition is always false.
+pixel_grid.lsrk	203	size>1 to >=	The extra iteration swaps slot 1 with itself and sifts an empty heap. Neither operation changes the keys or their grid triples.
+publication.lsrk	60	removals.len!=0 to true	With no removals the name count feeds an empty loop and the returned mask is still zero. The count cannot exceed the length of the names slice.
+publication.lsrk	84	gone[j]<gone[j+1] to <=	Each occupied slot includes a distinct removal index, so these two values cannot tie. Changing the other comparison on this line traps on the two-slot boundary test.
+walk_stub.lsrk	42	< to <=	The last token ends at len. Skipping its separator advances j to len+1. There is no trailing space, so j never equals len at the loop head.
+walk_stub.lsrk	76	scene_input_count(tracked: true, first: 3, second: 2, input: 18446744073709551615)!=0 to false	Only the embedded test changes. On these fixed arguments the refusal branch is unreachable with or without the edit.
+walk_stub.lsrk	79	false to true	Only the embedded test changes. On these fixed arguments the refusal branch is unreachable with or without the edit.
+walk_stub.lsrk	85	false to true	Only the embedded test changes. On these fixed arguments the refusal branch is unreachable with or without the edit.
+walk_stub.lsrk	85	or to and	Only the embedded test changes. On these fixed arguments the refusal branch is unreachable with or without the edit.
+walk_stub.lsrk	86	false to true	Only the embedded test changes. On these fixed arguments the refusal branch is unreachable with or without the edit.
+walk_stub.lsrk	89	false to true	Only the embedded test changes. On these fixed arguments the refusal branch is unreachable with or without the edit.
+walk_stub.lsrk	90	false to true	Only the embedded test changes. On these fixed arguments the refusal branch is unreachable with or without the edit.
+walk_stub.lsrk	91	scene_authored(value: b"listitem", images: false)!=40 to false	Only the embedded test changes. On these fixed arguments the refusal branch is unreachable with or without the edit.
+walk_stub.lsrk	92	false to true	Only the embedded test changes. On these fixed arguments the refusal branch is unreachable with or without the edit.
+walk_stub.lsrk	92	scene_authored(value: b"IMG", images: true)!=6 to false	Only the embedded test changes. On these fixed arguments the refusal branch is unreachable with or without the edit.
+authored_inert_work.lsrk	24	rows.len==0 to false	Private test helper. All callers lend nonempty fixed arrays of runs. No empty array or sliced record array reaches this helper.
+authored_inert_work.lsrk	35	visits>limit to false	Valid fixture trees enter each ID at most once. Both deliberate cycles still return zero on exhausting the depth stack. This equivalence is scoped to the test fixture, which never accepts general graphs.

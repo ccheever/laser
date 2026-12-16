@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+delta/retained.lsrk	5	1	<	<=	SURVIVED	13	if roots<children: return roots
+delta/retained.lsrk	5	1	roots<children	false	refused	4	if roots<children: return roots
+delta/retained.lsrk	5	1	roots<children	true	refused	3	if roots<children: return roots
+delta/retained.lsrk	10	1	and	or	refused	3	return sent and (scopes or accent)
+delta/retained.lsrk	10	1	or	and	refused	4	return sent and (scopes or accent)
+delta/retained.lsrk	14	1	or	and	refused	5	return removed or changed or touched
+delta/retained.lsrk	14	1	or	and	refused	4	return removed or changed or touched
+delta/retained.lsrk	22	1	rows.len%5!=0 or dst.len<rows.len/5	false	refused	5	if rows.len%5!=0 or dst.len<rows.len/5: return 0xffffffff
+delta/retained.lsrk	22	1	<	<=	refused	4	if rows.len%5!=0 or dst.len<rows.len/5: return 0xffffffff
+delta/retained.lsrk	22	1	rows.len%5!=0 or dst.len<rows.len/5	true	refused	4	if rows.len%5!=0 or dst.len<rows.len/5: return 0xffffffff
+delta/retained.lsrk	22	1	or	and	refused	3	if rows.len%5!=0 or dst.len<rows.len/5: return 0xffffffff
+delta/retained.lsrk	22	1	!=	==	refused	3	if rows.len%5!=0 or dst.len<rows.len/5: return 0xffffffff
+delta/retained.lsrk	23	1	not	(removed)	refused	4	if not base_sort32(keys:previous,edit p:order): return 0xffffffff
+delta/retained.lsrk	23	1	not base_sort32(keys:previous,edit p:order)	true	refused	4	if not base_sort32(keys:previous,edit p:order): return 0xffffffff
+delta/retained.lsrk	23	1	not base_sort32(keys:previous,edit p:order)	false	refused	3	if not base_sort32(keys:previous,edit p:order): return 0xffffffff
+delta/retained.lsrk	23	3	0xffffffff	0xfffffffe	refused	4	if not base_sort32(keys:previous,edit p:order): return 0xffffffff
+delta/retained.lsrk	24	3	0	1	refused	4	var n: u32=0
+delta/retained.lsrk	25	1	<	<=	refused	0	for i in 0..<rows.len/5:
+delta/retained.lsrk	27	1	==	!=	refused	3	if rows[at+1]==0 or rows[at+3]==0: continue
+delta/retained.lsrk	27	1	or	and	refused	4	if rows[at+1]==0 or rows[at+3]==0: continue
+delta/retained.lsrk	27	1	==	!=	refused	5	if rows[at+1]==0 or rows[at+3]==0: continue
+delta/retained.lsrk	27	1	rows[at+1]==0 or rows[at+3]==0	true	refused	3	if rows[at+1]==0 or rows[at+3]==0: continue
+delta/retained.lsrk	27	1	rows[at+1]==0 or rows[at+3]==0	false	refused	3	if rows[at+1]==0 or rows[at+3]==0: continue
+delta/retained.lsrk	27	2	+	-	refused	4	if rows[at+1]==0 or rows[at+3]==0: continue
+delta/retained.lsrk	27	2	+	-	refused	4	if rows[at+1]==0 or rows[at+3]==0: continue
+delta/retained.lsrk	28	1	rows[at+2]!=rows[at+4]	true	refused	3	if rows[at+2]!=rows[at+4]: continue
+delta/retained.lsrk	28	1	!=	==	refused	4	if rows[at+2]!=rows[at+4]: continue
+delta/retained.lsrk	28	1	rows[at+2]!=rows[at+4]	false	refused	4	if rows[at+2]!=rows[at+4]: continue
+delta/retained.lsrk	28	2	+	-	refused	3	if rows[at+2]!=rows[at+4]: continue
+delta/retained.lsrk	28	2	+	-	refused	3	if rows[at+2]!=rows[at+4]: continue
+delta/retained.lsrk	31	1	rank<0	true	refused	3	if rank<0: return 0xffffffff
+delta/retained.lsrk	31	1	rank<0	false	SURVIVED	13	if rank<0: return 0xffffffff
+delta/retained.lsrk	31	1	<	<=	refused	4	if rank<0: return 0xffffffff
+delta/retained.lsrk	31	3	0	1	refused	3	if rank<0: return 0xffffffff
+delta/retained.lsrk	33	1	and	or	refused	3	if j<previous.len and previous[order[j]]==id: continue
+delta/retained.lsrk	33	1	<	<=	refused	4	if j<previous.len and previous[order[j]]==id: continue
+delta/retained.lsrk	33	1	j<previous.len and previous[order[j]]==id	true	refused	4	if j<previous.len and previous[order[j]]==id: continue
+delta/retained.lsrk	33	1	j<previous.len and previous[order[j]]==id	false	refused	3	if j<previous.len and previous[order[j]]==id: continue
+delta/retained.lsrk	33	1	==	!=	refused	3	if j<previous.len and previous[order[j]]==id: continue
+delta/retained.lsrk	35	3	1	2	refused	4	n+=1

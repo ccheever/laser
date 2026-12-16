@@ -1,0 +1,134 @@
+// The when on y exits an x/y cycle through param.c. The conditional
+// read in C.a isolates its base too. C.d reads an unresolved authored
+// name. C.e has no range. B and C retry singly after the joint failure.
+pub fn test_cl_params_written_batches() -> bool:
+  facets fuel
+  let wire=b"\x17\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00\x03\x00\x00\x00app\x22\x00\x00\x00\x04\x00\x00\x00\x02\x00\x00\x00\x02\x00\x00\x00\x01\x00\x00\x00x\xff\xff\xff\xff\x08\x00\x00\x00\x01\x00\x00\x00y\x22\x00\x00\x00\x04\x00\x00\x00\x03\x00\x00\x00\x02\x00\x00\x00\x01\x00\x00\x00y\xff\xff\xff\xff\x08\x00\x00\x00\x01\x00\x00\x00x\x1f\x00\x00\x00\x0b\x00\x00\x00\x04\x00\x00\x00\x02\x00\x00\x00\x08\x00\x00\x00\x07\x00\x00\x00param.c$\x00\x00\x00\x04\x00\x00\x00\x05\x00\x00\x00\x02\x00\x00\x00\x01\x00\x00\x00z\xff\xff\xff\xff\x08\x00\x00\x00\x03\x00\x00\x003px$\x00\x00\x00\x06\x00\x00\x00\x05\x00\x00\x00\x02\x00\x00\x00\x03\x00\x00\x00C.a\xff\xff\xff\xff\x08\x00\x00\x00\x01\x00\x00\x001\x19\x00\x00\x00\x0b\x00\x00\x00\x06\x00\x00\x00\x02\x00\x00\x00\x08\x00\x00\x00\x01\x00\x00\x00x$\x00\x00\x00\x06\x00\x00\x00\x07\x00\x00\x00\x02\x00\x00\x00\x03\x00\x00\x00C.b\xff\xff\xff\xff\x08\x00\x00\x00\x01\x00\x00\x00z\x19\x00\x00\x00\x0b\x00\x00\x00\x08\x00\x00\x00\x02\x00\x00\x00\x08\x00\x00\x00\x01\x00\x00\x004$\x00\x00\x00\x06\x00\x00\x00\x09\x00\x00\x00\x02\x00\x00\x00\x03\x00\x00\x00C.c\xff\xff\xff\xff\x08\x00\x00\x00\x01\x00\x00\x005/\x00\x00\x00\x06\x00\x00\x00\x0a\x00\x00\x00\x02\x00\x00\x00\x03\x00\x00\x00C.d\xff\xff\xff\xff\x08\x00\x00\x00\x0c\x00\x00\x00not.declared-\x00\x00\x00\x06\x00\x00\x00\x0b\x00\x00\x00\x02\x00\x00\x00\x0c\x00\x00\x00not.declared\xff\xff\xff\xff\x08\x00\x00\x00\x01\x00\x00\x007$\x00\x00\x00\x06\x00\x00\x00\x0c\x00\x00\x00\x02\x00\x00\x00\x03\x00\x00\x00C.e\xff\xff\xff\xff\x08\x00\x00\x00\x01\x00\x00\x008"
+  let bindings=b"\x0b\x00\x00\x00\x07\x00\x00\x00a.forma#C.aparam.a\x0b\x00\x00\x00\x07\x00\x00\x00a.forma#C.bparam.b\x0b\x00\x00\x00\x07\x00\x00\x00a.forma#C.cparam.c\x0b\x00\x00\x00\x07\x00\x00\x00a.forma#C.dparam.d\x0b\x00\x00\x00\x07\x00\x00\x00a.forma#C.eparam.e"
+  let fields=b"a.forma#C\x05\x00\x00\x00\x04\x00\x00\x00range0..8a.forma#C\x05\x00\x00\x00\x04\x00\x00\x00range0..8a.forma#C\x05\x00\x00\x00\x04\x00\x00\x00range0..8a.forma#C\x05\x00\x00\x00\x03\x00\x00\x00rangebada.forma#C"
+  var meta: FixedArray[u32,25]=fixed_new()
+  meta[0]=0
+  meta[1]=9
+  meta[2]=26
+  meta[3]=4294967295
+  meta[4]=4294967295
+  meta[5]=26
+  meta[6]=35
+  meta[7]=52
+  meta[8]=1
+  meta[9]=4294967295
+  meta[10]=52
+  meta[11]=61
+  meta[12]=78
+  meta[13]=4294967295
+  meta[14]=4294967295
+  meta[15]=78
+  meta[16]=87
+  meta[17]=103
+  meta[18]=4294967295
+  meta[19]=4294967295
+  meta[20]=103
+  meta[21]=112
+  meta[22]=112
+  meta[23]=4294967295
+  meta[24]=4294967295
+  var state: FixedArray[u64,6]=fixed_new()
+  var data: FixedArray[u8,1024]=fixed_new()
+  var marks: FixedArray[u8,1024]=fixed_new()
+  var flags: FixedArray[u8,5]=fixed_new()
+  var why: FixedArray[u8,256]=fixed_new()
+  var slots: FixedArray[u32,230]=fixed_new()
+  var ids: FixedArray[u32,255]=fixed_new()
+  var edges: FixedArray[u32,32]=fixed_new()
+  var words: FixedArray[u32,24]=fixed_new()
+  var triples: FixedArray[u32,6]=fixed_new()
+  var chosen: FixedArray[u32,6]=fixed_new()
+  var owners: FixedArray[u32,24]=fixed_new()
+  let expected=b"\x05\x06\x0a\x07\x07\x09\x08"
+  var reply: u32=0
+  for i in 0..<8:
+    let n=cl_params_written(wire:, bindings:, fields:, file: b"a.forma", present: true, meta: meta.as_slice(), reply:, serial: as_u64(i), edit state: state.as_mut_slice(), edit defaults: flags.as_mut_slice(), edit data: data.as_mut_slice(), edit marks: marks.as_mut_slice(), edit why: why.as_mut_slice(), edit slots: slots.as_mut_slice(), edit ids: ids.as_mut_slice(), edit edges: edges.as_mut_slice(), edit words: words.as_mut_slice(), edit triples: triples.as_mut_slice(), edit chosen: chosen.as_mut_slice(), edit owners: owners.as_mut_slice())
+    if i==7: return n==0 and state[1]==3
+    if state[0]!=as_u64(i+1) or chosen[0]==0: return false
+    if not flags.as_slice().eq_at(0,b"\x01\x00\x01\x01\x01"): return false
+    if owners[2]!=as_u32(expected[i]) or owners[0]!=owners[1]: return false
+    if data.as_slice().read_u32_le(owners[3])!=8: return false
+    reply=1
+    if i==3:
+      if n!=2 or owners[6]!=9 or owners[5]!=2: return false
+      reply=2
+    else if n!=1: return false
+  return false
+
+pub fn test_cl_params_written_order() -> bool:
+  facets fuel
+  var rows: FixedArray[u32,20]=fixed_new()
+  var order: FixedArray[u32,4]=fixed_new()
+  for i in 0..<5:
+    rows[4*i]=i+10
+    rows[4*i+1]=20
+    rows[4*i+2]=3
+    rows[4*i+3]=1
+  rows[1]=99
+  rows[7]=3
+  rows[11]=2
+  rows[18]=2
+  if cl_params_findings(rows: rows.as_slice(), edit order: order.as_mut_slice())!=4: return false
+  if order[0]!=4 or order[1]!=2 or order[2]!=3 or order[3]!=0: return false
+  if cl_params_findings(rows: rows.as_slice().take(19), edit order: order.as_mut_slice())!=CL_NONE: return false
+  if cl_params_findings(rows: rows.as_slice(), edit order: order.as_mut_slice().take_mut(3))!=CL_NONE: return false
+  rows[0]=0
+  return cl_params_findings(rows: rows.as_slice(), edit order: order.as_mut_slice())==CL_NONE
+
+pub fn test_cl_params_written_wire() -> bool:
+  facets fuel
+  let wire=b"\x14\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00#\x00\x00\x00\x06\x00\x00\x00\x02\x00\x00\x00\x02\x00\x00\x00\x03\x00\x00\x00C.a\xff\xff\xff\xff\x08\x00\x00\x00\x00\x00\x00\x00\x18\x00\x00\x00\x0b\x00\x00\x00\x03\x00\x00\x00\x02\x00\x00\x00\x08\x00\x00\x00\x00\x00\x00\x00"
+  if not cl_params_range_wire(wire): return false
+  if cl_params_range_wire(wire.take(0)) or cl_params_range_wire(wire.take(19)): return false
+  if cl_params_range_wire(wire.take(wire.len-1)): return false
+  if cl_params_range_wire(b"\x17\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00\x03\x00\x00\x00app\x18\x00\x00\x00\x0b\x00\x00\x00\x02\x00\x00\x00\x02\x00\x00\x00\x08\x00\x00\x00\x00\x00\x00\x00"): return false
+  if cl_params_range_wire(b"\x14\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x1d\x00\x00\x00\x05\x00\x00\x00\x02\x00\x00\x00\x02\x00\x00\x00\x01\x00\x00\x00x\x08\x00\x00\x00\x00\x00\x00\x00"): return false
+  if cl_params_range_wire(b"\x14\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00\x02\x00\x00\x00"): return false
+  if cl_params_range_wire(b"\x14\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x14\x00\x00\x00\x06\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00\x0c\x00\x00\x00"): return false
+  if cl_params_range_wire(b"\x14\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00 \x00\x00\x00\x06\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\xff\xff\xff\xff\x05\x00\x00\x00\x01\x00\x00\x00"): return false
+  return cl_params_range_byte(35) and not cl_params_range_byte(36)
+
+
+// In syntax order the rewritten default precedes declaration metadata.
+// Reject the second spelling of a range and retain the parsed one.
+pub fn test_cl_params_design_metadata() -> bool:
+  facets fuel
+  let declared=b"\x01\x00\x00\x00\x00\x00\x00\x00x\x01\x00\x00\x00\x00\x00\x00\x00y"
+  let attrs=b"\x01\x00\x00\x00\x01\x00\x00\x0008\x04\x00\x00\x00\x01\x00\x00\x00step2\x05\x00\x00\x00\x03\x00\x00\x00rangebad"
+  var hits: FixedArray[u32,8]=fixed_new()
+  var rows: FixedArray[u32,20]=fixed_new()
+  var owner: FixedArray[u8,9]=fixed_new()
+  var dst: FixedArray[u8,512]=fixed_new()
+  let n=cl_params_metadata(home: b"a.forma", component: b"C", declared:, name: b"y", value: b"param.x + param.bad", attrs:, bounded: true, id: 1, package: 8, root: 7, edit identity: owner.as_mut_slice(), edit dst: dst.as_mut_slice(), edit hits: hits.as_mut_slice(), edit rows: rows.as_mut_slice())
+  if n!=20 or rows[0]!=9 or not owner.as_slice().eq_at(0,b"a.forma#C"): return false
+  if rows[1]!=0 or rows[2]!=19 or rows[3]!=30 or rows[4]!=61: return false
+  if rows[5]!=1 or rows[6]!=8 or rows[7]!=7: return false
+  if not dst.as_slice().eq_at(rows[2],b"a.forma#C.yparam.f"): return false
+  if not dst.as_slice().eq_at(rows[3]+15,b".C.x + param.bad"): return false
+  if rows[8]!=3 or not dst.as_slice().eq_at(rows[4],b"`param.bad`: `C` declares no param `bad` (its params: x, y)"): return false
+  if rows[11]!=1 or rows[12]!=rows[10]+5 or rows[13]!=rows[12]+4: return false
+  if rows[14]!=1 or rows[15]!=rows[13]+4 or rows[16]!=rows[15]+1: return false
+  if not dst.as_slice().eq_at(rows[10],b"range0..8step2"): return false
+  if rows[17]!=2 or not dst.as_slice().eq_at(rows[16],b"param `y`: `range=` is no param attribute here"): return false
+  return rows[18]==rows[19] and rows[19]>rows[16]
+
+pub fn test_cl_params_written_bounds() -> bool:
+  facets fuel
+  var meta: FixedArray[u32,5]=fixed_new()
+  var defaults: FixedArray[u8,1]=fixed_new()
+  var why: FixedArray[u8,32]=fixed_new()
+  var specs: Arena[ClCliFold]=arena_new(0)
+  meta[0]=1
+  if cl_params_range_specs(meta: meta.as_slice(), fields: b"", file: b"", present: false, edit defaults: defaults.as_mut_slice(), edit why: why.as_mut_slice(), edit specs:): return false
+  meta[0]=0
+  meta[2]=1
+  if cl_params_range_specs(meta: meta.as_slice(), fields: b"", file: b"", present: false, edit defaults: defaults.as_mut_slice(), edit why: why.as_mut_slice(), edit specs:): return false
+  if cl_params_range_specs(meta: meta.as_slice(), fields: b"x", file: b"", present: false, edit defaults: defaults.as_mut_slice(), edit why: why.as_mut_slice(), edit specs:): return false
+  meta[2]=0
+  if not cl_params_range_specs(meta: meta.as_slice(), fields: b"", file: b"", present: false, edit defaults: defaults.as_mut_slice(), edit why: why.as_mut_slice(), edit specs:): return false
+  return specs.len==1 and specs.at(0).status==3

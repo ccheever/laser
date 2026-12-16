@@ -1,0 +1,257 @@
+from "look_buffer.lsrk" import GcLookPool, GcLookBuffer, gc_buffer_new, gc_buffer_find
+from "boxes.lsrk" import GcLookBox, GcLookLife, gc_box_life, gc_box_clear
+from "equality.lsrk" import GcLookRule, gc_look_rule
+from "declaration.lsrk" import GcDeclaration, GcLookSlot, GcResolved, gc_decl_new, gc_decl_find, gc_decl_prepare, gc_decl_publish, gc_decl_clear
+
+from "typed.lsrk" import GcTypedLook, gc_look_typed
+from "payload.lsrk" import GcPayload, GcPayloadPool, GcPayloadCell, gc_payload_pool, gc_payload_find
+from "instance.lsrk" import GcInstanceKey, gc_instance_empty, gc_instance_intern, gc_instance_order, gc_instance_drop
+
+record GcViewsInstance:
+	key: GcInstanceKey
+	look: u64
+	born: u64
+	serial: u64
+
+// One layer per view. Entities borrow the index birth. Instances
+// retain their own birth and the canonical key in this view. Each declaration becomes
+// visible before the following comparison, just as in Looks::apply.
+owner GcViewsLayer:
+	values: Arena[GcLookBuffer]=arena_new(0)
+	slots: Arena[GcLookSlot]=arena_new(0)
+	plans: Arena[GcDeclaration]=arena_new(0)
+	trace: Arena[u64]=arena_new(0)
+	policies: Arena[u32]=arena_new(0)
+	seen: Arena[u64]=arena_new(0)
+	order: Arena[u32]=arena_new(0)
+	next: Arena[u32]=arena_new(0)
+	free: u32=4294967295
+	added: u64=0
+	changed: u64=0
+	kept: u64=0
+	pending: bool=false
+	at: u32=0
+	retiring: bool=false
+	retire_serial: u64=0
+	retire_at: u32=0
+	count: u32=0
+	compare: bool=false
+	cleanup: bool=false
+	sequence: u64=0
+
+	// One ordered directory per overlay. Offsets into the payload never
+	// survive a drop. The active prefix holds one claim per (owner, look).
+	cells: Arena[GcPayloadCell]=arena_new(0)
+	bytes: Arena[u8]=arena_new(0)
+	keys: Arena[GcViewsInstance]=arena_new(0)
+	used: u32=0
+	active: u32=0
+
+	fn instance(namespace, index: u32, look, epoch, serial: u64, key: Slice[u8], edit canonical: Slice[u8]) -> u64:
+		facets no_gc, fuel
+		if epoch==0 or serial==0 or pending or retiring or canonical.len<key.len: return 0
+		var pool=gc_payload_pool(4294967295)
+		pool.used=used
+		var candidate=gc_instance_empty(namespace:, index:)
+		if not gc_instance_intern(edit pool:, edit cells:, edit bytes:, edit dst: candidate, key:): return 0
+		var pos=active
+		var born=epoch
+		var found=false
+		var i: u32=0
+		while true:
+			if i>=active: break
+			let prior=keys.at(i)
+			let cmp=gc_instance_order(edit cells:, edit bytes:, left: candidate, right: prior.key)
+			if cmp==3 or (cmp==2 and look>prior.look):
+				i+=1
+				continue
+			pos=i
+			if cmp==2 and prior.look==look:
+				found=true
+				born=prior.born
+			break
+		if found:
+			if not gc_instance_drop(edit pool:, edit cells:, edit bytes:, edit key: candidate): return 0
+			var old=keys.at(pos)
+			if old.serial==serial: return 0
+			old.serial=serial
+			keys[pos]=old
+		else:
+			let entry=GcViewsInstance(key: candidate, look:, born:, serial:)
+			if active==keys.len and not keys.push(entry):
+				let released=gc_instance_drop(edit pool:, edit cells:, edit bytes:, edit key: candidate)
+				return 0
+			var j=active
+			while true:
+				if j<=pos: break
+				keys[j]=keys.at(j-1)
+				j-=1
+			keys[pos]=entry
+			active+=1
+		used=pool.used
+		let item=keys.at(pos)
+		let cell=gc_payload_find(edit cells:, root: item.key.claim)
+		var k: u32=0
+		while true:
+			if k>=cell.size: break
+			canonical[k]=bytes.at(cell.start+k)
+			k+=1
+		return born
+
+	// Resolve typed reads in this view's pool. A newly inserted row
+	// has no prior, even though its change serial is current.
+	fn read(birth, look, serial, wanted: u64, edit words: Slice[u64]) -> u32:
+		facets no_gc, fuel
+		if words.len<3: return 3
+		let d=gc_decl_new(owner: birth, look:)
+		let slot=gc_decl_find(edit slots:, decl: d)
+		if slot==slots.len: return 0
+		let row=slots.at(slot)
+		let visible=row.changed==serial and row.before.token!=0
+		let result=gc_look_typed(edit rows: values, current: row.current, prior: row.before, visible:, wanted:)
+		words[0]=result.value
+		words[1]=result.before
+		words[2]=0
+		if result.has_before: words[2]=1
+		return result.status
+
+	fn arm(comparison, drop_fault: bool) -> bool:
+		compare=comparison
+		cleanup=drop_fault
+		return true
+
+	// kind 6 is an open Rust value. Only its revision is stored here.
+	// Closed words and the other five rules compare actual payload bits.
+	fn put(birth, look, serial, value: u64, kind, behavior: u32, equal: bool, edit result: Slice[u64]) -> u32:
+		facets no_gc, fuel
+		if birth==0 or serial==0 or result.len<2 or pending or retiring or kind>6 or behavior>3: return 3
+		var pool=gc_buffer_new(4294967295)
+		pool.free=free
+		var life=gc_box_life(behavior)
+		life.next=sequence
+		life.armed=cleanup
+		var rule=gc_look_rule(kind:, armed: compare)
+		var d=gc_decl_new(owner: birth, look:)
+		let found=gc_decl_find(edit slots:, decl: d)
+		var word=value
+		if kind==6:
+			rule.kind=0
+			word=serial
+		if found<slots.len:
+			if seen.at(found)==serial or policies.at(found)!=behavior: return 3
+			d=plans.at(found)
+			if kind==6 and equal:
+				let old=slots.at(found)
+				word=gc_buffer_find(edit rows: values, token: old.current.token).value
+		else:
+			if plans.len==slots.len and not plans.push(d): return 4
+			if seen.len==slots.len and not seen.push(0): return 4
+			if policies.len==slots.len and not policies.push(behavior): return 4
+		let code=gc_decl_prepare(edit pool:, edit rows: values, edit slots:, edit rule:, edit life:, edit decl: d, epoch: birth, value: word)
+		compare=rule.armed
+		sequence=life.next
+		var status=code
+		if status==1:
+			let slot=d.hint.slot
+			if not next.push(slot): status=4
+			else if not gc_decl_publish(edit slots:, edit decl: d, serial:): status=3
+			else:
+				seen[slot]=serial
+				policies[slot]=behavior
+				if d.hint.added: added+=1
+				else if d.hint.changed: changed+=1
+				else: kept+=1
+				let row=slots.at(slot)
+				result[0]=gc_buffer_find(edit rows: values, token: row.current.token).value
+				result[1]=row.born
+		let retired=gc_decl_clear(edit pool:, edit rows: values, edit slots:, edit life:, edit decl: d, edit trace:)
+		free=pool.free
+		cleanup=life.armed
+		if retired!=1:
+			pending=true
+			at=d.hint.slot
+			plans[at]=d
+			return 10+retired
+		if status!=1: return status
+		plans[d.hint.slot]=d
+		return 5+d.hint.same
+
+	fn drain(behavior: u32) -> u32:
+		facets no_gc
+		if not pending: return 1
+		var pool=gc_buffer_new(4294967295)
+		pool.free=free
+		var life=gc_box_life(behavior)
+		life.armed=cleanup
+		var d=plans.at(at)
+		let code=gc_decl_clear(edit pool:, edit rows: values, edit slots:, edit life:, edit decl: d, edit trace:)
+		plans[at]=d
+		free=pool.free
+		cleanup=life.armed
+		pending=code!=1
+		return code
+
+	// Return old declaration ordinals to unlink from the borrowed Rust
+	// projection. No Rust key search decides which rows to retire.
+	fn finish(serial: u64, edit removed: Slice[u32], edit report: Slice[u64]) -> bool:
+		facets no_gc, fuel
+		if pending or serial==0 or report.len<4 or removed.len<order.len: return false
+		var pool=gc_buffer_new(4294967295)
+		pool.free=free
+		var life=gc_box_life(0)
+		if retiring and serial!=retire_serial: return false
+		retire_serial=serial
+		retiring=true
+		let first=retire_at
+		for i in first..<order.len:
+			let slot=order.at(i)
+			if seen.at(slot)==serial: continue
+			var row=slots.at(slot)
+			retire_at=i
+			life.kind=policies.at(slot)
+			life.armed=cleanup
+			var before=row.before
+			var current=row.current
+			var status=gc_box_clear(edit life:, edit pool:, edit rows: values, edit box: before, edit trace:)
+			if status==1:
+				status=gc_box_clear(edit life:, edit pool:, edit rows: values, edit box: current, edit trace:)
+			row.current=current
+			row.before=before
+			free=pool.free
+			cleanup=life.armed
+			if status!=1:
+				slots[slot]=row
+				return false
+			row.born=0
+			slots[slot]=row
+			removed[count]=i
+			count+=1
+		free=pool.free
+		retiring=false
+		retire_at=0
+		var payload=gc_payload_pool(4294967295)
+		payload.used=used
+		var keep: u32=0
+		for i in 0..<active:
+			var item=keys.at(i)
+			if item.serial==serial:
+				keys[keep]=item
+				keep+=1
+			else:
+				var stale=item.key
+				if not gc_instance_drop(edit pool: payload, edit cells:, edit bytes:, edit key: stale): return false
+		active=keep
+		used=payload.used
+		order.clear()
+		for i in 0..<next.len:
+			if not order.push(next.at(i)): return false
+		next.clear()
+		report[0]=added
+		report[1]=changed
+		report[2]=as_u64(count)
+		report[3]=kept
+		count=0
+		added=0
+		changed=0
+		kept=0
+		return true

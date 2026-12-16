@@ -33,7 +33,11 @@ pub fn gd_inspect(edit w: Slice[u32], op, key, generation: u32) -> u32:
 		if c==0: return w[15]
 		w[60]=w[c+2]
 	else if op==5 or op==6:
-		let bound=gd_lookup(w: w, m: w[26], kind: 0, key: key)
+		var groups=w[39]
+		if op==6:
+			if w[24]==0: return 113
+			groups=w[26]
+		let bound=gd_lookup(w: w, m: groups, kind: 0, key: key)
 		if bound==0: return 113
 		let group=gd_get(edit w: w, kind: 6, h: bound)
 		if group==0: return w[15]

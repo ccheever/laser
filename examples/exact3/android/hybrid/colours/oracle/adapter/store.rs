@@ -43,7 +43,16 @@ impl ScopeRows for ScopeStore {
         loop {
             match k::ah_scope_store(1, id, &mut self.0, &mut value).unwrap() {
                 1 => return,
-                u32::MAX => self.0.resize(2 * self.0.len() + 2, 0),
+                u32::MAX => {
+                    let n = self
+                        .0
+                        .len()
+                        .saturating_mul(2)
+                        .saturating_add(2)
+                        .min(u32::MAX as usize);
+                    assert!(n > self.0.len());
+                    self.0.resize(n, 0);
+                }
                 _ => unreachable!(),
             }
         }

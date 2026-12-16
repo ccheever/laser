@@ -10,11 +10,11 @@ injects faults and runs the Rust suites through a disposable overlay.
 checks agreement with stock, including failures. Check `rung3_passed`
 and both exit codes before drawing conclusions about the suite.
 
-Use `./check.sh replay` for the committed observations alone,
+Use `./check.sh replay` for the committed observations without a Rust tree,
 `./check.sh integration` for the connected suites and `./check.sh bench`
 for five pairs of strata scans. For an edit, run
 `./check.sh quick ledger_batch` to exercise the module tests and a
-smaller differential. The other stems are `witness_context` and
+smaller differential. The other stems are `shape`, `witness_context` and
 `representative_rows`. This development run does not update evidence.
 
 After changing a module or its test inputs, use
@@ -37,7 +37,7 @@ crate-visible items and the private command boundary.
 | ledger::STRATA, strata | lc_ledger_stratum, lc_ledger_strata | Static labels and seven membership bits per borrowed tree. |
 | ledger::shape | lc_shape_key modes 0 and 1 | The caller retains the byte prefix until the variety index is released. |
 | ledger::recoverable | lc_ledger_recoverable | One development capture index per corpus. Match held-out digests only against frames with the requested node count. |
-| ledger::verify, refresh | lc_ledger_accept, lc_ledger_observe, lc_ledger_summary, lc_ledger_finish, lc_ledger_verify, lc_ledger_notice, lc_ledger_refresh | K appends observation spans and checks counts, admission and match sets. K controls read and write order, diagnostic rollback, formatting and temporary extensions. Refresh holds a directory lock from the first floor read through the last publication. |
+| ledger::verify, refresh | lc_ledger_accept, lc_ledger_observe, lc_ledger_summary, lc_ledger_finish, lc_ledger_members, lc_ledger_verify, lc_ledger_notice, lc_ledger_refresh | K appends observation spans and checks counts, admission and match sets. Live and stored matches are ordered prefixes in borrowed seed buffers. K controls read and write order, diagnostic rollback, formatting and temporary extensions. Refresh holds a directory lock from the first floor read through the last publication. |
 | representatives::verify | lc_representatives_declarations, lc_representatives_parse, lc_representatives_next, lc_representatives_seed, lc_representatives_frames, lc_representatives_verify, lc_representatives_reply | One declaration index per corpus. K advances the line cursor and renders refusal messages. Discard each parse draft after comparing frames, difference and key. Retain failures in row order. |
 | reduce::Reduced | LcReduced, LcWitness, lc_reduce_target | K resolves persistent IDs and parent displays with a stack, then stores change values. The host backs the live tree and frame lists. |
 | reduce::inspect, one, all | lc_reduce_inspect, lc_reduce_one, lc_reduce_all, lc_reduce_session | K selects a development seed, orders edits and batches, checks witnesses and groups by full key. Rust retains the live handles and the reduced documents through publication. |
@@ -53,10 +53,10 @@ and owners in place. The original source of the reducer and shape is
 part of the stored digest. The adapter saves those bytes in scratch before
 installing any forwarding bodies. Rust tests keep their original bodies.
 
-Production K has 2,350 physical lines across 24 files. The 15 Rust
-forwarding and transport fragments have 1,403 lines. Assembly borrows
+Production K has 2,370 physical lines across 24 files. The 15 Rust
+forwarding and transport fragments have 1,404 lines. Assembly borrows
 784 more lines from geometry, generator and styles. Other Rust probes
-and recorders have 1,356 lines. The driver has 893 Python lines, 893 K
+and recorders have 1,477 lines. The driver has 935 Python lines, 973 K
 test lines and 71 shell lines including the reproduction scripts. Four
 K reproductions add 43 lines. Counts include blanks and exclude generated
 bindings, the other groups' overlays and standalone data files. Only

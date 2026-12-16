@@ -2,10 +2,10 @@
 // 3 move. Room is a lower bound for the new allocation. An unchanged
 // prefix stays implicit in the two in-place cases.
 @export_abi
-pub fn cp_rows_prepare_install(explicit_order, structural: bool, old_len, capacity, length, insertions: u32, runs: Slice[u32], edit info: Slice[u64]) -> u32:
+pub fn cp_rows_prepare_install(explicit_order, structural: bool, old_len, capacity, length, insertions: u64, runs: Slice[u64], edit info: Slice[u64]) -> u32:
 	if info.len<2 or runs.len%3!=0 or capacity<old_len: return 1
 	var kind: u64=0
-	var room=as_u64(length)
+	var room=length
 	if explicit_order:
 		kind=3
 	else if structural:
@@ -15,7 +15,8 @@ pub fn cp_rows_prepare_install(explicit_order, structural: bool, old_len, capaci
 				if capacity>=length:
 					kind=1
 				else:
-					let grow=2*as_u64(old_len)
+					if old_len>9223372036854775807: return 1
+					let grow=2*old_len
 					if grow>room: room=grow
 			else if insertions==0 and runs[2]==length and length<=old_len:
 				kind=2
@@ -27,10 +28,9 @@ pub fn cp_rows_prepare_install(explicit_order, structural: bool, old_len, capaci
 pub fn cp_rows_stage(kept, nested: u32, ordered, runs: bool, replaced, dropped: u32, live: bool) -> bool:
 	return kept!=0 or nested!=0 or ordered or runs or replaced!=0 or dropped!=0 or live
 
-// Traverse the symmetric difference of sorted cell sets. High bit 32
-// marks an add. Unchanged sets never request a snapshot.
+// Keep the subscription flag separate from all 64 cell bits. Unchanged sets never request a snapshot.
 @export_abi
-pub fn cp_rows_subscriptions(before, after: Slice[u32], edit changes: Slice[u64]) -> u64:
+pub fn cp_rows_subscriptions(before, after: Slice[u64], edit changes: Slice[u64], edit reads: Slice[u8]) -> u64:
 	facets no_gc, fuel
 	var i: u32=0
 	var j: u32=0
@@ -40,12 +40,14 @@ pub fn cp_rows_subscriptions(before, after: Slice[u32], edit changes: Slice[u64]
 			i+=1
 			j+=1
 			continue
-		if n==changes.len: return 0
+		if n==changes.len or n==reads.len: return 0
 		if i<before.len and (j==after.len or before[i]<after[j]):
-			changes[n]=as_u64(before[i])
+			changes[n]=before[i]
+			reads[n]=0
 			i+=1
 		else:
-			changes[n]=4294967296+as_u64(after[j])
+			changes[n]=after[j]
+			reads[n]=1
 			j+=1
 		n+=1
 	return as_u64(n)+1

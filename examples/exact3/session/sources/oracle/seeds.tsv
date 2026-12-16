@@ -43,3 +43,17 @@ if n==0 and (has_use!=instance	if n==0 and (has_use==instance
 has_use and use_id!=site_id	has_use and use_id==site_id
 if not has_file:	if has_file:
 if t.len<2 or dst.len<16	if t.len<2 and dst.len<16
+value.row.start=start	value.row.start=0
+second=2	second=1
+if prior.size>labels.len:	if prior.size<labels.len:
+column>4294967295	column>=4294967295
+snapshot:,serial:,answer:	snapshot:,serial: 0,answer:
+suffix[0]=58	suffix[0]=59
+if t[cursor+4]==0:	if t[cursor+4]!=0:
+bytes.len>>(8*j)	bytes.len>>(0*j)
+if start>end or base_validate	if start>=end or base_validate
+inserted<=design	inserted<design
+return snapshot.design	return 0
+path.start+1,design: 0	path.start,design: 0
+col>4294967295-at	col>=4294967295-at
+if fault==0: fault=	if fault!=0: fault=

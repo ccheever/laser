@@ -41,7 +41,7 @@ for (const row of readFileSync(process.argv[3] || "oracle/vectors.tsv","utf8").r
             pack:["draw_pack",+m],
             runtime:["draw_runtime",left],
             children:["draw_children",BigInt(m),+status,left,right],
-            request:["draw_request",left,right,+m,+status,1n],
+            request:["draw_request",left,right,+m,+status,op==="request" ? BigInt(extra[0]??1) : 0n],
             diff:["draw_selected",left,right,+m,+status],
             manifest:+m ? ["draw_manifest_row",left,right,code] : ["draw_manifest_names",left,code],
             input:["draw_publish_input",left,right,third],

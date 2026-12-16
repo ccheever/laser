@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shared/linked/family.lsrk	7	1	true	false	refused	1	while true:
+shared/linked/family.lsrk	11	1	n<as_u64(dst.len)	true	refused	1	if n<as_u64(dst.len): start=as_u32(n)
+shared/linked/family.lsrk	12	1	kind==2	true	refused	2	if kind==2:
+shared/linked/family.lsrk	13	1	!=	==	refused	1	n+=ks_len_key(s: b"system-ui",family: false,comma: at!=0,edit dst: dst.tail_mut(start))
+shared/linked/family.lsrk	13	1	false	true	refused	2	n+=ks_len_key(s: b"system-ui",family: false,comma: at!=0,edit dst: dst.tail_mut(start))
+shared/linked/family.lsrk	17	1	span[0]==part.len	false	refused	1	if span[0]==part.len: return n
+shared/linked/family.lsrk	17	1	==	!=	refused	1	if span[0]==part.len: return n
+shared/linked/family.lsrk	25	1	>	>=	refused	1	if count>=rows.len/2 or id>65535: return false
+shared/linked/family.lsrk	25	1	count>=rows.len/2 or id>65535	false	refused	1	if count>=rows.len/2 or id>65535: return false
+shared/linked/family.lsrk	25	1	>=	>	refused	1	if count>=rows.len/2 or id>65535: return false
+shared/linked/family.lsrk	27	1	!=	==	refused	1	if count!=0: start=rows[2*count-2]
+shared/linked/family.lsrk	28	1	false	true	refused	1	if start>keys.len: return false
+shared/linked/family.lsrk	28	1	start>keys.len	true	refused	2	if start>keys.len: return false
+shared/linked/family.lsrk	28	1	start>keys.len	false	refused	1	if start>keys.len: return false
+shared/linked/family.lsrk	30	1	>	>=	refused	1	if n>as_u64(keys.len-start): return false
+shared/linked/family.lsrk	30	1	false	true	refused	1	if n>as_u64(keys.len-start): return false
+shared/linked/family.lsrk	36	1	!=	==	refused	1	if (rows.len&1)!=0: return SC_NONE
+shared/linked/family.lsrk	36	1	(rows.len&1)!=0	true	refused	1	if (rows.len&1)!=0: return SC_NONE
+shared/linked/family.lsrk	36	1	(rows.len&1)!=0	false	refused	1	if (rows.len&1)!=0: return SC_NONE
+shared/linked/family.lsrk	38	1	<	<=	refused	0	for j in 0..<rows.len/2:
+shared/linked/family.lsrk	41	1	or	and	refused	1	if end<start or end>keys.len or id>65535: return SC_NONE
+shared/linked/family.lsrk	41	1	>	>=	refused	1	if end<start or end>keys.len or id>65535: return SC_NONE
+shared/linked/family.lsrk	41	1	end<start or end>keys.len or id>65535	true	refused	1	if end<start or end>keys.len or id>65535: return SC_NONE
+shared/linked/family.lsrk	42	1	and	or	refused	1	if end-start==key.len and keys.eq_at(start,key): return id
+shared/linked/family.lsrk	42	1	==	!=	refused	1	if end-start==key.len and keys.eq_at(start,key): return id
+shared/linked/family.lsrk	42	1	end-start==key.len and keys.eq_at(start,key)	true	refused	1	if end-start==key.len and keys.eq_at(start,key): return id
+shared/linked/family.lsrk	42	1	end-start==key.len and keys.eq_at(start,key)	false	refused	1	if end-start==key.len and keys.eq_at(start,key): return id
+shared/linked/family.lsrk	51	1	>	>=	refused	1	if kind>6 or not num_utf8(value): return -1
+shared/linked/family.lsrk	51	1	not	(removed)	refused	1	if kind>6 or not num_utf8(value): return -1
+shared/linked/family.lsrk	52	1	kind<5	true	refused	1	if kind<5: return as_i64(num_bytes(edit dst:,pos: 0,s: value))
+shared/linked/family.lsrk	55	1	kind==5	true	refused	1	if kind==5:
+shared/linked/family.lsrk	55	1	==	!=	refused	1	if kind==5:
+shared/linked/family.lsrk	57	1	not	(removed)	refused	1	if not ks_len_parts(s: value,edit dst: parts.as_mut_slice()): return -1
+shared/linked/family.lsrk	57	1	not ks_len_parts(s: value,edit dst: parts.as_mut_slice())	true	refused	1	if not ks_len_parts(s: value,edit dst: parts.as_mut_slice()): return -1
+shared/linked/family.lsrk	58	1	parts[8]==SC_NONE	false	refused	1	if parts[8]==SC_NONE: return as_i64(num_bytes(edit dst:,pos: 0,s: value.take(t.b).tail(t.a)))
+shared/linked/family.lsrk	58	1	parts[8]==SC_NONE	true	refused	2	if parts[8]==SC_NONE: return as_i64(num_bytes(edit dst:,pos: 0,s: value.take(t.b).tail(t.a)))
+shared/linked/family.lsrk	58	1	==	!=	refused	1	if parts[8]==SC_NONE: return as_i64(num_bytes(edit dst:,pos: 0,s: value.take(t.b).tail(t.a)))
+shared/linked/family.lsrk	61	1	n>as_u64(scratch.len)	false	refused	1	if n>as_u64(scratch.len): return -2
+shared/linked/family.lsrk	61	1	n>as_u64(scratch.len)	true	refused	1	if n>as_u64(scratch.len): return -2
+shared/linked/family.lsrk	61	1	>	>=	refused	1	if n>as_u64(scratch.len): return -2

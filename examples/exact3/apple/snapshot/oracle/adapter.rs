@@ -4,6 +4,7 @@ pub(super) use shot::ffi as k;
 pub(super) struct Forest {
     pub(super) rows: Vec<u32>,
     pub(super) geom: Vec<u32>,
+    pub(super) catalogue: Catalogue,
     index: std::cell::RefCell<Branches>,
     links: Vec<u32>,
     ids: Vec<u32>,
@@ -22,7 +23,7 @@ impl Drop for Branches {
 }
 impl Default for Forest {
     fn default() -> Self {
-        Self { rows: vec![0;8], geom: vec![], index: Default::default(), links: vec![0], ids: vec![], coords: vec![] }
+        Self { catalogue: Default::default(), rows: vec![0;8], geom: vec![], index: Default::default(), links: vec![0], ids: vec![], coords: vec![] }
     }
 }
 impl Forest {
@@ -45,7 +46,7 @@ impl Forest {
         let mut coords=vec![0.;2*count];
         let mut index=Branches::default();
         if !index.0.stage(0,&rows,&geom,&mut links,&mut ids,&mut coords).unwrap() { return Err(25); }
-        Ok(Self{rows,geom,index:index.into(),links,ids,coords})
+        Ok(Self{rows,geom,catalogue:Default::default(),index:index.into(),links,ids,coords})
     }
 }
 struct Pixels {

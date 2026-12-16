@@ -3,8 +3,8 @@
 Experimental port of Exact3 fa6a2bcc0. The reference stays in rust/game/host.
 Use the joined K module for record signatures. Names below omit the common
 `gh_` function or `Gh` type prefix. The test runner requires `test_gh_`.
-Five portable source files are complete. Three are partial. The OS text
-interface stays with the platform. All nine Rust test files are replayed. See
+Five portable source files are complete. Three are partial. The audio constants reach rung 2.
+The OS text interface stays with the platform. All nine Rust test files are replayed. See
 [coverage.csv](coverage.csv), [evidence.json](evidence.json) and
 [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md).
 
@@ -22,7 +22,7 @@ other values bit for bit, including the sign of zero.
 | Event, Format, Frame, Handle, Reply, Texture reexports | Rust reexports. K uses format codes 0 and 2, capability masks and opaque identities. Executor owns GPU resources. |
 | RegisterBundle, World<E> (shaders, view, admit, frame, record, state, pressure, replies, save) | Rust trait, callback and test world. The adapter forwards their calls into ported modules. One frame thread owns each mount. Register and submit are external effects. |
 | Made<E> (Ready/world, SetAside/fresh/why, occupancy), Make<E>, Registered<E> (surface, make) | Rust constructors and registry. K supplies queue occupancy. Host quarantines original envelope before publishing a fresh world. |
-| Origin (Device, Wake, Tool, App), read | origin returns rank 0..3 and body offset in validated UTF-8. |
+| Origin (Device, Wake, Tool, App), read | origin returns rank 0..3 and a body offset. origin_part handles UTF-8 spans and returns rank 5 for continuation. |
 | rgba_readback | rgba_readback edits only whole supported pixels in the caller's buffer. |
 | Placement (offset, clamped), place | place returns zero for no tick, low byte for offset and bit 8 for clamp. |
 | MAX_INPUTS, MAX_INPUTS_WITH_LOSS, MAX_POST_BYTES | GH_ constants. Queue owns 64 ordinary entries, a reserved loss slot and 65536 bytes. |
@@ -38,7 +38,7 @@ other values bit for bit, including the sign of zero.
 | pressure_max_hz, negotiate_capabilities | pressure_max_hz, negotiate_capabilities and open_result. Adapter owns the device or final error. |
 | WorldAnchor (id, screen_x, screen_y, depth, visible), project_world_anchor | WorldAnchor value, column-major projection in K. |
 | AnchorTable (frame_index, anchors), default, project_all, get | empty AnchorTable, project_all and first-match get in ordered rows. |
-| PAUSE_WORLD/HIDDEN/INTERRUPTED/OS_AUDIO, MIN_AUDIO_SAMPLE_RATE, MAX_AUDIO_SAMPLE_RATE | GH_ constants in audio.lsrk and the audio_limits record accessor. |
+| PAUSE_WORLD/HIDDEN/INTERRUPTED/OS_AUDIO, MIN_AUDIO_SAMPLE_RATE, MAX_AUDIO_SAMPLE_RATE | Rung 2. K constants in audio.lsrk. Only the differential calls audio_limits. The integrated crate uses the values at compile time. |
 | AudioPull (configure, active_sample_rate, set_pause_bit, pause_bits, render_interleaved_realtime, render_planar_realtime) | Rust platform trait. External provider owns mixer and atomic synchronization. |
 | MobileAudioStream (sample_rate_hz, request_start, request_pause, request_stop, is_disconnected) | Rust platform trait. Platform owns actual OS stream. |
 | OsTextBridge (shape_line, rasterize_glyph) | Rust platform trait. Platform returns optional packed EXSL or EXOG bytes. |
@@ -65,16 +65,33 @@ The full run instruments a private input observer. The answering process
 links the original crate. Regenerated case names, compressed vector contents
 and embedded K must match the committed files. The check compares stock
 and integrated tests by name and outcome in debug and release. It also
-checks the eleven supplemental public API probes and relinks nine single-fault
+checks the sixteen supplemental public API probes and relinks nine single-fault
 K archives with the same Rust client. The normal Cargo ignore lists apply.
 
 The integration check compares the public constants of the stock and
 integrated crates. Only constants use compile-time substitution. The
-adapter generator reads their numeric values from K. A separate copy of
-the generated bindings interrupts each ordinary runtime entry in turn.
-The probe suite must pass before interruption and fail with the injected
-error for every skipped call. The normal Cargo builds and the nine
-archive mutations use the unmodified generated bindings.
+adapter generator reads their numeric values from K and checks the name
+set against the original Rust sources. A separate copy of the generated
+bindings interrupts each of 37 runtime entries in turn. Then it changes
+a returned field or output buffer after a successful K call. The selected
+probe must fail. Substituting the stock answer for that field in Rust
+must make the probe pass again, which the dependency check rejects.
+Cargo and the nine archive mutations use the original generated bindings.
+
+The fixed-vector sweep runs in a disposable copy. Use the command below
+for the changed file only, with TMPDIR set to writable scratch space.
+
+~~~sh
+kmutate "$file" --root . --fast 'bash oracle/sweep.sh fast' --run 'bash oracle/sweep.sh full' --max 40 --jobs 2 --out "$TMPDIR/$file.tsv"
+~~~
+
+The survey links to mutation-inputs.json by its final column. A revision
+marks historical inputs. The check verifies the current implementation
+hash for every row and all inputs for live sweeps. It reruns the separate
+65 K faults if their key changes, the compiler pin is unavailable or
+GH_REFRESH_FAULTS=1 is set. A fresh seed-results.json is written in
+the printed build directory for review. The runtime dependency probes
+and integrated archive faults always run live.
 
 The native generator uses seed `0x871fed54`. Each iteration compares
 origin, pixel readback, admission, snapshot, restore, bounded text and
@@ -108,6 +125,12 @@ These are capability requests, outside the build and test joins.
   The combined test and replay module requires a larger stack for its
   fixtures. Use `--wasm-ld-arg -z --wasm-ld-arg stack-size=4194304`
   for that module. The runner checks both status and boolean result.
+- The adapter sends strings and readbacks in spans of up to 1 MiB.
+  The first nonfinal origin span contains at least 13 bytes. Later spans
+  can only finish an unknown mark. The final pixel span goes first so
+  an incomplete pixel leaves the entire buffer unchanged. For posts,
+  restores and staged writes, one byte beyond the maximum is enough to
+  let K choose the right refusal. Anchor batches contain up to 4,096 rows.
 - K initializes, fills and searches five-word anchor rows in caller
   storage. Pass exactly 16 floats to single-anchor projection. The queue
   layout and matrix length are caller preconditions. A bounds trap
@@ -122,11 +145,11 @@ These are capability requests, outside the build and test joins.
   calls for factor, from_thermal and WorldHaptic::new. Their Rust const
   evaluation remains unavailable.
 
-The oracle has 2,491 lines outside adapter/, including 144 generated K
-lines in embedded.lsrk. The adapter and its probes have 961 lines.
-check.sh adds 97 lines. These counts exclude compiler-generated bindings,
-case names and binary vectors. None counts as ported Rust.
+The oracle has 2,598 lines outside adapter/, including 144 generated K
+lines in embedded.lsrk. The adapter and its probes have 1,226 lines.
+check.sh adds 105 lines. These counts exclude compiler-generated bindings,
+case names, cached results and binary vectors. None counts as ported Rust.
 The vendored text module matches base snapshot 007. The check compares
-it against published snapshots in the full tree and verifies the 007
-digest even in a crate-only export. The two base regression tests are
+bytes with the newest published snapshot. A crate-only export uses
+the recorded digest. The two base regression tests are
 in tests/base_text.lsrk.

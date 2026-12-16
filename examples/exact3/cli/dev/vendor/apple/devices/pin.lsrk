@@ -1,0 +1,88 @@
+const at_devices_runtime: Slice[u8]=b"com.apple.CoreSimulator.SimRuntime.iOS-26-5"
+const at_devices_type: Slice[u8]=b"com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro"
+
+@export_abi
+pub fn at_pin(runtime: bool, edit d: Slice[u8]) -> u32:
+	if runtime: return at_devices_put(edit d:, p: 0, s: at_devices_runtime)
+	return at_devices_put(edit d:, p: 0, s: at_devices_type)
+
+fn at_devices_pin_check(b: Slice[u8], t: Arena[AtDevicesToken], runtime, device: Slice[u8], edit d: Slice[u8]) -> u64:
+	facets fuel
+	let list=at_devices_member(b:, t:, parent: 1, key: b"runtimes")
+	let a=t.at(list)
+	if a.tag!=1: return at_devices_result(code: 2, n: at_devices_put(edit d:, p: 0, s: b"simctl inventory has no runtime list"))
+	var chosen: u32=0
+	var i=list+1
+	while i<a.end:
+		if at_devices_has(b:, t:, parent: i, key: b"identifier", value: runtime):
+			let flag=at_devices_member(b:, t:, parent: i, key: b"isAvailable")
+			if t.at(flag).tag==8:
+				chosen=i
+				break
+		i=t.at(i).end
+	var p: u32=0
+	if chosen==0:
+		p=at_devices_put(edit d:, p:, s: b"simulator requires ")
+		p=at_devices_put(edit d:, p:, s: runtime)
+		p=at_devices_put(edit d:, p:, s: b"; install it in Xcode Settings > Components")
+		return at_devices_result(code: 1, n: p)
+	let all=at_devices_member(b:, t:, parent: 1, key: b"devicetypes")
+	let supported=at_devices_member(b:, t:, parent: chosen, key: b"supportedDeviceTypes")
+	if not at_devices_contains(b:, t:, list: all, value: device) or not at_devices_contains(b:, t:, list: supported, value: device):
+		p=at_devices_put(edit d:, p:, s: b"simulator requires ")
+		p=at_devices_put(edit d:, p:, s: device)
+		p=at_devices_put(edit d:, p:, s: b" on ")
+		p=at_devices_put(edit d:, p:, s: runtime)
+		p=at_devices_put(edit d:, p:, s: b"; install Xcode and the simulator components that support it")
+		return at_devices_result(code: 1, n: p)
+	let version=t.at(at_devices_member(b:, t:, parent: chosen, key: b"version"))
+	if version.tag!=6: return at_devices_result(code: 2, n: at_devices_put(edit d:, p:, s: b"simulator runtime has no version"))
+	let build=t.at(at_devices_member(b:, t:, parent: chosen, key: b"buildversion"))
+	if build.tag!=6: return at_devices_result(code: 2, n: at_devices_put(edit d:, p:, s: b"simulator runtime has no build version"))
+	p=at_devices_put(edit d:, p:, s: b"Simulator iOS ")
+	p=at_devices_put(edit d:, p:, s: b.take(version.hi).tail(version.lo))
+	p=at_devices_put(edit d:, p:, s: b" (")
+	p=at_devices_put(edit d:, p:, s: b.take(build.hi).tail(build.lo))
+	p=at_devices_put(edit d:, p:, s: b") on ")
+	p=at_devices_put(edit d:, p:, s: device)
+	return at_devices_result(code: 0, n: p)
+
+@export_abi
+pub fn at_simulator_pin_validate(s, runtime, device: Slice[u8], edit d: Slice[u8]) -> u64:
+	facets fuel
+	if base_validate(runtime)!=as_u64(runtime.len) or base_validate(device)!=as_u64(device.len): return 0xffffffffffffffff
+	var text: Arena[u8]=arena_new(0)
+	var t: Arena[AtDevicesToken]=arena_new(0)
+	if not at_devices_allocate(n: s.len, edit storage: text): return 0xffffffffffffffff
+	var cursor: u32=0
+	let code=at_devices_parse(s:, edit text: text.as_mut_slice(), edit t:, edit cursor:)
+	if code!=0: return at_devices_result(code: 2, n: at_devices_error(s:, code:, cursor:, start: 0, edit d:))
+	return at_devices_pin_check(b: text.as_slice(), t:, runtime:, device:, edit d:)
+
+@export_abi
+pub fn at_simulator_pin_booted(s, runtime, device, id: Slice[u8], edit d: Slice[u8]) -> u64:
+	facets fuel
+	if base_validate(runtime)!=as_u64(runtime.len) or base_validate(device)!=as_u64(device.len) or base_validate(id)!=as_u64(id.len): return 0xffffffffffffffff
+	var text: Arena[u8]=arena_new(0)
+	var t: Arena[AtDevicesToken]=arena_new(0)
+	if not at_devices_allocate(n: s.len, edit storage: text): return 0xffffffffffffffff
+	var cursor: u32=0
+	let code=at_devices_parse(s:, edit text: text.as_mut_slice(), edit t:, edit cursor:)
+	if code!=0: return at_devices_result(code: 2, n: at_devices_error(s:, code:, cursor:, start: 0, edit d:))
+	let b=text.as_slice()
+	let devices=at_devices_member(b:, t:, parent: 1, key: b"devices")
+	let list=at_devices_member(b:, t:, parent: devices, key: runtime)
+	let a=t.at(list)
+	if a.tag==1:
+		var i=list+1
+		while i<a.end:
+			if at_devices_has(b:, t:, parent: i, key: b"udid", value: id) and at_devices_has(b:, t:, parent: i, key: b"state", value: b"Booted") and at_devices_has(b:, t:, parent: i, key: b"deviceTypeIdentifier", value: device): return 0
+			i=t.at(i).end
+	var p=at_devices_put(edit d:, p: 0, s: b"test simulator ")
+	p=at_devices_put(edit d:, p:, s: id)
+	p=at_devices_put(edit d:, p:, s: b" must be a booted ")
+	p=at_devices_put(edit d:, p:, s: device)
+	p=at_devices_put(edit d:, p:, s: b" on ")
+	p=at_devices_put(edit d:, p:, s: runtime)
+	p=at_devices_put(edit d:, p:, s: b"; point EXACT_TEST_BOOTED_SIMULATOR at that device")
+	return at_devices_result(code: 1, n: p)

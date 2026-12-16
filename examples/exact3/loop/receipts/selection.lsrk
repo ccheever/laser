@@ -1,0 +1,89 @@
+// Unit paths precede the hourly expansion, which gate rows never read.
+// Repeated paths are significant. Package and declaration lists instead
+// use a sorted set and a sorted multiset, respectively.
+@export_abi
+pub fn lo_receipts_paths(gate: bool, direct, total: u32) -> u64:
+	if direct>total: return LO_RECEIPTS_BAD
+	if gate: return as_u64(direct)
+	return as_u64(total)
+
+@export_abi
+pub fn lo_receipts_order(unique: bool, values: Slice[u64], text: Slice[u8], edit indices: Slice[u32]) -> u64:
+	facets fuel
+	if not lo_receipts_check(words: values, text:) or indices.len<values.len: return LO_RECEIPTS_BAD
+	var n: u32=0
+	for i in 0..<values.len:
+		var low: u32=0
+		var high=n
+		while low<high:
+			let mid=low+(high-low)/2
+			if lo_receipts_cmp(text:, a: values[indices[mid]], b: values[i])<0: low=mid+1
+			else: high=mid
+		if unique and low<n and lo_receipts_cmp(text:, a: values[indices[low]], b: values[i])==0: continue
+		var pos=n
+		while pos>low:
+			indices[pos]=indices[pos-1]
+			pos-=1
+		indices[low]=i
+		n+=1
+	return as_u64(n)
+
+// entries are sorted name spans plus a common flag. Prefixes are
+// declarations, selected package directories and the optional source.
+// An empty prefix here, unlike under(), matches only "" and "/...".
+@export_abi
+pub fn lo_receipts_candidates(whole: bool, entries, prefixes: Slice[u64], text: Slice[u8], edit indices: Slice[u32]) -> u64:
+	facets fuel
+	if entries.len%2!=0 or indices.len<entries.len/2 or not lo_receipts_check(words: prefixes, text:): return LO_RECEIPTS_BAD
+	var n: u32=0
+	for i in 0..<entries.len/2:
+		let word=entries[i*2]
+		let common=entries[i*2+1]
+		if common>1 or not lo_receipts_valid(text:, word:): return LO_RECEIPTS_BAD
+		if i>0 and lo_receipts_cmp(text:, a: entries[i*2-2], b: word)>=0: return LO_RECEIPTS_BAD
+		let path=text.tail(lo_receipts_start(word)).take(lo_receipts_size(word))
+		var yes=common==1 or (whole and lo_units_file(path:)!=0xffffffff)
+		for j in 0..<prefixes.len:
+			if yes: break
+			let p=prefixes[j]
+			let prefix=text.tail(lo_receipts_start(p)).take(lo_receipts_size(p))
+			if lo_receipts_is(a: prefix, b: b"."): yes=true
+			else if path.len>=prefix.len and path.eq_at(0,prefix):
+				yes=path.len==prefix.len or path[prefix.len]==47
+		if yes:
+			indices[n]=i
+			n+=1
+	return as_u64(n)
+
+fn lo_receipts_contains(list: Slice[u64], name: u64, text: Slice[u8]) -> bool:
+	facets fuel
+	for i in 0..<list.len:
+		if lo_receipts_cmp(text:, a: list[i], b: name)==0: return true
+	return false
+
+// Project one membership bit per known package and one selection bit
+// per workspace dependency. A glob anywhere reads the whole manifest.
+@export_abi
+pub fn lo_receipts_workspace(members, excluded, directories, keys, deps: Slice[u64], text: Slice[u8], edit flags: Slice[u8]) -> u32:
+	facets fuel
+	if directories.len>flags.len or deps.len>flags.len-directories.len: return 2
+	if not lo_receipts_check(words: members, text:) or not lo_receipts_check(words: excluded, text:): return 2
+	if not lo_receipts_check(words: directories, text:) or not lo_receipts_check(words: keys, text:) or not lo_receipts_check(words: deps, text:): return 2
+	for which in 0..<2:
+		var count=members.len
+		if which==1: count=excluded.len
+		for i in 0..<count:
+			var span: u64=0
+			if which==0: span=members[i]
+			else: span=excluded[i]
+			for j in 0..<lo_receipts_size(span):
+				let c=text[lo_receipts_start(span)+j]
+				if c==42 or c==63 or c==91: return 1
+	for i in 0..<directories.len:
+		let name=directories[i]
+		flags[i]=0
+		if lo_receipts_contains(list: members, name:, text:) and not lo_receipts_contains(list: excluded, name:, text:): flags[i]=1
+	for i in 0..<deps.len:
+		flags[directories.len+i]=0
+		if lo_receipts_contains(list: keys, name: deps[i], text:): flags[directories.len+i]=1
+	return 0

@@ -1,0 +1,88 @@
+from "types.lsrk" import ClThemeEntry
+from "forma_types.lsrk" import FormaKind
+from "theme.lsrk" import ClThemeStore, cl_theme_begin, cl_theme_add, cl_theme_find, cl_theme_count, cl_theme_value
+from "pool.lsrk" import ClPool, cl_pool_begin, cl_pool_add, cl_pool_find, cl_pool_text
+
+pub fn test_cl_pool_collision() -> bool:
+  facets fuel
+  var pool=cl_pool_begin(generation: 7)
+  var bytes: Arena[u8]=arena_new(0)
+  var spans: Arena[u32]=arena_new(0)
+  // Both hash to 0x8aa33d21 in the low word of FNV-1a.
+  let a=b"cb628ab1a7e"
+  let b=b"14e1f45a694"
+  if cl_pool_find(pool:, bytes:, spans:, word: a)!=4294967295: return false
+  if cl_pool_add(edit pool:, generation: 7, edit bytes:, edit spans:, word: a)!=0: return false
+  if cl_pool_add(edit pool:, generation: 7, edit bytes:, edit spans:, word: b)!=1: return false
+  if spans.at(2)!=0x8aa33d21 or spans.at(7)!=0x8aa33d21: return false
+  let keys=b"aiqyABCDEFGH"
+  for i in 0..<keys.len:
+    if cl_pool_add(edit pool:, generation: 7, edit bytes:, edit spans:, word: keys.tail(i).take(1))!=i+2: return false
+    if cl_pool_find(pool:, bytes:, spans:, word: a)!=0 or cl_pool_find(pool:, bytes:, spans:, word: b)!=1: return false
+  for i in 0..<keys.len:
+    if cl_pool_add(edit pool:, generation: 7, edit bytes:, edit spans:, word: keys.tail(i).take(1))!=i+2: return false
+  return pool.words==14 and pool.buckets==8 and spans.len==70 and bytes.len==34 and pool.length==34
+
+pub fn test_cl_pool_text() -> bool:
+  facets fuel
+  var pool=cl_pool_begin(generation: 1)
+  var bytes: Arena[u8]=arena_new(0)
+  var spans: Arena[u32]=arena_new(0)
+  var dst: FixedArray[u8,4]=fixed_new()
+  let word=b"\xc3\xa9\x00"
+  if cl_pool_add(edit pool:, generation: 1, edit bytes:, edit spans:, word: b"")!=0: return false
+  if cl_pool_add(edit pool:, generation: 1, edit bytes:, edit spans:, word:)!=1: return false
+  if cl_pool_find(pool:, bytes:, spans:, word: b"")!=0: return false
+  if cl_pool_find(pool:, bytes:, spans:, word: word.take(2))!=4294967295: return false
+  var short: FixedArray[u8,2]=fixed_new()
+  short[0]=42
+  dst[0]=42
+  dst[3]=43
+  if cl_pool_text(pool:, bytes:, spans:, id: 0, edit dst: dst.as_mut_slice())!=0: return false
+  if cl_pool_text(pool:, bytes:, spans:, id: 2, edit dst: dst.as_mut_slice())!=4294967295: return false
+  if cl_pool_text(pool:, bytes:, spans:, id: 1, edit dst: short.as_mut_slice())!=4294967295 or short[0]!=42: return false
+  if cl_pool_text(pool:, bytes:, spans:, id: 1, edit dst: dst.as_mut_slice())!=3: return false
+  return dst[0]==195 and dst[1]==169 and dst[2]==0 and dst[3]==43
+
+pub fn test_cl_pool_stale() -> bool:
+  facets fuel
+  let none: u32=4294967295
+  var pool=cl_pool_begin(generation: 7)
+  var bytes: Arena[u8]=arena_new(0)
+  var spans: Arena[u32]=arena_new(0)
+  if cl_pool_add(edit pool:, generation: 7, edit bytes:, edit spans:, word: b"ink")!=0: return false
+  if cl_pool_add(edit pool:, generation: 6, edit bytes:, edit spans:, word: b"ink")!=none: return false
+  if cl_pool_add(edit pool:, generation: 7, edit bytes:, edit spans:, word: b"\xc0\x80")!=none: return false
+  if spans.len!=5 or bytes.len!=3 or pool.words!=1: return false
+  if not bytes.push(99): return false
+  if cl_pool_find(pool:, bytes:, spans:, word: b"ink")!=none: return false
+  bytes.pop()
+  if not spans.push(0): return false
+  if cl_pool_add(edit pool:, generation: 7, edit bytes:, edit spans:, word: b"x")!=none: return false
+  spans.pop()
+  return cl_pool_find(pool:, bytes:, spans:, word: b"ink")==0
+
+pub fn test_cl_pool_theme() -> bool:
+  facets fuel
+  var pool=cl_pool_begin(generation: 5)
+  var bytes: Arena[u8]=arena_new(0)
+  var spans: Arena[u32]=arena_new(0)
+  var store=cl_theme_begin(generation: 5)
+  var rows: Arena[ClThemeEntry]=arena_new(0)
+  var values: Arena[u32]=arena_new(0)
+  var tuples: FixedArray[u32,1]=fixed_new()
+  let name=cl_pool_add(edit pool:, generation: 5, edit bytes:, edit spans:, word: b"ink")
+  let role=cl_pool_add(edit pool:, generation: 5, edit bytes:, edit spans:, word: b"primary")
+  let value=cl_pool_add(edit pool:, generation: 5, edit bytes:, edit spans:, word: b"#333")
+  let dark=cl_pool_add(edit pool:, generation: 5, edit bytes:, edit spans:, word: b"dark")
+  if cl_theme_add(edit store:, edit rows:, edit values:, generation: 5, inherited: false, name:, role:, value:, kind: FormaKind(tag: 1), span: 2, tuples: tuples.as_slice().take(0))!=0: return false
+  tuples[0]=name
+  if cl_theme_add(edit store:, edit rows:, edit values:, generation: 5, inherited: true, name: dark, role: 4294967295, value:, kind: FormaKind(tag: 1), span: 3, tuples: tuples.as_slice())!=1: return false
+  let word=cl_pool_find(pool:, bytes:, spans:, word: b"primary")
+  let id=cl_theme_find(store:, rows:, generation: pool.generation, word:)
+  if id!=0 or cl_theme_count(store:, rows:, values:, generation: 5, id:)!=0: return false
+  if cl_theme_count(store:, rows:, values:, generation: 5, id: cl_theme_find(store:, rows:, generation: 5, word: dark))!=1: return false
+  let text=cl_theme_value(store:, rows:, values:, generation: 5, id:, mode: 4294967295)
+  var dst: FixedArray[u8,4]=fixed_new()
+  if cl_pool_text(pool:, bytes:, spans:, id: text, edit dst: dst.as_mut_slice())!=4: return false
+  return dst[0]==35 and dst[1]==51 and dst[2]==51 and dst[3]==51

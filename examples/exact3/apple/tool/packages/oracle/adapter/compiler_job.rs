@@ -2,13 +2,16 @@
 // On an OS failure the current host operation propagates its original
 // error, ending the job before another request can be performed.
 fn requests(mode:u8,s:&[u8])->Vec<u8>{
-    super::bridge::write(|dst|super::bridge::ffi::at_packages_reuse(mode,s,dst))
+    super::bridge::validated(|dst|super::bridge::ffi::at_packages_reuse(mode,s,dst))
 }
 pub(in crate::build) fn cache_flags(out:&Path)->Result<Vec<String>>{
+    Ok(super::bridge::strings(&cache_bytes(out)?))
+}
+fn cache_bytes(out:&Path)->Result<Vec<u8>>{
     let mut answer=vec![];
     for op in requests(0,&[]){
         match op{
-            1=>answer=driver(out,0,&run("xcrun",&probe(0,""))?,&[]),
+            1=>answer=driver_bytes(out,0,&run("xcrun",&probe(0,""))?,&[]),
             _=>unreachable!()
         }
     }
@@ -16,7 +19,7 @@ pub(in crate::build) fn cache_flags(out:&Path)->Result<Vec<String>>{
 }
 pub(in crate::build) fn sdk_directory(out:&Path,name:&str,host:&mut Vec<String>)->Result<PathBuf>{
     use std::os::unix::ffi::{OsStrExt,OsStringExt};
-    let raw=super::bridge::write(|dst|super::bridge::ffi::at_packages_sdk_directory(
+    let raw=super::bridge::validated(|dst|super::bridge::ffi::at_packages_sdk_directory(
         out.as_os_str().as_bytes(),name.as_bytes(),dst));
     let path=PathBuf::from(std::ffi::OsString::from_vec(raw));
     for op in requests(1,&[]){
@@ -63,18 +66,22 @@ fn host_job(mode:u8,out:&Path,args:&[String],sources:&[PathBuf])->Result<(Vec<St
                 }
                 for arg in args{super::bridge::field(&mut s,arg);}
                 for src in sources{super::bridge::field(&mut s,&src.display().to_string());}
-                bytes=super::bridge::write(|dst|super::bridge::ffi::at_host_object(0,&s,dst));
+                bytes=super::bridge::validated(|dst|super::bridge::ffi::at_host_object(0,&s,dst));
             }
             _=>unreachable!()
         }
     }
-    let mut command=super::bridge::strings(&bytes);
+    let mut input=u32::try_from(bytes.len()).unwrap().to_le_bytes().to_vec();
+    input.extend_from_slice(&bytes);
+    let mut compile=false;
     for op in requests(mode+2,&bytes){
         match op{
-            8=>command.extend(cache_flags(out)?),
-            9=>{run_swift(&command,out)?;}
+            8=>input.extend(cache_bytes(out)?),
+            9=>compile=true,
             _=>unreachable!()
         }
     }
+    let command=super::bridge::strings(&requests(7,&input));
+    if compile{run_swift(&command,out)?;}
     Ok((command,path))
 }

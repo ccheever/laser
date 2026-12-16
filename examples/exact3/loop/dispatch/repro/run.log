@@ -1,0 +1,8 @@
+artifacts_call.lsrk 2 {"file":"artifacts_call.lsrk","ok":false,"diagnostics":[{"code":"project","severity":"Error","message":"artifacts_call.lsrk: K line 1: $TMPDIR/artifacts.lsrk: No such file or directory (os error 2)"}]}
+defects_call.lsrk 2 {"file":"defects_call.lsrk","ok":false,"diagnostics":[{"code":"project","severity":"Error","message":"defects_call.lsrk: K line 1: $TMPDIR/defects.lsrk: No such file or directory (os error 2)"}]}
+gate_call.lsrk 2 {"file":"gate_call.lsrk","ok":false,"diagnostics":[{"code":"project","severity":"Error","message":"gate_call.lsrk: K line 1: $TMPDIR/gate.lsrk: No such file or directory (os error 2)"}]}
+replay_call.lsrk 2 {"file":"replay_call.lsrk","ok":false,"diagnostics":[{"code":"project","severity":"Error","message":"replay_call.lsrk: K line 1: $TMPDIR/replay.lsrk: No such file or directory (os error 2)"}]}
+trace_call.lsrk 2 {"file":"trace_call.lsrk","ok":false,"diagnostics":[{"code":"project","severity":"Error","message":"trace_call.lsrk: K line 1: $TMPDIR/trace.lsrk: No such file or directory (os error 2)"}]}
+1 0 0
+65535 0 0
+65536 0 1
