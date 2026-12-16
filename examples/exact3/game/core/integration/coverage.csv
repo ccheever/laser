@@ -1,0 +1,6 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/core/src/lib.rs,484,src,untouched,0,,Root interface
+game/core/tests/games/mod.rs,360,test,untouched,0,,Acceptance fixtures
+game/core/tests/measure_lists.rs,87,test,untouched,0,,Ignored large lists measurement
+game/core/tests/slice.rs,1320,test,untouched,0,,Acceptance
+game/core/tests/suite.rs,136,test,untouched,0,,Registration
