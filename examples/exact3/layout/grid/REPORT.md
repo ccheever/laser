@@ -137,7 +137,14 @@ The audit now compares that revision and accepts either command spelling.
 It rejected three altered revisions, three unknown commands and three
 omissions. [Four tests](oracle/test_sweeps.py) also checked invalidation,
 outcome integrity, caps and explanations for survivors. The audit passed
-in the staged tree and checkout.
+in the staged tree, checkout and a clean archive of fa443aaa8a.
+
+On fa443aaa8a, two repository checks passed 22 of 22 validation cases
+and the issue format check, then reported
+`LLP references and metadata: spawnSync python3 ETIMEDOUT` at the
+60-second gate limit. Running `python3 ref-check` separately passed
+with 337 documents and 2,371 references in 66,377 files. There were
+zero errors and zero unchecked references.
 
 The individual interface captures remain on 335a4d45. The
 [post-merge run](oracle/seam-runs/adopted.json) and the combined
