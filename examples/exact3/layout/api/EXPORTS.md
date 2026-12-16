@@ -641,3 +641,30 @@ remaining credit for the scheduler. la_ancestors_save moves a pending
 walk on yield. A failed save keeps the local walk live. Resume once
 with la_ancestors_resume. Use la_ancestors_finish only after the
 scheduler has closed the transaction, then dispose of the empty box.
+
+## Paged SimpleTree slots
+
+Vendor shared/paged_tree.lsrk and its shared/tree.lsrk sibling. The
+existing LaTreeSlot and header keep their layout. Supply the original
+24 header words separately and a contiguous page of whole 56-word
+rows. first is the absolute index of the page's first row. Obtain a
+one-based u64 index from la_wide_slot_request before insertion. Zero
+refuses. For an existing slot use its absolute key. la_wide_slot_insert,
+la_wide_slot_writable, la_wide_slot_take and la_wide_slot_restore keep
+the packed operations' transfer rules. A first index of 0xffffffff is
+valid. Free link 0x100000000 denotes that row.
+
+## Paged StoredText
+
+Include shared/paged_text.lsrk with shared.lsrk and tree's scan and
+classification operations. Use one LaPagedText per backing object.
+la_wide_text_begin takes a unique tree, storage, version triple and
+u64 length. For nonempty strings, la_wide_text_page identifies the
+16 KiB block at a u64 byte offset. Use la_wide_text_write in order
+with the actual writable backing page. Freeze all installed bytes.
+The first visible page ends classification. Every page must still
+be placed before la_wide_text_retain or la_wide_text_scan. Keep the
+original nine scan words. On release, 2 transfers the written prefix
+for disposal, 1 keeps it live and 0 refuses. Empty text uses the tree's
+existing absent-text case. Keep this hold alongside a style snapshot
+when the packed length cannot represent the complete object.

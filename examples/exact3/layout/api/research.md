@@ -2170,3 +2170,18 @@ The focused verification now passes on both targets after separating
 retirement and enumerating the same six cancellation prefixes.
 The revised fragment sweep caught 40/40 including short reservations,
 non-fragment queue heads and malformed capacities.
+
+### Wide tree and text providers
+
+Both packed and paged slot operations produced identical header, row,
+key and journal words for two inserts and a take and restore. The high
+page test issued the last legal u32 index, reused it with a new
+generation, undid the reuse, restored the removed row, and undid the
+growth. Header count and last free link both reached 2^32. The text
+test wrote and scanned 16,385 actual bytes over a page boundary. A
+second test resumed a simulated live prefix at 2^32, transferred the
+final five bytes and used the full version and byte offset. These
+four tests passed all three arms. The existing packed API is unchanged.
+The child sweep now detects 40 of 40 faults after adding a hinted but
+empty destination and an exactly sized source. The flow sweep also
+detected 40 of 40 without a timeout.

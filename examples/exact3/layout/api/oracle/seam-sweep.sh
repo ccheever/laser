@@ -21,6 +21,12 @@ elif [[ $1 = ancestors ]]; then
     cat "$testfile" shared.lsrk vendor/layout/unit/lib.lsrk > "$file"
     PYTHONPATH=oracle python3 -B -c 'from seams import ancestor_storage; print(ancestor_storage(True))' >> "$file"
     testfile=$file
+elif [[ $1 = paged_text ]]; then
+    file=$(mktemp "$TMPDIR/paged_text_XXXXXXXX.lsrk")
+    trap 'rm -f "$file"' EXIT
+    cat "$testfile" shared.lsrk shared/paged_text.lsrk tree/scan.lsrk > "$file"
+    PYTHONPATH=oracle python3 -B -c 'from seams import selection; print(selection("tree/admission.lsrk","la_tree_classify","la_tree_classify_stored"))' >> "$file"
+    testfile=$file
 elif [[ $1 = grid_tree ]]; then
     file=$(mktemp "$TMPDIR/tree_XXXXXXXX.lsrk")
     trap 'rm -f "$file"' EXIT

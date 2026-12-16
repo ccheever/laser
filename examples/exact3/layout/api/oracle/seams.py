@@ -253,6 +253,7 @@ def check():
     tests+="\n"+grid_flow()
     tests+="\n"+grid_tree()
     tests+="\n"+ancestor_storage()
+    tests+="\n"+Path("shared/paged_text.lsrk").read_text()
     tests+="\n"+Path("shared/grid_questions.lsrk").read_text()
     tests+="\n"+chunk_storage()
     tests+="\n"+Path("oracle/storage/chunks_tests.lsrk").read_text()
