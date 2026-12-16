@@ -1897,3 +1897,29 @@ selects the exact module effect callback from sources and the selection
 program from sites. These are existing production declarations. The
 additional consuming tests use a Plan string pool and table replacement
 and order a mapped winner, guard and input.
+
+## Checked temporary plan comparison
+
+The CLI package with effects and selection passed 80 cases on both
+targets, with 5,885 of 8,555 Wasm sites approved. The [three additional
+inputs](oracle/cli_checked.rs) parse, check and lower complete files with
+contract-syntax, contract-types and contract-lower at fa6a2bcc. The route
+comes from the empty pages case in contract/cli/tests/it/static_data_pages.rs.
+The assertion cases distinguish a lone boolean from two different sides.
+Each file also checks that the other compile operation returns no plan.
+Compile the producer as a Rust 2024 binary against those three libraries
+from a single release build and compare stdout to [the ledger](oracle/cli_checked.tsv).
+Using a stale types library from a different build initially failed
+with E0308 on the syntax File type. Relinking with the types dependency
+of the lower build resolved it.
+
+[The K consumer](oracle/cli_checked.lsrk) gets the literal tags,
+kernel digest and compiler identity as inputs. It prepares the two
+small tables, seals the checked file, emits the selected bodies,
+checks both item ranges, finishes and encodes the builder and publishes
+through phase 13 and the refusal merge. It compares the bytes only
+after looking up the final result. The first release Wasm replay
+matched 158, 161 and 161 bytes. The two sides of the second assertion
+occupy separate ranges at offsets 0 and 3. The fixture constructs
+the input leases directly. Parsing, type inference and arbitrary app
+bodies remain outside this comparison.

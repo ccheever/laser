@@ -108,3 +108,24 @@ fn cli_wire_equal(dst: Arena[u8], first: u32, expected: Slice[u8]) -> bool:
 """
     print('CLI Rust Plan byte comparisons',len(answers),[len(x) for x in answers],flush=True)
     return fixture.replace(lookup,'\n'.join([lookup,*checks]))+compare
+
+
+def checked_vectors(src):
+    """Compare complete temporary plans with the pinned Rust lowerer."""
+    cases=[(src/'oracle/cli_checked.lsrk').read_text()]
+    lengths=[]
+    rows=(src/'oracle/cli_checked.tsv').read_text().splitlines()
+    assert len(rows)==3
+    for i,row in enumerate(rows):
+        *values,encoded=row.split('\t')
+        args=list(map(int,values))
+        assert args[:3]==[[2,1,3],[2,1,0],[3,2,3]][i] and len(args)==9
+        wire=bytes.fromhex(encoded)
+        assert wire[:4]==b'EXPL'
+        lengths.append(len(wire))
+        keys='kind left right kernel identity lo ln ro rn'.split()
+        call=', '.join(f'{name}: {v}' for name,v in zip(keys,args))
+        cases.extend([f'pub fn test_cl_cli_checked_{i}() -> bool:', '  facets fuel',
+                      f'  return cli_checked_case({call}, want: {literal(wire)})',''])
+    print('CLI checked lower comparisons',len(lengths),lengths,flush=True)
+    return cases

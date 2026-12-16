@@ -2264,3 +2264,10 @@ operations. Use the same Plan strings, tables and body stores across
 these callbacks. oracle/cli_steps.lsrk shows the effect substitution
 and module replacement, plus one mapped selection sequence. A pending
 declaration still requires the live expression, scope and clone.
+
+The CLI package check now also consumes three complete outputs of
+contract-lower. See oracle/cli_checked.lsrk for the call sequence with
+a one-sided assertion, two distinct body ranges or an empty pages list.
+Keep the Plan constructor's schema digest and compiler identity from the
+same deployment. The test only reads the expected bytes after the outer
+job has finished.
