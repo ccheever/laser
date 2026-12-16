@@ -41,5 +41,6 @@ fi
 python3 -B "$here/oracle/run.py" "$mode"
 if [[ $mode == check ]]; then
     python3 -B "$here/oracle/supplement.py" check
+    python3 -B "$here/oracle/adapter/answers.py"
     echo "Receipt saved in $PWD/evidence.json"
 fi

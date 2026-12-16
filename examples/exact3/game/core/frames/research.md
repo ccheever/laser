@@ -1019,3 +1019,25 @@ failed at present_fixes.rs line 496. The presentation returned normally
 when the game expected the duplicate instance to be refused. This check
 uses the Rust suite's own assertion in addition to the routine early
 returns and the K operand reversal.
+
+### Detecting an answer discarded after the call
+
+The new [control](oracle/adapter/answers.py) uses the runtime entry
+list from the linked games. It builds each binding separately with
+two independent switches after the successful native call. One zeroes
+the decision under test. The other supplies the Rust result for the
+specific arguments in probes.rs. Both ordinary runs must pass. Only
+the binding forwarding the actual decision may expose the zero to
+the probe. A substitute that conceals the change fails the check.
+For records the probe observes the requested field. The controls
+cover this ABI boundary and these inputs. They do not prove the
+behavior of arbitrary game closures.
+
+All 19 linked bindings exposed the zero. All 19 substituted versions
+concealed it and were rejected. A separate scratch edit that always
+called K and then returned Rust tuple comparison for gc_frames_pair
+failed the same check. The original clean archive ran through the
+supplementary tests. The new final step ran on that build's untouched
+observed bindings and static library. No K, game, overlay, or probe
+source changed between the two runs. The receipt also records a hash
+of the adapter files, checked by the Rust-free inputs command.

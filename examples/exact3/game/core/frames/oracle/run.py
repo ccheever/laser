@@ -256,7 +256,12 @@ if mode in owned.subjects:
 if mode=='inputs':
     saved=json.loads((home/'evidence.json').read_text())
     r=saved['rungs']
+    from adapter.receipt import adapter_digest
     mismatches=[]
+    if r['3'].get('adapter_sha256') != adapter_digest():
+        mismatches.append('adapter files changed')
+    if r['3'].get('answer_substitutions_refused') != len(r['3']['runtime_entries']):
+        mismatches.append('adapter answer control count changed')
     for name,src,digest in [
         ('library',library(),saved['library_sha256']),
         ('main',replay_body(),r['2']['replay_sha256']),

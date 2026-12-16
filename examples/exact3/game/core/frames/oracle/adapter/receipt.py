@@ -5,6 +5,14 @@ from pathlib import Path
 import re
 
 
+def adapter_digest():
+    h=hashlib.sha256()
+    for path in sorted(Path(__file__).resolve().parent.iterdir()):
+        if path.suffix in ('.rs','.sh','.py'):
+            h.update(path.name.encode()+b'\0'+hashlib.sha256(path.read_bytes()).digest())
+    return h.hexdigest()
+
+
 def bridge():
     home = Path(__file__).resolve().parents[2]
     # The first sections are the scalar ABI. Exclude the private record

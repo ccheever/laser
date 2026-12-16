@@ -1715,7 +1715,8 @@
         "python3 -B oracle/adapter/timings.py",
         "cargo build --offline --locked --release -p exact-game-core --message-format=json",
         "rustc --test --edition=2021 -O -Coverflow-checks=yes -Adead_code [Cargo and K paths] measurements.rs",
-        "./measurements --ignored --test-threads=1 --nocapture"
+        "./measurements --ignored --test-threads=1 --nocapture",
+        "python3 -B oracle/adapter/answers.py"
       ],
       "typed_retry": [
         "failed row: 2",
@@ -1731,7 +1732,9 @@
         "3 true 0 0 0 0",
         "4 false 0 1 0 1",
         "5 false 0 0 0 0"
-      ]
+      ],
+      "answer_substitutions_refused": 19,
+      "adapter_sha256": "d665ccee8760d39312ccdde055d1d7619b70e7908509231a7b93ba89393ca209"
     }
   },
   "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",

@@ -165,7 +165,12 @@ For individual games, pass `pair`, `field`, `batch`, `staging`, `copies`,
 The full command also runs the private storage fixtures and all
 replay programs on release wasm32. The adapter
 records successful K returns for each binding and fails if a probe
-accepts an injected early return. A separate release game compares
+accepts an injected early return. The last step also changes one
+successful K output at a time. Every binding must expose that change
+to the probe. For each binding a separate control substitutes the
+Rust answer for the probe inputs and must fail this check. The
+input check covers the adapter sources and the control count.
+A separate release game compares
 typed cache behavior with stock Rust, including callback failure and
 recursive initialization. All compared values here are integral or
 byte strings.
@@ -178,7 +183,7 @@ mutation commands and the limits of the implementation.
 The core join includes 804 lines of Frames K. Nine additional
 modules contain 767 lines of K. Separate scaffolding comprises
 953 lines of Rust harvesters, 2,734 lines of K tests and private
-providers, 1,222 lines of Python, 47 lines of JavaScript, 92 lines
-of C including the allocator header and a 45-line shell entry.
-The adapter directory adds 564 lines of Rust, Python and shell.
+providers, 1,227 lines of Python, 47 lines of JavaScript, 92 lines
+of C including the allocator header and a 46-line shell entry.
+The adapter directory adds 656 lines of Rust, Python and shell.
 Counts exclude generated bindings, vectors and upstream fixtures.
