@@ -463,3 +463,15 @@ crosses the host boundary. The replay constructs the same join in
 | `p3_points_store(edit points, slot, value)` | Store P3RowWork by scalar slot, disallow gaps. |
 | `p3_shadow_copy(edit rows, row, work, bodies)` | Retain the gathered row and initial work in P3ScalarCopy. Require at most four points. Check distinct live endpoints before allocation. |
 | `p3_shadow_group(edit rows, edit bodies, group, op, limits)` | Preflight all gathered indices and endpoints. Apply the scalar pass to independent P3RowEnd values in lane order. Return scalar visits, or u64 max on invalid group. |
+
+## Search event transfer
+
+Import `P3SweepEvent` from `shared/events.lsrk`. Tags follow the
+frozen declaration. The sweep slot is local to one search iteration.
+
+| Operation | Contract |
+|---|---|
+| `p3_event_miss()` | Tag 0 with infinite time and no sweep slot. |
+| `p3_event_impact(sweep, advances, at, nx, ny, nz, ax, ay, az, bx, by, bz, vn, k)` | Tag 1 retains both arms and all impact terms. |
+| `p3_event_clamp(sweep, advances, at, nx, ny, nz)` | Tag 2 retains the clamp axis. Like an impact, require a slot below 0xffffffff. |
+| `p3_event_offer(edit first, event, writable, remaining)` | Require both tags in range. Ignore misses, nonwritable endpoints at or past remaining time and ties. Return true on replacement. |

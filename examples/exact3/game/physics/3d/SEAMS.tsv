@@ -44,7 +44,7 @@ Shadow.group.scalar	callback	game/physics/3d/src/solver.rs,game/physics/3d/src/s
 SolverScratch.packs	storage	game/physics/3d/src/solver.rs,game/physics/3d/src/solver/lanes/check.rs	1526	published
 SolverScratch.scalar_points	storage	game/physics/3d/src/solver.rs,game/physics/3d/src/solver/lanes/check.rs	1526	published
 SolverScratch.shadow	object	game/physics/3d/src/solver.rs,game/physics/3d/src/solver/lanes/check.rs	1526	published
-Event	payload	game/physics/3d/src/ccd.rs,game/physics/3d/src/ccd/search.rs	1478	open
+Event	payload	game/physics/3d/src/ccd.rs,game/physics/3d/src/ccd/search.rs	1478	published
 Buffers	object	game/physics/3d/src/lib.rs,game/physics/3d/src/step.rs	1351	open
 Physics3D.state	storage	game/physics/3d/src/lib.rs,game/physics/3d/src/step.rs	1351	open
 Walk	callback	game/physics/3d/src/mesh_windows.rs,game/physics/3d/src/part_walk.rs,game/physics/3d/src/step.rs	1350	published

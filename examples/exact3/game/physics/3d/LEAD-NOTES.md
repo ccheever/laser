@@ -1058,3 +1058,17 @@ and singleton point work. `p3_pack_store` and `p3_points_store`
 use the slot within each class. Establish the gathered rows
 and endpoint copies before starting the first pass. Discard the
 attempt on a failed allocation.
+
+## Sweep events
+
+### search
+
+For `src/ccd/search.rs` (738) use the constructors from
+`shared/events.lsrk`. Keep both arms in endpoint order. Pass
+relative time and the exact number of advances used.
+
+### drift
+
+For `src/ccd.rs` (740), initialize the iteration with a miss.
+Apply clamp certification before `p3_event_offer`. The stored
+time is the next search limit. Equal times keep the first sweep.
