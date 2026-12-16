@@ -26,38 +26,23 @@ if not shutil.which("wasm-ld"):
     wrapper.write_text('#!'+sys.executable+'\nimport os,sys\nos.execv('+repr(str(bindir/'wasm-ld'))+', ["wasm-ld"]+sys.argv[1:])\n')
     wrapper.chmod(0o755)
     env["PATH"]+=os.pathsep+str(work)+os.pathsep+str(bindir)
+from sweep import discover, verify
+from controls import inject, executable, check
 if sys.argv[1:]==['mutate']:
-    env['MUT_DRIVER']=str(Path(__file__).resolve().with_name('replay.py'))
-    env['TMPDIR']=str(work)
-    # Preserve every raw result. Only a documented, identical program may survive.
-    accepted=Path("mutation-survivors.tsv")
-    equivalent={}
-    if accepted.exists():
-        for entry in accepted.read_text().splitlines()[1:]:
-            file,line,column,old,new,digest,why=entry.split("\t")
-            assert hashlib.sha256(Path(file).read_bytes()).hexdigest()==digest
-            assert Path(file).read_text().splitlines()[int(line)-1][int(column)-1:].startswith(old)
-            equivalent[file,line,old,new]=why
-    rows=[]
-    for file in sorted(root.glob('*.lsrk')):
-        env['MUT_UNIT']=file.name
-        env['MUT_BEFORE']=str(file)
-        log=work/(file.stem+'.tsv')
-        command='if [ -n "$BASH_ENV" ]; then . "$BASH_ENV"; fi; python3 -B "$MUT_DRIVER"'
-        log.unlink(missing_ok=True)
-        result=subprocess.run(['kmutate',file.name,'--root','.', '--max','40','--seed','1',
-                               '--timeout','600','--run',command,'--out',log],env=env)
-        assert log.exists() and result.returncode in (0,1),file.name
-        lines=log.read_text().splitlines()
-        rows.extend(lines if not rows else lines[1:])
-    (work/'kmutate.tsv').write_text("\n".join(rows)+"\n")
+    assert 'git='+env['K_PIN'] in subprocess.check_output([laser,'--version'],text=True)
+    rows=discover(root,work,env)
+    known=set()
+    for file in ('mutation-survivors.tsv','oracle/resolutions.tsv'):
+        for line in Path(file).read_text().splitlines()[1:]:
+            cols=line.split('\t')
+            if file.startswith('oracle'):
+                if cols[4].startswith('test_'): known.add(tuple(cols[:4]))
+            else:
+                assert hashlib.sha256(Path(cols[0]).read_bytes()).hexdigest()==cols[5]
+                known.add((cols[0],cols[1],cols[3],cols[4]))
     for line in rows[1:]:
-        filename,n,_,old,new,outcome,*rest=line.split("\t")
-        if outcome=="refused": continue
-        assert outcome=="SURVIVED",line
-        explanation=equivalent.pop((filename,n,old,new),None)
-        assert explanation,line
-        print("Equivalent",filename,n,explanation)
+        f,n,_,old,new,outcome,*_=line.split('\t')
+        assert outcome=='refused' or (outcome=='SURVIVED' and (f,n,old,new) in known),line
     sys.exit()
 
 pin,provenance=os.environ['K_PIN'],'$K_PIN'
@@ -93,7 +78,7 @@ def run(*args,cwd=work,refuse=False):
 def cargo(action,*args):
     return run('cargo',action,'--offline','--locked','-p',pkg,*args,cwd=tree)
 
-stage=evidence['rung1']=dict(commands=[],vendor={})
+stage=evidence['rung1']=dict(commands=[],vendor={},mutation_manifests={})
 snapshots=root.parents[2]/'base'/'snapshot'
 latest=max(p.name for p in snapshots.iterdir() if re.fullmatch('[0-9]{3}',p.name))
 # Combine packages with just one copy of every shared definition.
@@ -101,6 +86,7 @@ packages=['device','media','photos','sign-in'] if combined else [name]
 sources={}
 for package in packages:
     directory=root.parent/package
+    if not k_only: stage['mutation_manifests'][package]=verify(directory,pin)
     base=directory/'vendor/base'
     for local in sorted(base.rglob('*.lsrk')):
         rel=local.relative_to(base)
@@ -157,7 +143,7 @@ def overlay(src,dest,depth=0):
                 assert not (out/part).is_symlink()
                 if not (out/part).exists() or (f/part).read_bytes()!=(out/part).read_bytes():
                     shutil.copyfile(f/part,out/part)
-            for extra in ('build.rs','src/kernel.rs','src/storage.rs','examples/baseline.rs','examples/generated.rs',
+            for extra in ('build.rs','src/kernel.rs','src/storage.rs','src/pieces.rs','examples/limits.rs','examples/baseline.rs','examples/generated.rs',
                           'examples/common.rs','examples/vectors.rs','examples/refusals.rs'):
                 (out/extra).unlink(missing_ok=True)
             for other in f.iterdir():
@@ -180,14 +166,24 @@ overlay(rust,tree)
 # reducer or schema call cannot stand in for a native operation.
 native_entries={
     'device': 'dev_batch dev_command dev_device_info_json dev_event dev_network_state_json dev_queue dev_request dev_script dev_wakes',
-    'media': 'med_admission med_bridge med_file med_filename med_host med_message med_request med_scenario med_text',
+    'media': 'med_admission med_bridge med_file med_filename med_host med_message med_recording_json med_request med_scenario med_text',
     'photos': 'ph_asset_json ph_call ph_cleanup ph_default ph_forward ph_message ph_mime ph_next ph_operation ph_queue ph_result ph_stage ph_wakes',
     'sign-in': 'si_assertion si_door si_host si_label si_next si_revocations si_scenario si_unbound',
+}
+
+# Baseline inventory includes reducer, schema and native calls. Missing
+# calls fail even if a modified adapter never reaches the selected binding.
+package_entries={
+    'device': 'dev_batch dev_battery dev_command dev_device_info_json dev_event dev_initial dev_logical_cpus dev_monitor dev_network_state_json dev_queue dev_request dev_schema dev_script dev_step dev_wakes',
+    'media': 'med_admission med_bridge med_capture med_drain med_file med_filename med_host med_initial med_message med_metadata med_profile_step med_push med_recording_json med_request med_scenario med_schema med_text',
+    'photos': 'ph_asset_json ph_call ph_cleanup ph_default ph_forward ph_initial ph_load ph_message ph_mime ph_next ph_operation ph_queue ph_result ph_schema ph_stage ph_step ph_validate_android_media_uri ph_wakes',
+    'sign-in': 'si_assertion si_authorize_request si_door si_host si_initial si_label si_next si_revocations si_scenario si_schema si_step si_unbound si_verify_assertion_nonce',
 }
 
 def substitute(directory, crate):
     for f in ('lib.rs','native.rs'):
         shutil.copyfile(directory/'oracle/adapter'/f,crate/'src'/f)
+    shutil.copyfile(Path(__file__).with_name('pieces.rs'),crate/'src/pieces.rs')
     storage=directory/'oracle/adapter/storage.rs'
     if storage.exists():
         shutil.copyfile(storage,crate/'src/storage.rs')
@@ -212,6 +208,7 @@ def substitute(directory, crate):
     bindings,n=re.subn(r'^pub fn (\w+)\(.*? -> Result<[^,]+, LaserError> \{$',
         instrument,bindings,flags=re.M)
     assert n>0
+    bindings=inject(bindings,set(package_entries[directory.name].split()))
     (crate/'src/kernel.rs').write_text(bindings)
     (crate/'build.rs').write_text('fn main(){ println!("cargo:rustc-link-search=native='+str(work)+'"); println!("cargo:rustc-link-lib=static=corepkg"); }')
 
@@ -284,14 +281,30 @@ stage['original']=original
 stage['tests_sha256']=hashlib.sha256((crate/'src/tests.rs').read_bytes()).hexdigest()
 shutil.copyfile('oracle/vectors.rs',examples/'vectors.rs')
 shutil.copyfile('oracle/common.rs',examples/'common.rs')
-def panic_cases():
+def limits():
+    file=examples/'limits.rs'
+    source=Path(__file__).with_name('limits.in').read_text()
+    source=source.replace('PACKAGE',name.replace('-','_')).replace('REDUCER',reducer)
+    file.write_text(source+Path('oracle/limits.rs').read_text())
+    try:
+        return json.loads(cargo('run','-q','--example','limits'))
+    finally:
+        file.unlink()
+stage['limits']=limit_reference=limits()
+
+def panic_cases(config=()):
     file=examples/'refusals.rs'
     shutil.copyfile('oracle/refusals.rs',file)
     try:
-        return json.loads(cargo('run','-q','--example','refusals'))
+        return json.loads(cargo('run','-q',*config,'--example','refusals'))
     finally:
         file.unlink()
 if name=='media':
+    profiles=[('--config',f'profile.dev.package.exact-pkg-media.overflow-checks={checked}',
+               '--config',f'profile.dev.package.exact-pkg-media.debug-assertions={debug}')
+              for checked,debug in [('true','false'),('false','true')]]
+    crossed=[panic_cases(c) for c in profiles]
+    assert crossed[0]!=crossed[1]
     reference=panic_cases()
     assert any('panic' in row[-1] for row in reference)
 raw=cargo('run','-q','--example','vectors')
@@ -341,7 +354,14 @@ fcntl.flock(lock,fcntl.LOCK_EX)
 overlay(rust,tree)
 assert hashlib.sha256((crate/'src/tests.rs').read_bytes()).hexdigest()==evidence['rung2']['tests_sha256']
 substitute(root,crate)
+stage['limits']=limits()
+assert stage['limits']==limit_reference
 if name=='media':
+    stage['overflow_profiles']=[]
+    for config,expect in zip(profiles,crossed):
+        rows=panic_cases(config)
+        assert rows==expect
+        stage['overflow_profiles'].append(dict(config=config,cases=len(rows),panics=sum('panic' in r[-1] for r in rows)))
     projected=panic_cases()
     assert len(projected)==len(reference)
     for orig,actual in zip(reference,projected):
@@ -381,6 +401,16 @@ for key,package in [('package',pkg),('dependent','exact-module-registry')]:
         assert calls and original==passed_cases(log)
         assert (crate/'src/tests.rs').read_bytes()==(rust/'modules/packages'/name/'src/tests.rs').read_bytes()
         stage['matched_package_tests']=len(original)
+        entries=set(package_entries[name].split())
+        reached={n for n in calls if n.startswith(prefix+'_')}
+        assert required<=entries and reached==entries,(reached-entries,entries-reached)
+        binary=executable(cargo)
+        refused=check(binary,crate,entries,env)
+        for entry in sorted(entries):
+            stage['commands'].append(f'EXACT_TEST_WRONG_K={entry} $CARGO_LIB_TEST --test-threads=1')
+        stage['wrong_answer_controls']={'entries':len(entries),'refused':len(refused),'failed_tests':refused}
+        assert entries==refused.keys(), f'{name}: accepted wrong K output {sorted(entries-refused.keys())}'
+        print(name,len(refused),'individual wrong K answers refused',flush=True)
     counts=re.findall(r'test result: ok[.] (\d+) passed; 0 failed; (\d+) ignored',log)
     stage[key]=dict(name=package,passed=sum(int(x) for x,y in counts),ignored=sum(int(y) for x,y in counts))
     assert stage[key]['passed']>0
@@ -394,6 +424,8 @@ stage['unreplayed']=sorted(local.keys()-via_tests)
 assert not stage['unreplayed'],stage['unreplayed']
 exports=set(re.findall(r'^@export_abi\npub fn ('+prefix+r'_\w+)',body,re.M))
 observed=set(stage['package']['k_entries']) | set(stage['dependent']['k_entries'])
+stage['base_entries']=sorted(x for x in observed if x.startswith('base_'))
+observed-=set(stage['base_entries'])
 assert observed and observed<=exports,observed-exports
 stage['direct_calls']=sorted(observed)
 # This is a static upper bound on coverage, not a branch trace. Some exported

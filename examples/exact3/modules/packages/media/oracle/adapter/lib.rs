@@ -50,6 +50,7 @@ pub enum MediaError {
 pub const PCM_TAP_CAPACITY: u32 = 32;
 
 mod kernel;
+mod pieces;
 use kernel::*;
 pub fn schema() -> ModuleSchema {
     let mut dst = vec![0; 16384];
@@ -83,31 +84,41 @@ impl L1Reducer for MediaReducer {
             }
             _ => (0, "", 0, serde_json::Value::Null),
         };
+        let mut table = pieces::Strings::default();
         let [session, durable, data] =
-            [&state.session, &state.durable, &payload].map(|v| serde_json::to_vec(v).unwrap());
-        let mut dst = vec![0; 1024 + 4 * (session.len() + durable.len() + data.len())];
+            [&state.session, &state.durable, &payload].map(|v| table.wire(v));
+        let estimate = session.len() + durable.len() + data.len();
+        let mut dst = vec![0; (1024 + 4 * estimate).min(pieces::MAX)];
+        let mut checked = true;
         loop {
             let n = med_profile_step(
                 tag,
-                name.as_bytes(),
+                pieces::bounded(name),
                 id,
                 env.now_ms,
                 env.target.as_str().as_bytes(),
                 &session,
                 &durable,
                 &data,
-                cfg!(debug_assertions),
+                checked,
                 &mut dst,
             )
             .unwrap();
             if n == u32::MAX {
-                dst.resize(dst.len() * 2, 0);
+                dst.resize(pieces::grow(dst.len(), 0), 0);
                 continue;
             }
             match u32::MAX - n {
                 2 => index_panic(&state.session, "recording"),
-                3 => panic!("attempt to add with overflow"),
-                4 => panic!("attempt to subtract with overflow"),
+                // K reports the first overflowing operation before publication.
+                // Perform that operation under this crate's overflow-checks.
+                // Only a wrapping build can reach the retry.
+                kind @ (3 | 4) => {
+                    let x = std::hint::black_box(if kind == 3 { u64::MAX } else { 0 });
+                    std::hint::black_box(if kind == 3 { x + 1 } else { x - 1 });
+                    checked = false;
+                    continue;
+                }
                 5 => index_panic(&state.session["pendingGap"], "last"),
                 6 => index_panic(&state.session, "recordedBoxes"),
                 7 => index_panic(&state.session, "pcmCapacity"),
@@ -115,12 +126,7 @@ impl L1Reducer for MediaReducer {
                 9 => index_panic(&state.session, "pcmRing"),
                 _ => {}
             }
-            // This is the typed projection of K output. A resumed Value can
-            // legitimately be nested more deeply than the text parser default.
-            let mut decoder = serde_json::Deserializer::from_slice(&dst[..n as usize]);
-            decoder.disable_recursion_limit();
-            let (session, effects) = Deserialize::deserialize(&mut decoder).unwrap();
-            decoder.end().unwrap();
+            let (session, effects) = table.decode(&dst[..n as usize]);
             return (
                 ReducerState {
                     session,
@@ -196,15 +202,19 @@ impl CaptureSession {
             if code != 5 {
                 return result(code);
             }
-            self.0.resize(self.0.len() * 2, 0)
+            self.0.resize(pieces::grow(self.0.len(), 0), 0)
         }
     }
     pub fn drain_pcm_tap(&mut self, limit: usize) -> Vec<LossTolerantRecord<PcmChunk>> {
-        let mut dst = vec![0; 8 * (self.0.len() / 6 + 1)];
-        let n = med_drain(&mut self.0, limit as u64, &mut dst).unwrap();
-        dst[..8 * n as usize]
-            .chunks_exact(8)
-            .map(|v| {
+        // A complete drain can contain more than u32::MAX output words.
+        let mut remaining = limit.max(1);
+        let mut records = Vec::new();
+        let rows = remaining.min(4096).min(self.0.len() / 6 + 1);
+        let mut dst = vec![0; 8 * rows];
+        loop {
+            let batch = rows.min(remaining);
+            let n = med_drain(&mut self.0, batch as u64, &mut dst).unwrap() as usize;
+            records.extend(dst[..8 * n].chunks_exact(8).map(|v| {
                 if v[1] != 0 {
                     LossTolerantRecord::Gap {
                         delivery_seq: v[0],
@@ -225,8 +235,12 @@ impl CaptureSession {
                         },
                     }
                 }
-            })
-            .collect()
+            }));
+            remaining -= n;
+            if remaining == 0 || n < batch {
+                return records;
+            }
+        }
     }
     pub fn destroy(&mut self) {
         result(med_capture(&mut self.0, 3, 0, 0, 0, 0).unwrap()).unwrap()

@@ -56,6 +56,7 @@ pub enum SignInError {
 }
 
 mod kernel;
+mod pieces;
 use kernel::*;
 pub fn schema() -> ModuleSchema {
     let mut dst = vec![0; 16384];
@@ -89,13 +90,15 @@ impl L1Reducer for SignInReducer {
             }
             _ => (0, "", 0, serde_json::Value::Null),
         };
+        let mut table = pieces::Strings::default();
         let [session, durable, data] =
-            [&state.session, &state.durable, &payload].map(|v| serde_json::to_vec(v).unwrap());
-        let mut dst = vec![0; 1024 + 4 * (session.len() + durable.len() + data.len())];
+            [&state.session, &state.durable, &payload].map(|v| table.wire(v));
+        let estimate = session.len() + durable.len() + data.len();
+        let mut dst = vec![0; (1024 + 4 * estimate).min(pieces::MAX)];
         loop {
             let n = si_step(
                 tag,
-                name.as_bytes(),
+                pieces::bounded(name),
                 id,
                 env.now_ms,
                 env.target.as_str().as_bytes(),
@@ -106,15 +109,10 @@ impl L1Reducer for SignInReducer {
             )
             .unwrap();
             if n == u32::MAX {
-                dst.resize(dst.len() * 2, 0);
+                dst.resize(pieces::grow(dst.len(), 0), 0);
                 continue;
             }
-            // This is the typed projection of K output. A resumed Value can
-            // legitimately be nested more deeply than the text parser default.
-            let mut decoder = serde_json::Deserializer::from_slice(&dst[..n as usize]);
-            decoder.disable_recursion_limit();
-            let (session, effects) = Deserialize::deserialize(&mut decoder).unwrap();
-            decoder.end().unwrap();
+            let (session, effects) = table.decode(&dst[..n as usize]);
             return (
                 ReducerState {
                     session,
@@ -130,19 +128,11 @@ fn digest(b: [u8; 64]) -> String {
 }
 pub fn hash_nonce_sha256_hex(raw: &str) -> Result<String, SignInError> {
     let mut b = [0; 64];
-    match si_hash_nonce_sha256_hex(raw.as_bytes(), &mut b).unwrap() {
+    match si_hash_nonce_sha256_hex(pieces::bounded(raw), &mut b).unwrap() {
         0 => Ok(digest(b)),
         3 => Err(SignInError::InvalidNonce),
         _ => unreachable!(),
     }
-}
-fn frames(grants: &BTreeSet<String>) -> Vec<u8> {
-    let mut bytes = Vec::new();
-    for g in grants {
-        bytes.extend(u32::try_from(g.len()).unwrap().to_le_bytes());
-        bytes.extend(g.as_bytes())
-    }
-    bytes
 }
 pub fn authorize_request(
     provider: SignInProvider,
@@ -151,26 +141,56 @@ pub fn authorize_request(
     raw: &str,
     grants: &BTreeSet<String>,
 ) -> Result<String, SignInError> {
-    auth(provider, target, client_id, raw, &frames(grants))
+    auth(provider, target, client_id, raw, grants)
 }
 fn auth(
     provider: SignInProvider,
     target: Target,
     client_id: &str,
     raw: &str,
-    grants: &[u8],
+    grants: &BTreeSet<String>,
 ) -> Result<String, SignInError> {
     let mut b = [0; 64];
-    match si_authorize_request(
-        provider as u32,
-        target as u32,
-        client_id.as_bytes(),
-        raw.as_bytes(),
-        grants,
-        &mut b,
-    )
-    .unwrap()
-    {
+    // Let si_member scan bounded frames. Use a disjoint, single
+    // representative for a long client after exact K chunk comparisons.
+    let wide = client_id.len() > pieces::PART;
+    let client = if wide {
+        pieces::validate(client_id);
+        b"~".as_slice()
+    } else {
+        client_id.as_bytes()
+    };
+    let nonce = pieces::bounded(raw);
+    let mut check = |frame: &[u8]| {
+        si_authorize_request(provider as u32, target as u32, client, nonce, frame, &mut b).unwrap()
+    };
+    let mut frame = Vec::new();
+    let code = 'scan: {
+        for grant in grants {
+            let id = if wide {
+                if !native::equal_key(grant, client_id) {
+                    continue;
+                }
+                client
+            } else {
+                if grant.len() > pieces::PART {
+                    continue;
+                }
+                grant.as_bytes()
+            };
+            if frame.len() + id.len() + 4 > pieces::PART && !frame.is_empty() {
+                let code = check(&frame);
+                if code != 2 {
+                    break 'scan code;
+                }
+                frame.clear();
+            }
+            frame.extend((id.len() as u32).to_le_bytes());
+            frame.extend(id);
+        }
+        check(&frame)
+    };
+    match code {
         0 => Ok(digest(b)),
         1 => Err(SignInError::UnsupportedOnTarget(target)),
         2 => Err(SignInError::ClientIdGrantDenied {
@@ -182,7 +202,8 @@ fn auth(
     }
 }
 pub fn verify_assertion_nonce(raw: &str, v: &SignInAssertion) -> Result<(), SignInError> {
-    match si_verify_assertion_nonce(raw.as_bytes(), v.hashed_nonce.as_bytes()).unwrap() {
+    match si_verify_assertion_nonce(pieces::bounded(raw), pieces::bounded(&v.hashed_nonce)).unwrap()
+    {
         0 => Ok(()),
         3 => Err(SignInError::InvalidNonce),
         4 => Err(SignInError::NonceMismatch),

@@ -1,11 +1,3 @@
 file	line	was	became	resolution
-native.lsrk	141	completion==2	false	test_retry_request_fault39
-native.lsrk	146	op==4	false	test_retry_request_fault40
-native.lsrk	170	or	and	test_retry_request_fault41
 lib.lsrk	55	<=	<	mutation-survivors.tsv
-reducer.lsrk	27	base_compare(a: name, b: b"getInfo")==0	true	test_unrecognized_fault36
-wire.lsrk	31	and	or	test_fragment_ends_fault31
-wire.lsrk	37	>=	>	test_fragment_ends_fault32
-wire.lsrk	37	or	and	test_fragment_ends_fault33
-wire.lsrk	76	event==0	false	execution deadline
 wire.lsrk	81	false	true	mutation-survivors.tsv

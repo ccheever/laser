@@ -1,4 +1,5 @@
 use crate::kernel::*;
+use crate::pieces;
 include!("storage.rs");
 
 use crate::{
@@ -66,6 +67,12 @@ pub fn network_state_json(v: &NetworkSnapshot) -> Json {
     serde_json::from_slice(&dst[..n as usize]).unwrap()
 }
 pub fn device_info_json(v: &StaticDeviceInfo) -> Json {
+    if v.os.len().max(v.arch.len()) > pieces::PART {
+        let mut dst = [0; 128];
+        let n = dev_device_info_json(b"~", b"^", v.logical_cpus as u64, &mut dst).unwrap();
+        let bytes = pieces::render(&dst[..n as usize], &[&v.os, &v.arch], Some(base_quote));
+        return serde_json::from_slice(&bytes).unwrap();
+    }
     let [os, arch] = [v.os.as_bytes(), v.arch.as_bytes()];
     let mut dst = vec![0; 128 + 6 * (os.len() + arch.len())];
     let n = dev_device_info_json(os, arch, v.logical_cpus as u64, &mut dst).unwrap();
@@ -177,8 +184,8 @@ impl<E: DeviceEdge> DeviceNativeHost<E> {
             )
             .unwrap();
             if cmd == 11 {
-                self.queued.resize(self.queued.len() * 2, 0);
-                self.waiting.resize(self.waiting.len() * 2, 0);
+                self.queued.resize(pieces::grow(self.queued.len(), 0), 0);
+                self.waiting.resize(pieces::grow(self.waiting.len(), 0), 0);
                 continue;
             }
             completion = 0;
@@ -315,7 +322,7 @@ impl Grants {
     fn extend(&mut self, w: Vec<(u64, LeaseId)>) {
         for (id, lease) in w {
             while dev_wakes(&mut self.0, true, id, lease.0).unwrap() == 1 {
-                self.0.resize(4 + 2 * self.0.len(), 0)
+                self.0.resize(pieces::grow(self.0.len(), 4), 0)
             }
         }
     }
@@ -326,6 +333,11 @@ impl Grants {
 }
 
 fn command(op: u64, s: &str) -> String {
+    if s.len() > pieces::PART {
+        let mut dst = [0; 128];
+        let n = dev_command(op, b"~", &mut dst).unwrap();
+        return String::from_utf8(pieces::render(&dst[..n as usize], &[s], None)).unwrap();
+    }
     let mut dst = vec![0; 64 + s.len()];
     let n = dev_command(op, s.as_bytes(), &mut dst).unwrap();
     String::from_utf8(dst[..n as usize].to_vec()).unwrap()

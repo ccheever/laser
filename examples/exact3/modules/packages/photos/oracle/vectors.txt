@@ -688,3 +688,26 @@ pub fn test_mime_bracket() -> bool:
 	var dst: FixedArray[u8,100]=fixed_new()
 	let n=ph_mime(s: b"Z[", size: 1, limit: 1, images: true, videos: true, edit dst: dst.as_mut_slice())
 	return (n>>32)==3 and dst.as_slice().eq_at(6,b"z[")
+
+pub fn test_chunk_offsets() -> bool:
+	var span: FixedArray[u64,2]=fixed_new()
+	if not ph_trim_part(part: b"\xe3\x80\x80", offset: 4294967294, edit span: span.as_mut_slice()): return false
+	if span[1]!=0: return false
+	if not ph_trim_part(part: b"  AZ", offset: 4294967297, edit span: span.as_mut_slice()): return false
+	if not ph_trim_part(part: b"x \n", offset: 4294967301, edit span: span.as_mut_slice()): return false
+	if span[0]!=4294967299 or span[1]!=4294967302: return false
+	if ph_trim_part(part: b"\xff", offset: 0, edit span: span.as_mut_slice()): return false
+	if ph_trim_part(part: b"A", offset: 18446744073709551615, edit span: span.as_mut_slice()): return false
+	if ph_trim_part(part: b"A", offset: 0, edit span: span.as_mut_slice().tail_mut(1)): return false
+	return ph_trim_part(part: b"A", offset: 18446744073709551614, edit span: span.as_mut_slice()) and span[1]==18446744073709551615
+
+pub fn test_uri_parts() -> bool:
+	var dst: FixedArray[u8,39]=fixed_new()
+	let n=ph_uri_part(part: b"content://media/external/images/media/9", used: 0, edit dst: dst.as_mut_slice())
+	if n!=39: return false
+	if ph_uri_part(part: b"012", used: n, edit dst: dst.as_mut_slice())!=n: return false
+	if ph_validate_android_media_uri(dst.as_slice())!=1: return false
+	if ph_uri_part(part: b":", used: n, edit dst: dst.as_mut_slice())!=4294967295: return false
+	if ph_uri_part(part: b"", used: 40, edit dst: dst.as_mut_slice())!=4294967295: return false
+	if ph_uri_part(part: b"0/99", used: 0, edit dst: dst.as_mut_slice())!=3: return false
+	return dst.as_slice().eq_at(0,b"0/0")

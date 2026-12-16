@@ -1,208 +1,208 @@
 file	line	class	was	became	result	seconds	source
-native.lsrk	5	1	n<0	true	refused	19	if n<0: return 4294967295
-native.lsrk	17	1	event==0	false	refused	9	if event==0:
-native.lsrk	21	1	event==1	true	refused	13	if event==1: return action
-native.lsrk	23	1	==	!=	refused	14	if event==3:
-native.lsrk	38	1	==	!=	refused	7	if connection==2: n=dev_put(edit dst:, at: n, v: b"wifi")
-native.lsrk	39	1	==	!=	refused	4	if connection==3: n=dev_put(edit dst:, at: n, v: b"cellular")
-native.lsrk	40	1	connection==4	false	refused	8	if connection==4: n=dev_put(edit dst:, at: n, v: b"ethernet")
-native.lsrk	42	1	==	!=	refused	41	if reachable==0: n=dev_put(edit dst:, at: n, v: b"null")
-native.lsrk	43	1	reachable==1	true	refused	6	if reachable==1: n=dev_put(edit dst:, at: n, v: b"false")
-native.lsrk	44	1	reachable==2	true	refused	2	if reachable==2: n=dev_put(edit dst:, at: n, v: b"true")
-native.lsrk	62	1	==	!=	refused	7	if step==0: return 1
-native.lsrk	63	1	step==1	true	refused	6	if step==1: return 10
-native.lsrk	64	1	==	!=	refused	7	if step==2: return 26
-native.lsrk	76	1	==	!=	refused	1	if taken==0 or taken==18446744073709551615: return taken
-native.lsrk	76	1	==	!=	refused	8	if taken==0 or taken==18446744073709551615: return taken
-native.lsrk	93	1	==	!=	refused	21	if op==1: published[1]+=1
-native.lsrk	100	1	step==0	false	refused	5	if step==0: return 1
-native.lsrk	101	1	step==1	true	refused	6	if step==1:
-native.lsrk	105	1	step==2	true	refused	4	if step==2:
-native.lsrk	105	1	step==2	false	refused	5	if step==2:
-native.lsrk	108	1	==	!=	refused	7	if step==3: return 4
-native.lsrk	114	1	op==1	true	refused	7	if op==1: return dev_put(edit dst:, at: 0, v: b"getInfo")
-native.lsrk	114	1	==	!=	refused	8	if op==1: return dev_put(edit dst:, at: 0, v: b"getInfo")
-native.lsrk	115	1	op==2	false	refused	7	if op==2: return dev_put(edit dst:, at: 0, v: b"getNetwork")
-native.lsrk	132	1	action==1 or action==2	false	refused	13	if action==1 or action==2: cmd=1
-native.lsrk	132	1	==	!=	refused	4	if action==1 or action==2: cmd=1
-native.lsrk	137	1	==	!=	refused	17	else if action==4:
-native.lsrk	140	1	previous==1	true	refused	6	else if previous==1:
-native.lsrk	141	1	completion==2	false	SURVIVED	11	if completion==2: cmd=7
-native.lsrk	144	1	completion==1	false	refused	11	if completion==1: event=0
-native.lsrk	146	1	op==4	false	SURVIVED	29	if op==4: return 11
-native.lsrk	148	1	==	!=	refused	5	if op==0: cmd=5
-native.lsrk	150	1	==	!=	refused	11	else if previous==2: cmd=4
-native.lsrk	151	1	==	!=	refused	5	else if previous==3:
-native.lsrk	151	1	previous==3	true	refused	12	else if previous==3:
-native.lsrk	157	1	previous==4	true	refused	9	else if previous==4: cmd=6
-native.lsrk	159	1	previous==9	true	refused	3	else if previous==9: cmd=10
-native.lsrk	170	1	or	and	SURVIVED	3	if live.len==0 or live[0]==0: return 0
-native.lsrk	173	1	n>batch.len	true	refused	6	if n>batch.len: return 2
-native.lsrk	173	1	>	>=	refused	4	if n>batch.len: return 2
-lib.lsrk	5	1	n==0	true	refused	3	if n==0: return 1
-lib.lsrk	12	1	charging	false	refused	4	if charging: flags[0]=1
+lib.lsrk	5	1	n==0	true	refused	2	if n==0: return 1
+lib.lsrk	12	1	charging	false	refused	6	if charging: flags[0]=1
 lib.lsrk	12	1	charging	true	refused	4	if charging: flags[0]=1
-lib.lsrk	15	1	v>1.0	true	refused	3	if v>1.0: return 1.0
+lib.lsrk	15	1	v>1.0	true	refused	12	if v>1.0: return 1.0
 lib.lsrk	15	1	v>1.0	false	refused	2	if v>1.0: return 1.0
-lib.lsrk	16	1	v<0.0	false	refused	3	if v<0.0: return 0.0
-lib.lsrk	16	1	<	<=	refused	5	if v<0.0: return 0.0
-lib.lsrk	24	1	<	<=	refused	3	if s.len<11: return 3
-lib.lsrk	24	1	s.len<11	true	refused	2	if s.len<11: return 3
-lib.lsrk	25	1	op==0	true	refused	3	if op==0:
-lib.lsrk	30	1	==	!=	refused	4	if op==3:
-lib.lsrk	31	1	s[3]!=0	false	refused	3	if s[3]!=0: return 1
-lib.lsrk	31	1	!=	==	refused	3	if s[3]!=0: return 1
-lib.lsrk	32	1	>=	>	refused	5	if now>=s[0] and now-s[0]>=dev_bound_ms: return 1
-lib.lsrk	32	1	now>=s[0] and now-s[0]>=dev_bound_ms	false	refused	4	if now>=s[0] and now-s[0]>=dev_bound_ms: return 1
-lib.lsrk	34	1	op==4	true	refused	3	if op==4: return s[3]
-lib.lsrk	34	1	op==4	false	refused	5	if op==4: return s[3]
-lib.lsrk	35	1	==	!=	refused	9	if op==7: return s[7]
-lib.lsrk	35	1	op==7	true	refused	5	if op==7: return s[7]
-lib.lsrk	35	1	op==7	false	refused	4	if op==7: return s[7]
-lib.lsrk	36	1	==	!=	refused	7	if op==8:
-lib.lsrk	41	1	op==9	true	refused	5	if op==9: return s[2]
-lib.lsrk	42	1	s[2]!=0	true	refused	1	if s[2]!=0: return 0
-lib.lsrk	44	1	==	!=	refused	4	if op==2 or op==6: i=9
-lib.lsrk	44	1	or	and	refused	5	if op==2 or op==6: i=9
-lib.lsrk	44	1	op==2 or op==6	false	refused	7	if op==2 or op==6: i=9
-lib.lsrk	45	1	op==1 or op==2	false	refused	3	if op==1 or op==2:
-lib.lsrk	45	1	==	!=	refused	4	if op==1 or op==2:
-lib.lsrk	45	1	or	and	refused	3	if op==1 or op==2:
+lib.lsrk	16	1	v<0.0	false	refused	6	if v<0.0: return 0.0
+lib.lsrk	16	1	<	<=	refused	10	if v<0.0: return 0.0
+lib.lsrk	24	1	<	<=	refused	6	if s.len<11: return 3
+lib.lsrk	24	1	s.len<11	true	refused	5	if s.len<11: return 3
+lib.lsrk	25	1	op==0	true	refused	5	if op==0:
+lib.lsrk	30	1	==	!=	refused	6	if op==3:
+lib.lsrk	31	1	s[3]!=0	false	refused	5	if s[3]!=0: return 1
+lib.lsrk	31	1	!=	==	refused	5	if s[3]!=0: return 1
+lib.lsrk	32	1	>=	>	refused	2	if now>=s[0] and now-s[0]>=dev_bound_ms: return 1
+lib.lsrk	32	1	now>=s[0] and now-s[0]>=dev_bound_ms	false	refused	2	if now>=s[0] and now-s[0]>=dev_bound_ms: return 1
+lib.lsrk	34	1	op==4	true	refused	8	if op==4: return s[3]
+lib.lsrk	34	1	op==4	false	refused	1	if op==4: return s[3]
+lib.lsrk	35	1	==	!=	refused	3	if op==7: return s[7]
+lib.lsrk	35	1	op==7	true	refused	4	if op==7: return s[7]
+lib.lsrk	35	1	op==7	false	refused	5	if op==7: return s[7]
+lib.lsrk	36	1	==	!=	refused	5	if op==8:
+lib.lsrk	41	1	op==9	true	refused	6	if op==9: return s[2]
+lib.lsrk	42	1	s[2]!=0	true	refused	4	if s[2]!=0: return 0
+lib.lsrk	44	1	==	!=	refused	2	if op==2 or op==6: i=9
+lib.lsrk	44	1	or	and	refused	3	if op==2 or op==6: i=9
+lib.lsrk	44	1	op==2 or op==6	false	refused	6	if op==2 or op==6: i=9
+lib.lsrk	45	1	op==1 or op==2	false	refused	5	if op==1 or op==2:
+lib.lsrk	45	1	==	!=	refused	5	if op==1 or op==2:
+lib.lsrk	45	1	or	and	refused	6	if op==1 or op==2:
 lib.lsrk	45	1	==	!=	refused	3	if op==1 or op==2:
 lib.lsrk	46	1	==	!=	refused	5	if op==1:
 lib.lsrk	46	1	op==1	true	refused	6	if op==1:
-lib.lsrk	52	1	!=	==	refused	4	if s[1]!=0 and s[i]==0:
-lib.lsrk	52	1	s[1]!=0 and s[i]==0	false	refused	5	if s[1]!=0 and s[i]==0:
-lib.lsrk	55	1	<=	<	SURVIVED	3	if now<=18446744073709551599: s[i+1]=now+16
+lib.lsrk	52	1	!=	==	refused	5	if s[1]!=0 and s[i]==0:
+lib.lsrk	52	1	s[1]!=0 and s[i]==0	false	refused	7	if s[1]!=0 and s[i]==0:
+lib.lsrk	55	1	<=	<	SURVIVED	21	if now<=18446744073709551599: s[i+1]=now+16
 lib.lsrk	57	1	op==5 or op==6	false	refused	2	if op==5 or op==6:
-lib.lsrk	57	1	op==5 or op==6	true	refused	5	if op==5 or op==6:
-lib.lsrk	57	1	or	and	refused	7	if op==5 or op==6:
-lib.lsrk	58	1	<	<=	refused	4	if s[i]==0 or now<s[i+1]: return 0
-lib.lsrk	58	1	s[i]==0 or now<s[i+1]	true	refused	6	if s[i]==0 or now<s[i+1]: return 0
-queue.lsrk	7	1	or	and	refused	4	if q.len<1 or q[0]>as_u64((q.len-1)/2): return 18446744073709551615
-queue.lsrk	7	1	q.len<1 or q[0]>as_u64((q.len-1)/2)	true	refused	9	if q.len<1 or q[0]>as_u64((q.len-1)/2): return 18446744073709551615
-queue.lsrk	10	1	op==4	true	refused	4	if op==4:
-queue.lsrk	10	1	op==4	false	refused	4	if op==4:
-queue.lsrk	13	1	==	!=	refused	8	if op==3:
-queue.lsrk	13	1	op==3	true	refused	7	if op==3:
-queue.lsrk	13	1	op==3	false	refused	6	if op==3:
-queue.lsrk	14	1	==	!=	refused	7	if end==1: return 0
-queue.lsrk	17	1	i<end	false	refused	8	while i<end:
-queue.lsrk	18	1	q[i]>=id	true	refused	3	if q[i]>=id: break
-queue.lsrk	18	1	>=	>	refused	3	if q[i]>=id: break
-queue.lsrk	20	1	==	!=	refused	8	if i<end and q[i]==id:
-queue.lsrk	20	1	<	<=	refused	2	if i<end and q[i]==id:
-queue.lsrk	20	1	i<end and q[i]==id	false	refused	8	if i<end and q[i]==id:
-queue.lsrk	20	1	i<end and q[i]==id	true	refused	7	if i<end and q[i]==id:
-queue.lsrk	22	1	==	!=	refused	2	if op==1:
-queue.lsrk	22	1	op==1	false	refused	5	if op==1:
-queue.lsrk	25	1	op==2	true	refused	10	if op==2:
-queue.lsrk	25	1	op==2	false	refused	6	if op==2:
-queue.lsrk	26	1	<	<=	refused	13	while i+2<end:
-queue.lsrk	32	1	!=	==	refused	7	if op!=1: return 0
-queue.lsrk	32	1	op!=1	true	refused	6	if op!=1: return 0
-queue.lsrk	33	1	q.len-end<2	false	refused	4	if q.len-end<2: return 18446744073709551615
-queue.lsrk	33	1	q.len-end<2	true	refused	6	if q.len-end<2: return 18446744073709551615
-queue.lsrk	35	1	>	>=	refused	12	while j>i:
-queue.lsrk	51	1	or	and	refused	4	if q.len<4 or q[0]>q[1] or q[1]>as_u64((q.len-2)/2): return 1
-queue.lsrk	51	1	<	<=	refused	2	if q.len<4 or q[0]>q[1] or q[1]>as_u64((q.len-2)/2): return 1
-queue.lsrk	51	1	>	>=	refused	3	if q.len<4 or q[0]>q[1] or q[1]>as_u64((q.len-2)/2): return 1
-queue.lsrk	51	1	>	>=	refused	3	if q.len<4 or q[0]>q[1] or q[1]>as_u64((q.len-2)/2): return 1
-queue.lsrk	51	1	q.len<4 or q[0]>q[1] or q[1]>as_u64((q.len-2)/2)	true	refused	10	if q.len<4 or q[0]>q[1] or q[1]>as_u64((q.len-2)/2): return 1
-queue.lsrk	51	1	q.len<4 or q[0]>q[1] or q[1]>as_u64((q.len-2)/2)	false	refused	3	if q.len<4 or q[0]>q[1] or q[1]>as_u64((q.len-2)/2): return 1
+lib.lsrk	57	1	op==5 or op==6	true	refused	8	if op==5 or op==6:
+lib.lsrk	57	1	or	and	refused	4	if op==5 or op==6:
+lib.lsrk	58	1	<	<=	refused	6	if s[i]==0 or now<s[i+1]: return 0
+lib.lsrk	58	1	s[i]==0 or now<s[i+1]	true	refused	2	if s[i]==0 or now<s[i+1]: return 0
+native.lsrk	5	1	n<0	true	refused	3	if n<0: return 4294967295
+native.lsrk	17	1	event==0	false	refused	4	if event==0:
+native.lsrk	21	1	event==1	true	refused	4	if event==1: return action
+native.lsrk	23	1	==	!=	refused	4	if event==3:
+native.lsrk	38	1	==	!=	refused	6	if connection==2: n=dev_put(edit dst:, at: n, v: b"wifi")
+native.lsrk	39	1	==	!=	refused	4	if connection==3: n=dev_put(edit dst:, at: n, v: b"cellular")
+native.lsrk	40	1	connection==4	false	refused	5	if connection==4: n=dev_put(edit dst:, at: n, v: b"ethernet")
+native.lsrk	42	1	==	!=	refused	5	if reachable==0: n=dev_put(edit dst:, at: n, v: b"null")
+native.lsrk	43	1	reachable==1	true	refused	4	if reachable==1: n=dev_put(edit dst:, at: n, v: b"false")
+native.lsrk	44	1	reachable==2	true	refused	3	if reachable==2: n=dev_put(edit dst:, at: n, v: b"true")
+native.lsrk	62	1	==	!=	refused	3	if step==0: return 1
+native.lsrk	63	1	step==1	true	refused	4	if step==1: return 10
+native.lsrk	64	1	==	!=	refused	9	if step==2: return 26
+native.lsrk	76	1	==	!=	refused	7	if taken==0 or taken==18446744073709551615: return taken
+native.lsrk	76	1	==	!=	refused	8	if taken==0 or taken==18446744073709551615: return taken
+native.lsrk	93	1	==	!=	refused	4	if op==1: published[1]+=1
+native.lsrk	100	1	step==0	false	refused	7	if step==0: return 1
+native.lsrk	101	1	step==1	true	refused	1	if step==1:
+native.lsrk	105	1	step==2	true	refused	4	if step==2:
+native.lsrk	105	1	step==2	false	refused	3	if step==2:
+native.lsrk	108	1	==	!=	refused	3	if step==3: return 4
+native.lsrk	114	1	op==1	true	refused	3	if op==1: return dev_put(edit dst:, at: 0, v: b"getInfo")
+native.lsrk	114	1	==	!=	refused	3	if op==1: return dev_put(edit dst:, at: 0, v: b"getInfo")
+native.lsrk	115	1	op==2	false	refused	3	if op==2: return dev_put(edit dst:, at: 0, v: b"getNetwork")
+native.lsrk	132	1	action==1 or action==2	false	refused	3	if action==1 or action==2: cmd=1
+native.lsrk	132	1	==	!=	refused	4	if action==1 or action==2: cmd=1
+native.lsrk	137	1	==	!=	refused	3	else if action==4:
+native.lsrk	140	1	previous==1	true	refused	3	else if previous==1:
+native.lsrk	141	1	completion==2	false	refused	9	if completion==2: cmd=7
+native.lsrk	144	1	completion==1	false	refused	5	if completion==1: event=0
+native.lsrk	146	1	op==4	false	refused	5	if op==4: return 11
+native.lsrk	148	1	==	!=	refused	3	if op==0: cmd=5
+native.lsrk	150	1	==	!=	refused	5	else if previous==2: cmd=4
+native.lsrk	151	1	==	!=	refused	6	else if previous==3:
+native.lsrk	151	1	previous==3	true	refused	6	else if previous==3:
+native.lsrk	157	1	previous==4	true	refused	5	else if previous==4: cmd=6
+native.lsrk	159	1	previous==9	true	refused	3	else if previous==9: cmd=10
+native.lsrk	170	1	or	and	refused	5	if live.len==0 or live[0]==0: return 0
+native.lsrk	173	1	n>batch.len	true	refused	1	if n>batch.len: return 2
+native.lsrk	173	1	>	>=	refused	6	if n>batch.len: return 2
+queue.lsrk	7	1	or	and	refused	3	if q.len<1 or q[0]>as_u64((q.len-1)/2): return 18446744073709551615
+queue.lsrk	7	1	q.len<1 or q[0]>as_u64((q.len-1)/2)	true	refused	3	if q.len<1 or q[0]>as_u64((q.len-1)/2): return 18446744073709551615
+queue.lsrk	10	1	op==4	true	refused	6	if op==4:
+queue.lsrk	10	1	op==4	false	refused	3	if op==4:
+queue.lsrk	13	1	==	!=	refused	7	if op==3:
+queue.lsrk	13	1	op==3	true	refused	6	if op==3:
+queue.lsrk	13	1	op==3	false	refused	5	if op==3:
+queue.lsrk	14	1	==	!=	refused	5	if end==1: return 0
+queue.lsrk	17	1	i<end	false	refused	2	while i<end:
+queue.lsrk	18	1	q[i]>=id	true	refused	5	if q[i]>=id: break
+queue.lsrk	18	1	>=	>	refused	5	if q[i]>=id: break
+queue.lsrk	20	1	==	!=	refused	4	if i<end and q[i]==id:
+queue.lsrk	20	1	<	<=	refused	4	if i<end and q[i]==id:
+queue.lsrk	20	1	i<end and q[i]==id	false	refused	4	if i<end and q[i]==id:
+queue.lsrk	20	1	i<end and q[i]==id	true	refused	4	if i<end and q[i]==id:
+queue.lsrk	22	1	==	!=	refused	3	if op==1:
+queue.lsrk	22	1	op==1	false	refused	4	if op==1:
+queue.lsrk	25	1	op==2	true	refused	4	if op==2:
+queue.lsrk	25	1	op==2	false	refused	3	if op==2:
+queue.lsrk	26	1	<	<=	refused	4	while i+2<end:
+queue.lsrk	32	1	!=	==	refused	4	if op!=1: return 0
+queue.lsrk	32	1	op!=1	true	refused	4	if op!=1: return 0
+queue.lsrk	33	1	q.len-end<2	false	refused	3	if q.len-end<2: return 18446744073709551615
+queue.lsrk	33	1	q.len-end<2	true	refused	4	if q.len-end<2: return 18446744073709551615
+queue.lsrk	35	1	>	>=	refused	5	while j>i:
+queue.lsrk	51	1	or	and	refused	3	if q.len<4 or q[0]>q[1] or q[1]>as_u64((q.len-2)/2): return 1
+queue.lsrk	51	1	<	<=	refused	5	if q.len<4 or q[0]>q[1] or q[1]>as_u64((q.len-2)/2): return 1
+queue.lsrk	51	1	>	>=	refused	4	if q.len<4 or q[0]>q[1] or q[1]>as_u64((q.len-2)/2): return 1
+queue.lsrk	51	1	>	>=	refused	4	if q.len<4 or q[0]>q[1] or q[1]>as_u64((q.len-2)/2): return 1
+queue.lsrk	51	1	q.len<4 or q[0]>q[1] or q[1]>as_u64((q.len-2)/2)	true	refused	2	if q.len<4 or q[0]>q[1] or q[1]>as_u64((q.len-2)/2): return 1
+queue.lsrk	51	1	q.len<4 or q[0]>q[1] or q[1]>as_u64((q.len-2)/2)	false	refused	2	if q.len<4 or q[0]>q[1] or q[1]>as_u64((q.len-2)/2): return 1
 queue.lsrk	54	1	not push	false	refused	2	if not push:
-queue.lsrk	55	1	head==end	true	refused	4	if head==end: return 0
-queue.lsrk	57	1	q[0]==q[1]	true	refused	3	if q[0]==q[1]:
-queue.lsrk	61	1	==	!=	refused	5	if end==(q.len-2)/2:
-queue.lsrk	61	1	end==(q.len-2)/2	false	refused	2	if end==(q.len-2)/2:
-queue.lsrk	61	1	end==(q.len-2)/2	true	refused	6	if end==(q.len-2)/2:
-queue.lsrk	62	1	head==0	true	refused	3	if head==0: return 1
-queue.lsrk	62	1	==	!=	refused	3	if head==0: return 1
+queue.lsrk	55	1	head==end	true	refused	7	if head==end: return 0
+queue.lsrk	57	1	q[0]==q[1]	true	refused	2	if q[0]==q[1]:
+queue.lsrk	61	1	==	!=	refused	6	if end==(q.len-2)/2:
+queue.lsrk	61	1	end==(q.len-2)/2	false	refused	3	if end==(q.len-2)/2:
+queue.lsrk	61	1	end==(q.len-2)/2	true	refused	2	if end==(q.len-2)/2:
+queue.lsrk	62	1	head==0	true	refused	2	if head==0: return 1
+queue.lsrk	62	1	==	!=	refused	4	if head==0: return 1
 queue.lsrk	64	1	<	<=	refused	0	for i in 0..<live:
 reducer.lsrk	11	1	base_validate(name)!=as_u64(name.len)	false	refused	3	if base_validate(name)!=as_u64(name.len): return 4294967294
-reducer.lsrk	11	1	!=	==	refused	16	if base_validate(name)!=as_u64(name.len): return 4294967294
-reducer.lsrk	11	1	base_validate(name)!=as_u64(name.len)	true	refused	8	if base_validate(name)!=as_u64(name.len): return 4294967294
-reducer.lsrk	11	3	4294967294	4294967293	refused	9	if base_validate(name)!=as_u64(name.len): return 4294967294
-reducer.lsrk	11	3	4294967294	4294967295	refused	13	if base_validate(name)!=as_u64(name.len): return 4294967294
-reducer.lsrk	12	1	not	(removed)	refused	9	if not dev_valid(session) or not dev_valid(durable): return 4294967294
-reducer.lsrk	12	1	not	(removed)	refused	5	if not dev_valid(session) or not dev_valid(durable): return 4294967294
-reducer.lsrk	12	1	not dev_valid(session) or not dev_valid(durable)	true	refused	4	if not dev_valid(session) or not dev_valid(durable): return 4294967294
-reducer.lsrk	12	1	or	and	refused	13	if not dev_valid(session) or not dev_valid(durable): return 4294967294
-reducer.lsrk	12	1	not dev_valid(session) or not dev_valid(durable)	false	refused	13	if not dev_valid(session) or not dev_valid(durable): return 4294967294
-reducer.lsrk	12	3	4294967294	4294967293	refused	5	if not dev_valid(session) or not dev_valid(durable): return 4294967294
+reducer.lsrk	11	1	!=	==	refused	3	if base_validate(name)!=as_u64(name.len): return 4294967294
+reducer.lsrk	11	1	base_validate(name)!=as_u64(name.len)	true	refused	5	if base_validate(name)!=as_u64(name.len): return 4294967294
+reducer.lsrk	11	3	4294967294	4294967293	refused	3	if base_validate(name)!=as_u64(name.len): return 4294967294
+reducer.lsrk	11	3	4294967294	4294967295	refused	5	if base_validate(name)!=as_u64(name.len): return 4294967294
+reducer.lsrk	12	1	not	(removed)	refused	4	if not dev_valid(session) or not dev_valid(durable): return 4294967294
+reducer.lsrk	12	1	not	(removed)	refused	4	if not dev_valid(session) or not dev_valid(durable): return 4294967294
+reducer.lsrk	12	1	not dev_valid(session) or not dev_valid(durable)	true	refused	2	if not dev_valid(session) or not dev_valid(durable): return 4294967294
+reducer.lsrk	12	1	or	and	refused	7	if not dev_valid(session) or not dev_valid(durable): return 4294967294
+reducer.lsrk	12	1	not dev_valid(session) or not dev_valid(durable)	false	refused	4	if not dev_valid(session) or not dev_valid(durable): return 4294967294
+reducer.lsrk	12	3	4294967294	4294967293	refused	4	if not dev_valid(session) or not dev_valid(durable): return 4294967294
 reducer.lsrk	12	3	4294967294	4294967295	refused	6	if not dev_valid(session) or not dev_valid(durable): return 4294967294
-reducer.lsrk	13	1	not dev_valid(payload) or base_validate(target)!=as_u64(target.len)	false	refused	10	if not dev_valid(payload) or base_validate(target)!=as_u64(target.len): return 4294967294
-reducer.lsrk	13	1	or	and	refused	11	if not dev_valid(payload) or base_validate(target)!=as_u64(target.len): return 4294967294
-reducer.lsrk	13	1	not dev_valid(payload) or base_validate(target)!=as_u64(target.len)	true	refused	8	if not dev_valid(payload) or base_validate(target)!=as_u64(target.len): return 4294967294
-reducer.lsrk	13	1	!=	==	refused	22	if not dev_valid(payload) or base_validate(target)!=as_u64(target.len): return 4294967294
-reducer.lsrk	13	1	not	(removed)	refused	15	if not dev_valid(payload) or base_validate(target)!=as_u64(target.len): return 4294967294
-reducer.lsrk	13	3	4294967294	4294967295	refused	12	if not dev_valid(payload) or base_validate(target)!=as_u64(target.len): return 4294967294
-reducer.lsrk	13	3	4294967294	4294967293	refused	10	if not dev_valid(payload) or base_validate(target)!=as_u64(target.len): return 4294967294
-reducer.lsrk	14	3	0	1	refused	8	var n=dev_put(edit dst:, at: 0, v: b"[")
-reducer.lsrk	15	1	==	!=	refused	7	if tag==2 and base_compare(a: name, b: b"network-change")==0:
-reducer.lsrk	15	1	and	or	refused	4	if tag==2 and base_compare(a: name, b: b"network-change")==0:
-reducer.lsrk	15	1	==	!=	refused	9	if tag==2 and base_compare(a: name, b: b"network-change")==0:
-reducer.lsrk	15	1	tag==2 and base_compare(a: name, b: b"network-change")==0	false	refused	10	if tag==2 and base_compare(a: name, b: b"network-change")==0:
-reducer.lsrk	15	1	tag==2 and base_compare(a: name, b: b"network-change")==0	true	refused	6	if tag==2 and base_compare(a: name, b: b"network-change")==0:
-reducer.lsrk	15	3	2	1	refused	4	if tag==2 and base_compare(a: name, b: b"network-change")==0:
-reducer.lsrk	22	1	tag==1	true	refused	10	if tag==1:
-reducer.lsrk	22	1	==	!=	refused	12	if tag==1:
-reducer.lsrk	22	1	tag==1	false	refused	7	if tag==1:
-reducer.lsrk	22	3	1	2	refused	4	if tag==1:
-reducer.lsrk	22	3	1	0	refused	7	if tag==1:
-reducer.lsrk	23	1	base_compare(a: name, b: b"getNetwork")==0	false	refused	7	if base_compare(a: name, b: b"getNetwork")==0:
-reducer.lsrk	23	1	==	!=	refused	10	if base_compare(a: name, b: b"getNetwork")==0:
-reducer.lsrk	23	1	base_compare(a: name, b: b"getNetwork")==0	true	refused	16	if base_compare(a: name, b: b"getNetwork")==0:
-reducer.lsrk	23	3	0	1	refused	9	if base_compare(a: name, b: b"getNetwork")==0:
-reducer.lsrk	24	1	false	true	refused	9	n=dev_reply(edit dst:, at: n, id:, err: false)
-reducer.lsrk	27	1	base_compare(a: name, b: b"getInfo")==0	false	refused	8	if base_compare(a: name, b: b"getInfo")==0:
-reducer.lsrk	27	1	base_compare(a: name, b: b"getInfo")==0	true	SURVIVED	3	if base_compare(a: name, b: b"getInfo")==0:
-reducer.lsrk	27	1	==	!=	refused	12	if base_compare(a: name, b: b"getInfo")==0:
-reducer.lsrk	28	1	false	true	refused	11	n=dev_reply(edit dst:, at: n, id:, err: false)
+reducer.lsrk	13	1	not dev_valid(payload) or base_validate(target)!=as_u64(target.len)	false	refused	1	if not dev_valid(payload) or base_validate(target)!=as_u64(target.len): return 4294967294
+reducer.lsrk	13	1	or	and	refused	1	if not dev_valid(payload) or base_validate(target)!=as_u64(target.len): return 4294967294
+reducer.lsrk	13	1	not dev_valid(payload) or base_validate(target)!=as_u64(target.len)	true	refused	1	if not dev_valid(payload) or base_validate(target)!=as_u64(target.len): return 4294967294
+reducer.lsrk	13	1	!=	==	refused	5	if not dev_valid(payload) or base_validate(target)!=as_u64(target.len): return 4294967294
+reducer.lsrk	13	1	not	(removed)	refused	5	if not dev_valid(payload) or base_validate(target)!=as_u64(target.len): return 4294967294
+reducer.lsrk	13	3	4294967294	4294967295	refused	4	if not dev_valid(payload) or base_validate(target)!=as_u64(target.len): return 4294967294
+reducer.lsrk	13	3	4294967294	4294967293	refused	3	if not dev_valid(payload) or base_validate(target)!=as_u64(target.len): return 4294967294
+reducer.lsrk	14	3	0	1	refused	4	var n=dev_put(edit dst:, at: 0, v: b"[")
+reducer.lsrk	15	1	==	!=	refused	3	if tag==2 and base_compare(a: name, b: b"network-change")==0:
+reducer.lsrk	15	1	and	or	refused	3	if tag==2 and base_compare(a: name, b: b"network-change")==0:
+reducer.lsrk	15	1	==	!=	refused	2	if tag==2 and base_compare(a: name, b: b"network-change")==0:
+reducer.lsrk	15	1	tag==2 and base_compare(a: name, b: b"network-change")==0	false	refused	2	if tag==2 and base_compare(a: name, b: b"network-change")==0:
+reducer.lsrk	15	1	tag==2 and base_compare(a: name, b: b"network-change")==0	true	refused	4	if tag==2 and base_compare(a: name, b: b"network-change")==0:
+reducer.lsrk	15	3	2	1	refused	7	if tag==2 and base_compare(a: name, b: b"network-change")==0:
+reducer.lsrk	22	1	tag==1	true	refused	6	if tag==1:
+reducer.lsrk	22	1	==	!=	refused	5	if tag==1:
+reducer.lsrk	22	1	tag==1	false	refused	4	if tag==1:
+reducer.lsrk	22	3	1	2	refused	3	if tag==1:
+reducer.lsrk	22	3	1	0	refused	3	if tag==1:
+reducer.lsrk	23	1	base_compare(a: name, b: b"getNetwork")==0	false	refused	4	if base_compare(a: name, b: b"getNetwork")==0:
+reducer.lsrk	23	1	==	!=	refused	6	if base_compare(a: name, b: b"getNetwork")==0:
+reducer.lsrk	23	1	base_compare(a: name, b: b"getNetwork")==0	true	refused	4	if base_compare(a: name, b: b"getNetwork")==0:
+reducer.lsrk	23	3	0	1	refused	5	if base_compare(a: name, b: b"getNetwork")==0:
+reducer.lsrk	24	1	false	true	refused	2	n=dev_reply(edit dst:, at: n, id:, err: false)
+reducer.lsrk	27	1	base_compare(a: name, b: b"getInfo")==0	false	refused	2	if base_compare(a: name, b: b"getInfo")==0:
+reducer.lsrk	27	1	base_compare(a: name, b: b"getInfo")==0	true	refused	1	if base_compare(a: name, b: b"getInfo")==0:
+reducer.lsrk	27	1	==	!=	refused	4	if base_compare(a: name, b: b"getInfo")==0:
+reducer.lsrk	28	1	false	true	refused	4	n=dev_reply(edit dst:, at: n, id:, err: false)
 schema.lsrk	7	3	0	1	refused	6	var n: u32=0
-schema.lsrk	8	1	not ms_put(edit dst:, edit n:, v: dev_declaration)	true	refused	7	if not ms_put(edit dst:, edit n:, v: dev_declaration): return -1
-schema.lsrk	8	1	not ms_put(edit dst:, edit n:, v: dev_declaration)	false	refused	6	if not ms_put(edit dst:, edit n:, v: dev_declaration): return -1
-schema.lsrk	8	1	not	(removed)	refused	3	if not ms_put(edit dst:, edit n:, v: dev_declaration): return -1
+schema.lsrk	8	1	not ms_put(edit dst:, edit n:, v: dev_declaration)	true	refused	5	if not ms_put(edit dst:, edit n:, v: dev_declaration): return -1
+schema.lsrk	8	1	not ms_put(edit dst:, edit n:, v: dev_declaration)	false	refused	5	if not ms_put(edit dst:, edit n:, v: dev_declaration): return -1
+schema.lsrk	8	1	not	(removed)	refused	7	if not ms_put(edit dst:, edit n:, v: dev_declaration): return -1
 schema.lsrk	8	2	-	+	refused	0	if not ms_put(edit dst:, edit n:, v: dev_declaration): return -1
-schema.lsrk	8	3	1	0	refused	7	if not ms_put(edit dst:, edit n:, v: dev_declaration): return -1
-schema.lsrk	8	3	1	2	refused	12	if not ms_put(edit dst:, edit n:, v: dev_declaration): return -1
-wire.lsrk	7	1	false	true	refused	12	var escape=false
-wire.lsrk	12	1	escape	false	refused	5	if escape: escape=false
+schema.lsrk	8	3	1	0	refused	9	if not ms_put(edit dst:, edit n:, v: dev_declaration): return -1
+schema.lsrk	8	3	1	2	refused	3	if not ms_put(edit dst:, edit n:, v: dev_declaration): return -1
+wire.lsrk	7	1	false	true	refused	4	var escape=false
+wire.lsrk	12	1	escape	false	refused	2	if escape: escape=false
 wire.lsrk	13	1	c==92	true	refused	4	else if c==92: escape=true
-wire.lsrk	14	1	c==34	true	refused	10	else if c==34:
-wire.lsrk	15	1	false	true	refused	4	quoted=false
-wire.lsrk	17	1	c==34	false	refused	3	else if c==34: quoted=true
-wire.lsrk	18	1	==	!=	refused	7	else if c==91 or c==123: depth+=1
-wire.lsrk	18	1	or	and	refused	6	else if c==91 or c==123: depth+=1
-wire.lsrk	18	1	c==91 or c==123	false	refused	5	else if c==91 or c==123: depth+=1
-wire.lsrk	18	1	==	!=	refused	9	else if c==91 or c==123: depth+=1
-wire.lsrk	19	1	c==93 or c==125	false	refused	6	else if c==93 or c==125:
-wire.lsrk	22	1	==	!=	refused	6	if depth==0: return i+1
-wire.lsrk	22	1	depth==0	false	refused	8	if depth==0: return i+1
-wire.lsrk	23	1	==	!=	refused	7	else if depth==0 and c==44: return i
-wire.lsrk	23	1	and	or	refused	5	else if depth==0 and c==44: return i
-wire.lsrk	23	1	depth==0 and c==44	false	refused	12	else if depth==0 and c==44: return i
+wire.lsrk	14	1	c==34	true	refused	3	else if c==34:
+wire.lsrk	15	1	false	true	refused	3	quoted=false
+wire.lsrk	17	1	c==34	false	refused	2	else if c==34: quoted=true
+wire.lsrk	18	1	==	!=	refused	1	else if c==91 or c==123: depth+=1
+wire.lsrk	18	1	or	and	refused	3	else if c==91 or c==123: depth+=1
+wire.lsrk	18	1	c==91 or c==123	false	refused	3	else if c==91 or c==123: depth+=1
+wire.lsrk	18	1	==	!=	refused	3	else if c==91 or c==123: depth+=1
+wire.lsrk	19	1	c==93 or c==125	false	refused	3	else if c==93 or c==125:
+wire.lsrk	22	1	==	!=	refused	3	if depth==0: return i+1
+wire.lsrk	22	1	depth==0	false	refused	3	if depth==0: return i+1
+wire.lsrk	23	1	==	!=	refused	4	else if depth==0 and c==44: return i
+wire.lsrk	23	1	and	or	refused	3	else if depth==0 and c==44: return i
+wire.lsrk	23	1	depth==0 and c==44	false	refused	4	else if depth==0 and c==44: return i
 wire.lsrk	31	1	i<s.len and s[i]==34	false	refused	4	while i<s.len and s[i]==34:
-wire.lsrk	31	1	and	or	SURVIVED	4	while i<s.len and s[i]==34:
-wire.lsrk	33	1	or	and	refused	3	if end>=s.len or s[end]!=58: return s.len
+wire.lsrk	31	1	and	or	refused	5	while i<s.len and s[i]==34:
+wire.lsrk	33	1	or	and	refused	1	if end>=s.len or s[end]!=58: return s.len
 wire.lsrk	33	1	>=	>	refused	4	if end>=s.len or s[end]!=58: return s.len
-wire.lsrk	35	1	>=	>	refused	8	if end>=i+2 and base_compare(a: t.take(end-i-2), b: key)==0: return end+1
-wire.lsrk	35	1	end>=i+2 and base_compare(a: t.take(end-i-2), b: key)==0	true	refused	2	if end>=i+2 and base_compare(a: t.take(end-i-2), b: key)==0: return end+1
-wire.lsrk	37	1	i>=s.len or s[i]!=44	true	refused	2	if i>=s.len or s[i]!=44: break
-wire.lsrk	37	1	>=	>	SURVIVED	3	if i>=s.len or s[i]!=44: break
-wire.lsrk	37	1	or	and	SURVIVED	4	if i>=s.len or s[i]!=44: break
-wire.lsrk	45	1	not	(removed)	refused	8	if not ms_put(edit dst:, edit n:, v:): return 4294967295
-wire.lsrk	45	1	not ms_put(edit dst:, edit n:, v:)	true	refused	7	if not ms_put(edit dst:, edit n:, v:): return 4294967295
-wire.lsrk	45	1	not ms_put(edit dst:, edit n:, v:)	false	refused	6	if not ms_put(edit dst:, edit n:, v:): return 4294967295
-wire.lsrk	54	1	>=	>	refused	7	if pos>=s.len: return dev_put(edit dst:, at:, v: b"null")
-wire.lsrk	74	1	true	false	refused	7	while true:
-wire.lsrk	76	1	event==0	false	timeout	600	if event==0: return true
-wire.lsrk	78	1	!=	==	refused	5	if base_validate(s)!=as_u64(s.len): return false
-wire.lsrk	78	1	false	true	refused	5	if base_validate(s)!=as_u64(s.len): return false
+wire.lsrk	35	1	>=	>	refused	3	if end>=i+2 and base_compare(a: t.take(end-i-2), b: key)==0: return end+1
+wire.lsrk	35	1	end>=i+2 and base_compare(a: t.take(end-i-2), b: key)==0	true	refused	3	if end>=i+2 and base_compare(a: t.take(end-i-2), b: key)==0: return end+1
+wire.lsrk	37	1	i>=s.len or s[i]!=44	true	refused	4	if i>=s.len or s[i]!=44: break
+wire.lsrk	37	1	>=	>	refused	4	if i>=s.len or s[i]!=44: break
+wire.lsrk	37	1	or	and	refused	4	if i>=s.len or s[i]!=44: break
+wire.lsrk	45	1	not	(removed)	refused	4	if not ms_put(edit dst:, edit n:, v:): return 4294967295
+wire.lsrk	45	1	not ms_put(edit dst:, edit n:, v:)	true	refused	2	if not ms_put(edit dst:, edit n:, v:): return 4294967295
+wire.lsrk	45	1	not ms_put(edit dst:, edit n:, v:)	false	refused	2	if not ms_put(edit dst:, edit n:, v:): return 4294967295
+wire.lsrk	54	1	>=	>	refused	5	if pos>=s.len: return dev_put(edit dst:, at:, v: b"null")
+wire.lsrk	74	1	true	false	refused	4	while true:
+wire.lsrk	76	1	event==0	false	refused	63	if event==0: return true
+wire.lsrk	78	1	!=	==	refused	3	if base_validate(s)!=as_u64(s.len): return false
+wire.lsrk	78	1	false	true	refused	2	if base_validate(s)!=as_u64(s.len): return false
 wire.lsrk	81	1	not	(removed)	refused	5	if not frames.push(0): return false
-wire.lsrk	81	1	not frames.push(0)	true	refused	6	if not frames.push(0): return false
-wire.lsrk	81	1	false	true	SURVIVED	2	if not frames.push(0): return false
-wire.lsrk	81	1	not frames.push(0)	false	refused	6	if not frames.push(0): return false
+wire.lsrk	81	1	not frames.push(0)	true	refused	5	if not frames.push(0): return false
+wire.lsrk	81	1	false	true	SURVIVED	3	if not frames.push(0): return false
+wire.lsrk	81	1	not frames.push(0)	false	refused	2	if not frames.push(0): return false
 wire.lsrk	83	1	==	!=	refused	3	return end==as_i64(s.len)
-wire.lsrk	84	1	false	true	refused	4	if event>=16: return false
-wire.lsrk	84	1	event>=16	false	refused	71	if event>=16: return false
+wire.lsrk	84	1	false	true	refused	2	if event>=16: return false
+wire.lsrk	84	1	event>=16	false	refused	64	if event>=16: return false
