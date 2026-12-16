@@ -9,4 +9,12 @@ export PYTHONDONTWRITEBYTECODE=1 CARGO_PROFILE_TEST_DEBUG=0
 if [[ -z "${RUST_TREE:-}" && -n "${LANE_ROOT:-}" ]]; then export RUST_TREE="$LANE_ROOT/rust"; fi
 if [[ "${1:-}" == mutant ]]; then exec python3 media/oracle/mutant.py "$2"; fi
 if [[ "${1:-}" == paired ]]; then exec python3 media/oracle/paired.py; fi
-exec python3 oracle/group.py "$group" "$@"
+if [[ "${1:-}" == contracts ]]; then exec python3 media/oracle/contracts/run.py; fi
+if [[ $# -eq 0 || "$1" == audit ]]; then
+    python3 oracle/group.py "$group" "$@"
+    python3 media/oracle/paired.py
+    python3 media/oracle/contracts/run.py
+    python3 media/oracle/receipt.py
+else
+    exec python3 oracle/group.py "$group" "$@"
+fi
