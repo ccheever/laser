@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/lower/build.rs,311,build,partial,3,build.lsrk tables.lsrk vocab.lsrk,Seven declarations match. Pinned K schema image. Cargo rendering and file errors remain in Rust
-contract/lower/src/dataset.rs,761,src,partial,3,dataset.lsrk bindings.lsrk motion.lsrk,K syntax file visits and checked scalar types and stable sort and admitted binding batch. Rust supplies typed code and interning and numeric and color replies and final Plan attachment
-contract/lower/src/editor_grammar.rs,310,src,partial,3,editor_grammar.lsrk tables.lsrk,Grammar bytes and stage order. Entry retains parse type analysis and lower handles plus error display
+contract/lower/src/dataset.rs,761,src,partial,3,dataset.lsrk dataset_job.lsrk bindings.lsrk motion.lsrk,K formats f64 payloads and orders keys and admits a Plan binding batch. Rust still owns expression assembly and key and code interning and shadow color replies and final node and origin attachment
+contract/lower/src/editor_grammar.rs,310,src,partial,3,editor_grammar.lsrk tables.lsrk,K writes both grammars and sequences checks. Rust retains parse and type and analysis and lower_all handles and error display and serde_json::Value conversion
 contract/lower/src/part_colors.rs,80,src,complete,3,part_colors.lsrk dataset.lsrk,K selects literal components and drives ClStyleCheck through first refusal. Values supplies TextColor validation
 contract/lower/src/style_hosts.rs,155,src,partial,3,style_hosts.lsrk dataset.lsrk,K derives parents through cl_view_next and compares full spans and groups warnings. Caller projects class-expanded nodes and target descriptions
-contract/lower/src/vocab.rs,538,src,partial,3,vocab.lsrk tables.lsrk editor_grammar.lsrk,K owns names and schema queries and syntax and message batches for hints. Rust caches typed descriptors and supplies native and lint replies
+contract/lower/src/vocab.rs,538,src,partial,3,vocab.lsrk tables.lsrk editor_grammar.lsrk,K selects descriptor ordinals and bytes through tags and locates shorthand slices. Rust retains static string and AttrTarget borrows and native and lint replies
