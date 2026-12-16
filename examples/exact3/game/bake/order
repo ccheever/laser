@@ -6,3 +6,5 @@ report.lsrk
 capture.lsrk
 verify.lsrk
 private.lsrk
+pipeline.lsrk
+storage.lsrk

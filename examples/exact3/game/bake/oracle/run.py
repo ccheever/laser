@@ -101,3 +101,5 @@ if mode!='k-only':
     integrated()
     (root/'evidence.json').write_text(json.dumps(e,indent=2)+'\n')
 print({k:v for k,v in e.items() if k!='commands'})
+if e.get('blocked'):
+    sys.exit('Integration failed. See evidence.json for the Rust and adapter results.')

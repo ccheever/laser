@@ -90,3 +90,46 @@ s=s.replace('for pair in expected_pairs {\n                    if !actual_pairs.
 for expr in ['shaders.len(), actual_pairs.len()','present_keys.len(), variants.len()']:
     s=s.replace('Ok(('+expr+'))','Ok((k::gb_count(target as u32,&raw_keys,&raw_pairs,false).unwrap() as usize,k::gb_count(target as u32,&raw_keys,&raw_pairs,true).unwrap() as usize))')
 lib.write_text(s)
+s=lib.read_text()
+s=patch(s,"    let table = expected_table_inner(\n        spec.name,","\n}\n\n/// Bake a complete",(oracle/'adapter/capture.rs').read_text())
+s=patch(s,"        if self.modules.is_empty()", "        Ok(CapturedShaders { table, modules })",'''        let keys:Vec<u8>=table.0.values().flat_map(|row|row.key.0).collect();
+        let actual:Vec<_>=self.modules.iter().flat_map(|m|m.key.0).collect();
+        let layouts:Vec<_>=self.modules.iter().map(|m|m.layouts.len().try_into().unwrap()).collect();
+        let mut keep=vec![0;layouts.len()];
+        let result=k::gb_finalize(&keys,&actual,&layouts,&mut keep).unwrap();
+        let i=result as u32 as usize;
+        match result>>32 {
+            0=>{}
+            1=>return Err(format!("{world}: world emitted zero shader modules during bake capture")),
+            2=>return Err(format!("{world}: captured pipeline for shader key {} absent from expected selection table",hex_encode(&self.modules[i].key.0))),
+            3=>{
+                let (selection,row)=table.0.iter().nth(i).unwrap();
+                return Err(format!("{world}: expected selection `{}` {:?} (key {}) captured no pipeline during bake",selection.name,selection.words,hex_encode(&row.key.0)));
+            }
+            _=>unreachable!()
+        }
+        let mut values:Vec<_>=self.modules.into_iter().map(Some).collect();
+        let modules=keep[..i].iter().map(|id|values[*id as usize].take().unwrap()).collect();
+''')
+s=patch(s,"    for module in &captured.modules {","    if requests.is_empty()",'''    let mut cursor=[0;3];
+    let counts:Vec<u32>=captured.modules.iter().map(|m|m.layouts.len().try_into().unwrap()).collect();
+    let mut source_sha256=[0;32];
+    while k::gb_bake(&mut cursor,&counts).unwrap()==1 {
+        let module=&captured.modules[cursor[0] as usize];
+        if cursor[2]==0{source_sha256=sha256(module.wgsl.as_bytes());}
+        requests.push(ShaderRequest{source_sha256,wgsl:&module.wgsl,vertices:&module.layouts[cursor[2] as usize]});
+    }
+''')
+lib.write_text(s)
+s=patch(s,'    let text = format!("renderer=none','/// Verify a baked bundle',(oracle/'adapter/storage.rs').read_text())
+s=patch(s,'    let game_target = match target {','    bake_captured(spec.name,', '''    let game_target=match target.metal_target(){
+        None=>GameTarget::Vulkan(open_pinned_spirv_validator()?),
+        Some(metal)=>GameTarget::Metal(metal,MetalMathMode::DefaultFast)
+    };
+''')
+s=patch(s,'    let game_target = match target {','    bake_captured(spec.name,', '''    let game_target=match target.metal_target(){
+        None=>GameTarget::Vulkan(open_pinned_spirv_validator()?),
+        Some(metal)=>GameTarget::Metal(metal,MetalMathMode::DefaultFast)
+    };
+''')
+lib.write_text(s)
