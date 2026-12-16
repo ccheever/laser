@@ -47,3 +47,35 @@ each input character boundary and the restart at each flattened
 character. They include collapsed spaces, RTL, combining sequences,
 ZWJ, regional indicators and plaintext. Profile projection is extra
 work until the providers can lend their own columns.
+
+## Reflow and publication
+
+The edit cache stores line positions, local offsets and restart keys.
+Before an edit the session finds the last safe line before the change.
+It advances the limit past missing restarts, charges each preparation
+window, and tests a matching suffix against the saved bidi state, both
+break histories, neighboring levels, script, stack and exclusion height.
+The provider holds a typed seed view. K interns three-word break states.
+The caller identifies equal stacks using the original VerticalAlign
+comparison. It never uses an approximate hash.
+
+An initial hold protects the current preparation until settle. Each
+line acquires a hold before insertion. Retry drops that window's holds.
+Publication stages suffix positions, reserves displaced-core retirement
+space, transfers retained loans, then emits final-drop IDs. The native
+session retains closed lease slots and interned states for its lifetime.
+This costs memory on long streams. No retired core is reused by ID.
+
+Thirty observations record stock Rust entry spans, old anchors, emitted
+line boundaries, repeated limits, convergence and metric counts. These
+are observed at the decisions in a scratch copy. The unchanged tests
+are separately linked with stock and integrated crates. The dependent
+also provides a real search function in eighteen extra transactions.
+Those compare public text, epoch, errors, counters and complete line
+debug output for both wrap policies, changing exclusions and revisions.
+
+The provider boundary remains substantial. Rust drives synchronous
+Prepared and LineJob requests and holds typed projections, shape and
+exclusion callbacks, line arrays and stack handles. This is a partial
+port of edit.rs. All four inline cases also run one at a time through
+the combined engine, since only one case calls ParagraphState.

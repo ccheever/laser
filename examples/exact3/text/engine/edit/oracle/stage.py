@@ -16,6 +16,7 @@ def observe(engine):
     p.write_text(s+"\nstd::thread_local! {static TE_WINDOW:std::cell::RefCell<Vec<u32>>=Default::default();}\n")
     p=engine/"edit.rs"
     s=p.read_text()
+    s=driver_trace(s)
     initial=s[s.index("        let mut window = if rebuild"):s.index("        // A partial preparation window")]
     grow=s[s.index("                window = (begin +"):s.index("                continue;",s.index("                window = (begin +"))]
     inside=s[s.index("                if j <= begin"):s.index("                let Some(old)")]
@@ -31,48 +32,38 @@ def stage(engine):
     if not build.exists():
         build.write_text('fn main(){println!("cargo:rustc-link-search=crate={}",env!("TMPDIR"));}\n')
     p.write_text((folder/"adapter/source.rs").read_text())
+    p=engine/"linebreak.rs"
+    if "inner: k::TeBreakState" in p.read_text():
+        pack="""pub(crate) fn te_edit_pack(s:BreakState)->[u32;3]{
+    let mut row=[0;3];
+    assert!(engine_k::te_lb_write(&s.inner,&mut row,0).unwrap());
+    row
+}
+"""
+    else:
+        raw=(folder.parents[1]/"bidi/oracle/adapter/history.rs").read_text()
+        pack=raw[raw.index("fn pack("):raw.index("fn unpack(")].replace("fn pack(","pub(crate) fn te_edit_pack(")
+    p.write_text(p.read_text()+"\n"+pack)
     p=engine/"edit.rs"
     s=p.read_text()
-    s=s[:s.index("    n.checked_add_signed(delta)")]+"""    let mut out=[0u64;1];
+    headers=s[:s.index("impl Restart {")].replace("next_script: UcdScript,","next_script: u32,")
+    headers=headers.replace("use exact_text_tables::{bidi_class, script, BidiClass, Script as UcdScript};","")
+    headers=headers.replace("    shaping,","")
+    shift="""fn shifted(n:usize,delta:isize)->usize{
+    let mut out=[0u64;1];
     assert!(engine_k::te_edit_shift(n as u64,delta as u64,&mut out).unwrap(),"mapped paragraph offset");
     out[0] as usize
-"""+s[s.index("}\nfn shift_range"):]
-    s=s[:s.index("        if edit.epoch <=")]+"""        match engine_k::te_edit_admit(self.text.as_bytes(),edit.range.start as u64,edit.range.end as u64,self.epoch.0,edit.epoch.0).unwrap(){
-            0=>{},1=>return Err(EditError::StaleEpoch),2=>return Err(EditError::InvalidRange),_=>unreachable!()
-        }
-"""+s[s.index("        // A host may select any target"):]
-    s=s.replace("if rebuild { n } else { (suffix + 3).min(n) }","engine_k::te_edit_span(begin as u64,suffix as u64,n as u64,rebuild,false).unwrap()as usize")
-    s=s.replace("if j <= begin || j >= window {","if !engine_k::te_edit_inside(begin as u64,window as u64,j as u64).unwrap() {")
-    s=s.replace("(begin + 2 * (window - begin)).min(n)","engine_k::te_edit_span(begin as u64,window as u64,n as u64,false,true).unwrap()as usize")
-    s=s.replace("if let Some(styled) = &self.styled","if let Some(styled) = &mut self.styled")
-    s=s[:s.index("        let mut next = staged.then")]+"""
-        let mut candidate = String::new();
-        let text = &mut candidate;
-        let styled = &mut self.styled;
-        if let Some(rich) = styled {rich.apply(&edit);}
-        text.replace_range(edit.range.clone(), &edit.new_text);
-"""+s[s.index("        let new_end ="):]
-    s=s.replace("if let Some(styled) = &styled","if let Some(styled) = &mut *styled")
-    s=s.replace(".map_err(EditError::Layout)?", """.map_err(|why|{
-                    if let Some(rich)=styled {rich.finish(!staged);}
-                    if !staged {self.text=std::mem::take(text);}
-                    EditError::Layout(why)
-                })?""")
-    s=s[:s.index("        if let Some((text, styled)) = next")]+"""
-        if let Some(rich)=styled {rich.finish(true);}
-        self.text=candidate;
-"""+s[s.index("        self.environment = revision;"):]
-    s=s.replace("text.replace_range(edit.range.clone(), &edit.new_text);", """
-        let mut bytes=vec![0;self.text.len()-edit.range.len()+edit.new_text.len()];
-        assert!(engine_k::te_edit_replace(self.text.as_bytes(),edit.new_text.as_bytes(),edit.range.start.try_into().unwrap(),edit.range.end.try_into().unwrap(),&mut bytes).unwrap());
-        *text=String::from_utf8(bytes).unwrap();""")
-    p.write_text(profile_adapter(s))
+}
+"""
+    projection=s[s.index("fn shift_range"):s.index("impl ParagraphState")]
+    p.write_text(headers+(folder/"adapter/profile.rs").read_text()+shift+projection+
+                 (folder/"adapter/cache.rs").read_text()+s[s.index("struct CountShapes"):])
 
 mutations=[
  ("replace","dst[start+i]=insert[i]","dst[start+i]=0"),
  ("epoch","if incoming<=current","if incoming<current"),
  ("reversed","if start>end or not te_edit_edge","if start==end or not te_edit_edge"),
- ("boundary","&192)!=128","&192)==128"),
+ ("boundary","return (text[as_u32(pos)]&192)!=128","return (text[as_u32(pos)]&192)==128"),
  ("underflow","if shifted>n","if shifted<n"),
  ("overflow","if shifted<n","if shifted>n"),
  ("lookahead","return at+3","return at+2"),
@@ -93,12 +84,14 @@ def owners():
     from run import run, scratch, here
     from groups import fragment, members
     build = runpy.run_path(str(here/"bidi/oracle/build.py"))["build"]
-    paths = [here/p for p in support if p not in profile_support] + members("edit")
+    paths = [here/p for p in support if p not in profile_support+driver_support] + members("edit")
     source = "\n".join(fragment(p) for p in paths)
     counts = build(run,scratch,source,"te_edit_source","TeEditSource",folder.parent/"source_owner.lsrk")
     unit="\n".join(fragment(here/p) for p in ["shared.lsrk",*profile_support])
     profile=build(run,scratch,unit,"te_edit_profile","TeEditProfile",folder.parent/"profile_owner.lsrk")
-    (scratch/"edit_owner.json").write_text(json.dumps(dict(source=counts,profile=profile)))
+    unit="\n".join(fragment(here/p) for p in ["shared.lsrk","edit/edit.lsrk",*driver_support])
+    cache=build(run,scratch,unit,"te_edit_cache","TeEditCache",folder.parent/"cache_owner.lsrk")
+    (scratch/"edit_owner.json").write_text(json.dumps(dict(source=counts,profile=profile,cache=cache)))
 mutations += [
     ("empty","if kind==3: return 0","if kind==3: return 1"),
     ("equal","and text.eq_at(start,flat)","and not text.eq_at(start,flat)"),
@@ -106,19 +99,27 @@ mutations += [
     ("order","dst[4]=p.payload","dst[4]=0"),
 ]
 
-profile_support = (["vendor/tables/"+n+".lsrk" for n in ("gen_bidi","gen_lb","gen_grapheme","gen_script","trie","bidi","script")]
+profile_support = (["edit/index.lsrk"] + ["vendor/tables/"+n+".lsrk" for n in ("gen_bidi","gen_lb","gen_grapheme","gen_script","trie","bidi","script")]
     + ["shared/"+n+".lsrk" for n in ("flow","columns","levels","runs","breaks")]
     + ["itemize/shaping.lsrk","edit/profile.lsrk"])
 support += profile_support
 probes["profile"]="edit.rs"
 
-def profile_adapter(s):
-    s=s[:s.index("/// A strong successor")]+(folder/"adapter/profile.rs").read_text()+s[s.index("#[derive(Clone)]\nstruct CachedLine"):]
-    s=s.replace("next_script: UcdScript,","next_script: u32,").replace("artifacts: Rc<Prepared>","artifacts: Rc<Artifact>")
-    s=s.replace("let p = Rc::new(","let p = Artifact::new(")
-    s=s[:s.index("        let base = p.flow.source_start")]+"""
-        p.profile.borrow_mut().expand(0, l.source.start.try_into().unwrap(),
-            c.local.start.try_into().unwrap(), byte.try_into().unwrap(),left).unwrap().try_into().unwrap()
-    }
-"""+s[s.index("    pub fn apply("):]
-    return s
+
+driver_support=["vendor/layout/unit/types.lsrk","vendor/layout/unit/lib.lsrk",
+    "shared/cache_rows.lsrk","shared/prepared_refs.lsrk","edit/index.lsrk","edit/driver.lsrk","edit/storage.lsrk"]
+support+=[p for p in driver_support if p not in profile_support]
+bypassed+=["Restart search and joining run expansion","Window choice, cache retention, retry, convergence, metrics and release"]
+
+probes["driver"]="edit.rs"
+def driver_trace(s):
+    hooks=[
+        ("        let mut next = staged.then", "begin as u32,source as u32,flat as u32,block.raw()as u32,staged as u32,rebuild as u32"),
+        ("            let slice = &text[source..limit];","0,window as u32,limit as u32"),
+        ("                next_lines.push(line);","1,line.source.start as u32,line.source.end as u32"),
+        ("            metrics.runs_reshaped += counted.calls;","2,convergence.map_or(n,|c|c.0)as u32"),
+    ]
+    for line,words in hooks:
+        assert s.count(line)==1
+        s=s.replace(line,"TE_DRIVER.with_borrow_mut(|v|v.extend(["+words+"]));\n"+line)
+    return s+"\nstd::thread_local! {static TE_DRIVER:std::cell::RefCell<Vec<u32>>=Default::default();}\n"

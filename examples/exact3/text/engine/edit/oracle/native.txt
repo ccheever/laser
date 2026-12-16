@@ -1,7 +1,5 @@
 te_edit_admit
-te_edit_inside
 te_edit_shift
-te_edit_span
 te_edit_replace
 te_edit_source_collect
 te_edit_source_stage
@@ -11,3 +9,18 @@ te_edit_profile_cells
 te_edit_profile_tables
 te_edit_profile_expand
 te_edit_profile_checkpoint
+te_edit_cache_open
+te_edit_cache_epoch
+te_edit_cache_locate
+te_edit_cache_begin
+te_edit_cache_window
+te_edit_cache_refuse
+te_edit_cache_prepare
+te_edit_cache_save
+te_edit_cache_candidate
+te_edit_cache_accept
+te_edit_cache_settle
+te_edit_cache_commit
+te_edit_cache_reclaim
+te_edit_cache_snapshot
+te_edit_cache_length

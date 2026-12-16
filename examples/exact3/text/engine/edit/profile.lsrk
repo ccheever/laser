@@ -1,11 +1,9 @@
+from "index.lsrk" import TeEditIndex
 from "columns.lsrk" import TeCellColumn, te_column_find, te_column_push
 from "flow.lsrk" import TeFlowSlot, te_slot_scalar, te_slots_append, te_slots_at
 from "levels.lsrk" import TeLevelRow, te_level_add, te_level_get
 from "runs.lsrk" import TeRunRange, te_run_add
 from "breaks.lsrk" import TeBreakEntry, te_break_store, te_break_lower
-
-record TeEditIndex:
-	value: u32
 
 // The provider can omit compact columns. Store the resolved projection
 // once per prepared generation so a suffix lookup stays logarithmic.
