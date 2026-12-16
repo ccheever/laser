@@ -91,3 +91,34 @@ See coverage.csv and README.md for storage loans, Rust API differences
 and external services. The policy group check and the unfiltered
 crate comparison are separate. The previous full-crate failures are
 preserved in oracle/full.json and oracle/full-failures.log.
+
+## Memory follow-up
+
+The second change removes aggregate packing from coverage, streams
+large owner queries and their diagnostics through lo_policy_page and
+returns inventory read errors by K-selected ID. The paired test
+compares against the pinned Rust methods at 65536 and 131072 bytes
+and their neighbors, then at 4294967312 bytes for a matching path.
+It also tests split UTF-8 output and an error of 262146 bytes. The
+new wide.lsrk sample rejected all ten edits after adding the
+two-word empty-table case. The two new substitution controls reject
+a Rust fallback after a successful call to either new K entry.
+
+A single TOML file, parsed text projection, authorization pool or
+inventory metadata pool exceeding the u32 ABI still needs a paged
+parser or projection. These remain explicit limits of the partial
+rows. The large successful lookup does not establish that a 4 GiB
+error allocation or a source token that long would work.
+
+## Gate simulation on the Linux binary
+
+After a passing run with CARGO_TARGET_DIR retained, run
+`python3 -B oracle/gate_probe.py`. It removes every recorded call
+from the two gate cases in a scratch copy of the trace. In this
+stricter simulation 131 of 142 distinct captures remained. The
+comparator listed the other eleven as unreached. It still found a
+passing original for every entry and verified eleven disabled-entry
+failures against those originals as well as eleven against the
+independent test. In particular, the fold-and-append rejection
+exercised authorize and shared, and the scalar fold exercised
+validate. The real Linux comparison recaptured all 142 inputs.

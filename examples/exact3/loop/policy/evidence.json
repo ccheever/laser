@@ -32,13 +32,13 @@
   "lean": {
     "native": {
       "command": "laser build policy.lsrk --release --lean --json --emit-abi abi --static-lib libpolicy.a",
-      "approved": 2139,
-      "residual": 1780
+      "approved": 2156,
+      "residual": 1796
     },
     "wasm32": {
       "command": "laser build policy.lsrk --release --lean --json --target=wasm32 -o policy.wasm",
-      "approved": 2139,
-      "residual": 1780
+      "approved": 2156,
+      "residual": 1796
     }
   },
   "oracle": "cargo build --offline --locked --release -p exact-loop --lib --message-format=json",
@@ -136,7 +136,7 @@
     "paths": 16067,
     "missing": 0
   },
-  "tests": 360,
+  "tests": 363,
   "arms": [
     "native-o3",
     "native-asan-ubsan",
@@ -156,7 +156,7 @@
     "revision": 52,
     "validate": 11
   },
-  "wasm": 360,
+  "wasm": 363,
   "wasm_command": "laser build tests.lsrk --dev --lean --wasm-ld-arg -zstack-size=2097152 --target=wasm32 -o tests.wasm && node oracle/wasm.js",
   "generated": {
     "inputs": [
@@ -194,10 +194,12 @@
     "revision_errors": 544752,
     "shared": 428600,
     "unreadable": 187272,
+    "wide_lookup_bytes": 4294967312,
+    "window_cases": 27,
     "review_vectors": 35,
     "controls": {
-      "entries": 11,
-      "refused": 11,
+      "entries": 13,
+      "refused": 13,
       "keys": [
         "authorize",
         "bounds",
@@ -209,7 +211,9 @@
         "revision",
         "row",
         "shared",
-        "validate"
+        "validate",
+        "borrowed",
+        "page"
       ]
     }
   },
@@ -218,7 +222,8 @@
     "core": "4016773bed22d9196e1dbc14e466c1408f2b3f5d3b0e6e778023f21c97dd53d7",
     "owners": "a18fc37d4487e92bac7394bb9a119e1819882f386c734248814ee5721056acb0",
     "transition": "4872d041c6b8f099848267197ae171f5be98275a9edd152b5b67aec4bd9e2742",
-    "ledger": "f7ff5fe1a621756a056ff4376dfb32267d0d6c19d17e1e14f351c97d1e37618b"
+    "ledger": "f7ff5fe1a621756a056ff4376dfb32267d0d6c19d17e1e14f351c97d1e37618b",
+    "wide": "036326c83cfcf2e290120e841efeeafc3f7399479910b26ecf3990c7a47ed5f4"
   },
   "refused": [
     "directory boundary",
@@ -272,13 +277,13 @@
   },
   "saved_kmutate": {
     "explained": 0,
-    "command": "bash oracle/sweep.sh authorize bounds bridge changes ledger lookup owners transition unit",
+    "command": "bash oracle/sweep.sh authorize bounds bridge changes ledger lookup owners transition unit wide",
     "sample_per_file": 10,
     "seed": 41,
-    "files": 9,
-    "seeded": 90,
+    "files": 10,
+    "seeded": 100,
     "results": {
-      "refused": 90
+      "refused": 100
     }
   },
   "review_mutations": {

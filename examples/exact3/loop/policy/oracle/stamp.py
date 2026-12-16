@@ -36,7 +36,10 @@ def prior(stem):
 
 def review_inputs():
     root=Path('oracle')
-    files=[Path(n) for n in ('check.sh','mutation-survivors.tsv')]
+    files=[Path('mutation-survivors.tsv')]
+    # The driver used by the samples moved intact behind a cache-default
+    # wrapper. Verify both, preserving the original manifest and key.
+    assert sha(Path('check.sh').read_bytes())==(root/'sweep/bootstrap.sha256').read_text().strip()
     # Review samples use the baseline and ledger. fast.corpus removes
     # later extensions from the per-file command.
     order=(root/'sweep/core.order').read_text()+'ledger.lsrk\n'
@@ -50,10 +53,16 @@ def review_inputs():
     result={str(f):sha(f.read_bytes()) for f in sorted(set(files))}
     result['types.lsrk']=sha(Path(os.getenv('POLICY_TYPES','../types.lsrk')).read_bytes())
     result['laser']=subprocess.check_output([os.environ['LASER'],'--version'],text=True).strip()
+    result['check.sh']=sha((root/'run.sh').read_bytes())
     return result
 
 def inputs(name):
     if name=='review': return review_inputs()
+    if name=='wide':
+        result=review_inputs()
+        for f in ('order','wide.lsrk','oracle/wide.lsrk','oracle/sweep.sh','oracle/sweep/wide.tsv'):
+            result[f]=sha(Path(f).read_bytes())
+        return result
     cache=Path('oracle/sweep')
     original=Path('oracle/baseline.json')
     order=(cache/'core.order').read_text()
@@ -112,7 +121,7 @@ def verify(name):
     expected=json.loads(p.read_text())
     # Executable hashes are host-specific. Always compare Laser's complete
     # git and source identity, including on the other integration target.
-    if name!='review' and (platform.system()!='Linux' or platform.machine()!='x86_64'):
+    if name not in ('review','wide') and (platform.system()!='Linux' or platform.machine()!='x86_64'):
         for key in ['LASER','LASER_LEAN_CHECK']:
             got.pop(key)
             expected.pop(key)

@@ -33,11 +33,8 @@ The vendored piece-table types.lsrk is named piece_records.lsrk here.
 Otherwise joined.group_source sees a local file called types.lsrk and
 drops the import from the shared types module.
 
-The current combined driver separately imports BaseJsonStep from
-fields.lsrk via process while importing the other fields from base.lsrk.
-The compiler reports a duplicate base_Decimal. In oracle/joined.py
-group_source, also rewrite BaseJsonStep to base.lsrk in the main graph.
-The policy group has no direct dependency on process.
+The current driver now resolves BaseJsonStep to the common base.
+The earlier duplicate base_Decimal no longer occurs.
 
 The only local compatibility symbol outside the group prefix is
 private bw_calendar. Unchanged piece_table/rows.lsrk expects this
@@ -59,11 +56,11 @@ lo_policy_ceilings publishes ordered span and numeric limit pairs
 into the caller's u64 loan. Keep b until the names are consumed.
 The old framed pt_run entry remains available for compatibility.
 
-With that scratch import correction the final combined graph built
-with 5034 Lean approvals and 4761 residual checks on both release
-targets. The record probe passed all three laser test arms and Node.
-This is isolated graph evidence. The unmodified top-level script
-stops on the ledger before reaching this build.
+The isolated graph with schedule, process, inventory, policy, storage
+and units built unmodified on 3214567e. Both release targets gave
+6596 Lean approvals and 6240 residual checks. The record probe passed
+all three test arms and Node. The unmodified top-level script stops
+on the ledger before reaching this build.
 
 Use lo_policy_freeze after parse to obtain the exact retained word and
 byte counts. lo_policy_view returns three fields or a full missing-row
@@ -73,3 +70,17 @@ two input status/span pairs with action 0. Forward callback operations
 2 through 4 with the matching action and returned status and span. On
 capacity refusal grow scratch and use 5. The reply is already committed.
 The K projection is unchanged. No new shared declaration is needed.
+
+For large owner lookups, lo_policy_page takes the frozen table and
+pool, a prefix as long as the pool or the path, the current page and
+first/last flags. Supply three field words and a page plus 128 bytes
+of space. Status zero publishes a hit. For a miss concatenate the
+returned low-word byte counts in order. Never split the diagnostic
+into strings before concatenation. See README.md for the prefix bound.
+
+On read failure action 2 can carry a nonzero host error ID instead
+of a packed span. In that case consult lo_policy_borrowed_error after
+the read loop and before the count phase. If it returns the ID, return
+the retained error immediately. A zero result follows the normal
+count path. Callers using the old packed-span convention still take
+the count path directly. There are no new shared types.
