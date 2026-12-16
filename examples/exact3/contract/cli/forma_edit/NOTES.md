@@ -144,3 +144,15 @@ keep that arena live through apply, the transaction owner needs a K
 entry taking the operation, row and parameter arenas together with the
 source graph and a typed syntax/format callback. An arena index alone
 cannot cross two independent calls.
+
+### forma_history.rs · read and edit ranges
+
+The shared ranges now hold first-literal identity, spread membership,
+rest identity, ordinary edits and synthetic order edits. They supply
+the current-state lookup as well. A syntax loan still has to yield
+style and attribute spans, Lit variants and the paint-row predicate.
+To remove the remaining Rust projection we need those typed outputs
+for a parsed Contract source, including state names and source spans
+for noneditable declarations. The shared read has no output for the
+grouped unset operations or the JSON conflict records. Those are still
+assembled by the caller, after the K decisions.

@@ -65,6 +65,15 @@ let req=json!({"pairs":[{"file":"f.contract","before":a,"after":b}]});
 let k=("S".into(),"hover".into(),"opacity".into());
 out!(compare(&req),revert_plan(&req,&[("f.contract".into(),b.into(),"digest".into())]));
 out!(overlap("border","border-left"),scan("x=( //"),commented("style S\n  :hover\n    opacity=0.3 // keep\n",&k,&[k.clone()]));
+for (previous,next) in [
+    ("style S\n  :hover\n    opacity=0\n","style S\n  :hover\n    opacity=-0\n"),
+    (a,"style S\n  :hover\n    opacity=-\n      1\n"),
+    (a,"// changed\nstyle S\n  :hover\n    opacity=0.3\n"),
+    ("style S\n  :hover\n    border=\"a\"\n    border-left=\"b\"\n","style S\n  :hover\n    border-left=\"b\"\n    border=\"a\"\n"),
+] {
+    let pair=json!({"pairs":[{"file":"f.contract","before":previous,"after":next}]});
+    out!(compare(&pair),revert_plan(&pair,&[("f.contract".into(),next.into(),"d".into())]));
+}
 let old="forma x\n\ntheme\n  a = 1px\n";
 let new="forma x\n\ntheme\n  a = 2px\n";
 let change=json!({"pairs":[{"file":"x.forma","before":old,"after":new}]});

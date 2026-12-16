@@ -9,3 +9,5 @@ shared/diagnostics.lsrk
 shared/app_params.lsrk
 shared/at_rows.lsrk
 shared/param_lines.lsrk
+shared/history_read.lsrk
+shared/history_edits.lsrk
