@@ -46,7 +46,8 @@ fn cli_fw_quoted(edit dest: Slice[u8], pos: u64, s: Slice[u8]) -> u64:
 	var n=cli_fw_emit(edit dest:,pos:,bytes: b"\"")
 	var i: u32=0
 	var start: u32=0
-	while i<s.len:
+	for byte in 0..<s.len:
+		if i==s.len: break
 		let step=base_scalar(s:,at: i)
 		let c=as_u32(step)
 		let next=as_u32(step>>32)
