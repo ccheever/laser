@@ -304,3 +304,86 @@ was 35,127,112 in the staged build and 34,661,137 in the control.
 Both exceeded the unchanged limit of 33,762,858. These single
 instruction counts suggest a regression. Paired driver timing is still needed.
 The reports in oracle/failures now refer to this rerun.
+
+## Shared session types and the audit on update 7
+
+[observed] The checkout at 03cc742837 supplies the shared K definitions.
+The compiler reports 3214567e49a7c269f30b969994aa3e2fde1541a2.
+The four partial rows now borrow the same context, session, policy,
+retention, compile, diagnostic and cache records as their sibling groups.
+The native join stages modules unchanged and emits a single continuation
+from callbacks.lsrk. A failed release build caught a dependency on the
+test-only storage constructor. It now lives in storage.lsrk. The context
+can hold an active policy while the Rust producer returns an ordinary
+refusal. Driver stages 10 and 11 select read and lowered output for the
+single-error and all-errors path calls. Warning ranking and budget charging
+have direct K vectors. Real warning production and workspace reads still
+take place in other groups.
+
+[observed] I reproduced the two audit failures in separate processes with
+the original and adapted cache modules linked together. In the first,
+step 1026 counted a miss instead of a hit. Step 1027 supplied the wrong
+file even though the cumulative counters agreed again. The second
+unwrapped an absent slot. The live table's spill metadata belonged to the
+last load even as the caller supplied an older load's Arc vector. Now a
+load has its own path bytes and digests. Eviction copies the victim path
+before its session ID can be recycled. Promotion reuses the corresponding
+hole or retires it when no old victim is eligible. A clear keeps the
+private load alive. The four traces in oracle/loads.rs compare File,
+all four FileRefSummary sets and both counters after every read.
+
+[inferred] The loan approach fixes the observed traversal conflict but
+still pays for a private 6,146-word table per active file load, plus
+name storage. The load reclaims those bytes on drop. The 1,024-row
+bound assumes one session and no tick wrap during a traversal. A
+FileLoad moved between sessions or a wrap while 1,024 older victims
+are held has no parity proof. Shared cache_tables reserves an arena for
+each transfer. The ABI cannot yet hold the same arena across calls.
+Neither the storage bound nor the opaque Arc lifetimes satisfy R12 for
+an unrestricted replacement.
+
+### Observation ordering and cost
+
+[observed] The old insertion loop moved the whole prefix for descending
+paths. The replacement checks direction first, then uses heapsort for
+mixed input. One forward pass deduplicates and selects the lowest
+encounter ID of equal paths. This takes constant extra sorting space,
+linear work on monotone inputs and O(n log n) comparisons otherwise.
+The comparator walks Unix path components, so longer common prefixes
+increase the cost of a comparison. An order-equivalent spelling remains
+a risk where Rust's unstable sort selects a different representative.
+
+[observed] The [scale trial](scale-shared.csv) uses eleven alternating
+pairs after warmup, with the shipping Rust API and the K observation
+adapter. Both include recording and materializing the result. Both
+must equal the independently ordered paths. The input uses distinct,
+equal-width ASCII names. Times are medians in milliseconds. Ratios
+are the median and observed range of paired K time divided by Rust time.
+
+| Order | Paths | Rust | K | Ratio | Range |
+|---|---:|---:|---:|---:|---:|
+| Descending | 20,000 | 1.24 | 1.80 | 1.59 | 1.43–1.70 |
+| Descending | 40,000 | 2.50 | 3.62 | 1.47 | 0.36–5.10 |
+| Descending | 80,000 | 5.04 | 7.26 | 1.44 | 0.55–2.32 |
+| Mixed | 20,000 | 8.91 | 19.95 | 2.35 | 1.12–2.80 |
+| Mixed | 40,000 | 20.46 | 58.72 | 2.71 | 1.82–3.80 |
+| Mixed | 80,000 | 62.90 | 176.86 | 2.91 | 1.49–3.89 |
+
+[observed] On [10,000 nested turns](bench-shared.csv), K divided by
+optimized Rust on 16 interned IDs measured 5.11 (4.87–11.90). The
+Rust repeat measured 1.004 (0.928–1.028). The adapter including conversion
+versus shipping Rust measured 1.39 (0.50–3.05). The Rust ID control
+still uses ordered insertion and has a short fixed input. It cannot
+predict large-path performance. The [allocator trial](memory-shared.csv)
+counted zero requests for both ID loops, 25 requests for 1,222 bytes in
+shipping Rust and 24 for 1,252 bytes in the adapter for one nested turn.
+These are Rust allocator requests, excluding stack, allocator internals
+and any memory directly requested by the K runtime.
+
+[inferred] The shared machine produced wide ranges. The descending trial
+supports removing the quadratic loop. None of the primary comparisons
+establishes parity. Keep shipping Rust and profile full compilation,
+including callback conversion, table reservation and file remapping in
+a separate integrated pass. The existing closure and arena workarounds
+cover this experiment. No language change is proposed. The lane fence
+kept all review seats open.

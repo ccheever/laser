@@ -10,8 +10,10 @@ distinguish direct replay from the subset invoked by the Rust adapter.
   K hashes, validates, searches, chooses a victim and writes its index.
   A miss charges the counter and reserves a key. Completion publishes a
   clean parse or cancels the reservation. The traversal can keep one
-  spill of up to 1,024 entries. K stores paths in a packed byte loan,
-  derives live IDs from both tables and replaces only an unpinned span.
+  private spill of up to 1,024 entries. The active table stores live
+  path IDs. Each FileLoad pins its own evicted names and digests, even
+  while a second traversal recycles IDs or the session clears its cache.
+  Shared cache_tables selects the new occupants of the two affected slots.
   The adapter grows the backing on request, calls the parsers and moves
   or drops Arc payloads at the chosen indices. It remaps spans and
   supplies the file summary. K starts the traversal with CliFileLoad,
@@ -28,7 +30,8 @@ distinguish direct replay from the subset invoked by the Rust adapter.
   parent on both ordinary refusal and success.
 * Retention consumes an offer at most once. K selects reuse, retention,
   stale state and scan invalidation. K keeps source paths in their original
-  order and compares Debug bytes. Rust supplies structural comparisons,
+  order and compares Debug bytes. Shared retention operates on a
+  one-row loan of a Kept object and publishes its checked handle. Rust supplies structural comparisons,
   parses, design scans, capture and clone operations on graph values.
 * Each ID is a borrowed or pinned reference. 0xffffffff means absent.
   A short loan leaves the old public root live. Supply more backing and
@@ -99,7 +102,7 @@ distinguish direct replay from the subset invoked by the Rust adapter.
 | cx | contract_key, missing_file_key, design_key | cli_cx_key_step and cli_ plus function name | Workspace lookup |
 | retained | RetentionState, new, reuse, keep, verify, refused_fresh, keep_paths | CliRetentionState and cli_retention_ plus method name | Compilation |
 | retained | retention_build_in, check_path_reusing_in, verifying | cli_ plus function name | Compilation |
-| session | with_cx | cli_compile_session_with_cx | Session |
+| session | with_cx | cli_scope_open, cli_scope_finish | Session |
 
 ## Checks
 
@@ -107,17 +110,20 @@ Source the lane environment. From other checkouts set the variables in
 PORTING.md including RUST_TREE, K_PIN, EXACT3_PIN and RUSTUP_TOOLCHAIN.
 Use a fresh CARGO_TARGET_DIR for a new Rust pin. Run from this directory.
 
-* `./check.sh` stages shared.lsrk and base snapshot 006, joins the modules
+* `./check.sh` stages shared.lsrk and base snapshot 007, joins the modules
   in `order`, verifies and builds a release library. It regenerates the
   Rust vectors and compares them byte for byte before running the three
   test arms, Wasm32, targeted mutations, binding controls and generated
   byte and path comparisons. It runs the unchanged contract and
   exact-agent-mcp tests in a private copy with only the four source
   files adapted. It writes evidence.json even on integration failure.
-  The call inventory in oracle/bindings.txt fixes 43 call sites across
-  these files. The control also returns a default value instead of calling
-  K for each of the 38 distinct bindings in turn. Template-only calls are
-  probed directly. This does not test every dynamic caller in the CLI.
+  The inventory checks 82 sites and the digest of each rendered source.
+  Replacing each of 72 binding results with its default must fail
+  the linked control. The graph test runs the rendered method on both
+  graph outcomes. Some other template calls are tested directly.
+  These probes cannot establish complete runtime ownership.
+  The independent cache comparison runs four overlapping-load traces
+  against the original Rust module, including a clear with live loads.
 * `./check.sh --control` runs all failed names and the eight assigned
   cases against a separate unmodified copy of the pin. It preserves
   the Cargo exit code. See control.json and the raw logs under
@@ -128,19 +134,20 @@ Use a fresh CARGO_TARGET_DIR for a new Rust pin. Run from this directory.
 * `./oracle/mutate.sh cache cache_paths callbacks cx observe path_order retained session`
   samples 40 faults per implementation with kmutate and replays the
   committed cases in Wasm. Repeat for `overlays overlay_rows watch
-  cache_loan cx_keys`. The import list has no executable statements.
+  cache_loan cx_keys scope file_load leases`. The import list has no executable statements.
 * `./check.sh bench` prints raw nanoseconds for alternating pairs of
   10,000 nested observation turns and separate one-turn allocation counts.
+  It also checks descending and mixed 20k, 40k and 80k path sets.
   See [paired times](bench-steer.csv) and [allocation requests](memory-steer.csv).
 
 ## Scaffolding
 
-The oracle, checks, committed vectors and benchmark total 2,579 lines
-(check.sh and the top-level code in oracle, excluding the binding list). The adapter, staging and
-control scripts in oracle/adapter total 895 lines. Both figures exclude
-failure logs and generated bindings. Neither counts toward the 1,045
-assigned source lines. The group implementation has 976 lines including
-its imports, excluding the shared schema and vendored base helpers.
+The scaffolding under oracle, including the Rust adapter, contributes
+no ported source lines. The native join stages unmodified shared modules
+and places the callback continuation in session_callbacks.lsrk once.
+Use oracle/join.py to reproduce that split. The Wasm runner supplies the
+98,376-byte production table in linear memory to respect the multi-module
+linker's 64 KiB stack. All three other arms use the fixed local table.
 
 The Cargo runner lists the selected integration cases, runs every case
 except the known stack abort in one invocation, then runs that case

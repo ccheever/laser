@@ -1,6 +1,3 @@
-fn cli_empty_storage() -> CliStore:
-	return CliStore(generation: 0, rows: 0, cells: 0, edges: 0, bytes: 0, root: 0)
-
 pub fn test_cli_observation_owner() -> bool:
 	var s=cli_empty_storage()
 	var ids: FixedArray[u32, 3]=fixed_new()
@@ -330,3 +327,92 @@ pub fn test_cli_cx_replace() -> bool:
 	r=cli_cx_replace(edit session:, ends: ends.as_slice(), blob: b"ab1bb2", edit s: store, edit rows: rows.as_mut_slice(), edit bytes: bytes.as_mut_slice())
 	if r.status!=0 or r.progress!=2 or r.value!=2 or session.contract_overlays!=1 or store.rows!=4: return false
 	return bytes.as_slice().eq_at(0,b"a1b2")
+
+pub fn test_cli_spill_guards() -> bool:
+	var stats: FixedArray[u64,7]=fixed_new()
+	var table: FixedArray[u64,21]=fixed_new()
+	var header: FixedArray[u64,9]=fixed_new()
+	var pool: FixedArray[u8,8]=fixed_new()
+	var ends: FixedArray[u32,4]=fixed_new()
+	var saved: FixedArray[u64,8]=fixed_new()
+	var names: FixedArray[u8,8]=fixed_new()
+	var load=cli_cache_start(stats.as_slice())
+	if cli_file_probe(edit stats: stats.as_mut_slice(), edit table: header.as_mut_slice(), edit load:, edit pool: pool.as_mut_slice(), edit ends: ends.as_mut_slice(), edit saved: saved.as_mut_slice(), edit names: names.as_mut_slice(), path: b"", src: b"1")!=CLI_CACHE_BUSY: return false
+	if cli_file_probe_at(edit stats: stats.as_mut_slice(), edit table: header.as_mut_slice(), edit load:, edit pool: pool.as_mut_slice(), edit ends: ends.as_mut_slice(), edit saved: saved.as_mut_slice(), edit names: names.as_mut_slice(), path: b"", src: b"1", limit: 1)!=CLI_CACHE_BUSY: return false
+	saved[1]=8
+	if cli_file_probe_at(edit stats: stats.as_mut_slice(), edit table: table.as_mut_slice(), edit load:, edit pool: pool.as_mut_slice(), edit ends: ends.as_mut_slice(), edit saved: saved.as_mut_slice(), edit names: names.as_mut_slice(), path: b"", src: b"1", limit: 1)!=CLI_PATH_GROW: return false
+	saved[1]=0
+	table[3]=1
+	for i in 0..<5:
+		table[1]=0
+		saved[0]=0
+		saved[1]=0
+		table[0]=0
+		if i==0: table[1]=1
+		if i==1: saved[0]=2
+		if i==2: saved[1]=9
+		if i==3: table[0]=2
+		if i==4:
+			table[0]=1
+			saved[0]=1
+		if cli_file_publish(edit stats: stats.as_mut_slice(), edit table: table.as_mut_slice(), pool: pool.as_slice(), ends: ends.as_slice(), edit saved: saved.as_mut_slice(), edit names: names.as_mut_slice(), limit: 1, promote: CLI_SESSION_NONE, clean: true)!=CLI_CACHE_BUSY: return false
+		if i<4 and table[3]!=1: return false
+	return true
+
+pub fn test_cli_spill_promotion() -> bool:
+	var stats: FixedArray[u64,7]=fixed_new()
+	var table: FixedArray[u64,21]=fixed_new()
+	var pool: FixedArray[u8,8]=fixed_new()
+	var ends: FixedArray[u32,4]=fixed_new()
+	var saved: FixedArray[u64,8]=fixed_new()
+	var names: FixedArray[u8,16]=fixed_new()
+	var load=cli_cache_start(stats.as_slice())
+	if cli_file_probe_at(edit stats: stats.as_mut_slice(), edit table: table.as_mut_slice(), edit load:, edit pool: pool.as_mut_slice(), edit ends: ends.as_mut_slice(), edit saved: saved.as_mut_slice(), edit names: names.as_mut_slice(), path: b"", src: b"x", limit: 1)!=CLI_SESSION_NONE: return false
+	if cli_file_publish(edit stats: stats.as_mut_slice(), edit table: table.as_mut_slice(), pool: pool.as_slice(), ends: ends.as_slice(), edit saved: saved.as_mut_slice(), edit names: names.as_mut_slice(), limit: 1, promote: CLI_SESSION_NONE, clean: true)!=0: return false
+	saved[0]=1
+	for i in 0..<4: saved[4+i]=table[5+i]
+	// Another load can put the same key back into the live table.
+	if cli_file_probe_at(edit stats: stats.as_mut_slice(), edit table: table.as_mut_slice(), edit load:, edit pool: pool.as_mut_slice(), edit ends: ends.as_mut_slice(), edit saved: saved.as_mut_slice(), edit names: names.as_mut_slice(), path: b"", src: b"x", limit: 1)!=0: return false
+	if stats[0]!=1 or stats[1]!=1: return false
+	saved[2]=4294967296
+	if cli_spilled(saved: saved.as_slice(), names: names.as_slice(), path: b"", table: table.as_slice())!=CLI_SESSION_NONE: return false
+	saved[2]=0
+	table[2]=stats[6]
+	table[3]=1
+	table[5]=3
+	if cli_file_publish(edit stats: stats.as_mut_slice(), edit table: table.as_mut_slice(), pool: pool.as_slice(), ends: ends.as_slice(), edit saved: saved.as_mut_slice(), edit names: names.as_mut_slice(), limit: 1, promote: 0, clean: true)!=8192: return false
+	return saved[0]==1 and saved[4]!=3 and table[10]==3 and table[1]==0
+
+pub fn test_cli_storage_fields() -> bool:
+	let s=cli_empty_storage()
+	return s.generation==0 and s.rows==0 and s.cells==0 and s.edges==0 and s.bytes==0 and s.root==0
+
+pub fn test_cli_bulk_invalid() -> bool:
+	var session=cli_compile_session_new(cache: 0, overlays: 0)
+	var store=cli_empty_storage()
+	var rows: FixedArray[CliRange,4]=fixed_new()
+	var bytes: FixedArray[u8,8]=fixed_new()
+	var ends: FixedArray[u32,4]=fixed_new()
+	for i in 0..<4: ends[i]=i
+	for length in 0..<5:
+		if length==1: ends[0]=1
+		if length==2: ends[0]=0
+		if length==4: ends[3]=2
+		let r=cli_cx_replace(edit session:, ends: ends.as_slice().take(length), blob: b"abc", edit s: store, edit rows: rows.as_mut_slice(), edit bytes: bytes.as_mut_slice())
+		if r.status!=3 or session.contract_overlays!=0: return false
+	ends[0]=1
+	ends[3]=3
+	return cli_cx_replace(edit session:, ends: ends.as_slice(), blob: b"abc", edit s: store, edit rows: rows.as_mut_slice(), edit bytes: bytes.as_mut_slice()).status==3
+
+pub fn test_cli_lease_limits() -> bool:
+	var owner=cli_owner_new()
+	var transfer=CliResult(status: 0, value: 1024, progress: 0, remaining: 0)
+	var r=cli_lease_apply(edit owner:, movement: transfer, files: false, fresh: false, tick: 5)
+	if r.status!=3 or r.value!=CLI_SESSION_NONE or r.remaining!=0 or r.progress!=0: return false
+	transfer.value=0
+	transfer.remaining=1024
+	r=cli_lease_apply(edit owner:, movement: transfer, files: true, fresh: true, tick: 5)
+	if r.status!=3 or r.value!=CLI_SESSION_NONE or r.remaining!=0 or r.progress!=0 or owner.tick!=0: return false
+	transfer.remaining=0
+	r=cli_lease_apply(edit owner:, movement: transfer, files: true, fresh: false, tick: 5)
+	return r.status==0 and r.value==0 and r.progress==0 and r.remaining==CLI_SESSION_NONE and owner.tick==5
