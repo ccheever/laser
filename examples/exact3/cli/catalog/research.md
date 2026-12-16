@@ -344,3 +344,49 @@ pin does. The host file error and the raw reader status are different
 interfaces. The fixed raw probe compares status, offset and every byte
 of the UTF-8 diagnostic. The generated comparison checks the offset
 against str::from_utf8.
+
+The K replay started before the byte-boundary correction. Its 494
+cases passed under native O3, ASan/UBSan and Pilot. The new malformed
+byte assertion in wasm.mjs then ran against the older compiled image
+and failed with `125 !== 65` at line 320. The clean control of the
+new types.lsrk sweep passed that assertion. The earlier three-arm
+count cannot attest to a later edit.
+
+An isolated native replay compared all 52 input and output pairs,
+two depth-limit outputs and 85 panic payloads using the original
+schema.rs. Replacing the last byte of the K panic changed all 85.
+The first generated pass after the raw UTF-8 fix matched 62,500
+accepted tables and 937,500 refusals, 209,951 accepted JSON documents
+and 790,049 refusals. Of one million Git replies 746,983 contained
+invalid UTF-8. The scratch harness used the pinned Rust sources,
+the generated help row with an unused trapping handler and the locked
+dependencies from exact-governs. The release driver uses exact-cli.
+
+The first two-file sample killed both types faults and one of the
+failures faults. Replacing base_accept(s: refused) with false at line
+102 survived because the adapter calls the error projector only on
+failed rows. The Wasm replay now calls the projector on valid rows
+with and without a refused schema and checks the tape boundary.
+The pinned Table reader also distinguishes a missing span at exactly
+81 dotted keys from a zero-width span at offset zero. Its neighbors
+at 80 and 82 keys give 0..1 and 162..163. Code 107 now returns both
+all-ones fields. The generated check compares the actual Rust spans.
+
+## Verified record consumers
+
+At 288e928219 the repeated sample refused all four faults on the two
+edited K files. In particular, the check now rejects returning false
+in place of base_accept on the valid refused schema. The directed
+check also refused all 55 variants, including the EOF span, table path
+and status, and schema label. Both reports have the same input digest.
+The fresh K run passed 494 cases on all three arms and 2,399 Wasm
+calls. Native Lean reported 3,892 approved and 2,229 residual sites.
+Wasm reported 3,908 approved and 2,231 residual sites. The difference
+from the previous native image is the missing span branch in
+xcli_build_table. It adds a reader code test and splits the arithmetic
+for the start and end offsets. The tests cover both branches.
+
+The repository gate timed out in all four subprocesses at 60.79 s
+on the shared machine. Each command passed alone. The budgets inspected
+seven categories, the cap tests passed 22 of 22, the issue format
+passed, and ref-check resolved 2,475 references without errors.

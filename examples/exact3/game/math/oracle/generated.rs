@@ -37,7 +37,7 @@ fn checked<T>(f: impl FnOnce() -> T + UnwindSafe) -> Result<T, u32> {
 }
 
 fn stream(s: &str, step: usize, write: bool, status: u32, expected: &Result<[u8; 128], u32>) {
-    let mut state = k::GMWindow::default();
+    let mut state = k::GMStream::default();
     let mut buf = [0; 128];
     let mut pos = 0;
     let mut total = 0;
@@ -50,14 +50,15 @@ fn stream(s: &str, step: usize, write: bool, status: u32, expected: &Result<[u8;
         } else {
             &mut [][..]
         };
-        state = k::gm_window(&state, slice, last, write, dst).unwrap();
-        total += state.used as usize;
-        if last || state.status != 0 {
+        state = k::gm_stream(&state, slice, last, write, dst).unwrap();
+        total += state.cursor.used as usize;
+        assert_eq!(state.total, total as u64);
+        if last || state.cursor.status != 0 {
             break;
         }
         pos = end;
     }
-    assert_eq!(state.status, status);
+    assert_eq!(state.cursor.status, status);
     if let Ok(want) = expected {
         assert_eq!(total, sh::typed_length(s));
         if write {
@@ -105,6 +106,29 @@ fn parts(strings: &[&str]) {
     spans.reverse();
     let n = sh::length(strings);
     let want = sh::joined::<128>(strings);
+    let mut assembled = [0; 128];
+    let mut total = 0;
+    for text in strings.iter().copied().chain([""]) {
+        let len = k::gm_part(total, text.as_bytes(), false, &mut []).unwrap();
+        let part = k::gm_part(
+            total,
+            text.as_bytes(),
+            true,
+            &mut assembled[total as usize..],
+        )
+        .unwrap();
+        assert_eq!(
+            (len.status, len.size, len.at),
+            (0, total + text.len() as u64, text.len() as u32)
+        );
+        assert_eq!(
+            (part.status, part.size, part.at),
+            (len.status, len.size, len.at)
+        );
+        total = part.size;
+    }
+    assert_eq!(assembled, want);
+    assert_eq!(total, n as u64);
     let len = k::gm_length(&pool, &spans).unwrap();
     let mut buf = [0xa5; 128];
     let joined = k::gm_joined(&pool, &spans, &mut buf[..n]).unwrap();
@@ -130,6 +154,11 @@ fn raw(bytes: &[u8]) -> bool {
     let invalid = std::str::from_utf8(bytes).is_err();
     let mut buf = [0x72; 128];
     let spans = [0, bytes.len() as u32];
+    let step = k::gm_part(19, bytes, false, &mut []).unwrap();
+    assert_eq!(
+        (step.status, step.at),
+        (invalid as u32, if invalid { 0 } else { bytes.len() as u32 })
+    );
     let len = k::gm_length(bytes, &spans).unwrap();
     let copy = k::gm_shader_text(bytes, &spans, &mut buf).unwrap();
     assert_eq!((len.status, copy.status), (invalid as u32, invalid as u32));

@@ -3,6 +3,7 @@ import csv
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import subprocess as sp
 import sys
@@ -20,6 +21,7 @@ def prepare():
     root = Path(os.environ["LASER"]).resolve().parent
     root = Path(sp.check_output(["git", "-C", root, "rev-parse", "--show-toplevel"], text=True).strip())
     pin = sp.check_output(["git", "-C", root, "rev-parse", "HEAD"], text=True).strip()
+    assert pin == compiler_pin(), "Pilot checkout and running compiler differ"
     src = work / pin
     src.mkdir(exist_ok=True)
     archive = sp.check_output(["git", "-C", root, "archive", pin, "Cargo.toml", "Cargo.lock", "crates", "std"])
@@ -51,8 +53,36 @@ def windows_program(path):
     return Path("windows/fields.lsrk").read_text()+"\n"+path.read_text().split("\n",1)[1]+"\n"+tests
 
 
-def test(path=None):
+def file_tests(program, path):
+    # Keep tests that can reach a declaration from the mutated file, even
+    # through trace helpers. The full Pilot command is the fallback.
+    declarations = re.compile(r"(?m)^(?:pub )?(?:fn|const|record|sum) (\w+)")
+    names = set(declarations.findall(path.read_text()))
+    blocks = list(declarations.finditer(program))
+    references = {}
+    for i, match in enumerate(blocks):
+        end = blocks[i+1].start() if i+1<len(blocks) else len(program)
+        references[match[1]] = set(re.findall(r"\b\w+\b", program[match.end():end]))
+    while True:
+        callers = {name for name,refs in references.items() if not names.isdisjoint(refs)}
+        if callers <= names:
+            break
+        names |= callers
+    selected = sorted(n for n in names if n.startswith("test_efs_"))
+    assert selected, path
+    # When all tests exercise one module (the Windows clients), let the
+    # fallback cover the second half of its cases.
+    if path.parent.name=="windows":
+        selected = selected[::2]
+    selected = set(selected)
+    cases = r"(?m)^pub fn (test_efs_\w+)\(\).*\n(?:[ \t].*\n)*"
+    return re.sub(cases,lambda m: m[0] if m[1] in selected else "",program)
+
+
+def test(path=None, fast=False):
     program = program_for(path)
+    if fast:
+        program = file_tests(program,path)
     result = sp.run([pilot], text=True, input=program, capture_output=True)
     if result.returncode:
         print(result.stderr, file=sys.stderr)
@@ -65,16 +95,31 @@ def test(path=None):
     print("Pilot tests", result.stdout.strip())
 
 
+def compiler_pin():
+    return os.environ.get("LASER_PIN") or os.environ["K_PIN"]
+
+
+def reusable(path, rows, saved):
+    current = compiler_pin()
+    return (saved.get("compiler_pin")==current
+            and saved.get("sha256")==fingerprint(path,rows,current))
+
+
 def fingerprint(path, rows, pin):
     # The sweep runs only these K tests in Pilot. Bind the outcomes to their
     # exact input (including helper tests) and to the seed and pilot driver.
-    tests = program_for(path) if path.parent.name=="windows" else helper_source(path)+"".join(
-        Path("oracle", f+".txt").read_text() for f in ("vectors","operations","seeded","private"))
+    # Include every shared declaration used by this replay, the file's
+    # regressions, its committed vectors and both command implementations.
+    tests = program_for(path)
+    drivers = {name:Path("oracle",name).read_text()
+               for name in ("pilot.rs","sweep.py","audit.py")}
+    if path.parent.name!="windows":
+        drivers["order"] = Path("order").read_text()
     # kmutate may emit extra metadata. Hash the six fields archived below.
     rows = [{k: row[k] for k in ("file","line","was","became","result","source")} for row in rows]
     vendor = {str(f):hashlib.sha256(f.read_bytes()).hexdigest()
               for f in sorted(Path("vendor").rglob("*")) if f.is_file()}
-    material = [path.read_text(), tests, Path("oracle/pilot.rs").read_text(), 1, 40, rows, pin, vendor]
+    material = [path.read_text(), tests, drivers, 1, 40, rows, pin, vendor]
     return hashlib.sha256(json.dumps(material,sort_keys=True).encode()).hexdigest()
 
 
@@ -92,7 +137,7 @@ def sweep():
     saved = json.loads(manifest.read_text())
     pins = {}
     retained = []
-    current = os.environ.get("LASER_PIN") or os.environ["K_PIN"]
+    current = compiler_pin()
     cases = []
     summary = {}
     cmd = 'python3 -B oracle/sweep.py'
@@ -103,7 +148,7 @@ def sweep():
     for path in paths:
         name = str(path)
         rows = [r for r in old if r["file"]==name]
-        if name in saved and fingerprint(path, rows, saved[name]["compiler_pin"])==saved[name]["sha256"]:
+        if reusable(path, rows, saved.get(name,{})):
             retained.append(name)
             pins[name] = saved[name]
             cases.extend(rows)
@@ -113,8 +158,9 @@ def sweep():
         test(path)
         with tempfile.TemporaryDirectory(dir=work) as d:
             output = Path(d) / "faults.tsv"
-            args = ["kmutate", str(path), "--root", ".", "--run", command, "--seed", "1",
-                    "--max", "40", "--jobs", "3", "--out", output]
+            args = ["kmutate", str(path), "--root", ".", "--fast", command+" fast",
+                    "--run", command, "--seed", "1",
+                    "--max", "40", "--jobs", "2", "--out", output]
             run = sp.run(args, env=dict(os.environ, EFS_LOG=d))
             assert run.returncode in (0, 1)
             rows = list(csv.DictReader(output.open(), delimiter="\t", quoting=csv.QUOTE_NONE))
@@ -158,8 +204,9 @@ def sweep():
 if __name__ == "__main__":
     if sys.argv[1:] == ["all"]:
         sweep()
-    elif len(sys.argv)==2 and sys.argv[1].endswith(".lsrk"):
-        test(Path(sys.argv[1]))
+    elif len(sys.argv) in (2,3) and sys.argv[1].endswith(".lsrk"):
+        assert sys.argv[2:] in ([],["fast"])
+        test(Path(sys.argv[1]),fast=bool(sys.argv[2:]))
     else:
         if sys.argv[1:] == ["prepare"]:
             prepare()

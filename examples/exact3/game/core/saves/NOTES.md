@@ -6,6 +6,35 @@ History supplies the Data wire helpers and owns sealed captures. The saves manif
 
 ## For the lead
 
+For src/save.rs the segmented reader now uses GcSectionCursor for
+every wide length-prefixed body. Two trailing loans cover the full
+u32 body and four-byte prefix. The writer emits column bodies through
+the same provider. Full wide writes still need a segmented shape and
+entry builder, compact output sink and an allocator writer that does
+not concatenate all sections before emission. Wide entry metadata
+and Pending validation still use the host reader.
+
+The borrowed GcPendingRow prefix now points into the same validated
+queue for argument ranks and ticks. Please expose the private Pending
+event batch and its argument replacement and typed install operations
+so one directory survives edits, held move admission and restore. The
+private Vec and gameplay payloads still have no shareable owner.
+
+GcFactoryKey binds a slot and list for transporting a checked word
+or empty image. The Rust registration exposes only list, opaque Make
+and optional Boundary. Please attach a trusted body id to that tuple,
+supply a live world generation for the entire gate table, and expose
+an unwind-safe loan on the actual capability. Matching a name never
+authorizes construction or a downcast. The game still owns its effects.
+
+GcLoadContent consumes the parsed directory, original source and
+pending triples for the supplied Blob and retains the private table
+through publication. Please expose the typed session install and
+error projection, registered resolver id and computed maker parameters.
+Neither a constant fill nor a custom resolver can be recovered from
+the Rust closure. Game callbacks still construct the objects and
+supply typed failures. A computed maker must use the sealed setup.
+
 For src/save/migration.rs and src/save.rs the shared GcLoadHook
 selects flattened routes and directs preparation and publication.
 Please expose ownership of the ordered typed steps and paths, with

@@ -28,6 +28,22 @@ pub fn panel_sites(p: &Plan) -> Vec<NodesId> {
     let n = k::kh_panel_sites(&pack::plan(p, &[]), &mut ids).unwrap();
     ids[..n as usize].iter().copied().map(NodesId).collect()
 }
+// A K slice length is a u32: a buffer K asks to grow doubles up to
+// u32::MAX entries, and a walk that needs more stops here.
+fn grow<T: Copy + Default>(v: &mut Vec<T>) {
+    let n = v.len().saturating_mul(2).max(1).min(u32::MAX as usize);
+    assert!(n > v.len(), "K scratch would pass u32::MAX entries");
+    v.resize(n, T::default());
+}
+fn room(n: usize) -> usize {
+    n.min(u32::MAX as usize)
+}
+// Rust's tuple arithmetic follows overflow-checks, not debug-assertions:
+// it panics where they are on and wraps where they are off. K reports the
+// overflow with the wrapped value; overflow here in the same way.
+fn overflowed() {
+    let _ = std::hint::black_box(u32::MAX) * std::hint::black_box(2);
+}
 fn scratch(s: &[u8]) -> (Vec<u32>, Vec<u8>) {
     (vec![0; 12 * (s.len() + 2)], vec![0; s.len()])
 }

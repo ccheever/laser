@@ -1,0 +1,128 @@
+{
+  "coverage_commit": "2935745ab1",
+  "archive_sha256": "bc95a1c09cdd402ecd08bbc9f648c9068206a678d43515bdac200a57ac47648b",
+  "stock_crate_files_verified": 909,
+  "results": [
+    {
+      "side": "stock",
+      "run": 0,
+      "command": "cargo test --offline --locked -p exact-loop --test defects_census -- --test-threads=1",
+      "exit": 101,
+      "passed": 49,
+      "failures": [
+        "defects_census"
+      ],
+      "case": "ok"
+    },
+    {
+      "side": "adapter",
+      "run": 0,
+      "command": "cargo test --offline --locked -p exact-loop --test defects_census -- --test-threads=1",
+      "exit": 101,
+      "passed": 49,
+      "failures": [
+        "defects_census"
+      ],
+      "case": "ok"
+    },
+    {
+      "side": "adapter",
+      "run": 1,
+      "command": "cargo test --offline --locked -p exact-loop --test defects_census -- --test-threads=1 --exact runner::an_hourly_kill_reaps_nested_candidates",
+      "exit": 101,
+      "passed": 0,
+      "failures": [
+        "runner::an_hourly_kill_reaps_nested_candidates"
+      ],
+      "case": "FAILED",
+      "failure_output": "thread 'runner::an_hourly_kill_reaps_nested_candidates' (15381869) panicked at loop/tests/defects_census/runner.rs:530:5:\na candidate outlived the hourly row that ran it\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace"
+    },
+    {
+      "side": "stock",
+      "run": 1,
+      "command": "cargo test --offline --locked -p exact-loop --test defects_census -- --test-threads=1 --exact runner::an_hourly_kill_reaps_nested_candidates",
+      "exit": 101,
+      "passed": 0,
+      "failures": [
+        "runner::an_hourly_kill_reaps_nested_candidates"
+      ],
+      "case": "FAILED",
+      "failure_output": "thread 'runner::an_hourly_kill_reaps_nested_candidates' (15382448) panicked at loop/tests/defects_census/runner.rs:530:5:\na candidate outlived the hourly row that ran it\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace"
+    },
+    {
+      "side": "stock",
+      "run": 2,
+      "command": "cargo test --offline --locked -p exact-loop --test defects_census -- --test-threads=1 --exact runner::an_hourly_kill_reaps_nested_candidates",
+      "exit": 0,
+      "passed": 1,
+      "failures": [],
+      "case": "ok"
+    },
+    {
+      "side": "adapter",
+      "run": 2,
+      "command": "cargo test --offline --locked -p exact-loop --test defects_census -- --test-threads=1 --exact runner::an_hourly_kill_reaps_nested_candidates",
+      "exit": 101,
+      "passed": 0,
+      "failures": [
+        "runner::an_hourly_kill_reaps_nested_candidates"
+      ],
+      "case": "FAILED",
+      "failure_output": "thread 'runner::an_hourly_kill_reaps_nested_candidates' (15383832) panicked at loop/tests/defects_census/runner.rs:530:5:\na candidate outlived the hourly row that ran it\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace"
+    },
+    {
+      "side": "adapter",
+      "run": 3,
+      "command": "cargo test --offline --locked -p exact-loop --test defects_census -- --test-threads=1 --exact runner::an_hourly_kill_reaps_nested_candidates",
+      "exit": 0,
+      "passed": 1,
+      "failures": [],
+      "case": "ok"
+    },
+    {
+      "side": "stock",
+      "run": 3,
+      "command": "cargo test --offline --locked -p exact-loop --test defects_census -- --test-threads=1 --exact runner::an_hourly_kill_reaps_nested_candidates",
+      "exit": 0,
+      "passed": 1,
+      "failures": [],
+      "case": "ok"
+    },
+    {
+      "side": "stock",
+      "run": 4,
+      "command": "cargo test --offline --locked -p exact-loop --test defects_census -- --test-threads=1 --exact runner::an_hourly_kill_reaps_nested_candidates",
+      "exit": 0,
+      "passed": 1,
+      "failures": [],
+      "case": "ok"
+    },
+    {
+      "side": "adapter",
+      "run": 4,
+      "command": "cargo test --offline --locked -p exact-loop --test defects_census -- --test-threads=1 --exact runner::an_hourly_kill_reaps_nested_candidates",
+      "exit": 0,
+      "passed": 1,
+      "failures": [],
+      "case": "ok"
+    },
+    {
+      "side": "adapter",
+      "run": 5,
+      "command": "cargo test --offline --locked -p exact-loop --test defects_census -- --test-threads=1 --exact runner::an_hourly_kill_reaps_nested_candidates",
+      "exit": 0,
+      "passed": 1,
+      "failures": [],
+      "case": "ok"
+    },
+    {
+      "side": "stock",
+      "run": 5,
+      "command": "cargo test --offline --locked -p exact-loop --test defects_census -- --test-threads=1 --exact runner::an_hourly_kill_reaps_nested_candidates",
+      "exit": 0,
+      "passed": 1,
+      "failures": [],
+      "case": "ok"
+    }
+  ]
+}

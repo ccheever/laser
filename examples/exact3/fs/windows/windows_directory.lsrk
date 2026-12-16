@@ -52,3 +52,24 @@ pub fn efs_win_write(edit s: EfsWinStep, result: u32, token: Slice[u8]) -> bool:
 	// kind, create exclusive, write, sync, admit, kind, rename, close.
 	s.request=op+1
 	return true
+
+// Complete selected document opens. Requests 1 and 2 validate the
+// selected handle and read metadata, 3 clones it, 4 opens a child
+// for FILE_READ_DATA and 5 reads its metadata. Kind 1 regular, 2 dir.
+// The three local refusals are distinct from the host's IO status.
+pub fn efs_win_document(edit s: EfsWinStep, result, kind: u32) -> bool:
+	let op=s.request
+	if op==0 or op>5: return false
+	s.request=0
+	s.error=result
+	if result!=0: return false
+	if op==2 and kind!=2:
+		s.error=101
+		return false
+	if op==5:
+		if kind==2: s.error=102
+		else if kind!=1: s.error=103
+		return false
+	if op==3: return false
+	s.request=op+1
+	return true

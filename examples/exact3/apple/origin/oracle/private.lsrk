@@ -56,6 +56,20 @@ pub fn test_ao_link_bits() -> bool:
 		if after.flags!=(expected|4): return false
 	return true
 
+pub fn test_ao_plan_loans() -> bool:
+	facets fuel
+	var end: FixedArray[u32,1]=fixed_new()
+	let kinds=ao_scan(prior: 0, kinds: b"\x01\x04", ends: end.as_slice().take(0), text: b"")
+	if kinds!=1: return false
+	end[0]=9
+	let same=ao_scan(prior: kinds, kinds: b"", ends: end.as_slice(), text: b"exactTime")
+	if same!=1: return false
+	let both=ao_scan(prior: same, kinds: b"", ends: end.as_slice(), text: b"exactTimE")
+	if both!=3: return false
+	end[0]=0
+	if ao_scan(prior: 0, kinds: b"", ends: end.as_slice(), text: b"")!=2: return false
+	return ao_scan(prior: both, kinds: b"\x04", ends: end.as_slice(), text: b"")==3
+
 pub fn test_ao_edit_links() -> bool:
 	facets fuel
 	var r: FixedArray[u32,7]=fixed_new()
@@ -76,14 +90,14 @@ pub fn test_ao_edit_links() -> bool:
 	ends[0]=9
 	let empty=ao_snapshot(r.as_slice())
 	if empty.flags!=0: return false
-	if ao_check_links(fields: r.as_slice().take(6), kinds: b"", ends: ends.as_slice(), text: b"exactTime", fetches: 0, mutations: 0, router: false, resources: 0, answer: 0)!=99: return false
-	if ao_check_links(fields: r.as_slice(), kinds: b"\x04", ends: ends.as_slice(), text: b"exactTime", fetches: 0, mutations: 0, router: false, resources: 0, answer: 0)!=1: return false
-	if ao_check_links(fields: r.as_slice(), kinds: b"", ends: ends.as_slice(), text: b"exactTime", fetches: 0, mutations: 0, router: false, resources: 0, answer: 0)!=0: return false
-	if ao_check_links(fields: r.as_slice(), kinds: b"\x04", ends: ends.as_slice(), text: b"something", fetches: 0, mutations: 0, router: true, resources: 1, answer: 0)!=7: return false
+	if ao_check_links(fields: r.as_slice().take(6), facts: ao_scan(prior: 0, kinds: b"", ends: ends.as_slice(), text: b"exactTime"), fetches: 0, mutations: 0, router: false, resources: 0, answer: 0)!=99: return false
+	if ao_check_links(fields: r.as_slice(), facts: ao_scan(prior: 0, kinds: b"\x04", ends: ends.as_slice(), text: b"exactTime"), fetches: 0, mutations: 0, router: false, resources: 0, answer: 0)!=1: return false
+	if ao_check_links(fields: r.as_slice(), facts: ao_scan(prior: 0, kinds: b"", ends: ends.as_slice(), text: b"exactTime"), fetches: 0, mutations: 0, router: false, resources: 0, answer: 0)!=0: return false
+	if ao_check_links(fields: r.as_slice(), facts: ao_scan(prior: 0, kinds: b"\x04", ends: ends.as_slice(), text: b"something"), fetches: 0, mutations: 0, router: true, resources: 1, answer: 0)!=7: return false
 	r[2]=1
-	if ao_check_links(fields: r.as_slice(), kinds: b"", ends: ends.as_slice(), text: b"something", fetches: 0, mutations: 0, router: false, resources: 1, answer: 0)!=16: return false
-	if ao_check_links(fields: r.as_slice(), kinds: b"", ends: ends.as_slice(), text: b"something", fetches: 0, mutations: 0, router: false, resources: 1, answer: 1)!=0: return false
-	return ao_check_links(fields: r.as_slice(), kinds: b"\x04", ends: ends.as_slice(), text: b"something", fetches: 0, mutations: 0, router: false, resources: 1, answer: 2)==8
+	if ao_check_links(fields: r.as_slice(), facts: ao_scan(prior: 0, kinds: b"", ends: ends.as_slice(), text: b"something"), fetches: 0, mutations: 0, router: false, resources: 1, answer: 0)!=16: return false
+	if ao_check_links(fields: r.as_slice(), facts: ao_scan(prior: 0, kinds: b"", ends: ends.as_slice(), text: b"something"), fetches: 0, mutations: 0, router: false, resources: 1, answer: 1)!=0: return false
+	return ao_check_links(fields: r.as_slice(), facts: ao_scan(prior: 0, kinds: b"\x04", ends: ends.as_slice(), text: b"something"), fetches: 0, mutations: 0, router: false, resources: 1, answer: 2)==8
 
 pub fn test_ao_order() -> bool:
 	if AO_PROJECTED!=8: return false

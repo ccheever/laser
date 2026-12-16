@@ -12,11 +12,46 @@ pub struct CannotTake {
 
 impl fmt::Display for CannotTake {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        if self.transition.len().saturating_add(self.lacks.len()) > 65536 {
+            return write_parts(f, &self.transition, &self.lacks, 65536);
+        }
         let mut dst = vec![0; self.transition.len() + self.lacks.len() + 14];
         let n =
             ee_cannot_take(self.transition.as_bytes(), self.lacks.as_bytes(), &mut dst).unwrap();
         f.write_str(std::str::from_utf8(&dst[..n as usize]).unwrap())
     }
+}
+// For a long message, repeat the K formatter on scalar-aligned chunks.
+// Only the first prefix and the last separator belong in the stream.
+pub(crate) fn write_parts(
+    f: &mut impl fmt::Write,
+    mut transition: &str,
+    mut lacks: &str,
+    limit: usize,
+) -> fmt::Result {
+    let mut buf = vec![0; limit + 14];
+    let mut first = true;
+    loop {
+        let n = transition.floor_char_boundary(limit);
+        let (part, tail) = transition.split_at(n);
+        let size = ee_cannot_take(part.as_bytes(), &[], &mut buf).unwrap() as usize;
+        let start = if first { 0 } else { size - 2 - n };
+        let end = if tail.is_empty() { size } else { size - 2 };
+        f.write_str(std::str::from_utf8(&buf[start..end]).unwrap())?;
+        if tail.is_empty() {
+            break;
+        }
+        transition = tail;
+        first = false;
+    }
+    while !lacks.is_empty() {
+        let n = lacks.floor_char_boundary(limit);
+        let (part, tail) = lacks.split_at(n);
+        let size = ee_cannot_take(&[], part.as_bytes(), &mut buf).unwrap() as usize;
+        f.write_str(std::str::from_utf8(&buf[size - n..size]).unwrap())?;
+        lacks = tail;
+    }
+    Ok(())
 }
 impl std::error::Error for CannotTake {}
 
@@ -28,18 +63,17 @@ pub enum HostPolicy {
 
 impl HostPolicy {
     pub fn parse(text: &str) -> Result<Self, String> {
-        match ee_policy(text.as_bytes()).unwrap() {
+        // No policy literal has eight bytes. K rejects the prefix of
+        // any longer string, including one larger than a single loan.
+        match ee_policy(&text.as_bytes()[..text.len().min(8)]).unwrap() {
             0 => Ok(Self::Discard),
             1 => Ok(Self::Keep),
             v => Err(policy(v)),
         }
     }
     pub fn as_str(self) -> &'static str {
-        match policy(self as u32).as_str() {
-            "discard" => "discard",
-            "keep" => "keep",
-            _ => unreachable!(),
-        }
+        static TEXT: [std::sync::OnceLock<String>; 2] = [const { std::sync::OnceLock::new() }; 2];
+        TEXT[self as usize].get_or_init(|| policy(self as u32))
     }
 }
 fn policy(v: u32) -> String {
@@ -70,23 +104,26 @@ impl Prepared {
         &self.plan
     }
     pub fn source(app: Fixture) -> &'static str {
-        let span = ee_source_span(app as _, SOURCES.as_bytes()).unwrap();
+        let span =
+            ee_source_span(app as _, SOURCES.as_bytes(), &mut vec![0; SOURCES.len()]).unwrap();
         assert_ne!(span, 0);
         &SOURCES[(span >> 32) as usize..][..span as u32 as usize]
     }
     pub fn compile(app: Fixture) -> Result<Self, String> {
-        let plan = compile_plan(app, None).map_err(|e| {
-            let mut dst = vec![0; 34 + e.len()];
-            let n = ee_fixture_error(app as _, e.as_bytes(), &mut dst).unwrap();
-            dst.truncate(n as usize);
-            String::from_utf8(dst).unwrap()
-        })?;
+        let plan = compile_plan(app, None).map_err(|e| fixture_error(app, &e))?;
         Ok(Self {
             app,
             plan: Arc::new(plan),
             config: ee_config(app as u32, 0).unwrap(),
         })
     }
+}
+
+pub(crate) fn fixture_error(app: Fixture, e: &str) -> String {
+    let mut dst = vec![0; 34 + e.len()];
+    let n = ee_fixture_error(app as _, e.as_bytes(), &mut dst).unwrap();
+    dst.truncate(n as usize);
+    String::from_utf8(dst).unwrap()
 }
 
 fn decode(text: &str) -> Result<Schedule, String> {
@@ -120,8 +157,8 @@ fn decode(text: &str) -> Result<Schedule, String> {
                     .collect(),
             });
         }
-        m.resize(m.len() * 2, 0);
-        dst.resize(dst.len() * 2, 0);
+        m.resize(crate::capacity::grow(m.len()), 0);
+        dst.resize(crate::capacity::grow(dst.len()), 0);
     }
 }
 
@@ -133,7 +170,7 @@ pub fn catalogue_replays() -> Result<Vec<(String, HostPolicy, Schedule, Schedule
         loop {
             match ee_replay_row(row, &mut fields, &mut dst).unwrap() {
                 0 => return Ok(result),
-                1 => dst.resize(dst.len() * 2, 0),
+                1 => dst.resize(crate::capacity::grow(dst.len()), 0),
                 2 => break,
                 _ => return Err(policy(2)),
             }
@@ -169,7 +206,7 @@ pub fn schedules(prepared: &Prepared, bound: usize) -> Vec<Schedule> {
             break n as usize;
         }
         for v in [&mut dst, &mut m, &mut obs, &mut abc] {
-            v.resize(v.len() * 2, 0)
+            v.resize(crate::capacity::grow(v.len()), 0)
         }
     };
     let mut result = vec![];

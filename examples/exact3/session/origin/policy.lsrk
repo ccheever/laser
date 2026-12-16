@@ -1,6 +1,7 @@
 from "types.lsrk" import SesRequest, SesCompletion
 from "carriers.lsrk" import ses_carrier_engine
-from "transport.lsrk" import ses_under_root, SesTransportRoot, SesTransportCursor
+from "transport.lsrk" import ses_under_root, ses_transport_root_step, SesTransportRoot, SesTransportCursor
+from "../shared/root_choice.lsrk" import SesRootCheck
 
 @export_abi
 pub fn ses_origin_wait(launch: bool) -> u64:
@@ -42,10 +43,16 @@ pub fn ses_origin_start(sources, module: bool) -> u32:
 // 4 requests destination resolution. Transport then asks for a
 // canonical root (3), another page (2) or decides containment (1/0).
 @export_abi
-pub fn ses_origin_root(edit scan: SesTransportRoot, default_path: bool, phase: u32, root, path: Slice[u8], root_end, path_end: bool) -> u32:
+pub fn ses_origin_root(edit scan: SesTransportRoot, edit choice: SesRootCheck, default_path: bool, phase: u32, root, path: Slice[u8], root_end, path_end: bool) -> u32:
 	if default_path: return 1
 	if phase==0: return 4
-	return ses_under_root(edit scan:, root:, dir: path, root_end:, dir_end: path_end, available: phase==1)
+	if phase!=1: return 0
+	let q=choice.request
+	if root_end and path_end and scan.left.at==0 and scan.right.at==0:
+		if ses_under_root(root: root, dir: path): return 1
+		if q.serial!=0: return 0
+	let done=SesCompletion(session: q.session, epoch: q.epoch, serial: q.serial, status: 0, resource: q.resource, payload: 0, count: 0)
+	return ses_transport_root_step(edit scan:, edit choice:, done:, root:, dir: path, root_end:, dir_end: path_end)
 
 // Start with parent preparation or the supplied session operation.
 // 1 parent, 2 ignore, 3 prepare, 4 start_reading, 5 receive, 6 pump,

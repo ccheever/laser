@@ -1,0 +1,90 @@
+from "types.lsrk" import KsReader, KsWriter, KsSpan
+
+// Positions are relative to one borrowed window. The caller keeps the
+// absolute u64 offset when a larger buffer needs several windows.
+pub fn ks_wire_codec_max_string_bytes() -> u32:
+	return 16777216
+
+pub fn ks_wire_codec_align8(n: u64) -> u64:
+	return n+%as_u64(ks_wire_pad(n))
+
+pub fn ks_reader_new(s: Slice[u8]) -> KsReader:
+	return KsReader(pos: 0,limit: s.len)
+
+pub fn ks_reader_remaining(r: KsReader) -> u32:
+	requires r.pos<=r.limit
+	return r.limit-r.pos
+
+pub fn ks_reader_position(r: KsReader) -> u32:
+	return r.pos
+
+pub fn ks_reader_is_empty(r: KsReader) -> bool:
+	return r.pos==r.limit
+
+pub fn ks_reader_bytes(edit r: KsReader,n: u32) -> bool:
+	if r.pos>r.limit or n>r.limit-r.pos: return false
+	r.pos+=n
+	return true
+
+pub fn ks_reader_align8(edit r: KsReader) -> bool:
+	let n=ks_wire_pad(as_u64(r.pos))
+	return ks_reader_bytes(edit r:,n:)
+
+pub fn ks_writer_new(cap: u32) -> KsWriter:
+	return KsWriter(pos: 0,limit: cap,needed: 0)
+
+pub fn ks_writer_len(w: KsWriter) -> u32:
+	return w.pos
+
+pub fn ks_writer_is_empty(w: KsWriter) -> bool:
+	return w.pos==0
+
+pub fn ks_writer_as_slice(w: KsWriter) -> KsSpan:
+	return KsSpan(first: 0,count: w.pos)
+
+pub fn ks_writer_clear(edit w: KsWriter) -> unit:
+	w.pos=0
+	w.needed=0
+
+pub fn ks_writer_into_vec(edit w: KsWriter) -> KsSpan:
+	let span=ks_writer_as_slice(w)
+	w=ks_writer_new(0)
+	return span
+
+fn ks_wire_reserve(edit w: KsWriter,cap,n: u32) -> bool:
+	w.needed=as_u64(w.pos)+as_u64(n)
+	return w.limit<=cap and w.needed<=as_u64(w.limit)
+
+pub fn ks_writer_bytes(edit w: KsWriter,edit dst: Slice[u8],src: Slice[u8]) -> bool:
+	if not ks_wire_reserve(edit w:,cap: dst.len,n: src.len): return false
+	for i in 0..<src.len: dst[w.pos+i]=src[i]
+	w.pos+=src.len
+	return true
+
+pub fn ks_writer_pad8(edit w: KsWriter,edit dst: Slice[u8]) -> bool:
+	let n=ks_wire_pad(as_u64(w.pos))
+	if not ks_wire_reserve(edit w:,cap: dst.len,n:): return false
+	for i in 0..<n: dst[w.pos+i]=0
+	w.pos+=n
+	return true
+
+pub fn ks_writer_put_u32_at(w: KsWriter,edit dst: Slice[u8],at,v: u32) -> bool:
+	if w.pos>dst.len or at>w.pos or w.pos-at<4: return false
+	ks_wire_write(edit dst:,at:,n: 4,word: as_u64(v))
+	return true
+
+// op 0 copies a borrowed range, 1 pads it, 2 patches a word.
+// The returned size includes the live prefix. Zero means a refused
+// nonempty write. The caller keeps the previous prefix for retry.
+@export_abi
+fn ks_wire_buffer(op,pos,at,v: u32,src: Slice[u8],edit dst: Slice[u8]) -> u32:
+	var w=ks_writer_new(dst.len)
+	w.pos=pos
+	if op==0:
+		if not ks_writer_bytes(edit w:,edit dst:,src:): return 0
+	else if op==1:
+		if not ks_writer_pad8(edit w:,edit dst:): return 0
+	else if op==2:
+		if not ks_writer_put_u32_at(w:,edit dst:,at:,v:): return 0
+	else: return 0
+	return w.pos

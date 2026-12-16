@@ -24,9 +24,9 @@
         caller.unwrap_or_default().as_bytes(), &request, &owners, &mut index, &mut places).unwrap();
     if id < 0 {
         return Err(match id {
-            -22 | -21 | -20 => failure(inspect_string(|dst|
-                k::ses_inspect_failure((-20 - id) as u32, file.as_bytes(), dst))),
-            _ => failure(inspect_string(|dst| k::cli_loc_error(id, dst))),
+            -22 | -21 | -20 => failure(parts::text([&file],|slot,dst|
+                k::ses_inspect_failure((-20 - id) as u32, &slot[0], dst))),
+            _ => failure(parts::text([&file],|slot,dst| k::cli_loc_error(id, dst))),
         });
     }
     let location = |row: &[u32]| {

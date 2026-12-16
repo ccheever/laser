@@ -1,0 +1,171 @@
+{
+  "native": {
+    "libsession.a": "6d98f505452358482d2681502f9811f58af3a6becfa3006d0c81bde672ab2819",
+    "session.rs": "756f3173b0f994189257034bfba579a2efb83569374b693a6b4d7b73b32f3c9e"
+  },
+  "browser": "cached 1.65.2",
+  "joined_groups": [
+    "checks",
+    "archive",
+    "sources",
+    "transport",
+    "jobs",
+    "editing",
+    "commands"
+  ],
+  "command_bodies": [
+    "acted",
+    "asked",
+    "clock",
+    "clock_time",
+    "conflicting",
+    "engine_refused",
+    "find",
+    "internal",
+    "not_running",
+    "not_saved",
+    "refused",
+    "released",
+    "reply_owner_refused",
+    "report_reply_refusal",
+    "settle",
+    "settled_at",
+    "step"
+  ],
+  "command": [
+    "cargo",
+    "build",
+    "--offline",
+    "--locked",
+    "--jobs",
+    "1",
+    "-p",
+    "exact-session",
+    "--lib"
+  ],
+  "exit": 0,
+  "integration": "2eb275736a",
+  "commands_tree": "1f57e80275da20d7b77dcfac245d033df97c110c",
+  "build_warnings": 22,
+  "failures": {
+    "first_build": "$LASER verify session.lsrk --lean --target=native64 --json\njobs_forma.lsrk: K line 67: shared type `FormaScan` conflicts with a declaration in session.lsrk",
+    "second_build": [
+      "unused import `cli_contract_revision` from module `ses_publication` (Go/Roc hygiene rule)",
+      "unused import `cli_contract_revision_label` from module `ses_publication` (Go/Roc hygiene rule)",
+      "unused import `ses_hit_append` from module `hits` (Go/Roc hygiene rule)",
+      "unused import `ses_hit_next` from module `hits` (Go/Roc hygiene rule)",
+      "duplicate native export `base_compare`, also defined by text.lsrk",
+      "duplicate native export `base_find`, also defined by text.lsrk",
+      "duplicate native export `base_split`, also defined by text.lsrk",
+      "duplicate native export `base_ascii`, also defined by text.lsrk",
+      "duplicate native export `base_scalar`, also defined by text.lsrk",
+      "duplicate native export `base_validate`, also defined by text.lsrk",
+      "duplicate native export `base_case`, also defined by text.lsrk",
+      "duplicate native export `base_encode_scalar`, also defined by text.lsrk",
+      "duplicate native export `base_alphabetic`, also defined by text.lsrk",
+      "duplicate native export `base_numeric`, also defined by text.lsrk",
+      "duplicate native export `base_alphanumeric`, also defined by text.lsrk",
+      "duplicate native export `base_whitespace`, also defined by text.lsrk",
+      "duplicate native export `base_control`, also defined by text.lsrk",
+      "duplicate native export `base_uppercase`, also defined by text.lsrk",
+      "duplicate native export `base_lowercase`, also defined by text.lsrk",
+      "duplicate native export `base_char_case`, also defined by text.lsrk",
+      "duplicate native export `base_nibble`, also defined by radix.lsrk",
+      "duplicate native export `base_hex_digit`, also defined by radix.lsrk",
+      "duplicate native export `base_hex4`, also defined by radix.lsrk",
+      "duplicate native export `base_hex4_strict`, also defined by radix.lsrk",
+      "duplicate native export `base_padded`, also defined by radix.lsrk",
+      "duplicate native export `crypto_digest`, also defined by ses_publication.lsrk",
+      "duplicate native export `base_sha256`, also defined by ses_publication.lsrk",
+      "duplicate native export `base_sha384`, also defined by ses_publication.lsrk",
+      "duplicate native export `base_sha512`, also defined by ses_publication.lsrk",
+      "local function `ses_hit_append` shadows an imported function",
+      "local function `ses_hit_next` shadows an imported function",
+      "local function `cli_contract_revision_label` shadows an imported function",
+      "local function `cli_contract_revision` shadows an imported function",
+      "duplicate native export `cli_plan_digest`, also defined by ses_publication.lsrk"
+    ],
+    "first_replays": [
+      "[] 1",
+      "[] 1",
+      "[] 1"
+    ],
+    "third_replay_detail": "K line 35: invalid or duplicate imported name `ses_engine_registry`",
+    "native_link": "50)\n\nld.lld: error: duplicate symbol: laser_base_char_case\n>>> defined at -\n>>>            $CARGO_TARGET_DIR/ses_suite_l2vmdfd1/laser_3arm_892592_0/native-o3.9.o:(laser_base_char_case)\n>>> defined at -\n>>>            $CARGO_TARGET_DIR/ses_suite_l2vmdfd1/laser_3arm_892592_0/native-o3.41.o:(.text+0x35A0)\n\nld.lld: error: duplicate symbol: laser_base_nibble\n>>> defined at -\n>>>            $CARGO_TARGET_DIR/ses_suite_l2vmdfd1/laser_3arm_892592_0/native-o3.10.o:(laser_base_nibble)\n>>> defined at -\n>>>            $CARGO_TARGET_DIR/ses_suite_l2vmdfd1/laser_3arm_892592_0/native-o3.41.o:(.text+0x37E0)\n\nld.lld: error: duplicate symbol: laser_base_hex_digit\n>>> defined at -\n>>>            $CARGO_TARGET_DIR/ses_suite_l2vmdfd1/laser_3arm_892592_0/native-o3.10.o:(laser_base_hex_digit)\n>>> defined at -\n>>>            $CARGO_TARGET_DIR/ses_suite_l2vmdfd1/laser_3arm_892592_0/native-o3.41.o:(.text+0x3810)\n\nld.lld: error: duplicate symbol: laser_base_hex4\n>>> defined at -\n>>>            $CARGO_TARGET_DIR/ses_suite_l2vmdfd1/laser_3arm_892592_0/native-o3.10.o:(laser_base_hex4)\n>>> defined at -\n>>>            $CARGO_TARGET_DIR/ses_suite_l2vmdfd1/laser_3arm_892592_0/native-o3.41.o:(.text+0x3850)\n\nld.lld: error: duplicate symbol: laser_base_hex4_strict\n>>> defined at -\n>>>            $CARGO_TARGET_DIR/ses_suite_l2vmdfd1/laser_3arm_892592_0/native-o3.10.o:(laser_base_hex4_strict)\n>>> defined at -\n>>>            $CARGO_TARGET_DIR/ses_suite_l2vmdfd1/laser_3arm_892592_0/native-o3.41.o:(.text+0x3990)\n\nld.lld: error: too many errors emitted, stopping now (use --error-limit=0 to see all errors)\nclang: error: linker command failed with exit code 1 (use -v to see invocation)"
+  },
+  "linked_case": {
+    "command": "cargo test --offline --locked --jobs 1 -p exact-session --lib -- --exact origin_tests::closed::each_way_an_edit_went_unsaved_has_its_sentence --test-threads=1",
+    "output": "test origin_tests::closed::each_way_an_edit_went_unsaved_has_its_sentence ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 289 filtered out; finished in 0.00s"
+  },
+  "replay_roundtrip": {
+    "case_count": 5668,
+    "renamed": 38,
+    "unqualified_sha256": "3c046ed1943d9f919d844c5a04a20c13dba6b8f8a40d361b5dfc0dead6fde11a"
+  },
+  "library_tests": {
+    "commands": [
+      "cargo build --offline --locked --jobs 1 -p exact-cli --bins",
+      "cargo test --offline --locked --jobs 1 -p exact-session --lib -- --test-threads=1",
+      "$STOCK_BINARY --test-threads=1"
+    ],
+    "env": {
+      "EXACT_SESSION_TEST_PREBUILT": "1",
+      "RUST_TEST_THREADS": "2",
+      "CARGO_PROFILE_DEV_DEBUG": "0",
+      "CARGO_PROFILE_TEST_DEBUG": "0"
+    },
+    "long_path": {
+      "exit": 101,
+      "interrupted": true,
+      "sample": "called `Result::unwrap()` on an `Err` value: \"$CARGO_TARGET_DIR/../seTwTxA/exact-sock-b8ac1b00e0da18a1: path must be shorter than SUN_LEN\"",
+      "last": "  process didn't exit successfully: `$CARGO_TARGET_DIR/debug/build/exact-session/3a711b3d52b355a7/out/exact_session-3a711b3d52b355a7 --test-threads=1` (signal: 15, SIGTERM: termination signal)"
+    },
+    "linked_sha256": "5cd35708a9cad724ea97f24b132905e75a22df12d7f9e06e586ff5ca3c60b3bc",
+    "stock_sha256": "8b0e7e8325aec10e2f923a6ea72ae7ba6fd629252fcc51371eba7cbf512ed83f",
+    "linked": {
+      "exit": 101,
+      "summary": "test result: FAILED. 270 passed; 3 failed; 17 ignored; 0 measured; 0 filtered out; finished in 106.33s",
+      "output": "failures:\n\n---- state::tests::compiled_argument_tests::a_design_only_rebuild_stales_an_ambiguous_inner_badge stdout ----\n\nthread 'state::tests::compiled_argument_tests::a_design_only_rebuild_stales_an_ambiguous_inner_badge' (1683686) panicked at session/src/state_tests/compiled_argument_tests.rs:600:9:\nthe first badge must be selectable\n\n---- state::tests::compiled_argument_tests::a_shared_selection_refuses_ambiguous_outer_calls_and_rebinds_a_unique_inner_call stdout ----\n\nthread 'state::tests::compiled_argument_tests::a_shared_selection_refuses_ambiguous_outer_calls_and_rebinds_a_unique_inner_call' (1685104) panicked at session/src/state_tests/compiled_argument_tests.rs:489:13:\nAbsent { reason: Ambiguous }\n\n---- test_driver::tests::hostless_test_runs_type_and_request_assertions_on_notes stdout ----\n\nthread 'test_driver::tests::hostless_test_runs_type_and_request_assertions_on_notes' (1689281) panicked at session/src/test_driver_tests.rs:734:5:\nassertion `left == right` failed\n  left: \"4 tests, 0 failed\"\n right: \"3 tests, 0 failed\"\n\n\nfailures:\n    state::tests::compiled_argument_tests::a_design_only_rebuild_stales_an_ambiguous_inner_badge\n    state::tests::compiled_argument_tests::a_shared_selection_refuses_ambiguous_outer_calls_and_rebinds_a_unique_inner_call\n    test_driver::tests::hostless_test_runs_type_and_request_assertions_on_notes\n\ntest result: FAILED. 270 passed; 3 failed; 17 ignored; 0 measured; 0 filtered out; finished in 106.33s\n\nerror: test failed, to rerun pass `-p exact-session --lib`"
+    },
+    "stock": {
+      "exit": 101,
+      "summary": "test result: FAILED. 270 passed; 3 failed; 17 ignored; 0 measured; 0 filtered out; finished in 109.21s",
+      "output": "failures:\n\n---- state::tests::compiled_argument_tests::a_design_only_rebuild_stales_an_ambiguous_inner_badge stdout ----\n\nthread 'state::tests::compiled_argument_tests::a_design_only_rebuild_stales_an_ambiguous_inner_badge' (1838326) panicked at session/src/state_tests/compiled_argument_tests.rs:600:9:\nthe first badge must be selectable\n\n---- state::tests::compiled_argument_tests::a_shared_selection_refuses_ambiguous_outer_calls_and_rebinds_a_unique_inner_call stdout ----\n\nthread 'state::tests::compiled_argument_tests::a_shared_selection_refuses_ambiguous_outer_calls_and_rebinds_a_unique_inner_call' (1839809) panicked at session/src/state_tests/compiled_argument_tests.rs:489:13:\nAbsent { reason: Ambiguous }\n\n---- test_driver::tests::hostless_test_runs_type_and_request_assertions_on_notes stdout ----\n\nthread 'test_driver::tests::hostless_test_runs_type_and_request_assertions_on_notes' (1845125) panicked at session/src/test_driver_tests.rs:734:5:\nassertion `left == right` failed\n  left: \"4 tests, 0 failed\"\n right: \"3 tests, 0 failed\"\n\n\nfailures:\n    state::tests::compiled_argument_tests::a_design_only_rebuild_stales_an_ambiguous_inner_badge\n    state::tests::compiled_argument_tests::a_shared_selection_refuses_ambiguous_outer_calls_and_rebinds_a_unique_inner_call\n    test_driver::tests::hostless_test_runs_type_and_request_assertions_on_notes\n\ntest result: FAILED. 270 passed; 3 failed; 17 ignored; 0 measured; 0 filtered out; finished in 109.21s"
+    },
+    "stock_filtered": {
+      "exit": 101,
+      "output": "running 3 tests\ntest state::tests::compiled_argument_tests::a_design_only_rebuild_stales_an_ambiguous_inner_badge ... FAILED\ntest state::tests::compiled_argument_tests::a_shared_selection_refuses_ambiguous_outer_calls_and_rebinds_a_unique_inner_call ... FAILED\ntest test_driver::tests::hostless_test_runs_type_and_request_assertions_on_notes ... FAILED\n\nfailures:\n\n---- state::tests::compiled_argument_tests::a_design_only_rebuild_stales_an_ambiguous_inner_badge stdout ----\n\nthread 'state::tests::compiled_argument_tests::a_design_only_rebuild_stales_an_ambiguous_inner_badge' (1727942) panicked at session/src/state_tests/compiled_argument_tests.rs:600:9:\nthe first badge must be selectable\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- state::tests::compiled_argument_tests::a_shared_selection_refuses_ambiguous_outer_calls_and_rebinds_a_unique_inner_call stdout ----\n\nthread 'state::tests::compiled_argument_tests::a_shared_selection_refuses_ambiguous_outer_calls_and_rebinds_a_unique_inner_call' (1727974) panicked at session/src/state_tests/compiled_argument_tests.rs:489:13:\nAbsent { reason: Ambiguous }\n\n---- test_driver::tests::hostless_test_runs_type_and_request_assertions_on_notes stdout ----\n\nthread 'test_driver::tests::hostless_test_runs_type_and_request_assertions_on_notes' (1727998) panicked at session/src/test_driver_tests.rs:734:5:\nassertion `left == right` failed\n  left: \"4 tests, 0 failed\"\n right: \"3 tests, 0 failed\"\n\n\nfailures:\n    state::tests::compiled_argument_tests::a_design_only_rebuild_stales_an_ambiguous_inner_badge\n    state::tests::compiled_argument_tests::a_shared_selection_refuses_ambiguous_outer_calls_and_rebinds_a_unique_inner_call\n    test_driver::tests::hostless_test_runs_type_and_request_assertions_on_notes\n\ntest result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 287 filtered out; finished in 0.43s"
+    },
+    "same_failure_text_except_pid_and_backtrace_hint": true,
+    "named_results_parsed": [
+      290,
+      290
+    ],
+    "named_results_match": true
+  },
+  "collect": {
+    "command": "./check.sh --collect",
+    "exit": 1,
+    "output": "109 files, 46576 lines, 18 groups\n{\n  \"exact-session\": {\n    \"passed\": 427,\n    \"failed\": 16,\n    \"ignored\": 76,\n    \"exit\": 101,\n    \"pinned_cases\": [\n      \"a_checkout_pin_is_outside_the_session_authored_sources\"\n    ],\n    \"only_with_k\": [],\n    \"only_in_stock\": []\n  },\n  \"exact-session-verify\": {\n    \"passed\": 114,\n    \"failed\": 6,\n    \"ignored\": 16,\n    \"exit\": 101,\n    \"pinned_cases\": [],\n    \"only_with_k\": [],\n    \"only_in_stock\": []\n  },\n  \"exact-session-host-engine\": {\n    \"passed\": 14,\n    \"failed\": 0,\n    \"ignored\": 0,\n    \"exit\": 0,\n    \"pinned_cases\": [],\n    \"only_with_k\": [],\n    \"only_in_stock\": []\n  }\n}\n",
+    "missing_saved_exit": [
+      "checks",
+      "archive",
+      "sources",
+      "waits",
+      "carriers",
+      "transport",
+      "jobs",
+      "editing",
+      "selection",
+      "history",
+      "resident",
+      "host_edits",
+      "hosting",
+      "origin",
+      "launch",
+      "driver",
+      "inspect",
+      "commands"
+    ]
+  }
+}

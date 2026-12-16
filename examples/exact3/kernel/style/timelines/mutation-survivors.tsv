@@ -1,4 +1,2 @@
 file	line	change	reason
-range.lsrk	14	end>=2 becomes end>2	Only the exact token px changes the suffix match. The number parser rejects both px and the empty prefix so the result is identical.
-timeline.lsrk	7	s.len==0 becomes false	Original sweep only. Both callers excluded empty inputs. The redundant prefix guard was removed and this change now fails two tests.
-range.lsrk	64	p<s.len becomes true	The added path runs only at end of input. Tokenizing there yields an empty slice. The offset parser refuses that slice and the unchanged default remains in place.
+range.lsrk	123	> -> >=	The preceding a==b branch already returns for every equal pair including opposite zeros. For unordered operands both comparisons are false.

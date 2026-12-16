@@ -1,0 +1,15 @@
+file	line	class	was	became	result	seconds	source
+access.lsrk	17	3	0	1	refused	0	var total: u64=0
+access.lsrk	18	1	<	<=	refused	0	for i in 0..<counts.len:
+access.lsrk	27	1	or	and	refused	0	if status==1 or status==2: return 0x100000000+as_u64(status)
+access.lsrk	27	1	status==1 or status==2	false	refused	0	if status==1 or status==2: return 0x100000000+as_u64(status)
+access.lsrk	27	1	==	!=	refused	0	if status==1 or status==2: return 0x100000000+as_u64(status)
+access.lsrk	27	1	status==1 or status==2	true	refused	0	if status==1 or status==2: return 0x100000000+as_u64(status)
+access.lsrk	27	1	==	!=	refused	0	if status==1 or status==2: return 0x100000000+as_u64(status)
+access.lsrk	27	2	+	-	refused	0	if status==1 or status==2: return 0x100000000+as_u64(status)
+access.lsrk	27	3	1	2	refused	0	if status==1 or status==2: return 0x100000000+as_u64(status)
+access.lsrk	27	3	1	0	refused	0	if status==1 or status==2: return 0x100000000+as_u64(status)
+access.lsrk	27	3	2	1	refused	0	if status==1 or status==2: return 0x100000000+as_u64(status)
+access.lsrk	27	3	0x100000000	0x100000001	refused	0	if status==1 or status==2: return 0x100000000+as_u64(status)
+access.lsrk	27	3	0x100000000	0xffffffff	refused	0	if status==1 or status==2: return 0x100000000+as_u64(status)
+access.lsrk	27	3	2	3	refused	0	if status==1 or status==2: return 0x100000000+as_u64(status)

@@ -34,6 +34,8 @@ def inventory():
             raise AssertionError("No matching group verification for "+name)
         if name=="broad":
             import resident
+            kin=resident.source(library(groups=groups+[name]),'families')
+            assert hashlib.sha256(kin.encode()).hexdigest()==report["resident"]["families.lsrk"],name
             source=resident.source(library(groups=groups+[name]))
             assert hashlib.sha256(source.encode()).hexdigest()==report["resident"]["resident.lsrk"],name
         assert report["native64"]==report["wasm32"],name

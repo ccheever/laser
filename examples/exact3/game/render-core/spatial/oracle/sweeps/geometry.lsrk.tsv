@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+geometry.lsrk	45	1	((a|b)&0x7fffffff)==0	false	refused	3	if ((a|b)&0x7fffffff)==0: return a|b
+geometry.lsrk	49	1	((a|b)&0x7fffffff)==0	true	refused	4	if ((a|b)&0x7fffffff)==0: return a&b
+geometry.lsrk	54	1	ordered_zero	true	refused	3	if ordered_zero:
+geometry.lsrk	62	1	<=	<	refused	4	return gm_finite3(a) and gm_finite3(z) and a.x<=z.x and a.y<=z.y and a.z<=z.z
+geometry.lsrk	62	1	and	or	refused	6	return gm_finite3(a) and gm_finite3(z) and a.x<=z.x and a.y<=z.y and a.z<=z.z
+geometry.lsrk	62	1	and	or	refused	3	return gm_finite3(a) and gm_finite3(z) and a.x<=z.x and a.y<=z.y and a.z<=z.z
+geometry.lsrk	75	1	>	>=	refused	5	if radius>cell*0.5: return RC_SPILL
+geometry.lsrk	75	1	radius>cell*0.5	false	refused	3	if radius>cell*0.5: return RC_SPILL
+geometry.lsrk	75	1	radius>cell*0.5	true	refused	5	if radius>cell*0.5: return RC_SPILL
+geometry.lsrk	76	1	<	<=	refused	4	if not (v.x>=-1024.0 and v.x<1024.0 and v.z>=-1024.0 and v.z<1024.0 and v.y>=-256.0 and v.y<256.0): return RC_SPILL
+geometry.lsrk	76	1	<	<=	refused	6	if not (v.x>=-1024.0 and v.x<1024.0 and v.z>=-1024.0 and v.z<1024.0 and v.y>=-256.0 and v.y<256.0): return RC_SPILL
+geometry.lsrk	76	1	not (v.x>=-1024.0 and v.x<1024.0 and v.z>=-1024.0 and v.z<1024.0 and v.y>=-256.0 and v.y<256.0)	false	refused	5	if not (v.x>=-1024.0 and v.x<1024.0 and v.z>=-1024.0 and v.z<1024.0 and v.y>=-256.0 and v.y<256.0): return RC_SPILL
+geometry.lsrk	76	1	>=	>	refused	5	if not (v.x>=-1024.0 and v.x<1024.0 and v.z>=-1024.0 and v.z<1024.0 and v.y>=-256.0 and v.y<256.0): return RC_SPILL
+geometry.lsrk	76	1	not	(removed)	refused	5	if not (v.x>=-1024.0 and v.x<1024.0 and v.z>=-1024.0 and v.z<1024.0 and v.y>=-256.0 and v.y<256.0): return RC_SPILL
+geometry.lsrk	76	1	and	or	refused	3	if not (v.x>=-1024.0 and v.x<1024.0 and v.z>=-1024.0 and v.z<1024.0 and v.y>=-256.0 and v.y<256.0): return RC_SPILL
+geometry.lsrk	76	1	and	or	refused	3	if not (v.x>=-1024.0 and v.x<1024.0 and v.z>=-1024.0 and v.z<1024.0 and v.y>=-256.0 and v.y<256.0): return RC_SPILL
+geometry.lsrk	88	1	<	<=	refused	3	return ((v.x<0.0)!=(v.y<0.0))!=(v.z<0.0)
+geometry.lsrk	88	1	<	<=	refused	4	return ((v.x<0.0)!=(v.y<0.0))!=(v.z<0.0)
+geometry.lsrk	88	1	!=	==	SURVIVED	4	return ((v.x<0.0)!=(v.y<0.0))!=(v.z<0.0)
+geometry.lsrk	88	1	!=	==	SURVIVED	3	return ((v.x<0.0)!=(v.y<0.0))!=(v.z<0.0)
+geometry.lsrk	88	1	<	<=	refused	2	return ((v.x<0.0)!=(v.y<0.0))!=(v.z<0.0)
+geometry.lsrk	91	1	and	or	refused	4	return gm_finite3(p.t) and gm_finite3(p.s) and gm_finite(gm_q_dot(a: p.q,b: p.q))
+geometry.lsrk	91	1	and	or	refused	3	return gm_finite3(p.t) and gm_finite3(p.s) and gm_finite(gm_q_dot(a: p.q,b: p.q))
+geometry.lsrk	94	1	==	!=	refused	4	return a.x==b.x and a.y==b.y and a.z==b.z
+geometry.lsrk	94	1	==	!=	refused	3	return a.x==b.x and a.y==b.y and a.z==b.z
+geometry.lsrk	94	1	==	!=	refused	4	return a.x==b.x and a.y==b.y and a.z==b.z
+geometry.lsrk	97	1	and	or	refused	7	return rc_vec_eq(a: a.t,b: b.t) and rc_vec_eq(a: a.s,b: b.s) and a.q.x==b.q.x and a.q.y==b.q.y and a.q.z==b.q.z and a.q.w==b.q.w
+geometry.lsrk	97	1	==	!=	refused	5	return rc_vec_eq(a: a.t,b: b.t) and rc_vec_eq(a: a.s,b: b.s) and a.q.x==b.q.x and a.q.y==b.q.y and a.q.z==b.q.z and a.q.w==b.q.w
+geometry.lsrk	97	1	and	or	refused	4	return rc_vec_eq(a: a.t,b: b.t) and rc_vec_eq(a: a.s,b: b.s) and a.q.x==b.q.x and a.q.y==b.q.y and a.q.z==b.q.z and a.q.w==b.q.w
+geometry.lsrk	97	1	==	!=	refused	3	return rc_vec_eq(a: a.t,b: b.t) and rc_vec_eq(a: a.s,b: b.s) and a.q.x==b.q.x and a.q.y==b.q.y and a.q.z==b.q.z and a.q.w==b.q.w
+geometry.lsrk	97	1	and	or	refused	4	return rc_vec_eq(a: a.t,b: b.t) and rc_vec_eq(a: a.s,b: b.s) and a.q.x==b.q.x and a.q.y==b.q.y and a.q.z==b.q.z and a.q.w==b.q.w
+geometry.lsrk	97	1	and	or	refused	4	return rc_vec_eq(a: a.t,b: b.t) and rc_vec_eq(a: a.s,b: b.s) and a.q.x==b.q.x and a.q.y==b.q.y and a.q.z==b.q.z and a.q.w==b.q.w
+geometry.lsrk	103	1	not rc_box_valid(b) or not rc_pose_finite(a) or not rc_pose_finite(z)	true	refused	3	if not rc_box_valid(b) or not rc_pose_finite(a) or not rc_pose_finite(z): return rc_invalid_box()
+geometry.lsrk	103	1	or	and	refused	4	if not rc_box_valid(b) or not rc_pose_finite(a) or not rc_pose_finite(z): return rc_invalid_box()
+geometry.lsrk	103	1	not	(removed)	refused	3	if not rc_box_valid(b) or not rc_pose_finite(a) or not rc_pose_finite(z): return rc_invalid_box()
+geometry.lsrk	103	1	not	(removed)	refused	4	if not rc_box_valid(b) or not rc_pose_finite(a) or not rc_pose_finite(z): return rc_invalid_box()
+geometry.lsrk	118	1	rc_reflected(a.s)!=rc_reflected(z.s)	false	refused	3	if rc_reflected(a.s)!=rc_reflected(z.s): return rc_invalid_box()
+geometry.lsrk	118	1	!=	==	refused	3	if rc_reflected(a.s)!=rc_reflected(z.s): return rc_invalid_box()
+geometry.lsrk	118	1	rc_reflected(a.s)!=rc_reflected(z.s)	true	refused	3	if rc_reflected(a.s)!=rc_reflected(z.s): return rc_invalid_box()
+geometry.lsrk	132	1	pair.len<20	true	refused	9	if pair.len<20: return rc_invalid_box()

@@ -6,8 +6,8 @@ case "${1:-check}" in
         export RUST_TREE="${RUST_TREE:-${EXACT3_BASE:-}}"
         : "${RUST_TREE:?provide RUST_TREE for the Rust oracle}"
         ;;
-    build|test|linked) ;;
-    *) echo "usage: ./check.sh [check|build|test|linked|harvest|bench]" >&2; exit 2 ;;
+    build|test|fast|fingerprint|linked) ;;
+    *) echo "usage: ./check.sh [check|build|test|fast|fingerprint|linked|harvest|bench]" >&2; exit 2 ;;
 esac
 : "${LASER:?provide the K compiler}"
 export CARGO_NET_OFFLINE=true PYTHONNOUSERSITE=1

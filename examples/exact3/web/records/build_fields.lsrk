@@ -136,6 +136,11 @@ fn web_records_publication(s: Slice[u8], t: Arena[WebRecordsToken], obj: u32) ->
 	let row=t.at(obj)
 	if row.tag==0 or row.tag==7: return true
 	if row.tag!=3: return false
+	// A repeated optional field is invalid, even if its value is null.
+	if web_records_duplicate(s:,t:,obj:,key: b"open_reused")!=0: return false
+	if web_records_duplicate(s:,t:,obj:,key: b"reinstalled")!=0: return false
+	if web_records_duplicate(s:,t:,obj:,key: b"plan_replaced_in_place")!=0: return false
+	if web_records_duplicate(s:,t:,obj:,key: b"live_plan_revision")!=0: return false
 	let map=web_records_get(s:,t:,obj:,key: b"selection")
 	let selection=t.at(map)
 	if selection.tag!=3: return false

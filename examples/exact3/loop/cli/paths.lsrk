@@ -1,0 +1,52 @@
+from "types.lsrk" import LoSpan
+
+// Unix PathBuf::push preserves a trailing separator, replaces the base
+// for absolute paths and inserts a separator even for an empty child.
+fn lo_cli_join(parent, child: Slice[u8], edit dst: Slice[u8], at: u32) -> u32:
+	facets no_gc, fuel
+	var n=at
+	if parent.len!=0 and (child.len==0 or child[0]!=47):
+		n=lo_cli_put(edit dst:, at: n, s: parent)
+		if parent[parent.len-1]!=47: n=lo_cli_put(edit dst:, at: n, s: b"/")
+	return lo_cli_put(edit dst:, at: n, s: child)
+
+// Opaque OS bytes enter separately from the validated option text.
+// Each row is a range of the result. A missing deny path has no row.
+fn lo_cli_path_row(i: u32, args: Slice[u8], state: Slice[u64], cwd, home, cache, deny: Slice[u8], flags, at: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	requires i<4
+	requires state.len>=27
+	let v=state[23+i]
+	if v!=LO_CLI_EMPTY:
+		if not lo_cli_valid(text: args, span: v): return 0xffffffff
+		let child=args.tail(as_u32(v>>32)).take(as_u32(v))
+		if i==1 or (i==2 and state[17]<=2): return lo_cli_join(parent: cwd, child:, edit dst:, at:)
+		return lo_cli_put(edit dst:, at:, s: child)
+	if i==0: return lo_cli_put(edit dst:, at:, s: cwd)
+	if i==1:
+		if (flags&2)!=0: return lo_cli_put(edit dst:, at:, s: cache)
+		return lo_cli_join(parent: home, child: b".cache/exact3/gate", edit dst:, at:)
+	if i==2:
+		if (flags&4)!=0: return lo_cli_put(edit dst:, at:, s: deny)
+		return lo_cli_join(parent: home, child: b".config/exact3/privacy-deny.txt", edit dst:, at:)
+	return lo_cli_put(edit dst:, at:, s: b"main")
+
+@export_abi
+pub fn lo_cli_paths(args: Slice[u8], state: Slice[u64], cwd, home, cache, deny: Slice[u8], flags: u32, edit dst: Slice[u8], edit spans: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if state.len<27 or spans.len<4 or flags>7: return 0xffffffff
+	if (flags&1)==0 and home.len!=0: return 0xffffffff
+	var rows: FixedArray[LoSpan, 4]=fixed_new()
+	var n: u32=0
+	for i in 0..<4:
+		if i==2 and state[25]==LO_CLI_EMPTY and (flags&5)==0:
+			rows[i]=LoSpan(start: 0xffffffff, count: 0xffffffff)
+			continue
+		let end=lo_cli_path_row(i:, args:, state:, cwd:, home:, cache:, deny:, flags:, at: n, edit dst:)
+		if end==0xffffffff: return end
+		rows[i]=LoSpan(start: n, count: end-n)
+		n=end
+	if n<=dst.len:
+		for i in 0..<4:
+			spans[i]=lo_cli_span(at: rows[i].start, size: rows[i].count)
+	return n

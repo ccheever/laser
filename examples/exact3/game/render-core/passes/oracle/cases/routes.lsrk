@@ -1,0 +1,65 @@
+pub fn test_rc_post_bind() -> bool:
+	var headers: FixedArray[RcRegistrationState,1]=fixed_new()
+	headers[0]=RcRegistrationState(renderer: 7,owner: 0,flags: 0)
+	if rc_post_bind(headers: headers.as_slice(),renderer: 8,slot: 0,lit: true,multi: true).post!=0: return false
+	if rc_post_bind(headers: headers.as_slice(),renderer: 7,slot: 1,lit: true,multi: false).post!=0: return false
+	for i in 0..<4:
+		let hooks=rc_post_bind(headers: headers.as_slice(),renderer: 7,slot: 0,lit: i%2==1,multi: i>=2)
+		if hooks.post!=i+1 or hooks.layers!=0: return false
+	for i in 0..<64:
+		let named=i%4==1
+		let removed=(i/4)%2==1 and ((i/8)%2==1 or i>=48)
+		if rc_post_finish(bits: i)!=(named or removed): return false
+	return true
+
+pub fn test_rc_post_pick() -> bool:
+	var pairs: FixedArray[u64,3]=fixed_new()
+	pairs[0]=1
+	pairs[1]=0x100000000
+	pairs[2]=0x100000002
+	if rc_post_pick(pairs: pairs.as_slice(),id: 1,encoded_only: false,linear: true)!=0: return false
+	if rc_post_pick(pairs: pairs.as_slice(),id: 0,encoded_only: false,linear: true)!=1: return false
+	if rc_post_pick(pairs: pairs.as_slice(),id: 0,encoded_only: true,linear: false)!=4294967296: return false
+	if rc_post_pick(pairs: pairs.as_slice(),id: 1,encoded_only: false,linear: false)!=1: return false
+	return rc_post_pick(pairs: pairs.as_slice(),id: 2,encoded_only: true,linear: true)==2
+
+pub fn test_rc_post_phase() -> bool:
+	if not rc_post_phase(bits: 0) or not rc_post_phase(bits: 0x80000000): return false
+	if not rc_post_phase(bits: 0x3f800000) or not rc_post_phase(bits: 1): return false
+	if rc_post_phase(bits: 0x80000001) or rc_post_phase(bits: 0x3f800001): return false
+	return not rc_post_phase(bits: 0x7fc00000)
+
+pub fn test_rc_post_names() -> bool:
+	var rows: FixedArray[RcPassTarget,6]=fixed_new()
+	var ends: FixedArray[u32,6]=fixed_new()
+	for i in 0..<6: rows[i]=RcPassTarget(tag: 3,name: 99,width: 0,height: 0)
+	rows[1].tag=0
+	ends[0]=1
+	ends[1]=1
+	ends[2]=3
+	ends[3]=4
+	ends[4]=5
+	ends[5]=5
+	if rc_post_intern(edit rows: rows.as_mut_slice(),ends: ends.as_slice().take(5),bytes: b"aabba"): return false
+	if rc_post_intern(edit rows: rows.as_mut_slice(),ends: ends.as_slice(),bytes: b"aabb"): return false
+	if rc_post_intern(edit rows: rows.as_mut_slice(),ends: ends.as_slice(),bytes: b"aabbaa"): return false
+	ends[1]=2
+	if rc_post_intern(edit rows: rows.as_mut_slice(),ends: ends.as_slice(),bytes: b"aabba"): return false
+	ends[1]=1
+	// Corrupt an interior offset while preserving the valid final length.
+	ends[3]=2
+	if rc_post_intern(edit rows: rows.as_mut_slice(),ends: ends.as_slice(),bytes: b"aabba"): return false
+	ends[3]=6
+	if rc_post_intern(edit rows: rows.as_mut_slice(),ends: ends.as_slice(),bytes: b"aabba"): return false
+	ends[3]=4
+	ends[5]=4
+	if rc_post_intern(edit rows: rows.as_mut_slice(),ends: ends.as_slice(),bytes: b"aabba"): return false
+	ends[5]=5
+	rows[5].tag=4
+	if rc_post_intern(edit rows: rows.as_mut_slice(),ends: ends.as_slice(),bytes: b"aabba"): return false
+	for i in 0..<6:
+		if rows[i].name!=99: return false
+	rows[5].tag=1
+	if not rc_post_intern(edit rows: rows.as_mut_slice(),ends: ends.as_slice(),bytes: b"aabba"): return false
+	if rows[0].name!=1 or rows[1].name!=0 or rows[2].name!=3: return false
+	return rows[3].name==4 and rows[4].name==1 and rows[5].name==6

@@ -32,6 +32,10 @@ fn cp_session_region_loan(edit region: CpMountedRegion, op: u32, edit msg: Slice
 
 fn cp_session_send_regions(edit region: CpMountedRegion, edit s: CpSessionMeta, edit settings: CpRootSettings, edit rows: Arena[u64], edit roots: Arena[CpSessionNumber], edit walk: Arena[u64], edit value_slots: Arena[PlanValuesSlot], edit value_cells: Arena[PlanValue], op: u32, key: Slice[u8], args: Slice[u64], edit msg: Slice[u64]) -> u32:
 	facets no_gc, fuel
+	if op==229: return cp_session_direct_batch(mounted: s.mounted, edit roots:, edit slots: value_slots, edit cells: value_cells, data: key, pairs: args, edit msg:)
+	if op==228 or op==230: return cp_session_send(edit s:, edit rows:, edit roots:, edit walk:, edit value_slots:, edit value_cells:, op:, key:, args:, edit msg:)
+	if op==225: return cp_session_hook_step(edit s:, edit msg:)
+	if op==138 or op==217: return cp_session_region_position(edit region:, edit s:, op:, edit msg:)
 	if op>=210 and op<=214: return cp_session_split_store(edit s:, op:, edit msg:)
 	if op>=203 and op<=207: return cp_session_font_store(edit s:, op:, edit msg:)
 	if op>=198 and op<=202: return cp_table_panes(edit s:, edit walk:, op:, args:, edit msg:)
@@ -54,3 +58,32 @@ pub fn cp_session_edge(selection, id: u32, linked, width, style: bool, edges: Sl
 	facets no_gc, fuel
 	let product=CpProduct(flex: 0, grid: 0, buttons: 0, bound_edges: 0)
 	return cp_edge_missing(product:, table: 0, selection:, id:, linked:, width:, style:, edges:)
+
+// Retain the full parent identity and insertion ordinal with the
+// registered region. A replacement changes loans but keeps its site.
+// Identifier enumeration visits every fixed name before keyed names.
+fn cp_session_region_position(edit region: CpMountedRegion, edit s: CpSessionMeta, op: u32, edit msg: Slice[u64]) -> u32:
+	facets no_gc
+	if msg.len<3: return 8
+	if op==138:
+		if not s.mounted or msg.len==4: return 8
+		let status=cp_session_region_loan(edit region:, op:, edit msg:)
+		if status!=0: return status
+		if msg.len>=5:
+			s.region_parent=msg[3]
+			s.region_cut=msg[4]
+		return 0
+	if not s.ready or op!=217 or msg[0]>3: return 8
+	let phase=msg[0]
+	let present=region.position!=0
+	if phase==3 and not present: return 8
+	msg[0]=0
+	msg[1]=0
+	msg[2]=0
+	if phase==1: msg[0]=1
+	if present and (phase==0 or phase==2):
+		msg[0]=1
+		if phase==2: msg[0]=2
+		msg[1]=s.region_parent
+		msg[2]=s.region_cut
+	return 0

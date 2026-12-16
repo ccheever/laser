@@ -7,7 +7,7 @@ fn gv_workspace(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], edit ev:
 	let root=t[f+2]
 	if stage==0: return gv_ask(edit t:, f:, stage: 1, op: 1, path: gv_path_join(edit p:, edit b:, a: root, z: gv_str(edit p:, edit b:, v: b"Cargo.toml")))
 	var m: u32=0
-	if rc==0: m=gv_toml(edit p:, edit t:, edit b:, edit ev:, s:, lazy: false)
+	if rc==0: m=gv_toml(edit p:, edit t:, edit b:, edit ev:, s:, mode: 1)
 	if m==0 and p.err!=1: p.err=0
 	if stage==1:
 		if m==0: return gv_done(edit t:, f:, result: gv_node(edit p:, edit t:, parent: 0, kind: 1, val: gv_str(edit p:, edit b:, v: b"the root Cargo.toml does not parse")))
@@ -181,14 +181,16 @@ fn gv_segment(b: Slice[u8], name: u64) -> u64:
 		i-=1
 	return name
 
+// The message is written once, piece after piece at the end of the pool,
+// so its length is linear in the filters (no piece is copied twice).
 fn gv_hints(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], c: u32) -> u64:
 	facets no_gc, fuel
-	var i=gv_first(t:, n: gv_get(t:, b:, n: c, key: b"filters"))
-	var message=gv_str(edit p:, edit b:, v: b"no `#[test]` function the command builds is selected by ")
-	var near: u64=0
-	while i!=0:
+	let filters=gv_first(t:, n: gv_get(t:, b:, n: c, key: b"filters"))
+	// Every filter's near names first: they live in `t` and write no bytes.
+	let near=gv_node(edit p:, edit t:, parent: 0, kind: 3, val: 0)
+	var i=filters
+	while i!=0 and p.err==0:
 		let filter=t[i+2]
-		message=gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: message, z: gv_str(edit p:, edit b:, v: b"`")), z: filter), z: gv_str(edit p:, edit b:, v: b"`"))
 		let last=gv_segment(b:, name: filter)
 		let names=gv_node(edit p:, edit t:, parent: 0, kind: 3, val: 0)
 		var j=gv_first(t:, n: as_u32(t[c+10]))
@@ -200,14 +202,27 @@ fn gv_hints(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], c: u32) -> u
 		j=gv_first(t:, n: names)
 		for k in 0..<3:
 			if j==0: break
-			if near==0: near=gv_str(edit p:, edit b:, v: b"; the harness names it ")
-			else: near=gv_join2(edit p:, edit b:, a: near, z: gv_str(edit p:, edit b:, v: b" or "))
-			near=gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: near, z: gv_str(edit p:, edit b:, v: b"`")), z: t[j+2]), z: gv_str(edit p:, edit b:, v: b"`"))
+			let wrote188=gv_node(edit p:, edit t:, parent: near, kind: 1, val: t[j+2])
 			j=gv_next(t:, n: j)
 		i=gv_next(t:, n: i)
-		if i!=0: message=gv_join2(edit p:, edit b:, a: message, z: gv_str(edit p:, edit b:, v: b", "))
-	if gv_val(t:, b:, n: c, key: b"exact")!=0: message=gv_join2(edit p:, edit b:, a: message, z: gv_str(edit p:, edit b:, v: b" under `--exact`, which compares the whole name"))
-	return gv_join2(edit p:, edit b:, a: message, z: near)
+	let lo=p.used
+	var ok=gv_str(edit p:, edit b:, v: b"no `#[test]` function the command builds is selected by ")!=0
+	i=filters
+	while i!=0 and ok:
+		ok=gv_str(edit p:, edit b:, v: b"`")!=0 and gv_append(edit p:, edit b:, a: t[i+2]) and gv_str(edit p:, edit b:, v: b"`")!=0
+		i=gv_next(t:, n: i)
+		if i!=0 and ok: ok=gv_str(edit p:, edit b:, v: b", ")!=0
+	if ok and gv_val(t:, b:, n: c, key: b"exact")!=0: ok=gv_str(edit p:, edit b:, v: b" under `--exact`, which compares the whole name")!=0
+	var j=gv_first(t:, n: near)
+	if j!=0 and ok: ok=gv_str(edit p:, edit b:, v: b"; the harness names it ")!=0
+	while j!=0 and ok:
+		ok=gv_str(edit p:, edit b:, v: b"`")!=0 and gv_append(edit p:, edit b:, a: t[j+2]) and gv_str(edit p:, edit b:, v: b"`")!=0
+		j=gv_next(t:, n: j)
+		if j!=0 and ok: ok=gv_str(edit p:, edit b:, v: b" or ")!=0
+	if not ok:
+		if p.err==0: p.err=1
+		return 0
+	return gv_view(lo:, hi: p.used)
 
 fn gv_resolve_test(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], f: u32, stage: u32) -> u32:
 	facets no_gc, fuel
@@ -227,7 +242,7 @@ fn gv_resolve_test(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], f: u3
 		let pkg=as_u32(t[f+8])
 		let name=t[pkg+2]
 		let dir=t[pkg+7]
-		var list=gv_lookup(t:, b:, docs: cache, num: dir)
+		var list=gv_dir_lookup(edit p:, t:, edit b:, cache:, dir:)
 		if run or list==0:
 			if stage==0 or t[f+9]==0:
 				t[f+9]=1
@@ -287,7 +302,11 @@ fn gv_resolve(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], edit ev: S
 			t[f+9]=as_u64(parsed)
 			t[parsed+12]=as_u64(gv_node(edit p:, edit t:, parent: 0, kind: 3, val: 0))
 			if t[parsed+8]!=0:
-				let dir=gv_parent(b:, path: gv_path_join(edit p:, edit b:, a: t[ws+2], z: t[parsed+8]))
+				// `root.join(path)`, then its `Path::parent`, or the path itself.
+				let path=gv_path_join(edit p:, edit b:, a: t[ws+2], z: t[parsed+8])
+				t[parsed+8]=path
+				var dir=gv_path_parent(b:, a: path)
+				if dir==~0: dir=path
 				t[f+10]=dir
 				return gv_ask(edit t:, f:, stage: 1, op: 1, path: gv_path_join(edit p:, edit b:, a: dir, z: gv_str(edit p:, edit b:, v: b"Cargo.toml")))
 		let c=as_u32(t[f+9])
@@ -295,7 +314,7 @@ fn gv_resolve(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], edit ev: S
 		var scope=ws
 		if phase==1:
 			var m: u32=0
-			if rc==0: m=gv_toml(edit p:, edit t:, edit b:, edit ev:, s:, lazy: false)
+			if rc==0: m=gv_toml(edit p:, edit t:, edit b:, edit ev:, s:, mode: 1)
 			if p.err!=1: p.err=0
 			let name=gv_text(t:, b:, n: gv_get(t:, b:, n: m, key: b"package"), key: b"name")
 			if name==0: return gv_call(edit p:, edit t:, f:, stage: 2, op: 15, path: t[f+10], input: 0)
@@ -303,7 +322,7 @@ fn gv_resolve(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], edit ev: S
 			t[item+7]=t[f+10]
 		if phase==2:
 			scope=gv_result(t:)
-			if t[scope]==1: return gv_done(edit t:, f:, result: gv_node(edit p:, edit t:, parent: 0, kind: 1, val: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"`--manifest-path "), z: t[c+8]), z: gv_str(edit p:, edit b:, v: b"`: ")), z: t[scope+2])))
+			if t[scope]==1: return gv_done(edit t:, f:, result: gv_node(edit p:, edit t:, parent: 0, kind: 1, val: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"`--manifest-path "), z: gv_shown(edit p:, edit b:, path: t[c+8], root: t[ws+2])), z: gv_str(edit p:, edit b:, v: b"`: ")), z: t[scope+2])))
 		var j=gv_first(t:, n: gv_get(t:, b:, n: c, key: b"packages"))
 		while j!=0:
 			let name=t[j+2]
@@ -317,3 +336,19 @@ fn gv_resolve(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], edit ev: S
 		if piece: return gv_done(edit t:, f:, result: gv_node(edit p:, edit t:, parent: 0, kind: 1, val: gv_str(edit p:, edit b:, v: b"write `cargo test -p <package>` or `cargo run -p <package> --bin <name>`")))
 		phase=0
 	return gv_done(edit t:, f:, result: gv_node(edit p:, edit t:, parent: 0, kind: 5, val: 0))
+
+// `path.strip_prefix(root).unwrap_or(path).display()`.
+fn gv_shown(edit p: DgState, edit b: Slice[u8], path: u64, root: u64) -> u64:
+	facets no_gc, fuel
+	var shown=gv_path_strip(b:, a: path, base: root)
+	if shown==~0: shown=path
+	return gv_lossy_view(edit p:, edit b:, a: shown)
+
+// The targets cache is keyed by `PathBuf`, which compares components.
+fn gv_dir_lookup(edit p: DgState, t: Slice[u64], edit b: Slice[u8], cache: u32, dir: u64) -> u32:
+	facets no_gc, fuel
+	var i=gv_first(t:, n: cache)
+	while i!=0:
+		if gv_path_eq(edit p:, edit b:, a: t[i+2], z: dir): return i
+		i=gv_next(t:, n: i)
+	return 0

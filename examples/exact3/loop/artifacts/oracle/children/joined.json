@@ -1,0 +1,60 @@
+{
+  "groups": [
+    "schedule",
+    "process",
+    "inventory",
+    "policy",
+    "storage",
+    "artifacts",
+    "units",
+    "trace",
+    "replay",
+    "defects",
+    "dispatch",
+    "checks",
+    "receipts",
+    "gate",
+    "queue",
+    "cli"
+  ],
+  "routed_to_process": [
+    [
+      "trace",
+      "json"
+    ],
+    [
+      "trace",
+      "radix"
+    ],
+    [
+      "trace",
+      "pull"
+    ],
+    [
+      "trace",
+      "ignore"
+    ],
+    [
+      "replay",
+      "json"
+    ],
+    [
+      "replay",
+      "pull"
+    ]
+  ],
+  "records": 89,
+  "fields": 503,
+  "group_round_trips": 16,
+  "native": {
+    "command": "laser build combined.lsrk --release --lean --static-lib joined.a",
+    "approved": 12027,
+    "residual": 10192
+  },
+  "wasm": {
+    "command": "laser build combined.lsrk --release --lean --target=wasm32 -o loop.wasm",
+    "approved": 12027,
+    "residual": 10192
+  },
+  "three_arm": 1
+}

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+computed.lsrk	7	2	+	-	refused	1	return ks_style_node_ref_value(direction: s.read_u32_le(at), fontSizeBits: at/4+1)
+computed.lsrk	12	1	s.len<52 or (s.len-12)%40!=0	false	refused	4	if s.len<52 or (s.len-12)%40!=0: return -2
+computed.lsrk	12	1	or	and	refused	4	if s.len<52 or (s.len-12)%40!=0: return -2
+computed.lsrk	12	1	s.len<52 or (s.len-12)%40!=0	true	refused	1	if s.len<52 or (s.len-12)%40!=0: return -2
+computed.lsrk	12	1	<	<=	SURVIVED	4	if s.len<52 or (s.len-12)%40!=0: return -2
+computed.lsrk	12	1	!=	==	refused	1	if s.len<52 or (s.len-12)%40!=0: return -2
+computed.lsrk	12	2	-	+	refused	0	if s.len<52 or (s.len-12)%40!=0: return -2
+computed.lsrk	13	2	-	+	SURVIVED	4	let n=(s.len-12)/40
+computed.lsrk	14	1	>	>=	refused	1	if n>nodes.len/2 or n>rows.len/4: return -1
+computed.lsrk	14	1	n>nodes.len/2 or n>rows.len/4	true	refused	1	if n>nodes.len/2 or n>rows.len/4: return -1
+computed.lsrk	14	1	n>nodes.len/2 or n>rows.len/4	false	refused	4	if n>nodes.len/2 or n>rows.len/4: return -1
+computed.lsrk	14	1	>	>=	refused	1	if n>nodes.len/2 or n>rows.len/4: return -1
+computed.lsrk	14	1	or	and	refused	4	if n>nodes.len/2 or n>rows.len/4: return -1
+computed.lsrk	14	2	-	+	refused	0	if n>nodes.len/2 or n>rows.len/4: return -1
+computed.lsrk	15	1	<	<=	refused	0	for i in 0..<n:
+computed.lsrk	16	2	+	-	refused	1	let at=12+40*i
+computed.lsrk	17	2	+	-	refused	1	let slot=i+1
+computed.lsrk	20	1	slot<n	false	refused	1	if slot<n: parent=slot+1
+computed.lsrk	20	1	<	<=	refused	1	if slot<n: parent=slot+1
+computed.lsrk	20	1	slot<n	true	refused	1	if slot<n: parent=slot+1
+computed.lsrk	20	2	+	-	refused	1	if slot<n: parent=slot+1
+computed.lsrk	21	2	+	-	refused	1	nodes[2*i+1]=as_u64(parent)
+computed.lsrk	22	2	+	-	refused	1	let local=cli_style_pair(s:, at: at+16)
+computed.lsrk	23	2	+	-	refused	1	let platform=cli_style_pair(s:, at: at+24)
+computed.lsrk	24	2	+	-	refused	1	let text=cli_style_pair(s:, at: at+32)
+computed.lsrk	25	1	not ks_style_node_ref_set(edit rows:, slot:, own: s.read_u32_le(at), written: s.read_u32_le(at+4), starts: s.read_u32_le(at+8), bare: s.read_u32_le(at+12), local:, platform:, text:)	false	refused	0	if not ks_style_node_ref_set(edit rows:, slot:, own: s.read_u32_le(at), written: s.read_u32_le(at+4), starts: s.read_u32_le(at+8), bare: s.read_u32_le(at+12), local:, platform:, text:): return -2
+computed.lsrk	25	1	not	(removed)	refused	1	if not ks_style_node_ref_set(edit rows:, slot:, own: s.read_u32_le(at), written: s.read_u32_le(at+4), starts: s.read_u32_le(at+8), bare: s.read_u32_le(at+12), local:, platform:, text:): return -2
+computed.lsrk	25	1	not ks_style_node_ref_set(edit rows:, slot:, own: s.read_u32_le(at), written: s.read_u32_le(at+4), starts: s.read_u32_le(at+8), bare: s.read_u32_le(at+12), local:, platform:, text:)	true	refused	0	if not ks_style_node_ref_set(edit rows:, slot:, own: s.read_u32_le(at), written: s.read_u32_le(at+4), starts: s.read_u32_le(at+8), bare: s.read_u32_le(at+12), local:, platform:, text:): return -2
+computed.lsrk	25	2	+	-	refused	4	if not ks_style_node_ref_set(edit rows:, slot:, own: s.read_u32_le(at), written: s.read_u32_le(at+4), starts: s.read_u32_le(at+8), bare: s.read_u32_le(at+12), local:, platform:, text:): return -2
+computed.lsrk	25	2	-	+	refused	0	if not ks_style_node_ref_set(edit rows:, slot:, own: s.read_u32_le(at), written: s.read_u32_le(at+4), starts: s.read_u32_le(at+8), bare: s.read_u32_le(at+12), local:, platform:, text:): return -2
+computed.lsrk	25	2	+	-	refused	1	if not ks_style_node_ref_set(edit rows:, slot:, own: s.read_u32_le(at), written: s.read_u32_le(at+4), starts: s.read_u32_le(at+8), bare: s.read_u32_le(at+12), local:, platform:, text:): return -2
+computed.lsrk	25	2	+	-	refused	1	if not ks_style_node_ref_set(edit rows:, slot:, own: s.read_u32_le(at), written: s.read_u32_le(at+4), starts: s.read_u32_le(at+8), bare: s.read_u32_le(at+12), local:, platform:, text:): return -2
+computed.lsrk	30	1	selected==PA_FULL	true	refused	1	if selected==PA_FULL: return -2
+computed.lsrk	30	1	selected==PA_FULL	false	refused	4	if selected==PA_FULL: return -2
+computed.lsrk	30	1	==	!=	refused	1	if selected==PA_FULL: return -2
+computed.lsrk	30	2	-	+	refused	0	if selected==PA_FULL: return -2
+computed.lsrk	33	1	d.len<8	false	refused	1	if d.len<8: return -1
+computed.lsrk	33	1	<	<=	refused	1	if d.len<8: return -1
+computed.lsrk	33	1	d.len<8	true	refused	1	if d.len<8: return -1
+computed.lsrk	33	2	-	+	refused	0	if d.len<8: return -1

@@ -1,0 +1,90 @@
+fn snapshot(s:&State,q:&mut [u64;28]) {
+    let p=s.pending;
+    let t=&s.timeline;
+    q[..21].copy_from_slice(&[
+        s.run,s.thread.is_some() as u64,s.enabled_at,s.last_display,
+        s.last_taken.is_some() as u64,s.last_taken.unwrap_or(0),s.rate.map_or(0,|h|h.get() as u64),s.phase,
+        s.untaken as u64,p.is_some() as u64,p.map_or(0,|u|u.at),p.map_or(0,|u|u.target),p.map_or(0,|u|u.period),
+        s.fault.as_ref().map_or(0,|x|x.parse().unwrap()),s.terminal as u64,
+        t.greatest.is_some() as u64,t.greatest.unwrap_or(0),t.previous.is_some() as u64,t.previous.unwrap_or(0),
+        t.period,s.display_unparks as u64]);
+}
+fn event(sink:&UpdateSink,op:u64,run:u64,at:u64,target:u64,period:u64,flag:u64) {
+    let mut q=[0;28];
+    snapshot(&sink.0.lock().unwrap(),&mut q);
+    q[21..].copy_from_slice(&[op,run,at,target,period,flag,87]);
+    let mut a=q;
+    let request=UpdateRequest(run);
+    let mut result=0;
+    match op {
+        0=>if let Some(r)=sink.requested() {a[27]=r.0;result=1},
+        1=>{
+            let mut pending=(flag!=0).then_some(UpdateRequest(87));
+            sink.post_callback(&mut pending,||result=1);
+            if let Some(r)=pending {a[26]=1;a[27]=r.0}
+        },
+        2=>sink.publish(request,DisplayUpdate{at,target,period}),
+        3=>sink.observed(request,at),
+        4=>sink.timeline(request,at,(if flag==0 {0}else{2},0), |_|(at+1) as i64,
+            |i|if i==0{target as i64}else{(target+period) as i64}),
+        5|6=>{
+            let _=std::thread::park_timeout(std::time::Duration::ZERO);
+            if op==5 {sink.fail(run.to_string())}else{sink.exited(run.to_string())}
+            // Wake tokens cannot be queried without consuming a timed park.
+            // Check observable wake policy independently in the adapter tests.
+            result=(q[1]!=0 && (q[13]==0 || (op==6 && q[14]==0))) as u32;
+        },
+        7=>sink.0.lock().unwrap().retire(),
+        8=>if let Some(x)=sink.0.lock().unwrap().fault.take(){a[27]=x.parse().unwrap();result=1},
+        _=>unreachable!()
+    }
+    snapshot(&sink.0.lock().unwrap(),&mut a);
+    if (2..=4).contains(&op){result=(a[20]-q[20]) as u32}
+    println!("[\"gv_sink_publish\",{q:?},{a:?},{result}]");
+}
+pub fn capture(){
+    for (gap,restart) in [(false,false),(true,false),(false,true)] {
+        let sink=UpdateSink::default();
+        {
+            let mut s=sink.0.lock().unwrap();
+            s.thread=Some(std::thread::current());
+            s.last_taken=Some(100_000_000);
+            s.rate=NonZeroU32::new(50);
+            s.timeline.greatest=s.last_taken;
+            s.timeline.previous=s.last_taken;
+        }
+        event(&sink,4,0,2,110_000_000,0,1);
+        if gap {event(&sink,4,0,3,0,0,0)}
+        if restart {
+            event(&sink,7,0,0,0,0,0);
+            sink.0.lock().unwrap().thread=Some(std::thread::current());
+        }
+        event(&sink,4,restart as u64,4,105_000_000,0,1);
+        event(&sink,4,restart as u64,5,120_000_000,0,1);
+    }
+    for active in [false,true] {
+        let sink=UpdateSink::default();
+        if active {sink.0.lock().unwrap().thread=Some(std::thread::current())}
+        for op in [5,5,6,6,0,8,8,6,8] {event(&sink,op,op,0,0,0,0)}
+    }
+    let mut seed=7191_u64;
+    for i in 0..88 {
+        seed=seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+        let sink=UpdateSink::default();
+        {
+            let mut s=sink.0.lock().unwrap();
+            s.run=9;
+            if i%7!=0 {s.thread=Some(std::thread::current())}
+            s.untaken=(seed%5) as u8;
+            s.last_display=10;
+            if i%2==0 {s.last_taken=Some(5)}
+            if i%3==0 {s.pending=Some(DisplayUpdate{at:3,target:10,period:7})}
+        }
+        event(&sink,i%5,if i%8==0{8}else{9},seed%20,seed%25,12,(seed>>8)&1);
+    }
+    for &(t,flag) in &[(11,1),(12,1),(12,1),(14,1),(15,1),(15,0)] {
+        let sink=UpdateSink::default();
+        sink.0.lock().unwrap().thread=Some(std::thread::current());
+        for target in [11,12,t,t] {event(&sink,4,0,10,target,8,flag)}
+    }
+}

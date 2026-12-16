@@ -1,0 +1,4 @@
+// The test's mutable callback borrows a live partition writer.
+pub fn at_products_seed_wait(case_body: Slice[u8]) -> bool:
+	facets fuel
+	return base_find(s: case_body, needle: b"Writer::launch(", start: 0)>=0 and base_find(s: case_body, needle: b"NativeDirectory::new(", start: 0)>=0

@@ -42,6 +42,7 @@ fn loc_value_op(edit a: Slice[u32], op: u32, s: u32, replies: u32) -> u32:
   if op==79:
     if loc_id(a: a, s: s): return 1
     return 0
+  if op>=93 and op<=97: return loc_reason_op(edit a: a, op: op, s: s)
   if op==84:
     let xs=loc_list(edit a: a)
     let n=loc_read_count(edit a: a, s: s)

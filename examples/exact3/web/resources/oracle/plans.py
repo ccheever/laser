@@ -5,9 +5,10 @@ import os, subprocess, shutil
 work=P(os.environ['TMPDIR'])
 vectors=P('oracle/plans.tsv')
 tree=work/'linked'
-rust=P(os.environ['RUST_TREE'])
+
 
 def collect(record=False):
+    rust=P(os.environ['RUST_TREE'])
     if not tree.exists():
         shutil.copytree(rust,tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
     original=rust/'web'
@@ -19,6 +20,7 @@ def collect(record=False):
     with (src/'lib.rs').open('a') as lib:
         lib.write('\n#[cfg(test)] mod web_resources_oracle;\n')
     path=work/'plans.tsv'
+    path.unlink(missing_ok=True)
     args=['cargo','test','--offline','--locked','-p','exact-static-web','--lib','web_resources_harvest']
     log=work/'reference.log'
     with log.open('w') as out:

@@ -1,27 +1,48 @@
 // Project borrowed host types to the K reader. Supply the source as bytes
 // so only K can select the token's spelling and validate the range.
-use super::k;
+use super::{k, parts};
 use exact_style_api::*;
+use std::borrow::Cow;
 use std::path::Path;
 
-struct Loan(Vec<u8>, Option<fn(&str, u32, u32) -> Result<(), String>>);
-impl Loan {
+type Check = fn(&str, u32, u32) -> Result<(), String>;
+struct Loan<'a>(
+    Vec<u8>,
+    Option<Check>,
+    Option<parts::Fields<'a>>,
+    Option<String>,
+);
+impl<'a> Loan<'a> {
     fn word(&mut self, n: u32) {
         self.0.extend(n.to_le_bytes());
     }
     fn len(&mut self, n: usize) {
-        self.word(n.try_into().unwrap());
+        match n.try_into() {
+            Ok(n) => self.word(n),
+            Err(_) => self.3 = Some("too many trace items".into()),
+        }
     }
-    fn string(&mut self, s: &str) {
+    fn string(&mut self, s: &'a str) {
+        if let Some(fields) = self.2.as_mut() {
+            match parts::reference(fields.len()) {
+                Ok(slot) => {
+                    fields.push(Cow::Borrowed(s.as_bytes()));
+                    self.len(slot.len());
+                    self.0.extend(slot);
+                }
+                Err(e) => self.3 = Some(e),
+            }
+            return;
+        }
         self.len(s.len());
         self.0.extend_from_slice(s.as_bytes());
     }
-    fn range(&mut self, r: &StyleRange) {
+    fn range(&mut self, r: &'a StyleRange) {
         self.string(&r.file);
         self.word(r.line);
         self.word(r.col);
     }
-    fn origin(&mut self, origin: &StyleOrigin, app: &Path) -> Result<(), String> {
+    fn origin(&mut self, origin: &'a StyleOrigin, app: &Path) -> Result<(), String> {
         let mut tags = Vec::new();
         let mut nodes = Vec::new();
         let mut current = origin;
@@ -79,35 +100,72 @@ impl Loan {
             break;
         }
         let mut order = vec![0; tags.len()];
-        let n = k::ses_inspect_visit(&tags, &mut order).unwrap();
-        assert!(n >= 0);
+        let n =
+            k::ses_inspect_visit(&tags, &mut order).map_err(|e| format!("trace order: {e:?}"))?;
+        if n < 0 {
+            return Err("invalid trace order".into());
+        }
         for &index in &order[..n as usize] {
             if let StyleOrigin::Token { name, links, .. } = nodes[index as usize] {
                 self.string(name);
                 self.len(links.len());
                 for r in links {
-                    self.word(r.start);
-                    self.word(r.end);
                     let source =
                         std::fs::read_to_string(app.join(&r.file)).map_err(|e| e.to_string())?;
-                    if let Some(check) = self.1 {
-                        check(&source, r.start, r.end)?;
+                    if let Some(fields) = self.2.as_mut() {
+                        // Range offsets are u32. Keep both sides of a split scalar out
+                        // of the addressable prefix so K rejects an interior end.
+                        let end = source.floor_char_boundary(source.len().min(u32::MAX as usize));
+                        let mut refs = [0; 27];
+                        let first = fields
+                            .len()
+                            .try_into()
+                            .map_err(|_| "too many trace fields")?;
+                        let code = k::ses_inspect_link_plan(
+                            &source.as_bytes()[..end],
+                            r.start,
+                            r.end,
+                            first,
+                            &mut refs,
+                        )
+                        .map_err(|e| format!("trace range: {e:?}"))?;
+                        if code < 0 {
+                            let bytes = parts::render(|dst| k::ses_inspect_trace_error(code, dst))?;
+                            return Err(String::from_utf8(bytes).map_err(|e| e.to_string())?);
+                        }
+                        let start = r.start as usize;
+                        let width = code as u32 as usize;
+                        let count = (code >> 32) as u32;
+                        fields.push(Cow::Borrowed(name.as_bytes()));
+                        fields.push(Cow::Borrowed(b" "));
+                        fields.push(Cow::Owned(source.as_bytes()[start..start + width].to_vec()));
+                        self.word(0);
+                        self.word(count);
+                        self.word(count);
+                        self.0.extend_from_slice(&refs[..count as usize]);
+                    } else {
+                        self.word(r.start);
+                        self.word(r.end);
+                        if let Some(check) = self.1 {
+                            check(&source, r.start, r.end)?;
+                        }
+                        self.len(source.len());
+                        self.0.extend_from_slice(source.as_bytes());
                     }
-                    self.string(&source);
                     self.range(r);
                 }
             }
         }
         Ok(())
     }
-    fn reads(&mut self, value: bool, reads: &[String]) {
+    fn reads(&mut self, value: bool, reads: &'a [String]) {
         self.0.push(value as u8);
         self.len(reads.len());
         for s in reads {
             self.string(s);
         }
     }
-    fn input(&mut self, input: &SelectionInput) {
+    fn input(&mut self, input: &'a SelectionInput) {
         match input {
             SelectionInput::Condition { value, reads } => {
                 self.0.push(0);
@@ -131,7 +189,31 @@ pub fn project(
     app: &Path,
     check: Option<fn(&str, u32, u32) -> Result<(), String>>,
 ) -> Result<Vec<u8>, String> {
-    let mut b = Loan(Vec::new(), check);
+    Ok(project_rows(trace, app, check, false)?.0)
+}
+
+pub fn render(trace: &StyleTrace, app: &Path, page: usize) -> Result<String, String> {
+    let mut out = Vec::new();
+    for row in trace {
+        let b = project_rows(std::slice::from_ref(row), app, None, true)?;
+        let plan = parts::render(|dst| k::ses_style_read(&b.0, dst))?;
+        parts::expand(
+            &plan,
+            b.2.as_ref().ok_or("missing trace fields")?,
+            &mut out,
+            page,
+        )?;
+    }
+    String::from_utf8(out).map_err(|e| e.to_string())
+}
+
+fn project_rows<'a>(
+    trace: &'a [StyleValue],
+    app: &Path,
+    check: Option<Check>,
+    indirect: bool,
+) -> Result<Loan<'a>, String> {
+    let mut b = Loan(Vec::new(), check, indirect.then(Vec::new), None);
     b.len(trace.len());
     for row in trace {
         b.word(row.node);
@@ -151,5 +233,8 @@ pub fn project(
             }
         }
     }
-    Ok(b.0)
+    if let Some(e) = b.3.take() {
+        return Err(e);
+    }
+    Ok(b)
 }

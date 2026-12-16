@@ -1,0 +1,21 @@
+// The four-effect stock plan reads scene, a, b, a and writes a, b, a, view.
+// A reversed plan changes ordinals only. Lit removes the depth read.
+fn gp_command(count, at: u32, lit: bool, edit rows: Slice[GpPass]) -> bool:
+	return gp_pass(count:,at:,lit:,linear: lit,need_depth: false,coverage: true,reverse: true,skip: false,narrow: false,hud: false,edit dst: rows)
+
+pub fn test_gp_command() -> bool:
+	var rows: FixedArray[GpPass,1]=fixed_new()
+	if not gp_command(count: 4,at: 0,lit: true,edit rows: rows.as_mut_slice()): return false
+	let scene=rows[0]
+	if scene.kind!=2 or scene.target!=2 or scene.source!=0 or scene.read_count!=0 or scene.ordinal!=0 or scene.clear!=1 or scene.destination!=0: return false
+	for i in 0..<4:
+		if not gp_command(count: 4,at: i+2,lit: false,edit rows: rows.as_mut_slice()): return false
+		let row=rows[0]
+		if row.kind!=3 or row.read_count!=2 or row.ordinal!=3-i or row.clear!=0: return false
+		if i==0 and (row.source!=0 or row.destination!=1): return false
+		if i==1 and (row.source!=1 or row.destination!=2): return false
+		if i==2 and (row.source!=2 or row.destination!=1): return false
+		if i==3 and (row.source!=1 or row.destination!=0 or row.target!=0): return false
+	if gp_command(count: 4,at: 6,lit: false,edit rows: rows.as_mut_slice()): return false
+	if not gp_command(count: 1,at: 1,lit: true,edit rows: rows.as_mut_slice()): return false
+	return rows[0].read_count==1 and rows[0].destination==0

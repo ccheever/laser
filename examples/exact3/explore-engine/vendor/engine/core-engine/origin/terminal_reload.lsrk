@@ -1,3 +1,7 @@
+from "types.lsrk" import CeEngine
+from "../shared/shell.lsrk" import ce_shell_open, ce_shell_exchange_closed
+from "../shared/services.lsrk" import CeEngineServices, ce_services_new, ce_request_data
+
 // Exact3 LLP 1211.003 D3. The old engine stays read-only for the whole
 // exchange. No state in the first staged engine can enter the retry.
 @export_abi
@@ -80,3 +84,31 @@ pub fn ce_refresh_terminal_sources(prior: u32, opened, success, changed: bool) -
 @export_abi
 pub fn ce_drain_terminal_live_tickets(opened: bool) -> bool:
 	return opened
+
+// Apply the shell transition at the same boundary as the provider
+// result. The host can only install the payload after the grant.
+// A failed projection lends its retirement after action six.
+@export_abi
+pub fn ce_origin_launch(edit engine:CeEngine, prior:u32, routes,router:bool, url:u32, projected,ok,closed:bool) -> u32:
+	var success=ok
+	if prior==5: success=projected
+	let action=ce_origin_open_carry(prior:,routes:,router:,url:,success:)
+	if prior==6:
+		var release:u32=0
+		if closed: release=1
+		let old=ce_shell_exchange_closed(edit shell:engine,closed:release)
+	if action==9:
+		let previous=ce_shell_open(edit shell:engine,session:1,url:1)
+	return action
+
+// An open records a journal turn after publication. DataPath member
+// eleven is work_events. Borrow the product selection on this call.
+// Each external singleton table has one row at its shell grant.
+@export_abi
+pub fn ce_origin_record_events(engine:CeEngine, generation:u32, data:bool, select:u32) -> u32:
+	var enabled:u32=0
+	if data: enabled=1
+	let item=ce_services_new(scene:engine.view,generation:,sites:engine.view,epoch:engine.receiver,refused:engine.receiver,composing:engine.receiver,data:enabled,select:)
+	let request=ce_request_data(item:,op:11,same:true)
+	if engine.session==0: return 6
+	return request

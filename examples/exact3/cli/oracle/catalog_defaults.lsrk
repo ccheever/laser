@@ -1,5 +1,0 @@
-// A missing child uses the same offset as the TOML document root.
-// The root's payload is a child count, never an optional boolean.
-fn xcli_optional_bit(e: Slice[u32],i: u32) -> u32:
-	if xcli_b_bit(e:,i:): return 1
-	return 0

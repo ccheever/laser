@@ -33,6 +33,9 @@ def stock(work,stage):
         summary=re.findall(r'(?m)^test result: .*',data)
         print('stock',name,summary[-1:] or data[-400:],flush=True)
         stage[name]={'command':shlex.join(cmd).replace(str(rust),'$RUST_TREE'),'exit':result.returncode,'summary':summary[-1:]}
+        failed=re.findall(r'^test (.+) \.\.\. FAILED$',data,re.M)
+        stage[name]['failed_tests']=sorted(failed)
+        assert summary and result.returncode==(101 if failed else 0),(name,data[-600:])
         if result.returncode!=0:
             detail='---- '+data.split('\n---- ',1)[-1]
             detail=detail.replace(str(rust),'$RUST_TREE').replace(str(work),'$TMPDIR')
@@ -61,6 +64,9 @@ def stock(work,stage):
     control=(work/'stock-list-browser.log').read_text(errors='replace')
     stage['list-browser']=dict(command=shlex.join(cmd).replace(str(rust),'$RUST_TREE'),exit=result.returncode,
                              summary=re.findall(r'^test result: .*',control,re.M))
+    failed=re.findall(r'^test (.+) \.\.\. FAILED$',control,re.M)
+    stage['list-browser']['failed_tests']=sorted(failed)
+    assert len(stage['list-browser']['summary'])==2 and result.returncode==(101 if failed else 0),control[-600:]
     if result.returncode:
         control=control.replace(str(rust),'$RUST_TREE').replace(str(work),'$TMPDIR')
         control=control.replace(os.environ['CARGO_TARGET_DIR'],'$CARGO_TARGET_DIR').replace(str(Path.home()),'$HOME')

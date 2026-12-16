@@ -21,6 +21,7 @@ for group in ["core", "flow", *groups.sections()]:
     manifest = here/group/"oracle/native.txt"
     if manifest.exists():
         required.update(manifest.read_text().split())
+required.update((here/"itemize/oracle/supplement.txt").read_text().split())
 assert required
 dest = stage("negative")
 binding = (scratch/"generated_abi/engine.rs").read_text()
@@ -108,7 +109,8 @@ binding = binding[:insert] + """
 run("rustc", "--crate-type=rlib", "--crate-name", "engine_k", "--edition=2021", "-O",
     "-L", "native=.", "-l", "static=generated", "faults/engine.rs", "-o", "faults/libengine_k.rlib")
 lib = dest/"text/engine/src/lib.rs"
-lib.write_bytes(lib.read_bytes()+(oracle/"call_probe.rs").read_bytes())
+lib.write_bytes(lib.read_bytes() + (oracle/"call_probe.rs").read_bytes()
+                + (here/"itemize/oracle/public.rs").read_bytes())
 linebreak = lib.with_name("linebreak.rs")
 linebreak.write_bytes(linebreak.read_bytes() + (oracle / "token_probe.rs").read_bytes())
 flags = flags_for(False)
@@ -202,14 +204,31 @@ for line in sorted(log.splitlines()):
 assert wrong == corrupt, wrong
 missing = required-witnesses.keys()
 assert not missing, sorted(missing)
+# These two functions run in Drop, which intentionally discards the
+# result. Check the actual adapter call and safe unwinding in its original
+# test, then require the skipped call to fail an independent state test.
+drops = {"te_itemize_cancel", "te_itemize_cancel_shape"}
+assert drops <= witnesses.keys()
+probe = directory/"cancel_probe"
+run("rustc", "--edition=2021", "--test", oracle/"cancel_probe.rs",
+    "--extern", "engine_k=faults/libengine_k.rlib", "-L", "native=.", "-o", probe)
+control = run(probe, cwd=directory, env=env)
+drop_tests = {}
 refused = {}
 for name,(exe,package,test) in sorted(witnesses.items()):
+    if name in drops:
+        assert test and "test "+name+" ... ok" in control
+        output = run(exe, "--exact", test, "--nocapture", cwd=package, env=dict(env, TE_FAULT=name))
+        commands[-1] = commands[-1].replace("&& ", f"&& RUST_TEST_THREADS=1 TE_FAULT={name} ")
+        assert "TE_SKIPPED "+name in output and "1 passed; 0 failed" in output
+        drop_tests[name] = [package.name, test]
+        exe,package,test = probe,directory,name
     refuse(exe, package, test, name)
     refused[name] = [package.name, test or exe.name.split("-")[0]]
 assert unicode is not None
 print("Unicode samples",len(unicode["passed"]),"dispatch checks",unicode["attempts"],flush=True)
 assert pin == compiler_pin()
 result.write_text(json.dumps(dict(ok=True,compiler_pin=pin,rust_pin=rust_pin,rustc=rustc,
-                                  commands=commands,refused=refused,wrong_answers=wrong,
+                                  commands=commands,refused=refused,wrong_answers=wrong,drop_tests=drop_tests,
                                   unicode_samples=unicode),indent=2)+"\n")
 print("early returns refused",len(refused),flush=True)

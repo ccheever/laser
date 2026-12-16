@@ -1,1 +1,13 @@
 present.lsrk
+platform.lsrk
+frame.lsrk
+surface.lsrk
+effects.lsrk
+ownership.lsrk
+timing.lsrk
+faults.lsrk
+reason.lsrk
+picture.lsrk
+registry.lsrk
+batch.lsrk
+payload.lsrk

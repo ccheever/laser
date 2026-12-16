@@ -1,0 +1,28 @@
+
+// Call private guards with caller-owned short buffers, including the
+// first and final byte that would be published by a complete frame.
+@export_abi
+pub fn lo_artifacts_edges() -> u32:
+	facets no_gc, fuel
+	var none: Arena[LoArtifactsNode]=arena_new(0)
+	if lo_artifacts_string(nodes: none,item: 0).count!=0: return 1
+	var bytes: FixedArray[u8,1024]=fixed_new()
+	var tmp: FixedArray[u8,256]=fixed_new()
+	var empty: FixedArray[u8,1]=fixed_new()
+	if lo_artifacts_finish_arg(edit dst: empty.as_mut_slice(),at: 0,end: 4)!=0xffffffff: return 2
+	if lo_artifacts_finish_arg(edit dst: bytes.as_mut_slice(),at: 4,end: 3)!=0xffffffff: return 3
+	if lo_artifacts_finish_arg(edit dst: bytes.as_mut_slice(),at: 0,end: 0xffffffff)!=0xffffffff: return 4
+	let doc=b"{\x22version\x22:\x221\x22}"
+	if lo_artifacts_read(doc:,edit data: tmp.as_mut_slice(),edit nodes: none)!=0: return 5
+	if lo_artifacts_pkg(nodes: none,data: tmp.as_slice(),obj: 0,edit dst: bytes.as_mut_slice(),at: 0)==0xffffffff: return 6
+	if lo_artifacts_pkg(nodes: none,data: tmp.as_slice(),obj: 0,edit dst: bytes.as_mut_slice(),at: 0xffffffff)!=0xffffffff: return 7
+	var bins: Arena[LoArtifactsBinary]=arena_new(0)
+	if lo_artifacts_product(line: b"{}",start: 0,meta: none,text: tmp.as_slice(),run: false,only: false,edit data: empty.as_mut_slice(),edit bins:,edit dst: bytes.as_mut_slice(),at: 0)!=LO_ARTIFACTS_GROW: return 8
+	if lo_artifacts_tools(bins:,data: b"",edit dst: bytes.as_mut_slice(),at: 0xffffffff)!=0xffffffff: return 9
+	let metadata=b"{\x22packages\x22:[{\x22id\x22:\x22id\x22,\x22version\x22:\x221\x22}]}"
+	let log=b"{\x22reason\x22:\x22compiler-artifact\x22,\x22manifest_path\x22:\x22/w/Cargo.toml\x22,\x22target\x22:{\x22kind\x22:[\x22bin\x22],\x22name\x22:\x22t\x22},\x22package_id\x22:\x22id\x22,\x22executable\x22:\x22t\x22}"
+	var state: FixedArray[u32,3]=fixed_new()
+	if lo_artifacts_products(doc: metadata,log:,run: true,only: false,edit text: tmp.as_mut_slice(),edit data: bytes.as_mut_slice(),edit dst: empty.as_mut_slice(),edit result: state.as_mut_slice())!=0xffffffff: return 10
+	if lo_artifacts_diagnostic(doc: b"",error: 16,edit dst: tmp.as_mut_slice())!=43 or not tmp.as_slice().eq_at(0,b"EOF while parsing a list at line 1 column 0"): return 11
+	if lo_artifacts_diagnostic(doc: b"",error: 24,edit dst: tmp.as_mut_slice())==0 or not tmp.as_slice().eq_at(0,b"expected value at line 1 column 0"): return 12
+	return 0

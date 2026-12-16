@@ -1,0 +1,96 @@
+1 oracle-tree
+running 1 test
+test drawing_regressions::a_deep_drawer_record_refuses_at_its_first_nested_field ... depth 3, development=false: 6.328383ms
+depth 3, development=true: 4.427617ms
+depth 30, development=false: 14.829091ms
+depth 30, development=true: 12.806646ms
+ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 51 filtered out; finished in 0.31s
+1 reference
+running 1 test
+test drawing_regressions::a_deep_drawer_record_refuses_at_its_first_nested_field ... depth 3, development=false: 9.642756ms
+depth 3, development=true: 6.688771ms
+depth 30, development=false: 8.066782ms
+depth 30, development=true: 7.747451ms
+ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 51 filtered out; finished in 0.60s
+2 reference
+running 1 test
+test drawing_regressions::a_deep_drawer_record_refuses_at_its_first_nested_field ... depth 3, development=false: 8.73024ms
+depth 3, development=true: 6.664574ms
+depth 30, development=false: 10.896554ms
+depth 30, development=true: 9.572304ms
+ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 51 filtered out; finished in 0.41s
+2 oracle-tree
+running 1 test
+test drawing_regressions::a_deep_drawer_record_refuses_at_its_first_nested_field ... depth 3, development=false: 6.864029ms
+depth 3, development=true: 8.265075ms
+depth 30, development=false: 5.475088ms
+depth 30, development=true: 4.905817ms
+ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 51 filtered out; finished in 0.53s
+3 oracle-tree
+running 1 test
+test drawing_regressions::a_deep_drawer_record_refuses_at_its_first_nested_field ... depth 3, development=false: 7.67751ms
+depth 3, development=true: 5.16314ms
+depth 30, development=false: 5.451944ms
+depth 30, development=true: 4.75334ms
+ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 51 filtered out; finished in 0.95s
+3 reference
+running 1 test
+test drawing_regressions::a_deep_drawer_record_refuses_at_its_first_nested_field ... depth 3, development=false: 7.053906ms
+depth 3, development=true: 4.687847ms
+depth 30, development=false: 10.140131ms
+depth 30, development=true: 5.138805ms
+ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 51 filtered out; finished in 1.05s
+4 reference
+running 1 test
+test drawing_regressions::a_deep_drawer_record_refuses_at_its_first_nested_field ... depth 3, development=false: 7.272548ms
+depth 3, development=true: 8.847329ms
+depth 30, development=false: 7.293648ms
+depth 30, development=true: 5.336647ms
+ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 51 filtered out; finished in 0.11s
+4 oracle-tree
+running 1 test
+test drawing_regressions::a_deep_drawer_record_refuses_at_its_first_nested_field ... depth 3, development=false: 9.110304ms
+depth 3, development=true: 3.931935ms
+depth 30, development=false: 5.708637ms
+depth 30, development=true: 4.740927ms
+ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 51 filtered out; finished in 0.60s
+5 oracle-tree
+running 1 test
+test drawing_regressions::a_deep_drawer_record_refuses_at_its_first_nested_field ... depth 3, development=false: 6.354381ms
+depth 3, development=true: 3.600471ms
+depth 30, development=false: 5.038706ms
+depth 30, development=true: 4.119137ms
+ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 51 filtered out; finished in 2.05s
+5 reference
+running 1 test
+test drawing_regressions::a_deep_drawer_record_refuses_at_its_first_nested_field ... depth 3, development=false: 6.142723ms
+depth 3, development=true: 2.61639ms
+depth 30, development=false: 5.062081ms
+depth 30, development=true: 3.942545ms
+ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 51 filtered out; finished in 3.23s
+6 reference
+running 1 test
+test drawing_regressions::a_deep_drawer_record_refuses_at_its_first_nested_field ... depth 3, development=false: 6.783178ms
+depth 3, development=true: 4.666968ms
+depth 30, development=false: 5.053274ms
+depth 30, development=true: 3.304705ms
+ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 51 filtered out; finished in 3.06s
+6 oracle-tree
+running 1 test
+test drawing_regressions::a_deep_drawer_record_refuses_at_its_first_nested_field ... depth 3, development=false: 9.83651ms
+depth 3, development=true: 7.606807ms
+depth 30, development=false: 5.533387ms
+depth 30, development=true: 4.351915ms
+ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 51 filtered out; finished in 3.60s

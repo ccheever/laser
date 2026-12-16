@@ -1,0 +1,6 @@
+// Use the checker's comparison for a dial trial and for each impact.
+// Shape includes tags, text and integer fields. The number tape keeps
+// signed zero and NaN until the actual numeric comparison.
+@export_abi
+pub fn forma_export_operands(left,right,x,y: Slice[u8]) -> bool:
+	return forma_equal(a: left,b: right) and forma_numeric_equal(a: x,b: y)

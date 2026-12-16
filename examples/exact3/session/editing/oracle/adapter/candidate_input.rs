@@ -8,11 +8,11 @@ impl EditSites {
         let mut nodes = Vec::new();
         let mut authored = Vec::new();
         let mut expr = Vec::new();
-        let paths = files.keys().map(|p| p.as_path()).collect::<Vec<_>>();
+        let paths = EditPaths::new(files.keys());
         for i in 0..compiled.plan.nodes.len() {
             if let Some((path, (at, _))) = compiled.map.node(i) {
                 let rank = paths
-                    .binary_search(&path)
+                    .find(path)
                     .map(|pos| u32::try_from(pos + 1).unwrap())
                     .unwrap_or_default();
                 nodes.extend([rank, at.line, at.col]);

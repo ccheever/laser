@@ -1,0 +1,56 @@
+pub fn histories(seed: u64, many: bool) -> Vec<u64> {
+    let cx = Rc::new(ffi::Context {
+        next: Cell::new(1 << 32),
+        trace: RefCell::new(ffi::Trace { seed: Seed::None }),
+    });
+    let encoder = ffi::Encoder {
+        cx,
+        result: Cell::new(0),
+    };
+    let mut live = Cache::default();
+    let mut pending = Cache::default();
+    let mut trace = Vec::new();
+    let n = if many { 36 } else { 1 + seed % 3 };
+    for phase in 0..3 {
+        for i in 0..if phase == 0 { n } else { 1 } {
+            let id = seed.wrapping_add(n - 1 - i);
+            let mut passes = Passes {
+                live: &live,
+                pending: &mut pending,
+            };
+            let mut color = vk::RenderingAttachmentInfo::default()
+                .image_view(vk::ImageView::from_raw(1))
+                .image_layout(vk::ImageLayout::COLOR_ATTACHMENT_OPTIMAL)
+                .load_op(vk::AttachmentLoadOp::from_raw(((seed >> 32) % 3) as i32));
+            let resolve = (seed & 1 != 0).then_some(!id);
+            if resolve.is_some() {
+                color.resolve_image_view = vk::ImageView::from_raw(2);
+            }
+            passes
+                .begin(
+                    &encoder,
+                    vk::Rect2D::default(),
+                    [(color, (vk::Format::R8G8B8A8_UNORM, id, resolve))].into_iter(),
+                    None,
+                    vk::SampleCountFlags::TYPE_1,
+                    &mut Counters,
+                )
+                .unwrap();
+            trace.push(encoder.result.get());
+        }
+        if phase == 1 && seed & 2 != 0 {
+            pending = Cache::default();
+        } else {
+            live.commit(std::mem::take(&mut pending), phase + 3);
+        }
+        if phase == 1 {
+            live.evict(3);
+            let (passes, frames) = live.counts();
+            trace.extend([passes as u64, frames as u64]);
+            live.retire(seed.wrapping_add(n - 1));
+        }
+        let (passes, frames) = live.counts();
+        trace.extend([passes as u64, frames as u64, encoder.cx.next.get()]);
+    }
+    trace
+}

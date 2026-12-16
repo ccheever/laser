@@ -3,7 +3,7 @@ fn p3_node_box(row: P3TreeNodeRow) -> P3Box:
 
 // Parent-linked descent visits each leaf once and each branch at
 // most three times. The cursor survives a full destination batch.
-fn p3_node_query(words: Arena[P3TreeSlot], count: u64, walk: P3TreeWalk, bound: P3Box, edit ids: Slice[u32]) -> P3TreeWalk:
+fn p3_node_query(words: Arena[P3NodePage], count: u64, walk: P3TreeWalk, bound: P3Box, edit ids: Slice[u32]) -> P3TreeWalk:
 	facets fuel
 	requires count<=8589934590
 	var r=walk
@@ -31,9 +31,9 @@ fn p3_node_query(words: Arena[P3TreeSlot], count: u64, walk: P3TreeWalk, bound: 
 
 // Load only the typed rows visited in this batch. The loan spans
 // the entire query, so each cursor reads the same immutable tree.
-fn p3_tree_node_batch(count: u64, walk: P3TreeWalk, words: Arena[P3TreeSlot], bound: P3Box, edit ids: Slice[u32]) -> P3TreeWalk:
+fn p3_tree_node_batch(count: u64, walk: P3TreeWalk, words: Arena[P3NodePage], bound: P3Box, edit ids: Slice[u32]) -> P3TreeWalk:
 	facets fuel
-	if count>as_u64(words.len)*2:
+	if count>as_u64(p3_slot_count(words))*2:
 		var refused=walk
 		refused.count=0xffffffff
 		return refused

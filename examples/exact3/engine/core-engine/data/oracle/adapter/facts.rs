@@ -8,11 +8,13 @@
     fn ce_page(&mut self,bits:u32)->Verdict{
         let current=self.host.facts.as_ref().and_then(|f| f.window_page).unwrap_or_default();
         let page=exact_plan::page::Page{has_focus: bits&1!=0,hidden:bits&2!=0,persisted:bits&4!=0,restores:(bits>>16) as u16,..current};
-        if current==page{return Verdict::Accepted}
-        let (seen,c)=if let Some(s)=self.session.as_mut(){
-            (true,ce_completion(s.set_window_page(page)))
-        }else{
-            (self.plan.resources.iter().any(|r|exact_core_plan::host_facts::reads_window(&self.plan,r,Some((current,page)))),0)
+        let request=ce_bindings::ce_data_page_request(bits,current.has_focus,current.hidden,
+            current.persisted,current.restores.into(),self.session.is_some()).unwrap();
+        let (seen,c)=match request {
+            0=>return Verdict::Accepted,
+            1=>(true,ce_completion(self.session.as_mut().unwrap().set_window_page(page))),
+            2=>(self.plan.resources.iter().any(|r|exact_core_plan::host_facts::reads_window(&self.plan,r,Some((current,page)))),0),
+            _=>panic!("invalid K page request"),
         };
         match ce_bindings::ce_update_host_facts(true,seen,c).unwrap(){
             op @ (44|45)=>{

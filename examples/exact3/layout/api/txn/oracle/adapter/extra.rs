@@ -420,4 +420,16 @@ fn txn_runtime_observations() {
             job.state.txn.dirty.len(),job.state.txn.scratch_queued.len());
         while job.rollback_txn(&mut Budget::new(8)).is_none() {}
     }
+    // Compare a nonempty free chain before the next insertion
+    // consumes its head. Both successor links must be walked.
+    let mut tree=SimpleTree::default();
+    let a=tree.insert(None,BoxStyle::default());
+    let b=tree.insert(None,BoxStyle::default());
+    tree.remove(b);
+    tree.remove(a);
+    let mut text=String::new();
+    tree.state_text(&mut text);
+    println!("TXN {}",text.lines().last().unwrap());
+    let reused=tree.insert(None,BoxStyle::default());
+    println!("TXN reuse {} {}",reused.index,reused.generation);
 }

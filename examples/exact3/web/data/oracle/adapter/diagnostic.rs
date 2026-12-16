@@ -6,7 +6,7 @@ fn data_diagnostic(status:u32,id:&str,source:&str,detail:&str,range:Option<exact
     let file=range.as_ref().map_or("",|r|r.file.as_str());
     let coords=range.as_ref().map(|r|[r.start as u64,r.end as u64,r.line as u64,r.column as u64]);
     let mut fields=[0u64;18];
-    let mut out=vec![0;1024+2*id.len()+source.len()+detail.len()+file.len()];
+    let mut out=vec![0;(1024+2*id.len()+source.len()+detail.len()+file.len()).min(u32::MAX as usize)];
     let n=k::web_data_report(status,id.as_bytes(),source.as_bytes(),detail.as_bytes(),file.as_bytes(),
         coords.as_ref().map_or(&[][..],|a|a.as_slice()),&mut fields,&mut out).unwrap();
     let out=&out[..usize::try_from(n).expect("K rejected diagnostic arguments")];

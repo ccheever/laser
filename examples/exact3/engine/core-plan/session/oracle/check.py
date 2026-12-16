@@ -218,7 +218,7 @@ def main():
     (WORK / "portable.lsrk").write_text(wasm)
     shutil.copyfile("../oracle/wasm.js", WORK / "wasm.js")
     run(1, LASER, "build", "portable.lsrk", "--release", "--lean", "--target=wasm32", "-o", "portable.wasm")
-    run(1, LASER, "build", "trace.lsrk", "--release", "--lean", "--target=wasm32", "-o", "trace.wasm")
+    run(1, LASER, "build", "trace.lsrk", "--release", "--lean", "--target=wasm32", "--wasm-ld-arg=-zstack-size=262144", "-o", "trace.wasm")
     run(2, "node", "wasm.js", "trace.wasm", "--suite", "trace.lsrk", str(total_tests),
         target="wasm32", operations=len(data.splitlines()), traces=count, private=private, provider_tests=provider_tests)
     run(2, "node", "wasm.js", "portable.wasm", "test_cp_portable", vectors=vectors)

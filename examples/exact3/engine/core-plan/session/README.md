@@ -884,9 +884,8 @@ and returns byte length followed by little-endian words. A short
 loan returns just the length. Replacing a pending slot and clearing
 the prefix release the corresponding references.
 
-The adapter lends at most 65,536 bytes and 32 levels per call.
-Unrepresentable values, including nonfinite children, keep an opaque
-loan. The host still needs a borrowed public view for slot().
+Op 118 applies the persistence rules. For a live direct slot use
+op 228 below. The host still needs a borrowed public view for slot().
 
 Callers of cp_session_values can extend the six-word header by one
 word per effect. On success each extra word gives zero for a
@@ -902,8 +901,8 @@ word. The byte stream interleaves each name with its plan list bytes.
 Start word zero at zero for prepend or one for append. Supply one
 more word per row for the result. K returns the last issued loan
 number and one id per command. Zero means K owns the entire list.
-Otherwise retain that argument vector under its loan number. The
-adapter uses loans for over-budget values and nonfinite children.
+Otherwise retain that argument vector under its loan number. Op 120
+accepts loans for over-budget values and nonfinite children.
 When omitting the list for an exceptional loan, pass zero as its
 byte length. If the first argument is text, put its byte length
 plus one in the high 32 bits and include the UTF-8 bytes after the
@@ -1041,6 +1040,14 @@ while rows are present. For 141 offer a nested instance set. The
 session returns the selected live or nested handle. Registration
 and selection require a mounted session.
 
+Op 138 also stores the packed parent id in word three, with the
+generation in the high half, and the full insertion cut in word four.
+A three-word registration defaults both to zero. A four-word one is
+incomplete and returns 8. Op 217 phase zero reads presence, parent
+and cut. Phase one requests the fixed identifiers, phase two requests
+keyed identifiers if mounted, and phase three finishes. Region
+replacement and row patches leave parent and cut intact.
+
 The adapter holds erased renderer and row loans from the provider.
 The callback table for kept rows comes from the region links.
 The unmodified row tests also remove a loan to simulate a missing
@@ -1108,7 +1115,7 @@ The op 50 and 121 read loans use the queue cursor in
 [EXPORTS.md](../EXPORTS.md). K decodes row boundaries and extracts
 the bytes. The Rust adapter retains a typed projection while a
 caller can still borrow a slice. A successful edit invalidates the
-projection. Commands with exceptional payloads preserve their loan
+projection. The compatibility op 120 preserves any exceptional loan
 id through delivery.
 
 ## Before settlement
@@ -1487,8 +1494,8 @@ The caller lends child references and preserves the original
 source of each top-level loan. The K evaluator tracks up to 256
 requests, including widths and names. The command queue can
 borrow a slice as a list without allocating a temporary Value.
-The typed direct and command paths allow 65,536 bytes per tree
-and fall back to a borrowed view for larger inputs.
+The bounded action evaluator uses a separate workspace.
+The live command queue uses op 230 for all argument lists.
 
 ## Host revision loans
 
@@ -1685,3 +1692,283 @@ Request 3 invokes the action with the selected prefix of extras in
 cursor word one. Result 4 returns the changed root slots, 5 returns
 the error intact and 6 unwraps the argument trap for dispatch.
 Invalid replies return 8. Op 216 compares all five public methods.
+
+Placement and window feedback retain a typed RegionPosition supplied
+by op 217 at registration. This immutable loan preserves the pinned
+MountedRegion layout. A whole replacement leaves it unchanged.
+
+## Pane properties
+
+Session layout uses cp_styles_pane_apply, cp_styles_fit_content
+and cp_styles_column_units from styles/splits.lsrk. The styles
+adapter supplies typed operands and applies each requested edit
+until the provider refuses. Op 218 observes the visited properties
+and the surviving saved and live operands after each refusal.
+
+## Committed snapshots
+
+cp_session_snapshot_step takes kind 0 for a resource, 1 for a
+mutation and 2 for a page tail. Cursor words hold the request,
+pending/failed/current bits, address and page offset. Start with
+reply zero, then reply 1 for absent, 2 for present and 3 for true.
+Requests 1 to 3 select the name table. Requests 4 to 7 read pending,
+current, resource value and head message. Requests 8 and 9 read
+the mutation pair. Request 10 asks for the HasMore address and
+11 copies one page cell. Results 0, 12 and 14 mean absent, present
+and present with an empty failure value. Invalid continuations
+return 13. Op 219 records the graph reads and returned values.
+
+## Select failure messages and enumerate failed resources in K
+
+cp_session_failure_step accepts mode 0 for one resource, 1 for
+the snapshot and 2 for the list. Cursor words hold the request,
+index, target and graph address. Reply 0 starts the scan. Use
+1 for missing, 2 for present or head and 3 for tail. Requests
+1 to 7 read the target, readers, graph message, book message,
+tail detail, default and emit a row. Result 8 ends the scan
+and 9 rejects an invalid reply. Op 220 checks all three modes.
+
+## Drive resource and account queries through the K book cursor
+
+cp_session_book_step accepts mode 0 for arguments, 1 for a raw
+value, 2 for a settled value, 3 to read a seal and 4 to enable
+accounts. Start with a two-word zero cursor and reply 0. Use
+1 for missing, 2 for present and 3 for true. Requests 1 to 8
+select the name, failed, pending, arguments, value, visibility,
+seal and enable operations. Result 0 is absent, 9 returns the
+loan and 10 rejects the reply. Op 221 checks the call order.
+
+## Control visible failure reads and evaluator exits in K
+
+cp_session_read_step holds the outer request, slot ordinal and
+mutation cell in a three-word cursor. A second cursor carries
+the ten op 68 visit words. Requests 1 to 5 take the resource
+target, mutation cell, node site, plan row and evaluated result.
+Reply 0 starts the scan. Use 1 for absent or false, 2 for present
+or true and 3 for evaluator error. Results 0, 6, 7 and 8 mean
+miss, match, propagate the error and invalid continuation.
+Op 222 checks the visited slots, addresses, expressions and exits.
+
+## Restore nested failure contexts and track the evaluator budget in K
+
+cp_session_observer_step takes mode 0 for the outer query, 1 for
+a component prop and 2 for a derive. The cursor holds the request,
+depth, remaining evaluations, active and original chain lengths
+and entry verdict. Reply 0 starts the operation. Use 1 for an
+error, 2 for success and 3 for a bound error at the outer level.
+Requests 1 and 2 lower and run code. Request 3 delegates a read
+and 4 asks for the settled value with the evaluated value as
+fallback. Returns 7 and 8 select the evaluated or delegated result,
+9 to 11 are entry traps, 12 to 14 select miss, hit or bound error,
+and 15 rejects an invalid reply. Op 223 tests all three modes.
+
+## Encode canonical sections and request only the required graph cells
+
+cp_session_encode_step sequences header, routes, resource and
+mutation facts, encoded data, the book, timers and scene. The
+cursor holds phase, row index and mutation address. Reply 0 starts
+the scan, 1 advances and 2 marks a paginated resource in phase 4.
+Result 0 ends the scan and 15 rejects an invalid reply. A value
+omitted by the cache option or pagination may supply an empty span
+to op 63. Flag and mutation cells still need nonempty spans.
+Op 224 compares graph access order, bytes, work and book calls.
+
+## Retain action hook registration and release decisions in the session
+
+Operation 225 takes 0 to inspect, 1 to install and 2 to clear.
+The first three reply words report registration, release of the
+previous callback and acceptance of the offered one. An unmounted
+session never accepts a callback. K controls registration, action
+dispatch, geometry queries and conclusion. Rust holds a typed Rc.
+On a failed head op 221 now requests the op 51 decision with no
+value or stand-in loan.
+
+## Drive mounted design binding scans from K
+
+Op 226 compares the pinned design loop with cp_session_design_scan.
+The cursor advances through each site's consecutive binding range.
+It tries the terminal table only after a normal miss. cp_style_replay
+chooses literal translation or a dynamic read using the mounted state,
+field, evaluator and style kind. A lowering or evaluation error ends
+the scan before another lookup. The adapter lends plan cells, executes
+the selected translator or evaluator, and keeps typed update buffers.
+The plan rebuild and binding values still cross Rust.
+
+## Pending value depth and byte capacity
+
+cp_session_pack_value accepts a 35-word command cursor or 68-word
+slot cursor. Its last word holds the required capacity on a short
+output loan. Zero with status 6 means the cursor ran out of frames.
+Op 227 compares the resulting bytes and persistence acceptance at
+depths 0, 31, 32, 63, 64 and 65 and across the 64 KiB boundary.
+The two large fixed arrays in the replay fixture require a larger
+Wasm stack. The trace and turn runners request 256 KiB.
+
+## Runtime slot values
+
+Op 228 accepts the slot and bytes in the same positions as op 118.
+A live slot can contain a nonfinite child or a tree deeper than
+the persistence limit. K keeps these in the same plan pool and
+releases each reference on replacement, clear or decode failure.
+A malformed tree returns 12 without displacing the previous value.
+
+cp_session_pack_live uses at least 69 cursor words. Status 7 asks
+for a larger zero-extended parent stack. Retry the same node.
+cp_session_runtime_view returns the word count needed to construct a
+typed public view. Each pair is a tag plus one and its payload,
+in postorder. Payloads are exact floating point bits, Boolean,
+UTF-8 start and length in the high and low halves, zero for unit
+or absence, and child count for containers. Zero words indicates
+invalid input. Rust supplies constructors and the borrowed cache.
+Lengths and buffer sizes must fit the current ABI.
+
+## Direct write batches
+
+Op 229 takes pairs of kind and slot packed into one word followed by
+a scalar payload or the byte length for kind five. Concatenate live
+trees in submission order. A stateless session accepts no rows.
+A mounted session checks the header and total byte count before
+changing slots. Word zero reports the accepted count. In each
+following word the low half selects a view index and the high half
+indicates append or replacement. K makes each write visible before
+processing the next. A repeated id replaces the same view. The Rust
+adapter provides the input tags, typed constructors and OnceCell
+storage for borrowed reads. As elsewhere an ABI slice is u32-sized.
+
+## Owned command arguments
+
+Op 230 takes the same name lengths, arities and byte lengths as op
+120. Every command must supply a complete list, including commands
+with no arguments. K stages the entire batch with the live decoder,
+accepts all float bit patterns and releases earlier lists if a later
+row fails. No exceptional loan is issued. Op 121 returns those bytes
+for the typed cache. Op 122 still releases the delivered references.
+The native host now holds just its borrowed command view. A command
+batch still needs to fit the ABI byte slice.
+
+## Value transfers for the evaluator and graph
+
+cp_session_restore checks one computed action result using the
+vendored K plan reader and releases the temporary reference. A
+refusal requests the general evaluator. For successful results,
+cp_session_runtime_view drives the typed constructors. A direct loan
+from an action parameter or graph slot keeps its original identity.
+Arguments, staged candidates, aggregate comparisons, send validation
+and canonical encoding now use cp_session_pack_live for value bytes.
+Op 231 checks the encoding and the strict result on complete, short,
+trailing and deep trees.
+
+## Canonical graph prefix
+
+cp_session_next_slot takes a count, zero-based scan start, one-based
+router slot or zero, and op 58 flags. It returns the next one-based
+slot or zero for end. Invalid bounds return u64::MAX. Reuse a match
+as the next scan start. For an omitted slot, repeat the previous
+byte end in the op 58 input. The prefix emitter uses the same slot
+order. Work still includes omitted slots and the seeded rescan.
+
+## Scalar projections
+
+cp_session_projection admits a nonempty root snapshot if both the
+tag vector and the combined argument and write vector fit ABI slices.
+cp_session_projected selects the numeric or tagged interpreter after
+applying pending writes. The fifth message word reports which one
+ran. The old 256-slot and 512-word argument bounds are gone. The
+256-instruction budget and linked evaluator fallback still apply.
+Op 233 uses mounted numeric and Boolean actions on plans with 255,
+256, 257 and 513 root slots.
+
+## Installing initializers
+
+cp_session_init_step consumes the root classification in both mount
+passes. It orders placeholder creation, routing or setting restoration,
+lowering and evaluation, journal merge, validation, carry and publication.
+The bridge lends individual typed results and returns the selected failure.
+Op 234 compares the two pinned mount loops with K across 8,192 combinations
+of provider replies and slot configurations.
+
+## Installing programs
+
+cp_session_program_step counts unsettled derives, selects each body
+by declaration index and visits route guards in order. After the late
+initializers, K installs write declarations, requests every action
+body and conditionally runs the timer provider. Each request consumes
+the preceding result. Op 235 observes the lowering calls and surviving
+state when a provider fails at any of the twelve source positions.
+
+## Region selection during mount
+
+cp_session_regboot_shape uses the links group's list scan and shape
+selector for both the validation function and the lowering template.
+cp_session_regboot_step requests the contextual fallback lazily and
+selects a direct list, keyed rows or a window table. After the row
+and window callbacks, cp_session_regboot_rows gates the index reader.
+The provider lends a program, typed row links, windows and graph clock.
+Op 236 compares callback order and the resulting choices with the
+original mount and region selection bodies.
+
+## Initial binding resolution
+
+cp_session_fieldboot_step chooses the next rule table, switches
+ControlType to the dynamic field provider, and suppresses literal
+host paint before lowering. Pagination needs both data and the
+paginated selection. The evaluator journal is merged before style
+preparation. Op 237 observes lookup order, the first failure, journal
+length and whether the binding reached the mounted table.
+
+## Select publication and subscription targets in K
+
+cp_session_publish_step issues style, theme or property requests in
+the mounted site callback. The upper word of a style request carries
+its view. K tests the property fault against the control mask and
+requests a graph subscription only for accepted publications with
+nonempty reads. Op 238 includes the last representable view.
+
+## Capture region parents and select placement in K
+
+cp_session_attach_step keeps the latest matching site across the
+mount walk. It requests attachment at the one-based cut and selects
+ordinary reconciliation or a pending window program on completion.
+Op 239 records attachment before and after the parent, repeated
+parents, missing links and provider refusal.
+
+## Stage and install the final mount callbacks in K
+
+cp_session_bootfinish_step orders the column journal, split styles,
+live clock and data preparation inside the core turn. Only an accepted
+turn enters the second pass for installation and delivered names.
+The probe uses both original callback blocks and a controlled turn
+outcome between them.
+
+## Share K router admission between launch and later turns
+
+cp_session_router_step selects launch, rooted launch or no router.
+cp_links_route sequences the router and optional location checks
+at boot and on subsequent proposals. Only an admitted route can
+supply a launch warning. The bridge lends the typed route table and
+initial value. Op 241 extracts both original Rust decisions.
+
+## Select mount providers from admitted key and package names
+
+cp_session_sourcegate_step consumes declaration counts, keys and
+package names. It uses the admission helpers for book and root-font
+selection. The failure reader bit is specific to FailureResource.
+Op 242 compares exact names, prefixes, missing and zero counts and
+local packages, including non-ASCII names.
+
+## Order source, host and carry callbacks in K
+
+cp_session_seed_step runs inside a private mount candidate. It
+rejects missing links before lowering, chooses the initial clock
+context and kept image, then requests host facts, carry, terminal
+surface and accounts. Op 243 compares these decisions with the
+original state initializer and setup blocks.
+
+## Resolve carried dialog names in K
+
+cp_session_modal_step requests literal properties and maps names to
+the first equal carried ordinal. cp_session_restore_modals validates
+the name boundaries and passes canonical ids to cp_data_modals.
+A matched id survives unrelated literals on the same node. A dialog
+whose id cannot be matched can retain the complete list. Op 244
+compares the ordered result with the original terminal reload filter.

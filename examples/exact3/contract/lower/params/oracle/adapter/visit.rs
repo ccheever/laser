@@ -47,29 +47,32 @@ fn source_projection(
     f: &mut dyn FnMut(&mut Expr, Part),
     actions: &mut impl Iterator<Item = u32>,
 ) {
-    match actions.next().unwrap() {
-        0 => f(e, Part::Data),
-        1 => f(e, Part::Url),
-        2 => f(e, Part::Symbol),
-        3 => match e {
-            Expr::Ternary(c, a, b, _)
-            | Expr::Match {
-                subject: c,
-                some: a,
-                none: b,
-                ..
-            } => {
-                source_projection(c, f, actions);
-                source_projection(a, f, actions);
-                source_projection(b, f, actions);
-            }
-            Expr::Let { value, body, .. } => {
-                source_projection(value, f, actions);
-                source_projection(body, f, actions);
-            }
+    let mut stack = vec![e];
+    while let Some(target) = stack.pop() {
+        match actions.next().unwrap() {
+            0 => f(target, Part::Data),
+            1 => f(target, Part::Url),
+            2 => f(target, Part::Symbol),
+            3 => match target {
+                Expr::Ternary(c, a, b, _)
+                | Expr::Match {
+                    subject: c,
+                    some: a,
+                    none: b,
+                    ..
+                } => {
+                    stack.push(b.as_mut());
+                    stack.push(a.as_mut());
+                    stack.push(c.as_mut());
+                }
+                Expr::Let { value, body, .. } => {
+                    stack.push(body.as_mut());
+                    stack.push(value.as_mut());
+                }
+                _ => unreachable!(),
+            },
             _ => unreachable!(),
-        },
-        _ => unreachable!(),
+        }
     }
 }
 fn source_parts(e: &mut Expr, f: &mut dyn FnMut(&mut Expr, Part)) {

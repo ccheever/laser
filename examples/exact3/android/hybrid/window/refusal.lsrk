@@ -1,0 +1,30 @@
+// The location provider supplies a reason label. Never copy its detail,
+// which can repeat the whole private URL. A short loan is observational.
+fn ah_wn_format(edit dst: Slice[u8],stage,code: u32,text,fix: Slice[u8],copy: bool) -> u64:
+	facets fuel
+	if stage==AH_WN_INSTALL:
+		return ah_error_append(edit dst:,at:0,src:b"failed to initialize Android Tier-2 JNI shaper bridge",copy:)
+	if stage==AH_WN_BOOT:
+		let p=ah_error_append(edit dst:,at:0,src:b"the session refused the plan: ",copy:)
+		return ah_error_append(edit dst:,at:p,src:text,copy:)
+	if stage!=AH_WN_OPEN and stage!=AH_WN_KEPT: return 0xffffffffffffffff
+	var a: FixedArray[u32,32]=fixed_new()
+	a[0]=2
+	let name=loc_reason(edit a:a.as_mut_slice(),code:)
+	if name==0: return 0xffffffffffffffff
+	var n=ah_error_append(edit dst:,at:0,src:b"the window refused to open ",copy:)
+	n=ah_error_append(edit dst:,at:n,src:text,copy:)
+	n=ah_error_append(edit dst:,at:n,src:b": ",copy:)
+	if copy:
+		for i in 0..<a[name]: dst[as_u32(n)+i]=as_u8(a[name+1+i])
+	n+=as_u64(a[name])
+	n=ah_error_append(edit dst:,at:n,src:b" (",copy:)
+	n=ah_error_append(edit dst:,at:n,src:fix,copy:)
+	return ah_error_append(edit dst:,at:n,src:b")",copy:)
+
+@export_abi
+pub fn ah_window_error(edit dst: Slice[u8],stage,code: u32,text,fix: Slice[u8]) -> u64:
+	facets fuel
+	let n=ah_wn_format(edit dst:,stage:,code:,text:,fix:,copy:false)
+	if n>as_u64(dst.len): return n
+	return ah_wn_format(edit dst:,stage:,code:,text:,fix:,copy:true)

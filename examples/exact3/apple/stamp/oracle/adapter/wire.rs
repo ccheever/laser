@@ -414,3 +414,10 @@ pub fn value_bytes(root: &serde_json::Value) -> Vec<u8> {
     }
     out
 }
+
+// A doubling step must not skip the last representable ABI length.
+pub fn next_capacity(current: usize) -> usize {
+    let n = u32::try_from(current).expect("workspace exceeds u32");
+    assert!(n < u32::MAX, "workspace exceeds u32");
+    n.saturating_mul(2) as usize
+}

@@ -256,7 +256,7 @@ No production row is complete. None of the interfaces has a floating
 parameter. The debug build flag controls CA policy, key discovery
 and tracing. It does not select arithmetic overflow behavior.
 
-## Final results
+## Results before the independent review
 
 The group check used K 3214567e and Rust fa6a2bcc. The differential
 passed. The joined audit exited 1. The top-level failure in
@@ -312,3 +312,126 @@ No row was promoted. The unmodified fetch test remains replayed. HTTP,
 release and fetch remain partial, covering 1,285 lines. A host binding
 audit, a clean dependent and replacement of the remaining Rust-owned
 work are still required. The shipping Rust tree is unchanged.
+
+## Independent audit follow-up
+
+See [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) for reproduction of F1
+through F3. No production wrong answer was reported. The original
+transcript check failed when the fixtures changed. A byte comparison
+found only insertions after original rows 486 and 601. Both errno
+fixtures are checked even on a machine which produces only one.
+The fixed run now comes before the generator. An isolated M4 copy
+failed both Wasm commands on the new deadline.
+
+The error adapter used to read two CA variables on every Linux rustls
+error. K now requests the keys by name only after recognizing the empty
+store. The original classifier, both CA keys and all four combinations
+of presence are covered by the Rust comparison. A short diagnostic
+initially trapped when replay tried to read a full prefix. Checking the
+length before comparing the prefix fixed this in the test.
+
+The first Cargo artifact search only collected rlibs. rustc could
+not resolve serde_derive until the search also collected the reported
+dynamic library directories. A separate checkout and initially empty
+target passed build without Rust sources configured, then fixed and
+controls. The group uses the shared driver's indexed stock copy and
+fresh reference target for the joined audit.
+
+In the first follow-up sweep attempt, duplicated head test setup in
+the record guard shadowed its buffers. Unchanged Wasm trapped and
+kmutate correctly seeded nothing. The wrapper had read stale TSV
+files left by the previous run. I discarded those receipts, corrected
+the test and made the wrapper require new output. The unchanged
+full replay and the four affected sweeps then passed their baselines.
+
+Of the seven refreshed samples, 273 edits failed in the focused
+stage and another four failed the full replay. Three equivalent
+edits remained. The other eight files retain 149 refusals and one
+equivalent edit. The first-pass receipts for errors, settings and
+stage predate additions to the other four families' guards. Their
+original input hashes are in sweeps-audit.json. The current receipts
+for protocol, request, head and record are in sweeps.json.
+The three previous 40-fault samples keep their original manifest
+in sweeps-previous.json. The other five six-fault samples have source
+and compiler pins only.
+
+The first joined check after merging 31a620780c failed verification
+with unknown XtcStampNanos, XtcComplete and storage operations.
+The group assembly now uses storage/imports.lsrk and the published
+parent, complete and index modules in its scratch build. That passed
+Lean, then the shared instrumenter rejected the additional storage
+bindings with the following assertion.
+
+```
+AssertionError: (set(), {'xtc_cache_payload', 'xtc_cache_pack', 'xtc_place_chain'})
+```
+
+Those are the three additions already requested in storage/NOTES.md.
+The transport launch script extends the required set by exactly those
+names before running the shared driver. It keeps the entire original
+set, the per-entry omission controls and the stock failure comparison.
+The two runs above each passed the differential including all 210
+pinned edits. Their aggregate failures occurred before Cargo.
+
+### Timed archive case
+
+The [parallel run](evidence-parallel.json) at 5eb447c48c compiled
+all 210 independent Wasm edits and rejected them at the expected
+assertions. It ran the stock comparison concurrently with those
+workers. Stock passed all 96 toolchain tests. The overlay passed
+95. In seeded_optional_parts_share_the_origin_deadline the return
+code was the expected timeout but the first directory was absent.
+The inner panic in toolchain/tests/archive.rs was
+
+```
+archive.rs:638:5:
+assertion failed: fetch.cache.join(&parts[0].hash).is_dir()
+```
+
+The test gives both fetches one 800 ms budget and delays each
+response by 480 ms. The run logged 11,842 transport calls to 28
+bindings, with xtc_http_error also unreached. Both CLI runs passed
+166 tests and failed the same fixture. The independent call audit
+required 165 entries. It observed 139 in the toolchain tests.
+
+For a direct rerun the append-only audit files must already exist.
+The first launch attempts failed at xtc.rs:2485 on missing files.
+With the log destinations created as in the shared driver, the same
+instrumented archive executable passed the original test three times
+in isolation (1.09, 1.05 and 1.08 seconds). This establishes an
+intermittent failure. It does not establish its cause.
+
+### Final serial run at 5eb447c48c
+
+The default `./check.sh` on a clean local checkout exited 1 at the
+joined audit. The [serial evidence](evidence.json) records a passing
+rung 2 and the failed rung 3 separately. The vendor check matched 31
+files including snapshot 007. The six shared probes ran again.
+On compiler 3214567e and Rust source fa6a2bcc the results were
+
+| Check | Result |
+|---|---|
+| Lean transport | 2,753 approved, 1,354 residual |
+| Lean joined | 6,909 approved, 3,395 residual |
+| Rust comparisons | 876 fixed and 12,000,000 generated, including 9,601,329 in the refusal or alternate-route bins |
+| K replay | 876 fixed and one private suite on each of the three arms and Wasm |
+| Adapter controls | 32 skips, 32 changed answers, 32 probes and 32 stock substitutions detected |
+| Seeded edits | 210 verified refusals on 119 witnesses, reusing the matching parallel receipt |
+| Joined controls | 165 positives, 165 single omissions, all skipped and stale artifact detected |
+| Toolchain | 96 passed, zero failed and zero ignored on both sides |
+| CLI | 166 passed, one failed and zero ignored on both sides |
+
+All twelve toolchain and 21 CLI suites matched stock, including test
+names and failures. Stock logged zero K calls. The two overlays had
+the same artifact fingerprint. Toolchain reached 140 of 165 bindings,
+including 11,973 calls to 29 of 32 transport bindings. Missing in this
+group were xtc_release_decode, xtc_release_read_reason and xtc_roots_text.
+The original loopback case retained its five URLs, 42 transport steps
+and 15 remaining-time samples. The archive deadline case passed.
+
+The CLI reached xtc_release_time once. Both CLI runs exited 101 at
+cli/tests/fixtures.rs:237 with every_cli_id_is_produced_by_its_fixture.
+The fixture for push.evolution-refused expects “persisted-state
+compatibility check” and the command emits “compatibility check”.
+The aggregate audit still fails on uncalled bindings. No row advances
+beyond rung 2. No native Linux rerun was available.

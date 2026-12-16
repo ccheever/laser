@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+mutant.lsrk	5	1	kind>3	true	refused	1	if kind>3: return 4
+mutant.lsrk	5	1	kind>3	false	refused	1	if kind>3: return 4
+mutant.lsrk	5	1	>	>=	refused	1	if kind>3: return 4
+mutant.lsrk	7	1	added and not used	true	refused	1	if added and not used: flags=1
+mutant.lsrk	7	1	not	(removed)	refused	1	if added and not used: flags=1
+mutant.lsrk	7	1	added and not used	false	refused	1	if added and not used: flags=1
+mutant.lsrk	7	1	and	or	refused	1	if added and not used: flags=1
+mutant.lsrk	8	1	kind==2 and not overlay and slot<2147483648	true	refused	1	if kind==2 and not overlay and slot<2147483648: flags+=2
+mutant.lsrk	8	1	==	!=	refused	1	if kind==2 and not overlay and slot<2147483648: flags+=2
+mutant.lsrk	8	1	<	<=	refused	1	if kind==2 and not overlay and slot<2147483648: flags+=2
+mutant.lsrk	8	1	not	(removed)	refused	1	if kind==2 and not overlay and slot<2147483648: flags+=2
+mutant.lsrk	8	1	kind==2 and not overlay and slot<2147483648	false	refused	1	if kind==2 and not overlay and slot<2147483648: flags+=2
+mutant.lsrk	8	1	and	or	refused	1	if kind==2 and not overlay and slot<2147483648: flags+=2
+mutant.lsrk	8	1	and	or	refused	1	if kind==2 and not overlay and slot<2147483648: flags+=2
+mutant.lsrk	8	3	2	1	refused	1	if kind==2 and not overlay and slot<2147483648: flags+=2
+mutant.lsrk	15	1	kind>3	true	refused	1	if kind>3: return 4
+mutant.lsrk	15	1	kind>3	false	refused	1	if kind>3: return 4
+mutant.lsrk	15	1	>	>=	refused	1	if kind>3: return 4
+mutant.lsrk	16	1	and	or	refused	1	if kind==3 and spatial: return 1
+mutant.lsrk	16	1	kind==3 and spatial	false	refused	1	if kind==3 and spatial: return 1
+mutant.lsrk	16	1	==	!=	refused	1	if kind==3 and spatial: return 1
+mutant.lsrk	16	1	kind==3 and spatial	true	refused	1	if kind==3 and spatial: return 1
+mutant.lsrk	16	3	3	2	refused	1	if kind==3 and spatial: return 1
+mutant.lsrk	17	1	==	!=	refused	1	if kind==2: return 2
+mutant.lsrk	17	1	kind==2	false	refused	1	if kind==2: return 2
+mutant.lsrk	17	1	kind==2	true	refused	0	if kind==2: return 2
+mutant.lsrk	18	1	emit	true	refused	1	if emit: return 3
+mutant.lsrk	18	1	emit	false	refused	1	if emit: return 3
+mutant.lsrk	25	1	and	or	refused	1	if equal and not force: return 0
+mutant.lsrk	25	1	equal and not force	true	refused	1	if equal and not force: return 0
+mutant.lsrk	25	1	not	(removed)	refused	1	if equal and not force: return 0
+mutant.lsrk	25	1	equal and not force	false	refused	1	if equal and not force: return 0
+mutant.lsrk	26	1	y_only	false	refused	1	if y_only: return 2
+mutant.lsrk	26	1	y_only	true	refused	1	if y_only: return 2
+mutant.lsrk	31	1	not debug	false	refused	1	if not debug: return 0
+mutant.lsrk	31	1	not debug	true	refused	1	if not debug: return 0
+mutant.lsrk	31	1	not	(removed)	refused	1	if not debug: return 0
+mutant.lsrk	32	1	scan	true	refused	1	if scan: return drawn+1
+mutant.lsrk	32	1	scan	false	refused	1	if scan: return drawn+1
+mutant.lsrk	32	2	+	-	refused	1	if scan: return drawn+1

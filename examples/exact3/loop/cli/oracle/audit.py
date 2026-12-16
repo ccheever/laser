@@ -1,6 +1,6 @@
 import csv,hashlib,json,os
 from pathlib import Path
-from sweep import digest,folder,sweep
+from sweep import current,folder,sweep
 
 def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -15,14 +15,14 @@ def mutations():
     with Path('mutation-survivors.tsv').open() as f:
         reasons={(r['file'],r['line'],r['was'],r['became']):r['reason'] for r in csv.DictReader(f,delimiter='\t')}
     actual=set()
-    for path in Path('order').read_text().splitlines():
+    for path in Path('order').read_text().splitlines()+['oracle/historical.lsrk']:
         name=Path(path).stem
         meta=folder/(name+'.json')
         tsv=folder/(name+'.tsv')
-        if force or not meta.exists() or not tsv.exists() or json.loads(meta.read_text())['digest']!=digest(name):
+        if force or not meta.exists() or not tsv.exists() or not current(name,meta):
             sweep(name)
         report=json.loads(meta.read_text())
-        assert report['digest']==digest(name) and report['results']==sha(tsv)
+        assert current(name,meta) and report['results']==sha(tsv)
         with tsv.open() as f:
             rows=list(csv.DictReader(f,delimiter='\t'))
         assert rows and len(rows)==report['trials']
@@ -42,6 +42,8 @@ def inventory(tree,run):
     packages=json.loads(next(l for l in run(cmd,tree).splitlines() if l.startswith('{')))['packages']
     with Path('coverage.csv').open() as f:
         rows=list(csv.DictReader(f))
+    assert Path('vendor/unit_catalog.lsrk').read_bytes()==Path('../shared/unit_catalog.lsrk').read_bytes()
+    assert Path('vendor/types.lsrk').read_bytes()==Path('../types.lsrk').read_bytes()
     assert len(rows)==len({r['rust_path'] for r in rows})==4
     sources={}
     for r in rows:

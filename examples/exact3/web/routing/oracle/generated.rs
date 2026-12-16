@@ -75,6 +75,19 @@ fn main(){
         let key=json!([[[name,s,parent,bit(8),missing]],[piece],bit(16),bit(32).then_some(1)]);
         check!("routing_record",s,adapter::key_json(&fields,&ends,&[f,tags],bit(16),bit(32)),key.to_string());
         check!("routing_list",s,adapter::manifest_json(&[row.to_string(),key.to_string()]),json!([row,key]).to_string().into_bytes());
+        let width=(f as usize%31)+1;
+        let assembled=k::list_chunks(&[row.to_string(),key.to_string()],width);
+        check!("routing_fragment",s,assembled,Ok(json!([row,key]).to_string().into_bytes()));
+        let chunked=k::link_chunks(s,bit(1),true,width).map(|(base,mode,fragment,path)|{
+            (format!("{}{}{}",["","C","A"][mode],base,&s[fragment..]),path)
+        });
+        check!("routing_link_piece",s,chunked,href(bit(1),s).map(|h|(h,is_path_href(s))).map_err(|_|-3));
+        let draft=format!("a\0{}\0b\01\0",if bit(2){1}else{2});
+        check!("routing_next_slot",s,k::expand_slots(draft.as_bytes(),&[s,piece],width),Ok(format!("a{}b{s}",if bit(2){s}else{piece})));
+        let files=format!("index.html{s}");
+        let chosen=if bit(2){s}else if bit(4){"index.html"}else{"404.html"};
+        let expected=["index.html",s].iter().position(|file|*file==chosen).map_or(0,|n|n as i64+1);
+        check!("routing_duplicate",s,k::web_routing_duplicate(chosen.as_bytes(),files.as_bytes(),&[0,10,files.len() as u32]).unwrap(),expected);
         let pattern=format!("/:a/{s}/:b/:a");
         let table=exact_route::Table{routes:vec![
             exact_route::Route{name:"old".into(),pattern:"/:b/:p".into(),parent:None,tab:false,notfound:bit(16),allowed_values:None},
@@ -197,6 +210,12 @@ fn main(){
         let key=if bit(4) {"/*}else{*/"}else{name};
         let n=k::web_routing_hook(text.as_bytes(),key.as_bytes(),s.as_bytes(),&mut dst).unwrap();
         check!("routing_hook",(&text,key),if n<0{Err(n)}else{Ok(&dst[..n as usize])},active::events::replace_once(&text,key,s).as_ref().map(|v|v.as_bytes()).map_err(|_|-3));
+        let (cut,original)=if bit(128){
+            (k::cut_chunks(&text,name,bit(2),None,width),Ok(select_template(&text,name,bit(2))))
+        }else{
+            (k::cut_chunks(&text,key,false,Some(s),width),active::events::replace_once(&text,key,s).map_err(|_|-3))
+        };
+        check!("routing_cut",(&text,key,width),cut,original);
         let cond=Term::Eq(Box::new(Term::RouteName),Box::new(Term::Literal(Value::str(s))));
         let inner=if bit(2){Term::Param((f>>16) as u16)}else{Term::Query(s.into())};
         let t=if bit(4096) {

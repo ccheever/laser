@@ -1,0 +1,11 @@
+from "queue_steps.lsrk" import gv_queue_register
+
+// A verified single-module entry needs a native device lease.
+pub fn test_gv_queue_module_request() -> bool:
+	var q: FixedArray[u64,32]=fixed_new()
+	q[0]=1
+	q[12]=1
+	q[22]=7
+	q[23]=8
+	q[27]=1
+	return gv_queue_register(edit q: q.as_mut_slice())==1 and q[2]==2840 and q[7]==8

@@ -1,0 +1,83 @@
+{
+  "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
+  "vendor": "ffbc94305792ead126f6e8bb3f9156a8a696ded1ee20b5cc590beebc4c533732",
+  "shared": "d3da665c744881f0f081b9e587b2c312d3cc6b7fecb67fa862f361a4733e2449",
+  "scripts": "308ed967bc2db134a8e7e4897361757cd4a162eeff081062dc3b75993a0eebeb",
+  "units": {
+    "color_parse.lsrk": {
+      "source": "9330320a863924cd74561d15252714f930dc8d3dba209abfee5d6647f0d7a012",
+      "trace": "ab98f1ddb831ee2c8e784b1f53cc09fc2b5b7ad203604a679f0e02671d4ba5d0",
+      "script": "7bf690a28c15be25d80196396ae0b6e30b9681f28efa0d37a5c7795cc692c0f7"
+    },
+    "wide.lsrk": {
+      "source": "5d580e98a3849ae8c07249426e9a3fe8eb4364c9750c9fcbd2b0558c03767f8e",
+      "trace": "469a31672537d56807cdcf0d5b9261df92f3fd7b06bb1232164852b5f7dabb51",
+      "script": "7bf690a28c15be25d80196396ae0b6e30b9681f28efa0d37a5c7795cc692c0f7"
+    },
+    "profiled.lsrk": {
+      "source": "265eee3b0e5f89daf1e47575682a0ec96c2fcbb4242722376f6186f97f5b92e3",
+      "trace": "3ea731604bbea9c6eee41b297477297ed267e2678a90f50b7efe772f19ef5050",
+      "script": "7bf690a28c15be25d80196396ae0b6e30b9681f28efa0d37a5c7795cc692c0f7"
+    },
+    "marks.lsrk": {
+      "source": "07c21b0718605036b6b676abafab43f5624521d6bb46411363ecceb90f41946c",
+      "trace": "a6cbdf38dc178e4a690fd920bb07ac6d8c08a04465f87b23157034a625f9f6c5",
+      "script": "7bf690a28c15be25d80196396ae0b6e30b9681f28efa0d37a5c7795cc692c0f7"
+    },
+    "reclaim.lsrk": {
+      "source": "1d3faffef3176fd643b7ffe55f671d77cc7170ef9ef5f6a37a5b232c89d30fb0",
+      "trace": "76616e5d2accfd4a5c325cd9c023b86d53f2e863b4c1b452d5cc549e464a4deb",
+      "script": "7bf690a28c15be25d80196396ae0b6e30b9681f28efa0d37a5c7795cc692c0f7"
+    },
+    "table.lsrk": {
+      "source": "60cf2114a6f82f637752d3830574b79c531393d85166e4b82c177be9d26b0960",
+      "trace": "cad016817a3165cbe651e7b24a17e9d7ba25c1f7b3dc030c2edc6a25856362fc",
+      "script": "7bf690a28c15be25d80196396ae0b6e30b9681f28efa0d37a5c7795cc692c0f7"
+    },
+    "profiles.lsrk": {
+      "source": "c598867015fa0c454a7dde78f4345fe7095b5b94bf9cd5bf3d27bae74b2895f6",
+      "trace": "abb3165b2da31309963677daa623365821e86b12856674a0fd635d6b782d593f",
+      "script": "7bf690a28c15be25d80196396ae0b6e30b9681f28efa0d37a5c7795cc692c0f7"
+    },
+    "holders.lsrk": {
+      "source": "6af93de6de8985e3651ae9f802772c066c8f0f8865abc2a761001df39a095c68",
+      "trace": "68a050785b3df4822542bfcc3a43d1e266132054d49650562fec5585e0c78c64",
+      "script": "7bf690a28c15be25d80196396ae0b6e30b9681f28efa0d37a5c7795cc692c0f7"
+    },
+    "registry.lsrk": {
+      "source": "705a963b4288b0720bfcbd59a33725ce2b88d0ec14724a2dd501eed6afa31d6a",
+      "trace": "ce8186211af20c33df43d6ea17332727d21c8835deb7597edc5c025d4d05b58e",
+      "tests": "3a4c57082ff23fc299fc43ac6adef5b3eba7d9d3f0b051cae186d93b908344a4",
+      "script": "3ab1b8c5c0cee8707b36ff43094d69311a079c6d17ba69d4fb446b331568d7c0"
+    },
+    "lifetime.lsrk": {
+      "source": "089cdcb13368ad3227dbe9f375a52f5460f3268d706c8f199ac5f37e0203d54b",
+      "trace": "3afe8c47d4fe3d15d071f0a47b3da9129f20a6adbb9023cc9bd229c879dfb215",
+      "tests": "6a3c2602937993c4614ee8ca5faae7cae8d8ea970a8ea130ade1ae9baeba07ea",
+      "script": "3ab1b8c5c0cee8707b36ff43094d69311a079c6d17ba69d4fb446b331568d7c0"
+    },
+    "captures.lsrk": {
+      "source": "9ebb900b9c225ab58d67daf10703703ed1c30469e723f9855b621f93c2b287d3",
+      "trace": "f96ca50c46879c3cd7b2a52600ceaaa88686b23204f104908b337b6ab5fe3830",
+      "tests": "25863cd0dcbfbd6cfa4fd1d44b2820d2da43c1c50e8aa417a54f72ff725e1e1c",
+      "script": "3ab1b8c5c0cee8707b36ff43094d69311a079c6d17ba69d4fb446b331568d7c0"
+    },
+    "traversal.lsrk": {
+      "source": "e645ebc200f879370e5bedd5aadaeee9ec9fb358f086b933769b445daa44d633",
+      "trace": "2b0fc545353df8c02d95a3af627b26bd64f44eb31572ca780bf76c3e41894f89",
+      "tests": "690f1039e046e151b45391555bfb017a65012f2243d1582965d18703143d3947",
+      "script": "3ab1b8c5c0cee8707b36ff43094d69311a079c6d17ba69d4fb446b331568d7c0"
+    },
+    "declarations.lsrk": {
+      "source": "c509915233c33e970085f22e4ced3104afe482fc6c3fb9211ec91b00e873c52a",
+      "trace": "305822e83bb28010573942cf4495fd5e8de50ac8ee365c68afe1ce17b07765a0",
+      "tests": "4f3262b937aa1f1a18fd39a3c2b98679c9cdeefc843622a96e67c3d6e50ddab3",
+      "script": "3ab1b8c5c0cee8707b36ff43094d69311a079c6d17ba69d4fb446b331568d7c0"
+    }
+  },
+  "aggregate": "a609cc54c635e61f3f99e2f226569246caa075898ee8e0a28d9fb9d0a64c3192",
+  "trials": 492,
+  "refused": 487,
+  "equivalent": 5
+}

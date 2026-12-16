@@ -49,34 +49,46 @@ def plan(s):
             source.extent(pixels)==pass.target.extent(pixels)).unwrap(){
 ''')
     s=s.replace('self.range.1 >= 3 && !self.spans.is_empty()', 'k::rc_plan_emits(self.range.1,!self.spans.is_empty()).unwrap()')
-    s=splice(s,'                        if (pass.role == Role::DepthOnly) != depth','                        // Only a depth pass','''                        let prior=targets.iter_mut().find(|t|t.name==target);
-                        match k::rc_plan_target(pass.role==Role::DepthOnly,depth,size.into_iter().all(|n|n>0),
-                            prior.is_some(),prior.as_ref().is_some_and(|t|*t.attachment==pass.target),
-                            self.fault(RenderFault::TargetAliases)).unwrap(){
-                            0=>{},
-                            1=>crate::refusal::pass_role_target(name,target),
-                            2=>crate::refusal::pass_target_empty(name,target),
-                            3=>crate::refusal::pass_target_redeclared(name,target),
-                            _=>unreachable!()
-                        }
-''')
-    s=splice(s,'                        if let Some(prior) = targets.iter_mut()', '                            prior.bound |= bound;', '''                        if let Some(prior)=prior{
-''')
-    return splice(s,'                    if (pass.role != Role::DepthOnly && own', '                }\n            }\n        }\n        let all', '''                    match k::rc_plan_read(pass.role==Role::DepthOnly,own==Some(*read),pass.color_only,
-                        matches!(depth,PassTarget::Depth(n,_) if n==*read),targets.iter().any(|t|t.name==*read&&t.bound)).unwrap(){
-                        0=>{},
-                        1=>crate::refusal::pass_reads_own(name,read),
-                        2=>crate::refusal::pass_reads_missing(name,read),
-                        _=>unreachable!()
-                    }
-''')
+    s=splice(s,'    plans\n        .iter()', 'pub(super) fn check_colour_reads', adapter('has_draws')+'\n')
+    s=splice(s,'    let mut colour_targets', 'impl Renderer {', adapter('colours'))
+    s=splice(s,'        struct Target<', '        let all = self.fault', adapter('checks'))
+    return splice(s,'                    let wrong_color', '                }\n                if !batches.is_empty()', adapter('pipeline'))
+
+def adapter(name):
+    from pathlib import Path
+    return (Path(__file__).parent/'adapter'/(name+'.rs')).read_text().replace('k::Rc','crate::rc_native::Rc')
 
 def present(s):
-    s=s.replace('        self.bytes.extend_from_slice(data);','''        let start=self.bytes.len();
-        self.bytes.resize(start+data.len(),0);
-        for (src,dst) in data.chunks(u32::MAX as usize).zip(self.bytes[start..].chunks_mut(u32::MAX as usize)){
-            assert!(k::rc_frame_copy(src,dst).unwrap());
-        }''')
+    s=splice(s,'    #[inline(never)]\n    pub fn push', '    /// Writes the runs', adapter('writer')+'\n')
+    s=s.replace('let offset = (base + start) as u64 * stride;', 'let offset = k::rc_frame_upload(base,start,stride).unwrap();')
+    s=splice(s,'        let same = self.lifetime','        let facts = Facts',adapter('seat'))
+    s=s.replace('    pub fn frame(&mut self,',adapter('post')+'\n'+'    pub fn frame(&mut self,')
+    s=s.replace('if let Some((_, hooks)) = self.post {\n            (hooks.frame)',
+        'if k::rc_renderer_frame(self.frame_actions()).unwrap() {\n            let hooks=self.post.unwrap().1;\n            (hooks.frame)')
+    s=splice(s,'        if self.seats.len() > 1', '        self.draw_schedule::<true, false>', """        let action = k::rc_renderer_frame_scheduled(self.frame_actions(), self.seats.len() as u64,
+            self.tracks_view_geometry(), self.fault(RenderFault::TrackingLeftToHost)).unwrap();
+        if action & 1 != 0 { self.track_view_geometry(); }
+        if action & 2 != 0 {
+            return (self.post.unwrap().1.scheduled.unwrap())(self, sim, view, phase, target, passes);
+        }
+""")
+    s=s.replace('!(0.0..=1.0).contains(&phase)', '!k::rc_frame_phase(phase.to_bits()).unwrap()')
+    s=splice(s,'            let mut at = 0usize;', '            let mut reads = Vec::new();',
+        adapter('dimensions')+'            let mut through_words = [0; gpu::MAX_READS * 16];\n')
+    s=splice(s,'                    if reads.len() < 2', '                    reads.push(texture);',
+        """                    let start = reads.len() * 16;
+                    through_words[start..start+16].copy_from_slice(&through.map(f32::to_bits));
+""")
+    s=s.replace('            (self.write_globals)', """            assert!(k::rc_frame_globals(&matrix.map(f32::to_bits), &through_words[..reads.len()*16],
+                globals_size[0], globals_size[1], phase.to_bits(), self.gpu.instance_base(),
+                self.fault(RenderFault::ReadsTwoMatrices), &mut globals).unwrap());
+            (self.write_globals)""")
+    s=s.replace('b.emits() && b.geometry != u32::MAX && b.scope.is_some()', 'k::rc_frame_geometry(b.emits(),b.geometry,b.scope.is_some()).unwrap()')
+    s=s.replace('            if let Some(draw) = self\n                .blended', """            let allow_blend = k::rc_frame_blend(LIT,lit,has_clips,
+                matches!(pass.camera,PassCamera::Screen)).unwrap();
+            if let Some(draw) = self
+                .blended""")
+    s=s.replace('LIT && lit && !has_clips && !matches!(pass.camera, PassCamera::Screen)', 'allow_blend')
     s=splice(s,'            let pass_msaa = configured_samples', '            let samples = if pass_msaa', '''            let pass_msaa=k::rc_frame_msaa(configured_samples!=SampleCount::One,depth_only,
                 pass.post.is_some(),pass.encoded_only,clear.is_some(),self.gpu.has_lit_post,
                 matches!(pass.target,PassTarget::Linear(..)),depth_ops.is_some(),
@@ -98,6 +110,10 @@ def present(s):
 ''')
 
 def report(s):
+    from pathlib import Path
+    placed = (Path(__file__).parent/'adapter/placed.rs').read_text()
+    s=splice(s,'    pub fn new(rect:', '\n}\n\n/// One record a view draws', placed)
+    s=s.replace('k::RcPlaced','crate::rc_native::RcPlaced')
     s=splice(s,'        let Some(range) = self.record.poses.filter', '        mix(before, now, self.phase)', '''        let range=self.record.poses;
         let index=k::rc_report_bone(range.is_some(),range.map_or(0,|r|r.first),range.map_or(0,|r|r.len),at).unwrap();
         if index==1<<32 {crate::refusal::bone_missing();}
@@ -123,14 +139,33 @@ def look(s):
         k::rc_frame_wants(&prior,self.epoch,seat.epoch,scheduled,force,paused,deadline,seat.rig_moving,
             !deadline && !seat.rig_moving && !(force&&scheduled) && self.writing()).unwrap()
 ''')
-    s=s.replace('if records == 0 && !slot.registered.report_empty {','''let visit=k::rc_report_visit(records,slot.registered.report_empty).unwrap();
-                if visit==0 {''').replace('if records == 0 { &[] } else { passes }','if visit==1 { &[] } else { passes }')
+    s=splice(s,'        let passes = schedule.unwrap_or','        let phased =', """        let passes = match k::rc_report_schedule(schedule.is_some(),!seat.schedule.is_empty()).unwrap() {
+            0 => &SCHEDULE[..], 1 => &seat.schedule, 2 => schedule.unwrap(), _ => unreachable!(),
+        };
+""")
+    draw=s[s.index('                    let mut counted = Pass'):s.index('\n                }\n                let mut reported')]
+    loan=s[s.index('                let mut reported ='):s.index('\n            }\n        }\n        report')]
+    body=adapter('count').replace('DRAW_LOAN',draw.replace('&mut report.totals.draws','&mut draws')).replace('REPORT_LOAN',loan)
+    s=splice(s,'            totals: Totals {','        let current =', '            totals: Totals::default(),\n        };\n')
+    s=splice(s,'        for slot in &self.slots {','        report\n',body)
+    s=s.replace('stamp.target == key', """{
+                let parts = |t| match t {
+                    TargetKey::Surface(n) => (true, n),
+                    TargetKey::Texture(n) => (false, n),
+                };
+                let (surface, id) = parts(key);
+                let (old_surface, old_id) = parts(stamp.target);
+                k::rc_retire_stamp(surface, id, old_surface, old_id).unwrap()
+            }""")
     s=s.replace('        if let Some(view) = view {\n            if detach {','''        let action=k::rc_retire_action(view.is_some(),detach,pixels.is_some()).unwrap();
         if let Some(view) = view {
             if action==2 {''').replace('} else if pixels.is_some() {','} else if action==1 {')
     return s
 
 def install(src):
+    import runpy
+    from pathlib import Path
+    runpy.run_path(str(Path(__file__).parent/'adapter/contracts.py'))['build'](src)
     for name,adapt in [('producer/sync',draw),('frame/plan',plan),('frame',present),('report',report),('frame/report',look)]:
         p=src/(name+'.rs')
         text=p.read_text()

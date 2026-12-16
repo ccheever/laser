@@ -62,7 +62,6 @@ pub(crate) fn heading_tag(
     }
     let mut tag = [0; 2];
     let n = checked(web_resource_heading_emit(state, &mut tag).unwrap())?;
-    crate::resource::observe_call();
     Ok((n != 0).then(|| String::from_utf8(tag[..n as usize].to_vec()).unwrap()))
 }
 
@@ -95,7 +94,6 @@ pub(crate) fn navigation_shell(plan: &Plan, id: NodesId) -> bool {
         &component,
     )
     .unwrap();
-    crate::resource::observe_call();
     match answer {
         0 => false,
         1 => true,
@@ -107,7 +105,6 @@ pub(crate) fn outlet_key(plan: &Plan) -> Option<Code> {
     *plan.facts.outlet_key.get_or_init(|| {
         let v = plan_view::view(plan);
         let index = web_resource_outlet_key(&v.nodes, &v.bindings).unwrap();
-        crate::resource::observe_call();
         if index == 0 {
             return None;
         }

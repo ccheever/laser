@@ -1,0 +1,40 @@
+// Each bit names a broken requirement in the order of video_object_fit.rs.
+// Bit 12 is the forbidden backing layer. Bit 13 rejects non-text input.
+@export_abi
+pub fn at_appearance_contract(source: Slice[u8]) -> u32:
+	facets fuel
+	if base_validate(source)!=as_u64(source.len): return 8192
+	var faults: u32=0
+	if base_find(s: source, needle: b"private let playerLayer = AVPlayerLayer()", start: 0)<0: faults=faults|1
+	if base_find(s: source, needle: b"layer.addSublayer(playerLayer)", start: 0)<0: faults=faults|2
+	if base_find(s: source, needle: b"clipsToBounds = true", start: 0)<0: faults=faults|4
+	if base_find(s: source, needle: b"override func layoutSubviews()", start: 0)<0: faults=faults|8
+	if base_find(s: source, needle: b"item.observe(\\.presentationSize", start: 0)<0: faults=faults|16
+	if base_find(s: source, needle: b"queuePlayer.observe(\\.currentItem", start: 0)<0: faults=faults|32
+	if base_find(s: source, needle: b"clearItemObservers()", start: 0)<0: faults=faults|64
+	if base_find(s: source, needle: b"currentItemObserver?.invalidate()", start: 0)<0: faults=faults|128
+	if base_find(s: source, needle: b"case 4:", start: 0)<0: faults=faults|256
+	if base_find(s: source, needle: b"case 5:", start: 0)<0: faults=faults|512
+	if base_find(s: source, needle: b"presentationSize.width <= bounds.width", start: 0)<0: faults=faults|1024
+	if base_find(s: source, needle: b"presentationSize.height <= bounds.height", start: 0)<0: faults=faults|2048
+	if base_find(s: source, needle: b"override class var layerClass: AnyClass { AVPlayerLayer.self }", start: 0)>=0: faults=faults|4096
+	return faults
+
+// Gravity 1 resize, 2 resizeAspect, 3 resizeAspectFill. A short window
+// returns 0 without publishing any of the four CGRect fields.
+@export_abi
+pub fn at_appearance_video(fit: u32, x, y, w, h, iw, ih: f64, edit frame: Slice[u64]) -> u32:
+	if frame.len<4: return 0
+	let intrinsic=iw>0.0 and ih>0.0 and iw-iw==0.0 and ih-ih==0.0
+	if intrinsic and (fit==4 or (fit==5 and iw<=w and ih<=h)):
+		frame[0]=f64_to_bits((x+w*0.5)-iw*0.5)
+		frame[1]=f64_to_bits((y+h*0.5)-ih*0.5)
+		frame[2]=f64_to_bits(iw)
+		frame[3]=f64_to_bits(ih)
+		return 1
+	frame[0]=f64_to_bits(x)
+	frame[1]=f64_to_bits(y)
+	frame[2]=f64_to_bits(w)
+	frame[3]=f64_to_bits(h)
+	if fit==1 or fit==3: return fit
+	return 2

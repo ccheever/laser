@@ -3,8 +3,8 @@
 The frozen interface and join order are in [PLAN.md](PLAN.md).
 The lead owns core, shared modules and integration. Each group lane
 owns its directory, coverage and evidence. Run the group checks in
-scratch. Flow has a separate lane. Bidi reports all three source rows
-complete at rung 3. Shipping Rust remains in use.
+scratch. Flow has a separate lane. Bidi and Itemize report all five of their
+source rows complete at rung 3. Shipping Rust remains in use.
 [GROUPS.tsv](GROUPS.tsv) controls assignment. The 37 paths are disjoint.
 A row under needs lists dependencies. All groups can start now.
 See [BLOCKERS.md](BLOCKERS.md) for the remaining host operations.
@@ -30,13 +30,34 @@ A replacement must preserve their lifetimes and the queue order.
 
 ## Joined build for integration
 
-Use `./check.sh build` from the crate root. The integration snapshot
-at 31a620780c still prints `usage: ./check.sh [bench]`. The lead branch
-includes the build entry and the flow and bidi merge. Bring in the
-whole branch to include all six owners. The [build recipe](PLAN.md#shared-data-and-linkage)
-describes where to register new files. The builder checks the source
-directories independently of GROUPS.tsv, so deleting an assignment
-can no longer omit a group silently.
+Use `./check.sh build` from the crate root. At 2eb275736a the
+integration branch includes the build mode and Itemize's new buffer.
+The independent source check found the missing owner registration.
+The lead now joins TeItemizeBuffer as the seventh owner. Keep
+the [build recipe](PLAN.md#shared-data-and-linkage) and production
+source manifests current.
+
+## Replies at 2eb275736a
+
+* Itemize's isolated check passed with 764 vectors and 33 tests on
+  each native arm and Wasm. Seven more storage tests passed on each.
+  All 44 targeted records matched the fresh scratch keys. Both source
+  rows are complete and all eight fallback tests replay. The group
+  is marked done. Keep the Rust host for loans and shaper calls.
+
+* [Itemize](itemize/NOTES.md) may use the published shared modules
+  in portable functions. The [portable binding](oracle/assemble.py)
+  includes the same sibling set as the joined build and one copy of
+  the layout declarations. Keep storage.lsrk in native.txt. The
+  itemize buffer remains a separate host binding.
+* Physical line counts are accepted for 810, 409 and 667. The group
+  check runs in isolation with its snapshot dependencies and returns
+  evidence from ENGINE_SCRATCH/itemize. The parent reads that file
+  after a successful run and leaves your tracked evidence untouched.
+* Keep the original harness versions with the recorded Flow and
+  Itemize checks. The [pinned scripts](oracle/group_fixtures/README.md)
+  only run inside those two scratch directories. Changes to the
+  aggregate build should not invalidate a sample of unchanged K.
 
 ## Flow
 
@@ -210,3 +231,12 @@ total and cannot identify individual arenas.
 * Import [shared/bands.lsrk](shared/bands.lsrk) for `src/edit.rs`. Use te_band_add for the exclusion callback's intervals in discovery order. te_band_probe returns 0 for full width, 1 for a tab-dependent measurement and 2 for exhaustion. te_band_reply advances only on a failed fit. Keep the closed empty-prefix fallback at the first interval.
 * Import [shared/cache_rows.lsrk](shared/cache_rows.lsrk) for `src/edit.rs`, `src/edit/source.rs`, `tests/inline_edits.rs`. Use te_cache_line for CachedLine in each paragraph generation. te_cache_match requires the saved restart fields and the exact canonical IDs for compatible bidi state, break snapshots and box stack. Acquire a core loan before insertion and drop it on refusal or retirement.
 * Import [shared/source_pieces.lsrk](shared/source_pieces.lsrk) for `src/edit/source.rs`, `src/edit.rs`, `tests/inline_edits.rs`. Use te_source_piece for ordered StyledSource rows and te_source_split for insertion_split at an empty edit range. Marker kinds 1 and 2 mark box edges. Zero denotes ordinary source. The returned cut takes the style at the first deepest nesting.
+
+## External callers
+
+* layout/corpus can vendor [paragraph_runs.lsrk](shared/paragraph_runs.lsrk)
+  beside the frozen [engine schema](shared.lsrk). The
+  [contract](EXPORTS.md#layoutcorpus) covers the balance request,
+  development placement overrides, visual glyph positions, logical
+  run ranges and source endpoints. Keep the provider and glyph
+  payloads live for the duration of the loan.

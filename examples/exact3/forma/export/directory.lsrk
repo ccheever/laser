@@ -1,0 +1,64 @@
+// Names are length-prefixed byte strings. Store source indices in an
+// open-addressed table. A query returns one plus the winning index or
+// zero. Last wins for resolver sources, first wins for impact lookup.
+@export_abi
+pub fn forma_export_directory(s,queries: Slice[u8],last: bool,edit table: Slice[u32],edit ids: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let count=table.len/3
+	if count==0: return FORMA_SHORT
+	for k in 0..<count: table[3*k+2]=0
+	var i: u32=0
+	var n: u32=0
+	while i<s.len:
+		let len=s.read_u32_le(i)
+		i+=4
+		let slot=forma_bucket(data: s,key: s.tail(i).take(len),table:,start: 0,count:)
+		if slot==FORMA_SHORT: return slot
+		n+=1
+		if last or table[slot+2]==0:
+			let assigned=forma_bucket_set(edit table:,p: slot,off: i,size: len,value: n)
+		i+=len
+	i=0
+	n=0
+	while i<queries.len:
+		if n==ids.len: return FORMA_SHORT
+		let len=queries.read_u32_le(i)
+		i+=4
+		let slot=forma_bucket(data: s,key: queries.tail(i).take(len),table:,start: 0,count:)
+		ids[n]=0
+		if slot!=FORMA_SHORT: ids[n]=table[slot+2]
+		i+=len
+		n+=1
+	return n
+
+// Each checker answer contains the number of comparable tuples followed
+// by one equality bit per tuple. Keep the old token and tuple order even
+// if the checked design moved declarations.
+@export_abi
+pub fn forma_export_impacts(s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var i: u32=0
+	var token: u32=0
+	var p: u32=0
+	while i<s.len:
+		let n=s.read_u32_le(i)
+		i+=4
+		for side in 0..<n:
+			if s[i+side]!=0: continue
+			p=forma_write(edit dst:,pos: p,v: token)
+			p=forma_write(edit dst:,pos: p,v: side)
+			if p==FORMA_SHORT: return p
+		i+=n
+		token+=1
+	return p
+
+@export_abi
+pub fn forma_export_fallback(tag: u32,why,literal: Slice[u8],edit dst: Slice[u8]) -> u32:
+	if tag==0: return forma_write(edit dst:,pos: 0,v: 1)
+	if tag==2:
+		let p=forma_write(edit dst:,pos: 0,v: 3)
+		return forma_add(edit dst:,pos: p,s: literal)
+	var p=forma_write(edit dst:,pos: 0,v: 2)
+	p=forma_add(edit dst:,pos: p,s: why)
+	p=forma_add(edit dst:,pos: p,s: b"; as a literal, ")
+	return forma_add(edit dst:,pos: p,s: literal)

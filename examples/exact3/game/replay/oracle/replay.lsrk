@@ -1,4 +1,5 @@
 fn gr_check_envelope(row: Slice[u8]) -> bool:
+	if not gr_check_part_rows(): return false
 	let short=gr_next(src: b"EX3CAP04\x01\x00\x01\x02\x00\x00\x00a", at: 8, suffix: false, unchecked: false)
 	if short.code!=901 or short.detail!=3 or short.at!=11: return false
 	let cut=gr_next(src: b"EX3CAP04\x01\x00\x01\x02\x00\x00", at: 8, suffix: false, unchecked: false)
@@ -116,6 +117,10 @@ fn gr_check_structure(row: Slice[u8]) -> bool:
 	if identity.code!=0 or gr_part(s: identity, tag: 1, required: true, length: 16).code!=906: return false
 	if gr_part(s: none, tag: 12, required: false, length: 0).code!=911: return false
 	let tick=gr_part(s: identity, tag: 20, required: true, length: 8)
+	let hashed=gr_part(s: tick, tag: 23, required: true, length: 8)
+	if hashed.code!=0 or gr_part(s: hashed, tag: 23, required: true, length: 8).code!=908: return false
+	let following=gr_part(s: hashed, tag: 20, required: true, length: 8)
+	if gr_part(s: following, tag: 23, required: true, length: 8).code!=0: return false
 	let emitted=gr_part(s: tick, tag: 24, required: true, length: 8)
 	if emitted.code!=0 or gr_part(s: emitted, tag: 24, required: true, length: 8).code!=908: return false
 	if gr_wire_end(last: 254, trailing: false)!=905 or gr_wire_end(last: 255, trailing: false)!=0: return false
@@ -300,6 +305,16 @@ fn gr_check_cause(row: Slice[u8]) -> bool:
 
 fn gr_check_token(row: Slice[u8]) -> bool:
 	var small: FixedArray[u8, 64]=fixed_new()
+	// Decode the original spelling before any canonical encoding.
+	if row[0]==2:
+		let size=row.read_u32_le(5)
+		let text=row.tail(9+size)
+		let token=gr_unescape(edit dst: small.as_mut_slice(), data: text, name: false)
+		if token.code!=row.read_u32_le(1): return false
+		if token.code!=0: return true
+		return token.written==size and base_compare(a: small.as_slice().take(size), b: row.tail(9).take(size))==0
+	if row[0]==3:
+		return gr_frame_count(row.tail(5))==row.read_u32_le(1)
 	let bad=gr_unescape(edit dst: small.as_mut_slice(), data: b"%ff", name: true)
 	if bad.code!=954 or bad.at!=0 or bad.written!=1: return false
 	let bad2=gr_unescape(edit dst: small.as_mut_slice(), data: b"A%e2%82x", name: true)

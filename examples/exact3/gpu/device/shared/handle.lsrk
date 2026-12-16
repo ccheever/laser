@@ -210,8 +210,12 @@ pub fn gd_handles_commit(edit t: GdHandles, edit rows: Slice[GdHandleSlot]) -> b
 	return true
 
 // The frame was refused or abandoned: the table is as it was before
-// the frame. Rows created in the frame empty again; no committed row
-// sits after one of them in a probe chain, so lookups stay correct.
+// the frame. Rows created in the frame (states 3 and 5) empty again.
+// Lookups stop at the first empty row, so this relies on one rule: no
+// committed row (states 1, 2 and 4) sits after a row created in the
+// open frame in a probe chain. Creation keeps it, because committed
+// rows are never emptied and a creation takes the first empty row of
+// its chain; gd_handles_grow keeps it by moving committed rows first.
 pub fn gd_handles_cancel(edit t: GdHandles, edit rows: Slice[GdHandleSlot]) -> bool:
 	facets no_gc, fuel
 	if t.staged==0: return true
@@ -236,7 +240,10 @@ pub fn gd_handles_reset(edit t: GdHandles, edit rows: Slice[GdHandleSlot], gener
 	return true
 
 // Copies every row into larger rows, keeping states and values. On
-// false (into is not larger) nothing changes.
+// false (into is not larger) nothing changes. Rows committed before
+// the open frame move first and the frame's creations after them, so
+// a later gd_handles_cancel leaves no committed row behind an empty row
+// in its probe chain (the second audit's B1).
 pub fn gd_handles_grow(edit t: GdHandles, rows: Slice[GdHandleSlot], edit into: Slice[GdHandleSlot]) -> bool:
 	facets no_gc, fuel
 	if into.len<=rows.len: return false
@@ -245,7 +252,11 @@ pub fn gd_handles_grow(edit t: GdHandles, rows: Slice[GdHandleSlot], edit into: 
 	var moved=GdHandles(generation: t.generation,next: t.next,used: 0,staged: t.staged)
 	for i in 0..<rows.len:
 		let s=rows[i]
-		if s.state!=0:
+		if s.state==1 or s.state==2 or s.state==4:
+			if not gd_handle_put(edit t: moved,edit rows: into,kind: s.kind,index: s.index,state: s.state,value: s.value): return false
+	for i in 0..<rows.len:
+		let s=rows[i]
+		if s.state==3 or s.state==5:
 			if not gd_handle_put(edit t: moved,edit rows: into,kind: s.kind,index: s.index,state: s.state,value: s.value): return false
 	t=moved
 	return true

@@ -1,7 +1,7 @@
 """Discover group checks and join production files in the published order."""
 from pathlib import Path
 from contextlib import contextmanager
-import csv,fcntl,hashlib,json,os,re,runpy,shutil
+import csv,fcntl,hashlib,json,os,re,runpy,shlex,shutil
 from parity_report import parity_report
 from join import import_records,joined,parts,src,syntax_parts
 from records import portable,probe
@@ -112,8 +112,8 @@ def vocabulary_motion(source):
     return used,body
 
 
-def syntax_guards(source):
-    """Import the production normalizer and the guard name visitor."""
+def syntax_helpers(source):
+    """Import the production normalizer and the guard, derive and action helpers."""
     from cli import declarations, normalized, reachable
     from shared import private
     root=src/'vendor/contract/syntax'
@@ -121,12 +121,21 @@ def syntax_guards(source):
            'walk/walk','normalize/store','normalize/objects','normalize/document','inline/routes')]
     package='\n'.join(joined(p).expandtabs(2) for p in paths)
     code=reachable(package,['cs_norm_read','cs_guard_root_resources']).replace('@export_abi\n','')
-    parts=declarations(code)[1]
+    # The syntax owner's derive and action pass reuses the same tree
+    # accessors. Share only identical declarations across both closures.
+    action=root/'shared/action_kernel.lsrk'
+    paths.append(action)
     live=declarations(source)[1]
-    for key in parts.keys() & live.keys():
-        if normalized(live[key])!=normalized(parts[key]):
-            raise ValueError(f'guard dependency differs: {key}')
-    return paths,private('\n'.join(body for name,body in parts.items() if name not in live))
+    helpers=[]
+    for part in (code,joined(action).expandtabs(2)):
+        for name,body in declarations(part)[1].items():
+            if name in live:
+                if normalized(live[name])!=normalized(body):
+                    raise ValueError(f'syntax dependency differs: {name}')
+            else:
+                live[name]=body
+                helpers.append(body)
+    return paths,private('\n'.join(helpers))
 
 
 def owner_providers(source):
@@ -272,7 +281,7 @@ def assemble():
     providers,helpers=owner_providers(source)
     source+='\n'+helpers
     paths.extend(providers)
-    syntax,helpers=syntax_guards(source)
+    syntax,helpers=syntax_helpers(source)
     source+='\n'+helpers
     paths.extend(p for p in syntax if p not in paths)
     assert len(set(map(Path.resolve,paths)))==len(paths)
@@ -398,7 +407,10 @@ def check(run,work,laser):
         target=Path(os.environ['CARGO_TARGET_DIR']).resolve()
         with group_output(target,folder.name):
             evidence=folder/'evidence.json'
-            evidence.unlink(missing_ok=True)
+            # Term reads the previous campaign to carry unchanged files.
+            # Its pass condition is a new, independently stamped target report.
+            if folder.name!='term':
+                evidence.unlink(missing_ok=True)
             if folder.name in outputs:
                 output=target/outputs[folder.name]
                 previous=stamp(output)
@@ -456,9 +468,21 @@ def release_commands(laser, *, emit_abi):
     return native,wasm
 
 
+def record_commands(run, laser, commands):
+    """Keep the executed order, including the complete record export list."""
+    def recorded(*args, **kwargs):
+        result=run(*args, **kwargs)
+        argv=['laser' if arg==laser else str(arg).removeprefix(str(src)+'/') for arg in args]
+        commands.append(shlex.join(argv))
+        return result
+    return recorded
+
+
 def build_join(run,work,laser,source,paths):
     """Check record imports and compile the exact same joined library in both runs."""
     services=shared_checks(run,src,work,laser)
+    commands=[]
+    run=record_commands(run,laser,commands)
     records,fields=probe(src,work)
     run(laser,'build','records.lsrk','--release','--lean','--static-lib','librecords.a',log='records_build')
     names=re.findall(r'^pub fn (test_cl_import_\w+)\(', (work/'records.lsrk').read_text(), re.M)
@@ -487,13 +511,6 @@ def build_join(run,work,laser,source,paths):
     return dict(paths=paths,records=records,fields=fields,shared=services,
                 wasm_approved=wa,wasm_residual=wt-wa,wasm_probe=smoke,motion_probe=motion,
                 types_sha256=hashlib.sha256((work/'types.lsrk').read_bytes()).hexdigest(),
-                commands=['laser build combined.lsrk --release --lean --target=wasm32 --wasm-export laser_cl_styles_fold_next --wasm-export laser_cl_styles_fold',
-                          ' '.join(client), './dataset_motion',
-                          'laser build records.lsrk --release --lean --static-lib librecords.a',
-                          'laser test records.lsrk',
-                          ' '.join(client), './dataset_motion',
-                          'laser build records.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cl_import_* (per record)',
-                          'node oracle/records.js '+str(records), 'laser verify combined.lsrk --lean',
-                          'laser build combined.lsrk --release --lean --static-lib libcombined.a --emit-abi combined_abi'],
+                commands=commands,
                 source_sha256=hashlib.sha256(source.encode()).hexdigest(),
                 approved=approved,residual=sites-approved)

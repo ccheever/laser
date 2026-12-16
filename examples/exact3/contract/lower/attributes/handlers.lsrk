@@ -114,6 +114,18 @@ pub fn cl_handlers_arity(event,control,last: Slice[u8],given,count,ty: u32,edit 
 // Replies are pairs of offset and length in the type-display pool.
 // MAX is a failed inference. A missing pair is an incomplete projection.
 // Keep the provider reply associated with its visit, even for equal text.
+fn cl_handlers_fact(edit visits: Arena[ClOccurrence],edit memo: ClInference,i,at,length: u32,pool: Slice[u8]) -> bool:
+  let visit=cl_occ_add(edit rows:visits,generation:1,node:i,parent:CL_NONE,scope:0)
+  if visit==CL_NONE: return false
+  var ty=i
+  if at==CL_NONE:
+    if length!=0: return false
+    ty=CL_NONE
+  else:
+    if at>pool.len or length>pool.len-at: return false
+    if not cl_text(pool.tail(at).take(length)): return false
+  return cl_occ_infer(edit rows:visits,edit memo:,scope:0,id:visit,type_id:ty)
+
 fn cl_handlers_inference(edit rows: Slice[u32],facts: Slice[u32],pool: Slice[u8]) -> bool:
   facets fuel
   if rows.len<2 or rows[0]>(rows.len-2)/11 or rows[1]>(rows.len-2)/11: return false
@@ -121,18 +133,7 @@ fn cl_handlers_inference(edit rows: Slice[u32],facts: Slice[u32],pool: Slice[u8]
   var visits: Arena[ClOccurrence]=arena_new(0)
   var memo=cl_occ_begin(generation:1)
   for i in 0..<rows[0]:
-    let visit=cl_occ_add(edit rows:visits,generation:1,node:i,parent:CL_NONE,scope:0)
-    if visit==CL_NONE: return false
-    var ty=i
-    let at=facts[2*i]
-    let length=facts[2*i+1]
-    if at==CL_NONE:
-      if length!=0: return false
-      ty=CL_NONE
-    else:
-      if at>pool.len or length>pool.len-at: return false
-      if not cl_text(pool.tail(at).take(length)): return false
-    if not cl_occ_infer(edit rows:visits,edit memo:,scope:0,id:visit,type_id:ty): return false
+    if not cl_handlers_fact(edit visits:,edit memo:,i:,at:facts[2*i],length:facts[2*i+1],pool:): return false
   for i in 0..<visits.len:
     let hit=visits.at(i)
     let pos=11+11*hit.node
@@ -256,6 +257,20 @@ fn cl_handlers_store(pool: Slice[u8],spans: Slice[u32],edit code: Arena[u8],edit
     if not code.push(pool[i]): return false
   return true
 
+fn cl_handlers_literal_type(tag: u32,edit types: Slice[u32]) -> u32:
+  requires types.len>=3
+  var empty: FixedArray[u32,1]=fixed_new()
+  var items: FixedArray[u32,1]=fixed_new()
+  let edges=items.as_slice().take(0)
+  if not ct_ty_create(edit types:types,generation:1): return CL_NONE
+  var kind: u32=3
+  if tag==1: kind=4
+  if tag==3: kind=5
+  if tag==4:
+    if ct_ty_intern(edit types:types,edit edges:empty.as_mut_slice(),generation:1,tag:12,first:0,aux:0,items:edges)!=0: return CL_NONE
+    kind=7
+  return ct_ty_intern(edit types:types,edit edges:empty.as_mut_slice(),generation:1,tag:kind,first:0,aux:0,items:edges)
+
 // Intern a closed body once in this checked job. The high word is the
 // actual Plan offset, the low word its length. dst receives the body.
 @export_abi
@@ -269,16 +284,8 @@ pub fn cl_handlers_literal(tag,lo,hi,locals: u32,pool: Slice[u8],spans: Slice[u3
   rows[3]=lo
   rows[4]=hi
   var types: FixedArray[u32,11]=fixed_new()
-  var empty: FixedArray[u32,1]=fixed_new()
   let edges=rows.as_slice().take(0)
-  if not ct_ty_create(edit types:types.as_mut_slice(),generation:1): return CL_TAGS_BAD
-  var kind: u32=3
-  if tag==1: kind=4
-  if tag==3: kind=5
-  if tag==4:
-    if ct_ty_intern(edit types:types.as_mut_slice(),edit edges:empty.as_mut_slice(),generation:1,tag:12,first:0,aux:0,items:edges)!=0: return CL_TAGS_BAD
-    kind=7
-  let ty=ct_ty_intern(edit types:types.as_mut_slice(),edit edges:empty.as_mut_slice(),generation:1,tag:kind,first:0,aux:0,items:edges)
+  let ty=cl_handlers_literal_type(tag:,edit types:types.as_mut_slice())
   if ct_ty_find(types:types.as_slice(),generation:1,ty:).status!=2: return CL_TAGS_BAD
   var visits: Arena[ClOccurrence]=arena_new(0)
   var memo=cl_occ_begin(generation:1)
@@ -330,3 +337,18 @@ pub fn cl_handlers_event(event: u8,pool: Slice[u8],edit row: Slice[u32]) -> u32:
     row[2+2*i]=arg.expr.offset
     row[3+2*i]=arg.expr.len
   return 1+as_u32(published.event.wire)
+
+// plan/tables/format.json, enums.EventKind in wire order. The full
+// spelling must match, even for an embedded NUL or a shared prefix.
+@export_abi
+pub fn cl_handlers_kind(name: Slice[u8]) -> u32:
+  facets fuel
+  let roster=b"press\x00change\x00hover\x00focus\x00blur\x00key\x00submit\x00load\x00message\x00contextmenu\x00dblclick\x00swiperight\x00scroll\x00navigate\x00heightrelease\x00transformgeometry\x00transformrelease\x00reorderdrop\x00reachstart\x00reachend\x00loadedmetadata\x00durationchange\x00timeupdate\x00play\x00playing\x00pause\x00ended\x00waiting\x00seeking\x00seeked\x00ratechange\x00volumechange\x00error\x00canplay\x00pan\x00select\x00refresh\x00input\x00cancel\x00panrelease\x00pointerdown\x00pointerup\x00pointermove\x00copy\x00cut\x00paste\x00selectionchange\x00beforeunload\x00wheel\x00drop\x00resize\x00seekbackward\x00seekforward\x00seekto\x00previoustrack\x00nexttrack\x00stop\x00fullscreenchange\x00keyup\x00keycapture\x00intersect\x00focusin\x00focusout\x00close\x00toggle\x00scrollend\x00beforeinput\x00midimessage\x00dragenter\x00dragleave\x00currententrychange\x00navigatesuccess\x00navigateerror\x00atompress\x00newwindow\x00download\x00capture\x00userpromptopened\x00enterpictureinpicture\x00leavepictureinpicture\x00pictureinpictureerror\x00historyswipe\x00swipeleft\x00scrolldragstart\x00scrolldragend\x00detentrelease\x00longpress\x00keyboardgeometrychange\x00dragstart\x00dragend\x00dragover\x00pancancel\x00"
+  var start: u32=0
+  var wire: u32=0
+  for i in 0..<roster.len:
+    if roster[i]==0:
+      if cl_same(a:roster.take(i).tail(start),b:name): return wire
+      start=i+1
+      wire+=1
+  return CL_NONE

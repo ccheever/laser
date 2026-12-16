@@ -73,13 +73,19 @@ pub fn ao_register(edit fields: Slice[u32], action: u32) -> u32:
 	fields[5]=(flags>>5)&1
 	return apple_links_install(action:, preferences: false)
 
-// Account classification is an engine request. Do not scan the lent
-// plan a second time to handle its reply.
+// Fold each loan into a two-bit summary. A source name can occur many
+// times in a plan. There is no combined text arena or combined u32 end.
 @export_abi
-pub fn ao_check_links(fields: Slice[u32], kinds: Slice[u8], ends: Slice[u32], text: Slice[u8], fetches, mutations: u32, router: bool, resources, answer: u32) -> u32:
+pub fn ao_scan(prior: u32, kinds: Slice[u8], ends: Slice[u32], text: Slice[u8]) -> u32:
 	facets fuel
+	return prior|apple_links_scan(kinds:, ends:, text:)
+
+// Only the first call determines missing links. A classification reply
+// belongs to the same registry and the already admitted plan.
+@export_abi
+pub fn ao_check_links(fields: Slice[u32], facts, fetches, mutations: u32, router: bool, resources, answer: u32) -> u32:
 	if fields.len<7: return 99
 	let snapshot=ao_snapshot(fields)
 	var mask: u32=0
-	if answer==0: mask=apple_links_scan(kinds:, ends:, text:)
+	if answer==0: mask=facts
 	return apple_links_origin(flags: snapshot.flags, lists: (mask&1)!=0, fetches:, mutations:, foreign: (mask&2)!=0, router:, resources:, answer:)

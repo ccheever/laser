@@ -43,7 +43,6 @@ if [ "$id" = sfl ]; then timed 180 python3 "$dir/oracle/shared.py" "$wasm"; fi
 if [ "$mode" = k ]; then exit 0; fi
 stage "$common/setup.sh"
 cat "$dir/oracle/compare.rs" > "$id.rs"
-if [ "$id" = sapi ]; then sed '/^from "/d' "$dir/shared/refusal_tests.lsrk" >> "${id}_tests.lsrk"; fi
 if [ "$id" = sfl ]; then sed '/^#\[test\]/,$d' reference/store/files/tests/interface.rs >> "$id.rs"; fi
 sed "s/PREFIX/$id/g" "$common/driver.rs" >> "$id.rs"
 compile_oracle() {

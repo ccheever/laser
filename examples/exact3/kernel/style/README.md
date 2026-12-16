@@ -1,6 +1,6 @@
 # exact-kernel-style in Laser K
 
-Experimental port against Exact3 fa6a2bcc. [Aggregate coverage](coverage.csv) and
+Experimental port against Exact3 fa6a2bcc. [Aggregate coverage](aggregate.csv) and
 the group ledgers listed in [GROUPS.tsv](GROUPS.tsv) track implemented
 behavior. See [shared exports](EXPORTS.md), [remaining dependencies](SEAMS.tsv)
 and [provider requests](NEEDS.md). This table specifies the intended interface, including
@@ -19,8 +19,9 @@ The benchmark requires Darwin time with -l for RSS.
 
 ## Shared operations
 
-[Group imports](LEAD-NOTES.md#named-callback-imports) map each
-shared callback to its selector and function. [Shared exports](EXPORTS.md)
+The [callback index](shared/callbacks.tsv) maps each shared
+operation to its selector and public K function. See the
+[group imports](LEAD-NOTES.md#named-callback-imports) for call sites. [Shared exports](EXPORTS.md)
 specifies inputs, retention and failure behavior. A published operation
 is available for import. Check each group's ledger for actual use in
 the Rust overlay. The remaining provider requests are in [NEEDS.md](NEEDS.md).
@@ -673,8 +674,13 @@ The replay carries binary32 storage words verbatim, including signed
 zero and a specified NaN payload. These are copies with no floating-point
 arithmetic. The [typed comparison](EXPORTS.md#typed-row-equality) tests the 20
 inherited child fields against Rust. It compares floating-point fields
-with numeric equality, including signed zeros and NaNs. The group
-adapter still holds the children and supplies its own comparison bits. Debug escaping uses the pinned Rust
+with numeric equality, including signed zeros and NaNs. The root
+overlay uses [typed child loans](oracle/adapter/typed_child.rs) for
+these comparisons. The group adapter in isolation still supplies
+its own comparison bits. Both retain the Rust objects. Other patch
+variants without a loan implementation still use Rust equality.
+
+Debug escaping uses the pinned Rust
 toolchain. Each full check regenerates the Unicode ranges and compares
 the complete table against debug_data.lsrk.
 
@@ -692,9 +698,13 @@ Bit 32 plus a length requests scratch capacity. Output shortfall uses
 
 ## Pre-audit checks
 
-The lead ledger combines all sixteen group ledgers. Each group owns
-its paths in its own coverage.csv. Every assigned path appears exactly once. Keep the pixel helper with storage
-and its coverage entry with the rows group.
+[Aggregate coverage](aggregate.csv) combines the twelve
+[storage paths](coverage.csv) at the root with the ledgers from
+the fifteen other groups. Each path appears in one coverage.csv.
+The storage directory keeps a header for compatibility with the
+group runner. Run `python3 -B oracle/style_ledger.py` after a merge
+to update the aggregate and waiting counts. The pixel helper lives
+with storage and its coverage entry belongs to rows.
 
 The generated-input example compares the stock Rust parsers with
 the optimized K library for a million inputs per entry. The pixel

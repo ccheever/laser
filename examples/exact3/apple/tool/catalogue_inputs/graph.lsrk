@@ -50,12 +50,16 @@ fn at_ci_edge_selected(kinds: Slice[u8], ends: Slice[u32], begin, stop: u32, acc
 		pos=end
 	return answer
 
+fn at_ci_table_capacity(count: u32) -> u32:
+	if count>0x7fffffff: return 0
+	return count*2+1
+
 @export_abi
 pub fn at_catalogue_walk(root, text: Slice[u8], nodes, deps: Slice[AtCiGraphRow], kinds: Slice[u8], kind_ends: Slice[u32], edit order, edit visited: Slice[u32]) -> i64:
 	facets no_gc, fuel
-	if nodes.len>0x7fffffff: return 0
+	let capacity=at_ci_table_capacity(count: nodes.len)
+	if capacity==0: return 0
 	if order.len<=nodes.len or visited.len<nodes.len: return -as_i64(nodes.len+1)
-	let capacity=nodes.len*2+1
 	var table: Arena[u32]=arena_new(0)
 	for i in 0..<capacity:
 		if not table.push(0): return 0

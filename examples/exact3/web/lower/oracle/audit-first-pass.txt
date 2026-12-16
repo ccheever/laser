@@ -1,0 +1,7 @@
+kmutate: expr_calls.lsrk: 90 possible faults, trying 40; unchanged copy passed in 18 s
+kmutate: expr_calls.lsrk: 40 seeded, 40 refused, 0 timed out, 0 SURVIVED
+kmutate: expr_calls.lsrk: the fast command refused 40; the whole command ran on the other 0
+kmutate: expr_helpers.lsrk: 284 possible faults, trying 40; unchanged copy passed in 99 s
+kmutate: expr_helpers.lsrk: 40 seeded, 38 refused, 0 timed out, 2 SURVIVED
+kmutate: expr_helpers.lsrk: the fast command refused 38; the whole command ran on the other 2
+AssertionError: [['expr_helpers.lsrk', '39', '1', 'pos<0', 'false', 'SURVIVED', '160', 'if pos<0: return pos'], ['expr_helpers.lsrk', '66', '1', '<', '<=', 'SURVIVED', '162', 'if m<0: return m']]

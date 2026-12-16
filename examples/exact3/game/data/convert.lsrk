@@ -206,6 +206,7 @@ fn gd_convert_walk(old, now, retired: Slice[u64], src, defaults: Slice[u8], hole
 					if old[p+13]==0 and now[q+13]==0 and fault!=6: frames[f+12]=0
 				frames[f+2]=1
 				frames[f+4]=n
+			var tagged=false
 			if kind==15 or kind==16:
 				var a=p
 				var b=q
@@ -217,6 +218,11 @@ fn gd_convert_walk(old, now, retired: Slice[u64], src, defaults: Slice[u8], hole
 					if b==GD_NONE:
 						let bad=gd_schema_error(edit r:, code: 5, ty: old[p+1], tag:)
 						return r
+					// Rust writes a known variant's tag before it checks
+					// the fields, so a field refusal keeps the tag.
+					if mode==0:
+						if not gd_append_span(edit r:, src:, edit dst:, start:): return r
+						tagged=true
 				// Locating walks the build's own fields in order, as Rust does.
 				var ordered=true
 				if mode==0: ordered=gd_order(edit r:, old:, now:, retired:, p: a, q: b)
@@ -235,7 +241,7 @@ fn gd_convert_walk(old, now, retired: Slice[u64], src, defaults: Slice[u8], hole
 			if frames.at(f+2)==0:
 				let bad=gd_error(edit r:, code: 2, at: start, why: 6)
 				return r
-			if mode==0:
+			if mode==0 and not tagged:
 				if not gd_append_span(edit r:, src:, edit dst:, start:): return r
 			frames[f+9]=r.written
 			continue

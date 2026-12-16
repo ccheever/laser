@@ -457,5 +457,16 @@ fn main() {
             (FillRect, &[0., 0., 4., 2.]),
         ]);
     }
+    // At (9,7) t is 9.5/64. The alpha channel exposes a premature
+    // narrowing of numerator and denominator for decimal stop positions.
+    for (lo, hi) in [(0.1, 0.3), (0.125, 0.375)] {
+        draw(&mut fresh(), &[
+            (LinearGradient, &[1., 0., 0., 64., 0.]),
+            (ColorStop, &[1., lo, 255., 0., 0., 0.]),
+            (ColorStop, &[1., hi, 0., 0., 255., 1.]),
+            (FillGradient, &[1.]),
+            (FillRect, &[0., 0., 64., 64.]),
+        ]);
+    }
 }
 use Op::Image as ImageOp;

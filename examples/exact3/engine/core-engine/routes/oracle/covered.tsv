@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-covered.lsrk	6	1	<	<=	refused	0	for i in 0..<index.len:
-covered.lsrk	9	1	>	>=	refused	5	while j>0:
-covered.lsrk	11	1	<=	<	refused	9	if rows[prior+2]<=rows[at+2]: break
-covered.lsrk	11	1	rows[prior+2]<=rows[at+2]	false	refused	7	if rows[prior+2]<=rows[at+2]: break
-covered.lsrk	11	1	rows[prior+2]<=rows[at+2]	true	refused	7	if rows[prior+2]<=rows[at+2]: break
-covered.lsrk	17	1	>=	>	refused	9	return not tabs or (order>=start and order<end)
-covered.lsrk	17	1	or	and	refused	6	return not tabs or (order>=start and order<end)
-covered.lsrk	17	1	and	or	refused	6	return not tabs or (order>=start and order<end)
-covered.lsrk	23	1	not ce_routes_selected(order:, tabs:, start:, end:)	false	refused	6	if not ce_routes_selected(order:, tabs:, start:, end:): return false
-covered.lsrk	23	1	not	(removed)	refused	9	if not ce_routes_selected(order:, tabs:, start:, end:): return false
-covered.lsrk	23	1	false	true	refused	6	if not ce_routes_selected(order:, tabs:, start:, end:): return false
-covered.lsrk	24	1	!=	==	refused	5	if modal: return rows[at+3]!=0 and order==top
-covered.lsrk	24	1	modal	false	refused	5	if modal: return rows[at+3]!=0 and order==top
-covered.lsrk	24	1	and	or	refused	5	if modal: return rows[at+3]!=0 and order==top
-covered.lsrk	24	1	modal	true	refused	6	if modal: return rows[at+3]!=0 and order==top
-covered.lsrk	24	1	==	!=	refused	6	if modal: return rows[at+3]!=0 and order==top
+covered.lsrk	6	1	<	<=	refused	1	for i in 0..<index.len:
+covered.lsrk	9	1	>	>=	refused	3	while j>0:
+covered.lsrk	11	1	<=	<	refused	4	if rows[prior+2]<=rows[at+2]: break
+covered.lsrk	11	1	rows[prior+2]<=rows[at+2]	false	refused	3	if rows[prior+2]<=rows[at+2]: break
+covered.lsrk	11	1	rows[prior+2]<=rows[at+2]	true	refused	3	if rows[prior+2]<=rows[at+2]: break
+covered.lsrk	17	1	>=	>	refused	4	return not tabs or (order>=start and order<end)
+covered.lsrk	17	1	or	and	refused	3	return not tabs or (order>=start and order<end)
+covered.lsrk	17	1	and	or	refused	3	return not tabs or (order>=start and order<end)
+covered.lsrk	23	1	not ce_routes_selected(order:, tabs:, start:, end:)	false	refused	4	if not ce_routes_selected(order:, tabs:, start:, end:): return false
+covered.lsrk	23	1	not	(removed)	refused	4	if not ce_routes_selected(order:, tabs:, start:, end:): return false
+covered.lsrk	23	1	false	true	refused	3	if not ce_routes_selected(order:, tabs:, start:, end:): return false
+covered.lsrk	24	1	!=	==	refused	4	if modal: return rows[at+3]!=0 and order==top
+covered.lsrk	24	1	modal	false	refused	3	if modal: return rows[at+3]!=0 and order==top
+covered.lsrk	24	1	and	or	refused	4	if modal: return rows[at+3]!=0 and order==top
+covered.lsrk	24	1	modal	true	refused	3	if modal: return rows[at+3]!=0 and order==top
+covered.lsrk	24	1	==	!=	refused	3	if modal: return rows[at+3]!=0 and order==top
 covered.lsrk	25	1	<	<=	refused	0	for j in i+1..<index.len:
-covered.lsrk	28	1	next==order or not ce_routes_selected(order: next, tabs:, start:, end:)	false	refused	6	if next==order or not ce_routes_selected(order: next, tabs:, start:, end:): continue
-covered.lsrk	28	1	next==order or not ce_routes_selected(order: next, tabs:, start:, end:)	true	refused	5	if next==order or not ce_routes_selected(order: next, tabs:, start:, end:): continue
-covered.lsrk	29	1	==	!=	refused	6	if outlets[j]==rows[at+1] and rows[later+4]==rows[at+4]: return false
-covered.lsrk	29	1	and	or	refused	6	if outlets[j]==rows[at+1] and rows[later+4]==rows[at+4]: return false
-covered.lsrk	29	1	==	!=	refused	9	if outlets[j]==rows[at+1] and rows[later+4]==rows[at+4]: return false
-covered.lsrk	30	1	true	false	refused	6	return true
-covered.lsrk	36	1	or	and	refused	5	if rows.len%5!=0 or index.len!=n or outlets.len<n or nodes.len<n: return 4294967295
-covered.lsrk	36	1	or	and	refused	6	if rows.len%5!=0 or index.len!=n or outlets.len<n or nodes.len<n: return 4294967295
-covered.lsrk	36	1	rows.len%5!=0 or index.len!=n or outlets.len<n or nodes.len<n	true	refused	8	if rows.len%5!=0 or index.len!=n or outlets.len<n or nodes.len<n: return 4294967295
-covered.lsrk	36	1	<	<=	refused	8	if rows.len%5!=0 or index.len!=n or outlets.len<n or nodes.len<n: return 4294967295
-covered.lsrk	36	1	rows.len%5!=0 or index.len!=n or outlets.len<n or nodes.len<n	false	refused	6	if rows.len%5!=0 or index.len!=n or outlets.len<n or nodes.len<n: return 4294967295
-covered.lsrk	39	1	false	true	refused	5	var modal=false
-covered.lsrk	41	1	<	<=	refused	0	for i in 0..<n:
-covered.lsrk	45	1	rows[at]!=0	true	refused	6	if rows[at]!=0: outlet=rows[at+1]
-covered.lsrk	47	1	!=	==	refused	6	if rows[at+3]!=0:
-covered.lsrk	47	1	rows[at+3]!=0	true	refused	7	if rows[at+3]!=0:
-covered.lsrk	49	1	true	false	refused	6	modal=true
-covered.lsrk	51	1	<	<=	refused	0	for i in 0..<n:
-covered.lsrk	53	1	node==0	true	refused	5	if node==0: continue
-covered.lsrk	53	1	node==0	false	refused	6	if node==0: continue
-covered.lsrk	54	1	not ce_routes_takes(rows:, index:, outlets:, i:, tabs:, start:, end:, modal:, top:)	false	refused	5	if not ce_routes_takes(rows:, index:, outlets:, i:, tabs:, start:, end:, modal:, top:):
-covered.lsrk	54	1	not ce_routes_takes(rows:, index:, outlets:, i:, tabs:, start:, end:, modal:, top:)	true	refused	8	if not ce_routes_takes(rows:, index:, outlets:, i:, tabs:, start:, end:, modal:, top:):
-covered.lsrk	54	1	not	(removed)	refused	6	if not ce_routes_takes(rows:, index:, outlets:, i:, tabs:, start:, end:, modal:, top:):
+covered.lsrk	28	1	next==order or not ce_routes_selected(order: next, tabs:, start:, end:)	false	refused	3	if next==order or not ce_routes_selected(order: next, tabs:, start:, end:): continue
+covered.lsrk	28	1	next==order or not ce_routes_selected(order: next, tabs:, start:, end:)	true	refused	3	if next==order or not ce_routes_selected(order: next, tabs:, start:, end:): continue
+covered.lsrk	29	1	==	!=	refused	4	if outlets[j]==rows[at+1] and rows[later+4]==rows[at+4]: return false
+covered.lsrk	29	1	and	or	refused	3	if outlets[j]==rows[at+1] and rows[later+4]==rows[at+4]: return false
+covered.lsrk	29	1	==	!=	refused	4	if outlets[j]==rows[at+1] and rows[later+4]==rows[at+4]: return false
+covered.lsrk	30	1	true	false	refused	3	return true
+covered.lsrk	36	1	or	and	refused	3	if rows.len%5!=0 or index.len!=n or outlets.len<n or nodes.len<n: return 4294967295
+covered.lsrk	36	1	or	and	refused	4	if rows.len%5!=0 or index.len!=n or outlets.len<n or nodes.len<n: return 4294967295
+covered.lsrk	36	1	rows.len%5!=0 or index.len!=n or outlets.len<n or nodes.len<n	true	refused	3	if rows.len%5!=0 or index.len!=n or outlets.len<n or nodes.len<n: return 4294967295
+covered.lsrk	36	1	<	<=	refused	3	if rows.len%5!=0 or index.len!=n or outlets.len<n or nodes.len<n: return 4294967295
+covered.lsrk	36	1	rows.len%5!=0 or index.len!=n or outlets.len<n or nodes.len<n	false	refused	3	if rows.len%5!=0 or index.len!=n or outlets.len<n or nodes.len<n: return 4294967295
+covered.lsrk	39	1	false	true	refused	3	var modal=false
+covered.lsrk	41	1	<	<=	refused	1	for i in 0..<n:
+covered.lsrk	45	1	rows[at]!=0	true	refused	4	if rows[at]!=0: outlet=rows[at+1]
+covered.lsrk	47	1	!=	==	refused	4	if rows[at+3]!=0:
+covered.lsrk	47	1	rows[at+3]!=0	true	refused	3	if rows[at+3]!=0:
+covered.lsrk	49	1	true	false	refused	3	modal=true
+covered.lsrk	51	1	<	<=	refused	1	for i in 0..<n:
+covered.lsrk	53	1	node==0	true	refused	4	if node==0: continue
+covered.lsrk	53	1	node==0	false	refused	3	if node==0: continue
+covered.lsrk	54	1	not ce_routes_takes(rows:, index:, outlets:, i:, tabs:, start:, end:, modal:, top:)	false	refused	4	if not ce_routes_takes(rows:, index:, outlets:, i:, tabs:, start:, end:, modal:, top:):
+covered.lsrk	54	1	not ce_routes_takes(rows:, index:, outlets:, i:, tabs:, start:, end:, modal:, top:)	true	refused	3	if not ce_routes_takes(rows:, index:, outlets:, i:, tabs:, start:, end:, modal:, top:):
+covered.lsrk	54	1	not	(removed)	refused	4	if not ce_routes_takes(rows:, index:, outlets:, i:, tabs:, start:, end:, modal:, top:):

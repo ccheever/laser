@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+index.lsrk	47	1	==	!=	refused	10	if found==LO_CHECKS_BAD_INDEX: return found
+index.lsrk	54	1	>	>=	refused	15	if need>0xffffffff or end>0xffffffff: return LO_CHECKS_BAD_INDEX
+index.lsrk	56	1	end>as_u64(text.len)	true	refused	11	if end>as_u64(text.len): return LO_CHECKS_MORE_TEXT|end
+index.lsrk	63	1	<	<=	refused	0	for i in 0..<key.len: text[as_u32(at)+i]=key[i]

@@ -1,0 +1,105 @@
+from "hourly_workers.lsrk" import lo_workers, lo_workers_parse
+
+// Host entries for the Wasm replay.
+@export_abi
+pub fn lo_workers_abi(kinds: Slice[u32], values: Slice[u64], text: Slice[u8], edit counts: Slice[u64], edit message: Slice[u8]) -> u64:
+	return lo_workers(kinds:, values:, text:, edit counts:, edit message:)
+
+@export_abi
+pub fn lo_workers_parse_abi(s: Slice[u8]) -> u64:
+	return lo_workers_parse(s:)
+
+fn lo_workers_t_span(start, count: u32) -> u64:
+	return as_u64(start)<<32|as_u64(count)
+
+// usize::from_str and the positive filter.
+pub fn test_lo_workers_parse() -> bool:
+	if lo_workers_parse(s: b"8")!=8 or lo_workers_parse(s: b"+007")!=7: return false
+	if lo_workers_parse(s: b"0")!=0 or lo_workers_parse(s: b"+0")!=0 or lo_workers_parse(s: b"")!=0: return false
+	if lo_workers_parse(s: b"+")!=0 or lo_workers_parse(s: b"-1")!=0 or lo_workers_parse(s: b" 1")!=0 or lo_workers_parse(s: b"1 ")!=0: return false
+	if lo_workers_parse(s: b"18446744073709551615")!=0xffffffffffffffff: return false
+	if lo_workers_parse(s: b"18446744073709551616")!=0: return false
+	return lo_workers_parse(s: b"18446744073709551609")==18446744073709551609
+
+// Which variable decides, and when the processor count is asked for.
+pub fn test_lo_workers_order() -> bool:
+	var kinds: FixedArray[u32,4]=fixed_new()
+	var values: FixedArray[u64,4]=fixed_new()
+	var counts: FixedArray[u64,2]=fixed_new()
+	var m: FixedArray[u8,90]=fixed_new()
+	// 12 (0, 2), x (2, 1), 3 (3, 1), no rights (4, 9), not valid unicode (13, 17)
+	let text=b"12x3no rightsnot valid unicode"
+	if lo_workers(kinds: kinds.as_slice(), values: values.as_slice(), text:, edit counts: counts.as_mut_slice(), edit message: m.as_mut_slice())!=1: return false
+	if counts[0]!=0 or counts[1]!=0: return false
+	kinds[3]=1
+	values[3]=6
+	if lo_workers(kinds: kinds.as_slice(), values: values.as_slice(), text:, edit counts: counts.as_mut_slice(), edit message: m.as_mut_slice())!=0: return false
+	if counts[0]!=6 or counts[1]!=6: return false
+	// RUST_TEST_THREADS=12 and EXACT_HOURLY_WORKERS=3 need no query.
+	kinds[3]=0
+	kinds[2]=1
+	values[2]=lo_workers_t_span(start: 0, count: 2)
+	kinds[0]=1
+	values[0]=lo_workers_t_span(start: 3, count: 1)
+	if lo_workers(kinds: kinds.as_slice(), values: values.as_slice(), text:, edit counts: counts.as_mut_slice(), edit message: m.as_mut_slice())!=0: return false
+	if counts[0]!=3 or counts[1]!=12: return false
+	// EXACT_HOURLY_TEST_THREADS=3 wins over RUST_TEST_THREADS.
+	kinds[1]=1
+	values[1]=lo_workers_t_span(start: 3, count: 1)
+	if lo_workers(kinds: kinds.as_slice(), values: values.as_slice(), text:, edit counts: counts.as_mut_slice(), edit message: m.as_mut_slice())!=0: return false
+	return counts[0]==3 and counts[1]==3
+
+// Refusal texts, Rust's order, short loans and refused input.
+pub fn test_lo_workers_refusals() -> bool:
+	var kinds: FixedArray[u32,4]=fixed_new()
+	var values: FixedArray[u64,4]=fixed_new()
+	var counts: FixedArray[u64,2]=fixed_new()
+	var m: FixedArray[u8,90]=fixed_new()
+	var short: FixedArray[u8,44]=fixed_new()
+	let text=b"12x3no rightsnot valid unicode"
+	// EXACT_HOURLY_TEST_THREADS=x is refused by its own name.
+	kinds[0]=1
+	values[0]=lo_workers_t_span(start: 3, count: 1)
+	kinds[1]=1
+	values[1]=lo_workers_t_span(start: 2, count: 1)
+	if lo_workers(kinds: kinds.as_slice(), values: values.as_slice(), text:, edit counts: counts.as_mut_slice(), edit message: m.as_mut_slice())!=(0x8000000000000000|50): return false
+	if not m.as_slice().eq_at(0, b"EXACT_HOURLY_TEST_THREADS needs a positive integer") or counts[0]!=0: return false
+	// A refused EXACT_HOURLY_WORKERS comes first; 44 bytes are one short.
+	values[0]=lo_workers_t_span(start: 2, count: 1)
+	if lo_workers(kinds: kinds.as_slice(), values: values.as_slice(), text:, edit counts: counts.as_mut_slice(), edit message: short.as_mut_slice())!=(0xc000000000000000|45) or short[0]!=0: return false
+	if lo_workers(kinds: kinds.as_slice(), values: values.as_slice(), text:, edit counts: counts.as_mut_slice(), edit message: m.as_mut_slice())!=(0x8000000000000000|45): return false
+	if not m.as_slice().eq_at(0, b"EXACT_HOURLY_WORKERS needs a positive integer"): return false
+	// A variable that is not Unicode.
+	kinds[0]=2
+	values[0]=lo_workers_t_span(start: 13, count: 17)
+	if lo_workers(kinds: kinds.as_slice(), values: values.as_slice(), text:, edit counts: counts.as_mut_slice(), edit message: m.as_mut_slice())!=(0x8000000000000000|39): return false
+	if not m.as_slice().eq_at(0, b"EXACT_HOURLY_WORKERS: not valid unicode"): return false
+	// A failed processor query matters only when it is needed.
+	kinds[0]=0
+	kinds[1]=1
+	values[1]=lo_workers_t_span(start: 0, count: 2)
+	kinds[3]=2
+	values[3]=lo_workers_t_span(start: 4, count: 9)
+	if lo_workers(kinds: kinds.as_slice(), values: values.as_slice(), text:, edit counts: counts.as_mut_slice(), edit message: m.as_mut_slice())!=(0x8000000000000000|81): return false
+	if not m.as_slice().eq_at(0, b"processor-count: no rights; allow host processor queries and retry scripts/hourly"): return false
+	kinds[0]=1
+	values[0]=lo_workers_t_span(start: 3, count: 1)
+	if lo_workers(kinds: kinds.as_slice(), values: values.as_slice(), text:, edit counts: counts.as_mut_slice(), edit message: m.as_mut_slice())!=0 or counts[0]!=3 or counts[1]!=12: return false
+	// Refused input.
+	kinds[3]=1
+	values[3]=0
+	if lo_workers(kinds: kinds.as_slice(), values: values.as_slice(), text:, edit counts: counts.as_mut_slice(), edit message: m.as_mut_slice())!=2: return false
+	values[3]=4
+	kinds[2]=3
+	if lo_workers(kinds: kinds.as_slice(), values: values.as_slice(), text:, edit counts: counts.as_mut_slice(), edit message: m.as_mut_slice())!=2: return false
+	kinds[2]=1
+	values[2]=lo_workers_t_span(start: 30, count: 1)
+	return lo_workers(kinds: kinds.as_slice(), values: values.as_slice(), text:, edit counts: counts.as_mut_slice(), edit message: m.as_mut_slice())==2
+
+// The Wasm replay calls every test through this entry: zero or the failed test.
+@export_abi
+pub fn lo_workers_selftest() -> u32:
+	if not test_lo_workers_parse(): return 1
+	if not test_lo_workers_order(): return 2
+	if not test_lo_workers_refusals(): return 3
+	return 0

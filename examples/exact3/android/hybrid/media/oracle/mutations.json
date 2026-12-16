@@ -29,5 +29,165 @@
       "refused": 27,
       "equivalent": 3
     }
+  },
+  "core": {
+    "graph": "59228c0b999a66b80a40994e41193712fac318fae3445f055799730648141161",
+    "order": [
+      "vendor/scene/bytes.lsrk",
+      "vendor/base/text.lsrk",
+      "vendor/base/order.lsrk",
+      "shared/nodes_api.lsrk",
+      "media/vendor/base/libm/cube.lsrk",
+      "media/vendor/base/libm/fused.lsrk",
+      "media/vendor/base/libm/integral.lsrk",
+      "media/vendor/base/libm/power.lsrk",
+      "media/vendor/base/libm/roots.lsrk",
+      "media/vendor/base/libm/trig.lsrk",
+      "media/vendor/base/libm/remainder.lsrk",
+      "media/vendor/schema/types.lsrk",
+      "media/vendor/schema/common.lsrk",
+      "media/vendor/schema/rom.lsrk",
+      "media/vendor/schema/build/rows.lsrk",
+      "media/vendor/schema/numbers.lsrk",
+      "media/vendor/schema/symbols.lsrk",
+      "media/vendor/num/records.lsrk",
+      "media/vendor/num/utf8.lsrk",
+      "media/vendor/num/decimal.lsrk",
+      "media/vendor/num/writer.lsrk",
+      "media/vendor/num/lib.lsrk",
+      "media/vendor/num/digits.lsrk",
+      "media/vendor/num/num_text.lsrk",
+      "media/vendor/color/platform_x86_64.lsrk",
+      "media/vendor/color/types.lsrk",
+      "media/vendor/color/common.lsrk",
+      "media/vendor/color/named.lsrk",
+      "media/vendor/color/syntax.lsrk",
+      "media/vendor/svg/types.lsrk",
+      "media/vendor/svg/svg_text.lsrk",
+      "media/vendor/svg/affine.lsrk",
+      "media/vendor/svg/view_box.lsrk",
+      "media/vendor/svg/trig.lsrk",
+      "media/vendor/svg/transform.lsrk",
+      "media/vendor/svg/segments.lsrk",
+      "media/vendor/svg/arc.lsrk",
+      "media/vendor/svg/path.lsrk",
+      "media/symbols.lsrk",
+      "media/tails.lsrk",
+      "media/transforms.lsrk",
+      "media/vectors.lsrk",
+      "media/publish.lsrk"
+    ],
+    "focus": "e0e03d3124af15f8150752439e9b5f15d7db77ae168e5e0e280948fa5b5bc572"
+  },
+  "faults": [
+    [
+      "if not num_utf8(src.tail(lo).take(len)): return SC_NONE",
+      "if not num_utf8(src.tail(lo).take(len)): return SC_SHORT"
+    ],
+    [
+      "if n>0x7fffffff: return 0xffffffff",
+      "if n>=0x7fffffff: return 0xffffffff"
+    ],
+    [
+      "0x45585644",
+      "0x45585645"
+    ],
+    [
+      "magic==AH_VIDEO_TAIL_MAGIC and p!=s.len",
+      "magic==AH_VIDEO_TAIL_MAGIC and p>s.len"
+    ],
+    [
+      "if flags>=2: width=6",
+      "if flags>3: width=6"
+    ],
+    [
+      "if not scene_finite(bits): return 0",
+      "if not scene_finite(bits): return 1"
+    ],
+    [
+      "if count>(s.len-p)/17",
+      "if count>=(s.len-p)/17"
+    ],
+    [
+      "let scale: f32=1000.0",
+      "let scale: f32=100.0"
+    ],
+    [
+      "if kind==2: c=76",
+      "if kind==2: c=77"
+    ],
+    [
+      "if reply==3: return 5",
+      "if reply==3: return 0"
+    ],
+    [
+      "r.op==2 and reply==epoch",
+      "r.op==2 and reply!=epoch"
+    ],
+    [
+      "if r.flags!=0: return 3",
+      "if r.flags!=0: return 4"
+    ],
+    [
+      "a=a^0x80000000",
+      "a=a^0x00000000"
+    ],
+    [
+      "if x[p+4]==2: return 1",
+      "if x[p+4]==2: return 0"
+    ],
+    [
+      "let site=x[first+8]",
+      "let site=x[first+8]+1"
+    ],
+    [
+      "work[j]=4",
+      "work[j]=0"
+    ],
+    [
+      "if work[i]==4: removed+=1",
+      "if work[i]==4: removed+=2"
+    ],
+    [
+      "dst[at+8]=as_u8(x[p+9])",
+      "dst[at+8]=as_u8(x[p+9]+1)"
+    ]
+  ],
+  "directed_command": "$LASER test fault.lsrk --pilot-fuel 200000000 for each directed edit",
+  "reasons": "b4ba34b85647828a61701f01c624181513ea02b4e977e41baf0cf76b778b67c3",
+  "files": {
+    "media/publish.lsrk": {
+      "source": "485ea75d783320c580f903ee60fcc85661634be57abcbd422de2e420aeb014d9",
+      "table": "d5dbad9f21ef6ab8652dc90a39fd3fb70278217020f2cc06f04c3740bc54e303"
+    },
+    "media/symbols.lsrk": {
+      "source": "7c5ee35c0b3c46cb5cc25b5b3b501bb653d2d6e05dd3d34cee795b94600707b4",
+      "table": "64e026b7097ba4f8648334bd118d270d2e75aa9ad227fae958081be702814985"
+    },
+    "media/tails.lsrk": {
+      "source": "39a846f91a5a13b0a58425ad07eaccc7169b6f1471b7e9f20a7f5564404bd88c",
+      "table": "2b29ccaa76f87a5f8f0a492134dca4b4df591b98703287e280c4fd294a64835b"
+    },
+    "media/transforms.lsrk": {
+      "source": "c49275ad196b13cacacc5f739f8e8c6a3e1ba47bf9e4ca3d6366621083b96d5a",
+      "table": "e03a4af6824f18be79875840cfee7c81fa8ae10e2abbc32cab5451387fbb986c"
+    },
+    "media/vectors.lsrk": {
+      "source": "962277ed3b978af7f3a341b8a74e7a06a344e9088ebd3bff569a36e662727154",
+      "table": "8e6b2a048afd1fae8a7f3fdf09dc1f7a3ddfc09b10621a783c7282d0f941b6e4"
+    },
+    "media/window.lsrk": {
+      "source": "5614d6edf09eee6c3a6372b09ec748e382c1daae36aaec01f565dc83f63c5f81",
+      "table": "fc3a2158c3dc8f52046de8eef6c13110b95886899b1e40091dcce2c30ba15648"
+    }
+  },
+  "window": {
+    "results": {
+      "tried": 40,
+      "refused": 40,
+      "equivalent": 0
+    },
+    "inputs": "f0fdf03cece6150028ca64a955c4fb79b4cbc552d9823b3ea9969e5c90c2500c",
+    "command": "kmutate media/window.lsrk --root . --fast 'python3 media/oracle/window_check.py fast' --run 'python3 media/oracle/window_check.py slow' --max 40 --jobs 2 --timeout 70 --out $WORK/window.tsv"
   }
 }

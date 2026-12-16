@@ -16,6 +16,7 @@ fn main() {
     }
     harvest();
     initial::record_initial();
+    initial::record_session();
     initial::record_retained();
     for n in [0, 1, 2, 8] { hooks::record_hook(n); }
     physics::record_game();

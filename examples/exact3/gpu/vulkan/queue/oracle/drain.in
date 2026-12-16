@@ -1,0 +1,88 @@
+fn held(d:&Queue)->Vec<u64>{
+    let mut rows=vec![];
+    for f in &d.flight {
+        rows.extend([f.serial,f.id.0,d.cx.status[&f.serial],f.transfers.into(),f.timestamps.unwrap_or(0).into(),u64::MAX-f.id.0+50]);
+    }
+    for (serial,o) in &d.retired{
+        let (kind,id)=match o{
+            Object::Other=>(0,0),
+            Object::TextureView(v)=>(1+v.desc.usage.contains(TextureUsage::RENDER_ATTACHMENT) as u64,v.id)
+        };
+        rows.extend([*serial,kind,id]);
+    }
+    for (serial,id,b) in &d.faults{
+        if let ReplyBody::Fault{command_index,..}=b{rows.extend([*serial,id.0,command_index.unwrap().into()]);}
+    }
+    rows
+}
+
+fn exercise(status:&[u64],legacy:bool,base:u64,mask:u64,ids:&[u64],save:bool){
+    let mut d=Queue{completed:base,timestamps:Some(Times),..Default::default()};
+    if legacy{d.cx.profile.rendering=Path::Legacy;}
+    for (i,&state) in status.iter().enumerate(){
+        let serial=base+1+i as u64;
+        d.flight.push_back(Flight{serial,id:SubmissionId(u64::MAX-i as u64),
+            transfers:if mask&(1<<i)==0{0}else{u32::MAX-i as u32},
+            timestamps:(mask&(8<<i)!=0).then_some(900+i as u32)});
+        d.cx.status.insert(serial,state);
+    }
+    for (i,&delta) in ids.iter().enumerate(){
+        d.faults.push_back((base+delta,SubmissionId(500+i as u64),
+            ReplyBody::Fault{command_index:Some(i as u32),reason:"why".into()}));
+    }
+    for (i,k) in [2,0,1,2,2].into_iter().enumerate(){
+        let obj=if k==0{Object::Other}else{Object::TextureView(View{id:u64::MAX-i as u64,
+            desc:Desc{usage:if k==2{TextureUsage::RENDER_ATTACHMENT}else{TextureUsage::COPY_DST}}})};
+        d.retired.push_back((base+i as u64,obj));
+    }
+    let mut q=vec![7,base,legacy as u64,status.len() as u64,d.retired.len() as u64,ids.len() as u64,0,0,0,0,0,0];
+    q.extend(held(&d));
+    let start=q.len();
+    let answer=d.reap();
+    let mut out=vec![7,d.completed,legacy as u64,d.flight.len() as u64,d.retired.len() as u64,d.faults.len() as u64,
+        d.cx.calls.get(),answer.err().unwrap_or_default().as_raw() as u32 as u64,d.counters.0,d.passes.1.len() as u64,
+        d.replies.len() as u64,(status.len()-d.flight.len()) as u64];
+    out.extend(held(&d));
+    out.resize(start,0);
+    out.extend_from_slice(&d.passes.1);
+    for r in d.replies{
+        let (tag,value)=match r.body{
+            ReplyBody::BufferReadback{id,..}=>(9,id),
+            ReplyBody::PassTime{pass,..}=>(4,pass.into()),
+            ReplyBody::Fault{command_index,..}=>(1,command_index.unwrap().into()),
+            _=>unreachable!()
+        };
+        out.extend([r.generation.into(),r.submission.0,tag,value]);
+    }
+    // Fixed cases exercise exact capacity as well as larger reusable loans.
+    if save {out.resize(96,0);}
+    q.resize(out.len(),0);
+    if save {compare!(gv_queue_drain,q,out,answer.is_err() as u32);}
+    else{
+        let mut a=q.clone();
+        let code=bridge::gv_queue_drain(&mut a).unwrap();
+        assert_eq!((code,a),(answer.is_err() as u32,out),"differential gv_queue_drain {q:?}");
+    }
+}
+#[test]
+fn drains(){
+    for status in [&[][..],&[1],&[0,1],&[2,1],&[1,1,1],&[1,4294967292,1],&[4294967295],&[1,1,0]]{
+        for legacy in [false,true]{
+            for ids in [&[][..],&[1,1,3],&[3,1]]{
+                exercise(status,legacy,1<<40,if ids.len()==2{0}else{63},ids,true);
+            }
+        }
+    }
+    if std::env::var_os("GV_CAPTURE").is_none(){return;}
+    let mut seed=1187u64;
+    let mut next=||{seed^=seed<<13;seed^=seed>>7;seed^=seed<<17;seed};
+    let mut count=0;
+    for _ in 0..GENERATED{
+        let states=[0,1,1,1,2,4294967295,4294967292];
+        let st:[u64;3]=std::array::from_fn(|_|states[next() as usize%states.len()]);
+        let ids:[u64;6]=std::array::from_fn(|_|next()%5);
+        exercise(&st[..next() as usize%4],next()%2==0,next()>>1,next(),&ids[..next() as usize%7],false);
+        count+=1;
+    }
+    println!("generated {count}");
+}

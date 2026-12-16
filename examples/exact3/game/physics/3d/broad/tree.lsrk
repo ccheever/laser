@@ -39,41 +39,41 @@ fn p3_tree_at(i: u64) -> u32:
 	requires i<8589934590
 	return as_u32(i/2)
 
-fn p3_tree_branch(s: Arena[P3TreeSlot], i: u64) -> P3TreeBranch:
-	return p3_tree_pick(slot: s[p3_tree_at(i)], i:)
+fn p3_tree_branch(s: Arena[P3NodePage], i: u64) -> P3TreeBranch:
+	return p3_tree_pick(slot: p3_slot_read(s:, index: p3_tree_at(i)), i:)
 
 fn p3_tree_pick(slot: P3TreeSlot, i: u64) -> P3TreeBranch:
 	if (i&1)==0: return slot.even
 	return slot.odd
 
-fn p3_tree_put(edit s: Arena[P3TreeSlot], i: u64, node: P3TreeBranch) -> u64:
+fn p3_tree_put(edit s: Arena[P3NodePage], i: u64, node: P3TreeBranch) -> u64:
 	let at=p3_tree_at(i)
-	var slot=s[at]
+	var slot=p3_slot_read(s:, index: at)
 	if (i&1)==0: slot.even=node
 	else: slot.odd=node
-	s[at]=slot
+	let _=p3_slot_write(edit s:, index: at, slot:)
 	return i
 
-fn p3_tree_free(s: Arena[P3TreeSlot], i: u64) -> u64:
-	let slot=s[p3_tree_at(i)]
+fn p3_tree_free(s: Arena[P3NodePage], i: u64) -> u64:
+	let slot=p3_slot_read(s:, index: p3_tree_at(i))
 	if (i&1)==0: return slot.first
 	return slot.second
 
-fn p3_tree_push_free(edit s: Arena[P3TreeSlot], i, node: u64) -> u64:
+fn p3_tree_push_free(edit s: Arena[P3NodePage], i, node: u64) -> u64:
 	let at=p3_tree_at(i)
-	var slot=s[at]
+	var slot=p3_slot_read(s:, index: at)
 	if (i&1)==0: slot.first=node
 	else: slot.second=node
-	s[at]=slot
+	let _=p3_slot_write(edit s:, index: at, slot:)
 	return i+1
 
-fn p3_tree_leaf(edit s: Arena[P3TreeSlot], id: u32, node: u64) -> u64:
-	var slot=s[id]
+fn p3_tree_leaf(edit s: Arena[P3NodePage], id: u32, node: u64) -> u64:
+	var slot=p3_slot_read(s:, index: id)
 	slot.leaf=node
-	s[id]=slot
+	let _=p3_slot_write(edit s:, index: id, slot:)
 	return node
 
-fn p3_tree_box(s: Arena[P3TreeSlot], i: u64) -> P3Box:
+fn p3_tree_box(s: Arena[P3NodePage], i: u64) -> P3Box:
 	return p3_tree_branch(s:, i:).box
 
 fn p3_tree_store(edit s: Slice[u32], at: u32, box: P3Box) -> u32:
@@ -110,24 +110,24 @@ fn p3_tree_mark(tree: P3Tree, id: u32, stale: bool, edit moves: Arena[u32]) -> P
 	t.moved=t.moved+1
 	return t
 
-fn p3_tree_parent(edit s: Arena[P3TreeSlot], i, parent: u64) -> u64:
-	var row=p3_tree_pick(slot: s[p3_tree_at(i)], i:)
+fn p3_tree_parent(edit s: Arena[P3NodePage], i, parent: u64) -> u64:
+	var row=p3_tree_pick(slot: p3_slot_read(s:, index: p3_tree_at(i)), i:)
 	row.parent=parent
 	return p3_tree_put(edit s:, i:, node: row)
 
-fn p3_tree_replace(root, parent, old, next: u64, edit s: Arena[P3TreeSlot]) -> u64:
+fn p3_tree_replace(root, parent, old, next: u64, edit s: Arena[P3NodePage]) -> u64:
 	let linked=p3_tree_parent(edit s:, i: next, parent:)
 	if parent==0xffffffffffffffff: return next
-	var upper=p3_tree_pick(slot: s[p3_tree_at(parent)], i: parent)
+	var upper=p3_tree_pick(slot: p3_slot_read(s:, index: p3_tree_at(parent)), i: parent)
 	if upper.right==old: upper.right=next
 	else: upper.left=next
 	let updated=p3_tree_put(edit s:, i: parent, node: upper)
 	return root
 
-fn p3_tree_sync(i: u64, edit s: Arena[P3TreeSlot]) -> u64:
-	var row=p3_tree_pick(slot: s[p3_tree_at(i)], i:)
-	let x=p3_tree_pick(slot: s[p3_tree_at(row.left)], i: row.left)
-	let y=p3_tree_pick(slot: s[p3_tree_at(row.right)], i: row.right)
+fn p3_tree_sync(i: u64, edit s: Arena[P3NodePage]) -> u64:
+	var row=p3_tree_pick(slot: p3_slot_read(s:, index: p3_tree_at(i)), i:)
+	let x=p3_tree_pick(slot: p3_slot_read(s:, index: p3_tree_at(row.left)), i: row.left)
+	let y=p3_tree_pick(slot: p3_slot_read(s:, index: p3_tree_at(row.right)), i: row.right)
 	var height=x.height
 	if y.height>height: height=y.height
 	var first=x.first
@@ -137,11 +137,11 @@ fn p3_tree_sync(i: u64, edit s: Arena[P3TreeSlot]) -> u64:
 	row.box=p3_tree_union(a: x.box, b: y.box)
 	return p3_tree_put(edit s:, i:, node: row)
 
-fn p3_tree_nearer(edit s: Arena[P3TreeSlot], a, b, short: u64) -> bool:
-	let x=p3_tree_pick(slot: s[p3_tree_at(a)], i: a)
-	let y=p3_tree_pick(slot: s[p3_tree_at(b)], i: b)
+fn p3_tree_nearer(edit s: Arena[P3NodePage], a, b, short: u64) -> bool:
+	let x=p3_tree_pick(slot: p3_slot_read(s:, index: p3_tree_at(a)), i: a)
+	let y=p3_tree_pick(slot: p3_slot_read(s:, index: p3_tree_at(b)), i: b)
 	if x.height!=y.height: return x.height<y.height
-	let other=p3_tree_pick(slot: s[p3_tree_at(short)], i: short).box
+	let other=p3_tree_pick(slot: p3_slot_read(s:, index: p3_tree_at(short)), i: short).box
 	let u=p3_tree_area(p3_tree_union(a: x.box, b: other))
 	let v=p3_tree_area(p3_tree_union(a: y.box, b: other))
 	let left=f32_to_bits(pc_norm_zero(u))
@@ -152,24 +152,24 @@ fn p3_tree_nearer(edit s: Arena[P3TreeSlot], a, b, short: u64) -> bool:
 		return left<right
 	return x.first<y.first
 
-fn p3_tree_refit(tree: P3Tree, start: u64, edit s: Arena[P3TreeSlot]) -> P3Tree:
+fn p3_tree_refit(tree: P3Tree, start: u64, edit s: Arena[P3NodePage]) -> P3Tree:
 	facets fuel
 	var t=tree
 	var i=start
 	while i!=0xffffffffffffffff:
 		t.visits=t.visits+1
-		var row=p3_tree_pick(slot: s[p3_tree_at(i)], i:)
+		var row=p3_tree_pick(slot: p3_slot_read(s:, index: p3_tree_at(i)), i:)
 		let a=row.left
 		let b=row.right
-		let ha=p3_tree_pick(slot: s[p3_tree_at(a)], i: a).height
-		let hb=p3_tree_pick(slot: s[p3_tree_at(b)], i: b).height
+		let ha=p3_tree_pick(slot: p3_slot_read(s:, index: p3_tree_at(a)), i: a).height
+		let hb=p3_tree_pick(slot: p3_slot_read(s:, index: p3_tree_at(b)), i: b).height
 		if ha>hb+1 or hb>ha+1:
 			var tall=a
 			var short=b
 			if hb>ha:
 				tall=b
 				short=a
-			var upper=p3_tree_pick(slot: s[p3_tree_at(tall)], i: tall)
+			var upper=p3_tree_pick(slot: p3_slot_read(s:, index: p3_tree_at(tall)), i: tall)
 			let l=upper.left
 			let r=upper.right
 			var near=l
@@ -191,22 +191,22 @@ fn p3_tree_refit(tree: P3Tree, start: u64, edit s: Arena[P3TreeSlot]) -> P3Tree:
 			let lower=p3_tree_sync(i:, edit s:)
 			i=tall
 		let end=p3_tree_sync(i:, edit s:)
-		i=p3_tree_pick(slot: s[p3_tree_at(end)], i: end).parent
+		i=p3_tree_pick(slot: p3_slot_read(s:, index: p3_tree_at(end)), i: end).parent
 	return t
 
-fn p3_tree_remove(tree: P3Tree, id: u32, stale: bool, edit s: Arena[P3TreeSlot], edit moves: Arena[u32]) -> P3Tree:
+fn p3_tree_remove(tree: P3Tree, id: u32, stale: bool, edit s: Arena[P3NodePage], edit moves: Arena[u32]) -> P3Tree:
 	facets fuel
 	if id>=tree.slots: return tree
-	let leaf=s[id].leaf
+	let leaf=p3_slot_read(s:, index: id).leaf
 	if leaf==0xffffffffffffffff: return tree
 	let cleared=p3_tree_leaf(edit s:, id:, node: 0xffffffffffffffff)
 	var t=p3_tree_mark(tree:, id:, stale:, edit moves:)
 	t.free=p3_tree_push_free(edit s:, i: t.free, node: leaf)
-	let p=p3_tree_pick(slot: s[p3_tree_at(leaf)], i: leaf).parent
+	let p=p3_tree_pick(slot: p3_slot_read(s:, index: p3_tree_at(leaf)), i: leaf).parent
 	if p==0xffffffffffffffff:
 		t.root=0xffffffffffffffff
 		return t
-	let parent=p3_tree_pick(slot: s[p3_tree_at(p)], i: p)
+	let parent=p3_tree_pick(slot: p3_slot_read(s:, index: p3_tree_at(p)), i: p)
 	let grand=parent.parent
 	var other=parent.left
 	if other==leaf: other=parent.right
@@ -214,10 +214,10 @@ fn p3_tree_remove(tree: P3Tree, id: u32, stale: bool, edit s: Arena[P3TreeSlot],
 	t.free=p3_tree_push_free(edit s:, i: t.free, node: p)
 	return p3_tree_refit(tree: t, start: grand, edit s:)
 
-fn p3_tree_alloc(tree: P3Tree, edit s: Arena[P3TreeSlot]) -> u64:
+fn p3_tree_alloc(tree: P3Tree, edit s: Arena[P3NodePage]) -> u64:
 	if tree.free>0:
 		let i=tree.free-1
-		let slot=s[p3_tree_at(i)]
+		let slot=p3_slot_read(s:, index: p3_tree_at(i))
 		if (i&1)==0: return slot.first
 		return slot.second
 	return tree.nodes
@@ -228,12 +228,12 @@ fn p3_tree_grow(tree: P3Tree) -> P3Tree:
 	else: t.nodes=t.nodes+1
 	return t
 
-fn p3_tree_choose(edit s: Arena[P3TreeSlot], i: u64, box: P3Box) -> u64:
-	let row=p3_tree_pick(slot: s[p3_tree_at(i)], i:)
+fn p3_tree_choose(edit s: Arena[P3NodePage], i: u64, box: P3Box) -> u64:
+	let row=p3_tree_pick(slot: p3_slot_read(s:, index: p3_tree_at(i)), i:)
 	let a=row.left
 	let b=row.right
-	let left=p3_tree_pick(slot: s[p3_tree_at(a)], i: a)
-	let right=p3_tree_pick(slot: s[p3_tree_at(b)], i: b)
+	let left=p3_tree_pick(slot: p3_slot_read(s:, index: p3_tree_at(a)), i: a)
+	let right=p3_tree_pick(slot: p3_slot_read(s:, index: p3_tree_at(b)), i: b)
 	let l=left.box
 	let r=right.box
 	let x=p3_tree_area(p3_tree_union(a: l, b: box))-p3_tree_area(l)
@@ -241,15 +241,15 @@ fn p3_tree_choose(edit s: Arena[P3TreeSlot], i: u64, box: P3Box) -> u64:
 	if x<y or (x==y and left.first<=right.first): return a
 	return b
 
-fn p3_tree_update(tree: P3Tree, id: u32, bound: P3Box, stale: bool, edit s: Arena[P3TreeSlot], edit moves: Arena[u32]) -> P3Tree:
+fn p3_tree_update(tree: P3Tree, id: u32, bound: P3Box, stale: bool, edit s: Arena[P3NodePage], edit moves: Arena[u32]) -> P3Tree:
 	facets fuel
-	if id>=s.len: return tree
+	if id>=p3_slot_count(s): return tree
 	var t=tree
 	while t.slots<=id:
 		let cleared=p3_tree_leaf(edit s:, id: t.slots, node: 0xffffffffffffffff)
 		t.slots=t.slots+1
-	let old=s[id].leaf
-	if old!=0xffffffffffffffff and p3_tree_contains(a: p3_tree_pick(slot: s[p3_tree_at(old)], i: old).box, b: bound): return t
+	let old=p3_slot_read(s:, index: id).leaf
+	if old!=0xffffffffffffffff and p3_tree_contains(a: p3_tree_pick(slot: p3_slot_read(s:, index: p3_tree_at(old)), i: old).box, b: bound): return t
 	t=p3_tree_remove(tree: t, id:, stale:, edit s:, edit moves:)
 	t=p3_tree_mark(tree: t, id:, stale:, edit moves:)
 	let d=gm_v3_splat(0.05)
@@ -264,10 +264,10 @@ fn p3_tree_update(tree: P3Tree, id: u32, bound: P3Box, stale: bool, edit s: Aren
 	if sibling==vacant:
 		t.root=leaf
 		return t
-	while p3_tree_pick(slot: s[p3_tree_at(sibling)], i: sibling).height>0:
+	while p3_tree_pick(slot: p3_slot_read(s:, index: p3_tree_at(sibling)), i: sibling).height>0:
 		t.visits=t.visits+1
 		sibling=p3_tree_choose(edit s:, i: sibling, box:)
-	let parent=p3_tree_pick(slot: s[p3_tree_at(sibling)], i: sibling).parent
+	let parent=p3_tree_pick(slot: p3_slot_read(s:, index: p3_tree_at(sibling)), i: sibling).parent
 	let branch=p3_tree_alloc(tree: t, edit s:)
 	t=p3_tree_grow(t)
 	let join=P3TreeBranch(box:, parent:, left: sibling, right: leaf, height: 1, first: id)

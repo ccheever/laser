@@ -1,6 +1,10 @@
-file	seeded	refused	timeout	survived	refused_after_new_tests	equivalent
-style.lsrk	40	40	0	0	0	0
-sides.lsrk	40	40	0	0	0	0
-css.lsrk	40	39	0	1	0	1
-finite.lsrk	40	39	0	1	0	1
-projection.lsrk	40	39	0	1	1	0
+file	seeded	refused	equivalent
+sides.lsrk	40	40	0
+finite.lsrk	40	39	1
+style.lsrk	40	40	0
+css.lsrk	40	39	1
+projection.lsrk	40	40	0
+output.lsrk	40	39	1
+color.lsrk	40	38	2
+values.lsrk	40	40	0
+dispatch.lsrk	40	40	0

@@ -22,26 +22,76 @@
   },
   "rung1": {
     "command": "laser build prebuilt.lsrk --release --lean --static-lib libprebuilt.a --emit-abi abi",
-    "approved": 800,
-    "residual": 305,
-    "sha256": "5292a5163185476695d10a59dd1b53f6f77f33b76f7cb5e443333458bbeb1775"
+    "approved": 1288,
+    "residual": 562,
+    "sha256": "95cc5d2c126152caba056cda73c2f36236e56db66faca3c4e1bc5ad684380e0d"
+  },
+  "base": {
+    "snapshot": "007",
+    "files": {
+      "../vendor/base/ascii.lsrk": "b3c8c1fc295fdc45df15a74e0f756f2efa09279d63547c49d411dedd2ca1261f",
+      "../vendor/base/cursor.lsrk": "c0ad61adc6590d8657d73cf2a868f70bb95a8f10b03e5ef155556e4dff8272f2",
+      "../vendor/base/digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+      "../vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "../vendor/base/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+      "../vendor/base/merge.lsrk": "bc5485e9e6d7f71ebde29c7a80703d04cfbe8dbf4093c8072ce3ae1216649c6d",
+      "../vendor/base/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "../vendor/base/pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+      "../vendor/base/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "../vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "vendor/base/ignore.lsrk": "12e2a103a2788b9775a96ce3ff567df1c2ff0dbe981da52d278c6602750e73ba"
+    }
+  },
+  "escape_table": "edd401345ded2ee167984cceab413666e1a22e66e50e98b9fc69b079f2557f08",
+  "stock": {
+    "command": "cargo test --offline --locked -p exact-apple-tool --lib build::prebuilt:: -- --test-threads=1",
+    "exit": 0,
+    "passed": 31,
+    "failed": 0,
+    "ignored": 4,
+    "failure_names": [],
+    "complete": true
+  },
+  "stock_ratchet": {
+    "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --exact ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result",
+    "exit": 101,
+    "passed": 0,
+    "failed": 1,
+    "ignored": 0,
+    "failure_names": [
+      "ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result"
+    ],
+    "complete": true,
+    "output": "\n---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----\nhello interim byte debt: 1 - 3781968 = -3781967 bytes\nhello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (1073707366) panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 467 filtered out; finished in 0.32s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n"
+  },
+  "stock_tool": {
+    "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 --skip terminating_an_exited_process_is_done_and_a_refused_signal_is_not",
+    "exit": 101,
+    "passed": 423,
+    "failed": 1,
+    "ignored": 43,
+    "failure_names": [
+      "ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result"
+    ],
+    "complete": true,
+    "output": "\n---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----\nhello interim byte debt: 1 - 3781968 = -3781967 bytes\nhello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (1074069832) panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\n\n\nfailures:\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 423 passed; 1 failed; 43 ignored; 0 measured; 1 filtered out; finished in 428.47s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n"
   },
   "pack_traces": {
     "command": "rustc --edition=2021 pack_trace.rs with Cargo dependencies and libprebuilt.a",
     "passed": 24
   },
   "differential": {
-    "command": "laser test test.lsrk --json --pilot-fuel 200000000",
-    "passed": 340,
+    "command": "laser test test.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000",
+    "passed": 541,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "wasm": 340,
-    "wasm_command": "laser build portable.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=2097152 -o test.wasm && node oracle/wasm.js test.wasm 340",
-    "wasm_approved": 1892,
-    "wasm_residual": 359
+    "wasm": 541,
+    "wasm_approved": 3556,
+    "wasm_residual": 616,
+    "wasm_command": "laser build portable.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=2097152 -o test.wasm && node oracle/wasm.js test.wasm 541"
   },
   "joined": {
     "command": "laser build apple_join.lsrk --release --lean --static-lib libat.a --emit-abi abi",
@@ -62,40 +112,375 @@
       "catalogue",
       "prebuilt"
     ],
-    "sources": 513,
-    "sha256": "655e190403e0bfdefb1d7ae09a6e7f786595e5d911ffeecaa689183bf86e93c8",
-    "approved": 17102,
-    "residual": 9641,
+    "sources": 518,
+    "sha256": "41e7e9dde71b12caf07ae8951f0e286253a038737ae942c234de5b286b609c24",
+    "approved": 17377,
+    "residual": 9784,
     "comparison": "rustc --edition=2021 -Awarnings wire.rs -L. -lstatic=at -o wire && ./wire",
     "wire_checks": 404
   },
+  "joined_wasm": {
+    "command": "laser build apple_join_wasm.lsrk --release --lean --target=wasm32 -o joined.wasm",
+    "approved": 17377,
+    "residual": 9784,
+    "sha256": "381ac9d750d90d05ef1f41cdd993f36a0cfac5936ee1156528e5adbb1f067c8e",
+    "exports": 928,
+    "calls": 5,
+    "wire_checks": 404,
+    "comparison": "node oracle/wire.js"
+  },
   "mutations": {
     "commands": [
-      "python3 -B oracle/sweep.py",
-      "python3 -B oracle/wire_sweep.py",
-      "python3 -B oracle/survey_cases.py"
+      "original commands in oracle/baseline.json",
+      "kmutate FILE --root . --seed 17 --jobs 2 --max 8 --fast FAST --run \"FAST full\" (FAST in oracle/mutation-pins.json)"
     ],
-    "files": 13,
+    "files": 17,
     "seed": 17,
-    "seeded": 36,
-    "refused": 33,
-    "survived": 3,
-    "unexplained": []
+    "seeded": 68,
+    "refused": 64,
+    "survived": 4,
+    "unexplained": [],
+    "inputs_sha256": "3fba99c9d49e0fd57950b10624b710cfd58a296da368e6320b6e12d499dbc49c"
   },
-  "stock": {
-    "command": "cargo test --offline --locked -p exact-apple-tool --lib build::prebuilt:: -- --test-threads=1",
+  "generated": {
+    "seed": 17,
+    "command": "python3 -B oracle/generate.py 1000000 all",
+    "counts": {
+      "commit_error": 1000000,
+      "commit": 1500000,
+      "xcode": 1500000,
+      "observation": 1500000,
+      "ledger": 1500000,
+      "holder": 1000000,
+      "decode_holder": 1000000,
+      "running": 1000000,
+      "env": 1000000,
+      "environment": 1000000,
+      "swift": 1000000,
+      "file": 1000000,
+      "files": 1000000,
+      "metadata": 1000000
+    }
+  },
+  "generated_stages": {
+    "warm": 1000000,
+    "digest": 1000000,
+    "validate": 1000000,
+    "seed": 17,
+    "command": "oracle/generate.py stages via check.sh"
+  },
+  "generated_plan": {
+    "command": "python3 -B oracle/plan_cases.py 1000000",
+    "seed": 17,
+    "registry": 1000000,
+    "for_plan": 1000000,
+    "valid_plan": 71278
+  },
+  "controls": {
+    "command": "rustc --edition=2021 build.rs and run Cargo build script per site",
+    "method": "pinned installed source before Rust type checking",
+    "sites": [
+      {
+        "file": "prebuilt.rs",
+        "entry": "new",
+        "line": 40,
+        "call": "at_prebuilt_hash_init",
+        "original": true
+      },
+      {
+        "file": "prebuilt.rs",
+        "entry": "update",
+        "line": 45,
+        "call": "at_prebuilt_hash",
+        "original": false
+      },
+      {
+        "file": "prebuilt.rs",
+        "entry": "frame",
+        "line": 53,
+        "call": "at_prebuilt_hash",
+        "original": false
+      },
+      {
+        "file": "prebuilt.rs",
+        "entry": "finalize",
+        "line": 58,
+        "call": "at_prebuilt_key",
+        "original": false
+      },
+      {
+        "file": "prebuilt.rs",
+        "entry": "links",
+        "line": 72,
+        "call": "at_prebuilt_links",
+        "original": true
+      },
+      {
+        "file": "prebuilt.rs",
+        "entry": "digest",
+        "line": 122,
+        "call": "at_prebuilt_digest",
+        "original": true
+      },
+      {
+        "file": "prebuilt.rs",
+        "entry": "authored_inert",
+        "line": 148,
+        "call": "at_prebuilt_inert",
+        "original": true
+      },
+      {
+        "file": "prebuilt.rs",
+        "entry": "for_plan",
+        "line": 188,
+        "call": "at_prebuilt_kind",
+        "original": true
+      },
+      {
+        "file": "prebuilt.rs",
+        "entry": "draws",
+        "line": 193,
+        "call": "at_prebuilt_draws",
+        "original": true
+      },
+      {
+        "file": "prebuilt.rs",
+        "entry": "calls",
+        "line": 198,
+        "call": "at_prebuilt_calls",
+        "original": true
+      },
+      {
+        "file": "prebuilt.rs",
+        "entry": "key",
+        "line": 226,
+        "call": "at_prebuilt_version",
+        "original": true
+      },
+      {
+        "file": "prebuilt.rs",
+        "entry": "rust_flags",
+        "line": 237,
+        "call": "at_prebuilt_rust_flags",
+        "original": true
+      },
+      {
+        "file": "prebuilt.rs",
+        "entry": "swift_defines",
+        "line": 242,
+        "call": "at_prebuilt_ordinary",
+        "original": true
+      },
+      {
+        "file": "prebuilt.rs",
+        "entry": "ordinary_swift_flags",
+        "line": 248,
+        "call": "at_prebuilt_ordinary",
+        "original": true
+      },
+      {
+        "file": "prebuilt.rs",
+        "entry": "swift_flag_selection",
+        "line": 279,
+        "call": "at_prebuilt_swift",
+        "original": true
+      },
+      {
+        "file": "prebuilt.rs",
+        "entry": "k_env",
+        "line": 375,
+        "call": "at_prebuilt_environment",
+        "original": false
+      },
+      {
+        "file": "prebuilt.rs",
+        "entry": "hash_files",
+        "line": 449,
+        "call": "at_prebuilt_files",
+        "original": true
+      },
+      {
+        "file": "prebuilt.rs",
+        "entry": "k_graph",
+        "line": 857,
+        "call": "at_prebuilt_metadata",
+        "original": false
+      },
+      {
+        "file": "prebuilt_local.rs",
+        "entry": "ordinary_swift_selection",
+        "line": 9,
+        "call": "at_prebuilt_ordinary",
+        "original": true
+      },
+      {
+        "file": "prebuilt_local.rs",
+        "entry": "still_running",
+        "line": 38,
+        "call": "at_prebuilt_running",
+        "original": true
+      },
+      {
+        "file": "prebuilt_local.rs",
+        "entry": "drop",
+        "line": 59,
+        "call": "at_prebuilt_lease",
+        "original": true
+      },
+      {
+        "file": "prebuilt_local.rs",
+        "entry": "drop",
+        "line": 62,
+        "call": "at_prebuilt_lease",
+        "original": true
+      },
+      {
+        "file": "prebuilt_local.rs",
+        "entry": "publish",
+        "line": 77,
+        "call": "at_prebuilt_lease",
+        "original": true
+      },
+      {
+        "file": "prebuilt_local.rs",
+        "entry": "publish",
+        "line": 84,
+        "call": "at_prebuilt_lease",
+        "original": true
+      },
+      {
+        "file": "prebuilt_local.rs",
+        "entry": "claim_host_build_with",
+        "line": 185,
+        "call": "at_prebuilt_lease",
+        "original": true
+      },
+      {
+        "file": "prebuilt_local.rs",
+        "entry": "workspace",
+        "line": 205,
+        "call": "at_prebuilt_workspace",
+        "original": true
+      },
+      {
+        "file": "prebuilt_local.rs",
+        "entry": "workspace",
+        "line": 214,
+        "call": "at_prebuilt_workspace",
+        "original": true
+      },
+      {
+        "file": "prebuilt_local.rs",
+        "entry": "commit_inputs",
+        "line": 402,
+        "call": "at_prebuilt_commit_inputs",
+        "original": true
+      },
+      {
+        "file": "prebuilt_local.rs",
+        "entry": "validate",
+        "line": 418,
+        "call": "at_prebuilt_validate",
+        "original": true
+      },
+      {
+        "file": "prebuilt_local.rs",
+        "entry": "k_owner",
+        "line": 428,
+        "call": "at_prebuilt_decode_holder",
+        "original": false
+      },
+      {
+        "file": "prebuilt_local.rs",
+        "entry": "k_record",
+        "line": 437,
+        "call": "at_prebuilt_holder",
+        "original": false
+      },
+      {
+        "file": "dev_host.rs",
+        "entry": "pack",
+        "line": 13,
+        "call": "at_prebuilt_pack_word",
+        "original": false
+      },
+      {
+        "file": "dev_host.rs",
+        "entry": "pack",
+        "line": 15,
+        "call": "at_prebuilt_pack_word",
+        "original": false
+      },
+      {
+        "file": "dev_host.rs",
+        "entry": "pack",
+        "line": 30,
+        "call": "at_pack_dev_sim",
+        "original": false
+      },
+      {
+        "file": "dev_host.rs",
+        "entry": "pack",
+        "line": 30,
+        "call": "at_pack_dev_device",
+        "original": false
+      },
+      {
+        "file": "dev_host.rs",
+        "entry": "pack",
+        "line": 44,
+        "call": "at_prebuilt_commit",
+        "original": false
+      },
+      {
+        "file": "dev_host.rs",
+        "entry": "pack",
+        "line": 45,
+        "call": "at_prebuilt_commit_error",
+        "original": false
+      },
+      {
+        "file": "dev_host.rs",
+        "entry": "pack",
+        "line": 47,
+        "call": "at_prebuilt_commit_error",
+        "original": false
+      },
+      {
+        "file": "dev_host.rs",
+        "entry": "pack",
+        "line": 65,
+        "call": "at_prebuilt_ledger",
+        "original": false
+      },
+      {
+        "file": "dev_host.rs",
+        "entry": "pack",
+        "line": 68,
+        "call": "at_prebuilt_ledger",
+        "original": false
+      },
+      {
+        "file": "dev_host.rs",
+        "entry": "pack",
+        "line": 78,
+        "call": "at_prebuilt_manifest",
+        "original": false
+      }
+    ],
+    "entries": 29,
+    "calls": 41,
+    "skipped_refused": 41,
+    "discarded_refused": 41
+  },
+  "focused": {
+    "command": "cargo test --offline --locked -p exact-apple-tool --lib build::prebuilt:: -- --test-threads=1 --skip device_inputs::",
     "exit": 0,
-    "passed": 31,
+    "passed": 21,
     "failed": 0,
-    "ignored": 4
-  },
-  "stock_ratchet": {
-    "command": "$RUST_TEST_WITH_ORACLE --exact ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result",
-    "exit": 101,
-    "passed": 0,
-    "failed": 1,
-    "ignored": 0,
-    "output": "\n---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----\nhello interim byte debt: 1 - 3781968 = -3781967 bytes\nhello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (1062034399) panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 468 filtered out; finished in 0.43s\n\n"
+    "ignored": 4,
+    "failure_names": [],
+    "complete": true
   },
   "integration": {
     "macos": {
@@ -103,14 +488,18 @@
       "exit": 0,
       "passed": 13,
       "failed": 0,
-      "ignored": 1
+      "ignored": 1,
+      "failure_names": [],
+      "complete": true
     },
     "resident": {
       "command": "cargo test --offline --locked -p exact-apple-tool --test resident --test resident_sources -- --test-threads=1",
       "exit": 0,
       "passed": 3,
       "failed": 0,
-      "ignored": 4
+      "ignored": 4,
+      "failure_names": [],
+      "complete": true
     },
     "tool": {
       "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 --skip terminating_an_exited_process_is_done_and_a_refused_signal_is_not",
@@ -118,17 +507,21 @@
       "passed": 423,
       "failed": 1,
       "ignored": 43,
-      "output": "\n---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----\nhello interim byte debt: 1 - 3781968 = -3781967 bytes\nhello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (1063212722) panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\n\n\nfailures:\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 423 passed; 1 failed; 43 ignored; 0 measured; 1 filtered out; finished in 286.06s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n"
+      "failure_names": [
+        "ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result"
+      ],
+      "complete": true,
+      "output": "\n---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----\nhello interim byte debt: 1 - 3781968 = -3781967 bytes\nhello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (1074625932) panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\n\n\nfailures:\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 423 passed; 1 failed; 43 ignored; 0 measured; 1 filtered out; finished in 212.23s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n"
     },
     "sdk": {
-      "command": "$LINKED_TEST --ignored --test-threads=1 --exact build::prebuilt::tests::prebuilt_key_uses_resolved_tools_and_compiler_flags build::prebuilt::tests::resident_key_tracks_layout_and_device_recipe_files build::prebuilt::tests::swift_tool_calls_use_the_rows_module_cache",
+      "command": "$LINKED_SDK_PROBES --ignored --test-threads=1 --exact build::prebuilt::tests::prebuilt_key_uses_resolved_tools_and_compiler_flags build::prebuilt::tests::resident_key_tracks_layout_and_device_recipe_files build::prebuilt::tests::swift_tool_calls_use_the_rows_module_cache",
       "exit": 0,
       "passed": 3,
       "failed": 0,
       "ignored": 0
     },
     "rebuild": {
-      "command": "$LINKED_TEST --ignored --test-threads=1 --exact build::prebuilt::tests::prebuilt_input_change_rebuilds_and_corruption_is_refused",
+      "command": "$LINKED_REBUILD --ignored --test-threads=1 --exact build::prebuilt::tests::prebuilt_input_change_rebuilds_and_corruption_is_refused",
       "exit": 0,
       "passed": 1,
       "failed": 0,
@@ -163,31 +556,7 @@
       }
     }
   },
-  "focused": {
-    "command": "cargo test --offline --locked -p exact-apple-tool --lib build::prebuilt:: -- --test-threads=1 --skip device_inputs::",
-    "exit": 0,
-    "passed": 21,
-    "failed": 0,
-    "ignored": 4
-  },
-  "verification": "Checks run in stages. The linked tool, dependent and resident suites preceded the ledger adapter switch. The 24 pack traces exercise the final adapter. The final overlay also ran the focused cases and SDK probes.",
-  "bench": {
-    "command": "./check.sh bench",
-    "workload": "commit-40",
-    "batch": 100000,
-    "pairs": 12,
-    "raw": "bench.json"
-  },
-  "joined_wasm": {
-    "command": "laser build apple_join_wasm.lsrk --release --lean --target=wasm32 -o joined.wasm",
-    "approved": 17102,
-    "residual": 9641,
-    "sha256": "2b6cce6d094a27d8cefc0896e727d21712ea21bf8a731289ef6003d779c9b696",
-    "exports": 922,
-    "calls": 5,
-    "wire_checks": 404,
-    "comparison": "node oracle/wire.js"
-  },
+  "same_failures": true,
   "coverage": {
     "1": {
       "files": 4,
@@ -214,12 +583,16 @@
     "stamp.lsrk": "7093154fcf8b825118ffdc0b9db006025596a8939926c003b4312212186eaaf4",
     "wire.lsrk": "c04208e2d442e56e1288134c79242ef19829beeb617e27f894c5a867b231788a",
     "manifest.lsrk": "231a4ee8f7c873f4c662ecb546deba5dd484f17652a2a2010a8b2131a48431c6",
-    "ledger.lsrk": "b9132b2b398f8a979a103b0946df08bd2cb79270f003b72ac51ecb00f2ce150d"
+    "ledger.lsrk": "b9132b2b398f8a979a103b0946df08bd2cb79270f003b72ac51ecb00f2ce150d",
+    "metadata.lsrk": "0cfb06d40a033be5b03edb1de985ff0ded7c6a55a5078f41612ad36afc93e982",
+    "environment.lsrk": "400fb6b623026a8065a0be1b22416a59fb9a2697e55f953acd5f4724b7851bdb",
+    "holder.lsrk": "1c1fc0e6cc04ff2b5942a3815766f4cd89a2d594b754ae633bf98b7536d2fc76",
+    "diagnostic.lsrk": "2e873cb9b52c4c3dffca38b30439eb6f23ccf85b18cba9ea89ff91d56ba5ba83"
   },
   "rung3": {
     "qualified": false,
     "reference_control": {
-      "command": "$RUST_TEST_WITH_ORACLE --exact ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result",
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --exact ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result",
       "passed": 0,
       "failed": 1,
       "ignored": 0,
@@ -257,14 +630,14 @@
         "refusal": "Swift has 23066 lines, ceiling 23000"
       },
       {
-        "command": "$LINKED_TEST --ignored --test-threads=1 --exact build::prebuilt::tests::prebuilt_key_uses_resolved_tools_and_compiler_flags build::prebuilt::tests::resident_key_tracks_layout_and_device_recipe_files build::prebuilt::tests::swift_tool_calls_use_the_rows_module_cache",
+        "command": "$LINKED_SDK_PROBES --ignored --test-threads=1 --exact build::prebuilt::tests::prebuilt_key_uses_resolved_tools_and_compiler_flags build::prebuilt::tests::resident_key_tracks_layout_and_device_recipe_files build::prebuilt::tests::swift_tool_calls_use_the_rows_module_cache",
         "passed": 3,
         "failed": 0,
         "ignored": 0,
         "status": 0
       },
       {
-        "command": "$LINKED_TEST --ignored --test-threads=1 --exact build::prebuilt::tests::prebuilt_input_change_rebuilds_and_corruption_is_refused",
+        "command": "$LINKED_REBUILD --ignored --test-threads=1 --exact build::prebuilt::tests::prebuilt_input_change_rebuilds_and_corruption_is_refused",
         "passed": 1,
         "failed": 0,
         "ignored": 0,

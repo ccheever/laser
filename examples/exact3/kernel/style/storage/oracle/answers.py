@@ -6,6 +6,9 @@ from pathlib import Path
 
 
 changes = {
+    'ks_storage_render': "if out_ret>0 && !dst.is_empty() { dst[0]=b'X'; }",
+    'ks_storage_stderr': 'if out_ret.op==3 { out_ret.key=33; }',
+    'ks_storage_file': "if state.op==1 && state.key==0 && out_ret>0 { path[0]=b'X'; }",
     'ks_style_props_pixels': "if out_ret>0 { dst[0]=b'?'; }",
     'ks_style_props_set_resolved': 'if out_ret==2 { out_ret=0; }',
     'ks_storage_resolve': 'if out_ret==2 { out_ret=0; }',
@@ -20,7 +23,7 @@ changes = {
 def instrument(path):
     text=path.read_text()
     exports={'ks_style_props_pixels','ks_style_props_set_resolved'}
-    for module in ('snapshot', 'relative', 'resolved'):
+    for module in ('snapshot', 'relative', 'resolved', 'file', 'diagnostic'):
         code=Path('storage',module+'.lsrk').read_text()
         exports.update(re.findall(r'@export_abi\npub fn (\w+)\(',code))
     assert exports==changes.keys(),exports
@@ -45,7 +48,24 @@ def audit(target,expected):
     assert baseline==expected
     refused=[]
     for name in changes:
-        answers=subprocess.check_output([exe],env=dict(os.environ,KS_CHANGE=name),timeout=45)
-        assert answers!=baseline, 'unused successful K output: '+name
+        env=dict(os.environ,KS_CHANGE=name)
+        if name in ('ks_storage_render','ks_storage_stderr'):
+            # The harvest example records stderr from a child process.
+            # Exercise the actual diagnostic call with a nonempty message.
+            probe=[exe.with_name('harvest'),'plain']
+            def stream(e):
+                return subprocess.run(probe,env=e,capture_output=True,check=True,timeout=45).stderr
+            assert stream(os.environ)==b'plain\n' and stream(env)!=b'plain\n',name
+        elif name=='ks_storage_file':
+            work=target/'ks-build'
+            out=work/'changed-build'
+            out.mkdir(exist_ok=True)
+            def build(e):
+                return subprocess.check_output([work/'skip/entry'],cwd=work/'integrated/kernel/style',
+                                               env=dict(e,OUT_DIR=str(out)),timeout=45)
+            assert build(os.environ)!=build(env),name
+        else:
+            answers=subprocess.check_output([exe],env=env,timeout=45)
+            assert answers!=baseline, 'unused successful K output: '+name
         refused.append(name)
     return refused

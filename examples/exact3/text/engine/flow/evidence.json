@@ -44,12 +44,12 @@
         },
         "byte_queries": 9668,
         "owner": {
-          "approved": 361,
-          "residual": 209
+          "approved": 385,
+          "residual": 231
         },
         "store": {
-          "approved": 340,
-          "residual": 113,
+          "approved": 360,
+          "residual": 123,
           "retirement_traces": 6
         },
         "cancellations": 11,
@@ -82,6 +82,7 @@
         "$LASER test publish_tests.lsrk --target=native64 --native-timeout-ms 3600000 --json",
         "$LASER test seal_tests.lsrk --target=native64 --native-timeout-ms 3600000 --json",
         "$LASER test store_cases.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test guard_endpoints.lsrk --target=native64 --native-timeout-ms 3600000 --json",
         "$LASER test normal_lead.lsrk --target=native64 --native-timeout-ms 3600000 --json",
         "$LASER test normal_tail.lsrk --target=native64 --native-timeout-ms 3600000 --json",
         "$LASER test normal_adj.lsrk --target=native64 --native-timeout-ms 3600000 --json",
@@ -126,6 +127,8 @@
         "$LASER test store_atomic.lsrk --target=native64 --native-timeout-ms 3600000 --json",
         "$LASER test store_room_empty.lsrk --target=native64 --native-timeout-ms 3600000 --json",
         "$LASER test store_wrong_id.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test mapped_source_limit.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test mapped_byte_exact.lsrk --target=native64 --native-timeout-ms 3600000 --json",
         "$LASER test access_kind.lsrk --target=native64 --native-timeout-ms 3600000 --json",
         "$LASER test access_edge.lsrk --target=native64 --native-timeout-ms 3600000 --json",
         "$LASER test access_atomic.lsrk --target=native64 --native-timeout-ms 3600000 --json",
@@ -136,6 +139,7 @@
         "$LASER test access_shapes.lsrk --target=native64 --native-timeout-ms 3600000 --json",
         "$LASER test seal_oom.lsrk --target=native64 --native-timeout-ms 3600000 --json",
         "$LASER test seal_reversed.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test seal_unchecked.lsrk --target=native64 --native-timeout-ms 3600000 --json",
         "$LASER test view_publish.lsrk --target=native64 --native-timeout-ms 3600000 --json",
         "$LASER test view_index.lsrk --target=native64 --native-timeout-ms 3600000 --json",
         "$LASER test view_shape.lsrk --target=native64 --native-timeout-ms 3600000 --json",
@@ -184,7 +188,7 @@
         "publication": 7,
         "views": 64
       },
-      "passed_per_arm": 260,
+      "passed_per_arm": 263,
       "mutations_refused": {
         "normal_lead": 2,
         "normal_tail": 3,
@@ -219,7 +223,7 @@
         "cell_char": 1,
         "cell_mark": 14,
         "store_byte": 18,
-        "store_span": 17,
+        "store_span": 18,
         "store_offset": 17,
         "store_match": 4,
         "store_empty": 1,
@@ -230,6 +234,8 @@
         "store_atomic": 1,
         "store_room_empty": 1,
         "store_wrong_id": 1,
+        "mapped_source_limit": 1,
+        "mapped_byte_exact": 1,
         "access_kind": 3,
         "access_edge": 4,
         "access_atomic": 3,
@@ -238,8 +244,9 @@
         "access_room": 1,
         "access_decor": 3,
         "access_shapes": 1,
-        "seal_oom": 1,
+        "seal_oom": 2,
         "seal_reversed": 1,
+        "seal_unchecked": 1,
         "view_publish": 3,
         "view_index": 1,
         "view_shape": 1,
@@ -285,9 +292,9 @@
           "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
         }
       },
-      "sweep_inputs": "05a0aa470170ca992fe89dea61042a122e0e72523f1935ec8306a1e1815f260f",
+      "sweep_inputs": "aa3e26e060c1dce8ce8729056940d04f569866afffbbfdd7e28efdeb0e0d511a",
       "directed": {
-        "receipt": "5c203b3ac889c45f81fce2eb3aeccaf25f20fa3d8ed22dea3b01e108e7cb5925",
+        "receipt": "aa7fc45bb5823abf92cfbf01539fa9ba4d156b744c549c28360c6290c3d007b4",
         "reused": []
       },
       "sha256": {
@@ -337,7 +344,7 @@
           "passed": 3,
           "ignored": 0
         },
-        "supplemental_values": 757,
+        "supplemental_values": 805,
         "dirty_fill": "X b",
         "native": {
           "successful": [

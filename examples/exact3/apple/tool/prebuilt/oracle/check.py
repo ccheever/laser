@@ -66,9 +66,10 @@ def build():
     return dict(command="laser "+" ".join(opts),approved=a,residual=t-a,sha256=hashlib.sha256(body.encode()).hexdigest())
 
 def replay():
-    body=join()+probes()
+    import fixed
+    body=join()+probes()+''.join(fixed.replay(name) for name in ('metadata','environment','holder','diagnostic'))
     (w/"test.lsrk").write_text(body)
-    cmd=["test","test.lsrk","--json","--pilot-fuel","200000000"]
+    cmd=["test","test.lsrk","--json","--pilot-fuel","200000000","--native-timeout-ms","3600000"]
     data=json.loads(run(laser,*cmd))
     count=body.count('\npub fn test_')
     assert data['ok'] and data['passed']==count and len(data['entries'])==1 and data['entries'][0]['status']=='complete',data
@@ -92,11 +93,20 @@ def differential(result,raw):
         assert observed==Path('oracle',file).read_text(),file
     assert pack.ledger(w)==Path('oracle/ledger.tsv').read_text()
     result['pack_traces']=dict(command="rustc --edition=2021 pack_trace.rs with Cargo dependencies and libprebuilt.a",passed=pack.trace(w))
-    result['oracle'].update(ledgers=6,sdk=10,hooks=76,manifests=2,
+    def lines(file): return len(Path('oracle',file).read_text().splitlines())
+    rest=Path('oracle/pack.jsons').read_text().strip()
+    manifests=0
+    while rest:
+        _,end=json.JSONDecoder().raw_decode(rest)
+        rest=rest[end:].strip()
+        manifests+=1
+    result['oracle'].update(ledgers=lines('ledger.tsv'),sdk=lines('sdk.tsv'),hooks=lines('hooks.tsv'),manifests=manifests,
         additional=['rustc --edition=2021 hooks.rs','rustc --edition=2021 sdk.rs','rustc --edition=2021 pack.rs with Cargo dependencies','rustc --edition=2021 ledger.rs with Cargo dependencies'])
     result["differential"]=replay()
 
 def main():
+    import pins
+    base=pins.snapshots()
     if sys.argv[1:]==["build"]:
         build()
         return
@@ -116,7 +126,9 @@ def main():
             columns_ns=["rust","k","shipping","rust_control"],pairs=rows,output_bytes=40,
             heap_payload_bytes=[0,0,40,0],compiler=pin,rustc=result["rustc"]),indent=2)+"\n")
         return
-    import workspace, integration, integration_run, record, wire_sweep, sweep, survey_cases
+    import workspace, integration, integration_run, record, generate, plan_cases, controls
+    result['base']=base
+    result['escape_table']=pins.unicode_table()
     if 'K_PIN' in env:
         assert result['compiler_pin']==env['K_PIN']
     Path('evidence.json').unlink(missing_ok=True)
@@ -124,17 +136,22 @@ def main():
     result['stock']=integration.suite(w,'exact-apple-tool',['--lib','build::prebuilt::','--','--test-threads=1'],'stock')
     result['stock_ratchet']=integration.suite(w,'exact-apple-tool',['--lib','--','--exact',
         'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result'],'stock-ratchet')
+    result['stock_tool']=integration.suite(w,'exact-apple-tool',integration_run.tool_args,'stock-tool')
     raw=workspace.harvest(w)
     differential(result,raw)
     subprocess.run([sys.executable,'-B','oracle/combined_check.py'],env=kenv,check=True)
     import combined_check
     result['joined']=record.joined(json.loads((w/'combined.json').read_text()),combined_check.run_vectors(w))
     result['joined_wasm']=combined_check.wasm_vectors(w,result['joined']['wire_checks'])
-    sweep.survey([x for x in Path('order').read_text().splitlines() if x!='wire.lsrk'])
-    wire_sweep.sweep()
-    survey_cases.run()
     result['mutations']=record.mutations(w)
+    result['mutations']['inputs_sha256']=pins.verify(w,result['compiler_pin'])
+    result['generated']=generate.generate(1000000,'all')
+    for name in ['metadata','environment','holder','diagnostic']:
+        assert (w/(name+'.jsonl')).read_bytes()==Path('oracle',name+'.jsonl').read_bytes(),name
+    result['generated_stages']=generate.stages(1000000)
+    result['generated_plan']=plan_cases.run(1000000)
     integration.install()
+    result['controls']=controls.check(w)
     result['focused']=integration.focused(w)
     result['integration']=integration_run.run(w)
     if platform.system()=='Darwin' and result['focused']['exit']==0:
@@ -145,9 +162,12 @@ def main():
             for target in ['resident_sources','resident']:
                 result['integration']['specimen_'+target]=ignored.specimen(w,workspace.tree,target)
     assert run(laser,"--version").strip()==pin
+    result['same_failures']=integration.compare(result['stock_tool'],result['integration']['tool'])
     record.save(result)
-    suites=[result[k] for k in ['stock','stock_ratchet','focused']]+list(result['integration'].values())
-    if any(suite['exit'] for suite in suites) or result['mutations']['unexplained']:
+    suites=[result['stock'],result['focused']]+[v for k,v in result['integration'].items() if k!='tool']
+    if (not result['same_failures'] or not result['stock_ratchet']['complete']
+        or not set(result['stock_ratchet']['failure_names'])<=set(result['stock_tool']['failure_names'])
+        or any(r['exit'] or not r.get('complete',True) for r in suites) or result['mutations']['unexplained']):
         raise SystemExit(1)
 
 if __name__=="__main__":

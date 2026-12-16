@@ -66,20 +66,6 @@ impl Chunks {
     }
 }
 
-fn publish(chunk: &Chunk, from: usize, order: &mut Mirror) -> u64 {
-    let entries = &chunk.entries[from..];
-    if entries.is_empty() {
-        return 0;
-    }
-    let mut ids = [0u32; CHUNK as usize];
-    for (dst, entry) in ids.iter_mut().zip(entries) {
-        *dst = entry.1;
-    }
-    let first = k::rc_order_position(chunk.id, from as u32).unwrap();
-    order.write_run(first, entries.len() as u32, |dst| {
-        assert!(k::rc_order_bytes(&ids[..entries.len()], dst).unwrap());
-    })
-}
 impl List {
     #[cfg(all(test, debug_assertions))]
     pub fn planning_work(&self) -> u64 {
@@ -97,7 +83,7 @@ impl List {
         let mut cursor = [0, self.len];
         std::iter::from_fn(move || {
             let width = if (cursor[0] as usize) < self.count() {
-                self.chunk(cursor[0] as usize).entries.len() as u32
+                self.width(cursor[0] as usize)
             } else {
                 0
             };
@@ -107,23 +93,22 @@ impl List {
             }
             assert_ne!(loan, u64::MAX);
             let dir = (loan >> 32) as usize;
-            Some(&self.chunk(dir).entries[..loan as u32 as usize])
+            Some((0..loan as u32 as usize).map(move |slot| self.row_slot(dir, slot)))
         })
         .flatten()
-        .map(|e| e.1)
     }
     fn seek(&self, entry: &Entry, bucket: bool, planning: bool) -> (usize, usize, bool) {
         let mut s = [0; 8];
         let mut code = k::rc_order_seek(&mut s, self.count() as u32, bucket).unwrap();
         while code != 0 {
-            let c = self.chunk(s[1] as usize);
+            let index = s[1] as usize;
             let cmp = match code {
-                1 => compare_entry(&c.entries[0], entry),
+                1 => self.compare_at(index, 0, entry),
                 2 => 0,
-                3 => compare_entry(&c.entries[s[2] as usize], entry),
+                3 => self.compare_at(index, s[2] as usize, entry),
                 _ => unreachable!("order probe"),
             };
-            code = k::rc_order_probe(&mut s, cmp, c.entries.len() as u32).unwrap();
+            code = k::rc_order_probe(&mut s, cmp, self.width(index)).unwrap();
             if !planning && code == 2 {
                 #[cfg(debug_assertions)]
                 self.planning_steps
@@ -210,14 +195,14 @@ impl List {
     ) -> u64 {
         let (at, place, found) = self.seek(&entry, false, false);
         entry.0 .0 = sort;
-        let current = &self.chunk(at).entries;
+        let current = self.width(at);
         let following = self.width(at + 1);
         let previous = at.checked_sub(1).map_or(0, |i| self.width(i));
         let mut sides = [0; 2];
         assert!(k::rc_order_sides(
             &mut sides,
             at as u32,
-            current.len() as u32,
+            current,
             place as u32,
             previous,
             following
@@ -225,7 +210,7 @@ impl List {
         .unwrap());
         let adjacent = |addr: u32| {
             (addr != u32::MAX)
-                .then(|| &self.chunk((addr >> 9) as usize).entries[(addr & 511) as usize])
+                .then(|| self.compare_at((addr >> 9) as usize, (addr & 511) as usize, &entry))
         };
         let prev = adjacent(sides[0]);
         let next = adjacent(sides[1]);
@@ -235,24 +220,17 @@ impl List {
             self.count() as u32,
             self.len,
             at as u32,
-            current.len() as u32,
+            current,
             place as u32,
             following,
-            prev.map_or(-1, |e| compare_entry(e, &entry)),
-            next.map_or(1, |e| compare_entry(e, &entry)),
+            prev.unwrap_or(-1),
+            next.unwrap_or(1),
             found,
             to_end,
         )
         .unwrap();
         assert_eq!(result, 0, "an ordered row");
         self.apply(&p, entry, chunks, edits, order, to_end)
-    }
-    fn width(&self, at: usize) -> u32 {
-        if at < self.count() {
-            self.chunk(at).entries.len() as u32
-        } else {
-            0
-        }
     }
     fn apply(
         &mut self,
@@ -288,10 +266,10 @@ impl List {
                     }
                 }
                 4 => edits.touch(self.chunk(at).id, &self.chunk(at).entries),
-                5 => marked += publish(self.chunk(at), slot, order),
+                5 => marked += self.publish(at, slot, order),
                 6 => {
                     for i in at..self.count() {
-                        marked += publish(self.chunk(i), 0, order);
+                        marked += self.publish(i, 0, order);
                     }
                 }
                 8 => self.retire(at, edits, chunks),

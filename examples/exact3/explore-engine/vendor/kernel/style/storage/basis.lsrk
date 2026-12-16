@@ -1,0 +1,12 @@
+// Some targets lower both min and max to a second-operand tie.
+// This policy is supplied by the target, never inferred from CSS.
+@export_abi
+pub fn ks_storage_basis(unit,vw,vh: u32,screen: bool,sw,sh: u32,second: bool) -> u32:
+	if second and (unit==2 or unit==3):
+		var x=vw
+		var y=vh
+		if screen:
+			x=sw
+			y=sh
+		if ((x|y)&0x7fffffff)==0: return y
+	return ks_viewport_unit_basis(unit:,vw:,vh:,screen:,sw:,sh:)

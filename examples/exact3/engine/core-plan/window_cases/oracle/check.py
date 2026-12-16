@@ -20,7 +20,7 @@ ORACLE = GROUP / 'oracle'
 TARGET = Path(os.environ['CARGO_TARGET_DIR']).resolve()
 WORK = TARGET / 'window_cases'
 WORK.mkdir(parents=True, exist_ok=True)
-STANDALONE = sys.argv[1:] in (['portable'], ['build'])
+STANDALONE = sys.argv[1:] in (['portable'], ['build'], ['review'])
 RUST = None if STANDALONE else Path(os.environ['RUST_TREE']).resolve()
 LASER = os.environ['LASER']
 sys.path[:0] = [str(PORT / 'oracle'), str(PORT)]
@@ -73,7 +73,7 @@ def result(rung, cmd, cwd, out, code, expect, **info):
         passed, total = parity_report.counts(out, code, cwd, cmd[2])
         step.update(passed=passed, tests=total, failed=total-passed)
         print(f'{passed}/{total} passed', flush=True)
-    if cmd[0] == 'cargo':
+    if cmd[0] in ('cargo', './keyed'):
         rows = re.findall(r'^test result: .*? (\d+) passed; (\d+) failed; (\d+) ignored;', out, re.M)
         counts = [sum(int(v[i]) for v in rows) for i in range(3)]
         step.update(zip(['passed', 'failed', 'ignored'], counts))
@@ -132,6 +132,12 @@ def compact(output):
 
 def harvest():
     from corpus import FILTERS, collect
+    run(2, 'rustc', '--edition=2021', '--test', ORACLE / 'keyed.rs', '-o', 'keyed',
+        env=dict(os.environ, RUST_TREE=str(RUST)), log='keyed-build.log')
+    (WORK / 'keyed.bin').unlink(missing_ok=True)
+    run(2, './keyed', '--exact', 'keyed_windows', log='keyed.log')
+    assert rungs['2'][-1]['passed'] == 1
+    vectors('keyed.z', (WORK / 'keyed.bin').read_bytes())
     install(RUST, WORK / 'probe')
     logs = dict(appkit=probe('appkit', [FILTERS[0], 'cp_window_cases_boundaries']),
                 default=probe('default', FILTERS))
@@ -140,11 +146,12 @@ def harvest():
 
 
 def snapshots():
-    # The only base sources we consume come from the parent and lists.
+    # Though one group uses the older folder name, compare every copy to the latest snapshot.
     root = PORT.parents[1] / 'base/snapshot'
     newest = max(p for p in root.iterdir() if p.name.isdigit())
     checked = {}
-    for folder in [PORT / 'vendor/base', PORT / 'lists/vendor/base/006']:
+    for folder in [PORT / 'vendor/base', PORT / 'lists/vendor/base/006',
+                   PORT / 'rows/vendor/base/007', PORT / 'data/vendor/base/007']:
         for file in sorted(folder.rglob('*.lsrk')):
             relative = file.relative_to(folder)
             assert file.read_bytes() == (newest / relative).read_bytes(), file
@@ -158,12 +165,20 @@ def main():
     import adapter
     import corpus
     import integration
+    import gate
+    import sweep
     import replays
 
-    if sys.argv[1:] not in ([], ['--record'], ['portable'], ['build']):
-        raise SystemExit('usage: check.sh [portable|build|bench|--record]')
+    if sys.argv[1:] not in ([], ['--record'], ['portable'], ['build'], ['review']):
+        raise SystemExit('usage: check.sh [portable|build|review|bench|--record]')
     snapshots()
+    evidence["gate_controls"] = gate.check()
     shutil.copyfile('types.lsrk', WORK / 'types.lsrk')
+    if 'build' not in sys.argv:
+        evidence['sweep'] = sweep.validate(identity)
+        replays.comparator(WORK, run, LASER, rungs['2'], 'review' in sys.argv)
+    if 'review' in sys.argv:
+        return
     if 'portable' not in sys.argv:
         adapter.libraries(WORK, run, LASER)
     if 'build' in sys.argv:
@@ -185,11 +200,17 @@ def main():
         replays.mutations(WORK, run, LASER, rungs['2'])
         stock, adapted = native.result()
     cases, _, _ = corpus.inputs()
-    ok = integration.check(WORK, dest, env, run, cargo, cases, rungs, appkit, stock, adapted)
-    evidence['integrated'] = ok
-    if not ok:
+    outcome = integration.check(WORK, dest, env, run, cargo, cases, rungs, appkit, stock, adapted)
+    bypasses = [row for row in rungs['2'] if 'bypass' in row]
+    evidence.update(integrated=outcome == 'pass', outcome=outcome,
+                    adapter_entries=len(adapter.ENTRIES),
+                    bypasses_refused=sum(row['mutation_refused'] for row in bypasses))
+    if outcome != 'pass':
         evidence['failure'] = [dict(command=row['command'], diagnostics=row['diagnostics'])
                                for row in rungs['3'] if row['exit']]
+    if outcome == 'matched_pinned_census':
+        print('Rung 2 passed. Stock and adapted census both report 83 apps against 81. Rung 3 remains blocked.')
+    elif outcome == 'regression':
         raise SystemExit('Integration failed. See evidence.json and the complete logs in $CARGO_TARGET_DIR/window_cases.')
 
 

@@ -1,56 +1,96 @@
 # Android window
 
-The session lends viewport samples to the window owner. K chooses
-keyboard placement, safe insets, the reporting gap, fold segments
-and the host actions for opening or restoring a window. The engine
-retains geometry, navigation state and the application directory.
+This group implements the [Android plan](../PLAN.md) for the three
+[window files](coverage.csv). Shipping Rust stays. The standalone check
+joins navigation, session and window in that order and links the K
+window directory, route provider and Plan image codec into a disposable
+copy of the Rust package.
 
-`ah_window_url_named` names a rejected URL without retaining its
-path. Begin at state zero with 65 writable bytes. Pass the same
-loan between chunks. States 1 through 64 count the retained scheme,
-65 denotes a longer scheme. A result of 256 plus the byte count
-publishes the name. A short loan returns all ones. The final chunk
-can be empty. Only a colon after a valid ASCII scheme publishes
-that scheme. Invalid input publishes the standard refusal label.
+## Interface and ownership
 
-The geometry input uses raw f32 words in viewport width, height,
-font, top, right, bottom, left and keyboard order. Two more words
-select the keyboard policy and safe placement. The result selects
-no resize, a simple resize or a placed resize. Its nine output
-words give the viewport and edges followed by padding and gap.
-Folds use width, height, dual and horizontal flags and two start
-and span pairs. The output follows the 25 words of ViewportFold.
-Rust handles calls to the engine and the loader, snapshots, app
-registration, boot errors and construction of the final error string.
-The K action flags request default route, insets, kept answers and
-saved navigation on open. For later calls they request acceptance,
-pumping and error publication. A failed open ends the sequence
-before any saved navigation is restored.
+| Rust item in window.rs | K implementation or request | State and release |
+|---|---|---|
+| AndroidApp and its app field | AhAppRegistration, ah_app_begin, ah_app_reply, ce_exact_app_new | Rust retains an Arc. The app provider owns the directory and auth epoch. |
+| AndroidApp::from_bytes | ah_window_from_bytes | Decode the Plan before allocating an app. A failed decode ends the operation. |
+| auth_epoch, find_window_by_target | ce_exact_app_auth_epoch, ce_exact_app_find_window_by_target | Return copied values from the directory. |
+| url_named | ah_window_url_named | K retains at most 65 bytes in the caller's buffer. |
+| Session::resize_window | ah_window_resize_window, ah_window_actions(5) | K places the sample and checks the verdict. A placed resize always pumps. |
+| new_in_app, new_in_app_with_kept, new_in_app_with_kept_and_ibc | ah_window_new_in_app, ah_window_resume, ah_app_register | Borrow the inputs. The engine takes the measure and wake closures once. Transfer the carrier on success. |
+| new_in_app_tier2_with_bridge, new_in_app_tier2_jni, new_in_app_with_hook | ah_window_hook_begin, ah_window_hook_complete, ah_window_resume | Install the requested shaper once before carrier admission. JNI owns VM access and references. |
+| Boot refusal | ah_window_error | Size before writing. The caller owns the final string. |
+| open_url, open_url_at | ah_window_actions(2), ah_message_write | Pump on success at zero or the supplied time. Publish the redacted diagnostic on failure. |
+| export_nav_snapshot | ce_export_nav_snapshot | The caller takes the fenced image. |
+| restore_nav_snapshot | ah_window_actions(3), ah_message_write, ce_windows_begin and ce_windows_complete | Explicit restore reports failure. Failed restore during boot retains the fresh route. |
+| sync_auth_fence, sync_auth_fence_at | ce_sync_auth_fence, ah_window_actions(4) | Pump on a changed epoch at zero or the supplied time. |
+| take_window_intents | ce_windows_begin and ce_windows_complete | Drain the provider's pending intents in order. |
+| set_fold_geometry, set_viewport_fold, column_rects | ce_set_fold_geometry, ah_window_set_viewport_fold, ce_column_rects | The engine commits legacy placement or a complete fold sample. Copy the current rectangles. |
 
-The stock tests share ten refused URLs, including the negative
-naming controls. The adapter runs the same inputs through K at
-the direct call, failed boot and failed navigation. Trace tag 2
-stores an exact repeat count, a 4096-byte block and the remaining
-bytes. K consumes every block. The input type is Rust str, so the
-seeded comparison generates valid strings with invalid schemes.
-It also splits inside UTF-8. Each generated input is tested in one
-piece and across two calls. The history supplement calls the pinned
-hostless helper only. The ignored APK case still requires a device.
+The ce_ entries belong to the [engine provider](../vendor/core/windows).
+The [Plan provider](vendor/plan) supplies the image codec. Rust still
+holds the engine, Session, loader, callbacks, shared references, final
+strings, carrier and host resources. Rust translates provider values
+including decoded Plan data and errors. The driver executes each
+requested operation on the owning thread. There is no Android device
+evidence for the JNI constructor.
 
-The implementation is 127 K lines. The 155 K lines of replay, ten
-shell lines, 137 Python lines for setup and substitution, 28 Rust
-adapter lines, 50 shared Rust loan lines and 237 Rust lines for
-capture, boundary cases and generation are scaffolding.
+## Call conventions
 
-Run `./window/check.sh` for the capture, replacement, replay,
-directed edits and review. Use `audit` for a fresh mechanical
-sample or `bench` for the three timing arms. The mechanical
-sample refused 80 of 82 edits. Both survivors use the scalar
-loop in place of some or all repeated-word skips. The signed-zero
-case found in the initial sample now rejects a strict comparison.
+Start a boot with eight zeroed u64 words. They hold session, generation,
+ticket, operation, flags, hook, first failing operation and failure
+status. Supply the URL byte count, native inset presence, kept length
+and saved length. K selects the root URL for an empty input. Only a
+primary unrooted plain or JNI launch can use a nonempty kept image.
 
-The [group check](evidence.json) passed 93 reference tests, 92
-replacement tests, 64 distinct cases in eight three-arm tests and
-Wasm, a million generated URLs, nine bypass faults and 16 directed
-changes. Both Rust runs skipped the history APK and the predictive
-Back JVM case. The latter is covered separately in the host report.
+| Operation | Meaning |
+|---|---|
+| 4, 5, 6 | Create the engine, optionally install the bridge, admit the carrier. |
+| 7, 8, 9 | Optionally apply insets, then open normally or with kept answers. |
+| 10, 11, 12 | Optionally restore saved navigation, transfer the engine, pump the loader. |
+| 13, 14, 15 | Release after failure, return a ready session or return the first error. |
+
+Reply with the session, generation, ticket and operation. Zero from
+resume rejects the reply without changing the job. Status 5 cancels
+the current effect. A failed boot owns no engine. A later cancellation
+requests cleanup. A retry needs a fresh job and generation. The Rust
+adapter completes synchronously with one generation per local job.
+
+URL scanning accepts chunks of a Rust str, including splits within a
+UTF-8 sequence. Start at zero with the same buffer on every call.
+States 1 through 64 count the retained prefix. State 65 means longer.
+A result of 256 plus the length publishes the label. A short buffer
+returns all ones. No path, query or raw engine detail is published.
+
+Resize takes raw f32 words for width, height, font, four edges in
+clockwise order from the top, and keyboard height. Word eight selects
+policy. Word nine carries safe placement in bit zero and the Arm
+signed-zero tie rule in bit one. The nine outputs are the viewport,
+edges, padding and gap. Fold takes width, height, dual and horizontal
+flags and two hinge start and span pairs. It writes 25 ViewportFold
+words.
+
+## Reproduce
+
+Source the lane environment. In a separate checkout set RUST_TREE
+to the pinned Exact3 root and use the tools and output directories
+in [PORTING.md](../../../PORTING.md). Run from this directory.
+
+- `./check.sh` captures the reference, compares [vectors](oracle/vectors.txt),
+  runs the three K test builds and Wasm, tests the linked adapter,
+  rejects bypasses and directed edits, checks recorded mutation inputs
+  and writes [evidence.json](evidence.json).
+- `./check.sh audit` also reruns the mechanical sample. See the
+  [five equivalent edits](mutation-survivors.tsv). For a new source
+  sample use `oracle/sweep.py` from the hybrid directory with the five
+  implementation stems and a scratch TMPDIR.
+- `python3 oracle/tier2.py` runs the separate host shaper feature
+  with reference, replacement and forced bypass.
+- `./check.sh bench` prints rotated paired samples. Run
+  `python3 oracle/summary.py` for the [recorded samples](oracle/bench.tsv).
+  [Research](research.md) gives the timing rule and limitations.
+
+The five group implementation files contain 264 K lines. Local
+scaffolding comprises 301 K replay lines, 119 Rust adapter lines,
+50 Rust loan lines, 421 other Rust harness lines, 499 Python lines
+including adapter generation, and 16 shell lines. The 161 unchanged
+Plan files (21,805 lines) and parent providers are separate dependencies.
+None of this scaffolding or vendored code counts toward coverage.

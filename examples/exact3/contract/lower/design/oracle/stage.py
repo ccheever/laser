@@ -12,8 +12,14 @@ oracle = Path(__file__).resolve().parent
 def stage():
     if tree is None: raise SystemExit('set RUST_TREE to the Exact3 checkout')
     # Mirror the workspace structure for relative paths, fixtures and build scripts.
-    # Only the lower package receives new files.
+    # The adapted pass also lends private scope frames from a local copy.
     if (overlay/'.source').exists() and (overlay/'.source').read_text()==str(tree):
+        # Restore the reference types source before every fresh run.
+        for path in ('contract/types/src/lib.rs','kernel/style/src/style/profiled.rs'):
+            loan=overlay/path
+            if not loan.is_symlink():
+                loan.unlink(missing_ok=True)
+                os.symlink(tree/path,loan)
         shutil.rmtree(lower,ignore_errors=True)
         shutil.copytree(tree/'contract/lower',lower,symlinks=True)
         examples()

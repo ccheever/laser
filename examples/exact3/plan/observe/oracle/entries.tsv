@@ -1,10 +1,10 @@
 entry	outcome	exit	seconds	first_failure
-lib.rs:27:quote_json	refused	-6	0.3	thread 'main' panicked at pairs.rs:38:9:
-lib.rs:31:encode	refused	-6	0.2	thread 'main' panicked at pairs.rs:38:9:
-lib.rs:39:decode_string	refused	-6	0.3	thread 'main' panicked at pairs.rs:38:9:
-lib.rs:93:decode	refused	-6	0.4	thread 'main' panicked at adapter/lib.rs:50:25:
-lib.rs:96:decode_observed	refused	-6	0.8	thread 'main' panicked at pairs.rs:38:9:
-lib.rs:99:state_schema	refused	-6	4.3	thread 'main' panicked at pairs.rs:38:9:
-wire.rs:2:width	accessor, no K call under the entry	0	18.8	
-wire.rs:13:Columns::read	accessor, no K call under the entry	0	16.1	
-wire.rs:48:pack	accessor, no K call under the entry	0	15.4	
+lib.rs:27:quote_json	refused	-6	0.2	thread 'main' panicked at pairs.rs:38:9:
+lib.rs:31:encode	refused	-6	0.0	thread 'main' panicked at pairs.rs:38:9:
+lib.rs:39:decode_string	refused	-6	0.0	thread 'main' panicked at pairs.rs:38:9:
+lib.rs:93:decode	refused	-6	0.0	thread 'main' panicked at adapter/lib.rs:50:25:
+lib.rs:96:decode_observed	refused	-6	0.0	thread 'main' panicked at pairs.rs:38:9:
+lib.rs:99:state_schema	refused	-6	1.1	thread 'main' panicked at pairs.rs:38:9:
+wire.rs:2:width	accessor, no K call under the entry	0	7.0	
+wire.rs:13:Columns::read	accessor, no K call under the entry	0	6.9	
+wire.rs:48:pack	accessor, no K call under the entry	0	8.0	

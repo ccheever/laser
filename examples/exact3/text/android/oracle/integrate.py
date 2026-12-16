@@ -38,7 +38,7 @@ def adapter(tree,src):
     data=original[original.index('/// Default regular'):original.index('const MAX_FALLBACK')]
     data+=original[original.index('/// A single shaped'):original.index('/// Exact UTF-16')]
     (src/'boundary.rs').write_text(data)
-    for module in ['lib.rs','jni.rs']:
+    for module in ['lib.rs','jni.rs','parts.rs']:
         shutil.copyfile('oracle/adapter/'+module,src/module)
 
 def jni_overlay(work,out):

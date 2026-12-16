@@ -1,0 +1,19 @@
+pub fn test_gc_content_catalog() -> bool:
+	facets fuel
+	var memory: FixedArray[u64,8192]=fixed_new()
+	var heap: FixedArray[u8,8192]=fixed_new()
+	var data: FixedArray[u8,4096]=fixed_new()
+	let words=memory.as_mut_slice()
+	let dst=data.as_mut_slice()
+	let n=gc_content_description_shape(edit words:, edit bytes: heap.as_mut_slice(), edit dst:)
+	if n<13 or dst[0]!=15 or dst.read_u32_le(9)!=8: return false
+	if gc_content_description_shape(edit words:, edit bytes: heap.as_mut_slice(), edit dst: dst.take_mut(n-1))!=0: return false
+	var k: FixedArray[u64,1]=fixed_new()
+	var t: FixedArray[u64,6]=fixed_new()
+	k[0]=4294967297
+	let keys=k.as_slice()
+	let tools=t.as_mut_slice()
+	let wire=b"\x0f\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	if gc_content_checked_tools(role: 4, node: 5, path: 4294967296, keys:, text: b"Sa", wire:, edit words:, edit tools:)!=2: return false
+	if tools[0]!=4 or tools[1]!=5 or tools[2]!=4294967296 or tools[3]!=5 or tools[4]!=5 or tools[5]!=keys[0]: return false
+	return gc_content_checked_tools(role: 4, node: 5, path: 4294967296, keys:, text: b"Sa", wire: b"\x03", edit words:, edit tools:)==0

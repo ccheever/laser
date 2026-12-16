@@ -1,0 +1,141 @@
+from "pass_cache.lsrk" import GvPassCacheRow, gv_pass_cache_victim, gv_pass_cache_store
+from "encoder.lsrk" import GvEncoderLease, gv_encoder_find, gv_encoder_store, gv_encoder_release
+from "context.lsrk" import GvContextLease, gv_context_observe, gv_context_can_release
+from "objects.lsrk" import GvObjectEntry, gv_objects_find
+from "shared.lsrk" import GvError
+from "native_result.lsrk" import GvNativeOutcome, gv_native_outcome, gv_native_error
+// provider cache.lsrk
+// provider ownership.lsrk#gv_objects_observe
+
+// Resolve an admitted attachment before recording. Pool ownership belongs
+// to the submitted buffer until the queue reports its actual serial.
+fn gv_objects_recording(edit encoders: Arena[GvEncoderLease], objects: Arena[GvObjectEntry], device: GvContextLease, loan: GvEncoderLease, view: u32) -> u32:
+	facets fuel
+	if loan.device!=device.generation or loan.held!=1 or device.lost!=0: return 4
+	let index=gv_objects_find(rows: objects, namespace: 2, id: view)
+	if index==objects.len: return 4
+	let attachment=objects.at(index)
+	if attachment.generation!=loan.device: return 4
+	let at=gv_encoder_find(rows: encoders, buffer: loan.buffer)
+	if at<encoders.len:
+		let old=encoders.at(at)
+		if old.held!=0: return 4
+	if not gv_encoder_store(edit rows: encoders, item: loan): return 3
+	return 0
+
+fn gv_objects_return_encoder(edit encoders: Arena[GvEncoderLease], device: GvContextLease, buffer, completed: u64) -> bool:
+	facets fuel
+	let at=gv_encoder_find(rows: encoders, buffer:)
+	if at==encoders.len or not gv_context_can_release(row: device): return false
+	var loan=encoders.at(at)
+	if loan.device!=device.generation or not gv_encoder_release(edit row: loan, completed:): return false
+	encoders[at]=loan
+	return true
+
+fn gv_objects_pass_error(edit device: GvContextLease, framebuffer: bool, code: i32) -> GvNativeOutcome:
+	var point: u32=15
+	if framebuffer: point=7
+	let e=gv_native_error(kind: 2, native: code, a: 0, b: 0)
+	return gv_objects_observe(edit device:, point:, e:, text_len: 0)
+
+// Restore a private K loan. Keys are in canonical rank order. The host
+// keeps only the native owners, in the order reported by K.
+fn gv_objects_unpack(edit rows: Arena[GvPassCacheRow], edit keys: Arena[u64], data: Slice[u64]) -> u32:
+	facets fuel
+	var p: u32=0
+	while p<data.len:
+		if data.len-p<6: return 3
+		if data[p]>1 or data[p+1]==0 or data[p+3]>1 or data[p+4]>1: return 2
+		if data[p+5]>as_u64(data.len-p-6): return 3
+		let n=as_u32(data[p+5])
+		let row=GvPassCacheRow(kind: as_u32(data[p]), identity: as_u64(rows.len), handle: data[p+1], serial: data[p+2], views: keys.len, pending: as_u32(data[p+3]))
+		if not gv_pass_cache_store(edit rows:, item: row) or not keys.push(as_u64(n)) or not keys.push(data[p+4]): return 3
+		p+=6
+		for i in 0..<n:
+			if not keys.push(data[p+i]): return 3
+		p+=n
+	return 0
+
+fn gv_objects_pack(rows: Arena[GvPassCacheRow], keys: Arena[u64], edit q: Slice[u64]) -> u32:
+	facets fuel
+	var p: u32=7
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		let n=as_u32(keys.at(row.views))
+		if q.len-p<6 or n>q.len-p-6: return 3
+		q[p]=as_u64(row.kind)
+		q[p+1]=row.handle
+		q[p+2]=row.serial
+		q[p+3]=as_u64(row.pending)
+		q[p+4]=keys.at(row.views+1)
+		q[p+5]=as_u64(n)
+		p+=6
+		for j in 0..<n: q[p+j]=keys.at(row.views+2+j)
+		p+=n
+	q[4]=as_u64(p-7)
+	return 0
+
+// Header: operation, kind, argument, key length, state length, answer,
+// owner position. Input key precedes state. Output state starts at 7.
+// Commit appends the final positions of newly adopted native holdings.
+@export_abi
+pub fn gv_objects_live(edit q: Slice[u64]) -> u32:
+	facets fuel
+	if q.len<7 or q[3]>as_u64(q.len-7): return 3
+	let key_len=as_u32(q[3])
+	if q[4]>as_u64(q.len-7-key_len): return 3
+	if q[0]>5 or q[1]>1: return 2
+	let op=q[0]
+	let kind=as_u32(q[1])
+	var rows: Arena[GvPassCacheRow]=arena_new(0)
+	var keys: Arena[u64]=arena_new(0)
+	let status=gv_objects_unpack(edit rows:, edit keys:, data: q.tail(7+key_len).take(as_u32(q[4])))
+	if status!=0: return status
+	q[5]=0
+	q[6]=0
+	if op<2:
+		var slot: u32=0
+		let hit=gv_objects_cache(edit rows:, edit keys:, kind:, key: q.tail(7).take(key_len), edit slot:)
+		if hit>1: return hit
+		if hit==0:
+			if op!=0: return 4
+			let row=rows.at(slot)
+			q[5]=row.handle
+		else:
+			if op==0:
+				let _=gv_objects_cache_remove(edit rows:, edit keys:, slot:)
+				return gv_objects_pack(rows:, keys:, edit q:)
+			if not gv_objects_cache_publish(edit rows:, slot:, handle: q[2]): return 2
+			for i in 0..<slot:
+				let row=rows.at(i)
+				q[6]+=as_u64(row.pending)
+	else if op==2:
+		let base=7+as_u32(q[4])
+		for i in 0..<rows.len:
+			let row=rows.at(i)
+			if row.pending!=0:
+				if q[5]>=as_u64(q.len-base): return 3
+				q[base+as_u32(q[5])]=as_u64(i)
+				q[5]+=1
+		if not gv_objects_cache_commit(edit rows:, edit keys:, serial: q[2]): return 4
+	else if op==3 or op==4:
+		var slot=rows.len
+		if op==3:
+			if gv_objects_cache_count(rows:, kind:)>32: slot=gv_pass_cache_victim(rows:, kind:, completed: q[2])
+		else:
+			for i in 0..<rows.len:
+				let row=rows.at(i)
+				if row.kind!=1 or row.pending!=0: continue
+				for j in 0..<as_u32(keys.at(row.views))/2:
+					let p=row.views+2+2*j
+					if keys.at(p)==1 and keys.at(p+1)==q[2]:
+						slot=i
+						break
+				if slot!=rows.len: break
+		if slot<rows.len:
+			q[5]=gv_objects_cache_remove(edit rows:, edit keys:, slot:)
+			q[6]=as_u64(slot)
+	else:
+		q[5]=as_u64(gv_objects_cache_count(rows:, kind: 0))
+		q[6]=as_u64(gv_objects_cache_count(rows:, kind: 1))
+	return gv_objects_pack(rows:, keys:, edit q:)

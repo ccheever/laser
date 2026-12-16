@@ -153,3 +153,56 @@ copy that file beside it.
 
 Host entries in shared/tree_digest_test.lsrk exercise the module on
 both targets; the replay compares node's own SHA-256.
+
+## shared/hourly_workers.lsrk
+
+`hourly::worker_settings` (loop/src/hourly.rs) with `deadlines::setting`
+and `hourly::worker_count`. Stable since 2026-12-16.
+
+* `lo_workers(kinds: Slice[u32], values: Slice[u64], text: Slice[u8],
+  edit counts: Slice[u64], edit message: Slice[u8]) -> u64`. Four slots:
+  EXACT_HOURLY_WORKERS, EXACT_HOURLY_TEST_THREADS, RUST_TEST_THREADS,
+  then the processor query. `kinds[i]` is 0 absent (slot 3: not asked
+  yet), 1 a value (`values[i]` spans the bytes in text; slot 3 holds the
+  count) or 2 an error (`values[i]` spans the host's text of the VarError
+  or io::Error). The result is one of:
+  * 0, with `counts[0]` workers and `counts[1]` test threads;
+  * 1 (ASK): query `available_parallelism`, fill slot 3, call again;
+  * 2: refused input (a kind above 2, a span outside text, a zero
+    count);
+  * `TOP|n`: an n-byte refusal written to message;
+  * `TOP|LONG|n` (`LONG` = 1<<62): message too short, nothing written.
+
+  Requires 4 kinds, 4 values and 2 counts. Only a 0 result writes
+  counts.
+* `lo_workers_parse(s: Slice[u8]) -> u64`: `usize::from_str` (64-bit)
+  and the positive filter. 0 means "{name} needs a positive integer".
+
+## shared/shell_steps.lsrk
+
+shlex 2.0.1 (`shlex::split`, `shlex::Shlex`) and `evidence::steps`
+(loop/src/hourly/artifacts/evidence.rs). Stable since 2026-12-16. Words
+are spans (`start<<32|count`) into the text the call writes; each call
+first copies the line to `text[0..line.len]`.
+
+* `lo_shlex_split(line: Slice[u8], edit text: Slice[u8], edit words:
+  Slice[u64]) -> u64`: the word count n, each word written after the
+  line and its span to `words`. On a refused line (an open quote or a
+  final backslash) it returns `TOP|n`, with the n words `shlex::Shlex`
+  yields before it stops already written. `shlex::split` is `None` on
+  TOP; iterating `Shlex::new` (units.rs) reads the n words either way.
+  Returns `TOP|LONG` when a buffer is short. `text.len >= 2*line.len`
+  and `words.len >= line.len/2+1` always suffice.
+* `lo_steps(line: Slice[u8], edit text: Slice[u8], edit list:
+  Slice[u64], edit work: Slice[u64]) -> u64`: the step count (at least
+  1), with the step list in `list`. Returns `TOP` where Rust returns
+  `None`, and `TOP|LONG` when text, list or work is short: grow the one
+  you can and call again. One record per step, in Rust's order:
+  * a header `joined|assignments<<8|words<<32`, where joined is 0 for
+    none, 1 `&&`, 2 `||`, 3 `;`, 4 `|`;
+  * the assignment spans, inherited from enclosing `sh -c` steps
+    first;
+  * the word spans.
+
+  It requires `text.len < 2^30`, `list.len < 2^24` and `work.len <
+  2^30`. `work` holds the words of each open `sh -c` level.

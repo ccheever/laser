@@ -2,6 +2,7 @@
 set -euo pipefail
 if [[ -n ${LANE_ROOT:-} ]]; then source "$LANE_ROOT/lane-env.sh"; fi
 cd "$(dirname "$0")"
+source oracle/wasm-env.sh
 if [[ -z ${CARGO_TARGET_DIR:-} ]]; then
     export CARGO_TARGET_DIR="$(python3 -c 'import tempfile; print(tempfile.mkdtemp(prefix="catalogue-check-"))')"
 fi

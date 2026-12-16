@@ -1,0 +1,78 @@
+from "json.lsrk" import base_accept
+
+// Commands 1 and 3 read the outstanding work before and after the
+// user's operation (2). Cancellation (4) and URL (5) are both requested
+// even when the cancellation reply has the wrong type. A failed
+// operation always ends the sequence at once.
+//
+// Response tags 0..6 are plain, scrolled, clocked, input, replied,
+// commit refused with cause, reply refused with cause. Tags 7..9
+// carry requests, cancellations and URL. The six words hold the next
+// operation, ticket presence, settlement verdict, payload kind,
+// number of kept work ordinals and validity of the cancellation reply.
+@export_abi
+pub fn ses_cli_step(phase, tag, verdict: u32, reply, ok: bool, before, after: Slice[u64], edit state: Slice[u32], edit ordinals: Slice[u32]) -> i64:
+	facets fuel
+	if state.len!=6 or state[0]!=phase or phase>5 or tag>9 or verdict>21: return -2
+	if phase==0:
+		state[0]=1
+		state[1]=0
+		if reply: state[1]=1
+		state[2]=22
+		for i in 3..<6: state[i]=0
+		return 1
+	var action=phase+1
+	if not ok:
+		action=10
+	else if phase==1:
+		if tag!=7: action=12
+	else if phase==2:
+		if tag==1 or tag==2: state[3]=tag
+		if tag==3:
+			if verdict!=0: action=7
+			else: state[3]=3
+		if tag==4:
+			if verdict==8 and state[1]==1: action=9
+			else if not model_delivered(verdict): action=8
+			else if verdict!=0: state[2]=verdict
+		if tag==5: state[2]=15
+		if tag==6: state[2]=21
+	else if phase==3:
+		if tag!=7:
+			action=12
+		else:
+			let n=ses_cli_filter(tickets: before,current: after,fresh: true,edit kept: ordinals)
+			if n<0: return -1
+			state[4]=as_u32(n)
+	else if phase==4:
+		if tag==8: state[5]=1
+	else if state[5]!=1 or tag!=9:
+		action=11
+	state[0]=action
+	return as_i64(action)
+
+// Encode the extra result fields for an input, clock or scroll.
+// value is a loan of the serialized ScrollPosition or clock number.
+@export_abi
+pub fn ses_cli_step_fields(kind: u32, engine: bool, reason, value: Slice[u8], edit scratch: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if kind>3 or base_validate(reason)!=as_u64(reason.len): return -2
+	var n=ses_cli_put(at: 0,s: b"{",edit dst:)
+	if kind==1 or kind==2:
+		if not base_accept(value): return -2
+		if kind==1: n=ses_cli_put(at: n,s: b"\"position\":",edit dst:)
+		else: n=ses_cli_put(at: n,s: b"\"now_ms\":",edit dst:)
+		n=ses_cli_put(at: n,s: value,edit dst:)
+	if kind==1 or kind==3:
+		if kind==1: n=ses_cli_put(at: n,s: b",",edit dst:)
+		n=ses_cli_put(at: n,s: b"\"through\":",edit dst:)
+		if engine:
+			let prefix=ses_cli_put(at: 0,s: b"engine: ",edit dst: scratch)
+			let end=ses_cli_put(at: prefix,s: reason,edit dst: scratch)
+			if end>as_u64(scratch.len): return -1
+			n=ses_cli_quoted(at: n,s: scratch.take(as_u32(end)),edit dst:)
+		else:
+			n=ses_cli_put(at: n,s: b"\"platform\"",edit dst:)
+	n=ses_cli_put(at: n,s: b"}",edit dst:)
+	if n>as_u64(dst.len): return -1
+	return as_i64(n)

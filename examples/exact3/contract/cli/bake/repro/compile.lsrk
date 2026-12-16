@@ -1,4 +1,0 @@
-// The three test modules need the driver's source-to-plan entry.
-// Argument and result stand for source and plan IDs in the shared store.
-pub fn cli_repro_compile(source: u32) -> u32:
-	return cli_compile(source)

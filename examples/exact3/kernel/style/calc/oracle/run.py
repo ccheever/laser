@@ -32,7 +32,14 @@ def core():
 def code():
     import re
     actions=(here.parent/"actions.lsrk").read_text()
-    return core()+re.sub('^from .* import .*$', '',actions,flags=re.M)+'\n'
+    # The lead's linked modules call the calc implementation. Join their
+    # original declarations once, just as the full style join does.
+    body = core() + re.sub('^from .* import .*$', '',actions,flags=re.M)+'\n'
+    from focus import focus
+    for name in ("calculation","byte_keys"):
+        shared = (root/"shared/linked"/(name+".lsrk")).read_text()
+        body = focus(body + shared, body, "")
+    return body
 
 if __name__=='__main__' and sys.argv[1:]==['--joined']:
     sys.argv.pop()

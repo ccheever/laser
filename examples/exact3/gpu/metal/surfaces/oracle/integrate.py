@@ -1,6 +1,6 @@
 """Run the lead's combined graph and production overlays, keeping tests intact."""
 from pathlib import Path
-import os, shutil, subprocess, json, re, sys, platform
+import hashlib, os, shutil, subprocess, json, re, sys, platform
 
 group=Path.cwd()
 work=Path(os.environ["TMPDIR"]).resolve()/"integration"
@@ -18,7 +18,7 @@ def run(args,log,expected_failure=False,**kwargs):
     print(log,flush=True)
     p=subprocess.run(args,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,**kwargs)
     (work/log).write_text(p.stdout)
-    cmd=" ".join(map(str,args)).replace(str(work),"$GM_WORK").replace(os.environ["LASER"],"$LASER")
+    cmd=" ".join(map(str,args)).replace(str(work),"$GM_WORK").replace(os.environ["CARGO_TARGET_DIR"],"$CARGO_TARGET_DIR").replace(os.environ["LASER"],"$LASER")
     commands.append(dict(command=cmd,exit=p.returncode))
     if expected_failure is not None and bool(p.returncode)!=expected_failure:
         print(p.stdout[-4000:])
@@ -26,7 +26,23 @@ def run(args,log,expected_failure=False,**kwargs):
     return p.stdout
 
 def cargo(tree,*args):
-    return ["cargo","test","--offline","--locked","--manifest-path",tree/"Cargo.toml","-p","exact-gpu-metal",*args]
+    # Cargo may give two path copies of this package the same artifact
+    # name. Do not let one tree reuse the other's test executables.
+    target=["--target-dir",work/"stock-target"] if tree==work/"stock" else []
+    return ["cargo","test","--offline","--locked","--manifest-path",tree/"Cargo.toml","-p","exact-gpu-metal",*target,*args]
+
+def executable(output,tag,joined):
+    (binary,)=re.findall(r"Running (?:unittests src/lib.rs|tests/pacing.rs) \((.+)\)",output)
+    path=Path(binary)
+    nm=run(["nm",path],tag+"-symbols.log")
+    names=sorted(set(re.findall(r" T _(laser_gm_surfaces_\w+)$",nm,re.M)))
+    required={"laser_gm_surfaces_"+s for s in ("extent","pick","reservation","stop_at")}
+    if joined:
+        assert required.issubset(names),(tag,names)
+    else:
+        assert not names,(tag,names)
+    return dict(sha256=hashlib.sha256(path.read_bytes()).hexdigest(),surface_symbols=names)
+
 
 def snapshot(tree):
     build=tree/"metal/build.rs"
@@ -43,13 +59,50 @@ def snapshot(tree):
         build.write_text(saved)
         fixture.unlink(missing_ok=True)
 
+def held(tree,label):
+    path=tree/"metal/src/surface.rs"
+    original=path.read_text()
+    try:
+        name="surface::held_update_matches_its_own_extent"
+        source=original+"\n"+(group/"oracle/held.rs").read_text()
+        path.write_text(source)
+        cmd=cargo(tree,"--lib",name,"--","--exact")
+        output=run(cmd,label+"-held.log")
+        assert name+" ... ok" in output
+        result=integration.counts(output)
+        if label=="joined":
+            # Keep the K result on the no-pending path. On the held path
+            # consume it and substitute M7's unconditional true.
+            anchor="fits.is_some(), fits.unwrap_or(false)).unwrap()"
+            assert source.count(anchor)==1
+            path.write_text(source.replace(anchor,anchor+" || fits.is_some()"))
+            log=run(cmd,"held-wrong-answer.log",expected_failure=True)
+            assert name+" ... FAILED" in log and "held width differs" in log
+            result["refused"]="held width differs"
+        return result
+    finally:
+        path.write_text(original)
+
+def stop_case(tree,label):
+    name="pacing_tests::stopping_joins_the_pacing_thread"
+    output=run(cargo(tree,"--lib",name,"--","--exact"),label+"-stop.log",expected_failure=None)
+    exit_code=commands[-1]["exit"]
+    binary=executable(output,label+"-stop",label=="joined")
+    status=re.findall(r"^test "+re.escape(name)+r" \.\.\. (ok|FAILED)$",output,re.M)
+    assert len(status)==1 and (status[0]=="ok")== (exit_code==0)
+    return dict(name=name,status=status[0],load=os.getloadavg(),binary=binary)
+
+
 def live(tree,log):
+    load=os.getloadavg()
     output=run(cargo(tree,"--test","pacing","--","--ignored"),log,expected_failure=None)
+    exit_code=commands[-1]["exit"]
+    binary=executable(output,log.removesuffix(".log"),tree==work/"gpu")
     lines=output.splitlines()
     failures=[line for line in lines if line.startswith("FAIL ")]
     assert "host layer lifecycle: passed" in lines and any(x.startswith("live resize:") for x in lines)
     assert "pacing: "+str(len(failures))+" failures" in lines
-    assert bool(commands[-1]["exit"])==bool(failures)
+    assert bool(exit_code)==bool(failures)
     # Named cases inside the custom harness, independent of cycle number.
     names=set()
     for line in failures:
@@ -57,7 +110,7 @@ def live(tree,log):
         if test in ("events","teardown"):
             test+="/"+re.split(r" cycle \d+:|:",detail,1)[0]
         names.add(test)
-    return dict(exit=commands[-1]["exit"],failures=sorted(names),
+    return dict(exit=exit_code,binary=binary,failures=sorted(names),load_start=load,load_end=os.getloadavg(),
                 output=[s for s in lines if s.startswith(("FAIL ","host layer lifecycle",
                         "live resize","cycles ","teardown ","NOT RUN here:","pacing: "))])
 
@@ -89,6 +142,10 @@ def main():
     report=dict(commands=commands,graph=graph)
     report["wasm"]=json.loads(run(["node","oracle/portable.mjs",work/"metal_joined.wasm"],"wasm.log"))
     if platform.system()=="Darwin":
+        # Limit GPU contention equally. A single worker puts the test
+        # label on the allocation sample line, breaking lifecycle.rs.
+        os.environ["RUST_TEST_THREADS"]="2"
+        report["test_threads"]=os.environ["RUST_TEST_THREADS"]
         src=Path(os.environ["RUST_TREE"]).resolve()/"gpu"
         tree=work/"gpu"
         if tree.exists(): shutil.rmtree(tree)
@@ -98,16 +155,27 @@ def main():
         (tree/"metal/build.rs").touch()
         rows,observed=probe(tree,group,work,run,"record" in sys.argv)
         if (work/"stock").exists(): shutil.rmtree(work/"stock")
+        stock_tree=stock_copy(src)
+        (stock_tree/"metal/build.rs").touch()
+        report["held"]={"stock":held(stock_tree,"stock")}
+        report["detach"]={"stock":stop_case(stock_tree,"stock")}
         integration.overlay(tree,["joined"])
         report["source_controls"]=calls.check(src/"metal/src",tree/"metal/src",group/"oracle/entries")
         report["answer_controls"]=calls.controls(src/"metal/src",tree,group,work,cargo,run)
         assert rows==observed("overlay-api.log")
         report["public_observations"]=len(rows)
+        report["held"]["joined"]=held(tree,"joined")
+        report["detach"]["joined"]=stop_case(tree,"joined")
+        save(report)
         for name in ["src/window_tests.rs","src/window_change_tests.rs","tests/surface.rs","tests/pacing.rs","tests/window/cycles.rs","tests/window/host.rs"]:
             assert (src/"metal"/name).read_bytes()==(tree/"metal"/name).read_bytes()
         timed=run(cargo(tree,"--lib","the_present_conversion_is_timed","--","--ignored"),"conversion.log")
         assert "the_present_conversion_is_timed ... ok" in timed
         report["measurement"]=integration.counts(timed)
+        regressions=[]
+        detach=report["detach"]
+        if detach["stock"]["status"]=="ok" and detach["joined"]["status"]!="ok":
+            regressions.append(detach["joined"]["name"])
         for pkg in ["metal","painter"]:
             output,counts,failed=suite(tree,pkg,pkg+".log")
             report[pkg]=counts
@@ -115,7 +183,8 @@ def main():
                 _,control,stock=suite(stock_copy(src),pkg,"stock-"+pkg+".log")
                 report[pkg+"_failures"]=dict(joined=failed,stock=stock,stock_counts=control)
                 save(report)
-                assert set(failed)<=set(stock) and sum(counts.values())==sum(control.values())
+                assert sum(counts.values())==sum(control.values())
+                regressions.extend(sorted(set(failed)-set(stock)))
             if pkg=="metal":
                 assert "host layer lifecycle: passed" in output
                 report["scoped_counts"]=verify(src/"metal",output+timed)
@@ -132,17 +201,23 @@ def main():
         save(report)
         report["runtime_controls"]=bypass(tree)
         save(report)
+        control=live(stock_copy(src),"stock-windowed.log")
+        report["stock_windowed"]=control
+        save(report)
         joined=live(tree,"windowed.log")
+        assert joined["binary"]["sha256"]!=control["binary"]["sha256"]
+        report["joined_binary"]=joined["binary"]
         report["windowed"]=joined["output"]
         if joined["failures"]:
             report["window_failure"]=joined["output"]
-            save(report)
-            control=live(stock_copy(src),"stock-windowed.log")
-            added=sorted(set(joined["failures"])-set(control["failures"]))
-            report["live_comparison"]=dict(joined=joined["failures"],stock=control,added=added)
-            save(report)
-            print("windowed failures",joined["failures"],"stock",control["failures"],flush=True)
-            assert not added,added
+        added=sorted(set(joined["failures"])-set(control["failures"]))
+        report["live_comparison"]=dict(joined=joined["failures"],stock=control["failures"],
+            added=added,joined_load=[joined["load_start"],joined["load_end"]])
+        regressions.extend(added)
+        report["regressions"]=regressions
+        save(report)
+        print("windowed failures",joined["failures"],"stock",control["failures"],flush=True)
+        assert not regressions,regressions
     else:
         report["skipped"]=["Metal and painter require Apple"]
     save(report)

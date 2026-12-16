@@ -9,6 +9,7 @@ mod k {
 #[derive(Default)]
 struct Stats {
     tested: u64,
+    libm_differences: u64,
     different: u64,
     max_ulp: u64,
     nan_class: u64,
@@ -24,8 +25,9 @@ impl Stats {
         let class = |w: u64| w & (sign - 1) > inf;
         let equal = |a, b| a == b || (class(a) && class(b));
         let [got, want, host] = words;
+        self.libm_differences += u64::from(!equal(got, want));
         assert!(
-            equal(got, want),
+            self.libm_differences == 0,
             "{name}({input:x?}): K {got:x} libm {want:x}"
         );
         self.tested += 1;
@@ -142,8 +144,8 @@ fn main() {
     }
     for (name, s) in stats {
         println!(
-            "{name} {} {} {} {}",
-            s.tested, s.different, s.max_ulp, s.nan_class
+            "{name} {} {} {} {} {}",
+            s.tested, s.libm_differences, s.different, s.max_ulp, s.nan_class
         );
     }
     let mut checked = 0;

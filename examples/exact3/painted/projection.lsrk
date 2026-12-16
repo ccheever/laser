@@ -171,6 +171,11 @@ fn painted_error(edit dst: Slice[u8], first: Slice[u8], id: u32, last: Slice[u8]
 // Preorder parents must precede children, so ancestry always terminates.
 pub fn painted_read(revision: u64, full: bool, rows, pool, colour: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
+	var order: Arena[u32]=arena_new(0)
+	return painted_project(revision:, full:, rows:, pool:, colour:, edit order:, edit dst:)
+
+fn painted_project(revision: u64, full: bool, rows, pool, colour: Slice[u8], edit order: Arena[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
 	if full and colour.len!=0:
 		let refusal=painted_colours(colour:, edit dst:)
 		if refusal!=0: return refusal
@@ -202,8 +207,7 @@ pub fn painted_read(revision: u64, full: bool, rows, pool, colour: Slice[u8], ed
 			return painted_error(edit dst:, first: b"node ", id: painted_word(rows:, i:, field: 0), last: b" lacks its role, name or frame; publish the missing scene fact")
 		if not painted_access(rows:, pool:, i:, edit dst:, edit w:): return -1
 	if not full: return as_i64(w.pos)
-	var order: Arena[u32]=arena_new(0)
-	if not painted_order(rows:, edit slots: order): return -2
+	if not painted_order(rows:, edit slots: order): return -4294967298
 	for pass in 0..<3:
 		let mark=w.pos
 		var count: u32=0

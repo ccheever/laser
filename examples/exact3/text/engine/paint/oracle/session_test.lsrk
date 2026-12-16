@@ -1,0 +1,130 @@
+fn te_paint_test_begin(edit jobs: Arena[TePaintSession], edit cores: Arena[TeCoreLease]) -> bool:
+	return te_paint_begin(edit jobs:, edit cores:, slot: 0, start: 0, first: 0, fit: 1, end: 1, placed: false, positions: false, soft: false, paragraph: true)
+
+fn te_paint_test_step(edit jobs: Arena[TePaintSession], id, reply: u32) -> u32:
+	return te_paint_session_step(edit jobs:, id:, reply:, index: 0, ticket: 22)
+
+fn te_paint_test_start(edit jobs: Arena[TePaintSession], id: u32) -> bool:
+	var cells: Arena[TeFlowSlot]=arena_new(0)
+	if te_paint_read_end(edit jobs:, id:, cells:, trimmed: 0)!= -1: return false
+	if not te_paint_grant(edit jobs:, id:) or te_paint_grant(edit jobs:, id:): return false
+	if te_paint_test_step(edit jobs:, id:, reply: 0)!=19: return false
+	for i in 0..<3:
+		if te_paint_read_end(edit jobs:, id:, cells:, trimmed: 0)!=0: return false
+	if jobs.at(id).steps!=128 or jobs.at(id).trim.fit!=1: return false
+	if te_paint_read_end(edit jobs:, id:, cells:, trimmed: 0)!= -1: return false
+	if te_paint_test_step(edit jobs:, id:, reply: 0)!=1: return false
+	if te_paint_test_step(edit jobs:, id:, reply: 1)!=1: return false
+	return te_paint_test_step(edit jobs:, id:, reply: 0)==2
+
+@export_abi
+fn test_te_paint_cancel_sessions() -> bool:
+	var cores: Arena[TeCoreLease]=arena_new(0)
+	var jobs: Arena[TePaintSession]=arena_new(0)
+	if te_paint_test_begin(edit jobs:, edit cores:): return false
+	if not te_core_publish(edit rows: cores, core: 91): return false
+	for i in 0..<3:
+		if not te_paint_test_begin(edit jobs:, edit cores:): return false
+		if i!=0:
+			if not te_paint_test_start(edit jobs:, id: i): return false
+			if te_paint_test_step(edit jobs:, id: i, reply: 5)!=3: return false
+			if te_paint_test_step(edit jobs:, id: i, reply: 1)!=18: return false
+			if te_paint_resume(edit jobs:, id: i, ticket: 22, payload: 1, failed: false): return false
+			if not te_paint_grant(edit jobs:, id: i): return false
+			if te_paint_resume(edit jobs:, id: i, ticket: 21, payload: 1, failed: false): return false
+			if i==2:
+				if not te_paint_resume(edit jobs:, id: i, ticket: 22, payload: 1, failed: true): return false
+				if jobs.at(i).job.phase!=5 or jobs.at(i).steps!=127: return false
+				if te_paint_test_step(edit jobs:, id: i, reply: 0)!=2: return false
+				if te_paint_test_step(edit jobs:, id: i, reply: 5)!=3: return false
+				if te_paint_test_step(edit jobs:, id: i, reply: 1)!=19: return false
+		if te_paint_publish(edit jobs:, id: i): return false
+		if te_paint_release(edit jobs:, edit cores:, id: i)!=1: return false
+		if te_paint_release(edit jobs:, edit cores:, id: i)!=0: return false
+		if te_paint_resume(edit jobs:, id: i, ticket: 22, payload: 1, failed: false): return false
+		if jobs.at(i).state!=3: return false
+		if i==2 and jobs.at(i).waiting.phase!=2: return false
+		if i<2 and jobs.at(i).waiting.phase!=3: return false
+	if jobs.at(0).trim.phase!=2 or jobs.at(1).trim.phase!=1: return false
+	return te_core_drop(edit rows: cores, slot: 0, owner: true)==2
+
+@export_abi
+fn test_te_paint_session_publish() -> bool:
+	var cores: Arena[TeCoreLease]=arena_new(0)
+	var jobs: Arena[TePaintSession]=arena_new(0)
+	var glyphs: Arena[TePlacement]=arena_new(0)
+	var atomics: Arena[TePlacement]=arena_new(0)
+	var pieces: Arena[TePlacement]=arena_new(0)
+	var ranges: Arena[TePlacement]=arena_new(0)
+	if not te_core_publish(edit rows: cores, core: 89): return false
+	if not te_paint_test_begin(edit jobs:, edit cores:): return false
+	if not te_paint_test_start(edit jobs:, id: 0): return false
+	if te_core_drop(edit rows: cores, slot: 0, owner: true)!=1: return false
+	if te_paint_test_begin(edit jobs:, edit cores:): return false
+	if te_paint_test_step(edit jobs:, id: 0, reply: 5)!=3: return false
+	if te_paint_test_step(edit jobs:, id: 0, reply: 1)!=18: return false
+	if not te_paint_grant(edit jobs:, id: 0): return false
+	if not te_paint_resume(edit jobs:, id: 0, ticket: 22, payload: 14, failed: false): return false
+	if te_paint_resume(edit jobs:, id: 0, ticket: 22, payload: 14, failed: false): return false
+	for i in 0..<127:
+		if te_paint_test_step(edit jobs:, id: 0, reply: 1)!=4: return false
+	if te_paint_test_step(edit jobs:, id: 0, reply: 0)!=19: return false
+	if not te_paint_grant(edit jobs:, id: 0): return false
+	if te_paint_test_step(edit jobs:, id: 0, reply: 0)!=5: return false
+	if te_paint_test_step(edit jobs:, id: 0, reply: 0)!=2: return false
+	if te_paint_test_step(edit jobs:, id: 0, reply: 0)!=7: return false
+	if te_paint_test_step(edit jobs:, id: 0, reply: 0)!=7: return false
+	if te_paint_test_step(edit jobs:, id: 0, reply: 0)!=8: return false
+	if te_paint_test_step(edit jobs:, id: 0, reply: 1)!=12: return false
+	var row=TePlacement(tag: 0, payload: 3, start: 0, end: 1, pen: -3, baseline: 16)
+	if te_paint_stage(edit jobs:, id: 0, edit rows: glyphs, row:): return false
+	row.tag=4
+	if te_paint_stage(edit jobs:, id: 0, edit rows: atomics, row:): return false
+	row.tag=1
+	if te_paint_stage(edit jobs:, id: 1, edit rows: atomics, row:): return false
+	if not te_paint_stage(edit jobs:, id: 0, edit rows: atomics, row:): return false
+	row.tag=3
+	if not te_paint_stage(edit jobs:, id: 0, edit rows: ranges, row:): return false
+	if te_paint_test_step(edit jobs:, id: 0, reply: 3)!=16: return false
+	row.tag=0
+	if not te_paint_stage(edit jobs:, id: 0, edit rows: glyphs, row:): return false
+	if te_placement(rows: glyphs, span: jobs.at(0).glyphs, index: 0)!=1: return false
+	if te_paint_test_step(edit jobs:, id: 0, reply: 0)!=12: return false
+	if te_paint_test_step(edit jobs:, id: 0, reply: 0)!=14: return false
+	row.tag=2
+	if not te_paint_stage(edit jobs:, id: 0, edit rows: pieces, row:): return false
+	if te_paint_test_step(edit jobs:, id: 0, reply: 0)!=15: return false
+	if te_paint_test_step(edit jobs:, id: 0, reply: 0)!=17: return false
+	if not te_paint_publish(edit jobs:, id: 0) or te_paint_publish(edit jobs:, id: 0): return false
+	let s=jobs.at(0)
+	if te_placement(rows: glyphs, span: s.glyphs, index: 0)!=0 or glyphs.at(0).pen!= -3: return false
+	if te_placement(rows: atomics, span: s.atomics, index: 0)!=0: return false
+	if te_placement(rows: ranges, span: s.ranges, index: 0)!=0: return false
+	if te_placement(rows: pieces, span: s.pieces, index: 0)!=0: return false
+	if te_paint_release(edit jobs:, edit cores:, id: 0)!=2: return false
+	return te_paint_release(edit jobs:, edit cores:, id: 0)==0
+
+@export_abi
+fn test_te_paint_read_credit() -> bool:
+	var cores: Arena[TeCoreLease]=arena_new(0)
+	var jobs: Arena[TePaintSession]=arena_new(0)
+	var cells: Arena[TeFlowSlot]=arena_new(0)
+	if not te_core_publish(edit rows: cores, core: 3): return false
+	if te_paint_begin(edit jobs:, edit cores:, slot: 0, start: 0, first: 1, fit: 0, end: 2, placed: true, positions: true, soft: true, paragraph: false): return false
+	if not te_paint_begin(edit jobs:, edit cores:, slot: 0, start: 0, first: 0, fit: 2, end: 2, placed: true, positions: true, soft: true, paragraph: false): return false
+	if not te_paint_grant(edit jobs:, id: 0): return false
+	if te_paint_read_end(edit jobs:, id: 0, cells:, trimmed: 0)!= -1: return false
+	if not te_slots_append(edit rows: cells, byte: 0, packed: 0x030000ad): return false
+	if not te_slots_append(edit rows: cells, byte: 2, packed: 0x0800200b): return false
+	if te_paint_read_end(edit jobs:, id: 0, cells:, trimmed: 1)!= -1: return false
+	if jobs.at(0).steps!=128 or jobs.at(0).walk.fit!=2: return false
+	if te_paint_read_end(edit jobs:, id: 0, cells:, trimmed: 0)!=1: return false
+	if te_paint_read_end(edit jobs:, id: 0, cells:, trimmed: 1)!=1: return false
+	if te_paint_read_end(edit jobs:, id: 0, cells:, trimmed: 0)!=1: return false
+	if te_paint_read_end(edit jobs:, id: 0, cells:, trimmed: 0)!=2: return false
+	if te_paint_read_end(edit jobs:, id: 0, cells:, trimmed: 0)!=3: return false
+	if te_paint_read_end(edit jobs:, id: 0, cells:, trimmed: 0)!=3: return false
+	let s=jobs.at(0)
+	if s.steps!=122 or s.trim.fit!=1 or s.trim.places!=1 or s.trim.hyphen!=1 or s.trim.phase!=1: return false
+	if te_paint_release(edit jobs:, edit cores:, id: 0)!=1: return false
+	return te_core_drop(edit rows: cores, slot: 0, owner: true)==2

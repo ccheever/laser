@@ -1,0 +1,35 @@
+from "types.lsrk" import RcSpan
+
+// A per-sync route log. The foreign owner/value at index i stays with
+// the engine until all producer calls have returned.
+pub record RcLoanCursor:
+	used: u32
+	buckets: u64
+
+// Extent comes from rc_row_extent. Zero denotes a placed owner.
+@export_abi
+pub fn rc_loan_push(edit cursor: RcLoanCursor, edit routes: Slice[u64], extent: u64, producer: u32) -> bool:
+	requires cursor.used<=routes.len
+	if cursor.used==routes.len: return false
+	var route: u64=0x100000000
+	if extent!=0:
+		if extent<cursor.buckets or as_u64(producer)>=extent: return false
+		cursor.buckets=extent
+		route=as_u64(producer)
+	routes[cursor.used]=route
+	cursor.used+=1
+	return true
+
+// Lend an empty range to an unsubscribed producer. No padding required.
+@export_abi
+pub fn rc_loan_group(spans: Slice[RcSpan], producer: u32) -> RcSpan:
+	if producer>=spans.len: return RcSpan(first: 0,count: 0)
+	return spans[producer]
+
+// A restarted world can eliminate duplicate foreign keys. It must not
+// overwrite the following producer's rows.
+@export_abi
+pub fn rc_loan_shrink(edit span: RcSpan, kept: u32) -> bool:
+	if kept>span.count: return false
+	span.count=kept
+	return true

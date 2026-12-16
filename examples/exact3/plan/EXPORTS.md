@@ -157,6 +157,33 @@ lends Vecs").
 | PlanFace | source: PlanText, weight: u32, weight_max: u32, stretch_min: u32, stretch_max: u32, italic: bool |
 | PlanLabel | index: u32 |
 | PlanStdlibDefault | is_text: bool, bits: u64, text: PlanText |
+| PlanProgress | done: u32, remaining: u64, published: u32, error_tag: u32 |
+| PlanDecodeError | pc: u32 |
+| PlanPageProjection | resource: u32, field: u32, item: u32, pc: u32 |
+| PlanOperand | kind: u8, name: u32 |
+| PlanStr | slot: u32, generation: u32 |
+| PlanHeapStr | text: PlanStr |
+| PlanInlineStr | payload: u64, meta: u64 |
+| PlanItems | slot: u32, generation: u32 |
+| PlanPage | bits: u32 |
+| PlanResourceSource | kind: u32, host_owned: bool |
+| PlanAccountFrameWork | encodes: u64, blocks: u64, site_visits: u64, frame_site_visits: u64, payload_bytes: u64, bytes: u64 |
+| PlanUnits | code: PlanRowsIter, sites: PlanRowsIter |
+| PlanLaunch | kind: u32, literal: PlanValue, param: u32, query: PlanText, children: PlanRange |
+| PlanLaunchBody | kind: u32, document: PlanText |
+| PlanLaunchRow | resource: PlanText, source: PlanText, method: PlanText, url: PlanText, origin: PlanText, headers: PlanRange, body: PlanLaunchBody, gate: u32, args: PlanRange |
+| PlanReads | resources: u32, instructions: u32, nodes: u32, sources: u32, headers: u32, tokens: u32, rows: u32, text: u32 |
+| PlanLaunchSet | rows: PlanRange, refused: PlanRange, visits: PlanReads |
+| PlanIndex | sources: PlanRange, tokens: PlanRange |
+| PlanMatchKey | kind: u32, exact: PlanText, plural: u32 |
+| PlanCompiledVariant | key: PlanMatchKey, pattern: PlanText |
+| PlanCompiledMessage | is_match: bool, text_or_selector: PlanText, numeric_plural: bool, variants: PlanRange |
+| PlanCatalogIssue | kind: u32, locale: PlanText, key: PlanText, error: PlanText, expected: PlanRange, found: PlanRange |
+| PlanUndeclared | by_name: bool, surface: PlanText, argument: PlanText, passed: u32 |
+| PlanLookup | index: PlanIndex, indexed: bool |
+| PlanSelectCollection | checked: bool, generation: u32 |
+| PlanStdlib | wire: u8 |
+| PlanOpcode | wire: u8 |
 | PlanCodePatch | at: u32, label: u32 |
 | PlanCodecView | header: PlanHeader, code: PlanBytes, bytes: PlanBytes |
 | PlanValuesBudget | nodes: u64, text: u64, exhausted: bool, strings: u32, objects: u32 |

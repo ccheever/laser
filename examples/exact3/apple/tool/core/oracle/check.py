@@ -48,12 +48,13 @@ def harvest():
     finally:
         (tree/module).write_bytes(original)
 
-def production():
+def production(legacy=False):
     shutil.copyfile("../types.lsrk",work/"types.lsrk")
     imports=set()
     lines=[]
     snapshot=max(Path("../../../base/snapshot").glob("[0-9]*"))
     for path in Path("order").read_text().splitlines():
+        if legacy and path=="owner.lsrk": continue
         p=Path(path)
         if path.startswith("vendor/base/"):
             assert p.read_bytes()==(snapshot/p.name).read_bytes(), path
@@ -206,7 +207,7 @@ def scaffold():
                 borrowed_loader_adapter=lines([Path("vendor/loader/oracle/adapter/loaded.rs")]))
 
 def stages():
-    import loader, regressions, mutations, streams
+    import loader, regressions, owner_sweep, streams
     body=production()
     history=loader.source()+"\n"
     (work/"core.lsrk").write_text(body)
@@ -230,12 +231,16 @@ def stages():
     suite,_=tests()
     extra=regressions.extra(case)
     guard=regressions.guard(lit) if mode!=["replay"] else ""
-    evidence["replay"]=replay("cases",body,suite+extra+guard)
+    fixed=Path("oracle/owner_cases.lsrk").read_text()
+    evidence["replay"]=replay("cases",body,suite+extra+guard+fixed)
     evidence["loader_tests"]=replay("copies_test",history,Path("vendor/loader/oracle/history.lsrk").read_text())
     if mode!=["check"]: return
-    sweep=mutations.survey(body,suite,evidence["compiler_pin"],work)
+    sweep,challenges=owner_sweep.recorded(production(True),suite,extra,evidence["compiler_pin"],work)
+    owner=owner_sweep.survey(body,suite+extra+fixed,evidence["compiler_pin"],work)
+    import owner_guards
+    guards=owner_guards.verify(owner,body,work)
     evidence["rung2"]=dict(vectors=sum(len(json.loads(Path("oracle",p).read_text())) for p in ["vectors.json","regression.json"]),
-        sweep=sweep["sha256"],mutations=regressions.verify(sweep,body,extra,work),
+        sweep=sweep["sha256"],mutations=challenges,owner=dict(hashes=owner["hashes"],initial_refused=sum(x["result"]=="refused" for x in owner["rows"]),guards=guards),
         differential=streams.compare(run,work,Path(env["RUST_TREE"])/module))
     run(sys.executable,"-B",Path("oracle/join.py").resolve(),extra={"AT_WORK":str(work),
         **({"SDKROOT":env["AT_SDKROOT"]} if env.get("AT_SDKROOT") else {})},log="joined.log")

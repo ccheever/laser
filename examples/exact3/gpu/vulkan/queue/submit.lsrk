@@ -1,0 +1,81 @@
+// A submission owns a private row up to its terminal decision. A transfer
+// to flight happens on acceptance or on queue-side ERROR_DEVICE_LOST only.
+fn gv_queue_refuse(edit q: Slice[u64], code, index: u64) -> u32:
+	q[26]=index
+	q[27]=code
+	if code==GV_QUEUE_LOST or code==2: q[17]=1
+	return gv_queue_terminal(edit q:, status: 2)
+
+fn gv_queue_flight(edit q: Slice[u64], uncertain: bool) -> unit:
+	q[8]+=1
+	q[10]+=1
+	q[28]=q[9]
+	if uncertain: q[29]=q[35]
+	q[30]=q[36]
+	if q[15]!=0 and q[16]!=0: q[31]=q[37]
+	q[32]=q[38]
+	q[33]=q[39]
+	q[34]=q[8]
+	return
+
+fn gv_queue_admitted(edit q: Slice[u64], waited: bool) -> u32:
+	if q[17]!=0: return gv_queue_refuse(edit q:, code: 4294967296, index: 0)
+	if q[11]==1:
+		if q[13]!=0: return gv_queue_terminal(edit q:, status: 0)
+		return gv_queue_issue(edit q:, op: 2832, target: 0)
+	if q[10]==3:
+		if not waited: return gv_queue_issue(edit q:, op: 2831, target: q[40])
+		return gv_queue_refuse(edit q:, code: 4294967297, index: 0)
+	if q[8]==0xffffffffffffffff: return gv_queue_refuse(edit q:, code: 4294967298, index: 0)
+	if q[14]!=0 or q[13]==0: return gv_queue_issue(edit q:, op: 2832, target: 0)
+	return gv_queue_issue(edit q:, op: 2833, target: 0)
+
+// 8..17 serial, id, depth, work, tail records, shown, surfaces, timestamps,
+// pass count and loss. 18..27 counters, publication flags and refusal.
+// 28..34 flight payload. 35..40 staged leases and oldest serial.
+@export_abi
+pub fn gv_queue_submit(edit q: Slice[u64]) -> u32:
+	if q.len<41: return 3
+	if not gv_queue_valid(q:, first: 2830, last: 2838): return 4
+	let phase=q[2]
+	if phase==0:
+		if q[1]>0xfffffffffffffff6: return 3
+		if q[10]>3 or q[11]>3: return 4
+		if q[11]==0: return gv_queue_terminal(edit q:, status: 0)
+		return gv_queue_issue(edit q:, op: 2830, target: 0)
+	let error=q[5]
+	let value=q[6]
+	if phase==2830 or phase==2838:
+		if value>q[10]: return 4
+		q[10]=value
+		if error!=0: q[17]=1
+		return gv_queue_admitted(edit q:, waited: phase==2838)
+	if phase==2831:
+		if error==0: return gv_queue_issue(edit q:, op: 2838, target: 0)
+		q[17]=1
+		return gv_queue_refuse(edit q:, code: 4294967296, index: 0)
+	if phase==2832:
+		if error!=0: return gv_queue_refuse(edit q:, code: error, index: value)
+		if q[11]==1 or (value==1 and q[12]==0): return gv_queue_terminal(edit q:, status: 0)
+		return gv_queue_issue(edit q:, op: 2833, target: 0)
+	if error!=0:
+		if phase==2837 and value==1 and error==GV_QUEUE_LOST:
+			q[25]=1
+			gv_queue_flight(edit q:, uncertain: true)
+		else if phase>=2835: q[23]=1
+		var command: u64=0
+		if phase==2835: command=value
+		return gv_queue_refuse(edit q:, code: error, index: command)
+	if phase==2833:
+		q[18]=1
+		if q[15]!=0 and q[16]!=0: return gv_queue_issue(edit q:, op: 2834, target: q[16])
+	if phase<=2834: return gv_queue_issue(edit q:, op: 2835, target: 0)
+	if phase==2835: return gv_queue_issue(edit q:, op: 2836, target: 0)
+	if phase==2836: return gv_queue_issue(edit q:, op: 2837, target: q[8]+1)
+	q[19]=1
+	q[20]=1
+	q[21]=1
+	q[22]=1
+	q[24]=1
+	gv_queue_flight(edit q:, uncertain: false)
+	return gv_queue_terminal(edit q:, status: 0)

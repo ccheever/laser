@@ -747,3 +747,42 @@ pub fn test_gc_pages_pool_header() -> bool:
 	if gc_paged_map_first_key(p: p.as_slice(), h:).kind!=3: return false
 	p[as_u32(h)+4]=0
 	return gc_pages_release(edit p: p.as_mut_slice(), h:)
+
+pub fn test_gc_pages_private_epoch() -> bool:
+	var p: FixedArray[u64,4]=fixed_new()
+	if gc_pages_private_epoch(edit p: p.as_mut_slice().take_mut(3)): return false
+	p[3]=4294967294
+	if not gc_pages_private_epoch(edit p: p.as_mut_slice()) or p[3]!=4294967294: return false
+	p[3]=4294967295
+	return gc_pages_private_epoch(edit p: p.as_mut_slice()) and p[3]==0
+
+pub fn test_gc_pages_extent() -> bool:
+	if gc_pages_extent(words: 3, width: 64)!=0 or gc_pages_extent(words: 4, width: 64)!=0: return false
+	if gc_pages_extent(words: 75, width: 64)!=0 or gc_pages_extent(words: 76, width: 64)!=64: return false
+	if gc_pages_extent(words: 148, width: 512)!=1024 or gc_pages_extent(words: 148, width: 513)!=0: return false
+	if gc_pages_extent(words: 2415919036, width: 64)!=2147483584: return false
+	if gc_pages_extent(words: 2415919108, width: 64)!=0: return false
+	return gc_pages_extent(words: 301989820, width: 512)==2147483136 and gc_pages_extent(words: 301989892, width: 512)==0
+
+pub fn test_gc_pages_loan_work() -> bool:
+	facets fuel
+	var p: FixedArray[u64,1444]=fixed_new()
+	if gc_pages_loan_work(p: p.as_slice(), h: 0, slot: 0).action!=0: return false
+	let h=gc_pages_blocks_new(edit p: p.as_mut_slice(), size: 129)
+	let empty=gc_pages_loan_work(p: p.as_slice(), h:, slot: 0)
+	if empty.action!=1 or empty.row!=0 or empty.block!=0 or empty.width!=64: return false
+	if gc_pages_loan_work(p: p.as_slice(), h:, slot: 1).action!=0: return false
+	for i in 0..<66:
+		let r=gc_pages_loan_work(p: p.as_slice(), h:, slot: i)
+		let wrote=gc_pages_block_write(edit p: p.as_mut_slice(), h:, slot: i, op: 1)
+		if r.action!=wrote.action or r.block!=wrote.block or r.row!=wrote.row or r.width!=wrote.width: return false
+	let c=gc_paged_map_clone(edit p: p.as_mut_slice(), h:)
+	for i in 0..<2:
+		let r=gc_pages_loan_work(p: p.as_slice(), h: c, slot: i*64)
+		let w=gc_pages_block_write(edit p: p.as_mut_slice(), h: c, slot: i*64, op: 0)
+		if r.action!=3 or r.spine!=w.spine: return false
+		if gc_pages_loan_work(p: p.as_slice(), h:, slot: i*64).action!=1: return false
+	let raw=gc_paged_map_new(edit p: p.as_mut_slice())
+	if gc_pages_loan_work(p: p.as_slice(), h: raw, slot: 0).action!=0: return false
+	let small=gc_pages_blocks_new(edit p: p.as_mut_slice(), size: 1)
+	return gc_pages_loan_work(p: p.as_slice(), h: small, slot: 0).width==512

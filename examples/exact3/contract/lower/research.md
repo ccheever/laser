@@ -2506,3 +2506,133 @@ is counted conservatively. Through this file the 46 shared campaigns
 cover 1,840 seeds, 1,571 initial refusals, 223 additional refusals,
 46 equivalents and zero timeouts. The fixture and guard results are
 separate from the groups' file-level status and the stock adapter.
+
+## Verifying the foundation mutations on 3214567e
+
+The archived foundation directory retained all 58 individual K inputs
+and the matching three-arm logs. Each log has a failing named test and
+a matching failed-test count. Both binary hashes and both pins matched.
+The earlier wrapper predates build mode and the join has since gained
+more shared services. I rebuilt every mutant from the current wrapper
+and required byte equality with its old input, including the selected
+vector replay, before recording the named refusal and log digest. The
+staged record file and generated Rust vectors also matched. The
+[manifest](oracle/foundation-refusals.json) fingerprints the current
+generator, driver, all K inputs including base, vectors and binaries.
+A changed compiler digest, source or fault each required new evidence.
+
+The fresh foundation run passed 111 cases on the three parity arms,
+111 Wasm cases, three ABI calls, one million generated inputs per text
+entry, 499,968 ill-formed byte cases and 19 bypass checks. It verified
+all 58 prior refusals and generated zero new mutants. The scratch
+manifest exactly matched the committed one. Lean certified 306 of
+458 sites in the main unit.
+
+The optional random audits now take explicit changed file stems. The
+fast stage uses the existing declaration selector and the numbered
+Rust vector blocks. For atom_store, selecting the reachable functions
+reduced the development Wasm build from 27.17 s to 2.32 s on this
+machine. The unchanged controls passed all six foundation fixture
+combinations and all 67 style combinations. The runs executed 201
+and 2,689 Wasm tests respectively, with overlap. The original full
+stages also passed 20 operand tests on three arms and 90 atom-store
+family and boundary tests on Wasm. No K or vector changed for these
+scripts, so no random sweep was repeated.
+
+## Cold build with guard resources
+
+The 673-input shared run verified 41,768 of 67,870 sites in the
+main module and passed 199 cases per arm, 142 contract refusals
+and 57 capacity probes. All five staged and output hashes matched
+the independent production build.
+
+The clean clone for aba0403a40 started at integration 31a620780c
+and fast-forwarded to the lead revision. Its manifest covered 502
+production files outside vendor trees, including all 26 landed group
+directories, plus 182 vendored files. The remaining 36 non-test
+files outside vendor and oracle trees are reproducers. The cold
+production run took 355.87 s with 1,908,784 KiB peak memory. Native
+and Wasm certified 44,251 of 72,086 sites each, with checks retained
+at the other 27,835 sites. That interval excludes tests and Rust.
+Node and Rust tools were disabled. Three Wasm calls passed separately.
+
+Six independent failure probes injected a nonzero compiler exit, a
+missing output or an empty output at each target. Each returned 1
+with no build.json. Only the three Wasm cases reached the second
+compiler call. The probes did not count toward build successes.
+
+The independent shared run matched the ordered list of 684 unique
+inputs, all three staged K source hashes, the native archive and the
+Wasm binary. Main-module verification certified 42,163 of 68,886
+sites. Its scope excludes the separately built API. The 58 shared
+modules passed 202 cases per arm, 144 contract refusals and 58
+capacity checks. All 143 record layouts with 647 fields passed.
+The 83 CLI tests and three linked style cases passed on each arm.
+The CLI compared 690 Rust answers, four Plan wires and three checked
+lowerings. Nine native dataset probes and three joined Wasm calls
+also passed.
+
+The adapter used the clean clone's K sources and compiler cache to
+emit its ABI. The archive matched the cold build before any Rust
+suite ran. The generated Rust ABI and archive matched the separate
+shared run as well. The stock runs passed 205 lower tests, 177
+origin tests, 25 core-eval tests, 110 CLI library tests and 12
+termination tests. Three operand-limit and two origin-session cases
+ran separately with the ignored selection. These total 534 stock
+tests, plus 25 supplemental probes. Lower and origin recorded 425
+and 252 distinct bindings respectively. The stock adapter still
+uses Rust for unported operations.
+
+### Remaining work at 31a620780c
+
+The aggregate covers 186 Rust paths. The strongest recorded rung
+is 3 on 154 files, 2 on 16, 1 on one and 0 on 15. Of these, 113
+are complete, 47 partial, 11 replayed and 15 untouched. Entry and
+elements have no group ledgers on this tip. Three collection test
+files also lack complete replays. The syntax owner still needs to
+extend checked expansion to the cases in [NEEDS.md](NEEDS.md).
+The groups must connect the published operations to live visits,
+builders and selection. Seven style rows still use external services,
+including expression constructors and typing.
+
+The earlier all-group check remains incomplete. The broader CLI
+comparison had 117 failures on each side, with 116 shared by name.
+The two timing limits differed between runs. The separate CLI
+library result above covers a smaller suite. Continue shipping Rust.
+
+## Fleet reproduction at 9103dc16d5
+
+The clean integration checkout printed the last base 007 audit line,
+the usage that omits build and exit 1. Its lower tree is identical
+to that of 31a620780c. The fleet needs the lead's entry point and
+the dependency join for the new group sources. The first entry
+point commit by itself predates those dependencies.
+
+Two independent clones started at the measured revision. The first
+fast-forwarded to efb5cc9495. The second took only the build scripts
+for that revision, with the original K, Rust, fixtures and groups.
+The five files were check.sh, oracle/build.py, oracle/check.py,
+oracle/groups.py and oracle/shared.py. The last two select the Plan
+builder declarations and link the existing kernel style, asset and
+motion dependencies.
+
+| Change to the clone | K inputs | Cold seconds | Peak KiB | Certified per target |
+|---|---:|---:|---:|---:|
+| Full lead revision | 684 | 277.33 | 1,924,964 | 44,251 / 72,086 |
+| Build scripts only | 653 | 240.94 | 1,635,152 | 39,533 / 62,603 |
+
+Both runs of `./check.sh build` compiled the native archive and
+wasm32 module with Lean and no test driver. Cargo, rustc, rustdoc
+and Node were instrumented to record any invocation and exit 95.
+None ran. Both working trees stayed clean. The ordered paths and
+hashes for all three staged sources and both outputs matched the
+respective earlier cold runs. See steer910-full and steer910-recipe
+in [evidence.json](evidence.json). Six separately injected failures
+of the script-only version exited 1 without a success manifest.
+
+The historical shared check listed the dataset commands twice and
+omitted the final Node call in its report. The execution log had the
+correct order. The driver now records commands as it runs them. A
+separate replay with the identical archive, ABI and Wasm captured
+seven commands and passed all 143 native and portable record cases,
+nine dataset checks and three joined Wasm calls.

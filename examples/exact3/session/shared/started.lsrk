@@ -1,0 +1,31 @@
+from "types.lsrk" import SesStarted, SesHandle
+
+// A successful launch returns either both owner references or neither.
+// New rows are never recycled within a directory owner's lifetime.
+pub fn ses_started_publish(edit owners: Arena[SesHandle], threads, inbox: u32) -> SesStarted:
+	if threads==0 and inbox==0: return SesStarted(tag: 2,handle: 0)
+	if threads!=0 and inbox!=0 and owners.push(SesHandle(threads:,inbox:)):
+		return SesStarted(tag: 1,handle: owners.len)
+	return SesStarted(tag: 0,handle: 0)
+
+// Preserve the directory in the driver's request. The status tells
+// the driver whether this invocation is responsible for closing it.
+pub fn ses_started_status(edit owners: Arena[SesHandle], result: SesStarted) -> u32:
+	if result.tag==2 and result.handle==0: return 2
+	if result.tag!=1 or result.handle==0 or result.handle>owners.len: return 1
+	let row=owners.at(result.handle-1)
+	if row.threads==0 or row.inbox==0: return 1
+	return 0
+
+pub fn ses_started_inbox(edit owners: Arena[SesHandle], result: SesStarted) -> u32:
+	if ses_started_status(edit owners:,result:)!=0: return 0
+	return owners.at(result.handle-1).inbox
+
+// Transfer the thread list and sender once, after close. A failed
+// close releases them without waiting for the threads.
+pub fn ses_started_take(edit owners: Arena[SesHandle], result: SesStarted) -> SesHandle:
+	let absent=SesHandle(threads: 0,inbox: 0)
+	if ses_started_status(edit owners:,result:)!=0: return absent
+	let row=owners.at(result.handle-1)
+	owners[result.handle-1]=absent
+	return row

@@ -72,12 +72,6 @@ impl PlanBuilder {
     cut('        for (host, column) in scale::COLUMNS', '            let mut first=true;', """        for column in 0..5 {
             let mut name=[0;8];
             let Some(host)=collection_column(column,self.profile==super::Profile::Terminal,&mut name) else { continue };""")
-    # Keep f64 checks for numbers before the kernel narrows them. A
-    # negative subnormal can otherwise become a permitted signed zero.
-    s=s.replace('    let row = StyleId::MarginTop;', """    if let Some(px) = collection_style(value) {
-        return nonnegative(f64::from(px));
-    }
-    let row = StyleId::MarginTop;""")
     s=s.replace('self.fns.get(name).copied()', 'self.collection_function(name)')
     s=s.replace('self.typed_code(&attr.value, scope, locals)?','self.collection_code(&attr.value, scope, locals)?')
     s=s.replace('let (code, ty) = self.collection_code','let (code, ty, item) = self.collection_code').replace('let item=list_kind(&ty);','')

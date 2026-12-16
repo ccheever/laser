@@ -5,18 +5,8 @@ mod k {
 use exact_pkg_local_server::{self as ls, callback as cb, LocalServerError};
 use std::net::{IpAddr, SocketAddr};
 
-struct Rng(u64);
-impl Rng {
-    fn draw(&mut self) -> usize {
-        self.0 ^= self.0 << 13;
-        self.0 ^= self.0 >> 7;
-        self.0 ^= self.0 << 17;
-        self.0 as usize
-    }
-    fn pick<'a>(&mut self, a: &[&'a str]) -> &'a str {
-        a[self.draw() % a.len()]
-    }
-}
+include!("ffi_inputs.inc");
+include!("stream.inc");
 fn check_map(
     map: &std::collections::BTreeMap<String, String>,
     count: i64,
@@ -45,6 +35,9 @@ fn check_path(path: &str, origin: u32, answer: Result<String, LocalServerError>,
         Ok(x) => assert_eq!(x, path),
         Err(LocalServerError::InvalidArgument(msg)) => {
             let quoted = format!("{path:?}");
+            let mut escaped = vec![0;path.len()*6+32];
+            let end=k::ls_debug(0,path.as_bytes(),true,true,&mut escaped).unwrap();
+            assert_eq!(&escaped[..end as usize],quoted.as_bytes(),"{path:?}");
             let n = k::ls_callback_text(
                 code,
                 quoted.as_bytes(),
@@ -69,6 +62,15 @@ fn reverse_query() -> usize {
     let mut rows = vec![0; (s.len() / 2 + 1) * 3];
     let n = k::ls_query(s.as_bytes(), &mut vec![0; s.len()], &mut buf, &mut rows).unwrap();
     check_map(&map, n, &buf, &rows, s.as_bytes());
+    assert_eq!(stream_query(&s,64*1024,false).unwrap().unwrap(),map);
+    for tail in ["%E2%82%AC", "%F0%9F", "%A", "é", "=v&dup&a&dup&a"] {
+        let long=format!("{}{}&end=x", "k".repeat(65530),tail);
+        let expected=cb::parse_query_params(&long);
+        for width in 65530..=65536 {
+            let got=stream_query(&long,width,true).unwrap().map_err(cb::DuplicateQueryKey);
+            assert_eq!(got,expected,"split {width} {tail:?}");
+        }
+    }
     map.len()
 }
 
@@ -77,21 +79,10 @@ fn reverse_query() -> usize {
 fn ffi_cases() -> usize {
     use ls::ffi::*;
     use std::ptr::null_mut;
-    let mut rng = Rng(0xaa554433);
     let mut h = exact_local_server_session_create();
     let mut done = 0;
-    for i in 0..1_000_000 {
-        let live = i % 5 != 0;
+    for (live, host, port, id) in ffi_inputs() {
         let handle = if live {h as i64} else {0};
-        let raw = rng.draw();
-        let host = match i % 8 {
-            0 => -1, 1 => 256, 2 => 255, 3 => 3, 4 | 5 => 0,
-            6 => i32::MIN, _ => 3 + (raw % 253) as i32,
-        };
-        let port = match i % 8 {
-            4 => -1, 5 => 65536, _ => i32::from(raw as u16),
-        };
-        let id = rng.draw() as i64;
         let valid = k::ls_id_ok(id).unwrap();
         let bind = k::ls_ffi(1, live, true, host, port, true).unwrap();
         let lookup = k::ls_ffi(2, live, true, 0, 0, valid).unwrap();
@@ -283,7 +274,10 @@ fn main() {
             q.push_str("&state=n")
         }
         let n = k::ls_query(q.as_bytes(), &mut tmp, &mut buf, &mut rows).unwrap();
-        match cb::parse_query_params(&q) {
+        let expected=cb::parse_query_params(&q);
+        let streamed=stream_query(&q,16+i as usize%29,true).unwrap().map_err(cb::DuplicateQueryKey);
+        assert_eq!(streamed,expected,"streamed query {q:?}");
+        match expected {
             Ok(map) => check_map(&map, n, &buf, &rows, q.as_bytes()),
             Err(e) => {
                 assert!(n < 0, "{q:?}");

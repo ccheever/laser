@@ -104,6 +104,13 @@ assert grammars and all(r['inputs']>=1_000_000 for r in grammars.values())
 probes={name:dict(bypasses_refused=int(n),changed_output_or_status=int(changed))
         for name,n,changed in re.findall(r'^checked (\w+) (\d+) bypasses refused (\d+) changed output or status$',read('trace.log'),re.M)}
 assert probes
+replacements=re.findall(r'^post-call replacement refused (\w+) (ea_\w+)$',read('trace.log'),re.M)
+assert Counter(x for x,_ in replacements)=={k:v['bypasses_refused'] for k,v in probes.items()}
+assert len(set(replacements))==len(replacements)
+assert len({k for _,k in replacements})==int(re.search(r'verified production exports (\d+)',read('trace.log'))[1])
+controls={cfg:re.findall(r'^native answer changed and stock substitution refused (ea_\w+)$',read(cfg+'.adapter'),re.M) for cfg in cfgs}
+assert all(len(set(names))==len(names)==11 for names in controls.values())
+assert controls['default']==controls['selected']
 rungs = {
     '1':dict(command='bash oracle/check.sh',lean=proofs,
              builds=['native64 --release --lean --emit-abi','wasm32 --release --lean'],
@@ -130,9 +137,10 @@ rungs = {
                  viewport_fields=count(r'(\d+) viewport field combinations matched'),
                  viewport=count(r'(\d+) viewport cases matched')),
              calls_by_test=traced),
-    '3':dict(command='bash oracle/adapter/run.sh',probes=probes,api={cfg:tests(cfg+'.adapter') for cfg in cfgs},
+    '3':dict(command='bash oracle/adapter/run.sh',probes=probes,post_call_replacements=len(replacements),api={cfg:tests(cfg+'.adapter') for cfg in cfgs},
              production_exports=int(re.search(r'verified production exports (\d+)',read('trace.log'))[1]),
              cargo_native_calls={cfg:int(re.search(r'native API guard matched (\d+)',read(cfg+'.adapter'))[1]) for cfg in cfgs},
+             cargo_answer_controls=controls,
              cargo_guard_bypasses=[name for name in ['ea_lookup_segment','ea_collection_kind']
                                     if 'missing native viewport or collection call' in read(name+'.skip')],
              collection_cases=len(read('door.adapter').splitlines()),

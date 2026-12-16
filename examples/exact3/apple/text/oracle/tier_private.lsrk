@@ -11,6 +11,8 @@ pub fn test_apple_reflow_boundary() -> bool:
 	if apple_text_reflow_width(0x42a00001)!=0x42a00001 or apple_text_reflow_width(0x7fc00001)!=0x7fc00001: return false
 	if apple_text_intersects(y: 0, height: 0, scroll: 0x7fc00000, viewport: 0): return false
 	if not apple_text_intersects(y: 0, height: 0, scroll: 0, viewport: 0): return false
+	if apple_text_intersects(y: 0xbf800000, height: 0, scroll: 0, viewport: 0): return false
+	if not apple_text_intersects(y: 0xbf800000, height: 0x3f800000, scroll: 0, viewport: 0): return false
 	if not apple_text_intersects(y: 0x43960000, height: 0, scroll: 0, viewport: 0): return false
 	if apple_text_intersects(y: 0x43960001, height: 0, scroll: 0, viewport: 0): return false
 	if apple_text_intersects(y: 0, height: 0, scroll: 0x43480000, viewport: 0): return false
@@ -72,3 +74,31 @@ pub fn test_apple_offset_nan_payload() -> bool:
 	if apple_text_record(index: 0, y: 0, height: 0, lines: line.as_slice(), glyphs: glyph.as_slice(), edit dst: dst.as_mut_slice())!=78: return false
 	let wire=dst.as_slice()
 	return wire.read_u32_le(70)==0xffdaf638 and wire.read_u32_le(74)==0x7fc01234
+
+@export_abi
+pub fn test_apple_cursor_nan_payload() -> bool:
+	facets fuel
+	var p: FixedArray[u32, 5]=fixed_new()
+	p[0]=0x7f800001
+	if not apple_text_place(edit progress: p.as_mut_slice(), block: 64, height: 2147483647, lines: 783323677): return false
+	if p[0]!=0x7fc00001 or p[3]!=0x7f800001 or p[1]!=783323677: return false
+	p[0]=0xff9af638
+	if not apple_text_place(edit progress: p.as_mut_slice(), block: 0, height: 0, lines: 0): return false
+	return p[0]==0xffdaf638 and p[3]==0xff9af638
+
+fn apple_line_capacity(cap: u32) -> bool:
+	facets fuel
+	var line: FixedArray[u32, 6]=fixed_new()
+	var glyph: FixedArray[u32, 6]=fixed_new()
+	var doc: Arena[u8]=arena_new(cap)
+	line[5]=1
+	return apple_text_line(edit doc:, line: line.as_slice(), glyphs: glyph.as_slice())
+
+@export_abi
+pub fn test_apple_line_capacity() -> bool:
+	facets fuel
+	// Five line fields, run count, five run fields, three glyph
+	// fields and 12 bytes of padding. Stop at each short write.
+	for i in 1..<68:
+		if apple_line_capacity(i): return false
+	return apple_line_capacity(68)

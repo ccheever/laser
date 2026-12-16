@@ -1,0 +1,433 @@
+{
+  "inputs": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "b1a3a4272cdc253a449be480cda977f6b569c0f5eb329915cf444e73744014ca",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "vectors": 1212,
+    "seed": 1,
+    "limit": 40,
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "files": {
+      "native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+      "once.py": "131da28d5f05e83f620087bf8109328aea40725de7dc7929beaaf562e9f47f21",
+      "order": "f59b83bd195922f632008141fc14cc5f10f03d4e6ac7d70fc1ded03eb23cc8b5",
+      "phase.lsrk": "9a37ce3c20ab6135c5def2f82a92a8465da18a30e6e7864468dc473009d555a5",
+      "providers": "dcf84d2fdb684064b6481dfa6ab2c0ebeda61b297978f53c0fece9e63d5ddbbb",
+      "tests": "1f40217f2c10d836e93ff7aad63ecc02aa3a75d92b5e1033d7388f98ec3eaf62",
+      "wasm.js": "bde407d73cd2e9b5d4228c1b9ff6d35072ea14d2bba11f3c7fbefcdef041aee0"
+    },
+    "drivers": {
+      "navigation/oracle/phase_check.py": "a0fa97cfeeaa363bad2ed503d0747aa2174bd2f80cbe15549f9ec8eb75e366a7",
+      "navigation/oracle/phase.jsonl": "ff2aedcb774cc0afaa62e2883a6dd15749168036df6234aa2992b087d6f09ac5",
+      "navigation/oracle/stock.py": "e627ac8920b2f1f887c9e7e7e43b5afcf0277500f2e15020f70f591f9c2051a2",
+      "navigation/oracle/sweep.py": "e14cbf55f8763759e6fc660abb51e19c90f85e77f0e667e18ffc9faa4dc5b665",
+      "forms/oracle/replay.py": "56cbf9fcababcc9d1a7ec3f6faa1b1520c6bc9352296edecdd7018060a758529",
+      "oracle/projections.py": "65a7f7d1a7b182d17dff6704afa726502ad201f42bf6bb7e2e334aa8016497ee",
+      "oracle/compiler_guard.py": "abe776b116bf266f487d67fa815afaa4df090d6b07765ec33fa3e5df94791163",
+      "oracle/environment.sh": "f3a5b20dfdb898be2a16df086b69264660f275cf8dcc3e430d555115deaaaf14"
+    }
+  },
+  "rows": [
+    {
+      "file": "phase.lsrk",
+      "line": "6",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if cold.len==0 or not at_devices_arg(cold) or not at_devices_arg(seed): return at_devices_bad"
+    },
+    {
+      "file": "phase.lsrk",
+      "line": "6",
+      "class": "1",
+      "was": "cold.len==0 or not at_devices_arg(cold) or not at_devices_arg(seed)",
+      "became": "true",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if cold.len==0 or not at_devices_arg(cold) or not at_devices_arg(seed): return at_devices_bad"
+    },
+    {
+      "file": "phase.lsrk",
+      "line": "6",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if cold.len==0 or not at_devices_arg(cold) or not at_devices_arg(seed): return at_devices_bad"
+    },
+    {
+      "file": "phase.lsrk",
+      "line": "6",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if cold.len==0 or not at_devices_arg(cold) or not at_devices_arg(seed): return at_devices_bad"
+    },
+    {
+      "file": "phase.lsrk",
+      "line": "6",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if cold.len==0 or not at_devices_arg(cold) or not at_devices_arg(seed): return at_devices_bad"
+    },
+    {
+      "file": "phase.lsrk",
+      "line": "6",
+      "class": "1",
+      "was": "cold.len==0 or not at_devices_arg(cold) or not at_devices_arg(seed)",
+      "became": "false",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if cold.len==0 or not at_devices_arg(cold) or not at_devices_arg(seed): return at_devices_bad"
+    },
+    {
+      "file": "phase.lsrk",
+      "line": "6",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if cold.len==0 or not at_devices_arg(cold) or not at_devices_arg(seed): return at_devices_bad"
+    },
+    {
+      "file": "phase.lsrk",
+      "line": "7",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if mode>3 or (mode==2 and delay>count): return at_devices_bad"
+    },
+    {
+      "file": "phase.lsrk",
+      "line": "7",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if mode>3 or (mode==2 and delay>count): return at_devices_bad"
+    },
+    {
+      "file": "phase.lsrk",
+      "line": "7",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if mode>3 or (mode==2 and delay>count): return at_devices_bad"
+    },
+    {
+      "file": "phase.lsrk",
+      "line": "7",
+      "class": "1",
+      "was": "mode>3 or (mode==2 and delay>count)",
+      "became": "false",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if mode>3 or (mode==2 and delay>count): return at_devices_bad"
+    },
+    {
+      "file": "phase.lsrk",
+      "line": "7",
+      "class": "1",
+      "was": "mode>3 or (mode==2 and delay>count)",
+      "became": "true",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if mode>3 or (mode==2 and delay>count): return at_devices_bad"
+    },
+    {
+      "file": "phase.lsrk",
+      "line": "7",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if mode>3 or (mode==2 and delay>count): return at_devices_bad"
+    },
+    {
+      "file": "phase.lsrk",
+      "line": "7",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if mode>3 or (mode==2 and delay>count): return at_devices_bad"
+    },
+    {
+      "file": "phase.lsrk",
+      "line": "7",
+      "class": "3",
+      "was": "3",
+      "became": "2",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if mode>3 or (mode==2 and delay>count): return at_devices_bad"
+    },
+    {
+      "file": "phase.lsrk",
+      "line": "14",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if mode==1: p=at_devices_put(edit d:, p:, s: b\"\\x00--paint-references\")"
+    },
+    {
+      "file": "phase.lsrk",
+      "line": "14",
+      "class": "1",
+      "was": "mode==1",
+      "became": "true",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if mode==1: p=at_devices_put(edit d:, p:, s: b\"\\x00--paint-references\")"
+    },
+    {
+      "file": "phase.lsrk",
+      "line": "14",
+      "class": "1",
+      "was": "mode==1",
+      "became": "false",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if mode==1: p=at_devices_put(edit d:, p:, s: b\"\\x00--paint-references\")"
+    },
+    {
+      "file": "phase.lsrk",
+      "line": "15",
+      "class": "1",
+      "was": "mode==2",
+      "became": "false",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if mode==2:"
+    },
+    {
+      "file": "phase.lsrk",
+      "line": "15",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if mode==2:"
+    },
+    {
+      "file": "phase.lsrk",
+      "line": "15",
+      "class": "1",
+      "was": "mode==2",
+      "became": "true",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if mode==2:"
+    },
+    {
+      "file": "phase.lsrk",
+      "line": "18",
+      "class": "1",
+      "was": "mode==3",
+      "became": "true",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if mode==3: p=at_devices_put(edit d:, p:, s: b\"\\x00--viewport-cover-work\\x00yes\")"
+    },
+    {
+      "file": "phase.lsrk",
+      "line": "18",
+      "class": "1",
+      "was": "mode==3",
+      "became": "false",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if mode==3: p=at_devices_put(edit d:, p:, s: b\"\\x00--viewport-cover-work\\x00yes\")"
+    },
+    {
+      "file": "phase.lsrk",
+      "line": "18",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if mode==3: p=at_devices_put(edit d:, p:, s: b\"\\x00--viewport-cover-work\\x00yes\")"
+    },
+    {
+      "file": "phase.lsrk",
+      "line": "35",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if index>count: return at_devices_bad"
+    },
+    {
+      "file": "phase.lsrk",
+      "line": "35",
+      "class": "1",
+      "was": "index>count",
+      "became": "true",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if index>count: return at_devices_bad"
+    },
+    {
+      "file": "phase.lsrk",
+      "line": "35",
+      "class": "1",
+      "was": "index>count",
+      "became": "false",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if index>count: return at_devices_bad"
+    },
+    {
+      "file": "phase.lsrk",
+      "line": "37",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if index==count:"
+    },
+    {
+      "file": "phase.lsrk",
+      "line": "37",
+      "class": "1",
+      "was": "index==count",
+      "became": "false",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if index==count:"
+    },
+    {
+      "file": "phase.lsrk",
+      "line": "37",
+      "class": "1",
+      "was": "index==count",
+      "became": "true",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if index==count:"
+    },
+    {
+      "file": "phase.lsrk",
+      "line": "47",
+      "class": "1",
+      "was": "index==count",
+      "became": "true",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if index==count: return p"
+    },
+    {
+      "file": "phase.lsrk",
+      "line": "47",
+      "class": "1",
+      "was": "index==count",
+      "became": "false",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if index==count: return p"
+    },
+    {
+      "file": "phase.lsrk",
+      "line": "47",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if index==count: return p"
+    },
+    {
+      "file": "phase.lsrk",
+      "line": "54",
+      "class": "1",
+      "was": "id.len==0 or not at_devices_arg(id)",
+      "became": "true",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if id.len==0 or not at_devices_arg(id): return at_devices_bad"
+    },
+    {
+      "file": "phase.lsrk",
+      "line": "54",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if id.len==0 or not at_devices_arg(id): return at_devices_bad"
+    },
+    {
+      "file": "phase.lsrk",
+      "line": "54",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if id.len==0 or not at_devices_arg(id): return at_devices_bad"
+    },
+    {
+      "file": "phase.lsrk",
+      "line": "54",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if id.len==0 or not at_devices_arg(id): return at_devices_bad"
+    },
+    {
+      "file": "phase.lsrk",
+      "line": "54",
+      "class": "1",
+      "was": "id.len==0 or not at_devices_arg(id)",
+      "became": "false",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if id.len==0 or not at_devices_arg(id): return at_devices_bad"
+    },
+    {
+      "file": "phase.lsrk",
+      "line": "58",
+      "class": "1",
+      "was": "dark",
+      "became": "true",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if dark: return at_devices_put(edit d:, p:, s: b\"dark\\x00\")"
+    },
+    {
+      "file": "phase.lsrk",
+      "line": "58",
+      "class": "1",
+      "was": "dark",
+      "became": "false",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if dark: return at_devices_put(edit d:, p:, s: b\"dark\\x00\")"
+    }
+  ],
+  "refused": 40
+}

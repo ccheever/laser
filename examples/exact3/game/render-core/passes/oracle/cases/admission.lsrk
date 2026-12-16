@@ -1,0 +1,35 @@
+pub fn test_rc_admit_ids() -> bool:
+	let header=RcRegistrationState(renderer: 9,owner: 1,flags: 0)
+	var id=RcGeometryId(index: 2,owner: 1,renderer: 9)
+	if rc_batch_admit(header:,id:,pipeline: 1,pipelines: 2,geometries: 3,unchecked: false)!=0: return false
+	if rc_batch_admit(header:,id:,pipeline: 2,pipelines: 2,geometries: 3,unchecked: false)!=2: return false
+	if rc_batch_admit(header:,id:,pipeline: 1,pipelines: 2,geometries: 2,unchecked: true)!=2: return false
+	id.renderer=8
+	if rc_batch_admit(header:,id:,pipeline: 1,pipelines: 2,geometries: 3,unchecked: true)!=0: return false
+	id.owner=2
+	if rc_batch_admit(header:,id:,pipeline: 1,pipelines: 2,geometries: 3,unchecked: false)!=1: return false
+	return rc_batch_admit(header:,id:,pipeline: 1,pipelines: 2,geometries: 3,unchecked: true)==2
+
+pub fn test_rc_admit_formats() -> bool:
+	var a: FixedArray[u32,2]=fixed_new()
+	var b: FixedArray[u32,2]=fixed_new()
+	a[0]=3
+	b[0]=3
+	if rc_batch_formats(role: 0,requested: 0,layout: a.as_slice(),actual: b.as_slice())!=0: return false
+	if rc_batch_formats(role: 0,requested: 0,layout: a.as_slice(),actual: b.as_slice().take(1))!=2: return false
+	b[1]=2
+	if rc_batch_formats(role: 1,requested: 1,layout: a.as_slice(),actual: b.as_slice())!=2: return false
+	return rc_batch_formats(role: 0,requested: 1,layout: a.as_slice(),actual: b.as_slice())==1
+
+pub fn test_rc_admit_reach() -> bool:
+	var row=rc_batch_new(pipeline: 0,geometry: 0)
+	if rc_batch_bounds(row:,elements: 7)!=7: return false
+	row.has_range=1
+	row.first=2
+	row.count=3
+	if rc_batch_bounds(row:,elements: 7)!=8589934595: return false
+	var reach=RcReach(first: 2,count: 3,low: 1,high: 3)
+	if rc_batch_validate(reach:,elements: 4,base: 0,vertices: 4): return false
+	if rc_batch_validate(reach:,elements: 5,base: 0,vertices: 3): return false
+	if not rc_batch_validate(reach:,elements: 5,base: 0xffffffff,vertices: 3): return false
+	return not rc_batch_validate(reach:,elements: 5,base: 0xfffffffe,vertices: 4)

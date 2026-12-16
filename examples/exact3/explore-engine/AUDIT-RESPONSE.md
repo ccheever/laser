@@ -1,4 +1,111 @@
-# Response to the independent explore-engine audit
+# Response to the independent retest
+
+The reviewer confirmed five partial production rows at rung 2 and
+found three gaps in the evidence. No wrong production result was
+reported. This section supersedes the earlier run below.
+
+## F1. Counter and serial overflow
+
+The pinned FixtureOracle reads p0 as an i64. The private Rust harvest
+now calls its original apply_action method twenty times on Counter
+action 4. Press 19 yields 2222222222222222222. Press 20 yields
+3775478148512670606 with the host-dev overflow setting. A second
+build turns on overflow checks and turns off debug assertions. It
+catches the multiply panic and checks the unchanged p0 and empty write
+log. The wrapping build reverses both options. Only the wrapping
+profile is claimed for the K comparison.
+
+The K test audit_wrap_counter starts at ee_expect_new and checks both
+values. audit_wrap_serial checks i64::MAX to i64::MIN and the bit
+pattern at -2, -1 and 0, including the issued timer row. The harvest
+calls the original Timer routine on the same serial inputs. The X1
+and X9 checked arithmetic edits are in oracle/mutations.tsv. Each
+failed one test. X13 failed all four selected BFS tests.
+
+## F2. Calls and discarded results
+
+The adapter inventory has 67 distinct names, counting all 19 omissions
+and the provider's base_digits helper. oracle/calls.py requires equality
+with the reviewed inventory and a successful K return for each name.
+Cargo covers the ordinary subject. The public probe covers policy parsing
+and formatting. The separate consumer probe invokes the same error
+helpers used by the adapter because the authored contracts compile
+successfully. It checks both mount errors and a compiler diagnostic
+against the pinned Rust strings.
+
+oracle/controls.py type-checks one changed adapter per name against the
+real generated bindings and Cargo libraries. Each keeps the K call.
+For CannotTake it substitutes the original write! after the call.
+The internal K helpers do not have separate Rust methods with matching
+signatures. Their controls discard the result and route the enclosing
+case to its stock test. The reviewed-source check rejects those builds
+before execution. This is a source check, so edits to the adapter need
+review even if they only reformat a consumer. The compiled Display
+probe additionally overwrites one output byte between a successful K
+call and the formatter. The actual formatter publishes that byte.
+The stock write! discards it, although the two normal answers match.
+The runtime trace by itself establishes only that K ran.
+
+The integration check compares the exact stock and adapter tests,
+outcomes, status, suite counts and diagnostic excerpts. Negative controls
+cover a renamed failure, a missing failure, an extra failure, changed
+diagnostics and a changed exit. The six census failures still prevent a clean run. One reader test remains ignored. Cargo has no dependent package.
+A matching comparison leaves rung3.attained false.
+
+## F3. Sweep identity and the BFS selector
+
+oracle/sample.py records the pin, compiler and checker hashes, kmutate
+hash, script digest, vendor digest, full joined graph inputs, vector
+digest, file text, test selectors and file-specific guard digest.
+The vendor digest covers names and bytes, even for unjoined modules.
+The earlier BFS and data results are replaced. Each implementation
+file has 40 faults at seed 1. The fast command replays its fixed
+vectors through Wasm. Survivors face the full Rust vector corpus and
+the file's boundary tests. Both commands must first pass unchanged.
+The named regressions in oracle/mutations.tsv additionally require a
+completed Laser test trial with at least one failing test.
+
+X13 now reaches fixtures 2 and 4 at bounds 1 and 2 in the fast subset.
+An explicit intent-column edit also checks those four cases. The larger
+sweep found additional untested private command columns, scratch exhaustion,
+a header-only display directory, corrupt directory counts and a revision
+that grows by appending to an unchanged prefix. oracle/guards contains
+those cases, including exact and short loans. Equivalences are recorded
+individually in mutation-survivors.tsv.
+
+The final sweep refused 278 of 280 changes. One changes the upper-bound
+loop in ee_rank from < to <=. In report_order the empty search key is
+less than the first stored key. Once lo and hi reach 1 the changed loop
+reassigns hi to 1 forever. The fast Wasm runner has a 60-second execution
+limit. To make the refusal independent of that limit, oracle/rank.py
+also tests an empty table with a spare empty row. Both versions terminate.
+The original returns position 1 and the mutant returns 2. The completed
+three-arm trial reports one failure without fuel exhaustion.
+
+## Other observations
+
+The state-key ABI now passes command end offsets. Embedded NUL bytes
+are data. The generated Rust comparison includes an interior NUL in
+each key and the fixed tests include bad offsets. ee_source_span now
+uses caller storage. source_loans exercises all ten contracts and
+one-byte-short buffers. Retry growth saturates at u32::MAX. The
+capacity test checks the arithmetic around 2^31 and 2^32 without
+attempting a multi-gigabyte allocation. The formatter also streams
+long fields through K in scalar-aligned chunks. Its probe forces four-byte
+chunks and compares mixed UTF-8 and fields longer than 65,536 bytes
+with Rust. The policy parser checks up to eight bytes, which exceeds the
+length of every accepted literal. The binding still requires
+each individual slice and each whole model to fit the ABI.
+
+The six shared base files match snapshot 007. The check uses the
+newest published bytes when snapshots are available. A standalone
+checkout uses the committed hashes. The join requires no Rust source.
+The remaining provider gaps, exposed Rust paths and test exclusions
+are listed in research.md and coverage.csv.
+
+---
+
+# Earlier response for aa1a78cb3
 
 The audit reviewed aa1a78cb3 and found gaps in a partial port. I kept
 the five production rows partial. All 24 Rust file paths and line counts
@@ -135,3 +242,13 @@ one ignored case. The recorded names and diagnostic excerpts agree.
 Cargo metadata found no dependent. The five missing K operations still
 give LSR0102. See research.md for the affected regions in each file.
 No row claims complete implementation or rung 3.
+
+## Cached result collection
+
+A full comparison exposed a scratch-only assumption in the collector.
+The sweep worker writes a checkpoint only when it runs a new sample.
+The collector now reads each matching result directly from the evidence
+and checks the checkpoint only for entries that changed. I exercised
+an empty directory, a checkpoint containing only a new BFS result and
+a wrong-file substitution. The first two produced identical complete
+sets. The last failed the signature check.

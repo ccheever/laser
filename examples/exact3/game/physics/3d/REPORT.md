@@ -1643,3 +1643,196 @@ and a digest of the paths and bytes of every vendored K file. The
 cache control reran when the compiler pin, a provider, the runner
 or the vectors changed. The unchanged control reused its result.
 Older receipts lack the new keys and will run fresh.
+
+## Revision replay and page boundary diagnosis
+
+The 1,780-case classification replay now also matched the native
+projection. The revised Terrain, Search and Drift groups passed
+837, 1,228 and 480 respectively on Wasm and the three test arms
+and passed verification for both targets. Seeded and integrated
+checks of the new Broad revisions are still in progress.
+
+The first game-core directory replay failed at collider_keys vector
+64 with code 408. At operation 112 the removal of (6,10) left
+(6,u32::MAX) as the inclusive successor on another page. The
+provider's search had advanced the path and returned a local miss.
+Continuing iteration at that path fixed it. Wasm then matched
+1,792 rows, and all 17 focused directory edits were detected.
+
+The native runtime imposes a limit of 2,147,483,647 elements per
+contiguous arena. The earlier 4,042,322,164 block calculation
+establishes the arithmetic width alone. This limits the present
+tree at very large slot counts even on a machine with sufficient
+memory. A three-row layout is in development.
+
+## Shared source view boundaries
+
+The first bounded source_views pass on 3214567e refused 34 of 40,
+with six survivors and no timeout. The receipt is in
+shared/source_views-before.sweep.json. Three edits leave the
+result unchanged at equality. Their reasons are in
+shared/mutation-survivors.tsv. Added tests for a shortened extent
+inside a valid slice, a three-vertex two-face patch with an
+otherwise consistent 90-word layout, and a destination one view
+too short with two valid meshes. The second pass refused 37 of 40.
+Only the three equivalent changes remained. No edit timed out.
+The direct runner returned 1 and replayed the same nonzero result
+using shared/source_views.sweep.json after matching all input hashes.
+
+The native Broad projection matched 1,792 rows with the new
+collider-key directory. The first page-accounting mutation
+selector matched both 2 and 256. Including the trailing delimiter
+identified the intended guard. The 605 planned edits each resolve
+to a single occurrence. Execution of this layout is pending.
+
+## Preparing root and attached shapes
+
+Broad matched 1,716 Rust vectors through the native adapter,
+all three test arms and release Wasm. Lean approved 3,650
+sites with 1,441 residual per target. The runner refused
+all 539 targeted edits and detected all 49 native bypasses.
+The tree, refresh and topology suites passed 11, 10 and 10 with
+ignored cases enabled. Physics-hulls passed four and ignored one.
+Terrain, Search and Drift passed 837, 1,228 and 480 with the
+updated dependency. Inventory covers 10,597 three-arm cases
+across 14 groups.
+
+## Native page probe and family sweep
+
+The native page accounting matched all 12,295 allocation readings,
+including retirement, recreation and a cleared list with retained
+heap space. The first focused Wasm run printed
+`p3_fault_0_probe_broad 1792` and failed the rejection check.
+Changing the page formula from (index+2)/3 to (index+1)/3 moved
+a row to unused space in the preceding page. A write followed by
+a read could still round trip. The test now checks the first
+five physical page indices as well as their contents.
+
+On the earlier 1,660-vector snapshot the bounded family pass
+refused 39 of 40 edits with zero timeouts. The survivor removes
+an unreachable early stop. Every link is inserted with the
+requested root and the loop runs once per link. See
+broad/family-1660.sweep.json and broad/mutation-survivors.tsv.
+The changed Broad join and inputs prevent reuse of that result.
+
+## Accepted and classified revisions
+
+Broad matched 1,780 Rust vectors through the native adapter,
+all three test arms and release Wasm. Lean approved 3,654
+sites with 1,441 residual per target. The runner refused
+all 561 targeted edits and detected all 51 native bypasses.
+The tree, refresh and topology suites passed 11, 10 and 10 with
+ignored cases enabled. Physics-hulls passed four and ignored one.
+Terrain, Search and Drift passed 837, 1,228 and 480 with the
+updated dependency. Inventory covers 10,661 three-arm cases
+across 14 groups.
+
+## Directory changes and child ownership
+
+The new three-row layout refused all 27 focused edits after the
+page-number test was added. Its 1,792 vectors passed release Wasm
+and all three test arms. The first child-list prototype also passed
+those checks and refused 24 focused edits, including a short arena
+with a partly allocated directory.
+
+The native adapter matched the unmodified Rust vectors before the
+child-list bypass run failed. In that run `P3_FAULT=retire_proxy`
+left an existing child installed. The second installation was
+refused and the observer stopped at
+`assertion failed: ok || std::env::var("P3_FAULT").as_deref() == Ok("drop_child")`.
+No refusal credit was taken. The owner now returns a distinct
+duplicate status. The fault harness recognizes it only when
+retirement or removal was deliberately bypassed, and still requires
+different vector answers. The normal adapter requires success.
+The rerun detected all 54 bypasses, including both retirement and
+child removal. See the persistent child list results below.
+
+## Collider directory
+
+Broad matched 1,792 Rust vectors through the native adapter,
+all three test arms and release Wasm. Lean approved 3,883
+sites with 1,853 residual per target. The runner refused
+all 578 targeted edits and detected all 54 native bypasses.
+The tree, refresh and topology suites passed 11, 10 and 10 with
+ignored cases enabled. Physics-hulls passed four and ignored one.
+Terrain, Search and Drift passed 837, 1,228 and 480 with the
+updated dependency. Inventory covers 10,673 three-arm cases
+across 14 groups.
+
+## Bounded tree checks
+
+The fast sweep command on the paged tree passed the unmodified
+control with 100 tree vectors, including order, private state and
+allocation checks. The release command keeps the full Broad vector
+set for each survivor. The first tree pass is still running.
+
+## Wide tree storage and native capacity
+
+Broad matched 1,792 Rust vectors through the native adapter,
+all three test arms and release Wasm. Lean approved 3,950
+sites with 1,834 residual per target. The runner refused
+all 605 targeted edits and detected all 54 native bypasses.
+The tree, refresh and topology suites passed 11, 10 and 10 with
+ignored cases enabled. Physics-hulls passed four and ignored one.
+Terrain, Search and Drift passed 837, 1,228 and 480 with the
+updated dependency. Inventory covers 10,673 three-arm cases
+across 14 groups.
+
+The native allocator probe matched 12,295 observations.
+For 512 queries of the same 4,096 leaves, the median rose from
+450,057 ns to 455,807 ns. Peak process memory was 19,648,512
+bytes in both runs. Visit counts and output checksums matched.
+
+The first target guard check accepted targets_key. Its output
+was `p3_fault_3_probe_broad 1808` followed by
+`RuntimeError: unexpected exit status`. A second capacity
+refusal masked the missing index check. The changed fixture now
+fits both buffers with that check disabled. All 23 focused
+mutations were refused on the rerun.
+
+## Persistent child lists
+
+Broad matched 1,792 Rust vectors through the native adapter,
+all three test arms and release Wasm. Lean approved 3,978
+sites with 1,840 residual per target. The runner refused
+all 629 targeted edits and detected all 54 native bypasses.
+The tree, refresh and topology suites passed 11, 10 and 10 with
+ignored cases enabled. Physics-hulls passed four and ignored one.
+Terrain, Search and Drift passed 837, 1,228 and 480 with the
+updated dependency. Inventory covers 10,673 three-arm cases
+across 14 groups.
+
+The local integration mirror remained at 31a620780c on the
+08:23 UTC December 16 merge. All 517 provider files were byte
+identical and Update 7 was unchanged. The inventory check passed.
+
+The additional tree sweep on the earlier layout reached the time
+limit with the sibling comparison inverted during removal. The
+next projection has a separate two-leaf test which refused the
+same edit before reusing either free node. A second change forced
+both even and odd writes to the even half. A new test inspects
+the backing fields before the first traversal. Neither stalled
+run counts as a refusal.
+
+## Incidence replay bring-up
+
+Rust recorded 1,860 cases including the previous 1,848 unchanged.
+The first Wasm build of the new observer failed at replay.lsrk
+line 12484 with `[LSR0002] expected binding name` for `out`.
+The next reported `[LSR0105] integer literal 18446744073709551615
+does not fit u32` and the same diagnostic for 12884901889.
+Both observer constants now specify u64. These failed builds
+supply no differential evidence.
+
+After the observer fixes, the incidence check matched 1,860
+release Wasm and three-arm rows, checked 12,295 allocator
+observations and refused 35 focused edits. The last edit forced
+both node writes to the even half. It was rejected at the field
+check before traversal.
+
+The native observer then stopped at contact_world.rs lines
+397–399. The diagnostic was `error[E0271]: expected Filter
+to be an iterator that yields &_, but it yields ManifoldKey`.
+The source client also compiles for 2D. The 3D projection now
+takes a scratch copy, retains the same filter and consumes
+owned keys directly. The provider file and tests are untouched.

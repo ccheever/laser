@@ -1,0 +1,18 @@
+{
+  "key": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": {
+      "faults.py": "47acc55c6ea681ae021d3a048d1ca87ca5c2af9b59b6b345e517fc142990e812",
+      "client.lsrk": "5f8db0811984edee7118759a355cdf6bab8b6380cc7f37e7107eb012eda43b39",
+      "debug.lsrk": "1c1be563a78ad9ee4cf8f38800f0567f3056eb35bbedddc5473866b4f558981e",
+      "prelude": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "rows.lsrk": "d754f334a19d9cc18085be778afb1f31483be08b7d695b139c66b3f3408edeff",
+      "wasm.mjs": "d231ba57332560f651e93d26e7d45933d17f1a69ecd1968b5c8e0f8f851a028f",
+      "vectors.tsv": "1d3b7d3b9d522badd2c0df050fe5604a40a0cdd209231c4117b5b30e19755fa3"
+    },
+    "fast": "cat prelude debug.lsrk > engine.lsrk && \"$LASER\" build client.lsrk --lean --release --target=wasm32 -o client.wasm && node wasm.mjs client",
+    "full": "cat prelude debug.lsrk > engine.lsrk && \"$LASER\" test client.lsrk --json"
+  },
+  "summary": "kmutate: debug.lsrk: 40 seeded, 40 refused, 0 timed out, 0 SURVIVED",
+  "equivalent": []
+}

@@ -1,0 +1,111 @@
+from "types.lsrk" import ClRow, ClTyping, ClBroken
+from "row_ops.lsrk" import cl_rows_service
+
+// A single row in a quiet preview. The input row and the bytes, ancestor
+// and physical ID loans belong to the same immutable lowering generation.
+pub record ClRowCheck:
+  generation: u64
+  context: u32
+  ordinal: u32
+  row: ClRow
+  typing: ClTyping
+  target: u32
+  inherited: bool
+  ancestors: u32
+  physical: u32
+  completed: u32
+  uses: u32
+  numeric: u32
+  part: u32
+  serial: u64
+  phase: u32
+  op: u32
+  input: u32
+  verdict: u32
+  error: u32
+
+pub fn cl_row_check_begin(generation: u64, context, ordinal: u32, row: ClRow, typing: ClTyping, target: u32, inherited: bool, ancestors, physical: u32) -> ClRowCheck:
+  requires context<4294967295 and ordinal<4294967295 and row.attr<4294967295 and ancestors<4294967295
+  let none: u32=4294967295
+  return ClRowCheck(generation:, context:, ordinal:, row:, typing:, target:, inherited:, ancestors:, physical:, completed: 0, uses: none, numeric: 0, part: 0, serial: 0, phase: 0, op: none, input: none, verdict: none, error: none)
+
+// Ask ancestors in order before the element itself. Only the element
+// supplies the uses list for subsequent checks. Empty expanded rows pass.
+pub fn cl_row_check_next(edit state: ClRowCheck, generation: u64, name: Slice[u8], within: Slice[u32], styles: Slice[u8]) -> u32:
+  facets fuel
+  let none: u32=4294967295
+  if state.generation!=generation or state.phase!=0: return none
+  if within.len!=state.ancestors or styles.len!=state.physical: return none
+  let op=cl_rows_service(name:, target: state.target, ancestors: within.len, completed: state.completed, inherited: state.inherited, unread: false, fonts: state.row.fonts!=none, computed: state.row.computed!=none, numeric: state.numeric)
+  if op==none: return none
+  var input=state.row.attr
+  if op==0 or (op==4 and state.part==styles.len):
+    state.phase=2
+    state.verdict=none-1
+    return 0
+  if op==8:
+    if state.completed>=within.len: return none
+    input=within[state.completed]
+  else if op==9:
+    input=state.row.fonts
+  else if op==4:
+    if state.part>=styles.len: return none
+    input=as_u32(styles[state.part])
+  else if op==3:
+    state.uses=none
+  if input==none: return none
+  state.op=op
+  state.input=input
+  state.phase=1
+  return op
+
+// Font lookup errors and unnamed type tokens leave a row unjudged.
+// A component or style failure instead retains the first diagnostic.
+// The echoed serial distinguishes adjacent requests with the same op.
+pub fn cl_row_check_reply(edit state: ClRowCheck, generation, serial: u64, op, value, error, span: u32) -> bool:
+  facets fuel
+  let none: u32=4294967295
+  if state.generation!=generation or state.phase!=1 or state.serial!=serial or state.op!=op: return false
+  var phase: u32=0
+  if op==8 or op==9:
+    if error!=none:
+      phase=3
+    else:
+      if op==9:
+        if value==none: return false
+        state.uses=value
+      state.completed+=1
+  else if op==10:
+    if error!=none or value>1: return false
+    state.numeric=value+1
+  else if error!=none:
+    if span>=none-2: return false
+    state.error=error
+    state.verdict=span
+    phase=4
+  else if op==2 or op==3:
+    if value>1: return false
+    phase=2
+    if value==0: phase=3
+  else if op==4:
+    state.part+=1
+    if state.part==state.physical: phase=2
+  else:
+    phase=2
+  if phase==2: state.verdict=none-1
+  if phase==3: state.verdict=none-2
+  state.phase=phase
+  state.serial+=1
+  return true
+
+// Use the verdict stream accepted by cl_rows_review. Only the failing
+// row needs an error handle. Leave both outputs unchanged on short space.
+pub fn cl_row_check_publish(edit state: ClRowCheck, generation: u64, edit verdicts: Slice[u32], edit broken: Arena[ClBroken]) -> bool:
+  facets fuel
+  if state.generation!=generation or state.phase<2 or state.phase>4: return false
+  if state.ordinal>=verdicts.len or verdicts[state.ordinal]!=4294967295: return false
+  if state.phase==4:
+    if not broken.push(ClBroken(row: state.ordinal, error: state.error)): return false
+  verdicts[state.ordinal]=state.verdict
+  state.phase=5
+  return true

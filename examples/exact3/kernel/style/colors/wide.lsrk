@@ -95,3 +95,15 @@ fn ks_wide_clip(v: Slice[u64]) -> u32:
 	let half=ColorWide(x: f64_from_bits(v[0]),y: f64_from_bits(v[1]),z: f64_from_bits(v[2]),alpha: f64_from_bits(v[3]),space:,missing:)
 	let pixel=color_srgb8(half)
 	return (pixel.rgb<<8)|color_byte(pixel.alpha*255.0)
+
+// Ask the host for each available half, in order. A negative reply
+// aborts the parse before taking the registry lock.
+@export_abi
+fn ks_wide_request(limited,pair: bool,shown: u32) -> u32:
+	if limited and shown==0: return 1
+	if limited and pair and shown==1: return 2
+	return 3
+
+@export_abi
+fn ks_values_of(keys: Slice[u32],tag,id: u32) -> bool:
+	return tag==4 and id<=65535 and ks_values_find(keys:,id:)==keys.len

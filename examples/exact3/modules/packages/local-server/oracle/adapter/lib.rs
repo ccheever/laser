@@ -115,11 +115,20 @@ pub fn websocket_accept_key(client_key: &str) -> String {
     let n = ls_websocket(client_key.as_bytes(), &mut dst).unwrap();
     string(&dst[..n as usize])
 }
-fn issued(id: u64) -> u64 {
-    if id == 0 {
-        panic!("attempt to add with overflow");
+// Only called after K reports an overflowing addition with no publication.
+// Ask this exact Rust build to perform a checked-or-wrapping addition.
+// With checks enabled this raises Rust's normal panic. Otherwise resume K
+// in wrapping mode. No ID, address or state is computed by the probe.
+#[cold]
+fn resume_overflow() -> bool {
+    let _ = std::hint::black_box(u64::MAX) + 1;
+    true
+}
+fn issued(mut request: impl FnMut(bool) -> u64) -> u64 {
+    match request(false) {
+        0 => request(resume_overflow()),
+        id => id,
     }
-    id
 }
 fn capacity(kind: u32, n: usize) -> usize {
     let size = ls_capacity(kind, n.try_into().unwrap()).unwrap();
@@ -152,6 +161,21 @@ fn bind_socket(
 
 fn string(bytes: &[u8]) -> String {
     String::from_utf8(bytes.to_vec()).unwrap()
+}
+// Keep the lent workspace bounded even for a large diagnostic.
+fn debug_text(tag: u32, mut text: &str) -> String {
+    let mut result = Vec::new();
+    let mut first = true;
+    loop {
+        let end = text.floor_char_boundary(16 * 1024);
+        let (chunk, rest) = text.split_at(end);
+        let mut out = vec![0; 32 + 6 * chunk.len()];
+        let n = ls_debug(tag, chunk.as_bytes(), first, rest.is_empty(), &mut out).unwrap();
+        result.extend_from_slice(&out[..n as usize]);
+        if rest.is_empty() { return String::from_utf8(result).unwrap(); }
+        text = rest;
+        first = false;
+    }
 }
 fn io(err: impl ToString) -> LocalServerError {
     LocalServerError::Io(err.to_string())
@@ -212,7 +236,7 @@ pub struct LocalServerSession {
 }
 impl LocalServerSession {
     fn live(&self) -> Result<(), LocalServerError> {
-        if ls_session(&mut self.state.clone(), 0, 0, 0).unwrap() != 0 {
+        if ls_session(&mut self.state.clone(), 0, 0, 0, false).unwrap() != 0 {
             Err(LocalServerError::Destroyed)
         } else {
             Ok(())
@@ -232,7 +256,7 @@ impl LocalServerSession {
     ) -> Result<(u64, SocketAddr), LocalServerError> {
         self.live()?;
         let (listener, addr) = bind_socket(host.ip(), port, false)?;
-        let id = issued(ls_session(&mut self.state, 1, 0, 0).unwrap());
+        let id = issued(|wrap| ls_session(&mut self.state, 1, 0, 0, wrap).unwrap());
         self.tcp.put(id, (listener, addr));
         Ok((id, addr))
     }
@@ -267,13 +291,13 @@ impl LocalServerSession {
         let u = self.unix.count();
         #[cfg(not(unix))]
         let u = 0;
-        ls_session(&mut self.state.clone(), op, self.tcp.count(), u).unwrap()
+        ls_session(&mut self.state.clone(), op, self.tcp.count(), u, false).unwrap()
     }
     pub fn active_listener_count(&self) -> usize {
         self.counts(3) as usize
     }
     pub fn destroy(&mut self) {
-        ls_session(&mut self.state, 2, 0, 0).unwrap();
+        ls_session(&mut self.state, 2, 0, 0, false).unwrap();
         loop {
             match self.counts(5) {
                 1 => {
@@ -322,7 +346,7 @@ impl LocalServerSession {
                 }
                 3 => {
                     let mut name = [0; 64];
-                    let n = ls_stage(std::process::id().into(), issued(self.counts(4)), &mut name)
+                    let n = ls_stage(std::process::id().into(), issued(|wrap| ls_session(&mut self.state, 4, 0, 0, wrap).unwrap()), &mut name)
                         .unwrap();
                     stage = path.parent().unwrap().join(string(&name[..n as usize]));
                     staged = stage.join(path.file_name().unwrap());
@@ -362,7 +386,7 @@ impl LocalServerSession {
                     continue;
                 }
                 10 => {
-                    let id = issued(ls_session(&mut self.state, 1, 0, 0).unwrap());
+                    let id = issued(|wrap| ls_session(&mut self.state, 1, 0, 0, wrap).unwrap());
                     self.unix.put(id, (bound.unwrap(), path.to_owned()));
                     return Ok(id);
                 }
@@ -652,7 +676,7 @@ impl L1Reducer for LocalServerReducer {
         {
             let id = state.session["nextId"].as_u64().unwrap_or(1);
             let mut result = [0; 3];
-            let tag = ls_reduce(
+            let mut reduce = |wrap| ls_reduce(
                 operation.as_bytes(),
                 args.get("host")
                     .and_then(Json::as_str)
@@ -660,9 +684,14 @@ impl L1Reducer for LocalServerReducer {
                     .as_bytes(),
                 id,
                 args.get("port").and_then(Json::as_u64).unwrap_or(0),
+                wrap,
                 &mut result,
             )
             .unwrap();
+            let tag = match reduce(false) {
+                4 | 5 => reduce(resume_overflow()),
+                tag => tag,
+            };
             let closing = args.get("listenerId").and_then(Json::as_u64).unwrap_or(0);
             let mut key = [0; 20];
             let mut value = [0; 64];
@@ -680,7 +709,6 @@ impl L1Reducer for LocalServerReducer {
                     .and_then(|m| m.remove(&key))
                     .is_some())),
                 3 => Err(value),
-                4 | 5 => panic!("attempt to add with overflow"),
                 _ => return (next, effects),
             };
             effects.push(ReducerEffect::Reply {

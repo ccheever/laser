@@ -127,3 +127,34 @@ pub fn ash_projectable(x,y,d: u32) -> bool:
 	if not ash_density(d): return false
 	let density=f32_from_bits(d)
 	return ash_finite(f32_from_bits(x)/density) and ash_finite(f32_from_bits(y)/density)
+
+@export_abi
+pub fn ash_pad_link(edit live: Slice[u64], width, index: u32, present: bool) -> u32:
+	// A four-word bitmap accompanies each sparse directory. Return the
+	// backing length to request. Zero releases an empty directory.
+	if live.len!=4 or width>256 or index>=256: return 0xffffffff
+	let at=index>>6
+	let bit=as_u64(1)<<(index&63)
+	if present:
+		live[at]=live[at]|bit
+		if width<=index: return index+1
+		return width
+	live[at]=live[at]&(~bit)
+	if (live[0]|live[1]|live[2]|live[3])==0: return 0
+	return width
+
+@export_abi
+pub fn ash_pad_next(live: Slice[u64], start: u32) -> u32:
+	// 256 ends an ordered scan. A short directory is never read.
+	if live.len!=4: return 256
+	var i=start
+	while i<256:
+		if (live[i>>6]&(as_u64(1)<<(i&63)))!=0: return i
+		i+=1
+	return 256
+
+@export_abi
+pub fn ash_pad_words(devices: u32) -> u32:
+	// Two header words and one pair per device including the new one.
+	if devices>=256: return 0
+	return 4+2*devices

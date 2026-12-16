@@ -1,0 +1,7 @@
+// With -O3 on x86_64, pass now=0x7ff6746e449a7ced, kind=1, verdict=11.
+// This no-op should return the same bits. It returned 0x7ffe746e449a7ced.
+@export_abi
+pub fn ses_cli_clock_time(now: f64, kind, verdict: u32, ms: f64) -> f64:
+	if kind==2: return ms
+	if kind==1 and verdict==0: return now+ms
+	return now

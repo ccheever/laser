@@ -30,7 +30,9 @@ pub fn bytes(name: &str, mut call: impl FnMut(&mut [u8]) -> i64) -> String {
     loop {
         let size = call(&mut draft);
         if size == -1 {
-            draft.resize(draft.len() * 2, 0);
+            let next = draft.len().saturating_mul(2).min(u32::MAX as usize);
+            assert!(next > draft.len(), "K output exceeds a slice");
+            draft.resize(next, 0);
             continue;
         }
         draft.truncate(size.try_into().unwrap());

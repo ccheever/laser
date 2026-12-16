@@ -1,0 +1,41 @@
+from "rows.lsrk" import GmTextureCopy
+from "command.lsrk" import GdRect
+
+// Borrow both retained objects and the validated device rectangles.
+// Return 1 for a texture read, 2 for an upload, 0 without any writes
+// for a missing loan. Words follow each Metal selector's argument order,
+// including origin.z, size.depth and bytesPerImage for a 2D subresource.
+@export_abi
+pub fn gm_texture_request(copy: GmTextureCopy, rects: Slice[GdRect], read: bool, edit packet: Slice[u64]) -> u32:
+	if copy.buffer==0 or copy.texture==0: return 0
+	if copy.rect>=rects.len or packet.len<13: return 0
+	let r=rects[copy.rect]
+	if read:
+		packet[0]=copy.texture
+		packet[1]=as_u64(copy.layer)
+		packet[2]=as_u64(copy.level)
+		packet[3]=as_u64(r.x)
+		packet[4]=as_u64(r.y)
+		packet[5]=0
+		packet[6]=as_u64(r.width)
+		packet[7]=as_u64(r.height)
+		packet[8]=1
+		packet[9]=copy.buffer
+		packet[10]=copy.offset
+		packet[11]=copy.pitch
+		packet[12]=0
+		return 1
+	packet[0]=copy.buffer
+	packet[1]=copy.offset
+	packet[2]=copy.pitch
+	packet[3]=0
+	packet[4]=as_u64(r.width)
+	packet[5]=as_u64(r.height)
+	packet[6]=1
+	packet[7]=copy.texture
+	packet[8]=as_u64(copy.layer)
+	packet[9]=as_u64(copy.level)
+	packet[10]=as_u64(r.x)
+	packet[11]=as_u64(r.y)
+	packet[12]=0
+	return 2

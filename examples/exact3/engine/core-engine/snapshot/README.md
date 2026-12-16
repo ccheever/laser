@@ -135,7 +135,9 @@ typed Value and Code storage, exact-core-eval execution and style providers. The
 kernel style README lists the intended entry points. The [theme probe](repro/builder.lsrk)
 needs the token reads made while applying a typed binding. That affects
 builder.rs lines 313–395 (83/488, 17.0%). The [tree probe](repro/snapshot.lsrk)
-needs computed node access after typed patch application. The shared CLI batch supplies topology and action destinations. That affects
+needs computed node access after typed patch application. The shared CLI batch supplies topology and action destinations.
+The computed row provides direction and font size. Snapshot readers also
+need node properties, children, selection and theme read order. That affects
 mod.rs lines 617–671, 700–705, 916–923, 1100–1104, 1134–1152,
 1191–1193 and 1289–1293 (101/1,353, 7.5%). These spans include some
 ported decisions. The percentages describe dependency exposure only.
@@ -163,17 +165,25 @@ selects a separate output directory when comparing compiler pins. No generated b
 
 | Command | Result |
 | --- | --- |
-| `./check.sh` | Rebuilds K, replays all vectors, seeds targeted faults, reharvests Rust, writes evidence, installs the adapter in scratch and runs the dependent and engine tests. A failing integrated command leaves a nonzero exit and its diagnostic in rung 3. |
+| `./check.sh` | Rebuilds K, replays all vectors, seeds targeted faults, reharvests Rust, writes evidence, installs the adapter in scratch and runs the dependent and engine tests. Every failing suite keeps its exit and diagnostic in rung 3. The comparison gate accepts the same failures on stock and rejects a changed diagnostic or failing test set. Rung 3 requires all suites to pass. |
 | `./check.sh differential` | Runs the checks through rung 2 and rewrites evidence for just those rungs. |
 | `./check.sh k` | Verifies and builds the eight parts and the joined implementation without reading Rust. |
 | `./check.sh replay` | Adds three-arm and wasm replays plus the targeted fault campaign without Rust. |
-| `./check.sh mutate` | Runs kmutate with 40 seeds on each implementation. Use `./check.sh mutate mount` for just the owner. The transcript combines the new run with validated results for unchanged files. |
+| `./check.sh mutate index code` | Name only the changed parts. Runs 40 faults each with Wasm first, native tests on survivors and at most two jobs. Review the results in $CARGO_TARGET_DIR/snapshot and copy mutation-results.tsv and mutation-inputs.json together into oracle/. |
 | `./check.sh generated` | Uses the current native archives and stock Rust to run the seeded reader comparisons and growth checks. Run `./check.sh k` first. |
 | `./check.sh harvest` | Replaces the committed vectors from the pinned stock engine. Normal checks compare them byte for byte. |
 | `./check.sh bench` | Prints ten raw optimized paired timings and the writable storage sizes. |
 
 [Audit results](AUDIT-RESPONSE.md) describe the per-entry seeded generator,
-stress checks and the original skip controls. The current driver also checks the evaluation and builder ABI against the stock fixtures, with skipped and substituted results. The automatic mutation campaign
+stress checks and the original skip controls. The current driver also checks each exported operation and owner
+method separately in scratch. It uses the same fixed replays and returns
+early from one entry per instance. The native adapter comparison covers
+evaluation, visits, list limits and bindings against stock fixtures.
+For each method marked with compare_k!, the comparison requires the
+specified generated binding to report a successful call during that
+method. Each control substitutes the known stock answer and verifies
+that the missing K call is detected. These hooks live only in the
+scratch comparison program. The automatic mutation campaign
 is recorded in
 [oracle/mutation-results.tsv](oracle/mutation-results.tsv). The driver
 compares packed integers, UTF-8 and wire values byte for byte. Numeric
@@ -185,8 +195,8 @@ negative zero to 0, as in the Rust helper.
 
 The eight implementation files total 1,898 K lines. This excludes
 vendor/ and 285 lines selected from it in support/. The Rust oracle
-and benchmark use 2,026 lines including 73 for the benchmark. The
-adapter adds 1,403 Rust and 620 Python lines. The remaining oracle
-scaffolding uses 486 Python, 17 shell, 16 JavaScript and 1,263 K test
+and benchmark use 2,343 lines including 73 for the benchmark. The
+adapter adds 1,437 Rust and 676 Python lines. The remaining oracle
+scaffolding uses 697 Python, 20 shell, 40 JavaScript and 1,305 K test
 lines. The launcher is 25 shell lines. Generated code and vector data
 are excluded from the source counts.

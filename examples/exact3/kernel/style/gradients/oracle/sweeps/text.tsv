@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+gradients/text.lsrk	13	1	raw>=32768	false	refused	4	if raw>=32768: return (u32_to_f64(raw)-65536.0)/2048.0
+gradients/text.lsrk	18	1	not ks_color_valid(KsPackedColor(tag:,bits:))	false	refused	4	if not ks_color_valid(KsPackedColor(tag:,bits:)): return 0xffffffffffffffff
+gradients/text.lsrk	28	1	<	<=	refused	0	for i in 0..<3:
+gradients/text.lsrk	37	1	not num_utf8(reference)	false	refused	4	if not num_utf8(reference): return 0xffffffffffffffff
+gradients/text.lsrk	38	1	and	or	refused	4	if reference.len==0 and (tag==4 or tag==6): return num_bytes(edit dst:,pos: 0,s: b"transparent")
+gradients/text.lsrk	38	1	==	!=	refused	4	if reference.len==0 and (tag==4 or tag==6): return num_bytes(edit dst:,pos: 0,s: b"transparent")
+gradients/text.lsrk	44	1	percent	true	refused	4	if percent: return num_byte(edit dst:,pos: p,c: 37)
+gradients/text.lsrk	49	1	!=	==	refused	4	let circle=(v[4]&16)!=0
+gradients/text.lsrk	50	1	circle	true	refused	4	if circle: p=num_bytes(edit dst:,pos: p,s: b"circle")
+gradients/text.lsrk	52	1	v[5]==0	false	refused	4	if v[5]==0: return num_bytes(edit dst:,pos: p,s: b" closest-side")
+gradients/text.lsrk	52	1	==	!=	refused	4	if v[5]==0: return num_bytes(edit dst:,pos: p,s: b" closest-side")
+gradients/text.lsrk	53	1	v[5]==1	true	refused	5	if v[5]==1: return num_bytes(edit dst:,pos: p,s: b" closest-corner")
+gradients/text.lsrk	53	1	==	!=	refused	4	if v[5]==1: return num_bytes(edit dst:,pos: p,s: b" closest-corner")
+gradients/text.lsrk	55	1	v[5]==3	true	refused	4	if v[5]==3: return num_bytes(edit dst:,pos: p,s: b" farthest-corner")
+gradients/text.lsrk	55	1	==	!=	refused	4	if v[5]==3: return num_bytes(edit dst:,pos: p,s: b" farthest-corner")
+gradients/text.lsrk	56	1	!=	==	refused	4	p=ks_grad_size(bits: v[6],percent: (v[4]&4)!=0,pos: p,edit dst:)
+gradients/text.lsrk	57	1	circle	false	refused	4	if circle: return p
+gradients/text.lsrk	57	1	circle	true	refused	4	if circle: return p
+gradients/text.lsrk	58	1	!=	==	refused	4	return ks_grad_size(bits: v[7],percent: (v[4]&8)!=0,pos: p,edit dst:)
+gradients/text.lsrk	62	1	v[9]!=0	true	refused	4	if v[9]!=0: p=num_bytes(edit dst:,pos: p,s: b"repeating-")
+gradients/text.lsrk	63	1	==	!=	refused	4	if v[0]==1:
+gradients/text.lsrk	67	1	(v[1]&1)!=0	false	refused	4	if (v[1]&1)!=0: return num_bytes(edit dst:,pos: p,s: b" right")
+gradients/text.lsrk	67	1	(v[1]&1)!=0	true	refused	4	if (v[1]&1)!=0: return num_bytes(edit dst:,pos: p,s: b" right")
+gradients/text.lsrk	72	1	v[0]==0	false	refused	4	if v[0]==0: p=num_bytes(edit dst:,pos: p,s: b"linear-gradient(")
+gradients/text.lsrk	86	1	==	!=	refused	4	if v[0]>3 or v[9]>1 or (v[0]==3 and v[5]>4): return 0xffffffffffffffff
+gradients/text.lsrk	86	1	>	>=	refused	4	if v[0]>3 or v[9]>1 or (v[0]==3 and v[5]>4): return 0xffffffffffffffff
+gradients/text.lsrk	86	1	or	and	refused	4	if v[0]>3 or v[9]>1 or (v[0]==3 and v[5]>4): return 0xffffffffffffffff
+gradients/text.lsrk	88	1	v[8]==0	false	refused	4	if v[8]==0: return p
+gradients/text.lsrk	91	1	==	!=	refused	4	if n==0: return 0xffffffffffffffff
+gradients/text.lsrk	91	1	n==0	false	refused	4	if n==0: return 0xffffffffffffffff
+gradients/text.lsrk	100	1	or	and	refused	4	if headers.len%11!=0 or lengths.len!=points.len: return bad
+gradients/text.lsrk	101	1	not num_utf8(colors)	true	refused	3	if not num_utf8(colors): return bad
+gradients/text.lsrk	105	1	<	<=	refused	0	for i in 0..<(headers.len/11):
+gradients/text.lsrk	107	1	i!=0	false	refused	4	if i!=0: p=num_bytes(edit dst:,pos: p,s: b", ")
+gradients/text.lsrk	109	1	==	!=	refused	4	if p==bad or v[10]>points.len-j: return bad
+gradients/text.lsrk	109	1	or	and	refused	4	if p==bad or v[10]>points.len-j: return bad
+gradients/text.lsrk	110	1	<	<=	refused	0	for k in 0..<v[10]:
+gradients/text.lsrk	120	1	unitTag!=2	true	refused	4	if unitTag!=2: p=ks_grad_size(bits: as_u32(point),percent: unitTag==0,pos: p,edit dst:)
+gradients/text.lsrk	124	1	j!=points.len or start!=colors.len	true	refused	4	if j!=points.len or start!=colors.len: return bad
+gradients/text.lsrk	124	1	!=	==	refused	4	if j!=points.len or start!=colors.len: return bad

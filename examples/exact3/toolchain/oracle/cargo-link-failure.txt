@@ -1,0 +1,44 @@
+Joined Cargo build after the storage-only overlay, compiler 3214567e
+Command in toolchain overlay
+cargo test --offline --locked --no-fail-fast -p exact-toolchain
+
+Overlay toolchain/build.rs
+fn main() {
+        let dir = std::env::var("XTC_LIB").unwrap();
+        println!("cargo:rerun-if-env-changed=XTC_LIB");
+        println!("cargo:rustc-link-search=native={dir}");
+        println!("cargo:rustc-link-lib=static=xtc");
+        println!("cargo:rerun-if-changed={dir}/libxtc.a");
+    }
+
+Saved Cargo build-script stdout in the shared target
+cargo:rerun-if-env-changed=XTC_LIB
+cargo:rustc-link-search=native=$CARGO_TARGET_DIR/xtc
+cargo:rustc-link-lib=static=storage
+cargo:rerun-if-changed=$CARGO_TARGET_DIR/xtc/libstorage.a
+
+Linker errors
+error: could not find native static library `storage`, perhaps an -L flag is missing?
+error: could not compile `exact-toolchain` (lib) due to 1 previous error; 83 warnings emitted
+error: linking with `cc` failed: exit status: 1
+  = note: ld: library 'storage' not found
+error: could not compile `exact-toolchain` (lib test) due to 1 previous error; 80 warnings emitted
+
+Same overlay with CARGO_TARGET_DIR set to $CARGO_TARGET_DIR/xtc/cargo-exact-cli
+cargo test --offline --locked --no-run -p exact-toolchain
+cargo:rerun-if-env-changed=XTC_LIB
+cargo:rustc-link-search=native=$CARGO_TARGET_DIR/xtc
+cargo:rustc-link-lib=static=xtc
+cargo:rerun-if-changed=$CARGO_TARGET_DIR/xtc/libxtc.a
+Finished `test` profile [unoptimized] target(s) in 56.80s
+Executable unittests src/lib.rs ($CARGO_TARGET_DIR/xtc/cargo-exact-cli/debug/build/exact-toolchain/3a3442bffaf850a4/out/exact_toolchain-3a3442bffaf850a4)
+Executable unittests src/main.rs ($CARGO_TARGET_DIR/xtc/cargo-exact-cli/debug/build/exact-toolchain/c8e58b9401794395/out/exact_bootstrap-c8e58b9401794395)
+Executable unittests src/publish_main.rs ($CARGO_TARGET_DIR/xtc/cargo-exact-cli/debug/build/exact-toolchain/2b4fd9500c8ac9de/out/exact_toolchain_publish-2b4fd9500c8ac9de)
+Executable tests/archive.rs ($CARGO_TARGET_DIR/xtc/cargo-exact-cli/debug/build/exact-toolchain/8157b6b78a46c50e/out/archive-8157b6b78a46c50e)
+Executable tests/confined_and_http.rs ($CARGO_TARGET_DIR/xtc/cargo-exact-cli/debug/build/exact-toolchain/4fd87532dee03b61/out/confined_and_http-4fd87532dee03b61)
+Executable tests/targets.rs ($CARGO_TARGET_DIR/xtc/cargo-exact-cli/debug/build/exact-toolchain/d928e294e1641b7a/out/targets-d928e294e1641b7a)
+Executable tests/trust_confined_paths.rs ($CARGO_TARGET_DIR/xtc/cargo-exact-cli/debug/build/exact-toolchain/21b4a2cf361c580d/out/trust_confined_paths-21b4a2cf361c580d)
+Executable tests/trust_r38_edges.rs ($CARGO_TARGET_DIR/xtc/cargo-exact-cli/debug/build/exact-toolchain/4f7d6c4f6ed59231/out/trust_r38_edges-4f7d6c4f6ed59231)
+Executable tests/trust_recovery_edges.rs ($CARGO_TARGET_DIR/xtc/cargo-exact-cli/debug/build/exact-toolchain/e42dd590efcb3cef/out/trust_recovery_edges-e42dd590efcb3cef)
+Executable tests/trust_rotation_crash.rs ($CARGO_TARGET_DIR/xtc/cargo-exact-cli/debug/build/exact-toolchain/e956844426e3d82f/out/trust_rotation_crash-e956844426e3d82f)
+Executable tests/windows_cache.rs ($CARGO_TARGET_DIR/xtc/cargo-exact-cli/debug/build/exact-toolchain/0de9d7296821da89/out/windows_cache-0de9d7296821da89)

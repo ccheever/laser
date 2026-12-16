@@ -1,0 +1,2044 @@
+const CS_NONE: u32=4294967295
+record CsRange:  // type 1
+  start: u32
+  end: u32
+
+record CsResult:  // type 5
+  status: u32
+  value: u32
+
+const CS_OK: u32=0
+const CS_STACK_FULL: u32=3
+record CsSubst:  // type 127
+  map: u32  // &BTreeMap<String, T>
+  free: u32  // OnceCell<BTreeSet<String>>
+  binders: u32  // Vec<(String, Option<String>)>
+  calls: bool
+  value_only: u32  // &BTreeSet<String>
+  records: u32  // &BTreeSet<String>
+  callee: u32  // Option<&BTreeMap<String, T>>
+  resources: u32  // Option<&BTreeMap<String, String>>
+
+record CsBinds:  // type 166
+  names: u32  // &[String]
+  index: u32  // Option<&String>
+
+record CsWalk:  // type 171
+  stack: u32  // Vec<Iter<Node>>
+// NUL terminates each entry, including the last. Order is observable.
+const CS_HOST_COMMANDS: Slice[u8]=b"blur\x00copyText\x00deliveryActivate\x00deliveryCheck\x00fastSeek\x00focus\x00format\x00haptic\x00openURL\x00openWindow\x00load\x00requestFullscreen\x00exitFullscreen\x00requestPictureInPicture\x00exitPictureInPicture\x00reload\x00navigate\x00traverseHistory\x00stopLoading\x00captureScreenshot\x00openDevTools\x00relaunch\x00removeAllRanges\x00selectText\x00setSelectionRange\x00setRangeText\x00setScheme\x00setLocale\x00setRootFontSize\x00setPageZoom\x00setMode\x00showPicker\x00startTrace_EXPERIMENTAL\x00stopTrace_EXPERIMENTAL\x00showModal\x00showPopover\x00hidePopover\x00togglePopover\x00share\x00saveFile\x00showOpenFilePicker\x00showDirectoryPicker\x00showSaveFilePicker\x00requestPermission\x00scrollIntoView\x00scrollBy\x00postMessage\x00sendGameMessage\x00preventDefault\x00stopPropagation\x00observe\x00observeAttributes\x00observeError\x00close\x00setWindowOpacity\x00hideWindow\x00playSound\x00playSounds\x00stopSounds\x00setSounds\x00requestMIDIAccess\x00sendMIDI\x00"
+
+
+// eq_at on this compiler accepts only literal needles reliably.
+fn cs_matches(data: Slice[u8], pos: u32, word: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if pos>data.len or word.len>data.len-pos: return false
+  for i in 0..<word.len:
+    if data[pos+i]!=word[i]: return false
+  return true
+
+fn cs_table_index(table, word: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var start: u32=0
+  var idx: u32=0
+  for i in 0..<table.len:
+    if table[i]==0:
+      if i-start==word.len and cs_matches(data: table, pos: start, word:): return idx
+      start=i+1
+      idx+=1
+  return CS_NONE
+
+const CS_TREE_TYPES: Slice[u8]=b"\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x01\x02\x00\x01\x03\x00\x01\x04\x00\x01\x05\x00\x01\x06\x00\x01\x07\x00\x01\x08\x00\x01\x09\x00\x01\x0a\x00\x01\x0b\x00\x01\x0c\x00\x01\x0d\x00\x01\x0e\x00\x01\x0f\x00\x01\x10\x00\x01\x11\x00\x01\x12\x00\x01\x13\x00\x01\x14\x00\x01\x15\x00\x01\x16\x00\x01\x17\x00\x01\x18\x00\x02\x1a\x00\x01\x1b\x00\x08\x23\x00\x01\x24\x00\x01\x25\x00\x01\x26\x00\x01\x27\x00\x01\x28\x00\x01\x29\x00\x01\x2a\x00\x01\x2b\x00\x03\x2e\x00\x01\x2f\x00\x01\x30\x00\x01\x31\x00\x0b\x3c\x00\x01\x3d\x00\x04\x41\x00\x0d\x4e\x00\x01\x4f\x00\x0d\x5c\x00\x02\x5e\x00\x18\x76\x00\x02\x78\x00\x01\x79\x00\x04\x7d\x00\x02\x7f\x00\x03\x82\x00\x01\x83\x00\x01\x84\x00\x01\x85\x00\x01\x86\x00\x01\x87\x00\x04\x8b\x00\x01\x8c\x00\x01\x8d\x00\x04\x91\x00\x01\x92\x00\x04\x96\x00\x01\x97\x00\x06\x9d\x00\x0a\xa7\x00\x04\xab\x00\x01\xac\x00\x03\xaf\x00\x01\xb0\x00\x01\xb1\x00\x01\xb2\x00\x01\xb3\x00\x02\xb5\x00\x01\xb6\x00\x01\xb7\x00\x01\xb8\x00\x07\xbf\x00\x01\xc0\x00\x02\xc2\x00\x01\xc3\x00\x01\xc4\x00\x01\xc5\x00\x02\xc7\x00\x01\xc8\x00\x01\xc9\x00\x01\xca\x00\x05\xcf\x00\x05\xd4\x00\x01\xd5\x00\x01\xd6\x00\x01\xd7\x00\x01\xd8\x00\x01\xd9\x00\x01\xda\x00\x01\xdb\x00\x01\xdc\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xdd\x00\x01\xde\x00\x01\xdf\x00\x01\xe0\x00\x01\xe1\x00\x04\x00\x00\x00\xe5\x00\x03\xe8\x00\x01\xe9\x00\x01\xea\x00\x01\xeb\x00\x01\xec\x00\x01\xed\x00\x02\xef\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xf0\x00\x01\xf1\x00\x09\xfa\x00\x04\xfe\x00\x04\x02\x01\x03\x05\x01\x01\x06\x01\x02\x08\x01\x2f\x37\x01\x03\x3a\x01\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x3b\x01\x01\x3c\x01\x01\x3d\x01\x01\x3e\x01\x01\x3f\x01\x01\x40\x01\x01\x41\x01\x01\x42\x01\x01\x43\x01\x01\x44\x01\x01\x45\x01\x01\x46\x01\x01\x47\x01\x01\x48\x01\x01\x49\x01\x01\x4a\x01\x01\x4b\x01\x01\x4c\x01\x01\x4d\x01\x01\x4e\x01\x01\x4f\x01\x01\x50\x01\x01\x51\x01\x01\x52\x01\x01\x53\x01\x01\x54\x01\x01\x55\x01\x01\x56\x01\x01\x57\x01\x01\x58\x01\x01"
+const CS_TREE_VARIANTS: Slice[u8]=b"\x00\x00\x05\x05\x00\x02\x07\x00\x03\x0a\x00\x04\x0e\x00\x07\x15\x00\x01\x16\x00\x02\x18\x00\x04\x1c\x00\x1d\x39\x00\x03\x3c\x00\x02\x3e\x00\x04\x42\x00\x05\x47\x00\x06\x4d\x00\x03\x50\x00\x03\x53\x00\x03\x56\x00\x06\x5c\x00\x03\x5f\x00\x02\x61\x00\x03\x64\x00\x03\x67\x00\x03\x6a\x00\x03\x6d\x00\x00\x6d\x00\x00\x6d\x00\x03\x70\x00\x02\x72\x00\x03\x75\x00\x02\x77\x00\x02\x79\x00\x02\x7b\x00\x03\x7e\x00\x02\x80\x00\x01\x81\x00\x15\x96\x00\x02\x98\x00\x03\x9b\x00\x0c\xa7\x00\x08\xaf\x00\x04\xb3\x00\x03\xb6\x00\x06\xbc\x00\x00\xbc\x00\x00\xbc\x00\x00\xbc\x00\x03\xbf\x00\x05\xc4\x00\x04\xc8\x00\x03\xcb\x00\x03\xce\x00\x03\xd1\x00\x04\xd5\x00\x02\xd7\x00\x02\xd9\x00\x02\xdb\x00\x04\xdf\x00\x04\xe3\x00\x04\xe7\x00\x07\xee\x00\x07\xf5\x00\x00\xf5\x00\x00\xf5\x00\x00\xf5\x00\x00\xf5\x00\x06\xfb\x00\x04\xff\x00\x01\x00\x01\x05\x05\x01\x07\x0c\x01\x05\x11\x01\x05\x16\x01\x01\x17\x01\x01\x18\x01\x04\x1c\x01\x03\x1f\x01\x05\x24\x01\x02\x26\x01\x04\x2a\x01\x00\x2a\x01\x00\x2a\x01\x00\x2a\x01\x00\x2a\x01\x00\x2a\x01\x00\x2a\x01\x00\x2a\x01\x00\x2a\x01\x00\x2a\x01\x00\x2a\x01\x00\x2a\x01\x00\x2a\x01\x00\x2a\x01\x00\x2a\x01\x00\x2a\x01\x02\x2c\x01\x02\x2e\x01\x02\x30\x01\x02\x32\x01\x01\x33\x01\x02\x35\x01\x02\x37\x01\x02\x39\x01\x03\x3c\x01\x03\x3f\x01\x03\x42\x01\x03\x45\x01\x03\x48\x01\x04\x4c\x01\x04\x50\x01\x05\x55\x01\x04\x59\x01\x04\x5d\x01\x04\x61\x01\x01\x62\x01\x03\x65\x01\x03\x68\x01\x04\x6c\x01\x03\x6f\x01\x01\x70\x01\x01\x71\x01\x03\x74\x01\x00\x74\x01\x00\x74\x01\x00\x74\x01\x00\x74\x01\x00\x74\x01\x00\x74\x01\x01\x75\x01\x01\x76\x01\x01\x77\x01\x00\x77\x01\x03\x7a\x01\x04\x7e\x01\x01\x7f\x01\x10\x8f\x01\x00\x8f\x01\x00\x8f\x01\x00\x8f\x01\x00\x8f\x01\x06\x95\x01\x04\x99\x01\x00\x99\x01\x01\x9a\x01\x00\x9a\x01\x00\x9a\x01\x02\x9c\x01\x02\x9e\x01\x01\x9f\x01\x01\xa0\x01\x02\xa2\x01\x02\xa4\x01\x01\xa5\x01\x01\xa6\x01\x01\xa7\x01\x00\xa7\x01\x00\xa7\x01\x00\xa7\x01\x01\xa8\x01\x00\xa8\x01\x01\xa9\x01\x01\xaa\x01\x00\xaa\x01\x01\xab\x01\x01\xac\x01\x01\xad\x01\x00\xad\x01\x01\xae\x01\x00\xae\x01\x00\xae\x01\x00\xae\x01\x00\xae\x01\x03\xb1\x01\x03\xb4\x01\x01\xb5\x01\x00\xb5\x01\x03\xb8\x01\x03\xbb\x01\x03\xbe\x01\x0f\xcd\x01\x00\xcd\x01\x00\xcd\x01\x03\xd0\x01\x07\xd7\x01\x03\xda\x01\x02\xdc\x01\x02\xde\x01\x02\xe0\x01\x02\xe2\x01\x01\xe3\x01\x03\xe6\x01\x01\xe7\x01\x03\xea\x01\x02\xec\x01\x00\xec\x01\x04\xf0\x01\x05\xf5\x01\x03\xf8\x01\x03\xfb\x01\x03\xfe\x01\x04\x02\x02\x05\x07\x02\x03\x0a\x02\x02\x0c\x02\x01\x0d\x02\x01\x0e\x02\x01\x0f\x02\x02\x11\x02\x00\x11\x02\x00\x11\x02\x00\x11\x02\x00\x11\x02\x01\x12\x02\x03\x15\x02\x05\x1a\x02\x05\x1f\x02\x03\x22\x02\x05\x27\x02\x0d\x34\x02\x03\x37\x02\x02\x39\x02\x07\x40\x02\x03\x43\x02\x08\x4b\x02\x03\x4e\x02\x04\x52\x02\x03\x55\x02\x02\x57\x02\x03\x5a\x02\x04\x5e\x02\x00\x5e\x02\x00\x5e\x02\x00\x5e\x02\x15\x73\x02\x03\x76\x02\x04\x7a\x02\x06\x80\x02\x03\x83\x02\x01\x84\x02\x01\x85\x02\x03\x88\x02\x07\x8f\x02\x00\x8f\x02\x00\x8f\x02\x00\x8f\x02\x00\x8f\x02\x01\x90\x02\x01\x91\x02\x02\x93\x02\x02\x95\x02\x02\x97\x02\x00\x97\x02\x00\x97\x02\x00\x97\x02\x00\x97\x02\x00\x97\x02\x00\x97\x02\x00\x97\x02\x00\x97\x02\x00\x97\x02\x00\x97\x02\x00\x97\x02\x04\x9b\x02\x01\x9c\x02\x03\x9f\x02\x04\xa3\x02\x0c\xaf\x02\x03\xb2\x02\x02\xb4\x02\x02\xb6\x02\x02\xb8\x02\x02\xba\x02\x03\xbd\x02\x01\xbe\x02\x06\xc4\x02\x04\xc8\x02\x04\xcc\x02\x02\xce\x02\x06\xd4\x02\x02\xd6\x02\x02\xd8\x02\x04\xdc\x02\x05\xe1\x02\x03\xe4\x02\x02\xe6\x02\x04\xea\x02\x02\xec\x02\x02\xee\x02\x02\xf0\x02\x02\xf2\x02\x03\xf5\x02\x02\xf7\x02\x02\xf9\x02\x03\xfc\x02\x03\xff\x02\x02\x01\x03\x06\x07\x03\x03\x0a\x03\x01\x0b\x03\x01\x0c\x03\x01\x0d\x03\x04\x11\x03\x03\x14\x03\x03\x17\x03\x09\x20\x03\x02\x22\x03\x02\x24\x03\x02\x26\x03\x05\x2b\x03\x04\x2f\x03\x01\x30\x03\x01\x31\x03\x00\x31\x03\x00\x31\x03\x00\x31\x03\x0b\x3c\x03\x02\x3e\x03\x02\x40\x03\x02\x42\x03\x02\x44\x03\x02\x46\x03\x02\x48\x03\x02\x4a\x03\x01\x4b\x03\x01\x4c\x03\x02\x4e\x03\x02\x50\x03\x03\x53\x03\x03\x56\x03\x02\x58\x03\x02\x5a\x03\x02\x5c\x03\x02\x5e\x03\x02\x60\x03\x02\x62\x03\x02\x64\x03\x02\x66\x03\x02\x68\x03\x02\x6a\x03\x02\x6c\x03\x02\x6e\x03\x02\x70\x03\x01\x71\x03\x01\x72\x03\x01\x73\x03\x02"
+const CS_TREE_FIELDS: Slice[u8]=b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x0e\x02\x0f\x02\x07\x00\xac\x02\x02\x00\x07\x00\x02\x00\x02\x00\x04\x00\xad\x02\xad\x02\xad\x02\xae\x02\x11\x00\x3c\x01\x54\x01\xaf\x02\x37\x00\x10\x00\x07\x00\x07\x00\x07\x01\xb0\x01\x10\x00\x69\x01\x1b\x02\x15\x02\x16\x02\x21\x02\x22\x02\x1d\x02\x1d\x02\xb1\x02\x1d\x02\xb1\x02\x1e\x02\x1f\x02\x6b\x02\x6c\x01\x6d\x01\x6d\x02\x07\x02\x07\x02\x18\x02\x19\x02\x8b\x02\xa1\x02\x47\x02\xa3\x02\x27\x02\x27\x01\x87\x02\x07\x00\x17\x02\x02\x00\x07\x00\x02\x00\xb2\x01\x04\x00\x07\x00\x02\x00\x07\x00\x30\x02\x26\x00\x3a\x00\x02\x00\x07\x00\x30\x02\xde\x00\x26\x00\x1a\x02\x02\x00\x07\x00\x3f\x02\x02\x00\x1c\x02\x07\x00\x02\x00\x07\x00\x07\x01\x02\x00\x07\x00\x07\x01\x30\x02\x37\x02\x37\x02\x02\x00\x07\x00\x20\x02\x02\x00\x07\x00\x02\x00\xb3\x02\x37\x02\x02\x00\x07\x00\x25\x02\x02\x00\x07\x00\x23\x02\x02\x00\x07\x00\x25\x02\x02\x00\x07\x00\x26\x00\x02\x00\x07\x02\x02\x00\x07\x00\xde\x00\x02\x00\x07\x00\x02\x00\x26\x00\x02\x00\x26\x00\x02\x00\x26\x00\x05\x00\x02\x00\x26\x03\x02\x00\x02\x00\x07\x00\x30\x02\x30\x02\x29\x02\x04\x00\x29\x02\x28\x02\x29\x02\x2a\x02\x2e\x02\x31\x02\x34\x02\x9c\x02\xa5\x02\x4b\x02\x47\x02\x36\x02\x8d\x00\x0d\x00\x86\x00\x02\x00\x07\x00\x02\x00\x07\x00\x3a\x00\x02\x00\x07\x00\x07\x00\x3a\x02\xb4\x01\x26\x00\x2d\x01\x2c\x01\x2b\x01\x04\x00\x04\x00\x3a\x01\x02\x00\x07\x00\x26\x00\x07\x00\x02\x02\x07\x01\x3a\x00\x00\x00\x02\x00\x07\x00\x3a\x00\x3a\x01\x02\x00\x07\x00\x3a\x02\x02\x00\x07\x00\x26\x00\xdf\x00\xac\x02\xac\x01\x02\x00\x07\x00\x26\x01\x02\x00\x07\x00\x30\x02\x4b\x02\x33\x02\x02\x00\x07\x00\x02\x00\x04\x00\xb5\x01\x07\x00\x3a\x00\x02\x00\x07\x00\x3a\x00\x02\x00\x07\x00\x3a\x02\x02\x00\x07\x00\x07\x00\x3a\x02\x02\x00\x07\x00\x02\x00\x07\x00\x02\x00\x07\x00\x02\x00\x3a\x00\x33\x02\x33\x02\x02\x00\x3a\x00\xb6\x00\x33\x02\x02\x00\x3a\x00\x4f\x01\x53\x02\x02\x00\x07\x00\x3a\x02\x33\x02\x08\x00\x08\x00\x02\x01\x02\x00\x07\x00\xe0\x00\x3a\x01\x3a\x01\xb7\x00\xb8\x02\x02\x00\x07\x00\x3a\x02\x37\x02\x36\x02\x02\x00\x00\x00\x07\x00\x37\x02\x36\x02\x02\x00\x02\x00\x00\x00\x3a\x00\x36\x02\x36\x02\x02\x00\x00\x00\x07\x00\x07\x01\x3a\x00\x3a\x00\x36\x02\x02\x00\x00\x00\x3a\x00\xb9\x00\x36\x02\x02\x00\x00\x00\x3a\x00\x4f\x01\x52\x02\x02\x00\x02\x00\x02\x00\x07\x00\x3a\x00\x36\x02\x02\x00\x37\x02\x36\x02\x02\x00\x07\x00\x37\x02\x3a\x01\x36\x02\x02\x00\x07\x01\x02\x00\x07\x00\x3a\x00\x02\x00\x04\x00\x06\x00\x02\x00\x07\x00\x02\x00\x3b\x02\x02\x00\x04\x00\x02\x00\x02\x00\x3a\x02\x02\x00\x3a\x00\x02\x00\x07\x00\x02\x00\x3a\x00\x07\x00\x02\x00\x3a\x00\x3a\x02\x02\x00\x07\x00\x3a\x02\x02\x00\x07\x00\x3a\x00\x02\x00\xde\x00\x3a\x00\x02\x00\xe9\x00\x3a\x00\x3a\x00\x02\x00\x3a\x00\x3a\x00\x3a\x00\x02\x00\x3a\x00\x07\x00\x3a\x00\x3a\x00\x02\x00\x07\x00\xde\x00\x3a\x00\x02\x00\x07\x00\x07\x00\x3a\x02\x02\x00\x3a\x00\x4f\x01\x51\x02\x02\x00\x02\x00\x3a\x00\xe0\x00\x02\x00\x07\x02\x3a\x00\x02\x00\x07\x00\x3a\x00\x3a\x00\x02\x00\x3a\x00\x26\x00\x02\x00\x07\x00\x3a\x00\x44\x02\xba\x02\x02\x02\x07\x00\x07\x00\x07\x00\x07\x00\x02\x00\x3a\x02\x07\x00\x02\x00\x07\x00\x02\x00\x02\x00\x07\x00\x07\x00\x02\x00\x07\x00\x02\x00\xac\x01\x07\x00\x04\x00\x04\x00\x02\x00\x02\x00\x02\x00\x41\x01\x43\x01\x02\x00\x42\x02\x02\x00\x07\x00\x02\x00\xe0\x00\x02\x00\xac\x01\x02\x00\x48\x00\x07\x00\x49\x02\x07\x00\x02\x00\x4a\x00\x07\x00\x4d\x00\x3a\x00\x07\x02\x07\x00\x4c\x02\x3a\x00\x02\x00\x06\x00\x07\x00\x04\x00\x4c\x00\x06\x00\x06\x00\x4c\x02\x06\x00\x06\x00\x4c\x00\x07\x00\x04\x00\x3a\x01\x07\x01\x07\x00\x07\x02\x07\x02\x50\x00\x3a\x00\x02\x00\x50\x00\x36\x02\x02\x00\x50\x00\x33\x02\x02\x00\xbb\x02\xbc\x02\x5a\x02\xbd\x02\xbe\x02\xbf\x02\x5e\x02\x60\x02\x61\x02\x62\x01\x02\x02\xc0\x02\xc1\x02\x57\x02\xbe\x02\xde\x00\x07\x00\x07\x00\x07\x00\x26\x00\x07\x00\x3a\x01\x02\x00\x02\x00\x56\x01\x07\x02\x07\x01\x02\x00\x07\x00\x07\x00\x07\x00\x07\x00\x07\x00\x07\x00\x07\x00\x07\x00\x07\x00\x07\x00\x07\x00\x07\x00\x07\x00\x59\x00\x5b\x00\x02\x00\x06\x00\x06\x00\x07\x00\x30\x02\x36\x02\x02\x00\x3a\x01\x3a\x01\x3a\x01\x04\x00\x02\x00\x3a\x00\x3a\x01\x02\x00\x07\x00\x3a\x02\x02\x00\x3a\x00\x3a\x01\x02\x00\x07\x00\x37\x02\x5f\x02\x02\x00\x07\x00\x37\x02\x29\x02\x36\x02\x02\x00\x07\x00\x63\x02\x02\x00\x07\x00\x02\x00\x02\x00\x02\x00\x02\x00\x07\x00\x02\x00\x07\x00\x07\x00\x64\x00\x02\x00\x07\x00\x64\x00\x07\x01\x04\x00\x02\x00\x07\x00\x65\x02\x07\x00\x00\x00\x02\x00\x3a\x00\x07\x00\x02\x00\x07\x00\x37\x02\x6a\x02\x67\x02\x02\x00\x07\x00\x07\x00\xb4\x01\x04\x00\x04\x00\x04\x00\x07\x01\x07\x01\x65\x02\x66\x02\x68\x01\x37\x02\x02\x00\x07\x00\x37\x02\x02\x00\x37\x02\x02\x00\x07\x00\x07\x00\x07\x00\x00\x00\x04\x00\x07\x01\x07\x01\x07\x00\x85\x00\x02\x00\x08\x00\x08\x00\x08\x00\x08\x00\x08\x00\x08\x00\x08\x00\x08\x00\x84\x02\x07\x02\xc2\x02\x07\x00\x04\x00\x04\x00\x91\x00\x07\x01\x07\x03\x07\x03\x07\x00\x03\x02\x07\x00\x06\x00\x06\x00\x07\x00\x03\x02\xb3\x01\x04\x00\x07\x00\x07\x00\x07\x00\x07\x00\xdf\x00\x25\x02\x8c\x02\x26\x01\x26\x02\x07\x00\x00\x00\x00\x00\x07\x01\x04\x00\x07\x00\x07\x01\x04\x00\x04\x00\x04\x00\x07\x00\x02\x00\x07\x00\x07\x00\x25\x02\x07\x01\x07\x01\x07\x01\x8e\x02\x07\x00\x07\x00\x07\x00\x02\x00\x8f\x02\x02\x00\x07\x00\x90\x00\x02\x00\x07\x00\x06\x00\x07\x00\x07\x00\x02\x00\x07\x00\x3a\x01\x3a\x01\x3a\x00\xb8\x02\xac\x01\x02\x00\x07\x00\x00\x00\x06\x00\xc3\x01\x06\x00\x06\x00\x07\x00\xb3\x01\x07\x00\x07\x02\xa3\x02\x02\x00\x06\x00\x07\x00\x07\x00\xb3\x01\x07\x00\x9d\x00\x07\x00\x02\x00\x07\x00\x06\x00\x06\x00\xc4\x01\xc3\x01\x04\x00\x07\x01\xb3\x01\xb3\x01\xb3\x01\x07\x02\x02\x00\x06\x00\x06\x00\x02\x00\x07\x00\x02\x00\x07\x00\x02\x00\x07\x00\x02\x00\x07\x00\x02\x00\x07\x00\x07\x00\x02\x00\x02\x00\x07\x00\x07\x01\x01\x00\xc5\x02\x07\x00\x02\x00\x07\x00\xc6\x01\xc7\x01\x02\x00\x07\x00\xdf\x00\x00\x00\x02\x00\x07\x00\x02\x00\x07\x00\x07\x00\x07\x01\x07\x01\xc8\x01\x02\x00\x07\x01\x02\x00\x06\x00\x02\x00\x07\x00\x07\x00\x04\x00\x02\x00\x07\x00\x07\x00\x07\x01\xb3\x01\x02\x00\x07\x00\x07\x02\x02\x00\x04\x00\x02\x00\x07\x00\x07\x00\x07\x00\x02\x00\x07\x00\x02\x00\x07\x00\x02\x00\x06\x00\x02\x00\x04\x00\x02\x00\x06\x00\x06\x00\x02\x00\x07\x00\x02\x00\x07\x00\x02\x00\x07\x00\x04\x00\x02\x00\x07\x00\x04\x00\x02\x00\x07\x00\x02\x00\x07\x00\x07\x00\xe0\x00\xa2\x00\xb3\x01\x02\x00\x07\x00\x07\x00\x02\x00\x02\x00\x02\x00\x02\x00\x07\x00\xe0\x00\x3a\x00\x02\x00\x07\x00\x07\x01\x02\x00\x07\x00\x04\x00\x02\x00\x07\x00\x04\x00\xb3\x01\xb3\x01\xb3\x01\xb3\x01\xb3\x01\x07\x01\x02\x00\x04\x00\x02\x00\x88\x00\x02\x00\xa3\x02\x02\x00\x07\x00\x07\x00\x04\x00\x00\x00\x02\x00\x07\x00\x07\x00\x07\x01\x02\x00\x02\x00\x02\x00\x07\x00\xdf\x00\x04\x00\x04\x00\x04\x00\x07\x00\xac\x00\x3a\x01\x3a\x01\x3a\x01\x02\x00\x07\x00\x02\x00\x02\x00\x02\x00\x02\x00\xc9\x00\x00\x00\xad\x02\x00\x00\x00\x00\x00\x00\xc5\x02\x01\x00\x01\x00\x06\x00\x08\x00\x07\x00\x02\x00\x07\x00\x33\x02\x3a\x00\x07\x00\x02\x00\x07\x00\x3a\x00\x02\x00\x07\x00\x36\x02\x02\x00\x46\x00\xc5\x00\x3a\x00\x07\x00\x58\x00\xc5\x00\x5c\x00\x07\x00\x07\x02\x07\x00\x5d\x00\xc5\x00\x07\x00\x07\x00\x26\x00\x07\x00\x04\x00\x06\x00\x06\x00\x07\x00\xc3\x01\x07\x00\x07\x00\xe0\x00\x00\x00\x01\x00\x02\x00\x07\x00"
+// Allocation counters name the live prefixes. Restore a saved cursor to
+// discard a suffix. The extra byte per range prevents text/list confusion.
+fn cs_tree_shape(kind, tag: u32) -> CsRange:
+  let types=CS_TREE_TYPES
+  let variants=CS_TREE_VARIANTS
+  if kind>=types.len/3 or tag>=as_u32(types[kind*3+2]): return CsRange(start: CS_NONE, end: CS_NONE)
+  let v=(as_u32(types.read_u16_le(kind*3))+tag)*3
+  let start=as_u32(variants.read_u16_le(v))
+  return CsRange(start:, end: start+as_u32(variants[v+2]))
+
+// Readers receive only published prefixes. Type zero denotes a bad ID.
+record CsWalkCursor:
+  root: u32
+  mode: u32
+  front: u32
+  back: u32
+  offset: u32
+
+// slot is a cell or edge index, independent of the child ID. Missing
+// immutable padding is an item with value CS_NONE and no slot.
+record CsWalkItem:
+  present: bool
+  value: u32
+  slot: u32
+  edge: bool
+  single: u32
+  binds: CsBinds
+
+fn cs_walk_blank() -> CsWalkItem:
+  return CsWalkItem(present: false, value: CS_NONE, slot: CS_NONE, edge: false, single: CS_NONE, binds: CsBinds(names: CS_NONE, index: CS_NONE))
+
+fn cs_walk_cell(slot: u32, cells: Slice[u64]) -> CsWalkItem:
+  var item=cs_walk_blank()
+  item.present=true
+  item.slot=slot
+  item.value=as_u32(cells[slot])
+  return item
+
+fn cs_walk_edge(slot: u32, edges: Slice[u32]) -> CsWalkItem:
+  var item=cs_walk_blank()
+  item.present=true
+  item.slot=slot
+  item.value=edges[slot]
+  item.edge=true
+  return item
+
+fn cs_walk_start(id: u32, rows: Slice[u32]) -> u32:
+  return rows[id*4+2]
+
+fn cs_walk_tag(id: u32, rows: Slice[u32]) -> u32:
+  return rows[id*4+1]
+
+fn cs_walk_len(id: u32, ranges: Slice[u32]) -> u32:
+  if id==CS_NONE: return 0
+  return ranges[id*2+1]-ranges[id*2]
+
+fn cs_walk_arm(arm: u32, rows: Slice[u32], cells: Slice[u64]) -> CsWalkItem:
+  let start=cs_walk_start(id: arm, rows:)
+  let pattern=as_u32(cells[start])
+  var child=cs_walk_cell(slot: start+1, cells:)
+  if cs_walk_tag(id: pattern, rows:)==0:
+    let at=cs_walk_start(id: pattern, rows:)
+    child.binds=CsBinds(names: as_u32(cells[at+2]), index: CS_NONE)
+  return child
+
+fn cs_scoped_child_lists(root: u32, mutable: bool, rows: Slice[u32], cells: Slice[u64], ranges: Slice[u32]) -> CsWalkCursor:
+  let tag=cs_walk_tag(id: root, rows:)
+  var n: u32=2
+  if tag==6:
+    let start=cs_walk_start(id: root, rows:)
+    n=cs_walk_len(id: as_u32(cells[start+3]), ranges:)
+  else:
+    if mutable and tag!=3 and tag!=5:
+      n=1
+      if tag==2 or tag==7 or tag==8 or tag==12: n=0
+  return CsWalkCursor(root:, mode: 0, front: 0, back: n, offset: 0)
+
+fn cs_walk_list(root, at: u32, rows: Slice[u32], cells: Slice[u64], ranges, edges: Slice[u32]) -> CsWalkItem:
+  let tag=cs_walk_tag(id: root, rows:)
+  let s=cs_walk_start(id: root, rows:)
+  if tag==6:
+    let arms=as_u32(cells[s+3])
+    return cs_walk_arm(arm: edges[ranges[arms*2]+at], rows:, cells:)
+  if tag==3: return cs_walk_cell(slot: s+2+at, cells:)
+  if tag==5:
+    if at==1: return cs_walk_cell(slot: s+3, cells:)
+    let pair=cs_walk_start(id: as_u32(cells[s+2]), rows:)
+    var some=cs_walk_cell(slot: pair+1, cells:)
+    some.single=as_u32(cells[pair])
+    return some
+  if at==0:
+    if tag==0 or tag==11: return cs_walk_cell(slot: s+3, cells:)
+    if tag==1: return cs_walk_cell(slot: s+2, cells:)
+    if tag==10: return cs_walk_cell(slot: s+1, cells:)
+    if tag==4:
+      var body=cs_walk_cell(slot: s+5, cells:)
+      body.single=as_u32(cells[s+1])
+      body.binds=CsBinds(names: CS_NONE, index: as_u32(cells[s+2]))
+      return body
+    if tag==9:
+      var bound=cs_walk_cell(slot: s+2, cells:)
+      bound.single=as_u32(cells[s])
+      return bound
+  var pad=cs_walk_blank()
+  pad.present=true
+  return pad
+
+fn cs_children(root: u32, rows: Slice[u32], cells: Slice[u64], ranges: Slice[u32]) -> CsWalkCursor:
+  var cur=cs_scoped_child_lists(root:, mutable: true, rows:, cells:, ranges:)
+  cur.mode=1
+  return cur
+
+fn cs_node_exprs(root: u32) -> CsWalkCursor:
+  return CsWalkCursor(root:, mode: 2, front: 0, back: 0, offset: 0)
+
+fn cs_scoped_operands(root: u32) -> CsWalkCursor:
+  return CsWalkCursor(root:, mode: 3, front: 0, back: 0, offset: 0)
+
+fn cs_walk_gate(id: u32, rows: Slice[u32], cells: Slice[u64]) -> u32:
+  if id==CS_NONE: return CS_NONE
+  let slot=cs_walk_start(id:, rows:)+2
+  if as_u32(cells[slot])==CS_NONE: return CS_NONE
+  return slot
+
+fn cs_walk_node_expr(root, i: u32, rows: Slice[u32], cells: Slice[u64], ranges, edges: Slice[u32]) -> CsWalkItem:
+  let s=cs_walk_start(id: root, rows:)
+  let t=cs_walk_tag(id: root, rows:)
+  var attrs: u32=CS_NONE
+  var skip: u32=0
+  if t==0:
+    let args=as_u32(cells[s+1])
+    skip=cs_walk_len(id: args, ranges:)
+    if i<skip: return cs_walk_edge(slot: ranges[args*2]+i, edges:)
+    attrs=as_u32(cells[s+2])
+  if t==1 or t==11: attrs=as_u32(cells[s+1])
+  if t==10: attrs=as_u32(cells[s])
+  if t==11 and as_u32(cells[s+2])!=CS_NONE:
+    if i==0: return cs_walk_cell(slot: s+2, cells:)
+    skip=1
+  if t==4 and i<2: return cs_walk_cell(slot: s+3+i, cells:)
+  if t==3 or t==5 or t==6 or t==9:
+    if i==0: return cs_walk_cell(slot: s+1, cells:)
+    if t==6 and i==1:
+      let gate=cs_walk_gate(id: as_u32(cells[s+2]), rows:, cells:)
+      if gate!=CS_NONE: return cs_walk_cell(slot: gate, cells:)
+  if i-skip<cs_walk_len(id: attrs, ranges:):
+    let attr=edges[ranges[attrs*2]+(i-skip)]
+    return cs_walk_cell(slot: cs_walk_start(id: attr, rows:)+1, cells:)
+  return cs_walk_blank()
+
+fn cs_walk_operand(edit cur: CsWalkCursor, rows: Slice[u32], cells: Slice[u64], ranges, edges: Slice[u32]) -> CsWalkItem:
+  facets no_gc, fuel
+  let s=cs_walk_start(id: cur.root, rows:)
+  let t=cs_walk_tag(id: cur.root, rows:)
+  let i=cur.front
+  if t==2:
+    let parts=as_u32(cells[s])
+    let n=cs_walk_len(id: parts, ranges:)
+    while cur.front<n:
+      let part=edges[ranges[parts*2]+cur.front]
+      if cs_walk_tag(id: part, rows:)==1:
+        return cs_walk_cell(slot: cs_walk_start(id: part, rows:), cells:)
+      cur.front+=1
+    return cs_walk_blank()
+  if t==5 or t==9 or t==10 or t==17:
+    var list_slot=s+1
+    var skip: u32=0
+    if t==5: list_slot=s
+    if t==17: list_slot=s+2
+    if t==9:
+      if i==0: return cs_walk_cell(slot: s, cells:)
+      skip=1
+    let list=as_u32(cells[list_slot])
+    if i-skip<cs_walk_len(id: list, ranges:):
+      return cs_walk_edge(slot: ranges[list*2]+(i-skip), edges:)
+  if i==0:
+    if t==6 or t==8 or t==20 or t==23: return cs_walk_cell(slot: s, cells:)
+    if t==11 or t==12: return cs_walk_cell(slot: s+1, cells:)
+    if t==16: return cs_walk_cell(slot: s+2, cells:)
+    if t==21:
+      var arrow=cs_walk_cell(slot: s+1, cells:)
+      arrow.binds=CsBinds(names: as_u32(cells[s]), index: CS_NONE)
+      return arrow
+  if t==13 and i<2: return cs_walk_cell(slot: s+1+i, cells:)
+  if t==14 and i<3: return cs_walk_cell(slot: s+i, cells:)
+  if t==15 and i<3:
+    if i==0: return cs_walk_cell(slot: s, cells:)
+    var branch=cs_walk_cell(slot: s+1+i, cells:)
+    if i==1: branch.single=as_u32(cells[s+1])
+    return branch
+  if t==22 and i<2:
+    var child=cs_walk_cell(slot: s+1+i, cells:)
+    if i==1: child.single=as_u32(cells[s])
+    return child
+  if t==18:
+    if i==0: return cs_walk_cell(slot: s, cells:)
+    let gate=cs_walk_gate(id: as_u32(cells[s+1]), rows:, cells:)
+    var at=i-1
+    if gate!=CS_NONE:
+      if at==0: return cs_walk_cell(slot: gate, cells:)
+      at=at-1
+    let arms=as_u32(cells[s+2])
+    if at<cs_walk_len(id: arms, ranges:):
+      return cs_walk_arm(arm: edges[ranges[arms*2]+at], rows:, cells:)
+  return cs_walk_blank()
+
+fn cs_walk_pop(edit cur: CsWalkCursor, reverse: bool) -> u32:
+  if cur.front>=cur.back: return CS_NONE
+  if reverse:
+    cur.back=cur.back-1
+    return cur.back
+  let i=cur.front
+  cur.front+=1
+  return i
+
+// A caller can construct Rust's public Fixed variant with arbitrary
+// endpoints. Forward indexing precedes the increment. Reverse indexing
+// follows the decrement, even when the slot is out of bounds.
+fn cs_walk_next(edit cur: CsWalkCursor, reverse: bool, rows: Slice[u32], cells: Slice[u64], ranges, edges: Slice[u32]) -> CsWalkItem:
+  facets no_gc, fuel
+  if cur.mode==0:
+    let i=cs_walk_pop(edit cur:, reverse:)
+    if i==CS_NONE: return cs_walk_blank()
+    return cs_walk_list(root: cur.root, at: i, rows:, cells:, ranges:, edges:)
+  if cur.mode==1:
+    while cur.front<cur.back:
+      let list=cs_walk_list(root: cur.root, at: cur.front, rows:, cells:, ranges:, edges:)
+      if cur.offset<cs_walk_len(id: list.value, ranges:):
+        let slot=ranges[list.value*2]+cur.offset
+        cur.offset+=1
+        return cs_walk_edge(slot:, edges:)
+      cur.offset=0
+      cur.front+=1
+    return cs_walk_blank()
+  var item=cs_walk_blank()
+  if cur.mode==2:
+    item=cs_walk_node_expr(root: cur.root, i: cur.front, rows:, cells:, ranges:, edges:)
+  else:
+    item=cs_walk_operand(edit cur:, rows:, cells:, ranges:, edges:)
+  if item.present: cur.front+=1
+  return item
+
+// A stack word holds a pending row ID. On failure discard the
+// unpublished stack, including the popped slot. End is OK with CS_NONE.
+fn cs_node_walk(root: u32, ranges, edges: Slice[u32], edit stack: Slice[u32]) -> CsWalk:
+  facets no_gc, fuel
+  let n=cs_walk_len(id: root, ranges:)
+  if n>stack.len: return CsWalk(stack: CS_NONE)
+  for i in 0..<n:
+    stack[n-1-i]=edges[ranges[root*2]+i]
+  return CsWalk(stack: n)
+
+fn cs_walk_advance(edit walk: CsWalk, rows: Slice[u32], cells: Slice[u64], ranges, edges: Slice[u32], edit stack: Slice[u32]) -> CsResult:
+  facets no_gc, fuel
+  if walk.stack==CS_NONE: return CsResult(status: CS_STACK_FULL, value: CS_NONE)
+  if walk.stack==0: return CsResult(status: CS_OK, value: CS_NONE)
+  let base=walk.stack-1
+  let root=stack[base]
+  var cur=cs_scoped_operands(root)
+  if rows[root*4]==54: cur=cs_children(root:, rows:, cells:, ranges:)
+  var n=base
+  while true:
+    let item=cs_walk_next(edit cur:, reverse: false, rows:, cells:, ranges:, edges:)
+    if not item.present: break
+    if n>=stack.len:
+      walk.stack=CS_NONE
+      return CsResult(status: CS_STACK_FULL, value: CS_NONE)
+    stack[n]=item.value
+    n+=1
+  let half=(n-base)/2
+  for i in 0..<half:
+    let temp=stack[base+i]
+    stack[base+i]=stack[n-1-i]
+    stack[n-1-i]=temp
+  walk.stack=n
+  return CsResult(status: CS_OK, value: root)
+
+// Direct modes 0/1 lists, 2 children, 3 expressions, 4 operands.
+// Batch output words are ID, singleton, names, index, slot, edge flag.
+// Modes 5 and 6 emit just node or expression preorder IDs.
+fn cs_su_shown(name: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  for i in 0..<name.len:
+    if name[i]==35: return i
+  return name.len
+// Private generation. A failure discards the complete loan. Text is
+// immutable and the logical lengths are independent of scratch depth.
+record CsSu:
+  rows: u32
+  cells: u32
+  ranges: u32
+  edges: u32
+  bytes: u32
+  top: u32
+  fresh: u32
+  fault: u32
+  span: u32
+  detail: u32
+
+fn cs_su_field(id, i: u32, r: Slice[u32], c: Slice[u64]) -> u32:
+  return as_u32(c[r[id*4+2]+i])
+
+fn cs_su_is(a: u32, word: Slice[u8], g: Slice[u32], b: Slice[u8]) -> bool:
+  return a!=CS_NONE and cs_walk_len(id: a, ranges: g)==word.len and b.eq_at(g[a*2],word)
+
+fn cs_su_eq(a, z: u32, g: Slice[u32], b: Slice[u8]) -> bool:
+  if a==z: return true
+  if a==CS_NONE or z==CS_NONE or cs_walk_len(id: a, ranges: g)!=cs_walk_len(id: z, ranges: g): return false
+  return b.eq_at(g[a*2],b.tail(g[z*2]).take(cs_walk_len(id: z, ranges: g)))
+
+fn cs_su_has(list, name: u32, g: Slice[u32], e: Slice[u32], b: Slice[u8]) -> bool:
+  facets fuel
+  let n=cs_walk_len(id: list, ranges: g)
+  for i in 0..<n:
+    let item=e[g[list*2]+i]
+    if cs_su_eq(a: item, z: name, g:, b:): return true
+  return false
+
+fn cs_su_row(kind, tag, len: u32, edit x: CsSu, edit r: Slice[u32], edit c: Slice[u64]) -> u32:
+  let id=x.rows
+  if id>=r.len/4 or len>c.len-x.cells: return CS_NONE
+  r[id*4]=kind
+  r[id*4+1]=tag
+  r[id*4+2]=x.cells
+  x.cells+=len
+  r[id*4+3]=x.cells
+  x.rows+=1
+  return id
+
+fn cs_su_list(n: u32, edit x: CsSu, edit g: Slice[u32], edit h: Slice[u8], edit e: Slice[u32]) -> u32:
+  let id=x.ranges
+  if id>=g.len/2 or id>=h.len or n>e.len-x.edges: return CS_NONE
+  g[id*2]=x.edges
+  x.edges+=n
+  g[id*2+1]=x.edges
+  h[id]=1
+  x.ranges+=1
+  return id
+
+fn cs_su_text(start: u32, edit x: CsSu, edit g: Slice[u32], edit h: Slice[u8]) -> u32:
+  let id=x.ranges
+  if id>=g.len/2 or id>=h.len: return CS_NONE
+  g[id*2]=start
+  g[id*2+1]=x.bytes
+  h[id]=0
+  x.ranges+=1
+  return id
+
+fn cs_su_append(word: Slice[u8], edit x: CsSu, edit b: Slice[u8]) -> bool:
+  facets fuel
+  if word.len>b.len-x.bytes: return false
+  for i in 0..<word.len: b[x.bytes+i]=word[i]
+  x.bytes+=word.len
+  return true
+
+fn cs_su_copy(name: u32, shown: bool, edit x: CsSu, g: Slice[u32], edit b: Slice[u8]) -> bool:
+  facets fuel
+  var n=cs_walk_len(id: name, ranges: g)
+  if shown: n=cs_su_shown(b.tail(g[name*2]).take(n))
+  if n>b.len-x.bytes: return false
+  for i in 0..<n: b[x.bytes+i]=b[g[name*2]+i]
+  x.bytes+=n
+  return true
+
+fn cs_su_fresh(name, tag, serial: u32, edit x: CsSu, edit g: Slice[u32], edit h: Slice[u8], edit b: Slice[u8]) -> u32:
+  facets fuel
+  let start=x.bytes
+  if not cs_su_copy(name:, shown: false, edit x:, g:, edit b:): return CS_NONE
+  if not cs_su_append(word: b"@", edit x:, edit b:): return CS_NONE
+  if tag!=0:
+    if x.bytes>=b.len: return CS_NONE
+    b[x.bytes]=as_u8(tag)
+    x.bytes+=1
+  var div: u32=1
+  while div<=serial/10: div=div*10
+  while div!=0:
+    if x.bytes>=b.len: return CS_NONE
+    b[x.bytes]=as_u8(48+((serial/div)%10))
+    x.bytes+=1
+    div=div/10
+  return cs_su_text(start:, edit x:, edit g:, edit h:)
+
+fn cs_su_shallow(id: u32, edit x: CsSu, edit r: Slice[u32], edit c: Slice[u64]) -> u32:
+  facets fuel
+  let start=r[id*4+2]
+  let n=r[id*4+3]-start
+  let dst=cs_su_row(kind: r[id*4], tag: r[id*4+1], len: n, edit x:, edit r:, edit c:)
+  if dst==CS_NONE: return dst
+  for i in 0..<n: c[r[dst*4+2]+i]=c[start+i]
+  return dst
+
+// Expand the work queue directly in the unpublished suffix. Every
+// appended row is visited once, including tuples and pattern lists.
+fn cs_su_clone(id: u32, edit x: CsSu, edit r: Slice[u32], edit c: Slice[u64], edit g: Slice[u32], edit h: Slice[u8], edit e: Slice[u32]) -> u32:
+  facets fuel
+  let root=cs_su_shallow(id:, edit x:, edit r:, edit c:)
+  if root==CS_NONE: return root
+  var j=root
+  let schema=CS_TREE_FIELDS
+  while j<x.rows:
+    let shape=cs_tree_shape(kind: r[j*4], tag: r[j*4+1])
+    let count=shape.end-shape.start
+    for i in 0..<count:
+      let pos=(shape.start+i)*2
+      let ty=schema[pos]
+      let link=ty==2 or (ty>=13 and ty<=201)
+      if not link and schema[pos+1]<2: continue
+      let slot=r[j*4+2]+i
+      let old=as_u32(c[slot])
+      if old==CS_NONE: continue
+      if schema[pos+1]>=2:
+        let n=cs_walk_len(id: old, ranges: g)
+        let dst=cs_su_list(n:, edit x:, edit g:, edit h:, edit e:)
+        if dst==CS_NONE: return CS_NONE
+        c[slot]=as_u64(dst)
+        for k in 0..<n:
+          var child=e[g[old*2]+k]
+          if link:
+            child=cs_su_shallow(id: child, edit x:, edit r:, edit c:)
+            if child==CS_NONE: return CS_NONE
+          e[g[dst*2]+k]=child
+      else:
+        let next=cs_su_shallow(id: old, edit x:, edit r:, edit c:)
+        if next==CS_NONE: return CS_NONE
+        c[slot]=as_u64(next)
+    j+=1
+  return root
+
+fn cs_su_operand(id, i: u32, r: Slice[u32], c: Slice[u64], g: Slice[u32], e: Slice[u32]) -> CsWalkItem:
+  var cur=cs_scoped_operands(id)
+  cur.front=i
+  return cs_walk_next(edit cur:, reverse: false, rows: r, cells: c, ranges: g, edges: e)
+
+fn cs_su_let(name, value, body, span: u32, edit x: CsSu, edit r: Slice[u32], edit c: Slice[u64]) -> u32:
+  let id=cs_su_row(kind: 58, tag: 22, len: 4, edit x:, edit r:, edit c:)
+  if id==CS_NONE: return id
+  let s=r[id*4+2]
+  c[s]=as_u64(name)
+  c[s+1]=as_u64(value)
+  c[s+2]=as_u64(body)
+  c[s+3]=as_u64(span)
+  return id
+// Query modes distinguish free replacement names (including call heads),
+// written names, reads, resource idents, and the untyped argument probe.
+const CS_SU_FREE: u32=0
+const CS_SU_OCCURS: u32=1
+const CS_SU_READ: u32=2
+const CS_SU_IDENT: u32=3
+const CS_SU_LEAF: u32=4
+const CS_SU_ANY_IDENT: u32=5
+
+fn cs_su_mentions(root, name, mode: u32, edit x: CsSu, r: Slice[u32], c: Slice[u64], g: Slice[u32], e: Slice[u32], b: Slice[u8], edit w: Slice[u32]) -> bool:
+  facets fuel
+  if root==CS_NONE: return false
+  var top=x.top
+  if top==w.len:
+    x.fault=CS_STACK_FULL
+    return false
+  w[top]=root
+  top+=1
+  while top>x.top:
+    top=top-1
+    let id=w[top]
+    let tag=r[id*4+1]
+    if mode==CS_SU_LEAF:
+      if tag==21 or tag==23: continue
+      if tag==4: return true
+      if tag==5:
+        let items=cs_su_field(id: id, i: 0, r:, c:)
+        if cs_walk_len(id: items, ranges: g)==0: return true
+    else:
+      if tag==7 or (tag==10 and mode<=CS_SU_READ):
+        let key=cs_su_field(id: id, i: 0, r:, c:)
+        if cs_su_eq(a: key, z: name, g:, b:): return true
+    var cur=cs_scoped_operands(id)
+    while true:
+      let item=cs_walk_next(edit cur:, reverse: false, rows: r, cells: c, ranges: g, edges: e)
+      if not item.present: break
+      if mode==CS_SU_FREE or mode==CS_SU_OCCURS or mode==CS_SU_IDENT:
+        let binds=item.binds
+        if cs_su_eq(a: item.single, z: name, g:, b:) or cs_su_has(list: binds.names, name:, g:, e:, b:):
+          if mode==CS_SU_OCCURS: return true
+          continue
+      if top==w.len:
+        x.fault=CS_STACK_FULL
+        return false
+      w[top]=item.value
+      top+=1
+  return false
+
+// Return the child block's cell slot together with the introducing
+// binder. The Match tuple stores its name just before its block.
+fn cs_su_block(id, i: u32, r: Slice[u32], c: Slice[u64], g: Slice[u32], e: Slice[u32]) -> CsWalkItem:
+  let tag=r[id*4+1]
+  let s=r[id*4+2]
+  if tag==7 and i<2: return cs_walk_cell(slot: s+1+i, cells: c)
+  if tag==8:
+    if i==1: return cs_walk_cell(slot: s+2, cells: c)
+    if i==0:
+      let pair=cs_su_field(id: id, i: 1, r:, c:)
+      var item=cs_walk_cell(slot: r[pair*4+2]+1, cells: c)
+      item.single=cs_su_field(id: pair, i: 0, r:, c:)
+      return item
+  if tag==9:
+    let arms=cs_su_field(id: id, i: 2, r:, c:)
+    if i<cs_walk_len(id: arms, ranges: g): return cs_walk_arm(arm: e[g[arms*2]+i], rows: r, cells: c)
+  if tag==10 and i==0: return cs_walk_cell(slot: s+2, cells: c)
+  return cs_walk_blank()
+
+fn cs_su_argument(id, i: u32, r: Slice[u32], c: Slice[u64], g: Slice[u32], e: Slice[u32]) -> u32:
+  let tag=r[id*4+1]
+  if tag<=1 and i==0: return cs_su_field(id: id, i: 1, r:, c:)
+  if tag==2 or tag==3 or tag==10:
+    var args=cs_su_field(id: id, i: 1, r:, c:)
+    if tag==3: args=cs_su_field(id: id, i: 2, r:, c:)
+    if i<cs_walk_len(id: args, ranges: g): return e[g[args*2]+i]
+  if tag>=7 and tag<=9:
+    if i==0: return cs_su_field(id: id, i: 0, r:, c:)
+    if i==1 and tag==9:
+      let outcome=cs_su_field(id: id, i: 1, r:, c:)
+      if outcome!=CS_NONE: return cs_su_field(id: outcome, i: 2, r:, c:)
+  return CS_NONE
+
+// Scan one statement or a suffix. The explicit stack keeps a sibling
+// cursor so a wide flat block does not cost one frame per statement.
+fn cs_stmt_occurs(body, start, stop, name, mode: u32, edit x: CsSu, r: Slice[u32], c: Slice[u64], g: Slice[u32], e: Slice[u32], b: Slice[u8], edit w: Slice[u32]) -> bool:
+  facets fuel
+  let base=x.top
+  var list=body
+  var at=start
+  var end=stop
+  var child: u32=0
+  var found=false
+  while true:
+    if at>=end:
+      if base==x.top: break
+      x.top=x.top-4
+      list=w[x.top]
+      at=w[x.top+1]
+      end=w[x.top+2]
+      child=w[x.top+3]
+      continue
+    let id=e[g[list*2]+at]
+    if child==0:
+      if r[id*4+1]<=1 and mode==CS_SU_OCCURS:
+        let key=cs_su_field(id: id, i: 0, r:, c:)
+        if cs_su_eq(a: key, z: name, g:, b:):
+          found=true
+          break
+      var i: u32=0
+      while true:
+        let arg=cs_su_argument(id:, i:, r:, c:, g:, e:)
+        if arg==CS_NONE: break
+        if cs_su_mentions(root: arg, name:, mode:, edit x:, r:, c:, g:, e:, b:, edit w:):
+          found=true
+          break
+        i+=1
+      if found: break
+    let item=cs_su_block(id:, i: child, r:, c:, g:, e:)
+    if not item.present:
+      at+=1
+      child=0
+      continue
+    let binds=item.binds
+    if mode==CS_SU_OCCURS and (cs_su_eq(a: item.single, z: name, g:, b:) or cs_su_has(list: binds.names, name:, g:, e:, b:)):
+      found=true
+      break
+    if w.len-x.top<4:
+      x.fault=CS_STACK_FULL
+      break
+    w[x.top]=list
+    w[x.top+1]=at
+    w[x.top+2]=end
+    w[x.top+3]=child+1
+    x.top+=4
+    list=item.value
+    at=0
+    end=cs_walk_len(id: list, ranges: g)
+    child=0
+  x.top=base
+  return found
+
+// A String map uses tuple 197. An expression map uses tuple 184.
+// Search from the end so generated maps also have last-write semantics.
+fn cs_su_find(list, name: u32, r: Slice[u32], c: Slice[u64], g: Slice[u32], e: Slice[u32], b: Slice[u8]) -> u32:
+  facets fuel
+  var i=cs_walk_len(id: list, ranges: g)
+  while i!=0:
+    i=i-1
+    let pair=e[g[list*2]+i]
+    let key=cs_su_field(id: pair, i: 0, r:, c:)
+    if cs_su_eq(a: key, z: name, g:, b:): return pair
+  return CS_NONE
+
+fn cs_su_authored(key, name: u32, g: Slice[u32], b: Slice[u8]) -> bool:
+  facets fuel
+  let n=cs_walk_len(id: key, ranges: g)
+  for i in 0..<n:
+    if b[g[key*2]+i]==64:
+      return cs_walk_len(id: name, ranges: g)==i and b.eq_at(g[key*2],b.tail(g[name*2]).take(i))
+  return false
+
+// The linked binder log carries (previous, original, spelling). The
+// lookup status is 0 for a miss, 1 for a spelling and 2 for a tree.
+fn cs_su_lookup(s: CsSubst, name, mode: u32, r: Slice[u32], c: Slice[u64], g: Slice[u32], e: Slice[u32], b: Slice[u8], w: Slice[u32]) -> CsResult:
+  facets fuel
+  let miss=CsResult(status: 0, value: name)
+  var link=s.binders
+  while link!=CS_NONE:
+    let key=w[link+1]
+    if cs_su_eq(a: key, z: name, g:, b:) or (mode==1 and cs_su_authored(key:, name:, g:, b:)):
+      if mode!=0: return miss
+      return CsResult(status: 1, value: w[link+2])
+    link=w[link]
+  var list=s.map
+  if mode==2: list=s.resources
+  let pair=cs_su_find(list:, name:, r:, c:, g:, e:, b:)
+  if pair==CS_NONE: return miss
+  let val=cs_su_field(id: pair, i: 1, r:, c:)
+  if r[pair*4]==197: return CsResult(status: 1, value: val)
+  if r[val*4+1]==7: return CsResult(status: 1, value: cs_su_field(id: val, i: 0, r:, c:))
+  return CsResult(status: 2, value: val)
+
+fn cs_su_free(s: CsSubst, name: u32, edit x: CsSu, r: Slice[u32], c: Slice[u64], g: Slice[u32], e: Slice[u32], b: Slice[u8], edit w: Slice[u32]) -> bool:
+  facets fuel
+  var link=s.binders
+  while link!=CS_NONE:
+    let old=w[link+1]
+    let renamed=w[link+2]
+    if not cs_su_eq(a: old, z: renamed, g:, b:) and cs_su_eq(a: renamed, z: name, g:, b:): return true
+    link=w[link]
+  let list=s.map
+  let n=cs_walk_len(id: list, ranges: g)
+  for i in 0..<n:
+    let pair=e[g[list*2]+i]
+    let val=cs_su_field(id: pair, i: 1, r:, c:)
+    if r[pair*4]==197:
+      if cs_su_eq(a: val, z: name, g:, b:): return true
+    else:
+      if cs_su_mentions(root: val, name:, mode: CS_SU_FREE, edit x:, r:, c:, g:, e:, b:, edit w:): return true
+  return false
+
+// kind 0 expression, 1 statement suffix, 2 argument list.
+// A nonzero letter requests unconditional alpha conversion.
+fn cs_su_enter(edit s: CsSubst, key, kind, scope, start, peers, letter: u32, edit x: CsSu, r: Slice[u32], c: Slice[u64], edit g: Slice[u32], edit h: Slice[u8], e: Slice[u32], edit b: Slice[u8], edit w: Slice[u32]) -> u32:
+  facets fuel
+  var name=key
+  if letter!=0:
+    x.fresh+=1
+    let serial=x.fresh
+    name=cs_su_fresh(name: key, tag: letter, serial:, edit x:, edit g:, edit h:, edit b:)
+  else:
+    if cs_su_free(s:, name: key, edit x:, r:, c:, g:, e:, b:, edit w:):
+      let saved=x
+      var k: u32=0
+      while x.fault==0:
+        x=saved
+        k+=1
+        name=cs_su_fresh(name: key, tag: 0, serial: k, edit x:, edit g:, edit h:, edit b:)
+        if name==CS_NONE: return name
+        if cs_su_free(s:, name:, edit x:, r:, c:, g:, e:, b:, edit w:) or cs_su_has(list: peers, name:, g:, e:, b:): continue
+        if kind==0 and cs_su_mentions(root: scope, name:, mode: CS_SU_OCCURS, edit x:, r:, c:, g:, e:, b:, edit w:): continue
+        if kind==1 and cs_stmt_occurs(body: scope, start:, stop: cs_walk_len(id: scope, ranges: g), name:, mode: CS_SU_OCCURS, edit x:, r:, c:, g:, e:, b:, edit w:): continue
+        if kind==2:
+          var used=false
+          let n=cs_walk_len(id: scope, ranges: g)
+          for j in 0..<n:
+            if cs_su_mentions(root: e[g[scope*2]+j], name:, mode: CS_SU_OCCURS, edit x:, r:, c:, g:, e:, b:, edit w:): used=true
+          if used: continue
+        break
+  if name==CS_NONE or w.len-x.top<3 or x.fault!=0: return CS_NONE
+  w[x.top]=s.binders
+  w[x.top+1]=key
+  w[x.top+2]=name
+  s.binders=x.top
+  x.top+=3
+  return name
+
+fn cs_su_env(map: u32, calls: bool) -> CsSubst:
+  return CsSubst(map:, free: CS_NONE, binders: CS_NONE, calls:, value_only: CS_NONE, records: CS_NONE, callee: CS_NONE, resources: CS_NONE)
+const CS_SU_STATUS: Slice[u8]=b"pending\x00failed\x00failure\x00current\x00hasMore\x00capped\x00pendingMore\x00failedMore\x00failureMore\x00"
+
+fn cs_su_target(s: CsSubst, name: u32, r: Slice[u32], c: Slice[u64], g: Slice[u32], e: Slice[u32], b: Slice[u8], w: Slice[u32]) -> u32:
+  let lifted=cs_su_lookup(s:, name:, mode: 2, r:, c:, g:, e:, b:, w:)
+  if lifted.status==1: return lifted.value
+  let normal=cs_su_lookup(s:, name:, mode: 0, r:, c:, g:, e:, b:, w:)
+  if normal.status==1: return normal.value
+  return name
+
+fn cs_subst_outcome_subject(id: u32, s: CsSubst, r: Slice[u32], edit c: Slice[u64], g: Slice[u32], e: Slice[u32], b: Slice[u8], w: Slice[u32]) -> unit:
+  if id!=CS_NONE:
+    let name=cs_su_field(id: id, i: 0, r:, c:)
+    let value=cs_su_target(s:, name:, r:, c:, g:, e:, b:, w:)
+    c[r[id*4+2]]=as_u64(value)
+
+fn cs_su_resource(id: u32, s: CsSubst, r: Slice[u32], edit c: Slice[u64], g: Slice[u32], e: Slice[u32], b: Slice[u8], w: Slice[u32]) -> bool:
+  if s.resources==CS_NONE: return false
+  var arg=cs_su_field(id: id, i: 0, r:, c:)
+  if r[id*4+1]==10:
+    let args=cs_su_field(id: id, i: 1, r:, c:)
+    if cs_walk_len(id: args, ranges: g)!=1: return false
+    if cs_table_index(table: CS_SU_STATUS, word: b.tail(g[arg*2]).take(cs_walk_len(id: arg, ranges: g)))==CS_NONE: return false
+    arg=e[g[args*2]+0]
+  if r[arg*4+1]!=7: return false
+  let value=cs_su_lookup(s:, name: cs_su_field(id: arg, i: 0, r:, c:), mode: 2, r:, c:, g:, e:, b:, w:)
+  if value.status!=1: return false
+  c[r[arg*4+2]]=as_u64(value.value)
+  return true
+
+fn cs_su_repoint(id, other: u32, edit r: Slice[u32]) -> unit:
+  for i in 0..<4: r[id*4+i]=r[other*4+i]
+
+// Finish the head after its arguments. An inserted argument is already
+// in the supplier's scope and must never be substituted a second time.
+fn cs_su_replace(id: u32, s: CsSubst, edit x: CsSu, edit r: Slice[u32], edit c: Slice[u64], edit g: Slice[u32], edit h: Slice[u8], edit e: Slice[u32], b: Slice[u8], w: Slice[u32]) -> bool:
+  facets fuel
+  let name=cs_su_field(id: id, i: 0, r:, c:)
+  let call=r[id*4+1]==10
+  if call and (not s.calls or cs_su_has(list: s.records, name:, g:, e:, b:) or cs_su_has(list: s.value_only, name:, g:, e:, b:)): return true
+  var mode: u32=0
+  if call: mode=1
+  let found=cs_su_lookup(s:, name:, mode:, r:, c:, g:, e:, b:, w:)
+  if found.status==0: return true
+  if found.status==1:
+    c[r[id*4+2]]=as_u64(found.value)
+    return true
+  let other=cs_su_clone(id: found.value, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:)
+  if other==CS_NONE: return false
+  if call and r[other*4+1]==10:
+    let first=cs_su_field(id: other, i: 1, r:, c:)
+    let args=cs_su_field(id: id, i: 1, r:, c:)
+    let m=cs_walk_len(id: first, ranges: g)
+    let n=cs_walk_len(id: args, ranges: g)
+    if m>CS_NONE-n: return false
+    let all=cs_su_list(n: m+n, edit x:, edit g:, edit h:, edit e:)
+    if all==CS_NONE: return false
+    for i in 0..<m: e[g[all*2]+i]=e[g[first*2]+i]
+    for i in 0..<n: e[g[all*2]+m+i]=e[g[args*2]+i]
+    c[r[id*4+2]]=c[r[other*4+2]]
+    c[r[id*4+2]+1]=as_u64(all)
+  else:
+    cs_su_repoint(id:, other:, edit r:)
+  return true
+
+fn cs_su_bind_list(edit s: CsSubst, peers, scope, kind, letter: u32, pattern: bool, edit x: CsSu, r: Slice[u32], c: Slice[u64], edit g: Slice[u32], edit h: Slice[u8], edit e: Slice[u32], edit b: Slice[u8], edit w: Slice[u32]) -> bool:
+  facets fuel
+  let n=cs_walk_len(id: peers, ranges: g)
+  for i in 0..<n:
+    let key=e[g[peers*2]+i]
+    if pattern and cs_su_is(a: key, word: b"_", g:, b:): continue
+    let name=cs_su_enter(edit s:, key:, kind:, scope:, start: 0, peers:, letter:, edit x:, r:, c:, edit g:, edit h:, e:, edit b:, edit w:)
+    if name==CS_NONE: return false
+    e[g[peers*2]+i]=name
+  return true
+
+// Stack records hold the parent, next operand and previous binder.
+// The special freshening traversal visits Match.some before its subject.
+fn cs_subst_expr(root: u32, env: CsSubst, freshen: bool, edit x: CsSu, edit r: Slice[u32], edit c: Slice[u64], edit g: Slice[u32], edit h: Slice[u8], edit e: Slice[u32], edit b: Slice[u8], edit w: Slice[u32]) -> bool:
+  facets fuel
+  if not freshen and env.binders==CS_NONE and cs_walk_len(id: env.map, ranges: g)==0: return true
+  let base=x.top
+  var s=env
+  var id=root
+  var i: u32=0
+  while true:
+    let tag=r[id*4+1]
+    var done=false
+    if i==0:
+      if tag==18:
+        cs_subst_outcome_subject(id: cs_su_field(id: id, i: 1, r:, c:), s:, r:, edit c:, g:, e:, b:, w:)
+      if tag==10 or tag==20: done=cs_su_resource(id:, s:, r:, edit c:, g:, e:, b:, w:)
+    if not done:
+      var pos=i
+      if freshen and tag==15 and i<2: pos=1-i
+      let item=cs_su_operand(id:, i: pos, r:, c:, g:, e:)
+      if item.present:
+        if w.len-x.top<3: return false
+        w[x.top]=id
+        w[x.top+1]=pos+1
+        if tag==2:
+          let list=cs_su_field(id: id, i: 0, r:, c:)
+          var k=pos
+          while k<cs_walk_len(id: list, ranges: g):
+            let part=e[g[list*2]+k]
+            k+=1
+            if r[part*4+1]==1: break
+          w[x.top+1]=k
+        if freshen and tag==15: w[x.top+1]=i+1
+        w[x.top+2]=s.binders
+        let frame=x.top
+        x.top+=3
+        var letter: u32=0
+        if freshen and tag!=22: letter=98
+        if item.single!=CS_NONE:
+          let name=cs_su_enter(edit s:, key: item.single, kind: 0, scope: item.value, start: 0, peers: CS_NONE, letter:, edit x:, r:, c:, edit g:, edit h:, e:, edit b:, edit w:)
+          if name==CS_NONE: return false
+          var slot=r[id*4+2]
+          if tag==15: slot+=1
+          c[slot]=as_u64(name)
+        let binds=item.binds
+        if not cs_su_bind_list(edit s:, peers: binds.names, scope: item.value, kind: 0, letter:, pattern: tag==18, edit x:, r:, c:, edit g:, edit h:, edit e:, edit b:, edit w:): return false
+        if x.top==w.len: return false
+        w[x.top]=frame
+        x.top+=1
+        id=item.value
+        i=0
+        continue
+      if tag==7 or tag==10:
+        if not cs_su_replace(id:, s:, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:, b:, w:): return false
+    if x.top==base: break
+    x.top=w[x.top-1]
+    id=w[x.top]
+    i=w[x.top+1]
+    s.binders=w[x.top+2]
+  return x.fault==0
+
+fn cs_subst_stmts(body: u32, env: CsSubst, names, letter: u32, edit x: CsSu, edit r: Slice[u32], edit c: Slice[u64], edit g: Slice[u32], edit h: Slice[u8], edit e: Slice[u32], edit b: Slice[u8], edit w: Slice[u32]) -> bool:
+  facets fuel
+  let base=x.top
+  var frame=CS_NONE
+  var list=body
+  var at: u32=0
+  var child: u32=0
+  var s=env
+  while true:
+    if at==cs_walk_len(id: list, ranges: g):
+      if frame==CS_NONE: break
+      x.top=frame
+      list=w[frame]
+      at=w[frame+1]
+      child=w[frame+2]
+      s.binders=w[frame+3]
+      s.map=w[frame+4]
+      frame=w[frame+5]
+      continue
+    let id=e[g[list*2]+at]
+    let tag=r[id*4+1]
+    if child==0:
+      var i: u32=0
+      while true:
+        let arg=cs_su_argument(id:, i:, r:, c:, g:, e:)
+        if arg==CS_NONE: break
+        if not cs_subst_expr(root: arg, env: s, freshen: false, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:, edit b:, edit w:): return false
+        i+=1
+      if tag==9: cs_subst_outcome_subject(id: cs_su_field(id: id, i: 1, r:, c:), s:, r:, edit c:, g:, e:, b:, w:)
+      if tag==1 or tag==3 or tag==10:
+        let pair=cs_su_find(list: names, name: cs_su_field(id: id, i: 0, r:, c:), r:, c:, g:, e:, b:)
+        if pair!=CS_NONE: c[r[id*4+2]]=c[r[pair*4+2]+1]
+      if tag>=4 and tag<=6:
+        let target=cs_su_target(s:, name: cs_su_field(id: id, i: 0, r:, c:), r:, c:, g:, e:, b:, w:)
+        c[r[id*4+2]]=as_u64(target)
+      if tag==0:
+        let name=cs_su_enter(edit s:, key: cs_su_field(id: id, i: 0, r:, c:), kind: 1, scope: list, start: at+1, peers: CS_NONE, letter:, edit x:, r:, c:, edit g:, edit h:, e:, edit b:, edit w:)
+        if name==CS_NONE: return false
+        c[r[id*4+2]]=as_u64(name)
+    let item=cs_su_block(id:, i: child, r:, c:, g:, e:)
+    if not item.present:
+      at+=1
+      child=0
+      continue
+    var start: u32=0
+    if tag==10:
+      let args=cs_su_field(id: id, i: 1, r:, c:)
+      let inner=item.value
+      let n=cs_walk_len(id: args, ranges: g)
+      for k in 0..<n:
+        if k==cs_walk_len(id: inner, ranges: g): break
+        let param=e[g[inner*2]+k]
+        if r[param*4+1]==0:
+          if not cs_subst_expr(root: cs_su_field(id: param, i: 1, r:, c:), env: s, freshen: false, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:, edit b:, edit w:): return false
+        start+=1
+      if s.callee==CS_NONE:
+        at+=1
+        continue
+    if w.len-x.top<6: return false
+    w[x.top]=list
+    w[x.top+1]=at
+    w[x.top+2]=child+1
+    w[x.top+3]=s.binders
+    w[x.top+4]=s.map
+    w[x.top+5]=frame
+    frame=x.top
+    x.top+=6
+    if tag==10:
+      s.map=s.callee
+      s.binders=CS_NONE
+    if item.single!=CS_NONE:
+      let name=cs_su_enter(edit s:, key: item.single, kind: 1, scope: item.value, start: 0, peers: CS_NONE, letter:, edit x:, r:, c:, edit g:, edit h:, e:, edit b:, edit w:)
+      if name==CS_NONE: return false
+      c[item.slot-1]=as_u64(name)
+    let binds=item.binds
+    if not cs_su_bind_list(edit s:, peers: binds.names, scope: item.value, kind: 1, letter:, pattern: true, edit x:, r:, c:, edit g:, edit h:, edit e:, edit b:, edit w:): return false
+    list=item.value
+    at=start
+    child=0
+  x.top=base
+  return x.fault==0
+// Structural equality over two checked rows. Canonical calls erase
+// spans, but retain types, named fields and the ordering of every list.
+fn cs_su_lazy(id: u32, r: Slice[u32], c: Slice[u64]) -> bool:
+  if r[id*4+1]!=13: return false
+  let op=cs_su_field(id: id, i: 0, r:, c:)
+  return op==11 or op==12
+// The predicate can have observable side effects. Request one answer
+// at a time. On retry the caller lends the existing reply prefix, so
+// the predicate itself runs exactly once per request.
+record CsSuGraph:
+  n: u32
+  resolve: bool
+  owner: u32
+
+fn cs_su_index(name, n: u32, g: Slice[u32], b: Slice[u8], w: Slice[u32]) -> u32:
+  facets fuel
+  for i in 0..<n:
+    let key=w[i*6]
+    if cs_su_eq(a: key, z: name, g:, b:): return i
+  return CS_NONE
+
+fn cs_su_request_read(id, name: u32, edit x: CsSu, r: Slice[u32], c: Slice[u64], g: Slice[u32], e: Slice[u32], b: Slice[u8], edit w: Slice[u32]) -> bool:
+  facets fuel
+  let each=cs_su_field(id: id, i: 6, r:, c:)
+  let pages=cs_su_field(id: id, i: 7, r:, c:)
+  if cs_su_mentions(root: cs_su_field(id: id, i: 10, r:, c:), name:, mode: CS_SU_IDENT, edit x:, r:, c:, g:, e:, b:, edit w:): return true
+  if each!=CS_NONE:
+    if cs_su_mentions(root: cs_su_field(id: each, i: 1, r:, c:), name:, mode: CS_SU_IDENT, edit x:, r:, c:, g:, e:, b:, edit w:): return true
+    let item=cs_su_field(id: each, i: 0, r:, c:)
+    if cs_su_eq(a: item, z: name, g:, b:): return false
+    if cs_su_mentions(root: cs_su_field(id: each, i: 2, r:, c:), name:, mode: CS_SU_IDENT, edit x:, r:, c:, g:, e:, b:, edit w:): return true
+  else:
+    if pages!=CS_NONE:
+      let page=cs_su_field(id: pages, i: 2, r:, c:)
+      let prev=cs_su_field(id: pages, i: 4, r:, c:)
+      if not cs_su_eq(a: page, z: name, g:, b:) and not cs_su_eq(a: prev, z: name, g:, b:):
+        if cs_su_mentions(root: cs_su_field(id: pages, i: 5, r:, c:), name:, mode: CS_SU_IDENT, edit x:, r:, c:, g:, e:, b:, edit w:): return true
+      let cursor=cs_su_field(id: pages, i: 0, r:, c:)
+      if cs_su_eq(a: cursor, z: name, g:, b:): return false
+  let args=cs_su_field(id: id, i: 2, r:, c:)
+  let n=cs_walk_len(id: args, ranges: g)
+  for j in 0..<n:
+    if cs_su_mentions(root: e[g[args*2]+j], name:, mode: CS_SU_IDENT, edit x:, r:, c:, g:, e:, b:, edit w:): return true
+  return false
+
+fn cs_su_external(component, name: u32, edit x: CsSu, r: Slice[u32], c: Slice[u64], g: Slice[u32], e: Slice[u32], b: Slice[u8], edit w: Slice[u32]) -> bool:
+  facets fuel
+  for k in 0..<4:
+    var list=cs_su_field(id: component, i: 3, r:, c:)
+    if k==1: list=cs_su_field(id: component, i: 5, r:, c:)
+    if k==2: list=cs_su_field(id: component, i: 10, r:, c:)
+    if k==3: list=cs_su_field(id: component, i: 8, r:, c:)
+    let n=cs_walk_len(id: list, ranges: g)
+    for j in 0..<n:
+      let row=e[g[list*2]+j]
+      if k<2:
+        if cs_su_mentions(root: cs_su_field(id: row, i: 1, r:, c:), name:, mode: CS_SU_READ, edit x:, r:, c:, g:, e:, b:, edit w:): return true
+      if k==2:
+        let body=cs_su_field(id: row, i: 3, r:, c:)
+        if cs_stmt_occurs(body:, start: 0, stop: cs_walk_len(id: body, ranges: g), name:, mode: CS_SU_READ, edit x:, r:, c:, g:, e:, b:, edit w:): return true
+      if k==3 and cs_su_request_read(id: row, name:, edit x:, r:, c:, g:, e:, b:, edit w:): return true
+  let view=cs_su_field(id: component, i: 16, r:, c:)
+  let base=x.top
+  var walk=cs_node_walk(root: view, ranges: g, edges: e, edit stack: w.tail_mut(base))
+  while true:
+    let next=cs_walk_advance(edit walk:, rows: r, cells: c, ranges: g, edges: e, edit stack: w.tail_mut(base))
+    if next.status!=0:
+      x.fault=CS_STACK_FULL
+      return false
+    if next.value==CS_NONE: break
+    var cur=cs_node_exprs(next.value)
+    while true:
+      let item=cs_walk_next(edit cur:, reverse: false, rows: r, cells: c, ranges: g, edges: e)
+      if not item.present: break
+      x.top=base+walk.stack
+      let hit=cs_su_mentions(root: item.value, name:, mode: CS_SU_READ, edit x:, r:, c:, g:, e:, b:, edit w:)
+      x.top=base
+      if hit: return true
+  return false
+
+fn cs_su_sometimes(id, i: u32, r: Slice[u32], c: Slice[u64]) -> bool:
+  let tag=r[id*4+1]
+  if tag==21: return true
+  if i==0: return false
+  if tag==18:
+    let gate=cs_walk_gate(id: cs_su_field(id: id, i: 1, r:, c:), rows: r, cells: c)
+    return i>1 or gate==CS_NONE
+  return tag==14 or tag==15 or cs_su_lazy(id:, r:, c:)
+
+// Summarize one column at a time. Nested conditional branches intersect
+// strictness. A callback and the lazy side of a short circuit add only
+// the count. The subject and outcome gate are always visited.
+fn cs_su_summary(root, target, n: u32, edit x: CsSu, r: Slice[u32], c: Slice[u64], g: Slice[u32], e: Slice[u32], b: Slice[u8], edit w: Slice[u32]) -> u32:
+  facets fuel
+  var id=root
+  var next: u32=0
+  var acc: u32=0
+  var left: u32=0
+  var top=x.top
+  while true:
+    if r[id*4+1]==7:
+      let d=cs_su_index(name: cs_su_field(id: id, i: 0, r:, c:), n:, g:, b:, w:)
+      if d!=CS_NONE:
+        acc=w[n*6+d*n+target]&7
+        if d==target: acc=5
+    var cur=cs_scoped_operands(id)
+    cur.front=next
+    let item=cs_walk_next(edit cur:, reverse: false, rows: r, cells: c, ranges: g, edges: e)
+    if item.present:
+      if w.len-top<4:
+        x.fault=CS_STACK_FULL
+        return 0
+      w[top]=id
+      w[top+1]=cur.front
+      w[top+2]=acc
+      w[top+3]=left
+      top+=4
+      id=item.value
+      next=0
+      acc=0
+      left=0
+      continue
+    if top==x.top: break
+    top=top-4
+    id=w[top]
+    next=w[top+1]
+    left=w[top+3]
+    let prior=w[top+2]
+    var count=(prior&3)+(acc&3)
+    if count>2: count=2
+    var always=acc&4
+    if cs_su_sometimes(id:, i: next-1, r:, c:):
+      if r[id*4+1]==14 or r[id*4+1]==15:
+        if next==2:
+          left=always
+          always=0
+        else:
+          always=left&always
+      else:
+        always=0
+    acc=count | always | (prior&4)
+  return acc
+
+fn cs_su_order(bindings, n: u32, edit x: CsSu, r: Slice[u32], c: Slice[u64], g: Slice[u32], e: Slice[u32], b: Slice[u8], edit w: Slice[u32]) -> bool:
+  facets fuel
+  let matrix=n*6
+  let base=x.top
+  var rank: u32=0
+  for start in 0..<n:
+    if w[start*6+2]==2: continue
+    var d=start
+    var i: u32=0
+    while true:
+      w[d*6+2]=1
+      while i<n and ((w[matrix+d*n+i]&8)==0 or w[i*6+2]==2): i+=1
+      if i<n:
+        if w[i*6+2]==1:
+          let bind=e[g[bindings*2]+i]
+          x.span=cs_su_field(id: bind, i: 2, r:, c:)
+          x.detail=w[i*6]
+          x.fault=52
+          return false
+        if w.len-x.top<2: return false
+        w[x.top]=d
+        w[x.top+1]=i+1
+        x.top+=2
+        d=i
+        i=0
+        continue
+      w[d*6+2]=2
+      w[rank*6+3]=d
+      rank+=1
+      for col in 0..<n:
+        let value=cs_su_summary(root: w[d*6+1], target: col, n:, edit x:, r:, c:, g:, e:, b:, edit w:)
+        if x.fault!=0: return false
+        w[matrix+d*n+col]+=value
+      if x.top==base: break
+      x.top=x.top-2
+      d=w[x.top]
+      i=w[x.top+1]
+  for j in 0..<n:
+    let d=w[(n-1-j)*6+3]
+    if w[d*6+4]!=0:
+      for col in 0..<n:
+        if (w[matrix+d*n+col]&8)!=0: w[col*6+4]=1
+  return true
+const CS_SU_DEPTH: u32=100
+const CS_SU_NODES: u32=4096
+
+fn cs_su_budget(id, reason, owner: u32, edit x: CsSu, r: Slice[u32], c: Slice[u64]) -> bool:
+  x.fault=reason
+  x.detail=owner
+  x.span=as_u32(c[r[id*4+3]-1])
+  return false
+
+// A parent frame stores its continuation and a variable-length list
+// of (dependency, placed value) pairs. Only completed values are in
+// scope. No recursive call or uncharged expansion crosses a frame.
+fn cs_su_place(root: u32, graph: CsSuGraph, edit x: CsSu, edit r: Slice[u32], edit c: Slice[u64], edit g: Slice[u32], edit h: Slice[u8], edit e: Slice[u32], edit b: Slice[u8], edit w: Slice[u32]) -> bool:
+  facets fuel
+  let n=graph.n
+  var id=root
+  var depth: u32=0
+  var nodes: u32=0
+  var whole=true
+  var frame=CS_NONE
+  var enter=true
+  while true:
+    if enter:
+      var source=id
+      var site=as_u32(c[r[id*4+3]-1])
+      var bound=false
+      while graph.resolve and r[source*4+1]==7:
+        let d=cs_su_index(name: cs_su_field(id: source, i: 0, r:, c:), n:, g:, b:, w:)
+        if d==CS_NONE: break
+        if w[d*6+5]!=0:
+          bound=true
+          break
+        source=w[d*6+1]
+        if not whole: site=as_u32(c[r[source*4+3]-1])
+        whole=true
+      if not bound and depth>CS_SU_DEPTH: return cs_su_budget(id: source, reason: 53, owner: graph.owner, edit x:, r:, c:)
+      nodes+=1
+      if nodes>CS_SU_NODES: return cs_su_budget(id: source, reason: 54, owner: graph.owner, edit x:, r:, c:)
+      if source!=id:
+        let clone=cs_su_clone(id: source, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:)
+        if clone==CS_NONE: return false
+        cs_su_repoint(id:, other: clone, edit r:)
+      if w.len-x.top<7: return false
+      w[x.top]=frame
+      frame=x.top
+      x.top+=7
+      w[frame+1]=id
+      w[frame+2]=depth
+      w[frame+3]=site
+      w[frame+4]=0
+      w[frame+5]=0
+      w[frame+6]=0
+      if whole and not bound:
+        for j in 0..<n:
+          let d=w[j*6+3]
+          if w[d*6+5]!=0: continue
+          let summary=cs_su_summary(root: id, target: d, n:, edit x:, r:, c:, g:, e:, b:, edit w:)
+          if x.fault!=0: return false
+          if summary!=6: continue
+          if w.len-x.top<2: return false
+          w[x.top]=d
+          w[x.top+1]=CS_NONE
+          x.top+=2
+          w[frame+4]+=1
+        let added=w[frame+4]
+        if depth+added>CS_SU_DEPTH: return cs_su_budget(id:, reason: 53, owner: graph.owner, edit x:, r:, c:)
+        nodes+=added
+        if nodes>CS_SU_NODES: return cs_su_budget(id:, reason: 54, owner: graph.owner, edit x:, r:, c:)
+    id=w[frame+1]
+    depth=w[frame+2]
+    let count=w[frame+4]
+    let k=w[frame+5]
+    let pairs=frame+7
+    if k<count:
+      let pos=pairs+k*2
+      let d=w[pos]
+      if w[pos+1]==CS_NONE:
+        let value=cs_su_clone(id: w[d*6+1], edit x:, edit r:, edit c:, edit g:, edit h:, edit e:)
+        if value==CS_NONE: return false
+        w[pos+1]=value
+        if graph.resolve:
+          id=value
+          depth+=k+1
+          whole=true
+          enter=true
+          continue
+      w[d*6+5]=1
+      w[frame+5]+=1
+      enter=false
+      continue
+    var cur=cs_scoped_operands(id)
+    let next=w[frame+6]
+    cur.front=next
+    let item=cs_walk_next(edit cur:, reverse: false, rows: r, cells: c, ranges: g, edges: e)
+    if item.present:
+      w[frame+6]=cur.front
+      whole=cs_su_sometimes(id:, i: next, r:, c:)
+      id=item.value
+      depth+=count+1
+      enter=true
+      continue
+    if count!=0:
+      var body=cs_su_shallow(id:, edit x:, edit r:, edit c:)
+      if body==CS_NONE: return false
+      for i in 0..<count:
+        let pos=pairs+(count-1-i)*2
+        let d=w[pos]
+        w[d*6+5]=0
+        body=cs_su_let(name: w[d*6], value: w[pos+1], body:, span: w[frame+3], edit x:, edit r:, edit c:)
+        if body==CS_NONE: return false
+      cs_su_repoint(id:, other: body, edit r:)
+    x.top=frame
+    frame=w[frame]
+    if frame==CS_NONE: break
+    enter=false
+  return true
+
+fn cs_su_matrix(n: u32, edit x: CsSu, edit w: Slice[u32]) -> bool:
+  facets fuel
+  if n>w.len/6: return false
+  if n!=0 and n>(w.len-n*6)/n: return false
+  let end=n*6+n*n
+  for i in 0..<end: w[i]=0
+  x.top=end
+  return true
+
+fn cs_resolved_derives(component: u32, edit indices: u32, edit values: u32, edit x: CsSu, edit r: Slice[u32], edit c: Slice[u64], edit g: Slice[u32], edit h: Slice[u8], edit e: Slice[u32], edit b: Slice[u8], edit w: Slice[u32]) -> bool:
+  facets fuel
+  let owner=cs_su_field(id: component, i: 0, r:, c:)
+  let bindings=cs_su_field(id: component, i: 7, r:, c:)
+  let n=cs_walk_len(id: bindings, ranges: g)
+  if not cs_su_matrix(n:, edit x:, edit w:): return false
+  let graph=CsSuGraph(n:, resolve: true, owner:)
+  for i in 0..<n:
+    let row=e[g[bindings*2]+i]
+    let name=cs_su_field(id: row, i: 0, r:, c:)
+    if cs_su_index(name:, n: i, g:, b:, w:)!=CS_NONE:
+      x.fault=51
+      x.span=cs_su_field(id: row, i: 2, r:, c:)
+      x.detail=name
+      return false
+    w[i*6]=name
+    w[i*6+1]=cs_su_field(id: row, i: 1, r:, c:)
+  let env=cs_su_env(map: CS_NONE, calls: false)
+  for i in 0..<n:
+    let body=w[i*6+1]
+    if not cs_subst_expr(root: body, env:, freshen: true, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:, edit b:, edit w:): return false
+    for j in 0..<n:
+      if cs_su_mentions(root: body, name: w[j*6], mode: CS_SU_ANY_IDENT, edit x:, r:, c:, g:, e:, b:, edit w:): w[n*6+i*n+j]=8
+    if cs_su_external(component:, name: w[i*6], edit x:, r:, c:, g:, e:, b:, edit w:): w[i*6+4]=1
+    if x.fault!=0: return false
+  if not cs_su_order(bindings:, n:, edit x:, r:, c:, g:, e:, b:, edit w:): return false
+  var count: u32=0
+  for i in 0..<n: count+=w[i*6+4]
+  indices=cs_su_list(n: count, edit x:, edit g:, edit h:, edit e:)
+  values=cs_su_list(n: count, edit x:, edit g:, edit h:, edit e:)
+  if indices==CS_NONE or values==CS_NONE: return false
+  var used: u32=0
+  for i in 0..<n:
+    if w[i*6+4]==0: continue
+    let placed=cs_su_clone(id: w[i*6+1], edit x:, edit r:, edit c:, edit g:, edit h:, edit e:)
+    if placed==CS_NONE: return false
+    if not cs_su_place(root: placed, graph:, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:, edit b:, edit w:): return false
+    e[g[indices*2]+used]=i
+    e[g[values*2]+used]=placed
+    used+=1
+  return true
+
+fn cs_su_derive_error(edit x: CsSu, edit g: Slice[u32], edit h: Slice[u8], edit b: Slice[u8]) -> bool:
+  let name=x.detail
+  let start=x.bytes
+  if x.fault==51:
+    if not cs_su_append(word: b"`", edit x:, edit b:): return false
+  if x.fault==52:
+    if not cs_su_append(word: b"cannot resolve `", edit x:, edit b:): return false
+  if x.fault==53 or x.fault==54:
+    if not cs_su_append(word: b"derives in `", edit x:, edit b:): return false
+  if not cs_su_copy(name:, shown: false, edit x:, g:, edit b:): return false
+  if x.fault==51:
+    if not cs_su_append(word: b"` declared twice", edit x:, edit b:): return false
+  if x.fault==52:
+    if not cs_su_append(word: b"`: it depends on itself through other derives", edit x:, edit b:): return false
+  if x.fault==53:
+    if not cs_su_append(word: b"` expand more than 100 levels deep: shorten the chain or lift shared derives to the parent", edit x:, edit b:): return false
+  if x.fault==54:
+    if not cs_su_append(word: b"` expand past 4096 expressions: reduce repeated conditional reads or lift shared derives to the parent", edit x:, edit b:): return false
+  x.detail=cs_su_text(start:, edit x:, edit g:, edit h:)
+  return x.detail!=CS_NONE
+const CS_SU_MARK: Slice[u8]=b"@call:"
+const CS_SU_LIMIT: u32=1024
+fn cs_su_prefix(name: u32, prefix: Slice[u8], g: Slice[u32], b: Slice[u8]) -> bool:
+  return cs_walk_len(id: name, ranges: g)>=prefix.len and b.eq_at(g[name*2],prefix)
+
+fn cs_su_host(name: u32, g: Slice[u32], b: Slice[u8]) -> bool:
+  return cs_table_index(table: CS_HOST_COMMANDS, word: b.tail(g[name*2]).take(cs_walk_len(id: name, ranges: g)))!=CS_NONE
+
+fn cs_su_first(actions, name: u32, r: Slice[u32], c: Slice[u64], g: Slice[u32], e: Slice[u32], b: Slice[u8]) -> u32:
+  facets fuel
+  let n=cs_walk_len(id: actions, ranges: g)
+  for i in 0..<n:
+    let row=e[g[actions*2]+i]
+    let key=cs_su_field(id: row, i: 0, r:, c:)
+    if cs_su_eq(a: key, z: name, g:, b:): return row
+  return CS_NONE
+
+record CsSuCount:
+  size: u32
+  locals: u32
+  calls: u32
+  expand: bool
+
+// Two traversals share this cursor. Size includes parameter statements,
+// while hygiene counts a parameter group once and skips those statements.
+fn cs_su_size(body, actions: u32, local, hygiene: bool, edit x: CsSu, r: Slice[u32], c: Slice[u64], g: Slice[u32], e: Slice[u32], b: Slice[u8], edit w: Slice[u32]) -> CsSuCount:
+  facets fuel
+  var result=CsSuCount(size: 0, locals: 0, calls: 0, expand: false)
+  var list=body
+  var at: u32=0
+  var child: u32=0
+  var nested: u32=0
+  var top=x.top
+  while true:
+    if at>=cs_walk_len(id: list, ranges: g):
+      if top==x.top: break
+      top=top-4
+      list=w[top]
+      at=w[top+1]
+      child=w[top+2]
+      nested=w[top+3]
+      continue
+    let id=e[g[list*2]+at]
+    let tag=r[id*4+1]
+    if child==0:
+      result.size+=1
+      if tag==0 or tag==8:
+        if nested==0: result.locals+=1
+        if nested!=0: result.calls+=1
+      if tag==10:
+        result.calls+=1
+        if not local and cs_su_prefix(name: cs_su_field(id: id, i: 0, r:, c:), prefix: CS_SU_MARK, g:, b:): result.expand=true
+      if tag==2 and local:
+        let name=cs_su_field(id: id, i: 0, r:, c:)
+        if not cs_su_host(name:, g:, b:) and cs_su_first(actions:, name:, r:, c:, g:, e:, b:)!=CS_NONE: result.expand=true
+    let item=cs_su_block(id:, i: child, r:, c:, g:, e:)
+    if not item.present:
+      at+=1
+      child=0
+      continue
+    if w.len-top<4:
+      x.fault=CS_STACK_FULL
+      break
+    let binds=item.binds
+    if nested==0: result.locals+=cs_walk_len(id: binds.names, ranges: g)
+    if nested!=0: result.calls+=cs_walk_len(id: binds.names, ranges: g)
+    w[top]=list
+    w[top+1]=at
+    w[top+2]=child+1
+    w[top+3]=nested
+    top+=4
+    at=0
+    child=0
+    list=item.value
+    if tag==10:
+      nested=1
+      if hygiene:
+        let args=cs_su_field(id: id, i: 1, r:, c:)
+        at=cs_walk_len(id: args, ranges: g)
+  return result
+
+fn cs_su_parameters(params, letter, serial: u32, caller: bool, edit x: CsSu, edit r: Slice[u32], edit c: Slice[u64], edit g: Slice[u32], edit h: Slice[u8], edit e: Slice[u32], edit b: Slice[u8]) -> u32:
+  facets fuel
+  let n=cs_walk_len(id: params, ranges: g)
+  let map=cs_su_list(n:, edit x:, edit g:, edit h:, edit e:)
+  if map==CS_NONE: return CS_NONE
+  var used: u32=0
+  for i in 0..<n:
+    let param=e[g[params*2]+i]
+    let key=cs_su_field(id: param, i: 0, r:, c:)
+    if caller:
+      var skip=false
+      let end=g[key*2+1]
+      for j in g[key*2]..<end:
+        if b[j]==64: skip=true
+      if skip: continue
+    let name=cs_su_fresh(name: key, tag: letter, serial:, edit x:, edit g:, edit h:, edit b:)
+    if name==CS_NONE: return CS_NONE
+    let pair=cs_su_row(kind: 197, tag: 0, len: 2, edit x:, edit r:, edit c:)
+    if pair==CS_NONE: return CS_NONE
+    c[r[pair*4+2]]=as_u64(key)
+    c[r[pair*4+2]+1]=as_u64(name)
+    e[g[map*2]+used]=pair
+    used+=1
+    if caller: c[r[param*4+2]]=as_u64(name)
+  g[map*2+1]=g[map*2]+used
+  return map
+
+fn cs_su_hygiene(actions: u32, edit x: CsSu, edit r: Slice[u32], edit c: Slice[u64], edit g: Slice[u32], edit h: Slice[u8], edit e: Slice[u32], edit b: Slice[u8], edit w: Slice[u32]) -> bool:
+  facets fuel
+  let n=cs_walk_len(id: actions, ranges: g)
+  for i in 0..<n:
+    let action=e[g[actions*2]+i]
+    let body=cs_su_field(id: action, i: 3, r:, c:)
+    let counts=cs_su_size(body:, actions:, local: false, hygiene: true, edit x:, r:, c:, g:, e:, b:, edit w:)
+    if x.fault!=0: return false
+    if counts.calls==0: continue
+    x.fresh+=1
+    let serial=x.fresh
+    let params=cs_su_field(id: action, i: 1, r:, c:)
+    let map=cs_su_parameters(params:, letter: 99, serial:, caller: true, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:, edit b:)
+    if map==CS_NONE: return false
+    if cs_walk_len(id: map, ranges: g)!=0:
+      let env=cs_su_env(map:, calls: false)
+      if not cs_subst_stmts(body:, env:, names: CS_NONE, letter: 0, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:, edit b:, edit w:): return false
+    if counts.locals!=0:
+      let empty=cs_su_env(map: CS_NONE, calls: false)
+      if not cs_subst_stmts(body:, env: empty, names: CS_NONE, letter: 98, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:, edit b:, edit w:): return false
+    x.fresh+=counts.calls
+  return true
+
+fn cs_su_literal(word: Slice[u8], edit x: CsSu, edit g: Slice[u32], edit h: Slice[u8], edit b: Slice[u8]) -> u32:
+  let start=x.bytes
+  if not cs_su_append(word:, edit x:, edit b:): return CS_NONE
+  return cs_su_text(start:, edit x:, edit g:, edit h:)
+
+// A private backwards chain lets nested producers allocate unrelated
+// lists without invalidating an outstanding diagnostic sequence.
+fn cs_su_cons(head, value: u32, edit x: CsSu, edit r: Slice[u32], edit c: Slice[u64]) -> u32:
+  let node=cs_su_row(kind: 176, tag: 0, len: 2, edit x:, edit r:, edit c:)
+  if node==CS_NONE: return CS_NONE
+  c[r[node*4+2]]=as_u64(head)
+  c[r[node*4+2]+1]=as_u64(value)
+  return node
+
+fn cs_su_finish(head: u32, edit x: CsSu, r: Slice[u32], c: Slice[u64], edit g: Slice[u32], edit h: Slice[u8], edit e: Slice[u32]) -> u32:
+  facets fuel
+  var node=head
+  var n: u32=0
+  while node!=CS_NONE:
+    n+=1
+    node=cs_su_field(id: node, i: 0, r:, c:)
+  let list=cs_su_list(n:, edit x:, edit g:, edit h:, edit e:)
+  if list==CS_NONE: return list
+  node=head
+  for i in 0..<n:
+    e[g[list*2]+n-1-i]=cs_su_field(id: node, i: 1, r:, c:)
+    node=cs_su_field(id: node, i: 0, r:, c:)
+  return list
+
+record CsSuCalls:
+  local: bool
+  actions: u32
+  writes: u32
+  errors: u32
+  curried: u32
+  size: u32
+  over: bool
+  changed: bool
+  path: u32
+  depth: u32
+
+fn cs_su_calls(local: bool, writes: u32) -> CsSuCalls:
+  return CsSuCalls(local:, actions: CS_NONE, writes:, errors: CS_NONE, curried: CS_NONE, size: 0, over: false, changed: false, path: CS_NONE, depth: 0)
+
+fn cs_su_span_eq(a, z: u32, r: Slice[u32], c: Slice[u64]) -> bool:
+  for i in 0..<4:
+    if c[r[a*4+2]+i]!=c[r[z*4+2]+i]: return false
+  return true
+
+fn cs_su_strip(key: u32, edit x: CsSu, edit g: Slice[u32], edit h: Slice[u8], b: Slice[u8]) -> u32:
+  let mark=CS_SU_MARK
+  if not cs_su_prefix(name: key, prefix: mark, g:, b:): return key
+  let id=x.ranges
+  if id>=g.len/2 or id>=h.len: return CS_NONE
+  g[id*2]=g[key*2]+mark.len
+  g[id*2+1]=g[key*2+1]
+  h[id]=0
+  x.ranges+=1
+  return id
+
+fn cs_su_path_at(cx: CsSuCalls, index: u32, w: Slice[u32]) -> u32:
+  facets fuel
+  var pos=cx.path
+  let n=cx.depth-1-index
+  for j in 0..<n: pos=w[pos]
+  return w[pos+1]
+
+fn cs_su_seen(head, name: u32, r: Slice[u32], c: Slice[u64], g: Slice[u32], b: Slice[u8]) -> bool:
+  facets fuel
+  var node=head
+  while node!=CS_NONE:
+    let key=cs_su_field(id: node, i: 1, r:, c:)
+    if cs_su_eq(a: name, z: key, g:, b:): return true
+    node=cs_su_field(id: node, i: 0, r:, c:)
+  return false
+
+// Keep the same two LIFO orders as the Rust search. In particular,
+// an arm encountered last is popped first, but an if visits then first.
+fn cs_su_recursive_write(cx: CsSuCalls, start: u32, edit x: CsSu, edit r: Slice[u32], edit c: Slice[u64], edit g: Slice[u32], edit h: Slice[u8], e: Slice[u32], b: Slice[u8], w: Slice[u32]) -> CsResult:
+  facets fuel
+  let full=CsResult(status: CS_STACK_FULL, value: CS_NONE)
+  let miss=CsResult(status: 0, value: CS_NONE)
+  if cs_walk_len(id: cx.writes, ranges: g)==0: return miss
+  var pending=CS_NONE
+  var seen=CS_NONE
+  for i in start..<cx.depth:
+    let name=cs_su_path_at(cx:, index: i, w:)
+    pending=cs_su_cons(head: pending, value: name, edit x:, edit r:, edit c:)
+    if pending==CS_NONE: return full
+  while pending!=CS_NONE:
+    let name=cs_su_field(id: pending, i: 1, r:, c:)
+    pending=cs_su_field(id: pending, i: 0, r:, c:)
+    if cs_su_seen(head: seen, name:, r:, c:, g:, b:): continue
+    seen=cs_su_cons(head: seen, value: name, edit x:, edit r:, edit c:)
+    if seen==CS_NONE: return full
+    let action=cs_su_first(actions: cx.actions, name:, r:, c:, g:, e:, b:)
+    if action==CS_NONE: continue
+    let body=cs_su_field(id: action, i: 3, r:, c:)
+    var blocks=cs_su_cons(head: CS_NONE, value: body, edit x:, edit r:, edit c:)
+    if blocks==CS_NONE: return full
+    while blocks!=CS_NONE:
+      let list=cs_su_field(id: blocks, i: 1, r:, c:)
+      blocks=cs_su_field(id: blocks, i: 0, r:, c:)
+      let n=cs_walk_len(id: list, ranges: g)
+      for k in 0..<n:
+        let id=e[g[list*2]+k]
+        let tag=r[id*4+1]
+        if tag==2:
+          let writes=cx.writes
+          let count=cs_walk_len(id: writes, ranges: g)
+          for j in 0..<count:
+            let pair=e[g[writes*2]+j]
+            if cs_su_span_eq(a: as_u32(c[r[id*4+3]-1]), z: cs_su_field(id: pair, i: 0, r:, c:), r:, c:): return CsResult(status: 0, value: as_u32(c[r[id*4+3]-1]))
+          let target=cs_su_field(id: id, i: 0, r:, c:)
+          if cx.local and not cs_su_host(name: target, g:, b:) and cs_su_first(actions: cx.actions, name: target, r:, c:, g:, e:, b:)!=CS_NONE:
+            pending=cs_su_cons(head: pending, value: target, edit x:, edit r:, edit c:)
+            if pending==CS_NONE: return full
+        if tag==10:
+          let key=cs_su_field(id: id, i: 0, r:, c:)
+          let target=cs_su_strip(key:, edit x:, edit g:, edit h:, b:)
+          if target==CS_NONE: return full
+          pending=cs_su_cons(head: pending, value: target, edit x:, edit r:, edit c:)
+          if pending==CS_NONE: return full
+        var j: u32=0
+        while true:
+          var at=j
+          if (tag==7 or tag==8) and j<2: at=1-j
+          let child=cs_su_block(id:, i: at, r:, c:, g:, e:)
+          if not child.present: break
+          blocks=cs_su_cons(head: blocks, value: child.value, edit x:, edit r:, edit c:)
+          if blocks==CS_NONE: return full
+          j+=1
+  return miss
+
+fn cs_su_refuse(edit cx: CsSuCalls, reason, target, span: u32, edit x: CsSu, edit r: Slice[u32], edit c: Slice[u64], edit g: Slice[u32], edit h: Slice[u8], edit b: Slice[u8], w: Slice[u32]) -> bool:
+  facets fuel
+  var code=CS_NONE
+  if reason==1: code=cs_su_literal(word: b"syntax-call-target", edit x:, edit g:, edit h:, edit b:)
+  if reason==2: code=cs_su_literal(word: b"syntax-call-cycle", edit x:, edit g:, edit h:, edit b:)
+  if reason==3: code=cs_su_literal(word: b"syntax-call-size", edit x:, edit g:, edit h:, edit b:)
+  if reason==4: code=cs_su_literal(word: b"syntax-collection-write-cycle", edit x:, edit g:, edit h:, edit b:)
+  if code==CS_NONE: return false
+  let start=x.bytes
+  if reason==1:
+    if not cs_su_append(word: b"`", edit x:, edit b:): return false
+    if not cs_su_copy(name: target, shown: false, edit x:, g:, edit b:): return false
+    if not cs_su_append(word: b"` is not an action", edit x:, edit b:): return false
+  if reason==2:
+    if not cs_su_append(word: b"calling `", edit x:, edit b:): return false
+    if not cs_su_copy(name: target, shown: true, edit x:, g:, edit b:): return false
+    if not cs_su_append(word: b"` comes back to an action already on the way: ", edit x:, edit b:): return false
+    for i in 0..<cx.depth:
+      let name=cs_su_path_at(cx:, index: i, w:)
+      if not cs_su_copy(name:, shown: true, edit x:, g:, edit b:): return false
+      if not cs_su_append(word: b" \xe2\x86\x92 ", edit x:, edit b:): return false
+    if not cs_su_copy(name: target, shown: true, edit x:, g:, edit b:): return false
+    if not cs_su_append(word: b"; an action never calls itself, directly or through others", edit x:, edit b:): return false
+  if reason==3:
+    let root=cs_su_path_at(cx:, index: 0, w:)
+    if not cs_su_append(word: b"`", edit x:, edit b:): return false
+    if not cs_su_copy(name: root, shown: true, edit x:, g:, edit b:): return false
+    if not cs_su_append(word: b"` grows past 1024 statements as its calls expand, at this call of `", edit x:, edit b:): return false
+    if not cs_su_copy(name: target, shown: true, edit x:, g:, edit b:): return false
+    if not cs_su_append(word: b"`: an action and every action it calls are one body; call fewer, or move the shared work into one action", edit x:, edit b:): return false
+  if reason==4:
+    if not cs_su_append(word: b"a recursive call reaches this write; move the write to a bounded action", edit x:, edit b:): return false
+  let message=cs_su_text(start:, edit x:, edit g:, edit h:)
+  if message==CS_NONE: return false
+  var node=cx.errors
+  while node!=CS_NONE:
+    let error=cs_su_field(id: node, i: 1, r:, c:)
+    let old=cs_su_field(id: error, i: 0, r:, c:)
+    let prior=cs_su_field(id: error, i: 1, r:, c:)
+    if cs_su_eq(a: old, z: code, g:, b:) and cs_su_eq(a: prior, z: message, g:, b:) and cs_su_span_eq(a: cs_su_field(id: error, i: 2, r:, c:), z: span, r:, c:): return true
+    node=cs_su_field(id: node, i: 0, r:, c:)
+  let id=cs_su_row(kind: 145, tag: 0, len: 3, edit x:, edit r:, edit c:)
+  if id==CS_NONE: return false
+  c[r[id*4+2]]=as_u64(code)
+  c[r[id*4+2]+1]=as_u64(message)
+  c[r[id*4+2]+2]=as_u64(span)
+  cx.errors=cs_su_cons(head: cx.errors, value: id, edit x:, edit r:, edit c:)
+  return cx.errors!=CS_NONE
+// Expand against the unchanged action table. The staged statement
+// list reserves the leading parameter slots, which are outside the
+// callee's lexical scope until its own names have been rewritten.
+fn cs_su_body(edit cx: CsSuCalls, action, target, args, span: u32, edit x: CsSu, edit r: Slice[u32], edit c: Slice[u64], edit g: Slice[u32], edit h: Slice[u8], edit e: Slice[u32], edit b: Slice[u8], edit w: Slice[u32]) -> u32:
+  facets fuel
+  let empty=cs_su_list(n: 0, edit x:, edit g:, edit h:, edit e:)
+  if empty==CS_NONE: return CS_NONE
+  if action==CS_NONE:
+    if not cs_su_refuse(edit cx:, reason: 1, target:, span:, edit x:, edit r:, edit c:, edit g:, edit h:, edit b:, w:): return CS_NONE
+    return empty
+  if cx.over: return empty
+  var node=cx.path
+  var start=CS_NONE
+  var step=cx.depth
+  while node!=CS_NONE:
+    step=step-1
+    let name=w[node+1]
+    if cs_su_eq(a: name, z: target, g:, b:): start=step
+    node=w[node]
+  if start!=CS_NONE:
+    let saved=x
+    let write=cs_su_recursive_write(cx:, start:, edit x:, edit r:, edit c:, edit g:, edit h:, e:, b:, w:)
+    x=saved
+    if write.status!=0: return CS_NONE
+    if write.value!=CS_NONE:
+      if not cs_su_refuse(edit cx:, reason: 4, target:, span: write.value, edit x:, edit r:, edit c:, edit g:, edit h:, edit b:, w:): return CS_NONE
+    else:
+      if not cs_su_refuse(edit cx:, reason: 2, target:, span:, edit x:, edit r:, edit c:, edit g:, edit h:, edit b:, w:): return CS_NONE
+    return empty
+  let params=cs_su_field(id: action, i: 1, r:, c:)
+  let n=cs_walk_len(id: params, ranges: g)
+  if cs_walk_len(id: args, ranges: g)!=n: return empty
+  let original=cs_su_field(id: action, i: 3, r:, c:)
+  let counts=cs_su_size(body: original, actions: CS_NONE, local: false, hygiene: false, edit x:, r:, c:, g:, e:, b:, edit w:)
+  if x.fault!=0: return CS_NONE
+  if as_u64(cx.size)+as_u64(n)+as_u64(counts.size)>as_u64(CS_SU_LIMIT):
+    cx.over=true
+    if not cs_su_refuse(edit cx:, reason: 3, target:, span:, edit x:, edit r:, edit c:, edit g:, edit h:, edit b:, w:): return CS_NONE
+    return empty
+  cx.size+=n+counts.size
+  x.fresh+=1
+  let serial=x.fresh
+  let m=cs_walk_len(id: original, ranges: g)
+  let list=cs_su_list(n: n+m, edit x:, edit g:, edit h:, edit e:)
+  if list==CS_NONE: return CS_NONE
+  let offset=g[list*2]
+  g[list*2]+=n
+  for j in 0..<m:
+    let stmt=cs_su_clone(id: e[g[original*2]+j], edit x:, edit r:, edit c:, edit g:, edit h:, edit e:)
+    if stmt==CS_NONE: return CS_NONE
+    e[g[list*2]+j]=stmt
+  if n==0 and counts.locals==0: return list
+  var parameter: u32=115
+  var binder: u32=118
+  if not cx.local:
+    parameter=116
+    binder=117
+  let map=cs_su_parameters(params:, letter: parameter, serial:, caller: false, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:, edit b:)
+  if map==CS_NONE: return CS_NONE
+  let env=cs_su_env(map:, calls: false)
+  if not cs_subst_stmts(body: list, env:, names: CS_NONE, letter: 0, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:, edit b:, edit w:): return CS_NONE
+  let blank=cs_su_env(map: CS_NONE, calls: false)
+  if not cs_subst_stmts(body: list, env: blank, names: CS_NONE, letter: binder, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:, edit b:, edit w:): return CS_NONE
+  g[list*2]=offset
+  for j in 0..<n:
+    let param=e[g[params*2]+j]
+    let pair=e[g[map*2]+j]
+    let ty=cs_su_field(id: param, i: 1, r:, c:)
+    let source=e[g[args*2]+j]
+    var arg=cs_su_clone(id: source, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:)
+    if arg==CS_NONE: return CS_NONE
+    if ty!=CS_NONE and cs_su_mentions(root: source, name: CS_NONE, mode: CS_SU_LEAF, edit x:, r:, c:, g:, e:, b:, edit w:):
+      let typed=cs_su_row(kind: 58, tag: 23, len: 3, edit x:, edit r:, edit c:)
+      if typed==CS_NONE: return CS_NONE
+      let copy=cs_su_clone(id: ty, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:)
+      if copy==CS_NONE: return CS_NONE
+      c[r[typed*4+2]]=as_u64(arg)
+      c[r[typed*4+2]+1]=as_u64(copy)
+      c[r[typed*4+2]+2]=as_u64(as_u32(c[r[source*4+3]-1]))
+      arg=typed
+    let stmt=cs_su_row(kind: 51, tag: 0, len: 3, edit x:, edit r:, edit c:)
+    if stmt==CS_NONE: return CS_NONE
+    c[r[stmt*4+2]]=c[r[pair*4+2]+1]
+    c[r[stmt*4+2]+1]=as_u64(arg)
+    c[r[stmt*4+2]+2]=as_u64(span)
+    e[g[list*2]+j]=stmt
+  return list
+
+fn cs_su_call(edit cx: CsSuCalls, id, target: u32, edit x: CsSu, edit r: Slice[u32], edit c: Slice[u64], edit g: Slice[u32], edit h: Slice[u8], edit e: Slice[u32], edit b: Slice[u8], edit w: Slice[u32]) -> bool:
+  facets fuel
+  let args=cs_su_field(id: id, i: 1, r:, c:)
+  let span=as_u32(c[r[id*4+3]-1])
+  let action=cs_su_first(actions: cx.actions, name: target, r:, c:, g:, e:, b:)
+  var authored=cs_walk_len(id: args, ranges: g)
+  var binding=CS_NONE
+  if r[id*4+1]==10:
+    authored=cs_su_field(id: id, i: 3, r:, c:)
+    binding=cs_su_field(id: id, i: 5, r:, c:)
+  var captures: u32=0
+  if action!=CS_NONE:
+    let params=cs_su_field(id: action, i: 1, r:, c:)
+    while captures<cs_walk_len(id: params, ranges: g):
+      let param=e[g[params*2]+captures]
+      if not cs_su_prefix(name: cs_su_field(id: param, i: 0, r:, c:), prefix: b"@capture:", g:, b:): break
+      captures+=1
+  var curried: u32=0
+  if cs_walk_len(id: args, ranges: g)-authored>captures:
+    curried=cs_walk_len(id: args, ranges: g)-authored-captures
+    for j in 0..<curried:
+      let arg=e[g[args*2]+captures+j]
+      if r[arg*4+1]==7:
+        let name=cs_su_field(id: arg, i: 0, r:, c:)
+        if not cs_su_seen(head: cx.curried, name:, r:, c:, g:, b:):
+          cx.curried=cs_su_cons(head: cx.curried, value: name, edit x:, edit r:, edit c:)
+          if cx.curried==CS_NONE: return false
+  let body=cs_su_body(edit cx:, action:, target:, args:, span:, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:, edit b:, edit w:)
+  if body==CS_NONE: return false
+  let call=cs_su_row(kind: 51, tag: 10, len: 7, edit x:, edit r:, edit c:)
+  if call==CS_NONE: return false
+  let s=r[call*4+2]
+  c[s]=as_u64(target)
+  c[s+1]=as_u64(args)
+  c[s+2]=as_u64(body)
+  c[s+3]=as_u64(authored)
+  c[s+4]=as_u64(curried)
+  c[s+5]=as_u64(binding)
+  c[s+6]=as_u64(span)
+  cs_su_repoint(id:, other: call, edit r:)
+  return true
+
+// A block frame restores both traversal and path, since a branch
+// does not add a call step. Already expanded calls are opaque locally.
+fn cs_su_expand_body(edit cx: CsSuCalls, action: u32, edit x: CsSu, edit r: Slice[u32], edit c: Slice[u64], edit g: Slice[u32], edit h: Slice[u8], edit e: Slice[u32], edit b: Slice[u8], edit w: Slice[u32]) -> bool:
+  facets fuel
+  let base=x.top
+  if w.len-base<2: return false
+  w[base]=CS_NONE
+  w[base+1]=cs_su_field(id: action, i: 0, r:, c:)
+  x.top+=2
+  cx.path=base
+  cx.depth=1
+  var frame=CS_NONE
+  var list=cs_su_field(id: action, i: 3, r:, c:)
+  var at: u32=0
+  var child: u32=0
+  while true:
+    if at>=cs_walk_len(id: list, ranges: g):
+      if frame==CS_NONE: break
+      x.top=frame
+      list=w[frame]
+      at=w[frame+1]
+      child=w[frame+2]
+      cx.path=w[frame+3]
+      cx.depth=w[frame+4]
+      frame=w[frame+5]
+      continue
+    let id=e[g[list*2]+at]
+    let tag=r[id*4+1]
+    if child==0 and (tag==2 or tag==10):
+      let key=cs_su_field(id: id, i: 0, r:, c:)
+      var target=CS_NONE
+      if tag==2 and cx.local and not cs_su_host(name: key, g:, b:):
+        if cs_su_first(actions: cx.actions, name: key, r:, c:, g:, e:, b:)!=CS_NONE: target=key
+      if tag==10 and cs_su_prefix(name: key, prefix: CS_SU_MARK, g:, b:):
+        target=cs_su_strip(key:, edit x:, edit g:, edit h:, b:)
+        if target==CS_NONE: return false
+      if target!=CS_NONE:
+        if not cs_su_call(edit cx:, id:, target:, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:, edit b:, edit w:): return false
+      else:
+        if tag==10 and cx.local:
+          at+=1
+          continue
+    let item=cs_su_block(id:, i: child, r:, c:, g:, e:)
+    if not item.present:
+      at+=1
+      child=0
+      continue
+    if w.len-x.top<8: return false
+    w[x.top]=list
+    w[x.top+1]=at
+    w[x.top+2]=child+1
+    w[x.top+3]=cx.path
+    w[x.top+4]=cx.depth
+    w[x.top+5]=frame
+    frame=x.top
+    x.top+=6
+    if r[id*4+1]==10:
+      w[x.top]=cx.path
+      w[x.top+1]=cs_su_field(id: id, i: 0, r:, c:)
+      cx.path=x.top
+      cx.depth+=1
+      x.top+=2
+    list=item.value
+    at=0
+    child=0
+  x.top=base
+  return x.fault==0
+
+fn cs_su_resolve(actions: u32, edit cx: CsSuCalls, edit x: CsSu, edit r: Slice[u32], edit c: Slice[u64], edit g: Slice[u32], edit h: Slice[u8], edit e: Slice[u32], edit b: Slice[u8], edit w: Slice[u32]) -> bool:
+  facets fuel
+  let n=cs_walk_len(id: actions, ranges: g)
+  let originals=cs_su_list(n:, edit x:, edit g:, edit h:, edit e:)
+  if originals==CS_NONE: return false
+  for j in 0..<n: e[g[originals*2]+j]=e[g[actions*2]+j]
+  cx.actions=originals
+  x.fresh=0
+  for i in 0..<n:
+    let action=e[g[originals*2]+i]
+    let body=cs_su_field(id: action, i: 3, r:, c:)
+    let counts=cs_su_size(body:, actions: originals, local: cx.local, hygiene: false, edit x:, r:, c:, g:, e:, b:, edit w:)
+    if x.fault!=0: return false
+    if not counts.expand: continue
+    cx.size=counts.size
+    cx.over=false
+    cx.changed=true
+    let copy=cs_su_clone(id: action, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:)
+    if copy==CS_NONE: return false
+    if not cs_su_expand_body(edit cx:, action: copy, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:, edit b:, edit w:): return false
+    e[g[actions*2]+i]=copy
+  return true
+
+fn cs_ac_list(list: u32, deep: bool, edit x: CsSu, edit r: Slice[u32], edit c: Slice[u64], edit g: Slice[u32], edit h: Slice[u8], edit e: Slice[u32]) -> u32:
+  let n=cs_walk_len(id: list, ranges: g)
+  let result=cs_su_list(n:, edit x:, edit g:, edit h:, edit e:)
+  if result==CS_NONE: return CS_NONE
+  for i in 0..<n:
+    var action=e[g[2*list]+i]
+    if deep:
+      action=cs_su_clone(id: action, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:)
+      if action==CS_NONE: return CS_NONE
+    e[g[2*result]+i]=action
+  return result
+
+// A final deep clone gives a forest where each parent precedes all
+// of its children. Reverse that order and rebase every document edge.
+// Scalar bits, borrowed text ranges and inline number lists stay intact.
+fn cs_ac_rebase(id, base, total: u32) -> u32:
+  return base+(total-1-id)
+
+fn cs_ac_links(list, base, total: u32, g: Slice[u32], edit e: Slice[u32]) -> unit:
+  for i in g[2*list]..<g[2*list+1]:
+    e[i]=cs_ac_rebase(id: e[i], base:, total:)
+  return
+
+fn cs_ac_compact(mark, base, payload: u32, edit x: CsSu, edit r: Slice[u32], edit c: Slice[u64], g: Slice[u32], edit e: Slice[u32]) -> bool:
+  var words: Arena[u64]=arena_new(0)
+  let schema=CS_TREE_FIELDS
+  let total=x.rows
+  let n=total-mark
+  for offset in 0..<n:
+    let id=total-1-offset
+    let kind=r[4*id]
+    let tag=r[4*id+1]
+    let shape=cs_tree_shape(kind:, tag:)
+    let len=shape.end-shape.start
+    let start=r[4*id+2]
+    if len!=r[4*id+3]-start: return false
+    if not words.push(as_u64(kind)) or not words.push(as_u64(tag)) or not words.push(as_u64(len)): return false
+    for j in 0..<len:
+      let at=(shape.start+j)*2
+      let ty=schema[at]
+      var value=c[start+j]
+      if (ty==2 or (ty>=13 and ty<=201)) and value!=4294967295:
+        if schema[at+1]>=2:
+          cs_ac_links(list: as_u32(value), base:, total:, g:, edit e:)
+        else:
+          value=as_u64(cs_ac_rebase(id: as_u32(value), base:, total:))
+      if not words.push(value): return false
+  x.rows=base
+  x.cells=payload
+  var pos: u32=0
+  for i in 0..<n:
+    let len=as_u32(words.at(pos+2))
+    let dst=cs_su_row(kind: as_u32(words.at(pos)), tag: as_u32(words.at(pos+1)), len:, edit x:, edit r:, edit c:)
+    if dst==CS_NONE: return false
+    pos+=3
+    for j in 0..<len: c[r[4*dst+2]+j]=words.at(pos+j)
+    pos+=len
+  return true
+
+// p[0..5] holds the live lengths. p[5] is the File, p[6] the sealed
+// Component. The only initially mutable bytes are outside live prefixes.
+pub fn cs_action_kernel(edit p: Slice[u32], edit r: Slice[u32], edit c: Slice[u64], edit g: Slice[u32], edit h: Slice[u8], edit e: Slice[u32], edit b: Slice[u8], edit w: Slice[u32]) -> bool:
+  if p.len<10: return false
+  var x=CsSu(rows: p[0], cells: p[1], ranges: p[2], edges: p[3], bytes: p[4], top: 0, fresh: 0, fault: 0, span: CS_NONE, detail: CS_NONE)
+  let names=cs_su_field(id: p[5], i: 0, r:, c:)
+  let collections=cs_su_field(id: names, i: 5, r:, c:)
+  var writes=CS_NONE
+  if collections!=CS_NONE: writes=cs_su_field(id: collections, i: 1, r:, c:)
+  let original=cs_su_field(id: p[6], i: 10, r:, c:)
+  let actions=cs_ac_list(list: original, deep: false, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:)
+  if actions==CS_NONE: return false
+  var cx=cs_su_calls(local: true, writes:)
+  if not cs_su_resolve(actions:, edit cx:, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:, edit b:, edit w:): return false
+  let errors=cs_su_finish(head: cx.errors, edit x:, r:, c:, edit g:, edit h:, edit e:)
+  if errors==CS_NONE: return false
+  let renamed=cs_ac_list(list: actions, deep: true, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:)
+  if renamed==CS_NONE: return false
+  x.fresh=0
+  if not cs_su_hygiene(actions: renamed, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:, edit b:, edit w:): return false
+  let mark=x.rows
+  let lists=x.ranges
+  for i in 0..<3:
+    var src=actions
+    if i==1: src=renamed
+    if i==2: src=errors
+    let list=cs_ac_list(list: src, deep: true, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:)
+    if list==CS_NONE: return false
+    p[7+i]=list
+  // Only text ranges from the planning phase can still be referenced.
+  for i in p[2]..<lists:
+    if h[i]==1: g[2*i+1]=g[2*i]
+  for i in 0..<3: cs_ac_links(list: p[7+i], base: p[0], total: x.rows, g:, edit e:)
+  if not cs_ac_compact(mark:, base: p[0], payload: p[1], edit x:, edit r:, edit c:, g:, edit e:): return false
+  for i in 0..<2:
+    let node=cs_su_shallow(id: p[6], edit x:, edit r:, edit c:)
+    if node==CS_NONE: return false
+    c[r[4*node+2]+10]=as_u64(p[7+i])
+    p[7+i]=node
+  p[0]=x.rows
+  p[1]=x.cells
+  p[2]=x.ranges
+  p[3]=x.edges
+  p[4]=x.bytes
+  return true
+// Plan a component once, before binding any caller's argument names.
+// Keep semantic failures as rows. An unvisited component emits no error.
+fn cs_d_error(edit x: CsSu, edit r: Slice[u32], edit c: Slice[u64], edit g: Slice[u32], edit h: Slice[u8], edit b: Slice[u8]) -> u32:
+  if x.fault<51 or x.fault>54 or x.span==CS_NONE: return CS_NONE
+  if not cs_su_derive_error(edit x:, edit g:, edit h:, edit b:): return CS_NONE
+  var code=CS_NONE
+  if x.fault==51: code=cs_su_literal(word: b"type-duplicate-name", edit x:, edit g:, edit h:, edit b:)
+  if x.fault==52: code=cs_su_literal(word: b"type-derive-cycle", edit x:, edit g:, edit h:, edit b:)
+  if x.fault==53: code=cs_su_literal(word: b"syntax-derive-depth", edit x:, edit g:, edit h:, edit b:)
+  if x.fault==54: code=cs_su_literal(word: b"syntax-derive-size", edit x:, edit g:, edit h:, edit b:)
+  if code==CS_NONE: return CS_NONE
+  let id=cs_su_row(kind: 145, tag: 0, len: 3, edit x:, edit r:, edit c:)
+  if id==CS_NONE: return CS_NONE
+  let slot=r[4*id+2]
+  c[slot]=as_u64(code)
+  c[slot+1]=as_u64(x.detail)
+  let site=x.span
+  let span=cs_su_shallow(id: site, edit x:, edit r:, edit c:)
+  if span==CS_NONE: return CS_NONE
+  c[slot+2]=as_u64(span)
+  return id
+
+// Turn the selected expression roots into ordinary Binding rows. Name
+// and declaration site always point into the caller's original lease.
+fn cs_d_bindings(original, indices, values, missing: u32, edit x: CsSu, edit r: Slice[u32], edit c: Slice[u64], edit g: Slice[u32], edit h: Slice[u8], edit e: Slice[u32]) -> u32:
+  var n=cs_walk_len(id: original, ranges: g)
+  if missing==CS_NONE: n=cs_walk_len(id: indices, ranges: g)
+  let list=cs_su_list(n:, edit x:, edit g:, edit h:, edit e:)
+  if list==CS_NONE: return CS_NONE
+  for i in 0..<n:
+    var j=i
+    if missing==CS_NONE: j=e[g[2*indices]+i]
+    let source=e[g[2*original]+j]
+    var expr=CS_NONE
+    if missing==CS_NONE:
+      expr=e[g[2*values]+i]
+    else:
+      expr=cs_su_row(kind: 58, tag: 7, len: 2, edit x:, edit r:, edit c:)
+      if expr==CS_NONE: return CS_NONE
+      let start=r[4*expr+2]
+      c[start]=as_u64(missing)
+      c[start+1]=c[r[source*4+2]+2]
+    let id=cs_su_shallow(id: source, edit x:, edit r:, edit c:)
+    if id==CS_NONE: return CS_NONE
+    c[r[id*4+2]+1]=as_u64(expr)
+    e[g[2*list]+i]=id
+  return list
+
+pub fn cs_derive_kernel(edit p: Slice[u32], edit r: Slice[u32], edit c: Slice[u64], edit g: Slice[u32], edit h: Slice[u8], edit e: Slice[u32], edit b: Slice[u8], edit w: Slice[u32]) -> bool:
+  var x=CsSu(rows: p[0], cells: p[1], ranges: p[2], edges: p[3], bytes: p[4], top: 0, fresh: 0, fault: 0, span: CS_NONE, detail: CS_NONE)
+  let original=cs_su_field(id: p[5], i: 7, r:, c:)
+  let component=cs_su_clone(id: p[5], edit x:, edit r:, edit c:, edit g:, edit h:, edit e:)
+  if component==CS_NONE: return false
+  var indices=CS_NONE
+  var values=CS_NONE
+  let ok=cs_resolved_derives(component:, edit indices:, edit values:, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:, edit b:, edit w:)
+  let mark=x.rows
+  let lists=x.ranges
+  var missing=CS_NONE
+  p[7]=CS_NONE
+  if not ok:
+    let error=cs_d_error(edit x:, edit r:, edit c:, edit g:, edit h:, edit b:)
+    if error==CS_NONE: return false
+    p[7]=cs_ac_rebase(id: error, base: p[0], total: x.rows)
+    missing=cs_su_literal(word: b"?", edit x:, edit g:, edit h:, edit b:)
+    if missing==CS_NONE: return false
+  else:
+    values=cs_ac_list(list: values, deep: true, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:)
+    if values==CS_NONE: return false
+    cs_ac_links(list: values, base: p[0], total: x.rows, g:, edit e:)
+  if not cs_ac_compact(mark:, base: p[0], payload: p[1], edit x:, edit r:, edit c:, g:, edit e:): return false
+  let result=cs_d_bindings(original:, indices:, values:, missing:, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:)
+  if result==CS_NONE: return false
+  for i in p[2]..<lists:
+    if h[i]==1: g[2*i+1]=g[2*i]
+  p[0]=x.rows
+  p[1]=x.cells
+  p[2]=x.ranges
+  p[3]=x.edges
+  p[4]=x.bytes
+  p[6]=result
+  return true

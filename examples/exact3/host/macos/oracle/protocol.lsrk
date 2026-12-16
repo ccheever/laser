@@ -924,3 +924,126 @@ pub fn test_mac_workspace_ordered_validation() -> bool:
 	if mac_workspace_plan(names:,nodes:dup,kinds:b"\x02\x03",types:b"other",offsets:offsets.as_slice(),panes:1,dividers:1,edit matches:slots.as_mut_slice())!=0x500000002: return false
 	if mac_workspace_plan(names:,nodes:b"",kinds:b"\x02\x03",types:b"other",offsets:offsets.as_slice(),panes:1,dividers:1,edit matches:slots.as_mut_slice())!=0x600000001: return false
 	return mac_workspace_plan(names:,nodes:reversed,kinds:b"\x02\x01",types:b"",offsets:offsets.as_slice(),panes:1,dividers:1,edit matches:slots.as_mut_slice())==0xffffffffffffffff
+
+pub fn test_mac_documents_backslash_htm() -> bool:
+	facets fuel
+	return mac_document(src:b"ab.htm")==0 and mac_document(src:b"a\\b.htm")== -2 and mac_document(src:b"\xf4\x84\xab\xada\\b.htm")== -2
+
+pub fn test_mac_documents_backslash_html() -> bool:
+	facets fuel
+	return mac_document(src:b"a/b.html")==0 and mac_document(src:b"a\\b.html")== -2
+
+pub fn test_mac_documents_colon() -> bool:
+	facets fuel
+	return mac_document(src:b"app:/ab.htm")==5 and mac_document(src:b"app:/a:b.htm")== -2
+
+pub fn test_mac_documents_question() -> bool:
+	facets fuel
+	return mac_document(src:b"ab.html")==0 and mac_document(src:b"a?b.html")== -2
+
+pub fn test_mac_documents_hash() -> bool:
+	facets fuel
+	return mac_document(src:b"/ab.htm")==1 and mac_document(src:b"/a#b.htm")== -2
+
+pub fn test_mac_documents_base64_header() -> bool:
+	facets fuel
+	return mac_document(src:b"DATA:text/HTML;Base64,YQ==")== -1 and mac_document(src:b"data:text/html;base65,YQ==")== -2
+
+pub fn test_mac_launch_empty_inner_name() -> bool:
+	facets fuel
+	return mac_launch_valid(b"\x02\x00\x00\x00a9") and not mac_launch_valid(b"\x02\x00\x00\x00a9\x00\x00\x00\x00")
+
+pub fn test_mac_launch_merge_pair() -> bool:
+	facets fuel
+	var st: FixedArray[u64,5]=fixed_new()
+	if mac_launch_order(count:2,left:b"",right:b"",edit state:st.as_mut_slice())!=1: return false
+	if mac_launch_order(count:2,left:b"a.swift",right:b"b.swift",edit state:st.as_mut_slice())!=2 or st[4]!=0: return false
+	if mac_launch_order(count:2,left:b"",right:b"b.swift",edit state:st.as_mut_slice())!=2 or st[4]!=1: return false
+	return mac_launch_order(count:2,left:b"",right:b"",edit state:st.as_mut_slice())==3 and st[3]==2
+
+pub fn test_mac_updates_plan_resource() -> bool:
+	facets fuel
+	var buf: FixedArray[u8,350]=fixed_new()
+	let n=mac_updates(delivery:true,ibex:false,edit dst:buf.as_mut_slice())
+	if n<=350 or not buf.as_slice().eq_at(238,b"plan.bin"): return false
+	let m=mac_updates(delivery:false,ibex:false,edit dst:buf.as_mut_slice())
+	return m<n and buf.as_slice().eq_at(88,b"  return embedded")
+
+pub fn test_mac_launch_windows() -> bool:
+	facets fuel
+	var buf: FixedArray[u8,150]=fixed_new()
+	if mac_launch_fragment(part:b"",first:true) or mac_launch_fragment(part:b"0",first:true): return false
+	if not mac_launch_fragment(part:b"09z",first:false) or mac_launch_fragment(part:b"A",first:false): return false
+	if mac_launch_piece(tag:2,part:b"ab",first:true,last:false,edit dst:buf.as_mut_slice())!=4 or not buf.as_slice().eq_at(0,b"  Ab"): return false
+	if mac_launch_piece(tag:2,part:b"c0",first:false,last:true,edit dst:buf.as_mut_slice())!=15 or not buf.as_slice().eq_at(0,b"c0Launch.self,\n"): return false
+	if mac_launch_piece(tag:2,part:b"a",first:true,last:true,edit dst:buf.as_mut_slice().take_mut(2))!=16: return false
+	if mac_launch_piece(tag:2,part:b"",first:true,last:true,edit dst:buf.as_mut_slice())!=0: return false
+	if mac_launch_piece(tag:4,part:b"a",first:true,last:true,edit dst:buf.as_mut_slice())!=0: return false
+	if mac_launch_slot(b"")!=0: return false
+	let size=mac_launch_piece(tag:0,part:b"",first:true,last:true,edit dst:buf.as_mut_slice().tail_mut(2))
+	return mac_launch_slot(buf.as_slice())==0x200000000+size
+
+pub fn test_mac_launch_stream_order() -> bool:
+	facets fuel
+	var st: FixedArray[u64,5]=fixed_new()
+	if mac_launch_merge(count:2,left:b"",right:b"",unique:true,last_a:true,last_b:true,edit state:st.as_mut_slice())!=1: return false
+	if mac_launch_merge(count:2,left:b"ab",right:b"ab",unique:true,last_a:false,last_b:false,edit state:st.as_mut_slice())!=5: return false
+	if mac_launch_merge(count:2,left:b"cd",right:b"cd",unique:true,last_a:true,last_b:true,edit state:st.as_mut_slice())!=6: return false
+	if mac_launch_merge(count:2,left:b"cd",right:b"cd",unique:true,last_a:false,last_b:true,edit state:st.as_mut_slice())!=2 or st[4]!=1: return false
+	st[3]=1
+	return mac_launch_merge(count:2,left:b"cd",right:b"cd",unique:true,last_a:true,last_b:false,edit state:st.as_mut_slice())==2 and st[4]==0
+
+pub fn test_mac_launch_stream_path() -> bool:
+	facets fuel
+	var buf: FixedArray[u8,96]=fixed_new()
+	if mac_launch_path(part:b"a",first:true,last:false,edit dst:buf.as_mut_slice())!=9 or not buf.as_slice().eq_at(0,b"modules/a"): return false
+	if mac_launch_path(part:b"b",first:false,last:true,edit dst:buf.as_mut_slice())!=14 or not buf.as_slice().eq_at(0,b"b/apple/launch"): return false
+	if mac_launch_message(code:12,relative:b"abc",detail:b"x",first:true,last:false,edit dst:buf.as_mut_slice())!=8 or not buf.as_slice().eq_at(0,b"read abc"): return false
+	if mac_launch_message(code:12,relative:b"def",detail:b"x",first:false,last:true,edit dst:buf.as_mut_slice())!=6 or not buf.as_slice().eq_at(0,b"def: x"): return false
+	if mac_launch_message(code:11,relative:b"def",detail:b"",first:false,last:true,edit dst:buf.as_mut_slice())!=11: return false
+	return mac_launch_message(code:14,relative:b"def",detail:b"",first:true,last:true,edit dst:buf.as_mut_slice())==0
+
+pub fn test_mac_workspace_messages() -> bool:
+	facets fuel
+	var buf: FixedArray[u8,128]=fixed_new()
+	if mac_workspace_error(tag:0,id:b"\"x\"",kind:b"None",ty:b"None",edit dst:buf.as_mut_slice())!=0: return false
+	if mac_workspace_error(tag:1,id:b"\"x\"",kind:b"None",ty:b"None",edit dst:buf.as_mut_slice())!=64: return false
+	if not buf.as_slice().eq_at(0,b"host.macos.workspace testId \"x\" requires a pane, found None None"): return false
+	if mac_workspace_error(tag:2,id:b"\"x\"",kind:b"None",ty:b"None",edit dst:buf.as_mut_slice())!=71: return false
+	if not buf.as_slice().eq_at(0,b"host.macos.workspace testId \"x\" requires a range input, found None None"): return false
+	if mac_workspace_error(tag:3,id:b"\"x\"",kind:b"None",ty:b"None",edit dst:buf.as_mut_slice())!=66: return false
+	if not buf.as_slice().eq_at(0,b"host.macos.workspace testId \"x\" requires a scroll, found None None"): return false
+	if mac_workspace_error(tag:4,id:b"\"x\"",kind:b"None",ty:b"None",edit dst:buf.as_mut_slice())!=70: return false
+	if not buf.as_slice().eq_at(0,b"host.macos.workspace testId \"x\" requires a text field, found None None"): return false
+	if mac_workspace_error(tag:5,id:b"\"x\"",kind:b"None",ty:b"None",edit dst:buf.as_mut_slice())!=53: return false
+	if not buf.as_slice().eq_at(0,b"host.macos.workspace testId \"x\" occurs more than once"): return false
+	if mac_workspace_error(tag:6,id:b"\"x\"",kind:b"None",ty:b"None",edit dst:buf.as_mut_slice())!=58: return false
+	if not buf.as_slice().eq_at(0,b"host.macos.workspace references missing literal testId \"x\""): return false
+	if mac_workspace_error(tag:7,id:b"\"x\"",kind:b"None",ty:b"None",edit dst:buf.as_mut_slice())!=84: return false
+	if not buf.as_slice().eq_at(0,b"host.macos.workspace needs two or more panes with one divider between adjacent panes"): return false
+	if mac_workspace_error(tag:8,id:b"\"x\"",kind:b"None",ty:b"None",edit dst:buf.as_mut_slice())!=68: return false
+	if not buf.as_slice().eq_at(0,b"host.macos.workspace must reference distinct, nonempty testId values"): return false
+	if mac_workspace_error(tag:9,id:b"\"x\"",kind:b"None",ty:b"None",edit dst:buf.as_mut_slice())!=0: return false
+	return true
+
+pub fn test_mac_launch_trailing_run() -> bool:
+	facets fuel
+	var st: FixedArray[u64,5]=fixed_new()
+	if mac_launch_order(count:0x7fffffffffffffff,left:b"",right:b"",edit state:st.as_mut_slice())!=1: return false
+	// A lone handle remains on the width-two pass over five items.
+	st[0]=2
+	st[1]=4
+	st[2]=4
+	st[3]=6
+	if mac_launch_order(count:5,left:b"z",right:b"",edit state:st.as_mut_slice())!=2 or st[4]!=4: return false
+	return mac_launch_order(count:5,left:b"",right:b"",edit state:st.as_mut_slice())==3 and st[3]==4
+
+pub fn test_mac_launch_exhausted_run() -> bool:
+	facets fuel
+	var st: FixedArray[u64,5]=fixed_new()
+	if mac_launch_merge(count:4,left:b"",right:b"",unique:true,last_a:true,last_b:true,edit state:st.as_mut_slice())!=1: return false
+	if mac_launch_merge(count:4,left:b"b",right:b"a",unique:true,last_a:true,last_b:true,edit state:st.as_mut_slice())!=2 or st[4]!=1: return false
+	// Slot 2 is the start of the next run. Its equal name must wait
+	// until the next merge pass before it can report a duplicate.
+	if mac_launch_merge(count:4,left:b"b",right:b"b",unique:true,last_a:true,last_b:true,edit state:st.as_mut_slice())!=2 or st[4]!=0: return false
+	return mac_launch_merge(count:4,left:b"a",right:b"b",unique:true,last_a:true,last_b:true,edit state:st.as_mut_slice())==1

@@ -37,10 +37,17 @@ impl Sha256 {
         s
     }
     fn update(&mut self,b:impl AsRef<[u8]>) {
-        assert!(k::at_prebuilt_hash(&mut self.0,&mut self.1,b.as_ref(),false).unwrap());
+        for part in b.as_ref().chunks(u32::MAX as usize) {
+            assert!(k::at_prebuilt_hash(&mut self.0,&mut self.1,part,false).unwrap());
+        }
     }
     fn frame(&mut self,b:&[u8]) {
-        assert!(k::at_prebuilt_hash(&mut self.0,&mut self.1,b,true).unwrap());
+        if b.len()>u32::MAX as usize {
+            self.update((b.len() as u64).to_le_bytes());
+            self.update(b);
+        } else {
+            assert!(k::at_prebuilt_hash(&mut self.0,&mut self.1,b,true).unwrap());
+        }
     }
     fn finalize(self) -> KeyBytes {
         let mut bytes=[0;96];

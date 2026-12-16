@@ -1,0 +1,85 @@
+// A batch is a sorted, unique output of the manifest graph. Each key and
+// exact packed artifact has a stable interned identity. The caller lends
+// immutable backing bytes until the published registry is torn down.
+// Row fields are key, artifact, needs F16, exclusive group and location
+// bounds, modules, vertex entries, local-size failure and published flag.
+fn gv_queue_existing(q: Slice[u64], p: u32) -> u32:
+	for i in 0..<as_u32(q[11]):
+		let old=22+i*9
+		if q[old]==q[p]:
+			if q[old+1]==q[p+1]: return 1
+			return 2
+	return 0
+
+fn gv_queue_reg_end(edit q: Slice[u64], failure: u64) -> u32:
+	q[16]=0
+	q[17]=0
+	q[18]=0
+	q[19]=failure
+	q[21]=0
+	if failure==0: return gv_queue_terminal(edit q:, status: 0)
+	return gv_queue_terminal(edit q:, status: 2)
+
+// On failure Rust drops the partially collected module vector first,
+// then the previously completed shaders in key order.
+fn gv_queue_cleanup(edit q: Slice[u64], base: u32) -> u32:
+	if q[21]==q[18]: return gv_queue_reg_end(edit q:, failure: q[19])
+	var slot=q[21]+q[18]-q[17]
+	if q[21]>=q[17]: slot=q[21]-q[17]
+	return gv_queue_issue(edit q:, op: 2841, target: q[base+as_u32(slot)])
+
+@export_abi
+pub fn gv_queue_register(edit q: Slice[u64]) -> u32:
+	facets fuel
+	if q.len<22: return 3
+	if not gv_queue_valid(q:, first: 2840, last: 2841): return 4
+	let cap=as_u64((q.len-22)/9)
+	if q[11]>cap or q[12]>cap-q[11]: return 3
+	let first=22+9*as_u32(q[11])
+	let count=as_u32(q[12])
+	let base=first+count*9
+	if q[2]==0:
+		if q[13]!=0: return gv_queue_reg_end(edit q:, failure: 1)
+		var needed: u64=0
+		for i in 0..<count:
+			let p=first+i*9
+			if q[p+2]!=0 and (q[8]&16)==0: return gv_queue_reg_end(edit q:, failure: 2)
+			let old=gv_queue_existing(q:, p:)
+			if old==2: return gv_queue_reg_end(edit q:, failure: 3)
+			if q[p+3]>q[9] or q[p+4]>q[10]: return gv_queue_reg_end(edit q:, failure: 4)
+			if q[p+5]>4294967295 or q[p+6]>q[p+5]: return 4
+			if old==0: needed+=q[p+5]
+		if needed>as_u64(q.len-base): return 3
+		if q[1]>0xffffffffffffffff-needed*2: return 3
+	else if q[2]==2841:
+		var slot=q[21]+q[18]-q[17]
+		if q[21]>=q[17]: slot=q[21]-q[17]
+		q[base+as_u32(slot)]=0
+		q[21]+=1
+		return gv_queue_cleanup(edit q:, base:)
+	else:
+		if q[5]!=0:
+			q[19]=q[5]+4294967296
+			if q[5]==GV_QUEUE_LOST: q[13]=1
+			return gv_queue_cleanup(edit q:, base:)
+		q[base+as_u32(q[18])]=q[6]
+		q[18]+=1
+		q[17]+=1
+	for i in as_u32(q[16])..<count:
+		let p=first+i*9
+		if gv_queue_existing(q:, p:)==0:
+			if q[p+7]!=0:
+				q[19]=5
+				return gv_queue_cleanup(edit q:, base:)
+			if q[17]<q[p+5]:
+				q[16]=as_u64(i)
+				return gv_queue_issue(edit q:, op: 2840, target: q[p+1])
+		q[17]=0
+	for i in 0..<count:
+		let p=first+i*9
+		if gv_queue_existing(q:, p:)==0:
+			q[p+8]=1
+			q[14]+=1
+			q[20]+=q[p+6]
+	q[15]=q[18]
+	return gv_queue_reg_end(edit q:, failure: 0)

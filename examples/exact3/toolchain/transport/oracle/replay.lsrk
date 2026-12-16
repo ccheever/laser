@@ -549,7 +549,12 @@ fn xtc_http_error_trial(kind: u32, linux, file: bool, general, display, dirs: Sl
 	var lengths: FixedArray[u64, 2]=fixed_new()
 	msg[text.len]=211
 	remedy[fix.len]=211
-	let code=xtc_http_error(kind:,linux:,file:,general:,display:,dirs:,label: b"object",edit reason: msg.as_mut_slice().take_mut(text.len),edit remedy: remedy.as_mut_slice().take_mut(fix.len),edit lengths: lengths.as_mut_slice())
+	let op=xtc_http_error(kind:,linux:,queried: false,file: false,general:,display:,dirs: b"",label: b"object",edit reason: msg.as_mut_slice(),edit remedy: remedy.as_mut_slice(),edit lengths: lengths.as_mut_slice())
+	if text.len>=52 and text.eq_at(0,b"object: this machine's TLS trust store did not load:"):
+		if op!=22 or lengths[0]!=13 or lengths[1]!=12: return false
+		if not msg.as_slice().eq_at(0,b"SSL_CERT_FILE") or not remedy.as_slice().eq_at(0,b"SSL_CERT_DIR"): return false
+	else if op!=tag: return false
+	let code=xtc_http_error(kind:,linux:,queried: true,file:,general:,display:,dirs:,label: b"object",edit reason: msg.as_mut_slice().take_mut(text.len),edit remedy: remedy.as_mut_slice().take_mut(fix.len),edit lengths: lengths.as_mut_slice())
 	if code!=tag: return false
 	if not xtc_wire_check(actual: msg.as_slice(),expected: text,length: lengths[0]): return false
 	return xtc_wire_check(actual: remedy.as_slice(),expected: fix,length: lengths[1])

@@ -1,0 +1,117 @@
+{
+  "export/baseline.lsrk": {
+    "refused": 39,
+    "SURVIVED": 1
+  },
+  "export/batch.lsrk": {
+    "refused": 40
+  },
+  "export/blocks.lsrk": {
+    "refused": 39,
+    "SURVIVED": 1
+  },
+  "export/branches.lsrk": {
+    "refused": 38,
+    "SURVIVED": 2
+  },
+  "export/byte_colour.lsrk": {
+    "refused": 40
+  },
+  "export/colour.lsrk": {
+    "refused": 37,
+    "SURVIVED": 3
+  },
+  "export/contexts.lsrk": {
+    "refused": 40
+  },
+  "export/dials.lsrk": {
+    "refused": 39,
+    "SURVIVED": 1
+  },
+  "export/directory.lsrk": {
+    "refused": 39,
+    "SURVIVED": 1
+  },
+  "export/dispatch.lsrk": {
+    "refused": 40
+  },
+  "export/document.lsrk": {
+    "refused": 37,
+    "SURVIVED": 3
+  },
+  "export/edits.lsrk": {
+    "refused": 39,
+    "SURVIVED": 1
+  },
+  "export/kinds.lsrk": {
+    "refused": 39,
+    "SURVIVED": 1
+  },
+  "export/literal.lsrk": {
+    "SURVIVED": 2,
+    "refused": 38
+  },
+  "export/marks.lsrk": {
+    "refused": 39,
+    "SURVIVED": 1
+  },
+  "export/named.lsrk": {
+    "refused": 38,
+    "SURVIVED": 2
+  },
+  "export/narrow.lsrk": {
+    "refused": 40
+  },
+  "export/offers.lsrk": {
+    "refused": 40
+  },
+  "export/operands.lsrk": {
+    "refused": 1
+  },
+  "export/pretty.lsrk": {
+    "refused": 37,
+    "SURVIVED": 3
+  },
+  "export/proposals.lsrk": {
+    "refused": 39,
+    "SURVIVED": 1
+  },
+  "export/read.lsrk": {
+    "refused": 40
+  },
+  "export/reconcile.lsrk": {
+    "refused": 40
+  },
+  "export/refs.lsrk": {
+    "refused": 39,
+    "SURVIVED": 1
+  },
+  "export/reimport.lsrk": {
+    "refused": 40
+  },
+  "export/resolution.lsrk": {
+    "refused": 40
+  },
+  "export/settlement.lsrk": {
+    "refused": 40
+  },
+  "export/token.lsrk": {
+    "refused": 37,
+    "SURVIVED": 3
+  },
+  "export/tree.lsrk": {
+    "refused": 36,
+    "SURVIVED": 4
+  },
+  "export/verify.lsrk": {
+    "refused": 39,
+    "SURVIVED": 1
+  },
+  "export/workflow.lsrk": {
+    "refused": 40
+  },
+  "export/written.lsrk": {
+    "refused": 39,
+    "SURVIVED": 1
+  }
+}

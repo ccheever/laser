@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+time.lsrk	6	1	not	(removed)	refused	0	if not (y>0.0): return 0
+time.lsrk	6	1	>	>=	SURVIVED	0	if not (y>0.0): return 0
+time.lsrk	6	1	not (y>0.0)	true	refused	0	if not (y>0.0): return 0
+time.lsrk	6	1	not (y>0.0)	false	refused	0	if not (y>0.0): return 0
+time.lsrk	7	1	y>=2147483648.0	false	refused	0	if y>=2147483648.0: return 0x80000000|as_u32(f64_to_i32_sat(f32_to_f64(y-2147483648.0)))
+time.lsrk	7	1	y>=2147483648.0	true	refused	0	if y>=2147483648.0: return 0x80000000|as_u32(f64_to_i32_sat(f32_to_f64(y-2147483648.0)))
+time.lsrk	7	1	>=	>	refused	0	if y>=2147483648.0: return 0x80000000|as_u32(f64_to_i32_sat(f32_to_f64(y-2147483648.0)))
+time.lsrk	7	2	-	+	refused	0	if y>=2147483648.0: return 0x80000000|as_u32(f64_to_i32_sat(f32_to_f64(y-2147483648.0)))
+time.lsrk	7	2	|	&	refused	1	if y>=2147483648.0: return 0x80000000|as_u32(f64_to_i32_sat(f32_to_f64(y-2147483648.0)))
+time.lsrk	13	1	not rc_uniform_timed(state:)	false	refused	0	if not rc_uniform_timed(state:):
+time.lsrk	13	1	not	(removed)	refused	0	if not rc_uniform_timed(state:):
+time.lsrk	13	1	not rc_uniform_timed(state:)	true	refused	0	if not rc_uniform_timed(state:):
+time.lsrk	14	1	base.len!=dst.len	true	refused	0	if base.len!=dst.len: return false
+time.lsrk	14	1	!=	==	refused	0	if base.len!=dst.len: return false
+time.lsrk	14	1	false	true	refused	0	if base.len!=dst.len: return false
+time.lsrk	14	1	base.len!=dst.len	false	refused	0	if base.len!=dst.len: return false
+time.lsrk	15	1	<	<=	refused	0	for i in 0..<base.len: dst[i]=base[i]
+time.lsrk	16	1	true	false	refused	0	return true
+time.lsrk	17	1	as_u64(base.len)+16!=as_u64(dst.len)	false	refused	0	if as_u64(base.len)+16!=as_u64(dst.len): return false
+time.lsrk	17	1	false	true	refused	0	if as_u64(base.len)+16!=as_u64(dst.len): return false
+time.lsrk	17	1	!=	==	refused	0	if as_u64(base.len)+16!=as_u64(dst.len): return false
+time.lsrk	17	1	as_u64(base.len)+16!=as_u64(dst.len)	true	refused	0	if as_u64(base.len)+16!=as_u64(dst.len): return false
+time.lsrk	21	1	and	or	refused	0	if tick!=0 and p!=1.0:
+time.lsrk	21	1	tick!=0 and p!=1.0	false	refused	0	if tick!=0 and p!=1.0:
+time.lsrk	21	1	tick!=0 and p!=1.0	true	refused	0	if tick!=0 and p!=1.0:
+time.lsrk	21	1	!=	==	refused	0	if tick!=0 and p!=1.0:
+time.lsrk	21	1	!=	==	refused	0	if tick!=0 and p!=1.0:
+time.lsrk	24	1	<	<=	refused	0	for i in 0..<base.len: dst[i]=base[i]
+time.lsrk	25	1	<	<=	refused	0	for i in 0..<8: dst[base.len+i]=as_u8((shown>>as_u64(8*i))&255)
+time.lsrk	25	2	>>	<<	refused	0	for i in 0..<8: dst[base.len+i]=as_u8((shown>>as_u64(8*i))&255)
+time.lsrk	25	2	&	|	refused	0	for i in 0..<8: dst[base.len+i]=as_u8((shown>>as_u64(8*i))&255)
+time.lsrk	25	2	+	-	refused	0	for i in 0..<8: dst[base.len+i]=as_u8((shown>>as_u64(8*i))&255)
+time.lsrk	26	1	<	<=	refused	0	for i in 0..<4:
+time.lsrk	27	2	+	-	refused	0	dst[base.len+8+i]=as_u8((part>>(8*i))&255)
+time.lsrk	27	2	+	-	refused	0	dst[base.len+8+i]=as_u8((part>>(8*i))&255)
+time.lsrk	27	2	&	|	refused	1	dst[base.len+8+i]=as_u8((part>>(8*i))&255)
+time.lsrk	27	2	>>	<<	refused	1	dst[base.len+8+i]=as_u8((part>>(8*i))&255)
+time.lsrk	28	2	+	-	refused	0	dst[base.len+12+i]=0
+time.lsrk	28	2	+	-	refused	0	dst[base.len+12+i]=0
+time.lsrk	29	1	true	false	refused	0	return true

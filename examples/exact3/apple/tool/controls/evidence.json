@@ -2,12 +2,22 @@
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
   "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+  "target_os": "macos",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "inventory": {
     "files": 6,
-    "lines": 1140
+    "lines": 1140,
+    "selected": "controls/coverage.csv",
+    "duplicate_parent_rows": [
+      "apple/tool/src/build/control_hooks.rs",
+      "apple/tool/src/build/gesture_hooks.rs",
+      "apple/tool/src/build/pan_tests.rs",
+      "apple/tool/tests/date_picker.rs",
+      "apple/tool/tests/gestures.rs",
+      "apple/tool/tests/s2_textarea.rs"
+    ]
   },
   "dependencies": {
     "snapshot": "007",
@@ -74,7 +84,15 @@
         "approved": 579,
         "residual": 434
       },
+      "traces": 65,
+      "accepted": 25,
+      "files": 6,
+      "simulated": true,
+      "device_executed": false,
       "oracle": {
+        "suite": "apple/tool/tests/s2_textarea.rs",
+        "target_os": "macos",
+        "required_os": "macos",
         "command": "cargo rustc --offline --locked -p exact-apple-tool --test controls_s2 --message-format=json -- -C opt-level=3 --cfg compare -L native=$AT_WORK -l static=s2",
         "test": "--exact capture_controls",
         "generated": [
@@ -85,11 +103,6 @@
         "samples": 1000000,
         "comparison": "--exact compare_controls"
       },
-      "traces": 65,
-      "accepted": 25,
-      "files": 6,
-      "simulated": true,
-      "device_executed": false,
       "generated_text": 1000000,
       "swiftc": [
         [
@@ -491,7 +504,7 @@
         "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
         "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
-        "inputs_sha256": "b9aa9b5ba3846c4a7557d4792c3cf91c55319bc0e7190d7ede548379a99244a7"
+        "inputs_sha256": "d70f3ce44126fd560689796f3486815ca5d578a58dc596a4e088e45fd4ebc38a"
       },
       "results": {
         "append": {
@@ -500,8 +513,8 @@
           "equivalent": 1
         },
         "gesture_hooks": {
-          "attempted": 60,
-          "refused": 60,
+          "attempted": 40,
+          "refused": 40,
           "equivalent": 0
         },
         "control_hooks": {
@@ -515,12 +528,11 @@
           "equivalent": 0
         }
       },
-      "command": "kmutate controls/UNIT.lsrk --root . --jobs 1 --max 1000 --seed 1 --out $AT_WORK/UNIT.tsv --run 'python3 -B controls/oracle/sweep.py UNIT'",
-      "original_identity": {
-        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
-        "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
-        "inputs_sha256": "ed2e8d7a22fc99b770cf050457d72e846fc72384dc00980cab78abc1572b86de"
+      "commands": {
+        "append": "kmutate controls/append.lsrk --root . --jobs 1 --max 40 --seed 1 --out $AT_WORK/append.tsv --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B controls/oracle/sweep.py append fast' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B controls/oracle/sweep.py append native'",
+        "gesture_hooks": "kmutate controls/gesture_hooks.lsrk --root . --jobs 1 --max 40 --seed 1 --out $AT_WORK/gesture_hooks.tsv --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B controls/oracle/sweep.py gesture_hooks fast' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B controls/oracle/sweep.py gesture_hooks native'",
+        "control_hooks": "kmutate controls/control_hooks.lsrk --root . --jobs 1 --max 40 --seed 1 --out $AT_WORK/control_hooks.tsv --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B controls/oracle/sweep.py control_hooks fast' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B controls/oracle/sweep.py control_hooks native'",
+        "plan": "kmutate controls/plan.lsrk --root . --jobs 1 --max 40 --seed 1 --out $AT_WORK/plan.tsv --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B controls/oracle/sweep.py plan fast' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B controls/oracle/sweep.py plan native'"
       }
     },
     "answer_checks": {
@@ -564,16 +576,16 @@
   "rung3": {
     "claimed": false,
     "stock": {
-      "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 --exact ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result",
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 --skip terminating_an_exited_process_is_done_and_a_refused_signal_is_not",
       "exit": 101,
       "suites": 1,
-      "passed": 0,
+      "passed": 423,
       "failed": 1,
-      "ignored": 0,
+      "ignored": 43,
       "measured": 0,
-      "filtered": 467,
+      "filtered": 1,
       "failures": [
-        "test ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result ... FAILED"
+        "ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result"
       ],
       "output": [
         "called `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])"
@@ -589,7 +601,7 @@
       "measured": 0,
       "filtered": 1,
       "failures": [
-        "test ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result ... FAILED"
+        "ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result"
       ],
       "output": [
         "called `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])"
@@ -614,9 +626,9 @@
         "selection"
       ],
       "command": "laser build apple_join.lsrk --release --lean --static-lib libat.a --emit-abi abi",
-      "sha256": "f546714aae17a33d01f01a887c9c4f78994e76dbe90173b8fdf7400f46a93d52",
-      "approved": 6283,
-      "residual": 4012
+      "sha256": "acf983bef7f8c95ec1a81ace52a50c7b58c70e510878583f2939d48ab623cac2",
+      "approved": 6286,
+      "residual": 4015
     },
     "suites": [
       {
@@ -642,6 +654,9 @@
         "output": []
       },
       {
+        "suite": "apple/tool/tests/date_picker.rs",
+        "target_os": "macos",
+        "required_os": "macos",
         "command": "cargo test --offline --locked -p exact-apple-tool --test date_picker -- --test-threads=1",
         "exit": 0,
         "suites": 1,
@@ -654,41 +669,31 @@
       },
       {
         "command": "cargo test --offline --locked -p exact-macos --no-fail-fast -- --test-threads=1",
-        "exit": 101,
+        "exit": 0,
         "suites": 14,
-        "passed": 127,
-        "failed": 1,
+        "passed": 128,
+        "failed": 0,
         "ignored": 77,
         "measured": 0,
         "filtered": 0,
-        "failures": [
-          "test appkit_navigation_scroll_keeps_native_range_and_indicator_clearance ... FAILED"
-        ],
-        "output": "d_focus_and_a_shared_editor ... ok\ntest layout_pan_selects_captured_input_without_pointer_handlers ... ok\ntest mac_capture_links_for_a_panel_without_field_keydown ... ok\ntest multi_window_lists_share_the_app_but_each_window_owns_its_engine ... ok\ntest network_list_uses_the_same_owner_for_requests_replies_and_kept_answers ... ok\ntest only_a_callable_copy_action_links_the_clipboard_writer ... ok\ntest only_authored_mac_focus_rings_select_the_override ... ok\ntest only_grouped_header_candidates_link_appkit_pinning ... ok\ntest only_virtualized_local_lists_select_the_worker_without_a_store ... ok\ntest pointer_drag_input_is_selected_for_appkit_only ... ok\ntest retain_focus_links_only_for_plans_with_a_policy ... ok\ntest return_presses_links_only_for_plans_with_a_policy ... ok\ntest routed_lists_post_navigation_and_read_only_the_shown_viewport ... ok\ntest shop_shapes_balanced_titles_on_the_list_worker_in_release ... ok\ntest tab_ranks_link_only_for_plans_with_a_tab_index ... ok\ntest video_list_keeps_the_selected_owner_and_uses_snapshot_media ... ok\ntest window_commands_link_without_a_field_or_a_sibling ... ok\ntest worker_mail_links_have_one_owner_and_no_direct_session_borrows ... ok\ntest worker_opens_only_a_literal_cover_root_before_the_first_frame ... ok\ntest worker_windows_only_buffer_opening_keys_when_the_plan_can_use_them ... ok\n\ntest result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.81s\n\n     Running tests/workspace.rs ($AT_WORK/cargo/debug/build/exact-macos/7ab9a2fb72aa7612/out/workspace-7ab9a2fb72aa7612)\n\nrunning 6 tests\ntest accessory_launch_is_explicit_and_excludes_document_windows ... ok\ntest keep_running_selects_primary_window_retention_only_when_requested ... ok\ntest only_workspace_apps_declare_the_document_class ... ok\ntest seeded_workspace_native_rules ... ignored, executes the native Swift rules without a window server\ntest seeded_workspace_requires_mounted_control_kinds ... ok\ntest seeded_workspace_requires_one_unique_binding_per_divider ... ok\n\ntest result: ok. 5 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.01s\n\n   Doc-tests exact_macos\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 1 target failed:\n    `-p exact-macos --test navigation_insets`\n"
+        "output": []
       }
     ],
     "excluded": "terminating_an_exited_process_is_done_and_a_refused_signal_is_not",
-    "passed_comparison": false,
-    "dependent_failure_output": [
-      "main/main.swift:2895: Precondition failed: only the resting offset is due"
-    ],
-    "dependent_retry": {
-      "command": "cargo test --offline --locked -p exact-macos --no-fail-fast -- --test-threads=1",
+    "date_picker": {
+      "suite": "apple/tool/tests/date_picker.rs",
+      "target_os": "macos",
+      "required_os": "macos",
+      "command": "cargo test --offline --locked -p exact-apple-tool --test date_picker -- --test-threads=1",
       "exit": 0,
-      "suites": 14,
-      "passed": 128,
+      "suites": 1,
+      "passed": 2,
       "failed": 0,
-      "ignored": 77,
+      "ignored": 0,
       "measured": 0,
       "filtered": 0,
       "output": []
     },
-    "unchanged_dependent_sources": {
-      "host/macos/tests/navigation_insets.rs": "d69ab9150d0aaef1c826aaf8831abeb6b5a343d70f4aceb3e8d2bee437099314",
-      "host/macos/tests/ScrollInsets.swift": "76a97402c2a2a64d4bfff85c07635c5c81702f0660ccc0204edac794780ca65a",
-      "host/macos/swift/Scroll.swift": "93c38449eff4b8380fa2e8a6b673d0d0016d4b75a8ccb5d7bd977fbbd3f5deb6",
-      "host/macos/swift/SectionHeaders.swift": "c06db1ba7d038ebe92c1074a02a4ccd4cfbec762598b60ec9f813b08974a7c3a",
-      "host/macos/swift/Reveal.swift": "c1116cf258b8e6623ba9f6f6fac4a5b8e7e716ee072894def6e0d5d428c31a7d"
-    }
+    "passed_comparison": true
   }
 }

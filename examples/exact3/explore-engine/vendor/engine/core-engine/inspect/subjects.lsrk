@@ -1,0 +1,160 @@
+from "types.lsrk" import CeSpan, CeEngine, CeDevStyleSnapshot
+from "../shared/views.lsrk" import CeActiveRegion, ce_region_insert, ce_region_lower
+from "../shared/projection_store.lsrk" import CeSnapshotOwner
+
+// The plan and the resolved-use provider lend both possible bodies.
+// A caller argument shadows the derive and sees only caller frames.
+pub record CeInspectDerive:
+	body: CeSpan
+	owner: u64
+	present: u32
+	argument: CeSpan
+
+pub record CeInspectScope:
+	id: u32
+	arms: CeSpan
+	region: u32
+	present: u32
+	caller: u32
+	kind: u8
+	subject: CeSpan
+
+pub record CeInspectJob:
+	body: CeSpan
+	depth: u32
+
+pub record CeInspectReason:
+	status: u32
+	scope: u32
+	reads: CeSpan
+
+// The provider only lends rows. Insert them in the shared region set
+// and use the same ordering for lookup, including zero caller IDs.
+fn ce_inspect_active(edit regions: Arena[CeActiveRegion], key: CeActiveRegion) -> bool:
+	let at=ce_region_lower(edit regions:,key:)
+	if at==regions.len: return false
+	let row=regions.at(at)
+	return row.region==key.region and row.arm==key.arm and row.present==key.present and (key.present==0 or row.caller==key.caller)
+
+fn ce_inspect_regions(engine: CeEngine, applied: bool, live: Slice[CeActiveRegion], edit regions: Arena[CeActiveRegion]) -> bool:
+	var snapshots: Arena[CeSnapshotOwner]=arena_new(0)
+	let handle=ce_inspect_publish(engine:,applied:,pairs:0,tokens:0,regions:1,edit snapshots:)
+	if handle==0: return true
+	let image=snapshots.at(handle-1).image
+	if image.regions==0: return false
+	for i in 0..<live.len:
+		let key=live[i]
+		if key.present>1: return false
+		if ce_region_insert(edit regions:,key:)==0: return false
+	return true
+
+fn ce_inspect_compare(text: Slice[u8], ends: Slice[u32], a,b: u32) -> i32:
+	var x: u32=0
+	var y: u32=0
+	if a!=0: x=ends[a-1]
+	if b!=0: y=ends[b-1]
+	return ce_inspect_order(a:text.tail(x).take(ends[a]-x),b:text.tail(y).take(ends[b]-y))
+
+// Multiple plan tables may use the same path. Mark the canonical rank.
+fn ce_inspect_mark(text: Slice[u8], ends,order: Slice[u32], edit chosen: Slice[u8], count,index: u32) -> bool:
+	var lo: u32=0
+	var hi=count
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if ce_inspect_compare(text:,ends:,a:order[mid],b:index)<0: lo=mid+1
+		else: hi=mid
+	chosen[lo]=1
+	return true
+
+// Rust collects each instruction stream into a Result before observing
+// any reads. Reject a malformed suffix before changing the seen set.
+fn ce_inspect_stream(body: Slice[u8]) -> bool:
+	var args: FixedArray[u64,4]=fixed_new()
+	var pc: u32=0
+	while pc<body.len:
+		pc=ce_instruction(s:body,pc:,edit args:args.as_mut_slice())
+		if pc==CE_BAD: return false
+	return true
+
+fn ce_inspect_reset(edit bytes: Slice[u8], n: u32) -> bool:
+	for i in 0..<n: bytes[i]=0
+	return true
+
+fn ce_inspect_frame(frame: CeSpan, paths: Slice[u32], edit chosen: Slice[u8]) -> bool:
+	for i in 0..<frame.count: chosen[paths[frame.first+i]]=1
+	return true
+
+fn ce_inspect_subject(code: Slice[u8], root: CeSpan, depth: u32, chain: Slice[u64], derives: Slice[CeInspectDerive], edit jobs: Slice[CeInspectJob], edit seen: Slice[u8], edit frames: Slice[CeSpan], paths: Slice[u32], slots,resources: u32, text: Slice[u8], ends,order: Slice[u32], count: u32, edit chosen: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let fresh=ce_inspect_reset(edit bytes:seen,n:derives.len)
+	let cleared=ce_inspect_reset(edit bytes:chosen,n:count)
+	jobs[0]=CeInspectJob(body:root,depth:)
+	var todo: u32=1
+	var args: FixedArray[u64,4]=fixed_new()
+	while todo!=0:
+		todo-=1
+		let job=jobs[todo]
+		let span=job.body
+		if span.first>code.len or span.count>code.len-span.first: return false
+		let body=code.tail(span.first).take(span.count)
+		if not ce_inspect_stream(body): continue
+		var pc: u32=0
+		while pc<body.len:
+			pc=ce_instruction(s:body,pc:,edit args:args.as_mut_slice())
+			let request=ce_inspect_read(op:as_u8(args[0]),at:as_u32(args[1]),depth:job.depth,edit seen:seen.take_mut(derives.len))
+			let at=as_u32(request)
+			let tag=request>>32
+			if tag==4:
+				let d=derives[at]
+				let n=ce_inspect_depth(scopes:chain.take(depth),argument:d.present!=0,owner:d.owner)
+				var expr=d.body
+				if d.present!=0: expr=d.argument
+				jobs[todo]=CeInspectJob(body:expr,depth:n)
+				todo+=1
+			if tag==5:
+				let frame=frames[at]
+				let inherited=ce_inspect_frame(frame:,paths:,edit chosen:)
+			var index=ends.len
+			if tag==1 and at<slots: index=at
+			if tag==2 and at<resources: index=slots+at
+			if tag==3 and at<ends.len-slots-resources: index=slots+resources+at
+			if index<ends.len:
+				let marked=ce_inspect_mark(text:,ends:,order:,edit chosen:,count:,index:)
+	return true
+
+// Status zero means no inactive arm, one requests more path cells,
+// 2..6 identify the first exclusion, seven means a malformed loan.
+// Frames contain sorted ranks. The caller converts only the final range.
+@export_abi
+pub fn ce_inspect_exclusion(engine: CeEngine, applied: bool, code: Slice[u8], scopes: Slice[CeInspectScope], live: Slice[CeActiveRegion], derives: Slice[CeInspectDerive], slots,resources: u32, text: Slice[u8], ends: Slice[u32], edit order: Slice[u32], edit chosen: Slice[u8], edit seen: Slice[u8], edit jobs: Slice[CeInspectJob], edit chain: Slice[u64], edit frames: Slice[CeSpan], edit paths: Slice[u32]) -> CeInspectReason:
+	requires scopes.len<=chain.len and scopes.len<=frames.len and derives.len<jobs.len and derives.len<=seen.len and ends.len<=chosen.len and ends.len<=order.len
+	let empty=CeSpan(first:0,count:0)
+	let invalid=CeInspectReason(status:7,scope:0,reads:empty)
+	if slots>ends.len or resources>ends.len-slots: return invalid
+	var regions: Arena[CeActiveRegion]=arena_new(0)
+	if not ce_inspect_regions(engine:,applied:,live:,edit regions:): return invalid
+	let n=ce_inspect_paths(text:,ends:,edit rows:order)
+	if n<0: return invalid
+	let count=as_u32(n)
+	var used: u32=0
+	for depth in 0..<scopes.len:
+		let s=scopes[depth]
+		if s.present>1 or s.kind>2: return invalid
+		var arm: u64=0
+		if s.id>=s.arms.first and s.id-s.arms.first<s.arms.count: arm=as_u64(s.id-s.arms.first)
+		let key=CeActiveRegion(region:s.region,arm:,present:s.present,caller:s.caller)
+		let action=ce_excluded(kind:s.kind,index:arm,active:ce_inspect_active(edit regions:,key:))
+		chain[depth]=as_u64(s.id)|(as_u64(s.present)<<32)
+		frames[depth]=empty
+		if action==0: continue
+		if not ce_inspect_subject(code:,root:s.subject,depth:,chain:,derives:,edit jobs:,edit seen:,edit frames:,paths:,slots:,resources:,text:,ends:,order:,count:,edit chosen:): return invalid
+		let start=used
+		for i in 0..<count:
+			if chosen[i]!=0:
+				if used==paths.len: return CeInspectReason(status:1,scope:depth,reads:empty)
+				paths[used]=i
+				used+=1
+		let frame=CeSpan(first:start,count:used-start)
+		if action!=1: return CeInspectReason(status:action,scope:depth,reads:frame)
+		frames[depth]=frame
+	return CeInspectReason(status:0,scope:0,reads:empty)

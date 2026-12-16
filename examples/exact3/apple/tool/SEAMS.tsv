@@ -1,9 +1,16 @@
 seam	kind	rows waiting	lines waiting	state
+products::link(AtSwiftLinkInputs,AtBuildAction)	callback	apple/tool/src/build.rs,apple/tool/src/build/swift_hooks.rs,apple/tool/src/build/swift_link.rs,apple/tool/src/build/core_product.rs	5071	published
+devices::segmented_bytes	map	apple/tool/src/interactive.rs,apple/tool/src/simulator.rs,apple/tool/src/build/row_raster.rs,apple/tool/src/build/sdui.rs,apple/tool/src/build/auth.rs,apple/tool/src/build/swift_hooks.rs	3607	published
+publication::stamp_with_session(output)	callback	apple/tool/src/build.rs,apple/tool/src/build/prebuilt.rs,apple/tool/src/build/publication.rs,apple/tool/src/build/prebuilt_local.rs	3380	published
+origin::CompileSession(PortCompiled)	payload	apple/tool/src/build.rs,apple/tool/src/build/origin.rs,apple/tool/src/build/account_origin.rs,apple/tool/src/build/origin_product.rs	2360	published
+packages::provider_selection(receipt)	payload	apple/tool/src/build/native_views/local.rs,apple/tool/src/build/core_product.rs	2031	published
+distribution::signed_bootstrap	payload	apple/tool/src/build/delivery.rs,apple/tool/src/build.rs	1828	published
 catalogue_audit::check_compiler_inputs(covers)	callback	apple/tool/src/build/catalogue.rs,apple/tool/src/build/catalogue_audit.rs	1667	published
 catalogue::cargo_messages(Value)	payload	apple/tool/src/build/catalogue.rs,apple/tool/src/build/catalogue_audit.rs	1667	published
 catalogue::Entry	payload	apple/tool/src/build/catalogue.rs,apple/tool/src/build/catalogue_recipe_runner.rs	1545	published
 catalogue_recipe_runner::run(execute)	callback	apple/tool/src/build/catalogue.rs,apple/tool/src/build/catalogue_recipe_runner.rs	1545	published
 catalogue::publish_with_compiler(outcomes)	payload	apple/tool/src/build/catalogue.rs,apple/tool/src/build/catalogue_recipe_runner.rs	1545	published
+devices::set_aware_simulator	object	apple/tool/src/simulator.rs,apple/tool/tests/native_views.rs	1510	published
 catalogue::archive_command(Command)	object	apple/tool/src/build/catalogue.rs,apple/tool/src/build/catalogue_recipe.rs	1505	published
 catalogue_recipe::HostInputs	payload	apple/tool/src/build/catalogue.rs,apple/tool/src/build/catalogue_recipe.rs	1505	published
 catalogue_inputs::Metadata	payload	apple/tool/src/build/catalogue_inputs.rs	1487	published
@@ -36,6 +43,7 @@ catalogue_inputs::watch(path)	callback	apple/tool/src/build/catalogue_inputs.rs	
 catalogue_inputs::Snapshot::files(slice)	storage	apple/tool/src/build/catalogue_inputs.rs	1487	published
 catalogue_inputs::Inputs::bytes	storage	apple/tool/src/build/catalogue_inputs.rs	1487	published
 catalogue_inputs::locked_packages(projected_record)	payload	apple/tool/src/build/catalogue_inputs.rs	1487	published
+devices::host_child(spawn,wait,capture,transfer)	object	apple/tool/src/interactive.rs,apple/tool/src/simulator.rs,apple/tool/src/build/catalogue_recipe.rs	1441	published
 catalogue::load_recipes(recipes)	storage	apple/tool/src/build/catalogue.rs	1439	adopted
 catalogue::load_recipes(packages)	map	apple/tool/src/build/catalogue.rs	1439	adopted
 catalogue::load_recipes(targets)	map	apple/tool/src/build/catalogue.rs	1439	adopted
@@ -69,6 +77,7 @@ native_views::select(Plan)	payload	apple/tool/src/build/native_views.rs,apple/to
 native_views::select(Target)	payload	apple/tool/src/build/native_views.rs,apple/tool/src/build/native_views/local.rs	1343	published
 native_views::local::Build	object	apple/tool/src/build/native_views/local.rs,apple/tool/src/build/native_views/sdk.rs	1246	published
 native_views::sdk::Graph	object	apple/tool/src/build/native_views/local.rs,apple/tool/src/build/native_views/sdk.rs	1246	published
+resident::copy_dir(source,destination,skip_exact)	callback	apple/tool/src/build/resident.rs,apple/tool/src/build/native_views/frameworks.rs,apple/tool/src/build/native_views/sdk.rs,apple/tool/src/build/dev_host.rs	1188	published
 native_views::schema(ModuleSchema)	payload	apple/tool/src/build/native_views/local.rs	1017	published
 native_views::calls::Operation	payload	apple/tool/src/build/native_views/local.rs	1017	published
 native_views::local::Packages::routes	map	apple/tool/src/build/native_views/local.rs	1017	published

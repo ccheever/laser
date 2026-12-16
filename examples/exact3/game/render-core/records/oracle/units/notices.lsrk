@@ -1,0 +1,27 @@
+// include schema
+pub fn test_rc_notice_order() -> bool:
+	var page=RcNoticePage(used: 0,claims: 0)
+	var rows: FixedArray[RcPoseNotice,3]=fixed_new()
+	if rc_notice_append(edit page:,edit rows: rows.as_mut_slice(),scope: 0,pose: 0,kind: 4,index: 0,part: 1,has_part: true,added: true): return false
+	if rc_notice_append(edit page:,edit rows: rows.as_mut_slice(),scope: 4294967297,pose: 0,kind: 3,index: 0,part: 1,has_part: true,added: true): return false
+	if rc_notice_append(edit page:,edit rows: rows.as_mut_slice(),scope: 0,pose: 0,kind: 1,index: 1,part: 1,has_part: true,added: true): return false
+	if rc_notice_append(edit page:,edit rows: rows.as_mut_slice(),scope: 0,pose: 0,kind: 2,index: 1,part: 1,has_part: false,added: true): return false
+	page.claims=1
+	if rc_notice_drain(edit page:,count: 0,claims: 0)!=4294967296: return false
+	if rc_notice_append(edit page:,edit rows: rows.as_mut_slice(),scope: 0,pose: 0,kind: 3,index: 0,part: 1,has_part: true,added: true): return false
+	if rc_notice_drain(edit page:,count: 0,claims: 1)!=4294967296: return false
+	page.claims=0
+	if not rc_notice_append(edit page:,edit rows: rows.as_mut_slice(),scope: 0,pose: 23,kind: 1,index: 0,part: 21,has_part: true,added: true): return false
+	if not rc_notice_append(edit page:,edit rows: rows.as_mut_slice(),scope: 1,pose: 9,kind: 3,index: 1,part: 0,has_part: false,added: false): return false
+	if not rc_notice_append(edit page:,edit rows: rows.as_mut_slice(),scope: 4294967296,pose: 8,kind: 2,index: 7,part: 3,has_part: true,added: true): return false
+	if rc_notice_append(edit page:,edit rows: rows.as_mut_slice(),scope: 0,pose: 23,kind: 1,index: 0,part: 21,has_part: true,added: true): return false
+	let a=rows[0]
+	let b=rows[1]
+	let c=rows[2]
+	if a.change.owner!=0 or a.change.removed!=0 or a.pose!=23 or a.view!=0 or a.change.part!=21 or a.has_part!=1: return false
+	if b.change.owner!=1 or b.change.scope!=0 or b.change.removed!=1 or b.view!=1 or b.has_part!=0 or b.index!=1: return false
+	if c.change.owner!=2 or c.change.scope!=0xffffffff or c.index!=7 or c.kind!=2 or c.pose!=8: return false
+	if rc_notice_drain(edit page:,count: 2,claims: 2)!=4294967296: return false
+	if rc_notice_drain(edit page:,count: 3,claims: 2)!=4294967296: return false
+	if rc_notice_drain(edit page:,count: 3,claims: 3)!=3: return false
+	return page.used==0 and page.claims==0

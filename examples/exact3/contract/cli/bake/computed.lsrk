@@ -1,0 +1,35 @@
+// The document supplies [mask, direction, font]. Ancestors follow,
+// nearest first, with four masks and local, platform and bare pairs.
+// Lend word indices as the font column. Cascade only selects a row.
+// Every index fits the provider's finite range, so no font bits are
+// lost even for a signed zero or a value outside that range.
+fn cli_style_pair(s: Slice[u8], at: u32) -> u32:
+	return ks_style_node_ref_value(direction: s.read_u32_le(at), fontSizeBits: at/4+1)
+
+@export_abi
+pub fn cli_layout_computed(s: Slice[u8], edit d: Slice[u8], edit nodes: Slice[u64], edit rows: Slice[u32]) -> i64:
+	facets fuel
+	if s.len<52 or (s.len-12)%40!=0: return -2
+	let n=(s.len-12)/40
+	if n>nodes.len/2 or n>rows.len/4: return -1
+	for i in 0..<n:
+		let at=12+40*i
+		let slot=i+1
+		nodes[2*i]=as_u64(slot)
+		var parent: u32=0
+		if slot<n: parent=slot+1
+		nodes[2*i+1]=as_u64(parent)
+		let local=cli_style_pair(s:, at: at+16)
+		let platform=cli_style_pair(s:, at: at+24)
+		let text=cli_style_pair(s:, at: at+32)
+		if not ks_style_node_ref_set(edit rows:, slot:, own: s.read_u32_le(at), written: s.read_u32_le(at+4), starts: s.read_u32_le(at+8), bare: s.read_u32_le(at+12), local:, platform:, text:): return -2
+	var tree=ks_style_tree_new()
+	tree.nodes=n
+	let document=cli_style_pair(s:, at: 4)
+	let selected=ks_style_node_ref_lend(tree:, nodes:, rows:, slot: 1, documentMask: s.read_u32_le(0), document:)
+	if selected==PA_FULL: return -2
+	let dir=ks_style_node_ref_computed_row(node: selected, property: 42)
+	let word=ks_style_node_ref_computed_row(node: selected, property: 64)
+	if d.len<8: return -1
+	let end=pa_word(edit d:, p: 0, v: dir)
+	return as_i64(pa_word(edit d:, p: end, v: s.read_u32_le(word*4)))

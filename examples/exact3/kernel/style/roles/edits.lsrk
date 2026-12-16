@@ -1,0 +1,43 @@
+from "types.lsrk" import KsRoles
+from "color.lsrk" import KsPackedColor
+
+pub record KsRoleChange:
+	id: u32
+	value: KsPackedColor
+
+// Preserve every initial occurrence. Later edits replace the first
+// matching role before filtering. Never reconstruct a Rust ColorValue
+// from the old snapshot during an edit.
+@export_abi
+fn ks_roles_apply(old,oldtags: Slice[u32],oldbits: Slice[u64],changes: Slice[KsRoleChange],creating: bool,edit ids: Slice[u32],edit tags: Slice[u32],edit bits: Slice[u64],edit keys: Slice[u32],edit order: Slice[u32],edit entries: Slice[u32],edit kinds: Slice[u32],edit values: Slice[u64],edit holds: Slice[u32]) -> KsRoles:
+	requires old.len==oldtags.len and old.len==oldbits.len
+	let bad=KsRoles(first: 0xffffffff,count: 0,kept: 0,generation: 0)
+	if creating and old.len!=0: return bad
+	if old.len>ids.len or changes.len!=ids.len-old.len: return bad
+	if tags.len!=ids.len or bits.len!=ids.len: return bad
+	for i in 0..<old.len:
+		ids[i]=old[i]&255
+		tags[i]=oldtags[i]
+		bits[i]=oldbits[i]
+	for i in 0..<changes.len:
+		let row=changes[i]
+		let at=old.len+i
+		ids[at]=row.id
+		tags[at]=row.value.tag
+		bits[at]=row.value.bits
+	var initial=old.len
+	if creating: initial=ids.len
+	return ks_roles_set(ids:,tags:,bits:,initial:,edit keys:,edit order:,edit entries:,edit kinds:,edit values:,edit holds:)
+
+// The host lends space for one more site. On a duplicate, a poisoned
+// lock or a short loan no entry or byte in the published prefix changes.
+@export_abi
+fn ks_roles_log(edit sites: Slice[u64],edit names: Slice[u8],count,used: u32,file: Slice[u8],line: u32,available,debug: bool) -> u32:
+	if count>sites.len or used>names.len: return 0
+	let action=ks_role_site_flags(sites: sites.take(count),files: names.take(used),file:,line:,available:,debug:)
+	if (action&1)==0: return action
+	if count==sites.len or file.len>names.len-used: return 0
+	for i in 0..<file.len:
+		names[used+i]=file[i]
+	sites[count]=(as_u64(used+file.len)<<32)|as_u64(line)
+	return action
