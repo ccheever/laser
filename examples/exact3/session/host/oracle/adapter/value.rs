@@ -5,6 +5,13 @@ fn string(b: &mut Vec<u8>, tag: u8, s: &str) {
     b.extend_from_slice(s.as_bytes());
 }
 pub fn pack(b: &mut Vec<u8>, work: &serde_json::Value) {
+    pack_with(b, work, &mut str::to_owned)
+}
+pub fn pack_with<'a>(
+    b: &mut Vec<u8>,
+    work: &'a serde_json::Value,
+    lend: &mut impl FnMut(&'a str) -> String,
+) {
     use serde_json::Value::*;
     match work {
         Null => b.push(0),
@@ -20,19 +27,19 @@ pub fn pack(b: &mut Vec<u8>, work: &serde_json::Value) {
             b.push(tag);
             b.extend_from_slice(&bits.to_le_bytes());
         }
-        String(s) => string(b, 6, s),
+        String(s) => string(b, 6, &lend(s)),
         Array(a) => {
             b.push(7);
             for v in a {
-                pack(b, v);
+                pack_with(b, v, lend);
             }
             b.push(9);
         }
         Object(m) => {
             b.push(8);
             for (k, v) in m {
-                string(b, 11, k);
-                pack(b, v);
+                string(b, 11, &lend(k));
+                pack_with(b, v, lend);
             }
             b.push(10);
         }

@@ -1,0 +1,33 @@
+{
+  "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "sha256": "de7f21fa4e8cb8ab35bc8fb1f62161cad114495cdde729fa146d25d1db20f6f9",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "playwright_core": "1.65.2",
+  "bun": "1.4.5",
+  "command": [
+    "cargo",
+    "test",
+    "--offline",
+    "--locked",
+    "-p",
+    "exact-painted",
+    "--test",
+    "browser",
+    "--test",
+    "browser_projection",
+    "--",
+    "--include-ignored",
+    "--nocapture",
+    "--test-threads=1"
+  ],
+  "stock": {
+    "passed": 2,
+    "bytes": 1884,
+    "projection_sha256": "a328677c7e7c6c15762fbe78b4df3872618804212f642119ea9c4ef82b6ef9f0"
+  },
+  "overlay": {
+    "passed": 2,
+    "bytes": 1884,
+    "projection_sha256": "a328677c7e7c6c15762fbe78b4df3872618804212f642119ea9c4ef82b6ef9f0"
+  }
+}
