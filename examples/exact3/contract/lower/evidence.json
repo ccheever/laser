@@ -74021,6 +74021,35 @@
           "oracle/check.py": "5be820c3499d511135fdbaa02fb6ceb805a70a95a707cdbdc561bf4a0dae102b"
         },
         "scope": "Clean integration clone with lane commits applied."
+      },
+      "fleet-727b": {
+        "base": "6af607bf61be4bbfdfd014c4a646cadb917ebcd5",
+        "commit": "5fceab5be8b78c9a2b3e5550bf2a26adea6f5346",
+        "inputs": 727,
+        "cold": true,
+        "seconds": 513.43,
+        "maximum_rss_kib": 2033124,
+        "approved": 46075,
+        "sites": 76020,
+        "sha256": {
+          "types.lsrk": "72979f9865be29dfa11487b1738c4e216240cefb59a460e29fa20abddaf9c638",
+          "api.lsrk": "ae2ab23656f081177017f612ba584f9cb3ba1f502e461b638504c5aab14e27b1",
+          "combined.lsrk": "005dc12382fff58b32d0850c68d7b3c71626b2cbf49b793542f7e6c353c9fda9",
+          "libcombined.a": "027df9502efa544e7b53c2773fde1b1422b8a0db38965848ad681f2b43815cd6",
+          "combined.wasm": "3ed54e169b9b7ad70558fe09d6b415c73c2d11e9769d1bad91868eff612e3789"
+        },
+        "drivers": {
+          "check.sh": "02be6ec732ae7d72aa92558bdb850f8b6310108b6d3bd25bf0d6fb325f4f1e2d",
+          "oracle/build.py": "5aff13111511694ab1501557405f006775f56ca5ade0798bd6410ef30b628ea6",
+          "oracle/groups.py": "94592b67b796837d63afae53fed30d5c2f2adfe867456ab8c60cb39e1a1494b5",
+          "oracle/join.py": "782bf068a59114dabed400ba9f9a9e4a2ab03e6b55a058abf0d43737bb4a8dfe",
+          "oracle/shared.py": "eddbef00d08c1df2990bfdb59faaa69b995a2ac87b4f627064bbab4b2cbff6ec",
+          "assets/oracle/plan.py": "eb041ea8ffc4f460f54e6d782dfc7f76d9ea97d3a29d28d87ac7099a21f6e10b",
+          "collections/oracle/linked.py": "a2fffa6059738da919aa4b8166d66de2ccfc8f44ead32d2d3bd023b321b058e2",
+          "params/oracle/style.py": "a8052a64f600e9885baff6c71f89453758b1c54f6e0d7738295bb7bb11b12170",
+          "oracle/check.py": "5be820c3499d511135fdbaa02fb6ceb805a70a95a707cdbdc561bf4a0dae102b"
+        },
+        "scope": "Clean integration clone with lane commits applied."
       }
     },
     "scope": "Production native archive and wasm32 only. Clean local integration clones with lane commits applied. Cold runs block Cargo, rustc, rustdoc and Node. The 612-file cold run uses a tracked crate archive.",

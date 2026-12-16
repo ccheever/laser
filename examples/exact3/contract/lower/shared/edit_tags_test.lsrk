@@ -27,6 +27,7 @@ pub fn test_cl_edit_style_tags() -> bool:
   if color.tag!=0 or color.payload==none: return false
   if cl_edit_descriptor(ordinal: color.payload, edit dst: dst.as_mut_slice())!=2 or not dst.as_slice().eq_at(0,b"\x00\x4b"): return false
   let button=cl_edit_tag(name: b"button")
+  if cl_edit_descriptor(ordinal: 4294967294, edit dst: dst.as_mut_slice())!=none: return false
   if button==none or cl_edit_tag(name: b"BUTTON")!=none or cl_edit_tag(name: b"\xff")!=none: return false
   if cl_edit_descriptor(ordinal: button, edit dst: dst.as_mut_slice())!=22: return false
   return dst.as_slice().eq_at(0,b"\x06\xff\xff\x01\x01\x44\x06center\x15\x00\x06button")
