@@ -27,6 +27,18 @@ fn k_root(path: &Path) -> stdio::Result<Directory> {
     }
     Directory::root(text(&std::path::absolute(path)?)?, false)
 }
+use root as open_root;
+fn k_parent(path: &Path) -> stdio::Result<(Directory, &str)> {
+    let bytes = path.as_os_str().as_encoded_bytes();
+    let mut span = [0; 3];
+    // These spellings have no device or drive prefixes.
+    if !xtc::xtc_win_parent(bytes, path.has_root() as u32, &mut span).unwrap() {
+        return Err(exact_filesystem::refuse("expected a cache file name"));
+    }
+    let piece = |start: u32, n: u32| std::str::from_utf8(&bytes[start as usize..(start+n) as usize]).unwrap();
+    let directory = if span[0]==0 { "." } else { piece(0,span[0]) };
+    Ok((k_root(Path::new(directory))?, piece(span[1],span[2])))
+}
 fn main() {
     let mut roots = 0;
     let parts = ["", ".", "..", "a", "x.exe", "λ", "more", "a.b", "μ", "a b", "work"];
@@ -36,10 +48,12 @@ fn main() {
                 let spelling = [a,b,c].join("/");
                 let path = Path::new(&spelling);
                 assert_eq!(root(path).map_err(|e| e.to_string()), k_root(path).map_err(|e| e.to_string()), "{path:?}");
+                assert_eq!(parent(path).map_err(|e| e.to_string()), k_parent(path).map_err(|e| e.to_string()), "{path:?}");
                 roots += 1;
             }
         }
     }
     assert_eq!(root(Path::new("")).unwrap_err().to_string(), k_root(Path::new("")).unwrap_err().to_string());
+    println!("parents {roots}");
     println!("roots {}", roots+1);
 }

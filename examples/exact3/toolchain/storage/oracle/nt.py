@@ -12,6 +12,7 @@ def extract(file, signature):
 def probe(work):
     code = extract('local_windows.rs','fn text(')
     code += extract('local_windows.rs','pub(crate) fn root(')
+    code += extract('cache_windows.rs','fn parent(')
     with tempfile.TemporaryDirectory(dir=work) as tmp:
         d = Path(tmp)
         shutil.copyfile(work/'xtc.rs', d/'xtc.rs')
@@ -20,7 +21,7 @@ def probe(work):
         subprocess.run(['rustc','--edition=2021','nt.rs','-L','..','-l','static=storage'],cwd=d,check=True)
         result = subprocess.check_output(['./nt'],cwd=d,text=True)
         counts = dict((name,int(n)) for name,n in (line.split() for line in result.splitlines()))
-        assert counts['roots']>=1000
+        assert counts['roots']>=1000 and counts['parents']>=1000
         return dict(pairs=counts,source=hashlib.sha256(code.encode()).hexdigest())
 
 if __name__=='__main__':
