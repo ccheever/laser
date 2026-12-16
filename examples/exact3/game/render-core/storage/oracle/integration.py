@@ -30,7 +30,7 @@ def failures(log):
 def diagnostics(log):
     return sorted(re.findall(r'^called .+? on an .+? value: "([0-9]+ pixels are .+)"$',log,re.M))
 
-def integrate(run, work, rust, target):
+def integrate(run, work, rust, target, flags):
     overlay=work/'overlay'
     overlay.mkdir()
     for file in ('rust-toolchain.toml','package.json'):
@@ -42,6 +42,27 @@ def integrate(run, work, rust, target):
     src=game/'render-core/src'
     digest=hashlib.sha256((work/'libstorage.a').read_bytes()).hexdigest()
     binding=instrument(work,work/'abi/storage.rs')
+    from answers import controls
+    controls(binding)
+    # Cover may allocate identity rows with no visible effect on a frame.
+    # Require the Rust generation trace to detect that missing allocation.
+    source=(work/'adapted.rs').read_text().replace('abi/storage.rs','witness.rs')
+    (work/'control.rs').write_text(source)
+    run('rustc',*flags,'-C','debug-assertions=yes','--cfg','test',work/'control.rs',
+        '-Lnative='+str(work),'-lstatic=storage','-o',work/'control',cwd=game)
+    truth=run('./reference')
+    assert run('./control')==truth
+    name='rc_pose_cover'
+    fault=subprocess.run([work/'control'],cwd=work,text=True,capture_output=True,
+                         env=dict(os.environ,RC_CHECK_CALL='replace_'+name),check=True)
+    (work/'cover-control.log').write_text(fault.stderr+fault.stdout)
+    assert 'REPLACED '+name in fault.stderr
+    def streams(value):
+        return [row for row in value.splitlines() if row.startswith('stream ')]
+    expected,actual=streams(truth),streams(fault.stdout)
+    assert len(expected)==len(actual)==5 and expected!=actual
+    differences=[(a,b) for a,b in zip(expected,actual) if a!=b]
+    print('Cover control refused',differences,flush=True)
     native='rc_storage_'+hashlib.sha256((str(work)+digest).encode()).hexdigest()[:16]
     deps=target/'storage-ffi'
     deps.mkdir(exist_ok=True)
@@ -79,7 +100,9 @@ def integrate(run, work, rust, target):
         assert diagnostics(stock)==diagnostics(log) and len(diagnostics(log))==len(baseline)
         assert len(baseline)==sum(t['failed'] for t in totals.values())
         print('Stock and adapted failures',baseline,diagnostics(log),flush=True)
-    return witness(work,game,log,digest,totals,baseline)
+    result=witness(work,game,log,digest,totals,baseline)
+    result['cover_control']=differences
+    return result
 
 def witness(work,game,log,digest,totals,baseline):
     cases={}
@@ -88,6 +111,7 @@ def witness(work,game,log,digest,totals,baseline):
         cases[group]=re.findall(r'test '+group+r'::([\w:]+) \.\.\. ok',log)
         assert len(cases[group])==n,(group,cases[group])
     witnesses={}
+    replacements={'rc_pose_cover':'native generation trace'}
     observed=set()
     readbacks=0
     for filename in re.findall(r'Running (?:unittests src/lib.rs|tests/suite.rs|tests/screen_hud.rs) \((.*)\)',log):
@@ -96,7 +120,7 @@ def witness(work,game,log,digest,totals,baseline):
         cwd=game/('2d' if exe.name.startswith('screen_hud-') else 'render-core')
         def probe(mode,*args):
             p=subprocess.run([exe,*args,'--show-output','--test-threads=1'],cwd=cwd,
-                env=dict(os.environ,RC_CHECK_CALL=mode),stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+                timeout=300 if mode=="trace" else 45,env=dict(os.environ,RC_CHECK_CALL=mode),stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
             (work/(exe.name+'-'+mode+'.log')).write_text(p.stdout)
             return p
         trace=probe('trace')
@@ -116,8 +140,16 @@ def witness(work,game,log,digest,totals,baseline):
                 if fault.returncode and 'BYPASSED '+name in fault.stdout and 'test result: FAILED' in fault.stdout:
                     witnesses[name]=case
                     break
+        for name in sorted(candidates.keys()-replacements.keys()):
+            for _,case in sorted(candidates[name]):
+                if 'should_panic' in case: continue
+                fault=probe('replace_'+name,'--exact',case)
+                if fault.returncode and 'REPLACED '+name in fault.stdout and 'test result: FAILED' in fault.stdout:
+                    replacements[name]=case
+                    break
+    assert observed and not observed-replacements.keys(),sorted(observed-replacements.keys())
     assert observed and not observed-witnesses.keys(),sorted(observed-witnesses.keys())
-    print('Storage tests',totals,'readbacks',readbacks,'refused bypasses',len(witnesses),flush=True)
+    print('Storage tests',totals,'readbacks',readbacks,'refused bypasses',len(witnesses),'changed results',len(replacements),flush=True)
     assert readbacks==2, 'missing device readbacks'
     return dict(packages=totals,stock_failures=baseline,diagnostics=diagnostics(log),storage_cases=cases,pose_ends_readback=readbacks,
-                archive_sha256=digest,refused_bypasses=witnesses)
+                archive_sha256=digest,refused_bypasses=witnesses,refused_replacements=replacements)

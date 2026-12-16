@@ -30,3 +30,15 @@ The lead build at 31a620780c stops in the shared loans Wasm link with
 at game/render-core/src/faults.rs (237 in values, 238 in inventory).
 Invoking the production join directly with the GROUPS.tsv order builds
 both targets. The storage ledger retains the inventory counts.
+
+## Update 7 follow-up
+
+For poses.rs, storage/catalog.lsrk stores canonical key rows by stable
+id with independent byte loans and a sorted digest directory. The host
+reconstructs public Owner values only at delivery. storage/held.lsrk
+places imported RcPoseRange values at K-selected AVL payload indices.
+The remaining borrowed records::Users values are specific to records.
+Please provide an integrated Users loan and a renderer writer operation
+for the closures passed by sync to Generations::write_entity_run.
+The pose admission and interpolation ABI takes the target's invalid
+NaN sign flag immediately before the output slice.

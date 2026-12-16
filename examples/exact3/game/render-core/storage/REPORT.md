@@ -28,10 +28,11 @@ The latest run has four such failures outside the assignment.
   slices, split, join, rekey and payload id reuse. K selects the probe,
   work and change sequence. The adapter still retains live owners and
   projects entries for borrowed Rust observers.
-* **poses.rs** now issues whole generation tokens in K. K also owns
-  collision links, reference counts, notification lifetime, FIFO and
-  free list, including release and re-acquisition before drain. The
-  adapter carries external Owner and Users values and writer callbacks.
+* **poses.rs** now stores canonical key bytes, typed claims, digest
+  directory, notification FIFO, free list and held range tokens in K.
+  Rust materializes an Owner on delivery and lends records::Users and
+  capturing writers. The row stays partial. The blocking probes for
+  the two rows cover 838 and 373 physical lines respectively.
 
 ## Evidence
 
@@ -44,12 +45,13 @@ the Rust reference.
 
 | Check | Result |
 |---|---|
-| Storage release, native and Wasm | Built both. Lean approved 782/871 on each, 89 residuals |
-| Differential | 876 rows and five native trace summaries. 55 storage tests and 36 retained-key tests passed on each of O3, ASan/UBSan, Pilot and Wasm |
-| Selected changes | 170/170 refused with 46 distinct control subsets |
-| kmutate | 17 files, 667 attempted, 605 refused and 62 individual equivalence arguments in mutation-survivors.tsv |
+| Storage release, native and Wasm | Built both. Lean approved 840/941, 102 residual diagnostics |
+| Generated | 1,000,000 each against unmodified decode, encode, admit, mix and order comparison, including special float words |
+| Differential | 876 rows and five native trace summaries. 62 storage tests and 36 retained-key tests passed on each of O3, ASan/UBSan, Pilot and Wasm |
+| Selected changes | 181/181 refused with 51 distinct control subsets |
+| kmutate | 19 files, 747 attempted, 686 refused and 61 individual equivalence arguments in mutation-survivors.tsv |
 | Assigned Rust tests | 33/33 passed including both pose device readbacks on SwiftShader |
-| Adapter calls | 75/75 referenced K bindings observed and individually suppressed with a failing original test |
+| Adapter calls | 75/75 referenced K bindings observed, suppressed and perturbed independently. Cover perturbation caught by generation trace |
 | exact-game-render-core | Stock and overlay each had 496 passed, 4 failed and 8 ignored |
 | exact-game-2d | Stock and overlay each had 236 passed, 0 failed and 2 ignored |
 | Repository | npm run check passed, including 22 caps tests |
@@ -58,11 +60,11 @@ the Rust reference.
 The group directory contains coverage.csv, evidence.json, the mutation
 records, raw benchmark CSVs and research.md. Run `./check.sh` there
 with the environment sourced. The two suite logs are in the scratch
-work directory identified by `scratch/check.log` on this lane.
+work directory identified by `scratch/steer-pose-final.log` on this lane.
 
 ## Measurements
 
-Five workloads completed 21 paired rounds each. Integrated K elapsed
+The pre-catalog baseline covers five workloads that completed 21 paired rounds each. Integrated K elapsed
 changes versus shipping Rust were +379.87% for mirror, +37.59% for
 order, −68.20% for fragmentation, +136.10% for settlement and +41.30%
 for owners. All five lost to the comparable optimized Rust path.

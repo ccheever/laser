@@ -55,8 +55,8 @@ and external objects. See [the boundary probes](BLOCKERS.md).
 | Generations::now, moving, turn, cover, holds | rc_poses_turn, rc_pose_extent, rc_pose_cover, rc_pose_holds | K selects active mirror, rotation, coverage and presence. |
 | Generations::write_entity_run, write, finish | rc_poses_set, rc_poses_finish, rc_pose_copy, rc_sparse_apply, rc_sparse_first | K issues write and settlement loans. Host invokes the encoder. |
 | Generations::latest, pair | rc_pose_read | K resolves physical endpoints. |
-| Instances::acquire, release, slot, taken | rc_owner_bucket, rc_owner_probe, rc_owner_links, rc_pose_use, rc_owner_bind, rc_owner_retire, rc_owner_drain | K retains an independent claim for each pending notification. |
-| Instances::take_run, named, give_run, write | rc_pose_next, rc_pose_issue, rc_pose_named, rc_index_edit, rc_poses_set | K issues and matches the complete range. The records consumer lends Users. |
+| Instances::acquire, release, slot, taken | rc_owner_bucket, rc_storage_find, rc_storage_candidate, rc_storage_compare, rc_storage_bind, rc_storage_use, rc_owner_drain | K retains an independent claim for each pending notification. |
+| Instances::take_run, named, give_run, write | rc_pose_next, rc_pose_issue, rc_storage_range, rc_storage_named, rc_poses_set | K issues and matches the complete range. The records consumer lends Users. |
 | Poses::now, moving, turn, write_entity_run, write, finish, holds, cover, lens | generation operations above, rc_pose_route | One entity and one instance set, each with its own directories. |
 | Poses::forget_entities, slot, taken, mirrors | rc_sparse_forget, instance operations above, rc_pose_read | K drops entity membership. Caller hands out the selected mirror loans. |
 | Poses::latest, pair, drawn_pair, admit | rc_pose_route, rc_pose_read, rc_pose_admit | K checks fresh slots and calls the math provider. |
@@ -94,12 +94,13 @@ The adapter retains vectors for the Rust fixture and observers.
 rc_page_span lends a page of 64 words. rc_page_edit returns an edit
 code for the directory, its new population and the changed count.
 rc_page_first returns the first present slot and its run length.
-The page directory uses the game-data K AVL, as do the held ranges
-and owner buckets. rc_index_need requests node words and payload
+The page and held-range directories use the game-data K AVL. rc_index_need requests node words and payload
 space. rc_index_edit recycles payload rows. rc_index_read returns
 the key and payload index in one loan. rc_owner_bucket selects a
-digest. rc_owner_probe asks for exact comparisons with rc_order_cmp.
-rc_owner_forget selects a swap or the final bucket deletion.
+digest. rc_storage_find selects the first matching digest in the sorted
+directory. rc_storage_candidate returns the next stable claim id and
+rc_storage_compare checks the complete scoped key. A collision cannot
+substitute another owner's slot.
 
 ## Pose and payload slots
 
@@ -135,8 +136,7 @@ rc_poses_finish control rotation, pending copies and identity writes.
 rc_pose_read resolves the visible endpoint before settlement. The
 adapter transports the writer callback and directory loans. rc_pose_use,
 rc_pose_next and rc_pose_named validate reference and generation tokens.
-The adapter retains physical owner payloads and forwards callback
-loans. rc_pose_route selects entities, instance endpoints and the
+The adapter lends the key backing and forwards callback loans. rc_pose_route selects entities, instance endpoints and the
 freshness check. rc_pose_extent and rc_pose_copy resolve the longer
 mirror and the opposite endpoint. rc_scope_pack and rc_scope_unpack
 use game-data for the view and world key representations. The native differential harness also hashes
@@ -162,19 +162,23 @@ Use `./check.sh bench` for uninstrumented paired times.
 
 | Source | Lines |
 |---|---:|
-| Rust adapter | 1414 |
-| Rust oracle and benchmark sources | 1177 |
-| K replay | 1320 |
-| Driver and scripts | 994 |
+| Rust adapter | 1425 |
+| Rust oracle and benchmark sources | 1290 |
+| K replay | 1469 |
+| Driver and scripts | 1245 |
 
 ## Pending instance owners
 
 RcStorageBook owns a FIFO and a free list. The one-based links stay
 inside this owner. An active pose binding and an outstanding notification
 share a row. rc_owner_retire and rc_owner_drain return its id in the
-low word and a final release bit in the high word. The caller holds
-the external payload only until that bit is set. rc_owner_links edits
-the live prefix of each collision bucket. A zero result from bind or
+low word and a final release bit in the high word. K retains the canonical
+scope, tag, entity or instance fields and size in RcStorageKey. Each
+key has an independent byte loan. rc_storage_keep fills it and
+rc_storage_drop invalidates the row on final release. rc_storage_use
+updates the count and removes the last live directory entry before
+returning the slot. The adapter converts delivered keys to Owner
+values. It no longer stores a map of Rust Owner objects for poses. A zero result from bind or
 drain refuses the operation. rc_pose_issue receives the generation
 successor and returns a zero length on an unrepresentable grant.
 
@@ -197,16 +201,16 @@ instance contract. It then rebuilds the two Rust packages in a scratch
 overlay. The script compares a failing suite to stock on the same host
 by counts, exact test names and pixel diagnostics. Both exit codes
 remain in evidence.json. It requires all 33 assigned cases and two
-readbacks to pass, then checks the bypass witnesses against every
-K binding referenced from oracle/adapter. The parent RC_JOIN_CHECK
+readbacks to pass, then checks both a pre-call bypass and a changed successful result for
+every K binding referenced from oracle/adapter. The parent RC_JOIN_CHECK
 mode omits Cargo integration and the final ledger check.
 
 | Command | Scope |
 |---|---|
 | `./check.sh build` | Native and Wasm libraries without Rust sources |
 | `./check.sh smoke` | Storage vectors, native differential, three native test arms and Wasm |
-| `./check.sh seeds` | Regenerate individual seeded fault witnesses |
-| `./check.sh sweep` | Rerun kmutate on every production file and check the equivalence ledger |
+| `./check.sh seeds` | Regenerate changed seeded fault witnesses |
+| `./check.sh sweep` | Rerun kmutate on changed inputs and check the equivalence ledger |
 | `./check.sh bench` | Five release workloads with paired elapsed samples |
 | `./check.sh profile` | Separate per-arm peak memory and K call counts |
 | `python3 oracle/summary.py` | Summarize the committed claims samples |
@@ -214,6 +218,17 @@ mode omits Cargo integration and the final ledger check.
 The sibling replay imports the lead's shared/contracts/instance_rows.lsrk
 and game-core payload provider unchanged. It compares retained keys with
 the production slice comparator. The production library has no arena
-bridge to those modules yet. The Rust host retains canonical Owner
-values and lends their bytes for the duration of a call. It also
-provides the mutable Users object and invokes the original encoder.
+bridge to those modules yet. The pose path retains its own K rows on typed
+loans. The Rust host supplies records::Users and invokes the encoder
+that captures mutable renderer state. rc_storage_range installs and
+clears the RcPoseRange table. rc_storage_named checks the full token
+before disclosing a Users index.
+
+The default check also compares one million seeded cases per entry
+for encode, decode, admission, interpolation and ordering. An isolated
+float probe varies each component and the phase across signed zeros,
+both infinities, subnormals and several NaN payloads. The target flag
+for invalid arithmetic selects the NaN sign. The ABI uses raw u32 bits.
+Only the x86-64 native Rust oracle was available on this host.
+Use `STORAGE_FOCUS="catalog.lsrk held.lsrk" ./check.sh focus` for the
+affected replays and a reduced 4096-case native oracle comparison.

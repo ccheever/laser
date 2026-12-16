@@ -1,0 +1,66 @@
+"""Keep verified independent seed results while updating the affected subsets."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import sys
+import tempfile
+from per_seed import cases,here
+import seeds
+
+edits=seeds.edits+[
+    ('invalid_sign','if negative: return 0xffc00000','if negative: return 0x7fc00000'),
+    ('scale_payload','dst[i]=src[i]\n\treturn true','dst[i]=0x7fc00000\n\treturn true'),
+    ('mix_payload','raw=phase|0x400000','raw=0x7fc00000'),
+    ('retain_bytes','held[i]=key[i]','held[i]=0'),
+    ('retain_scope','tag: kind+1','tag: kind'),
+    ('digest_floor','lo=mid+1\n\t\telse: hi=mid\n\treturn lo','lo=hi\n\t\telse: hi=mid\n\treturn lo'),
+    ('bind_claim','directory[at]=(as_u64(digest)<<32)|as_u64(id)','directory[at]=as_u64(id)'),
+    ('use_claim','row.users=as_u32(next>>32)','row.users=1'),
+    ('held_insert','if insert: ranges[at]=grant','if insert: ranges[at]=ranges[at]'),
+    ('held_erase','else: ranges[at]=RcPoseRange(first: 0','else: ranges[at]=RcPoseRange(first: 1'),
+    ('held_lookup','rc_pose_named(held: ranges[at],wanted:)','rc_pose_named(held: wanted,wanted:)'),
+]
+
+def check(work,compiler,update=False):
+    path=here/'seed-results.json'
+    prior=json.loads(path.read_text())
+    refused={}
+    hashes={}
+    controls=set()
+    changed=[]
+    for label,before,after,suite,digest in cases(work,compiler,edits):
+        hashes[label]=digest
+        controls.add(hashlib.sha256(suite.encode()).digest())
+        if prior['by_seed'].get(label)==digest:
+            refused[label]=prior['refused'][label]
+        else:
+            assert update,'stale seed '+label+' — run ./check.sh seeds'
+            changed.append((label,before,after))
+    if changed:
+        print('Replaying',len(changed),'changed seeds',flush=True)
+        with tempfile.TemporaryDirectory(dir=work) as d:
+            dst=Path(d)
+            for name in ['wasm.js','sweep.py','mutations.py']:
+                shutil.copy(here/name,dst)
+            for name in ['tests.lsrk','storage.lsrk']:
+                shutil.copy(work/name,dst)
+            original=seeds.edits,seeds.here
+            try:
+                seeds.edits,seeds.here=changed,dst
+                seeds.execute(dst,compiler)
+                refused.update(json.loads((dst/'seed-results.json').read_text())['refused'])
+            finally:
+                seeds.edits,seeds.here=original
+    digest=hashlib.sha256(json.dumps(hashes,sort_keys=True).encode()).hexdigest()
+    report=dict(inputs=digest,compiler=compiler,controls=len(controls),by_seed=hashes,
+                refused={name:refused[name] for name in hashes})
+    if update:
+        path.write_text(json.dumps(report,indent=2)+'\n')
+    else:
+        assert report==prior,'seed record differs'
+    return digest
+
+if __name__=='__main__':
+    check(Path(sys.argv[1]),os.environ['K_PIN'],True)

@@ -445,3 +445,56 @@ sweep inputs matched. A separate 4096-case scratch probe of the baseline
 found six admission and six interpolation differences. The first used
 positive infinity for translation x. Rust produced 0xffc00000 for
 invalid arithmetic and K canonicalized the NaN to 0x7fc00000.
+
+## Scoped payloads and held ranges
+
+[observed] The pose adapter previously kept a generic Rust payload
+vector per AVL bucket and a second map for held tokens. K now maintains
+a sorted digest directory of live ids, uses a lower bound and compares
+scope and all canonical bytes on collisions. It edits typed key rows,
+retained byte loans, users, pending releases and the queue. Conversion
+to an external Owner happens on delivery. The identity contract in
+game/core/src/looks.rs is derived value equality. The reconstructed
+instance has equal canonical bytes and may have a different Rc address.
+The held range table is a Slice of the shared RcPoseRange record.
+K installs, looks up, compares and clears the token. Only the opaque
+records::Users object is supplied by the consumer at that index.
+
+[observed] A generated native oracle now checks one million cases per
+entry. It compiles the original private modules again without the
+adapter. Case i chooses a length from zero through 68, including all
+partial words and trailing bytes. The seed is 0x9e3779b9. Ordering
+covers entity and instance cases, scope differences, prefixes, equal
+bytes with different record slots, and last-byte differences. The
+probe compares raw encoded bytes and all ten decoded, admitted and
+interpolated words. Each of the 21 interpolation inputs receives each
+special value separately. The first implementation quieted a signaling
+scale NaN. Rust preserved 0xff87a777 in the scale, so K preserves it
+there. Arithmetic NaNs use the target sign for invalid operations or
+the input payload for propagation. No cross-target claim is made for
+simultaneous conflicting NaN payloads. Pose code has no f32 min/max
+tie decision. The game workspace checks overflow even in release.
+No private base snapshot or platform math routine was introduced.
+
+[observed] The original 16 unchanged automated subsets matched their
+recorded hashes. The changed endpoint file plus catalog and held tables
+used kmutate with at most 40 changes and two jobs per file. A fast
+Wasm run precedes the native three-arm fallback. New tests distinguish
+short grants, non-first lookups, metadata clear on removal and invalid
+collision positions. The held table refused all 40, the catalog 39 and
+the endpoint 35. The other six have individual equivalence arguments.
+The selected seed results were indexed from the verified pre-change
+run. The first refresh reran 19 changed inputs, including 11 new seeds.
+The stage uses the original vector replay for unchanged files and the
+expanded replay for the changed functions. Every stored input hash
+includes its compiler pin and the reachable K provider definitions.
+
+[observed] The first full run with changed successful results stopped
+at `AssertionError: ['rc_pose_cover']`. Suppressing allocation for
+identity rows left the tested frame unchanged. The native generation
+trace compares the same instrumented library with the unmodified
+private module. Forcing the cover mask to zero changes
+`stream 3955202841 1607946775` to `stream 1717212697 2429577806`.
+The gate requires this difference as well as equality on the clean
+run. It still requires a bypass witness from the original Rust tests
+for every binding, including cover.

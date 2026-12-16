@@ -22,74 +22,99 @@
       "log": "log3"
     },
     {
-      "command": "rustc --edition=2021 -O -C overflow-checks=yes -C codegen-units=1 -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/be4168bff084edc2/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/f2db60bfece9a6d6/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/f5fe603a48ae4b5c/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/af9250810a56b0ad/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/299de0bba875dafc/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/7bb1ca55dc853be3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/dc344e1a0c28cfe6/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/8f4b7965a39e94bf/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/be5a1f05895fdc6c/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/ab798f2cc748203c/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/589b08f875f96250/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ce92d23f57dcfec4/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/6affb9eeac3d63f9/out --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/be4168bff084edc2/out/libexact_game_core-be4168bff084edc2.rlib --extern exact_game_render_core=$CARGO_TARGET_DIR/release/libexact_game_render_core.rlib -C debug-assertions=yes --cfg test $work/reference.rs -o $work/reference",
+      "command": "rustc --edition=2021 -O -C overflow-checks=yes -C codegen-units=1 -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/be4168bff084edc2/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/f2db60bfece9a6d6/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/f5fe603a48ae4b5c/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/af9250810a56b0ad/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/299de0bba875dafc/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/7bb1ca55dc853be3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/dc344e1a0c28cfe6/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/8f4b7965a39e94bf/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/be5a1f05895fdc6c/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/ab798f2cc748203c/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/589b08f875f96250/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ce92d23f57dcfec4/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/6affb9eeac3d63f9/out --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/be4168bff084edc2/out/libexact_game_core-be4168bff084edc2.rlib --extern exact_game_render_core=$CARGO_TARGET_DIR/release/libexact_game_render_core.rlib $work/generated/generated.rs -Lnative=$work -lstatic=storage -o $work/generated/probe",
       "exit": 0,
       "log": "log4"
     },
     {
-      "command": "./reference",
+      "command": "$work/generated/probe 1000000",
       "exit": 0,
       "log": "log5"
     },
     {
-      "command": "rustc --edition=2021 -O -C overflow-checks=yes -C codegen-units=1 -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/be4168bff084edc2/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/f2db60bfece9a6d6/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/f5fe603a48ae4b5c/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/af9250810a56b0ad/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/299de0bba875dafc/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/7bb1ca55dc853be3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/dc344e1a0c28cfe6/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/8f4b7965a39e94bf/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/be5a1f05895fdc6c/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/ab798f2cc748203c/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/589b08f875f96250/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ce92d23f57dcfec4/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/6affb9eeac3d63f9/out --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/be4168bff084edc2/out/libexact_game_core-be4168bff084edc2.rlib --extern exact_game_render_core=$CARGO_TARGET_DIR/release/libexact_game_render_core.rlib -C debug-assertions=yes --cfg test $work/adapted.rs -Lnative=$work -lstatic=storage -o $work/adapted",
+      "command": "rustc --edition=2021 -O -C overflow-checks=yes -C codegen-units=1 -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/be4168bff084edc2/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/f2db60bfece9a6d6/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/f5fe603a48ae4b5c/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/af9250810a56b0ad/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/299de0bba875dafc/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/7bb1ca55dc853be3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/dc344e1a0c28cfe6/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/8f4b7965a39e94bf/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/be5a1f05895fdc6c/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/ab798f2cc748203c/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/589b08f875f96250/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ce92d23f57dcfec4/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/6affb9eeac3d63f9/out --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/be4168bff084edc2/out/libexact_game_core-be4168bff084edc2.rlib --extern exact_game_render_core=$CARGO_TARGET_DIR/release/libexact_game_render_core.rlib -C debug-assertions=yes --cfg test $work/reference.rs -o $work/reference",
       "exit": 0,
       "log": "log6"
     },
     {
-      "command": "./adapted",
+      "command": "./reference",
       "exit": 0,
       "log": "log7"
     },
     {
-      "command": "./reference",
+      "command": "rustc --edition=2021 -O -C overflow-checks=yes -C codegen-units=1 -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/be4168bff084edc2/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/f2db60bfece9a6d6/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/f5fe603a48ae4b5c/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/af9250810a56b0ad/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/299de0bba875dafc/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/7bb1ca55dc853be3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/dc344e1a0c28cfe6/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/8f4b7965a39e94bf/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/be5a1f05895fdc6c/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/ab798f2cc748203c/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/589b08f875f96250/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ce92d23f57dcfec4/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/6affb9eeac3d63f9/out --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/be4168bff084edc2/out/libexact_game_core-be4168bff084edc2.rlib --extern exact_game_render_core=$CARGO_TARGET_DIR/release/libexact_game_render_core.rlib -C debug-assertions=yes --cfg test $work/adapted.rs -Lnative=$work -lstatic=storage -o $work/adapted",
       "exit": 0,
       "log": "log8"
     },
     {
-      "command": "$LASER verify storage.lsrk --json --lean",
+      "command": "./adapted",
       "exit": 0,
       "log": "log9"
     },
     {
-      "command": "$LASER test tests.lsrk --json --native-timeout-ms 3600000",
+      "command": "./reference",
       "exit": 0,
       "log": "log10"
     },
     {
-      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "command": "$LASER verify storage.lsrk --json --lean",
       "exit": 0,
       "log": "log11"
     },
     {
-      "command": "node $group/oracle/wasm.js",
+      "command": "$LASER test tests.lsrk --json --native-timeout-ms 3600000",
       "exit": 0,
       "log": "log12"
     },
     {
-      "command": "$LASER test instance_keys.lsrk --json --native-timeout-ms 3600000",
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
       "exit": 0,
       "log": "log13"
     },
     {
-      "command": "$LASER build instance_keys.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "command": "node $group/oracle/wasm.js",
       "exit": 0,
       "log": "log14"
     },
     {
-      "command": "node $group/../oracle/schedule/wasm.js",
+      "command": "$LASER test instance_keys.lsrk --json --native-timeout-ms 3600000",
       "exit": 0,
       "log": "log15"
     },
     {
-      "command": "rustc --version",
+      "command": "$LASER build instance_keys.lsrk --release --lean --target=wasm32 -o tests.wasm",
       "exit": 0,
       "log": "log16"
     },
     {
-      "command": "rustc --edition=2021 -O --crate-name rc_storage_0a872319f6154a89 --crate-type=rlib $work/witness.rs -Lnative=$work -lstatic=storage -o $CARGO_TARGET_DIR/storage-ffi/librc_storage_0a872319f6154a89.rlib",
+      "command": "node $group/../oracle/schedule/wasm.js",
       "exit": 0,
       "log": "log17"
+    },
+    {
+      "command": "rustc --version",
+      "exit": 0,
+      "log": "log18"
+    },
+    {
+      "command": "rustc --edition=2021 -O -C overflow-checks=yes -C codegen-units=1 -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/be4168bff084edc2/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/f2db60bfece9a6d6/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/f5fe603a48ae4b5c/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/af9250810a56b0ad/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/299de0bba875dafc/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/7bb1ca55dc853be3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/dc344e1a0c28cfe6/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/8f4b7965a39e94bf/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/be5a1f05895fdc6c/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/ab798f2cc748203c/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/589b08f875f96250/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ce92d23f57dcfec4/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/6affb9eeac3d63f9/out --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/be4168bff084edc2/out/libexact_game_core-be4168bff084edc2.rlib --extern exact_game_render_core=$CARGO_TARGET_DIR/release/libexact_game_render_core.rlib -C debug-assertions=yes --cfg test $work/control.rs -Lnative=$work -lstatic=storage -o $work/control",
+      "exit": 0,
+      "log": "log19"
+    },
+    {
+      "command": "./reference",
+      "exit": 0,
+      "log": "log20"
+    },
+    {
+      "command": "./control",
+      "exit": 0,
+      "log": "log21"
+    },
+    {
+      "command": "rustc --edition=2021 -O --crate-name rc_storage_a81b7c8ea0da393b --crate-type=rlib $work/witness.rs -Lnative=$work -lstatic=storage -o $CARGO_TARGET_DIR/storage-ffi/librc_storage_a81b7c8ea0da393b.rlib",
+      "exit": 0,
+      "log": "log22"
     },
     {
       "command": "cargo test --offline --locked --no-fail-fast -p exact-game-render-core -p exact-game-2d -- --test-threads=2 --show-output",
@@ -107,10 +132,10 @@
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rungs": {
     "1": {
-      "total_fns": 151,
-      "verified_fns": 130,
-      "lean_total_sites": 871,
-      "lean_approved_sites": 782,
+      "total_fns": 162,
+      "verified_fns": 136,
+      "lean_total_sites": 941,
+      "lean_approved_sites": 840,
       "lean_residuals": [
         {
           "fn": "gm_tan",
@@ -126,13 +151,65 @@
           "hint": "Define helper callee earlier in the module so Lean checks it bottom-up before callers."
         },
         {
-          "fn": "gd_pack",
-          "loc": "line 2359:3 (57891..57914)",
+          "fn": "rc_pose_admit",
+          "loc": "line 2109:3 (52182..52224)",
           "span": [
-            57891,
-            57914
+            52182,
+            52224
           ],
-          "site_id": 571,
+          "site_id": 537,
+          "site_kind": "bounds_check",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove `-dst.len + i#12 <= -1` from cutpoint facts: src.len >= 10, src.len <= 10, dst.len >= 0, i#12 >= 0, bad >= 0, i#12 <= 2",
+          "hint": "Establish `-dst.len + i#12 <= -1` via a `requires:`, loop `invariant`, or linear guard before this access."
+        },
+        {
+          "fn": "rc_pose_admit",
+          "loc": "line 2111:3 (52245..52290)",
+          "span": [
+            52245,
+            52290
+          ],
+          "site_id": 540,
+          "site_kind": "bounds_check",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove `-dst.len + i#15 <= -1` from cutpoint facts: src.len >= 10, src.len <= 10, dst.len >= 0, i#15 >= 7, bad >= 0, i#15 <= 9",
+          "hint": "Establish `-dst.len + i#15 <= -1` via a `requires:`, loop `invariant`, or linear guard before this access."
+        },
+        {
+          "fn": "rc_pose_mix",
+          "loc": "line 2120:3 (52657..52701)",
+          "span": [
+            52657,
+            52701
+          ],
+          "site_id": 548,
+          "site_kind": "bounds_check",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove `-dst.len + i <= -1` from cutpoint facts: before.len >= 10, before.len <= 10, now.len >= 10, now.len <= 10, dst.len >= 0, i >= 0",
+          "hint": "Establish `-dst.len + i <= -1` via a `requires:`, loop `invariant`, or linear guard before this access."
+        },
+        {
+          "fn": "rc_pose_mix",
+          "loc": "line 2127:3 (52987..52997)",
+          "span": [
+            52987,
+            52997
+          ],
+          "site_id": 560,
+          "site_kind": "bounds_check",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove `-dst.len + i <= -1` from cutpoint facts: before.len >= 10, before.len <= 10, now.len >= 10, now.len <= 10, dst.len >= 0, i >= 0",
+          "hint": "Establish `-dst.len + i <= -1` via a `requires:`, loop `invariant`, or linear guard before this access."
+        },
+        {
+          "fn": "gd_pack",
+          "loc": "line 2386:3 (58772..58795)",
+          "span": [
+            58772,
+            58795
+          ],
+          "site_id": 595,
           "site_kind": "arith_overflow",
           "reason_code": "LEAN_NONLINEAR_OR_WRAP",
           "detail": "bitwise/shift expression is non-linear in Lean CheckIr",
@@ -140,12 +217,12 @@
         },
         {
           "fn": "gd_height",
-          "loc": "line 2376:2 (58311..58328)",
+          "loc": "line 2403:2 (59192..59209)",
           "span": [
-            58311,
-            58328
+            59192,
+            59209
           ],
-          "site_id": 574,
+          "site_id": 598,
           "site_kind": "bounds_check",
           "reason_code": "LEAN_CERT_MISSING",
           "detail": "cannot prove `-nodes.len + p <= -5` from cutpoint facts: nodes.len >= 0, p >= 0",
@@ -153,12 +230,12 @@
         },
         {
           "fn": "gd_height",
-          "loc": "line 2376:2 (58311..58328)",
+          "loc": "line 2403:2 (59192..59209)",
           "span": [
-            58311,
-            58328
+            59192,
+            59209
           ],
-          "site_id": 575,
+          "site_id": 599,
           "site_kind": "arith_overflow",
           "reason_code": "LEAN_CERT_MISSING",
           "detail": "cannot prove `p <= 4294967291` from cutpoint facts: nodes.len >= 0, p >= 0",
@@ -166,12 +243,12 @@
         },
         {
           "fn": "gd_fix",
-          "loc": "line 2379:2 (58381..58427)",
+          "loc": "line 2406:2 (59262..59308)",
           "span": [
-            58381,
-            58427
+            59262,
+            59308
           ],
-          "site_id": 576,
+          "site_id": 600,
           "site_kind": "bounds_check",
           "reason_code": "LEAN_CERT_MISSING",
           "detail": "cannot prove `-nodes.len + p <= -3` from cutpoint facts: nodes.len >= 0, p >= 0",
@@ -179,12 +256,12 @@
         },
         {
           "fn": "gd_fix",
-          "loc": "line 2379:2 (58381..58427)",
+          "loc": "line 2406:2 (59262..59308)",
           "span": [
-            58381,
-            58427
+            59262,
+            59308
           ],
-          "site_id": 577,
+          "site_id": 601,
           "site_kind": "arith_overflow",
           "reason_code": "LEAN_CERT_MISSING",
           "detail": "cannot prove `p <= 4294967293` from cutpoint facts: nodes.len >= 0, p >= 0",
@@ -192,12 +269,12 @@
         },
         {
           "fn": "gd_fix",
-          "loc": "line 2380:2 (58429..58475)",
+          "loc": "line 2407:2 (59310..59356)",
           "span": [
-            58429,
-            58475
+            59310,
+            59356
           ],
-          "site_id": 579,
+          "site_id": 603,
           "site_kind": "bounds_check",
           "reason_code": "LEAN_CERT_MISSING",
           "detail": "cannot prove `-nodes.len + p <= -4` from cutpoint facts: -nodes.len + p <= -3, nodes.len >= 0, p >= 0, p >= -2, a >= 0",
@@ -205,12 +282,12 @@
         },
         {
           "fn": "gd_fix",
-          "loc": "line 2383:2 (58509..58528)",
+          "loc": "line 2410:2 (59390..59409)",
           "span": [
-            58509,
-            58528
+            59390,
+            59409
           ],
-          "site_id": 582,
+          "site_id": 606,
           "site_kind": "bounds_check",
           "reason_code": "LEAN_CERT_MISSING",
           "detail": "cannot prove `-nodes.len + p <= -5` from cutpoint facts: a - height <= 0, b - height <= 0, nodes.len >= 0, p >= 0, a >= 0, b >= 0",
@@ -218,12 +295,12 @@
         },
         {
           "fn": "gd_fix",
-          "loc": "line 2383:2 (58509..58528)",
+          "loc": "line 2410:2 (59390..59409)",
           "span": [
-            58509,
-            58528
+            59390,
+            59409
           ],
-          "site_id": 583,
+          "site_id": 607,
           "site_kind": "arith_overflow",
           "reason_code": "LEAN_CERT_MISSING",
           "detail": "cannot prove `p <= 4294967291` from cutpoint facts: a - height <= 0, b - height <= 0, nodes.len >= 0, p >= 0, a >= 0, b >= 0",
@@ -231,12 +308,12 @@
         },
         {
           "fn": "gd_fix",
-          "loc": "line 2383:2 (58509..58528)",
+          "loc": "line 2410:2 (59390..59409)",
           "span": [
-            58509,
-            58528
+            59390,
+            59409
           ],
-          "site_id": 584,
+          "site_id": 608,
           "site_kind": "arith_overflow",
           "reason_code": "LEAN_CERT_MISSING",
           "detail": "cannot prove `height <= 18446744073709551614` from cutpoint facts: a - height <= 0, b - height <= 0, -nodes.len + p <= -5, nodes.len >= 0, p >= 0, a >= 0",
@@ -244,12 +321,12 @@
         },
         {
           "fn": "gd_fix",
-          "loc": "line 2384:2 (58530..58556)",
+          "loc": "line 2411:2 (59411..59437)",
           "span": [
-            58530,
-            58556
+            59411,
+            59437
           ],
-          "site_id": 585,
+          "site_id": 609,
           "site_kind": "arith_overflow",
           "reason_code": "LEAN_NONLINEAR_OR_WRAP",
           "detail": "integer cast is not directly linearized in Lean CheckIr",
@@ -257,12 +334,12 @@
         },
         {
           "fn": "gd_link",
-          "loc": "line 2387:2 (58629..58681)",
+          "loc": "line 2414:2 (59510..59562)",
           "span": [
-            58629,
-            58681
+            59510,
+            59562
           ],
-          "site_id": 586,
+          "site_id": 610,
           "site_kind": "bounds_check",
           "reason_code": "LEAN_CERT_MISSING",
           "detail": "cannot prove `-nodes.len + parent + side <= -1` from cutpoint facts: nodes.len >= 0, parent >= 0, side >= 0, child >= 0",
@@ -270,12 +347,12 @@
         },
         {
           "fn": "gd_link",
-          "loc": "line 2387:2 (58629..58681)",
+          "loc": "line 2414:2 (59510..59562)",
           "span": [
-            58629,
-            58681
+            59510,
+            59562
           ],
-          "site_id": 587,
+          "site_id": 611,
           "site_kind": "arith_overflow",
           "reason_code": "LEAN_CERT_MISSING",
           "detail": "cannot prove `parent + side <= 4294967295` from cutpoint facts: nodes.len >= 0, parent >= 0, side >= 0, child >= 0",
@@ -283,12 +360,12 @@
         },
         {
           "fn": "gd_link",
-          "loc": "line 2388:2 (58683..58731)",
+          "loc": "line 2415:2 (59564..59612)",
           "span": [
-            58683,
-            58731
+            59564,
+            59612
           ],
-          "site_id": 588,
+          "site_id": 612,
           "site_kind": "bounds_check",
           "reason_code": "LEAN_CERT_MISSING",
           "detail": "cannot prove `-nodes.len + child <= -6` from cutpoint facts: nodes.len >= 0, parent >= 0, side >= 0, child >= 0",
@@ -296,12 +373,12 @@
         },
         {
           "fn": "gd_link",
-          "loc": "line 2388:2 (58683..58731)",
+          "loc": "line 2415:2 (59564..59612)",
           "span": [
-            58683,
-            58731
+            59564,
+            59612
           ],
-          "site_id": 589,
+          "site_id": 613,
           "site_kind": "arith_overflow",
           "reason_code": "LEAN_CERT_MISSING",
           "detail": "cannot prove `child <= 4294967290` from cutpoint facts: nodes.len >= 0, parent >= 0, side >= 0, child >= 0",
@@ -309,12 +386,12 @@
         },
         {
           "fn": "gd_replace_node",
-          "loc": "line 2392:2 (58826..58855)",
+          "loc": "line 2419:2 (59707..59736)",
           "span": [
-            58826,
-            58855
+            59707,
+            59736
           ],
-          "site_id": 590,
+          "site_id": 614,
           "site_kind": "bounds_check",
           "reason_code": "LEAN_CERT_MISSING",
           "detail": "cannot prove `-nodes.len + p <= -6` from cutpoint facts: v6 >= 0, nodes.len >= 0, p >= 0, q >= 0",
@@ -322,12 +399,12 @@
         },
         {
           "fn": "gd_replace_node",
-          "loc": "line 2392:2 (58826..58855)",
+          "loc": "line 2419:2 (59707..59736)",
           "span": [
-            58826,
-            58855
+            59707,
+            59736
           ],
-          "site_id": 591,
+          "site_id": 615,
           "site_kind": "arith_overflow",
           "reason_code": "LEAN_CERT_MISSING",
           "detail": "cannot prove `p <= 4294967290` from cutpoint facts: v6 >= 0, nodes.len >= 0, p >= 0, q >= 0",
@@ -335,12 +412,12 @@
         },
         {
           "fn": "gd_replace_node",
-          "loc": "line 2397:3 (58914..58951)",
+          "loc": "line 2424:3 (59795..59832)",
           "span": [
-            58914,
-            58951
+            59795,
+            59832
           ],
-          "site_id": 592,
+          "site_id": 616,
           "site_kind": "bounds_check",
           "reason_code": "LEAN_CERT_MISSING",
           "detail": "cannot prove `-nodes.len + parent <= -4` from cutpoint facts: -nodes.len + p <= -6, v6 >= 0, nodes.len >= 0, p >= 0, q >= 0, p >= -5",
@@ -348,12 +425,12 @@
         },
         {
           "fn": "gd_replace_node",
-          "loc": "line 2397:3 (58914..58951)",
+          "loc": "line 2424:3 (59795..59832)",
           "span": [
-            58914,
-            58951
+            59795,
+            59832
           ],
-          "site_id": 593,
+          "site_id": 617,
           "site_kind": "arith_overflow",
           "reason_code": "LEAN_CERT_MISSING",
           "detail": "cannot prove `parent <= 4294967292` from cutpoint facts: -nodes.len + p <= -6, v6 >= 0, nodes.len >= 0, p >= 0, q >= 0, p >= -5",
@@ -361,12 +438,12 @@
         },
         {
           "fn": "gd_rotate",
-          "loc": "line 2402:2 (59136..59163)",
+          "loc": "line 2429:2 (60017..60044)",
           "span": [
-            59136,
-            59163
+            60017,
+            60044
           ],
-          "site_id": 595,
+          "site_id": 619,
           "site_kind": "bounds_check",
           "reason_code": "LEAN_CERT_MISSING",
           "detail": "cannot prove `-nodes.len + p + side <= -1` from cutpoint facts: v9 >= 0, nodes.len >= 0, p >= 0, side >= 0",
@@ -374,12 +451,12 @@
         },
         {
           "fn": "gd_rotate",
-          "loc": "line 2402:2 (59136..59163)",
+          "loc": "line 2429:2 (60017..60044)",
           "span": [
-            59136,
-            59163
+            60017,
+            60044
           ],
-          "site_id": 596,
+          "site_id": 620,
           "site_kind": "arith_overflow",
           "reason_code": "LEAN_CERT_MISSING",
           "detail": "cannot prove `p + side <= 4294967295` from cutpoint facts: v9 >= 0, nodes.len >= 0, p >= 0, side >= 0",
@@ -387,12 +464,12 @@
         },
         {
           "fn": "gd_rotate",
-          "loc": "line 2403:2 (59165..59186)",
+          "loc": "line 2430:2 (60046..60067)",
           "span": [
-            59165,
-            59186
+            60046,
+            60067
           ],
-          "site_id": 597,
+          "site_id": 621,
           "site_kind": "arith_overflow",
           "reason_code": "LEAN_CERT_MISSING",
           "detail": "cannot prove `side <= 5` from cutpoint facts: -p - side <= 0, -nodes.len + p + side <= -1, v9 >= 0, nodes.len >= 0, p >= 0, side >= 0",
@@ -400,12 +477,12 @@
         },
         {
           "fn": "gd_rotate",
-          "loc": "line 2404:2 (59188..59221)",
+          "loc": "line 2431:2 (60069..60102)",
           "span": [
-            59188,
-            59221
+            60069,
+            60102
           ],
-          "site_id": 598,
+          "site_id": 622,
           "site_kind": "bounds_check",
           "reason_code": "LEAN_CERT_MISSING",
           "detail": "cannot prove `-nodes.len + q + other <= -1` from cutpoint facts: -p - side <= 0, -nodes.len + p + side <= -1, side + other <= 5, -side - other <= -5, v9 >= 0, nodes.len >= 0",
@@ -413,12 +490,12 @@
         },
         {
           "fn": "gd_rotate",
-          "loc": "line 2404:2 (59188..59221)",
+          "loc": "line 2431:2 (60069..60102)",
           "span": [
-            59188,
-            59221
+            60069,
+            60102
           ],
-          "site_id": 599,
+          "site_id": 623,
           "site_kind": "arith_overflow",
           "reason_code": "LEAN_CERT_MISSING",
           "detail": "cannot prove `q + other <= 4294967295` from cutpoint facts: -p - side <= 0, -nodes.len + p + side <= -1, side + other <= 5, -side - other <= -5, v9 >= 0, nodes.len >= 0",
@@ -426,12 +503,12 @@
         },
         {
           "fn": "gd_rotate",
-          "loc": "line 2410:2 (59471..59488)",
+          "loc": "line 2437:2 (60352..60369)",
           "span": [
-            59471,
-            59488
+            60352,
+            60369
           ],
-          "site_id": 605,
+          "site_id": 629,
           "site_kind": "arith_overflow",
           "reason_code": "LEAN_UNTRACKED_FIELD",
           "detail": "field `t.moves` has no tracked scalar value at this read",
@@ -439,12 +516,12 @@
         },
         {
           "fn": "gd_balance",
-          "loc": "line 2421:4 (59746..59773)",
+          "loc": "line 2448:4 (60627..60654)",
           "span": [
-            59746,
-            59773
+            60627,
+            60654
           ],
-          "site_id": 608,
+          "site_id": 632,
           "site_kind": "bounds_check",
           "reason_code": "LEAN_CERT_MISSING",
           "detail": "cannot prove `-nodes.len + p + side <= -1` from cutpoint facts: nodes.len >= 0, p >= 0, level >= 0, level <= 47, side >= 2, side <= 3",
@@ -452,12 +529,12 @@
         },
         {
           "fn": "gd_balance",
-          "loc": "line 2421:4 (59746..59773)",
+          "loc": "line 2448:4 (60627..60654)",
           "span": [
-            59746,
-            59773
+            60627,
+            60654
           ],
-          "site_id": 609,
+          "site_id": 633,
           "site_kind": "arith_overflow",
           "reason_code": "LEAN_CERT_MISSING",
           "detail": "cannot prove `p + side <= 4294967295` from cutpoint facts: nodes.len >= 0, p >= 0, level >= 0, level <= 47, side >= 2, side <= 3",
@@ -465,12 +542,12 @@
         },
         {
           "fn": "gd_balance",
-          "loc": "line 2422:4 (59777..59830)",
+          "loc": "line 2449:4 (60658..60711)",
           "span": [
-            59777,
-            59830
+            60658,
+            60711
           ],
-          "site_id": 610,
+          "site_id": 634,
           "site_kind": "bounds_check",
           "reason_code": "LEAN_CERT_MISSING",
           "detail": "cannot prove `-nodes.len + side + q <= -1` from cutpoint facts: -p - side <= 0, -nodes.len + p + side <= -1, nodes.len >= 0, p >= 0, level >= 0, level <= 47",
@@ -478,12 +555,12 @@
         },
         {
           "fn": "gd_balance",
-          "loc": "line 2422:4 (59777..59830)",
+          "loc": "line 2449:4 (60658..60711)",
           "span": [
-            59777,
-            59830
+            60658,
+            60711
           ],
-          "site_id": 611,
+          "site_id": 635,
           "site_kind": "arith_overflow",
           "reason_code": "LEAN_CERT_MISSING",
           "detail": "cannot prove `side + q <= 4294967295` from cutpoint facts: -p - side <= 0, -nodes.len + p + side <= -1, nodes.len >= 0, p >= 0, level >= 0, level <= 47",
@@ -491,12 +568,12 @@
         },
         {
           "fn": "gd_balance",
-          "loc": "line 2423:4 (59834..59891)",
+          "loc": "line 2450:4 (60715..60772)",
           "span": [
-            59834,
-            59891
+            60715,
+            60772
           ],
-          "site_id": 613,
+          "site_id": 637,
           "site_kind": "bounds_check",
           "reason_code": "LEAN_CERT_MISSING",
           "detail": "cannot prove `-nodes.len - side + q <= -6` from cutpoint facts: -p - side <= 0, -nodes.len + p + side <= -1, -side - q <= 0, -nodes.len + side + q <= -1, nodes.len >= 0, p >= 0",
@@ -504,12 +581,12 @@
         },
         {
           "fn": "gd_balance",
-          "loc": "line 2423:4 (59834..59891)",
+          "loc": "line 2450:4 (60715..60772)",
           "span": [
-            59834,
-            59891
+            60715,
+            60772
           ],
-          "site_id": 615,
+          "site_id": 639,
           "site_kind": "arith_overflow",
           "reason_code": "LEAN_CERT_MISSING",
           "detail": "cannot prove `-side + q <= 4294967290` from cutpoint facts: -p - side <= 0, -nodes.len + p + side <= -1, -side - q <= 0, -nodes.len + side + q <= -1, nodes.len >= 0, p >= 0",
@@ -517,12 +594,12 @@
         },
         {
           "fn": "gd_balance",
-          "loc": "line 2427:3 (60026..60046)",
+          "loc": "line 2454:3 (60907..60927)",
           "span": [
-            60026,
-            60046
+            60907,
+            60927
           ],
-          "site_id": 620,
+          "site_id": 644,
           "site_kind": "bounds_check",
           "reason_code": "LEAN_CERT_MISSING",
           "detail": "cannot prove `-nodes.len + p <= -6` from cutpoint facts: nodes.len >= 0, p >= 0, level >= 0, level <= 47, start >= 0",
@@ -530,12 +607,12 @@
         },
         {
           "fn": "gd_balance",
-          "loc": "line 2427:3 (60026..60046)",
+          "loc": "line 2454:3 (60907..60927)",
           "span": [
-            60026,
-            60046
+            60907,
+            60927
           ],
-          "site_id": 621,
+          "site_id": 645,
           "site_kind": "arith_overflow",
           "reason_code": "LEAN_CERT_MISSING",
           "detail": "cannot prove `p <= 4294967290` from cutpoint facts: nodes.len >= 0, p >= 0, level >= 0, level <= 47, start >= 0",
@@ -543,12 +620,12 @@
         },
         {
           "fn": "gd_first",
-          "loc": "line 2434:3 (60176..60203)",
+          "loc": "line 2461:3 (61057..61084)",
           "span": [
-            60176,
-            60203
+            61057,
+            61084
           ],
-          "site_id": 622,
+          "site_id": 646,
           "site_kind": "bounds_check",
           "reason_code": "LEAN_CERT_MISSING",
           "detail": "cannot prove `-nodes.len + p <= -3` from cutpoint facts: nodes.len >= 0, p >= 0, level >= 0, level <= 47, root >= 0",
@@ -556,12 +633,12 @@
         },
         {
           "fn": "gd_first",
-          "loc": "line 2434:3 (60176..60203)",
+          "loc": "line 2461:3 (61057..61084)",
           "span": [
-            60176,
-            60203
+            61057,
+            61084
           ],
-          "site_id": 623,
+          "site_id": 647,
           "site_kind": "arith_overflow",
           "reason_code": "LEAN_CERT_MISSING",
           "detail": "cannot prove `p <= 4294967293` from cutpoint facts: nodes.len >= 0, p >= 0, level >= 0, level <= 47, root >= 0",
@@ -569,12 +646,12 @@
         },
         {
           "fn": "gd_next",
-          "loc": "line 2441:2 (60330..60359)",
+          "loc": "line 2468:2 (61211..61240)",
           "span": [
-            60330,
-            60359
+            61211,
+            61240
           ],
-          "site_id": 624,
+          "site_id": 648,
           "site_kind": "bounds_check",
           "reason_code": "LEAN_CERT_MISSING",
           "detail": "cannot prove `-nodes.len + at <= -4` from cutpoint facts: nodes.len >= 0, at >= 0",
@@ -582,12 +659,12 @@
         },
         {
           "fn": "gd_next",
-          "loc": "line 2441:2 (60330..60359)",
+          "loc": "line 2468:2 (61211..61240)",
           "span": [
-            60330,
-            60359
+            61211,
+            61240
           ],
-          "site_id": 625,
+          "site_id": 649,
           "site_kind": "arith_overflow",
           "reason_code": "LEAN_CERT_MISSING",
           "detail": "cannot prove `at <= 4294967292` from cutpoint facts: nodes.len >= 0, at >= 0",
@@ -595,12 +672,12 @@
         },
         {
           "fn": "gd_next",
-          "loc": "line 2445:3 (60451..60480)",
+          "loc": "line 2472:3 (61332..61361)",
           "span": [
-            60451,
-            60480
+            61332,
+            61361
           ],
-          "site_id": 627,
+          "site_id": 651,
           "site_kind": "bounds_check",
           "reason_code": "LEAN_CERT_MISSING",
           "detail": "cannot prove `-nodes.len + p <= -6` from cutpoint facts: nodes.len >= 0, at >= 0, p >= 0, level >= 0, level <= 47",
@@ -608,12 +685,12 @@
         },
         {
           "fn": "gd_next",
-          "loc": "line 2445:3 (60451..60480)",
+          "loc": "line 2472:3 (61332..61361)",
           "span": [
-            60451,
-            60480
+            61332,
+            61361
           ],
-          "site_id": 628,
+          "site_id": 652,
           "site_kind": "arith_overflow",
           "reason_code": "LEAN_CERT_MISSING",
           "detail": "cannot prove `p <= 4294967290` from cutpoint facts: nodes.len >= 0, at >= 0, p >= 0, level >= 0, level <= 47",
@@ -621,12 +698,12 @@
         },
         {
           "fn": "gd_next",
-          "loc": "line 2447:3 (60511..60555)",
+          "loc": "line 2474:3 (61392..61436)",
           "span": [
-            60511,
-            60555
+            61392,
+            61436
           ],
-          "site_id": 629,
+          "site_id": 653,
           "site_kind": "bounds_check",
           "reason_code": "LEAN_CERT_MISSING",
           "detail": "cannot prove `-nodes.len + parent <= -3` from cutpoint facts: nodes.len >= 0, at >= 0, p >= 0, level >= 0, level <= 47, parent >= 0",
@@ -634,12 +711,12 @@
         },
         {
           "fn": "gd_next",
-          "loc": "line 2447:3 (60511..60555)",
+          "loc": "line 2474:3 (61392..61436)",
           "span": [
-            60511,
-            60555
+            61392,
+            61436
           ],
-          "site_id": 630,
+          "site_id": 654,
           "site_kind": "arith_overflow",
           "reason_code": "LEAN_CERT_MISSING",
           "detail": "cannot prove `parent <= 4294967293` from cutpoint facts: nodes.len >= 0, at >= 0, p >= 0, level >= 0, level <= 47, parent >= 0",
@@ -647,12 +724,12 @@
         },
         {
           "fn": "gd_lookup",
-          "loc": "line 2457:3 (60795..60824)",
+          "loc": "line 2484:3 (61676..61705)",
           "span": [
-            60795,
-            60824
+            61676,
+            61705
           ],
-          "site_id": 631,
+          "site_id": 655,
           "site_kind": "arith_overflow",
           "reason_code": "LEAN_UNTRACKED_FIELD",
           "detail": "field `t.comparisons` has no tracked scalar value at this read",
@@ -660,12 +737,12 @@
         },
         {
           "fn": "gd_lookup",
-          "loc": "line 2458:3 (60827..60841)",
+          "loc": "line 2485:3 (61708..61722)",
           "span": [
-            60827,
-            60841
+            61708,
+            61722
           ],
-          "site_id": 632,
+          "site_id": 656,
           "site_kind": "bounds_check",
           "reason_code": "LEAN_CERT_MISSING",
           "detail": "cannot prove `-nodes.len + p <= -1` from cutpoint facts: nodes.len >= 0, p >= 0, level >= 0, level <= 47, key >= 0, mode >= 0",
@@ -673,12 +750,12 @@
         },
         {
           "fn": "gd_lookup",
-          "loc": "line 2462:4 (60949..60969)",
+          "loc": "line 2489:4 (61830..61850)",
           "span": [
-            60949,
-            60969
+            61830,
+            61850
           ],
-          "site_id": 633,
+          "site_id": 657,
           "site_kind": "bounds_check",
           "reason_code": "LEAN_CERT_MISSING",
           "detail": "cannot prove `-nodes.len + p <= -3` from cutpoint facts: nodes.len >= 0, p >= 0, level >= 0, level <= 47, key >= 0, mode >= 0",
@@ -686,12 +763,12 @@
         },
         {
           "fn": "gd_lookup",
-          "loc": "line 2462:4 (60949..60969)",
+          "loc": "line 2489:4 (61830..61850)",
           "span": [
-            60949,
-            60969
+            61830,
+            61850
           ],
-          "site_id": 634,
+          "site_id": 658,
           "site_kind": "arith_overflow",
           "reason_code": "LEAN_CERT_MISSING",
           "detail": "cannot prove `p <= 4294967293` from cutpoint facts: nodes.len >= 0, p >= 0, level >= 0, level <= 47, key >= 0, mode >= 0",
@@ -699,12 +776,12 @@
         },
         {
           "fn": "gd_lookup",
-          "loc": "line 2465:4 (61004..61024)",
+          "loc": "line 2492:4 (61885..61905)",
           "span": [
-            61004,
-            61024
+            61885,
+            61905
           ],
-          "site_id": 635,
+          "site_id": 659,
           "site_kind": "bounds_check",
           "reason_code": "LEAN_CERT_MISSING",
           "detail": "cannot prove `-nodes.len + p <= -4` from cutpoint facts: -key + k <= 0, nodes.len >= 0, p >= 0, level >= 0, level <= 47, key >= 0",
@@ -712,12 +789,12 @@
         },
         {
           "fn": "gd_lookup",
-          "loc": "line 2465:4 (61004..61024)",
+          "loc": "line 2492:4 (61885..61905)",
           "span": [
-            61004,
-            61024
+            61885,
+            61905
           ],
-          "site_id": 636,
+          "site_id": 660,
           "site_kind": "arith_overflow",
           "reason_code": "LEAN_CERT_MISSING",
           "detail": "cannot prove `p <= 4294967292` from cutpoint facts: -key + k <= 0, nodes.len >= 0, p >= 0, level >= 0, level <= 47, key >= 0",
@@ -725,12 +802,12 @@
         },
         {
           "fn": "gd_insert",
-          "loc": "line 2476:3 (61241..61270)",
+          "loc": "line 2503:3 (62122..62151)",
           "span": [
-            61241,
-            61270
+            62122,
+            62151
           ],
-          "site_id": 637,
+          "site_id": 661,
           "site_kind": "arith_overflow",
           "reason_code": "LEAN_UNTRACKED_FIELD",
           "detail": "field `t.comparisons` has no tracked scalar value at this read",
@@ -738,12 +815,12 @@
         },
         {
           "fn": "gd_insert",
-          "loc": "line 2477:3 (61273..61290)",
+          "loc": "line 2504:3 (62154..62171)",
           "span": [
-            61273,
-            61290
+            62154,
+            62171
           ],
-          "site_id": 638,
+          "site_id": 662,
           "site_kind": "bounds_check",
           "reason_code": "LEAN_CERT_MISSING",
           "detail": "cannot prove `-nodes.len + p <= -1` from cutpoint facts: nodes.len >= 0, side >= 0, p >= 0, level >= 0, level <= 47, key >= 0",
@@ -751,12 +828,12 @@
         },
         {
           "fn": "gd_insert",
-          "loc": "line 2478:4 (61294..61310)",
+          "loc": "line 2505:4 (62175..62191)",
           "span": [
-            61294,
-            61310
+            62175,
+            62191
           ],
-          "site_id": 639,
+          "site_id": 663,
           "site_kind": "bounds_check",
           "reason_code": "LEAN_CERT_MISSING",
           "detail": "cannot prove `-nodes.len + p <= -2` from cutpoint facts: -nodes.len + p <= -1, nodes.len >= 0, side >= 0, p >= 0, level >= 0, level <= 47",
@@ -764,12 +841,12 @@
         },
         {
           "fn": "gd_insert",
-          "loc": "line 2484:3 (61381..61404)",
+          "loc": "line 2511:3 (62262..62285)",
           "span": [
-            61381,
-            61404
+            62262,
+            62285
           ],
-          "site_id": 643,
+          "site_id": 667,
           "site_kind": "bounds_check",
           "reason_code": "LEAN_CERT_MISSING",
           "detail": "cannot prove `-nodes.len + p <= -1` from cutpoint facts: -p + parent <= 0, p - parent <= 0, nodes.len >= 0, p >= 0, level >= 0, level <= 47",
@@ -777,12 +854,12 @@
         },
         {
           "fn": "gd_insert",
-          "loc": "line 2485:3 (61407..61430)",
+          "loc": "line 2512:3 (62288..62311)",
           "span": [
-            61407,
-            61430
+            62288,
+            62311
           ],
-          "site_id": 644,
+          "site_id": 668,
           "site_kind": "bounds_check",
           "reason_code": "LEAN_CERT_MISSING",
           "detail": "cannot prove `-nodes.len + side + p <= -1` from cutpoint facts: p - parent <= 0, -p + parent <= 0, nodes.len >= 0, side >= 2, side <= 3, p >= 0",
@@ -790,12 +867,12 @@
         },
         {
           "fn": "gd_insert",
-          "loc": "line 2485:3 (61407..61430)",
+          "loc": "line 2512:3 (62288..62311)",
           "span": [
-            61407,
-            61430
+            62288,
+            62311
           ],
-          "site_id": 645,
+          "site_id": 669,
           "site_kind": "arith_overflow",
           "reason_code": "LEAN_CERT_MISSING",
           "detail": "cannot prove `side + p <= 4294967295` from cutpoint facts: p - parent <= 0, -p + parent <= 0, nodes.len >= 0, side >= 2, side <= 3, p >= 0",
@@ -803,12 +880,12 @@
         },
         {
           "fn": "gd_insert",
-          "loc": "line 2491:3 (61536..61546)",
+          "loc": "line 2518:3 (62417..62427)",
           "span": [
-            61536,
-            61546
+            62417,
+            62427
           ],
-          "site_id": 647,
+          "site_id": 671,
           "site_kind": "arith_overflow",
           "reason_code": "LEAN_NONLINEAR_OR_WRAP",
           "detail": "cannot prove `p <= 4294967289` from cutpoint facts: nodes.len >= 0, side >= 0, key >= 0, value >= 0, parent >= 0, level >= 0",
@@ -816,12 +893,12 @@
         },
         {
           "fn": "gd_insert",
-          "loc": "line 2494:3 (61567..61590)",
+          "loc": "line 2521:3 (62448..62471)",
           "span": [
-            61567,
-            61590
+            62448,
+            62471
           ],
-          "site_id": 648,
+          "site_id": 672,
           "site_kind": "bounds_check",
           "reason_code": "LEAN_NONLINEAR_OR_WRAP",
           "detail": "cannot prove `-nodes.len + p <= -1` from cutpoint facts: nodes.len >= 0, side >= 0, key >= 0, value >= 0, parent >= 0, level >= 0",
@@ -829,12 +906,12 @@
         },
         {
           "fn": "gd_insert",
-          "loc": "line 2495:2 (61592..61604)",
+          "loc": "line 2522:2 (62473..62485)",
           "span": [
-            61592,
-            61604
+            62473,
+            62485
           ],
-          "site_id": 649,
+          "site_id": 673,
           "site_kind": "bounds_check",
           "reason_code": "LEAN_NONLINEAR_OR_WRAP",
           "detail": "cannot prove `-nodes.len + p <= -1` from cutpoint facts: nodes.len >= 0, side >= 0, p >= 0, key >= 0, value >= 0, parent >= 0",
@@ -842,12 +919,12 @@
         },
         {
           "fn": "gd_insert",
-          "loc": "line 2496:2 (61606..61622)",
+          "loc": "line 2523:2 (62487..62503)",
           "span": [
-            61606,
-            61622
+            62487,
+            62503
           ],
-          "site_id": 650,
+          "site_id": 674,
           "site_kind": "bounds_check",
           "reason_code": "LEAN_NONLINEAR_OR_WRAP",
           "detail": "cannot prove `-nodes.len + p <= -2` from cutpoint facts: -nodes.len + p <= -1, nodes.len >= 0, side >= 0, p >= 0, key >= 0, value >= 0",
@@ -855,12 +932,12 @@
         },
         {
           "fn": "gd_insert",
-          "loc": "line 2497:2 (61624..61650)",
+          "loc": "line 2524:2 (62505..62531)",
           "span": [
-            61624,
-            61650
+            62505,
+            62531
           ],
-          "site_id": 652,
+          "site_id": 676,
           "site_kind": "bounds_check",
           "reason_code": "LEAN_NONLINEAR_OR_WRAP",
           "detail": "cannot prove `-nodes.len + p <= -3` from cutpoint facts: -nodes.len + p <= -1, -nodes.len + p <= -2, nodes.len >= 0, side >= 0, p >= 0, key >= 0",
@@ -868,12 +945,12 @@
         },
         {
           "fn": "gd_insert",
-          "loc": "line 2498:2 (61652..61678)",
+          "loc": "line 2525:2 (62533..62559)",
           "span": [
-            61652,
-            61678
+            62533,
+            62559
           ],
-          "site_id": 654,
+          "site_id": 678,
           "site_kind": "bounds_check",
           "reason_code": "LEAN_NONLINEAR_OR_WRAP",
           "detail": "cannot prove `-nodes.len + p <= -4` from cutpoint facts: -nodes.len + p <= -1, -nodes.len + p <= -2, -nodes.len + p <= -3, nodes.len >= 0, side >= 0, p >= 0",
@@ -881,12 +958,12 @@
         },
         {
           "fn": "gd_insert",
-          "loc": "line 2499:2 (61680..61692)",
+          "loc": "line 2526:2 (62561..62573)",
           "span": [
-            61680,
-            61692
+            62561,
+            62573
           ],
-          "site_id": 656,
+          "site_id": 680,
           "site_kind": "bounds_check",
           "reason_code": "LEAN_NONLINEAR_OR_WRAP",
           "detail": "cannot prove `-nodes.len + p <= -5` from cutpoint facts: -nodes.len + p <= -1, -nodes.len + p <= -2, -nodes.len + p <= -3, -nodes.len + p <= -4, nodes.len >= 0, side >= 0",
@@ -894,12 +971,12 @@
         },
         {
           "fn": "gd_insert",
-          "loc": "line 2502:2 (61779..61792)",
+          "loc": "line 2529:2 (62660..62673)",
           "span": [
-            61779,
-            61792
+            62660,
+            62673
           ],
-          "site_id": 659,
+          "site_id": 683,
           "site_kind": "arith_overflow",
           "reason_code": "LEAN_UNTRACKED_FIELD",
           "detail": "field `t.len` has no tracked scalar value at this read",
@@ -907,12 +984,12 @@
         },
         {
           "fn": "gd_insert",
-          "loc": "line 2503:2 (61794..61811)",
+          "loc": "line 2530:2 (62675..62692)",
           "span": [
-            61794,
-            61811
+            62675,
+            62692
           ],
-          "site_id": 660,
+          "site_id": 684,
           "site_kind": "arith_overflow",
           "reason_code": "LEAN_UNTRACKED_FIELD",
           "detail": "field `t.moves` has no tracked scalar value at this read",
@@ -920,12 +997,12 @@
         },
         {
           "fn": "gd_remove",
-          "loc": "line 2512:2 (62066..62082)",
+          "loc": "line 2539:2 (62947..62963)",
           "span": [
-            62066,
-            62082
+            62947,
+            62963
           ],
-          "site_id": 663,
+          "site_id": 687,
           "site_kind": "bounds_check",
           "reason_code": "LEAN_CERT_MISSING",
           "detail": "cannot prove `-nodes.len + p <= -2` from cutpoint facts: nodes.len >= 0, p >= 0, key >= 0",
@@ -933,12 +1010,12 @@
         },
         {
           "fn": "gd_remove",
-          "loc": "line 2512:2 (62066..62082)",
+          "loc": "line 2539:2 (62947..62963)",
           "span": [
-            62066,
-            62082
+            62947,
+            62963
           ],
-          "site_id": 664,
+          "site_id": 688,
           "site_kind": "arith_overflow",
           "reason_code": "LEAN_CERT_MISSING",
           "detail": "cannot prove `p <= 4294967294` from cutpoint facts: nodes.len >= 0, p >= 0, key >= 0",
@@ -946,12 +1023,12 @@
         },
         {
           "fn": "gd_remove",
-          "loc": "line 2513:2 (62084..62108)",
+          "loc": "line 2540:2 (62965..62989)",
           "span": [
-            62084,
-            62108
+            62965,
+            62989
           ],
-          "site_id": 665,
+          "site_id": 689,
           "site_kind": "bounds_check",
           "reason_code": "LEAN_CERT_MISSING",
           "detail": "cannot prove `-nodes.len + p <= -3` from cutpoint facts: -nodes.len + p <= -2, nodes.len >= 0, p >= 0, key >= 0, p >= -1",
@@ -959,12 +1036,12 @@
         },
         {
           "fn": "gd_remove",
-          "loc": "line 2514:2 (62110..62134)",
+          "loc": "line 2541:2 (62991..63015)",
           "span": [
-            62110,
-            62134
+            62991,
+            63015
           ],
-          "site_id": 667,
+          "site_id": 691,
           "site_kind": "bounds_check",
           "reason_code": "LEAN_CERT_MISSING",
           "detail": "cannot prove `-nodes.len + p <= -4` from cutpoint facts: -nodes.len + p <= -2, -nodes.len + p <= -3, nodes.len >= 0, p >= 0, key >= 0, p >= -1",
@@ -972,12 +1049,12 @@
         },
         {
           "fn": "gd_remove",
-          "loc": "line 2521:4 (62236..62253)",
+          "loc": "line 2548:4 (63117..63134)",
           "span": [
-            62236,
-            62253
+            63117,
+            63134
           ],
-          "site_id": 670,
+          "site_id": 694,
           "site_kind": "bounds_check",
           "reason_code": "LEAN_CERT_MISSING",
           "detail": "cannot prove `-nodes.len + q <= -1` from cutpoint facts: -nodes.len + p <= -2, -nodes.len + p <= -3, -nodes.len + p <= -4, -l + child <= 0, l - child <= 0, nodes.len >= 0",
@@ -985,12 +1062,12 @@
         },
         {
           "fn": "gd_remove",
-          "loc": "line 2522:4 (62257..62278)",
+          "loc": "line 2549:4 (63138..63159)",
           "span": [
-            62257,
-            62278
+            63138,
+            63159
           ],
-          "site_id": 673,
+          "site_id": 697,
           "site_kind": "bounds_check",
           "reason_code": "LEAN_CERT_MISSING",
           "detail": "cannot prove `-nodes.len + q <= -2` from cutpoint facts: -nodes.len + p <= -2, -nodes.len + p <= -3, -nodes.len + p <= -4, -l + child <= 0, l - child <= 0, -nodes.len + q <= -1",
@@ -998,12 +1075,12 @@
         },
         {
           "fn": "gd_remove",
-          "loc": "line 2524:4 (62289..62313)",
+          "loc": "line 2551:4 (63170..63194)",
           "span": [
-            62289,
-            62313
+            63170,
+            63194
           ],
-          "site_id": 676,
+          "site_id": 700,
           "site_kind": "bounds_check",
           "reason_code": "LEAN_CERT_MISSING",
           "detail": "cannot prove `-nodes.len + q <= -4` from cutpoint facts: -l + child <= 0, l - child <= 0, -nodes.len + q <= -1, -nodes.len + q <= -2, -nodes.len + __t7 <= -1, p - q <= 0",
@@ -1011,12 +1088,12 @@
         },
         {
           "fn": "gd_remove",
-          "loc": "line 2524:4 (62289..62313)",
+          "loc": "line 2551:4 (63170..63194)",
           "span": [
-            62289,
-            62313
+            63170,
+            63194
           ],
-          "site_id": 677,
+          "site_id": 701,
           "site_kind": "arith_overflow",
           "reason_code": "LEAN_CERT_MISSING",
           "detail": "cannot prove `q <= 4294967292` from cutpoint facts: -l + child <= 0, l - child <= 0, -nodes.len + q <= -1, -nodes.len + q <= -2, -nodes.len + __t7 <= -1, p - q <= 0",
@@ -1024,12 +1101,12 @@
         },
         {
           "fn": "gd_remove",
-          "loc": "line 2525:2 (62315..62344)",
+          "loc": "line 2552:2 (63196..63225)",
           "span": [
-            62315,
-            62344
+            63196,
+            63225
           ],
-          "site_id": 678,
+          "site_id": 702,
           "site_kind": "bounds_check",
           "reason_code": "LEAN_CERT_MISSING",
           "detail": "cannot prove `-nodes.len + p <= -6` from cutpoint facts: nodes.len >= 0, p >= 0, key >= 0, l >= 0, r >= 0, child >= 0",
@@ -1037,12 +1114,12 @@
         },
         {
           "fn": "gd_remove",
-          "loc": "line 2525:2 (62315..62344)",
+          "loc": "line 2552:2 (63196..63225)",
           "span": [
-            62315,
-            62344
+            63196,
+            63225
           ],
-          "site_id": 679,
+          "site_id": 703,
           "site_kind": "arith_overflow",
           "reason_code": "LEAN_CERT_MISSING",
           "detail": "cannot prove `p <= 4294967290` from cutpoint facts: nodes.len >= 0, p >= 0, key >= 0, l >= 0, r >= 0, child >= 0",
@@ -1050,12 +1127,12 @@
         },
         {
           "fn": "gd_remove",
-          "loc": "line 2527:2 (62412..62435)",
+          "loc": "line 2554:2 (63293..63316)",
           "span": [
-            62412,
-            62435
+            63293,
+            63316
           ],
-          "site_id": 681,
+          "site_id": 705,
           "site_kind": "bounds_check",
           "reason_code": "LEAN_CERT_MISSING",
           "detail": "cannot prove `-nodes.len + p <= -1` from cutpoint facts: p >= 0, key >= 0, l >= 0, r >= 0, child >= 0, p >= -5",
@@ -1063,12 +1140,12 @@
         },
         {
           "fn": "gd_remove",
-          "loc": "line 2528:2 (62437..62449)",
+          "loc": "line 2555:2 (63318..63330)",
           "span": [
-            62437,
-            62449
+            63318,
+            63330
           ],
-          "site_id": 682,
+          "site_id": 706,
           "site_kind": "bounds_check",
           "reason_code": "LEAN_CERT_MISSING",
           "detail": "cannot prove `-nodes.len + p <= -2` from cutpoint facts: -nodes.len + p <= -1, p >= 0, key >= 0, l >= 0, r >= 0, child >= 0",
@@ -1076,12 +1153,12 @@
         },
         {
           "fn": "gd_remove",
-          "loc": "line 2530:2 (62461..62474)",
+          "loc": "line 2557:2 (63342..63355)",
           "span": [
-            62461,
-            62474
+            63342,
+            63355
           ],
-          "site_id": 684,
+          "site_id": 708,
           "site_kind": "arith_overflow",
           "reason_code": "LEAN_UNTRACKED_FIELD",
           "detail": "field `t.len` has no tracked scalar value at this read",
@@ -1089,12 +1166,12 @@
         },
         {
           "fn": "gd_op",
-          "loc": "line 2550:3 (63056..63102)",
+          "loc": "line 2577:3 (63937..63983)",
           "span": [
-            63056,
-            63102
+            63937,
+            63983
           ],
-          "site_id": 690,
+          "site_id": 714,
           "site_kind": "arith_overflow",
           "reason_code": "LEAN_CERT_MISSING",
           "detail": "cannot prove `op >= 2` from cutpoint facts: nodes.len >= 0, result.len >= 0, key >= 0, value >= 0, op >= 0, p >= 0",
@@ -1102,12 +1179,12 @@
         },
         {
           "fn": "gd_op",
-          "loc": "line 2553:3 (63141..63157)",
+          "loc": "line 2580:3 (64022..64038)",
           "span": [
-            63141,
-            63157
+            64022,
+            64038
           ],
-          "site_id": 691,
+          "site_id": 715,
           "site_kind": "bounds_check",
           "reason_code": "LEAN_CERT_MISSING",
           "detail": "cannot prove `-nodes.len + p <= -2` from cutpoint facts: nodes.len >= 0, result.len >= 0, p >= 0, key >= 0, value >= 0, op >= 0",
@@ -1115,12 +1192,12 @@
         },
         {
           "fn": "gd_op",
-          "loc": "line 2553:3 (63141..63157)",
+          "loc": "line 2580:3 (64022..64038)",
           "span": [
-            63141,
-            63157
+            64022,
+            64038
           ],
-          "site_id": 692,
+          "site_id": 716,
           "site_kind": "arith_overflow",
           "reason_code": "LEAN_CERT_MISSING",
           "detail": "cannot prove `p <= 4294967294` from cutpoint facts: nodes.len >= 0, result.len >= 0, p >= 0, key >= 0, value >= 0, op >= 0",
@@ -1128,12 +1205,12 @@
         },
         {
           "fn": "rc_owner_bind",
-          "loc": "line 2966:2 (77327..77342)",
+          "loc": "line 2993:2 (78208..78223)",
           "span": [
-            77327,
-            77342
+            78208,
+            78223
           ],
-          "site_id": 809,
+          "site_id": 833,
           "site_kind": "arith_overflow",
           "reason_code": "LEAN_UNTRACKED_FIELD",
           "detail": "field `book.pending` has no tracked scalar value at this read",
@@ -1141,12 +1218,12 @@
         },
         {
           "fn": "rc_owner_retire",
-          "loc": "line 2986:2 (78140..78158)",
+          "loc": "line 3013:2 (79021..79039)",
           "span": [
-            78140,
-            78158
+            79021,
+            79039
           ],
-          "site_id": 814,
+          "site_id": 838,
           "site_kind": "bounds_check",
           "reason_code": "LEAN_NONLINEAR_OR_WRAP",
           "detail": "cannot prove `-rows.len + id <= 0` from cutpoint facts: rows.len >= 0, id >= 1, result >= 0, id >= 0",
@@ -1154,12 +1231,12 @@
         },
         {
           "fn": "rc_owner_retire",
-          "loc": "line 2988:2 (78228..78274)",
+          "loc": "line 3015:2 (79109..79155)",
           "span": [
-            78228,
-            78274
+            79109,
+            79155
           ],
-          "site_id": 816,
+          "site_id": 840,
           "site_kind": "arith_overflow",
           "reason_code": "LEAN_UNTRACKED_FIELD",
           "detail": "field `row.users` has no tracked scalar value at this read",
@@ -1167,12 +1244,12 @@
         },
         {
           "fn": "rc_owner_retire",
-          "loc": "line 2989:2 (78276..78288)",
+          "loc": "line 3016:2 (79157..79169)",
           "span": [
-            78276,
-            78288
+            79157,
+            79169
           ],
-          "site_id": 817,
+          "site_id": 841,
           "site_kind": "arith_overflow",
           "reason_code": "LEAN_UNTRACKED_FIELD",
           "detail": "field `row.users` has no tracked scalar value at this read",
@@ -1180,12 +1257,12 @@
         },
         {
           "fn": "rc_owner_retire",
-          "loc": "line 2990:2 (78290..78344)",
+          "loc": "line 3017:2 (79171..79225)",
           "span": [
-            78290,
-            78344
+            79171,
+            79225
           ],
-          "site_id": 818,
+          "site_id": 842,
           "site_kind": "call_requires",
           "reason_code": "LEAN_CERT_MISSING",
           "detail": "cannot prove callee precondition `-rows.len + id <= 0` from cutpoint facts: rows.len >= 0, id >= 1, result >= 0, id >= 0",
@@ -1193,12 +1270,12 @@
         },
         {
           "fn": "rc_owner_drain",
-          "loc": "line 2996:2 (78544..78562)",
+          "loc": "line 3023:2 (79425..79443)",
           "span": [
-            78544,
-            78562
+            79425,
+            79443
           ],
-          "site_id": 819,
+          "site_id": 843,
           "site_kind": "bounds_check",
           "reason_code": "LEAN_NONLINEAR_OR_WRAP",
           "detail": "cannot prove `-rows.len + id <= 0` from cutpoint facts: rows.len >= 0, id >= 1, id >= 0",
@@ -1206,12 +1283,12 @@
         },
         {
           "fn": "rc_owner_drain",
-          "loc": "line 2999:2 (78715..78730)",
+          "loc": "line 3026:2 (79596..79611)",
           "span": [
-            78715,
-            78730
+            79596,
+            79611
           ],
-          "site_id": 821,
+          "site_id": 845,
           "site_kind": "arith_overflow",
           "reason_code": "LEAN_NONLINEAR_OR_WRAP",
           "detail": "cannot prove `snapshot(book.pending) >= 1` from cutpoint facts: rows.len >= 0, id >= 1, snapshot(book.pending) >= 0, id >= 0",
@@ -1219,12 +1296,12 @@
         },
         {
           "fn": "rc_owner_drain",
-          "loc": "line 3004:2 (78807..78861)",
+          "loc": "line 3031:2 (79688..79742)",
           "span": [
-            78807,
-            78861
+            79688,
+            79742
           ],
-          "site_id": 822,
+          "site_id": 846,
           "site_kind": "call_requires",
           "reason_code": "LEAN_CERT_MISSING",
           "detail": "cannot prove callee precondition `-rows.len + id <= 0` from cutpoint facts: rows.len >= 0, id >= 1, snapshot(book.pending) >= 0, id >= 0",
@@ -1232,12 +1309,12 @@
         },
         {
           "fn": "rc_order_rows",
-          "loc": "line 3096:4 (81838..81857)",
+          "loc": "line 3123:4 (82719..82738)",
           "span": [
-            81838,
-            81857
+            82719,
+            82738
           ],
-          "site_id": 861,
+          "site_id": 885,
           "site_kind": "arith_overflow",
           "reason_code": "LEAN_NONLINEAR_OR_WRAP",
           "detail": "cannot prove `at - j#13 <= 0` from cutpoint facts: -left.len + n <= 0, -left.len + at <= 0, -n + at <= 0, -left.len + j#13 <= 0, -n + j#13 <= 0, -n + j#13 <= -1",
@@ -1245,12 +1322,12 @@
         },
         {
           "fn": "rc_order_rows",
-          "loc": "line 3096:4 (81838..81857)",
+          "loc": "line 3123:4 (82719..82738)",
           "span": [
-            81838,
-            81857
+            82719,
+            82738
           ],
-          "site_id": 863,
+          "site_id": 887,
           "site_kind": "bounds_check",
           "reason_code": "LEAN_NONLINEAR_OR_WRAP",
           "detail": "cannot prove `-right.len + __t4 <= -1` from cutpoint facts: -left.len + n <= 0, -left.len + at <= 0, -n + at <= 0, -left.len + j#13 <= 0, -n + j#13 <= 0, -n + j#13 <= -1",
@@ -1258,20 +1335,145 @@
         },
         {
           "fn": "rc_order_rows",
-          "loc": "line 3101:4 (81987..82005)",
+          "loc": "line 3128:4 (82868..82886)",
           "span": [
-            81987,
-            82005
+            82868,
+            82886
           ],
-          "site_id": 869,
+          "site_id": 893,
           "site_kind": "bounds_check",
           "reason_code": "LEAN_NONLINEAR_OR_WRAP",
           "detail": "cannot prove `-left.len + __t6 <= -1` from cutpoint facts: -left.len + n <= 0, n + m <= 512, n + j#16 <= 512, -right.len + m <= 0, -right.len + j#16 <= 0, -m + j#16 <= 0",
           "hint": "this record field read has no tracked scalar value; Bind the field to a local after the last possible write or call. Guard and use that same local. For a bound from another field of the same record, compare the fields first in `and` or `or` only if both tests can safely run in either order."
+        },
+        {
+          "fn": "rc_storage_find",
+          "loc": "line 3178:3 (84597..84617)",
+          "span": [
+            84597,
+            84617
+          ],
+          "site_id": 906,
+          "site_kind": "arith_overflow",
+          "reason_code": "LEAN_NONLINEAR_OR_WRAP",
+          "detail": "multiplicative/divisive expression is non-linear in Lean CheckIr",
+          "hint": "Introduce a bounded linear intermediate or check/guard the scaled index before indexing."
+        },
+        {
+          "fn": "rc_storage_find",
+          "loc": "line 3179:3 (84620..84668)",
+          "span": [
+            84620,
+            84668
+          ],
+          "site_id": 907,
+          "site_kind": "bounds_check",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove `-directory.len + mid <= -1` from cutpoint facts: -directory.len + hi <= 0, lo - hi <= -1, directory.len >= 0, digest >= 0, lo >= 0, hi >= 0",
+          "hint": "Establish `-directory.len + mid <= -1` via a `requires:`, loop `invariant`, or linear guard before this access."
+        },
+        {
+          "fn": "rc_storage_use",
+          "loc": "line 3215:2 (86148..86166)",
+          "span": [
+            86148,
+            86166
+          ],
+          "site_id": 922,
+          "site_kind": "bounds_check",
+          "reason_code": "LEAN_NONLINEAR_OR_WRAP",
+          "detail": "cannot prove `-rows.len + id <= 0` from cutpoint facts: -directory.len + at <= -1, rows.len >= 0, directory.len >= 1, at >= 0, id >= 1, id >= 0",
+          "hint": "this record field read has no tracked scalar value; Bind the field to a local after the last possible write or call. Guard and use that same local. For a bound from another field of the same record, compare the fields first in `and` or `or` only if both tests can safely run in either order."
+        },
+        {
+          "fn": "rc_storage_use",
+          "loc": "line 3221:3 (86361..86375)",
+          "span": [
+            86361,
+            86375
+          ],
+          "site_id": 925,
+          "site_kind": "bounds_check",
+          "reason_code": "LEAN_NONLINEAR_OR_WRAP",
+          "detail": "cannot prove `-rows.len + id <= 0` from cutpoint facts: -directory.len + at <= -1, rows.len >= 0, directory.len >= 1, at >= 0, id >= 1, next >= 0",
+          "hint": "this record field read has no tracked scalar value; Bind the field to a local after the last possible write or call. Guard and use that same local. For a bound from another field of the same record, compare the fields first in `and` or `or` only if both tests can safely run in either order."
+        },
+        {
+          "fn": "rc_storage_use",
+          "loc": "line 3228:2 (86619..86653)",
+          "span": [
+            86619,
+            86653
+          ],
+          "site_id": 932,
+          "site_kind": "arith_overflow",
+          "reason_code": "LEAN_NONLINEAR_OR_WRAP",
+          "detail": "integer cast is not directly linearized in Lean CheckIr",
+          "hint": "Keep index arithmetic in `u32` or add an explicit linear guard after the cast."
+        },
+        {
+          "fn": "rc_storage_range",
+          "loc": "line 3243:2 (87112..87146)",
+          "span": [
+            87112,
+            87146
+          ],
+          "site_id": 934,
+          "site_kind": "div_zero",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "operand range hyp missing for `0 <= 5` in cutpoint facts: nodes.len >= 0, ranges.len >= 0, need >= 0",
+          "hint": "Guard divisor (`0 <= 5`) before division/remainder."
+        },
+        {
+          "fn": "rc_storage_range",
+          "loc": "line 3248:3 (87296..87323)",
+          "span": [
+            87296,
+            87323
+          ],
+          "site_id": 936,
+          "site_kind": "bounds_check",
+          "reason_code": "LEAN_NONLINEAR_OR_WRAP",
+          "detail": "cannot prove `-ranges.len + at <= -1` from cutpoint facts: nodes.len >= 0, ranges.len >= 0, need >= 0, at >= 0",
+          "hint": "this record field read has no tracked scalar value; Bind the field to a local after the last possible write or call. Guard and use that same local. For a bound from another field of the same record, compare the fields first in `and` or `or` only if both tests can safely run in either order."
+        },
+        {
+          "fn": "rc_storage_range",
+          "loc": "line 3249:3 (87326..87406)",
+          "span": [
+            87326,
+            87406
+          ],
+          "site_id": 937,
+          "site_kind": "bounds_check",
+          "reason_code": "LEAN_NONLINEAR_OR_WRAP",
+          "detail": "cannot prove `-ranges.len + at <= -1` from cutpoint facts: nodes.len >= 0, ranges.len >= 0, need >= 0, at >= 0",
+          "hint": "this record field read has no tracked scalar value; Bind the field to a local after the last possible write or call. Guard and use that same local. For a bound from another field of the same record, compare the fields first in `and` or `or` only if both tests can safely run in either order."
+        },
+        {
+          "fn": "rc_storage_find",
+          "loc": "line 3175:2 (84533..84545)",
+          "span": [
+            84533,
+            84545
+          ],
+          "site_id": null,
+          "site_kind": "loop_cutpoint",
+          "reason_code": "LEAN_CUTPOINT_FAIL",
+          "detail": "`while` loop invariant `lo - hi <= 0` not inductive across back-edge/continue",
+          "hint": "Strengthen or fix the `while` loop `invariant` so it holds after every iteration and `continue`."
         }
       ]
     },
     "2": {
+      "generated_per_entry": 1000000,
+      "generated_entries": [
+        "decode",
+        "encode",
+        "admit",
+        "mix",
+        "order_cmp"
+      ],
       "inputs": {
         "pages": 22,
         "runs": 120,
@@ -1297,18 +1499,18 @@
       "generation_frames": 512,
       "scoped_owner_rounds": 32,
       "scoped_owner_operations": 4032,
-      "mutations": 170,
-      "seed_digest": "414134eb90cfc1378d526b0229d7d939a54c9266b40ab5a15a2d16fff375ed8b",
+      "mutations": 181,
+      "seed_digest": "b43bb0b348c2e49397bbed2fa7e19d831264283f8f384513d0a7a38a7fd1bfc0",
       "sweep": {
-        "tried": 667,
-        "refused": 605,
-        "equivalent": 62,
-        "files": 17,
-        "sha256": "7f9098302ac80c9fde175b47ef85fc18576ad447fc5b64eb62a6eb284f783585"
+        "tried": 747,
+        "refused": 686,
+        "equivalent": 61,
+        "files": 19,
+        "sha256": "82b9b245e3022ce257391fad634a4b75b6494069748e90ae389391a533e59c56"
       },
       "instance_comparisons": 36,
-      "wasm": 55,
-      "native": 55,
+      "wasm": 62,
+      "native": 62,
       "arms": 3
     },
     "3": {
@@ -1346,10 +1548,10 @@
           "first_run_counts_its_free_slot_conversion",
           "first_run_preserves_single_allocations_and_their_holes",
           "payload_runs_use_the_lowest_contiguous_space_and_free_whole",
-          "seeded_repeated_hole_search_is_refused",
           "seeded_repeated_conversion_is_refused",
-          "seeded_unzeroed_payload_run_is_refused",
+          "seeded_repeated_hole_search_is_refused",
           "seeded_split_payload_run_is_refused",
+          "seeded_unzeroed_payload_run_is_refused",
           "seeded_wrong_payload_offset_is_refused"
         ],
         "consumer_laws": [
@@ -1384,14 +1586,11 @@
         ]
       },
       "pose_ends_readback": 2,
-      "archive_sha256": "52a8fbbc7d2ecddfd25ee9a6197f2d1b5dc8f7aeb12c3e49870d9e9cd28aa076",
+      "archive_sha256": "44dbd7c4fff2dbba80f14bcd6cd5564c473e0526d0d6d9e7d28fe4ef86debc42",
       "refused_bypasses": {
         "rc_chunks_give": "records_clip_lifecycle_and_refusal_codes",
         "rc_chunks_take": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
-        "rc_index_edit": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
-        "rc_index_need": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
         "rc_index_new": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
-        "rc_index_read": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
         "rc_instance_slot": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
         "rc_list_answer": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
         "rc_list_insert": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
@@ -1421,13 +1620,8 @@
         "rc_order_rows": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
         "rc_order_seek": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
         "rc_order_walk": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
-        "rc_owner_bind": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
         "rc_owner_bucket": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
         "rc_owner_drain": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
-        "rc_owner_forget": "records_clip_lifecycle_and_refusal_codes",
-        "rc_owner_links": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
-        "rc_owner_probe": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
-        "rc_owner_retire": "records_clip_lifecycle_and_refusal_codes",
         "rc_pose_admit": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
         "rc_pose_cover": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
         "rc_pose_decode": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
@@ -1436,7 +1630,6 @@
         "rc_pose_mix": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
         "rc_pose_read": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
         "rc_pose_route": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
-        "rc_pose_use": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
         "rc_poses_finish": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
         "rc_poses_set": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
         "rc_poses_turn": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
@@ -1449,6 +1642,13 @@
         "rc_sparse_forget": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
         "rc_sparse_has": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
         "rc_sparse_need": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_storage_bind": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_storage_candidate": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_storage_compare": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_storage_drop": "records_clip_lifecycle_and_refusal_codes",
+        "rc_storage_find": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_storage_keep": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_storage_use": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
         "rc_list_rekey": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
         "rc_mirror_count": "records::payload_run_tests::payload_runs_use_the_lowest_contiguous_space_and_free_whole",
         "rc_mirror_set_slice": "records::payload_run_tests::payload_runs_use_the_lowest_contiguous_space_and_free_whole",
@@ -1457,11 +1657,96 @@
         "rc_runs_activate": "records::payload_run_tests::first_run_counts_its_free_slot_conversion",
         "rc_sparse_first": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
         "rc_dirty_mark": "asset_geometry::a_rebuild_during_arrival_replays_only_the_ranges_that_arrived",
+        "rc_index_need": "consumer_laws::free_run_predecessor_descends_once_at_both_sizes",
         "rc_pose_holds": "defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
         "rc_pose_issue": "consumer_laws::free_run_predecessor_descends_once_at_both_sizes",
-        "rc_pose_named": "consumer_laws::free_run_predecessor_descends_once_at_both_sizes",
-        "rc_pose_next": "consumer_laws::free_run_predecessor_descends_once_at_both_sizes"
-      }
+        "rc_pose_next": "consumer_laws::free_run_predecessor_descends_once_at_both_sizes",
+        "rc_storage_named": "consumer_laws::free_run_predecessor_descends_once_at_both_sizes",
+        "rc_storage_range": "consumer_laws::free_run_predecessor_descends_once_at_both_sizes"
+      },
+      "refused_replacements": {
+        "rc_pose_cover": "native generation trace",
+        "rc_chunks_give": "records_clip_lifecycle_and_refusal_codes",
+        "rc_chunks_take": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_index_new": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_instance_slot": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_list_answer": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_list_insert": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_list_query": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_list_remove": "records_clip_lifecycle_and_refusal_codes",
+        "rc_mirror_capacity": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_mirror_commit": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_mirror_drain": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_mirror_get": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_mirror_mark_all": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_mirror_new": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_mirror_of": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_mirror_prepare": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_mirror_range": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_mirror_replay": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_mirror_required": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_mirror_set": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_mirror_truncate": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_mirror_upload": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_mirror_uploaded": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_order_bytes": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_order_cmp": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_order_directory": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_order_payload": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_order_position": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_order_probe": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_order_rows": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_order_seek": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_order_walk": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_owner_bucket": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_owner_drain": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_pose_admit": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_pose_decode": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_pose_encode": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_pose_mix": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_pose_read": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_pose_route": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_poses_finish": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_poses_set": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_poses_turn": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_runs_take": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_slots_release": "records_clip_lifecycle_and_refusal_codes",
+        "rc_slots_route": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_sparse_apply": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_sparse_forget": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_sparse_need": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_storage_bind": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_storage_candidate": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_storage_compare": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_storage_drop": "records_clip_lifecycle_and_refusal_codes",
+        "rc_storage_find": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_storage_keep": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_storage_use": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_list_rekey": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_mirror_count": "records::payload_run_tests::payload_runs_use_the_lowest_contiguous_space_and_free_whole",
+        "rc_mirror_set_slice": "records::payload_run_tests::payload_runs_use_the_lowest_contiguous_space_and_free_whole",
+        "rc_order_sides": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_pose_copy": "records::payload_run_tests::payload_runs_use_the_lowest_contiguous_space_and_free_whole",
+        "rc_runs_activate": "records::payload_run_tests::first_run_counts_its_free_slot_conversion",
+        "rc_scope_pack": "arrival::tests::registration_and_cancellation_visit_only_the_named_scope",
+        "rc_scope_unpack": "arrival::tests::seeded_scope_scan_is_refused",
+        "rc_sparse_first": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_dirty_mark": "asset_geometry::a_rebuild_during_arrival_replays_only_the_ranges_that_arrived",
+        "rc_index_need": "consumer_laws::free_run_predecessor_descends_once_at_both_sizes",
+        "rc_pose_extent": "consumer_laws::seeded_dense_pose_sets_are_refused",
+        "rc_pose_holds": "defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
+        "rc_pose_issue": "consumer_laws::free_run_predecessor_descends_once_at_both_sizes",
+        "rc_pose_next": "consumer_laws::free_run_predecessor_descends_once_at_both_sizes",
+        "rc_sparse_has": "pose_reads::cached_owner_reads_current_without_a_record",
+        "rc_storage_named": "consumer_laws::free_run_predecessor_descends_once_at_both_sizes",
+        "rc_storage_range": "consumer_laws::free_run_predecessor_descends_once_at_both_sizes"
+      },
+      "cover_control": [
+        [
+          "stream 3955202841 1607946775",
+          "stream 1717212697 2429577806"
+        ]
+      ]
     }
   }
 }
