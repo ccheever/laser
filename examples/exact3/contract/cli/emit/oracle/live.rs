@@ -72,10 +72,17 @@ fn emit_runtime_calls() {
     compare!("cli_emit_overlay+cli_emit_exports", from_overlay());
     {
         // DRIVE
-        compare!(
-            "cli_emit_driver+cli_emit_lease+cli_emit_records",
-            from_contract().map(|(plan, names)| (plan.encode(), names))
-        );
+        // The invalid design stops the loader before it can publish units.
+        compare!("cli_emit_driver+cli_emit_batch", {
+            let errors = from_contract().err().unwrap();
+            assert_eq!(errors[0].id, "forma-unreadable");
+            errors
+        });
+        std::fs::remove_file(&design).unwrap();
+        compare!("cli_emit_driver+cli_emit_lease+cli_emit_records", {
+            let (plan, names) = from_contract().unwrap();
+            (plan.encode(), names)
+        });
         std::fs::write(&path, src).unwrap();
     }
     std::fs::write(&design, source).unwrap();
@@ -169,7 +176,7 @@ fn emit_runtime_calls() {
         assert!(unknown.iter().all(
             |e| e.message.contains("save") || e.related.iter().any(|r| r.note.contains("save"))
         ));
-        (&first.id, &first.message, &errors)
+        (first.id.clone(), first.message.clone(), errors)
     });
     std::fs::write(&path, contract).unwrap();
     let dts = crate::typescript(&cli_plan).unwrap();

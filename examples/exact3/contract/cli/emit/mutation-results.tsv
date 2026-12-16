@@ -149,13 +149,13 @@ editor.lsrk	44	1	ids.len<count	false	refused	4	if ids.len<count: return -1
 editor.lsrk	44	1	ids.len<count	true	refused	3	if ids.len<count: return -1
 editor.lsrk	45	1	<	<=	refused	0	for i in 0..<count:
 editor.lsrk	56	1	!=	==	refused	3	if rows.len%5!=0: return PLAN_CODE_BAD_ROW
-driver.lsrk	48	1	!=	==	refused	26	if history[at]!=1 or history[at+1]!=1 or history[at+2]!=as_u64(i): return 11
-driver.lsrk	48	1	or	and	refused	27	if history[at]!=1 or history[at+1]!=1 or history[at+2]!=as_u64(i): return 11
-driver.lsrk	53	1	>	>=	refused	36	if i>0 and kind==3 and op!=31: return 11
-driver.lsrk	53	1	!=	==	refused	19	if i>0 and kind==3 and op!=31: return 11
-driver.lsrk	56	1	i==2 and op!=23	true	refused	26	if i==2 and op!=23: return 11
-driver.lsrk	57	1	>=	>	refused	26	if i>=3:
+driver.lsrk	48	1	!=	==	refused	32	if history[at]!=1 or history[at+1]!=1 or history[at+2]!=as_u64(i): return 11
+driver.lsrk	48	1	or	and	refused	34	if history[at]!=1 or history[at+1]!=1 or history[at+2]!=as_u64(i): return 11
+driver.lsrk	53	1	>	>=	refused	30	if i>0 and kind==3 and op!=31: return 11
+driver.lsrk	53	1	!=	==	refused	43	if i>0 and kind==3 and op!=31: return 11
+driver.lsrk	56	1	i==2 and op!=23	true	refused	44	if i==2 and op!=23: return 11
+driver.lsrk	57	1	>=	>	refused	40	if i>=3:
 driver.lsrk	77	1	not cli_compile_warnings(turn:, edit rows: warnings, first: 0, syntax_errors: false)	true	refused	0	if not cli_compile_warnings(turn:, edit rows: warnings, first: 0, syntax_errors: false): return 11
-driver.lsrk	92	1	fields.len%6!=0	false	refused	32	if fields.len%6!=0: return -2
+driver.lsrk	92	1	fields.len%6!=0	false	refused	27	if fields.len%6!=0: return -2
 driver.lsrk	103	1	not cli_diagnostic_write(rows:, batch:, index: i, edit dst: dst.tail_mut(i*6))	true	refused	0	if not cli_diagnostic_write(rows:, batch:, index: i, edit dst: dst.tail_mut(i*6)): return -1
-driver.lsrk	131	1	not	(removed)	refused	23	if not deps.push(CliPackage(name: packages[at], version: packages[at+1], root: packages[at+2], manifest: packages[at+3])): return -3
+driver.lsrk	131	1	not	(removed)	refused	30	if not deps.push(CliPackage(name: packages[at], version: packages[at+1], root: packages[at+2], manifest: packages[at+3])): return -3

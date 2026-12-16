@@ -122,6 +122,6 @@ edited implementation filenames. Counts exclude retained trials. See [audit resp
 The benchmark uses the adapter's emit function and separately times prevalidated
 writers. See [research](research.md) for comparison limits.
 
-The check uses 3,134 lines of harness under oracle, 1,038 in oracle/adapter
+The check uses 3,141 lines of harness under oracle, 1,038 in oracle/adapter
 and six in check.sh. These counts include test code and exclude data,
 generated bindings, vendored files and shared tools.
