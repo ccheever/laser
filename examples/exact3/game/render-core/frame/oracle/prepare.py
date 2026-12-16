@@ -122,6 +122,9 @@ def report(s):
     return s.replace('self.tick.0.saturating_sub(1)','k::rc_report_tick(self.tick.0).unwrap()')
 
 def look(s):
+    from pathlib import Path
+    import runpy
+    s=runpy.run_path(str(Path(__file__).parent/'adapter/reporting.py'))['adapt'](s)
     s=splice(s,'        let Some((virtual_size, viewport))', '    }\n}\n\n/// The totals', '''        let mut words=rect.map(f32::to_bits);
         let grid=self.pixel_grid.map(|([w,h],[x,y,sw,sh])|[w,h,x,y,sw,sh]);
         assert!(k::rc_virtual_rect(grid.as_ref().map_or(&[][..],|g|&g[..]),&mut words).unwrap());
@@ -139,7 +142,7 @@ def look(s):
         k::rc_frame_wants(&prior,self.epoch,seat.epoch,scheduled,force,paused,deadline,seat.rig_moving,
             !deadline && !seat.rig_moving && !(force&&scheduled) && self.writing()).unwrap()
 ''')
-    s=splice(s,'        let passes = schedule.unwrap_or','        let phased =', """        let passes = match k::rc_report_schedule(schedule.is_some(),!seat.schedule.is_empty()).unwrap() {
+    s=splice(s,'        let passes = schedule.unwrap_or','        let id = self.id(view);', """        let passes = match k::rc_report_schedule(schedule.is_some(),!seat.schedule.is_empty()).unwrap() {
             0 => &SCHEDULE[..], 1 => &seat.schedule, 2 => schedule.unwrap(), _ => unreachable!(),
         };
 """)

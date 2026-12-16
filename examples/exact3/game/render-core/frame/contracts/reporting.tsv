@@ -1,0 +1,37 @@
+file	line	class	was	became	result	seconds	source
+reporting.lsrk	10	1	not rc_seat_visible(row:,view:,generation:,serial:)	false	refused	1	if not rc_seat_visible(row:,view:,generation:,serial:): return 0
+reporting.lsrk	10	1	not	(removed)	refused	3	if not rc_seat_visible(row:,view:,generation:,serial:): return 0
+reporting.lsrk	10	1	not rc_seat_visible(row:,view:,generation:,serial:)	true	refused	1	if not rc_seat_visible(row:,view:,generation:,serial:): return 0
+reporting.lsrk	10	3	0	1	refused	2	if not rc_seat_visible(row:,view:,generation:,serial:): return 0
+reporting.lsrk	11	3	0	1	refused	2	var pixel:u32=0
+reporting.lsrk	12	1	grid	true	refused	2	if grid: pixel=1
+reporting.lsrk	12	1	grid	false	refused	3	if grid: pixel=1
+reporting.lsrk	12	3	1	2	refused	3	if grid: pixel=1
+reporting.lsrk	12	3	1	0	refused	2	if grid: pixel=1
+reporting.lsrk	13	3	0	1	refused	3	report=RcLookReport(tick:,phase:,width:,height:,pixel_grid:pixel,seen:0,particles:0,rejected:0,capacities:0,effects:0,totals:0)
+reporting.lsrk	13	3	0	1	refused	2	report=RcLookReport(tick:,phase:,width:,height:,pixel_grid:pixel,seen:0,particles:0,rejected:0,capacities:0,effects:0,totals:0)
+reporting.lsrk	13	3	0	1	refused	2	report=RcLookReport(tick:,phase:,width:,height:,pixel_grid:pixel,seen:0,particles:0,rejected:0,capacities:0,effects:0,totals:0)
+reporting.lsrk	13	3	0	1	refused	2	report=RcLookReport(tick:,phase:,width:,height:,pixel_grid:pixel,seen:0,particles:0,rejected:0,capacities:0,effects:0,totals:0)
+reporting.lsrk	13	3	0	1	refused	2	report=RcLookReport(tick:,phase:,width:,height:,pixel_grid:pixel,seen:0,particles:0,rejected:0,capacities:0,effects:0,totals:0)
+reporting.lsrk	13	3	0	1	refused	2	report=RcLookReport(tick:,phase:,width:,height:,pixel_grid:pixel,seen:0,particles:0,rejected:0,capacities:0,effects:0,totals:0)
+reporting.lsrk	14	1	!=	==	refused	2	let phased=blended and (explicit or (rc_post_actions(hooks:)&1)!=0)
+reporting.lsrk	14	1	and	or	refused	2	let phased=blended and (explicit or (rc_post_actions(hooks:)&1)!=0)
+reporting.lsrk	14	1	or	and	refused	3	let phased=blended and (explicit or (rc_post_actions(hooks:)&1)!=0)
+reporting.lsrk	14	2	&	|	refused	3	let phased=blended and (explicit or (rc_post_actions(hooks:)&1)!=0)
+reporting.lsrk	14	3	1	2	refused	2	let phased=blended and (explicit or (rc_post_actions(hooks:)&1)!=0)
+reporting.lsrk	14	3	1	0	refused	3	let phased=blended and (explicit or (rc_post_actions(hooks:)&1)!=0)
+reporting.lsrk	14	3	0	1	refused	2	let phased=blended and (explicit or (rc_post_actions(hooks:)&1)!=0)
+reporting.lsrk	15	1	culling	true	refused	2	if culling:
+reporting.lsrk	15	1	culling	false	refused	2	if culling:
+reporting.lsrk	16	1	phased	true	refused	2	if phased: return 5
+reporting.lsrk	16	1	phased	false	refused	3	if phased: return 5
+reporting.lsrk	16	3	5	4	refused	2	if phased: return 5
+reporting.lsrk	16	3	5	6	refused	2	if phased: return 5
+reporting.lsrk	17	3	4	3	refused	2	return 4
+reporting.lsrk	17	3	4	5	refused	2	return 4
+reporting.lsrk	18	1	phased	false	refused	2	if phased: return 2
+reporting.lsrk	18	1	phased	true	refused	2	if phased: return 2
+reporting.lsrk	18	3	2	1	refused	3	if phased: return 2
+reporting.lsrk	18	3	2	3	refused	2	if phased: return 2
+reporting.lsrk	19	3	1	2	refused	2	return 1
+reporting.lsrk	19	3	1	0	refused	2	return 1

@@ -41,7 +41,7 @@ fn main() {
         assert!(k::rc_frame_publish(&mut tickets,ticket,1,13,12).unwrap());
         assert!(k::rc_frame_visible(&tickets,ticket,seed,13).unwrap());
         assert!(!k::rc_frame_visible(&tickets,ticket,seed,14).unwrap());
-        assert!(k::rc_frame_forget(&mut tickets,ticket,seed).unwrap());
+
         let lit=seed&1!=0;
         let multi=seed&2!=0;
         assert_eq!(k::rc_frame_install_post(&mut hooks,lit,multi).unwrap(),1+(seed&3));
@@ -50,6 +50,16 @@ fn main() {
         assert_eq!(k::rc_frame_install_layers(&mut hooks,mips).unwrap(),mips || layers==0);
         if mips || layers==0 { layers=1+u32::from(mips); }
         assert_eq!(hooks.layers,layers);
+        let mut report=k::RcLookReport::default();
+        let phase=[0u32,0x80000000,1,0x7f800000,0xff800000,0x7fc00bad,0x7fa00007,seed][i as usize%8];
+        let (explicit,blended,culling)=(seed&16!=0,seed&32!=0,seed&64!=0);
+        let mode=k::rc_frame_report_open(&mut report,&tickets[0],seed,i+1,13,hooks,
+            explicit,blended,culling,i as u64,phase,seed,!seed,multi).unwrap();
+        let phased=blended && (explicit || lit);
+        assert_eq!(mode,1+u32::from(phased)+3*u32::from(culling));
+        assert_eq!((report.tick,report.phase,report.width,report.height,report.pixel_grid),
+                   (i as u64,phase,seed,!seed,u32::from(multi)));
+        assert!(k::rc_frame_forget(&mut tickets,ticket,seed).unwrap());
         let batch=k::RcCheckedBatch{count:seed%6,span_count:(seed>>8)%2,..Default::default()};
         let plan=k::RcPlan{count:1,batches:1,producer:0};
         assert_eq!(k::rc_frame_plan_draws(plan,&[Default::default(),batch]).unwrap(),

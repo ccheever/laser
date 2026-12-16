@@ -30,3 +30,17 @@ probes. RcProducerCalls currently covers pending and until. Frame still
 needs the draw, prepare and view_moving requests, live batch spans and
 the typed callback results. The existing overlay already routes uniform
 time through RcUniformState and rc_displayed_tick.
+
+### frame/report.rs
+
+Import RcLookReport, RcPassHooks and RcSeatSlot. The report opens
+against the serial and generation held by the live seat. K publishes
+the header and picks the count operation. Registration selector 3,
+rc_deadline_first and rc_deadline_resume are already connected in
+the production join. The overlay still needs producer report and
+draw request and response types, including a borrowed Pass, culling
+matrix, blend order and fault status. RcLookReport provides integer
+indices for outputs without an append API for Seen, particles,
+rejections, capacities or effects. Please publish the typed output
+tables and their allocation and rollback protocol. The slot table
+does not enumerate the actual seat resources for target retirement.

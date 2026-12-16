@@ -1,5 +1,6 @@
 """Stage the lead's modules unchanged and link the frame consumers."""
 import hashlib
+import re
 import os
 from pathlib import Path
 import subprocess
@@ -13,8 +14,18 @@ def build(src):
     work=Path(tempfile.mkdtemp(prefix='contract.',dir=src.parents[3]))
     target=Path(os.environ['CARGO_TARGET_DIR'])/'rc-ffi'
     target.mkdir(exist_ok=True,parents=True)
-    stage(work,'state')
-    (work/'state.lsrk').rename(work/'borrowed.lsrk')
+    imports={}
+    bodies=[]
+    for unit in sorted(here.glob('*.lsrk')):
+        if unit.stem.endswith('_test'): continue
+        stage(work,unit.stem)
+        for line in unit.read_text().splitlines():
+            found=re.fullmatch(r'from "([^"]+)" import (.*)',line)
+            if found:
+                imports.setdefault(found[1],set()).update(m.strip() for m in found[2].split(','))
+            else: bodies.append(line)
+    header=[f'from "{file}" import '+', '.join(sorted(names)) for file,names in imports.items()]
+    (work/'borrowed.lsrk').write_text('\n'.join(header+bodies)+'\n')
     def run(*cmd):
         p=subprocess.run(cmd,cwd=work,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
         (work/(Path(cmd[0]).name+'.log')).write_text(p.stdout)
