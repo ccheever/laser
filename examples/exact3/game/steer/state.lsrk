@@ -1,4 +1,4 @@
-from "rows.lsrk" import StPoseRow, StRates
+from "rows.lsrk" import StPoseRow, StRates, StDiagnostic
 
 fn st_absent() -> StPoseRow:
 	return StPoseRow(live: 0, generation: 0, tx: 0, ty: 0, tz: 0, qx: 0, qy: 0, qz: 0, qw: 0, sx: 0, sy: 0, sz: 0, ax: 0, ay: 0, az: 0)
@@ -31,3 +31,31 @@ pub fn st_project_pose(edit rows: Slice[StPoseRow],start,slot,generation,plane: 
 pub fn st_rates(speed,rate,hz: u32) -> StRates:
 	let cfg=st_limits(speed:,rate:,hz:,plane: 0,fault: 0)
 	return StRates(code: cfg.code,max_speed: f32_from_bits(cfg.speed),turn_rate: f32_from_bits(cfg.rate),hz: cfg.hz)
+
+// Names are the macro identifiers supplied by the delivery boundary.
+fn st_slot_by_name(name: Slice[u8]) -> u32:
+	if name.len==18 and name.eq_at(0,b"arrive_slow_radius"): return 0
+	if name.len==12 and name.eq_at(0,b"blend_weight"): return 1
+	if name.len==11 and name.eq_at(0,b"cand_facing"): return 2
+	if name.len==8 and name.eq_at(0,b"cand_vel"): return 3
+	if name.len==12 and name.eq_at(0,b"follow_empty"): return 4
+	if name.len==10 and name.eq_at(0,b"follow_idx"): return 5
+	if name.len==15 and name.eq_at(0,b"follow_waypoint"): return 6
+	if name.len==7 and name.eq_at(0,b"hz_zero"): return 7
+	if name.len==15 and name.eq_at(0,b"negative_scalar"): return 8
+	if name.len==22 and name.eq_at(0,b"non_finite_translation"): return 9
+	if name.len==14 and name.eq_at(0,b"non_finite_vec"): return 10
+	if name.len==17 and name.eq_at(0,b"non_unit_rotation"): return 11
+	if name.len==14 and name.eq_at(0,b"priority_empty"): return 12
+	if name.len==14 and name.eq_at(0,b"priority_plane"): return 13
+	if name.len==14 and name.eq_at(0,b"priority_speed"): return 14
+	if name.len==13 and name.eq_at(0,b"priority_tilt"): return 15
+	if name.len==10 and name.eq_at(0,b"school_len"): return 16
+	if name.len==19 and name.eq_at(0,b"school_missing_pose"): return 17
+	return 0xffffffff
+
+@export_abi
+pub fn st_resolve(name: Slice[u8],arity: u32) -> StDiagnostic:
+	let slot=st_slot_by_name(name)
+	let code=st_diagnostic(slot:,arity:)
+	return StDiagnostic(code:,debug: st_debug_mask(code))

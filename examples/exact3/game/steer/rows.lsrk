@@ -21,3 +21,7 @@ pub record StRates:
 	max_speed: f32
 	turn_rate: f32
 	hz: u32
+
+pub record StDiagnostic:
+	code: u32
+	debug: u32
