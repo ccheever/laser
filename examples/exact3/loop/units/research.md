@@ -1051,3 +1051,66 @@ differ from serde:
 The final comparison found no other difference in one million
 inputs. 67 new Rust rows from these classes are in oracle/decode.jsonl
 (1,551 lines).
+
+## The budget report on the shared catalog
+
+On 2026-12-16 the whole body of Units::budget_report_for moved into K
+(report.lsrk). It is the first consumer of the published unit catalog
+(shared/unit_catalog.lsrk). The Rust adapter converts Units to catalog
+words, lends ten loans and builds BudgetDistribution, the errors and
+the priced rows from K's result words. Before this step, Rust called
+the K pieces (pricing, path ranges, endpoints, the projection, the
+workspace sum, margins, warning order, copies) one at a time and glued
+their answers together. K now does that orchestration as well: the path
+cases, the prefix table, the owner ranges, the closures, the sweep,
+the every-path refusals, the error order, the copied declarations and
+the ranking.
+
+Correctness evidence:
+
+* 1,000,000 native comparisons of the stock report and the K report on
+  sampled catalogs, alternating with and without priced rows. Medians
+  compare as bits. The sampler covers packages with non-ASCII names, a
+  nested and an empty directory, the recorded timing file as a package
+  directory, dependency names with no package, copied units and a twin
+  unit that differs only in budget presence (None or Some(0)).
+* 600 frozen harvested stock reports, plus a live harvest in the full
+  check, replayed on wasm32 from empty loans. Every result word, the
+  five work counters, leader names and prices, error text and priced
+  rows must match. Each vector is also replayed with a refused catalog
+  and with too many or too few input flags.
+* 75 K tests over the same 600 vectors in native-o3, native-asan-ubsan
+  and the Pilot.
+* 16 named faults, each refused by the Wasm replay.
+* The adapter contract and the unmodified registry integration test
+  pass through K and fail with `LOOP_UNIT_BYPASS=report`.
+* kmutate tried 500 of 1,501 possible faults: 412 refused and 88
+  explained in mutation-survivors.tsv. Two of the 88 were test gaps
+  (a refused catalog and mismatched input flags). The replay now refuses
+  both, checked by a single-mutant rerun. The rest are storage failures
+  of unbounded arenas, consistency checks on sibling K answers, and
+  equivalent forms.
+
+Ownership and failure: within one call K owns the five catalog arenas
+and every scratch arena. A short loan names the loan and its need
+and publishes nothing. A refused catalog names its word. A failed
+consistency check names its step. The host owns Units, the conversion
+and the final Rust values.
+
+A difference that the comparison controls rather than removes: Rust
+caches each package closure in a OnceLock and counts closures and
+dependency edges only when it fills one. K computes the closures the
+report needs on every call. The counters agree on a fresh Units, which
+is how both the harvest and the comparison run. After an earlier
+selection or report on the same Units, Rust counts fewer.
+
+Authoring friction (also in BLOCKERS.md): the entry has 21 stages over
+ten loans. Loops in the entry failed the Lean cutpoint gate until each
+moved into a small helper. A depth-first walk that popped a moved stack
+inside a `while` was refused, and now keeps an explicit size. An arena
+cannot be lent as a slice, so every invocation reloads the catalog
+from words.
+
+Weak evidence: the catalogs are sampled, not the 786 pinned
+declarations. The mutation sweep sampled a third of the possible
+faults. RUNG-NOTE
