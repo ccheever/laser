@@ -59,3 +59,7 @@ On arm64, adding an inset with bits 0x7ff2cecbcba31b0e to a finite coordinate yi
 ### Colour observations
 
 * `tests/scene_admission/colour.rs` (162 lines) needs output from the installed UIKit colour decoder and inset renderer. `repro/colour.lsrk` rejects a missing verdict and a missing edge. Run `python3 -B oracle/observe.py quick colour`. Only observed RGBA bytes and typed verdict strings can be compared offline.
+
+### Scene entry point
+
+* `tests/scene_admission.rs` (14 lines) includes cases in the session pool module. It needs `pool::Device::lease` and its live simctl completions. `repro/scene_admission.lsrk` uses the devices group's wait function, stops on the initial poll and verifies that a missing reply cannot complete the job. Run `python3 -B oracle/observe.py quick scene_admission`. The entry point has no independent admission algorithm.
