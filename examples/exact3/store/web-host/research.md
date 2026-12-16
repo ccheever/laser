@@ -27,3 +27,13 @@ The other sampled survivors were unknown allowance below minus one, file dispatc
 The worker build retained 355 checked sites. In addition to the 112-byte ledger backing, the inventory uses two u64 columns with 32 bytes of metadata. Twelve slots need 224 bytes before the host's allocation headers. Both implementations reuse one 4096-byte unit buffer per scan. The native paired rate benchmark excludes these larger paths. No integrated throughput or shipping parity claim follows.
 
 The host still supplies synchronous import operations and owns actual Rust object lifetimes. K cannot directly import a Wasm file function or store a borrowed input slice in a record across calls. The host code keeps the Rust directory and answer objects alive and projects result offsets. The release worker remains an experiment with partial host rows. No independent review was performed.
+
+## Timing and verification notes
+
+The final seven alternating pairs gave medians of 495,041 ns in Rust and 749,833 ns through K per million calls. K was slower in every pair. This is a boundary-sensitive scalar microbenchmark, with no heap allocations on either side. The full store remains unmeasured for performance. The inventory test also verifies the allocation ceiling and detects the growth seed. The evidence for allocator exhaustion is weaker than for a refused file effect.
+
+As in LLP 0041's advice on parallel handoff and LLP 0041.004's conversion rules, the host keeps ephemeral references and K carries fixed-width progress. The K compiler accepts native record imports, but the web and memory stores' private records and helpers require a fixed join. The check compares the vendored files with their providers. The generated code is build output.
+
+The combined repository check reported `caps tests: spawnSync ... ETIMEDOUT`, `issues: spawnSync ... ETIMEDOUT`, `LLP references and metadata: spawnSync python3 ETIMEDOUT` and `Gate exceeded its 60-second budget` after 60.23 seconds. The separate results are in the lane report.
+
+All four components passed separately, including 22 budget tests and 2,305 checked references. A second combined run passed in 24.21 seconds.

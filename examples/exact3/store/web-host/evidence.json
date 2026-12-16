@@ -210,7 +210,7 @@
       "exit": 0
     },
     {
-      "cmd": "./reader_tests --test-threads=1 --ignored",
+      "cmd": "./reader_tests --test-threads=2 --ignored",
       "exit": 0
     },
     {

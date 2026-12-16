@@ -1,10 +1,10 @@
 from pathlib import Path
-import json, os, platform, re, shutil, subprocess, sys
+import json, os, subprocess
 
 env = os.environ
 root = Path.cwd()
 rust = Path(env['RUST_TREE']).resolve()
-work = Path(env['CARGO_TARGET_DIR']).resolve() / 'web_host_check'
+work = Path(env['CARGO_TARGET_DIR']).resolve() / ('web_host_bench' if os.environ.get('WH_BENCH') else 'web_host_check')
 work.mkdir(exist_ok=True, parents=True)
 laser = env['LASER']
 commands = []
@@ -31,4 +31,3 @@ def libraries(target=None):
             if lib.endswith('.rlib'):
                 args+=['--extern',obj['target']['name']+'='+lib,'-L','dependency='+str(Path(lib).parent)]
     return args
-

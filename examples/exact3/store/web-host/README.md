@@ -35,7 +35,7 @@ The native test driver copies the store subtree under CARGO_TARGET_DIR. The orig
 
 K owns the verified inventory prefix, uncertain-length bits, writer checks, reservations, alignment, charges and holds. One file effect completes before the next is requested. Stage numbers are local to each operation. The driver stores numeric state in backing loans across calls. It owns the physical Vec allocations, Rc and typed directory and store handles, callbacks, imports, exported pointer lifetimes, refusal strings and Rust API value construction. WebStore and Batch are actual dependency calls. The shared K source files under vendor are unchanged copies. The private helpers use a fixed source order. No compiler-generated bindings are tracked.
 
-The host shim has 974 Rust lines in oracle/adapter. The Rust harness has 549 lines in oracle/*.rs. Python orchestration has 387 lines, the Node driver has 105 lines and the K test helpers are in oracle/replay.lsrk. These are scaffolding and excluded from port totals.
+The host shim has 974 Rust lines in oracle/adapter. The Rust harness has 549 lines in oracle/*.rs. Python orchestration has 386 lines, the Node driver has 105 lines and there are 225 lines of K test helpers in oracle/replay.lsrk. These are scaffolding and excluded from port totals.
 
 ## Verification
 
