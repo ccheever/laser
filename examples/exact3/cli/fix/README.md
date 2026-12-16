@@ -142,3 +142,21 @@ serialize the forest again. A zero result still requires the Rust
 compatibility path. This preserves the field error, treats the last
 duplicate key as authoritative and handles serde's alternate forms.
 No file is scheduled before the entire records input succeeds.
+
+## File storage
+
+file_name.lsrk binds a spelling and an opaque canonical path after
+the host lookup, preserving fallback components on lookup errors.
+The scheduled file is a byte-store offset. Reading it for the group
+decision borrows a path. File and PathBuf values are materialized
+when the public typed result is requested. The Rust oracle renders
+its original inputs independently. The typed model uses K to publish
+the offsets for both fields in the projection buffer.
+
+## Requested edits
+
+asked.lsrk replaces the Rust tuple list with the original schedule
+and a column of file offsets. The shared K owner supplies pending
+edits in order and copies the level and identity into the grouping
+packet as path lookups finish. A failed reservation never consumes
+an edit. All three loans stay alive through file decisions.

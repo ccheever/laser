@@ -226,3 +226,48 @@ pub fn test_web_routespec_region_site() -> bool:
 	if not web_routespec_send(edit w:, edit dst: d.as_mut_slice(), tag: 41, x: 7, y: 2, z: 0, a: b"", b: b"", c: b""): return false
 	if web_routespec_admit(d: d.as_slice().take(w.n), snapshot: 1, edit site: site.as_mut_slice())!=2: return false
 	return site[0]==6
+
+// One decoded row. Returns features() on exactly that packet.
+fn web_routespec_check_one(tag, y, z: u32, a, b, c: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var d: FixedArray[u8,96]=fixed_new()
+	var w=web_routespec_writer()
+	if not web_routespec_send(edit w:, edit dst: d.as_mut_slice(), tag:, x: 0, y:, z:, a:, b:, c:): return -100
+	return web_routespec_features(d: d.as_slice().take(w.n), plan: 0)
+
+// Each decoder guard on both sides of its boundary.
+pub fn test_web_routespec_decode_boundaries() -> bool:
+	facets no_gc, fuel
+	if web_routespec_check_one(tag: 63, y: 0, z: 0, a: b"", b: b"", c: b"")<0: return false
+	if web_routespec_check_one(tag: 64, y: 0, z: 0, a: b"", b: b"", c: b"")!=-3: return false
+	if web_routespec_check_one(tag: 1, y: 0, z: 31, a: b"r", b: b"/", c: b"")<0: return false
+	if web_routespec_check_one(tag: 1, y: 0, z: 32, a: b"r", b: b"/", c: b"")!=-3: return false
+	for tag in 2..<4:
+		if web_routespec_check_one(tag:, y: 4, z: 3, a: b"p", b: b"", c: b"")<0: return false
+		if web_routespec_check_one(tag:, y: 5, z: 3, a: b"p", b: b"", c: b"")!=-3: return false
+		if web_routespec_check_one(tag:, y: 4, z: 4, a: b"p", b: b"", c: b"")!=-3: return false
+	// Tag 7 carries resource words in its third span.
+	if web_routespec_check_one(tag: 7, y: 0, z: 0, a: b"", b: b"", c: b"\xff\xff\xff\xff")<0: return false
+	if web_routespec_check_one(tag: 7, y: 0, z: 0, a: b"", b: b"", c: b"\x00\x00\x00")!=-3: return false
+	if web_routespec_check_one(tag: 7, y: 0, z: 0, a: b"", b: b"", c: b"\x00\x00\x00\x00\x00")!=-3: return false
+	// Text spans are UTF-8. Tags from 32 on carry bytecode.
+	if web_routespec_check_one(tag: 31, y: 0, z: 0, a: b"", b: b"", c: b"\xff")!=-2: return false
+	if web_routespec_check_one(tag: 32, y: 0, z: 0, a: b"", b: b"", c: b"\xff")<0: return false
+	if web_routespec_check_one(tag: 33, y: 0, z: 0, a: b"", b: b"", c: b"\xff")<0: return false
+	if web_routespec_check_one(tag: 0, y: 0, z: 0, a: b"\xff", b: b"", c: b"")!=-2: return false
+	if web_routespec_check_one(tag: 0, y: 0, z: 0, a: b"", b: b"\xff", c: b"")!=-2: return false
+	// Framing: a second row one byte short of its header, or of a span.
+	var d: FixedArray[u8,96]=fixed_new()
+	var w=web_routespec_writer()
+	let _=web_routespec_send(edit w:, edit dst: d.as_mut_slice(), tag: 0, x: 0, y: 0, z: 0, a: b"", b: b"", c: b"")
+	if web_routespec_features(d: d.as_slice().take(55), plan: 0)!=-3: return false
+	if web_routespec_features(d: d.as_slice().take(56), plan: 0)!=0: return false
+	w=web_routespec_writer()
+	let _=web_routespec_send(edit w:, edit dst: d.as_mut_slice(), tag: 0, x: 0, y: 0, z: 0, a: b"ab", b: b"cd", c: b"ef")
+	if web_routespec_features(d: d.as_slice().take(34), plan: 0)!=0: return false
+	if web_routespec_features(d: d.as_slice().take(33), plan: 0)!=-3: return false
+	for at in 16..<28:
+		d[at]+=1
+		if web_routespec_features(d: d.as_slice().take(34), plan: 0)!=-3: return false
+		d[at]-=1
+	return true

@@ -94,7 +94,7 @@ def replay(line):
         yield f'return gn_grab_words(start: {row[0]}, expected: {literal(row[1])})'
     elif op=='wheel':
         yield 'var a: FixedArray[u64, 3]=fixed_new()'
-        yield f'if not gn_wheel(x: {row[1]}, y: {row[2]}, pixels: {row[0]}, scale: {row[3]}, edit dst: a.as_mut_slice()): return false'
+        yield f'if not gn_wheel(x: {row[1]}, y: {row[2]}, pixels: {row[0]}, scale_bits: f64_to_bits({row[3]}), edit dst: a.as_mut_slice()): return false'
         yield 'return '+' and '.join(f'a[{i}]=={v}' for i,v in enumerate(row[4:]))
     elif op=='observe':
         yield f'return gn_observe(streak: {row[0]}, shown: {row[1]}, frame: {row[2]})=={row[3]}'

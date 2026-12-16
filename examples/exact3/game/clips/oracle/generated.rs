@@ -5,7 +5,12 @@ use exact_game_clips::Spring;
 #[allow(unused,non_snake_case)]
 mod k { include!(env!("LANE_ABI")); }
 
+mod edges;
+mod resident;
 fn main(){
+    let comparisons=edges::exercise();
+    let (drafts,ok,dirs)=resident::compare();
+    let spaces=resident::spaces();
     let mut seed=0x6d2b79f5u32;
     let mut count=0;
     let mut success=0;
@@ -32,5 +37,5 @@ fn main(){
         count+=1;
     }
     assert!(success>0 && success<count);
-    println!("{count} {success}");
+    println!("{count} {success} {comparisons} {drafts} {ok} {dirs} {spaces}");
 }

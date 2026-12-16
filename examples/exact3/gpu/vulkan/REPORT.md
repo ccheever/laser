@@ -1,23 +1,33 @@
 # Vulkan lead handoff
 
-**Partial and blocked at rung 2.** All 15 groups now have ledgers and
-reproducible checks. No published path, prerequisite or readiness flag
-changed. The lead retained blocked rows as lead. The original Rust
-backend still owns integrated execution. See [the interface](README.md),
-[the ownership plan](PLAN.md) and the lane's BLOCKERS.md for reproducers.
+**Partial at rung 2 on compiler Update 7.** Core is done. The lead
+retains adapter. The other 13 groups are open and ready as of e22d8b9ea.
+All 15 have directories, so no additional directory-free group is
+available to the lead. All 30 inventoried shared interfaces are present.
+The 13 groups can start with the [existing handoff](LEAD-NOTES.md).
+
+The provider and instance recovery changes move two more Rust files
+(132 lines) to complete at rung 2. The [runtime oracle](adapter/runtime-evidence.json)
+compared 1,224 requests and results in 272 traces. All 36 additional
+tests passed in optimized native, native ASan/UBSan, Pilot and Wasm.
+Skipping and replacing each of three operations failed the comparison.
+The [runtime sweep](adapter/runtime-sweep.json) rejected 40 of 40 changes.
+A joined run checked both the 785 result vectors and all 1,224 new steps.
+The native host is scripted. The ignored physical-device tests still
+need a supported driver.
 
 ## Coverage at Exact3 fa6a2bcc
 
 | Highest rung | Files | Physical Rust lines | Status |
 |---|---:|---:|---|
-| 0 | 73 | 29,387 | Untouched native interfaces, build hook and unreplayed suites |
+| 0 | 72 | 29,345 | Untouched native interfaces, build hook and unreplayed suites |
 | 1 only | 0 | 0 | No build-only claims |
-| 2 | 47 | 18,634 | 8 complete, 33 partial and 6 replayed |
+| 2 | 48 | 18,676 | 10 complete, 32 partial and 6 replayed |
 | 3 or 4 | 0 | 0 | No supported native dependent run or independent audit |
 | All | 120 | 48,021 | Each file appears in exactly one ledger |
 
-The complete sources total 1,441 lines and the replayed tests total 1,431.
-The other 15,762 lines at rung 2 are the full sizes of **partial files**.
+The complete sources total 1,573 lines and the replayed tests total 1,431.
+The other 15,672 lines at rung 2 are the full sizes of **partial files**.
 They include unported logic and do not measure translated lines.
 The [aggregate](combined-evidence.json) reconciles each local ledger.
 
@@ -40,11 +50,11 @@ compared 785 outcomes with the unmodified Rust source. The nine-line
 Rust adapter lends a byte buffer and returns K's bytes and loss bit.
 A skipped call failed the success check and replacing K's loss result
 failed the comparison. The joined wasm32 library also returned all 785
-expected answers. The other 29 modules are published for adoption.
+expected answers. At this checkpoint 29 other modules were published for adoption. Update 7 also adopted provider.
 Their K tests establish storage and operation contracts. They give no
 additional file credit or evidence of live native resource management.
 
-## Group results
+## Earlier Update 6 group results
 
 | Group | Files at rung 2 / assigned | Existing K tests per build | K calls in the added archive check | Remaining dependency or limitation |
 |---|---:|---:|---:|---|
@@ -195,7 +205,7 @@ at least one test. Together with the original 15 targeted changes, all
       LLP references and metadata: spawnSync python3 ETIMEDOUT
       Gate exceeded its 60-second budget.
 
-## Verification checkpoint
+## Update 6 verification checkpoint
 
 The integration merge through b6a8643bd supplied 335a4d45. Each publication
 passed `./check.sh seams`, which reconciles the ledgers, builds the joined

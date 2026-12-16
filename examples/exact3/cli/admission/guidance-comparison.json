@@ -1,0 +1,142 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "commands": [
+    {
+      "cmd": "rustc --version",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/guidance_cases.rs @flags -L . -lstatic=manual -o guidance_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/guidance_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/guidance_cases.rs @flags -L . -lstatic=manual -o guide_control",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/guide_control",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/guidance_cases.rs @flags -L . -lstatic=manual -o guide_control",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/guide_control",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/stream_cases.rs @flags -o stockstream",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/stockstream",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/stream_cases.rs @flags --cfg typed -L . -lstatic=manual -o kstream",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/kstream",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/site_cases.rs @flags -o stocksites",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/stocksites",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/site_cases.rs @flags --cfg typed -L . -lstatic=manual -o ksites",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/ksites",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/context_cases.rs @flags -o stockcontext",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/stockcontext",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/context_cases.rs @flags --cfg typed -L . -lstatic=manual -o kcontext",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/kcontext",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/context_cases.rs @flags --cfg typed -L . -lstatic=manual -o tracecontext",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/tracecontext",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/tracecontext",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/tracecontext",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/tracecontext",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/tracecontext",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/tracecontext",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/tracecontext",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/tracecontext",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/tracecontext",
+      "exit": 0
+    }
+  ],
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "guidance_cases": 288,
+  "guidance_controls": {
+    "skip": 130,
+    "replace": 130
+  },
+  "stream_cases": 130,
+  "admission_cases": 308,
+  "context_cases": 264,
+  "context_faults": [
+    "skip_requests",
+    "replace_requests",
+    "skip_ranges",
+    "replace_ranges",
+    "skip_locale",
+    "replace_locale",
+    "skip_next",
+    "replace_next"
+  ]
+}

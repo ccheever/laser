@@ -13,12 +13,12 @@
           "laser build combined.lsrk --lean --target=wasm32 --release -o combined.wasm"
         ],
         "native64": {
-          "approved": 12932,
-          "residual": 8063
+          "approved": 14110,
+          "residual": 8810
         },
         "wasm32": {
-          "approved": 12932,
-          "residual": 8063
+          "approved": 14110,
+          "residual": 8810
         }
       }
     }
@@ -87,6 +87,18 @@
         "006",
         "007"
       ],
+      "geometry/vendor/base/007/cursor.lsrk": [
+        "003",
+        "004",
+        "005",
+        "006",
+        "007"
+      ],
+      "geometry/vendor/plan/vendor/base/text.lsrk": [
+        "005",
+        "006",
+        "007"
+      ],
       "input/vendor/base/006/fields.lsrk": [
         "003",
         "004",
@@ -99,6 +111,27 @@
         "007"
       ],
       "input/vendor/base/006/text.lsrk": [
+        "005",
+        "006",
+        "007"
+      ],
+      "inspect/vendor/base/007/digest.lsrk": [
+        "006",
+        "007"
+      ],
+      "inspect/vendor/base/007/json.lsrk": [
+        "006",
+        "007"
+      ],
+      "inspect/vendor/base/007/pull.lsrk": [
+        "006",
+        "007"
+      ],
+      "inspect/vendor/base/007/radix.lsrk": [
+        "006",
+        "007"
+      ],
+      "inspect/vendor/base/007/text.lsrk": [
         "005",
         "006",
         "007"
@@ -123,7 +156,17 @@
         "006",
         "007"
       ],
+      "origin/vendor/base/007/text.lsrk": [
+        "005",
+        "006",
+        "007"
+      ],
       "projection/vendor/base/007/text.lsrk": [
+        "005",
+        "006",
+        "007"
+      ],
+      "publish/vendor/base/007/text.lsrk": [
         "005",
         "006",
         "007"
@@ -394,16 +437,16 @@
   ],
   "coverage": {
     "0": {
-      "files": 53,
-      "lines": 26007
+      "files": 36,
+      "lines": 16775
     },
     "1": {
-      "files": 2,
-      "lines": 1325
+      "files": 0,
+      "lines": 0
     },
     "2": {
-      "files": 61,
-      "lines": 34068
+      "files": 80,
+      "lines": 44625
     },
     "3": {
       "files": 0,
@@ -467,6 +510,15 @@
       "data/support/haptic.lsrk",
       "data/support/headers.lsrk",
       "data/support/fire.lsrk",
+      "publish/vendor/scene/revision.lsrk",
+      "origin/support/sources.lsrk",
+      "inspect/support/unquote.lsrk",
+      "inspect/vendor/observe/quote.lsrk",
+      "inspect/vendor/observe/codec.lsrk",
+      "inspect/vendor/observe/schema.lsrk",
+      "inspect/vendor/locations/digest.lsrk",
+      "inspect/support/location.lsrk",
+      "inspect/vendor/locations/table.lsrk",
       "fields/oracle/join.py (shared providers)",
       "vendor/engine/core-plan/bytecode/scan.lsrk (with providers)",
       "vendor/engine/core-plan/sites/panels.lsrk (cp_tabs)",
@@ -492,6 +544,7 @@
       "shared/commands.lsrk",
       "shared/canvas_store.lsrk",
       "shared/facts_update.lsrk",
+      "shared/web.lsrk",
       "paint/catalogue.lsrk",
       "paint/decimal.lsrk",
       "paint/build_errors.lsrk",
@@ -546,6 +599,7 @@
       "snapshot/builder.lsrk",
       "snapshot/harness.lsrk",
       "snapshot/snapshot.lsrk",
+      "snapshot/mount.lsrk",
       "viewport/sample.lsrk",
       "viewport/resize.lsrk",
       "viewport/owner.lsrk",
@@ -575,9 +629,17 @@
       "routes/names.lsrk",
       "routes/visits.lsrk",
       "routes/actions.lsrk",
+      "routes/mounts.lsrk",
+      "routes/cursor.lsrk",
+      "routes/flight_row.lsrk",
+      "routes/flight.lsrk",
+      "routes/reader_row.lsrk",
+      "routes/reader.lsrk",
+      "routes/selection.lsrk",
       "input/gesture_commit.lsrk",
       "input/input_records.lsrk",
       "input/input.lsrk",
+      "input/control_input.lsrk",
       "input/holds.lsrk",
       "input/submit.lsrk",
       "input/input_scroll.lsrk",
@@ -590,6 +652,9 @@
       "projection/structure.lsrk",
       "projection/walk.lsrk",
       "projection/companion.lsrk",
+      "projection/candidate.lsrk",
+      "projection/gaps.lsrk",
+      "publish/rows.lsrk",
       "publish/publisher.lsrk",
       "publish/publish.lsrk",
       "engine/product.lsrk",
@@ -606,9 +671,28 @@
       "engine/resources.lsrk",
       "engine/pairs.lsrk",
       "engine/image.lsrk",
+      "drawing/inputs.lsrk",
       "drawing/draw_resources.lsrk",
+      "drawing/draw_controls.lsrk",
       "drawing/draw_records.lsrk",
       "drawing/drawing.lsrk",
+      "drawing/actions.lsrk",
+      "drawing/events.lsrk",
+      "origin/origin_hooks.lsrk",
+      "origin/terminal_reload.lsrk",
+      "origin/terminal_companion.lsrk",
+      "origin/inspection.lsrk",
+      "origin/access.lsrk",
+      "inspect/place.lsrk",
+      "inspect/canonical.lsrk",
+      "inspect/development.lsrk",
+      "inspect/runtime.lsrk",
+      "inspect/publication.lsrk",
+      "inspect/selection.lsrk",
+      "inspect/compile.lsrk",
+      "geometry/env_ops.lsrk",
+      "geometry/root.lsrk",
+      "geometry/inspector.lsrk",
       "vendor/scene/row_pairs.lsrk",
       "vendor/kernel/schema/metrics.lsrk (sc_column_index)",
       "vendor/engine/core-data/image.lsrk (with plan values)",
@@ -625,17 +709,17 @@
       "borrowed_fixed_arrays": 70,
       "native": {
         "command": "laser build app.lsrk --release --lean --emit-abi abi --static-lib abi/libapp.a",
-        "log": "built 3 modules (-O3, 1/3 CAS hits, 2666.89 ms, elided=286, emitted=0, cache=874554 KiB, LEAN 286/286)"
+        "log": "built 3 modules (-O3, 3/3 CAS hits, 513.41 ms, elided=286, emitted=0, cache=917451 KiB, LEAN 286/286)"
       },
       "native64": {
         "command": "laser build app.lsrk --lean --release --target=native64 --emit-abi abi --static-lib abi/libapp.a",
         "exit": 0,
-        "output": "built 3 modules (-O3, 3/3 CAS hits, 306.15 ms, elided=286, emitted=0, cache=874554 KiB, LEAN 286/286)\n  types: CAS HIT (lsri=ba0384acd2ae.., elided=0, emitted=0)\n  read: CAS HIT (lsri=6b76f624e2c9.., elided=72, emitted=0)\n  app: CAS HIT (lsri=d2cd7d60e446.., elided=214, emitted=0)"
+        "output": "built 3 modules (-O3, 3/3 CAS hits, 248.42 ms, elided=286, emitted=0, cache=917451 KiB, LEAN 286/286)\n  types: CAS HIT (lsri=ba0384acd2ae.., elided=0, emitted=0)\n  read: CAS HIT (lsri=6b76f624e2c9.., elided=72, emitted=0)\n  app: CAS HIT (lsri=d2cd7d60e446.., elided=214, emitted=0)"
       },
       "wasm32": {
         "command": "laser build app.lsrk --lean --release --target=wasm32 -o app.wasm",
         "exit": 0,
-        "output": "built app (wasm32 freestanding, -O3, 124314 bytes, 3769.03 ms, elided=286, emitted=0, LEAN 286/286)\n  wasm: app.wasm",
+        "output": "built app (wasm32 freestanding, -O3, 124314 bytes, 2330.23 ms, elided=286, emitted=0, LEAN 286/286)\n  wasm: app.wasm",
         "tests": 70
       }
     },
@@ -652,7 +736,7 @@
       ],
       "passed": 1
     },
-    "sha256": "d3f4a09ec14b0e87c03884ad63ccc9808f6e0f2a4c96cadd5c0ac1a0771cb6ec",
+    "sha256": "0d6f2af606b253363340048c7815e0238e001da7f72fd0af8fca6479ada170a8",
     "shared": {
       "build_store": {
         "tests": 3,
@@ -685,8 +769,8 @@
           "Pilot"
         ],
         "sha256": "53e5522071020100bdde060fb9708748ddd438271034bdc9c2cea0903bcf64ae",
-        "native64": "30/43",
-        "wasm32": "30/43",
+        "native64": "36/53",
+        "wasm32": "36/53",
         "wasm_tests": 2
       },
       "clock_source": {
@@ -937,6 +1021,18 @@
         "native64": "17/32",
         "wasm32": "17/32",
         "wasm_tests": 3
+      },
+      "web": {
+        "tests": 4,
+        "arms": [
+          "Native -O3",
+          "ASan/UBSan",
+          "Pilot"
+        ],
+        "sha256": "f45d88323c150c9a3d5fd5079aaaffbcf9670fb28afb0b6a369495f3a0f87bb2",
+        "native64": "59/80",
+        "wasm32": "59/80",
+        "wasm_tests": 4
       }
     },
     "threshold": {
@@ -946,5 +1042,5 @@
       "platform_changes": 0
     }
   },
-  "snapshot_sha256": "52bed39b971161eb6c7c212077bd837f1a18e665f3adfc1dc1f4e8c66e8a60dc"
+  "snapshot_sha256": "fe3f97e16bc882ffdf667e4695dd5caa33ad3c56275e093f7bdd1fef54e1e430"
 }

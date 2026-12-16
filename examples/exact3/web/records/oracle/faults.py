@@ -42,6 +42,7 @@ faults += [
 
 # These must run independently. A bounds trap in M9 must not mask M10.
 audit_faults = [
+    ('s.len>dst.len-w.at','s.len>=dst.len-w.at','diagnostic_capacity'),
     ('file.tail(begin).take(limit-begin)', 'file.tail(begin)', 'compiler_edge'),
     ('found=read_ok and dg_utf(bytes)', 'found=read_ok', 'compiler_edge'),
     ('s[i]==46 and (i+1==s.len or s[i+1]==47)', 's[i]==46 and s[i+1]==47', 'path'),

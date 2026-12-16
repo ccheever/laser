@@ -11,9 +11,9 @@ fn wide_bytes(rows:usize,bodies:usize)->u64{
     kg::p3_wide_bytes(rows as u64,bodies as u64).unwrap()
 }
 fn compute_islands(s:&mut SolverScratch){
-    let dynamic:Vec<_>=s.bodies.iter().map(|b|b.dynamic() as u32).collect();
-    let pairs:Vec<_>=s.rows.iter().map(|r|r.ids).chain(s.ccd.sweeps.iter().map(|s|s.1))
-        .flatten().map(|i|u32::try_from(i).unwrap()).collect();
+    let dynamic:Vec<_>=solver_motion(&s.bodies);
+    let mut pairs:Vec<_>=s.rows.iter().flat_map(|r|r.ids).map(|i|u32::try_from(i).unwrap()).collect();
+    solver_sweep_pairs(s,&mut pairs);
     let mut roots=vec![0;dynamic.len()];
     assert!(kg::p3_islands(&dynamic,&pairs,&mut roots).unwrap());
     s.roots.clear();
@@ -21,7 +21,7 @@ fn compute_islands(s:&mut SolverScratch){
 }
 impl SolverScratch{
     fn order_projection(&mut self,room:u64,compare:bool)->u64{
-        let dynamic:Vec<_>=self.bodies.iter().map(|b|b.dynamic() as u32).collect();
+        let dynamic:Vec<_>=solver_motion(&self.bodies);
         let roots:Vec<_>=self.roots.iter().map(|&i|u32::try_from(i).unwrap()).collect();
         let rows=row_words(&self.rows);
         let n=self.rows.len();

@@ -1,2 +1,2 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apple/src/gestures.rs,1500,src,partial,2,bridge.lsrk queues.lsrk snapshot.lsrk reorder.lsrk payload.lsrk store.lsrk,K owns both queues in arenas. Rust projects the borrowed event slice and invokes motion.
+apple/src/gestures.rs,1500,src,partial,1,bridge.lsrk queues.lsrk snapshot.lsrk reorder.lsrk payload.lsrk store.lsrk,K owns pending queues and snapshot rows. Rust lends the typed event slice and projects payloads. It invokes motion and foreign callbacks. Renewing differential evidence.

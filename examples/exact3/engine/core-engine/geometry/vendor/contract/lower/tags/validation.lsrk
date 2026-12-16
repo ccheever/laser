@@ -1,0 +1,173 @@
+// Attribute stream. Each row starts with kind, name length and value length
+// (u8, u32 LE, u32 LE), then name and value. Source spans stay with offsets.
+// Kinds are opaque, string, false, true, number, unary minus (odd or even),
+// call and template. Numeric payloads are the innermost literal's raw bits.
+const CL_TAGS_BAD: u64=0xffffffffffffffff
+
+fn cl_tags_valid(attrs: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var p: u32=0
+  while p<attrs.len:
+    if attrs.len-p<9: return false
+    let k=attrs[p]
+    let n=attrs.read_u32_le(p+1)
+    let m=attrs.read_u32_le(p+5)
+    p+=9
+    if n>attrs.len-p: return false
+    let names=attrs.tail(p)
+    if not cl_text(names.take(n)): return false
+    p+=n
+    if m>attrs.len-p or k>8: return false
+    if k>=4 and k<=6:
+      if m!=8: return false
+    else:
+      if k!=1 and k<7 and m!=0: return false
+      let values=attrs.tail(p)
+      if not cl_text(values.take(m)): return false
+    p+=m
+  return true
+
+fn cl_tags_start(a: Slice[u8], p: u32) -> u32:
+  facets no_gc
+  return p+9+a.read_u32_le(p+1)
+
+fn cl_tags_after(a: Slice[u8], p: u32) -> u32:
+  facets no_gc
+  return cl_tags_start(a:, p:)+a.read_u32_le(p+5)
+
+fn cl_tags_named(a: Slice[u8], p: u32, name: Slice[u8]) -> bool:
+  facets no_gc
+  return a.read_u32_le(p+1)==name.len and a.eq_at(p+9,name)
+
+fn cl_tags_is(a: Slice[u8], p: u32, word: Slice[u8]) -> bool:
+  facets no_gc
+  return a.read_u32_le(p+5)==word.len and a.eq_at(cl_tags_start(a:, p:),word)
+
+fn cl_tags_get(a: Slice[u8], name: Slice[u8], last: bool) -> u32:
+  facets no_gc, fuel
+  var p: u32=0
+  var found=CL_NONE
+  while p<a.len:
+    if cl_tags_named(a:, p:, name:):
+      if not last: return p
+      found=p
+    p=cl_tags_after(a:, p:)
+  return found
+
+// A diagnostic publishes the source offset in its high word and the byte
+// count in its low word. Zero accepts. All ones discards the private prefix.
+fn cl_tags_failure(p, size: u32) -> u64:
+  facets no_gc
+  if size==CL_NONE: return CL_TAGS_BAD
+  return (as_u64(p)<<32)|as_u64(size)
+
+fn cl_tags_list_reason(a: Slice[u8], p: u32, estimate: bool, edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  let key=a.tail(p+9)
+  var n=cl_put(edit dst:, pos: 0, part: b"lower-list-virtualized\x00`")
+  n=cl_put(edit dst:, pos: n, part: key.take(a.read_u32_le(p+1)))
+  if estimate:
+    n=cl_put(edit dst:, pos: n, part: b"` is a virtualized list's estimate; add `virtualized=true` (the windowed list without it is deleted, LLP 1070)")
+  else:
+    n=cl_put(edit dst:, pos: n, part: b"` is a virtualized list's; it goes on `list virtualized=true` (a chat's transcript: `contract vocab chat-thread`)")
+  return cl_tags_failure(p:, size: n)
+
+@export_abi
+pub fn cl_tags_validate_list(tag, attrs: Slice[u8], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if not cl_text(tag) or not cl_tags_valid(attrs): return CL_TAGS_BAD
+  let list=cl_same(a: tag, b: b"list")
+  var enabled=false
+  var estimate=CL_NONE
+  var p: u32=0
+  while p<attrs.len:
+    if list and attrs[p]==3 and cl_tags_named(a: attrs, p:, name: b"virtualized"): enabled=true
+    if estimate==CL_NONE:
+      if cl_tags_named(a: attrs, p:, name: b"estimated-item-height") or cl_tags_named(a: attrs, p:, name: b"estimated-item-width"):
+        estimate=p
+    p=cl_tags_after(a: attrs, p:)
+  let count=cl_tags_get(a: attrs, name: b"initial-item-count", last: false)
+  if not enabled:
+    if count!=CL_NONE: return cl_tags_list_reason(a: attrs, p: count, estimate: false, edit dst:)
+    let start=cl_tags_get(a: attrs, name: b"scroll-start", last: false)
+    if start!=CL_NONE: return cl_tags_list_reason(a: attrs, p: start, estimate: false, edit dst:)
+  if count!=CL_NONE:
+    var valid=false
+    if attrs[count]==4:
+      let num=f64_from_bits(attrs.read_u64_le(cl_tags_start(a: attrs, p: count)))
+      valid=num>=1.0 and num<=64.0 and i64_to_f64(f64_to_i64_sat(num))==num
+    if not valid:
+      let n=cl_put(edit dst:, pos: 0, part: b"lower-list-height\x00`initial-item-count` is one literal whole number of rows, 1 to 64")
+      return cl_tags_failure(p: count, size: n)
+  let fixed=cl_tags_get(a: attrs, name: b"item-height", last: false)
+  if fixed!=CL_NONE:
+    let n=cl_put(edit dst:, pos: 0, part: b"lower-list-height\x00`item-height` was the deleted windowed list's; write `virtualized=true estimated-item-height=N`, which measures every row")
+    return cl_tags_failure(p: fixed, size: n)
+  if estimate==CL_NONE: return 0
+  if not list:
+    let n=cl_put(edit dst:, pos: 0, part: b"lower-list-height\x00row height hints belong on `list`")
+    return cl_tags_failure(p: attrs.len, size: n)
+  if not enabled: return cl_tags_list_reason(a: attrs, p: estimate, estimate: true, edit dst:)
+  let kind=attrs[estimate]
+  var positive=kind==0 or kind>=7
+  if kind>=4 and kind<=6:
+    var bits=attrs.read_u64_le(cl_tags_start(a: attrs, p: estimate))
+    if kind==5: bits=bits^0x8000000000000000
+    positive=bits>0 and bits<0x7ff0000000000000
+  if positive: return 0
+  let key=attrs.tail(estimate+9)
+  var n=cl_put(edit dst:, pos: 0, part: b"lower-list-height\x00virtualized lists accept one positive `")
+  n=cl_put(edit dst:, pos: n, part: key.take(attrs.read_u32_le(estimate+1)))
+  n=cl_put(edit dst:, pos: n, part: b"`, a literal or a computed number")
+  return cl_tags_failure(p: estimate, size: n)
+
+@export_abi
+pub fn cl_tags_check_exclusion(fixed, attrs: Slice[u8], parent: bool, edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if not cl_tags_valid(attrs) or not cl_tags_valid(fixed): return CL_TAGS_BAD
+  let wrap=cl_tags_get(a: attrs, name: b"wrap-flow", last: false)
+  if wrap==CL_NONE or attrs[wrap]!=1 or not cl_tags_is(a: attrs, p: wrap, word: b"both"): return 0
+  let position=cl_tags_get(a: attrs, name: b"position", last: false)
+  var ok=false
+  if position!=CL_NONE:
+    ok=attrs[position]!=1 or cl_tags_is(a: attrs, p: position, word: b"absolute")
+  else:
+    var p: u32=0
+    while p<fixed.len:
+      if cl_tags_named(a: fixed, p:, name: b"position_type") and cl_tags_is(a: fixed, p:, word: b"absolute"): ok=true
+      p=cl_tags_after(a: fixed, p:)
+  if not ok:
+    let n=cl_put(edit dst:, pos: 0, part: b"lower-attr-value\x00`wrap-flow: both` requires `position: absolute` in exact3 v1")
+    return cl_tags_failure(p: wrap, size: n)
+  if parent: return 0
+  let n=cl_put(edit dst:, pos: 0, part: b"lower-attr-value\x00`wrap-flow: both` wraps its parent's text; give the parent `position: relative`")
+  return cl_tags_failure(p: wrap, size: n)
+
+@export_abi
+pub fn cl_tags_flex_container(tag, attrs: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(tag) or not cl_tags_valid(attrs): return CL_NONE
+  let display=cl_tags_get(a: attrs, name: b"display", last: true)
+  if display!=CL_NONE and attrs[display]==1:
+    let start=cl_tags_start(a: attrs, p: display)
+    let rest=attrs.tail(start)
+    let word=rest.take(attrs.read_u32_le(display+5))
+    if cl_same(a: word, b: b"flex") or cl_same(a: word, b: b"grid") or cl_same(a: word, b: b"inline-flex") or cl_same(a: word, b: b"inline-grid"):
+      return cl_put(edit dst:, pos: 0, part: b"a `display` of flex or grid")
+    return 0
+  if cl_same(a: tag, b: b"column") or cl_same(a: tag, b: b"row"):
+    return cl_put(edit dst:, pos: 0, part: tag)
+  return 0
+
+@export_abi
+pub fn cl_tags_multicol_on_flex(tag, name: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(tag) or not cl_text(name): return CL_NONE
+  let columns=cl_same(a: name, b: b"columns") or cl_same(a: name, b: b"column-count") or cl_same(a: name, b: b"column-width") or cl_same(a: name, b: b"column-fill")
+  let rule=cl_same(a: name, b: b"column-rule") or cl_same(a: name, b: b"column-rule-width") or cl_same(a: name, b: b"column-rule-style") or cl_same(a: name, b: b"column-rule-color")
+  if not columns and not rule: return 0
+  var n=cl_put(edit dst:, pos: 0, part: b"lower-attr-tag\x00`")
+  n=cl_put(edit dst:, pos: n, part: name)
+  n=cl_put(edit dst:, pos: n, part: b"` makes a block a multi-column container, and `")
+  n=cl_put(edit dst:, pos: n, part: tag)
+  return cl_put(edit dst:, pos: n, part: b"` makes a flex or grid container, where CSS ignores it; write `view` (a block) for columns")

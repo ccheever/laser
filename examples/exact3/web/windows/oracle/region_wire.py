@@ -21,9 +21,11 @@ def compare(run,work,stage,tree):
               '-p','exact-core-regions','--message-format=json')
     libraries=[Path(f) for row in map(json.loads,lines.splitlines()) for f in row.get('filenames',[]) if f.endswith(('.rlib','.so','.dylib'))]
     regions=next(f for f in libraries if f.name.startswith('libexact_core_regions'))
+    plan=next(f for f in libraries if f.name.startswith('libexact_plan-'))
     deps=['-Ldependency='+str(d) for d in sorted({f.parent for f in libraries})]
     exe=work/'pages-oracle'
-    run('rustc','--edition=2021','-O','oracle/pages.rs','--extern','exact_core_regions='+str(regions),
+    run('rustc','--edition=2021','-O','oracle/pages.rs','--extern','exact_core_regions='+str(regions),'--extern','exact_plan='+str(plan),
         *deps,'-L',work,'-lstatic=windows','-o',exe)
-    trials,accepted=map(int,run(exe).split())
+    trials,accepted,literals=map(int,run(exe).split())
+    stage['view_literal_trials']=literals
     stage['page_key']=dict(trials=trials,accepted=accepted)

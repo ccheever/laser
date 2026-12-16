@@ -36,7 +36,7 @@
                     let (reset,windows)=opened.take().unwrap();
                     self.apply_window_commit(at!=0,reset,windows);
                 }
-                40=>self.window.surface_messages.append(&mut messages),
+                40=>self.window.surface_messages.extend(core::mem::take(&mut messages)),
                 _=>unreachable!(),
             }
         }
