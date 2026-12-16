@@ -195,3 +195,19 @@ cache.lsrk	51	1	==	!=	refused	22	if stage==66: return lo_inventory_finish(edit s
 cache.lsrk	61	1	action==2	false	refused	23	if action==2: return lo_inventory_finish(edit s:,code:5,start:0,size:0)
 cache.lsrk	85	1	==	!=	refused	22	if stage<62 or (stage==62 and r[2]!=0): return lo_inventory_finish(edit s:,code:s[15],start:s[23],size:s[24])
 cache.lsrk	94	1	stage==63	false	refused	22	if stage==63: return lo_inventory_cache_request(edit s:,op:10,stage:64,start:0,size:0)
+lock.lsrk	7	1	pos+as_u64(s.len)<=as_u64(dst.len)	false	refused	40	if pos+as_u64(s.len)<=as_u64(dst.len):
+lock.lsrk	25	1	!=	==	refused	27	if ev[v]!=7 or ev[v+9]!=0 or (ev[v+8]!=3 and ev[v+8]!=4): return -1
+lock.lsrk	25	1	!=	==	refused	39	if ev[v]!=7 or ev[v+9]!=0 or (ev[v+8]!=3 and ev[v+8]!=4): return -1
+lock.lsrk	54	1	cmp==0	false	refused	34	if cmp==0: return -1
+lock.lsrk	54	1	cmp==0	true	refused	28	if cmp==0: return -1
+lock.lsrk	76	1	base_compare(a:candidate,b:dep)<0	false	refused	35	if base_compare(a:candidate,b:dep)<0: low=mid+1
+lock.lsrk	92	1	size == -4294967297	true	refused	50	if size == -4294967297: return -2
+lock.lsrk	114	1	end==rows.len	true	refused	27	if end==rows.len: return -2
+project.lsrk	10	1	x<LO_INVENTORY_HIDDEN.read_u32_le(mid*4)	false	refused	45	if x<LO_INVENTORY_HIDDEN.read_u32_le(mid*4): high=mid
+project.lsrk	49	1	base_whitespace(as_u32(scalar))	false	refused	1	if base_whitespace(as_u32(scalar)):
+project.lsrk	49	1	base_whitespace(as_u32(scalar))	true	refused	1	if base_whitespace(as_u32(scalar)):
+project.lsrk	53	1	==	!=	refused	29	if i==start: return 2
+project.lsrk	55	1	i-start==as_u32(spans[k]) and names.eq_at(as_u32(spans[k]>>32),key.tail(start).take(i-start))	true	refused	28	if i-start==as_u32(spans[k]) and names.eq_at(as_u32(spans[k]>>32),key.tail(start).take(i-start)): return 1
+project.lsrk	55	1	==	!=	refused	20	if i-start==as_u32(spans[k]) and names.eq_at(as_u32(spans[k]>>32),key.tail(start).take(i-start)): return 1
+project.lsrk	68	1	rows[j]>keys.len or rows[j+1]>keys.len-rows[j]	false	refused	27	if rows[j]>keys.len or rows[j+1]>keys.len-rows[j]: return -1
+project.lsrk	89	1	seen[i]==0	true	refused	26	if seen[i]==0: continue

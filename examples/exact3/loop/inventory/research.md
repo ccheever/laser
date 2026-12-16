@@ -213,3 +213,18 @@ Both stock and adapted runs passed 17 selected tests. The check rejected
 96 named mutations and 26 controls each for skipped and corrupted calls.
 Paths, locks, listings and the four tree comparisons ran at one million each.
 The typed cache comparison matched on 130 reads.
+
+## Graph checkpoint
+
+K finds the lower bound in sorted keys and stops at the end of the
+dependency prefix range. Queries on whitespace-only keys now reproduce
+the unwrap failure on the Rust side. Short key storage has its own guard
+test after one projection fault survived. The comparison still runs
+against lock.rs without edits.
+
+Passed 228 tests per arm including 179 Rust vectors. Lean approved
+1,607 checks with 1,352 residual on each target. Wasm replayed 133 cases.
+Both stock and adapted runs passed 17 selected tests. The check rejected
+99 named mutations and 26 controls each for skipped and corrupted calls.
+Paths, locks, listings and the four tree comparisons ran at one million each.
+The typed cache comparison matched on 130 reads.

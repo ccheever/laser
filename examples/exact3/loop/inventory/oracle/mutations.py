@@ -3,6 +3,9 @@ import re
 import json
 
 faults=[
+    ('project', 'rows[j]>keys.len or rows[j+1]>keys.len-rows[j]', 'false', 'bad_key'),
+    ('resolve', 'key[dep.len]>32', 'key[dep.len]>=32', 'dependency_prefix'),
+    ('project', 'if choice==2', 'if choice==3', 'empty_word'),
     ('io', 'if stage==67:', 'if stage==68:', 'read_visitor'),
     ('io', 's[25]=3', 's[25]=2', 'read_visitor'),
     ('step','state[0]==0 or action>2','state[0]==0 and action>2','dead_step'),

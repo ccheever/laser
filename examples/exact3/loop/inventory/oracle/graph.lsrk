@@ -41,3 +41,43 @@ pub fn test_lo_inventory_bad_edge() -> bool:
 	var seen: FixedArray[u8,1]=fixed_new()
 	var dst: FixedArray[u8,32]=fixed_new()
 	return lo_inventory_project(n:1,rows:rows.as_slice(),keys:b"x",names:b"",spans:spans.as_slice(),edit seen:seen.as_mut_slice(),edit dst:dst.as_mut_slice()) == -1
+
+pub fn test_lo_inventory_empty_word() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u32,4]=fixed_new()
+	rows[1]=4
+	rows[2]=4
+	var spans: FixedArray[u64,1]=fixed_new()
+	var seen: FixedArray[u8,1]=fixed_new()
+	var dst: FixedArray[u8,32]=fixed_new()
+	return lo_inventory_project(n:1,rows:rows.as_slice(),keys:b" \t\xc2\xa0",names:b"",spans:spans.as_slice(),edit seen:seen.as_mut_slice(),edit dst:dst.as_mut_slice()) == -3
+
+pub fn test_lo_inventory_dependency_prefix() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u32,16]=fixed_new()
+	rows[1]=1
+	rows[4]=1
+	rows[5]=2
+	rows[8]=3
+	rows[9]=3
+	rows[12]=6
+	rows[13]=2
+	let keys=b"ab\tb 1ba"
+	if lo_inventory_resolve(keys:,rows:rows.as_slice(),n:4,dep:b"b")!=2: return false
+	if lo_inventory_resolve(keys:,rows:rows.as_slice(),n:4,dep:b"ba")!=3: return false
+	if lo_inventory_resolve(keys:,rows:rows.as_slice(),n:4,dep:b"b 1")!=2: return false
+	if lo_inventory_resolve(keys:,rows:rows.as_slice(),n:4,dep:b"c")!=4: return false
+	return lo_inventory_resolve(keys:,rows:rows.as_slice(),n:4,dep:b"a") == 0
+
+pub fn test_lo_inventory_bad_key() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u32,4]=fixed_new()
+	var spans: FixedArray[u64,1]=fixed_new()
+	var seen: FixedArray[u8,1]=fixed_new()
+	var dst: FixedArray[u8,8]=fixed_new()
+	rows[0]=2
+	rows[2]=4
+	if lo_inventory_project(n:1,rows:rows.as_slice(),keys:b"x",names:b"",spans:spans.as_slice(),edit seen:seen.as_mut_slice(),edit dst:dst.as_mut_slice())!= -1: return false
+	rows[0]=1
+	rows[1]=1
+	return lo_inventory_project(n:1,rows:rows.as_slice(),keys:b"x",names:b"",spans:spans.as_slice(),edit seen:seen.as_mut_slice(),edit dst:dst.as_mut_slice()) == -1

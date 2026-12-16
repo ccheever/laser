@@ -46,6 +46,9 @@ pub(crate) fn project(g: &Graph, names: &BTreeSet<&str>) -> Option<String> {
     loop {
         let n = lo_inventory_project(g.n, &g.rows, &g.keys, &bytes, &spans, &mut seen, &mut dst)
             .unwrap();
+        if n == -3 {
+            panic!("called `Option::unwrap()` on a `None` value");
+        }
         let size = usize::try_from(n).ok()?;
         if size <= dst.len() {
             dst.truncate(size);

@@ -66,10 +66,21 @@ fn lo_inventory_packages(ev: Slice[u32], text: Slice[u8], edit keys: Slice[u8], 
 
 fn lo_inventory_resolve(keys: Slice[u8], rows: Slice[u32], n: u32, dep: Slice[u8]) -> u32:
 	facets no_gc, fuel
+	// Lower bound on the sorted key table. A control character after
+	// the dependency can precede a space without matching that edge.
+	var low: u32=0
+	var high=n
+	while low<high:
+		let mid=low+(high-low)/2
+		let candidate=keys.tail(rows[4*mid]).take(rows[4*mid+1])
+		if base_compare(a:candidate,b:dep)<0: low=mid+1
+		else: high=mid
 	var found=n
-	for i in 0..<n:
+	for i in low..<n:
 		let key=keys.tail(rows[4*i]).take(rows[4*i+1])
-		if key.len>=dep.len and key.eq_at(0,dep) and (key.len==dep.len or key[dep.len]==32):
+		if key.len<dep.len or not key.eq_at(0,dep): break
+		if key.len>dep.len and key[dep.len]>32: break
+		if key.len==dep.len or key[dep.len]==32:
 			if found!=n: return n
 			found=i
 	return found

@@ -15,6 +15,13 @@ fn main() {
     tree_cases::run(n);
     cache_cases::run();
     lock_cases::run(n);
+    let empty="version=3\npackage=[{name='',version=''}]";
+    let hook=std::panic::take_hook();
+    std::panic::set_hook(Box::new(|_|{}));
+    let stock=std::panic::catch_unwind(||reference::projection(empty,&BTreeSet::new()));
+    let actual=std::panic::catch_unwind(||adapted::projection(empty,&BTreeSet::new()));
+    std::panic::set_hook(hook);
+    assert!(stock.is_err() && actual.is_err());
     let mut random=0xf17c529du32;
     let mut compared=0;
     let mut accepted=0;
