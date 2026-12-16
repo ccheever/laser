@@ -20,7 +20,7 @@ def negative(source,replay,run,work):
         ('path','path[0]!=47','path[0]==47','paths'),
         ('parent','return i','return 0','paths'),
         ('field','return 7','return 5','host'),
-        ('host','length!=3','length==3','host'),
+        ('host','kind!=3','kind==3','host'),
         ('error','line+=1','line+=2','diagnostic'),
         ('admit','op<=38','op<38','admission'),
         ('message','restart the session','restart the process','restart')

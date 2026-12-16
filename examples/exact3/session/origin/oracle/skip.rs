@@ -15,7 +15,7 @@ fn main() {
     assert_eq!(q.op,2);
     assert_eq!(ses_origin_end(1,3).unwrap(),1000);
     assert_eq!(ses_origin_field(b"range").unwrap(),2);
-    assert_eq!(ses_origin_host(1,b"set_style",4,3,&[1,1,2,0,0,0,0,0],0).unwrap(),21);
+    assert_eq!(ses_origin_host(1,b"set_style",3,&[0,2,0,1,1,0,0,0],0).unwrap(),21);
     let mut dst=[0;128];
     assert_eq!(ses_origin_manifest(br#"{"app":{"id":"a"}}"#,&mut [0],&mut dst).unwrap(),1);
     assert_eq!(dst[0],b'a');

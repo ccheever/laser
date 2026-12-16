@@ -18,7 +18,7 @@ The origin group imports no new shared layouts. Keep the private
 not add that archive's build inputs to sources.order. It has its own
 engine and store declarations, outside the joined session graph.
 
-The portable check needs ../types.lsrk, ../carriers/startup.lsrk,
-../transport/directories.lsrk and ../../base/snapshot. Stage these
-with the group. All product imports of the two group providers use the
+The portable check needs ../types.lsrk and ../../base/snapshot.
+The sibling provider files in vendor/session are byte copies checked
+against the original whenever the sibling is present. All product imports of the two group providers use the
 group name so the ordinary join resolves them in place.

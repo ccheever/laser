@@ -39,7 +39,7 @@ fn host_tag(v:&Value)->u32{
     let object=v.as_object();
     let count=object.map_or(0,|m|m.len());
     let (key,value)=object.and_then(|m|m.iter().next()).map_or(("",&Value::Null),|(k,v)|(k.as_str(),v));
-    let (length,child)=fields(value,&mut slot,false);
+    let (_,child)=fields(value,&mut slot,false);
     let range=child.map_or(0,|v|fields(v,&mut slot,true).0);
-    ses_origin_host(count as u64,key.as_bytes(),kind(value),length,&slot,range).unwrap()
+    ses_origin_host(count as u64,key.as_bytes(),kind(value),&slot,range).unwrap()
 }

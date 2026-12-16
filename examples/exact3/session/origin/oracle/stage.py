@@ -4,8 +4,12 @@ from pathlib import Path
 def assemble(work):
     parent=Path(os.environ.get('SES_ORIGIN_GROUPS','..')).resolve()
     shutil.copy(parent/'types.lsrk',work)
-    shutil.copy(parent/'transport/directories.lsrk',work/'transport.lsrk')
-    (work/'carriers.lsrk').write_text((parent/'carriers/startup.lsrk').read_text().replace('import SesCapability, ','import '))
+    for relative in ['transport/directories.lsrk','carriers/startup.lsrk']:
+        sibling=parent/relative
+        if sibling.is_file():
+            assert sibling.read_bytes()==(Path('vendor/session')/sibling.name).read_bytes(),sibling
+    shutil.copy('vendor/session/directories.lsrk',work/'transport.lsrk')
+    (work/'carriers.lsrk').write_text(Path('vendor/session/startup.lsrk').read_text().replace('import SesCapability, ','import '))
     lines=[]
     for name in Path('sources.order').read_text().split():
         p=Path(name)

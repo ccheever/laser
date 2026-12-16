@@ -16,23 +16,15 @@ pub fn ses_origin_field(key: Slice[u8]) -> u32:
 // Only a valid writer blocks a fixed engine. Malformed records still
 // reach the ordinary host decoder which owns their eventual refusal.
 @export_abi
-pub fn ses_origin_host(variants: u64, key: Slice[u8], kind: u32, length: u64, fields: Slice[u32], range_len: u64) -> u32:
-	if fields.len<8 or variants!=1 or (kind!=3 and kind!=4): return 4294967295
+pub fn ses_origin_host(variants: u64, key: Slice[u8], kind: u32, fields: Slice[u32], range_len: u64) -> u32:
+	if fields.len<8 or variants!=1 or kind!=3: return 4294967295
 	if key.len!=9: return 4294967295
-	let seq=kind==4
+	// The external enum visitor requires a map for a struct variant.
+	// A nested DialRange uses the ordinary struct visitor instead.
 	if key.eq_at(0,b"set_style"):
-		var a=fields[3]
-		var b=fields[4]
-		var v=fields[1]
-		if seq:
-			if length!=3: return 4294967295
-			a=fields[0]
-			b=fields[1]
-			v=fields[2]
-		if a==1 and b==1 and (v==1 or v==2): return 21
+		if fields[3]==1 and fields[4]==1 and (fields[1]==1 or fields[1]==2): return 21
 		return 4294967295
 	if not key.eq_at(0,b"set_token"): return 4294967295
-	if seq and (length<2 or length>3): return 4294967295
 	if fields[0]!=1 or fields[1]!=1: return 4294967295
 	let r=fields[2]
 	if r==0 or r==2: return 20
