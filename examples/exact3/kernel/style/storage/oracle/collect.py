@@ -21,9 +21,29 @@ def collect():
     r3=report['rung3']
     assert r3['stock']==r3['overlay'] and r3['skipped_calls'] and r3['regressions']
     assert r3['stock_storage']==r3['integrated_storage']
+    vectors=(here/'oracle/vectors.txt').read_bytes()
+    assert r3['stock_storage']['sha256']==hashlib.sha256(vectors).hexdigest()
+    assert len(r3['regressions'])==6 and len(r3['dependent']['failed_without'])==5
+    assert report['rung2']['generated_inputs']['per_entry']>=1_000_000
+    assert sum(report['rung2']['generated_schemas'].values())>=1_000_000
+    assert report['wasm32']['bytes']>0
+    assert report['setup']['focused']['facade']['predicates']==768
+    for name,key in [('foundations','foundations'),('combined','style'),('focused','storage')]:
+        source=c.work/(key+'.lsrk')
+        info=report['rung1'] if name=='combined' else report['rung1'][name]
+        assert info['sha256']==hashlib.sha256(source.read_bytes()).hexdigest()
+    report['profile']=dict(cargo='release',lto=False,offline=True,locked=True)
     rows=list(csv.DictReader((here/'coverage.csv').open()))
     assert len(rows)==len(set(r['rust_path'] for r in rows))==12
+    with open('GROUPS.tsv') as groups:
+        group,=[r for r in csv.DictReader(groups,delimiter='\t') if r['group']=='storage']
+        assert sorted(r['rust_path'] for r in rows)==sorted(group['paths'].split(','))
     for row in rows:
+        assert row['rung']=='3'
+        assert all((here/k).exists() for k in row['k_paths'].split())
+        bucket=report.setdefault('coverage',{}).setdefault(row['status'],dict(files=0,lines=0))
+        bucket['files']+=1
+        bucket['lines']+=int(row['rust_lines'])
         path=c.rust/row['rust_path']
         assert len(path.read_bytes().splitlines())==int(row['rust_lines'])
     report['group']='storage'

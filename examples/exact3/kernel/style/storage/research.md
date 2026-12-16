@@ -48,3 +48,56 @@ order. All 20 focused tests passed. The dynamic table routes the 256 IDs
 to the 128 emitted conversion groups. Rust still holds typed columns and
 performs conversions pending their individual owners. K stages a mask
 independently of the committed mask.
+
+## Evidence boundaries
+
+The three-arm storage replay consumes the 291 inherited projections,
+the complete rule table, default field tags, write groups and numeric
+words. It checks ordered request plans as well as malformed continuations,
+invalid widths and unchanged output on refusal. The other 304 records
+exercise the typed adapter against Rust, including 256 write sequences,
+32 domain combinations and 16 patch combinations with every shorter
+prefix. They include Rust-owned payloads. Treat this as integrated
+comparison evidence, not three-arm proof of those child types. The
+root oracle supplies the earlier parser, generator, hold and mask tests.
+
+The second integration passed both unmodified test suites. Skipping
+the traced K calls one at a time changed output or failed a check for
+all 305 observed bindings. This total includes the other groups.
+The six grammar regressions each failed without their designated K
+call. The dependent suite also failed in each of five targeted runs.
+The generator produced the exact 211,712 bytes. The seed ae11fad823763007
+gave one million rounds at each of five storage grammar entries. With
+seed 261215 the schema comparison accepted 163,221 inputs and rejected
+836,779. It checks output and refusal, not panic text.
+
+The three targeted deserialization failures in oracle/facade.rs
+illustrate the gap. A lone opening brace, an empty object, and an
+object whose schemaVersion is false have distinguishable Rust errors.
+The K candidate rejects all three with the same code. The exact stock
+outputs are kept under setup.focused.refusal_detail_gap. The original
+Rust type and serde appear only in the probe.
+
+The first focused facade fixture was rejected with
+`K line 497: index a named slice`. The time vocabulary test now
+binds each expected UTF-8 word before indexing. The runner checks each
+test entry and refuses invalidated runs with the v2 compiler report.
+
+## Fault sweeps
+
+From the style root, for each entry of storage/SOURCES.txt, run
+`kmutate storage/FILE.lsrk --root . --run 'python3 -B storage/oracle/run.py'`.
+The first domain sweep let an out-of-range even cursor pass when the
+test for an odd offset was combined with the upper bound using AND.
+The new 0xfffe0000 probe and domain-shape mutation cover this case.
+The final [sweep](oracle/sweeps.tsv) rejected 179 out of 180 edits.
+The [remaining edit](mutation-survivors.tsv) cannot affect control
+flow. No timeouts occurred. The root sweep inventory for unchanged
+implementation files stays with the lead. All new modules were swept
+against the focused storage fixture.
+
+One additional seeded change, basis-screen, survived the first focused
+run with `passed: 22, failed: 0`. It substituted the viewport width
+for the screen width in the tie guard. The original cases varied the
+sign of zero independently but both pairs still tied. The fixture
+now uses a unit width on the non-tying pair and checks both directions.

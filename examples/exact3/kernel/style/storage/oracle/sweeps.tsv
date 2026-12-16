@@ -1,0 +1,6 @@
+file	seeded	refused	timeout	survived	refused_after_new_tests	equivalent
+basis.lsrk	20	20	0	0	0	0
+inherit.lsrk	40	40	0	0	0	0
+domain.lsrk	40	40	0	0	0	0
+patch.lsrk	40	39	0	1	0	1
+fields.lsrk	40	40	0	0	0	0

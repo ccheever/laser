@@ -50,8 +50,8 @@ publish no result. Callers drop staging buffers on traps.
 | error | `DecodeError` (`InvalidRelativeLength`, `InvalidLineHeight`, `Truncated`, `BadColorValue`, `BadAutoI32`, `BadMagic`, `BadClipPath`, `BadShapeOutside`, `BadAspectRatio`, `BadBackgroundImage`, `BadBoxShadow`, `BadBackdropFilter`, `BadRotateAxis`, `BadSymbolPalette`, `BadTextShadow`, `BadFontVariations`, `BadFontFeatures`, `BadMaskImage`, `BadCornerShape`, `BadDragTimeline`, `BadAnimationTimeline`, `BadAnimationRange`, `BadTimelineScope`, `BadTimelineName`, `BadViewTimelineInset`, `BadPositionTryFallbacks`, `BadPaint`, `BadDashArray`, `BadTransform`, `BadTransformOrigin`, `BadPaintOrder`, `BadMarker`, `BadFilter`, `BadAnimation`, `InvalidAnimation`, `UnsupportedRevision`, `SchemaDigestMismatch`, `BadHeaderLength`, `FrameLengthMismatch`, `FrameNotAligned`, `ReservedFlags`, `NonZeroPadding`, `UnknownOpcode`, `UnknownNodeType`, `UnknownProp`, `UnknownPropKind`, `PropKindMismatch`, `UnknownEnumValue`, `AutoNotAdmitted`, `PercentNotAdmitted`, `UnknownDimensionKind`, `InvalidComparison`, `UnknownTrackKind`, `TooManyTracks`, `InvalidGridTrack`, `UnknownPlacementKind`, `InvalidGridSpan`, `TooManyTransitions`, `UnknownTransitionProperty`, `UnknownEasing`, `UnknownStepPosition`, `TooManyEasingStops`, `InvalidTransition`, `ReservedMaskBits`, `TooManyChildren`, `TooManyLooks`, `LookState`, `InvalidUtf8`, `StringTooLong`, `TrailingPayload`, `PayloadOverrun`, `NonFinite`, `SectionOverrun`, `ChecksumMismatch`, `MissingSection`, `UnexpectedSectionCount`, `UnexpectedSection`, `InvalidSectionLayout`, `TrailingSection`, `UnknownRowFlags`, `DuplicateNode`, `NonFiniteFrame`, `InvalidTopology`, `NonCanonicalBool`, `DuplicateProp`, `NonFiniteProp`) | `KsError` | schema and snapshot |
 | error | `StyleValueError` (`WrongKind`, `UnknownEnumValue`, `AutoNotAdmitted`, `OutOfRange`, `BadColor`, `Unsupported`, `BadGridTracks`, `BadGridPlacement`, `BadEnv`, `BadComparison`, `BadTransition`, `BadShapeOutside`, `BadClipPath`, `BadAspectRatio`, `BadBackgroundImage`, `BadTextShadow`, `BadFontVariations`, `BadFontFeatures`, `BadMaskImage`, `BadCornerShape`, `BadDragTimeline`, `BadAnimationTimeline`, `BadAnimationRange`, `BadTimelineScope`, `BadTimelineName`, `BadViewTimelineInset`, `BadPositionTryFallbacks`, `BadRotateAxis`, `BadSymbolPalette`, `BadTextStroke`, `BadBoxShadow`, `BadBackdropFilter`, `BadPaint`, `BadDashArray`, `BadTransform`, `BadTransformOrigin`, `BadPaintOrder`, `BadMarker`, `BadFilter`, `BadAnimation`) | `KsError` | schema and snapshot |
 | lib | `exact_schema::{apple_symbol_name, bars, confirmation, detents, safe_area, symbol_path, symbol_path_in, ControlKind, Icon, SymbolPath, SymbolSet}` | vendor/kernel/schema exports | provider |
-| lib | `exact_schema::bars::{authored_row_box, authored_subtitle_box}` | vendor/kernel/schema exports | provider |
-| lib | `exact_schema::bars::TIME_FORMATS as FORMATS` | vendor/kernel/schema exports | provider |
+| lib | `exact_schema::bars::{authored_row_box, authored_subtitle_box}` | `sc_row_box` with column and subtitle flags | provider |
+| lib | `exact_schema::bars::TIME_FORMATS as FORMATS` | `sc_time_format` | provider |
 | lib | `control::{Choice, Progress, Range}` | alias of defining row | provider |
 | lib | `error::{DecodeError, StyleDomainError, StyleValueError}` | alias of defining row | provider |
 | lib | `generated::*` | alias of defining row | provider |
@@ -81,3 +81,49 @@ seven-input ordered fallback workload. Compare answers and checksums
 first. Record nine paired samples of optimized Rust, K through the
 adapter and a Rust control after warmup. Report median relative latency
 and process peak RSS without a shipping decision.
+
+## What the group adds
+
+| Module | Operations in K | Boundary |
+|---|---|---|
+| basis | Choose a signed-zero tie policy for min and max of the selected viewport or screen | The host supplies the target policy |
+| inherit | Construct the list of 63 inherited IDs, filter copies and map changed fields to the schema mask | The owner lends comparisons and typed fields |
+| domain | Check the continuation, request the next applicable rule and select the first error | Finite scan and the individual child predicates are separate calls |
+| patch | Select ordered writes and the per-row source, schedule grid decoding exactly once | Reader, writer and grid owners operate on typed payloads |
+| fields | Classify all 256 IDs, widen scalar words, select absent keywords, request one conversion group and stage the mask | Child owners convert values and update relative data before the host installs the new mask |
+
+The group uses the crate's frozen types, numeric and schema providers
+and the existing base snapshot. The companion schema provider selects
+previously unlinked reexports from that same vendor tree. No private
+copies are needed. The column tables describe the pinned schema.
+Regenerate the Rust oracle and recheck all IDs when that schema changes.
+
+Three ownership gaps remain. The shared parser collapses different
+deserialization errors to one failure code. The adapter still owns
+concrete Rust storage, its destructors, closures and typed child values.
+The public Rust module and formatter retain their typed export and
+borrowed-argument responsibilities. See [integration notes](NOTES.md).
+
+## Reproduction
+
+Set RUST_TREE to the pinned reference and use the pinned tool environment
+including EXACT3_PIN, K_PIN and RUSTUP_TOOLCHAIN. A normal run rebuilds
+the stock fixtures, tests the foundational K, joins all published groups,
+checks both Cargo suites and the adapter, runs stress comparisons and
+executes focused K and Wasm tests. It rewrites evidence.json after the
+checks pass. Use a private CARGO_TARGET_DIR for each simultaneous run.
+The build subcommand requires no Rust source. The root writer invokes
+the shorter KS_JOINED_CHECK=1 path inside a disposable copy for local
+mutation tests. The full group run also tests two schema exports using
+the generated library. Release Cargo tests and timing disable LTO.
+
+## Scaffolding
+
+The group has 312 lines of Rust adapter fragments including the code
+that assembles them, 345 lines of Rust oracle code, 191 lines of K
+fixture code, 630 lines of Python and 22 lines of shell. These counts
+exclude generated bindings, vectors and evidence. The reused parent
+oracle has 1,216 lines in adapter/, another 2,771 lines of Rust and
+includes, 1,282 lines of Python and 1,201 lines of K fixtures. Other
+groups account for their own adapters. All scaffolding is excluded
+from ported source totals.

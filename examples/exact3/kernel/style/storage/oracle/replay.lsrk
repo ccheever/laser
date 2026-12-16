@@ -124,6 +124,10 @@ fn test_ks_storage_refusal() -> bool:
 @export_abi
 fn test_ks_storage_basis() -> bool:
 	let minus: u32=0x80000000
+	// A zero tie only on the chosen screen, then only off screen.
+	let one: u32=0x3f800000
+	if ks_storage_basis(unit: 3,vw: one,vh: 0,screen: true,sw: 0,sh: minus,second: true)!=minus: return false
+	if ks_storage_basis(unit: 3,vw: 0,vh: 0,screen: true,sw: one,sh: 0,second: true)!=one: return false
 	for i in 0..<10:
 		for j in 0..<2:
 			let screen=j==1

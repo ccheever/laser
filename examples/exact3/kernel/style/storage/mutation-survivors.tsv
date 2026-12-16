@@ -1,0 +1,2 @@
+file	line	change	reason
+patch.lsrk	11	id>36 becomes id>=36	The preceding if handles 36 unconditionally. Only IDs unequal to 36 can reach the else-if.

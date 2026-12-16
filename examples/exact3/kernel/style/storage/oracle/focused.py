@@ -16,6 +16,11 @@ def check():
         start()
     body=code()
     tests=focused()
+    if not joined:
+        from facade import replay
+        extra,fixture=replay()
+        body+='\n'+extra
+        tests+='\n'+fixture
     c.stage=c.report['rung1']
     src=c.work/'storage.lsrk'
     src.write_text(body)
@@ -24,6 +29,15 @@ def check():
     c.stage=c.report['rung2']
     c.stage['test_sha256']=hashlib.sha256(tests.encode()).hexdigest()
     result=c.writers.mutation_pass(here/'oracle',body,tests,c.run,c.laser,c.arms,c.work)
+    if not joined:
+        jobs=[]
+        for name,a,b in [('subtitle','if subtitle and sc_has','if not subtitle and sc_has'),
+                         ('format','relative timer countdown','relative timer countup')]:
+            assert body.count(a)==1
+            path=c.work/('fault_'+name+'.lsrk')
+            path.write_text(body.replace(a,b)+'\n'+tests)
+            jobs.append((name,path))
+        result['refused']+=c.writers.refuse(jobs,c.run,c.laser,c.arms)
     c.stage.update(result)
     print('storage replay',result,flush=True)
     if joined:
