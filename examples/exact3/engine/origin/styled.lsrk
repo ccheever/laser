@@ -14,12 +14,12 @@ pub fn eo_style_open(route, previous: u32, ok: bool) -> u32:
 	return 5
 
 // The checked plan enters through opened_selected's scoped callback.
-// 1..sites select a write argument. Above u32::MAX the actions mean
+// 1..sites select a write argument. Above isize::MAX the actions mean
 // selected Web, selected configured, dynamic Web or return the error.
 @export_abi
-pub fn eo_style_host(dynamic, configured: bool, sites, checked: u32, ok: bool) -> u64:
-	if not ok: return 4294967299
-	if dynamic: return 4294967298
-	if checked<sites: return as_u64(checked)+1
-	if not eo_web(dynamic:, configured:): return 4294967297
-	return 4294967296
+pub fn eo_style_host(dynamic, configured: bool, sites, checked: u64, ok: bool) -> u64:
+	if not ok: return 0x8000000000000003
+	if dynamic: return 0x8000000000000002
+	if checked<sites: return checked+1
+	if not eo_web(dynamic:, configured:): return 0x8000000000000001
+	return 0x8000000000000000

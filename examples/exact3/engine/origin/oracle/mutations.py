@@ -20,7 +20,7 @@ mutations += [('ops[i*2]==33','ops[i*2]==32'),('b"exactTime"','b"exacttime"'),
               ('elapsed: elapsed or wake','elapsed: elapsed and wake')]
 mutations += [('elem==shape','elem!=shape'),('c=c+32','c=c+31'),
               ('built==session','built!=session'),('dynamic or not configured','dynamic and not configured')]
-mutations += [('route==2 or route==3','route==2 and route==3'),('return 4294967299','return 4294967298')]
+mutations += [('route==2 or route==3','route==2 and route==3'),('return 0x8000000000000003','return 0x8000000000000002')]
 mutations += [('if source: return 4','if source: return 3'),('previous<4','previous<3')]
 mutations += [('return 14+count*3','return 13+count*3'),('let shape=eo_shape_id(s)','let shape=eo_shape_id(s)^1')]
 mutations += [('if tag==4: return 516','if tag==4: return 515'),('if op!=1 and queued','if op==1 and queued'),
