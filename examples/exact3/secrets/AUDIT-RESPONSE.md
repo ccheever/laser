@@ -120,3 +120,15 @@ oauth and owner. The four newer sweeps supersede their older rows.
 Types contains declarations only. The lib equality case also appears in
 mutation-survivors.tsv. These are samples, separate from the permanent
 negative gate.
+
+## Recorded result
+
+On Linux `./check.sh` passed with compiler 3214567e. All 187 cases
+passed on each of optimized native, sanitized native, Pilot and Wasm.
+The 98 negative tests each had a failing witness. The seeded release
+comparison passed 1,000,000 iterations across eight entries. Original
+and adapted Cargo runs shared the same 89 passing tests. Three additional
+adapted probes passed. Each of the 53 binding skips and 53 altered
+answers failed a named test. See evidence.json for the actual commands,
+counts, hashes and witnesses. REPORT.md records the separate repository
+gate timeout and the checks that passed individually.
