@@ -113,6 +113,7 @@ def suite(work, tree, package, leg, env, fingerprint):
         result = subprocess.run(cmd, cwd=tree, env=dict(env,XTC_SYMBOLS=str(symbols)),
                                 stdout=output, stderr=subprocess.STDOUT)
     text = log.read_text(errors='replace')
+    assert 'test storage_audit_settle_without_archive ...' not in text, 'supplemental test in stock inventory'
     tests = re.findall(r'test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored',text)
     cases = sorted(re.findall(r'^test (\S+) \.\.\. ok$',text,re.M))
     failures = sorted(re.findall(r'^---- (.+) stdout ----$',text,re.M))
@@ -186,6 +187,10 @@ def run_suites(work, report):
     if tree.exists(): shutil.rmtree(tree)
     shutil.copytree(Path(os.environ['RUST_TREE']).resolve(),tree,symlinks=True,
                     ignore=shutil.ignore_patterns('.git','target','__pycache__'))
+    # copytree preserves the pin's old mtimes. Cargo can otherwise
+    # reuse the last supplemental lib test at this same workspace path.
+    # Invalidate it before testing either unmodified package.
+    (tree/'toolchain/src/lib.rs').touch(exist_ok=True)
     # pack_test.py asks Git for the source inventory.
     for cmd in [['git','init','-q'],['git','add','-f','.']]:
         subprocess.run(cmd,cwd=tree,check=True)
