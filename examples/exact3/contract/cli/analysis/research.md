@@ -121,3 +121,14 @@ one additional residual check. The public gather still uses that guard.
 The new ordering harness projects the original Rust loops into small
 providers with numeric tags. Its seed 191 yields twelve cases each for
 the placed and linked view order, retry gather and stable warning sort.
+
+[observed] A second sweep still allowed disabling the caller's guard.
+The [native test](oracle/extent.c) passes a read-only anonymous memory
+mapping through the generated C binding. With one retained old ID and
+an empty output it distinguishes the exact limit (-1, short storage)
+from one beyond (-3, overflow). Only the first old ID needs reading.
+Both paths preserve the output sentinel. This test needs a 64-bit host
+and reserves 4 GiB of virtual address space. All 40 placement changes
+were refused after this addition. The other roots refused 157 of 160.
+The [three equal outcomes](mutation-survivors.tsv) have no observable
+difference on admitted inputs.

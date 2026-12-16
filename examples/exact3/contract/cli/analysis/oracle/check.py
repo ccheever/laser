@@ -135,6 +135,10 @@ def main():
         assert evidence['rungs']['2'][-1]['passed']==(work/root).read_text().count('pub fn test_cli_')>0
     wasm_replay('analysis_replay',modules)
     for m in modules:
+        if m=='placement':
+            from extent import audit_placement
+            audit_placement()
+            continue
         # The shared runner can reuse older pins. Require this pin and dependency closure.
         cached=work/(m+'-audit.json')
         if cached.exists():
