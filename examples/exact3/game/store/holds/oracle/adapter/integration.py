@@ -29,6 +29,7 @@ fn main() {
 
 
 def instrument(work, src):
+    control=runpy.run_path('holds/oracle/adapter/controls.py')['control']
     calls = set()
     for file in ('guard.rs','holds.rs','refusal.rs'):
         calls.update(re.findall(r'\b(gs_\w+)\(', (src/file).read_text()))
@@ -53,7 +54,6 @@ def instrument(work, src):
                 'gs_shape_matches':'!out_ret', 'gs_shape_push':'GsShape::default()',
                 'gs_hold_conflict':'GsConflict { at: u32::MAX, ..Default::default() }',
                 'gs_notice':'u32::MAX',
-                'gs_through_text':'u32::MAX',
             }[tag]
             def fault(phase):
                 replacement='Ok('+wrong+')' if phase=='answer' else 'Err('+error+')'
@@ -68,7 +68,7 @@ def instrument(work, src):
             }}
         }}
 '''
-            return m['header'] + fault('skip') + m['ffi'] + fault('discard') + fault('answer') + f'''
+            return m['header'] + fault('skip') + m['ffi'] + fault('discard') + fault('answer') + control(tag) + f'''
         #[cfg(debug_assertions)]
         if crate::holds_probe() == "trace" {{
             static ONCE: std::sync::Once = std::sync::Once::new();
@@ -189,6 +189,17 @@ def bypass(game,paths,entries,run,stock_game,stock_paths):
         assert 'test result: ok. 1 passed' in stock and 'CALLED '+tag not in stock
         good=probe('trace')
         assert 'CALLED '+tag in good and 'test result: ok. 1 passed' in good,(tag,good)
+        sentence=''
+        if tag=='gs_notice':
+            sentence=next(line for line in stock.splitlines() if line.startswith('`Source` of entity'))
+        def forwarded(log):
+            assert 'test result: ok. 1 passed' in log and log.count('ATTEMPT '+tag)==1,(tag,log)
+            if sentence:
+                assert sentence in log
+            return log.count('FORWARDED '+tag)==1
+        assert forwarded(probe('forward:'+tag))
+        restored=run('env','HOLDS_PROBE=stock:'+tag,'HOLDS_SENTENCE='+sentence,*cmd,cwd=game/'store')
+        assert not forwarded(restored),tag
         for phase in ['skip','discard','answer']:
             fault=phase+':'+tag
             bad=probe(fault,True)
@@ -222,4 +233,5 @@ def compare(rust,work,target,run):
     run('cargo','check','--release',*packages,cwd=game)
     probes=bypass(game,paths,entries,run,rust/'game',stock_paths)
     return dict(stock=stock,adapted=stats,assigned=evidence,release_check='passed',
-                shape_verdicts=verdicts,entries=entries,stock_missing_calls_rejected=len(probes),wrong_answers_rejected=len(probes),skips_and_discards_rejected=probes)
+                shape_verdicts=verdicts,entries=entries,stock_answers_rejected=len(probes),
+                stock_missing_calls_rejected=len(probes),wrong_answers_rejected=len(probes),skips_and_discards_rejected=probes)
