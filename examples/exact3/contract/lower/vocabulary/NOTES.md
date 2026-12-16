@@ -16,7 +16,36 @@ payload, and numeric and color provider results. The binding service
 takes an admitted offset and length. It cannot intern strings, finish
 Asm, write the node's origin table or attach the row to a Plan.
 
-No record changes requested. Use sources.txt with the shared lexical
+### Vocabulary diagnostics
+
+cl_vocab_hint_request owns the synthetic Boolean occurrence, tag,
+spelling, value and written bit. The diagnostics group still needs to
+accept that request and a span, returning its unknown_attr and
+unknown_tag messages. The module predicate comes from native. A
+ClOccurrence holds no tag descriptor payload or static Rust borrow.
+See the open LowerCx vocabulary and tag naming seams in SEAMS.tsv.
+
+### Style host visits
+
+In cl_style_hosts_undrawn pass a slice of span coordinates after exprs.
+Rows are source ID, line, column and end column. Use an empty slice for
+canonical span IDs. Repeated attributes lend separate expression offsets
+and K compares the coordinates independently of visit identity. The group
+still needs the class-expanded child list and icons target descriptions
+as generation-local projections. Neither is present in ClOccurrence.
+
+### Color requests
+
+The high word of a successful nonempty cl_part_colors_check_part_colors
+reply is the checked style bit. The low word counts spans. Status 3
+retains the diagnostic length in the high word. The occurrence arena
+holds the literal root and each selected component in order. No shared
+record is missing for the color split. The caller still lends the scope
+and invokes values for each TextColor request.
+
+### Integration
+
+No record changes requested for visits or batches. Use sources.txt with the shared lexical
 tables and tags. Keep entry, diagnostic hints, class expansion and
 expression providers explicit. The oracle adapter install(lower) takes
 the scratch contract/lower/src directory and expects crate::cl_ffi.
@@ -105,30 +134,3 @@ include them twice. All motion records are private to this provider.
   3 requests the next byte range. Answer 1 for a valid light-dark or
   fixed color and 0 otherwise. Zero status accepts the complete shadow
   and 1 refuses. Row validation and order belong to the paint reader.
-
-## Vocabulary diagnostics
-
-cl_vocab_hint_request owns the synthetic Boolean occurrence, tag,
-spelling, value and written bit. The diagnostics group still needs to
-accept that request and a span, returning its unknown_attr and
-unknown_tag messages. The module predicate comes from native. A
-ClOccurrence holds no tag descriptor payload or static Rust borrow.
-See the open LowerCx vocabulary and tag naming seams in SEAMS.tsv.
-
-## Style host visits
-
-In cl_style_hosts_undrawn pass a slice of span coordinates after exprs.
-Rows are source ID, line, column and end column. Use an empty slice for
-canonical span IDs. Repeated attributes lend separate expression offsets
-and K compares the coordinates independently of visit identity. The group
-still needs the class-expanded child list and icons target descriptions
-as generation-local projections. Neither is present in ClOccurrence.
-
-## Color requests
-
-The high word of a successful nonempty cl_part_colors_check_part_colors
-reply is the checked style bit. The low word counts spans. Status 3
-retains the diagnostic length in the high word. The occurrence arena
-holds the literal root and each selected component in order. No shared
-record is missing for the color split. The caller still lends the scope
-and invokes values for each TextColor request.
