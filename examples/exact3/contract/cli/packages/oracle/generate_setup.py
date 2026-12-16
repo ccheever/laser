@@ -24,10 +24,10 @@ fn merged(tag:&str,old:Option<&str>,name:&str)->Result<&'static str,DeclarationE
 '''+merge+'''
     Ok(if out[tag].displayed{"insert"}else{"keep"})
 }
-fn selected_owner(name:&str,key:Option<&str>)->Result<String,String>{key
+pub(super) fn selected_owner(name:&str,key:Option<&str>)->Result<String,String>{key
 '''+owner+'''
 }
-fn candidate(key:&str,path:&str)->Result<Option<String>,String>{
+pub(super) fn candidate(key:&str,path:&str)->Result<Option<String>,String>{
     let exports=&json!({(key):path});
     for key in super::object(exports).keys(){
 '''+match+'''

@@ -3,13 +3,14 @@ import re,shutil
 
 def stage(work,oracle,modules):
     body=(work/'generate_main.rs').read_text()
+    body=body.replace('mod providers;', '#[path="providers.rs"] mod provider_cases;').replace('providers::cases()', 'provider_cases::cases()')
     body=body.replace('mod placed;', '#[path="placed.rs"] mod placed_cases;').replace('placed::cases()', 'placed_cases::cases()')
     body=body.replace('fn main(){generate::run()}', 'mod controls;\npub fn run(){controls::run()}')
     body=body.replace('fn read(&self, _: &Path) -> std::io::Result<String> { unreachable!() }',
                       'fn read(&self, _: &Path) -> std::io::Result<String> { std::fs::read_to_string(&self.key) }')
     body=body.replace('fn read_under(_: &Path,_: &Path) -> std::io::Result<String> { unreachable!() }',
                       'fn read_under(_: &Path,p: &Path) -> std::io::Result<String> { std::fs::read_to_string(p) }')
-    for f in ('json','files','reader','placed'):
+    for f in ('json','files','reader','placed','providers'):
         shutil.copyfile(oracle/f'adapter/{f}.rs',work/f'probe_{f}.rs')
     if work!=oracle: shutil.copyfile(oracle/'controls.rs',work/'controls.rs')
     plan=(oracle/'placed.rs').read_text()
@@ -18,7 +19,7 @@ def stage(work,oracle,modules):
         use exact_plan::BindingKind;
     '''+fixture+'''    compare("cli_placed",super::views::placed(&plan),||placed(&plan));
         compare("cli_package_project_16",super::views::placed(&plan),||placed(&plan));}''')
-    for old,new in [('file_k','files'),('json_k','json_types'),('reader_k','reader'),('placed_k','placed')]:
+    for old,new in [('file_k','files'),('json_k','json_types'),('reader_k','reader'),('placed_k','placed'),('provider_k','providers')]:
         body+=f'\nuse {old} as {new};'
     body+='\nuse generated_shapes as pkg_types;'
     entries=set()

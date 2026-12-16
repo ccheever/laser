@@ -4,6 +4,8 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 #[path = "probe_files.rs"]
 mod captures;
+#[path = "probe_providers.rs"]
+mod exports;
 #[path = "probe_json.rs"]
 mod predicates;
 #[path = "probe_reader.rs"]
@@ -97,6 +99,22 @@ pub fn run() {
         || predicates::json_holds("string"),
     );
     capture();
+    compare(
+        "cli_exported_owner",
+        generate::selected_owner("pkg", Some("./p")),
+        || exports::owner("pkg", Some("./p")),
+    );
+    compare(
+        "cli_endorsed",
+        generate::candidate("./p", "./one/exact.json"),
+        || exports::target("./p", Some("./one/exact.json")),
+    );
+    let doc = r#"{"kind":"implementation"}"#;
+    compare(
+        "cli_provider_digest",
+        Some(contract::plan_digest(doc.as_bytes())),
+        || exports::digest(Some("implementation"), doc),
+    );
     fs::create_dir_all(root::sdk_root().join("packages/pkg")).unwrap();
     let pkg = r#"{"dependencies":{"a":1}}"#;
     let names = serde_json::from_str::<Vec<String>>(&answer(2, pkg, "").unwrap()).unwrap();

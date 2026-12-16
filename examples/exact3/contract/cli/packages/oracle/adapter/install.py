@@ -89,3 +89,29 @@ if 'pub mod reader;' in (w/'link.rs').read_text():
                 b"keep" => {}
                 _ => panic!("invalid package decision"),
             }'''+code[stop:])
+
+if 'pub mod providers;' in (w/'link.rs').read_text():
+    shutil.copyfile(here/'providers.rs', dst/'pkg_providers.rs')
+    with (dst/'lib.rs').open('a') as f:
+        print('\nmod pkg_providers;',file=f)
+    path=dst/'declaration/implementation.rs'
+    code=path.read_text()
+    start=code.index('    std::iter::once(".")',code.index('fn exported_owner('))
+    stop=code.index('        .map(|key| format!',start)
+    code=code[:start]+'    let key = '+code[start:stop].strip()+''';
+    crate::pkg_providers::owner(name,key)'''+code[code.index('\n}',stop):]
+    start=code.index('    for key in object(exports).keys()')
+    end=code.index('        let file = root.join(target);',start)
+    code=code[:start]+'''    let keys=crate::pkg_types::ordered(object(exports).keys().map(String::as_str));
+    for key in &keys {
+        let Some(target)=crate::pkg_providers::target(key,crate::resolve::export(exports,key))? else {
+            continue;
+        };
+        let subpath=&key[2..];
+'''+code[end:]
+    code=code.replace('if implementation["kind"] == "implementation" {',
+                      'if let Some(digest)=crate::pkg_providers::digest(implementation["kind"].as_str(),&text) {')
+    code=code.replace('digest: crate::plan_digest(text.as_bytes()),','digest,')
+    code=code.replace('    out.sort_by(|a, b| a.subpath.cmp(&b.subpath));\n','')
+    assert 'sort_by' not in code and 'plan_digest' not in code
+    path.write_text(code)

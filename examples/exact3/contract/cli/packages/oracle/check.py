@@ -8,8 +8,8 @@ from group_runner import (evidence, run, finish, repo, work, rust, laser, oracle
 
 mode=(sys.argv[1:] or ['all'])[0]
 cli=rust/'contract/cli'
-integrated=['json_types','files','reader','placed','shapes','typed']
-modules=integrated+['providers','permissions']
+integrated=['json_types','files','reader','placed','shapes','typed','providers']
+modules=integrated+['permissions']
 import readers
 import capture
 from join import join,reader,reader_files,typed,typed_files
