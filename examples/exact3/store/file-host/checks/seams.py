@@ -99,6 +99,8 @@ def combined(work):
     os.environ['CARGO_TARGET_DIR']=str(work)
     os.environ.setdefault('RUST_TREE',str(work))
     import run
+    import runpy
+    runpy.run_path('volume/oracle/web_slots.py')
     src=small()
     digest,modules=links.stage(src,work)
     (work/'seams.lsrk').write_text(src)

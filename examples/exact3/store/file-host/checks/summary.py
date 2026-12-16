@@ -124,13 +124,18 @@ def publication(join,targets):
         assert event['previous_wasm_sha256']==previous
         previous=event['wasm_sha256']
         assert previous!=event['previous_wasm_sha256']
-        rank=int(event['rank'])
-        record=history[rank-1]
-        assert rank>0 and event['module']==record['module']
-        assert seams[rank-1]['state']=='adopted'
+        if event['rank']=='web':
+            import runpy
+            runpy.run_path('volume/oracle/web_slots.py')
+            assert event['module']=='sw_length'
+        else:
+            rank=int(event['rank'])
+            record=history[rank-1]
+            assert rank>0 and event['module']==record['module']
+            assert seams[rank-1]['state']=='adopted'
         consumer=Path(event['consumer'])
         assert consumer.parent.name in join['groups']
-        assert 'from "'+record['module']+'.lsrk" import ' in consumer.read_text()
+        assert 'from "'+event['module']+'.lsrk" import ' in consumer.read_text()
     assert previous==targets['wasm32']['sha256']
     assert int(adoptions[-1]['wasm_tests'])==targets['wasm32']['passed']
     assert int(adoptions[-1]['vectors'])==targets['wasm32']['vectors']

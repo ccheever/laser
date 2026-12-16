@@ -1187,3 +1187,30 @@ and witness. The separate kmutate run on publish.lsrk rejected 40 of
 recovery/mutation-survivors.tsv. The admission benchmark remains the
 crate baseline. No timing comparison for the additional calls across
 the publication boundary has been made.
+
+## Loading the slots file
+
+The volume check selects the three supporting constants and the
+sw_slots_length declaration verbatim from the vendored web sources.
+The module is small enough to check in isolation. Both the combined
+and volume checks reconstruct the same text from those sources and
+require byte equality. It has no private copy of a record. The Rust
+oracle compiles the provider's original slots_length operation and
+checks the damage text.
+
+K limits the first read to 28,672 bytes without narrowing a larger
+length. A version error precedes an invalid length. Exactly 24,576
+bytes gives UnsupportedFormat with version 4. Sizes one byte either
+side give the invalid length error. The epoch check distinguishes a
+request for the maximum value from selecting a successor at the
+maximum. The web provider still validates implicit epochs. The adapter
+calls the existing version scan, web decoder and host and retains
+the resulting opaque slot and layout. K allocates no storage for
+these four decisions. The read buffer is still in Rust.
+
+The first trial ran the group comparison and the three test arms in a
+disposable copy. kmutate rejected 30 of 32 changes to slots.lsrk, all
+40 sampled changes to volume.lsrk and all 18 available changes to
+shared/sw_length.lsrk. The two equivalent cap comparisons are in
+volume/mutation-survivors.tsv. Use the volume replay for the provider
+fragment as well as the two group sources.
