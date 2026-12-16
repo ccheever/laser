@@ -27,6 +27,7 @@ if old and group.mode!="test":
 data["cache"] = flow.cache(old.get("cache",{}))
 data["launch"] = flow.launches(old.get("launch",{}))
 data["frames"] = flow.frames(old.get("frames",{}))
+data["attempt"] = flow.attempts(old.get("attempt",{}))
 data["admission"] = judge.check()
 data["commands"] = group.commands
 if group.mode!="test":

@@ -1,0 +1,53 @@
+fn gv_readings_attempt_trace(mode,process,kind,frames,code:u64,events:Slice[u8]) -> bool:
+	var q:FixedArray[u64,19]=fixed_new()
+	q[0]=4294967295
+	q[3]=mode
+	q[4]=process
+	q[5]=kind
+	q[6]=frames
+	for i in 0..<(events.len/40):
+		let e=events.tail(i*40)
+		if gv_readings_attempt(edit q:q.as_mut_slice())!=1: return false
+		if q[1]!=as_u64(i)+1 or q[2]!=3680+e.read_u64_le(0) or q[16]!=e.read_u64_le(8): return false
+		if q[2]==3696 and q[9]!=0: return false
+		if mode==1 and kind!=0 and q[2]>=3697 and q[7]!=kind: return false
+		q[10]=q[0]
+		q[11]=q[1]
+		for k in 0..<3:
+			q[13+k]=e.read_u64_le(16+k*8)
+	let status=gv_readings_attempt(edit q:q.as_mut_slice())
+	if q[2]!=3708 or q[8]!=code or q[9]!=0: return false
+	if gv_readings_attempt(edit q:q.as_mut_slice())!=4: return false
+	if code==0: return status==0
+	return status==2
+
+pub fn test_gv_readings_attempt_guards() -> bool:
+	var q:FixedArray[u64,19]=fixed_new()
+	if gv_readings_attempt(edit q:q.as_mut_slice().take_mut(18))!=3: return false
+	q[0]=4294967296
+	if gv_readings_attempt(edit q:q.as_mut_slice())!=4: return false
+	q[0]=3
+	q[3]=2
+	if gv_readings_attempt(edit q:q.as_mut_slice())!=4: return false
+	q[3]=1
+	q[4]=3
+	if gv_readings_attempt(edit q:q.as_mut_slice())!=4: return false
+	q[4]=2
+	q[5]=7
+	if gv_readings_attempt(edit q:q.as_mut_slice())!=4: return false
+	q[5]=6
+	if gv_readings_attempt(edit q:q.as_mut_slice())!=1: return false
+	q[11]=1
+	if gv_readings_attempt(edit q:q.as_mut_slice())!=4: return false
+	q[10]=3
+	q[11]=2
+	if gv_readings_attempt(edit q:q.as_mut_slice())!=4: return false
+	q[11]=1
+	q[12]=1
+	return gv_readings_attempt(edit q:q.as_mut_slice())==2 and q[9]==0
+
+pub fn test_gv_readings_unknown_filter() -> bool:
+	if gv_readings_filter(b"none")!=6 or gv_readings_filter(b"drawn")!=6: return false
+	if gv_readings_filter(b"empty!")!=6 or gv_readings_filter(b"upload!")!=6: return false
+	if gv_readings_filter(b"shared!")!=6 or gv_readings_filter(b"readback!")!=6: return false
+	return gv_readings_filter(b"") == 6

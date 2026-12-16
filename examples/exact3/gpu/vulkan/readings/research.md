@@ -77,3 +77,13 @@ the set. The K set keeps private block triples and calls the processor
 provider for the seven spreads. The observation double folds the 100
 individual frames into one event and verifies the device at drain.
 This cannot show reply validity, counter fidelity or affinity on a phone.
+
+## Process attempts
+
+The original run and counts functions supplied 44 CPU and debug traces.
+Stubbed devices report independent counter faults, unavailable affinity
+and failures in each of the free and held sets. The control verifies the
+last row follows both device drops. The first filter sweep accepted a
+length-only draw match. Equal-length unknown names and extended names
+now detect it. The setup actions still require the ring fixture, device
+command reader, manifest registration and processor provider.

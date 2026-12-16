@@ -146,3 +146,27 @@ def frames(old):
     result = dict(lean=lean,traces=len(data.splitlines()),**replay("frames",files,src,code.encode()))
     if g.mode!="test": result["mutations"]=sweep("frames",files,old.get("mutations"))
     return result
+
+def attempts(old):
+    files,src,lean = build("attempt",[Path("../shared.lsrk")])
+    runner = (rust/"gpu/vulkan/examples/reading/run.rs").read_text()
+    code = runner[runner.index("fn counts("):].replace("std::env::args()","args()").replace("std::process::exit(","exit(")
+    (S/"attempt.in").write_text(code)
+    shutil.copyfile("oracle/attempt.rs",S/"attempt.rs")
+    run(["rustc","--edition=2024","-Awarnings","-Cdebug-assertions=yes","-O",S/"attempt.rs","-o",S/"attempt"],"attempt-build")
+    data = run([S/"attempt"],"attempt-emit")
+    saved = Path("oracle/attempt.jsonl")
+    if g.mode=="record": saved.write_text(data)
+    assert data==saved.read_text()
+    code = Path("oracle/attempt_tests.lsrk").read_text()
+    for i,line in enumerate(data.splitlines()):
+        mode,process,name,frames,status,events = json.loads(line)
+        trace = vectors.literal(b"".join(struct.pack("<5Q",*e) for e in events))
+        tag = ["","draw","empty","upload","readback","shared","other"].index(name)
+        code += f'''\npub fn test_gv_readings_attempt_{i}() -> bool:
+\tif {tag}!=0 and gv_readings_filter(b"{name}")!={tag}: return false
+\treturn gv_readings_attempt_trace(mode:{mode},process:{process},kind:{tag},frames:{frames},code:{status},events:{trace})
+'''
+    result = dict(lean=lean,traces=len(data.splitlines()),**replay("attempt",files,src,code.encode()))
+    if g.mode!="test": result["mutations"]=sweep("attempt",files,old.get("mutations"))
+    return result

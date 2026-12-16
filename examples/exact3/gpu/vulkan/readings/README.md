@@ -96,3 +96,22 @@ and 3654 returns elapsed thread nanoseconds for the control loop.
 3655 is terminal. Each block uses one submission per frame and the
 processor's observer. The enclosing attempt must withhold accepted sets
 until all its required sets have qualified.
+
+### Process attempts
+
+gv_readings_attempt uses a zeroed 19-word loan. Supply generation in 0,
+mode (CPU 0 or debug counts 1) in 3, process in 4, filter in 5 and frame
+count in 6. The default is 600. Use zero for an absent filter or
+gv_readings_filter for an explicit string. K owns ticket and op (1–2),
+set index (7), exit and owner bits (8–9), request argument (16) and
+upload observations (17–18). Reply with generation, ticket, error and
+three values in 10–15. A successful hold reports zero. A timed set
+reports its disposition. Counter results use all three values.
+
+| Operation minus 3680 | Effect in order |
+|---|---|
+| 1–6 | native, reference, compare identity and name, register quad, setup, open observations |
+| 7–11 | timed set, hold core, missing held row, sampling, release hold |
+| 12–16 | accept rows, discard rows, drop reference, drop native, completion row |
+| 17–22 | prime native, prime reference, reset, native blocks, read counters, native drain |
+| 23–28 | upload baseline, reference blocks, uploads after, reference drain, output, terminal |
