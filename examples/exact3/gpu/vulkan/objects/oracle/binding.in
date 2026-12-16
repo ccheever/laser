@@ -1,0 +1,149 @@
+use ash::vk::{self, Handle as VkHandle};
+use exact_gpu_device::{Binding,BindingKind,BindingLayout,BindingResource,Format,Handle,Stages};
+use std::{cell::RefCell,collections::BTreeMap,rc::Rc};
+#[path="../src/convert.rs"] mod cv;
+type Stage=vk::PipelineStageFlags2;
+type Access=vk::AccessFlags2;
+struct Scope(Stage,Access);
+// stages
+mod model {
+    pub struct Match;
+    pub fn matched()->Match{Match}
+    impl Match{pub fn log(&self,_:impl FnOnce()->String){}}
+}
+mod ffi {
+    use super::*;
+    pub type Error=vk::Result;
+    pub type Result<T>=std::result::Result<T,Error>;
+    pub struct Owned<T>{pub raw:T}
+    impl<T> Owned<T>{fn new(raw:T,_:&Rc<Context>)->Self{Self{raw}}}
+    pub enum Point{DescriptorSetLayout,DescriptorSet}
+    pub struct Context{pub raw:Raw}
+    pub struct Raw(pub RefCell<Vec<u64>>);
+    impl Context {
+        fn inject(&self,_:Point)->Result<()>{Ok(())}
+        pub fn descriptor_pool(&self,d:&vk::DescriptorPoolCreateInfo)->Result<Owned<vk::DescriptorPool>>{
+            assert_eq!(d.max_sets,1);
+            let mut answer=self.raw.0.borrow_mut();
+            let mut prev=None;
+            for i in 0..d.pool_size_count as usize {
+                let size=unsafe{*d.p_pool_sizes.add(i)};
+                let idx=size.ty.as_raw() as usize;
+                assert!(prev.is_none_or(|p|p<idx));
+                prev=Some(idx);
+                answer[2+idx]=size.descriptor_count.into();
+            }
+            Ok(Owned{raw:vk::DescriptorPool::from_raw(1)})
+        }
+    }
+    // native descriptors
+    impl Raw {
+        unsafe fn get_descriptor_set_layout_support(&self,_:&vk::DescriptorSetLayoutCreateInfo,s:&mut vk::DescriptorSetLayoutSupport){s.supported=1;}
+        unsafe fn create_descriptor_set_layout(&self,d:&vk::DescriptorSetLayoutCreateInfo,_:Option<()>)->Result<vk::DescriptorSetLayout>{
+            let mut answer=self.0.borrow_mut();
+            for i in 0..d.binding_count as usize {
+                let b=unsafe{*d.p_bindings.add(i)};
+                let at=19+i*22;
+                answer[at..at+4].copy_from_slice(&[b.binding.into(),b.descriptor_type.as_raw() as u64,
+                    b.stage_flags.as_raw().into(),b.descriptor_count.into()]);
+            }
+            Ok(vk::DescriptorSetLayout::from_raw(2))
+        }
+        unsafe fn allocate_descriptor_sets(&self,d:&vk::DescriptorSetAllocateInfo)->Result<Vec<vk::DescriptorSet>>{
+            assert_eq!(d.descriptor_set_count,1);
+            assert_eq!(d.descriptor_pool.as_raw(),1);
+            assert_eq!(unsafe{(*d.p_set_layouts).as_raw()},2);
+            Ok(vec![vk::DescriptorSet::from_raw(3)])
+        }
+        unsafe fn update_descriptor_sets(&self,writes:&[vk::WriteDescriptorSet],_:&[vk::CopyDescriptorSet]){
+            let mut answer=self.0.borrow_mut();
+            for (i,w) in writes.iter().enumerate(){
+                let at=19+i*22;
+                assert_eq!(w.dst_set.as_raw(),3);
+                assert_eq!(w.dst_binding as u64,answer[at]);
+                assert_eq!(w.descriptor_type.as_raw() as u64,answer[at+1]);
+                assert_eq!(w.descriptor_count,1);
+                if !w.p_buffer_info.is_null(){
+                    let b=unsafe{*w.p_buffer_info};
+                    answer[at+4..at+7].copy_from_slice(&[b.buffer.as_raw(),b.offset,b.range]);
+                }else{
+                    let b=unsafe{*w.p_image_info};
+                    answer[at+4]=b.image_view.as_raw()|b.sampler.as_raw();
+                    answer[at+5]=b.image_layout.as_raw() as u64;
+                }
+            }
+        }
+    }
+}
+struct Buffer;
+impl Buffer{fn raw(&self)->vk::Buffer{vk::Buffer::from_raw(1<<40)}}
+struct View{texture_index:u32,base_mip:u32,mip_count:u32,sampled:Option<ffi::Owned<vk::ImageView>>,desc:Desc}
+struct Desc{format:Format}
+struct Sampler{raw:ffi::Owned<vk::Sampler>,linear:bool}
+struct Resources<'a>(&'a View, &'a Sampler);
+impl Resources<'_>{
+    fn buffer(&self,_:u32)->&Buffer{&Buffer}
+    fn view(&self,_:u32)->&View{self.0}
+    fn sampler(&self,_:u32)->&Sampler{self.1}
+}
+mod stock{
+    use super::*;
+    // groups
+    #[test]
+    fn bindings(){
+        use BindingKind::*;
+        let all=[Uniform,StorageRead,Texture,Sampler,DepthTexture,ComparisonSampler,TextureArray,
+            StorageReadWrite,StorageTextureWriteRgba16Float,StorageTextureWriteR32Float,
+            StorageTextureWriteRgba8Unorm,TextureUnfilterable,TextureUint];
+        for count in [0,1,7,13,26] {
+            for turn in 0..8 {
+                let mut q=vec![0u64;10+22*count];
+                q[0]=count as u64;
+                let mut entries=vec![];
+                let mut bindings=vec![];
+                let view=super::View{texture_index:21,base_mip:3,mip_count:4,
+                    sampled:Some(ffi::Owned{raw:vk::ImageView::from_raw(77)}),desc:Desc{format:Format::Rgba8Unorm}};
+                let sampler=super::Sampler{raw:ffi::Owned{raw:vk::Sampler::from_raw(88)},linear:turn%2!=0};
+                for i in 0..count {
+                    let kind=all[(i+turn)%13];
+                    let visibility=[Stages::Vertex,Stages::Fragment,Stages::VertexFragment,Stages::Compute][(i+turn/2)%4];
+                    let binding=50-i as u32;
+                    entries.push(BindingLayout{binding,kind,visibility});
+                    let (resource,raw,a,b,id)=match kind{
+                        Uniform|StorageRead|StorageReadWrite=>(BindingResource::Buffer(Handle::new(12,1),1<<36,1<<35),1<<40,1<<36,1<<35,12),
+                        Sampler|ComparisonSampler=>(BindingResource::Sampler(Handle::new(9,1)),88,0,0,0),
+                        _=>(BindingResource::Texture(Handle::new(11,1)),77,3,4,21),
+                    };
+                    bindings.push(Binding{binding,resource});
+                    let at=10+22*i;
+                    q[at..at+9].copy_from_slice(&[binding.into(),kind as u64,visibility as u64,raw,a,b,id,sampler.linear as u64,0]);
+                }
+                let cx=Rc::new(ffi::Context{raw:ffi::Raw(RefCell::new(q.clone()))});
+                let layout=GroupLayout::new(&cx,&entries).unwrap();
+                let group=Group::new(&cx,&layout,&bindings,&Resources(&view,&sampler)).unwrap();
+                let mut expected=cx.raw.0.take();
+                expected[1]=group.linear_sampler as u64;
+                let mut buffers=group.buffers.into_iter();
+                let mut images=group.images.into_iter();
+                for (i,b) in bindings.iter().enumerate(){
+                    let at=19+22*i;
+                    match b.resource {
+                        BindingResource::Buffer(..)=>{
+                            let (idx,scope,writes)=buffers.next().unwrap();
+                            expected[at+7..at+11].copy_from_slice(&[scope.0.as_raw(),scope.1.as_raw(),writes as u64,idx.into()]);
+                        }
+                        BindingResource::Texture(..)=>{
+                            let img=images.next().unwrap();
+                            expected[at+7..at+13].copy_from_slice(&[img.stages.as_raw(),0,img.storage as u64,
+                                img.texture.into(),img.base_mip.into(),img.mip_count.into()]);
+                        }
+                        _=>{}
+                    }
+                    q[at..at+13].fill(u64::MAX);
+                }
+                q[1..10].fill(u64::MAX);
+                compare!(gv_objects_binding,q,expected,0);
+            }
+        }
+    }
+}

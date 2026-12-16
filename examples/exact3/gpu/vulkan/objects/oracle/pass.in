@@ -1,0 +1,130 @@
+use ash::vk::{self,Handle as VkHandle};
+use std::cell::{Cell,RefCell};
+use exact_gpu_device::{PipelineDesc,SampleCount,Store};
+#[path="../src/convert.rs"] mod convert;
+struct Counters;
+impl Counters {fn render_passes(&mut self,_:u64){} fn framebuffers(&mut self,_:u64){}}
+mod trace { #[derive(PartialEq)] pub enum Seed { ObjectPerPass, None } }
+mod ffi {
+    use super::*;
+    use std::rc::Rc;
+    pub trait Destroy {}
+    impl Destroy for vk::Framebuffer {}
+    impl Destroy for vk::RenderPass {}
+    pub struct Owned<T>{pub raw:T}
+    pub type Result<T>=std::result::Result<T,vk::Result>;
+    pub struct Trace { pub seed:trace::Seed }
+    pub struct Context {
+        pub trace:RefCell<Trace>,
+        pub cap:usize,
+        pub data:RefCell<Vec<u64>>,
+    }
+    impl Context {
+        pub fn framebuffer(&self,d:&vk::FramebufferCreateInfo)->Result<Owned<vk::Framebuffer>>{
+            assert_eq!(d.layers,1);
+            let mut out=self.data.borrow_mut();
+            let n=out.len()-3*self.cap;
+            let handles=unsafe{std::slice::from_raw_parts(d.p_attachments,d.attachment_count as usize)};
+            for (i,h) in handles.iter().enumerate(){out[n+i]=h.as_raw();}
+            Ok(Owned{raw:vk::Framebuffer::from_raw(1)})
+        }
+        pub fn render_pass(&self,a:&[vk::AttachmentDescription],c:&[vk::AttachmentReference],
+                           r:&[vk::AttachmentReference],d:Option<vk::AttachmentReference>)->Result<Owned<vk::RenderPass>>{
+            let mut out=self.data.borrow_mut();
+            out[0]=a.len() as u64;
+            out[1]=r.len() as u64;
+            for (i,v) in a.iter().enumerate(){
+                out[3+i*9..12+i*9].copy_from_slice(&[v.flags.as_raw() as u64,v.format.as_raw() as u64,
+                    v.samples.as_raw() as u64,v.load_op.as_raw() as u64,v.store_op.as_raw() as u64,
+                    v.stencil_load_op.as_raw() as u64,v.stencil_store_op.as_raw() as u64,
+                    v.initial_layout.as_raw() as u64,v.final_layout.as_raw() as u64]);
+            }
+            for (i,v) in c.iter().chain(r).chain(d.iter()).enumerate(){
+                let at=3+9*self.cap+2*i;
+                out[at]=v.attachment as u64;
+                out[at+1]=v.layout.as_raw() as u64;
+            }
+            Ok(Owned{raw:vk::RenderPass::from_raw(2)})
+        }
+    }
+    pub struct Encoder {pub cx:Rc<Context>}
+    impl Encoder {
+        pub fn start_legacy_pass(&self,d:&vk::RenderPassBeginInfo){
+            let mut out=self.cx.data.borrow_mut();
+            out[2]=d.clear_value_count as u64;
+            let n=out.len()-2*self.cx.cap;
+            for i in 0..d.clear_value_count as usize{
+                let bits=unsafe{(*d.p_clear_values.add(i)).color.uint32};
+                out[n+i*2]=u64::from(bits[0]);
+                out[n+i*2+1]=u64::from(bits[2]);
+            }
+        }
+    }
+}
+mod legacy {
+    // include legacy
+    use ash::vk::Handle as VkHandle;
+    use std::cell::RefCell;
+    use exact_gpu_device::{ByteRange,ColorTarget,Compare,Cull,DepthState,Format,FrontFace,
+        Handle,Scalar,StencilState,Topology};
+    fn exercise(n:usize,depth:usize,mode:usize,mask:usize,samples:u64){
+        let cap=n*2+depth;
+        let size=5+14*cap+4*n;
+        let cx=Rc::new(ffi::Context{trace:RefCell::new(ffi::Trace{seed:crate::trace::Seed::None}),
+            cap,data:RefCell::new(vec![0;size])});
+        let mut q=vec![n as u64,depth as u64,samples,mode as u64];
+        let mut colors=vec![];
+        let mut ds=None;
+        for i in 0..n+depth {
+            let resolve=i<n && mask&(1<<i)!=0;
+            let v=i as u64+1;
+            let load=(mask>>(i+2))&1;
+            let fmt=if i<n{37}else{126};
+            let layout=if i<n{2}else{3};
+            let target=if resolve{v+20}else{0};
+            let id=(mask!=63 && resolve).then_some(v+30);
+            q.extend([fmt,layout,load as u64,v%2,v,v+10,id.unwrap_or(0),target,2,id.is_some() as u64,v,v+7]);
+            let info=vk::RenderingAttachmentInfo::default()
+                .image_view(vk::ImageView::from_raw(v+10)).image_layout(vk::ImageLayout::from_raw(layout as i32))
+                .load_op(vk::AttachmentLoadOp::from_raw(load as i32)).store_op(vk::AttachmentStoreOp::from_raw((v%2) as i32))
+                .resolve_image_view(vk::ImageView::from_raw(target))
+                .resolve_image_layout(vk::ImageLayout::COLOR_ATTACHMENT_OPTIMAL)
+                .clear_value(vk::ClearValue{color:vk::ClearColorValue{uint32:[v as u32,0,(v+7) as u32,0]}});
+            let format=vk::Format::from_raw(fmt as i32);
+            if i<n {colors.push((info,(format,v,id)));} else {ds=Some(((info,format),v));}
+        }
+        if mode==1 {
+            let desc=PipelineDesc{layout:Handle::new(0,1),shader:Handle::new(1,1),
+                vertex_entry:ByteRange{offset:0,length:1},fragment_entry:None,vertices:vec![],
+                targets:vec![ColorTarget{format:Format::Rgba8Unorm,blend:None,write_mask:15};n],
+                depth:(depth==1).then(||DepthState{format:Format::Depth32Float,write:false,compare:Compare::Always,
+                    stencil:StencilState::default(),bias_constant:0,bias_slope:Scalar::new(0.)}),
+                topology:Topology::TriangleList,strip_index:None,samples:if samples==1{SampleCount::One}else{SampleCount::Four},
+                cull:Cull::None,front:FrontFace::Ccw};
+            PassKey::pipeline(&desc).alone(&cx).unwrap();
+        } else {
+            let mut pending=Cache::default();
+            let encoder=ffi::Encoder{cx:cx.clone()};
+            let mut passes=Passes{live:&Cache::default(),pending:&mut pending};
+            passes.begin(&encoder,vk::Rect2D::default(),colors.into_iter(),ds.as_ref().map(|(d,id)|(d,*id)),
+                vk::SampleCountFlags::from_raw(samples as u32),&mut Counters).unwrap();
+            let mut out=cx.data.borrow_mut();
+            for (i,id) in pending.framebuffers.keys().next().unwrap().iter().enumerate(){
+                let at=3+11*cap+2*i;
+                out[at]=id.is_some() as u64;
+                out[at+1]=id.unwrap_or(0);
+            }
+        }
+        let mut expected=q.clone();
+        expected.extend(cx.data.take());
+        q.resize(q.len()+size,u64::MAX);
+        compare!(gv_objects_pass,q,expected,0);
+    }
+    #[test]
+    fn attachment_order(){
+        for (n,d) in [(0,0),(0,1),(1,0),(1,1),(2,0),(2,1)]{
+            for mask in [0,1,2,4,5,8,9,16,31,63]{exercise(n,d,0,mask,4);}
+            for samples in [1,4]{exercise(n,d,1,31,samples);}
+        }
+    }
+}

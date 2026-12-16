@@ -3,7 +3,8 @@ import platform
 import subprocess
 from pathlib import Path
 
-s = Path(os.environ["S"])
+s = Path(os.environ["S"])/"benchmark"
+s.mkdir(exist_ok=True)
 laser = os.environ["LASER"]
 (s/"unit.lsrk").write_bytes(Path("hash.lsrk").read_bytes())
 subprocess.run([laser,"build",s/"unit.lsrk","--release","--lean","--emit-abi",s/"abi",

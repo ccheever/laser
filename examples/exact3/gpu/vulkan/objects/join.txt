@@ -6,3 +6,5 @@ cache.lsrk
 table.lsrk
 texture.lsrk
 batch.lsrk
+pass.lsrk
+binding.lsrk

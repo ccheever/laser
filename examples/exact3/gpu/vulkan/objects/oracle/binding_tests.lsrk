@@ -1,0 +1,12 @@
+pub fn test_gv_objects_binding_bounds() -> bool:
+	var a: FixedArray[u64, 32]=fixed_new()
+	if gv_objects_binding(edit q: a.as_mut_slice().take_mut(9))!=3: return false
+	a[0]=1
+	if gv_objects_binding(edit q: a.as_mut_slice().take_mut(31))!=3: return false
+	a[11]=13
+	if gv_objects_binding(edit q: a.as_mut_slice())!=2: return false
+	a[11]=12
+	a[12]=4
+	if gv_objects_binding(edit q: a.as_mut_slice())!=2: return false
+	a[12]=3
+	return gv_objects_binding(edit q: a.as_mut_slice())==0

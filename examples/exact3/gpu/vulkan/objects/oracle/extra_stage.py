@@ -19,4 +19,12 @@ def stage(crate):
     batch += res[res.index("pub(super) struct Unstaged"):res.index("/// Compiles the waiting")]
     batch += res[res.index("type Waiting ="):res.index("/// What a batch made where")]
     source = source.replace("// batch methods",batch)
+    hazards = (crate/"src/hazards.rs").read_text()
+    stages = hazards[hazards.index("pub(super) const SHADER_STAGES"):hazards.index("pub(super) const SAMPLED")]
+    stages += hazards[hazards.index("pub(super) fn shader_stages"):hazards.index("pub(super) const COLOR")]
+    source = source.replace("// stages",stages.replace("pub(super) ",""))
+    source = source.replace("// groups",res[res.index("pub(super) struct GroupLayout"):res.index("pub(super) struct PipelineLayout")])
+    native = mem[mem.index("pub(crate) enum Descriptor"):mem.index("    fn allocate(")]
+    native += mem[mem.index("    pub fn set_layout("):]
+    source = source.replace("// native descriptors",native)
     return source

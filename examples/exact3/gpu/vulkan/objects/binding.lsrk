@@ -1,0 +1,53 @@
+// provider ../core/convert.lsrk
+
+fn gv_objects_shader_stages(stage: u32) -> u64:
+	if stage==0: return 8
+	if stage==1: return 128
+	if stage==2: return 136
+	return 2048
+
+// Each validated binding includes its layout and the resolved handle.
+// Pool counts are addressed by descriptor type so iteration is sorted.
+// One set belongs to this pool, with one descriptor per write.
+@export_abi
+pub fn gv_objects_binding(edit q: Slice[u64]) -> u32:
+	if q.len<10 or q[0]>as_u64((q.len-10)/22): return 3
+	let count=as_u32(q[0])
+	for i in 0..<count:
+		let at=10+22*i
+		if q[at+1]>12 or q[at+2]>3: return 2
+	for i in 1..<10: q[i]=0
+	for i in 0..<count:
+		let at=10+22*i
+		let kind=as_u32(q[at+1])
+		let stage=as_u32(q[at+2])
+		let ty=gv_convert(kind: 15, value: kind)
+		q[2+ty]+=1
+		let dst=at+9
+		q[dst]=q[at]
+		q[dst+1]=as_u64(ty)
+		q[dst+2]=as_u64(gv_convert(kind: 14, value: stage))
+		q[dst+3]=1
+		q[dst+4]=q[at+3]
+		for k in 5..<13: q[dst+k]=0
+		if ty==0:
+			if q[at+7]!=0: q[1]=1
+			continue
+		q[dst+7]=gv_objects_shader_stages(stage)
+		q[dst+10]=q[at+6]
+		if ty==6 or ty==7:
+			q[dst+5]=q[at+4]
+			q[dst+6]=q[at+5]
+			q[dst+8]=8
+			if kind==1: q[dst+8]=8589934592
+			if kind==7:
+				q[dst+8]=25769803776
+				q[dst+9]=1
+		else:
+			q[dst+5]=5
+			if ty==3:
+				q[dst+5]=1
+				q[dst+9]=1
+			q[dst+11]=q[at+4]
+			q[dst+12]=q[at+5]
+	return 0
