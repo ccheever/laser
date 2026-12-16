@@ -8,55 +8,28 @@ use exact_plan::Value;
 
 pub(super) type CanvasKey = (u32, u32);
 
-#[derive(Clone)]
-pub(super) struct SurfaceInputs {
-    pub(super) node: u32,
-    pub(super) name: String,
-    pub(super) names: Vec<String>,
-    pub(super) values: Vec<Value>,
-}
+// Consumed in observe, before the next reader loan.
+pub(super) type InputLoan = (u32, String, Vec<String>, Vec<Value>);
 
 mod transport {
     extern crate alloc;
     include!(env!("CE_DRAW_TRANSPORT"));
 }
 
-struct Packed {
-    name: String,
-    names: Vec<String>,
-    header: Vec<u8>,
-    arguments: Vec<u8>,
+fn arguments_bytes(arguments: Vec<u8>) -> Vec<u8> {
+    let mut out = vec![0; arguments.len()];
+    let n = draw_deps::ce_drawing_values(&arguments, &[], false, &mut out).unwrap();
+    assert!(n as usize <= out.len());
+    out.truncate(n as usize);
+    out
 }
-impl Packed {
-    fn new(raw: SurfaceInputs) -> Self {
-        let mut header = vec![
-            Value::Number(f64::from(raw.node)),
-            Value::from(raw.name.as_str()),
-        ];
-        header.extend(raw.names.iter().map(|s| Value::from(s.as_str())));
-        Self {
-            name: raw.name,
-            names: raw.names,
-            header: transport::items(&header),
-            arguments: transport::items(&raw.values),
-        }
-    }
-    fn same(&self, store: &mut Store, slot: u32) -> bool {
-        let same =
-            |a: &[u8], b: &[u8]| match draw_deps::ce_drawing_values(a, b, true, &mut []).unwrap() {
-                0 => false,
-                1 => true,
-                _ => panic!("invalid Plan value loan"),
-            };
-        same(&self.header, &part(store, slot, 1, 0))
-            && same(&self.arguments, &part(store, slot, 2, 0))
-    }
-    fn bytes(arguments: Vec<u8>) -> Vec<u8> {
-        let mut out = vec![0; arguments.len()];
-        let n = draw_deps::ce_drawing_values(&arguments, &[], false, &mut out).unwrap();
-        assert!(n as usize <= out.len());
-        out.truncate(n as usize);
-        out
+
+fn equal_values(store: &mut Store, slot: u32, arguments: &[u8]) -> bool {
+    let old = part(store, slot, 2, 0);
+    match draw_deps::ce_drawing_values(arguments, &old, true, &mut []).unwrap() {
+        0 => false,
+        1 => true,
+        _ => panic!("invalid Plan value loan"),
     }
 }
 
@@ -74,12 +47,12 @@ fn part(store: &mut Store, slot: u32, kind: u32, index: u32) -> Vec<u8> {
 
 // The two borrowed lookup results must outlive a call into K.
 struct Payload {
-    name: String,
+    name: std::cell::OnceCell<String>,
     failure: Option<DrawFailure>,
 }
 
 pub(super) struct DrawRecords {
-    store: Store,
+    store: std::cell::RefCell<Store>,
     registry: std::cell::RefCell<k::registry::host::Session>,
     loans: Vec<Option<Payload>>,
 }
@@ -92,7 +65,7 @@ impl Default for DrawRecords {
         registry.create(0).unwrap();
         assert!(registry.reg_init(0).unwrap());
         Self {
-            store,
+            store: std::cell::RefCell::new(store),
             registry: std::cell::RefCell::new(registry),
             loans: vec![None],
         }
@@ -174,13 +147,13 @@ impl DrawRecords {
             .reg_find(0, key(pair), false)
             .unwrap()
     }
-    fn payload(&self, slot: u32) -> &Payload {
-        self.loans[slot as usize].as_ref().unwrap()
+    fn surface_name(&self, slot: u32) -> String {
+        String::from_utf8(part(&mut self.store.borrow_mut(), slot, 1, 0)).unwrap()
     }
     fn transfer(&mut self, slot: u32) {
         match self.registry.get_mut().reg_transfer(0).unwrap() {
             0 => (),
-            1 => assert!(self.store.set_gradients(0, slot, &[]).unwrap()),
+            1 => assert!(self.store.get_mut().set_gradients(0, slot, &[]).unwrap()),
             _ => panic!("Canvas retirement storage exhausted"),
         }
     }
@@ -196,25 +169,39 @@ impl DrawRecords {
     fn invalidate(&mut self, slot: u32) {
         self.transfer(slot);
         let loan = self.loans[slot as usize].as_mut().unwrap();
-        self.store.discard(0, slot, true).unwrap();
+        self.store.get_mut().discard(0, slot, true).unwrap();
         loan.failure = None;
     }
     fn remove(&mut self, slot: u32, live: &[u64]) {
         if self.registry.get_mut().reg_remove(0, slot, live).unwrap() {
             self.transfer(slot);
-            self.store.discard(0, slot, false).unwrap();
+            self.store.get_mut().discard(0, slot, false).unwrap();
             self.loans[slot as usize] = None;
         }
     }
-    pub(super) fn observe(&mut self, live: Vec<(CanvasKey, SurfaceInputs)>, now: f64) {
+    pub(super) fn observe(&mut self, live: Vec<(CanvasKey, InputLoan)>, now: f64) {
         let keys: Vec<_> = live.iter().map(|(pair, _)| key(*pair)).collect();
         for i in 1..self.loans.len() {
             self.remove(i as u32, &keys);
         }
-        for (pair, inputs) in live {
+        for (pair, (node, name, names, values)) in live {
             let old = self.slot(pair);
-            let inputs = Packed::new(inputs);
-            let same = old != 0 && inputs.same(&mut self.store, old);
+            let mut text = Vec::new();
+            let ends: Vec<_> = names
+                .iter()
+                .map(|s| {
+                    text.extend_from_slice(s.as_bytes());
+                    u32::try_from(text.len()).unwrap()
+                })
+                .collect();
+            let arguments = transport::items(&values);
+            let same = old != 0
+                && self
+                    .store
+                    .get_mut()
+                    .surface_match(0, old, node, name.as_bytes(), &text, &ends)
+                    .unwrap()
+                && equal_values(self.store.get_mut(), old, &arguments);
             let slot = self
                 .registry
                 .get_mut()
@@ -228,14 +215,27 @@ impl DrawRecords {
                 if old != 0 {
                     self.invalidate(slot);
                 }
-                self.store.discard(0, slot, false).unwrap();
-                assert!(self.store.append(0, slot, 1, &inputs.header).unwrap());
-                assert!(self.store.append(0, slot, 2, &inputs.arguments).unwrap());
-                for name in inputs.names {
-                    assert!(self.store.append(0, slot, 3, name.as_bytes()).unwrap());
+                self.store.get_mut().discard(0, slot, false).unwrap();
+                assert!(self
+                    .store
+                    .get_mut()
+                    .append(0, slot, 1, name.as_bytes())
+                    .unwrap());
+                assert!(self.store.get_mut().append(0, slot, 2, &arguments).unwrap());
+                for name in names {
+                    assert!(self
+                        .store
+                        .get_mut()
+                        .append(0, slot, 3, name.as_bytes())
+                        .unwrap());
                 }
+                assert!(self
+                    .store
+                    .get_mut()
+                    .surface_save(0, slot, node, ends.len().try_into().unwrap())
+                    .unwrap());
                 self.loans[slot as usize] = Some(Payload {
-                    name: inputs.name,
+                    name: std::cell::OnceCell::new(),
                     failure: None,
                 });
             }
@@ -291,7 +291,7 @@ impl DrawRecords {
         resources: &super::draw_resources::Resources,
     ) -> Result<(), Verdict> {
         let slot = self.slot(pair);
-        let (stamp, block) = resources.status(&self.payload(slot).name);
+        let (stamp, block) = resources.status(&self.surface_name(slot));
         let v = self
             .registry
             .get_mut()
@@ -321,7 +321,7 @@ impl DrawRecords {
                 break;
             }
             #[cfg(exact_app_calls)]
-            let (stamp, block) = resources.status(&self.payload(slot).name);
+            let (stamp, block) = resources.status(&self.surface_name(slot));
             #[cfg(not(exact_app_calls))]
             let (stamp, block) = (0, 0);
             let wait = block;
@@ -341,15 +341,15 @@ impl DrawRecords {
             }
             let r = &self.row(slot);
             let identity = identity(r, session, incarnation);
-            let names = (0..self.store.extent(0, slot, 3).unwrap())
-                .map(|i| String::from_utf8(part(&mut self.store, slot, 3, i)).unwrap())
+            let names = (0..self.store.get_mut().extent(0, slot, 3).unwrap())
+                .map(|i| String::from_utf8(part(self.store.get_mut(), slot, 3, i)).unwrap())
                 .collect();
             out.push(DrawRequest {
                 capability: DrawingCapability(Door::Draw(identity.clone())),
                 identity,
-                surface: self.payload(slot).name.clone(),
+                surface: self.surface_name(slot),
                 names,
-                args: Packed::bytes(part(&mut self.store, slot, 2, 0)),
+                args: arguments_bytes(part(self.store.get_mut(), slot, 2, 0)),
                 content: content(r),
                 environment: DrawEnvironment {
                     current_color: (r[21] & (1 << 32) != 0).then(|| (r[21] as u32).to_be_bytes()),
@@ -386,13 +386,13 @@ impl DrawRecords {
         dst
     }
     pub(super) fn surface_by_node(&self, node: u32) -> Option<&str> {
-        self.loans[self
+        let slot = self
             .registry
             .borrow_mut()
             .reg_find(0, node.into(), true)
-            .unwrap() as usize]
-            .as_ref()
-            .map(|p| p.name.as_str())
+            .unwrap();
+        let loan = self.loans[slot as usize].as_ref()?;
+        Some(loan.name.get_or_init(|| self.surface_name(slot)).as_str())
     }
     pub(super) fn failure_by_node(&self, node: u32) -> Option<&DrawFailure> {
         self.loans[self
@@ -421,12 +421,22 @@ impl DrawRecords {
         let p = self.loans[slot as usize].as_mut().unwrap();
         let (tag, list, failure) = match reply {
             Reply::Drawn(Ok(list)) => {
-                let n = self.store.get_gradients(0, slot, &mut []).unwrap();
+                let n = self
+                    .store
+                    .get_mut()
+                    .get_gradients(0, slot, &mut [])
+                    .unwrap();
                 let mut ids = vec![0; n as usize];
-                assert_eq!(self.store.get_gradients(0, slot, &mut ids).unwrap(), n);
-                match validate(&mut self.store, &list, &mut ids) {
+                assert_eq!(
+                    self.store
+                        .get_mut()
+                        .get_gradients(0, slot, &mut ids)
+                        .unwrap(),
+                    n
+                );
+                match validate(self.store.get_mut(), &list, &mut ids) {
                     Ok(()) => {
-                        assert!(self.store.set_gradients(0, slot, &ids).unwrap());
+                        assert!(self.store.get_mut().set_gradients(0, slot, &ids).unwrap());
                         (0, Some(list), None)
                     }
                     Err(e) => (3, None, Some(e)),
@@ -445,13 +455,13 @@ impl DrawRecords {
         let v = self.registry.get_mut().reg_deliver(0, slot, tag).unwrap();
         if tag != 1 {
             p.failure = failure;
-            self.store.discard(0, slot, true).unwrap();
+            self.store.get_mut().discard(0, slot, true).unwrap();
             if let Some(list) = list {
                 for bytes in list.lists {
-                    assert!(self.store.append(0, slot, 4, &bytes).unwrap());
+                    assert!(self.store.get_mut().append(0, slot, 4, &bytes).unwrap());
                 }
                 if list.wants_frame {
-                    assert!(self.store.append(0, slot, 5, &[]).unwrap());
+                    assert!(self.store.get_mut().append(0, slot, 5, &[]).unwrap());
                 }
             }
         }
@@ -480,12 +490,12 @@ impl DrawRecords {
             let slot = result as u32;
             let r = &self.row(slot);
             let list = DrawList {
-                lists: (0..self.store.extent(0, slot, 4).unwrap())
-                    .map(|i| part(&mut self.store, slot, 4, i))
+                lists: (0..self.store.get_mut().extent(0, slot, 4).unwrap())
+                    .map(|i| part(self.store.get_mut(), slot, 4, i))
                     .collect(),
-                wants_frame: self.store.extent(0, slot, 5).unwrap() != 0,
+                wants_frame: self.store.get_mut().extent(0, slot, 5).unwrap() != 0,
             };
-            self.store.discard(0, slot, true).unwrap();
+            self.store.get_mut().discard(0, slot, true).unwrap();
             out.push(CanvasDrawing {
                 identity: identity(r, session, incarnation),
                 content: content(r),

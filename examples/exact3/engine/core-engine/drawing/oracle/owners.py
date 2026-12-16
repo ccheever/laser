@@ -71,7 +71,11 @@ def stage(folder,name,tests):
             tight=tight.replace("arena_new(0)",f"arena_new({cap})",1)
         body+="\nowner CeLedgerTight:"+tight.replace("sequence: u64=0","sequence: u64=18446744073709551613")
     if tests and name=="payload":
-        body+="\nowner CePayloadTight:"+body.split("owner CeDrawPayload:")[1].replace("arena_new(0)","arena_new(16)")
+        methods=body.split("owner CeDrawPayload:")[1]
+        body+="\nowner CePayloadTight:"+methods.replace("arena_new(0)","arena_new(16)")
+        # Exactly one CeSurfaceInputs fits. Do not allocate a spare slot.
+        body+="\nowner CeInputsTight:"+methods.replace("inputs: Arena[CeSurfaceInputs]=arena_new(0)","inputs: Arena[CeSurfaceInputs]=arena_new(24)")
+        body+="\n"+Path("oracle/input_capacity.lsrk").read_text().replace("pub fn test_", "@export_abi\npub fn test_")
     if tests and name=="roster":
         body+="\nowner CeRosterTight:"+body.split("owner CeDrawRoster:")[1].replace("ids: Arena[u32]=arena_new(0)","ids: Arena[u32]=arena_new(4)")
     if tests and name=="head":

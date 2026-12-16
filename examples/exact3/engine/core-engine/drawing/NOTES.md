@@ -15,8 +15,15 @@ K-selected Plan IDs. Please expose evaluate_canvas_surfaces with a loan
 of those IDs, plus a reader for numbers and layout. ce_request_data
 selects the operation. Session work and delivery still need the host.
 
-The engine
-retains its inner revision and work capabilities through a drawing call.
+CeSurfaceInputs refers to the surface name, argument list and ordered
+name range in the K payload arena. The only surface-name cache is the
+result of surface_by_node, filled on demand. A read-only session borrow
+that remains valid until the next mutation would remove that cache and
+the DrawFailure loan. The open DrawIdentity, DrawList and DrawRequest
+seams need authenticated API handles with the same lifetime.
+
+The engine retains its inner revision and work capabilities through a
+drawing call.
 Draw publication has a separate outer clock. The CeDrawingHead owner
 holds the last scene header, its roots and the pending acknowledgement.
 

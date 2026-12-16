@@ -24,6 +24,9 @@ def apply(code):
         Ok(Self {""",1)
     code=code.replace("drawers: BTreeSet<String>,","drawers: dk::roster::host::Session,")
     code=code.replace("drawers: drawers.iter().map(|name| (*name).to_owned()).collect(),","drawers,")
+    code=code.replace("CanvasKey, DrawRecords, SurfaceInputs","CanvasKey, DrawRecords")
+    code=replace(code,"                    SurfaceInputs {","                ));",
+                 "                    (node,name,names,values),\n")
     code=code.replace("    fn committed_inputs(&mut self) {",(Path(__file__).parent/"roster.rs").read_text()+'''
     fn committed_inputs(&mut self) {
         let drawers=self.drawer_loan();''')

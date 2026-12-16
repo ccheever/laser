@@ -13,9 +13,9 @@ retirements and publications on transfer. Caller loans expire on return.
 | --- | --- | --- |
 | DrawingCapability, Door | CeDrawingCapability | Drawing checks the tag and identity on delivery |
 | CoreDrawing | CeCoreDrawing | Drawing retains the engine loan and three private table handles |
-| CanvasKey, SurfaceInputs, DrawRecords, Record | CeDrawRegistry, CeDrawPayload | Drawing registry keyed by node and generation |
+| CanvasKey, SurfaceInputs, DrawRecords, Record | CeDrawRegistry, CeDrawPayload, CeSurfaceInputs | Drawing registry keyed by node and generation |
 | Resources, Resource | CeDrawLedger.issue, settle, inspect | Resource owner tracks intersected names, stamps, pending counts and wakeups |
-| SceneHead, PublicationStamp, Flight | CeDrawingHead, ce_drawing_publish_clock | Drawing stores the last header and roots, shown pair and flight |
+| SceneHead, PublicationStamp, Flight | CeDrawingHead, CeSceneHead, ce_drawing_publish_clock | Drawing stores the last header and roots, shown pair and flight |
 
 | Rust scope | Rust member | K interface | Owner and source |
 | --- | --- | --- | --- |
@@ -63,8 +63,8 @@ The Rust overlay retains the enclosing CoreEngine and its public methods.
 | Source | K work exercised here | Remaining Rust work |
 | --- | --- | --- |
 | draw_resources.rs | CeDrawLedger owns sorted UTF-8 bytes and resource rows, drawer intersections, ticket replacement, issue stamps, settlement, the first pending name, ordered wakes and probe counts. ce_requires_draws selects the surface. The K core-plan reader resolves argument reads. | Lend Plan columns and convert handles, read test inputs and expose the observed read count. |
-| draw_records.rs | The K registry grants slots and owns causes, layout, time, counters, retries, recorder IDs, version checks, retirement order and publication state. CeDrawPayload stores names, argument trees, ordered list bytes, frame requests and gradient IDs. K compares and encodes Plan values, indexes Canvas lists and formats malformed-list errors. | Bind the layout callback and construct API results. Keep stable surface-name and failure references across the two borrowed lookups. |
-| drawing.rs | K selects drawers, admits constructors, tracks outer and inner revisions, keeps the last scene header and roots, reconstructs the inner acknowledgement, rewrites events and chooses posted viewport actions via the shared engine hooks. It checks authority, refusal, journal reset, image snapshots, draw tickets, coordinates, ink and literal Display P3. | Own the core, construction stamp and typed events. Evaluate surfaces, resolve slots, drive the underlying projection and publication calls, forward the remaining traits and manage the host session. |
+| draw_records.rs | The K registry grants slots and owns causes, layout, time, counters, retries, recorder IDs, version checks, retirement order and publication state. CeDrawPayload retains shared CeSurfaceInputs descriptors, names, argument columns, ordered list bytes, frame requests and gradient IDs. K compares and encodes Plan values, indexes Canvas lists and formats malformed-list errors. | Bind the layout callback and construct API results. Keep stable surface-name and failure references across the two borrowed lookups. |
+| drawing.rs | K retains the selected drawer IDs, selects DataPath operations, admits constructors, tracks outer and inner revisions, keeps the last scene header and roots, reconstructs the inner acknowledgement, rewrites events and chooses posted viewport actions via the shared engine hooks. It checks authority, refusal, journal reset, image snapshots, draw tickets, coordinates, ink and literal Display P3. | Own the core, construction stamp and typed events. Evaluate surfaces, resolve slots, drive the underlying projection and publication calls, forward the remaining traits and manage the host session. |
 | motion_press_keyframes.rs | The K core-link provider computes press and animation binding IDs and activity from each fixture. | The original tests drive the patched build. Rust still parses detailed declarations, projects scenes and checks all original assertions. |
 
 ### Loans and retry
@@ -76,7 +76,7 @@ scratch join. Only the live key list and layout inputs remain borrowed.
 A header of 16 words precedes 24 words per slot. The K owner grants a
 new slot on demand and queues a pending retirement before the next
 transition. Removal revokes the old key. The outer clock uses a separate
-12-word loan. The head owner keeps the inner session, revision and
+12-word loan for transitions. The head owner keeps the inner session, revision and
 generation through settlement. Short destinations for roots or wakes
 leave the owner state intact.
 
@@ -105,11 +105,11 @@ Only scratch copies receive source substitutions and per-package cfg flags.
   and portable Wasm cases. `./check.sh bridge` reuses those archives and
   the two joins for private traces and seeded Rust comparisons. The
   public driver exercises the engine over the scratch Cargo build.
-  `./check.sh public-probe` repeats the 21 public bypass checks and
+  `./check.sh public-probe` repeats the 27 public bypass checks and
   refreshes that comparison in the integration report.
 * `./check.sh reference-apple` repeats the Canvas cfg selection with
   the original Rust bodies in an independent scratch tree.
-* `./oracle/mutate.sh draw_resources draw_controls draw_records drawing inputs oracle/adapter/values actions events retained/head retained/payload retained/ledger retained/registry`
+* `./oracle/mutate.sh draw_resources draw_controls draw_records drawing inputs oracle/adapter/values actions events retained/head retained/payload retained/ledger retained/registry retained/roster`
   regenerates the seed-1 samples in oracle/sweeps. See
   [survivors](mutation-survivors.tsv) for equivalence arguments.
 * `./check.sh bench` prints seven timed pairs and combined process memory.

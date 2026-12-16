@@ -1,4 +1,5 @@
 """Drawing differential, with all generated sources in the Cargo scratch area."""
+from collections import Counter
 import hashlib
 import bridge
 import owners
@@ -277,8 +278,8 @@ def sweeps():
             return list(csv.DictReader(f,delimiter="\t"))
     def key(row):
         return tuple(row[c] for c in ("file","line","was","became"))
-    known={key(row) for row in read(Path("mutation-survivors.tsv"))}
-    seen=set()
+    known=Counter(key(row) for row in read(Path("mutation-survivors.tsv")))
+    seen=Counter()
     totals={}
     for file in Path("join.list").read_text().splitlines()+["oracle/adapter/values.lsrk"]+["retained/"+n+".lsrk" for n in owners.owners]:
         lines=Path(file).read_text().splitlines()
@@ -287,13 +288,13 @@ def sweeps():
         for row in rows:
             assert row["file"]==file and row["source"]==lines[int(row["line"])-1].strip(),row
             if row["result"]=="SURVIVED":
-                seen.add(key(row))
+                seen[key(row)]+=1
             else:
                 assert row["result"]=="refused",row
         pin=Path("oracle/sweeps")/Path(file).with_suffix(".pin").name
         if not pin.exists(): pin=Path("oracle/sweeps/compiler.txt")
         totals[file]=dict(compiler=pin.read_text().strip(),sample=len(rows),refused=sum(row["result"]=="refused" for row in rows))
-    assert known==seen,known^seen
+    assert known==seen,(known-seen,seen-known)
     return dict(command="./oracle/mutate.sh draw_resources draw_controls draw_records drawing inputs oracle/adapter/values actions events "+" ".join("retained/"+n for n in owners.owners),seed=1,results=totals)
 
 

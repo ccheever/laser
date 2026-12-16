@@ -4,6 +4,16 @@ import subprocess
 from pathlib import Path
 
 
+def input_loans(source):
+    # The stock constructors feed the adapter's transient tuple.
+    import re
+    source=source.replace("DrawRecords, SurfaceInputs","DrawRecords, InputLoan")
+    source,count=re.subn(r"let inputs = SurfaceInputs \{([^}]+)\};",
+        lambda m:"let inputs:InputLoan = ("+re.sub(r"(?m)^( +)(?:node|name|names|values): ",r"\1",m[1])+");",source)
+    assert count==1
+    return source
+
+
 def replay(work,abi,args,run):
     stock=args
     env=Path("vendor").resolve()
@@ -34,7 +44,7 @@ def replay(work,abi,args,run):
     cases=Path("oracle/records.rs").read_text().replace("std::mem::take(&mut resources.ready)","resources.drain()")
     parts=[Path("oracle/capture.rs").read_text().split("fn constructors(")[0],
            "mod draw_resources {"+(adapter/"resources.rs").read_text().replace("    fn id(","    pub(super) fn id(")+"}",
-           f'#[path="{adapter}/records.rs"] mod draw_records;',resource,cases,
+           f'#[path="{adapter}/records.rs"] mod draw_records;',resource,input_loans(cases),
            "fn main() {resource_cases(); probes(); record_cases();}"]
     driver=work/"bridge.rs"
     driver.write_text("\n".join(parts))
@@ -56,7 +66,7 @@ def replay(work,abi,args,run):
         exe=work/label
         generated=Path("oracle/generated.rs").read_text()
         if label=="ported":
-            generated=generated.replace("r.seed_scan = true","r.seed()").replace("r.counts,", "r.counts(),").replace("r.visits,", "r.visits(),")
+            generated=input_loans(generated).replace("r.seed_scan = true","r.seed()").replace("r.counts,", "r.counts(),").replace("r.visits,", "r.visits(),")
         program.write_text("\n".join([parts[0],*sources,cases.split("fn record_cases")[0],
             generated,"fn main(){generated();}"]))
         run([*flags,program,"-o",exe])
@@ -64,7 +74,7 @@ def replay(work,abi,args,run):
         (work/(label+".stdout")).write_text(outputs[-1])
     assert outputs[0]==outputs[1],"compare reference.stdout and ported.stdout"
     assert len(outputs[0].splitlines())==576
-    rejected=["reg_find","reg_seed","reg_appearance","reg_repaint","reg_counters","reg_deliver","reg_mounting","reg_init","reg_observe","reg_layout","reg_next","reg_take","reg_finish","reg_row","reg_publish","append","read_part","extent","set_gradients","get_gradients","discard","describe","ce_drawing_values","canvas_index"]
+    rejected=["surface_match","surface_save","reg_find","reg_seed","reg_appearance","reg_repaint","reg_counters","reg_deliver","reg_mounting","reg_init","reg_observe","reg_layout","reg_next","reg_take","reg_finish","reg_row","reg_publish","append","read_part","extent","set_gradients","get_gradients","discard","describe","ce_drawing_values","canvas_index"]
     for entry in rejected:
         p=subprocess.run([exe],capture_output=True,env=dict(os.environ,CE_DRAW_SKIP=entry),timeout=30,text=True)
         assert p.returncode!=0 or p.stdout!=outputs[0],entry

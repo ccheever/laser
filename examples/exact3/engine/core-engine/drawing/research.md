@@ -84,7 +84,7 @@ check rejected the reply even when the incarnation check was omitted.
 Issuing the second request before trying the old capability isolates
 the identity check.
 
-CeDrawPayload retains header and argument bytes, ordered name and list
+CeDrawPayload retains surface and argument bytes, ordered name and list
 parts, frame requests and gradient IDs in arenas. Compaction preserves
 part order even when other slots intervene. The private registry build
 uses the shared K functions from draw_records.lsrk. In scratch their
@@ -92,7 +92,7 @@ two retained parameters change from Slice to Arena. The new owner
 allocates 24 words for each additional slot, rolls back a partial
 grant, and transfers recorder IDs before the next change. Public slice
 exports and their existing tests remain available for the lead.
-Rust retains the name and error mirrors returned by reference.
+Rust retains the borrowed failure and caches the K name on first lookup.
 A stable loan from the K owner would remove that duplication.
 
 CeDrawLedger sorts Plan strings by byte order at insertion, freezes
@@ -137,9 +137,8 @@ under laser test. Rust still supplies the rest of the CSS decision and
 scene checks. The integrated run traces thread names after the K call
 so the Hello case and the three refusal cases count only if they reach K.
 
-The caller supplies a postorder column for each name list and argument
-list via the unchanged Plan transport. The selected K Plan declarations
-import those columns into two arenas, compare values and produce wire
+The caller supplies a postorder argument column via the unchanged
+Plan transport. The selected K Plan declarations import the columns into two arenas, compare values and produce wire
 bytes. Nine raw Rust pairs exercise signed zero, NaN, infinity, nested
 records, lists, options and text. A tenth K case checks malformed input.
 The original Value equality and to_bytes calls have left the adapter.
@@ -195,3 +194,23 @@ See REPORT.md and the diagnostics in evidence.json.
 The seven paired samples gave a median 1,258,290 ns per batch for
 Rust and 5,039,518 ns for K including the binding. The combined Linux
 process peak was 23,040 KiB. See baseline.txt for all seven pairs.
+
+## Shared drawing records
+
+The drawing session retains one live CeSceneHead and three stamp pairs
+in the same K arena. The first header grant names the retained scalar
+metadata. ce_scene_retain and ce_scene_roots share the root arena.
+The twelve clock words are now method arguments. The host can discard
+them between calls. A separate K roster uses the shared sorted spans
+to select Plan string IDs. The evaluator's BTreeSet exists only during
+a reader call. The data selector receives the core's DATA and SELECT
+parameters. It observes neither a publication nor a receiver.
+
+The old Rust adapter encoded a second Plan list for the node and names.
+The K payload now retains CeSurfaceInputs descriptors. The name handle
+is one based. Two spans index the single argument column and ordered
+UTF-8 argument names. Discarding another slot moves the saved spans
+together. The bridge observes unchanged inputs again after delivery.
+An earlier comparison that ended before this observation could miss a
+skipped name comparison. The new trace also compares retirements and
+borrowed failures after the repeated observation.

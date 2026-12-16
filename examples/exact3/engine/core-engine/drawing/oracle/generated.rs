@@ -46,7 +46,7 @@ fn generated() {
                 values: vec![Value::Number(value), Value::from("π"), Value::Number(10.)],
             };
             r.observe(vec![(pair, inputs.clone())], mounted);
-            r.observe(vec![(pair, inputs)], mounted);
+            r.observe(vec![(pair, inputs.clone())], mounted);
             let layout = Some((
                 DrawBox {
                     x,
@@ -140,6 +140,10 @@ fn generated() {
                 let retired = r.retirements();
                 print!(" {:?} {:?} {:?}", r.counts, r.visits, retired);
             }
+            // Equal inputs preserve the current recorder, including its failure.
+            r.observe(vec![(pair, inputs)], mounted);
+            print!(" {:?}", r.failure_by_node(37));
+            print!(" {:?}", r.retirements());
             println!();
         }
     }
