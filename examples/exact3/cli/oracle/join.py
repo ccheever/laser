@@ -14,7 +14,15 @@ root = Path(__file__).resolve().parents[1]
 
 def groups(root=root):
     with (root / 'GROUPS.tsv').open() as f:
-        return list(csv.DictReader(f, delimiter='\t'))
+        rows = list(csv.DictReader(f, delimiter='\t'))
+    seen = set()
+    for row in rows:
+        name = row['group']
+        missing = set(row['needs'].split(',')) - {'-'} - seen
+        if name in seen or missing:
+            raise ValueError(f'Invalid GROUPS.tsv order for {name}, already read {sorted(seen)}')
+        seen.add(name)
+    return rows
 
 
 def order(group):
@@ -165,8 +173,11 @@ def build(work,rows,source=root):
             print(run.stdout[:3000],run.stderr[:1500],file=sys.stderr)
             raise RuntimeError('joined '+target+' build failed')
         data=json.loads(run.stdout)
-        if not data['ok'] or data['verification_mode']!='lean4':
-            raise RuntimeError('joined '+target+' build lacks Lean verification')
+        if not data['ok'] or data['verification_mode']!='lean4' or data.get('omitted'):
+            raise RuntimeError('incomplete joined '+target+' Lean build')
+        artifact = work / ('libjoined.a' if target == 'native' else 'joined.wasm')
+        if not artifact.is_file() or not artifact.stat().st_size:
+            raise RuntimeError('missing joined '+target+' output: '+artifact.name)
         result[target]=dict(approved=data['lean_approved'],residual=data['lean_total']-data['lean_approved'],
                             command=['$LASER',*command[1:]])
     return result
@@ -192,7 +203,6 @@ def main(mode):
     from records import probe
     report=dict(compiler=os.environ['K_PIN'],exact3=os.environ['EXACT3_PIN'],groups={})
     ok=True
-    seen=set()
     work=Path(tempfile.mkdtemp(dir=os.environ['TMPDIR'],prefix='joined_'))
     report['shared']=probe(root,work/'shared')
     report['transfers']=probe(root/'shared',work/'transfers','cli_transfers.lsrk')
@@ -203,9 +213,6 @@ def main(mode):
     overlay=work/'tree'/'examples'/'exact3'/'cli'
     for row in rows:
         group=row['group']
-        deps=set(row['needs'].split(','))-{'-'}
-        assert deps<=seen, (group,deps-seen)
-        seen.add(group)
         if group=='manual' or mode=='join':
             continue
         # A check can outlive a merge. Resolve the group checks and

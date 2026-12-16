@@ -32,9 +32,13 @@ record through a sibling call. Keep larger arrays in caller storage. Import thos
 and public helpers directly instead of joining their declarations.
 Use scalar and slice interfaces at the external ABI. Shared sums use the numeric tags documented there, in Rust
 declaration order. Private state with invariants stays in its module.
-Join files in dependency order only for private helpers, sums, owner methods and exports requiring a single ABI. Include
-shared declarations once, ahead of those bodies, when joining. Never
-join a second copy of a dependency's types. See [the record import
+Join files in dependency order for private helpers, sums, owner
+methods and exports requiring a single ABI. Keep the certified
+diagnostic reader with its reachable callees. On 3214567e a caller
+cannot certify no_alloc across that import. The lead recorded a
+two-file reproducer under Friction in BLOCKERS.md. Stage each shared
+declaration file once and import it by name. Never join a second
+copy of a dependency's types. See [the record import
 trial](../../../llp/0040.001.000-native-record-imports.rfc.md).
 
 * A table loan is immutable. Bytes 0..3 are reserved. XcliGrammar starts
