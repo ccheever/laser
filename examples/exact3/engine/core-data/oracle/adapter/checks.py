@@ -39,12 +39,13 @@ def original_checks(run,work,crate,reference,scratch):
         append(src,'lib.rs','adapter/directory')
         append(src,'lib.rs','directory_cases')
         append(src,'lib.rs','due_choice')
+        append(src,'polls.rs','poll_clock')
         append(src,'pages/projection/tests.rs','generated_pages')
         log=run('cargo','test','--offline','--locked','--release','-p','exact-core-data',
                 '--lib','cd_generated_','--','--nocapture','--test-threads=1',cwd=work)
         stats={k:dict(inputs=int(total),accepted=int(ok)) for k,total,ok in
                re.findall(r'GENERATED (\w+) (\d+) (\d+)',log)}
-        assert set(stats)==set('object validate surface activities modules conforms image validator extract policy derive landing finite arguments collect literal selector delivery directory due_choice'.split()),stats
+        assert set(stats)==set('object validate surface activities modules conforms image validator extract policy derive landing finite arguments collect literal selector delivery directory due_choice clock'.split()),stats
         assert all(r['inputs']>=1_000_000 and 0<r['accepted']<r['inputs'] for r in stats.values())
         pairs=[dict(zip(('keys','bytes','round','rust_ns','k_ns'),map(int,row))) for row in
                re.findall(r'CD_WIDE (\d+) (\d+) (\d+) (\d+) (\d+)',log)]
