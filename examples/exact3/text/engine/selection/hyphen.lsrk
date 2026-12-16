@@ -13,8 +13,9 @@ pub fn te_shows(kind: u32, through, available: f64) -> bool:
 	return kind==1 and not lu_fits(used: through, offer: available)
 
 @export_abi
-pub fn te_displace(more, opens: bool, word, extra, available: f64) -> bool:
-	return more and lu_fits(used: word, offer: available) and not lu_fits(used: word+extra, offer: available) and not opens
+pub fn te_displace(cell, end: u32, opens: bool, word, start, stop, available: f64) -> bool:
+	let extra=stop-start
+	return as_u64(cell)+1<as_u64(end) and lu_fits(used: word, offer: available) and not lu_fits(used: word+extra, offer: available) and not opens
 
 // The first space fixes both the item and level comparison. The caller
 // lends the cell at end, or the terminal marker, once per step.
@@ -24,12 +25,14 @@ pub record TeSelectionHyphen:
 	space: u32
 	level: u32
 	hang: u32
+	// 0 detached start, 1 all joined, 2 different last style,
+	// 3 rejoined after another style, 4 intervening non-space.
 	joined: u32
 	done: u32
 
 @export_abi
 pub fn te_hyphen_open(cell: u32) -> TeSelectionHyphen:
-	requires cell<0xffffffff
+	if cell==0xffffffff: return TeSelectionHyphen(cell:, end: cell, space: 0, level: 255, hang: 0, joined: 0, done: 1)
 	return TeSelectionHyphen(cell:, end: cell+1, space: 0, level: 255, hang: 0, joined: 0, done: 0)
 
 // 0..3 Following, 4 absent, 5 read next, 6 stale or invalid reply.
@@ -50,11 +53,12 @@ pub fn te_hyphen_step(edit s: TeSelectionHyphen, row: TeFlowSlot, terminal: bool
 				s.level=level
 				if te_phase_two(mode)==1: s.hang=1
 				if s.end==s.cell+1 and same: s.joined=1
-			if not same and s.joined==1: s.joined=2
+			if not same and (s.joined==1 or s.joined==3): s.joined=2
+			if same and s.joined==2: s.joined=3
 			s.end+=1
 			return 5
 		if te_slot_outside(row):
-			if s.joined==1: s.joined=2
+			if s.joined!=0: s.joined=4
 			s.end+=1
 			return 5
 	s.done=1
@@ -63,7 +67,7 @@ pub fn te_hyphen_step(edit s: TeSelectionHyphen, row: TeFlowSlot, terminal: bool
 		return 4
 	let text=not terminal and (row.packed>>24)==0
 	let within=s.joined==1 and text and same and s.level==level
-	let trailing=s.joined==1 and not terminal and s.hang==1 and opens
+	let trailing=(s.joined==1 or s.joined==3) and not terminal and s.hang==1 and opens
 	return te_following(same: within, trailing:, start: s.joined!=0, hanging: s.hang==1)
 
 @export_abi

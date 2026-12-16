@@ -104,6 +104,20 @@ def stage(engine):
         edit("lines",a,b,value,anchor)
     def rust(name):
         return (adapter/(name+".rs")).read_text()
+    lines("    LayoutUnit::saturating_from_f64","\n}","""    let value=engine_k::te_selection_unit(px,r as u32).unwrap();
+    assert_eq!(value.diagnostic,0,"defined layout length");
+    LayoutUnit::from_raw(value.raw)""")
+    lines("        Self {","\n    }","""        let settings=engine_k::te_settings_default(0).unwrap();
+        Self {
+            width: LayoutUnit::from_raw(settings.width),
+            indent: LayoutUnit::from_raw(settings.indent),
+            tab_size: f64::from_bits(settings.tab_size_bits),
+            direction: [Direction::Ltr,Direction::Rtl][settings.direction as usize],
+            joining: [Joining::VirtualJoiner,Joining::WholeRun][settings.joining as usize],
+            vertical_calc: alloc::rc::Rc::new([]),
+            #[cfg(debug_assertions)]
+            omitted: {assert_eq!(settings.omitted,u32::MAX); None},
+        }""","impl Default for Settings")
     lines("        #[cfg(debug_assertions)]","\n    }","""        #[cfg(debug_assertions)]
         let omitted = self.omitted.map_or(u32::MAX,|v|v as u32);
         #[cfg(not(debug_assertions))]
@@ -211,14 +225,14 @@ def stage(engine):
         p.bidi.level(cell+1).unwrap_or(255) as u32).unwrap()""")
     edit("lines/hyphen","        let space = self.cell + 1;", "\n    }",(adapter/"extension.rs").read_text())
     edit("lines/hyphen","        match self {","    }\n}", "        engine_k::te_shows(self as u32,through_spaces,available).unwrap()\n","impl Following")
-    edit("lines/hyphen","    cell + 1 < end", "\n}", """    let more=cell+1<end;
-    let extra=if more{p.prefix[end]-p.prefix[cell+1]}else{0.};
-    engine_k::te_displace(more,more&&p.flow.opens_inline_at(p.flow.byte(end)),word,extra,available).unwrap()""","fn decoration_displaces")
+    edit("lines/hyphen","    cell + 1 < end", "\n}", """    engine_k::te_displace(cell as u32,end as u32,p.flow.opens_inline_at(p.flow.byte(end)),
+        word,p.prefix[cell+1],p.prefix[end],available).unwrap()""","fn decoration_displaces")
 
     import runpy
     runpy.run_path(str(folder/"storage.py"))["stage"](engine)
 
 mutations=[
+ ("default","tab_size_bits: f64_to_bits(8.0)","tab_size_bits: f64_to_bits(7.0)"),
  ("admit","if properties and custom","if properties or custom"),
  ("omitted","return rule!=omitted","return rule==omitted"),
  ("leading","if end<=leading: return 0","if end<leading: return 0"),

@@ -1,4 +1,4 @@
-from "shared.lsrk" import TeLineJob, TeMeasure
+from "shared.lsrk" import TeLineJob, TeMeasure, TeSettings
 
 // First request every style in order. The root's nondefault indent
 // needs the layout solver only after all styles have been admitted.
@@ -172,3 +172,12 @@ pub fn te_selection_painted(edit s: TeSelectionRefit, earlier: u32, used, width:
 @export_abi
 pub fn te_selection_cached(s: TeSelectionRefit) -> bool:
 	return s.phase==2 and s.cached==s.index
+
+// The adapter supplies the session's empty vertical-calc table ID.
+@export_abi
+pub fn te_settings_default(empty_calc: u32) -> TeSettings:
+	return TeSettings(width: LU_MAX, indent: 0, tab_size_bits: f64_to_bits(8.0), direction: 0, joining: 1, vertical_calc: empty_calc, omitted: 0xffffffff)
+
+@export_abi
+pub fn te_selection_unit(px: f64, mode: u32) -> LuResult:
+	return lu_saturating(px:, mode:)

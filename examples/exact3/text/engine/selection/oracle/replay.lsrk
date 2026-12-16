@@ -65,7 +65,7 @@ fn te_check_hyphens(row: Slice[u8]) -> bool:
 		return as_u32(ext.advance)==row.read_u32_le(28) and as_u32(ext.gap)==row.read_u32_le(32)
 	if op==0: return te_shows(kind: a, through: f64_from_bits(row.read_u64_le(12)), available: f64_from_bits(row.read_u64_le(20)))==(expected!=0)
 	if op==1: return te_following(same: (a&1)!=0, trailing: (a&2)!=0, start: (a&4)!=0, hanging: (a&8)!=0)==expected
-	return te_displace(more: a>1, opens: false, word: f64_from_bits(row.read_u64_le(12)), extra: f64_from_bits(row.read_u64_le(28)), available: f64_from_bits(row.read_u64_le(20)))==(expected!=0)
+	return te_displace(cell: 0, end: a, opens: false, word: f64_from_bits(row.read_u64_le(12)), start: 0.0, stop: f64_from_bits(row.read_u64_le(28)), available: f64_from_bits(row.read_u64_le(20)))==(expected!=0)
 
 @export_abi
 fn test_te_offer_capacity() -> bool:
@@ -75,10 +75,14 @@ fn test_te_offer_capacity() -> bool:
 
 @export_abi
 fn test_te_selection_hyphen_opens() -> bool:
-	return not te_displace(more: true, opens: true, word: 2.0, extra: 1.0, available: 2.0)
+	if te_displace(cell: 2, end: 4, opens: true, word: 2.0, start: 4.0, stop: 5.0, available: 2.0): return false
+	if te_displace(cell: 2, end: 3, opens: false, word: 2.0, start: 4.0, stop: 5.0, available: 2.0): return false
+	return te_displace(cell: 2, end: 4, opens: false, word: 2.0, start: 4.0, stop: 5.0, available: 2.0)
 
 @export_abi
 fn test_te_selection_hyphen_protocol() -> bool:
+	if te_hyphen_open(0xffffffff).done!=1: return false
+	if te_hidden_piece(cell: 0, target: 0, mode: 0, before: 0, after: 0): return false
 	var s=te_hyphen_open(0)
 	var row=TeFlowSlot(index: 0, byte: 1, packed: 32)
 	if te_hyphen_step(edit s:, row:, terminal: false, mode: 0, same: true, opens: false, level: 0)!=6: return false
@@ -381,3 +385,13 @@ fn test_te_driver_malformed_probe() -> bool:
 	s.phase=1
 	s.low=1
 	return te_selection_painted(edit s:, earlier: 0, used: 1.0, width: 1.0)==0
+
+@export_abi
+fn test_te_driver_defaults() -> bool:
+	let settings=te_settings_default(42)
+	if settings.direction!=0 or settings.joining!=1 or settings.vertical_calc!=42 or settings.omitted!=0xffffffff: return false
+	if settings.width!=2147483647 or settings.indent!=0 or f64_from_bits(settings.tab_size_bits)!=8.0: return false
+	let invalid=te_selection_unit(px: f64_from_bits(0x7ff8000000000000), mode: 2)
+	let high=te_selection_unit(px: 1.0e15, mode: 2)
+	let low=te_selection_unit(px: -0.0078125, mode: 3)
+	return invalid.diagnostic==1 and high.raw==2147483647 and high.diagnostic==0 and low.raw== -1
