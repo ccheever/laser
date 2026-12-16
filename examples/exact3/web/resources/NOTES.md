@@ -51,3 +51,11 @@ The view has no lowered values, bridge error payload or finite callback.
 Please include these uses of resource_heading.rs under expr-eval.
 Both active and expressions have a walk.lsrk. Include active explicitly
 when joining only resources and its dependencies.
+
+## Style prefix
+
+The isolated style module consumes shared/style_parts.lsrk and
+shared/file_map.lsrk unchanged. The resource group order includes
+style/prefix.lsrk. The three incoming strings are JSON-quoted with
+the resource writer. Only the empty string has length two. The
+resource prefix count is taken before binding updates.

@@ -1,2 +1,41 @@
 file	line	class	was	became	result	seconds	source
-nodes.lsrk	27	1	==	!=	refused	381	if turns==1 and (control==1 or reach_or_hover==1):
+nodes.lsrk	4	1	and	or	refused	1	let input=tag.len==5 and tag.eq_at(0,b"input")
+nodes.lsrk	19	1	base_validate(body)!=as_u64(body.len) or base_validate(mode)!=as_u64(mode.len)	false	refused	1	if base_validate(body)!=as_u64(body.len) or base_validate(mode)!=as_u64(mode.len): return -2
+nodes.lsrk	22	1	==	!=	refused	1	if captured==1:
+nodes.lsrk	24	1	not web_resources_put(edit dst:, edit pos:, s: b"e=>{")	true	refused	1	if not web_resources_put(edit dst:, edit pos:, s: b"e=>{"): return -1
+nodes.lsrk	24	1	not	(removed)	refused	1	if not web_resources_put(edit dst:, edit pos:, s: b"e=>{"): return -1
+nodes.lsrk	25	1	==	!=	refused	1	if turns==0 or handles_key==0:
+nodes.lsrk	26	1	not	(removed)	refused	1	if not web_resources_put(edit dst:, edit pos:, s: b"e.stopPropagation();"): return -1
+nodes.lsrk	27	1	==	!=	refused	1	if turns==1 and (control==1 or reach_or_hover==1):
+nodes.lsrk	27	1	==	!=	refused	1	if turns==1 and (control==1 or reach_or_hover==1):
+nodes.lsrk	27	1	==	!=	refused	1	if turns==1 and (control==1 or reach_or_hover==1):
+nodes.lsrk	28	1	not web_resources_put(edit dst:, edit pos:, s: b"return ")	false	refused	1	if not web_resources_put(edit dst:, edit pos:, s: b"return "): return -1
+nodes.lsrk	28	1	not web_resources_put(edit dst:, edit pos:, s: b"return ")	true	refused	1	if not web_resources_put(edit dst:, edit pos:, s: b"return "): return -1
+nodes.lsrk	29	1	or	and	refused	1	if turns==1 or guarded==1:
+nodes.lsrk	32	1	not	(removed)	refused	1	if not web_resources_put(edit dst:, edit pos:, s: b")=>{"): return -1
+nodes.lsrk	38	1	captured==1	true	refused	1	if captured==1:
+nodes.lsrk	46	1	or	and	refused	1	if base_validate(press)!=as_u64(press.len) or base_validate(action)!=as_u64(action.len) or base_validate(events)!=as_u64(events.len): return -2
+nodes.lsrk	46	1	!=	==	refused	1	if base_validate(press)!=as_u64(press.len) or base_validate(action)!=as_u64(action.len) or base_validate(events)!=as_u64(events.len): return -2
+nodes.lsrk	46	1	!=	==	refused	1	if base_validate(press)!=as_u64(press.len) or base_validate(action)!=as_u64(action.len) or base_validate(events)!=as_u64(events.len): return -2
+nodes.lsrk	46	1	!=	==	refused	1	if base_validate(press)!=as_u64(press.len) or base_validate(action)!=as_u64(action.len) or base_validate(events)!=as_u64(events.len): return -2
+nodes.lsrk	48	1	mounted==0	false	refused	1	if mounted==0:
+nodes.lsrk	49	1	handlers>1	false	refused	1	if handlers>1:
+nodes.lsrk	54	1	==	!=	refused	1	if handlers==0 and press.len==4 and press.eq_at(0,b"null"): return 0
+nodes.lsrk	54	1	==	!=	refused	1	if handlers==0 and press.len==4 and press.eq_at(0,b"null"): return 0
+nodes.lsrk	54	1	and	or	refused	1	if handlers==0 and press.len==4 and press.eq_at(0,b"null"): return 0
+nodes.lsrk	56	1	not web_resources_put(edit dst:, edit pos:, s: press)	false	refused	1	if not web_resources_put(edit dst:, edit pos:, s: press): return -1
+nodes.lsrk	57	1	mounted==1	false	refused	1	if mounted==1:
+nodes.lsrk	57	1	mounted==1	true	refused	1	if mounted==1:
+nodes.lsrk	58	1	not web_resources_put(edit dst:, edit pos:, s: b",action:")	true	refused	1	if not web_resources_put(edit dst:, edit pos:, s: b",action:"): return -1
+nodes.lsrk	59	1	not web_resources_put(edit dst:, edit pos:, s: action)	true	refused	1	if not web_resources_put(edit dst:, edit pos:, s: action): return -1
+nodes.lsrk	69	1	or	and	refused	1	if svg>1 or control>2 or shaped>1 or split>1: return -3
+nodes.lsrk	72	1	<	<=	refused	1	if args.len-at<4: return -3
+nodes.lsrk	72	1	args.len-at<4	false	refused	1	if args.len-at<4: return -3
+nodes.lsrk	75	1	size>args.len-at	true	refused	1	if size>args.len-at: return -3
+nodes.lsrk	79	1	split==1	true	refused	1	if split==1:
+nodes.lsrk	82	1	<	<=	SURVIVED	6	if tag<0: return tag
+nodes.lsrk	86	1	<	<=	SURVIVED	6	if ns<0: return ns
+nodes.lsrk	88	1	control==1	false	refused	1	if control==1:
+nodes.lsrk	100	1	<	<=	SURVIVED	6	if content<0: return content
+nodes.lsrk	102	1	split==1	false	refused	1	if split==1:
+nodes.lsrk	102	1	split==1	true	refused	1	if split==1:

@@ -1,10 +1,10 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-web/src/resource.rs,1498,src,partial,2,each.lsrk script.lsrk view.lsrk region.lsrk nodes.lsrk decisions.lsrk fragments.lsrk closure.lsrk,Hook and key vectors. Shared active slot closure in K. Rust supplies view roots and fixed facts and owns recursive orchestration census and sibling providers
+web/src/resource.rs,1498,src,partial,2,each.lsrk script.lsrk view.lsrk region.lsrk nodes.lsrk decisions.lsrk fragments.lsrk closure.lsrk style/prefix.lsrk,Hook and key vectors. K owns CSS prefix rows and shared active slot closure. Rust supplies view roots and fixed facts and owns recursive orchestration census binding updates and sibling providers
 web/src/resource_heading.rs,113,src,partial,2,heading.lsrk closure.lsrk decisions.lsrk,Shared plan binding and baked navigation queries and active pane instructions in K. Rust owns lowering finite callbacks bridge conversion route facts and caches
-web/src/resource_tests.rs,19,test,untouched,0,,All 61 run including ignored. 57 test threads observed at K. Same two Playwright failures on original and overlay
-web/tests/bar.rs,57,test,replayed,1,oracle/adapter,All three tests passed with observed runtime K calls
-web/tests/feed.rs,371,test,untouched,0,,8 passed and 4 failed. 8 threads observed. Schedule and ratchet controls and two compile-only tests bypass K
-web/tests/resource_reuse.rs,176,test,untouched,0,,5 passed. Both publishers observed. Three engine-only ticket tests bypass K
-web/tests/source_state.rs,976,test,untouched,0,,17 passed. 15 threads observed. Helper compression and mount counts bypass K
+web/src/resource_tests.rs,19,test,untouched,0,,Historical sample had two Playwright failures and four unobserved threads. No replay claim
+web/tests/bar.rs,57,test,replayed,1,oracle/adapter,Normal check requires all three tests to pass and every name to return through the K ABI
+web/tests/feed.rs,371,test,untouched,0,,Schedule and ratchet controls and compile-only cases bypass K. Stock schedule timing differs between hosts
+web/tests/resource_reuse.rs,176,test,untouched,0,,Three engine-only ticket tests bypass K
+web/tests/source_state.rs,976,test,untouched,0,,Helper compression and mount counts bypass K
 web/tests/support/feed.rs,404,test,untouched,0,,Rust-only engine traces and schedules. Partial exercise through feed
 web/tests/support/source_state-test.rs,3,test,untouched,0,,Includes source_state.rs

@@ -1,2 +1,41 @@
 file	line	class	was	became	result	seconds	source
-each.lsrk	36	1	>	>=	refused	400	if source.len>dst.len: return -1
+each.lsrk	12	1	hit!=n	false	refused	3	if hit!=n: return refusal
+each.lsrk	12	1	!=	==	refused	1	if hit!=n: return refusal
+each.lsrk	21	1	>	>=	SURVIVED	15	while j>hit+anchor.len:
+each.lsrk	34	1	>	>=	refused	1	if flat>1 or scoped>1: return -3
+each.lsrk	34	1	flat>1 or scoped>1	false	refused	3	if flat>1 or scoped>1: return -3
+each.lsrk	40	1	flat==1	true	refused	1	if flat==1:
+each.lsrk	42	1	end<0	true	refused	1	if end<0: return end
+each.lsrk	46	1	end<0	true	refused	1	if end<0: return end
+each.lsrk	49	1	end<0	true	refused	2	if end<0: return end
+each.lsrk	49	1	<	<=	SURVIVED	11	if end<0: return end
+each.lsrk	50	1	flat==1	true	refused	1	if flat==1:
+each.lsrk	60	1	==	!=	refused	2	if reason==4: return web_events_hook_error(anchor: b"rows,key,emit)", edit dst:)
+each.lsrk	60	1	reason==4	false	refused	2	if reason==4: return web_events_hook_error(anchor: b"rows,key,emit)", edit dst:)
+each.lsrk	62	1	==	!=	refused	1	if reason==6: return web_events_hook_error(anchor: WEB_RESOURCES_EMIT, edit dst:)
+each.lsrk	63	1	reason==7	false	refused	1	if reason==7: return web_events_hook_error(anchor: b"function each(", edit dst:)
+each.lsrk	63	1	==	!=	refused	1	if reason==7: return web_events_hook_error(anchor: b"function each(", edit dst:)
+each.lsrk	64	1	==	!=	refused	3	if reason==8: return web_events_hook_error(anchor: WEB_RESOURCES_SITE, edit dst:)
+each.lsrk	64	1	reason==8	false	refused	3	if reason==8: return web_events_hook_error(anchor: WEB_RESOURCES_SITE, edit dst:)
+each.lsrk	76	1	==	!=	refused	7	if source.len-i<anchor.len and last==0: break
+each.lsrk	76	1	source.len-i<anchor.len and last==0	false	refused	10	if source.len-i<anchor.len and last==0: break
+each.lsrk	77	1	source.len-i>=anchor.len and source.eq_at(i,anchor)	true	refused	4	if source.len-i>=anchor.len and source.eq_at(i,anchor):
+each.lsrk	78	1	found!=0	false	refused	5	if found!=0: return reason
+each.lsrk	79	1	not	(removed)	refused	6	if not web_resources_put(edit dst:, edit pos:, s: replacement): return -1
+each.lsrk	83	1	pos==dst.len	false	refused	6	if pos==dst.len: return -1
+each.lsrk	83	1	==	!=	refused	5	if pos==dst.len: return -1
+each.lsrk	87	1	last==1 and found==0	true	refused	4	if last==1 and found==0: return reason
+each.lsrk	87	1	and	or	refused	4	if last==1 and found==0: return reason
+each.lsrk	88	1	==	!=	refused	6	if last==0 and i==0: return -3
+each.lsrk	88	1	and	or	refused	6	if last==0 and i==0: return -3
+each.lsrk	96	1	>	>=	refused	6	if state.len<2 or state[1]>1 or flat>1 or scoped>1 or phase>4 or last>1: return -3
+each.lsrk	97	1	phase<3 and flat==0 or phase>=3 and scoped==0	false	refused	5	if phase<3 and flat==0 or phase>=3 and scoped==0: return -9
+each.lsrk	97	1	and	or	refused	5	if phase<3 and flat==0 or phase>=3 and scoped==0: return -9
+each.lsrk	98	1	==	!=	refused	5	if phase==0: return web_resources_window(source:, anchor: b"rows,key,emit)", replacement: b"rows,key,emit,site)", reason: -4, last:, edit state:, edit dst:)
+each.lsrk	99	1	==	!=	refused	6	if phase==1: return web_resources_window(source:, anchor: b"key(v)", replacement: b"key(v,site)", reason: -5, last:, edit state:, edit dst:)
+each.lsrk	99	1	phase==1	true	refused	10	if phase==1: return web_resources_window(source:, anchor: b"key(v)", replacement: b"key(v,site)", reason: -5, last:, edit state:, edit dst:)
+each.lsrk	100	1	==	!=	refused	6	if phase==2: return web_resources_window(source:, anchor: WEB_RESOURCES_EMIT, replacement: WEB_RESOURCES_SITE, reason: -6, last:, edit state:, edit dst:)
+each.lsrk	101	1	phase==3	false	refused	5	if phase==3: return web_resources_window(source:, anchor: b"function each(", replacement: b"const $ids=[];function each(", reason: -7, last:, edit state:, edit dst:)
+each.lsrk	101	1	==	!=	refused	5	if phase==3: return web_resources_window(source:, anchor: b"function each(", replacement: b"const $ids=[];function each(", reason: -7, last:, edit state:, edit dst:)
+each.lsrk	102	1	flat==1	true	refused	5	if flat==1: return web_resources_window(source:, anchor: WEB_RESOURCES_SITE, replacement: b"$ids.push(id+':'+ordinal);try{return emit(v,id+':'+ordinal,site);}finally{$ids.pop();}", reason: -8, last:, edit state:, edit dst:)
+each.lsrk	102	1	==	!=	refused	5	if flat==1: return web_resources_window(source:, anchor: WEB_RESOURCES_SITE, replacement: b"$ids.push(id+':'+ordinal);try{return emit(v,id+':'+ordinal,site);}finally{$ids.pop();}", reason: -8, last:, edit state:, edit dst:)

@@ -1,2 +1,41 @@
 file	line	class	was	became	result	seconds	source
-closure.lsrk	29	1	query==2	false	refused	140	if query==2:
+closure.lsrk	7	1	or	and	refused	2	if rows.len%7!=0 or pages.len%3!=0: return -3
+closure.lsrk	7	1	rows.len%7!=0 or pages.len%3!=0	false	refused	2	if rows.len%7!=0 or pages.len%3!=0: return -3
+closure.lsrk	7	1	rows.len%7!=0 or pages.len%3!=0	true	refused	3	if rows.len%7!=0 or pages.len%3!=0: return -3
+closure.lsrk	7	1	!=	==	refused	2	if rows.len%7!=0 or pages.len%3!=0: return -3
+closure.lsrk	7	1	!=	==	refused	3	if rows.len%7!=0 or pages.len%3!=0: return -3
+closure.lsrk	7	2	-	+	refused	2	if rows.len%7!=0 or pages.len%3!=0: return -3
+closure.lsrk	7	3	0	1	refused	2	if rows.len%7!=0 or pages.len%3!=0: return -3
+closure.lsrk	8	1	ends.len<rows.len/7	true	refused	2	if ends.len<rows.len/7: return -1
+closure.lsrk	8	1	ends.len<rows.len/7	false	refused	14	if ends.len<rows.len/7: return -1
+closure.lsrk	8	1	<	<=	refused	2	if ends.len<rows.len/7: return -1
+closure.lsrk	8	2	-	+	refused	2	if ends.len<rows.len/7: return -1
+closure.lsrk	8	3	1	0	refused	18	if ends.len<rows.len/7: return -1
+closure.lsrk	10	1	<	<=	refused	1	for i in 0..<rows.len/7:
+closure.lsrk	12	1	n<0	false	refused	13	if n<0: return n
+closure.lsrk	12	1	n<0	true	refused	14	if n<0: return n
+closure.lsrk	12	1	<	<=	refused	14	if n<0: return n
+closure.lsrk	24	1	query>3	false	refused	2	if query>3: return -3
+closure.lsrk	24	1	>	>=	refused	2	if query>3: return -3
+closure.lsrk	24	1	query>3	true	refused	2	if query>3: return -3
+closure.lsrk	24	2	-	+	refused	2	if query>3: return -3
+closure.lsrk	24	3	3	2	refused	3	if query>3: return -3
+closure.lsrk	26	1	<	<=	refused	2	if n<0: return n
+closure.lsrk	26	1	n<0	false	refused	2	if n<0: return n
+closure.lsrk	26	1	n<0	true	refused	3	if n<0: return n
+closure.lsrk	26	3	0	1	refused	2	if n<0: return n
+closure.lsrk	29	1	query==2	false	refused	2	if query==2:
+closure.lsrk	29	1	query==2	true	refused	1	if query==2:
+closure.lsrk	29	1	==	!=	refused	1	if query==2:
+closure.lsrk	30	1	>	>=	refused	2	if roots.len>spans.len-used: return -1
+closure.lsrk	30	1	roots.len>spans.len-used	true	refused	3	if roots.len>spans.len-used: return -1
+closure.lsrk	30	1	roots.len>spans.len-used	false	refused	2	if roots.len>spans.len-used: return -1
+closure.lsrk	30	2	-	+	refused	2	if roots.len>spans.len-used: return -1
+closure.lsrk	30	2	-	+	refused	1	if roots.len>spans.len-used: return -1
+closure.lsrk	31	1	<	<=	refused	1	for i in 0..<roots.len: spans[used+i]=roots[i]
+closure.lsrk	31	2	+	-	refused	3	for i in 0..<roots.len: spans[used+i]=roots[i]
+closure.lsrk	32	2	+	-	refused	1	return web_active_walk(mode: 2, wanted: 6, router:, data:, roots: spans.take(used+roots.len), derives:, resources: spans.take(used), ends: ends.take(count), init:, seeds:, edit stack:, edit dst:)
+closure.lsrk	32	3	6	5	SURVIVED	16	return web_active_walk(mode: 2, wanted: 6, router:, data:, roots: spans.take(used+roots.len), derives:, resources: spans.take(used), ends: ends.take(count), init:, seeds:, edit stack:, edit dst:)
+closure.lsrk	35	1	query==3	true	refused	2	if query==3:
+closure.lsrk	35	1	==	!=	refused	2	if query==3:
+closure.lsrk	35	1	query==3	false	refused	2	if query==3:

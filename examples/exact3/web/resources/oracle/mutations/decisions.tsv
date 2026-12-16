@@ -1,2 +1,41 @@
 file	line	class	was	became	result	seconds	source
-decisions.lsrk	12	1	and	or	refused	265	let select=tag.len==6 and tag.eq_at(0,b"select")
+decisions.lsrk	9	1	or	and	refused	2	if (id==68 and unreachable_destructive==1) or (split==1 and owned==1) or defaulted==1: return 1
+decisions.lsrk	10	1	split==0 and id==60 and modal==1	false	refused	1	if split==0 and id==60 and modal==1: return 2
+decisions.lsrk	12	1	and	or	refused	1	let select=tag.len==6 and tag.eq_at(0,b"select")
+decisions.lsrk	13	1	head==0 and not inert	true	refused	2	if head==0 and not inert:
+decisions.lsrk	13	1	==	!=	refused	1	if head==0 and not inert:
+decisions.lsrk	14	1	==	!=	refused	2	if (id==51 or id==52) and (joined==1 or dev_router==1 or navigate==1): return 1
+decisions.lsrk	14	1	==	!=	refused	1	if (id==51 or id==52) and (joined==1 or dev_router==1 or navigate==1): return 1
+decisions.lsrk	14	1	(id==51 or id==52) and (joined==1 or dev_router==1 or navigate==1)	true	refused	1	if (id==51 or id==52) and (joined==1 or dev_router==1 or navigate==1): return 1
+decisions.lsrk	15	1	and	or	refused	1	if id==17 and select and controlled==0: return 1
+decisions.lsrk	15	1	==	!=	refused	2	if id==17 and select and controlled==0: return 1
+decisions.lsrk	17	1	and	or	refused	1	if (id==34 or id==35) and native_view==1: return 1
+decisions.lsrk	17	1	or	and	refused	1	if (id==34 or id==35) and native_view==1: return 1
+decisions.lsrk	17	1	==	!=	refused	2	if (id==34 or id==35) and native_view==1: return 1
+decisions.lsrk	18	1	id==264 and list_node==1	true	refused	1	if id==264 and list_node==1: return 1
+decisions.lsrk	19	1	and	or	refused	1	if id==15 and (select or (tag.len==8 and tag.eq_at(0,b"progress"))): return 1
+decisions.lsrk	20	1	and	or	refused	2	if heading==1 and (id==21 or id==30 or id==270): return 1
+decisions.lsrk	20	1	==	!=	refused	2	if heading==1 and (id==21 or id==30 or id==270): return 1
+decisions.lsrk	20	1	or	and	refused	1	if heading==1 and (id==21 or id==30 or id==270): return 1
+decisions.lsrk	20	1	==	!=	refused	1	if heading==1 and (id==21 or id==30 or id==270): return 1
+decisions.lsrk	24	1	id==0	false	refused	2	if id==0: return 5
+decisions.lsrk	31	1	==	!=	refused	1	if id==21:
+decisions.lsrk	32	1	(pressable==1 or (editable_button==1 and written==0)) and value.len==8 and value.eq_at(0,b"\"button\"")	true	refused	1	if (pressable==1 or (editable_button==1 and written==0)) and value.len==8 and value.eq_at(0,b"\"button\""): return true
+decisions.lsrk	32	1	==	!=	refused	2	if (pressable==1 or (editable_button==1 and written==0)) and value.len==8 and value.eq_at(0,b"\"button\""): return true
+decisions.lsrk	32	1	==	!=	refused	1	if (pressable==1 or (editable_button==1 and written==0)) and value.len==8 and value.eq_at(0,b"\"button\""): return true
+decisions.lsrk	32	1	==	!=	refused	1	if (pressable==1 or (editable_button==1 and written==0)) and value.len==8 and value.eq_at(0,b"\"button\""): return true
+decisions.lsrk	33	1	==	!=	refused	1	if control==1 and value.len==13 and value.eq_at(0,b"\"progressbar\""): return true
+decisions.lsrk	44	1	n<0	false	refused	1	if n<0: return -1
+decisions.lsrk	46	1	not web_resources_put(edit dst:, edit pos:, s: b",k")	true	refused	1	if not web_resources_put(edit dst:, edit pos:, s: b",k"): return -1
+decisions.lsrk	55	1	or	and	refused	1	if baked==0 or dead_length==1 or selected==0:
+decisions.lsrk	56	1	literal==1	false	refused	1	if literal==1: return 0
+decisions.lsrk	58	1	literal==1 and empty==1	false	refused	1	if literal==1 and empty==1: return 0
+decisions.lsrk	58	1	literal==1 and empty==1	true	refused	1	if literal==1 and empty==1: return 0
+decisions.lsrk	78	1	not web_resources_put(edit dst:, edit pos:, s: b"resource routes or mutations")	false	refused	1	if not web_resources_put(edit dst:, edit pos:, s: b"resource routes or mutations"): return -1
+decisions.lsrk	81	1	code==2	true	refused	2	else if code==2:
+decisions.lsrk	82	1	not web_resources_put(edit dst:, edit pos:, s: b"resource source argument count")	true	refused	2	if not web_resources_put(edit dst:, edit pos:, s: b"resource source argument count"): return -1
+decisions.lsrk	83	1	code==3	false	refused	1	else if code==3:
+decisions.lsrk	83	1	==	!=	refused	2	else if code==3:
+decisions.lsrk	84	1	not web_resources_put(edit dst:, edit pos:, s: b"resource request needs constant string arguments")	false	refused	1	if not web_resources_put(edit dst:, edit pos:, s: b"resource request needs constant string arguments"): return -1
+decisions.lsrk	88	1	not web_resources_put(edit dst:, edit pos:, s: b"Heading levels need constant numbers")	false	refused	2	if not web_resources_put(edit dst:, edit pos:, s: b"Heading levels need constant numbers"): return -1
+decisions.lsrk	91	1	==	!=	refused	1	else if code==7:

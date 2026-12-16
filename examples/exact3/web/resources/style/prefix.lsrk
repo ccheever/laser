@@ -1,0 +1,26 @@
+from "style_parts.lsrk" import WebStyleCss, web_style_add_static, web_style_static_count, web_style_store
+
+// The three inputs are quoted JSON strings. Only an empty CSS string
+// has the two delimiters without interior bytes. Append before bindings.
+fn web_resources_prefix(edit css: Arena[WebStyleCss], edit bytes: Arena[u8], defaults, base, image: Slice[u8]) -> bool:
+	facets fuel
+	if defaults.len!=2 and not web_style_add_static(edit css:, edit bytes:, text: defaults): return false
+	if base.len!=2 and not web_style_add_static(edit css:, edit bytes:, text: base): return false
+	if image.len!=2 and not web_style_add_static(edit css:, edit bytes:, text: image): return false
+	return true
+
+@export_abi
+pub fn web_resource_style_prefix(defaults, base, image: Slice[u8], edit count: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if count.len==0: return -3
+	var css: Arena[WebStyleCss]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	return web_resources_style_store(edit css:, edit bytes:, defaults:, base:, image:, edit count:, edit dst:)
+
+fn web_resources_style_store(edit css: Arena[WebStyleCss], edit bytes: Arena[u8], defaults, base, image: Slice[u8], edit count: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not web_resources_prefix(edit css:, edit bytes:, defaults:, base:, image:): return -5
+	let n=web_style_store(css:, bytes:, edit dst:)
+	if n<0: return n
+	count[0]=web_style_static_count(css:)
+	return n

@@ -1,11 +1,164 @@
 {
-  "closure": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-  "decisions": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-  "each": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-  "fragments": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-  "heading": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-  "nodes": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-  "region": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-  "script": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-  "view": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
+  "closure": {
+    "fast": "62fbeb0f1f5c7d293c8a99263480e74f3ca032234f21903dd6203bd4b8da44ff",
+    "join": "584fe76e64d37b8544a973d35d8f4809f04db772f8c6847cbf7b449c57c51b2a",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "providers": "c2803c521aa4b399dfba3cb69f72b975bc1d08823b5fa883bcbe5a480aab9211",
+    "results": "3ac0e496f3c7737b04c139fbc8b375f7e621379e160e39a473ec06f78cf5ea19",
+    "scripts": {
+      "audit.py": "2d713509b339a5ee197341d7f4e34980c6ebf19c05fab9bed1f28fb8761e7039",
+      "pilot.py": "f71551798a6522b02e3111797e02b09e22f84e6a544c0147e66d7166242bac95",
+      "pilot.rs": "1f6d13b1d6ee846eb9cab0ebe5b0168c7ac943dce99bba7b20f7c3594d2214db",
+      "plans.py": "a57dcd2f7f72f50a8fc6c8ea2d8b98471161cfe856d18619882027441fb71473",
+      "regions.py": "fa468fe9e31856e254902d24bbceae65cf2e2d7e811e130211999479413f25db",
+      "script.py": "3850aea15411c0be1c22137db5eff6bfd1533aa78cdc329de9b21d50f6d250fe",
+      "shards.py": "d2639adc9a49b81c84201d0bfa74c397c26bf0870d10fe237ef942bb743e6cfe"
+    },
+    "source": "cda6c547dd202e615ec683292f7f9cefe96b11b56bd93901fbb52597b1b4ce2c",
+    "vectors": "aee02574c4015089ca85bac76e0f4575f8c95e852ecedd4f718336a25f3d35fd"
+  },
+  "decisions": {
+    "fast": "3ecb8152af5506bf757678d54e75007ae4a1df09d992fec912cff9a845ea119b",
+    "join": "584fe76e64d37b8544a973d35d8f4809f04db772f8c6847cbf7b449c57c51b2a",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "providers": "c2803c521aa4b399dfba3cb69f72b975bc1d08823b5fa883bcbe5a480aab9211",
+    "results": "ef679e98aecb33434e5dc889a5228435e4c6bf8cbef9029de39e0fb67b4d5721",
+    "scripts": {
+      "audit.py": "2d713509b339a5ee197341d7f4e34980c6ebf19c05fab9bed1f28fb8761e7039",
+      "pilot.py": "f71551798a6522b02e3111797e02b09e22f84e6a544c0147e66d7166242bac95",
+      "pilot.rs": "1f6d13b1d6ee846eb9cab0ebe5b0168c7ac943dce99bba7b20f7c3594d2214db",
+      "plans.py": "a57dcd2f7f72f50a8fc6c8ea2d8b98471161cfe856d18619882027441fb71473",
+      "regions.py": "fa468fe9e31856e254902d24bbceae65cf2e2d7e811e130211999479413f25db",
+      "script.py": "3850aea15411c0be1c22137db5eff6bfd1533aa78cdc329de9b21d50f6d250fe",
+      "shards.py": "d2639adc9a49b81c84201d0bfa74c397c26bf0870d10fe237ef942bb743e6cfe"
+    },
+    "source": "022ab7afbee4e0f2c0f8c6765ed209b7eb3ef5da55a764b89ae7157d42bb8338",
+    "vectors": "e1003cb380b2e7857bfe20381dfc0de27f0babede0f50dd29895830cf46e2ce3"
+  },
+  "each": {
+    "fast": "c3c6ec61824f529e068bcf2a523ecb6aa8a304d4242ab4200f3302498f51b285",
+    "join": "584fe76e64d37b8544a973d35d8f4809f04db772f8c6847cbf7b449c57c51b2a",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "providers": "c2803c521aa4b399dfba3cb69f72b975bc1d08823b5fa883bcbe5a480aab9211",
+    "results": "dc281315570c63b47ead69770eb38eec1f81677af0741efd7eaf7898cbc04413",
+    "scripts": {
+      "audit.py": "2d713509b339a5ee197341d7f4e34980c6ebf19c05fab9bed1f28fb8761e7039",
+      "pilot.py": "f71551798a6522b02e3111797e02b09e22f84e6a544c0147e66d7166242bac95",
+      "pilot.rs": "1f6d13b1d6ee846eb9cab0ebe5b0168c7ac943dce99bba7b20f7c3594d2214db",
+      "plans.py": "a57dcd2f7f72f50a8fc6c8ea2d8b98471161cfe856d18619882027441fb71473",
+      "regions.py": "fa468fe9e31856e254902d24bbceae65cf2e2d7e811e130211999479413f25db",
+      "script.py": "3850aea15411c0be1c22137db5eff6bfd1533aa78cdc329de9b21d50f6d250fe",
+      "shards.py": "d2639adc9a49b81c84201d0bfa74c397c26bf0870d10fe237ef942bb743e6cfe"
+    },
+    "source": "3ab7c05a21e95d42afab37a30a98869ab6c1b6cc4071b2fcc757e9d645897f7c",
+    "vectors": "e89c41593eb83bbfccb97c9c3887f1ef5b4996ee36a3d859e53a9b41fd03806f"
+  },
+  "fragments": {
+    "fast": "d2fdad31bf8b7b79efde6bece1b4c4ec2cc1bd781ce6f1e9a997be766fadf2ec",
+    "join": "584fe76e64d37b8544a973d35d8f4809f04db772f8c6847cbf7b449c57c51b2a",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "providers": "c2803c521aa4b399dfba3cb69f72b975bc1d08823b5fa883bcbe5a480aab9211",
+    "results": "826c86256ba08706d5cc10d0579bc7c07b6b621d875dfdf3502b0f5a335ed828",
+    "scripts": {
+      "audit.py": "2d713509b339a5ee197341d7f4e34980c6ebf19c05fab9bed1f28fb8761e7039",
+      "pilot.py": "f71551798a6522b02e3111797e02b09e22f84e6a544c0147e66d7166242bac95",
+      "pilot.rs": "1f6d13b1d6ee846eb9cab0ebe5b0168c7ac943dce99bba7b20f7c3594d2214db",
+      "plans.py": "a57dcd2f7f72f50a8fc6c8ea2d8b98471161cfe856d18619882027441fb71473",
+      "regions.py": "fa468fe9e31856e254902d24bbceae65cf2e2d7e811e130211999479413f25db",
+      "script.py": "3850aea15411c0be1c22137db5eff6bfd1533aa78cdc329de9b21d50f6d250fe",
+      "shards.py": "d2639adc9a49b81c84201d0bfa74c397c26bf0870d10fe237ef942bb743e6cfe"
+    },
+    "source": "b49b2ea6238b1985264c9b05a1e770b7455ad8458213861f59929cb8814d683b",
+    "vectors": "38d6b7660e3c4b87b5f3acbef8190f4cf472cd447dbc0f412b30c7fe324dc6e0"
+  },
+  "heading": {
+    "fast": "fdeb5ba0dc6270103fb044885044b9a11fdfe75cbf5fa509044d48a1357b26ed",
+    "join": "584fe76e64d37b8544a973d35d8f4809f04db772f8c6847cbf7b449c57c51b2a",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "providers": "c2803c521aa4b399dfba3cb69f72b975bc1d08823b5fa883bcbe5a480aab9211",
+    "results": "f6a289c3670444726cd03b43225953452f04bf3fc103c27210732da4d69bcc78",
+    "scripts": {
+      "audit.py": "2d713509b339a5ee197341d7f4e34980c6ebf19c05fab9bed1f28fb8761e7039",
+      "pilot.py": "f71551798a6522b02e3111797e02b09e22f84e6a544c0147e66d7166242bac95",
+      "pilot.rs": "1f6d13b1d6ee846eb9cab0ebe5b0168c7ac943dce99bba7b20f7c3594d2214db",
+      "plans.py": "a57dcd2f7f72f50a8fc6c8ea2d8b98471161cfe856d18619882027441fb71473",
+      "regions.py": "fa468fe9e31856e254902d24bbceae65cf2e2d7e811e130211999479413f25db",
+      "script.py": "3850aea15411c0be1c22137db5eff6bfd1533aa78cdc329de9b21d50f6d250fe",
+      "shards.py": "d2639adc9a49b81c84201d0bfa74c397c26bf0870d10fe237ef942bb743e6cfe"
+    },
+    "source": "616de60454377c916919b522b5b939bdad1d4e641ff77ece41ea1098a377b557",
+    "vectors": "333fd7264cdd52da812e36adbab8008ff5cfc6c071b80e31c09622a227db9fb9"
+  },
+  "nodes": {
+    "fast": "215cd2e65d9e42cdd7439ddc18b637eed31d51586803cc6cfa589a048019ef7d",
+    "join": "584fe76e64d37b8544a973d35d8f4809f04db772f8c6847cbf7b449c57c51b2a",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "providers": "c2803c521aa4b399dfba3cb69f72b975bc1d08823b5fa883bcbe5a480aab9211",
+    "results": "c7a81be53657d1806cf4f4459f15c8f27dd032117aecb202e1d9042817976b5c",
+    "scripts": {
+      "audit.py": "2d713509b339a5ee197341d7f4e34980c6ebf19c05fab9bed1f28fb8761e7039",
+      "pilot.py": "f71551798a6522b02e3111797e02b09e22f84e6a544c0147e66d7166242bac95",
+      "pilot.rs": "1f6d13b1d6ee846eb9cab0ebe5b0168c7ac943dce99bba7b20f7c3594d2214db",
+      "plans.py": "a57dcd2f7f72f50a8fc6c8ea2d8b98471161cfe856d18619882027441fb71473",
+      "regions.py": "fa468fe9e31856e254902d24bbceae65cf2e2d7e811e130211999479413f25db",
+      "script.py": "3850aea15411c0be1c22137db5eff6bfd1533aa78cdc329de9b21d50f6d250fe",
+      "shards.py": "d2639adc9a49b81c84201d0bfa74c397c26bf0870d10fe237ef942bb743e6cfe"
+    },
+    "source": "80ec3cf88803d534b7d7fe0d83d132b90cb404a2b65be6ceb2ef481d04440cc5",
+    "vectors": "ae92fdfdfba1d5659f904d350ace8b2fae8ec6af2255131f2dfff266ec2f1e20"
+  },
+  "region": {
+    "fast": "eae3795c0eb186949e40e39d16ae2916b2211c91405267a25168af987ec06658",
+    "join": "584fe76e64d37b8544a973d35d8f4809f04db772f8c6847cbf7b449c57c51b2a",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "providers": "c2803c521aa4b399dfba3cb69f72b975bc1d08823b5fa883bcbe5a480aab9211",
+    "results": "35a723d19abf7a3ffac19c2d1a8f941410830e4fe36d9d96d4d5fc97ba5ce655",
+    "scripts": {
+      "audit.py": "2d713509b339a5ee197341d7f4e34980c6ebf19c05fab9bed1f28fb8761e7039",
+      "pilot.py": "f71551798a6522b02e3111797e02b09e22f84e6a544c0147e66d7166242bac95",
+      "pilot.rs": "1f6d13b1d6ee846eb9cab0ebe5b0168c7ac943dce99bba7b20f7c3594d2214db",
+      "plans.py": "a57dcd2f7f72f50a8fc6c8ea2d8b98471161cfe856d18619882027441fb71473",
+      "regions.py": "fa468fe9e31856e254902d24bbceae65cf2e2d7e811e130211999479413f25db",
+      "script.py": "3850aea15411c0be1c22137db5eff6bfd1533aa78cdc329de9b21d50f6d250fe",
+      "shards.py": "d2639adc9a49b81c84201d0bfa74c397c26bf0870d10fe237ef942bb743e6cfe"
+    },
+    "source": "409f8c27f29b7514936e8f34906bb6493d775cd4dff7c05d06191d53c5f1aa39",
+    "vectors": "0eadb425d3fc6a2c8653a67e02ca6d621ef88fc782608937b898c59dc6d1493c"
+  },
+  "script": {
+    "fast": "f75ccb002f4a3aaae2a3d9d682255240b5f84536e34e08994a83d1db59159dee",
+    "join": "584fe76e64d37b8544a973d35d8f4809f04db772f8c6847cbf7b449c57c51b2a",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "providers": "c2803c521aa4b399dfba3cb69f72b975bc1d08823b5fa883bcbe5a480aab9211",
+    "results": "f966dab8bc5ea98c1f1af610330115c2e2ecbd89d21a03c034f54aba7ec8d31d",
+    "scripts": {
+      "audit.py": "2d713509b339a5ee197341d7f4e34980c6ebf19c05fab9bed1f28fb8761e7039",
+      "pilot.py": "f71551798a6522b02e3111797e02b09e22f84e6a544c0147e66d7166242bac95",
+      "pilot.rs": "1f6d13b1d6ee846eb9cab0ebe5b0168c7ac943dce99bba7b20f7c3594d2214db",
+      "plans.py": "a57dcd2f7f72f50a8fc6c8ea2d8b98471161cfe856d18619882027441fb71473",
+      "regions.py": "fa468fe9e31856e254902d24bbceae65cf2e2d7e811e130211999479413f25db",
+      "script.py": "3850aea15411c0be1c22137db5eff6bfd1533aa78cdc329de9b21d50f6d250fe",
+      "shards.py": "d2639adc9a49b81c84201d0bfa74c397c26bf0870d10fe237ef942bb743e6cfe"
+    },
+    "source": "6735da60a24fc08b1479f0516f84099a61708bae18318f55cd0cf7e016d6829d",
+    "vectors": "8a981c5071852828548a5b421f86022b0d398eaa043bc3ca444d0f22e8df494d"
+  },
+  "view": {
+    "fast": "130769c46e998391450a1c4e4c9accf6c360cdfbe4e656bcf6586aaab58fc26e",
+    "join": "584fe76e64d37b8544a973d35d8f4809f04db772f8c6847cbf7b449c57c51b2a",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "providers": "c2803c521aa4b399dfba3cb69f72b975bc1d08823b5fa883bcbe5a480aab9211",
+    "results": "48308c312a1c10637fe6c77271112e853cc445d2da5f0617bd3b32fd63983599",
+    "scripts": {
+      "audit.py": "2d713509b339a5ee197341d7f4e34980c6ebf19c05fab9bed1f28fb8761e7039",
+      "pilot.py": "f71551798a6522b02e3111797e02b09e22f84e6a544c0147e66d7166242bac95",
+      "pilot.rs": "1f6d13b1d6ee846eb9cab0ebe5b0168c7ac943dce99bba7b20f7c3594d2214db",
+      "plans.py": "a57dcd2f7f72f50a8fc6c8ea2d8b98471161cfe856d18619882027441fb71473",
+      "regions.py": "fa468fe9e31856e254902d24bbceae65cf2e2d7e811e130211999479413f25db",
+      "script.py": "3850aea15411c0be1c22137db5eff6bfd1533aa78cdc329de9b21d50f6d250fe",
+      "shards.py": "d2639adc9a49b81c84201d0bfa74c397c26bf0870d10fe237ef942bb743e6cfe"
+    },
+    "source": "b24dfb9cbd69bd6c9bf038ae660befd0ba506445631d2704bec3581050c57ab8",
+    "vectors": "74d247bceb62fc95f06102afbc9019df596fcf56797d8293e8161a2425aa866a"
+  }
 }

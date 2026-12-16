@@ -1,0 +1,8 @@
+file	line	was	became	reason
+closure.lsrk	32	6	5	In mode 2 web_active_walk tests op against 6 directly. Both wanted values pass its 0..60 range check and only mode 1 compares op with wanted.
+each.lsrk	21	>	>=	The extra copy at j=hit+anchor.len writes the final replacement byte. The next loop overwrites it. The anchor is nonempty and the growth check already reserved that byte.
+each.lsrk	49	<	<=	A successful scoped function hook inserts a nonempty literal and the returned length is positive. All errors are negative.
+nodes.lsrk	82	<	<=	The literal tag prefix in the expression form makes every successful length positive.
+nodes.lsrk	86	<	<=	The namespace form always emits at least the comma and ns prefix on success.
+nodes.lsrk	100	<	<=	The attrs prefix is nonempty for every successful content rendering.
+script.lsrk	257	<	<=	Successful base_quote writes at least the opening and closing double quotes. It never returns zero.

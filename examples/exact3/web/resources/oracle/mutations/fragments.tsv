@@ -1,2 +1,41 @@
 file	line	class	was	became	result	seconds	source
-fragments.lsrk	26	1	==	!=	refused	283	if code==9: return web_expr_print(form: b"'aria-modal':{0}?'true':null", args:, edit dst:)
+fragments.lsrk	12	1	code==2	true	refused	2	if code==2: return web_expr_print(form: b",mode:{0}", args:, edit dst:)
+fragments.lsrk	12	1	code==2	false	refused	1	if code==2: return web_expr_print(form: b",mode:{0}", args:, edit dst:)
+fragments.lsrk	14	1	code==3	true	refused	1	if code==3: return web_expr_print(form: b"'data-exact-mode':{0}", args:, edit dst:)
+fragments.lsrk	22	1	code==7	false	refused	1	if code==7: return web_expr_print(form: b"'data-route-modal':{0}?'':null", args:, edit dst:)
+fragments.lsrk	26	1	==	!=	refused	1	if code==9: return web_expr_print(form: b"'aria-modal':{0}?'true':null", args:, edit dst:)
+fragments.lsrk	28	1	==	!=	refused	1	if code==10: return web_expr_print(form: b",scrollFrame:items[{0}][0]", args:, edit dst:)
+fragments.lsrk	28	1	code==10	false	refused	1	if code==10: return web_expr_print(form: b",scrollFrame:items[{0}][0]", args:, edit dst:)
+fragments.lsrk	32	1	==	!=	refused	1	if code==12: return web_expr_print(form: b"'data-route-top':{0}==={1}", args:, edit dst:)
+fragments.lsrk	36	1	==	!=	refused	1	if code==14: return web_expr_print(form: b"'data-route-list':splitActive?'{0}':''", args:, edit dst:)
+fragments.lsrk	36	1	code==14	true	refused	2	if code==14: return web_expr_print(form: b"'data-route-list':splitActive?'{0}':''", args:, edit dst:)
+fragments.lsrk	38	1	code==15	true	refused	2	if code==15: return web_expr_print(form: b"{0}!=={1}", args:, edit dst:)
+fragments.lsrk	44	1	==	!=	refused	1	if code==18: return web_expr_print(form: b",selection:()=>{0}", args:, edit dst:)
+fragments.lsrk	46	1	==	!=	refused	1	if code==19: return web_expr_print(form: b"'data-selection':{0}", args:, edit dst:)
+fragments.lsrk	54	1	code==23	true	refused	1	if code==23: return web_expr_print(form: b"[{tag:'option',key:'b{0}'+k,attrs:{'data-control-blank':'',role:'none',hidden:'',disabled:''},text:''},...{1}]", args:, edit dst:)
+fragments.lsrk	56	1	code==24	false	refused	1	if code==24: return web_expr_print(form: b"'data-route-top':children.some(row=>{0})", args:, edit dst:)
+fragments.lsrk	58	1	code==25	true	refused	1	if code==25: return web_expr_print(form: b"viewportStyleRows({0},({1})?'content-visibility:auto;contain-intrinsic-size:auto '+({2})+'px;flex-shrink:0;':'')", args:, edit dst:)
+fragments.lsrk	60	1	code==26	false	refused	1	if code==26: return web_expr_print(form: b"{0}.map(row=>({...row,attrs:{...row.attrs,style:(row.attrs.style||'')+(({1})?'content-visibility:auto;contain-intrinsic-size:auto '+({2})+'px;flex-shrink:0;':'')}}))", args:, edit dst:)
+fragments.lsrk	64	1	==	!=	refused	1	if code==28: return web_expr_print(form: b"children:{0}", args:, edit dst:)
+fragments.lsrk	66	1	code==29	false	refused	1	if code==29: return web_expr_print(form: b"return {0}", args:, edit dst:)
+fragments.lsrk	68	1	code==30	false	refused	1	if code==30: return web_expr_print(form: b"((children)=>({0}))({1})", args:, edit dst:)
+fragments.lsrk	70	1	code==31	true	refused	2	if code==31: return web_expr_print(form: b"{tag:'form',key:'f{0}'+k,attrs:{novalidate:''},children:[{1}]}", args:, edit dst:)
+fragments.lsrk	72	1	code==32	false	refused	1	if code==32: return web_expr_print(form: b"{0}[0]", args:, edit dst:)
+fragments.lsrk	76	1	code==34	true	refused	1	if code==34: return web_expr_print(form: b"[{0},{1}]", args:, edit dst:)
+fragments.lsrk	84	1	>	>=	refused	2	if ids.len>order.len: return -1
+fragments.lsrk	84	1	ids.len>order.len	true	refused	1	if ids.len>order.len: return -1
+fragments.lsrk	84	1	ids.len>order.len	false	refused	3	if ids.len>order.len: return -1
+fragments.lsrk	87	1	j>0	false	refused	1	while j>0:
+fragments.lsrk	89	1	ids[prev]<=ids[i]	false	refused	2	if ids[prev]<=ids[i]: break
+fragments.lsrk	89	1	<=	<	refused	1	if ids[prev]<=ids[i]: break
+fragments.lsrk	102	1	stepped==1	false	refused	2	if stepped==1:
+fragments.lsrk	107	1	pass==1 and range==0	true	refused	1	if pass==1 and range==0: break
+fragments.lsrk	114	1	n>fields.len-at	true	refused	2	if n>fields.len-at: return -3
+fragments.lsrk	116	1	==	!=	refused	1	let skip=stepped==1 and n>=4 and fields.eq_at(at,b"min:")
+fragments.lsrk	117	1	==	!=	refused	1	let later=range==1 and n>=6 and fields.eq_at(at,b"value:")
+fragments.lsrk	117	1	and	or	refused	2	let later=range==1 and n>=6 and fields.eq_at(at,b"value:")
+fragments.lsrk	121	1	==	!=	refused	1	if pos==order.len: return -1
+fragments.lsrk	131	1	!=	==	refused	2	if kind!=2 or arm!=0: return 0
+fragments.lsrk	131	1	kind!=2 or arm!=0	false	refused	1	if kind!=2 or arm!=0: return 0
+fragments.lsrk	131	1	or	and	refused	1	if kind!=2 or arm!=0: return 0
+fragments.lsrk	132	1	subject.len>=8 and subject.eq_at(subject.len-8,b".failure")	false	refused	1	if subject.len>=8 and subject.eq_at(subject.len-8,b".failure"): return 5
