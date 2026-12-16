@@ -95,6 +95,14 @@ mutations = int(re.fullmatch(r'rejected (\d+) mutations', read('mutations.log'))
 assert mutations > 0
 # Each suite is run by Cargo in fail-fast mode. Counts vary by host.
 assert all(rust(p + '.log')['passed'] > 0 for p in ('exact-game-core','exact-game-drift'))
+totals = json.loads(read('owner.log').removeprefix('owner '))
+assert len(totals) == 6
+owner = dict(zip(['clone', 'restore', 'take', 'discard', 'message', 'cue'], totals))
+assert sum(owner.values()) == 1_000_000 and min(owner.values()) > 0
+assert sum(s.startswith('pending_') for s in skips) == 11
+pending = parity('pending.log')
+assert pending == int(re.fullmatch(r'(\d+) passed', read('pending-wasm.log').splitlines()[-1])[1])
+assert read('pending/pending.lsrk').endswith(read(directory / 'pending.lsrk'))
 receipt = {
     'group': 'delivery',
     'compiler_pin': read('compiler-pin'),
@@ -109,18 +117,22 @@ receipt = {
                  samples_sha256=sha(core / 'oracle/base/samples.txt'), shared_sha256=base['shared_sha256']),
     'rungs': {
         '1': dict(commands=[
+            'python3 oracle/owner.py $out (GcPending --owner --release --lean)',
             'laser verify gc.lsrk --lean --target={native64,wasm32} --json',
             'laser build gc.lsrk --lean --release --target=native64 --emit-abi abi --static-lib libgc.a',
             'laser build gc.lsrk --lean --release --target=wasm32 -o gc.wasm',
             'laser verify tests.lsrk --lean --target=native64 --json'],
+            owner_source=sha('pending/pending.lsrk'), owner_fields=sha('pending/fields.lsrk'),
             native64=lean('native64'), wasm32=lean('wasm32'), tests=lean('tests')),
         '2': dict(commands=[
             'cargo build --offline --locked -p exact-game-core -p exact-game-store',
             './record > vectors.lsrk', 'cmp vectors.lsrk and edges.lsrk with committed Rust answers',
-            'bash oracle/grammar.sh $out',
+            'bash oracle/grammar.sh $out', 'bash oracle/compare.sh $out',
+            'FAULT_NATIVE=1 bash delivery/oracle/fault.sh pending', 'bash delivery/oracle/fault.sh pending',
             'bash delivery/oracle/fault.sh garden (laser test)', 'bash delivery/oracle/fault.sh base (Lean Wasm and Node)', 'laser test replay.lsrk --target=native64',
             'bash oracle/fixtures.sh $out stock', 'python3 oracle/folds.py',
             'bash oracle/wasm.sh', 'bash delivery/oracle/fault.sh garden-wasm', 'python3 oracle/mutate.py'],
+            owner_native=owner, owner_seed=0x387a024fb993601b, owner_parity=pending, owner_wasm=pending,
             generated_native=dict(seed=int(seed.split()[1]), inputs=grammar),
             files=[r['rust_path'] for r in rows if int(r['rung']) >= 2],
             arms=['native-O3', 'forced checks with ASan/UBSan', 'Pilot'],
