@@ -234,3 +234,26 @@ At handoff the oracle had 4,863 lines of Rust, Python and JS outside
 adapter/ and 1,426 lines of Rust adapters. These are scaffolding.
 Run from this directory with RUST_TREE set to the pinned workspace and
 the compiler and scratch variables described in PORTING.md.
+
+### iOS requests
+
+The eight words in xcli_ios carry the previous operation (initially 0),
+release, plan, unsigned, Apple host, explicit output, explicit SDK and
+allow-unpinned. The other loans carry SDK, admitted profile, destination,
+error code and text, classification and stamped product. A failed
+completion is distinct from an empty message. Return −1 requests more
+private space and −2 rejects an invalid transfer.
+
+The first result word requests SDK parsing (1), host facts (2),
+development metadata (3), classification (4), pack resolution (5)
+or stamping (6). The host performs each requested service once. Action
+6 supplies the signer choice, pin policy and destination. Terminal 0
+is a diagnostic, 7 selects the existing signing refusal and 8 supplies
+a framed JSON result followed by text. The host still serializes the
+provider types and converts diagnostic fields to the exact-op types.
+
+The deterministic harness compares the original build_ios with the
+runtime adapter on the same services. It compares calls, arguments,
+findings, text and structured values before recording packet vectors.
+The Cargo overlay uses the real services. It retains the stock table,
+parser and other CLI handlers outside this group.

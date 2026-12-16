@@ -1,0 +1,211 @@
+// Typed completions stay live in the caller. Only a positive return
+// publishes an action. A short result reuses the current completion.
+fn xcli_ios_field(doc,key: Slice[u8],edit d: Slice[u8],edit p: u32) -> bool:
+	facets fuel
+	let span=xcli_co_find(s: doc,key:)
+	if span==0: return false
+	xcli_p_b(edit d:,edit p:,s: b",\"")
+	xcli_p_b(edit d:,edit p:,s: key)
+	xcli_p_b(edit d:,edit p:,s: b"\":")
+	xcli_p_b(edit d:,edit p:,s: doc.take(as_u32(span)).tail(as_u32(span>>32)))
+	return true
+
+fn xcli_ios_string(doc: Slice[u8],span: u64,edit d: Slice[u8],edit p: u32) -> bool:
+	facets fuel
+	if span==0 or p>d.len: return false
+	var next: FixedArray[u32,1]=fixed_new()
+	let n=base_unquote(s: doc,start: as_u32(span>>32),edit next: next.as_mut_slice(),edit dst: d.tail_mut(p))
+	if n<0: return false
+	p+=as_u32(n)
+	return true
+
+fn xcli_ios_reasons(doc: Slice[u8],detail: bool,edit d: Slice[u8],edit p: u32) -> bool:
+	facets fuel
+	let list=xcli_co_find(s: doc,key: b"native_reasons")
+	if list==0: return false
+	let s=doc.take(as_u32(list)).tail(as_u32(list>>32))
+	var state: FixedArray[u32,135]=fixed_new()
+	var start: u32=0
+	var count: u32=0
+	while true:
+		let event=base_pull(s:,edit state: state.as_mut_slice())
+		if event==0 or event>=16: return false
+		if event==2 and state[1]==0: break
+		if event==3 and state[1]==2: start=state[3]
+		if event==4 and state[1]==1:
+			if detail:
+				let item=s.take(state[4]).tail(start)
+				if count!=0: xcli_p_b(edit d:,edit p:,s: b"; ")
+				if not xcli_ios_string(doc: item,span: xcli_co_find(s: item,key: b"kind"),edit d:,edit p:): return false
+				xcli_p_b(edit d:,edit p:,s: b": ")
+				if not xcli_ios_string(doc: item,span: xcli_co_find(s: item,key: b"detail"),edit d:,edit p:): return false
+			count+=1
+	if not detail: xcli_c_num(edit d:,edit p:,x: count)
+	return true
+
+// Fix command ids are local to this packet, independent of the provider.
+fn xcli_ios_fix(title: Slice[u8],cmd: u32,edit d: Slice[u8],edit p: u32) -> unit:
+	xcli_p_s(edit d:,edit p:,s: title)
+	xcli_p_u(edit d:,edit p:,x: cmd)
+	xcli_p_s(edit d:,edit p:,s: b"exact")
+	if cmd==3:
+		xcli_p_s(edit d:,edit p:,s: b"help")
+		xcli_p_s(edit d:,edit p:,s: b"build")
+		return
+	if cmd==4: xcli_p_s(edit d:,edit p:,s: b"check")
+	else: xcli_p_s(edit d:,edit p:,s: b"build")
+	xcli_p_s(edit d:,edit p:,s: b"ios")
+	if cmd==6: xcli_p_s(edit d:,edit p:,s: b"--release")
+	if cmd>=5: xcli_p_s(edit d:,edit p:,s: b"--plan")
+	xcli_p_s(edit d:,edit p:,s: b"--json")
+
+fn xcli_ios_refuse(reason: u32,msg,doc: Slice[u8],edit d: Slice[u8]) -> i64:
+	facets fuel
+	var p: u32=0
+	xcli_p_u(edit d:,edit p:,x: 0)
+	if reason==7: xcli_p_s(edit d:,edit p:,s: b"build.release-requires-catalogue-link")
+	else if reason==8: xcli_p_s(edit d:,edit p:,s: b"check.finding")
+	else if reason==9: xcli_p_s(edit d:,edit p:,s: b"build.signing-unavailable")
+	else: xcli_p_s(edit d:,edit p:,s: b"build.stamp-refused")
+	if reason==7:
+		xcli_p_s(edit d:,edit p:,s: b"release iOS builds require a per-app catalogue link. This command currently assembles development bundles.")
+		xcli_p_s(edit d:,edit p:,s: b"No release iOS bundle was built.")
+		xcli_ios_fix(title: b"Inspect release build requirements with --plan",cmd: 6,edit d:,edit p:)
+	else if reason==8:
+		xcli_p_s(edit d:,edit p:,s: msg)
+		xcli_p_s(edit d:,edit p:,s: b"")
+		xcli_ios_fix(title: b"Check the source for this host",cmd: 4,edit d:,edit p:)
+	else if reason==9:
+		xcli_p_s(edit d:,edit p:,s: msg)
+		xcli_p_s(edit d:,edit p:,s: b"The build was not published.")
+		xcli_p_s(edit d:,edit p:,s: b"Stamp an unsigned development bundle")
+		xcli_p_u(edit d:,edit p:,x: 4)
+		xcli_p_s(edit d:,edit p:,s: b"exact")
+		xcli_p_s(edit d:,edit p:,s: b"build")
+		xcli_p_s(edit d:,edit p:,s: b"ios")
+		xcli_p_s(edit d:,edit p:,s: b"--unsigned")
+	else:
+		if reason==10:
+			let start=p
+			p+=4
+			xcli_p_b(edit d:,edit p:,s: b"app is not stampable onto prebuilt iOS development host: ")
+			if not xcli_ios_reasons(doc:,detail: true,edit d:,edit p:): return -1
+			xcli_p_close(edit d:,p:,start:)
+		else: xcli_p_s(edit d:,edit p:,s: msg)
+		if reason<=4: xcli_p_s(edit d:,edit p:,s: b"No iOS build plan or bundle was produced.")
+		else: xcli_p_s(edit d:,edit p:,s: b"No iOS development bundle was stamped.")
+		if reason==1: xcli_ios_fix(title: b"Use --sdk device or --sdk simulator",cmd: 3,edit d:,edit p:)
+		else if reason==3: xcli_ios_fix(title: b"Inspect host pack manifest or omit --host-pack",cmd: 3,edit d:,edit p:)
+		else if reason==4: xcli_ios_fix(title: b"Inspect app.contract and app.json",cmd: 5,edit d:,edit p:)
+		else if reason==5: xcli_ios_fix(title: b"Supply --host-pack <dir> or run from a packed toolchain",cmd: 3,edit d:,edit p:)
+		else if reason==6: xcli_ios_fix(title: b"Inspect host pack and app plan with --plan --json",cmd: 5,edit d:,edit p:)
+		else: xcli_ios_fix(title: b"Inspect structured blockers with --plan --json",cmd: 5,edit d:,edit p:)
+	return xcli_y_done(n: p,cap: d.len)
+
+fn xcli_ios_result(doc,product,sdk,profile: Slice[u8],release: u32,stamped,ready: bool,edit d: Slice[u8]) -> i64:
+	facets fuel
+	var p: u32=0
+	xcli_p_u(edit d:,edit p:,x: 8)
+	let start=p
+	p+=4
+	xcli_p_b(edit d:,edit p:,s: b"{\"target\":\"ios\",\"release\":")
+	xcli_ct_bool(x: release,edit d:,edit p:)
+	if stamped: xcli_p_b(edit d:,edit p:,s: b",\"flavor\":\"development\"")
+	else if not xcli_ios_field(doc:,key: b"flavor",edit d:,edit p:): return -2
+	xcli_p_b(edit d:,edit p:,s: b",\"sdk\":")
+	if not xcli_c_quoted(edit d:,edit p:,s: sdk): return -1
+	xcli_p_b(edit d:,edit p:,s: b",\"profile\":")
+	if not xcli_c_quoted(edit d:,edit p:,s: profile): return -1
+	if stamped: xcli_p_b(edit d:,edit p:,s: b",\"build_mode\":\"local-stamp\"")
+	else if not xcli_ios_field(doc:,key: b"build_mode",edit d:,edit p:): return -2
+	xcli_p_b(edit d:,edit p:,s: b",\"permits_native_code_ota\":")
+	if base_compare(a: profile,b: b"app-store")==0 or base_compare(a: profile,b: b"play")==0: xcli_p_b(edit d:,edit p:,s: b"false")
+	else: xcli_p_b(edit d:,edit p:,s: b"true")
+	xcli_p_b(edit d:,edit p:,s: b",\"distributable\":false")
+	if stamped: xcli_p_b(edit d:,edit p:,s: b",\"stampable\":true")
+	else if not xcli_ios_field(doc:,key: b"stampable",edit d:,edit p:): return -2
+	if not xcli_ios_field(doc:,key: b"plan_digest",edit d:,edit p:): return -2
+	if not xcli_ios_field(doc:,key: b"host",edit d:,edit p:): return -2
+	if stamped: xcli_p_b(edit d:,edit p:,s: b",\"native_reasons\":[]")
+	else if not xcli_ios_field(doc:,key: b"native_reasons",edit d:,edit p:): return -2
+	if not xcli_ios_field(doc:,key: b"grants",edit d:,edit p:): return -2
+	if not xcli_ios_field(doc:,key: b"entitlements",edit d:,edit p:): return -2
+	if not xcli_ios_field(doc:,key: b"privacy_manifest",edit d:,edit p:): return -2
+	if not xcli_ios_field(doc:,key: b"symbol_archive",edit d:,edit p:): return -2
+	if stamped:
+		if not xcli_ios_field(doc: product,key: b"signed",edit d:,edit p:): return -2
+		if not xcli_ios_field(doc: product,key: b"unpinned_host_pack",edit d:,edit p:): return -2
+		if not xcli_ios_field(doc: product,key: b"bundle",edit d:,edit p:): return -2
+		if not xcli_ios_field(doc: product,key: b"entitlements_path",edit d:,edit p:): return -2
+		if not xcli_ios_field(doc: product,key: b"cohort_path",edit d:,edit p:): return -2
+		if not xcli_ios_field(doc: product,key: b"product_path",edit d:,edit p:): return -2
+		if not xcli_ios_field(doc: product,key: b"build_record_path",edit d:,edit p:): return -2
+		if not xcli_ios_field(doc: product,key: b"steps",edit d:,edit p:): return -2
+	xcli_p_b(edit d:,edit p:,s: b"}")
+	xcli_p_close(edit d:,p:,start:)
+	if stamped:
+		xcli_p_b(edit d:,edit p:,s: b"build ios (")
+		xcli_p_b(edit d:,edit p:,s: sdk)
+		let signed=xcli_co_find(s: product,key: b"signed")
+		if product[as_u32(signed>>32)]==116: xcli_p_b(edit d:,edit p:,s: b", signed): stamped ")
+		else: xcli_p_b(edit d:,edit p:,s: b", unsigned): stamped ")
+		if not xcli_ios_string(doc: product,span: xcli_co_find(s: product,key: b"bundle"),edit d:,edit p:): return -1
+	else:
+		xcli_p_b(edit d:,edit p:,s: b"build ios --plan (")
+		if not xcli_ios_string(doc:,span: xcli_co_find(s: doc,key: b"flavor"),edit d:,edit p:): return -1
+		xcli_p_b(edit d:,edit p:,s: b", ")
+		xcli_p_b(edit d:,edit p:,s: sdk)
+		let id=xcli_co_child(s: doc,parent: xcli_co_find(s: doc,key: b"host"),key: b"host_id")
+		if ready and id!=0:
+			xcli_p_b(edit d:,edit p:,s: b"): stampable onto ")
+			if not xcli_ios_string(doc:,span: id,edit d:,edit p:): return -1
+		else:
+			xcli_p_b(edit d:,edit p:,s: b"): native binary required (")
+			if not xcli_ios_reasons(doc:,detail: false,edit d:,edit p:): return -1
+			xcli_p_b(edit d:,edit p:,s: b" blocker(s))")
+	return xcli_y_done(n: p,cap: d.len)
+
+// info = phase, release, plan, unsigned, Apple host, explicit out,
+// explicit sdk, allow unpinned. Error presence is independent of text.
+@export_abi
+pub fn xcli_ios(info: Slice[u32],sdk,profile,dir,code,msg,doc,product: Slice[u8],failed: bool,edit d: Slice[u8]) -> i64:
+	facets fuel
+	if info.len!=8: return -2
+	let phase=info[0]
+	if phase>6: return -2
+	if failed:
+		if phase==0 or phase==2: return -2
+		var reason=phase
+		if phase==4 and base_compare(a: code,b: b"stamp.compile-failed")==0: reason=8
+		if phase==6 and base_compare(a: code,b: b"stamp.signing")==0: reason=9
+		return xcli_ios_refuse(reason:,msg:,doc:,edit d:)
+	var p: u32=0
+	if phase==0:
+		xcli_p_u(edit d:,edit p:,x: 1)
+		if info[6]!=0: xcli_p_s(edit d:,edit p:,s: sdk)
+		else: xcli_p_s(edit d:,edit p:,s: b"device")
+	else if phase==1: xcli_p_u(edit d:,edit p:,x: 2)
+	else if phase==2 and info[1]==0: xcli_p_u(edit d:,edit p:,x: 3)
+	else if phase<=3: xcli_p_u(edit d:,edit p:,x: 4)
+	else if phase==4:
+		let flag=xcli_co_find(s: doc,key: b"stampable")
+		if flag==0: return -2
+		let ready=doc[as_u32(flag>>32)]==116
+		if info[2]!=0: return xcli_ios_result(doc:,product:,sdk:,profile:,release: info[1],stamped: false,ready:,edit d:)
+		if info[1]!=0: return xcli_ios_refuse(reason: 7,msg:,doc:,edit d:)
+		if not ready: return xcli_ios_refuse(reason: 10,msg:,doc:,edit d:)
+		if xcli_sign_choice(unsigned: info[3]!=0,macos: info[4]!=0)==2: xcli_p_u(edit d:,edit p:,x: 7)
+		else: xcli_p_u(edit d:,edit p:,x: 5)
+	else if phase==5:
+		xcli_p_u(edit d:,edit p:,x: 6)
+		xcli_p_u(edit d:,edit p:,x: xcli_sign_choice(unsigned: info[3]!=0,macos: info[4]!=0))
+		xcli_p_u(edit d:,edit p:,x: info[7])
+		if info[5]!=0: xcli_p_s(edit d:,edit p:,s: dir)
+		else:
+			let start=p
+			p+=4
+			xcli_p_b(edit d:,edit p:,s: b".exact/build/ios/")
+			xcli_p_b(edit d:,edit p:,s: sdk)
+			xcli_p_close(edit d:,p:,start:)
+	else: return xcli_ios_result(doc:,product:,sdk:,profile:,release: 0,stamped: true,ready: true,edit d:)
+	return xcli_y_done(n: p,cap: d.len)

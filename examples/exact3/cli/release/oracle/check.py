@@ -9,6 +9,7 @@ w,report=run.work,run.report
 oracle=Path('release/oracle').resolve()
 print(w,flush=True)
 from stage import stage
+import ios
 body=stage(w)
 if mode!='sample':
     run.build(body)
@@ -22,9 +23,10 @@ if mode!='sample':
     symbol_tests=vectors_symbols.replay(oracle)
     push_tests=vectors_push.replay(oracle)
     receipt_tests=vectors_receipt.replay(oracle)
-    report['tests']=run.replay(body,tests+vectors_stderr.replay(oracle)+vectors_android.replay(oracle)+vectors_sign.replay()+vectors_step.replay(oracle)+update_tests+why_tests+setup_tests+build_tests+host_tests+receipt_tests+push_tests+symbol_tests+migration_tests)
+    report['tests']=run.replay(body,ios.replay(oracle)+tests+vectors_stderr.replay(oracle)+vectors_android.replay(oracle)+vectors_sign.replay()+vectors_step.replay(oracle)+update_tests+why_tests+setup_tests+build_tests+host_tests+receipt_tests+push_tests+symbol_tests+migration_tests)
     print(report['lean'], report['tests']['passed'],flush=True)
 if mode!='bench':
+    shutil.copy(oracle/'ios.jsonl',w)
     vectors_verify.wasm(oracle,w)
     vectors_update.wasm(oracle,w)
     vectors_why.wasm(oracle,w)
@@ -42,7 +44,7 @@ if mode!='bench':
     (w/'manual.lsrk').write_text(body)
     data=json.loads(run.run(run.laser,'build','manual.lsrk','--release','--lean',
         '--target=wasm32','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=2097152',
-        '--wasm-export','laser_xcli_replay','--wasm-export','laser_xcli_verify',
+        '--wasm-export','laser_xcli_ios','--wasm-export','laser_xcli_replay','--wasm-export','laser_xcli_verify',
         '--wasm-export','laser_xcli_wait','--wasm-export','laser_xcli_update',
         '--wasm-export','laser_xcli_android_stderr',
         '--wasm-export','laser_xcli_android_begin','--wasm-export','laser_xcli_android_packet',
@@ -64,6 +66,7 @@ if mode in ('all','bench'):
     os.environ['XCLI_BINDINGS']=str(w/'abi/manual.rs')
     report['rustc']=run.run('rustc','--version').strip()
     verify.compare(run,oracle,w)
+    if mode=='all': ios.compare(run,oracle,w)
     verify.generated(run,oracle,w)
     updates.compare(run,oracle,w)
     updates.live(run,oracle,w)
@@ -103,8 +106,11 @@ if mode=='bench':
     measure(w,oracle,report,('resolve','symbolicate'),'symbols-timing.json')
     measure(w,oracle,report,('profile','receipts'),'push-timing.json')
 if mode=='all':
-    from faults_verify import mutations
-    import faults_update,faults_why,faults_setup,faults_push,faults_symbols,faults_migrate
-    report['mutations']=mutations(run,body,tests)+faults_update.mutations(run,body,update_tests)+faults_why.mutations(run,body,why_tests)+faults_setup.mutations(run,body,setup_tests)+faults_push.mutations(run,body,push_tests)+faults_symbols.mutations(run,body,symbol_tests)+faults_migrate.mutations(run,body,migration_tests)
+    import fault_cache
+    report['mutations']=fault_cache.check(run, body, dict(ios=ios.replay(oracle),
+        verify=tests, update=update_tests, why=why_tests, setup=setup_tests, push=push_tests,
+        symbols=symbol_tests, migrate=migration_tests))
+    import suites
+    report['integration']=suites.compare(run.tree,w,oracle)
     (oracle.parent/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
 shutil.rmtree(w)

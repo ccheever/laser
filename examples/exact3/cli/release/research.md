@@ -662,3 +662,24 @@ Compare paired elapsed times and maximum process RSS, rotating a second
 Rust run as a noise control. Include conversion and publication costs.
 The inherited script also measures other commands. These observations
 do not establish replacement parity.
+
+## iOS command
+
+[observed] Classification must precede the release refusal. A release
+plan skips metadata but still reports a malformed override. The
+classification used after stamping is the stamp service's own result.
+The K controller reads those two loans separately. The harness exercised
+48 calls and 234 transfers, including all the provider failure stages,
+both signing environments, missing host metadata, multiple reasons,
+quoted identifiers, a missing host and Unicode paths. After duplicate
+transfers were removed, 221 exact-size and one-byte-short comparisons
+passed across all three arms. The SDK parser, typed Apple classification,
+product projection and stamping remain foreign. No signer runs in the
+controlled oracle. This group does not replace Apple packaging.
+
+[observed] The stock Cargo run had four CLI failures and two verifier
+failures. The CLI fixture checks a different compatibility message and
+the three macOS tests reach host-unavailable before source admission.
+Verifier expected eight held and two unknown but got nine held and one
+unknown, and the seeded notes case unwrapped None. Preserve those tests
+and compare names and results in the overlay.

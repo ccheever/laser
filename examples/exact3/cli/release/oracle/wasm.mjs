@@ -389,4 +389,11 @@ for(const [raw,text] of JSON.parse(fs.readFileSync('stderr.json'))) {
     verify(d=>k.laser_xcli_android_stderr(loan(0,raw),slice(1,8192),d,base+128),expected)
     if(expected.length)assert.equal(call(k.laser_xcli_android_stderr(loan(0,raw),slice(1,0),slice(9,8192),base+128)),-1)
 }
+for (const [, , rows] of fs.readFileSync('ios.jsonl','utf8').trim().split('\n').map(s=>JSON.parse(s))) {
+    for (const [info,sdk,profile,dir,code,msg,doc,product,failed,packet] of rows) {
+        info.forEach((n,i)=>mem.writeUInt32LE(n,at(0)+4*i))
+        const args=[sdk,profile,dir,code,msg,doc,product].map((s,i)=>loan(i+1,s))
+        verify(dst=>k.laser_xcli_ios(slice(0,info.length),...args,failed,dst,base+128),packet)
+    }
+}
 console.log(calls)
