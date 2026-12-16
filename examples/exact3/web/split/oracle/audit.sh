@@ -13,8 +13,8 @@ for file in "$@"; do
     # two comparisons on the same line apart.
     export SPLIT_SOURCE="$file.lsrk" SPLIT_PASSES="$TMPDIR/$file.passed"
     : > "$SPLIT_PASSES"
-    kmutate "$file.lsrk" --root . --jobs 1 --max "${MUTATIONS:-8}" --seed 7 \
-        --run './check.sh replay && shasum -a 256 "$SPLIT_SOURCE" >> "$SPLIT_PASSES"' --out "$TMPDIR/$file.tsv" || {
+    kmutate "$file.lsrk" --root . --jobs 2 --max "${MUTATIONS:-40}" --seed 7 \
+        --fast './oracle/mutant.sh fast' --run './oracle/mutant.sh replay' --out "$TMPDIR/$file.tsv" || {
         code=$?
         if [[ "$code" != 1 ]] || ! python3 -B oracle/sweep.py "$file"; then rc=1; fi
     }
