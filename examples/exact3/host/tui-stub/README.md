@@ -64,7 +64,7 @@ during staging.
 | Vendor K | 5,259 |
 | Rust adapters | 4,612 |
 | Python adapter installation | 669 |
-| Rust probes and benchmarks | 4,498 |
+| Rust probes and benchmarks | 4,506 |
 | K replay helpers and tests | 4,221 |
 | K reproducers | 4 |
 | Other Python, JavaScript and shell harness | 3,480 |

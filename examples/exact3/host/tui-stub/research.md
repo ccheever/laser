@@ -953,3 +953,76 @@ Wasm call. None of the 48 trials started Rust or changed the vector
 or evidence files. Both release builds in the combined run approved
 2,616 of 3,636 sites. The standalone command still runs only those
 two builds. The K sources, tests and vectors did not change.
+
+## WebSocket output and the December 16 surface merge
+
+Before implementing outbound.lsrk I ran the real send and close
+handlers against in-memory queues. See serve/research.md for the
+observations, the four initial mutation survivors and the timing
+protocol. The pre-merge combined run finished in 5 minutes 10 seconds.
+The stock and adapted probes matched on all 30 cases. The controls
+exited 101 both when K was skipped and when its result was discarded.
+The live release archive used for the benchmark has no instrumentation.
+
+The first clean-clone fast-forward stopped with
+`fatal: Not possible to fast-forward, aborting.` The coordinator
+had advanced the branch from 31a620780c to 2eb275736a, merging the
+fleet fix and a newer surface group. I merged it as 3a6068baf9.
+The coordinator's unmodified checkout built both release targets
+in 14.565 seconds. After incorporating the new producer and the group
+changes, the lane bundle fast-forwarded from that integration tip.
+Its clean checkout took 17.309 seconds. Both runs started without
+a cache or Rust tree variables. The command log permits only Laser
+builds. Both artifacts exposed every declared name. The integration
+tip had 157 exports and the merged lane had 158. The full lane's
+22 staged sources matched the combined run byte for byte.
+Each checkout rejected 143 missing files, 62 missing manifest rows
+and seven additional unlisted files in disposable copies.
+
+The num provider's text.lsrk extended the num_debug signature.
+The two TUI adapters use the Plan formatter. Its num_text.lsrk still
+matches the earlier text.lsrk byte for byte. I removed the duplicate
+and now reference Plan's version directly. The describe test input
+and its mutation digest stayed identical. The independent surface
+K check matched all 26 provider sources and passed 35 scalar and 14
+storage tests on all four arms.
+
+The new surface group adds support for arguments spanning several
+pages, streaming diagnostics and listener unsubscribe. I left the
+entire surface/ tree at 2eb275736a. The lead supplies an additional
+Ibex trace in controllers/oracle/wire_live.rs. A 65,535-byte ASCII
+prefix, a three-byte character and a NUL round-trip through both
+adapters. The first combined run after the merge ended with
+`AssertionError: ('TUI_SUBSTITUTE', 'tui_args_piece')`.
+A single string returns zero even without substitution. A second
+case puts the long string before a number in a list. K has to ask
+for another piece and the caller has to decode the number correctly.
+A focused replay rejected all six bypass and substitution controls
+for the three new operations. The two-field trace also checks the
+returned string and that the VM root count is unchanged.
+
+### Mutation records across the merge
+
+The surface verifier reports `AssertionError: ('stale sweep inputs', ...)`
+for signature, session, conversion and properties. Their input hashes
+still match, as do the other five records. The four historical runner
+digests match the function text in 594a51c4b7. Its replacement in the
+parent uses the fast stage and two jobs. The old command must stay
+historical. LEAD-NOTES.md records both hashes and the correction
+requested from the surface group. The root check runs the surface
+replay and its own control tests. It does not certify the group's
+independent mutation records.
+
+The five scalar group probes read inventory and members from
+oracle/groups.py. From c58d6941c6 to this merge, the file changed
+only inside coverage and joined. Removing just those two definitions
+by AST line ranges gives SHA-256
+`d679ebce20ca8817e1714c7d3b361446879b96b82bc8a715b855a7745cbfad7f`
+on both sides. I checked the scratch receipts against all five saved
+versions. Apart from the whole-file hash of groups.py, all 27 trials
+and all of their inputs matched. I reused those results in scratch
+and retained the current serve receipt. The other four groups own
+their receipts. A clean run with their previous whole-file hashes
+will rerun those explicit checks. This merge's changed frames and args
+inputs also caused the lead check to replay nine explicit faults.
+Only the new outbound module received a new kmutate sweep from the lead.

@@ -58,6 +58,14 @@ fn wire_live() {
     let round_trip = wire::encode_js_result_to_plan_bytes(&mut vm, plan, js[0], string).unwrap();
     assert_eq!(round_trip, wide);
     assert_eq!(vm.roots.handles.len(), saved);
+    // A single string returns zero on success. A list must request the
+    // next piece first. Read its second field after the page boundary.
+    let pair = V::list(vec![V::str(&("a".repeat(65535) + "雪\0")), V::Number(7.5)]).to_bytes();
+    let js = wire::decode_call_args_to_js(&mut vm, plan, &[string, num], &pair).unwrap();
+    assert_eq!(js[1].as_f64(), Some(7.5));
+    let first = wire::encode_js_result_to_plan_bytes(&mut vm, plan, js[0], string).unwrap();
+    assert_eq!(first, wide);
+    assert_eq!(vm.roots.handles.len(), saved);
     let (tx, _) = mpsc::channel();
     reload::install_hot_reload_api(&mut vm, true, tx, Arc::new(|| {}), Arc::default()).unwrap();
     script(&mut vm, "globalThis.badWire = { field: [1, null] };");
