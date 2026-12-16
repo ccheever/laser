@@ -1,0 +1,57 @@
+# Session sources
+
+| Rung | Files | Rust lines | Status |
+|---|---:|---:|---|
+| 2 | 3 | 810 | authored.rs and provenance.rs partial, pinned_sources.rs replayed |
+| 1 | 1 | 137 | style_origins.rs replayed through native K style |
+| 0 | 1 | 180 | style_cost.rs untouched |
+| Total | 5 | 1,127 | Two partial, two replayed, one untouched |
+
+No source file is complete. Neither of the two source rows advanced in
+rung. The style origin test row rose from untouched to replayed after
+all five unmodified cases made successful K calls. Its fixture uses
+exact-style directly. It has no three-arm differential in this group.
+
+## Shared types
+
+Worked on authored.rs first. K consumes the shared source path, ranked
+index, snapshot and shift capture. It owns raw path storage, both graph
+digests, selected design rank, publication label, shift bytes, delta
+and revision handles. K binds the held identity slot across revert.
+For provenance.rs the shared reader controls all twelve requests.
+K validates column presence and path chains and formats positions.
+
+## Evidence
+
+* The standalone K library passed Lean verification with 244 approved
+  sites and 179 residual sites on each target. The separate native
+  style library has 1,488 approved sites and 869 residual sites.
+* 256 Rust observations matched. All 270 source tests passed on native
+  O3, ASan/UBSan, Pilot and wasm32. The sources and shared subset passed
+  318 on each, plus 49 descriptor round trips and ABI checks.
+* One million generated iterations, 10,000 path operations and 1,029
+  range cases for each arithmetic policy matched. The checked build
+  matched 527 panics. All 34 skipped entries and 34 substituted answers
+  failed their adapter probes.
+* All 59 explicit mutations failed their replays. A K-only run with
+  the Rust checkout unavailable passed all 270 source tests.
+* The per-file mutation sample refused 24 of 25. One equivalent column
+  flag survived. See mutation-survivors.tsv and the initial misses
+  recorded in research.md.
+* The 11-pair baseline shows a median paired slowdown of 102.3 percent
+  for Shift::range and 1.5 MiB process peak RSS on each side.
+
+## Blockers
+
+* Authored source discovery, compiler errors, syntax visitors and the
+  borrowable held Identity payload need the providers in NOTES.md. The
+  graph still requires single u32-sized loans and Unix path operations.
+* Provenance needs typed engine results and their live generation.
+  Rust still clones Detail and projects engine data.
+* The three ignored style_cost cases depend on macOS proc_pid_rusage.
+  They are compiled out on this Linux host.
+* At 9103dc16d5 the all-group joined and k-only checks stopped at
+  `vendor/contract/syntax/members/test_steps.lsrk`. The editing subset
+  stopped at `vendor/forma/edit/packet.lsrk`. Both mismatches are outside
+  sources. The group join resolves the cross-module arena loan in scratch
+  to accommodate the lead's Wasm stack option.
