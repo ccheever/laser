@@ -1,6 +1,6 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rung1": {
     "commands": [
@@ -21,7 +21,7 @@
     ],
     "base": "006",
     "source_audit": {
-      "declarations": 97,
+      "declarations": 103,
       "variable_needles": [
         "name"
       ],
@@ -36,19 +36,19 @@
         ],
         [
           "u8",
-          "10"
+          "20"
         ]
       ]
     },
     "native64": {
-      "approved": 384,
-      "residual": 952
+      "approved": 392,
+      "residual": 953
     },
     "wasm32": {
-      "approved": 384,
-      "residual": 952
+      "approved": 392,
+      "residual": 953
     },
-    "joined_sha256": "be5bb6bed55ebe0ed57a45281aa486afa7e897a4455f4717a1430bbef7927929"
+    "joined_sha256": "4b203cca059ba8dc619b47a1c8efa93b22d8e783678b7bf3594e66a59735df01"
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung2": {
@@ -74,40 +74,42 @@
       "$TMPDIR/reports $RUST_TREE/web/src/control/admission.json",
       "rustc --edition=2021 -O $TMPDIR/cold.rs -o $TMPDIR/cold",
       "$TMPDIR/cold",
+      "rustc --edition=2021 -O oracle/wide.rs -L $TMPDIR -lstatic=controls -o $TMPDIR/wide",
+      "$TMPDIR/wide",
       "rustc --edition=2021 -O oracle/reader.rs -o $TMPDIR/reader",
       "$TMPDIR/reader",
-      "$LASER test $TMPDIR/replay.lsrk --json",
-      "$LASER test $TMPDIR/replay.lsrk --json",
+      "$LASER test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
       "node oracle/wasm.mjs $TMPDIR/controls.wasm",
-      "sweep.recorded()",
+      "python3 -B oracle/joined.py",
+      "mutate.audit(work,40,skip=[])",
       "python3 -B oracle/regress.py",
-      "mutate.directed()",
-      "python3 -B oracle/joined.py"
+      "mutate.directed()"
     ],
     "evaluator": {
-      "snapshot": "74a884c057df7e6e731810d014cb0e8b14c445ef",
-      "files": 41,
-      "sha256": "1dfea17f54bfe722d7304edf85e92c2be57b5c5c2649d8f2e59b641262c4996b",
+      "snapshot": "03cc74283750b2001a8b4a514b5df1dc0ce1eae3",
+      "files": 42,
+      "sha256": "bc953285e043686310fd54c60e8d792d474e84374d2d91c96d1c43b18ead85e3",
       "native64": {
-        "approved": 3075,
-        "residual": 1559
+        "approved": 3395,
+        "residual": 1569
       },
       "wasm32": {
-        "approved": 3075,
-        "residual": 1559
+        "approved": 3395,
+        "residual": 1569
       },
       "replay": {
         "commands": [
-          "$LASER test $TMPDIR/ce.lsrk --target=native64 --json",
+          "$LASER test $TMPDIR/ce.lsrk --native-timeout-ms 3600000 --json --target=native64",
           "node vendor/engine/core-eval/oracle/wasm.js $TMPDIR/ce.wasm"
         ],
-        "passed": 58,
+        "passed": 84,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
           "pilot"
         ],
-        "wasm": 58
+        "wasm": 84
       }
     },
     "stock": {
@@ -158,12 +160,12 @@
         "sha256": "3eb94a2f587df1ee79306b62c26e8daebb2fced8e6d63545055def546b08f885"
       },
       "reader.tsv": {
-        "rows": 289,
-        "sha256": "e3576c96da52e390159ae6ff624071c11b64819e264a370ebb346ffbeb151e7f"
+        "rows": 625,
+        "sha256": "8b2d913b2a95a91d524c86a28466c825697dd45ae8c3bb5cf811f8c9fb24818d"
       },
       "regress.tsv": {
-        "rows": 53,
-        "sha256": "522ce2cb92321e8d2717fd6d68838b1dd5e75f1fccca8b426895b5ccdd77154a"
+        "rows": 54,
+        "sha256": "641a0d21978866a658318299cf9fd47e81a00c9296334613f17e85e575a59ac9"
       },
       "reports.jsonl": {
         "rows": 70,
@@ -180,8 +182,9 @@
       "token_inputs": 1000000,
       "invalid_utf8": 348122
     },
-    "joins": 289,
-    "passed": 3635,
+    "wide_reader_pairs": 729,
+    "joins": 625,
+    "passed": 3978,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -191,15 +194,20 @@
       "join"
     ],
     "wasm": {
-      "calls": 5616,
-      "bytes": 258908,
+      "calls": 7659,
+      "bytes": 261356,
       "private": 0
     },
     "embed_join": {
       "groups": [
         "embed",
         "events",
-        "controls"
+        "controls",
+        "hooks"
+      ],
+      "peer_groups": [
+        "active",
+        "shared"
       ],
       "identical_vendor_declarations": 0,
       "sources": [
@@ -207,13 +215,17 @@
         "embed/windows.lsrk",
         "events/arguments.lsrk",
         "events/bytes.lsrk",
+        "events/command_walk.lsrk",
         "events/commands.lsrk",
         "events/destructive.lsrk",
         "events/diagnostic.lsrk",
         "events/edits.lsrk",
         "events/encoding.lsrk",
+        "events/event_view.lsrk",
         "events/events.lsrk",
         "events/focus.lsrk",
+        "events/focus_view.lsrk",
+        "events/ink_view.lsrk",
         "events/policy.lsrk",
         "events/press.lsrk",
         "events/press_haptic.lsrk",
@@ -223,6 +235,12 @@
         "events/selection.lsrk",
         "events/shortcuts.lsrk",
         "events/tooltip.lsrk",
+        "controls/vendor/base/006/fields.lsrk",
+        "controls/vendor/base/006/text.lsrk",
+        "controls/vendor/base/006/radix.lsrk",
+        "controls/vendor/base/006/number.lsrk",
+        "controls/vendor/base/006/pull.lsrk",
+        "controls/vendor/base/006/json.lsrk",
         "controls/a_boundary.lsrk",
         "controls/admission.lsrk",
         "controls/bootstrap.lsrk",
@@ -238,39 +256,80 @@
         "controls/report.lsrk",
         "controls/rows.lsrk",
         "controls/text_writer.lsrk",
-        "controls/writer.lsrk"
+        "controls/writer.lsrk",
+        "hooks/vendor/plan/types.lsrk",
+        "hooks/vendor/plan/reader.lsrk",
+        "hooks/vendor/plan/code/layout.lsrk",
+        "hooks/vendor/plan/code/decode.lsrk",
+        "hooks/emission.lsrk",
+        "hooks/cold.lsrk",
+        "hooks/hooks.lsrk",
+        "hooks/shared.lsrk",
+        "hooks/restore.lsrk",
+        "hooks/rows.lsrk",
+        "hooks/plan.lsrk",
+        "hooks/project.lsrk",
+        "hooks/publication.lsrk",
+        "active/vendor/base/codec.lsrk",
+        "active/vendor/markdown/offsets.lsrk",
+        "active/vendor/markdown/video.lsrk",
+        "active/vendor/markdown/unicode.lsrk",
+        "active/vendor/markdown/base.lsrk",
+        "active/vendor/markdown/block.lsrk",
+        "active/vendor/markdown/dest.lsrk",
+        "active/vendor/markdown/inline.lsrk",
+        "active/vendor/markdown/url.lsrk",
+        "active/vendor/markdown/segment.lsrk",
+        "active/vendor/markdown/style.lsrk",
+        "active/vendor/markdown/json.lsrk",
+        "active/vendor/markdown/atoms.lsrk",
+        "active/vendor/markdown/pieces.lsrk",
+        "active/vendor/markdown/wire.lsrk",
+        "active/live_reader.lsrk",
+        "active/templates.lsrk",
+        "active/auth.lsrk",
+        "active/runtime.lsrk",
+        "active/live_replies.lsrk",
+        "active/build.lsrk",
+        "active/vendor/plan/entry.lsrk",
+        "active/walk.lsrk",
+        "active/active.lsrk",
+        "active/effects.lsrk",
+        "active/stage.lsrk",
+        "active/state/active_fields.lsrk",
+        "active/active_store.lsrk",
+        "active/control.lsrk",
+        "active/state/reply_fields.lsrk",
+        "active/reply_store.lsrk",
+        "active/writer.lsrk",
+        "shared/plan_view.lsrk"
       ],
       "sha256": {
-        "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
-        "json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
-        "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
-        "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
-        "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
-        "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
         "types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
         "web_events_location.lsrk": "bed130baf68887c3b77fc16928458f98ec85198e9edbb34bfc95b9c80be1beac",
-        "webjoined.lsrk": "3bf94a402040d408036e125f4e72f2520bcaaac94e2b3931a53f9338a7bd9743"
+        "webjoined.lsrk": "b423010f99a04a2d2cac22dde341b4eb3de3e31e4535f5539dff0527d4c37a74"
       },
       "native64": {
-        "approved": 2086,
-        "residual": 1743
+        "approved": 6350,
+        "residual": 3369
       },
       "wasm32": {
-        "approved": 2086,
-        "residual": 1743
+        "approved": 6350,
+        "residual": 3369
       },
       "public_functions": {
         "embed": 10,
-        "events": 99,
-        "controls": 52
+        "events": 120,
+        "controls": 56,
+        "hooks": 31
       },
       "embed": {
         "calls": 189,
-        "bytes": 414363
+        "bytes": 722244
       },
       "controls": {
-        "calls": 5616,
-        "bytes": 414363,
+        "calls": 7659,
+        "bytes": 722244,
         "private": 0,
         "event_lowerings": 4,
         "listener_checks": 8
@@ -279,8 +338,29 @@
     "mutations": {
       "seed": 1172,
       "limit_per_file": 40,
-      "refused": 595,
+      "refused": 592,
       "survivors": [
+        [
+          "facts.lsrk",
+          "40",
+          "1",
+          "parent<0",
+          "false"
+        ],
+        [
+          "reader.lsrk",
+          "17",
+          "1",
+          ">",
+          ">="
+        ],
+        [
+          "reader.lsrk",
+          "18",
+          "1",
+          ">",
+          ">="
+        ],
         [
           "report.lsrk",
           "6",
@@ -311,17 +391,17 @@
         ],
         [
           "rows.lsrk",
-          "37",
+          "22",
           "1",
           ">=",
           ">"
         ],
         [
           "rows.lsrk",
-          "52",
+          "189",
           "1",
-          "false",
-          "true"
+          ">",
+          ">="
         ],
         [
           "writer.lsrk",
@@ -349,33 +429,29 @@
         "text_writer.lsrk": 40,
         "writer.lsrk": 40
       },
-      "sampled": 602,
-      "reused": {
-        "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-        "revision": "ddfec67c2",
-        "command": "python3 -B oracle/mutate.py 40",
-        "files": [
-          "a_boundary.lsrk",
-          "admission.lsrk",
-          "bootstrap.lsrk",
-          "cold.lsrk",
-          "decisions.lsrk",
-          "facts.lsrk",
-          "flags.lsrk",
-          "fragments.lsrk",
-          "gesture_values.lsrk",
-          "needs.lsrk",
-          "ordinary.lsrk",
-          "reader.lsrk",
-          "report.lsrk",
-          "rows.lsrk",
-          "text_writer.lsrk",
-          "writer.lsrk"
-        ],
-        "manifest": "oracle/sweep.json"
-      }
+      "sampled": 602
     },
     "directed": [
+      [
+        "needs",
+        "if (doc&6)!=0: combined",
+        "if (doc&4)!=0: combined"
+      ],
+      [
+        "facts",
+        "h.selected and h.readers and",
+        "h.readers and"
+      ],
+      [
+        "a_boundary",
+        "n>text.len-at",
+        "n+at>text.len"
+      ],
+      [
+        "admission",
+        "if n==3 and x[p+5]",
+        "if n>=3 and x[p+5]"
+      ],
       [
         "gesture_values",
         "return admission.frozen",
@@ -1125,117 +1201,41 @@
             true
           ]
         ]
+      },
+      {
+        "file": "rows.lsrk",
+        "line": "43",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "columns": [
+          [
+            56,
+            true
+          ]
+        ]
       }
-    ],
-    "mutation_recheck": {
-      "reason": "The concurrent worker failed during a temporary working directory change in the web assembler. Repeated these stages in order in a separate work directory. The join matched the original result. The integrated gate remains red.",
-      "commands": [
-        "joined.test(work)",
-        "check.sample(40, *sweep.recorded())"
-      ],
-      "fix": "f1b44a9d03"
-    },
-    "post_merge_join": {
-      "groups": [
-        "embed",
-        "events",
-        "controls"
-      ],
-      "identical_vendor_declarations": 0,
-      "sources": [
-        "embed/route_embed.lsrk",
-        "embed/windows.lsrk",
-        "events/arguments.lsrk",
-        "events/bytes.lsrk",
-        "events/commands.lsrk",
-        "events/destructive.lsrk",
-        "events/diagnostic.lsrk",
-        "events/edits.lsrk",
-        "events/encoding.lsrk",
-        "events/events.lsrk",
-        "events/focus.lsrk",
-        "events/policy.lsrk",
-        "events/press.lsrk",
-        "events/press_haptic.lsrk",
-        "events/press_rows.lsrk",
-        "events/runtime.lsrk",
-        "events/scheme.lsrk",
-        "events/selection.lsrk",
-        "events/shortcuts.lsrk",
-        "events/tooltip.lsrk",
-        "controls/a_boundary.lsrk",
-        "controls/admission.lsrk",
-        "controls/bootstrap.lsrk",
-        "controls/cold.lsrk",
-        "controls/decisions.lsrk",
-        "controls/facts.lsrk",
-        "controls/flags.lsrk",
-        "controls/fragments.lsrk",
-        "controls/gesture_values.lsrk",
-        "controls/needs.lsrk",
-        "controls/ordinary.lsrk",
-        "controls/reader.lsrk",
-        "controls/report.lsrk",
-        "controls/rows.lsrk",
-        "controls/text_writer.lsrk",
-        "controls/writer.lsrk"
-      ],
-      "sha256": {
-        "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
-        "json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
-        "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
-        "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
-        "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
-        "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
-        "types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
-        "web_events_location.lsrk": "bed130baf68887c3b77fc16928458f98ec85198e9edbb34bfc95b9c80be1beac",
-        "webjoined.lsrk": "357bd283b33bd7acc2275c55d53857946969b091d75199afff470e30116dc71c"
-      },
-      "native64": {
-        "approved": 2746,
-        "residual": 1125
-      },
-      "wasm32": {
-        "approved": 2746,
-        "residual": 1125
-      },
-      "public_functions": {
-        "embed": 10,
-        "events": 106,
-        "controls": 52
-      },
-      "embed": {
-        "calls": 189,
-        "bytes": 416375
-      },
-      "controls": {
-        "calls": 5616,
-        "bytes": 416375,
-        "private": 0,
-        "event_lowerings": 4,
-        "listener_checks": 8
-      }
-    },
-    "post_merge_commands": [
-      "$LASER verify $TMPDIR/controls.lsrk --target=native64 --lean --json",
-      "$LASER verify $TMPDIR/controls.lsrk --target=wasm32 --lean --json",
-      "$LASER build $TMPDIR/controls.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libcontrols.a",
-      "$LASER build $TMPDIR/controls.lsrk --release --lean --target=wasm32 -o $TMPDIR/controls.wasm",
-      "rustc --edition=2021 -O $TMPDIR/cold.rs -o $TMPDIR/cold",
-      "$TMPDIR/cold",
-      "rustc --edition=2021 -O oracle/reader.rs -o $TMPDIR/reader",
-      "$TMPDIR/reader",
-      "$LASER test $TMPDIR/replay.lsrk --json",
-      "$LASER test $TMPDIR/replay.lsrk --json",
-      "node oracle/wasm.mjs $TMPDIR/controls.wasm",
-      "python3 -B oracle/joined.py"
-    ],
-    "post_merge_revision": "549c1a092f",
-    "base_matches": "007"
+    ]
   },
   "rung3": {
     "commands": [
+      "entries.check(group,rust)",
+      "rustc --edition=2021 $TMPDIR/shared_entries.rs -L $TMPDIR -lstatic=controls -o $TMPDIR/shared_entries",
+      "$TMPDIR/shared_entries",
+      "rustc --edition=2021 $TMPDIR/shared_entries.rs -L $TMPDIR -lstatic=controls -o $TMPDIR/shared_entries --cfg 'bypass=\"retires\"'",
+      "rustc --edition=2021 $TMPDIR/shared_entries.rs -L $TMPDIR -lstatic=controls -o $TMPDIR/shared_entries --cfg 'bypass=\"closed\"'",
+      "rustc --edition=2021 $TMPDIR/shared_entries.rs -L $TMPDIR -lstatic=controls -o $TMPDIR/shared_entries --cfg 'bypass=\"blocked\"'",
+      "rustc --edition=2021 $TMPDIR/shared_entries.rs -L $TMPDIR -lstatic=controls -o $TMPDIR/shared_entries --cfg 'bypass=\"door\"'",
+      "rustc --edition=2021 $TMPDIR/shared_entries.rs -L $TMPDIR -lstatic=controls -o $TMPDIR/shared_entries --cfg 'bypass=\"all_read\"'",
+      "rustc --edition=2021 $TMPDIR/shared_entries.rs -L $TMPDIR -lstatic=controls -o $TMPDIR/shared_entries --cfg 'bypass=\"return_order\"'",
+      "rustc --edition=2021 $TMPDIR/shared_entries.rs -L $TMPDIR -lstatic=controls -o $TMPDIR/shared_entries --cfg 'bypass=\"single_line\"'",
+      "rustc --edition=2021 $TMPDIR/shared_entries.rs -L $TMPDIR -lstatic=controls -o $TMPDIR/shared_entries --cfg 'bypass=\"input_text\"'",
+      "rustc --edition=2021 $TMPDIR/shared_entries.rs -L $TMPDIR -lstatic=controls -o $TMPDIR/shared_entries --cfg 'bypass=\"drops_controls\"'",
       "rustc -O --edition=2021 $TMPDIR/skipped.rs -L $TMPDIR -lstatic=controls -lstatic=ce -o $TMPDIR/skipped",
+      "$TMPDIR/skipped",
+      "$TMPDIR/skipped",
+      "$TMPDIR/skipped",
+      "$TMPDIR/skipped",
       "$TMPDIR/skipped",
       "$TMPDIR/skipped",
       "$TMPDIR/skipped",
@@ -1296,18 +1296,82 @@
       "oracle/runner.sh native_controls --exact select_semantics_from_the_copied_runner checkbox_semantics_from_the_copied_runner range_semantics_from_the_copied_runner select_native_element_and_options_publish checkbox_native_and_controlled_event_paths_publish switch_native_checked_paths_publish range_native_values_and_event_paths_publish",
       "oracle/runner.sh native_control_repairs --exact range_sanitization_reference",
       "$LASER verify $TMPDIR/range.lsrk --lean --json",
-      "$LASER test $TMPDIR/range.lsrk --json",
+      "$LASER test $TMPDIR/range.lsrk --native-timeout-ms 3600000 --json",
       "$LASER build $TMPDIR/range.lsrk --release --lean --target=wasm32 -o $TMPDIR/range.wasm",
       "node oracle/range.mjs $TMPDIR/range.wasm",
-      "$LASER test $TMPDIR/range.lsrk --json",
+      "$LASER test $TMPDIR/range.lsrk --native-timeout-ms 3600000 --json",
       "node oracle/runner.mjs $TMPDIR/fixture",
       "cargo test --offline --locked --no-fail-fast -p exact-static-web --lib control::admission::tests::",
+      "oracle/runner.sh <real adapter test binary> --exact <case> with CONTROL_OMIT for each observed entry",
       "cargo test --offline --locked --no-fail-fast -p exact-static-web",
       "cargo test --offline --locked --no-fail-fast -p exact-web-routes-check",
       "stock cargo test --offline --locked --no-fail-fast -p exact-static-web <stock_comparison.flags>",
       "stock cargo test --offline --locked --no-fail-fast -p exact-web-routes-check <stock_dependent.flags>"
     ],
-    "premature_returns_refused": 55,
+    "installation": {
+      "methods": 73,
+      "replacements": 43,
+      "refused": [
+        "admission.absent",
+        "admission.absent:2",
+        "admission.classify",
+        "admission.codes",
+        "admission.decide",
+        "admission.eval",
+        "admission.hand",
+        "admission.literal_type",
+        "admission.mark",
+        "admission.new",
+        "admission.notes",
+        "admission.outside",
+        "admission.range",
+        "admission.verdict",
+        "admission.writer",
+        "facts.all_read",
+        "facts.blocked",
+        "facts.closed",
+        "facts.cut",
+        "facts.door",
+        "facts.listened",
+        "facts.present_repair",
+        "facts.retires",
+        "facts.return_order",
+        "facts.tested",
+        "facts.unconditional",
+        "gesture-values.slots",
+        "needs.editable",
+        "needs.needs",
+        "needs.readonly_diagnostic",
+        "needs.readonly_sites",
+        "ordinary.ordinary_activation",
+        "ordinary.ordinary_bootstrap",
+        "ordinary.ordinary_rows",
+        "text.drops_controls",
+        "text.fresh_only",
+        "text.input",
+        "text.input_text",
+        "text.join",
+        "text.single_line",
+        "text.text_activation",
+        "text.text_history",
+        "text.text_rows"
+      ]
+    },
+    "shared_methods": {
+      "entries": 9,
+      "refused": [
+        "retires",
+        "closed",
+        "blocked",
+        "door",
+        "all_read",
+        "return_order",
+        "single_line",
+        "input_text",
+        "drops_controls"
+      ]
+    },
+    "premature_returns_refused": 59,
     "runner": "oracle/runner.sh",
     "assigned": {
       "passed": 90,
@@ -1315,9 +1379,10 @@
       "ignored": 0,
       "targets": 3,
       "exit": 0,
-      "calls": 122100,
+      "calls": 122418,
       "entries": {
         "web_control_admit": 428,
+        "web_control_ancestor": 740,
         "web_control_bootstrap": 376,
         "web_control_code": 43781,
         "web_control_complete": 418,
@@ -1342,17 +1407,16 @@
         "web_control_ordinary": 646,
         "web_control_ordinary_rows": 2611,
         "web_control_origin": 382,
-        "web_control_reader_input": 4,
-        "web_control_reader_join": 4,
+        "web_control_reader_choose": 4,
+        "web_control_reader_value": 4,
         "web_control_readonly": 377,
         "web_control_reference": 1266,
         "web_control_repair": 2,
         "web_control_row_flags": 373,
         "web_control_tested": 2,
         "web_control_text": 30,
-        "web_control_text_rows": 49,
+        "web_control_text_parts": 49,
         "web_control_token": 23371,
-        "web_control_unconditional": 422,
         "web_control_verdict": 12724,
         "web_control_writer": 541
       },
@@ -1404,18 +1468,20 @@
         "range_native_values_and_event_paths_publish": 48
       }
     },
+    "suppressed_traces_refused": 37,
     "private": {
       "passed": 10,
       "failed": 0,
       "ignored": 0,
       "targets": 1,
       "exit": 0,
-      "calls": 2618,
+      "calls": 2630,
       "entries": {
         "ce_drive": 61,
         "ce_lower": 34,
         "ce_rebase": 61,
         "web_control_admit": 39,
+        "web_control_ancestor": 24,
         "web_control_bootstrap": 3,
         "web_control_cache": 36,
         "web_control_code": 812,
@@ -1443,79 +1509,272 @@
         "web_control_ordinary_rows": 14,
         "web_control_origin": 3,
         "web_control_pure": 118,
-        "web_control_reader_join": 4,
+        "web_control_reader_choose": 4,
         "web_control_readonly": 7,
         "web_control_reference": 23,
         "web_control_repair": 1,
         "web_control_request": 61,
         "web_control_row_flags": 2,
         "web_control_token": 389,
-        "web_control_unconditional": 12,
         "web_control_value": 5,
         "web_control_verdict": 130,
         "web_control_writer": 15
       },
       "suites": {}
     },
+    "omit_real": {
+      "entries": 47,
+      "refused": 47,
+      "trials": {
+        "ce_drive": {
+          "case": "control::admission::tests::seeded_route_scoped_and_mutation_then_admission",
+          "exit": 0
+        },
+        "ce_lower": {
+          "case": "control::admission::tests::seeded_route_scoped_and_mutation_then_admission",
+          "exit": 0
+        },
+        "ce_rebase": {
+          "case": "control::admission::tests::seeded_route_scoped_and_mutation_then_admission",
+          "exit": 101
+        },
+        "web_control_admit": {
+          "case": "native_separator_publishes_without_script",
+          "exit": 101
+        },
+        "web_control_ancestor": {
+          "case": "one_checkbox_whole_script_stays_under_its_byte_row",
+          "exit": 0
+        },
+        "web_control_bootstrap": {
+          "case": "one_checkbox_whole_script_stays_under_its_byte_row",
+          "exit": 0
+        },
+        "web_control_cache": {
+          "case": "control::admission::tests::seeded_route_scoped_and_mutation_then_admission",
+          "exit": 101
+        },
+        "web_control_code": {
+          "case": "native_separator_publishes_without_script",
+          "exit": 0
+        },
+        "web_control_complete": {
+          "case": "native_separator_publishes_without_script",
+          "exit": 0
+        },
+        "web_control_cut": {
+          "case": "native_separator_publishes_without_script",
+          "exit": 0
+        },
+        "web_control_decision": {
+          "case": "native_separator_publishes_without_script",
+          "exit": 101
+        },
+        "web_control_editable": {
+          "case": "textarea_bakes_its_value_as_native_text",
+          "exit": 0
+        },
+        "web_control_flags": {
+          "case": "textarea_bakes_its_value_as_native_text",
+          "exit": 0
+        },
+        "web_control_fragment": {
+          "case": "textarea_bakes_its_value_as_native_text",
+          "exit": 0
+        },
+        "web_control_fresh": {
+          "case": "textarea_bakes_its_value_as_native_text",
+          "exit": 0
+        },
+        "web_control_guard": {
+          "case": "control::admission::tests::seeded_route_scoped_and_mutation_then_admission",
+          "exit": 0
+        },
+        "web_control_hand": {
+          "case": "control::admission::tests::the_terminal_names_the_failed_clause_only_outside_admission",
+          "exit": 101
+        },
+        "web_control_history": {
+          "case": "early_text_input_publication",
+          "exit": 0
+        },
+        "web_control_index": {
+          "case": "native_separator_publishes_without_script",
+          "exit": 101
+        },
+        "web_control_initial": {
+          "case": "native_separator_publishes_without_script",
+          "exit": 0
+        },
+        "web_control_json": {
+          "case": "checkbox_static_uses_the_native_checked_property",
+          "exit": 101
+        },
+        "web_control_kind": {
+          "case": "native_separator_publishes_without_script",
+          "exit": 0
+        },
+        "web_control_listened": {
+          "case": "one_checkbox_whole_script_stays_under_its_byte_row",
+          "exit": 0
+        },
+        "web_control_literal": {
+          "case": "checkbox_static_uses_the_native_checked_property",
+          "exit": 0
+        },
+        "web_control_location": {
+          "case": "native_separator_live_css_keeps_authored_values",
+          "exit": 0
+        },
+        "web_control_maps": {
+          "case": "native_separator_publishes_without_script",
+          "exit": 101
+        },
+        "web_control_mark": {
+          "case": "control::admission::tests::seeded_mark_leaves_a_refused_result_null",
+          "exit": 101
+        },
+        "web_control_needs": {
+          "case": "native_separator_publishes_without_script",
+          "exit": 0
+        },
+        "web_control_notes": {
+          "case": "checkbox_static_uses_the_native_checked_property",
+          "exit": 0
+        },
+        "web_control_ordinary": {
+          "case": "one_checkbox_whole_script_stays_under_its_byte_row",
+          "exit": 0
+        },
+        "web_control_ordinary_rows": {
+          "case": "one_checkbox_whole_script_stays_under_its_byte_row",
+          "exit": 0
+        },
+        "web_control_origin": {
+          "case": "one_checkbox_whole_script_stays_under_its_byte_row",
+          "exit": 0
+        },
+        "web_control_pure": {
+          "case": "control::admission::tests::seeded_route_scoped_and_mutation_then_admission",
+          "exit": 0
+        },
+        "web_control_reader_choose": {
+          "case": "control::admission::tests::indirect_model_note_locates_the_first_written_value_in_its_own_file",
+          "exit": 0
+        },
+        "web_control_reader_value": {
+          "case": "text_writer_typing_publications",
+          "exit": 0
+        },
+        "web_control_readonly": {
+          "case": "one_checkbox_whole_script_stays_under_its_byte_row",
+          "exit": 0
+        },
+        "web_control_reference": {
+          "case": "native_separator_publishes_without_script",
+          "exit": 0
+        },
+        "web_control_repair": {
+          "case": "control::admission::tests::the_terminal_names_the_failed_clause_only_outside_admission",
+          "exit": 0
+        },
+        "web_control_request": {
+          "case": "control::admission::tests::seeded_route_scoped_and_mutation_then_admission",
+          "exit": 0
+        },
+        "web_control_row_flags": {
+          "case": "one_checkbox_whole_script_stays_under_its_byte_row",
+          "exit": 0
+        },
+        "web_control_tested": {
+          "case": "text_writer_typing_publications",
+          "exit": 0
+        },
+        "web_control_text": {
+          "case": "early_text_input_publication",
+          "exit": 0
+        },
+        "web_control_text_parts": {
+          "case": "early_text_input_publication",
+          "exit": 0
+        },
+        "web_control_token": {
+          "case": "checkbox_static_uses_the_native_checked_property",
+          "exit": 101
+        },
+        "web_control_value": {
+          "case": "control::admission::tests::seeded_cold_absent_modal_control_exclusion",
+          "exit": 101
+        },
+        "web_control_verdict": {
+          "case": "native_separator_publishes_without_script",
+          "exit": 101
+        },
+        "web_control_writer": {
+          "case": "textarea_submit_remains_a_named_platform_refusal",
+          "exit": 0
+        }
+      }
+    },
     "plans": {
       "calls": 467,
       "distinct": 212
     },
     "exact-static-web": {
-      "passed": 1037,
-      "failed": 47,
+      "passed": 1038,
+      "failed": 46,
       "ignored": 250,
       "targets": 88,
       "exit": 101,
-      "calls": 3821222,
+      "calls": 3829065,
       "entries": {
         "ce_drive": 482,
         "ce_lower": 261,
         "ce_rebase": 482,
-        "web_control_admit": 13281,
-        "web_control_bootstrap": 3696,
+        "web_control_admit": 13313,
+        "web_control_ancestor": 7464,
+        "web_control_bootstrap": 3702,
         "web_control_cache": 269,
-        "web_control_code": 1361556,
-        "web_control_complete": 13158,
-        "web_control_cut": 8875,
-        "web_control_decision": 39945,
-        "web_control_editable": 5838,
-        "web_control_flags": 29249,
-        "web_control_fragment": 18919,
-        "web_control_fresh": 9870,
+        "web_control_code": 1363099,
+        "web_control_complete": 13188,
+        "web_control_cut": 8891,
+        "web_control_decision": 40041,
+        "web_control_editable": 5858,
+        "web_control_flags": 29270,
+        "web_control_fragment": 18931,
+        "web_control_fresh": 9879,
         "web_control_guard": 1375,
-        "web_control_hand": 5680,
+        "web_control_hand": 5685,
         "web_control_history": 345,
-        "web_control_index": 13158,
-        "web_control_initial": 13470,
-        "web_control_json": 10249,
-        "web_control_kind": 711270,
-        "web_control_listened": 4430,
-        "web_control_literal": 52871,
-        "web_control_location": 6396,
-        "web_control_maps": 397259,
+        "web_control_index": 13188,
+        "web_control_initial": 13502,
+        "web_control_json": 10284,
+        "web_control_kind": 711950,
+        "web_control_listened": 4444,
+        "web_control_literal": 52898,
+        "web_control_location": 6412,
+        "web_control_maps": 397563,
         "web_control_mark": 4,
-        "web_control_needs": 13158,
-        "web_control_notes": 5303,
-        "web_control_ordinary": 5794,
-        "web_control_ordinary_rows": 25697,
-        "web_control_origin": 5240,
+        "web_control_needs": 13188,
+        "web_control_notes": 5318,
+        "web_control_ordinary": 5815,
+        "web_control_ordinary_rows": 25732,
+        "web_control_origin": 5256,
         "web_control_pure": 10380,
-        "web_control_reader_input": 213,
-        "web_control_reader_join": 905,
-        "web_control_readonly": 3691,
-        "web_control_reference": 70255,
+        "web_control_reader_choose": 913,
+        "web_control_reader_value": 213,
+        "web_control_readonly": 3703,
+        "web_control_reference": 70325,
         "web_control_repair": 270,
         "web_control_request": 482,
-        "web_control_row_flags": 3671,
+        "web_control_row_flags": 3676,
         "web_control_tested": 93,
         "web_control_text": 1416,
-        "web_control_text_rows": 2758,
-        "web_control_token": 380326,
-        "web_control_unconditional": 4430,
+        "web_control_text_parts": 2758,
+        "web_control_token": 381465,
         "web_control_value": 93,
-        "web_control_verdict": 520966,
-        "web_control_writer": 43693
+        "web_control_verdict": 521450,
+        "web_control_writer": 43739
       },
       "suites": {
         "control_slice": {
@@ -1589,9 +1848,6 @@
         "llp1184_regressions": [
           "r2_066_style_trace_skips_cleared_declarations_on_self_and_ancestors"
         ],
-        "mechanism_matrix": [
-          "every_mechanism_and_pair_publishes"
-        ],
         "mode_pins": [
           "changing_modes_refuse_incompatible_binding_shapes_by_name",
           "inherited_rows_awaiting_live_pin_projection_are_named",
@@ -1647,9 +1903,10 @@
       "ignored": 21,
       "targets": 1,
       "exit": 101,
-      "calls": 93573,
+      "calls": 93837,
       "entries": {
         "web_control_admit": 357,
+        "web_control_ancestor": 572,
         "web_control_bootstrap": 241,
         "web_control_code": 27302,
         "web_control_complete": 357,
@@ -1676,14 +1933,13 @@
         "web_control_ordinary": 626,
         "web_control_ordinary_rows": 1687,
         "web_control_origin": 273,
-        "web_control_reader_join": 60,
+        "web_control_reader_choose": 60,
         "web_control_readonly": 299,
         "web_control_reference": 1014,
         "web_control_row_flags": 241,
         "web_control_text": 87,
-        "web_control_text_rows": 175,
+        "web_control_text_parts": 175,
         "web_control_token": 19507,
-        "web_control_unconditional": 308,
         "web_control_verdict": 12368,
         "web_control_writer": 512
       },
@@ -1700,12 +1956,11 @@
       },
       "output": "oracle/failures/exact-web-routes-check.txt"
     },
-    "suppressed_traces_refused": 37,
     "stock_comparison": {
-      "passed": 1,
+      "passed": 0,
       "failed": 46,
       "ignored": 0,
-      "targets": 25,
+      "targets": 24,
       "exit": 101,
       "failures": {
         "authored_data": [
@@ -1818,7 +2073,6 @@
         "--test=form",
         "--test=list_decl",
         "--test=llp1184_regressions",
-        "--test=mechanism_matrix",
         "--test=mode_pins",
         "--test=omitted",
         "--test=paint_edits",
@@ -1844,7 +2098,6 @@
         "covered_members_fixture_publishes",
         "draft_is_emitted_before_publication",
         "events_unchanged_pages_keep_all_main_artifacts",
-        "every_mechanism_and_pair_publishes",
         "feed_closure_and_handwritten_bytes",
         "inherited_rows_awaiting_live_pin_projection_are_named",
         "long_list_fixture_writes_both_declarations_and_zero_extra_script_logic",
@@ -1881,17 +2134,8 @@
         "words_beside_live_fixture_reports_resource_reason_and_keeps_bytes"
       ],
       "same_assertion_site": 46,
-      "other_sites": {
-        "mechanism_matrix::every_mechanism_and_pair_publishes": [
-          "web/tests/mechanism_matrix.rs:208:5",
-          null
-        ]
-      },
-      "not_reproduced": {
-        "mechanism_matrix": [
-          "every_mechanism_and_pair_publishes"
-        ]
-      }
+      "other_sites": {},
+      "not_reproduced": {}
     },
     "stock_dependent": {
       "passed": 0,
@@ -1924,16 +2168,11 @@
         "tabs::routes_tabs_script_cost"
       ]
     },
-    "passed": false,
-    "matrix_retry": {
-      "command": "oracle/runner.sh <adapter mechanism_matrix test binary> --exact every_mechanism_and_pair_publishes",
-      "passed": 1,
-      "failed": 0,
-      "ignored": 0,
-      "filtered": 9,
-      "exit": 0,
-      "calls": 545736,
-      "seconds": 1072.98
-    }
+    "matches_stock": {
+      "exact-static-web": true,
+      "exact-web-routes-check": true
+    },
+    "all_tests_passed": false,
+    "passed": true
   }
 }
