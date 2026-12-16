@@ -96,8 +96,10 @@ def replay(actual,keysizes,sparse):
                f'\treturn gc_frames_test_pages(high: {high}, first: {a}, second: {b}, present: {present}, reads: {reads})']
     src='\n'.join(body)+'\n'
     Path('settle.lsrk').write_text(src)
-    result=run(laser,'test','settle.lsrk')
-    passed,total=map(int,re.search(r'(\d+)/(\d+) passed',result).groups())
+    from parity import checked
+    result=run(laser,'test','settle.lsrk','--json','--native-timeout-ms','3600000')
+    Path('settle.json').write_text(result)
+    passed=total=checked(result,'settle.lsrk')
     assert passed==total==len(actual.splitlines())+len(keysizes.splitlines())+len(sparse.splitlines()) and total
     Path('settle_wasm.lsrk').write_text(src.replace('pub fn test_gc_', '@export_abi\npub fn test_gc_'))
     directory=work/'settle-wasm'
@@ -123,7 +125,7 @@ def typed(name='typed'):
     env=dict(os.environ,CARGO_PKG_NAME='exact-game-core')
     src=here/'adapter'/(name+'.rs')
     stock=compile_fixture(game,env,'exact-game-core',src,'stock_'+name,True)
-    env.update(CARGO_TARGET_DIR=str(bridge/'adapter-target'),FRAME_ABI=str(bridge/'abi/frames.rs'),
+    env.update(NOTIFICATIONS_ABI=str(bridge/'notify/notifications.rs'),CARGO_TARGET_DIR=str(bridge/'adapter-target'),FRAME_ABI=str(bridge/'abi/frames.rs'),
                CARGO_ENCODED_RUSTFLAGS=f'-Lnative={bridge}')
     if name=='retained':
         marker=work/'retained-completion'

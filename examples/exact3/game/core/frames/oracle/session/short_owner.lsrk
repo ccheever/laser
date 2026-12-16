@@ -1,0 +1,14 @@
+
+	// Private state probe, present only in this test build.
+	fn sizes(t, p, n: u32) -> bool:
+		return tables==t and pages==p and count==n
+
+pub fn test_gc_frames_short_owner() -> bool:
+	facets fuel
+	var q: GcFrameNotifications=GcFrameNotifications()
+	if not q.sizes(t: 0, p: 0, n: 0): return false
+	if q.update(empty: true, index: 42, generation: 1)!=1: return false
+	if q.update(empty: true, index: 42, generation: 99)!=0: return false
+	if not q.sizes(t: 3, p: 1, n: 0): return false
+	if q.update(empty: true, index: 42, generation: 100)!=1: return false
+	return q.sizes(t: 3, p: 1, n: 1)

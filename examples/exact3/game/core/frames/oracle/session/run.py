@@ -63,6 +63,31 @@ def replay(src,fast):
     sp.run([laser,'build','wasm.lsrk','--target=wasm32','--dev' if fast else '--release','--lean','-o','tests.wasm'],check=True)
     sp.run(['node',here.parent/'wasm.mjs',str(n)],check=True)
 
+def pressure(name,src,fast):
+    # A second build simulates provider refusal in scratch. The successful
+    # run above always uses the unmodified operations.
+    if name=='publication':
+        path=Path('projection.lsrk')
+        original=path.read_text()
+        guard='if not gc_projection_grow(edit cells: dst, need: src.len)'
+        assert original.count(guard)==1
+        path.write_text(original.replace(guard,'if src.len>0 or not gc_projection_grow(edit cells: dst, need: src.len)'))
+        try:
+            replay((here/'short_projection.lsrk').read_text(),fast)
+        finally:
+            path.write_text(original)
+    if name=='pending_owner':
+        guard='if i<rows.len: rows[i]=entity'
+        entry=src.split('fn gc_frames_notices(')[0]
+        assert entry.count(guard)==1
+        entry=entry.replace(guard,'if entity.generation==99: return false\n\t'+guard)
+        replay(entry+(here/'short_owner.lsrk').read_text(),fast)
+
+
 if __name__=='__main__':
     os.chdir(tempfile.mkdtemp(prefix='frames-session.'))
-    replay(stage(sys.argv[1]),bool(os.environ.get('KMUTATE_ROOT')))
+    subject=sys.argv[1]
+    fast=bool(os.environ.get('KMUTATE_ROOT'))
+    src=stage(subject)
+    replay(src,fast)
+    pressure(subject,src,fast)

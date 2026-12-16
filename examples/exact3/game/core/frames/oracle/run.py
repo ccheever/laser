@@ -237,10 +237,11 @@ def check_cases(body):
         assert tested
         print(run(2,'node',oracle/'wasm.mjs',str(tested)))
         return tested
-    log=run(2,laser,'test','tests.lsrk')
+    from parity import checked
+    log=run(2,laser,'test','tests.lsrk','--json','--native-timeout-ms','3600000')
     Path('tests.log').write_text(log)
-    n,m=map(int,re.search(r'(\d+)/(\d+) passed',log).groups())
-    assert n==m==Path('tests.lsrk').read_text().count('pub fn test_gc_frames_') and n>0
+    n=checked(log,'tests.lsrk')
+    assert n==body.count('pub fn test_gc_frames_') and n>0
     print(n,'three-arm tests passed',flush=True)
     if mode not in ('replay','extra','folds'):
         src=Path('tests.lsrk').read_text()

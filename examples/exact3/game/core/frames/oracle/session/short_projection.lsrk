@@ -1,0 +1,15 @@
+from "publication.lsrk" import gc_frames_project
+from "projection.lsrk" import GcProjection, GcProjectionCell, GcProjectionValue, gc_projection_new
+
+pub fn test_gc_frames_short_projection() -> bool:
+	facets fuel
+	let initial=gc_projection_new(look: 3, names: 2)
+	var old=initial
+	var candidate=initial
+	var prior: Arena[GcProjectionCell]=arena_new(0)
+	var cells: Arena[GcProjectionCell]=arena_new(0)
+	var edits: FixedArray[u64, 1]=fixed_new()
+	if not gc_frames_project(old: initial, edit prior: cells, serial: 1, edits: edits.as_slice().take(0), edit candidate: old, edit cells: prior): return false
+	if prior.len!=2: return false
+	if gc_frames_project(old:, edit prior:, serial: 2, edits: edits.as_slice().take(0), edit candidate:, edit cells:): return false
+	return old.serial==1 and candidate.serial==0

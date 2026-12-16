@@ -82,11 +82,18 @@ cannot lend a World or replace the captured callback environment.
 
 ### Joined provider check
 
-At aa4e82d684 the Rust-free Core check stops at shared/records.lsrk.
-The Game Data provider adds GdsSort and further declarations. Please
-refresh records.lsrk, shapes_test.lsrk, values_test.lsrk and
-diagnostics_test.lsrk together from game/data/shared. All four differ
-on this revision. The Store and meter copies match.
+At 9103dc16d5 Core's Rust-free provider gate stops at shared/lerp.lsrk.
+Please refresh that file from game/math/shared and fields.lsrk,
+fields_test.lsrk, sort.lsrk and sort_test.lsrk from game/data/shared.
+The four Game Data files flagged at aa4e82d684 now match.
+The independent Core build script also reports an outdated resourcewire
+sweep for shared/data_codec.lsrk. Please refresh that provider sample.
+
+Both breaks_provider and recording_provider expose GcEntity. Directly
+importing them together reports a shared type conflict. The standalone
+session checks the declarations for identity, gives the slot helper
+and the recorder one GcEntity definition and routes the scratch breaks
+import there. The shared operation bodies remain unchanged.
 
 ### Store and proof follow-up
 

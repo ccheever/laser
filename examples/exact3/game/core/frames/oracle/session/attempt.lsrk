@@ -236,3 +236,33 @@ pub fn test_gc_frames_retry_step() -> bool:
 	if gc_frames_decide(aborted: true, clear: false, turns: 0, groups: 1)!=0: return false
 	if gc_frames_decide(aborted: true, clear: true, turns: 0, groups: 1)!=2: return false
 	return gc_frames_decide(aborted: false, clear: false, turns: 2, groups: 2)==1
+
+pub fn test_gc_frames_short_read_banks() -> bool:
+	facets fuel
+	var s=gc_frames_new()
+	var rows: FixedArray[u64, 4]=fixed_new()
+	var spill: FixedArray[u64, 1]=fixed_new()
+	var active: FixedArray[u64, 3]=fixed_new()
+	var outside: FixedArray[u64, 3]=fixed_new()
+	var p=gc_frames_begin(edit s:, old: rows.as_slice(), marks: rows.as_slice().take(0), now: 1, revision: 1, reset: 0, settings: 0)
+	var r=gc_read_begin(recording: true, wake: false, faults: 0)
+	if gc_frames_stop(edit recorder: r, panicking: false, edit pending: p, edit next: rows.as_mut_slice(), spill: spill.as_slice(), active: active.as_slice(), scope: 0): return false
+	if not gc_frames_enter(edit recorder: r, owned: true, index: 0, generation: 1): return false
+	if gc_frames_observe_outside(edit recorder: r, edit spill: spill.as_mut_slice(), edit active: active.as_mut_slice(), edit outside: outside.as_mut_slice(), route: 0, slot: 1)!=5: return false
+	if gc_frames_observe_outside(edit recorder: r, edit spill: spill.as_mut_slice(), edit active: active.as_mut_slice(), edit outside: outside.as_mut_slice(), route: 7, slot: 1)!=5: return false
+	if gc_frames_observe_outside(edit recorder: r, edit spill: spill.as_mut_slice(), edit active: active.as_mut_slice(), edit outside: outside.as_mut_slice(), route: 6, slot: 1)!=0: return false
+	if gc_frames_stop(edit recorder: r, panicking: false, edit pending: p, edit next: rows.as_mut_slice().take_mut(3), spill: spill.as_slice(), active: active.as_slice(), scope: 0): return false
+	if p.status!=2 or p.entries!=0: return false
+	return not gc_frames_external(recorder: r, edit pending: p, edit next: rows.as_mut_slice(), outside: outside.as_slice())
+
+pub fn test_gc_frames_invalid_counts() -> bool:
+	facets fuel
+	var columns: FixedArray[u32, 3]=fixed_new()
+	var kinds: FixedArray[u32, 10]=fixed_new()
+	if gc_frames_change_other(tag: 1, slot: 0, edit columns: columns.as_mut_slice(), edit kinds: kinds.as_mut_slice().take_mut(1), add: true): return false
+	if columns[2]!=0: return false
+	if gc_frames_change_other(tag: 0, slot: 0, edit columns: columns.as_mut_slice().take_mut(2), edit kinds: kinds.as_mut_slice(), add: true): return false
+	if gc_frames_change_other(tag: 0, slot: 0, edit columns: columns.as_mut_slice(), edit kinds: kinds.as_mut_slice(), add: false): return false
+	if gc_frames_change_other(tag: 2, slot: 0, edit columns: columns.as_mut_slice(), edit kinds: kinds.as_mut_slice(), add: false): return false
+	if gc_frames_change_other(tag: 2, slot: 4294967296, edit columns: columns.as_mut_slice(), edit kinds: kinds.as_mut_slice(), add: true): return false
+	return kinds[2]==0 and kinds[9]==0

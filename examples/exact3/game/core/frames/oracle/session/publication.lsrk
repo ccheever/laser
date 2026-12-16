@@ -198,3 +198,15 @@ pub fn test_gc_frames_discard_projection() -> bool:
 			sets[3]=4294967300
 		if prior.len!=0 or old.serial!=0: return false
 	return true
+
+pub fn test_gc_frames_invalid_projection() -> bool:
+	facets fuel
+	var prior: Arena[GcProjectionCell]=arena_new(0)
+	var cells: Arena[GcProjectionCell]=arena_new(0)
+	var old=gc_projection_new(look: 99, names: 1)
+	var candidate=old
+	var empty: FixedArray[u64, 1]=fixed_new()
+	candidate.cursor=1
+	if gc_frames_resolve(edit candidate:, edit cells:, committed: empty.as_slice().take(0)): return false
+	old.logged=1
+	return not gc_frames_project(old:, edit prior:, serial: 2, edits: empty.as_slice().take(0), edit candidate:, edit cells:)
