@@ -161,12 +161,13 @@ pub fn test_ms_limit_toml_decode() -> bool:
   // Stop at every byte of the unknown-variant diagnostic, including
   // the "one of " prefix that precedes a list of three alternatives.
   if not ms_t_unknown(name: b"x", tag: 51, edit dst: dst.as_mut_slice(), edit n:): return false
-  let length=n
-  for limit in 0..<length:
-    n=0
-    if ms_t_unknown(name: b"x", tag: 51, edit dst: dst.as_mut_slice().take_mut(limit), edit n:): return false
+  let expected=b"unknown variant \x60x\x60, expected one of \x60latest-value\x60, \x60lossless\x60, \x60loss-tolerant\x60"
+  if n!=expected.len or not dst.as_slice().eq_at(0,expected): return false
+  for limit in 0..<expected.len:
+    var written: u32=0
+    if ms_t_unknown(name: b"x", tag: 51, edit dst: dst.as_mut_slice().take_mut(limit), edit n: written): return false
   n=0
-  if not ms_t_unknown(name: b"x", tag: 51, edit dst: dst.as_mut_slice().take_mut(length), edit n:) or n!=length: return false
+  if not ms_t_unknown(name: b"x", tag: 51, edit dst: dst.as_mut_slice().take_mut(expected.len), edit n:) or n!=expected.len: return false
   n=0
   err[4]=1
   tape[0]=16
