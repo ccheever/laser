@@ -45,7 +45,7 @@ def reference():
         raise RuntimeError(result.stderr.decode())
     libs['serde'],libs['serde_json']=compatible()
     args=[]
-    for name in ['exact_js_ts_build','serde_json','serde','sha2','exact_js_admit','exact_js_prelude','exact_module_schema']:
+    for name in ['exact_js_ts_build','serde_json','serde','sha2','exact_js_admit','exact_js_prelude','exact_module_schema','oxc_allocator','oxc_parser','oxc_ast_visit','oxc_ast','oxc_span']:
         args+=['--extern',name+'='+str(libs[name])]
     args+=['-Ldependency='+str(p) for p in sorted(paths)]
     (d/'args.json').write_text(json.dumps(args))
@@ -54,7 +54,7 @@ def reference():
         bench(d,rust,args)
         sys.exit(0)
     cases={}
-    for module,name in [('env','env'),('maps','maps'),('rules','rules'),('local','bindings'),('flows','flows'),('direct','direct'),('driver','harness'),('cli','responses')]:
+    for module,name in [('env','env'),('maps','maps'),('rules','rules'),('local','bindings'),('flows','flows'),('direct','direct'),('driver','harness'),('cli','responses'),('format','format')]:
         run('rustc','--edition=2021',module+'.rs','-o','harvest',*args)
         out=run('./harvest')
         tmp=d/(name+'.answers')
@@ -127,11 +127,17 @@ def check():
         (d/'integration.json').write_text(json.dumps(results,indent=2))
         if results[package]['exit']: break
     if not results['exact-js-ts-build']['exit']:
+        evidence['reach']=integration.reach()
         evidence['cli']=integration.cli_cases()
         evidence['skip_test']=integration.skip_test()
     evidence['mixed']=results
     ok=len(results)==2 and all(row['passed'] and not row['exit'] and row['calls'] for row in results.values())
     evidence['mixed_pass']=ok
+    if ok:
+        calls=results['exact-js-ts-build']['calls']
+        assert all(calls.get(f,0)>0 for f in ('ts_insert','ts_key','ts_define','ts_env_error'))
+        evidence['rung3']=dict(status='mixed',complete=['src/define.rs'],test_inputs=['src/admit_tests.rs','src/tests.rs','tests/seeded.rs'],
+            limitation='The dependent enters tool resolution only. Other source files have incomplete replacements or no integrated calls.')
     Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
     if not ok: raise SystemExit('mixed integration failed')
 if __name__=='__main__': check()

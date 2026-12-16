@@ -71,44 +71,38 @@ pub fn admit_bundle_with_origins(
                 let p = job[4] as usize;
                 let mid = p + 28 + word(&report, p + 20);
                 let symbol = std::str::from_utf8(&report[p + 28..mid]).unwrap();
-                if status == 7 {
-                    return Err(BuildError::new(
-                        "contract-ts-admission",
-                        format!("bundle refused: forbidden global `{symbol}`"),
-                    ));
-                }
                 let reason =
                     std::str::from_utf8(&report[mid..mid + word(&report, p + 24)]).unwrap();
                 let l = job[6] as usize;
                 let location = rows
                     .chunks_exact(5)
-                    .nth(l - 1)
-                    .filter(|r| r[2] != 0)
+                    .nth(l.saturating_sub(1))
+                    .filter(|r| status != 7 && l != 0 && r[2] != 0)
                     .map(|r| crate::Location {
                         file: inputs[r[2] as usize - 1].into(),
                         line: r[3],
                         col: r[4],
                     });
-                let where_str = match &location {
-                    Some(loc) => format!(
-                        "{}:{}:{} (bundle line {l})",
-                        loc.file.display(),
-                        loc.line,
-                        loc.col
-                    ),
-                    None => format!("bundle line {l}"),
-                };
-                let tag = ["app", "node_modules"][job[5] as usize];
-                let hint = if symbol == "[<dynamic>]" {
-                    "; use `switch`/`if` or `Map.get(...)` instead of dynamic object key indexing (`obj[key]`), or `.at(i)` for array lookup"
-                } else {
-                    ""
-                };
+                let loc = location.as_ref();
+                let file = loc.map_or("", |v| v.file.to_str().unwrap());
+                let mut buf = vec![0; 512 + symbol.len() + reason.len() + file.len()];
+                let size = ts_k_ffi::cli::ffi::ts_error(
+                    status == 7,
+                    job[5] != 0,
+                    symbol.as_bytes(),
+                    reason.as_bytes(),
+                    job[6],
+                    loc.is_some(),
+                    file.as_bytes(),
+                    loc.map_or(0, |v| v.line),
+                    loc.map_or(0, |v| v.col),
+                    &mut buf,
+                )
+                .unwrap();
+                buf.truncate(usize::try_from(size).unwrap());
                 return Err(BuildError {
                     code: "contract-ts-admission",
-                    message: format!(
-                        "JS admission refused `{symbol}` in {tag} at {where_str}: {reason}{hint}"
-                    ),
+                    message: String::from_utf8(buf).unwrap(),
                     location,
                 });
             }
@@ -126,7 +120,4 @@ pub fn admit_bundle_with_origins(
         intl_bytes: out.len(),
     };
     Ok((out, intl, counts))
-}
-fn is_intl_member_method(name: &str) -> bool {
-    ts_k_ffi::policy::ffi::ts_intl(name.as_bytes()).unwrap()
 }

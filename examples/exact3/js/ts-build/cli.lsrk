@@ -141,3 +141,44 @@ pub fn ts_response(ok:bool,a,b,ibc:Slice[u8],located:bool,file:Slice[u8],line,co
     p=ts_cli_put(edit dst:,p:,s:b"}}")
   if p==0xffffffff: return -1
   return as_i64(p)
+
+// A source location remains optional even for a mapped segment.
+@export_abi
+pub fn ts_error(prelude,dep:bool,symbol,reason:Slice[u8],bundle:u32,located:bool,file:Slice[u8],line,col:u32,edit dst:Slice[u8])->i64:
+  facets no_gc, fuel
+  var p:u32=0
+  if prelude:
+    p=ts_cli_put(edit dst:,p:,s:b"bundle refused: forbidden global \x60")
+    p=ts_cli_put(edit dst:,p:,s:symbol)
+    p=ts_cli_put(edit dst:,p:,s:b"\x60")
+  else:
+    p=ts_cli_put(edit dst:,p:,s:b"JS admission refused \x60")
+    p=ts_cli_put(edit dst:,p:,s:symbol)
+    if dep:
+      p=ts_cli_put(edit dst:,p:,s:b"\x60 in node_modules at ")
+    else:
+      p=ts_cli_put(edit dst:,p:,s:b"\x60 in app at ")
+    if located:
+      p=ts_cli_put(edit dst:,p:,s:file)
+      p=ts_cli_put(edit dst:,p:,s:b":")
+      p=ts_cli_number(edit dst:,p:,value:line)
+      p=ts_cli_put(edit dst:,p:,s:b":")
+      p=ts_cli_number(edit dst:,p:,value:col)
+      p=ts_cli_put(edit dst:,p:,s:b" (")
+    p=ts_cli_put(edit dst:,p:,s:b"bundle line ")
+    p=ts_cli_number(edit dst:,p:,value:bundle)
+    if located: p=ts_cli_put(edit dst:,p:,s:b")")
+    p=ts_cli_put(edit dst:,p:,s:b": ")
+    p=ts_cli_put(edit dst:,p:,s:reason)
+    if symbol.len==11 and symbol.eq_at(0,b"[<dynamic>]"):
+      p=ts_cli_put(edit dst:,p:,s:b"; use \x60switch\x60/\x60if\x60 or \x60Map.get(...)\x60 instead of dynamic object key indexing (\x60obj[key]\x60), or \x60.at(i)\x60 for array lookup")
+  if p==0xffffffff: return -1
+  return as_i64(p)
+
+@export_abi
+pub fn ts_invalid_input(name:Slice[u8],edit dst:Slice[u8])->i64:
+  facets no_gc, fuel
+  let p=ts_cli_put(edit dst:,p:0,s:b"Invalid TypeScript input ")
+  let n=ts_cli_put(edit dst:,p:,s:name)
+  if n==0xffffffff: return -1
+  return as_i64(n)

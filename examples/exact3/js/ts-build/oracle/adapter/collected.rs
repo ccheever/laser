@@ -80,10 +80,13 @@ pub fn check_collected(
             9 => drop(dir.take()),
             10 | 12 => return result,
             11 => {
+                let mut buf = vec![0; 32 + name.len()];
+                let n = ts_k_ffi::cli::ffi::ts_invalid_input(name.as_bytes(), &mut buf).unwrap();
+                buf.truncate(usize::try_from(n).unwrap());
                 return Err(BuildError::new(
                     "contract-ts-input",
-                    format!("Invalid TypeScript input {name}"),
-                ))
+                    String::from_utf8(buf).unwrap(),
+                ));
             }
             _ => panic!("invalid collected request"),
         }

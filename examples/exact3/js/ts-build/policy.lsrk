@@ -1,4 +1,4 @@
-from "text.lsrk" import base_scalar, base_validate
+from "text.lsrk" import base_scalar, base_validate, base_whitespace
 from "digest.lsrk" import base_sha256
 from "codec.lsrk" import base_hex
 
@@ -336,3 +336,104 @@ pub fn ts_build(op:u32,ok,hoisted,local,skip:bool)->u32:
   if op==7 and not local: return 9
   if op==10 and skip: return 12
   return op+1
+
+// OXC identifies reference nodes, parenthesized identifier objects and
+// string-literal properties. The policy for these facts is shared across
+// static and computed property visits.
+@export_abi
+pub fn ts_intl_ref(name:Slice[u8],reference,global:bool)->bool:
+  if (reference or global) and ts_equal(s:name,w:b"Intl"): return true
+  return not reference and ts_intl(name)
+
+// Collapse the parsed export clause to single spaces, counting UTF-8 bytes.
+@export_abi
+pub fn ts_export(s:Slice[u8],edit dst:Slice[u8])->i64:
+  facets no_gc, fuel
+  var i:u32=0
+  var n:u32=0
+  var space=false
+  while i<s.len:
+    let item=base_scalar(s:,at:i)
+    let c=as_u32(item)
+    if c==0xffffffff: return -2
+    let end=as_u32(item>>32)
+    if base_whitespace(c):
+      space=n!=0
+    else:
+      if space:
+        if n>=dst.len: return -1
+        dst[n]=32
+        n+=1
+        space=false
+      if end-i>dst.len-n: return -1
+      while i<end:
+        dst[n]=s[i]
+        n+=1
+        i+=1
+    i=end
+  return as_i64(n)
+
+// Return a byte index of the first message character and publish the
+// file-name end and pair of coordinates. A malformed row stays verbatim.
+fn ts_coord(s:Slice[u8])->u64:
+  facets no_gc, fuel
+  var i:u32=0
+  if s.len!=0 and s[0]==43: i=1
+  if i==s.len: return 0x100000000
+  var x:u64=0
+  while i<s.len:
+    if s[i]<48 or s[i]>57: return 0x100000000
+    x=10*x+as_u64(s[i])-48
+    if x>0xffffffff: return 0x100000000
+    i+=1
+  return x
+
+@export_abi
+pub fn ts_site(s:Slice[u8],edit position:Slice[u32])->u32:
+  facets no_gc, fuel
+  if position.len<3: return 0
+  let marker=b"): error TS"
+  var left:u32=0
+  var comma:u32=0
+  var i:u32=0
+  while i<s.len:
+    if s[i]==40:
+      left=i+1
+      comma=0
+    if s[i]==44 and comma==0: comma=i+1
+    if s.len-i>=marker.len and s.eq_at(i,marker):
+      if left==0 or comma<=left: return 0
+      let line=ts_coord(s.tail(left).take(comma-left-1))
+      let col=ts_coord(s.tail(comma).take(i-comma))
+      if line>0xffffffff or col>0xffffffff: return 0
+      position[0]=left-1
+      position[1]=as_u32(line)
+      position[2]=as_u32(col)
+      return i+marker.len
+    i+=1
+  return 0
+
+// Host lends parser ranges and raw caller indices. Out-of-range caller
+// indices must never reach a slice operation before the comparison.
+@export_abi
+pub fn ts_range(actual:bool,start,stop:u64,given:bool,left,right:u64)->bool:
+  if actual!=given: return false
+  return not actual or (start==left and stop==right)
+
+@export_abi
+pub fn ts_permit(file:Slice[u8],staged,library:bool)->bool:
+  if staged: return true
+  if not library or base_validate(file)!=as_u64(file.len): return false
+  return ts_starts(s:file,w:b"lib.") and ts_ends(s:file,w:b".d.ts")
+
+@export_abi
+pub fn ts_probe(s:Slice[u8])->bool:
+  facets no_gc, fuel
+  var i:u32=0
+  while i<s.len:
+    let start=i
+    while i<s.len and s[i]!=47:
+      i+=1
+    if i-start==2 and s.eq_at(start,b".."): return false
+    if i<s.len: i+=1
+  return true

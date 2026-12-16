@@ -124,7 +124,7 @@ fn main() {
             },
         ],
     };
-    for i in 0..5 {
+    for i in 0..6 {
         if i == 2 {
             schema.operations.push(Op {
                 name: "load".into(),
@@ -145,6 +145,13 @@ fn main() {
         if i == 4 {
             schema.shapes.clear();
             schema.operations.drain(..3);
+        }
+        if i == 5 {
+            schema.operations = vec![Op {
+                name: "write".into(),
+                args: vec![field("value", bytes_ty())],
+                result: TypeRef::Unit,
+            }];
         }
         let runtime = i != 0;
         let expected = stage(&schema, "local/one", runtime);

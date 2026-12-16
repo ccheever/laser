@@ -29,12 +29,13 @@ def verify(d):
     return results
 
 def suite(d):
-    paths=['maps.lsrk','rules.lsrk','requests.lsrk','bindings.lsrk','flows.lsrk','direct.lsrk','harness.lsrk','responses.lsrk']
+    paths=['maps.lsrk','rules.lsrk','requests.lsrk','bindings.lsrk','flows.lsrk','direct.lsrk','harness.lsrk','responses.lsrk','format.lsrk']
     for f in paths: shutil.copy(Path('oracle')/f,d)
     with (d/'maps.lsrk').open('a') as f: f.write(Path('oracle/offsets.lsrk').read_text())
     with (d/'rules.lsrk').open('a') as f: f.write(Path('oracle/guards.lsrk').read_text())
     with (d/'direct.lsrk').open('a') as f: f.write(Path('oracle/fileindex.lsrk').read_text())
     with (d/'bindings.lsrk').open('a') as f: f.write(Path('oracle/local_requests.lsrk').read_text())
+    with (d/'format.lsrk').open('a') as f: f.write(Path('oracle/probes.lsrk').read_text())
     flows=d/'flows.lsrk'
     flows.write_text(Path('admission.lsrk').read_text()+flows.read_text().split('\n',1)[1]+Path('oracle/prelude.lsrk').read_text())
     harness=d/'harness.lsrk'

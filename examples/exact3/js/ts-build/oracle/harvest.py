@@ -60,3 +60,9 @@ h+='fn commands()->Vec<Vec<&\'static str>>{vec![vec!['+args(check)+'],vec!["./ap
 (tmp/'driver.rs').write_text(common[common.index('fn literal'):]+h+Path('oracle/driver.rs').read_text())
 cli=(root/'src/main.rs').read_text()
 (tmp/'cli.rs').write_text(common[common.index('fn literal'):]+cli[cli.index('use serde::Deserialize'):cli.index('fn main()')].replace('use std::io;', '')+Path('oracle/cli.rs').read_text())
+fmt=admit[admit.index('use oxc_allocator'):admit.index('use serde::Deserialize')]
+fmt=fmt.replace('ExportNamedDeclaration, ','').replace('Statement,','')
+fmt+=admit[admit.index('fn is_intl_member_method'):admit.index('#[derive(Clone, Debug, PartialEq, Eq)]',admit.index('fn detect_uses_intl'))]
+fmt+='fn collapse(src:&str)->String { '+admit[admit.index('        let clause = bundle['):admit.index('        let start = export.range.start')].replace('bundle[export.range.clone()]','src')+'clause }\n'
+fmt+='fn site(row:&str)->Option<(&str,u32,u32,&str)>{'+check[check.index('        let Some((site, message))'):check.index('        let Some(resolved) = checker_input')].replace('messages.push(row.to_owned());\n            continue;', 'return None;')+'Some((file,line,col,message))}\n'
+(tmp/'format.rs').write_text(common[common.index('fn literal'):]+fmt+Path('oracle/format.rs').read_text())

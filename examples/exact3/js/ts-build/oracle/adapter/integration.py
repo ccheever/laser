@@ -109,3 +109,13 @@ def cli_cases():
         assert a[:3]==b[:3] and b[3]==1,(a,b)
         entries+=b[3]
     return dict(command='rustc --edition=2021 src/main.rs then compare against cargo test binary exact-ts-build',cases=len(cases),ts_request=entries)
+
+def reach():
+    cmd='cargo test --offline --locked -p exact-js-ts-build --lib --test seeded -- --show-output'
+    p=subprocess.run(cmd.split(),cwd=tree,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+    (tmp/'reach.log').write_text(p.stdout)
+    assert not p.returncode,p.stdout[-1000:]
+    tests=re.split(r'^---- (\S+) stdout ----$',p.stdout,flags=re.M)
+    calls={name:sorted(set(re.findall(r'TS_K_CALL (ts_\w+)',data))) for name,data in zip(tests[1::2],tests[2::2])}
+    assert len(calls)==27 and all(calls.values()),calls
+    return dict(command=cmd,tests=dict(sorted(calls.items())))

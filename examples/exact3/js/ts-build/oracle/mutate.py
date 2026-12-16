@@ -22,6 +22,10 @@ with tempfile.TemporaryDirectory() as work:
         src=Path('admission.lsrk').read_text()+src.split('\n',1)[1]+Path('oracle/prelude.lsrk').read_text()
     if test=='harness': src=Path('driver.lsrk').read_text()+src.split('\n',1)[1]+Path('oracle/driver_limits.lsrk').read_text()
     if test=='direct': src+=Path('oracle/fileindex.lsrk').read_text()
+    if sys.argv[1] in ('policy','cli'):
+        extra=Path('oracle/format.lsrk').read_text().split('\n',2)
+        idx=0 if test=='rules' else 1
+        src=extra[1-idx]+'\n'+src.replace('import ts_', 'import '+extra[idx].split(' import ')[1]+', ts_',1)+'\n'+extra[2]+Path('oracle/probes.lsrk').read_text()
     names=re.findall(r'fn (test_\w+)\(',src)
     assert names
     p.write_text(src.replace('fn test_','@export_abi\npub fn test_'))

@@ -10,6 +10,9 @@ def check():
         rows=list(csv.DictReader(table.open(),delimiter='\t'))
         baseline=next(r for r in rows if r['result']=='refused' and '..<' not in r['source'])
         verify=[baseline]+[r for r in rows if r['result']=='SURVIVED']
+        repeat=table.parent/'repeat'/table.name
+        if repeat.is_file():
+            verify.extend(r for r in csv.DictReader(repeat.open(),delimiter='\t') if r['result']=='SURVIVED' and name in ('cli','local'))
         if name=='policy':
             for token,changed in [('index>=11','index>=10'),('op==10 and skip','op==10 or skip')]:
                 at=next(i for i,line in enumerate(original.read_text().splitlines(),1) if token in line)
@@ -29,6 +32,12 @@ def check():
             # Both possible sites for the unqualified less-than mutation.
             row=next(r for r in rows if r['line']=='23' and r['result']=='SURVIVED')
             verify.append(dict(row,was='old<',became='old<='))
+        if name in ['policy','cli']:
+            seeds={'policy':[('comma<=left','comma>=left'),('space=n!=0','space=n==0'),('reference or global','reference and global'),('start==left and stop==right','start==left or stop==right'),('i-start==2','i-start==3'),('if staged:','if not staged:')],
+                   'cli':[('if symbol.len==11','if symbol.len==12'),('if dep:', 'if not dep:')]}
+            for token,changed in seeds[name]:
+                at=next(i for i,line in enumerate(original.read_text().splitlines(),1) if token in line)
+                verify.append(dict(line=at,was=token,became=changed))
         def run(cwd):
             return subprocess.run([sys.executable,'oracle/mutate.py',name],cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
         with tempfile.TemporaryDirectory() as tmp:

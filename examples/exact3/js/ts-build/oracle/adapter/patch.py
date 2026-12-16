@@ -121,3 +121,45 @@ def patch(src):
     p=src/'snapshot.rs'
     s=p.read_text()
     p.write_text(s[:s.index('const SOURCE_EXTENSIONS')]+(here/'candidates.rs').read_text()+s[s.index('fn collect_exports_targets'):])
+    p=src/'admit.rs'
+    s=p.read_text()
+    s=s.replace('if it.name == "Intl" {','if ts_k_ffi::policy::ffi::ts_intl_ref(it.name.as_bytes(),true,false).unwrap() {')
+    import re
+    s,count=re.subn(r'if is_intl_member_method\(prop\).*?id.name == "globalThis"\s*\)\)', '''if ts_k_ffi::policy::ffi::ts_intl_ref(prop.as_bytes(),false,
+                 matches!(it.object.get_inner_expression(),Expression::Identifier(id) if id.name=="globalThis")).unwrap()''',s,flags=re.S)
+    assert count==2
+    s=s[:s.index('        let clause = bundle[')]+'''        let raw=bundle[export.range.clone()].as_bytes();
+        let mut buf=vec![0;raw.len()];
+        let n=ts_k_ffi::policy::ffi::ts_export(raw,&mut buf).unwrap();
+        let clause=std::str::from_utf8(&buf[..usize::try_from(n).unwrap()]).unwrap();
+'''+s[s.index('        let start = export.range.start'):]
+    p.write_text(s)
+    p=src/'check.rs'
+    s=p.read_text()
+    s=s[:s.index('        let Some((site, message))')]+'''        let mut pos=[0;3];
+        let start=ts_k_ffi::policy::ffi::ts_site(row.as_bytes(),&mut pos).unwrap();
+        if start==0 {
+            messages.push(row.to_owned());
+            continue;
+        }
+        let (file,line,col,message)=(&row[..pos[0] as usize],pos[1],pos[2],&row[start as usize..]);
+'''+s[s.index('        let Some(resolved) = checker_input'):]
+    p.write_text(s)
+    s=body(s,'fn checker_input(','''    use ts_k_ffi::policy::ffi as k;
+    if !k::ts_probe(line.as_bytes()).unwrap() {return None}
+    let resolved=stage.join(line).canonicalize().ok()?;
+    let file=resolved.file_name().map_or(&[][..],|f|f.as_encoded_bytes());
+    let library=checker_dir.is_some_and(|dir|resolved.parent()==Some(dir));
+    let permitted=k::ts_permit(file,resolved.starts_with(stage),library).unwrap();
+    (permitted && resolved.is_file()).then_some(resolved)''')
+    p.write_text(s.replace('use std::path::{Component, Path, PathBuf};','use std::path::{Path, PathBuf};'))
+    p=src/'admit.rs'
+    s=p.read_text()
+    s=s.replace('if export.as_ref().map(|clause| &clause.range) != range.as_ref() {','''let matches_range=|a:Option<&Range<usize>>,b:Option<&Range<usize>>| {
+            let endpoints=|r:&Range<usize>|(r.start as u64,r.end as u64);
+            let (x,y)=a.map_or((0,0),endpoints);
+            let (u,v)=b.map_or((0,0),endpoints);
+            ts_k_ffi::policy::ffi::ts_range(a.is_some(),x,y,b.is_some(),u,v).unwrap()
+        };
+        if !matches_range(export.as_ref().map(|clause| &clause.range), range.as_ref()) {''')
+    p.write_text(s.replace('parsed.range == (0..slice.len())','matches_range(Some(&parsed.range),Some(&(0..slice.len())))'))
