@@ -2295,3 +2295,19 @@ independently to aa4e82d684f. A clean clone with this change alone
 built all 589 production inputs on both targets with Lean in 263.06 s
 from an empty cache. It leaves all test drivers and Rust out of the
 build. See [the recorded run](research.md#build-mode-on-the-integration-snapshot-alone).
+
+## File token caches and row candidates
+
+### params
+
+Import [shared/file_tokens.lsrk](shared/file_tokens.lsrk) for FileTokens
+and the name payload of Tokens::from_parsed. The
+[recipe](EXPORTS.md#file-token-caches-and-row-candidates) stages the
+token_ops sibling. Use cl_file_tokens_names after the design decision,
+cl_file_tokens_read for the saved pairs, and cl_file_token_kinds on
+the actual tags expression before cl_var_tokens_refusal.
+cl_file_tokens_own consumes the triples your authored scan publishes.
+Use cl_file_literal_find for the membership test in carry_view.
+The [examples](shared/file_tokens_test.lsrk) call your rewrite and
+refusal operations directly. The checked attribute writer, general
+Forma check and caller expansion still need their producers.

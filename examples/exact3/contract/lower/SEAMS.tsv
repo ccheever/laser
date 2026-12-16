@@ -54,8 +54,8 @@ Column and scale::evaluate	callback	contract/lower/src/collection.rs,contract/lo
 Check::warnings emit	callback	contract/lower/src/termination.rs	1106	published
 ParamToken metadata and written ranges	payload	contract/lower/src/params.rs	1043	published
 params::Folded override probes	object	contract/lower/src/params.rs	1043	published
-FileTokens.parsed and own literals	map	contract/lower/src/var_tokens.rs	1013	open
-Tokens.names and row kind candidates	map	contract/lower/src/var_tokens.rs	1013	open
+FileTokens.parsed and own literals	map	contract/lower/src/var_tokens.rs	1013	published
+Tokens.names and row kind candidates	map	contract/lower/src/var_tokens.rs	1013	published
 var_tokens::rewrite_element_attrs writer	callback	contract/lower/src/var_tokens.rs	1013	open
 params::rewrite::Visit and source_parts	callback	contract/lower/src/params/rewrite.rs	950	open
 params::rewrite_component scoped naming	callback	contract/lower/src/params/rewrite.rs	950	open

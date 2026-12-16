@@ -53,6 +53,17 @@ def builder_sources(src, source):
     return modules,suffix
 
 
+def stage_file_tokens(work):
+    # Use the same state parser, tag expansion, Forma spelling and physical
+    # row predicates as the production join. Include the two consumers.
+    from groups import assemble
+    roots=('base_append', 'base_write_le', 'cs_state_of', 'cl_motion_is_row', 'cl_tags_rows', 'cl_theme_inherit_kind',
+           'cl_var_tokens_tokens_from_parsed', 'forma_kind_name',
+           'cl_var_tokens_rewrite', 'cl_var_tokens_refusal')
+    body=reachable(import_records(assemble()[0]),roots)
+    (work/'token_ops.lsrk').write_text(body.replace('@export_abi\n',''))
+
+
 def stage_forma(src,work):
     # Lower already publishes design.lsrk. Keep the unmodified Forma
     # inputs in one sibling with their two external imports.
@@ -231,6 +242,7 @@ def shared_checks(run, src, work, laser):
     stage_term_emit(src,work)
     stage_route_lower(src,work)
     stage_forma(src,work)
+    stage_file_tokens(work)
     stage_style_check(src,work)
     stage_anatomy(src,work)
     stage_roles(src,work)

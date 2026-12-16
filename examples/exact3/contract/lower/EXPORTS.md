@@ -1314,3 +1314,42 @@ the following buffers for one checked design generation.
 The [probe cases](shared/param_folded_test.lsrk) include an interleaved
 icon, shared names, collisions, negative zero and duplicate overrides.
 The upstream Forma producer still has to check the materialized design.
+
+## File token caches and row candidates
+
+Import [file_tokens.lsrk](shared/file_tokens.lsrk) with types, design,
+the syntax document loan and their dependencies. Run
+`stage_file_tokens(work)` in [oracle/shared.py](oracle/shared.py) for
+the token_ops sibling. It selects the original declarations for
+params, tags, state parsing, Forma, base cursors and style admission
+from the same production sources as the combined library.
+[The consumer](shared/file_tokens_test.lsrk) shows both params calls.
+
+* Call `cl_file_tokens_new` once for an authored file and its carried
+  rows handle. Use the same nonzero generation for the syntax lease
+  and design state. The cache and byte arena belong to this job.
+  Both lazy handles start at u32 max. Initializing one leaves the
+  other untouched.
+* At design phase two, call `cl_file_tokens_names` with declaration
+  pairs in design order and the matching Forma kind bytes. Each pair
+  has two little-endian u32 lengths followed by key and value bytes.
+  Provide two selection words per declaration and temporary space for
+  the resulting pairs. The params operation selects original ordinals,
+  skipping param names. An eligible motion fold zips the two inputs.
+  A fresh check with different counts preserves names with empty kinds.
+  Failure publishes nothing and rolls back appended bytes.
+* After publication use `cache.at(file.source.tokens)` for the designed
+  and parsed flags. `cl_file_tokens_read` copies the saved pairs into
+  scratch and returns the length or u32 max. Give only that prefix to
+  `cl_var_tokens_rewrite` and `cl_var_tokens_refusal`. For the latter,
+  `cl_file_token_kinds` takes the original attribute and tags expression
+  loan. Its result has the same length convention. It strips one syntax
+  state, handles motion and fonts, then selects the kinds admitted by
+  any physical row. The keys follow Forma order with empty values.
+* Pass the used triples from `cl_var_tokens_scan(own: true)` and the
+  same syntax document to `cl_file_tokens_own`. Reserve two u32 buckets
+  per triple. Retain the initialized buckets, cells and entries unchanged
+  for this file. `cl_file_literal_find` returns the first matching span
+  node or u32 max. Line, start and end column and source identify a
+  span. Changing occurrence alone keeps a match. Discard these loans
+  on a generation or revision change.

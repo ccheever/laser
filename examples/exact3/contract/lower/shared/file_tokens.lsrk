@@ -1,0 +1,174 @@
+from "types.lsrk" import ClFileTokens, ClTokens, ClNoted
+from "design.lsrk" import ClDesignState, cl_design_publish, cl_design_reuse
+from "document.lsrk" import CsAstLease, CsAstEntry, CsAstSpan, cs_ast_span
+from "token_ops.lsrk" import base_append, base_write_le, cs_state_of, cl_motion_is_row, cl_tags_rows, cl_theme_inherit_kind, cl_var_tokens_tokens_from_parsed, forma_kind_name
+
+// Per-file once cells. A job owns the token rows and their byte arena.
+// The literal index borrows one immutable authored syntax revision.
+pub record ClTokenFile:
+  generation: u64
+  source: ClFileTokens
+  size: u32
+  revision: u32
+  limit: u32
+
+pub fn cl_file_tokens_new(generation: u64, file, carried_rows: u32) -> ClTokenFile:
+  requires file<4294967295
+  let source=ClFileTokens(file:, tokens: 4294967295, own: 4294967295, carried_rows:)
+  return ClTokenFile(generation:, source:, size: 0, revision: 0, limit: 0)
+
+// The params reader takes pairs of UTF-8 strings with little-endian lengths.
+fn cl_token_pair(key, value: Slice[u8], edit dst: Slice[u8], edit state: Slice[u32]) -> bool:
+  facets fuel
+  if not base_write_le(edit dst:, edit state:, x: as_u64(key.len), n: 4): return false
+  if not base_write_le(edit dst:, edit state:, x: as_u64(value.len), n: 4): return false
+  if not base_append(s: key, edit dst:, edit state:): return false
+  return base_append(s: value, edit dst:, edit state:)
+
+// The selected rows refer to original ordinals, including skipped params.
+// A failed fold leaves names usable with absent kinds.
+fn cl_token_names(declarations, kinds: Slice[u8], reused: bool, edit selected: Slice[u32], edit dst: Slice[u8]) -> u32:
+  facets fuel
+  let count=cl_var_tokens_tokens_from_parsed(declarations:, checked: kinds.len, reused:, edit rows: selected)
+  if count==4294967295: return count
+  var state: FixedArray[u32,2]=fixed_new()
+  var word: FixedArray[u8,16]=fixed_new()
+  var p: u32=0
+  var row: u32=0
+  var i: u32=0
+  while row<count:
+    let length=declarations.read_u32_le(p)
+    let next=p+8+length+declarations.read_u32_le(p+4)
+    if i==selected[2*row]:
+      let id=selected[2*row+1]
+      var n: u32=0
+      if id!=4294967295:
+        n=forma_kind_name(kind: as_u32(kinds[id]), edit dst: word.as_mut_slice())
+        if n>16: return 4294967295
+      let key=declarations.tail(p+8).take(length)
+      if not cl_token_pair(key:, value: word.as_slice().take(n), edit dst:, edit state: state.as_mut_slice()): return 4294967295
+      row+=1
+    i+=1
+    p=next
+  return state[0]
+
+// Lazy initialization is independent of literal discovery. No handle or
+// partial bytes escape on insufficient workspace or a failed arena push.
+pub fn cl_file_tokens_names(edit file: ClTokenFile, generation: u64, edit design: ClDesignState, declarations, kinds: Slice[u8], edit selected: Slice[u32], edit dst: Slice[u8], edit cache: Arena[ClTokens], edit data: Arena[u8]) -> bool:
+  facets fuel
+  if generation!=file.generation or file.source.tokens!=4294967295: return false
+  if design.generation!=generation or design.phase!=2: return false
+  let reused=cl_design_reuse(state: design, generation:)!=4294967295
+  let n=cl_token_names(declarations:, kinds:, reused:, edit selected:, edit dst:)
+  let start=data.len
+  if start==4294967295 or n==4294967295 or n>4294967295-start: return false
+  for i in 0..<n:
+    if not data.push(dst[i]):
+      while data.len>start: data.pop()
+      return false
+  if not cl_design_publish(edit state: design, generation:, edit cache:, names: start):
+    while data.len>start: data.pop()
+    return false
+  var source=file.source
+  source.tokens=design.source.tokens
+  file.source=source
+  file.size=n
+  return true
+
+pub fn cl_file_tokens_read(file: ClTokenFile, generation: u64, cache: Arena[ClTokens], data: Arena[u8], edit dst: Slice[u8]) -> u32:
+  facets fuel
+  if file.generation!=generation or file.source.tokens>=cache.len: return 4294967295
+  let start=cache.at(file.source.tokens).names
+  let n=file.size
+  if n>dst.len: return 4294967295
+  if start>data.len or n>data.len-start: return 4294967295
+  for i in 0..<n: dst[i]=data.at(start+i)
+  return n
+
+// The diagnostic accepts a kind if any physical row admits it. Emit in
+// Forma order even when the shorthand expands to several matching rows.
+pub fn cl_file_token_kinds(attr, text: Slice[u8], nodes: Slice[u32], edit dst: Slice[u8]) -> u32:
+  facets fuel
+  let sep=cs_state_of(attr:)
+  var start: u32=0
+  if sep!=4294967295: start=sep+1
+  let name=attr.tail(start)
+  var first: u32=0
+  var stop: u32=5
+  var rows: FixedArray[u8,256]=fixed_new()
+  var count: u32=0
+  if cl_motion_is_row(name:):
+    first=5
+    stop=7
+  else if name.len==4 and name.eq_at(0,b"font"):
+    first=7
+    stop=8
+  else if name.len==11 and name.eq_at(0,b"font-family"):
+    first=8
+    stop=9
+  else:
+    count=cl_tags_rows(name:, text:, nodes:, edit dst: rows.as_mut_slice())
+    if count>256: return 4294967295
+  var state: FixedArray[u32,2]=fixed_new()
+  var word: FixedArray[u8,16]=fixed_new()
+  for kind in first..<stop:
+    var allowed=kind>=5
+    for j in 0..<count:
+      if cl_theme_inherit_kind(kind:, rows: rows.as_slice().tail(j).take(1)):
+        allowed=true
+        break
+    if allowed:
+      let n=forma_kind_name(kind:, edit dst: word.as_mut_slice())
+      if not cl_token_pair(key: word.as_slice().take(n), value: b"", edit dst:, edit state: state.as_mut_slice()): return 4294967295
+  return state[0]
+
+// Syntax Span equality ignores occurrence. Buckets store the first span
+// node plus one so that node zero remains representable.
+fn cl_literal_slot(lease: CsAstLease, edit entries: Arena[CsAstEntry], cells: Slice[u64], slots: Slice[u32], span: CsAstSpan) -> u32:
+  facets fuel
+  if slots.len==0: return 0
+  let key=(span.line^span.source_id)^(span.col<<8)^span.end_col
+  var at=key%slots.len
+  for i in 0..<slots.len:
+    if slots[at]==0: return at
+    let node=slots[at]-1
+    if node>=lease.rows: return slots.len
+    let row=cs_ast_span(lease:, edit entries:, cells:, node:)
+    if row.line==span.line and row.col==span.col and row.end_col==span.end_col and row.source_id==span.source_id: return at
+    at+=1
+    if at==slots.len: at=0
+  return slots.len
+
+// Feed exactly the initialized triples from cl_var_tokens_scan(own: true).
+pub fn cl_file_tokens_own(edit file: ClTokenFile, lease: CsAstLease, edit entries: Arena[CsAstEntry], cells: Slice[u64], hits: Slice[u32], edit slots: Slice[u32]) -> bool:
+  facets fuel
+  if lease.generation==0 or as_u64(lease.generation)!=file.generation or lease.root!=file.source.file: return false
+  if file.source.own!=4294967295 or lease.rows>entries.len or lease.cells>cells.len: return false
+  if lease.root>=lease.rows or entries.at(lease.root).kind!=20: return false
+  if hits.len%3!=0 or hits.len/3>slots.len/2: return false
+  let limit=hits.len/3*2
+  for i in 0..<limit: slots[i]=0
+  for i in 0..<hits.len/3:
+    let node=hits[i*3+1]
+    if node>=lease.rows or hits[i*3+2]!=1: return false
+    let entry=entries.at(node)
+    if entry.kind!=2 or entry.start>lease.cells or lease.cells-entry.start<5: return false
+    let span=cs_ast_span(lease:, edit entries:, cells:, node:)
+    let at=cl_literal_slot(lease:, edit entries:, cells:, slots: slots.take(limit), span:)
+    if at==limit: return false
+    if slots[at]==0: slots[at]=node+1
+  var source=file.source
+  source.own=0
+  file.source=source
+  file.revision=lease.revision
+  file.limit=limit
+  return true
+
+pub fn cl_file_literal_find(file: ClTokenFile, lease: CsAstLease, edit entries: Arena[CsAstEntry], cells: Slice[u64], slots: Slice[u32], span: CsAstSpan) -> u32:
+  facets fuel
+  if file.source.own!=0 or file.limit>slots.len or lease.root!=file.source.file: return 4294967295
+  if as_u64(lease.generation)!=file.generation or lease.revision!=file.revision: return 4294967295
+  if lease.rows>entries.len or lease.cells>cells.len: return 4294967295
+  let at=cl_literal_slot(lease:, edit entries:, cells:, slots: slots.take(file.limit), span:)
+  if at==file.limit or slots[at]==0: return 4294967295
+  return slots[at]-1

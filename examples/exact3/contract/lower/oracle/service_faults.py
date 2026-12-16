@@ -23,7 +23,7 @@ def check_faults(root, name):
                       'component_names': ('component_names', 1), 'asset_windows': ('asset_windows', 1),
                       'asset_catalog': ('asset_catalog', 2), 'asset_read': ('asset_read', 1),
                       'route_lower': ('route_lower', 1), 'term_emit': ('term_emit', 1),
-                      'thunk_index': ('thunk_index', 1), 'param_folded': ('param_folded', 1),
+                      'thunk_index': ('thunk_index', 1), 'param_folded': ('param_folded', 1), 'file_tokens': ('file_tokens', 1),
                       'fold_sources': ('fold_sources', 1), 'param_ranges': ('param_ranges', 1), 'cli_result': ('cli_result', 3)}[name]
     with tempfile.TemporaryDirectory(dir=root) as folder:
         work=Path(folder)
@@ -36,7 +36,7 @@ def check_faults(root, name):
                      'records', 'builder', 'tables', 'rows', 'admission', 'row_check', 'row_ops', 'equality', 'equality_ops',
                      'component_names', 'component_name_ops', 'asset_windows', 'asset_catalog', 'asset_read', 'asset_ops',
                      'route_lower', 'route_ops', 'term_emit', 'term_emit_ops', 'param_ranges', 'cli_result', 'cli_result_test',
-                     'param_folded', 'folding', 'checksum', 'fold_ops', 'fold_sources', 'expanded', 'syntax_equality', 'thunk_ops', 'thunk_index', 'thunk_index_test'):
+                     'file_tokens', 'token_ops', 'param_folded', 'folding', 'checksum', 'fold_ops', 'fold_sources', 'expanded', 'syntax_equality', 'thunk_ops', 'thunk_index', 'thunk_index_test'):
             path=root/(part+'.lsrk')
             if path.exists():
                 shutil.copyfile(path,work/path.name)
@@ -66,6 +66,9 @@ def check_faults(root, name):
                      ('or not refused.push(name):','or name==42 or not refused.push(name):')]
         elif service=='component_names':
             changes=[('if not rows.push(ClComponentName(', 'if generation==42 or not rows.push(ClComponentName(')]
+        elif service=='file_tokens':
+            changes=[('if not data.push(dst[i]):','if (generation==41 and i==2) or not data.push(dst[i]):'),
+                     ('if not cl_design_publish(', 'if generation==42 or not cl_design_publish(')]
         elif service in ('equality','asset_windows','param_folded'):
             changes=[]
         elif service=='row_check':
