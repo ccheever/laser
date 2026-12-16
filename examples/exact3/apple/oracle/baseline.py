@@ -36,7 +36,7 @@ def parity(report,lead):
     if not native.get('provider_clients') or not native.get('shared_storage'):return False
     if not all(native['skip-'+which]['exit'] for which in ('SHOT_VISIT','GESTURE_SYNC')):return False
     group=report['groups']['gestures']
-    if group['failures']!=['integrated Full Cargo suites did not pass']:return False
+    if group.get('nonrefused') or group['failures']!=['integrated Full Cargo suites did not pass']:return False
     suite=group['integration']
     if suite['exit']!=101 or suite['image-consumer']['exit']:return False
     if any(suite[k]['failed'] or not suite[k]['passed'] for k in ('dependent','focused')):return False

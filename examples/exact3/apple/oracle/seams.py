@@ -95,7 +95,7 @@ def prepare(name, mode):
 def gesture_sample(cwd):
     # Use the group's existing cache format and runner. Recompute its
     # fingerprints in the disposable copy before staging the exact TSVs.
-    # No group file is rewritten, even in the clone.
+    # Include the lead replay extensions in the disposable client digest.
     import runpy
     path=root/'gestures/evidence.json'
     record=json.loads(path.read_text()) if path.exists() else {}
@@ -113,9 +113,13 @@ def gesture_sample(cwd):
         imported={}
         for name in names:
             key=audit['fingerprint'](name)
+            saved=cache/(key+'.json')
+            pin=os.environ['K_PIN']
+            if saved.exists() and json.loads(saved.read_text())['pin']!=pin:
+                saved.rename(cache/(key+'.previous'))
             meta=replay.get('mutation_provenance',{}).get(name,{})
-            if (meta.get('seed'),meta.get('limit'),meta.get('inputs'))!=(
-                    audit['seed'],audit['limit'],key):
+            if (meta.get('pin'),meta.get('seed'),meta.get('limit'),meta.get('inputs'))!=(
+                    pin,audit['seed'],audit['limit'],key):
                 fresh.append(name)
                 continue
             imported[name]=meta

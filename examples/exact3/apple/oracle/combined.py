@@ -108,6 +108,14 @@ def run_group(name):
         # A copied report from another machine is never evidence of this run.
         if not mode: (cwd/'evidence.json').unlink(missing_ok=True)
         if name=='gestures' and not group_build:
+            # Extend the isolated replay before fingerprinting. Keep the
+            # group's own tests, Rust vectors and K implementation intact.
+            guards=(root/'oracle/gesture_boundaries.lsrk').read_text()
+            with (cwd/'oracle/boundary.lsrk').open('a') as f: f.write(guards)
+            with (cwd/'oracle/wasm.mjs').open('a') as f:
+                f.write((root/'oracle/gesture_memory.mjs').read_text())
+            state['lead_boundaries']=guards.count('pub fn test_gesture_')
+            state['lead_wasm_controls']=['normal append','allocation failure and retry']
             state['mutation_source']=seams.gesture_sample(cwd)
             env.setdefault('GESTURE_MUTATION_JOBS','2')
         if name=='gestures' and sys.platform=='darwin':
@@ -141,10 +149,13 @@ def run_group(name):
             state['shared']=data.get('shared',{})
             expected=state['mutation_source']
             assert set(state['mutations'])==set(expected['files']).union(expected['group_runner'])
+            state['nonrefused']=[]
             for stem, count in state['mutations'].items():
                 meta=state['mutation_provenance'][stem]
+                assert meta['pin']==report['compiler']
                 assert count==meta['limit']==expected['limit'] and meta['seed']==expected['seed']
-                assert all(row.split('\t')[5]=='refused' for row in replay['mutations'][stem][1:]),stem
+                state['nonrefused'].extend(row for row in replay['mutations'][stem][1:] if row.split('\t')[5]!='refused')
+            if state['nonrefused']: failed.append(name)
             state['integration']=data.get('rung3')
             state['failures']=data.get('failures',[])
         elif name!='lead':
