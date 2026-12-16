@@ -81,8 +81,10 @@ reference. All Cargo builds are release, offline and locked.
   K call changes the answer or fails the probe.
 - Use `./check.sh dependent` after the instrumented build to repeat
   [contract-lower](dependent.json). This consumer exercises a step
-  range in a real declaration. The ordinary SVG suite runs in the
-  group check, but its trace has no timeline calls.
+  range in a real declaration. Its separate binding injects a
+  refusal on parser skip because the stock test only checks acceptance.
+  A second run skips grammar publication. Both must fail on the range
+  attribute. The SVG suite also runs, but never calls these bindings.
 - Use `./check.sh build` for just the joined library without Rust
   sources, `./check.sh slice` for a shorter [replay](slice.json),
   or `./check.sh bench` for [timing and memory](baseline.json).

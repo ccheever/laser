@@ -271,3 +271,23 @@ for budgets, caps tests, issues and LLP references and metadata, then
 separately. The results included seven budget categories, 22 cap tests
 and 2,475 references in 74,425 files with zero errors or unchecked
 references.
+
+## Dependent regression
+
+[observed] The [contract-lower run](dependent.json) passed 205 tests
+on both stock and overlay, plus the three ignored operand limits
+run separately on each. Its runtime trace reached ks_timeline_link,
+ks_timeline_is_linked and ks_timeline_parse. The test
+transition_and_range_accept_disabled_and_step_timing lowers a
+declaration with animation-range set to 50% 50%.
+
+[observed] The first negative run replaced the parser with a zero
+return and untouched buffers. Cargo returned 0 and printed
+`test transition_and_range_accept_disabled_and_step_timing ... ok`.
+A zero length means success. This consumer checks acceptance and
+does not compare edges. A second instrumented binding for this
+consumer returns the refusal sentinel −1 when the parser is skipped.
+The unchanged regression failed with lower-attr-value for that
+substitution and separately for a missing grammar link. The original
+default-result probes still run in the method and vector checks.
+Use those comparisons to detect a wrong range on success.

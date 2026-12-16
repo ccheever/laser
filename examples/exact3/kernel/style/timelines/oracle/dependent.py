@@ -56,7 +56,19 @@ def check():
     report["compiler_pin"] = c.run("git", "rev-parse", "--verify", os.environ["K_PIN"]+"^{commit}").strip()
     report["rustc"] = c.run("rustc", "--version").strip()
     report["library_sha256"] = hashlib.sha256((abi / "libstyle.a").read_bytes()).hexdigest()
-    flags = f"-Ldependency={abi} --extern=laser_style={abi}/liblaser_style.rlib"
+    # The upstream test checks acceptance only. Default::default() for
+    # this i64 return means success with empty output, indistinguishable
+    # from a valid default range to that test. Inject a refusal as well.
+    controls = work / "lower-controls"
+    controls.mkdir(exist_ok=True)
+    src = (abi / "style.rs").read_text()
+    marker = '==Ok("ks_timeline_parse")\n    }) {return Ok(Default::default());}'
+    assert src.count(marker) == 1
+    refusal = marker.replace("Default::default()", "-1")
+    (controls / "style.rs").write_text(src.replace(marker, refusal))
+    c.run("rustc", "-O", "--edition=2021", "--crate-name", "laser_style", "--crate-type", "rlib",
+          controls / "style.rs", "-Lnative="+str(abi), "-lstatic=style", "--out-dir", controls)
+    flags = f"-Ldependency={controls} --extern=laser_style={controls}/liblaser_style.rlib"
     trace = work / "lower.trace"
     for key in ("lower-stock", "lower-overlay"):
         prepare(key)
@@ -77,17 +89,21 @@ def check():
         print(key, stage[key], flush=True)
     assert stage["lower-stock"] == stage["lower-overlay"]
     stage["bindings"] = sorted(set(trace.read_text().splitlines()))
-    assert "ks_timeline_parse" in stage["bindings"]
-    trace.write_text("")
+    required = {"ks_timeline_link", "ks_timeline_is_linked", "ks_timeline_parse"}
+    assert required.issubset(stage["bindings"])
     name = "transition_and_range_accept_disabled_and_step_timing"
-    log = c.run("cargo", "test", "--release", "--offline", "--locked", "--manifest-path",
-                work/key/"Cargo.toml", "--target-dir", c.target/key, "-p", "contract-lower",
-                "--test", "llp1245_regressions", name, "--", "--exact",
-                env=dict(env, KS_SKIP_K="ks_timeline_parse"), rejected=True)
-    assert "ks_timeline_parse" in trace.read_text().splitlines()
-    assert name+" ... FAILED" in log and "test result: FAILED." in log, log
-    stage["refused_without_parser"] = name
-    print("Skipped parser refused by", name, flush=True)
+    stage["refused"] = {}
+    for fault in ("ks_timeline_link", "ks_timeline_parse"):
+        trace.write_text("")
+        log = c.run("cargo", "test", "--release", "--offline", "--locked", "--manifest-path",
+                    work/key/"Cargo.toml", "--target-dir", c.target/key, "-p", "contract-lower",
+                    "--test", "llp1245_regressions", name, "--", "--exact",
+                    env=dict(env, KS_SKIP_K=fault), rejected=True)
+        assert required.issubset(trace.read_text().splitlines())
+        assert name+" ... FAILED" in log and "test result: FAILED." in log, log
+        assert "lower-attr-value" in log and "animation-range" in log
+        stage["refused"][fault] = name
+        print("Skipped", fault, "refused by", name, flush=True)
 
 
 if __name__ == "__main__":
