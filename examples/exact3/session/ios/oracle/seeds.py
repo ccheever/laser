@@ -10,7 +10,7 @@ changes=[
  ('boot','if not booted','if booted','pool_boot_7'),
  ('row','if primary:','if not primary:','row_0'),
  ('resource','if id.len==0','if id.len!=0','row_0'),
- ('lease_json','if n<0:','if n>0:','lease_diagnostic'),
+ ('lease_json','if (again>>32)!=1:', 'if (again>>32)==1:', 'lease_diagnostic'),
  ('expired','>=600000','>600000','idle_0'),
  ('release','if released: return 0','if released: return 1','release'),
  ('container','i>=id.len','i>id.len','private_paths'),
@@ -36,7 +36,7 @@ changes=[
  ('connect','elapsed_ms>=30000','elapsed_ms>30000','host_policy'),
  ('key','random.len!=32','random.len==32','restart'),
  ('main','job[3]==4','job[3]==5','lease_scanner'),
- ('lease_json','dst[at]=44','dst[at]=45','lease_space')
+ ('lease_json','return as_i64(at)+','return 1+as_i64(at)+','lease_space')
 ]
 
 def mutants(body,data):
