@@ -124,6 +124,10 @@ def expansion_sources(work,code):
         shutil.copy(dep,work)
     body=re.sub(r"(?m)^(?:  )+",lambda m:"\t"*(len(m[0])//2),body)
     body=re.sub(r"\bCtExpansion\b","CtInputExpansion",body)
+    # Wasm treats public root functions as host exports. Arena loans
+    # belong inside a K invocation, as in the sibling source tests.
+    body,count=re.subn(r"(?m)^pub fn (ct_input_(?:ambiguous|expand)\()",r"fn \1",body)
+    assert count==2
     return imports+"\n\n"+code+"\n"+body,[path,*deps]
 
 def join(ctx,full=False):
