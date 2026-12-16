@@ -12,7 +12,7 @@ import sys
 env = os.environ
 mode = sys.argv[1]
 w = Path(env['TMPDIR'])
-root = Path(env['RUST_TREE'])
+root = Path(env.get('RUST_TREE',w/'no-rust')).resolve()
 laser = env['LASER']
 k = w/'webderives.lsrk'
 abi = w/'webderives.rs'
@@ -91,6 +91,9 @@ def harvest():
     print(stage['generated'],flush=True)
     result = run(w/'oracle')
     result+=writers(derive)
+    (w/'audit.rs').write_text(extract.audit(src))
+    run('rustc','--edition=2021','-O',w/'audit.rs','-o',w/'audit')
+    result+=run(w/'audit')
     structures()
     path = Path('oracle/vectors.tsv')
     if mode == 'harvest':
@@ -147,13 +150,13 @@ def cases():
             import leaf_vectors
             yield leaf_vectors.case(i, args, result, literal)
             continue
-        if op in ('validation','project','call','definition'):
+        if op in ('validation','project','call','definition','resource'):
             import visit_vectors
             yield visit_vectors.writer(i,op,args,result,literal)
             continue
-        if op in ('field','graph'):
+        if op in ('field','graph','order','sensitive'):
             import visit_vectors
-            yield visit_vectors.case(i, op, args, result)
+            yield visit_vectors.case(i, op, args, result, literal)
             continue
         a, b = args
         yield f"""pub fn test_web_derives_{i}() -> bool:
@@ -194,6 +197,11 @@ def replay():
         ('if mode==2 and not boot:', 'if mode==2 and boot:', 'derives_validation'),
         ('b"routeTop()"','b"routeBot()"','derives_project'),
         ('b"=routeLocal("','b"=wrongLocal("','derives_definition'),
+        ('while j>lo:', 'while false:', 'derives_order'),
+        ('if op==43 or op==44:', 'if false:', 'derives_resource'),
+        ('if not address: value=frame', 'if true: value=frame', 'derives_graph'),
+        ('if not address: value=frame', 'if false: value=frame', 'derives_graph'),
+        ('if prop>=2:', 'if prop>2:', 'derives_sensitive'),
         ('if src==clean:', 'if src!=clean:', 'derives_graph'),
     ]:
         assert source.count(old) == 1
@@ -216,7 +224,7 @@ def mutations():
 def joined():
     import join
     path=join.combined(w)
-    for name,flags in [('native',['--static-lib',path.with_suffix('.a')]),
+    for name,flags in [('native',['--emit-abi',path.parent,'--static-lib',path.parent/'libwebjoined.a']),
                        ('wasm32',['--target=wasm32','-o',path.with_suffix('.wasm')])]:
         log=run(laser,'build',path,'--release','--lean',*flags)
         a,n=map(int,re.search(r'LEAN (\d+)/(\d+)',log).groups())
@@ -232,6 +240,7 @@ def main():
         return
     build()
     if mode=='publication':
+        joined()
         import integrate,compare,publication
         integrate.install()
         compare.collect('stock-pages')

@@ -23,6 +23,14 @@ pub(crate) fn run(
     let mut pending: Option<Installed> = None;
     let mut started = None;
     let mut installed = BTreeMap::new();
+    let mut keys = Vec::new();
+    let mut ends = Vec::new();
+    let mut rows = Vec::new();
+    let lookup = |keys: &[u8], ends: &[u32], name: &str| {
+        let slot = xtc::xtc_part_lookup(keys, ends, name.as_bytes()).unwrap();
+        assert_ne!(slot, u32::MAX);
+        slot.checked_sub(1).map(|i| i as usize)
+    };
     loop {
         let op = xtc::xtc_parts_install(
             action,
@@ -64,10 +72,16 @@ pub(crate) fn run(
                 1 => (),
                 2 => {
                     validate_manifest(core, &f.target)?;
+                    for (key, part) in &core.parts {
+                        keys.extend_from_slice(key.as_bytes());
+                        ends.push(u32::try_from(keys.len()).unwrap());
+                        rows.push(part);
+                    }
                     reply[2] = core.component as u64;
                 }
                 3 => {
-                    if let Some(part) = core.parts.get(name) {
+                    if let Some(slot) = lookup(&keys, &ends, name) {
+                        let part = rows[slot];
                         reply[2] = 1;
                         reply[3] = part.archive_bytes;
                     }
@@ -83,7 +97,7 @@ pub(crate) fn run(
                 }
                 5 => {
                     let fetch = Fetch {
-                        hash: core.parts[name].sha256.clone(),
+                        hash: rows[lookup(&keys, &ends, name).unwrap()].sha256.clone(),
                         ..f.clone()
                     };
                     started = Some(std::time::Instant::now());

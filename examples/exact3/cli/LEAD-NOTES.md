@@ -101,8 +101,20 @@ translation calls. See `admission/context.lsrk` for the joined consumer.
 The consumer in admission/context.lsrk removes the context dependency from `cli/src/ops/check_admit.rs`
 (426) and `cli/src/ops/check.rs` (417). The consumer passed
 264 whole-plan cases and eight skip or replacement checks. See the
-focused results in admission/context-comparison.json. The group still
-owns callback collection in check.rs.
+focused results in admission/context-comparison.json. The joined check and
+consumer sweep free check_admit.rs (426) at rung 2. The source keeps
+the borrowed Rust signatures for caller compatibility. The group still
+owns callback collection in check.rs (417). The two Sites and guidance
+entries in SEAMS.tsv preserve the original dependency list. Their
+remaining Rust producer is check.rs.
+
+Use the Contract owner's schema from contract/cli/shared.lsrk.
+The join stages this unchanged as contract_cli.lsrk. For check.rs
+(417) call xcli_session_call and xcli_session_done in admission/session.lsrk.
+For check_overlays.rs (37), resolve keys with cli_cx_key_step, consult
+xcli_session_buffer and submit accepted rows via cli_overlay_put. The
+adapter hands the finished pairs to the Rust compiler. Keep the graph
+driver request open for these callers and release.rs (1,156).
 
 ## release
 
@@ -115,3 +127,37 @@ Do not recreate the clipboard predicate or rebuild an index of authored
 sites in release. This removes one dependency from
 `cli/src/ops/release.rs` (1,156). Its packaging and provider seams
 remain separate.
+
+Import `xcli_receipt_document` and `xcli_receipt_pair` from
+`shared/receipt.lsrk` through `release/receipt_client.lsrk`.
+Use these instead of the untagged Receipt enum and pair assembly in
+`cli/src/ops/release.rs` (1,156). Keep the foreign projections separate
+from the syntax and end-of-input completions. K chooses the diagnostic
+and the payload. The row stays partial for the other release services.
+
+Import XcliHostPackSelection, xcli_host_start, xcli_host_part
+and xcli_host_advance from shared/host_pack.lsrk. In release.rs
+(1,156), the release/host_pack_client.lsrk consumer replaces
+load_host_metadata_for_plan and resolve_host_pack_for_stamp.
+Use the manifest and part labels from apple/stamp. The host still
+pins the typed manifest, install and path loans until return.
+
+Import the five xcli_build functions listed in EXPORTS.md from
+shared/build_options.lsrk. In release.rs (1,156), use release/build.lsrk
+for build, the profile and host refusals, build_web, the measurement
+choice in publish_web and the two SDK paths in has_macos_sdk. Keep
+the provider envelopes and native packaging handles at the boundary.
+The release/tests.rs file (30) now replays both cases.
+
+Use shared/step_output.lsrk via release/step.lsrk for the
+emit_step_event callback in release.rs (1,156). Pass the original
+optional fields to xcli_step_line. The adapter executes the write
+and flush operations selected by xcli_step_finish. Use this callback
+for both host resolution and stamp events.
+
+The release/sign.lsrk client imports shared/sign_bundle.lsrk.
+Use xcli_sign_choice in place of the iOS signer predicate and
+xcli_sign_action for the stamp closure in release.rs (1,156).
+It uses ast_step from the unchanged apple/stamp source. Keep the
+bundle and entitlement paths borrowed as OS strings and feed the
+process status or launch error back before returning to stamp.

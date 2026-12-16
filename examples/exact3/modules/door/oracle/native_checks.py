@@ -228,7 +228,7 @@ def owner(lib, code):
     method('begin',None)(state,2)
     for i in [0,1]:
         assert method('create')(state,i)==0
-    send=method('method9',c.c_uint64)
+    send=method('method10',c.c_uint64)
     buf=(c.c_uint64*12)()
     assert send(state,0,False,0,loan(buf))==0
     key=call(0,6,101,102)
@@ -278,7 +278,7 @@ def owner(lib, code):
     method('clear',None)(state)
     method('begin',None)(state,2)
     assert method('create')(state,0)==0
-    released=method('method10',c.c_uint64)
+    released=method('method11',c.c_uint64)
     assert step0(16)==1 and step0(16)==2 and step0(17)==2
     assert step0(10)==3 and step0(13,3)==1 and step0(14,0)==1
     assert released(state,0,0,loan(buf,2))==2 and list(buf[:2])==[3,2]
@@ -299,4 +299,17 @@ def owner(lib, code):
     assert step0(130)==1 and step0(138,0,5)==64
     refused=insert(96,2,43,3,4,5,65)
     assert step0(130,123)==1 and step0(138,1,5)==123
+    method('clear',None)(state)
+    method('begin',None)(state,2)
+    assert method('create')(state,0)==0
+    validation=method('method9')
+    path='pñg.a'.encode()
+    key=put(temporary,path)
+    assert step0(75,0,0,key)==4
+    size=c.c_uint64()
+    data=c.create_string_buffer(len(path))
+    for n in (0,len(path)-1,len(path)):
+        assert validation(state,0,4,loan(data,n),c.byref(size))==0
+        assert size.value==len(path)
+        assert data.raw==(path if n==len(path) else bytes(len(path)))
     method('clear',None)(state)

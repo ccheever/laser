@@ -1692,3 +1692,84 @@ zero-length span at the end of the code pool. The added assertions
 refuse all eight changes. The remaining equivalent mutations have
 individual entries in mutation-survivors.tsv. The inner-loop change
 from incrementing by one to zero timed out.
+
+## Committed and pending timer storage
+
+A slot now has a fixed index and a variable key. Each image starts
+with eight words per slot. The last word carries the key byte count
+and a relative offset, so a forward copy of a sealed image publishes
+it without allocating or translating any pointers. An edit appends
+the preceding unchanged slots and their keys to the candidate first.
+Sealing fills in the suffix before the enclosing turn can commit.
+An abandoned batch truncates the arena to the last committed end.
+This copies every slot on a gated turn, including turns with no key
+changes. A dirty-index representation could reduce that cost. It
+would need to retain both old and pending text without invalidating
+the callbacks that read the committed slots.
+
+The original frame timer test rewrites its plan and calls init on
+the same session. A one-time open was insufficient. Reset now
+secures any extra space before replacing the old image. Reduced
+views of armed and next_ms stay on the Rust side for borrowed
+readers and the unmodified tests. Lowered gate and key code still
+uses the evaluator's Step type. The session join scopes arena
+helpers locally to keep the table inside one wasm32 invocation.
+See BLOCKERS.md for the failed direct export.
+
+## Optional timer storage
+
+A sixth arena in the main native owner made the original first
+revision test fail at 155,844 bytes for one row. The revised
+CpSession issues a request for a separate, lazily allocated
+CpTimerStore. The caller retains only the optional owner handle.
+The request and forward path also run inside the portable trace.
+The original phases test then measured 154,892 bytes for one row
+and 81,683,068 for 10,000. The five-arena main owner and the timer
+owner share the same session lifetime. Timer workloads pay for an
+extra host call on each read and edit. The measured one-row case
+uses no timer storage.
+
+## Computed style selection
+
+The stock mount condition calls the literal scanner before a provider
+is required. The reference harness compiles that condition, the
+scanner and the original StyleUnit::prepare. Its two binders report
+which callback ran and can decline an alternative. The public K
+entry point passes the bytecode group's literal scan as a named
+function. CpStyleCall retains the selected provider across publication.
+A separate mounted plan binds minimum width, text color and paint,
+then toggles them twice. Live declaration bodies, parser and the turn
+still come from Rust. This is a callback transfer, with four partial
+rows and no new whole-file credit.
+
+## Mounted regions
+
+The native reference compiles the original windows, program and
+install_region methods with erased payloads and an observable
+patch callback. The eight combinations of forest, kept rows and
+index reads produce 580 operations, including launches. A whole
+replacement exchanges the reader set, instances and optional row
+loan. A patch mutates the selected provider in place. The candidate
+can lose or regain the row loan independently of the program.
+K retains the handle set inside CpSession. The host resolves the
+program, live tree and row provider, including a loan removed by
+the original list tests. Typed instance storage still belongs to
+the core provider. There is no second declaration of its types.
+
+## Live clock storage
+
+The original BTreeMap is ordered by slot and generation. The
+clocks provider already offers its compact word and byte layout.
+CpLiveStore holds those arrays and a separate key in three arenas
+and caches the earliest deadline selected by the provider. A lookup
+uses the provider's ordering. Host clones share the sealed version.
+Transient copies are needed for the provider's slice ABI during a
+stage. A successful stage creates a separate sealed version. The
+outer transaction still controls acceptance.
+
+The reference varies every subset of five ids, including two
+generations at one slot, four deadline patterns and six lookups.
+This yields 768 observations from the original due and has_text
+methods. A mounted countdown checks five changes or repetitions
+of the context through the public API. The core Turn and Names
+loans and public host context remain Rust. No coverage promotion.

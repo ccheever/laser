@@ -185,3 +185,21 @@ fn unwinding_constructor_leaves_slot_empty() {
     assert_eq!(c.with_if_present(|v: &mut Cache<0>| v.0), None);
     assert_eq!(c.with_or_init(|| Cache::<1>(22), |v| v.0), 23);
 }
+
+#[test]
+fn shared_paragraph_across_storage_loans() {
+    for before in [1, 2, 3, 4] {
+        let s = format!("{}𐀀é", "x".repeat((1 << 20) - before));
+        let mut p = ShapeParagraph::from(s.as_str());
+        let hash = s
+            .chars()
+            .fold(0u64, |h, c| h.wrapping_mul(0x100000001b3) ^ u64::from(c));
+        assert_eq!(p.hash(), hash);
+        let old = p.clone();
+        assert!(p.ptr_eq(&old));
+        p.push('ß');
+        assert!(!p.ptr_eq(&old));
+        assert_eq!(old.as_str(), s);
+        assert_eq!(p.as_str(), format!("{s}ß"));
+    }
+}

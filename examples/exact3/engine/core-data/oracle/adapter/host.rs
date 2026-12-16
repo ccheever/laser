@@ -60,7 +60,7 @@ pub fn surface_name<'a>(plan: &'a Plan, row: &ResourcesRow) -> Option<&'a str> {
 pub fn is_host_resource(source: &str) -> bool {
     crate::k::cd_host_is_host_resource(source.as_bytes()).unwrap()
 }
-fn host_shape(plan:&Plan,ty:TypesId,window:bool)->Option<(Vec<u8>,u32)> {
+pub(crate) fn host_shape(plan:&Plan,ty:TypesId,window:bool)->Option<(Vec<u8>,u32)> {
     let (types,fields,names)=crate::cd_tables(plan);
     let mut maximum=0;
     let schema=crate::cd_output(|dst|{

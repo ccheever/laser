@@ -1,0 +1,6 @@
+// The Data resource is a u32 in the game world. Match the checked
+// addition in a debug game and the wrapping tick in release builds.
+@export_abi
+pub fn gn_advance_tick(tick: u32,checked: bool) -> u64:
+	if tick==4294967295 and not checked: return 0
+	return as_u64(tick)+1

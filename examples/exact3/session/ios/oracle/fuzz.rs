@@ -8,12 +8,11 @@ fn next(seed: &mut u64) -> u64 {
     *seed>>16
 }
 fn encode(input:&[u8],first:bool, expected:Result<String,String>) {
-    let mut tape=vec![0;input.len()];
     let mut dst=vec![0;64];
     let mut message=[0;128];
     let at=if first{0}else{3};
     loop {
-        let n=k::ios_lease_json(input,at,false,&mut tape,&mut dst,&mut message)
+        let n=k::ios_lease_json(input,at,false,&mut dst,&mut message)
             .unwrap_or_else(|e|panic!("{e:?} on {input:?}"));
         if n == -1 {
             assert!(dst.len()<input.len()*8+1024,"no progress {input:?}");

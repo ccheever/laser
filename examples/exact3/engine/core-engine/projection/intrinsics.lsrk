@@ -1,51 +1,152 @@
-// A sorted series of (generation | node, height | width) pairs. The
-// adapter supplies an exclusive loan and grows it only on a short reply.
-// Operation 0 reads, 1 replaces, 2 retires, 3 queries by ordinal, 4 clears.
+// Each session owns its ordered rows across calls. Node zero is a key.
+// The high word of identity holds generation, never the sort key.
+record CeProjectionDimension:
+	node: u32
+	generation: u32
+	bits: u64
+
+fn ce_projection_find_size(rows: Arena[CeProjectionDimension], node: u32) -> u32:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=rows.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if rows.at(mid).node<node: lo=mid+1
+		else: hi=mid
+	return lo
+
+fn ce_projection_erase(edit rows: Arena[CeProjectionDimension], pos: u32) -> unit:
+	facets no_gc, fuel
+	var i=pos+1
+	while i<rows.len:
+		let next=rows.at(i)
+		rows[i-1]=next
+		i+=1
+	let _=rows.pop()
+	return
+
+fn ce_projection_resize(edit rows: Arena[CeProjectionDimension], op,node,generation: u32, bits: u64, edit result: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if result.len<2: return 1
+	if op>4: return 2
+	if op==4:
+		rows.clear()
+		return 0
+	var pos=ce_projection_find_size(rows:,node:)
+	if op==3: pos=node
+	let found=pos<rows.len and (op==3 or rows.at(pos).node==node)
+	if op==1:
+		let dim=CeProjectionDimension(node:,generation:,bits:)
+		if not found:
+			var i=rows.len
+			if not rows.push(dim): return 1
+			while i>pos:
+				let previous=rows.at(i-1)
+				rows[i]=previous
+				i-=1
+		rows[pos]=dim
+		return 0
+	if not found: return 5
+	let value=rows.at(pos)
+	result[0]=(as_u64(value.generation)<<32)|as_u64(value.node)
+	result[1]=value.bits
+	if op==2: ce_projection_erase(edit rows:,pos:)
+	return 0
+
+fn ce_projection_reserve(edit rows: Arena[CeProjectionDimension], count: u32) -> bool:
+	facets no_gc, fuel
+	let original=rows.len
+	for i in 0..<count:
+		if not rows.push(CeProjectionDimension(node: 0, generation: 0, bits: 0)):
+			while rows.len>original:
+				let _=rows.pop()
+			return false
+	while rows.len>original:
+		let _=rows.pop()
+	return true
+
+owner CeProjectionSizes:
+	rows: Arena[CeProjectionDimension]=arena_new(0)
+
+	fn length() -> u32:
+		return rows.len
+
+	fn exchange(op,node,generation: u32, bits: u64, edit result: Slice[u64]) -> u32:
+		facets no_gc, fuel
+		return ce_projection_resize(edit rows:,op:,node:,generation:,bits:,edit result:)
+
+	// The snapshot reader returns one generation per current ordinal.
+	// Compact in one pass without invalidating unread positions.
+	fn snapshot(shown: Slice[u64]) -> bool:
+		facets no_gc, fuel
+		if shown.len!=rows.len: return false
+		var used: u32=0
+		for i in 0..<shown.len:
+			let value=rows.at(i)
+			if shown[i]!=as_u64(value.generation): continue
+			rows[used]=value
+			used+=1
+		while rows.len>used:
+			let _=rows.pop()
+		return true
+
+	// Removal tuples contain table, key. Updates pack generation above ID.
+	fn retire(table: u32, removed,changed: Slice[u64]) -> bool:
+		facets no_gc, fuel
+		if removed.len%2!=0: return false
+		let n=removed.len/2
+		for i in 0..<n:
+			if removed[2*i]!=as_u64(table): continue
+			let node=as_u32(removed[2*i+1])
+			let p=ce_projection_find_size(rows:,node:)
+			if p<rows.len and rows.at(p).node==node: ce_projection_erase(edit rows:,pos: p)
+		for i in 0..<changed.len:
+			let node=as_u32(changed[i])
+			let p=ce_projection_find_size(rows:,node:)
+			if p>=rows.len: continue
+			let held=rows.at(p)
+			if held.node==node and held.generation!=as_u32(changed[i]>>32): ce_projection_erase(edit rows:,pos: p)
+		return true
+
+	// Called once after the session accepts all dimensions. The count and
+	// row indices refer to the immutable input of ce_image_sizes.
+	fn commit(words,updates: Slice[u64]) -> bool:
+		facets no_gc, fuel
+		if words.len<7 or (words.len-7)%16!=0 or updates.len<8: return false
+		let available=(words.len-7)/16
+		if updates[0]>as_u64((updates.len-8)/2) or updates[0]>as_u64(available): return false
+		let count=as_u32(updates[0])
+		for i in 0..<count:
+			if updates[8+i*2]>=as_u64(available) or updates[9+i*2]>1: return false
+		// Reserve the worst case before changing a retained row.
+		if not ce_projection_reserve(edit rows:, count:): return false
+		var result: FixedArray[u64,2]=fixed_new()
+		for i in 0..<count:
+			let j=7+as_u32(updates[8+i*2])*16
+			let op=2-as_u32(updates[9+i*2])
+			let status=ce_projection_resize(edit rows:, op:, node: as_u32(words[j+2]), generation: as_u32(words[j+3]), bits: words[j+5]|(words[j+6]<<32), edit result: result.as_mut_slice())
+			if status!=0 and status!=5: return false
+		return true
+
+// The scalar ABI also accepts a bounded page for transient callers.
+// Use the same typed operations and publish only after the page fits.
 @export_abi
 pub fn ce_projection_intrinsic(edit map: Slice[u64], op,node,generation: u32, dimensions: u64, edit result: Slice[u64]) -> u32:
 	facets no_gc, fuel
 	if map.len==0 or result.len<2: return 1
 	let capacity=(map.len-1)/2
 	if map[0]>as_u64(capacity) or op>4: return 2
-	if op==4:
-		map[0]=0
-		return 0
+	var rows: Arena[CeProjectionDimension]=arena_new(0)
 	let n=as_u32(map[0])
-	var lo: u32=0
-	var hi=n
-	while lo<hi:
-		let mid=lo+(hi-lo)/2
-		if as_u32(map[1+mid*2])<node:
-			lo=mid+1
-		else:
-			hi=mid
-	if op==3:
-		if node>=n: return 5
-		result[0]=map[1+node*2]
-		result[1]=map[2+node*2]
-		return 0
-	let at=1+lo*2
-	let found=lo<n and as_u32(map[at])==node
-	if op==1:
-		if not found:
-			if n==capacity: return 1
-			var pos=n
-			while pos>lo:
-				map[pos*2+2]=map[pos*2]
-				map[pos*2+1]=map[pos*2-1]
-				pos-=1
-			map[0]=as_u64(n+1)
-		map[at]=(as_u64(generation)<<32)|as_u64(node)
-		map[at+1]=dimensions
-		return 0
-	if not found: return 5
-	result[0]=map[at]
-	result[1]=map[at+1]
-	if op==2:
-		var pos=lo+1
-		while pos<n:
-			map[pos*2-1]=map[pos*2+1]
-			map[pos*2]=map[pos*2+2]
-			pos+=1
-		map[0]=as_u64(n-1)
+	for i in 0..<n:
+		let id=map[1+i*2]
+		if not rows.push(CeProjectionDimension(node: as_u32(id),generation: as_u32(id>>32),bits: map[2+i*2])): return 1
+	let answer=ce_projection_resize(edit rows:,op:,node:,generation:,bits: dimensions,edit result:)
+	if answer!=0: return answer
+	if rows.len>capacity: return 1
+	map[0]=as_u64(rows.len)
+	for i in 0..<rows.len:
+		let v=rows.at(i)
+		map[1+i*2]=(as_u64(v.generation)<<32)|as_u64(v.node)
+		map[2+i*2]=v.bits
 	return 0

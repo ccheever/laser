@@ -7,3 +7,4 @@ rows.lsrk	51	-	-%	Audit A11. Only a nonempty child list sets a pending count and
 rows.lsrk	75	r.code!=0	false	gd_blob returns length zero on every error. A zero length fits every u32 capacity. The common reader check at line 97 then returns the same error.
 rows.lsrk	86	r.code!=0	false	Both failing length readers return zero. The child exists in the decoded shape and a zero repeat cannot trigger the growing-list error. Line 97 rejects the same reader before traversal.
 rows.lsrk	184	4294967295	4294967294	Audit N6. Only lengths at least 2^32-1 reach saturation. Both values exceed every count passing pages*336<=16777216, and both ratio budgets exceed that maximum table charge. Larger counts already fail at 16.
+resource.lsrk	13	0	1	A resource before the first list returns missing. Every list resets local to zero before a valid entry can read its value.

@@ -87,8 +87,11 @@ pub fn test_web_routespec_dynamic_text() -> bool:
 	if web_routespec_same(d:, r: row, name: d.tail(4).take(2)): return false
 	if web_routespec_same(d:, r: row, name: d.tail(2)): return false
 	var names: Arena[WebSpan]=arena_new(0)
+	var buckets: Arena[u32]=arena_new(0)
+	var links: Arena[u32]=arena_new(0)
+	if not buckets.push(0): return false
 	for i in 0..<4:
-		if not web_routespec_add_name(d:, edit names:, start: 2*i, count: 2, unique: true): return false
+		if not web_routespec_add_name(d:, edit names:, edit buckets:, edit links:, start: 2*i, count: 2, unique: true): return false
 	if names.len!=3: return false
 	return names.at(0).start==0 and names.at(1).start==2 and names.at(2).start==4
 

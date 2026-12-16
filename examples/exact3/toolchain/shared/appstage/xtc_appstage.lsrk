@@ -1,0 +1,54 @@
+// A name belongs to this stage only after exclusive creation. Release
+// it on a failed write, permissions change, sync or abandoned stage.
+pub record XtcAppStage:
+	mode: u32
+	pending: u32
+	cleanup: u32
+	failed: u32
+
+pub fn xtc_appstage_new(mode: u32) -> XtcAppStage:
+	return XtcAppStage(mode:,pending: 1,cleanup: 0,failed: 0)
+
+pub fn xtc_appstage_name(id: Slice[u8], edit dst: Slice[u8]) -> u32:
+	requires id.len==16
+	facets no_gc, fuel
+	let prefix=b".trust-stage-"
+	let hex=b"0123456789abcdef"
+	if dst.len<prefix.len+32: return 0
+	for i in 0..<prefix.len: dst[i]=prefix[i]
+	for j in 0..<16:
+		let b=as_u32(id[j])
+		dst[prefix.len+2*j]=hex[b/16]
+		dst[prefix.len+2*j+1]=hex[b%16]
+	return prefix.len+32
+
+pub fn xtc_appstage_mode(row: XtcAppStage) -> u32:
+	requires row.pending>=1 and row.pending<=9
+	facets no_gc, fuel
+	if row.pending==2: return 384
+	if row.pending==4: return row.mode
+	return 0
+
+// 1 random, 2 open, 3 write, 4 chmod, 5 sync, 6 transfer or discard,
+// 7 unlink, 8 released, 9 failed. Ignore only an unlink error.
+pub fn xtc_appstage_finish(edit row: XtcAppStage, op: u32, ok: bool) -> u32:
+	requires row.pending>=1 and row.pending<=9
+	facets no_gc, fuel
+	if op!=row.pending or op>7: return 255
+	if op==7:
+		row.cleanup=0
+		row.pending=8
+		if row.failed!=0: row.pending=9
+	else if op==6:
+		row.pending=7
+		if ok:
+			row.cleanup=0
+			row.pending=8
+	else if not ok:
+		row.failed=op
+		row.pending=9
+		if row.cleanup!=0: row.pending=7
+	else:
+		if op==2: row.cleanup=1
+		row.pending=op+1
+	return row.pending

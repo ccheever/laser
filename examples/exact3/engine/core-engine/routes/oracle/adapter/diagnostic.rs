@@ -24,10 +24,8 @@ fn clear_router_refusal() {
 fn set_router_refusal(plan: &Plan, router: Option<exact_route::Router>) {
     let value = router.and_then(|r| {
         let top = exact_route::top(&r)?;
-        let url = top.location();
-        let err = canonical::canonical_url(plan, Some(&url))
-            .err()?
-            .to_string();
+        let url = route_location(top);
+        let err = route_error(canonical::canonical_url(plan, Some(&url)).err()?);
         let render = |dst: &mut [u8]| {
             k::ce_routes_refusal(url.as_bytes(), top.name.as_bytes(), err.as_bytes(), dst).unwrap()
         };

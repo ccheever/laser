@@ -1,13 +1,14 @@
 {
+  "occurrences_sha256": "6c1586c4306fbfbee81af9b59f18e5e106c1e59940c9e6b1edc9dcf4efa371fc",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-  "laser_version": "laser 0.1.0 git=335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 source=ebb8e4ca28e6544d9f82cd30f08b3859b56a31b3ef912166036e8625d1179a94",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "laser_version": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "source_sha256": "52bb468d01a89a80b3c08a0f7ebfca709b4300b84c0cabdc2b6942849a88537f",
-  "compiler_sha256": "8fbe5b55a357696f495f4e19d5d131e63606f4c5c71d4e1bc829f4c03020726c",
+  "source_sha256": "e9d3c2cf5ab20fa2f54cbc01f4ccd71c6caef1a3e6b1afc2fae77f6acf946774",
+  "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
   "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
-  "base_snapshot": "006",
+  "base_snapshot": "007",
   "base_files": 17,
   "vectors_sha256": "51aae58a00af389a79cbcb6d5d97dd9a164fc969736cb65a4c2d5d9086d27dbe",
   "visitors_sha256": "7db15cd0aa735234c85a666326c0189b7853922a5432a99ac05a0758dcdcda20",
@@ -32,17 +33,17 @@
       "lines": 481
     }
   },
-  "ledger_sha256": "0c0f7b81a44dccc7fa72d17a1d07865ff97e1763e5946f8aabc690c86abc3cf8",
+  "ledger_sha256": "7c804c08e884fe3e27b89cdec87168ba60168247a13b5ec4e874ad9177a9e769",
   "captured_calls": 7089,
   "rung1": {
-    "approved": 2280,
-    "residual": 1376
+    "approved": 2300,
+    "residual": 1393
   },
   "rung2": {
     "path_vectors": 172,
     "visitor_vectors": 3884,
-    "passed": 378,
-    "wasm": 376,
+    "passed": 379,
+    "wasm": 377,
     "native": 3884,
     "path_fault_refused": true,
     "visitor_faults_refused": [
@@ -73,7 +74,11 @@
       25,
       26,
       27,
-      28
+      28,
+      29,
+      30,
+      31,
+      32
     ],
     "bypasses_refused": [
       "op1",
@@ -118,7 +123,8 @@
       "jobs": 1000000,
       "diagnostics": 679719,
       "seed": 813,
-      "rust_substitution_rejected": true
+      "rust_substitution_rejected": true,
+      "reply_replacement_rejected": true
     },
     "styles": {
       "inserts": 5000,
@@ -193,7 +199,7 @@
     "laser test suite.lsrk --pilot-fuel 200000000",
     "laser build content.lsrk --release --lean --static-lib libcontent.a --emit-abi abi",
     "laser build suite.lsrk --release --lean --target=wasm32 <all exported test_cl_wc_* functions>",
-    "node ./oracle/wasm.js 376",
+    "node ./oracle/wasm.js 377",
     "laser test mutant.lsrk --pilot-fuel 200000000",
     "laser test faults.lsrk --pilot-fuel 200000000",
     "rustc --edition=2021 -Awarnings -O native.rs -L. -lstatic=content",
@@ -256,6 +262,7 @@
     "./compare",
     "rustc --edition=2021 -Cpanic=abort -O -Awarnings probe.rs -L.. -lstatic=content <cargo artifact paths>",
     "./probe --substitute-rust",
+    "./probe --replace-reply",
     "./probe --bounds",
     "./probe",
     "rustc --edition=2021 -Cpanic=abort -O -Awarnings stress.rs <cargo artifact paths>",

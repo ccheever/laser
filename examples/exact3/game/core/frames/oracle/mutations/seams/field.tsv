@@ -1,0 +1,41 @@
+file	line	class	was	became	result
+field.lsrk	13	1	lo==hi	true	refused
+field.lsrk	17	1	==	!=	refused
+field.lsrk	20	1	true	false	refused
+field.lsrk	21	1	slot.owner<decl.owner	false	refused
+field.lsrk	39	1	<	<=	refused
+field.lsrk	41	1	not gc_frames_record(edit bank:, at: i, owner:, look: 90)	false	refused
+field.lsrk	41	1	not gc_frames_record(edit bank:, at: i, owner:, look: 90)	true	refused
+field.lsrk	44	1	==	!=	refused
+field.lsrk	44	1	step==1	true	refused
+field.lsrk	45	1	gc_frames_append(edit pool:, edit rows:, edit slots:, edit life:, edit decl:, epoch:, bits:)!=1	false	refused
+field.lsrk	45	1	gc_frames_append(edit pool:, edit rows:, edit slots:, edit life:, edit decl:, epoch:, bits:)!=1	true	refused
+field.lsrk	45	1	!=	==	refused
+field.lsrk	47	1	seed==2	true	refused
+field.lsrk	48	1	not fresh.push(decl)	false	refused
+field.lsrk	48	1	not fresh.push(decl)	true	refused
+field.lsrk	50	1	==	!=	refused
+field.lsrk	53	1	gc_frames_stage_word(edit pool:, edit rows:, edit slots:, edit decl:, edit work:, bits:)!=1	true	refused
+field.lsrk	54	1	seed==1 and not gc_frames_search_seen(edit slots:, edit work:, edit decl:)	false	refused
+field.lsrk	54	1	not	(removed)	refused
+field.lsrk	55	1	decl.hint.added	true	refused
+field.lsrk	55	1	decl.hint.added	false	refused
+field.lsrk	56	1	decl.hint.changed	true	refused
+field.lsrk	58	1	added+changed!=n	false	SURVIVED
+field.lsrk	59	1	!=	==	refused
+field.lsrk	59	1	step>1 and (changed!=n or work.judged!=as_u64(n))	true	refused
+field.lsrk	59	1	and	or	refused
+field.lsrk	59	1	step>1 and (changed!=n or work.judged!=as_u64(n))	false	SURVIVED
+field.lsrk	59	1	!=	==	refused
+field.lsrk	59	1	or	and	SURVIVED
+field.lsrk	60	1	<	<=	refused
+field.lsrk	64	1	<	<=	refused
+field.lsrk	66	1	!=	==	refused
+field.lsrk	66	1	gc_decl_clear(edit pool:, edit rows:, edit slots:, edit life:, edit decl:, edit trace:)!=1	false	refused
+field.lsrk	70	1	current.value!=epoch or current.claims!=1	false	SURVIVED
+field.lsrk	70	1	or	and	SURVIVED
+field.lsrk	70	1	!=	==	refused
+field.lsrk	72	1	!=	==	refused
+field.lsrk	72	1	before.value+1!=epoch	true	refused
+field.lsrk	74	1	fresh.len==n	false	refused
+field.lsrk	74	1	==	!=	refused

@@ -78,4 +78,54 @@ fn main() {
             println!("{} {} {}", sample[0], sample[1], sample[2]);
         }
     }
+
+    // Adversarial edited registries from G5. Time full owned application,
+    // including the normal K adapter's conversion and both error strings.
+    for kib in [256, 1024, 2048] {
+        let src = "a".repeat(kib * 1024);
+        let find = "a".repeat(kib * 4 - 1) + "b";
+        let reg = SeedRegistry {
+            schema_version: 1,
+            retired_seeds: vec![],
+            patches: vec![SeedPatch {
+                file: "x".into(),
+                seeds: vec![],
+                infrastructure: false,
+                find: find.clone(),
+                replace: "".into(),
+            }],
+        };
+        let port = seed_patches::SeedRegistry {
+            schema_version: 1,
+            retired_seeds: vec![],
+            patches: vec![seed_patches::SeedPatch {
+                file: "x".into(),
+                seeds: vec![],
+                infrastructure: false,
+                find,
+                replace: "".into(),
+            }],
+        };
+        let expected = reg
+            .apply_to_source("x", &src, SeedSelection::All)
+            .unwrap_err();
+        assert!(expected.ends_with("found 0"));
+        for i in 0..13 {
+            let mut times = [0; 3];
+            for j in 0..3 {
+                let arm = (i + j) % 3;
+                let start = Instant::now();
+                let got = if arm == 0 {
+                    port.apply_to_source("x", black_box(&src), seed_patches::SeedSelection::All)
+                } else {
+                    reg.apply_to_source("x", black_box(&src), SeedSelection::All)
+                };
+                assert_eq!(black_box(got).unwrap_err(), expected);
+                times[arm] = start.elapsed().as_nanos();
+            }
+            if i >= 2 {
+                println!("{} {} {} {}", kib, times[0], times[1], times[2]);
+            }
+        }
+    }
 }

@@ -1,0 +1,141 @@
+// Route-frame construction is selected once per region. A missing
+// branch in omit mode is the literal [] without a new frame.
+fn web_bindings_frame(edit buf: Arena[u8], flags: u32, present: bool, body, value, index: Slice[u8]) -> bool:
+	facets fuel
+	if not present:
+		if (flags&4)!=0: return web_bindings_put(edit buf:, s: b"[]")
+		return web_bindings_frame_body(edit buf:, flags:, body: b"[]", value:, index:)
+	return web_bindings_frame_body(edit buf:, flags:, body:, value:, index:)
+
+fn web_bindings_frame_body(edit buf: Arena[u8], flags: u32, body, value, index: Slice[u8]) -> bool:
+	facets fuel
+	if (flags&1)==0: return web_bindings_put(edit buf:, s: body)
+	let indexed=(flags&2)!=0
+	if not web_bindings_put(edit buf:, s: b"((items"): return false
+	if indexed and not web_bindings_put(edit buf:, s: b",indices"): return false
+	if not web_bindings_put(edit buf:, s: b")=>") or not web_bindings_put(edit buf:, s: body): return false
+	if not web_bindings_put(edit buf:, s: b")([") or not web_bindings_put(edit buf:, s: value): return false
+	if not web_bindings_put(edit buf:, s: b",...items]"): return false
+	if indexed:
+		if not web_bindings_put(edit buf:, s: b",[") or not web_bindings_put(edit buf:, s: index): return false
+		if not web_bindings_put(edit buf:, s: b",...indices]"): return false
+	return buf.push(41)
+
+fn web_bindings_each(edit buf: Arena[u8], flags, id: u32, subject, v, x, key, a: Slice[u8]) -> bool:
+	facets fuel
+	let joined=(flags&1)!=0
+	let indexed=(flags&2)!=0
+	if not web_bindings_put(edit buf:, s: b"each(") or not web_bindings_put(edit buf:, s: subject): return false
+	if indexed and not web_bindings_put(edit buf:, s: b".map((v,i)=>[v,i])"): return false
+	if joined and indexed:
+		if not web_bindings_put(edit buf:, s: b",([v,x])=>"): return false
+		if not web_bindings_frame_body(edit buf:, flags:, body: key, value: b"v", index: b"x"): return false
+		if not web_bindings_put(edit buf:, s: b",([v,x],key)=>((items,indices,parentKey)=>{"): return false
+	else if joined:
+		if not web_bindings_put(edit buf:, s: b",v=>"): return false
+		if not web_bindings_frame_body(edit buf:, flags:, body: key, value: b"v", index: b"undefined"): return false
+		if not web_bindings_put(edit buf:, s: b",(v,key)=>((items,parentKey)=>{"): return false
+	else:
+		for i in 0..<2:
+			if not buf.push(44): return false
+			if i==1 and not buf.push(40): return false
+			if indexed and not buf.push(91): return false
+			if not web_bindings_put(edit buf:, s: v): return false
+			if indexed:
+				if not buf.push(44) or not web_bindings_put(edit buf:, s: x) or not buf.push(93): return false
+			if i==0:
+				if not web_bindings_put(edit buf:, s: b"=>") or not web_bindings_put(edit buf:, s: key): return false
+		if not web_bindings_put(edit buf:, s: b",key)=>((parentKey)=>{"): return false
+	if not web_bindings_put(edit buf:, s: b"const k=JSON.stringify([...JSON.parse(parentKey||'[]'),["): return false
+	if not web_bindings_row_number(edit buf:, x: as_u64(id)): return false
+	if not web_bindings_put(edit buf:, s: b",key]]);return ['p|'+k"): return false
+	if (flags&8)!=0 or (flags&4)==0:
+		if not web_bindings_put(edit buf:, s: b",..."): return false
+		if (flags&8)!=0:
+			if not web_bindings_put(edit buf:, s: a): return false
+		else if not web_bindings_put(edit buf:, s: b"[]"): return false
+	if not web_bindings_put(edit buf:, s: b"]})("): return false
+	if joined and not web_bindings_put(edit buf:, s: b"[v,...items],"): return false
+	if joined and indexed and not web_bindings_put(edit buf:, s: b"[x,...indices],"): return false
+	return web_bindings_put(edit buf:, s: b"k))")
+
+// kind 0 When, 1 Match, 2 Each. Flags carry joined, indexed, omit,
+// and presence of the two branch bodies. Inputs are lowered JS fragments.
+@export_abi
+pub fn web_bindings_member_region(kind, flags, id: u32, subject, v, x, key, a, b: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if kind>2 or flags>31: return -2
+	var buf: Arena[u8]=arena_new(0)
+	if not web_bindings_put(edit buf:, s: b"..."): return -1
+	if kind==2:
+		if not web_bindings_each(edit buf:, flags:, id:, subject:, v:, x:, key:, a:): return -1
+	else if kind==0:
+		if not buf.push(40) or not web_bindings_put(edit buf:, s: subject) or not buf.push(63): return -1
+		if not web_bindings_frame(edit buf:, flags:, present: (flags&8)!=0, body: a, value: b"undefined", index: b"undefined"): return -1
+		if not buf.push(58): return -1
+		if not web_bindings_frame(edit buf:, flags:, present: (flags&16)!=0, body: b, value: b"undefined", index: b"undefined"): return -1
+		if not buf.push(41): return -1
+	else:
+		if not web_bindings_put(edit buf:, s: b"((") or not web_bindings_put(edit buf:, s: v): return -1
+		if not web_bindings_put(edit buf:, s: b")=>") or not web_bindings_put(edit buf:, s: v): return -1
+		if not web_bindings_put(edit buf:, s: b"===null?"): return -1
+		if not web_bindings_frame(edit buf:, flags:, present: (flags&16)!=0, body: b, value: b"undefined", index: b"undefined"): return -1
+		if not buf.push(58): return -1
+		if not web_bindings_frame(edit buf:, flags:, present: (flags&8)!=0, body: a, value: v, index: b"undefined"): return -1
+		if not web_bindings_put(edit buf:, s: b")(") or not web_bindings_put(edit buf:, s: subject) or not buf.push(41): return -1
+	return web_bindings_message(s: buf.as_slice(), edit dst:)
+
+// Collect the arm drains in discovery order. Each input pair ends a
+// name and a run of Code words. Sort references by (name, ordinal) to
+// preserve declaration order for repeated names without cloning strings.
+@export_abi
+pub fn web_bindings_arms(text: Slice[u8], spans, codes: Slice[u32], edit dst: Slice[u32]) -> i64:
+	facets fuel
+	if spans.len%2!=0 or codes.len%2!=0: return -2
+	var heap: Arena[WebBindingsTerm]=arena_new(0)
+	var start: u32=0
+	var offset: u32=0
+	for i in 0..<spans.len/2:
+		let end=spans[i*2]
+		let limit=spans[i*2+1]
+		if end<start or end>text.len or limit<offset or limit>codes.len or limit%2!=0: return -2
+		let name=text.take(end).tail(start)
+		if base_validate(name)!=as_u64(name.len): return -2
+		if not heap.push(WebBindingsTerm(start:, end:, id: i)): return -1
+		start=end
+		offset=limit
+	if start!=text.len or offset!=codes.len: return -2
+	var n=heap.len/2
+	while n>0:
+		n-=1
+		web_bindings_sift(text:, start: n, count: heap.len, edit heap:)
+	n=heap.len
+	while n>1:
+		n-=1
+		let root=heap.at(0)
+		let other=heap.at(n)
+		heap[0]=other
+		heap[n]=root
+		web_bindings_sift(text:, start: 0, count: n, edit heap:)
+	var pos: u32=0
+	var head: u32=0
+	for i in 0..<heap.len:
+		let r=heap.at(i)
+		let name=text.take(r.end).tail(r.start)
+		if i==0 or base_compare(a: name, b: text.take(dst[head+1]).tail(dst[head]))!=0:
+			if dst.len-pos<3: return -1
+			head=pos
+			dst[pos]=r.start
+			dst[pos+1]=r.end
+			dst[pos+2]=0
+			pos+=3
+		let k=r.id*2
+		var begin: u32=0
+		if k!=0: begin=spans[k-1]
+		let end=spans[k+1]
+		if end-begin>dst.len-pos: return -1
+		for j in begin..<end:
+			dst[pos]=codes[j]
+			pos+=1
+		dst[head+2]+=end-begin
+	return as_i64(pos)

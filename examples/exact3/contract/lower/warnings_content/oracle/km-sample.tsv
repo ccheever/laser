@@ -9,7 +9,7 @@ contrast.lsrk	70	1	not	(removed)	refused	9	if not same: return cl_wc_white(a) an
 contrast.lsrk	87	1	t[p+20]==20	false	refused	7	else if t[p+20]==20:
 contrast.lsrk	87	1	t[p+20]==20	true	refused	10	else if t[p+20]==20:
 contrast.lsrk	91	1	true	false	refused	4	return true
-counts.lsrk	27	1	and	or	refused	8	if right==2 and (op==82 or op==85): return true
+counts.lsrk	165	1	before!=0 and t[before+20]==60	false	refused	8	if before!=0 and t[before+20]==60:
 dispatch.lsrk	6	1	op==4	true	refused	22	if op==4: return cl_warnings_empty_state_in_list(t:,edit dst:)
 miswiring.lsrk	13	1	not	(removed)	refused	9	if not cl_wc_readable(t:,x:): return CL_WC_BAD
 names.lsrk	56	1	i>=svg_end	false	refused	4	if i>=svg_end: svg_end=t.read_u32_le(i)
