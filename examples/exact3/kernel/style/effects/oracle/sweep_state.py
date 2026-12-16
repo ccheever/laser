@@ -47,7 +47,7 @@ def manifest():
            run.root/'oracle/schema.py',run.root/'shapes/oracle/provider.py']
     files+=list(here.glob('*.lsrk'))
     files+=[here/name for name in ('vectors.txt','run.py','mutations.tsv','faults.py','sweep.py',
-                                   'sweep_state.py','provider.py','sweeps.tsv','sweep-results.tsv')]
+                                   'sweep_state.py','recheck.py','provider.py','sweeps.tsv','sweep-results.tsv')]
     files+=[p for p in (run.root/'vendor').rglob('*') if p.is_file()]
     units=(group/'SOURCES.txt').read_text().splitlines()
     files+=[group/name for name in units]

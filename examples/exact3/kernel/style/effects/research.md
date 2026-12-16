@@ -193,3 +193,13 @@ the SVG owner's existing row conversion for filters. The private
 ClipPath projection belongs to shapes. The public generic API accepts
 a function which can choose a third grammar and an arbitrary result.
 This case still uses a Rust invocation after the K link check.
+
+[observed] The first paint-resource sweep missed a bound but unlinked
+shadow, a wide color after the first row, the difference between
+transparent black and refusal, and a short profile scratch reply.
+Additional probes distinguish all four. An out-of-range wide
+continuation also exposed a missing assertion. The dispatch sweep's
+first selector omitted its opening comment. This caused the runner
+to use the entire library for each change. I interrupted that sample
+and restarted it with the original comment preserved, the same limit
+and the full replay on any fast-pass survivor.
