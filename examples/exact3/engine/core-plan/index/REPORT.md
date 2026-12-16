@@ -1,8 +1,9 @@
 # Index group handoff
 
 The branch is lane/engine-core-plan-g-index. The evidence covers only
-engine/core-plan/src/lists/index. The lead owns the full crate. No
-Rust source, fixture, shared record or parent file changed.
+engine/core-plan/src/lists/index. The lead owns the full crate. Lane edits stay in the index group.
+No row was promoted after the shared interface handoff. The R12
+differences below still affect all three rows.
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
@@ -24,8 +25,8 @@ in the index directory for the interface and requested integration changes.
 Run ./check.sh from examples/exact3/engine/core-plan/index with the
 lane environment. See evidence.json for pins, commands and results.
 Run ./check.sh bench for baseline.json. All three K builds and wasm32
-passed 53 of 53 tests. The lead join passed 40 of 40. The group builds
-had 999 Lean approvals and 715 residual sites. The lead join had
+passed 56 of 56 tests. The lead join passed 40 of 40. The group builds
+had 1,059 Lean approvals and 723 residual sites. The lead join had
 674 approvals and 685 residual. The vectors include 2,490 original
 operations, nine additional measurement operations, 54 scalar cases
 and 34 constructor and offset checks.
@@ -35,7 +36,11 @@ rollback requests. All 55 adapter early returns, 176 named faults
 and two additional budget faults were rejected. The sampled per-file
 mutations caught 40 of 44 initially and 43 with additional tests.
 The final comparison in geometry.lsrk is equivalent on valid inputs.
-See mutation-survivors.tsv. The parent count is 276 of 277 rejected.
+See mutation-survivors.tsv. The original 11 files retained their verified
+cache. The three new host fragments rejected 12 of 12 edits. The
+parent count is 288 of 289 rejected. The reader harness also compares
+a million generated inputs per entry for UTF-8 error text, key spans,
+splice offsets, debug layouts and row loans.
 
 ## Integration
 
@@ -61,10 +66,12 @@ passed 35, failed zero and ignored 17. Retained bytes on the first
 revision matched at 149,552 for one row and 81,677,636 for 10,000
 rows. These are the dependent's counters, separate from process RSS.
 
-The first npm run check exceeded 60 seconds. The caps tests, issues
-and LLP reference checks printed ETIMEDOUT. The budget check passed
-all seven categories. Run separately, the 22 caps tests, issue format
-and all 2,371 references in 337 LLP documents passed.
+The combined npm run check exceeded its 60-second budget before and
+after the merge. The last run reported ETIMEDOUT for caps tests,
+issues and LLP references, ending with `4 check(s) failed in 60.02s.`
+After the merge, all four commands passed independently. They covered
+seven budget categories, 22 regression tests, issue formatting and
+2,475 references in 337 LLP documents.
 
 ## Limits and adoption
 
@@ -74,19 +81,22 @@ and all 2,371 references in 337 LLP documents passed.
 * sum_tree.rs, 371 lines. A combined node arena cannot address the
   4,294,967,296 cells that a 64-bit reference permits for 1,073,741,825
   leaves. A Rust allocator abort has no returned result to compare.
-* work.rs, 91 lines. K computes charges and sums them in a loan. Rust
-  owns the thread slot. Work beyond the arena bound and on allocator
-  abort remains unverified.
-* The parent ledger stops at
+* work.rs, 91 lines. K owns the thread total and all charge arithmetic.
+  Direct charge tests pass with overflow checks enabled and disabled.
+  An overflow inside prefix(1) leaves one fewer entry in K than Rust
+  when the initial total is u64::MAX - 1. The completed delta cannot
+  describe which reads succeeded before the panic.
+* The parent ledger previously stopped at
   `AssertionError: (PosixPath('clocks/coverage.csv'), PosixPath('clocks/session/live_store.lsrk'))`.
-  The group validates its own three paths. The lead must reconcile the
-  parent ledger and upstream census. See lane BLOCKERS.md for reproducers.
+  The parent ledger now passes at 9103dc16d5. The upstream census
+  discrepancy remains. See lane BLOCKERS.md for reproducers and
+  NOTES.md for the exact outstanding interface requests.
 * The lane brief forbids independent reviewers. No review seats were
   filled. The reassessment in research.md proposes no language change.
 
-Keep Rust. On 11 pairs per workload K/Rust median time was 4.80
-for prefix (95% interval 4.47–5.34) and 3.92 for construction through
-drop (3.35–4.82). K and Rust median process peak RSS in bytes were
-8,241,152 and 7,274,496 for prefix and 8,208,384 and 7,356,416 for the
+Keep Rust. On 11 pairs per workload K/Rust median time was 5.97
+for prefix (95% interval 3.63–13.93) and 2.96 for construction through
+drop (1.98–9.16). K and Rust median process peak RSS in bytes were
+8,224,768 and 7,307,264 for prefix and 8,257,536 and 7,323,648 for the
 lifecycle. All checksums matched. Profile the owner crossing and tree
 separately before adoption. Cross-host parity remains untested.

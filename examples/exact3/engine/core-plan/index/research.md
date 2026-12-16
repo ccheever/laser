@@ -296,3 +296,14 @@ overflow logic has no measured speed advantage. The lead's records
 are sufficient for ordinary byte and debug views. The missing
 identity, segmented storage and charge-boundary loans described in
 NOTES.md are interface changes. No language syntax change is proposed.
+
+[observed] The shared build passed 56/56 tests on each K arm and
+wasm32 with 1,059 of 1,782 sites certified. The lead join passed
+40/40. A million input sets included 480,561 invalid UTF-8 sequences
+and 224,684 short outputs. All 55 omitted adapter entries and all
+12 new host edits were rejected. The verified portable cache stayed
+unchanged. The parent total was 288 rejected of 289 with one
+equivalent. The ledger now passes. The plan runs had the same 457
+passes and one census failure. Both single-thread dependent runs
+passed 35 tests with 17 ignored and the same held-byte readings as
+before. See [evidence.json](evidence.json) for individual commands.

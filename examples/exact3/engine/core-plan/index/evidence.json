@@ -10,22 +10,22 @@
         "command": "$LASER verify native.lsrk --lean",
         "cwd": "$BUILD",
         "exit": 0,
-        "lean_approved": 999,
-        "lean_residual": 715
+        "lean_approved": 1059,
+        "lean_residual": 723
       },
       {
         "command": "$LASER verify wasm.lsrk --lean",
         "cwd": "$BUILD",
         "exit": 0,
-        "lean_approved": 999,
-        "lean_residual": 715
+        "lean_approved": 1059,
+        "lean_residual": 723
       },
       {
         "command": "$LASER build wasm.lsrk --release --lean --target=wasm32 -o test.wasm",
         "cwd": "$BUILD",
         "exit": 0,
-        "lean_approved": 999,
-        "lean_residual": 715
+        "lean_approved": 1059,
+        "lean_residual": 723
       },
       {
         "command": "$LASER verify lead.lsrk --lean",
@@ -85,12 +85,12 @@
         "boundaries": 34,
         "extra_operations": 9,
         "traces": 35,
-        "passed": 53,
-        "tests": 53,
+        "passed": 56,
+        "tests": 56,
         "test_report_version": 2
       },
       {
-        "command": "node $PORT/oracle/wasm.js test.wasm --suite wasm.lsrk 53",
+        "command": "node $PORT/oracle/wasm.js test.wasm --suite wasm.lsrk 56",
         "cwd": "$BUILD",
         "exit": 0,
         "operations": 2490,
@@ -98,8 +98,8 @@
         "boundaries": 34,
         "extra_operations": 9,
         "traces": 35,
-        "passed": 53,
-        "tests": 53
+        "passed": 56,
+        "tests": 56
       },
       {
         "command": "$LASER test lead.lsrk --json --native-timeout-ms 3600000",
@@ -110,7 +110,41 @@
         "test_report_version": 2
       },
       {
-        "command": "env OUT_DIR=$BUILD/loans rustc --cfg test --edition=2024 -Adead_code -Lnative=loans -lstatic=cpindex -Copt-level=2 sequences.rs -o sequences",
+        "command": "env OUT_DIR=$BUILD/loans CP_INDEX_CHECKS=on rustc --cfg test --edition=2024 -Adead_code -Lnative=loans -lstatic=cpindex -Coverflow-checks=on -Cdebug-assertions=off observer_limits.rs -o limits",
+        "cwd": "$BUILD",
+        "exit": 0
+      },
+      {
+        "command": "./limits",
+        "cwd": "$BUILD",
+        "exit": 0
+      },
+      {
+        "command": "env OUT_DIR=$BUILD/loans CP_INDEX_CHECKS=off rustc --cfg test --edition=2024 -Adead_code -Lnative=loans -lstatic=cpindex -Coverflow-checks=off -Cdebug-assertions=on observer_limits.rs -o limits",
+        "cwd": "$BUILD",
+        "exit": 0
+      },
+      {
+        "command": "./limits",
+        "cwd": "$BUILD",
+        "exit": 0
+      },
+      {
+        "command": "env OUT_DIR=$BUILD/loans CP_INDEX_CHECKS=on rustc --cfg test --edition=2024 -Adead_code -Lnative=loans -lstatic=cpindex -Coverflow-checks=on -Copt-level=2 $PORT/index/oracle/views.rs -o views",
+        "cwd": "$BUILD",
+        "exit": 0
+      },
+      {
+        "command": "./views",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "iterations_per_key_reader": 1000000,
+        "invalid_utf8": 480561,
+        "short_outputs": 224684,
+        "seed": "7dec2f3bb03572aa"
+      },
+      {
+        "command": "env OUT_DIR=$BUILD/loans CP_INDEX_CHECKS=on rustc --cfg test --edition=2024 -Adead_code -Lnative=loans -lstatic=cpindex -Coverflow-checks=on -Copt-level=2 sequences.rs -o sequences",
         "cwd": "$BUILD",
         "exit": 0
       },
@@ -124,7 +158,7 @@
         "seed": "4914d6d3cc1ef891"
       },
       {
-        "command": "env OUT_DIR=$BUILD/loans rustc --cfg test --edition=2024 -Adead_code -Lnative=loans -lstatic=cpindex probe.rs -o probe",
+        "command": "env OUT_DIR=$BUILD/loans CP_INDEX_CHECKS=on rustc --cfg test --edition=2024 -Adead_code -Lnative=loans -lstatic=cpindex -Coverflow-checks=on probe.rs -o probe",
         "cwd": "$BUILD",
         "exit": 0
       },
@@ -207,6 +241,27 @@
         "refused": 55
       },
       {
+        "command": "kmutate --max 4 --jobs 2 index/host/geometry.lsrk",
+        "mutation": "shared interface geometry",
+        "tried": 4,
+        "refused": 4,
+        "sha256": "f58264c3005e4c231b5d8548fdd889b06acd0c1a13f05208c99b6b0059c2ddc8"
+      },
+      {
+        "command": "kmutate --max 4 --jobs 2 index/host/sum_tree.lsrk",
+        "mutation": "shared interface sum_tree",
+        "tried": 4,
+        "refused": 4,
+        "sha256": "376f1abcbea32f12a3f4a4143baebe94bcf116ba6b414df0a279a758455fa97b"
+      },
+      {
+        "command": "kmutate --max 4 --jobs 2 index/host/work.lsrk",
+        "mutation": "shared interface work",
+        "tried": 4,
+        "refused": 4,
+        "sha256": "6b66ec1fdc5efc9ea379f5a537fcd2e67371573cff0a46d0d836a25b405056b4"
+      },
+      {
         "command": "Wasm boundary regressions",
         "mutation": "budget faults",
         "cases": [
@@ -249,9 +304,9 @@
           "app_and_declared_fixture_plans"
         ],
         "errors": [
-          "thread '<unnamed>' (1060227034) panicked at engine/core-plan/tests/census.rs:344:9:",
+          "thread '<unnamed>' (1061669610) panicked at engine/core-plan/tests/census.rs:344:9:",
           "census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger",
-          "thread 'app_and_declared_fixture_plans' (1060226935) panicked at engine/core-plan/tests/census.rs:355:10:",
+          "thread 'app_and_declared_fixture_plans' (1061669609) panicked at engine/core-plan/tests/census.rs:355:10:",
           "error: test failed, to rerun pass `-p exact-core-plan --test census`",
           "error: 1 target failed:"
         ],
@@ -273,9 +328,9 @@
           "app_and_declared_fixture_plans"
         ],
         "errors": [
-          "thread '<unnamed>' (1060405636) panicked at engine/core-plan/tests/census.rs:344:9:",
+          "thread '<unnamed>' (1061905951) panicked at engine/core-plan/tests/census.rs:344:9:",
           "census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger",
-          "thread 'app_and_declared_fixture_plans' (1060405635) panicked at engine/core-plan/tests/census.rs:355:10:",
+          "thread 'app_and_declared_fixture_plans' (1061905950) panicked at engine/core-plan/tests/census.rs:355:10:",
           "error: test failed, to rerun pass `-p exact-core-plan --test census`",
           "error: 1 target failed:"
         ],
@@ -324,19 +379,32 @@
   },
   "index_rows": 3,
   "parent_ledger": {
-    "exit": 1,
-    "diagnostic": [
-      "AssertionError: (PosixPath('clocks/coverage.csv'), PosixPath('clocks/session/live_store.lsrk'))"
-    ]
+    "exit": 0,
+    "diagnostic": []
   },
   "fault_totals": {
-    "mutations": 277,
-    "refused": 276,
+    "mutations": 289,
+    "refused": 288,
     "mutation_batches": [
       {
         "mutation": "adapter early return",
         "tried": 55,
         "refused": 55
+      },
+      {
+        "mutation": "shared interface geometry",
+        "tried": 4,
+        "refused": 4
+      },
+      {
+        "mutation": "shared interface sum_tree",
+        "tried": 4,
+        "refused": 4
+      },
+      {
+        "mutation": "shared interface work",
+        "tried": 4,
+        "refused": 4
       },
       {
         "mutation": "budget faults",
