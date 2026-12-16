@@ -26,17 +26,19 @@ def save(c,name):
     print('Recorded',path,flush=True)
 
 
-def measure(exe,work):
-    # wait4 reports the usage of this child alone. The units are bytes on
-    # Darwin and KiB on Linux. Avoid an external platform-specific timer.
-    with (work/'bench.stdout').open('w+') as stream:
-        with subprocess.Popen([exe],stdout=stream) as child:
-            _,status,usage=os.wait4(child.pid,0)
-            child.returncode=os.waitstatus_to_exitcode(status)
-            if child.returncode:
-                raise subprocess.CalledProcessError(child.returncode,[exe])
-        stream.seek(0)
-        return stream.read(),usage.ru_maxrss*(1 if sys.platform=='darwin' else 1024)
+def measure(exe):
+    # A direct wait4 can include the Python driver's resident pages on
+    # Linux. Use the small external time program from PATH as the parent.
+    darwin=sys.platform=='darwin'
+    flags=['-l'] if darwin else ['-f','%M']
+    result=subprocess.run(['time',*flags,exe],capture_output=True,text=True,
+                          env=dict(os.environ,LC_ALL='C'),check=True)
+    if darwin:
+        peak=int(re.search(r'(\d+)\s+maximum resident set size',result.stderr)[1])
+    else:
+        peak=int(result.stderr)*1024
+    assert peak>0
+    return result.stdout,peak
 
 
 def coverage(rust):

@@ -58,7 +58,7 @@ def bench(env):
         for name in order[::(-1 if i%2 else 1)]:
             key='stock' if name=='control' else name
             exe=c.target/key/'release/examples/bench'
-            result,peak=env_audit.measure(exe,work)
+            result,peak=env_audit.measure(exe)
             *answers,total=result.splitlines()
             ns,check,inputs,warmup,calls=map(int,total.split())
             if expected is None: expected=answers,check,inputs,warmup,calls
@@ -66,7 +66,8 @@ def bench(env):
             pair[name]=dict(ns=ns,peak_rss_bytes=peak)
         pairs.append(pair)
         print(pair,flush=True)
-    report.update(workload='env update, parse, resolve, space and cell parse',calls=calls,
+    report.update(memory_command='time -l' if sys.platform=='darwin' else 'time -f %M',
+        workload='env update, parse, resolve, space and cell parse',calls=calls,
         warmup=warmup,samples=pairs,outputs=expected,paired_change_pct=statistics.median(
         100*(p['integrated']['ns']/p['stock']['ns']-1) for p in pairs))
 
