@@ -16,3 +16,39 @@ def fault(src):
     text,count=re.subn(pattern,insert,src,flags=re.M)
     assert count>0
     return text
+
+
+# Scratch bindings only. State-changing commands have no returned payload.
+# Change the state they install, preserving a successful call and its status.
+requests={
+    "register": 'let empty; let arg_pool=if alter=="register" { empty=vec![0u8;arg_pool.len()]; &empty[..] } else {arg_pool};',
+    "bind": 'let arg_names=if alter=="bind" { &[][..] } else {arg_names};',
+    "issue": 'let arg_target=if alter=="issue" {0} else {arg_target};',
+    "settle": 'let arg_ticket=if alter=="settle" {!arg_ticket} else {arg_ticket};',
+}
+responses={
+    "inspect": 'match alter { "stamp"=>arg_result[0]^=1, "block"=>arg_result[1]^=1, "reads"=>arg_result[2]^=1, _=>() }',
+    "lookup": 'if alter=="lookup" { value=0; }',
+    "drain": 'if alter=="drain" && !arg_dst.is_empty() {arg_dst[0]=0;}',
+    "ce_requires_draws": 'if alter=="ce_requires_draws" {out_ret=false;}',
+    "cp_surface_resource_reads": 'if alter=="cp_surface_resource_reads" {dst[0]=0;}',
+}
+
+
+def alterations(src):
+    # Mutate only after the generated method has checked the ABI status.
+    for name in [*requests,*responses]:
+        pattern=r'^( *pub fn (?:r#)?'+name+r'\(.*?\) -> Result<.*?, (?:LaserError|Error)> \{)$'
+        m=re.search(pattern,src,re.M)
+        if not m: continue
+        end=src.index("\n"+m[1].split("pub fn")[0]+"}",m.end())
+        lines=src[m.end():end].splitlines()
+        lines.insert(1,'''        static MODE: std::sync::OnceLock<String>=std::sync::OnceLock::new();
+        let alter=MODE.get_or_init(||std::env::var("CE_DRAW_ALTER").unwrap_or_default()).as_str();''')
+        if name in requests:
+            lines.insert(2,"        "+requests[name])
+        else:
+            assert lines[-2].endswith("?;"),(name,lines[-2])
+            lines.insert(-1,"        "+responses[name])
+        src=src[:m.end()]+"\n".join(lines)+src[end:]
+    return src

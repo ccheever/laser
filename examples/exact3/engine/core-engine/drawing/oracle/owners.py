@@ -67,6 +67,7 @@ def stage(folder,name,tests):
         # Two rows, three bytes, one edge, one ticket and three spans. Exercise both
         # sides of checked_add by starting two steps short of u64::MAX.
         tight=body.split("owner CeDrawLedger:")[1]
+        body+="\nowner CeBucketsTight:"+tight.replace("buckets: Arena[u32]=arena_new(0)","buckets: Arena[u32]=arena_new(32)")
         for cap in (48,3,8,16,24):
             tight=tight.replace("arena_new(0)",f"arena_new({cap})",1)
         body+="\nowner CeLedgerTight:"+tight.replace("sequence: u64=0","sequence: u64=18446744073709551613")
@@ -87,7 +88,7 @@ def stage(folder,name,tests):
     if tests:
         body+="\n"+Path("oracle",name+"_tests.lsrk").read_text().replace("pub fn test_ce_drawing_", "@export_abi\npub fn test_ce_drawing_")
     if tests and name=="ledger":
-        body=body.replace("// Insert captured resource trace here.",ledger_vectors())
+        body=body.replace("// Insert captured resource trace here.",ledger_vectors()).replace("// Insert captured read probes here.",probe_vectors())
     file.write_text(body)
     return file
 
@@ -119,13 +120,22 @@ def ledger_vectors():
         if not row.startswith("resource "): continue
         op,t,stamp,block,mask=map(int,row.split()[1:])
         if op:
-            trace.append(f'if s.issue(ticket:{t},target:b"{" abc"[op]}")!=0: return false')
+            trace.append(f'if s.issue(ticket:{t},target:{op})!=0: return false')
         else:
             trace.append(f'let _=s.settle(ticket:{t})')
-        trace.append('if not s.inspect(drawer:b"chart",again:false,bypass:false,edit result:r.as_mut_slice()): return false')
+        trace.append('if not s.inspect(drawer:4,again:false,bypass:false,edit result:r.as_mut_slice()): return false')
         trace.append(f'if r[0]!={stamp} or r[1]!={block}: return false')
-        trace.append(f'if s.drain(edit dst:dst.as_mut_slice())!={mask.bit_count()}: return false')
+        trace.append(f'if s.drain(edit dst:dst.as_mut_slice())!={bin(mask).count("1")}: return false')
         for index,name in enumerate(i for i in [1,2] if mask&i):
             trace.append(f'if dst[{index}]!={name}: return false')
     assert trace
+    return "\n\t".join(trace)
+
+
+def probe_vectors():
+    trace=[]
+    for row in Path("oracle/probes.txt").read_text().splitlines():
+        _,again,bypass,stamp,block,reads=row.split()
+        trace.append(f'if not s.inspect(drawer:2,again:{again},bypass:{bypass},edit result:r.as_mut_slice()): return false')
+        trace.append(f'if r[0]!={stamp} or r[1]!={block} or r[2]!={reads}: return false')
     return "\n\t".join(trace)

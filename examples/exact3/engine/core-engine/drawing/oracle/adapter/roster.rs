@@ -9,16 +9,17 @@
     }
 
     fn bind_drawers(plan:&Plan, drawers:&[&str]) -> dk::roster::host::Session {
-        fn loan<'a>(names:impl Iterator<Item=&'a str>) -> (Vec<u8>,Vec<u32>) {
+        let ranks=super::draw_resources::NamePages::plan(plan);
+        fn loan<'a>(ranks:&super::draw_resources::NamePages,names:impl Iterator<Item=&'a str>) -> (Vec<u8>,Vec<u32>) {
             let mut bytes=Vec::new();
             let ends=names.map(|name|{
-                bytes.extend_from_slice(name.as_bytes());
+                bytes.extend_from_slice(&ranks.rank(name).to_be_bytes());
                 u32::try_from(bytes.len()).unwrap()
             }).collect();
             (bytes,ends)
         }
-        let (pool,ends)=loan(drawers.iter().copied());
-        let (text,offsets)=loan(plan.strings.iter());
+        let (pool,ends)=loan(&ranks,drawers.iter().copied());
+        let (text,offsets)=loan(&ranks,plan.strings.iter());
         let mut owner=dk::roster::host::Session::new(1).unwrap();
         owner.create(0).unwrap();
         assert!(owner.roster_load(0,&pool,&ends,&text,&offsets).unwrap());

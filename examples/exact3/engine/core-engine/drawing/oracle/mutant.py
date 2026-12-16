@@ -24,10 +24,6 @@ with tempfile.TemporaryDirectory(dir=os.environ["CARGO_TARGET_DIR"]) as output:
         raise SystemExit(0)
     if name=="events":
         tests=""
-    elif name=="draw_controls":
-        tests=check.probes()
-    elif name=="draw_resources":
-        tests=check.resources()
     elif name=="draw_records":
         tests=check.records.records(extra)
     elif name=="inputs":
@@ -38,7 +34,7 @@ with tempfile.TemporaryDirectory(dir=os.environ["CARGO_TARGET_DIR"]) as output:
     if private.exists():
         tests+="\n"+private.read_text()
     driver=check.work/"mutant.lsrk"
-    prelude=Path("draw_resources.lsrk").read_text()+"\n" if name=="draw_controls" else ""
+    prelude=""
     if name=="events": prelude=Path("drawing.lsrk").read_text()+"\n"
     driver.write_text(prelude+Path(name+".lsrk").read_text()+"\n"+tests)
     print(check.run([check.laser,"test",driver]))
