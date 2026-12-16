@@ -1,13 +1,21 @@
 ## For the lead
 
-The assignment names the same twelve paths as the root ledger. Treat
-storage/coverage.csv as the storage replacement when collecting results.
-Do not add its rows to the root total. In oracle/groups.py the owner of
-the storage ledger currently resolves to ".". Switch that branch to
-Path(name) when retiring the root copy. The published records are in use.
-All twelve root counts exceed wc -l by one at aa4e82d684. The group
-ledger counts 2,231 lines. Keep only the group rows when switching the
-collector. The group runner checks the actual newline counts.
+The root ledger is now the sole source for the twelve storage paths.
+Keep the storage owner at the crate root in oracle/groups.py and
+oracle/shared.py. The storage CSV holds only a header for the loop in
+oracle/check.py that opens every writer's file. The storage check
+rejects duplicate paths. Please use newline counts for the root rows
+when next editing them. The pin has 2,231 newlines across all twelve.
+
+For build/validate.rs, the K generator emits the entire Rust method.
+In the storage overlay, the generated method is replaced with the
+domain.inc dispatcher. K decides the masked rule order and first error
+in ks_style_props_validate_domain. Finite checks, typed child calls
+and error construction are runtime responsibilities under the partial
+src/generated.rs row. Please distinguish that runtime boundary from
+the completed generator when next editing the root note. Include the
+storage sources from SOURCES.txt in the generated and viewport path
+lists as appropriate.
 
 Use the checked build sizes in storage/oracle/space.inc before allocating
 the schema image. At a source length of 429,496,728 the image still
@@ -18,7 +26,31 @@ refuses that request before allocating or narrowing a column length.
 
 ### src/generated.rs
 
-The snapshot uses the lead's shared/types.lsrk and shared/props.lsrk.
+The group now calls the published pixel and setter operations from
+shared/linked/relative.lsrk and imports KsRowValue from shared/types.lsrk.
+The shared setter owns admission, early exit and the single-bit selection.
+When it asks for equality, ks_storage_resolve compares the actual typed
+Number, Dimension::Points or LineHeight::Length and resumes the shared
+setter. It leaves equality for other converted types with their owners.
+Numeric inputs can produce e.g. a grid placement, fixed color or dash
+array. Those need the open typed_equality provider as well.
+
+The root oracle writes its relative adapter after every group overlay.
+To run this continuation in the root, add the following at the end of
+the integrated branch in oracle/writers.py, after writing k_relative.rs.
+The group check already runs it there in its disposable workspace.
+
+```py
+runpy.run_path("storage/oracle/overlay.py")["bind_resolved"](dest)
+```
+
+At 9103dc16d5 two environment callers pass an obsolete second argument
+to calc::bridge::flattened. Update environment/oracle/env.rs to pass n
+alone and environment/oracle/cells.rs to pass only the resolved comparison
+node. The group runner adapts exactly those two calls in the scratch
+overlay when the one-argument signature is present. It records the
+affected files in setup.flattened_callers.
+
 The following operations are still needed to retire the Rust owners.
 
 * OrdinaryRows, ColdRows, RareRows and AnimationDeclaration each need
@@ -29,8 +61,8 @@ The following operations are still needed to retire the Rust owners.
   Specify how the host pins that identity and synchronizes DerefMut edits
   before the next projection. A first/count/refs triple cannot observe
   direct writes through a retained Rust reference.
-* StyleProps and RowValue need the open row_projection and set_resolved
-  operations. Resolve a source and row handle to a typed immutable loan,
+* StyleProps and RowValue need the open row_projection operation.
+  Resolve a source and row handle to a typed immutable loan,
   return the correct borrowed or cloned variant, and stage typed writes
   with the relative and kept-color owners before publishing either mask.
   Specify the mutable borrow and commit scope for the with_rows FnOnce callback.
@@ -86,7 +118,7 @@ provide that contract. No temporary declaration was added to types.lsrk.
 ### Replays and limits
 
 Keep the generator fixture named storage when adding the group fixture.
-The group includes it in tests() and restricts focused() to the seven
+The group includes it in tests() and restricts focused() to the eight
 production modules. The group runner separately probes the schema exports
 from the actual production join. Its integrated Cargo pass uses
 release optimizations with link-time optimization disabled to bound

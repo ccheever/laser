@@ -2,6 +2,9 @@
 use exact_model::{fixtures::Fixture, *};
 
 fn main() {
+    for id in (0..=10).chain([u16::MAX]) {
+        println!("fixture {id} {:?}", Fixture::from_id(id));
+    }
     for v in Verdict::ALL {
         println!("verdict {v:?} {} {}", v.delivered(), v.fix());
     }

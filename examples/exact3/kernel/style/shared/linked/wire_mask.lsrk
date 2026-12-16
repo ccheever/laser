@@ -1,0 +1,17 @@
+pub fn ks_patch_reserved(edit dst: Slice[u64]) -> bool:
+	return sc_mask(mode: 5,id: 0,edit words: dst)
+
+// Status 12 is the wire decoder's projection error. Status 13
+// represents ReservedMaskBits after all four words were consumed.
+pub fn ks_wire_patch_reserved_bits(words,reserved: Slice[u64]) -> u32:
+	if words.len!=4 or reserved.len!=4: return 12
+	for j in 0..<4:
+		if (words[j]&reserved[j])!=0: return 13
+	return 0
+
+pub fn ks_wire_patch_mask(s: Slice[u8],reserved: Slice[u64],edit dst: Slice[u64]) -> u32:
+	facets fuel
+	if reserved.len!=4: return 12
+	let status=ks_wire_decode(op: 8,id: 0,auto: false,linked: false,s:,edit dst:)
+	if status!=0: return status
+	return ks_wire_patch_reserved_bits(words: dst.take(7).tail(3),reserved:)

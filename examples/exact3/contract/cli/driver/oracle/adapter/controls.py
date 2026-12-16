@@ -4,11 +4,13 @@ import os
 import re
 import subprocess
 import sys
+import bypass
 from suite import work, root, src, lead, tree
 
 adapter=root/'oracle/adapter'
 os.environ.pop('EXACT_BAKE_PACKAGE_DIR',None)
 os.environ.pop('DRIVER_PROBE',None)
+os.environ.pop('DRIVER_ENTRY',None)
 original=(root/'oracle/harvest.rs').read_text()
 source=re.sub(r'#\[path = "([^"]+)"\]', lambda m:f'#[path = "{(root/"oracle"/m[1]).resolve()}"]',original)
 source=source.replace('fn main() {','fn main() {\n    extra();')
@@ -40,12 +42,18 @@ for name in sorted(calls):
     if name=='cli_fix_uses': bad='1'
     if name=='cli_bake_with_warnings': bad='out_ret ^ 2'
     assert function.count('Ok(out_ret)')==1
-    test=f'if std::env::var("DRIVER_PROBE").as_deref()==Ok("{name}") {{ return Ok({bad}); }}\n    Ok(out_ret)'
+    test=f'if crate::perturb("{name}") {{ return Ok({bad}); }}\n    Ok(out_ret)'
     bindings=bindings[:start]+function.replace('Ok(out_ret)',test)+bindings[end:]
-(work/'probe_bindings.rs').write_text(bindings)
+(work/'probe_bindings.rs').write_text(bindings+bypass.instrument)
 lib=work/'libcli_k.rlib'
 saved=lib.read_bytes()
+files,names=bypass.install()
 try:
+    required=set((adapter/'required.txt').read_text().splitlines())
+    # Restoring a body can also remove the last visible reference to an
+    # ABI symbol. Never silently shrink either set of negative controls.
+    observed=set(names)|calls
+    assert required==observed,required^observed
     subprocess.run(['rustc','--edition=2024','--crate-name','cli_k','--crate-type','rlib','-O',
                     'probe_bindings.rs','-L','native=.','-l','static=driver','-o',lib],check=True,cwd=work)
     (src/'lib.rs').touch()
@@ -61,8 +69,10 @@ try:
             refused.append(name)
         else:
             missed.append(name)
-    print(json.dumps(dict(returns=len(calls),refused=refused,missed=missed)))
+    rejected=bypass.verify(names,expected)
+    print(json.dumps(dict(returns=len(calls),refused=refused,missed=missed,entries=len(names),originals_refused=rejected)))
     assert not missed,missed
 finally:
+    for path,code in files.items(): path.write_text(code)
     lib.write_bytes(saved)
     (src/'lib.rs').touch()

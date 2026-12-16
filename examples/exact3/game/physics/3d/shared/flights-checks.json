@@ -40,21 +40,21 @@
   "modules": {
     "flights": {
       "files": {
-        "shared/check_flights.lsrk": "1fd21cd7dacfdf49d2b924de5a96f6420c3188c3c0755920ed0a0963d10b0b38",
+        "shared/check_flights.lsrk": "58b9db722999568cc438e339b5348b82c6eefc443591418b243847be69ab4431",
         "shared/flights.lsrk": "9c3550d5895838bcf2defcd12048e725e72810af0c2de942564f66460015e548"
       },
-      "tests": 3,
+      "tests": 4,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
       "native64": {
-        "approved": 15,
+        "approved": 19,
         "residual": 2
       },
       "wasm32": {
-        "approved": 15,
+        "approved": 19,
         "residual": 2
       },
       "refused_preconditions": [

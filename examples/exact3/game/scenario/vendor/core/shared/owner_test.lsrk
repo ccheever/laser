@@ -1,0 +1,93 @@
+from "payload.lsrk" import GcPayload, GcPayloadPool, GcPayloadCell, gc_payload_pool
+from "instance.lsrk" import GcInstanceKey
+from "owner.lsrk" import GcOwnerKey, GcRenderOwner, gc_owner_empty, gc_owner_entity, gc_owner_instance, gc_owner_live, gc_owner_key, gc_owner_order, gc_owner_equal, gc_owner_clone, gc_owner_release
+
+@export_abi
+pub fn gc_owner_trace(edit dst: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if dst.len!=256: return false
+	var pool=gc_payload_pool(12)
+	var cells: Arena[GcPayloadCell]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var owners: Arena[GcRenderOwner]=arena_new(0)
+	for i in 0..<4:
+		var index: u32=0
+		if i==2: index=1
+		if i==3: index=4294967295
+		var generation: u32=0
+		if i%2!=0: generation=4294967295
+		for j in 0..<4:
+			var owner=gc_owner_empty()
+			if j==0:
+				owner=gc_owner_entity(index:, generation:)
+			else:
+				let raw=b"ab"
+				var count: u32=2
+				if j==2: count=1
+				if not gc_owner_instance(edit pool:, edit cells:, edit bytes:, edit dst: owner, namespace: index, index: generation, value: raw.take(count)): return false
+			var copy=gc_owner_empty()
+			if not gc_owner_clone(edit cells:, source: owner, edit dst: copy): return false
+			if gc_owner_clone(edit cells:, source: owner, edit dst: copy): return false
+			if not gc_owner_release(edit pool:, edit cells:, edit bytes:, edit owner:): return false
+			if owner.tag!=0 or not owners.push(copy): return false
+			let key=gc_owner_key(edit cells:, owner: copy, view: false, id: 33)
+			if key.view or key.id!=0 or key.scope!=((as_u64(index)<<32)|as_u64(generation)): return false
+			if j==0 and (key.tag!=1 or key.token!=0): return false
+			if j!=0 and (key.tag!=2 or key.token==0): return false
+	if pool.used!=12 or cells.len!=8: return false
+	for i in 0..<16:
+		let left=owners.at(i)
+		for j in 0..<16:
+			let right=owners.at(j)
+			let order=gc_owner_order(edit cells:, edit bytes:, left:, right:)
+			if gc_owner_equal(edit cells:, left:, right:)!=(order==2): return false
+			dst[i*16+j]=order
+	for i in 0..<16:
+		var owner=owners.at(i)
+		if not gc_owner_release(edit pool:, edit cells:, edit bytes:, edit owner:): return false
+	return pool.used==0
+
+pub fn test_gc_owner_pairs() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u32, 256]=fixed_new()
+	if not gc_owner_trace(edit dst: dst.as_mut_slice()): return false
+	if dst[0]!=2 or dst[1]!=1 or dst[16]!=3 or dst[18]!=3 or dst[19]!=2: return false
+	if dst[4]!=1 or dst[64]!=3 or dst[68]!=2 or dst[72]!=1: return false
+	return dst[129]==1 and dst[255]==2 and dst[243]==3 and dst[254]==3
+
+pub fn test_gc_owner_retirement() -> bool:
+	facets no_gc, fuel
+	var pool=gc_payload_pool(2)
+	var cells: Arena[GcPayloadCell]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var a=gc_owner_empty()
+	var b=gc_owner_empty()
+	if a.key.claim.kind!=0 or a.key.claim.generation!=0 or a.key.claim.slot!=0: return false
+	let entity=gc_owner_entity(index: 0, generation: 0)
+	if gc_owner_order(edit cells:, edit bytes:, left: b, right: entity)!=0: return false
+	if gc_owner_order(edit cells:, edit bytes:, left: entity, right: a)!=0: return false
+	if gc_owner_live(edit cells:, owner: a) or gc_owner_equal(edit cells:, left: a, right: b): return false
+	if gc_owner_release(edit pool:, edit cells:, edit bytes:, edit owner: a): return false
+	if gc_owner_instance(edit pool:, edit cells:, edit bytes:, edit dst: a, namespace: 9, index: 4, value: b"abc"): return false
+	if not gc_owner_instance(edit pool:, edit cells:, edit bytes:, edit dst: a, namespace: 9, index: 4, value: b"ab"): return false
+	if gc_owner_instance(edit pool:, edit cells:, edit bytes:, edit dst: a, namespace: 9, index: 4, value: b"ab"): return false
+	let first=gc_owner_key(edit cells:, owner: a, view: true, id: 4294967295)
+	if not first.view or first.id!=4294967295 or first.tag!=2 or first.scope!=38654705668 or first.token!=4294967296: return false
+	let zero=gc_owner_key(edit cells:, owner: a, view: true, id: 0)
+	if not zero.view or zero.id!=0: return false
+	var cell=cells.at(0)
+	cell.claims=18446744073709551615
+	cells[0]=cell
+	if gc_owner_clone(edit cells:, source: a, edit dst: b): return false
+	cell.claims=1
+	cells[0]=cell
+	let stale=a
+	if not gc_owner_release(edit pool:, edit cells:, edit bytes:, edit owner: a): return false
+	if not gc_owner_instance(edit pool:, edit cells:, edit bytes:, edit dst: a, namespace: 9, index: 4, value: b"ab"): return false
+	if gc_owner_clone(edit cells:, source: stale, edit dst: b): return false
+	if gc_owner_order(edit cells:, edit bytes:, left: stale, right: a)!=0: return false
+	if gc_owner_order(edit cells:, edit bytes:, left: a, right: stale)!=0: return false
+	if gc_owner_equal(edit cells:, left: stale, right: a) or gc_owner_equal(edit cells:, left: stale, right: stale): return false
+	let empty=gc_owner_key(edit cells:, owner: stale, view: true, id: 7)
+	if empty.tag!=0 or empty.id!=0 or empty.view or empty.token!=0 or empty.scope!=0: return false
+	return gc_owner_release(edit pool:, edit cells:, edit bytes:, edit owner: a)

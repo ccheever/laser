@@ -9,7 +9,7 @@ mod fixture {
 fn surface(root: &Path, target: Target, id: &str, stem: &str) -> Vec<u8> {
     let schema = local::load(root, id, target).unwrap();
     let input = super::schema::surface(&schema,id,&format!("Local{stem}"),stem,&[]);
-    super::bridge::write(|dst| super::bridge::ffi::at_packages_resolve(target as u8,&input,dst))
+    super::bridge::validated(|dst| super::bridge::ffi::at_packages_resolve(target as u8,&input,dst))
 }
 
 fn command(cmd: &mut Command) {
@@ -74,3 +74,5 @@ fn ios_package_inputs() { run(false); }
 
 #[test]
 fn mac_package_inputs() { run(true); }
+
+include!(concat!(env!("AT_WORK"),"/challenge.rs"));

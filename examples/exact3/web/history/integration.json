@@ -1,6 +1,6 @@
 {
   "host": "macOS-27.0.1-arm64-arm-64bit",
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rung1": {
     "commands": [
@@ -14,7 +14,7 @@
       },
       "vendor/web/sanitize.lsrk": {
         "source": "../sanitize/sanitize.lsrk",
-        "sha256": "047763c87cd8825d69db5e910fb3112e94795e30e17ff93797f091e001694dba"
+        "sha256": "863d0f526988697d6c01fc673adec3f0809b5eeaa83a79d1f16d6fd01511cf16"
       },
       "vendor/contract/shared.lsrk": {
         "source": "../sanitize/vendor/contract/shared.lsrk",
@@ -25,15 +25,15 @@
         "sha256": "dd7f8c9f272795073397d82fbbf8701dac6d2a235b5e09b35c5d2c952e2cb256"
       }
     },
-    "snapshot": "006",
-    "source": "d8d5033ee37916b1d0658d4e5d5c76abbd3b854000ffe9dbe56475fe3d3aaf54",
+    "snapshot": "007",
+    "source": "d64c78a225eae4bed0f1f7f009f12219f66c638acb83763d797fa8fb60b08b7d",
     "native": {
-      "approved": 3155,
-      "residual": 1966
+      "approved": 3330,
+      "residual": 2049
     },
     "wasm": {
-      "approved": 3155,
-      "residual": 1966
+      "approved": 3330,
+      "residual": 2049
     }
   },
   "rung2": {
@@ -41,11 +41,15 @@
       "rustc --version",
       "rustc --edition=2021 -O oracle/generated.rs -L $TMPDIR -lstatic=history -o $TMPDIR/generated",
       "$TMPDIR/generated",
+      "rustc --edition=2021 -O oracle/wide.rs -L $TMPDIR -lstatic=history -o $TMPDIR/wide",
+      "$TMPDIR/wide",
       "rustc --edition=2021 -O oracle/unicode.rs -o $TMPDIR/unicode",
       "$TMPDIR/unicode",
       "rustc --edition=2021 -O oracle/control.rs -L $TMPDIR -lstatic=history -o $TMPDIR/control",
       "$TMPDIR/control",
       "rustc --edition=2021 -O oracle/harvest.rs -o $TMPDIR/harvest",
+      "rustc --edition=2021 -O -C overflow-checks=on oracle/harvest.rs -o $TMPDIR/harvest-checked",
+      "$TMPDIR/harvest-checked",
       "$TMPDIR/harvest",
       "rustc --edition=2021 --crate-type=rlib --crate-name history_bindings -O -L native=$TMPDIR -l static=history $TMPDIR/history.rs -o $TMPDIR/libhistory_bindings.rlib",
       "cargo rustc --offline --locked -p exact-static-web --lib --profile test --message-format=json -- --extern history_bindings=$TMPDIR/libhistory_bindings.rlib",
@@ -53,7 +57,7 @@
       "$CARGO_TARGET_DIR/debug/build/exact-static-web/864e97f4e22cfb21/out/exact_static_web-864e97f4e22cfb21 history_generated --nocapture",
       "rustc --edition=2021 -O oracle/shape_generated.rs -L $TMPDIR -lstatic=history -o $TMPDIR/shapes --extern serde=$CARGO_TARGET_DIR/debug/build/serde/8b8f54917dd94ce3/out/libserde-8b8f54917dd94ce3.rlib -L dependency=$CARGO_TARGET_DIR/debug/build/serde/8b8f54917dd94ce3/out --extern serde_json=$CARGO_TARGET_DIR/debug/build/serde_json/bd52858865a0094e/out/libserde_json-bd52858865a0094e.rlib -L dependency=$CARGO_TARGET_DIR/debug/build/serde_json/bd52858865a0094e/out @$TMPDIR/search.txt",
       "$TMPDIR/shapes",
-      "/Applications/Xcode.app/Contents/Developer/usr/bin/python3 -B oracle/check.py join",
+      "/Library/Developer/CommandLineTools/usr/bin/python3 -B oracle/check.py join",
       "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
       "node oracle/wasm.mjs $TMPDIR/history.wasm",
       "./check.sh seeds",
@@ -77,14 +81,37 @@
         "kept_wire",
         "instance_edit",
         "kept_session"
-      ]
+      ],
+      "part_cases": {
+        "total": 1000000,
+        "valid_per_writer": 944448,
+        "writers": [
+          "persist_commit",
+          "persist_init",
+          "fragment_href",
+          "code_replace",
+          "kept_wire",
+          "instance_edit"
+        ]
+      }
+    },
+    "wide": {
+      "bytes": 4294967315,
+      "output": 4294967329,
+      "code_replace": 4294967309,
+      "kept_wire": 4294967419,
+      "kept_wire_refused": 93,
+      "empty_needle_quoted": 4294967298
     },
     "debug_table": "d17f70ec8476b47d721c3acce6af0e82c975d23536c31804e0f654659a2cc769",
     "bypass": {
-      "refused": 52,
+      "refused": 56,
       "entries": [
+        "forward_parts",
+        "forward_ranges",
         "fragment_href",
         "fragment_link",
+        "history_part",
         "instance_depths",
         "instance_edit",
         "instance_plan",
@@ -108,6 +135,7 @@
         "route_kept_emit",
         "route_scroll_emit",
         "route_split_emit",
+        "script_part",
         "scroll_client",
         "scroll_enabled",
         "scroll_frames",
@@ -180,18 +208,48 @@
       "per_entry": 1000000,
       "refused": 654979
     },
-    "vectors": 1491,
-    "abi_refusals": 1,
-    "refusal_digest": "d07f3769392e80942160b57327cc27ff01c2d91c0bab183ffb4b8dcfa65497ee",
-    "digest": "1e3d04c67a2a58784cff9f8e559f78340f42c3aa8dd35bb2c133a5a417dc002c",
-    "passed": 1526,
+    "vectors": 1900,
+    "abi_refusals": 5,
+    "refusal_digest": "b7007337a5745843d6687254d811c5acec9cf04cbda0800e719d4e15b85e6622",
+    "digest": "155fa0c653415881449ab318da7d6f90e76e120d903926f57748fbf4a718d276",
+    "passed": 7501,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "wasm": 1492,
+    "wasm": 1905,
     "refused": [
+      [
+        "instance_depths",
+        "for j in 0..<m[0]:",
+        "for j in 1..<m[0]:"
+      ],
+      [
+        "split_style",
+        "pw+%cw",
+        "pw+cw"
+      ],
+      [
+        "window_enabled",
+        "web_history_equal(a: value, b: b\"_exact_auto\") or ",
+        ""
+      ],
+      [
+        "window_enabled",
+        "web_history_equal(a: value, b: b\"_exact_new\") or ",
+        ""
+      ],
+      [
+        "window_enabled",
+        "if m[0]==1 and (m[1]==1 or link==1)",
+        "if (m[1]==1 or link==1)"
+      ],
+      [
+        "history_part",
+        "if m[4]==1 and found==0",
+        "if m[4]==0 and found==0"
+      ],
       [
         "settings_read",
         "m[k+1]>=15",
@@ -406,10 +464,106 @@
     "kmutate": {
       "command": "./check.sh audit",
       "seed": 7,
-      "files": 22,
-      "refused": 145,
-      "equivalent": 5,
-      "details": "mutation-results.tsv"
+      "files": 24,
+      "refused": 159,
+      "equivalent": 3,
+      "details": "mutation-results.tsv",
+      "provenance": "mutation-results.json",
+      "files_per_pin": {
+        "3214567e49a7c269f30b969994aa3e2fde1541a2": 24
+      }
+    },
+    "sweeps": {
+      "sweep-1/bytes": {
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "current": false,
+        "complete": true,
+        "refused": 95,
+        "equivalent": 14,
+        "timeout": 0,
+        "SURVIVED": 0,
+        "pending": 0
+      },
+      "sweep-1/route_instance_plan": {
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "current": false,
+        "complete": true,
+        "refused": 173,
+        "equivalent": 0,
+        "timeout": 0,
+        "SURVIVED": 0,
+        "pending": 0
+      },
+      "sweep-1/route_instances": {
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "current": false,
+        "complete": true,
+        "refused": 101,
+        "equivalent": 2,
+        "timeout": 1,
+        "SURVIVED": 0,
+        "pending": 0
+      },
+      "sweep-1/route_window": {
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "current": false,
+        "complete": true,
+        "refused": 177,
+        "equivalent": 4,
+        "timeout": 2,
+        "SURVIVED": 0,
+        "pending": 0
+      },
+      "sweep-1/script_parts": {
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "current": false,
+        "complete": true,
+        "refused": 168,
+        "equivalent": 0,
+        "timeout": 2,
+        "SURVIVED": 0,
+        "pending": 0
+      },
+      "sweep-1/settings_shape": {
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "current": false,
+        "complete": false,
+        "refused": 40,
+        "equivalent": 0,
+        "timeout": 0,
+        "SURVIVED": 0,
+        "pending": 286
+      },
+      "sweep-1/tab_keys": {
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "current": false,
+        "complete": true,
+        "refused": 153,
+        "equivalent": 5,
+        "timeout": 0,
+        "SURVIVED": 0,
+        "pending": 0
+      },
+      "sweep-1/web_keep": {
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "current": false,
+        "complete": true,
+        "refused": 123,
+        "equivalent": 3,
+        "timeout": 0,
+        "SURVIVED": 0,
+        "pending": 0
+      },
+      "sweep-1/wide": {
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "current": false,
+        "complete": true,
+        "refused": 120,
+        "equivalent": 12,
+        "timeout": 0,
+        "SURVIVED": 0,
+        "pending": 0
+      }
     }
   },
   "rung3": {
@@ -455,15 +609,22 @@
         "unwitnessed": 8625,
         "client": 49842,
         "scalar_session": 23752,
+        "append_cold_modal_attrs": 9308,
         "eligible": 8550,
         "eligible_request": 9119,
+        "entry_frame": 37947,
+        "fragment_link": 799,
         "has_route_modal": 8177,
         "instance_depths": 4785,
         "instance_edit": 20683,
         "instance_plan": 4785,
+        "keep_indices": 6597,
         "keeps": 16474,
+        "kept_depth": 12225,
         "kept_session": 5224,
         "kept_wire": 4528,
+        "literal_value": 193485,
+        "owns_modal_presentation": 9318,
         "pane": 1397257,
         "private_pattern": 5227,
         "route_kept_emit": 4525,
@@ -474,18 +635,11 @@
         "scroll_kinds": 13969,
         "scroll_svg": 5225,
         "scroll_tree": 5225,
-        "window_emit": 5020,
-        "window_hash": 5228,
-        "append_cold_modal_attrs": 9308,
-        "entry_frame": 37947,
-        "fragment_link": 799,
-        "keep_indices": 6597,
-        "kept_depth": 12225,
-        "literal_value": 193485,
-        "owns_modal_presentation": 9318,
         "stores_live": 6109,
         "tab_emit": 224,
         "tab_install": 6,
+        "window_emit": 5020,
+        "window_hash": 5228,
         "entries": 5419,
         "entry_depth": 6843,
         "selected_stack": 500,
@@ -515,8 +669,8 @@
         "frame": 361,
         "scroll_selector": 4
       },
-      "passed": 1037,
-      "failed": 47,
+      "passed": 1038,
+      "failed": 46,
       "ignored": 250,
       "failures": [
         "a_literal_popover_fits_its_byte_ceiling",
@@ -532,7 +686,6 @@
         "covered_members_fixture_publishes",
         "draft_is_emitted_before_publication",
         "events_unchanged_pages_keep_all_main_artifacts",
-        "every_mechanism_and_pair_publishes",
         "feed_closure_and_handwritten_bytes",
         "inherited_rows_awaiting_live_pin_projection_are_named",
         "long_list_fixture_writes_both_declarations_and_zero_extra_script_logic",
@@ -671,13 +824,13 @@
       {
         "kind": "publish",
         "batch": "13 0",
-        "log": "\nrunning 1 test\n26/26 routed-turn publications accepted\ntest routed_turn_batch ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.65s\n\n",
+        "log": "\nrunning 1 test\n26/26 routed-turn publications accepted\ntest routed_turn_batch ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.97s\n\n",
         "calls": 252213
       },
       {
         "kind": "journeys",
         "batch": "13 648",
-        "log": "\nrunning 1 test\ntest routed_turn_batch ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.56s\n\n",
+        "log": "\nrunning 1 test\ntest routed_turn_batch ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.60s\n\n",
         "calls": 0
       }
     ]
@@ -708,11 +861,13 @@
       "history/route_split_cold.lsrk",
       "history/route_split_policy.lsrk",
       "history/route_window.lsrk",
+      "history/script_parts.lsrk",
       "history/settings_shape.lsrk",
       "history/tab_keys.lsrk",
       "history/web_keep.lsrk",
       "history/web_persist.lsrk",
-      "history/web_settings.lsrk"
+      "history/web_settings.lsrk",
+      "history/wide.lsrk"
     ],
     "sha256": {
       "ascii.lsrk": "b3c8c1fc295fdc45df15a74e0f756f2efa09279d63547c49d411dedd2ca1261f",
@@ -725,33 +880,31 @@
       "routing_bytes.lsrk": "57e6236854f8df6ac2534f3a75f2cab5fec010fcd1264f040c879c251e0489a9",
       "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
       "types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
-      "webjoined.lsrk": "706d4e081a744b851883a0ab90a6a2bfb20393432e4a5a161ce260404cf83ea6"
+      "webjoined.lsrk": "9192a2460957281007a515fbdb46d38d7e169fa3ddcb0cc9f725d741afa91774"
     },
     "native64": {
-      "approved": 3221,
-      "residual": 2001
+      "approved": 3399,
+      "residual": 2084
     },
     "wasm32": {
-      "approved": 3221,
-      "residual": 2001
+      "approved": 3399,
+      "residual": 2084
     },
     "public_functions": {
       "embed": 10,
-      "sanitize": 16,
-      "history": 52
+      "sanitize": 26,
+      "history": 54
     },
     "embed": {
       "calls": 189,
-      "bytes": 419763
+      "bytes": 431807
     }
   },
   "control": "stock.json",
   "comparison": {
     "exact-static-web": {
       "stock_only": [],
-      "linked_only": [
-        "every_mechanism_and_pair_publishes"
-      ],
+      "linked_only": [],
       "both": [
         "a_literal_popover_fits_its_byte_ceiling",
         "accepted::a_signed_literal_expansion_keeps_printed_css_on_full_preparation",
@@ -806,13 +959,16 @@
         250
       ],
       "linked": [
-        1037,
-        47,
+        1038,
+        46,
         250
       ],
       "calls": 9657819,
       "missing_diagnostics": [],
-      "different_diagnostics": []
+      "different_diagnostics": [
+        "seeded_text_geometry"
+      ],
+      "reruns": {}
     },
     "exact-web-routes-check": {
       "stock_only": [],
@@ -838,7 +994,8 @@
       "missing_diagnostics": [],
       "different_diagnostics": [
         "tabs::routes_tabs_script_cost"
-      ]
+      ],
+      "reruns": {}
     }
   },
   "routed_control": {
@@ -850,10 +1007,5 @@
     "rust_frames": 2783,
     "answers_digest": "684a568816fc154e6225a4b55c358c1e8606367decd341a26385d73eb6a4ed0d",
     "browser": false
-  },
-  "failed_stages": {
-    "stock": "stock test failures in stock.json",
-    "linked": "linked tests failed: ['exact-static-web', 'exact-web-routes-check']"
-  },
-  "failure": "failed stages: stock, linked"
+  }
 }

@@ -12,7 +12,7 @@ import shlex
 import shutil
 import subprocess as sp
 import sys
-from inputs import prepare_vectors, host_vectors
+from inputs import prepare_vectors, host_vectors, check_vector_lengths
 
 env = os.environ.copy()
 laser = env["LASER"]
@@ -33,7 +33,7 @@ raw = "\n".join(Path(s + ".lsrk").read_text() for s in files)
 src = d / "web.lsrk"
 src.write_text(prefix + raw)
 proof = dict(group="A", compiler_pin=env["K_PIN"], rust_pin=env["EXACT3_PIN"],
-             host=platform.platform(), join_sha256=hashlib.sha256(src.read_bytes()).hexdigest(),
+             host=platform.platform(), python=platform.python_version(), join_sha256=hashlib.sha256(src.read_bytes()).hexdigest(),
              k_files=["A/"+f+".lsrk" for f in files], needs=[])
 assert proof["rust_pin"] == "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
 for section in ("rung1", "rung2", "wasm32", "rung3"):
@@ -114,17 +114,26 @@ def build():
         "--emit-abi",d,"--static-lib",d/"libweb.a")
 
 
-def generate(count=1_000_000):
+def generate(count=1_000_000, alternate=None):
     run("rung2","cargo","rustc",*cargo,"--features","observe","--bin","web-generate","--","-Lnative="+str(d),"-lstatic=web")
-    seed,n = map(int, run("rung2",target/"release/web-generate",str(count)).split())
-    assert n == count
-    proof["rung2"]["generated"] = dict(seed=seed,trials=n)
-    print("Generated", seed, n, flush=True)
+    def trial(*args):
+        seed,n = map(int, run("rung2",target/"release/web-generate",str(count),*args).split())
+        assert n == count
+        print("Generated", seed, n, flush=True)
+        return dict(seed=seed,trials=n)
+    first = trial()
+    proof["rung2"]["generated"] = first
+    if alternate is not None:
+        assert 0 < alternate < 2**64 and alternate != first["seed"]
+        second = trial(str(alternate))
+        assert second["seed"] == alternate
+        proof["rung2"]["alternate_generated"] = second
 
 
-if sys.argv[1:] == ["generate"]:
+if sys.argv[1:2] == ["generate"]:
+    assert len(sys.argv)<=3
     build()
-    generate()
+    generate(alternate=int(sys.argv[2],0) if len(sys.argv)==3 else None)
     sys.exit(0)
 if sys.argv[1:] == ["bench"]:
     build()
@@ -145,6 +154,7 @@ from mutations import check
 from integrate import integrate
 
 has_crc = "sw_a_form(op: 1, available: true, testing: false, size: 0)!=2" in vectors
+check_vector_lengths()
 vectors = host_vectors(vectors, gzip.decompress(Path("oracle/vectors.gz").read_bytes()).decode())
 proof["rung2"]["suites"]=dict(Counter(re.findall(r"pub fn test_sw_(\w+)_\d+\(",vectors)))
 if sys.argv[1:] == ["seeds"]:
@@ -153,12 +163,12 @@ if sys.argv[1:] == ["seeds"]:
 if sys.argv[1:] == ["focus"]:
     replay(vectors)
     build()
-    generate(2000)
+    generate(2000,alternate=0x5eed_a0d1_7000_0001)
     sys.exit(0)
 assert not sys.argv[1:], sys.argv
 replay(vectors)
 build()
-generate()
+generate(alternate=0x5eed_a0d1_7000_0001)
 check(run,shared,src.read_text(),vectors,d,laser,proof["rung2"])
 from provenance import check as verify_surveys
 proof["rung2"]["survey"]=verify_surveys(proof["compiler_pin"])

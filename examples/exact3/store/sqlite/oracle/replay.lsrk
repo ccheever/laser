@@ -282,7 +282,9 @@ fn sq_label_test(id: u32, detail, expected: Slice[u8]) -> bool:
 fn sq_path_test(live: bool, slot: u32, expected: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	var buf: FixedArray[u8, 32]=fixed_new()
-	let n=sq_path(live:, slot:, edit dst: buf.as_mut_slice())
+	var group: u32=0
+	if live: group=1
+	let n=sq_path(group:, slot:, edit dst: buf.as_mut_slice())
 	let bytes=buf.as_slice()
 	return sa_compare(a: bytes.take(n), b: expected)==0
 
@@ -297,3 +299,18 @@ fn sq_labels_test() -> bool:
 	if sq_notice(id: 62, detail: b"", edit dst: dst.as_mut_slice())!=0: return false
 	if not sq_path_test(live: false, slot: 4, expected: b""): return false
 	return sq_path_test(live: true, slot: 4, expected: b"")
+
+fn sq_raw_names() -> bool:
+	facets no_gc, fuel
+	let log=b"ExBS\x0d\x0a\x1a\x00\x03\x00\x02\x00\xf7\x8c\xa9\x1b"
+	let valid=b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+	if sq_replay(name: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\xff", inner: b"l0", bytes: log, slot: 0, staged: 0)!=0: return false
+	if sq_replay(name: valid, inner: b"l\xff", bytes: log, slot: 0, staged: 0)!=0: return false
+	return sq_replay(name: valid, inner: b"l0", bytes: log, slot: 0, staged: 0)==2
+
+
+fn sq_fixed_name(group, slot: u32, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 32]=fixed_new()
+	let n=sq_path(group:, slot:, edit dst: buf.as_mut_slice())
+	return sa_compare(a: buf.as_slice().take(n), b: expected)==0

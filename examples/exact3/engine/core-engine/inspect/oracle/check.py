@@ -6,7 +6,7 @@ work=P(os.environ['TMPDIR'])
 rust=P(os.environ['RUST_TREE'])
 package=P('engine/core-engine')
 laser=os.environ['LASER']
-evidence=dict(exact3=os.environ.get('EXACT3_PIN','fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f'),compiler=None,host=platform.platform(),rungs={})
+evidence=dict(exact3=os.environ.get('EXACT3_PIN'),compiler=None,host=platform.platform(),rungs={})
 mode=sys.argv[1] if len(sys.argv)>1 else 'check'
 stage={}
 def run(*cmd,cwd=None,fail=False):
@@ -95,6 +95,10 @@ def main():
     assert P('support/unquote.lsrk').read_text()==base[base.index('fn base_unit'):base.index('fn base_escape')]+base[base.rindex('@export_abi'):]
     assert P('support/key_quote.lsrk').read_bytes()==P('../snapshot/support/key_quote.lsrk').read_bytes()
     stage['base']=latest.name
+    # Recorded sweeps hold only on the compiler, file, joined K, tests and
+    # vectors they ran on; a stale row fails here and is swept again.
+    import sweeps
+    stage['mutation_sweeps']=sweeps.check()
     src=work/'inspect.lsrk'
     body=sources()
     src.write_text(body)
@@ -192,7 +196,12 @@ def main():
     if mode=='k': return
     stage=evidence['rungs'][3]={}
     integration.integrated(rust,work,stage)
+    # The gate: every suite passes, or fails exactly as the stock crate does,
+    # test by test and error by error (WORKAROUNDS, "31 reviews", item 7).
+    # Rung 3 itself needs every suite clean; a stock failure keeps rung 2.
     evidence['passed']=stage['passed']
+    evidence['rung3_clean']=stage['clean']
+    if stage['clean']: evidence['verified_rung']=3
     if not stage['passed']: sys.exit(1)
 
 try:
@@ -201,5 +210,9 @@ except Exception as error:
     stage['error']=str(error)
     raise
 finally:
+    # Evidence goes to the build directory unless CE_EVIDENCE names a file,
+    # so a check never edits the tracked tree by default.
     if mode in ('check','record'):
-        P('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+        out=P(os.environ.get('CE_EVIDENCE') or work/'evidence.json')
+        out.write_text(json.dumps(evidence,indent=2)+'\n')
+        print('evidence',out)

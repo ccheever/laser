@@ -11,7 +11,7 @@ Run ./check.sh for the sibling text tests and the policy, control
 payload and helper tests on optimized native, sanitizer, Pilot and Wasm.
 The crate-level ./check.sh also compares the live VM and the policy
 against unmodified Rust, compiles the net library offline and forces
-each of eight bindings both to skip K and to replace K's answer.
+the helper, credit and retirement bindings both to skip K and to replace K's answer.
 No TCP operations are performed.
 
 To repeat a changed implementation's mutation run from the crate root,
@@ -27,9 +27,11 @@ operations. Put each module beside its imported siblings in scratch.
 Run ../check.sh seam from here to check the published modules on native
 O3, ASan/UBSan, Pilot and Node Wasm. That mode uses cached contracts
 only for the identical compiler, Rust pin, host and input hashes.
-The normal crate check rebuilds every published module and exercises
-the linked consumer. ./check.sh rows mutate followed by module names
-renews only those modules' mutation samples.
+The normal crate check also verifies those hashes. It always rebuilds
+the joined program and exercises the linked consumer. Each changed
+contract runs separately on all arms before its evidence is refreshed.
+Run `./check.sh rows mutate` followed by module names to renew just
+those modules' samples.
 
 The sample TSV files retain kmutate's first verdict. If changing a
 precondition from strict to inclusive survived the valid-input suite,

@@ -127,4 +127,13 @@ integration['passed']=len(sensitive)
 integration['failed_at_disabled_entry']=by_package
 integration['outside_entry_count']=len(positive)-len(sensitive)
 integration['count_scope']='Primary cases and music supplements that passed and then failed at a disabled K binding. Excludes repeated spatial drivers.'
+entries=json.loads(read('entries.json'))
+assert entries['refused']==entries['observed']==len(entries.pop('cases'))>0
+integration['single_entry_controls']=entries
+integration['commands']+=['python3 oracle/entries.py','PORT_SMALL_LOANS=1 cargo test --release --offline --locked -p exact-game-music','PORT_SKIP_ENTRY=game_music_mix mix_float_classes with K and stock mixer']
+assert 'skipped game_music_mix' in read('disabled-mix.log') and 'test result: FAILED' in read('disabled-mix.log')
+assert 'test result: ok.' in read('rust-answer.log') and 'skipped game_music_mix' not in read('rust-answer.log')
+integration['rust_answer_rejected']='game_music_mix'
+assert counts('small-loans.log')==primary['music']+refusals
+integration['small_loan_tests']=counts('small-loans.log')
 (root/'evidence.json').write_text(json.dumps(e,indent=2)+'\n')

@@ -12,7 +12,7 @@ Raw Unix paths are bytes. API strings cross the boundary as UTF-8.
 | ignore_session_root | ses_ignore | K requests exclusive creation, write and release |
 | canonical_destination | ses_absolute_start, ses_absolute_page, ses_destination | K retries shorter prefixes and applies the remaining components in order |
 | Client, Line, connect, over | SesTransportLine, SesClient, ses_client_attach, ses_client_detach | K controls stream acquisition and retirement. Host owns OS descriptors and the buffered reader |
-| call | ses_client_call, ses_client_reply | K spends one sequence before sending. A mismatched success cannot publish. A refused reply can still publish its nonempty checkpoint |
+| call | ses_client_call, ses_client_reply, host_receive | K spends one sequence before sending. A mismatched success cannot publish. A refused reply can still publish its nonempty checkpoint |
 | checkpoint, refusals | ses_client_checkpoint, ses_client_refusal, ses_log_find | K owns the current bytes and ordered error ranges until detach. Callers receive independent copies |
 | ask, verdict, work, outstanding | ses_client_pick, ses_log_page, ses_client_record, ses_log_publish | K selects a result or records a refusal and chooses the fallback |
 | Engine::Capability, info, deliver | ses_client_info, ses_client_pick | Engine API owns CapabilityInfo. Transport passes a value copy and asks for a verdict |
@@ -22,7 +22,8 @@ Raw Unix paths are bytes. API strings cross the boundary as UTF-8.
 | take_revision, open | ses_client_pick, ses_client_message | Preserve nested results. K chooses the refusal detail and recovery |
 
 The host performs synchronous filesystem and socket operations. Session API
-owns send and receive, typed payloads, and wire errors. No stream state
+supplies typed values and request writes. The K host reader frames replies.
+Rust decodes a completed frame with serde_json. No stream state
 crosses clients. Release acquired handles on failed clone or detach.
 The Rust test files stay unchanged. The lease registry belongs to session/host.
 
@@ -79,9 +80,16 @@ rows. The shared SesClientLog keeps a u64 published count across pages.
 K requests more directory space when ses_log_page returns zero. Each
 page allows 16 rows and up to u32::MAX bytes, allocated as needed.
 A failed append rolls back the partial bytes. After a successful write,
-K checks the row count and ses_log_publish checks the prior ordinal.
+K checks the row count and publishes the size from the reservation.
+ses_log_publish checks the prior ordinal.
 Reading uses ses_log_find on the captured prefix. Each message and
 checkpoint still crosses the ABI as a single slice.
+
+The client links two entries from the host group's K source in libframe.a.
+host_receive determines how much input to consume, retries interrupted
+reads, checks the cumulative 16 MiB limit and copies the selected bytes.
+When it refuses a chunk, host_problem writes the error message. The
+adapter lends the uncommitted output and leaves a rejected chunk unread.
 
 The adapter lends the directory storage and allocates opaque page
 handles on K requests. The stream and each page have independent
@@ -97,7 +105,7 @@ owner handles and two stream handles. In a wasm32 call a local K owner has the s
 Wasm32 has no persistent native binding.
 
 Rust performs Unix operations, maintains the BufReader and projects
-Engine and API values including the API wire methods, foreign Debug
+Engine and API values including request serialization, reply decoding, foreign Debug
 output and platform error text. It allocates public return values.
 The static recovery hint has a checked Rust projection. Rust implements
 the Engine trait and converts enum tags. These keep client.rs partial.
@@ -120,10 +128,14 @@ can link the exact cached TypeScript tools into scratch.
   the target. Only the full invocation runs the linked package checks.
 - `./oracle/sweep.sh client directories absolute` runs the default seeded
   kmutate sample for each implementation and saves TSV files in the
-  target. Use one job per sweep.
+  target. Each file uses at most two jobs. The normal check verifies
+  the recorded hashes. See AUDIT-RESPONSE.md for the sweep conditions.
 - `./check.sh` includes the controls, the installed adapter, the five
   test binaries and the explicitly ignored browser lease. It writes
-  evidence.json and exits nonzero if either unfiltered suite fails.
+  transport_k/evidence.json in the target. Stock and linked runs must
+  agree on every named outcome in exact-session. All required targets
+  must pass. Matching baseline failures leave rung3.ok false, even
+  when the differential succeeds. Bench output is transport_k/bench.json.
   The additional registry run compiles the original leases.rs with
   the K registry from session/host and runs all four cases.
 
@@ -136,16 +148,19 @@ These probes are excluded from the linked suite. The generated
 client example writes a binary transcript with length-prefixed UTF-8
 fields. A byte comparison checks the full result of one million calls
 against stock before reporting the digest. The directory generator
-runs a million seeded pairs across eleven operations.
+runs a million seeded pairs across eleven operations. It also checks
+one million simulated prefix walks and one million socket fallbacks
+on invalid paths. Standalone and installed probes require each of the
+eight directory entries to use the result of its K call.
 
 ## Size
 
-The three implementation files total 626 lines of K. The Rust adapter
-has 660 lines across three files. The oracle's other Rust sources,
-including the binding probe and benchmark, total 787 lines. These
+The three implementation files total 627 lines of K. The Rust adapter
+has 707 lines across three files. The oracle's other Rust sources,
+including the binding probe and benchmark, total 1,121 lines. These
 counts exclude generated bindings, the unchanged base snapshot and
-Rust fixtures. Test helpers use 467 K lines, 766 Python lines, 17
-JavaScript lines and 44 shell lines including the entry points.
+Rust fixtures. Test helpers use 519 K lines, 1,186 Python lines, 17
+JavaScript lines and 39 shell lines including the entry points.
 The supplementary registry test vendors the host group's unchanged
 354-line installer and 195-line Rust lease adapter. It uses only the
 installer's lease transform. Five more snapshot 007 providers support

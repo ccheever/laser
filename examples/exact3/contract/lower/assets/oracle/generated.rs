@@ -75,7 +75,7 @@ fn binary(r: &mut Stream, i: usize) {
     text.push(i as u8);
     text.extend(r.next().to_le_bytes().into_iter().take(i % 7));
     let mut buf = [0u8; 64];
-    let len = cl_assets_utf8(&text, &mut buf).unwrap() as usize;
+    let len = cl_assets_utf8(&text, 0, &mut buf).unwrap() as usize;
     let expected = std::str::from_utf8(&text)
         .err()
         .map(|e| e.to_string())

@@ -51,6 +51,10 @@ src=join()
 report['source']=hashlib.sha256(src.encode()).hexdigest()
 one,two,three=report['rungs'].values()
 committed=(root/'oracle/vectors').read_text()
+cycles=(root/'oracle/cycles.vec').read_text()
+assert len(cycles.splitlines())==4
+witnesses=(root/'oracle/witnesses.vec').read_text()
+assert len(witnesses.splitlines())==8
 if only_k:
     vectors=committed
 else:
@@ -66,6 +70,13 @@ else:
     stock=run(2,'cargo','test',*cargo,'-p','contract-analyze',cwd=d/'stock',log='stock.log')
     two['stock']=sum(map(int,re.findall(r'test result: ok. (\d+) passed',stock)))
     vectors=run(2,'cargo','run',*cargo,'-p','ca-oracle',cwd=d/'stock',log='oracle.log')
+    assert cycles==run(2,'cargo','run',*cargo,'-p','ca-oracle','--','--cycles',cwd=d/'stock')
+    assert witnesses==run(2,'cargo','run',*cargo,'-p','ca-oracle','--','--witnesses',cwd=d/'stock')
+    suggestions=run(2,'cargo','run',*cargo,'-p','ca-oracle','--','--write-suggestions',cwd=d/'stock',log='stock-suggestions.log')
+    scoped=run(2,'cargo','run',*cargo,'-p','ca-oracle','--','--scope',cwd=d/'stock')
+    assert scoped==(root/'oracle/scope.vec').read_text()
+    projections=run(2,'cargo','run',*cargo,'-p','ca-oracle','--','--projection',cwd=d/'stock')
+    assert projections==(root/'oracle/projection.vec').read_text()
     entry_docs=run(2,'cargo','run',*cargo,'-p','ca-oracle','--','--entry-docs',cwd=d/'stock',log='stock-entry.log')
     assert len(entry_docs.splitlines())==len(vectors.splitlines())
     assert all(a==b or a.startswith('11:') and b.startswith('11:')
@@ -77,9 +88,10 @@ else:
     if vectors!=committed:
         (d/'rust-vectors').write_text(vectors)
         raise SystemExit('Rust output changed. Compare rust-vectors in the work directory with oracle/vectors')
-(d/'vectors').write_text(vectors)
+(d/'vectors').write_text(vectors+cycles+witnesses)
+two['cycle_vectors_sha256']=hashlib.sha256(cycles.encode()).hexdigest()
 two['vectors_sha256']=hashlib.sha256(vectors.encode()).hexdigest()
-cases=[line.split(':') for line in vectors.splitlines()]
+cases=[line.split(':') for line in (vectors+cycles+witnesses).splitlines()]
 # Enforce diagnostic coverage even when the checkout has no Rust tree.
 ids=set(re.findall(r'b"(analyze-[a-z0-9-]+)"',src))
 observed={s.decode() for _,_,y in cases for s in re.findall(rb'(analyze-[a-z0-9-]+)\0',bytes.fromhex(y))}
@@ -103,11 +115,25 @@ run(2,'node',root/'oracle/wasm.js')
 run(2,'node',root/'oracle/bounds.js')
 two['loan_probes']=sum(op!='10' for op,x,y in cases)*3
 two['wasm']=len(cases)
+from sweep_inputs import confirm
+two["projection_sweep"]=confirm("projection",version)
+two["actions_sweep"]=confirm("actions",version)
+two["scope_sweep"]=confirm("scope",version)
+import scopes
+scopes.wasm(run,root,d,laser)
+scopes.check(run,root,d,laser)
+two['scope']=dict(native=json.loads((d/'scope-tests.log').read_text())['passed'],
+                  wasm=len((root/'oracle/scope.vec').read_text().splitlines()))
+import projection_native
+projection_native.wasm(run,root,d,laser)
+projection_native.check(run,root,d,laser)
+n_projection,n_keys=map(int,run(2,'node',root/'oracle/projection.js',root/'oracle/projection.vec').split())
+two['projection']=dict(native=json.loads((d/'projection-tests.log').read_text())['passed'],wasm=n_projection,span_keys=n_keys)
 def literal(v):
     return 'b"'+''.join('\\x%02x'%b for b in bytes.fromhex(v))+'"'
 from provider import consumer
 two['shared_analysis']=consumer(root, d, laser, cases, literal, run)
-extra_tests=private()
+extra_tests=private()+(root/'oracle/action_edges.lsrk').read_text()
 with (d/'tests.lsrk').open('w') as f:
     f.write(src)
     f.write(extra_tests)
@@ -168,11 +194,20 @@ assert int(summary[0][0])==two["stock"]>0 and len(summary)>2
 three.update(crate=int(summary[0][0]),dependent='contract-lower',command='cargo test --locked --offline --no-fail-fast -p contract-analyze -p contract-lower',dependent_passed=sum(int(t[0]) for t in summary[1:]),ignored=sum(int(t[2]) for t in summary))
 integrated=run(3,'cargo','run',*cargo,'-p','ca-oracle',cwd=d/'integration',log='integrated-vectors.log')
 assert integrated==vectors
+assert cycles==run(3,'cargo','run',*cargo,'-p','ca-oracle','--','--cycles',cwd=d/'integration')
+assert witnesses==run(3,'cargo','run',*cargo,'-p','ca-oracle','--','--witnesses',cwd=d/'integration')
+three['cycle_cases']=len(cycles.splitlines())
+three['witness_cases']=len(witnesses.splitlines())
 three['adapter_comparisons']=len(cases)
 assert entry_docs==run(3,'cargo','run',*cargo,'-p','ca-oracle','--','--entry-docs',cwd=d/'integration',log='integrated-entry.log')
 three['component_property_cases']=two['operations']['11']
 save()
 print(three)
+answer=run(3,'cargo','run',*cargo,'-p','ca-oracle','--','--compare-suggestions',cwd=d/'integration',log='suggestions.log')
+assert answer==suggestions
+n,keep,widen,drop=map(int,answer.split())
+assert n==keep+widen+drop and n>=1000000 and min(keep,widen,drop)>0
+three['generated_suggestions']=dict(total=n,keep=keep,widen=widen,drop=drop)
 chords=run(3,'cargo','run',*cargo,'-p','ca-oracle','--','--compare-chords',cwd=d/'integration',log='chords.log')
 assert chords==generated and int(chords.split()[0])>=1000000
 three['generated_chords']=int(chords.split()[0])

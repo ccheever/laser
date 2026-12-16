@@ -1,0 +1,153 @@
+// A negative result leaves the whole loan unpublished. Retry only the
+// projection. No client operation is replayed when storage grows.
+fn ses_cli_put(at: i64, data: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if at<0 or at+as_i64(data.len)>as_i64(dst.len): return -1
+	for i in 0..<data.len: dst[as_u32(at)+i]=data[i]
+	return at+as_i64(data.len)
+
+fn ses_cli_number(at: i64, n: u64, edit dst: Slice[u8]) -> i64:
+	if at<0: return -1
+	let size=base_digits(bits: n,is_signed: false,edit dst: dst.tail_mut(as_u32(at)))
+	if size<0: return -1
+	return at+size
+
+fn ses_cli_valid(s: Slice[u8]) -> bool:
+	return base_validate(s)==as_u64(s.len)
+
+@export_abi
+pub fn ses_cli_error(tag: u32, name: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if tag==10: return ses_cli_put(at: 0,data: b"give `+<ms>` or `settle`",edit dst:)
+	if tag==11: return ses_cli_put(at: 0,data: b"give `--to start|end|<px>` or `--by <px>`",edit dst:)
+	if tag==12: return ses_cli_put(at: 0,data: b"give a finite pixel count with `--by`",edit dst:)
+	if tag==13: return ses_cli_put(at: 0,data: b"a presented revision must be a non-negative integer",edit dst:)
+	if tag==14: return ses_cli_put(at: 0,data: b"give `--state`, `--presented`, a test id with `--shows`, `--settled`, or a handle",edit dst:)
+	if tag==15: return ses_cli_put(at: 0,data: b"give `--body` (with `--status` if not 200) or `--failed`",edit dst:)
+	if tag==16 or tag==17:
+		if not ses_cli_valid(name): return -2
+		let first=ses_cli_put(at: 0,data: b"`",edit dst:)
+		let at=ses_cli_put(at: first,data: name,edit dst:)
+		if tag==16: return ses_cli_put(at:,data: b"`: supply --in low..high with --step",edit dst:)
+		return ses_cli_put(at:,data: b"`: use set-token web to supply a dial range",edit dst:)
+	if tag==18: return ses_cli_put(at: 0,data: b"Use exactly one of --value and --remove.",edit dst:)
+	if tag==19: return ses_cli_put(at: 0,data: b"--handle needs a named host, such as web or ios",edit dst:)
+	return -2
+
+// Ended counters are disjoint. Index 0..2 gives the three error classes,
+// 3 and 4 the warnings. Zero bytes means the class was absent.
+@export_abi
+pub fn ses_cli_not_saved(index: u32, loss, has_reason: bool, unsaved, refused, unconfirmed, within, replies: u64, reason: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if refused>unsaved or unconfirmed>unsaved-refused: return -2
+	if index==4:
+		if not has_reason: return 0
+		if not ses_cli_valid(reason): return -2
+		if loss: return ses_cli_put(at: 0,data: b"What the writer answered as saved stays saved; the next launch recovers the store.",edit dst:)
+		let first=ses_cli_put(at: 0,data: b"the collection's store refused its close: ",edit dst:)
+		return ses_cli_put(at: first,data: reason,edit dst:)
+	if index==3:
+		if replies==0: return 0
+		if loss: return ses_cli_put(at: 0,data: b"A reply is not an edit the app took: the next launch shows what the store holds and asks the source again.",edit dst:)
+		let n=ses_cli_number(at: 0,n: replies,edit dst:)
+		if replies==1: return ses_cli_put(at: n,data: b" reply of the collection's source was not known stored when the session ended",edit dst:)
+		return ses_cli_put(at: n,data: b" replies of the collection's source were not known stored when the session ended",edit dst:)
+	if index>2: return -2
+	var count=unsaved-refused-unconfirmed
+	if index==0: count=refused
+	if index==1: count=unconfirmed
+	if count==0: return 0
+	if loss:
+		if index==0: return ses_cli_put(at: 0,data: b"The app's data holds none of them.",edit dst:)
+		if index==1: return ses_cli_put(at: 0,data: b"Open the app again to see which its data holds.",edit dst:)
+		return ses_cli_put(at: 0,data: b"The app's data holds none of them, unless the writer finished one as it stopped.",edit dst:)
+	var at=ses_cli_number(at: 0,n: count,edit dst:)
+	if count==1: at=ses_cli_put(at:,data: b" edit the app took ",edit dst:)
+	else: at=ses_cli_put(at:,data: b" edits the app took ",edit dst:)
+	if index==0:
+		if count==1: return ses_cli_put(at:,data: b"was refused by the collection's writer",edit dst:)
+		return ses_cli_put(at:,data: b"were refused by the collection's writer",edit dst:)
+	if index==1: return ses_cli_put(at:,data: b"may or may not be saved: the writer could not confirm",edit dst:)
+	at=ses_cli_put(at:,data: b"had no answer from the collection's writer within ",edit dst:)
+	if within%1000==0:
+		at=ses_cli_number(at:,n: within/1000,edit dst:)
+		return ses_cli_put(at:,data: b" s",edit dst:)
+	at=ses_cli_number(at:,n: within,edit dst:)
+	return ses_cli_put(at:,data: b" ms",edit dst:)
+
+@export_abi
+pub fn ses_cli_settled(url, checkpoint: Slice[u8], released: u64, cancelled: Slice[u64], edit dst: Slice[u8]) -> i64:
+	if not ses_cli_valid(url) or not ses_cli_valid(checkpoint): return -2
+	var at=ses_cli_put(at: 0,data: url,edit dst:)
+	at=ses_cli_put(at:,data: b" at ",edit dst:)
+	at=ses_cli_put(at:,data: checkpoint,edit dst:)
+	at=ses_cli_put(at:,data: b": ",edit dst:)
+	at=ses_cli_number(at:,n: released,edit dst:)
+	at=ses_cli_put(at:,data: b" released, cancelled [",edit dst:)
+	for i in 0..<cancelled.len:
+		if i!=0: at=ses_cli_put(at:,data: b", ",edit dst:)
+		at=ses_cli_number(at:,n: cancelled[i],edit dst:)
+	return ses_cli_put(at:,data: b"]\n",edit dst:)
+
+@export_abi
+pub fn ses_cli_reopen(url, checkpoint: Slice[u8], present, verified: bool, edit dst: Slice[u8]) -> i64:
+	if not ses_cli_valid(url) or not ses_cli_valid(checkpoint): return -2
+	var at=ses_cli_put(at: 0,data: url,edit dst:)
+	at=ses_cli_put(at:,data: b" at ",edit dst:)
+	at=ses_cli_put(at:,data: checkpoint,edit dst:)
+	at=ses_cli_put(at:,data: b"\n",edit dst:)
+	if present and not verified: at=ses_cli_put(at:,data: b"Text was not verified for this checkpoint.\n",edit dst:)
+	return at
+
+@export_abi
+pub fn ses_cli_handles(handle, kind, host, state, stage: Slice[u8], listed: bool, elapsed: u64, edit dst: Slice[u8]) -> i64:
+	if not ses_cli_valid(handle) or not ses_cli_valid(kind) or not ses_cli_valid(host) or not ses_cli_valid(stage): return -2
+	if listed and not ses_cli_valid(state): return -2
+	var at=ses_cli_put(at: 0,data: handle,edit dst:)
+	at=ses_cli_put(at:,data: b": ",edit dst:)
+	at=ses_cli_put(at:,data: kind,edit dst:)
+	at=ses_cli_put(at:,data: b" ",edit dst:)
+	at=ses_cli_put(at:,data: host,edit dst:)
+	if listed:
+		at=ses_cli_put(at:,data: b" ",edit dst:)
+		at=ses_cli_put(at:,data: state,edit dst:)
+	at=ses_cli_put(at:,data: b" ",edit dst:)
+	at=ses_cli_put(at:,data: stage,edit dst:)
+	at=ses_cli_put(at:,data: b" (",edit dst:)
+	at=ses_cli_number(at:,n: elapsed,edit dst:)
+	return ses_cli_put(at:,data: b" ms)\n",edit dst:)
+
+@export_abi
+pub fn ses_cli_leases(contention: Slice[u8], taken: u64, expires: bool, expiry: u64, alive: bool, edit dst: Slice[u8]) -> i64:
+	if not ses_cli_valid(contention): return -2
+	var at=ses_cli_put(at: 0,data: contention,edit dst:)
+	at=ses_cli_put(at:,data: b"; taken ",edit dst:)
+	at=ses_cli_number(at:,n: taken,edit dst:)
+	at=ses_cli_put(at:,data: b"; expiry ",edit dst:)
+	if expires: at=ses_cli_number(at:,n: expiry,edit dst:)
+	else: at=ses_cli_put(at:,data: b"until released",edit dst:)
+	if alive: return ses_cli_put(at:,data: b"; alive true\n",edit dst:)
+	return ses_cli_put(at:,data: b"; alive false\n",edit dst:)
+
+@export_abi
+pub fn ses_cli_requests(ticket: u64, call: bool, method, url, settled: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if not ses_cli_valid(method) or not ses_cli_valid(url): return -2
+	var at=ses_cli_number(at: 0,n: ticket,edit dst:)
+	if call: at=ses_cli_put(at:,data: b" call ",edit dst:)
+	else: at=ses_cli_put(at:,data: b" ",edit dst:)
+	at=ses_cli_put(at:,data: method,edit dst:)
+	at=ses_cli_put(at:,data: b" ",edit dst:)
+	at=ses_cli_put(at:,data: url,edit dst:)
+	if call:
+		if not ses_cli_valid(settled): return -2
+		at=ses_cli_put(at:,data: b" ",edit dst:)
+		at=ses_cli_put(at:,data: settled,edit dst:)
+	return ses_cli_put(at:,data: b"\n",edit dst:)
+
+@export_abi
+pub fn ses_cli_reply(verdict: u32, present: bool, cause: Slice[u8], edit dst: Slice[u8]) -> i64:
+	var at: i64=0
+	if verdict==21: at=ses_cli_put(at:,data: b"Reply refused",edit dst:)
+	else: at=ses_cli_put(at:,data: b"Commit refused",edit dst:)
+	if present:
+		if not ses_cli_valid(cause): return -2
+		at=ses_cli_put(at:,data: b". ",edit dst:)
+		at=ses_cli_put(at:,data: cause,edit dst:)
+	return ses_cli_put(at:,data: b"\n",edit dst:)

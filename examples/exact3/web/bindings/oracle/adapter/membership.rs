@@ -15,7 +15,7 @@
             let n=crate::web_k::web_bindings_member_region(kind,flags,id.try_into().unwrap(),
                 subject.as_bytes(),v.as_bytes(),x.as_deref().unwrap_or_default().as_bytes(),key.as_bytes(),
                 a.unwrap_or_default().as_bytes(),b.unwrap_or_default().as_bytes(),&mut dst).unwrap();
-            if n == -1 {dst.resize(dst.len().checked_mul(2).unwrap(),0);continue}
+            if n == -1 {dst.resize(crate::web_k::next_capacity(dst.len()).expect("binding output exceeds K slice length"),0);continue}
             dst.truncate(n.try_into().unwrap());
             rows.push(String::from_utf8(dst).unwrap());
             break

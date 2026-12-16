@@ -10,7 +10,7 @@ pub fn ses_index_new() -> SesSourceIndex:
 
 // Return the next Unix component. Repeated slashes, trailing slashes
 // and noninitial dots have no bearing on Path equality.
-fn ses_component(path: Slice[u8], cursor: u32) -> u64:
+pub fn ses_component(path: Slice[u8], cursor: u32) -> u64:
 	facets fuel
 	var i=cursor
 	if cursor==0 and path.len!=0 and path[0]==47: return 1

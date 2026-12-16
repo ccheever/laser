@@ -1,0 +1,138 @@
+// One stable, duplicate-free name list per chain node. Base names
+// inside an expression can be subranges of a longer authored value.
+fn cli_fp_keep(b: Slice[u8], word: CliFpRange, edit all: Arena[CliFpRange]) -> bool:
+	facets fuel
+	for i in 0..<all.len:
+		let other=all.at(i)
+		if other.size==word.size and b.eq_at(other.start,b.tail(word.start).take(word.size)): return true
+	return all.push(word)
+
+fn cli_fp_reached(b: Slice[u8], row: u32, edit all: Arena[CliFpRange], edit seen: Arena[u32], edit todo: Arena[u32]) -> bool:
+	facets fuel
+	seen.clear()
+	todo.clear()
+	let name=b.read_u32_le(row)
+	if not cli_fp_keep(b:,word: cli_fp_text(b:,id: name),edit all:): return false
+	if not seen.push(name) or not todo.push(row): return false
+	while todo.len!=0:
+		let current=todo.at(todo.len-1)
+		todo.pop()
+		for pool in 1..<3:
+			let edges=b.read_u32_le(current+4*pool)
+			for i in 0..<b.read_u32_le(edges):
+				let edge=cli_fp_at(b:,list: edges,i:)
+				var known=false
+				for j in 0..<seen.len:
+					if cli_fp_same(b:,x: edge,y: seen.at(j)):
+						known=true
+						break
+				if known: continue
+				if not seen.push(edge): return false
+				if not cli_fp_keep(b:,word: cli_fp_text(b:,id: edge),edit all:): return false
+				let next=cli_fp_find(b:,list: b.read_u32_le(0),key: b.tail(edge+4).take(b.read_u32_le(edge)))
+				if next!=CLI_FP_NONE and not todo.push(next): return false
+	return true
+
+fn cli_fp_library_value(b: Slice[u8], value: u32, edit all: Arena[CliFpRange], edit seen: Arena[u32], edit todo: Arena[u32]) -> bool:
+	facets fuel
+	let trimmed=cli_fp_trim(b:,id: value)
+	let s=b.tail(trimmed.start).take(trimmed.size)
+	let list=b.read_u32_le(0)
+	let exact=cli_fp_find(b:,list:,key: s)
+	if exact!=CLI_FP_NONE: return cli_fp_reached(b:,row: exact,edit all:,edit seen:,edit todo:)
+	for pass in 0..<2:
+		var i: u32=0
+		while i<s.len:
+			if not cli_fp_part(s[i]):
+				i+=1
+				continue
+			let start=i
+			while i<s.len and cli_fp_part(s[i]): i+=1
+			let key=s.tail(start).take(i-start)
+			if pass==0:
+				if cli_fp_base(key) and not cli_fp_keep(b:,word: CliFpRange(start: trimmed.start+start,size: i-start),edit all:): return false
+			else:
+				let row=cli_fp_find(b:,list:,key:)
+				if row!=CLI_FP_NONE and not cli_fp_reached(b:,row:,edit all:,edit seen:,edit todo:): return false
+	return true
+
+fn cli_fp_bool(flag: u32, edit dst: Slice[u8], edit n: u64) -> unit:
+	facets fuel
+	if flag!=0: cli_fp_put(edit dst:,edit n:,s: b"true")
+	else: cli_fp_put(edit dst:,edit n:,s: b"false")
+
+fn cli_fp_options(b: Slice[u8], list: u32, variants: bool, edit dst: Slice[u8], edit n: u64) -> unit:
+	facets fuel
+	cli_fp_byte(edit dst:,edit n:,c: 91)
+	for i in 0..<b.read_u32_le(list):
+		if i!=0: cli_fp_byte(edit dst:,edit n:,c: 44)
+		let row=cli_fp_at(b:,list:,i:)
+		if variants: cli_fp_put(edit dst:,edit n:,s: b"{\"prop\":")
+		else: cli_fp_put(edit dst:,edit n:,s: b"{\"name\":")
+		cli_fp_str(edit dst:,edit n:,b:,id: b.read_u32_le(row),trim: false)
+		if variants: cli_fp_put(edit dst:,edit n:,s: b",\"options\":[")
+		else: cli_fp_put(edit dst:,edit n:,s: b",\"groups\":[")
+		let xs=b.read_u32_le(row+4)
+		for j in 0..<b.read_u32_le(xs):
+			if j!=0: cli_fp_byte(edit dst:,edit n:,c: 44)
+			cli_fp_str(edit dst:,edit n:,b:,id: cli_fp_at(b:,list: xs,i: j),trim: false)
+		cli_fp_byte(edit dst:,edit n:,c: 93)
+		if not variants:
+			cli_fp_put(edit dst:,edit n:,s: b",\"slot\":")
+			cli_fp_bool(flag: b.read_u32_le(row+8),edit dst:,edit n:)
+		cli_fp_byte(edit dst:,edit n:,c: 125)
+	cli_fp_byte(edit dst:,edit n:,c: 93)
+
+// Folding supplies only the token, names and bases columns. A failed
+// fold is represented by an empty token pool and still admits base words.
+@export_abi
+pub fn cli_library(b: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let entries=b.read_u32_le(4)
+	var n: u64=0
+	var all: Arena[CliFpRange]=arena_new(0)
+	var seen: Arena[u32]=arena_new(0)
+	var todo: Arena[u32]=arena_new(0)
+	cli_fp_byte(edit dst:,edit n:,c: 91)
+	for i in 0..<b.read_u32_le(entries):
+		if i!=0: cli_fp_byte(edit dst:,edit n:,c: 44)
+		let item=cli_fp_at(b:,list: entries,i:)
+		cli_fp_put(edit dst:,edit n:,s: b"{\"identity\":")
+		cli_fp_str(edit dst:,edit n:,b:,id: b.read_u32_le(item),trim: false)
+		cli_fp_put(edit dst:,edit n:,s: b",\"name\":")
+		cli_fp_str(edit dst:,edit n:,b:,id: b.read_u32_le(item+4),trim: false)
+		cli_fp_put(edit dst:,edit n:,s: b",\"parts\":")
+		cli_fp_options(b:,list: b.read_u32_le(item+8),variants: false,edit dst:,edit n:)
+		cli_fp_put(edit dst:,edit n:,s: b",\"variants\":")
+		cli_fp_options(b:,list: b.read_u32_le(item+12),variants: true,edit dst:,edit n:)
+		cli_fp_put(edit dst:,edit n:,s: b",\"library\":")
+		cli_fp_bool(flag: b.read_u32_le(item+16),edit dst:,edit n:)
+		cli_fp_put(edit dst:,edit n:,s: b",\"chain\":[")
+		let chain=b.read_u32_le(item+20)
+		for j in 0..<b.read_u32_le(chain):
+			if j!=0: cli_fp_byte(edit dst:,edit n:,c: 44)
+			let node=cli_fp_at(b:,list: chain,i: j)
+			cli_fp_put(edit dst:,edit n:,s: b"{\"tag\":")
+			cli_fp_str(edit dst:,edit n:,b:,id: b.read_u32_le(node),trim: false)
+			cli_fp_put(edit dst:,edit n:,s: b",\"rows\":[")
+			let rows=b.read_u32_le(node+4)
+			all.clear()
+			for k in 0..<b.read_u32_le(rows):
+				if k!=0: cli_fp_byte(edit dst:,edit n:,c: 44)
+				let pair=cli_fp_at(b:,list: rows,i: k)
+				cli_fp_byte(edit dst:,edit n:,c: 91)
+				cli_fp_str(edit dst:,edit n:,b:,id: b.read_u32_le(pair),trim: false)
+				cli_fp_byte(edit dst:,edit n:,c: 44)
+				let value=b.read_u32_le(pair+4)
+				cli_fp_str(edit dst:,edit n:,b:,id: value,trim: false)
+				cli_fp_byte(edit dst:,edit n:,c: 93)
+				if not cli_fp_library_value(b:,value:,edit all:,edit seen:,edit todo:): return -3
+			cli_fp_put(edit dst:,edit n:,s: b"],\"tokens\":[")
+			for k in 0..<all.len:
+				if k!=0: cli_fp_byte(edit dst:,edit n:,c: 44)
+				let word=all.at(k)
+				cli_fp_quote(edit dst:,edit n:,text: b.tail(word.start).take(word.size))
+			cli_fp_put(edit dst:,edit n:,s: b"]}")
+		cli_fp_put(edit dst:,edit n:,s: b"]}")
+	cli_fp_byte(edit dst:,edit n:,c: 93)
+	return cli_fp_finish(n:,capacity: dst.len)

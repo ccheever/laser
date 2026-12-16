@@ -1,0 +1,17 @@
+// A11. A representable endpoint is accepted. One byte more must
+// return a refusal before charging work or publishing a partial row.
+pub fn test_te_flow_source_limit() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[TeFlowRaw]=arena_new(0)
+	var edges: Arena[TeFlowEdge]=arena_new(0)
+	var j=te_flow_new(3)
+	var w=TeSchedule(steps: 1, scheduled: 1, pending: 0)
+	var meta: FixedArray[u32, 8]=fixed_new()
+	meta[4]=0xfffffffe
+	meta[5]=0xffffffff
+	if te_flow_collect(edit rows:, edit edges:, edit j:, edit w:, text: b"x", meta: meta.as_slice(), limit: 1)!=0: return false
+	if rows.len!=1 or rows.at(0).hi!=0xffffffff: return false
+	let paid=w.steps
+	meta[4]=0xffffffff
+	if te_flow_collect(edit rows:, edit edges:, edit j:, edit w:, text: b"x", meta: meta.as_slice(), limit: 2)!=-1: return false
+	return w.steps==paid and rows.len==1 and j.item==1

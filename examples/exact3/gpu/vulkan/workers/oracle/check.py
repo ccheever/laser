@@ -1,5 +1,5 @@
 """Portable worker suite. All staged Rust bodies come from the pinned source."""
-import csv,hashlib,json,os,platform,re,shutil,struct,subprocess,sys
+import hashlib,json,os,platform,re,shutil,struct,subprocess,sys
 from pathlib import Path
 S=Path(os.environ["S"])
 laser=os.environ["LASER"]
@@ -137,65 +137,17 @@ def unit(name):
     tests=Path(f"oracle/{name}_tests.lsrk").read_text()
     (S/(name+".tests")).write_text(tests)
     path=S/(name+".lsrk")
-    path.write_text(Path(name+".lsrk").read_text()+"\n"+tests)
+    path.write_text((Path("owner")/(name+".lsrk")).read_text()+"\n"+tests)
     stats=json.loads(run([laser,"test",path,"--json"],name+".log"))
     assert stats["passed"]==tests.count("pub fn test_")
     return dict(tests=stats["passed"],arms=stats["arms"])
 
 
-def mutations(only=None):
+def mutations():
     sys.path.insert(0,str(Path("../oracle").resolve()))
-    from sweeps import previous
     import campaign
-    counts={}
-    for name in ("thread_join","kept","cache","messages","warm","pipelines","compiler","handoff","warm_queue","compiler_owner"):
-        if only and name not in only:
-            continue
-        saved=None if name.startswith("compiler") or name in ("handoff","warm_queue") else previous("workers",name)
-        if saved:
-            saved=campaign.historical(name,S,saved)
-        if saved:
-            counts[name]=saved
-            continue
-        if name in ("cache","messages"):
-            inputs='"$S/cache.prefix" cache.lsrk messages.lsrk "$S/cache.tests"'
-        else:
-            inputs=f'{name}.lsrk "$S/{name}.tests"'
-        command=('if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; '
-                 f'cat {inputs} > mutated.lsrk && "$LASER" test mutated.lsrk --json')
-        shell='if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; '
-        if name in ("compiler","handoff","warm_queue"):
-            command=shell+('cp "$S"/shared.lsrk "$S"/context.lsrk "$S"/compile_turn.lsrk '
-                           '"$S"/native_result.lsrk "$S"/prepared.lsrk . && '
-                           f'cat {name}.lsrk "$S/{name}.tests" > mutated.lsrk && "$LASER" test mutated.lsrk --json')
-        if name=="compiler_owner":
-            command=shell+'python3 oracle/owner.py'
-        table=S/(name+".tsv")
-        import campaign
-        args=["kmutate",name+".lsrk","--root",".","--jobs","2","--timeout","120","--run",command]
-        cached=campaign.key(name,S,args)
-        if cached.exists():
-            proof=json.loads(cached.read_text())
-            commands.append(proof["command"])
-            table.write_text(proof["rows"])
-        else:
-            run([*args,"--out",table],name+"-mutations.log",allowed=(0,1))
-        with table.open() as f:
-            rows=list(csv.DictReader(f,delimiter="\t"))
-        assert len(rows)==40
-        survivors=[(r["file"],r["line"],r["was"],r["became"],r["result"],r["source"]) for r in rows if r["result"]!="refused"]
-        # At 72 the subtraction yields zero too. Do not waive any other change.
-        expected=[("cache.lsrk","8","<","<=","SURVIVED","if limit<72: return 0")] if name=="cache" else []
-        if name=="messages":
-            # Zero already returned SUCCESS above the signed decimal fallback.
-            expected=[("messages.lsrk","61","<","<=","SURVIVED","if code<0:")]
-        assert survivors==expected, survivors
-        assert commands[-1]["exit"]==int(bool(expected))
-        assert all(r["file"]==name+".lsrk" for r in rows)
-        cached.write_text(json.dumps(dict(command=commands[-1],rows=table.read_text())))
-        counts[name]=dict(seeded=len(rows),refused=len(rows)-len(survivors),equivalent=survivors,
-                          compiler=os.environ["K_PIN"],cache_key=cached.stem)
-    return counts
+    return campaign.sweeps(S, publish=mode=="mutations")
+
 
 if __name__=="__main__":
     assert mode in ("test","check","bench","integrated","record","mutations")
@@ -218,6 +170,8 @@ if __name__=="__main__":
         sys.exit(0)
     integrated={}
     if mode not in ("test","mutations"):
+        import portability
+        portability.check(S)
         integrated=threads()
         from cache import cache
         integrated.update(cache(S,run,S/"libworker_bridge.rlib",Path("oracle"),skip))

@@ -1,0 +1,115 @@
+{
+  "descriptor.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": {
+      "descriptor.lsrk": "725def13ae52eaafef810d5f0b368bf1ae21f12fadc1ffa8b87d1d8cfde856de",
+      "effect.lsrk": "706ae897e616a9a434e4df15eb12f26ab8ead6c7230b6b858af5dea9f6e97b31",
+      "oracle/faults": "2cae9b394a85cdd7b4279eecc263f91c8eea51e5e7ad6c4510083c7457b8d748",
+      "oracle/mutations.tsv": "6e2b691b982deeae3dd3583535d52e6282e89c58d029d8415722f9cd600530dd",
+      "oracle/private.lsrk": "bf786cc08189f694ff6d3753a536d6d8f61fe8db8a613643b04fd007e02752d7",
+      "oracle/vectors.lsrk": "332b6557c070e194860eb18940df2549602e7a877874de5464deb3bdab031143",
+      "vendor/game-data/text.lsrk": "41528782d51ba4478a9e44c89a5b613f5c87d2e01a0e2eaf6a5c9fd17a441deb",
+      "vendor/math/libm-LICENSE.txt": "3823dda7cf046602f4b4e77ec8e227863dc4736037cc85bb33d9f19febe16bb7",
+      "vendor/math/mix.lsrk": "934b5d5ed0a2432a2a40acd90ad97115ce2b38f1e2a0fef72398b9507bec3ff2",
+      "vendor/math/scalar.lsrk": "c6b8cd8b30e249b355dea5fc088e239494c7daca0b7bf0ea496b918c784c0885",
+      "vendor/math/shader_fns.lsrk": "fa9d5523943e66b112b9b07e893cdee95c09c3d0ab56c50041313b2fce64abd9",
+      "vendor/math/shaders/definitions.lsrk": "a9f7ef6652e81c89a21c70ba3a26139c8ed246b3c70b31a4ea59d87f291487cf",
+      "vendor/math/turn.lsrk": "1edca2662742d1acf1a92a758b993e710329e2a00ce8b87291b9b4baccb9e3bb",
+      "vendor/math/types.lsrk": "3fbd1610f2f1a0753ba7113e7e063c74baaaa2a2882b1056deb144a93f8c27c6",
+      "vendor/math/vector.lsrk": "783c0c3e7fd09c0344cf7a13319c6e4ba46dbaaa2da817ddfa8af68316d2974a",
+      "vortex.lsrk": "5a80274a4e1e54b04155388fd179d9410b55ed573bd900efe0e286de9b0d332b"
+    },
+    "table": "oracle/mutations.tsv"
+  },
+  "effect.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": {
+      "descriptor.lsrk": "725def13ae52eaafef810d5f0b368bf1ae21f12fadc1ffa8b87d1d8cfde856de",
+      "effect.lsrk": "706ae897e616a9a434e4df15eb12f26ab8ead6c7230b6b858af5dea9f6e97b31",
+      "oracle/faults": "2cae9b394a85cdd7b4279eecc263f91c8eea51e5e7ad6c4510083c7457b8d748",
+      "oracle/mutations.tsv": "6e2b691b982deeae3dd3583535d52e6282e89c58d029d8415722f9cd600530dd",
+      "oracle/private.lsrk": "bf786cc08189f694ff6d3753a536d6d8f61fe8db8a613643b04fd007e02752d7",
+      "oracle/vectors.lsrk": "332b6557c070e194860eb18940df2549602e7a877874de5464deb3bdab031143",
+      "vendor/game-data/text.lsrk": "41528782d51ba4478a9e44c89a5b613f5c87d2e01a0e2eaf6a5c9fd17a441deb",
+      "vendor/math/libm-LICENSE.txt": "3823dda7cf046602f4b4e77ec8e227863dc4736037cc85bb33d9f19febe16bb7",
+      "vendor/math/mix.lsrk": "934b5d5ed0a2432a2a40acd90ad97115ce2b38f1e2a0fef72398b9507bec3ff2",
+      "vendor/math/scalar.lsrk": "c6b8cd8b30e249b355dea5fc088e239494c7daca0b7bf0ea496b918c784c0885",
+      "vendor/math/shader_fns.lsrk": "fa9d5523943e66b112b9b07e893cdee95c09c3d0ab56c50041313b2fce64abd9",
+      "vendor/math/shaders/definitions.lsrk": "a9f7ef6652e81c89a21c70ba3a26139c8ed246b3c70b31a4ea59d87f291487cf",
+      "vendor/math/turn.lsrk": "1edca2662742d1acf1a92a758b993e710329e2a00ce8b87291b9b4baccb9e3bb",
+      "vendor/math/types.lsrk": "3fbd1610f2f1a0753ba7113e7e063c74baaaa2a2882b1056deb144a93f8c27c6",
+      "vendor/math/vector.lsrk": "783c0c3e7fd09c0344cf7a13319c6e4ba46dbaaa2da817ddfa8af68316d2974a",
+      "vortex.lsrk": "5a80274a4e1e54b04155388fd179d9410b55ed573bd900efe0e286de9b0d332b"
+    },
+    "table": "oracle/mutations.tsv"
+  },
+  "publication.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": {
+      "effect.lsrk": "706ae897e616a9a434e4df15eb12f26ab8ead6c7230b6b858af5dea9f6e97b31",
+      "oracle/publication.lsrk": "174ea1a525d4d770b29378749bdc45b0cca10c22ce5b179febede8059dfe8308",
+      "oracle/publication.tsv": "4a989e4be136a11d53b6f21f7ad02dd76cdad22a879335272cef601558ad3a38",
+      "oracle/publication_fast.py": "209ac0478d748c14acb14556e1c1aeb252bce1f714aa096ba91f51fa994a2ffe",
+      "publication.lsrk": "a835487cc4e9c2334fc5d6cc6c8b5267669d7198b362234d605160ef4b55034c",
+      "rows.lsrk": "f0170e78afbb579c082852bc6406d09837deb73d063d5fed453f01def6f2553b",
+      "vendor/game-data/text.lsrk": "41528782d51ba4478a9e44c89a5b613f5c87d2e01a0e2eaf6a5c9fd17a441deb",
+      "vendor/math/libm-LICENSE.txt": "3823dda7cf046602f4b4e77ec8e227863dc4736037cc85bb33d9f19febe16bb7",
+      "vendor/math/mix.lsrk": "934b5d5ed0a2432a2a40acd90ad97115ce2b38f1e2a0fef72398b9507bec3ff2",
+      "vendor/math/scalar.lsrk": "c6b8cd8b30e249b355dea5fc088e239494c7daca0b7bf0ea496b918c784c0885",
+      "vendor/math/shader_fns.lsrk": "fa9d5523943e66b112b9b07e893cdee95c09c3d0ab56c50041313b2fce64abd9",
+      "vendor/math/shaders/definitions.lsrk": "a9f7ef6652e81c89a21c70ba3a26139c8ed246b3c70b31a4ea59d87f291487cf",
+      "vendor/math/turn.lsrk": "1edca2662742d1acf1a92a758b993e710329e2a00ce8b87291b9b4baccb9e3bb",
+      "vendor/math/types.lsrk": "3fbd1610f2f1a0753ba7113e7e063c74baaaa2a2882b1056deb144a93f8c27c6",
+      "vendor/math/vector.lsrk": "783c0c3e7fd09c0344cf7a13319c6e4ba46dbaaa2da817ddfa8af68316d2974a",
+      "vortex.lsrk": "5a80274a4e1e54b04155388fd179d9410b55ed573bd900efe0e286de9b0d332b"
+    },
+    "table": "oracle/publication.tsv"
+  },
+  "sky.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": {
+      "fields.lsrk": "261532add1e6c2bc8e0bec277a51d9e1497b1b9e50904095e0100c10b2a82df1",
+      "oracle/fast.py": "31e809bf90008404b94043a3e11c0e0122d919a32bde30a1c324ab83d5f58a89",
+      "oracle/private.lsrk": "bf786cc08189f694ff6d3753a536d6d8f61fe8db8a613643b04fd007e02752d7",
+      "oracle/sky.lsrk": "e29c9338fb84264559645f9a43cd5f88610972f29ec5bceed2aa7ba949c9847f",
+      "oracle/sky.tsv": "1bebc3c28d66062b1a2a5159cce35adadecec5dafa613324b9619c4b919f8e39",
+      "oracle/thresholds.log": "d0c8437b3eeccc7aa9e3d2423b0a7160da8b970658392260a949d63f5472a951",
+      "oracle/thresholds.lsrk": "36f40172a0c4d92f6aa358a9f4af65afb544f7c2858a9526b0a57d07918714e3",
+      "oracle/thresholds.py": "cd45a082d3a19d475ad3d6fbb9a4648f1f74279224e3756b8819786fb6673f9e",
+      "order": "18b7cd4c52735f944909ff19457098a56814ae1303f56371ce5d66e069b3cddc",
+      "sky.lsrk": "cc3efe8ec666094eba8d845c0653dff3918aef0ea81b95deaedd4aef0e5df3b9",
+      "vendor/game-data/text.lsrk": "41528782d51ba4478a9e44c89a5b613f5c87d2e01a0e2eaf6a5c9fd17a441deb",
+      "vendor/math/libm-LICENSE.txt": "3823dda7cf046602f4b4e77ec8e227863dc4736037cc85bb33d9f19febe16bb7",
+      "vendor/math/mix.lsrk": "934b5d5ed0a2432a2a40acd90ad97115ce2b38f1e2a0fef72398b9507bec3ff2",
+      "vendor/math/scalar.lsrk": "c6b8cd8b30e249b355dea5fc088e239494c7daca0b7bf0ea496b918c784c0885",
+      "vendor/math/shader_fns.lsrk": "fa9d5523943e66b112b9b07e893cdee95c09c3d0ab56c50041313b2fce64abd9",
+      "vendor/math/shaders/definitions.lsrk": "a9f7ef6652e81c89a21c70ba3a26139c8ed246b3c70b31a4ea59d87f291487cf",
+      "vendor/math/turn.lsrk": "1edca2662742d1acf1a92a758b993e710329e2a00ce8b87291b9b4baccb9e3bb",
+      "vendor/math/types.lsrk": "3fbd1610f2f1a0753ba7113e7e063c74baaaa2a2882b1056deb144a93f8c27c6",
+      "vendor/math/vector.lsrk": "783c0c3e7fd09c0344cf7a13319c6e4ba46dbaaa2da817ddfa8af68316d2974a"
+    },
+    "table": "oracle/sky.tsv"
+  },
+  "vortex.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": {
+      "descriptor.lsrk": "725def13ae52eaafef810d5f0b368bf1ae21f12fadc1ffa8b87d1d8cfde856de",
+      "effect.lsrk": "706ae897e616a9a434e4df15eb12f26ab8ead6c7230b6b858af5dea9f6e97b31",
+      "oracle/faults": "2cae9b394a85cdd7b4279eecc263f91c8eea51e5e7ad6c4510083c7457b8d748",
+      "oracle/mutations.tsv": "6e2b691b982deeae3dd3583535d52e6282e89c58d029d8415722f9cd600530dd",
+      "oracle/private.lsrk": "bf786cc08189f694ff6d3753a536d6d8f61fe8db8a613643b04fd007e02752d7",
+      "oracle/vectors.lsrk": "332b6557c070e194860eb18940df2549602e7a877874de5464deb3bdab031143",
+      "vendor/game-data/text.lsrk": "41528782d51ba4478a9e44c89a5b613f5c87d2e01a0e2eaf6a5c9fd17a441deb",
+      "vendor/math/libm-LICENSE.txt": "3823dda7cf046602f4b4e77ec8e227863dc4736037cc85bb33d9f19febe16bb7",
+      "vendor/math/mix.lsrk": "934b5d5ed0a2432a2a40acd90ad97115ce2b38f1e2a0fef72398b9507bec3ff2",
+      "vendor/math/scalar.lsrk": "c6b8cd8b30e249b355dea5fc088e239494c7daca0b7bf0ea496b918c784c0885",
+      "vendor/math/shader_fns.lsrk": "fa9d5523943e66b112b9b07e893cdee95c09c3d0ab56c50041313b2fce64abd9",
+      "vendor/math/shaders/definitions.lsrk": "a9f7ef6652e81c89a21c70ba3a26139c8ed246b3c70b31a4ea59d87f291487cf",
+      "vendor/math/turn.lsrk": "1edca2662742d1acf1a92a758b993e710329e2a00ce8b87291b9b4baccb9e3bb",
+      "vendor/math/types.lsrk": "3fbd1610f2f1a0753ba7113e7e063c74baaaa2a2882b1056deb144a93f8c27c6",
+      "vendor/math/vector.lsrk": "783c0c3e7fd09c0344cf7a13319c6e4ba46dbaaa2da817ddfa8af68316d2974a",
+      "vortex.lsrk": "5a80274a4e1e54b04155388fd179d9410b55ed573bd900efe0e286de9b0d332b"
+    },
+    "table": "oracle/mutations.tsv"
+  }
+}

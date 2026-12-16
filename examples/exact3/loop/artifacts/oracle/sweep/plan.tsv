@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+plan.lsrk	23	1	==	!=	refused	5	if star==LO_ARTIFACTS_NONE or retry>=name.len or name[retry]==10: return false
+plan.lsrk	27	1	and	or	refused	5	while i<pattern.len and pattern[i]==42: i+=1
+plan.lsrk	79	1	!=	==	refused	4	if (rows[3]!=LO_ARTIFACTS_ABSENT)!=workspace or (workspace and (not target or rows[6]==0)): return 2<<32
+plan.lsrk	79	1	not	(removed)	refused	4	if (rows[3]!=LO_ARTIFACTS_ABSENT)!=workspace or (workspace and (not target or rows[6]==0)): return 2<<32
+plan.lsrk	87	1	rows[5]==0 and rows[4]==0 and rows[7]==0	true	refused	4	if rows[5]==0 and rows[4]==0 and rows[7]==0: flags+=8
+plan.lsrk	94	1	rows[5]!=0	true	refused	5	if rows[5]!=0:
+plan.lsrk	107	1	and	or	refused	4	if (docs or clippy or rows[8]!=0) and rows[1]!=0:
+plan.lsrk	110	1	pos==LO_ARTIFACTS_NONE	false	refused	6	if pos==LO_ARTIFACTS_NONE: return LO_ARTIFACTS_GROW

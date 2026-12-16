@@ -5,7 +5,8 @@ from pathlib import Path
 import shutil
 
 
-def check(run, laser, folder, group_source, paths):
+def build(run, laser, folder, group_source, paths):
+    """The two K archives alone, with the Lean check: no Rust."""
     root = Path('process')
     deps = [root / p for p in (root/'services').read_text().splitlines() if p]
     digest = root/'vendor/base/digest.lsrk'
@@ -23,6 +24,12 @@ def check(run, laser, folder, group_source, paths):
         assert build['ok'] and build['verification_mode'] == 'lean4'
         report[name] = dict(command='laser '+' '.join(cmd[1:]), approved=build['lean_approved'],
                             residual=build['lean_total']-build['lean_approved'])
+    return report
+
+
+def check(run, laser, folder, group_source, paths):
+    root = Path('process')
+    report = build(run, laser, folder, group_source, paths)
     template = (root/'oracle/joined_probe.rs').read_text()
     driver = (root/'oracle/adapter/configuration.rs').read_text()
     assert template.count('// DRIVER') == 1

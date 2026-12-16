@@ -1,0 +1,39 @@
+pub fn test_lo_cli_document_loans() -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u64, 7]=fixed_new()
+	var e: FixedArray[u32, 256]=fixed_new()
+	var text: FixedArray[u8, 128]=fixed_new()
+	var dst: FixedArray[u8, 128]=fixed_new()
+	let raw=b"check='true'\n"
+	let file=b"loop/tables/units/a.toml"
+	if lo_cli_document(raw:, file:, id: b"a", values: w.as_slice().take(6), edit events: e.as_mut_slice(), edit text: text.as_mut_slice(), edit dst: dst.as_mut_slice())!=LO_CLI_EMPTY: return false
+	if lo_cli_document(raw:, file:, id: b"a", values: w.as_slice(), edit events: e.as_mut_slice().take_mut(1), edit text: text.as_mut_slice(), edit dst: dst.as_mut_slice())!=0xfffffffffffffffe: return false
+	if lo_cli_document(raw: b"[", file:, id: b"a", values: w.as_slice(), edit events: e.as_mut_slice(), edit text: text.as_mut_slice(), edit dst: dst.as_mut_slice())!=LO_CLI_EMPTY: return false
+	let needed=lo_cli_document(raw:, file:, id: b"a", values: w.as_slice(), edit events: e.as_mut_slice(), edit text: text.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(0))
+	return needed>0 and needed<128 and needed==lo_cli_document(raw:, file:, id: b"a", values: w.as_slice(), edit events: e.as_mut_slice(), edit text: text.as_mut_slice(), edit dst: dst.as_mut_slice())
+
+pub fn test_lo_cli_copy_paths() -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u64, 7]=fixed_new()
+	var e: FixedArray[u32, 256]=fixed_new()
+	var text: FixedArray[u8, 128]=fixed_new()
+	var dst: FixedArray[u8, 128]=fixed_new()
+	var missing: FixedArray[u32, 1]=fixed_new()
+	w[5]=10
+	w[6]=100
+	let raw=b"a = { x = 1 }\n"
+	let n=base_toml(s: raw, edit events: e.as_mut_slice(), edit text: text.as_mut_slice())
+	if n<=0: return false
+	let row=lo_cli_table(events: e.as_slice(), text: text.as_slice(), file: b"m", id: b"m#a.x.missing", edit missing: missing.as_mut_slice())
+	if row!=0xffffffff or missing[0]!=0: return false
+	let parent=lo_cli_table(events: e.as_slice(), text: text.as_slice(), file: b"m", id: b"m#a.missing", edit missing: missing.as_mut_slice())
+	if parent==0xffffffff or e[parent]!=4 or missing[0]!=5: return false
+	let unit=b"loop/tables/units/a.toml"
+	if lo_cli_document(raw: b"check='true'\n", file: unit, id: b"loop/tables/units/a.toml#unknown", values: w.as_slice(), edit events: e.as_mut_slice(), edit text: text.as_mut_slice(), edit dst: dst.as_mut_slice())!=LO_CLI_EMPTY: return false
+	let wanted=b"x=1\nz = { measured_ms = 10, budget_ms = 100 }\n"
+	let added=lo_cli_document(raw: b"x=1\n", file: b"m", id: b"m#z.", values: w.as_slice(), edit events: e.as_mut_slice(), edit text: text.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if added!=as_u64(wanted.len) or not dst.as_slice().eq_at(0,wanted): return false
+	let a=b"measured_ms=10\nbudget_ms = 100\n"
+	if lo_cli_document(raw: b"measured_ms=1\n", file: b"m", id: b"m", values: w.as_slice(), edit events: e.as_mut_slice(), edit text: text.as_mut_slice(), edit dst: dst.as_mut_slice())!=as_u64(a.len) or not dst.as_slice().eq_at(0,a): return false
+	let b=b"budget_ms=100\nmeasured_ms = 10\n"
+	return lo_cli_document(raw: b"budget_ms=1\n", file: b"m", id: b"m", values: w.as_slice(), edit events: e.as_mut_slice(), edit text: text.as_mut_slice(), edit dst: dst.as_mut_slice())==as_u64(b.len) and dst.as_slice().eq_at(0,b)

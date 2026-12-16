@@ -44,10 +44,13 @@ impl Sheet {
             limit(b.nesting),
         ]);
         let start = self.m[2] as usize;
-        self.buf.resize(self.m[1] as usize + s.len(), 0);
+        self.buf
+            .resize((self.m[1] as usize + s.len()).min(u32::MAX as usize), 0);
         loop {
-            self.rules.resize((self.rules.len() * 2).max(64), 0);
-            self.decl.resize((self.decl.len() * 2).max(64), 0);
+            self.rules
+                .resize((self.rules.len() * 2).clamp(64, u32::MAX as usize), 0);
+            self.decl
+                .resize((self.decl.len() * 2).clamp(64, u32::MAX as usize), 0);
             let rc = ffi::svg_sheet(
                 s.as_bytes(),
                 &mut self.buf,
@@ -116,7 +119,7 @@ impl Sheet {
                 tag.as_bytes(),
                 id.unwrap_or_default().as_bytes(),
                 classes.join(" ").as_bytes(),
-                &mut vec![0; classes.len() * 8],
+                &mut vec![0; (classes.len() * 8).min(u32::MAX as usize)],
                 &mut vec![0; n],
                 &mut vec![0; n],
                 &mut vec![0; n],
@@ -141,9 +144,17 @@ impl Sheet {
             .collect())
     }
     pub fn winners<'a>(&'a self, decls: &[&'a (usize, String)]) -> Vec<(&'a str, &'a str)> {
-        let ids = decls.iter().map(|d| u32::try_from(d.0).expect("property index exceeds u32")).collect::<Vec<_>>();
+        let ids = decls
+            .iter()
+            .map(|d| u32::try_from(d.0).expect("property index exceeds u32"))
+            .collect::<Vec<_>>();
         let mut picks = vec![0; ids.len()];
-        let n = ffi::svg_winners(&ids, &mut vec![0; ids.len() * 4], &mut picks).unwrap();
+        let n = ffi::svg_winners(
+            &ids,
+            &mut vec![0; (ids.len() * 4).min(u32::MAX as usize)],
+            &mut picks,
+        )
+        .unwrap();
         picks[..n as usize]
             .iter()
             .map(|&i| {
@@ -163,7 +174,12 @@ impl Sheet {
         for s in self.names.iter().chain([&name]) {
             let at = u32::try_from(buf.len()).expect("property name offset exceeds u32");
             buf.extend(s.as_bytes());
-            rows.extend([at, u32::try_from(buf.len()).expect("property name offset exceeds u32"), 0, 0]);
+            rows.extend([
+                at,
+                u32::try_from(buf.len()).expect("property name offset exceeds u32"),
+                0,
+                0,
+            ]);
         }
         let mut ids = vec![0; rows.len() / 4];
         let n = ffi::svg_ids(&buf, &rows, &mut vec![0; rows.len()], &mut ids).unwrap();

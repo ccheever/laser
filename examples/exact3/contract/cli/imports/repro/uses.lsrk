@@ -1,0 +1,5 @@
+// The loader must supply both maps on the same loaded-unit generation.
+from "shared.lsrk" import CliLoadedUnit
+
+pub fn cli_repro_import_scope(unit: CliLoadedUnit) -> u32:
+	return unit.unique_names

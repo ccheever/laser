@@ -647,3 +647,298 @@ bytes. Their paired change was +319.75% (+230.39% to +402.59%).
 Rust against itself moved −8.74% (−22.69% to +0.25%). These latter
 commands never walk a project. Measure packet construction separately
 when optimizing the full CLI. Keep Rust.
+
+## Release lane baseline
+
+[observed] The inherited check failed to certify base_toml_position
+when base_validate was imported. The release-only scratch join now
+uses the CLI diagnostic assembler on position and diagnostic together.
+No assertions were dropped. The joined K replay passed 2,799 tests on
+three arms, with 6,449 approved and 3,726 residual sites. Wasm made
+20,525 calls. The root join needs the same staging change.
+
+For the baseline use the existing optimized argv and claims workloads.
+Compare paired elapsed times and maximum process RSS, rotating a second
+Rust run as a noise control. Include conversion and publication costs.
+The inherited script also measures other commands. These observations
+do not establish replacement parity.
+
+## iOS command
+
+[observed] Classification must precede the release refusal. A release
+plan skips metadata but still reports a malformed override. The
+classification used after stamping is the stamp service's own result.
+The K controller reads those two loans separately. The harness exercised
+48 calls and 234 transfers, including all the provider failure stages,
+both signing environments, missing host metadata, multiple reasons,
+quoted identifiers, a missing host and Unicode paths. After duplicate
+transfers were removed, 221 exact-size and one-byte-short comparisons
+passed across all three arms. The SDK parser, typed Apple classification,
+product projection and stamping remain foreign. No signer runs in the
+controlled oracle. This group does not replace Apple packaging.
+
+[observed] The stock Cargo run had four CLI failures and two verifier
+failures. The CLI fixture checks a different compatibility message and
+the three macOS tests reach host-unavailable before source admission.
+Verifier expected eight held and two unknown but got nine held and one
+unknown, and the seeded notes case unwrapped None. Preserve those tests
+and compare names and results in the overlay.
+
+[observed] The first kmutate pass on ios.lsrk rejected 36 of 40.
+Four changes survived on valid provider rows. Private tests now exercise
+a missing member, nested arrays in an extra reason field, capacity
+failure while decoding detail and a stamped completion carrying a
+conflicting flavor. These check private failure and publication rules.
+
+[observed] The 18 rotating triples in oracle/verify-timing.json gave
+median Rust and K times of 1.181 and 1.429 ms for 11,648 argv inputs,
+with peak RSS of 5,079,040 and 5,111,808 bytes. The paired change
+interval spanned zero. For 1,680 claims the medians were 0.674 and
+2.883 ms with peak RSS 5,242,880 and 5,406,720 bytes. The K claims
+path includes JSON conversion and multiple scans. This is a regression
+at the observed boundary. These samples predate the iOS adapter.
+
+## macOS command
+
+[observed] The host mode planner in vendor/toolchain also serves macOS.
+K preserves the original flag precedence before probing the platform
+and the distinction between an unavailable plan and an unavailable
+build. The original handler and runtime adapter agreed on 64 scenarios,
+113 steps, including an unsigned bundle, export, notary whitespace,
+a maximum u64 disk image size and all three packaging error categories.
+The 68 distinct packet cases passed the three-arm test. This comparison
+uses a recording service for the build_artifacts call. Real signing and
+notarization were not measured. The presentation case checks routing
+to a borrowed mapper. It does not validate the mapper itself.
+
+[observed] The macOS sweep initially left three changes. Adding a
+development product brought the count to 65 calls and 116 steps.
+An invalid phase exercises the input guard. The mode planner always
+writes a nonempty success or a bounded refusal for the four host tags.
+See mutation-survivors.tsv for the independent guard on this invariant.
+
+[observed] Both stock and adapted runs of the original CLI and
+exact-session-verify CLI tests had the same 200 named outcomes in the
+first release-only comparison. All four original iOS tests passed.
+The verifier exercised a real command via EXACT_VERIFY_TEST_BINARY.
+Seven of its cases were ignored by Rust. None is counted as passed.
+
+## Update success
+
+[observed] The added K client uses the shared XcliProviderSuccess
+record and the unchanged toolchain/client/update.lsrk. The caller
+loans the three UTF-8 fields and scalar values. The K writer quotes
+the strings with the base JSON codec and formats full-width unsigned
+numbers. It returns the JSON plus the toolchain display string after
+reserving space for both. Rust still reconstructs serde_json::Value
+for the caller. The independent Rust oracle serialized Update and
+called its text method for three statuses and seven clock combinations
+including u64::MAX. All 21 vectors and the private invalid-field test
+passed. This comparison does not exercise live signed updates.
+
+[observed] An intermediate Cargo run consumed an adapter edited
+after its K bindings had already been built. It stopped at E0433
+(cannot find XcliProviderSuccess in k) and E0425 (cannot find function
+xcli_update_success in module k). Regenerate bindings in the same run
+as the adapter. Do not use that run as evidence.
+
+## Current group comparison
+
+[observed] The release join with manual, parse, catalog and fix passed
+3,115 cases on all three arms. Both targets had 6,799 approvals and
+3,777 residuals. The Wasm replay made 22,009 calls. The initial
+measurements in the preceding sections are historical, including
+the inherited comparison files. See evidence.json for the current
+build. The original failures and reproduction steps are in REPORT.md.
+
+[observed] Four controlled builds after changing the K reply showed
+15 changed iOS displays, 20 macOS displays, six update displays and
+24 changed provider selections. Four builds returning stock answers
+after the same call removed all four effects. In the first draft the
+macOS expectation used nonempty text, which selected three additional
+presentation errors. Their text came from the borrowed admission
+mapper. The current test compares the complete set of affected cases
+using the recorded terminal operation. It also checks all other rows.
+These controls cover the Apple handlers and both update adapter calls.
+They do not show that every inherited adapter consumes every field.
+
+[observed] The first macOS mutation command stopped before seeding
+because XcliSignBundle was missing in the reduced join. After adding
+that type the first 40 mutations left three survivors. The final
+sweeps refused 40 iOS, 39 macOS and 38 update publication changes.
+The initial update publication run reported two survivors. Both
+changes leave the caller's result private on an insufficient output
+loan. The three remaining equivalences are in mutation-survivors.tsv.
+
+[observed] A separate join of 194 source paths using all landed
+groups failed on the same imported position contract with the
+unmodified lead driver. Reusing the failed directory triggered
+the dg_reader.lsrk byte comparison because it had already been
+assembled. Starting in an empty directory and applying the release
+diagnostic staging in scratch gave 9,419 approvals and 5,014 residuals
+on native and Wasm. This experiment leaves the lead driver unchanged.
+
+[ownership] Dependency gaps are listed per file in REPORT.md. The
+new toolchain writer is an unchanged copy of the client module.
+The new Apple functions are local release controllers. The adapters
+lend typed classification or product data to K and retain all process,
+session and filesystem handles. Their synchronous call discipline
+does not implement general transcript reentry or cancellation. A
+private exact-size retry cannot demonstrate correctness after a
+process dies during signing, packaging or rename. The inherited
+adapters also have unchecked growth at large slice lengths. Wider
+claims require testing chunking, platform behavior and those lifetimes.
+
+## Update 7 follow-up
+
+[observed] A clean pre-edit rerun on 3214567e reproduced 3,115 tests,
+22,009 Wasm calls and 238 seeded refusals. Native and Wasm each
+had 6,799 approvals and 3,777 residuals. The named stock failure
+comparison held. Unchanged controller fault batches run on their
+original joined dependency prefix. The new consumers have separate
+file sweeps with hashes over their staged sources and vectors.
+
+[observed] The Delivery adapter formerly collected a Vec of cloned
+locations and another of copied IDs. It now borrows the IDs and
+streams the selected provider table into K-owned columns. A numeric
+table test originally passed an empty name, letting a change that
+reserved name space on every table survive. A nonempty unused name
+on numeric requests exposed the error. All 40 changes were then
+refused in the fast stage. The 72 oracle transcripts were byte
+identical. The focused run had 4,096 generated comparisons with
+1,674 successes and 2,422 refusals. The full run had 1,000,000
+comparisons with 415,403 successes and 584,597 refusals.
+
+[observed] The release join passed 3,124 tests and 22,013 Wasm calls
+with 6,816 approvals and 3,781 residuals on each target. The first
+draft grouped two mutable slices after a single edit. LSR0105 and
+LSR0107 required edit on both. The first cache reconstruction dropped
+one trailing newline. A scratch check caught the hash mismatch and
+the reconstruction now retains the original final newline.
+
+## Verified catalog publication
+
+[observed] Six unmodified Rust serializer and display pairs cover
+empty, single and multiple releases, zero or several parts, a missing
+version, withdrawal, u64 extremes and non-ASCII text. The two short
+hashes must count Unicode scalars. A byte cut could split a scalar.
+A 5,000-case focused run and 1,000,000 generated Rust comparisons
+passed. The full join had 3,132 tests, 22,037 Wasm calls, 6,954
+approvals and 3,787 residuals per target. All ten successful catalog
+results changed when their K display was changed. The control that
+returned the stock answer suppressed every such change.
+
+[observed] The initial sweep refused 34 of 40. Six cursor and loan
+changes survived on lines 25, 67 and 103. A header test now checks
+exact and short JSON and display capacities independently. It also
+retries a row at the committed cursor and checks that an invalid
+cursor differs from a short append. The fast stage refused all 40.
+The adapter borrows provider rows directly and the K writer retains
+both publication cursors. The aggregate packet is still limited to
+a single u32-sized transfer.
+
+## Typed session traversal
+
+[observed] The borrowed Value path avoids serializing every field in
+the session outcome. This also removes the compact reader's nesting
+limit for unrelated session fields. K chooses claims before properties,
+requests each input, and rolls back the uncommitted command packet on
+failure. The adapter constructs Next directly in the caller's list.
+Both compact and typed paths remain tested. The focused run matched
+196 fixtures, 5,000 generated input strings and 162 documents. The
+full comparison matched 1,000,000 strings and 32,259 documents. The
+group join ran 3,238 tests and 22,728 Wasm calls with 6,992 approvals
+and 3,793 residuals on each target.
+
+[observed] Two mutations forced the phase test on line 12 or 22 to
+true, repeating the same step. I interrupted the stalled trial and
+bounded the fixture transcript. The unchanged fixtures completed in
+that budget. The next sweep refused 38 of 40 changes. Lines 31 and
+41 still accepted a stricter length comparison. The focused capacity
+regression now includes exact-fit explanation and command loans.
+
+[observed] The exact-fit regression ran with the focused transfer
+prefix. Its 107 tests passed and all 40 changes were refused. The
+first whole comparison caught a mismatch. Stock exact-session-verify
+had 23 passed, 3 failed and 7 ignored, while the adapter had 24 passed,
+2 failed and 7 ignored. The additional stock failure was
+a_handle_answers_at_once_and_wait_takes_the_receipt. At cli.rs:134:66
+the program called Option::unwrap() on a None value. The harness
+stopped at AssertionError on exact-session-verify. No result from the
+failed comparison was substituted into evidence. A fresh stock run
+passed that case. The underlying cause is unknown.
+
+## Receipt lookup and BuildRecord
+
+[ownership] The shared lookup record keeps the app, directory and
+revision with one success or error handle. Rust supplies the OS
+and web operations. It lends fields of the BuildRecord through the
+session API type. The K writer now constructs the full record JSON
+including ordered selections, input ranges, optional replacement
+metadata and u64 values. This removes serde serialization of the
+record from the adapter. The receiving exact-op ABI still requires a
+Rust Value. The host converts the final K result into that type.
+
+[observed] All 34 typed records passed including two additional
+replacement-input cases. The 152 focused comparisons matched. A
+5,000-record trial and 1,000,000 generated comparisons against the
+Rust serializer matched. The build record sweep refused 40 of 40
+in its first stage. The group join ran 3,274 tests on all three arms
+and 23,064 Wasm calls. Lean approved 7,072 sites with 3,797 residuals
+on each target. A scratch retry of the entire lead join required
+the same diagnostic staging. All 198 source paths then built with
+9,692 approvals and 5,034 residuals on native and Wasm.
+
+[performance] In a second set of 18 rotating triples the typed replay
+path had median 0.875 ms per 1,680 claims against 0.645 ms in Rust.
+The paired overhead was 42.4 percent with a bootstrap interval from
+33.7 to 54.3 percent. Peak RSS was 5,242,880 versus 5,226,496 bytes.
+The earlier serialized path took 2.883 ms. Runs were separate under
+different machine load. The unchanged argv conversion cost 1.472 ms
+versus 1.199 ms in Rust, peak RSS 5,160,960 and 5,128,192 bytes. See
+[the typed measurements](oracle/typed-verify-timing.json).
+
+[limits] The release group has no floating-point parameters crossing
+these new entry points. Clock inputs are strings. The existing verifier
+suite includes negative zero, nonfinite spellings, exponent underflow,
+overflow and generated bit patterns formatted by the Rust caller.
+The compiler examples in repro/ show why the current host transfers
+cannot carry an arbitrarily large native field directly. A segmented
+protocol is still possible. No multi-gigabyte allocation was tested.
+
+## Per-entry Rust substitutions
+
+[method] The entry list is generated from every k::xcli_ call in
+oracle/adapter. Repeated sites invoking the same binding count once.
+A second link of each comparison driver selects a single entry per
+process. Skip and wrong-return trials must reach that binding and
+then fail the comparison or change the output. An invalid reply can
+abort in the consumer, so the Rust substitution trials use a separate
+change that lets the caller run to completion.
+
+For iOS, macOS and three update entries, adapter_controls.py compiles
+each changed and bypassed driver and compares the exact selected rows.
+For the other 32, stock_controls.py generates a runtime switch in a
+separate probe binary. The same change is active in both trials. The
+first must change the public result or fail a comparison. In the
+second, the driver consumes the K call, discards the public result and
+returns the original Rust answer. That must suppress the difference.
+The driver reports each substitution after the Rust call. A missing
+hit or a surviving bypass fails the check.
+
+Internal K helpers such as the archive encoder have no direct original
+function. Their test returns the enclosing Rust operation's answer.
+The controlled web receipt provider distinguishes the supplied app
+root from a missing root. The setup probe uses the real host handler.
+The web publication probe isolates the two destination directories.
+The migration control gives both runs one byte for a possible prefix.
+Comparisons cover the caller-visible answer and the effects asserted
+by the driver. Intermediate K traces may differ. The ordinary generated
+tests, measurements and Cargo runs always use uninstrumented bindings.
+
+[observed] The final comparison discovered 37 distinct bindings.
+For both skip and wrong-return trials, 34 comparison processes rejected
+the change and three emitted different output. The 32 runtime controls
+reported 2,701 public Rust returns in total. The five separately
+compiled Apple and update controls suppressed changes on 75 selected
+rows across their trials. The check detected all 37 bypasses.

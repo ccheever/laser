@@ -1,0 +1,35 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "file": "shared/worklists.lsrk",
+  "sha256": "fba17532800750626d64e5d411da7cff3c2d00d26af9fbb9bd60c8b62a30cac1",
+  "command": [
+    "kmutate",
+    "shared/worklists.lsrk",
+    "--root",
+    ".",
+    "--run",
+    "./shared/check.sh audit worklists",
+    "--max",
+    "150"
+  ],
+  "tried": 80,
+  "refused": 78,
+  "timed_out": 1,
+  "survivors": [
+    {
+      "line": "15",
+      "was": "2",
+      "became": "3"
+    }
+  ],
+  "timeouts": [
+    {
+      "line": "17",
+      "was": "1",
+      "became": "0",
+      "result": "interrupted",
+      "seconds": "170"
+    }
+  ]
+}

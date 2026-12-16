@@ -21,7 +21,8 @@ python3 oracle/join.py >"$S/bake.lsrk"
 "$LASER" build "$S/bake.lsrk" --target=native64 --release --lean --emit-abi "$S/abi" --static-lib "$S/libbake.a" >"$S/build.log"
 head -3 "$S/build.log"
 if [[ ${1:-} == build ]]; then exit; fi
-: "${RUST_TREE:?}" "${EXACT3_PIN:?}" "${K_PIN:?}"
+export RUST_TREE="${RUST_TREE:-${EXACT3_BASE:?}}"
+: "${EXACT3_PIN:?}" "${K_PIN:?}"
 grep -F "\"$(rustc --version | cut -d' ' -f2)\"" "$RUST_TREE/rust-toolchain.toml"
 cargo build --manifest-path "$RUST_TREE/gpu/Cargo.toml" --offline --locked --release -p exact-gpu-bake --features vulkan,naga/hlsl-out --message-format=json >"$S/artifacts"
 python3 oracle/link.py
@@ -52,6 +53,9 @@ for vectors in oracle/owned/*.vectors; do
     cmp "$vectors" "$S/$module.vectors"
     "$S/oracle" "$module" 1000000 | tee -a "$S/generated"
 done
+"$S/oracle" grammar 1000000 | tee -a "$S/generated"
+"$S/oracle" growth | tee "$S/growth"
+python3 oracle/profiles.py | tee "$S/profiles"
 python3 oracle/replay.py
 "$LASER" test "$S/replay.lsrk" --json >"$S/tests.json" || { cat "$S/tests.json"; exit 1; }
 "$S/oracle" scale | tee "$S/scale"
@@ -62,6 +66,7 @@ python3 oracle/wasm.py
 node oracle/wasm.js | tee "$S/wasm-count"
 "$LASER" verify "$S/bake.lsrk" --target=native64 --lean >"$S/verify.log"
 head -1 "$S/verify.log"
-python3 oracle/seeds.py | tee "$S/seeds"
+python3 oracle/coordinate_stage.py faults | tee "$S/seeds"
+python3 oracle/seeds.py | tee -a "$S/seeds"
 bash oracle/adapter/run.sh
 python3 oracle/evidence.py

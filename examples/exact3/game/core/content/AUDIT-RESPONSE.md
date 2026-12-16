@@ -1,6 +1,74 @@
 # Content audit response
 
-## Integration review at 03cc742837
+## Integration review at aa4e82d684
+
+The reviewer ran the Content sources from e91e8a5136 with newer shared
+modules. The review confirmed the complete command implementation at
+rung 2. Stock Rust and unmodified K agreed on all reviewer inputs. The
+review did not reach a final Cargo result.
+
+### F1. Duplicate Store meter
+
+The old script appended the World copy of GsPresentWork after the
+shared meter, causing LSR0102 at joined lines 9741 and 4852. Commit
+72de2976c9 already applied the lead's with_meter to the World source.
+It checks that the two layouts agree before blanking the World copy.
+Commit 5b06e8014e also requires exactly one GsPresentWork in the result.
+The join still includes the Game Data wire writer. A separate assembly
+using the ordered manifests and shared projections reproduced the
+joined bytes, with one GsPresentWork and one gd_describe. All three
+base files matched snapshot 007. Content has no vendored base copy.
+
+### F2. Seven surviving mutations
+
+The second stock description now has 52 payloads. The replay compares
+the status and every diagnostic byte. The middle column gives zero-based
+edge indices, followed by the fault number in oracle/mutations.py.
+
+| Review | Cases and fault | Observed distinction |
+|---|---|---|
+| M1 | 5–9, 220 | Under infinite bounds f32 infinity fails and the largest finite value succeeds. Fault 200 covers f64. |
+| M2 | 10–15, 201 | The named one-field record refuses zero under an extent. The positional form accepts zero and one and refuses two. |
+| M3 | 16–27, 202 | i32::MAX is positive and passes through 3e9. i32::MIN passes in the negative interval. |
+| M5 | 36–39, 221 | Unsigned zero passes in negative zero through negative zero. One fails. Zero fails with a strictly negative upper bound. |
+| M6 | 40–42, 222 | Byte 80 is −128 and passes in −128.5 through −127.5. Byte 81 fails. |
+| M8 | 47–51, 223 | The last enum ends exactly at the table end. Child 999 fails at `value.far`. Its sibling accepts a byte. A truncated member table must fail before dispatch in the isolated enum test. |
+| M16 | 43–46, 224 | For duplicate tag 42 the first member is a bool and the second is a byte. Byte two fails at `value.flag`, one passes and a missing byte names the first member. |
+
+M1–M3 use the earlier changes in 9bc2428102 plus an explicit f32
+fault. The sixteen additional stock examples in 5b06e8014e cover
+M5, M6, M8 and M16. All seven exact changes failed in an isolated
+three-arm run. The review found no wrong result in unmodified K.
+
+### Continuing the partial Content row
+
+Commit cc72dea0c8 moved the supplied-root filter, compaction and
+repeated-key precedence into gc_content_seeds. It edits an array of
+GcContentQueued borrowed across the call. The original host index
+selects a retained typed value even when an earlier row was removed.
+The stock restore fixture resolves two resources with reuse enabled
+and five with the seeded bypass. Open makers, the Rc values themselves
+and publication in Sim remain with the host. See BLOCKERS.md.
+
+### Clean check at 754620623b
+
+The complete Content check exited zero with fresh caches on Linux
+using compiler 3214567e49. Both targets approved 2,894 of 5,183
+sites. The K and Wasm bytes matched the independent build with
+RUST_TREE unset. All 519 stock rows and 578 three-arm cases matched.
+The replay rejected 231 targeted changes and eight guard changes.
+The additional seed-31 sweep refused 35 of 36 and exited 1 for the
+equivalent post-pop comparison documented in mutation-survivors.tsv.
+
+Core passed 887 cases, Scene 127 and the selected Scene Text targets
+27. All 55 assigned tests reached K. Scene Text exercised command
+validation in a_numeric_wrapper_keeps_its_command_extent and other
+unmodified tests. Each of the 63 installed bindings failed its
+individual skip and wrong-answer controls. The whole bypass failed
+too. This supplies local rung 3 evidence for the audited complete
+file. The independent result remains the reviewer's rung 2.
+
+## Earlier integration review at 03cc742837
 
 ### F1. Missing gd_describe
 

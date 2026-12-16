@@ -1,0 +1,39 @@
+from "api.lsrk" import ks_theme_scan, ks_theme_admits, ks_theme_insert, ks_gradient_header, ks_gradient_read_stop, ks_gradient_finish
+
+@export_abi
+pub fn test_theme_callback_words() -> bool:
+	facets fuel
+	var pair: FixedArray[u32,2]=fixed_new()
+	var css: FixedArray[u8,32]=fixed_new()
+	if ks_theme_scan(s: b"+ space.md",mode: 0,seen: 0,edit dst: pair.as_mut_slice())!=2 or pair[0]!=2 or pair[1]!=10: return false
+	if ks_theme_scan(s: b"space.md",mode: 0,seen: 4,edit dst: pair.as_mut_slice())!=0xffffffff: return false
+	if ks_theme_scan(s: b"calc(card.pad + 1px)",mode: 1,seen: 0,edit dst: pair.as_mut_slice())!=0 or pair[0]!=5 or pair[1]!=13: return false
+	if ks_theme_scan(s: b"red calc(space.md + 2px)",mode: 2,seen: 0,edit dst: pair.as_mut_slice())!=0 or pair[0]!=4 or pair[1]!=24: return false
+	if ks_theme_scan(s: b"red calc(space.md + 2px)",mode: 3,seen: 0,edit dst: pair.as_mut_slice())!=0xffffffff: return false
+	if ks_theme_scan(s: b"\xff space.md",mode: 0,seen: 0,edit dst: pair.as_mut_slice())!=0xffffffff: return false
+	if ks_theme_insert(s: b"\xff",math: false,edit dst: css.as_mut_slice())!= ~as_u64(0): return false
+	if ks_theme_insert(s: b" 4px ",math: false,edit dst: css.as_mut_slice())!=3 or not css.as_slice().eq_at(0,b"4px"): return false
+	if ks_theme_insert(s: b" 4px ",math: true,edit dst: css.as_mut_slice())!=5 or not css.as_slice().eq_at(0,b"(4px)"): return false
+	if ks_theme_admits(kind: 0,id: 255)==ks_theme_admits(kind: 1,id: 255): return false
+	if ks_theme_admits(kind: 1,id: 256) or ks_theme_admits(kind: 7,id: 67): return false
+	return ks_theme_admits(kind: 6,id: 67) and ks_theme_admits(kind: 2,id: 48) and not ks_theme_admits(kind: 1,id: 48)
+
+@export_abi
+pub fn test_gradient_callback_words() -> bool:
+	facets fuel
+	var parts: FixedArray[u64,8]=fixed_new()
+	var fields: FixedArray[u32,13]=fixed_new()
+	var request: FixedArray[u64,4]=fixed_new()
+	var text: FixedArray[u8,32]=fixed_new()
+	let layer=b"linear-gradient(red, blue)"
+	if ks_gradient_header(text: layer,edit words: parts.as_mut_slice(),edit fields: fields.as_mut_slice())!=0: return false
+	if fields[10]!=16 or fields[11]!=25 or fields[12]!=1: return false
+	if ks_gradient_header(text: layer,edit words: parts.as_mut_slice(),edit fields: fields.as_mut_slice().take_mut(12))!=6: return false
+	if ks_gradient_read_stop(s: b"red 10% 40%",conic: false,edit words: parts.as_mut_slice(),edit text: text.as_mut_slice(),edit request: request.as_mut_slice())!=0: return false
+	if request[0]!=3 or request[1]!=2 or not text.as_slice().eq_at(0,b"red"): return false
+	if request[2]!=as_u64(f32_to_bits(10.0)) or request[3]!=as_u64(f32_to_bits(40.0)): return false
+	if ks_gradient_finish(radial: false,edit stops: request.as_mut_slice().take_mut(1))!=27: return false
+	request[0]=0x200000000
+	request[1]=0x200000000
+	if ks_gradient_finish(radial: false,edit stops: request.as_mut_slice().take_mut(2))!=0: return false
+	return request[0]==0 and request[1]==as_u64(f32_to_bits(100.0))

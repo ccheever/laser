@@ -1,0 +1,87 @@
+// Synchronous preparation requests. Catalogue takes the simulator bit,
+// resident preparation owns its target. Carrier order is observable.
+@export_abi
+pub fn at_prebuild(simulator: bool) -> u32:
+	if simulator: return 2
+	return 1
+
+@export_abi
+pub fn at_prebuild_resident() -> u32:
+	return 3
+
+@export_abi
+pub fn at_prebuild_ibex_carrier(progress: u32, failed: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if failed: return 0
+	if progress==0: return at_products_path(root: b"", prefix: b"rust-native/", name: b"session", suffix: b"", edit dst:)
+	if progress==1: return at_products_path(root: b"", prefix: b"rust-native/", name: b"shown", suffix: b"", edit dst:)
+	if progress==2: return at_products_path(root: b"", prefix: b"rust-native/", name: b"images_shown", suffix: b"", edit dst:)
+	return 0
+
+@export_abi
+pub fn at_build_preparing() -> u32:
+	return at_app_product_at(action: 11, transport: true, unused: false, resident: false, canvas: false)|128
+
+// Low bits are AtOriginTarget.tag. Bits 2..5 mean compile, qualify,
+// unpublished, and skip the compiler for a reference product.
+@export_abi
+pub fn at_build_at(action, own: u32, seed_origin, resident, reference: bool) -> u32:
+	if action>11: return 0xffffffff
+	var decision: u32=0
+	if resident:
+		decision=1
+	else:
+		if (action==3 and (own==0 or own==3)) or (action==4 and own==0):
+			decision=2
+	if action==0: decision=decision|20
+	if action==5 or action==6 or (action==7 and seed_origin): decision=decision|8
+	if reference: decision=decision|48
+	return decision
+
+// After app.ibc inspection, request the release or standalone diagnostic
+// only when the corresponding app_sources lookup is needed.
+@export_abi
+pub fn at_products_source_policy(carrier, origin, development, resident: bool) -> u32:
+	if carrier:
+		if origin: return 1
+		return 0
+	if not development: return 2
+	if not resident: return 3
+	return 0
+
+@export_abi
+pub fn at_products_admission(resident, worlds, selected_canvas, origin: bool) -> u32:
+	if worlds and resident: return 1
+	var plan: u32=0
+	if not selected_canvas and not worlds:
+		plan=plan|2
+		if not resident and not origin: plan=plan|4
+	if not resident: plan=plan|8
+	return plan
+
+@export_abi
+pub fn at_products_bake(canvas, resident, needed: bool) -> bool:
+	return not canvas and (resident or needed)
+
+@export_abi
+pub fn at_products_prepare(action: u32, reference, drawers, own: bool) -> bool:
+	return action==11 and not reference and not drawers and not own
+
+// Evaluate the expensive file and gesture probes only if earlier terms
+// cannot select the workspace. 0 local, 1 file, 2 gesture, 3 prepared,
+// 4 catalogue. Probe answers are 0 unknown, 1 false, 2 true.
+@export_abi
+pub fn at_products_archive(unpublished, own, origin, resident, drawers: bool, file, gesture: u32, prepared: bool) -> u32:
+	if unpublished or own or origin or resident or drawers: return 0
+	if file==0: return 1
+	if file==2: return 0
+	if gesture==0: return 2
+	if gesture==2: return 0
+	if prepared: return 3
+	return 4
+
+@export_abi
+pub fn at_products_launch(transport, resident, dynamic_core, fetches, development: bool) -> u32:
+	if not transport or resident or not (dynamic_core or fetches): return 0
+	if development: return 3
+	return 1

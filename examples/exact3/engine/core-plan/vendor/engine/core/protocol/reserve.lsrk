@@ -74,3 +74,8 @@ fn core_turn_forget(edit r: CorePreAdmissionReserve, edit records: Arena[CoreTur
 		records.pop()
 	r.completed-=forgotten
 	return forgotten
+
+// PreAdmissionReserve::finish: the turn's reserved record is there to finish.
+@export_abi
+pub fn core_protocol_finish(completed, length: u64) -> bool:
+	return completed<length

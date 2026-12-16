@@ -22,6 +22,16 @@ def inject(src):
             return body
         pattern=r'^pub fn (lo_process_\w+|base_sha256)\(.*\) -> Result<.*> \{'
         path.write_text(re.sub(pattern,guard,path.read_text(),flags=re.M))
+    # K's Output row replaced by a fixed success row in the adapter's one
+    # converter: the witness for failed and budget-stopped commands must fail.
+    process=src/'process.rs'
+    body=process.read_text()
+    head='pub(crate) fn lo_output_row(w:&[u64],log:String) -> Output {\n'
+    assert body.count(head)==1
+    body=body.replace(head,head+'    let fixed=[1u64,0,0,0,0,0];\n'
+        '    let w:&[u64]=if std::env::var("LO_SKIP_ENTRY").as_deref()==Ok("output_row") {eprintln!("SKIPPED output_row"); &fixed} else {w};\n')
+    process.write_text(body)
+    labels.append('output_row')
     assert labels and len(labels)==len(set(labels))
     return labels
 

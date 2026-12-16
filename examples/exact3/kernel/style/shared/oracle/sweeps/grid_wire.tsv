@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shared/linked/grid_wire.lsrk	10	1	<	<=	refused	0	for i in 36..<42:
+shared/linked/grid_wire.lsrk	11	1	i>=start and ((mask>>i)&1)!=0	true	refused	5	if i>=start and ((mask>>i)&1)!=0: return i
+shared/linked/grid_wire.lsrk	11	1	and	or	refused	6	if i>=start and ((mask>>i)&1)!=0: return i
+shared/linked/grid_wire.lsrk	11	1	i>=start and ((mask>>i)&1)!=0	false	refused	5	if i>=start and ((mask>>i)&1)!=0: return i
+shared/linked/grid_wire.lsrk	19	1	id<=38	true	refused	6	if id<=38: return 5
+shared/linked/grid_wire.lsrk	30	1	id==42	false	refused	6	if id==42: return step
+shared/linked/grid_wire.lsrk	30	1	id==42	true	refused	5	if id==42: return step
+shared/linked/grid_wire.lsrk	31	1	id==36 or id==41	false	refused	5	if id==36 or id==41:
+shared/linked/grid_wire.lsrk	32	1	==	!=	refused	6	if input.len==0: return KsGridField(id:,status: 1,consumed: 0,value: 1)
+shared/linked/grid_wire.lsrk	35	1	step.value>ks_grid_enum_max(id)	true	refused	6	if step.value>ks_grid_enum_max(id): step.status=4
+shared/linked/grid_wire.lsrk	35	1	step.value>ks_grid_enum_max(id)	false	refused	6	if step.value>ks_grid_enum_max(id): step.status=4
+shared/linked/grid_wire.lsrk	40	1	code!=0	false	refused	6	if code!=0:
+shared/linked/grid_wire.lsrk	40	1	!=	==	refused	6	if code!=0:
+shared/linked/grid_wire.lsrk	54	1	==	!=	refused	6	if id==42: return step
+shared/linked/grid_wire.lsrk	55	1	id==36 or id==41	true	refused	5	if id==36 or id==41:
+shared/linked/grid_wire.lsrk	55	1	==	!=	refused	5	if id==36 or id==41:
+shared/linked/grid_wire.lsrk	62	1	not num_utf8(text)	true	refused	5	if not num_utf8(text): return KsGridField(id:,status: 3,consumed: 0,value: 0)
+shared/linked/grid_wire.lsrk	64	1	dst.len<need	false	refused	6	if dst.len<need: return KsGridField(id:,status: 1,consumed: 0,value: need)
+shared/linked/grid_wire.lsrk	64	1	<	<=	refused	5	if dst.len<need: return KsGridField(id:,status: 1,consumed: 0,value: need)
+shared/linked/grid_wire.lsrk	76	1	<	<=	refused	5	if id<36 or id>41: return 0
+shared/linked/grid_wire.lsrk	76	1	id<36 or id>41	true	refused	5	if id<36 or id>41: return 0
+shared/linked/grid_wire.lsrk	77	1	not num_utf8(text)	false	refused	6	if not num_utf8(text): return 0
+shared/linked/grid_wire.lsrk	77	1	not	(removed)	refused	4	if not num_utf8(text): return 0
+shared/linked/grid_wire.lsrk	78	1	as_u64(names.len)<3*as_u64(text.len)+3	false	refused	6	if as_u64(names.len)<3*as_u64(text.len)+3: return 0xffffffff
+shared/linked/grid_wire.lsrk	78	1	<	<=	refused	6	if as_u64(names.len)<3*as_u64(text.len)+3: return 0xffffffff
+shared/linked/grid_wire.lsrk	79	1	==	!=	refused	6	if id==36: return ks_grid_words(s: text,mode: 0,edit tmp: names)
+shared/linked/grid_wire.lsrk	79	1	id==36	false	refused	6	if id==36: return ks_grid_words(s: text,mode: 0,edit tmp: names)
+shared/linked/grid_wire.lsrk	79	1	id==36	true	refused	5	if id==36: return ks_grid_words(s: text,mode: 0,edit tmp: names)
+shared/linked/grid_wire.lsrk	80	1	==	!=	refused	5	if id==41: return ks_grid_words(s: text,mode: 1,edit tmp: names)
+shared/linked/grid_wire.lsrk	80	1	id==41	false	refused	5	if id==41: return ks_grid_words(s: text,mode: 1,edit tmp: names)
+shared/linked/grid_wire.lsrk	81	1	id>=39	false	refused	6	if id>=39:
+shared/linked/grid_wire.lsrk	81	1	>=	>	refused	5	if id>=39:
+shared/linked/grid_wire.lsrk	82	1	<	<=	refused	6	if pair.len<8: return 0xffffffff
+shared/linked/grid_wire.lsrk	82	1	pair.len<8	true	refused	4	if pair.len<8: return 0xffffffff
+shared/linked/grid_wire.lsrk	85	1	ks_grid_words(s: text,mode: 2,edit tmp: names)==1	true	refused	5	if ks_grid_words(s: text,mode: 2,edit tmp: names)==1: return 1
+shared/linked/grid_wire.lsrk	86	1	tokens.len==0	false	refused	5	if tokens.len==0: return 0xfffffffe
+shared/linked/grid_wire.lsrk	88	1	n==0 or n==0xffffffff	false	refused	5	if n==0 or n==0xffffffff: return n
+shared/linked/grid_wire.lsrk	88	1	n==0 or n==0xffffffff	true	refused	5	if n==0 or n==0xffffffff: return n
+shared/linked/grid_wire.lsrk	89	1	not	(removed)	refused	5	if not ks_grid_allowed(events.take(n)): return 0
+shared/linked/grid_wire.lsrk	89	1	not ks_grid_allowed(events.take(n))	false	refused	6	if not ks_grid_allowed(events.take(n)): return 0
