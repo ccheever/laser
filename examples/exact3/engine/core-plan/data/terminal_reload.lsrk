@@ -1,0 +1,129 @@
+const CP_DATA_NONE: u32=4294967295
+
+// Each plan contributes four words per type (kind, element, start,
+// count) and two per field (name and type). Name ids belong to a
+// shared interner, so equal bytes can occur at different plan offsets.
+// The stack retains one cursor per depth, independent of record width.
+@export_abi
+pub fn cp_data_types_compatible(old, fields, fresh, names: Slice[u32], left, right: u32) -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u32,65]=fixed_new()
+	var b: FixedArray[u32,65]=fixed_new()
+	var cursor: FixedArray[u32,65]=fixed_new()
+	a[0]=left
+	b[0]=right
+	var d: u32=0
+	while true:
+		if a[d]>=old.len/4 or b[d]>=fresh.len/4: return false
+		let x=a[d]*4
+		let y=b[d]*4
+		let kind=old[x]
+		if kind!=fresh[y] or kind>6: return false
+		if kind==4 or kind==5:
+			let u=old[x+1]
+			let v=fresh[y+1]
+			if u==CP_DATA_NONE or v==CP_DATA_NONE:
+				if u!=v: return false
+			else if cursor[d]==0:
+				if d==64: return false
+				cursor[d]=1
+				d+=1
+				a[d]=u
+				b[d]=v
+				cursor[d]=0
+				continue
+		else if kind==2 or kind==6:
+			let count=old[x+3]
+			if count!=fresh[y+3]: return false
+			let i=old[x+2]
+			let j=fresh[y+2]
+			if i>fields.len/2 or count>fields.len/2-i: return false
+			if j>names.len/2 or count>names.len/2-j: return false
+			if cursor[d]<count:
+				let l=(i+cursor[d])*2
+				let r=(j+cursor[d])*2
+				if fields[l]!=names[r]: return false
+				cursor[d]=cursor[d]+1
+				if kind==6:
+					if d==64: return false
+					d+=1
+					a[d]=fields[l+1]
+					b[d]=names[r+1]
+					cursor[d]=0
+				continue
+		if d==0: return true
+		d-=1
+	return false
+
+@export_abi
+pub fn cp_session_data_snapshot(id, count: u32, owned, late: bool, router, locale, format: u32, mutations: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if id>=count or owned or late: return false
+	if id==router or id==locale or id==format: return false
+	for i in 0..<mutations.len:
+		if id==mutations[i]: return false
+	return true
+
+// A missing initializer cannot establish that a live value is untouched.
+@export_abi
+pub fn cp_session_data_extract(carryable, live, has_init, equal: bool) -> bool:
+	facets no_gc
+	return carryable and live and not (has_init and equal)
+
+@export_abi
+pub fn cp_data_settled(pending_present, pending, failed_present, failed, resource, value: bool) -> bool:
+	facets no_gc
+	return pending_present and not pending and failed_present and not failed and resource and value
+
+// Ask the provider for equivalent arguments in carry order. Once a key
+// matches, an incompatible value ends lookup even if a later key matches.
+@export_abi
+pub fn cp_data_match_resource(same_source, same_count, equivalent, compatible, conforms: bool) -> u32:
+	facets no_gc
+	if not same_source or not same_count or not equivalent: return 0
+	if compatible and conforms: return 1
+	return 2
+
+// Node-end, literal dialog tag, literal id, dynamic id. The last
+// matching literal wins. Even an unmatched literal can force fallback.
+@export_abi
+pub fn cp_data_modals(events, carried: Slice[u32], edit keep: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if events.len%2!=0 or keep.len<carried.len: return 1
+	for i in 0..<carried.len:
+		keep[i]=0
+	var dialog=false
+	var has_id=false
+	var picked=CP_DATA_NONE
+	var dynamic=false
+	let n=events.len/2
+	for i in 0..<n:
+		let tag=events[2*i]
+		let value=events[2*i+1]
+		if tag==0:
+			if dialog and has_id:
+				if picked==CP_DATA_NONE: dynamic=true
+				else:
+					for j in 0..<carried.len:
+						if carried[j]==picked: keep[j]=1
+			dialog=false
+			has_id=false
+			picked=CP_DATA_NONE
+		else if tag==1: dialog=true
+		else if tag==2:
+			if value==CP_DATA_NONE: return 1
+			has_id=true
+			for j in 0..<carried.len:
+				if carried[j]==value: picked=value
+		else if tag==3: has_id=true
+		else: return 1
+	if dialog or has_id: return 1
+	if dynamic:
+		for j in 0..<carried.len:
+			keep[j]=1
+	return 0
+
+@export_abi
+pub fn cp_session_data_terminal(data, state, book: bool) -> bool:
+	facets no_gc
+	return data and state and book

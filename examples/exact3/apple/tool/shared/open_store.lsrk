@@ -1,0 +1,48 @@
+from "types.lsrk" import AtStore
+from "store_rows.lsrk" import AtStoreTicket
+
+// Initialize after taking the publication lock. An existing, keyable
+// catalogue wins before job selection. A bypass builds privately and
+// an unavailable store falls back to a local, still auditable build.
+pub record AtOpenStore:
+	generation: u64
+	provider: u32
+	phase: u32
+	value: u32
+
+sum AtOpenProvider:
+	Machine
+	Fixture
+
+fn at_open_provider(tag: u32) -> AtOpenProvider:
+	if tag==0: return AtOpenProvider.Machine
+	return AtOpenProvider.Fixture
+
+pub fn at_open_store_new(generation: u64, fixture, exists: bool, bypass: u32) -> AtOpenStore:
+	var provider: u32=0
+	if fixture: provider=1
+	var phase: u32=0
+	if bypass!=4294967295: phase=4
+	else if exists: phase=5
+	return AtOpenStore(generation:, provider:, phase:, value: bypass)
+
+// Only call after job selection succeeds. Tags 1 and 2 request the
+// machine and the supplied fixture respectively. Zero does no work.
+pub fn at_open_store_take(edit call: AtOpenStore) -> u32:
+	if call.provider>1 or call.phase!=0: return 0
+	call.phase=1
+	match at_open_provider(tag: call.provider):
+		AtOpenProvider.Machine: return 1
+		AtOpenProvider.Fixture: return 2
+
+pub fn at_open_store_finish(edit call: AtOpenStore, generation: u64, stores: Arena[AtStore], ticket: AtStoreTicket, error: u32) -> bool:
+	facets no_gc
+	if call.phase!=1 or generation!=call.generation: return false
+	if error!=4294967295:
+		call.phase=3
+		call.value=error
+		return true
+	if ticket.slot>=stores.len or stores.at(ticket.slot).root!=ticket.root: return false
+	call.phase=2
+	call.value=ticket.slot
+	return true

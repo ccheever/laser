@@ -1,0 +1,6 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/guide/src/lending_tests.rs,18,test,untouched,0,,pending
+game/guide/src/lib.rs,1082,src,untouched,0,,pending
+game/guide/src/physics.rs,191,src,untouched,0,,pending
+game/guide/tests/content_save.rs,40,test,untouched,0,,pending
+game/guide/tests/source_cap.rs,51,test,untouched,0,,pending

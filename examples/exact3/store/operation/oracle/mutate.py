@@ -5,6 +5,7 @@ import subprocess
 import sys
 sys.dont_write_bytecode = True
 from native import replay
+from results import completed
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -22,16 +23,8 @@ def reject(row):
                             text=True, capture_output=True)
     (s / f'mutant_{name}.log').write_text(result.stdout + result.stderr)
     path.unlink()
-    try:
-        failed = json.loads(result.stdout)['failed']
-    except (ValueError, KeyError):
-        failed = 0
-    if failed:
-        assert result.returncode != 0
-    else:
-        # A compiler failure cannot earn a rejection.
-        result.check_returncode()
-        assert json.loads(result.stdout)['ok']
+    failed = completed(json.loads(result.stdout), path)['failed']
+    assert result.returncode == (1 if failed else 0)
     full = []
     if not failed or name in ('a09_group', 'a11_text'):
         full = replay(name, base.replace(before, after, 1))

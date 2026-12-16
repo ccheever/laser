@@ -6,6 +6,9 @@ def check(report,program,by_file,probe):
     pins=json.loads(Path('oracle/sweep-pins.json').read_text())
     records={}
     cases={
+        'conditional_map':('if next.count>rows.len','if next.count>=rows.len'),
+        'turns':('handles[store.count]=saved','handles[store.count]=0'),
+        'paths':('if request==2: return 256+11','if request==2: return 256+12'),
         'header_rows':('flags=flags|1','flags=flags|2'),
         'header_batch':('spans[0]=saved[0]','spans[0]=saved[1]'),
         'visits':('f[0]+=1','f[0]+=2'),

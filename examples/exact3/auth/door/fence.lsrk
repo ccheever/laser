@@ -1,42 +1,56 @@
-// Read live again under the revision lease. The post check alone never
-// authorizes a later commit. Action 1 invokes the callback at most once.
+from "types.lsrk" import AdFence, AdHolding
+
+// Freeze the generation and revision on creation. A wrapped handle
+// inherits this pair and carries the directory's actual opening epoch.
+@export_abi
+pub fn ad_stamp(opened, revision, epoch: u64) -> AdFence:
+	return AdFence(opened:, revision:, epoch:)
+
 @export_abi
 pub fn ad_passed(opened, live: u64) -> bool:
 	return opened!=live
 
-@export_abi
-pub fn ad_fence(opened, live: u64, available: bool) -> u32:
+fn ad_fence(opened, live: u64, available: bool) -> u32:
 	if ad_passed(opened:, live:): return 0
 	if available: return 1
 	return 2
 
-@export_abi
-pub fn ad_publish(held, called: bool) -> bool:
+fn ad_publish(held, called: bool) -> bool:
 	return held and called
 
-// The two words travel together when a directory lends a new store.
-// Host slots keep only the live atomic and the revision reader.
+// One job per lease, even if the backing calls back repeatedly. A
+// second eligible callback clears the result. A late, ineligible
+// callback leaves a previously completed action alone.
 @export_abi
-pub fn ad_capture(edit stamp: Slice[u64], opened, revision: u64) -> bool:
-	if stamp.len!=2: return false
-	stamp[0]=opened
-	stamp[1]=revision
-	return true
+pub fn ad_begin_hold(stamp: AdFence) -> AdHolding:
+	return AdHolding(stamp:, called: 0, publish: 0)
 
-// 0 post: never wait. 1 directory: finish the lease before a host call.
-// 2 commit: execute the write in the lease. A failed check reports the
-// handle epoch twice, including zero on operations without an epoch.
-// Results: 1 forward, 2 ended, 3 check, 4 commit under lease, 5 superseded.
 @export_abi
-pub fn ad_guard(op: u32, stamp: Slice[u64], live, epoch: u64, checked, granted: bool, edit reason: Slice[u64]) -> u32:
-	if stamp.len!=2 or reason.len!=2 or op>2: return 0
+pub fn ad_visit_hold(edit job: AdHolding, live: u64) -> u32:
+	let op=ad_fence(opened: job.stamp.opened, live:, available: job.called==0)
+	if op==1:
+		job.called=1
+		job.publish=1
+	if op==2: job.publish=0
+	return op
+
+@export_abi
+pub fn ad_finish_hold(job: AdHolding, held: bool) -> bool:
+	return ad_publish(held:, called: job.publish!=0)
+
+// 0 post never waits. 1 finishes the lease before a directory call.
+// 2 commits under that lease. Reject a failed check with both epochs.
+// 1 forward, 2 ended, 3 check, 4 commit under lease, 5 superseded.
+@export_abi
+pub fn ad_gate(op: u32, stamp: AdFence, live: u64, checked, granted: bool, edit reason: Slice[u64]) -> u32:
+	if reason.len!=2 or op>2: return 0
 	if op==0:
-		if ad_passed(opened: stamp[0], live:): return 2
+		if ad_passed(opened: stamp.opened, live:): return 2
 		return 1
 	if not checked:
 		if op==1: return 3
 		return 4
 	if granted: return 1
-	reason[0]=epoch
-	reason[1]=epoch
+	reason[0]=stamp.epoch
+	reason[1]=stamp.epoch
 	return 5

@@ -1,0 +1,22 @@
+from "snapshot_rows.lsrk" import AtWatchedInput, at_snapshot_watch
+from "input_paths.lsrk" import AtInputPath, at_input_path_new, at_input_path_find, at_input_path_add, at_common_files
+
+@export_abi
+pub fn test_at_common_snapshot() -> bool:
+	facets fuel
+	var files: Arena[AtWatchedInput]=arena_new(0)
+	var rows: Arena[AtInputPath]=arena_new(0)
+	let last: u32=4294967294
+	let missing: u32=4294967295
+	if not at_snapshot_watch(edit files:, path: 3, state: 6): return false
+	if not at_snapshot_watch(edit files:, path: 0, state: 0): return false
+	if not at_snapshot_watch(edit files:, path: 2, state: missing): return false
+	if not at_snapshot_watch(edit files:, path: last, state: 7): return false
+	if not at_common_files(edit rows:, files:, manifest: last): return false
+	if not at_snapshot_watch(edit files:, path: 4, state: 2): return false
+	if rows.len!=2 or rows.at(0).path!=3 or rows.at(1).path!=0: return false
+	if at_input_path_find(rows:, path: 3)!=0 or at_input_path_find(rows:, path: 0)!=1: return false
+	if at_input_path_find(rows:, path: 2)!=missing or at_input_path_find(rows:, path: 4)!=missing: return false
+	if at_input_path_find(rows:, path: last)!=missing: return false
+	if not at_input_path_add(edit rows:, path: last) or not at_input_path_add(edit rows:, path: last): return false
+	return rows.len==3 and rows.at(2).path==at_input_path_new(path: last).path

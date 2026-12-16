@@ -62,6 +62,10 @@ def render():
                      + ', '.join(f'`{name}`' for name in names) + ' in '
                      + ', '.join(f'`{name}`' for name in paths) + '.')
             clients[group].append('* ' + entry)
+    if any(r['state'] == 'adopted' and r['seam'] == 'Distinct document and shape keys' for r in rows('SEAMS.tsv')):
+        clients['generator'].append('The generator calls the key table in shared/keys.lsrk from generator/population.lsrk. '
+                                    'lc_generate_population selects a range and publishes the three distinct counts together. '
+                                    'The native and Wasm checks compare both sets for every corpus.')
     assert not catalog
     marker = '## Shared operations on Update 6'
     previous = Path('LEAD-NOTES.md').read_text().split(marker)[0].rstrip()

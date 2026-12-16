@@ -1,0 +1,59 @@
+pub record XtcGzipWriter:
+	source: u32
+	output: u32
+	cursor: u64
+	length: u64
+	phase: u32
+
+pub fn xtc_gzip_writer_make(source: u32, output: u32, cursor: u64, length: u64, phase: u32) -> XtcGzipWriter:
+	requires source>=1 and output>=1 and phase>=1 and phase<=4
+	return XtcGzipWriter(source:,output:,cursor:,length:,phase:)
+
+pub record XtcTarReader:
+	source: u32
+	offset: u64
+	limit: u64
+
+pub fn xtc_tar_reader_make(source: u32, offset: u64, limit: u64) -> XtcTarReader:
+	requires source>=1
+	return XtcTarReader(source:,offset:,limit:)
+
+pub record XtcBootstrapCommand:
+	entry: u32
+	args: u32
+	app: u32
+	path: u32
+	root: u32
+	cache: u32
+	origin: u32
+
+pub fn xtc_bootstrap_command_make(entry: u32, args: u32, app: u32, path: u32, root: u32, cache: u32, origin: u32) -> XtcBootstrapCommand:
+	requires entry>=1 and args>=1 and app>=1 and path>=1 and root>=1 and cache>=1 and origin>=1
+	return XtcBootstrapCommand(entry:,args:,app:,path:,root:,cache:,origin:)
+
+// Write, finish, complete, failed. An empty input still needs finish.
+pub fn xtc_gzip_advance(edit row: XtcGzipWriter,op: u32,n: u64,ok: bool) -> u32:
+	if op!=row.phase or op>2 or row.cursor>row.length: return 255
+	if not ok: row.phase=4
+	else if op==1:
+		if n>row.length-row.cursor or (n==0 and row.cursor!=row.length): return 255
+		row.cursor+=n
+		if row.cursor==row.length: row.phase=2
+	else:
+		if n!=0 or row.cursor!=row.length: return 255
+		row.phase=3
+	return row.phase
+
+// Consume a validated 512-byte header and the padded payload.
+pub fn xtc_tar_next(edit row: XtcTarReader,size: u64) -> bool:
+	if row.offset>row.limit or row.limit-row.offset<512: return false
+	let remaining=row.limit-row.offset-512
+	if size>remaining: return false
+	let padding=(512-size%512)%512
+	if padding>remaining-size: return false
+	row.offset+=512+size+padding
+	return true
+
+pub fn xtc_command_airgap(row: XtcBootstrapCommand,airgapped,location: bool) -> u32:
+	if airgapped and not location: return row.origin
+	return 0

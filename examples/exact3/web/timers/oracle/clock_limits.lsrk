@@ -1,0 +1,26 @@
+// The mutation builder supplies copies of the private helper and wire
+// with the static template and the release arena budget made explicit.
+@export_abi
+pub fn web_timers_clock_limits() -> i64:
+	facets fuel
+	var dst: FixedArray[u8, 128]=fixed_new()
+	var one: Arena[u8]=arena_new(1)
+	if web_timers_replace(src: b"ab", hook: b"z", replacement: b"x", edit buf: one): return 1
+	var two: Arena[u8]=arena_new(2)
+	if not web_timers_replace(src: b"ab", hook: b"z", replacement: b"x", edit buf: two): return 2
+	if two.len!=2: return 3
+	var p: i64=0
+	let flags=WebTimersFlags(frames: false, repeats: false, reads: false)
+	var empty: FixedArray[u32, 1]=fixed_new()
+	web_timers_wire_test(budget: 1, src: b"/*clock.release*/", delivery: false, handoff: false, flags:, rows: empty.as_slice().take(0), text: b"", edit dst: dst.as_mut_slice(), edit p:)
+	if p!=-1: return 4
+	p=0
+	web_timers_wire_test(budget: 13, src: b"/*clock.release*/", delivery: false, handoff: false, flags:, rows: empty.as_slice().take(0), text: b"", edit dst: dst.as_mut_slice(), edit p:)
+	if p!=13 or not dst.as_slice().eq_at(0,b"tick(timing);"): return 5
+	p=0
+	web_timers_helper_test(template: b"t.k=k;", repeats: false, frames: true, edit dst: dst.as_mut_slice(), edit p:)
+	if p!=-3: return 6
+	p=0
+	web_timers_helper_test(template: b"t.k=k;const t=T.reduceconst t=T.reduce", repeats: false, frames: true, edit dst: dst.as_mut_slice(), edit p:)
+	if p!=-3: return 7
+	return 0

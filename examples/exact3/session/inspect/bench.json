@@ -1,0 +1,101 @@
+{
+  "host": "macOS-27.3-arm64-arm-64bit",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "base": {
+    "fields.lsrk": "007",
+    "text.lsrk": "007",
+    "number.lsrk": "007"
+  },
+  "rung1": {
+    "commands": [
+      "$LASER --version",
+      "rustc --version",
+      "$LASER verify inspect.lsrk --target=native64 --lean --json",
+      "$LASER verify inspect.lsrk --target=wasm32 --lean --json",
+      "$LASER build inspect.lsrk --release --lean --emit-abi . --static-lib libinspect.a",
+      "$LASER build inspect.lsrk --release --lean --target=wasm32 -o inspect.wasm"
+    ],
+    "native64": {
+      "approved": 6,
+      "residual": 6
+    },
+    "wasm32": {
+      "approved": 6,
+      "residual": 6
+    }
+  },
+  "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "bench": {
+    "commands": [
+      "rustc --edition=2021 -O positions.rs -L . -lstatic=inspect -o positions",
+      "./positions vectors",
+      "./positions rust",
+      "./positions k",
+      "./positions k",
+      "./positions rust",
+      "./positions rust",
+      "./positions k",
+      "./positions k",
+      "./positions rust",
+      "./positions rust",
+      "./positions k",
+      "./positions k",
+      "./positions rust",
+      "./positions rust",
+      "./positions k",
+      "./positions k",
+      "./positions rust",
+      "./positions rust",
+      "./positions k"
+    ],
+    "position_vectors": 90,
+    "rust_max_rss_bytes": 1720320,
+    "k_max_rss_bytes": 1720320,
+    "median_ns": {
+      "rust": 21158917,
+      "k": 109321416
+    },
+    "pairs_ns": [
+      {
+        "rust": 43124125,
+        "k": 147952042
+      },
+      {
+        "k": 55977791,
+        "rust": 16157833
+      },
+      {
+        "rust": 72825458,
+        "k": 144648708
+      },
+      {
+        "k": 109321416,
+        "rust": 69643625
+      },
+      {
+        "rust": 49796208,
+        "k": 29311542
+      },
+      {
+        "k": 156327958,
+        "rust": 17255208
+      },
+      {
+        "rust": 6796208,
+        "k": 112606208
+      },
+      {
+        "k": 65960583,
+        "rust": 6123833
+      },
+      {
+        "rust": 21158917,
+        "k": 35491750
+      }
+    ],
+    "calls_per_sample": 450000,
+    "checksum": 85899349465000
+  }
+}

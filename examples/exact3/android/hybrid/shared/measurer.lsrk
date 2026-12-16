@@ -1,0 +1,44 @@
+// The VM owns opaque handles. The K request owns the operation
+// and selects the corresponding cleanup after each completion.
+pub record AhMeasurer:
+	op: u32
+	inline_runs: bool
+
+pub fn ah_measurer_create(mode: u32,inline_runs,has_runs: bool) -> AhMeasurer:
+	var op: u32=0
+	if mode==1: op=1
+	if mode==2: op=12
+	if mode==3:
+		op=19
+		if inline_runs and has_runs: op=15
+	return AhMeasurer(op:,inline_runs:)
+
+pub fn ah_measurer_find(s: AhMeasurer) -> u32:
+	return s.op
+
+pub fn ah_measurer_reply(edit s: AhMeasurer,ok: bool) -> unit:
+	let op=s.op
+	s.op=0
+	if op==1:
+		if ok: s.op=2
+	else if op==2:
+		s.op=4
+		if s.inline_runs: s.op=3
+	else if op==3 or op==4:
+		s.op=5
+		if ok: s.op=6
+	else if op==6: s.op=7
+	else if op==7:
+		if ok: s.op=8
+	else if op==8: s.op=9
+	else if op==9: s.op=10
+	else if op==10: s.op=11
+	else if op==12: s.op=13
+	else if op==13: s.op=14
+	else if op==15: s.op=16
+	else if op==16:
+		s.op=17
+		if ok: s.op=19
+	else if op==17: s.op=18
+	else if op==19: s.op=20
+	else if op==20: s.op=21
