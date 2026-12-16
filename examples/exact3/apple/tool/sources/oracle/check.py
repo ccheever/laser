@@ -8,6 +8,7 @@ folder=work/'k'
 folder.mkdir(exist_ok=True)
 sys.path.insert(0,str(root.parent/'oracle'))
 import native_report
+native_report.FLAGS.extend(["--pilot-fuel","100000000"])
 
 laser=os.environ['LASER']
 native=os.environ.copy()
@@ -65,6 +66,10 @@ def harvest():
     return run(['./reference'])
 
 def join():
+    for file in Path('vendor/base').glob('*.lsrk'):
+        latest=sorted(Path('../../../base/snapshot').glob('[0-9]*'))[-1]
+        assert file.read_bytes()==(latest/file.name).read_bytes()
+        print(file.name,'matches base',latest.name,flush=True)
     files=Path('order').read_text().splitlines()
     code='\n'.join(Path(x).read_text() for x in files)
     shutil.copyfile('../types.lsrk',folder/'types.lsrk')
@@ -77,6 +82,8 @@ def verify(code, vectors):
     rows=vectors.splitlines()
     cases=list(replay.tests(rows))
     assert len([x for x in rows if x.startswith('scene ')])==64
+    extra=Path('oracle/edge.lsrk').read_text().split('@export_abi')[1:]
+    cases.extend('@export_abi'+x for x in extra)
     suite=code+'\n'+'\n'.join(cases)
     path='replay.lsrk'
     (folder/path).write_text(suite)

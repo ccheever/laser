@@ -33,6 +33,28 @@ def tests(rows):
                 mask=int(args[0])
                 call=f'at_sources_emit(load: {flag(mask&1)}, error: {flag(mask&2)}, '
             yield writer(f'{key}_{n}',call,args[-1])
+        elif key=='api':
+            swift,err,src,expected=args
+            size=len(expected)//2
+            call=f'at_sources_image_api(source: input, swift: {bit(swift)}, edit status: status.as_mut_slice(), edit dst: buf.as_mut_slice()'
+            yield case(f'api_{n}',[
+                f'let input={lit(src)}','var status: FixedArray[u32, 1]=fixed_new()',
+                f'var buf: FixedArray[u8, {size+1}]=fixed_new()',f'buf[{size}]=77',
+                f'if {call}.take_mut({size-1}))!=-{size}: return false',
+                f'for i in 0..<{size}:','\tif buf[i]!=0: return false',
+                f'if {call}.take_mut({size}))!={size}: return false',
+                f'return status[0]=={err} and buf[{size}]==77 and buf.as_slice().eq_at(0, {lit(expected)})'])
+        elif key=='asset':
+            flags,copy=map(int,args)
+            calls=[(0,True),(1,flags&1)]
+            if flags&1: calls.append((2,True))
+            if flags&4: calls.append((3,flags&2))
+            if copy: calls.append((4,False))
+            body=['var job: FixedArray[u32, 3]=fixed_new()']
+            for i,(op,ok) in enumerate(calls):
+                want=calls[i+1][0] if i+1<len(calls) else 5+copy
+                body.append(f'if at_sources_assets(edit job: job.as_mut_slice(), generation: 11, sequence: {i}, action: {op}, copy: {flag(flags&4)}, direct: false, ok: {flag(ok)})!={want}: return false')
+            yield case(f'asset_{n}',body+['return true'])
         else:
             raise ValueError(key)
 

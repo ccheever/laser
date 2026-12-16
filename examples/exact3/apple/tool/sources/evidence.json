@@ -7,21 +7,21 @@
     "cargo build --offline --locked -p exact-apple-tool --lib --message-format=json",
     "rustc --edition=2021 -O reference.rs (Cargo artifact paths)",
     "./reference",
-    "laser test replay.lsrk --json --native-timeout-ms 3600000",
+    "laser test replay.lsrk --json --native-timeout-ms 3600000 --pilot-fuel 100000000",
     "laser build replay.lsrk --release --lean --target=wasm32 -o cases.wasm",
-    "node ../oracle/wasm.js cases.wasm 221",
-    "laser test fault.lsrk --json --native-timeout-ms 3600000"
+    "node ../oracle/wasm.js cases.wasm 249",
+    "laser test fault.lsrk --json --native-timeout-ms 3600000 --pilot-fuel 100000000"
   ],
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "lean": {
-    "approved": 56,
-    "residual": 8
+    "approved": 177,
+    "residual": 85
   },
   "native": {
-    "tests": 221,
+    "tests": 249,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -29,11 +29,11 @@
     ]
   },
   "wasm": {
-    "approved": 731,
-    "residual": 8,
-    "passed": 221
+    "approved": 1073,
+    "residual": 85,
+    "passed": 249
   },
   "scene_seed_refusals": 32,
-  "vectors": 221,
-  "sha256": "c8dbeb38f04ad82540cc85e74f174ff24f109caefcaf5154b83246fb7c369db1"
+  "vectors": 247,
+  "sha256": "aed0080df52e11f88be076f701affd4b77bf8d9bd2204be542120c644e6459fb"
 }

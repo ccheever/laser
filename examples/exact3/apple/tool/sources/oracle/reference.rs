@@ -11,4 +11,5 @@ fn main() {
         println!("scene {flags} {index}");
     }
     image_cases();
+    declarations();
 }

@@ -1,0 +1,12 @@
+// A dry pass counts without touching the destination. A second pass is
+// allowed only for the same immutable inputs and sufficient capacity.
+record AtSourcesWriter:
+	n: u64
+	write: bool
+
+fn at_sources_add(edit w: AtSourcesWriter, edit dst: Slice[u8], bytes: Slice[u8]) -> unit:
+	facets no_gc, fuel
+	if w.write:
+		let p=as_u32(w.n)
+		for i in 0..<bytes.len: dst[p+i]=bytes[i]
+	w.n+=as_u64(bytes.len)

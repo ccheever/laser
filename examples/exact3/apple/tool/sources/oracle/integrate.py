@@ -63,3 +63,26 @@ def suites(work,ref,tag):
     if platform.system()=='Darwin':
         data['dependent']=run('dependent','exact-macos',['--no-fail-fast'])
     return data
+
+def install(work,ref):
+    folder=work/'k'
+    tool=ref/'apple/tool'
+    src=tool/'src'
+    env=dict(os.environ,AT_SOURCES_ABI=str(folder/'abi/sources.rs'))
+    subprocess.run(['rustc','--edition=2021','-O',adapter/'edges.rs','-L','native='+str(folder),
+                    '-l','static=sources','-o',folder/'edges'],check=True,env=env)
+    edge=subprocess.check_output([folder/'edges'])
+    assert edge==(ref/'apple/image-pipeline/ImageEdges.swift').read_bytes()
+    (folder/'edges.swift').write_bytes(edge)
+    shutil.copyfile(adapter/'build.rs',tool/'build.rs')
+    shutil.copyfile(adapter/'bridge.rs',src/'at_sources.rs')
+    (src/'source_views.rs').write_text('#![allow(dead_code)]\n'+(folder/'views.in').read_text())
+    with (src/'lib.rs').open('a') as lib:
+        lib.write('\nmod at_sources;\nmod source_views;\n')
+    for name,parts in [('scene_headers',['catalogue','scene']),('images',['images']),('vectors',['vectors'])]:
+        path=src/'build'/(name+'.rs')
+        stock=path.read_text()
+        keep=stock[stock.index('#[cfg(test)]'):] if '#[cfg(test)]' in stock else ''
+        body='\n'.join((adapter/(p+'.rs')).read_text() for p in parts)
+        path.write_text(body+'\n'+keep)
+        assert path.read_text().endswith(keep)

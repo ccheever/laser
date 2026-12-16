@@ -50,3 +50,18 @@ the work for a small plan. The first apple-images event trial measured
 −61.4% against the Rust source with existing columns, excluding projection.
 The Rust iterator uses dev-built dependencies. This cannot establish
 integrated parity. The record and scalar handoff needed no language change.
+
+## Asset and declaration reassessment
+
+[observed] The API scan checks the 36 pinned exports in source order,
+then visits semicolon-terminated lines. It indexes candidate offsets in
+one local Arena of u32 values, released on return. Shifted pointers,
+CRLF, comments, duplicate counts, a missing opening parenthesis and
+the exact Session.h output are compared as bytes. Error emission
+suppresses earlier declarations. The dry pass protects a short loan
+even on a late failure. base 007 provides search and UTF-8 validation.
+The only input for the shipping entry is the pinned valid header.
+The job holds three u32 cells through synchronous file completions.
+The resident provider still owns canonicalization and recursive copy.
+Generation and sequence checks reject stale completions before progress.
+The bridge still performs path joins. No compiler change proposed.

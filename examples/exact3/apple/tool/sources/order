@@ -1,3 +1,7 @@
+vendor/base/text.lsrk
 ../selection/properties.lsrk
 scene_headers.lsrk
 images.lsrk
+assets.lsrk
+writer.lsrk
+api.lsrk

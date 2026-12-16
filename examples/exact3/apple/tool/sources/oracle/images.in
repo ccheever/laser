@@ -94,3 +94,40 @@ fn image_cases() {
         println!("paths {} {}",enabled as u8,hex(&bytes));
     }
 }
+
+fn declarations() {
+    let source=include_str!(concat!(env!("RUST_TREE"),"/apple/include/Session.h"));
+    let anchor="void *exact_snapshot_create(void);";
+    let mut inputs=vec![source.into(),source.replace(anchor,""),source.replace(anchor,&anchor.repeat(2)),
+        String::new(), source.replace(anchor,&anchor.repeat(12)),source.replace('\n',"\r\n"),
+        format!("{source}\nvoid exact_unfinished;"),format!("{source}\nvoid exact_snapshot_extra();\nvoid exact_snapshot_extra();"),
+        format!("{source}\nvoid *exact_revision_new_header(void);\nvoid exact_snapshot_test(exact_snapshot_test);\n// π\n")];
+    for i in [0,1,31,32,34,35] {
+        let name=["snapshot","revision","observation"].iter().flat_map(|f|{
+            let text=fs::read_to_string(root().join(format!("apple/src/{f}.rs"))).unwrap();
+            text.lines().filter_map(|s|s.strip_prefix("pub unsafe extern \"C\" fn ")).map(|s|s.split('(').next().unwrap().to_owned()).collect::<Vec<_>>()
+        }).nth(i).unwrap();
+        inputs.push(source.replace(&format!("{name}("),"other("));
+    }
+    for s in inputs {
+        match images::api(&s) {
+            Ok((c,swift))=>{
+                println!("api 0 0 {} {}",hex(s.as_bytes()),hex(c.as_bytes()));
+                println!("api 1 0 {} {}",hex(s.as_bytes()),hex(swift.as_bytes()));
+            }
+            Err(e)=>println!("api 0 1 {} {}",hex(s.as_bytes()),hex(e.to_string().as_bytes()))
+        }
+    }
+    for n in 0..8 {
+        let path=PathBuf::from("probe").join(n.to_string());
+        if path.exists() { fs::remove_dir_all(&path).unwrap(); }
+        let bundle=path.join("bundle");
+        let app=path.join("app");
+        if n&1!=0 {fs::create_dir_all(bundle.join("assets")).unwrap();}
+        if n&2!=0 {fs::create_dir_all(app.join("assets")).unwrap();}
+        let result=images::refresh_assets(&bundle,&app,n&4!=0);
+        assert!(!bundle.join("assets").exists());
+        if let Err(ref e)=result {assert_eq!(e.to_string(),"copy request");}
+        println!("asset {n} {}",result.is_err() as u8);
+    }
+}
