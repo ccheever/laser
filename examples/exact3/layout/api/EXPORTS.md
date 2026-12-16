@@ -16,6 +16,7 @@ IDs. The caller must pass the same backing arenas on every access.
 |---|---:|---|---|
 | text/engine | 9,909 | TextStyle, FontStyle, FontId, Direction, VerticalAlign | shared/resolved_text.lsrk, exchange.lsrk |
 | text/engine | 9,172 | ShapeParagraph | shared/paragraph_loans.lsrk, exchange.lsrk, text/paragraph.lsrk |
+| text/engine | 8,007 | Shaper, ShapeRequest, ShapeTicket, ShaperCapabilities, ShapeFailure | shared/engine_shaping.lsrk, shared/postings.lsrk, shared/shape_dispatch.lsrk, exchange.lsrk |
 | gpu/metal | 4,188 | Binding, PipelineDesc, ComputePipelineDesc, TextureDesc, PassDesc, IndexFormat | shared/metal_device.lsrk |
 | layout/grid | 3,731 | ChildList | shared/grid_children.lsrk, lists/SOURCES |
 | gpu/metal | 3,340 | BakedMetalVariant, MetalStageSlots, MetalTarget | shared/metal_manifest.lsrk |
@@ -71,6 +72,34 @@ la_paragraph_release returns 0 on refusal, 1 while pinned and 2 once
 for the provider to retire the underlying reference. At 2 pass the
 stored source to la_shape_paragraph_release. Individual paragraph
 storage remains bounded by a u32 byte loan.
+
+### Host operations and batches
+
+Vendor shared/engine_shaping.lsrk and shared/postings.lsrk as siblings
+of exchange.lsrk. Start a sealed LaPosting with the operations below.
+Move it into la_engine_batch once. LaShapeProvider carries the host
+ID, opaque caller context, fallback window limit, edit locality and
+LaShaperCapabilities. Keep that pair unique until the provider has
+acknowledged any cancellation. la_engine_issue binds the range and
+la_engine_resume with ready=false preserves it across polls.
+
+Use la_engine_query with a full LaShapeTicket. Operation 0 requests
+shaping, 1 fallback over an absolute UTF-8 window, 2 paragraph word
+boundaries and 3 face metrics. Pass the original byte store. The
+returned LaHostQuery identifies the host, context, posting row and
+target. Read the row's LaShapeInput for language, size, features,
+metric revision and surrounding context. Dispatch to the named host
+with these IDs. Return fallback ranges relative to the window and
+LaSegmentation offsets relative to the paragraph. Host implementations
+own those response buffers. The dispatcher supplies no platform fonts.
+
+After ready=true, la_engine_receive accepts each success or failure
+once. Failure values 0, 1 and 2 mean unavailable, session closed and
+invalid reply. Run the existing posting checker and la_post_finish
+before any read. la_engine_cancel invalidates the batch immediately.
+Stop the host and give each remaining original posting hold to the
+release queue. Already retained runs stay live until their last drop.
+A terminal batch cannot be resumed or cancelled again.
 
 ## LayoutJob for contract/cli
 

@@ -1,0 +1,86 @@
+from "exchange.lsrk" import LaSpan, LaRange, LaOptionalSpan, LaNodeKey, LaFontInstance, LaShapeParagraph, LaShapeInput, LaShapeTicket, LaShapeBatch, LaShapedRun, LaShapeResult, LaShaperCapabilities
+from "postings.lsrk" import LaPosting, LaPostedShape, la_post_find, la_post_receive
+
+// Each batch binds a sealed, contiguous posting to one provider and
+// caller context. A driver moves the batch, never copies a pending call.
+pub record LaShapeProvider:
+	host: u64
+	context: u64
+	limit: u64
+	local: bool
+	capabilities: LaShaperCapabilities
+
+pub record LaEngineBatch:
+	provider: LaShapeProvider
+	post: LaPosting
+	stage: u32
+	remaining: u32
+
+// A provider reads the full LaShapeInput at row. A fallback returns
+// target-relative ranges. Word boundaries are paragraph-relative.
+pub record LaHostQuery:
+	host: u64
+	context: u64
+	row: u32
+	target: LaRange
+	operation: u32
+
+pub fn la_engine_batch(provider: LaShapeProvider, post: LaPosting) -> LaEngineBatch:
+	return LaEngineBatch(provider:, post:, stage: 0, remaining: post.batch.requests.count)
+
+fn la_engine_owner(batch: LaEngineBatch, host,context: u64) -> bool:
+	return batch.provider.host==host and batch.provider.context==context
+
+// 0 fresh, 1 pending, 2 accepting replies, 3 published, 4 cancelled.
+pub fn la_engine_issue(edit batch: LaEngineBatch, rows: Arena[LaPostedShape], host,context: u64) -> bool:
+	if not la_engine_owner(batch:, host:, context:) or batch.stage!=0 or not batch.post.sealed: return false
+	let requests: LaShapeBatch=batch.post.batch
+	let span=requests.requests
+	if span.start>rows.len or span.count>rows.len-span.start: return false
+	batch.stage=1
+	return true
+
+pub fn la_engine_resume(edit batch: LaEngineBatch, host,context: u64, ready: bool) -> bool:
+	if batch.stage!=1 or not la_engine_owner(batch:, host:, context:): return false
+	if ready:
+		batch.stage=2
+		if batch.remaining==0: batch.stage=3
+	return true
+
+// Invalidate outstanding calls before queuing the posting's owner holds.
+// Published rows keep any additional references already held by readers.
+pub fn la_engine_cancel(edit batch: LaEngineBatch, host,context: u64) -> bool:
+	if batch.stage>=3 or not la_engine_owner(batch:, host:, context:): return false
+	batch.stage=4
+	return true
+
+// 0 shapes the input, 1 requests a fallback window, 2 segments words,
+// 3 reads metrics. Refuse a split UTF-8 scalar before dispatch.
+pub fn la_engine_query(batch: LaEngineBatch, rows: Arena[LaPostedShape], ticket: LaShapeTicket, operation: u32, target: LaRange, bytes: Slice[u8], edit query: LaHostQuery) -> bool:
+	facets fuel
+	if batch.stage!=1 or operation>3: return false
+	let id=la_post_find(post: batch.post, rows:, ticket:)
+	if id==0xffffffff: return false
+	let input: LaShapeInput=rows.at(id).input
+	let p=input.paragraph.text
+	if as_u64(p.start)+as_u64(p.count)>as_u64(bytes.len): return false
+	var window=input.target
+	if operation==1:
+		if target.start>target.end or target.end>p.count: return false
+		if as_u64(target.end-target.start)>batch.provider.limit: return false
+		if target.start<p.count and (bytes[p.start+target.start]&192)==128: return false
+		if target.end<p.count and (bytes[p.start+target.end]&192)==128: return false
+		window=target
+	if operation==2: window=LaRange(start: 0, end: p.count)
+	query=LaHostQuery(host: batch.provider.host, context: batch.provider.context, row: id, target: window, operation:)
+	return true
+
+// Receive only into the validated posting. Never expose an unchecked
+// run to a consumer. The existing job checker calls la_post_finish.
+pub fn la_engine_receive(edit batch: LaEngineBatch, edit rows: Arena[LaPostedShape], host,context: u64, ticket: LaShapeTicket, answer: LaShapeResult, run: LaShapedRun) -> bool:
+	facets fuel
+	if batch.stage!=2 or not la_engine_owner(batch:, host:, context:): return false
+	if not la_post_receive(post: batch.post, edit rows:, ticket:, answer:, run:): return false
+	batch.remaining-=1
+	if batch.remaining==0: batch.stage=3
+	return true
