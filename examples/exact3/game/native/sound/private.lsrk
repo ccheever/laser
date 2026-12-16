@@ -1,4 +1,5 @@
 pub fn test_command_budget() -> bool:
+	if not ns_hand(commands:1024,done:0,n:0): return false
 	if not ns_hand(commands:1024,done:8,n:8): return false
 	if ns_hand(commands:1024,done:8,n:9): return false
 	if ns_hand(commands:1025,done:0,n:0): return false
@@ -28,6 +29,7 @@ pub fn test_recording() -> bool:
 	return ns_accept(current:3,generation:3) and not ns_accept(current:3,generation:1)
 
 pub fn test_queue() -> bool:
+	if ns_send(sent:9,taken:5,cap:4,waits:false,frees:false,alone:false)!=0: return false
 	if ns_send(sent:0,taken:0,cap:1,waits:false,frees:true,alone:true)!=3: return false
 	if ns_send(sent:0,taken:0,cap:1,waits:false,frees:false,alone:true)!=1: return false
 	if ns_send(sent:0,taken:0,cap:1,waits:false,frees:true,alone:false)!=1: return false
@@ -65,3 +67,22 @@ pub fn test_buffers() -> bool:
 	if ns_stride(arrived:1,next:2,backlog:true)!=1: return false
 	if ns_stride(arrived:4,next:2,backlog:true)!=1: return false
 	return ns_stride(arrived:5,next:2,backlog:true)==2
+
+pub fn test_launch() -> bool:
+	var a:FixedArray[u8,96]=fixed_new()
+	var b:FixedArray[f32,2]=fixed_new()
+	var c:FixedArray[u64,2]=fixed_new()
+	let n=ns_launch(edit text:a.as_mut_slice(),edit size:b.as_mut_slice(),edit args:c.as_mut_slice())
+	let s=b"Sounding\x00gust\x00Space\x00right\x00ArrowRight\x00left\x00ArrowLeft"
+	if n!=s.len or not a.as_slice().eq_at(0,s): return false
+	if b[0]!=544.0 or b[1]!=544.0: return false
+	return c[0]==0x00d21f705eed0001 and c[1]==64
+
+pub fn test_window_capacity() -> bool:
+	var a:FixedArray[u8,51]=fixed_new()
+	var b:FixedArray[f32,2]=fixed_new()
+	var c:FixedArray[u64,2]=fixed_new()
+	if ns_launch(edit text:a.as_mut_slice().take_mut(50),edit size:b.as_mut_slice(),edit args:c.as_mut_slice())!=0: return false
+	if ns_launch(edit text:a.as_mut_slice(),edit size:b.as_mut_slice().take_mut(1),edit args:c.as_mut_slice())!=0: return false
+	if ns_launch(edit text:a.as_mut_slice(),edit size:b.as_mut_slice(),edit args:c.as_mut_slice().take_mut(1))!=0: return false
+	return ns_launch(edit text:a.as_mut_slice(),edit size:b.as_mut_slice(),edit args:c.as_mut_slice())==51

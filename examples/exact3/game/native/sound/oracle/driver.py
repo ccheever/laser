@@ -32,31 +32,31 @@ def cargo(*args,**kw):
     run('cargo','test','--offline','--locked','-p',package,*args,cwd=game,**kw)
     return e['commands'][-1]
 
-def harvest():
-    prepare()
-    shutil.copy(oracle/'harvest.rs',lib.parent/'harvest.rs')
-    lib.write_text(lib.read_text()+'\n#[cfg(test)] mod harvest;\n')
-    assert cargo('--lib','harvest::vectors')['passed']==1
-    shutil.copyfile(reference/'src/lib.rs',lib)
-
-def install():
+def link():
     shutil.copy(work/'native/port.rs',crate/'port.rs')
     shutil.copy(work/'libport.a',crate/'libport.a')
     (crate/'build.rs').write_text("""fn main(){
         println!("cargo:rustc-link-search=native={}",std::env::current_dir().unwrap().display());
         println!("cargo:rustc-link-lib=static=port");
     }""")
+def install():
+    link()
     exec((oracle/'adapter/install.py').read_text(),globals())
     lib.write_text(lib.read_text().replace('#![forbid(unsafe_code)]','#![deny(unsafe_code)]')+
         '\n#[allow(unsafe_code)] pub mod k {include!("../port.rs");}\n')
 
 def integrated():
+    differential()
     args=['--no-fail-fast']
     dep=(oracle/'dependent').read_text().strip()
     if dep: args+=['-p',dep]
     stock=cargo(*args,baseline=True)
+    control=held()
     install()
     candidate=cargo(*args,baseline=True)
+    sample=held()
+    assert sample==control and sample.strip()
+    e["held"]=sample.strip()
     e['adapter']=dict(reference=stock['passed'],passed=candidate['passed'],dependent=dep or None,failed=candidate['failed'])
     assert candidate['passed'] and candidate['passed']==stock['passed'] and sorted(stock['failures'])==sorted(candidate['failures'])
     exec((oracle/'adapter/skip.py').read_text(),globals())
@@ -98,3 +98,15 @@ def harvest():
     lib.write_text(lib.read_text()+'\n#[cfg(test)] mod harvest;\n')
     assert cargo('--lib','harvest::vectors')['passed']==1
     shutil.copyfile(reference/'src/lib.rs',lib)
+def differential():
+    shutil.copy(oracle/'generated.rs',lib.parent/'generated.rs')
+    original=lib.read_text()
+    lib.write_text(original.replace('#![forbid(unsafe_code)]','#![deny(unsafe_code)]')+
+        '\n#[cfg(test)] mod generated;\n#[allow(unsafe_code)] mod k {include!("../port.rs");}\n')
+    link()
+    assert cargo('--lib','generated::generated_')['passed']==1
+    e['generated_cases']=int(re.search(r'0\.\.([0-9_]+)',(oracle/'generated.rs').read_text())[1])
+    lib.write_text(original)
+    (crate/'build.rs').unlink()
+def held():
+    return run('cargo','run','--offline','--locked','-p',package,'--example','sounding','--','--held','--ticks','600','--hash',cwd=game)

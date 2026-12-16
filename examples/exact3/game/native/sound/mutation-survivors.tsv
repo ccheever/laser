@@ -1,0 +1,3 @@
+file	line	change	reason
+handoff.lsrk	9	< to <=	At equality the subtraction yields the same zero as the early return.
+device.lsrk	16	< to <=	At equality the same frame and channel counts are multiplied on both paths.
