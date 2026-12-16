@@ -25,6 +25,6 @@ pointer provenance, the actual language references and unwinding. The
 adapter must keep a live hold around every row loan and publish a cached
 address only after successful preparation. The Rust test sources stay intact.
 
-Initial group scaffolding in oracle/ comprises 27 lines of Rust observations,
-a 12-line Python overlay and a K replay. Shared scaffolding lives in
+Initial group scaffolding in oracle/ comprises 28 lines of Rust observations,
+a 11-line Python overlay and a K replay. Shared scaffolding lives in
 [the lead's oracle](../oracle). None counts toward coverage.

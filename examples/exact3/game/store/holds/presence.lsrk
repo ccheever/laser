@@ -1,0 +1,7 @@
+// Resolve exactly one term of a pending acquisition under the live holds.
+// The next probe (including whether to read a fallback) belongs to gs_shape_next.
+@export_abi
+pub fn gs_shape_matches(index, rows: u32, mask: Slice[u64]) -> bool:
+	if index==GS_NONE or (rows!=64 and rows!=512): return false
+	var loan=gs_loan_open(start: index, len: index+1, rows:)
+	return gs_loan_find(edit loan:, mask:)
