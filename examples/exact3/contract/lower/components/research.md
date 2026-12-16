@@ -363,3 +363,63 @@ million-case generator and binding probes. The default lower
 tests reached five of the six. The class source enumeration
 is covered directly by the generator, K cases and bypass probe.
 Each of the 62 skipped bindings failed its probe.
+
+## Shared type consumers at 03cc742837
+
+The next handoff covered thirteen shared interfaces. The unexpanded
+view now has a root list and a separate list for every arm, including
+empty arms. The scoped read walk borrows the Each source before its
+new binders and borrows the key on the body list. A frame opens with
+cl_locals_push and cl_checked_enter. A completed list unwinds exactly
+the regions whose limits coincide. The ordinary graph, display,
+anchoring and style loops use the same K-provided node order. The
+producer still supplies operand and child edge arrays, including
+attribute_values. A published file indexes visits by use ordinal.
+Live leaf fragments keep spans in a host loan, since syntax does not
+export the full file buffers or the private expression_id coordinate.
+
+For a checked argument or curried parameter, the adapter lends both
+constructor trees in one postorder batch. K interns children before
+their parent. Nested completeness is independent of whether a prop
+accepts an action of unknown arity. A singleton checked lease stores
+the actual result, visit, scope and expansion. The caller keeps the
+original Code on either valid carrier answer, following the pinned
+component builder. The checked producer still owns the complete
+original file and live expansion. The temporary lease cannot replace
+that ownership. The admission type tests exercise empty tables, self
+references with existing scratch data and actions whose children
+are all complete as well as those with an unknown child.
+
+Sharing reads use one spelling catalog across both scopes. The
+published lexical directory freezes a parent at the first child.
+Populate each level in order, retaining empty region levels between
+the terminal binding and the use. Nonregional references preserve
+their indices. The checked walk enters and leaves operand-local
+bindings and excludes hidden occurrences before comparing the
+reader and owner. The comparison rebases Item, Index and Bound at
+the original region cut. The public Rust Scope cannot enumerate the
+frames, so its lookup still lends each terminal per spelling. A
+checked job now controls typed leaf emission, byte comparison,
+admission and publication. The job on the size and byte path is
+discarded before the builder loan returns. The commit path rebuilds
+the projection and requires identical published bytes.
+
+The named-class case uses raw pre-bind rows. Explicit attributes
+hide all rows with that name, and repeated unsuppressed rows retain
+their original ordinal. Family tokens expose a trimmed spelling,
+Forma tag 8 and ordered CSS IDs. Only the first appearance of a CSS
+value survives in a measure. This preserves the existential bundled
+family query. The folded font namespace contains declarations only,
+since no installed face or cache has been published during this
+analysis. The new comparison stages a separate test after the
+unmodified suites, on a disposable copy. It passes parsed elements
+and the same token table through the original Rust function and
+the K-backed adapter and requires traces for all three operations.
+
+The standalone loader selects whole declarations from the lead's
+files using the parent join machinery. The shared expression and
+typed providers share one dependency closure. Fault drivers select
+the dependencies of the same tests. No shared declarations are
+reimplemented. A separate release Lean build of the parent assembly
+with 559 paths passed at 03cc742837 with 31,919 of 50,298 approved
+sites. The old controls vendor conflict no longer occurs.

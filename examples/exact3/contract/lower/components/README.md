@@ -288,7 +288,7 @@ substituted for the count observed from the run.
 ## Source accounting
 
 sources.txt lists 26 production fragments with 2,213 lines. The
-independent oracle files contain 4,292 lines of Rust, Python, JS
-and K. The adapter adds 2,771 lines of Rust and Python. The driver
+independent oracle files contain 4,325 lines of Rust, Python, JS
+and K. The adapter adds 2,810 lines of Rust and Python. The driver
 has 36 shell lines. Raw tables, traces, diagnostic reproductions and
 sibling projections are excluded from the production count.

@@ -127,6 +127,8 @@ def integrate(work,run,stage):
     assert 'cl_sharing_region' in reached
     results['width']=dict(command=' '.join(cmd),passed=count,reached=reached)
     results['bypasses_rejected']=bypasses(work,run)
+    from .family_check import compare
+    results['family_comparison']=compare(work,overlay,run)
     return results
 
 def bypasses(work,run):

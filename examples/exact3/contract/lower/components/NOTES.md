@@ -172,3 +172,9 @@ snapshot. The standalone group uses no color copy.
 The components sources at e29380213c also build in the lead's combined
 library at 0d7ce79bf2, which includes the expansion service. That
 separate scratch build used 458 paths and passed the release Lean build.
+
+### Parent join at 03cc742837
+
+The aggregate with the new components, sharing and frame consumers
+built as a release static library with Lean. The parent joined 559
+paths and resolved the previous color alias differences.

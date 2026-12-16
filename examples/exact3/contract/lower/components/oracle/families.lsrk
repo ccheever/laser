@@ -46,6 +46,8 @@ pub fn test_cl_components_named_styles() -> bool:
   n[4]=CL_NONE
   if cl_components_named(generation: 1,handle: 1,declarations: a.as_slice(),names: n.as_slice(),own: o.as_slice(),edit dst: d.as_mut_slice())!=CL_NONE: return false
   n[4]=4
+  a[5]=1
+  if cl_components_named(generation: 1,handle: 2,declarations: a.as_slice(),names: n.as_slice(),own: o.as_slice(),edit dst: d.as_mut_slice())!=0: return false
   return true
 
 pub fn test_cl_components_family_tokens() -> bool:

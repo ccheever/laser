@@ -24,3 +24,6 @@ thunks.lsrk	38	bucket>=tails.len	false	The bucket equals the position or an earl
 thunks.lsrk	38	>=	>	A successful add or lookup returns at most the last populated tail index. No external handle can supply an out-of-range bucket.
 subjects.lsrk	10	or	and	Joining the two length guards with and defers both checks. An empty projection has no occurrence for cl_typed_emit. A trailing partial row fails the identical modulus check in cl_typed_dispatch before any code is written.
 documents.lsrk	24	file.root!=root	false	A successful cs_file_publish stores the validated kind-20 root on the fresh lease. No edits intervene before cs_file_read and cs_ast_open already checked edge bounds.
+checked_types.lsrk	59	lease.expressions!=1	false	One successful edit to the fresh empty file creates one expression. The following seal cannot add or remove expressions.
+checked_types.lsrk	61	entry.span!=span or entry.expanded!=expanded	false	Slot zero is read from the same sealed singleton written above. Neither its span nor its expanded field can change.
+checked_types.lsrk	63	ty.status==3	false	cl_facts_coercion repeats the same ct_ty_find on this slot. ct_ty_coercion returns code 3 for status 3 before considering the other carrier.
