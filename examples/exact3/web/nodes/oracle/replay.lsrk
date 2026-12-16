@@ -618,3 +618,12 @@ pub fn test_web_nodes_type_view() -> u32:
 	if web_nodes_subtype(present: true, value: b"password")!=2 or web_nodes_subtype(present: true, value: b"search")!=2: return 7
 	if web_nodes_subtype(present: true, value: b"url")!=2 or web_nodes_subtype(present: true, value: b"text")!=2: return 8
 	return 0
+
+pub fn test_web_nodes_escape_capacity() -> u32:
+	let text=b"a\x22'<>&z"
+	let expected=b"a&quot;&#39;&lt;&gt;&amp;z"
+	var dst: FixedArray[u8,32]=fixed_new()
+	let n=web_nodes_escape(text:, edit dst: dst.as_mut_slice().take_mut(expected.len), pos: 0)
+	if n!=as_i64(expected.len) or not dst.as_slice().eq_at(0,expected): return 1
+	if web_nodes_escape(text:, edit dst: dst.as_mut_slice().take_mut(expected.len-1), pos: 0)!=-1: return 2
+	return 0

@@ -1,0 +1,2 @@
+file	line	class	was	became	result	seconds	source
+events.lsrk	18	1	inputs[j]==h	false	refused	180	if inputs[j]==h:
