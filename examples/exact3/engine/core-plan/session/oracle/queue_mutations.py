@@ -149,3 +149,14 @@ QUEUE_EDITS.update({
     "seed_step_surface": ("if phase<7 and book: return 7", "if phase<7 and data: return 7"),
     "seed_step_accounts": ("if phase<8 and book and accounts:", "if phase<8 and book:"),
 })
+
+QUEUE_EDITS.update({
+    "modal_step_prop": ("if not prop or (id!=CP_LISTS_SEMANTIC_TAG and id!=44)", "if (id!=CP_LISTS_SEMANTIC_TAG and id!=44)"),
+    "modal_step_id": ("id!=CP_LISTS_SEMANTIC_TAG and id!=44", "id!=CP_LISTS_SEMANTIC_TAG and id!=43"),
+    "modal_step_literal": ("if not ready: return 4\n\tif id==CP_LISTS_SEMANTIC_TAG:", "if ready: return 4\n\tif id==CP_LISTS_SEMANTIC_TAG:"),
+    "modal_step_dialog": ("text.len==6 and text.eq_at(0,b\"dialog\")", "text.len>=6 and text.eq_at(0,b\"dialog\")"),
+    "modal_step_name": ("stop-start==text.len and names.eq_at(start,text)", "stop-start==text.len and not names.eq_at(start,text)"),
+    "modal_step_key": ("if key!=CP_DATA_NONE: return (as_u64(key)<<32)|2", "if key!=CP_DATA_NONE: return 2"),
+    "modal_step_duplicates": ("ids[i]=cp_session_modal_id(names:, ends:, text:)", "ids[i]=i"),
+    "modal_step_dynamic": ("if picked==CP_DATA_NONE: dynamic=true", "if picked!=CP_DATA_NONE: dynamic=true"),
+})

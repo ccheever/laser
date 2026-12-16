@@ -1963,3 +1963,12 @@ rejects missing links before lowering, chooses the initial clock
 context and kept image, then requests host facts, carry, terminal
 surface and accounts. Op 243 compares these decisions with the
 original state initializer and setup blocks.
+
+## Resolve carried dialog names in K
+
+cp_session_modal_step requests literal properties and maps names to
+the first equal carried ordinal. cp_session_restore_modals validates
+the name boundaries and passes canonical ids to cp_data_modals.
+A matched id survives unrelated literals on the same node. A dialog
+whose id cannot be matched can retain the complete list. Op 244
+compares the ordered result with the original terminal reload filter.

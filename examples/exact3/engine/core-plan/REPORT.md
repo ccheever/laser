@@ -11,7 +11,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead keeps session
-with 6,435 production K lines. The index handoff preserves 1,770
+with 6,475 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
 group is ready. Shared modules contain 2,585 production lines.
 Eighteen collaborator directories have landed through 31a620780c. The
@@ -3029,3 +3029,19 @@ as the original does. Metadata passed with 16 warnings. Focused
 replay passed 17/17 and caught 10/10 faults. Native three-arm
 passed 1,561/1,561 in 103,597 ms. Wasm32 replay passed 1,561/1,561
 after a 63,187 ms build with LEAN 12,162/16,836. Integration pending.
+
+### Combined build through f1e44fab6c
+
+The combined run passed 128/128 steps across 20 group directories.
+The 86 shared tests passed on native and Wasm. LEAN approved 12,956
+of 22,060 sites and left 9,104 residual. All ten owner archives linked
+in one executable. The updated joined-evidence.json covers the router
+change. Provider selection and carry follow that snapshot.
+
+### Carried dialog selection
+
+Op 244 added 5,488 cases for 128,994 default and 90 AppKit rows.
+Focused replay passed 29/29 and caught 8/8 faults. Native three-arm
+passed 1,590/1,590 in 127,773 ms. Wasm32 replay passed 1,590/1,590
+after a 68,678 ms build with LEAN 12,245/16,939. Adapter metadata
+passed with 17 warnings. Integration is running.

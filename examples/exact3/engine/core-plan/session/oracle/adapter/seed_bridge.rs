@@ -38,8 +38,37 @@
             6=>{
                 let seed=carry.as_deref_mut().unwrap();
                 seed.boot_inits.reserve(p.slots.len());
-                for id in terminal_reload::filter_open_modals(p,&seed.carry.open_modals) {
-                    session.port.modal(&id,true,&mut state.open_modals);
+                let carried=&seed.carry.open_modals;
+                if !carried.is_empty() {
+                    let mut names=Vec::new();
+                    let mut ends=Vec::with_capacity(carried.len());
+                    for name in carried {
+                        names.extend_from_slice(name.as_bytes());
+                        ends.push(u32::try_from(names.len()).unwrap());
+                    }
+                    let mut events=Vec::new();
+                    for node in p.nodes.iter() {
+                        for i in node.bindings.iter() {
+                            let b=p.binding(i);
+                            let step=|ready,present,text:&[u8]| port::native::ffi::cp_session_modal_step(
+                                b.kind==exact_plan::BindingKind::Prop,u32::from(b.id),ready,present,text,&names,&ends,
+                            ).unwrap();
+                            let mut event=step(false,false,&[]);
+                            if event==4 {
+                                let value=crate::literal_value(p,&b);
+                                let text=value.as_ref().and_then(Value::as_str);
+                                event=step(true,text.is_some(),text.unwrap_or("").as_bytes());
+                            }
+                            if event!=0 {events.extend([event as u32,(event>>32) as u32]);}
+                        }
+                        events.extend([0,0]);
+                    }
+                    let mut ids=vec![0;carried.len()];
+                    let mut keep=vec![0;carried.len()];
+                    assert_eq!(port::native::ffi::cp_session_restore_modals(&events,&names,&ends,&mut ids,&mut keep).unwrap(),0);
+                    for (id,hit) in carried.iter().zip(keep) {
+                        if hit!=0 {session.port.modal(id,true,&mut state.open_modals);}
+                    }
                 }
             }
             7=>{exact_core_data::terminal_reload::set_initial_terminal_surface(

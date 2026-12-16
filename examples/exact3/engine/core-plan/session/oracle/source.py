@@ -302,7 +302,7 @@ def implementation():
         block, = re.findall(r"^(?:pub )?fn " + name + r"\b[^\n]*(?:\n[\t ]+[^\n]*)*", "\n".join(links), re.M)
         chunks.append(block)
     for module, names in [
-        ("keys", "CP_LISTS_VIRTUALIZED"),
+        ("keys", "CP_LISTS_VIRTUALIZED CP_LISTS_SEMANTIC_TAG"),
         ("options", "cp_lists_node cp_lists_binding cp_lists_first cp_lists_end cp_lists_true cp_lists_enabled"),
     ]:
         source = (root.parent / "lists" / (module + ".lsrk")).read_text()
@@ -312,7 +312,7 @@ def implementation():
     # The full join contains the data group. The session ABI needs
     # only its carry eligibility and structural type declarations.
     reload = (root.parent / "data/terminal_reload.lsrk").read_text()
-    for name in ("CP_DATA_NONE", "cp_data_types_compatible", "cp_session_data_snapshot"):
+    for name in ("CP_DATA_NONE", "cp_data_types_compatible", "cp_session_data_snapshot", "cp_data_modals"):
         block, = re.findall(r"^(?:pub )?(?:fn|const) " + name + r"\b[^\n]*(?:\n[\t ]+[^\n]*)*", reload, re.M)
         chunks.append(block)
     # The complete graph already links the styles group. Session

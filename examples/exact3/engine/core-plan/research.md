@@ -2794,3 +2794,12 @@ can use host facts even on a product without data. The provider
 for account enablement can return an error that the original caller
 discards. The harness combines all three cases with initial lowering
 failure and records callback order and the private candidate fields.
+
+### Modal carry
+
+The data group filter consumes integer ids. K now performs the
+byte comparisons for the session, preserving empty strings, UTF-8
+and repeated names. The bridge borrows only the selected literals.
+The probe compares 5,488 combinations of semantic tags, style
+bindings, ids, dynamic values and node boundaries. Duplicate
+entries are checked before the session applies its normal show rule.

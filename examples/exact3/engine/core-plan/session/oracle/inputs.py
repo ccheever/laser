@@ -443,6 +443,10 @@ impl Session {
     first=mount_pin.index("        data: if !DATA || !crate::uses_data(p, used) {")
     code=mount_pin[first:mount_pin.index("    let changes = BTreeMap::new();",first)]
     (work/"original_seed_step.rs").write_text("{let mut state=State{"+code.replace("crate::","")+"Ok(state)}")
+    reload_pin=(Path(os.environ["RUST_TREE"])/"engine/core-plan/src/state/terminal_reload.rs").read_text()
+    first=reload_pin.index("pub(super) fn filter_open_modals(")
+    (work/"original_modal_step.rs").write_text(reload_pin[first:reload_pin.index("\n}",first)+2].replace("crate::literal_value","literal_value"))
+    shutil.copy(Path(__file__).with_name("modal_step.rs"),work)
     shutil.copy(Path(__file__).with_name("seed_step.rs"),work)
     shutil.copy(Path(__file__).with_name("sourcegate_step.rs"),work)
     shutil.copy(Path(__file__).with_name("router_step.rs"),work)

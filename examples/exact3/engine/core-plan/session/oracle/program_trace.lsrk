@@ -461,3 +461,62 @@ pub fn test_cp_seed_step_invalid() -> bool:
 	if cp_session_seed_step(data: false, carry: false, seeded: false, linked: false, facts: false, accounts: false, entries: 0, flags: 0, phase: 9, failed: false)!=9: return false
 	if cp_session_seed_step(data: true, carry: false, seeded: false, linked: true, facts: false, accounts: false, entries: 0, flags: 15, phase: 0, failed: false)!=1: return false
 	return cp_session_seed_step(data: true, carry: false, seeded: false, linked: false, facts: false, accounts: false, entries: 0x100000000, flags: 0, phase: 0, failed: false)==4
+
+fn cp_modal_step_trace(key: Slice[u8], args: Slice[u64], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if args.len!=6 or args[5]>as_u64(key.len): return 8
+	let names=key.tail(key.len-as_u32(args[5]))
+	var ends: FixedArray[u32,6]=fixed_new()
+	var ids: FixedArray[u32,6]=fixed_new()
+	var keep: FixedArray[u8,6]=fixed_new()
+	var events: FixedArray[u32,12]=fixed_new()
+	for i in 0..<6: ends[i]=as_u32(args[i])
+	var pos: u32=0
+	var used: u32=0
+	for i in 0..<as_u32(msg[0]):
+		let count=as_u32(key[pos])
+		pos+=1
+		for j in 0..<count:
+			let prop=key[pos]!=0
+			let id=as_u32(key[pos+1])
+			let width=as_u32(key[pos+2])
+			pos+=3
+			var event=cp_session_modal_step(prop:, id:, ready: false, present: false, text: b"", names:, ends: ends.as_slice())
+			if event==4:
+				var n: u32=0
+				if width!=255: n=width
+				event=cp_session_modal_step(prop:, id:, ready: true, present: width!=255, text: key.tail(pos).take(n), names:, ends: ends.as_slice())
+			if event!=0:
+				events[used]=as_u32(event)
+				events[used+1]=as_u32(event>>32)
+				used+=2
+			if width!=255: pos+=width
+		used+=2
+	if pos!=key.len-names.len: return 8
+	let status=cp_session_restore_modals(events: events.as_slice().take(used), names:, ends: ends.as_slice(), edit ids: ids.as_mut_slice(), edit keep: keep.as_mut_slice())
+	for i in 0..<6: msg[i]=as_u64(keep[i])
+	return status
+
+pub fn test_cp_modal_step_invalid() -> bool:
+	facets no_gc, fuel
+	var ends: FixedArray[u32,2]=fixed_new()
+	var ids: FixedArray[u32,2]=fixed_new()
+	var keep: FixedArray[u8,2]=fixed_new()
+	var events: FixedArray[u32,2]=fixed_new()
+	let names=b"ab"
+	ends[0]=1
+	ends[1]=2
+	if cp_session_modal_step(prop: true, id: 33, ready: false, present: false, text: b"", names:, ends: ends.as_slice())!=4: return false
+	if cp_session_modal_step(prop: true, id: 44, ready: false, present: false, text: b"", names:, ends: ends.as_slice())!=4: return false
+	if cp_session_modal_step(prop: true, id: 43, ready: false, present: false, text: b"", names:, ends: ends.as_slice())!=0: return false
+	if cp_session_modal_step(prop: false, id: 33, ready: false, present: false, text: b"", names:, ends: ends.as_slice())!=0: return false
+	if cp_session_restore_modals(events: events.as_slice(), names:, ends: ends.as_slice(), edit ids: ids.as_mut_slice().take_mut(1), edit keep: keep.as_mut_slice())!=8: return false
+	if cp_session_restore_modals(events: events.as_slice(), names:, ends: ends.as_slice(), edit ids: ids.as_mut_slice(), edit keep: keep.as_mut_slice().take_mut(1))!=8: return false
+	if cp_session_restore_modals(events: events.as_slice(), names: b"\xffx", ends: ends.as_slice(), edit ids: ids.as_mut_slice(), edit keep: keep.as_mut_slice())!=8: return false
+	ends[1]=3
+	if cp_session_restore_modals(events: events.as_slice(), names:, ends: ends.as_slice(), edit ids: ids.as_mut_slice(), edit keep: keep.as_mut_slice())!=8: return false
+	if cp_session_modal_id(names:, ends: ends.as_slice(), text: b"bad")!=CP_DATA_NONE: return false
+	ends[1]=0
+	if cp_session_restore_modals(events: events.as_slice(), names:, ends: ends.as_slice(), edit ids: ids.as_mut_slice(), edit keep: keep.as_mut_slice())!=8: return false
+	ends[1]=1
+	return cp_session_restore_modals(events: events.as_slice(), names:, ends: ends.as_slice(), edit ids: ids.as_mut_slice(), edit keep: keep.as_mut_slice())==8
