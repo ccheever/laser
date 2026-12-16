@@ -543,6 +543,15 @@ fn registrations() {
             answers.push(locate(&r::bound()));
         }
         emit(11, &ops, &answers, &[]);
+        // Neither binding should coincide with the newest installation.
+        r::install(&owners[2]);
+        let outer = r::bind(&owners[0]);
+        let inner = r::bind(&owners[1]);
+        assert!(std::rc::Rc::ptr_eq(&r::bound(), &owners[1]));
+        drop(inner);
+        assert!(std::rc::Rc::ptr_eq(&r::bound(), &owners[0]));
+        drop(outer);
+        assert!(std::rc::Rc::ptr_eq(&r::bound(), &r::installed().unwrap()));
     })
     .join()
     .unwrap()

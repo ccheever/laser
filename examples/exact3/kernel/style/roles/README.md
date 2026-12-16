@@ -53,12 +53,12 @@ The resolver asks the owning registry for external color values.
 
 | Rust | K entry or data | Owner |
 |---|---|---|
-| Roles, default, new, set | KsRoles, empty snapshot, KsRoleChange, ks_roles_apply, ks_roles_set, ks_roles_table, ks_roles_new | Session |
+| Roles, default, new, set | KsRoles, empty snapshot, KsRoleChange, ks_roles_apply, ks_roles_mark, ks_roles_commit, KsWideMark, KsHolder and KsKeep | Session |
 | Roles::overrides, Roles::generation | ks_roles_overrides, KsRoles.generation | Session |
-| bound, installed | ks_style_roles_session_bound with and without the strong binding, ks_roles_log, ks_roles_unbound | Thread and synchronized diagnostic log |
-| RolesScope, bind, drop | ks_style_roles_session_bind with save and restore actions | Thread |
-| Installed, new, roles | Strong Rc behind the supplied opaque identity | Host holder |
-| install, Installed::install, uninstall, drop | ks_style_roles_session_install with add or remove action | Thread |
+| bound, installed | ks_style_roles_session_bound with and without the strong binding, ks_roles_diagnostic, ks_roles_unbound, ks_roles_unbound_message | Thread and synchronized diagnostic log |
+| RolesScope, bind, drop | KsRolesScope and ks_roles_scope | Thread |
+| Installed, new, roles | KsInstalled indexes the borrowed reference list. Public Rc identity stays with the host | Host holder |
+| install, Installed::install, uninstall, drop | ks_roles_order with add or remove action | Thread |
 | overrides, generation, set_overrides | ks_roles_overrides, ks_roles_generation, ks_style_roles_session_set_overrides | Active session and thread hold |
 
 ## Limits and checks
@@ -72,17 +72,23 @@ switch. Packed lengths have the u32 ABI limit. See [research](research.md)
 for coverage gaps and malformed cycles.
 
 The Rust harness including its reference helpers and generated comparison
-has 1,259 lines, the benchmark 27 and the adapters 772. These counts
+has 1,325 lines, the benchmark 27 and the adapters 879.
+The six additional native boundary tests total 338 lines. These counts
 exclude the Python drivers and generated bindings. None earns port credit.
 [Named faults](oracle/named.json) and [sweeps](oracle/sweeps.tsv)
 are bound to hashes of the K closure, compiler pin, tests and inputs.
 The original six-file sweep is validated against its original
 manifest, provider closure, compiler pin and inputs. Changes to that
-graph invalidate the archive and require a fresh sweep. Added units are
+graph invalidate the archive. The current session sweep supersedes the
+original session result. The other five are unchanged. Added units are
 checked separately with two jobs and 40 faults per file. From the
 parent directory, run `python3 -B roles/oracle/residual.py registry.lsrk`
 to check the registry sweep and its additional native controls.
 The 92-line registry ABI test checks loans beyond the size of a local
 K record array. The 33-line edits ABI test probes malformed loans and
 empty edits. Use the same command with `edits.lsrk` to run it. The 30-line
-chunks ABI test checks split names, including a multibyte boundary. All test and binding code is excluded from coverage.
+chunks ABI test checks split names, including a multibyte boundary. Apply the same
+command to session, views and lifetime for the remaining ABI probes.
+The views check reconstructs the source list before lifetime was added
+and requires that both focused dependencies agree modulo comments.
+All test and binding code is excluded from coverage.

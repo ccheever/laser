@@ -309,3 +309,57 @@ The full check passed 83 tests, 14 million generated comparisons and
 were refused including 25 session, two edits and 18 views mutations
 caught by additional native controls. The earlier session receipt is
 historical. Count only the replacement in the current total.
+
+## Shared session handles and diagnostic output
+
+The new mark builder calls the colors group's slot operations on a
+64-word bit set. Equal slots of different generations produce one
+registration. The original Rust WideMark also masks off the high
+four bits. K returns an ordered compact slot list. The host registers
+that list before reserving a ticket. The K holder id identifies this
+publication locally. Only the opaque Rust Keep can release the private
+registration in the live table.
+
+The scope guard now has a typed previous handle and a thread identity.
+The first post-call control missed a replaced guard because the next
+installed session could conceal a bad restore. Added a third installed
+session and checked the identity of both nested bindings and each
+restoration. The first attempt used an out-of-scope lookup closure
+and the next assumed the earlier trace left an installed session.
+The corrected test sets up all three references explicitly.
+
+The shared role_sheet callbacks now choose the once-only write and the
+independent debug assertion, and format both messages. The K caller
+interns equal filenames across lines. Replay tests cover column changes,
+poisoning, repeated names and debug assertions. The stock and integrated
+examples now compare stderr as well as stdout. An early test using a
+slice directly on a byte literal got LSR0107. A named byte slice worked.
+
+The lifetime sweep refused 34 changes immediately and six through
+additional short-buffer and malformed-log controls. Joining the colors
+mark helper changed one leading comment in the previous views closure.
+The check confirms equality excluding comment lines, then verifies
+the exact previous hashes in a scratch copy with its original manifest.
+Only session, edits, views and lifetime were swept for the shared API
+changes.
+
+## Results with both shared API consumers
+
+The full check passed 86 tests on native O3, ASan with UBSan, Pilot
+and Node Wasm. Each target had 1,733 Lean approvals and 611 residual
+sites. The assembled native style source passed Lean with 9,603 of
+13,846 sites approved. The group K and Wasm outputs matched a build
+with the Rust tree absent. Both executables matched all 1,284 vectors.
+There were 14 million generated comparisons, 153 style and 30 dependent
+tests per build, 47 detected binding skips and 48 detected post-call
+changes. All 72 original named faults were refused in their pinned
+closure. Of 440 current mutations, 367 failed initially and 64 failed
+the additional controls. The same nine were equivalent. None timed
+out. Both source rows remain partial at rung 3. The host requirements
+in NOTES.md and the large-value gaps above remain open.
+
+Nine rotated samples of 80,000 lookups gave medians of 2,125,666 ns
+for stock Rust, 2,121,542 ns for the Rust control and 19,073,541 ns
+for integrated K. Median peak RSS was 1,654,784 bytes for both Rust
+runs and 1,785,856 bytes for integrated K. The combined lookup and
+binding stayed slower on the shared host. Samples varied widely.

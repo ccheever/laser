@@ -31,6 +31,25 @@ still uses the existing strict K pair parser. The typed theme and
 metrics entry points are available to callers. Neither a theme map
 nor the metrics lookup is owned by the assigned Rust files.
 
+For roles/session.rs the new KsRolesScope and KsInstalled rows carry
+thread and borrowed handle identity, but lack operations to clone a
+public Rc, downgrade, test or upgrade Weak, and release it on thread
+exit or guard drop. Please expose a thread-bound strong and weak
+handle service plus a thread-exit hook. The ticket still needs a
+process-wide fetch_add with AcqRel ordering.
+
+KsWideMark, KsHolder and KsKeep describe the snapshot and its slots.
+The missing operation is a wide-table registration taking the slots,
+returning an opaque keep handle and unregistering it at final release.
+The Rust table's Holder is private. The K publication ticket identifies
+a snapshot and cannot select that private registration. Keep::of and
+WideMark::slot still perform the host registration before publication.
+The shared diagnostic functions now choose the action and write both
+messages. We still need caller file, line and column, process mutex
+poisoning, a diagnostic sink and a debug assertion callback.
+
+## Joining
+
 Include shared/color.lsrk
 and the schema and shapes providers once, before the files named in
 SOURCES.txt. The focused script removes resolved imports like the
@@ -62,8 +81,9 @@ reexports and the original tests. It replaces the entire session body.
   staging buffer. A first field of UINT32_MAX refuses the batch.
   Each published key packs (target << 8) | id, with target 256 for
   non-role values. A key's index selects the color table entry.
-  Acquire the first kept wide IDs, reserve the atomic ticket, then
-  publish ks_roles_new and release the displaced snapshot. A new
+  Pass the first kept wide IDs to ks_roles_mark, register its slots,
+  reserve the atomic ticket and call ks_roles_commit. Release the
+  displaced snapshot after publication. A new
   binding guard holds the displaced strong reference. Installation
   takes identities and liveness borrowed from the thread, and returns
   a permutation. The incoming reference has index equal to input length.
@@ -102,7 +122,12 @@ entries. Advance by one from the returned key and end at UINT32_MAX.
 
 Initialize 2,560 scratch words to UINT64_MAX. ks_roles_collect_report
 can then consume arbitrarily many iterator entries before locking the
-published report. Feed that scratch to ks_style_roles_set_reported.
+published report. Feed that scratch to ks_roles_publish with the
+current KsReportedTable and rows. Publish new rows only on a generation
+change. The legacy column operations above remain direct K entries.
+The overlay renders a KsPaintRow table with ks_roles_render and
+ks_roles_theme_css. Append reports through ks_roles_composite before
+calling ks_roles_sample.
 
 ### Session edits and diagnostics
 
@@ -114,11 +139,20 @@ old.len plus changes.len entries. The remaining staging and output
 loans take that many entries or more. The resulting KsRoles controls
 keep acquisition and ticket publication as for ks_roles_set above.
 
-ks_roles_log takes initialized site and byte loans, their live lengths,
-the incoming file and line, and lock and assertion flags. On bit zero,
-publish one additional site and the incoming number of bytes. On bit one,
-perform the debug assertion even for an already seen site. An unavailable
-lock suppresses insertion. A zero return refuses the supplied loans.
+ks_roles_scope uses the thread's slot identity and an optional
+KsRolesScope. The guard retains the displaced reference when previous
+is one. Slot two selects the incoming or saved reference. On a thread
+mismatch the result has previous equal to UINT32_MAX. ks_roles_order
+returns KsInstalled indices into the current list plus the new handle.
+
+For an ambiguous selection pass ks_roles_diagnostic the locked site
+keys, cumulative filename ends and bytes. Lend an extra key and end,
+space for the incoming file and two outputs of file length plus 192.
+Use its returned counts as the next live lengths. UINT32_MAX sites
+refuses the loans. A new site requests a message once across threads
+and columns. Debug builds request the assertion every time, even
+on lock failure. Release the lock before either callback. ks_roles_log
+remains a tested entry for callers with the previous log layout.
 
 ### Name loans
 

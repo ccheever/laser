@@ -1,11 +1,36 @@
 """Check every additional sweep. Replay ambiguous operator locations individually."""
 from pathlib import Path
-import csv, json, os, re, runpy, subprocess, sys
+import csv, json, os, re, runpy, shutil, subprocess, sys, tempfile
 
 here=Path("roles/oracle")
 
 
 def extra(name):
+    if name!="views.lsrk": return replay(name)
+    # Adding lifetime pulls in ks_wide_mark. The lead focus extractor
+    # consequently changes the leading comment of the next declaration.
+    # Verify that only comments differ, then use the exact stamped closure.
+    units=runpy.run_path(str(here/"linked_sweep.py"))
+    def code():
+        work,_=units["stage"](name)
+        return [re.sub(r"(?m)^//.*\n","",(work/p).read_text()) for p in ("before","after")]
+    live=code()
+    root=Path.cwd()
+    with tempfile.TemporaryDirectory(dir=os.environ["CARGO_TARGET_DIR"]) as d:
+        dest=Path(d)
+        for p in root.iterdir():
+            if p.name!="roles": (dest/p.name).symlink_to(p)
+        shutil.copytree("roles",dest/"roles")
+        manifest=dest/"roles/SOURCES.txt"
+        manifest.write_text(manifest.read_text().replace("lifetime.lsrk\n",""))
+        try:
+            os.chdir(dest)
+            assert code()==live,"changed views dependencies"
+            return replay(name)
+        finally:
+            os.chdir(root)
+
+def replay(name):
     linked=name in ("views.lsrk","lifetime.lsrk")
     units=runpy.run_path(str(here/("linked_sweep.py" if linked else "targeted.py")))
     rows,data=units["check"](name)

@@ -8,12 +8,14 @@ def audit(c):
     required=set(re.findall(r'k::(ks_\w+)\(', '\n'.join(p.read_text() for p in sources)))
     exe=c.target/"integrated/release/examples/roles"
     vector=Path("roles/oracle/vectors.txt").read_bytes()
+    diagnostic=subprocess.run([c.target/"stock/release/examples/roles"],capture_output=True,check=True,cwd=c.work).stderr
+    assert b"exact: a role resolved at " in diagnostic
     trace=c.work/"trace"
     def invoke(skip):
         trace.write_text("")
         result=subprocess.run([exe],capture_output=True,timeout=30,
             env=dict(os.environ,KS_TRACE_PATH=str(trace),KS_SKIP_K=skip),cwd=c.work)
-        return set(trace.read_text().splitlines()),result.returncode,result.stdout==vector
+        return set(trace.read_text().splitlines()),result.returncode,result.stdout==vector and result.stderr==diagnostic
     names,status,ok=invoke("")
     assert not status and ok and names==required,(status,ok,names-required,required-names)
     failed={}
@@ -48,14 +50,15 @@ def inject(dest):
 
 def after(c,sites):
     exe=c.target/"integrated/release/examples/roles"
-    reference=subprocess.check_output([c.target/"stock/release/examples/roles"],cwd=c.work)
+    stock=subprocess.run([c.target/"stock/release/examples/roles"],capture_output=True,check=True,cwd=c.work)
+    reference=stock.stdout
     assert reference==Path("roles/oracle/vectors.txt").read_bytes()
     refused={}
     for site in sites:
         p=subprocess.run([exe],capture_output=True,timeout=30,
                          env=dict(os.environ,KS_AFTER=site),cwd=c.work)
-        if p.returncode or p.stdout!=reference:
-            refused[site]=dict(exit=p.returncode,changed=p.stdout!=reference)
+        if p.returncode or p.stdout!=reference or p.stderr!=stock.stderr:
+            refused[site]=dict(exit=p.returncode,changed=p.stdout!=reference or p.stderr!=stock.stderr)
     passed=set(sites)-refused.keys()
     print("post-call controls",len(refused),"of",len(sites),"survivors",sorted(passed),flush=True)
     assert not passed
