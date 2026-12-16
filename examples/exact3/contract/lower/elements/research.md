@@ -42,10 +42,11 @@ The Rust test files and dependent are unchanged. The observer sits at
 the caller in both builds. It hashes the debug form of the syntax
 node, ordinal and active context, then the returned body, step flags,
 node and binding and handler records, optional site, error and
-accumulated diagnostics. This is a visit comparison, not a byte
+accumulated diagnostics. This comparison covers visits. It omits the byte
 comparison of the finished Plan. In particular a code ID does not
 prove the code body, and debug text is tied to the pin. The observer
-records multiplicity but sorts ordinary visits across concurrent tests.
+includes the test thread name and ordinal in the input hash, preserving
+order within each test while sorting visits across concurrent tests.
 The input hash omits some builder state. The original Rust assertions
 are still essential.
 

@@ -52,7 +52,7 @@ def assembly(replace,src):
     replace(1414,1420,'''
             let mut list=[0;3];
             let n=cl_elements_omissions(word(omitted_readers.len()),word(shared_omissions.len()),word(look_omissions.len()),&mut list).unwrap();
-            let mut groups=[&mut omitted_readers,&mut shared_omissions,&mut look_omissions];
+            let groups=[&mut omitted_readers,&mut shared_omissions,&mut look_omissions];
             for &i in &list[..n as usize]{
                 site.omitted.append(groups[i as usize]);
             }''')

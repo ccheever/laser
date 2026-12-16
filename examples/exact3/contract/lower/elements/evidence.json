@@ -121,13 +121,13 @@
       "runs": 129,
       "test": "sharing::tests::shared_expression_keeps_siblings_isolated_and_respects_callback_shadowing",
       "traces": [
-        "25d90575dfeae069dc9ed76e5342aa831511d28936501122524d5bae14560ed9",
-        "83edced0407b13496e19ac8e2479668181603c0e3b33552d9b83e7ba69e00b53",
-        "8c21aa6cdc835393eb234716a61dc0c2120a10500d580542fa9595b455e71900",
-        "e993b7c5d4dc5e91fe6966ce3d61b2fab57f480bb7dd5ebad4da3e5d486414ec"
+        "5cfe54dcdbb6b6db949964e4a87d7e6aedb49774ad3134c596c60e6fafbc3cfb",
+        "8b40e6d25a098e288474f291ccfcae873aefaf55e224ec3800f7ec8f8537da5d",
+        "bf7a5f7f8db3fb5cfb987d5b17f11470eacc362968bb34f7c98e05c35da2d842",
+        "cae5b8320c5484afa15ea9ed306fe37b77952a2de62649a2b705ead4221b6e9d"
       ]
     },
-    "visits_sha256": "51ac6c928152d57dc403066a1c980ae10326d50a62c3b20ed3cb78914321c89a",
+    "visits_sha256": "1e1b85b781e9095fcf74a25a7021f05c347dd015b4c9c424082a1841dc42acf9",
     "adapter-contract-lower": {
       "passed": 205,
       "ignored": 3,
@@ -145,10 +145,10 @@
       "runs": 129,
       "test": "sharing::tests::shared_expression_keeps_siblings_isolated_and_respects_callback_shadowing",
       "traces": [
-        "25d90575dfeae069dc9ed76e5342aa831511d28936501122524d5bae14560ed9",
-        "83edced0407b13496e19ac8e2479668181603c0e3b33552d9b83e7ba69e00b53",
-        "8c21aa6cdc835393eb234716a61dc0c2120a10500d580542fa9595b455e71900",
-        "e993b7c5d4dc5e91fe6966ce3d61b2fab57f480bb7dd5ebad4da3e5d486414ec"
+        "5cfe54dcdbb6b6db949964e4a87d7e6aedb49774ad3134c596c60e6fafbc3cfb",
+        "8b40e6d25a098e288474f291ccfcae873aefaf55e224ec3800f7ec8f8537da5d",
+        "bf7a5f7f8db3fb5cfb987d5b17f11470eacc362968bb34f7c98e05c35da2d842",
+        "cae5b8320c5484afa15ea9ed306fe37b77952a2de62649a2b705ead4221b6e9d"
       ]
     },
     "entries": 1,
@@ -169,6 +169,6 @@
       "$UNIT_TEST_BINARY sharing::tests::shared_expression_keeps_siblings_isolated_and_respects_callback_shadowing --exact (128 additional runs per build)"
     ],
     "scope": "prepare_element projections only. The live job and providers remain Rust.",
-    "adapter_sha256": "9fe7a0ff24c2fdd944be274cd03887f6875a03312f6927ff3492148fe0de1542"
+    "adapter_sha256": "a1d7ad0b9210957422d6e33d769eaed0bee97f0dc7e69eb1d9544e24e5c75c56"
   }
 }

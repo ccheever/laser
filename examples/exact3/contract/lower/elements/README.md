@@ -60,7 +60,7 @@ line-addressed overlay. Keep sibling sources at the same revision.
 ## Accounting
 
 The nine production sources total 877 lines. The independent scaffolding
-has 512 lines in oracle/adapter, 1,179 other oracle driver and test lines
+has 512 lines in oracle/adapter, 1,187 other oracle driver and test lines
 and four lines in check.sh. These counts exclude vectors, logs, campaign
 reports, generated joins and generated ABI code. All remain outside
 the ported Rust line count.

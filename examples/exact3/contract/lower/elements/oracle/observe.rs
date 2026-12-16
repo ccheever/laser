@@ -2,7 +2,15 @@
         if let Some(path)=std::env::var_os("ELEMENT_CAPTURE") {
             use sha2::{Digest,Sha256};
             use std::io::Write;
-            let input=format!("{n:?} {parent:?} {arm:?} {order} {locals} {parent_tag:?} {} {} {:?} {} {} {} {}",
+            // libtest runs each test on its own named thread. Preserve
+            // visit order inside it without imposing cross-test order.
+            thread_local! {
+                static VISITS:std::cell::Cell<u64>=const {std::cell::Cell::new(0)};
+            }
+            let sequence=VISITS.with(|c|{let v=c.get(); c.set(v+1); v});
+            let current=std::thread::current();
+            let test=current.name().unwrap_or("");
+            let input=format!("{test:?} {sequence} {n:?} {parent:?} {arm:?} {order} {locals} {parent_tag:?} {} {} {:?} {} {} {} {}",
                 self.svg_depth,self.row_depth,self.parent_horizontal_flex,self.parent_positioned,
                 self.parent_bounded_column,self.parent_stacks,self.sites.is_some());
             let mut answer=match &result {
