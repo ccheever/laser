@@ -26,6 +26,14 @@ Before changing ast_sizes I added logical lengths for 16,383, 16,384 and 16,385 
 
 The [optimized comparison](oracle/reader_harness.py) takes both dir_bytes functions verbatim and supplies synthetic directory listings with those logical sizes. It checks the complete sorted answers including totals. This avoids depending on filesystem sparse-file limits. The generated run also compares individual sums and both sort entries. The chosen behavior follows optimized Rust. A Rust build with overflow checks enabled can panic instead.
 
+### Verification
+
+The first archive at 567a39b02d reached both Cargo suites and then stopped with Rust E0308 in oracle/generate.rs. The new gesture binding array shadowed the SVG rows buffer. Commit 57f4d7a3ae gave it a distinct name. I ran the standalone build, default check and benchmark from a new archive of 329a60b3bb on Linux with compiler 3214567e. All 148 crate file hashes stayed unchanged through the build and check.
+
+The [evidence](evidence.json) records 1,219 vectors and 164 trace records equal to optimized Rust. The raw names passed. All 188 tests passed under native O3, ASan/UBSan, Pilot and Wasm. The driver checks version 2 of the JSON test report, including entry completion and every expected test name. Lean approved 1,966 sites and left 1,316 runtime checks on each target. All 21 stamp tests passed. Apple Tool text_styles passed 13 and ignored seven. The run compared 29,112,064 generated results, 24 depth cases, 16 panic messages and five privacy XML cases.
+
+All 16 seeded faults, 82 runtime withholds and four build withholds were refused. The three Rust substitutions each lost only the required route for that decision. The [mutation log](oracle/mutations.tsv) records the compiler for each row. Both changed modules refused 40 of 40 samples on 3214567e. The other eleven retain the prior sweep on 91ed8193. The [equivalence explanations](mutation-survivors.tsv) still apply. See [research.md](research.md) for the partial files and the separate earlier failures of the full Apple Tool library.
+
 ## Round 1
 
 The review used f871cbfb9 and compiler 2f0700f0. An archived run at 38b9b347a passed under 91ed8193. Compiler update 6 triggered a second run from a fresh archive at 9a860a4673. Both archives contain the same K, checker scripts and adapters. The current [evidence](evidence.json) records the compiler, host, Rust version, Exact3 pin and check results. This is a mixed port. The [coverage table](coverage.csv) assigns each Rust file one row and describes the work still in Rust.
