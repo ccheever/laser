@@ -21,7 +21,7 @@ def warning(v):
     return f'\treturn cli_driver_warning_case(id: {lit(key)}, message: {lit(msg)}, said: {lit(said)}, count: {n}, rank: {rank}, web: {web}, info: {info}, parsed: {parsed}, expected: {lit(result)})'
 
 def tests(vectors):
-    methods={'R':('properties',root_case),'P':('properties',prop),'L':('properties',launch),'W':('warnings', warning),'S':('testing',snapshot)}
+    methods={'F':('shape',fact_case),'U':('unresolved',use_case),'R':('properties',root_case),'P':('properties',prop),'L':('properties',launch),'W':('warnings', warning),'S':('testing',snapshot)}
     blocks={name:(oracle/(name+'.lsrk')).read_text() for name in (root/'order').read_text().split()}
     for i,row in enumerate(vectors.splitlines()):
         v=row.split('\t')
@@ -51,7 +51,7 @@ def root_case(v):
     size=len(ends.split(',')) if ends else 0
     code=f'\tif cli_standalone_root(components: {count}, props: {size})!={tag}: return false\n'
     if tag!='2':
-        assert name==result
+        assert (name or "-")==result
         return code+'\treturn true'
     setup,indices=array('ends',ends)
     return code+setup+f'\treturn cli_driver_root_case(name: {lit(name)}, names: {lit(names)}, ends: {indices}, expected: {lit(result)})'
@@ -59,3 +59,13 @@ def root_case(v):
 def prop(v):
     _,ok,n,result=v
     return f'\treturn cli_properties(parsed: {ok}, declarations: {n}, error: 4294967295)=={result}'
+
+def use_case(v):
+    _,names,ends,path,answer=v
+    code,indices=array('ends',ends)
+    return code+f'\treturn cli_driver_use_case(names: {lit(names)}, ends: {indices}, path: {lit(path)}, expected: {lit(answer)})'
+
+def fact_case(v):
+    _,plan,answer=v
+    if answer=='-': answer=''
+    return f'\treturn cli_driver_shape_case(plan: {lit(plan)}, expected: {lit(answer)})'

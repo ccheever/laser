@@ -28,6 +28,9 @@ def install():
             code+=original[original.index('#[cfg(test)]'):]
         (src/(name+'.rs')).write_text(code)
     code=(rust/'contract/cli/src/lib.rs').read_text()
+    from overlay import overlay
+    code=overlay(code)
+    (src/'driver.rs').write_bytes((adapter/'compile.rs').read_bytes())
     start=code.index('pub fn warning_rank(')
     end=code.index('pub(crate) fn entry_parent(',start)
     code=code[:start]+(adapter/'warnings.rs').read_text()+code[end:]

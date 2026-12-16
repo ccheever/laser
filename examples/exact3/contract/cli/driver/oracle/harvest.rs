@@ -25,6 +25,8 @@ fn warning(e: &CompileError, said: &str, n: usize) {
 
 fn main() {
     fixtures();
+    shapes();
+    unresolved();
     snapshot(&std::fs::read_to_string("swap.contract").unwrap());
     snapshot("component App\n  view\n    text \"ok\"\n");
     let path = std::env::current_dir().unwrap().join("icons/app.contract");
@@ -155,7 +157,7 @@ fn fixtures() {
             hex(name),
             hex(&text),
             numbers(&ends),
-            hex(&answer)
+            if answer.is_empty() { "-".to_owned() } else {hex(&answer)}
         );
     }
     for path in std::fs::read_dir("scripts")
@@ -199,4 +201,49 @@ fn fixtures() {
         let v = got.map(|p| p.len() as u32).unwrap_or(u32::MAX);
         println!("P\t{}\t{n}\t{v}", parsed.is_ok());
     }
+}
+
+fn unresolved() {
+    for names in ["Card", "Card, Row"] {
+        let src=format!("use {names} from \"./ui.contract\"\ncomponent App\n  view\n    Card()\n");
+        let file=contract_syntax::parse(&src).unwrap();
+        let item=&file.uses[0];
+        let mut names=String::new();
+        let mut ends=vec![];
+        for n in &item.names {names.push_str(&n.name);ends.push(names.len() as u32);}
+        let e=contract::compile(&src).unwrap_err();
+        assert_eq!(e.id,"contract-use-unresolved");
+        println!("U\t{}\t{}\t{}\t{}",hex(&names),numbers(&ends),hex(&item.path),hex(&e.message));
+    }
+}
+
+#[path="../../bake/oracle/adapter/plan.rs"]
+mod pack;
+
+fn shapes(){
+    for (family, valid) in [("exactMIDI","state: string"), ("exactActivities","linked: bool"),("exactDelivery","stream: string"),("exactViewport","width: number"),("exactPage","name: string"),("exactTransport","state: string")] {
+        let mut fields=vec!["", "noSuch: number",valid];
+        if family=="exactMIDI" { fields.push("inputs: number"); }
+        if family=="exactActivities" { fields.push("activities: number"); }
+        for field in fields {
+            let (def,ty)=if field.is_empty() { (String::new(),"number") } else { (format!("type Facts = {{\n  {field},\n}}\n"),"Facts") };
+            let src=format!("{def}component App:\n  resource sample = {family}() as shape {ty}\n  view:\n    text \"x\"\n");
+            let mut builder=exact_plan::builder::PlanBuilder::from_plan(contract::compile(&src.replace(family,"fixture")).unwrap());
+            let source=builder.str(family);
+            let mut p=builder.finish().unwrap();
+            p.resources[0].source=source;
+            emit_shape(&p);
+        }
+    }
+}
+fn emit_shape(p:&exact_plan::Plan){
+    let a=pack::pack(p);
+    let mut text=String::new();
+    for b in a { write!(text,"{b:02x}").unwrap(); }
+    let expected=match contract::check(p){
+        Err(contract::BakeError::Lint{id,message,..}) if id.ends_with("-field")=>hex(&format!("{id}\0{message}")),
+        Ok(())=>"-".to_owned(),
+        other=>panic!("{other:?}"),
+    };
+    println!("F\t{text}\t{expected}");
 }

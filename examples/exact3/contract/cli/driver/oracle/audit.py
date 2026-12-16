@@ -5,7 +5,7 @@ import os
 import shutil
 import subprocess
 from pathlib import Path
-from stage import root, work
+from stage import root, work, compile_call
 
 def sweep(module, replay, dependencies):
     d = work/('audit_'+module.stem)
@@ -14,6 +14,9 @@ def sweep(module, replay, dependencies):
     for f in dependencies:
         shutil.copy(f,d)
     shutil.copy(module,d)
+    imports=[line for line in replay.splitlines() if line.startswith('from ')]
+    (d/'pre').write_text(''.join(line+'\n' for line in imports))
+    replay='\n'.join(l for l in replay.splitlines() if l not in imports)+'\n'
     (d/'tests').write_text(replay.replace('pub fn test_cli_', '@export_abi\npub fn test_cli_'))
     shutil.copy(root/'oracle/wasm.js',d)
     digest = hashlib.sha256(os.environ['K_PIN'].encode())
@@ -26,7 +29,7 @@ def sweep(module, replay, dependencies):
         cached=json.loads(record.read_text())
         if cached['sha256']==key: return cached
     out=work/(module.stem+'-mutations.tsv')
-    cmd='if [ -n "$DRIVER_ENV" ]; then . "$DRIVER_ENV"; fi; cat '+module.name+' tests > replay.lsrk && "$LASER" build replay.lsrk --release --lean --target=wasm32 -o tests.wasm && node wasm.js'
+    cmd='if [ -n "$DRIVER_ENV" ]; then . "$DRIVER_ENV"; fi; cat pre '+module.name+' tests > replay.lsrk && "$LASER" build replay.lsrk --release --lean --target=wasm32 -o tests.wasm && node wasm.js'
     args=['kmutate',module.name,'--root','.','--seed','1','--run',cmd,'--out',str(out)]
     with (work/(module.stem+'-audit.log')).open('w') as log:
         status=subprocess.call(args,cwd=d,stdout=log,stderr=subprocess.STDOUT)
@@ -41,9 +44,14 @@ def sweep(module, replay, dependencies):
 def audit(vectors):
     from replay import tests
     blocks=tests(vectors)
-    deps={'properties':['cursor','text','fields','radix','number','launch'],'warnings':['types','cursor','text','fields','radix','lower']}
+    deps={'shape':['text'],'compile':['shared','diagnostics'],'unresolved':['fields','cursor','text'],'properties':['cursor','text','fields','radix','number','launch'],'warnings':['types','cursor','text','fields','radix','lower']}
     for name in blocks:
         body=blocks[name]
+        if name=='shape':
+            import shape
+            body=shape.prefix()+body
+        if name=='compile':
+            body='from "diagnostics.lsrk" import cli_diagnostic\n'+compile_call()+body
         if name in ('testing','properties'):
             body=(root/'sequence.lsrk').read_text()+body
         report=sweep(root/(name+'.lsrk'),body,[work/(n+'.lsrk') for n in deps.get(name,[])])

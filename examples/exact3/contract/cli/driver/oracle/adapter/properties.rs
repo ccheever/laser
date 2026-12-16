@@ -87,10 +87,6 @@ fn dispatch(
                     .map(|e| loaded.as_ref().unwrap().1.resolve(e))
                     .collect());
             }
-            49 => {
-                *log.last_mut().unwrap() = 0;
-                continue;
-            }
             0 => {
                 return Ok(
                     answer.unwrap_or_else(|| Output::File(loaded.unwrap().0, expanded.unwrap()))
@@ -99,7 +95,12 @@ fn dispatch(
             1 => return Err(errors),
             _ => panic!("unexpected property request {op}"),
         };
-        log.extend([1, 1, (log.len() / 5) as u32, op, u32::from(result.is_err())]);
+        let mut reply = [1, 1, (log.len() / 5) as u32, op, u32::from(result.is_err())];
+        if op == 40 && result.is_err() && entry(1, 1, &reply).unwrap() == 49 {
+            // The original path is the accepted fallback.
+            reply[4] = 0;
+        }
+        log.extend(reply);
         if let Err(e) = result {
             errors = e
         }

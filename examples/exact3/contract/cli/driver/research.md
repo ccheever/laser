@@ -58,3 +58,20 @@ cases. Some tests invoke contract_analyze directly. They give no evidence
 for a K implementation of that dependency. No complete source parser,
 program expansion or CLI test command has been substituted by this lane.
 The snapshot, sequence and properties sweeps each refused 40 of 40 faults.
+
+## Compile and first frame
+
+The shared compile protocol routes text stages and path variants. A
+lowering refusal can carry no diagnostics. The first integration run
+misread that case as a plan and panicked in the adapter. Stage 20 now
+carries an explicit empty refusal. The focused regression passed. The
+analysis group still owes the graph-to-plan operation. The shared
+warning sort uses diagnostic handles into the ordered input stores.
+
+The driver calls the bake group's plan readers and nested MIDI and
+activities checks. The selected exact-plan definitions come from
+unchanged vendor files. Replacing a compiled fixture's source ID in the
+oracle avoids an earlier check in the compiler masking a bake refusal.
+The first sweep missed malformed nested fields. Adding wrong list types
+caught both mutations. A remaining warning-order push failure is an
+untested capacity guard. The sort ignores the mapped flag.
