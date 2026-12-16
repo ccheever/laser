@@ -295,7 +295,7 @@ The run used `./check.sh` on macOS-27.0.1-arm64-arm-64bit with rustc 1.100.1 (20
 
 [observed] A second run used `./foundation/check.sh resume` from a clean archive of 2e1538c81 including the published snapshots. It used RUST_TREE and the regular compiler environment. The only previous test results supplied to the checker were content-addressed mutation receipts. It reused all 626 after checking the input and tool digests. The 12 group reports, generated module hashes, declaration checks, Lean counts, reference records, failed mutations, wasm results, stock and integrated suites and adapter checks agree with the fresh run. Both runs used the same macOS arm64 host.
 
-[observed] The [nine-round drag benchmark](baseline.json) matched every checksum. Median time per drag was 122.74 ns in stock Rust, 126.74 ns for its duplicate control and 213.33 ns through K. The paired median increases were 73.81% for K and 4.32% for the control. Ranks three and seven were +55.85% and +91.30% for K and +2.50% and +9.38% for the control. Median process peak RSS was 2,097,152 bytes for stock, 2,113,536 for the duplicate and 1,982,464 for K. The K tracker occupied 392 inline bytes. The Rust header occupied 24 bytes plus a separate allocation. The workload includes the adapter and the host was shared.
+[observed] The [nine-round drag benchmark](oracle/baseline-2f0700f0.json) matched every checksum. Median time per drag was 122.74 ns in stock Rust, 126.74 ns for its duplicate control and 213.33 ns through K. The paired median increases were 73.81% for K and 4.32% for the control. Ranks three and seven were +55.85% and +91.30% for K and +2.50% and +9.38% for the control. Median process peak RSS was 2,097,152 bytes for stock, 2,113,536 for the duplicate and 1,982,464 for K. The K tracker occupied 392 inline bytes. The Rust header occupied 24 bytes plus a separate allocation. The workload includes the adapter and the host was shared.
 
 [observed] The 5,272 gesture math triples matched pinned libm. Platform calls on this host differed as follows. The last column is included in the difference count.
 
@@ -414,7 +414,7 @@ all attempts. The passing run checked 22 budget tests, issue format and
 | Omitted calls | 37 modules and 410 individual bindings rejected |
 | Replaced answers | 10 substitutions rejected by the original motion suite |
 
-[observed] Nine rounds of the drag benchmark in an isolated copy agreed
+[observed] Nine rounds of the [drag benchmark](oracle/baseline-335a4d45.json) in an isolated copy agreed
 on checksums. The median per operation and median process peak RSS were
 173.65 ns and 2,113,536 bytes peak RSS for stock Rust,
 172.88 ns and 2,146,304 bytes peak RSS for a duplicate stock control
@@ -474,3 +474,20 @@ them with 365 projections from the motion captures. All ten tests
 passed under native optimization, ASan and UBSan, Pilot and Node wasm32.
 The two published consumer examples covered seven of those tests.
 The other three checked the vectors and the private spring calculation.
+
+[observed] On 3214567e the [nine paired rounds](baseline.json) of
+drag_60hz agreed on both output words. Each sample measured 100,000
+seven-sample drags. The table gives medians. Relative times compare
+each run with the stock run in its round. The middle half spans the
+third through seventh values after sorting the nine paired changes.
+
+| Build | ns per drag | Peak RSS in bytes | Tracker bytes | Paired change | Middle half |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Stock Rust | 461.30 | 2,129,920 | 24 | — | — |
+| Duplicate stock control | 236.75 | 2,129,920 | 24 | −45.25% | −65.45% to −37.18% |
+| Integrated K | 518.06 | 1,998,848 | 392 | +13.50% | −30.74% to +35.65% |
+
+[inferred] The control varied more than the median difference between
+implementations. The shared machine measurements do not establish
+timing parity. The workload uses velocity tracking and gives no parser
+timing estimate.
