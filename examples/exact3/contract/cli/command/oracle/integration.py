@@ -59,7 +59,7 @@ def suites():
         assert len(sections)==2, text[-1200:]
         suites[stage] = {}
         for package,log in zip(['contract','exact-agent-mcp'],sections):
-            rows = re.findall(r'^test (\S+) \.\.\. (ok|FAILED|ignored)', log, re.M)
+            rows = re.findall(r'^test (\S+)(?: - should panic)? \.\.\. (ok|FAILED|ignored)', log, re.M)
             totals=re.findall(r'test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored;',log)
             assert rows and sum(sum(map(int,row)) for row in totals)==len(rows), (package,len(rows),totals)
             if package=='contract': rows+=list(probes.items())

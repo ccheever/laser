@@ -1,0 +1,28 @@
+// Unix paths are raw OS bytes. An empty HOME is present and shadows
+// USERPROFILE, and empty XDG shadows HOME. Only empty tools is ignored.
+// -1 retries on a larger loan. -2 means there is no candidate to probe.
+fn cli_ts_path_join(root, tail: Slice[u8], edit dst: Slice[u8]) -> i64:
+	var slash: u32=0
+	if root.len!=0 and root[root.len-1]!=47: slash=1
+	let total=as_u64(root.len)+as_u64(slash)+as_u64(tail.len)
+	if total>as_u64(dst.len): return -1
+	for i in 0..<root.len:
+		dst[i]=root[i]
+	if slash==1: dst[root.len]=47
+	for i in 0..<tail.len:
+		dst[root.len+slash+i]=tail[i]
+	return as_i64(total)
+
+@export_abi
+pub fn cli_command_ts_path(tools, xdg, home, profile: Slice[u8], has_xdg, has_home, has_profile: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if tools.len!=0:
+		return cli_ts_path_join(root: tools, tail: b"bin/exact-ts-build", edit dst:)
+	if has_xdg:
+		return cli_ts_path_join(root: xdg, tail: b"exact/ts-tools/bin/exact-ts-build", edit dst:)
+	let suffix=b".cache/exact/ts-tools/bin/exact-ts-build"
+	if has_home:
+		return cli_ts_path_join(root: home, tail: suffix, edit dst:)
+	if has_profile:
+		return cli_ts_path_join(root: profile, tail: suffix, edit dst:)
+	return -2

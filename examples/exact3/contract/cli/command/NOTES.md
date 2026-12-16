@@ -60,3 +60,10 @@ TS output slots use CliBuiltTs in shared.lsrk. cli_command_ts_build
 takes a decoded result count and optional hex bytes. On success it
 returns the decoded prefix length. A -2 publishes only the error
 prefix given by size[0]. A -1 permits a fresh attempt on larger loans.
+
+The stand-alone Unix driver probe uses cli_command_ts_path with raw
+tools, XDG, HOME and USERPROFILE OS bytes plus presence bits for the
+last three. Canonicalize its candidate and check is_file before spawn.
+Return -1 requests capacity and -2 means no candidate. Do not fall
+back to another root if an explicit candidate fails its file probe.
+The vocabulary join passes argv.tail(job[9]) to cli_vocab_run.

@@ -139,3 +139,42 @@ targets, including "fatal runtime error: stack overflow, aborting"
 within it. Running each stack_depth test by exact name isolated the abort
 to deep_whens_fit_a_small_stack. The suite now runs every such probe
 separately, then every other case in the original binaries.
+
+## Unix driver path and command joins
+
+[observed] The Unix path experiment calls the original driver function
+in a single-threaded Rust test program with controlled OS variables.
+The first replay gave "92/100 passed". Empty XDG_CACHE_HOME is present
+and produces a relative exact/ts-tools directory. Only the explicit
+tool override filters out an empty value. Adding a file at the relative
+destination and tracking presence independently of byte length gave
+100/100 matches, including short and exact destination sizes. The K
+candidate is a raw Unix path. The path probe still belongs to the host.
+The adapter in the suite below still uses Rust for driver discovery.
+There is no benchmark for this isolated helper. No syntax change proposed.
+
+[observed] A separate native join passes the actual selected tail to
+cli_vocab_run, linked with the vocabulary group's ordered sources.
+Help, ordinary names, JSON, an unknown name and multiple names match
+the shipping program's stdout, stderr and exit. The seven ABI controls
+link the same command libraries. One changed wrapper at a time returns
+a default value before invoking K. Each change failed its observable
+assertion, and the unchanged control passed. This shows the probes
+observe the calls. It cannot establish full producer coverage.
+
+[observed] The first build trace sample had 34 refusals and six
+survivors. Checking ticket modes at each step and missing declarations
+killed all six. The dispatch sample had 37 refusals and three survivors.
+The new exact eight-word preflight, check input and preview overlay
+checks killed them. A separate TS sample exposed an unchecked bound
+in the tests for a missing declaration. Give that branch exactly the
+four required IDs. The size helper tests overflow without a 4 GiB loan.
+
+[observed] The suite parser initially found 1,912 of 1,913 lines in
+the remaining it binary. Rust appends " - should panic" to a test name.
+Accept that annotation while still requiring the printed totals to
+match every named case. The stock target failures include
+"33856893 instructions exceed 33762858" and a Table refusal for
+"regions.container". Their names and raw exit statuses belong in the
+evidence. The K overlay cannot establish integrated equivalence or speed
+while the baseline is red and producer bodies remain in Rust.

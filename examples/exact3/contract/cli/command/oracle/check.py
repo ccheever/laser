@@ -108,6 +108,8 @@ def main():
         verify(build,replay,vectors,literal,packed)
         from typescript import ts
         ts(build,replay,vectors,literal,src,deps)
+        from path_cases import candidates
+        candidates(build,replay,vectors,literal,src)
         from flow import flow
         from dispatch import dispatch
         from controls import controls
@@ -118,7 +120,7 @@ def main():
         vocabulary()
         sweep("options")
         sweep("verify")
-        for module in ('ts','usage','build_flow','dispatch'):
+        for module in ('ts','usage','build_flow','dispatch','ts_path'):
             accelerated(module)
         from integration import suites
         suites()
