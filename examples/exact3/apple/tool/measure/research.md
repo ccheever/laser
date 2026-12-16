@@ -156,3 +156,64 @@ rejected. The final unmodified and linked libraries again each passed
 419 tests and failed five. All 14 active launch and ratchets integrations
 and 128 active exact-macos tests passed in each run. These totals count
 Rust-only paths too. See REPORT.md for the exclusions and failures.
+
+## Update 7 ownership pass
+
+The supplied compiler already reported 3214567e. A forced stock and
+linked run before edits repeated the prior counts. The integration
+branch had no incoming changes. The published snapshot was 007.
+STALE-BASE.tsv was unavailable. The build checks the actual contents
+of the vendored base files, the TOML writer and symbols.
+
+The K series reader now fills 22 AtLaunch and AtMark records from the
+frozen module. It borrows both arrays under a length precondition. A
+stale answer, wrong arm or late process returns the first failing index.
+A 23rd row stops before decoding into a slot. The first generated
+timestamp test put the warmup arms in the wrong order, returning 1
+instead of 5. Correcting the oracle case to Current then Core let it
+reach the intended check. The extra overlength vector detects deleting
+the outer guard. The reader still borrows one contiguous input window.
+
+The stream keeps one mark, a saturated count and the earliest error.
+The synchronous host lends scratch, reads both pipes and joins the
+child before reporting completion. K also chooses the first matching
+command word and renders all 15 lines. Fixed precision scales the
+binary significand before rounding. Exact decimal doubling handles
+large finite exponents. Shortest formatting uses base_display. Public
+Value creation, transport of optional numbers, OS errors and the open
+callback are still Rust. NaN results compare by class. All other
+computed numbers compare by bits, including negative zero. The public
+JSON form turns non-finite numbers into null. A raw-word comparison
+runs alongside it. Rust min and max tie rules are inapplicable here.
+
+The R9 driver enumerates changed Rust bodies in the installed scratch
+copy. Each enters a scope. Only a successful native ABI return in
+that scope counts. A nested call cannot satisfy its caller. The checker
+compiles a stock control and a linked binary, then compiles a separate
+original-body substitution for each changed entry. Each must still
+produce the stock output and lose that entry's native witness. A
+reviewed digest of the four installed modules also refuses edits that
+keep the call and discard its answer. Digest comparison alone cannot
+prove data flow. Early probe generation mistook a nested closing brace
+for the function end and rustc reported an unexpected delimiter.
+Matching balanced blocks fixed it. The first witness probe found no
+call to Arm::name and mistook the platform variants of load for an edit.
+The fixture now invokes name explicitly. Both unchanged load bodies
+stay outside the entry inventory.
+
+The first two launch comparisons shared one integration workspace.
+After the second copied the tree during the first dependent run, the
+first run recorded 126 passes and two failures in navigation_insets.
+The failed cases were image_extension_follows_the_local_title_bar_with_one_bitmap
+and navigation_scroll_insets_link_only_for_native_viewport_sessions.
+Swift reported “Error Domain=NSCocoaErrorDomain Code=256” and “The file
+‘sender.png’ couldn’t be opened”. This run is excluded from matched
+evidence. The following comparison ran in a fresh workspace.
+
+The fresh comparison matched the control, including 128 macOS passes.
+The launch checkpoint passed 418 cases on all four arms, 1,000,000
+launch input sets, 234 float edge checks and 32 original-body controls.
+Lean approved 1,911 of 3,080 sites. The 144 production mutation samples
+include 139 rejections and five documented equivalents. The launch
+source remains partial because the Rust-facing callback, process IO and
+Value interface are still required.

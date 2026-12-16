@@ -94,12 +94,9 @@ def install(work,root):
             0=>(),_=>unreachable!()
         }
 ''')
-    s=replace_between(s,"    if core == seed","    let phone =","")
-    s=replace_between(s,"        match (marks.into_iter().next(), ended)","\n    }\n}",'''        let status=match ended {None=>0,Some(false)=>1,Some(true)=>2};
-        match k::at_measure_end(0,u32::try_from(seen).unwrap(),status,whole).unwrap(){
-            7=>Ok(marks.into_iter().next().unwrap()),
-            code=>Err(mark_failure(code)),
-        }''')
+    s=replace_between(s,"    if core == seed","        return Err(Failure::usage(", """    if k::at_measure_run(1,5,b"launch",b"device",b"core",core.as_bytes(),seed.as_bytes()).unwrap()!=0 {
+""")
+    s=replace_between(s,"        let mut marks = Vec::new();","\n    }\n}",Path("oracle/adapter/stream.rs").read_text())
     s=replace_between(s,"    let bundle = |at: &Path|","    Ok(to)", """
     for path in to.ancestors(){
         let ext=path.extension().unwrap_or_default().as_encoded_bytes();

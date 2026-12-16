@@ -38,3 +38,9 @@ Admission failures 11 through 14 are order, name, product and coldness.
 A mismatched completion consumes no credit. Retry short name storage
 before invoking anything. A job cannot cancel a running child itself.
 Cancellation is observed on receipt of the matching completion.
+
+The new direct statistics path imports AtLaunch and AtMark from the
+frozen file. No layout change is needed. Each name handle is local to
+a length-framed input for the duration of that call. The arm callback
+is open and capturing. The pending operation keeps its existing shape.
+The console accumulator retains only one successful mark and one error.
