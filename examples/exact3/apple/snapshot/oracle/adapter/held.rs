@@ -1,5 +1,6 @@
 impl Held {
-    fn install(&mut self, r:&Revision, shot:Forest) {
+    fn install(&mut self, r:&Revision, mut shot:Forest) {
+        shot.catalogue=Catalogue::read(&self.scene);
         let entries:Vec<_>=self.scene.rows::<Entry>().values().map(|v|v.0).collect();
         let packed:Vec<_>=entries.iter().flat_map(|e| {
             #[cfg(exact_native)]

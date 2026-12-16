@@ -1,5 +1,5 @@
 """Only implementation modules are replaced in the disposable workspace."""
-import json, re, shutil
+import json, re, shutil, answers
 from pathlib import Path
 
 filters=['hourly::storage::tests::','hourly::log_tests::']
@@ -28,13 +28,14 @@ def install(k,mod,overlay,tree):
     api.replace(raw)
     wrappers=['#[path="storage_binding.rs"] mod binding;', 'use binding::LaserError;']
     adapters='\n'.join((folder/n).read_text() for n in ('logs.rs','storage.rs'))+main.read_text()
-    entries=sorted(set(re.findall(r'\blo_storage_\w+(?=\()',adapters)))
+    entries=sorted(set(re.findall(r'\blo_storage_\w+(?=\()',adapters+Path('oracle/adapter/contract.rs').read_text())))
     for name in entries:
         sig=re.search(rf'pub fn {name}\(([^)]*)\) -> [^{{]+',binding.read_text())
         args=', '.join(arg.split(':')[0].strip() for arg in sig[1].split(',') if arg)
         wrappers.append(sig[0]+'{')
         wrappers.append(f'#[cfg(test)] if std::env::var("LO_STORAGE_DISABLE").as_deref()==Ok("{name}") {{return Err(LaserError::Fail(123));}}')
-        wrappers.append(f'binding::{name}({args})'+'}')
+        wrappers.append(answers.instrument(name,args,entries.index(name)))
+    wrappers.append(answers.witness(entries))
     wrappers.append(Path('oracle/adapter/contract.rs').read_text())
     api.write_text('\n'.join(wrappers))
     for name in ('logs.rs','storage.rs'):
@@ -54,8 +55,10 @@ def original_cases(cargo, tree, run):
 
 def adapter_cases(cargo, work, overlay, tree, run):
     dest,entries=install(work,'storage',overlay,tree)
+    import planning
+    calls=planning.install(work,dest,tree)
     results=[cases(run(cargo+profile+args,dest)) for args in groups]
-    return results, dest, entries
+    return results, dest, entries, calls
 
 def bypasses(dest,entries,cargo,run):
     artifacts=run(cargo+profile+['--lib','--no-run','--message-format=json'],dest)
@@ -68,6 +71,8 @@ def bypasses(dest,entries,cargo,run):
     for name in entries:
         log=run(args,dest,True,LO_STORAGE_DISABLE=name)
         assert '1 failed' in log and contract in log and 'Fail(123)' in log,log
+        same=run(args,dest,True,LO_STORAGE_ANSWER=name)
+        assert '1 failed' in same and contract in same and 'missing K result' in same,same
         rejected.append(name)
     assert rejected
     # Check the actual call sites too. The unit fixtures provide their own
@@ -78,8 +83,11 @@ def bypasses(dest,entries,cargo,run):
     witnesses={
         'step':prune, 'same_volume':prune,
         'message':unit+'free_space_floor_reads_hourly_when_present_and_refuses_an_unreadable_volume',
-        'destinations':unit+'free_space_floor_refuses_before_dispatch_and_keeps_the_record',
+        'route':unit+'a_lock_released_a_moment_late_is_still_taken',
+        'debug':prune,'report':prune,
         'failure_log':log, 'filename':log, 'capture_row':log,
+        'segments':log, 'log_name':log,
+        'time':'hourly::log_tests::hourly_log_prunes_only_directories_of_records_older_than_the_newest_eight',
     }
     for name,case in witnesses.items():
         key='lo_storage_'+name
@@ -94,5 +102,5 @@ def evidence(reference,actual,rejected,tree,run):
     deps=[p['name'] for p in json.loads(run(cmd,tree))['packages']
           if any(d['name']=='exact-loop' for d in p['dependencies'])]
     return dict(stock=list(map(len,reference)),adapter=list(map(len,actual)),cases=actual,
-                bypasses_rejected=rejected[0],original_bypasses=rejected[1],dependents=deps,claimed=False,
+                bypasses_rejected=rejected[0],same_answer_rejected=rejected[0],original_bypasses=rejected[1],dependents=deps,claimed=False,
                 reason='Only storage scope. No dependent in the workspace at this pin.')

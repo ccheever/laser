@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 apple/auth/src/keychain.rs,499,src,complete,3,keychain.lsrk hold.lsrk,K validates bounded loans and requests field copies for wide strings. Host owns buffers and file handles and performs OS calls
-apple/auth/src/lib.rs,119,src,partial,3,answer.lsrk sheet.lsrk keychain.lsrk,Answers stream. Sheet scratch clamps above 178956967 bytes and sheet inputs above u32 return Space. Host lends buffers and projects C ABI
+apple/auth/src/lib.rs,119,src,partial,3,answer.lsrk project.lsrk sheet.lsrk keychain.lsrk,K scans URL loans and selects redirect fields. OAuth callback and retained URL still need contiguous u32 slices. Scratch clamps above 178956967 bytes. Host lends buffers and projects C ABI
 apple/auth/src/security.rs,264,src,complete,3,security.lsrk,K requests every create and release and chooses calls and publication. Host holds native slots and executes each effect
 apple/auth/tests/host.rs,373,test,replayed,3,sheet.lsrk,2 Swift tests including 7 host mutations on macOS only
 apple/auth/tests/keychain.rs,913,test,replayed,3,keychain.lsrk hold.lsrk security.lsrk,24 tests on macOS including the platform-only Security probe
-apple/auth/tests/sheet.rs,268,test,replayed,3,answer.lsrk sheet.lsrk,6 tests including the C entry
+apple/auth/tests/sheet.rs,268,test,replayed,3,answer.lsrk project.lsrk sheet.lsrk,6 tests including the C entry
 apple/auth/tests/support/mod.rs,94,test,replayed,3,keychain.lsrk hold.lsrk,Double shared by the tests above

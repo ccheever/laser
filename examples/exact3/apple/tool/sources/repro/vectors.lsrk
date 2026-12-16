@@ -1,0 +1,10 @@
+// vectors.rs compares the linked product to the geometry-free device build.
+// The host has to supply both link maps before attribution is possible.
+fn at_vector_growth(actual, ceiling: u64) -> bool:
+	return actual>ceiling
+
+@export_abi
+pub fn test_at_sources_vector_growth() -> bool:
+	if at_vector_growth(actual: 18667, ceiling: 18668): return false
+	if at_vector_growth(actual: 18668, ceiling: 18668): return false
+	return at_vector_growth(actual: 18669, ceiling: 18668)

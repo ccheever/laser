@@ -1,0 +1,231 @@
+{
+  "command": "cargo test --offline --locked -p contract --test fw_watch_capture -- --nocapture --test-threads=2",
+  "exit": 0,
+  "passed": 5,
+  "ignored": 0,
+  "failed": [],
+  "output": [],
+  "observations": [
+    {
+      "case": "a_profile_colour_past_the_bound_is_refused_by_the_build_too",
+      "inputs": [
+        "414d5142f427e96b1218443efc72c66090f5d99ec25d3252c2bceb5cb047531d",
+        "01be631a6aadfa5836ac3827dd9e6bd89fab0bfddaa6fb0906e06b229c98d263",
+        "f57c2d5f0756343947c130f96878b504fa1f938db1d34df329a85e1af697e23d",
+        "5b664e5f81a23f1a6aeb1dcb34ce0182bc1ed5102ed83dc299c193b0de46a1fd",
+        "2283ef780787a2478ff10e490e47cb11a60e95f8ae0373581f65d984cde37360"
+      ],
+      "key": "32e7c403e578c60ae1801bbe2c18e514fbf9b9c18202bc3d94d2725513981c01",
+      "length": 264,
+      "state": "design0"
+    },
+    {
+      "case": "alias",
+      "inputs": [
+        "4e2e2ee92cf2330cdbbac8d73c3c973dc548d125d62d525dc72198162c421f05",
+        "73029f9f23c32f59a4b6bdc427aaba92ff588e7eaccc6121ae74b8edbb0cb7d9",
+        "f57c2d5f0756343947c130f96878b504fa1f938db1d34df329a85e1af697e23d",
+        "5b664e5f81a23f1a6aeb1dcb34ce0182bc1ed5102ed83dc299c193b0de46a1fd",
+        "2283ef780787a2478ff10e490e47cb11a60e95f8ae0373581f65d984cde37360"
+      ],
+      "key": "632a64ded00246fe3ce1e237fba5c2690322b68414ddb7b261412d5d01c79ca6",
+      "length": 341,
+      "state": "after"
+    },
+    {
+      "case": "alias",
+      "inputs": [
+        "4e2e2ee92cf2330cdbbac8d73c3c973dc548d125d62d525dc72198162c421f05",
+        "8c05321b662f3ad6196e9db7e0b1463fa8fc05abd6c67932b8c4f76a04a61483",
+        "f57c2d5f0756343947c130f96878b504fa1f938db1d34df329a85e1af697e23d",
+        "5b664e5f81a23f1a6aeb1dcb34ce0182bc1ed5102ed83dc299c193b0de46a1fd",
+        "2283ef780787a2478ff10e490e47cb11a60e95f8ae0373581f65d984cde37360"
+      ],
+      "key": "8831cfad914fc306915e89cfccc014e9ceafc09773ebfdd97ca9a3c2c3c1471f",
+      "length": 365,
+      "state": "before"
+    },
+    {
+      "case": "case",
+      "inputs": [
+        "13bf3e14046eabef022d6a4b849681abb51de1117794403baa6a7272126dcc45",
+        "0e585b5099150b1b0e58e100ecd8122c5cde7ea96ec68982cd134b9e04ffaf4d",
+        "f57c2d5f0756343947c130f96878b504fa1f938db1d34df329a85e1af697e23d",
+        "5b664e5f81a23f1a6aeb1dcb34ce0182bc1ed5102ed83dc299c193b0de46a1fd",
+        "2283ef780787a2478ff10e490e47cb11a60e95f8ae0373581f65d984cde37360"
+      ],
+      "key": "53aa8562efddefde4bb833ed66a95ae1c85253c6d9f61accf3310e062b1293dd",
+      "length": 429,
+      "state": "after"
+    },
+    {
+      "case": "case",
+      "inputs": [
+        "13bf3e14046eabef022d6a4b849681abb51de1117794403baa6a7272126dcc45",
+        "74eac956f1956f2b28f75ad1e9bc92c38bf16ccfaa10998fa94540ddbabfc892",
+        "f57c2d5f0756343947c130f96878b504fa1f938db1d34df329a85e1af697e23d",
+        "5b664e5f81a23f1a6aeb1dcb34ce0182bc1ed5102ed83dc299c193b0de46a1fd",
+        "2283ef780787a2478ff10e490e47cb11a60e95f8ae0373581f65d984cde37360"
+      ],
+      "key": "3b53dcd3eaa467df67fa9f5ff597009e3d5a0fcefc8e98507787308d6f720747",
+      "length": 421,
+      "state": "before"
+    },
+    {
+      "case": "header",
+      "inputs": [
+        "4e2e2ee92cf2330cdbbac8d73c3c973dc548d125d62d525dc72198162c421f05",
+        "dbed41b5b505bc5b5fecf1abb77dc82f1f0d60403b0c03077656724e952fd97c",
+        "f57c2d5f0756343947c130f96878b504fa1f938db1d34df329a85e1af697e23d",
+        "5b664e5f81a23f1a6aeb1dcb34ce0182bc1ed5102ed83dc299c193b0de46a1fd",
+        "2283ef780787a2478ff10e490e47cb11a60e95f8ae0373581f65d984cde37360"
+      ],
+      "key": "211aec9d8f5c9c851cac853314d2a76682155fc5955bda6af5aa2baf5a535473",
+      "length": 365,
+      "state": "after"
+    },
+    {
+      "case": "header",
+      "inputs": [
+        "4e2e2ee92cf2330cdbbac8d73c3c973dc548d125d62d525dc72198162c421f05",
+        "8c05321b662f3ad6196e9db7e0b1463fa8fc05abd6c67932b8c4f76a04a61483",
+        "f57c2d5f0756343947c130f96878b504fa1f938db1d34df329a85e1af697e23d",
+        "5b664e5f81a23f1a6aeb1dcb34ce0182bc1ed5102ed83dc299c193b0de46a1fd",
+        "2283ef780787a2478ff10e490e47cb11a60e95f8ae0373581f65d984cde37360"
+      ],
+      "key": "8831cfad914fc306915e89cfccc014e9ceafc09773ebfdd97ca9a3c2c3c1471f",
+      "length": 365,
+      "state": "before"
+    },
+    {
+      "case": "icon",
+      "inputs": [
+        "4e2e2ee92cf2330cdbbac8d73c3c973dc548d125d62d525dc72198162c421f05",
+        "8926c17fb6e4c4471e71883c8768316b053ad8882d65935b7e1603e5f3ee0f94",
+        "f57c2d5f0756343947c130f96878b504fa1f938db1d34df329a85e1af697e23d",
+        "5b664e5f81a23f1a6aeb1dcb34ce0182bc1ed5102ed83dc299c193b0de46a1fd",
+        "2283ef780787a2478ff10e490e47cb11a60e95f8ae0373581f65d984cde37360"
+      ],
+      "key": "272162f8d3268310668d3d5e954fbae26113a250cfa612aab91313354d1d5d3b",
+      "length": 362,
+      "state": "after"
+    },
+    {
+      "case": "icon",
+      "inputs": [
+        "4e2e2ee92cf2330cdbbac8d73c3c973dc548d125d62d525dc72198162c421f05",
+        "17582287c5128e7bd1968ce360bd397e1d5fac9bd6c2a8561a56c1fa45a3bebe",
+        "f57c2d5f0756343947c130f96878b504fa1f938db1d34df329a85e1af697e23d",
+        "5b664e5f81a23f1a6aeb1dcb34ce0182bc1ed5102ed83dc299c193b0de46a1fd",
+        "2283ef780787a2478ff10e490e47cb11a60e95f8ae0373581f65d984cde37360"
+      ],
+      "key": "ea86c06eec3ea125300b499d2c262b37be32e6fc4b12be5e3caa309a6cd3286e",
+      "length": 361,
+      "state": "before"
+    },
+    {
+      "case": "many_profile_colours_are_taken_in_moments",
+      "inputs": [
+        "414d5142f427e96b1218443efc72c66090f5d99ec25d3252c2bceb5cb047531d",
+        "cc2a1f866c2b8b610ac1f816c279817ded6ff095d734455ce616673eb86c7807",
+        "f57c2d5f0756343947c130f96878b504fa1f938db1d34df329a85e1af697e23d",
+        "5b664e5f81a23f1a6aeb1dcb34ce0182bc1ed5102ed83dc299c193b0de46a1fd",
+        "2283ef780787a2478ff10e490e47cb11a60e95f8ae0373581f65d984cde37360"
+      ],
+      "key": "eb7c21bbeed8f58cf641ab7bd838e1522de77f4cbe486da7563d26657658b818",
+      "length": 104899,
+      "state": "design0"
+    },
+    {
+      "case": "pair",
+      "inputs": [
+        "4e2e2ee92cf2330cdbbac8d73c3c973dc548d125d62d525dc72198162c421f05",
+        "3a0a6d937d41bc6cb2b6cffa9202e8f93a6fa1dd089969565d9271fee6f688ad",
+        "f57c2d5f0756343947c130f96878b504fa1f938db1d34df329a85e1af697e23d",
+        "5b664e5f81a23f1a6aeb1dcb34ce0182bc1ed5102ed83dc299c193b0de46a1fd",
+        "2283ef780787a2478ff10e490e47cb11a60e95f8ae0373581f65d984cde37360"
+      ],
+      "key": "26569243c34c7c3722e3e22f27c2f23c0cdccb66ebf1693e05e7575f9b3712db",
+      "length": 362,
+      "state": "after"
+    },
+    {
+      "case": "pair",
+      "inputs": [
+        "4e2e2ee92cf2330cdbbac8d73c3c973dc548d125d62d525dc72198162c421f05",
+        "17582287c5128e7bd1968ce360bd397e1d5fac9bd6c2a8561a56c1fa45a3bebe",
+        "f57c2d5f0756343947c130f96878b504fa1f938db1d34df329a85e1af697e23d",
+        "5b664e5f81a23f1a6aeb1dcb34ce0182bc1ed5102ed83dc299c193b0de46a1fd",
+        "2283ef780787a2478ff10e490e47cb11a60e95f8ae0373581f65d984cde37360"
+      ],
+      "key": "ea86c06eec3ea125300b499d2c262b37be32e6fc4b12be5e3caa309a6cd3286e",
+      "length": 361,
+      "state": "before"
+    },
+    {
+      "case": "set-param",
+      "inputs": [
+        "4e2e2ee92cf2330cdbbac8d73c3c973dc548d125d62d525dc72198162c421f05",
+        "8efcad7e50be623ab0bea8dac58f457e6888c722607664df380653d9b5b6b61d",
+        "f57c2d5f0756343947c130f96878b504fa1f938db1d34df329a85e1af697e23d",
+        "5b664e5f81a23f1a6aeb1dcb34ce0182bc1ed5102ed83dc299c193b0de46a1fd",
+        "2283ef780787a2478ff10e490e47cb11a60e95f8ae0373581f65d984cde37360"
+      ],
+      "key": "6426d8b3cdc7bb289c02a1febd81bb54d5a9049e8aff7d52059bdfd907edfcd0",
+      "length": 389,
+      "state": "after"
+    },
+    {
+      "case": "set-param",
+      "inputs": [
+        "4e2e2ee92cf2330cdbbac8d73c3c973dc548d125d62d525dc72198162c421f05",
+        "8c05321b662f3ad6196e9db7e0b1463fa8fc05abd6c67932b8c4f76a04a61483",
+        "f57c2d5f0756343947c130f96878b504fa1f938db1d34df329a85e1af697e23d",
+        "5b664e5f81a23f1a6aeb1dcb34ce0182bc1ed5102ed83dc299c193b0de46a1fd",
+        "2283ef780787a2478ff10e490e47cb11a60e95f8ae0373581f65d984cde37360"
+      ],
+      "key": "8831cfad914fc306915e89cfccc014e9ceafc09773ebfdd97ca9a3c2c3c1471f",
+      "length": 365,
+      "state": "before"
+    },
+    {
+      "case": "the_build_refuses_past_the_axes_and_when_caps",
+      "inputs": [
+        "414d5142f427e96b1218443efc72c66090f5d99ec25d3252c2bceb5cb047531d",
+        "a2f33c4dcdab0dd7d8ee3c2cba509ea48a55e2d1cc66c5d7a80de1f1d859b773",
+        "f57c2d5f0756343947c130f96878b504fa1f938db1d34df329a85e1af697e23d",
+        "5b664e5f81a23f1a6aeb1dcb34ce0182bc1ed5102ed83dc299c193b0de46a1fd",
+        "2283ef780787a2478ff10e490e47cb11a60e95f8ae0373581f65d984cde37360"
+      ],
+      "key": "0b448e66c14859f59659a2f4f73f4bf99e9f706cc4de92257c3d65ef99fba871",
+      "length": 755,
+      "state": "design0"
+    },
+    {
+      "case": "the_build_refuses_past_the_axes_and_when_caps",
+      "inputs": [
+        "414d5142f427e96b1218443efc72c66090f5d99ec25d3252c2bceb5cb047531d",
+        "949b96f5e93a8702937c10faf0a0ad190a35e70ba2365d9ce2aed02bab1949e5",
+        "f57c2d5f0756343947c130f96878b504fa1f938db1d34df329a85e1af697e23d",
+        "5b664e5f81a23f1a6aeb1dcb34ce0182bc1ed5102ed83dc299c193b0de46a1fd",
+        "2283ef780787a2478ff10e490e47cb11a60e95f8ae0373581f65d984cde37360"
+      ],
+      "key": "4fb86fe14c422f8cfc4a32a1a15578e172e3d204cddbb38d13a31afda94fe392",
+      "length": 2436,
+      "state": "design1"
+    },
+    {
+      "case": "the_builds_scheme_and_retention_walks_are_linear",
+      "inputs": [
+        "414d5142f427e96b1218443efc72c66090f5d99ec25d3252c2bceb5cb047531d",
+        "71d447aaf456048bccbf29fa3fd472785604fcfb800d94702f7d41e1ccad59d6",
+        "f57c2d5f0756343947c130f96878b504fa1f938db1d34df329a85e1af697e23d",
+        "5b664e5f81a23f1a6aeb1dcb34ce0182bc1ed5102ed83dc299c193b0de46a1fd",
+        "2283ef780787a2478ff10e490e47cb11a60e95f8ae0373581f65d984cde37360"
+      ],
+      "key": "12a5e8bcfa4e6787c58b07bf02e24aad3a23680436cbed2934608dfe00e1d6d0",
+      "length": 1578680,
+      "state": "design0"
+    }
+  ]
+}\n

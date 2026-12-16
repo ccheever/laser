@@ -10,7 +10,7 @@ impl Stops {
             )
             .unwrap();
             if n == -1 {
-                index.resize(index.len().checked_mul(2).unwrap(), 0);
+                index.resize(crate::web_k::next_capacity(index.len()).expect("binding output exceeds K slice length"), 0);
                 continue;
             }
             index.truncate(n.try_into().unwrap());

@@ -1,14 +1,117 @@
 # Audit response: apps/harness
 
-This answers `AUDIT.md` (round 2, opus, revision `513a16a27`) and
-`AUDIT-2.md` (neon, revision `f871cbfb9`). Every check named here runs from
-`./check.sh` in this directory unless the line says otherwise. STEER named
-compiler `91ed8193`; Update 6 of `COMPILER.md` moved the pin to `335a4d45`
-during this round, and the branch merges `origin/port/exact3` at that pin.
-The final check ran under `335a4d45` with Rust 1.100.1. Its counts are in
-`evidence.json`.
+## Round 3: `AUDIT.md` of 2026-12-16 (opus, revision `03cc742837`)
 
-## AUDIT.md
+The branch merges `origin/port/exact3` at `03cc742837`, which carries
+compiler update 7. Every check below ran under `3214567e` with Rust
+1.100.1. The counts are in `evidence.json`. `STALE-BASE.tsv` lists no
+file of this directory. The unused `vendor/plan` copy is deleted, and
+`verify_vendor.py` refuses it. The vendored base is compared by content
+with snapshot `007`.
+
+### F5. The session loans grew on every host completion
+
+- Cause: on a refusal, the adapter enlarged the whole stored `Vec`s, by
+  doubling or by `msg.len()+64` for each completion, and kept them as the
+  new state.
+- Change: `Store::lend` in `oracle/adapter/lib.rs` builds the loans for
+  each K call afresh. Each holds what the session holds, as K counts it
+  (header and entry rows, `m[0]` log bytes, `m[15]` toast bytes, `m[18]`
+  queue bytes), plus room for this call. The room doubles only while K
+  refuses for want of it. Nothing else is kept between calls.
+- Test first: `loans::session_loans_stay_bounded`, a unit test inside the
+  adapter, now run by `./check.sh` as `adapter_units`. It sends 4,096
+  `setKey("openai","")` actions, each a host key write and a K
+  completion, and requires the loans after 4,096 to be no larger than
+  after 16. On the previous adapter they grew from 14,924 to 1,287,884
+  bytes and the test failed. It passes now.
+- Remaining limit, unchanged: `ha_session` refuses when the next entry ID
+  would pass `u32::MAX`, where Rust's `next_id` is a `u64`. That takes
+  2^32 completions. `coverage.csv` names it.
+
+### F2, inferred here: a Rust answer for one input of an entry
+
+The probe files are byte-identical in the four crates, and caltrain/data's
+`AUDIT-RESPONSE.md` describes the change. In short:
+- every invocation of every `calls.tsv` entry must see a return from one
+  of its own K functions, or the check fails (`K_MISSING`);
+- each entry is run again with every K return inside it replaced by
+  another answer K gave in the same run that fits the call. How the
+  adapter reacts must equal the entry's row in the committed
+  `oracle/dependence.tsv`. That table is a ratchet: an adapter that calls
+  K and then returns another answer stops reacting, its class changes,
+  and the check fails.
+
+`keys.rs::has` and `lib.rs::entry_models` were only asserted in
+`ref.rs`, so no swap of their answers could show. `ref.rs` now prints
+them as 27 `#adapter` lines: `has` for a present and an absent key after
+each key-file error, and the entry models after every session step. The
+K replay skips those lines and the adapter run compares them.
+
+Covered by: `./check.sh` stage "observed ... invocations, each answered by
+K; ... refused N of N entries and branches ..., as oracle/dependence.tsv
+records" (`adapter_calls` in `evidence.json`).
+
+Here: 21,497 invocations, all answered by K; 1 Rust substitute caught on
+every invocation; and 17 of 17 entries and branches refused, with these
+classes:
+- `swap:answer`, 12: another K answer changed the answers.
+  `keys.rs::default_dir`, `keys.rs::scrub`, `keys.rs::var_for`,
+  `keys.rs::write_line`, `lib.rs::active_model`, `lib.rs::call`,
+  `lib.rs::entry_count`, `lib.rs::entry_models`,
+  `lib.rs::markdown_to_blocks`, `lib.rs::poll_changed`,
+  `lib.rs::push_background_notice`, `lib.rs::retired_count`.
+- `swap:panic;one:answer`, 2: every return swapped crashes the adapter;
+  one return swapped alone changed the answers. `keys.rs::has`,
+  `keys.rs::set`.
+- `swap:panic`, 2: the adapter crashes on another answer, and none of
+  the first four returns swapped alone changed the answers.
+  `keys.rs::load`, `keys.rs::secrets`.
+- `unseen;alter:answer`, 1: K's answers differed only in state nothing
+  shows; altered bytes changed the answers. `lib.rs::new`.
+
+The weak entries are `keys.rs::load`, `keys.rs::secrets`, `lib.rs::new`.
+A crash or an altered byte shows that the adapter reads K's answer. It
+cannot show that the adapter returns it: an adapter that decodes K's
+answer and then returns another one would react in the same way. The
+lane report lists them.
+
+### R12: loans that double
+
+The adapter's retry loans now double only up to `u32::MAX`
+(`limits::grow`). A K refusal of a `u32::MAX` loan is the limit. The
+doubling no longer panics at 2^32 first. `oracle/limits.rs` tests the cap
+and the final refusal.
+
+### O1, not judged: a NUL inside a Markdown table cell splits the cell
+
+Not fixed in this round. The Rust Markdown segment loop in
+`oracle/adapter/markdown.rs` joins cells with `'\0'`, and `ha_table`
+splits them on it. That loop is the Rust-owned remainder the `lib.rs` row
+names. The row now names this divergence as well.
+
+### Mutation sweep
+
+No harness K file, K test or replayed vector changed in this round; the
+only vector lines added are `#adapter` lines, which the K replay skips.
+The seven samples are kept as recorded under `335a4d45`. Their input
+hashes were renewed after checking that each matched at the previous
+commit; since then `replay.py` gained only the filter for `#` lines. `oracle/kmutate/inputs.tsv`
+names each sample's compiler and the SHA-256 of what its replay read. The
+check fails if those inputs change before the file is swept again.
+
+### Rows
+
+`keys.rs` stays `complete` at rung 2. `lib.rs` stays `partial` at rung 2.
+Its remainder now names O1 and the `u32` entry-ID limit.
+
+## Earlier rounds
+
+What follows answered the round-2 `AUDIT.md` (opus, revision
+`513a16a27`) and `AUDIT-2.md` (neon, revision `f871cbfb9`), under compiler
+`335a4d45`.
+
+## Round 2: AUDIT.md
 
 ### F2. The adapter bypass (inferred for harness)
 
@@ -38,7 +141,7 @@ The final check ran under `335a4d45` with Rust 1.100.1. Its counts are in
 
 Both were already refused by replay. Both are now in `oracle/mutations`.
 
-## AUDIT-2.md
+## Round 2: AUDIT-2.md
 
 - F2: as above.
 - F3 (41 wrong `base_case` scalars in base 003): base 006 is vendored.

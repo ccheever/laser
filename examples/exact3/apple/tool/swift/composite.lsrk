@@ -1,0 +1,49 @@
+@export_abi
+pub fn at_swift_hooks_emit(flags: Slice[u8], host_only: bool, session, viewport, owner, app, auth, surface, contacts: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not at_swift_valid(flags): return -4294967296
+	if base_validate(session)!=as_u64(session.len) or base_validate(viewport)!=as_u64(viewport.len): return -4294967296
+	if base_validate(owner)!=as_u64(owner.len) or base_validate(app)!=as_u64(app.len): return -4294967296
+	if base_validate(auth)!=as_u64(auth.len) or base_validate(surface)!=as_u64(surface.len): return -4294967296
+	let h=at_swift_read(flags)
+	let policy=at_swift_policy(flags)
+	let events=AtImageEvents(load: flags[119], error: flags[120])
+	var n: u64=0
+	if not host_only:
+		let prefix=at_swift_base(h:, policy:, surface:, contacts:, edit dst:, edit n:)
+		if prefix<0: return prefix
+		let features=at_swift_features(h:, session:, edit dst:, edit n:)
+		if features<0: return features
+		let acceptance=at_swift_acceptance(h:, edit dst:, edit n:)
+		if acceptance<0: return acceptance
+		at_swift_put(edit dst:, edit n:, s: b"}\n")
+	let host=at_swift_host(h:, events:, viewport:, owner:, app:, auth:, edit dst:, edit n:)
+	if host<0: return host
+	return at_swift_finish(n:, capacity: dst.len)
+
+@export_abi
+pub fn at_emit_image_loader_hooks(session, viewport, owner: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var flags: FixedArray[u8,121]=fixed_new()
+	var n: u64=0
+	flags[18]=1
+	if n>as_u64(dst.len): return -as_i64(n)
+	let count=at_swift_hooks_emit(flags: flags.as_slice(), host_only: false, session:, viewport:, owner:, app: b"", auth: b"", surface: b"", contacts: b"", edit dst: dst.tail_mut(as_u32(n)))
+	if count<0: return count-as_i64(n)
+	return count+as_i64(n)
+
+@export_abi
+pub fn at_emit_row_raster_list_links(row_raster: bool, session, viewport, owner: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var flags: FixedArray[u8,121]=fixed_new()
+	var n: u64=0
+	flags[49]=1
+	flags[46]=1
+	if row_raster: flags[47]=1
+	at_swift_launch(marks: false, audit: false, transport: false, origin_observation: false, observed_unmarked: false, edit dst:, edit n:)
+	at_swift_put(edit dst:, edit n:, s: b"func appLinks(_ openAtCreation: Bool) -> UnsafeMutableRawPointer? { nil }\nfunc installAppInputs(_ session: UnsafeMutableRawPointer) -> Bool { true }\n")
+	at_swift_session(create: b"exact_session_create", measure: b"measureText", resident: false, edit dst:, edit n:)
+	if n>as_u64(dst.len): return -as_i64(n)
+	let count=at_swift_hooks_emit(flags: flags.as_slice(), host_only: false, session:, viewport:, owner:, app: b"", auth: b"", surface: b"", contacts: b"", edit dst: dst.tail_mut(as_u32(n)))
+	if count<0: return count-as_i64(n)
+	return count+as_i64(n)

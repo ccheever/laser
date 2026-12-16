@@ -1,0 +1,11 @@
+file	line	class	was	became	result	seconds	source
+owners.lsrk	10	1	and	or	refused	13	while end<path.len and path[end]!=47:
+owners.lsrk	38	1	<=	<	refused	13	while divisor<=c/16:
+owners.lsrk	40	1	!=	==	refused	11	while divisor!=0:
+owners.lsrk	90	1	prev.count==v.len and text.eq_at(prev.start,v)	false	refused	7	if prev.count==v.len and text.eq_at(prev.start,v): bad=true
+owners.lsrk	91	1	bad	true	refused	10	if bad:
+owners.lsrk	121	1	count<2 or (shared and count<3)	false	refused	12	if count<2 or (shared and count<3):
+owners.lsrk	122	1	short==0	true	refused	9	if short==0: short=row
+owners.lsrk	139	1	i==2	false	refused	11	if i==2:
+owners.lsrk	221	1	not file.eq_at(0,pattern.take(i))	true	refused	12	if not file.eq_at(0,pattern.take(i)): return false
+owners.lsrk	239	1	lo_policy_match(pattern: text.tail(p.start).take(p.count), file:)	true	refused	15	if lo_policy_match(pattern: text.tail(p.start).take(p.count), file:): return i

@@ -1,0 +1,42 @@
+// Path bytes are opaque. Synthetic expressions are UTF-8. A short
+// destination reports the exact length and never consumes the row.
+record ClEntryCaptureRow:
+  start: u32
+  length: u32
+  strict: bool
+
+fn cl_entry_capture_step(edit rows: Arena[ClEntryCaptureRow], edit data: Arena[u8], edit cursor: u32, op: u32, src: Slice[u8], strict: bool, edit dst: Slice[u8], edit info: Slice[u32]) -> u32:
+  facets fuel
+  if op==3:
+    rows.clear()
+    data.clear()
+    cursor=0
+    return 6
+  if op==2:
+    if info.len<2: return 5
+    if cursor==rows.len: return 3
+    let row=rows.at(cursor)
+    info[0]=row.length
+    info[1]=0
+    if row.strict: info[1]=1
+    if dst.len<row.length: return 2
+    for i in 0..<row.length:
+      dst[i]=data.at(row.start+i)
+    cursor+=1
+    return 1
+  if op>1 or (op==1 and not cl_text(src)): return 5
+  let row=ClEntryCaptureRow(start: data.len, length: src.len, strict:)
+  if not rows.push(row): return 4
+  if not cl_entry_memo_copy(edit names: data, key: src, limit: 4294967295):
+    rows.pop()
+    return 4
+  return 0
+
+owner ClEntryCapture:
+  rows: Arena[ClEntryCaptureRow]=arena_new(0)
+  data: Arena[u8]=arena_new(0)
+  cursor: u32=0
+
+  fn transfer(op: u32, src: Slice[u8], strict: bool, edit dst: Slice[u8], edit info: Slice[u32]) -> u32:
+    facets fuel
+    return cl_entry_capture_step(edit rows:, edit data:, edit cursor:, op:, src:, strict:, edit dst:, edit info:)

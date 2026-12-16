@@ -16,6 +16,11 @@ def code():
     import re
     types=(root/'shared/types.lsrk').read_text()
     row=types+'\n'+(root/'shared/props.lsrk').read_text()+'\n'
+    # Select the actual lead declaration and its private mask helper.
+    from focus import focus
+    linked=(root/'shared/linked/relative.lsrk').read_text()
+    marker='\n// storage setter import\n'
+    row+=focus(linked+marker,marker,'ks_style_props_set_resolved')+'\n'
     modules='\n'.join((here.parent/name).read_text() for name in
                       (here.parent/'SOURCES.txt').read_text().splitlines())
     return row+base+re.sub('^from .* import .*$', '', modules, flags=re.M)
@@ -27,10 +32,12 @@ def literal(data):
 
 def focused():
     rows=[]
+    resolved=[]
     for line in (here/'vectors.txt').read_text().splitlines():
         key,payload=line.split()
         if key=='project':
             rows.append(bytes.fromhex(payload))
+        if key=='resolved': resolved.append(bytes.fromhex(payload))
         if key=='fields': fields=bytes.fromhex(payload)
         if key=='numbers': numbers=bytes.fromhex(payload)
         if key=='rules':
@@ -41,6 +48,8 @@ def focused():
         data=literal(b''.join(rows[i:i+20]))
         text+=f'\n@export_abi\nfn test_ks_storage_project_{i}() -> bool:\n\treturn ks_st_project({data})\n'
     text+='\n'+(here/'retained.lsrk').read_text()
+    text+=f'\nconst KS_ST_RESOLVED: Slice[u8]={literal(b"".join(resolved))}\n'
+    text+=(here/'resolved.lsrk').read_text()
     return text
 
 

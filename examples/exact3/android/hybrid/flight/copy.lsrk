@@ -1,0 +1,9 @@
+// A successful copy can be empty. Return the required byte count on
+// short storage and leave all bytes intact until the whole frame fits.
+@export_abi
+pub fn ah_flight_copy(src: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets fuel
+	certify no_alloc
+	if dst.len>=src.len:
+		for i in 0..<src.len: dst[i]=src[i]
+	return src.len

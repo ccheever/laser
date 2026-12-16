@@ -8,7 +8,8 @@ fn sw_rows_compare(edit s: Slice[u32], src: Slice[u32], i, j: u32, a, b: Slice[u
 	if s[12]!=0:
 		s[12]=0
 		return sa_compare(a:, b:)
-	s[10]+=1
+	s[10]=s[10]+%1
+	if s[10]==0: s[14]+=1
 	let x=6*i
 	let y=6*j
 	if src[x+4]<src[y+4]: return -1
@@ -49,7 +50,8 @@ fn sw_rows_pair(edit s: Slice[u32], edit runs: Slice[u32]) -> u32:
 		runs[s[2]-1]=s[15]
 		if s[2]<=2: return 0
 	if pair+1>=s[2]:
-		s[11]+=s[15]
+		if s[11]>SW_NONE-s[15]: s[14]+=65536
+		s[11]=s[11]+%s[15]
 		s[15]=s[7]
 		s[7]=0
 		s[2]=s[2]/2+1
@@ -62,11 +64,11 @@ fn sw_rows_pair(edit s: Slice[u32], edit runs: Slice[u32]) -> u32:
 	s[0]=3
 	return 5
 
-fn sw_rows_emit(src: Slice[u32], edit dst: Slice[u32], from, at: u32) -> bool:
+fn sw_b_emit(src: Slice[u32], edit dst: Slice[u32], from, at: u32) -> unit:
 	facets no_gc, fuel
 	for i in 0..<6:
 		dst[at*6+i]=src[from*6+i]
-	return true
+	return
 
 fn sw_rows_combine(edit s: Slice[u32], src: Slice[u32], edit dst: Slice[u32], edit runs: Slice[u32], a, b: Slice[u8], stale: bool) -> u32:
 	facets no_gc, fuel
@@ -88,16 +90,25 @@ fn sw_rows_combine(edit s: Slice[u32], src: Slice[u32], edit dst: Slice[u32], ed
 		else:
 			s[4]+=1
 			if cmp==0 and not stale: continue
-		let copied=sw_rows_emit(src:, edit dst:, from:, at: s[7])
+		sw_b_emit(src:, edit dst:, from:, at: s[7])
 		s[7]+=1
 	s[3]+=2
 	runs[s[3]/2]=s[7]
 	s[0]=2
 	return 5
 
+// Even at the maximum six-word slice length, a pass visits at most
+// 715827882 handles and the merge needs at most 30 passes. Pack both
+// high halves in the spare cursor word without changing the loan.
+@export_abi
+pub fn sw_rows_work(s: Slice[u32], moves: bool) -> u64:
+	if s.len!=16: return 0
+	if moves: return (as_u64(s[14]>>16)<<32)|as_u64(s[11])
+	return (as_u64(s[14]&65535)<<32)|as_u64(s[10])
+
 // 1 resize directory, 2 reserve destination and last boundary,
 // 3 swap arrays, 4 lend the keys at positions 8 and 9, 0 done.
-// The final live length is word 15. Work totals are at 10 and 11.
+// The final live length is word 15. Work totals use words 10, 11 and 14.
 @export_abi
 pub fn sw_rows_merge(edit s: Slice[u32], src: Slice[u32], edit dst: Slice[u32], edit runs: Slice[u32], a, b: Slice[u8], stale: bool) -> u32:
 	facets no_gc, fuel
@@ -116,12 +127,14 @@ pub fn sw_rows_merge(edit s: Slice[u32], src: Slice[u32], edit dst: Slice[u32], 
 			op=sw_rows_combine(edit s:, src:, edit dst:, edit runs:, a:, b:, stale:)
 	return op
 
-@export_abi
-pub fn sw_rows_order(src: Slice[u32], edit handles: Slice[u32], edit leaves: Slice[u32], edit stats: Slice[u64]) -> bool:
+// A store joins this function directly. The scalar ABI below publishes
+// just the changed fields. Arena windows are relative to the generation.
+fn sw_b_order(edit owner: SwRows, src: Slice[u32], edit handles: Slice[u32], edit leaves: Slice[u32]) -> bool:
 	facets no_gc, fuel
+	if src.len%6!=0: return false
 	let n=src.len/6
-	let count=(n+255)/256
-	if stats.len<3 or handles.len/1024!=count or leaves.len/2!=count: return false
+	let count=sw_rows_leaf_count(n)
+	if handles.len%1024!=0 or handles.len/1024!=count or leaves.len!=2*count: return false
 	var longest: u32=0
 	var bytes: u64=0
 	for i in 0..<n:
@@ -133,14 +146,29 @@ pub fn sw_rows_order(src: Slice[u32], edit handles: Slice[u32], edit leaves: Sli
 		if row[3]!=SW_NONE:
 			bytes+=sw_rows_charge(key: row[2], value: row[3])
 			if row[2]>=longest: longest=row[2]+1
-	stats[0]=bytes
-	stats[1]=as_u64(longest)
-	stats[2]=as_u64(n)
+	owner.put_bytes=bytes
+	owner.key_lengths=SwRange(start: 0, count: longest)
+	owner.leaves=SwRange(start: 0, count:)
+	owner.handles=SwRange(start: 0, count: n)
+	owner.gathered=SwRange(start: 0, count: 0)
+	return true
+
+@export_abi
+pub fn sw_rows_order(src: Slice[u32], edit handles: Slice[u32], edit leaves: Slice[u32], edit stats: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if stats.len<3: return false
+	let empty=SwRange(start: 0, count: 0)
+	var owner=SwRows(buffers: empty, leaves: empty, handles: empty, gathered: empty, put_bytes: 0, entries: 0, longest: 0, key_lengths: empty)
+	if not sw_b_order(edit owner:, src:, edit handles:, edit leaves:): return false
+	stats[0]=owner.put_bytes
+	stats[1]=as_u64(owner.key_lengths.count)
+	stats[2]=as_u64(owner.handles.count)
 	return true
 
 @export_abi
 pub fn sw_rows_histogram(src: Slice[u32], edit counts: Slice[u32]) -> u32:
 	facets no_gc, fuel
+	if src.len%6!=0: return SW_NONE
 	var n: u32=0
 	let entries=src.len/6
 	for i in 0..<entries:

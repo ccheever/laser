@@ -1,0 +1,95 @@
+
+pub fn test_ses_checks_door() -> bool:
+	var t: FixedArray[u32,40]=fixed_new()
+	var pool: FixedArray[u8,1]=fixed_new()
+	var send: FixedArray[u64,2]=fixed_new()
+	var chosen: FixedArray[u32,2]=fixed_new()
+	var door=ses_door_new(ticket: 0)
+	if ses_checks_request(t: t.as_slice(),ticket: 9,edit door:,edit send: send.as_mut_slice()): return false
+	if ses_checks_complete(edit t: t.as_mut_slice(),edit door:,ticket: 9,accepted: true,result: 1)!= -1: return false
+	let rule=ses_fault_arm(edit t: t.as_mut_slice(),edit pool: pool.as_mut_slice(),op: 11,name: b"s",restricted: false,method: b"",kind: 1,bounded: true,times: 1,line: 3,slot: 45)
+	if rule<=1: return false
+	for i in 0..<2:
+		let p=ses_fault_select(edit t: t.as_mut_slice(),pool: pool.as_slice(),name: b"s",fetch: false,method: b"",edit chosen: chosen.as_mut_slice())
+		if p!=rule or chosen[1]!=45: return false
+		door=ses_door_new(ticket: 0)
+		if ses_checks_request(t: t.as_slice(),ticket: 9,edit door:,edit send: send.as_mut_slice().take_mut(1)): return false
+		if not ses_checks_request(t: t.as_slice(),ticket: 4294967305,edit door:,edit send: send.as_mut_slice()): return false
+		if send[0]!=4294967305 or send[1]!=45 or door.rule!=as_u32(rule): return false
+		if ses_checks_request(t: t.as_slice(),ticket: 9,edit door:,edit send: send.as_mut_slice()): return false
+		if ses_checks_complete(edit t: t.as_mut_slice(),edit door:,ticket: 9,accepted: true,result: 1)!= -1: return false
+		door.reply=99
+		if ses_checks_complete(edit t: t.as_mut_slice(),edit door:,ticket: 4294967305,accepted: true,result: 1)!= -1: return false
+		door.reply=45
+		if ses_checks_complete(edit t: t.as_mut_slice(),edit door:,ticket: 4294967305,accepted: i==1,result: 2)!=as_i64(i): return false
+		if ses_checks_complete(edit t: t.as_mut_slice(),edit door:,ticket: 4294967305,accepted: true,result: 1)!= -1: return false
+		if t[6]!=i or door.answer!=2: return false
+	return ses_fault_lookup(edit t: t.as_mut_slice(),pool: pool.as_slice(),name: b"s",fetch: false,method: b"")==0
+
+pub fn test_ses_checks_carrier() -> bool:
+	for i in 0..<16:
+		var count=SesAskCount(value: 0)
+		count.value=4294967295
+		let n=ses_checks_asks(edit count:,live: (i&1)!=0,saved: (i&2)!=0,delivered: (i&4)!=0,configured: (i&8)!=0)
+		if ses_checks_total(count:)!=n: return false
+		if i==9:
+			if n!=4294967296: return false
+		else:
+			if n!=4294967295: return false
+	return true
+
+pub fn test_ses_checks_hits() -> bool:
+	facets fuel
+	var log: FixedArray[u64,35]=fixed_new()
+	var at: FixedArray[u32,1]=fixed_new()
+	if ses_checks_hit(edit log: log.as_mut_slice(),event: 0,work: 3,reply: 5)!= -2: return false
+	if ses_checks_hit(edit log: log.as_mut_slice(),event: 1,work: 0,reply: 5)!= -2: return false
+	if ses_checks_hit(edit log: log.as_mut_slice(),event: 1,work: 3,reply: 0)!= -2: return false
+	if ses_checks_hit(edit log: log.as_mut_slice(),event: 2,work: 3,reply: 5)!= -2: return false
+	if ses_checks_hit(edit log: log.as_mut_slice().take_mut(0),event: 1,work: 3,reply: 5)!= -1: return false
+	for i in 1..<35:
+		if ses_checks_hit(edit log: log.as_mut_slice().take_mut(i),event: i,work: i,reply: i+9)!= -1: return false
+		if log[0]!=as_u64(i-1): return false
+		if ses_checks_hit(edit log: log.as_mut_slice(),event: i,work: i,reply: i+9)!=as_i64(i): return false
+	if ses_checks_next(log: log.as_slice(),edit observed: at.as_mut_slice().take_mut(0))!=0: return false
+	if ses_checks_next(log: log.as_slice().take(34),edit observed: at.as_mut_slice())!=0: return false
+	for i in 1..<35:
+		let pair=ses_checks_next(log: log.as_slice(),edit observed: at.as_mut_slice())
+		if pair!=(as_u64(i)<<32)+as_u64(i+9) or at[0]!=i: return false
+	if ses_checks_next(log: log.as_slice(),edit observed: at.as_mut_slice())!=0 or at[0]!=34: return false
+	log[0]=33
+	log[33]=0
+	return ses_checks_hit(edit log: log.as_mut_slice(),event: 34,work: 3,reply: 5)== -2
+
+pub fn test_ses_checks_errors() -> bool:
+	var log: FixedArray[u64,4]=fixed_new()
+	var data: FixedArray[u8,5]=fixed_new()
+	var dst: FixedArray[u8,3]=fixed_new()
+	if ses_checks_log(edit log: log.as_mut_slice().take_mut(0),edit data: data.as_mut_slice(),message: b"abc")!= -1: return false
+	if ses_checks_log(edit log: log.as_mut_slice(),edit data: data.as_mut_slice(),message: b"abc")!=1: return false
+	if ses_checks_log(edit log: log.as_mut_slice().take_mut(2),edit data: data.as_mut_slice(),message: b"de")!= -1: return false
+	if ses_checks_log(edit log: log.as_mut_slice(),edit data: data.as_mut_slice().take_mut(4),message: b"de")!= -1: return false
+	if log[0]!=1 or log[1]!=3 or log[2]!=0: return false
+	if ses_checks_log(edit log: log.as_mut_slice(),edit data: data.as_mut_slice(),message: b"de")!=2: return false
+	if ses_checks_log(edit log: log.as_mut_slice(),edit data: data.as_mut_slice(),message: b"")!=3: return false
+	if ses_checks_read(log: log.as_slice(),data: data.as_slice(),index: 3,edit dst: dst.as_mut_slice())!= -2: return false
+	if ses_checks_read(log: log.as_slice(),data: data.as_slice(),index: 2,edit dst: dst.as_mut_slice())!=0: return false
+	if ses_checks_read(log: log.as_slice(),data: data.as_slice(),index: 0,edit dst: dst.as_mut_slice().take_mut(2))!= -1: return false
+	if ses_checks_read(log: log.as_slice(),data: data.as_slice(),index: 0,edit dst: dst.as_mut_slice())!=3 or not dst.as_slice().eq_at(0,b"abc"): return false
+	if ses_checks_read(log: log.as_slice(),data: data.as_slice(),index: 1,edit dst: dst.as_mut_slice())!=2 or not dst.as_slice().eq_at(0,b"de"): return false
+	log[0]=4
+	if ses_checks_log(edit log: log.as_mut_slice(),edit data: data.as_mut_slice(),message: b"")!= -2: return false
+	return ses_checks_read(log: log.as_slice(),data: data.as_slice(),index: 0,edit dst: dst.as_mut_slice())== -2
+
+pub fn test_ses_checks_take() -> bool:
+	var log: FixedArray[u64,3]=fixed_new()
+	if ses_checks_count(log: log.as_slice().take(0))!=0: return false
+	if not ses_checks_take(edit log: log.as_mut_slice().take_mut(0),observed: 0): return false
+	log[0]=3
+	if ses_checks_count(log: log.as_slice())!=SES_NONE: return false
+	if ses_checks_take(edit log: log.as_mut_slice(),observed: SES_NONE): return false
+	log[0]=2
+	if ses_checks_take(edit log: log.as_mut_slice(),observed: 1): return false
+	if ses_checks_count(log: log.as_slice())!=2: return false
+	if not ses_checks_take(edit log: log.as_mut_slice(),observed: 2): return false
+	return ses_checks_count(log: log.as_slice())==0

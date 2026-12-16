@@ -1,0 +1,45 @@
+use ash::vk::{self, Handle};
+use std::rc::Rc;
+mod original {
+    use super::*;
+    use std::{cell::RefCell, mem::size_of};
+    include!("pool_body.rs");
+
+    pub fn exercise<P: PoolCache>(mode:u64) {
+        for n in 0..=4 {
+            for op in 0..=2 {
+                let mut cache=P::default();
+                let shared=RefCell::new(SharedPool::new(vk::CommandPool::from_raw(u64::MAX)));
+                let mut q=[0u64;19];
+                q[..6].copy_from_slice(&[mode,op,u64::MAX,123,456,n]);
+                for i in 0..n as usize {
+                    let cmd=vk::CommandBuffer::from_raw(0x100000000+i as u64);
+                    let pool=vk::CommandPool::from_raw(0x200000000+i as u64);
+                    assert!(P::recycle(&cache.hold(pool), &shared, cmd).is_none());
+                    q[6+2*i]=cmd.as_raw();
+                    q[7+2*i]=if mode==0 {shared.borrow().handle()} else {pool}.as_raw();
+                }
+                let mut answers=vec![];
+                match op {
+                    0=>if let Some((c,p))=cache.take(&shared){answers.extend([c.as_raw(),p.as_raw()]);},
+                    1=>if let Some(p)=P::recycle(&cache.hold(vk::CommandPool::from_raw(q[4])),&shared,vk::CommandBuffer::from_raw(q[3])){answers.push(p.as_raw());},
+                    _=>cache.destroy_cached(|p|answers.push(p.as_raw()))
+                }
+                let mut kept=vec![];
+                while let Some((c,p))=cache.take(&shared){kept.push([c.as_raw(),p.as_raw()]);}
+                let mut out=q;
+                out[5..].fill(0);
+                out[5]=kept.len() as u64;
+                for (i,pair) in kept.iter().rev().enumerate(){out[6+2*i..8+2*i].copy_from_slice(pair);}
+                out[14]=answers.len() as u64;
+                out[15..15+answers.len()].copy_from_slice(&answers);
+                compare!(gv_commands_pool,q,out,0);
+            }
+        }
+    }
+}
+#[test]
+fn caches(){
+    original::exercise::<()>(0);
+    original::exercise::<original::DedicatedPools>(1);
+}

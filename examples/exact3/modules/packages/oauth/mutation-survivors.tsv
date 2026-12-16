@@ -16,3 +16,5 @@ callback.lsrk	7	and to or	The first conjunction weakens a precondition. Inputs m
 callback.lsrk	7	and to or	The second conjunction also changes only calls outside the published capacities.
 callback.lsrk	7	2 to 1	All valid calls have two size slots. Weakening this annotation leaves them unchanged.
 callback.lsrk	13	n<0 to false	Absence already returned. A malformed prefix that defeats lookup fails the identical traversal in removal, returning 4 before either size changes. The output loans fit the whole input.
+messages.lsrk	10	> to >=	The first equality leaves no space for the mandatory " refused for " suffix. Both paths return -1.
+messages.lsrk	10	> to >=	The second equality leaves no space after the scheme for the mandatory suffix. Both paths return -1.

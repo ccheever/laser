@@ -1,0 +1,43 @@
+@export_abi
+pub fn test_at_probe_bounds() -> bool:
+	facets no_gc, fuel
+	var ends: FixedArray[u32, 2]=fixed_new()
+	var parts: FixedArray[AtProbePart, 1]=fixed_new()
+	if at_probe_index(ends: ends.as_slice(), size: 0, edit rows: parts.as_mut_slice()): return false
+	ends[0]=2
+	if at_probe_index(ends: ends.as_slice().take(1), size: 1, edit rows: parts.as_mut_slice()): return false
+	if at_probe_index(ends: ends.as_slice().take(1), size: 3, edit rows: parts.as_mut_slice()): return false
+	var buf: FixedArray[u8, 8]=fixed_new()
+	for i in 0..<8:
+		if at_probe_bytes(raw: b"\x00\xff", edit dst: buf.as_mut_slice().take_mut(i))!=-1: return false
+	if at_probe_bytes(raw: b"\x00\xff", edit dst: buf.as_mut_slice())!=8: return false
+	return buf.as_slice().eq_at(0,b"[0, 255]")
+
+@export_abi
+pub fn test_at_probe_slot_space() -> bool:
+	facets no_gc, fuel
+	var scratch: FixedArray[u8, 64]=fixed_new()
+	var dst: FixedArray[u8, 16]=fixed_new()
+	let empty=b"\x00\x00\x00\x00\x00\x00\x00\x00"
+	if at_probe_slot(input: empty, slot: 128, edit scratch: scratch.as_mut_slice(), edit dst: dst.as_mut_slice())!=-1: return false
+	if at_probe_slot(input: empty, slot: 0, edit scratch: scratch.as_mut_slice().take_mut(6), edit dst: dst.as_mut_slice())!=-1: return false
+	for i in 0..<14:
+		if at_probe_slot(input: empty, slot: 0, edit scratch: scratch.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(i))!=-1: return false
+	if at_probe_slot(input: empty, slot: 0, edit scratch: scratch.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(14))!=14: return false
+	if at_probe_slot(input: b"", slot: 0, edit scratch: scratch.as_mut_slice(), edit dst: dst.as_mut_slice())>=-1: return false
+	return at_probe_bytes(raw: b"", edit dst: dst.as_mut_slice().take_mut(2))==2
+
+@export_abi
+pub fn test_at_probe_boundaries() -> bool:
+	facets fuel
+	var ends: FixedArray[u32, 2]=fixed_new()
+	var parts: FixedArray[AtProbePart, 1]=fixed_new()
+	ends[0]=1
+	ends[1]=2
+	if at_probe_index(ends: ends.as_slice(), size: 2, edit rows: parts.as_mut_slice()): return false
+	var buf: FixedArray[u8, 43]=fixed_new()
+	if at_probe_corrupt(kind: 135, n: 42, edit raw: buf.as_mut_slice())!=43 or buf[42]!=153: return false
+	var work: FixedArray[u8, 32]=fixed_new()
+	if at_probe_render(pattern: b"\x00\xff", ends: ends.as_slice(), data: b"xx", third: b"x", edit scratch: work.as_mut_slice(), edit dst: buf.as_mut_slice().take_mut(1))!=1: return false
+	if at_probe_render(pattern: b"\x00\xff", ends: ends.as_slice(), data: b"xx", third: b"xx", edit scratch: work.as_mut_slice(), edit dst: buf.as_mut_slice().take_mut(1))!=-1: return false
+	return at_probe_render(pattern: b"\x00\x00", ends: ends.as_slice(), data: b"xx", third: b"", edit scratch: work.as_mut_slice().take_mut(0), edit dst: buf.as_mut_slice())==-1

@@ -1,0 +1,38 @@
+from "surface_entry.lsrk" import GvSurfaceEntry, gv_surface_install
+
+// A window keeps both references while the present owner seeks release
+// evidence. The row identity is not the (possibly reused) native handle.
+// Transition 1 installs a fresh chain, 2 retires even on failed create,
+// 3 acknowledges destruction, 4 checks eligibility for acquire, 5 checks
+// eligibility for surface destruction, 6 atomically replaces the old row.
+@export_abi
+pub fn gv_windows_live(edit q: Slice[u64]) -> u32:
+	if q.len<6: return 3
+	let none: u32=4294967295
+	if q[1]>4294967295 or q[2]>4294967295 or q[3]>4294967295 or q[4]>2 or q[5]>4294967295: return 4
+	var row=GvSurfaceEntry(view: 0, native: 0, width: 0, height: 0, format: 0, chain: as_u32(q[1]), retired: as_u32(q[2]), readback: 0, status: as_u32(q[4]))
+	let id=as_u32(q[3])
+	if q[0]==5:
+		if row.chain!=none or row.retired!=none: return 2
+		return 0
+	if id==none: return 4
+	if q[0]==1 or q[0]==6:
+		if q[0]==1 and row.chain!=none: return 2
+		if q[0]==6 and (row.chain==none or row.chain!=as_u32(q[5]) or row.chain==id): return 4
+		if not gv_surface_install(edit row:, chain: id): return 2
+	else if q[0]==2:
+		if row.chain!=id: return 4
+		if row.retired!=none: return 2
+		row.retired=id
+		row.chain=none
+	else if q[0]==3:
+		if row.retired==id: row.retired=none
+		else if row.chain==id: row.chain=none
+		else: return 4
+	else if q[0]==4:
+		if row.chain!=id or row.status==2: return 2
+	else: return 4
+	q[1]=as_u64(row.chain)
+	q[2]=as_u64(row.retired)
+	q[4]=as_u64(row.status)
+	return 0

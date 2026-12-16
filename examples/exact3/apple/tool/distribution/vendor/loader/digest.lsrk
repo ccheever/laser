@@ -1,0 +1,11 @@
+@export_abi
+pub fn loader_sha256_bytes(data: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	return base_sha256(s: data, edit dst:)
+
+@export_abi
+pub fn loader_sha256_prefix_8(data: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var hash: FixedArray[u8, 32]=fixed_new()
+	let n=loader_sha256_bytes(data:, edit dst: hash.as_mut_slice())
+	return hash.as_slice().read_u64_le(0)

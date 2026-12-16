@@ -27,9 +27,10 @@ The keys reader needs typed validation before normalization. A malformed
 value hidden by a duplicate name must still invalidate the whole warning
 map. The file request distinguishes absence, bytes and OS error text.
 K emits the tagged map records that the shim converts to native maps.
-If the input or its loans exceed the 32-bit transport, Rust decodes the
+If the input exceeds the 32-bit transport, Rust decodes the
 same byte snapshot directly. The adapter tries fallible reservations and
-bounds retries. Syntax errors retain their original line and column.
+bounds retries. Exhaustion is an error, as are invalid reply lengths,
+failed allocations and binding failures. Syntax errors retain their original line and column.
 The independent audit caught a surviving column mutation. The added
 multiline error now fails that change on all three native arms.
 
@@ -108,10 +109,21 @@ offsets for escaped parameters and returns all door tags in input order.
 The oracle compares complete face IDs and diagnostics, including UTF-8
 name lengths and non-ASCII diagnostic text. The generated inputs borrow
 the pin's private decision bodies in the oracle only. Rust still owns
-the compiler callback objects and native Plan updates. K looks up
+the compiler callback objects and assigns the final ID. K looks up
 the first matching tool through a comparator parameter specialized to
 byte equality. Update 6 supports the two named slice inputs. The host
 projects Plan strings into a byte table with cumulative end offsets.
+
+The shared Plan editor opens a serialized Plan and keeps the original
+text, byte and code pools borrowed. Each edit extends the K string pool,
+changes a table, revalidates and saves. The oracle compares four complete
+Rust images, including addition of a fresh hatch and reuse of a tool
+name. The first Rust example build attempted to use a previously adapted
+scratch tree without its linked library. Recreating the stock tree fixed
+it. The editor also exposed a stale JavaScript DataView after Wasm memory
+growth. The runner now reacquires it after every call. This design pays
+for a complete encode and decode per edit to preserve the visible
+prefix when a later callback fails. No timing claim covers this path.
 
 The 22 launch calls and eight GUI, terminal and command invocations in
 [compiler_inputs.jsonl](oracle/compiler_inputs.jsonl) are Rust observations.
@@ -136,7 +148,10 @@ A failed build cannot satisfy either check. The reverse-time control
 requires a named replay failure. Each integration run records actual
 successful native calls per adapter function. Substitution controls
 use the original arguments and keys bodies in turn. Returning the right
-map passes the value test and fails the invocation check. See [audit response](AUDIT-RESPONSE.md).
+map passes the value test and fails the invocation check. The second
+review added eight controls that return an original Rust answer after
+a successful K call. Only an adopted reply counts. A fallback or
+transport error vetoes the observation. See [audit response](AUDIT-RESPONSE.md).
 
 ## Shared records and runtime controls
 
@@ -185,15 +200,17 @@ checks the joined declarations for duplicates. Arena and numeric row
 workarounds were unnecessary. The Plan projection remains an indexed
 byte loan because its variable-width string table crosses the ABI.
 
-All 265 Rust observations and 36 private traces passed under optimized
-native, sanitizer, Pilot and Wasm. Lean approved 1,376 of 2,036 native
-sites with 660 residual and 2,690 of 3,383 Wasm sites with 693 residual.
-The ten shared diagnostic and map tests and six publication store tests
-passed on all four engines. Shared
-builds had 110/156 native and 285/333 Wasm approvals. The publication store had
-117/166 native and 248/305 Wasm approvals. The compiler's version 2
-JSON report marked all three files complete with 301, 10 and 6 tests. The harness gives each invocation a single
-file and independently verifies its exit and count.
+The main replay passed 265 Rust observations and 38 private tests under
+optimized native, sanitizer, Pilot and Wasm. Lean approved 1,381 of
+2,047 native sites with 666 residual and 2,711 of 3,410 Wasm sites
+with 699 residual. Two more surface boundary tests ran in a separate
+file to keep their mutation inputs local to surface. Its Wasm replay
+had 1,393 of 2,059 approvals. The ten shared diagnostic and map tests,
+six publication store tests and six Plan edit tests passed on all four
+engines. Shared builds had 110/156 native and 285/333 Wasm approvals.
+The publication store had 117/166 native and 248/305 Wasm approvals.
+The Plan editor had 1,299/1,793 native and 1,334/1,828 Wasm approvals.
+The harness checks each file's exit code and test count separately.
 The Wasm image includes the replay exports. The new loops over journal
 rows, Plan offsets and mutable output windows retain runtime checks.
 The approval counts do not establish termination or host correctness.
@@ -209,10 +226,10 @@ The two seeded programs compared one million inputs per operation.
 | Journal writer | 90,910 |
 | Stage name | 645,960 |
 | Artifact reader | 459,476 |
-| Existing lock key | 602,880 |
+| Existing lock key | 508,307 |
 | Projected surface Plan | 571,285 |
 | Manifest refusals | 491,795 |
-| Duplicate lock insertions | 602,880 |
+| Duplicate lock insertions | 508,307 |
 | Absent tool names | 249,696 |
 
 The first program also compared the projected argument rows, both key
@@ -228,7 +245,7 @@ typed acceptance and returned fields. It cannot certify K rejection
 text. The seventeen million comparisons cover individual operations.
 There is no million-case oracle for a complete compiler invocation or a
 filesystem transaction. The 35 generated binding skips all failed their
-probes and reversing timestamp order failed 28 tests.
+probes and reversing timestamp order failed 29 tests.
 
 ## Mutation findings
 
@@ -244,10 +261,13 @@ The current [equivalence table](mutation-survivors.tsv) retains earlier
 observations alongside the current sample. A row identifies a specific
 file, line and replacement. An unexplained survivor fails the check.
 The mutation counts cover only the seeded sample and the replay command.
-The cursor run includes the selector, all timestamp vectors and the
-scan protocol traces. Other runs use the entire replay.
+The fast pass selects the tests whose call graphs reach the file.
+The full replay runs only after that pass succeeds. Additional module
+cases are inputs only to that module. The current manifest checks the
+compiler pin plus content hashes for K, tests, vectors, scripts and
+imports. The new comparison invalidated all five original results.
 
-The original five-file run rejected 40 of 40 changes each in json_view, publication,
+The superseded five-file run rejected 40 of 40 changes each in json_view, publication,
 reach and scan. Surface rejected 35 of 40. Its five remaining changes
 affect two positions inside validated objects, two comparisons where
 zero is unreachable and the literal flag in a source-only predicate.
@@ -279,15 +299,47 @@ ordinary traces never request cleanup before committing. Two new
 cases change only the caller identifiers and resume a self-consistent
 cursor with the wrong commit bit. Both specific mutants failed those
 cases on the direct rerun. The revised store sweep rejected all 40
-changes with zero timeouts. The six other implementation files retain
-their original campaign evidence and pins.
+changes with zero timeouts. That campaign and the seam campaign used 3214567e. Their inputs were
+checked against the two original commits before reuse.
+
+The second review exposed two gaps in path coverage. The old program
+failed the new parent lock test on all three native arms. A parent
+component precedes even a Normal component beginning with a hyphen.
+Sorting more Path values exposed this boundary to the million-case
+lock checks too. The timestamp selector was correct but m6 treated
+MyCargo.toml as Cargo.toml. Both the generated path family and the
+fixed replay now distinguish them. The check requires the mutated
+selector to fail the exact-name test.
+
+On 3214567e, json_view, reach, publication and scan each rejected all
+40 changes. The surface pass initially rejected 33. The new root and
+tape boundary tests and the incomplete array increased that to 37.
+Three survivors are equivalent. The seconds already differ, the
+validated object always ends in a brace, and skipping that final
+brace merely advances a local cursor to the end. The two independent
+review mutations m8 and m9 are explained separately in the table.
+The catalog compares whole keys on every linear probe. The syntax
+refusal replays the same pull reader from a fresh state. On validated
+strings and numbers the renderer uses the same grammar. A short buffer
+returns -1 and never reaches the error replay.
+
+The new Plan editor rejected 39 of 40 faults. The remaining change
+flipped the lent bit of the initial empty string. The provider creates
+a fresh candidate and replaces the view on success. A rejection
+returns immediately. Neither branch reads the initial bit. All eight
+current campaigns total 315 refusals and five equivalent changes. The
+full check and a background sweep initially overlapped while that
+last survivor was unclassified. I stopped the duplicate run, retained
+the completed campaign with its input hashes and restarted the check.
+A cache probe verified reuse for all eight inputs and invalidation on
+a changed compiler pin.
 
 ## Timing and memory
 
 Nine paired samples after warmup each made one million newest-source
-comparisons. The median on macOS arm64 was 59.809 ms for Rust and
-17.969 ms for K. Both implementations selected 261,905 paths per sample.
-The paired process peaked at 2,097,152 bytes. The samples include Path
+comparisons. The median on macOS arm64 was 32.282 ms for Rust and
+9.492 ms for K. Both implementations selected 261,905 paths per sample.
+The paired process peaked at 2,129,920 bytes. The samples include Path
 operations and the generated K binding. They do not include directory
 I/O, compilation or publication. The machine was shared. See the
 [raw samples](baseline.json) for the spread.
@@ -301,8 +353,8 @@ test aborted on its own. The comparison retains the abort as well as
 the named results. The two logs include the following output.
 
 ```text
-stock    apps/notes/app.contract: 34064827 instructions exceed 33762858
-adapted  apps/notes/app.contract: 34189424 instructions exceed 33762858
+stock    apps/notes/app.contract: 34201041 instructions exceed 33762858
+adapted  apps/notes/app.contract: 34307633 instructions exceed 33762858
 fatal runtime error: stack overflow, aborting
 error: 6 targets failed:
     `-p contract --test compile_cost`
@@ -313,7 +365,7 @@ error: 6 targets failed:
     `-p contract --test vnext`
 ```
 
-The trace records each wrapper whose corresponding native call completed.
+The trace requires a successful binding and delivery of the result.
 It found a limit in the original suite. The shortcut warning caller in
 contract/cli/src/lib.rs returns before keys when the file is absent.
 The eight-entry observation creates it explicitly. Full and focused
@@ -336,5 +388,6 @@ passed, with 16 cases for publication and recovery and 19 after adding
 the agent faces implementation. Six distinct publisher entry scopes
 recorded native calls in each focused run and seven in the full suite.
 The separate observation recorded all eight. The harness detected all
-eight early returns and both Rust reader substitutions. The default
+eight early returns, both Rust reader substitutions and all eight
+post-call replacements. The default
 comparison exited 0 and recorded a failed rung 3 in evidence.json.

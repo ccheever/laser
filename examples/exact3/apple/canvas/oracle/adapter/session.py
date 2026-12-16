@@ -1,3 +1,4 @@
+from pathlib import Path
 def session(s):
     def replace(old,new):
         nonlocal s
@@ -14,8 +15,18 @@ def session(s):
         let names=&names[..n as usize];
         let drawers:Vec<_>=names.iter().map(|s|std::str::from_utf8(&text[s.start as usize..][..s.len as usize]).unwrap()).collect();
 ''')
-    replace('!drawers.contains(&name) && (!has_undrawn || name.is_empty())',
-            '!k::apple_canvas_registered(names,&text,name.as_bytes(),has_undrawn).unwrap()')
+    admission=Path(__file__).with_name('admission.rs').read_text()
+    replace('use crate::k_canvas as k;', 'use crate::k_canvas as k;\nmod canvas_admission {\n'+admission+'}\n')
+    span('        for canvas in plan','        let core =', '''        let kinds:Vec<_>=plan.nodes.iter().map(|n|n.node_type).collect();
+        if let Some(name)=canvas_admission::surfaces(&kinds,exact_schema::NodeType::Canvas as u8,
+            names,&text,has_undrawn,|i|plan.nodes.get(i).unwrap().surface
+                .map(|surface|plan.str(plan.surface(surface).name)).unwrap_or("")) {
+            return Err(canvas_message(4,0,name));
+        }
+''')
+    span('            |drawing| {','            move |capability, reply|', '''            |drawing| preflight(&drawing.lists),
+''')
+    replace('use super::canvas_commands::{lower, records, validate, Command};','use super::canvas_commands::{preflight, Command};')
     replace('struct Wake {','struct Wake {\n    holds: std::sync::Mutex<k::AppleWake>,')
     replace('let wake = Wake {','let wake = Wake {\n        holds: std::sync::Mutex::new(k::apple_canvas_wake_open(context as u64).unwrap()),')
     replace('(self.release)(self.context);','if k::apple_canvas_release(self.holds.get_mut().unwrap()).unwrap()==701 {(self.release)(self.context);}')

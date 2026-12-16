@@ -41,6 +41,105 @@ def sample(adapter=None,skip=False):
         observer+="\n"+(harness/"axis.rs").read_text().replace("// GRANT",grant)
     if name=="broad":
         observer+="\n"+(harness/("projected.rs" if adapter else "stock.rs")).read_text()
+        if not adapter:
+            raw=(src/"broadphase.rs").read_text()
+            start=raw.index("        if let Some(target) = body")
+            observer=observer.replace("// ORIGINAL ENDPOINT",raw[start:raw.index("        Ok(proxy)",start)])
+            a=raw.index("        let rows: Vec<&Joint3D> = match &joints")
+            b=raw.index("        let mut list = std::mem::take(&mut self.joints);",a)
+            checks=raw[a:b].replace("match &joints","match read").replace("l.max_entity_slots","limit")
+            observer=observer.replace("// ORIGINAL JOINT CHECKS",checks)
+            # Compare the marked joint path on its original World reads.
+            left=raw.index("    fn same_joint(")
+            right=raw.index("    /// The indices a refresh",left)
+            compare=raw[left:right].replace("    fn same_joint(", "    pub(super) fn same_joint(")
+            start=raw.index("            for i in 0..old.len() {",right)
+            end=raw.index("        }\n        sort_unique(old);",start)
+            body=compare+"""
+    pub(super) fn changed_joints(&self,w:&World,marks:&engine::Marks<'_>,ids:impl Iterator<Item=u32>,out:&mut Vec<u32>){
+        out.extend(ids.filter(|&id| !self.same_joint(w,marks,id)));
+    }
+    pub(super) fn joint_owed(&self,w:&World,marks:&engine::Marks<'_>,old:&mut Vec<u32>){
+"""+raw[start:end]+"    }\n"
+            walk=raw[raw.index("            while let Some(id) = walk.pop()"):raw.index("        // A joint whose row is edited")]
+            body+="""
+    pub(super) fn collect_dirty(w:&World,marks:&engine::Marks<'_>,links:&[u32],poses:&[u32],old:&mut Vec<u32>){
+        let mut walk=links.to_vec();
+        walk.extend_from_slice(poses);
+"""+walk
+            # Exercise the original retire/install blocks separately.
+            drop=raw.index("                if p.id == p.body.id {",raw.index("            let mut prior_collider = None;"))
+            retire=raw[drop:raw.index("            }\n            let e = marks",drop)]
+            start=raw.index("            if p.body.endpoint_moves {",drop)
+            install=raw[start:raw.index("            if i >= self.slots.len()",start)]
+            body+="""
+    pub(super) fn retire_proxy(&mut self,p:&Proxy,id:u32){
+        let prior_collider;
+"""+retire+"""
+    }
+    pub(super) fn install_proxy(&mut self,w:&World,p:&mut Proxy,prior_collider:Option<EntityKey>,
+        repair:bool,rebuild:bool,slop:f32){
+        let e=p.id.to_entity();
+        let id=e.index;
+        let root=p.body.id.to_entity();
+"""+install.replace("c.slop","slop")+"    }\n"
+            start=raw.index("        let shape_digest = engine::resource_digest::<Shapes3D>")
+            end=raw.index("        self.target_only.retain",start)
+            body+="""
+    pub(super) fn repair_set(&mut self,w:&World,key:&EngineKey,old:&mut Vec<u32>,repair:bool)->bool{
+        let c=*w.resource::<PhysicsConfig>();
+        let marks=engine::marks(w,key);
+        let rebuild=self.since.is_none();
+"""+raw[start:end]+"""
+        refresh_shapes
+    }
+    pub(super) fn sort_holds(&mut self){sort_unique(&mut self.holds);}
+"""
+            a=raw.index("        // Wake the whole support")
+            b=raw.index("        sort_unique(&mut self.holds);",a)
+            c=raw.index("        if !repair && !rebuild && !self.holds.is_empty()",b)
+            end=raw.index("        if self.slots.len() > l.max_entity_slots",c)
+            body+="""
+    pub(super) fn wake_support(&mut self){
+"""+raw[a:b]+"""
+    }
+    pub(super) fn retain_support(&self,old:&mut Vec<u32>,repair:bool,rebuild:bool){
+"""+raw[c:end]+"""
+    }
+"""
+            # Expose comparison on an already materialized loan for the observer.
+            body+="""
+    pub(super) fn input_value<T:BroadInput>(p:&Proxy,now:Option<T>)->bool{
+        T::same(p,now)
+    }
+"""
+            # Select the same source blocks used for rebuilds and queries.
+            a=raw.index("                old.clone_from(&self.retry);",raw.index("    pub fn refresh("))
+            b=raw.index("                (JointRead::all(w), self.expand",a)
+            c=raw.index("        match self.since.filter(|_| current)")
+            end=raw.index("        let mut read = Vec::new();",c)
+            live=raw.index("marks\n                .entity(id)",end)
+            done=raw.index("\n            else",live)
+            body+="""
+    pub(super) fn select_rows(&self,w:&World,key:&EngineKey,current:bool,rebuild:bool,ids:&mut Vec<u32>)->Result<(),StepError>{
+        if rebuild{
+            let old=ids;
+"""+raw[a:b]+"""
+            return self.expand(w,key,old);
+        }
+        let mut old=Vec::new();
+"""+raw[c:end]+"""
+        *ids=old;
+        Ok(())
+    }
+    pub(super) fn live_proxy(w:&World,marks:&engine::Marks<'_>,id:u32)->Option<Entity>{
+        """+raw[live:done]+"""
+    }
+"""
+            raw=raw[:left]+body+raw[right:]+"\n"+(harness/"adapter/indexed.rs").read_text()
+            raw+="\n"+(harness/"adapter/saved.rs").read_text().split("// PROJECTION")[0]
+            raw=raw.replace("    fn unchanged<T:", "    pub(super) fn unchanged<T:")
+            (src/"broadphase.rs").write_text(raw.replace("    fn unchanged_ancestor(", "    pub(super) fn unchanged_ancestor("))
     readers=harness/"inputs.tsv"
     if readers.exists():
         for row in readers.read_text().splitlines():
@@ -113,6 +212,19 @@ def sample(adapter=None,skip=False):
         phase=src/"broadphase.rs"
         phase.write_text(phase.read_text().replace("    fn read(", "    pub(super) fn read(",1)
                          .replace("    fn owner(", "    pub(super) fn owner(",1))
+        with phase.open("a") as f:
+            f.write("\nimpl Derived {pub(super) fn check_support(&self)->&[u32]{&self.walk} pub(super) fn seed_walk(&mut self,ids:&[u32]){self.walk=ids.to_vec();}}\n")
+        # Observe the test-only cold work counters and the original
+        # rejected-candidate seed without enabling unrelated unit tests.
+        text=phase.read_text()
+        at=text.index("    pub fn cold_candidate(")
+        counted=text[at:text.index("\n    }",at)+6]
+        counted=counted.replace("fn cold_candidate(","fn observe_cold(")
+        counted=counted.replace("#[cfg(test)] (visits, listed)", "cold_seed:u8, (visits, listed)")
+        counted=counted.replace("self.cold_seed","cold_seed").replace("#[cfg(test)]","")
+        counted=counted.replace("#[cfg(not(test))]\n        let admits = canonical;","")
+        counted=counted.replace("#[cfg(not(test))]\n        let seed=false;","")
+        with phase.open("a") as f: f.write("\nimpl Derived {\n"+counted+"\n}\n")
     cmd=rust(True)
     if adapter: cmd+=["-Ldependency=.","--extern","group_bridge=libgroup_bridge.rlib"]
     run("env","CARGO_PKG_NAME=exact-game-physics-3d",*cmd,"-Copt-level=0","-Cdebug-assertions=no","--crate-name=observed","--crate-type=rlib",src/"lib.rs","-o","libobserved.rlib")
@@ -173,7 +285,7 @@ def check():
     probe=(harness/"replay.lsrk").read_text()
     if name=="broad":
         helper=Path("bodies/oracle/replay.lsrk").read_text()
-        probe=helper[:helper.index("fn p3_bt_state")]+helper[helper.index("fn p3_bt_input"):helper.index("fn p3_bt_properties")]+probe
+        probe=helper[:helper.index("fn p3_bt_state")]+helper[helper.index("fn p3_bt_input"):helper.index("fn p3_bt_properties")]+(group/"oracle/resident.lsrk").read_text()+"\n"+probe
     if name=="search":
         helper=Path("bodies/oracle/replay.lsrk").read_text()
         probe=helper[:helper.index("fn p3_bt_properties")]+probe

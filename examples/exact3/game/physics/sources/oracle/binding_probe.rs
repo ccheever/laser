@@ -37,6 +37,15 @@ fn main() {
         };
         check("valid", b, SourceMotion::Fixed, false);
         check(
+            "dead_root",
+            Binding {
+                root: Some(Entity { generation: owner.generation + 1, ..owner }),
+                ..b
+            },
+            SourceMotion::Fixed,
+            false,
+        );
+        check(
             "absent",
             Binding {
                 collider: Entity {

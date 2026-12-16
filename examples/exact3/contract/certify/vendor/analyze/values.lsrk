@@ -1,7 +1,6 @@
 // Abstract values are bottom, unknown, whole, finite, text (0..4)
 // or immutable vectors in the loan above x.len. Length 33 denotes a list.
-// The high bit on a literal reference negates its numeric sign. Boolean
-// constants 5 and 6 avoid requiring synthetic syntax rows.
+// Boolean constants 5 and 6 avoid requiring synthetic syntax rows.
 fn ca_alloc(edit w: Slice[u32], n: u32) -> u32:
 	let a=w[23]
 	if n>w.len-a:
@@ -46,15 +45,22 @@ fn ca_lit(x: Slice[u8], i: u32) -> u32:
 		return 5
 	return i
 
+// A negated number points to the high byte of its length, inside
+// the same header. This is always zero for a decimal f64 and every
+// literal tag is nonzero. All 32 offset bits remain available.
+fn ca_literal_row(x: Slice[u8], lit: u32) -> u32:
+	if lit>=20 and x[lit]==0: return lit-20
+	return lit
+
 fn ca_same_lit(x: Slice[u8], a,b: u32) -> bool:
 	facets no_gc, fuel
 	if a==b: return true
 	if a<7 or b<7: return false
-	let i=a&0x7fffffff
-	let j=b&0x7fffffff
+	let i=ca_literal_row(x:, lit: a)
+	let j=ca_literal_row(x:, lit: b)
 	let t=ca_tag(x:, i:)
 	if t==CA_NUMBER and ca_tag(x:, i: j)==CA_NUMBER:
-		if (a>>31)==(b>>31): return ca_same(x:, a: i, b: j)
+		if (a==i)==(b==j): return ca_same(x:, a: i, b: j)
 		var neg=i
 		var pos=j
 		if ca_len(x:, i: j)>ca_len(x:, i:):
@@ -72,12 +78,15 @@ fn ca_same_lit(x: Slice[u8], a,b: u32) -> bool:
 fn ca_integer(x: Slice[u8], lit: u32) -> bool:
 	facets no_gc, fuel
 	if lit<7: return false
-	let i=lit&0x7fffffff
+	let i=ca_literal_row(x:, lit:)
 	if ca_tag(x:, i:)!=CA_NUMBER: return false
 	let n=ca_len(x:, i:)
 	for j in 0..<n:
 		if x[i+25+j]==46: return false
 	return true
+
+fn ca_value_at(w: Slice[u32], v,index: u32) -> u32:
+	return w[v+1+index]
 
 fn ca_class(x: Slice[u8], w: Slice[u32], v: u32) -> u32:
 	facets no_gc, fuel
@@ -86,9 +95,9 @@ fn ca_class(x: Slice[u8], w: Slice[u32], v: u32) -> u32:
 	if n==33: return 5
 	var kind: u32=0
 	for j in 0..<n:
-		let lit=w[v+1+j]
+		let lit=ca_value_at(w:, v: v, index: j)
 		if lit<7: return 1
-		let t=ca_tag(x:, i: lit&0x7fffffff)
+		let t=ca_tag(x:, i: ca_literal_row(x:, lit:))
 		if t==CA_STR:
 			if kind!=0 and kind!=4: return 1
 			kind=4
@@ -107,7 +116,7 @@ fn ca_equal_value(x: Slice[u8], w: Slice[u32], left,right: u32) -> bool:
 		let n=w[a]
 		if n!=33:
 			for j in 0..<n:
-				if not ca_same_lit(x:, a: w[a+1+j], b: w[b+1+j]): return false
+				if not ca_same_lit(x:, a: ca_value_at(w:, v: a, index: j), b: ca_value_at(w:, v: b, index: j)): return false
 			return true
 		a=w[a+1]
 		b=w[b+1]
@@ -123,14 +132,14 @@ fn ca_merge_values(x: Slice[u8], edit w: Slice[u32], a,b: u32) -> u32:
 		let result=ca_alloc(edit w:, n: 1+m+n)
 		if result==0: return 1
 		for i in 0..<m:
-			w[result+1+i]=w[a+1+i]
+			w[result+1+i]=ca_value_at(w:, v: a, index: i)
 		var size=m
 		for i in 0..<n:
-			let lit=w[b+1+i]
+			let lit=ca_value_at(w:, v: b, index: i)
 			var found=false
 			let limit=size
 			for j in 0..<limit:
-				if ca_same_lit(x:, a: w[result+1+j], b: lit): found=true
+				if ca_same_lit(x:, a: ca_value_at(w:, v: result, index: j), b: lit): found=true
 			if not found:
 				w[result+1+size]=lit
 				size+=1
@@ -168,7 +177,11 @@ fn ca_negate(x: Slice[u8], edit w: Slice[u32], v: u32) -> u32:
 	if result==0: return 1
 	w[result]=n
 	for j in 0..<n:
-		w[result+1+j]=w[v+1+j]^0x80000000
+		let lit=ca_value_at(w:, v: v, index: j)
+		let i=ca_literal_row(x:, lit:)
+		var flipped=i
+		if lit==i: flipped=i+20
+		w[result+1+j]=flipped
 	return result
 
 fn ca_fits_lit(x: Slice[u8], lit,test: u32) -> bool:
@@ -186,5 +199,5 @@ fn ca_fits(x: Slice[u8], w: Slice[u32], v,test: u32) -> bool:
 	let n=w[v]
 	if n==33: return false
 	for i in 0..<n:
-		if not ca_fits_lit(x:, lit: w[v+i+1], test:): return false
+		if not ca_fits_lit(x:, lit: ca_value_at(w:, v:, index: i), test:): return false
 	return n!=0

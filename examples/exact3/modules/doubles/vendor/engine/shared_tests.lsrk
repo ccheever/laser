@@ -1,0 +1,38 @@
+from "types.lsrk" import EaSerial
+from "serial.lsrk" import ea_reserve
+from "types.lsrk" import EaClockFields
+from "clock.lsrk" import ea_clock_field, ea_clock_finish, ea_clock_emit
+
+pub fn test_ea_clock_fields() -> bool:
+	facets no_gc
+	let empty=EaClockFields(mask: 0, ingress: 0, observed: 0)
+	let a=EaClockFields(mask: 4, ingress: 0x8000000000000000, observed: 0)
+	let b=EaClockFields(mask: 4, ingress: 1, observed: 0)
+	let x=ea_clock_field(state: empty, field: 1, value: b)
+	if x.mask!=2 or ea_clock_finish(x).mask!=0: return false
+	let y=ea_clock_field(state: x, field: 0, value: a)
+	let z=ea_clock_finish(y)
+	if z.mask!=3 or z.ingress!=0x7fffffffffffffff or z.observed!=1: return false
+	let written=ea_clock_emit(ingress: z.ingress, observed: z.observed)
+	if written.mask!=3 or written.ingress!=a.ingress or written.observed!=1: return false
+	let simple=ea_clock_finish(b)
+	if simple.observed!=0x7ff8000000000000: return false
+	if simple.mask!=4 or ea_clock_emit(ingress: simple.ingress, observed: simple.observed).mask!=4: return false
+	let extra=ea_clock_field(state: y, field: 2, value: empty)
+	if extra.mask!=3: return false
+	if ea_clock_field(state: y, field: 1, value: b).mask!=8: return false
+	if ea_clock_field(state: x, field: 0, value: empty).mask!=8: return false
+	let bad=EaClockFields(mask: 4, ingress: 0x7ff0000000000000, observed: 0)
+	if ea_clock_finish(bad).mask!=1: return false
+	if ea_clock_finish(ea_clock_field(state: y, field: 0, value: bad)).mask!=0: return false
+	let pair=EaClockFields(mask: 3, ingress: 0, observed: 0xfff0000000000000)
+	return ea_clock_finish(pair).mask==1
+
+pub fn test_ea_serial() -> bool:
+	facets no_gc
+	var counter=EaSerial(value: 0)
+	if ea_reserve(edit counter:)!=1 or counter.value!=1: return false
+	counter.value=0xfffffffffffffffe
+	if ea_reserve(edit counter:)!=0xffffffffffffffff: return false
+	if ea_reserve(edit counter:)!=0: return false
+	return counter.value==0xffffffffffffffff

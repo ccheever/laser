@@ -80,7 +80,7 @@ covered two faults per implementation file with seed 1. It exposed
 missing tests for short diagnostic destinations, invalid cluster UTF-8,
 singleton strata and an out-of-range property start. Its three equivalent
 changes remain documented. The [new samples](oracle/sweeps) cover 40
-faults per changed file. Of 120 changes, 116 were refused. The four
+faults per changed file. Of 160 changes, 158 were refused. The two
 survivors are [equivalent on the input domain](mutation-survivors.tsv).
 
 The R9 controls perturb generated results after the call and
@@ -101,7 +101,7 @@ exhaustive boundary claim is made.
 
 [Five alternating pairs](bench.json) time a second scan after one
 warm scan on the same 19,000 Rust trees. K includes the cost of packing.
-Median elapsed time was 31.56 ms for Rust and 166.99 ms for K.
+Median elapsed time was 52.25 ms for Rust and 111.42 ms for K.
 Both reached 106,752 KiB peak process RSS on Linux, including the input
 trees. The shared machine's load and the spread across pairs make this
 a baseline only. The benchmark cannot separate allocator costs.
@@ -178,3 +178,26 @@ binary returned 101 before the first capture. The K session reproduction
 checks how the caller handles the child's failure to reply. It supplies
 no geometry. The test file remains partial and its Rust source is
 unchanged. See [the reproduction commands](README.md#reproductions).
+
+## Independent audit and ordered match lists
+
+The [audit response](AUDIT-RESPONSE.md) identifies both missing imports
+and the additional inputs. The shape adapter now preserves an unsigned
+difference label even when the value exceeds the largest u32. A node
+label is printed verbatim and never dereferenced. A malformed property
+span exercises the declaration refusal independently of percentage
+formatting. The narrow replay and the shape sample consume the same
+compressed Rust observations.
+
+The live replay already produced a sorted prefix of matched seeds in
+K. Rust used to insert that prefix into a tree set, then collect a
+vector for the floor check. The stored side separately iterated flags
+in Rust. Both producers now publish ordered u64 prefixes in K. The
+parser rejects overlapping runs in held-out data. Each index can
+contribute once and the range origin fixes its seed. Verification and
+refresh borrow the two prefixes. The old set conversion remains only
+for the private function called by the original Rust test. Rust still
+allocates the buffers and retains the live solver and file handles.
+The native differential compares the ordered results with the Rust
+set iterator on generated ledgers. Replacing the result at the adapter
+entry or changing the emitted seed is detected separately.

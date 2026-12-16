@@ -1,3 +1,6 @@
+from "types.lsrk" import AtSpan
+from "../shared/swift_paths.lsrk" import at_swift_paths_index
+
 // Borrow raw OS path frames by offset. Only an accepted completion
 // advances the log. A pending effect is never replayed by the driver.
 record AtPackagesWalk:
@@ -73,16 +76,31 @@ fn at_packages_before(a,b: Slice[u8]) -> bool:
 		return a[i]<b[i]
 	return a.len<b.len
 
-fn at_packages_insert(s: Slice[u8], path: u32, edit paths: Arena[u32]) -> bool:
+// Bottom-up merges over offsets for the single-call transcript reader.
+fn at_packages_sorted(s: Slice[u8], edit paths: Arena[u32]) -> bool:
 	facets fuel
-	var i=paths.len
-	if not paths.push(path): return false
-	while i>0:
-		let prev=paths[i-1]
-		if not at_packages_before(a: s.tail(path+4).take(s.read_u32_le(path)), b: s.tail(prev+4).take(s.read_u32_le(prev))): break
-		paths[i]=prev
-		i=i-1
-	paths[i]=path
+	if paths.len<2: return true
+	var tmp: Arena[u32]=arena_new(0)
+	for i in 0..<paths.len:
+		if not tmp.push(0): return false
+	var q: FixedArray[u64,5]=fixed_new()
+	q[0]=1
+	q[3]=1
+	var n: u32=0
+	while q[0]<as_u64(paths.len):
+		var a: u32=0
+		var b: u32=0
+		if q[2]<as_u64(paths.len): a=paths[as_u32(q[2])]
+		if q[3]<as_u64(paths.len): b=paths[as_u32(q[3])]
+		let op=at_packages_order(total: as_u64(paths.len), a: s.tail(a+4).take(s.read_u32_le(a)), b: s.tail(b+4).take(s.read_u32_le(b)), edit q: q.as_mut_slice())
+		if op==2:
+			for i in 0..<paths.len:
+				paths[i]=tmp[i]
+			n=0
+		else:
+			if op!=1 or n>=paths.len: return false
+			tmp[n]=paths[as_u32(q[4])]
+			n+=1
 	return true
 
 fn at_packages_seen(s: Slice[u8], path: u32, seen: Arena[u32]) -> bool:
@@ -159,10 +177,7 @@ fn at_packages_walk(s: Slice[u8], swift: bool, edit w: AtPackagesWalk, edit req:
 			return false
 		row.next=end
 		dirs[depth-1]=row
-		var name=end
-		while name>path+4 and s[name-1]!=47:
-			name=name-1
-		if name==end or s[name]==46: continue
+		if at_packages_hidden(s:, path:): continue
 		var canon=path
 		if swift:
 			canon=at_packages_observe(s:, path:, flags: 5, edit w:, edit req:)
@@ -181,17 +196,15 @@ fn at_packages_walk(s: Slice[u8], swift: bool, edit w: AtPackagesWalk, edit req:
 				if at_packages_seen(s:, path: canon, seen:): w.error=12
 			return false
 		if not swift:
-			if not at_packages_insert(s:, path:, edit paths:):
+			if not paths.push(path):
 				w.error=99
 				return false
 			continue
-		let suffix=canon+4+s.read_u32_le(base)
-		let stop=ms_end(s:, p: canon)
-		if stop-suffix>=13 and s.eq_at(suffix,b"/apple/launch") and (stop-suffix==13 or s[suffix+13]==47): continue
+		if at_packages_launch(s:, base:, canon:): continue
 		let kind=at_packages_probe(s:, path: canon, flags: 6, edit w:, edit req:)
 		if kind==MS_NONE: return false
 		if kind==1:
-			if row.path==base and end-name==10 and s.eq_at(name,b"Frameworks"): continue
+			if at_packages_framework_dir(s:, path:, top: row.path==base): continue
 			if at_packages_seen(s:, path: canon, seen:):
 				w.error=13
 				w.path=canon
@@ -201,8 +214,8 @@ fn at_packages_walk(s: Slice[u8], swift: bool, edit w: AtPackagesWalk, edit req:
 				return false
 			if not at_packages_directory(s:, path: canon, depth:, edit dirs:, edit w:, edit req:): return false
 			depth+=1
-		else if kind==2 and stop-canon>10 and s.eq_at(stop-6,b".swift") and s[stop-7]!=47:
-			if not at_packages_insert(s:, path: canon, edit paths:):
+		else if kind==2 and at_packages_source(s:, canon:):
+			if not paths.push(canon):
 				w.error=99
 				return false
 	return true
@@ -257,14 +270,33 @@ fn at_packages_issue(s: Slice[u8], w: AtPackagesWalk, swift: bool, edit dst: Sli
 	if w.detail!=MS_NONE: return at_packages_field(s:, p: w.detail, edit dst:, edit n:)
 	return true
 
+// Seal the accepted frames only after the walk has terminated successfully.
+// Each page owns fresh spans. Return offsets into that same immutable page.
+fn at_packages_page(generation: u64, s: Slice[u8], req: Slice[u64], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if generation==0 or req[1]!=req[8] or req[9]>0xffffffff: return AT_PACKAGES_INVALID
+	var paths: Arena[AtSpan]=arena_new(0)
+	if not at_swift_paths_index(edit paths:, generation:, request: req.take(8), data: s, capacity: as_u32(req[9])): return AT_PACKAGES_INVALID
+	let size=as_u64(paths.len)*8
+	if size>as_u64(dst.len): return -as_i64(size)
+	for i in 0..<paths.len:
+		let span=paths.at(i)
+		for j in 0..<4:
+			dst[8*i+j]=as_u8((span.start>>(8*j))&255)
+			dst[8*i+4+j]=as_u8((span.length>>(8*j))&255)
+	return as_i64(size)
+
 fn at_packages_scan(generation: u64, s: Slice[u8], swift: bool, edit req: Slice[u64], edit dst: Slice[u8]) -> i64:
 	facets fuel
+	if req.len==10: return at_packages_page(generation:, s:, req:, edit dst:)
+	if req.len==9: return at_packages_live(generation:, s:, swift:, edit req:, edit dst:)
 	if req.len!=8: return AT_PACKAGES_INVALID
 	var w=AtPackagesWalk(generation:, sequence: 0, cursor: 0, error: 0, path: 0, detail: MS_NONE)
 	var paths: Arena[u32]=arena_new(0)
 	let done=at_packages_walk(s:, swift:, edit w:, edit req:, edit paths:)
 	if w.error==99 or w.cursor!=s.len: return AT_PACKAGES_INVALID
 	if not done and w.error==0: return 0
+	if w.error==0 and not at_packages_sorted(s:, edit paths:): return AT_PACKAGES_INVALID
 	req[0]=generation
 	req[1]=as_u64(w.sequence)
 	req[2]=0
@@ -294,3 +326,198 @@ pub fn at_discover_swift_sources(generation: u64, s: Slice[u8], edit req: Slice[
 pub fn at_packages_entries(generation: u64, s: Slice[u8], edit req: Slice[u64], edit dst: Slice[u8]) -> i64:
 	facets fuel
 	return at_packages_scan(generation:, s:, swift: false, edit req:, edit dst:)
+
+// A single transition borrows the base, current entry, resolved path and
+// optional OS error. Request 6 advances one iterator, 13 releases it.
+// No previous directory listing or completed operation crosses this ABI.
+fn at_packages_hidden(s: Slice[u8], path: u32) -> bool:
+	facets fuel
+	let end=ms_end(s:, p: path)
+	var name=end
+	while name>path+4 and s[name-1]!=47:
+		name=name-1
+	return name==end or s[name]==46
+
+fn at_packages_framework_dir(s: Slice[u8], path: u32, top: bool) -> bool:
+	facets fuel
+	let end=ms_end(s:, p: path)
+	var name=end
+	while name>path+4 and s[name-1]!=47:
+		name=name-1
+	return top and end-name==10 and s.eq_at(name,b"Frameworks")
+
+fn at_packages_launch(s: Slice[u8], base, canon: u32) -> bool:
+	facets fuel
+	if s.read_u32_le(canon)<s.read_u32_le(base): return false
+	let suffix=canon+4+s.read_u32_le(base)
+	let stop=ms_end(s:, p: canon)
+	return stop-suffix>=13 and s.eq_at(suffix,b"/apple/launch") and (stop-suffix==13 or s[suffix+13]==47)
+
+fn at_packages_source(s: Slice[u8], canon: u32) -> bool:
+	facets fuel
+	let stop=ms_end(s:, p: canon)
+	return stop-canon>10 and s.eq_at(stop-6,b".swift") and s[stop-7]!=47
+
+fn at_packages_transition(swift: bool, op, value: u32, top: bool, s: Slice[u8], path, canon: u32) -> u32:
+	facets fuel
+	if op==0:
+		if swift: return 1
+		return 14
+	if op==14:
+		if value!=0: return 107
+		return 1
+	if op==1:
+		if value==0: return 0
+		if swift: return 2
+		return 5
+	if op==2: return 3
+	if op==3:
+		if not at_packages_under(s:, path: canon, root: 0) or ms_cmp(s:, a: 0, b: canon)==0: return 108
+		return 4
+	if op==4:
+		if value!=1: return 109
+		return 10
+	if op==5 or op==12: return 6
+	if op==6:
+		if value==0: return 13
+		if s.read_u32_le(path)==0: return MS_NONE
+		if at_packages_hidden(s:, path:): return 6
+		if swift: return 7
+		return 8
+	if op==7:
+		if not at_packages_under(s:, path: canon, root: 0): return 110
+		return 8
+	if op==8:
+		if value!=0:
+			if swift: return 11
+			return 107
+		if not swift: return 12
+		if at_packages_launch(s:, base: 0, canon:): return 6
+		return 9
+	if op==9:
+		if value==1:
+			if at_packages_framework_dir(s:, path:, top:): return 6
+			return 10
+		if value==2 and at_packages_source(s:, canon:): return 12
+		return 6
+	if op==10:
+		if value!=0: return 113
+		return 5
+	if op==11:
+		if value!=0: return 112
+		return 111
+	if op==13:
+		if value!=0: return 6
+		return 0
+	return MS_NONE
+
+fn at_packages_live(generation: u64, s: Slice[u8], swift: bool, edit req: Slice[u64], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if generation==0 or req[0]!=generation or req[1]!=req[8] or req[2]>14 or req[3]>2 or req[4]>1 or req[5]>2: return AT_PACKAGES_INVALID
+	let path=ms_end(s:, p: 0)
+	if path==0: return AT_PACKAGES_INVALID
+	let canon=ms_end(s:, p: path)
+	if canon==0: return AT_PACKAGES_INVALID
+	let detail=ms_end(s:, p: canon)
+	if detail==0 or ms_end(s:, p: detail)!=s.len: return AT_PACKAGES_INVALID
+	let op=as_u32(req[2])
+	var next: u32=MS_NONE
+	if req[5]==0:
+		next=at_packages_transition(swift:, op:, value: as_u32(req[3]), top: req[4]!=0, s:, path:, canon:)
+	else if op==1: next=101
+	else if op==2: next=102
+	else if op==3: next=103
+	else if op==5:
+		next=105
+		if req[5]==2: next=114
+	else if op==7: next=106
+	if next==MS_NONE: return AT_PACKAGES_INVALID
+	var size: u64=0
+	if next==12:
+		var p=path
+		if swift: p=canon
+		size=4+as_u64(s.read_u32_le(p))
+		if size>as_u64(dst.len): return -as_i64(size)
+		var copied: u64=0
+		let _=at_packages_append(edit dst:, edit n: copied, v: s.tail(p).take(as_u32(size)))
+		req[7]=0
+	else if next>=100:
+		var w=AtPackagesWalk(generation:, sequence: 0, cursor: 0, error: next-100, path:, detail: MS_NONE)
+		if req[5]!=0: w.detail=detail
+		if op==5 or next==113: w.path=canon
+		let _=at_packages_issue(s:, w:, swift:, edit dst: dst.take_mut(0), edit n: size)
+		if size>as_u64(dst.len): return -as_i64(size)
+		var n: u64=0
+		let _=at_packages_issue(s:, w:, swift:, edit dst:, edit n:)
+		req[7]=as_u64(w.error)
+		next=0
+	else:
+		req[7]=0
+	req[1]+=1
+	req[2]=as_u64(next)
+	return as_i64(size)
+
+// Open addressing. Slot zero means empty. The caller lends the path
+// for an occupied slot, so equality is exact even on a hash collision.
+// During growth the caller supplies a fresh table and resubmits its keys.
+@export_abi
+pub fn at_packages_visit(path, prior: Slice[u8], edit slots: Slice[u64], edit q: Slice[u64]) -> u32:
+	facets fuel
+	if q.len!=3 or slots.len<2: return MS_NONE
+	let id=q[0]
+	var p: u32=0
+	if q[1]==0:
+		if id>as_u64(slots.len/2): return 3
+		var hash: u64=0
+		for i in 0..<path.len:
+			hash=(hash*257+as_u64(path[i]))&0xffffffff
+		p=as_u32(hash%as_u64(slots.len))
+	else:
+		if q[2]>=as_u64(slots.len): return MS_NONE
+		p=as_u32(q[2])
+		if slots[p]!=q[1]: return MS_NONE
+		if path.len==prior.len and path.eq_at(0,prior): return 1
+		p+=1
+		if p==slots.len: p=0
+	if slots[p]==0:
+		slots[p]=id
+		return 0
+	q[1]=slots[p]
+	q[2]=as_u64(p)
+	return 2
+
+// Merge sorted runs, borrowing two individual paths per comparison.
+// Return the input index to publish. 2 swaps source and destination.
+// The state is [width, start, left, right, selected]. All counts are u64.
+@export_abi
+pub fn at_packages_order(total: u64, a,b: Slice[u8], edit q: Slice[u64]) -> u32:
+	facets fuel
+	if q.len!=5 or total>0x3fffffffffffffff: return MS_NONE
+	let width=q[0]
+	let start=q[1]
+	if width==0 or start>total: return MS_NONE
+	if width>=total: return 0
+	if start==total:
+		q[0]=width*2
+		q[1]=0
+		q[2]=0
+		q[3]=width*2
+		return 2
+	var mid=start+width
+	if mid>total: mid=total
+	var end=start+2*width
+	if end>total: end=total
+	let left=q[2]
+	let right=q[3]
+	if left<mid and (right>=end or not at_packages_before(a: b, b: a)):
+		q[4]=left
+		q[2]=left+1
+	else:
+		if right>=end: return MS_NONE
+		q[4]=right
+		q[3]=right+1
+	if q[2]>=mid and q[3]>=end:
+		q[1]=end
+		q[2]=end
+		q[3]=end+width
+	return 1

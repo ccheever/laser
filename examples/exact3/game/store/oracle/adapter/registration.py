@@ -6,7 +6,7 @@ def install(src, stock, replace, body):
     page = src/'page.rs'
     text = page.read_text()
     text = replace(text, 'pub struct Kind {', '    slab: RefCell<Slab>,', '''pub struct Kind {
-    registration: crate::k::GsRegistration,
+    pub(crate) registration: crate::k::GsRegistration,
     pub(crate) name: &'static str,
     codec: Option<Codec>,
     pub(crate) type_id: TypeId,
@@ -57,5 +57,7 @@ def install(src, stock, replace, body):
         t = p.read_text()
         new = re.sub(r'\b(kind(?:\(\))?|k)\.rows\b', r'\1.page_rows()', t)
         new = re.sub(r'\bkind\.size\b', 'kind.row_size()', new)
+        if p.name == 'guard.rs':
+            new = new.replace('kind.offset as u64', 'kind.registration.offset')
         if new != t:
             p.write_text(new)

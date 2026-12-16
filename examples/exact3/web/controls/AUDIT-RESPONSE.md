@@ -151,3 +151,21 @@ cases. It refused all nine compiled shared-method substitutions and
 detected 47 of 47 real entry omissions. The source check separately
 rejected 43 restored bodies and the binding checks detected 59 early
 returns. See evidence.json for the case and entry lists.
+
+## Integrated result
+
+The full check exited zero on update 7. I raised the nine rows to
+rung 3 using the coordinator's comparison by test name. The audit
+itself covered rung 2. Only the coordinator can assign rung 4.
+
+| Unmodified suite | Passed | Failed | Ignored | K returns | Same failures and sites on stock |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| exact-static-web | 1,038 | 46 | 250 | 3,829,065 | 46 |
+| exact-web-routes-check | 85 | 6 | 21 | 93,837 | 6 |
+
+Both full Cargo runs exited 101. Both filtered stock reruns exited
+101. The check found no new failure or different panic site. The raw
+logs in oracle/failures and all_tests_passed=false in evidence.json
+preserve that distinction. The earlier mechanism matrix failure did
+not recur. A separate K-only run from a Git archive at 307a15ab61
+matched the joined hash, Lean counts, tests and wasm comparisons.

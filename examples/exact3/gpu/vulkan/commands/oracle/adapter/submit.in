@@ -1,0 +1,54 @@
+        use ash::vk::Handle as _;
+        let mut q=[0u64;68];
+        q[1]=image.as_raw();
+        q[2]=format.as_raw() as u32 as u64;
+        q[3]=size.width as u64;
+        q[4]=size.height as u64;
+        q[5]=check_presentation(frame).is_err() as u64;
+        q[6]=self.serial;
+        let mut error=String::new();
+        loop {
+            q[7]=self.serial;
+            match super::k::gv_commands_borrowed(&mut q).unwrap() {
+                0=>return Ok(()),
+                2=>return Err(borrowed_reason(&q,error)),
+                1=>{},
+                _=>unreachable!()
+            }
+            q[0]=q[9];
+            let answer=match q[0] {
+                1=>self.run(id,frame,Some(Target{image,format,size})).map_err(|r|r.reason),
+                2=>self.surface_live(),
+                _=>unreachable!()
+            };
+            if let Err(e)=answer{error=e;q[8]=1;}
+        }
+    }
+
+    pub fn drain_images(&mut self)->Result<(),String> {
+        let mut q=[0u64;68];
+        q[0]=3;
+        let mut error=String::new();
+        loop {
+            q[7]=self.flight.len() as u64;
+            match super::k::gv_commands_borrowed(&mut q).unwrap(){
+                0=>return Ok(()),
+                2=>return Err(borrowed_reason(&q,error)),
+                1=>{},
+                _=>unreachable!()
+            }
+            q[6]=q[7];
+            q[0]=q[9];
+            let answer=match q[0] {
+                4=>self.wait_oldest(),
+                5=>self.reap().map_err(|e|format!("{e:?}")),
+                _=>unreachable!()
+            };
+            if let Err(e)=answer{error=e;q[8]=1;}
+        }
+    }
+}
+fn borrowed_reason(q:&[u64],suffix:String)->String{
+    let bytes=q[11..11+q[10] as usize].iter().map(|&x|x as u8).collect();
+    String::from_utf8(bytes).unwrap()+&suffix
+}

@@ -136,6 +136,17 @@ fn boundaries() {
         let _ = audit_object_bytes(b"!@vertex", &[r], &["", "@vertex"]);
     }
     let _ = audit_object_bytes(b"aaa", &[0..1], &["aa"]);
+    let _ = audit_object_bytes(b"ababa", &[0..2], &["", "aba"]);
+    let object = b"xx exact.dev/reset yy";
+    for markers in [&["", "exact.dev/reset"][..], &["", ""], &["exact.dev/reset", ""], &["", "absent"]] {
+        let _ = audit_object_bytes(object, &[], markers);
+    }
+    for span in [0..3, 3..4, 17..18, 18..21] {
+        let _ = audit_object_bytes(object, &[span], &["", "", "exact.dev/reset"]);
+    }
+    for line in ["09AFaf T naga::low", "12Z T naga::bad", "00 TT naga::bad", "00 naga::bad", "00 1 naga::bad", "T naga::ok", "xyz naga::bad", "0 T"] {
+        let _ = audit_archive_symbols(line);
+    }
     for (a, b) in [
         ("\x1f", "ignore"),
         ("", "\t\na\x0cb\x0bc d\r"),

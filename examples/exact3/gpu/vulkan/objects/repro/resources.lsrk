@@ -1,0 +1,14 @@
+from "handle.lsrk" import GdHandle, gd_handle_new
+from "command.lsrk" import GdStream, GdBufferDesc, gd_stream_new, gd_cmd_create_buffer, gd_stream_finish
+
+// The device writer finishes a frame. The executor needs a borrowed
+// command cursor to get the descriptor and command index back.
+pub fn test_gv_objects_finished_frame() -> bool:
+	var cmds: FixedArray[u8,24]=fixed_new()
+	var frame: FixedArray[u8,56]=fixed_new()
+	var stream=gd_stream_new()
+	let h=gd_handle_new(kind: 0, index: 7, generation: 1)
+	let d=GdBufferDesc(size: 4294967297, usage: 8)
+	if gd_cmd_create_buffer(edit s: stream, edit cmds: cmds.as_mut_slice(), h:, desc: d)!=0: return false
+	if gd_stream_finish(edit s: stream, cmds: cmds.as_slice(), bytes: b"", edit frame: frame.as_mut_slice(), live: true)!=0: return false
+	return stream.finished==1 and stream.commands==1 and frame[20]==7

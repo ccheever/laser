@@ -4,6 +4,9 @@ use data::{DecodeError, Seq, Str};
 use exact_game_core::{data, Cue, CueKey, Data, Entity, Message, Tick};
 include!("caps.rs");
 include!("deep.rs");
+mod detached {
+    include!(env!("GC_DETACHED"));
+}
 mod pending {
     include!(env!("GC_PENDING"));
 }
@@ -192,10 +195,62 @@ fn block(g: &mut Random, i: usize) -> bool {
     }
 }
 
-fn stream(g: &mut Random, i: usize, cue: bool) -> bool {
+// A detached transfer has frame offsets and no leading list count.
+// Check that contract independently, including damage to the offsets.
+fn capture<T: Data>(
+    mail: &mut detached::host::Session,
+    cue: bool,
+    i: usize,
+    frames: &[u8],
+    offsets: &[u32],
+) -> bool {
+    let mut list = (offsets.len() as u32).to_le_bytes().to_vec();
+    list.extend_from_slice(frames);
+    let expected = data::decode::<Vec<T>>(&list).is_ok_and(|values| {
+        let mut pos = 0;
+        values.iter().zip(offsets).all(|(item, &at)| {
+            let same = pos == at;
+            pos += data::encode(item).len() as u32;
+            same
+        })
+    });
+    let (m, c, mr, cr): (&[u8], &[u8], &[u32], &[u32]) = if cue {
+        (&[], frames, &[], offsets)
+    } else {
+        (frames, &[], offsets, &[])
+    };
+    let digest = !(i as u64);
+    let got = mail
+        .r#capture(0, 23, digest, m, c, mr, cr, false, 0)
+        .unwrap_or_else(|e| panic!("capture {i} {cue} {frames:?} {offsets:?} {e:?}"));
+    assert_eq!(got, expected, "capture {i} {cue} {frames:?} {offsets:?}");
+    if got {
+        let mut bytes = vec![0; frames.len()];
+        let mut rows = vec![0; offsets.len()];
+        let mut info = [0; 3];
+        assert!(
+            mail.r#mail_read(0, cue, false, &mut bytes, &mut rows, &mut info)
+                .unwrap(),
+            "read {i} {cue} {frames:?} {offsets:?}"
+        );
+        assert_eq!(
+            info,
+            [digest, offsets.len() as u64, frames.len() as u64],
+            "counts {i} {cue} {frames:?}"
+        );
+        assert_eq!(bytes, frames, "frames {i} {cue} {offsets:?}");
+        assert_eq!(rows, offsets, "offsets {i} {cue} {frames:?}");
+        assert!(mail.r#finish(0, 23).unwrap(), "finish {i} {cue} {frames:?}");
+    }
+    got
+}
+
+fn stream(g: &mut Random, i: usize, cue: bool, mail: &mut detached::host::Session) -> (bool, bool) {
     let n = g.n(4);
     let mut bytes = (n as u32).to_le_bytes().to_vec();
+    let mut offsets = Vec::new();
     for j in 0..n {
+        offsets.push(bytes.len() as u32 - 4);
         let size = g.n(16);
         let payload = g.bytes(size);
         let tick = Tick(g.next());
@@ -224,7 +279,16 @@ fn stream(g: &mut Random, i: usize, cue: bool) -> bool {
         bytes[20] = (i / 5) as u8;
     }
     g.corrupt(&mut bytes, 0);
-    adapter::open(&bytes, cue, i)
+    if n > 0 && i % 17 == 0 {
+        offsets[(i / 17) % n] = u32::MAX;
+    }
+    let frames = bytes.get(4..).unwrap_or_default();
+    let captured = if cue {
+        capture::<Cue>(mail, cue, i, frames, &offsets)
+    } else {
+        capture::<Message>(mail, cue, i, frames, &offsets)
+    };
+    (adapter::open(&bytes, cue, i), captured)
 }
 
 fn typed(g: &mut Random, i: usize) -> bool {
@@ -276,11 +340,14 @@ fn main() {
     let seed = 0x73a1_ab00_dd33_4591;
     let mut g = Random(seed);
     let mut fields = Random(seed);
-    let mut counts = [[0usize; 2]; 9];
+    let mut mail = detached::host::Session::new(1).unwrap();
+    mail.create(0).unwrap();
+    assert!(mail.r#mail_start(0, 23).unwrap());
+    let mut counts = [[0usize; 2]; 11];
     for i in 0..1_000_000 {
         let k = block(&mut g, i);
-        let m = stream(&mut g, i, false);
-        let c = stream(&mut g, i, true);
+        let (m, dm) = stream(&mut g, i, false, &mut mail);
+        let (c, dc) = stream(&mut g, i, true, &mut mail);
         let t = typed(&mut g, i);
         let size = g.n(32);
         let name = g.bytes(size);
@@ -298,7 +365,7 @@ fn main() {
             "words {i} {name:?}"
         );
         let field = cursor::compare(&mut fields, i);
-        for (j, ok) in [k, m, c, t, t, valid, valid, field, field]
+        for (j, ok) in [k, m, c, t, t, valid, valid, field, field, dm, dc]
             .into_iter()
             .enumerate()
         {
@@ -316,6 +383,8 @@ fn main() {
         "name_words",
         "message_read",
         "cue_read",
+        "capture_message",
+        "capture_cue",
     ]
     .into_iter()
     .zip(counts)

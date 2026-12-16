@@ -10,6 +10,7 @@ macro_rules! compare { ($entry:literal,$expr:expr) => {{
 }};}
 '''
 ADAPTER = '''
+let mut challenged=std::collections::BTreeSet::new();
 macro_rules! compare { ($entry:literal,$expr:expr) => {{
     let want=std::fs::read_to_string(dir.join(count.to_string())).unwrap();
     #[allow(unused_mut)] let mut attempt=|skip:bool| {
@@ -22,14 +23,51 @@ macro_rules! compare { ($entry:literal,$expr:expr) => {{
     };
     assert!(!attempt(true),"accepted bypass {}",$entry);
     assert!(attempt(false),"missed call {} {}",count,$entry);
+    // Challenge one successful FFI return at a time, before its caller
+    // consumes it. An adapter that calls K but returns stock now fails.
+    for target in $entry.split('+') {
+        if !challenged.insert(target) { continue; }
+        cli_k::arm(target);
+        let changed=std::panic::catch_unwind(std::panic::AssertUnwindSafe(||format!("{:?}",$expr)));
+        assert!(cli_k::fired(),"no mutation for {}",target);
+        if let Ok(answer)=changed {assert_ne!(answer,want,"ignored K return {}",target);}
+        println!("emit rejected {}",target);
+    }
     count+=1;
 }};}
 '''
 TRACE = '''
 thread_local! {static CALLS:std::cell::RefCell<Vec<&'static str>>=std::cell::RefCell::new(Vec::new());}
+thread_local! {static FAULT:std::cell::Cell<Option<&'static str>>=std::cell::Cell::new(None);}
+pub fn arm(target:&'static str){FAULT.with(|t|t.set(Some(target)));}
+pub fn fired()->bool{FAULT.with(|t|t.get().is_none())}
+fn poison(name:&str)->bool{FAULT.with(|t|{
+    if t.get()!=Some(name){return false;}
+    t.set(None);
+    true
+})}
 pub fn clear_calls(){CALLS.with(|v|v.borrow_mut().clear());}
 pub fn called(name:&str)->bool{CALLS.with(|v|v.borrow().contains(&name))}
 '''
+def controls():
+    return sorted({n for file in Path('oracle/adapter').glob('*.rs')
+                   for n in re.findall(r'cli_k::(cli_\w+)',file.read_text())})
+
+def corrupt(name):
+    if name in ('cli_rust','cli_rust_json','cli_rust_with_options','cli_module_rust',
+                'cli_typescript','cli_typescript_exporting','cli_emit_invalid'):
+        # A short write must retry before the caller receives a string.
+        return 'if out_ret>1 { dst[1]^=1; } else { crate::arm("'+name+'"); }'
+    return {
+        'cli_emit_parameter':'out_ret=!out_ret;', 'cli_emit_utf8':'out_ret=!out_ret;',
+        'cli_emit_defaults':'out_ret^=2;', 'cli_emit_plan_step':'out_ret=2;',
+        'cli_emit_driver':'out_ret=10;', 'cli_emit_resume':'out_ret=10;',
+        'cli_emit_editor':'out_ret=-4;', 'cli_emit_overlay':'out_ret=u32::MAX as i64;',
+        'cli_emit_lease':'out_ret=-2;', 'cli_emit_batch':'out_ret=-2;',
+        'cli_emit_records':'out_ret=-2;', 'cli_emit_exports':'out_ret=-2;',
+        'cli_emit_alias':'out_ret=u32::MAX-1;',
+    }[name]
+
 def live(work,tree,group):
     adapted=group=='adapter'
     entry=tree/'contract/cli/src/lib.rs'
@@ -45,9 +83,15 @@ def live(work,tree,group):
     if adapted:
         bindings=(work/'abi/emit.rs').read_text()
         def hit(m):
-            return m[0]+'\n    crate::CALLS.with(|v|v.borrow_mut().push("'+m[1]+'"));'
+            name=m[1]
+            if name not in expected: return m[0]
+            injected.add(name)
+            return (m[0]+'\n    crate::CALLS.with(|v|v.borrow_mut().push("'+name+'"));'
+                    +'\n    if crate::poison("'+name+'") { '+corrupt(name)+' }')
+        expected=controls()
+        injected=set()
         bindings=re.sub(r'pub fn (cli_\w+)\(.*?LaserError::from_status\(st\)\?;',hit,bindings,flags=re.S)
-        assert 'crate::CALLS.with' in bindings
+        assert sorted(injected)==expected
         (work/'live.rs').write_text(bindings+TRACE)
         subprocess.run(['rustc','--edition=2024','--crate-name','cli_k','--crate-type','rlib','-O',
             'live.rs','-L','native=.','-lstatic=emit','-o','libcli_k.rlib'],cwd=work,check=True)
@@ -84,6 +128,10 @@ def live(work,tree,group):
     checked=re.search('checked owner cases ([0-9]+)',lines)
     row['checked_owner_cases']=int(checked[1]) if checked else 0
     if rc or not result or not generated or not checked: row['failure']=lines[-2000:]
-    if adapted: row['bypasses_refused']=row['replacements_refused']=row['answers']
+    if adapted:
+        row['bypasses_refused']=row['replacements_refused']=row['answers']
+        rejected=sorted(re.findall(r'emit rejected (cli_\w+)',lines))
+        row.update(entries=expected,entries_refused=rejected,entry_count=len(expected),
+                   rejected_count=len(rejected),controls_complete=bool(expected) and rejected==expected)
     print(group,'runtime',row)
     return row

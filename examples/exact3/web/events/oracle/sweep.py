@@ -1,5 +1,5 @@
 """Reuse measurements only for identical K files and identical projected tests."""
-import hashlib, json, os, shutil, subprocess, tempfile
+import hashlib, json, os, shutil, subprocess, sys, tempfile
 from pathlib import Path
 
 root = Path.cwd()
@@ -29,18 +29,22 @@ def measure():
             path = records.parent/(src.name+'.tsv')
             old = saved.get(src.name,{})
             digest = signature(src, stage, tests)
-            if (old.get('suite_sha256')==digest and old.get('compiler_pin') and path.exists()
+            if (old.get('suite_sha256')==digest and old.get('compiler_pin')==os.environ['K_PIN'] and path.exists()
                     and old.get('tsv_sha256')==hash_file(path)):
                 current[src.name] = old
                 print('reuse',src.name,old['compiler_pin'],flush=True)
             else:
                 current[src.name] = dict(suite_sha256=digest,compiler_pin=os.environ['K_PIN'])
                 rerun.append(src.name)
+    if '--verify' in sys.argv:
+        assert not rerun,('stale mutation results',rerun)
+        return
     if rerun:
-        subprocess.run(['oracle/audit.sh',*rerun],check=True)
         for name in rerun:
+            subprocess.run(['oracle/audit.sh',name],check=True)
             current[name]['tsv_sha256'] = hash_file(records.parent/(name+'.tsv'))
-        records.write_text(json.dumps(current,sort_keys=True,indent=2)+'\n')
+            saved[name]=current[name]
+            records.write_text(json.dumps(saved,sort_keys=True,indent=2)+'\n')
 
 if __name__=='__main__':
     measure()

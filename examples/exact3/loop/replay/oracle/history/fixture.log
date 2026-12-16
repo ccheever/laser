@@ -1,0 +1,22 @@
+---- checks::tests::hourly_timings::replay_charges_the_larger_temperature_against_additive_time_ceilings stdout ----
+
+thread 'checks::tests::hourly_timings::replay_charges_the_larger_temperature_against_additive_time_ceilings' (1063034147) panicked at loop/src/tests.rs:254:9:
+["git", "add", "."]: error: unable to create temporary file: No such file or directory
+error: loop/src/hourly/recorded.jsonl: failed to insert into database
+error: unable to index file 'loop/src/hourly/recorded.jsonl'
+fatal: updating files failed
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    checks::tests::hourly_timings::replay_charges_the_larger_temperature_against_additive_time_ceilings
+
+test result: FAILED. 38 passed; 1 failed; 0 ignored; 0 measured; 468 filtered out; finished in 707.03s
+
+error: test failed, to rerun pass `-p exact-loop --lib`
+
+running 1 test
+test checks::tests::hourly_timings::replay_charges_the_larger_temperature_against_additive_time_ceilings ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 506 filtered out; finished in 21.19s

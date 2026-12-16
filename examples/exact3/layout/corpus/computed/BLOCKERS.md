@@ -31,11 +31,13 @@ The layout API owner exposes style holds and raw blocks. There is no live
 K projection of BoxStyle and TextStyle that supplies the raw fields
 or reconstructs every private AuthoredPercentage from its words. See the
 corpus NEEDS.md and layout/api/EXPORTS.md. The overlay packs typed fields,
-asks the layout dependency for used_line_height, lends ratio Debug text
+lends font size, unitless number, fixed height and ratio Debug text
 and reconstructs exact widths through the public parse method. Live
 Node::computed and browser transport still come from the Rust providers.
-The bounded ABI accepts u32 slice lengths. No claim covers streaming a
-single larger tape or heap exhaustion on a huge repeat.
+Each ABI slice still has a u32 length. The adapter lends bounded
+windows and assembles owned Rust results. It retains the stack of typed
+parents for very large trees, large grid traversal and the outer merge
+of sorted declaration runs. Allocation failure remains a host limit.
 
 ## Friction
 
@@ -88,24 +90,28 @@ the need to use named Debug fields for the hidden percentage words.
 
 For observe.rs (769 lines), the controller now owns the browser
 request sequence. Chrome and Ahem remain unavailable and the live
-style call still requires Node::computed. A separate scale limit is
-reproducible with `laser check repro/arena-budget.lsrk`.
+style call still requires Node::computed. The original single-arena
+budget issue is reproducible with `laser check repro/arena-budget.lsrk`.
 
 ```text
 [LSR0105] Error line 7:2 (102..142): arena byte budget: expected `u32`, found `u64`
 ```
 
-A 44-byte LcNode arena can hold 97,612,893 nodes in one such budget.
-The K walk checks the multiplication before allocating. A paged arena
-or a u64 byte budget would retain the full u32 ID range. See NOTES.md
-for the exact provider requests. No compiler files were changed.
+The budget is no longer a document limit. K uses the shared node arena
+only through 64 nodes, then caller storage and compact parent links.
+The adapter can also lend a single parent with a u64 child cursor.
+Declaration indexing uses bounded arenas and stable merges. Output
+windows crossed 4 GiB in a streaming check. We did not allocate trees
+or declaration tables of hundreds of millions of rows. See
+AUDIT-RESPONSE.md for the sizes exercised. No compiler files changed.
 
 For computed.rs (489 lines), repro/reader_loan.lsrk with the lead's
 shared/readers.lsrk shows the remaining provider boundary. Join those
 two files in dependency order with the corpus oracle and run laser
 test. All three builds return the supplied width IDs 19 and 93. No
 typed field accompanies either ID. We still need the style fields,
-used line height and opaque percentage construction listed in NOTES.md.
+including the inherited line height inputs, and the opaque percentage
+constructor listed in NOTES.md.
 The adapter supplies them today. The sample shows a missing API and
 runs successfully. The compiler accepts the shared reader. Testing a file with a hyphen
 in its module name gave `invalid native K module name`. A symlink to

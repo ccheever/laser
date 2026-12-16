@@ -5,12 +5,12 @@
   "command": "./check.sh join",
   "failures": [],
   "joined": {
-    "declarations": 539,
-    "source_sha256": "100c3f9496b7a1cd8d99b2f68de7c9bc7b9ed7aa476a2171193c3d9818e182f1",
+    "declarations": 555,
+    "source_sha256": "e19c7c057410e2c30c5d0c208bdbffd85cb18d030d82ea5fb78b6715ce837dac",
     "native64": {
-      "approved": 543,
-      "residual": 206,
-      "functions": 233
+      "approved": 567,
+      "residual": 217,
+      "functions": 249
     },
     "imports": [
       "GsSpan",
@@ -21,12 +21,14 @@
       "GsBest",
       "GsProjection",
       "GsColumnStats",
+      "GsSide",
       "GsAllocator",
       "GsShape",
       "GsHold",
       "GsConflict",
       "GsCursor",
       "GsPresentWork",
+      "GsShared",
       "GsWatching",
       "GsAt",
       "GsRegistration",
@@ -47,7 +49,7 @@
     ],
     "built": true
   },
-  "tests": 58,
+  "tests": 63,
   "arms": [
     "native-o3",
     "native-asan-ubsan",
@@ -110,14 +112,19 @@
     "spanruns": 16,
     "foreigncap": 2,
     "lifesteps": 14,
+    "geometry": 6,
+    "freeze": 8,
+    "edits": 320,
+    "published": 30,
+    "routing": 8,
     "binding": 11,
     "poisoned": 2
   },
   "commands": {
     "join": [
-      "$LASER verify $LANE_ROOT/scratch/holds-join/native/joined.lsrk --target=native64 --lean --json",
-      "$LASER build $LANE_ROOT/scratch/holds-join/native/joined.lsrk --release --lean --emit-abi $LANE_ROOT/scratch/holds-join/joined_abi --static-lib $LANE_ROOT/scratch/holds-join/libjoined.a --json",
-      "$LASER test $LANE_ROOT/scratch/holds-join/graph/replay.lsrk --json --native-timeout-ms 3600000"
+      "$LASER verify $LANE_ROOT/native/joined.lsrk --target=native64 --lean --json",
+      "$LASER build $LANE_ROOT/native/joined.lsrk --release --lean --emit-abi $LANE_ROOT/joined_abi --static-lib $LANE_ROOT/libjoined.a --json",
+      "$LASER test $LANE_ROOT/graph/replay.lsrk --json --native-timeout-ms 3600000"
     ]
   }
 }

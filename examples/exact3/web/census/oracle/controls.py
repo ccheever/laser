@@ -9,7 +9,7 @@ from integration import command, execute
 
 
 def scrub(log, work):
-    for base,name in [(str(work),'$WORK'), (str(work.parent),'$CARGO_TARGET_DIR'),
+    for base,name in [(str(work),'$WORK'), (os.environ['CARGO_TARGET_DIR'],'$CARGO_TARGET_DIR'),
                       (str(Path.cwd().parent),'$WEB'),(os.environ['HOME'],'$HOME')]:
         log = log.replace(base,name)
     return '\n'.join(s.rstrip() for s in log.splitlines()).strip()+'\n'
@@ -53,4 +53,4 @@ def compare(work):
 
 
 if __name__=='__main__':
-    compare(Path(os.environ['CARGO_TARGET_DIR'])/'census')
+    compare(Path(os.environ['TMPDIR']).resolve().parent)

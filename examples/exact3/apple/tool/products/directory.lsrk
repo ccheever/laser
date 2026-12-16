@@ -1,0 +1,52 @@
+// The OS path may contain arbitrary bytes. Only the name and the list of
+// shared products have Rust str semantics.
+const at_products_shared: Slice[u8]=b"target/skelios/"
+
+fn at_products_declared(names, name: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let prefix=at_products_shared
+	var first: u32=0
+	var i: u32=0
+	var found=false
+	while i<names.len:
+		let scalar=base_scalar(s: names, at: i)
+		let ch=as_u32(scalar)
+		// env::var rejects the entire value, even after an earlier hit.
+		if ch==0xffffffff: return false
+		let next=as_u32(scalar>>32)
+		if base_whitespace(ch):
+			if i-first>=prefix.len and i-first-prefix.len==name.len and names.eq_at(first,prefix) and names.eq_at(first+prefix.len,name):
+				found=true
+			first=next
+		i=next
+	return found or (i-first>=prefix.len and i-first-prefix.len==name.len and names.eq_at(first,prefix) and names.eq_at(first+prefix.len,name))
+
+fn at_products_append(edit dst: Slice[u8], cursor: u32, bytes: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<bytes.len:
+		dst[cursor+i]=bytes[i]
+	return cursor+bytes.len
+
+fn at_products_path(root, prefix, name, suffix: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let sep=root.len!=0 and root[root.len-1]!=47
+	var need=as_u64(root.len)+as_u64(prefix.len)+as_u64(name.len)+as_u64(suffix.len)
+	if sep: need+=1
+	if need>as_u64(dst.len): return 0-as_i64(need)
+	var n=at_products_append(edit dst:, cursor: 0, bytes: root)
+	if sep:
+		dst[n]=47
+		n+=1
+	n=at_products_append(edit dst:, cursor: n, bytes: prefix)
+	n=at_products_append(edit dst:, cursor: n, bytes: name)
+	return as_i64(at_products_append(edit dst:, cursor: n, bytes: suffix))
+
+@export_abi
+pub fn at_product_directory(root, name, names, private_path: Slice[u8], present: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(name)!=as_u64(name.len): return -9223372036854775807
+	if present and not at_products_declared(names:, name:):
+		if name.len!=0 and name[0]==47:
+			return at_products_path(root: b"", prefix: b"", name:, suffix: b"", edit dst:)
+		return at_products_path(root: private_path, prefix: b"", name:, suffix: b"", edit dst:)
+	return at_products_path(root:, prefix: at_products_shared, name:, suffix: b"", edit dst:)

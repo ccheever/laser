@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+project.lsrk	13	1	false	true	refused	1	if w.len<9 or w[8]!=as_u64(w.len) or w[4]>1: return false
+project.lsrk	13	1	or	and	refused	1	if w.len<9 or w[8]!=as_u64(w.len) or w[4]>1: return false
+project.lsrk	15	1	i==4	true	refused	1	if i==4: continue
+project.lsrk	16	1	==	!=	refused	1	if (i==2 or i==6 or i==7) and w[i]==0xffffffff: continue
+project.lsrk	16	1	and	or	refused	1	if (i==2 or i==6 or i==7) and w[i]==0xffffffff: continue
+project.lsrk	17	1	>=	>	refused	1	if w[i]>=as_u64(w.len): return false
+project.lsrk	17	1	false	true	refused	1	if w[i]>=as_u64(w.len): return false
+project.lsrk	22	1	false	true	refused	1	if not lo_trace_fits(s:list,size:w.len): return false
+project.lsrk	24	1	not lo_trace_fits(s:lo_catalog_span(w[list.start+j]),size:text.len)	false	refused	1	if not lo_trace_fits(s:lo_catalog_span(w[list.start+j]),size:text.len): return false
+project.lsrk	25	1	true	false	refused	1	return true
+project.lsrk	29	1	>	>=	SURVIVED	9	if first>w.len or w.len-first<9 or origin>text.len: return false
+project.lsrk	29	1	first>w.len or w.len-first<9 or origin>text.len	true	refused	1	if first>w.len or w.len-first<9 or origin>text.len: return false
+project.lsrk	29	1	>	>=	refused	1	if first>w.len or w.len-first<9 or origin>text.len: return false
+project.lsrk	29	1	or	and	refused	1	if first>w.len or w.len-first<9 or origin>text.len: return false
+project.lsrk	31	1	n>as_u64(w.len-first)	true	refused	1	if n>as_u64(w.len-first): return false
+project.lsrk	33	1	not lo_trace_checked(w:source,text:text.tail(origin))	false	refused	1	if not lo_trace_checked(w:source,text:text.tail(origin)): return false
+project.lsrk	44	1	false	true	refused	1	if count>result.len/4 or origin>text.len: return false
+project.lsrk	44	1	>	>=	refused	1	if count>result.len/4 or origin>text.len: return false
+project.lsrk	44	1	count>result.len/4 or origin>text.len	false	refused	1	if count>result.len/4 or origin>text.len: return false
+project.lsrk	47	1	<	<=	refused	0	for i in 0..<count:
+project.lsrk	48	1	not lo_trace_import(w:,text:,first:at,origin:,edit rows:)	false	refused	1	if not lo_trace_import(w:,text:,first:at,origin:,edit rows:): return false
+project.lsrk	65	1	current and row.provisional==0	false	refused	1	if current and row.provisional==0:
+project.lsrk	68	1	valid==2	true	refused	1	if valid==2: return false
+project.lsrk	68	1	==	!=	refused	1	if valid==2: return false
+project.lsrk	70	1	true	false	refused	1	return true
+project.lsrk	98	1	>	>=	SURVIVED	9	if meta.len<4 or meta[3]>0xffffffff or w.len<16 or hash.len<64: return 0
+project.lsrk	99	1	offset>text.len or text.len>0xffffffbf	true	refused	1	if offset>text.len or text.len>0xffffffbf: return 0
+project.lsrk	102	1	==	!=	refused	1	if n==LO_TRACE_NONE: return 0
+project.lsrk	104	1	not lo_trace_events(events:text.tail(offset),reserved:,slots:,edit result:w.tail_mut(k))	false	refused	1	if not lo_trace_events(events:text.tail(offset),reserved:,slots:,edit result:w.tail_mut(k)): return 0
+project.lsrk	104	1	not	(removed)	refused	1	if not lo_trace_events(events:text.tail(offset),reserved:,slots:,edit result:w.tail_mut(k)): return 0
+project.lsrk	115	1	verbs==0	false	refused	1	if verbs==0: w[6]=0xffffffff
+project.lsrk	117	1	w[k]==0	false	refused	1	if w[k]==0: w[7]=0xffffffff
+project.lsrk	126	1	<	<=	refused	0	for i in k+3..<size:
+project.lsrk	141	1	not	(removed)	refused	1	if not lo_trace_insert(w:ids,text:,edit index:,key:i,identity:false,replace:true): return LO_TRACE_NONE
+project.lsrk	141	1	false	true	refused	1	if not lo_trace_insert(w:ids,text:,edit index:,key:i,identity:false,replace:true): return LO_TRACE_NONE
+project.lsrk	148	1	lo_catalog_equal(text:,s:id,word:name)	false	refused	1	if lo_catalog_equal(text:,s:id,word:name): return i
+project.lsrk	152	1	j>=name.len	false	refused	1	if j>=name.len: break
+project.lsrk	153	1	!=	==	refused	1	if key[j]!=name[j]:
+project.lsrk	153	1	key[j]!=name[j]	false	refused	1	if key[j]!=name[j]:
+project.lsrk	156	1	less	true	refused	1	if less:

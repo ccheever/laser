@@ -77,7 +77,8 @@ fn ks_env_with_insets(edit e: KsEnv,v: Slice[u32]) -> unit:
 
 fn ks_env_with_viewport(edit e: KsEnv,axes: u32,v: Slice[u32]) -> unit:
 	if axes!=3: return
-	if f32_from_bits(v[0])>=0.0 and f32_from_bits(v[1])>=0.0:
+	let zero: f32=0.0
+	if f32_from_bits(v[0])>=zero and f32_from_bits(v[1])>=zero:
 		e.viewportWidthBits=v[0]
 		e.viewportHeightBits=v[1]
 
@@ -188,5 +189,6 @@ fn ks_env_is_finite(e: KsEnv,words: Slice[u32]) -> bool:
 	if not ks_env_finite_range(words:,first: e.titlebarArea,n: 4): return false
 	if e.screen!=KS_ENV_MISSING:
 		if not ks_env_finite_range(words:,first: e.screen,n: 2): return false
-		if f32_from_bits(words[e.screen])<0.0 or f32_from_bits(words[e.screen+1])<0.0: return false
+		let zero: f32=0.0
+		if f32_from_bits(words[e.screen])<zero or f32_from_bits(words[e.screen+1])<zero: return false
 	return ks_env_fonts(words:,first: e.controlTextStyles,n: 3,mask: 7)

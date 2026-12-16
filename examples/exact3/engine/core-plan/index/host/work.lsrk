@@ -1,0 +1,133 @@
+from "index_types.lsrk" import CpIndexWork
+from "index_views.lsrk" import cp_index_observe
+from "types.lsrk" import CpIndexState
+
+// A dedicated K handle stores this thread's total. Word 1 carries
+// Rust's overflow-checks setting. Word 2 distinguishes unit reads from a single bulk increment.
+fn cp_index_receive(edit s: CpIndexState, edit msg: Slice[u64]) -> u32:
+	facets no_gc
+	requires msg.len==10
+	if s.base!=0 or msg[1]>1: return 8
+	var work=CpIndexWork(entries: s.entries)
+	var delta=msg[0]
+	let space=CP_UNUSED-s.entries
+	if delta>space:
+		if msg[1]==1:
+			let op=msg[2]
+			if op==3 or op==4 or op==7 or op==8 or (op>=10 and op<=25) or (op>=27 and op<=36) or (op>=42 and op<=50) or op==53:
+				s.entries=CP_UNUSED
+			return 6
+		work.entries=0
+		delta=delta-space-1
+	cp_index_observe(edit work:, delta:)
+	s.entries=work.entries
+	msg[0]=work.entries
+	return 0
+
+// Atomic slice copies interleaved with individual reads. CP_UNUSED
+// means all charges fit. Otherwise return the successfully paid prefix.
+// The maximum cost of one tree is bounded by u32-sized arenas.
+fn cp_work_prefix(current, before, first, between, second, after: u64) -> u64:
+	facets no_gc
+	let space=CP_UNUSED-current
+	if before>space: return space
+	if first>space-before: return before
+	let mark=before+first
+	if between>space-mark: return space
+	let next=mark+between
+	if second>space-next: return next
+	if after>space-next-second: return space
+	return CP_UNUSED
+
+// SizeIndex::replace_keys_indexed charges the entire order, reads
+// the surviving central rows, then fills and checks the new tree.
+fn cp_work_replacement(current, reads, central: u64, n, base: u32, exhausted: bool) -> u64:
+	facets no_gc
+	requires base>0
+	let keys=as_u64(n)
+	if exhausted: return cp_work_prefix(current:, before: reads-central, first: keys, between: central, second: 0, after: 0)
+	return cp_work_prefix(current:, before: reads-central, first: keys, between: central, second: keys, after: 4*as_u64(base)-3)
+
+// A successful splice reads two slices and individual moved rows,
+// fills the new tree, then charges the retained order as one copy.
+fn cp_work_splice(current, moved: u64, start, tail, n, base: u32) -> u64:
+	facets no_gc
+	requires base>0
+	let result=cp_work_prefix(current:, before: 0, first: as_u64(start), between: moved, second: as_u64(tail), after: 0)
+	if result!=CP_UNUSED: return result
+	let kept=as_u64(start)+as_u64(tail)
+	let before=kept+moved
+	return cp_work_prefix(current:, before:, first: as_u64(n), between: 4*as_u64(base)-3, second: kept, after: 0)
+
+// note_whole takes the journal before cloning positions, the
+// central rows and the two tree arrays. Each clone charges once.
+fn cp_work_clone(s: CpIndexState, current: u64) -> u64:
+	facets no_gc
+	let free=CP_UNUSED-current
+	let positions=as_u64(s.length)
+	if positions>free: return 0
+	let rows=as_u64(s.length-s.front-s.back)
+	if rows>free-positions: return positions
+	let first=positions+rows
+	let cells=2*as_u64(s.base)
+	if cells>free-first: return first
+	if cells>free-first-cells: return first+cells
+	return CP_UNUSED
+
+// Checked observer only. Compute the indivisible clone and copy charges
+// before publishing an order. Status 10 also drops a taken journal.
+fn cp_work_admit(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], edit bytes: Arena[u8], op: u32, key: Slice[u8], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	requires msg.len==10
+	let current=msg[7]
+	if current==0: return 0
+	if op==5 or op==6:
+		// Even the largest u32 arena cannot spend 2^36 entries here.
+		if CP_UNUSED-current>=0x1000000000: return 0
+		if s.generation==CP_UNUSED or base_validate(key)!=as_u64(key.len): return 0
+		if cp_index_lookup(s:, nodes:, bytes:, key:, hash: cp_index_hash(key))!=CP_MISS: return 0
+		var base=s.base
+		var copied: u64=0
+		var rebuilt: u64=0
+		if (op==6 and s.head==0) or (op==5 and s.head+s.length==base):
+			base=cp_index_base(first: nodes.len, n: s.length+2, entries: 0)
+			if base==0: return 0
+			copied=as_u64(s.length)
+			rebuilt=4*(as_u64(base)-1)
+		let cost=rebuilt+cp_index_restore_work(base)
+		let paid=cp_work_prefix(current:, before: 0, first: copied, between: 0, second: copied, after: cost)
+		if paid==CP_UNUSED: return 0
+		// A completed recenter is observable even when the next read
+		// overflows. Preserve it and the earlier extent-error priority.
+		if paid>=2*copied+rebuilt:
+			if rebuilt!=0:
+				if not cp_index_grow(edit s:, edit nodes:): return 6
+				let _=cp_index_compact(edit s:, edit nodes:, edit bytes:)
+			if paid>=s.entries+cp_index_restore_work(base)/5:
+				var slot=base+s.head+s.length
+				if op==6: slot=base+s.head-1
+				let height=f64_from_bits(s.estimate)
+				if not cp_index_fits(edit s:, nodes:, at: slot, value: height): return 5
+		s.entries=paid
+		return 9
+	if op!=9 and op!=26: return 0
+	if op==26:
+		if cp_index_height_status(f64_from_bits(msg[0]))!=0 or cp_index_height_status(f64_from_bits(msg[1]))!=0: return 0
+	var copied: u64=0
+	if s.armed:
+		let paid=cp_work_clone(s:, current:)
+		if paid!=CP_UNUSED:
+			s.entries=paid
+			msg[8]=CP_UNUSED
+			return 10
+		copied=cp_index_copy_cost(s)
+	if op==26:
+		let base=cp_index_base(first: nodes.len, n: s.length, entries: 0)
+		if base!=0:
+			let paid=cp_work_replacement(current: current+copied, reads: 0, central: 0, n: s.length, base:, exhausted: false)
+			if paid!=CP_UNUSED:
+				s.entries=copied+paid
+				s.front=0
+				s.back=0
+				return 9
+	return 0

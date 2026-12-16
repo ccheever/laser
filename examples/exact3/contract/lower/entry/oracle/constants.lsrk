@@ -1,0 +1,21 @@
+// One packed row per expression, in the order of the compatibility test.
+// An absent result differs from a constant empty string.
+fn cl_entry_constants(data: Slice[u8], count: u32, edit dst: Slice[u8]) -> bool:
+  facets fuel
+  var q: FixedArray[u64,1024]=fixed_new()
+  var pos: u32=0
+  for i in 0..<count:
+    let n=data.read_u32_le(pos)
+    let m=data.read_u32_le(pos+4)
+    pos+=8
+    let code=cl_styles_fold(graph: data.tail(pos).take(n), mode: 0, edit q: q.as_mut_slice(), edit dst:)
+    pos+=n
+    if m==CL_NONE:
+      if code<1 or code>4: return false
+    else:
+      if code!=0 or q[6]!=3 or as_u32(q[7])!=m: return false
+      let start=as_u32(q[7]>>32)
+      for j in 0..<m:
+        if dst[start+j]!=data[pos+j]: return false
+      pos+=m
+  return pos==data.len

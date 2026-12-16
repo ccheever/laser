@@ -9,7 +9,7 @@ The ledger distinguishes behavior in a file from completion of that file.
 
 ## What the evidence covers
 
-The recorder produces 28 groups with 3,033 records and 950,051 bytes.
+The recorder produces 30 groups with 3,160 records and 1,244,786 bytes.
 These are records, including resets, requests and operations in traces.
 A single Rust test can produce many records. Each generated
 K test reconstructs its inputs and checks the corresponding Rust results.
@@ -32,7 +32,9 @@ The group hashes and command results are in evidence.json.
 | pairs | 57 | 59 replacements, 19 lookup requests, four seeds and five work traces |
 | traits | 261 | Native commands and four UIKit input vocabularies |
 | tiers | 347 | Tier decisions, 34 raising scopes and seven Swift source checks |
-| catalogue | 24 | Ordered selection across original, permuted and empty catalogues |
+| catalogue | 51 | Vector and reader selections on the stock, permuted and empty tables |
+| publication | 96 | 32 apply headers, 32 drawing headers and 32 ordered membership checks |
+| visits | 4 | Observed hit and preorder counts with the sheet open and with coverage bypassed |
 | measure | 32 | no_std run order, style, text, axis offers and raw metric bits |
 | image_pairs | 57 | Image catalogue with the same four seeds and five work traces |
 | positions | 4 | 360 stack selections and visit counts |
@@ -109,7 +111,7 @@ remains intact. All float payloads travel as raw words.
 
 The typed schema selector preserves input handles for untouched payloads.
 A returned suffix applies the declared typography fields. Rust still
-parses the source JSON, supplies interned names and materializes emitted
+parses the source JSON, lends counted raw spellings and materializes emitted
 artifacts. The record-layout comparison reads type declarations separately
 from rustc's offset and size answers. It checks offset and width of
 padding. An additional byte comparison covers the emitted padding names.
@@ -417,3 +419,105 @@ arms. Wasm ran 69 exported scene tests. The native comparison includes
 The timings in evidence.json are observations on a shared host.
 The check rejected 130 fixed faults and 50 early returns. The integrated
 result remains below rung 3. See AUDIT-RESPONSE.md for the failed targets.
+
+## Ownership pass on compiler 3214567e
+
+The baseline after merging port/exact3 retained 46 rows. Both targets
+approved 1,816 of 3,087 sites. The stock and integration suites had the
+same five failures by name. The old gate returned 101 even with parity.
+The current driver compares the named outcomes, suite count, error
+status and successful binding trace. Compile failures and additional
+test failures still stop the run. The two suite logs retain their
+original results.
+
+The new replay has 78 three-arm tests. Lean approved 1,911 sites and
+left 1,338 residuals per target. The build with no Rust tree reproduced
+the joined source, native archive and production Wasm byte for byte.
+
+### Snapshot publication
+
+The adapter previously made all of the decisions before decoding a
+revision. K now checks the schema, ordering, sessions, removal mask
+and empty delta. It also checks the separate drawing-only path. The
+private oracle bodies come from the pinned snapshot source. The
+recorder stops the ordinary apply comparison at the decode boundary.
+When comparing membership, Rust supplies the original held generation
+for each lookup. K packs the node ID with its removal position, sorts
+the pairs, and recovers the first invalid position even when sorting
+places a later duplicate first. The same array supports binary lookup
+for generation checks. It is staged until validation succeeds. One
+million inputs for each operation matched, including exact diagnostic
+bytes. These comparisons do not exercise subsequent rollback across
+all side maps. That remains Rust work.
+
+### Ordered catalogue projection
+
+A name lookup in the adapter used to scan all schema rows to assign a
+number before calling K. The new input supplies UTF-8 bytes and offsets.
+K compares names directly, preserves the first replacement on a tie
+and identifies feature strings. The runtime projections cover optional
+typography, native and admission versions and image observations.
+One million generated schema selections matched the original selectors.
+The selected objects still borrow Rust-managed JSON payloads. Handling
+arbitrary JSON and retaining unknown fields are open work.
+
+### Counted visits
+
+The module named authored_inert_work.rs is listed as src in the brief.
+It is included only by the test configuration of read.rs. The recorder
+runs that exact Cargo test with output capture disabled, extracts the
+reported counts and reads the asserted hit target. K represents equal
+leaves by an ID range, tests each visited box individually and calls
+the existing K entry coverage classifier. Both 10 and 10,000 rows
+require four visits with coverage. Clearing coverage gives 14 and
+10,004 respectively, for both hit and preorder. The visit stack has
+eight slots for these three-deep test trees. Arbitrary host offsets,
+paint ordering, obscured native nodes and floating-point geometry
+are outside this test.
+
+### Boundary findings
+
+The original grid forced a positive quiet NaN on an infinite edge.
+Computing the invalid difference and retaining the first invalid
+coordinate when two NaNs meet fixed the discrepancy on this host.
+The check compares 567 additional frames by bits. It also generates
+negative zero, infinities, a NaN and a subnormal for geometry and the
+wire fields. These results have only been measured on x86-64.
+The sole zero tie in the codecs is blur.max(+0). The Rust probe checked
+both orders of the two zero signs. For the actual positive second
+operand K and Rust both returned positive zero.
+
+The first unchecked counter experiment trapped in K on usize::MAX.
+K now handles u64 wrap explicitly. The Rust bridge uses the caller's
+arithmetic overflow setting on the wrap edge before publishing the
+Cell. A checked build with debug assertions off and an unchecked build
+with assertions on both matched Rust, including the state following a
+caught panic. Output buffers grow to the final legal u32 capacity.
+The arithmetic probe does not allocate those huge buffers. Fields
+requiring more than one foreign slice still need segmentation.
+
+The five new mutation samples tried 40 faults apiece. The first
+visit-stack sweep found a nonterminating re-entry after a corrupt
+cursor write. Its replacement checks a bound on visits derived from
+the last addressable ID. The final five sweeps had no timeouts. The
+fixed runner compared the generated seed sources with their saved
+baseline copies before importing existing failures. Of 136 final
+controls, 33 were run on changed or new inputs and 103 came from
+identical prior mutant programs. The full check validates the cache.
+The overlay preflight tests a restored Rust route and a discarded K
+answer at each site. A preflight rejection does not establish that
+a replacement would compile. Runtime early-return controls separately
+cover all 52 exported scene bindings.
+
+### Final integration result
+
+The stock and forwarded runs each executed 17 suites. They agree by
+name on 180 passes, five failures and five ignored tests. Both exited
+101. The parity check passed and observed 37 distinct successful K
+bindings. The five failures cover the Appkit switch expectation, the
+generated Swift switch case, the hidden-pixel expectations in painted
+and two iOS configuration checks without the aarch64-apple-ios target.
+All 20 files classified as tests in the brief, plus the test-only visit
+module, were byte-identical to their stock sources. No row was raised
+to rung 3. The 60-line covered-page module is the only newly replayed
+file. This leaves 29 rows at rung 2 and 17 at rung 0.

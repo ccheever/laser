@@ -5,3 +5,10 @@ plan.lsrk	66	6	pair.left==pair.right	false	The root equality check returns befor
 polls.lsrk	19	5	not cd_is_finite(next)	false	The final finiteness guard returns infinity too. A NaN skips both comparisons. If an infinite first sum enters the cutoff branch, the ratio is nonfinite or the step is negative and no later multiple can advance past the origin.
 polls.lsrk	24	6	k<1.0: k=1.0	k<2.0: k=2.0	NM11 changes only a first multiplier of one. That beat already compared at or below the cutoff, so the forward loop tries two and the predecessor check cannot return to one. A nonpositive step or a stalled second beat cannot advance and both paths return infinity.
 cancellations.lsrk	21	9	>	>=	At i=1 the extra iteration decrements i to zero, swaps items[0] with itself and sifts an empty prefix. Empty input never enters the loop.
+cancellations.lsrk	6	36	>	>=	Equal children have identical tickets. Either choice restores the heap with the same multiset, and the only output is a sorted slice of u64.
+cancellations.lsrk	7	14	>=	>	An equal parent and child swap identical words. The child was already a heap root and the extra descent preserves both its order and the multiset.
+cancellations.lsrk	16	18	2	1	The additional starts are leaves. The sift loop never enters for them, and construction continues at the same last parent.
+cancellations.lsrk	21	10	1	0	Only i=1 changes. It swaps index zero with itself and then sifts an empty heap.
+kept.lsrk	132	43	>	>=	For count_at equal to pos the next condition pos-count_at<2 returns the same refusal, without writing.
+kept.lsrk	180	44	>=	>	Descending past equal names swaps only offsets with identical spelling. Extraction still compares adjacent names and rejects duplicates before publishing any row.
+modules.lsrk	42	7	>=	>	At q equal to the section end, tail(q).take(0) is empty. Decimal parsing rejects it and the next iteration has the same p. The missing-colon sentinel still skips the slice.
