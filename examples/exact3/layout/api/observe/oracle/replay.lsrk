@@ -45,5 +45,7 @@ fn la_obs_vectors(data: Slice[u8]) -> u32:
 			if (r>>32)!=v[5] or (r&4294967295)!=v[6]: return ordinal
 		else if v[0]==5:
 			if not la_obs_comparison_case(v.as_slice()): return ordinal
+		else if v[0]==6:
+			if not la_obs_cold_case(v.as_slice()): return ordinal
 		else: return ordinal
 	return 0

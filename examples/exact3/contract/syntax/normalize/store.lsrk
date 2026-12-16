@@ -1,0 +1,41 @@
+// Private work objects use zero for an absent pointer. The header holds
+// type, variant, length, capacity and payload offset. Lists grow by doubling.
+// A zero bump cursor poisons the generation until the caller retries.
+fn cs_norm_new(edit a: Slice[u64], kind, tag, n: u32) -> u32:
+  let p=as_u32(a[0])
+  if p==0 or a.len-p<5 or n>a.len-p-5:
+    a[0]=0
+    return 0
+  a[p]=as_u64(kind)
+  a[p+1]=as_u64(tag)
+  a[p+2]=as_u64(n)
+  a[p+3]=as_u64(n)
+  a[p+4]=as_u64(p+5)
+  a[0]=as_u64(p+5+n)
+  for i in 0..<n: a[p+5+i]=0
+  return p
+
+fn cs_norm_len(a: Slice[u64], x: u32) -> u32:
+  if x==0: return 0
+  return as_u32(a[x+2])
+
+fn cs_norm_get(a: Slice[u64], x, i: u32) -> u32:
+  if x==0 or i>=cs_norm_len(a:, x:): return 0
+  return as_u32(a[as_u32(a[x+4])+i])
+
+fn cs_norm_set(edit a: Slice[u64], x, i, v: u32) -> unit:
+  if x!=0 and i<cs_norm_len(a:, x:): a[as_u32(a[x+4])+i]=as_u64(v)
+  return
+
+fn cs_norm_text(edit a: Slice[u64], s: Slice[u8]) -> u32:
+  let x=cs_norm_new(edit a:, kind: 7, tag: 0, n: s.len)
+  for i in 0..<s.len: cs_norm_set(edit a:, x:, i:, v: as_u32(s[i]))
+  return x
+
+fn cs_norm_eq(a: Slice[u64], x, y: u32) -> bool:
+  if x==0 or y==0: return x==y
+  let n=cs_norm_len(a:, x:)
+  if n!=cs_norm_len(a:, x: y): return false
+  for i in 0..<n:
+    if cs_norm_get(a:, x:, i:)!=cs_norm_get(a:, x: y, i:): return false
+  return true

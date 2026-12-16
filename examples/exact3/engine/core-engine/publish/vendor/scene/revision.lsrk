@@ -1,0 +1,43 @@
+const SCENE_BACK_GUARDED: u32=2147483648
+
+@export_abi
+fn scene_table_bit(table: u32) -> u64:
+	if table>=63: return as_u64(1)<<63
+	return as_u64(1)<<table
+
+@export_abi
+fn scene_node_key(node, generation: u32) -> u64:
+	return as_u64(node)|(as_u64(generation)<<32)
+
+fn scene_modal_group_id(group: u32) -> u32:
+	return group
+
+fn scene_entry_order(n: u64) -> u32:
+	if n>=4294967296: return 4294967295
+	if n>=2147483648: return 4294967294
+	return as_u32(n)
+
+fn scene_stack_order(order: u32) -> u32:
+	return order & ~SCENE_BACK_GUARDED
+
+fn scene_back_guarded(order: u32) -> bool:
+	return (order & SCENE_BACK_GUARDED)!=0
+
+fn scene_with_back_guarded(order: u32, guarded: bool) -> u32:
+	if guarded: return order | SCENE_BACK_GUARDED
+	return scene_stack_order(order)
+
+@export_abi
+fn test_scene_dimensions_entry_order_leaves_room_for_the_back_guard() -> bool:
+	if scene_entry_order(2147483647)!=2147483647: return false
+	if scene_entry_order(2147483648)!=4294967294: return false
+	if scene_entry_order(4294967296)!=4294967295: return false
+	let n=scene_with_back_guarded(order: 42, guarded: true)
+	return scene_back_guarded(n) and scene_stack_order(n)==42
+
+@export_abi
+fn test_scene_mask_and_key() -> bool:
+	if scene_table_bit(62)!=4611686018427387904: return false
+	if scene_table_bit(63)!=9223372036854775808: return false
+	if scene_table_bit(99)!=scene_table_bit(63): return false
+	return scene_node_key(node: 7, generation: 1)==4294967303

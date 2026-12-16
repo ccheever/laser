@@ -112,3 +112,51 @@ pub fn test_at_guard_limit_cleared() -> bool:
 	done[5]=0
 	if at_command_step(edit job: job.as_mut_slice(), done: done.as_slice(), mac: true)!=0: return false
 	return job[2]==3 and job[3]==21 and job[15]==0 and job[16]==3
+
+// api.lsrk 21 and 27: a tuple without its first or second argument is
+// refused before any mode runs, even a mode that ignores its arguments.
+pub fn test_at_guard_tuple_arity() -> bool:
+	var d: FixedArray[u8,256]=fixed_new()
+	if at_guard_n(m: 60, s: b"[]", edit d: d.as_mut_slice())!=0: return false
+	if at_guard_n(m: 60, s: b"[0]", edit d: d.as_mut_slice())==0: return false
+	if at_guard_n(m: 34, s: b"[\"prebuild_host\"]", edit d: d.as_mut_slice())!=0: return false
+	return at_guard_n(m: 34, s: b"[\"prebuild_host\",null]", edit d: d.as_mut_slice())>0
+
+// requests.lsrk 94: terminal lines that are not a list print nothing,
+// as Rust's as_array() gives None.
+pub fn test_at_guard_terminal_lines() -> bool:
+	var d: FixedArray[u8,256]=fixed_new()
+	if at_guard_n(m: 33, s: b"[{\"lines\":{\"a\":\"b\"}}]", edit d: d.as_mut_slice())!=2 or d[0]!=91 or d[1]!=93: return false
+	if at_guard_n(m: 33, s: b"[{}]", edit d: d.as_mut_slice())!=2: return false
+	return at_guard_n(m: 33, s: b"[{\"lines\":[\"a\",1]}]", edit d: d.as_mut_slice())==5
+
+// process.lsrk 97: a child result without its launch error or success
+// cell is refused.
+pub fn test_at_guard_run_arity() -> bool:
+	var d: FixedArray[u8,256]=fixed_new()
+	if at_guard_n(m: 40, s: b"[\"p\",[],\"s\",null]", edit d: d.as_mut_slice())!=0: return false
+	if at_guard_n(m: 40, s: b"[\"p\",[],\"s\"]", edit d: d.as_mut_slice())!=0: return false
+	return at_guard_n(m: 40, s: b"[\"p\",[],\"s\",null,false]", edit d: d.as_mut_slice())>0
+
+// host.lsrk 39: only the child request names the suite (argument 1);
+// the envelope requests name argument 0.
+pub fn test_at_guard_qualification_handles() -> bool:
+	facets fuel
+	var job: FixedArray[u64,17]=fixed_new()
+	var done: FixedArray[u64,8]=fixed_new()
+	if at_qualification_step(edit job: job.as_mut_slice(), done: done.as_slice().take(0))!=0: return false
+	if job[3]!=4 or job[13]!=0: return false
+	for i in 0..<4:
+		done[i]=job[9+i]
+	done[4]=1
+	if at_qualification_step(edit job: job.as_mut_slice(), done: done.as_slice())!=0: return false
+	if job[3]!=9 or job[13]!=0: return false
+	for i in 0..<4:
+		done[i]=job[9+i]
+	done[4]=0
+	if at_qualification_step(edit job: job.as_mut_slice(), done: done.as_slice())!=0: return false
+	if job[3]!=21 or job[13]!=1: return false
+	for i in 0..<4:
+		done[i]=job[9+i]
+	if at_qualification_step(edit job: job.as_mut_slice(), done: done.as_slice())!=0: return false
+	return job[3]==8 and job[13]==0

@@ -38,3 +38,10 @@ The root check uses unchanged copies of the scene, schema, motion,
 graphics, clipboard, route, core-link and base code already listed in
 the group manifests. Extend the loans from those owners before
 retiring the remaining host calls. Do not fork their layouts.
+
+## Diagnostic labels in use
+
+The session error writer now consumes the exact-model verdict
+list and the exact-location reason strings through the vendored
+files under `vendor/model` and `vendor/location`. The outstanding
+deadline request concerns the armed token and dispatch itself.

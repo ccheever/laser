@@ -136,8 +136,9 @@ check. It counts unchanged physical lines there, ignoring blank and
 comment-only lines, with the original file length as denominator.
 The counts include signatures and delimiters and exclude rewritten
 adapter glue. They estimate the affected share, not a measure of effort
-or a claim that every such line must stay Rust. For examples the
-ranges count the bootstrap or module declaration directly.
+or a claim that every such line must stay Rust. For the picture page the
+range identifies the original bootstrap region. The adapter now dispatches
+K requests for that region. Its size is not a verbatim line count.
 
 | Rust file and measured lines | Share | Capability needed and remaining work | Minimal K |
 |---|---:|---|---|
@@ -150,7 +151,7 @@ ranges count the bootstrap or module declaration directly.
 | pictures.rs 33–255,317–419 | 204/419 (48.7%) | Shared live Shelf subscription. Rust holds catalogue and custom glyph state shared with the uploader. A snapshot would miss readiness changes. K chooses array, keep, region and pending actions. | loans.lsrk |
 | sync.rs 11–99,124–167,185–460 | 324/460 (70.4%) | Changes-to-Records session with intact payload generations. Rust enumerates owners and performs record edits. K directs ordering, cache edits, pose flags and batching. | identity.lsrk |
 | text.rs 19–49,400–439,591–768 | 198/768 (25.8%) | Const evaluation across the K ABI for Glyph and GlyphSetId. Rust also retains the live custom set selection and registration. K owns layout, validation, text edits and indexed parts. | glyph.lsrk |
-| examples/picture_wait_wasm.rs 57–70 | 14/86 (16.3%) | Live shelf and renderer bootstrap. K chooses inputs, runs the request sequence and checks tint. Rust constructs the game, arrival, sim and view. Both cfg paths ran on the native host. | loans.lsrk |
+| examples/picture_wait_wasm.rs 57–70 | 14/86 (16.3%) | K orders shelf creation, arrival, renderer, registration, simulation and view setup. Rust retains the live instances and the renderer loan captured by the upload callback. Catalogue and record construction still use host asset APIs. Both cfg paths run in the overlaid example on the native host. | loans.lsrk |
 
 The shader extensions, look wrappers and resource setup above contain
 further separable engineering work. The named capability blocks **full
@@ -164,7 +165,7 @@ Run `python3 repro/check.py` from the crate with the check environment.
 It stages the unchanged renderer types in scratch, then builds the K
 files and asks the pinned Rust compiler to project the actual restricted
 fields and to invoke a generated binding in a const function. The
-negative cases are outside the positive check. On 335a4d45 and rustc
+negative cases are outside the positive check. On 3214567e and rustc
 1.100.1, identity.lsrk passed 2/2 and loans.lsrk passed 1/1 in all
 three arms. The former constructs two incompatible payload histories
 with identical public index and length and two different clips in the
@@ -261,7 +262,7 @@ same compiler and checker digests at the start and the end.
 
 ### Update 6 probes
 
-At 335a4d45 the same borrow.lsrk command reports
+At 335a4d45 and 3214567e the same borrow.lsrk command reports
 `borrow.lsrk: K line 2: public record fields require a fixed-width integer, float, bool or shared record`.
 The Wasm arena diagnostic and the native C-only result above reproduce
 unchanged. The Rust ABI still accepts separate glyph and kerning windows.

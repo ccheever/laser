@@ -34,7 +34,7 @@ impl SimpleTree {
         r[2]=u64::from(n.parent.is_some());
         r[3]=n.epoch.0;
         r[4]=n.style_epoch.0;
-        r[8]=u64::from(tree_count(n.text().len()));
+        r[8]=n.text().len() as u64;
         r[9]=n.text.as_ref().map_or(0,|t|t.version.0);
         r[11]=n.paragraph_limit.map_or(0,|v|u64::from(v.get()));
         r[12]=u64::from(n.has_leaf);
