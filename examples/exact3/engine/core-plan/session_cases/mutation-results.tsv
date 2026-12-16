@@ -1,99 +1,90 @@
 file	line	class	was	became	result	seconds	source
-session_cases/oracle/replay.lsrk	5	1	cell[0]!=before	false	refused	2	if cell[0]!=before: return false
-session_cases/oracle/replay.lsrk	5	1	cell[0]!=before	true	refused	1	if cell[0]!=before: return false
-session_cases/oracle/replay.lsrk	5	1	!=	==	refused	1	if cell[0]!=before: return false
-session_cases/oracle/replay.lsrk	5	1	false	true	refused	1	if cell[0]!=before: return false
+session_cases/oracle/replay.lsrk	5	1	cell[0]!=before	false	refused	1	if cell[0]!=before: return false
+session_cases/oracle/replay.lsrk	5	1	cell[0]!=before	true	refused	0	if cell[0]!=before: return false
+session_cases/oracle/replay.lsrk	5	1	!=	==	refused	0	if cell[0]!=before: return false
+session_cases/oracle/replay.lsrk	5	1	false	true	refused	0	if cell[0]!=before: return false
 session_cases/oracle/replay.lsrk	5	3	0	1	refused	1	if cell[0]!=before: return false
-session_cases/oracle/replay.lsrk	7	1	and	or	refused	2	return got==status and cell[0]==after
+session_cases/oracle/replay.lsrk	7	1	and	or	refused	1	return got==status and cell[0]==after
+session_cases/oracle/replay.lsrk	7	1	==	!=	refused	0	return got==status and cell[0]==after
 session_cases/oracle/replay.lsrk	7	1	==	!=	refused	1	return got==status and cell[0]==after
-session_cases/oracle/replay.lsrk	7	1	==	!=	refused	1	return got==status and cell[0]==after
-session_cases/oracle/replay.lsrk	7	3	0	1	refused	1	return got==status and cell[0]==after
-session_cases/oracle/turns.lsrk	6	1	true	false	refused	6	s.ready=true
-session_cases/oracle/turns.lsrk	9	3	10	9	refused	3	var msg: FixedArray[u64,10]=fixed_new()
+session_cases/oracle/replay.lsrk	7	3	0	1	refused	0	return got==status and cell[0]==after
+session_cases/oracle/turns.lsrk	6	1	true	false	refused	1	s.ready=true
+session_cases/oracle/turns.lsrk	9	3	10	9	refused	1	var msg: FixedArray[u64,10]=fixed_new()
 session_cases/oracle/turns.lsrk	9	3	10	11	refused	2	var msg: FixedArray[u64,10]=fixed_new()
-session_cases/oracle/turns.lsrk	10	3	0	1	refused	4	msg[0]=present
-session_cases/oracle/turns.lsrk	11	3	1	0	refused	3	msg[1]=now
-session_cases/oracle/turns.lsrk	11	3	1	2	refused	4	msg[1]=now
-session_cases/oracle/turns.lsrk	12	1	false	true	refused	3	if cp_session_cases_call(edit s:, op: 16, edit msg: msg.as_mut_slice())!=0: return false
-session_cases/oracle/turns.lsrk	12	1	cp_session_cases_call(edit s:, op: 16, edit msg: msg.as_mut_slice())!=0	false	refused	5	if cp_session_cases_call(edit s:, op: 16, edit msg: msg.as_mut_slice())!=0: return false
-session_cases/oracle/turns.lsrk	12	1	cp_session_cases_call(edit s:, op: 16, edit msg: msg.as_mut_slice())!=0	true	refused	4	if cp_session_cases_call(edit s:, op: 16, edit msg: msg.as_mut_slice())!=0: return false
-session_cases/oracle/turns.lsrk	12	1	!=	==	refused	4	if cp_session_cases_call(edit s:, op: 16, edit msg: msg.as_mut_slice())!=0: return false
-session_cases/oracle/turns.lsrk	12	3	16	17	refused	2	if cp_session_cases_call(edit s:, op: 16, edit msg: msg.as_mut_slice())!=0: return false
-session_cases/oracle/turns.lsrk	12	3	16	15	refused	2	if cp_session_cases_call(edit s:, op: 16, edit msg: msg.as_mut_slice())!=0: return false
-session_cases/oracle/turns.lsrk	12	3	0	1	refused	3	if cp_session_cases_call(edit s:, op: 16, edit msg: msg.as_mut_slice())!=0: return false
-session_cases/oracle/turns.lsrk	13	1	s.clock!=before or msg[0]!=tentative	false	refused	3	if s.clock!=before or msg[0]!=tentative: return false
-session_cases/oracle/turns.lsrk	13	1	s.clock!=before or msg[0]!=tentative	true	refused	4	if s.clock!=before or msg[0]!=tentative: return false
-session_cases/oracle/turns.lsrk	13	1	false	true	refused	4	if s.clock!=before or msg[0]!=tentative: return false
+session_cases/oracle/turns.lsrk	10	3	0	1	refused	2	msg[0]=present
+session_cases/oracle/turns.lsrk	11	3	1	0	refused	1	msg[1]=now
+session_cases/oracle/turns.lsrk	12	1	false	true	refused	1	if cp_session_cases_call(edit s:, op: 16, edit msg: msg.as_mut_slice())!=0: return false
+session_cases/oracle/turns.lsrk	12	1	cp_session_cases_call(edit s:, op: 16, edit msg: msg.as_mut_slice())!=0	false	refused	1	if cp_session_cases_call(edit s:, op: 16, edit msg: msg.as_mut_slice())!=0: return false
+session_cases/oracle/turns.lsrk	12	1	cp_session_cases_call(edit s:, op: 16, edit msg: msg.as_mut_slice())!=0	true	refused	1	if cp_session_cases_call(edit s:, op: 16, edit msg: msg.as_mut_slice())!=0: return false
+session_cases/oracle/turns.lsrk	12	1	!=	==	refused	1	if cp_session_cases_call(edit s:, op: 16, edit msg: msg.as_mut_slice())!=0: return false
+session_cases/oracle/turns.lsrk	12	3	16	17	refused	1	if cp_session_cases_call(edit s:, op: 16, edit msg: msg.as_mut_slice())!=0: return false
+session_cases/oracle/turns.lsrk	12	3	16	15	refused	1	if cp_session_cases_call(edit s:, op: 16, edit msg: msg.as_mut_slice())!=0: return false
+session_cases/oracle/turns.lsrk	13	1	s.clock!=before or msg[0]!=tentative	false	refused	1	if s.clock!=before or msg[0]!=tentative: return false
+session_cases/oracle/turns.lsrk	13	1	s.clock!=before or msg[0]!=tentative	true	refused	2	if s.clock!=before or msg[0]!=tentative: return false
+session_cases/oracle/turns.lsrk	13	1	false	true	refused	3	if s.clock!=before or msg[0]!=tentative: return false
 session_cases/oracle/turns.lsrk	13	1	!=	==	refused	2	if s.clock!=before or msg[0]!=tentative: return false
-session_cases/oracle/turns.lsrk	13	1	or	and	refused	4	if s.clock!=before or msg[0]!=tentative: return false
-session_cases/oracle/turns.lsrk	13	1	!=	==	refused	3	if s.clock!=before or msg[0]!=tentative: return false
-session_cases/oracle/turns.lsrk	13	3	0	1	refused	2	if s.clock!=before or msg[0]!=tentative: return false
+session_cases/oracle/turns.lsrk	13	1	or	and	refused	2	if s.clock!=before or msg[0]!=tentative: return false
+session_cases/oracle/turns.lsrk	13	1	!=	==	refused	1	if s.clock!=before or msg[0]!=tentative: return false
 session_cases/oracle/turns.lsrk	14	3	1	2	refused	2	msg[1]=accepted
-session_cases/oracle/turns.lsrk	14	3	1	0	refused	3	msg[1]=accepted
-session_cases/oracle/turns.lsrk	15	1	!=	==	refused	7	if cp_session_cases_call(edit s:, op: finish, edit msg: msg.as_mut_slice())!=0: return false
-session_cases/oracle/turns.lsrk	15	1	cp_session_cases_call(edit s:, op: finish, edit msg: msg.as_mut_slice())!=0	false	refused	6	if cp_session_cases_call(edit s:, op: finish, edit msg: msg.as_mut_slice())!=0: return false
-session_cases/oracle/turns.lsrk	15	1	false	true	refused	3	if cp_session_cases_call(edit s:, op: finish, edit msg: msg.as_mut_slice())!=0: return false
-session_cases/oracle/turns.lsrk	15	1	cp_session_cases_call(edit s:, op: finish, edit msg: msg.as_mut_slice())!=0	true	refused	3	if cp_session_cases_call(edit s:, op: finish, edit msg: msg.as_mut_slice())!=0: return false
-session_cases/oracle/turns.lsrk	15	3	0	1	refused	2	if cp_session_cases_call(edit s:, op: finish, edit msg: msg.as_mut_slice())!=0: return false
-session_cases/oracle/turns.lsrk	16	1	not	(removed)	refused	3	return msg[0]==after and s.clock==after and not s.sampling
-session_cases/oracle/turns.lsrk	16	1	==	!=	refused	5	return msg[0]==after and s.clock==after and not s.sampling
-session_cases/oracle/turns.lsrk	16	1	==	!=	refused	4	return msg[0]==after and s.clock==after and not s.sampling
+session_cases/oracle/turns.lsrk	15	1	!=	==	refused	1	if cp_session_cases_call(edit s:, op: finish, edit msg: msg.as_mut_slice())!=0: return false
+session_cases/oracle/turns.lsrk	15	1	cp_session_cases_call(edit s:, op: finish, edit msg: msg.as_mut_slice())!=0	false	refused	1	if cp_session_cases_call(edit s:, op: finish, edit msg: msg.as_mut_slice())!=0: return false
+session_cases/oracle/turns.lsrk	15	1	false	true	refused	1	if cp_session_cases_call(edit s:, op: finish, edit msg: msg.as_mut_slice())!=0: return false
+session_cases/oracle/turns.lsrk	15	1	cp_session_cases_call(edit s:, op: finish, edit msg: msg.as_mut_slice())!=0	true	refused	2	if cp_session_cases_call(edit s:, op: finish, edit msg: msg.as_mut_slice())!=0: return false
+session_cases/oracle/turns.lsrk	15	3	0	1	refused	1	if cp_session_cases_call(edit s:, op: finish, edit msg: msg.as_mut_slice())!=0: return false
+session_cases/oracle/turns.lsrk	16	1	not	(removed)	refused	1	return msg[0]==after and s.clock==after and not s.sampling
+session_cases/oracle/turns.lsrk	16	1	==	!=	refused	1	return msg[0]==after and s.clock==after and not s.sampling
+session_cases/oracle/turns.lsrk	16	1	==	!=	refused	2	return msg[0]==after and s.clock==after and not s.sampling
 session_cases/oracle/turns.lsrk	16	1	and	or	SURVIVED	3	return msg[0]==after and s.clock==after and not s.sampling
-session_cases/oracle/turns.lsrk	16	1	and	or	refused	2	return msg[0]==after and s.clock==after and not s.sampling
+session_cases/oracle/turns.lsrk	16	1	and	or	refused	3	return msg[0]==after and s.clock==after and not s.sampling
 session_cases/oracle/turns.lsrk	16	3	0	1	refused	2	return msg[0]==after and s.clock==after and not s.sampling
-session_cases/oracle/turns.lsrk	20	3	1	2	refused	3	const CP_SESSION_CASES_WRITE: u32=1
-session_cases/oracle/turns.lsrk	20	3	1	0	refused	4	const CP_SESSION_CASES_WRITE: u32=1
-session_cases/oracle/turns.lsrk	24	3	5	6	SURVIVED	6	var table: FixedArray[u32,5]=fixed_new()
-session_cases/oracle/turns.lsrk	24	3	5	4	refused	4	var table: FixedArray[u32,5]=fixed_new()
-session_cases/oracle/turns.lsrk	25	3	1	2	SURVIVED	2	var aux: FixedArray[u32,1]=fixed_new()
-session_cases/oracle/turns.lsrk	25	3	1	0	refused	1	var aux: FixedArray[u32,1]=fixed_new()
-session_cases/oracle/turns.lsrk	26	3	192	191	SURVIVED	2	var stack: FixedArray[u32,192]=fixed_new()
-session_cases/oracle/turns.lsrk	26	3	192	193	SURVIVED	2	var stack: FixedArray[u32,192]=fixed_new()
-session_cases/oracle/turns.lsrk	27	3	0	1	refused	2	table[0]=tag
+session_cases/oracle/turns.lsrk	20	3	1	2	refused	2	const CP_SESSION_CASES_WRITE: u32=1
+session_cases/oracle/turns.lsrk	24	3	5	6	SURVIVED	3	var table: FixedArray[u32,5]=fixed_new()
+session_cases/oracle/turns.lsrk	24	3	5	4	refused	1	var table: FixedArray[u32,5]=fixed_new()
+session_cases/oracle/turns.lsrk	25	3	1	2	SURVIVED	4	var aux: FixedArray[u32,1]=fixed_new()
+session_cases/oracle/turns.lsrk	26	3	192	191	SURVIVED	6	var stack: FixedArray[u32,192]=fixed_new()
+session_cases/oracle/turns.lsrk	26	3	192	193	SURVIVED	4	var stack: FixedArray[u32,192]=fixed_new()
+session_cases/oracle/turns.lsrk	27	3	0	1	refused	1	table[0]=tag
 session_cases/oracle/turns.lsrk	28	3	0xffffffff	0x100000000	refused	0	table[1]=0xffffffff
-session_cases/oracle/turns.lsrk	28	3	0xffffffff	0xfffffffe	SURVIVED	3	table[1]=0xffffffff
-session_cases/oracle/turns.lsrk	28	3	1	0	refused	3	table[1]=0xffffffff
-session_cases/oracle/turns.lsrk	28	3	1	2	SURVIVED	4	table[1]=0xffffffff
-session_cases/oracle/turns.lsrk	29	3	0	1	refused	5	"return cp_session_candidate(use_case: CP_SESSION_CASES_WRITE, ty: 0, rows: table.as_slice(), fields: aux.as_slice().take(0), names: b"""", edit value:, edit stack: stack.as_mut_slice())"
-session_cases/oracle/turns.lsrk	29	3	0	1	SURVIVED	3	"return cp_session_candidate(use_case: CP_SESSION_CASES_WRITE, ty: 0, rows: table.as_slice(), fields: aux.as_slice().take(0), names: b"""", edit value:, edit stack: stack.as_mut_slice())"
-session_cases/oracle/route.lsrk	19	3	8192	8191	SURVIVED	9	var heap: FixedArray[u32,8192]=fixed_new()
-session_cases/oracle/route.lsrk	19	3	8192	8193	SURVIVED	15	var heap: FixedArray[u32,8192]=fixed_new()
-session_cases/oracle/route.lsrk	21	3	4	5	refused	4	let count=plan.len/4
-session_cases/oracle/route.lsrk	21	3	4	3	refused	8	let count=plan.len/4
+session_cases/oracle/turns.lsrk	28	3	0xffffffff	0xfffffffe	SURVIVED	4	table[1]=0xffffffff
+session_cases/oracle/turns.lsrk	29	3	0	1	refused	1	"return cp_session_candidate(use_case: CP_SESSION_CASES_WRITE, ty: 0, rows: table.as_slice(), fields: aux.as_slice().take(0), names: b"""", edit value:, edit stack: stack.as_mut_slice())"
+session_cases/oracle/turns.lsrk	29	3	0	1	SURVIVED	5	"return cp_session_candidate(use_case: CP_SESSION_CASES_WRITE, ty: 0, rows: table.as_slice(), fields: aux.as_slice().take(0), names: b"""", edit value:, edit stack: stack.as_mut_slice())"
+session_cases/oracle/route.lsrk	19	3	8192	8191	SURVIVED	11	var heap: FixedArray[u32,8192]=fixed_new()
+session_cases/oracle/route.lsrk	21	3	4	5	refused	5	let count=plan.len/4
+session_cases/oracle/route.lsrk	21	3	4	3	refused	5	let count=plan.len/4
 session_cases/oracle/route.lsrk	22	1	<	<=	refused	0	for i in 0..<count: data[i]=plan.read_u32_le(i*4)
 session_cases/oracle/route.lsrk	22	3	4	5	refused	5	for i in 0..<count: data[i]=plan.read_u32_le(i*4)
-session_cases/oracle/route.lsrk	22	3	4	3	refused	11	for i in 0..<count: data[i]=plan.read_u32_le(i*4)
-session_cases/oracle/route.lsrk	23	1	==	!=	refused	5	seen.plan_ok=cr_new(p: data.as_slice(), edit h:)==0
-session_cases/oracle/route.lsrk	23	3	0	1	refused	13	seen.plan_ok=cr_new(p: data.as_slice(), edit h:)==0
+session_cases/oracle/route.lsrk	22	3	4	3	refused	5	for i in 0..<count: data[i]=plan.read_u32_le(i*4)
+session_cases/oracle/route.lsrk	23	1	==	!=	refused	6	seen.plan_ok=cr_new(p: data.as_slice(), edit h:)==0
+session_cases/oracle/route.lsrk	23	3	0	1	refused	5	seen.plan_ok=cr_new(p: data.as_slice(), edit h:)==0
 session_cases/oracle/route.lsrk	24	1	not	(removed)	refused	5	if not seen.plan_ok: return 1
-session_cases/oracle/route.lsrk	24	1	not seen.plan_ok	true	refused	4	if not seen.plan_ok: return 1
-session_cases/oracle/route.lsrk	24	1	not seen.plan_ok	false	SURVIVED	4	if not seen.plan_ok: return 1
+session_cases/oracle/route.lsrk	24	1	not seen.plan_ok	true	refused	5	if not seen.plan_ok: return 1
+session_cases/oracle/route.lsrk	24	1	not seen.plan_ok	false	SURVIVED	11	if not seen.plan_ok: return 1
 session_cases/oracle/route.lsrk	24	3	1	2	SURVIVED	11	if not seen.plan_ok: return 1
-session_cases/oracle/route.lsrk	24	3	1	0	SURVIVED	15	if not seen.plan_ok: return 1
-session_cases/oracle/route.lsrk	25	3	0	1	refused	9	"let v=cr_launch(raw: LAUNCH_DATA, fallback: b""/"", rooted: 0, boot: 0, edit h:)"
-session_cases/oracle/route.lsrk	25	3	0	1	SURVIVED	7	"let v=cr_launch(raw: LAUNCH_DATA, fallback: b""/"", rooted: 0, boot: 0, edit h:)"
-session_cases/oracle/route.lsrk	27	1	false	true	SURVIVED	5	let r=cr_router(v:, rooted: false, edit h:)
+session_cases/oracle/route.lsrk	24	3	1	0	SURVIVED	11	if not seen.plan_ok: return 1
+session_cases/oracle/route.lsrk	25	3	0	1	refused	5	"let v=cr_launch(raw: LAUNCH_DATA, fallback: b""/"", rooted: 0, boot: 0, edit h:)"
+session_cases/oracle/route.lsrk	25	3	0	1	SURVIVED	11	"let v=cr_launch(raw: LAUNCH_DATA, fallback: b""/"", rooted: 0, boot: 0, edit h:)"
+session_cases/oracle/route.lsrk	27	1	false	true	SURVIVED	12	let r=cr_router(v:, rooted: false, edit h:)
 session_cases/oracle/route.lsrk	28	1	!=	==	refused	5	seen.valid=r!=0
-session_cases/oracle/route.lsrk	28	3	0	1	SURVIVED	4	seen.valid=r!=0
-session_cases/oracle/route.lsrk	29	1	not seen.valid	true	refused	6	if not seen.valid: return 2
+session_cases/oracle/route.lsrk	28	3	0	1	SURVIVED	12	seen.valid=r!=0
+session_cases/oracle/route.lsrk	29	1	not seen.valid	true	refused	5	if not seen.valid: return 2
 session_cases/oracle/route.lsrk	29	1	not	(removed)	refused	5	if not seen.valid: return 2
-session_cases/oracle/route.lsrk	29	1	not seen.valid	false	SURVIVED	5	if not seen.valid: return 2
-session_cases/oracle/route.lsrk	29	3	2	1	SURVIVED	14	if not seen.valid: return 2
+session_cases/oracle/route.lsrk	29	1	not seen.valid	false	SURVIVED	10	if not seen.valid: return 2
+session_cases/oracle/route.lsrk	29	3	2	1	SURVIVED	13	if not seen.valid: return 2
 session_cases/oracle/route.lsrk	29	3	2	3	SURVIVED	12	if not seen.valid: return 2
-session_cases/oracle/route.lsrk	32	3	0	1	refused	16	let tab=rtAt(a: rtTabs(r:, h:), i: 0, h:)
-session_cases/oracle/route.lsrk	34	3	0	1	refused	6	let first=rtAt(a: stack, i: 0, h:)
+session_cases/oracle/route.lsrk	32	3	0	1	refused	5	let tab=rtAt(a: rtTabs(r:, h:), i: 0, h:)
+session_cases/oracle/route.lsrk	34	3	0	1	refused	5	let first=rtAt(a: stack, i: 0, h:)
 session_cases/oracle/route.lsrk	35	3	1	0	refused	5	let second=rtAt(a: stack, i: 1, h:)
 session_cases/oracle/route.lsrk	35	3	1	2	refused	5	let second=rtAt(a: stack, i: 1, h:)
-session_cases/oracle/route.lsrk	41	1	!=	==	refused	5	seen.repeat_valid=cr_router(v: duplicate, rooted: false, edit h:)!=0
-session_cases/oracle/route.lsrk	41	1	false	true	SURVIVED	4	seen.repeat_valid=cr_router(v: duplicate, rooted: false, edit h:)!=0
+session_cases/oracle/route.lsrk	41	1	!=	==	refused	6	seen.repeat_valid=cr_router(v: duplicate, rooted: false, edit h:)!=0
+session_cases/oracle/route.lsrk	41	1	false	true	SURVIVED	11	seen.repeat_valid=cr_router(v: duplicate, rooted: false, edit h:)!=0
 session_cases/oracle/route.lsrk	41	3	0	1	refused	6	seen.repeat_valid=cr_router(v: duplicate, rooted: false, edit h:)!=0
-session_cases/oracle/route.lsrk	47	1	false	true	SURVIVED	5	seen.missing_valid=cr_router(v: unmatched, rooted: false, edit h:)!=0
-session_cases/oracle/route.lsrk	47	1	!=	==	refused	7	seen.missing_valid=cr_router(v: unmatched, rooted: false, edit h:)!=0
-session_cases/oracle/route.lsrk	47	3	0	1	refused	18	seen.missing_valid=cr_router(v: unmatched, rooted: false, edit h:)!=0
-session_cases/oracle/route.lsrk	48	1	false	true	SURVIVED	5	seen.unit_valid=cr_router(v: 0, rooted: false, edit h:)!=0
+session_cases/oracle/route.lsrk	47	1	false	true	SURVIVED	13	seen.missing_valid=cr_router(v: unmatched, rooted: false, edit h:)!=0
+session_cases/oracle/route.lsrk	47	1	!=	==	refused	5	seen.missing_valid=cr_router(v: unmatched, rooted: false, edit h:)!=0
+session_cases/oracle/route.lsrk	47	3	0	1	refused	5	seen.missing_valid=cr_router(v: unmatched, rooted: false, edit h:)!=0
+session_cases/oracle/route.lsrk	48	1	false	true	SURVIVED	10	seen.unit_valid=cr_router(v: 0, rooted: false, edit h:)!=0
 session_cases/oracle/route.lsrk	48	1	!=	==	refused	5	seen.unit_valid=cr_router(v: 0, rooted: false, edit h:)!=0
 session_cases/oracle/route.lsrk	48	3	0	1	refused	6	seen.unit_valid=cr_router(v: 0, rooted: false, edit h:)!=0
-session_cases/oracle/route.lsrk	48	3	0	1	SURVIVED	7	seen.unit_valid=cr_router(v: 0, rooted: false, edit h:)!=0
-session_cases/oracle/route.lsrk	49	3	5	4	refused	7	seen.heap_error=h[5]
-session_cases/oracle/route.lsrk	49	3	5	6	refused	6	seen.heap_error=h[5]
-session_cases/oracle/route.lsrk	50	3	0	1	refused	16	return 0
+session_cases/oracle/route.lsrk	48	3	0	1	SURVIVED	12	seen.unit_valid=cr_router(v: 0, rooted: false, edit h:)!=0
+session_cases/oracle/route.lsrk	49	3	5	4	refused	6	seen.heap_error=h[5]
+session_cases/oracle/route.lsrk	49	3	5	6	refused	5	seen.heap_error=h[5]
+session_cases/oracle/route.lsrk	50	3	0	1	refused	5	return 0

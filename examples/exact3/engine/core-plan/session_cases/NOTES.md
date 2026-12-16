@@ -8,26 +8,19 @@ with CpTimerStore, CpLiveStore and CpSession. Use the published
 regions table together with those owners. The direct forged-router
 fixture builds its copy of the engine/core-route graph separately.
 
-The four rows of oracle/font.tsv retain the route-font source variants,
-missing-link counts, guard-call mask and named-style flag. The outstanding
-production operations are closed style admission, cp_guard_calls and
-cp_names_text_style. Follow up with styles and admission when those
-functions land. The other gap is the 64-bit Rust-only size_of assertion
-for MountedRegion and Prepared. No K counterpart measures those types.
-Keep both files partial.
+The four variants in oracle/font.tsv now drive cp_guard_calls,
+cp_names_text_style, cp_bind_selected_style and cp_admission_binding_gap.
+The host supplies parsed declarations. All five tests/routes.rs cases
+have K replay coverage. The private Rust-only size_of assertion for
+MountedRegion and Prepared keeps src/state_work_tests.rs partial.
 
-The default comparison now accepts identical stock and mounted
-census failures only after matching all names, results and census bytes.
-The failure still prevents rung 3. Run exact-core-cost serially for
-repeatable heap measurements. The session-only overlay held 155,024
-bytes for one row. With the published K regions table the serial phases
-test measured 154,936 bytes. This leaves only 64 bytes of margin on
-this host. Keep the one-row limit at 155,000.
+The current session overlay calls cp_session_invoke, which performs
+preflight inside K. The observer reads the returned phase, and reads
+the numeric write check from settlement. It compares the full region
+request including the two callback bits. Both omit and altered-return
+controls run against each of the 15 projected entries.
 
-At integration revision aa4e82d684, the parent ledger stops with
-`AssertionError: (PosixPath('clocks/coverage.csv'), PosixPath('clocks/session/live_store.lsrk'))`.
-The two clocks rows contain six paths relative to the crate
-that resolve under session/. The parent currently prefixes clocks/ on sibling paths. Please
-recognize sibling group names from GROUPS.tsv as crate-relative when
-resolving K sources in oracle/ledger.py. The eleven session_cases
-paths, counts, ownership and local K sources check independently.
+The parent ledger at 31a620780c resolves the clocks group's sibling
+paths and validates all 115 rows. The stock census discrepancy still
+prevents rung 3. Keep the dependent heap check serial with the original
+155,000-byte limit. See research.md for the measured margin.

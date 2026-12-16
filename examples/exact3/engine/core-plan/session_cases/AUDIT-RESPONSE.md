@@ -1,0 +1,106 @@
+# Session cases audit response
+
+The reviewer found six gaps in the evidence and no wrong production
+answer. The changes below are in the session_cases test group. Production
+providers stay with their defining groups.
+
+## G1. Region callbacks
+
+The stock observer now binds the two original predicates for page append
+and member questions. It passes those decisions to the original Rust
+branches and records their bits along with the outer request. The mounted
+observer records the complete K result. The portable replay compares the
+integer directly. Two existing dictionary rows now expect 5. The 256 new
+region rows in oracle/edges.tsv cross all six booleans with the four
+combinations of the windows and pagination bits. They include page
+presence with pagination both selected and unselected and exercise the
+complete answer set of 0, 1, 5 and 7.
+
+## G2. Product selection
+
+The mount projection takes the original condition from state/mount.rs
+and tries both values of stateful_flag with five masks, including 2 and
+STATEFUL alone. The region and preparation projections use the original
+conditions extracted by session/oracle/inputs.py. TIMERS alone and its
+complement distinguish the timer bit from other product features.
+
+## G3. Tasks, effects and end-of-pool spans
+
+The 32 preparation inputs cover all four results, including simultaneous
+timer and data work. The eight effect inputs vary commands, timer updates
+and live time independently. Sixteen render inputs exercise both sides
+of every boolean. Four parent inputs compile the landed list with true
+and false virtualized values. The Rust oracle reads the original plan.
+The observer repacks the same byte spans so the tested expression ends
+exactly at the end of the pool and again one byte before the end.
+A separate ABI test checks node width, odd binding length, end offsets
+and an oversized span. Rust plans supply a u8 node type and paired words.
+
+## G4. Clock endpoints
+
+A real boot at negative zero followed by advance of negative zero changes
+the clock to positive zero. The clock replay checks both bit patterns.
+The sampling projection uses the Rust sampled method on a clock and its
+state field. The 72 rows include the last exact millisecond and its
+successor, signed zero ties, nonfinite inputs, absent time, acceptance
+and rollback. Although the comparison of equal nonzero times cannot
+distinguish M9, the bit patterns of the two zeros can.
+
+## G5. Dependency provenance
+
+All 40 selected files in vendor/engine/core-route match the provider
+at integration revision 31a620780c. The order file includes the current
+location helpers and base text. Assembly removes imports and export
+annotations from vendored fragments and normalizes indentation exactly
+as the provider does. The old loop substitutions are gone. The forged
+router replay compares positional encodings and each validation result.
+The check compares all 28 consumed base files against the newest published
+snapshot by content, including the text file in the route copy.
+
+## G6. Faults in the joined session provider
+
+Both check modes seed the following edits in the joined source. Each
+requires a complete failing Laser test report. Compilation failure
+or invalidation cannot satisfy these controls.
+
+| Audit | Stage | Recorded seed | Decisive observation |
+|---|---|---|---|
+| M1 | clock | signed_zero | −0 advance from −0 gives +0 |
+| M2 | clock | finite_mask | Nonfinite deltas refuse without publication |
+| M3 | bounds | action_order | Unknown action precedes arity |
+| M4 | turns | both_tasks | Both tasks produce 3 |
+| M5 | turns | paginated | Active pages without pagination produce 5 |
+| M6 | turns | spend_boundary | Verdict 2 spends nothing |
+| M7 | turns | parent_width | ABI node 255 is valid and 256 refuses |
+| M8 | turns | parent_end | The final byte may end a literal |
+| M9 | turns | sample_tie | A signed zero tie adopts the sampled bits |
+| M10 | turns | mount_bit | STATEFUL and its adjacent bit differ |
+| M11 | turns | render_either | Either hit or outer is enough |
+| M12 | store | slot_limit | Exact slot capacity fits |
+| M13 | turns | sample_max | MAX is accepted and MAX + 1 is ignored |
+
+The timer_bit and region_callbacks seeds separately check the selection
+mask and callback result. These tests run here without relying on the
+session group's own mutation coverage. The kmutate tables concern the
+three local K templates. The manifest binds each sweep to the compiler,
+assembled test program, vectors, scripts and vendored files. The WebAssembly
+probe runs first. Surviving edits proceed to the three-arm comparison.
+The full and replay checks verify the manifest and survivor explanations.
+
+## Runtime and remaining scope
+
+The mounted observer now reads the session provider's invoke phase and
+write verdict. For each of 15 projected entries the harness omits the
+call and separately changes the result after a successful K return. It
+requires a missing return for the former and a failing assertion or a
+changed trace for the latter. The package comparison uses a clean
+overlay without these probes. No test file is edited.
+
+The styles and admission providers now supply guard calls, text-style
+selection, binding requests and gap classification. The four original
+route-font variants exercise these K decisions with Rust plan and
+declaration facts. Rust still parses the declarations. This completes
+the last case in tests/routes.rs at the test replay level. The sole
+remaining partial file is src/state_work_tests.rs. Its private 64-bit
+size_of assertions measure Rust object layouts. There is no corresponding
+K operation. The package comparison keeps those assertions intact.
