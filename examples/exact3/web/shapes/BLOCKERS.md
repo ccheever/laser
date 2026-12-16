@@ -141,8 +141,9 @@ publisher. The URL join is the unresolved external parser.
 The brief prohibits installing the missing playwright-core dependency
 and changing other groups or stock fixtures. Preserve full-suite and
 stock outcomes separately. See REPORT.md and oracle/failures for the
-gate status. The aggregate npm check timed out at the 60-second gate
-during the caps tests on the latest merge. All four checks passed independently.
+gate status. The first npm check timed out during
+LLP validation on 3214567e. All four checks passed independently and
+the final aggregate check passed in 42.17 seconds.
 
 ### Mutation of a function parameter call
 

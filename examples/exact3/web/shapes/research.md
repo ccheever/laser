@@ -657,3 +657,43 @@ Results under concurrent load vary widely. Typed Rust wins all nine
 pairs. Encoded parity remains unresolved. Keep shipping Rust. A future
 optimization pass should profile decode, temporary storage for the key
 visitor and the full-draft copy separately before changing the interface.
+
+### Integration on 3214567e
+
+The first linked compile failed at a direct index of plan.nodes.
+The adapter now calls plan.node(NodesId(id)). Importing the plan
+reader into the joined library exposed a duplicate PlanBytes in
+bindings. Linking the unchanged reader in a separate K module avoids
+that conflict. Both diagnostics are in oracle/failures/adapter-3214567e.txt.
+The four original row cases reject before projection. The additional
+baked plan probe checks two ordered keys and repeated Markdown through
+one completed K call. It is counted separately from the 17 assigned cases.
+
+The full web suite exercised all eleven operations in the two complete
+files and returned 13,733 times from the five new shapes operations.
+The dependent returned 211 times from those five operations in aggregate.
+Neither suite reached the baked projection. The focused tests alone
+observed 3,962 returns in the complete files and 543 in the new shape
+paths. The body control removed all 3,962 while preserving the 543 and
+all 17 passing outcomes. Tracing still detected that substitution.
+
+The full gate failed on 43 web cases and five dependent cases. Unmodified
+Rust reproduced every failure at the same panic location with the same
+first diagnostic line. This comparison does not establish byte equality
+of the complete failing output. The paired failure logs remain in
+oracle/failures. All 17 assigned tests passed in the unfiltered run.
+
+For the integrated comparison, pages.py copied the linked library test
+executable from the focused run before the body control. It verified
+the K symbol there and its absence from the rebuilt stock binary.
+Each run included process startup and nine unmodified library cases on
+one thread. After one warm-up pair, all nine alternating pairs passed.
+The programs used the Cargo test profile with debug info disabled and
+release K. This measures integration overhead in these tests. It does
+not measure a release page publisher or exercise the baked projection.
+
+Median elapsed times were 1.305 s for K and 1.311 s for Rust. Computing
+a ratio within each pair gives a median of 1.018 and second and eighth
+values of 0.897 and 1.179. Median peak RSS was 111,050,752 bytes for K
+and 110,149,632 for Rust. See pages.json for executable hashes, cases
+and raw pairs. Parity remains unresolved. Retain the Rust implementation.

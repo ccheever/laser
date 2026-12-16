@@ -1,74 +1,24 @@
 {
-  "0": {
-    "passed": 9,
-    "failed": 0,
-    "ignored": 0,
-    "exit": 0,
-    "cmd": "cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/workspace/Cargo.toml -p exact-static-web --lib -- shapes::tests:: component_factories::tests::",
-    "runtime": {
-      "completed": {
-        "10": 11,
-        "11": 11,
-        "20": 0,
-        "21": 2,
-        "22": 477,
-        "23": 477,
-        "24": 954,
-        "25": 183,
-        "26": 2,
-        "27": 1359,
-        "28": 479
-      },
-      "value_projections": 0,
-      "shape_calls": {
-        "66": 22,
-        "67": 436,
-        "68": 38,
-        "69": 8,
-        "70": 38
-      },
-      "missing": []
-    }
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "source": "exact-static-web full suite",
+  "cases": {
+    "component_factories::tests::hello_stays_zero_js_with_component_factories_enabled": "ok",
+    "component_factories::tests::slice_b_framed_components_and_curve_d_emit_linear_web_factories": "ok",
+    "component_factories::tests::web_component_factories_obey_w10_linear_js_and_hoisting_ratchets": "ok",
+    "constant_markdown_lowers_to_existing_rows": "ok",
+    "control_needs_includes_source_location_tag_and_test_id": "ok",
+    "fixed_markdown_keeps_its_formatting_on_an_interactive_page": "ok",
+    "row_markdown_names_a_component_derive": "ok",
+    "row_markdown_names_the_condition_that_refuses_publication": "ok",
+    "row_markdown_refuses_other_row_content": "ok",
+    "row_markdown_requires_a_row_key_field": "ok",
+    "seeded_mutable_markdown_refuses_before_publication": "ok",
+    "shapes::tests::only_explicit_columns_with_matching_operations_and_constant_arguments_share": "ok",
+    "shapes::tests::seeded_shared_cache_requires_once_per_selected_signature": "ok",
+    "shapes::tests::seeded_shared_inputs_repaint_when_the_site_and_key_stay_fixed": "ok",
+    "shapes::tests::seeded_shared_table_follows_the_guard_and_precedes_activation": "ok",
+    "shapes::tests::seeded_visit_derive_ownership_controls_shape_admission": "ok",
+    "shapes::tests::shared_environment_layout_keeps_keyed_lists_on_ordinary_rows": "ok"
   },
-  "1": {
-    "passed": 8,
-    "failed": 0,
-    "ignored": 0,
-    "exit": 0,
-    "cmd": "cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/workspace/Cargo.toml -p exact-static-web --test root-markup --test row-markup",
-    "runtime": {
-      "completed": {
-        "10": 0,
-        "11": 0,
-        "20": 0,
-        "21": 0,
-        "22": 0,
-        "23": 0,
-        "24": 0,
-        "25": 7,
-        "26": 0,
-        "27": 0,
-        "28": 0
-      },
-      "value_projections": 0,
-      "shape_calls": {
-        "66": 1,
-        "67": 0,
-        "68": 0,
-        "69": 0,
-        "70": 0
-      },
-      "missing": [
-        10,
-        11,
-        21,
-        22,
-        23,
-        24,
-        26,
-        27,
-        28
-      ]
-    }
-  }
+  "passed": 17
 }
