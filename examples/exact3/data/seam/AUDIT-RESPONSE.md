@@ -99,6 +99,13 @@ synchronous answer table and registration IDs. The actual cross-thread
 closures and shared map in the Rust-facing adapter remain Rust work.
 [Coverage](coverage.csv) separates those two paths.
 
+The [mutation samples](oracle/kmutate.tsv) cover 32 local implementation
+files. Of 1,255 edits, 1,233 were refused. Each of the 22 survivors has
+an [equivalence argument](mutation-survivors.tsv). The [input snapshots
+and pins](oracle/sweeps.json) separate 29 retained samples from this
+round's three runs. Auth and native slots each refused 40 of 40.
+Encoding refused 37 of 40, with three equivalent edits.
+
 ## Previous rounds
 
 Both reviews examined the port before the current changes. The finding

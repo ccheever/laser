@@ -904,3 +904,11 @@ release library and the stock artifacts. K took less time in seven of
 nine measured pairs. Each arm accepted 200,000 names out of 550,000.
 Peak RSS of the combined process was 2,113,536 bytes. These are timings
 of a single operation on a shared macOS arm64 machine.
+
+With the empty and prefix cases in place, the final native slot sweep
+refused 40 of 40 edits with no timeouts. The current compiler runs also
+refused 40 auth edits and 37 encoding edits. The other three encoding
+edits preserve the answer. Together with the retained samples, the
+32 modules have 1,233 refusals and 22 documented equivalent edits.
+[The receipts](oracle/sweeps.json) identify the compiler and source
+snapshot for each sample. The recurring 150 edits run separately.

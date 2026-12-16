@@ -127,7 +127,8 @@ and direct K tests for ABI boundaries. For `shared/data` and `shared/native`
 the audit runs the sibling callers against the copied modules. A separate test copy lowers
 the byte limit to exercise allocation refusals. The audit checks each survivor
 against [the equivalence notes](mutation-survivors.tsv). See
-[the sampled mutations](oracle/kmutate.tsv) for the results. The
+[the sampled mutations](oracle/kmutate.tsv) and their
+[compiler pins and input snapshots](oracle/sweeps.json). The
 [compiler probes](repro/README.md) are outside both build orders.
 
 ### Live interfaces
