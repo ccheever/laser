@@ -26,12 +26,32 @@ needed the separate storage/imports.lsrk header. Transport merge
 a6cfd11f88 then failed earlier on xtc_download.lsrk. Both failures
 belong to the parent assembler. The first fix is in 6dced5f31b.
 The assembler in 35d30976d9 also follows each module's imports.
-Both group orders stay unchanged. The coordinator needs to merge
-lane/toolchain-lead, including the earlier two-target build change.
-A full checkout of 31a620780c reproduced the transport error. With
-the lead branch through 0f0b6232a4 applied locally, the same checkout
-built cold in 22.362 seconds. Recheck with `./check.sh build` in the
-integrated tree.
+Both group orders stay unchanged. Integration merge
+571da0ac73 delivered the first fix. A clean clone of the shared
+port/exact3 branch at 2eb275736a passed the native and wasm32 build
+in 20.315 seconds. Each target reported 6,949 Lean approvals and
+3,407 residual checks. The output matched the lead's cold build
+byte for byte.
+
+## Storage audit at 2eb275736a
+
+### storage
+
+Accepted the eight archive-free settle cases as supplemental only.
+The stock inventory stays at 96 toolchain cases on this host. Keep
+xtc_admit_step in the ordinary binding audit. The extra calls from
+oracle/settle.rs cannot fill that gap. No shared type change is needed.
+The parent now reads the completed report at
+`$CARGO_TARGET_DIR/xtc/storage/evidence.json`. Keep main.json separate.
+The 40-fault samples for cache, confined and local replace their
+six-fault samples in the active count.
+
+### transport
+
+The storage report about 31a620780c is resolved on the shared branch.
+The fleet build stages xtc_download.lsrk and xtc_transfer.lsrk from
+shared/download and shared/transfer. Keep both imports. No group
+source change is needed for this build.
 
 ## Storage and transport at 9103dc16d5
 
@@ -114,9 +134,10 @@ the original test inputs and the binding audit intact.
 
 ### storage
 
-The suite never called xtc_admit_step. Route the original cache
-admission path through the K admission job, including manifest reads
-and refusals. Report any branch that requires a Windows host.
+The original Unix cases never called xtc_admit_step. The supplemental
+settle fixture confirms that the archive-free path uses the admission
+job. Keep the original cases intact. Identify an unmodified dependent
+that exercises this path and report any branch that needs Windows.
 
 ### transport
 

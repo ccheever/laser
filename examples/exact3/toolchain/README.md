@@ -167,8 +167,12 @@ fixed-vector Wasm check first. Only accepted edits need the joined
 replay. [The walker sample](oracle/sweep-inputs.json) pins the isolated
 assembly, harness, vendor sources and vectors. The fast stage refused
 all 40 edits. A sample that reaches the slow stage must also pin the
-joined assembly. The root check verifies the digests before the groups. The older
-samples in `oracle/sweep-pins.tsv` remain historical. Run
+joined assembly. The root check verifies the digests before the groups.
+[The per-file ledger](oracle/sweep-pins.tsv) counts one active sample
+per file. The storage audit checks the original receipts and replaces
+the old samples for cache, confined and local with 40 edits each.
+The review counts 1,224 refusals and 16 explained survivors across
+150 files. Run
 `python3 -B oracle/cache_controls.py` to test stale input detection.
 Run `python3 -B oracle/bench_walk.py` after the standalone payload
 check to compare the live directory walk with Rust. Its optional
@@ -188,6 +192,11 @@ for a single group. Use
 The default `./check.sh` runs open groups in disposable copies. Where
 their results differ from the reports in the source tree, the lead
 saves the fresh report under `oracle/rechecks/<group>/evidence.json`.
+Storage writes the final report to `$CARGO_TARGET_DIR/xtc/storage/evidence.json`.
+The parent uses this file for freshness and ignores the intermediate
+main.json. The [eight settle inputs](storage/oracle/settle.rs) exercise
+archive-free admission separately. The audit computes missing calls
+from the unmodified suites alone.
 The linked report names the exact file used. A missing report or
 mismatched hash fails review. If the transport check fails its own
 joined audit, review still checks the differential, the separate
@@ -266,8 +275,8 @@ credit.
 
 | Directory | Harness | Adapter |
 |---|---:|---:|
-| oracle | 4,112 | 700 |
-| storage/oracle | 4,175 | 1,495 |
+| oracle | 4,179 | 700 |
+| storage/oracle | 4,698 | 1,570 |
 | transport/oracle | 4,679 | 1,513 |
 | signing/oracle | 980 | 155 |
 | archive/oracle | 2,903 | 798 |

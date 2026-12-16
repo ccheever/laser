@@ -14,6 +14,7 @@ from preflight import validate
 from joined import whole_crate
 from scope import check_receipt, check_differential, scope, seam_table
 from production import assemble
+from review_sweeps import storage_samples
 from source import plan, groups
 from seed_cache import fingerprint, proof
 
@@ -31,6 +32,34 @@ def exported(group):
     return set(re.findall(r'@export_abi\s+pub fn (xtc_\w+)\(', source))
 
 
+def verify_settle(group, integration, bindings):
+    """Keep the extra fixture out of the two unmodified Cargo suites."""
+    stock, overlay = integration['supplementary_settle']
+    assert (stock['leg'], overlay['leg']) == ('stock', 'overlay')
+    assert stock['cases'] == overlay['cases'] == 8
+    assert stock['answers_sha256'] == overlay['answers_sha256']
+    assert stock['fixture_sha256'] == overlay['fixture_sha256'] == sha(group/'oracle/settle.rs')
+    assert not stock.get('symbols') and overlay['symbols']['xtc_admit_step'] > 0
+    assert set(overlay['symbols']) <= bindings
+    assert integration['overlay_fallback_rejected']
+    assert integration['binding_controls']['overlay_sha256'] == sha(group/'oracle/overlay.py')
+
+    suites = integration['commands']
+    assert len(suites) == 4
+    reached = set()
+    for package in ('exact-toolchain', 'exact-cli'):
+        original, adapted = [item for item in suites if item['package'] == package]
+        assert (original['leg'], adapted['leg']) == ('stock', 'overlay')
+        assert not original.get('symbols') and not original['build_errors'] and not adapted['build_errors']
+        assert original['command'] == adapted['command'] == 'cargo test --offline --locked --no-fail-fast -p '+package
+        for field in ('exit', 'passed', 'failed', 'ignored', 'cases_sha256', 'failures'):
+            assert original[field] == adapted[field], (package, field)
+        assert set(adapted['unreached']) == bindings - adapted['symbols'].keys()
+        reached.update(adapted['symbols'])
+    assert reached <= bindings
+    assert set(integration['unreached']) == bindings - reached
+
+
 def verify_storage(group, report):
     controls = report['answer_controls']
     fixture = group/'oracle/answers.rs'
@@ -41,6 +70,19 @@ def verify_storage(group, report):
     assert controls['refused'] == [mode+' '+name for name in sorted(names) for mode in ('skip', 'replace')]
     assert controls['adapter_entries'] == len(bindings)
     assert controls['masked_returns_rejected'] == sorted(bindings)
+    verify_settle(group, report['rungs']['3'], bindings)
+    assert report['mutation_samples'] == storage_samples(group.parent)
+    reference = group/'oracle/reference_inputs.json'
+    assert sha(reference) == report['reference_inputs_sha256']
+    for name, digest in read(reference).items():
+        assert sha(Path(os.environ['RUST_TREE'])/name) == digest, name
+    two = report['rungs']['2']
+    assert two['native_audit'] == {'read_app_at': 2, 'require_origin': 18, 'sweep': 5}
+    for stem, edit in [('cache', 'M8'), ('confined', 'M4'), ('local', 'M10')]:
+        sample = two['audit_replay'][stem]
+        vectors = (group/'oracle/regressions'/(stem+'.jsonl')).read_bytes().splitlines()
+        assert sample['vectors'] == len(vectors) == sample['tests']-1
+        assert sample['mutation'] == edit and 1 <= sample['refused_at'] <= len(vectors)
     edges = report['boundary_probes']
     assert edges['passed'] and edges['three_arm'] == edges['wasm32'] and edges['refused'] > 0
 

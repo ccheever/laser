@@ -2830,3 +2830,42 @@ mapper. The root run had one fewer xtc_transport_url call and one
 more xtc_http_reason call than the separate runs. The counts cannot
 identify the actual expiry point. The earlier failed assertion about
 first-part publication remains a separate unresolved observation.
+
+### Fleet checkout after the coordinator merged the lead
+
+[observed] Merge 571da0ac73 incorporated the storage header and
+transport imports into port/exact3. After fetching that branch I
+cloned it again at 2eb275736a with no local changes. I unset RUST_TREE
+and used new LASER_CACHE_DIR and CARGO_TARGET_DIR paths. The root
+`./check.sh build` passed in 20.315 seconds. Native and wasm32 each
+reported 6,949 Lean approvals and 3,407 residual checks. No tests
+or Cargo build ran. The checkout remained clean. All four SHA-256
+digests matched the earlier local integration at 92cc06d202.
+
+| Output | SHA-256 |
+|---|---|
+| xtc.lsrk | c73f74c5f24404fc67f5f48c7bd7a933bad70ebad8dee93b84c39dcf223efe98 |
+| xtc.rs | 1d09bac7dd9e6d2ae35f89faf72f717c51364568e03546cd365907388ba9784e |
+| libxtc.a | 602e7caa652e5430e1eba950658f33945aabeec6e69d5e2f99f2ecbf57ebff69 |
+| libxtc.wasm | 6ba13b29313ad866046c7495aaebd797d2d6231ee261713ffe7889cebcfbc955 |
+
+[observed] Storage also landed its [audit response](storage/AUDIT-RESPONSE.md).
+The group now publishes its completed report in the build target.
+The group and joined checks both use that output. The earlier sample
+review counted the survivor at storage/cache.lsrk line 7 twice. It
+read both the six old faults and the replacement 40-fault sample.
+The [review](oracle/review_sweeps.py) verifies both sets of inputs and
+uses the active samples identified by the storage driver. The three
+replacement samples refused 38, 39 and 39 edits for cache, confined
+and local. Storage totals 330 refusals and six equivalents. The full
+ledger has 1,224 refusals and 16 equivalents in 1,240 samples.
+
+I checked the updated route in a throwaway copy. The lead rejected
+a stale result, an intermediate report without a finished one and a
+report for macOS 27.0.1 against the local 27.2.1 places probe. A
+matching report went to oracle/rechecks and left storage untouched.
+I changed the old and new samples, sample counts and a regression
+input separately. All four changes failed review. Eight further
+checks rejected altered settle results, false credit for admission,
+a stock call to K, a changed case count, missing regressions or
+edits and a changed reference digest.
