@@ -636,3 +636,20 @@ On the 720-source aggregate, LSR0102 still reports plan_bindings_of and
 four kernel style functions. A diagnostic build in scratch added the
 reachable dependencies and isolated five conflicting helpers. It built
 with 43,773 of 71,266 Lean sites approved. See NOTES.md for the symbols.
+
+### Scope verification
+
+The full group check reproduced the 633 answers and 14 auxiliary
+records, passed 160 tests per target and rejected 84 injected changes
+and 84 binding bypasses. The generated driver ran 1,000,000 cases
+per entry with seed cb391deb. Native Lean had 4,219 approved and
+2,754 residual. Wasm had 7,769 approved and 3,064 residual.
+Across the 34 modules, 1,296 mutations were refused and 44 were
+documented equivalents. All six scope comparison controls failed
+as required. The family and shape comparisons also passed.
+
+The 205 default lower cases reached 62 bindings and the three
+explicit operand cases reached 8. The 25 exact-core-eval cases
+reached 6. The first npm run check timed out after 60 seconds
+in the metadata check. The unchanged retry passed 22 cases and
+validated 2,549 references across 83,008 files in 56.08 seconds.

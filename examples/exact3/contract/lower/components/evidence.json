@@ -28,6 +28,7 @@
         "cl_components_frame_visits",
         "cl_components_frames",
         "cl_components_groups",
+        "cl_components_infer",
         "cl_components_lifted",
         "cl_components_link",
         "cl_components_literal",
@@ -45,6 +46,7 @@
         "cl_components_publish",
         "cl_components_reads",
         "cl_components_results",
+        "cl_components_scope",
         "cl_components_select",
         "cl_components_shapes",
         "cl_components_style_reads",
@@ -123,6 +125,7 @@
       "cl_components_frame_visits",
       "cl_components_frames",
       "cl_components_groups",
+      "cl_components_infer",
       "cl_components_instances",
       "cl_components_lifted",
       "cl_components_link",
@@ -136,6 +139,7 @@
       "cl_components_numeric",
       "cl_components_ordered",
       "cl_components_parameter",
+      "cl_components_params",
       "cl_components_places",
       "cl_components_plan_def",
       "cl_components_plan_use",
@@ -146,6 +150,7 @@
       "cl_components_pure",
       "cl_components_reads",
       "cl_components_results",
+      "cl_components_scope",
       "cl_components_select",
       "cl_components_shapes",
       "cl_components_slot",
@@ -202,6 +207,26 @@
         "cl_components_shapes",
         "cl_components_type_table"
       ]
+    },
+    "scope_comparison": {
+      "command": "cargo test --offline --locked -p contract-lower --lib component_scope_differential",
+      "passed": 1,
+      "reached": [
+        "cl_components_catalog",
+        "cl_components_infer",
+        "cl_components_params",
+        "cl_components_scope",
+        "cl_components_shapes",
+        "cl_components_type_table"
+      ],
+      "rejected": [
+        "CL_BYPASS_scope",
+        "CL_BYPASS_params",
+        "CL_BYPASS_infer",
+        "CL_REPLACE_scope",
+        "CL_REPLACE_params",
+        "CL_REPLACE_infer"
+      ]
     }
   },
   "compiler_version": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
@@ -212,7 +237,7 @@
   "compiler_sha256": "d4fa391dc1bc7c57f716105df6ba000d13a7907238cd7c664e2e89dd0151e6ce",
   "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "joined_sha256": "c62e5ed14353abcb6e43b8617cfb38c5ecb0764566096415e7736da79872b47e",
+  "joined_sha256": "f8498334be16db276bfeba409e5a1d1af16ebf22bc99c3aaeccd6c2f2d67bf7d",
   "modules": {
     "occurrences.lsrk": "6c1586c4306fbfbee81af9b59f18e5e106c1e59940c9e6b1edc9dcf4efa371fc",
     "classes.lsrk": "7fc74bdbc5794655725ef9582351536f13fa903f223fcb4230c8c04374b1203d",
@@ -227,23 +252,23 @@
       "laser build wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cl_components_*"
     ],
     "native": {
-      "approved": 4129,
-      "residual": 2704
+      "approved": 4219,
+      "residual": 2754
     },
     "wasm": {
-      "approved": 7395,
-      "residual": 2966
+      "approved": 7769,
+      "residual": 3064
     }
   },
   "rung2": {
     "commands": [
       "cargo test --offline --locked -p contract-lower --lib components_oracle",
       "laser test suite.lsrk",
-      "node oracle/wasm.js 158",
+      "node oracle/wasm.js 160",
       "laser test mutant.lsrk"
     ],
-    "passed": 158,
-    "wasm": 158,
+    "passed": 160,
+    "wasm": 160,
     "cases": {
       "derive": 54,
       "context": 66,
@@ -261,8 +286,11 @@
       "instances": 18,
       "base": 14
     },
-    "mutations_refused": 81,
+    "mutations_refused": 84,
     "refused": [
+      "scope",
+      "params",
+      "infer",
       "sharing_equality",
       "shapes",
       "file_names",
@@ -612,6 +640,14 @@
         "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "source_sha256": "7ef1b6082028cecbed1d665356854c1d489024cd81085687938cc702b886f16b",
         "table_sha256": "88b64c773cb0cced0d40926b1243c0415c045e5c6b3ccf59b4da83cdb012e4cc",
+        "tried": 40,
+        "refused": 40,
+        "equivalent": 0
+      },
+      "component_scope.lsrk": {
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "source_sha256": "c490158478d7fbce67c12e88ab365cfe34c7c455596bff8741d284d5de6739e3",
+        "table_sha256": "dba992e4badccad50ef317462eb8e4fd9533c41443373cdc675f8a7e3de1e550",
         "tried": 40,
         "refused": 40,
         "equivalent": 0
