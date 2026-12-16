@@ -16,7 +16,15 @@ pub fn test_space_impact() -> bool:
 	let inside=game_space_impact(id: 7, generation: 5, o:, d:, t: 0.0, face: 3, flipped: true)
 	if not game_space_equal_point(a: inside.normal, b: game_space_zero()): return false
 	let far=game_space_impact(id: 7, generation: 5, o:, d:, t: 4.0e38, face: 2, flipped: false)
-	return far.error==8
+	if far.error!=8: return false
+	// The hit point fits even when the distance does not. The two
+	// narrowing guards must each reject independently.
+	let back=SpaceWide3(x: -1.0e38, y: 0.0, z: 0.0)
+	let too_long=game_space_impact(id: 7, generation: 5, o: back, d:, t: 4.0e38, face: 0, flipped: false)
+	if not game_space_finite(p: too_long.point) or too_long.error!=8: return false
+	let ahead=SpaceWide3(x: 2.0e38, y: 0.0, z: 0.0)
+	let too_far=game_space_impact(id: 7, generation: 5, o: ahead, d:, t: 2.0e38, face: 0, flipped: false)
+	return too_far.error==8 and f32_to_bits(too_far.distance)<0x7f800000
 pub fn test_space_axis_loan() -> bool:
 	facets no_gc
 	var a: FixedArray[SpaceBin, 3]=fixed_new()

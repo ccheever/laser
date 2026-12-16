@@ -57,6 +57,8 @@ for name in files:
            '"$LASER" test bounds.lsrk --target=native64 >bounds.log 2>&1 && '
            f'cat {quote(str(folder / "before"))} {quote(str(module))} {quote(str(folder / "after"))} >probe.lsrk && '
            '"$LASER" test probe.lsrk --target=native64 >probe.log 2>&1')
+    if name == 'query':
+        cmd=cmd.replace('oracle/boundaries.lsrk >>bounds.lsrk', 'oracle/boundaries.lsrk oracle/live_test.lsrk >>bounds.lsrk')
     if name == 'oracle/caller':
         cmd=cmd.replace('test probe.lsrk', 'test probe.lsrk --pilot-fuel 40000000')
     result = subprocess.run(['kmutate',module,'--root','.', '--max','3','--seed',os.environ.get('MUTATION_SEED','2'),
