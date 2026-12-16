@@ -130,6 +130,9 @@ fn main() {
         "r\"mod x;\" r#\"fn y\"# fn z",
         "r##abc br#def cr#ghi r#1x",
         "r#Zed r#zed r#_u r#",
+        // kmutate on discover.lsrk: a raw identifier whose first letter is
+        // not ASCII, and `r#` before a non-ASCII character that is no letter.
+        "r#\u{e9}a r#\u{4e00}x r#\u{df} r#\u{1f600} r#\u{b7}x",
         ": < > ( ) , ! - & * . ? @",
         // kmutate on unicode.lsrk: scalars whose lead or last byte sits at a
         // bound of the UTF-8 decoder (C2, DF, E0, EF, F0, F4 and BF), at a
