@@ -158,6 +158,16 @@ pub fn test_ms_limit_toml_decode() -> bool:
   // normally reject a wide integer earlier in ms_t_pending.
   var err: FixedArray[u32,8]=fixed_new()
   var n: u32=0
+  // Stop at every byte of the unknown-variant diagnostic, including
+  // the "one of " prefix that precedes a list of three alternatives.
+  if not ms_t_unknown(name: b"x", tag: 51, edit dst: dst.as_mut_slice(), edit n:): return false
+  let length=n
+  for limit in 0..<length:
+    n=0
+    if ms_t_unknown(name: b"x", tag: 51, edit dst: dst.as_mut_slice().take_mut(limit), edit n:): return false
+  n=0
+  if not ms_t_unknown(name: b"x", tag: 51, edit dst: dst.as_mut_slice().take_mut(length), edit n:) or n!=length: return false
+  n=0
   err[4]=1
   tape[0]=16
   if ms_t_walk(e: tape.as_slice(), w: work.as_slice(), protocol: false, predicates: 0, diagnose: false, edit err: err.as_mut_slice(), edit dst: dst.as_mut_slice(), edit n:)!=13 or err[1]!=7: return false
@@ -342,3 +352,14 @@ pub fn test_ms_limit_parse_type() -> bool:
   var n: u32=0
   let status=ms_source_type(s: b"int[01]", owner: b"", result: false, term: 10, edit dst: dst.as_mut_slice(), edit n:)
   return status < -3 and dst.as_slice().eq_at(0,b"a decimal number cannot have leading zeroes")
+
+@export_abi
+pub fn test_ms_limit_toml_fields() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,64]=fixed_new()
+  var n: u32=0
+  if not ms_t_expected(tag: 28, edit dst: dst.as_mut_slice(), edit n:): return false
+  if not ms_is_text(a: dst.as_slice().take(n), b: b"struct ResponsePredicate"): return false
+  n=0
+  if not ms_t_expected(tag: 29, edit dst: dst.as_mut_slice(), edit n:): return false
+  return ms_is_text(a: dst.as_slice().take(n), b: b"a schema field")
