@@ -18,7 +18,7 @@ def vm():
 
 
 def validate():
-    assert vm()==Path("vendor/core/vm.lsrk").read_text()
+    assert vm().rstrip()+"\n"==Path("vendor/core/vm.lsrk").read_text()
     t=Path("vendor/num/lib.lsrk").read_text()
     assert Path("vendor/num/selected.lsrk").read_text()==t[t.index("@export_abi\nfn num_parse_f32"):t.index("@export_abi\nfn num_roundtrip")]+t[t.index("fn num_css("):]
     for name in ["bound","bound_types"]:

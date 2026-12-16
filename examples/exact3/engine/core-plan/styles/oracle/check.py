@@ -118,6 +118,8 @@ def main():
     version=run(0,laser,"--version")
     report["compiler"]=re.search("git=([0-9a-f]+)",version)[1]
     assert report["compiler"]==os.environ["K_PIN"]
+    import hashlib
+    report["source_sha256"]=hashlib.sha256(src.encode()).hexdigest()
     (work/"styles.lsrk").write_text(src)
     run(1,laser,"build","styles.lsrk","--release","--lean","--emit-abi","abi","--static-lib","abi/libstyles.a")
     if mode=="build": return
@@ -128,7 +130,7 @@ def main():
         integrate(rust,work,target,report)
         Path("integration.json").write_text(json.dumps(report,indent=2)+"\n")
         print(work)
-        sys.exit(0 if report["integration_ok"] else 1)
+        sys.exit(0 if report["parity_ok"] else 1)
     args=rustc()
     from reference import reference
     reference(rust,target,work)
@@ -154,12 +156,18 @@ def main():
     assert data==vectors.read_text(),"Rust answers changed"
     report["vectors"]=len(data.splitlines())
     tests=replay(data)
+    report["tests_sha256"]=hashlib.sha256(tests.encode()).hexdigest()
     suite(src,tests)
     run(1,laser,"build","suite.lsrk","--release","--lean","--target=wasm32","-o","suite.wasm")
     report["wasm"]=int(run(2,"node",root/"oracle/wasm.js"))
     assert report["wasm"]==report["rungs"]["2"][-2]["passed"]
     for seed in Path("oracle/seeds.tsv").read_text().splitlines():
         suite(src,tests,seed.split("\t"))
+    if mode=="check":
+        from integration import integrate
+        integrate(rust,work,target,report)
+        Path("integration.json").write_text(json.dumps(report,indent=2)+"\n")
+        assert report["parity_ok"],"integration changed the reference outcome or a bypass survived"
 
 try:
     main()
@@ -170,5 +178,5 @@ except Exception as exc:
 else:
     if mode=="replay": shutil.rmtree(work)
 finally:
-    if mode=="check":
+    if mode in ("check","differential"):
         Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")

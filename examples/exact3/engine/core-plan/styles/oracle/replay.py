@@ -82,6 +82,10 @@ def scene(kind,style,answer):
            'var sizes:FixedArray[u32,3]=fixed_new()','var refs:FixedArray[u64,3]=fixed_new()',
            'var scratch:FixedArray[u8,65]=fixed_new()',f'var dst:FixedArray[u8,{len(expected)}]=fixed_new()']
     call='cp_styles_scene(kinds:kinds.as_slice(),nodes:nodes.as_slice(),pool:b"\\xcf\\x80\\xcf\\x80",styles:style,width:320,height:640,edit spans:spans.as_mut_slice(),edit buckets:buckets.as_mut_slice(),edit sizes:sizes.as_mut_slice(),edit refs:refs.as_mut_slice(),edit scratch:scratch.as_mut_slice(),edit dst:dst.as_mut_slice())'
+    for buf,n in [("spans",2),("buckets",5),("sizes",2),("refs",2)]:
+        part=f"{buf}.as_mut_slice()"
+        small=call.replace(part,part+f".take_mut({n})")
+        lines+=['buckets[0]=42',f'if {small}!=11 or buckets[0]!=42: return false']
     short=call.replace("dst.as_mut_slice()",f"dst.as_mut_slice().take_mut({len(expected)-1})")
     return lines+[f'if {call}!={len(expected)<<32}: return false',
                   'if not dst.as_slice().eq_at(0,expected): return false',

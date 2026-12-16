@@ -157,6 +157,8 @@ pub fn test_cp_styles_context() -> bool:
 	if a[0]!=1 or a[1]!=cp_styles_span(lo:1,hi:6): return false
 	fields[2]=8
 	if cp_rows_full(pool:,rows:rows.as_slice(),fields:fields.as_slice(),edit staged:a.as_mut_slice())!=1: return false
+	if cp_styles_skips_table(s:b"table.unknown",contextual:true): return false
+	if cp_styles_lookup_extra(s:b"node.Head",built:true,selected:false,linked:false,order:false,order_linked:false,contextual:false)!=0: return false
 	if cp_styles_skips_table(s:b"table.axes",contextual:false): return false
 	if not cp_styles_skips_table(s:b"table.surface_args",contextual:true): return false
 	if cp_styles_lookup_extra(s:b"node.Head",built:true,selected:false,linked:false,order:false,order_linked:false,contextual:true)!=4: return false
@@ -246,3 +248,12 @@ pub fn test_cp_styles_field_messages() -> bool:
 	if not dst.as_slice().eq_at(0,b"invalid accessibilityHeadingLevel value; unset"): return false
 	if cp_field_diagnostic(reason:3,name:b"",edit dst:dst.as_mut_slice().take_mut(45))!=-1: return false
 	return cp_field_diagnostic(reason:1,name:b"",edit dst:dst.as_mut_slice())==-1
+
+@export_abi
+pub fn test_cp_styles_parts() -> bool:
+	if cp_styles_parts(stateful:false,root:false,mounted:true,paired:true,plain:true)!=0: return false
+	if cp_styles_parts(stateful:true,root:true,mounted:false,paired:true,plain:true)!=0: return false
+	if cp_styles_parts(stateful:true,root:true,mounted:true,paired:false,plain:true)!=0: return false
+	if cp_styles_parts(stateful:true,root:true,mounted:true,paired:true,plain:false)!=2: return false
+	if cp_styles_parts(stateful:true,root:false,mounted:true,paired:true,plain:false)!=0: return false
+	return cp_styles_parts(stateful:true,root:false,mounted:true,paired:false,plain:true)==1

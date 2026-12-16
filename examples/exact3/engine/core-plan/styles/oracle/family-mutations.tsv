@@ -1,0 +1,3 @@
+file	line	class	was	became	result	seconds	source
+family.lsrk	90	1	quoted	true	refused	39	if quoted:
+family.lsrk	126	1	lo>hi or hi>pool.len	true	refused	37	if lo>hi or hi>pool.len: return 0xffffffff

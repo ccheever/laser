@@ -15,3 +15,9 @@ if id==count:	if id!=count:
 if field==9:	if true:
 if bits==0x8000000000000000:	if bits==1:
 if k==0xffffffff: return CP_STYLES_MISS	if false: return CP_STYLES_MISS
+cp_styles_exact(s:,word:b"table.faces") or cp_styles_exact(s:,word:b"table.families")	true
+if not contextual: return 0	if false: return 0
+if not stateful or not mounted:	if false:
+n>spans.len or n>buckets.len/2	n>spans.len and n>buckets.len/2
+n>buckets.len/2 or n>sizes.len	n>buckets.len/2 and n>sizes.len
+n>sizes.len or n>refs.len	n>sizes.len and n>refs.len

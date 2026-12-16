@@ -185,4 +185,3 @@ fn core_plan_schema(edit fields: Arena[CoreFieldDesc], version: u32) -> bool:
 			limit=4294967295
 		if not fields.push(CoreFieldDesc(id: i+1, wire_kind: kind, offset: i*4, max_len: limit)): return false
 	return true
-
