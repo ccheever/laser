@@ -350,7 +350,7 @@ def stage_style_check(src, work):
 
 CHECKED_MODULES = ['contract/syntax/shared/'+name for name in ('document','expanded','equality')] + [
     'contract/types/shared/'+name for name in
-    ('lexical','inferred','checked','checked_shapes','ternaries')]
+    ('lexical','inferred','checked','checked_shapes','ternaries','component_lookup')]
 
 
 def verify_sweep_inputs(src, work):

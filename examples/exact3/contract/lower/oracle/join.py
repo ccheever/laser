@@ -14,7 +14,7 @@ def joined(path):
     if path.parent == src/'vendor/contract/syntax/shared':
         return body.replace('pub fn cs_', 'fn cs_')
     if path.parent == src/'vendor/contract/types/shared':
-        return body.replace('pub fn ct_', 'fn ct_')
+        return body.replace('@export_abi\n', '').replace('pub fn ct_', 'fn ct_')
     if path.parent == src/'shared':
         # The flat Plan join hides PlanError and PlanAsm. Their
         # enclosing records match that visibility only in this join.

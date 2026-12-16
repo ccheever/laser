@@ -112,6 +112,50 @@ def vocabulary_motion(source):
     return used,body
 
 
+def owner_providers(source):
+    """Share the Plan codec and keep Forma's own math and UTF-8 paths."""
+    from cli import declarations, normalized, reachable
+    from shared import private
+    plan=src/'vendor/plan/shared'
+    forma=src/'vendor/forma/shared'
+    files=[plan/'plan.lsrk',forma/'forma_probe_kernel.lsrk',forma/'probe.lsrk']
+    code='\n'.join(joined(path).expandtabs(2) for path in [plan/'records.lsrk',files[0]])
+    codec=reachable(code,['plan_collection_save','plan_collection_save_paged','plan_collection_save_account'])
+    kernel='\n'.join(joined(path).expandtabs(2) for path in files[1:])
+    _,live=declarations(source)
+    parts=[]
+    def clean(body):
+        return normalized(body).removeprefix('@export_abi\n').strip()
+    for package,allowed in ((codec,set()),(kernel,{'motion_math_exp','motion_math_expm1',
+                                                  'motion_spring_basis','num_utf8'})):
+        _,decls=declarations(package)
+        common=decls.keys() & live.keys()
+        separate={name for name in common if clean(decls[name])!=clean(live[name])}
+        if separate-allowed:
+            raise ValueError(f'provider definitions differ: {sorted(separate-allowed)}')
+        # A caller with the same spelling and text may still call a
+        # different function. Keep that caller local to its provider.
+        if separate:
+            refs={k:set(re.findall(r'\b\w+\b',re.sub(r'"(?:[^"\\]|\\.)*"|//[^\n]*','',decls[k])))
+                  for k in common}
+            while more:={k for k in common-separate if refs[k] & separate}:
+                separate.update(more)
+        names={k:'cl_forma_probe_'+k for k in separate}
+        if set(names.values()) & (live.keys() | decls.keys()):
+            raise ValueError('Forma helper name collides with joined code')
+        def rename(match):
+            return names.get(match[1],match[0])
+        for name,body in decls.items():
+            if name in common and name not in separate:
+                continue
+            body=private(body)
+            if names:
+                body=re.sub(r'"(?:[^"\\]|\\.)*"|//[^\n]*|\b(\w+)\b',rename,body)
+            live[names.get(name,name)]=body
+            parts.append(body)
+    return files,'\n'.join(parts)
+
+
 def assemble():
     with (src/'oracle/vendor-aliases.tsv').open() as manifest:
         aliases={Path(row['group_copy']):row for row in csv.DictReader(manifest,delimiter='\t')}
@@ -203,6 +247,9 @@ def assemble():
     motion,helpers=vocabulary_motion(source)
     source+='\n'+helpers
     paths.extend(p for p in motion if p not in paths)
+    providers,helpers=owner_providers(source)
+    source+='\n'+helpers
+    paths.extend(providers)
     assert len(set(map(Path.resolve,paths)))==len(paths)
     return source,[str(p.relative_to(src)) for p in paths]
 
