@@ -1,0 +1,78 @@
+from "compile_call.lsrk" import CliCompileCall, cli_compile_begin
+from "records.lsrk" import PlanCodecView, PlanHeader, PlanText, PlanBytes
+
+// No path means an in-memory source. Supplying both keeps the path
+// and its import root while compiling the replacement source.
+pub fn cli_application_compile(path,source: u32,mapped: bool) -> CliCompileCall:
+	var kind: u32=2
+	if source==4294967295: kind=1
+	if path==4294967295: kind=0
+	var turn=cli_compile_begin(kind:,path:,source:,mapped:)
+	if kind!=0: turn.mapped=mapped
+	return turn
+
+// Required bits 0..8 use the Android feature order, then dynamic
+// colours and colour scopes. The last two have separate boot checks.
+// Portable and Apple icons select different engine behaviour on the
+// very same compiled plan. Product links are selected independently.
+pub record CliAppSchema:
+	enabled: u32
+	needed: u32
+	missing: u32
+	product: bool
+	native_tables: bool
+	apple_icons: bool
+
+pub fn cli_application_select(enabled,needed: u32,native,product,apple_icons: bool) -> CliAppSchema:
+	var selected=enabled&2047
+	if not native: selected=selected&795
+	let required=needed&2047
+	return CliAppSchema(enabled: selected,needed: required,missing: required&(selected^4294967295),product:,native_tables: product and native,apple_icons:)
+
+// The first failing feature is one-based. Zero admits. The order
+// within each call matches ah_session_admit, including colour roles
+// before colour scopes. The caller chooses the relevant boot check.
+pub fn cli_application_admit(schema: CliAppSchema,colour: bool) -> u32:
+	facets no_gc, fuel
+	if colour:
+		if (schema.missing&512)!=0: return 10
+		if (schema.missing&1024)!=0: return 11
+		return 0
+	for i in 0..<9:
+		if ((schema.missing>>i)&1)!=0: return i+1
+	return 0
+
+pub fn cli_application_boot(schema: CliAppSchema,colour: bool,edit dst: Slice[u32]) -> bool:
+	if dst.len<3: return false
+	if colour:
+		dst[0]=(schema.enabled>>9)&1
+		dst[1]=(schema.enabled>>10)&1
+		dst[2]=(schema.needed>>9)&1
+	else:
+		dst[0]=schema.enabled&511
+		dst[1]=schema.needed&511
+		dst[2]=0
+	return true
+
+pub record CliApplication:
+	plan: u32
+	map: u32
+	path: u32
+	source: u32
+	schema: CliAppSchema
+	kernel: u64
+	compiler: u64
+	first: u32
+	count: u32
+
+// The caller supplies one complete plan_save result and its view
+// from the same lease. Preserve the plan even for negative boot
+// tests. Never conflate a compiler refusal with a boot refusal.
+pub fn cli_application_publish(turn: CliCompileCall,schema: CliAppSchema,views: Arena[PlanCodecView],first,count: u32,bytes: Arena[u8],edit results: Arena[CliApplication]) -> bool:
+	facets no_gc
+	if turn.stage!=0 or turn.plan>=views.len: return false
+	if turn.mapped and turn.map==4294967295: return false
+	if first>bytes.len or count>bytes.len-first or count<8: return false
+	if bytes.at(first)!=69 or bytes.at(first+1)!=88 or bytes.at(first+2)!=80 or bytes.at(first+3)!=76: return false
+	let header=views.at(turn.plan).header
+	return results.push(CliApplication(plan: turn.plan,map: turn.map,path: turn.path,source: turn.source,schema:,kernel: header.kernel_schema_digest,compiler: header.compiler_identity,first:,count:))

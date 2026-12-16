@@ -1,0 +1,71 @@
+from "compile_call.lsrk" import CliCompileCall, cli_compile_resume
+from "application.lsrk" import CliAppSchema, CliApplication, cli_application_compile, cli_application_select, cli_application_boot, cli_application_admit, cli_application_publish
+from "records.lsrk" import PlanCodecView, PlanHeader, PlanText, PlanBytes
+
+pub fn test_cli_application_features() -> bool:
+	facets no_gc, fuel
+	var packet: FixedArray[u32,4]=fixed_new()
+	packet[3]=42
+	for bit in 0..<11:
+		let mask=as_u32(1)<<bit
+		let off=cli_application_select(enabled: 0,needed: mask,native: false,product: false,apple_icons: true)
+		let on=cli_application_select(enabled: mask,needed: mask,native: true,product: true,apple_icons: false)
+		let gated=cli_application_select(enabled: mask,needed: mask,native: false,product: true,apple_icons: false)
+		if off.enabled!=0 or off.needed!=mask or off.missing!=mask or off.product or off.native_tables or not off.apple_icons: return false
+		if on.enabled!=mask or on.needed!=mask or on.missing!=0 or not on.product or not on.native_tables or on.apple_icons: return false
+		let both=bit==2 or bit==5 or bit==6 or bit==7 or bit==10
+		if (gated.missing==mask)!=both or gated.native_tables: return false
+		if cli_application_admit(schema: off,colour: bit>=9)!=bit+1: return false
+		if cli_application_admit(schema: off,colour: bit<9)!=0: return false
+		if cli_application_admit(schema: on,colour: bit>=9)!=0: return false
+		if not cli_application_boot(schema: on,colour: false,edit dst: packet.as_mut_slice().take_mut(3)): return false
+		if packet[0]!=(mask&511) or packet[1]!=(mask&511) or packet[2]!=0: return false
+		if not cli_application_boot(schema: on,colour: true,edit dst: packet.as_mut_slice()): return false
+		if packet[0]!=((mask>>9)&1) or packet[1]!=(mask>>10) or packet[2]!=packet[0] or packet[3]!=42: return false
+	let all=cli_application_select(enabled: 0,needed: 4294967295,native: true,product: false,apple_icons: false)
+	if all.native_tables or all.needed!=2047 or all.missing!=2047: return false
+	if cli_application_admit(schema: all,colour: true)!=10 or cli_application_admit(schema: all,colour: false)!=1: return false
+	if cli_application_boot(schema: all,colour: true,edit dst: packet.as_mut_slice().take_mut(2)): return false
+	let none=cli_application_select(enabled: 4294967295,needed: 0,native: true,product: false,apple_icons: false)
+	return none.enabled==2047 and none.missing==0
+
+pub fn test_cli_application_path() -> bool:
+	facets no_gc, fuel
+	let absent: u32=4294967295
+	let memory=cli_application_compile(path: absent,source: 4,mapped: true)
+	if memory.kind!=0 or memory.stage!=12 or memory.mapped or memory.source!=4: return false
+	if cli_application_compile(path: absent,source: absent,mapped: false).stage!=2: return false
+	let path=cli_application_compile(path: 7,source: absent,mapped: true)
+	if path.kind!=1 or not path.mapped or path.stage!=10: return false
+	var call=cli_application_compile(path: 7,source: 4,mapped: true)
+	if call.kind!=2 or call.stage!=11 or call.source!=4 or call.path!=7 or not call.mapped: return false
+	if cli_compile_resume(edit turn: call,stage: 11,value: 0,map: absent,errors: 0): return false
+	if not cli_compile_resume(edit turn: call,stage: 11,value: 0,map: 6,errors: 0): return false
+	let text=PlanText(offset: 0,len: 0,lent: true)
+	let block=PlanBytes(offset: 0,len: 0)
+	let header=PlanHeader(kernel_schema_digest: 9,compiler_identity: 10,app_id: text,router: 0,locale: 0,format: 0,snapshot_entry: text,surface: text,snapshot_refresh: 0)
+	let view=PlanCodecView(header:,code: block,bytes: block)
+	var views: Arena[PlanCodecView]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var results: Arena[CliApplication]=arena_new(0)
+	let data=b"!EXPL\x07\x00\x00\x00"
+	for i in 0..<data.len:
+		if not bytes.push(data[i]): return false
+	let schema=cli_application_select(enabled: 0,needed: 1,native: false,product: true,apple_icons: false)
+	if cli_application_publish(turn: call,schema:,views:,first: 1,count: 8,bytes:,edit results:): return false
+	if not views.push(view): return false
+	for i in 0..<7:
+		var bad=call
+		var start: u32=1
+		var n: u32=8
+		if i==0: bad.stage=1
+		if i==1: bad.map=absent
+		if i==2: bad.plan=1
+		if i==3: start=10
+		if i==4: n=9
+		if i==5: n=7
+		if i==6: start=0
+		if cli_application_publish(turn: bad,schema:,views:,first: start,count: n,bytes:,edit results:): return false
+	if results.len!=0 or not cli_application_publish(turn: call,schema:,views:,first: 1,count: 8,bytes:,edit results:): return false
+	let r=results.at(0)
+	return r.plan==0 and r.map==6 and r.path==7 and r.source==4 and r.schema.missing==1 and r.kernel==9 and r.compiler==10 and r.first==1 and r.count==8

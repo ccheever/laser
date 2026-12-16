@@ -878,3 +878,40 @@ empty list. `cli_hatch_platform` calls the Plan bit lookup.
 `cli_hatch_add` validates the word with contract-lower and inserts in
 order. Results 0, 1, 2 and 3 mean accepted, invalid, duplicate and
 short storage. `cli_hatch_find` looks up a rank.
+
+## Application builds for android/hybrid and semantics/difftest
+
+Vendor `shared/application.lsrk`, `shared/compile_call.lsrk`,
+`shared/shared.lsrk` and `vendor/plan/shared/records.lsrk` together.
+The schema link resolves to the frozen root shared.lsrk. Keep the
+original short file names in one staging directory. The plan codec
+additionally needs `vendor/plan/shared/plan.lsrk`.
+
+`cli_application_compile` starts a CliCompileCall. Supply a path for
+a file build, source for in-memory input, or both for a replacement
+at its original path. Use 4294967295 for absence. A file build can
+request the source map. Advance with cli_compile_resume and keep the
+ordered error and span arenas on refusal. On success use plan_save
+on the selected PlanCodecView and its tables, then pass that exact
+byte range to `cli_application_publish`. The caller lends a complete
+encoded plan. The prefix check guards against mixing protocols.
+`CliApplication` pins the range, source identity, map, kernel schema
+digest and compiler identity for as long as the consumer uses it.
+
+`cli_application_select` builds a `CliAppSchema` from the linked and
+required masks. Bits 0 to 10 name images, video, dialogs, vectors,
+layout motion, transforms, external links, native views, local calls,
+dynamic colours and colour scopes. Native tables need both product
+and native selection. Apple and portable icon modes can share one
+compiled plan. The Apple preference is kept independently of the
+feature tests. A disabled feature is observable even when compilation
+succeeds.
+
+`cli_application_admit` returns the one-based first missing bit in
+the selected general or colour check, or zero. `cli_application_boot`
+writes the three input words for android/hybrid session/boot.lsrk
+ah_session_admit. Use tag 0 for general admission. For tag 1 follow
+the three words with the binding IDs from the plan so Android can
+inspect accent and scheme scopes. The engine still owns boot and
+the diagnostic text. Link selection, compiler stage results and
+the original plan tables come from their producers.
