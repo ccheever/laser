@@ -26,7 +26,7 @@ impl Rng {
         }
     }
 }
-fn compare_decode<const N: usize>(s: &str) -> bool {
+pub(super) fn compare_decode<const N: usize>(s: &str) -> bool {
     let a = decode::<N>(s);
     let mut v = [0; N];
     let b = xtc::xtc_release_decode(s.as_bytes(), &mut v)

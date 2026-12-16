@@ -93,6 +93,11 @@ fn response(status: u16, headers: &[Vec<u8>], body: &[u8], limit: u64, emit: boo
     a.is_ok()
 }
 fn fixed() {
+    assert!(generated::compare_decode::<32>(&"12".repeat(32)));
+    assert!(!generated::compare_decode::<32>("bad"));
+    assert_eq!(driver::policy(true, true), 7);
+    let now = std::time::Duration::new(1, 3);
+    assert_eq!(driver::clock_left(Some(now), now), Some(std::time::Duration::ZERO));
     parents::cases();
     pem::cases();
     roots::cases();

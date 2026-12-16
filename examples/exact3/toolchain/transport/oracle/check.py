@@ -11,8 +11,8 @@ from sdk import sdk
 target=Path(os.environ['CARGO_TARGET_DIR']).resolve()
 work=target/'xtc/transport'
 mode=sys.argv[1] if len(sys.argv)>1 else 'full'
-assert mode in ('build','harvest','full','mutate','replay','bench','native')
-if mode in ('mutate','bench','native'):
+assert mode in ('build','harvest','full','mutate','replay','bench','native','controls')
+if mode in ('mutate','bench','native','controls'):
     temp=tempfile.TemporaryDirectory(dir=work/'tmp')
     work=Path(temp.name)
     (work/'tmp').mkdir()
@@ -46,9 +46,18 @@ def harvest():
     for name in ('main.rs','parents.rs','driver.rs','attempt.rs','settings.rs','roots.rs','bundle.rs','pem.rs','errors.rs','archives.rs','routes.rs','clock.rs','generated.rs','Cargo.lock'):
         shutil.copyfile(oracle/name,work/name)
     (work/'Cargo.toml').write_text((oracle/'Cargo.toml').read_text().replace('reference/',str(tree)+'/'))
+    if mode=='controls':
+        from transport_impact import instrument
+        names=instrument(work/'xtc.rs',src)
     report['rustc']=run(2,['rustc','--version']).strip()
     run(2,['cargo','rustc','--offline','--locked','--release','--','-L',work,'-l','static=transport'])
     exe=target/'release/xtc-transport-oracle'
+    if mode=='controls':
+        from transport_impact import controls
+        raw=(oracle/'vectors.jsonl').read_bytes()
+        assert run(2,[exe]).encode()==raw
+        outcomes=controls(exe,work,names,raw)
+        return outcomes
     if mode=='bench':
         from label_bench import pairs
         print('SemVer labels, 1000000 calls, elapsed ns and peak process bytes',flush=True)
@@ -98,6 +107,9 @@ def check():
         print('transport Lean',a,n-a,'residual',flush=True)
         if mode=='build':return
         if mode=='bench':return harvest()
+        if mode=='controls':
+            report['rungs']['2']['impact']=harvest()
+            return
         # The shared probes write receipts next to their sources.
         # Run unchanged copies without publishing into another group.
         with tempfile.TemporaryDirectory(dir=work/'tmp') as temp:
@@ -119,6 +131,15 @@ def check():
         if mode=='native':
             print(len(data.splitlines()),'native comparisons',flush=True)
             return
+    if mode=='full':
+        run(2,[sys.executable,'-B',oracle/'check.py','controls'],directory=root)
+        proof=(oracle/'impact.json').read_bytes()
+        control=json.loads(proof)
+        assert control['passed']
+        assert all(control[k]==report[k] for k in ('host','compiler','rust','modules','source_sha256','laser','rustc'))
+        count=len(control['rungs']['2']['impact'])
+        report['rungs']['2'].update(impact_sha256=sha(proof),controls=count)
+        print('transport omitted and changed answers detected',count,flush=True)
     raw=(oracle/'vectors.jsonl').read_bytes()
     rows=[json.loads(line) for line in raw.splitlines()]
     body=trial(rows)
@@ -142,11 +163,25 @@ def check():
         if mode=='full':raise RuntimeError('Wasm mutation runner unavailable')
     if mode=='replay':return
     from mutations import compare_seeds
-    compare_seeds(oracle, work, source, raw, body,
-                  lambda n: trial(rows, only=n), wasm, report['rungs'])
-    print('transport refused',counts['refused'],'mutations',flush=True)
     from integration import joined
-    joined(root,target,report,run,sha)
+    def mutations():
+        compare_seeds(oracle, work, source, raw, body,
+                      lambda n: trial(rows, only=n), wasm, report['rungs'])
+        counts['passed']=True
+        print('transport refused',counts['refused'],'mutations',flush=True)
+    # The audit has a separate work tree and only writes rung 3.
+    # With two Cargo jobs plus two mutation workers the lane uses four.
+    if os.getenv('XTC_PARALLEL_JOIN')=='1':
+        from concurrent.futures import ThreadPoolExecutor
+        assert int(os.environ['CARGO_BUILD_JOBS'])<=2
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            audit=pool.submit(joined,root,target,report,run,sha)
+            mutations()
+            audit.result()
+    else:
+        mutations()
+        joined(root,target,report,run,sha)
+
 try:
     check()
     report['passed']=True
@@ -154,8 +189,8 @@ except BaseException as exc:
     report.update(passed=False,error=str(exc)[-1500:])
     raise
 finally:
-    if mode=='full':
+    if mode in ('full','controls'):
         data=json.dumps(report,indent=2)
         for val,key in [(str(work),'$WORK'),(str(target),'$CARGO_TARGET_DIR'),(laser,'$LASER'),(str(root),'$CRATE')]:
             data=data.replace(val,key)
-        (src/'evidence.json').write_text(data+'\n')
+        (src/('evidence.json' if mode=='full' else 'oracle/impact.json')).write_text(data+'\n')

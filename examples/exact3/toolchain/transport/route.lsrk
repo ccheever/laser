@@ -2,7 +2,7 @@ from "types.lsrk" import XtcOrigin
 from "xtc_origin.lsrk" import xtc_origin_new, xtc_origin_bind, xtc_origin_route_op, xtc_origin_release
 
 from "xtc_download.lsrk" import XtcTransportPolicy, XtcDirectory, XtcDownload, xtc_transport_policy_make, xtc_directory_make, xtc_download_make, xtc_download_config
-from "paths.lsrk" import XtcPathBuffer, xtc_path_new, xtc_path_push, xtc_path_equal
+from "paths.lsrk" import XtcPathBuffer, xtc_path_new, xtc_path_push, xtc_path_append, xtc_path_equal
 
 // Binding storage is private to one owner. Slot 1 names the base or
 // directory and slot 1 in the separate clock table names its cutoff.
@@ -58,7 +58,7 @@ fn xtc_source_path(path: Slice[u8],edit dst: Slice[u8]) -> u32:
 // op 1 reads a head, 2 optional confined metadata, 3 a record,
 // 4 a blob. Ops 5 and 6 request required and optional HTTP objects.
 // Words 3..6 carry the limit, missing and bounds tags, and exactness.
-// Kind uses the object-name ordinals from wire.lsrk.
+// Kind uses the object-name ordinals below.
 @export_abi
 pub fn xtc_transport_route(action, kind: u32, remote, exact: bool, amount: u64, edit job: Slice[u64], reply: Slice[u64]) -> u32:
 	facets no_gc, fuel
@@ -139,4 +139,30 @@ pub fn xtc_transport_ca(probe: u32, enabled, present: bool) -> u32:
 	let config=xtc_download_config(policy:,mac: false,exact:,curl:,ssl: 0)
 	if config.bundle==probe: return 3
 	if probe==1: return 2
+	return 0
+
+// Zero means invalid. Otherwise return the byte count, even on a size
+// query with an empty loan. Blob path construction alone accepts any
+// spelling. Fetch and read validate digests first (kind 6).
+@export_abi
+pub fn xtc_transport_name(kind: u32, value: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if kind==0: return xtc_wire_add(edit dst:,p: 0,s: b"head.json")
+	if kind==1 and not xtc_wire_lower(s: value,n: 40): return 0
+	if (kind==4 or kind==6) and not xtc_wire_lower(s: value,n: 64): return 0
+	if kind==1 or kind==2 or kind==6:
+		var file=xtc_path_new()
+		let base=xtc_path_push(edit path: file,edit bytes: dst,part: value)
+		if kind==1:
+			if base>as_u64(dst.len): return base+5
+			return xtc_path_append(edit path: file,edit bytes: dst,part: b".json")
+		if base>as_u64(dst.len): return base+7
+		return xtc_path_append(edit path: file,edit bytes: dst,part: b".tar.gz")
+	var p: u64=0
+	if kind==3: p=xtc_wire_add(edit dst:,p:,s: b"trust/")
+	if kind==4: p=xtc_wire_add(edit dst:,p:,s: b"catalog/")
+	if kind==5: p=xtc_wire_add(edit dst:,p:,s: b"commits/")
+	p=xtc_wire_add(edit dst:,p:,s: value)
+	if kind==4: return xtc_wire_add(edit dst:,p:,s: b".txt")
+	if kind==3 or kind==5: return p
 	return 0

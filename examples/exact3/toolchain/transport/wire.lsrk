@@ -1,4 +1,3 @@
-from "paths.lsrk" import XtcPathBuffer, xtc_path_new, xtc_path_push, xtc_path_append
 from "radix.lsrk" import base_nibble, base_hex_digit, base_padded
 from "trust_origin.lsrk" import trust_valid_origin_url
 
@@ -95,32 +94,6 @@ pub fn xtc_release_is_valid_semver_label(v: Slice[u8]) -> bool:
 		else if c!=45 and not xtc_wire_digit(c) and not xtc_wire_alpha(c): return false
 		p+=1
 	return p>start
-
-// Zero means invalid. Otherwise return the byte count, even on a size
-// query with an empty loan. Blob path construction alone accepts any
-// spelling. Fetch and read validate digests first (kind 6).
-@export_abi
-pub fn xtc_transport_name(kind: u32, value: Slice[u8], edit dst: Slice[u8]) -> u64:
-	facets no_gc, fuel
-	if kind==0: return xtc_wire_add(edit dst:,p: 0,s: b"head.json")
-	if kind==1 and not xtc_wire_lower(s: value,n: 40): return 0
-	if (kind==4 or kind==6) and not xtc_wire_lower(s: value,n: 64): return 0
-	if kind==1 or kind==2 or kind==6:
-		var file=xtc_path_new()
-		let base=xtc_path_push(edit path: file,edit bytes: dst,part: value)
-		if kind==1:
-			if base>as_u64(dst.len): return base+5
-			return xtc_path_append(edit path: file,edit bytes: dst,part: b".json")
-		if base>as_u64(dst.len): return base+7
-		return xtc_path_append(edit path: file,edit bytes: dst,part: b".tar.gz")
-	var p: u64=0
-	if kind==3: p=xtc_wire_add(edit dst:,p:,s: b"trust/")
-	if kind==4: p=xtc_wire_add(edit dst:,p:,s: b"catalog/")
-	if kind==5: p=xtc_wire_add(edit dst:,p:,s: b"commits/")
-	p=xtc_wire_add(edit dst:,p:,s: value)
-	if kind==4: return xtc_wire_add(edit dst:,p:,s: b".txt")
-	if kind==3 or kind==5: return p
-	return 0
 
 @export_abi
 pub fn xtc_http_validate_origin_url(base: Slice[u8], allow: bool) -> bool:

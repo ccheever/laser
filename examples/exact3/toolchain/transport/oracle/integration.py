@@ -14,7 +14,6 @@ def joined(root, target, report, run, sha):
     tmp.mkdir(exist_ok=True)
     third = report['rungs']['3']
     third.update(status='failed', passed=False)
-    report['rungs']['2']['passed'] = True
     third['source_sha256'] = sha(assemble(root, work).encode())
     laser = os.environ['LASER']
     run(3, [laser, 'verify', 'xtc.lsrk', '--lean'], directory=work)

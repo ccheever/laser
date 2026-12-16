@@ -1144,10 +1144,10 @@ pub(crate) struct Binding([u64; 8]);
 
 impl Binding {
     pub(crate) fn new(remote: bool, allow: bool, dev: bool) -> Self {
-        let mut held = Self([0; 8]);
+        let mut words = [0; 8];
         let input = [4, remote as u8, allow as u8, dev as u8];
-        assert_eq!(xtc::xtc_transport_step(0, &input, &mut held.0, &mut [], &[]).unwrap(), 0);
-        held
+        assert_eq!(xtc::xtc_transport_step(0, &input, &mut words, &mut [], &[]).unwrap(), 0);
+        Self(words)
     }
     pub(crate) fn check(&self, remote: bool) -> (bool, bool) {
         let mut view = self.0;
