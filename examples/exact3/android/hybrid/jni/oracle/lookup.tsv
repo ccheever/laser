@@ -1,6 +1,6 @@
 file	line	class	was	became	result	seconds	source
-jni/lookup.lsrk	6	1	step==2	false	refused	1	if step==2:
-jni/lookup.lsrk	6	1	==	!=	refused	1	if step==2:
+jni/lookup.lsrk	6	1	step==2	false	refused	0	if step==2:
+jni/lookup.lsrk	6	1	==	!=	refused	0	if step==2:
 jni/lookup.lsrk	7	1	yes	true	refused	1	if yes: return 3
 jni/lookup.lsrk	9	1	step==3	false	refused	1	if step==3:
 jni/lookup.lsrk	9	1	step==3	true	refused	1	if step==3:
@@ -13,10 +13,10 @@ jni/lookup.lsrk	13	1	yes	true	refused	1	if yes: return 5
 jni/lookup.lsrk	15	1	step==5	true	refused	1	if step==5: return 6
 jni/lookup.lsrk	15	1	==	!=	refused	1	if step==5: return 6
 jni/lookup.lsrk	15	1	step==5	false	refused	1	if step==5: return 6
-jni/lookup.lsrk	16	1	step==7	true	refused	0	if step==7:
+jni/lookup.lsrk	16	1	step==7	true	refused	1	if step==7:
 jni/lookup.lsrk	17	1	not	(removed)	refused	1	if not yes: return 6
 jni/lookup.lsrk	17	1	not yes	true	refused	1	if not yes: return 6
-jni/lookup.lsrk	18	1	shaper	false	refused	1	if shaper: return 8
+jni/lookup.lsrk	18	1	shaper	false	refused	0	if shaper: return 8
 jni/lookup.lsrk	20	1	==	!=	refused	1	if step==8: return 9
 jni/lookup.lsrk	20	1	step==8	false	refused	1	if step==8: return 9
 jni/lookup.lsrk	20	1	step==8	true	refused	1	if step==8: return 9
@@ -38,4 +38,4 @@ jni/lookup.lsrk	32	1	==	!=	refused	1	if step==13:
 jni/lookup.lsrk	33	1	shaper	true	refused	1	if shaper: return 15
 jni/lookup.lsrk	35	1	step==14	false	refused	1	if step==14: return 1
 jni/lookup.lsrk	35	1	step==14	true	refused	1	if step==14: return 1
-jni/lookup.lsrk	35	1	==	!=	refused	0	if step==14: return 1
+jni/lookup.lsrk	35	1	==	!=	refused	1	if step==14: return 1

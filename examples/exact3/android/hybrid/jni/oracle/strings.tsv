@@ -16,7 +16,7 @@ jni/strings.lsrk	21	1	==	!=	refused	1	if n==dst.len: return -2
 jni/strings.lsrk	21	1	n==dst.len	true	refused	1	if n==dst.len: return -2
 jni/strings.lsrk	21	1	n==dst.len	false	refused	1	if n==dst.len: return -2
 jni/strings.lsrk	23	1	c==0	true	refused	1	if c==0: dst[n]=32
-jni/strings.lsrk	23	1	==	!=	refused	1	if c==0: dst[n]=32
+jni/strings.lsrk	23	1	==	!=	refused	0	if c==0: dst[n]=32
 jni/strings.lsrk	23	1	c==0	false	refused	1	if c==0: dst[n]=32
 jni/strings.lsrk	24	1	c<128	true	refused	1	else if c<128: dst[n]=as_u8(c)
 jni/strings.lsrk	24	1	c<128	false	refused	1	else if c<128: dst[n]=as_u8(c)
@@ -35,7 +35,7 @@ jni/strings.lsrk	34	2	&	|	refused	1	ah_vm_pair(edit dst:,i:n+2,v:56320+(body&102
 jni/strings.lsrk	43	1	x>=10	false	refused	1	while x>=10:
 jni/strings.lsrk	43	1	>=	>	refused	1	while x>=10:
 jni/strings.lsrk	46	1	n>dst.len	true	refused	1	if n>dst.len: return 0
-jni/strings.lsrk	46	1	n>dst.len	false	refused	0	if n>dst.len: return 0
+jni/strings.lsrk	46	1	n>dst.len	false	refused	1	if n>dst.len: return 0
 jni/strings.lsrk	46	1	>	>=	refused	1	if n>dst.len: return 0
 jni/strings.lsrk	48	1	<	<=	refused	0	for i in 0..<n:
 jni/strings.lsrk	49	2	-	+	refused	1	dst[n-i-1]=48+as_u8(x%10)

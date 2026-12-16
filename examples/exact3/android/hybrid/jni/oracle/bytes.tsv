@@ -1,5 +1,5 @@
 file	line	class	was	became	result	seconds	source
-jni/bytes.lsrk	9	1	>=	>	refused	1	requires loan.len>=5
+jni/bytes.lsrk	9	1	>=	>	refused	0	requires loan.len>=5
 jni/bytes.lsrk	13	1	>=	>	refused	1	requires slot.len>=7
 jni/bytes.lsrk	14	1	>=	>	refused	1	requires loan.len>=5
 jni/bytes.lsrk	17	1	loan[1]<6	false	refused	1	if loan[1]<6:
@@ -10,14 +10,14 @@ jni/bytes.lsrk	20	1	!=	==	refused	1	if slot[4]!=0: status=5
 jni/bytes.lsrk	20	1	slot[4]!=0	true	refused	1	if slot[4]!=0: status=5
 jni/bytes.lsrk	20	1	slot[4]!=0	false	refused	1	if slot[4]!=0: status=5
 jni/bytes.lsrk	21	1	==	!=	refused	1	else if loan[1]==9 and slot[5]<as_u64(loan[2]):
-jni/bytes.lsrk	31	1	slot.len<7 or loan.len<5	false	refused	1	if slot.len<7 or loan.len<5: return 2
+jni/bytes.lsrk	31	1	slot.len<7 or loan.len<5	false	refused	0	if slot.len<7 or loan.len<5: return 2
 jni/bytes.lsrk	31	1	<	<=	refused	1	if slot.len<7 or loan.len<5: return 2
-jni/bytes.lsrk	32	1	loan[1]>=6	true	refused	1	if loan[1]>=6: return 3
+jni/bytes.lsrk	32	1	loan[1]>=6	true	refused	0	if loan[1]>=6: return 3
 jni/bytes.lsrk	32	1	>=	>	refused	1	if loan[1]>=6: return 3
 jni/bytes.lsrk	35	1	write	false	refused	1	if write: kind=5
 jni/bytes.lsrk	43	1	<=	<	refused	1	if write and size<=0x7fffffff: slot[5]=size
 jni/bytes.lsrk	44	1	!=	==	refused	1	let _=ah_transfer_start(edit st:loan,tag:kind,present:handle!=0,n:size)
-jni/bytes.lsrk	49	1	slot.len<7 or loan.len<5	false	refused	1	if slot.len<7 or loan.len<5: return 2
+jni/bytes.lsrk	49	1	slot.len<7 or loan.len<5	false	refused	0	if slot.len<7 or loan.len<5: return 2
 jni/bytes.lsrk	50	1	loan[1]!=9	false	refused	1	if loan[1]!=9: return 3
 jni/bytes.lsrk	56	1	==	!=	refused	1	return q.session==c.session and q.generation==c.generation and q.ticket==c.ticket and q.op==c.op
 jni/bytes.lsrk	56	1	==	!=	refused	1	return q.session==c.session and q.generation==c.generation and q.ticket==c.ticket and q.op==c.op
@@ -28,7 +28,7 @@ jni/bytes.lsrk	56	1	==	!=	refused	1	return q.session==c.session and q.generation
 jni/bytes.lsrk	62	1	slot.len<7 or loan.len<5	false	refused	1	if slot.len<7 or loan.len<5: return 2
 jni/bytes.lsrk	62	1	<	<=	refused	1	if slot.len<7 or loan.len<5: return 2
 jni/bytes.lsrk	62	1	or	and	refused	1	if slot.len<7 or loan.len<5: return 2
-jni/bytes.lsrk	65	1	q.op<6 or not ah_jni_matches(q:,c:)	true	refused	0	if q.op<6 or not ah_jni_matches(q:,c:): return 3
+jni/bytes.lsrk	65	1	q.op<6 or not ah_jni_matches(q:,c:)	true	refused	1	if q.op<6 or not ah_jni_matches(q:,c:): return 3
 jni/bytes.lsrk	66	1	op==9 and slot[5]<as_u64(q.count)	true	refused	1	if op==9 and slot[5]<as_u64(q.count): return 1
 jni/bytes.lsrk	66	1	==	!=	refused	1	if op==9 and slot[5]<as_u64(q.count): return 1
 jni/bytes.lsrk	66	1	and	or	refused	1	if op==9 and slot[5]<as_u64(q.count): return 1
