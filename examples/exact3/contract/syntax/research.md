@@ -2096,3 +2096,13 @@ clearing policy, traversal, number comparison, propagation of
 argument failures, operand-list bounds and body publication. The
 samples used the release Wasm comparisons on isolated vendor
 copies. They do not measure mutation coverage of the whole module.
+
+In scratch/fresh/source7.log the compiler 3214567e build through
+d82a7b697f passed 5/5 native, sanitizer and Pilot tests. Both
+release targets reported Lean 6,636/9,491 and 1,298 elided and
+2,793 emitted checks. The Wasm probe was 814,314 bytes. The
+278 Rust projections include all 60 small Contract files.
+Six storage or component controls, six expansion controls, 14
+operand paths, six ordered errors and 16 action probes brought
+the native and Wasm byte comparison to 326 results. The separate
+consumer log check and the 152-source ledger both passed.

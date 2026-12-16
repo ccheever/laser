@@ -580,3 +580,13 @@ must cover their sum. Keep mode numbers and the vendor interfaces
 in EXPORTS.md stable. The normalizer check needs to produce its
 evidence.json in the fresh work directory printed on its first line.
 The current comparison alone has no mutation or three-arm report.
+
+## Consumer replay through d82a7b697f
+
+The shared reader passed 278 Rust comparisons, including all 60
+Contract files of 480 bytes or less under the pin's contract tree.
+All 326 cases agreed byte for byte between native64 and wasm32.
+The consumer log collector accepted these counts and the ledger
+rejoined 152 K sources. Controls, operand, error and action counts
+are unchanged from ed81f7fca5. These comparisons cover the fields
+selected in oracle/source.rs and the first diagnostic on rejection.
