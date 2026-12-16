@@ -17,8 +17,8 @@
     "recipe_linked.rs": "2a6b8199ac9a6f5f3f532769147a77612b851907a9e62224ffa488b69549c11d",
     "environment_reference.rs": "949d557afaf4a926874c45e3d1ce3c9771f244b8b06a7a4942705e0549975546",
     "audit_reference.rs": "fa1c0e4b97971cb7daba82196386320ec2f46464e545caf4b466137b57f3ae99",
-    "catalogue.lsrk": "d2e6ef5bd4dc3e1d8640f0d1eb76cec15ec08ae979102faced3db9e4984e1084",
-    "libcatalogue.a": "50fe1f4d1f4a602c56eb749f4c71309fed86b26112dd6976c123363b773315d3",
-    "abi/catalogue.rs": "84f8726f798c2e8915f1f3f36c8e68db09be8ff4f5866575c760021377a2006e"
+    "catalogue.lsrk": "aaa04a39e08488e1e02e958dbfd54dcd6b54b0e65542ac9e3e11c3d583d1b878",
+    "libcatalogue.a": "4b36d2697e900364b3b68f5ed8f6a99552b346bf0c4ae9459a180ebec0f0826d",
+    "abi/catalogue.rs": "977f2cbfd23f81484f3325e7d616a8508380b6886078ad6b18d03c58b88cb682"
   }
 }

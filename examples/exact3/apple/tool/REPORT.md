@@ -1585,3 +1585,9 @@ The original directory swap test detected both a skipped traversal and a replace
 The joined 492-source graph passed with 15,932 approved and 9,017 residual sites, 865 Wasm exports and five calls. The expanded standalone suite passed 1,237 main tests, 85 planner checks and 60 receipt checks on each native arm and Wasm. Each generated reader matched Rust on a million inputs. A protocol test for an invalid directory-entry result outside enumeration caught one of the six initial survivors on replay. Of 260 seeded faults, 255 were refused and five change unused or equivalent temporary slot IDs.
 
 The actual Cargo directory swap test rejected both bypasses of ancestor discovery and both bypasses of home freezing. All four Rust substitutions passed. Twenty-one ordinary invocations passed in the linked overlay. See catalogue/oracle/home-check.json and joined-home.json. The 36 reference traces use filesystem doubles. Live results cover macOS.
+
+## Directory and symlink watches on 3214567e
+
+The joined 493-source graph passed with 15,943 approved and 9,019 residual sites, 872 Wasm exports and five calls. The standalone suite passed 1,323 main tests, 85 planner checks and 60 receipt checks on each native arm and Wasm. Each generated reader matched Rust on a million inputs. The 84 captured OS traces and two private tests rejected all 223 faults after replay of the three initial survivors. The extra checks require a one-valued change flag, refusal of a terminal cursor phase and exact target matching.
+
+The original device test passed with live Darwin events and detected a skipped registration and a replaced decision. Both stock substitutions passed, as did 22 ordinary invocations in the linked overlay. The Linux inotify and polling branches use deterministic OS doubles and have not run on those systems. See catalogue/oracle/watch-check.json and joined-watch.json.

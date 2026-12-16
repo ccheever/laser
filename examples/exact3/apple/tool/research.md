@@ -639,3 +639,7 @@ Normalizing a whole path before watching it can bypass a directory that Rust had
 ### Cargo home isolation
 
 Copying the configuration bytes alone would change relative paths and silently split package cache locking. The original test constructs an external home, a nested workspace and an alias to a watched ancestor. The K path selection preserves all three cases. Missing lock files still need symlinks, since another Cargo process may create them later. Duplicate frozen configurations keep their observation order, including an empty payload. A synthetic read-directory failure skips only that enumeration.
+
+### Watch events and metadata
+
+Changing a directory's contents alone does not invalidate the watch. Its own move or removal does. The captured traces exercise kqueue, inotify and the metadata fallback. The inotify mask admits bits 10, 11 and 15. A short or failed metadata response is treated as a change. Symlink verification reads the target even when lstat fails, as both operands of the Rust match are evaluated. A failed Darwin registration closes that directory immediately and preserves the first OS error while the queue remains owned by the job.

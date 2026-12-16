@@ -55,7 +55,7 @@ Run ./check.sh for the Rust reference, linked comparison and mutations.
 The original functions are compiled by path on macOS. This exercises
 the non-Unix implementation without changing the target of the crate.
 
-The catalogue harness has 1,395 Rust reference and probe lines, 1,666 Rust adapter lines and 4,448 Python, JavaScript and shell lines. Counts exclude vectors and generated bindings.
+The catalogue harness has 1,517 Rust reference and probe lines, 1,892 Rust adapter lines and 4,713 Python, JavaScript and shell lines. Counts exclude vectors and generated bindings.
 
 ## Cargo arguments
 
@@ -262,3 +262,9 @@ The chain section of the root audit runs the original directory swap test. The s
 at_home_candidate walks the workspace's ancestors in order. The adapter canonicalizes each requested directory and lends the resulting paths for K component comparison. A matching ancestor is used directly. Otherwise K requests the private root, parent links, private home and nonconfiguration links. Even when the three shared locks do not exist, links preserve the original coordination points. K writes the captured configurations in discovery order, requests read-only mode and watches each result. Failure to list a directory or create a link is tolerated. Failure to create a directory, write, protect or watch a configuration ends the operation.
 
 The home section of the root audit removes and replaces the ancestor and freezing decisions independently. The full overlay uses the original devices test with the new reader and watcher traversal.
+
+## Queue and metadata watchers
+
+AtDirWatch holds the platform, queue descriptor and close cursor. AtWatchedDir and AtWatchedSymlink contain the observed identity and the indices of borrowed OS path buffers. The adapter lends filesystem and event results. K chooses whether to open a queue, register or skip a repeated path, close a failed descriptor, retry an interrupted poll and mark a matching token. Directory changes stay recorded even after restoration of the original inode. K checks directories before symlinks. A symlink requires both its own identity and the exact Unix components of its target.
+
+The watch reference compiles the three conditional branches of the pinned implementation with deterministic filesystem and syscall responses. Linux and fallback results are simulations. The separate watch overlay runs the original swap test against live Darwin calls, including cleanup of descriptors.
