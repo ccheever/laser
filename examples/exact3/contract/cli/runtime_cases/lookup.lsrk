@@ -1,0 +1,31 @@
+// Each preorder row lends an id, optional test-id and optional text.
+// The two ranges point into the same pinned UTF-8 pool. The first two
+// output words identify the first match's text, followed by all IDs.
+@export_abi
+pub fn cli_runtime_lookup(rows: Slice[u32], pool, key: Slice[u8], edit dst: Slice[u32]) -> i64:
+	if rows.len%5!=0: return -2
+	if base_validate(key)!=as_u64(key.len): return -2
+	if dst.len<2: return -1
+	var n: u32=2
+	dst[0]=4294967295
+	dst[1]=0
+	let count=rows.len/5
+	for i in 0..<count:
+		let at=i*5
+		let start=rows[at+1]
+		if start==4294967295: continue
+		let size=rows[at+2]
+		if start>pool.len or size>pool.len-start: return -2
+		if size!=key.len or not pool.eq_at(start,key): continue
+		if n==dst.len: return -1
+		if n==2:
+			let text=rows[at+3]
+			let length=rows[at+4]
+			if text==4294967295:
+				if length!=0: return -2
+			else if text>pool.len or length>pool.len-text: return -2
+			dst[0]=text
+			dst[1]=length
+		dst[n]=rows[at]
+		n+=1
+	return as_i64(n)
