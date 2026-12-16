@@ -110,6 +110,20 @@
         "exit": 0,
         "lean_approved": 83,
         "lean_residual": 37
+      },
+      {
+        "command": "$LASER build refresh_batch.lsrk --release --lean --target=wasm32 -o refresh_batch.wasm",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "lean_approved": 59,
+        "lean_residual": 50
+      },
+      {
+        "command": "$LASER build pane_bank.lsrk --release --lean --target=wasm32 -o pane_bank.wasm",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "lean_approved": 104,
+        "lean_residual": 91
       }
     ],
     "2": [
@@ -1592,11 +1606,237 @@
         "test_report_version": 2,
         "seed": "boot_step_id",
         "mutation_refused": true
+      },
+      {
+        "command": "$LASER test refresh_batch.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "operation": 197,
+        "observations": 512,
+        "passed": 9,
+        "tests": 9,
+        "test_report_version": 2
+      },
+      {
+        "command": "node wasm.js refresh_batch.wasm --suite refresh_batch.lsrk 9",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "target": "wasm32",
+        "passed": 9,
+        "tests": 9
+      },
+      {
+        "command": "$LASER test mut_refresh_batch_data.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 1,
+        "tests": 9,
+        "test_report_version": 2,
+        "seed": "refresh_batch_data",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_refresh_batch_runner.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 1,
+        "tests": 9,
+        "test_report_version": 2,
+        "seed": "refresh_batch_runner",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_refresh_batch_all.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 1,
+        "tests": 9,
+        "test_report_version": 2,
+        "seed": "refresh_batch_all",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_refresh_batch_prefix.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 5,
+        "tests": 9,
+        "test_report_version": 2,
+        "seed": "refresh_batch_prefix",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_refresh_batch_bytes.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 5,
+        "tests": 9,
+        "test_report_version": 2,
+        "seed": "refresh_batch_bytes",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_refresh_batch_advance.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 1,
+        "tests": 9,
+        "test_report_version": 2,
+        "seed": "refresh_batch_advance",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_refresh_batch_compact.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 1,
+        "tests": 9,
+        "test_report_version": 2,
+        "seed": "refresh_batch_compact",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_refresh_batch_end.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 8,
+        "tests": 9,
+        "test_report_version": 2,
+        "seed": "refresh_batch_end",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test pane_bank.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "operation": 198,
+        "observations": 668,
+        "passed": 5,
+        "tests": 5,
+        "test_report_version": 2
+      },
+      {
+        "command": "node wasm.js pane_bank.wasm --suite pane_bank.lsrk 5",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "target": "wasm32",
+        "passed": 5,
+        "tests": 5
+      },
+      {
+        "command": "$LASER test mut_pane_bank_position.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 4,
+        "tests": 5,
+        "test_report_version": 2,
+        "seed": "pane_bank_position",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_pane_bank_lookup.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 1,
+        "tests": 5,
+        "test_report_version": 2,
+        "seed": "pane_bank_lookup",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_pane_bank_snapshot.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 0,
+        "tests": 5,
+        "test_report_version": 2,
+        "seed": "pane_bank_snapshot",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_pane_bank_old.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 4,
+        "tests": 5,
+        "test_report_version": 2,
+        "seed": "pane_bank_old",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_pane_bank_insert.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 4,
+        "tests": 5,
+        "test_report_version": 2,
+        "seed": "pane_bank_insert",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_pane_bank_remove.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 4,
+        "tests": 5,
+        "test_report_version": 2,
+        "seed": "pane_bank_remove",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_pane_bank_live.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 4,
+        "tests": 5,
+        "test_report_version": 2,
+        "seed": "pane_bank_live",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_pane_bank_active.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 4,
+        "tests": 5,
+        "test_report_version": 2,
+        "seed": "pane_bank_active",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_pane_bank_saturate.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 4,
+        "tests": 5,
+        "test_report_version": 2,
+        "seed": "pane_bank_saturate",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_pane_bank_prune.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 4,
+        "tests": 5,
+        "test_report_version": 2,
+        "seed": "pane_bank_prune",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_pane_bank_abort.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 4,
+        "tests": 5,
+        "test_report_version": 2,
+        "seed": "pane_bank_abort",
+        "mutation_refused": true
       }
     ],
     "3": []
   },
   "scope": "Committed session turn vectors and seeded mutations only",
-  "vectors_sha256": "2c66eb60e5f58d0087621b6b9bae515985d6ae0445950c552807c150a610de6c",
-  "implementation_sha256": "71778a5df10de95a23630ec863d203ea75f3d5ed2d5ad6be6581dcc657fc45ce"
+  "vectors_sha256": "e67614c30acbd82d36583c170fe5508083c7c7cd930fe9c795edc1186e2ecb93",
+  "implementation_sha256": "287dfc7d07e8632d09680cd1345849dd38aacf40986d7d72fb96a1c424ce2298"
 }

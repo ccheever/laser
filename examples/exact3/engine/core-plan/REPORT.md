@@ -2480,3 +2480,12 @@ Native and wasm32 passed 843/843 over 44,021 observations. LEAN
 approved 10,179/14,188 wasm32 sites. The adapter compiled with
 15 warnings. The independent sweep and integrated memory check
 are pending.
+
+## Focused turn checks through 1d83360ec9
+
+The complete set of 17 focused units passed 154/154 tests on each
+target with 15,539 observations and 140/140 refused mutations.
+This includes the four persistent map streams and a private
+storage test with guard work and an agenda after the bank. The
+local fetch still resolves to 31a620780c. The compiler note
+and provider byte comparisons remain unchanged.
