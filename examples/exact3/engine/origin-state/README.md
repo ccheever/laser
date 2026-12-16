@@ -5,6 +5,10 @@ and [coverage](coverage.csv) for the evidence behind this interface. The six imp
 files and the replayed Rust test file reach rung 3. [Evidence](evidence.json)
 records both pins, commands, approved and residual sites, and test counts.
 
+The [launch interface](EXPORTS.md) for `semantics/difftest` lives in
+[shared/launch.lsrk](shared/launch.lsrk). It operates on K records and a
+caller-owned text buffer. Consumers need only this file.
+
 ## Interface and ownership
 
 One OsState per collection owns a word arena. Zero denotes absence. Local
@@ -105,10 +109,16 @@ without Git metadata needs `EXACT3_PIN`.
 
 ```sh
 ./check.sh
+./check.sh launch
 ./check.sh bench
 unset RUST_TREE
 ./check.sh k
 ```
+
+The default check includes the launch consumer. The `launch` command
+runs that part alone and writes [launch-evidence.json](launch-evidence.json)
+in the same work directory as the main evidence. The K-only command
+tests the launch consumer using its committed vectors.
 
 The check leaves both checkouts unchanged. Build products and the new
 evidence go under `$CARGO_TARGET_DIR/origin-state-work`. The committed
@@ -157,8 +167,10 @@ Other boundary tests use 8,192 words. Native builds use growable arenas.
 
 ## Code counted separately
 
-There are 2,442 lines of authored production K and one generated table line. The test and recording
-harness has 4,268 lines of Rust, Python, K and JavaScript in `oracle/`,
+The owner has 2,442 lines of authored production K and one generated
+table line. The standalone launch module has 102 lines, including the
+shared validators, and its example consumer has 84 lines. The test and
+recording harness has 4,477 lines of Rust, Python, K and JavaScript in `oracle/`,
 including the join and integration drivers. The Rust adapter has 1,377
 more lines under `oracle/adapter/`, including 267 for private test
 fixtures. These counts exclude manifests, shell entry point, lockfiles,

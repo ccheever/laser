@@ -11,6 +11,41 @@ The shipped Rust tree is unchanged. The fresh archive run used commit
 `EXACT3_PIN` for the tree without Git metadata. This run was on x86-64
 Linux. The macOS paths were not exercised here.
 
+## Published launch records
+
+The [v1 interface](EXPORTS.md) supplies the launch facts requested by
+`semantics/difftest` for launch.rs, script.rs and oracle.rs. These three
+consumer files total 1,097 Rust lines. They remain the consumer's rows.
+The consumer can now pass its resolved dates and Intl zones into K for
+validation and record construction. It owns the lifetime of the launch
+and its text. This publication leaves the consumer checkout unchanged.
+A zero epoch, offset or seed can be a present fact. The two presence
+flags and raw f64 bits preserve the distinction. The caller can append
+multiple launches by advancing a byte cursor after each accepted place.
+The cursor and capacity tests check that a failed write preserves the
+previous row and the complete published prefix.
+
+The shared file includes the same seed bound and validators as time.lsrk.
+The launch check compares the function bodies before compiling them in
+an isolated directory. This keeps the file independently vendorable.
+The [Rust driver](oracle/launch.rs) records 76 snapshots through
+`launching_with`, `current_launch` and `Place::field`. Five K consumer
+tests also cover a launch arena, exact fit, a short buffer, default
+facts, absent and invalid components, and all 256 byte values in each
+of the three text fields. [The launch evidence](launch-evidence.json)
+is separate from the original owner counts.
+
+The first 40 seeded launch mutations included one survivor. Forcing
+the upper-half seed calculation for every input can round a tiny
+fraction to an integer when subtracting 2^31. Two Rust snapshots with
+the smallest positive f64 now exercise that case. The complete repeated
+sample rejected all 40 edits. The mutation command intentionally skips
+the source comparison so a change must face the consumer tests.
+
+```sh
+kmutate shared/launch.lsrk --root . --jobs 4 --timeout 90 --run 'python3 oracle/launch.py mutant' --out "$CARGO_TARGET_DIR/launch.tsv"
+```
+
 ## Evidence design
 
 The oracle runs the 25 tests first against stock source. Three stock

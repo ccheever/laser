@@ -67,3 +67,13 @@ store while any row refers to it.
   `os_launch_seed` returns the exact seed bits. Check `has_place` before
   interpreting zero bits or an empty span. Check `has_time` before reading
   either wall field.
+
+## Verification
+
+Run `./check.sh launch` from the crate with the [usual environment](README.md#reproduction).
+It regenerates the [snapshot vectors](oracle/launch.txt) from the Rust
+pin and tests a separate consumer importing the single published file.
+The [recorded run](launch-evidence.json) includes the module digest.
+`./check.sh k` replays the committed cases without Rust source.
+To run only the example consumer from a copy of the two shared files,
+use `laser test launch_tests.lsrk --json` in their directory.
