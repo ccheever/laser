@@ -56,6 +56,9 @@ def main(e):
     from imports import probe
     combined(e,checkpoint=checkpoint)
     e["imports"]=probe()
+    if (API.parent/"block/shaping/cache.lsrk").is_file():
+        from block_cache import check as check_block_cache
+        e["block_cache"]=check_block_cache()
     if "RUST_TREE" not in os.environ:
         raise RuntimeError("set RUST_TREE for the differential and integrated tests")
     e["rust_files_sha256"]=scope()
@@ -74,6 +77,11 @@ def main(e):
     stock_keys=run(OUT/"tree_stock",capture=True)
     assert stock_keys==Path("oracle/storage/tree.txt").read_text()
     assert len(stock_keys.splitlines())==e["combined"]["shared"]["stock_tree"]
+    run("rustc",*rust(),API/"oracle/storage/calculations.rs","-o",OUT/"calc_stock",cwd=RUST)
+    calc=run(OUT/"calc_stock",capture=True)
+    assert calc==Path("oracle/storage/calculations.txt").read_text()
+    assert len(calc.splitlines())==e["combined"]["shared"]["stock_calculations"]
+    e["combined"]["commands"].append("compile oracle/storage/calculations.rs against stock and compare calculations.txt")
     from storage.layout_cli import stock as cli_stock
     frames=cli_stock()
     assert frames==Path("oracle/storage/layout_cli.txt").read_text()

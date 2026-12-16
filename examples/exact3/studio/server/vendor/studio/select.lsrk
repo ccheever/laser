@@ -1,0 +1,6 @@
+// An existing selection never spends another live slot.
+@export_abi
+pub fn studio_select(selected: bool, live, limit: u64) -> u32:
+	if selected: return 0
+	if live>=limit: return 1
+	return 2

@@ -19,7 +19,7 @@ for row in contract:
 def locate(sources):
     found = {name: [] for name in expected}
     for path, text in sources.items():
-        for kind in ("layer","snapshot"):
+        for kind in ("layer","snapshot","scene"):
             for m in re.finditer(rf"\b{kind}\.(\w+)\(", text):
                 name = kind + "_" + m[1]
                 if name in expected:
@@ -58,29 +58,44 @@ for dim, first, last in [("height", "top", "bottom"), ("width", "left", "right")
         raise RuntimeError(f"accepted Rust fallback for {dim}")
 
 binding = Path("combined/combined.rs").read_text()
-owners = {name: Path(f"{name}-abi/{name}.rs").read_text() for name in ("layer","snapshot")}
+owners = {name: Path(f"{name}-abi/{name}.rs").read_text() for name in ("layer","snapshot","scene")}
 # High bits corrupt a result only after the actual operation has run.
 substitutions = {
     "layer_put": "arg_result[0] ^= 1;",
     "layer_finish": "arg_report[3] ^= 1;",
     "snapshot_acquire": "arg_projected[0] ^= 1;",
     "snapshot_retire": "return Ok(2);",
+    "layer_instance": "if !arg_canonical.is_empty() { arg_canonical[0] ^= 1; }",
+    "layer_read": "arg_words[0] ^= 1;",
+    "gc_owner_ordered_ordinal": "out_ret ^= 1;",
+    "scene_resize": "arg_result[2] ^= 1;",
+    "scene_present": "return Ok(3);",
 }
 labels = []
+repeated = 0
+assert len(substitutions) <= 15
 for index, (name, lines) in enumerate(sites.items()):
     path = expected[name][0]
     arms = []
+    individual = []
     for line in lines:
         arms.append(f"{line} => 1u64 << {len(labels)},")
         labels.append(f"{path}:{line} {name}")
+        if len(lines)>1:
+            individual.append(f"{line} => 1u64 << {len(sites)+repeated},")
+            repeated+=1
+    corrupt = ""
+    if name in substitutions:
+        corrupt = f"if crate::kv::bypass(1u64 << {48+list(substitutions).index(name)}) {{ {substitutions[name]} }}"
     owner, _, method = name.partition("_")
     if owner in owners:
         code = owners[owner]
         marker = f"pub fn r#{method}("
         assert code.count(marker) == 1
         code = code.replace(marker, "#[track_caller]\n    " + marker)
-        start = code.index("let pair = unsafe", code.index(marker))
-        end = code.index("status((pair >> 32) as u32)?;", start) + len("status((pair >> 32) as u32)?;")
+        start = code.index("status(unsafe" if method=="instance" else "let pair = unsafe", code.index(marker))
+        end = code.index("?;",start) + 2
+        assert end < code.index("\n    }",start)
         owners[owner] = code[:start] + f"""
         let caller = std::panic::Location::caller();
         let bit = if caller.file().ends_with("/{path}") {{
@@ -88,7 +103,7 @@ for index, (name, lines) in enumerate(sites.items()):
         }} else {{ 0u64 }};
         if crate::kv::bypass(1u64 << {index}) {{ return Ok(Default::default()); }}
         {code[start:end]}
-        if crate::kv::bypass(1u64 << {59+list(substitutions).index(name)}) {{ {substitutions[name]} }}
+        {corrupt}
         if crate::kv::recording() {{ crate::kv::observed({index}, bit); }}
 """ + code[end:]
         continue
@@ -102,15 +117,17 @@ for index, (name, lines) in enumerate(sites.items()):
     let bit = if caller.file().ends_with("/{path}") {{
         match caller.line() {{ {' '.join(arms)} _ => 0u64 }}
     }} else {{ 0u64 }};
-    if crate::kv::bypass((1u64 << {index}) | (bit << {len(sites)}) & {("u64::MAX" if len(lines)>1 else "0")}) {{ return Ok(out_ret); }}
+    let single = if bit==0 {{0}} else {{ match caller.line() {{ {' '.join(individual)} _ => 0u64 }} }};
+    if crate::kv::bypass((1u64 << {index}) | single) {{ return Ok(out_ret); }}
 {match[0]}
+    {corrupt}
     if st == 0 && crate::kv::recording() {{ crate::kv::observed({index}, bit); }}
 """ + binding[match.end():]
 for name, code in owners.items():
     Path(name+"-tracked.rs").write_text(code)
 assert 0 < len(sites) <= len(labels) <= 63
 # Each repeated ordinary entry has a second set of skip bits.
-assert all(len(sites)+i < 59 for i,line in enumerate(labels) if len(sites[line.split()[1]])>1)
+assert len(sites)+repeated <= 48
 Path("tracked.rs").write_text(binding)
 Path("entry-names").write_text("\n".join(sites)+"\n")
 Path("call-sites").write_text("\n".join(labels)+"\n")

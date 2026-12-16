@@ -1,0 +1,46 @@
+fn cs_su_case(data: Slice[u8], edit p: Slice[u32], edit r: Slice[u32], edit c: Slice[u64], edit g: Slice[u32], edit h: Slice[u8], edit e: Slice[u32], edit b: Slice[u8], edit w: Slice[u32]) -> bool:
+  facets fuel
+  for i in 0..<24: p[i]=data.read_u32_le(i*4)
+  var at: u32=96
+  let rows=p[0]*4
+  let cells=p[1]
+  let ranges=p[2]*2
+  let kinds=p[2]
+  let edges=p[3]
+  let bytes=p[4]
+  for i in 0..<rows:
+    r[i]=data.read_u32_le(at)
+    at+=4
+  for i in 0..<cells:
+    c[i]=as_u64(data.read_u32_le(at)) | (as_u64(data.read_u32_le(at+4))<<32)
+    at+=8
+  for i in 0..<ranges:
+    g[i]=data.read_u32_le(at)
+    at+=4
+  for i in 0..<kinds:
+    h[i]=data[at]
+    at+=1
+  for i in 0..<edges:
+    e[i]=data.read_u32_le(at)
+    at+=4
+  for i in 0..<bytes:
+    b[i]=data[at]
+    at+=1
+  if at!=data.len: return false
+  if cs_su_run(edit p:, edit r:, edit c:, edit g:, edit h:, edit e:, edit b:, edit w:)!=1: return false
+  if p[17]!=0: return false
+  if p[5]==6 and p[21]!=cs_walk_len(id: p[7], ranges: g): return false
+  var x=CsSu(rows: p[0], cells: p[1], ranges: p[2], edges: p[3], bytes: p[4], top: 0, fresh: 0, fault: 0, span: CS_NONE, detail: CS_NONE)
+  return cs_su_equal(a: p[16], z: p[20], canonical: false, edit x:, r:, c:, g:, e:, b:, edit w:)
+
+@export_abi
+pub fn cs_su_replay(data: Slice[u8]) -> bool:
+  var p: FixedArray[u32,24]=fixed_new()
+  var r: FixedArray[u32,4096]=fixed_new()
+  var c: FixedArray[u64,4096]=fixed_new()
+  var g: FixedArray[u32,2048]=fixed_new()
+  var h: FixedArray[u8,1024]=fixed_new()
+  var e: FixedArray[u32,2048]=fixed_new()
+  var b: FixedArray[u8,4096]=fixed_new()
+  var w: FixedArray[u32,8192]=fixed_new()
+  return cs_su_case(data:, edit p: p.as_mut_slice(), edit r: r.as_mut_slice(), edit c: c.as_mut_slice(), edit g: g.as_mut_slice(), edit h: h.as_mut_slice(), edit e: e.as_mut_slice(), edit b: b.as_mut_slice(), edit w: w.as_mut_slice())

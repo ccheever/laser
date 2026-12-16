@@ -29,6 +29,8 @@ pub fn ses_probe_rank(rows: Slice[SesSourcePath]) -> bool:
 	return ses_index_find(index: i,rows:,bytes: b"xlonga",key: b"a/.")==3
 
 pub fn test_ses_index_components() -> bool:
+	if ses_component(path: b"/a//./bc",cursor: 0)!=1: return false
+	if ses_component(path: b"/a//./bc",cursor: 2)!=((as_u64(6)<<32)|8): return false
 	if not ses_index_same(left: b"/a//b/.",right: b"//a/./b"): return false
 	if not ses_index_same(left: b"./",right: b"."): return false
 	if not ses_index_same(left: b"",right: b""): return false

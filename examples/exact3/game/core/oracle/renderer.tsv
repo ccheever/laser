@@ -1,0 +1,65 @@
+file	declaration
+owner.lsrk	record GcRenderOwner tag: u32, key: GcInstanceKey
+owner.lsrk	record GcOwnerKey view: bool, id: u32, tag: u32, scope: u64, token: u64
+owner.lsrk	fn gc_owner_empty() -> GcRenderOwner
+owner.lsrk	fn gc_owner_entity(index, generation: u32) -> GcRenderOwner
+owner.lsrk	fn gc_owner_instance(edit pool: GcPayloadPool, edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], edit dst: GcRenderOwner, namespace, index: u32, value: Slice[u8]) -> bool
+owner.lsrk	fn gc_owner_live(edit cells: Arena[GcPayloadCell], owner: GcRenderOwner) -> bool
+owner.lsrk	fn gc_owner_key(edit cells: Arena[GcPayloadCell], owner: GcRenderOwner, view: bool, id: u32) -> GcOwnerKey
+owner.lsrk	fn gc_owner_clone(edit cells: Arena[GcPayloadCell], source: GcRenderOwner, edit dst: GcRenderOwner) -> bool
+owner.lsrk	fn gc_owner_release(edit pool: GcPayloadPool, edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], edit owner: GcRenderOwner) -> bool
+owner.lsrk	fn gc_owner_order(edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], left, right: GcRenderOwner) -> u32
+owner.lsrk	fn gc_owner_equal(edit cells: Arena[GcPayloadCell], left, right: GcRenderOwner) -> bool
+simread.lsrk	record GcRenderClock lifetime: u64, revision: u64, tick: u64, serial: u64, reset: u64, generation: u64, view: u32, overlay: u64, cleared: u64, presented: bool
+simread.lsrk	record GcRenderRead identity: u64, ticket: u64, active: bool, ready: bool, width: u32, count: u32, current: GcRenderClock, committed: GcRenderClock
+simread.lsrk	record GcSimLoan identity: u64, ticket: u64
+simread.lsrk	record GcRenderPage number: u32, floor: u64, start: u32
+simread.lsrk	record GcPoseSample mark: u64, present: bool, x: u32, y: u32, z: u32, qx: u32, qy: u32, qz: u32, qw: u32, sx: u32, sy: u32, sz: u32
+simread.lsrk	record GcPoseRange status: u32, number: u32, first: u32, end: u32, whole: bool
+simread.lsrk	fn gc_simread_empty() -> GcRenderClock
+simread.lsrk	fn gc_simread_new(identity: u64) -> GcRenderRead
+simread.lsrk	fn gc_simread_stage(edit source: GcRenderRead, clock: GcRenderClock, width: u32) -> bool
+simread.lsrk	fn gc_simread_append(edit source: GcRenderRead, edit pages: Arena[GcRenderPage], edit poses: Arena[GcPoseSample], number: u32, floor: u64) -> bool
+simread.lsrk	fn gc_simread_put(source: GcRenderRead, edit poses: Arena[GcPoseSample], page, row: u32, value: GcPoseSample) -> bool
+simread.lsrk	fn gc_simread_begin(edit source: GcRenderRead) -> GcSimLoan
+simread.lsrk	fn gc_simread_live(source: GcRenderRead, loan: GcSimLoan) -> bool
+simread.lsrk	fn gc_simread_clock(source: GcRenderRead, loan: GcSimLoan) -> GcRenderClock
+simread.lsrk	fn gc_simread_prior(source: GcRenderRead, loan: GcSimLoan) -> GcRenderClock
+simread.lsrk	fn gc_simread_cursor(source: GcRenderRead, loan: GcSimLoan, view: bool) -> u32
+simread.lsrk	fn gc_simread_finish(edit source: GcRenderRead, loan: GcSimLoan, success: bool) -> bool
+simread.lsrk	fn gc_simread_page(source: GcRenderRead, loan: GcSimLoan, edit pages: Arena[GcRenderPage], edit poses: Arena[GcPoseSample], page: u32, edit marks: Slice[u64], edit presence: Slice[u64]) -> GcPoseRange
+simread.lsrk	fn gc_simread_range(source: GcRenderRead, loan: GcSimLoan, edit pages: Arena[GcRenderPage], edit poses: Arena[GcPoseSample], page, first, end: u32) -> GcPoseRange
+simread.lsrk	fn gc_simread_pose(source: GcRenderRead, loan: GcSimLoan, edit poses: Arena[GcPoseSample], page, row: u32, edit dst: Slice[u32]) -> bool
+camera.lsrk	record GcCameraFrame x: u32, y: u32, z: u32, qx: u32, qy: u32, qz: u32, qw: u32, sx: u32, sy: u32, sz: u32, perspective: bool, size: u32, near: u32, shift_x: u32, shift_y: u32
+camera.lsrk	record GcRigHistory view: u32, lifetime: u64, generation: u64, sequence: u64, tick: u64, showing: bool, moving: bool, previous: bool, current: GcCameraFrame, before: GcCameraFrame
+camera.lsrk	record GcCameraLoan view: u32, lifetime: u64, generation: u64, sequence: u64
+camera.lsrk	fn gc_camera_identity() -> GcCameraFrame
+camera.lsrk	fn gc_camera_reason(frame: GcCameraFrame) -> u32
+camera.lsrk	fn gc_camera_make(edit result: GcCameraFrame, pose: Slice[u32], perspective: bool, size, near, shift_x, shift_y: u32) -> u32
+camera.lsrk	fn gc_camera_history(view: u32, lifetime, generation: u64) -> GcRigHistory
+camera.lsrk	fn gc_camera_update(edit history: GcRigHistory, frame: GcCameraFrame, tick: u64, cut, moving: bool) -> bool
+camera.lsrk	fn gc_camera_clear(edit history: GcRigHistory) -> bool
+camera.lsrk	fn gc_camera_borrow(history: GcRigHistory) -> GcCameraLoan
+camera.lsrk	fn gc_camera_live(history: GcRigHistory, loan: GcCameraLoan) -> bool
+camera.lsrk	fn gc_camera_read(history: GcRigHistory, loan: GcCameraLoan, before: bool, edit result: GcCameraFrame) -> bool
+change.lsrk	record GcRenderLookRow owner: GcRenderOwner, born: u64, changed: u64, current: GcLookBox, before: GcLookBox
+change.lsrk	record GcLookNotice owner: GcRenderOwner, look: u64, kind: u32
+change.lsrk	record GcChangeEntry notice: GcLookNotice, slot: u32, born: u64
+change.lsrk	record GcChangeBatch loan: GcSimLoan, view: bool, serial: u64, whole: bool, restart: u32, tick: u64, count: u32, sealed: bool
+change.lsrk	record GcChangeLoan read: GcSimLoan, view: bool, event: u32
+change.lsrk	fn gc_change_begin(source: GcRenderRead, loan: GcSimLoan, view: bool, restart: u32, tick: u64) -> GcChangeBatch
+change.lsrk	fn gc_change_push(source: GcRenderRead, edit batch: GcChangeBatch, edit entries: Arena[GcChangeEntry], edit cells: Arena[GcPayloadCell], row: GcRenderLookRow, slot, kind: u32) -> bool
+change.lsrk	fn gc_change_seal(source: GcRenderRead, edit batch: GcChangeBatch) -> bool
+change.lsrk	fn gc_change_at(batch: GcChangeBatch, index: u32) -> GcChangeLoan
+change.lsrk	fn gc_change_notice(source: GcRenderRead, batch: GcChangeBatch, change: GcChangeLoan, edit entries: Arena[GcChangeEntry], edit cells: Arena[GcPayloadCell]) -> GcLookNotice
+change.lsrk	fn gc_change_value(source: GcRenderRead, batch: GcChangeBatch, change: GcChangeLoan, edit entries: Arena[GcChangeEntry], edit cells: Arena[GcPayloadCell], edit slots: Arena[GcRenderLookRow], edit values: Arena[GcLookBuffer], wanted: u64) -> GcTypedLook
+change.lsrk	fn gc_change_search(source: GcRenderRead, batch: GcChangeBatch, owner: GcRenderOwner, wanted: u64, edit cells: Arena[GcPayloadCell], edit slots: Arena[GcRenderLookRow], edit values: Arena[GcLookBuffer]) -> GcTypedLook
+payload.lsrk	record GcPayload kind: u64, slot: u32, generation: u32
+payload.lsrk	record GcPayloadCell kind: u64, claims: u64, generation: u32, start: u32, size: u32
+payload.lsrk	record GcPayloadPool used: u32, limit: u32
+instance.lsrk	record GcInstanceKey claim: GcPayload
+look_buffer.lsrk	record GcLookBuffer look: u64, value: u64, claims: u64, generation: u32, next: u32
+look_buffer.lsrk	record GcLookPool free: u32, limit: u32
+boxes.lsrk	record GcLookBox look: u64, token: u64, serial: u64
+boxes.lsrk	record GcLookLife kind: u32, remaining: u32, next: u64, armed: bool, value: u32, serial: u32
+typed.lsrk	record GcTypedLook status: u32, value: u64, has_before: bool, before: u64

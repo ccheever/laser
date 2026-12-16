@@ -8,6 +8,14 @@ fn cl_values_test_overflow(text: Slice[u8], end: u32, raw: Slice[u8], flags: u32
   var tmp: FixedArray[u64,128]=fixed_new()
   let r=cl_overflow(text:, end:, rows: rows.as_slice().take(size), edit cases: pairs.as_mut_slice(), edit next: tmp.as_mut_slice())
   if as_u32(r>>32)!=flags: return false
+  // One attribute with one node has exactly one case. Repeat with no
+  // spare pair, including when a computed value clears one or both axes.
+  if size==6:
+    var exact: FixedArray[u64,2]=fixed_new()
+    var scratch: FixedArray[u64,2]=fixed_new()
+    let check=cl_overflow(text:, end:, rows: rows.as_slice().take(size), edit cases: exact.as_mut_slice(), edit next: scratch.as_mut_slice())
+    if check!=r or as_u32(check)!=1: return false
+    if exact[0]!=pairs[0] or exact[1]!=pairs[1]: return false
   if cl_overflow_may_scroll(flags)!=((flags&1)!=0): return false
   if cl_overflow_may_scroll_y(flags)!=((flags&2)!=0): return false
   let y=cl_overflow_scrolls_y(flags)

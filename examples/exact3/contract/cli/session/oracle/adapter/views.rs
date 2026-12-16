@@ -154,3 +154,38 @@ pub(crate) fn lookup<'a>(
     .unwrap();
     map.values().nth(which as usize).map(Arc::as_ref)
 }
+
+fn replace_view(session: &mut k::CliCompileSession, ends: &[u32], blob: &[u8]) -> Overlays {
+    let mut fresh = Overlays::default();
+    loop {
+        let r = k::cli_cx_replace(
+            session,
+            ends,
+            blob,
+            &mut fresh.store,
+            &mut fresh.rows,
+            &mut fresh.bytes,
+        )
+        .unwrap();
+        match r.status {
+            0 => {
+                assert_eq!(r.progress as usize, (ends.len() - 1) / 3);
+                return fresh;
+            }
+            2 => {
+                if fresh.rows.len() < r.value as usize {
+                    fresh.rows.resize(
+                        (r.value as usize).max(fresh.rows.len() * 2),
+                        Default::default(),
+                    );
+                }
+                if fresh.bytes.len() < r.remaining as usize {
+                    fresh
+                        .bytes
+                        .resize((r.remaining as usize).max(fresh.bytes.len() * 2), 0);
+                }
+            }
+            _ => panic!("invalid replacement {r:?}"),
+        }
+    }
+}

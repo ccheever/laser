@@ -1,0 +1,32 @@
+from "types.lsrk" import FhFault
+from "fault_trace.lsrk" import trace_begin, trace_call
+@export_abi
+pub fn test_fh_fault_trace() -> bool:
+	facets fuel
+	var calls: Arena[u32]=arena_new(0)
+	var state=trace_begin(files: 1,at: 2,kind: 4)
+	if state.files!=1 or state.calls!=0 or state.at!=2 or state.kind!=4 or state.injected!=0 or state.torn!=0: return false
+	if trace_call(edit state:,edit calls:,call: 0)!=0 or state.calls!=1 or state.injected!=0: return false
+	if trace_call(edit state:,edit calls:,call: 6)!=4 or state.calls!=2 or state.injected!=1: return false
+	if trace_call(edit state:,edit calls:,call: 9)!=0 or state.calls!=3 or calls.at(0)!=0 or calls.at(1)!=6 or calls.at(2)!=9: return false
+	state=trace_begin(files: 0,at: 4,kind: 0)
+	return trace_call(edit state:,edit calls:,call: 2)==0 and state.injected==0
+
+@export_abi
+pub fn refuse_fh_fault(i: u32) -> bool:
+	let f=trace_begin(files: 0,at: 1,kind: 5+i)
+	return f.at==1
+
+@export_abi
+pub fn refuse_fh_fault_call(i: u32) -> bool:
+	facets fuel
+	var state=trace_begin(files: 1,at: 2,kind: 4)
+	var calls: Arena[u32]=arena_new(0)
+	return trace_call(edit state:,edit calls:,call: 10+i)==0
+
+@export_abi
+pub fn test_fh_fault_trace_capacity() -> bool:
+	facets fuel
+	var calls: Arena[u32]=arena_new(1)
+	var state=trace_begin(files: 1,at: 2,kind: 4)
+	return trace_call(edit state:,edit calls:,call: 9)==4294967295 and state.calls==0 and state.injected==0

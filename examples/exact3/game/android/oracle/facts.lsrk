@@ -1,0 +1,25 @@
+pub fn test_ga_facts() -> bool:
+	facets fuel
+	let d=ga_facts_data
+	for i in 0..<d.len/60:
+		let p=i*60
+		let f=ga_facts(w: d.read_u32_le(p), h: d.read_u32_le(p+4), density: f32_from_bits(d.read_u32_le(p+8)), t: d.read_u32_le(p+12), r: d.read_u32_le(p+16), b: d.read_u32_le(p+20), l: d.read_u32_le(p+24))
+		if f.status!=d.read_u32_le(p+28): return false
+		if f.status==0:
+			if f32_to_bits(f.x)!=d.read_u32_le(p+32) or f32_to_bits(f.y)!=d.read_u32_le(p+36): return false
+			if f32_to_bits(f.scale)!=d.read_u32_le(p+40) or f32_to_bits(f.top)!=d.read_u32_le(p+44): return false
+			if f32_to_bits(f.right)!=d.read_u32_le(p+48) or f32_to_bits(f.bottom)!=d.read_u32_le(p+52): return false
+			if f32_to_bits(f.left)!=d.read_u32_le(p+56): return false
+	return true
+
+// Inject rounding and pixel-check replies independently. A real density
+// need not produce either rounding miss for these small integer sides.
+pub fn test_ga_adjustment() -> bool:
+	if f32_to_bits(ga_adjust(pt: 1.0, back: 1.0, n: 1.0))!=0x3f800000: return false
+	if f32_to_bits(ga_adjust(pt: 1.0, back: 0.9, n: 1.0))!=0x3f800001: return false
+	if f32_to_bits(ga_adjust(pt: 1.0, back: 2.0, n: 1.0))!=0x3f7fffff: return false
+	if f32_to_bits(ga_adjust(pt: 0.0, back: 2.0, n: 1.0))!=0: return false
+	if f32_to_bits(ga_adjust(pt: f32_from_bits(1), back: 2.0, n: 1.0))!=0: return false
+	let reply=GhPixels(width: 4, height: 5)
+	if ga_checked(roundtrip: reply, w: 4, h: 6)!=4: return false
+	return ga_checked(roundtrip: reply, w: 5, h: 5)==4

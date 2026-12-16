@@ -1,0 +1,185 @@
+// Input profile has no effect on field appearance.
+pub fn cl_fields_profile(terminal: bool) -> ClProfile:
+  if terminal: return ClProfile(tag: 1, payload: CL_NONE)
+  return ClProfile(tag: 0, payload: CL_NONE)
+
+@export_abi
+pub fn cl_fields_default() -> u32:
+  let profile=cl_fields_profile(false)
+  return profile.tag
+
+pub fn cl_fields_placeholder_refusal(name, tag, control: Slice[u8], present: bool, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_controls_starts(s: name, word: b"::placeholder ") or cl_same(a: tag, b: b"textarea") or cl_same(a: control, b: b"field"): return 0
+  if present and cl_same(a: tag, b: b"input"):
+    return cl_controls_format(edit dst:, pos: 0, fmt: b"`::placeholder` colours a text field's placeholder (an `input` of a text type, a `textarea`); an `input` of type `\x01` has none", x: control, y: b"")
+  return cl_controls_format(edit dst:, pos: 0, fmt: b"`::placeholder` colours a text field's placeholder (an `input` of a text type, a `textarea`); `\x01` has none", x: tag, y: b"")
+
+pub fn cl_fields_placeholder_hint(name: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if cl_controls_starts(s: name, word: b"::placeholder "):
+    return cl_controls_format(edit dst:, pos: 0, fmt: b"; `::placeholder` admits only `color` for now, not `\x01`", x: name.tail(14), y: b"")
+  if cl_controls_one(s: name, words: b"placeholder-color|-exact-placeholder-color|placeholderColor|placeholderTextColor"):
+    return cl_put(edit dst:, pos: 0, part: b"; a placeholder's colour is `::placeholder` on its own line under the field (or in a `style`), then `color=\"#6b7280\"` indented beneath it, CSS's `::placeholder { color }`")
+  return 0
+
+pub fn cl_fields_disables(id: u32) -> bool:
+  return (id>=43 and id<=47) or id==141 or (id>=49 and id<=56) or (id>=88 and id<=91)
+
+fn cl_controls_all_none(q: Slice[u8], attr: u32) -> bool:
+  facets no_gc, fuel
+  var p=cl_controls_child(q:, p: attr)
+  while p<q.read_u32_le(attr):
+    let k=as_u32(q[p+4])
+    if k==1:
+      if not cl_same(a: q.tail(p+9).take(q.read_u32_le(p+5)), b: b"none"): return false
+    else if k!=4 and k!=5 and k!=7 and k!=8:
+      return false
+    p=cl_controls_child(q:, p: p)
+  return true
+
+fn cl_controls_field(q: Slice[u8], list: u32) -> bool:
+  facets no_gc, fuel
+  if cl_same(a: q.tail(0+9).take(q.read_u32_le(0+5)), b: b"textarea"):
+    let m=cl_controls_find(q:, list: list, names: b"markup", last: true)
+    return m==0 or cl_controls_is(q:, p: m, words: b"none")
+  if not cl_same(a: q.tail(0+9).take(q.read_u32_le(0+5)), b: b"input"): return false
+  let a=cl_controls_find(q:, list: list, names: b"type", last: true)
+  if a==0: return true
+  var p=cl_controls_child(q:, p: a)
+  while p<q.read_u32_le(a):
+    if as_u32(q[p+4])==1:
+      if not cl_controls_fold(s: q.tail(p+9).take(q.read_u32_le(p+5)), words: b"text|email|password|search|tel|url|number"): return false
+    else if as_u32(q[p+4])!=4 and as_u32(q[p+4])!=5:
+      return false
+    p=cl_controls_child(q:, p: p)
+  return true
+
+pub fn cl_fields_textfield_elsewhere(q: Slice[u8], list: u32) -> u32:
+  facets no_gc, fuel
+  let a=cl_controls_find(q:, list: list, names: b"appearance", last: true)
+  if a==0 or cl_controls_is(q:, p: a, words: b"textfield"): return a
+  let v=cl_controls_child(q:, p: a)
+  if as_u32(q[v+4])==4:
+    var p=cl_controls_child(q:, p: v)
+    while p<q.read_u32_le(v):
+      if as_u32(q[p+4])==1 and cl_same(a: q.tail(p+9).take(q.read_u32_le(p+5)), b: b"textfield"): return a
+      p=q.read_u32_le(p)
+  return 0
+
+// Only outline depends on the full tree. All other value decisions
+// depend on the expression root, which fits a single tags triple.
+fn cl_controls_target(q: Slice[u8], a: u32) -> u32:
+  facets no_gc, fuel
+  let name=q.tail(a+9).take(q.read_u32_le(a+5))
+  let v=cl_controls_child(q:, p: a)
+  if cl_tags_value_admission(name)==1:
+    var p=v
+    var reset=true
+    while p<q.read_u32_le(a):
+      let k=q[p+4]
+      if k==1:
+        if not cl_tags_none(q.tail(p+9).take(q.read_u32_le(p+5))): reset=false
+      else if k!=4 and k!=5 and k!=6 and k!=7:
+        return cl_tags_attr(name)
+      p=cl_controls_child(q:, p:)
+    if not reset: return CL_TAGS_OUTLINE
+  var args: FixedArray[u32,3]=fixed_new()
+  let k=as_u32(q[v+4])
+  if k>=1 and k<=3: args[0]=k
+  args[1]=v+9
+  args[2]=cl_controls_child(q:, p: v)
+  return cl_tags_attr_valued(name:, text: q, nodes: args.as_slice())
+
+fn cl_controls_rows(q: Slice[u8], a: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let target=cl_controls_target(q:, a:)
+  let kind=cl_tags_kind(target)
+  if kind==4: return cl_put(edit dst:, pos: 0, part: CL_TAGS_FLEX)
+  if kind==5:
+    let name=q.tail(a+9).take(q.read_u32_le(a+5))
+    return cl_tags_entry(ordinal: cl_tags_find(family: 6, name:), edit dst:)
+  if kind!=0: return 0
+  var tmp: FixedArray[u8,256]=fixed_new()
+  let n=cl_tags_entry(ordinal: target, edit dst: tmp.as_mut_slice())
+  if n==0 or n==CL_NONE: return CL_NONE
+  return cl_put(edit dst:, pos: 0, part: tmp.as_slice().take(n).tail(1))
+
+fn cl_controls_blame(q: Slice[u8], list, row: u32) -> u32:
+  facets no_gc, fuel
+  var p=cl_controls_child(q:, p: list)
+  var tmp: FixedArray[u8,256]=fixed_new()
+  while p<q.read_u32_le(list):
+    let name=q.tail(p+9).take(q.read_u32_le(p+5))
+    let target=cl_tags_attr(name)
+    let kind=cl_tags_kind(target)
+    if kind==0 or kind==5:
+      var ordinal=target
+      var start: u32=1
+      if kind==5:
+        ordinal=cl_tags_find(family: 6, name:)
+        start=0
+      let n=cl_tags_entry(ordinal:, edit dst: tmp.as_mut_slice())
+      if n==CL_NONE: return CL_NONE
+      for j in start..<n:
+        if as_u32(tmp[j])==row: return p
+    p=q.read_u32_le(p)
+  return 0
+
+// Disabling rows in the pinned vocabulary, in schema order.
+fn cl_controls_longhand(id: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if id==43: return cl_put(edit dst:, pos: 0, part: b"border-top-width")
+  if id==44: return cl_put(edit dst:, pos: 0, part: b"border-right-width")
+  if id==45: return cl_put(edit dst:, pos: 0, part: b"border-bottom-width")
+  if id==46: return cl_put(edit dst:, pos: 0, part: b"border-left-width")
+  if id==47: return cl_put(edit dst:, pos: 0, part: b"background-color")
+  if id==49: return cl_put(edit dst:, pos: 0, part: b"border-top-left-radius")
+  if id==50: return cl_put(edit dst:, pos: 0, part: b"border-top-right-radius")
+  if id==51: return cl_put(edit dst:, pos: 0, part: b"border-bottom-right-radius")
+  if id==52: return cl_put(edit dst:, pos: 0, part: b"border-bottom-left-radius")
+  if id==53: return cl_put(edit dst:, pos: 0, part: b"border-top-color")
+  if id==54: return cl_put(edit dst:, pos: 0, part: b"border-right-color")
+  if id==55: return cl_put(edit dst:, pos: 0, part: b"border-bottom-color")
+  if id==56: return cl_put(edit dst:, pos: 0, part: b"border-left-color")
+  if id==88: return cl_put(edit dst:, pos: 0, part: b"border-top-style")
+  if id==89: return cl_put(edit dst:, pos: 0, part: b"border-right-style")
+  if id==90: return cl_put(edit dst:, pos: 0, part: b"border-bottom-style")
+  if id==91: return cl_put(edit dst:, pos: 0, part: b"border-left-style")
+  if id==141: return cl_put(edit dst:, pos: 0, part: b"background-image")
+  return CL_NONE
+
+// First byte: native-font bit 0, implied appearance:none bit 1.
+// Ordered diagnostics carry the blame handle, byte count and UTF-8 message.
+pub fn cl_fields_field_appearance(q: Slice[u8], list, bindings: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let a=cl_controls_find(q:, list: list, names: b"appearance", last: true)
+  let native=cl_controls_field(q:, list:)
+  if not native:
+    if a!=0 and as_u32(q[a+4])==1 and cl_controls_all_none(q:, attr: a): return cl_controls_reply(edit dst:, code: 0)
+    return cl_controls_reply(edit dst:, code: 2)
+  if a!=0 and not cl_controls_is(q:, p: a, words: b"auto|none|textfield"):
+    return cl_controls_error(edit dst:, at: a, fmt: b"lower-appearance\x00a text field's `appearance` is a literal: `\"auto\"` (the platform's own field), `\"textfield\"` (the same, without a number field's stepper) or `\"none\"` (the bare box). To switch between them, write `if` with two fields", x: b"", y: b"")
+  if cl_controls_is(q:, p: a, words: b"none"): return cl_controls_reply(edit dst:, code: 0)
+  var rows: FixedArray[u8,256]=fixed_new()
+  var b=cl_controls_child(q:, p: bindings)
+  while b<q.read_u32_le(bindings):
+    let id=as_u32(q[b+4])
+    if cl_fields_disables(id):
+      if a==0: return cl_controls_reply(edit dst:, code: 2)
+      rows[id]=1
+    b=q.read_u32_le(b)
+  var n=cl_controls_reply(edit dst:, code: 1)
+  if a==0: return n
+  for i in 0..<256:
+    if rows[i]==0: continue
+    let at=cl_controls_blame(q:, list:, row: i)
+    if n>=dst.len or at==CL_NONE: return CL_NONE
+    var name: FixedArray[u8,32]=fixed_new()
+    let size=cl_controls_longhand(id: i, edit dst: name.as_mut_slice())
+    if size==CL_NONE or dst.len-n<8: return CL_NONE
+    let pos=cl_controls_write(edit dst:, pos: n, word: at)
+    n=cl_controls_format(edit dst:, pos: pos+4, fmt: b"`\x01`: a native field draws its own background, border and corners; to draw your own, write `appearance=\"none\"`", x: name.as_slice().take(size), y: b"")
+    if n==CL_NONE: return CL_NONE
+    if cl_controls_write(edit dst:, pos:, word: n-pos-4)==CL_NONE: return CL_NONE
+  return n

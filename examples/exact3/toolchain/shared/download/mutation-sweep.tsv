@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+shared/download/xtc_download.lsrk	15	1	>=	>	refused	1	requires base>=1 and deadline>=1 and policy>=1
+shared/download/xtc_download.lsrk	42	1	<=	<	refused	1	requires directory>=1 and object>=1 and state<=2
+shared/download/xtc_download.lsrk	49	1	!=	==	refused	1	if exact!=0: return xtc_tls_config_make(roots: 0,bundle: exact,provider: 1)
+shared/download/xtc_download.lsrk	50	1	!=	==	refused	1	if curl!=0: return xtc_tls_config_make(roots: 0,bundle: curl,provider: 1)
+shared/download/xtc_download.lsrk	57	1	!=	==	refused	1	if row.state!=0 or row.ticket!=ticket: return false
+shared/download/xtc_download.lsrk	59	1	late	true	refused	1	if late: row.state=2

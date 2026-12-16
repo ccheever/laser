@@ -1467,3 +1467,176 @@ and min-content. Of the 1,008,000 results, 964,320 had a baseline.
 Both extra checks are outside the root count. Cargo warned about
 unused helpers from the shared property examples and missing
 documentation on test accessors.
+
+### Update 7 report format and proof comparison
+
+[observed] The 16:23 merge was already up to date. The bulletin
+now describes the pinned compiler's version 2 test reports.
+Each existing invocation passed exactly one file. Positive runs
+required a successful exit and ok. Negative tests required failed
+tests or specific contract violations. No earlier invocation
+relied on a second path. The new reader also checks the entire entry
+list, statuses and counts. A two-file run on imported KsStyleOp
+arrays completed one successful case and one altered case. An empty
+test entry was rejected alone and following a valid entry. The reader
+also detected six damaged reports with an invalidation, rejection,
+unrun test, missing entry, wrong file or wrong total. Both combined
+import examples passed again with the new reader.
+
+[observed] To separate compiler effects from changes to style,
+I reverified the previous wire library with SHA-256
+35922b114d2687f9e3cbaddbfc895f8448169bda807b38949488db2d78ecd01a.
+On both native64 and wasm32 the count went from 5,666 approved and
+2,538 residual sites on 335a4d45 to 5,672 approved and 2,532 residual
+on 3214567e. Each report counted 995 functions, 575 verified.
+
+[observed] Passing all twelve completed group controls at once
+gave twelve complete entries and 1,025 passed tests. The first
+mutation from each group's manifest, in a second multi-file call,
+gave twelve complete entries with 151 failures and 874 passes.
+Each changed file had a failed test. Both runs had zero entry errors.
+The main gate already running on the frozen snapshot still uses
+one file per invocation. Its per-file checks preceded the extra
+reader assertions. The K code and command lines are unchanged.
+
+### Scoped theme conversion
+
+[observed] The refreshed requests cover 14 distinct consumer
+files and 9,504 listed lines. The StyleValue list now covers
+5,254 lines. The table in shared/consumers.tsv follows the
+consumer totals, which overlap for scale and shadows. The earlier
+StyleTree and Monospace entry points remain available.
+
+[observed] The first seven scoped color cases passed on all three
+native arms and Node Wasm. The Wasm build elided 280 and retained
+348 checks. The first K build needed parentheses around the shift
+in the fixed-color fallback (LSR0010). The first importer used
+the reserved word out (LSR0002), then lacked explicit imports of
+KsThemeScope and KsThemeBinding (LSR0203). All three were entry
+errors. The corrected importer reads the returned buffer sizes
+and checks that a failed color lookup restores the enclosing scope.
+
+[observed] The seven computed-row import tests passed on all three
+native arms and Node Wasm, with 124 checks elided and 97 retained
+in Wasm. The caller's two-positional-argument reproducer reported
+LSR0108 on both arguments. Its copy with labels passed unchanged
+otherwise. The first test import had an unused ks_style_op_set
+(LSR0202). Removing the required KsTreeBatch type as well caused
+LSR0203. The final test imports the type and only the calls it uses.
+The layout helper preserves every byte except the strut size and
+reruns neither the style cascade nor a string conversion on read.
+
+[observed] Each new implementation sweep seeded 40 edits. Each
+refused 37 immediately and timed out on none. In resolve, three
+survived. The new test for a synthetic-looking query beginning
+with a hash refused the changed branch. In computed, the first
+one-node malformed-parent test still accepted a removed range
+check because traversal ended before it could read that slot.
+The new case has two live nodes and a third slot beyond that
+prefix. It detected the skipped check. Giving the cycle a bare
+text fallback detected the other changed termination test.
+Both controls passed eight tests and each targeted change made
+one test fail. The two redundant role guards and one redundant
+direction check are in [the survivor table](shared/mutation-survivors.tsv).
+
+[observed] The 17 sweep tables now list 111 implementation
+paths and 4,087 edits across pins. There were 3,795 initial
+refusals, 15 timeouts, 190 later refusals and 87 equivalences.
+The nine linked APIs still use the published names and layouts.
+The combined lower import passed 29 tests with 665 elided and
+1,049 retained Wasm checks. The CLI import passed 16 tests with
+319 elided and 160 retained. These counts repeat the constituent
+tests. The new build without a Rust tree produced a 1,230,656-byte
+archive and a 1,237,903-byte Wasm module on 3214567e.
+
+[interruption] The previous check on the same compiler was
+interrupted during the rows mutations after thirteen focused
+groups. Its independent build was also interrupted. Neither
+contributes to the counts. The replacement check started on the
+same compiler before the two new modules were added. All fifteen
+focused group inputs are independent of shared/linked. The
+combined driver reads those modules and their import checks
+after the focused groups have finished.
+
+[observed] On the clean native build, seed 1e7a53c1 in
+[scope.rs](shared/oracle/scope.rs) matched the stock APIs on
+one million inputs per entry. The 636,977 admitted colors
+matched variant, raw fixed or pair value, role ID or profile
+source index as applicable. The read filter and enclosing scope
+matched too. The 714,290 recognized role keys matched the
+canonical names. Every computed direction and raw font size
+matched Rust. An ancestor supplied the font size on 342,941
+of the million nodes. The graphs in this stream use View nodes.
+Separate importer tests cover platform starts and bare text.
+The profile ordinal is checked against exact_color::PROFILES.
+The original comparison identified profile variants only. The
+stricter repeat gave identical totals. Both clients are in the
+root check.
+
+[observed] At 5c6b2a4690 the nine individual importer runs
+passed 48 tests and rejected all nine deterministic importer
+faults. The clean build and the repeated benchmark emitted
+byte-identical production archives. On 3214567e, native Lean
+approved 7,057 sites and retained 3,043. Of 1,261 functions,
+718 verified. The nine [paired samples](baseline.json) passed
+the output and checksum checks on 140,000 position-try calls
+following 7,000 warmups. Median stock time and peak RSS were
+44.121 ms and 2,408,448 bytes. Integrated medians were 29.515 ms
+and 2,244,608 bytes. The repeated Rust control measured 76.212 ms
+and 2,392,064 bytes. The median paired time change was -35.01%.
+The two Rust runs disagree considerably on this shared machine.
+This measurement cannot establish a speed advantage.
+
+## Handing off the group ledgers
+
+At d7c4a69d35 the fifteen groups other than tree became open and
+ready. The merged Motion clock source was refreshed byte for byte at
+6218703ba9. The combined run started before handoff on 3214567e had
+eight finished focused reports through svg before it was interrupted
+during gradients. No whole-run result was collected. The preceding
+interruption had reached wire. Neither run replaces a passed report.
+
+The repository check on 7fb55dbc17 timed out with “caps tests:
+spawnSync /opt/homebrew/Cellar/node/26.9.0/bin/node ETIMEDOUT”,
+“issues: spawnSync /opt/homebrew/Cellar/node/26.9.0/bin/node ETIMEDOUT”,
+“LLP references and metadata: spawnSync python3 ETIMEDOUT” and “Gate
+exceeded its 60-second budget. 4 check(s) failed in 60.39s.” Separate
+checks passed 22 caps cases and issues before the interruption in
+reference checking. The timeout remains a failed run.
+
+The first new handoff is Env and Rect. Direct imports rejected a
+symlink. The sibling snapshot now uses the identical Git blob and
+the join checks for drift on every build. Three importing tests
+passed optimized native, sanitized native, Pilot and Node on Wasm.
+Lean approved 19 sites and retained 7 checks on Wasm. These tests
+cover initialization, replacement and refusal at grid capacity,
+single-viewport reset, coordinate bounds and hostile dimensions.
+Keep the full file partial until its writer handles the other methods.
+
+The next publication lists 111 local type uses by waiting lines.
+The frozen 125 records remain unchanged. The declaration-only
+supplement holds the two comparison records and fourteen new owner
+and payload records. A five-module client on 3214567e passed 141
+records and 486 fields through imported typed calls. Native and
+Wasm Lean each approved 144 of 145 sites. Optimized native, ASan
+plus UBSan, Pilot and Node returned true. Separate changes to first,
+column and letter were each detected by all native arms. The ledger
+counts 114 published entries including three earlier callbacks.
+The waiting files remain partial until their owners replace their
+stand-ins and pass the applicable checks.
+
+The first environment sweep refused 33 of 40 edits. One-axis limits
+of 255 were missing from the fixture. A second sweep refused 37
+after adding both axis limits. A single function with two 255-record
+arrays failed with LSR1003, “local record arrays exceed 4096 bytes in
+this function (4080 requested, 16 left)”. Pass the source slice into
+a helper with a local destination. The new explicit reservation query
+also lets a writer check lengths before allocation. Five tests passed
+on all native arms and Wasm, with 19 of 28 Lean sites approved.
+The final sweep refused 37 of 40. The other three changes are
+equivalent for the reasons in shared/mutation-survivors.tsv.
+
+On 1650aec883 the repository check passed in 52.68 seconds. It
+passed 22 caps tests, issue format, and the LLP check of 337 documents
+and 2,305 references in 60,873 files with zero errors or unchecked
+references. The earlier failed run remains above.

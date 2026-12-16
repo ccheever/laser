@@ -1,0 +1,142 @@
+from "handle.lsrk" import GdHandle, GdHandleSlot, GdHandles, gd_handle_check
+
+// Rust's ShaderKey([u8; 32]) as four little-endian u64 words: bytes 0
+// to 7 are a, 8 to 15 are b, and so on. Two keys are equal when their
+// words are; gd_shader_key_order gives Rust's byte order.
+pub record GdShaderKey:
+	a: u64
+	b: u64
+	c: u64
+	d: u64
+
+// One key and the shader module the device made from it
+// (CreateBakedShaderModule), in a table ordered by key.
+pub record GdShaderModule:
+	key: GdShaderKey
+	module: GdHandle
+
+// count rows are in use, in byte order of their keys, with no key twice.
+// generation is the device generation the modules belong to.
+pub record GdShaderModules:
+	count: u32
+	generation: u32
+
+fn gd_shader_word(bytes: Slice[u8], at: u32) -> u64:
+	facets no_gc, fuel
+	var x: u64=0
+	for i in 0..<8:
+		x=x|(as_u64(bytes[at+i])<<(i*8))
+	return x
+
+pub fn gd_shader_key_from(bytes: Slice[u8]) -> GdShaderKey:
+	requires bytes.len==32
+	return GdShaderKey(a: gd_shader_word(bytes:,at: 0),b: gd_shader_word(bytes:,at: 8),c: gd_shader_word(bytes:,at: 16),d: gd_shader_word(bytes:,at: 24))
+
+// Byte i of the key.
+pub fn gd_shader_key_byte(key: GdShaderKey, i: u32) -> u32:
+	requires i<32
+	var word=key.a
+	if i>=24: word=key.d
+	else if i>=16: word=key.c
+	else if i>=8: word=key.b
+	return as_u32((word>>((i%8)*8))&255)
+
+// The 32 wire bytes at pos. Returns the end, or zero when they do not fit.
+pub fn gd_shader_key_put(edit dst: Slice[u8], pos: u32, key: GdShaderKey) -> u32:
+	facets no_gc, fuel
+	if pos>dst.len or dst.len-pos<32: return 0
+	for i in 0..<32:
+		dst[pos+i]=as_u8(gd_shader_key_byte(key:,i:))
+	return pos+32
+
+pub fn gd_shader_key_same(x, y: GdShaderKey) -> bool:
+	return x.a==y.a and x.b==y.b and x.c==y.c and x.d==y.d
+
+// Rust's derived order of the byte arrays: 0 less, 1 equal, 2 greater.
+pub fn gd_shader_key_order(x, y: GdShaderKey) -> u32:
+	facets no_gc, fuel
+	for i in 0..<32:
+		let p=gd_shader_key_byte(key: x,i:)
+		let q=gd_shader_key_byte(key: y,i:)
+		if p<q: return 0
+		if p>q: return 2
+	return 1
+
+pub fn gd_shader_modules_new(generation: u32) -> GdShaderModules:
+	return GdShaderModules(count: 0,generation:)
+
+// The row holding key, plus one, or zero.
+pub fn gd_shader_modules_find(m: GdShaderModules, rows: Slice[GdShaderModule], key: GdShaderKey) -> u32:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=m.count
+	if hi>rows.len: hi=rows.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let o=gd_shader_key_order(x: rows[mid].key,y: key)
+		if o==1: return mid+1
+		if o==0: lo=mid+1
+		else: hi=mid
+	return 0
+
+fn gd_shader_modules_place(m: GdShaderModules, edit rows: Slice[GdShaderModule], key: GdShaderKey) -> u32:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=m.count
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if gd_shader_key_order(x: rows[mid].key,y: key)==0: lo=mid+1
+		else: hi=mid
+	return lo
+
+// Records that module was made from key in this generation. 0 when
+// recorded (or recorded already); 40 for a module of another
+// generation; 41 when the key names another module of this generation;
+// 112 when the rows are full. Nothing changes unless it returns 0. A
+// row from an earlier generation is replaced, so a rebuild selects the
+// same rows in the same order.
+pub fn gd_shader_modules_bind(edit m: GdShaderModules, edit rows: Slice[GdShaderModule], key: GdShaderKey, module: GdHandle) -> u32:
+	facets no_gc, fuel
+	requires module.kind==4 and m.count<=rows.len
+	if module.generation!=m.generation: return 40
+	let at=gd_shader_modules_place(m:,edit rows:,key:)
+	if at<m.count and gd_shader_key_order(x: rows[at].key,y: key)==1:
+		let held=rows[at].module
+		if held.generation==m.generation:
+			if held.index==module.index: return 0
+			return 41
+		rows[at]=GdShaderModule(key:,module:)
+		return 0
+	if m.count==rows.len: return 112
+	var i=m.count
+	while i>at:
+		rows[i]=rows[i-1]
+		i=i-1
+	rows[at]=GdShaderModule(key:,module:)
+	m.count=m.count+1
+	return 0
+
+// The live module made from key. 0 with module set; 39 when no module
+// of this generation was made from it or the module was destroyed; 38
+// when the table's generation is not the handle table's.
+pub fn gd_shader_modules_module(m: GdShaderModules, rows: Slice[GdShaderModule], t: GdHandles, slots: Slice[GdHandleSlot], key: GdShaderKey, edit module: GdHandle) -> u32:
+	if m.generation!=t.generation: return 38
+	let at=gd_shader_modules_find(m:,rows:,key:)
+	if at==0: return 39
+	let held=rows[at-1].module
+	if held.generation!=m.generation: return 39
+	let code=gd_handle_check(t:,rows: slots,h: held)
+	if code!=0: return code
+	module=held
+	return 0
+
+// The key of row i in byte order: what a rebuild creates, in order.
+pub fn gd_shader_modules_key(m: GdShaderModules, rows: Slice[GdShaderModule], i: u32) -> GdShaderKey:
+	requires i<m.count and i<rows.len
+	return rows[i].key
+
+// The device was replaced: every key stays, in its order, and waits
+// for its module of the new generation.
+pub fn gd_shader_modules_rebuild(edit m: GdShaderModules, generation: u32) -> bool:
+	m.generation=generation
+	return true

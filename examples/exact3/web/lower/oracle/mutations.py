@@ -13,6 +13,8 @@ def seed(work,stage,run,laser,tests):
         ('expr_analysis','if read or end!=0','if read and end!=0',['reuse']),
         ('expr_alternatives','if leaves==WEB_LOWER_LIMIT','if leaves==63',['lift']),
         ('expr_alternatives','count=65','count=64',['evidence']),
+        ('witness_review','if header!=0:', 'if header==0:', ['review_']),
+        ('witness_map','if digest:', 'if not digest:', ['artifact_']),
         ('witness','if pos>=56','if pos>56',['digest']),
         ('witness','return as_i64(pos)','return as_i64(pos)+1',['bytes']),
         ('expr_finite','if op==6 or','if op==61 or',['facts']),

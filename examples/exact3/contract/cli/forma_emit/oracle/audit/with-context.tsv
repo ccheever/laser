@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+admission.lsrk	9	1	or	and	refused	29	let whole=app.tokens!=0 or app.packages!=0 or app.failed!=0
+admission.lsrk	17	1	cli_compile_session_check_path_source(edit req:, args: 2)!=4	false	refused	3	if cli_compile_session_check_path_source(edit req:, args: 2)!=4: return -2
+admission.lsrk	27	1	turn.stage!=11 or turn.source!=1 or turn.path!=2	false	SURVIVED	31	if turn.stage!=11 or turn.source!=1 or turn.path!=2: return -2
+admission.lsrk	51	1	!=	==	refused	37	if turn.stage!=outcome.status or turn.errors!=errors: return -2
+admission.lsrk	64	1	not cli_diagnostic_push(edit rows:, batch:, row:)	false	refused	1	if not cli_diagnostic_push(edit rows:, batch:, row:): return false
+admission.lsrk	86	1	p>=0	false	refused	25	if p>=0: cli_fe_length(edit dst:, at: at+6, bytes: as_u32(p)-start)
+admission.lsrk	114	1	and	or	refused	29	if (flags&2)!=0 and cli_fe_eq(a: id, b: b"forma-scheme-fixed"):
+admission.lsrk	129	1	(flags&4)!=0	false	refused	22	if (flags&4)!=0: continue
