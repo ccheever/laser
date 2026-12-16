@@ -113,3 +113,20 @@ and return cluster ordinals. K uses packed words, Rust uses typed
 vectors. The comparison includes temporary buffers, excludes table
 parsing and does not include the additional typed projection required
 by the integrated Rust API. It measures this workload only.
+
+## Mutation sweep
+
+[The changed-file audit](sweep.json) tried 129 mutations across access,
+directory, placed and regions. The check refused 121 with no timeouts.
+Eight changes preserve the observable answer. Each has a reason in
+[mutation-survivors.tsv](mutation-survivors.tsv). A refusal includes a
+compiler rejection or a failed replay. These counts are separate from
+the 91 selected K mutations and 52 runtime binding controls.
+
+The initial directory sweep let a second cluster use the wrong root.
+The check now compares the headers for all accepted Rust tables and
+rejects a disconnected second leaf whose end equals its own index.
+The size guard is also exercised near u32::MAX without allocating a
+multi-gigabyte array. The first sweep of region selection let two
+changes read an axis before receiving a grant. The added unranked
+case supplies no axes. Both changes now fail.
