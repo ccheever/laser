@@ -1,0 +1,10 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+loop/src/defects.rs,821,src,untouched,0,,Interface only.
+loop/tests/defects_census/census.rs,751,test,untouched,0,,Interface only.
+loop/tests/defects_census/git.rs,132,test,untouched,0,,Interface only.
+loop/tests/defects_census/main.rs,608,test,untouched,0,,Interface only.
+loop/tests/defects_census/runner.rs,602,test,untouched,0,,Interface only.
+loop/tests/defects_census/rust.rs,382,test,untouched,0,,Interface only.
+loop/tests/defects_census/rust_source.rs,226,test,untouched,0,,Interface only.
+loop/tests/defects_census/shell.rs,92,test,untouched,0,,Interface only.
+loop/tests/defects_census/web_source.rs,156,test,untouched,0,,Interface only.
