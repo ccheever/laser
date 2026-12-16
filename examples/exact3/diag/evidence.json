@@ -81,6 +81,7 @@
       "additional_native": [
         "K catalogue matches the pinned diagnostic table",
         "1000000 generated diagnostic table acceptance and error text comparisons matched",
+        "1000000 raw fixture orders and directory replies matched",
         "427 diagnostic JSON outcomes matched",
         "1000000 queue comparisons matched",
         "1000000 typed transport comparisons matched",
