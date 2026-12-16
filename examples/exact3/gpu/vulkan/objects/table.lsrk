@@ -25,7 +25,7 @@ fn gv_objects_stage(edit staged: Arena[GvObjectEntry], edit nodes: Arena[GvObjec
 	if item.kind>=10 or item.native==0: return 2
 	if gv_objects_find(rows: staged, namespace: item.kind, id: item.index)<staged.len: return 2
 	let index=nodes.len
-	let start=links.len
+	let retained=dependencies.len
 	for i in 0..<dependencies.len:
 		let target=dependencies[i]
 		if target>=index: return 4
@@ -40,7 +40,7 @@ fn gv_objects_stage(edit staged: Arena[GvObjectEntry], edit nodes: Arena[GvObjec
 			for j in 0..<i: links.pop()
 			nodes.pop()
 			return 3
-	let row=GvObjectEntry(namespace: item.kind, id: item.index, generation:, native: item.native, payload: index, retained: start, staged: 1)
+	let row=GvObjectEntry(namespace: item.kind, id: item.index, generation:, native: item.native, payload: index, retained:, staged: 1)
 	if not gv_objects_store(edit rows: staged, item: row):
 		for j in 0..<dependencies.len: links.pop()
 		nodes.pop()
