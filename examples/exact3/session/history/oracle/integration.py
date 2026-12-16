@@ -55,6 +55,14 @@ def compare(report):
     for p in ["exact-session","exact-session-host-engine"]:
         b[p]["matches_stock"]=all(b[p].get(k)==a[p].get(k) for k in
             ["passed","failed","ignored","cases_failed","assigned"])
+    from audit import record_text
+    left,right=record_text(a),record_text(b)
+    assert left==right,"first notes record diverged from stock"
+    if left is not None:
+        fixture=Path(os.environ["RUST_TREE"])/"session/tests/record/notes.txt"
+        b["notes_record"]=dict(characters=len(right),first_difference=next(
+            (i for i,(x,y) in enumerate(zip(fixture.read_text().splitlines(),left.splitlines()),1) if x!=y),
+            None))
     b["ok"]=b["ok"] and a["ok"] and all(b[p]["matches_stock"] and b[p]["bindings"]
         for p in ["exact-session","exact-session-host-engine"])
 
