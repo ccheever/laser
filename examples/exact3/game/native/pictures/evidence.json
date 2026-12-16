@@ -1,0 +1,164 @@
+{
+  "crate": "game/native/pictures",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "commands": [
+    [
+      "$LASER --version",
+      0
+    ],
+    [
+      "rustc --version",
+      0
+    ],
+    [
+      "$LASER build $WORK/pictures.lsrk --release --lean --emit-abi $WORK/abi",
+      0
+    ],
+    [
+      "llvm-ar rcs $WORK/libtinypictures.a $WORK/port.o",
+      0
+    ],
+    [
+      "$LASER build $WORK/pictures.lsrk --release --lean --target=wasm32 -o $WORK/pictures.wasm",
+      0
+    ],
+    [
+      "cargo build --locked --offline --manifest-path $RUST_TREE/game/Cargo.toml -p exact-game-native-pictures --lib --message-format=json",
+      0
+    ],
+    [
+      "rustc --edition=2021 -C overflow-checks=yes oracle/harvest.rs -o $WORK/oracle -L dependency=$CARGO_TARGET_DIR/debug --extern exact_game_native_pictures=$CARGO_TARGET_DIR/debug/libexact_game_native_pictures.rlib",
+      0
+    ],
+    [
+      "$WORK/oracle",
+      0
+    ],
+    [
+      "$LASER build $WORK/vectors.lsrk --release --lean --target=wasm32 -o $WORK/vectors.wasm",
+      0
+    ],
+    [
+      "node $DRIVER/replay.mjs $WORK/vectors.wasm",
+      0
+    ],
+    [
+      "$LASER test $WORK/vectors.lsrk --json --pilot-fuel 50000000",
+      0
+    ],
+    [
+      "$LASER build $WORK/fault0.lsrk --release --lean --target=wasm32 -o $WORK/fault0.wasm",
+      0
+    ],
+    [
+      "node $DRIVER/replay.mjs $WORK/fault0.wasm",
+      1
+    ],
+    [
+      "$LASER build $WORK/fault1.lsrk --release --lean --target=wasm32 -o $WORK/fault1.wasm",
+      0
+    ],
+    [
+      "node $DRIVER/replay.mjs $WORK/fault1.wasm",
+      1
+    ],
+    [
+      "$LASER build $WORK/fault2.lsrk --release --lean --target=wasm32 -o $WORK/fault2.wasm",
+      0
+    ],
+    [
+      "node $DRIVER/replay.mjs $WORK/fault2.wasm",
+      1
+    ],
+    [
+      "$LASER build $WORK/fault3.lsrk --release --lean --target=wasm32 -o $WORK/fault3.wasm",
+      0
+    ],
+    [
+      "node $DRIVER/replay.mjs $WORK/fault3.wasm",
+      1
+    ],
+    [
+      "$LASER build $WORK/fault4.lsrk --release --lean --target=wasm32 -o $WORK/fault4.wasm",
+      0
+    ],
+    [
+      "node $DRIVER/replay.mjs $WORK/fault4.wasm",
+      1
+    ],
+    [
+      "$LASER build $WORK/fault5.lsrk --release --lean --target=wasm32 -o $WORK/fault5.wasm",
+      0
+    ],
+    [
+      "node $DRIVER/replay.mjs $WORK/fault5.wasm",
+      1
+    ],
+    [
+      "$LASER build $WORK/fault6.lsrk --release --lean --target=wasm32 -o $WORK/fault6.wasm",
+      0
+    ],
+    [
+      "node $DRIVER/replay.mjs $WORK/fault6.wasm",
+      1
+    ],
+    [
+      "rustc --edition=2021 -C overflow-checks=yes oracle/adapter/probe.rs -o $WORK/probe -L native=$WORK -l static=tinypictures",
+      0
+    ],
+    [
+      "$WORK/probe",
+      0
+    ],
+    [
+      "rustc --edition=2021 -C overflow-checks=yes oracle/adapter/renew.rs -o $WORK/renew -L native=$WORK -l static=tinypictures",
+      0
+    ],
+    [
+      "$WORK/renew",
+      0
+    ],
+    [
+      "xcrun --sdk macosx metal --version",
+      1
+    ],
+    [
+      "rustc --edition=2021 -C overflow-checks=yes $WORK/isolation.rs -o $WORK/isolation --test",
+      0
+    ],
+    [
+      "$WORK/isolation",
+      0
+    ]
+  ],
+  "counts": {
+    "lean_approved": 17,
+    "sites": 45,
+    "residual": 28,
+    "vector_bytes": 50616,
+    "wasm": 22,
+    "laser_test": 22,
+    "refused_mutations": 7,
+    "support_comparison": 1,
+    "renewal_comparisons": 120,
+    "rust_passed": 2,
+    "rust_ignored": 0
+  },
+  "tests": {
+    "directory tests extracted from both.rs": {
+      "passed": 2,
+      "ignored": 0
+    }
+  },
+  "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "laser_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "vector_sha256": "cc35d3db9123c808d4e483636687815c77e94488a86b193259ccbc6b3a94e636",
+  "arms": [
+    "native-o3",
+    "native-asan-ubsan",
+    "pilot"
+  ],
+  "platform": "error: error: cannot execute tool 'metal' due to missing Metal Toolchain; use: xcodebuild -downloadComponent MetalToolchain"
+}

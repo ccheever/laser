@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/native/pictures/src/lib.rs,6,src,untouched,0,,Interface mapped
-game/native/pictures/tests/both.rs,216,test,untouched,0,,Interface mapped
-game/native/pictures/tests/window_loss.rs,439,test,untouched,0,,Interface mapped
-game/native/pictures/tests/window_loss/schedules.rs,575,test,untouched,0,,Interface mapped
+game/native/pictures/src/lib.rs,6,src,complete,1,pictures.lsrk,Documentation and unsafe-code lint only. No items or executable logic. K support code builds separately.
+game/native/pictures/tests/both.rs,216,test,partial,2,pictures.lsrk vendor/native/display.lsrk,Device-free RGBA comparisons and two Rust directory tests. Actual native and wgpu pictures unavailable.
+game/native/pictures/tests/window_loss.rs,439,test,partial,1,vendor/native/display.lsrk,Native comparison of screen renewal timing from the included screen module. Linux Vulkan renewal and restore cases unavailable.
+game/native/pictures/tests/window_loss/schedules.rs,575,test,partial,2,pictures.lsrk,Trace attachment and frame injection requests for all schedule dimensions. Device transitions and terminal replay require Linux headless Vulkan.
