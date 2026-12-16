@@ -214,6 +214,13 @@ live integration. Other consumers still need their device and queue adapters.
 
 ### objects
 
+On Darwin arm64, objects/oracle/adapter/run.py:125 raises AssertionError
+at the required gv_objects_lazy call. Both stock and overlay report
+59 passes. The pinned library excludes this target. After running
+the portable controls, report native qualification as skipped on Darwin.
+Keep the trace assertion and dependent comparison on a Vulkan host.
+The 171 fixed tests passed on all four builds.
+
 The context row now includes src/ffi/resources.rs. Its 9,074 lines
 include the device loan used by render-pass creation. Use GvContextLease
 for that loan and GvTransientAllocation for allocation identity. Keep the
@@ -262,6 +269,10 @@ Invoke the parent ./check.sh build from the crate root on the intact
 graph. Copying just the listed files also drops workers/owner/. In
 oracle/linked.py hash the provider files listed in build.json under
 joined.providers_sha256. The old interfaces.lsrk is no longer emitted.
+
+The combined group check reproduced the missing manifest after the
+41 original and 136 extended tests passed. The lead replayed all 646
+additional command rows on the production archive and Wasm image.
 
 The geometry functions, slots and lease providers are in the joined
 graph. Keep the 1793–1806 operations with commands. Lend the resolved
