@@ -722,6 +722,27 @@ pub fn test_web_modules_runtime_refusals() -> bool:
 // Answers the walk's requests from a described tree, as the adapter does
 // from the file system, and appends each published name and a newline.
 // Node 0 is the root; kind 1 directory, 2 file, 0 other, 3 unresolvable.
+// The copies live in helpers: a while loop and a counted loop in one
+// function fail the Lean cutpoint check (WORKAROUNDS 49).
+fn web_modules_walk_copy(src: Slice[u8], edit data: Slice[u8], at: u32) -> u32:
+	facets fuel
+	var size=at
+	for b in 0..<src.len:
+		data[size]=src[b]
+		size+=1
+	return size
+
+fn web_modules_walk_children(names: Slice[u8], name_ends, kids: Slice[u32], first, count, base: u32, edit data: Slice[u8], edit ends: Slice[u32], edit paths: Slice[u32]) -> u32:
+	facets fuel
+	var size: u32=0
+	for k in 0..<count:
+		let child=kids[first+k]
+		let span=web_modules_span(ends: name_ends, index: child)
+		size=web_modules_walk_copy(src: names.tail(span.start).take(span.count), edit data:, at: size)
+		ends[k]=size
+		paths[base-1+k]=child
+	return size
+
 fn web_modules_walk_drive(names: Slice[u8], name_ends: Slice[u32], canons: Slice[u8], canon_ends, kinds, sizes, kid_start, kid_count, kids: Slice[u32], edit listing: Slice[u8]) -> i64:
 	facets fuel
 	var paths: FixedArray[u32, 256]=fixed_new()
@@ -745,16 +766,9 @@ fn web_modules_walk_drive(names: Slice[u8], name_ends: Slice[u32], canons: Slice
 		var status: u32=0
 		var bytes: u64=0
 		if request.operation==1:
-			for k in 0..<kid_count[node]:
-				let child=kids[kid_start[node]+k]
-				let span=web_modules_span(ends: name_ends, index: child)
-				for b in 0..<span.count:
-					data[size]=names[span.start+b]
-					size+=1
-				ends[listed]=size
-				listed+=1
-				paths[count]=child
-				count+=1
+			listed=kid_count[node]
+			size=web_modules_walk_children(names:, name_ends:, kids:, first: kid_start[node], count: listed, base:, edit data: data.as_mut_slice(), edit ends: ends.as_mut_slice(), edit paths: paths.as_mut_slice())
+			count+=listed
 			bytes=as_u64(size)
 		else if request.operation==2:
 			if kinds[node]==3:
@@ -762,9 +776,7 @@ fn web_modules_walk_drive(names: Slice[u8], name_ends: Slice[u32], canons: Slice
 			else:
 				kind=kinds[node]
 				let span=web_modules_span(ends: canon_ends, index: node)
-				for b in 0..<span.count:
-					data[size]=canons[span.start+b]
-					size+=1
+				size=web_modules_walk_copy(src: canons.tail(span.start).take(span.count), edit data: data.as_mut_slice(), at: 0)
 			bytes=as_u64(size)
 		else:
 			bytes=as_u64(sizes[node])

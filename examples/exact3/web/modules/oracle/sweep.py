@@ -174,6 +174,9 @@ def recheck(names):
     """
     rows=[r for r in table(RESULTS) if r['file'] in names]
     current,root=snapshot()
+    # A suite that fails on unchanged sources would count every mutant as refused.
+    for name in names:
+        assert trial(name,(root/name).read_text(),root)==0,('the unchanged suite fails',name)
     for name in names:
         pending={ident(r) for r in rows if r['file']==name and r['result']=='SURVIVED'}
         survived={}
