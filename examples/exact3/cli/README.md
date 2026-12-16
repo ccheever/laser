@@ -51,6 +51,10 @@ scaffolding and receive no port credit.
 
 ## Implemented sections
 
+The [launch group](launch/README.md) controls sibling tools and the
+resident session. Launch adapters live in the scratch binary. The
+library lends the same generated bindings to both entry points.
+
 The [process group](process/README.md) owns terminal envelope rendering,
 including the receipt input and diagnostic tree. K also constructs the panic and stream failure records. K controls printing through flush and failure. K now schedules invocation and projects the receipt, verdict and next commands. Rust lends handles and constructs the public types.
 
@@ -135,13 +139,14 @@ Rust in its adapter subdirectory, including probes.
 
 | Directory | Harness lines | Adapter lines |
 |---|---:|---:|
-| Root | 1,647 | 319 |
+| Root | 1,658 | 319 |
 | parse | 1,495 | 352 |
 | catalog | 1,193 | 276 |
 | fix | 4,244 | 1,256 |
 | admission | 5,051 | 1,412 |
 | release | 5,125 | 1,426 |
-| process | 1,701 | 710 |
+| process | 1,705 | 710 |
+| launch | 391 | 174 |
 | Shared tests and driver | 1,190 | 0 |
 
 The module

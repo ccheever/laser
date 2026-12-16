@@ -22,6 +22,10 @@ def main():
         fcntl.flock(handle,fcntl.LOCK_EX)
         dest=w/'repo'
         shutil.copytree(original,dest,symlinks=True,ignore=lambda d,_:{'.git','target'} if Path(d)==original else set())
+        # The shared Cargo target can still hold the other adapter’s newer build script.
+        sys.path.insert(0,"oracle")
+        from integration import refresh_stock
+        refresh_stock(original,dest)
         os.environ.update(WORK_DIR=str(w),CARGO_NET_OFFLINE='true',CARGO_PROFILE_DEV_DEBUG='0',
                           EXACT3_FEEDBACK_CONFIG_DIR=str(w/'config'),RUST_TEST_THREADS='2')
         for var in ['EXACT_BLESS','GV_R9','XCLI_BUILD']:

@@ -1,0 +1,220 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "commands": [
+    {
+      "cmd": "$LASER build manual.lsrk --release --lean --emit-abi abi --static-lib libmanual.a --json",
+      "exit": 0
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 0
+    },
+    {
+      "cmd": "$LASER build manual.lsrk --target=wasm32 --lean --release --wasm-export laser_xcli_delegate_text --wasm-export laser_xcli_launch_step --wasm-export laser_xcli_session --wasm-export laser_test_xcli_path --wasm-export laser_test_xcli_tool_0 --wasm-export laser_test_xcli_tool_1 --wasm-export laser_test_xcli_tool_2 --wasm-export laser_test_xcli_tool_3 --wasm-export laser_test_xcli_tool_4 --wasm-export laser_test_xcli_tool_5 --wasm-export laser_test_xcli_tool_6 --wasm-export laser_test_xcli_tool_7 --wasm-export laser_test_xcli_tool_8 --wasm-export laser_test_xcli_tool_9 --wasm-export laser_test_xcli_label_0 --wasm-export laser_test_xcli_label_1 --wasm-export laser_test_xcli_label_2 --wasm-export laser_test_xcli_label_3 --wasm-export laser_test_xcli_label_4 --wasm-export laser_test_xcli_label_5 --wasm-export laser_test_xcli_label_6 --wasm-export laser_test_xcli_label_7 --wasm-export laser_test_xcli_label_8 --wasm-export laser_test_xcli_label_9 --wasm-export laser_test_xcli_label_10 --wasm-export laser_test_xcli_label_11 --wasm-export laser_test_xcli_session_0 --wasm-export laser_test_xcli_session_1 --wasm-export laser_test_xcli_session_2 --wasm-export laser_test_xcli_session_3 --wasm-export laser_test_xcli_session_4 --wasm-export laser_test_xcli_session_5 --wasm-export laser_test_xcli_session_6 --wasm-export laser_test_xcli_session_7 --json",
+      "exit": 0
+    },
+    {
+      "cmd": "node ./launch/oracle/wasm.mjs 31",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc --version",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc --edition=2021 -O pair.rs -o stock",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc --edition=2021 -O --cfg adapted pair.rs -L . -lstatic=manual -o adapter",
+      "exit": 0
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 1
+    }
+  ],
+  "lean": {
+    "approved": 161,
+    "residual": 55,
+    "modules": 2
+  },
+  "tests": {
+    "ok": true,
+    "passed": 31,
+    "failed": 0,
+    "pilot_fuel": 200000000,
+    "fuel_exhausted": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "failures": [],
+    "elapsed_ms": 3899.69,
+    "test_report_version": 2,
+    "entry_errors": 0,
+    "entries": [
+      {
+        "path": "replay.lsrk",
+        "status": "complete",
+        "tests": [
+          {
+            "name": "test_xcli_path",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_tool_0",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_tool_1",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_tool_2",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_tool_3",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_tool_4",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_tool_5",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_tool_6",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_tool_7",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_tool_8",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_tool_9",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_label_0",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_label_1",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_label_2",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_label_3",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_label_4",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_label_5",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_label_6",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_label_7",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_label_8",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_label_9",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_label_10",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_label_11",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_session_0",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_session_1",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_session_2",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_session_3",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_session_4",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_session_5",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_session_6",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_session_7",
+            "status": "passed"
+          }
+        ],
+        "imported_tests": [],
+        "fuel_exhausted": 0,
+        "error": null
+      }
+    ]
+  },
+  "wasm32": {
+    "calls": 1131,
+    "approved": 210,
+    "residual": 58
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "children": 65,
+  "mutations": [
+    "workspace",
+    "option",
+    "fallback",
+    "default root",
+    "signal",
+    "spawn",
+    "tool",
+    "session count",
+    "host",
+    "join",
+    "flush",
+    "refusal"
+  ]
+}

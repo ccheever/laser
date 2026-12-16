@@ -6,7 +6,7 @@ explanation, part of the table generator, fix and formatter controllers and part
 remains in place. No other CLI group implementation was available to
 join at the last local integration check.
 
-## December 15, 18:48 Pacific
+## December 15, 18:56 Pacific
 
 Manual, parse, fix and process have completed their source work at rung 2. The remaining groups
 have published shared types and can start independently. Catalog,
@@ -43,11 +43,12 @@ integration matched all 200 named outcomes. The stream and panic run also matche
 call the separate governs provider directly. Its full CLI replay at
 the same Rust pin reached command 19 and only the fixture failed.
 The CLI and governs adapters run separately. A refresh of the five
-render tests is queued behind the CLI suite. All 18 process tests
+render tests hit a cached adapter build script. It is rerunning after
+refreshing timestamps on the byte-identical scratch stock entry points. All 18 process tests
 matched with invocation installed. The support module is test-only
 with no independent cases. See process/suites.json. OS decoding matched 100,008 lists and all 19 replay cases. Both initial mutation survivors fell to boundary tests. The invocation controller passed 94 replay cases per backend, 5,279
 Wasm calls, 100 receipt projections, 64 decision comparisons and 15
-invocations. All 51 directed changes were refused. The extended probe passed 5,285 Wasm calls. Dispatch integration is running. Invalid bytes regressed
+invocations. All 51 directed changes were refused. The extended probe passed 5,285 Wasm calls. Dispatch integration matched all 200 outcomes with 7,851 approved and 4,446 residual sites. Invalid bytes regressed
 and the dispatch interval is wide. Both timing studies are in
 process/research.md.
 
@@ -56,13 +57,18 @@ seven budgets, 22 cap tests and issue formatting passed. The standalone
 ref-check passed with 2,305 references in 61,038 files and no errors
 or unchecked references.
 
+Launch is the lead group. The two sibling tool paths and session
+controller matched 65 paired processes, including startup with a
+stand-in carrier. K passed 31 cases per backend, 1,131 Wasm calls
+and 12 directed changes. Real carrier integration remains to be run.
+
 ## File accounting
 
 | Rung | Rust files | Rust lines | Evidence |
 |---|---:|---:|---|
-| 0 | 26 | 10,658 | 14 source files and 12 Rust test files |
+| 0 | 23 | 10,505 | 11 source files and 12 Rust test files |
 | 1 | 1 | 343 | Partial build script |
-| 2 | 37 | 8,058 | Sixteen complete sources, nine partial sources and twelve replayed test files |
+| 2 | 40 | 8,211 | Nineteen complete sources, nine partial sources and twelve replayed test files |
 | 3 | 0 | 0 | Three existing integration failures |
 | 4 | 0 | 0 | No independent review |
 | Total | 64 | 19,059 | Each original file appears in one group |

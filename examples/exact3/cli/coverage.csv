@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 cli/build.rs,343,build,partial,1,catalog/build.lsrk catalog/revision.lsrk,Table validation and generation plus ordered Git queries and Cargo directives. Some invalid parser messages and debug escapes differ. Host performs effects.
 cli/src/build_why.rs,52,src,partial,2,release/why.lsrk,K selects and computes Unix revisions and routes and formats build outcomes. Rust supplies the session and typed receipt lookup and file effects.
-cli/src/dev_preflight.rs,57,src,untouched,0,,launch
+cli/src/dev_preflight.rs,57,src,complete,2,launch/delegate.lsrk,K chooses workspace and tool path and launch result. Host supplies path facts and waits for the child.
 cli/src/help.rs,118,src,complete,2,manual/help.lsrk manual/grammar.lsrk,All operation rows and global projections.
 cli/src/lib.rs,293,src,complete,2,process/invoke.lsrk process/finish.lsrk process/arguments.lsrk process/panic.lsrk process/stream.lsrk process/envelope.lsrk process/fields.lsrk process/render.lsrk,K owns decoding and dispatch through feedback plus verdict and next commands and both output modes. Rust supplies static views and typed effects. Other groups own handler bodies.
 cli/src/main.rs,139,src,untouched,0,,launch
@@ -39,10 +39,10 @@ cli/src/parse.rs,749,src,complete,2,parse/line.lsrk parse/tokens.lsrk parse/pars
 cli/src/reference.rs,38,src,complete,2,manual/reference.lsrk,Full page. Base 006 owns JSON pretty printing.
 cli/src/render.rs,51,src,complete,2,process/fields.lsrk process/render.lsrk catalog/vendor/diag/render.lsrk fix/shape.lsrk,K renders terminal envelopes from field loans including scalar widths and quoting. 100 stock comparisons and 12 seeded changes.
 cli/src/schema.rs,123,src,partial,2,catalog/input.lsrk catalog/output.lsrk catalog/envelope.lsrk,All 52 input and output schemas matched. Invalid schema panic text partly remains in Rust. Five directed schema faults refused.
-cli/src/session.rs,51,src,untouched,0,,launch
+cli/src/session.rs,51,src,complete,2,launch/session.lsrk,K chooses registration order and startup effects through join and exit. Tested with a session provider double.
 cli/src/spec.rs,170,src,complete,2,shared.lsrk manual/words.lsrk manual/spec.lsrk,Closed tags and typed rows. Catalog owns input validation.
 cli/src/static_web.rs,269,src,untouched,0,,launch
-cli/src/tui.rs,45,src,untouched,0,,launch
+cli/src/tui.rs,45,src,complete,2,launch/delegate.lsrk,K directs override and sibling search plus stub fallback and exit. Host executes the selected child.
 cli/tests/arguments.rs,233,test,untouched,0,,parse. Argument vectors exercise parsing. Installed preflight and non-UTF-8 cases still require launch and process.
 cli/tests/build_ios.rs,246,test,untouched,0,,release
 cli/tests/dev_preflight.rs,102,test,untouched,0,,launch

@@ -105,7 +105,7 @@ def build(body):
                        'abi', '--static-lib', 'libmanual.a', '--json'))
     assert b['ok'] and b['verification_mode'] == 'lean4'
     report['lean'] = dict(approved=b['lean_approved'], residual=b['lean_total']-b['lean_approved'],
-                          modules=b['modules'])
+                          modules=b.get('modules',1))
 
 
 def stage(with_page):
