@@ -75,6 +75,10 @@ fn explore_transcript_at(data: Slice[u8], edit words: Slice[u64], edit s: Slice[
 		let request=explore_next(edit m: m.as_mut_slice(), edit words:, edit s:, reply_len: n)
 		if as_u64(request)!=explore_read(data:, edit at:): return 1000*(done+1)+request
 		done+=1
+		// A panic request (93 to 95) ends the transcript.
+		if request>=93 and request<=95:
+			if at!=data.len: return 1
+			return 0
 		if request==0:
 			for i in 5..<9:
 				if m[i]!=explore_read(data:, edit at:): return 1

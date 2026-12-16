@@ -19,6 +19,9 @@ fn main() {
     if args.first().map(|a| a == "rust") == Some(true) {
         return perturb::rust_child(&args[1..]);
     }
+    if args.first().map(|a| a == "incomplete") == Some(true) {
+        return perturb::incomplete_child(&args[1]);
+    }
     suite();
     diagnostics();
     cli_cases();
@@ -143,7 +146,7 @@ fn record_words<S: DoorSubject>(
     m[10] = 128;
     m[11] = v[4];
     m[128..128 + v.len() - 5].copy_from_slice(&v[5..]);
-    let mut scratch = vec![0; if exact { 256 } else { 16384 }];
+    let mut scratch = vec![0; if exact { 1 } else { 16384 }];
     let mut words = vec![0; if exact { 1 } else { 1024 }];
     let mut slots = [None, None, None];
     let mut len = 0;

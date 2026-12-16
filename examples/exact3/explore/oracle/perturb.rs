@@ -215,7 +215,11 @@ impl DoorSubject for Bent {
 // explore_transcript reads, and whether it fits the replay's fixed regions.
 type KOutcome = Result<(u64, u64, u64, u64, Vec<Command>), String>;
 fn k_run(app: Fixture, mode: u64, limit: usize, at: usize, kind: u32, which: u32, commands: &[Command]) -> (KOutcome, Vec<u64>, bool) {
-    let factory = bent(app, at, kind, which);
+    k_drive(&bent(app, at, kind, which), app, mode, limit, commands)
+}
+
+// A panic code (93 to 95) ends the transcript after the request word.
+fn k_drive<S: DoorSubject>(factory: &impl Fn(PressMode) -> S, app: Fixture, mode: u64, limit: usize, commands: &[Command]) -> (KOutcome, Vec<u64>, bool) {
     let mut images = vec![];
     let mut v = vec![mode, app as u64, 0, limit as u64, commands.len() as u64];
     for c in commands {
@@ -233,14 +237,25 @@ fn k_run(app: Fixture, mode: u64, limit: usize, at: usize, kind: u32, which: u32
     let mut words = vec![0; 1024];
     let mut slots = [None, None, None];
     let mut len = 0;
+    let fits = |m: &Vec<u64>, s: &Vec<u64>, w: &Vec<u64>, v: &Vec<u64>| {
+        m.len() <= 65536 && s.len() <= 16384 && w.len() <= 1024 && v.len() <= 40000
+    };
     loop {
         let request = k::explore_next(&mut m, &mut words, &mut scratch, len).unwrap();
         len = 0;
+        let panic = match request {
+            93 => Some("explorer region exceeds K slice limit"),
+            94 => Some("no entry found for key"),
+            95 => Some("restored request"),
+            _ => None,
+        };
+        if let Some(text) = panic {
+            v.push(request as u64);
+            let ok = fits(&m, &scratch, &words, &v);
+            return (Err(text.into()), v, ok);
+        }
         match request {
             0 => break,
-            93 => return (Err("explorer region exceeds K slice limit".into()), v, false),
-            94 => return (Err("no entry found for key".into()), v, false),
-            95 => return (Err("restored request".into()), v, false),
             98 => {
                 m.resize(m.len() * 2, 0);
                 continue;
@@ -272,8 +287,8 @@ fn k_run(app: Fixture, mode: u64, limit: usize, at: usize, kind: u32, which: u32
     let a = m[10] as usize;
     v.extend(&m[a..a + 6 * m[11] as usize]);
     let failed: Vec<Command> = m[a..a + 6 * m[11] as usize].chunks_exact(6).map(|w| unpack(w, &images)).collect();
-    let fits = m.len() <= 65536 && scratch.len() <= 16384 && words.len() <= 1024 && v.len() <= 40000;
-    (Ok((m[5], m[6], m[7], m[8], failed)), v, fits)
+    let ok = fits(&m, &scratch, &words, &v);
+    (Ok((m[5], m[6], m[7], m[8], failed)), v, ok)
 }
 
 fn verdict(counts: (usize, usize, usize), failure: Option<exact_explore::Failure>) -> String {
@@ -304,8 +319,12 @@ pub fn rust_child(args: &[String]) {
 
 fn rust_run(app: Fixture, mode: u64, at: usize, kind: u32, which: u32) -> Result<String, String> {
     let index = Fixture::ALL.iter().position(|a| *a == app).unwrap();
+    child(&["rust".into(), index.to_string(), mode.to_string(), at.to_string(), kind.to_string(), which.to_string()])
+}
+
+fn child(args: &[String]) -> Result<String, String> {
     let out = std::process::Command::new(std::env::current_exe().unwrap())
-        .args(["rust", &index.to_string(), &mode.to_string(), &at.to_string(), &kind.to_string(), &which.to_string()])
+        .args(args)
         .output()
         .unwrap();
     if out.status.success() {
@@ -314,6 +333,56 @@ fn rust_run(app: Fixture, mode: u64, at: usize, kind: u32, which: u32) -> Result
     let err = String::from_utf8_lossy(&out.stderr);
     let message = err.lines().skip_while(|l| !l.contains("panicked at")).nth(1).unwrap_or("").to_string();
     Err(message)
+}
+
+// A subject whose observation lacks what its model holds: the state entry
+// a durable app keeps under key 2, or its requests after a restore. Rust's
+// replay panics on these (probes.rs `incomplete`); K must ask the same.
+struct Incomplete(Model<Fixture>, &'static str);
+impl DoorSubject for Incomplete {
+    fn observe(&self) -> Observation {
+        let mut o = self.0.observe();
+        if self.1 == "request" {
+            o.requests.clear();
+        } else {
+            o.state.remove(&2);
+        }
+        o
+    }
+    fn records(&self) -> Vec<Record> {
+        self.0.records()
+    }
+    fn state_key(&self) -> Vec<u8> {
+        self.0.state_key()
+    }
+    fn step(&mut self, c: Command) -> Response {
+        self.0.step(c)
+    }
+}
+
+const CASES: [&str; 3] = ["end", "restore", "request"];
+
+fn incomplete(case: &'static str) -> impl Fn(PressMode) -> Incomplete {
+    move |mode| {
+        let mut m = Model::new(Fixture::Durable, 100, mode);
+        for c in Fixture::Durable.setup() {
+            m.step(c);
+        }
+        if case != "end" {
+            m.step(Command::End);
+        }
+        Incomplete(m, case)
+    }
+}
+
+fn incomplete_commands(case: &str) -> Vec<Command> {
+    vec![if case == "end" { Command::End } else { Command::Restore }]
+}
+
+pub fn incomplete_child(case: &str) {
+    let case = CASES.into_iter().find(|c| *c == case).unwrap();
+    let s = Schedule { scenario: Fixture::Durable as u16, commands: incomplete_commands(case), seed: 0 };
+    print!("{}", verdict((0, 0, 0), exact_explore::replay(&incomplete(case), &s)));
 }
 
 fn schedule(app: Fixture) -> Vec<Command> {
@@ -363,6 +432,17 @@ pub fn perturbed() {
                 }
                 }
             }
+        }
+    }
+    for case in CASES {
+        runs += 1;
+        let rust = child(&["incomplete".into(), case.into()]);
+        let (k, v, fits) = k_drive(&incomplete(case), Fixture::Durable, 0, 0, &incomplete_commands(case));
+        match (&rust, &k) {
+            (Err(a), Err(b)) if a == b && fits => {
+                best.insert(format!("panic {a} {case}"), v);
+            }
+            _ => panic!("incomplete {case}: Rust {rust:?}, K {k:?}"),
         }
     }
     println!("// {runs} perturbed runs gave {} outcomes", best.len());
