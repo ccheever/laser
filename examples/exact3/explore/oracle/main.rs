@@ -148,6 +148,9 @@ fn record_words<S: DoorSubject>(
     let mut slots = [None, None, None];
     let mut len = 0;
     let mut steps = 0;
+    // (requests recorded so far, scratch size) at the first 97 after each.
+    let mut grew: Vec<(usize, usize)> = vec![];
+    let mut done = 0;
     loop {
         steps += 1;
         assert!(steps < 1000000);
@@ -161,6 +164,9 @@ fn record_words<S: DoorSubject>(
                 continue;
             }
             97 => {
+                if grew.last().map_or(true, |g| g.0 != done) {
+                    grew.push((done, scratch.len()));
+                }
                 scratch.resize(if exact { scratch.len() + 1 } else { scratch.len() * 2 }, 0);
                 continue;
             }
@@ -170,6 +176,7 @@ fn record_words<S: DoorSubject>(
             }
             _ => {}
         }
+        done += 1;
         let reply = serve(factory, &mut slots, &mut images, &m, request);
         let p = m[0] as usize;
         let a = m[13] as usize;
@@ -217,13 +224,16 @@ fn record_words<S: DoorSubject>(
     let a = m[10] as usize;
     v.extend(&m[a..a + 6 * m[11] as usize]);
     if exact {
-        // Both regions are the smallest the run accepted: the full sizes
-        // replay, and one word less scratch must ask for more (97). So
-        // must the 256-word floor, at the first check that outgrows it
-        // (the search step for exhaustive and random runs, the codec
-        // comparison for replay).
-        assert!(scratch.len() > 256);
-        println!("pub fn test_explore_{label}() -> bool:\n\tfacets no_gc, fuel\n\tlet data=b\"{}\"\n\tvar words: FixedArray[u64, {}]=fixed_new()\n\tvar s: FixedArray[u64, {}]=fixed_new()\n\tif not explore_transcript_in(data:, edit words: words.as_mut_slice(), edit s: s.as_mut_slice()): return false\n\tvar again: FixedArray[u64, {}]=fixed_new()\n\tvar short: FixedArray[u64, {}]=fixed_new()\n\tif explore_transcript_at(data:, edit words: again.as_mut_slice(), edit s: short.as_mut_slice())!=1097: return false\n\tvar first: FixedArray[u64, {}]=fixed_new()\n\tvar least: FixedArray[u64, 256]=fixed_new()\n\treturn explore_transcript_at(data:, edit words: first.as_mut_slice(), edit s: least.as_mut_slice())==1097",encoded(&v),words.len(),scratch.len(),words.len(),scratch.len()-1,words.len());
+        // Both regions are the smallest the run accepted, so the full sizes
+        // replay. Each size the run outgrew must ask for scratch (97) at
+        // the request where the recording grew past it.
+        assert!(scratch.len() > 256 && !grew.is_empty());
+        let w = words.len();
+        println!("pub fn test_explore_{label}() -> bool:\n\tfacets no_gc, fuel\n\tlet data=b\"{}\"\n\tvar words: FixedArray[u64, {w}]=fixed_new()\n\tvar s: FixedArray[u64, {}]=fixed_new()\n\tif not explore_transcript_in(data:, edit words: words.as_mut_slice(), edit s: s.as_mut_slice()): return false",encoded(&v),scratch.len());
+        for (i, (at, size)) in grew.iter().enumerate() {
+            println!("\tvar w{i}: FixedArray[u64, {w}]=fixed_new()\n\tvar s{i}: FixedArray[u64, {size}]=fixed_new()\n\tif explore_transcript_at(data:, edit words: w{i}.as_mut_slice(), edit s: s{i}.as_mut_slice())!={}: return false", 1000 * (at + 1) + 97);
+        }
+        println!("\treturn true");
     } else {
         println!("pub fn test_explore_{label}() -> bool:\n\tfacets no_gc, fuel\n\treturn explore_transcript(b\"{}\")",encoded(&v));
     }

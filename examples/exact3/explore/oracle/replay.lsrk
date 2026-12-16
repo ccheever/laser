@@ -51,9 +51,10 @@ fn explore_transcript_in(data: Slice[u8], edit words: Slice[u64], edit s: Slice[
 	facets no_gc, fuel
 	return explore_transcript_at(data:, edit words:, edit s:)==0
 
-// Replays a transcript and returns 0 when every request matched, otherwise
-// the first request that differed (1 for any other mismatch). A run given
-// one word less scratch than its recording must ask for more at that point.
+// Replays a transcript and returns 0 when every request matched. Otherwise
+// it returns 1000*(k+1)+r when request r came where the k-th (from 0) was
+// recorded, and 1 for any other mismatch. A run given less scratch than
+// its recording must ask for more (97) where the recording grew past it.
 fn explore_transcript_at(data: Slice[u8], edit words: Slice[u64], edit s: Slice[u64]) -> u32:
 	facets no_gc, fuel
 	var m: FixedArray[u64, 65536]=fixed_new()
@@ -69,9 +70,11 @@ fn explore_transcript_at(data: Slice[u8], edit words: Slice[u64], edit s: Slice[
 	for i in 128..<stop:
 		m[i]=explore_read(data:, edit at:)
 	var n: u32=0
+	var done: u32=0
 	while at<data.len:
 		let request=explore_next(edit m: m.as_mut_slice(), edit words:, edit s:, reply_len: n)
-		if as_u64(request)!=explore_read(data:, edit at:): return request+1000
+		if as_u64(request)!=explore_read(data:, edit at:): return 1000*(done+1)+request
+		done+=1
 		if request==0:
 			for i in 5..<9:
 				if m[i]!=explore_read(data:, edit at:): return 1
