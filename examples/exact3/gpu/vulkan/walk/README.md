@@ -40,7 +40,9 @@ env -u RUST_TREE ./check.sh k-only
 
 The runner writes evidence.json and k-only.json under
 `$CARGO_TARGET_DIR/vulkan_walk`. The committed copies are reviewed
-snapshots. Changed mutation inputs also produce candidate sweep records
+snapshots. Command paths use $S for this scratch directory and $BUILD_ID
+for Cargo's directory-dependent binary hash. The runner obtains each
+executable from the Cargo artifact stream. Changed mutation inputs also produce candidate sweep records
 there. Review any survivors before copying the records into oracle/.
 The runner leaves both checkouts alone. Cargo compiles a byte-checked
 copy of the library separately from the modules included by the test
@@ -90,7 +92,7 @@ Count the present owner's overlapping checks only once in Vulkan totals.
 
 Local handwritten Rust totals 484 lines of probes and benchmark plus 86
 lines of production adapter fragments. Other local scaffolding comprises
-623 Python lines, 54 JavaScript lines, 53 K adapter lines and 83 K test
+627 Python lines, 54 JavaScript lines, 53 K adapter lines and 83 K test
 lines. This excludes generated bindings, the shared checker and the
 original Rust files and excerpts. None counts as ported production code.
 See [research](research.md) for the limitations and [evidence](evidence.json)

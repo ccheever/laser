@@ -148,3 +148,9 @@ standalone build parsed the graph format on a single-module result
 and raised AttributeError on a missing match. The runner now handles
 the two Lean report formats separately. See [evidence](evidence.json)
 and the [K-only run](k-only.json) for commands, pins and counts.
+
+The first archive comparison passed both checks and preserved all 622
+Vulkan files. The full evidence byte comparison differed at line 264.
+Only the Cargo executable hashes varied with the scratch directory.
+The command log now uses $BUILD_ID for that part of the path. The
+runner still executes the exact path Cargo reports.

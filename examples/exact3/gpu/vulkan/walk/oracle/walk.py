@@ -159,6 +159,10 @@ def main():
     data["portable_overlay"] = integrate.run(g)
     data["wasm"] = faults.wasm(g, data["model"]["replay"])
     data["row_mutations"] = faults.campaign(g)
+    # Cargo hashes the scratch directory into the test executable path.
+    # Keep the target name and arguments, just as group.run keeps $S.
+    for step in g.commands:
+        step["command"] = re.sub(r"(?<=[/-])[0-9a-f]{16}(?=/| |$)", "$BUILD_ID", step["command"])
     data["commands"] = g.commands
     (g.S / "evidence.json").write_text(json.dumps(data, indent=2)+"\n")
 
