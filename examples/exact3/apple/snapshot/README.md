@@ -33,7 +33,7 @@ file stem explicitly. The normal run verifies the [saved sample](oracle/samples/
 snapshot adapter into the same process as the lead adapter.
 
 The seven local implementation files contain 367 K lines. The harness
-has 638 Python lines, 340 Rust lines, 131 K test lines and 247 data rows.
+has 640 Python lines, 340 Rust lines, 131 K test lines and 247 data rows.
 The vendored providers are excluded from this tally.
 
 The snapshot module imports AppleHeld from the frozen file and

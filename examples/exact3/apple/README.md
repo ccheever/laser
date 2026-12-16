@@ -250,7 +250,7 @@ reference. No installed Rust file is edited.
   to the walk selection. See [research.md](research.md) for raw results,
   accuracy limits, ownership and compiler issues.
 
-The root harness comprises 2,175 Python lines, 331 Rust vector lines,
+The root harness comprises 2,189 Python lines, 331 Rust vector lines,
 58 Rust catalogue comparison lines, 67 Rust storage comparison lines,
 58 Rust generator lines, seven shared vector helper lines, 47 benchmark
 lines, 271 Rust adapter and projection lines, 142 private K test lines,
@@ -263,17 +263,23 @@ test lines. Other groups list their own scaffolding counts. Generated bindings a
 
 Each link leads to the group's commands, ownership limits and evidence.
 Run ./check.sh inside a group to compare with the pinned Rust expressions
-and run ./check.sh mutate to sample its K source. The three native and
+and pass the changed file stem to its mutation command where supported. The three native and
 interpreter arms and the separate Wasm run use the same fixed inputs.
 
 | Group | K operations | Fixed comparisons | Seeded faults | Bypasses |
 | --- | --- | ---: | ---: | ---: |
+| [Snapshot](snapshot/README.md) | Forest, publication, cache state, geometry, probes | 245 | 16 | 15 |
 | [Text](text/README.md) | Offers, spans, cache guards, limits, viewport | 245 | 6 | 6 |
 | [Calls](calls/README.md) | Stream admission, provider routing, worker decisions | 155 | 7 | 7 |
 | [Contracts](contracts/README.md) | Ordered Swift filename exclusions | 126 | 3 | 1 |
 | [Canvas](canvas/README.md) | Command validity, backing policy, segment boundaries, input | 332 | 7 | 5 |
 | [Window](window/README.md) | Share word stream, UTF-8 admission, resize outcomes | 217 | 8 | 6 |
 | [Session](session/README.md) | URLs, keys, dispatch, verdicts and allocator requests | 621 | 15 | 14 |
+
+The snapshot replay groups 247 recorded observations into sequences and
+adds private tests. The result controls check changed and restored answers
+for all 15 entries. Its mutation command is `./check.sh mutate held` in
+the snapshot directory when that input changes.
 
 The Window row above counts the original wire suite. Its separate
 controller client adds 65 tests per backend, 128 Rust traces and four

@@ -37,6 +37,8 @@ def run(args,cwd=work,negative=False):
     return p.stdout
 
 def build():
+    record['compiler_identity']=run([laser,'--version']).strip()
+    assert 'git='+record['compiler'] in record['compiler_identity'].split()
     record['base']=program.verify_providers()
     program.stage(work)
     (work/'shot.lsrk').write_text(program.source())
@@ -101,7 +103,6 @@ def exercise():
 
 def native():
     record['rustflags']=os.environ['RUSTFLAGS']
-    record['rustc']=run(['rustc','--version']).strip()
     prepare()
     try:
         for phase in ['stock','adapted']:
@@ -127,6 +128,7 @@ def main():
     assert mode in ([],['build'],['refresh'],['replay'],['adapter'],['faults'],['native'])
     build()
     if mode==['build']: return
+    if mode not in (['replay'],['faults']): record['rustc']=run(['rustc','--version']).strip()
     if mode==['native']: return native()
     if mode==['faults']: return faults.check(work,laser,run,record)
     if mode!=['replay']:
@@ -147,6 +149,6 @@ def main():
     if not mode:
         record['verified_sweeps']=samples.verify_saved()
         (here/'evidence.json').write_text(json.dumps(record,indent=2)+'\n')
-    print(record['native'],record['wasm'],'Wasm',flush=True)
+    print(record['native']['passed'],'native and Pilot,',record['wasm'],'Wasm',flush=True)
 
 if __name__=='__main__': main()
