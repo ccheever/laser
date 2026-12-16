@@ -1,0 +1,193 @@
+// Keys follow the spatial solver: generation in the high word.
+// Proxy numbers address the caller's live proxy table for one gather.
+pub record PsTerrain:
+	key: u64
+	root: u64
+	proxy: u32
+	motion: u32
+
+pub record PsGround:
+	grew: u32
+	dirty: u32
+	scratch: u64
+
+pub fn ps_ground_create() -> PsGround:
+	return PsGround(grew: 0, dirty: 0, scratch: 0)
+
+pub fn ps_terrain_find(rows: Arena[PsTerrain], key: u64) -> u32:
+	facets fuel
+	for i in 0..<rows.len:
+		if rows.at(i).key==key: return i
+	return rows.len
+
+pub fn ps_terrain_store(edit rows: Arena[PsTerrain], row: PsTerrain) -> bool:
+	facets fuel
+	if row.motion>2: return false
+	let i=ps_terrain_find(rows:, key: row.key)
+	if i==rows.len: return rows.push(row)
+	rows[i]=row
+	return true
+
+pub fn ps_ground_base(rows: Arena[PsTerrain], key: u64, ordinary: u32) -> u32:
+	facets fuel
+	let i=ps_terrain_find(rows:, key:)
+	if i==rows.len: return ordinary
+	return rows.at(i).proxy
+
+pub fn ps_ground_root(rows: Arena[PsTerrain], id: u32) -> u32:
+	facets fuel
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if as_u32(row.root&0xffffffff)==id: return row.proxy
+	return 0xffffffff
+
+// Required roots are sorted. A failed extension leaves no new holes.
+pub fn ps_ground_reserve(edit slots: Arena[u32], required: Slice[u32]) -> bool:
+	facets fuel
+	if required.len==0: return true
+	let last=required[required.len-1]
+	if last==0xffffffff: return false
+	let old=slots.len
+	while slots.len<=last:
+		if not slots.push(0):
+			let n=slots.len
+			for i in old..<n: slots.pop()
+			return false
+	return true
+
+pub record PsGroundKey:
+	a: u64
+	b: u64
+	i: u32
+	j: u32
+
+// A shape lookup changes geometry indices only. Keep key for the solver.
+pub record PsGroundPart:
+	key: PsGroundKey
+	left: u32
+	right: u32
+	local_i: u32
+	local_j: u32
+	surface: u32
+	prescribed: u32
+	platform: u32
+	patch_slot: u32
+	kind: u64
+	plane: u64
+
+pub record PsGroundSelection:
+	selected: u32
+	first: u32
+	end: u32
+
+fn before(x, y: PsGroundKey) -> bool:
+	if x.a!=y.a: return x.a<y.a
+	if x.b!=y.b: return x.b<y.b
+	if x.i!=y.i: return x.i<y.i
+	return x.j<y.j
+
+fn lower(parts: Arena[PsGroundPart], key: PsGroundKey) -> u32:
+	facets fuel
+	var lo: u32=0
+	var hi=parts.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if before(x: parts.at(mid).key, y: key): lo=mid+1
+		else: hi=mid
+	return lo
+
+// The caller presents each accepted geometry loan once. A prescribed
+// meeting uses (ordinal,0). The ordinary region expands to all other parts.
+pub fn ps_ground_discover(edit parts: Arena[PsGroundPart], row: PsGroundPart) -> bool:
+	facets fuel
+	if row.key.a==row.key.b or row.surface>2 or row.platform>1 or row.prescribed>1: return false
+	if row.prescribed==0 and row.surface==2: return false
+	if row.prescribed==1 and row.key.j!=0: return false
+	let at=lower(parts:, key: row.key)
+	let n=parts.len
+	if at<n and not before(x: row.key, y: parts.at(at).key):
+		parts[at]=row
+		return true
+	if not parts.push(row): return false
+	var k=n
+	while k>at:
+		parts[k]=parts.at(k-1)
+		k=k-1
+	parts[at]=row
+	return true
+
+pub fn ps_ground_select(rows: Arena[PsTerrain], parts: Arena[PsGroundPart], a, b: u64) -> PsGroundSelection:
+	facets fuel
+	let first=lower(parts:, key: PsGroundKey(a:, b:, i: 0, j: 0))
+	var end=first
+	while end<parts.len:
+		let key=parts.at(end).key
+		if key.a!=a or key.b!=b: break
+		end=end+1
+	var selected: u32=0
+	if end!=first or ps_terrain_find(rows:, key: a)!=rows.len or ps_terrain_find(rows:, key: b)!=rows.len: selected=1
+	return PsGroundSelection(selected:, first:, end:)
+
+pub fn ps_ground_resolve(parts: Arena[PsGroundPart], key: PsGroundKey, left, right: u32) -> PsGroundPart:
+	facets fuel
+	let at=lower(parts:, key:)
+	if at<parts.len and not before(x: key, y: parts.at(at).key): return parts.at(at)
+	return PsGroundPart(key:, left:, right:, local_i: key.i, local_j: key.j, surface: 2, prescribed: 0, platform: 0, patch_slot: 0, kind: 0, plane: 0)
+
+pub fn ps_ground_logical(row: PsGroundPart) -> PsGroundKey:
+	var key=row.key
+	if row.prescribed==0:
+		if row.surface==0: key.i=row.patch_slot
+		if row.surface==1: key.j=row.patch_slot
+	return key
+
+// In the 3D tier geo::merge leaves the patch unchanged. Only the
+// representative of a region may publish a contact.
+pub fn ps_ground_merge(row: PsGroundPart) -> bool:
+	let key=ps_ground_logical(row:)
+	return key.i==row.key.i and key.j==row.key.j
+
+pub fn ps_ground_depth(row: PsGroundPart, depth: f32) -> f32:
+	if row.platform!=0: return 0.0
+	return depth
+
+// Return 0 to skip, 1 to query faces, 2 for a prescribed native meeting.
+pub fn ps_ground_candidate(src, other: PsTerrain, on, touches, other_on, other_touches, count: u32, registered, intersects, mesh: bool) -> u32:
+	if (on&other_touches)==0 or (other_on&touches)==0 or count==0: return 0
+	if registered or src.root==other.root or not intersects: return 0
+	if mesh: return 2
+	return 1
+
+// Build the logical part key and the independent local indexing pair.
+pub fn ps_ground_region(a, b: u64, side, slot, patch_slot, other, left, right: u32, platform: bool, kind, plane: u64) -> PsGroundPart:
+	requires side<=1
+	var i=slot
+	var j=other
+	var local_i: u32=0
+	var local_j=other
+	if side==1:
+		i=other
+		j=slot
+		local_i=other
+		local_j=0
+	var flag: u32=0
+	if platform: flag=1
+	return PsGroundPart(key: PsGroundKey(a:, b:, i:, j:), left:, right:, local_i:, local_j:, surface: side, prescribed: 0, platform: flag, patch_slot:, kind:, plane:)
+
+pub fn ps_ground_meeting(a, b: u64, ordinal, left, right, local_i, local_j, surface: u32) -> PsGroundPart:
+	requires surface<=2
+	return PsGroundPart(key: PsGroundKey(a:, b:, i: ordinal, j: 0), left:, right:, local_i:, local_j:, surface:, prescribed: 1, platform: 0, patch_slot: 0, kind: 0, plane: 0)
+
+pub fn ps_ground_pending(rows: Arena[PsTerrain], invalid: bool) -> bool:
+	facets fuel
+	if invalid: return true
+	for k in 0..<rows.len:
+		if rows.at(k).motion!=0: return true
+	return false
+
+pub fn ps_ground_discontinuous(rows: Arena[PsTerrain], a, b: u64) -> bool:
+	facets fuel
+	for k in 0..<rows.len:
+		let r=rows.at(k)
+		if r.motion==2 and (r.key==a or r.key==b): return true
+	return false
