@@ -1,5 +1,6 @@
 import re, os, subprocess, pathlib
 cases = [
+    ("write: gh_changed(r:, fields: key)","write: true","write_plan"),
     ("const GH_MAX_AUDIO_SAMPLE_RATE: u32=192000","const GH_MAX_AUDIO_SAMPLE_RATE: u32=192001","audio_limits"),
     ("const GH_MIN_AUDIO_SAMPLE_RATE: u32=8000","const GH_MIN_AUDIO_SAMPLE_RATE: u32=8001","audio_limits"),
     ("const GH_PAUSE_OS_AUDIO: u32=8","const GH_PAUSE_OS_AUDIO: u32=9","audio_limits"),
