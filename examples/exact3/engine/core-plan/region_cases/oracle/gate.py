@@ -33,6 +33,7 @@ def portable(suite,evidence):
     source,n = steps(tsv)
     evidence['lowering'] = dict(distinct=len(tsv.splitlines()),instructions=n)
     suite('steps',source,[
+        ('inside_operand','lo==n or (steps[lo*2]>>32)!=target','lo==n'),
         ('wrong_pc','var head=(as_u64(pc)<<32)','var head=(as_u64(pc+1)<<32)'),
         ('lost_operand','steps[n*2+1]=operand','steps[n*2+1]=0'),
         ('jump_origin','steps[i*2+1]=as_u64(lo)','steps[i*2+1]=target'),

@@ -10,7 +10,7 @@ HERE = Path(__file__).resolve().parent
 
 def select(source, roots):
     names = {}
-    for match in re.finditer(r'^(?:pub )?(?:fn|record|const) (\w+)[^\n]*(?:\n[ \t]+[^\n]*)*', source, re.M):
+    for match in re.finditer(r'^(?:pub )?(?:fn|record|const) (\w+)[^\n]*(?:\n+[ \t]+[^\n]*)*', source, re.M):
         name = match[1]
         assert name not in names, name
         names[name] = match[0]
@@ -58,7 +58,7 @@ def division(tsv):
         code, *fields, text = turn.split('\t')
         data.extend(struct.pack('<I13Q', len(code)//2, *map(int, fields)))
         data.extend(bytes.fromhex(code))
-    base = select(implementation(), ['cp_session_roots', 'cp_session_derive_turn'])
+    base = select(implementation(), ['cp_session_roots', 'cp_session_derive_turn', 'cp_session_writes'])
     initial = bytearray(data[:16])
     struct.pack_into('<Q',initial,8,0x7ff0000000000001)
     first_turn = data[:124+len(turns[0].split('\t')[0])//2]
@@ -111,8 +111,11 @@ def lower_edges():
              (jump(0),2,5,0), (jump(1),2,6,1), (jump(5),2,0,1),
              (jump(6),2,6,6), (jump(0xffffffff),2,6,0xffffffff),
              (jump(0)+bytes([255]),4,1,5), (jump(0)+bytes([33,255]),4,2,5)]
+    # Same jump, first onto the next instruction and then into its operand.
+    for target,status,detail in [(6,0,4),(2,6,2)]:
+        cases.append((bytes([4,31,target,0,0,0,29,11,0,0,0,40]),8,status,detail))
     lines = ['pub fn test_cp_region_cases_lower_limits() -> u32:',
-             '\tfacets no_gc, fuel','\tvar lowered: FixedArray[u64,4]=fixed_new()']
+             '\tfacets no_gc, fuel','\tvar lowered: FixedArray[u64,8]=fixed_new()']
     for i,(raw,size,status,detail) in enumerate(cases,1):
         data = ''.join(f'\\x{x:02x}' for x in raw)
         expected = (status<<32)|detail

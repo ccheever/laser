@@ -168,6 +168,8 @@ def main(mode):
     evidence['division_turns'] = len(data.splitlines())-1
     evidence['retained_numbers'] = len(numbers.read_text().splitlines())
     suite('division',division(data), [
+        ('empty_roots','roots.len!=0 or initial.len==0','roots.len!=0'),
+        ('accept_pending','if not cp_session_finite(slot.candidate):','if false:'),
         ('accept_nonfinite','if not cp_session_finite(result):','if false:'),
         ('skip_commit','if derived!=0: return derived','if derived!=0: return derived\n\tif derived==0: return 0'),
         ('skip_action','let result=cp_session_derive_turn','let result:u32=0 // cp_session_derive_turn'),
