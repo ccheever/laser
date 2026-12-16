@@ -1981,3 +1981,48 @@ sites on integration and 1,525 of 2,324 on the lead per target.
 The remaining sites keep their runtime checks. The lead wasm32 module
 matched the prior release byte for byte. The build commands ran no
 tests and no Rust compilation.
+
+### Combined run at e0d9d73266
+
+The driver ran from a fresh archive of this commit between 23:49:43
+and 00:06:55 Pacific on December 15–16, 2026. It used isolated targets
+with dependency artifacts only. The full check took 17 minutes 12 seconds.
+The 20-minute fleet limit applies to the separate clean build.
+
+All ten group checks passed. Their 819 tests and the 138 reports tests
+total 957. The joined graph added 50 schema, 151 shared, two history
+and one link test. All 1,161 passed on optimized native, ASan and UBSan,
+and Pilot. The run verified 266 saved targeted refusals. The 153 shared
+and history tests also passed on wasm32, along with 17 workgroup products,
+16 archive opens, 16 save decisions and 85 counter traces including three
+short loans. A separate check of this wasm32 module passed all 64 texture
+traces and rejected 1,024 invalid loans.
+
+Each of the pacing, resources and root workspaces passed 247 Metal and
+60 painter tests, with five and seven ignored respectively. In all three,
+36 Metal test and support files and all 27 painter Rust files matched
+the pin. The same unmodified archive tests ran at the same Rust paths.
+All 17 report replays matched across 706 frames, 275 commands, 230,717,184
+wire bytes, 29 capability observations and six clock inputs. The 43
+isolated group cases retained every previously observed call. The run
+rejected all 99 previous bypasses plus the three new archive bypasses.
+
+The [aggregate evidence](evidence.json) is the output of that run.
+Its archive group digest matches [the published file](archive/evidence.json).
+The fresh pacing and resources reports add only the two counts for
+the new parent wasm32 probes to their respective published results.
+The driver records the two digests separately. Their own tests and
+published group files are unchanged. The later benchmark and notes
+commit fa0f9cb417 leaves the default build and test behavior unchanged.
+
+The host layer lifecycle passed. The separate ignored window instrument
+reported the following and exited 77.
+
+```text
+NOT RUN here: the display is asleep; a window shows nothing there; fix: run in the console session with its display awake
+```
+
+The stock and adapter timing failures recorded earlier remain unresolved.
+The deadline and drawable assertions passed in this run. The offline
+repository gate passed all 22 cap tests and issue formatting. It verified
+2,475 references in 337 LLP documents with zero errors or unchecked links.
