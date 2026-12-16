@@ -75,3 +75,7 @@ Each row refers to the defining K group or dependency by the Rust module path. T
 | columns | TAB_COLUMNS |
 | state | delivered_interval, delivered_regions, delivered_rows, delivered_tabs, delivering, delivers, DeliveredRegion, DELIVERED |
 | tabs | tab_panels, tab_regions_with, tab_regions_without_windows, TAB_REGIONS |
+
+## Reproduction
+
+Run `./check.sh` with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR and RUST_TREE set. Run `./check.sh bench` for paired direct decoder samples. The first slice uses 88 Rust oracle lines, 163 Python and JavaScript runner lines and no Rust adapter.
