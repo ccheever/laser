@@ -55,11 +55,11 @@ dependency closure, runs the original tests and requires the stock Rust
 harvest to match the committed stream byte for byte. Each vector records
 an operation, hex input and hex result.
 
-The 1,775 comparisons cover 24 operations and all 30 diagnostic IDs.
+The 1,784 comparisons cover 24 operations and all 30 diagnostic IDs.
 Wasm compares the full stream and probes capacity, malformed rows and
 single-byte UTF-8 boundaries. Optimized native, ASan/UBSan and Pilot
 replay the vectors and 142 private state, ABI and failure tests.
-Fifty-four injected source changes must change the returned bytes.
+Fifty-seven injected source changes must change the returned bytes.
 A separate three-arm test requires the list and literal-set mutation
 to fail in the merge routine. The control must pass in each case.
 
@@ -122,15 +122,17 @@ K owns analysis, traversal, storage within the loans and retry decisions.
 The Rust caller owns the original syntax tree, dependency expansion,
 checked types, serialization, backing buffers and result reconstruction.
 Rust also expands retained components and prepares scoped operands,
-pattern bindings, module markers, display types and decimal literals.
+pattern bindings, raw module kinds, display types and decimal literals.
+K checks every matching declaration for send membership. A same-name
+source or event cannot hide a command.
 K follows declared field paths such as holder.item.b using the
 component and shape tables. It follows view aliases, declared function
 returns, checked conditional receivers and local lists and options.
 Pattern bindings, record literals and general inference remain incomplete. The partial rows
 are lib.rs, rereads.rs and suggestions.rs.
 
-The local implementation has 5,004 lines across 38 K modules, plus a
-two-line generated Unicode table. The oracle has 3,663 lines of Rust,
-Python, JS and K in its top directory and 1,354 lines in the adapter
+The local implementation has 5,033 lines across 38 K modules, plus a
+two-line generated Unicode table. The oracle has 4,060 lines of Rust,
+Python, JS and K in its top directory and 1,366 lines in the adapter
 directory. These counts exclude manifests, lockfiles, vectors, logs,
 generated bindings and copied reference modules.
