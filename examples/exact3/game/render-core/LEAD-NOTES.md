@@ -349,3 +349,30 @@ presentation guard alive through unwind. For frames, geometry
 consumers, buffers and passes, validate rc_seat_visible before
 looking up view-specific resources. No view receives a restored
 seat before the next successful read.
+
+## Imports for the eleven ready groups
+
+The frozen types are now accessible at shared/contracts/types.lsrk.
+Use the declaration names in EXPORTS.md. Existing sources.order
+continues to select production code. The sibling tests in
+shared/contracts show imports and the exact call labels, including
+how to lend local arrays. The lead integrates each consumer with the
+common production join. Report new imports in NOTES.md.
+
+| Group | Starting operations and rows |
+|---|---|
+| values | In refusal.rs use RcArgument and RcRefusal ranges with rc_receipt_part. Preserve the caller's error. In looks.rs RcPlace needs the store witness. |
+| keys | In keys.rs and keyed.rs lend RcSelection word ranges to rc_bundle_append and validate RcPreparedKeys with rc_key_commit. Keep the public map mutation boundary visible. |
+| storage | In poses.rs use RcPoseRange with rc_pose_named. In order.rs RcOrderEntry.owner indexes a live owner. Use instance_rows.lsrk for its instance component. |
+| spatial | In spatial.rs use RcBox3 and RcPlacement for observer data. Reacquire RcOrderEntry after every rekey. |
+| assets | In records/geometry.rs use reach.lsrk to cache rc_geometry_reach results. In layers.rs use passes.lsrk for mip selection. |
+| records | In records.rs use RcRecords and RcOwnerChange with RcPayloadLease. In counted.rs read admitted pipelines from RcPipelineBook. |
+| producer | In producer.rs and producer/registrar.rs replace the builder defaults, face setters, samples and dense id append with declarations.lsrk. Select post and mip operations with passes.lsrk. |
+| arrival | In arrival.rs keep RcWaiting and RcRetainedDraw beside the registered owner. Resolve the pending operation via shared/callbacks.lsrk before releasing the retained draw. |
+| sync | In renderer.rs and renderer/sync.rs use the seat reservation and the post and layer choices from passes.lsrk. Reject stale keys before visiting producer rows. |
+| passes | In batch.rs and phases.rs give rc_plan_push validated span and clip ranges. In post.rs consume the action bits from rc_post_actions. |
+| frame | Use rc_plan_draws on the exact RcPlan batch subrange in frame/plan.rs. In frame.rs use the writer, seat and post decisions. |
+
+For device, gpu/emit.rs and zero_base.rs consume the same checked
+batch rows. The frame writer forwards the device's own resource
+handles. Keep ownership with the issuing device.

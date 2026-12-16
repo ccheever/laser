@@ -951,3 +951,18 @@ record still leaves checked arithmetic in the writer.
 failure paths against the real caller before claiming a performance
 result. The contracts do not yet replace an integrated renderer path.
 No use of an instance token can remove the need for a live pool.
+
+### Declarations, geometry and passes
+
+[observed] A sample append with a zero offset or a zero count
+could not distinguish addition from subtraction. The test now
+includes multiple writes and a wrapped endpoint. Widening the sum
+also removed a redundant capacity guard. A reverse-only insertion
+sequence let the reach search ignore its early stop. The revised
+tests use both orders and equal starts with different counts.
+The comparator now compares two packed unsigned keys. Counted
+shifts need no explicit loop invariant. An empty plan starting at
+the end of the array exercises equality in the prefix guard.
+All 120 revised edits failed in Wasm. The three sibling builds
+approved 11/16, 12/26, 11/20 sites. No Rust implementation
+is displaced by this standalone publication.

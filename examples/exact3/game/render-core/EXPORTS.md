@@ -138,3 +138,57 @@ be discarded, a completed one is published, and unwinding forces a
 reread. rc_seat_visible validates view, generation, state and serial.
 rc_seat_forget retires a published view without resetting its
 generation. Exhaustion refuses reuse. Keep the slot index stable.
+
+### shared/contracts/types.lsrk
+
+The module links to the frozen declaration file. It has no second
+copy. Stage one types.lsrk with the consumer. All 98 records below
+are importable. A layout does not confer access to a live resource.
+In particular RcHandle is a renderer-local reference. GPU handles
+and Command values belong to gpu/device.
+
+| Area | Frozen imports |
+|---|---|
+| Status and keys | RcSpan, RcProgress, RcRefusal, RcArgument, RcScope, RcHandle |
+| Session | RcRenderer, RcProducer, RcSeat, RcStamp, RcLookRow, RcChanges, RcOrderedChange, RcRecords, RcRegistrar, RcAdding |
+| Identity | RcPlace, RcPosePair, RcPoseRange, RcGeometryId, RcPayloadId, RcBoundId, RcClipId, RcPipelineId |
+| Records | RcRecord, RcDraw, RcOrderEntry, RcOwnerChange, RcGeometry, RcIndexRange, RcMirror, RcDirtyRun, RcLayerWrite, RcWaiting, RcRetainedDraw |
+| Visibility | RcBox3, RcCell, RcPlacement |
+| Passes | RcRole, RcBlend, RcSampled, RcSample, RcStepPipeline, RcStepPipelines, RcPipeline, RcRegistered, RcBatch, RcCheckedBatch, RcPass, RcPlan, RcOrder |
+| Schedule | RcExtent, RcTile, RcPassCamera, RcPassTarget, RcPostDraw, RcScheduledPass, RcFrameAt, RcDepthTarget, RcDepthTile, RcFitted |
+| View | RcFramePosePair, RcFrameData, RcFacts, RcPixelView, RcViewMath, RcPixelMath |
+| Shaders | RcShader, RcShaderSnippet, RcSnippetField, RcFieldBlend, RcSelection, RcRow, RcTableBuilder, RcShaderKeys, RcPreparedKeys |
+| Device | RcWriter, RcTargetKey, RcTarget, RcNamed, RcAttachment, RcMadePipeline, RcImage, RcGpu, RcEmit |
+| Reports | RcReported, RcPosed, RcPlaced, RcSeen, RcRejected, RcCapacity, RcParameterReport, RcEffectReport, RcTotals, RcLookReport, RcParticlePlace, RcRenderCounters, RcRenderFault |
+
+### shared/contracts/declarations.lsrk
+
+RcPipelineBook holds an RcRegistrar and the number of published
+RcPipeline rows. rc_pipeline_book and rc_pipeline_new initialize the
+book and one pipeline. Set raw bias with rc_pipeline_bias and the
+last winning face choice with rc_pipeline_faces. rc_pipeline_sample
+appends RcSample into the current private range. Use a fresh range
+per declaration. rc_pipeline_register returns the new index or
+2^32 plus 0 for a foreign registrar, 1 for a target mismatch, 2 for
+a missing fragment or 3 for insufficient storage. The published
+prefix remains unchanged on failure.
+
+### shared/contracts/reach.lsrk
+
+RcReachTable holds an RcGeometryId and a live prefix of RcReach
+rows. rc_reach_table starts empty. rc_reach_find returns an ordered
+row index or the prefix length. rc_reach_add checks the range against
+RcGeometry.elements and rejects conflicting duplicates and full
+storage. rc_reach_clear accepts the original renderer, producer and
+index. Clear before changing the indices, after validating the edit.
+
+### shared/contracts/passes.lsrk
+
+RcPassHooks starts empty via rc_pass_hooks. rc_post_install stores
+the lit and multi-step choice. rc_post_multi preserves the filter.
+rc_post_actions returns bits for filter, schedule and enabled.
+rc_layer_install selects ordinary arrays or mip chains. Mips stay
+enabled once selected. rc_plan_new starts an RcPlan at an offset.
+rc_plan_push appends a checked RcCheckedBatch only if its live
+spans and any parallel clips fit. rc_plan_draws tests for an
+emitting triangle batch in that plan's prefix.

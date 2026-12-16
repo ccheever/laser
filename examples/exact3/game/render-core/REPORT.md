@@ -735,3 +735,11 @@ after adding an expired-key check. The writer and seat publications
 cover 5,580 and 5,427 overlapping baseline lines. The common Owner
 stays open pending entity and live pool support. This handoff leaves
 the integrated coverage totals unchanged.
+
+The next eight published interfaces cover pipeline declarations,
+registrars, indexed geometry and its identity, post and layer hooks,
+frame plans and checked batches. Their weights overlap. The contract
+suite now passes nine cases per target and rejects 239 sampled edits.
+The frozen schema has a single import path under shared/contracts.
+The handoff table in LEAD-NOTES.md identifies the remaining host
+work for every open group.

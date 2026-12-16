@@ -17,7 +17,8 @@ LIB = ROOT/'shared/contracts'
 
 def stage(folder):
     folder.mkdir(parents=True)
-    for path in [ROOT/'types.lsrk', *sorted((ROOT/'vendor/game/core/shared').glob('*.lsrk')),
+    assert (LIB/'types.lsrk').read_bytes()==(ROOT/'types.lsrk').read_bytes()
+    for path in [*sorted((ROOT/'vendor/game/core/shared').glob('*.lsrk')),
                  *sorted(LIB.glob('*.lsrk'))]:
         dest = folder/path.name
         assert not dest.exists(), path
@@ -27,7 +28,7 @@ def stage(folder):
 
 def inventory():
     rows = list(csv.DictReader((LIB/'samples.tsv').open(), delimiter='\t'))
-    sources = {p.name:p for p in LIB.glob('*.lsrk') if not p.stem.endswith('_test')}
+    sources = {p.name:p for p in LIB.glob('*.lsrk') if p.name!='types.lsrk' and not p.stem.endswith('_test')}
     assert {r['file'] for r in rows} == set(sources)
     for row in rows:
         line = sources[row['file']].read_text().splitlines()[int(row['line'])-1]
