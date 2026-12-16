@@ -66,7 +66,7 @@ def check(e):
     snapshots = Path(os.environ.get("BASE_SNAPSHOTS", here.parents[2]/"base/snapshot"))
     e["base"] = vendor_check(snapshots=snapshots)
     mode = sys.argv[1:]
-    assert mode in ([], ["build"], ["bench"], ["adapter"], ["mutate"])
+    assert mode in ([], ["build"], ["bench"], ["adapter"], ["mutate"], ["seeded"])
     if mode == ["mutate"]:
         from sweep import scan
         only = os.environ.get("SCENE_MUTATE_FILES", "").split() or None
@@ -85,6 +85,10 @@ def check(e):
     bindings = library(src, out, build, run, out)
     if mode == ["adapter"]:
         integrate(out, bindings, True)
+        return
+    if mode == ["seeded"]:
+        from seeded import seeded
+        e["seeded"] = seeded(prod, src, out, build, run, library)
         return
     flags = rust(checkout(RUST, out/"reference"), env=dict(os.environ, CARGO_PROFILE_RELEASE_LTO="false"))
     if mode == ["bench"]:

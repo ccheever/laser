@@ -157,7 +157,7 @@ CONTROLS = {
 }
 
 
-def compile_callers(out, tmp):
+def compile_callers(out, tmp, kinds=("stock", "adapted"), controls=True):
     artifacts = run("cargo", "build", "--release", "--offline", "--locked",
                     "-p", "exact-layout", "--message-format=json", cwd=checkout(RUST,tmp/"reference"), capture=True,
                     env=dict(os.environ,CARGO_PROFILE_RELEASE_LTO="false",CARGO_PROFILE_RELEASE_PANIC="unwind"))
@@ -168,7 +168,8 @@ def compile_callers(out, tmp):
             *sorted({f"-Ldependency={lib.parent}" for lib in libs.values()})]
     for dep in ["exact_layout_unit", "hashbrown"]:
         args.extend(["--extern", f"{dep}={libs[dep]}"])
-    for kind in ("stock", "adapted"):
+    labels = guarded = None
+    for kind in kinds:
         src = tmp / (kind + "-src")
         if src.exists():
             shutil.rmtree(src)
@@ -185,7 +186,7 @@ def compile_callers(out, tmp):
         with (src / "lib.rs").open("a") as f:
             f.write("\nmod scene_audit; fn main() { scene_audit::run() }\n")
         run(*args, src / "lib.rs", "-o", tmp / kind, cwd=tmp)
-    for name, (file, before, after) in CONTROLS.items():
+    for name, (file, before, after) in (CONTROLS.items() if controls else ()):
         control = tmp / ("control-" + name)
         if control.exists():
             shutil.rmtree(control)
