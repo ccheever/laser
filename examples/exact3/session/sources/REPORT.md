@@ -17,25 +17,29 @@ exact-style directly. It has no three-arm differential in this group.
 Worked on authored.rs first. K consumes the shared source path, ranked
 index, snapshot and shift capture. It owns raw path storage, both graph
 digests, selected design rank, publication label, shift bytes, delta
-and revision handles. K binds the held identity slot across revert.
+and revision handles. K binds the held identity slot across revert. It now stores the path
+and graph together, chooses the buffer to grow on refusal, builds the
+ordered local import map and formats source diagnostics. One million
+local import results matched Rust including the raw path spellings.
 For provenance.rs the shared reader controls all twelve requests.
 K validates column presence and path chains and formats positions.
 
 ## Evidence
 
-* The standalone K library passed Lean verification with 244 approved
-  sites and 179 residual sites on each target. The separate native
+* The standalone K library passed Lean verification with 305 approved
+  sites and 226 residual sites on each target. The separate native
   style library has 1,488 approved sites and 869 residual sites.
-* 256 Rust observations matched. All 270 source tests passed on native
-  O3, ASan/UBSan, Pilot and wasm32. The sources and shared subset passed
+* 256 Rust observations matched. All 273 source tests passed on native
+  O3, ASan/UBSan, Pilot and wasm32. The earlier sources and shared subset passed
   318 on each, plus 49 descriptor round trips and ABI checks. Adding
   archive and history gave 736 passing tests on each target.
 * One million generated iterations, 10,000 path operations and 1,029
   range cases for each arithmetic policy matched. The checked build
-  matched 527 panics. All 34 skipped entries and 34 substituted answers
+  matched 527 panics. All 35 skipped entries and 35 changed answers
   failed their adapter probes.
-* All 59 explicit mutations failed their replays. A K-only run with
-  the Rust checkout unavailable passed all 270 source tests.
+* The baseline rejected all 59 explicit mutations. Its K-only run
+  with the Rust checkout unavailable passed all 270 original tests.
+  The catalog sweep rejected eight more mutations.
 * The per-file mutation sample refused 24 of 25. One equivalent column
   flag survived. See mutation-survivors.tsv and the initial misses
   recorded in research.md.

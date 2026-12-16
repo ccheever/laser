@@ -47,3 +47,9 @@ private visibility. The record still imports SesShift from types.lsrk.
 The normal build uses the explicit module import. The separate style
 test library keeps the shared base functions private. Its own narrow
 module exports base_extent to the style adapter.
+
+The catalog now updates the shared path index and source graph in one
+operation. SesSrcImport is local output storage for a typed projection
+of the graph. The public BTreeMap is materialized only at the return
+boundary. The remaining held identity needs a host pool with a live
+borrow, as illustrated in repro/held.lsrk.

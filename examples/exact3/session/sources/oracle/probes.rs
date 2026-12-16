@@ -27,6 +27,11 @@ fn verify(dir: &Path, engine: &mut CoreEngine) {
         assert_eq!(original.revision(), linked.revision());
         assert_eq!(original.text(name), linked.text(name));
     }
+    std::fs::write(app.join("z.forma"), [255]).unwrap();
+    let bad = stock::Sources::read(app).unwrap();
+    let projected = a::Sources::read(app).unwrap();
+    assert!(bad.app_design().is_err());
+    assert_eq!(bad.app_design(), projected.app_design());
     let before = "component Hello\n  view\n    text \"One\"\n";
     let after = before.replace("One", "Three");
     let file = "app.contract";

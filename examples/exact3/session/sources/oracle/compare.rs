@@ -43,7 +43,8 @@ fn make(seed: &mut u64) -> String {
     result
 }
 fn main() {
-    if let Some(skip) = std::env::args().nth(1) {
+    let quick = std::env::args().nth(1).as_deref() == Some("--quick");
+    if let Some(skip) = std::env::args().nth(1).filter(|_| !quick) {
         SKIP.store(skip.parse().unwrap(), Ordering::SeqCst);
         ses_probes::missing_calls();
         return;
@@ -65,6 +66,13 @@ fn main() {
         "é.forma",
         "nested/x",
         "ab.contract",
+        "./a.contract",
+        "nested/../z.contract",
+        "nested/.contract",
+        "/outside.contract",
+        "a.contract/.",
+        "nested//a.contract",
+        "nested/./a.contract",
         "😀.contract",
     ];
     let mut seed = 0x75b16f0de527a982;
@@ -80,7 +88,8 @@ fn main() {
     let mut shifts = 0;
     let mut observations = 0;
     let mut invalid = 0;
-    for i in 0..1_000_000 {
+    let mut imports = 0;
+    for i in 0..if quick { 2048 } else { 1_000_000 } {
         if i % 512 == 0 {
             original = rs.clone();
             adapted = ks.clone();
@@ -136,6 +145,17 @@ fn main() {
         let rev = original.revision().to_owned();
         original.accept(name, &a);
         adapted.accept(name, &a);
+        let before = original.local_imports().unwrap();
+        let after = adapted.local_imports().unwrap();
+        assert_eq!(before, after, "imports {i}: {name:?}");
+        assert!(
+            before
+                .keys()
+                .map(|p| p.as_os_str())
+                .eq(after.keys().map(|p| p.as_os_str())),
+            "raw imports {i}: {name:?}"
+        );
+        imports += 1;
         assert_eq!(
             original.revision(),
             adapted.revision(),
@@ -302,7 +322,7 @@ fn main() {
     }
     println!(
         "{}",
-        serde_json::json!({"iterations":iterations,"stale":stale,"invalid_utf8":invalid,"named_manifests":manifests,"labels":labels,"aliases":aliases,"slices":slices,"positions":positions,"caller_paths":paths,"shift_graphs":shifts,"queries":observations})
+        serde_json::json!({"iterations":iterations,"imports":imports,"stale":stale,"invalid_utf8":invalid,"named_manifests":manifests,"labels":labels,"aliases":aliases,"slices":slices,"positions":positions,"caller_paths":paths,"shift_graphs":shifts,"queries":observations})
     );
     ses_probes::missing_calls();
 }

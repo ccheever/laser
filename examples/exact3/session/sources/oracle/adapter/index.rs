@@ -19,54 +19,6 @@ impl Index {
             bytes: vec![],
         }
     }
-    fn insert(&mut self, name: &str, path: PathBuf, bytes: &[u8]) -> (Option<PathBuf>, u32) {
-        let count = self.rows[0];
-        let p = loop {
-            let at = k::ses_sources_accept(
-                &mut self.rows,
-                &mut self.bytes,
-                name.as_bytes(),
-                bytes,
-                is_contract(&path),
-            )
-            .unwrap();
-            if at != -1 {
-                break usize::try_from(at).unwrap();
-            }
-            // Supply a new row only if all current row slots are live.
-            if self.rows.len() < 2 + (count as usize + 1) * 7 {
-                self.rows.resize(self.rows.len() * 2 + 7, 0);
-            } else {
-                let cap = (self.bytes.len() * 2 + 32).min(u32::MAX as usize);
-                assert!(cap > self.bytes.len(), "graph exceeds a single K byte loan");
-                self.bytes.resize(cap, 0);
-            }
-        };
-        let rank = (p - 2) / 7;
-        let replacing = count == self.rows[0];
-        let previous = replacing.then(|| self.path_at(rank).to_owned());
-        let key = path.as_os_str().as_encoded_bytes();
-        self.paths.resize(self.rows[0] as usize, Default::default());
-        self.path_bytes
-            .resize(self.index.used as usize + key.len(), 0);
-        assert!(k::ses_sources_path_add(
-            &mut self.index,
-            &mut self.paths,
-            &mut self.path_bytes,
-            rank.try_into().unwrap(),
-            replacing,
-            key
-        )
-        .unwrap());
-        (
-            previous,
-            if replacing {
-                0
-            } else {
-                (rank + 1).try_into().unwrap()
-            },
-        )
-    }
     fn path_rank(&self, path: &Path) -> Option<usize> {
         let id = k::ses_sources_path_rank(
             self.index,
@@ -336,18 +288,16 @@ pub struct Sources {
 }
 
 impl Sources {
-    fn open(root: &Path, index: Index) -> Self {
+    fn open(root: &Path) -> Self {
         let raw = root.as_os_str().as_encoded_bytes();
         let mut meta = vec![0; raw.len() + 32];
         let mut snapshot = Default::default();
         assert!(k::ses_sources_open(&mut snapshot, &mut meta, raw).unwrap());
-        let mut owner = Self {
+        Self {
             snapshot,
             meta,
-            index,
-        };
-        owner.seal(0, 0);
-        owner
+            index: Index::new(),
+        }
     }
     fn seal(&mut self, selected: u32, inserted: u32) {
         assert!(k::ses_sources_seal(
@@ -376,9 +326,7 @@ impl Sources {
         let Some(name) = self.design() else {
             return Ok(None);
         };
-        let text = self
-            .text(name)
-            .ok_or_else(|| format!("The selected design {name} is not UTF-8. Restore it."))?;
+        let text = self.text(name).ok_or_else(|| source_problem(2, name, ""))?;
         Ok(Some((self.index.path(name).unwrap(), text)))
     }
     fn digest(&self, slot: u32) -> &str {
@@ -401,7 +349,100 @@ impl Sources {
             .index
             .path(&name)
             .map_or_else(|| self.root().join(&name), Path::to_path_buf);
-        let (_, inserted) = self.index.insert(&name, path, text.as_bytes());
-        self.seal(self.snapshot.design, inserted);
+        self.store(&name, &path, text.as_bytes(), true).unwrap();
     }
+    fn store(
+        &mut self,
+        name: &str,
+        path: &Path,
+        content: &[u8],
+        publish: bool,
+    ) -> Result<(), String> {
+        let data = &mut self.index;
+        loop {
+            let code = k::ses_sources_store(
+                &mut self.snapshot,
+                &mut self.meta,
+                &mut data.index,
+                &mut data.paths,
+                &mut data.path_bytes,
+                &mut data.rows,
+                &mut data.bytes,
+                name.as_bytes(),
+                path.as_os_str().as_encoded_bytes(),
+                content,
+                publish,
+            )
+            .unwrap();
+            match code {
+                1 => return Ok(()),
+                -1 => {
+                    grow(&mut data.rows, 7);
+                    data.paths
+                        .resize((data.rows.len() - 2) / 7, Default::default());
+                }
+                -2 => grow(&mut data.bytes, 32),
+                -3 => grow(&mut data.path_bytes, 32),
+                -4 => return Err(source_problem(4, name, "")),
+                _ => panic!("invalid source graph loan {code}"),
+            }
+        }
+    }
+
+    pub fn local_imports(&self) -> Result<BTreeMap<PathBuf, String>, String> {
+        use std::os::unix::ffi::OsStrExt;
+        let data = &self.index;
+        let mut rows = vec![k::SesSrcImport::default(); data.index.count as usize];
+        let mut message = vec![0; 128];
+        let count = loop {
+            let n = k::ses_sources_imports(
+                &data.rows,
+                &data.bytes,
+                self.root().as_os_str().as_bytes(),
+                &data.paths,
+                &data.path_bytes,
+                &mut rows,
+                &mut message,
+            )
+            .unwrap();
+            if n == -1 {
+                grow(&mut message, 32);
+                continue;
+            }
+            if n < 0 {
+                message.truncate((-n).try_into().unwrap());
+                return Err(String::from_utf8(message).unwrap());
+            }
+            break usize::try_from(n).unwrap();
+        };
+        Ok(rows[..count]
+            .iter()
+            .map(|r| {
+                let path = std::ffi::OsStr::from_bytes(segment(&data.path_bytes, r.path));
+                let text = std::str::from_utf8(segment(&data.bytes, r.text)).unwrap();
+                (PathBuf::from(path), text.to_owned())
+            })
+            .collect())
+    }
+}
+
+fn segment(bytes: &[u8], r: k::SesSourcePath) -> &[u8] {
+    &bytes[r.start as usize..(r.start + r.size) as usize]
+}
+
+fn grow<T: Default + Clone>(loan: &mut Vec<T>, extra: usize) {
+    let n = loan
+        .len()
+        .saturating_mul(2)
+        .saturating_add(extra)
+        .min(u32::MAX as usize);
+    assert!(n > loan.len(), "single source loan exhausted");
+    loan.resize(n, T::default());
+}
+
+fn source_problem(tag: u32, name: &str, reason: &str) -> String {
+    let mut dst = vec![0; (name.len() + reason.len() + 96).min(u32::MAX as usize)];
+    let n = k::ses_sources_problem(tag, name.as_bytes(), reason.as_bytes(), &mut dst).unwrap();
+    dst.truncate(n.try_into().unwrap());
+    String::from_utf8(dst).unwrap()
 }

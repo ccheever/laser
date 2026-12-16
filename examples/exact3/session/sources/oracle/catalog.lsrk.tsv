@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+sources/catalog.lsrk	29	1	index.count>(t.len-2)/7 or snapshot.files!=1 or meta.len<32	false	refused	2	if index.count>(t.len-2)/7 or snapshot.files!=1 or meta.len<32: return -5
+sources/catalog.lsrk	40	1	key.len>raw.len-(index.used-size)	false	refused	2	if key.len>raw.len-(index.used-size): return -3
+sources/catalog.lsrk	96	1	==	!=	refused	2	if t[at+5]==0: continue
+sources/catalog.lsrk	114	1	order==0	false	refused	2	if order==0:
+sources/catalog.lsrk	123	1	j>lo	false	refused	2	while j>lo:
+sources/catalog.lsrk	139	1	==	!=	refused	2	if kind==3: n=ses_src_put(edit dst:,pos: n,text: b" is absent from the source graph.")
+sources/catalog.lsrk	139	1	kind==3	false	refused	2	if kind==3: n=ses_src_put(edit dst:,pos: n,text: b" is absent from the source graph.")
+sources/catalog.lsrk	141	1	kind==5	false	refused	2	if kind==5:

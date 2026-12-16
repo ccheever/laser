@@ -1,5 +1,4 @@
 """Rebuild stock vectors in an offline disposable workspace and replay K."""
-from concurrent.futures import ThreadPoolExecutor
 import csv
 import hashlib
 import json
@@ -67,7 +66,7 @@ def reference():
 def main():
     global phase
     if mode=="sweep":
-        from sweep import sweep
+        from units import sweep
         sweep()
         return
     source=stage(dest,mode,report)
@@ -124,59 +123,26 @@ def main():
                          sha256=hashlib.sha256(vectors.read_bytes()).hexdigest())
     if mode=="k-only":
         return
-    from sweep import inputs
-    stamp=inputs()
-    stamp["results"]=hashlib.sha256(Path("oracle/sweep.tsv").read_bytes()).hexdigest()
-    assert stamp==json.loads(Path("oracle/sweep.json").read_text()),"refresh changed mutation inputs with ./check.sh sweep"
+    from units import digest, evidence
+    report[phase]["unit_sweeps"]=evidence()
     rows=list(csv.DictReader(Path("oracle/sweep.tsv").read_text().splitlines(),delimiter="\t"))
     survivors=[r for r in rows if r["result"]!="refused"]
     assert [(r["file"],r["line"],r["was"],r["became"],r["result"]) for r in survivors]==[
         ("sources/query.lsrk","24","false","true","SURVIVED")]
     report[phase]["sweep"]=dict(command="./check.sh sweep",snapshot="oracle/sweep.json",
                                seeded=len(rows),refused=len(rows)-len(survivors),survivors=survivors)
-    rejected=[]
-    mutants=[]
-    for i,seed in enumerate(Path("oracle/seeds.tsv").read_text().splitlines()):
-        old,new=seed.split("\t")
-        assert old in source,old
-        path=dest/f"mutant_{i}.lsrk"
-        path.write_text(source.replace(old,new,1)+"\n"+tests)
-        mutants.append((path,seed))
-    # The same frozen replay must pass the fast arm before seeding.
-    # Fail on a real failed test, never a build, link or loader error.
-    def fast(path):
-        wasm=path.with_suffix(".dev.wasm")
-        build=[laser,"build",str(path),"--lean","--dev","--target=wasm32","-o",str(wasm)]
-        check=["node","../checks/oracle/wasm.js",str(wasm)]
-        subprocess.run(build,check=True,capture_output=True)
-        p=subprocess.run(check,text=True,capture_output=True)
-        commands=[shlex.join(c).replace(laser,"$LASER").replace(str(dest),"$BUILD") for c in (build,check)]
-        if p.returncode==0:
-            assert int(p.stdout)==n
-            return commands,None
-        failure=re.search(r"Error: (laser_test_ses_\w+) status (\d+) value (\d+)",p.stderr)
-        assert failure,p.stderr
-        return commands,failure[1]
-    commands,failed=fast(suite)
-    assert failed is None
-    report[phase]["commands"].extend(commands)
-    report[phase]["witnesses"]=[]
-    def reject(item):
-        path,seed=item
-        commands,failed=fast(path)
-        if not failed:
-            commands.append(run(laser,"test",path,"--json",reject=True))
-            failed="laser test"
-        return commands,seed,failed
-    # Cargo and the baseline replay have finished. Keep the report in
-    # seed order even if the second isolated test finishes first.
-    with ThreadPoolExecutor(max_workers=2) as pool:
-        for i,(commands,seed,witness) in enumerate(pool.map(reject,mutants)):
-            report[phase]["commands"].extend(commands)
-            report[phase]["witnesses"].append(witness)
-            rejected.append(seed)
-            print("refused",i+1,seed.split("\t")[0],flush=True)
-    report[phase]["rejected"]=rejected
+    # The unchanged base implementation and frozen vectors were swept
+    # before extending sources.order. units.evidence verifies their closure.
+    record=Path("oracle/manual.json")
+    saved=json.loads(record.read_text())
+    assert saved["compiler"]==version
+    assert all(digest(f)==value for f,value in saved["inputs"].items())
+    assert saved["rejected"]==Path("oracle/seeds.tsv").read_text().splitlines()
+    assert len(saved["witnesses"])==len(saved["rejected"])
+    assert all(w.removeprefix("laser_")+"(" in tests for w in saved["witnesses"])
+    report[phase].update(rejected=saved["rejected"],witnesses=saved["witnesses"],
+                         recorded_seeds=dict(file=str(record),sha256=digest(record),commit=saved["revision"]))
+    print("Verified recorded mutation inputs and results",report[phase]["unit_sweeps"],flush=True)
     if mode in ("portable","all"):
         (target/"portable.json").write_text(json.dumps(report,indent=2)+"\n")
     if mode=="portable":

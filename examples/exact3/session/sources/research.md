@@ -38,7 +38,7 @@ result slot. A stale completion cannot retire a pending request.
 * Contract discovers files, selects a design, compiles overlays and
   supplies diagnostics. The shim canonicalizes paths, traverses
   ancestors, performs file I/O, converts path components, assembles
-  local imports and formats some errors. In particular public_error
+  the typed BTreeMap return value and formats compiler errors. In particular public_error
   and design_path still call the original providers.
 * Contract Syntax parses the text and supplies expression, element,
   attribute and use spans. Rust still walks the tree, extracts literal
@@ -61,7 +61,7 @@ result slot. A stale completion cannot retire a pending request.
 The frozen 256 observations include the pinned clipboard graph, range
 boundaries, edits, stale callers, graph updates, diagnostics, manifests,
 public revision labels and development locations. K-only tests add
-loan failures and invalid or repeated reader transitions. The 270
+loan failures and invalid or repeated reader transitions. The initial 270
 tests ran on optimized native, sanitized native, Pilot and wasm32.
 The lead's isolated join of sources with shared code passed 318 on
 the same targets. It also checked 49 descriptor round trips and Rust
@@ -88,7 +88,7 @@ R11 for the missing compiler and engine providers.
 The initial omission probe missed ses_sources_redirect. The new
 fixture selects z.forma from a manifest, inserts names on both sides
 and edits the selected file via app.forma. The check now enumerates
-all 34 bindings called by the source adapters and rejects both early
+all 34 original bindings called by the source adapters and rejects both early
 default returns and changed answers after successful calls. Each
 child must reach the requested fault and fail the comparison. These
 controls do not cover the borrowed engine/style adapter.
@@ -103,7 +103,7 @@ the panic text. With both settings reversed all 1,029 returned values.
 
 The [first sweep](oracle/sweep-initial.tsv) exposed a missing empty
 file name and two gaps in observation of the contract-only digest.
-The [new sample](oracle/sweep.tsv) uses five kmutate faults in each
+The [baseline sample](oracle/sweep.tsv) uses five kmutate faults in each
 of the five edited implementations. It refused 24 of 25. The single
 survivor changes column presence outside method 5, where the provider
 ignores that flag. See [the equivalence notes](mutation-survivors.tsv).
@@ -159,3 +159,36 @@ library successfully. The observer records the distinct entry names
 on each libtest thread. This supports replay at rung 1. The Linux
 build excludes the three ignored macOS retired-instruction benchmarks
 in style_cost.rs. Their inputs and instruction readings remain untested.
+
+## Update 7 follow-up for authored.rs
+
+The pre-edit run at 53bf1287eb regenerated the full comparison and
+the 59 manual witnesses under 3214567e. The catalog adds three
+K tests. Its 273 cases passed on all four targets. Lean approved 305
+sites per target and left 226 checked. All 35 source adapter calls
+were sensitive to omission and changed return values.
+
+The old Rust insertion loop separately derived the public name rank,
+detected replacement, copied the old path and inserted a second time.
+The new store uses ses_index_store and ses_sources_accept in one call.
+It checks both row capacities, compares an existing path and checks
+path storage before changing the graph. The original source writer
+checks content capacity. Each shortage identifies which buffer to grow.
+An edit also publishes both digests and the adjusted design rank.
+
+K now builds the local import table in SesSrcImport rows. Insertion
+compares Unix path components rather than raw lexicographic bytes.
+The Rust collection uses the last matching key's spelling and value.
+One million iterations compared local imports, including the actual
+OsStr keys, redundant separators, dot components, parents, absolute
+paths outside the root and hidden file names. Rust retains the typed
+return conversion, filesystem access and compiler-owned objects.
+The selected design and unreadable file messages now come from K.
+
+The first new mutation sample missed a disabled insertion shift.
+Its fixture had the same name order and path order. Reversing those
+orders exposed the missing movement. The rerun rejected all eight
+faults in the fast stage. The recorded base sweep is still verified
+against the original ordered list and renderer, now called base.order
+and frozen.py, as well as the compiler and dependencies. Separate
+hashes cover the catalog and its tests.

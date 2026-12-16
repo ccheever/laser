@@ -12,24 +12,27 @@ def authored(src):
     src=src.replace("    sync::Arc,","")
     src=cut(src,"            sources.design = Some(","        }\n        Ok(sources)", """
             let rank=sources.index.path_rank(&path).ok_or_else(||
-                format!("The selected design {} is absent from the source graph.",path.display()))?;
+                source_problem(3,&path.to_string_lossy(),""))?;
             sources.seal((rank+1).try_into().unwrap(),0);
 """)
     src=src.replace("            |_| true,","            false,").replace("overlays, is_contract,","overlays, true,")
     src=src.replace("includes: impl Fn(&Path) -> bool,","only: bool,")
-    src=src.replace("let mut files: BTreeMap<String, File> = BTreeMap::new();","let mut index_store=Index::new();")
+    src=src.replace("let mut files: BTreeMap<String, File> = BTreeMap::new();","let mut graph_store=Self::open(root);")
     src=cut(src,"            if matches!(\n                source.origin,","            let name = graph_name",'''            let overlay=overlays.iter().find(|(file,_)|same_path(file,path));
             let request=k::ses_sources_read(matches!(source.origin,contract::Origin::Builtin),
                 matches!(source.origin,contract::Origin::Pinned(_)),only,is_contract(path),overlay.is_some()).unwrap();
             if request==0 {continue;}
 ''')
-    src=cut(src,"            let file = if let Some((_, text))","            } else {",'''            let file = if request==1 {
-                index_store.insert(&name,path.clone(),overlay.unwrap().1.as_bytes())
+    src=cut(src,"            let file = if let Some((_, text))","            } else {",'''            if request==1 {
+                graph_store.store(&name,path,overlay.unwrap().1.as_bytes(),false)?
 ''')
-    src=src.replace("File::new(path.clone(), &bytes)","index_store.insert(&name,path.clone(),&bytes)")
-    src=src.replace("if let Some(previous) = files.get(&name)","if let (Some(previous),_) = file").replace(
-        "if previous.path != file.path","if !same_path(&previous,path)").replace("            files.insert(name, file);","")
-    src=cut(src,"        Ok(Self {\n            root: root.into()", "    pub(crate) fn contracts(", """        Ok(Self::open(root,index_store))
+    src=src.replace('format!("{name}: {error}; restore this source before reopening")',
+                    'source_problem(5,&name,&error.to_string())')
+    src=cut(src,"                File::new(path.clone(), &bytes)", "    pub(crate) fn contracts(", """                graph_store.store(&name,path,&bytes,false)?
+            }
+        }
+        graph_store.seal(0,0);
+        Ok(graph_store)
     }
 """)
     src=cut(src,"        self.files\n            .get_key_value(","    pub(crate) fn public_error(","""        self.index.contracts()
@@ -40,9 +43,8 @@ def authored(src):
     }
 
 """)
-    src=cut(src,"    pub fn root(","    pub fn local_imports(")
-    src=src.replace("&self.root,", "self.root(),").replace("path.starts_with(&self.root)","path.starts_with(self.root())")
-    src=cut(src,"    fn graph_revision(","    pub(crate) fn file_revision(")
+    src=cut(src,"    pub fn root(","    pub(crate) fn file_revision(")
+    src=src.replace("&self.root,", "self.root(),")
     src=src.replace("self.files.get(file).map(|file| file.revision.as_str())","self.index.revision(file)")
     src=cut(src,'        if file.starts_with("exact:")','        self.index.revision(file)')
     src=cut(src,"    pub fn mounted_identity(","    pub(crate) fn caller(")

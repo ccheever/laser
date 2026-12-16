@@ -12,8 +12,9 @@ Only the [coverage table](coverage.csv) records credit.
 | design_path | Contract provider still required | Rust asks Contract for the selected design. |
 | Sources::read, read_contracts | ses_sources_open, ses_sources_read, ses_sources_include | Compiler lends the reached graph. K filters builtins and pins before host reads. |
 | Sources::name_at, text, file_revision, root, app_design, contracts | ses_sources_find, ses_sources_file, ses_sources_contract, ses_sources_path_rank | Snapshot owns an ordered index and validated text spans. |
-| Sources::accept, revision, contract_revision, publication_contract_revision | ses_sources_accept, ses_sources_seal, ses_sources_path_add, ses_sources_redirect, ses_sources_publish | Writer publishes new graph digests only after a successful update. The Contract provider supplies SHA-256 framing and the label. |
-| Sources::local_imports, public_error | Contract provider still required | Rust projects the import map and relabels compiler errors. |
+| Sources::accept, revision, contract_revision, publication_contract_revision | ses_sources_store, ses_sources_seal, ses_sources_redirect, ses_sources_publish | Writer publishes new graph digests only after a successful update. The Contract provider supplies SHA-256 framing and the label. |
+| Sources::local_imports | ses_sources_imports | K orders and deduplicates typed rows, selects byte ranges and rejects invalid text. Rust converts the output to the required BTreeMap. |
+| Sources::public_error | Contract provider still required | Rust relabels compiler errors. |
 | Sources::check_files_except, verify | ses_sources_check, ses_sources_verify | K chooses files, checks bytes and writes diagnostics. |
 | Sources::identity, mounted_identity, caller, resolve, test_ids | ses_sources_resolve, ses_sources_anchor, ses_sources_unique, ses_sources_mounted, ses_sources_file | Selection owns its caller evidence. Syntax provider owns parsed extents. |
 | Sources::slice | ses_sources_slice | Snapshot lends only ranges on UTF-8 boundaries. |
@@ -42,16 +43,23 @@ runs must agree on test totals, exit status and failing names. The
 | `./check.sh replay` | K and frozen observations without the Rust checkout |
 | `./check.sh portable` | Differential, seeded faults and sweep hash verification |
 | `./check.sh integrate` | Stock and linked packages plus per-test K style call witnesses |
-| `./check.sh sweep` | Refresh the recorded sample for this change's five edited implementation files |
+| `./check.sh sweep` | Sweep changed owners with a fast Wasm test followed by the frozen vectors |
 | `./check.sh bench` | Eleven paired Shift::range timings and process memory in bench.json |
 
-The 655 lines of local implementation K exclude dependencies. The
-oracle has 2,242 lines of Rust, Python and K including its replay.
-The adapter has another 835 lines, including its installer. There are
+The 801 lines of local implementation K exclude dependencies. The
+oracle has 2,417 lines of Rust, Python and K including its replay.
+The adapter has another 878 lines, including its installer. There are
 663 lines of borrowed style adapter Rust. None count toward coverage.
 The linked style fixtures exercise the separate exact-style library.
 The host supplies live engine data and file I/O. See
 [research.md](research.md) for the remaining Rust behavior and limits.
+
+The unchanged base order and renderer are in oracle/base.order and
+oracle/frozen.py. Their content, the recorded compiler and the entire
+replay dependency set must match the initial mutation report. The 59
+manual faults were run at the pre-edit baseline. Each extension has
+its own test module, file hashes and kmutate results. The default check
+verifies the records, then runs the full package comparison.
 
 ## Storage and calls
 
@@ -102,6 +110,8 @@ edit requires a new lookup before applying its result.
 | Entry | Result and action |
 |---|---|
 | ses_sources_read | Zero skips the row. One takes an overlay. Two requests host bytes. |
+| ses_sources_store | One updates the graph and path index together. Grow rows on -1, content on -2 or path bytes on -3. A conflicting path returns -4. Invalid metadata returns -5. |
+| ses_sources_imports | Supply one SesSrcImport per graph row. Consume only the returned prefix. Retry on -1, or read the diagnostic of length -result on any lower value. |
 | ses_sources_accept | A positive result is the new row offset. Grow on -1 and reject invalid name bytes on -2. An invalid file body still has a revision. |
 | ses_sources_path_add | Use zero-based (offset - 2) / 7 from ses_sources_accept and whether the name already existed. K shifts the ranges and retains the path bytes. A short loan leaves the index unchanged. |
 | ses_sources_path_rank | Compare the stored path components, returning a one-based rank or zero on absence. Keep these rows with the same graph as the text. |

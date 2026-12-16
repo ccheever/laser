@@ -1,0 +1,146 @@
+from "source_index.lsrk" import ses_component
+
+// An ordered projection into a single graph. Rank is zero-based.
+pub record SesSrcImport:
+	rank: u32
+	path: SesSourcePath
+	text: SesSourcePath
+
+fn ses_src_suffix(path, suffix: Slice[u8]) -> bool:
+	facets fuel
+	var i: u32=0
+	var first: u32=0
+	while i<path.len:
+		let span=ses_component(path:,cursor: i)
+		let start=as_u32(span>>32)
+		let end=as_u32(span)
+		if end==start: break
+		first=start
+		i=end
+	return i-first>suffix.len and path.eq_at(i-suffix.len,suffix)
+
+// The graph and the raw path index publish together. All capacities are
+// checked before the first write. The caller grows exactly the short loan.
+@export_abi
+pub fn ses_sources_store(edit snapshot: SesSources, edit meta: Slice[u8], edit index: SesSourceIndex, edit paths: Slice[SesSourcePath], edit raw: Slice[u8], edit t: Slice[u32], edit pool: Slice[u8], name, key, value: Slice[u8], publish: bool) -> i32:
+	requires index.count<=paths.len and index.used<=raw.len
+	facets fuel
+	if t.len<2 or t[0]!=index.count or t[1]>pool.len: return -5
+	if index.count>(t.len-2)/7 or snapshot.files!=1 or meta.len<32: return -5
+	if snapshot.design>index.count or base_validate(name)!=as_u64(name.len): return -5
+	let old=ses_sources_find(t:,pool:,name:)
+	var size: u32=0
+	if old==0:
+		if paths.len==index.count or (t.len-2)/7==index.count: return -1
+	else:
+		let row=paths[(old-2)/7]
+		if row.start>index.used or row.size>index.used-row.start: return -5
+		if not ses_sources_alias(left: raw.tail(row.start).take(row.size),right: key): return -4
+		size=row.size
+	if key.len>raw.len-(index.used-size): return -3
+	let contract=ses_src_suffix(path: key,suffix: b".contract")
+	let result=ses_sources_accept(edit t:,edit pool:,name:,text: value,contract:)
+	if result== -1: return -2
+	if result<2: return -5
+	let rank=(as_u32(result)-2)/7
+	if not ses_index_store(edit index:,edit rows: paths,edit bytes: raw,rank:,replace: old!=0,key:): return -5
+	if publish:
+		let selected=snapshot.design
+		var inserted: u32=0
+		if old==0: inserted=rank+1
+		if not ses_sources_seal(edit snapshot:,edit meta:,t:,pool:,selected:,inserted:): return -5
+	return 1
+
+fn ses_src_part_kind(part: Slice[u8]) -> u32:
+	if ses_src_same(a: part,b: b"/"): return 0
+	if ses_src_same(a: part,b: b"."): return 1
+	if ses_src_same(a: part,b: b".."): return 2
+	return 3
+
+// Compare Unix components. In prefix mode a completed root matches a
+// longer path only after consuming an entire component.
+fn ses_src_order(left, right: Slice[u8], prefix: bool) -> i32:
+	facets fuel
+	var i: u32=0
+	var j: u32=0
+	while true:
+		let a=ses_component(path: left,cursor: i)
+		let b=ses_component(path: right,cursor: j)
+		let x=as_u32(a>>32)
+		let y=as_u32(b>>32)
+		i=as_u32(a)
+		j=as_u32(b)
+		if i==x:
+			if prefix or j==y: return 0
+			return -1
+		if j==y: return 1
+		let l=left.tail(x).take(i-x)
+		let r=right.tail(y).take(j-y)
+		let k=ses_src_part_kind(part: l)
+		let m=ses_src_part_kind(part: r)
+		if k<m: return -1
+		if k>m: return 1
+		let order=base_compare(a: l,b: r)
+		if order!=0: return order
+	return 0
+
+// Once a row is admitted the last equal key wins, including its raw
+// spelling. A negative result discards the entire scratch projection.
+@export_abi
+pub fn ses_sources_imports(t: Slice[u32], pool, root: Slice[u8], paths: Slice[SesSourcePath], raw: Slice[u8], edit rows: Slice[SesSrcImport], edit diagnostic: Slice[u8]) -> i64:
+	facets fuel
+	if t.len<2 or t[0]>paths.len or t[0]>(t.len-2)/7: return -1
+	var n: u32=0
+	for i in 0..<t[0]:
+		let at=2+i*7
+		if t[at+5]==0: continue
+		let name=pool.tail(t[at]).take(t[at+1])
+		if ses_src_same(a: name,b: b"app.contract"): continue
+		let path=paths[i]
+		if path.start>raw.len or path.size>raw.len-path.start: return -1
+		let key=raw.tail(path.start).take(path.size)
+		if ses_src_order(left: root,right: key,prefix: true)!=0: continue
+		if t[at+4]==0:
+			let len=ses_sources_problem(kind: 1,name:,reason: b"",edit dst: diagnostic)
+			if len<1: return -1
+			return 0-len
+		var lo: u32=0
+		var hi=n
+		var found=false
+		while lo<hi:
+			let mid=lo+(hi-lo)/2
+			let p=rows[mid].path
+			let order=ses_src_order(left: raw.tail(p.start).take(p.size),right: key,prefix: false)
+			if order==0:
+				found=true
+				lo=mid
+				break
+			if order<0: lo=mid+1
+			else: hi=mid
+		if not found:
+			if n==rows.len: return -1
+			var j=n
+			while j>lo:
+				rows[j]=rows[j-1]
+				j-=1
+			n+=1
+		let text=SesSourcePath(start: t[at+2],size: t[at+3])
+		rows[lo]=SesSrcImport(rank: i,path:,text:)
+	return as_i64(n)
+
+@export_abi
+pub fn ses_sources_problem(kind: u32, name, reason: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if kind==0 or kind>5: return -1
+	var n: u32=0
+	if kind==2 or kind==3: n=ses_src_put(edit dst:,pos: n,text: b"The selected design ")
+	n=ses_src_put(edit dst:,pos: n,text: name)
+	if kind==1: n=ses_src_put(edit dst:,pos: n,text: b" is not UTF-8; repair the source")
+	if kind==2: n=ses_src_put(edit dst:,pos: n,text: b" is not UTF-8. Restore it.")
+	if kind==3: n=ses_src_put(edit dst:,pos: n,text: b" is absent from the source graph.")
+	if kind==4: n=ses_src_put(edit dst:,pos: n,text: b": two sources have this public name; give their packages distinct names")
+	if kind==5:
+		n=ses_src_put(edit dst:,pos: n,text: b": ")
+		n=ses_src_put(edit dst:,pos: n,text: reason)
+		n=ses_src_put(edit dst:,pos: n,text: b"; restore this source before reopening")
+	if n==SES_SRC_NIL: return -1
+	return as_i64(n)

@@ -7,7 +7,7 @@ import shutil
 from adapter.install import authored, provenance
 
 
-def compare(run,tree,target,dest):
+def compare(run,tree,target,dest,*,quick=False):
     resource.setrlimit(resource.RLIMIT_CORE,(0,resource.getrlimit(resource.RLIMIT_CORE)[1]))
     examples=tree/"session/examples"
     # The stock crate does not export advance_graph or contract_revision.
@@ -47,11 +47,11 @@ def compare(run,tree,target,dest):
         shutil.copyfile(f"oracle/{name}.rs",examples/f"ses_{name}.rs")
     run("cargo","rustc","--release","--offline","--locked","-p","exact-session","--example",
         "ses_compare","--",f"-Lnative={dest}","-lstatic=sources",cwd=tree)
-    output=run(target/"release/examples/ses_compare").splitlines()
+    output=run(target/"release/examples/ses_compare",*(["--quick"] if quick else [])).splitlines()
     assert output[1:]==entries,output
     results=json.loads(output[0])
-    assert results["iterations"]>=1_000_000 and 0<results["stale"]<results["iterations"]
-    assert all(results[k]==results["iterations"] for k in ("labels","aliases","slices","positions","caller_paths","shift_graphs","queries"))
+    assert results["iterations"]>=(2048 if quick else 1_000_000) and 0<results["stale"]<results["iterations"]
+    assert all(results[k]==results["iterations"] for k in ("imports","labels","aliases","slices","positions","caller_paths","shift_graphs","queries"))
     results["adapter_skips_rejected"]=output[1:]
     results["adapter_replacements_rejected"]=output[1:]
     print(results,flush=True)
