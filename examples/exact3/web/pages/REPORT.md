@@ -40,13 +40,34 @@ refused. The other edit changes a flag overwritten before its first
 read. The four unchanged files retain 19 refusals and one equivalent
 edit. All four active location tests passed and skipping loc_call failed.
 
-The stock web suite passed 1,034, failed 50 and ignored 250. The stock
-dependent passed 85, failed six and ignored 21. Linked results are
-pending. The previous evidence is from Update 6 until the new run exits.
+## Rust integration
 
-The repository command exceeded its 60-second limit twice. Its four
+| Run | Passed | Failed | Ignored | Linked calls |
+|---|---:|---:|---:|---:|
+| Assigned targets with stock observer | 29 | 1 | 1 | — |
+| Assigned targets linked | 29 | 1 | 1 | 747 |
+| Native location overlay | 4 | 0 | 1 | 6,671 |
+| First paint linked separately | 1 | 0 | 0 | 21 |
+| Stock dependent | 85 | 6 | 21 | — |
+| Linked dependent | 85 | 6 | 21 | 1,013 |
+| Stock web | 1,034 | 50 | 250 | — |
+
+The dependent and assigned targets match by binary and failure name.
+The observer collected 4,663 calls and regenerated 170 distinct rows.
+The linked tests reached 51 different pages and dependency exports.
+All 96 helper observations matched. Skipping the helper changed one
+result despite a passing Cargo test. The other seven integrated bypasses
+failed their selected tests. First paint and the location overlay repeat
+assigned cases. Traces count one return per entry per test thread except
+in the location overlay where each call is counted.
+
+The full linked web run is pending. Evidence will be replaced on exit.
+
+The repository command exceeded its 60-second limit three times. Its four
 component commands passed separately, including 22 budget tests and
-2,305 references across 337 LLP documents.
+2,305 references across 337 LLP documents. See
+[the command output](oracle/failures/repository.txt) and
+[the initial mutation misses](oracle/failures/initial-sweep.txt).
 
 ## Remaining work
 
