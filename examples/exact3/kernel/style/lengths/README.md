@@ -33,3 +33,29 @@ The shared bridge has 231 lines plus 38 for opaque payload moves.
 The example, reference, access helper and generator have 1,362
 Rust lines in total. Neither these lines nor compiler-generated
 bindings count as ported code.
+
+## Interface extension
+
+The inherited ledger describes the earlier group overlay. The following
+contracts cover the remaining public calls and their data owners. The
+ledger and research log distinguish implemented calls from planned ones.
+
+| Rust item | K call or representation | Owner at the boundary |
+|---|---|---|
+| metrics::Column, set_column, column | schema ordinal, ks_len_column | Host transports the atomic byte with release and acquire ordering. K selects the effective column. |
+| metrics::MetricValue, value, text, of | sc_value, ks_len_select, ks_len_written | Schema ROM owns cells. The role owner answers override probes. The binding projects static strings. |
+| relative::MEDIUM, provisional | ks_len_initial, ks_style_props_pixels | K chooses initial bases and representation. The viewport and comparison providers supply external samples. |
+| relative::Relative, copy, StyleProps::set_resolved | KsRelativeEntry, ks_relative_copy, ks_style_props_set_resolved | K owns order, selection and commit decisions. The snapshot owns calculation holds. |
+| relative::column_index, text_style_size, text_style_weight, ramp | sc_column_index, sc_text_style_size, sc_text_style_weight, sc_ramp | Schema owns immutable ramps. |
+| relative::wire::{encode,decode} | ks_len_encode, ks_len_read, ks_len_advance | K owns count, ordering, progress and publication. The codec supplies the comparison and cursor transport. |
+| scale::{ScaleRow,ScaleCell,ScaleSource,ScaleValue,SCALE,COLUMNS,RADIUS_FULL} | sc_scale, ks_scale_lookup, ks_scale_column, ks_len_css | K reads schema ROM. Rust exposes static references and enum carriers. |
+| scale::{of,text,source,fold,evaluate} | ks_len_scale, ks_len_source, ks_len_fold | K selects and formats values and admits only finite Points. Calculation syntax belongs to calc. |
+| theme::{Kind,Table,Entry,ThemeScope,table,kinded,declarations,bind,bound} | ks_len_kind, KsThemeTable, ks_theme_put, ks_theme_bind, ks_theme_restore | A session owns table rows, text pool and binding stack. The host supplies thread identity and lifetime guards. |
+| theme::{recorded,take_named,measured} | ks_len_note, ks_len_take, ks_len_takes, ks_len_project | The current scope owns its read set and filter. K selects typed results. |
+| typeface::{TypeParts,parts,part,entry,family} | ks_len_parts, ks_len_project, ks_len_entry, ks_len_family | K owns selection, conversion, stack requests and formatting. Source spans live through the call. |
+| typeface::{family_members,family_key,family_key_of} | ks_len_member, ks_len_key, ks_len_member_text | K splits and renders each member. The caller collects public results in iteration order. |
+
+The focused timing workload parses and projects seven font shorthands,
+including refusals. Check each answer and the batch checksum. Rotate
+stock, overlay and stock control over nine samples after warmup. Record
+wall time, process peak RSS and the median paired change.

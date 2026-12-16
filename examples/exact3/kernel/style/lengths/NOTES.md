@@ -75,3 +75,12 @@ base names or shadow substitution. The caller supplies the
 current lookup depth. Decisions are valid for that invocation
 only. TLS scope guards, recording and callback lifetimes remain
 with the host.
+
+## For the lead
+
+The joined ledger check fails at shared.waiting() with
+`KeyError: ('StyleValue', 'kernel/style/src/style/cells.rs')`.
+Refresh the paths and totals in SEAMS.tsv from the partial rows of
+the group ledgers. In particular cells.rs now has status complete.
+Lengths uses the brief's physical line counts, 3,224 in total.
+The focused check reuses the lead's workspace and binding tools.
