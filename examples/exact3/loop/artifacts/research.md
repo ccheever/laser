@@ -300,3 +300,14 @@ The final output grows up to the ABI limit and the adapter still
 copies strings at publication. Package lookup is linear per selected
 run and sorted binary insertion can be quadratic. No whole-plan
 timing or adoption claim follows from a line scanner benchmark.
+
+## Hourly test children
+
+Both the worker-count and toolchain tests start a child via the
+test support command, which clears ART_REACHED. The extra child
+replay uses the same test executable and original child cases, sets
+the observation destination, and retains the lane's Cargo job cap.
+It checks good outcomes and both invalid worker values, 0 and wrong.
+The child cases exercise K command inputs. Dispatch still consumes
+the worker setting, topology, readings and calibrated budget. A
+named call alone cannot establish the processor comparison.

@@ -34,6 +34,12 @@ process result. Callback 20 drains nested groups. The standalone build
 stages the actual process functions lo_process_put and lo_process_shell
 from unchanged copies of commands and effects, plus the JSON sources.
 
+Please publish lo_dispatch_step operation 4 for the recorded hourly
+fixture. It needs the LoProcessorClass tag, quiet versus unmeasured
+selection, a callback returning a LoOutput per reading and the resulting
+LoCommand budget fields. The processor fixture supplies one reading
+or three and tests the failure log separately. See repro/hourly.lsrk.
+
 ## Interfaces for units and dispatch
 
 Import lo_artifacts_key, lo_artifacts_relative, lo_artifacts_directory,

@@ -563,7 +563,70 @@
       "units::table_checks::tool_paths::writing_fixture_names_does_not_open_build_products"
     ],
     "command": "cargo test --offline --locked -p exact-loop --lib -- hourly::artifacts:: hourly::artifact_tests:: ::cargo_admission:: ::tool_paths:: --include-ignored --test-threads=1",
-    "regressions": []
+    "regressions": [],
+    "child_observations": {
+      "command": "python3 -B oracle/children/replay.py",
+      "cases": [
+        {
+          "case": "hourly::artifact_tests::artifacts_restore_toolchain_selection_without_parent_rustup",
+          "environment": {
+            "EXACT_LOOP_TOOLCHAIN_CHILD": "1"
+          },
+          "success": true,
+          "entries": [
+            "lo_artifacts_key",
+            "lo_artifacts_parse",
+            "lo_artifacts_policy"
+          ]
+        },
+        {
+          "case": "hourly::artifact_tests::worker_and_test_thread_settings_reach_the_real_record",
+          "environment": {
+            "EXACT_LOOP_WORKER_SETTING_CHILD": "1",
+            "EXACT_HOURLY_WORKERS": "2",
+            "EXACT_HOURLY_TEST_THREADS": "1"
+          },
+          "success": true,
+          "entries": [
+            "lo_artifacts_key",
+            "lo_artifacts_option",
+            "lo_artifacts_parse",
+            "lo_artifacts_policy",
+            "lo_artifacts_steps"
+          ]
+        },
+        {
+          "case": "hourly::artifact_tests::worker_and_test_thread_settings_reach_the_real_record",
+          "environment": {
+            "EXACT_LOOP_WORKER_SETTING_CHILD": "1",
+            "EXACT_HOURLY_WORKERS": "0"
+          },
+          "success": false,
+          "entries": [
+            "lo_artifacts_key",
+            "lo_artifacts_option",
+            "lo_artifacts_parse",
+            "lo_artifacts_policy",
+            "lo_artifacts_steps"
+          ]
+        },
+        {
+          "case": "hourly::artifact_tests::worker_and_test_thread_settings_reach_the_real_record",
+          "environment": {
+            "EXACT_LOOP_WORKER_SETTING_CHILD": "1",
+            "EXACT_HOURLY_WORKERS": "wrong"
+          },
+          "success": false,
+          "entries": [
+            "lo_artifacts_key",
+            "lo_artifacts_option",
+            "lo_artifacts_parse",
+            "lo_artifacts_policy",
+            "lo_artifacts_steps"
+          ]
+        }
+      ]
+    }
   },
   "sweep": {
     "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
