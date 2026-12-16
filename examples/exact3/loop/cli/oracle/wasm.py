@@ -1,7 +1,7 @@
 import os,sys,tempfile
 from pathlib import Path
-from replay import samples,traces
-from check import run,work,stage,replay,parser,root,laser
+from replay import samples,traces,responses,previous
+from common import run,work,stage,replay,parser,root,laser
 
 def execute(folder,source,tests):
     (folder/'fault.lsrk').write_text(source+'\n'+tests.replace('pub fn test_lo_cli_','@export_abi\npub fn test_lo_cli_'))
@@ -16,9 +16,11 @@ def vectors(file):
     if file in ('parse','bytes','step','landing','finish','all'): base+=parser()
     if file in ('all','parse','step'): base+=Path('oracle/parse_checks.lsrk').read_text()
     if file in ("all","measure","step","bytes","edit"): base+=traces()
-    for name in ("measure","step","finish","reading","edit","landing","bytes"):
+    for name in ("measure","step","finish","reading","edit","landing","bytes","document","render"):
         p=Path("oracle/"+name+"_checks.lsrk")
         if file in (name,"all") and p.exists(): base+=p.read_text()
+    if file in ('render','all','finish','bytes'): base+=responses()
+    if file=='all': base+=previous()
     return base+samples(file)
 
 if __name__=='__main__':

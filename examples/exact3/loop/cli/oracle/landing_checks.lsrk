@@ -1,0 +1,23 @@
+pub fn test_lo_cli_landing_diagnostics() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 256]=fixed_new()
+	let miss=b"a b used 7 ms processor time (declared 2 ms). Run scripts/gate measure 'a b'"
+	if lo_cli_miss(name: b"a b", observed: 7, measured: 2, landed: true, ran: true, edit dst: dst.as_mut_slice())!=miss.len or not dst.as_slice().eq_at(0,miss): return false
+	if lo_cli_miss(name: b"a b", observed: 7, measured: 2, landed: false, ran: false, edit dst: dst.as_mut_slice().take_mut(1))!=miss.len: return false
+	if lo_cli_miss(name: b"a b", observed: 6, measured: 2, landed: false, ran: true, edit dst: dst.as_mut_slice())!=0: return false
+	if lo_cli_miss(name: b"default:", observed: 7, measured: 2, landed: true, ran: true, edit dst: dst.as_mut_slice())!=0: return false
+	if lo_cli_miss(name: b"a b", observed: 7, measured: 2, landed: true, ran: false, edit dst: dst.as_mut_slice())!=0: return false
+	if lo_cli_miss(name: b"\x00", observed: 7, measured: 2, landed: false, ran: true, edit dst: dst.as_mut_slice())!=0: return false
+	if lo_cli_miss(name: b"a b", observed: 7, measured: 0xffffffffffffffff, landed: true, ran: true, edit dst: dst.as_mut_slice())!=0: return false
+	let header=b"landed: 250 ms, 2 units run, 3 units reused, 1 budget misses (gate and integration 125 ms, push 125 ms)"
+	if lo_cli_landing(wall: 250, run: 2, reused: 3, misses: 1, seconds: 0x3fc0000000000000, checked: true, edit dst: dst.as_mut_slice())!=header.len or not dst.as_slice().eq_at(0,header): return false
+	if lo_cli_landing(wall: 124, run: 2, reused: 3, misses: 1, seconds: 0x3fc0000000000000, checked: true, edit dst: dst.as_mut_slice())!=0: return false
+	if lo_cli_landing(wall: 125, run: 2, reused: 3, misses: 1, seconds: 0x3fc0000000000000, checked: true, edit dst: dst.as_mut_slice())==0: return false
+	let cost=b"  a: 13 ms, of which prerequisite steps 3 ms; estimated waiting 10 ms"
+	return lo_cli_cost(name: b"a", total: 13, steps: 3, wait: 10, edit dst: dst.as_mut_slice())==cost.len and dst.as_slice().eq_at(0,cost)
+
+pub fn test_lo_cli_plain_digits() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 16]=fixed_new()
+	let digits=b"0123456789"
+	return lo_cli_quote(name: digits, edit dst: dst.as_mut_slice())==digits.len and dst.as_slice().eq_at(0,digits)

@@ -1,0 +1,1 @@
+["{\"command\":\"true\",\"build_prepare\":\"setup-a\",\"seconds\":2,\"build_seconds\":0}\n{\"command\":\"true\",\"build_prepare\":\"setup-b\",\"seconds\":5,\"build_seconds\":0}","true","setup-b",1000,[5.0,1.0]]

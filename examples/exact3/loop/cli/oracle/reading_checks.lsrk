@@ -1,0 +1,35 @@
+pub fn test_lo_cli_steps() -> bool:
+	facets no_gc, fuel
+	if lo_cli_part(prepare: b"a && b", start: 0)!=1 or lo_cli_part(prepare: b"a && b", start: 5)!=6: return false
+	if lo_cli_part(prepare: b" && ", start: 0)!=0 or lo_cli_part(prepare: b" && ", start: 4)!=4: return false
+	if lo_cli_part(prepare: b"a", start: 2)!=0xffffffff: return false
+	var s: FixedArray[u64, 5]=fixed_new()
+	for i in 0..<5:
+		let op=lo_cli_reading(prepare: true, builds: false, build: true, same: false, gate: true, drift: true, checked: true, checks: 2, success: true, elapsed: 7, cpu: 5, edit state: s.as_mut_slice())
+		if i==0 and (op!=1 or s[4]!=0): return false
+		if i==1 and (op!=2 or s[4]!=1): return false
+		if i==2 and (op!=3 or s[4]!=4 or s[1]!=1): return false
+		if i==3 and (op!=3 or s[4]!=14 or s[1]!=2): return false
+		if i==4 and (op!=4 or s[2]!=28 or s[3]!=15): return false
+	if lo_cli_reading(prepare: true, builds: true, build: false, same: false, gate: false, drift: false, checked: true, checks: 1, success: true, elapsed: 0, cpu: 0, edit state: s.as_mut_slice())!=0: return false
+	s[0]=0
+	if lo_cli_reading(prepare: true, builds: true, build: false, same: false, gate: false, drift: false, checked: true, checks: 1, success: true, elapsed: 0, cpu: 0, edit state: s.as_mut_slice())!=1 or s[4]!=1: return false
+	if lo_cli_reading(prepare: true, builds: true, build: false, same: false, gate: false, drift: false, checked: true, checks: 1, success: false, elapsed: 1, cpu: 8, edit state: s.as_mut_slice())!=4 or s[3]!=15: return false
+	s[0]=0
+	if lo_cli_reading(prepare: false, builds: false, build: true, same: true, gate: false, drift: false, checked: true, checks: 0, success: true, elapsed: 0, cpu: 0, edit state: s.as_mut_slice())!=2 or s[4]!=3: return false
+	s[2]=0xffffffffffffffff
+	if lo_cli_reading(prepare: false, builds: false, build: true, same: true, gate: false, drift: false, checked: true, checks: 0, success: true, elapsed: 1, cpu: 1, edit state: s.as_mut_slice())!=5: return false
+	s[2]=0
+	s[3]=0xffffffffffffffff
+	s[4]=2
+	if lo_cli_reading(prepare: false, builds: false, build: false, same: false, gate: false, drift: false, checked: true, checks: 1, success: true, elapsed: 0, cpu: 1, edit state: s.as_mut_slice())!=5: return false
+	if lo_cli_reading(prepare: false, builds: false, build: false, same: false, gate: false, drift: false, checked: false, checks: 1, success: true, elapsed: 0, cpu: 1, edit state: s.as_mut_slice())!=4 or s[3]!=0: return false
+	var dst: FixedArray[u8, 1]=fixed_new()
+	if lo_cli_drift(log: b"\xff", success: false, timeout: false, one: true, ceiling: 1, edit files: s.as_mut_slice(), edit dst: dst.as_mut_slice())!=LO_CLI_EMPTY: return false
+	return lo_cli_drift(log: b"Diff in x::", success: true, timeout: false, one: true, ceiling: 1, edit files: s.as_mut_slice().take_mut(0), edit dst: dst.as_mut_slice())==LO_CLI_EMPTY
+
+pub fn test_lo_cli_zero_steps() -> bool:
+	var s: FixedArray[u64, 5]=fixed_new()
+	if lo_cli_reading(prepare: false, builds: false, build: false, same: false, gate: true, drift: false, checked: true, checks: 0, success: true, elapsed: 0, cpu: 0, edit state: s.as_mut_slice())!=0: return false
+	if lo_cli_reading(prepare: false, builds: false, build: false, same: false, gate: true, drift: false, checked: true, checks: 1, success: true, elapsed: 0, cpu: 0, edit state: s.as_mut_slice())!=3: return false
+	return lo_cli_reading(prepare: false, builds: false, build: false, same: false, gate: true, drift: false, checked: true, checks: 1, success: true, elapsed: 0, cpu: 0, edit state: s.as_mut_slice())==4

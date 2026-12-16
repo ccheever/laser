@@ -22,14 +22,13 @@ filters=['historical_dispatcher_priority_is_keyed_by_command_and_preparation',
     'hourly_format_drift_refuses_growth_and_errors_but_accepts_shrinkage',
     'each_bun_invocation_is_judged_by_its_last_summary']
 
-def suites(cargo,overlay,folder,full=False):
+def suites(cargo,overlay,folder):
     reports={}
     for name in ('stock','adapter'):
         dest=overlay(name)
         extra=install(dest,folder) if name=='adapter' else dict(CARGO_TARGET_DIR=str(dest.parent/'stock-build'))
         reports[name]=[]
         groups=[['--bin','exact-loop','--test','operation','--'],['--lib','--',*filters]]
-        if full: groups=[['--no-fail-fast','--']]
         for args in groups:
             cmd=[*cargo,*args,'--test-threads=1']
             p=subprocess.run(cmd,cwd=dest,env=dict(os.environ,**extra),text=True,

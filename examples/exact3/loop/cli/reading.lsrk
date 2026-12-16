@@ -60,13 +60,14 @@ pub fn lo_cli_drift(log: Slice[u8], success, timeout, one: bool, ceiling: u64, e
 		var last=start
 		var prev=start
 		while at<log.len:
-			if log[at]==10: break
+			if log[at]==10:
+				at+=1
+				break
 			if log[at]==58:
 				prev=last
 				last=at
 			at+=1
 		let size=at-start
-		if at<log.len: at+=1
 		if size>=5 and (log.eq_at(start,b"error") or log.eq_at(start,b"Error")): error=true
 		if prev-start<8 or not log.eq_at(start,b"Diff in "): continue
 		let name=lo_cli_span(at: start+8, size: prev-start-8)

@@ -54,3 +54,21 @@ unit declarations and the fixed rows include copied table headers and
 array indices. Inline insertion, dotted-key layouts, invalid document
 diagnostics, preservation of every CRLF pattern and revalidation of an
 already loaded file under a concurrent edit remain weak or incomplete.
+
+## Publication and integration
+
+The K response writer now escapes strings and emits the complete measurement
+and selection results in the original key order. Rust decodes those bytes
+at the public Value boundary. The library's caller and Units are still Rust.
+The historic priority fixture is projected from the exact Rust test into
+typed rows. K compares command and preparation in oracle/historical.lsrk.
+The two ignored dispatcher runs need actual worktrees, commands and
+dispatcher implementations. The priority replay covers neither ignored run.
+
+The bypass experiment enumerates calls in the adapters and instruments the
+generated binding immediately after each FFI call. In contract.rs the
+control suppresses that call and either returns an empty result or presents
+the original answer instead. A value comparison detects the first. An
+independent call count detects the second. These controls apply to the
+binding contracts. They do not prove each branch was reached by an
+unmodified end-to-end test.

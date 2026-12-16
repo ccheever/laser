@@ -1,0 +1,13 @@
+pub fn test_lo_cli_result_flags() -> bool:
+	facets no_gc, fuel
+	if lo_cli_finish(null_value: true, message: false, passed: false, direct: true, nested: true, has_exit: true, exit_bits: 17)!=0: return false
+	if lo_cli_finish(null_value: false, message: true, passed: false, direct: false, nested: false, has_exit: false, exit_bits: 0)!=0x100000000: return false
+	if lo_cli_finish(null_value: false, message: false, passed: true, direct: false, nested: true, has_exit: true, exit_bits: 17)!=0x500000000: return false
+	if lo_cli_finish(null_value: false, message: false, passed: false, direct: true, nested: true, has_exit: true, exit_bits: 0xffffffffffffffff)!=0x3ffffffff: return false
+	if lo_cli_finish(null_value: false, message: false, passed: false, direct: false, nested: false, has_exit: false, exit_bits: 0)!=0x100000001: return false
+	var dst: FixedArray[u8, 128]=fixed_new()
+	if lo_cli_empty(prune: 2, tier: 0, edit dst: dst.as_mut_slice())!=0: return false
+	if lo_cli_empty(prune: 0, tier: 0, edit dst: dst.as_mut_slice())!=36 or not dst.as_slice().eq_at(0,b"hourly: no commands are due on Linux"): return false
+	if lo_cli_empty(prune: 1, tier: 1, edit dst: dst.as_mut_slice())!=38 or not dst.as_slice().eq_at(0,b"hourly: no daily commands are due here"): return false
+	if lo_cli_empty(prune: 1, tier: 2, edit dst: dst.as_mut_slice())!=36 or not dst.as_slice().eq_at(0,b"hourly: no all commands are due here"): return false
+	return lo_cli_record(path: b"log", edit dst: dst.as_mut_slice())==32 and dst.as_slice().eq_at(0,b"failed qualification record: log")

@@ -33,15 +33,15 @@ def generate(run,overlay,folder):
     src=dest/'loop/examples'
     src.mkdir(exist_ok=True)
     main=(dest/'loop/src/main.rs').read_text()
-    (src/'generate.rs').write_text(project(main)+Path('oracle/generate.rs').read_text()+measurements(dest))
+    (src/'generate.rs').write_text(project(main)+Path('oracle/generate.rs').read_text()+measurements(dest)+Path('oracle/render.rs').read_text())
     shutil.copy(folder/'abi/cli.rs',src)
     cmd=['cargo','rustc','--release','--offline','--locked','-p','exact-loop','--example','generate','--message-format=json','--','-L',str(folder),'-lstatic=cli']
     log=run(cmd,dest,CARGO_TARGET_DIR=str(dest.parent/'release-build'))
     binary,=[m['executable'] for m in (json.loads(l) for l in log.splitlines() if l.startswith('{'))
         if m.get('target',{}).get('name')=='generate' and m.get('executable')]
     data=run([binary])
-    fixed,measurement,traces,stats=data.strip().split('\n')
-    return fixed,measurement,traces,json.loads(stats)
+    fixed,measurement,traces,responses,stats=data.strip().split('\n')
+    return fixed,measurement,traces,responses,json.loads(stats)
 
 def measurements(dest):
     path=dest/'loop/src'
@@ -108,3 +108,15 @@ def trace(measure):
     return '\n'+Path('oracle/trace.rs').read_text()+'''
 fn sample_trace(units:&Catalog,ids:&[String],check:bool,fail:bool,actions:&mut Vec<Value>)->Result<(),String>{
 '''+body
+
+def historical(tree):
+    # The test stays untouched. Lift the fixture and both answers
+    # asserted in the unmodified (stock and overlay) test.
+    s=(tree/'loop/src/tests/hourly_measure.rs').read_text().split('fn historical_dispatcher_priority')[1].split('fn previous(')[0]
+    records=re.search('let records = r#"(.*?)"#;',s,re.S)[1]
+    cmd=re.search(r'command: "([^"]*)"',s)[1]
+    prep=re.search(r'build_prepare = Some\("([^"]*)"',s)[1]
+    ms=int(re.search(r'measured_ms = Some\((\d+)',s)[1])
+    expected=[float(v) for v in re.findall(r'previous_seconds\(.*?, ([\d.]+)\);',s)]
+    assert len(expected)==2 and 'unit.build_prepare = None' in s
+    return json.dumps([records,cmd,prep,ms,expected],separators=(',',':'))

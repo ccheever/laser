@@ -147,3 +147,52 @@ def traces():
             body.append(f'if s[12]!={sum(a[0]==25 for a in actions)} or s[28]!={sum(a[0]==22 and fail for a in actions)}: return false')
         result.append(checks('trace_'+str(index),body))
     return ''.join(result)
+
+def pool(items):
+    data=bytearray()
+    spans=[]
+    for item in items:
+        if type(item)==int:
+            spans.append(item)
+            continue
+        raw=item.encode()
+        spans.append(len(data)<<32|len(raw))
+        data.extend(raw)
+    return lit(data),spans
+
+def bits(value):
+    return struct.unpack('<Q',struct.pack('<d',value))[0]
+
+def previous():
+    records,cmd,prep,ms,expected=json.loads(Path('oracle/historical.json').read_text())
+    rows=[]
+    for line in records.splitlines():
+        row=json.loads(line)
+        rows.extend([row['command'],row['build_prepare'],bits(row['seconds'])])
+    text,w=pool(rows+[cmd,prep])
+    body=[f'var w: FixedArray[u64, {len(rows)}]=fixed_new()']
+    body.extend(f'w[{i}]={v}' for i,v in enumerate(w[:-2]))
+    for i,key in enumerate([w[-1],(1<<64)-1]):
+        body.append(f'if lo_cli_previous(text: {text}, rows: w.as_slice(), command: {w[-2]}, prep: {key}, measured: {ms})!={bits(expected[i])}: return false')
+    return Path('oracle/historical.lsrk').read_text()+checks('historical',body)
+
+def responses():
+    result=[]
+    for i,(name,m,s,measured,selected,error) in enumerate(json.loads(Path('oracle/responses.json').read_text())):
+        body=['var dst: FixedArray[u8, 2048]=fixed_new()','var w: FixedArray[u64, 13]=fixed_new()']
+        def expect(call,answer):
+            body.append(f'if {call}!={len(answer.encode())} or not dst.as_slice().eq_at(0,{lit(answer)}): return false')
+        for f,values,answer in [
+            ('measurement',[name,name,'1','2','3','4',0,1,2,3,(1<<64)-1,(1<<64)-1,84],m),
+            ('selection',[name,9,name,'cargo test',0,0,'z','true',1,0],s)]:
+            text,w=pool(values)
+            body.extend(f'w[{j}]={x}' for j,x in enumerate(w))
+            expect(f'lo_cli_{f}(text: {text}, w: w.as_slice().take({len(w)}), edit dst: dst.as_mut_slice())',answer)
+        for selection,option,rows,errors,answer in [('false',1,[m,m],[name,'other'],measured),('true',30000,[s],[],selected)]:
+            text,w=pool(rows+errors)
+            body.extend(f'w[{j}]={x}' for j,x in enumerate(w))
+            expect(f'lo_cli_report(selection: {selection}, option: {option}, text: {text}, rows: w.as_slice().take({len(rows)}), errors: w.as_slice().tail({len(rows)}).take({len(errors)}), edit dst: dst.as_mut_slice())',answer)
+        cmd='gate' if not name else 'defects' if name=='a' else 'hourly'
+        expect(f'lo_cli_failure(command: {lit(cmd)}, reason: {lit(name)}, edit dst: dst.as_mut_slice())',error)
+        result.append(checks('response_'+str(i),body))
+    return ''.join(result)

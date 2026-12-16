@@ -1,0 +1,14 @@
+// Test-only consumer for the immutable historical dispatcher fixture.
+// The replay group owns production Timing rows and the JSON reader.
+fn lo_cli_previous(text: Slice[u8], rows: Slice[u64], command, prep, measured: u64) -> u64:
+	facets no_gc, fuel
+	for i in 0..<rows.len/3:
+		let at=i*3
+		if lo_cli_compare(text:, x: command, y: rows[at])!=0: continue
+		let other=rows[at+1]
+		if prep==other: return rows[at+2]
+		if prep==LO_CLI_EMPTY or other==LO_CLI_EMPTY: continue
+		if lo_cli_compare(text:, x: prep, y: other)==0: return rows[at+2]
+	var ms=i64_to_f64(as_i64(measured))
+	if (measured>>63)!=0: ms=i64_to_f64(as_i64((measured>>1)|(measured&1)))*2.0
+	return f64_to_bits(ms/1000.0)
