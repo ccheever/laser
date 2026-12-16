@@ -210,3 +210,8 @@ fn ks_len_step(s: Slice[u8],mode,reply: u32,value: Slice[u8],edit state: Slice[u
 	state[2]=as_u64(at+span[0])
 	state[3]=as_u64(at+span[1])
 	return 2
+
+// The public iterator lends the names of the immutable schema rows.
+@export_abi
+fn ks_len_names() -> u32:
+	return sc_len(sc_group(b"scale"))

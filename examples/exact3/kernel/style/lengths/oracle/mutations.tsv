@@ -134,3 +134,8 @@ wireState	state.len<3 or dst.len<6 or mask.len!=4	false
 wireOr	state.len<3 or dst.len<6 or mask.len!=4	state.len<3 or dst.len<6 and mask.len!=4
 wireLimit	remaining!=SC_NONE and remaining>256	remaining!=SC_NONE and remaining>=256
 wireLate	if fontReady: return 5	if false: return 5
+scaleNames	return sc_len(sc_group(b"scale"))	return sc_len(sc_group(b"scale"))+1
+queryDepth	phase<3 and accepted and depth<8	phase<3 and accepted and depth<=8
+queryRetry	if phase==1 and not accepted: return 2	if phase==1 and accepted: return 2
+queryAlias	if phase==4: return 4	if phase==4: return 0
+wireFirstOr	state.len<3 or dst.len<6 or mask.len!=4	state.len<3 and dst.len<6 or mask.len!=4

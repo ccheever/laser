@@ -13,7 +13,7 @@ def apply(dest):
     with (src/'lib.rs').open('a') as f:f.write('\nmod ln;\n')
     (src/'ln.rs').write_text((here/'bridge.inc').read_text().replace('exact_kernel_style::','crate::')+'\n'+(here/'map.inc').read_text())
     p=home/'metrics.rs'
-    s=p.read_text().replace('length_in, named, number_in, value, Column','value, Column')
+    s=p.read_text().replace('length_in, named, number_in, value, Column','Column')
     s=body(s,'column()', '''let i=laser_style::ks_len_column(COLUMN.load(Ordering::Acquire) as u32,roles::column()==roles::Column::Neutral).unwrap();
     crate::ln::COLS[i as usize]''')
     s=body(s,'as_written(', 'crate::ln::written(id,value)')
@@ -40,6 +40,7 @@ def apply(dest):
     p=home/'scale.rs'
     s=p.read_text()
     for name,forward in [
+        ('names()', '(0..laser_style::ks_len_names().unwrap()).map(|i| SCALE[i as usize].name)'),
         ('of(', 'crate::ln::scale_value(name,column)'),
         ('source(', 'crate::ln::source(cell)'),
         ('fold(', 'crate::ln::folded(text,super::env::linked())'),
@@ -100,6 +101,13 @@ def apply(dest):
     s=s[:a]+'''    let (table,i)=lookup(2,text)?;
     let Entry{name,value,..}=&table.values[i];
 '''+s[b:]
+    a=s.index('    let text = text.trim();',s.index('fn measure_at('))
+    b=s.index('    let (found, defined)',a)
+    s=s[:a]+'    '+(here/'query.inc').read_text()+s[b:]
+    s=s.replace('let alias = value.trim();','''let mut bounds=[0;2];
+        assert_eq!(laser_style::ks_len_query(value.as_bytes(),depth as u32,4,false,&mut bounds).unwrap(),4);
+        let alias=&value[bounds[0] as usize..bounds[1] as usize];''')
+    s=s.replace('    if depth >= 8 {\n        return None;\n    }\n','')
     a=s.index('        let found = table',s.index('fn measure_at('))
     b=s.index('\n    });',a)
     s=s[:a]+'''        let mut start=0;

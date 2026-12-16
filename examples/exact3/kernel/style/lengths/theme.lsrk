@@ -163,3 +163,22 @@ fn ks_len_scope(thread: u64,table: u32,edit words: Slice[u64],edit guard: Slice[
 	words[1]=context.last
 	words[2]=context.top
 	return true
+
+// A measure callback sees Length(false), then Length(true) only if
+// needed. Both precede the syntax check, even on an empty query.
+// Phase 3 is the continuation after a declined expression. Phase 4
+// trims an authored alias without rejecting expression punctuation.
+@export_abi
+fn ks_len_query(s: Slice[u8],depth,phase: u32,accepted: bool,edit dst: Slice[u32]) -> u32:
+	if dst.len<2 or phase>4 or not num_utf8(s): return 0
+	let span=sc_trim(s)
+	dst[0]=span.a
+	dst[1]=span.b
+	if phase==4: return 4
+	if phase==0: return 1
+	if phase==1 and not accepted: return 2
+	if phase<3 and accepted and depth<8: return 3
+	if span.a==span.b: return 0
+	for i in span.a..<span.b:
+		if s[i]==32 or s[i]==40 or s[i]==35: return 0
+	return 4

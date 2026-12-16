@@ -47,3 +47,16 @@ fn selected(id: StyleId, s: &str) -> Option<Option<StyleValue<'static>>> {
         _ => unreachable!(),
     })
 }
+
+// The caller can lend a Metric outside the static array.
+pub fn value(metric: &crate::Metric, column: Column) -> MetricValue {
+    let slot = laser_style::ks_len_column(column as u32, false).unwrap();
+    [
+        metric.web,
+        metric.ios,
+        metric.macos,
+        metric.neutral,
+        metric.material,
+        metric.terminal,
+    ][slot as usize]
+}
