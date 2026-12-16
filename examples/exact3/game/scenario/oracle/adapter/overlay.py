@@ -14,6 +14,7 @@ def body(code, signature, replacement):
 def overlay(src):
     p=src/'sweep.rs'
     code=p.read_text()
+    code+=(here/'overflow.rs').read_text()
     code=body(code,'pub fn capture(', """
         let start=sim.tick().0;
         let mut next=[0];
@@ -23,15 +24,15 @@ def overlay(src):
         loop{
             match scenario_k::sc_capture(start,samples.len() as u64,ticks,limit,&mut next).unwrap(){
                 0=>break,
-                1=>{
+                cmd @ (1|4)=>{
                     sim.step(1);
                     let value=probe(&sim.world());
+                    if cmd==4 {scenario_overflow();}
                     samples.push((Tick(next[0]),value));
                     assert!(scenario_k::sc_fold(&mut summary,samples.len() as u64,value.to_bits()).unwrap());
                 }
                 2=>panic!("capacity overflow"),
                 3=>unreachable!("sample cursor passed the horizon"),
-                4=>{sim.step(1);let _=probe(&sim.world());panic!("attempt to add with overflow");}
                 _=>unreachable!()
             }
         }
@@ -57,7 +58,7 @@ def overlay(src):
     p=src/'shrink.rs'
     code=p.read_text()
     code=code[:code.index('/// Replays `schedule`')]+code[code.index('pub fn shrink_schedule('):]
-    p.write_text(body(code,'pub fn shrink_schedule(',(here/'shrink.rs').read_text()))
+    p.write_text(body(code,'pub fn shrink_schedule(',(here/'shrink.rs').read_text())+(here/'overflow.rs').read_text())
     p=src/'feedback.rs'
     code=p.read_text().replace('responses: BTreeMap<Cause, Vec<(Tick, FeedbackChannel)>>,','tree: Vec<u32>, buckets: Vec<(Cause,Vec<u64>)>,').replace('responses: BTreeMap::new(),','tree:vec![0;4], buckets:Vec::new(),')
     code=code.replace('#[derive(Clone, Debug)]\npub struct FeedbackCoverage','#[derive(Clone)]\npub struct FeedbackCoverage')

@@ -980,3 +980,19 @@ in 64 KiB loans. There is no intermediate Vec<Vec<u8>> clone, no second
 visitor pass and no aggregate u32 byte ceiling for this pool. The focused
 source test, API comparison and 99 geometry cases passed. Standalone
 mutable Start values and the caller's Data implementation remain in Rust.
+
+### Overflow policy and zero ties
+
+On rustc 1.100.1, cfg(overflow_checks) is unstable (E0658). The adapter
+applies one actual Rust overflow on K's overflow signal, in the same
+compilation unit and before publication. K supplies the wrapped value.
+The checked twelve-word shrink protocol stays available. A thirteenth
+word delivers the signal before the caller advances or releases the child.
+The new optimized native probe independently crosses overflow checking
+and debug assertions. All 48 arithmetic cases matched including the
+effect prefix after a caught panic. The four ordered pairs of signed zeros
+matched min/max bits in each build. The probe compares the arithmetic
+expressions in isolation, without advancing a Sim to the end of u64.
+The reviewed Lean counts changed from 1456/659 to 1424/694 per target.
+The two supported continuation lengths leave additional indexed accesses
+checked at runtime. No proof or runtime check was removed.

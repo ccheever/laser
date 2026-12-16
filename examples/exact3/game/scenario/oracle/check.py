@@ -126,6 +126,9 @@ def main():
     if sys.argv[1:]==['build']:
         run(laser,'build',src,'--target=wasm32','--lean','--release','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576','-o',s/'sc.wasm')
         return
+    if not bench:
+        from policy import policy
+        policy(s,r,run,ev)
     tests=rust()
     if bench: return
     replay='\n'.join(x.read_text() for x in sorted(Path('oracle').glob('*.lsrk')))

@@ -4,7 +4,10 @@
 // 4 publishes a reduced schedule, 0 means no failure. Drop on host error.
 @export_abi
 pub fn sc_shrink(edit st: Slice[u64], times: Slice[u64], edit best: Slice[u32], edit trial: Slice[u32], base,horizon,limit: u64, hit: bool, hash: u64) -> u32:
-	if st.len!=12 or times.len>best.len or times.len>trial.len: return SC_NONE
+	if (st.len!=12 and st.len!=13) or times.len>best.len or times.len>trial.len: return SC_NONE
+	// A 12-word caller requests a checked refusal. With a signal slot
+	// the host applies its compilation unit's policy before the effect.
+	if st.len==13: st[12]=0
 	let phase=st[0]
 	if phase==0:
 		if not base_sort64(keys: times,edit p: trial): return SC_NONE
@@ -22,22 +25,26 @@ pub fn sc_shrink(edit st: Slice[u64], times: Slice[u64], edit best: Slice[u32], 
 	let failed=phase==3 and hit
 	if not failed and st[10]<st[7]:
 		// Rust computes base + (step + 1) before subtracting one.
-		if st[10]>=18446744073709551615-base: return 10
+		if st[10]>=18446744073709551615-base:
+			if st.len==12: return 10
+			st[12]=1
 		let index=as_u32(st[11])
-		if st[11]<st[6] and times[trial[index]]<=base+st[10]:
+		if st[11]<st[6] and times[trial[index]]<=base+%st[10]:
 			st[0]=2
 			return 2
 		st[0]=3
 		return 3
 	if failed:
-		if st[10]>18446744073709551615-base: return 10
+		if st[10]>18446744073709551615-base:
+			if st.len==12: return 10
+			st[12]=1
 		st[7]=st[10]
 		st[8]=hash
 		st[3]=0
 		var n: u32=0
 		let len=as_u32(st[6])
 		for j in 0..<len:
-			if times[trial[j]]>=base+st[7]: break
+			if times[trial[j]]>=base+%st[7]: break
 			best[n]=trial[j]
 			n+=1
 		st[5]=as_u64(n)
@@ -74,7 +81,8 @@ pub fn sc_shrink(edit st: Slice[u64], times: Slice[u64], edit best: Slice[u32], 
 // pending effect, post-release destination and the two original lengths.
 @export_abi
 pub fn sc_minimize(edit life: Slice[u64], edit st: Slice[u64], times: Slice[u64], edit best: Slice[u32], edit trial: Slice[u32], base,horizon,limit: u64, ok,hit: bool, hash: u64) -> u32:
-	if life.len!=4 or st.len!=12: return SC_NONE
+	if life.len!=4 or (st.len!=12 and st.len!=13): return SC_NONE
+	if st.len==13: st[12]=0
 	let prev=life[0]
 	if prev==0:
 		life[2]=horizon

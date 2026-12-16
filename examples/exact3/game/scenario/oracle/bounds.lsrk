@@ -37,3 +37,38 @@ pub fn test_sc_bounds_float_result() -> bool:
 	if sc_float_result(actual: 0x7fc00000,expected: 0xff800000): return false
 	if sc_float_result(actual: 0x7f800000,expected: 0xff800001): return false
 	return not sc_float_result(actual: 0x80000000,expected: 0)
+
+@export_abi
+pub fn test_sc_bounds_wrapping() -> bool:
+	var st: FixedArray[u64,13]=fixed_new()
+	var life: FixedArray[u64,4]=fixed_new()
+	var times: FixedArray[u64,1]=fixed_new()
+	var best: FixedArray[u32,1]=fixed_new()
+	var trial: FixedArray[u32,1]=fixed_new()
+	var next: FixedArray[u64,1]=fixed_new()
+	let max: u64=18446744073709551615
+	if sc_capture(start: max,done: 1,ticks: 3,limit: 3,edit next: next.as_mut_slice())!=4 or next[0]!=1: return false
+	let path=b"\x01\x02\x03\x08\x07\x04"
+	let signal=b"\x00\x01\x01\x00\x01\x00"
+	for i in 0..<path.len:
+		let op=sc_minimize(edit life: life.as_mut_slice(),edit st: st.as_mut_slice(),times: times.as_slice(),edit best: best.as_mut_slice(),edit trial: trial.as_mut_slice(),base: max,horizon: 1,limit: 2,ok: true,hit: true,hash: 42)
+		if op!=as_u32(path[i]) or st[12]!=as_u64(as_u32(signal[i])): return false
+	return st[5]==0 and st[8]==42
+
+@export_abi
+pub fn test_sc_bounds_smallest_merge() -> bool:
+	var st: FixedArray[u64,8]=fixed_new()
+	var pair: FixedArray[u64,4]=fixed_new()
+	if sc_merge_rank(edit st: st.as_mut_slice(),n: 1,pair: pair.as_slice())!=0: return false
+	if sc_merge_rank(edit st: st.as_mut_slice(),n: 2,pair: pair.as_slice())!=1: return false
+	pair[0]=0x3f800000
+	if sc_merge_rank(edit st: st.as_mut_slice(),n: 2,pair: pair.as_slice())!=2 or st[7]!=1: return false
+	if sc_merge_rank(edit st: st.as_mut_slice(),n: 2,pair: pair.as_slice())!=2 or st[7]!=0: return false
+	if sc_merge_rank(edit st: st.as_mut_slice(),n: 2,pair: pair.as_slice())!=3: return false
+	return sc_merge_rank(edit st: st.as_mut_slice(),n: 2,pair: pair.as_slice())==0
+
+@export_abi
+pub fn test_sc_bounds_shrink_encoding() -> bool:
+	var dst: FixedArray[u8,32]=fixed_new()
+	if sc_shrink_error(code: 5,detail: b"\xff",edit dst: dst.as_mut_slice())!=SC_NONE: return false
+	return sc_shrink_error(code: 5,detail: b"\xc3\xa9",edit dst: dst.as_mut_slice())==23
