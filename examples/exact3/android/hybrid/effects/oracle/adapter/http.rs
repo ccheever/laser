@@ -1,60 +1,104 @@
 use crate::ah_k as k;
 use crate::ah_marshal::{pairs, requests};
 
+#[derive(Default)]
+struct Frame {
+    spans: Vec<u32>,
+    bytes: Vec<u8>,
+}
+impl Frame {
+    fn materialize(self, id: u64) -> PendingHttp {
+        let span = |i: usize| {
+            let at = self.spans[i] as usize;
+            &self.bytes[at..][..self.spans[i + 1] as usize]
+        };
+        let text = |i| String::from_utf8(span(i).to_vec()).unwrap();
+        PendingHttp {
+            id,
+            method: text(0),
+            url: text(2),
+            body: span(6).to_vec(),
+            headers: (0..self.spans[5] as usize)
+                .map(|i| (text(8 + 4 * i), text(10 + 4 * i)))
+                .collect(),
+        }
+    }
+}
+
 pub(crate) struct QueueTransport {
     state: Vec<u64>,
-    loans: BTreeMap<u64, Exchange>,
-    pending: BTreeMap<u64, PendingHttp>,
-    pub(crate) aborted: Vec<u64>,
+    loans: Vec<Exchange>,
+    pending: Vec<Frame>,
+    aborted: Vec<u64>,
 }
 impl QueueTransport {
     pub(crate) fn new() -> Self {
         Self {
             state: vec![0; 2],
-            loans: BTreeMap::new(),
-            pending: BTreeMap::new(),
-            aborted: Vec::new(),
+            loans: Vec::new(),
+            pending: Vec::new(),
+            aborted: vec![0],
         }
     }
     pub(crate) fn take(&mut self) -> Vec<PendingHttp> {
         let mut ids = vec![0; self.pending.len()];
         let n = k::ah_http_dispatch(&mut self.state, &mut ids).unwrap();
-        ids[..usize::try_from(n).unwrap()]
-            .iter()
-            .map(|id| self.pending.remove(id).unwrap())
+        assert_eq!(n as usize, self.pending.len());
+        self.pending
+            .drain(..)
+            .zip(ids)
+            .map(|(frame, id)| frame.materialize(id))
             .collect()
     }
+    pub(crate) fn take_aborts(&mut self) -> Vec<u64> {
+        let mut ids = vec![0; self.aborted[0] as usize];
+        let n = k::ah_http_take_aborts(&mut self.aborted, &mut ids).unwrap();
+        assert_eq!(n as usize, ids.len());
+        ids
+    }
     pub(crate) fn retire(&mut self, value: u64, abort: bool) -> Option<Exchange> {
-        let mut out = [0; 2];
-        if k::ah_http_retire(&mut self.state, value, abort, &mut out).unwrap() == 0 {
-            return None;
-        }
-        let [id, publish] = out;
+        let mut out = [0; 4];
         if abort {
-            self.pending.remove(&id);
+            self.aborted.resize(self.aborted[0] as usize + 2, 0);
         }
-        if publish != 0 {
-            self.aborted.push(id);
+        match k::ah_http_retire(&mut self.state, value, abort, &mut out, &mut self.aborted).unwrap()
+        {
+            0 => None,
+            1 => {
+                if out[3] != u64::MAX {
+                    self.pending.remove(out[3] as usize);
+                }
+                Some(self.loans.remove(out[2] as usize))
+            }
+            _ => unreachable!(),
         }
-        self.loans.remove(&id)
     }
 }
 impl Transport for QueueTransport {
     fn start(&mut self, exchange: Exchange, request: &Request) {
+        let (meta, h) = pairs(&request.headers);
+        let mut frame = Frame {
+            spans: vec![0; 8 + 2 * (meta.len() - 1)],
+            bytes: vec![0; request.method.len() + request.url.len() + h.len() + request.body.len()],
+        };
+        assert_eq!(
+            k::ah_http_store(
+                request.method.as_bytes(),
+                request.url.as_bytes(),
+                &meta[1..],
+                &h,
+                &request.body,
+                &mut frame.spans,
+                &mut frame.bytes
+            )
+            .unwrap(),
+            1
+        );
         self.state.resize(5 + 3 * self.state[1] as usize, 0);
         let id = k::ah_http_start(&mut self.state, exchange.info().ticket).unwrap();
         assert_ne!(id, 0);
-        self.loans.insert(id, exchange);
-        self.pending.insert(
-            id,
-            PendingHttp {
-                id,
-                method: request.method.clone(),
-                url: request.url.clone(),
-                headers: request.headers.clone(),
-                body: request.body.clone(),
-            },
-        );
+        self.loans.push(exchange);
+        self.pending.push(frame);
     }
     fn abort(&mut self, exchange: &Exchange) {
         self.retire(exchange.info().ticket, true);

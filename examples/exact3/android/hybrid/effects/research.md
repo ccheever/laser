@@ -59,3 +59,14 @@ bare URL API calls resolve with the original input. The scratch carrier
 therefore passes the original URL in bare mode. All three K providers
 have independent symbol prefixes to coexist with the joined hybrid
 release. Their separate Wasm builds establish compilation only.
+
+## Pending requests and cancellation
+
+Transport stores one pair of byte and span loans per pending request.
+K writes both after validating all text and capacity. The adapter no
+longer clones PendingHttp into a map. K determines which independent
+loan slots to drop, including a completion before the first dispatch
+that retires the exchange but leaves its request available. The first
+abort of an already dispatched request appends its id to K's FIFO.
+Two additional private tests exercise all four states and short loans.
+The first 32 HTTP codec edits left one equivalent decimal case switch.

@@ -38,16 +38,28 @@ pub fn ah_http_dispatch(edit st: Slice[u64], edit ids: Slice[u64]) -> i64:
 // A retired id names the handle the lender can now release. Emit a
 // cancel only when the request was already published to the host.
 @export_abi
-pub fn ah_http_retire(edit st: Slice[u64], value: u64, aborting: bool, edit release: Slice[u64]) -> i32:
+pub fn ah_http_retire(edit st: Slice[u64], value: u64, aborting: bool, edit release, edit aborts: Slice[u64]) -> i32:
 	facets fuel
 	if st.len<2 or st[1]>as_u64((st.len-2)/3): return -2
 	let n=as_u32(st[1])
+	var loan: u64=0
+	var pending: u64=0
 	for i in 0..<n:
 		let pos=2+3*i
 		var key=st[pos]
 		if aborting: key=st[pos+1]
-		if key!=value or st[pos+2]==2: continue
-		if release.len<2: return -1
+		if key!=value or st[pos+2]==2:
+			if st[pos+2]!=2: loan+=1
+			if st[pos+2]!=0: pending+=1
+			continue
+		if release.len<4: return -1
+		if aborting and st[pos+2]==0:
+			if aborts.len==0 or aborts[0]>=as_u64(aborts.len-1): return -1
+			aborts[0]+=1
+			aborts[as_u32(aborts[0])]=st[pos]
+		release[2]=loan
+		release[3]=0xffffffffffffffff
+		if aborting and st[pos+2]==1: release[3]=pending
 		release[0]=st[pos]
 		release[1]=0
 		// An early completion removes the exchange but leaves the
@@ -85,3 +97,13 @@ pub fn ah_http_launch_urls(method: Slice[u8], sizes: Slice[u64], headers: Slice[
 		if end-start==url.len and previous.eq_at(start,url): return false
 		start=end
 	return start==previous.len
+
+@export_abi
+pub fn ah_http_take_aborts(edit aborts, edit dst: Slice[u64]) -> i64:
+	facets fuel
+	if aborts.len==0 or aborts[0]>=as_u64(aborts.len): return -2
+	if aborts[0]>as_u64(dst.len): return -1
+	let n=as_u32(aborts[0])
+	for i in 0..<n: dst[i]=aborts[i+1]
+	aborts[0]=0
+	return as_i64(n)

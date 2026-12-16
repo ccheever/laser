@@ -27,7 +27,8 @@ def transport(pkg,oracle):
         let id = self.next_id;""",1)
     s=s.replace("body: request.body.clone(),\n        });","""body: request.body.clone(),
         });
-        crate::ah_trace::emit(20,&x,&self.snapshot_ids(id));""",1)
+        crate::ah_trace::emit(20,&x,&self.snapshot_ids(id));
+        observe_frame(request,self.started.last().unwrap());""",1)
     s=s.replace("let ticket = exchange.info().ticket;", """let ticket = exchange.info().ticket;
         let x=self.snapshot_ids(ticket);
         let n=self.aborted.len();""",1)
@@ -95,6 +96,7 @@ def install(pkg, oracle):
     (src/"ah_marshal.rs").write_text((oracle/"marshal.rs").read_text())
     p=src/"lib.rs"
     p.write_text(p.read_text().replace("std::mem::take(&mut self.transport.started)","self.transport.take()")
+                 .replace("std::mem::take(&mut self.transport.aborted)", "self.transport.take_aborts()")
                  .replace("d.live_installed = true;", "d.clock.edit(|st|crate::ah_k::ah_deadlines_install_live_clock(st,true).unwrap());")
                  .replace("self.transport.exchanges.remove(&id)","self.transport.retire(id,false)")+"\nmod ah_marshal;\n")
     p=src/"deadlines.rs"
@@ -119,6 +121,8 @@ for name,default,case in [
     ("launch_requests","0","android_http_headers_aborts"),
     ("launch_urls","true","a_launch_get_with_its_own_headers"),
     ("start","0","android_http_headers_aborts"),
+    ("store","0","android_http_headers_aborts"),
+    ("take_aborts","0","back_retires_the_old_request"),
     ("dispatch","0","android_http_headers_aborts"),
     ("retire","0","android_http_headers_aborts"),
 ]:
@@ -144,7 +148,8 @@ CHANGES=[
     ("if size>data.len-pos:", "if size>=data.len-pos:"),
     ("if kind==1 or kind==2:", "if kind==1 and kind==2:"),
     ("if requests and i==id:", "if false:"),
-    ("if aborting and st[pos+2]==0:", "if false:"),
+    ("if aborting and st[pos+2]==0: release[1]=1", "if false: release[1]=1"),
+    ("index[7]=row.body_len", "index[7]=0"),
     ("if method.len==4 and method.eq_at(0,b\"POST\"):", "if false:"),
     ("if st[6]==0 or st[7]!=token:", "if st[6]==0 or st[7]==token:"),
     ("if result!=st[12]:","if result==st[12]:"),
