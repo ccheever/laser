@@ -14,3 +14,15 @@ LLP 0041#what-the-ports-taught-us and LLP 0041.004#conversions.
 The schedule's 24 Rust answers matched on three native arms and Wasm.
 Twelve sampled changes were rejected. Lean retained four runtime checks
 of six. The generated build reports the pin as git= on its version line.
+
+On 100,000 schedules the seven Rust samples ranged from 2,179,542 to
+3,979,875 ns. K with 23 scalar crossings ranged from 2,824,708 to
+4,871,583 ns. Both peaked at 1,720,320 bytes. Both runs start by comparing
+one pair. The downward drift, allocator reuse and shared process code
+limit attribution. See bench.json. No shipping change is supported.
+
+The reading carries binary64 words. A total-order key distinguishes
+signed zeros without arithmetic. The 76-case replay includes warmup,
+two arm orders, a replayed name, a wrong product, a non-cold start and
+time tolerance. It compares all 36 sample and summary words on success.
+At this checkpoint Rust still owns the callback, parsing and publication.

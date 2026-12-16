@@ -42,11 +42,7 @@ def harvest():
     run(["rustc","--edition=2021","-O",str(root/"oracle/reference.rs"),*flags,"-o","reference"])
     return run(["./reference"])
 
-def case(row):
-    op,*a = row
-    if op=="schedule":
-        return f"return at_schedule({a[0]})=={a[1]}"
-    raise ValueError(op)
+from cases import case
 
 def joined():
     return "\n".join(Path(p).read_text() for p in Path("order").read_text().splitlines())
@@ -85,7 +81,7 @@ def main():
     wasm=["build","suite.lsrk","--release","--lean","--target=wasm32","-o","suite.wasm"]
     run([laser,*wasm])
     print(run(["node",str(root/"oracle/wasm.js"),str(len(rows))]))
-    if mode=="replay": return
+    if mode in ("replay","harvest"): return
     version=run([laser,"--version"]).strip()
     from mutations import sweep
     survey=sweep(work,version)

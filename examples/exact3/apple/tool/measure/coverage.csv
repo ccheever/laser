@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apple/tool/src/launch.rs,603,src,partial,2,schedule.lsrk,22 positions and two absent indices
+apple/tool/src/launch.rs,603,src,partial,2,schedule.lsrk reading.lsrk,schedule rung 2 and admission and distributions replayed pending mutation sweep
 apple/tool/src/launch_device_tests.rs,285,test,untouched,0,,pending
 apple/tool/src/launch_tests.rs,275,test,untouched,0,,pending
 apple/tool/src/ratchets.rs,298,src,untouched,0,,pending
