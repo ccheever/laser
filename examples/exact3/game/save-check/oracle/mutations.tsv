@@ -21,3 +21,5 @@ registration_count	if count!=6: return false	if count!=5: return false
 registration_code	code.eq_at(0,b"E0138")	code.eq_at(0,b"E0137")
 registration_identity	needle: b"identity"	needle: b"dentity"
 registration_list	needle: b"list"	needle: b"lis"
+continued_content	id.logic==logic and id.content==content	id.logic==logic
+continued_logic	id.logic==logic and id.content==content	id.content==content
