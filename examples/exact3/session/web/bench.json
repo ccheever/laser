@@ -26,7 +26,7 @@
       "writer.lsrk": "caa6b921be48726c5d08f76282790e455ef23d0fd0708c439aedc0197d342de6"
     },
     "source_scan": {
-      "declarations": 239,
+      "declarations": 243,
       "duplicate_names": 0,
       "dynamic_needles": [
         "roles.tail(i+5).take(n)",
@@ -39,10 +39,10 @@
       "signed_wide_slices": 1,
       "largest_local_array_sum_bytes": 608
     },
-    "approved": 1160,
-    "residual": 815
+    "approved": 1175,
+    "residual": 830
   },
-  "source_sha256": "365974f8e1049cc8197f2e537fff03809d6404934e5e9dd94d011b5b84e2517c",
+  "source_sha256": "0fa3489701391ebbfc41ceec6e275b327a18be45c85d9ac7093d55a6889d2816",
   "bench": {
     "commands": [
       "cargo test --offline --locked --release --no-run -p exact-session-web -p exact-studio --message-format=json",
@@ -66,48 +66,48 @@
     ],
     "rust_k_ns": [
       [
-        7953458,
-        3734625
+        3735625,
+        3265125
       ],
       [
-        4060958,
-        3264875
+        3455500,
+        3023459
       ],
       [
-        4111791,
-        3206959
+        3467000,
+        3003458
       ],
       [
-        8660541,
-        3210167
+        3454375,
+        2983917
       ],
       [
-        5470833,
-        3059500
+        3455208,
+        2888958
       ],
       [
-        3565500,
-        3179125
+        3453666,
+        2928334
       ],
       [
-        3575000,
-        3137500
+        3453541,
+        2890417
       ],
       [
-        3696792,
-        3205125
+        3454875,
+        2928208
       ],
       [
-        3696917,
-        3301292
+        3453791,
+        2892667
       ],
       [
-        3571292,
-        3259125
+        3440291,
+        2920625
       ],
       [
-        3580125,
-        3140458
+        3442542,
+        2930917
       ]
     ]
   }

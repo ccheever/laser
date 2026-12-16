@@ -11,6 +11,7 @@ include!("fuzz_wire.rs");
 include!("fuzz_restore.rs");
 include!("fuzz_payload.rs");
 include!("fuzz_paths.rs");
+include!("fuzz_change.rs");
 fn main() {
     let mut seed = 0x51a5_0f33u32;
     let mut buf = [b'0'; 65];
@@ -50,5 +51,6 @@ fn main() {
     result["unit_answers"]=payload_cases(count).into();
     result["generated_overlay_paths"]=count.into();
     result["source_overlays"]=paths::exercise(count).into();
+    result["wide_changes"]=wide_changes();
     println!("{result}");
 }

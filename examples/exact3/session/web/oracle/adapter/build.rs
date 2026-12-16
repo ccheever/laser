@@ -18,8 +18,35 @@ pub(super) fn key(v: &serde_json::Value) -> Result<String, String> {
 }
 
 pub(super) fn changed(file: &str, before: &str, after: &str) -> Option<BuildInput> {
+    changed_with_limit(file, before, after, 1 << 20)
+}
+
+fn changed_with_limit(file: &str, before: &str, after: &str, limit: u32) -> Option<BuildInput> {
     let mut span = [0; 4];
-    match k::sw_changed(before.as_bytes(), after.as_bytes(), &mut span).unwrap() {
+    let mut state = k::SwChange::default();
+    let mut op = if before.len().max(after.len()) <= limit as usize {
+        k::sw_changed(before.as_bytes(), after.as_bytes(), &mut span).unwrap()
+    } else {
+        k::sw_change_begin(
+            &mut state,
+            before.len() as u64,
+            after.len() as u64,
+            limit,
+            &mut span,
+        )
+        .unwrap()
+    };
+    while op == 3 || op == 4 {
+        let n = state.width as usize;
+        let a = &before.as_bytes()[state.a as usize..][..n];
+        let b = if op == 3 {
+            &after.as_bytes()[state.b as usize..][..n]
+        } else {
+            &[]
+        };
+        op = k::sw_change_feed(&mut state, a, b, &mut span).unwrap();
+    }
+    match op {
         0 => None,
         1 => Some(BuildInput {
             file: file.into(),

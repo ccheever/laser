@@ -89,3 +89,26 @@ def reviewer_faults():
         ('m10 hash id','c!=95 and c!=35','c!=95'),
         ('m12 key space','if dst.len<64: return 0','if dst.len<63: return 0'),
     ]
+
+def followup_faults():
+    # The sixteen independent probes against aa4e82d684, plus wide offsets.
+    return [
+        ('u1 A','not pin and c>=65','not pin and c>65'),
+        ('u2 zero','c>=48 and c<=57: continue\n\t\tif c>=97','c>=49 and c<=57: continue\n\t\tif c>=97'),
+        ('u3 short header','steps.len<7','steps.len<6'),
+        ('u4 relaunch','if op>3: return 0\n\tif base_validate','if op>=3: return 0\n\tif base_validate'),
+        ('u5 old key','keys[size+i]=old[i]','keys[size+i]=fresh[i]'),
+        ('u6 refusal capacity','dst.len<SW_NO_KEY.len','dst.len<=SW_NO_KEY.len'),
+        ('u7 path separator','file.len==dst.len-prefix','file.len>dst.len-prefix'),
+        ('u8 path slash','app[prefix-1]!=47','app[prefix-1]!=92'),
+        ('u9 high word','(as_u64(hi)<<32)|as_u64(lo)','(as_u64(hi)<<31)|as_u64(lo)'),
+        ('u10 presented required','or numbers[4].present==0',''),
+        ('u11 short names','n<1 or n>16: return 0','n<3 or n>16: return 0'),
+        ('u12 prefix overflow','prefix>dst.len or file.len>dst.len-prefix','file.len>dst.len-%prefix'),
+        ('u13 page input','steps[9]=0','steps[9]=1'),
+        ('u14 elapsed','steps[10]=0','steps[10]=1'),
+        ('u15 step name','if tag==1: return host_copy(s: b"publication"','if tag>=1: return host_copy(s: b"publication"'),
+        ('u16 fresh utf8',' or base_validate(fresh)!=as_u64(fresh.len)',''),
+        ('wide window offset','s.b=s.new_size-s.cursor-as_u64(s.width)','s.b=s.old-s.cursor-as_u64(s.width)'),
+        ('wide column rollover','s.col=s.col+%1','s.col=s.col+1'),
+    ]

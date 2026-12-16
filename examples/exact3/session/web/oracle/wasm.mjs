@@ -8,7 +8,9 @@ for (const [name, fn] of Object.entries(exports)) {
   if (!name.startsWith('laser_test_sw_')) continue;
   const mem = new Uint8Array(exports.memory.buffer);
   mem[end] = 0;
-  if (fn(end) !== 0 || mem[end] !== 1) throw Error(name);
+  try {
+    if (fn(end) !== 0 || mem[end] !== 1) throw Error(name);
+  } catch (error) { throw Error(name, {cause: error}); }
   passed++;
 }
 if (!passed) throw Error('missing test exports');

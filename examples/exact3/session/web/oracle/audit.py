@@ -1,4 +1,4 @@
-"""By default sweep every file. Carry only the pinned, unchanged pre-Update-7 sample on request."""
+"""Reuse verified samples only for the exact inputs and compiler that produced them."""
 import csv
 import hashlib
 import json
@@ -17,39 +17,55 @@ def reasons():
         return {(r['file'],r['line'],r['was'],r['became']) for r in
                 csv.DictReader(f,delimiter='\t') if r['reason'].strip()}
 
-def prior_samples():
-    path=os.environ.get('SW_PRIOR_SAMPLES')
-    if not path: return {}
-    from check import replay, extra_tests
+CACHE=Path('oracle/sweep-cache.json')
+
+def stamp(data):
+    return hashlib.sha256(json.dumps(data,sort_keys=True,separators=(',',':')).encode()).hexdigest()
+
+def inputs():
+    from inputs import replay, extra_tests, port_tests
     vectors=Path('oracle/vectors.jsonl').read_text()
-    inputs=(vectors+replay(vectors)+extra_tests()).encode()
-    # Pin the original vectors and generated test bodies as well as the
-    # recorded ten samples. New modules have their own tests and no entry.
-    assert hashlib.sha256(inputs).hexdigest()=='516325211743d1ed1f17ebc8a20c2a79904b7b8f9de22bbdfa15dce2a6254eb7'
-    samples=json.loads(Path(path).read_text())['mutation_audit']['carried_samples']
-    raw=json.dumps(samples,sort_keys=True).encode()
-    assert hashlib.sha256(raw).hexdigest()=='c78d2edcc86b997f2ae352e83eadf2c1173fb286c5567d5e63ac0f8a7546c4f9'
-    return samples
+    files=list(Path('.').glob('*.lsrk'))
+    for root in ['vendor','generated','repro','oracle']:
+        files.extend(Path(root).rglob('*.lsrk'))
+    files.extend(f for f in Path('vendor').rglob('*') if f.is_file())
+    files.extend(Path('oracle')/f for f in ('mutant.py','audit.py','inputs.py','deps.py',
+                                             'replay.py','wasm.mjs','vectors.jsonl'))
+    hashes={str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(files)}
+    hashes['rendered_tests']=hashlib.sha256((replay(vectors)+extra_tests()+port_tests()).encode()).hexdigest()
+    return dict(compiler_pin=os.environ['K_PIN'],sha256=hashes)
 
 def audit(run=None):
-    prior=prior_samples()
+    manifest=inputs()
+    signature=stamp(manifest)
+    prior={}
+    if CACHE.exists():
+        saved=json.loads(CACHE.read_text())
+        if saved['inputs']==manifest:
+            prior=saved['samples']
     carried={}
     result={}
     allowed=reasons()
     seen=set()
     work=Path(os.environ['CARGO_TARGET_DIR']).resolve()/'session-web'
     work.mkdir(parents=True,exist_ok=True)
-    for src in sorted(Path('.').glob('*.lsrk')):
+    for src in sorted(Path('.').glob('*.lsrk'),key=lambda p:(p.name!='change.lsrk',p.name)):
         digest=hashlib.sha256(src.read_bytes()).hexdigest()
-        if prior.get(src.name,{}).get('sha256')==digest:
-            carried[src.name]=prior[src.name]
-            seen.update(map(tuple,prior[src.name]['survivors']))
+        if src.name in prior:
+            row=prior[src.name]
+            assert row['inputs_sha256']==signature and row['compiler_pin']==manifest['compiler_pin']
+            assert row['sha256']==digest and row['sampled']==40
+            assert len(row['survivors'])==row['survived']==40-row['refused']
+            assert row['receipt']==stamp({k:v for k,v in row.items() if k!='receipt'})
+            carried[src.name]=row
+            seen.update(map(tuple,row['survivors']))
             continue
         log=work/src.with_suffix('.tsv')
         log.unlink(missing_ok=True)
         invalidated=work/'invalidated'
         invalidated.unlink(missing_ok=True)
-        cmd=['kmutate',src,'--root','.','--jobs','4','--max','40','--seed','1',
+        cmd=['kmutate',src,'--root','.','--jobs','2','--max','40','--seed','1',
+             '--fast',f'python3 -B oracle/mutant.py {src.name}',
              '--run','python3 -B oracle/mutant.py','--out',log]
         print('Sampling',src,flush=True)
         if run is None:
@@ -78,9 +94,13 @@ def audit(run=None):
         assert process.returncode==0 or (process.returncode==1 and survivors),summary
         result[src.name]=dict(sha256=digest,compiler_pin=os.environ["K_PIN"],
                               sampled=len(rows),refused=len(rows)-len(survivors),
-                              survived=len(survivors),survivors=survivors)
+                              survived=len(survivors),survivors=survivors,inputs_sha256=signature)
+        result[src.name]['receipt']=stamp(result[src.name])
+        # Preserve finished samples across an interrupted sweep.
+        assert inputs()==manifest
+        CACHE.write_text(json.dumps(dict(inputs=manifest,samples={**prior,**result}),indent=2,sort_keys=True)+'\n')
     assert seen|set(EQUIVALENT)==allowed,(seen,allowed)
-    return dict(carried_samples=carried,fresh_samples=result)
+    return dict(inputs_sha256=signature,carried_samples=carried,fresh_samples=result)
 
 if __name__=='__main__':
     print(json.dumps(audit(),indent=2))

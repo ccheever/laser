@@ -1,0 +1,102 @@
+// A complete logical text may exceed a slice. K requests pairs of windows
+// for the shared prefix and suffix, then old bytes for the two positions.
+// Old and new are valid UTF-8, but a window can split a scalar anywhere.
+pub record SwChange:
+	old: u64
+	new_size: u64
+	common: u64
+	left: u64
+	right: u64
+	cursor: u64
+	a: u64
+	b: u64
+	limit: u32
+	width: u32
+	phase: u32
+	line: u32
+	col: u32
+
+// 0 unchanged, 1 changed, 2 invalid loan, 3 paired loan, 4 old loan.
+fn sw_window(edit s: SwChange, edit span: Slice[u32]) -> u32:
+	requires span.len>=4
+	if s.phase==1 and s.cursor==s.common:
+		if s.old==s.new_size: return 0
+		s.left=s.cursor
+		s.right=s.old
+		s.phase=3
+		s.cursor=0
+	if s.phase==2 and s.cursor==s.common-s.left:
+		s.phase=3
+		s.cursor=0
+	if s.phase==3 and s.cursor==s.right:
+		if s.left==s.right:
+			span[0]=s.line
+			span[1]=s.col
+		span[2]=s.line
+		span[3]=s.col
+		return 1
+	var end=s.common
+	if s.phase==2: end-=s.left
+	if s.phase==3: end=s.right
+	let remaining=end-s.cursor
+	s.width=s.limit
+	if remaining<as_u64(s.limit): s.width=as_u32(remaining)
+	s.a=s.cursor
+	s.b=s.cursor
+	if s.phase==2:
+		s.a=s.old-s.cursor-as_u64(s.width)
+		s.b=s.new_size-s.cursor-as_u64(s.width)
+	if s.phase==3: return 4
+	return 3
+
+pub fn sw_change_begin(edit s: SwChange, old, new_size: u64, limit: u32, edit span: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if limit==0 or span.len<4: return 2
+	s.old=old
+	s.new_size=new_size
+	s.common=old
+	if new_size<old: s.common=new_size
+	s.limit=limit
+	s.phase=1
+	s.left=0
+	s.right=old
+	s.cursor=0
+	s.line=1
+	s.col=1
+	return sw_window(edit s:,edit span:)
+
+pub fn sw_change_feed(edit s: SwChange, before, after: Slice[u8], edit span: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if span.len<4 or before.len!=s.width or s.width==0: return 2
+	if s.phase!=3 and after.len!=s.width: return 2
+	if s.phase==1:
+		for i in 0..<before.len:
+			if (before[i]&192)!=128: s.left=s.cursor
+			if before[i]!=after[i]:
+				s.phase=2
+				s.cursor=0
+				break
+			s.cursor+=1
+		return sw_window(edit s:,edit span:)
+	if s.phase==2:
+		for i in 0..<before.len:
+			let j=before.len-1-i
+			if before[j]!=after[j]:
+				s.phase=3
+				s.cursor=0
+				break
+			s.cursor+=1
+			if (before[j]&192)!=128: s.right=s.old-s.cursor
+		return sw_window(edit s:,edit span:)
+	if s.phase!=3: return 2
+	for i in 0..<before.len:
+		if s.cursor==s.left:
+			span[0]=s.line
+			span[1]=s.col
+		if before[i]==10:
+			s.line=s.line+%1
+			s.col=1
+		else:
+			s.col=s.col+%1
+		s.cursor+=1
+	return sw_window(edit s:,edit span:)
