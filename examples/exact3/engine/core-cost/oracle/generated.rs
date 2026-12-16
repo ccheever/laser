@@ -1,6 +1,12 @@
 #[path = "source.inc"]
 mod source;
 include!(concat!(env!("CC_WORK"), "/abi/library.rs"));
+mod windows {
+    mod k {
+        pub use crate::*;
+    }
+    include!(concat!(env!("CC_WORK"), "/windows.rs"));
+}
 fn rewrite(mode: u32, src: &[u8]) -> Option<Vec<u8>> {
     let mut s = src.to_vec();
     let mut d = Vec::with_capacity(s.len() + 384);
@@ -82,6 +88,11 @@ fn main() {
                 .and_then(|s| std::panic::catch_unwind(|| f(s)).ok())
                 .map(String::into_bytes);
             let got = rewrite(i as u32 + 1, &b);
+            let streamed = std::str::from_utf8(&b)
+                .ok()
+                .and_then(|s| windows::edit_windows(s, i as u32 + 1, 64 + case % 32))
+                .map(String::into_bytes);
+            assert_eq!(streamed, want, "chunked mode {} case {case}", i + 1);
             if got != want {
                 eprintln!(
                     "mode {} case {case} input {b:?} want {want:?} got {got:?}",
@@ -94,7 +105,7 @@ fn main() {
         }
         println!("mode {} refusals {errors}", i + 1);
     }
-    println!("generated {total}");
+    println!("generated {total}, chunked {total}");
 }
 fn text_inputs() {
     let mut seed = 0x9d37ce551u64;
@@ -189,6 +200,7 @@ fn text_inputs() {
     println!("generated text {count}");
 }
 
+include!(concat!(env!("CC_WORK"), "/counts.rs"));
 fn options() {
     let mut seed = 0x5ca7a9e3u64;
     let mut count = 0;
@@ -218,9 +230,18 @@ fn options() {
             .unwrap()
             .then_some(d[0] as usize);
         assert_eq!(got, want, "input {i} {bytes:?}");
+        let opt = std::str::from_utf8(&bytes).ok().filter(|_| present);
+        assert_eq!(
+            count_rows(opt, 1 + i % 19, &mut d).then_some(d[0] as usize),
+            want
+        );
+        assert_eq!(
+            cc_metric(2., seed, 0).unwrap().to_bits(),
+            (seed as f32).to_bits()
+        );
         count += 1;
     }
-    println!("generated row options {count}");
+    println!("generated row options {count}, chunked {count}, metric lengths {count}");
 }
 
 fn unicode_fields() {
