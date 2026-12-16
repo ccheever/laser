@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-gpu/measurements/admission.rs,765,src,partial,2,admission.lsrk,Per-bar held only
+gpu/measurements/admission.rs,765,src,partial,3,admission.lsrk types.lsrk text.lsrk,Adapter preserves launch failure but other panic diagnostics incomplete
 gpu/measurements/canvas.rs,31,src,untouched,0,,Pending
-gpu/measurements/frame_bar.rs,853,src,untouched,0,,Pending
-gpu/measurements/frame_bar_tests.rs,734,test,untouched,0,,Pending
+gpu/measurements/frame_bar.rs,853,src,partial,3,frame_bar.lsrk cores.lsrk evidence.lsrk reasons.lsrk text.lsrk types.lsrk,65-bit record domain and incomplete Debug escaping
+gpu/measurements/frame_bar_tests.rs,734,test,replayed,3,oracle/records.xz,Unmodified cases run through K
 gpu/measurements/frame_blocks.rs,103,src,untouched,0,,Pending
 gpu/measurements/painter/manifest.rs,127,src,untouched,0,,Pending
 gpu/measurements/pipelines.rs,54,src,untouched,0,,Pending

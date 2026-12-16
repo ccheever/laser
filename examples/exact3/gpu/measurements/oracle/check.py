@@ -1,6 +1,7 @@
 """Build committed K independently. Regenerate test inputs only for comparison."""
 import hashlib, json, os, platform, re, shlex, shutil, subprocess, sys, tempfile
 from pathlib import Path
+import arms, integration, harvest, lzma
 env = os.environ
 target = Path(env["CARGO_TARGET_DIR"]).resolve()
 work = target / "gpu-measurements"
@@ -50,6 +51,42 @@ def oracle():
     assert data==Path("oracle/threshold.lsrk").read_text()
     return data
 
+def bench():
+    for f in ["admission","frame_bar"]:
+        shutil.copyfile(ref/(f+".rs"),work/(f+".rs"))
+    shutil.copyfile("oracle/bench.rs",work/"bench.rs")
+    env["GM_ABI"]=str(abi/"measure.rs")
+    run("rustc","--edition=2024","-Awarnings","-O",work/"bench.rs","-Lnative="+str(abi),"-lstatic=measure","-o",work/"bench")
+    lines=["workload,pair,rust_ns,k_ns,rust_rss_KiB,k_rss_KiB,misses"]
+    for i in range(9):
+        times={}
+        rss={}
+        for name in (["rust","k"] if i%2==0 else ["k","rust"]):
+            proc=subprocess.Popen([work/"bench",name],stdout=subprocess.PIPE,text=True)
+            _,status,usage=os.wait4(proc.pid,0)
+            proc.returncode=os.waitstatus_to_exitcode(status)
+            assert proc.returncode==0
+            times[name],misses=map(int,proc.stdout.read().split())
+            if name==("rust" if i%2==0 else "k"): expected=misses
+            assert expected==misses
+            rss[name]=usage.ru_maxrss//(1024 if sys.platform=="darwin" else 1)
+        lines.append("threshold_200000,%d,%d,%d,%d,%d,%d"%(i,times["rust"],times["k"],rss["rust"],rss["k"],misses))
+    result="\n".join(lines)+"\n"
+    print(result)
+    (work/"bench.csv").write_text(result)
+
+def records():
+    section["harvest_tests"],section["records"]=harvest.harvest(ref,work,run)
+    shutil.copyfile("oracle/records.rs",work/"records.rs")
+    run("rustc","--edition=2024","-Awarnings","-O",work/"records.rs","-o",work/"records")
+    with (work/"inputs").open("rb") as f:
+        data=subprocess.check_output([work/"records"],stdin=f)
+    section["commands"].append("records < inputs")
+    assert data==lzma.decompress(Path("oracle/records.xz").read_bytes())
+    section["records_sha256"]=hashlib.sha256(data).hexdigest()
+    section["frames"]=arms.frames(work,run)
+    section["reports"]=arms.reports(work,run)
+
 def main():
     global section
     if mode==["build"]:
@@ -63,6 +100,10 @@ def main():
     report["source_sha256"]=hashlib.sha256(raw.encode()).hexdigest()
     section=report["rung1"]={}
     build()
+    if mode==["bench"]:
+        bench()
+        return
+    run("python3","../../base/refresh.py","vendor/base")
     v=json.loads(run(laser,"verify",src,"--lean","--json"))
     assert v["ok"] and v["lean_certify_ok"]
     n=v["lean_approved_sites"]
@@ -81,5 +122,13 @@ def main():
     bad=json.loads(run(laser,"test",mutant,"--json",reject=True))
     assert bad["failed"]>0
     section["threshold_equality_mutant_failures"]=bad["failed"]
+    records()
+    section=report["rung3"]={}
+    section["integration"]=integration.integrate(ref,work,abi,run)
+    section=report["wasm32"]={}
+    wasm=work/"measure.wasm"
+    run(laser,"build",test,"--target=wasm32","--release","--lean","-o",wasm)
+    section["tests"]=int(run("node","oracle/wasm.js",wasm).split()[-1])
+    assert section["tests"]==t["passed"]
     (work/"evidence.json").write_text(json.dumps(report,indent=2)+"\n")
 main()
