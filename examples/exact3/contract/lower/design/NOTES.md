@@ -60,6 +60,9 @@ typeface entry creation and binding.
 
 ### Package handoff
 
+cl_theme_document reads the File package declarations in source order
+and matches the optional package string against the library list by
+exact bytes. The output feeds both API checks and package_sources.
 The merged source packet identifies a band and preserves the initial
 app token and icon names across every package. K remaps all name,
 value and when lines and suppresses whole overrides. Please lend the
