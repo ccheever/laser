@@ -1,0 +1,155 @@
+{
+  "build::origin_tests::a_canvas_control_without_a_data_crate_admits_its_origin_collection": [
+    "at_admit_ios_collection",
+    "at_origin_assets",
+    "at_origin_compile",
+    "at_origin_message",
+    "at_origin_publish",
+    "at_origin_range",
+    "at_origin_select",
+    "at_origin_select_in",
+    "at_selection_app_drawers_requested",
+    "at_selection_wire_origin"
+  ],
+  "build::origin_tests::a_canvas_product_refuses_its_collection_before_drawing": [
+    "at_admit_ios_collection",
+    "at_origin_assets",
+    "at_origin_compile",
+    "at_origin_message",
+    "at_origin_range",
+    "at_origin_select",
+    "at_origin_select_in",
+    "at_selection_app_drawers_requested"
+  ],
+  "build::origin_tests::a_collection_declaration_in_a_string_leaves_the_plan_ordinary": [
+    "at_origin_compile"
+  ],
+  "build::origin_tests::a_collection_refusal_points_to_its_imported_declaration": [
+    "at_admit_ios_collection",
+    "at_origin_assets",
+    "at_origin_compile",
+    "at_origin_message",
+    "at_origin_publish",
+    "at_origin_range",
+    "at_origin_select",
+    "at_origin_select_in",
+    "at_selection_app_drawers_requested",
+    "at_selection_wire_origin"
+  ],
+  "build::origin_tests::a_resident_app_source_refuses_its_collection_before_publication": [
+    "at_admit_ios_collection",
+    "at_origin_assets",
+    "at_origin_compile",
+    "at_origin_message",
+    "at_origin_range",
+    "at_origin_select",
+    "at_origin_select_in"
+  ],
+  "build::origin_tests::a_selection_that_disagrees_with_the_plan_is_refused_by_name_before_linking": [
+    "at_selection_wire_origin"
+  ],
+  "build::origin_tests::a_served_collection_names_the_missing_apple_carrier": [
+    "at_admit_ios_collection",
+    "at_origin_assets",
+    "at_origin_compile",
+    "at_origin_message",
+    "at_origin_range",
+    "at_origin_select",
+    "at_origin_select_in"
+  ],
+  "build::origin_tests::a_timer_without_an_elapsed_read_selects_the_clocked_opener": [
+    "at_selection_wire_origin_registry"
+  ],
+  "build::origin_tests::an_ios_build_refuses_the_reached_package_at_its_manifest_entry": [
+    "at_origin_compile"
+  ],
+  "build::origin_tests::an_ios_build_requires_microphone_usage_even_with_a_web_only_manifest": [
+    "at_origin_compile"
+  ],
+  "build::origin_tests::an_origin_fixture_creates_its_missing_build_directory": [],
+  "build::origin_tests::an_origin_refusal_keeps_its_sentence_when_the_location_compile_fails": [
+    "at_origin_assets",
+    "at_origin_message",
+    "at_origin_publish",
+    "at_origin_select",
+    "at_selection_app_drawers_requested",
+    "at_selection_wire_origin"
+  ],
+  "build::origin_tests::an_origin_refusal_prints_the_compilers_byte_column_after_a_bom": [
+    "at_admit_ios_collection",
+    "at_origin_assets",
+    "at_origin_compile",
+    "at_origin_message",
+    "at_origin_publish",
+    "at_origin_range",
+    "at_origin_select",
+    "at_origin_select_in",
+    "at_selection_app_drawers_requested",
+    "at_selection_wire_origin"
+  ],
+  "build::origin_tests::another_origin_declaration_names_the_one_qualified_product": [
+    "at_admit_ios_collection",
+    "at_origin_assets",
+    "at_origin_compile",
+    "at_origin_message",
+    "at_origin_publish",
+    "at_origin_range",
+    "at_origin_select",
+    "at_origin_select_in",
+    "at_selection_app_drawers_requested",
+    "at_selection_wire_origin"
+  ],
+  "build::origin_tests::notebook_admits_its_origin_envelope_for_apple_selection": [
+    "at_admit_ios_collection",
+    "at_origin_assets",
+    "at_origin_compile",
+    "at_origin_message",
+    "at_origin_publish",
+    "at_origin_range",
+    "at_origin_select",
+    "at_origin_select_in",
+    "at_selection_app_drawers_requested",
+    "at_selection_wire_origin"
+  ],
+  "build::origin_tests::origin_registry_selects_only_the_envelope_and_order_the_product_uses": [
+    "at_selection_wire_origin_registry"
+  ],
+  "build::origin_tests::the_apple_origin_selection_is_the_one_the_native_hosts_emit": [
+    "at_selection_wire_origin",
+    "at_selection_wire_origin_registry"
+  ],
+  "build::origin_tests::the_compiler_refuses_a_second_collection_before_apple_selection": [
+    "at_origin_compile"
+  ],
+  "build::origin_tests::the_incremental_core_product_refuses_its_collection_before_linking": [
+    "at_admit_ios_collection",
+    "at_origin_assets",
+    "at_origin_compile",
+    "at_origin_message",
+    "at_origin_range",
+    "at_origin_select",
+    "at_origin_select_in"
+  ],
+  "build::origin_tests::the_origin_registry_selects_a_clock_used_only_by_a_write_argument": [
+    "at_admit_ios_collection",
+    "at_origin_compile",
+    "at_origin_publish",
+    "at_origin_range",
+    "at_origin_select",
+    "at_origin_select_in",
+    "at_selection_app_drawers_requested",
+    "at_selection_wire_origin",
+    "at_selection_wire_origin_registry"
+  ],
+  "build::origin_tests::the_origin_registry_selects_geometry_used_only_by_a_write_argument": [
+    "at_admit_ios_collection",
+    "at_origin_compile",
+    "at_origin_publish",
+    "at_origin_range",
+    "at_origin_select",
+    "at_origin_select_in",
+    "at_selection_app_drawers_requested",
+    "at_selection_wire_origin",
+    "at_selection_wire_origin_registry"
+  ]
+}

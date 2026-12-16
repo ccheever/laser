@@ -143,6 +143,9 @@ def main():
     ev['observations']=replay_support(run,root,tree,work,env,native,src)
     graph=joined()
     ev['rung3']=traces(graph)
+    from callers import cases as audit_cases
+    ev['rung3']['case_traces']=[audit_cases(root,tree,work/'providers',name)
+                              for name in ('build::origin_tests','build::account_origin::tests','build::origin_product_tests')]
     ev['rung3']['suites']=graph['suites']
     ev['rung3']['join']=graph['order']
     ev['rung3']['lean']=proof(graph['lean'])
