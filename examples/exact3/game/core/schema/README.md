@@ -340,8 +340,8 @@ including both signs of zero.
 ### Scaffolding
 
 Physical line counts exclude generated artifacts and data vectors.
-The production group has 1,659 K lines. The oracle has 3,313 Rust lines
-(including the benchmark), 1,447 Python lines, 1,414 K lines of private
+The production group has 1,663 K lines. The oracle has 3,356 Rust lines
+(including the benchmark), 1,451 Python lines, 1,414 K lines of private
 checks and 16 JavaScript lines. The adapter adds 1,476 Rust lines and
 906 Python lines. The shell entry has 16 lines. The ten direct imports
 use 34 header lines. The private dependency snapshot adds 1,141 K
@@ -383,6 +383,9 @@ selected namespace, id, declared wire and any sealed digest. A packed
 result borrows the capture at start. A compact result owns the first
 length bytes of its separate destination. Storage 1 selects an
 externally supplied claim. Preserve both the capture and expanded
-loans until every reader finishes. Parser failures pass through.
+loans until every reader finishes. On parser failure the result
+preserves the provider's code, version, byte position (at), reason
+(why) and detail. The loan is empty. The generated differential
+checks the corresponding Rust variant, fields and displayed error.
 Codes 20 through 23 report an absent id, a mismatched declaration,
 a different content digest and an unsuccessful section loan.

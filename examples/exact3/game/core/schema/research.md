@@ -1203,7 +1203,11 @@ each included 640437 appends without a wake and 103331 accepted
 wake observations. The other steps include inline and spilled
 mask changes and duplicates. One million generated saves found
 362290 selected sections, 40346 namespace misses and 597364
-parser refusals. The generated truncated and misordered saves
-compare acceptance and nonpublication. The fixed tests also check
-specific refusal codes. These comparisons use pinned Rust bodies
-and the native library.
+parser refusals. The first projection checked acceptance and nonpublication for
+truncated and misordered saves but discarded the parser diagnostics.
+The revised section result carries version, offset, reason and
+detail. All 597364 generated errors matched the Rust variant,
+fields and displayed text. The generator reconstructs the error
+from the returned fields and rejects unknown reasons. Four extra
+mutations cover the new fields. These comparisons use pinned Rust
+bodies and the native library.

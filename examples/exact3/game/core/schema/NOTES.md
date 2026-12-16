@@ -36,7 +36,7 @@ The production group needs no additional frozen declarations.
 
 ## For the lead
 
-**Joined check at 9103dc16d5.** The stock provider gate reports
+**Joined check at 31a620780c.** The stock provider gate reports
 shared/lerp.lsrk differs from its provider. Game Math has changed
 tie handling. A separate byte comparison also finds differences in
 shared/fields.lsrk, fields_test.lsrk, sort.lsrk and sort_test.lsrk
@@ -45,12 +45,14 @@ shared check stops at the resourcewire sweep because its generated
 shared/data_codec.lsrk has changed. Please rerun that sweep against
 the current codec. Schema uses the published Core projection.
 
-**Data at 9103dc16d5.** The Camp probe now checks both save forms
+**Data at 31a620780c.** The Camp probe now checks both save forms
 against the pinned Parsed reader. For exact-shape loads use
 gc_schema_section to locate the appropriate ID in the specified
 namespace. Retain the capture for packed sections and a separate
 destination per compact section. A sealed claim needs a matching
-external digest. The outbox digest is separate. This does not open
+external digest. The outbox digest is separate. On a parser error gc_schema_section
+returns at, why, detail and version from Parsed with its code and
+leaves the loan empty. This does not open
 a World. Supply a registered typed installer for the decoded Table
 and each Pack and Fighter, a shared-value identity owner, allocator
 and checkpoint roots and the hash and rollback operations on those
