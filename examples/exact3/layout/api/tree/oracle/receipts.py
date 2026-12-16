@@ -158,6 +158,8 @@ def verify():
 # Require clean success and an actual failed test on each surviving defect.
 # Stalled ordering traces also need an isolated, completed test failure.
 FOLLOWUP={
+    ("windows.lsrk","21","walk[1]==0","false"):"frame_spare",
+    ("windows.lsrk","28","walk[1]==2","true"):"frame_spare",
     ("bitmap.lsrk","30","false","true"):"extend_credits",
     ("bitmap.lsrk","101","<","<="):"removal_tail",
     ("bitmap.lsrk","117","b.up and as_u64(i)>=size and la_tree_has(m:, h:, r:, i: as_u32(size-1))","true"):"rotate_span",

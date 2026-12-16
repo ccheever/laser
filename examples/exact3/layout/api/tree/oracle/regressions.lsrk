@@ -404,9 +404,9 @@ pub fn test_la_tree_bitmap_polls() -> u32:
 	if m[44]!=0 or m[45]!=0 or left!=0: return 15
 	return 0
 
-// A four-child allocation needs six payload words plus two heap words
-// and two block words. A failed request must leave both owners intact.
 pub fn test_la_tree_order_capacity() -> u32:
+	// A four-child allocation needs six payload words plus two heap words
+	// and two block words. A failed request must leave both owners intact.
 	facets fuel
 	var m: FixedArray[u64, 80]=fixed_new()
 	var h: FixedArray[u64, 24]=fixed_new()
@@ -542,3 +542,24 @@ pub fn test_la_tree_removal_tail() -> bool:
 	let past=la_tree_bitmap(m: m.as_slice(), h: h.as_slice(), r: 24, op: 1, i: 64, to: 64, refused: false)
 	let empty=la_tree_no_bits()
 	return past.clear_first and past.truncate==1 and past.low==empty.low and past.high==empty.high
+
+// A completed edge replaces one parent frame. Only a push publishes
+// a second key and its initial position.
+pub fn test_la_tree_frame_spare() -> u32:
+	var w: FixedArray[u32, 8]=fixed_new()
+	var dst: FixedArray[u64, 3]=fixed_new()
+	dst[0]=77
+	if la_tree_frame_finish(walk: w.as_slice(), at: 9, edit dst: dst.as_mut_slice())!=0 or dst[0]!=77: return 5
+	w[1]=1
+	w[4]=1
+	w[5]=12
+	w[6]=9
+	w[7]=0
+	dst[1]=88
+	dst[2]=99
+	if la_tree_frame_finish(walk: w.as_slice(), at: 9, edit dst: dst.as_mut_slice())!=1: return 1
+	if dst[0]!=10 or dst[1]!=88 or dst[2]!=99: return 2
+	w[1]=2
+	if la_tree_frame_finish(walk: w.as_slice(), at: 9, edit dst: dst.as_mut_slice())!=2: return 3
+	if dst[0]!=10 or dst[1]!=0x90000000c or dst[2]!=0: return 4
+	return 0
