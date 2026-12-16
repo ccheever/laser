@@ -1,3 +1,5 @@
-text.lsrk base_scalar base_whitespace base_validate
+text.lsrk base_scalar base_whitespace base_validate base_compare base_find
 pull.lsrk base_pull
-json.lsrk base_json base_unquote
+json.lsrk base_json base_unquote base_quote
+number.lsrk base_digits base_integer
+ascii.lsrk base_ascii_eq

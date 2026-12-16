@@ -87,3 +87,5 @@ process/diagnostic.lsrk	12	w.pos==0	false	A single accepted finding writes at le
 process/diagnostic.lsrk	12	0	1	The shortest accepted record including its separator occupies more than one byte.
 process/diagnostic.lsrk	12	2	3	The unreachable empty-success guard has no observable return.
 process/diagnostic.lsrk	12	2	1	The unreachable empty-success guard has no observable return.
+dev/simulator.lsrk	97	<	<=	Only zero differs. A valid canonical JSON value always occupies at least one byte. Errors are negative.
+dev/simulator.lsrk	121	start==0	false	With no string ID the cursor is zero. The validated top-level object starts with { so base_unquote returns the same -2 for a missing opening quote.

@@ -50,7 +50,7 @@ checks in evidence.json count. Test harness and adapter code are
 scaffolding and receive no port credit.
 
 The [dev interface](dev/README.md) lists the owners of the terminal,
-watch and preview server state. Run python3 -B oracle/coverage.py to
+watch, preview server, command and device selection state. Run python3 -B oracle/coverage.py to
 refresh the ledger from group sheets after a merge.
 
 ## Implemented sections
@@ -149,7 +149,7 @@ Rust in its adapter subdirectory, including probes.
 
 | Directory | Harness lines | Adapter lines |
 |---|---:|---:|
-| Root | 1,814 | 319 |
+| Root | 1,822 | 319 |
 | parse | 1,495 | 352 |
 | catalog | 1,508 | 297 |
 | fix | 4,244 | 1,256 |
@@ -158,7 +158,7 @@ Rust in its adapter subdirectory, including probes.
 | process | 1,774 | 733 |
 | launch | 1,329 | 543 |
 | feedback | 6,030 | 2,853 |
-| dev | 2,879 | 1,168 |
+| dev | 3,783 | 1,782 |
 | Shared tests and driver | 1,190 | 0 |
 
 The module

@@ -9,3 +9,7 @@ assets.lsrk
 serve.lsrk
 listener.lsrk
 publish.lsrk
+command.lsrk
+interactive.lsrk
+lines.lsrk
+simulator.lsrk

@@ -18,7 +18,7 @@ pub fn embedded(){
 
 def compare(run,w,oracle):
     stage(run.tree,w,oracle)
-    run.link(w/'watch_cases.rs','watch_cases','-L','.','-lstatic=manual',crates=['contract','exact_macos','tempfile','serde','exact_location'])
+    run.link(w/'watch_cases.rs','watch_cases','-L','.','-lstatic=manual',crates=['contract','exact_macos','tempfile','serde','exact_location','exact_apple_tool'])
     assert run.run(w/'watch_cases')==(oracle/'watch.jsonl').read_text()
     return dict(embedded=2,sequences=18,steps=247)
 

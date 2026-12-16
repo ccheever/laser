@@ -2,6 +2,17 @@
 
 The CLI port remains experimental. Shipping Rust remains in place.
 
+## December 15, 23:14 Pacific
+
+All 39 source files have K implementations of at least part of their
+behavior. Command and simulator selection add 1,227 partial lines.
+The dev suite passed 1,098 tests per backend, 3,252 Wasm calls and
+168 directed mutations. All 1,010 command comparisons and 877
+simulator cases matched the Rust reference. Automatic sweeps on
+four files left two equivalents in mutation-survivors.tsv after
+follow-up probes. The command and ranking benchmarks favor Rust.
+The platform runners and the new paired Cargo run are in progress.
+
 ## December 15, 22:53 Pacific
 
 The lifecycle run matched every named outcome in both suites.
@@ -322,9 +333,9 @@ reader changes. This is not a shipping replacement.
 
 | Rung | Rust files | Rust lines | Evidence |
 |---|---:|---:|---|
-| 0 | 7 | 3,871 | 1 source file and 6 Rust test files |
+| 0 | 6 | 2,644 | 6 Rust test files |
 | 1 | 1 | 343 | Partial build script |
-| 2 | 56 | 14,845 | Twenty-six complete sources, twelve partial sources and eighteen replayed test files |
+| 2 | 57 | 16,072 | Twenty-six complete sources, thirteen partial sources and eighteen replayed test files |
 | 3 | 0 | 0 | Three existing integration failures |
 | 4 | 0 | 0 | No independent review |
 | Total | 64 | 19,059 | Each original file appears in one group |

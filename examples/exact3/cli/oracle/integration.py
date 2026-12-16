@@ -143,6 +143,7 @@ pub fn build_signing_unavailable(host: &str) -> exact_diag::Diagnostic {
     install_fix(oracle,src)
     import runpy
     dev=oracle.parent/'dev/oracle'
+    runpy.run_path(str(dev/'install_dev.py'))['install'](dev,src/'ops/dev.rs')
     runpy.run_path(str(dev/'live.py'))['install'](dev,src/'ops/dev/server.rs')
     shutil.copy(oracle.parent/'dev/oracle/adapter/terminal.rs',src/'ops/dev/terminal.rs')
     watch=src/'ops/dev/watch.rs'
@@ -310,6 +311,8 @@ def compare_suites(oracle, work, tree):
         paths = [p for r in csv.DictReader(f, delimiter='\t') for p in r['paths'].split(',')]
     original=(tree/'cli/src/parse.rs').read_text()
     assert (dest/'cli/src/parse.rs').read_text().endswith(original[original.index('#[cfg(test)]'):])
+    runner=(tree/'cli/src/ops/dev.rs').read_text()
+    assert (dest/'cli/src/ops/dev.rs').read_text().endswith(runner[runner.index('#[cfg(test)]'):])
     watch=(tree/'cli/src/ops/dev/watch.rs').read_text()
     assert (dest/'cli/src/ops/dev/watch.rs').read_text().endswith(watch[watch.index('#[cfg(test)]'):])
     fmt=(tree/'cli/src/ops/fmt.rs').read_text()
@@ -327,7 +330,8 @@ def compare_suites(oracle, work, tree):
     assert sorted(changed) == ['cli/build.rs', 'cli/src/build_why.rs', 'cli/src/dev_preflight.rs',
                                'cli/src/help.rs', 'cli/src/lib.rs', 'cli/src/main.rs',
                                'cli/src/ops/check.rs', 'cli/src/ops/check_admit.rs',
-                               'cli/src/ops/check_overlays.rs', 'cli/src/ops/dev/server.rs',
+                               'cli/src/ops/check_overlays.rs', 'cli/src/ops/dev.rs',
+                               'cli/src/ops/dev/server.rs',
                                'cli/src/ops/dev/terminal.rs',
                                'cli/src/ops/dev/watch.rs',
                                'cli/src/ops/explain.rs', 'cli/src/ops/feedback/identity.rs',

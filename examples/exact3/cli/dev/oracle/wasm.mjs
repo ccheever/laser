@@ -205,4 +205,28 @@ for(const [op,last,size,gen] of [[0,0,7,0n],[1,0,8,0n],[9,9,8,0n],[0,0,8,0xfffff
 for(const [i,n,cap,want] of [[0,0,0,-1],[1,2,1,-1],[1,2,2,-1],[2,2,8,-2],[1,0,0,-2],[1,2,3,3]]){
     num(k.laser_xcli_summary(i,n,put(0,'x'),view(1,cap),base),want)
 }
+for(const [op,last,size] of [[1,0,7],[0,0,6],[3,3,7]]){
+    scratch(last)
+    step(k.laser_xcli_dev(op,put(0,"web"),0,0,0,0,1,view(4,size),base),0)
+}
+for(const [op,last,size] of [[14,15,7],[14,14,6],[22,22,7]]){
+    scratch(last)
+    step(k.laser_xcli_dev_once(op,1,0,view(4,size),base),0)
+}
+for(const [op,last,size] of [[16,0,7],[16,16,6],[90,90,7]]){
+    scratch(last)
+    step(k.laser_xcli_dev_step(op,1,0,0n,view(4,size),base),0)
+}
+for(let n=0;n<=255;n++){
+    const expected=JSON.stringify({url:"u",host:"ios",rebuilds:42,simulator:{udid:"id",name:"x",runtime:"a"},interactive:true})
+    m[start(5)+n]=244
+    num(k.laser_xcli_dev_result(1,1,1,1,42n,put(0,"u"),put(1,"ios"),put(2,"id"),put(3,"x"),put(4,"a"),view(5,n),base),n<expected.length?-1:expected.length)
+    assert.equal(m[start(5)+n],244)
+}
+step(k.laser_xcli_dev_line(0,0n,view(0,0),view(1,0),view(2,0),view(3,0),base),4294967294)
+for(const [op,last,size] of [[0,1,2],[0,0,1],[8,8,2]]){
+    scratch(last)
+    step(k.laser_xcli_sim(op,0,0,0,0,view(0,0),view(4,size),base),0)
+}
+num(k.laser_xcli_sim_pick(1,1,put(0,'1'),view(4,2),base),-1)
 console.log(calls)

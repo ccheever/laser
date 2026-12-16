@@ -31,6 +31,7 @@ def select(folder,containment=None,debug_only=False):
     if folder.name=='contract_surface':
         files=['surface']
         todo={'cli_surface_newer_rust','cli_publish_before'}
+    if folder.name=='devices': files=sorted(p.stem for p in folder.glob('*.lsrk'))
     if folder.name=='location':
         files=sorted(p.stem for p in folder.glob('*.lsrk'))
         todo={'loc_rewrite','loc_lit','loc_list','loc_push','loc_pattern_parts',
@@ -41,6 +42,9 @@ def select(folder,containment=None,debug_only=False):
     if containment:
         paths+=sorted(containment.glob('*.lsrk'))
         todo|={'ms_release_check','ms_debug'}
+    if folder.name=='devices':
+        paths.append(folder.parent/'types.lsrk')
+        todo={'at_rank_rows','at_is_booted','at_os_label','at_devices_trim'}
     if folder.name=='providers':
         paths=sorted(folder.rglob('*.lsrk'))+[folder.parents[2]/'vendor/base/json.lsrk']
         todo={'sa_build','web_records_build_refusal'}

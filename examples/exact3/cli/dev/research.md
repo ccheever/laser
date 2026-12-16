@@ -192,3 +192,44 @@ move-only request token whose variant determines the payload shape
 of the next call? Test double completion, abandonment and wrong
 worker completions. Measure code size and overhead against the
 existing numeric tags including a release build with checks enabled.
+
+## Command and device selection
+
+The command harness executes the pinned Rust bodies with recorded
+host calls. Its 1,010 sessions cover refusal before the first effect,
+single builds, multiple hosts, key sequences and cleanup after
+partial startup. Finite K traces also exercise nonterminal polling.
+A trace cannot establish liveness of a permanent headless session.
+
+The simulator harness compares 12 bundle documents, 5 ambiguity
+messages, 360 selections, 20 sorts and 480 prompt inputs. It calls
+the pinned Apple library for the reference and selects reachable
+functions from unchanged files in vendor/apple for the candidate.
+The selection query distinguishes an absent environment variable,
+a blank one and a supplied empty string. The automatic sweeps
+rejected 40 of 40 changes each to interactive and lines. Command
+rejected 38, then both survivors with short-state tests. Simulator
+rejected 38. The two equivalent changes are in the root ledger.
+
+Each cost file contains 15 triples. Times are independent medians
+in ns per operation. Changes use paired samples, with a repeat of
+Rust as a noise check. RSS gives median process peaks in bytes.
+
+| Work per process | Rust / K / repeat | Paired K change and interval | Repeat change and interval | RSS in the same order |
+|---|---|---|---|---|
+| [1,000 simulated interactive sessions](oracle/command-cost.json) | 8735 / 11445 / 9408 | +15.26% [0.63, 64.97] | +2.50% [-17.85, 34.21] | 3375104 / 3375104 / 3358720 |
+| [10,000 selections among four devices](oracle/sim-cost.json) | 479 / 1933 / 466 | +289.67% [214.06, 340.91] | -2.64% [-12.27, 18.09] | 2883584 / 2998272 / 2867200 |
+
+Sessions include the cost of materializing traces. The device test
+includes conversion of Rust objects into frames for the K ABI. Neither
+measures a running simulator. Measure a retained inventory and sort
+indices before recommending an interface change. Keep Rust in place.
+
+## Sub-RFC for borrowed rows at the ABI
+
+Can a call accept an array of checked, read-only views without copying
+every runtime and device name into a temporary tape? Keep one owner
+per inventory and forbid retaining any view or mutating the row store
+until return. Test alias checks, empty rows and large row counts on
+both targets. Compare end-to-end allocation, time and RSS against the
+current encoder including its output conversion.

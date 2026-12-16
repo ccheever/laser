@@ -49,7 +49,7 @@ def stitch(work, rows, root=root):
             continue
         if item['group']=='dev':
             from module_schema import select
-            for provider in ('contract_surface','location'):
+            for provider in ('contract_surface','location','apple/devices'):
                 source=folder/'vendor'/provider
                 if not source.is_dir(): continue
                 modules,functions=select(source)
@@ -134,7 +134,7 @@ def stitch(work, rows, root=root):
             paths[path.resolve()]=None
             shutil.copyfile(path,work/path.name)
     for row in rows:
-        if row['group']!='catalog': continue
+        if row['group'] not in ('catalog','dev'): continue
         for path in (root/row['group']/'vendor/base').glob('*.lsrk'):
             dest=work/path.name
             if dest.exists():

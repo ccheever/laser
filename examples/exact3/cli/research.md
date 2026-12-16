@@ -878,3 +878,10 @@ in the vendored location provider, file and HTTP comparisons, mutations
 and paired timings. The file mix is inconclusive and the writer remains
 slower. The call to the static web builder still needs an Exact3
 provider. The adapter tests a Unix host. Keep Rust in place.
+
+## Development command
+
+The [dev study](dev/research.md) now includes the interactive and
+single-run controllers, the bundle reader and simulator selection.
+The device ranker comes from apple/tool/devices. Selection through
+the framed ABI is slower than the Rust call on four devices.

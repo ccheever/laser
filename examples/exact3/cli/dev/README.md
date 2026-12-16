@@ -92,3 +92,26 @@ Publish the snapshot before discarding an older directory. Only a
 success rotates the pair of retained directories. Host operations
 supply the build envelope, paths, rendered records, file handles and
 synchronization. Stale names must pass xcli_stale before a PID probe.
+
+## Command and simulator
+
+Start xcli_dev with seven zero u32 words. Word zero is the pending
+operation. After the app and terminal probes, pass that same state
+to xcli_dev_once for a single build or xcli_dev_step for the event
+loop. The controller chooses the active hosts, distinguishes a TTY
+from a successful raw-mode entry, and tracks the listener, manual
+refresh and deferred error. Each call issues at most one operation.
+An unexpected completion returns zero. The host holds paths and
+handles across calls and lends text for the duration of a call.
+xcli_dev_line renders instructions and reports. xcli_dev_result
+constructs the JSON success value. Retry a short buffer with the
+same inputs. Rust converts the result to the public outcome.
+
+xcli_sim owns one pending operation and one query-source word.
+It orders lookup, inventory, installation probes, remembered device
+lookup, ranking, optional prompt and persistence. xcli_bundle
+validates the manifest and prefers the nested ID, including a
+non-string override. The vendored Apple device functions consume
+length-prefixed borrowed rows and return indices into the inventory.
+The Rust adapter holds the original device records and realizes
+Selection. xcli_sim_pick validates prompt input and cancellation.
