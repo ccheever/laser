@@ -82,6 +82,25 @@ fn surface_generated() -> usize {
             _ => (),
         }
         let text = std::str::from_utf8(&raw);
+        let mut tokens = [0];
+        let mut spans = [0];
+        let stored = ffi::tui_surface_store(
+            9,
+            i as u32,
+            &raw,
+            &mut tokens,
+            &mut spans,
+            &mut dst[..raw.len()],
+        )
+        .unwrap();
+        assert_eq!(stored, text.is_ok(), "{i} {raw:?}");
+        if stored {
+            assert_eq!(tokens[0], (9u64 << 32) | i as u64);
+            assert_eq!(spans[0], raw.len() as u64);
+            assert_eq!(&dst[..raw.len()], raw, "{i} {raw:?}");
+        } else {
+            assert_eq!((tokens, spans), ([0], [0]));
+        }
         let n = ffi::tui_wire_emit(2, 0, &raw, &mut dst).unwrap();
         if let Ok(s) = text {
             let want = exact_plan::Value::str(s).to_bytes();

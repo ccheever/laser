@@ -1,0 +1,4 @@
+file	line	change	reason
+frames.lsrk	4	> to >=	Both signs of zero reach the saturating integer conversion and return zero.
+frames.lsrk	5	>= to >	The only affected input is exactly 4294967295. That value is representable by i64 and converts to the same 0xffffffff.
+frames.lsrk	6	n>=18446744073709551616.0 to false	At or above 2^64 the high-half branch subtracts 2^63, saturates to i64::MAX and sets bit 63. This also produces u64::MAX for positive infinity.

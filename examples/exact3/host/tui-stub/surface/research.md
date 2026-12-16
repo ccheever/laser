@@ -212,3 +212,14 @@ The first property mutation run stopped before seeding with
 focused replay reported `[LSR0010] mixing operator precedence classes
 requires explicit parentheses`. Grouping the shift in the test
 fixed it. The focused run then passed three tests per arm.
+
+## Call and parser checks
+
+The generated stream now also compares listener identifier acceptance,
+offset, length, slot and exact bytes with the Rust UTF-8 loan. The
+existing checks cover three option parsers, signatures, wire string
+encoding and argument decoding. The signature and listener text checks
+share input bytes. The parent mutation harness uses its own focused
+provider set. For the group check the explicit frame mutations use
+the current terminal provider including the imported key record.
+The sample hashes include the actual focused sources and compiler pin.

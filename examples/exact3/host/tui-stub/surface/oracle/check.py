@@ -104,6 +104,8 @@ def challenge():
     ]
     for key, old, new in faults:
         prior, tests = focused(key, vectors)
+        if key == "frames":
+            prior = combine([read("types.lsrk"), read(*vendors[:7])])
         code = read(implementation(key))
         assert code.count(old) == 1, old
         entry = tmp / "fault.lsrk"
@@ -134,7 +136,7 @@ def generated():
     n, m = map(int, run(target / "debug/examples/generated").split())
     assert min(n, m) >= 1_000_000
     path.unlink()
-    return dict(signature=n, format=n, raster=n, fit=n, wire_string=n, call_args=m)
+    return dict(signature=n, format=n, raster=n, fit=n, wire_string=n, listener_id=n, call_args=m)
 
 
 def integrate():
@@ -204,9 +206,12 @@ if mode == "replay":
     sys.exit()
 if mode == "mutate":
     from mutate import mutate
-    for name in sys.argv[2:] or SURFACE:
+    from mutations import report
+    names = sys.argv[2:] or list(SURFACE)
+    for name in names:
         assert name in SURFACE
         mutate(name, tmp)
+    report(names, tmp)
     sys.exit()
 
 data["rustc"] = run("rustc", "--version").strip()
