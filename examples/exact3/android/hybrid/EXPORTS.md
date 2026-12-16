@@ -437,3 +437,18 @@ u32)`. Its operations are `ah_env_create`, `ah_env_find`,
 `ah_vm_query`, `ah_vm_complete`, `ah_vm_release`. Operation 3 borrows an
 existing environment. Operation 4 owns a transient attachment. Only the
 latter requests detach at release. Zero indicates no usable environment.
+
+## Scope traversal
+
+[shared/traversal.lsrk](shared/traversal.lsrk) exports
+`ah_traversal_room`, `AhTraversal(count: u32)`, `ah_traversal_create`,
+`ah_traversal_find`, `ah_traversal_push` and `ah_traversal_pop`.
+Use a separate bank of u32 IDs per walk or output list.
+
+[shared/traversal_api.lsrk](shared/traversal_api.lsrk) exposes
+`ah_walk_append`, `ah_walk_view` and `ah_walk_next`. Append
+admits all IDs in order when the supplied action and mask
+overlap. Zero means accepted or filtered. Grow to a returned
+positive length and retry. Next pops one ID plus one, with
+zero for empty. View gives the live length. All ones signals
+invalid input.

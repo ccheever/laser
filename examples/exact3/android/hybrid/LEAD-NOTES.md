@@ -775,3 +775,20 @@ ScopedEnv drop. A failed attach has no detach request.
 
 Invoke the same guard for wake and release callbacks. Keep the actual VM
 and environment pointers within the scope of the operation.
+
+## Scope traversal
+
+### Colours
+
+Import `shared/traversal_api.lsrk` in material.rs. Pass the
+scope delta action to `ah_walk_append` with masks 1 and 2
+for the scheme and accent roots. Keep a separate root set
+for each walk. Feed `ah_walk_next` to `ah_scope_visit` and
+return its flags with mask 2 for output and 4 for children.
+
+### Delta
+
+Use each `ah_walk_view` prefix as the ordered list returned
+from collect_scope_invalidations in delta.rs. Children are
+visited last to first. Never sort or deduplicate the result
+again in the encoder.

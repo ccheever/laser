@@ -1381,3 +1381,20 @@ The jni adapter passed 59 tests with 3 ignored. It rejected bypasses of
 `ah_vm_query`, `ah_vm_complete`, `ah_vm_release`. All 2 K tests passed
 on three arms and wasm32. A million native comparisons covered 242,228
 borrowed, 181,097 newly attached and 576,675 failed acquisitions.
+
+## Isolated trial for traversal — Material invalidation traversal
+
+The original Vec stacks and output lists now use the same K
+store. Root-set membership covers direct and nested encounters
+with a root. The existing K scope visit selects whether a live
+item should be published and whether its children should be
+visited. Rust returns the scene rows and executes the requests.
+
+Two tests passed three-arm and wasm32 execution. A million
+native comparisons with a Vec included 429,219 pops, 285,207
+filtered batches and 60 growth requests. The colours adapter
+passed 66 tests and rejected three new bypasses for append,
+pop and view. The independent dynamic colour math comparison
+still recorded 81,866 libm differences in a million cases,
+at most three ULP. The traversal manipulates integer IDs only.
+The wasm32 mutation sweep refused 60 of 60 edits.

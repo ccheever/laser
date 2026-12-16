@@ -84,6 +84,9 @@ def build(kind,compare):
     if kind=="aborted":
         header,body=src.split("\n",1)
         src=header+", ah_aborts_room\n"+body
+    if kind=="traversal":
+        header,body=src.split("\n",1)
+        src=header+", ah_traversal_room\n"+body
     if kind=="names":
         header,body=src.split("\n",1)
         src=header+", ah_names_plan\n"+body
@@ -176,11 +179,14 @@ measurer["native"]=dict(comparisons=n,created=created,failed=failed,cleanup=clea
 envguard,(n,borrowed,attached,failed)=build("envguard","envguard_compare.rs")
 assert n>=1000000 and min(borrowed,attached,failed)>0
 envguard["native"]=dict(comparisons=n,borrowed=borrowed,attached=attached,failed=failed)
+traversal,(n,popped,withheld,growth)=build("traversal","traversal_compare.rs")
+assert n>=1000000 and min(popped,withheld,growth)>0
+traversal["native"]=dict(comparisons=n,popped=popped,withheld=withheld,growth=growth)
 if mode=="probe":
     sys.exit(0)
 reasons=trials(folder/"mutation-survivors.tsv")
 assert all(x["reason"].strip() for x in reasons)
 mechanical={file.name:audit(file,file.stem.split("_")[0]) for file in sorted(folder.glob("*.lsrk"))}
-report=dict(compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],nodes=nodes,frame=frame,error=error,rows=rows,modal=modal,accent=accent,handle=handle,paragraph=paragraph,names=names,faces=faces,flags=flags,retained=retained,visits=visits,loans=loans,pending=pending,arm=arm,clock=clock,packets=packets,aborted=aborted,invokers=invokers,envguard=envguard,measurer=measurer,
+report=dict(compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],nodes=nodes,frame=frame,error=error,rows=rows,modal=modal,accent=accent,handle=handle,paragraph=paragraph,names=names,faces=faces,flags=flags,retained=retained,visits=visits,loans=loans,pending=pending,arm=arm,clock=clock,packets=packets,aborted=aborted,invokers=invokers,traversal=traversal,envguard=envguard,measurer=measurer,
             mechanical=mechanical,fresh=mode=="audit",commands=commands)
 (work/"evidence.json").write_text(json.dumps(report,indent=2)+"\n")
