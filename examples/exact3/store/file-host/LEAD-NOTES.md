@@ -199,6 +199,7 @@ keep their coverage status until their adapters invoke the shared owners.
 | `src/native/names.rs` | [`shared/made_names.lsrk`](shared/made_names.lsrk) | Use made_add, made_rename and made_remove after successful publication effects. Intern path tokens by fh_same_path. A rename may leave duplicates. |
 | `src/native/names.rs` | [`shared/work_counts.lsrk`](shared/work_counts.lsrk) | Use work_start to initialize the eight Work.by rows. Save an fh_tally result with work_put and consume it with work_take. |
 | `src/native/names.rs` | [`shared/name_events.lsrk`](shared/name_events.lsrk) | Use event_begin and event_record for the trace and observer queues. The trace takes priority. Use event_take to drain the indicated events and keep NativeOp payloads with faults. |
+| `src/native/names.rs` | [`shared/medium.lsrk`](shared/medium.lsrk) | Use medium_find and medium_change for each inode charge and release. Use medium_sync for counted barriers. A pinned inode retains its allocation. |
 
 ### identity
 
@@ -321,6 +322,7 @@ keep their coverage status until their adapters invoke the shared owners.
 | `src/native/mod.rs` | [`shared/manifests.lsrk`](shared/manifests.lsrk) | Use manifest_write to stage an immutable byte range and manifest_read to copy it back. Use manifest_show to replace both visible slots with one generation. |
 | `src/native/mod.rs` | [`shared/name_events.lsrk`](shared/name_events.lsrk) | Use event_begin and event_record for the trace and observer queues. The trace takes priority. Use event_take to drain the indicated events and keep NativeOp payloads with faults. |
 | `src/native/mod.rs` | [`shared/admission.lsrk`](shared/admission.lsrk) | Use admission_empty for the initial creation decision and admission_read after the guarded reread. Pass a sync refusal to admission_synced and keep the API batch with its provider. |
+| `src/native/mod.rs` | [`shared/medium.lsrk`](shared/medium.lsrk) | Use medium_find and medium_change for each inode charge and release. Use medium_sync for counted barriers. A pinned inode retains its allocation. |
 
 ### store
 

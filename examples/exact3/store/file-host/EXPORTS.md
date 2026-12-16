@@ -190,3 +190,9 @@ Use resolve_class to capture the two indices and layout. Use resolve_take to bor
 [`shared/opening.lsrk`](shared/opening.lsrk) exports `Opening`, `opening_new`, `opening_request`, `opening_result`.
 
 Use opening_new and opening_request to preserve the selected operation. Call opening_result after each attempt and run descriptor relief only when requested.
+
+### Medium
+
+[`shared/medium.lsrk`](shared/medium.lsrk) exports `Instrument`, `Charge`, `medium_sync`, `medium_find`, `medium_change`.
+
+Use medium_find and medium_change for each inode charge and release. Use medium_sync for counted barriers. A pinned inode retains its allocation.
