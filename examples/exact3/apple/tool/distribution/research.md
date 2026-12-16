@@ -17,3 +17,16 @@ the native boundary for K and the dry run. Capacity measures returned Vec
 storage only. It misses transient Rust map nodes and both stacks. See
 benchmark.json for all pairs. The benchmark is a baseline, with no parity
 claim for the isolated writer or integrated path.
+
+## Sign-in and optional delivery
+
+The private oracle compiles the original modules by path. Its catalogue
+double records the Cargo output input rather than running a device build.
+The four real manifest lookups belong to Contract. K selects the body,
+source and callback from that typed result. Rust debug quoting differs
+from JSON for NUL and invisible scalars. The diagnostics Unicode table is
+shared unchanged. The original template has exactly one replacement.
+A whole-string comparison caught by construction covers the surrounding
+Swift, including cancellation and close hooks, without running a sheet.
+179 three-arm and Wasm cases passed at this checkpoint. Simulated
+callbacks and signed launch journeys are still unobserved.

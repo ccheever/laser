@@ -47,3 +47,9 @@ fn at_distribution_quote(edit w: AtDistributionWriter, edit dst: Slice[u8], s: S
 		else:
 			let raw=at_distribution_put(edit w:, edit dst:, b: c)
 	return at_distribution_put(edit w:, edit dst:, b: 34)
+
+fn at_distribution_copy(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if s.len>dst.len: return -as_i64(s.len)
+	for i in 0..<s.len:
+		dst[i]=s[i]
+	return as_i64(s.len)

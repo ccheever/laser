@@ -18,7 +18,11 @@ def run(args, cwd=work, env=None):
     cmd = " ".join(map(str, args)).replace(laser, "laser").replace(str(work), "$WORK").replace(str(Path.cwd()), ".")
     print(cmd, flush=True)
     commands.append(cmd)
-    return subprocess.check_output(args, cwd=cwd, text=True, env=env)
+    result=subprocess.run(args,cwd=cwd,text=True,env=env,capture_output=True)
+    if result.returncode:
+        print(result.stdout[:1800],result.stderr[-2200:])
+        result.check_returncode()
+    return result.stdout
 
 def copy():
     if not tree.exists():
@@ -29,13 +33,7 @@ def copy():
     (tool/"examples").mkdir(exist_ok=True)
     shutil.copyfile("oracle/vectors.rs", tool/"examples/distribution_vectors.rs")
 
-def literal(data):
-    if isinstance(data, str):
-        data = data.encode()
-    return 'b"' + ''.join(chr(b) if 32<=b<127 and b not in (34,92) else f'\\x{b:02x}' for b in data or []) + '"'
-
-def flag(value):
-    return str(value).lower()
+from cases import literal, flag, private
 
 def replay(rows):
     for i,(enabled,name,plan,ibc,exls,answer) in enumerate(rows):
@@ -68,6 +66,12 @@ def verify():
     evidence = dict(compiler_pin=os.environ["K_PIN"],compiler=pin,rust_pin=os.environ["EXACT3_PIN"],
                     rustc=run(["rustc","--version"]).strip(),host=platform.platform(),commands=commands)
     copy()
+    shutil.copyfile("oracle/private.rs",tool/"examples/distribution_private.rs")
+    recipe=(tool/"src/build/archive_recipes.rs").read_text()
+    (tool/"examples/recipe.inc").write_text(recipe[recipe.index("fn rust_archive_in("):recipe.index("fn catalogue_flags(")])
+    extra=json.loads(run(cargo+["distribution_private"],tree))
+    if "--record" in sys.argv: Path("oracle/private.json").write_text(json.dumps(extra,ensure_ascii=False)+"\n")
+    assert extra==json.loads(Path("oracle/private.json").read_text())
     rows = json.loads(run(cargo+["distribution_vectors"],tree))
     saved = Path("oracle/assets.json")
     if "--record" in sys.argv: saved.write_text(json.dumps(rows,separators=(',',':'))+"\n")
@@ -81,7 +85,7 @@ def verify():
     match=re.search(r"(?:LEAN (\d+)/(\d+)|(\d+)/(\d+) CheckIr sites approved by Lean)",log.stdout)
     a,n=[int(x) for x in match.groups() if x]
     evidence["rung1"]=dict(command="laser "+" ".join(build[1:]),approved=a,residual=n-a)
-    tests=list(replay(rows))
+    tests=list(replay(rows))+list(private(extra))
     (work/"replay.lsrk").write_text(source+"".join(tests))
     report=json.loads(run([laser,"test","replay.lsrk","--json","--pilot-fuel=100000000"],env=native))
     assert report["ok"] and report["passed"]==len(tests) and [x["status"] for x in report["entries"]]==["complete"]

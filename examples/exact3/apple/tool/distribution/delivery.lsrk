@@ -1,0 +1,22 @@
+@export_abi
+pub fn at_delivery_header(edit dst: Slice[u8]) -> i64:
+	return at_distribution_copy(s: at_distribution_delivery, edit dst:)
+
+@export_abi
+pub fn at_delivery_hooks(enabled, origin, account, probe: bool) -> u32:
+	if not enabled: return 0
+	if not origin or probe: return 1
+	if account: return 3
+	return 2
+
+@export_abi
+pub fn at_delivery_target_archive(edit dst: Slice[u8]) -> i64:
+	return at_distribution_copy(s: b"delivery", edit dst:)
+
+@export_abi
+pub fn at_delivery_link(enabled, simulator: bool, slot: u32, archive: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if not enabled: return 0
+	if slot==0: return at_distribution_target(simulator:, edit dst:)
+	if slot==1: return at_delivery_target_archive(edit dst:)
+	if slot==2: return at_distribution_copy(s: archive, edit dst:)
+	return 0

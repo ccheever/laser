@@ -7,17 +7,26 @@
   "commands": [
     "laser --version",
     "rustc --version",
+    "cargo run --locked --offline -q -p exact-apple-tool --example distribution_private",
     "cargo run --locked --offline -q -p exact-apple-tool --example distribution_vectors",
-    "laser test replay.lsrk --json --pilot-fuel=100000000"
+    "laser test replay.lsrk --json --pilot-fuel=100000000",
+    "node ./oracle/wasm.js distribution.wasm 179",
+    "cargo run --release --locked --offline -q"
   ],
   "rung1": {
     "command": "laser build distribution.lsrk --release --lean --static-lib libdistribution.a --emit-abi abi",
-    "approved": 241,
-    "residual": 68
+    "approved": 285,
+    "residual": 76
   },
   "rung2": {
     "vectors": 36,
-    "passed": 71,
+    "passed": 179,
     "failed": 0
+  },
+  "wasm": {
+    "command": "laser build wasm.lsrk --release --lean --target=wasm32 -o distribution.wasm",
+    "passed": 179,
+    "approved": 837,
+    "residual": 76
   }
 }

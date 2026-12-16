@@ -1,0 +1,91 @@
+@export_abi
+pub fn at_auth_header(edit dst: Slice[u8]) -> i64:
+	return at_distribution_copy(s: at_distribution_auth, edit dst:)
+
+@export_abi
+pub fn at_auth_start(edit dst: Slice[u8]) -> i64:
+	return at_distribution_copy(s: b"_exact_apple_auth_start", edit dst:)
+
+// Manifest::auth owns lookup and validation. The result borrows its
+// callback until the build has adopted all three pieces.
+@export_abi
+pub fn at_auth_prepare(present: bool, part: u32, callback: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if not present: return 0
+	if base_validate(callback)!=as_u64(callback.len): return -1
+	if part==0: return at_auth_header(edit dst:)
+	if part==1: return at_distribution_copy(s: b"apple/auth/swift/AuthHost.swift", edit dst:)
+	if part==2: return at_distribution_copy(s: callback, edit dst:)
+	return 0
+
+// Rust str::Debug, including invisible and grapheme-extending scalars.
+// Share the diagnostics owner's Unicode range table at the same Rust pin.
+fn at_distribution_hidden(cp: u32) -> bool:
+	if cp<127: return cp<32
+	var lo: u32=0
+	var hi=AT_DIAGNOSTICS_ESCAPES.len/3
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if base_word24(data: AT_DIAGNOSTICS_ESCAPES, i: mid*3)<=cp: lo=mid+1
+		else: hi=mid
+	return (lo&1)!=0
+
+fn at_distribution_literal(edit w: AtDistributionWriter, edit dst: Slice[u8], s: Slice[u8]) -> bool:
+	let start=at_distribution_put(edit w:, edit dst:, b: 34)
+	var at: u32=0
+	while at<s.len:
+		let scalar=base_scalar(s:, at:)
+		let x=as_u32(scalar)
+		if x==0xffffffff: return false
+		let end=as_u32(scalar>>32)
+		if x==0 or x==9 or x==10 or x==13 or x==34 or x==92:
+			let slash=at_distribution_put(edit w:, edit dst:, b: 92)
+			var c=as_u8(x)
+			if x==0: c=48
+			if x==9: c=116
+			if x==10: c=110
+			if x==13: c=114
+			let short=at_distribution_put(edit w:, edit dst:, b: c)
+		else if at_distribution_hidden(x):
+			let prefix=at_distribution_bytes(edit w:, edit dst:, s: b"\\u{")
+			var started=false
+			for j in 0..<6:
+				let digit=(x>>(20-j*4))&15
+				if digit!=0: started=true
+				if started:
+					let hex=at_distribution_put(edit w:, edit dst:, b: at_distribution_hex[digit])
+			let brace=at_distribution_put(edit w:, edit dst:, b: 125)
+		else:
+			for i in at..<end:
+				let raw=at_distribution_put(edit w:, edit dst:, b: s[i])
+		at=end
+	return at_distribution_put(edit w:, edit dst:, b: 34)
+
+@export_abi
+pub fn at_auth_hooks(callback: Slice[u8], edit dst: Slice[u8]) -> i64:
+	for pass in 0..<2:
+		var w=AtDistributionWriter(n: 0, emit: as_u8(pass))
+		let prefix=at_distribution_bytes(edit w:, edit dst:, s: at_distribution_before)
+		if not at_distribution_literal(edit w:, edit dst:, s: callback): return -1
+		let suffix=at_distribution_bytes(edit w:, edit dst:, s: at_distribution_after)
+		if w.n>as_u64(dst.len): return -as_i64(w.n)
+		if pass==1: return as_i64(w.n)
+	return -1
+
+fn at_distribution_target(simulator: bool, edit dst: Slice[u8]) -> i64:
+	if simulator: return at_distribution_copy(s: b"aarch64-apple-ios-sim", edit dst:)
+	return at_distribution_copy(s: b"aarch64-apple-ios", edit dst:)
+
+// Slots 0 and 1 request an archive. Only after success may the caller
+// append slots 2 onward. A zero result ends the argument sequence.
+@export_abi
+pub fn at_auth_link(enabled, simulator: bool, slot: u32, archive: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if not enabled: return 0
+	if slot==0: return at_distribution_target(simulator:, edit dst:)
+	if slot==1: return at_distribution_copy(s: b"auth", edit dst:)
+	if slot==2: return at_distribution_copy(s: b"-framework", edit dst:)
+	if slot==3: return at_distribution_copy(s: b"Security", edit dst:)
+	if slot==4 or slot==6: return at_distribution_copy(s: b"-Xlinker", edit dst:)
+	if slot==5: return at_distribution_copy(s: b"-u", edit dst:)
+	if slot==7: return at_auth_start(edit dst:)
+	if slot==8: return at_distribution_copy(s: archive, edit dst:)
+	return 0
