@@ -1,0 +1,27 @@
+// Test-only allocation failures in the second, instrumented Wasm build.
+// The first call fails the initial reservation, the second reaches the
+// validator but receives no frame. Neither may publish a selection.
+fn at_haptics_test_reserve(edit validation: Arena[u8], bytes: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if bytes.len==2: return false
+	return validation.fill(bytes.len,0)
+
+pub fn test_haptics_reservation_failure() -> bool:
+	facets no_gc, fuel
+	let bindings=b"\x07\x00\x00\x00success\x0e\x00\x00\x00haptics/x.ahap"
+	let log=b"\x00\x00\x00\x00\x0e\x00\x00\x00haptics/x.ahap\x00\x02\x00\x00\x00{}"
+	var dst: FixedArray[u8,128]=fixed_new()
+	return at_haptics_select(mapping: true, bindings:, log:, edit dst: dst.as_mut_slice())==0
+
+pub fn test_haptics_validation_failure() -> bool:
+	facets no_gc, fuel
+	let bindings=b"\x07\x00\x00\x00success\x0e\x00\x00\x00haptics/x.ahap"
+	let log=b"\x00\x00\x00\x00\x0e\x00\x00\x00haptics/x.ahap\x00\x03\x00\x00\x00{} "
+	var dst: FixedArray[u8,128]=fixed_new()
+	return at_haptics_select(mapping: true, bindings:, log:, edit dst: dst.as_mut_slice())==0
+
+pub fn test_haptics_row_failure() -> bool:
+	facets no_gc, fuel
+	let doc=b"{\"apple\":{\"haptics\":{\"success\":\"haptics/x.ahap\"}}}"
+	var dst: FixedArray[u8,128]=fixed_new()
+	return at_haptics_for_manifest(manifest: doc, log: b"", edit dst: dst.as_mut_slice())==0

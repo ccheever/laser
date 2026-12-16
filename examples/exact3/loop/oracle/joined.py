@@ -66,10 +66,12 @@ def group_source(folder, group, paths):
             module, names = match.groups()
             if module.endswith('/types.lsrk') and set(module.split('/')[:-1]) <= {'.', '..'}:
                 module = 'types.lsrk'
-            if module in {p.name for p in paths}:
-                continue
-            if module in {p.name for p in BASE}:
+            # A vendored name wins over a group fragment of the same file name.
+            symbols = [symbol.strip() for symbol in names.split(',')]
+            if module in {p.name for p in BASE} and all(x.startswith('base_') for x in symbols):
                 module = 'base.lsrk'
+            elif module in {p.name for p in paths}:
+                continue
             target = imports.setdefault(module, [])
             for symbol in names.split(','):
                 symbol = symbol.strip()
@@ -144,6 +146,15 @@ def combined(run, evidence, work, launch=True):
     with tempfile.TemporaryDirectory(dir=work) as temp:
         folder = Path(temp)
         shutil.copy('types.lsrk', folder)
+        # Published shared modules are imported by name; their tests stay in shared/.
+        shared = [p for p in sorted(Path('shared').glob('*.lsrk')) if not p.stem.endswith('_test')]
+        for path in shared:
+            shutil.copy(path, folder)
+        report['shared'] = {str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in shared}
+        if shared and launch:
+            report['checks']['shared'] = check_group(Path('shared'), dict(os.environ))
+            if report['checks']['shared']['exit']:
+                failed.append('shared')
         if Path('units/diagnostic.lsrk').exists():
             # The separate process services still build against these files.
             for name in ('text.lsrk', 'number.lsrk', 'fields.lsrk'):
@@ -255,6 +266,10 @@ def combined(run, evidence, work, launch=True):
             report['margins'] = int(run(['node','units/oracle/margin.js',folder/'loop.wasm',
                                           'units/oracle/margin.jsonl']))
             report['wasm_validation'].append('node units/oracle/margin.js loop.wasm units/oracle/margin.jsonl')
+            calls, shorts = map(int, run(['node','units/oracle/report.js',folder/'loop.wasm',
+                                          'units/oracle/report.jsonl']).split())
+            report['reports'] = dict(calls=calls, short_loans=shorts)
+            report['wasm_validation'].append('node units/oracle/report.js loop.wasm units/oracle/report.jsonl')
             report['scope'] = int(run(['node','units/oracle/scope.js',folder/'loop.wasm',
                                         'units/oracle/scope.jsonl']))
             report['wasm_validation'].append('node units/oracle/scope.js loop.wasm units/oracle/scope.jsonl')

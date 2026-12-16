@@ -1,0 +1,66 @@
+from "lean_emitter.lsrk" import CliLeanEmitter, cli_lean_append
+
+// The caller dispatches one expression, statement or node writer at
+// a time. Nothing from a failed list survives in the emitter.
+pub record CliLeanList:
+	kind: u32
+	first: u32
+	count: u32
+	next: u32
+	failure: u32
+	closed: bool
+
+sum CliLeanItem:
+	Expression
+	Statement
+	Node
+	Invalid
+
+fn cli_lean_item(kind: u32) -> CliLeanItem:
+	if kind==0: return CliLeanItem.Expression
+	if kind==1: return CliLeanItem.Statement
+	if kind==2: return CliLeanItem.Node
+	return CliLeanItem.Invalid
+
+pub fn cli_list_begin(emitter: CliLeanEmitter, kind, count: u32) -> CliLeanList:
+	return CliLeanList(kind: kind,first: emitter.count,count: count,next: 0,failure: 4294967295,closed: false)
+
+// Operations 1, 2 and 3 invoke expr, stmt and node respectively.
+// Operation 4 finishes the list, 0 refuses a stale or invalid turn.
+pub fn cli_list_request(turn: CliLeanList) -> u32:
+	if turn.closed or turn.next>turn.count: return 0
+	let op=cli_lean_item(turn.kind)
+	var code: u32=0
+	match op:
+		CliLeanItem.Expression: code=1
+		CliLeanItem.Statement: code=2
+		CliLeanItem.Node: code=3
+		CliLeanItem.Invalid: return 0
+	if turn.next==turn.count: return 4
+	return code
+
+fn cli_list_discard(edit turn: CliLeanList, edit emitter: CliLeanEmitter, edit bytes: Arena[u8], error: u32) -> bool:
+	facets no_gc, fuel
+	let added=emitter.count-turn.first
+	for i in 0..<added: bytes.pop()
+	emitter.count=turn.first
+	turn.closed=true
+	turn.failure=error
+	return false
+
+pub fn cli_list_supply(edit turn: CliLeanList, edit emitter: CliLeanEmitter, edit bytes: Arena[u8], operation, index, error: u32, text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	requires emitter.first<=bytes.len
+	requires emitter.count==bytes.len-emitter.first
+	requires turn.first<=emitter.count
+	if operation==0 or operation!=cli_list_request(turn) or index!=turn.next: return false
+	if error!=4294967295: return cli_list_discard(edit turn:,edit emitter:,edit bytes:,error:)
+	var ok=true
+	if index==0: ok=cli_lean_append(edit emitter:,edit bytes:,text: b"[")
+	else if operation!=4: ok=cli_lean_append(edit emitter:,edit bytes:,text: b", ")
+	if ok and operation==4: ok=cli_lean_append(edit emitter:,edit bytes:,text: b"]")
+	else if ok: ok=cli_lean_append(edit emitter:,edit bytes:,text:)
+	if not ok: return cli_list_discard(edit turn:,edit emitter:,edit bytes:,error:)
+	if operation==4: turn.closed=true
+	else: turn.next+=1
+	return true

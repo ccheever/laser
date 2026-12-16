@@ -35,8 +35,11 @@ def inspect(name):
 
 if __name__ == "__main__":
     files = Path("SOURCES").read_text().split()
-    result = {name: inspect(name) for name in sys.argv[1:] or files}
-    report = json.dumps(result, indent=2, sort_keys=True)
-    print(report)
-    if set(result) == set(files):
-        (Path(os.environ["CARGO_TARGET_DIR"])/"layout-jobs"/"mutations.json").write_text(report + "\n")
+    consumers = Path("CONSUMERS").read_text().split()
+    result = {name: inspect(name) for name in sys.argv[1:] or files+consumers}
+    target=Path(os.environ["CARGO_TARGET_DIR"])/"layout-jobs"
+    for manifest,output in [(files,"mutations.json"),(consumers,"seam-mutations.json")]:
+        if set(manifest)<=set(result):
+            subset={name:result[name] for name in manifest}
+            (target/output).write_text(json.dumps(subset,indent=2,sort_keys=True)+"\n")
+    print(json.dumps(result,indent=2,sort_keys=True))

@@ -1,3 +1,10 @@
+fn la_make_slot(lo,hi: u64, edit env: Slice[u64], edit value: Slice[u64]) -> bool:
+	if env.len!=3 or value.len!=3 or hi!=0: return false
+	for i in 0..<3:
+		value[i]=env[i]
+		env[i]=0
+	return true
+
 // Drive the same directory as the generic adapter. Never supply old values
 // to the implementation. Return each optional triple in the output loan.
 @export_abi
@@ -9,6 +16,7 @@ pub fn la_slot_trace(src: Slice[u32], edit dst: Slice[u32], edit meta: Slice[u64
 	var reply: FixedArray[u64, 3]=fixed_new()
 	var cursor: FixedArray[u64, 3]=fixed_new()
 	var value: FixedArray[u64, 3]=fixed_new()
+	var prepared: FixedArray[u64, 3]=fixed_new()
 	let n=src.len/6
 	if src.len!=n*6 or dst.len!=n*4: return 0
 	for i in 0..<n:
@@ -35,11 +43,16 @@ pub fn la_slot_trace(src: Slice[u32], edit dst: Slice[u32], edit meta: Slice[u64
 			if reply[0]!=0:
 				let slot=as_u32(reply[0])
 				if op==26: key=slots.at(slot).lo
-				for j in 0..<3:
-					value[j]=as_u64(src[at+3+j])
-				let code=la_value_exchange(edit slots:, edit words:, slot:, lo: key, hi: 0, take: op!=20, edit value: value.as_mut_slice())
-				if code==0: return i
-				present=code==2
+				if op==20:
+					for j in 0..<3:
+						prepared[j]=as_u64(src[at+3+j])
+					let created=la_page_make_with(edit slots:, edit words:, slot:, lo: key, hi: 0, fresh: true, edit env: prepared.as_mut_slice(), edit value: value.as_mut_slice(), make: la_make_slot)
+					if created!=1 and created!=2: return i
+					present=created==2
+				else:
+					let code=la_value_exchange(edit slots:, edit words:, slot:, lo: key, hi: 0, take: true, edit value: value.as_mut_slice())
+					if code==0: return i
+					present=code==2
 			else:
 				if op==20: return i
 		let base=i*4

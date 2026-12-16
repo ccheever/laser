@@ -88,6 +88,9 @@ def read_group(name,row,group,evidence=None):
     if name=="waits":
         assert data["compiler"]==os.environ["K_PIN"] and data["exact3"]==os.environ["EXACT3_PIN"]
         portable=data["rung2"]["portable"]
+        if "recorded" in data["rung2"]["mutations"]:
+            stats.update(command="python3 ../oracle/wait_replay.py (in staged waits)",
+                         sample=data["rung2"]["mutations"]["recorded"])
         stats.update(lean=portable["lean"],tests=portable["tests"],
                      mutations=data["rung2"]["mutations"]["files"],
                      vectors=data["rung2"]["native"]["native"],
@@ -159,7 +162,12 @@ def execute(name,group,library,build):
     if name=="checks" and build["ok"] and all(n in implementations for n in ("archive","sources","jobs","editing")):
         env["SES_JOINED"]=str(library)
     print("Checking",name,flush=True)
-    status=subprocess.call([str((group/"check.sh").resolve())],env=env)
+    from wait_replay import FROZEN,inputs
+    if name=="waits" and inputs(group)==FROZEN:
+        runner=Path("oracle/wait_replay.py").resolve()
+        status=subprocess.call([sys.executable,str(runner)],env=env,cwd=group)
+    else:
+        status=subprocess.call([str((group/"check.sh").resolve())],env=env)
     if path.stat().st_mtime_ns==prev:
         raise RuntimeError("no new group evidence")
     if name=="carriers":

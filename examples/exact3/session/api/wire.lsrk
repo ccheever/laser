@@ -193,6 +193,17 @@ const SA_OUTBOUND: u32=2147483648
 @export_abi
 pub fn sa_encode(kind: u32, s: Slice[u8], edit tape: Slice[u32], edit nodes: Slice[u64], edit text: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
+	// Empty loans select K's local working set. Larger values and
+	// diagnostics can retry with the caller's growable slices.
+	if tape.len==0 and nodes.len==0 and text.len==0:
+		var index: FixedArray[u32, 256]=fixed_new()
+		var findings: FixedArray[u64, 256]=fixed_new()
+		var bytes: FixedArray[u8, 256]=fixed_new()
+		return sa_encode_into(kind:, s:, edit tape: index.as_mut_slice(), edit nodes: findings.as_mut_slice(), edit text: bytes.as_mut_slice(), edit dst:)
+	return sa_encode_into(kind:, s:, edit tape:, edit nodes:, edit text:, edit dst:)
+
+fn sa_encode_into(kind: u32, s: Slice[u8], edit tape: Slice[u32], edit nodes: Slice[u64], edit text: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
 	if not base_accept(s):
 		if kind>=SA_OUTBOUND:
 			if dst.len<s.len: return -1

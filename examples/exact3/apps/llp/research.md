@@ -107,11 +107,15 @@ empty needles and mixed case.
 
 ## Results at the pin
 
-The three native arms and Wasm each passed 89 tests. All 13 seeded
-mutations failed parity. The adapter matched 85 reference vectors.
-The main K unit has 391 sites approved by Lean and 181 residual sites.
-Including Markdown, the integrated library has 1843 approved sites and
-4385 residual sites. This total includes the application.
+At compiler 335a4d45 the three native arms and Wasm each passed
+439 tests. All 17 seeded mutations failed parity. The
+adapter matched 429 reference vectors. The main K unit has
+422 sites approved by Lean and 192 residual sites.
+Including Markdown, the integrated library has 2273 approved sites and
+2718 residual sites. This total includes the application.
+
+The paired timings below were measured at compiler 2f0700f0 and were not
+repeated in this round.
 
 In pairs 1 through 9 the Rust median was 8,333,169 ns per batch
 and the K median was 46,304,376 ns. The median paired K/Rust
@@ -125,9 +129,10 @@ K was slower. Shipping Rust remains in place.
 The private boundary suite passed 6 more tests on all three native arms
 and on Wasm. Its results are separate in evidence.json.
 
-The original kmutate logs in oracle/kmutate cover 6 K files. Of 104
-sampled changes, 91 were refused immediately, 12 survived and
-1 timed out. The expanded checks rejected 11 on replay. See
-oracle/rechecked.tsv for the individual outcomes. The remaining 2
-changes preserve behavior for the reasons in mutation-survivors.tsv.
-These are samples. They cannot establish full branch coverage.
+kmutate sampled every condition and arithmetic fault and 30 constants in
+each of the 6 K files, seed 2. Of 886 sampled changes, 753 were
+refused at once and 133 survived. None timed out. After the added
+vectors and tests, 103 of the survivors are refused on recheck. The
+other 30 preserve behavior for the reasons in mutation-survivors.tsv.
+oracle/rechecked.tsv has each outcome. These are samples. They cannot
+establish full branch coverage.

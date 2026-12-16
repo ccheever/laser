@@ -16,6 +16,30 @@
       "status": 0
     },
     {
+      "cmd": "$LASER check host_update.lsrk",
+      "status": 1
+    },
+    {
+      "cmd": "rustc --edition=2021 -O compare.rs -L . -lstatic=data -o compare",
+      "status": 0
+    },
+    {
+      "cmd": "./compare",
+      "status": 0
+    },
+    {
+      "cmd": "$LASER build client.lsrk --release --lean --static-lib librows.a --emit-abi abi --target=native64 --json",
+      "status": 0
+    },
+    {
+      "cmd": "rustc --edition=2021 -O rows.rs -L . -lstatic=rows -o rows",
+      "status": 0
+    },
+    {
+      "cmd": "./rows",
+      "status": 0
+    },
+    {
       "cmd": "rustc --edition=2021 -O samples.rs",
       "status": 0
     },
@@ -42,6 +66,22 @@
     {
       "cmd": "node ../oracle/wasm_test.js probe.wasm",
       "status": 0
+    },
+    {
+      "cmd": "$LASER test probe.lsrk --json",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test probe.lsrk --json",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test probe.lsrk --json",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test probe.lsrk --json",
+      "status": 1
     },
     {
       "cmd": "$LASER test probe.lsrk --json",
@@ -104,17 +144,37 @@
     "window_changes_restart_only_the_feed_that_reads_the_changed_field": 14
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "sha256": "1f624603c012811f27e85ab739a681ba529559381c61ba3f3ded6178cdf420f6",
+  "sha256": "11fecdabb8a364ae29ddd51c3c0d786e4edd30fdb27dd3cab9e84e39c742870c",
   "native64": {
-    "approved": 122,
-    "residual": 83
+    "approved": 220,
+    "residual": 153
   },
   "wasm32": {
-    "approved": 122,
-    "residual": 83
+    "approved": 220,
+    "residual": 153
+  },
+  "base": {
+    "vendor/base/007/text.lsrk": [
+      "005",
+      "006",
+      "007"
+    ]
+  },
+  "host_update": "] Error line 3:1 (78..181): function parameters require a private function. Export a wrapper with a concrete target",
+  "generated": {
+    "clock_inputs": 1000,
+    "visits": 812,
+    "headers": 1000000,
+    "messages": 1000000,
+    "invalid_utf8": 71424
+  },
+  "row_import": {
+    "modules": 3,
+    "approved": 46,
+    "residual": 49
   },
   "replay": {
-    "passed": 63,
+    "passed": 74,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -122,9 +182,58 @@
     ],
     "failed": 0
   },
-  "wasm_tests": 63,
+  "wasm_tests": 74,
   "sweeps": {
+    "header_rows": {
+      "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "cmd": "./oracle/sweep.sh header_rows",
+      "seeded": 36,
+      "refused": 36,
+      "targeted": [
+        "flags=flags|1",
+        "flags=flags|2"
+      ],
+      "failed_tests": 1,
+      "source": "a7f93eeae52e4c010f69c71ca975e2fc666d2f890bbc29b7757593edc2d67df5"
+    },
+    "header_batch": {
+      "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "cmd": "./oracle/sweep.sh header_batch",
+      "seeded": 40,
+      "refused": 39,
+      "targeted": [
+        "spans[0]=saved[0]",
+        "spans[0]=saved[1]"
+      ],
+      "failed_tests": 2,
+      "source": "8fd26f59b84d5342d2348e30c19f7be7e9d6739c54403d1e17b857e1cad0ea5c"
+    },
+    "visits": {
+      "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "cmd": "./oracle/sweep.sh visits",
+      "seeded": 40,
+      "refused": 40,
+      "targeted": [
+        "f[0]+=1",
+        "f[0]+=2"
+      ],
+      "failed_tests": 2,
+      "source": "1614b55f988a3f9b19ad5c8567419a6370517b4006d03d6b00a47a2d8e5354e7"
+    },
+    "surface": {
+      "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "cmd": "./oracle/sweep.sh surface",
+      "seeded": 40,
+      "refused": 38,
+      "targeted": [
+        "mid=end+target.len",
+        "mid=end+text.len"
+      ],
+      "failed_tests": 2,
+      "source": "3cd891938cd6c5aaa341d2b541e6f857b29d0dbdccc53052f7972132e8faa53b"
+    },
     "authority": {
+      "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
       "cmd": "./oracle/sweep.sh authority",
       "seeded": 40,
       "refused": 40,
@@ -136,6 +245,7 @@
       "source": "09736eaaf02183c09b4861216d19db63aa1456c62931ad02fb57df5790ea9f9a"
     },
     "subscriptions": {
+      "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
       "cmd": "./oracle/sweep.sh subscriptions",
       "seeded": 40,
       "refused": 40,
@@ -147,6 +257,7 @@
       "source": "f5ac8787f98b8ebd73b5e5bd89b1a0b09a1f1a20d511a35fc6d74ecd8ad0bd5d"
     },
     "ibex_carrier": {
+      "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
       "cmd": "./oracle/sweep.sh ibex_carrier",
       "seeded": 40,
       "refused": 40,
@@ -158,6 +269,7 @@
       "source": "3970fc1ef685b75b46a5cfd7ada0d5229d8f90dccbe3650df7b0eabcd0cf2fe5"
     },
     "facts": {
+      "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
       "cmd": "./oracle/sweep.sh facts",
       "seeded": 40,
       "refused": 40,
@@ -169,6 +281,7 @@
       "source": "7d28a59351591aab8092ba97f8e72ed78f94c1110b9e5635964b507cc0a3be75"
     },
     "replies": {
+      "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
       "cmd": "./oracle/sweep.sh replies",
       "seeded": 40,
       "refused": 39,
@@ -180,6 +293,7 @@
       "source": "5cfa4efe3cf8e43193c7a49070d951ee207ce039bdf51869b30ca159e0efa0c4"
     },
     "clock": {
+      "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
       "cmd": "./oracle/sweep.sh clock",
       "seeded": 40,
       "refused": 40,
@@ -188,9 +302,10 @@
         "if due==3: batch"
       ],
       "failed_tests": 1,
-      "source": "946b53180c23e52c53c4121d3bd0941698e38615db8816357a6e08640424a3b5"
+      "source": "8d1e5a3cd607fb300590b2c358ebb4ed7478cdc3868e9651e32226caf9672de4"
     },
     "delivery": {
+      "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
       "cmd": "./oracle/sweep.sh delivery",
       "seeded": 40,
       "refused": 40,
@@ -202,6 +317,7 @@
       "source": "7a0a669dd8e1480e4ad2759dacab86283853dd8bbf845e18f2904256efced51d"
     },
     "kept": {
+      "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
       "cmd": "./oracle/sweep.sh kept",
       "seeded": 40,
       "refused": 40,
@@ -215,7 +331,7 @@
   },
   "joined": {
     "command": "lead oracle/combined.py assemble, laser check joined.lsrk",
-    "sha256": "70031f1592444def8b83f15d8e441057dbcfcbe607fcde544c359bd145cdb3ce"
+    "sha256": "09208b0536adfec0fc6aadb5921cdb40366330c166676f46749c21ccf77b5e64"
   },
   "integration": {
     "RUSTFLAGS": "--cfg exact_native --cfg exact_typography --cfg exact_app_calls --cfg exact_canvas_images",
@@ -321,6 +437,38 @@
           "semantics/difftest/src/mirror.rs:176:35:\ninsertion index (is 1094713344) should be <= len (is 0)"
         ]
       },
+      "skip-ce_data_visit_step": {
+        "cmd": "cargo test --offline --locked --no-fail-fast -p exact-core-engine --features exact-core-engine/app-modules,exact-core-engine/ibex-carrier --lib type_from_host_and_clock",
+        "exit": 101,
+        "CE_DATA_SKIP": "ce_data_visit_step",
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "skip-ce_data_headers": {
+        "cmd": "cargo test --offline --locked --no-fail-fast -p exact-core-engine --features exact-core-engine/app-modules,exact-core-engine/ibex-carrier --lib kept_conditional_304",
+        "exit": 101,
+        "CE_DATA_SKIP": "ce_data_headers",
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "skip-ce_data_surface_drain": {
+        "cmd": "cargo test --offline --locked --no-fail-fast -p exact-core-engine --features exact-core-engine/app-modules,exact-core-engine/ibex-carrier --test surface_messages chronobounce_post_message",
+        "exit": 101,
+        "CE_DATA_SKIP": "ce_data_surface_drain",
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
+      "skip-ce_data_surface_push": {
+        "cmd": "cargo test --offline --locked --no-fail-fast -p exact-core-engine --features exact-core-engine/app-modules,exact-core-engine/ibex-carrier --test surface_messages plant_life_post_message",
+        "exit": 101,
+        "CE_DATA_SKIP": "ce_data_surface_push",
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0
+      },
       "skip-ce_publish_module_value": {
         "cmd": "cargo test --offline --locked --no-fail-fast -p exact-core-engine --features exact-core-engine/app-modules,exact-core-engine/ibex-carrier --test local_modules live_samples_commit",
         "exit": 101,
@@ -394,6 +542,7 @@
       "ce_data_due_finish",
       "ce_data_due_result",
       "ce_data_firing",
+      "ce_data_headers",
       "ce_data_keep_commit",
       "ce_data_land",
       "ce_data_limit_total",
@@ -404,21 +553,21 @@
       "ce_data_path_released_http",
       "ce_data_routed",
       "ce_data_sample_reply",
+      "ce_data_visit_begin",
+      "ce_data_visit_step",
       "ce_deliver_reply",
       "ce_work_events"
     ],
     "cases": {
       "kept_answers_tests::core_kept_first_frame_round_trip_and_invariants_1240_002": [
-        "cd_extract_validators",
-        "cd_forbids_keep",
         "cd_kept_declared",
         "ce_accepts_reply",
         "ce_cancelled_work",
         "ce_capability_info",
         "ce_capability_ticket",
         "ce_check_reply_admitted",
-        "ce_data_conditional",
         "ce_data_delivery_step",
+        "ce_data_headers",
         "ce_data_keep_commit",
         "ce_data_land",
         "ce_data_lookup",
@@ -432,8 +581,6 @@
         "ce_work_events"
       ],
       "kept_answers_tests::account_keyed_secret_keep_isolates_accounts_and_refuses_unscoped_sessions_1172_009": [
-        "cd_extract_validators",
-        "cd_forbids_keep",
         "cd_kept_declared",
         "ce_accepts_reply",
         "ce_cancelled_work",
@@ -444,6 +591,7 @@
         "ce_data_call_visits",
         "ce_data_call_write",
         "ce_data_delivery_step",
+        "ce_data_headers",
         "ce_data_keep_commit",
         "ce_data_land",
         "ce_data_lookup",
@@ -456,16 +604,14 @@
         "ce_work_events"
       ],
       "kept_answers_tests::kept_conditional_304_promotes_current_zero_rewrite_and_scrubs_vary_star_or_no_store_1240_004": [
-        "cd_extract_validators",
-        "cd_forbids_keep",
         "cd_kept_declared",
         "ce_accepts_reply",
         "ce_cancelled_work",
         "ce_capability_info",
         "ce_capability_ticket",
         "ce_check_reply_admitted",
-        "ce_data_conditional",
         "ce_data_delivery_step",
+        "ce_data_headers",
         "ce_data_keep_bind",
         "ce_data_keep_commit",
         "ce_data_land",
@@ -489,6 +635,7 @@
         "ce_data_call_visits",
         "ce_data_call_write",
         "ce_data_delivery_step",
+        "ce_data_headers",
         "ce_data_land",
         "ce_data_path_check_reply_admitted",
         "ce_data_path_deliver_reply",
@@ -513,6 +660,7 @@
         "ce_data_call_visits",
         "ce_data_call_write",
         "ce_data_delivery_step",
+        "ce_data_headers",
         "ce_data_land",
         "ce_data_path_check_reply_admitted",
         "ce_data_path_deliver_reply",
@@ -533,6 +681,7 @@
         "ce_data_call_visits",
         "ce_data_call_write",
         "ce_data_delivery_step",
+        "ce_data_headers",
         "ce_data_land",
         "ce_data_path_check_reply_admitted",
         "ce_data_path_deliver_reply",
@@ -557,6 +706,7 @@
         "ce_capability_ticket",
         "ce_check_reply_admitted",
         "ce_data_delivery_step",
+        "ce_data_headers",
         "ce_data_land",
         "ce_data_lookup",
         "ce_data_path_cancelled_work",
@@ -575,6 +725,7 @@
         "ce_capability_ticket",
         "ce_check_reply_admitted",
         "ce_data_delivery_step",
+        "ce_data_headers",
         "ce_data_land",
         "ce_data_lookup",
         "ce_data_path_cancelled_work",
@@ -612,6 +763,7 @@
         "ce_capability_ticket",
         "ce_check_reply_admitted",
         "ce_data_delivery_step",
+        "ce_data_headers",
         "ce_data_land",
         "ce_data_lookup",
         "ce_data_path_check_reply_admitted",
@@ -631,6 +783,7 @@
         "ce_data_call_visits",
         "ce_data_call_write",
         "ce_data_delivery_step",
+        "ce_data_headers",
         "ce_data_land",
         "ce_data_path_check_reply_admitted",
         "ce_data_path_deliver_reply",
@@ -641,21 +794,26 @@
       ],
       "chronobounce_post_message_drains_fifo_and_surface_updates_hud": [
         "ce_data_fact_source",
-        "ce_pop_surface_message",
+        "ce_data_surface_count",
+        "ce_data_surface_drain",
+        "ce_data_surface_push",
         "ce_set_surface_record",
-        "ce_take_surface_messages",
         "ce_update_host_facts",
         "ce_work_events"
       ],
       "plant_life_post_message_drains_fifo_and_surface_updates_hud": [
         "ce_data_fact_source",
+        "ce_data_surface_count",
+        "ce_data_surface_drain",
+        "ce_data_surface_push",
         "ce_set_surface_record",
-        "ce_take_surface_messages",
         "ce_update_host_facts",
         "ce_work_events"
       ],
       "seeded_dropped_or_reordered_surface_messages_are_refused": [
-        "ce_take_surface_messages",
+        "ce_data_surface_count",
+        "ce_data_surface_drain",
+        "ce_data_surface_push",
         "ce_work_events"
       ],
       "surface_record_enforces_size_limit_unread_ignore_and_duplicate_key_refusal": [

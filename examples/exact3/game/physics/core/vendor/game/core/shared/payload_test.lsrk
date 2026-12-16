@@ -1,0 +1,183 @@
+from "payload.lsrk" import GcPayload, GcPayloadPool, GcPayloadCell, gc_payload_pool, gc_payload_empty, gc_payload_find, gc_payload_put, gc_payload_read, gc_payload_write, gc_payload_share, gc_payload_restore, gc_payload_release
+
+fn gc_payload_tick(edit pool: GcPayloadPool, edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], edit root: GcPayload, seed: u8) -> bool:
+	facets no_gc, fuel
+	var value: FixedArray[u8, 4]=fixed_new()
+	if not gc_payload_read(edit cells:, edit bytes:, root:, edit dst: value.as_mut_slice()): return false
+	if not gc_payload_write(edit pool:, edit cells:, edit bytes:, edit root:, index: 1, value: value[1]^seed): return false
+	return gc_payload_write(edit pool:, edit cells:, edit bytes:, edit root:, index: 3, value: value[3]+1)
+
+fn gc_payload_observe(edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], root: GcPayload, edit dst: Slice[u8], at: u32) -> bool:
+	facets no_gc, fuel
+	var value: FixedArray[u8, 4]=fixed_new()
+	if not gc_payload_read(edit cells:, edit bytes:, root:, edit dst: value.as_mut_slice()): return false
+	for i in 0..<4: dst[at+i]=value[i]
+	return true
+
+@export_abi
+pub fn gc_payload_trace(seed: u8, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if dst.len!=40: return false
+	var pool=gc_payload_pool(12)
+	var cells: Arena[GcPayloadCell]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var live=gc_payload_empty(47)
+	var capture=gc_payload_empty(47)
+	var other=gc_payload_empty(47)
+	var held=gc_payload_empty(47)
+	var initial: FixedArray[u8, 4]=fixed_new()
+	initial[0]=seed
+	initial[2]=255
+	initial[3]=9
+	if not gc_payload_put(edit pool:, edit cells:, edit bytes:, edit root: live, value: initial.as_slice()): return false
+	if not gc_payload_share(edit cells:, source: live, edit dst: capture): return false
+	if not gc_payload_share(edit cells:, source: capture, edit dst: other): return false
+	if gc_payload_find(edit cells:, root: live).claims!=3: return false
+	if not gc_payload_observe(edit cells:, edit bytes:, root: live, edit dst:, at: 0): return false
+	if not gc_payload_tick(edit pool:, edit cells:, edit bytes:, edit root: live, seed:): return false
+	if not gc_payload_observe(edit cells:, edit bytes:, root: live, edit dst:, at: 4): return false
+	if not gc_payload_observe(edit cells:, edit bytes:, root: other, edit dst:, at: 8): return false
+	for i in 0..<2:
+		if not gc_payload_tick(edit pool:, edit cells:, edit bytes:, edit root: other, seed:): return false
+	if not gc_payload_observe(edit cells:, edit bytes:, root: other, edit dst:, at: 12): return false
+	if not gc_payload_observe(edit cells:, edit bytes:, root: live, edit dst:, at: 16): return false
+	if gc_payload_restore(edit cells:, capture:, edit live:, edit held:)!=2: return false
+	if not gc_payload_release(edit pool:, edit cells:, edit bytes:, edit root: held): return false
+	if not gc_payload_observe(edit cells:, edit bytes:, root: live, edit dst:, at: 20): return false
+	if gc_payload_restore(edit cells:, capture:, edit live:, edit held:)!=1: return false
+	if not gc_payload_observe(edit cells:, edit bytes:, root: live, edit dst:, at: 24): return false
+	if not gc_payload_observe(edit cells:, edit bytes:, root: other, edit dst:, at: 28): return false
+	if not gc_payload_tick(edit pool:, edit cells:, edit bytes:, edit root: live, seed:): return false
+	if not gc_payload_observe(edit cells:, edit bytes:, root: live, edit dst:, at: 32): return false
+	if not gc_payload_observe(edit cells:, edit bytes:, root: capture, edit dst:, at: 36): return false
+	if not gc_payload_release(edit pool:, edit cells:, edit bytes:, edit root: capture): return false
+	if not gc_payload_release(edit pool:, edit cells:, edit bytes:, edit root: live): return false
+	if not gc_payload_release(edit pool:, edit cells:, edit bytes:, edit root: other): return false
+	return pool.used==0 and cells.len==3 and bytes.len==12
+
+pub fn test_gc_payload_checkpoint() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 40]=fixed_new()
+	if not gc_payload_trace(seed: 255, edit dst: dst.as_mut_slice()): return false
+	if dst[5]!=255 or dst[7]!=10 or dst[9]!=0 or dst[11]!=9: return false
+	if dst[13]!=0 or dst[15]!=11 or dst[17]!=255 or dst[19]!=10: return false
+	if dst[23]!=9 or dst[27]!=9 or dst[31]!=11 or dst[35]!=10: return false
+	return dst[36]==255 and dst[37]==0 and dst[38]==255 and dst[39]==9
+
+pub fn test_gc_payload_reservations() -> bool:
+	facets no_gc, fuel
+	var pool=gc_payload_pool(3)
+	var cells: Arena[GcPayloadCell]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var one: Arena[u8]=arena_new(1)
+	var small: Arena[GcPayloadCell]=arena_new(1)
+	var a=gc_payload_empty(0)
+	var b=gc_payload_empty(0)
+	var pair: FixedArray[u8, 2]=fixed_new()
+	pair[0]=13
+	pair[1]=7
+	if gc_payload_put(edit pool:, edit cells:, edit bytes: one, edit root: a, value: pair.as_slice()): return false
+	if gc_payload_put(edit pool:, edit cells: small, edit bytes:, edit root: a, value: pair.as_slice()): return false
+	if pool.used!=0 or pool.limit!=3 or a.slot!=0 or a.generation!=0 or a.kind!=0: return false
+	if not gc_payload_put(edit pool:, edit cells:, edit bytes:, edit root: a, value: pair.as_slice()): return false
+	if a.slot!=0 or a.generation!=1 or pool.used!=2: return false
+	if not gc_payload_share(edit cells:, source: a, edit dst: b): return false
+	if gc_payload_write(edit pool:, edit cells:, edit bytes:, edit root: a, index: 0, value: 9): return false
+	if a.slot!=b.slot or gc_payload_find(edit cells:, root: b).claims!=2 or pool.used!=2: return false
+	if not gc_payload_release(edit pool:, edit cells:, edit bytes:, edit root: b): return false
+	if gc_payload_write(edit pool:, edit cells:, edit bytes:, edit root: a, index: 2, value: 9): return false
+	if not gc_payload_write(edit pool:, edit cells:, edit bytes:, edit root: a, index: 1, value: 5): return false
+	if not gc_payload_read(edit cells:, edit bytes:, root: a, edit dst: pair.as_mut_slice()): return false
+	if pair[0]!=13 or pair[1]!=5 or cells.len!=1: return false
+	pool.limit=4
+	if gc_payload_put(edit pool:, edit cells:, edit bytes:, edit root: a, value: pair.as_slice()): return false
+	if not gc_payload_put(edit pool:, edit cells:, edit bytes:, edit root: b, value: pair.as_slice()): return false
+	if b.slot!=1 or b.generation!=1 or pool.used!=4: return false
+	if not gc_payload_release(edit pool:, edit cells:, edit bytes:, edit root: a): return false
+	if pool.used!=2 or gc_payload_find(edit cells:, root: b).start!=0: return false
+	return bytes.at(0)==13 and bytes.at(1)==5 and a.generation==0
+
+pub fn test_gc_payload_generations() -> bool:
+	facets no_gc, fuel
+	var pool=gc_payload_pool(9)
+	var cells: Arena[GcPayloadCell]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var a=gc_payload_empty(18446744073709551615)
+	var b=gc_payload_empty(a.kind)
+	var other=gc_payload_empty(0)
+	var value: FixedArray[u8, 1]=fixed_new()
+	value[0]=93
+	if gc_payload_share(edit cells:, source: a, edit dst: other): return false
+	if not gc_payload_share(edit cells:, source: a, edit dst: b): return false
+	if not gc_payload_release(edit pool:, edit cells:, edit bytes:, edit root: b): return false
+	if gc_payload_read(edit cells:, edit bytes:, root: a, edit dst: value.as_mut_slice()): return false
+	if not gc_payload_put(edit pool:, edit cells:, edit bytes:, edit root: a, value: value.as_slice()): return false
+	var stale=a
+	if not gc_payload_release(edit pool:, edit cells:, edit bytes:, edit root: a): return false
+	if gc_payload_release(edit pool:, edit cells:, edit bytes:, edit root: stale): return false
+	let missing=gc_payload_find(edit cells:, root: stale)
+	if missing.claims!=0 or missing.generation!=0 or missing.kind!=0 or missing.size!=0 or missing.start!=0: return false
+	if not gc_payload_put(edit pool:, edit cells:, edit bytes:, edit root: a, value: value.as_slice()): return false
+	if a.generation!=2 or a.slot!=0 or cells.len!=1: return false
+	if gc_payload_share(edit cells:, source: stale, edit dst: b): return false
+	if gc_payload_share(edit cells:, source: stale, edit dst: a): return false
+	if gc_payload_find(edit cells:, root: stale).claims!=0: return false
+	if gc_payload_restore(edit cells:, capture: stale, edit live: a, edit held: b)!=0: return false
+	if gc_payload_restore(edit cells:, capture: a, edit live: stale, edit held: b)!=0: return false
+	if gc_payload_restore(edit cells:, capture: other, edit live: a, edit held: b)!=0: return false
+	if gc_payload_restore(edit cells:, capture: b, edit live: a, edit held: other)!=0: return false
+	var wrong=a
+	wrong.kind=0
+	if gc_payload_find(edit cells:, root: wrong).claims!=0: return false
+	var cell=cells.at(0)
+	cell.claims=18446744073709551615
+	cells[0]=cell
+	if gc_payload_share(edit cells:, source: a, edit dst: b): return false
+	cell.claims=1
+	cell.generation=4294967295
+	a.generation=cell.generation
+	cells[0]=cell
+	if not gc_payload_release(edit pool:, edit cells:, edit bytes:, edit root: a): return false
+	if not gc_payload_put(edit pool:, edit cells:, edit bytes:, edit root: a, value: value.as_slice()): return false
+	return a.slot==1 and a.generation==1 and cells.len==2 and pool.used==1
+
+pub fn test_gc_payload_absence() -> bool:
+	facets no_gc, fuel
+	var pool=gc_payload_pool(1)
+	var cells: Arena[GcPayloadCell]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var live=gc_payload_empty(7)
+	var held=gc_payload_empty(7)
+	let capture=gc_payload_empty(7)
+	var value: FixedArray[u8, 1]=fixed_new()
+	if not gc_payload_put(edit pool:, edit cells:, edit bytes:, edit root: live, value: value.as_slice().take(0)): return false
+	if gc_payload_read(edit cells:, edit bytes:, root: live, edit dst: value.as_mut_slice()): return false
+	if gc_payload_write(edit pool:, edit cells:, edit bytes:, edit root: live, index: 0, value: 1): return false
+	if gc_payload_restore(edit cells:, capture:, edit live:, edit held:)!=2: return false
+	if held.generation!=1 or live.generation!=0 or gc_payload_find(edit cells:, root: held).claims!=1: return false
+	if gc_payload_restore(edit cells:, capture:, edit live:, edit held:)!=0: return false
+	if not gc_payload_release(edit pool:, edit cells:, edit bytes:, edit root: held): return false
+	if gc_payload_restore(edit cells:, capture:, edit live:, edit held:)!=1: return false
+	if not gc_payload_put(edit pool:, edit cells:, edit bytes:, edit root: live, value: value.as_slice()): return false
+	if gc_payload_share(edit cells:, source: capture, edit dst: live): return false
+	if not gc_payload_share(edit cells:, source: live, edit dst: held): return false
+	if not gc_payload_release(edit pool:, edit cells:, edit bytes:, edit root: live): return false
+	return held.generation==2 and live.generation==0 and pool.used==1
+
+pub fn test_gc_payload_empty_at_limit() -> bool:
+	facets no_gc, fuel
+	var pool=gc_payload_pool(0)
+	var cells: Arena[GcPayloadCell]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var value: FixedArray[u8, 1]=fixed_new()
+	var empty=gc_payload_empty(0)
+	var other=gc_payload_empty(9)
+	var tail=gc_payload_empty(3)
+	if not gc_payload_put(edit pool:, edit cells:, edit bytes:, edit root: empty, value: value.as_slice().take(0)): return false
+	if gc_payload_put(edit pool:, edit cells:, edit bytes:, edit root: other, value: value.as_slice()): return false
+	pool.limit=1
+	if not gc_payload_put(edit pool:, edit cells:, edit bytes:, edit root: other, value: value.as_slice()): return false
+	if not gc_payload_put(edit pool:, edit cells:, edit bytes:, edit root: tail, value: value.as_slice().take(0)): return false
+	if not gc_payload_release(edit pool:, edit cells:, edit bytes:, edit root: other): return false
+	if gc_payload_find(edit cells:, root: empty).start!=0 or gc_payload_find(edit cells:, root: tail).start!=0: return false
+	return pool.used==0 and empty.generation==1 and tail.generation==1

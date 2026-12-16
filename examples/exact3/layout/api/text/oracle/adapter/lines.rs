@@ -1,7 +1,8 @@
 use alloc::rc::{Rc, Weak};
 use core::cell::RefCell;
+use k::owned::host::Session;
 use text_k as k;
-type Loan = Rc<RefCell<Vec<u32>>>;
+type Loan = Rc<RefCell<Session>>;
 
 fn glyph_input(g: &LineGlyph) -> [u32; 12] {
     [
@@ -92,7 +93,7 @@ pub struct LineIntern {
     hash: u64,
     supplied: bool,
     within: Option<crate::fragment::Within>,
-    loan: Weak<RefCell<Vec<u32>>>,
+    loan: Weak<RefCell<Session>>,
     state: [u32; 22],
 }
 impl LineIntern {
@@ -113,7 +114,10 @@ impl LineIntern {
     }
     pub fn of(records: Vec<LineRecord>) -> Self {
         let mut state = [0; 22];
-        k::la_text_line_op(8, 0, &mut [], &mut [], &mut state).unwrap();
+        assert_eq!(
+            k::la_text_line_op(8, 0, &mut [], &mut [], &mut state).unwrap(),
+            1
+        );
         Self {
             records: Some(records),
             hash: 0,
@@ -142,7 +146,7 @@ impl LineIntern {
     pub(crate) fn take_records(&mut self) -> Option<Vec<LineRecord>> {
         if let Some(loan) = self.loan.upgrade() {
             let mut store = loan.borrow_mut();
-            let p = k::la_text_line_op(5, 0, &mut [], &mut store, &mut self.state).unwrap();
+            let p = store.line_op(0, 5, 0, &mut self.state).unwrap();
             retire_transport(&mut store, p);
         }
         if !k::la_text_line_value(5, &[u32::from(self.records.is_some())], &mut []).unwrap() {
@@ -162,17 +166,28 @@ impl Drop for LineIntern {
 
 // Rust's graph drains the original Vec through Steps. Retire the separate
 // ABI representation here so it cannot enqueue a second graph release.
-fn retire_transport(store: &mut [u32], p: u32) {
+fn retire_transport(store: &mut Session, p: u32) {
+    assert_ne!(p, u32::MAX, "invalid retirement offset");
     if p != 0 {
-        while k::la_text_line_op(4, p, &mut [], store, &mut []).unwrap() == 0 {}
+        while store.line_op(0, 4, p, &mut []).unwrap() == 0 {}
     }
 }
 
-#[derive(Default)]
 pub(crate) struct InternedLines {
-    tree: Vec<u32>,
     store: Loan,
-    views: crate::no_std_collections::HashMap<u32, Rc<Vec<LineRecord>>>,
+    // These are the typed Rc values required by LineTable. K's radix
+    // leaf chooses the slot and determines when it can be reused.
+    views: Vec<Option<Rc<Vec<LineRecord>>>>,
+}
+impl Default for InternedLines {
+    fn default() -> Self {
+        let mut table = Session::new(1).unwrap();
+        table.create(0).unwrap();
+        Self {
+            store: Rc::new(RefCell::new(table)),
+            views: Vec::new(),
+        }
+    }
 }
 impl crate::pages::PageKey for LinesId {
     fn slot(&self) -> u128 {
@@ -186,36 +201,33 @@ impl LineTable for InternedLines {
             let rows = job.records.as_ref().expect("finished line lookup");
             let data = crate::pack::pack(rows);
             let n = rows.len().try_into().unwrap();
-            if !k::la_text_offer(&mut store, &data, n, job.hash, job.supplied, &mut job.state)
-                .unwrap()
-            {
-                let size = (store.first().copied().unwrap_or(1).max(1) as usize + data.len() + 7)
-                    .max(store.len().saturating_mul(2).min(u32::MAX as usize));
-                u32::try_from(size).expect("line store exceeds K capacity");
-                store.resize(size, 0);
-                assert!(
-                    k::la_text_offer(&mut store, &data, n, job.hash, job.supplied, &mut job.state)
-                        .unwrap()
-                );
-            }
+            assert!(
+                store
+                    .offer(0, &data, n, job.hash, job.supplied, &mut job.state)
+                    .unwrap()
+            );
             job.loan = Rc::downgrade(&self.store);
-        }
-        let capacity = self.views.len() * 18 + 23;
-        if self.tree.len() < capacity {
-            u32::try_from(capacity).expect("line index exceeds K capacity");
-            self.tree.resize(capacity, 0);
         }
         job.state[19] = budget.remaining;
         job.state[20] = budget.spent;
         let arena = Rc::as_ptr(&self.store) as usize as u64;
-        let status = k::la_text_poll(&mut self.tree, &mut store, &mut job.state, arena).unwrap();
+        let status = store.poll(0, &mut job.state, arena).unwrap();
         budget.remaining = job.state[19];
         budget.spent = job.state[20];
         let id = job.state[21];
         match status {
             0 => return None,
             1 => {
-                self.views.insert(id, Rc::new(job.records.take().unwrap()));
+                let slot = store.records(0, id).unwrap() as usize;
+                assert_ne!(slot, 0);
+                if self.views.len() <= slot {
+                    self.views.resize_with(slot + 1, || None);
+                }
+                assert!(
+                    self.views[slot]
+                        .replace(Rc::new(job.records.take().unwrap()))
+                        .is_none()
+                );
             }
             2 => (),
             3 => panic!("wrong line arena"),
@@ -226,15 +238,12 @@ impl LineTable for InternedLines {
         Some(LinesId(id))
     }
     fn records(&self, id: u32) -> Option<Rc<Vec<LineRecord>>> {
-        if !k::la_text_records(id, &self.tree, &self.store.borrow()).unwrap() {
-            return None;
-        }
-        Some(self.views[&id].clone())
+        let slot = self.store.borrow_mut().records(0, id).unwrap() as usize;
+        self.views.get(slot)?.clone()
     }
     fn retain(&mut self, id: u32) {
         assert_eq!(
-            k::la_text_line_op(2, id, &mut self.tree, &mut self.store.borrow_mut(), &mut [])
-                .unwrap(),
+            self.store.borrow_mut().line_op(0, 2, id, &mut []).unwrap(),
             1,
             "unknown lines"
         );
@@ -243,24 +252,27 @@ impl LineTable for InternedLines {
         let mut store = self.store.borrow_mut();
         // Rc readers retain their own Rust view. Hold the corresponding
         // K loan through unlink, then hand the remaining lifetime to Rc.
-        let reader = if self.views.get(&id).is_some_and(|v| Rc::strong_count(v) > 1) {
-            k::la_text_line_op(6, id, &mut self.tree, &mut store, &mut []).unwrap()
+        let slot = store.records(0, id).unwrap() as usize;
+        let reader = if self
+            .views
+            .get(slot)
+            .and_then(Option::as_ref)
+            .is_some_and(|v| Rc::strong_count(v) > 1)
+        {
+            store.line_op(0, 6, id, &mut []).unwrap()
         } else {
             0
         };
-        let p = k::la_text_line_op(3, id, &mut self.tree, &mut store, &mut []).unwrap();
+        let p = store.line_op(0, 3, id, &mut []).unwrap();
         assert_ne!(p, u32::MAX, "unknown lines");
         if reader != 0 {
-            assert_eq!(
-                k::la_text_line_op(7, reader, &mut self.tree, &mut store, &mut []).unwrap(),
-                1
-            );
+            assert_eq!(store.line_op(0, 7, reader, &mut []).unwrap(), 1);
         }
         retire_transport(&mut store, p);
-        if k::la_text_line_op(1, id, &mut self.tree, &mut store, &mut []).unwrap() != 0 {
+        if store.line_op(0, 1, id, &mut []).unwrap() != 0 {
             return None;
         }
-        let records = Rc::try_unwrap(self.views.remove(&id)?).ok()?;
+        let records = Rc::try_unwrap(self.views[slot].take()?).ok()?;
         crate::fragment::steps_of(records.into_iter())
     }
 }

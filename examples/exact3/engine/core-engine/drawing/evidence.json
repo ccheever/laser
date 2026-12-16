@@ -8,8 +8,8 @@
       "harvest": "cargo test --target-dir $TMPDIR/stock --config profile.dev.package.\"*\".opt-level=0 --no-run --offline --locked -p exact-core-engine --features canvas-draw,development --lib --test motion_press_keyframes --message-format=json",
       "vectors": 127,
       "command": "laser test replay.lsrk",
-      "passed": 67,
-      "wasm": 67,
+      "passed": 78,
+      "wasm": 78,
       "refused": [
         [
           "surfaces[i]==drawers[j]",
@@ -82,8 +82,92 @@
         [
           "if not current: return 6",
           "if not current: return 5"
+        ],
+        [
+          "if paired and dark:",
+          "if paired or dark:"
+        ],
+        [
+          "if size<word.len:",
+          "if size<=word.len:"
+        ],
+        [
+          "name.len==10",
+          "name.len==9"
+        ],
+        [
+          "0x42800000",
+          "0x42000000"
+        ],
+        [
+          "if bypass: result[1]=0",
+          "if not bypass: result[1]=0"
+        ],
+        [
+          "reads+=scratch[2]",
+          "reads+=0"
+        ],
+        [
+          "return words*2+2",
+          "return words*2+1"
         ]
-      ]
+      ],
+      "motion": {
+        "passed": 7,
+        "refused": [
+          "if id==65748: return cp_press_opacity_active(raw)",
+          "if word==65647 or word==65678:"
+        ],
+        "command": "laser test motion.lsrk"
+      },
+      "values": {
+        "passed": 10,
+        "refused": [
+          "if plan_value_eq(slots:,cells:,a:v,b:): return 1",
+          "if n<=output.len:"
+        ],
+        "command": "laser test values.lsrk"
+      },
+      "probes": 4,
+      "saved_sweeps": {
+        "command": "./oracle/mutate.sh draw_resources draw_controls draw_records drawing inputs oracle/adapter/values",
+        "seed": 1,
+        "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "results": {
+          "inputs.lsrk": {
+            "sample": 40,
+            "refused": 39
+          },
+          "draw_resources.lsrk": {
+            "sample": 40,
+            "refused": 39
+          },
+          "draw_controls.lsrk": {
+            "sample": 40,
+            "refused": 39
+          },
+          "draw_records.lsrk": {
+            "sample": 40,
+            "refused": 40
+          },
+          "drawing.lsrk": {
+            "sample": 40,
+            "refused": 40
+          },
+          "oracle/adapter/values.lsrk": {
+            "sample": 26,
+            "refused": 25
+          }
+        }
+      },
+      "bridge": {
+        "command": "rustc bridge.rs + native archives, run bridge",
+        "rows": 76
+      },
+      "dependency_wasm": {
+        "command": "node oracle/wasm.js dependency_tests.wasm",
+        "passed": 17
+      }
     },
     "1": {
       "native64": {
@@ -91,20 +175,183 @@
           "laser verify drawing.lsrk --json --lean --target=native64",
           "laser build drawing.lsrk --release --lean --target=native64 --emit-abi abi --static-lib abi/libdrawing.a"
         ],
-        "approved": 247,
-        "residual": 195
+        "approved": 295,
+        "residual": 219
       },
       "wasm32": {
         "commands": [
           "laser verify drawing.lsrk --json --lean --target=wasm32",
           "laser build drawing.lsrk --release --lean --target=wasm32 -o drawing.wasm"
         ],
-        "approved": 247,
-        "residual": 195
+        "approved": 295,
+        "residual": 219
       }
+    },
+    "3": {
+      "reference_motion": {
+        "command": "cargo test --target-dir $TMPDIR/stock --config profile.dev.package.\"*\".opt-level=0 --offline --locked --no-fail-fast -p exact-core-engine --features canvas-draw,development --test motion_press_keyframes -- --nocapture --test-threads=1",
+        "exit": 0,
+        "passed": 7,
+        "failed": 0,
+        "ignored": 0
+      },
+      "reference_library": {
+        "command": "cargo test --target-dir $TMPDIR/stock --config profile.dev.package.\"*\".opt-level=0 --offline --locked --no-fail-fast -p exact-core-engine --features canvas-draw,development --lib",
+        "exit": 101,
+        "passed": 85,
+        "failed": 2,
+        "ignored": 0,
+        "errors": [],
+        "failed_cases": [
+          "development::tests::authored_tests_record_committed_clipboard_text_in_order",
+          "development::tests::clipboard_package_writes_share_the_committed_command_order"
+        ],
+        "diagnostics": [
+          "called `Result::unwrap()` on an `Err` value: \"implement missing format-7 constructs: {\\\"command.copyText\\\": 2, \\\"command.writeText\\\": 1, \\\"modules.send\\\": 1}\"",
+          "called `Result::unwrap()` on an `Err` value: \"implement missing format-7 constructs: {\\\"command.copyText\\\": 2}\""
+        ],
+        "canvas_tests": [
+          "drawing::tests::take_cancelled_settles_canvas_resource_and_wakes_draws"
+        ]
+      },
+      "reference_contract": {
+        "command": "cargo test --target-dir $TMPDIR/stock --config profile.dev.package.\"*\".opt-level=0 --offline --locked --no-fail-fast -p exact-core-engine --features canvas-draw,development --test contract",
+        "exit": 101,
+        "passed": 0,
+        "failed": 0,
+        "ignored": 0,
+        "errors": [
+          "error[E0063]: missing field `clipboard` in initializer of `Links`\n --> engine/core-engine/tests/../../core-link/tests/fixtures/body.expr:1:1\n  |\n1 | exact_core_plan::Links {\n  | ^^^^^^^^^^^^^^^^^^^^^^ missing `clipboard`"
+        ],
+        "failed_cases": [],
+        "diagnostics": []
+      },
+      "motion": {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-core-engine --features canvas-draw,development --test motion_press_keyframes -- --nocapture --test-threads=1",
+        "exit": 0,
+        "passed": 7,
+        "failed": 0,
+        "ignored": 0,
+        "motion_calls": [
+          "admits_press_feedback_and_closed_conditional_keyframes_and_emits_product_links",
+          "hello_uses_neither_press_feedback_nor_animations",
+          "native_projection::press_opacity_near_one_and_inline_animation_none_override_match_predicates",
+          "native_projection::projects_press_feedback_and_keyframe_anim_and_toggles_cleanly",
+          "refuses_unresolved_keyframes_over_limits_and_f32_overflow_fail_closed",
+          "refuses_unsupported_keyframe_property_fail_closed",
+          "static_default_press_and_none_animation_keep_predicates_false"
+        ]
+      },
+      "library": {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-core-engine --features canvas-draw,development --lib",
+        "exit": 101,
+        "passed": 85,
+        "failed": 2,
+        "ignored": 0,
+        "errors": [],
+        "failed_cases": [
+          "development::tests::authored_tests_record_committed_clipboard_text_in_order",
+          "development::tests::clipboard_package_writes_share_the_committed_command_order"
+        ],
+        "diagnostics": [
+          "called `Result::unwrap()` on an `Err` value: \"implement missing format-7 constructs: {\\\"command.copyText\\\": 2, \\\"command.writeText\\\": 1, \\\"modules.send\\\": 1}\"",
+          "called `Result::unwrap()` on an `Err` value: \"implement missing format-7 constructs: {\\\"command.copyText\\\": 2}\""
+        ],
+        "canvas_tests": [
+          "drawing::tests::take_cancelled_settles_canvas_resource_and_wakes_draws"
+        ]
+      },
+      "engine": {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-core-engine --features canvas-draw,development",
+        "exit": 101,
+        "passed": 0,
+        "failed": 0,
+        "ignored": 0,
+        "errors": [
+          "error[E0063]: missing field `clipboard` in initializer of `Links`\n --> engine/core-engine/tests/../../core-link/tests/fixtures/body.expr:1:1\n  |\n1 | exact_core_plan::Links {\n  | ^^^^^^^^^^^^^^^^^^^^^^ missing `clipboard`"
+        ],
+        "failed_cases": [],
+        "diagnostics": []
+      },
+      "worker": {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-engine-worker --features exact-core-engine/canvas-draw,exact-core-engine/development",
+        "exit": 0,
+        "passed": 41,
+        "failed": 0,
+        "ignored": 0
+      },
+      "apple": {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-apple-session --features canvas-draw --lib",
+        "exit": 101,
+        "passed": 16,
+        "failed": 24,
+        "ignored": 0,
+        "errors": [],
+        "failed_cases": [
+          "snapshot_tests::a_kind_or_role_uikit_does_not_present_is_refused_by_name",
+          "tests::a_reported_location_refusal_does_not_become_a_later_apply_error",
+          "tests::a_resized_session_publishes_the_kernels_layout_at_the_new_viewport",
+          "tests::a_pushed_url_the_location_table_refuses_is_a_refused_turn_on_a_device_host",
+          "tests::an_invalid_resize_is_refused_and_publishes_nothing",
+          "tests::an_untaken_revision_is_replaced_and_still_follows_the_last_taken",
+          "tests::c_revision_outlives_its_session_until_release",
+          "tests::exact_session_text_accepts_null_empty_utf8_buffer_and_rejects_null_nonempty",
+          "tests::a_url_in_a_registered_scheme_opens_its_location_cold_and_warm",
+          "tests::fixed_session_forgets_through_inspection_and_fixtures",
+          "tests::fixed_session_forgets_finished_turns",
+          "tests::fixed_session_keeps_turns_when_requested",
+          "tests::refused_change_recovers_whole_and_a_dropped_refusal_stalls",
+          "tests::refused_drive_open_reports_once_then_quiet_take_has_no_apply_error",
+          "tests::seeded_haptic_commands_drain_once_in_order_without_consuming_other_commands",
+          "tests::snapshot_tracks_modals_scroll_extent_and_lazy_order",
+          "tests::styled_selected_with_lists_registry_emits_row_pairs_while_without_lists_emits_none",
+          "tests::the_registrys_core_selection_publishes_deterministically",
+          "tests::two_sessions_have_independent_owned_snapshots",
+          "tests::notes_fixture_carrier_delivers_without_a_swift_url",
+          "tests::unknown_location_names_its_fix_and_changes_no_revision",
+          "tests::withheld_acknowledgement_keeps_the_shown_revision_during_two_updates"
+        ],
+        "diagnostics": [
+          "a canvas is refused and nothing is applied",
+          "called `Result::unwrap()` on an `Err` value: \"create this product with its selected canvas constructor\""
+        ],
+        "canvas_tests": [
+          "canvas::session_inputs_tests::canvas_return_survives_a_taken_text_publication",
+          "canvas::session_inputs_tests::canvas_runs_queued_text_before_return_and_keeps_press_input"
+        ]
+      },
+      "passed": false,
+      "motion_reached": true,
+      "bypass": {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-core-engine --features canvas-draw,development --lib drawing::",
+        "exit": 101,
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0,
+        "errors": [],
+        "failed_cases": [
+          "drawing::tests::take_cancelled_settles_canvas_resource_and_wakes_draws"
+        ],
+        "diagnostics": [
+          "Canvas table exhausted"
+        ]
+      },
+      "bypass_refused": true
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "sha256": "3e9bb2f90da658b4b05873084183f03fc5a8df51c62a91e55829ec83c96195a9",
-  "source": "222357293e7ee6976ffe5670feb8894401df2df2ea35e826f5e279cf6fda67a7"
+  "source": "8faacbf1454939ddacc4188c04907304b1ee2145c9cca41026fce25f62b51f73",
+  "dependencies": {
+    "native64": {
+      "approved": 541,
+      "residual": 543,
+      "command": "laser build deps.lsrk --lean --release --target=native64"
+    },
+    "wasm32": {
+      "approved": 541,
+      "residual": 543,
+      "command": "laser build deps.lsrk --lean --release --target=wasm32"
+    }
+  }
 }

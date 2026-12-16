@@ -1,5 +1,5 @@
 // The three vectors supply backing storage. K owns all offsets, counts,
-// payload slots and publication. Reply and Scroll retain foreign types.
+// payload slots and publication. Only Reply needs a foreign slot.
 struct Journal {
     rows: Vec<u64>,
     data: Vec<u8>,
@@ -24,11 +24,17 @@ impl Journal {
     }
     fn try_push(&mut self, entry: Entry) -> Done<()> {
         use Record::*;
-        use exact_session_host::StyleChange;
+        use exact_session_host::{ScrollMotion, StyleChange};
         let (r, v) = entry;
         let (x, a, b, c): (u64, &str, &str, &str) = match &r {
             Open(s) | Press(s) => (0, s, "", ""),
             Type { test_id, text } => (0, test_id, text, ""),
+            Scroll { test_id, motion } => match motion {
+                ScrollMotion::Start => (0, test_id, "S", ""),
+                ScrollMotion::End => (0, test_id, "E", ""),
+                ScrollMotion::By(v) => (v.to_bits(), test_id, "B", ""),
+                ScrollMotion::Offset(v) => (v.to_bits(), test_id, "O", ""),
+            },
             Clock { by_ms } => (
                 by_ms.map_or(0, f64::to_bits),
                 if by_ms.is_some() { "+" } else { "" },
@@ -71,7 +77,7 @@ impl Journal {
         self.data
             .try_reserve(capacity as usize - self.data.len())
             .map_err(|_| other())?;
-        if matches!(r, Scroll { .. } | Reply { .. }) {
+        if matches!(r, Reply { .. }) {
             self.objects.try_reserve(1).map_err(|_| other())?;
         }
         self.rows.resize(cells, 0);
@@ -105,7 +111,7 @@ impl Journal {
     }
     fn get(&self, i: usize) -> Option<Entry> {
         use Record::*;
-        use exact_session_host::StyleChange;
+        use exact_session_host::{ScrollMotion, StyleChange};
         let mut row = [0; 6];
         if !k::se_row(&self.rows, i.try_into().ok()?, &mut row).unwrap() {
             return None;
@@ -123,7 +129,17 @@ impl Journal {
                 text: text(b),
             },
             6 => Back,
-            7 | 13 => self.objects[x as usize].clone(),
+            7 => Scroll {
+                test_id: text(a),
+                motion: match text(b).as_str() {
+                    "S" => ScrollMotion::Start,
+                    "E" => ScrollMotion::End,
+                    "B" => ScrollMotion::By(f64::from_bits(x)),
+                    "O" => ScrollMotion::Offset(f64::from_bits(x)),
+                    _ => unreachable!(),
+                },
+            },
+            13 => self.objects[x as usize].clone(),
             8 => Clock {
                 by_ms: (a as u32 != 0).then(|| f64::from_bits(x)),
             },

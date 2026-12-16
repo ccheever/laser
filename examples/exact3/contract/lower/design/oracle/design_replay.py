@@ -48,9 +48,14 @@ def replay(rows):
     if any(r.startswith('["retain"') for r in rows): guards+="\n"+Path(__file__).with_name("capture.lsrk").read_text()
     if any(r.startswith('["mentions"') for r in rows): guards+="\n"+Path(__file__).with_name("mention_checks.lsrk").read_text()
     if any(r.startswith('["condition"') for r in rows): guards+="\n"+Path(__file__).with_name("condition_checks.lsrk").read_text()
+    if any(r.startswith('["lint"') for r in rows): guards+="\n"+Path(__file__).with_name("lint_checks.lsrk").read_text()
+    if any(r.startswith('["literals"') for r in rows): guards+="\n"+Path(__file__).with_name("literal_checks.lsrk").read_text()
+    if any(r.startswith('["bind"') for r in rows): guards+="\n"+Path(__file__).with_name("entry_checks.lsrk").read_text()
+    if any(r.startswith('["merge"') for r in rows): guards+="\n"+Path(__file__).with_name("merge_checks.lsrk").read_text()
     if any(r.startswith('["scheme"') for r in rows): guards+="\n"+Path(__file__).with_name("alpha.lsrk").read_text()
     if any(r.startswith('["pkgerr"') for r in rows): guards+='\n'+Path(__file__).with_name('message_checks.lsrk').read_text()
     if any(r.startswith('["read"') for r in rows): guards+='\n'+Path(__file__).with_name('read_checks.lsrk').read_text()
+    if any(r.startswith('["read"') for r in rows): guards+='\n'+Path(__file__).with_name('visit_checks.lsrk').read_text()
     if any(r.startswith('["keys"') for r in rows): guards+='\n'+Path(__file__).with_name('index_checks.lsrk').read_text()
     return '\n'+Path(__file__).with_name('boundary.lsrk').read_text()+guards+''.join(f'\npub fn test_cl_design_{i}() -> bool:\n  facets fuel\n  '+'\n  '.join(body)+'\n' for i,body in enumerate(bodies))
 
@@ -72,6 +77,11 @@ def array(name,values):
 
 def private(case):
     tag,*data=case
+    if tag=='lint':
+        meta,css,selected,want=data
+        body=array('meta',meta)+array('css',css)+['var rows: FixedArray[u32,16]=fixed_new()', 'var distinct: FixedArray[u32,32]=fixed_new()',
+          f'if cl_theme_lint_measures(generation: 4294967300,data: meta.as_slice(),css: css.as_slice().take({len(css)}),edit selected: rows.as_mut_slice(),edit distinct: distinct.as_mut_slice())!={len(selected)//2}: return false']
+        return body+[f'if rows[{i}]!={v}: return false' for i,v in enumerate(selected)]+[f'if distinct[{i}]!={v}: return false' for i,v in enumerate(want)]+['return true']
     if tag=='leaves':
         nodes,want=data
         checks=array('nodes',nodes)+['var work: FixedArray[u32,128]=fixed_new()','var dst: FixedArray[u32,16]=fixed_new()',
@@ -116,6 +126,14 @@ def private(case):
             if not refusal and errors: continue
             action={'forma-package-name':3,'forma-package-block':2,None:int(line not in selected_lines)}[refusal]
             checks.append(f'if d[{i+1}]!={action}: return false')
+        if not errors:
+            coords=[x for _,_,line in names for x in (line,line)]
+            checks+=array('coords',coords)+array('bounds',[2*(i+1) for i in range(len(names))])
+            checks+=[f'if cl_theme_package_rows(band: 0,decisions: d.as_slice().tail(1),ends: bounds.as_slice().take({len(names)}),edit lines: coords.as_mut_slice().take_mut({len(coords)}))!={len(selected)}: return false']
+            for i,(_,name,line) in enumerate(names):
+                answer=next((n for t,n in selected if t==name),4294967295)
+                checks.append(f'if coords[{2*i}]!={answer}: return false')
+                if answer!=4294967295: checks.append(f'if coords[{2*i+1}]!={answer}: return false')
         return checks+['return true']
     if tag=='selected':
         ids,strict,want=data
@@ -203,6 +221,14 @@ def private(case):
             for i,key in enumerate(ids): checks.append(f'if ids[{i}]!={key}: return false')
             for i,value in enumerate(first): checks.append(f'if first[{i}]!={value}: return false')
         else:
+            first=[int(pair not in lines[:j]) for j,pair in enumerate(lines)]
+            data=b'';limits=[]
+            for text,_ in lines:
+                data+=text.encode()
+                limits.append(len(data))
+            checks+=array('limits',limits)+['var idx: FixedArray[u64,32]=fixed_new()', 'var mask: FixedArray[u8,8]=fixed_new()', 'var owner_table: FixedArray[u32,64]=fixed_new()',
+                f'if cl_theme_literal_owners(generation: 4294967300,pool: {byte_string(data)},ends: limits.as_slice().take({len(lines)}),strict: {byte_string([int(b) for _,b in lines])},edit table: owner_table.as_mut_slice(),edit index: idx.as_mut_slice(),edit keep: mask.as_mut_slice())!={sum(first)}: return false']
+            checks += [f'if mask[{i}]!={flag}: return false' for i,flag in enumerate(first)]
             checks+=['var bins: FixedArray[u32,256]=fixed_new()']
             checks+=[f'var {x}: FixedArray[u32,128]=fixed_new()' for x in ('hits','ranges','words','rows','ids','slots','chosen')]
             checks+=['var priority: FixedArray[u8,64]=fixed_new()',
@@ -250,6 +276,16 @@ def private(case):
         return ['var seen: FixedArray[u8,4]=fixed_new()','var buf: FixedArray[u8,256]=fixed_new()',
                 f'let n=cl_theme_check_pins(text: {literal(text)}, axes: {byte_string(buf)}, edit seen: seen.as_mut_slice(), edit dst: buf.as_mut_slice())',
                 f'return n=={len((error or "").encode())} and buf.as_slice().eq_at(0,{literal(error or "")})']
+    if tag=='carry':
+        change,reused=data
+        old=[0,0,1,0]
+        live=old.copy()
+        if change in range(1,5): live[change-1]^=1
+        return array('offer',[0,0,0,1,1])+array('old',old)+array('live',live)+[
+            'var slots: FixedArray[u64,4]=fixed_new()',
+            'var capture: FixedArray[u32,3]=fixed_new()',
+            f'if cl_theme_retained_inputs(generation: 99,file: 42,stop: false,offer: offer.as_slice(),prior: b"",current: b"",old: old.as_slice(),live: live.as_slice().take({0 if change==5 else 4}),edit slots: slots.as_mut_slice(),edit capture: capture.as_mut_slice())!={11 if reused else 13}: return false',
+            f'return capture[0]=={1 if reused else 2}']
     if tag=='retain':
         keep,offer,stop,calls,stored,publish=data
         old=[int(offer==k) for k in (2,3,4)]+[40,41]
@@ -259,6 +295,9 @@ def private(case):
             f'if choice!={expected}: return false']+(['return true'] if not keep else [
             'var capture: FixedArray[u32,3]=fixed_new()',
             f'if cl_theme_retained_job(stop: {boolean(stop)}, offer: old.as_slice().take({5 if offer else 0}), prior: b"x", current: b"x", edit capture: capture.as_mut_slice())!={expected}: return false',
+            'var owner_slots: FixedArray[u64,4]=fixed_new()',
+            'var carried: FixedArray[u32,4]=fixed_new()',
+            f'if cl_theme_retained_inputs(generation: 5,file: CL_NONE,stop: {boolean(stop)},offer: old.as_slice().take({5 if offer else 0}),prior: b"x",current: b"x",old: carried.as_slice().take(0),live: carried.as_slice().take({4 if offer==4 else 0}),edit slots: owner_slots.as_mut_slice(),edit capture: capture.as_mut_slice())!={expected}: return false',
             f'return capture[0]=={40 if stored==1 else 2} and capture[1]=={(41 if stored==1 else 2) if publish else 0} and capture[2]=={(40 if stored==1 else 2) if publish else 0}'])
     if tag=='scheme':
         app,keys,rows,values,names,css,want=data
@@ -273,6 +312,11 @@ def private(case):
             start=rows[8*i-1] if i else 0
             v=css.index(value,start,rows[8*i+7])
             checks.append(f'if result[{3*j}]!={i} or result[{3*j+1}]!={v} or result[{3*j+2}]!={int(every)}: return false')
+        texts=names+css
+        checks+=array('spellings',[texts.index(v) for v in texts])
+        checks+=[f'if cl_theme_scheme_job(generation: 1,app: {app},keys: {keys},rows: data.as_slice(),values: values.as_slice(),spelling: spellings.as_slice(),edit scratch: scratch.as_mut_slice(),edit result: result.as_mut_slice())!={len(want)}: return false']
+        for j,(name,value,every) in enumerate(want):
+            checks.append(f'if result[{3*j}]!={texts.index(name)} or result[{3*j+1}]!={texts.index(value)} or result[{3*j+2}]!={int(every)}: return false')
         return checks+['return true']
     if tag=='bind':
         ids,flags,replacement,role,code,values,unique=data
@@ -281,6 +325,12 @@ def private(case):
             f'if cl_theme_bind(css: ids.as_slice().take({n}), inherited: {byte_string(flags)}, profile: {replacement}, role: {boolean(role)}, edit values: values.as_mut_slice())!={code}: return false']
         if code&4:
             checks += [f'if values[{i}]!={v}: return false' for i,v in enumerate(values)]
+            size=n if code&16 else 0
+            checks+=array('data',[41,42 if role else 4294967295,values[0],2,int(bool(code&8)),size])
+            checks+=['var idx: FixedArray[u32,17]=fixed_new()', 'var tmp: FixedArray[u32,17]=fixed_new()', 'var result: FixedArray[u32,3]=fixed_new()', 'var distinct: FixedArray[u32,16]=fixed_new()',
+            f'if cl_theme_entry_index(generation: 42,data: data.as_slice(),tuples: values.as_slice().take({size}),edit output: result.as_mut_slice(),edit distinct: distinct.as_mut_slice(),edit scratch: tmp.as_mut_slice(),edit indices: idx.as_mut_slice())!={len(unique)}: return false',
+            f'if result[0]!={int(not(code&8))} or result[1]!={values[0]} or result[2]!={len(unique)}: return false']
+            checks+=[f'if distinct[{i}]!={v}: return false' for i,v in enumerate(unique)]
         if unique:
             checks += ['var indices: FixedArray[u32,16]=fixed_new()',
                 f'if cl_theme_measure_distinct(ids: values.as_slice().take({n}), edit dst: indices.as_mut_slice())!={len(unique)}: return false']

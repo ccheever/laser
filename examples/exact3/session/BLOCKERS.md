@@ -42,8 +42,9 @@ The case names and captured output are in checks/evidence.json.
 
 ### Remaining owners
 
-The coordinator staffs the 14 open rows in GROUPS.tsv. At b6a8643bd7 archive retains public projections, file operations
-and buffer loans in Rust. Waits needs the contract frontend and a dedicated
+The coordinator staffs the 14 open groups in GROUPS.tsv. At e8e8008207
+archive retains public projections, file operations and buffer loans
+in Rust. Waits needs the contract frontend and a dedicated
 iOS simulator. The isolated carriers answer timeout on both
 control and linked runs is in carriers/oracle/pipe-initial.txt. The case
 passed subsequently in both complete Linux session runs. The other
@@ -52,7 +53,11 @@ history, resident, host_edits, hosting, origin, launch, driver, inspect
 and commands. Their 81 files remain at rung 0. The launch group owns
 session/src/lib.rs, including digest. The sources group still uses
 ses_src_digest for that operation pending publication.
-The lead retains checks, sources, jobs and editing.
+The lead retains checks, sources, jobs and editing. The 16 requests
+in [NEEDS.md](NEEDS.md) give the exact paths, operations and counts by
+external owner. [SEAMS.tsv](SEAMS.tsv) tracks the session-owned types.
+A local interface alone cannot complete a file that still calls its
+Rust parser, checker, driver or application object.
 Projecting typed values and publishing errors, hits and carrier counts
 still involves the Rust driver and resident. The mutex and callback
 live on that side. The current portable ABI cannot represent more than
@@ -61,7 +66,7 @@ would be needed for larger documents. See research.md for details.
 
 The source reader still uses the contract compiler for graph discovery,
 parser spans and publication labels. K now parses the package manifest
-and owns the sorted names and text. Rust retains OS paths, I/O, public
+and owns sorted path bytes, names and text. Rust retains I/O, public
 identity assembly and compiler diagnostic conversion.
 The engine owns development tables and scene objects. Two style fixtures
 exercise the engine and style crates directly. They do not enter session
@@ -78,8 +83,10 @@ session must fit below the reserved u64 nanosecond deadline. The ignored
 handles_ios test creates and deletes dedicated simulators. This Linux
 host cannot run it. The ignored handles_web case ran separately.
 
-The writer still depends on host lease operations, path projection,
-permission handles and Rust allocations. The contract parser, style
+The staging writer now owns its original and temporary path bytes,
+preimage, replacement, lease resource names and continuation. The
+host performs lease operations and supplies permissions and byte loans.
+The contract parser, style
 vocabulary, compile proof, component targets and selection still run
 in Rust. The edit test module does not have complete input replay.
 
@@ -310,12 +317,17 @@ A production entry that imports a test-only name fails with
 the entry calls. A separate consumer can import the whole test surface.
 The two-file writer now builds on both targets.
 
-The local declaration `var rows: FixedArray[SesSourcePath,3]=fixed_new()`
-in a consumer of source_path.lsrk gives `LSR1003 a local record array
+On update 6 the declaration `var rows: FixedArray[SesSourcePath,3]=fixed_new()`
+in a consumer of source_path.lsrk gave `LSR1003 a local record array
 needs a locally declared row`. Replacing it with an arena then using
 `rows.as_mut_slice()` gives `LSR0107 unknown Arena method`.
 I wanted the consumer to pass a locally allocated three-row table to a
 sibling. The ABI can already lend a Slice[SesSourcePath] directly.
+Update 7 resolves the fixed array limitation. A scratch consumer lent
+this three-row array to ses_index_store twice. Inserting one before
+two displaced the previous path to byte 3 and lookup returned rank 2.
+All three native test arms and wasm32 passed on 3214567e. The full
+size index still takes a caller loan.
 
 ### Archive frame size and borrowed arenas
 
@@ -337,3 +349,21 @@ script had embedded session_jobs at compile time. The K archive under
 session_oracle defined all four symbols. The cached Rust library linked
 the older copy. The installer now resolves CARGO_MANIFEST_DIR when the
 script runs and links a library named for the digest of its contents.
+
+The first retry still used the cached build executable. It failed with
+the same four symbols plus laser_ses_sources_path_add and
+laser_ses_sources_path_rank. The generated package name now includes
+a digest of both the archive and the bindings. The public crate name
+in adapter code remains ses_bindings. See the [linker output](checks/oracle/stale-link.json).
+The next run resolved the correct library in session_oracle and linked
+the six exports. Both unfiltered comparisons ran to completion with
+matching stock failures. The regression test is checks/oracle/test_install.py.
+
+### Shared consumers
+
+A consumer of SesRefusalText also needs SesRefusal from types.lsrk,
+even if it accesses the nested type only through a field. Otherwise
+the compiler reports LSR0203 missing type SesRefusal. Import the
+defining module in each consumer. The overlay destination name
+`out` produced LSR0013 expected expression. The working parameter
+is `dst` in shared/compile_request.lsrk.

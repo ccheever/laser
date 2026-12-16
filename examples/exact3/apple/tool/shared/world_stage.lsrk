@@ -1,0 +1,59 @@
+// Directory, manifest, source and the Cargo.lock child are sequenced.
+// No generated manifest handle escapes a failed or pending stage.
+pub record AtWorldStaging:
+	directory: u32
+	manifest: u32
+	source: u32
+	action: u32
+	failure: u32
+
+pub fn at_world_stage_new(directory, manifest, source: u32) -> AtWorldStaging:
+	requires directory!=4294967295 and manifest!=4294967295 and source!=4294967295
+	return AtWorldStaging(directory:, manifest:, source:, action: 1, failure: 0)
+
+pub fn at_world_stage_find(stages: Arena[AtWorldStaging], directory: u32) -> u32:
+	facets no_gc, fuel
+	requires directory!=4294967295
+	for i in 0..<stages.len:
+		if stages.at(i).directory==directory: return i
+	return 4294967295
+
+// 1 mkdir, 2 render and write Cargo.toml, 3 emit and write lib.rs,
+// 4 run the lock child, 0 terminal. Preserve the first child error.
+pub fn at_world_stage_advance(edit stage: AtWorldStaging, action: u32, ok: bool) -> bool:
+	if action==0 or action>4 or action!=stage.action: return false
+	if not ok:
+		stage.failure=action
+		stage.action=0
+	else if action==4: stage.action=0
+	else: stage.action=action+1
+	return true
+
+pub fn at_world_stage_manifest(stage: AtWorldStaging) -> u32:
+	if stage.action!=0 or stage.failure!=0: return 4294967295
+	return stage.manifest
+
+fn at_world_stage_join(base, leaf: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var start=as_i64(base.len)
+	if base.len!=0 and base[base.len-1]!=47: start+=1
+	let n=start+as_i64(leaf.len)
+	if n>as_i64(dst.len): return -n
+	for i in 0..<base.len: dst[i]=base[i]
+	if start!=as_i64(base.len): dst[base.len]=47
+	for i in 0..<leaf.len: dst[as_u32(start)+i]=leaf[i]
+	return n
+
+// Loan out_dir for kinds 1..4 and 7, app_dir for 5 and root for 6.
+// Paths are OS bytes. Do not normalize an existing trailing separator.
+@export_abi
+pub fn at_world_stage_path(kind: u32, base: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if kind==1: return at_world_stage_join(base:, leaf: b"world-table", edit dst:)
+	if kind==2: return at_world_stage_join(base:, leaf: b"world-table/Cargo.toml", edit dst:)
+	if kind==3: return at_world_stage_join(base:, leaf: b"world-table/lib.rs", edit dst:)
+	if kind==4: return at_world_stage_join(base:, leaf: b"world-table/Cargo.lock", edit dst:)
+	if kind==5: return at_world_stage_join(base:, leaf: b"Cargo.lock", edit dst:)
+	if kind==6: return at_world_stage_join(base:, leaf: b"game/Cargo.lock", edit dst:)
+	if kind==7: return at_world_stage_join(base:, leaf: b"world-table-isolated.o", edit dst:)
+	return 0

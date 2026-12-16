@@ -5,7 +5,7 @@ if boundary.exists():
     boundary_text=Path("oracle/helpers.lsrk").read_text()+chr(10)+boundary.read_text()
     program=work/(short+"_boundary.lsrk")
     program.write_text(code+chr(10)+boundary_text)
-    info=json.loads(run(laser,"test",program,"--json"))
+    info=test_report(program)
     assert info["ok"] and info["passed"]==boundary_text.count("pub fn test_")
     assert set(info["arms"])==set(e["arms"])
     wasm=program.with_suffix(".wasm")
