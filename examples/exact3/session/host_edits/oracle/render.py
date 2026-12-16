@@ -26,4 +26,10 @@ def replay():
         tests.append(f"pub fn test_ses_host_saved_{i}() -> bool:")
         want = str(i in (4,6,7)).lower()
         tests.append(f"\treturn ses_host_saved(has_splice:{a},argument:{b},replay:{c})=={want}\n")
-    return "\n".join(tests)+"\n"
+    return "\n".join(tests)+"\n"+private()
+
+
+def private():
+    import runpy
+    f=runpy.run_path("oracle/flow.py")
+    return f["flow"]()+f["undo"]()+Path("oracle/private.lsrk").read_text()

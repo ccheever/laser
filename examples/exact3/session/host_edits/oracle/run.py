@@ -50,7 +50,8 @@ def main():
             return
         assert Path("oracle/lookup.txt").read_text()==actual
     shutil.copyfile("../types.lsrk",dest/"types.lsrk")
-    source = "\n".join(Path(f).read_text() for f in Path("sources.order").read_text().split())
+    from stage import stage
+    source = stage(dest,report)
     impl = dest/"session.lsrk"
     impl.write_text(source)
     if mode!="replay":
@@ -84,6 +85,9 @@ def main():
                  lookup_vectors=Path("oracle/lookup.txt").read_text().count("lookup "),
                  sha256=hashlib.sha256(path.read_bytes()).hexdigest())
     if mode=="k-only":
+        return
+    if mode=="portable":
+        Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
         return
     phase["rejected"]=[]
     for old,new in (x.split("\t") for x in Path("oracle/seeds.tsv").read_text().splitlines()):

@@ -13,46 +13,30 @@
       "$LASER build $TARGET/host_k/session.lsrk --lean --release --target=wasm32 -o $TARGET/host_k/session.wasm"
     ],
     "native64": {
-      "approved": 2,
-      "residual": 1
+      "approved": 153,
+      "residual": 90
     },
     "wasm32": {
-      "approved": 2,
-      "residual": 1
+      "approved": 153,
+      "residual": 90
     }
   },
   "rung2": {
     "commands": [
       "$LASER test $TARGET/host_k/replay.lsrk --json",
       "$LASER build $TARGET/host_k/replay.lsrk --lean --release --target=wasm32 -o $TARGET/host_k/replay.wasm",
-      "node ../checks/oracle/wasm.js $TARGET/host_k/replay.wasm",
-      "$LASER test $TARGET/host_k/mutation.lsrk --json",
-      "$LASER test $TARGET/host_k/mutation.lsrk --json",
-      "$LASER test $TARGET/host_k/mutation.lsrk --json"
+      "node ../checks/oracle/wasm.js $TARGET/host_k/replay.wasm"
     ],
-    "passed": 14,
+    "passed": 57,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "wasm": 14,
+    "wasm": 57,
     "lookup_vectors": 50,
-    "sha256": "39b5fc3b289b7672464095e01465c07569679ee401c1e0a276d548d1070a9258",
-    "rejected": [
-      [
-        "return row.splice",
-        "return row.inverse"
-      ],
-      [
-        "if inverse: return previous",
-        "if inverse: return current"
-      ],
-      [
-        "not replay or argument",
-        "not replay and argument"
-      ]
-    ]
+    "sha256": "02820aa61f740a23a2f716101bfa185fa16938995f34b81680ccff81f02133df"
   },
-  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "base": "007"
 }

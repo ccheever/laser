@@ -30,3 +30,24 @@ The [raw pairs](bench.json) have large outliers on all three arms.
 The K median took longer. Its 1,536 bytes of descriptors exclude all
 payloads. The Rust rows use 12,288 bytes before their strings' buffers.
 This does not establish a memory saving for the integrated operation.
+
+## Source images and offers
+
+The saved image loan stores hexadecimal SHA-256, the old cut and the
+written bytes. The inverse checks the whole file, regenerates its
+replacement and signed lines through editing, and uses the same
+constructor for the new image. The host supplies resolved path
+components. K chooses the retained spelling. Base snapshot 007 supplies
+text, SHA-256 and decimal formatting. The unchanged host/build.lsrk
+contains private codec dependencies. Stage checks its two splice
+functions against the local namespaced excerpt. The jobs group supplies
+the permit observation. No compiler or Rust sources are needed to
+build K.
+
+One request is live per offer. K checks the host, payload, generation
+and serial, then chooses the next operation. A plain carrier must be
+restored if either observation or rename fails. A post-publication
+reload refusal may still advance the journal. Selection shifts follow
+actual journal growth. The private tests include stale completions and
+unpublished buffers. These observations alone do not test the real
+carrier or establish equivalence of the response envelope.
