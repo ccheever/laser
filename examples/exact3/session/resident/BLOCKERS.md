@@ -62,6 +62,18 @@ SesShiftCapture records source edits. It does not resolve a selection
 query at a journal turn. Five Rust controls pass, with selection still
 evaluated in Rust.
 
+### session/tests/notes_slice.rs (74 lines)
+
+The missing capability is typed completion of an engine request.
+Running `python3 -B repro/run.py notes` passes 1/1 on all three arms.
+It shows the boundary directly. Post(Event) issues a request and
+keeps Run pending until the engine supplies its verdict. Neither the
+event index nor the socket sequence provides that value. The two Rust
+controls compare 46 slice outcomes and exercise a reordered request
+through a Unix socket. The protocol and CoreEngine still supply the
+observations. A matching SesCompletion must carry the typed answer
+and any new engine releases before those inputs can be replayed in K.
+
 ## Replacing State
 
 At integration commit 03cc742837 the waits provider is present. There
