@@ -1,7 +1,7 @@
 """Fast check for seeded source faults. Only the test graph exports the probe."""
 from pathlib import Path
 import os,re,subprocess,tempfile
-from check import stage,tests
+from vectors import stage,tests
 
 def module(dst,replace=None):
     stage(dst)
@@ -20,7 +20,7 @@ def module(dst,replace=None):
 
 def probe(dst,replace=None):
     names=module(dst,replace)
-    cmd=[os.environ['LASER'],'build','batch.lsrk','--dev','--lean','--target=wasm32','-o','batch.wasm']
+    cmd=[os.environ['LASER'],'build','batch.lsrk','--dev','--lean','--target=wasm32','--wasm-ld-arg=-zstack-size=2097152','-o','batch.wasm']
     subprocess.run(cmd,cwd=dst,check=True,stdout=subprocess.DEVNULL)
     p=subprocess.run(['node',str(Path('oracle/probe.cjs').resolve()),'batch.wasm'],cwd=dst,capture_output=True,text=True)
     if p.returncode:

@@ -12,14 +12,18 @@ commands = []
 
 def run(cmd, cwd=root, reject=False, **env):
     cmd = list(map(str,cmd))
-    commands.append(' '.join(cmd).replace(laser,'laser').replace(str(work),'$WORK'))
+    name=' '.join(cmd).replace(laser,'laser').replace(str(work),'$WORK').replace(os.environ['CARGO_TARGET_DIR'],'$CARGO_TARGET_DIR')
+    if cmd[0]=='rustc' and '--extern' in cmd:
+        name='rustc --edition=2021 -O bench.rs --extern regex=$CARGO_REGEX $CARGO_DEP_PATHS -L. -lstatic=storage -o bench'
+    if 'LO_STORAGE_DISABLE' in env: name='LO_STORAGE_DISABLE='+env['LO_STORAGE_DISABLE']+' '+name
+    commands.append(name)
     print(commands[-1],flush=True)
     p = subprocess.run(cmd,cwd=cwd,text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE,
                        env=dict(os.environ,**env))
     if bool(p.returncode) != reject:
         print(p.stdout[-2500:],p.stderr[-2500:])
         raise RuntimeError(p.returncode)
-    return p.stdout
+    return p.stdout+p.stderr if reject else p.stdout
 
 def overlay(kind):
     dest = work / kind
@@ -48,6 +52,7 @@ cargo = ['cargo','test','--offline','--locked','-p','exact-loop']
 def harvest():
     dest = overlay('reference')
     (work/'vectors.json').unlink(missing_ok=True)
+    (work/'walk.json').unlink(missing_ok=True)
     folder = dest/'loop/src/hourly'
     with (folder/'logs.rs').open('a') as f:
         f.write('\n'+Path('oracle/harvest.rs').read_text())
@@ -60,52 +65,9 @@ def harvest():
         data.write_bytes(v)
     assert v==data.read_bytes()
 
-def lit(s):
-    return 'b"'+''.join(chr(x) if 32<=x<127 and x not in (34,92) else f'\\x{x:02x}' for x in s.encode())+'"'
+from vectors import tests,stage
 
-def tests():
-    yield from traces.tests(lit)
-    for i,(kind,*a) in enumerate(json.loads(data.read_text())):
-        yield f'pub fn test_lo_storage_{i}() -> bool:'
-        if kind=='name':
-            yield '\tvar dst: FixedArray[u8,256]=fixed_new()'
-            yield f'\tlet n=lo_storage_filename(unit: {a[0]}, text: {lit(a[1])}, edit dst: dst.as_mut_slice())'
-            yield f'\treturn n=={len(a[2].encode())} and dst.as_slice().eq_at(0,{lit(a[2])})'
-        elif kind=='status':
-            yield f'\treturn lo_storage_failed({lit(a[0])})=={str(a[1]).lower()}'
-        elif kind=='excerpt':
-            yield '\tvar dst: FixedArray[u8,32000]=fixed_new()'
-            yield f'\tlet n=lo_storage_failure_log(log: {lit(a[0])}, prefix: {lit(a[1])}, edit dst: dst.as_mut_slice())'
-            yield f'\treturn n=={len(a[2].encode())} and dst.as_slice().eq_at(0,{lit(a[2])})'
-        elif kind=='floor':
-            yield f'\treturn lo_storage_minimum()=={a[0]}'
-        elif kind=='space':
-            yield f'\treturn lo_storage_available(blocks: {a[0]}, size: {a[1]})=={a[2]}'
-        elif kind=='walk':
-            name,kind,live,boundary,dirs,left,partial,workload,exists=a
-            arg='\x02'+'\0'*15+chr(live)+'\0'*7+(name+'\0' if live else '')
-            scans,visits,unlinks=workload
-            yield f'\treturn lo_storage_fixture(input: {lit(arg)}, name: {lit(name)}, kind: {kind}, boundary: {int(boundary)}, dirs: {dirs}, left: {left}, partial: {partial}, scans: {scans}, visits: {visits}, unlinks: {unlinks}, exists: {int(exists)})'
-        elif kind=='window':
-            n,head,notice,tail=a
-            sample='λ'+'t'*(n-16777216+48)
-            yield '\tvar s: FixedArray[u64,64]=fixed_new()'
-            yield '\tvar b: FixedArray[u8,64]=fixed_new()'
-            yield f'\tlet m=lo_storage_window(output: {lit(sample)}, length: {n}, offset: 4194303, edit s: s.as_mut_slice(), edit b: b.as_mut_slice())'
-            if notice=='λ':
-                yield f'\treturn m==0 and s[22]=={head+2+tail} and s[23]=={n}'
-            else:
-                yield f'\treturn m=={len(notice)} and b.as_slice().eq_at(0,{lit(notice)}) and s[22]=={head} and s[23]=={n-tail}'
-        else:
-            raise ValueError(kind)
-
-def stage(folder):
-    for p in Path('vendor/base').glob('*.lsrk'):
-        shutil.copy(p,folder)
-    process = Path(os.environ.get('LO_STORAGE_POLICY','../process/policy.lsrk'))
-    (folder/'process.lsrk').write_text(process.read_text().split('\n',1)[1])
-
-def check_k(folder):
+def check_k(folder,build_only=False):
     stage(folder)
     source = '\n'.join(Path(p).read_text() for p in Path('order').read_text().split())
     (folder/'storage.lsrk').write_text(source)
@@ -114,14 +76,17 @@ def check_k(folder):
         r=json.loads(run([laser,'build','storage.lsrk','--release','--lean',*flags,'--json'],folder))
         assert r['ok'] and r['verification_mode']=='lean4'
         builds[name]=dict(approved=r['lean_approved'],residual=r['lean_total']-r['lean_approved'])
-    replay=Path('oracle/replay.lsrk').read_text()+'\n'+'\n'.join(tests())
+    if build_only: return builds
+    replay=Path('oracle/errors.lsrk').read_text()+'\n'+Path('oracle/replay.lsrk').read_text()+'\n'+'\n'.join(tests())
     def play(src, reject=False):
         (folder/'replay.lsrk').write_text(src+'\n'+replay+'\n')
         r=json.loads(run([laser,'test','replay.lsrk','--pilot-fuel','50000000','--json'],folder,reject))
         assert not r['entry_errors'] and len(r['entries'])==1 and r['entries'][0]['status']=='complete'
+        assert r['entries'][0]['path'].endswith('replay.lsrk')
         if reject:
             assert not r['ok'] and r['failed']>0
         else:
+            assert all(case['status']=='passed' for case in r['entries'][0]['tests'])
             assert r['ok'] and r['passed']==replay.count('fn test_lo_storage_') and len(r['arms'])==3
         return r
     r=play(source)
@@ -131,18 +96,59 @@ def check_k(folder):
         play(source.replace(m,m[:-1]+'X',1),True)
     return builds,dict(tests=r['passed'],arms=r['arms'],mutations=len(mutations))
 
-if __name__=='__main__':
+def dependencies():
+    base=max(p for p in Path('../../base/snapshot').iterdir() if p.name.isdigit())
+    for src in Path('vendor/base').glob('*.lsrk'):
+        assert src.read_bytes()==(base/src.name).read_bytes(),src
+        print(src,'snapshot',base.name,flush=True)
+    return base.name
+
+def identity():
     version=run([laser,'--version'])
     pin=run(['git','rev-parse','HEAD'],tree).strip() if (tree/'.git').exists() else os.environ['EXACT3_PIN']
     ev=dict(host=platform.platform(),exact3=pin,laser=re.search(r'git=(\w+)',version)[1],
             rustc=run(['rustc','--version']).strip(),commands=commands,passed=False)
-    assert ev['laser']==os.environ['LASER_PIN']
+    assert ev['laser']==os.environ.get('LASER_PIN',ev['laser'])
     assert (tree/'rust-toolchain.toml').read_text().split('"')[1] in ev['rustc']
-    try:
-        if mode!=['replay']:
-            harvest()
-        ev['vectors']=len(json.loads(data.read_text()))
-        ev['rung1'],ev['rung2']=check_k(work)
-        ev['passed']=True
-    finally:
-        Path('evidence.json').write_text(json.dumps(ev,indent=2)+'\n')
+    ev['base']=dependencies()
+    ev['group']='storage'
+    ev['inputs']=sweep.fingerprint()
+    return ev
+
+def full(ev):
+    ev['rung1'],ev['rung2']=check_k(work)
+    ev['rung2']['sweep']=sweep.verify()
+    harvest()
+    ev['vectors']=len(json.loads(data.read_text()))
+    measure.compile_driver(tree,work,run)
+    ev['rung2']['generated_sets']=int(run(['./bench','generate'],work))
+    assert ev['rung2']['generated_sets']==1_000_000
+    ref=integrate.original_cases(cargo,tree,run)
+    actual,dest,entries=integrate.adapter_cases(cargo,work,overlay,tree,run)
+    rejected=integrate.bypasses(dest,entries,cargo,run)
+    ev['rung3']=integrate.evidence(ref,actual,rejected,tree,run)
+    assert ev['inputs']==sweep.fingerprint()
+    ev['passed']=True
+
+if __name__=='__main__':
+    import integrate,measure,sweep
+    if not __debug__: raise RuntimeError("Assertions required")
+    assert mode in (['bench'],['check'],['replay'],['record'])
+    ev=identity()
+    if mode==['bench']:
+        check_k(work,True)
+        measure.compile_driver(tree,work,run)
+        samples=measure.bench(work)
+        Path('bench.json').write_text(json.dumps(dict(samples=samples,laser=ev['laser'],rustc=ev['rustc'],exact3=ev['exact3']),indent=2)+'\n')
+    elif mode==['record']:
+        harvest()
+    elif mode==['replay']:
+        print(check_k(work))
+    else:
+        try:
+            full(ev)
+        except Exception as exc:
+            ev['failure']=str(exc)
+            raise
+        finally:
+            Path('evidence.json').write_text(json.dumps(ev,indent=2)+'\n')

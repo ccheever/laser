@@ -1,0 +1,9 @@
+{
+  "hash": "beab7a7c18208992e686be24d67caf7c90e1b3fa64171594f3b95b9308632380",
+  "refused": [
+    "test_lo_storage_frame_growth",
+    "test_lo_storage_protected_message",
+    "test_lo_storage_protected_message",
+    "test_lo_storage_protected_message"
+  ]
+}

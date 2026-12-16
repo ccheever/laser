@@ -82,7 +82,12 @@ fn drive(
         return Ok(s);
     }
     let failure = s[15];
-    if failure==78 {return Err(io::Error::new(io::ErrorKind::UnexpectedEof,"incomplete hourly log"))}
+    if failure == 78 {
+        return Err(io::Error::new(
+            io::ErrorKind::UnexpectedEof,
+            "incomplete hourly log",
+        ));
+    }
     Err(errors
         .into_iter()
         .find(|(flag, _)| *flag == failure)
@@ -144,12 +149,17 @@ impl Capture {
             Some(Err(e)) => return Err(io::Error::other(e.clone())),
             Some(Ok((start, end))) => {
                 let mut f = self.spool.as_ref().unwrap().lock().unwrap();
-                let input:Vec<_>=[3u64,*start,*end].into_iter().flat_map(u64::to_le_bytes).collect();
-                drive(4,&input,|s,_,r,_|{
+                let input: Vec<_> = [3u64, *start, *end]
+                    .into_iter()
+                    .flat_map(u64::to_le_bytes)
+                    .collect();
+                drive(4, &input, |s, _, r, _| {
                     match s[4] {
-                        76=>{ f.seek(SeekFrom::Start(s[5]))?; }
-                        77=>r[5]=io::copy(&mut (&mut *f).take(s[6]),dst)?,
-                        _=>unreachable!()
+                        76 => {
+                            f.seek(SeekFrom::Start(s[5]))?;
+                        }
+                        77 => r[5] = io::copy(&mut (&mut *f).take(s[6]), dst)?,
+                        _ => unreachable!(),
                     }
                     Ok(())
                 })?;
@@ -287,7 +297,16 @@ pub(super) fn publish(directory: &Path, record: &mut Record) -> Result<PathBuf, 
         Ok(())
     })
     .map_err(|e| {
-        json_error.unwrap_or_else(|| format!("hourly-log: {}: {e}", directory.display()))
+        json_error.unwrap_or_else(|| {
+            super::storage::message(
+                &[0; 64],
+                80,
+                0,
+                &directory.display().to_string(),
+                "",
+                &e.to_string(),
+            )
+        })
     })?;
     Ok(path)
 }

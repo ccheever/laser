@@ -93,3 +93,75 @@ fn lo_storage_trace(job: u32, input, script: Slice[u8], error, published: u64, s
 		action=1
 		p+=32
 	return false
+
+pub fn test_lo_storage_exact_capacity() -> bool:
+	var b: FixedArray[u8,19]=fixed_new()
+	let n=lo_storage_filename(unit: 0, text: b"cargo test --workspace --no-fail-fast", edit dst: b.as_mut_slice())
+	return n==19 and b.as_slice().eq_at(0,b"@workspace-test.log")
+
+pub fn test_lo_storage_empty_git_dir() -> bool:
+	var s: FixedArray[u64,64]=fixed_new()
+	var b: FixedArray[u8,64]=fixed_new()
+	var r: FixedArray[u64,6]=fixed_new()
+	let op=lo_storage_step(action: 0, operation: 1, input: b"x", edit state: s.as_mut_slice(), edit bytes: b.as_mut_slice(), reply: r.as_slice())
+	if op!=20: return false
+	b[0]=120
+	b[1]=10
+	r[0]=1
+	r[4]=1
+	r[5]=2
+	let next=lo_storage_step(action: 1, operation: 1, input: b"x", edit state: s.as_mut_slice(), edit bytes: b.as_mut_slice(), reply: r.as_slice())
+	return next==2 and s[7]==2 and s[8]==0
+
+pub fn test_lo_storage_relative_link() -> bool:
+	var s: FixedArray[u64,80]=fixed_new()
+	var b: FixedArray[u8,64]=fixed_new()
+	var r: FixedArray[u64,6]=fixed_new()
+	let size=lo_storage_put(edit dst: b.as_mut_slice(), at: 0, src: b"/x/t./p")
+	s[4]=62
+	s[40]=2
+	s[41]=4
+	s[42]=2
+	r[5]=3
+	let op=lo_storage_resolve(edit s: s.as_mut_slice(), edit b: b.as_mut_slice(), input: b"", r: r.as_slice())
+	if op!=6 or s[41]!=6 or not b.as_slice().eq_at(0,b"/./p/t"): return false
+	let next=lo_storage_prefix(edit s: s.as_mut_slice(), edit b: b.as_mut_slice(), input: b"")
+	return next==6 and s[8]==2 and b.as_slice().eq_at(0,b"/p")
+
+pub fn test_lo_storage_messages() -> bool:
+	var s: FixedArray[u64,64]=fixed_new()
+	var b: FixedArray[u8,768]=fixed_new()
+	s[24]=18446744073709551615
+	s[25]=0
+	let n=lo_storage_message(s: s.as_slice(), kind: 59, left: 0, path: b"[]", label: b"", reason: b"", edit dst: b.as_mut_slice())
+	let negative=b"hourly prune: 0 directories removed, free space 18446744073709551615 -> 0 bytes (change about -18446744073709551615 bytes), 0 entries left alone []"
+	if n!=as_u64(negative.len) or not b.as_slice().eq_at(0,negative): return false
+	s[24]=0
+	let m=lo_storage_message(s: s.as_slice(), kind: 59, left: 0, path: b"[]", label: b"", reason: b"", edit dst: b.as_mut_slice())
+	let zero=b"hourly prune: 0 directories removed, free space 0 -> 0 bytes (change about +0 bytes), 0 entries left alone []"
+	if m!=as_u64(zero.len) or not b.as_slice().eq_at(0,zero): return false
+	return lo_storage_message(s: s.as_slice(), kind: 0, left: 0, path: b"", label: b"", reason: b"", edit dst: b.as_mut_slice())==0
+
+pub fn test_lo_storage_growth() -> bool:
+	var s: FixedArray[u64,64]=fixed_new()
+	var b: FixedArray[u8,4]=fixed_new()
+	var r: FixedArray[u64,6]=fixed_new()
+	s[0]=19
+	s[1]=7
+	s[3]=7
+	s[4]=62
+	s[9]=4
+	s[16]=2
+	s[40]=2
+	s[41]=4
+	r[0]=7
+	r[2]=8
+	r[4]=7
+	r[5]=3
+	let op=lo_storage_step(action: 1, operation: 2, input: b"", edit state: s.as_mut_slice(), edit bytes: b.as_mut_slice(), reply: r.as_slice())
+	if op!=1 or s[6]!=17 or s[9]!=4 or s[10]!=3: return false
+	r[0]=8
+	r[2]=0
+	r[4]=8
+	let done=lo_storage_step(action: 1, operation: 2, input: b"", edit state: s.as_mut_slice(), edit bytes: b.as_mut_slice(), reply: r.as_slice())
+	return done==0 and s[15]==101 and s[11]==1

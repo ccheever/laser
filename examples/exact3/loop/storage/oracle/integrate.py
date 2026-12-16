@@ -1,5 +1,5 @@
 """Only implementation modules are replaced in the disposable workspace."""
-import hashlib, os, re, shutil, subprocess
+import json, re, shutil
 from pathlib import Path
 
 filters=['hourly::storage::tests::','hourly::log_tests::']
@@ -22,7 +22,25 @@ def install(k,mod,overlay,tree):
     println!("cargo:rustc-link-lib=static={mod}");'''))
     for path in ('src/hourly/storage_tests.rs','src/hourly/log_tests.rs','tests/hourly_prune.rs'):
         assert (tree/'loop'/path).read_bytes()==(dest/'loop'/path).read_bytes()
-    return dest
+    # Compile one test-only bypass switch for each ABI entry the adapter calls.
+    api=folder/'storage_ffi.rs'
+    raw=folder/'storage_binding.rs'
+    api.replace(raw)
+    wrappers=['#[path="storage_binding.rs"] mod binding;', 'use binding::LaserError;']
+    adapters='\n'.join((folder/n).read_text() for n in ('logs.rs','storage.rs'))+main.read_text()
+    entries=sorted(set(re.findall(r'\blo_storage_\w+(?=\()',adapters)))
+    for name in entries:
+        sig=re.search(rf'pub fn {name}\(([^)]*)\) -> [^{{]+',binding.read_text())
+        args=', '.join(arg.split(':')[0].strip() for arg in sig[1].split(',') if arg)
+        wrappers.append(sig[0]+'{')
+        wrappers.append(f'#[cfg(test)] if std::env::var("LO_STORAGE_DISABLE").as_deref()==Ok("{name}") {{return Err(LaserError::Fail(123));}}')
+        wrappers.append(f'binding::{name}({args})'+'}')
+    wrappers.append(Path('oracle/adapter/contract.rs').read_text())
+    api.write_text('\n'.join(wrappers))
+    for name in ('logs.rs','storage.rs'):
+        path=folder/name
+        path.write_text(path.read_text().replace('storage_ffi::ffi::*','storage_ffi::*'))
+    return dest, entries
 
 def cases(log):
     names=re.findall(r'^test (\S+)(?: - should panic)? \.\.\. ok$',log,re.M)
@@ -31,8 +49,34 @@ def cases(log):
 
 profile=['--config','profile.test.package.exact-loop.codegen-units=13']
 
-if __name__=='__main__':
-    from check import tree,cargo,overlay
-    dest=install(Path(os.environ['W']),'full',overlay,tree)
-    for args in groups:
-        subprocess.run(cargo+profile+args,cwd=dest,check=True)
+def original_cases(cargo, tree, run):
+    return [cases(run(cargo+args,tree)) for args in groups]
+
+def adapter_cases(cargo, work, overlay, tree, run):
+    dest,entries=install(work,'storage',overlay,tree)
+    results=[cases(run(cargo+profile+args,dest)) for args in groups]
+    return results, dest, entries
+
+def bypasses(dest,entries,cargo,run):
+    artifacts=run(cargo+profile+['--lib','--no-run','--message-format=json'],dest)
+    binary,=[j['executable'] for j in (json.loads(row) for row in artifacts.splitlines() if row.startswith('{'))
+             if j.get('executable') and j['target']['name']=='exact_loop']
+    contract='hourly::storage_ffi::storage_contract'
+    args=[binary,'--exact',contract]
+    assert cases(run(args,dest))==[contract]
+    rejected=[]
+    for name in entries:
+        log=run(args,dest,True,LO_STORAGE_DISABLE=name)
+        assert '1 failed' in log and contract in log and 'Fail(123)' in log,log
+        rejected.append(name)
+    assert rejected
+    return rejected
+
+def evidence(reference,actual,rejected,tree,run):
+    assert reference==actual
+    cmd=['cargo','metadata','--offline','--locked','--no-deps','--format-version','1']
+    deps=[p['name'] for p in json.loads(run(cmd,tree))['packages']
+          if any(d['name']=='exact-loop' for d in p['dependencies'])]
+    return dict(stock=list(map(len,reference)),adapter=list(map(len,actual)),cases=actual,
+                bypasses_rejected=rejected,dependents=deps,claimed=False,
+                reason='Only storage scope. No dependent in the workspace at this pin.')

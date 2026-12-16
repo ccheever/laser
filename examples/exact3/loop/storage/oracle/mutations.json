@@ -1,0 +1,422 @@
+{
+  "command": [
+    "kmutate",
+    "SOURCE",
+    "--root",
+    ".",
+    "--max",
+    "4",
+    "--jobs",
+    "2",
+    "--seed",
+    "147",
+    "--run",
+    "bash check.sh fault",
+    "--out",
+    "RESULT.tsv"
+  ],
+  "inputs": {
+    "excerpt.lsrk": "256525056a33cdfabee5de5d0cc2051701a742a5a4b7fe41389f3d1512c1faf0",
+    "names.lsrk": "c2244c99e1593eed4876d59e89607231aed5aa0fe8765a7e079f6ab779c31e77",
+    "effects.lsrk": "cb0781760b35158d59b0eabb4c5de9b80f4aa863a3410949a2ccbd6f3bfaff3b",
+    "walk.lsrk": "2c5b1af320ab71c22908d498a9c401d80d05eb2459f07a4114d574ab27c8478c",
+    "protect.lsrk": "ad8e149515fdcee609ed1529ad0c8030320ca5f7605503b6a1465924fb0c298e",
+    "publish.lsrk": "8951019e276715fb6e7330f2c77b93737ba5db18146bcdead577b63f5fce580d",
+    "retention.lsrk": "9955d779e3e1f1995e68d7d0129351adbf50922496c802bcee3d8d1fe4f3a47b",
+    "step.lsrk": "d24c79f53b978b0383be03e10d8b54f3ffc45e14365c49f10a1985956054ae4b",
+    "messages.lsrk": "e63b6a5ff91dd7cc2d84ecfbff3a6fc032a7fbd59e89c063c06ec6f37e3d6adc",
+    "vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+    "vendor/base/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+    "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "order": "67571d6c9672279bb0fc3a5f882f82bcc985be2c9f4b8d96a4ac5991eafd4ac5",
+    "../process/policy.lsrk": "432ffb56ed181eac4185ec9b405c11a36947584b377b12f889c99c2ab39a7d59",
+    "oracle/replay.lsrk": "a3ed6ac412ec544f2773f2006efba9907df0cade345b8426e12d74250e2bc403",
+    "oracle/vectors.json": "7ebcfd3204f8b38f1eadffbb9f973b05e9c9d1242d9985406a0918416c898e52",
+    "oracle/traces.py": "db88161b9aaf7ea8abc9f789b5e136621dec4f9b13cd172ddc0ad1420cc4dacc",
+    "oracle/fault.py": "4bc406dc89096362da1242a611a1bd3a644110f623344ec90b075152c156b903",
+    "oracle/probe.cjs": "4de791d82058dc6dc439011f1ded2d107b540fc733ff90a13c44a7a59ad13083",
+    "oracle/vectors.py": "afa15f10eb787c39a65997b75a09576904423fcc948e90e716f898a06a63b637",
+    "check.sh": "9775f8bb1e9e7f925951ed7d100ac79f555aa28a6bd5fe979a4aa5bfdcddd1a8",
+    "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666"
+  },
+  "results": {
+    "messages.lsrk": [
+      {
+        "file": "messages.lsrk",
+        "line": "33",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "11",
+        "source": "if code==13: return lo_storage_fixed(name: b\"hourly-lock-busy: this checkout already has an hourly run. Retry after it exits.\", edit dst:)"
+      },
+      {
+        "file": "messages.lsrk",
+        "line": "49",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "SURVIVED",
+        "seconds": "10",
+        "source": "if code==43 or (code>=45 and code<=47):"
+      },
+      {
+        "file": "messages.lsrk",
+        "line": "52",
+        "class": "1",
+        "was": "code==43",
+        "became": "true",
+        "result": "SURVIVED",
+        "seconds": "9",
+        "source": "if code==43:"
+      },
+      {
+        "file": "messages.lsrk",
+        "line": "78",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "SURVIVED",
+        "seconds": "9",
+        "source": "if pos==0: return 0"
+      }
+    ],
+    "step.lsrk": [
+      {
+        "file": "step.lsrk",
+        "line": "10",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "7",
+        "source": "if operation==6: return lo_storage_retention(edit s: state, b: bytes, input:, r: reply)"
+      },
+      {
+        "file": "step.lsrk",
+        "line": "15",
+        "class": "1",
+        "was": "action==2",
+        "became": "true",
+        "result": "refused",
+        "seconds": "6",
+        "source": "if action==2: state[17]=1"
+      },
+      {
+        "file": "step.lsrk",
+        "line": "28",
+        "class": "1",
+        "was": "flag==62",
+        "became": "false",
+        "result": "refused",
+        "seconds": "6",
+        "source": "if flag==62: need+=state[41]-state[40]"
+      },
+      {
+        "file": "step.lsrk",
+        "line": "32",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "SURVIVED",
+        "seconds": "6",
+        "source": "if flag==51: words=state[30]+state[19]*4"
+      }
+    ],
+    "retention.lsrk": [
+      {
+        "file": "retention.lsrk",
+        "line": "56",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "seconds": "9",
+        "source": "if name.len>4 and name.eq_at(name.len-4,b\".log\"):"
+      },
+      {
+        "file": "retention.lsrk",
+        "line": "82",
+        "class": "1",
+        "was": "r[1]!=0 and not lo_storage_contains(input:, start: 8, end: input.len, name:)",
+        "became": "false",
+        "result": "refused",
+        "seconds": "7",
+        "source": "if r[1]!=0 and not lo_storage_contains(input:, start: 8, end: input.len, name:):"
+      },
+      {
+        "file": "retention.lsrk",
+        "line": "82",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "13",
+        "source": "if r[1]!=0 and not lo_storage_contains(input:, start: 8, end: input.len, name:):"
+      },
+      {
+        "file": "retention.lsrk",
+        "line": "91",
+        "class": "1",
+        "was": "stage==130",
+        "became": "false",
+        "result": "refused",
+        "seconds": "7",
+        "source": "if stage==130: return lo_storage_old(edit s:)"
+      }
+    ],
+    "publish.lsrk": [
+      {
+        "file": "publish.lsrk",
+        "line": "98",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "9",
+        "source": "if stage==103 and r[2]==9: return lo_storage_request(edit s:, op: 6, flag: 105, handle: 0)"
+      },
+      {
+        "file": "publish.lsrk",
+        "line": "99",
+        "class": "1",
+        "was": "(stage==105 or stage==106) and (r[2]==1 or (r[2]==0 and r[1]==0))",
+        "became": "true",
+        "result": "refused",
+        "seconds": "8",
+        "source": "if (stage==105 or stage==106) and (r[2]==1 or (r[2]==0 and r[1]==0)):"
+      },
+      {
+        "file": "publish.lsrk",
+        "line": "107",
+        "class": "1",
+        "was": "stage==104 or stage==106",
+        "became": "false",
+        "result": "refused",
+        "seconds": "9",
+        "source": "if stage==104 or stage==106:"
+      },
+      {
+        "file": "publish.lsrk",
+        "line": "110",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "8",
+        "source": "if stage==107: return lo_storage_request(edit s:, op: 20, flag: 108, handle: 2)"
+      }
+    ],
+    "protect.lsrk": [
+      {
+        "file": "protect.lsrk",
+        "line": "43",
+        "class": "1",
+        "was": "p-first==1 and b[first]==46",
+        "became": "false",
+        "result": "refused",
+        "seconds": "7",
+        "source": "if p-first==1 and b[first]==46: continue"
+      },
+      {
+        "file": "protect.lsrk",
+        "line": "76",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "16",
+        "source": "if s[4]==60:"
+      },
+      {
+        "file": "protect.lsrk",
+        "line": "87",
+        "class": "1",
+        "was": ">",
+        "became": ">=",
+        "result": "refused",
+        "seconds": "17",
+        "source": "if end>start+1:"
+      },
+      {
+        "file": "protect.lsrk",
+        "line": "94",
+        "class": "1",
+        "was": "b[start]!=47",
+        "became": "true",
+        "result": "refused",
+        "seconds": "7",
+        "source": "if b[start]!=47: return lo_storage_finish(edit s:, error: 45)"
+      }
+    ],
+    "walk.lsrk": [
+      {
+        "file": "walk.lsrk",
+        "line": "8",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "9",
+        "source": "while i<b.len and b[i]!=0: i+=1"
+      },
+      {
+        "file": "walk.lsrk",
+        "line": "42",
+        "class": "1",
+        "was": ">",
+        "became": ">=",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if mode>3 or input.read_u64_le(8)>2 or count>as_u64(input.len): return lo_storage_finish(edit s:, error: 100)"
+      },
+      {
+        "file": "walk.lsrk",
+        "line": "53",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "9",
+        "source": "if mode==1 and count==0:"
+      },
+      {
+        "file": "walk.lsrk",
+        "line": "86",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "9",
+        "source": "if s[19]==1:"
+      }
+    ],
+    "effects.lsrk": [
+      {
+        "file": "effects.lsrk",
+        "line": "43",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "11",
+        "source": "if job==1:"
+      },
+      {
+        "file": "effects.lsrk",
+        "line": "54",
+        "class": "1",
+        "was": "stage==10",
+        "became": "false",
+        "result": "refused",
+        "seconds": "14",
+        "source": "if stage==10:"
+      },
+      {
+        "file": "effects.lsrk",
+        "line": "55",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "18",
+        "source": "if r[2]!=0: return lo_storage_finish(edit s:, error: 10)"
+      },
+      {
+        "file": "effects.lsrk",
+        "line": "60",
+        "class": "1",
+        "was": ">",
+        "became": ">=",
+        "result": "refused",
+        "seconds": "0",
+        "source": "while end>start and b[end-1]==10: end-=1"
+      }
+    ],
+    "names.lsrk": [
+      {
+        "file": "names.lsrk",
+        "line": "15",
+        "class": "1",
+        "was": "<=",
+        "became": "<",
+        "result": "refused",
+        "seconds": "11",
+        "source": "if name.len<=dst.len:"
+      },
+      {
+        "file": "names.lsrk",
+        "line": "24",
+        "class": "1",
+        "was": "unit==0",
+        "became": "false",
+        "result": "refused",
+        "seconds": "11",
+        "source": "if unit==0:"
+      },
+      {
+        "file": "names.lsrk",
+        "line": "32",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "11",
+        "source": "if unit!=1: return 0"
+      },
+      {
+        "file": "names.lsrk",
+        "line": "39",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "14",
+        "source": "if text[i]==37:"
+      }
+    ],
+    "excerpt.lsrk": [
+      {
+        "file": "excerpt.lsrk",
+        "line": "31",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "11",
+        "source": "while end<s.len and s[end]!=10 and s[end]!=13:"
+      },
+      {
+        "file": "excerpt.lsrk",
+        "line": "39",
+        "class": "1",
+        "was": "lo_storage_at(s:, i:, term: b\"\\x22level\\x22:\\x22error\\x22\")",
+        "became": "true",
+        "result": "refused",
+        "seconds": "25",
+        "source": "if lo_storage_at(s:, i:, term: b\"\\x22level\\x22:\\x22error\\x22\"): return i+15"
+      },
+      {
+        "file": "excerpt.lsrk",
+        "line": "75",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "11",
+        "source": "if base_validate(log)!=as_u64(log.len) or base_validate(prefix)!=as_u64(prefix.len): return 0xffffffff"
+      },
+      {
+        "file": "excerpt.lsrk",
+        "line": "77",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "28",
+        "source": "if n>LO_STORAGE_LOG_LIMIT or dst.len<32000: return 0xffffffff"
+      }
+    ]
+  }
+}

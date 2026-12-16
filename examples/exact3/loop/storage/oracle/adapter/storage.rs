@@ -219,12 +219,16 @@ impl Driver {
                         self.report.partial.push(path.join(os(name)));
                     }
                     59 => {
-                        let change = i128::from(s[25]) - i128::from(s[24]);
-                        let mut summary=format!("hourly prune: {} directories removed, free space {} -> {} bytes (change about {change:+} bytes), {} entries left alone {:?}",s[26],s[24],s[25],self.report.left.len(),self.report.left);
+                        let mut summary = message(
+                            &s,
+                            59,
+                            self.report.left.len() as u64,
+                            &format!("{:?}", self.report.left),
+                            "",
+                            "",
+                        );
                         for path in &self.report.partial {
-                            summary.push_str(&format!(
-                                ", partly removed, stopped at a volume boundary: {path:?}"
-                            ));
+                            summary.push_str(&message(&s, 56, 0, &format!("{path:?}"), "", ""));
                         }
                         eprintln!("{summary}");
                     }
@@ -269,37 +273,23 @@ impl Driver {
         self.report.directories = s[26] as usize;
         self.report.work = [s[27] as usize, s[28] as usize, s[29] as usize];
         if s[32] != 0 {
-            eprintln!("hourly prune: skipped because no private targets are live");
+            eprintln!("{}", message(s, 58, 0, "", "", ""));
         }
-        let e = &self.error;
-        let msg=match s[15] {
-            0=>return Ok(()),
-            10=>format!("hourly-root: use the Git worktree's top level ({e})."),
-            11=>format!("hourly-lock: cannot open {} ({e}). Make the Git directory writable.",self.path.display()),
-            12=>format!("hourly-lock: cannot lock the Git directory ({e}). Check its filesystem."),
-            13=>"hourly-lock-busy: this checkout already has an hourly run. Retry after it exits.".into(),
-            14=>"hourly-root: use the Git worktree's top level for --root.".into(),
-            30=>format!("hourly-disk-space: cannot measure the volume for target/hourly ({e}). Check the volume and retry."),
-            31=>format!("hourly-disk-space: {} bytes available on the volume for target/hourly. To dispatch, free disk space until {} bytes are available and retry scripts/hourly.",s[21],s[20]),
-            40=>format!("hourly-storage: cannot open target/hourly ({e}). Use real directories for target/ and target/hourly."),
-            41=>"hourly-storage: target/hourly left alone at a mount boundary. Keep it on the volume holding target/.".into(),
-            44=>"hourly-prune: some stale targets remain at volume boundaries. Move the mounted volumes outside target/hourly and retry.".into(),
-            43=>e.clone(),
-            45..=47=>{
-                let (label,path)=protected[s[38] as usize-1];
-                if s[15]==46 {
-                    format!("{label} {path:?} uses an hourly entry due for pruning. Move the destination outside stale targets before retrying")
-                }else{
-                    let reason=if s[15]==47 {std::io::Error::from(Errno::LOOP).to_string()} else {e.clone()};
-                    format!("{label} {path:?} cannot be resolved ({reason})")
-                }
-            }
-            _=>format!("storage protocol error {}",s[15])
+        if s[15] == 0 {
+            return Ok(());
+        }
+        let (label, path) = if matches!(s[15], 45..=47) {
+            let (label, p) = protected[s[38] as usize - 1];
+            (label, format!("{p:?}"))
+        } else {
+            ("", self.path.display().to_string())
         };
-        if job == 2 && s[20] == 1 && matches!(s[15], 43 | 45..=47) {
-            return Err(format!("hourly-prune: cannot prune target/hourly ({msg}). Check the reported path before retrying."));
-        }
-        Err(msg)
+        let reason = if s[15] == 47 {
+            std::io::Error::from(Errno::LOOP).to_string()
+        } else {
+            self.error.clone()
+        };
+        Err(message(s, 0, 0, &path, label, &reason))
     }
 }
 
@@ -456,3 +446,27 @@ impl Pruned {
 #[cfg(test)]
 #[path = "storage_tests.rs"]
 mod tests;
+
+pub(super) fn message(
+    s: &[u64],
+    kind: u64,
+    count: u64,
+    path: &str,
+    label: &str,
+    reason: &str,
+) -> String {
+    let mut bytes = vec![0; path.len() + label.len() + reason.len() + 512];
+    let n = lo_storage_message(
+        s,
+        kind,
+        count,
+        path.as_bytes(),
+        label.as_bytes(),
+        reason.as_bytes(),
+        &mut bytes,
+    )
+    .unwrap() as usize;
+    assert!(n > 0 && n <= bytes.len());
+    bytes.truncate(n);
+    String::from_utf8(bytes).unwrap()
+}

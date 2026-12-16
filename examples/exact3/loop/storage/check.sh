@@ -10,7 +10,7 @@ if ! command -v wasm-ld >/dev/null; then
 fi
 major=$(clang -dumpversion | cut -d. -f1)
 if command -v wasm-ld >/dev/null && ! command -v "wasm-ld-$major" >/dev/null; then
-    ln -sf "$(command -v wasm-ld)" "$TMPDIR/wasm-ld-$major"
+    ln -sfn "$(command -v wasm-ld)" "$TMPDIR/wasm-ld-$major"
     export PATH="$TMPDIR:$PATH"
 fi
 if [[ ${1:-} == fault ]]; then exec python3 -B oracle/fault.py; fi

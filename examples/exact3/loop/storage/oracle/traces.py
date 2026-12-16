@@ -18,6 +18,7 @@ def traces():
     yield 'mount',2,word(0)*3,[40,(41,4),99],41,0,''
     yield 'open',2,word(0)*3,[40,41,42],0,1,''
     yield 'empty',2,word(1)+word(2)+word(0),[],0,0,''
+    yield 'scan',2,word(3)+word(0)*2,[44,99],0,0,''
     name='1'*64+'\0'
     walk=word(2)+word(0)*2
     scan=[43,(44,0,0,65),(45,0,1,9)]
