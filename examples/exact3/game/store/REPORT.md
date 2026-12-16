@@ -6,38 +6,40 @@ This is a **partial port** on `lane/game-store-lead`. The full crate has no rung
 
 | Highest rung | Files | Physical Rust lines in those files |
 |---|---:|---:|
-| 0 | 29 | 9,222 |
+| 0 | 28 | 8,633 |
 | 1 | 0 | 0 |
 | 2 | 0 | 0 |
-| 3 | 32 | 9,363 |
+| 3 | 33 | 9,952 |
 | 4 | 0 | 0 |
 | Total | 61 | 18,585 |
 
-The ledgers report 2 complete sources, 28 partial sources, 2 replayed test files and 29 untouched files. Each file contributes its full input length. Only the operations in a partial ledger row have integrated evidence.
+The ledgers report 3 complete sources, 27 partial sources, 3 replayed test files and 28 untouched files. Each file contributes its full input length. Only the operations in a partial ledger row have integrated evidence.
 
-## Staffing and work under verification
+## Handoff and base status
 
-Standalone commit 88dd4e16bd released seven groups. See [GROUPS.tsv](GROUPS.tsv) for scheduling and [EXPORTS.md](EXPORTS.md#store-group-imports) for shared imports. The next check covers K-directed copy and destruction, the persistent per-column counter bank and the expanded public layouts. The preceding full run follows.
+Standalone commit `88dd4e16bd` released all seven non-base groups as ready. Each has an existing directory, so none qualifies for takeover under the no-directory rule. The [shared types and operations](EXPORTS.md#store-group-imports) are available to all seven groups. The root driver accepts imports of fields.lsrk and operations.lsrk in their group sources. The inline and staged clients both compiled. I reran the import checks and all eight group checks after updating the case ledger. The production source hash matched the integrated run.
+
+The base group still has four partial sources. Component registration needs concrete type identity. Page backing needs aligned storage and typed clone, drop and codec callbacks with unwind handling. Reduction needs the caller's key extractor, ordering, debug representation and the borrowed winning item. Work retains Rust shared handles and static caller locations. Diagnostic key loan and queue limits are in [BLOCKERS.md](BLOCKERS.md). Base stays assigned to the lead.
 
 ## Current integrated checkpoint
 
-On compiler `3214567e` the [inventory](SEAMS.tsv) ranks shared work by Rust lines. The store inventory uses the original file lengths. Waiting paths for other crates come from their requests at 03cc742837. Waiting sets overlap. [Exports](EXPORTS.md) gives the contracts. [Requests to game/data](NEEDS.md) cover types that belong to the dependency. The [K page loan](shared/loan.lsrk) allowed the 82-line paged_cursor.rs to join present_work.rs as complete. This includes the cursor's lazy write, span validation and marks. The underlying PagedVec still uses Rust for generic leaf storage, allocation and the typed borrow at the ABI.
+On compiler `3214567e` the [inventory](SEAMS.tsv) ranks outstanding shared work by Rust lines at the start of this pass. Waiting sets overlap. [Exports](EXPORTS.md) gives the contracts. [Requests to game/data](NEEDS.md) cover types that belong to the dependency. K now owns the per-store counter arena, statistics calculations, comparisons, snapshot and debug labels in column_stats.rs. The ABI forwards the column slot, typed fields, static name and formatter. The [K page loan](shared/loan.lsrk) covers paged_cursor.rs. This includes the cursor's lazy write, span validation and marks. The underlying PagedVec still uses Rust for generic leaf storage, allocation and the typed borrow at the ABI.
 
 | Check | Result |
 |---|---|
-| Portable replay | 6,808 vectors across 55 families with 55 isolated positive controls |
-| Optimized native, sanitizers and Pilot | 84 main, 36 bounded and 14 shared client entries |
+| Portable replay | 8,609 vectors across 57 families with 57 isolated positive controls |
+| Optimized native, sanitizers and Pilot | 86 main, 36 bounded and 21 shared client entries |
 | Native owner sessions | Slab, directory, holds and work passed |
-| Wasm in Node | 120 exports including 29 dynamic owner tests, plus 39 record round trips and 14 shared client tests |
+| Wasm in Node | 122 exports including 29 dynamic owner tests, plus 56 record round trips and 21 shared client tests |
 | Generated comparisons | 7,000,000 inputs including refusals |
-| Deliberate faults | 290 targeted K mutations, 128 skipped calls and 8 replaced results detected |
+| Deliberate faults | 296 targeted K mutations, 133 skipped calls and 12 replaced results detected |
 | Rust store and core | Release checks passed. 370 and 887 tests passed, 5 and 19 ignored, none failed. |
 
-The joined native build compiled 502 declarations with 25 imports. Lean approved 518 of 711 sites in that entry and 458 of 616 on portable native, 458 of 616 on portable Wasm. Unproved sites retain runtime checks. The published modules have separate tests and proof counts in [evidence.json](evidence.json).
+The joined native build compiled 527 declarations with 28 imports. Lean approved 520 of 713 sites in that entry and 460 of 618 on portable native, 460 of 618 on portable Wasm. Unproved sites retain runtime checks. The published modules have separate tests and proof counts in [evidence.json](evidence.json).
 
-The [latest rounded-key sample](bench.json) recorded a median paired K time change of -18.52% and a Rust repeat change of -0.80%. Peak RSS was 1,982,464 bytes for Rust and 1,998,848 bytes for K. The [initial sample](bench-initial.json) gave +20.47%. These figures cover only one million rounded numeric keys. Shared-host timing varies.
+The [latest rounded-key sample](bench.json) recorded a median paired K time change of -20.45% and a Rust repeat change of -0.44%. Peak RSS was 1,998,848 bytes for Rust and 1,998,848 bytes for K. The [initial sample](bench-initial.json) gave +20.47%. These figures cover only one million rounded numeric keys. Shared-host timing varies.
 
-On Update 7, `npm run check` passed in 30.34 seconds. All seven budget categories, 22 cap tests, issue format and 2,305 references in 337 LLP documents passed with no unchecked references.
+After the handoff, `npm run check` passed in 26.07 seconds. All seven budget categories, 22 cap tests, issue format and 2,305 references in 337 LLP documents passed with no unchecked references.
 
 On Update 6 the first repository-wide rerun alongside the integrated check ended with `Gate exceeded its 60-second budget. 4 check(s) failed in 60.12s.` The budget scan passed. The cap tests, issue scan and reference scan reported `ETIMEDOUT`. The retry after the Rust suite passed in 25.14 seconds. All 22 cap tests, issue format and 2,169 references passed with zero unchecked references.
 
@@ -58,7 +60,11 @@ The [consumer graph](shared/core/evidence.json) passed all 24 tests on each of o
 
 The [provider mutation audit](shared/core/mutations.json) seeded 40 changes per implementation. The initial clients rejected 198 of 240. Additional boundary tests rejected 39 more on isolated reruns of surviving changes. The [three remaining cases](mutation-survivors.tsv) cover two equivalent bounds and a redundant break in a failed read batch. The last can change temporary work before rollback. No store coverage row was promoted by the consumer graph.
 
-The store itself now uses the shared registration in page.rs. K selects byte copy or the registered clone and checks the page's numeric layout. The native boundary still invokes the concrete component and owns aligned storage. Among the 60 store interfaces in SEAMS.tsv, two are adopted, two are published and 56 remain open. The completed paged_cursor.rs accounts for 82 lines. The two completed sources together hold 182 lines.
+The store itself now uses the shared registration in page.rs. K selects byte copy or the registered clone and checks the page's numeric layout. The native boundary still invokes the concrete component and owns aligned storage. K directs the clone and destructor order, with 1,800 Rust event observations. Among the 60 store interfaces in SEAMS.tsv, 6 are adopted, 36 are published and 18 callbacks remain open. The seven external requests have published interfaces. The three completed sources contain 250 lines.
+
+The [case map](base/oracle/tools.tsv) covers every named test in tools.rs. All 16 passed on original Rust and against the K-backed workspace, with identical test source. The [separate reruns](base/tools-evidence.json) detected 36 omissions across those cases. These overlap the binding probes. They demonstrate that every case exercises the named K operations. The original tests still invoke Rust closures and registered codecs.
+
+The [latest five audits](shared/mutations.json) refused 140 of 140 seeded changes after adding page boundary cases. The first run of shared/groups/operations.lsrk reported `40 seeded, 38 refused, 0 timed out, 2 SURVIVED`. Lines 87 and 88 accepted a changed length check and a changed end test. [Research notes](research.md#group-handoff-on-3214567e) describe both fixes. The first nested page audit raised `AssertionError: base/page/lifecycle`. The corrected harness refused all 16. One early probe ended with `test result: ok. 1 passed` without reaching gs_page_next. The rehash case reaches it and detects omission.
 
 ### Component::LISTED for game/render-core
 
@@ -68,11 +74,11 @@ All three new K tests passed on optimized native, ASan/UBSan, Pilot and Wasm. Th
 
 ## Results by group
 
-The lead retains base. Index, holds, store, save, marks, query and paged are open and ready. Each already has a directory with earlier work. Each has passed its integrated checks and has [documented blockers](BLOCKERS.md#group-reproductions-on-2f0700f0) for the remaining work. The complete rows cover present_work.rs and paged_cursor.rs. The two full test replays cover tests/hash.rs and tests/lifecycle.rs. The 29 untouched files comprise 27 tests and two examples.
+The lead retains base. Index, holds, store, save, marks, query and paged are open and ready. Each already has a directory with earlier work. Each has passed its integrated checks and has [documented blockers](BLOCKERS.md#group-reproductions-on-2f0700f0) for the remaining work. The complete rows cover column_stats.rs, present_work.rs and paged_cursor.rs. The replayed files are tests/hash.rs, tests/lifecycle.rs and tests/tools.rs. The 28 untouched files comprise 26 tests and two examples.
 
 | Group ledger | Files reaching rung 3 | Portable families | Portable rows | Detected call skips |
 |---|---:|---:|---:|---:|
-| [base](base/coverage.csv) | 6 of 7 | 23 | 2,592 | 68 |
+| [base](base/coverage.csv) | 7 of 7 | 25 | 4,393 | 73 |
 | [index](index/coverage.csv) | 5 of 7 | 5 | 231 | 8 |
 | [holds](holds/coverage.csv) | 3 of 9 | 2 | 44 | 8 |
 | [store](store/coverage.csv) | 3 of 7 | 4 | 343 | 8 |

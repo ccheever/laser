@@ -33,7 +33,7 @@
     "query/dense.lsrk": "f3d86a80ab21d3b7807492653595de09c2ad3896abecb2c336fbb0e7ecb0dc96",
     "marks/words.lsrk": "d8ac1da6187dcd1032c26ce1ff29920c2e63a34762f85487ba708e5ca1131f7d"
   },
-  "client_sha256": "8372025bf8199670eb545e637b68e099a3d5579b56dc6d7c777eb31a1c501db9",
+  "client_sha256": "f444273771b62f2894953836cd532cb80a67de11b966e7cc1ac1bd0180063d56",
   "exports": [
     "test_gs_banks_publish",
     "test_gs_banks_abort",

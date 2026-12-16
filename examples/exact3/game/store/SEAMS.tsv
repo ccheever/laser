@@ -3,10 +3,10 @@ page::Table row loan	storage	game/store/src/page.rs,game/store/src/column.rs,gam
 game/core · PreparedMap<K,V>	map	game/core/src/looks.rs,game/core/src/present.rs,game/core/src/present/publish.rs,game/core/src/present/scopes.rs,game/core/src/tests/present_prepare.rs,game/core/src/tests/scope_turns.rs	4197	published
 page::Slot backing	payload	game/store/src/page.rs,game/store/src/column.rs,game/store/src/lib.rs,game/store/src/capture.rs,game/store/src/staged.rs,game/store/src/column/derive.rs,game/store/src/paged.rs	3768	published
 page::Kind registration	object	game/store/src/component.rs,game/store/src/page.rs,game/store/src/column.rs,game/store/src/lib.rs,game/store/src/column_stats.rs,game/store/src/capture.rs,game/store/src/column/codec.rs,game/store/src/staged.rs,game/store/src/watch.rs	3627	adopted
-page::RowKind.copy_page	callback	game/store/src/page.rs,game/store/src/column.rs,game/store/src/lib.rs,game/store/src/capture.rs,game/store/src/paged.rs,game/store/src/staged.rs	3574	published
+page::RowKind.copy_page	callback	game/store/src/page.rs,game/store/src/column.rs,game/store/src/lib.rs,game/store/src/capture.rs,game/store/src/paged.rs,game/store/src/staged.rs	3574	adopted
 game/core · Capture / Column	object	game/core/src/checkpoints.rs,game/core/src/hier.rs,game/core/src/save.rs,game/core/tests/cow_paging_020.rs,game/core/tests/declarations.rs,game/core/tests/dense.rs,game/core/tests/miri.rs	3489	published
 game/core · Staged / Kind	object	game/core/src/registry.rs,game/core/src/save.rs,game/core/src/staged.rs,game/core/src/world.rs,game/core/tests/data.rs,game/core/tests/dense.rs	3359	published
-page::RowKind.drop_row	callback	game/store/src/page.rs,game/store/src/column.rs,game/store/src/lib.rs,game/store/src/capture.rs,game/store/src/staged.rs	2943	published
+page::RowKind.drop_row	callback	game/store/src/page.rs,game/store/src/column.rs,game/store/src/lib.rs,game/store/src/capture.rs,game/store/src/staged.rs	2943	adopted
 column::Shared	object	game/store/src/column.rs,game/store/src/lib.rs,game/store/src/capture.rs,game/store/src/staged.rs,game/store/src/column/marks.rs,game/store/src/marks.rs,game/store/src/watch.rs	2937	published
 component::Listed	object	game/store/src/component.rs,game/store/src/lib.rs,game/store/src/column.rs,game/store/src/query.rs	2907	published
 holds::Shape	object	game/store/src/holds.rs,game/store/src/query.rs,game/store/src/column.rs,game/store/src/guard.rs,game/store/src/pages.rs,game/store/src/dense.rs	2902	published
@@ -27,7 +27,7 @@ Store.bases	map	game/store/src/lib.rs,game/store/src/capture.rs,game/store/src/c
 watch::Wrote	payload	game/store/src/watch.rs,game/store/src/column.rs,game/store/src/guard.rs	1272	published
 holds::At	payload	game/store/src/holds.rs,game/store/src/refusal.rs,game/store/src/guard.rs,game/store/src/watch.rs,game/store/src/work.rs	1233	published
 query::Query.for_each_entity	callback	game/store/src/query.rs,game/store/src/lending.rs,game/store/src/reduce.rs	1208	published
-column_stats::ColumnCounters	storage	game/store/src/column_stats.rs,game/store/src/column.rs,game/store/src/column/codec.rs	1191	published
+column_stats::ColumnCounters	storage	game/store/src/column_stats.rs,game/store/src/column.rs,game/store/src/column/codec.rs	1191	adopted
 capture::Replaced	storage	game/store/src/capture.rs,game/store/src/column.rs	1163	published
 Bundle.insert	callback	game/store/src/lib.rs,game/store/src/staged.rs	1133	published
 staged::Staged	storage	game/store/src/staged.rs,game/store/src/lib.rs	1133	published
@@ -51,7 +51,7 @@ marks::MergePages	object	game/store/src/marks.rs,game/store/src/pages.rs	485	pub
 marks::MergeMarked	object	game/store/src/marks.rs,game/store/src/column/derive.rs	404	published
 indexed::Indexed.find	callback	game/store/src/indexed.rs	382	open
 indexed::Indexed.found	callback	game/store/src/indexed.rs	382	open
-column_stats::ColumnStats	payload	game/store/src/column_stats.rs,game/store/src/column/codec.rs	323	published
+column_stats::ColumnStats	payload	game/store/src/column_stats.rs,game/store/src/column/codec.rs	323	adopted
 Column.derive_whole.test	callback	game/store/src/column/derive.rs	194	open
 Column.derive_whole.copy	callback	game/store/src/column/derive.rs	194	open
 staging::Staging	storage	game/store/src/staging.rs	170	published

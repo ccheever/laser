@@ -6,13 +6,13 @@ Frozen types SHA-256 is `8a9160f1a510f9ceae8e9122d3e47420f81f94a370dc2a1fe5a4514
 
 ## Coverage handoff
 
-Each group has its own coverage.csv. The root header has no duplicate claims. File paths in the K column are relative to the crate directory. The root checks the ledger union against the complete pinned Rust file inventory. A group check starts the combined command, which generates inputs once, builds K, executes Rust tests and calls each lead group's check with fresh measurements. The group checks its own paths, named replay families, native owners and bypass results before writing evidence. Independent incoming group scripts continue to run separately.
+Each group has its own coverage.csv. The root header has no duplicate claims. File paths in the K column are relative to the crate directory. The root checks the ledger union against the complete pinned Rust file inventory. A group check starts the combined command, which generates inputs once, builds K, executes Rust tests and calls each participating group's check with fresh measurements. The group checks its own paths, named replay families, native owners and bypass results before writing evidence. Independent incoming group scripts continue to run separately.
 
-The lead took all eight groups in table order after the coordinator confirmed that no group lanes were free. A group with recorded blockers stays assigned to the lead. Prerequisite operations can be used as soon as their joined check passes. The coverage ledger records what is ready for use.
+The lead retains base. The other seven groups are open and ready for the coordinator to assign. Each directory already contains an implementation and ledger to continue from. The current assignment is in [GROUPS.tsv](GROUPS.tsv). Prerequisite operations can be used as soon as their joined check passes. The coverage ledger records what is ready for use.
 
 ## Join and dependencies
 
-Each row names a writer, its prerequisite interfaces, and the calls it supplies. Read the table top to bottom for a total source order. Independent groups can work against the declarations and their own fixtures before earlier implementations arrive. Use `gs_` functions, `Gs` types, `GS_` constants and `test_gs_` entries. The prefix and method suffixes are fixed in the README. Use the imports below on native and explicit Wasm targets. Join any remaining private types and vendor operations with the consumers that need them. Export scalars or bounded slices at the host boundary. The lead alone extends the frozen file for new shared types.
+Each row names a writer, its prerequisite interfaces, and the calls it supplies. Read the table top to bottom for a total source order. Independent groups can work against the declarations and their own fixtures before earlier implementations arrive. Use `gs_` functions, `Gs` types, `GS_` constants and `test_gs_` entries. The prefix and method suffixes are fixed in the README. Use the imports below on native and explicit Wasm targets. Join any remaining private types and vendor operations with the consumers that need them. Export scalars or bounded slices at the host boundary. The lead adds new shared types to the extension section of [fields.lsrk](shared/groups/fields.lsrk). The original types.lsrk stays frozen.
 
 | Writer | Uses | Interface and state |
 |---|---|---|
