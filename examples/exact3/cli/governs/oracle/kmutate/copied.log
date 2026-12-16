@@ -1,0 +1,9 @@
+kmutate: copied.lsrk: 2205 possible faults, trying 40; unchanged copy passed in 52 s
+kmutate: copied.lsrk: 40 seeded, 32 refused, 1 timed out, 7 SURVIVED
+  SURVIVED copied.lsrk:81  `or` -> `and`   if parsed==bt_full or ev.len<4:
+  SURVIVED copied.lsrk:88  `<` -> `<=`   if parsed<0 and not late:
+  SURVIVED copied.lsrk:172  `p.err!=0` -> `false`   if p.err!=0: return 0
+  SURVIVED copied.lsrk:323  `<` -> `<=`   if day<1 or day>last: return code
+  SURVIVED copied.lsrk:434  `code==11` -> `false`   if code==11: return gv_str(edit p:, edit b:, v: b"invalid date, expected day between 01 and 29")
+  SURVIVED copied.lsrk:622  `or` -> `and`   let known=gv_eq(b:, a: key, x: b"gate") or gv_eq(b:, a: key, x: b"path") or gv_eq(b:, a: key, x: b"from") or g
+  SURVIVED copied.lsrk:674  `entry!=0` -> `false`   while entry!=0:

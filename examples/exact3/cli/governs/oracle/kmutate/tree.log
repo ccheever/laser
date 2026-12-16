@@ -1,0 +1,5 @@
+kmutate: tree.lsrk: 636 possible faults, trying 40; unchanged copy passed in 37 s
+kmutate: tree.lsrk: 40 seeded, 37 refused, 0 timed out, 3 SURVIVED
+  SURVIVED tree.lsrk:142  `rc==1` -> `true`   else if rc==1: let wrote125=gv_node(edit p:, edit t:, parent: list, kind: 1, val: t[f+11])
+  SURVIVED tree.lsrk:154  `rc==0 and dg_utf(s:)` -> `true`   if rc==0 and dg_utf(s:): text=gv_str(edit p:, edit b:, v: s)
+  SURVIVED tree.lsrk:199  `gv_skips(t:, b:, obj: a, name: t[gv_next(t:, n: a)+2])` -> `true`   if gv_skips(t:, b:, obj: a, name: t[gv_next(t:, n: a)+2]): flag=1
