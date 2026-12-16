@@ -83,10 +83,10 @@ impl<E: crate::Carries + Resolved + Provenance> State<E> {
         let turns = self.engine.turns(start as u64);
         Ok(rows[..usize::try_from(count).unwrap()]
             .iter()
-            .map(|row| {
+            .filter_map(|row| {
                 let (i, c) = (row.rank as usize, row.cursor as usize);
                 if row.kind == 11 {
-                    return self.recorded(i, &turns[i - start], c);
+                    return turns.get(i - start).map(|t| self.recorded(i, t, c));
                 }
                 let op = self.between[c - 1].1.call().unwrap();
                 let input = match (row.kind, op) {
@@ -109,7 +109,7 @@ impl<E: crate::Carries + Resolved + Provenance> State<E> {
                     _ => unreachable!(),
                 };
                 let prior = i.checked_sub(start + 1).and_then(|j| turns.get(j));
-                Recorded {
+                Some(Recorded {
                     turn: i as u64,
                     checkpoint: self.checkpoint_at(i, c),
                     input,
@@ -127,7 +127,7 @@ impl<E: crate::Carries + Resolved + Provenance> State<E> {
                         .unwrap_or_default(),
                     mounted: vec![],
                     unmounted: vec![],
-                }
+                })
             })
             .collect())
     }

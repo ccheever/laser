@@ -84,7 +84,7 @@ def harvest():
     env["HISTORY_ROWS"] = str(work/"rows.jsonl")
     try:
         source = "\n".join((Path("oracle")/file).read_text() for file in ("harvest.rs","observe.rs","queries.rs","messages.rs"))
-        src.write_text(original+"\n#[cfg(test)] mod harvest {\n"+source+"\n}\n")
+        src.write_text(original+"\n"+Path("oracle/short.rs").read_text()+"\n#[cfg(test)] mod harvest {\n"+source+"\n}\n")
         result = run("cargo","test","--offline","--locked","-p","exact-session","--lib",
                      "state::record::harvest::history_oracle","--","--exact",cwd=ws,log="harvest.log")
         assert "1 passed" in result.stdout

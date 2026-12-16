@@ -7,6 +7,7 @@ mod probe {
 
     #[test]
     fn history_binding_probe() {
+        history_short_turns();
         let temp = tempfile::tempdir().unwrap();
         let app = temp.path().join("app.contract");
         let open = |source: &str| {
