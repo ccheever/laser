@@ -999,6 +999,27 @@ fn rows(i: u32, r: u32) {
         cl_components_type_ids(&runs.concat(), &ends, &mut order).unwrap(),
         0
     );
+    let roots = runs.concat();
+    let mut values = [0; 15];
+    assert_eq!(
+        cl_components_shapes(
+            1,
+            &[1, 5, 0, 3, 0, 0, 0, 4, 0, 0, 0, 5, 0, 0, 0, 6, 0, 0, 0, 12, 0, 0, 0],
+            &[0, 1, 1, 1, 2, 1, 3, 1, 4, 0],
+            &roots,
+            &ends,
+            &mut [0; 16],
+            &mut [0; 5],
+            &mut values
+        )
+        .unwrap(),
+        0
+    );
+    for (run, row) in runs.iter().zip(values.chunks_exact(3)) {
+        let first = runs.iter().position(|x| x == run).unwrap() as u32;
+        let single = if run.len() == 1 { run[0] } else { NONE };
+        assert_eq!(row, [first, single, u32::from(single < 4)]);
+    }
     for (run, &actual) in runs.iter().zip(&order) {
         assert_eq!(actual, runs.iter().position(|x| x == run).unwrap() as u32);
     }

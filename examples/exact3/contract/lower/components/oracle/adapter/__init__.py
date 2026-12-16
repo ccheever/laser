@@ -132,6 +132,7 @@ def integrate(work,run,stage):
     results['bypasses_rejected']=bypasses(work,run)
     from .family_check import compare
     results['family_comparison']=compare(work,overlay,run)
+    results['shape_comparison']=compare(work,overlay,run,'shape')
     return results
 
 def bypasses(work,run):

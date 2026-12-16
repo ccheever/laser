@@ -57,6 +57,16 @@ A specialized body sets its definition and instance on the SVG loan,
 suspends the outer owner set and restores it before propagating errors.
 Selective expansion and the live checked visitor remain outstanding.
 
+### Shape classes for components_frames.rs
+
+Root slot, action, resource and mutation projection now consumes
+the first equal signature from cl_shape_classes. The empty action
+signature, wildcard action and known empty action are distinct. Each
+run uses one type generation, including the canonical spellings of
+nested enum members and nominal types. This covers equality within
+a projection. Entry still owns the checked payload loan and installs
+the returned indices on its live Types value.
+
 ### Frame provider handoff
 
 For components_frames.rs, families.lsrk applies cl_filter_class to
