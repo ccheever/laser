@@ -2860,3 +2860,17 @@ shares a claim. Retire displaced values with gc_resource_dispose
 after all swaps have completed. The three body codes cover the listed
 games. A registration with a custom decoder or drop still needs its
 own implementation.
+
+## Migration load hook
+
+### Saves and History
+
+For save.rs, save/migration.rs and sim.rs replace LoadHook.check,
+accepts and load selection with gc_load_check, gc_load_accepts and
+gc_load_select from shared/loadhook.lsrk. Generate load_routes.lsrk
+with oracle/base/loadhook_provider.py. Keep the checked registration
+and its flattened paths alive for the call. Use gc_load_prepared to
+advance exactly once after preparation. Forward the continued bit
+to load_ready even when the selected path contained no edits. A
+reported load requests preparation without a matching path too.
+The typed transforms and description defaults remain game operations.

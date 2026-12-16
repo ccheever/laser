@@ -730,3 +730,21 @@ a presence byte. It canonicalizes NaNs without modifying the stored
 bits. Keep the two claims separate even for equal data. Retire each
 with gc_resource_dispose. Checkpoint sharing continues to use
 gc_payload_share until the slot needs a writing clone.
+
+## Migration load hook
+
+Generate load_routes.lsrk with oracle/base/loadhook_provider.py and
+the Core directory argument. Import shared/loadhook.lsrk with it.
+GcLoadHook records the installed definition, build identity, direct
+and chain refusal flags and fault setting. Lend the same flattened
+source identity pairs that registration checked. The one-based path
+in GcLoadStep selects the associated ordered steps.
+
+gc_load_check returns the direct registration error before a chain
+error. gc_load_accepts handles identity equality and an installed
+continuation. gc_load_select takes the original save and the load
+mode. Use 0 for ordinary loads, 1 for field reports and 2 for counted
+work. Stage 0 refuses, 1 invokes the selected preparation and 2 uses
+the original save. A listed path with zero steps still continues.
+Call gc_load_prepared once after stage 1. Stage 3 selects the complete
+migrated loan. Keep the original loan through refusal or installation.

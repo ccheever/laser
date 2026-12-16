@@ -2762,3 +2762,21 @@ A check of that reason brought the final result to 136 refusals in
 136 edits with no timeouts. All three tests passed on three native
 arms and Wasm, both clients matched Rust, and Lean approved 209/309
 on both targets.
+
+### Migration hook dispatch on 3214567e
+
+The hook owns selection of preparation, the load_ready loan, identity
+acceptance, and the precedence of the two registration errors. It uses
+Saves' header and path functions with the checked registration's source
+list. Typed field migration, reporting and game defaults stay with
+their respective operations.
+
+The Rust observer exercises six actual Game registrations across five
+saved identities. These include two direct paths, a chain in reverse
+order, matching and nonmatching content, invalid identities, a cycle
+and both registration errors. Ordinary and reported loads cover even
+a listed path without edits. The observer compares the identity of
+the re-saved Sim and its acceptance callback on success. Both targets
+matched 450 words. The native client refused skip and replacement.
+All three tests passed on three native arms and Wasm. Lean approved
+54/82 per target and the sweep refused 70/70 edits without timeouts.
