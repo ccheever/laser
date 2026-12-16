@@ -8,8 +8,12 @@ pub fn web_records_plan(nodes, regions, arms, bindings, baked: Slice[u32], site:
 	facets no_gc, fuel
 	let nn=web_view_nodes(nodes)
 	let nr=web_view_regions(regions)
-	if site>=nn or nodes.len%8!=0 or regions.len%10!=0 or bindings.len%5!=0 or nr!=baked.len: return -3
+	if nodes.len%8!=0: return -3
+	if regions.len%10!=0: return -3
+	if bindings.len%5!=0: return -3
+	if nr!=baked.len: return -3
 	let none=web_view_none()
+	if site==none: return -3
 	var parent=site
 	var arm=none
 	var left=nn+nr

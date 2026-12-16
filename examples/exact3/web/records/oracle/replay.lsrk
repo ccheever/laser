@@ -457,8 +457,8 @@ pub fn test_web_records_table_bounds() -> bool:
 @export_abi
 pub fn test_web_records_plan_bounds() -> bool:
 	facets no_gc, fuel
-	var n: FixedArray[u32,8]=fixed_new()
-	var r: FixedArray[u32,10]=fixed_new()
+	var n: FixedArray[u32,9]=fixed_new()
+	var r: FixedArray[u32,11]=fixed_new()
 	var a: FixedArray[u32,1]=fixed_new()
 	var b: FixedArray[u32,10]=fixed_new()
 	var buf: FixedArray[u8,80]=fixed_new()
@@ -473,39 +473,47 @@ pub fn test_web_records_plan_bounds() -> bool:
 	r[1]=none
 	r[2]=none
 	r[9]=1
-	if web_records_plan(nodes: n.as_slice(),regions: r.as_slice(),arms: a.as_slice(),bindings: b.as_slice(),baked: a.as_slice(),site: 0,edit dst: buf.as_mut_slice())!=65: return false
+	if web_records_plan(nodes: n.as_slice().take(8),regions: r.as_slice().take(10),arms: a.as_slice(),bindings: b.as_slice(),baked: a.as_slice(),site: 0,edit dst: buf.as_mut_slice())!=65: return false
 	if not buf.as_slice().eq_at(0,b"{\"box_shadow\":\"box-shadow\",\"press_haptic\":\"--exact-press-haptic\"}"): return false
-	if web_records_plan(nodes: n.as_slice(),regions: r.as_slice(),arms: a.as_slice(),bindings: b.as_slice(),baked: a.as_slice(),site: 0,edit dst: buf.as_mut_slice().take_mut(0))!=-1: return false
+	if web_records_plan(nodes: n.as_slice().take(8),regions: r.as_slice().take(10),arms: a.as_slice(),bindings: b.as_slice(),baked: a.as_slice(),site: 0,edit dst: buf.as_mut_slice().take_mut(0))!=-1: return false
 	b[5]=0
-	if web_records_plan(nodes: n.as_slice(),regions: r.as_slice(),arms: a.as_slice(),bindings: b.as_slice(),baked: a.as_slice(),site: 0,edit dst: buf.as_mut_slice())!=39: return false
+	if web_records_plan(nodes: n.as_slice().take(8),regions: r.as_slice().take(10),arms: a.as_slice(),bindings: b.as_slice(),baked: a.as_slice(),site: 0,edit dst: buf.as_mut_slice())!=39: return false
 	if not buf.as_slice().eq_at(0,b"{\"press_haptic\":\"--exact-press-haptic\"}"): return false
 	b[0]=0
-	if web_records_plan(nodes: n.as_slice(),regions: r.as_slice(),arms: a.as_slice(),bindings: b.as_slice(),baked: a.as_slice(),site: 0,edit dst: buf.as_mut_slice())!=2: return false
+	if web_records_plan(nodes: n.as_slice().take(8),regions: r.as_slice().take(10),arms: a.as_slice(),bindings: b.as_slice(),baked: a.as_slice(),site: 0,edit dst: buf.as_mut_slice())!=2: return false
 	if not buf.as_slice().eq_at(0,b"{}"): return false
-	if web_records_plan(nodes: n.as_slice(),regions: r.as_slice(),arms: a.as_slice(),bindings: b.as_slice(),baked: a.as_slice(),site: 1,edit dst: buf.as_mut_slice())!=-3: return false
-	if web_records_plan(nodes: n.as_slice(),regions: r.as_slice(),arms: a.as_slice(),bindings: b.as_slice(),baked: a.as_slice().take(0),site: 0,edit dst: buf.as_mut_slice())!=-3: return false
-	if web_records_plan(nodes: n.as_slice(),regions: r.as_slice().take(9),arms: a.as_slice(),bindings: b.as_slice(),baked: a.as_slice(),site: 0,edit dst: buf.as_mut_slice())!=-3: return false
-	if web_records_plan(nodes: n.as_slice(),regions: r.as_slice(),arms: a.as_slice(),bindings: b.as_slice().take(9),baked: a.as_slice(),site: 0,edit dst: buf.as_mut_slice())!=-3: return false
-	if web_records_plan(nodes: b.as_slice().take(9),regions: r.as_slice(),arms: a.as_slice(),bindings: b.as_slice(),baked: a.as_slice(),site: 0,edit dst: buf.as_mut_slice())!=-3: return false
+	if web_records_plan(nodes: n.as_slice().take(8),regions: r.as_slice().take(10),arms: a.as_slice(),bindings: b.as_slice(),baked: a.as_slice(),site: 1,edit dst: buf.as_mut_slice())!=-3: return false
+	if web_records_plan(nodes: n.as_slice().take(8),regions: r.as_slice().take(10),arms: a.as_slice(),bindings: b.as_slice(),baked: a.as_slice(),site: none,edit dst: buf.as_mut_slice())!=-3: return false
+	if web_records_plan(nodes: n.as_slice().take(8),regions: r.as_slice().take(10),arms: a.as_slice(),bindings: b.as_slice(),baked: a.as_slice().take(0),site: 0,edit dst: buf.as_mut_slice())!=-3: return false
+	if web_records_plan(nodes: n.as_slice().take(8),regions: r.as_slice(),arms: a.as_slice(),bindings: b.as_slice(),baked: a.as_slice(),site: 0,edit dst: buf.as_mut_slice())!=-3: return false
+	if web_records_plan(nodes: n.as_slice().take(8),regions: r.as_slice().take(10),arms: a.as_slice(),bindings: b.as_slice().take(9),baked: a.as_slice(),site: 0,edit dst: buf.as_mut_slice())!=-3: return false
+	if web_records_plan(nodes: n.as_slice(),regions: r.as_slice().take(10),arms: a.as_slice(),bindings: b.as_slice(),baked: a.as_slice(),site: 0,edit dst: buf.as_mut_slice())!=-3: return false
+	n[4]=2
+	n[5]=0
+	if web_records_plan(nodes: n.as_slice().take(8),regions: r.as_slice().take(10),arms: a.as_slice(),bindings: b.as_slice(),baked: a.as_slice(),site: 0,edit dst: buf.as_mut_slice())!=2: return false
+	if web_records_plan(nodes: n.as_slice().take(8),regions: r.as_slice().take(10),arms: a.as_slice(),bindings: b.as_slice().take(6),baked: a.as_slice(),site: 0,edit dst: buf.as_mut_slice())!=-3: return false
+	n[4]=0
+	if web_records_plan(nodes: n.as_slice().take(8),regions: r.as_slice().take(10),arms: a.as_slice(),bindings: b.as_slice().take(6),baked: a.as_slice(),site: 0,edit dst: buf.as_mut_slice())!=-3: return false
+	n[5]=2
 	n[4]=1
-	if web_records_plan(nodes: n.as_slice(),regions: r.as_slice(),arms: a.as_slice(),bindings: b.as_slice(),baked: a.as_slice(),site: 0,edit dst: buf.as_mut_slice())!=-3: return false
+	if web_records_plan(nodes: n.as_slice().take(8),regions: r.as_slice().take(10),arms: a.as_slice(),bindings: b.as_slice(),baked: a.as_slice(),site: 0,edit dst: buf.as_mut_slice())!=-3: return false
 	n[4]=3
-	if web_records_plan(nodes: n.as_slice(),regions: r.as_slice(),arms: a.as_slice(),bindings: b.as_slice(),baked: a.as_slice(),site: 0,edit dst: buf.as_mut_slice())!=-3: return false
+	if web_records_plan(nodes: n.as_slice().take(8),regions: r.as_slice().take(10),arms: a.as_slice(),bindings: b.as_slice(),baked: a.as_slice(),site: 0,edit dst: buf.as_mut_slice())!=-3: return false
 	n[4]=0
 	n[1]=0
-	if web_records_plan(nodes: n.as_slice(),regions: r.as_slice(),arms: a.as_slice(),bindings: b.as_slice(),baked: a.as_slice(),site: 0,edit dst: buf.as_mut_slice())!=-3: return false
+	if web_records_plan(nodes: n.as_slice().take(8),regions: r.as_slice().take(10),arms: a.as_slice(),bindings: b.as_slice(),baked: a.as_slice(),site: 0,edit dst: buf.as_mut_slice())!=-3: return false
 	n[1]=1
-	if web_records_plan(nodes: n.as_slice(),regions: r.as_slice(),arms: a.as_slice(),bindings: b.as_slice(),baked: a.as_slice(),site: 0,edit dst: buf.as_mut_slice())!=-3: return false
+	if web_records_plan(nodes: n.as_slice().take(8),regions: r.as_slice().take(10),arms: a.as_slice(),bindings: b.as_slice(),baked: a.as_slice(),site: 0,edit dst: buf.as_mut_slice())!=-3: return false
 	n[1]=none
 	n[2]=1
-	if web_records_plan(nodes: n.as_slice(),regions: r.as_slice(),arms: a.as_slice(),bindings: b.as_slice(),baked: a.as_slice(),site: 0,edit dst: buf.as_mut_slice())!=-3: return false
+	if web_records_plan(nodes: n.as_slice().take(8),regions: r.as_slice().take(10),arms: a.as_slice(),bindings: b.as_slice(),baked: a.as_slice(),site: 0,edit dst: buf.as_mut_slice())!=-3: return false
 	n[2]=0
 	a[0]=1
-	if web_records_plan(nodes: n.as_slice(),regions: r.as_slice(),arms: a.as_slice(),bindings: b.as_slice(),baked: a.as_slice(),site: 0,edit dst: buf.as_mut_slice())!=-3: return false
+	if web_records_plan(nodes: n.as_slice().take(8),regions: r.as_slice().take(10),arms: a.as_slice(),bindings: b.as_slice(),baked: a.as_slice(),site: 0,edit dst: buf.as_mut_slice())!=-3: return false
 	a[0]=0
 	r[2]=0
-	if web_records_plan(nodes: n.as_slice(),regions: r.as_slice(),arms: a.as_slice(),bindings: b.as_slice(),baked: a.as_slice(),site: 0,edit dst: buf.as_mut_slice())!=-3: return false
+	if web_records_plan(nodes: n.as_slice().take(8),regions: r.as_slice().take(10),arms: a.as_slice(),bindings: b.as_slice(),baked: a.as_slice(),site: 0,edit dst: buf.as_mut_slice())!=-3: return false
 	r[2]=none
-	if web_records_plan(nodes: n.as_slice(),regions: r.as_slice(),arms: a.as_slice(),bindings: b.as_slice(),baked: a.as_slice(),site: 0,edit dst: buf.as_mut_slice())!=2: return false
+	if web_records_plan(nodes: n.as_slice().take(8),regions: r.as_slice().take(10),arms: a.as_slice(),bindings: b.as_slice(),baked: a.as_slice(),site: 0,edit dst: buf.as_mut_slice())!=2: return false
 	if not buf.as_slice().eq_at(0,b"{}"): return false
 	return true
