@@ -450,3 +450,28 @@ The group had no test that depended on elapsed duration. Two runs
 of the repository check reported a 60-second metadata timeout.
 The unchanged retry passed 22 regression cases and validated
 2,305 references in 60,886 files.
+
+### Full run on Laser 3214567e and Exact3 fa6a2bcc
+
+The three Rust harvest tests reproduced 633 answers in 15 categories
+plus 14 work and design records byte for byte. The full replay passed
+147 cases per target. Native Lean approved 3,740 sites with 2,438
+residual. Wasm approved 6,324 with 2,640 residual. The 71 injected K
+changes and 71 skipped bindings all failed their respective checks.
+The generator ran 1,000,000 cases per entry with seed cb391deb.
+
+The unmodified default lower suite passed 205 tests and reached 53
+bindings. The explicit operand-width run passed its three ignored
+tests and reached seven. All 25 exact-core-eval tests passed and
+reached five. The separate parsed family comparison exercised all
+three new family exports, which were not reached on the default
+lower run. Diagnostic publication is covered by the K suite, the
+generator and the binding probe. A record of the actual calls is in
+evidence.json. The temporary checked and syntax loans and remaining
+Rust operations described in NOTES.md keep all three production
+rows partial. No inference about complete replacement follows from
+the integration totals.
+
+After tracking the last ledger, the first repository check exceeded
+the reference time limit again. Its unchanged retry passed all 22
+cases and verified 2,305 references in 60,888 files with none unchecked.
