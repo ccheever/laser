@@ -38,6 +38,8 @@ def install(work, trace):
         files["sources/preflight.rs"] = files["sources/preflight.rs"].replace("BTreeSet, HashMap","BTreeSet")
     if trace:
         files["sources/preflight.rs"] += refusal_cases()
+    files["preflight.rs"] = projection(files["preflight.rs"], trace)
+    files["module_targets.rs"] = ranges(files["module_targets.rs"],trace)
     for path, data in files.items():
         (dest/path).write_text(data)
 
@@ -183,3 +185,56 @@ fn targets_manifest_refusals() {
     }
 }
 '''
+
+
+def projection(pf, trace):
+    start = pf.index('        for entry in declaration["names"]')
+    end = pf.index('        Ok(Self::Interface(requirements))',start)
+    if trace:
+        original = pf[start:end]
+        observed = '''
+        let before = requirements.operations.len();
+''' + original + '''
+        let mut output = Vec::new();
+        for op in &requirements.operations[before..] {
+            crate::targets_trace::field(&mut output,&op.name);
+            output.extend((op.alternatives.len() as u32).to_le_bytes());
+            for grant in &op.alternatives {
+                crate::targets_trace::field(&mut output,grant);
+            }
+        }
+        crate::targets_trace::record("interface",&transport::interface(declaration),&output);
+'''
+        return pf[:start]+observed+pf[end:]
+    pf = pf[:start]+(oracle/'adapter/interface.rs').read_text()+pf[end:]
+    start = pf.index('    pub fn to_json(')
+    end = pf.index('\n}',start)
+    return pf[:start]+(oracle/'adapter/diagnostic.rs').read_text()+pf[end:]
+
+
+def ranges(source,trace):
+    pos=source.index('fn satisfies(')
+    if trace:
+        function = '''
+fn satisfies(version: &str, range: &str) -> Result<bool, semver::Error> {
+    let answer = targets_rust_satisfies(version,range);
+    let mut packet=Vec::new();
+    crate::targets_trace::field(&mut packet,version);
+    crate::targets_trace::field(&mut packet,range);
+    let code = match answer { Ok(matched)=>u8::from(matched), Err(_)=>2 };
+    crate::targets_trace::record("range",&packet,&[code]);
+    answer
+}
+'''
+    else:
+        function = '''
+fn satisfies(version: &str, range: &str) -> Result<bool, semver::Error> {
+    match cli_k::cli_targets_satisfies(version.as_bytes(),range.as_bytes()).unwrap() {
+        0 => Ok(false),
+        1 => Ok(true),
+        2 => targets_rust_satisfies(version,range),
+        _ => unreachable!(),
+    }
+}
+'''
+    return source[:pos]+function+source[pos:].replace('fn satisfies(', 'fn targets_rust_satisfies(',1)

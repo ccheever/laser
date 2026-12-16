@@ -201,3 +201,21 @@ pub(crate) fn target_packet(plan: &exact_plan::Plan, target: &str, replies: Opti
     });
     buffer.0
 }
+
+pub(crate) fn interface(declaration: &Value) -> Vec<u8> {
+    let mut buffer = Wire(Vec::new());
+    buffer.frame(8, |w| w.value(declaration));
+    buffer.0
+}
+
+pub(crate) fn diagnostic(d: &PreflightDiagnostic) -> Vec<u8> {
+    let mut buffer = Wire(Vec::new());
+    buffer.frame(8, |w| {
+        w.string(&d.code);
+        w.string(d.file.to_str().unwrap_or_default());
+        w.string(&d.pointer);
+        w.string(&d.remedy);
+        w.option(d.name.as_deref());
+    });
+    buffer.0
+}

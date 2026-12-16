@@ -39,6 +39,21 @@ def save():
     log.write_text(json.dumps(evidence, indent=2)+'\n')
 
 
+def suite_counts(item, output):
+    suites = re.findall(r'test result: .*? (\d+) passed; (\d+) failed; (\d+) ignored', output)
+    counts = [sum(int(a[i]) for a in suites) for i in range(3)]
+    item.update(passed=counts[0], failed=counts[1], ignored=counts[2])
+    item['failures'] = sorted(re.findall(r'^test (.*?) \.\.\. FAILED$',output,re.M))
+    item['assigned_passed'] = len(re.findall(r'^test (?:local|providers)::.* \.\.\. ok$',output,re.M))
+    if item['name'] in ('stock','integration'):
+        dependent = re.split(r'^ +Running unittests src/lib.rs \(.*?exact[-_]agent[-_]mcp', output, maxsplit=1,flags=re.M)
+        if len(dependent)==2:
+            totals = re.findall(r'test result: .*? (\d+) passed; (\d+) failed;', dependent[1])
+            item['dependent_passed'] = sum(int(a) for a,b in totals)
+            item['dependent_failed'] = sum(int(b) for a,b in totals)
+            item['contract_passed'] = counts[0]-item['dependent_passed']
+
+
 def run(rung, name, args, cwd=work, negative=False, audit=False):
     print(name, flush=True)
     result = subprocess.run(args, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -55,18 +70,15 @@ def run(rung, name, args, cwd=work, negative=False, audit=False):
         item.update(approved=int(m[1]), residual=int(m[2])-int(m[1]))
     ok = result.returncode == 0
     if name in ('stock','integration','trace','extra'):
-        suites = re.findall(r'test result: .*? (\d+) passed; (\d+) failed; (\d+) ignored', output)
-        counts = [sum(int(a[i]) for a in suites) for i in range(3)]
-        item.update(passed=counts[0], failed=counts[1], ignored=counts[2])
-        item['failures'] = sorted(re.findall(r'^test (.*?) \.\.\. FAILED$',output,re.M))
+        suite_counts(item, output)
         if name in ('stock','integration'):
-            dependent = re.search(r'Running unittests src/lib.rs .*?exact[-_]agent[-_]mcp[^\n]*\n(.*?)test result: .*? (\d+) passed',output,re.S)
-            item['dependent'] = int(dependent[2]) if dependent else 0
             if result.returncode==101 and counts[1]:
                 item['error'] = clean(output[-900:])
                 ok = True
     if name=='link' or name=='bench_link':
         item['command'] = re.sub(r'(?:-Ldependency=\S+ )+', '$CARGO_ARTIFACT_SEARCH_PATHS ', item['command'])
+    if name=='wasm_replay' and ok:
+        item['passed'] = int(re.search(r'(\d+) wasm replays passed',output)[1])
     if audit:
         ok = result.returncode in (0,1) and 'unchanged copy passed' in output
     if negative:
@@ -116,7 +128,7 @@ def literal(b):
 
 def replay(vectors):
     src = (oracle/'replay.lsrk').read_text()
-    names = ["test_cli_targets_misuse","test_cli_targets_empty_config_space"]
+    names = re.findall(r'pub fn (test_cli_targets_\w+)\(',src)
     for i, line in enumerate(vectors.splitlines()):
         kind, *args = line.split('\t')
         args = ['' if x=='-' else x for x in args]
@@ -125,8 +137,12 @@ def replay(vectors):
         names.append(name)
         src += f'\n@export_abi\npub fn {name}() -> bool:\n\tfacets no_gc, fuel\n'
         answer = int.from_bytes(bytes.fromhex(args[1]),'little')
-        if kind in ('packages','path','slices','segment','components','target'):
+        if kind in ('packages','path','slices','segment','components','target','diagnostic','compile','interface'):
             expr = f'cli_test_{kind}(src: {a},expected: {b})'
+        elif kind=='range':
+            data=bytes.fromhex(args[0])
+            at=4+int.from_bytes(data[:4],'little')
+            expr=f'cli_targets_satisfies(version: {literal(data[4:at])},range: {literal(data[at+4:])})=={answer}'
         elif kind=='refusal':
             expr = f'cli_has_manifest_refusal({a})=={str(bool(answer)).lower()}'
         elif kind=='primary':

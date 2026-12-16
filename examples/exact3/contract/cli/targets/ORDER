@@ -10,3 +10,6 @@ sources_preflight.lsrk
 slices.lsrk
 plan_target.lsrk
 components.lsrk
+interface.lsrk
+diagnostic.lsrk
+ranges.lsrk

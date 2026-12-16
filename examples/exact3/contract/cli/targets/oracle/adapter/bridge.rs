@@ -26,3 +26,11 @@ impl Fields<'_> {
         s
     }
 }
+
+impl Fields<'_> {
+    pub fn word(&mut self) -> usize {
+        let n = u32::from_le_bytes(self.0[..4].try_into().unwrap());
+        self.0 = &self.0[4..];
+        n as usize
+    }
+}

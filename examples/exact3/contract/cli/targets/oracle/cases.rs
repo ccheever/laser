@@ -101,3 +101,48 @@ fn targets_mixed_slices() {
         });
     }
 }
+
+#[test]
+fn targets_fields() {
+    use crate::{PreflightDiagnostic, preflight::{PackageRequirements, transport}, targets_trace::{record, field}};
+    for key in ["matches", "when", "omitted", "refuse", "other"] {
+        let _ = PackageRequirements::interface(&json!({"grants":"inherited","names":[
+            {"source":"first","send":"second","event":"third"},
+            {"send":"call","grants":{"*":{"line":"send",key:false}}},
+            {"event":"yes","grants":{"*":[null,"a","b",7]}},
+            {"event":"optional","grants":null},
+            {"source":"optout","grants":[]},
+            {"send":"bad","grants":{"*":{"line":[]}}},
+            {"event":"scoped","grants":{"try":"ignored"}},{}
+        ]})).unwrap();
+    }
+    for pointer in ["", "/packages/a~1b", "/x\u{0000}/é"] {
+        for name in [None, Some(""), Some("a/\n\"b")] {
+            let d=PreflightDiagnostic {code:"manifest-id".into(), file:"é/app.json".into(),
+                pointer:pointer.into(),remedy:"fix \"now\"\n".into(), name:name.map(String::from)};
+            let input=transport::diagnostic(&d);
+            let mut fields = Vec::new();
+            for (key,value) in d.to_json().as_object().unwrap() {
+                field(&mut fields,key);
+                field(&mut fields,value.as_str().unwrap());
+            }
+            record("diagnostic",&input,&fields);
+            let error=d.compile_error();
+            let mut output=Vec::new();
+            let phase=field(&mut output,error.pass);
+            let id=field(&mut output,&error.id);
+            let message=field(&mut output,&error.message);
+            output.extend([phase,id,message,0,0,0,1].into_iter().flat_map(u32::to_le_bytes));
+            record("compile",&input,&output);
+        }
+    }
+}
+
+#[test]
+fn targets_ranges() {
+    for version in ["0.0.1","0.1.4","1.2.3","v2.0.0","3.4.5","=1.2.0"] {
+        for range in ["", "1.x", "0.X", "1.2.*", "v2", "<1", ">=1.2 <=2", "1.2.3 - 3.4", "1 - 2", "~1", "^0.0.1", "^0.1", "^0.1.2","^1.0", "1.2 >=1", ">= 1.0.0 < 2", "*", "x", "1 || ^2", ">1.0.1", "not-a-range", "1.0.0", "0.*", "=v2.0.0"] {
+            let _ = satisfies(version,range);
+        }
+    }
+}

@@ -1,6 +1,6 @@
 from "text.lsrk" import base_validate, base_scalar, base_compare, base_whitespace
 from "number.lsrk" import base_digits
-from "shared.lsrk" import CliPackageUse, CliModuleRequirements, CliOperation, CliPackageStep, CliCompileError
+from "shared.lsrk" import CliPackageUse, CliModuleRequirements, CliOperation, CliPackageStep, CliCompileError, CliPreflightDiagnostic
 from "diagnostics.lsrk" import CliDiagnosticBatch, cli_diagnostics, cli_diagnostic, cli_diagnostic_push, cli_diagnostic_write
 
 const CS_NONE: u32=4294967295
