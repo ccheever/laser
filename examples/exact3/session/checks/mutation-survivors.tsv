@@ -1,3 +1,5 @@
 file	line	change	reason
 faults.lsrk	219	< to <=	The cursor comes from appending the nonempty 13-byte prefix answer fetch and a space at zero. Its only possible values are 13 and -1.
-projection.lsrk	48	> to >=	When next equals limit, returning the u32 limit and converting the equal u64 next to u32 give the same value. Both branches already return limit above it.
+projection.lsrk	46	> to >=	When next equals limit, returning the u32 limit and converting the equal u64 next to u32 give the same value. Both branches already return limit above it.
+delivery.lsrk	9	< to <=	SES_FIRST is 16. A live table of exactly 16 words has only its header and trie roots. No rule can have been selected, so t[4] is zero and request returns false in both versions.
+delivery.lsrk	18	< to <=	An intact 16-word table cannot contain any 13-word rule after the header. Its t[4] is zero, so it either differs from door.rule or both are zero. Both versions return -1.

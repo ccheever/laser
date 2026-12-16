@@ -144,3 +144,31 @@ multiplicity, names and separate child totals. The captured log and a
 synthetic interleaved case both passed this accounting. The first run
 never installed K. The repeat reused the scratch workspace after
 checking session/src, session/tests and Cargo.lock against the pin.
+
+## Integration at 9103dc16d5
+
+The earlier origin call now has a resolved-root helper in the lead
+assembly. The current 17-group join stops earlier while checking
+editing's unmodified Forma dependency. The message is
+
+```text
+Join failed vendor/forma/edit/packet.lsrk
+```
+
+The SHA-256 prefix of the editing copy is 6ddaf3223a07. The current
+Forma source starts f0308db48dbd. See oracle/steer-join.json. The
+subset through jobs builds for both targets. The dependency refresh
+belongs to editing. No sibling source was changed by this group.
+
+### Carrier constructor in the standalone build
+
+After moving the carrier counter into the shared record, the test
+suite still used its constructor. The standalone library first gave
+
+```text
+session.lsrk: K line 10: [LSR0202] unused import `ses_asks_new` from module `ask_count` (Go/Roc hygiene rule)
+```
+
+The production function now initializes the next observation with
+ses_asks_new, reads the previous value and publishes the candidate
+only when ses_asks_observe counts the request.

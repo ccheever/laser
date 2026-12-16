@@ -81,7 +81,7 @@ diagnostic on both paths. This includes projection and cleanup.
 
 ## Comparison on the expanded build
 
-[observed] [Raw paired samples](bench.json) on arm64 macOS used
+[observed] [Raw paired samples](oracle/pre-steer-bench.json) on arm64 macOS used
 the pinned original Rust source files as modules, optimized Cargo
 with LTO off and release K with Lean. Each time is a median over 11
 samples after two warmups. Changes are quartiles of paired K/Rust
@@ -131,7 +131,7 @@ The joined Wasm stack option required local inclusion of the two shared
 arena helper bodies. Their records remain shared by import. No private
 copy of a public layout is needed.
 
-[observed] The [sampling run](oracle/sweeps/manifest.json) used seed 1
+[observed] The [first sampling run](oracle/sweeps/initial/manifest.json) used seed 1
 on nine files. The original replay refused 52 of 56 changes. Two are
 [equivalent](mutation-survivors.tsv). The other two weakened a check
 for a pending selection. An attempt to complete an absent selection
@@ -139,7 +139,7 @@ could return the expected failure after spending the ticket. Checking
 door.phase and door.answer before retry made that distinction visible.
 The [new test](oracle/regressions/selection.lsrk) passed on all four
 arms and rejected both edits under Wasm with a false result. The
-separate targeted run rejected all 41 seeded changes. A sampled sweep
+first targeted run rejected all 41 seeded changes. A sampled sweep
 cannot rule out other missing cases.
 
 [observed] Rust reproduced all 276 committed vectors. The optimized
@@ -151,3 +151,68 @@ Matching yielded 698,087 misses, 247,019 matches and 54,894 errors.
 The debug formatter agreed on 1,112,064 Unicode scalars in both initial
 and following positions. Only the fixed corpus ran under every target.
 The generated differential ran against the native library.
+
+## Shared records after integration at 9103dc16d5
+
+[observed] A shared counter now crosses the generated interface as a
+SesAskCount. For each fallback K reads the prior count and publishes a
+new count only on the live, configured path. The driver asks K for the
+total after consuming the outputs. Log retirement checks the consumed
+extent, including the empty case. The driver drains errors after unmet
+rules and before the terminal refusal. The same K event now supplies the
+index of both engine objects. The Rust projection has one paired object
+per accepted event. It still performs the mutex and callback operations.
+
+[observed] The contract syntax owner split cs_failure_fragment from
+cs_failure_line. The vendor now matches that source byte for byte.
+The fault row passed 295 cases per arm with 344 approved and 347
+residual sites per target. Passing SesBody directly in the next row
+removed four indexed writes in projection.lsrk. The key and next
+sibling are the only remaining output words. The shared error writer
+publishes its whole nested record only after it has stored the message.
+All 295 cases passed on the four builds, with 340 approved and 347
+residual sites on both targets. There were four fewer checked stores
+and no increase in residual checks.
+
+[observed] The new control replaces each generated binding's answer
+after K executes, preserving writes to its loans. A separate control
+skips the call. Both use the original Rust implementation's results
+and check the adapter in the same process. No substituted result is
+used in the integration workspace. Oversized public bodies and a
+retained typed engine pool remain outside the published interfaces.
+See the exact requests [for the lead](NOTES.md#for-the-lead).
+
+
+[observed] The [updated sweep](oracle/sweeps/manifest.json) covered only
+delivery and projection. Of 16 edits, 13 were refused and three were
+equivalent. Both relaxed table checks differ only at exactly 16 words,
+which holds the header and trie roots with no space for a selected
+rule. The growth check differs only at equality, with the same result.
+Forty samples on unchanged files retain their earlier evidence, with
+one equivalent edit. The [targeted run](oracle/targeted.json) reran ten
+edits on the changed files, all rejected, and retained 34 rejections
+from the prior run. The two previously missed delivery guards remain
+separate tests. This does not establish equivalence for malformed
+foreign tables or for input exceeding the single-loan limits.
+
+## Remeasurement with typed projections
+
+[observed] The [final baseline](bench.json) follows the same paired
+protocol. Each pair ran 20,000 rounds. The medians are milliseconds
+per sample. RSS is bytes per separate 200,000-round process.
+
+| Round | Rust | K | Rust repeat | Paired K change (Q1, median, Q3) | Rust / K peak RSS |
+|---|---:|---:|---:|---|---|
+| Eight owned messages | 4.754 | 6.935 | 4.715 | +34%, +40%, +57% | 2,703,360 / 2,686,976 |
+| Parse and match | 11.025 | 21.526 | 10.382 | +48%, +87%, +100% | 2,834,432 / 3,129,344 |
+| Refuse, retry and take outputs | 25.014 | 23.813 | 10.600 | −33%, +1%, +31% | 3,145,728 / 3,194,880 |
+
+[inferred] The first two paired distributions show substantial cost.
+Delivery is unresolved. The repeat Rust median paired change was −46%
+for that workload. The other two Rust controls shifted by +0.32% and
++0.06%. Shared machine load and a wide interval make the delivery
+sample unsuitable for choosing an implementation. Leave shipping Rust
+in place. Profile the integrated driver separately before drawing a
+conclusion about how much of the cost comes from interop. The typed
+records reduce positional decoding and retain K ownership of
+publication. No new syntax or language change is requested.

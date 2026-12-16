@@ -94,7 +94,7 @@ ends. No row index is a reusable cross-session ticket.
 | Faults, Default, Clone, lock | one zero-initialized table per run | The platform supplies Arc and the mutex. Clones share one table. |
 | Table, Default, arm | ses_fault_arm, ses_fault_save, ses_fault_header, ses_fault_drain, ses_fault_release | The table owns trie paths, methods, credit, payloads and retirement. Replacement preserves unmet errors before release. |
 | Table::deliver | ses_fault_select, SesDoor, ses_door_request, ses_door_complete, ses_fault_finish | Keep the lock over the synchronous callback. Consume the completion once. Only acceptance spends credit. |
-| Table::hits, errors, carrier_asks | SesHit, SesSpan, ses_errors_add, ses_errors_read, SesAskCount, ses_asks_observe, ses_asks_read | Table retains ordered outputs and the live carrier count until the driver takes them. |
+| Table::hits, errors, carrier_asks | SesHit, SesSpan, ses_errors_add, ses_errors_read, SesAskCount, ses_asks_observe, ses_asks_read, ses_checks_total | Table retains ordered outputs and the live carrier count until the driver takes them. |
 | Table::unmet | ses_fault_next, ses_fault_error, ses_fault_order | Repeated reads borrow live rules and produce a fresh sorted list. |
 | cfg(test) Counts, arm, lookup, seed | table counters at the two trie roots and the extra lookup in the test overlay | Test instrumentation remains Rust. |
 
@@ -119,11 +119,22 @@ takes the complete sequence only after settling. For diagnostics,
 ses_checks_log stores the rendered bytes before a payload is released.
 ses_checks_read reads by zero-based index. Keep both directories and
 their byte backing through the run. Word zero is the published count.
+Only K interprets it. ses_checks_count checks the stored extent before
+returning it, and ses_checks_take retires the prefix only after the
+consumer has observed all rows. The payload index for a hit is the
+event returned by K. The host keeps the typed engine objects until
+that event is drained. The shared SesAskCount record persists through
+each fallback. ses_checks_asks commits a counted observation and
+ses_checks_total reads the value at handoff.
 An empty directory may start with no storage. On -1 grow the loan and
 retry with its intact prefix. A trap discards the run. The host holds
 the mutex across each update and invokes the external callback.
 
 The Rust enum projection walks the completed tape using ses_checks_node.
+The generated SesBody record carries tag, first, count and signed
+scale. Two more words carry the key and sibling link. The generated
+SesBodyError record carries the nested SesJsonError and exact prefix
+size. Refusal leaves the previous record intact.
 The byte packet remains the comparison representation. A short parse
 loan can be retried from the original input. ses_checks_grow limits the
 next allocation to the smaller of the loan bound and twice the current
@@ -140,22 +151,28 @@ manifests receive the adapter. Test sources remain the originals.
 The default check reruns the targeted mutations and fails on any raw
 integration failure. It retains both controls in [evidence.json](evidence.json).
 Use `./check.sh compare` to compare the unfiltered pass, failure and
-ignore counts and failed test names. That mode can reuse the separate
-[41-mutation run](oracle/targeted.json) when the assembled replay,
-source manifest, seeds and compiler match. Equal failures still block
+ignore counts and failed test names. For the [targeted checks](oracle/targeted.json),
+comparison mode verifies the assembled replay, source manifest, seeds,
+compiler and digest of the [prior results](oracle/sweeps/initial/targeted.json).
+The default command executes the full list. Equal failures still block
 rung 3. Both modes rerun the two edits in [the selection regression](oracle/regression.py).
-The [56 sampled edits](oracle/sweeps/manifest.json) use an isolated copy
-of the portable replay with oracle/sampling as its stage and mutation
-runner. The check verifies their digests and survivor accounting.
-Regenerate with `python3 -B oracle/sweep.py` and `python3 -B oracle/seeded.py`
-from this directory in the pinned environment. The first uses kmutate.
-The two [equivalent edits](mutation-survivors.tsv) have no observable
-effect. The sampling run predates the separate regression.
+The [sampled edits](oracle/sweeps/manifest.json) use an isolated copy of
+the portable replay with oracle/sampling as its stage and mutation runner.
+The check verifies their digests and survivor accounting. Regenerate with
+`python3 -B oracle/sweep.py` and `python3 -B oracle/seeded.py` from this
+directory in the pinned environment. The first uses kmutate. Both
+refresh edited implementation files and retain the original records
+for unchanged files. Each retained entry identifies the older run and
+is checked against the corresponding implementation hash.
+Run `python3 -B oracle/join.py` for a separate combined library check.
+The four [equivalent edits](mutation-survivors.tsv) have no observable
+effect on a valid table, tape or cursor. The separate regression covers
+the two missed guards in the original delivery sample.
 
 | Handwritten scaffolding | Physical lines |
 |---|---:|
-| Oracle, tests, benchmarks and scripts in oracle/ | 2,452 |
-| Adapter in oracle/adapter/ | 917 |
+| Oracle, tests, benchmarks and scripts in oracle/ | 2,589 |
+| Adapter in oracle/adapter/ | 929 |
 | Shared packet projection in oracle/pack.rs | 46 |
 | check.sh and environment.sh | 36 |
 

@@ -16,7 +16,7 @@ append and read functions. K publishes the length and retires only an
 observed prefix equal to the entire published log.
 
 For test_faults.rs the remaining handoff needs the resident's typed
-Work<CapabilityInfo> and Reply pools with stable one-based handles
+`Work<CapabilityInfo>` and Reply pools with stable one-based handles
 through the driver's final drain, plus a synchronized session owner
 that can lend the hit and error arenas across callbacks. SesHit carries
 only two u32 references. The current shared API has no backing object
@@ -26,6 +26,7 @@ the handle-to-payload borrow and release operations at the resident and
 driver boundary, and a way to request the next page when a log, trie,
 method or payload exceeds one u32 loan. Until then Rust holds the live
 engine values, lock and backing vectors.
+
 For request_json.rs the published SesBody views and SesBodyError
 storage are in use, including nested SesJsonError. The adapter receives
 the generated records directly. Please provide a paged body owner with
@@ -50,13 +51,14 @@ The adapter patches only call forwarding in the temporary lib.rs and
 test_driver.rs in addition to the two replaced modules. Run the same
 unfiltered tests of exact-session-host-engine as a second dependent.
 
-### Integration at aa4e82d684
+### Integration at 9103dc16d5
 
-The [two join results](oracle/joins.json) use the lead's combined
-builder. The first eight writers pass both targets. The full list
-fails in origin/policy.lsrk line 44. That caller expects
-`ses_under_root(root:, dir: path)` returning bool. Transport now
-requires an editable SesTransportRoot, root_end, dir_end and available,
-and returns a u32 decision. Coordinate the new call with those writers.
-Checks requests no shared layout changes. The group stage handles the
-custom Wasm stack locally. No change to the lead renderer is necessary.
+The [current assembly](oracle/steer-join.json) passed all 49 record
+round trips. The first seven groups through jobs built and verified on
+both targets. The full 17-group assembly stopped in editing. Please
+refresh editing/vendor/forma/edit/packet.lsrk against the current
+forma/edit source. Its digest differs and the check in editing's
+oracle/style_support.py correctly refuses the stale provider. The
+[earlier join](oracle/joins.json) at aa4e82d684 stopped at the
+origin/transport interface. The lead has since supplied the resolved
+root helper. The current build stops before reaching that call.

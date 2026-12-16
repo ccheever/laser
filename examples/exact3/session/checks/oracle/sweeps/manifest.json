@@ -10,13 +10,13 @@
     "../types.lsrk": "e12aff96f27d3abc1c80ae6b9c87a86b95a9b7ffde2e69e8572a34a5b38fd9e2",
     "body.lsrk": "2112c0d3c5a8a47a9d1d4d1b76e28a61257cd44b0f162a6132aaaaca1f6ffb8f",
     "debug.lsrk": "2b4d55210f13221b6d8c41e62bfae8a7fd283e9805636da573afba1af1626d65",
-    "delivery.lsrk": "4cfb52557b4e7f96f0ea294018d7a0dca2e7222dbc7c7e710c4fd4e981c9e616",
+    "delivery.lsrk": "02995c608ed65fd0d6deb2f56720e5551b000e2d27271fc427edcf4cb3707f24",
     "failure.lsrk": "cac9b7b35a4bdbe2f67af1323427ec158f610db59ccf82d0948438c4c223531c",
     "faults.lsrk": "0d17493f02c7e8d8ec2e91e37e78403f2ab072bdd111134a8a351e4249dcf232",
     "oracle/body_tests.lsrk": "380196eca4551f35c4dee9da4854c5017e6af112c9946bfccd090112d59bb83e",
     "oracle/mutate.py": "86a37cd99be0c9d4786306cab654ab9b29d38992fec1751416dc6b0dcdde2040",
-    "oracle/output_tests.lsrk": "8914356ff3f6cb8cb6371ad058296716633d8224721b3acf373dfcfb34dd837e",
-    "oracle/projection_tests.lsrk": "40ca198d2efcb528ade452d6fea3c89580be6fea1a97330caa3b91dc76ba80ce",
+    "oracle/output_tests.lsrk": "44c811aa3c8acdd3f8e7dc7236ccb98e8bff869987dd366e926c45d7982e008e",
+    "oracle/projection_tests.lsrk": "81ce44f41d7e233ffb04097235648881d824f3dbb74d6a9a50feb9232618a668",
     "oracle/render.py": "478e74a652a54db74a685de8b6348a64e04c204e12a299edc66768e3324d57b2",
     "oracle/replay.lsrk": "896d9d4dc78857f96f2a45f2d9493a902e561d30e663d2363ec56f1e26c73916",
     "oracle/stage.py": "f5747cbffae2a48a307e5499b73556d5b70c6cbb38afeff1fa7a3cd199f8608e",
@@ -25,7 +25,7 @@
     "oracle/wasm.js": "15260b70f9bf208eb68913abddedf4f21b0c1be99d5cf925f3edc9b9a86e6382",
     "outputs.lsrk": "a5d3285f8eb5252cbc34a223743a353db70d0f61b0658bf8da0123d11ebf7581",
     "payload.lsrk": "70f9547344d2d4bd4a45dbfadeea8a3362bfe020558026fb2b06e307fac16729",
-    "projection.lsrk": "d2bda350cf0cf4dd0b732e0d05c37e5f0062dc64abd6946ed3ed9718d291e500",
+    "projection.lsrk": "b71e0ade2c9b3d76d617156dd1949a32c7fa33f6dce25e0f5c23e1cc2748c2c0",
     "sources.order": "7def156ef4e287006ddaa7c7de23d67e4d7a93e6a400a1f0442ee2e5284ec1da",
     "vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
     "vendor/base/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
@@ -38,7 +38,7 @@
     "vendor/contract/syntax/lex/lib.lsrk": "ae889e55dd180a2092331b900868373a1bdc81e85f7ab62dde6df56e3789e91e",
     "vendor/contract/syntax/lex/text.lsrk": "e079e664953d443ad853ac376012043fd066687ec3fb567ebb05db9627b81b9d",
     "vendor/contract/syntax/lex/type_display.lsrk": "b49fd8f0ced3a415cf80b4447cf8671e91e10f2826ac9dc45d170e331e1a81a2",
-    "vendor/contract/syntax/members/test_steps.lsrk": "ad5c5bd0e24d9226528a2ead84413d3cfe32759d73b89edefe368a21b1852dcf",
+    "vendor/contract/syntax/members/test_steps.lsrk": "1f6a1d93e91b4857e17c0b14dd7fdab236f301af93593306f5afa34fa221a589",
     "vendor/contract/syntax/members/tool.lsrk": "46a6cf826cbd17a277b58387072d16d8007a8b7942a2b008a18b7a85344b6ecb",
     "vendor/contract/syntax/shared.lsrk": "ee6e01624f2f38e40ccf0cca577c817d43750ff862b67d976f1d12de05ee8999",
     "wire.lsrk": "9bc566aeff963b9640abe777b1aa4638120ea23dfdb3eed8644eadd49a2d5762"
@@ -76,12 +76,12 @@
     },
     "projection.lsrk": {
       "sample": 8,
-      "digest": "50520a4fbc55cf49d5752cec9d2d76a30dd96cbe9317f88a63eeee87e87fab3c",
+      "digest": "ce267a01de8998156b8205b84dab4a5b291c3bb5733f018fef5539cc91211003",
       "survived": 1
     },
     "delivery.lsrk": {
       "sample": 8,
-      "digest": "e8c98ca44db75e7ccd725474253b7e28f5517e2f9f4712c56909a3122c608e0e",
+      "digest": "d61f9fe8ec925d7c87a5484f0ae673ebb389e9f3bf39d1ebccc482eb57460727",
       "survived": 2
     },
     "outputs.lsrk": {
@@ -89,5 +89,15 @@
       "digest": "eaf6c253b788e6f1821c1137d081c565755360c9b8a02d554fb08782903e1a9f",
       "survived": 0
     }
-  }
+  },
+  "initial_sha256": "777af395fb52beedc36284323222f755af8511909fc586c07a2d8f917edb747e",
+  "retained": [
+    "debug.lsrk",
+    "failure.lsrk",
+    "faults.lsrk",
+    "payload.lsrk",
+    "body.lsrk",
+    "wire.lsrk",
+    "outputs.lsrk"
+  ]
 }
