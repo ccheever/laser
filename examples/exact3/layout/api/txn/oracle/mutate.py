@@ -141,7 +141,7 @@ for file in sys.argv[1:] or [f for f in files+list(map(str,loans.paths())) if f 
     path=out/(file+".tsv")
     path.parent.mkdir(exist_ok=True)
     path.unlink(missing_ok=True)
-    limit=40 if file in ("products.lsrk","common.lsrk","undo.lsrk","rollback.lsrk","publication.lsrk") else 6
+    limit=40 if file in ("products.lsrk","common.lsrk","undo.lsrk","rollback.lsrk","publication.lsrk","control.lsrk") else 6
     process=subprocess.run(["kmutate",file,"--root",".","--jobs","2","--seed","1","--max",str(limit),
         "--out",path,"--run",cmd])
     if process.returncode not in (0,1): process.check_returncode()

@@ -256,12 +256,13 @@ def integrate(with_styles=False):
     env={**os.environ,"RUSTFLAGS":flags,"RUSTDOCFLAGS":flags,"CARGO_TARGET_DIR":str(target)}
     env.pop("CCC_OVERRIDE_OPTIONS",None)
     if with_styles: env["TXN_TRACE"]=str(runtime.trace)
+    from profiles import settings
     suites=[]
     for pkg in ("exact-layout","exact-layout-grid"):
         cmd=["cargo","test","--offline","--locked","-p",pkg,"--","--include-ignored"]
         log=out/(("styles-" if with_styles else "")+pkg+".log")
         with log.open("w") as f:
-            p=subprocess.run(cmd,cwd=work,env=env,stdout=f,stderr=subprocess.STDOUT)
+            p=subprocess.run(cmd,cwd=work,env=settings(env,True),stdout=f,stderr=subprocess.STDOUT)
         data=log.read_text()
         counts=re.findall(r"test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored",data)
         result=dict(command=" ".join(cmd),exit=p.returncode,
@@ -275,7 +276,7 @@ def integrate(with_styles=False):
     from products import compare
     import json
     cmd=["cargo","build","--offline","--locked","--release","-p","exact-layout","--examples","--message-format=json"]
-    artifacts=run(*cmd,cwd=work,env=env,capture=True)
+    artifacts=run(*cmd,cwd=work,env=settings(env,False),capture=True)
     bins={r["target"]["name"]:r["executable"] for r in map(json.loads,artifacts.splitlines()) if r.get("executable")}
     compared=compare(bins,env=env)
     products=dict(command=" ".join(cmd),paired_outputs=compared)

@@ -180,7 +180,7 @@ impl<T> Chunked<T> {
         if let Some((old,i))=old_parent.zip(old_index) {
             if let Some(mark)=self.state.bookmarks.get_mut(&old) {
                 let mut bounds=[0;2];
-                assert!(txn_k::la_txn_changed_range(i as u64,index as u64,same,&mut bounds).unwrap(),"attempt to add with overflow");
+                assert!(txn_k::la_txn_changed_range(i as u64,index as u64,same,cfg!(txn_checked),&mut bounds).unwrap(),"attempt to add with overflow");
                 mark.txn_changed(old,bounds[0] as usize,bounds[1] as usize);
             }
         }

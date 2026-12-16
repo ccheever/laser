@@ -13,12 +13,11 @@
     "validate.lsrk": "68840b9454e6bdd0e5ed9fa59b375bf78e7782eef6b4ad6f17381489f4a33d78",
     "holds.lsrk": "dc9aa335f561c016cd5b70df573bee7c43eaeccab36c511c63b52c42e96f2cef",
     "isolated.lsrk": "711578118b2ebdefe195e1bd2edf77a9b38625b9c452d60b5f141f902072452b",
-    "undo.lsrk": "f847fb861fa4209ba547c4a34f36ec89ddc18c97c1621ff6e0d7a355684b8eeb",
-    "control.lsrk": "8771466f29e911a028d405e3414270c18807001dab564741551054ca7fd25987"
+    "undo.lsrk": "f847fb861fa4209ba547c4a34f36ec89ddc18c97c1621ff6e0d7a355684b8eeb"
   },
   "tests": {
     "oracle/common.lsrk": "4803444bbeca16e69b0acc85c5e26a142aaacb44528ba07b4e0e65e51e99c332",
-    "oracle/control.lsrk": "58f9f5ce19dac8a8091565e584dd4f6c7a79daef409997c8e275f9fcbb33ee4b",
+    "oracle/control.lsrk": "cd5da2a5dd73567804a43e142f41353011c9cdb997b953d29d6bcbf652f10ffd",
     "oracle/holds.lsrk": "723e1e962c16477efc8a59e18d682723ff94be0a05d3e3f7bd544d1907e98c52",
     "oracle/isolated.lsrk": "190266bbf9454201c956eaf373e5e68243af95dc9bd4293b1776461416cc589f",
     "oracle/policy.lsrk": "b79204efa943c295eefcab5a6024fb5f23acf76f306eb72d8b3515286a8f553a",
@@ -1346,44 +1345,6 @@
         "became": "false",
         "result": "refused"
       }
-    ],
-    "control.lsrk": [
-      {
-        "line": 36,
-        "was": "saved",
-        "became": "false",
-        "result": "refused"
-      },
-      {
-        "line": 38,
-        "was": "==",
-        "became": "!=",
-        "result": "refused"
-      },
-      {
-        "line": 39,
-        "was": "==",
-        "became": "!=",
-        "result": "refused"
-      },
-      {
-        "line": 39,
-        "was": "tag==LA_TXN_ROOT",
-        "became": "false",
-        "result": "refused"
-      },
-      {
-        "line": 119,
-        "was": "standard",
-        "became": "false",
-        "result": "refused"
-      },
-      {
-        "line": 150,
-        "was": "children!=0",
-        "became": "false",
-        "result": "refused"
-      }
     ]
   },
   "original_poll_fixture": "aee4fe108c63e03a3db7823686086c842ebb67b9ff24b0308a3c9b0376c888cd",
@@ -1398,5 +1359,6 @@
     "tree/vendor/base/002/text.lsrk": "bd2ec48f8c864cb320dd677ed9525b14764567256acb38f4e75a8428edd3e5cc",
     "vendor/base/table.lsrk": "59dc63374a7259c14ccacf67f4a3920ae7355d2788279fb4199f419591913aaa",
     "vendor/layout/unit/lib.lsrk": "38cf1c3fdfeef430a30e3cdcdc756cc6e2e90a0de2dedfebbf2174f6b73cac10"
-  }
+  },
+  "original_control_fixture": "58f9f5ce19dac8a8091565e584dd4f6c7a79daef409997c8e275f9fcbb33ee4b"
 }

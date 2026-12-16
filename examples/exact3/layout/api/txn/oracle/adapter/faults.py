@@ -247,12 +247,12 @@ def probe(trace):
     def witness(name,sample,trial,intact):
         if ("changed "+name).encode() not in trial.stderr+trial.stdout: return None
         if name=="valid_la_txn_publication":
-            if trial.returncode or sample!=extra: return None
+            if trial.returncode or sample.read_bytes()!=extra.read_bytes(): return None
             if b"TXN named 0 1 0 Some(Block)" not in rows(trial): return None
             if not any(r.startswith(b"TXN inside ") and r not in observed for r in rows(trial)): return None
             return "changed root receipt and isolated patch"
         if name in root_trials:
-            if trial.returncode or sample!=extra: return None
+            if trial.returncode or sample.read_bytes()!=extra.read_bytes(): return None
             # A later match changes the solver. Missing the root at either
             # site suppresses its only receipt. Every run must finish.
             want=b"TXN named 0 "+(b"1 1 Some(Flex)" if name==root_trials[0] else b"0 0 None")

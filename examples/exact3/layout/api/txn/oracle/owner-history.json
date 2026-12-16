@@ -432,6 +432,248 @@
         "became": "false",
         "result": "refused"
       }
+    ],
+    "control.lsrk": [
+      {
+        "line": 7,
+        "was": "op==0",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": 10,
+        "was": "op==1",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": 10,
+        "was": "op==1",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": 14,
+        "was": "and",
+        "became": "or",
+        "result": "refused"
+      },
+      {
+        "line": 14,
+        "was": "op==2 and capacity>64",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": 25,
+        "was": "length==capacity",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": 32,
+        "was": "not active",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": 34,
+        "was": "and",
+        "became": "or",
+        "result": "refused"
+      },
+      {
+        "line": 34,
+        "was": "(tag==LA_TXN_FIELDS or tag==LA_TXN_OBS) and inserted",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": 38,
+        "was": "==",
+        "became": "!=",
+        "result": "refused"
+      },
+      {
+        "line": 38,
+        "was": "tag==LA_TXN_OBS",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": 39,
+        "was": "==",
+        "became": "!=",
+        "result": "refused"
+      },
+      {
+        "line": 39,
+        "was": "tag==LA_TXN_ROOT",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": 40,
+        "was": "tag==LA_TXN_PATCH",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": 41,
+        "was": "tag==LA_TXN_LEGACY",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": 48,
+        "was": "==",
+        "became": "!=",
+        "result": "refused"
+      },
+      {
+        "line": 48,
+        "was": "observed and (tag==LA_TXN_OBS or tag==LA_TXN_REMOVE)",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": 49,
+        "was": "held",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": 49,
+        "was": "held",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": 50,
+        "was": "==",
+        "became": "!=",
+        "result": "refused"
+      },
+      {
+        "line": 51,
+        "was": "==",
+        "became": "!=",
+        "result": "refused"
+      },
+      {
+        "line": 51,
+        "was": "or",
+        "became": "and",
+        "result": "refused"
+      },
+      {
+        "line": 65,
+        "was": "<",
+        "became": "<=",
+        "result": "SURVIVED"
+      },
+      {
+        "line": 68,
+        "was": "==",
+        "became": "!=",
+        "result": "refused"
+      },
+      {
+        "line": 82,
+        "was": "attached",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": 82,
+        "was": "attached",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": 83,
+        "was": "and",
+        "became": "or",
+        "result": "refused"
+      },
+      {
+        "line": 92,
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused"
+      },
+      {
+        "line": 111,
+        "was": "active",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": 123,
+        "was": "revision.len==0",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": 126,
+        "was": "standard",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": 128,
+        "was": "merged.present",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": 128,
+        "was": "merged.present",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": 139,
+        "was": "event==1",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": 143,
+        "was": "==",
+        "became": "!=",
+        "result": "refused"
+      },
+      {
+        "line": 146,
+        "was": "not ok",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": 155,
+        "was": "totals.len<4",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": 155,
+        "was": "false",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": 157,
+        "was": "children!=0",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": 157,
+        "was": "children!=0",
+        "became": "true",
+        "result": "refused"
+      }
     ]
   },
   "inputs": {
@@ -458,6 +700,10 @@
     "publication.lsrk": {
       "publication.lsrk": "1401dd51f85d538b51bdf8922569383a04326a04be09c10ee32ba7007768ef18",
       "oracle/publication.lsrk": "0ed0a306664946c6ef89cac6bb379596483bc39615eea55a8088b52c3e5015d9"
+    },
+    "control.lsrk": {
+      "control.lsrk": "6f5b59791c62da324fd5cf31b22c837304a9c0fa7326b780eb8173da7bf563f8",
+      "oracle/control.lsrk": "cd5da2a5dd73567804a43e142f41353011c9cdb997b953d29d6bcbf652f10ffd"
     }
   },
   "vendor_at_sweep": {
