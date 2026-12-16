@@ -12,7 +12,8 @@ events = {
     "materialize": "field", "shape": "components", "check": "lower", "lower": "lower",
     "selects_list_shape": "selects_list", "selected_regions": "selected_regions",
     "acquire": "into_plan", "into_plan": "into_plan", "needs_layout": "needs_layout",
-    "admits": "route", "forest": "forest", "held": "compare",
+    "admits": "route", "forest": "forest", "forest_request": "forest",
+    "kept_rows": "forest", "held": "compare",
 }
 def symbol(event):
     return event if event.startswith("cp_") else "cp_links_"+event
