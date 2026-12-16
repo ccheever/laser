@@ -389,6 +389,20 @@ pub fn paints() {
     ] {
         paint(&p, s);
     }
+    // A row whose role follows the accent is no entry, so a later row of
+    // the same name answers; a document that is no array stays as written.
+    let mut b = new();
+    for (name, role, value) in [("x", "LinkText", "blue"), ("x", "", "red"), ("Canvas", "LinkText", "blue")] {
+        b.theme_entry(name, role, value);
+    }
+    b.node(0, None, None, 0, &[], &[], None);
+    let p = b.finish().unwrap();
+    for s in [
+        r##"[{"color":"x","backgroundColor":"Canvas"}]"##,
+        r##" {"color" : "red"} "##,
+    ] {
+        paint(&p, s);
+    }
     for s in [
         "",
         "{",
@@ -467,6 +481,23 @@ pub fn scoped() {
     exp.blob(text.as_str().unwrap().as_bytes());
     for v in bad { exp.blob(v.as_bytes()); }
     emit("handle",&w.0,6,&exp.0);
+    // A request for a later field resumes there, not at the first face.
+    let s="color(display-p3 1 0 0)";
+    let mut reply=String::new();
+    color_text(&mut reply,face_color(s).unwrap(),ColorText::Wire);
+    let mut b=new();
+    b.str(s);
+    let p=b.plan();
+    let data=format!(r#"[{{"color":"red"}},{{"color":"bad","backgroundColor":"{s}"}}]"#);
+    let mut bad=vec![];
+    let text=atom_face_paint(p,P::AtomFaces,PropValue::Str(data.as_str().into()),&mut bad);
+    let mut w=Wire::default();
+    for v in [s,reply.as_str(),data.as_str()] { w.blob(v.as_bytes()); }
+    w.0.extend(pack::plan(p,&[]));
+    let mut exp=Wire::default();
+    exp.blob(text.as_str().unwrap().as_bytes());
+    for v in bad { exp.blob(v.as_bytes()); }
+    emit("handle",&w.0,4,&exp.0);
     // face_color with a bound theme reads a token only where Rust's
     // resolved does; each name below is a token, so it is read exactly
     // when the text names one.

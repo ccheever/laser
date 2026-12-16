@@ -216,3 +216,41 @@ copy changes, this crate takes it unchanged.
   kh_key_cmp takes both node indices and compares inside one function.
   I would prefer a returned view tied to its argument's loan. The same
   reproducer still gives LSR1002 on 335a4d45 and 3214567e.
+
+## Slice lengths are u32 (audit question 4)
+
+K slices carry a u32 length, so every buffer the adapter passes to K
+holds at most u32::MAX entries. The adapter's `grow` doubles a buffer
+up to that cap and then panics with "K scratch would pass u32::MAX
+entries"; `room` caps the first size. The head walk no longer needs
+one large tape: the adapter passes the roots header and then only
+replies K has not read, and K keeps its state in `q`. So the limits
+that remain are:
+
+* a single node reply, a decorations or style document, or a plan
+  buffer of 4 GiB or more cannot be passed to K at all, where Rust
+  would read it;
+* a walk whose live state (pending stack, hidden set and its index)
+  needs more than u32::MAX words of `q` stops with the panic above.
+
+Minimal reproducer (not run here: it needs over 4 GiB of memory):
+
+    // oracle/adapter, any K entry point taking text
+    let text = "[".repeat(1 << 32);
+    exact_plan_kernel_helpers::decorations::decode(&text);
+    // Rust: Err("recursion limit exceeded at line 1 column 128")
+    // K: the generated binding's u32::try_from(s.len()) answers
+    // Err(LaserError::OverflowTrap) and the adapter panics on it
+
+This is a property of K's slice type, not of this crate. A
+`Slice[T]` with a u64 length, or a K entry point that reads a host
+buffer in parts, would lift it.
+
+## Friction on 3214567e (the resumable head walk)
+
+* `out` is reserved: `let out=...` gives LSR0002. Renamed `to`.
+* A call used as a statement must return unit, so every resumable
+  helper that returns a status is called as `let _=f(...)`.
+* A function named `kh_size` in head.lsrk clashed with another file's
+  declaration once joined; the join has one namespace, so the helper
+  became `kh_tsize`.

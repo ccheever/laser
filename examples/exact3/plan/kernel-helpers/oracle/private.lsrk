@@ -313,3 +313,36 @@ pub fn test_kh_private_20() -> bool:
 	if kh_walk(mode:0,p:b"\x02\x00\x00\x00\x04\x00\x00\x00\x05\x00\x00\x00",edit q:q.as_mut_slice().take_mut(81),edit t:t.as_mut_slice(),edit dst:dst.as_mut_slice())!=0x500000000: return false
 	if kh_walk(mode:0,p:root,edit q:q.as_mut_slice(),edit t:t.as_mut_slice(),edit dst:dst.as_mut_slice())!=0x100000004: return false
 	return kh_walk(mode:0,p:b"",edit q:q.as_mut_slice().take_mut(81),edit t:t.as_mut_slice(),edit dst:dst.as_mut_slice())==0x400000000
+
+// Scratch edges of the head walk and the adapter's colour helpers: a
+// full t still fits an empty text, the hidden index wraps at its end and
+// answers no for an absent ID when every slot is taken, and the legacy
+// parse and trim exports answer as their callers expect.
+pub fn test_kh_private_21() -> bool:
+	facets no_gc, fuel
+	var q: FixedArray[u32,132]=fixed_new()
+	var t: FixedArray[u8,4]=fixed_new()
+	q[KH_W_TL]=4
+	if not kh_fits(q:q.as_slice(),t:t.as_slice(),bytes:0) or kh_fits(q:q.as_slice(),t:t.as_slice(),bytes:1): return false
+	q[KH_W_TL]=5
+	if kh_fits(q:q.as_slice(),t:t.as_slice(),bytes:0): return false
+	q[KH_W_TL]=0
+	// 5, 16 and 21 all hash to the last of the 8 slots of width 4.
+	let m: u32=4
+	if not kh_hide(edit q:q.as_mut_slice(),m:,id:5) or not kh_hide(edit q:q.as_mut_slice(),m:,id:16): return false
+	if q[KH_S+3*m+7]!=1 or q[KH_S+3*m]!=2: return false
+	if not kh_hidden(q:q.as_slice(),m:,id:16) or kh_hidden(q:q.as_slice(),m:,id:21): return false
+	var full: FixedArray[u32,132]=fixed_new()
+	full[KH_S+2*m]=9
+	for i in 0..<2*m:
+		full[KH_S+3*m+i]=1
+	full[KH_S+5*m]=1
+	if kh_hidden(q:full.as_slice(),m:,id:3) or not kh_hidden(q:full.as_slice(),m:,id:9): return false
+	if kh_hide(edit q:full.as_mut_slice(),m:,id:3): return false
+	var a: FixedArray[u32,2]=fixed_new()
+	var b: FixedArray[u32,2]=fixed_new()
+	if kh_legacy_color(s:b" red ",edit dst:a.as_mut_slice())!=1 or kh_face_color(raw:b"red",edit dst:b.as_mut_slice())!=1 or a[0]!=b[0]: return false
+	if kh_legacy_color(s:b"nonsense",edit dst:a.as_mut_slice())!=0 or kh_legacy_color(s:b"\xff",edit dst:a.as_mut_slice())!=0: return false
+	if kh_legacy_color(s:b"red",edit dst:a.as_mut_slice().take_mut(0))!=0: return false
+	if kh_trim(s:b"\xe3\x80\x80 a\t\xe3\x80\x80",edit dst:a.as_mut_slice())!=1 or a[0]!=4 or a[1]!=5: return false
+	return kh_trim(s:b"a",edit dst:a.as_mut_slice().take_mut(1))==KH_NO

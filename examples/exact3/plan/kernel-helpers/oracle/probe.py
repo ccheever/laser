@@ -21,9 +21,10 @@ def closure(defs, text):
             todo.append(defs[name])
     return used
 
-def program(target):
-    """The probe for one K file, or for every group with target 'all'."""
-    src=library()+"\n"+Path("oracle/frame_check.lsrk").read_text()
+def program(target, machine=None):
+    """The probe for one K file, or for every group with target 'all',
+    joined for the host or for the named machine."""
+    src=library(machine)+"\n"+Path("oracle/frame_check.lsrk").read_text()
     defs=declarations(src)
     rows=[s.split('\t') for f in sorted(Path('oracle').rglob('vectors.tsv')) for s in f.read_text().splitlines()]
     groups={}

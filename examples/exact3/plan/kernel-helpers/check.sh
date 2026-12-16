@@ -13,6 +13,8 @@ case "$*" in
 esac
 mkdir -p "$TMPDIR"
 python3 ../../base/refresh.py vendor/base
+# Each K file's recorded mutation sweep must match its text and probe.
+python3 oracle/sweeps.py verify
 python3 oracle/check.py "$@"
 if [[ $# -eq 0 ]]; then python3 oracle/audit.py; fi
 printf 'Results in %s\n' "$TMPDIR"

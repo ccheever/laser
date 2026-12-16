@@ -26,8 +26,10 @@ def files():
     return sorted(p.name for p in Path('.').glob('*.lsrk') if p.name!='probe.lsrk')
 
 def probe_hash(name):
+    # Joined as on x86-64, where the sweeps ran, so the hash names the
+    # same probe on every host (the colour tie file differs by machine).
     from probe import program
-    return sha(program(Path(name).stem)[1])
+    return sha(program(Path(name).stem,'x86_64')[1])
 
 def read():
     lines=TABLE.read_text().splitlines()
