@@ -71,3 +71,22 @@ all 40 with no timeouts. Its [receipt](oracle/trials-stream.json)
 includes the gate provider, all base files, replay and script digests,
 and compiler and Rust pins. Run the root check to verify those hashes.
 The separate 40 fixed Wasm faults all raised test failures.
+
+### Runtime checks on 3214567e
+
+Stage trials.lsrk with just the first import from commands/imports
+and the vendored base files. The full header would give LSR0202 for
+base_nibble, which only options.lsrk needs. Running laser verify with
+--lean --explain --json on the isolated file reports 24 approvals in
+35 sites. This agrees with the change in each joined build.
+
+Of the 11 remaining sites, one checks the digit prefix length after
+the loop. The cursor starts at zero or after a present plus and
+advances only within the argument. Two arithmetic checks guard the
+error offset and the conversion to a zero-based slot. The base parser
+returns a small code and the pending field is checked against 1 to 3
+before that conversion. Four bounds checks protect the number and
+job accesses. The number array has one word and the initial job
+guard requires five. The other four protect the keyword comparisons.
+The three trial options use exact length guards. Quick short-circuits
+on lengths other than six. All 11 checks stay enabled.

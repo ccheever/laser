@@ -566,3 +566,23 @@ signed-zero ordering, timer credit and dispatch. The replies and
 identifiers are test inputs. The producer still has to parse and
 lower source, obtain real candidate times, fire operations and
 commit the session. These probes receive no source-file coverage.
+
+## Command integration at 31a620780c
+
+The [eight additional parsers](commands/research.md) added 69
+production K lines. The default tests now call 83 distinct K bindings,
+including dt_cli_trial. Fourteen comparisons on the actual binary
+checked both streams and exits with only the recorded wall times
+separated. The new cases exercise all eight error paths and the source
+and event labels for a valid show invocation. The private probe also
+covers valid trial defaults, repetitions and expansion path order
+without starting the generators or changing the checkout.
+
+The full and portable checks passed all 15 stages with the same joined
+source hash. Their [command sample](commands/oracle/trials-stream.tsv)
+caught all 40 mutations after strengthening the narrow replay. There
+are 361 fixed fault witnesses and 121 selected adapter entries across
+the ten groups. The stock and adapted default suites both failed the
+same Caltrain assertion. Their opt-in suites also shared four opcode
+failures and the due-work failure. The [report](REPORT.md) lists the
+counts and remaining live providers.
