@@ -138,7 +138,7 @@ def shared_consumers():
         ("equality",1,{"comparisons":(19,r"(\d+) Wasm cleared-file and expression comparisons matched")}),
         ("expanded",1,{"handles":(5,r"(\d+) Wasm expansion handle, scope and ambiguous call checks matched")}),
         ("source",7,{
-            "parsed":(326,r"(\d+) Wasm source projections matched pinned Rust"),
+            "parsed":(339,r"(\d+) Wasm source projections matched pinned Rust"),
             "limits":(6,r"(\d+) refusal and component checks passed"),
             "views":(6,r"(\d+) source-to-expansion checks passed"),
             "operands":(14,r"(\d+) expanded operand paths, spellings and spans matched Rust"),

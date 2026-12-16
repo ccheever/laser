@@ -2154,3 +2154,21 @@ The seven inputs in scratch/fresh/expand_region1 compare preorder
 visits, child counts, tag and instance pairs, conditional operand
 spellings and index presence with Rust. All seven passed on Wasm.
 The additional owner array uses tag minus one as its index.
+
+## Release replay and typed source lines
+
+scratch/fresh/source8.log through dab7b6235e passed seven of seven
+native, ASan/UBSan and Pilot tests. Both release builds report
+7,464/11,024 Lean sites, 1,601 checks elided and 3,484 emitted.
+The Wasm probe was 896,523 bytes. All 381 native responses matched
+Wasm byte for byte. The consumer log reader checked the new region
+count and the combined replay length.
+
+The next 13 endpoint cases bring the source projections to 339,
+all matching Rust in scratch/fresh/endpoints1. Profiles, key bytes
+and each word's kind and spelling come from the normalized lease.
+The tests include leading zeroes, fractions, non-ASCII text,
+disabled lines, duplicate names, unsupported profiles, empty blocks
+and inferred resource shapes on both sides of their declaration.
+The source_lines seam for parser and migration is about the line
+index of the entire input. It stays open independently of SourceLine.

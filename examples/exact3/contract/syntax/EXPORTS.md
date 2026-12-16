@@ -312,7 +312,7 @@ the lexer, expression, declaration, steps and normalize groups with
 shared/source_calls.lsrk, shared/source_duplicates.lsrk,
 shared/source_functions.lsrk, shared/source_slate.lsrk,
 shared/source_members.lsrk, shared/source_nodes.lsrk, shared/source_routes.lsrk,
-shared/source_resources.lsrk and
+shared/source_resources.lsrk, shared/source_endpoints.lsrk and
 shared/source_kernel.lsrk. No Rust
 adapter, fixture or host parsing callback enters the module.
 
@@ -335,7 +335,8 @@ adapter, fixture or host parsing callback enters the module.
   from cursor/declarations.lsrk. It leaves the lease empty. The
   current reader handles separators, disabled declarations, use
   (including groups), routes, timeline, sound, font, test, launch lines,
-  Slate record types, payload enums, typed functions and components
+  Slate record types, payload enums, typed functions, source declarations
+  with typed parameters, shape or remote profile and word lines, and components
   with inline parameters, props, inject, provide,
   state, derive, resource, mutation, action and view members.
   Resource rows include source links, arguments, identity boundaries,

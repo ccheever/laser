@@ -142,6 +142,8 @@ pub fn cs_probe_source(src: Slice[u8], mode: u32, edit summary: Slice[u32], edit
     summary[4+i]=spans[2*id+1]-spans[2*id]
   let status=cs_probe_routes(b:, edit right:, payload:, spans: spans.as_slice(), types: types.as_slice(), items: items.as_slice(), bytes: bytes.as_slice(), edit summary:, edit output:)
   if status!=0: return status
+  summary[28]=cs_probe_lines(b:, edit right:, payload:, spans: spans.as_slice(), items: items.as_slice(), types: types.as_slice(), bytes: bytes.as_slice(), edit output:)
+  if summary[28]>output.len-512: return 41
   summary[32]=cs_probe_resources(b:, edit right:, payload:, spans: spans.as_slice(), items: items.as_slice())
   summary[34]=cs_probe_fields(lease: b, edit entries: right, edit links: lb, cells: payload, ranges: spans.as_slice(), field: 5, count: summary[9])
   summary[35]=cs_probe_fields(lease: b, edit entries: right, edit links: lb, cells: payload, ranges: spans.as_slice(), field: 6, count: summary[10])
@@ -443,3 +445,32 @@ fn test_cs_expand_control_regions() -> bool:
   if status!=46 or s[2]!=2 or s[3]!=2 or not sink.as_slice().eq_at(0,b"flagrows"): return false
   if s[4]!=3 or s[5]!=1 or s[6]!=1 or s[7]!=1 or s[8]!=1: return false
   return s[9]==4 and s[10]==2 and s[11]==1 and s[12]==1 and s[13]==0
+
+// Keep the authored kind and bytes of each source word, including
+// the numeric spelling. Endpoint data occupies the upper output half.
+fn cs_probe_lines(b: CsAstLease, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32], types, bytes: Slice[u8], edit output: Slice[u8]) -> u32:
+  let list=as_u32(cs_ast_field(lease: b, edit entries: right, cells: payload, node: b.root, field: 21))
+  var size: u32=512
+  for i in spans[2*list]..<spans[2*list+1]:
+    let endpoint=right.at(items[i])
+    let lines=as_u32(payload[endpoint.start+4])
+    if size>=output.len: return 4294967295
+    output[size]=as_u8(48+as_u32(payload[endpoint.start+2]))
+    size+=1
+    for j in spans[2*lines]..<spans[2*lines+1]:
+      let line=right.at(items[j])
+      let key=as_u32(payload[line.start])
+      let n=cs_ast_text(lease: b, id: key, ranges: spans, kinds: types, text: bytes, edit dst: output.tail_mut(size))
+      if n>output.len-size: return 4294967295
+      size+=n
+      let words=as_u32(payload[line.start+1])
+      for k in spans[2*words]..<spans[2*words+1]:
+        let word=right.at(items[k])
+        if size>=output.len: return 4294967295
+        output[size]=as_u8(48+word.tag)
+        size+=1
+        let value=as_u32(payload[word.start])
+        let count=cs_ast_text(lease: b, id: value, ranges: spans, kinds: types, text: bytes, edit dst: output.tail_mut(size))
+        if count>output.len-size: return 4294967295
+        size+=count
+  return size-512

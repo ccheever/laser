@@ -213,6 +213,11 @@ fn cs_source_declarations(src, text: Slice[u8], tokens: Slice[u32], count, sourc
         if child.status==0:
           slot=2
           result=cs_source_import(tokens:, text:, decl:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:)
+      else if op==CS_D_SOURCE:
+        slot=21
+        result=cs_source_endpoint(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events: events.as_mut_slice(), edit msg:, edit a: decl)
+        if result==CS_NONE:
+          return cs_source_failure(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, msg:, edit prior:, edit lengths:)
       else if op==CS_D_ROUTES:
         slot=1
         result=cs_source_routes(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events: events.as_mut_slice(), edit msg:, edit a: decl, edit q: lines)
@@ -270,7 +275,7 @@ fn cs_source_declarations(src, text: Slice[u8], tokens: Slice[u32], count, sourc
           child=CsResult(status: CS_P_DECLARATION, value: p.pos)
       else:
         return 4
-      if child.status==0 and not discard and (slot==25 or slot==26):
+      if child.status==0 and not discard and (slot==21 or slot==25 or slot==26):
         n=cs_source_repeated(edit items:, tokens:, rows:, cells:, ranges:, buf:, field: slot, result:, edit msg:)
         if n!=0: child=CsResult(status: CS_P_DUPLICATE, value: head)
     if child.status!=0:

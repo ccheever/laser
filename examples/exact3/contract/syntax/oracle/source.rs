@@ -192,7 +192,7 @@ fn main() {
                 );
             }
             Ok(f) => println!(
-                "0 {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {}",
+                "0 {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {}",
                 f.names.extents.len(),
                 f.names.names.len(),
                 f.names.sources.len(),
@@ -254,7 +254,35 @@ fn main() {
                         ]
                         .into_iter()
                         .fold(hash, |v, n| v.wrapping_mul(257).wrapping_add(n))
-                    })
+                    }),
+                f.sources.len(),
+                {
+                    use contract_syntax::{SourceProfile, SourceWord};
+                    let mut line = String::new();
+                    for ep in &f.sources {
+                        line.push(if ep.profile == SourceProfile::Shape {
+                            '0'
+                        } else {
+                            '1'
+                        });
+                        for row in &ep.lines {
+                            line.push_str(&row.key);
+                            for word in &row.words {
+                                let (kind, value) = match word {
+                                    SourceWord::Bare(v) => ('0', v),
+                                    SourceWord::Quoted(v) => ('1', v),
+                                    SourceWord::Number(v) => ('2', v),
+                                };
+                                line.push(kind);
+                                line.push_str(value);
+                            }
+                        }
+                    }
+                    if line.is_empty() {
+                        line.push('-');
+                    }
+                    line.replace('\n', "\\n")
+                }
             ),
             Err(e) => {
                 let s = e.span;
