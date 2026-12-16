@@ -47,6 +47,7 @@ def audit():
     observed=e['rung3']['exact-macos']
     assert observed['trace']['observed']==sum(bool(r['completed_calls']) for r in trace)
     ops=set(observed['bypass']['entries'])
+    assert set(observed['bypass']['discarded_returns'])==ops
     platform='darwin' if e['host'].lower().startswith(('darwin','macos')) else 'linux'
     assert not missing_returns(ops,platform) and not observed['bypass']['missing']
     assert set(observed['bypass']['supplemental_assertions'])==set(Path('oracle/probe-returns.txt').read_text().split())

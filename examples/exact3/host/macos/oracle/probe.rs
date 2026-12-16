@@ -14,6 +14,11 @@ include!("stock_helpers.rs");
 include!("probe_stock.rs");
 mod adapter {
     pub mod k { include!("probe_abi.rs"); }
+    pub fn discarded(name:&str)->bool {
+        let discard=std::env::var("MAC_K_DISCARD").as_deref()==Ok(name);
+        if discard {eprintln!("bypassed {name}");}
+        discard
+    }
     pub fn skipped(name: &str) -> bool {
         let skip = std::env::var("MAC_K_SKIP").as_deref() == Ok(name);
         if skip { eprintln!("bypassed {name}"); }
