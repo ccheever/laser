@@ -2,6 +2,7 @@
 import csv
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
+import faults
 import json
 from test_report import test_arguments, complete
 import os
@@ -18,7 +19,7 @@ from base.harvest import prepare
 from extra import vectors
 from dependencies import verify_snapshots
 from owners import check_owner
-from shared import exercise_shared, check_place
+from shared import exercise_shared, check_place, check_callbacks
 from records import joined_fragment, stage, exercise, replay_graph
 from groups import manifest, group_checks, sources, combined, NATIVE
 from adapter.integrate import integrated
@@ -147,7 +148,14 @@ def portable_mutations(production, replay, tests, r2):
         mutant.write_text(production.replace(old, new) + families[key])
         cases.append((name, mutant))
 
+    reusable = {key for key in families if faults.matches(work/('control_'+key+'.lsrk'), False)}
+    cached = {name for name, path in cases if faults.matches(path, True)}
+    r2['verified_inputs'] = dict(controls=sorted(reusable), mutations=sorted(cached))
+    print('Verified previous executions', len(reusable), 'controls and', len(cached), 'mutants', flush=True)
+
     def control(key):
+        if key in reusable:
+            return key
         path = work/('control_'+key+'.lsrk')
         baseline = json.loads(run(laser, 'test', path, '--json', bucket='controls'))
         assert baseline['ok'] and baseline['passed'] == 1, baseline
@@ -155,6 +163,8 @@ def portable_mutations(production, replay, tests, r2):
 
     def refuse(case):
         name, mutant = case
+        if name in cached:
+            return name
         raw_verdict = run(laser, 'test', mutant, '--json', reject=True, bucket='mutants')
         try:
             verdict = json.loads(raw_verdict)
@@ -166,9 +176,9 @@ def portable_mutations(production, replay, tests, r2):
     assert len({name for name, _ in cases}) == len(cases)
     with ThreadPoolExecutor(max_workers=2) as pool:
         controls.extend(pool.map(control, families))
-        steps['controls'].sort()
+        steps.setdefault('controls', []).sort()
         r2['rejected'].extend(pool.map(refuse, cases))
-    steps['mutants'].sort()
+    steps.setdefault('mutants', []).sort()
     print('Mutations', len(r2['rejected']), flush=True)
 
 
@@ -188,6 +198,7 @@ def check(bench):
         report['imports'] = exercise(work, run)
         phase = 'shared'
         report['place'] = check_place(work, run, digest)
+        report['callbacks'] = check_callbacks(run)
         report['shared'] = exercise_shared(work, run, verify, digest)
         phase = 'groups'
         sources(writers)
@@ -273,6 +284,7 @@ def check(bench):
         info['check'] = 'failed'
         print(run('./check.sh', '--joined', fresh, cwd=Path(group).resolve()).strip())
         info['check'] = 'passed'
+    faults.record(work, report)
     from checkpoint import save
     save(lane, work, dict(report,commands=steps))
     print(report['totals'])

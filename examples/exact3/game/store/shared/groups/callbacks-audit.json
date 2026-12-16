@@ -1,0 +1,351 @@
+{
+  "environment": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": {
+      "shared/groups/callbacks.lsrk": "f2f833eed9329267d3367a92e3f22bddbf90c29fcb27edd607146e0af5200821",
+      "shared/groups/callbacks_test.lsrk": "48586fbef9591d9846b875b73a9eaa560afd5b9bf148f1af77c0b8b19fd4ea13",
+      "shared/groups/fields.lsrk": "3a6167f6070d0b9a3c3fb9e2325af0f7001a47ad206d34f6221de52ce0a4c2d3",
+      "oracle/callbacks.rs": "cf5e29aaa093d9b923cf4490f9e012e49e17bde9ccaaa9798bd88a465f552de2",
+      "oracle/callback_checks.py": "047ee12428e10710a11c0856d2303c9a5f234520b52d107aa89e394bf5b807f6",
+      "oracle/mutation.py": "ebd7eee1cd6c94fbc2546104b29d20df4436767453004bad4efa058e4e748592",
+      "oracle/wasm.js": "8ac2bd5db7afd11e0d0e381367c8fdba913fd2b93a2fcf3df3b887c315ef2d73",
+      "oracle/test_report.py": "c1da4caca49009b479cef85e16e72a003a898a74f360452b47c00864a2b7db83"
+    },
+    "vendors": {
+      "vendor/base/006/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "vendor/base/006/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "vendor/base/006/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "vendor/data/codec.lsrk": "cc12504ed9eaff96bb29ceef2457420501d50d24bb709574ff8458c1315a2a98",
+      "vendor/data/digest.lsrk": "817b8454b3398edf496fee86feea4fda75bb9551b1c23fea338b24085f70fb93",
+      "vendor/data/refusal.lsrk": "990307623c2e55a95b0d13e9f9ae434cc26bb8eb3b32809ce3eb5fbf4ee9322c",
+      "vendor/data/text.lsrk": "d04a5820e2021f95fb1168027b7934a5eeff6d194110ee751d3e48101d4c6f3f",
+      "vendor/data/types.lsrk": "4d41854129e2bfabcea786cc0c1155b4b32f3ba86c24654b453c3ac105969712"
+    }
+  },
+  "seed": 1,
+  "jobs": 2,
+  "fast": "python3 -B oracle/callback_checks.py --fast",
+  "command": "python3 -B oracle/callback_checks.py",
+  "edits": [
+    {
+      "line": "9",
+      "class": "1",
+      "was": ">=",
+      "became": ">",
+      "result": "refused",
+      "source": "if i>=b.len: return 2"
+    },
+    {
+      "line": "9",
+      "class": "1",
+      "was": "i>=b.len",
+      "became": "true",
+      "result": "refused",
+      "source": "if i>=b.len: return 2"
+    },
+    {
+      "line": "9",
+      "class": "1",
+      "was": "i>=b.len",
+      "became": "false",
+      "result": "refused",
+      "source": "if i>=b.len: return 2"
+    },
+    {
+      "line": "11",
+      "class": "1",
+      "was": "a[i]>b[i]",
+      "became": "true",
+      "result": "refused",
+      "source": "if a[i]>b[i]: return 2"
+    },
+    {
+      "line": "11",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "refused",
+      "source": "if a[i]>b[i]: return 2"
+    },
+    {
+      "line": "19",
+      "class": "1",
+      "was": ">=",
+      "became": ">",
+      "result": "refused",
+      "source": "if i>=refs.len or i>=generations.len: return 0"
+    },
+    {
+      "line": "19",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "source": "if i>=refs.len or i>=generations.len: return 0"
+    },
+    {
+      "line": "27",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "source": "if i>=refs.len or i>=generations.len: return false"
+    },
+    {
+      "line": "28",
+      "class": "1",
+      "was": "item.generation!=generations[i] or refs[i]==0 or refs[i]==4294967295",
+      "became": "false",
+      "result": "refused",
+      "source": "if item.generation!=generations[i] or refs[i]==0 or refs[i]==4294967295: return false"
+    },
+    {
+      "line": "28",
+      "class": "1",
+      "was": "item.generation!=generations[i] or refs[i]==0 or refs[i]==4294967295",
+      "became": "true",
+      "result": "refused",
+      "source": "if item.generation!=generations[i] or refs[i]==0 or refs[i]==4294967295: return false"
+    },
+    {
+      "line": "35",
+      "class": "1",
+      "was": "true",
+      "became": "false",
+      "result": "refused",
+      "source": "if left==right and (not left or gs_order_bytes(a:, b:)==1): return true"
+    },
+    {
+      "line": "40",
+      "class": "1",
+      "was": "text",
+      "became": "true",
+      "result": "refused",
+      "source": "if text: start=4"
+    },
+    {
+      "line": "41",
+      "class": "1",
+      "was": "start>dst.len or bytes.len>dst.len-start",
+      "became": "true",
+      "result": "refused",
+      "source": "if start>dst.len or bytes.len>dst.len-start: return 4294967296"
+    },
+    {
+      "line": "51",
+      "class": "1",
+      "was": "shift>=64",
+      "became": "false",
+      "result": "refused",
+      "source": "if shift>=64: return 0"
+    },
+    {
+      "line": "70",
+      "class": "1",
+      "was": "keys.len!=slots.len or report.len<4",
+      "became": "true",
+      "result": "refused",
+      "source": "if keys.len!=slots.len or report.len<4: return false"
+    },
+    {
+      "line": "78",
+      "class": "1",
+      "was": "hit.present!=0",
+      "became": "false",
+      "result": "refused",
+      "source": "if hit.present!=0: dest=next"
+    },
+    {
+      "line": "84",
+      "class": "1",
+      "was": "true",
+      "became": "false",
+      "result": "refused",
+      "source": "return true"
+    },
+    {
+      "line": "94",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "refused",
+      "source": "if rows.len>dst.len or not gs_whole_test(rows:, mask:, expected:): return false"
+    },
+    {
+      "line": "94",
+      "class": "1",
+      "was": "rows.len>dst.len or not gs_whole_test(rows:, mask:, expected:)",
+      "became": "true",
+      "result": "refused",
+      "source": "if rows.len>dst.len or not gs_whole_test(rows:, mask:, expected:): return false"
+    },
+    {
+      "line": "94",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "source": "if rows.len>dst.len or not gs_whole_test(rows:, mask:, expected:): return false"
+    },
+    {
+      "line": "95",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "source": "for i in 0..<rows.len:"
+    },
+    {
+      "line": "109",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "source": "for i in 0..<slots:"
+    },
+    {
+      "line": "110",
+      "class": "1",
+      "was": "gs_stage_live(words:, slot: i)",
+      "became": "true",
+      "result": "refused",
+      "source": "if gs_stage_live(words:, slot: i): n+=1"
+    },
+    {
+      "line": "114",
+      "class": "1",
+      "was": "gs_stage_live(words:, slot: i)",
+      "became": "true",
+      "result": "refused",
+      "source": "if gs_stage_live(words:, slot: i):"
+    },
+    {
+      "line": "120",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "refused",
+      "source": "if row.first>capacity or row.count>capacity-row.first: return 4294967296"
+    },
+    {
+      "line": "120",
+      "class": "1",
+      "was": "row.first>capacity or row.count>capacity-row.first",
+      "became": "false",
+      "result": "refused",
+      "source": "if row.first>capacity or row.count>capacity-row.first: return 4294967296"
+    },
+    {
+      "line": "124",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "source": "if at>=row.count or gs_declaration_count(row:, capacity: keys.len)==4294967296:"
+    },
+    {
+      "line": "132",
+      "class": "1",
+      "was": "id/64>=words.len",
+      "became": "true",
+      "result": "refused",
+      "source": "if id/64>=words.len: return 2"
+    },
+    {
+      "line": "132",
+      "class": "1",
+      "was": ">=",
+      "became": ">",
+      "result": "refused",
+      "source": "if id/64>=words.len: return 2"
+    },
+    {
+      "line": "137",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "if current==value: return false"
+    },
+    {
+      "line": "137",
+      "class": "1",
+      "was": "current==value",
+      "became": "false",
+      "result": "refused",
+      "source": "if current==value: return false"
+    },
+    {
+      "line": "139",
+      "class": "1",
+      "was": "true",
+      "became": "false",
+      "result": "refused",
+      "source": "return true"
+    },
+    {
+      "line": "146",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "if row.count!=position.len or gs_declaration_count(row:, capacity: values.len)==4294967296: return false"
+    },
+    {
+      "line": "146",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "source": "if row.count!=position.len or gs_declaration_count(row:, capacity: values.len)==4294967296: return false"
+    },
+    {
+      "line": "146",
+      "class": "1",
+      "was": "row.count!=position.len or gs_declaration_count(row:, capacity: values.len)==4294967296",
+      "became": "false",
+      "result": "refused",
+      "source": "if row.count!=position.len or gs_declaration_count(row:, capacity: values.len)==4294967296: return false"
+    },
+    {
+      "line": "147",
+      "class": "1",
+      "was": "checked",
+      "became": "false",
+      "result": "refused",
+      "source": "if checked:"
+    },
+    {
+      "line": "148",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "source": "for i in 0..<row.count:"
+    },
+    {
+      "line": "149",
+      "class": "1",
+      "was": ">=",
+      "became": ">",
+      "result": "refused",
+      "source": "if (f32_to_bits(values[row.first+i])&0x7fffffff)>=0x7f800000: return false"
+    },
+    {
+      "line": "150",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "source": "for i in 0..<row.count:"
+    },
+    {
+      "line": "152",
+      "class": "1",
+      "was": "true",
+      "became": "false",
+      "result": "refused",
+      "source": "return true"
+    }
+  ]
+}

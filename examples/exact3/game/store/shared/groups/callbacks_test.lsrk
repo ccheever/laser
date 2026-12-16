@@ -1,0 +1,223 @@
+from "fields.lsrk" import GsHandle
+from "fields.lsrk" import GsSpan
+from "fields.lsrk" import GsProjection
+from "callbacks.lsrk" import gs_order_bytes
+from "callbacks.lsrk" import gs_value_drop
+from "callbacks.lsrk" import gs_key_clone
+from "callbacks.lsrk" import gs_walk_visit
+from "callbacks.lsrk" import gs_key_write
+from "callbacks.lsrk" import gs_partition_key
+from "callbacks.lsrk" import gs_band_find
+from "callbacks.lsrk" import gs_arrival_found
+from "callbacks.lsrk" import gs_whole_test
+from "callbacks.lsrk" import gs_whole_copy
+from "callbacks.lsrk" import gs_stage_live
+from "callbacks.lsrk" import gs_stage_remap
+from "callbacks.lsrk" import gs_declaration_count
+from "callbacks.lsrk" import gs_declaration_key
+from "callbacks.lsrk" import gs_declaration_kept
+from "callbacks.lsrk" import gs_set_if_neq
+from "callbacks.lsrk" import gs_best_key
+from "callbacks.lsrk" import gs_nearest_position
+
+@export_abi
+pub fn test_gs_cb_order() -> bool:
+	if gs_order_bytes(a: b"", b: b"")!=1: return false
+	if gs_order_bytes(a: b"x", b: b"")!=2: return false
+	if gs_order_bytes(a: b"x", b: b"xz")!=0: return false
+	if gs_order_bytes(a: b"xz", b: b"x")!=2: return false
+	if gs_order_bytes(a: b"ab", b: b"ac")!=0: return false
+	if gs_order_bytes(a: b"ac", b: b"ab")!=2: return false
+	if gs_order_bytes(a: b"xy", b: b"xy")!=1: return false
+	var visits: Arena[u32]=arena_new(0)
+	if not gs_walk_visit(row: 1, left: false, right: false, a: b"x", b: b"", edit visits:): return false
+	if not gs_walk_visit(row: 2, left: true, right: true, a: b"z", b: b"z", edit visits:): return false
+	if visits.len!=0: return false
+	if not gs_walk_visit(row: 3, left: false, right: true, a: b"", b: b"", edit visits:): return false
+	if not gs_walk_visit(row: 4, left: true, right: true, a: b"x", b: b"y", edit visits:): return false
+	if not gs_walk_visit(row: 5, left: true, right: false, a: b"", b: b"", edit visits:): return false
+	return visits.len==3 and visits.at(0)==3 and visits.at(1)==4 and visits.at(2)==5
+
+@export_abi
+pub fn test_gs_cb_refs() -> bool:
+	var gen: FixedArray[u32, 2]=fixed_new()
+	var refs: FixedArray[u32, 2]=fixed_new()
+	gen[1]=8
+	refs[1]=1
+	var item=GsHandle(slot: 2, generation: 8)
+	if gs_key_clone(item:, generations: gen.as_slice(), edit refs: refs.as_mut_slice()): return false
+	if gs_value_drop(item:, generations: gen.as_slice(), edit refs: refs.as_mut_slice())!=0: return false
+	item.slot=1
+	if gs_key_clone(item:, generations: gen.as_slice(), edit refs: refs.as_mut_slice().take_mut(1)): return false
+	if gs_value_drop(item:, generations: gen.as_slice(), edit refs: refs.as_mut_slice().take_mut(1))!=0: return false
+	if gs_key_clone(item:, generations: gen.as_slice().take(1), edit refs: refs.as_mut_slice()): return false
+	if gs_value_drop(item:, generations: gen.as_slice().take(1), edit refs: refs.as_mut_slice())!=0: return false
+	item.generation=9
+	if gs_key_clone(item:, generations: gen.as_slice(), edit refs: refs.as_mut_slice()): return false
+	if gs_value_drop(item:, generations: gen.as_slice(), edit refs: refs.as_mut_slice())!=0: return false
+	item.generation=8
+	if not gs_key_clone(item:, generations: gen.as_slice(), edit refs: refs.as_mut_slice()): return false
+	if refs[1]!=2 or gs_value_drop(item:, generations: gen.as_slice(), edit refs: refs.as_mut_slice())!=1: return false
+	if refs[1]!=1 or gs_value_drop(item:, generations: gen.as_slice(), edit refs: refs.as_mut_slice())!=2: return false
+	if refs[1]!=0 or gs_value_drop(item:, generations: gen.as_slice(), edit refs: refs.as_mut_slice())!=0: return false
+	if gs_key_clone(item:, generations: gen.as_slice(), edit refs: refs.as_mut_slice()): return false
+	refs[1]=4294967294
+	if not gs_key_clone(item:, generations: gen.as_slice(), edit refs: refs.as_mut_slice()): return false
+	if gs_key_clone(item:, generations: gen.as_slice(), edit refs: refs.as_mut_slice()): return false
+	return refs[1]==4294967295 and refs[0]==0
+
+@export_abi
+pub fn test_gs_cb_wire() -> bool:
+	var dst: FixedArray[u8, 8]=fixed_new()
+	let deny: u64=4294967296
+	if gs_key_write(bytes: b"", text: true, edit dst: dst.as_mut_slice().take_mut(3))!=deny: return false
+	if gs_key_write(bytes: b"abcde", text: true, edit dst: dst.as_mut_slice())!=deny: return false
+	if gs_key_write(bytes: b"123456789", text: false, edit dst: dst.as_mut_slice())!=deny: return false
+	if dst.as_slice().read_u64_le(0)!=0: return false
+	if gs_key_write(bytes: b"abcd", text: true, edit dst: dst.as_mut_slice())!=8: return false
+	if dst.as_slice().read_u64_le(0)!=0x6463626100000004: return false
+	if gs_key_write(bytes: b"abcdefgh", text: false, edit dst: dst.as_mut_slice())!=8: return false
+	if dst.as_slice().read_u64_le(0)!=0x6867666564636261: return false
+	if gs_key_write(bytes: b"", text: true, edit dst: dst.as_mut_slice().take_mut(4))!=4: return false
+	if dst.as_slice().read_u64_le(0)!=0x6867666500000000: return false
+	let hi: u64=0x8000000000000000
+	return gs_partition_key(key: hi, shift: 0)==hi and gs_partition_key(key: hi, shift: 63)==1 and gs_partition_key(key: hi, shift: 64)==0 and gs_partition_key(key: 768, shift: 8)==3
+
+@export_abi
+pub fn test_gs_cb_neighbors() -> bool:
+	var keys: FixedArray[u64, 2]=fixed_new()
+	var slots: FixedArray[u32, 2]=fixed_new()
+	var report: FixedArray[u32, 4]=fixed_new()
+	keys[0]=5
+	keys[1]=9
+	slots[1]=1
+	let no: u32=4294967295
+	let empty: GsProjection=gs_band_find(keys: keys.as_slice().take(0), key: 5)
+	if empty.present!=0 or empty.value!=0: return false
+	if gs_arrival_found(keys: keys.as_slice(), slots: slots.as_slice().take(1), key: 5, reserved: 2, edit report: report.as_mut_slice()): return false
+	if gs_arrival_found(keys: keys.as_slice(), slots: slots.as_slice(), key: 7, reserved: no, edit report: report.as_mut_slice()): return false
+	if gs_arrival_found(keys: keys.as_slice(), slots: slots.as_slice(), key: 5, reserved: 2, edit report: report.as_mut_slice().take_mut(3)): return false
+	if report[1]!=0 or report[2]!=0: return false
+	if not gs_arrival_found(keys: keys.as_slice(), slots: slots.as_slice(), key: 5, reserved: no, edit report: report.as_mut_slice()): return false
+	if report[0]!=0 or report[1]!=1 or report[2]!=no or report[3]!=0: return false
+	if not gs_arrival_found(keys: keys.as_slice(), slots: slots.as_slice(), key: 7, reserved: 2, edit report: report.as_mut_slice()): return false
+	if report[0]!=2 or report[1]!=0 or report[2]!=0 or report[3]!=1: return false
+	if not gs_arrival_found(keys: keys.as_slice(), slots: slots.as_slice(), key: 9, reserved: 7, edit report: report.as_mut_slice()): return false
+	if report[0]!=1 or report[1]!=1 or report[2]!=0 or report[3]!=1: return false
+	if not gs_arrival_found(keys: keys.as_slice(), slots: slots.as_slice(), key: 10, reserved: 3, edit report: report.as_mut_slice()): return false
+	return report[0]==3 and report[1]==0 and report[2]==1 and report[3]==no
+
+@export_abi
+pub fn test_gs_cb_derive() -> bool:
+	var rows: FixedArray[u64, 2]=fixed_new()
+	var dst: FixedArray[u64, 2]=fixed_new()
+	rows[0]=19
+	rows[1]=36
+	if gs_whole_test(rows: rows.as_slice(), mask: 1, expected: 1): return false
+	if gs_whole_copy(rows: rows.as_slice(), mask: 1, expected: 1, select: 15, edit dst: dst.as_mut_slice()): return false
+	rows[1]=37
+	if gs_whole_copy(rows: rows.as_slice(), mask: 1, expected: 1, select: 15, edit dst: dst.as_mut_slice().take_mut(1)): return false
+	if dst[0]!=0 or dst[1]!=0: return false
+	if not gs_whole_copy(rows: rows.as_slice(), mask: 1, expected: 1, select: 15, edit dst: dst.as_mut_slice()): return false
+	if dst[0]!=3 or dst[1]!=5: return false
+	var current: u64=3
+	if gs_set_if_neq(edit current:, value: 3): return false
+	if not gs_set_if_neq(edit current:, value: 5): return false
+	return current==5
+
+@export_abi
+pub fn test_gs_cb_stage() -> bool:
+	var words: FixedArray[u64, 2]=fixed_new()
+	var old: FixedArray[u32, 3]=fixed_new()
+	words[0]=0x8000000000000002
+	words[1]=1
+	if gs_stage_live(words: words.as_slice(), slot: 128): return false
+	if gs_stage_remap(words: words.as_slice(), slots: 129, edit old: old.as_mut_slice())!=4294967296: return false
+	if gs_stage_remap(words: words.as_slice(), slots: 65, edit old: old.as_mut_slice().take_mut(2))!=4294967296: return false
+	if old[0]!=0: return false
+	if gs_stage_remap(words: words.as_slice(), slots: 64, edit old: old.as_mut_slice())!=2: return false
+	if gs_stage_remap(words: words.as_slice(), slots: 65, edit old: old.as_mut_slice())!=3: return false
+	if old[0]!=1 or old[1]!=63 or old[2]!=64: return false
+	var span=GsSpan(first: 62, count: 3)
+	if gs_declaration_kept(row: span, at: 0, words: words.as_slice())!=0: return false
+	if gs_declaration_kept(row: span, at: 1, words: words.as_slice())!=1: return false
+	if gs_declaration_kept(row: span, at: 2, words: words.as_slice())!=1: return false
+	if gs_declaration_kept(row: span, at: 3, words: words.as_slice())!=2: return false
+	if gs_declaration_kept(row: span, at: 2, words: words.as_slice().take(1))!=2: return false
+	span.first=4294967295
+	if gs_declaration_kept(row: span, at: 1, words: words.as_slice())!=2: return false
+	if gs_declaration_count(row: span, capacity: 8)!=4294967296: return false
+	span.first=1
+	if gs_declaration_count(row: span, capacity: 4)!=3 or gs_declaration_count(row: span, capacity: 3)!=4294967296: return false
+	span.count=0
+	if gs_declaration_count(row: span, capacity: 1)!=0: return false
+	span.count=1
+	let val=gs_declaration_key(row: span, at: 0, keys: words.as_slice())
+	let missing=gs_declaration_key(row: span, at: 1, keys: words.as_slice())
+	let oob=gs_declaration_key(row: span, at: 0, keys: words.as_slice().take(1))
+	return val.present==1 and val.value==1 and missing.present==0 and oob.present==0
+
+@export_abi
+pub fn test_gs_cb_project() -> bool:
+	let span=GsSpan(first: 1, count: 2)
+	var values: FixedArray[f32, 3]=fixed_new()
+	var keys: FixedArray[u64, 3]=fixed_new()
+	var position_data: FixedArray[f32, 2]=fixed_new()
+	keys[2]=123
+	let key=gs_best_key(row: span, field: 1, values: keys.as_slice())
+	if key.present!=1 or key.value!=123: return false
+	values[1]=1.5
+	values[2]=f32_from_bits(0x7f800000)
+	if gs_nearest_position(row: span, values: values.as_slice(), checked: true, edit position: position_data.as_mut_slice()): return false
+	if gs_nearest_position(row: span, values: values.as_slice(), checked: false, edit position: position_data.as_mut_slice().take_mut(1)): return false
+	if gs_nearest_position(row: span, values: values.as_slice().take(2), checked: false, edit position: position_data.as_mut_slice()): return false
+	if position_data[0]!=0.0: return false
+	if not gs_nearest_position(row: span, values: values.as_slice(), checked: false, edit position: position_data.as_mut_slice()): return false
+	if position_data[0]!=1.5 or f32_to_bits(position_data[1])!=0x7f800000: return false
+	values[2]=3.0
+	if not gs_nearest_position(row: span, values: values.as_slice(), checked: true, edit position: position_data.as_mut_slice()): return false
+	return position_data[0]==1.5 and position_data[1]==3.0
+
+fn gs_cb_fold(hash, value: u64) -> u64:
+	return hash*%257+%value
+
+// Same arrival stream, sparse compaction, paged comparison and key wire
+// observation as oracle/callbacks.rs. Include absence and insertion order.
+@export_abi
+pub fn test_gs_cb_stock() -> bool:
+	var hash: u64=11
+	var keys: FixedArray[u64, 16]=fixed_new()
+	var slots: FixedArray[u32, 16]=fixed_new()
+	for i in 0..<16:
+		keys[i]=as_u64(4*i+1)
+		slots[i]=i
+	var report: FixedArray[u32, 4]=fixed_new()
+	var reserved: u32=16
+	for i in 0..<65:
+		if not gs_arrival_found(keys: keys.as_slice(), slots: slots.as_slice(), key: as_u64(i), reserved:, edit report: report.as_mut_slice()): return false
+		if report[1]==0: reserved+=1
+		hash=gs_cb_fold(hash:, value: as_u64(i))
+		for j in 0..<4:
+			hash=gs_cb_fold(hash:, value: as_u64(report[j]))
+	var words: FixedArray[u64, 2]=fixed_new()
+	for i in 0..<128:
+		if i%7==0: words[i/64]=words[i/64]|(as_u64(1)<<(i&63))
+	var old: FixedArray[u32, 19]=fixed_new()
+	if gs_stage_remap(words: words.as_slice(), slots: 128, edit old: old.as_mut_slice())!=19: return false
+	for i in 0..<19:
+		hash=gs_cb_fold(hash:, value: as_u64(i))
+		hash=gs_cb_fold(hash:, value: as_u64(old[i])+1)
+	var visits: Arena[u32]=arena_new(0)
+	var a: FixedArray[u8, 4]=fixed_new()
+	var b: FixedArray[u8, 4]=fixed_new()
+	for i in 0..<137:
+		a[0]=as_u8(i)
+		b[0]=a[0]
+		if i%9==0: b[0]=as_u8(i+1)
+		if not gs_walk_visit(row: i, left: true, right: i<132, a: a.as_slice(), b: b.as_slice(), edit visits:): return false
+	for i in 0..<visits.len:
+		hash=gs_cb_fold(hash:, value: as_u64(visits.at(i)))
+	var wire: FixedArray[u8, 8]=fixed_new()
+	if gs_key_write(bytes: b"abcd", text: true, edit dst: wire.as_mut_slice())!=8: return false
+	hash=gs_cb_fold(hash:, value: wire.as_slice().read_u64_le(0))
+	return hash==6554685738594926789

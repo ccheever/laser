@@ -53,3 +53,27 @@ def check_place(work, run, digest):
     assert fixture.count('return GsListed(schema: 41, type_key: 71, '+declaration+')') == 1, declaration
     return dict(component='exact_game_render_core::Place', declaration=declaration,
                 oracle_sha256=digest(source.read_text()))
+
+
+def callback_inputs():
+    from faults import fixtures, sha, pin
+    paths = ('shared/groups/callbacks.lsrk', 'shared/groups/callbacks_test.lsrk',
+             'shared/groups/fields.lsrk', 'oracle/callbacks.rs', 'oracle/callback_checks.py',
+             'oracle/mutation.py', 'oracle/wasm.js', 'oracle/test_report.py')
+    return dict(compiler_pin=pin(), inputs={p:sha(Path(p)) for p in paths}, vendors=fixtures())
+
+
+def check_callbacks(run):
+    from faults import sha
+    audit = Path('shared/groups/callbacks-audit.json')
+    record = json.loads(audit.read_text())
+    assert record['environment'] == callback_inputs(), 'Changed callbacks audit inputs. Refresh this sweep.'
+    rows = record['edits']
+    assert len(rows) == 40 and all(r['result']=='refused' for r in rows)
+    lines = Path('shared/groups/callbacks.lsrk').read_text().splitlines()
+    for row in rows:
+        assert row['source'] == lines[int(row['line'])-1].strip() and row['was'] in row['source']
+    value = run('cargo','run','--quiet','--locked','--offline','--manifest-path',
+                'oracle/Cargo.toml','--bin','store-callbacks').strip()
+    assert value.isdecimal() and ('\treturn hash=='+value) in Path('shared/groups/callbacks_test.lsrk').read_text().splitlines()
+    return dict(stock=value, verified_mutations=len(rows), audit_sha256=sha(audit))

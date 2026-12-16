@@ -33,7 +33,7 @@ def check(args):
         if output and (stage/output).exists():
             shutil.copyfile(stage/output, crate/output)
         if output == 'evidence.json' and result.returncode == 0:
-            for client in ("shared/core/evidence.json", "base/tools-evidence.json"):
+            for client in ("shared/core/evidence.json", "base/tools-evidence.json", "oracle/verified-faults.json"):
                 shutil.copyfile(stage/client, crate/client)
             for plan in stage.glob('*/checks.json'):
                 group = plan.parent.name
