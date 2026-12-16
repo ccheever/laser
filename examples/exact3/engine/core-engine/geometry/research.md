@@ -55,3 +55,23 @@ range to reveal accepting it as a product. Adding those guards refused
 both mutations. The final sweep refused 39 of 40. The remaining
 non-strict comparison on selector five is equivalent because an
 earlier else-if branch already consumed five.
+
+The inspector capture records ten sources and ten encoded plans.
+The syntax provider in inspector.lsrk implements only the single
+optional each loop, visit key, modal and inspector selection from
+contract/syntax/src/inline/routes.rs. No K equivalent of this rewrite
+was found in the syntax checkout. The lowerer's cl_routes_settings
+turns the selected presentation into the actual wire mode and
+inspector request. A shadowing loop with an unbound key reaches
+type-unknown-name. An unused inspector attribute instead reaches
+lower-unknown-attr. The first mutation sweep highlighted a malformed
+empty entry. The provider now rejects an empty entry explicitly.
+The replacement sweep rejected 39 of 40 seeds.
+
+The separate plan replay takes the original bytes, admitted masks and
+expected result of Plan::decode. It calls the plan owner's plan_decode
+and checks the exact table, field and row of every bad reference. The
+selector uses the plan group's original order and full source files.
+The ten cases include six unedited plans, one duplicate inspector and
+three incorrect route references. Accepting equal successive inspector
+IDs incorrectly accepts the duplicate and fails that case.

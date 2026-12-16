@@ -36,7 +36,7 @@ def capture(tree, out, env):
 
 
 def kernel():
-    return '\n'.join(Path(name).read_text() for name in Path('join.list').read_text().splitlines())
+    return '\n'.join(Path(name).read_text() for name in ('env_ops.lsrk', 'root.lsrk'))
 
 
 def generate(path):
@@ -82,10 +82,16 @@ def run(work, trace):
 def mutation():
     import sys
     import tempfile
-    code, count = generate(Path('oracle/layout.jsonl'))
+    if sys.argv[1:] == ['inspector']:
+        import inspector
+        code, count = inspector.generate(Path('oracle/inspector.jsonl'))
+        source = inspector.kernel()
+    else:
+        code, count = generate(Path('oracle/layout.jsonl'))
+        source = kernel()
     with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as work:
         path = Path(work) / 'layout.lsrk'
-        path.write_text(kernel() + code)
+        path.write_text(source + code)
         command = [os.environ['LASER'], 'test', path.name, '--json', '--native-timeout-ms', '3600000']
         result = subprocess.run(command, cwd=work, text=True, capture_output=True)
         if result.returncode:

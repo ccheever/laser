@@ -11,6 +11,7 @@ def digest(path):
 
 def audit(folder):
     files = ['join.list', 'oracle/layout.py', 'oracle/layout.lsrk', 'oracle/layout.jsonl']
+    files.extend(['oracle/inspector.py', 'oracle/inspector.lsrk', 'oracle/inspector.jsonl', 'oracle/clearance.py'])
     digests = {name: digest(Path(name)) for name in files}
     survivors = set()
     with Path('mutation-survivors.tsv').open() as stream:

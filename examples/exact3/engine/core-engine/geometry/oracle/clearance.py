@@ -36,13 +36,14 @@ def capture(tree, out, env):
                 sha256=hashlib.sha256(out.read_bytes()).hexdigest())
 
 
-def kernel():
+def kernel(entries=('cl_check_owner_clearance', 'cl_values_check_style_value')):
     # Keep whole files verbatim in vendor, then select the reachable
     # declarations just as contract/lower/attributes/oracle/deps.py does.
-    files = sorted(Path('vendor').rglob('*.lsrk'))
-    files += [Path('../vendor/base/006/' + n + '.lsrk') for n in ('fields', 'text')]
-    files += [Path('../vendor/kernel/schema/' + n + '.lsrk') for n in ('types', 'common')]
-    files += [Path('../native/vendor/schema/' + n + '.lsrk') for n in ('rom', 'rows')]
+    home = Path(os.environ.get('CE_GEOMETRY_PROVIDERS', '..'))
+    files = sorted(p for p in Path('vendor').rglob('*.lsrk') if p.parts[1] != 'plan')
+    files += [home / Path('vendor/base/006/' + n + '.lsrk') for n in ('fields', 'text')]
+    files += [home / Path('vendor/kernel/schema/' + n + '.lsrk') for n in ('types', 'common')]
+    files += [home / Path('native/vendor/schema/' + n + '.lsrk') for n in ('rom', 'rows')]
     declarations = {}
     for path in files:
         for part in re.split(r'\n(?=[^ \t\n])', path.read_text()):
@@ -51,7 +52,7 @@ def kernel():
                 assert name[1] not in declarations, name[1]
                 declarations[name[1]] = part.expandtabs(2)
     live = set()
-    todo = ['cl_check_owner_clearance', 'cl_values_check_style_value']
+    todo = list(entries)
     while todo:
         key = todo.pop()
         if key in live:

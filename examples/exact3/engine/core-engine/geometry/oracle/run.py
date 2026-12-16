@@ -11,6 +11,8 @@ import collect
 import clearance
 import layout
 import audit
+import inspector
+import plan_cases
 import replay
 
 home = Path.cwd()
@@ -76,6 +78,9 @@ def main():
     lengths = work / 'layout.jsonl'
     print('Capturing layout operations and keyboard placement', flush=True)
     c.report['capture']['layout'] = layout.capture(stock, lengths, select([]))
+    plans = work / 'inspector.jsonl'
+    print('Capturing route sources and inspector plans', flush=True)
+    c.report['capture']['inspector'] = inspector.capture(stock, plans, select([]))
     traces = []
     baseline = {}
     for config, flags in configs.items():
@@ -90,7 +95,11 @@ def main():
     assert set(replayed['cases']) == set(roster) - set(collect.DEPENDENCIES)
     c.report['rungs'][2] = {'viewport': replayed, 'clearance': clearance.run(work, diagnostics)}
     c.report['rungs'][2]['layout'] = layout.run(work, lengths)
+    c.report['rungs'][2]['inspector_routes'] = inspector.run(work, plans)
+    c.report['rungs'][2]['inspector_plans'] = plan_cases.run(work, plans)
     pending = dict(collect.DEPENDENCIES)
+    for name in c.report['capture']['inspector']['cases']:
+        del pending[name]
     for name in layout.CASES:
         del pending[name]
     assert pending.pop(observed['case']) == 'contract::compile'
@@ -103,7 +112,7 @@ def main():
         record = collect.capture(stock, trace, select(flags), flags)
         assert trace.read_bytes() == (work / (config + '.tsv')).read_bytes(), config
         c.report['integration']['adapted-' + config]['compared'] = record['rows']
-    for trace in [*traces, diagnostics, lengths]:
+    for trace in [*traces, diagnostics, lengths, plans]:
         assert trace.read_bytes() == (home / 'oracle' / trace.name).read_bytes(), trace.name
     c.check_pins()
     c.report['mutations'] = audit.check()
