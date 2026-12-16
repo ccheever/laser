@@ -14,6 +14,7 @@ def trace():
     binding=(work/'abi/imports.rs').read_text()
     binding+='\npub mod binding {\n'+(work/'abi/binding.rs').read_text()+'\n}\n'
     binding+='\npub mod fix_walk {\n'+(work/'abi/fix_walk.rs').read_text()+'\n}\n'
+    binding+='\npub mod name_table {\n'+(work/'abi/name_table.rs').read_text()+'\n}\n'
     def log(m):
         return m[0]+'''
     if let Some(path)=std::env::var_os("IMPORT_TRACE") {
@@ -40,7 +41,7 @@ def trace():
     entry=evidence['rungs']['3'][-1]
     entry.update(passed=len(passed),exports=count,seen=sorted(actual),
                  calls={k:sorted(v) for k,v in hits.items()})
-    assert 'cli_reached_with_fixes' in actual
+    assert {'cli_reached_with_fixes','cli_import_ids'}<=actual
     print(len(expected),len(actual),'missing', [k for k,v in hits.items() if not v])
 
 if __name__=='__main__':

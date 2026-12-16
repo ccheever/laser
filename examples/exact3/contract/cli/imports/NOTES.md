@@ -15,6 +15,12 @@ unique_names map needs ordered (kind, local, qualified) rows. The
 imports group cannot define this graph-owned layout. See
 [the missing consumer](repro/uses.lsrk).
 
+For [members](repro/members.lsrk), expose syntax_lease as a u32
+index into the graph-owned pin table. It must keep source spans and
+component IDs stable through share_members and splice_members, then
+permit one move of each member block. The block must not be consumed
+if any owner or duplicate check fails.
+
 ## Join and remaining dependencies
 
 Import the packed input routines in [order](order) and the separate

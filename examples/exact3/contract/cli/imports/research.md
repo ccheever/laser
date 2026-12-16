@@ -193,3 +193,31 @@ older samples small. A measured count of bindings comes from the
 installed calls. Isolated scalar probes also exercise bindings outside
 the assigned test trace. Neither a binding probe nor a generated
 graph supplies a complete parser, package view or live loader.
+
+## Shared name and path table
+
+[observed] Members used a BTreeMap for listing order, HashMaps for
+names and the listing component, and HashSets for actions. K now sorts
+indices in two alternating buffers, walking a typed arena of CliRange
+rows. It emits both an ordered sequence and the first occurrence of
+each key. Encoding the two host indices big endian preserves tuple
+order. The Rust adapter groups payload references by those IDs.
+A deferred lookup has one loan per namespace. Definitions precede
+queries, so the returned index falls inside the definition prefix
+exactly for a hit. Unique listing is checked before these lookups.
+The adapter still collects typed declarations, constructs messages
+and moves syntax nodes. The loaded-unit syntax lease remains missing.
+
+[observed] The first name-table sweep had 11 timeouts during a host
+stall. After adding offset and stride boundaries, 34 of 40 changes
+were refused and six preserved results under the loop invariants.
+The ledger records each. The K table uses a bounded merge loop, with
+a separate saturating stride to avoid wrap at u32::MAX. Unix path
+ordering distinguishes an initial dot and preserves non-UTF-8 bytes.
+There are no float parameters.
+
+[observed] Both modes matched the Rust BTreeMap on 1,000,000 tables,
+2,000,000 comparisons in total. All 27 table tests passed on native
+and Wasm. The trace observed cli_import_ids in 34 assigned cases.
+[Whole-check totals](checks.csv) give per-arm results after each
+source change. Both suites had the same failures. No row advanced.

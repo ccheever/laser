@@ -1,0 +1,47 @@
+pub fn test_cli_key_invalid() -> bool:
+	var ends: FixedArray[u32,2]=fixed_new()
+	var ids: FixedArray[u32,2]=fixed_new()
+	var order: FixedArray[u32,2]=fixed_new()
+	let bytes=b"ab"
+	ends[0]=1
+	ends[1]=2
+	if cli_import_ids(paths: false,bytes:,ends: ends.as_slice(),edit ids: ids.as_mut_slice().take_mut(1),edit order: order.as_mut_slice())!= -1: return false
+	if cli_import_ids(paths: false,bytes:,ends: ends.as_slice(),edit ids: ids.as_mut_slice(),edit order: order.as_mut_slice().take_mut(1))!= -1: return false
+	ends[1]=3
+	if cli_import_ids(paths: true,bytes:,ends: ends.as_slice(),edit ids: ids.as_mut_slice(),edit order: order.as_mut_slice())!= -2: return false
+	ends[1]=0
+	if cli_import_ids(paths: true,bytes:,ends: ends.as_slice(),edit ids: ids.as_mut_slice(),edit order: order.as_mut_slice())!= -2: return false
+	ends[1]=1
+	if cli_import_ids(paths: true,bytes:,ends: ends.as_slice(),edit ids: ids.as_mut_slice(),edit order: order.as_mut_slice())!= -2: return false
+	ends[1]=2
+	return cli_import_ids(paths: false,bytes:,ends: ends.as_slice(),edit ids: ids.as_mut_slice(),edit order: order.as_mut_slice())==2 and ids[0]==0 and ids[1]==1 and order[0]==0 and order[1]==1
+
+pub fn test_cli_key_component() -> bool:
+	if cli_key_tag(b"")!=0 or cli_key_tag(b"/")!=1 or cli_key_tag(b".")!=2: return false
+	if cli_key_tag(b"..")!=3 or cli_key_tag(b"...")!=4 or cli_key_tag(b"a")!=4: return false
+	if cli_key_compare(paths: true,a: b"../a",b: b"../b")>=0: return false
+	if cli_key_compare(paths: true,a: b"//a",b: b"/a/.")!=0: return false
+	if cli_key_compare(paths: true,a: b"/./a",b: b"/a")!=0: return false
+	if cli_key_compare(paths: true,a: b"./a",b: b"a")>=0: return false
+	if cli_key_compare(paths: true,a: b"x/.",b: b"x/a")>=0: return false
+	if cli_key_compare(paths: true,a: b"../",b: b".")<=0: return false
+	if cli_key_compare(paths: true,a: b".",b: b"/")<=0: return false
+	if cli_key_compare(paths: false,a: b"..",b: b".")<=0: return false
+	if cli_key_compare(paths: false,a: b"a",b: b"./a")<=0: return false
+	if cli_key_compare(paths: false,a: b"x/.",b: b"x")==0: return false
+	return cli_key_compare(paths: true,a: b"x/.",b: b"x")==0
+
+pub fn test_cli_key_limits() -> bool:
+	if cli_key_stride(width: 2147483648,n: 4294967295)!=4294967295: return false
+	if cli_key_stride(width: 2147483647,n: 4294967295)!=4294967294: return false
+	if cli_key_stride(width: 2,n: 4)!=4: return false
+	if cli_key_compare(paths: true,a: b"/a",b: b"/b")>=0: return false
+	if cli_key_compare(paths: true,a: b"a/x",b: b"a/y")>=0: return false
+	if cli_key_compare(paths: true,a: b".a",b: b".b")>=0: return false
+	var ends: FixedArray[u32,3]=fixed_new()
+	var ids: FixedArray[u32,3]=fixed_new()
+	var order: FixedArray[u32,3]=fixed_new()
+	ends[0]=2
+	ends[1]=1
+	ends[2]=2
+	return cli_import_ids(paths: false,bytes: b"ab",ends: ends.as_slice(),edit ids: ids.as_mut_slice(),edit order: order.as_mut_slice())== -2

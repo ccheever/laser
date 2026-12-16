@@ -5,6 +5,7 @@ from group_runner import work, oracle, evidence, run
 # Scalar projections of small Rust cases at the ABI. Out buffers are
 # checked separately by the ordinary replay and differential tests.
 cases={
+    'cli_import_ids':('false,b\"aba\",&[1,2,3],&mut [0;3],&mut [0;3]','2i64'),
     'cli_entry_inside':('b"/a",b"/a/b"','Path::new("/a/b").starts_with("/a")'),
     'cli_read_entry_source':('true,false,false','1u32'),
     'cli_read_relative':('b"file",0,&mut [0;2]','2u32'),
@@ -47,7 +48,7 @@ def installed():
     hashes={}
     for source in sorted((work/'tree/contract/cli/src/sources').glob('*.rs')):
         body=source.read_text().split('// K library ')[0]
-        for name in re.findall(r'\b(?:cli_k::(?:binding::|fix_walk::)?|k::)((?:cli_|cs_)\w+)\(',body):
+        for name in re.findall(r'\b(?:cli_k::(?:binding::|fix_walk::|name_table::)?|k::)((?:cli_|cs_)\w+)\(',body):
             found[name]=source.name
             hashes[source.name]=hashlib.sha256(body.encode()).hexdigest()
     assert set(found)==set(cases),set(found)^set(cases)
@@ -62,7 +63,7 @@ static CALLED: AtomicBool=AtomicBool::new(false);
 static ALTER: AtomicBool=AtomicBool::new(false);
 ''']
     calls={}
-    for module in ['imports','binding','fix_walk']:
+    for module in ['imports','binding','fix_walk','name_table']:
         body=(work/'abi'/(module+'.rs')).read_text()
         def observe(m):
             name=m[1]
@@ -106,7 +107,7 @@ static ALTER: AtomicBool=AtomicBool::new(false);
 }''')
     (work/'controls.rs').write_text('\n'.join(source))
     run(2,'entry_controls_build',['rustc','--edition=2024','-O','controls.rs','-L','native=.',
-        '-l','static=imports','-l','static=binding','-l','static=fix_walk','-o','entry_controls'])
+        '-l','static=imports','-l','static=binding','-l','static=fix_walk','-l','static=name_table','-o','entry_controls'])
     counts={}
     for name in sorted(calls):
         run(2,'entry_'+name,['./entry_controls','control',name])

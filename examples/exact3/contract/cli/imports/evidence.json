@@ -59,6 +59,22 @@
         "exit": 0,
         "approved": 1501,
         "residual": 103
+      },
+      {
+        "name": "keys_build",
+        "cwd": "$WORK",
+        "command": "$LASER build name_table.lsrk --release --lean --emit-abi abi --static-lib libname_table.a",
+        "exit": 0,
+        "approved": 143,
+        "residual": 108
+      },
+      {
+        "name": "keys_wasm_build",
+        "cwd": "$WORK",
+        "command": "$LASER build keys_test.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_key_invalid --wasm-export laser_test_cli_key_component --wasm-export laser_test_cli_key_limits --wasm-export laser_test_cli_key_vector_0 --wasm-export laser_test_cli_key_vector_1 --wasm-export laser_test_cli_key_vector_2 --wasm-export laser_test_cli_key_vector_3 --wasm-export laser_test_cli_key_vector_4 --wasm-export laser_test_cli_key_vector_5 --wasm-export laser_test_cli_key_vector_6 --wasm-export laser_test_cli_key_vector_7 --wasm-export laser_test_cli_key_vector_8 --wasm-export laser_test_cli_key_vector_9 --wasm-export laser_test_cli_key_vector_10 --wasm-export laser_test_cli_key_vector_11 --wasm-export laser_test_cli_key_vector_12 --wasm-export laser_test_cli_key_vector_13 --wasm-export laser_test_cli_key_vector_14 --wasm-export laser_test_cli_key_vector_15 --wasm-export laser_test_cli_key_vector_16 --wasm-export laser_test_cli_key_vector_17 --wasm-export laser_test_cli_key_vector_18 --wasm-export laser_test_cli_key_vector_19 --wasm-export laser_test_cli_key_vector_20 --wasm-export laser_test_cli_key_vector_21 --wasm-export laser_test_cli_key_vector_22 --wasm-export laser_test_cli_key_vector_23 -o keys.wasm",
+        "exit": 0,
+        "approved": 895,
+        "residual": 108
       }
     ],
     "2": [
@@ -1163,6 +1179,480 @@
         "exit": 101
       },
       {
+        "name": "keys_compare_build",
+        "cwd": "$WORK",
+        "command": "rustc --edition=2024 -O keys.rs -L native=. -l static=name_table -o keys",
+        "exit": 0
+      },
+      {
+        "name": "keys_vectors",
+        "cwd": "$WORK",
+        "command": "./keys 12 --record",
+        "exit": 0,
+        "vectors": 24
+      },
+      {
+        "name": "keys_compare",
+        "cwd": "$WORK",
+        "command": "./keys 1000000",
+        "exit": 0,
+        "tables": 1000000,
+        "comparisons": 2000000,
+        "seed": 9357
+      },
+      {
+        "name": "keys_replay",
+        "cwd": "$WORK",
+        "command": "$LASER test keys_test.lsrk --json",
+        "exit": 0,
+        "passed": 27
+      },
+      {
+        "name": "keys_wasm",
+        "cwd": "$WORK",
+        "command": "node $CLI/shared/oracle/wasm.js keys.wasm test_cli_key_invalid test_cli_key_component test_cli_key_limits test_cli_key_vector_0 test_cli_key_vector_1 test_cli_key_vector_2 test_cli_key_vector_3 test_cli_key_vector_4 test_cli_key_vector_5 test_cli_key_vector_6 test_cli_key_vector_7 test_cli_key_vector_8 test_cli_key_vector_9 test_cli_key_vector_10 test_cli_key_vector_11 test_cli_key_vector_12 test_cli_key_vector_13 test_cli_key_vector_14 test_cli_key_vector_15 test_cli_key_vector_16 test_cli_key_vector_17 test_cli_key_vector_18 test_cli_key_vector_19 test_cli_key_vector_20 test_cli_key_vector_21 test_cli_key_vector_22 test_cli_key_vector_23",
+        "exit": 0,
+        "passed": 27
+      },
+      {
+        "name": "audit_name_table",
+        "cwd": "$WORK/keys-audit",
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs": {
+          "name_table.lsrk": "213805a728edf82ca025bbb2c25737b76c3694095158f0ebf4d17f8d47c071ff",
+          "name_table_test.lsrk": "f945efe7b9b0f64d64959c6423eaf2a0b48fbc7edc455e7cf960ac6cff679dbc",
+          "shared.lsrk": "8f8f470bcff8fdbed84dec0801b2ec381302103cbd64a635e6379e95f350e9d6",
+          "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+          "workspace_policy.lsrk": "aec039a2780933aaa7c323d24ee59566fc033f55c13979a91a9f8777b3d23043",
+          "keys.tsv": "d4389eebfd28ce132239340c13f1ec408b59e9e88a061beb6edfaecd7b774ea8",
+          "keys.rs": "af95873fba3908d543084c03d4b7cc50fadfc0604c7b352907cde66b3a2e7456",
+          "keys.py": "7493ca16fef655a9d781ba2b12052f2a39fa2cb16a6139f7c3fcc7052ac16cfe"
+        },
+        "mutations": [
+          {
+            "file": "name_table.lsrk",
+            "line": "8",
+            "class": "1",
+            "was": ">",
+            "became": ">=",
+            "result": "refused",
+            "seconds": "14",
+            "source": "if pos==0 and path.len>0:"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "8",
+            "class": "1",
+            "was": "pos==0 and path.len>0",
+            "became": "false",
+            "result": "refused",
+            "seconds": "6",
+            "source": "if pos==0 and path.len>0:"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "9",
+            "class": "1",
+            "was": "==",
+            "became": "!=",
+            "result": "refused",
+            "seconds": "5",
+            "source": "if path[0]==47 or (path[0]==46 and (path.len==1 or path[1]==47)):"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "9",
+            "class": "1",
+            "was": "and",
+            "became": "or",
+            "result": "refused",
+            "seconds": "4",
+            "source": "if path[0]==47 or (path[0]==46 and (path.len==1 or path[1]==47)):"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "9",
+            "class": "1",
+            "was": "path[0]==47 or (path[0]==46 and (path.len==1 or path[1]==47))",
+            "became": "true",
+            "result": "refused",
+            "seconds": "8",
+            "source": "if path[0]==47 or (path[0]==46 and (path.len==1 or path[1]==47)):"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "9",
+            "class": "1",
+            "was": "or",
+            "became": "and",
+            "result": "refused",
+            "seconds": "5",
+            "source": "if path[0]==47 or (path[0]==46 and (path.len==1 or path[1]==47)):"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "14",
+            "class": "1",
+            "was": "==",
+            "became": "!=",
+            "result": "refused",
+            "seconds": "6",
+            "source": "if value.len==0: return 0"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "16",
+            "class": "1",
+            "was": "value[0]==47",
+            "became": "false",
+            "result": "refused",
+            "seconds": "5",
+            "source": "if value[0]==47: return 1"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "17",
+            "class": "1",
+            "was": "value[0]==46",
+            "became": "true",
+            "result": "refused",
+            "seconds": "4",
+            "source": "if value[0]==46: return 2"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "17",
+            "class": "1",
+            "was": "value[0]==46",
+            "became": "false",
+            "result": "refused",
+            "seconds": "6",
+            "source": "if value[0]==46: return 2"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "18",
+            "class": "1",
+            "was": "==",
+            "became": "!=",
+            "result": "refused",
+            "seconds": "4",
+            "source": "if value.len==2 and value.eq_at(0,b\"..\"): return 3"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "33",
+            "class": "1",
+            "was": "<=",
+            "became": "<",
+            "result": "SURVIVED",
+            "seconds": "20",
+            "source": "if left.end<=x and right.end<=y: break"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "33",
+            "class": "1",
+            "was": "and",
+            "became": "or",
+            "result": "refused",
+            "seconds": "16",
+            "source": "if left.end<=x and right.end<=y: break"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "33",
+            "class": "1",
+            "was": "left.end<=x and right.end<=y",
+            "became": "true",
+            "result": "refused",
+            "seconds": "6",
+            "source": "if left.end<=x and right.end<=y: break"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "34",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "refused",
+            "seconds": "4",
+            "source": "if ak<bk: return -1"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "35",
+            "class": "1",
+            "was": ">",
+            "became": ">=",
+            "result": "refused",
+            "seconds": "5",
+            "source": "if ak>bk: return 1"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "37",
+            "class": "1",
+            "was": "c!=0",
+            "became": "false",
+            "result": "refused",
+            "seconds": "5",
+            "source": "if c!=0: return c"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "37",
+            "class": "1",
+            "was": "c!=0",
+            "became": "true",
+            "result": "refused",
+            "seconds": "5",
+            "source": "if c!=0: return c"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "50",
+            "class": "1",
+            "was": ">",
+            "became": ">=",
+            "result": "SURVIVED",
+            "seconds": "16",
+            "source": "requires width>0"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "51",
+            "class": "1",
+            "was": ">",
+            "became": ">=",
+            "result": "SURVIVED",
+            "seconds": "18",
+            "source": "requires rows.len>0"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "55",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "refused",
+            "seconds": "0",
+            "source": "for batch in 0..<batches:"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "57",
+            "class": "1",
+            "was": "width<rows.len-start",
+            "became": "true",
+            "result": "refused",
+            "seconds": "15",
+            "source": "if width<rows.len-start: mid=start+width"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "57",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "SURVIVED",
+            "seconds": "20",
+            "source": "if width<rows.len-start: mid=start+width"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "59",
+            "class": "1",
+            "was": "width<rows.len-mid",
+            "became": "true",
+            "result": "refused",
+            "seconds": "15",
+            "source": "if width<rows.len-mid: stop=mid+width"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "59",
+            "class": "1",
+            "was": "width<rows.len-mid",
+            "became": "false",
+            "result": "refused",
+            "seconds": "17",
+            "source": "if width<rows.len-mid: stop=mid+width"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "63",
+            "class": "1",
+            "was": "==",
+            "became": "!=",
+            "result": "refused",
+            "seconds": "15",
+            "source": "if j==stop or (i<mid and cli_key_cmp(paths:,bytes:,rows:,a: order[i],b: order[j])<=0):"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "63",
+            "class": "1",
+            "was": "and",
+            "became": "or",
+            "result": "refused",
+            "seconds": "15",
+            "source": "if j==stop or (i<mid and cli_key_cmp(paths:,bytes:,rows:,a: order[i],b: order[j])<=0):"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "63",
+            "class": "1",
+            "was": "j==stop or (i<mid and cli_key_cmp(paths:,bytes:,rows:,a: order[i],b: order[j])<=0)",
+            "became": "false",
+            "result": "refused",
+            "seconds": "5",
+            "source": "if j==stop or (i<mid and cli_key_cmp(paths:,bytes:,rows:,a: order[i],b: order[j])<=0):"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "73",
+            "class": "1",
+            "was": "<=",
+            "became": "<",
+            "result": "SURVIVED",
+            "seconds": "15",
+            "source": "requires width<=n"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "74",
+            "class": "1",
+            "was": ">=",
+            "became": ">",
+            "result": "SURVIVED",
+            "seconds": "17",
+            "source": "if width>=n-width: return n"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "83",
+            "class": "1",
+            "was": "or",
+            "became": "and",
+            "result": "refused",
+            "seconds": "4",
+            "source": "if ids.len<ends.len or order.len<ends.len: return -1"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "83",
+            "class": "1",
+            "was": "ids.len<ends.len or order.len<ends.len",
+            "became": "false",
+            "result": "refused",
+            "seconds": "5",
+            "source": "if ids.len<ends.len or order.len<ends.len: return -1"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "83",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "refused",
+            "seconds": "5",
+            "source": "if ids.len<ends.len or order.len<ends.len: return -1"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "83",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "refused",
+            "seconds": "5",
+            "source": "if ids.len<ends.len or order.len<ends.len: return -1"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "89",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "refused",
+            "seconds": "19",
+            "source": "if hi<lo or hi>bytes.len: return -2"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "89",
+            "class": "1",
+            "was": "or",
+            "became": "and",
+            "result": "refused",
+            "seconds": "5",
+            "source": "if hi<lo or hi>bytes.len: return -2"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "90",
+            "class": "1",
+            "was": "or",
+            "became": "and",
+            "result": "refused",
+            "seconds": "7",
+            "source": "if not rows.push(CliRange(start: lo,end: hi)) or not scratch.push(0): return -1"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "90",
+            "class": "1",
+            "was": "not rows.push(CliRange(start: lo,end: hi)) or not scratch.push(0)",
+            "became": "false",
+            "result": "refused",
+            "seconds": "5",
+            "source": "if not rows.push(CliRange(start: lo,end: hi)) or not scratch.push(0): return -1"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "95",
+            "class": "1",
+            "was": "width<ends.len",
+            "became": "false",
+            "result": "refused",
+            "seconds": "14",
+            "source": "while width<ends.len:"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "102",
+            "class": "1",
+            "was": "i==0 or cli_key_cmp(paths:,bytes:,rows:,a: first,b: index)!=0",
+            "became": "false",
+            "result": "refused",
+            "seconds": "10",
+            "source": "if i==0 or cli_key_cmp(paths:,bytes:,rows:,a: first,b: index)!=0:"
+          }
+        ],
+        "command": [
+          "kmutate",
+          "name_table.lsrk",
+          "--root",
+          ".",
+          "--jobs",
+          "2",
+          "--max",
+          "40",
+          "--seed",
+          "1",
+          "--timeout",
+          "180",
+          "--out",
+          "$WORK/keys-audit.tsv",
+          "--fast",
+          "if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat name_table.lsrk name_table_test.lsrk > fast.lsrk && \"$LASER\" test fast.lsrk",
+          "--run",
+          "if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat name_table.lsrk name_table_test.lsrk > fast.lsrk && \"$LASER\" test fast.lsrk && cat name_table.lsrk keys_cases.txt > all.lsrk && \"$LASER\" test all.lsrk && \"$LASER\" build name_table.lsrk --release --lean --emit-abi abi --static-lib libname_table.a && rustc --edition=2024 -O keys.rs -L native=. -l static=name_table -o compare && ./compare 15000"
+        ],
+        "exit": 1
+      },
+      {
         "name": "edits_called_build",
         "cwd": "$WORK",
         "command": "rustc @edits_called.args",
@@ -1303,7 +1793,7 @@
       {
         "name": "entry_controls_build",
         "cwd": "$WORK",
-        "command": "rustc --edition=2024 -O controls.rs -L native=. -l static=imports -l static=binding -l static=fix_walk -o entry_controls",
+        "command": "rustc --edition=2024 -O controls.rs -L native=. -l static=imports -l static=binding -l static=fix_walk -l static=name_table -o entry_controls",
         "exit": 0
       },
       {
@@ -1412,6 +1902,24 @@
         "name": "discard_cli_home_manifest",
         "cwd": "$WORK",
         "command": "./entry_controls discard cli_home_manifest",
+        "exit": 8
+      },
+      {
+        "name": "entry_cli_import_ids",
+        "cwd": "$WORK",
+        "command": "./entry_controls control cli_import_ids",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_import_ids",
+        "cwd": "$WORK",
+        "command": "./entry_controls skip cli_import_ids",
+        "exit": 7
+      },
+      {
+        "name": "discard_cli_import_ids",
+        "cwd": "$WORK",
+        "command": "./entry_controls discard cli_import_ids",
         "exit": 8
       },
       {
@@ -2447,12 +2955,13 @@
         },
         "exit": 0,
         "passed": 38,
-        "exports": 35,
+        "exports": 36,
         "seen": [
           "cli_apply_uses",
           "cli_compiler_call",
           "cli_described",
           "cli_home",
+          "cli_import_ids",
           "cli_import_reaches",
           "cli_import_read",
           "cli_import_scopes",
@@ -2479,6 +2988,7 @@
           "library_rules::a_librarys_knobs_are_never_literals": [
             "cli_described",
             "cli_home",
+            "cli_import_ids",
             "cli_import_read",
             "cli_import_scopes",
             "cli_library_read",
@@ -2493,6 +3003,7 @@
           "library_rules::a_controls_role_is_the_native_controls": [
             "cli_described",
             "cli_home",
+            "cli_import_ids",
             "cli_import_read",
             "cli_import_scopes",
             "cli_library_read",
@@ -2508,6 +3019,7 @@
             "cli_compiler_call",
             "cli_described",
             "cli_home",
+            "cli_import_ids",
             "cli_import_read",
             "cli_import_scopes",
             "cli_library_read",
@@ -2522,6 +3034,7 @@
           "library_rules::a_style_one_component_alone_applies_reads_its_params": [
             "cli_described",
             "cli_home",
+            "cli_import_ids",
             "cli_import_read",
             "cli_import_scopes",
             "cli_library_read",
@@ -2536,6 +3049,7 @@
           "library_rules::a_librarys_names_are_its_api": [
             "cli_described",
             "cli_home",
+            "cli_import_ids",
             "cli_import_read",
             "cli_import_scopes",
             "cli_library_read",
@@ -2550,6 +3064,7 @@
           "library_rules::a_package_is_its_own_name_and_base_names_are_no_packages": [
             "cli_described",
             "cli_home",
+            "cli_import_ids",
             "cli_import_read",
             "cli_import_scopes",
             "cli_library_read",
@@ -2565,6 +3080,7 @@
             "cli_compiler_call",
             "cli_described",
             "cli_home",
+            "cli_import_ids",
             "cli_import_read",
             "cli_import_scopes",
             "cli_library_read",
@@ -2580,6 +3096,7 @@
             "cli_compiler_call",
             "cli_described",
             "cli_home",
+            "cli_import_ids",
             "cli_import_scopes",
             "cli_link_members",
             "cli_listed_by",
@@ -2598,6 +3115,7 @@
           "members::a_members_file_is_its_listing_components_once": [
             "cli_described",
             "cli_home",
+            "cli_import_ids",
             "cli_link_members",
             "cli_name_error",
             "cli_named_home",
@@ -2608,6 +3126,7 @@
           ],
           "members::a_member_declared_in_two_of_a_components_files_names_both": [
             "cli_home",
+            "cli_import_ids",
             "cli_link_members",
             "cli_member_duplicate",
             "cli_name_error",
@@ -2619,6 +3138,7 @@
           ],
           "members::a_members_block_holds_members_only": [
             "cli_home",
+            "cli_import_ids",
             "cli_import_suppression",
             "cli_link_members",
             "cli_name_error",
@@ -2630,6 +3150,7 @@
           ],
           "members::a_members_file_is_checked_where_it_is_written": [
             "cli_home",
+            "cli_import_ids",
             "cli_import_scopes",
             "cli_link_members",
             "cli_listed_by",
@@ -2646,6 +3167,7 @@
           "members::a_members_file_formats_as_a_component_does": [],
           "members::a_member_in_another_file_shadows_a_timeline_as_one_written_here_does": [
             "cli_home",
+            "cli_import_ids",
             "cli_import_scopes",
             "cli_link_members",
             "cli_listed_by",
@@ -2674,6 +3196,7 @@
           "members::fmt_uses_writes_no_use_back_to_the_file_that_lists_a_members_file": [
             "cli_compiler_call",
             "cli_home",
+            "cli_import_ids",
             "cli_import_reaches",
             "cli_import_scopes",
             "cli_link_members",
@@ -2690,6 +3213,7 @@
             "cli_compiler_call",
             "cli_described",
             "cli_home",
+            "cli_import_ids",
             "cli_import_reaches",
             "cli_import_scopes",
             "cli_link_members",
@@ -2706,6 +3230,7 @@
           "members::an_action_named_like_a_method_is_the_components_wherever_it_is_written": [
             "cli_compiler_call",
             "cli_home",
+            "cli_import_ids",
             "cli_import_scopes",
             "cli_import_suppression",
             "cli_link_members",
@@ -2725,6 +3250,7 @@
           "members::a_member_shares_its_name_with_a_shape_as_in_one_file": [
             "cli_compiler_call",
             "cli_home",
+            "cli_import_ids",
             "cli_import_scopes",
             "cli_link_members",
             "cli_listed_by",
@@ -2743,6 +3269,7 @@
           "members::a_members_files_own_fn_is_renamed_away_from_the_components_bindings": [
             "cli_compiler_call",
             "cli_home",
+            "cli_import_ids",
             "cli_import_scopes",
             "cli_link_members",
             "cli_listed_by",
@@ -2762,6 +3289,7 @@
             "cli_compiler_call",
             "cli_described",
             "cli_home",
+            "cli_import_ids",
             "cli_import_scopes",
             "cli_import_suppression",
             "cli_link_members",
@@ -2780,6 +3308,7 @@
           "members::a_deferred_refusal_is_reported_with_the_rest": [
             "cli_compiler_call",
             "cli_home",
+            "cli_import_ids",
             "cli_import_scopes",
             "cli_import_suppression",
             "cli_link_members",
@@ -2798,6 +3327,7 @@
           "members::a_method_call_in_a_block_template_counts_the_components_actions": [
             "cli_compiler_call",
             "cli_home",
+            "cli_import_ids",
             "cli_import_scopes",
             "cli_import_suppression",
             "cli_link_members",
@@ -2817,6 +3347,7 @@
             "cli_compiler_call",
             "cli_described",
             "cli_home",
+            "cli_import_ids",
             "cli_import_scopes",
             "cli_link_members",
             "cli_listed_by",
@@ -2836,6 +3367,7 @@
             "cli_compiler_call",
             "cli_described",
             "cli_home",
+            "cli_import_ids",
             "cli_import_scopes",
             "cli_import_suppression",
             "cli_link_members",
@@ -2856,6 +3388,7 @@
             "cli_compiler_call",
             "cli_described",
             "cli_home",
+            "cli_import_ids",
             "cli_import_scopes",
             "cli_listed_by",
             "cli_named_home",
@@ -2869,6 +3402,7 @@
             "cli_compiler_call",
             "cli_described",
             "cli_home",
+            "cli_import_ids",
             "cli_import_scopes",
             "cli_listed_by",
             "cli_named_home",
@@ -2884,6 +3418,7 @@
           "r#use::an_unknown_name_an_unreadable_file_and_a_cycle_are_refused_by_name": [
             "cli_described",
             "cli_home",
+            "cli_import_ids",
             "cli_import_scopes",
             "cli_listed_by",
             "cli_name_error",
@@ -2897,6 +3432,7 @@
             "cli_compiler_call",
             "cli_described",
             "cli_home",
+            "cli_import_ids",
             "cli_import_scopes",
             "cli_listed_by",
             "cli_named_home",
@@ -2909,6 +3445,7 @@
           "r#use::a_name_this_file_declares_and_uses_is_refused_and_as_renames_it": [
             "cli_described",
             "cli_home",
+            "cli_import_ids",
             "cli_import_scopes",
             "cli_listed_by",
             "cli_name_error",
@@ -2922,6 +3459,7 @@
           "r#use::uses_are_dot_relative_contained_and_relative_to_the_using_file": [
             "cli_described",
             "cli_home",
+            "cli_import_ids",
             "cli_import_scopes",
             "cli_listed_by",
             "cli_name_error",
@@ -2936,6 +3474,7 @@
             "cli_compiler_call",
             "cli_described",
             "cli_home",
+            "cli_import_ids",
             "cli_import_scopes",
             "cli_listed_by",
             "cli_named_home",
@@ -2948,6 +3487,7 @@
           "r#use::a_name_reached_only_through_another_file_is_refused_with_its_use": [
             "cli_described",
             "cli_home",
+            "cli_import_ids",
             "cli_import_reaches",
             "cli_import_scopes",
             "cli_listed_by",
@@ -2963,6 +3503,7 @@
             "cli_compiler_call",
             "cli_described",
             "cli_home",
+            "cli_import_ids",
             "cli_import_reaches",
             "cli_import_scopes",
             "cli_listed_by",
@@ -2979,6 +3520,7 @@
             "cli_compiler_call",
             "cli_described",
             "cli_home",
+            "cli_import_ids",
             "cli_import_reaches",
             "cli_import_scopes",
             "cli_listed_by",
@@ -2994,6 +3536,7 @@
             "cli_apply_uses",
             "cli_described",
             "cli_home",
+            "cli_import_ids",
             "cli_import_reaches",
             "cli_import_scopes",
             "cli_listed_by",
@@ -3035,6 +3578,7 @@
       "cli_member_deferred": "members.rs",
       "cli_standalone_members": "members.rs",
       "cs_splice": "members.rs",
+      "cli_import_ids": "members.rs",
       "cli_packages": "packages.rs",
       "cli_import_read": "packages.rs",
       "cli_import_namespace_conflict": "packages.rs",
@@ -3048,15 +3592,15 @@
       "cli_scope_of": "uses.rs"
     },
     "refused": {
-      "skip": 32,
-      "discard": 32
+      "skip": 33,
+      "discard": 33
     },
     "installed": {
       "entry_file.rs": "c84acfafd5cfadb0dd339e44e2f71507d614d8d87175f78b014875a0b886ea14",
       "helpers.rs": "b9a1958b9566f82eb3ed438585d8998b722d6bf71828a277a1c3f6932faf6e9a",
       "home.rs": "ebde2f1dfd7e154d4316b3e53f337f5035abbb9f813d903f2fb8b7950163f7e3",
       "library.rs": "e89848e488befc83317e746d58ca07b8e59a344fb9cb11c9643b0b0b452be136",
-      "members.rs": "5ebf6e2c0346daf82b06d42a55cb1b8691da83929a3c532bdfa21919aee2653b",
+      "members.rs": "cb401b94a12fc67f83526e0df03f71721ec9a0cb7b69ba2b0355d15d84366d8d",
       "packages.rs": "32db65868a681044e9104e562b297a54a10bacd3c8347ef206d2f32eff3e01bb",
       "refused.rs": "33c7ebd11362a6d68126cc098817b10c829285b6971692c47f91953b877ee97c",
       "uses.rs": "74b33c364a6bf2bbdd0156e2ca7a76321fa44fee7df5f3aae5b77a510922e209"

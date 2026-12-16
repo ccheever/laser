@@ -9,9 +9,9 @@ source=Path(os.environ['RUST_TREE'])/'contract/cli/src/sources'
 dest=tree/'contract/cli/src/sources'
 here=Path(__file__).parent
 if len(sys.argv)==1:
-    (work/'combined.rs').write_text('include!("abi/imports.rs"); pub mod binding { include!("abi/binding.rs"); } pub mod fix_walk { include!("abi/fix_walk.rs"); }')
+    (work/'combined.rs').write_text('include!("abi/imports.rs"); pub mod binding { include!("abi/binding.rs"); } pub mod fix_walk { include!("abi/fix_walk.rs"); } pub mod name_table { include!("abi/name_table.rs"); }')
 subprocess.run(['rustc','--edition=2024','-O','--crate-name','cli_k','--crate-type','rlib',
-                (sys.argv[1] if len(sys.argv)>1 else 'combined.rs'),'-L','native=.','-l','static=imports','-l','static=binding','-l','static=fix_walk','-o','libcli_k.rlib'],check=True)
+                (sys.argv[1] if len(sys.argv)>1 else 'combined.rs'),'-L','native=.','-l','static=imports','-l','static=binding','-l','static=fix_walk','-l','static=name_table','-o','libcli_k.rlib'],check=True)
 digest=hashlib.sha256((work/'libcli_k.rlib').read_bytes()).hexdigest()
 
 def original(name):
@@ -34,20 +34,19 @@ def cut(text,start,end,new):
 save('refused',original('refused').split('impl Refused')[0]+fragment('refused'))
 
 s=original('members')
+s=s.replace('use std::collections::{BTreeMap, HashMap, HashSet};','use std::collections::HashSet;')
+s=cut(s,'    fn hosts(', '    /// Refuse a members file',fragment('hosts')+'\n')
+s=s.replace('for (&(host, component), parts) in &hosts {','for &((host, component),ref parts) in &hosts {')
 s=cut(s,'let relative =','            let message','if !cli_k::cli_link_members(written.as_bytes()).unwrap() {\n')
 s=cut(s,'        let mut listed: HashMap','        if !errors.is_empty()',fragment('members'))
 s=cut(s,'        let mut first: HashMap','                    let message',"""
         let flat:Vec<_>=files.iter().flatten().collect();
-        let mut pool=HashMap::new();
-        let mut names=vec![];
-        let mut sources=vec![];
-        for (name,_,span) in &flat {
-            let next=pool.len() as u32;
-            names.push(*pool.entry(name.as_str()).or_insert(next));
-            sources.push(span.source_id);
-        }
+        let props:Vec<_>=own.props.iter().chain(&own.injects).map(|p|p.name.clone()).collect();
+        let (keys,_)=key_rows(false,flat.iter().map(|row|row.0.as_bytes()).chain(props.iter().map(|p|p.as_bytes())));
+        let (names,prop_ids)=keys.split_at(flat.len());
+        let sources:Vec<_>=flat.iter().map(|row|row.2.source_id).collect();
         let mut pair=[0;2];
-        match cli_k::cli_member_duplicate(&names,&sources,&mut pair).unwrap(){
+        match cli_k::cli_member_duplicate(names,&sources,&mut pair).unwrap(){
             0=>(),
             1=>{
                 let prior=&flat[pair[0] as usize].2;
@@ -67,19 +66,16 @@ s=cut(s,'        let mut listed = vec!',"    /// Each file's local",'''
     }
 
 ''')
-s=cut(s,'let action = own.contains','                    let error',"""if cli_k::cli_member_deferred(own.contains(&d.name),d.in_block,
-                    component.contains(&d.name),d.if_action).unwrap(){
-""")
+s=cut(s,'        let names = |c: &contract_syntax::Component|','                    let error',fragment('actions'))
 s=s.replace('use contract_syntax::members::{declared, splice};','use contract_syntax::members::declared;')
-s=cut(s,'        let names = |skip:','        let outer = names(0);',"""
+s=cut(s,'        // A block','        let outer = names(0);',"""
         let mut ends=vec![];
         let mut total=0;
         for f in &files {total+=f.len(); ends.push(total.try_into().unwrap());}
-        let prop_ids:Vec<_>=props.iter().filter_map(|p|pool.get(p.as_str()).copied()).collect();
         let name_ids=names;
         let names=|skip:usize|->Vec<(String,bool)>{
             let mut order=vec![0;flat.len()];
-            let n=cli_k::binding::cli_member_outer(skip as u32,&ends,&name_ids,&prop_ids,&mut order).unwrap();
+            let n=cli_k::binding::cli_member_outer(skip as u32,&ends,name_ids,prop_ids,&mut order).unwrap();
             order[..usize::try_from(n).unwrap()].iter().map(|&i|{
                 let (name,callable,_)=flat[i as usize];
                 (name.clone(),*callable)
@@ -94,7 +90,7 @@ s=cut(s,'            let mut parts = parts.clone();','                let block 
                 let part=parts[i as usize];
 """)
 s=s.split('pub(crate) fn standalone_members')[0]+fragment('binding')
-save('members',s)
+save('members',s+'\n'+fragment('tables'))
 
 s=original('helpers')
 s=cut(s,'    exact_plan::Stdlib','\n}', '    cli_k::cli_compiler_call(name.as_bytes(),exact_plan::Stdlib::from_name(name).is_some()).unwrap()')

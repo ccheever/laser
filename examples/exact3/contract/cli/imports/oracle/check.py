@@ -74,6 +74,8 @@ def core():
     fix_tests()
     retain('fix_walk')
     graph_controls()
+    from table_check import check as table_check
+    table_check(1_000_000)
     controls()
     diagnostic_controls()
 

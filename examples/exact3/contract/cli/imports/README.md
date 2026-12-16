@@ -70,7 +70,7 @@ workspace path comparator. All libraries use the generated Rust ABI.
 | helpers | Status and intrinsic lookup, use descriptions and diagnostic row assembly | Plan roster, declarations, choices, related locations, messages and conversion to CompileError |
 | home | Package boundary, manifest containment, slash normalization and prefix | Ancestor enumeration, canonicalization, lossy conversion, JSON and linked-root identity |
 | library | Private design admission, self subpaths, relative eligibility and deepest owner | Parse cache, re-export recursion, alias search, ordering and publication |
-| members | Relative admission, owner errors, duplicate pair, shared names, listing map, splice order, eight splice lists, deferred actions and pathless refusal | Loader and resolution, interning, collecting declarations, moving typed payloads, constructing action sets and some diagnostic text |
+| members | Host grouping, name IDs, action membership, relative admission, owner errors, duplicate pair, shared names, listing map, splice order, eight splice lists, deferred actions and pathless refusal | Loader and resolution, collecting declarations, moving typed payloads and some diagnostic text |
 | packages | First-root retention, optional design and containment, namespace collision | Discovery, manifest data, reads, digesting, source IDs and watcher effects |
 | refused | Message and declaration matching, interval, passed actions, suppression, phase order and hash-table deduplication | Rust owns Refused storage, string and path interning, single-error iteration over hidden declarations and payload transfer |
 | uses | Reached set, writable fixes, adjacency lists, iterative dependency order, collision policy, BOM and comment preserving edits | Declarations and maps, resolution, edge admission and diagnostics, scope insertion, fix grouping, directory search and retries |
@@ -83,8 +83,8 @@ stream fields beyond one u32 loan. This rules out production adoption.
 
 ## Evidence scope
 
-The test harness has 463 lines of Rust and 903 lines of Python outside
-the adapter. The adapter has 232 Rust lines and 252 Python lines,
+The test harness has 518 lines of Rust and 998 lines of Python outside
+the adapter. The adapter has 291 Rust lines and 248 Python lines,
 including the replacement fragments embedded in install.py. These
 figures exclude generated bindings, vectors, shared CLI utilities,
 the shell entry point and all K. None count toward port coverage.
@@ -109,3 +109,11 @@ sites with two jobs. The quick stage runs acyclic cases first. Publish
 the resulting fix-audit.json as oracle/audits/fix_walk.json only after
 investigating the outcomes. The original nine files retain their
 two-site samples.
+
+Build name_table.lsrk separately with the same shared, text and
+workspace_policy dependencies as the fix walk. cli_import_ids takes
+a byte loan and exclusive ends. It returns the number of distinct keys,
+one first-equivalent index per input and the distinct first indices in
+ascending order. Mode false compares bytes, true compares Unix paths.
+Regenerate its sample with keys.sweep on the staged inputs. Keep the
+audit JSON and explain each surviving mutation in the ledger.

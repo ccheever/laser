@@ -1,0 +1,5 @@
+from "shared.lsrk" import CliLoadedUnit
+
+// Keep the same syntax lease across linking, sharing and splicing.
+pub fn cli_repro_member_lease(unit: CliLoadedUnit) -> u32:
+	return unit.syntax_lease

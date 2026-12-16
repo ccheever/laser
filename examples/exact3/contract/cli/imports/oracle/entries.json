@@ -2,6 +2,7 @@
   "library_rules::a_controls_role_is_the_native_controls": [
     "cli_described",
     "cli_home",
+    "cli_import_ids",
     "cli_import_read",
     "cli_import_scopes",
     "cli_library_read",
@@ -17,6 +18,7 @@
     "cli_compiler_call",
     "cli_described",
     "cli_home",
+    "cli_import_ids",
     "cli_import_read",
     "cli_import_scopes",
     "cli_library_read",
@@ -32,6 +34,7 @@
     "cli_compiler_call",
     "cli_described",
     "cli_home",
+    "cli_import_ids",
     "cli_import_read",
     "cli_import_scopes",
     "cli_library_read",
@@ -46,6 +49,7 @@
   "library_rules::a_librarys_knobs_are_never_literals": [
     "cli_described",
     "cli_home",
+    "cli_import_ids",
     "cli_import_read",
     "cli_import_scopes",
     "cli_library_read",
@@ -60,6 +64,7 @@
   "library_rules::a_librarys_names_are_its_api": [
     "cli_described",
     "cli_home",
+    "cli_import_ids",
     "cli_import_read",
     "cli_import_scopes",
     "cli_library_read",
@@ -74,6 +79,7 @@
   "library_rules::a_package_is_its_own_name_and_base_names_are_no_packages": [
     "cli_described",
     "cli_home",
+    "cli_import_ids",
     "cli_import_read",
     "cli_import_scopes",
     "cli_library_read",
@@ -88,6 +94,7 @@
   "library_rules::a_style_one_component_alone_applies_reads_its_params": [
     "cli_described",
     "cli_home",
+    "cli_import_ids",
     "cli_import_read",
     "cli_import_scopes",
     "cli_library_read",
@@ -103,6 +110,7 @@
     "cli_compiler_call",
     "cli_described",
     "cli_home",
+    "cli_import_ids",
     "cli_import_scopes",
     "cli_link_members",
     "cli_listed_by",
@@ -122,6 +130,7 @@
     "cli_compiler_call",
     "cli_described",
     "cli_home",
+    "cli_import_ids",
     "cli_import_scopes",
     "cli_import_suppression",
     "cli_link_members",
@@ -141,6 +150,7 @@
   "members::a_deferred_refusal_is_reported_with_the_rest": [
     "cli_compiler_call",
     "cli_home",
+    "cli_import_ids",
     "cli_import_scopes",
     "cli_import_suppression",
     "cli_link_members",
@@ -158,6 +168,7 @@
   ],
   "members::a_member_declared_in_two_of_a_components_files_names_both": [
     "cli_home",
+    "cli_import_ids",
     "cli_link_members",
     "cli_member_duplicate",
     "cli_name_error",
@@ -169,6 +180,7 @@
   ],
   "members::a_member_in_another_file_shadows_a_timeline_as_one_written_here_does": [
     "cli_home",
+    "cli_import_ids",
     "cli_import_scopes",
     "cli_link_members",
     "cli_listed_by",
@@ -186,6 +198,7 @@
   "members::a_member_shares_its_name_with_a_shape_as_in_one_file": [
     "cli_compiler_call",
     "cli_home",
+    "cli_import_ids",
     "cli_import_scopes",
     "cli_link_members",
     "cli_listed_by",
@@ -203,6 +216,7 @@
   ],
   "members::a_members_block_holds_members_only": [
     "cli_home",
+    "cli_import_ids",
     "cli_import_suppression",
     "cli_link_members",
     "cli_name_error",
@@ -215,6 +229,7 @@
   "members::a_members_file_formats_as_a_component_does": [],
   "members::a_members_file_is_checked_where_it_is_written": [
     "cli_home",
+    "cli_import_ids",
     "cli_import_scopes",
     "cli_link_members",
     "cli_listed_by",
@@ -231,6 +246,7 @@
   "members::a_members_file_is_its_listing_components_once": [
     "cli_described",
     "cli_home",
+    "cli_import_ids",
     "cli_link_members",
     "cli_name_error",
     "cli_named_home",
@@ -242,6 +258,7 @@
   "members::a_members_files_own_fn_is_renamed_away_from_the_components_bindings": [
     "cli_compiler_call",
     "cli_home",
+    "cli_import_ids",
     "cli_import_scopes",
     "cli_link_members",
     "cli_listed_by",
@@ -260,6 +277,7 @@
   "members::a_method_call_in_a_block_template_counts_the_components_actions": [
     "cli_compiler_call",
     "cli_home",
+    "cli_import_ids",
     "cli_import_scopes",
     "cli_import_suppression",
     "cli_link_members",
@@ -279,6 +297,7 @@
     "cli_compiler_call",
     "cli_described",
     "cli_home",
+    "cli_import_ids",
     "cli_import_scopes",
     "cli_import_suppression",
     "cli_link_members",
@@ -308,6 +327,7 @@
   "members::an_action_named_like_a_method_is_the_components_wherever_it_is_written": [
     "cli_compiler_call",
     "cli_home",
+    "cli_import_ids",
     "cli_import_scopes",
     "cli_import_suppression",
     "cli_link_members",
@@ -328,6 +348,7 @@
     "cli_compiler_call",
     "cli_described",
     "cli_home",
+    "cli_import_ids",
     "cli_import_reaches",
     "cli_import_scopes",
     "cli_link_members",
@@ -345,6 +366,7 @@
     "cli_compiler_call",
     "cli_described",
     "cli_home",
+    "cli_import_ids",
     "cli_import_scopes",
     "cli_link_members",
     "cli_listed_by",
@@ -363,6 +385,7 @@
   "members::fmt_uses_writes_no_use_back_to_the_file_that_lists_a_members_file": [
     "cli_compiler_call",
     "cli_home",
+    "cli_import_ids",
     "cli_import_reaches",
     "cli_import_scopes",
     "cli_link_members",
@@ -379,6 +402,7 @@
     "cli_apply_uses",
     "cli_described",
     "cli_home",
+    "cli_import_ids",
     "cli_import_reaches",
     "cli_import_scopes",
     "cli_listed_by",
@@ -391,6 +415,7 @@
   "r#use::a_name_reached_only_through_another_file_is_refused_with_its_use": [
     "cli_described",
     "cli_home",
+    "cli_import_ids",
     "cli_import_reaches",
     "cli_import_scopes",
     "cli_listed_by",
@@ -404,6 +429,7 @@
   "r#use::a_name_this_file_declares_and_uses_is_refused_and_as_renames_it": [
     "cli_described",
     "cli_home",
+    "cli_import_ids",
     "cli_import_scopes",
     "cli_listed_by",
     "cli_name_error",
@@ -419,6 +445,7 @@
     "cli_compiler_call",
     "cli_described",
     "cli_home",
+    "cli_import_ids",
     "cli_import_reaches",
     "cli_import_scopes",
     "cli_listed_by",
@@ -437,6 +464,7 @@
     "cli_compiler_call",
     "cli_described",
     "cli_home",
+    "cli_import_ids",
     "cli_import_scopes",
     "cli_listed_by",
     "cli_named_home",
@@ -449,6 +477,7 @@
   "r#use::an_unknown_name_an_unreadable_file_and_a_cycle_are_refused_by_name": [
     "cli_described",
     "cli_home",
+    "cli_import_ids",
     "cli_import_scopes",
     "cli_listed_by",
     "cli_name_error",
@@ -462,6 +491,7 @@
     "cli_compiler_call",
     "cli_described",
     "cli_home",
+    "cli_import_ids",
     "cli_import_scopes",
     "cli_listed_by",
     "cli_named_home",
@@ -476,6 +506,7 @@
     "cli_compiler_call",
     "cli_described",
     "cli_home",
+    "cli_import_ids",
     "cli_import_reaches",
     "cli_import_scopes",
     "cli_listed_by",
@@ -491,6 +522,7 @@
     "cli_compiler_call",
     "cli_described",
     "cli_home",
+    "cli_import_ids",
     "cli_import_scopes",
     "cli_listed_by",
     "cli_named_home",
@@ -504,6 +536,7 @@
     "cli_compiler_call",
     "cli_described",
     "cli_home",
+    "cli_import_ids",
     "cli_import_scopes",
     "cli_listed_by",
     "cli_named_home",
@@ -516,6 +549,7 @@
   "r#use::uses_are_dot_relative_contained_and_relative_to_the_using_file": [
     "cli_described",
     "cli_home",
+    "cli_import_ids",
     "cli_import_scopes",
     "cli_listed_by",
     "cli_name_error",
