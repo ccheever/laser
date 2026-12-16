@@ -34,3 +34,13 @@ frames and conditional resize. It takes normalized data. Rust retains
 JSON type checks, URL and ID extraction, original diagnostic text, HTTP,
 publication and XCTest. The early harness uses the reference helpers in
 scratch while the full crate builds.
+
+## Measurement and recycling
+
+[observed] The next 150 observations compare original count_failures,
+session_failures, check_corpus, parenting_failure and compare_requests
+on synthetic JSON. Error lists retain Rust strings. K checks the ordered
+conditions on normalized fields, first foreign ID, counts and ordered
+different item IDs. Rows use numeric IDs and sorted maps of request
+identities. No view tree, cache allocation, Core Text or UIKit lifecycle
+is exercised by these values. A missing numeric call has a separate bit.

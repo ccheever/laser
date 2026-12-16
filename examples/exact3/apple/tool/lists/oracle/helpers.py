@@ -21,9 +21,13 @@ type Result<T> = std::result::Result<T,String>;
     assert 'if nested { "nested" } else { "direct" }' in paging
     src += '''fn walks()->[(&'static str,&'static str,&'static str);6]{[
     ("nested","/records","/records"),("direct","/records","/records"),'''+places+']}\n'
-    for part in ['cadence','paging']:
+    for f in ['count_failures','session_failures','check_corpus']:
+        src += function('list/measurement',f)
+    src += function('list/window_work','parenting_failure')
+    src += function('list/row_recycle','compare_requests')
+    for part in ['cadence','paging','metrics']:
         src+=Path('oracle/'+part+'.rs').read_text()
-    return src+'fn main(){cadence();paging();}\n'
+    return src+'fn main(){cadence();paging();metrics();recycle();}\n'
 
 def bootstrap(rust,work,run):
     lib=Path(os.environ['CARGO_TARGET_DIR'])/'debug'
