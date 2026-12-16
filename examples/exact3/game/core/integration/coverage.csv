@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/core/src/lib.rs,484,src,partial,2,numbers.lsrk track.lsrk shader.lsrk,Data and order and defaults plus shader. Rust owns trait derives and gated imports
-game/core/tests/games/mod.rs,360,test,untouched,0,,Acceptance fixtures
-game/core/tests/measure_lists.rs,87,test,untouched,0,,Ignored large lists measurement
-game/core/tests/slice.rs,1320,test,untouched,0,,Acceptance
-game/core/tests/suite.rs,136,test,untouched,0,,Registration
+game/core/src/lib.rs,484,src,partial,2,numbers.lsrk track.lsrk shader.lsrk,Data and order and defaults plus shader. Rust owns derives and gated imports
+game/core/tests/games/mod.rs,360,test,partial,2,oracle/catalog.lsrk oracle/games.lsrk,All twelve list catalogs plus Bell ring paths and Double. Rust retains other callbacks
+game/core/tests/measure_lists.rs,87,test,replayed,2,oracle/lists.lsrk,Full byte and Small lists both sizes on native K. Prefixes on three arms. Save and load use the compact adapter
+game/core/tests/slice.rs,1320,test,partial,2,oracle/games.lsrk numbers.lsrk,Bell policies and Double and roll addresses. All 34 run under adapter but Rust retains generic simulation and trait probes
+game/core/tests/suite.rs,136,test,replayed,2,oracle/registered.lsrk,All twelve registration scenarios from actual Cargo listings. Stock and adapter Bun launcher unavailable

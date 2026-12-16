@@ -237,3 +237,52 @@ The provider in the middle column owns the item.
 | `development_only` | `exact_game_derive::development_only` | `gc_development_only` |
 | `look_bytes` | `exact_game_derive::look_bytes` | `gc_look_bytes` |
 | `math` | `exact_game_math` | `gc_math` |
+
+## What runs
+
+`./check.sh` prints a scratch directory under CARGO_TARGET_DIR. Its
+evidence.json is the receipt for that invocation. The copy here records
+the reported run. Set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
+CARGO_TARGET_DIR and EXACT3_PIN from the port environment. Set RUST_TREE
+to the root of the pinned Exact3 tree for the Cargo stages. Use
+`./check.sh build` for a standalone native library and Wasm module.
+
+* [numbers.lsrk](numbers.lsrk) uses the shared Data codec. Shape tags
+  select the width and signedness. The adapter supplies the unread
+  prefix, transfers the consumed count back to Reader and adds its
+  original position to a local end offset. The caller owns the Writer.
+  A full destination returns GD_NONE before changing any byte.
+* [track.lsrk](track.lsrk) is the output of Math's K text operations
+  applied to mix.def and Motion's sampling.def. The build regenerates
+  it without Rust and checks the committed bytes. Rust reads that
+  constant from the scratch file. [shader.lsrk](shader.lsrk) exposes a
+  checked copy to K clients.
+* [join](join) supplies production sources in order. The aggregate
+  also verifies with the lead's manifest. The separate field test
+  imports Tick and Player from the same provider in two modules.
+  The K compiler rejects exchanged types and host Insets at those
+  numeric boundaries. Rust still enforces the five documentation
+  refusal pairs and the release visibility contract.
+* The fixture harness uses the existing Game Data, Delivery, World
+  chance and shared capability bodies. The Rust programs run against
+  the unmodified crate and again with the root, chance and compact
+  section adapters. The scratch overlay preserves the Rust test files.
+  [NOTES.md](NOTES.md) describes the remaining provider gap.
+* The registration check compares both executables' original test
+  listings. Node runs the source inventory, missing-file algorithm
+  and assertions extracted from registered.mjs with Cargo's executable
+  paths and target declarations. K independently evaluates the
+  directory, module declarations, source locations, holders and roots.
+  The original Rust test still invokes Bun. The comparison accepts
+  only identical test outcomes and the specific missing-Bun failure
+  on a machine without it. That result keeps rung 3 open.
+* Rust owns the arbitrary Hasher and formatter, Copy and structural
+  equality derives, capability and game trait implementations, host
+  allocation and testing infrastructure. Most of Sim, World, Store,
+  the save graph and rendering callbacks remain Rust in this adapter.
+
+The production files here contain 54 K lines including the generated
+constant. Scaffolding in oracle/ comprises 360 Rust lines, 607 Python
+lines, 32 JavaScript lines and 291 K lines outside adapter/. The
+adapter and its controls comprise 116 Rust and 128 Python lines.
+These counts exclude generated bindings, vectors and vendor files.

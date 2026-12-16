@@ -84,7 +84,7 @@ tests = '\n'.join(cases(here/'oracle'))+'\n'
 (work/'test.lsrk').write_text(source+tests)
 report = json.loads(run(laser, 'test', 'test.lsrk', '--json'))
 assert report['ok'] and report['test_report_version'] == 2
-assert [e['status'] for e in report['entries']] == ['complete']
+assert [(e['path'],e['status']) for e in report['entries']] == [('test.lsrk','complete')]
 assert report['passed'] == tests.count('pub fn test_gc_')
 evidence = dict(compiler_pin=pin, exact3_pin=os.environ['EXACT3_PIN'], host=platform.platform(),
                 rustc=run('rustc', '--version').strip(), rungs={
@@ -94,6 +94,16 @@ evidence = dict(compiler_pin=pin, exact3_pin=os.environ['EXACT3_PIN'], host=plat
                               rejected_skips=omissions(work,flags), generated=fuzz, vectors=len(vectors.splitlines()), passed=report['passed'])})
 from sweep import sweep
 evidence['rungs']['2']['mutation_sweep'] = sweep(work,pin,prelude,tests)
+assert pin == re.search(r'git=([a-f0-9]{40})',run(laser,'--version'))[1]
+from acceptance import run as accept, wasm
+evidence['rungs']['2']['wasm']=wasm(work,laser,'test',report['passed'])
+evidence['compiler_sha256']=digest(Path(laser))
+evidence['lean_checker_sha256']=digest(Path(os.environ['LASER_LEAN_CHECK']))
+detail, suites = accept(work,game,core,flags,prelude,laser)
+evidence['rungs']['2']['fixtures']=detail
+from contracts import finish
+finish(work,core,flags,prelude,laser,evidence['rungs']['2'])
+evidence['rungs']['3']=dict(suites=suites,complete=not suites['development']['failures'])
 assert pin == re.search(r'git=([a-f0-9]{40})',run(laser,'--version'))[1]
 receipt = json.dumps(evidence, indent=2)+'\n'
 (work/'evidence.json').write_text(receipt)

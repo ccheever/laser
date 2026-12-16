@@ -15,7 +15,7 @@ def sweep(work, pin, prelude, tests):
     (root/'tests').write_text(tests)
     cmd = 'cat prelude ' + ' '.join(names) + ' tests > replay.lsrk && "$LASER" test replay.lsrk --json'
     key = hashlib.sha256((pin+cmd).encode())
-    for path in sorted([*root.iterdir(),Path(__file__),*Path('vendor').rglob('*'),*Path('oracle').glob('*.tsv'),
+    for path in sorted([*root.iterdir(),Path(__file__),*Path('vendor').rglob('*'),Path('oracle/numbers.tsv'),
                         *Path('oracle').glob('*.wgsl'),Path('oracle/replay.py')]):
         if path.is_file():
             key.update(path.read_bytes())
