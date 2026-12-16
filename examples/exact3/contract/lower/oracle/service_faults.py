@@ -70,7 +70,13 @@ def check_faults(root, name):
             changes=[('if not rows.push(ClComponentName(', 'if generation==42 or not rows.push(ClComponentName(')]
         elif service=='pool':
             changes=[('if not bytes.push(word[i]):','if (generation==41 and i==1) or not bytes.push(word[i]):'),
-                     ('if not spans.push(0):','if (generation==42 and word.len>1 and i==1) or not spans.push(0):')]
+                     ('if not spans.push(0):','if (generation==42 and word.len>1 and i==1) or not spans.push(0):'),
+                     # Test the last full metadata row without allocating 16 GiB.
+                     # Stop before touching its virtual address. A cycle that
+                     # reaches the back edge would otherwise hang a mutant.
+                     ('let row=spans.len','var row=spans.len\n  if generation==43: row=4294967290\n  if generation==44: row=4294967291'),
+                     ('  for i in 0..<word.len:\n    if (generation==41','  if generation==43 or generation==44: return 23\n  for i in 0..<word.len:\n    if (generation==41'),
+                     ('    link=next','    if next==link: return 23\n    link=next')]
         elif service=='element_attrs':
             changes=[('if not rows.push(ClElementAttr(', 'if (lease.generation==41 and rows.len==1) or not rows.push(ClElementAttr('),
                      ('or not fallbacks.push(ClAttrFallback(', 'or (lease.generation==42 and i==1) or not fallbacks.push(ClAttrFallback('),

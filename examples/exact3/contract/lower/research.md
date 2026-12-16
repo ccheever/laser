@@ -2170,3 +2170,60 @@ in the compiler's JSON test report. Both consumers also passed
 their separate release Wasm runs. The aggregate 615-input report
 predates the writer. The 534 stock tests and 25 Rust probes remain
 evidence for the earlier 612-input adapter.
+
+## Joining the 9103dc16d5 groups
+
+The first 639-input production join after the merge failed LSR0102
+on plan_builder_empty, plan_builder_new, plan_bindings_of,
+ks_scale_lookup, ks_style_value_new, ks_style_value_set and
+ks_style_validate. The collections helper added the Plan declarations
+and a private API sibling. Its original imports failed LSR0202 and
+LSR0203 for ks_scale_column and ks_scale_evaluate. The params source
+already defines them. The root now compares all 85 declarations in
+the original dependency sets before keeping the params definitions.
+The first native build then passed. Wasm refused an exported
+forma_materialize with arena arguments. Keep that helper and
+forma_probe_fold private in the assembled module. Asset builder
+sources use their own group's projection and the parent supplies
+the Plan rows, tables and component operations.
+
+At 38ddf6731b the resulting clean 645-input build took 262.86 seconds
+and peaked at 1,611,916 KiB RSS. The fresh local clone started at
+9103dc16d5 and fast-forwarded to the lead fixes. Cargo, rustc, rustdoc
+and Node were disabled. Native reported zero cache hits for the three
+modules. Both targets approved 38,941 of 61,819 sites. The standalone
+driver left only the three staged K sources, two outputs and manifest.
+Independent assembly matched the ordered input list and all five
+hashes. The separate Wasm smoke passed all three calls. This evidence
+predates the additional Plan roots and the pool.
+
+The shared manifest caught a reordered token_ops dependency. Keeping
+the schema helper in the original styles dependency order restored
+all 26 identities. The direct shared control-role test then failed
+on all three arms. It still supplied a seven-word element to the new
+eight-word reader. The updated case covers the exclusive end of the
+positional range and a malformed range. It passed all three arms,
+release Wasm and the guard and rollback probes.
+
+## Shared theme spellings
+
+The new pool uses a five-word metadata row per distinct UTF-8 string.
+Bucket heads share the fifth word of the first power-of-two prefix.
+Rebuilding the chains at each doubling preserves the original IDs.
+The index compares bytes after checking the hash and length. The
+strings cb628ab1a7e and 14e1f45a694 both have low FNV word 8aa33d21.
+The tests keep both reachable through several resizes. Invalid UTF-8,
+a stale generation and a short destination leave prior data intact.
+The direct theme consumer resolves a role, reads the constant default
+and distinguishes a tuple. Graphics still owns wiring this to svg.rs.
+
+Four cases passed on the three parity arms and release Wasm. One
+reserved ID trapped and two interrupted additions preserved the prior
+row. The one-job sweep used the direct dev Wasm vectors first. They
+refused 29 of 40 changes. The capacity and contract checks caught two
+more. Nine targeted replays after adding boundary and damaged-directory
+probes caught the remaining nine. The capacity probe substitutes a
+virtual metadata length and stops before touching that address.
+It exercises the last five-word allocation without allocating 16 GiB.
+The guard observes a self-link at the back edge so a faulty walk cannot
+spin indefinitely. All 31 staged mutation input identities match.

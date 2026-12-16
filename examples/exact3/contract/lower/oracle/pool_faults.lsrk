@@ -23,4 +23,38 @@ fn cl_pool_capacity_case(generation: u64) -> bool:
 @export_abi
 pub fn cl_pool_capacity() -> bool:
   facets fuel
+  if not cl_pool_bounds() or not cl_pool_invalid(): return false
   return cl_pool_capacity_case(generation: 41) and cl_pool_capacity_case(generation: 42)
+
+fn cl_pool_bounds() -> bool:
+  facets fuel
+  var bytes: Arena[u8]=arena_new(0)
+  var spans: Arena[u32]=arena_new(0)
+  var exact=cl_pool_begin(generation: 43)
+  var over=cl_pool_begin(generation: 44)
+  if cl_pool_add(edit pool: exact, generation: 43, edit bytes:, edit spans:, word: b"x")!=23: return false
+  return cl_pool_add(edit pool: over, generation: 44, edit bytes:, edit spans:, word: b"x")==4294967295
+
+fn cl_pool_invalid() -> bool:
+  facets fuel
+  let none: u32=4294967295
+  var bytes: Arena[u8]=arena_new(0)
+  var spans: Arena[u32]=arena_new(0)
+  var dst: FixedArray[u8,2]=fixed_new()
+  var pool=cl_pool_begin(generation: 22)
+  pool.buckets=1
+  if cl_pool_add(edit pool:, generation: 22, edit bytes:, edit spans:, word: b"x")!=none: return false
+  pool.buckets=0
+  if cl_pool_add(edit pool:, generation: 22, edit bytes:, edit spans:, word: b"x")!=0: return false
+  pool.buckets=0
+  if cl_pool_text(pool:, bytes:, spans:, id: 0, edit dst: dst.as_mut_slice())!=none: return false
+  pool.buckets=1
+  spans[2]=0
+  if cl_pool_find(pool:, bytes:, spans:, word: b"x")!=none: return false
+  spans[3]=1
+  if cl_pool_find(pool:, bytes:, spans:, word: b"y")!=none: return false
+  spans[0]=1
+  spans[1]=0
+  if cl_pool_text(pool:, bytes:, spans:, id: 0, edit dst: dst.as_mut_slice())!=0: return false
+  spans[0]=2
+  return cl_pool_text(pool:, bytes:, spans:, id: 0, edit dst: dst.as_mut_slice())==none

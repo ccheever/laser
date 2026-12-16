@@ -53406,6 +53406,105 @@
       "sweep_sha256": "2fa9dd38882d56447cda50b743de0d0ea65bbbf42c11b12df76c70954a4cc65b",
       "initial_guard_sha256": "95ffd9bea5743b32d3fb592aab8998fabccc11ee761e76e189979b58b2f8a1d6",
       "fast_refused": 30
+    },
+    "pool": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "7e03ad2df6f05161b231c9569084de8b25be6ab17e9074661cc72b664b95c0e8",
+      "tests_sha256": "c72fbd80dcf3ec918acff6c1bc5b71147612e1d6da010eb5c44a6a0941a5f156",
+      "seeded": 40,
+      "refused": 31,
+      "extra_refused": 9,
+      "equivalent": 0,
+      "equivalent_sites": [],
+      "timed_out": 0,
+      "guard_cases": 1,
+      "capacity_cases": 1,
+      "timeout_seconds": 40,
+      "command": "kmutate pool.lsrk --max 40 --jobs 1 --timeout 40 with --fast dev Wasm direct cases followed by oracle/service_faults.py pool on the eleven surviving variants. Nine replays after adding malformed metadata, cycle, last full row and string bound probes.",
+      "guard_refusals": [
+        [
+          4,
+          "19",
+          "and",
+          "or"
+        ],
+        [
+          5,
+          "20",
+          ">",
+          ">="
+        ],
+        [
+          6,
+          "20",
+          "and",
+          "or"
+        ],
+        [
+          14,
+          "32",
+          "and",
+          "or"
+        ],
+        [
+          18,
+          "42",
+          ">=",
+          ">"
+        ],
+        [
+          25,
+          "72",
+          ">",
+          ">="
+        ],
+        [
+          26,
+          "72",
+          "row>4294967290 or start>4294967295-word.len",
+          "false"
+        ],
+        [
+          35,
+          "102",
+          ">",
+          ">="
+        ],
+        [
+          36,
+          "102",
+          "or",
+          "and"
+        ]
+      ],
+      "guard_sha256": "a8d03518f89148b2ad7be7f12ca642d257c38d73ef08116cc7d7060497b6200c",
+      "results": [
+        "3-arm parity test pool_test.lsrk: 4/4 passed (Native -O3 == ASan/UBSan == Pilot) in 3824.79 ms",
+        "built suite (wasm32 freestanding, -O3, 21803 bytes, 1596.82 ms, elided=81, emitted=84, LEAN 121/207)",
+        "  wasm: suite.wasm",
+        "4 wasm tests passed",
+        "pool 1 contract refusals and capacity test passed"
+      ],
+      "inputs": {
+        "shared/pool.lsrk": "7e03ad2df6f05161b231c9569084de8b25be6ab17e9074661cc72b664b95c0e8",
+        "shared/pool_test.lsrk": "c72fbd80dcf3ec918acff6c1bc5b71147612e1d6da010eb5c44a6a0941a5f156",
+        "types.lsrk": "72979f9865be29dfa11487b1738c4e216240cefb59a460e29fa20abddaf9c638",
+        "shared/theme.lsrk": "08e0803676a453d528dd7dea7b8b299968270f0dc055efc0905b0a8dacae4d32",
+        "vendor/forma/types.lsrk": "2f508b088b3dc2f4e866c4f87fc9727f650f6bfced32a3fdf3ec84646708ff35",
+        "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+        "vendor/base/checksum.lsrk": "74e8fd528a477fc9f764e8014199b36aa470b99ad691cfe9b21c1e5cf126cdc1",
+        "oracle/pool_faults.lsrk": "a8d03518f89148b2ad7be7f12ca642d257c38d73ef08116cc7d7060497b6200c",
+        "oracle/shared_wasm.js": "414a4d72446c3564ce67fec3960980b7b32a0f5f8df88aa792e6c1caceec7f6a",
+        "oracle/service_faults.py": "be9234455b341a66acd4e2f8895cbbd9007d7400407dc1d0b605f85054aba4b1",
+        "oracle/service_faults.js": "e486f3a4bf75030ed262f40b58848dd9e47b7743ee92b782a1ce93e9b3b2fe46"
+      },
+      "staged": {},
+      "laser_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
+      "checker_sha256": "c52a0e6653b9522effddb5976a53fd4ef0169dc253524d4fca76f24b6ba811ea",
+      "sweep_sha256": "5beb0fe76b654afc19fa33f48a30a8b8231d9e57d1639d8885289a26f9d13faf",
+      "initial_guard_sha256": "e10583cacfe33e6c2ada3fcd90ad50577f6ce63dcc579190c326d297b73f6891",
+      "initial_driver_sha256": "89e66c4fadce64f37294eb05c1b22dde351e7cb5308e47f1d7bb847530f4a767",
+      "fast_refused": 29
     }
   },
   "foundation_3214567e": {
