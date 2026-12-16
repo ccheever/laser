@@ -40,6 +40,8 @@ def check_inventory():
 
 
 def perturb(op):
+    if op=='wg_callback':
+        return '\n    if loss && super::change_answer("wg_callback") { out_ret ^= 1; }'
     if op=='wg_platform_reason':
         return '\n    if code == 0 && !dst.is_empty() && super::change_answer("wg_platform_reason") { dst[0] ^= 1; }'
     if op=='wg_example':
@@ -63,7 +65,10 @@ def probe(gpu, run, cargo, hardware, expected=None):
         descriptor=browser[browser.index('fn canvas_config('):]
         probe=Path('oracle/decisions.rs').read_text().replace('fn portable_answers() {',
             'fn portable_answers() {\n    use exact_gpu_device::Size;\n'+descriptor+'\n')
-        source.write_bytes(original + b'\n' + probe.encode())
+        session=(gpu/'wgpu/src/lib.rs').read_text()
+        callback=session[session.index('    fn callbacks('):session.index('    fn reply(')]
+        mock=Path('oracle/callback.rs').read_text().replace('// CALLBACK_REGISTRATION',callback)
+        source.write_bytes(original + b'\n' + probe.encode() + mock.encode())
         artifacts = run(*cargo, '--lib', '--no-run', '--message-format=json', cwd=gpu)
         exe, = [row['executable'] for row in map(json.loads, (line for line in artifacts.splitlines()
                 if line.startswith('{'))) if row.get('executable') and row['profile']['test']]
@@ -79,7 +84,8 @@ def probe(gpu, run, cargo, hardware, expected=None):
             return actual
         assert actual == expected, (actual, expected)
         rejected = {}
-        for name, (_, _, key) in (live if hardware else portable).items():
+        checks=live if hardware else dict(portable,callback=('loss','signal','callback'))
+        for name, (_, _, key) in checks.items():
             op = 'wg_' + name
             os.environ['WG_CHANGE_ANSWER'] = op
             try:

@@ -617,3 +617,34 @@ pub fn test_wg_refusal_loan() -> bool:
 		if small[i]!=0: return false
 	if wg_feature_error(code: 3, edit dst: exact.as_mut_slice())!=52: return false
 	return exact.as_slice().eq_at(0,b"unknown capability; fix: request listed capabilities")
+
+pub fn test_wg_callback_requests() -> bool:
+	if wg_callback(generation: 0, loss: true)!=3: return false
+	return wg_callback(generation: 4294967295, loss: false)==18446744069414584324
+
+pub fn test_wg_platform_parts() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	if wg_platform_part(code: 0, value: 0, detail: b"x", first: false, last: true, edit dst: dst.as_mut_slice())!=1 or dst[0]!=120: return false
+	if wg_platform_part(code: 1, value: 0, detail: b"x", first: false, last: false, edit dst: dst.as_mut_slice())!=1: return false
+	for i in 2..<6:
+		if wg_platform_part(code: i, value: 0, detail: b"x", first: false, last: true, edit dst: dst.as_mut_slice())!=0: return false
+	for i in 6..<12:
+		if i==10: continue
+		if wg_platform_part(code: i, value: 0, detail: b"a", first: false, last: false, edit dst: dst.as_mut_slice())!=1 or dst[0]!=97: return false
+		if wg_platform_part(code: i, value: 0, detail: b"b", first: false, last: true, edit dst: dst.as_mut_slice())<2 or not dst.as_slice().eq_at(0,b"b; fix: "): return false
+	return true
+
+pub fn test_wg_platform_split_equal() -> bool:
+	var whole: FixedArray[u8,160]=fixed_new()
+	var part: FixedArray[u8,160]=fixed_new()
+	for code in 0..<12:
+		let all=wg_platform_reason(code:, value: 99, detail: b"abcd", edit dst: whole.as_mut_slice())
+		let n=wg_platform_part(code:, value: 99, detail: b"ab", first: true, last: false, edit dst: part.as_mut_slice())
+		if n>all: return false
+		for i in 0..<n:
+			if part[i]!=whole[i]: return false
+		let m=wg_platform_part(code:, value: 99, detail: b"cd", first: false, last: true, edit dst: part.as_mut_slice())
+		if n+m!=all: return false
+		for i in 0..<m:
+			if part[i]!=whole[n+i]: return false
+	return wg_callback(generation: 7, loss: true)==30064771075 and wg_callback(generation: 7, loss: false)==30064771076

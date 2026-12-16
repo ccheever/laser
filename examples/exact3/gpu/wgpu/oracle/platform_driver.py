@@ -9,6 +9,7 @@ reasons = [
     ('submit', 'resource exceeds device limit;'), ('submit', 'resource exceeds device limit or'),
     ('execute', 'timestamp readback mapping:'), ('execute', 'buffer readback mapping:'),
     ('execute', 'readback mapping:'), ('lib', 'device poll:'),
+    ('lib', 'device error:'),
 ]
 
 
@@ -24,6 +25,8 @@ def harvest(src):
     statements = []
     for code, (module, prefix) in enumerate(reasons):
         expr = expression((src/(module+'.rs')).read_text(), prefix)
+        if code==10: code=11
+        expr=expr.replace('{error}', '{e}')
         numeric = code in (2, 3)
         values = '[0, 1, 3, 4, u32::MAX]' if numeric else '[0u32]'
         messages = '["", "device offline", "失敗"]' if '{e}' in expr else '[""]'
@@ -54,6 +57,7 @@ fn platform_vectors() {
 
 def install(src):
     for code, (module, prefix) in enumerate(reasons):
+        if code==10: continue  # callback body installed in session.py
         path = src/(module+'.rs')
         text = path.read_text()
         expr = expression(text, prefix)
@@ -66,14 +70,7 @@ def install(src):
                           'k::wg_interstage(wgpu::Limits::default().max_inter_stage_shader_variables,'
                           'adapter.limits().max_inter_stage_shader_variables).unwrap()', path.read_text())
     assert count == 1
-    path.write_text(text + '''
-fn platform_reason(code:u32,value:u32,detail:&str)->String {
-    let write=|dst:&mut [u8]| k::wg_platform_reason(code,value,detail.as_bytes(),dst).unwrap() as usize;
-    let mut bytes=vec![0;write(&mut [])];
-    assert_eq!(write(&mut bytes),bytes.len());
-    String::from_utf8(bytes).unwrap()
-}
-''')
+    path.write_text(text + '\n' + Path('oracle/adapter/platform.rs').read_text())
 
 
 def executable(gpu, run, name):
@@ -197,3 +194,24 @@ def no_adapter_compare(scratch, run):
             finally:
                 del os.environ[flag]
     return dict(drivers=drivers,cases=len(cases),payload=baseline,controls=checked)
+
+
+def comparison(src):
+    arms = []
+    for index, (module, prefix) in enumerate(reasons):
+        expr = expression((src/(module+'.rs')).read_text(), prefix)
+        arms.append(f'{11 if index==10 else index} => {expr}.to_string(),')
+    with (src/'lib.rs').open('a') as out:
+        out.write(Path('oracle/adapter/platform.rs').read_text())
+        out.write('''
+fn reference_reason(code:u32, value:u32, e:&str) -> String {
+    let error=e;
+    let latency=value;
+    let limit=value;
+    match code {
+''' + '\n'.join(arms) + '''
+        _ => unreachable!(),
+    }
+}
+''')
+        out.write(Path('oracle/random_platform.rs').read_text())

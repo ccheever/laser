@@ -9,6 +9,24 @@ def session(src):
     s=replace(s,'    lost: bool,\n    simulated: bool,\n    presented: Option<Handle<Texture>>,','')
     s=replace(s,'            lost: false,\n            simulated: false,\n            presented: None,','')
     s=replace(s,'current: SubmissionId(0),','state:{let mut words=[0;11];k::wg_open(&mut words,1,requested.0).unwrap();words},ids:vec![],')
+    s=body(s,'callbacks(','''
+        let generation=self.table.generation;
+        let tx=self.tx.clone();
+        let signal=self.loss_signal.clone();
+        let complete=move |loss:bool,detail:&str| {
+            let request=k::wg_callback(generation,loss).unwrap();
+            let generation=(request>>32) as u32;
+            if request&1!=0 {signal.store(true,std::sync::atomic::Ordering::Relaxed);}
+            let body=match request as u32 & !1 {
+                2=>ReplyBody::DeviceLost{generation},
+                4=>ReplyBody::Fault{command_index:None,reason:platform_reason(11,0,detail)},
+                _=>unreachable!()
+            };
+            tx.send(Reply{submission:SubmissionId(0),generation,body});
+        };
+        let lost=complete.clone();
+        self.raw.set_device_lost_callback(move |_,_|lost(true,""));
+        self.raw.on_uncaptured_error(Arc::new(move |error|complete(false,&error.to_string())));''')
     s=body(s,'presented(','''self.state[4].checked_sub(1).map(|index|Handle::new(index as _,self.state[5] as _))''')
     s=body(s,'generation(','''self.state[0] as u32''')
     s=body(s,'capabilities(','''Capabilities(self.state[1] as u32)''')
