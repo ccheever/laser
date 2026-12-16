@@ -72,6 +72,13 @@ pub(crate) fn local_image(e: &Expr) -> bool {
     if 'payload' in modules:
         replace('snapshot/activities.rs','// serde_json and Foundation','fn typescript(',
                 (here/'value.rs').read_text()+(here/'payload.rs').read_text())
+    if 'declarations' in modules:
+        replace('snapshot/activities.rs','fn typescript(', 'pub(super) fn write(',
+                (here/'declarations.rs').read_text())
+        replace('snapshot/activities.rs','        let ts = format!(', '        registry.push(', '''
+        let ts=snapshot_typescript(&entry.plan,kind,&digest);
+        std::fs::write(dir.join(format!("{kind}.d.ts")),ts).map_err(|e|e.to_string())?;
+''')
     if 'named' in modules:
         replace('snapshot/entry.rs','    let mut reached =','    let routes =',"""
     let (text,ends,tags)=snapshot_names(&file,&root.name);

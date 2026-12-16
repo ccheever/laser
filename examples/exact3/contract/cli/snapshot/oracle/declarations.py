@@ -72,3 +72,13 @@ pub fn test_cli_declaration_bad_plan() -> bool:
     body+='\tplan[1]=13\n'
     small=short.replace('stack.as_mut_slice()','stack.as_mut_slice().take_mut(1)')
     return body+f'\tif cli_activity_type({small})!=-1: return false\n\treturn cli_activity_type({short})==-2\n'
+
+def generated_types():
+    from group_runner import evidence
+    import os
+    shutil.copyfile(oracle/'type_sweep.rs',work/'type_sweep.rs')
+    rustc('type_sweep','type_sweep','-L','native=.','-l','static=activity_schema','-l','static=declarations',deps=('exact_plan','serde_json'))
+    limit=int(os.getenv('SNAPSHOT_ITERATE','1000000'))
+    n=int(run(2,'generated_types',['./type_sweep',str(limit)]))
+    assert n==limit
+    evidence['rungs']['2'][-1].update(cases=n*3,per_entry=n,seed=5147)

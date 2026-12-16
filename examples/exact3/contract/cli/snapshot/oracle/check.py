@@ -104,9 +104,10 @@ def main():
     from placements import placements
     build('placements')
     placements(replay,vectors)
-    from declarations import declarations
+    from declarations import declarations,generated_types
     build('declarations')
     declarations(replay,vectors)
+    generated_types()
     sweep('named')
     sweep('source_rules')
     sweep('declarations')
@@ -121,7 +122,7 @@ def main():
     sweep('inline')
     sweep('images')
     from suites import suites
-    suites(['admission','named','tree','inline','refresh','payload','images','activity_schema','placements','source_rules'])
+    suites(['admission','named','tree','inline','refresh','payload','images','activity_schema','placements','source_rules','declarations'])
 
 if sys.argv[1:]==['bench']:
     main()
