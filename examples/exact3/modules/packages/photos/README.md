@@ -20,12 +20,12 @@ The adapter supplies storage, translates the public Rust types, uses serde to cr
 | `PACKAGE_ID` | ph_declaration.package_id |
 | `MediaKind` | ph_mime and ph_validate_android_media_uri tags 1 and 2 |
 | `PhotosError` | ph_load, ph_mime, ph_stage, ph_message and host I/O error |
-| `validate_android_media_uri` | ph_uri_part and ph_validate_android_media_uri |
-| `PhotosSession` | ph_load flag and sorted request set |
-| `PhotosSession::begin_load` | ph_load op 1 |
-| `PhotosSession::cancel_load` | ph_load op 2 |
+| `validate_android_media_uri` | ph_scan and ph_validate_android_media_uri |
+| `PhotosSession` | ph_requests manages queue growth and the sorted load set |
+| `PhotosSession::begin_load` | ph_requests op 1 |
+| `PhotosSession::cancel_load` | ph_requests op 2 |
 | `PhotosSession::in_flight_count` | ph_load count at word 1 |
-| `PhotosSession::destroy` | ph_load op 4 |
+| `PhotosSession::destroy` | ph_requests op 4 |
 | `schema` | ph_schema |
 | `PhotosReducer` | ph_initial and ph_step |
 | `PhotosReducer::initial_state` | ph_initial |
@@ -58,7 +58,7 @@ The adapter supplies storage, translates the public Rust types, uses serde to cr
 | `NativePhotosHost::take_resumed` | ph_result take |
 | `NativePhotosHost::cancel_queued` | ph_queue remove and Door cancellation |
 | `NativePhotosHost::destroy_through_door` | ph_queue minimum, remove, ph_forward and host cancellation |
-| `NativePhotosHost::destroy` | ph_stage op 5 and ph_load op 4 with host file cleanup |
+| `NativePhotosHost::destroy` | ph_stage op 5 and ph_requests op 4 with host file cleanup |
 
 ## Native protocol
 

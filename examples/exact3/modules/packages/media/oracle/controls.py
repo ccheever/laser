@@ -40,7 +40,7 @@ CHANGES = {
     'ph_cleanup':'return Ok(5);',
     'ph_default':'policy[0] = 0; policy[1] = 0; policy[2] = 0;',
     'ph_forward':'return Ok(!out_ret);',
-    'ph_load':'return Ok(2);',
+    'ph_requests':'return Ok(2);',
     'ph_mime':'return Ok(4u64 << 32);',
     'ph_next':'return Ok(7);',
     'ph_operation':'return Ok(4);',
@@ -48,7 +48,7 @@ CHANGES = {
     'ph_queue':'return Ok(0);',
     'ph_result':'return Ok(out_ret ^ 1);',
     'ph_stage':'if op == 1 { return Ok(2); }',
-    'ph_validate_android_media_uri':'return Ok(0);',
+    'ph_scan':'state.kind = 0; state.used = 0; return Ok(0);',
     'ph_wakes':'return Ok(0);',
 }
 

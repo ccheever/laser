@@ -99,21 +99,24 @@ impl L1Reducer for PhotosReducer {
         }
     }
 }
-fn uri_loan<'a>(s: &'a str, compact: &'a mut [u8; 128]) -> &'a [u8] {
-    if s.len() <= pieces::PART {
-        return s.as_bytes();
-    }
-    let mut n = 0;
-    for part in pieces::chunks(s) {
-        n = ph_uri_part(part.as_bytes(), n, compact).unwrap();
-        if n == u32::MAX {
-            return &[];
+fn scan(s: &str, compact: &mut [u8; 128]) -> PhUri {
+    let mut state = PhUri::default();
+    let mut chunks = pieces::chunks(s).peekable();
+    loop {
+        let part = chunks.next().unwrap_or("");
+        let last = chunks.peek().is_none();
+        ph_scan(&mut state, compact, part.as_bytes(), last).unwrap();
+        if last {
+            return state;
         }
     }
-    &compact[..n as usize]
+}
+fn uri_loan<'a>(s: &str, compact: &'a mut [u8; 128]) -> &'a [u8] {
+    let state = scan(s, compact);
+    &compact[..state.used as usize]
 }
 pub fn validate_android_media_uri(s: &str) -> Result<MediaKind, PhotosError> {
-    match ph_validate_android_media_uri(uri_loan(s, &mut [0; 128])).unwrap() {
+    match scan(s, &mut [0; 128]).kind {
         1 => Ok(MediaKind::Image),
         2 => Ok(MediaKind::Video),
         _ => Err(PhotosError::UnsafeMediaUri(s.into())),
@@ -124,7 +127,7 @@ pub struct PhotosSession(Vec<u64>);
 impl PhotosSession {
     fn load(&mut self, op: u32, id: u64, uri: Option<&str>) -> u64 {
         loop {
-            let v = ph_load(
+            let v = ph_requests(
                 &mut self.0,
                 op,
                 id,
@@ -132,10 +135,10 @@ impl PhotosSession {
                 uri_loan(uri.unwrap_or_default(), &mut [0; 128]),
             )
             .unwrap();
-            if v != 4 {
+            if v as u32 != 4 {
                 return v;
             }
-            self.0.resize(pieces::grow(self.0.len(), 4), 0)
+            self.0.resize((v >> 32) as usize, 0)
         }
     }
     pub fn begin_load(&mut self, id: u64, uri: Option<&str>) -> Result<(), PhotosError> {

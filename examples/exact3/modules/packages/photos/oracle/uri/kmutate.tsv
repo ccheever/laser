@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+uri.lsrk	10	1	>=	>	refused	3	requires compact.len>=128
+uri.lsrk	10	3	128	127	SURVIVED	7	requires compact.len>=128
+uri.lsrk	12	1	state.invalid!=0	false	refused	2	if state.invalid!=0: return 0
+uri.lsrk	12	1	state.invalid!=0	true	refused	2	if state.invalid!=0: return 0
+uri.lsrk	12	1	!=	==	refused	2	if state.invalid!=0: return 0
+uri.lsrk	12	3	0	1	refused	1	if state.invalid!=0: return 0
+uri.lsrk	12	3	0	1	refused	1	if state.invalid!=0: return 0
+uri.lsrk	14	1	==	!=	refused	5	if n==4294967295:
+uri.lsrk	14	1	n==4294967295	false	refused	3	if n==4294967295:
+uri.lsrk	14	1	n==4294967295	true	refused	2	if n==4294967295:
+uri.lsrk	14	3	4294967295	4294967296	refused	0	if n==4294967295:
+uri.lsrk	14	3	4294967295	4294967294	refused	3	if n==4294967295:
+uri.lsrk	15	3	1	2	refused	2	state.invalid=1
+uri.lsrk	15	3	1	0	refused	3	state.invalid=1
+uri.lsrk	16	3	0	1	refused	2	state.kind=0
+uri.lsrk	17	3	0	1	refused	1	state.used=0
+uri.lsrk	18	3	0	1	refused	1	return 0
+uri.lsrk	20	1	last	false	refused	3	if last: state.kind=ph_validate_android_media_uri(uri: compact.take(n))
+uri.lsrk	20	1	last	true	refused	1	if last: state.kind=ph_validate_android_media_uri(uri: compact.take(n))
+uri.lsrk	29	1	code!=4	true	refused	3	if code!=4: return code
+uri.lsrk	29	1	code!=4	false	refused	3	if code!=4: return code
+uri.lsrk	29	1	!=	==	refused	2	if code!=4: return code
+uri.lsrk	29	3	4	5	refused	1	if code!=4: return code
+uri.lsrk	29	3	4	3	refused	3	if code!=4: return code
+uri.lsrk	33	2	+	-	refused	5	var words=as_u64(len)*2+4
+uri.lsrk	33	3	4	3	refused	3	var words=as_u64(len)*2+4
+uri.lsrk	33	3	4	5	refused	4	var words=as_u64(len)*2+4
+uri.lsrk	33	3	2	1	refused	2	var words=as_u64(len)*2+4
+uri.lsrk	34	1	words>4294967295	false	refused	3	if words>4294967295: words=4294967295
+uri.lsrk	34	1	words>4294967295	true	refused	5	if words>4294967295: words=4294967295
+uri.lsrk	34	1	>	>=	SURVIVED	5	if words>4294967295: words=4294967295
+uri.lsrk	34	3	4294967295	4294967296	refused	3	if words>4294967295: words=4294967295
+uri.lsrk	34	3	4294967295	4294967294	refused	1	if words>4294967295: words=4294967295
+uri.lsrk	34	3	4294967295	4294967294	SURVIVED	4	if words>4294967295: words=4294967295
+uri.lsrk	35	2	|	&	refused	2	return (words<<32)|4
+uri.lsrk	35	2	<<	>>	refused	2	return (words<<32)|4
+uri.lsrk	35	3	4	5	refused	4	return (words<<32)|4
+uri.lsrk	35	3	4	3	refused	2	return (words<<32)|4
+uri.lsrk	35	3	32	33	refused	4	return (words<<32)|4
+uri.lsrk	35	3	32	31	refused	3	return (words<<32)|4

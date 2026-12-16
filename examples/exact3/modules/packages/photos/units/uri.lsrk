@@ -1,0 +1,35 @@
+// All grammar literals are digit-free. Collapse each decimal field
+// to one zero, keeping its presence across any number of ABI loans.
+pub record PhUri:
+	used: u32
+	invalid: u32
+	kind: u32
+
+@export_abi
+pub fn ph_scan(edit state: PhUri, edit compact: Slice[u8], part: Slice[u8], last: bool) -> u32:
+	requires compact.len>=128
+	facets no_gc, fuel
+	if state.invalid!=0: return 0
+	let n=ph_uri_part(part:, used: state.used, edit dst: compact)
+	if n==4294967295:
+		state.invalid=1
+		state.kind=0
+		state.used=0
+		return 0
+	state.used=n
+	if last: state.kind=ph_validate_android_media_uri(uri: compact.take(n))
+	return state.kind
+
+// The queue grows by storage words. A short loan publishes no new
+// request and returns the required length above the low status word.
+@export_abi
+pub fn ph_requests(edit q: Slice[u64], op: u32, id: u64, given: bool, uri: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let code=ph_load(edit q:, op:, id:, given:, uri:)
+	if code!=4: return code
+	return ph_capacity(q.len)
+
+fn ph_capacity(len: u32) -> u64:
+	var words=as_u64(len)*2+4
+	if words>4294967295: words=4294967295
+	return (words<<32)|4
