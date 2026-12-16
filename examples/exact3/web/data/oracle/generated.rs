@@ -174,6 +174,7 @@ fn generated() {
         javascript(p,&types,&members,&words,ty,&s,r);
         registry(&s,r,&wire);
         resource_inputs(r);
+        file_maps(r,&bytes[..n]);
         done+=1;
     }
     println!("{done}");
@@ -359,4 +360,30 @@ fn resource_inputs(r:u32) {
     let mut out=vec![0;want.len()];
     let n=k::web_active_resource_inputs(&row,&args,&pages.concat(),&mut out).unwrap();
     assert_eq!((n,out),(want.len() as i64,want),"seed word {r}, row={row:?}, pages={pages:?}");
+}
+
+fn file_maps(r:u32,data:&[u8]) {
+    use std::collections::BTreeMap;
+    fn row(dst:&mut Vec<u8>,path:&str,bytes:&[u8]) {
+        for part in [path.as_bytes(),bytes] {
+            dst.extend((part.len() as u32).to_le_bytes());
+            dst.extend(part);
+        }
+    }
+    let mut flat=[Vec::new(),Vec::new()];
+    let mut maps=[BTreeMap::new(),BTreeMap::new()];
+    for i in 0..r%7 {
+        let path=["","a","ab","é","app.ts"][(r.rotate_left(i*3)%5) as usize];
+        let bytes=&data[..(r.rotate_left(i) as usize)%(data.len()+1)];
+        let side=(i%2) as usize;
+        row(&mut flat[side],path,bytes);
+        maps[side].insert(path,bytes);
+    }
+    let [mut dst,mut src]=maps;
+    dst.append(&mut src);
+    let mut expected=vec![];
+    for (path,bytes) in dst {row(&mut expected,path,bytes)}
+    let mut out=vec![0;expected.len()];
+    let n=k::web_data_files(&flat[0],&flat[1],&mut out).unwrap();
+    assert_eq!((n,out),(expected.len() as i64,expected),"files={flat:?}");
 }

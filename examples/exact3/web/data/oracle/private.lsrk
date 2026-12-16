@@ -606,3 +606,21 @@ pub fn test_web_data_resource_spans() -> bool:
 	if web_active_resource_inputs(row: row.as_slice(), args: args.as_slice(), pages: pages.as_slice().take(3), edit dst: dst.as_mut_slice())!=3: return false
 	row[1]=3
 	return web_active_resource_inputs(row: row.as_slice(), args: args.as_slice(), pages: pages.as_slice(), edit dst: dst.as_mut_slice())==-3
+
+pub fn test_web_data_files() -> bool:
+	facets fuel
+	let first=b"\x01\x00\x00\x00b\x01\x00\x00\x00x"
+	let second=b"\x01\x00\x00\x00b\x01\x00\x00\x00z\x01\x00\x00\x00a\x01\x00\x00\x00\xff"
+	let sorted=b"\x01\x00\x00\x00a\x01\x00\x00\x00\xff\x01\x00\x00\x00b\x01\x00\x00\x00z"
+	var dst: FixedArray[u8,20]=fixed_new()
+	var short: FixedArray[u8,19]=fixed_new()
+	if web_data_files(current: first, incoming: second, edit dst: dst.as_mut_slice())!=20: return false
+	if not dst.as_slice().eq_at(0,sorted): return false
+	if web_data_files(current: first, incoming: second, edit dst: short.as_mut_slice())!=-1: return false
+	if web_data_files(current: b"", incoming: second, edit dst: dst.as_mut_slice())!=20: return false
+	if not dst.as_slice().eq_at(0,sorted): return false
+	if web_data_files(current: first, incoming: b"", edit dst: dst.as_mut_slice())!=10: return false
+	if not dst.as_slice().eq_at(0,first): return false
+	if web_data_files(current: first.take(9), incoming: b"", edit dst: dst.as_mut_slice())!=-3: return false
+	if web_data_files(current: first, incoming: second.take(19), edit dst: dst.as_mut_slice())!=-3: return false
+	return web_data_files(current: b"", incoming: b"", edit dst: dst.as_mut_slice())==0

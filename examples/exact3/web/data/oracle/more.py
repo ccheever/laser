@@ -1,6 +1,22 @@
+from pathlib import Path
+
 def install(web,replace,part):
     p=web/'src/app_data_esm.rs'
     s=p.read_text().replace('use crate::{plan::Plan','use super::k;\nuse crate::{plan::Plan')
+    file_map=Path('../shared/adapter/file_map.rs').read_text()
+    s+='\nmod file_map {\n'+file_map+'\n}\n'+part('files')
+    s=s.replace('assets.append(&mut self.assets);',"""*assets=data_files(&file_map::flat(assets),&file_map::flat(&std::mem::take(&mut self.assets)));""")
+    s=s.replace('let mut inputs = Inputs::new();','let mut inputs = Vec::new();')
+    s=s.replace('inputs.insert(name, bytes);','file_row(&mut inputs,&name,&bytes);')
+    s=s.replace('        inputs,\n        AppModule {','        data_files(&[],&inputs),\n        AppModule {')
+    s=replace(s,'            assets: modules','        },\n    ))',"""            assets: {
+                let mut rows=Vec::new();
+                for (i,(js,_)) in modules.iter().enumerate() {
+                    file_row(&mut rows,&path(i),js.as_bytes());
+                }
+                data_files(&[],&rows)
+            },
+""")
     s=replace(s,'    let mut digest = Sha256::new();','    Ok((',part('assets'))
     s=s.replace('use sha2::{Digest, Sha256};','')
     s=replace(s,'const FORBIDDEN_GLOBALS:', '#[derive(Clone, Default)]','')
@@ -22,6 +38,7 @@ def install(web,replace,part):
     s=replace(s,'    let wrapped = Plan::new(plan);','        let member = crate::resource::sources::family_member',part('admit'))
     s=replace(s,'    let deferred = if','/// Emit the lazy ESM',part('resource'))
     s=replace(s,'pub(crate) fn runtime(', '/// Check that all',part('esm'))
+    assert s.count('data_files(&')==3 and 'assets.append(' not in s and 'inputs.insert(' not in s
     p.write_text(s.replace('    mut remove: Vec','    remove: Vec'))
     p=web/'src/app_data_rust.rs'
     s=p.read_text().replace('use super::rust_plan','use super::k;\nuse super::rust_plan')

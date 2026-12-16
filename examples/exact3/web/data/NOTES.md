@@ -19,3 +19,11 @@ gate, each and page spans. Its definition in vendor/active is identical
 to the one in active/walk.lsrk. The joined paths still need an
 engine-backed settlement transaction. K requests cover the checker, bounded reads and evaluator
 effects. No new shared record is needed.
+
+Data imports WebFile, web_files_load, web_files_stored_len and
+web_files_store from shared/file_map.lsrk. The ESM adapter supplies
+original input and generated module rows in insertion order. K builds
+both maps and appends the module assets to the publication map. The
+published flat format covers the three uses. Paths are UTF-8 Rust
+strings and content bytes are opaque. Rust still owns module resolution,
+OXC, file reads, bundling, export sets and the final plan assignment.

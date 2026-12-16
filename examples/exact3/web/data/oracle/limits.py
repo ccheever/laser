@@ -49,7 +49,7 @@ def compare(work,rust):
             'archive_sha256':digest,'matched':n}
     assert matched>=1_000_000
     report['generated']={fn:matched for fn in ['reads','rust_specialize','refusal','location','file','apply_edits','conforms',
-        'entry_evaluate','remember','lookup','orders','admit_resources','page_calls','type_sources','forbidden','import','encode_arg','wire','wire_route_gates','catalog','type_id','answer_store','answer_get','active_resource_inputs']}
+        'entry_evaluate','remember','lookup','orders','admit_resources','page_calls','type_sources','forbidden','import','encode_arg','wire','wire_route_gates','catalog','type_id','answer_store','answer_get','active_resource_inputs','files']}
     (work/'limits.json').write_text(json.dumps(report)+'\n')
     return n
 

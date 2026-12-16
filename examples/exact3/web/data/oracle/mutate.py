@@ -36,6 +36,10 @@ def subset(target):
     if 'web_data_prepare' in chosen:
         prefix='from "digest.lsrk" import base_sha256\n'
         (Path(os.environ['TMPDIR'])/'digest.lsrk').write_bytes(Path('vendor/base/digest.lsrk').read_bytes())
+    if 'web_data_files' in chosen:
+        prefix+=Path('files.lsrk').read_text().splitlines()[0]+'\n'
+        shared=Path(os.environ['WEB_SHARED'])/'shared/file_map.lsrk'
+        (Path(os.environ['TMPDIR'])/'file_map.lsrk').write_bytes(shared.read_bytes())
     return prefix+'\n'.join(v for k,v in items.items() if k in chosen)+'\n'
 
 

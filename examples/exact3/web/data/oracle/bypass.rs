@@ -69,6 +69,7 @@ fn main(){
     probe!(web_data_runtime(b"x",b"",&[],0,false,false,false,false,&mut []) == -1);
     probe!(web_data_encode_arg(&[],&[],b"",0,b"x",0,false,&mut [],&mut []) == -1);
     probe!(web_data_resource_row(b"x",b"1",b"[]",b"",b"",false,false,false,false,&mut []) == -1);
+    probe!(web_data_files(&[],&[0;8],&mut [0;8]) == 8);
     probe!(web_data_prepare(b"x",&[1],false,&mut [0;12]) == 12);
     probe!(web_data_asset_path(b"012345abcdef",false,0,&mut [0;32]) == 27);
     probe!(web_data_page_calls(b"xx",&[0,1,1,1],1) == 1);
