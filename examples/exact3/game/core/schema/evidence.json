@@ -7,7 +7,7 @@
     "LASER_LEAN_CHECK": "c52a0e6653b9522effddb5976a53fd4ef0169dc253524d4fca76f24b6ba811ea"
   },
   "library_scan": {
-    "names": 319,
+    "names": 586,
     "largest_local_arrays": 16384,
     "function": "gc_lz_compress"
   },
@@ -32,12 +32,12 @@
     ],
     "sites": {
       "native64": {
-        "approved": 743,
-        "residual": 498
+        "approved": 1639,
+        "residual": 1506
       },
       "wasm32": {
-        "approved": 743,
-        "residual": 498
+        "approved": 1639,
+        "residual": 1506
       }
     }
   },
@@ -64,6 +64,49 @@
       "argwire.lsrk": "d54388ffb533f2869579de48aab7d259933acaf1f122859e5d50d8b14c19ec7b"
     }
   },
+  "makers_import": {
+    "native": 2,
+    "wasm_build": true,
+    "sha256": {
+      "boundary.lsrk": "a14bc88cd0b628341d6b419397b2603f94ba8fc42b92dd60b9fcfc4c2119ff6a",
+      "capability.lsrk": "07859e8ec6cc6235190aca7e6a5c88a33dc8a1d798af46f5892a21ae7e3031eb",
+      "data_codec.lsrk": "b0d967c77328668cf47ca894b8db212a32244ffe8521f5ab966968776195177f",
+      "capwire.lsrk": "6f9642eb63f242d88c1d4d9ae3b59b57b92eec44526a55f4b72c8a9bcd4089c8"
+    }
+  },
+  "declared_import": {
+    "native": 3,
+    "wasm_build": true,
+    "sha256": {
+      "detached.lsrk": "49559336a3b463066d0712201093b5d6e044f9f8f2d74c3028f3318a55046f77",
+      "versions.lsrk": "e1d9591782e2762b5d434e954eebca98a17427bab3c3cb6aea42c3eba37954b0",
+      "shapes.lsrk": "a8b67a107d00be9ddaef64a6bf4b96bb3ca52b5b629d02ca8996130cfa954e3d",
+      "values.lsrk": "4156314b27f2ff30300c471ab5f237405c6bdf344b28b0f157b659a4e172ce3d",
+      "kind.lsrk": "f5db923f6ab02e5e32a29d8926ca803a443acd53de0eecf32d232acbf449e14c",
+      "records.lsrk": "da915295b0491b1f97febc7494aac0cbd3925136a7639c8bfbbb836e0d5e058d"
+    }
+  },
+  "windows_import": {
+    "native": 3,
+    "wasm_build": true,
+    "sha256": {
+      "fetch.lsrk": "f1ab3f233ac61d5d4612fcb171b6946de187d5c0a07e02dadf938dc271f4314c",
+      "effective.lsrk": "533744566e740169aeeffebfc0af34ce6965a4eec00261edb4d8008e59c66af2",
+      "versions.lsrk": "e1d9591782e2762b5d434e954eebca98a17427bab3c3cb6aea42c3eba37954b0",
+      "slot.lsrk": "acf121b10cb2a69bacaf6659ee145398779654ae33dacc41fe4dc79740109112",
+      "loan.lsrk": "ceebbbaeba2f96a98aca3d78d46de92cbf6f479cfb6cdec7cfe195f4d67d524d"
+    }
+  },
+  "retained_import": {
+    "native": 3,
+    "wasm_build": true,
+    "sha256": {
+      "versions.lsrk": "e1d9591782e2762b5d434e954eebca98a17427bab3c3cb6aea42c3eba37954b0",
+      "shapes.lsrk": "a8b67a107d00be9ddaef64a6bf4b96bb3ca52b5b629d02ca8996130cfa954e3d",
+      "values.lsrk": "4156314b27f2ff30300c471ab5f237405c6bdf344b28b0f157b659a4e172ce3d",
+      "records.lsrk": "da915295b0491b1f97febc7494aac0cbd3925136a7639c8bfbbb836e0d5e058d"
+    }
+  },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "closed_registration": {
     "games": 4,
@@ -72,8 +115,24 @@
     "alteration_refused": true,
     "sha256": "e46deab3183b363c331527db06d7f1a6553efaf741d97a281c5864af010b8fa0"
   },
+  "sessions": {
+    "ok": 307536,
+    "end": 307960,
+    "trailing": 384504,
+    "hook_runs": 10,
+    "skip_refused": true,
+    "alteration_refused": true,
+    "discard_refused": true
+  },
+  "declarations": {
+    "pairs": 8,
+    "metadata": 12,
+    "skip_refused": 2,
+    "alteration_refused": 2,
+    "discard_refused": 2
+  },
   "replay_scan": {
-    "names": 606,
+    "names": 884,
     "largest_local_arrays": 16384,
     "function": "gc_lz_compress"
   },
@@ -83,15 +142,15 @@
       "rustc oracle/harvest.rs and rustc --test cases.rs, compare oracle/vectors.txt",
       "laser test replay.lsrk --target=native64 --native-timeout-ms 3600000",
       "laser build portable.lsrk --lean --target=wasm32 --release -o replay.wasm",
-      "node oracle/wasm.mjs 209",
+      "node oracle/wasm.mjs 220",
       "laser test mutants_N.lsrk --target=native64",
       "python3 oracle/fuzz.py",
       "rustc oracle/limits.rs with stock and schema_compare"
     ],
     "vectors": 170,
-    "private": 39,
-    "three_arm": 209,
-    "wasm": 209,
+    "private": 50,
+    "three_arm": 220,
+    "wasm": 220,
     "cases": "test result: ok. 20 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out;",
     "by_operation": {
       "activity": 1,
@@ -120,11 +179,23 @@
       "refused": 168
     },
     "generated": {
+      "windows": {
+        "accepted": 874426,
+        "refused": 125574
+      },
       "data": {
         "accepted": 536676,
         "refused": 463324
       },
       "store": {
+        "accepted": 555362,
+        "refused": 444638
+      },
+      "declared": {
+        "accepted": 536676,
+        "refused": 463324
+      },
+      "staged": {
         "accepted": 555362,
         "refused": 444638
       },
@@ -266,6 +337,19 @@
       "Opt65 66"
     ]
   },
+  "path_projection": {
+    "different": 367849,
+    "equal": 167210,
+    "malformed": 464941
+  },
+  "wire_projection": {
+    "native": 3,
+    "wasm": 3,
+    "sha256": {
+      "records.lsrk": "da915295b0491b1f97febc7494aac0cbd3925136a7639c8bfbbb836e0d5e058d",
+      "shapes.lsrk": "a8b67a107d00be9ddaef64a6bf4b96bb3ca52b5b629d02ca8996130cfa954e3d"
+    }
+  },
   "camp_native": {
     "command": "python3 oracle/camp.py",
     "snapshots": 7,
@@ -309,7 +393,8 @@
           "gc_registration_append",
           "gc_registration_new",
           "gc_registration_plan_rows",
-          "gc_registration_saved_slot"
+          "gc_registration_saved_slot",
+          "gc_schema_kind"
         ],
         "exact-game-core": [
           "gc_engine_activity_step",
@@ -317,6 +402,7 @@
           "gc_engine_marks_changed",
           "gc_engine_marks_changed_pages",
           "gc_engine_resource_chunk",
+          "gc_engine_window",
           "gc_engine_write",
           "gc_registration_append",
           "gc_registration_new",
@@ -350,16 +436,18 @@
         "limits": [
           "gc_engine_derived_capability_invalidate",
           "gc_registration_plan_rows",
-          "gc_registration_saved_slot"
+          "gc_registration_saved_slot",
+          "gc_schema_kind"
         ],
         "rows_only": "No K return for gc_registration_plan_rows",
-        "stock_rust": "No K return for gc_engine_activity_step, gc_engine_denial, gc_engine_derived_capability_invalidate, gc_engine_marks_changed, gc_engine_marks_changed_pages, gc_engine_resource_chunk, gc_engine_write, gc_registration_append, gc_registration_new, gc_registration_plan_rows, gc_registration_saved_slot, gc_registration_settings, gc_registration_supplied_ids, gc_schema_check_layouts, gc_schema_decode_args, gc_schema_encode_args, gc_schema_has_cue, gc_schema_kinds, gc_schema_message, gc_schema_name, gc_schema_new, gc_schema_owner, gc_schema_rebuild, gc_schema_resource_slot",
+        "stock_rust": "No K return for gc_engine_activity_step, gc_engine_denial, gc_engine_derived_capability_invalidate, gc_engine_marks_changed, gc_engine_marks_changed_pages, gc_engine_resource_chunk, gc_engine_window, gc_engine_write, gc_registration_append, gc_registration_new, gc_registration_plan_rows, gc_registration_saved_slot, gc_registration_settings, gc_registration_supplied_ids, gc_schema_check_layouts, gc_schema_decode_args, gc_schema_encode_args, gc_schema_has_cue, gc_schema_kind, gc_schema_kinds, gc_schema_message, gc_schema_name, gc_schema_new, gc_schema_owner, gc_schema_rebuild, gc_schema_resource_slot",
         "exact-game-core": [
           "gc_engine_activity_step",
           "gc_engine_denial",
           "gc_engine_marks_changed",
           "gc_engine_marks_changed_pages",
           "gc_engine_resource_chunk",
+          "gc_engine_window",
           "gc_engine_write",
           "gc_registration_append",
           "gc_registration_new",
@@ -395,6 +483,10 @@
             "cost Bytes(0)",
             "cost Bytes(19)"
           ],
+          "gc_engine_fetch": [
+            "fetch 1 [2, 0, 0, 0]",
+            "fetch 0 [2, 0, 0, 0]"
+          ],
           "gc_engine_marks_changed": [
             "change 1",
             "change 0"
@@ -406,6 +498,10 @@
           "gc_engine_resource_chunk": [
             "digest 11977783545536979386 11977783545536979386",
             "digest 11977783545536979387 11977783545536979387"
+          ],
+          "gc_engine_window": [
+            "change 1",
+            "change 0"
           ],
           "gc_engine_write": [
             "door \"`schema_effects::Sample` is in no list a capability registered, so no key writes it through the engine's door; a game writes its own components through `World`, and a capability registers the list it writes (`Registration::capability`)\"",
@@ -451,6 +547,10 @@
             "cue false",
             "cue true"
           ],
+          "gc_schema_kind": [
+            "rows Some(Ok(4)) [7, 0, 0, 0]",
+            "rows Some(Err(Invalid { at: 12, what: \"table allocation exceeds remaining input budget\" })) []"
+          ],
           "gc_schema_kinds": [
             "kinds 3125018470540532184",
             "kinds 3125018470540532185"
@@ -485,15 +585,18 @@
           ]
         },
         "closed_skipped": [
+          "gc_engine_fetch",
           "gc_schema_resource_value"
         ],
         "discard_refused": {
           "gc_engine_activity_step": "Unused K answer for gc_engine_activity_step: activity [Marked { name: \"Sample\", rows: 1, entities: [Entity { index: 0, generation: 0 }] }, Marked { name: \"Source\", rows: 1, entities: [] }]",
           "gc_engine_denial": "Unused K answer for gc_engine_denial: door \"`schema_effects::Sample` is in no list a capability registered, so no key writes it through the engine's door; a game writes its own components through `World`, and a capability registers the list it writes (`Registration::capability`)\"",
           "gc_engine_derived_capability_invalidate": "Unused K answer for gc_engine_derived_capability_invalidate: cost Bytes(0)",
+          "gc_engine_fetch": "Unused K answer for gc_engine_fetch: fetch 1 [2, 0, 0, 0]",
           "gc_engine_marks_changed": "Unused K answer for gc_engine_marks_changed: change 1",
           "gc_engine_marks_changed_pages": "Unused K answer for gc_engine_marks_changed_pages: pages [(0, 0..1)]",
           "gc_engine_resource_chunk": "Unused K answer for gc_engine_resource_chunk: digest 11977783545536979386 11977783545536979386",
+          "gc_engine_window": "Unused K answer for gc_engine_window: change 1",
           "gc_engine_write": "Unused K answer for gc_engine_write: door \"`schema_effects::Sample` is in no list a capability registered, so no key writes it through the engine's door; a game writes its own components through `World`, and a capability registers the list it writes (`Registration::capability`)\"",
           "gc_registration_append": "Unused K answer for gc_registration_append: lists 2",
           "gc_registration_new": "Unused K answer for gc_registration_new: default 60",
@@ -505,6 +608,7 @@
           "gc_schema_decode_args": "Unused K answer for gc_schema_decode_args: decoded 17",
           "gc_schema_encode_args": "Unused K answer for gc_schema_encode_args: encoded [37, 0, 0, 0]",
           "gc_schema_has_cue": "Unused K answer for gc_schema_has_cue: cue false",
+          "gc_schema_kind": "Unused K answer for gc_schema_kind: rows Some(Ok(4)) [7, 0, 0, 0]",
           "gc_schema_kinds": "Unused K answer for gc_schema_kinds: kinds 3125018470540532184",
           "gc_schema_message": "Unused K answer for gc_schema_message: message the list `test` is registered twice",
           "gc_schema_name": "Unused K answer for gc_schema_name: name Some(\"Sample\")",
@@ -514,8 +618,8 @@
           "gc_schema_resource_slot": "Unused K answer for gc_schema_resource_slot: schema ok",
           "gc_schema_resource_value": "Unused K answer for gc_schema_resource_value: resource true [0, 255, 31, 1]"
         },
-        "entries": 25,
-        "fallbacks_refused": 25
+        "entries": 28,
+        "fallbacks_refused": 28
       },
       "custom": {
         "accepted": 593787,
@@ -570,12 +674,14 @@
         "accepted": 4,
         "rejected": 6,
         "fallback_passed": 6,
-        "fallback_calls": 0
+        "fallback_calls": 0,
+        "declared": 10
       },
       "scalar": {
         "discard_refused": [
           "decode",
-          "encode"
+          "encode",
+          "declared"
         ],
         "reads": [
           [
@@ -607,7 +713,9 @@
           "skip-decode",
           "alter-decode",
           "skip-encode",
-          "alter-encode"
+          "alter-encode",
+          "skip-declared",
+          "alter-declared"
         ],
         "structural_calls": 14
       },
@@ -616,7 +724,8 @@
         "accepted": 2,
         "rejected": 0,
         "fallback_passed": 1,
-        "fallback_calls": 0
+        "fallback_calls": 0,
+        "declared": 2
       },
       "depth65_returns": 1,
       "altered_error": "End { at: 37 }",
@@ -624,10 +733,10 @@
     }
   },
   "sha256": {
-    "schema.lsrk": "facc7e7e813737854a503011afe896157923d971b0f6c4b745628f3b16df8870",
-    "replay.lsrk": "337d833a183630041675d694804ae0827d17a8b4b0bbfe4f9cde162c9f50a903",
+    "schema.lsrk": "eb6754875980b6335b1a779a96678aa6dcaba6d8c9705124ac3a4fc6fc3d097d",
+    "replay.lsrk": "3338ecc875d4bf8b8a6cb62898b9e21513de32470e31a8c5ea67a3cf907102cd",
     "vectors.txt": "bd15b4f72d096f3c92759ff075b49732b1cf234b46f5bea32c052065e319ca52",
     "trace.txt": "dbfca0a4bf77deab36ae26c04413c51cce22f1fdd0643a78f3aef0f32a52c0f0",
-    "camp_test.lsrk": "8560d41e3942a64da052f7e730cccd9a8a9f9b7d8f9889008825f256aa30efe7"
+    "camp_test.lsrk": "1b78d6377384992c4e0edc5e3ecc8681dacd559a5191cba9a7b2b53562e50114"
   }
 }

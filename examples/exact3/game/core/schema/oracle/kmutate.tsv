@@ -487,3 +487,43 @@ windows.lsrk	61	1	not	(removed)	refused	6	if not gs_fetch_close(edit scope:, edi
 windows.lsrk	61	1	not gs_fetch_close(edit scope:, edit stack:) or not ok	false	SURVIVED	6	if not gs_fetch_close(edit scope:, edit stack:) or not ok: return 4294967295
 windows.lsrk	61	1	not gs_fetch_close(edit scope:, edit stack:) or not ok	true	refused	3	if not gs_fetch_close(edit scope:, edit stack:) or not ok: return 4294967295
 windows.lsrk	61	1	not	(removed)	refused	3	if not gs_fetch_close(edit scope:, edit stack:) or not ok: return 4294967295
+retained.lsrk	15	1	!=	==	refused	9	if x.kind==5 or y.kind!=x.kind: return 4294967295
+retained.lsrk	15	1	or	and	refused	8	if x.kind==5 or y.kind!=x.kind: return 4294967295
+retained.lsrk	18	1	top==0	false	SURVIVED	9	if top==0: return 4294967295
+retained.lsrk	21	1	!=	==	refused	8	if top!=0:
+retained.lsrk	24	1	parent!=14	true	refused	9	if parent!=14:
+retained.lsrk	24	1	!=	==	refused	8	if parent!=14:
+retained.lsrk	25	1	depth>=keys.len	false	refused	8	if depth>=keys.len: return 4294967295
+retained.lsrk	27	1	parent==12 or parent==13	false	refused	12	if parent==12 or parent==13: tag=frames[top-2]
+retained.lsrk	27	1	parent==12 or parent==13	true	refused	9	if parent==12 or parent==13: tag=frames[top-2]
+retained.lsrk	31	1	!=	==	refused	14	if x.bits!=y.bits or x.len!=y.len or x.variant!=y.variant: return depth
+retained.lsrk	31	1	!=	==	refused	11	if x.bits!=y.bits or x.len!=y.len or x.variant!=y.variant: return depth
+retained.lsrk	31	1	!=	==	refused	9	if x.bits!=y.bits or x.len!=y.len or x.variant!=y.variant: return depth
+retained.lsrk	31	1	x.bits!=y.bits or x.len!=y.len or x.variant!=y.variant	true	refused	8	if x.bits!=y.bits or x.len!=y.len or x.variant!=y.variant: return depth
+retained.lsrk	35	1	==	!=	refused	8	if x.kind==3:
+retained.lsrk	36	1	x.shape==17	true	refused	10	if x.shape==17:
+retained.lsrk	36	1	==	!=	refused	9	if x.shape==17:
+retained.lsrk	40	1	top>=198	false	SURVIVED	10	if top>=198: return 4294967295
+retained.lsrk	40	1	top>=198	true	refused	8	if top>=198: return 4294967295
+retained.lsrk	51	1	>	>=	SURVIVED	9	if split>pool.len: return none
+retained.lsrk	57	1	shape.code!=0	false	SURVIVED	10	if shape.code!=0: return none
+retained.lsrk	69	1	id!=i or not links.push(id)	true	refused	10	if id!=i or not links.push(id): return none
+retained.lsrk	69	1	not	(removed)	refused	9	if id!=i or not links.push(id): return none
+retained.lsrk	69	1	id!=i or not links.push(id)	false	refused	8	if id!=i or not links.push(id): return none
+retained.lsrk	73	1	==	!=	SURVIVED	11	if i==1:
+retained.lsrk	77	1	i==0	false	refused	8	if i==0:
+retained.lsrk	79	1	saved.held==0	true	refused	10	if saved.held==0: return none
+retained.lsrk	82	1	gs_capture_restore(edit live:, edit candidate:, edit links:, edit pages:)!=1	false	refused	9	if gs_capture_restore(edit live:, edit candidate:, edit links:, edit pages:)!=1: return none
+retained.lsrk	83	1	not gs_capture_release(edit state: candidate, edit links:, edit pages:)	false	SURVIVED	8	if not gs_capture_release(edit state: candidate, edit links:, edit pages:): return none
+retained.lsrk	92	1	not gs_capture_release(edit state: saved, edit links:, edit pages:)	false	SURVIVED	8	if not gs_capture_release(edit state: saved, edit links:, edit pages:): return none
+retained.lsrk	92	1	not gs_capture_release(edit state: saved, edit links:, edit pages:)	true	refused	9	if not gs_capture_release(edit state: saved, edit links:, edit pages:): return none
+retained.lsrk	93	1	not gs_capture_release(edit state: live, edit links:, edit pages:)	false	SURVIVED	12	if not gs_capture_release(edit state: live, edit links:, edit pages:): return none
+retained.lsrk	103	1	or	and	refused	12	if n==0 or n!=limits.len or n!=children.len or n!=counts.len: return 4294967295
+retained.lsrk	103	1	n==0 or n!=limits.len or n!=children.len or n!=counts.len	false	refused	9	if n==0 or n!=limits.len or n!=children.len or n!=counts.len: return 4294967295
+retained.lsrk	105	1	==	!=	refused	8	if root.kind==0: return 0
+retained.lsrk	110	1	>=	>	refused	9	if index>=n: return 4294967295
+retained.lsrk	110	1	index>=n	false	refused	9	if index>=n: return 4294967295
+retained.lsrk	113	1	item.kind==2	false	refused	9	if item.kind==2:
+retained.lsrk	113	1	item.kind==2	true	refused	8	if item.kind==2:
+retained.lsrk	114	1	>=	>	refused	10	if written>=dst.len: return 4294967295
+retained.lsrk	114	1	written>=dst.len	true	refused	8	if written>=dst.len: return 4294967295

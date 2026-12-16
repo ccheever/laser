@@ -1087,3 +1087,21 @@ Both targets reported 1639 approved and 1506 residual sites. The
 lead's independent joined build on the Core copies emitted native
 and Wasm artifacts and checked all 906 exports. Its provider gate
 remains blocked as reported above.
+
+Only the four new production modules were sampled in this round.
+For makers, declared, windows and retained respectively, kmutate
+refused 35, 35, 38 and 32 of 40. The 20 surviving edits have
+individual explanations in mutation-survivors.tsv. Across all
+13 modules the ledger contains 501 refusals and 27 survivors out
+of 528. The earlier capture sweep was interrupted while processing
+the nonterminating substitution and is excluded. On 9779ea98ad
+the corresponding fault was refused in eight seconds. Both
+mutations of the parallel array length guard were refused too.
+
+The new sample rows identify the archived trees used to reconstruct
+their inputs. The functions selected by the transitive test filter
+match the final replay byte for byte after stripping surrounding
+whitespace. The full final replay included 25 tests that exercise
+retained.lsrk and its helpers. The independent paired run observed
+367849 different values, 167210 equal values and 464941 malformed
+pairs. Equality and malformed input both have no reported path.
