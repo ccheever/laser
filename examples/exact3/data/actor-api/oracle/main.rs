@@ -51,6 +51,19 @@ fn main() {
     harvest::diagnostics();
     harvest::predicates();
     harvest::ordered_predicates();
+    // begin replaces every state word, whatever the slots held before.
+    println!("pub fn test_actor_strict_begin() -> bool:\n\tfacets no_gc\n\tvar s: FixedArray[u64, 4]=fixed_new()");
+    for op in [5u64, 0, u64::MAX] {
+        let [a, b, c, d] = words(&StrictState::begin(DurableOpId(op)));
+        println!("\ts[0]=6\n\ts[1]=9\n\ts[2]=9\n\ts[3]=9");
+        println!("\tif actor_strict(edit s: s.as_mut_slice(), event: 0, arg: {op})!=0: return false");
+        println!("\tif s[0]!={a} or s[1]!={b} or s[2]!={c} or s[3]!={d}: return false");
+    }
+    println!("\treturn true\n");
+    // A new door reports Rust's default cursor limit.
+    println!("pub fn test_actor_default_cursors() -> bool:\n\tfacets no_gc, fuel\n\tvar m: FixedArray[u64, 24]=fixed_new()\n\tvar q: FixedArray[u64, 22]=fixed_new()");
+    println!("\tif actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b\"\", key: b\"\", payload: b\"\")!=0: return false");
+    println!("\treturn q[7]=={}\n", DEFAULT_MAX_ORDERING_CURSORS);
     let mut seed = 91u64;
     for op in [1, 0, u64::MAX] {
         let id = DurableOpId(op);

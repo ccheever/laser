@@ -13,7 +13,12 @@ fn encoded(v: &[u64]) -> String {
     }
     out
 }
+mod perturb;
 fn main() {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.first().map(|a| a == "rust") == Some(true) {
+        return perturb::rust_child(&args[1..]);
+    }
     suite();
     diagnostics();
     cli_cases();
@@ -45,7 +50,7 @@ fn main() {
                 .collect();
             println!("pub fn test_explore_alpha_{}_{i}() -> bool:\n\tfacets no_gc, fuel\n\treturn explore_vector(app: {}, data: b\"{}\", expected: b\"{}\")",app as u16,app as u16,encoded(&pack::observation(&o)),encoded(&words));
         }
-    }
+    }    perturb::perturbed();
 }
 
 #[allow(unused_imports)]

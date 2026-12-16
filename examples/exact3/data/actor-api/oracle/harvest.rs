@@ -407,6 +407,48 @@ fn edges() {
     let _ = d.reissue_grant(1, sample_grant(1, 2), 1, 7);
     d.retire_carrier();
 }
+// Paths the audit's wider mutation sample found untested: table growth
+// followed by lookups of every stream, an account identity that is a prefix
+// or an extension of the door's, equal-length cursor keys, an unknown stream
+// whose envelope equals the region header words, cursor reuse under a cap of
+// one, and a fenced sign-out with open handles before retirement.
+fn audit_paths() {
+    let mut d = ActorDoor::new("acct-1", 1, 7, DecodeBudget::default());
+    for id in 1..=6 {
+        d.register_stream(sample_grant(id, 1), 9, 900).unwrap();
+    }
+    for id in 1..=6 {
+        d.snapshot(id);
+    }
+    for partition in ["acct", "acct-12", "acct-2"] {
+        let mut g = sample_grant(7, 1);
+        g.account_partition_id = partition.into();
+        let _ = d.register_stream(g, 1, 7);
+    }
+    for (seq, key) in [(1, "ka"), (2, "kb"), (3, "ka"), (4, "kb")] {
+        let mut f = sample_delta(1, seq, 1, b"x");
+        f.ordering_key = key.into();
+        let _ = d.admit_delta(f, accept_nonempty_utf8, |_| Ok(()));
+    }
+    let mut f = sample_delta(99, 1, 1, b"x");
+    f.grant_id = 16;
+    f.correlation = 8;
+    let _ = d.admit_delta(f, accept_nonempty_utf8, |_| Ok(()));
+    let mut d = ActorDoor::new("acct-1", 1, 7, DecodeBudget::default());
+    d.max_ordering_cursors = 1;
+    d.register_stream(sample_grant(1, 1), 9, 900).unwrap();
+    for (seq, key) in [(1, "ka"), (2, "ka"), (3, "ka"), (4, "kb")] {
+        let mut f = sample_delta(1, seq, 1, b"x");
+        f.ordering_key = key.into();
+        let _ = d.admit_delta(f, accept_nonempty_utf8, |_| Ok(()));
+    }
+    let mut d = ActorDoor::new("acct-1", u64::MAX, 7, DecodeBudget::default());
+    d.finish_open_handle(5);
+    d.finish_open_handle(6);
+    d.register_stream(sample_grant(1, u64::MAX), 9, 900).unwrap();
+    d.sign_out();
+    d.retire_carrier();
+}
 fn reissue_history() {
     let mut d = ActorDoor::new("acct-1", 1, 7, DecodeBudget::default());
     d.register_stream(sample_grant(1, 1), 2, 40).unwrap();
