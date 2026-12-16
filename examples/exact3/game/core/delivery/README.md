@@ -185,7 +185,8 @@ by path. All scratch trees are created under CARGO_TARGET_DIR.
       python3 oracle/audit.py "$CARGO_TARGET_DIR/sweep" delivery/{counts,pending}.lsrk
 
   The [registered sweep](oracle/registered-sweep.json) covers the
-  new client alone. Pass delivery/registered.lsrk to both commands.
+  new client alone. The check verifies its compiler pin and hashes
+  of the driver, vectors, shared modules and implementation. Pass delivery/registered.lsrk to both commands.
   The separate targeted mutations in check.sh require runtime failures.
 
 The separate names.rs bridge uses `RUSTC_BOOTSTRAP=gc_names` for one
@@ -198,6 +199,6 @@ feature settings. No tests or reference files are edited.
 
 The group has 1,074 lines of production K, including the native owner,
 registered entry and two record projections. This excludes vendored sources and the
-lead base. The oracle has 3,105 lines outside the 1,420-line adapter.
+lead base. The oracle has 3,118 lines outside the 1,420-line adapter.
 check.sh adds 74. These counts exclude generated bindings, CSV and JSON
 data and scratch copies. No scaffolding earns coverage.

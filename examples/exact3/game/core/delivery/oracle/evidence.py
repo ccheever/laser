@@ -122,6 +122,11 @@ assert len(counts) == 15 and all(min(pair)>0 for pair in counts)
 assert sum(map(sum, counts[:12])) == sum(map(sum, counts[12:])) == 1_000_000
 tags = 'bool u8 u16 u32 u64 i8 i16 i32 i64 f32 f64 text message key cue'.split()
 registered = {name:dict(accepted=yes, refused=no) for name, (no,yes) in zip(tags, counts)}
+sweep = json.loads(read(directory/'oracle/registered-sweep.json'))
+assert sweep['compiler_pin'] == read('compiler-pin')
+expected_files = set(imports) | {'delivery/registered.lsrk'} | {
+    'delivery/oracle/' + f for f in ('registered_cases.lsrk','fault.sh','fault.mjs','sweep.sh')}
+assert sweep['inputs'] == {f: sha(core / f) for f in expected_files}, 'registered mutation inputs changed'
 proofs = re.findall(r'LEAN (\d+)/(\d+)', read('registered/build.log'))
 assert len(proofs)==2 and all(0 < int(a) <= int(b) for a,b in proofs)
 def sites(pair):
@@ -168,7 +173,8 @@ receipt = {
             'bash delivery/oracle/fault.sh garden (laser test)', 'bash delivery/oracle/fault.sh base (Lean Wasm and Node)', 'laser test replay.lsrk --target=native64',
             'bash oracle/fixtures.sh $out stock', 'python3 oracle/folds.py',
             'bash oracle/wasm.sh', 'bash delivery/oracle/fault.sh garden-wasm', 'python3 oracle/mutate.py'],
-            registered=dict(native=registered, seed=0x76ecba28792b243d, writes=1_000_000,
+            registered=dict(native=registered, sweep=sha(directory/'oracle/registered-sweep.json'),
+                            seed=0x76ecba28792b243d, writes=sum(map(sum, counts[12:])),
                             native_parity=record_cases, wasm=record_cases),
             owner_native=owner, owner_seed=0x387a024fb993601b, owner_parity=pending, owner_wasm=pending,
             generated_native=dict(seed=int(seed.split()[1]), inputs=grammar),
