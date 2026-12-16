@@ -8,9 +8,10 @@ fn password(value: &str) -> bool {
 fn excluded(plan: &Plan) -> Result<Vec<bool>, String> {
     let probe = Plan::new(plan);
     let mut handlers = Vec::new();
+    let table = view(plan);
     for (site, node) in plan.nodes.iter().enumerate() {
-        if !node.handlers.is_empty() && sensitive(&probe, site, &node) {
-            handlers.extend(node.handlers.iter().map(|h| plan.handler(h).action.0));
+        if !node.handlers.is_empty() && sensitive(&table, &probe, site, &node) {
+            handlers.extend(node.handlers.iter().map(|h| handler_row(&table, h.0)[0]));
         }
     }
     if handlers.is_empty() {
@@ -63,7 +64,7 @@ fn sink_rows(graph: &Graph) -> Vec<u32> {
 
 // Only the expression owner can drive finite lowering on the live plan.
 // Feed each completion to K as it arrives to preserve short circuiting.
-fn sensitive(plan: &Plan, site: usize, node: &exact_plan::NodesRow) -> bool {
+fn sensitive(table: &View, plan: &Plan, site: usize, node: &exact_plan::NodesRow) -> bool {
     let kind = if node.node_type == NodeType::TextInput as u8 {
         3
     } else {
@@ -74,7 +75,7 @@ fn sensitive(plan: &Plan, site: usize, node: &exact_plan::NodesRow) -> bool {
         }
     };
     let property = |id, prop: u32| {
-        let Some(binding) = props::binding(plan, site, id) else {
+        let Some((binding, _)) = property_row(table, plan, site, id) else {
             return false;
         };
         let classify = |value: Option<&str>| {
@@ -106,7 +107,7 @@ fn sensitive(plan: &Plan, site: usize, node: &exact_plan::NodesRow) -> bool {
         let result = crate::expr::finite(plan, binding.expr, &scope, &mut |value| {
             found = classify(value.as_str());
             if found {
-                Err("field can be sensitive".into())
+                Err(failure(0))
             } else {
                 Ok(String::new())
             }
@@ -114,4 +115,45 @@ fn sensitive(plan: &Plan, site: usize, node: &exact_plan::NodesRow) -> bool {
         found || (result.is_err() && classify(None))
     };
     (kind != 2 && property(PropId::Type, 0)) || property(PropId::Autocomplete, 1)
+}
+
+use crate::shared_plan_view::{view, View, NONE};
+
+fn property_row(
+    table: &View,
+    plan: &exact_plan::Plan,
+    site: usize,
+    id: PropId,
+) -> Option<(exact_plan::BindingsRow, u32)> {
+    let packed = crate::derives_k::web_derives_property(
+        &table.nodes,
+        &table.bindings,
+        &plan.code,
+        site as u32,
+        id as u32,
+    )
+    .unwrap();
+    if packed == -1 {
+        return None;
+    }
+    Some((
+        plan.binding(exact_plan::BindingsId((packed >> 32) as u32)),
+        packed as u32,
+    ))
+}
+
+fn handler_row(table: &View, id: u32) -> [u32; 3] {
+    let mut row = [0; 3];
+    assert_eq!(
+        crate::derives_k::web_derives_handler(&table.handlers, id, &mut row).unwrap(),
+        3
+    );
+    row
+}
+
+fn failure(tag: u32) -> String {
+    let mut message = vec![0; 80];
+    let n = crate::derives_k::web_derives_failure(tag, &mut message).unwrap();
+    message.truncate(n.try_into().unwrap());
+    String::from_utf8(message).unwrap()
 }

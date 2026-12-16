@@ -14,7 +14,25 @@ output paths and contents. It has no operation on those definition
 cells or on the BodyChecks read and candidate cells.
 
 
-Use lexical order. The only imported names are WebSpan, base_validate
+**visit_writes.rs (733 lines).** The published view resolves the property
+and literal, handler and parameter queries. Its code pool does not
+evaluate a binding under a live site scope. Please expose a finite
+alternative visitor that accepts a site and binding, preserves the
+first lowering error and can stop on one match. The write-graph seam
+still needs per-action capture vertices, the mapping from a lexical
+site to its parent frame, and ordered application of expression
+attachment requests. Those remain Rust.
+
+The pinned file returns plain String errors. It creates no Diagnostic
+object. The listed dg_new, dg_set, dg_append, dg_render and dg_range in
+diag are private functions, and dg_run renders a different wire format.
+For a shared diagnostic import we need a public byte-preserving plain
+message operation that returns the unformatted Result text, with no
+source label or trailing newline. In the meantime web_derives_failure
+emits the three literal refusals, including the facts attachment failure.
+Rust still forwards the other providers' error strings.
+
+Use the published order file. The only imported names are WebSpan, base_validate
 and base_compare. The expressions join in oracle/join.py includes the
 same base comparison declaration when the byte reader already provides
 the other text routines. Keep one copy in the combined module.

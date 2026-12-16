@@ -249,7 +249,7 @@ def joined():
         a,n=map(int,re.search(r'LEAN (\d+)/(\d+)',log).groups())
         stage[name]=dict(approved=a,residual=n-a)
     stage['wasm_calls']=int(run('node','oracle/wasm.mjs',path.with_suffix('.wasm')))
-    stage['shared_calls']=int(run('node','oracle/linked.mjs',path.with_suffix('.wasm')))
+    stage['shared_calls']=json.loads(run('node','oracle/linked.mjs',path.with_suffix('.wasm')))
 
 
 def main():

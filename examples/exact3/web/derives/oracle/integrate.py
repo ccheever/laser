@@ -92,6 +92,7 @@ pub(crate) fn numeric(plan: &Plan, id: exact_plan::TypesId) -> bool {
     payload=Path('../facts/oracle/adapter/address_payloads.rs').read_text()
     payload=payload.replace('use crate::facts_k::traced;', 'use crate::derives_k as web_facts_k;')
     payload=payload.replace('    traced(entry);','')
+    payload=payload.replace('"a windowed scroll record needs its keyed list".to_string()', 'super::failure(2)')
     (src/'derives_payloads.rs').write_text(payload)
     visit=visit.replace('struct Graph {','struct Graph {\n    program:Vec<u32>, urls:Vec<u32>,')
     visit=visit.replace('edges: vec![Vec::new(); next],','''edges: vec![Vec::new(); next],
@@ -115,6 +116,8 @@ pub(crate) fn numeric(plan: &Plan, id: exact_plan::TypesId) -> bool {
 }
 
 '''+visit[visit.index('// A vertex names'):]
+    import view_adapter
+    visit=view_adapter.install(visit)
     (src/'visit_writes.rs').write_text(visit.replace('RegionKind, Stdlib, StrId','RegionKind, StrId'))
     derive=(original/'derive.rs').read_text()
     runtime=ast.literal_eval(next(l.split('=',1)[1] for l in Path('runtime.lsrk').read_text().splitlines() if l.startswith('const WEB_DERIVES_RUNTIME:')))
