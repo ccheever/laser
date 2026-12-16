@@ -40,7 +40,7 @@
   "modules": {
     "solver_tables": {
       "files": {
-        "shared/check_solver_tables.lsrk": "ce3571def5ff98c7b00017bba4aa2ad88e2dde585241dda2cf4b62cd9b877b9a",
+        "shared/check_solver_tables.lsrk": "69794fc0cee1c96746e0c38bdecdbf4f5fc050b53b6cad86bb60d9442bebc780",
         "shared/solver_tables.lsrk": "eff53a68a31c6b6d4244e1e8de1f093c4f3f311c831cb6ef7fd3502cf21e362e"
       },
       "tests": 3,
@@ -50,11 +50,11 @@
         "pilot"
       ],
       "native64": {
-        "approved": 32,
+        "approved": 35,
         "residual": 5
       },
       "wasm32": {
-        "approved": 32,
+        "approved": 35,
         "residual": 5
       },
       "refused_preconditions": [

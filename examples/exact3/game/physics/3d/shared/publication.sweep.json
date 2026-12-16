@@ -1,0 +1,20 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "file": "shared/publication.lsrk",
+  "sha256": "e44acc966368510110e4c3d0276a1ee104bc21897afbdff99b29901137ac22c0",
+  "command": [
+    "kmutate",
+    "shared/publication.lsrk",
+    "--root",
+    ".",
+    "--run",
+    "./shared/check.sh audit publication",
+    "--max",
+    "150"
+  ],
+  "tried": 79,
+  "refused": 79,
+  "timed_out": 0,
+  "survivors": []
+}

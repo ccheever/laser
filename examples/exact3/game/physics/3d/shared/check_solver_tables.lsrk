@@ -38,6 +38,9 @@ pub fn test_order_array() -> bool:
 	let k=order.at(0)
 	if k.source!=1 or k.has_joint!=1 or k.island!=0 or k.bucket!=0x80000002: return false
 	if k.low!=0x300000004 or k.high!=0x500000006 or k.parts!=0x700000008 or k.joint!=0x90000000a: return false
+	words[11]=1
+	if p3_order_append(edit order:, words: words.as_slice().take(22), index: 0): return false
+	words[11]=0
 	words[23]=2
 	if p3_order_append(edit order:, words: words.as_slice(), index: 1): return false
 	words[23]=0

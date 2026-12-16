@@ -1372,3 +1372,29 @@ after its lower-bound mutation advanced by zero. The log records
 mutation with `1 !== 0` and passed three direct tests on all arms
 and Wasm, with five approved and two residual sites per target.
 The bounded version still needs verification in the full Broad join.
+
+The 1,149-case mutation run accepted repair_owner. The log ended
+with `p3_fault_9_probe_broad 1149` and an unexpected exit status.
+The present child had root zero, the same value as the placeholder
+for the absent row. The added guard pairs root 42 with an absent
+row containing 77. Only 42 may join the two shape indices.
+
+The first support bypass run printed `P3_FAULT=owner` followed by
+`broadphase.rs:887:42: index out of bounds: the len is 0 but the
+index is 0`. The observer had requested a wake for a root that the
+bypass kept out of the index. The observer now schedules only
+installed roots and records missing slots explicitly. The stock
+1,213 answers were unchanged. The next 1,213-case build passed
+all three arms, Wasm, native and all 40 bypass checks. I interrupted
+the mutation phase because its staged replay predated the repair
+guard. The expanded 1,383-case replay with the guard matched the
+native projection. An independent pass rejected all 66 new repair,
+support and indexed-column mutations.
+
+Publication rejected 79 of 79 edits and the shared solver tables
+rejected 96 of 97. Neither timed out. The remaining edit counted
+eleven words per row. With 22 words there is only one complete
+twelve-word row. The new case rejects a source reference to row
+one in this loan and caught the mutation. Three direct tests passed
+on all arms and Wasm. Lean approved 35 sites with five residual
+on each target.
