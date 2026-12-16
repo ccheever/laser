@@ -77,3 +77,18 @@ the committed vectors without writing to them. The update 7 runner
 requires a complete entry for the requested path, including on the
 intentionally failing seeded run. No vendored module needed a refresh.
 Each join checked the nine copies against base snapshot 007.
+
+## Verification on 3214567e
+
+The [full run](evidence.json) verified 425 tests on optimized native,
+ASan/UBSan, Pilot and Wasm. All eight generated entries agreed with Rust
+on a million inputs each. All 1,000 batches of 1,000 documents, the
+large publication and retry, and the eight bypass checks passed. The
+check left tracked files untouched. I copied the scratch evidence here
+after inspecting it.
+
+The integrated web suite still exited 101 with 1,041 passed, 43 failed
+and 250 ignored. The check exited 1. Unmodified Rust reproduced the
+same 43 failures at the same panic locations. Only two normalized
+messages differed, both browser subprocess logs. Both dependent suites
+passed, with 40 and seven tests respectively. Rung 3 remains open.

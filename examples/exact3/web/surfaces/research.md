@@ -431,3 +431,15 @@ pinned file. The test then passed. This adds a checked input for the
 partial P2 row. The main Cargo run still reads auth.js from Rust's
 source tree. The source checks on demo-client.mjs and tx_wake.rs,
 site builds and embed builds remain outside this replay.
+
+### Integrated run on 3214567e
+
+[observed] The current [evidence](evidence.json) records the failed web
+gate, 1,041 passes, 43 failures and 250 ignored in 88 suites. Cargo
+returned 101. The control reproduced 43 of 43 names and locations.
+Only the browser output for seeded_active_browser_steps and
+seeded_text_geometry differed after normalization. Playwright was absent.
+The ten SDUI cases and nine P2 cases reported success. The adapter
+preserved 149 test files, three inline test sections and eight module
+assets byte for byte. The dependent server passed 40 and bake passed
+seven. The default command correctly returned 1 after saving its report.
