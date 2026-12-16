@@ -369,6 +369,22 @@ fn main() {
                 src[i] = (x >> 24) as u8;
             }
             2 => src.push(0xff),
+            4 => {
+                let field = [
+                    r#""open_reused":null"#,
+                    r#""reinstalled":false"#,
+                    r#""plan_replaced_in_place":null"#,
+                    r#""live_plan_revision":7"#,
+                ][(x as usize >> 15) % 4];
+                src.truncate(src.len() - 2);
+                src.extend_from_slice(br#","publication":{"selection":{},"cache_key":"k","executable_bytes":1,"bundle_bytes":2,"#);
+                src.extend_from_slice(field.as_bytes());
+                if x & 256 != 0 {
+                    src.push(b',');
+                    src.extend_from_slice(field.as_bytes());
+                }
+                src.extend_from_slice(b"}}}");
+            }
             _ => {}
         }
         let expected = rust_record(&src);
