@@ -26,7 +26,7 @@ def decode(raw,answers):
     assert at==len(raw) and reply==len(answers)
 
 
-def emit_vectors(work,oracle):
+def emit_vectors(work,oracle,stream=None):
     observed=json.loads((work/'observed.json').read_text())
     output=[]
     plans=[(oracle/'round.in').read_text()]
@@ -47,7 +47,9 @@ def emit_vectors(work,oracle):
                 h=hashlib.sha256(frame+struct.pack('<III',op,len(body),len(ids))+body+ids)
                 hashes.append(h.hexdigest())
                 caps=[5*rows+16,size+16,11*(4*rows+3 if e else t+16),max(140,7*e+14),size+8192]
-                if max(caps)>1048576:
+                if stream is not None and stream(header,frame):
+                    pass
+                elif max(caps)>1048576:
                     large.append(deep.test(frame,literal,len(large)))
                 else:
                     sizes=list(map(max,sizes,caps))

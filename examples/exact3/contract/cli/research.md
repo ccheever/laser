@@ -1201,3 +1201,14 @@ output bytes of consecutive calls on the first result. The vocabulary
 tests reuse the group's own K source join and the lowerer's warning
 rank function. A second copy of cl_same in the join caused a
 duplicate declaration, so the existing joined definition supplies it.
+
+## Warning and stack depth
+
+The two largest inputs contain 9,045,074 and 72,189,074 bytes.
+Embedding both as escaped strings in every comparator costs more
+than storing the runs of indentation. The observer retains full bytes
+for the two ABI drivers. Only the larger three-way tests use a second
+representation. A byte arena owns the reconstructed source. The raw
+scanner borrows it and a fixed scratch array of 262,144 u32 values.
+The streaming path asserts continuity through the last token. The
+ordinary generator remains the default for all other groups.
