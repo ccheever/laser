@@ -719,7 +719,7 @@ traversal and memo decisions. Rust still owns the pointer map and
 recursive materialization. The [measurements](oracle/bench-branches-update7.txt)
 show a regression for both the section and the integrated workloads.
 
-### Final status at compiler 3214567e
+### Earlier status before the checked expansion refresh
 
 All 12 independent group checks and the lead check passed. The
 later provider comparisons passed separately. The final open file
@@ -756,7 +756,7 @@ The Rust projection keeps the wide index for the panic, before
 modifying or detaching a frame. This fixes invalid host indices.
 It does not establish support for storing more than a u32 count
 of frames or passing a larger-than-u32 loan. The driver stays
-partial. The expansion failures above remain reproducible with
+partial. The remaining stateful child failure below is reproducible with
 `./check.sh expansion`.
 
 ### Checked expansion at 9103dc16d5
@@ -804,3 +804,17 @@ a child that calls another action. Nested local calls, lifted
 actions, slots, injected declarations and hygiene under local
 binders remain outside the published input. Rust still supplies
 that pass and the final hygienic expansion in the Cargo run.
+
+
+### Remaining adoption limits on December 16
+
+The full run passed on 3214567e and integration 31a620780c still
+marks `types_expansion` partial. Reproduce the stateful child above
+with `./check.sh expansion`. Rust retains the prepass and hygienic
+expansion, the syntax lifetime, recursive type and scope objects,
+parts of expression inference and the ternary pointer map.
+The [current measurements](oracle/bench-driver-audit.txt) reproduce
+the performance gap with `./check.sh bench-joined` and
+`./check.sh bench-expansion`. The action workload took 400.91%
+longer in the joined checker and plain expansion took 300.81%
+longer. Independent review remains open under the lane brief.

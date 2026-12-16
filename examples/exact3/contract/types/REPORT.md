@@ -2457,3 +2457,46 @@ bindings, five substituted results and 13 publication omissions.
 The three unmodified suites passed 78, two and 205 active tests
 respectively. Three lower tests were ignored. The nine base
 copies matched snapshot 007.
+
+### Full run completed December 16 at 00:19 Pacific
+
+`./check.sh` exited zero after 9,391.03 seconds with a maximum
+resident set of 1,368,883,200 bytes. The run started at dbec54172a
+on December 15 at 21:42 Pacific on compiler 3214567e. Only reports,
+measurement records, the audit ledger and refreshed evidence changed
+while it ran. The [root evidence](evidence.json) includes all four
+verified audit results and the hashes of the twelve fresh group
+reports. Every group hash matched the corresponding file, check
+script and coverage table. The driver evidence matched byte for byte.
+
+| Scope | Tests per arm | Vectors | Directed changes rejected |
+|---|---:|---:|---:|
+| Ten lead files | 238 | 1,715 | 137 |
+| Twelve independent groups | 8,576 | 50,570 | 1,307 |
+| Total | 8,814 | 52,285 | 1,444 |
+
+Three initial Wasm attempts expired. The group logs printed
+`Timed out, repeating Wasm probe` for `ct_patterns_persist`
+(fault 28), `ct_patterns_property` (44) and `ct_holes_describe`
+(24). All three reruns completed with the required vector mismatch
+after a successful unchanged control in the same module. The
+[patterns](patterns/evidence.json) and [holes](holes/evidence.json)
+records retain the invalid attempts. Only completed mismatches count.
+
+The joined checker approved 8,714 sites and retained 7,562 checks
+per target. No prior approval count fell. The 22 shared files passed
+61 tests, and 53 record definitions with 237 fields passed the
+sibling checks. The Wasm surface returned 337 answers on 27 visits.
+The probes rejected 12 short loans, 14 boundary changes, 13 omitted
+producer operations, 74 skipped bindings and five substituted
+results. The refinement probe matched two successes and 16 refusals.
+Generated entries ran one million cases each.
+
+The lead adapter and the joined adapter each passed 78 type tests,
+two analyzer tests and 205 lower tests, with three ignored in lower.
+These include all 29 scope tests and three page tests. Repeated
+suite executions do not add cases to the totals. All 67 inventory
+paths appear exactly once across the coverage tables. Twelve groups
+are done. The driver still has one partial row for the
+[expansion and ownership blockers](BLOCKERS.md#checked-expansion-at-9103dc16d5).
+Keep shipping Rust.
