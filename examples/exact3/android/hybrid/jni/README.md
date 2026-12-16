@@ -62,3 +62,119 @@ The implementation has 108 K lines. Scaffolding consists of
 104 K replay lines, 78 Rust adapter lines, 68 Rust capture lines,
 200 Rust host fixture lines, 145 Rust generator and timing lines,
 152 Python lines for setup and substitution and ten shell lines.
+
+## Interface and ownership
+
+Each Java export below omits the common `Java_exact_android_` prefix.
+The table specifies the K entry for dispatch and the owner of the
+operation's retained data. These are interface assignments. The ledger
+records which parts have been implemented. Java still supplies the
+environment, method table, opaque references and array regions. The
+corresponding feature owner handles the domain call. K must decide
+admission before a host dereference, and cleanup before returning.
+
+| Rust export | K boundary | Retained owner |
+|---|---|---|
+| `Native_launchUrls` | `ah_transfer_start` | Session |
+| `Native_launchRequests` | `ah_transfer_start` | Session |
+| `Native_create` | `ah_jni_boot` | Session |
+| `Native_takeKept` | `ah_handle_dispatch` | Session |
+| `Native_createWithKept` | `ah_jni_boot` | Session |
+| `IbexNative_createWithKeptAndIbc` | `ah_jni_boot` | Session |
+| `Native_viewportCover` | `ah_handle_dispatch` | Session |
+| `Native_takeDelta` | `ah_handle_dispatch` | Session |
+| `Native_inFlightSeq` | `ah_handle_dispatch` | Session |
+| `Native_hasPendingRevision` | `ah_handle_dispatch` | Session |
+| `Native_acknowledgeDelta` | `ah_handle_dispatch` | Session |
+| `Native_refuseDelta` | `ah_handle_dispatch` | Session |
+| `Native_takeHttpRequests` | `ah_handle_dispatch` | Session |
+| `Native_takeAbortedHttp` | `ah_jni_aborted` | Session |
+| `Native_completeHttp` | `ah_handle_dispatch` | Session |
+| `Native_failHttp` | `ah_handle_dispatch` | Session |
+| `Native_press` | `ah_handle_dispatch` | Session |
+| `HrefNative_pressOrExternalHref` | `ah_handle_dispatch` | Session |
+| `Native_text` | `ah_handle_dispatch` | Session |
+| `Native_submit` | `ah_handle_dispatch` | Session |
+| `Native_fieldEditQueued` | `ah_handle_dispatch` | Session |
+| `NativeMeasurement_report` | `ah_handle_dispatch` | Session |
+| `Native_nativeEvent` | `ah_handle_dispatch` | Session |
+| `Native_scroll` | `ah_handle_dispatch` | Session |
+| `Native_quietInterval` | `ah_handle_dispatch` | Session |
+| `Native_back` | `ah_handle_dispatch` | Session |
+| `Native_resizeWindow` | `ah_handle_dispatch` | Session |
+| `Native_setDark` | `ah_handle_dispatch` | Session |
+| `Native_lastError` | `ah_handle_dispatch` | Session |
+| `Native_setSurfaceRecord` | `ah_handle_dispatch` | Session |
+| `Native_takeSurfaceMessage` | `ah_handle_dispatch` | Session |
+| `Native_nextDeadline` | `ah_handle_dispatch` | Session |
+| `Native_wakeDeadline` | `ah_handle_dispatch` | Session |
+| `Native_setClockPaused` | `ah_handle_dispatch` | Session |
+| `DialogNative_activateDialogAction` | `ah_handle_dispatch` | Session |
+| `DialogNative_dismissDialog` | `ah_handle_dispatch` | Session |
+| `Native_destroy` | `ah_handle_dispatch` | Session |
+| `LocalCalls_take` | `ah_handle_dispatch` | Session |
+| `LocalCalls_complete` | `ah_handle_dispatch` | Session |
+| `LocalCalls_sample` | `ah_handle_dispatch` | Session |
+| `ClipboardNative_next` | `ah_jni_clipboard` | Clipboard queue |
+| `ClipboardNative_finish` | `ah_jni_clipboard` | Clipboard queue |
+| `DynamicPaletteNative_setDynamicPalette` | `ah_jni_palette` | Palette store |
+| `Native_gestureCreate` | `ah_jni_boot` | Gesture session |
+| `Native_gestureDestroy` | `ah_handle_dispatch` | Gesture session |
+| `Native_gestureRegisterDsl` | `ah_handle_dispatch` | Gesture session |
+| `Native_gestureScrollArbitration` | `ah_handle_dispatch` | Gesture session |
+| `Native_gestureStepPointer` | `ah_handle_dispatch` | Gesture session |
+| `Native_gestureAdvance` | `ah_handle_dispatch` | Gesture session |
+| `Native_gestureNextDeadline` | `ah_handle_dispatch` | Gesture session |
+| `Native_gestureDetachNode` | `ah_handle_dispatch` | Gesture session |
+| `Native_gestureSampleTransform` | `ah_handle_dispatch` | Gesture session |
+| `Native_gestureHandoffBounds` | `ah_handle_dispatch` | Gesture session |
+| `Native_gestureTakeHaptics` | `ah_handle_dispatch` | Gesture session |
+| `Native_gestureTakeCommits` | `ah_jni_decimal` | Gesture session |
+| `Native_gestureObserveStyle` | `ah_handle_dispatch` | Gesture session |
+| `Native_gestureSyncReorder` | `ah_handle_dispatch` | Gesture session |
+| `Native_gestureReorderStepPointer` | `ah_handle_dispatch` | Gesture session |
+| `Native_gestureReorderStepScroll` | `ah_handle_dispatch` | Gesture session |
+| `Native_gestureReorderRejectHold` | `ah_handle_dispatch` | Gesture session |
+| `Native_gestureReorderCancel` | `ah_handle_dispatch` | Gesture session |
+| `Native_gestureReorderAutoscroll` | `ah_handle_dispatch` | Gesture session |
+| `Native_gestureReorderLifted` | `ah_handle_dispatch` | Gesture session |
+| `Native_gestureReorderSiblingOffsets` | `ah_handle_dispatch` | Gesture session |
+| `Native_gestureReorderActions` | `ah_jni_decimal` | Gesture session |
+| `Native_gestureReorderStepAction` | `ah_handle_dispatch` | Gesture session |
+| `Native_gestureSetScale` | `ah_handle_dispatch` | Gesture session |
+| `LayoutNative_create` | `ah_jni_boot` | Layout engine |
+| `LayoutNative_destroy` | `ah_handle_dispatch` | Layout engine |
+| `LayoutNative_remove` | `ah_handle_dispatch` | Layout engine |
+| `LayoutNative_advance` | `ah_jni_select` | Layout engine |
+| `LayoutNative_observe` | `ah_jni_select` | Layout engine |
+| `LayoutNative_sample` | `ah_jni_select` | Layout engine |
+| `Native_invalidateTier2Env` | `ah_handle_dispatch` | Text shaper |
+| `Native_appCreate` | `ah_jni_boot` | AndroidApp and window session |
+| `Native_appDestroy` | `ah_handle_dispatch` | AndroidApp and window session |
+| `Native_appFindWindowByTarget` | `ah_handle_dispatch` | AndroidApp and window session |
+| `Native_appAuthEpoch` | `ah_handle_dispatch` | AndroidApp and window session |
+| `Native_createInApp` | `ah_jni_boot` | AndroidApp and window session |
+| `IbexNative_createInAppWithIbc` | `ah_jni_boot` | AndroidApp and window session |
+| `Native_open` | `ah_handle_dispatch` | AndroidApp and window session |
+| `Native_exportNav` | `ah_handle_dispatch` | AndroidApp and window session |
+| `Native_restoreNav` | `ah_handle_dispatch` | AndroidApp and window session |
+| `Native_syncAuthFence` | `ah_handle_dispatch` | AndroidApp and window session |
+| `Native_takeWindowIntents` | `ah_jni_window_intent` | AndroidApp and window session |
+| `Native_setFoldGeometry` | `ah_handle_dispatch` | AndroidApp and window session |
+
+| Rust internal interface | K boundary | Owner |
+|---|---|---|
+| gestures and window re-exports | Same entries as above | No duplicate storage |
+| delete_local_ref, raw::find_class, raw::exception_pending | VM calls | Scoped JVM frame |
+| raw::throw_refusal | ah_jni_string | Per-call message loan |
+| raw::read_byte_array, new_byte_array, read_int_array | ah_transfer_start and ah_transfer_complete | K loan cursor, VM buffer |
+| ScopedEnv::attach, raw, Drop | ah_vm_query, ah_vm_complete, ah_vm_release | Guard owns only a new attachment |
+| JniMeasure::new, measure, measure_paragraph, Drop | ah_jm_begin, ah_jm_complete, ah_jm_admit | Session owns both global references |
+| JniWakeBox::new, wake, Drop | ah_waker_begin, ah_waker_next, ah_waker_use | Application registration |
+| tier2::read_measurer_shaper, query_sdk_int | ah_jni_lookup | Call owns class, caller receives successful shaper |
+| tier2 module | See lookup and invalidateTier2Env | Text session |
+
+Benchmark UTF-16 publication on the same four strings, rotating Rust,
+K ABI and allocating K adapter over nine measured samples after warmup.
+Compare elapsed nanoseconds and output lengths. Record process peak RSS
+separately from buffer capacity. No performance threshold.
