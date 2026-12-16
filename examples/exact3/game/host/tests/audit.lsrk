@@ -1,0 +1,43 @@
+pub fn test_gh_nul_origin() -> bool:
+	facets no_gc
+	let nul=gh_origin(text: b"\x01origin:\x00\x01")
+	let open=gh_origin(text: b"\x01origin:\x00")
+	let empty=gh_origin(text: b"\x01origin:\x01")
+	let higher=gh_origin(text: b"\x01origin:\x02\x01")
+	let wake=gh_origin(text: b"\x01origin:wake\x00\x01tail")
+	if nul.rank!=0 or nul.body!=10 or open.rank!=3 or open.body!=0: return false
+	if empty.rank!=0 or empty.body!=9 or higher.rank!=0 or higher.body!=10: return false
+	return wake.rank==0 and wake.body==14
+
+pub fn test_gh_finite_edge() -> bool:
+	facets no_gc
+	let max_z=f32_from_bits(0x7f7fffff)
+	if not gh_finite(v: f32_from_bits(0x7effffff)) or not gh_finite(v: f32_from_bits(0x7f000000)): return false
+	if not gh_finite(v: max_z) or gh_finite(v: f32_from_bits(0x7fc00000)): return false
+	var v=GhView(x: 12.0, y: 8.0, scale: 2.0, top: max_z, right: 0.0, bottom: 0.0, left: 0.0)
+	if gh_pixels(v:).width!=24: return false
+	v.top=f32_from_bits(0x7f800000)
+	if gh_pixels(v:).width!=0: return false
+	var m: FixedArray[f32, 16]=fixed_new()
+	m[0]=1.0
+	m[5]=1.0
+	m[10]=1.0
+	m[11]=1.0
+	let a=gh_project_world_anchor(id: 7, x: 0.0, y: 0.0, z: max_z, m: m.as_slice(), width: 1280.0, height: 800.0)
+	return a.visible and a.screen_x==640.0 and a.screen_y==400.0 and a.depth==1.0
+
+pub fn test_gh_origin_parts() -> bool:
+	facets no_gc
+	let a=gh_origin_part(text: b"\x01origin:wake\x01", first: true, last: false)
+	let b=gh_origin_part(text: b"\x01origin:toolx", first: true, last: false)
+	let c=gh_origin_part(text: b"\x01origin:toolx", first: true, last: true)
+	let d=gh_origin_part(text: b"abcdefghijklm", first: true, last: false)
+	let e=gh_origin_part(text: b"\x00\x02x", first: false, last: false)
+	let f=gh_origin_part(text: b"\x00\x01", first: false, last: false)
+	let g=gh_origin_part(text: b"\x01tail", first: false, last: true)
+	let h=gh_origin_part(text: b"open", first: false, last: true)
+	let i=gh_origin_part(text: b"\xff", first: false, last: true)
+	let j=gh_origin_part(text: b"\x01origin:wake", first: true, last: false)
+	if a.rank!=1 or a.body!=13 or b.rank!=5 or c.rank!=3 or d.rank!=3: return false
+	if e.rank!=5 or f.rank!=0 or f.body!=2 or g.rank!=0 or g.body!=1: return false
+	return h.rank==3 and h.body==0 and i.rank==4 and j.rank==3

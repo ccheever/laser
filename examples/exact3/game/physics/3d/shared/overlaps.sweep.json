@@ -1,0 +1,49 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "file": "shared/overlaps.lsrk",
+  "sha256": "3af7a3e2d5fde70f439c7ab7e55cb98ee2207491631ce38a1007b23f5ca509d5",
+  "command": [
+    "kmutate",
+    "shared/overlaps.lsrk",
+    "--root",
+    ".",
+    "--run",
+    "./shared/check.sh audit overlaps",
+    "--max",
+    "150"
+  ],
+  "tried": 43,
+  "refused": 40,
+  "timed_out": 0,
+  "survivors": [
+    {
+      "line": "15",
+      "was": "and",
+      "became": "or"
+    },
+    {
+      "line": "44",
+      "was": "false",
+      "became": "true"
+    },
+    {
+      "line": "44",
+      "was": "false",
+      "became": "true"
+    }
+  ],
+  "rechecked": {
+    "sha256": "3af7a3e2d5fde70f439c7ab7e55cb98ee2207491631ce38a1007b23f5ca509d5",
+    "replay_sha256": "7b1f3afc624a6d770eeee9529794881cd69e87d94397ee5deb42293bc0cde7b0",
+    "edits": [
+      {
+        "line": 15,
+        "offset": 22,
+        "before": "and",
+        "after": "or",
+        "exit": 1
+      }
+    ]
+  }
+}

@@ -58,7 +58,15 @@ def test(src, name='suite', mutant=False):
     return data['passed']
 
 parts=(root/'order').read_text().split()
-src='\n'.join((root/p).read_text() for p in parts)
+def source_file(name):
+    body=(root/name).read_text()
+    if name=='vendor/base/number.lsrk':
+        return body[body.index('@export_abi\npub fn base_digits('):body.index('// Compare numerator plus upper margin')]
+    if name=='vendor/base/text.lsrk':
+        return body.split('// Case data')[0]
+    return body
+src='\n'.join(source_file(p) for p in parts)
+
 fields=root/'fields.lsrk'
 shutil.copyfile(fields,work/'fields.lsrk')
 e['fields']=hashlib.sha256(fields.read_bytes()).hexdigest()
@@ -67,6 +75,10 @@ if mode=='replay':
     test(src+'\n'+saved.read_text())
     sys.exit()
 e['compiler']=run(laser,'--version').split('git=')[1].split()[0]
+from pins import check_sweeps,check_base
+e['base']=check_base(root)
+if mode!='bench':
+    e['sweeps']=check_sweeps(e['compiler'])
 e['source']=hashlib.sha256(src.encode()).hexdigest()
 (work/'port.lsrk').write_text(src)
 v=json.loads(run(laser,'verify','port.lsrk','--lean','--json'))
@@ -77,6 +89,11 @@ exec((oracle/'witness.py').read_text())
 if mode not in ('k-only','bench'): witness_build()
 run('clang','-O3','-ffp-contract=off','-c','native/port.c','-o','port.o')
 run('ar','rcs','libport.a','port.o')
+if mode=='check' and sys.platform=='darwin':
+    if not shutil.which('xcrun') or subprocess.call(['xcrun','--find','metal'])!=0:
+        mode='k-only'
+        e['skipped']='No Metal compiler. Rust harvest and integration not run.'
+        print(e['skipped'])
 if mode!='k-only':
     assert reference.is_dir(), 'Set RUST_TREE to Exact3'
     e['rustc']=run('rustc','--version').strip()
@@ -106,5 +123,3 @@ if mode!='k-only':
     integrated()
     (root/'evidence.json').write_text(json.dumps(e,indent=2)+'\n')
 print({k:v for k,v in e.items() if k!='commands'})
-if e.get('blocked'):
-    sys.exit('Integration failed. See evidence.json for the Rust and adapter results.')

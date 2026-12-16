@@ -35,3 +35,19 @@ shared/slot.lsrk	30	>	>=	At first equal to limit no bytes are left and required 
 shared/core/versions.lsrk	74	>=	>	An exhausted run returns first equal to the page width and count zero. At equality a zero-trip scan computes the identical pair.
 shared/core/fetch.lsrk	137	not ok	false	A failed row latches ok false. Extra iterations can append temporary values from the remainder of the run. All such rows are rolled back to the original length, holds are closed and no observer is called in the loop. The clients check the result and released holds, not temporary capacity or redundant visits.
 shared/core/effective.lsrk	69	>=	>	At id equal to base the difference is zero. The first comparison can skip checking that zero is below 64. The id still sets bit zero. The inclusive stop at the next word is tested separately.
+index/edits.lsrk	22	<=	<	Equality gives zero additional slots. Both the early success and the difference return value 0 with present 1 after the same increment.
+index/edits.lsrk	35	>	>=	An equal arrival and free count assigns their difference of zero to a local already initialized to zero.
+index/edits.lsrk	36	<	<=	At exactly 32 slots of headroom the sum is representable and equals limit. Both returns have present 1.
+holds/guard.lsrk	48	false	true	Drop uses operation 2. Both covered and private exits return before reading written.
+holds/location.lsrk	10	10	11	A u32 line has at most ten decimal digits. Only the returned digit prefix is copied. The eleventh byte is unobservable.
+holds/location.lsrk	11	10	11	A u32 column has at most ten decimal digits. Only the returned digit prefix is copied. The eleventh byte is unobservable.
+holds/notice.lsrk	12	23	24	Only one marker, two colons and at most twenty decimal digits can be copied. The extra byte is never read.
+holds/notice.lsrk	27	>	>=	Every placeholder follows a nonempty literal, including the first. Backticks separate name markers and a space precedes either file.
+holds/notice.lsrk	27	i>start	true	The six templates and location suffix put at least one literal byte before each marker. Substituted names never enter this scan.
+holds/notice.lsrk	35	<	<=	Every successful rendering ends in a literal closing parenthesis after the final marker.
+holds/notice.lsrk	35	start<n	true	The literal closing parenthesis ensures a nonempty tail whenever formatting succeeds.
+store/access.lsrk	39	<	<=	When page equals first both branches return that identical value.
+store/bytes_owner.lsrk	95	not gs_slot_find(edit bytes:, slot:, row:)	false	gs_slot_read repeats the same pure presence test before any copy. Both paths refuse an absent row without touching dst, including a length mismatch.
+store/state.lsrk	67	gs_loan_write(loan:)!=1	false	gs_loan_open just made a fresh one-row loan with checked width and end. gs_loan_write must return 1 and gs_loan_publish tests that same condition again.
+store/state.lsrk	69	not gs_loan_publish(edit loan:, edit marks: unused.as_mut_slice(), track: false)	false	The checked fresh loan always publishes. With tracking disabled only the local ready field changes and the returned row is unchanged. The real stamp is applied by gs_column_mark.
+shared/groups/operations.lsrk	181	>	>=	When first equals rows.len, count zero already rejects. Every positive count exceeds the zero remaining rows. The last registration in a full valid range is selected in test_gs_ops_watch.

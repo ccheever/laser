@@ -2,44 +2,59 @@
 
 ## File limits on compiler 3214567e
 
-Line counts below are whole-file coverage withheld under PORTING.md.
-A partially owned source still contributes zero completed lines.
-The factory is a language and host interface issue. The other reductions
-exercise missing providers or stock behavior. None is part of the
-shipping graph or the green K replay. From the resident directory
-with the lane environment set, `python3 -B repro/run.py factory`
-runs the standalone factory reduction. The runner uses a temporary
-copy under CARGO_TARGET_DIR and preserves the actual exit code.
-History, selection and notes reductions append one function to the
-eight-group assembly from joined.json.
+The following limits concern production ownership and full test replay.
+The pinned Rust tree remains unchanged. The standalone reductions
+use a temporary directory under CARGO_TARGET_DIR. The history,
+selection and pending request checks now pass in the joined build.
 
 ### session/src/state.rs (1,492 lines)
 
-The missing capability is a repeatable, application-bound engine
-factory with a typed candidate lifetime. State::new accepts a boxed
-closure that can capture arbitrary Rust state and return either an E
-or a String. This is an open set of implementations. A named K
-operation can dispatch a known visitor. A numeric registration still
-needs the provider that owns the captured application, both engines
-and their drop operations.
+The lead's shared EngineRegistry now covers repeatable factory
+requests, lifetimes, comparison loans, atomic publication and Post
+verdict consumption. Reopen and Input use it in the live adapter.
+A failed creation spends a serial. A rejected candidate or a replaced
+live engine remains reserved until Rust drops the typed resource and
+K accepts its receipt. No resident copy of the shared type is needed.
 
-Running `laser check repro/factory.lsrk` exits 2 with
-`K line 4: expected one typed field per line`. Even a scalar function
-argument cannot be stored in a record. The desired interface is a
-reusable registration and a checked result loan for each invocation.
-The existing carrier launch and module factory records do not supply
-this State<E> registry. NOTES.md specifies the requested join.
+EngineRegistry describes a host slot. It cannot construct an E from
+the captured application or a mutable CompileSession, execute a typed
+engine method, produce the original String diagnostic, or release
+the live factory on State destruction. The Rust bridge still holds
+the repeatable closure and typed engine values. The private direct
+replay test asks for an independent E and never installs that engine
+into State. It shares the host replay code. NOTES.md lists the required
+provider and payload operations.
 
-### session/src/state_tests.rs (1,436 lines)
+The stored function reduction remains historical context. The
+command `python3 -B repro/run.py factory` reported exit 2 and
+`K line 4: expected one typed field per line`. A registry avoids the
+need to put a captured closure in a K record.
 
-The missing capability is the history owner's projection of a committed
-turn, including the posted arrival. The test at line 1345 reads that
-record. Running `python3 -B repro/run.py history` against the joined
-graph exits 1 with `[LSR0102] unknown K function ses_record`. The
-reduction requests one turn using the shared span. PLAN.md names the
-operation. The provider still has to publish its typed result. The
-31 Rust controls reach resident operations but do not replay every
-input against K.
+### Combined build at integration 9103dc16d5
+
+`./check.sh joined` attempts all 16 groups. The unchanged lead build
+stops with `AssertionError: vendor/contract/syntax/members/test_steps.lsrk`
+because the published Contract file has changed. In an isolated
+copy, refreshing that input exposed
+`AssertionError: vendor/forma/edit/packet.lsrk`. The current Forma
+declarations also call helpers in edit/wide.lsrk.
+
+Further scratch trials hit `shared type SesHostOffer conflicts` in
+hosting and host_edits, then a duplicate CliRange. Qualifying the
+two hosting names and merging identical private closures exposed
+incompatible calls. The hosting caller passes SesAcceptedEdit and
+index to ses_host_argument while host_edits takes SesHostVisit and
+point. Origin passes six arguments to the two-argument ses_under_root.
+These changes require the affected owners. No other checkout files
+were changed.
+
+`./check.sh joined resident` keeps the previous 11 resident integration
+groups in the lead's order. It stages published Contract and Forma
+inputs under the build target and includes the private wide diagnostic
+helpers. joined.json identifies the exact scope and provider hashes.
+It exercises the lead's registry test along with the resident tests.
+The excluded groups in this focused run are host_edits, hosting,
+origin, driver and inspect.
 
 ### session/tests/fixtures.rs (446 lines)
 
@@ -52,72 +67,49 @@ evidence.json. An upstream decision on the expected advice is needed
 before exact replay can pass. The ignored web case is documented
 separately below.
 
-### session/src/state_tests/audit_regressions.rs (250 lines)
+At session/tests/fixtures.rs line 151 the actual text adds “Or
+declare a bounded list type on the state slot, for example
+`state items: Item[256] = ...`.” The expected text ends after the
+slice example. The web case requires the missing Chromium carrier.
+Changing the fixture or installing a browser would change the control.
 
-The missing capability is selection history for a held PresentedNode.
-The test at line 193 checks identity before and after presentation.
-Running `python3 -B repro/run.py selection` against the joined graph
-exits 1 with `[LSR0102] unknown K function ses_select_history`.
-SesShiftCapture records source edits. It does not resolve a selection
-query at a journal turn. Five Rust controls pass, with selection still
-evaluated in Rust.
+## Integrated behavior still in Rust
 
-### session/tests/notes_slice.rs (74 lines)
+The resident graph includes waits, history and selection.
+The following checks replace earlier reductions that stopped at
+missing provider functions. Each can also be run individually with
+`python3 -B repro/run.py` and the argument shown.
 
-The missing capability is typed completion of an engine request.
-Running `python3 -B repro/run.py notes` passes 1/1 on all three arms.
-It shows the boundary directly. Post(Event) issues a request and
-keeps Run pending until the engine supplies its verdict. Neither the
-event index nor the socket sequence provides that value. The two Rust
-controls compare 46 slice outcomes and exercise a reordered request
-through a Unix socket. The protocol and CoreEngine still supply the
-observations. A matching SesCompletion must carry the typed answer
-and any new engine releases before those inputs can be replayed in K.
+- `history` exercises the arrival field from state_tests.rs (1,436
+  lines). It commits a turn, uses ses_record to select the journal
+  rank across a reset and verifies the original arrival. The Rust
+  engine still constructs turns and typed entries and compares them
+  during rebuild. Rust owns the private test hooks.
+- `selection` exercises equal-movement prefix candidates for
+  state_tests/audit_regressions.rs (250 lines). It checks inclusion
+  and checkpoint identity through the selection provider. Typed
+  edits, source rebinding and Studio board changes still need
+  epoch-scoped payload loans from the engine and editor.
+- `notes` covers the pending Post boundary in notes_slice.rs (74
+  lines). The request excludes Run until completion. K consumes the
+  borrowed verdict handle before deciding to run a queued input.
+  Rust runs the Unix socket, reordering proxy and CoreEngine.
 
-## Replacing State
+These are focused checks. The separate case_hits in evidence.json
+record exactly which calls the original test bodies made in each
+isolated process. A trace does not show that K owns the entire actor.
 
-At integration commit 03cc742837 the waits provider is present. There
-is no history or selection group directory. PLAN.md assigns the missing
-ses_record, ses_why, ses_between_call and ses_test_delivery operations
-to history, and ses_select_history, ses_state_style and ses_studio to
-selection. The Rust children of state.rs access the same private actor.
-For example, state/replies.rs line 51 removes a ticket directly from
-books.outstanding, and state/style.rs reads the between prefix and
-appends source shifts after a call. record.rs reads the held work,
-journal and revision history. The assignment excludes those files.
-The new adapter routes their ticket operations to the same persistent K
-index by replacing the collections at their declarations. The values at
-those indices remain Rust objects. Source shifts, board and typed
-journal access still need their owning groups.
-
-The projected K actor needs a single owner for the engine generation,
-typed event, reply and capability pools, the canonical bytes used for
-checkpoint identity, and a candidate engine that can replay all turns.
-The engine and selection owners must provide the corresponding typed
-values or loans. An integer pool index alone cannot regenerate an
-engine operation or check that its result equals the original turn.
-K can reject a bad range or sequence the writes around a failed rebuild.
-Rust currently constructs and runs the candidate, compares typed values
-and executes file and engine effects. See NOTES.md for the precise joins.
-
-## Uncredited tests
-
-- state_tests.rs depends on live CoreEngine replay, exact journal inputs,
-  private history and test fault hooks. Its control and linked runs
-  exercise real resident decisions. The vector tape covers a subset.
-- state_tests/audit_regressions.rs also needs the history of selections,
-  typed edits, source rebinding and Studio board changes.
-- tests/notes_slice.rs compares all slice steps through a socket, with a
-  proxy that can reorder requests. Full resident replay needs the
-  missing actor operations and their engine responses.
-- tests/fixtures.rs requires CLI and host diagnostic production. At line
-  151, every_session_id_is_produced_by_its_fixture fails on the stock
-  pin. The actual verify.incomplete text adds “Or declare a bounded list
-  type on the state slot, for example `state items: Item[256] = ...`.”
-  The expected text ends after the slice example. The unmodified harness
-  ignores source_moved_is_produced_by_its_web_fixture because it needs
-  a Chromium carrier. The workspace has no playwright-core package.
-  Installing a browser or changing a fixture is outside this lane.
+The Rust children of state.rs access the same private state.
+state/replies.rs removes a ticket directly from books.outstanding.
+state/style.rs reads the between prefix and appends source shifts
+after a call. record.rs reads held work, journal and revision history.
+The adapter routes ticket operations to the persistent K index at
+the field declarations. It retains E::Capability, Seen and Reply in
+Rust slots. Stable integer handles alone cannot regenerate the
+canonical Debug bytes or compare engine results against a prior turn.
+Rust still constructs the candidate, runs the replay driver and
+executes file and engine effects. See NOTES.md for the requested
+ownership and lifetime interfaces.
 
 The initial unlinked state:: run returned 52 passed, 2 failed. The
 compiled_argument_tests.rs failures were “the first badge must be
@@ -198,12 +190,16 @@ that returns false on a shorter haystack would express this directly.
 
 ### Persistent ownership
 
-A removed row leaves a free slot in the suffix of the K arena. Moving
-a live row during search or compaction must preserve its original
-slot. Returning the rank instead would move or drop the wrong Rust
-capability. I used one-based slots and a separate live count. An
-opaque foreign value loan with a checked drop endpoint would let K
-retire the payload in the same operation.
+The original sorted prefix moved rows while preserving each slot.
+The replacement trie pairs independently reusable branch and leaf
+space. Erasing a branch must preserve the ticket at its arena offset.
+The free list carries the released one-based payload slot separately.
+Returning rank would drop the wrong capability. A checked loan with
+a foreign drop endpoint would let K retire a payload in one operation.
+
+The deeper owner tests also grew wasm memory during replay and
+detached a cached JavaScript typed array. The runner now borrows a
+fresh view of the current buffer after a call that can grow memory.
 
 The first queue sweep left three capacity and rollback faults alive.
 I factored the batch append into a helper taking the remaining slots,

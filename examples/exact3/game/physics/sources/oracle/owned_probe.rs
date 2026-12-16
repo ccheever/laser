@@ -77,6 +77,7 @@ fn travel() -> usize {
     count
 }
 pub fn run() {
+    frontier();
     assert_eq!(k::ps_saved_step(1,7,7,true,&mut [0;3]).unwrap(),1);
     assert_eq!(k::ps_validate(0,false,0,7,7,true).unwrap(),1);
     polygons();
@@ -200,6 +201,34 @@ fn polygons() {
                 let yes=i!=j && flags&7==6 && (i<j || flags&8==0);
                 assert_eq!(n,if yes{2}else{0});
                 if yes {assert_eq!(d.map(|r|(r.primary,r.second)),[(i,j),(j,i)]);}
+            }
+        }
+    }
+}
+
+fn frontier() {
+    let movers = [1u32, 3, 17, u32::MAX];
+    let swept: Vec<_> = (0..127u64).map(|i| (i / 5 * 2, i * 3)).collect();
+    let packed: Vec<_> = swept.iter().flat_map(|&(a,b)| [a,b]).collect();
+    for owner in 0..55 {
+        for (tag, changed) in [(0,false),(1,false),(1,true),(2,false),(3,true)] {
+            let advance = tag == 1 && changed;
+            let expected: Vec<_> = if advance {
+                swept.iter().filter(|p| p.0 == owner).map(|p| p.1 as u32).collect()
+            } else {
+                movers.to_vec()
+            };
+            let control = expected.len() as u64 | (((advance || tag >= 2) as u64) << 32);
+            for size in [0, expected.len().saturating_sub(1), expected.len(), expected.len()+1] {
+                let mut ids = vec![123;size];
+                let plan = k::ps_frontier(owner,tag,changed,&movers,&packed,&mut ids).unwrap();
+                assert_eq!(plan,control);
+                if size >= expected.len() {
+                    assert_eq!(&ids[..expected.len()],expected.as_slice());
+                    assert!(ids[expected.len()..].iter().all(|&v|v==123));
+                } else {
+                    assert_eq!(ids,vec![123;size]);
+                }
             }
         }
     }

@@ -346,6 +346,12 @@ fn main() {
                 data[j] = i as u8;
             } else if i == 256 {
                 data.clear();
+            } else if mode == 16 && i % 4096 >= 4088 {
+                let segment = [
+                    r"\uD7FF", r"\uDC00", r"\uDFFE", r"\uDFFF", r"\uE000",
+                    r"\uD800\uDFFF", r"\uD800\uE000", r"\uDBFF\uDFFF",
+                ][i % 8];
+                data = format!(r#"{{"parent_instance":{value},"use_or_slot_site":2,"keyed_row_path":["{segment}"],"mount_incarnation":3}}"#).into_bytes();
             } else if i == 257 && mode == 18 {
                 data = format!(
                     "{{\"file\":1,\"start\":0,\"end\":2,\"x\":{}0{}}}",
@@ -353,8 +359,8 @@ fn main() {
                     "]".repeat(20000)
                 )
                 .into_bytes();
-            } else if i == 258 && mode == 16 {
-                data = format!("[1,2,[\"{}\"],3]", "a".repeat(65536)).into_bytes();
+            } else if (i == 258 || i == 259) && mode == 16 {
+                data = format!("[1,2,[\"{}\"],3]", "a".repeat(if i == 259 { 2 << 20 } else { 65536 })).into_bytes();
             } else {
                 match (x >> 16) % 12 {
                     0 => data.truncate(j),
@@ -374,12 +380,10 @@ fn main() {
                 if r >> 32 != 1 {
                     break r;
                 }
-                assert!(
-                    mem.len() < 1 << 25,
-                    "mode {mode} input {i} {data:?} failed retry"
-                );
-                mem.resize(mem.len() * 2, 0);
-                dst.resize(dst.len() * 2, 0);
+                let next = mem.len().saturating_mul(2).min(u32::MAX as usize);
+                assert!(next > mem.len(), "mode {mode} input {i} {data:?} failed retry");
+                mem.resize(next, 0);
+                dst.resize(next, 0);
             };
             let answer = std::str::from_utf8(&dst[..code as u32 as usize])
                 .unwrap_or_else(|_| panic!("invalid output mode {mode} input {i} {data:?}"));

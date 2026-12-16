@@ -1,6 +1,7 @@
 """Check vendored providers and the Game Data prelude against their owners."""
 from pathlib import Path
 import re
+import runpy
 import sys
 
 g = Path(__file__).resolve().parents[1]
@@ -55,6 +56,10 @@ for owner, names in [('math', ['lerp']), ('store', ['loan', 'slot'])]:
 # the implementation so every joined build checks the consumer revision.
 check(g/'shared/page_layout.lsrk', (g.parent/'store/base/page/layout.lsrk').read_bytes())
 print('shared/page_layout.lsrk matches game/store/base/page/layout.lsrk')
+sparse = (g.parent/'store/index/sparse.lsrk').read_bytes().replace(b'@export_abi\n', b'')
+assert (g/'shared/scopetable.lsrk').read_bytes().startswith(sparse)
+print('shared/scopetable.lsrk begins with the Store sparse operations')
+
 for name in ['kind', 'banks', 'versions', 'detached', 'fetch', 'effective', 'meter']:
     owner = g.parent / 'store/shared'
     if name != 'kind':
@@ -91,3 +96,16 @@ for entry in contract[1:]:
     if expected not in actual[filename]:
         sys.exit(f'{filename} changed the published renderer declaration {expected}')
 print(len(contract)-1, 'published renderer declarations match')
+
+
+# Core carries the newer Data records. The derive-specific layouts,
+# named operations and the two sets of contact vectors come from Derive.
+derive = g.parent/'derive'
+for name in ['gdr_fields', 'gdr_codec', 'gdr_core', 'gdr_construct']:
+    filename = name + '.lsrk'
+    check(g/'shared'/filename, (derive/'shared'/filename).read_bytes())
+check(g/'shared/deriveconstruct_test.lsrk', (derive/'shared/construct_test.lsrk').read_bytes())
+vectors = runpy.run_path(str(derive/'oracle/core_shapes.py'))['vectors']
+cases = vectors((derive/'oracle/core_shapes.txt').read_text())
+check(g/'shared/deriverows_test.lsrk', (derive/'shared/core_test.lsrk').read_bytes()+cases.encode())
+print('Four Game Derive modules and both clients match game/derive')

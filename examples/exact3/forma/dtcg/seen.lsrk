@@ -1,0 +1,76 @@
+// Follow the winning aliases until a cached colour, literal, missing
+// target or refusal. Charge the descent once per new definition. The
+// caller retries a literal request with the same uncommitted budget.
+fn forma_dt_seen(s: Slice[u8],w: Slice[u32],path,answers: Slice[u8],edit cache: Slice[u32],edit pool: Slice[u8],edit chain: Slice[u32],edit slots: Slice[u32],edit budget: Slice[u64],edit tmp: Slice[u8],edit err: Slice[u8],edit literal: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var row=forma_dt_find(s:,w:,path:)
+	if row==FORMA_SHORT:
+		let missing=forma_dt_path_error(path:,cycle: false,edit err:)
+		if missing==FORMA_DT_SHORT: return FORMA_SHORT
+		return forma_dt_rejected(msg: err.take(as_u32(missing)),edit dst:)
+	var depth: u32=0
+	var next=FORMA_SHORT
+	var reply: u64=0
+	while true:
+		let prior=cache[row]
+		if prior!=0:
+			let len=pool.read_u32_le(prior)
+			if depth==0: return forma_add(edit dst:,pos: 0,s: pool.tail(prior+4).take(len))
+			if pool.read_u32_le(prior+4)==1:
+				reply=forma_dt_why(forma_add(edit dst: err,pos: 0,s: pool.tail(prior+8).take(len-4)))
+			else:
+				let b=prior+12+pool.read_u32_le(prior+8)
+				reply=as_u64(forma_add(edit dst: literal,pos: 0,s: pool.tail(b+4).take(pool.read_u32_le(b))))
+				next=row
+			break
+		if forma_spend(edit state: budget,amount: 1)!=0:
+			let over=forma_dt_over(budget:,edit err:)
+			if over==FORMA_DT_SHORT: return FORMA_SHORT
+			return forma_dt_rejected(msg: err.take(as_u32(over)),edit dst:)
+		if depth>=chain.len or depth>=slots.len: return FORMA_SHORT
+		chain[depth]=row
+		depth+=1
+		let d=w[2*row]
+		let refusal=s.read_u32_le(d+20)
+		if refusal!=0:
+			reply=forma_dt_refusal(s:,refused: refusal,edit err:)
+			break
+		let at=s.read_u32_le(d+16)
+		let n=forma_dt_alias(s:,at:,edit dst: tmp)
+		if n==FORMA_SHORT: return FORMA_SHORT
+		let kind=tmp.read_u32_le(0)
+		if kind==2:
+			reply=forma_dt_why(forma_add(edit dst: err,pos: 0,s: tmp.tail(4).take(n-4)))
+			break
+		if kind==1:
+			let target=tmp.tail(4).take(n-4)
+			row=forma_dt_find(s:,w:,path: target)
+			if forma_dt_visited(visits: chain.take(depth),row:):
+				reply=forma_dt_path_error(path: target,cycle: true,edit err:)
+				break
+			if depth>256:
+				reply=forma_dt_limit(edit err:)
+				break
+			if row==FORMA_SHORT:
+				reply=forma_dt_path_error(path: target,cycle: false,edit err:)
+				break
+			continue
+		var cursor: u32=0
+		reply=forma_dt_colour(s:,answers:,at:,pos: 0,edit cursor:,edit msg: tmp,edit dst: literal)
+		if reply==FORMA_DT_ABSENT: reply=forma_dt_no_colour(s:,at:,edit err:)
+		if reply>=FORMA_DT_REQUEST:
+			let a=forma_write(edit dst:,pos: 0,v: 2)
+			return forma_add(edit dst:,pos: a,s: tmp.take(as_u32(reply)))
+		break
+	if reply==FORMA_DT_SHORT: return FORMA_SHORT
+	return forma_dt_unwind(s:,w:,chain: chain.take(depth),next:,reply:,edit budget:,edit slots:,edit cache:,edit pool:,edit err:,literal:,edit dst:)
+
+@export_abi
+pub fn forma_dtcg_seen(s: Slice[u8],w: Slice[u32],path,answers: Slice[u8],edit cache: Slice[u32],edit pool: Slice[u8],edit chain: Slice[u32],edit slots: Slice[u32],edit state: Slice[u64],edit tmp: Slice[u8],edit err: Slice[u8],edit literal: Slice[u8],edit dst: Slice[u8]) -> u32:
+	if state.len!=4 or cache.len<w.len/2 or pool.len<4: return FORMA_SHORT
+	var budget: FixedArray[u64,4]=fixed_new()
+	for j in 0..<4: budget[j]=state[j]
+	let n=forma_dt_seen(s:,w:,path:,answers:,edit cache:,edit pool:,edit chain:,edit slots:,edit budget: budget.as_mut_slice(),edit tmp:,edit err:,edit literal:,edit dst:)
+	if n>=FORMA_DT_POOL_SHORT or dst.read_u32_le(0)==2: return n
+	for j in 0..<4: state[j]=budget[j]
+	return n

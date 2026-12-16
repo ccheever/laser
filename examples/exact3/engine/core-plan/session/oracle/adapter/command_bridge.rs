@@ -40,9 +40,7 @@ impl Port {
             bytes.extend_from_slice(name.as_bytes());
             sizes.push((name.len() as u64) << 32 | args.len() as u64);
             let start = bytes.len();
-            let mut left = 65531;
-            if args.len() <= left && args.iter().all(|arg| fits_loan(arg, &mut left, 31)) {
-                bytes.extend(Value::list(args.clone()).to_bytes());
+            if pack_loan(Loan::Arguments(args), &mut bytes, 65536) {
                 sizes.push((bytes.len()-start) as u64);
             } else if let Some(id) = args.first().and_then(Value::as_str) {
                 bytes.extend_from_slice(id.as_bytes());

@@ -107,6 +107,9 @@ fn ce_origin_dismiss(step:u32, opened, closed, dialog, cancel, success, routed:b
 
 @export_abi
 pub fn test_ce_origin_keys() -> bool:
+	if ce_dispatch_terminal_key(target:true,handler:true,modal:true,boundary:true,fallback:true)!=1: return false
+	if ce_dispatch_terminal_key(target:true,handler:true,modal:false,boundary:false,fallback:true)!=1: return false
+	if ce_dispatch_terminal_key(target:false,handler:true,modal:false,boundary:false,fallback:true)!=5: return false
 	if ce_dispatch_terminal_key(target:true,handler:true,modal:true,boundary:true,fallback:false)!=1: return false
 	if ce_dispatch_terminal_key(target:true,handler:false,modal:true,boundary:true,fallback:false)!=3: return false
 	if ce_dispatch_terminal_key(target:true,handler:false,modal:true,boundary:false,fallback:false)!=2: return false

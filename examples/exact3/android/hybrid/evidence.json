@@ -26,13 +26,13 @@
     "by_rung": {
       "2": {
         "src": 30,
-        "test": 6,
-        "lines": 15209
+        "test": 7,
+        "lines": 15341
       },
       "0": {
         "src": 2,
-        "test": 36,
-        "lines": 24524
+        "test": 35,
+        "lines": 24392
       }
     },
     "lead_files": 2,
@@ -54,6 +54,26 @@
     "lead/reconcile.lsrk",
     "lead/traits.lsrk",
     "lead/utf16.lsrk",
+    "shared/packets.lsrk",
+    "shared/packets_api.lsrk",
+    "shared/aborted.lsrk",
+    "shared/aborted_api.lsrk",
+    "shared/exchanges.lsrk",
+    "shared/exchanges_api.lsrk",
+    "shared/clock.lsrk",
+    "shared/clock_api.lsrk",
+    "shared/arm.lsrk",
+    "shared/arm_api.lsrk",
+    "shared/pending.lsrk",
+    "shared/pending_api.lsrk",
+    "shared/active.lsrk",
+    "shared/active_api.lsrk",
+    "shared/continuations.lsrk",
+    "shared/continuations_api.lsrk",
+    "shared/scripts.lsrk",
+    "shared/scripts_api.lsrk",
+    "shared/sequences.lsrk",
+    "shared/sequences_api.lsrk",
     "shared/error_api.lsrk",
     "effects/vendor/schema/wire.lsrk",
     "effects/vendor/clipboard/identity.lsrk",
@@ -63,18 +83,35 @@
     "effects/vendor/base/ascii.lsrk",
     "effects/http.lsrk",
     "effects/transport.lsrk",
+    "effects/pending.lsrk",
     "effects/deadlines.lsrk",
     "effects/local_calls.lsrk",
+    "effects/carrier.lsrk",
+    "effects/turn.lsrk",
+    "shared/shaper_api.lsrk",
+    "shared/faces_api.lsrk",
+    "shared/paragraph_api.lsrk",
     "text/vendor/base/libm/integral.lsrk",
     "text/jni_measure.lsrk",
     "text/measure.lsrk",
     "text/cache.lsrk",
     "text/tier2_text.lsrk",
+    "text/boot.lsrk",
+    "shared/haptics_api.lsrk",
+    "shared/commits_api.lsrk",
+    "shared/binding_api.lsrk",
+    "shared/drive_api.lsrk",
     "shared/rows_api.lsrk",
     "motion/gestures.lsrk",
     "motion/layout_motion.lsrk",
     "motion/reorder.lsrk",
     "motion/tail.lsrk",
+    "shared/nodes_api.lsrk",
+    "motion/membership.lsrk",
+    "motion/outputs.lsrk",
+    "shared/traversal_api.lsrk",
+    "shared/rows_api.lsrk",
+    "shared/accent_api.lsrk",
     "colours/vendor/base/libm/single.lsrk",
     "colours/vendor/schema/types.lsrk",
     "colours/vendor/schema/common.lsrk",
@@ -85,6 +122,7 @@
     "colours/material.lsrk",
     "colours/dynamic_colours.lsrk",
     "colours/scopes.lsrk",
+    "colours/events.lsrk",
     "vendor/base/order.lsrk",
     "shared/nodes_api.lsrk",
     "media/vendor/base/libm/cube.lsrk",
@@ -130,6 +168,9 @@
     "views/codec.lsrk",
     "views/paths.lsrk",
     "views/writer.lsrk",
+    "shared/nodes_api.lsrk",
+    "shared/rows_api.lsrk",
+    "shared/flags_api.lsrk",
     "vendor/scene/types.lsrk",
     "vendor/scene/revision.lsrk",
     "vendor/scene/presented_stack.lsrk",
@@ -148,6 +189,10 @@
     "dialogs/stack.lsrk",
     "dialogs/writer.lsrk",
     "dialogs/turn.lsrk",
+    "shared/traversal_api.lsrk",
+    "shared/rows_api.lsrk",
+    "shared/retained_api.lsrk",
+    "shared/names_api.lsrk",
     "shared/frame_api.lsrk",
     "delta/frame.lsrk",
     "delta/motion.lsrk",
@@ -155,6 +200,10 @@
     "delta/rgba.lsrk",
     "delta/rows.lsrk",
     "delta/tree.lsrk",
+    "delta/retained.lsrk",
+    "delta/sets.lsrk",
+    "delta/updates.lsrk",
+    "delta/project.lsrk",
     "shared/error_api.lsrk",
     "flight/state.lsrk",
     "flight/take.lsrk",
@@ -170,12 +219,12 @@
   ],
   "rung1": {
     "native": {
-      "approved": 3694,
-      "residual": 2869
+      "approved": 4232,
+      "residual": 3228
     },
     "wasm32": {
-      "approved": 3694,
-      "residual": 2869
+      "approved": 4232,
+      "residual": 3228
     }
   },
   "differential": {
@@ -209,7 +258,7 @@
     ]
   },
   "adapter": {
-    "passed": 178,
+    "passed": 179,
     "failed": 0,
     "ignored": 12,
     "bypass_refused": [
@@ -440,21 +489,21 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "effects/evidence.json",
-        "input_sha256": "988748e85d2466f8fbc6fbd8b2bd7b5bc6cb2aa4d5676dd612bf26ebc4380c33",
-        "reused": false,
+        "input_sha256": "4bf48950367d9216c7203b1cc90d68fb1b97b558df92908bbd91d1f05253a425",
+        "reused": true,
         "rung1": {
           "native": {
-            "approved": 524,
-            "residual": 370
+            "approved": 890,
+            "residual": 640
           },
           "wasm32": {
-            "approved": 524,
-            "residual": 370
+            "approved": 890,
+            "residual": 640
           }
         },
-        "bypasses": 32,
-        "vectors": 385,
-        "wasm": 385,
+        "bypasses": 59,
+        "vectors": 539,
+        "wasm": 539,
         "native": {
           "headers": [
             1000000
@@ -470,29 +519,34 @@
             1000000,
             510797,
             489203
+          ],
+          "local_sample_decode": [
+            1000000,
+            388336,
+            611664
           ]
         },
-        "faults": 12
+        "faults": 22
       },
       "text": {
         "command": "./check.sh",
         "exit": 0,
         "evidence": "text/evidence.json",
-        "input_sha256": "af38b5dc66e103ed73c918f1bbdd2edfa27fc98cd2b781e28d63bd94d18d1578",
-        "reused": false,
+        "input_sha256": "78cb66f57f78ba4f0e61035010098f7f60eff3762f3d8d96c58da3d95cc2d1ff",
+        "reused": true,
         "rung1": {
           "native": {
-            "approved": 204,
-            "residual": 211
+            "approved": 241,
+            "residual": 214
           },
           "wasm32": {
-            "approved": 204,
-            "residual": 211
+            "approved": 241,
+            "residual": 214
           }
         },
-        "bypasses": 9,
-        "vectors": 277,
-        "wasm": 277,
+        "bypasses": 41,
+        "vectors": 286,
+        "wasm": 286,
         "native": {
           "fixed": [
             1000000,
@@ -503,55 +557,61 @@
             1000000
           ]
         },
-        "faults": 8
+        "faults": 20
       },
       "motion": {
         "command": "./check.sh",
         "exit": 0,
         "evidence": "motion/evidence.json",
-        "input_sha256": "594797c460de1b034a50efcd05f90453c29fe224de20283d07228fc42b120e11",
-        "reused": false,
+        "input_sha256": "5d2f6139fd11f730f7d2f5397929fb087933337cdf6e9a6286fb653305349aed",
+        "reused": true,
         "rung1": {
           "native": {
-            "approved": 190,
-            "residual": 229
+            "approved": 379,
+            "residual": 370
           },
           "wasm32": {
-            "approved": 190,
-            "residual": 229
+            "approved": 379,
+            "residual": 370
           }
         },
-        "bypasses": 14,
-        "vectors": 125,
-        "wasm": 125,
+        "bypasses": 39,
+        "vectors": 131,
+        "wasm": 131,
         "native": {
           "reorder": [
             1000000,
             658517,
             341483
+          ],
+          "membership": [
+            1000000,
+            125454,
+            706118,
+            470784
           ]
         },
-        "faults": 12
+        "faults": 22
       },
       "colours": {
         "command": "./check.sh",
         "exit": 0,
         "evidence": "colours/evidence.json",
-        "input_sha256": "fc4cf318c49fd8a981d5b3178863d1495e269af8ad2d9b60bf48f90491381f31",
-        "reused": false,
+        "input_sha256": "cdbefb3efdf71c1437387ca5b0087da5339df3aa77d779259bfa06815cbdcade",
+        "reused": true,
         "rung1": {
           "native": {
-            "approved": 433,
-            "residual": 178
+            "approved": 521,
+            "residual": 309
           },
           "wasm32": {
-            "approved": 433,
-            "residual": 178
+            "approved": 521,
+            "residual": 309
           }
         },
-        "bypasses": 16,
-        "vectors": 507,
-        "wasm": 507,
+        "bypasses": 30,
+        "vectors": 971,
+        "wasm": 971,
         "native": {
           "palette": [
             1000000,
@@ -565,16 +625,23 @@
             1000000,
             106223,
             10
+          ],
+          "subscriptions": [
+            1000000,
+            735714,
+            1087720,
+            7805,
+            58
           ]
         },
-        "faults": 21
+        "faults": 32
       },
       "media": {
         "command": "./check.sh",
         "exit": 0,
         "evidence": "media/evidence.json",
-        "input_sha256": "f6ba73c6188f3dafef4bb1a6866598a6e9b26f62b4c9d52648d03f7324899345",
-        "reused": false,
+        "input_sha256": "8c0fb48f781cb1e726cc8d1df8f3608a240aedec586bc81833fa63d09ce24e7c",
+        "reused": true,
         "rung1": {
           "native": {
             "approved": 1440,
@@ -616,19 +683,19 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "views/evidence.json",
-        "input_sha256": "074ac5d3bd72f7e4b764bdd3a180cc90c7bedacb6b2abc064c50a83dd1486895",
-        "reused": false,
+        "input_sha256": "5e4b505043fb260d77367ec6aa05655466e55c03a8555b542c4abc44eaf9513d",
+        "reused": true,
         "rung1": {
           "native": {
-            "approved": 240,
-            "residual": 344
+            "approved": 304,
+            "residual": 452
           },
           "wasm32": {
-            "approved": 240,
-            "residual": 344
+            "approved": 304,
+            "residual": 452
           }
         },
-        "bypasses": 7,
+        "bypasses": 17,
         "vectors": 236,
         "wasm": 236,
         "native": {
@@ -641,6 +708,13 @@
             1000000,
             142562,
             857438
+          ],
+          "frames": [
+            1000000,
+            62367,
+            437809,
+            583073,
+            499316
           ]
         },
         "faults": 12
@@ -649,8 +723,8 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "navigation/evidence.json",
-        "input_sha256": "a39650bd23df6ce34a6c4d977e9ffa881bf54c6ac4a7f19d24961ee2be72e551",
-        "reused": false,
+        "input_sha256": "5cb948da75effd9ada75bfab6614f6704313c968f7f2d52185520fef985a55cd",
+        "reused": true,
         "rung1": {
           "native": {
             "approved": 338,
@@ -677,8 +751,8 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "dialogs/evidence.json",
-        "input_sha256": "6ac1d56bf2c468a26fee093cc0f3ed11d86eb60658aef26a05db0c8da3428651",
-        "reused": false,
+        "input_sha256": "cc88fe7a8ebd9deade5c56e4b9153c27d0f6b0ca620a22fe9376decb98090ee9",
+        "reused": true,
         "rung1": {
           "native": {
             "approved": 450,
@@ -716,21 +790,21 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "delta/evidence.json",
-        "input_sha256": "c6686c82ed67bfeea9587814c200e171391ed38eb1d6b7d33c5024bf47a8a4df",
+        "input_sha256": "4b9e15ed68aaf247bcaeadd38b453ac02d8977237a1e6ec9ca9145c36a68cba3",
         "reused": false,
         "rung1": {
           "native": {
-            "approved": 253,
-            "residual": 285
+            "approved": 427,
+            "residual": 491
           },
           "wasm32": {
-            "approved": 253,
-            "residual": 285
+            "approved": 427,
+            "residual": 491
           }
         },
-        "bypasses": 24,
-        "vectors": 2579,
-        "wasm": 2579,
+        "bypasses": 51,
+        "vectors": 3271,
+        "wasm": 3271,
         "native": {
           "string": [
             1000000,
@@ -739,16 +813,32 @@
           ],
           "rgba": [
             1000000
+          ],
+          "retained": [
+            1000000,
+            977345,
+            724665,
+            102529,
+            1978,
+            73,
+            25854432
+          ],
+          "gestures": [
+            1000000,
+            250067,
+            2035534,
+            143896,
+            382543
           ]
         },
-        "faults": 20
+        "faults": 52
       },
       "flight": {
         "command": "./check.sh",
         "exit": 0,
         "evidence": "flight/evidence.json",
-        "input_sha256": "67afbac88bb81be37dbd43f2877b315b9c4032f5579fdfe0885904a844d14741",
-        "reused": false,
+        "input_sha256": "9bcd772d40c80ca629692365b3af1d81254f2d32d689970f2c3b9e58bd7d74f4",
+        "reused": true,
         "rung1": {
           "native": {
             "approved": 92,
@@ -777,8 +867,8 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "session/evidence.json",
-        "input_sha256": "e4464fd285715ca588a3333838f81f98116d597ca8592976f72d8bcdaba81234",
-        "reused": false,
+        "input_sha256": "a869049da834083097bb89c84a9eebb7aad87a6ac761e8be48f7d9d02f85a4c1",
+        "reused": true,
         "rung1": {
           "native": {
             "approved": 100,
@@ -805,8 +895,8 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "window/evidence.json",
-        "input_sha256": "0413487dbc71f52d3f94f8d26f4874ba5920461101525a9a3c701e7ffaf6c6e5",
-        "reused": false,
+        "input_sha256": "a83ef1250927db3999a72810c4df153e6a9d8c77aa4e94dcd49fe5566579b08b",
+        "reused": true,
         "rung1": {
           "native": {
             "approved": 129,
@@ -834,8 +924,8 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "jni/evidence.json",
-        "input_sha256": "4c8c53c02e890d38b5eaf78f794f702ad6602672f6d6e2c7f7d6dd8f596e0cca",
-        "reused": false,
+        "input_sha256": "dce7b0ed6321d9257ce765db868dd6e94782324f09385cbd5823141cec646827",
+        "reused": true,
         "rung1": {
           "native": {
             "approved": 106,
@@ -1669,6 +1759,106 @@
           "absent": 666346
         }
       },
+      "chunks": {
+        "tests": 2,
+        "wasm": 2,
+        "lean": {
+          "native": {
+            "approved": 69,
+            "residual": 28
+          },
+          "wasm32": {
+            "approved": 69,
+            "residual": 28
+          }
+        },
+        "native": {
+          "comparisons": 1000000,
+          "split": 744959,
+          "wide": 583340,
+          "short": 183243
+        }
+      },
+      "issue": {
+        "tests": 4,
+        "wasm": 4,
+        "lean": {
+          "native": {
+            "approved": 196,
+            "residual": 29
+          },
+          "wasm32": {
+            "approved": 196,
+            "residual": 29
+          }
+        },
+        "native": {
+          "comparisons": 1000000,
+          "later_slot": 607142,
+          "wide": 995138,
+          "consumed": 333334
+        }
+      },
+      "dispatch": {
+        "tests": 3,
+        "wasm": 3,
+        "lean": {
+          "native": {
+            "approved": 157,
+            "residual": 35
+          },
+          "wasm32": {
+            "approved": 157,
+            "residual": 35
+          }
+        },
+        "native": {
+          "comparisons": 1000000,
+          "revoked": 1384614,
+          "sent": 1258740,
+          "skipped": 230772
+        }
+      },
+      "outbound": {
+        "tests": 4,
+        "wasm": 4,
+        "lean": {
+          "native": {
+            "approved": 260,
+            "residual": 32
+          },
+          "wasm32": {
+            "approved": 260,
+            "residual": 32
+          }
+        },
+        "native": {
+          "comparisons": 1000000,
+          "removed": 885715,
+          "skipped": 1228570,
+          "found": 1771430
+        }
+      },
+      "rollover": {
+        "tests": 2,
+        "wasm": 2,
+        "lean": {
+          "native": {
+            "approved": 51,
+            "residual": 15
+          },
+          "wasm32": {
+            "approved": 51,
+            "residual": 15
+          }
+        },
+        "native": {
+          "comparisons": 1000000,
+          "inserted": 856061,
+          "replaced": 128788,
+          "overflows": 15151
+        }
+      },
       "mechanical": {
         "aborted.lsrk": {
           "tried": 31,
@@ -1730,6 +1920,11 @@
           "refused": 44,
           "equivalent": 1
         },
+        "chunks_api.lsrk": {
+          "tried": 40,
+          "refused": 35,
+          "equivalent": 5
+        },
         "clock.lsrk": {
           "tried": 21,
           "refused": 18,
@@ -1759,6 +1954,11 @@
           "tried": 17,
           "refused": 17,
           "equivalent": 0
+        },
+        "dispatch_api.lsrk": {
+          "tried": 40,
+          "refused": 39,
+          "equivalent": 1
         },
         "drive.lsrk": {
           "tried": 97,
@@ -1870,6 +2070,11 @@
           "refused": 20,
           "equivalent": 1
         },
+        "issue_api.lsrk": {
+          "tried": 40,
+          "refused": 39,
+          "equivalent": 1
+        },
         "loans.lsrk": {
           "tried": 314,
           "refused": 311,
@@ -1920,6 +2125,11 @@
           "refused": 53,
           "equivalent": 0
         },
+        "outbound_api.lsrk": {
+          "tried": 40,
+          "refused": 40,
+          "equivalent": 0
+        },
         "packets.lsrk": {
           "tried": 133,
           "refused": 131,
@@ -1953,6 +2163,11 @@
         "retained_api.lsrk": {
           "tried": 52,
           "refused": 52,
+          "equivalent": 0
+        },
+        "rollover_api.lsrk": {
+          "tried": 40,
+          "refused": 40,
           "equivalent": 0
         },
         "rows_api.lsrk": {
@@ -2243,6 +2458,36 @@
         "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
         "node $ROOT/shared/oracle/tests.js",
         "rustc --edition=2021 -O $ROOT/shared/oracle/shaper_compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/chunks_compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/issue_compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/dispatch_compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/outbound_compare.rs -L . -l static=sets -o compare",
+        "./compare",
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/rollover_compare.rs -L . -l static=sets -o compare",
         "./compare"
       ]
     }

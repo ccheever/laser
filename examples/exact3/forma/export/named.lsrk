@@ -1,0 +1,27 @@
+// Zero means an invalid context. Otherwise the first word is one for
+// light or two for dark, followed by length-prefixed axis/value pairs.
+@export_abi
+pub fn forma_export_named(s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if base_validate(s)!=as_u64(s.len): return forma_write(edit dst:,pos: 0,v: 0)
+	var start: u32=0
+	var p: u32=4
+	while true:
+		var end=start
+		while end<s.len:
+			if s.len-end>=2 and s.eq_at(end,b", "): break
+			end+=1
+		if end==s.len:
+			let side=s.tail(start)
+			var tag: u32=1
+			if forma_equal(a: side,b: b"dark"): tag=2
+			else if not forma_equal(a: side,b: b"light"): return forma_write(edit dst:,pos: 0,v: 0)
+			if p>dst.len: return FORMA_SHORT
+			let written=forma_write(edit dst:,pos: 0,v: tag)
+			return p
+		let eq=forma_find(s: s.take(end),start:,byte: 61)
+		if eq==end: return forma_write(edit dst:,pos: 0,v: 0)
+		p=forma_string(edit dst:,pos: p,s: s.tail(start).take(eq-start))
+		p=forma_string(edit dst:,pos: p,s: s.tail(eq+1).take(end-eq-1))
+		start=end+2
+	return FORMA_SHORT

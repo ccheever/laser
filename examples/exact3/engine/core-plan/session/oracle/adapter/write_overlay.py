@@ -14,9 +14,4 @@ def install_writers(state, directory, replace):
             "                |_, _| port::write_slots(vec![(slot, value)], Vec::new()),\n")
     turns = directory / "turns.rs"
     replace(turns, "fn refresh_rows(rows:", "impl<const DATA:", "")
-    text = turns.read_text()
-    for loan in ("sampled_rows", "surface_rows", "host_fact_rows"):
-        old = f"Ok(refresh_rows(data.{loan}()))"
-        assert text.count(old) == (2 if loan == "sampled_rows" else 1)
-        text = text.replace(old, f"super::port::refresh_rows(data.{loan}())")
-    turns.write_text(text)
+    replace(turns, "use super::{Demand, Session};", "\n", "use super::Session;")

@@ -174,6 +174,10 @@ fn main() {
         let n = ffi::oa_url(s.as_bytes(), 3, &mut tmp).unwrap() as usize;
         let k = (n != 0).then(|| std::str::from_utf8(&tmp[..n]).unwrap().to_owned());
         assert_eq!(rust, k, "scheme {i} {s}");
+        let cap = ffi::oa_validation_room(s.as_bytes(), 3).unwrap() as usize;
+        let n = ffi::oa_checked_scheme(s.as_bytes(), 3, &mut tmp[..cap]).unwrap() as usize;
+        let k = (n != 0).then(|| std::str::from_utf8(&tmp[..n]).unwrap().to_owned());
+        assert_eq!(rust, k, "key-only scheme {i} {s}");
         done[2] += 1;
         let proto = r.one(&["https", "http", "HTTP", "HTTPS", "ws"]);
         let host = r.one(&[

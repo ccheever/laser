@@ -112,3 +112,29 @@ fn generated_catalog(){
     }
     std::fs::write(concat!(env!("PORT"),"/catalog-count"),n.to_string()).unwrap();
 }
+
+#[test]
+fn generated_meta() {
+    use crate::{BakeReport,TargetKind,k};
+    let mut dst=[0;512];
+    let mut v=123u64;
+    let mut total=0;
+    let limits=[0,1,u32::MAX as u64,1<<32,(1<<32)+1,u64::MAX];
+    let targets=[TargetKind::Vulkan,TargetKind::MetalMacOs,TargetKind::MetalIos,TargetKind::MetalIosSimulator];
+    for i in 0..8192 {
+        v=limits.get(i).copied().unwrap_or_else(||v.wrapping_mul(6364136223846793005).wrapping_add(1));
+        let report=BakeReport {
+            world:"夜\0world\n".into(), target:targets[i%4],
+            bundle:Vec::new(), manifest_len:0, bundle_sha256:[v as u8;32],
+            manifest_sha256:[(v>>16) as u8;32], key_rows:v as usize,
+            shader_count:(!v) as usize, layout_count:v.rotate_left(32) as usize,
+        };
+        let expected=report.meta_text();
+        let n=k::gb_meta(report.world.as_bytes(),report.target as u32,&report.bundle_sha256,
+            &report.manifest_sha256,report.key_rows as u64,report.shader_count as u64,
+            report.layout_count as u64,&mut dst).unwrap() as usize;
+        assert_eq!(&dst[..n],expected.as_bytes());
+        total+=1;
+    }
+    std::fs::write(concat!(env!("PORT"),"/meta-count"),total.to_string()).unwrap();
+}

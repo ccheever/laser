@@ -11,12 +11,12 @@
       "bash oracle/store.sh",
       "bash oracle/stage.sh"
     ],
-    "functions": 194,
-    "approved": 519,
-    "residual": 184,
+    "functions": 289,
+    "approved": 882,
+    "residual": 444,
     "native_owner": {
-      "approved": 39,
-      "total": 74
+      "approved": 41,
+      "total": 76
     },
     "owner_residual": 35,
     "scale_checks": 800,
@@ -27,13 +27,16 @@
   },
   "rung2": {
     "commands": [
-      "cargo build -p exact-game-post --lib --offline --locked --release --message-format=json",
+      "cargo build -p exact-game-post -p exact-game-2d -p exact-game-mesh --lib --offline --locked --release --message-format=json",
       "node oracle/wasm.mjs post.wasm",
       "bash oracle/adapter/compare.sh",
       "bash oracle/adapter/skip.sh",
       "laser test test.lsrk --json",
       "laser test bad.lsrk --json",
-      "bash oracle/direct.sh"
+      "bash oracle/direct.sh",
+      "bash oracle/refusals.sh",
+      "bash oracle/plans.sh",
+      "node oracle/wasm-frame.mjs \"$W\""
     ],
     "cases": {
       "declarations": 7,
@@ -43,10 +46,10 @@
       "preset": 24,
       "tone": 332
     },
-    "wasm_rows": 711,
-    "linked_rows": 711,
+    "wasm_rows": 2183,
+    "linked_rows": 2183,
     "bypass_differences": 328,
-    "tests": 12,
+    "tests": 13,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -69,6 +72,177 @@
     "stage_tests": 1,
     "direct_rust_tests": 10,
     "command_and_shader_bytes": 846878,
-    "packets": 237
+    "packets": 237,
+    "example_bytes": 697392,
+    "example_frames": 16,
+    "refusal_tests": 4,
+    "refused_limit_faults": 4,
+    "plans": {
+      "post": 1280,
+      "scale": 192
+    },
+    "plan_tests": 2,
+    "refused_plan_faults": 2,
+    "wasm_plan_and_frame_checks": {
+      "post": 1280,
+      "scale": 192,
+      "frames": 16,
+      "stages": 10
+    },
+    "renderer_only": {
+      "command": "bash oracle/renderer.sh",
+      "tests": 3,
+      "refused_faults": 3,
+      "cases": [
+        "linear::an_attributes_name_and_a_longer_identifier_are_not_a_helpers",
+        "cinematic_post::shader_assemble_with_time_exposes_exact_globals_time",
+        "lit::registration_names_the_producer_with_a_wrong_declared_target"
+      ]
+    },
+    "sample": {
+      "command": "bash oracle/mutations.sh",
+      "files": 14,
+      "max_per_file": 1,
+      "refused": 11,
+      "seed": 7
+    }
+  },
+  "rung3": {
+    "command": "cargo test --offline --locked -p exact-game-post -p exact-game-sky --no-fail-fast",
+    "exit": 0,
+    "standard": {
+      "passed": 122,
+      "failed": 0,
+      "ignored": 6,
+      "targets": 7
+    },
+    "extra_command": "POST_CALLS=1 cargo test --offline --locked -p exact-game-post -p exact-game-sky --no-fail-fast -- --include-ignored --show-output --test-threads=1",
+    "including_ignored": {
+      "passed": 128,
+      "failed": 0,
+      "ignored": 0,
+      "targets": 7
+    },
+    "tests_by_source": {
+      "post/src/presets/tests.rs": {
+        "cases": 3,
+        "with_k": 3,
+        "unobserved": []
+      },
+      "post/src/tests.rs": {
+        "cases": 8,
+        "with_k": 7,
+        "unobserved": [
+          "tests::seeded_leaked_registration_name_is_refused"
+        ]
+      },
+      "post/tests/bloom.rs": {
+        "cases": 9,
+        "with_k": 9,
+        "unobserved": []
+      },
+      "post/tests/bloom/live.rs": {
+        "cases": 1,
+        "with_k": 1,
+        "unobserved": []
+      },
+      "post/tests/cinematic_post.rs": {
+        "cases": 5,
+        "with_k": 4,
+        "unobserved": [
+          "cinematic_post::shader_assemble_with_time_exposes_exact_globals_time"
+        ]
+      },
+      "post/tests/contact_shadows.rs": {
+        "cases": 1,
+        "with_k": 1,
+        "unobserved": []
+      },
+      "post/tests/declaration.rs": {
+        "cases": 7,
+        "with_k": 7,
+        "unobserved": []
+      },
+      "post/tests/linear.rs": {
+        "cases": 16,
+        "with_k": 15,
+        "unobserved": [
+          "linear::an_attributes_name_and_a_longer_identifier_are_not_a_helpers"
+        ]
+      },
+      "post/tests/lit.rs": {
+        "cases": 12,
+        "with_k": 11,
+        "unobserved": [
+          "lit::registration_names_the_producer_with_a_wrong_declared_target"
+        ]
+      },
+      "post/tests/lit_cost.rs": {
+        "cases": 2,
+        "with_k": 2,
+        "unobserved": []
+      },
+      "post/tests/lit_cull.rs": {
+        "cases": 2,
+        "with_k": 2,
+        "unobserved": []
+      },
+      "post/tests/lit_regressions.rs": {
+        "cases": 11,
+        "with_k": 11,
+        "unobserved": []
+      },
+      "post/tests/multipass_depth.rs": {
+        "cases": 1,
+        "with_k": 1,
+        "unobserved": []
+      },
+      "post/tests/no_naga_or_wgsl.rs": {
+        "cases": 3,
+        "with_k": 0,
+        "unobserved": [
+          "no_naga_or_wgsl::release_post_binary_links_zero_naga_and_zero_wgsl",
+          "no_naga_or_wgsl::seeded_binary_with_wgsl_source_is_refused",
+          "no_naga_or_wgsl::seeded_link_map_with_naga_is_refused"
+        ]
+      },
+      "post/tests/pictures.rs": {
+        "cases": 30,
+        "with_k": 30,
+        "unobserved": []
+      },
+      "post/tests/scale.rs": {
+        "cases": 9,
+        "with_k": 9,
+        "unobserved": []
+      },
+      "post/tests/scratch.rs": {
+        "cases": 2,
+        "with_k": 2,
+        "unobserved": []
+      },
+      "post/tests/suite.rs": {
+        "cases": 1,
+        "with_k": 0,
+        "unobserved": [
+          "every_test_file_is_registered"
+        ]
+      },
+      "sky/src/sky.rs": {
+        "cases": 1,
+        "with_k": 0,
+        "unobserved": [
+          "sky::sky_shader_version_pins_source_digest"
+        ]
+      },
+      "sky/tests/sky_and_vortex.rs": {
+        "cases": 4,
+        "with_k": 2,
+        "unobserved": [
+          "seeded_invalid_storm_sky_parameters_are_refused",
+          "seeded_invalid_vortex_parameters_are_refused"
+        ]
+      }
+    }
   }
 }

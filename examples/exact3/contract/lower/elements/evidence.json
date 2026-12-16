@@ -1,0 +1,318 @@
+{
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "source": "93259912da4b78a5d3e049e9bee4337e96111a4f4b92af79b76dc250e6ca5fb0",
+  "rung1": {
+    "approved": 435,
+    "residual": 188,
+    "commands": [
+      "laser --version",
+      "laser build elements.lsrk --lean --release --static-lib libelements.a --emit-abi abi"
+    ]
+  },
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "reference": "b6c5f5e8f37c194245fe6958af655731964d3f51d2db14c988e0dcc7ca827d7d",
+  "base": {
+    "snapshot": "007",
+    "files": [
+      "ascii.lsrk",
+      "checksum.lsrk",
+      "codec.lsrk",
+      "cursor.lsrk",
+      "digest.lsrk",
+      "fields.lsrk",
+      "ignore.lsrk",
+      "json.lsrk",
+      "libm/remainder.lsrk",
+      "merge.lsrk",
+      "narrow.lsrk",
+      "number.lsrk",
+      "order.lsrk",
+      "pull.lsrk",
+      "radix.lsrk",
+      "sizes.lsrk",
+      "table.lsrk",
+      "text.lsrk",
+      "vector.lsrk"
+    ]
+  },
+  "overflow_checks": {
+    "yes": {
+      "debug_assertions": "no",
+      "cases": 5,
+      "panics": 2
+    },
+    "no": {
+      "debug_assertions": "yes",
+      "cases": 5,
+      "panics": 0
+    }
+  },
+  "rung2": {
+    "generated": {
+      "seed": "0x5eed1234",
+      "cases": 1000000,
+      "invalid_utf8": 595293,
+      "operations": [
+        "resolve",
+        "attach",
+        "style_rows",
+        "inline",
+        "percent",
+        "nested_percent"
+      ]
+    },
+    "wasm_approved": 1579,
+    "wasm_residual": 258,
+    "commands": [
+      "rustc --version",
+      "rustc --edition=2021 -O bind.rs",
+      "./bind",
+      "cargo test --offline --locked -p contract-lower --test elements -- --nocapture",
+      "laser test suite.lsrk --json",
+      "laser test occurrence.lsrk --json",
+      "rustc --edition=2021 -O -C overflow-checks=yes -C debug-assertions=no overflow.rs -L . -lstatic=elements",
+      "./overflow",
+      "rustc --edition=2021 -O -C overflow-checks=no -C debug-assertions=yes overflow.rs -L . -lstatic=elements",
+      "./overflow",
+      "laser build suite.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cl_elements_attrs --wasm-export laser_test_cl_elements_gestures --wasm-export laser_test_cl_elements_messages --wasm-export laser_test_cl_elements_inline --wasm-export laser_test_cl_elements_binding_failure --wasm-export laser_test_cl_elements_bindings --wasm-export laser_test_cl_elements_frames --wasm-export laser_test_cl_elements_button --wasm-export laser_test_cl_elements_invalid_frame --wasm-export laser_test_cl_elements_control --wasm-export laser_test_cl_elements_branches --wasm-export laser_test_cl_elements_regions --wasm-export laser_test_cl_elements_invalid_tree --wasm-export laser_test_cl_elements_preparation --wasm-export laser_test_cl_elements_policy --wasm-export laser_test_cl_elements_origin --wasm-export laser_test_cl_elements_assembly --wasm-export laser_test_cl_elements_ledger --wasm-export laser_test_cl_elements_publication --wasm-export laser_test_cl_elements_style_rows --wasm-export laser_test_cl_elements_empty_ledger",
+      "node $GROUP/oracle/wasm.js test_cl_elements_attrs test_cl_elements_gestures test_cl_elements_messages test_cl_elements_inline test_cl_elements_binding_failure test_cl_elements_bindings test_cl_elements_frames test_cl_elements_button test_cl_elements_invalid_frame test_cl_elements_control test_cl_elements_branches test_cl_elements_regions test_cl_elements_invalid_tree test_cl_elements_preparation test_cl_elements_policy test_cl_elements_origin test_cl_elements_assembly test_cl_elements_ledger test_cl_elements_publication test_cl_elements_style_rows test_cl_elements_empty_ledger",
+      "laser test fault.lsrk --json",
+      "laser test fault.lsrk --json",
+      "rustc --edition=2021 -O generated.rs -L . -lstatic=elements",
+      "./generated 1000000"
+    ],
+    "vectors": 476,
+    "inline": 30,
+    "bindings": 106,
+    "gestures": 340,
+    "suite_sha256": "7a3d1bd15b878db5d10642af8bbf1a950861947363d40c20836b7e2b28ab795e",
+    "tests": 21,
+    "wasm": 21,
+    "rejected": 2,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "kmutate": {
+      "command": "kmutate FILE --root . --fast 'python3 -B oracle/mutate.py FILE FIRST_TEST' --run 'python3 -B oracle/mutate.py FILE TESTS' --max 40 --jobs 2 --timeout 30 --out $WORK/STEM.tsv",
+      "results": {
+        "inline.lsrk": {
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "inputs": "e3fb8af153a8e8ac7eca57eed19243e663da1d11b0b4832819ade57b736bcff5",
+          "seeded": 40,
+          "refused": 39,
+          "equivalent": 1
+        },
+        "bindings.lsrk": {
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "inputs": "074e1fa02e7b941a5b5dbcd10ea74baffe84ffb610fd32e7503ef75533c0387d",
+          "seeded": 40,
+          "refused": 39,
+          "equivalent": 1
+        },
+        "context.lsrk": {
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "inputs": "9ea89c0b7d551cf30a0528b785577ba2d8abf1406e442b7b2340453f736e5110",
+          "seeded": 40,
+          "refused": 40,
+          "equivalent": 0
+        },
+        "policy.lsrk": {
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "inputs": "5df73b125f1421d139815c58e99e7fb6d499873bd784ae181c1f8c2210f8b43d",
+          "seeded": 40,
+          "refused": 40,
+          "equivalent": 0
+        },
+        "gestures.lsrk": {
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "inputs": "98af09c69b0b62118d19474d53680104fd45e1aadfe6d96d53f601b9f86068a6",
+          "seeded": 40,
+          "refused": 40,
+          "equivalent": 0
+        },
+        "messages.lsrk": {
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "inputs": "2dd9d23eddf6a1be09c5a4587db5723cb7572bd15dc257c49be6b4d18c9de2ac",
+          "seeded": 40,
+          "refused": 40,
+          "equivalent": 0
+        },
+        "walk.lsrk": {
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "inputs": "9ea95d591deb118145993875700a77572859a748d29bffafd03948f93e1503c8",
+          "seeded": 40,
+          "refused": 40,
+          "equivalent": 0
+        },
+        "preparation.lsrk": {
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "inputs": "a3ed8ecf9019bd1ec01e879434e238517eb4082711ee8bc8b53b8cff671e8b2d",
+          "seeded": 40,
+          "refused": 40,
+          "equivalent": 0
+        },
+        "assembly.lsrk": {
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "inputs": "1d7be65c9459de9a842245706647b273382bba64dc6ba27affdbfeaa0526039c",
+          "seeded": 40,
+          "refused": 39,
+          "equivalent": 1
+        },
+        "ledger.lsrk": {
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "inputs": "8bcc0d5e6ad90ab43c0ee56e2e8f0fa78a7e38fee9fc41778d640b4316a53c24",
+          "seeded": 40,
+          "refused": 40,
+          "equivalent": 0
+        },
+        "publication.lsrk": {
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "inputs": "c38bac260b8c6778995c2b58ea52d33bdb44796cb7ca62f15afe7f5a478186be",
+          "seeded": 40,
+          "refused": 40,
+          "equivalent": 0
+        }
+      },
+      "seeded": 440,
+      "refused": 437,
+      "equivalent": 3
+    }
+  },
+  "rung3": {
+    "stock-contract-lower": {
+      "passed": 205,
+      "ignored": 3,
+      "ran_k": false,
+      "operations": []
+    },
+    "stock-exact-core-eval": {
+      "passed": 25,
+      "ignored": 0,
+      "ran_k": false,
+      "operations": []
+    },
+    "stock_consumes_result": {
+      "prepare_element": false
+    },
+    "stock_seeded": {
+      "runs": 129,
+      "test": "sharing::tests::shared_expression_keeps_siblings_isolated_and_respects_callback_shadowing",
+      "traces": [
+        "5cfe54dcdbb6b6db949964e4a87d7e6aedb49774ad3134c596c60e6fafbc3cfb",
+        "8b40e6d25a098e288474f291ccfcae873aefaf55e224ec3800f7ec8f8537da5d",
+        "bf7a5f7f8db3fb5cfb987d5b17f11470eacc362968bb34f7c98e05c35da2d842",
+        "cae5b8320c5484afa15ea9ed306fe37b77952a2de62649a2b705ead4221b6e9d"
+      ]
+    },
+    "visits_sha256": "1e1b85b781e9095fcf74a25a7021f05c347dd015b4c9c424082a1841dc42acf9",
+    "adapter-contract-lower": {
+      "passed": 205,
+      "ignored": 3,
+      "ran_k": true,
+      "operations": [
+        "cl_element_step",
+        "cl_elements_after",
+        "cl_elements_attach",
+        "cl_elements_attr",
+        "cl_elements_check",
+        "cl_elements_checks",
+        "cl_elements_child_tag",
+        "cl_elements_children",
+        "cl_elements_class_spans",
+        "cl_elements_cover",
+        "cl_elements_defaults",
+        "cl_elements_dispatch",
+        "cl_elements_event",
+        "cl_elements_expand",
+        "cl_elements_find",
+        "cl_elements_first",
+        "cl_elements_fold_origin",
+        "cl_elements_gestures",
+        "cl_elements_list",
+        "cl_elements_look",
+        "cl_elements_look_action",
+        "cl_elements_member",
+        "cl_elements_message",
+        "cl_elements_min_width",
+        "cl_elements_omissions",
+        "cl_elements_omitted",
+        "cl_elements_origin",
+        "cl_elements_percent",
+        "cl_elements_positional",
+        "cl_elements_publish",
+        "cl_elements_resolve",
+        "cl_elements_style_rows",
+        "cl_elements_svg",
+        "cl_elements_tag",
+        "cl_elements_target"
+      ]
+    },
+    "adapter-exact-core-eval": {
+      "passed": 25,
+      "ignored": 0,
+      "ran_k": true,
+      "operations": [
+        "cl_element_step",
+        "cl_elements_after",
+        "cl_elements_check",
+        "cl_elements_checks",
+        "cl_elements_children",
+        "cl_elements_cover",
+        "cl_elements_defaults",
+        "cl_elements_expand",
+        "cl_elements_find",
+        "cl_elements_first",
+        "cl_elements_gestures",
+        "cl_elements_list",
+        "cl_elements_min_width",
+        "cl_elements_positional",
+        "cl_elements_publish",
+        "cl_elements_resolve",
+        "cl_elements_style_rows",
+        "cl_elements_svg",
+        "cl_elements_tag",
+        "cl_elements_target"
+      ]
+    },
+    "adapter_consumes_result": {
+      "prepare_element": true
+    },
+    "adapter_seeded": {
+      "runs": 129,
+      "test": "sharing::tests::shared_expression_keeps_siblings_isolated_and_respects_callback_shadowing",
+      "traces": [
+        "5cfe54dcdbb6b6db949964e4a87d7e6aedb49774ad3134c596c60e6fafbc3cfb",
+        "8b40e6d25a098e288474f291ccfcae873aefaf55e224ec3800f7ec8f8537da5d",
+        "bf7a5f7f8db3fb5cfb987d5b17f11470eacc362968bb34f7c98e05c35da2d842",
+        "cae5b8320c5484afa15ea9ed306fe37b77952a2de62649a2b705ead4221b6e9d"
+      ]
+    },
+    "unvisited_operations": [
+      "cl_elements_recover",
+      "cl_elements_style"
+    ],
+    "entries": 1,
+    "bypasses_refused": 1,
+    "visits": 44189,
+    "seeded_visits": 13,
+    "refusals": 121,
+    "commands": [
+      "rustc --edition=2021 -O --crate-name element_k --crate-type=rlib instrumented.rs -L . -lstatic=elements -o libelement_k.rlib",
+      "cargo test --offline --locked --no-fail-fast -p contract-lower",
+      "cargo test --offline --locked --no-fail-fast -p exact-core-eval",
+      "$CARGO_TARGET_DIR/debug/build/contract-lower/3e44adba9469c550/out/attr_cuts-3e44adba9469c550 --exact a_lists_projection_is_its_list_style",
+      "$CARGO_TARGET_DIR/debug/build/contract-lower/3e44adba9469c550/out/attr_cuts-3e44adba9469c550 --exact a_lists_projection_is_its_list_style",
+      "cargo test --offline --locked --no-fail-fast -p contract-lower",
+      "cargo test --offline --locked --no-fail-fast -p exact-core-eval",
+      "$CARGO_TARGET_DIR/debug/build/contract-lower/3e44adba9469c550/out/attr_cuts-3e44adba9469c550 --exact a_lists_projection_is_its_list_style",
+      "$CARGO_TARGET_DIR/debug/build/contract-lower/3e44adba9469c550/out/attr_cuts-3e44adba9469c550 --exact a_lists_projection_is_its_list_style",
+      "$UNIT_TEST_BINARY sharing::tests::shared_expression_keeps_siblings_isolated_and_respects_callback_shadowing --exact (128 additional runs per build)"
+    ],
+    "scope": "prepare_element projections only. The live job and providers remain Rust.",
+    "adapter_sha256": "1742f27fdc8d72a5ce0bef6d070a5d496b55639af9407fb723cf4d601a03d0b0"
+  }
+}

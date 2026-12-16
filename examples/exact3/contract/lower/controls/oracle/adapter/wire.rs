@@ -4,6 +4,7 @@ use contract_syntax::{Attr, Expr, Node, Span, TemplatePart, UnOp};
 #[derive(Default)]
 pub(crate) struct Packet {
     pub blame_from: usize,
+    op: u32,
     pub data: Vec<u8>,
     pub spans: Vec<(usize, Span)>,
 }
@@ -15,23 +16,36 @@ pub(crate) fn text(data: &[u8]) -> String {
 }
 impl Packet {
     pub fn new(tag: &str, flag: u8, arg: &str, attrs: &[Attr], span: Span) -> Self {
-        let mut p = Self::default();
+        Self::project(0, tag, flag, arg, attrs, span)
+    }
+    pub fn project(op: u32, tag: &str, flag: u8, arg: &str, attrs: &[Attr], span: Span) -> Self {
+        let mut p = Self {
+            op,
+            ..Self::default()
+        };
         p.open(flag, tag, span);
         p.atom(0, arg, span);
         p.attrs(attrs, &[]);
         p
     }
     pub fn open(&mut self, k: u8, s: &str, span: Span) -> usize {
+        let loan = private_loan(self.op, s);
+        let bytes = loan.as_deref().unwrap_or(s.as_bytes());
         let i = self.data.len();
         self.spans.push((i, span));
         self.data.extend([0, 0, 0, 0, k]);
-        self.data
-            .extend(u32::try_from(s.len()).unwrap().to_le_bytes());
-        self.data.extend(s.as_bytes());
+        self.data.extend(
+            u32::try_from(bytes.len())
+                .expect("unprojected syntax atom exceeds u32")
+                .to_le_bytes(),
+        );
+        self.data.extend_from_slice(bytes);
         i
     }
     pub fn close(&mut self, i: usize) {
-        let n = u32::try_from(self.data.len()).unwrap().to_le_bytes();
+        let n = u32::try_from(self.data.len())
+            .expect("projected occurrence tree exceeds u32")
+            .to_le_bytes();
         self.data[i..i + 4].copy_from_slice(&n)
     }
     pub fn atom(&mut self, k: u8, s: &str, span: Span) {
@@ -61,7 +75,7 @@ impl Packet {
                         _ => "",
                     },
                     sp,
-                )
+                );
             }
             _ => 0,
         };

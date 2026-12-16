@@ -1,5 +1,6 @@
 use crate::icon_svg::Svg;
 use asset_ffi as k;
+pub(crate) use confined::ordinary;
 use std::path::PathBuf;
 
 fn pack<'a>(it: impl Iterator<Item = &'a String>) -> (String, Vec<u32>) {
@@ -139,13 +140,13 @@ impl<'a> Home<'a> {
         };
         let path = self.svg(file).ok_or_else(|| fail(4, ""))?;
         if self.action() == 2 {
-            read_confined(&path, self.root.unwrap()).map_err(|e| match e {
+            confined::execute(&path, self.root, true).map_err(|e| match e {
                 Unread::Leaves => fail(2, ""),
                 Unread::Missing(e) => fail(1, &e.to_string()),
                 Unread::Failed(e) => fail(3, &e.to_string()),
             })
         } else {
-            std::fs::read(path).map_err(|e| fail(3, &e.to_string()))
+            ordinary(&path).map_err(|e| fail(3, &e.to_string()))
         }
     }
 }
@@ -328,7 +329,7 @@ pub(crate) fn targets(root: Option<&Path>, admitted: Option<&serde_json::Value>)
                     &path[..u32::try_from(cmd & u64::from(u32::MAX)).unwrap() as usize],
                 )
                 .unwrap();
-                let Ok(bytes) = std::fs::read(root.unwrap().join(file)) else {
+                let Ok(bytes) = ordinary(&root.unwrap().join(file)) else {
                     continue;
                 };
                 bytes
@@ -367,8 +368,17 @@ pub(crate) fn shipped(cx: &LowerCx) -> Vec<Target> {
 pub(crate) fn named(cx: &LowerCx, name: &str) -> Option<Resolved> {
     let (s, ends) = pack(cx.icons.iter().map(|r| &r.name));
     let (sf, labels) = pack(cx.icons.iter().map(|r| &r.sf));
-    let i =
-        k::cl_icons_named(s.as_bytes(), &ends, sf.as_bytes(), &labels, name.as_bytes()).unwrap();
+    let i = k::cl_icons_named(
+        s.as_bytes(),
+        &ends,
+        sf.as_bytes(),
+        &labels,
+        name.as_bytes(),
+        &vec![0; ends.len()],
+        &mut vec![0; 2 * ends.len() + 1],
+        &mut vec![0; 8 * ends.len() + 2],
+    )
+    .unwrap();
     cx.icons.get(i as usize).cloned()
 }
 pub(crate) fn role_or_accessory(cx: &LowerCx, name: &str) -> Option<&'static str> {
@@ -398,11 +408,26 @@ pub(crate) fn mark_refused(cx: &mut LowerCx, names: impl IntoIterator<Item = Str
 }
 pub(crate) fn is_refused(cx: &LowerCx, name: &str) -> bool {
     let (s, e) = pack(cx.icons_refused.iter());
-    k::cl_icons_is_refused(s.as_bytes(), &e, name.as_bytes()).unwrap()
+    k::cl_icons_is_refused(
+        s.as_bytes(),
+        &e,
+        name.as_bytes(),
+        &mut vec![0; 2 * e.len() + 1],
+        &mut vec![0; 4 * e.len() + 2],
+    )
+    .unwrap()
 }
 pub(crate) fn used(cx: &mut LowerCx, name: &str) {
     let (s, e) = pack(cx.icons_used.iter());
-    if k::cl_icons_used(s.as_bytes(), &e, name.as_bytes()).unwrap() {
+    if k::cl_icons_used(
+        s.as_bytes(),
+        &e,
+        name.as_bytes(),
+        &mut vec![0; 2 * e.len() + 1],
+        &mut vec![0; 4 * e.len() + 2],
+    )
+    .unwrap()
+    {
         cx.icons_used.push(name.into())
     }
 }
@@ -416,7 +441,10 @@ pub(crate) fn kept(cx: &LowerCx) -> Vec<Resolved> {
         cx.icons_computed,
         names.as_bytes(),
         &labels,
+        &vec![0; labels.len()],
         &mut selected,
+        &mut vec![0; 2 * labels.len() + 1],
+        &mut vec![0; 8 * labels.len() + 2],
     )
     .unwrap();
     selected[..n as usize]
@@ -588,7 +616,8 @@ pub(crate) fn declare<'a>(
             &mut refused,
             &mut kept,
             &mut h,
-            &mut slots
+            &mut slots,
+            &mut vec![0; 8 * (labels.len() + ends.len()) + 2]
         )
         .unwrap()
     );

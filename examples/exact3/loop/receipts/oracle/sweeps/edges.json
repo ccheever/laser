@@ -1,0 +1,13 @@
+{
+  "checks": 36,
+  "refused": [
+    "controls.lsrk@37 true -> false",
+    "controls.lsrk@63 > -> >=",
+    "history.lsrk@138 need>as_u64(dst.len) -> false",
+    "listing.lsrk@15 >= -> >",
+    "parts.lsrk@99 order<0 -> false"
+  ],
+  "unresolved": [],
+  "sha256": "c87f94d30aa50a5f363956bdb3286d019203871ddb938834c80d4d6abf371ea4",
+  "command": "laser build trial.lsrk --dev --lean --target=wasm32 -o trial.wasm && node $GROUP/oracle/edges.js trial.wasm"
+}

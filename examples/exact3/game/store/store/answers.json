@@ -1,6 +1,83 @@
 {
+  "arithmetic": {
+    "command": "cargo test --locked --offline --test arithmetic -- --nocapture",
+    "profiles": [
+      {
+        "flags": "-C overflow-checks=yes -C debug-assertions=no",
+        "compared": 3,
+        "outcomes": [
+          "CHECK 0 Err(\"`arithmetic::End` is not the component its list registered at index 4294967295\") 2",
+          "CHECK 1 Err(\"attempt to add with overflow\") 3",
+          "CHECK 2 Err(\"attempt to add with overflow\") 4"
+        ]
+      },
+      {
+        "flags": "-C overflow-checks=no -C debug-assertions=yes",
+        "compared": 3,
+        "outcomes": [
+          "CHECK 0 Err(\"`arithmetic::End` is not the component its list registered at index 4294967295\") 2",
+          "CHECK 1 Ok(0) 3",
+          "CHECK 2 Ok(1) 4"
+        ]
+      }
+    ]
+  },
+  "generated_history": {
+    "seed": 1735615845,
+    "transitions": 8192,
+    "rounds": 4096
+  },
+  "history_controls": [
+    "gs_history_announce",
+    "gs_history_init",
+    "gs_history_mark",
+    "gs_history_publish",
+    "gs_history_read",
+    "gs_history_turn"
+  ],
+  "stock_substitutions": {
+    "store.gs_column_find": "store::a_query_joins_filters_and_takes_options_in_entity_order_at_both_page_sizes",
+    "store.gs_column_ready": "store::rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
+    "store.gs_shared_event": "store::rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
+    "store.gs_side_event": "store::rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
+    "store.gs_allocator_request": "store::the_lowest_free_index_is_reused_first",
+    "store.gs_allocator_spawn": "store::the_lowest_free_index_is_reused_first",
+    "store.gs_allocator_despawn": "store::the_lowest_free_index_is_reused_first",
+    "store.gs_allocator_matches": "store::the_lowest_free_index_is_reused_first",
+    "store.gs_column_absent": "store::the_lowest_free_index_is_reused_first",
+    "store.gs_change": "store::rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
+    "store.gs_advance": "store::the_lowest_free_index_is_reused_first",
+    "store.gs_store_accepts": "store::a_query_joins_filters_and_takes_options_in_entity_order_at_both_page_sizes",
+    "store.gs_store_len": "store::a_query_joins_filters_and_takes_options_in_entity_order_at_both_page_sizes",
+    "store.gs_store_route": "fallback_contract::a_derived_or_owning_source_can_be_bound",
+    "store.gs_store_writable": "store::a_query_joins_filters_and_takes_options_in_entity_order_at_both_page_sizes",
+    "store.gs_column_first": "store::sparse_scans_probe_only_the_required_suffix",
+    "store.gs_column_settle": "store::rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
+    "store.gs_column_erase": "effects::mask",
+    "store.gs_column_prepare": "store::a_loop_that_writes_every_row_prepares_each_page_once_at_two_sizes",
+    "store.gs_column_detach": "effects::unique",
+    "schema.gs_schema_base": "store::a_query_joins_filters_and_takes_options_in_entity_order_at_both_page_sizes",
+    "schema.gs_schema_bind": "fallback_contract::a_derived_or_owning_source_can_be_bound",
+    "schema.gs_schema_edge": "fallback_contract::a_derived_or_owning_source_can_be_bound",
+    "schema.gs_schema_list": "store::a_query_joins_filters_and_takes_options_in_entity_order_at_both_page_sizes",
+    "schema.gs_schema_member": "store::a_query_joins_filters_and_takes_options_in_entity_order_at_both_page_sizes",
+    "history.gs_history_announce": "store::derive_marked_preserves_hashes_restores_and_last_word_presence",
+    "history.gs_history_init": "store::rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
+    "history.gs_history_mark": "store::rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
+    "history.gs_history_publish": "store::sparse_scans_probe_only_the_required_suffix",
+    "history.gs_history_read": "store::a_changed_page_is_given_with_the_span_of_its_marked_rows",
+    "history.gs_history_turn": "effects::window"
+  },
+  "generated_graph": {
+    "seed": 3344503098,
+    "rounds": 4096,
+    "transitions": 49152,
+    "refused": 18643
+  },
   "schema_controls": [
     "gs_schema_base",
+    "gs_schema_bind",
+    "gs_schema_edge",
     "gs_schema_list",
     "gs_schema_member"
   ],
@@ -8,7 +85,7 @@
     "cargo test --locked --offline --tests --no-run --message-format=json",
     "STORE_TEST_PROBE=wrong:ENTRY TEST CASE --exact --nocapture"
   ],
-  "controls": 9,
+  "controls": 8,
   "rejected": {
     "gs_column_find": "store::a_query_joins_filters_and_takes_options_in_entity_order_at_both_page_sizes",
     "gs_column_ready": "store::rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
@@ -19,7 +96,6 @@
     "gs_allocator_despawn": "store::the_lowest_free_index_is_reused_first",
     "gs_allocator_matches": "store::the_lowest_free_index_is_reused_first",
     "gs_column_absent": "store::the_lowest_free_index_is_reused_first",
-    "gs_bind": "fallback_contract::a_derived_or_owning_source_can_be_bound",
     "gs_change": "store::rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
     "gs_advance": "store::the_lowest_free_index_is_reused_first",
     "gs_store_accepts": "store::a_query_joins_filters_and_takes_options_in_entity_order_at_both_page_sizes",
@@ -30,9 +106,6 @@
     "gs_column_settle": "store::rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
     "gs_column_erase": "effects::mask",
     "gs_column_prepare": "store::a_loop_that_writes_every_row_prepares_each_page_once_at_two_sizes",
-    "gs_column_detach": "effects::unique",
-    "gs_column_turn": "effects::window",
-    "gs_column_mark": "store::the_lowest_free_index_is_reused_first",
-    "gs_column_publish": "store::sparse_scans_probe_only_the_required_suffix"
+    "gs_column_detach": "effects::unique"
   }
 }

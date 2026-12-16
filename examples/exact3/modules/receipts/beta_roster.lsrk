@@ -74,7 +74,11 @@ fn rc_verify_beta_roster(s: Slice[u8], edit dst: Slice[u8]) -> i64:
   while at<s.len:
     let key=rc_skip(s:, at:, count: 1)
     if key>=s.len: return -2
-    let i=rc_index(table: RC_NAMES, value: s.tail(key+4).take(s.read_u32_le(key)))
+    // Every locked package starts with this prefix. Skip the thirteen
+    // name probes for unrelated extras, but retain their full sort key.
+    let name=s.tail(key+4).take(s.read_u32_le(key))
+    var i=RC_FULL
+    if name.len>=7 and name.eq_at(0,b"@exact/"): i=rc_index(table: RC_NAMES, value: name)
     if rc_is(s:, at:, word: b"P"):
       if i<13: shipped=shipped|(1<<i)
       else if not extras.push(RcIndex(key:, mask: 0)): return -1

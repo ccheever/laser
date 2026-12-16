@@ -9,7 +9,7 @@ vendor/engine/model.lsrk
 vendor/host/writer.lsrk
 vendor/host/lib.lsrk
 vendor/host/build.lsrk
-vendor/diag/sha.lsrk
+vendor/host/vendor/diag/sha.lsrk
 vendor/host/identity.lsrk
 vendor/host/stage.lsrk
 vendor/host/launch.lsrk

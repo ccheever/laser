@@ -1,0 +1,105 @@
+from "text.lsrk" import base_validate
+from "name.lsrk" import forma_is_ident, forma_name_rest
+
+@export_abi
+pub fn forma_role_spelling(name: Slice[u8]) -> bool:
+	return name.len>7 and name.eq_at(0,b"-exact-") and forma_is_ident(name.tail(7))
+
+@export_abi
+pub fn forma_param_name(name: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var start: u32=0
+	var dot=name.len
+	for i in 0..<name.len:
+		let b=name[i]
+		if b==35:
+			if i==0 or start!=0: return false
+			start=i+1
+			dot=name.len
+		else if b==46:
+			if dot==name.len: dot=i
+		else if b!=47 and b!=64 and not forma_name_rest(b):
+			return false
+	if dot==name.len: return false
+	let part=name.tail(start)
+	return forma_is_ident(part.take(dot-start)) and forma_is_ident(name.tail(dot+1))
+
+// Pairs address UTF-8 bytes by [key start, value start, end). Compare
+// keys then values. Position breaks ties to preserve the Rust stable sort.
+fn forma_compare_bytes(s: Slice[u8], a, b, c, d: u32) -> u32:
+	facets no_gc, fuel
+	var i=a
+	var j=c
+	while i<b and j<d:
+		if s[i]<s[j]: return 0
+		if s[i]>s[j]: return 2
+		i+=1
+		j+=1
+	if i<b: return 2
+	if j<d: return 0
+	return 1
+
+fn forma_compare_pair(s: Slice[u8], spans: Slice[u32], a, b: u32) -> u32:
+	let i=3*a
+	let j=3*b
+	let x=forma_compare_bytes(s:, a: spans[i], b: spans[i+1], c: spans[j], d: spans[j+1])
+	if x!=1: return x
+	return forma_compare_bytes(s:, a: spans[i+1], b: spans[i+2], c: spans[j+1], d: spans[j+2])
+
+fn forma_after_pair(s: Slice[u8], spans: Slice[u32], a, b: u32) -> bool:
+	let cmp=forma_compare_pair(s:, spans:, a:, b:)
+	return cmp==2 or (cmp==1 and a>b)
+
+fn forma_sink(s: Slice[u8], spans: Slice[u32], edit order: Slice[u32], start, n: u32) -> u32:
+	facets no_gc, fuel
+	var i=start
+	while i<n/2:
+		var j=2*i+1
+		if j+1<n and forma_after_pair(s:, spans:, a: order[j+1], b: order[j]): j+=1
+		let x=order[i]
+		let y=order[j]
+		if not forma_after_pair(s:, spans:, a: y, b: x): break
+		order[i]=y
+		order[j]=x
+		i=j
+	return i
+
+@export_abi
+pub fn forma_conds_key(s: Slice[u8], spans: Slice[u32], edit order: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	let n=spans.len/3
+	if base_validate(s)!=as_u64(s.len) or spans.len%3!=0 or order.len<n: return false
+	for i in 0..<n:
+		let at=i*3
+		if spans[at]>spans[at+1] or spans[at+1]>spans[at+2] or spans[at+2]>s.len: return false
+		order[i]=i
+	var parent=n/2
+	while parent>0:
+		parent-=1
+		let settled=forma_sink(s:, spans:, edit order:, start: parent, n:)
+	var end=n
+	while end>1:
+		end-=1
+		let last=order[end]
+		order[end]=order[0]
+		order[0]=last
+		let pos=forma_sink(s:, spans:, edit order:, start: 0, n: end)
+	return true
+
+// Equally long lists represent sets, even when a repeated pair appears
+// with different multiplicity. Sort indices and skip runs of equal pairs.
+@export_abi
+pub fn forma_same_conds(s: Slice[u8], spans: Slice[u32], split: u32, edit order: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	let count=spans.len/3
+	if split!=count/2 or count%2!=0 or spans.len%3!=0 or order.len<count: return false
+	if not forma_conds_key(s:, spans:, edit order:): return false
+	var i: u32=0
+	while i<count:
+		let first=order[i]
+		if first>=split: return false
+		i+=1
+		while i<count and forma_compare_pair(s:, spans:, a: first, b: order[i])==1:
+			i+=1
+		if order[i-1]<split: return false
+	return true

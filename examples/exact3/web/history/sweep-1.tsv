@@ -568,176 +568,505 @@ route_window.lsrk	145	guards	true	refused	if guards: n=web_history_add(edit dst:
 route_window.lsrk	147	link==1	false	refused	if link==1: n=web_history_add(edit dst:, pos: n, s: b"r.addEventListener('click',e=>{if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;const a=(e.composedPath?e.composedPath():[e.target]).find(n=>n&&n.nodeType===1&&n.tagName==='A'&&n.dataset&&n.dataset.routeWindow);if(!a)return;const m=a.dataset.routeWindow,h=a.getAttribute('href');if(!h)return;e.preventDefault();routeOpenWindow(h,m==='reuse'?true:m==='new'?false:undefined);});")
 route_window.lsrk	147	link==1	true	refused	if link==1: n=web_history_add(edit dst:, pos: n, s: b"r.addEventListener('click',e=>{if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;const a=(e.composedPath?e.composedPath():[e.target]).find(n=>n&&n.nodeType===1&&n.tagName==='A'&&n.dataset&&n.dataset.routeWindow);if(!a)return;const m=a.dataset.routeWindow,h=a.getAttribute('href');if(!h)return;e.preventDefault();routeOpenWindow(h,m==='reuse'?true:m==='new'?false:undefined);});")
 route_window.lsrk	147	==	!=	refused	if link==1: n=web_history_add(edit dst:, pos: n, s: b"r.addEventListener('click',e=>{if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;const a=(e.composedPath?e.composedPath():[e.target]).find(n=>n&&n.nodeType===1&&n.tagName==='A'&&n.dataset&&n.dataset.routeWindow);if(!a)return;const m=a.dataset.routeWindow,h=a.getAttribute('href');if(!h)return;e.preventDefault();routeOpenWindow(h,m==='reuse'?true:m==='new'?false:undefined);});")
-script_parts.lsrk	8	m.len!=5 or m[1]>1 or m[2]>1023 or m[3]>1 or m[4]>255	false	refused	if m.len!=5 or m[1]>1 or m[2]>1023 or m[3]>1 or m[4]>255: return -3
-script_parts.lsrk	8	m.len!=5 or m[1]>1 or m[2]>1023 or m[3]>1 or m[4]>255	true	refused	if m.len!=5 or m[1]>1 or m[2]>1023 or m[3]>1 or m[4]>255: return -3
-script_parts.lsrk	8	!=	==	refused	if m.len!=5 or m[1]>1 or m[2]>1023 or m[3]>1 or m[4]>255: return -3
-script_parts.lsrk	8	or	and	refused	if m.len!=5 or m[1]>1 or m[2]>1023 or m[3]>1 or m[4]>255: return -3
-script_parts.lsrk	8	>	>=	refused	if m.len!=5 or m[1]>1 or m[2]>1023 or m[3]>1 or m[4]>255: return -3
-script_parts.lsrk	8	or	and	refused	if m.len!=5 or m[1]>1 or m[2]>1023 or m[3]>1 or m[4]>255: return -3
-script_parts.lsrk	8	>	>=	refused	if m.len!=5 or m[1]>1 or m[2]>1023 or m[3]>1 or m[4]>255: return -3
-script_parts.lsrk	8	or	and	refused	if m.len!=5 or m[1]>1 or m[2]>1023 or m[3]>1 or m[4]>255: return -3
-script_parts.lsrk	8	>	>=	refused	if m.len!=5 or m[1]>1 or m[2]>1023 or m[3]>1 or m[4]>255: return -3
-script_parts.lsrk	8	or	and	refused	if m.len!=5 or m[1]>1 or m[2]>1023 or m[3]>1 or m[4]>255: return -3
-script_parts.lsrk	8	>	>=	refused	if m.len!=5 or m[1]>1 or m[2]>1023 or m[3]>1 or m[4]>255: return -3
-script_parts.lsrk	9	base_validate(s)!=as_u64(s.len)	false	timeout	if base_validate(s)!=as_u64(s.len): return -2
-script_parts.lsrk	9	base_validate(s)!=as_u64(s.len)	true	refused	if base_validate(s)!=as_u64(s.len): return -2
-script_parts.lsrk	9	!=	==	refused	if base_validate(s)!=as_u64(s.len): return -2
-script_parts.lsrk	11	!=	==	refused	var escaped=(m[2]&256)!=0
-script_parts.lsrk	14	i<s.len	false	refused	while i<s.len:
-script_parts.lsrk	14	<	<=	refused	while i<s.len:
-script_parts.lsrk	16	m[1]==1 and quote!=0	false	refused	if m[1]==1 and quote!=0:
-script_parts.lsrk	16	m[1]==1 and quote!=0	true	refused	if m[1]==1 and quote!=0:
-script_parts.lsrk	16	==	!=	refused	if m[1]==1 and quote!=0:
-script_parts.lsrk	16	and	or	refused	if m[1]==1 and quote!=0:
-script_parts.lsrk	16	!=	==	refused	if m[1]==1 and quote!=0:
-script_parts.lsrk	17	escaped	false	refused	if escaped: escaped=false
-script_parts.lsrk	17	escaped	true	refused	if escaped: escaped=false
-script_parts.lsrk	17	false	true	refused	if escaped: escaped=false
-script_parts.lsrk	18	ch==92	false	refused	else if ch==92: escaped=true
-script_parts.lsrk	18	ch==92	true	refused	else if ch==92: escaped=true
-script_parts.lsrk	18	==	!=	refused	else if ch==92: escaped=true
-script_parts.lsrk	18	true	false	refused	else if ch==92: escaped=true
-script_parts.lsrk	19	ch==quote	false	refused	else if ch==quote: quote=0
-script_parts.lsrk	19	ch==quote	true	refused	else if ch==quote: quote=0
-script_parts.lsrk	19	==	!=	refused	else if ch==quote: quote=0
-script_parts.lsrk	20	m[1]==1 and (ch==39 or ch==34 or ch==96)	false	refused	else if m[1]==1 and (ch==39 or ch==34 or ch==96):
-script_parts.lsrk	20	m[1]==1 and (ch==39 or ch==34 or ch==96)	true	refused	else if m[1]==1 and (ch==39 or ch==34 or ch==96):
-script_parts.lsrk	20	==	!=	refused	else if m[1]==1 and (ch==39 or ch==34 or ch==96):
-script_parts.lsrk	20	and	or	refused	else if m[1]==1 and (ch==39 or ch==34 or ch==96):
-script_parts.lsrk	20	==	!=	refused	else if m[1]==1 and (ch==39 or ch==34 or ch==96):
-script_parts.lsrk	20	or	and	refused	else if m[1]==1 and (ch==39 or ch==34 or ch==96):
-script_parts.lsrk	20	==	!=	refused	else if m[1]==1 and (ch==39 or ch==34 or ch==96):
-script_parts.lsrk	20	or	and	refused	else if m[1]==1 and (ch==39 or ch==34 or ch==96):
-script_parts.lsrk	20	==	!=	refused	else if m[1]==1 and (ch==39 or ch==34 or ch==96):
-script_parts.lsrk	22	(i!=0 or m[3]==0) and as_u32(ch)==m[4]	false	refused	else if (i!=0 or m[3]==0) and as_u32(ch)==m[4]:
-script_parts.lsrk	22	(i!=0 or m[3]==0) and as_u32(ch)==m[4]	true	refused	else if (i!=0 or m[3]==0) and as_u32(ch)==m[4]:
-script_parts.lsrk	22	!=	==	refused	else if (i!=0 or m[3]==0) and as_u32(ch)==m[4]:
-script_parts.lsrk	22	or	and	refused	else if (i!=0 or m[3]==0) and as_u32(ch)==m[4]:
-script_parts.lsrk	22	==	!=	refused	else if (i!=0 or m[3]==0) and as_u32(ch)==m[4]:
-script_parts.lsrk	22	and	or	refused	else if (i!=0 or m[3]==0) and as_u32(ch)==m[4]:
-script_parts.lsrk	22	==	!=	refused	else if (i!=0 or m[3]==0) and as_u32(ch)==m[4]:
-script_parts.lsrk	23	m[1]==0 or ident==0 or not web_history_ident(s:, at: i)	false	refused	if m[1]==0 or ident==0 or not web_history_ident(s:, at: i):
-script_parts.lsrk	23	m[1]==0 or ident==0 or not web_history_ident(s:, at: i)	true	refused	if m[1]==0 or ident==0 or not web_history_ident(s:, at: i):
-script_parts.lsrk	23	==	!=	refused	if m[1]==0 or ident==0 or not web_history_ident(s:, at: i):
-script_parts.lsrk	23	or	and	refused	if m[1]==0 or ident==0 or not web_history_ident(s:, at: i):
-script_parts.lsrk	23	==	!=	refused	if m[1]==0 or ident==0 or not web_history_ident(s:, at: i):
-script_parts.lsrk	23	or	and	refused	if m[1]==0 or ident==0 or not web_history_ident(s:, at: i):
-script_parts.lsrk	23	not	(removed)	refused	if m[1]==0 or ident==0 or not web_history_ident(s:, at: i):
-script_parts.lsrk	26	m[1]==1 and web_history_ident(s:, at: i)	false	refused	if m[1]==1 and web_history_ident(s:, at: i): ident=512
-script_parts.lsrk	26	m[1]==1 and web_history_ident(s:, at: i)	true	refused	if m[1]==1 and web_history_ident(s:, at: i): ident=512
-script_parts.lsrk	26	==	!=	refused	if m[1]==1 and web_history_ident(s:, at: i): ident=512
-script_parts.lsrk	26	and	or	refused	if m[1]==1 and web_history_ident(s:, at: i): ident=512
-script_parts.lsrk	29	escaped	false	refused	if escaped: state=state|256
-script_parts.lsrk	29	escaped	true	refused	if escaped: state=state|256
-script_parts.lsrk	37	m.len!=4 or m[1]>1 or m[2]>1 or m[3]==0 or m[3]>data.len	false	refused	if m.len!=4 or m[1]>1 or m[2]>1 or m[3]==0 or m[3]>data.len: return -3
-script_parts.lsrk	37	m.len!=4 or m[1]>1 or m[2]>1 or m[3]==0 or m[3]>data.len	true	refused	if m.len!=4 or m[1]>1 or m[2]>1 or m[3]==0 or m[3]>data.len: return -3
-script_parts.lsrk	37	!=	==	refused	if m.len!=4 or m[1]>1 or m[2]>1 or m[3]==0 or m[3]>data.len: return -3
-script_parts.lsrk	37	or	and	refused	if m.len!=4 or m[1]>1 or m[2]>1 or m[3]==0 or m[3]>data.len: return -3
-script_parts.lsrk	37	>	>=	refused	if m.len!=4 or m[1]>1 or m[2]>1 or m[3]==0 or m[3]>data.len: return -3
-script_parts.lsrk	37	or	and	refused	if m.len!=4 or m[1]>1 or m[2]>1 or m[3]==0 or m[3]>data.len: return -3
-script_parts.lsrk	37	>	>=	refused	if m.len!=4 or m[1]>1 or m[2]>1 or m[3]==0 or m[3]>data.len: return -3
-script_parts.lsrk	37	or	and	refused	if m.len!=4 or m[1]>1 or m[2]>1 or m[3]==0 or m[3]>data.len: return -3
-script_parts.lsrk	37	==	!=	refused	if m.len!=4 or m[1]>1 or m[2]>1 or m[3]==0 or m[3]>data.len: return -3
-script_parts.lsrk	37	or	and	refused	if m.len!=4 or m[1]>1 or m[2]>1 or m[3]==0 or m[3]>data.len: return -3
-script_parts.lsrk	37	>	>=	refused	if m.len!=4 or m[1]>1 or m[2]>1 or m[3]==0 or m[3]>data.len: return -3
-script_parts.lsrk	40	base_validate(key)!=as_u64(key.len)	false	refused	if base_validate(key)!=as_u64(key.len): return -2
-script_parts.lsrk	40	base_validate(key)!=as_u64(key.len)	true	refused	if base_validate(key)!=as_u64(key.len): return -2
-script_parts.lsrk	40	!=	==	refused	if base_validate(key)!=as_u64(key.len): return -2
-script_parts.lsrk	42	web_history_matches(s: text, at: 0, word: key)	false	refused	if web_history_matches(s: text, at: 0, word: key):
-script_parts.lsrk	42	web_history_matches(s: text, at: 0, word: key)	true	refused	if web_history_matches(s: text, at: 0, word: key):
-script_parts.lsrk	44	m[2]==1	false	refused	if m[2]==1:
-script_parts.lsrk	44	m[2]==1	true	refused	if m[2]==1:
-script_parts.lsrk	44	==	!=	refused	if m[2]==1:
-script_parts.lsrk	46	m[1]==1 and web_history_before(s: key, at: key.len)	false	refused	if m[1]==1 and web_history_before(s: key, at: key.len):
-script_parts.lsrk	46	m[1]==1 and web_history_before(s: key, at: key.len)	true	refused	if m[1]==1 and web_history_before(s: key, at: key.len):
-script_parts.lsrk	46	==	!=	refused	if m[1]==1 and web_history_before(s: key, at: key.len):
-script_parts.lsrk	46	and	or	refused	if m[1]==1 and web_history_before(s: key, at: key.len):
-script_parts.lsrk	48	web_history_ident(s: text, at: key.len)	false	refused	if web_history_ident(s: text, at: key.len): result=0
-script_parts.lsrk	48	web_history_ident(s: text, at: key.len)	true	refused	if web_history_ident(s: text, at: key.len): result=0
-script_parts.lsrk	56	m.len!=5 or m[1]>1 or m[2]>1 or m[3]>1 or m[4]>2	false	refused	if m.len!=5 or m[1]>1 or m[2]>1 or m[3]>1 or m[4]>2: return -3
-script_parts.lsrk	56	m.len!=5 or m[1]>1 or m[2]>1 or m[3]>1 or m[4]>2	true	refused	if m.len!=5 or m[1]>1 or m[2]>1 or m[3]>1 or m[4]>2: return -3
-script_parts.lsrk	56	!=	==	refused	if m.len!=5 or m[1]>1 or m[2]>1 or m[3]>1 or m[4]>2: return -3
-script_parts.lsrk	56	or	and	refused	if m.len!=5 or m[1]>1 or m[2]>1 or m[3]>1 or m[4]>2: return -3
-script_parts.lsrk	56	>	>=	refused	if m.len!=5 or m[1]>1 or m[2]>1 or m[3]>1 or m[4]>2: return -3
-script_parts.lsrk	56	or	and	refused	if m.len!=5 or m[1]>1 or m[2]>1 or m[3]>1 or m[4]>2: return -3
-script_parts.lsrk	56	>	>=	refused	if m.len!=5 or m[1]>1 or m[2]>1 or m[3]>1 or m[4]>2: return -3
-script_parts.lsrk	56	or	and	refused	if m.len!=5 or m[1]>1 or m[2]>1 or m[3]>1 or m[4]>2: return -3
-script_parts.lsrk	56	>	>=	refused	if m.len!=5 or m[1]>1 or m[2]>1 or m[3]>1 or m[4]>2: return -3
-script_parts.lsrk	56	or	and	refused	if m.len!=5 or m[1]>1 or m[2]>1 or m[3]>1 or m[4]>2: return -3
-script_parts.lsrk	56	>	>=	refused	if m.len!=5 or m[1]>1 or m[2]>1 or m[3]>1 or m[4]>2: return -3
-script_parts.lsrk	57	base_validate(key)!=as_u64(key.len)	false	timeout	if base_validate(key)!=as_u64(key.len): return -2
-script_parts.lsrk	57	base_validate(key)!=as_u64(key.len)	true	refused	if base_validate(key)!=as_u64(key.len): return -2
-script_parts.lsrk	57	!=	==	refused	if base_validate(key)!=as_u64(key.len): return -2
-script_parts.lsrk	58	dst.len==0	false	refused	if dst.len==0: return -1
-script_parts.lsrk	58	dst.len==0	true	refused	if dst.len==0: return -1
-script_parts.lsrk	58	==	!=	refused	if dst.len==0: return -1
-script_parts.lsrk	60	m[4]==1	false	refused	if m[4]==1:
-script_parts.lsrk	60	m[4]==1	true	refused	if m[4]==1:
-script_parts.lsrk	60	==	!=	refused	if m[4]==1:
-script_parts.lsrk	62	m[3]==1	false	refused	if m[3]==1: n=web_history_add(edit dst:, pos: n, s: b"keptFinish();")
-script_parts.lsrk	62	m[3]==1	true	refused	if m[3]==1: n=web_history_add(edit dst:, pos: n, s: b"keptFinish();")
-script_parts.lsrk	62	==	!=	refused	if m[3]==1: n=web_history_add(edit dst:, pos: n, s: b"keptFinish();")
-script_parts.lsrk	65	m[1]==1	false	refused	if m[1]==1: n=web_history_add(edit dst:, pos: n, s: b"event attachment needs exactly one \"")
-script_parts.lsrk	65	m[1]==1	true	refused	if m[1]==1: n=web_history_add(edit dst:, pos: n, s: b"event attachment needs exactly one \"")
-script_parts.lsrk	65	==	!=	refused	if m[1]==1: n=web_history_add(edit dst:, pos: n, s: b"event attachment needs exactly one \"")
-script_parts.lsrk	67	m[2]==0	false	refused	if m[2]==0: return n
-script_parts.lsrk	67	m[2]==0	true	refused	if m[2]==0: return n
-script_parts.lsrk	67	==	!=	refused	if m[2]==0: return n
-script_parts.lsrk	81	m[0]==3	false	refused	if m[0]==3:
-script_parts.lsrk	81	m[0]==3	true	refused	if m[0]==3:
-script_parts.lsrk	81	==	!=	refused	if m[0]==3:
-script_parts.lsrk	82	m.len!=3 or data.len!=0	false	refused	if m.len!=3 or data.len!=0: return -3
-script_parts.lsrk	82	m.len!=3 or data.len!=0	true	refused	if m.len!=3 or data.len!=0: return -3
-script_parts.lsrk	82	!=	==	refused	if m.len!=3 or data.len!=0: return -3
-script_parts.lsrk	82	or	and	refused	if m.len!=3 or data.len!=0: return -3
-script_parts.lsrk	82	!=	==	refused	if m.len!=3 or data.len!=0: return -3
-script_parts.lsrk	83	m[1]!=2	false	refused	if m[1]!=2:
-script_parts.lsrk	83	m[1]!=2	true	refused	if m[1]!=2:
-script_parts.lsrk	83	!=	==	refused	if m[1]!=2:
-script_parts.lsrk	84	m[1]!=1 and m[1]!=10 and m[1]!=13 and m[1]!=15	false	refused	if m[1]!=1 and m[1]!=10 and m[1]!=13 and m[1]!=15: return -3
-script_parts.lsrk	84	m[1]!=1 and m[1]!=10 and m[1]!=13 and m[1]!=15	true	refused	if m[1]!=1 and m[1]!=10 and m[1]!=13 and m[1]!=15: return -3
-script_parts.lsrk	84	!=	==	refused	if m[1]!=1 and m[1]!=10 and m[1]!=13 and m[1]!=15: return -3
-script_parts.lsrk	84	and	or	refused	if m[1]!=1 and m[1]!=10 and m[1]!=13 and m[1]!=15: return -3
-script_parts.lsrk	84	!=	==	refused	if m[1]!=1 and m[1]!=10 and m[1]!=13 and m[1]!=15: return -3
-script_parts.lsrk	84	and	or	refused	if m[1]!=1 and m[1]!=10 and m[1]!=13 and m[1]!=15: return -3
-script_parts.lsrk	84	!=	==	refused	if m[1]!=1 and m[1]!=10 and m[1]!=13 and m[1]!=15: return -3
-script_parts.lsrk	84	and	or	refused	if m[1]!=1 and m[1]!=10 and m[1]!=13 and m[1]!=15: return -3
-script_parts.lsrk	84	!=	==	refused	if m[1]!=1 and m[1]!=10 and m[1]!=13 and m[1]!=15: return -3
-script_parts.lsrk	89	m.len<4 or data.len!=12	false	refused	if m.len<4 or data.len!=12: return -3
-script_parts.lsrk	89	m.len<4 or data.len!=12	true	refused	if m.len<4 or data.len!=12: return -3
-script_parts.lsrk	89	<	<=	refused	if m.len<4 or data.len!=12: return -3
-script_parts.lsrk	89	or	and	refused	if m.len<4 or data.len!=12: return -3
-script_parts.lsrk	89	!=	==	refused	if m.len<4 or data.len!=12: return -3
-script_parts.lsrk	92	m.len==4 or (m[1]==1 and m[2]==0)	false	refused	if m.len==4 or (m[1]==1 and m[2]==0): return n
-script_parts.lsrk	92	m.len==4 or (m[1]==1 and m[2]==0)	true	refused	if m.len==4 or (m[1]==1 and m[2]==0): return n
-script_parts.lsrk	92	==	!=	refused	if m.len==4 or (m[1]==1 and m[2]==0): return n
-script_parts.lsrk	92	or	and	refused	if m.len==4 or (m[1]==1 and m[2]==0): return n
-script_parts.lsrk	92	==	!=	refused	if m.len==4 or (m[1]==1 and m[2]==0): return n
-script_parts.lsrk	92	and	or	refused	if m.len==4 or (m[1]==1 and m[2]==0): return n
-script_parts.lsrk	92	==	!=	refused	if m.len==4 or (m[1]==1 and m[2]==0): return n
-script_parts.lsrk	93	m[1]==1	false	refused	if m[1]==1: return web_history_pass(edit dst:, pos: n, old: WEB_HISTORY_SCRIPT_OLD_2, fresh: WEB_HISTORY_SCRIPT_NEW_2)
-script_parts.lsrk	93	m[1]==1	true	refused	if m[1]==1: return web_history_pass(edit dst:, pos: n, old: WEB_HISTORY_SCRIPT_OLD_2, fresh: WEB_HISTORY_SCRIPT_NEW_2)
-script_parts.lsrk	93	==	!=	refused	if m[1]==1: return web_history_pass(edit dst:, pos: n, old: WEB_HISTORY_SCRIPT_OLD_2, fresh: WEB_HISTORY_SCRIPT_NEW_2)
-script_parts.lsrk	94	m[3]==1	false	refused	if m[3]==1: n=web_history_pass(edit dst:, pos: n, old: WEB_HISTORY_SCRIPT_OLD_3, fresh: WEB_HISTORY_SCRIPT_NEW_3)
-script_parts.lsrk	94	m[3]==1	true	refused	if m[3]==1: n=web_history_pass(edit dst:, pos: n, old: WEB_HISTORY_SCRIPT_OLD_3, fresh: WEB_HISTORY_SCRIPT_NEW_3)
-script_parts.lsrk	94	==	!=	refused	if m[3]==1: n=web_history_pass(edit dst:, pos: n, old: WEB_HISTORY_SCRIPT_OLD_3, fresh: WEB_HISTORY_SCRIPT_NEW_3)
-script_parts.lsrk	102	m.len==0	false	refused	if m.len==0: return -3
-script_parts.lsrk	102	m.len==0	true	refused	if m.len==0: return -3
-script_parts.lsrk	102	==	!=	refused	if m.len==0: return -3
-script_parts.lsrk	103	m[0]==0	false	refused	if m[0]==0: return web_history_seek(m:, s: data, edit dst:)
-script_parts.lsrk	103	m[0]==0	true	refused	if m[0]==0: return web_history_seek(m:, s: data, edit dst:)
-script_parts.lsrk	103	==	!=	refused	if m[0]==0: return web_history_seek(m:, s: data, edit dst:)
-script_parts.lsrk	104	m[0]==1	false	refused	if m[0]==1: return web_history_verify(m:, data:, edit dst:)
-script_parts.lsrk	104	m[0]==1	true	refused	if m[0]==1: return web_history_verify(m:, data:, edit dst:)
-script_parts.lsrk	104	==	!=	refused	if m[0]==1: return web_history_verify(m:, data:, edit dst:)
-script_parts.lsrk	105	m[0]==3 or m[0]==4	false	refused	if m[0]==3 or m[0]==4: return web_history_passes(m:, data:, edit dst:)
-script_parts.lsrk	105	m[0]==3 or m[0]==4	true	refused	if m[0]==3 or m[0]==4: return web_history_passes(m:, data:, edit dst:)
-script_parts.lsrk	105	==	!=	refused	if m[0]==3 or m[0]==4: return web_history_passes(m:, data:, edit dst:)
-script_parts.lsrk	105	or	and	refused	if m[0]==3 or m[0]==4: return web_history_passes(m:, data:, edit dst:)
-script_parts.lsrk	105	==	!=	refused	if m[0]==3 or m[0]==4: return web_history_passes(m:, data:, edit dst:)
-script_parts.lsrk	106	m[0]==2	false	refused	if m[0]==2: return web_history_hook_part(m:, key: data, edit dst:)
-script_parts.lsrk	106	m[0]==2	true	refused	if m[0]==2: return web_history_hook_part(m:, key: data, edit dst:)
-script_parts.lsrk	106	==	!=	refused	if m[0]==2: return web_history_hook_part(m:, key: data, edit dst:)
+script_parts.lsrk	10	m.len!=5 or m[1]>1 or m[2]>1023 or m[3]>1 or m[4]>256	false	pending	if m.len!=5 or m[1]>1 or m[2]>1023 or m[3]>1 or m[4]>256: return -3
+script_parts.lsrk	10	m.len!=5 or m[1]>1 or m[2]>1023 or m[3]>1 or m[4]>256	true	pending	if m.len!=5 or m[1]>1 or m[2]>1023 or m[3]>1 or m[4]>256: return -3
+script_parts.lsrk	10	!=	==	refused	if m.len!=5 or m[1]>1 or m[2]>1023 or m[3]>1 or m[4]>256: return -3
+script_parts.lsrk	10	or	and	pending	if m.len!=5 or m[1]>1 or m[2]>1023 or m[3]>1 or m[4]>256: return -3
+script_parts.lsrk	10	>	>=	pending	if m.len!=5 or m[1]>1 or m[2]>1023 or m[3]>1 or m[4]>256: return -3
+script_parts.lsrk	10	or	and	pending	if m.len!=5 or m[1]>1 or m[2]>1023 or m[3]>1 or m[4]>256: return -3
+script_parts.lsrk	10	>	>=	pending	if m.len!=5 or m[1]>1 or m[2]>1023 or m[3]>1 or m[4]>256: return -3
+script_parts.lsrk	10	or	and	pending	if m.len!=5 or m[1]>1 or m[2]>1023 or m[3]>1 or m[4]>256: return -3
+script_parts.lsrk	10	>	>=	pending	if m.len!=5 or m[1]>1 or m[2]>1023 or m[3]>1 or m[4]>256: return -3
+script_parts.lsrk	10	or	and	pending	if m.len!=5 or m[1]>1 or m[2]>1023 or m[3]>1 or m[4]>256: return -3
+script_parts.lsrk	10	>	>=	pending	if m.len!=5 or m[1]>1 or m[2]>1023 or m[3]>1 or m[4]>256: return -3
+script_parts.lsrk	11	base_validate(s)!=as_u64(s.len)	false	pending	if base_validate(s)!=as_u64(s.len): return -2
+script_parts.lsrk	11	base_validate(s)!=as_u64(s.len)	true	pending	if base_validate(s)!=as_u64(s.len): return -2
+script_parts.lsrk	11	!=	==	refused	if base_validate(s)!=as_u64(s.len): return -2
+script_parts.lsrk	13	!=	==	refused	var escaped=(m[2]&256)!=0
+script_parts.lsrk	16	i<s.len	false	pending	while i<s.len:
+script_parts.lsrk	16	<	<=	refused	while i<s.len:
+script_parts.lsrk	18	m[1]==1 and quote!=0	false	pending	if m[1]==1 and quote!=0:
+script_parts.lsrk	18	m[1]==1 and quote!=0	true	pending	if m[1]==1 and quote!=0:
+script_parts.lsrk	18	==	!=	refused	if m[1]==1 and quote!=0:
+script_parts.lsrk	18	and	or	pending	if m[1]==1 and quote!=0:
+script_parts.lsrk	18	!=	==	refused	if m[1]==1 and quote!=0:
+script_parts.lsrk	19	escaped	false	pending	if escaped: escaped=false
+script_parts.lsrk	19	escaped	true	pending	if escaped: escaped=false
+script_parts.lsrk	19	false	true	pending	if escaped: escaped=false
+script_parts.lsrk	20	ch==92	false	pending	else if ch==92: escaped=true
+script_parts.lsrk	20	ch==92	true	pending	else if ch==92: escaped=true
+script_parts.lsrk	20	==	!=	refused	else if ch==92: escaped=true
+script_parts.lsrk	20	true	false	pending	else if ch==92: escaped=true
+script_parts.lsrk	21	ch==quote	false	pending	else if ch==quote: quote=0
+script_parts.lsrk	21	ch==quote	true	pending	else if ch==quote: quote=0
+script_parts.lsrk	21	==	!=	refused	else if ch==quote: quote=0
+script_parts.lsrk	22	m[1]==1 and (ch==39 or ch==34 or ch==96)	false	pending	else if m[1]==1 and (ch==39 or ch==34 or ch==96):
+script_parts.lsrk	22	m[1]==1 and (ch==39 or ch==34 or ch==96)	true	pending	else if m[1]==1 and (ch==39 or ch==34 or ch==96):
+script_parts.lsrk	22	==	!=	refused	else if m[1]==1 and (ch==39 or ch==34 or ch==96):
+script_parts.lsrk	22	and	or	refused	else if m[1]==1 and (ch==39 or ch==34 or ch==96):
+script_parts.lsrk	22	==	!=	refused	else if m[1]==1 and (ch==39 or ch==34 or ch==96):
+script_parts.lsrk	22	or	and	refused	else if m[1]==1 and (ch==39 or ch==34 or ch==96):
+script_parts.lsrk	22	==	!=	refused	else if m[1]==1 and (ch==39 or ch==34 or ch==96):
+script_parts.lsrk	22	or	and	refused	else if m[1]==1 and (ch==39 or ch==34 or ch==96):
+script_parts.lsrk	22	==	!=	refused	else if m[1]==1 and (ch==39 or ch==34 or ch==96):
+script_parts.lsrk	24	m[4]==256	false	pending	else if m[4]==256:
+script_parts.lsrk	24	m[4]==256	true	pending	else if m[4]==256:
+script_parts.lsrk	24	==	!=	refused	else if m[4]==256:
+script_parts.lsrk	26	(i!=0 or m[3]==0) and as_u32(ch)==m[4]	false	pending	else if (i!=0 or m[3]==0) and as_u32(ch)==m[4]:
+script_parts.lsrk	26	(i!=0 or m[3]==0) and as_u32(ch)==m[4]	true	pending	else if (i!=0 or m[3]==0) and as_u32(ch)==m[4]:
+script_parts.lsrk	26	!=	==	refused	else if (i!=0 or m[3]==0) and as_u32(ch)==m[4]:
+script_parts.lsrk	26	or	and	pending	else if (i!=0 or m[3]==0) and as_u32(ch)==m[4]:
+script_parts.lsrk	26	==	!=	refused	else if (i!=0 or m[3]==0) and as_u32(ch)==m[4]:
+script_parts.lsrk	26	and	or	refused	else if (i!=0 or m[3]==0) and as_u32(ch)==m[4]:
+script_parts.lsrk	26	==	!=	refused	else if (i!=0 or m[3]==0) and as_u32(ch)==m[4]:
+script_parts.lsrk	27	m[1]==0 or ident==0 or not web_history_ident(s:, at: i)	false	pending	if m[1]==0 or ident==0 or not web_history_ident(s:, at: i):
+script_parts.lsrk	27	m[1]==0 or ident==0 or not web_history_ident(s:, at: i)	true	pending	if m[1]==0 or ident==0 or not web_history_ident(s:, at: i):
+script_parts.lsrk	27	==	!=	refused	if m[1]==0 or ident==0 or not web_history_ident(s:, at: i):
+script_parts.lsrk	27	or	and	pending	if m[1]==0 or ident==0 or not web_history_ident(s:, at: i):
+script_parts.lsrk	27	==	!=	refused	if m[1]==0 or ident==0 or not web_history_ident(s:, at: i):
+script_parts.lsrk	27	or	and	pending	if m[1]==0 or ident==0 or not web_history_ident(s:, at: i):
+script_parts.lsrk	27	not	(removed)	pending	if m[1]==0 or ident==0 or not web_history_ident(s:, at: i):
+script_parts.lsrk	30	m[1]==1 and web_history_ident(s:, at: i)	false	pending	if m[1]==1 and web_history_ident(s:, at: i): ident=512
+script_parts.lsrk	30	m[1]==1 and web_history_ident(s:, at: i)	true	pending	if m[1]==1 and web_history_ident(s:, at: i): ident=512
+script_parts.lsrk	30	==	!=	refused	if m[1]==1 and web_history_ident(s:, at: i): ident=512
+script_parts.lsrk	30	and	or	pending	if m[1]==1 and web_history_ident(s:, at: i): ident=512
+script_parts.lsrk	33	escaped	false	pending	if escaped: state=state|256
+script_parts.lsrk	33	escaped	true	pending	if escaped: state=state|256
+script_parts.lsrk	41	m.len!=4 or m[1]>1 or m[2]>1 or m[3]==0 or m[3]>data.len	false	pending	if m.len!=4 or m[1]>1 or m[2]>1 or m[3]==0 or m[3]>data.len: return -3
+script_parts.lsrk	41	m.len!=4 or m[1]>1 or m[2]>1 or m[3]==0 or m[3]>data.len	true	pending	if m.len!=4 or m[1]>1 or m[2]>1 or m[3]==0 or m[3]>data.len: return -3
+script_parts.lsrk	41	!=	==	refused	if m.len!=4 or m[1]>1 or m[2]>1 or m[3]==0 or m[3]>data.len: return -3
+script_parts.lsrk	41	or	and	pending	if m.len!=4 or m[1]>1 or m[2]>1 or m[3]==0 or m[3]>data.len: return -3
+script_parts.lsrk	41	>	>=	pending	if m.len!=4 or m[1]>1 or m[2]>1 or m[3]==0 or m[3]>data.len: return -3
+script_parts.lsrk	41	or	and	pending	if m.len!=4 or m[1]>1 or m[2]>1 or m[3]==0 or m[3]>data.len: return -3
+script_parts.lsrk	41	>	>=	pending	if m.len!=4 or m[1]>1 or m[2]>1 or m[3]==0 or m[3]>data.len: return -3
+script_parts.lsrk	41	or	and	pending	if m.len!=4 or m[1]>1 or m[2]>1 or m[3]==0 or m[3]>data.len: return -3
+script_parts.lsrk	41	==	!=	refused	if m.len!=4 or m[1]>1 or m[2]>1 or m[3]==0 or m[3]>data.len: return -3
+script_parts.lsrk	41	or	and	pending	if m.len!=4 or m[1]>1 or m[2]>1 or m[3]==0 or m[3]>data.len: return -3
+script_parts.lsrk	41	>	>=	pending	if m.len!=4 or m[1]>1 or m[2]>1 or m[3]==0 or m[3]>data.len: return -3
+script_parts.lsrk	44	base_validate(key)!=as_u64(key.len)	false	pending	if base_validate(key)!=as_u64(key.len): return -2
+script_parts.lsrk	44	base_validate(key)!=as_u64(key.len)	true	pending	if base_validate(key)!=as_u64(key.len): return -2
+script_parts.lsrk	44	!=	==	refused	if base_validate(key)!=as_u64(key.len): return -2
+script_parts.lsrk	46	web_history_matches(s: text, at: 0, word: key)	false	pending	if web_history_matches(s: text, at: 0, word: key):
+script_parts.lsrk	46	web_history_matches(s: text, at: 0, word: key)	true	pending	if web_history_matches(s: text, at: 0, word: key):
+script_parts.lsrk	48	m[2]==1	false	pending	if m[2]==1:
+script_parts.lsrk	48	m[2]==1	true	pending	if m[2]==1:
+script_parts.lsrk	48	==	!=	refused	if m[2]==1:
+script_parts.lsrk	50	m[1]==1 and web_history_before(s: key, at: key.len)	false	pending	if m[1]==1 and web_history_before(s: key, at: key.len):
+script_parts.lsrk	50	m[1]==1 and web_history_before(s: key, at: key.len)	true	pending	if m[1]==1 and web_history_before(s: key, at: key.len):
+script_parts.lsrk	50	==	!=	refused	if m[1]==1 and web_history_before(s: key, at: key.len):
+script_parts.lsrk	50	and	or	pending	if m[1]==1 and web_history_before(s: key, at: key.len):
+script_parts.lsrk	52	web_history_ident(s: text, at: key.len)	false	pending	if web_history_ident(s: text, at: key.len): result=0
+script_parts.lsrk	52	web_history_ident(s: text, at: key.len)	true	pending	if web_history_ident(s: text, at: key.len): result=0
+script_parts.lsrk	60	m.len!=5 or m[1]>1 or m[2]>1 or m[3]>1 or m[4]>2	false	pending	if m.len!=5 or m[1]>1 or m[2]>1 or m[3]>1 or m[4]>2: return -3
+script_parts.lsrk	60	m.len!=5 or m[1]>1 or m[2]>1 or m[3]>1 or m[4]>2	true	pending	if m.len!=5 or m[1]>1 or m[2]>1 or m[3]>1 or m[4]>2: return -3
+script_parts.lsrk	60	!=	==	refused	if m.len!=5 or m[1]>1 or m[2]>1 or m[3]>1 or m[4]>2: return -3
+script_parts.lsrk	60	or	and	pending	if m.len!=5 or m[1]>1 or m[2]>1 or m[3]>1 or m[4]>2: return -3
+script_parts.lsrk	60	>	>=	pending	if m.len!=5 or m[1]>1 or m[2]>1 or m[3]>1 or m[4]>2: return -3
+script_parts.lsrk	60	or	and	pending	if m.len!=5 or m[1]>1 or m[2]>1 or m[3]>1 or m[4]>2: return -3
+script_parts.lsrk	60	>	>=	pending	if m.len!=5 or m[1]>1 or m[2]>1 or m[3]>1 or m[4]>2: return -3
+script_parts.lsrk	60	or	and	pending	if m.len!=5 or m[1]>1 or m[2]>1 or m[3]>1 or m[4]>2: return -3
+script_parts.lsrk	60	>	>=	pending	if m.len!=5 or m[1]>1 or m[2]>1 or m[3]>1 or m[4]>2: return -3
+script_parts.lsrk	60	or	and	pending	if m.len!=5 or m[1]>1 or m[2]>1 or m[3]>1 or m[4]>2: return -3
+script_parts.lsrk	60	>	>=	pending	if m.len!=5 or m[1]>1 or m[2]>1 or m[3]>1 or m[4]>2: return -3
+script_parts.lsrk	61	base_validate(key)!=as_u64(key.len)	false	pending	if base_validate(key)!=as_u64(key.len): return -2
+script_parts.lsrk	61	base_validate(key)!=as_u64(key.len)	true	pending	if base_validate(key)!=as_u64(key.len): return -2
+script_parts.lsrk	61	!=	==	refused	if base_validate(key)!=as_u64(key.len): return -2
+script_parts.lsrk	62	dst.len==0	false	pending	if dst.len==0: return -1
+script_parts.lsrk	62	dst.len==0	true	pending	if dst.len==0: return -1
+script_parts.lsrk	62	==	!=	refused	if dst.len==0: return -1
+script_parts.lsrk	64	m[4]==1	false	pending	if m[4]==1:
+script_parts.lsrk	64	m[4]==1	true	pending	if m[4]==1:
+script_parts.lsrk	64	==	!=	refused	if m[4]==1:
+script_parts.lsrk	66	m[3]==1	false	pending	if m[3]==1: n=web_history_add(edit dst:, pos: n, s: b"keptFinish();")
+script_parts.lsrk	66	m[3]==1	true	pending	if m[3]==1: n=web_history_add(edit dst:, pos: n, s: b"keptFinish();")
+script_parts.lsrk	66	==	!=	refused	if m[3]==1: n=web_history_add(edit dst:, pos: n, s: b"keptFinish();")
+script_parts.lsrk	69	m[1]==1	false	pending	if m[1]==1: n=web_history_add(edit dst:, pos: n, s: b"event attachment needs exactly one \"")
+script_parts.lsrk	69	m[1]==1	true	pending	if m[1]==1: n=web_history_add(edit dst:, pos: n, s: b"event attachment needs exactly one \"")
+script_parts.lsrk	69	==	!=	refused	if m[1]==1: n=web_history_add(edit dst:, pos: n, s: b"event attachment needs exactly one \"")
+script_parts.lsrk	71	m[2]==0	false	pending	if m[2]==0: return n
+script_parts.lsrk	71	m[2]==0	true	pending	if m[2]==0: return n
+script_parts.lsrk	71	==	!=	refused	if m[2]==0: return n
+script_parts.lsrk	85	m[0]==3	false	pending	if m[0]==3:
+script_parts.lsrk	85	m[0]==3	true	pending	if m[0]==3:
+script_parts.lsrk	85	==	!=	refused	if m[0]==3:
+script_parts.lsrk	86	m.len!=3 or data.len!=0	false	pending	if m.len!=3 or data.len!=0: return -3
+script_parts.lsrk	86	m.len!=3 or data.len!=0	true	pending	if m.len!=3 or data.len!=0: return -3
+script_parts.lsrk	86	!=	==	refused	if m.len!=3 or data.len!=0: return -3
+script_parts.lsrk	86	or	and	pending	if m.len!=3 or data.len!=0: return -3
+script_parts.lsrk	86	!=	==	refused	if m.len!=3 or data.len!=0: return -3
+script_parts.lsrk	87	m[1]!=2	false	pending	if m[1]!=2:
+script_parts.lsrk	87	m[1]!=2	true	pending	if m[1]!=2:
+script_parts.lsrk	87	!=	==	refused	if m[1]!=2:
+script_parts.lsrk	88	m[1]!=1 and m[1]!=10 and m[1]!=13 and m[1]!=15	false	pending	if m[1]!=1 and m[1]!=10 and m[1]!=13 and m[1]!=15: return -3
+script_parts.lsrk	88	m[1]!=1 and m[1]!=10 and m[1]!=13 and m[1]!=15	true	pending	if m[1]!=1 and m[1]!=10 and m[1]!=13 and m[1]!=15: return -3
+script_parts.lsrk	88	!=	==	refused	if m[1]!=1 and m[1]!=10 and m[1]!=13 and m[1]!=15: return -3
+script_parts.lsrk	88	and	or	pending	if m[1]!=1 and m[1]!=10 and m[1]!=13 and m[1]!=15: return -3
+script_parts.lsrk	88	!=	==	refused	if m[1]!=1 and m[1]!=10 and m[1]!=13 and m[1]!=15: return -3
+script_parts.lsrk	88	and	or	pending	if m[1]!=1 and m[1]!=10 and m[1]!=13 and m[1]!=15: return -3
+script_parts.lsrk	88	!=	==	refused	if m[1]!=1 and m[1]!=10 and m[1]!=13 and m[1]!=15: return -3
+script_parts.lsrk	88	and	or	pending	if m[1]!=1 and m[1]!=10 and m[1]!=13 and m[1]!=15: return -3
+script_parts.lsrk	88	!=	==	refused	if m[1]!=1 and m[1]!=10 and m[1]!=13 and m[1]!=15: return -3
+script_parts.lsrk	93	m.len<4 or data.len!=12	false	pending	if m.len<4 or data.len!=12: return -3
+script_parts.lsrk	93	m.len<4 or data.len!=12	true	pending	if m.len<4 or data.len!=12: return -3
+script_parts.lsrk	93	<	<=	pending	if m.len<4 or data.len!=12: return -3
+script_parts.lsrk	93	or	and	pending	if m.len<4 or data.len!=12: return -3
+script_parts.lsrk	93	!=	==	refused	if m.len<4 or data.len!=12: return -3
+script_parts.lsrk	96	m.len==4 or (m[1]==1 and m[2]==0)	false	pending	if m.len==4 or (m[1]==1 and m[2]==0): return n
+script_parts.lsrk	96	m.len==4 or (m[1]==1 and m[2]==0)	true	pending	if m.len==4 or (m[1]==1 and m[2]==0): return n
+script_parts.lsrk	96	==	!=	refused	if m.len==4 or (m[1]==1 and m[2]==0): return n
+script_parts.lsrk	96	or	and	pending	if m.len==4 or (m[1]==1 and m[2]==0): return n
+script_parts.lsrk	96	==	!=	refused	if m.len==4 or (m[1]==1 and m[2]==0): return n
+script_parts.lsrk	96	and	or	pending	if m.len==4 or (m[1]==1 and m[2]==0): return n
+script_parts.lsrk	96	==	!=	refused	if m.len==4 or (m[1]==1 and m[2]==0): return n
+script_parts.lsrk	97	m[1]==1	false	pending	if m[1]==1: return web_history_pass(edit dst:, pos: n, old: WEB_HISTORY_SCRIPT_OLD_2, fresh: WEB_HISTORY_SCRIPT_NEW_2)
+script_parts.lsrk	97	m[1]==1	true	pending	if m[1]==1: return web_history_pass(edit dst:, pos: n, old: WEB_HISTORY_SCRIPT_OLD_2, fresh: WEB_HISTORY_SCRIPT_NEW_2)
+script_parts.lsrk	97	==	!=	refused	if m[1]==1: return web_history_pass(edit dst:, pos: n, old: WEB_HISTORY_SCRIPT_OLD_2, fresh: WEB_HISTORY_SCRIPT_NEW_2)
+script_parts.lsrk	98	m[3]==1	false	pending	if m[3]==1: n=web_history_pass(edit dst:, pos: n, old: WEB_HISTORY_SCRIPT_OLD_3, fresh: WEB_HISTORY_SCRIPT_NEW_3)
+script_parts.lsrk	98	m[3]==1	true	pending	if m[3]==1: n=web_history_pass(edit dst:, pos: n, old: WEB_HISTORY_SCRIPT_OLD_3, fresh: WEB_HISTORY_SCRIPT_NEW_3)
+script_parts.lsrk	98	==	!=	refused	if m[3]==1: n=web_history_pass(edit dst:, pos: n, old: WEB_HISTORY_SCRIPT_OLD_3, fresh: WEB_HISTORY_SCRIPT_NEW_3)
+script_parts.lsrk	106	m.len==0	false	pending	if m.len==0: return -3
+script_parts.lsrk	106	m.len==0	true	pending	if m.len==0: return -3
+script_parts.lsrk	106	==	!=	refused	if m.len==0: return -3
+script_parts.lsrk	107	m[0]==0	false	pending	if m[0]==0: return web_history_seek(m:, s: data, edit dst:)
+script_parts.lsrk	107	m[0]==0	true	pending	if m[0]==0: return web_history_seek(m:, s: data, edit dst:)
+script_parts.lsrk	107	==	!=	refused	if m[0]==0: return web_history_seek(m:, s: data, edit dst:)
+script_parts.lsrk	108	m[0]==1	false	pending	if m[0]==1: return web_history_verify(m:, data:, edit dst:)
+script_parts.lsrk	108	m[0]==1	true	pending	if m[0]==1: return web_history_verify(m:, data:, edit dst:)
+script_parts.lsrk	108	==	!=	refused	if m[0]==1: return web_history_verify(m:, data:, edit dst:)
+script_parts.lsrk	109	m[0]==3 or m[0]==4	false	pending	if m[0]==3 or m[0]==4: return web_history_passes(m:, data:, edit dst:)
+script_parts.lsrk	109	m[0]==3 or m[0]==4	true	pending	if m[0]==3 or m[0]==4: return web_history_passes(m:, data:, edit dst:)
+script_parts.lsrk	109	==	!=	refused	if m[0]==3 or m[0]==4: return web_history_passes(m:, data:, edit dst:)
+script_parts.lsrk	109	or	and	pending	if m[0]==3 or m[0]==4: return web_history_passes(m:, data:, edit dst:)
+script_parts.lsrk	109	==	!=	refused	if m[0]==3 or m[0]==4: return web_history_passes(m:, data:, edit dst:)
+script_parts.lsrk	110	m[0]==2	false	pending	if m[0]==2: return web_history_hook_part(m:, key: data, edit dst:)
+script_parts.lsrk	110	m[0]==2	true	pending	if m[0]==2: return web_history_hook_part(m:, key: data, edit dst:)
+script_parts.lsrk	110	==	!=	refused	if m[0]==2: return web_history_hook_part(m:, key: data, edit dst:)
+settings_shape.lsrk	5	pos<0	false	pending	if pos<0: return pos
+settings_shape.lsrk	5	pos<0	true	pending	if pos<0: return pos
+settings_shape.lsrk	5	<	<=	pending	if pos<0: return pos
+settings_shape.lsrk	6	pos+4>as_i64(dst.len)	false	pending	if pos+4>as_i64(dst.len): return -1
+settings_shape.lsrk	6	pos+4>as_i64(dst.len)	true	pending	if pos+4>as_i64(dst.len): return -1
+settings_shape.lsrk	6	>	>=	pending	if pos+4>as_i64(dst.len): return -1
+settings_shape.lsrk	7	<	<=	pending	for i in 0..<4: dst[as_u32(pos)+i]=as_u8(x>>(8*i))
+settings_shape.lsrk	15	==	!=	refused	return m[p+2]==key.len and web_history_matches(s: data, at: m[p+1], word: key)
+settings_shape.lsrk	15	and	or	pending	return m[p+2]==key.len and web_history_matches(s: data, at: m[p+1], word: key)
+settings_shape.lsrk	18	m[p]!=2	false	pending	if m[p]!=2: return 0x100000000
+settings_shape.lsrk	18	m[p]!=2	true	pending	if m[p]!=2: return 0x100000000
+settings_shape.lsrk	18	!=	==	refused	if m[p]!=2: return 0x100000000
+settings_shape.lsrk	20	<	<=	pending	for i in 0..<m[p+2]:
+settings_shape.lsrk	22	b<48 or b>57	false	pending	if b<48 or b>57: return 0x100000000
+settings_shape.lsrk	22	b<48 or b>57	true	pending	if b<48 or b>57: return 0x100000000
+settings_shape.lsrk	22	<	<=	pending	if b<48 or b>57: return 0x100000000
+settings_shape.lsrk	22	or	and	pending	if b<48 or b>57: return 0x100000000
+settings_shape.lsrk	22	>	>=	pending	if b<48 or b>57: return 0x100000000
+settings_shape.lsrk	24	x>0xffffffff	false	pending	if x>0xffffffff: break
+settings_shape.lsrk	24	x>0xffffffff	true	pending	if x>0xffffffff: break
+settings_shape.lsrk	24	>	>=	pending	if x>0xffffffff: break
+settings_shape.lsrk	31	kind==2 and (tag==2 or tag==3)	false	pending	if kind==2 and (tag==2 or tag==3):
+settings_shape.lsrk	31	kind==2 and (tag==2 or tag==3)	true	pending	if kind==2 and (tag==2 or tag==3):
+settings_shape.lsrk	31	==	!=	refused	if kind==2 and (tag==2 or tag==3):
+settings_shape.lsrk	31	and	or	pending	if kind==2 and (tag==2 or tag==3):
+settings_shape.lsrk	31	==	!=	refused	if kind==2 and (tag==2 or tag==3):
+settings_shape.lsrk	31	or	and	pending	if kind==2 and (tag==2 or tag==3):
+settings_shape.lsrk	31	==	!=	refused	if kind==2 and (tag==2 or tag==3):
+settings_shape.lsrk	35	tag==0	false	pending	if tag==0: n=web_history_add(edit dst:, pos: n, s: b"null")
+settings_shape.lsrk	35	tag==0	true	pending	if tag==0: n=web_history_add(edit dst:, pos: n, s: b"null")
+settings_shape.lsrk	35	==	!=	refused	if tag==0: n=web_history_add(edit dst:, pos: n, s: b"null")
+settings_shape.lsrk	36	tag==6	false	pending	if tag==6: n=web_history_add(edit dst:, pos: n, s: b"sequence")
+settings_shape.lsrk	36	tag==6	true	pending	if tag==6: n=web_history_add(edit dst:, pos: n, s: b"sequence")
+settings_shape.lsrk	36	==	!=	refused	if tag==6: n=web_history_add(edit dst:, pos: n, s: b"sequence")
+settings_shape.lsrk	37	tag==7	false	pending	if tag==7: n=web_history_add(edit dst:, pos: n, s: b"map")
+settings_shape.lsrk	37	tag==7	true	pending	if tag==7: n=web_history_add(edit dst:, pos: n, s: b"map")
+settings_shape.lsrk	37	==	!=	refused	if tag==7: n=web_history_add(edit dst:, pos: n, s: b"map")
+settings_shape.lsrk	38	tag==5	false	pending	if tag==5:
+settings_shape.lsrk	38	tag==5	true	pending	if tag==5:
+settings_shape.lsrk	38	==	!=	refused	if tag==5:
+settings_shape.lsrk	42	tag>=1 and tag<=4	false	pending	if tag>=1 and tag<=4:
+settings_shape.lsrk	42	tag>=1 and tag<=4	true	pending	if tag>=1 and tag<=4:
+settings_shape.lsrk	42	>=	>	pending	if tag>=1 and tag<=4:
+settings_shape.lsrk	42	and	or	pending	if tag>=1 and tag<=4:
+settings_shape.lsrk	42	<=	<	pending	if tag>=1 and tag<=4:
+settings_shape.lsrk	43	tag==1	false	pending	if tag==1: n=web_history_add(edit dst:, pos: n, s: b"boolean `")
+settings_shape.lsrk	43	tag==1	true	pending	if tag==1: n=web_history_add(edit dst:, pos: n, s: b"boolean `")
+settings_shape.lsrk	43	==	!=	refused	if tag==1: n=web_history_add(edit dst:, pos: n, s: b"boolean `")
+settings_shape.lsrk	44	tag==2 or tag==3	false	pending	if tag==2 or tag==3: n=web_history_add(edit dst:, pos: n, s: b"integer `")
+settings_shape.lsrk	44	tag==2 or tag==3	true	pending	if tag==2 or tag==3: n=web_history_add(edit dst:, pos: n, s: b"integer `")
+settings_shape.lsrk	44	==	!=	refused	if tag==2 or tag==3: n=web_history_add(edit dst:, pos: n, s: b"integer `")
+settings_shape.lsrk	44	or	and	pending	if tag==2 or tag==3: n=web_history_add(edit dst:, pos: n, s: b"integer `")
+settings_shape.lsrk	44	==	!=	refused	if tag==2 or tag==3: n=web_history_add(edit dst:, pos: n, s: b"integer `")
+settings_shape.lsrk	45	tag==4	false	pending	if tag==4: n=web_history_add(edit dst:, pos: n, s: b"floating point `")
+settings_shape.lsrk	45	tag==4	true	pending	if tag==4: n=web_history_add(edit dst:, pos: n, s: b"floating point `")
+settings_shape.lsrk	45	==	!=	refused	if tag==4: n=web_history_add(edit dst:, pos: n, s: b"floating point `")
+settings_shape.lsrk	49	kind==1	false	pending	if kind==1: return web_history_add(edit dst:, pos: n, s: b"struct Settings")
+settings_shape.lsrk	49	kind==1	true	pending	if kind==1: return web_history_add(edit dst:, pos: n, s: b"struct Settings")
+settings_shape.lsrk	49	==	!=	refused	if kind==1: return web_history_add(edit dst:, pos: n, s: b"struct Settings")
+settings_shape.lsrk	50	kind==2	false	pending	if kind==2: return web_history_add(edit dst:, pos: n, s: b"a nonzero u32")
+settings_shape.lsrk	50	kind==2	true	pending	if kind==2: return web_history_add(edit dst:, pos: n, s: b"a nonzero u32")
+settings_shape.lsrk	50	==	!=	refused	if kind==2: return web_history_add(edit dst:, pos: n, s: b"a nonzero u32")
+settings_shape.lsrk	51	kind==3	false	pending	if kind==3: return web_history_add(edit dst:, pos: n, s: b"a map")
+settings_shape.lsrk	51	kind==3	true	pending	if kind==3: return web_history_add(edit dst:, pos: n, s: b"a map")
+settings_shape.lsrk	51	==	!=	refused	if kind==3: return web_history_add(edit dst:, pos: n, s: b"a map")
+settings_shape.lsrk	52	kind==4	false	pending	if kind==4: return web_history_add(edit dst:, pos: n, s: b"struct Slot")
+settings_shape.lsrk	52	kind==4	true	pending	if kind==4: return web_history_add(edit dst:, pos: n, s: b"struct Slot")
+settings_shape.lsrk	52	==	!=	refused	if kind==4: return web_history_add(edit dst:, pos: n, s: b"struct Slot")
+settings_shape.lsrk	53	kind==5	false	pending	if kind==5: return web_history_add(edit dst:, pos: n, s: b"a sequence")
+settings_shape.lsrk	53	kind==5	true	pending	if kind==5: return web_history_add(edit dst:, pos: n, s: b"a sequence")
+settings_shape.lsrk	53	==	!=	refused	if kind==5: return web_history_add(edit dst:, pos: n, s: b"a sequence")
+settings_shape.lsrk	54	kind==6	false	pending	if kind==6: return web_history_add(edit dst:, pos: n, s: b"struct Legacy")
+settings_shape.lsrk	54	kind==6	true	pending	if kind==6: return web_history_add(edit dst:, pos: n, s: b"struct Legacy")
+settings_shape.lsrk	54	==	!=	refused	if kind==6: return web_history_add(edit dst:, pos: n, s: b"struct Legacy")
+settings_shape.lsrk	55	kind==7	false	pending	if kind==7: return web_history_add(edit dst:, pos: n, s: b"a sequence")
+settings_shape.lsrk	55	kind==7	true	pending	if kind==7: return web_history_add(edit dst:, pos: n, s: b"a sequence")
+settings_shape.lsrk	55	==	!=	refused	if kind==7: return web_history_add(edit dst:, pos: n, s: b"a sequence")
+settings_shape.lsrk	56	kind==8	false	pending	if kind==8: return web_history_add(edit dst:, pos: n, s: b"a string")
+settings_shape.lsrk	56	kind==8	true	pending	if kind==8: return web_history_add(edit dst:, pos: n, s: b"a string")
+settings_shape.lsrk	56	==	!=	refused	if kind==8: return web_history_add(edit dst:, pos: n, s: b"a string")
+settings_shape.lsrk	60	kind==3	false	pending	if kind==3: return 4
+settings_shape.lsrk	60	kind==3	true	pending	if kind==3: return 4
+settings_shape.lsrk	60	==	!=	refused	if kind==3: return 4
+settings_shape.lsrk	61	kind==5	false	pending	if kind==5: return 6
+settings_shape.lsrk	61	kind==5	true	pending	if kind==5: return 6
+settings_shape.lsrk	61	==	!=	refused	if kind==5: return 6
+settings_shape.lsrk	62	kind==7	false	pending	if kind==7: return 8
+settings_shape.lsrk	62	kind==7	true	pending	if kind==7: return 8
+settings_shape.lsrk	62	==	!=	refused	if kind==7: return 8
+settings_shape.lsrk	63	kind==1	false	pending	if kind==1:
+settings_shape.lsrk	63	kind==1	true	pending	if kind==1:
+settings_shape.lsrk	63	==	!=	refused	if kind==1:
+settings_shape.lsrk	64	named	false	pending	if named:
+settings_shape.lsrk	64	named	true	pending	if named:
+settings_shape.lsrk	65	web_history_label(m:, data:, p:, key: b"namespace")	false	pending	if web_history_label(m:, data:, p:, key: b"namespace"): return 8
+settings_shape.lsrk	65	web_history_label(m:, data:, p:, key: b"namespace")	true	pending	if web_history_label(m:, data:, p:, key: b"namespace"): return 8
+settings_shape.lsrk	66	web_history_label(m:, data:, p:, key: b"version")	false	pending	if web_history_label(m:, data:, p:, key: b"version"): return 2
+settings_shape.lsrk	66	web_history_label(m:, data:, p:, key: b"version")	true	pending	if web_history_label(m:, data:, p:, key: b"version"): return 2
+settings_shape.lsrk	67	web_history_label(m:, data:, p:, key: b"slots")	false	pending	if web_history_label(m:, data:, p:, key: b"slots"): return 3
+settings_shape.lsrk	67	web_history_label(m:, data:, p:, key: b"slots")	true	pending	if web_history_label(m:, data:, p:, key: b"slots"): return 3
+settings_shape.lsrk	69	index==0	false	pending	if index==0: return 8
+settings_shape.lsrk	69	index==0	true	pending	if index==0: return 8
+settings_shape.lsrk	69	==	!=	refused	if index==0: return 8
+settings_shape.lsrk	70	index==1	false	pending	if index==1: return 2
+settings_shape.lsrk	70	index==1	true	pending	if index==1: return 2
+settings_shape.lsrk	70	==	!=	refused	if index==1: return 2
+settings_shape.lsrk	71	index==2	false	pending	if index==2: return 3
+settings_shape.lsrk	71	index==2	true	pending	if index==2: return 3
+settings_shape.lsrk	71	==	!=	refused	if index==2: return 3
+settings_shape.lsrk	72	kind==4	false	pending	if kind==4:
+settings_shape.lsrk	72	kind==4	true	pending	if kind==4:
+settings_shape.lsrk	72	==	!=	refused	if kind==4:
+settings_shape.lsrk	73	named	false	pending	if named:
+settings_shape.lsrk	73	named	true	pending	if named:
+settings_shape.lsrk	74	web_history_label(m:, data:, p:, key: b"from")	false	pending	if web_history_label(m:, data:, p:, key: b"from"): return 5
+settings_shape.lsrk	74	web_history_label(m:, data:, p:, key: b"from")	true	pending	if web_history_label(m:, data:, p:, key: b"from"): return 5
+settings_shape.lsrk	76	index==0	false	pending	if index==0: return 5
+settings_shape.lsrk	76	index==0	true	pending	if index==0: return 5
+settings_shape.lsrk	76	==	!=	refused	if index==0: return 5
+settings_shape.lsrk	77	kind==6	false	pending	if kind==6:
+settings_shape.lsrk	77	kind==6	true	pending	if kind==6:
+settings_shape.lsrk	77	==	!=	refused	if kind==6:
+settings_shape.lsrk	78	named	false	pending	if named:
+settings_shape.lsrk	78	named	true	pending	if named:
+settings_shape.lsrk	79	web_history_label(m:, data:, p:, key: b"key")	false	pending	if web_history_label(m:, data:, p:, key: b"key"): return 8
+settings_shape.lsrk	79	web_history_label(m:, data:, p:, key: b"key")	true	pending	if web_history_label(m:, data:, p:, key: b"key"): return 8
+settings_shape.lsrk	80	web_history_label(m:, data:, p:, key: b"path")	false	pending	if web_history_label(m:, data:, p:, key: b"path"): return 7
+settings_shape.lsrk	80	web_history_label(m:, data:, p:, key: b"path")	true	pending	if web_history_label(m:, data:, p:, key: b"path"): return 7
+settings_shape.lsrk	82	index==0	false	pending	if index==0: return 8
+settings_shape.lsrk	82	index==0	true	pending	if index==0: return 8
+settings_shape.lsrk	82	==	!=	refused	if index==0: return 8
+settings_shape.lsrk	83	index==1	false	pending	if index==1: return 7
+settings_shape.lsrk	83	index==1	true	pending	if index==1: return 7
+settings_shape.lsrk	83	==	!=	refused	if index==1: return 7
+settings_shape.lsrk	89	long	false	pending	if long: return web_history_add(edit dst:, pos: s, s: b", expected fewer elements in array")
+settings_shape.lsrk	89	long	true	pending	if long: return web_history_add(edit dst:, pos: s, s: b", expected fewer elements in array")
+settings_shape.lsrk	90	kind==1	false	pending	if kind==1: return web_history_add(edit dst:, pos: s, s: b", expected struct Settings with 3 elements")
+settings_shape.lsrk	90	kind==1	true	pending	if kind==1: return web_history_add(edit dst:, pos: s, s: b", expected struct Settings with 3 elements")
+settings_shape.lsrk	90	==	!=	refused	if kind==1: return web_history_add(edit dst:, pos: s, s: b", expected struct Settings with 3 elements")
+settings_shape.lsrk	104	true	false	pending	while true:
+settings_shape.lsrk	104	true	false	pending	while true:
+settings_shape.lsrk	105	p>=m.len	false	pending	if p>=m.len: return -3
+settings_shape.lsrk	105	p>=m.len	true	pending	if p>=m.len: return -3
+settings_shape.lsrk	105	>=	>	pending	if p>=m.len: return -3
+settings_shape.lsrk	107	==	!=	refused	var ok=tag==7 or tag==6
+settings_shape.lsrk	107	or	and	pending	var ok=tag==7 or tag==6
+settings_shape.lsrk	107	==	!=	refused	var ok=tag==7 or tag==6
+settings_shape.lsrk	108	kind==2	false	pending	if kind==2:
+settings_shape.lsrk	108	kind==2	true	pending	if kind==2:
+settings_shape.lsrk	108	==	!=	refused	if kind==2:
+settings_shape.lsrk	110	!=	==	refused	ok=value!=0 and value<=0xffffffff
+settings_shape.lsrk	110	and	or	pending	ok=value!=0 and value<=0xffffffff
+settings_shape.lsrk	110	<=	<	pending	ok=value!=0 and value<=0xffffffff
+settings_shape.lsrk	111	kind==3	false	pending	if kind==3: ok=tag==7
+settings_shape.lsrk	111	kind==3	true	pending	if kind==3: ok=tag==7
+settings_shape.lsrk	111	==	!=	refused	if kind==3: ok=tag==7
+settings_shape.lsrk	111	==	!=	refused	if kind==3: ok=tag==7
+settings_shape.lsrk	112	kind==5 or kind==7	false	pending	if kind==5 or kind==7: ok=tag==6
+settings_shape.lsrk	112	kind==5 or kind==7	true	pending	if kind==5 or kind==7: ok=tag==6
+settings_shape.lsrk	112	==	!=	refused	if kind==5 or kind==7: ok=tag==6
+settings_shape.lsrk	112	or	and	pending	if kind==5 or kind==7: ok=tag==6
+settings_shape.lsrk	112	==	!=	refused	if kind==5 or kind==7: ok=tag==6
+settings_shape.lsrk	112	==	!=	refused	if kind==5 or kind==7: ok=tag==6
+settings_shape.lsrk	113	kind==8	false	pending	if kind==8: ok=tag==5
+settings_shape.lsrk	113	kind==8	true	pending	if kind==8: ok=tag==5
+settings_shape.lsrk	113	==	!=	refused	if kind==8: ok=tag==5
+settings_shape.lsrk	113	==	!=	refused	if kind==8: ok=tag==5
+settings_shape.lsrk	114	not	(removed)	pending	if not ok: return web_history_type_error(m:, data:, p:, kind:, edit dst:)
+settings_shape.lsrk	114	not ok	false	pending	if not ok: return web_history_type_error(m:, data:, p:, kind:, edit dst:)
+settings_shape.lsrk	114	not ok	true	pending	if not ok: return web_history_type_error(m:, data:, p:, kind:, edit dst:)
+settings_shape.lsrk	115	tag>=6	false	pending	if tag>=6:
+settings_shape.lsrk	115	tag>=6	true	pending	if tag>=6:
+settings_shape.lsrk	115	>=	>	pending	if tag>=6:
+settings_shape.lsrk	116	depth>=8	false	pending	if depth>=8: return -3
+settings_shape.lsrk	116	depth>=8	true	pending	if depth>=8: return -3
+settings_shape.lsrk	116	>=	>	pending	if depth>=8: return -3
+settings_shape.lsrk	123	true	false	pending	while true:
+settings_shape.lsrk	123	true	false	pending	while true:
+settings_shape.lsrk	124	depth==0	false	pending	if depth==0: return 0
+settings_shape.lsrk	124	depth==0	true	pending	if depth==0: return 0
+settings_shape.lsrk	124	==	!=	refused	if depth==0: return 0
+settings_shape.lsrk	127	==	!=	refused	let named=m[head]==7
+settings_shape.lsrk	130	used[d]==count	false	pending	if used[d]==count:
+settings_shape.lsrk	130	used[d]==count	true	pending	if used[d]==count:
+settings_shape.lsrk	130	==	!=	refused	if used[d]==count:
+settings_shape.lsrk	131	p!=m[head+3]	false	pending	if p!=m[head+3]: return -3
+settings_shape.lsrk	131	p!=m[head+3]	true	pending	if p!=m[head+3]: return -3
+settings_shape.lsrk	131	!=	==	refused	if p!=m[head+3]: return -3
+settings_shape.lsrk	132	parent==1 and (mask[d]&12)!=12	false	pending	if parent==1 and (mask[d]&12)!=12:
+settings_shape.lsrk	132	parent==1 and (mask[d]&12)!=12	true	pending	if parent==1 and (mask[d]&12)!=12:
+settings_shape.lsrk	132	==	!=	refused	if parent==1 and (mask[d]&12)!=12:
+settings_shape.lsrk	132	and	or	pending	if parent==1 and (mask[d]&12)!=12:
+settings_shape.lsrk	132	!=	==	refused	if parent==1 and (mask[d]&12)!=12:
+settings_shape.lsrk	133	not	(removed)	pending	if not named and count==0: return web_history_length(edit dst:, count: 1, kind: parent, long: false)
+settings_shape.lsrk	133	not named and count==0	false	pending	if not named and count==0: return web_history_length(edit dst:, count: 1, kind: parent, long: false)
+settings_shape.lsrk	133	not named and count==0	true	pending	if not named and count==0: return web_history_length(edit dst:, count: 1, kind: parent, long: false)
+settings_shape.lsrk	133	and	or	pending	if not named and count==0: return web_history_length(edit dst:, count: 1, kind: parent, long: false)
+settings_shape.lsrk	133	==	!=	refused	if not named and count==0: return web_history_length(edit dst:, count: 1, kind: parent, long: false)
+settings_shape.lsrk	133	false	true	pending	if not named and count==0: return web_history_length(edit dst:, count: 1, kind: parent, long: false)
+settings_shape.lsrk	134	not	(removed)	pending	if not named: return web_history_length(edit dst:, count:, kind: parent, long: false)
+settings_shape.lsrk	134	not named	false	pending	if not named: return web_history_length(edit dst:, count:, kind: parent, long: false)
+settings_shape.lsrk	134	not named	true	pending	if not named: return web_history_length(edit dst:, count:, kind: parent, long: false)
+settings_shape.lsrk	134	false	true	pending	if not named: return web_history_length(edit dst:, count:, kind: parent, long: false)
+settings_shape.lsrk	135	(mask[d]&4)==0	false	pending	if (mask[d]&4)==0: return web_history_add(edit dst:, pos: 1, s: b"web_settings: missing field `version`")
+settings_shape.lsrk	135	(mask[d]&4)==0	true	pending	if (mask[d]&4)==0: return web_history_add(edit dst:, pos: 1, s: b"web_settings: missing field `version`")
+settings_shape.lsrk	135	==	!=	refused	if (mask[d]&4)==0: return web_history_add(edit dst:, pos: 1, s: b"web_settings: missing field `version`")
+settings_shape.lsrk	137	parent==6 and (mask[d]&256)==0	false	pending	if parent==6 and (mask[d]&256)==0:
+settings_shape.lsrk	137	parent==6 and (mask[d]&256)==0	true	pending	if parent==6 and (mask[d]&256)==0:
+settings_shape.lsrk	137	==	!=	refused	if parent==6 and (mask[d]&256)==0:
+settings_shape.lsrk	137	and	or	pending	if parent==6 and (mask[d]&256)==0:
+settings_shape.lsrk	137	==	!=	refused	if parent==6 and (mask[d]&256)==0:
+settings_shape.lsrk	138	not	(removed)	pending	if not named: return web_history_length(edit dst:, count:, kind: parent, long: false)
+settings_shape.lsrk	138	not named	false	pending	if not named: return web_history_length(edit dst:, count:, kind: parent, long: false)
+settings_shape.lsrk	138	not named	true	pending	if not named: return web_history_length(edit dst:, count:, kind: parent, long: false)
+settings_shape.lsrk	138	false	true	pending	if not named: return web_history_length(edit dst:, count:, kind: parent, long: false)
+settings_shape.lsrk	142	p>=m.len	false	pending	if p>=m.len: return -3
+settings_shape.lsrk	142	p>=m.len	true	pending	if p>=m.len: return -3
+settings_shape.lsrk	142	>=	>	pending	if p>=m.len: return -3
+settings_shape.lsrk	143	named and m[p]!=5	false	pending	if named and m[p]!=5: return -3
+settings_shape.lsrk	143	named and m[p]!=5	true	pending	if named and m[p]!=5: return -3
+settings_shape.lsrk	143	and	or	pending	if named and m[p]!=5: return -3
+settings_shape.lsrk	143	!=	==	refused	if named and m[p]!=5: return -3
+settings_shape.lsrk	145	kind==0	false	pending	if kind==0:
+settings_shape.lsrk	145	kind==0	true	pending	if kind==0:
+settings_shape.lsrk	145	==	!=	refused	if kind==0:
+settings_shape.lsrk	146	not	(removed)	pending	if not named: return web_history_length(edit dst:, count:, kind: parent, long: true)
+settings_shape.lsrk	146	not named	false	pending	if not named: return web_history_length(edit dst:, count:, kind: parent, long: true)
+settings_shape.lsrk	146	not named	true	pending	if not named: return web_history_length(edit dst:, count:, kind: parent, long: true)
+settings_shape.lsrk	146	true	false	pending	if not named: return web_history_length(edit dst:, count:, kind: parent, long: true)
+settings_shape.lsrk	149	parent==1	false	pending	if parent==1: return web_history_add(edit dst:, pos: n, s: b"`, expected one of `namespace`, `version`, `slots`")
+settings_shape.lsrk	149	parent==1	true	pending	if parent==1: return web_history_add(edit dst:, pos: n, s: b"`, expected one of `namespace`, `version`, `slots`")
+settings_shape.lsrk	149	==	!=	refused	if parent==1: return web_history_add(edit dst:, pos: n, s: b"`, expected one of `namespace`, `version`, `slots`")
+settings_shape.lsrk	150	parent==4	false	pending	if parent==4: return web_history_add(edit dst:, pos: n, s: b"`, expected `from`")
+settings_shape.lsrk	150	parent==4	true	pending	if parent==4: return web_history_add(edit dst:, pos: n, s: b"`, expected `from`")
+settings_shape.lsrk	150	==	!=	refused	if parent==4: return web_history_add(edit dst:, pos: n, s: b"`, expected `from`")
+settings_shape.lsrk	154	named	false	pending	if named: p+=5
+settings_shape.lsrk	154	named	true	pending	if named: p+=5
+settings_shape.lsrk	162	<	<=	pending	for i in 0..<m[parent+4]:
+settings_shape.lsrk	163	m[parent]==7	false	pending	if m[parent]==7:
+settings_shape.lsrk	163	m[parent]==7	true	pending	if m[parent]==7:
+settings_shape.lsrk	163	==	!=	refused	if m[parent]==7:
+settings_shape.lsrk	164	web_history_label(m:, data:, p: at, key:)	false	pending	if web_history_label(m:, data:, p: at, key:): return at+5
+settings_shape.lsrk	164	web_history_label(m:, data:, p: at, key:)	true	pending	if web_history_label(m:, data:, p: at, key:): return at+5
+settings_shape.lsrk	166	i==index	false	pending	else if i==index: return at
+settings_shape.lsrk	166	i==index	true	pending	else if i==index: return at
+settings_shape.lsrk	166	==	!=	refused	else if i==index: return at
+settings_shape.lsrk	173	m.len<7 or (m.len-2)%5!=0 or m[5]!=m.len	false	pending	if m.len<7 or (m.len-2)%5!=0 or m[5]!=m.len: return -3
+settings_shape.lsrk	173	m.len<7 or (m.len-2)%5!=0 or m[5]!=m.len	true	pending	if m.len<7 or (m.len-2)%5!=0 or m[5]!=m.len: return -3
+settings_shape.lsrk	173	<	<=	pending	if m.len<7 or (m.len-2)%5!=0 or m[5]!=m.len: return -3
+settings_shape.lsrk	173	or	and	pending	if m.len<7 or (m.len-2)%5!=0 or m[5]!=m.len: return -3
+settings_shape.lsrk	173	!=	==	refused	if m.len<7 or (m.len-2)%5!=0 or m[5]!=m.len: return -3
+settings_shape.lsrk	173	or	and	pending	if m.len<7 or (m.len-2)%5!=0 or m[5]!=m.len: return -3
+settings_shape.lsrk	173	!=	==	refused	if m.len<7 or (m.len-2)%5!=0 or m[5]!=m.len: return -3
+settings_shape.lsrk	174	not	(removed)	pending	if not web_history_span(m:, at: 0, data:): return -2
+settings_shape.lsrk	174	not web_history_span(m:, at: 0, data:)	false	pending	if not web_history_span(m:, at: 0, data:): return -2
+settings_shape.lsrk	174	not web_history_span(m:, at: 0, data:)	true	pending	if not web_history_span(m:, at: 0, data:): return -2
+settings_shape.lsrk	175	<	<=	pending	for i in 0..<(m.len-2)/5:
+settings_shape.lsrk	177	m[p]>7 or m[p+3]<p+5 or m[p+3]>m.len	false	pending	if m[p]>7 or m[p+3]<p+5 or m[p+3]>m.len: return -3
+settings_shape.lsrk	177	m[p]>7 or m[p+3]<p+5 or m[p+3]>m.len	true	pending	if m[p]>7 or m[p+3]<p+5 or m[p+3]>m.len: return -3
+settings_shape.lsrk	177	>	>=	pending	if m[p]>7 or m[p+3]<p+5 or m[p+3]>m.len: return -3
+settings_shape.lsrk	177	or	and	pending	if m[p]>7 or m[p+3]<p+5 or m[p+3]>m.len: return -3
+settings_shape.lsrk	177	<	<=	pending	if m[p]>7 or m[p+3]<p+5 or m[p+3]>m.len: return -3
+settings_shape.lsrk	177	or	and	pending	if m[p]>7 or m[p+3]<p+5 or m[p+3]>m.len: return -3
+settings_shape.lsrk	177	>	>=	pending	if m[p]>7 or m[p+3]<p+5 or m[p+3]>m.len: return -3
+settings_shape.lsrk	178	m[p]<6 and (m[p+3]!=p+5 or m[p+4]!=0)	false	pending	if m[p]<6 and (m[p+3]!=p+5 or m[p+4]!=0): return -3
+settings_shape.lsrk	178	m[p]<6 and (m[p+3]!=p+5 or m[p+4]!=0)	true	pending	if m[p]<6 and (m[p+3]!=p+5 or m[p+4]!=0): return -3
+settings_shape.lsrk	178	<	<=	pending	if m[p]<6 and (m[p+3]!=p+5 or m[p+4]!=0): return -3
+settings_shape.lsrk	178	and	or	pending	if m[p]<6 and (m[p+3]!=p+5 or m[p+4]!=0): return -3
+settings_shape.lsrk	178	!=	==	refused	if m[p]<6 and (m[p+3]!=p+5 or m[p+4]!=0): return -3
+settings_shape.lsrk	178	or	and	pending	if m[p]<6 and (m[p+3]!=p+5 or m[p+4]!=0): return -3
+settings_shape.lsrk	178	!=	==	refused	if m[p]<6 and (m[p+3]!=p+5 or m[p+4]!=0): return -3
+settings_shape.lsrk	179	not	(removed)	pending	if not web_history_span(m:, at: p+1, data:): return -2
+settings_shape.lsrk	179	not web_history_span(m:, at: p+1, data:)	false	pending	if not web_history_span(m:, at: p+1, data:): return -2
+settings_shape.lsrk	179	not web_history_span(m:, at: p+1, data:)	true	pending	if not web_history_span(m:, at: p+1, data:): return -2
+settings_shape.lsrk	180	dst.len==0	false	pending	if dst.len==0: return -1
+settings_shape.lsrk	180	dst.len==0	true	pending	if dst.len==0: return -1
+settings_shape.lsrk	180	==	!=	refused	if dst.len==0: return -1
+settings_shape.lsrk	183	result!=0	false	pending	if result!=0: return result
+settings_shape.lsrk	183	result!=0	true	pending	if result!=0: return result
+settings_shape.lsrk	183	!=	==	refused	if result!=0: return result
+settings_shape.lsrk	188	m[2]==7	false	pending	if m[2]==7:
+settings_shape.lsrk	188	m[2]==7	true	pending	if m[2]==7:
+settings_shape.lsrk	188	==	!=	refused	if m[2]==7:
+settings_shape.lsrk	190	field!=0	false	pending	if field!=0: ns=field+1
+settings_shape.lsrk	190	field!=0	true	pending	if field!=0: ns=field+1
+settings_shape.lsrk	190	!=	==	refused	if field!=0: ns=field+1
+settings_shape.lsrk	195	<	<=	pending	for i in 0..<m[slots+4]:
+settings_shape.lsrk	200	imports!=0	false	pending	if imports!=0: count=m[imports+4]
+settings_shape.lsrk	200	imports!=0	true	pending	if imports!=0: count=m[imports+4]
+settings_shape.lsrk	200	!=	==	refused	if imports!=0: count=m[imports+4]
+settings_shape.lsrk	203	<	<=	pending	for j in 0..<count:
+settings_shape.lsrk	208	path!=0	false	pending	if path!=0: parts=m[path+4]
+settings_shape.lsrk	208	path!=0	true	pending	if path!=0: parts=m[path+4]
+settings_shape.lsrk	208	!=	==	refused	if path!=0: parts=m[path+4]
+settings_shape.lsrk	210	<	<=	pending	for k in 0..<parts:
+settings_shape.lsrk	222	low<high	false	pending	while low<high:
+settings_shape.lsrk	222	<	<=	pending	while low<high:
+settings_shape.lsrk	226	bound<=x	false	pending	if bound<=x: low=mid+1
+settings_shape.lsrk	226	bound<=x	true	pending	if bound<=x: low=mid+1
+settings_shape.lsrk	226	<=	<	pending	if bound<=x: low=mid+1
+settings_shape.lsrk	228	==	!=	refused	return low%2==1
+settings_shape.lsrk	241	i<s.len	false	pending	while i<s.len:
+settings_shape.lsrk	241	<	<=	pending	while i<s.len:
+settings_shape.lsrk	245	x==0	false	pending	if x==0: n=web_history_add(edit dst:, pos: n, s: b"\\0")
+settings_shape.lsrk	245	x==0	true	pending	if x==0: n=web_history_add(edit dst:, pos: n, s: b"\\0")
+settings_shape.lsrk	245	==	!=	refused	if x==0: n=web_history_add(edit dst:, pos: n, s: b"\\0")
+settings_shape.lsrk	246	x==9	false	pending	else if x==9: n=web_history_add(edit dst:, pos: n, s: b"\\t")
+settings_shape.lsrk	246	x==9	true	pending	else if x==9: n=web_history_add(edit dst:, pos: n, s: b"\\t")
+settings_shape.lsrk	246	==	!=	refused	else if x==9: n=web_history_add(edit dst:, pos: n, s: b"\\t")
+settings_shape.lsrk	247	x==10	false	pending	else if x==10: n=web_history_add(edit dst:, pos: n, s: b"\\n")
+settings_shape.lsrk	247	x==10	true	pending	else if x==10: n=web_history_add(edit dst:, pos: n, s: b"\\n")
+settings_shape.lsrk	247	==	!=	refused	else if x==10: n=web_history_add(edit dst:, pos: n, s: b"\\n")
+settings_shape.lsrk	248	x==13	false	pending	else if x==13: n=web_history_add(edit dst:, pos: n, s: b"\\r")
+settings_shape.lsrk	248	x==13	true	pending	else if x==13: n=web_history_add(edit dst:, pos: n, s: b"\\r")
+settings_shape.lsrk	248	==	!=	refused	else if x==13: n=web_history_add(edit dst:, pos: n, s: b"\\r")
+settings_shape.lsrk	249	x==34	false	pending	else if x==34: n=web_history_add(edit dst:, pos: n, s: b"\\\"")
+settings_shape.lsrk	249	x==34	true	pending	else if x==34: n=web_history_add(edit dst:, pos: n, s: b"\\\"")
+settings_shape.lsrk	249	==	!=	refused	else if x==34: n=web_history_add(edit dst:, pos: n, s: b"\\\"")
+settings_shape.lsrk	250	x==92	false	pending	else if x==92: n=web_history_add(edit dst:, pos: n, s: b"\\\\")
+settings_shape.lsrk	250	x==92	true	pending	else if x==92: n=web_history_add(edit dst:, pos: n, s: b"\\\\")
+settings_shape.lsrk	250	==	!=	refused	else if x==92: n=web_history_add(edit dst:, pos: n, s: b"\\\\")
+settings_shape.lsrk	251	web_history_escaped(x:)	false	pending	else if web_history_escaped(x:):
+settings_shape.lsrk	251	web_history_escaped(x:)	true	pending	else if web_history_escaped(x:):
+settings_shape.lsrk	256	v>0	false	pending	while v>0:
+settings_shape.lsrk	256	>	>=	pending	while v>0:
+settings_shape.lsrk	258	false	true	pending	digits[j]=base_hex_digit(n: v&15, upper: false)
 tab_keys.lsrk	8	m.len!=2 or m[0]>1 or m[1]>1	false	refused	if m.len!=2 or m[0]>1 or m[1]>1: return -3
 tab_keys.lsrk	8	m.len!=2 or m[0]>1 or m[1]>1	true	refused	if m.len!=2 or m[0]>1 or m[1]>1: return -3
 tab_keys.lsrk	8	!=	==	refused	if m.len!=2 or m[0]>1 or m[1]>1: return -3

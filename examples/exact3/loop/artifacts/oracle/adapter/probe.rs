@@ -1,0 +1,35 @@
+// Smoke every generated binding, including operations for which the
+// original tests perform an expensive end-to-end build.
+#[test]
+fn artifact_binding_contract() {
+    use art_abi::*;
+    assert_eq!(lo_artifacts_private_targets(b"a",&[1,0,0,0],&mut [0;2]).unwrap(),2);
+    assert_eq!(lo_artifacts_package(b"leaf",b"id",&artifact_frame(&["le?*@1"]),&[],false).unwrap(),1);
+    let mut data=vec![0;4096];
+    let mut rows=vec![0;4096];
+    assert_eq!(libtest_count("running 7 tests"),7);
+    assert_eq!(relative_manifest("a/../Cargo.toml").unwrap(),Path::new("Cargo.toml"));
+    assert_eq!(workspace_directory(Path::new("side")), include_str!("art_side.txt"));
+    assert_eq!(steps("env A=x true").unwrap()[0].assignments,["A=x"]);
+    assert_eq!(chained_bun_steps("bun test a && bun test b").unwrap(),["bun test a","bun test b"]);
+    let mut result=Output{success:true,..Default::default()};
+    refuse_empty_tests("cargo test --lib",&mut result,true,&Targets::default());
+    assert!(!result.success && result.log.starts_with("\ntest-filter-empty:"));
+    assert_eq!(option_values(&["-pabc"],"--package","-p"),["abc"]);
+    let unit:crate::units::Unit=toml::from_str("check = 'cargo test'\ngate = false\n").unwrap();
+    assert!(!undeclared(&unit));
+    assert_eq!(Plan::key("cargo test",None).unwrap(),r#"[null,["cargo","test"],{},[]]"#);
+    assert!(Guard::is_private_workspace_build("cargo build --offline"));
+    assert_eq!(lo_artifacts_cache(b"cache:carrier",false).unwrap(),4);
+    assert_eq!(lo_artifacts_identify(b"side",b"",true,true,true,false,true,true).unwrap(),1);
+    assert_eq!(lo_artifacts_step(0,6,b"exit 0",&mut rows,&mut data,&[]).unwrap(),12);
+    assert_eq!(&data[..12],b"sh\0-c\0exit 0");
+    assert_eq!(artifact_guard_script(0,"","","",false),include_str!("art_private.txt"));
+    let mut counts=[0;2];
+    assert!(lo_artifacts_counts(b"build\ndenied\n",&mut counts).unwrap());
+    assert_eq!(counts,[1,1]);
+    assert_eq!(lo_artifacts_documentation(b"{}\npassed",true,&mut data).unwrap(),7);
+    assert_eq!(&data[..7],b"passed\n");
+    let mut table=artifact_output(&result,0).to_vec();
+    assert!(folded(&mut table,&mut result,&Output{timed_out:true,..Default::default()},false));
+}

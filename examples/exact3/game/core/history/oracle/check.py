@@ -126,6 +126,10 @@ pub fn record_game() {
 }
 """)
     (work / 'hooks.rs').write_text((game / 'core/tests/boundary.rs').read_text() + (here / 'hooks.rs').read_text())
+    initial = (game / 'core/tests/content_initialisers.rs').read_text()
+    bodies = initial[:initial.index('macro_rules! refused')] + initial[
+        initial.index('struct Computed<const'):initial.index('#[test]\nfn computed_makers_use')]
+    (work / 'initial.rs').write_text(bodies + (here / 'initial.rs').read_text())
     shutil.copy(here / 'games.rs', work)
     (work / 'poison.rs').write_text((game / 'core/tests/poison.rs').read_text() +
                                     (here / 'interruptions.rs').read_text() +
@@ -246,6 +250,14 @@ mutations = [('if not same and serial==GC_HISTORY_NONE: return GC_HISTORY_FULL',
              ('if checked and tick==GC_HISTORY_NONE: return GcHistoryClock', 'if checked and tick!=GC_HISTORY_NONE: return GcHistoryClock')]
 mutations.append(('old=next\n\treturn changed', 'old=live\n\treturn changed'))
 mutations.append(('return f.receipt_len','return f.text_len'))
+mutations.extend([
+    ('if request:\n\t\tlet code=gc_maker_check', 'if false:\n\t\tlet code=gc_maker_check'),
+    ('if step.stage==1:', 'if step.stage==2:'),
+    ('if seeded: cursor=0', 'if seeded: cursor=through'),
+    ('edit item: queued)', 'edit item: live)'),
+    ('if b==2:\n\t\tlet undo=gc_seal_release', 'if false:\n\t\tlet undo=gc_seal_release'),
+    ('edit item: displaced)', 'edit item: dst)'),
+])
 # A3 exchanged the checkpoint and confirmed ticks. Equal ticks alone
 # cannot detect the change, so use the unequal Rust observations too.
 start = src.index('var p=gd_copy(edit dst:, at: 0, src: b"a checkpoint at tick ")')
@@ -272,7 +284,7 @@ evidence = dict(exact3=pin('exact3'), compiler=pin('compiler'), rustc=run('rustc
                            edges=json.loads((work / 'edges.json').read_text()),
                            large_action_bytes=(work / 'large-count').read_text(),
                            overflow_modes=json.loads((work / 'modes.json').read_text()),
-                           generated_entries=['identity_read', 'identity_write', 'signed_arg', 'display', 'cap_read', 'fragment',
+                           generated_entries=['identity_read', 'identity_write', 'signed_arg', 'display', 'cap_read', 'fragment', 'mail_plan',
                                               *[op + '_' + kind for kind in ('unit', 'bool', 'u32', 'u64', 'f32', 'f64')
                                                 for op in ('decode', 'encode')]],
                            generated_per_entry=int((work / 'generated-count').read_text())))

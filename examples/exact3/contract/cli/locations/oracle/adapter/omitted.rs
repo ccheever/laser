@@ -13,10 +13,7 @@ impl SourceMap {
     }
 
     pub(super) fn omitted_sites(&self, loan: &mut SelectionLoan) -> Result<(), String> {
-        let mut tokens = vec![];
-        let mut dials = vec![];
-        let mut aliases = vec![];
-        let mut decls = vec![];
+        let mut defs = Definitions::default();
         let app = self.loc_units().app().map_or(u32::MAX, |i| i as u32);
         for (id, home, text) in self.loc_designs(true) {
             let design = super::LocDesign::parse(home, text, id as u32 == app)?;
@@ -24,15 +21,8 @@ impl SourceMap {
             if !design.fields.is_empty() {
                 loan.bytes.extend_from_slice(&design.data)
             }
-            for r in design.fields.chunks_exact(8) {
-                let (defs, coords) = match r[6] {
-                    4 => (&mut tokens, &mut aliases),
-                    3 => (&mut dials, &mut decls),
-                    _ => continue,
-                };
-                defs.extend([id as u32, base + r[0], r[1], base + r[2], r[3], r[7]]);
-                coords.extend_from_slice(&r[4..6]);
-            }
+            defs.append(id as u32, base, &design.fields)
+                .map_err(super::loc_error)?;
         }
         let starts = self
             .sites
@@ -63,10 +53,10 @@ impl SourceMap {
             &loan.bytes,
             &emitted,
             &requests,
-            &tokens,
-            &dials,
-            &aliases,
-            &decls,
+            &defs.tokens,
+            &defs.dials,
+            &defs.aliases,
+            &defs.decls,
             &mut loan.raw[base..],
             &mut loan.index[i..],
         )

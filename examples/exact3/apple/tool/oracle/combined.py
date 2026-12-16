@@ -11,7 +11,7 @@ import sys
 import tempfile
 
 import records
-from inventory import coverage_path
+from inventory import audit, coverage_path
 import shared_checks
 import batch_probe
 import entry_probe
@@ -230,18 +230,35 @@ def integration_failures(record):
 
 def run_group(group, arguments, details=None):
     if group == "controls":
-        original = subprocess.call([sys.executable, "-B", "oracle/check.py", *arguments])
-        if arguments == ["bench"] or not (ROOT / group / "check.sh").is_file():
-            return original
-        # Keep the original hook oracle when a writer adds a local suite.
-        local_args = ["build"] if arguments == ["build"] else []
+        # The group owns its coverage and evidence. Keep the
+        # original hook driver as a separate check of the lead adapter.
+        local_args = [] if arguments == ["integrate"] else arguments
         local = run_copy(group, local_args, details)
+        if arguments == ["bench"]:
+            return local
+        original = subprocess.call([sys.executable, "-B", "oracle/check.py", *arguments])
         if details is not None:
-            details.update(original_exit=original, controls_exit=local, controls_args=local_args)
-        return original or local
+            details.update(hook_exit=original, hook_args=arguments, controls_exit=local)
+        return local or original
     if group == "catalogue":
         return subprocess.call(["./check.sh", *arguments], cwd=ROOT / group)
     return run_copy(group, arguments, details)
+
+
+def group_target(group, env):
+    target = (WORK / "groups" / group).resolve()
+    # Ordering passes its Cargo directory as TMPDIR to exact-macos. Leave
+    # space for the temporary fixture and /runtime/link in sockaddr_un.
+    if group == "ordering" and sys.platform == "darwin" and len(os.fsencode(target)) > 76:
+        short = env.get("AT_TEST_TMPDIR")
+        if not short and env.get("LANE_ROOT"):
+            short = Path(env["LANE_ROOT"]) / "scratch"
+        if short:
+            key = hashlib.sha256(os.fsencode(target)).hexdigest()[:10]
+            candidate = Path(short).resolve() / ("ord-" + key)
+            if len(os.fsencode(candidate)) < len(os.fsencode(target)):
+                return candidate
+    return target
 
 
 def run_copy(group, arguments, details=None):
@@ -250,6 +267,10 @@ def run_copy(group, arguments, details=None):
     with tempfile.TemporaryDirectory(prefix=group+"-", dir=WORK) as scratch:
         clone = Path(scratch) / "apple/tool"
         shutil.copytree(ROOT, clone, symlinks=True, ignore=shutil.ignore_patterns(".git", "__pycache__"))
+        import limits
+        limited = limits.bound(clone, group)
+        if details is not None and limited:
+            details["mutation_schedule"] = limited
         # Some group checks open the original sibling path directly.
         # Recreate that layout in the isolated tree for read-only comparisons.
         snapshots = Path(os.environ.get("AT_BASE_SNAPSHOTS", ROOT.parents[1] / "base/snapshot"))
@@ -267,7 +288,7 @@ def run_copy(group, arguments, details=None):
         # Swift identifies a module by its cache path. Reusing the
         # same Cargo target through a symlink can expose one PCM as
         # two modules unless Cargo and the overlay agree on the path.
-        target = (WORK / "groups" / group).resolve()
+        target = group_target(group, env)
         env.update(CARGO_TARGET_DIR=str(target), TMPDIR=scratch)
         Path(env["CARGO_TARGET_DIR"]).mkdir(parents=True, exist_ok=True)
         evidence = clone / group / "evidence.json"
@@ -294,6 +315,8 @@ def run_copy(group, arguments, details=None):
                 sha256=hashlib.sha256(package_wasm.read_bytes()).hexdigest(),
                 exit=retry.returncode, output=(retry.stdout+retry.stderr)[:1000])
             print("Independent package replay", details["fresh_view_replay"], flush=True)
+        if group == "controls" and details is not None and evidence.is_file() and evidence.stat().st_mtime_ns != previous:
+            details["evidence"] = json.loads(evidence.read_text())
         if status and details is not None and evidence.is_file() and evidence.stat().st_mtime_ns != previous:
             try:
                 failures = integration_failures(json.loads(evidence.read_text()))
@@ -307,7 +330,8 @@ def run_copy(group, arguments, details=None):
 
 def aggregate(rows):
     reference = Path(os.environ["RUST_TREE"])
-    headers = Path("coverage.csv").read_text().splitlines()[0].split(",")
+    audit()
+    headers = coverage_path("controls").read_text().splitlines()[0].split(",")
     combined = []
     for item in rows:
         group = item["group"]
@@ -315,10 +339,16 @@ def aggregate(rows):
         local = {}
         if path.is_file():
             for row in csv.DictReader(path.read_text().splitlines()):
-                if path.parent == Path(group):
-                    row["k_paths"] = " ".join(
-                        (ROOT / group / p).resolve().relative_to(ROOT).as_posix()
-                        for p in row["k_paths"].split())
+                # Controls retained the crate-relative names from the
+                # original manifest. Other groups use group-relative paths.
+                base = ROOT if group == "controls" else ROOT / group
+                names = []
+                for part in row["k_paths"].split():
+                    source = (base / part).resolve()
+                    if not source.is_file():
+                        raise ValueError(f"missing {group} coverage source {part}")
+                    names.append(source.relative_to(ROOT).as_posix())
+                row["k_paths"] = " ".join(names)
                 local[row["rust_path"]] = row
         for rust in item["paths"].split(","):
             if rust in local:
@@ -336,15 +366,54 @@ def aggregate(rows):
         writer.writerows(sorted(combined, key=lambda r:r["rust_path"]))
 
 
+def catalogue_tests(manifest_path=None):
+    """Replay the original file cases serially in two private Rust workspaces."""
+    import compiler_guard
+    pin = compiler_guard.identity()
+    # Rebuild the linked graph first. A receipt with a different input order
+    # cannot be used to replay a newly integrated group.
+    if sys.platform != "darwin":
+        reason = "catalogue-tests requires the Apple SDK and Darwin resident build"
+        print("Not run", reason, flush=True)
+        return {"not_run": reason}
+    if manifest_path is None:
+        subprocess.run([sys.executable, "-B", "oracle/combined.py", "targets"], check=True)
+        manifest_path = WORK / "joined-targets.json"
+    compiler_guard.verify(pin)
+    reports = WORK / "catalogue-files"
+    reports.mkdir(exist_ok=True)
+    program = Path("catalogue/oracle/file_replay.py")
+    for mode in ("stock", "linked"):
+        folder = reports / (mode + "-run")
+        folder.mkdir(exist_ok=True)
+        env = dict(os.environ, AT_WORK=str(folder), AT_CATALOGUE_RESULTS=str(reports),
+                   TMPDIR=str(folder), CARGO_TARGET_DIR=str(folder/"cargo"))
+        phases = ["initial", "publications", "helper"]
+        if mode == "linked":
+            phases.insert(1,"seed")
+            phases.append("compare")
+        for phase in phases:
+            compiler_guard.verify(pin)
+            subprocess.run([sys.executable, "-B", program, mode, WORK/"joined", phase, manifest_path],
+                           env=env, check=True)
+    compiler_guard.verify(pin)
+    receipt = json.loads((reports/"catalogue-cases.json").read_text())
+    assert receipt["linked"]["graph"] == json.loads(manifest_path.read_text())["joined"]["sha256"]
+    print("Catalogue case evidence", reports/"catalogue-cases.json", flush=True)
+    return receipt
+
+
 def main():
     mode = sys.argv[1:]
     snapshots = published.verify(ROOT)
+    if mode == ["catalogue-tests"]:
+        return catalogue_tests()
     if mode == ["audit"]:
         raise SystemExit(subprocess.call([sys.executable,"-B","catalogue/oracle/audit_check.py",WORK/"joined-targets.json"]))
     if mode == ["bench"]:
         raise SystemExit(run_group("controls", mode))
     if mode not in ([], ["build"], ["joined"], ["integrate"], ["targets"]):
-        raise SystemExit("usage: ./check.sh [targets|build|joined|bench|integrate|audit]")
+        raise SystemExit("usage: ./check.sh [targets|build|joined|bench|integrate|audit|catalogue-tests]")
     rows = manifest()
     groups = [row["group"] for row in rows if list(sources(row["group"]))]
     # A coordinated compiler update can replace the executable while
@@ -373,7 +442,7 @@ def main():
     for row in ([] if mode == ["targets"] else rows):
         group = row["group"]
         launcher = Path(group) / "check.sh"
-        if group != "controls" and not launcher.exists():
+        if not launcher.exists():
             if group in groups and mode != ["build"]:
                 print("Missing checker for", group, flush=True)
                 failures.append(group)
@@ -382,6 +451,11 @@ def main():
             # Repeat every landed writer's check on a merge. The lead's
             # mutation sweeps run in the full check separately.
             args = ["build"] if group in ("controls", "selection", "catalogue") else []
+        elif group == "selection" and mode != ["build"]:
+            # This includes all regular replays, generated comparisons,
+            # bounded samples and integration. The additional exhaustive
+            # matrix in the selection runner is for the freeze.
+            args = ["verify"]
         elif mode == ["build"] and group == "packages":
             # The package writer names the release archive, native
             # parity, Wasm and hand-seeded fault checks "verify".
@@ -396,8 +470,8 @@ def main():
             print(f"Checking {group} failed to start: {err}", file=sys.stderr, flush=True)
             status = 1
         checks[group] = {"command": " ".join(
-            (["python3", "-B", "oracle/check.py"] if group == "controls" else
-             ["cd haptics && python3 -B oracle/check.py"] if group=="haptics" else [group+"/check.sh"]) + args),
+            (["cd haptics && python3 -B oracle/check.py"] if group=="haptics" else [group+"/check.sh"]) +
+            ([] if group=="controls" and args==["integrate"] else args)),
             "exit": status, **details}
         if status:
             failures.append(group)
@@ -421,6 +495,12 @@ def main():
             failures.append("catalogue audit")
         else:
             results["audit"]=json.loads((WORK/"joined/audit-check.json").read_text())
+        if mode == []:
+            try:
+                results["catalogue_files"] = catalogue_tests(manifest_path)
+            except Exception as err:
+                print("Catalogue file replay failed", err, file=sys.stderr, flush=True)
+                failures.append("catalogue file replay")
     if compiler != hashlib.sha256(Path(LASER).read_bytes()).hexdigest():
         failures.append("compiler changed during check")
     if proof_hash != hashlib.sha256(checker.read_bytes()).hexdigest():

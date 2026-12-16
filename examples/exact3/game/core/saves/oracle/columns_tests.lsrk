@@ -2,8 +2,11 @@ pub fn test_gc_saves_column() -> bool:
 	facets no_gc, fuel
 	var dst: FixedArray[u8, 32]=fixed_new()
 	let raw=b"\x02\x00\x00\x00\x3f\x00\x00\x00\x02\x00\x00\x00\x44\x00\x00\x00\x01\x00\x00\x00\x00\x01\xff"
+	let adjacent=b"\x02\x00\x00\x00\x3f\x00\x00\x00\x02\x00\x00\x00\x41\x00\x00\x00\x01\x00\x00\x00\x00\x01\xff"
 	if not gc_saves_column(id: 7, rows: 64, tag: 1, src: raw, edit dst: dst.as_mut_slice().take_mut(raw.len)): return false
 	if not dst.as_slice().eq_at(0,raw): return false
+	if not gc_saves_column(id: 7, rows: 64, tag: 1, src: adjacent, edit dst: dst.as_mut_slice().take_mut(adjacent.len)): return false
+	if not dst.as_slice().eq_at(0,adjacent): return false
 	if gc_saves_column(id: 7, rows: 512, tag: 2, src: raw, edit dst: dst.as_mut_slice().take_mut(raw.len)): return false
 	if gc_saves_column(id: 7, rows: 64, tag: 1, src: raw.take(22), edit dst: dst.as_mut_slice().take_mut(22)): return false
 	let wide=b"\x01\x00\x00\x00\xfe\xff\xff\xff\x01\x00\x00\x00abcdefgh"

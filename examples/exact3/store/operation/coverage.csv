@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-store/operation/build.rs,217,build,partial,3,schema.lsrk sha256.lsrk wire.lsrk,K emits constants and enums and rejects layout changes. Header and instruction codecs are specialized by hand in K instead of generated
+store/operation/build.rs,217,build,partial,3,schema.lsrk emit.lsrk sha256.lsrk wire.lsrk,K emits the complete pinned operation.rs including both codecs. C performs file I/O. Rust accepts wider schema changes beyond the 8 KiB EXOP grammar and fixed K storage limits
 store/operation/src/agent.rs,640,src,complete,3,agent.lsrk receipt.lsrk snapshot.lsrk vendor/base/codec.lsrk,K drives both probes and publishes entries. Rust lends one candidate at a time
 store/operation/src/form.rs,528,src,complete,3,form.lsrk wire.lsrk bridge.lsrk,K builder and checked copy. Adapter supplies Vec storage and typed views
 store/operation/src/form/wire.rs,127,src,complete,3,wire.lsrk form.lsrk vendor/base/text.lsrk,"Little-endian bytes, UTF-8, tagged widths and round trips"

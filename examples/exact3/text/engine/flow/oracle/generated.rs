@@ -16,6 +16,10 @@ fn step(s: &mut u64) -> usize {
     *s as usize
 }
 
+include!("audit_cases.rs");
+include!("audit.rs");
+include!("graphs.rs");
+
 fn case(s: &str, n: usize) {
     let a = stock::collapse_normal(s);
     let split = flow::collapse_windows(s,4+n%23);
@@ -61,6 +65,11 @@ fn case(s: &str, n: usize) {
         assert_eq!((&l.bytes,&l.source,l.style),(&r.bytes,&r.source,r.style));
         assert_eq!(format!("{:?}",l.kind),format!("{:?}",r.kind));
     }
+    compare_flow(&a,&b,&styles,n);
+    graph(n,&styles);
+}
+
+fn compare_flow(a:&original::Items,b:&items::Items,styles:&[TextStyle],n:usize) {
     let at=n%(a.text().len()+1);
     assert_eq!(a.utf16_offset(at),b.utf16_offset(at));
     let a=stock::phase_one(&a,&styles);
@@ -92,6 +101,8 @@ fn main() {
             assert_eq!((x.byte(),x.ch(),a.source(i)),(y.byte(),y.ch(),b.source(i)));
         }
     }
+    if std::env::args().nth(1).as_deref()==Some("large") {return large();}
+    let audits=audit_cases(None);
     let extra=extra_inputs();
     let mut seed=0xf10a_77e1_0123_4567;
     let tokens=["","a","b"," ","  ","\t","\r","\n","\r\n","\u{b}","\u{c}","\u{85}","\u{ad}",
@@ -127,7 +138,7 @@ fn main() {
         }
         invalid+=1;
     }
-    println!("{valid} {invalid} {extra}");
+    println!("{valid} {invalid} {extra} {audits}");
 }
 
 fn extra_inputs() -> usize {
@@ -159,7 +170,7 @@ fn extra_inputs() -> usize {
                 $v.push(AtomicInline {node,width:unit(-1),height:unit(27),baseline:unit(-31),
                     vertical_align:align,out_of_flow:true},0..1,0);
                 $v.push(InlineBoxEnd {node,padding_end:unit(-17),border_end:unit(23),margin_end:unit(-99)},1..1,0);
-                $v.push_text("a\t中",u32::MAX as usize-1,usize::MAX);
+                $v.push_text("a\n\t中",u32::MAX as usize-1,usize::MAX);
                 $v.push(Tab,usize::MAX..3,usize::MAX);
             }};
         }

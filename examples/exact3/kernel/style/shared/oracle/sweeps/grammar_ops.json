@@ -1,0 +1,24 @@
+{
+  "inputs": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler": "831042dc085cfce907e04baa807a417e388d91a514e6abae69d55e71b9a39abe",
+    "vendor": "b8e72c4289392a4f47634f158b62312812fce1cc1bfbf65b7fc606f69d22e2cb",
+    "scripts": "a2a8a2c70f56376928bb2e3698b975fa6d3ebd7eb7a80aa27fd5a02e9d4dfaa6",
+    "builder": "1b2835398efe56523212158011ab7e09c36cb831528244bc90d7418e030a8964",
+    "vectors": "3bb19d1a03504522c7bc89fbf525d0d7fa24f1504ef553dacd270f2a890314fe",
+    "source": "67ebe8810bd8e037127793303b974ace847bde3f9a31a6cad0bfb117161bb8e8",
+    "records": "c28e7f293491ad0cfaa7c4f810c2e882fa9bc8afa0d23facba18a4fc4423af70",
+    "module": "568b0586e70366fc54e2769441b4c3d61614f56c0d5daaaf876af755dc1fe757",
+    "client": "40eb3577d0e536ca78ab9b233153d8bb7f204cc9ad7d96548f9303965d758f3f"
+  },
+  "trials": "91f801741e861dea8644210fc73392e42cd3bc177bb3e9a2c72284e5bb2c6fd1",
+  "result": {
+    "file": "linked/grammar_ops.lsrk",
+    "seeded": "23",
+    "refused": "22",
+    "timeout": "0",
+    "survived": "1",
+    "refused_after_new_tests": "0",
+    "equivalent": "1"
+  }
+}

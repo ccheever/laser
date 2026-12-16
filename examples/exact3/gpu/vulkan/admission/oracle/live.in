@@ -1,6 +1,11 @@
 impl ffi::Context { fn admission_physical(&self)->u64{19} }
 
 fn main(){
+    let mut large=vec![65;70001];
+    assert_eq!(active::name_part(&large,&large),1);
+    assert_eq!(active::name_part(&large,b"a"),2);
+    large[70000]=0;
+    assert_eq!(active::name_part(&large,b"b"),0);
     let cx=ffi::Context{accept:true,flags:u32::MAX,max_buffer_size:1024,..Default::default()};
     let raw=limits::formats(&cx);
     let trace=cx.probes.take();
@@ -38,6 +43,9 @@ fn main(){
     for n in 0..=3 {
         assert_eq!(limits::layout_totals(&sets[..n],&l),mirror::layout_totals(&sets[..n],&l));
     }
+    let pair=[BindingLayout{binding:0,kind:BindingKind::Uniform,visibility:Stages::Vertex},
+              BindingLayout{binding:1,kind:BindingKind::Uniform,visibility:Stages::Fragment}];
+    assert_eq!(limits::layout_totals(&[&pair],&l),mirror::layout_pages(&[&pair],&l,1));
     for fmt in [VertexFormat::Float32x2,VertexFormat::Unorm8x4]{
         assert_eq!(limits::vertex_width(fmt),mirror::vertex_width(fmt));
         assert_eq!(limits::vertex_alignment(fmt),mirror::vertex_alignment(fmt));
@@ -54,6 +62,8 @@ fn main(){
     let expected=limits::minimums(&[e]);
     let got=mirror::minimums(&[e]);
     assert!(expected.iter().eq((&got).into_iter()));
+    let split=mirror::minimum_pages(&[e],1);
+    assert!(expected.iter().eq((&split).into_iter()));
     let mut cx=cx;
     cx.properties.limits=l;
     cx.properties.limits.max_color_attachments=4;

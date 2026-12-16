@@ -1,0 +1,5 @@
+pub fn test_edge_boundaries() -> bool:
+	var dst: FixedArray[u8,32]=fixed_new()
+	var tiny: FixedArray[u8,1]=fixed_new()
+	if med_edge_error(status: 11, tag: 1, part: b"", first: true, last: true, edit dst: dst.as_mut_slice())!=9: return false
+	return med_edge_error(status: 16, tag: 4, part: b"x", first: false, last: true, edit dst: tiny.as_mut_slice())==4294967295

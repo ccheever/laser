@@ -1,0 +1,22 @@
+// The registration supplies the codec tag. The input never selects its
+// own decoder. A failed read publishes only its diagnostic, never bits.
+record GcSchemaArgs:
+	bits: u64
+	code: u32
+	at: u32
+	why: u32
+	written: u32
+
+@export_abi
+pub fn gc_schema_decode_args(tag: u32, src: Slice[u8], edit reason: Slice[u8]) -> GcSchemaArgs:
+	let invalid=GcSchemaArgs(bits: 0, code: 8, at: 0, why: 0, written: 0)
+	if tag>5: return invalid
+	let r=gc_wire_decode(tag:, src:)
+	if r.code==0: return GcSchemaArgs(bits: r.ty, code: 0, at: 0, why: 0, written: 0)
+	let n=gc_wire_reason(error: r, edit dst: reason)
+	if n==4294967295: return invalid
+	return GcSchemaArgs(bits: 0, code: r.code, at: r.at, why: r.why, written: n)
+
+@export_abi
+pub fn gc_schema_encode_args(tag: u32, bits: u64, edit dst: Slice[u8]) -> u32:
+	return gc_wire_encode(tag:, bits:, edit dst:, at: 0)

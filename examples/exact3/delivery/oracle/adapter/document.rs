@@ -1,12 +1,13 @@
 struct ReadReply<T>{
     decoded:Option<T>,
+    boot:Option<BootRecord>,
     checkpoint:Option<Checkpoint>,
     current:bool,
 }
 
 fn document<T:DeserializeOwned>(kind:u32,path:&Path,limit:usize,prior:Option<&Checkpoint>,
-                              owner:Option<[u8;32]>,inspect:fn(&mut T)->[u8;32])->Result<ReadReply<T>>{
-    let mut reply=ReadReply{decoded:None,checkpoint:None,current:false};
+                              owner:Option<[u8;32]>)->Result<ReadReply<T>>{
+    let mut reply=ReadReply{decoded:None,boot:None,checkpoint:None,current:false};
     let mut file=None;
     let mut metadata=None;
     let mut modified=None;
@@ -46,14 +47,19 @@ fn document<T:DeserializeOwned>(kind:u32,path:&Path,limit:usize,prior:Option<&Ch
                 },
                 6=>{
                     let data=if kind==1 {&buffer[1..CHECKPOINT_BYTES-1]}else{buffer.as_slice()};
-                    reply.decoded=Some(serde_json::from_slice(data)?);
+                    if kind==3 {reply.boot=Some(serde_json::from_slice(data)?);}
+                    else {reply.decoded=Some(serde_json::from_slice(data)?);}
                 },
                 7=>{
                     let handle=Handle::from_file(file.take().unwrap())?;
                     value=prior.is_some_and(|p|p.handle==handle);
                     reply.checkpoint=Some(Checkpoint{handle,length:metadata.as_ref().unwrap().len(),modified:modified.unwrap()});
                 },
-                8=>value=Some(inspect(reply.decoded.as_mut().unwrap()))==owner,
+                8=>{
+                    let b=reply.boot.as_mut().unwrap();
+                    value=delivery_k::record::del_restore_boot(std::slice::from_mut(&mut b.targets_floor),
+                        b.active.map_or(0,|r|r.id.sequence),&b.owner,&owner.unwrap()).unwrap();
+                },
                 _=>unreachable!()
             }
             Ok(())
@@ -62,7 +68,7 @@ fn document<T:DeserializeOwned>(kind:u32,path:&Path,limit:usize,prior:Option<&Ch
 }
 
 pub(crate) fn read_bounded<T:DeserializeOwned>(path:&Path,limit:usize)->Result<Option<T>>{
-    Ok(document(0,path,limit,None,None,|_|unreachable!())?.decoded)
+    Ok(document(0,path,limit,None,None)?.decoded)
 }
 pub(crate) struct Checkpoint {
     handle:Handle,
@@ -71,10 +77,10 @@ pub(crate) struct Checkpoint {
 }
 impl Checkpoint {
     pub fn read<T:DeserializeOwned>(path:&Path,limit:usize)->Result<Option<(T,Self)>>{
-        let r=document(1,path,limit,None,None,|_|unreachable!())?;
+        let r=document(1,path,limit,None,None)?;
         Ok(r.decoded.zip(r.checkpoint))
     }
     pub fn is_current(&self,path:&Path)->Result<bool>{
-        Ok(document::<()>(2,path,0,Some(self),None,|_|unreachable!())?.current)
+        Ok(document::<()>(2,path,0,Some(self),None)?.current)
     }
 }

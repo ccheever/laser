@@ -1,0 +1,133 @@
+// Both declarations and writes can request a single argument list.
+// The declaration owner consumes the reply on its second pass.
+fn cs_source_collection_parse(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], write: bool, edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events, edit a: Slice[u32], edit msg: Slice[u8]) -> u32:
+  if a.len<12: return cs_ex_full(edit x:)
+  let head=p.pos
+  var replies: FixedArray[u32,4]=fixed_new()
+  var count: u32=0
+  while true:
+    p.pos=head
+    a[0]=12
+    for i in 1..<7: a[i]=0
+    for i in 7..<12: a[i]=CS_NONE
+    var r=CsResult(status: 0, value: 0)
+    if write:
+      r=cs_p_collection_write(edit p:, tokens:, text:, edit a:, replies: replies.as_slice().take(count))
+    else:
+      r=cs_p_collection(edit p:, tokens:, text:, edit a:, replies: replies.as_slice().take(count), directions: CS_DECL_DIRECTIONS)
+    if r.status==0: return r.value
+    if r.status!=CS_DECL_REQUEST: return cs_source_decl_failure(tokens:, text:, edit x:, a:, r:, edit msg:)
+    if count!=0 or a[4]!=2: return CS_NONE
+    let logs=x.logs
+    replies[0]=2
+    replies[1]=p.pos
+    let args=cs_p_call_args(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stk: stack, edit side:, edit events:, edit msg:)
+    if args==CS_NONE: return CS_NONE
+    // The statement owner translates the complete expression log once
+    // it knows which conditional and match arms survived rollback.
+    if not write and not cs_source_expression_logs(edit side:, start: logs, end: x.logs): return CS_NONE
+    replies[2]=p.pos
+    replies[3]=args
+    count=4
+  return CS_NONE
+
+// Declaration grammar rows keep tokens. Convert to immutable document
+// IDs only after the authority, order, partition and mappings succeed.
+fn cs_source_collection(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], discard: bool, edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events, edit a: Slice[u32], edit msg: Slice[u8]) -> u32:
+  let head=p.pos
+  let root=cs_source_collection_parse(edit p:, tokens:, text:, write: false, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit a:, edit msg:)
+  if root==CS_NONE: return CS_NONE
+  let name=a[root+3]
+  if not discard:
+    let logs=x.logs
+    for i in 0..<logs:
+      if side[4*i]!=10 or not cs_decl_same(tokens:, text:, x: name, y: side[4*i+2]): continue
+      let first=cs_ex_token_span(tokens:, i: side[4*i+3])
+      let t=cs_token_at(tokens:, idx: name)
+      let n=cs_p_duplicate(what: b"collection", name: text.tail(t.text.start).take(t.text.end-t.text.start), first:, edit dst: msg)
+      return cs_ex_fail(edit x:, code: 101, at: cs_ex_token_span(tokens:, i: head), n:)
+  if not cs_ex_log(edit x:, edit side:, kind: 2, a: head, b: name, c: 0): return CS_NONE
+  if not cs_ex_log(edit x:, edit side:, kind: 1, a: head, b: cs_p_record_extent(p:, tokens:), c: 0): return CS_NONE
+  var fields: FixedArray[u64,16]=fixed_new()
+  for i in 0..<15:
+    let token=a[root+3+i]
+    var id=CS_NONE
+    if i==7 or i==8:
+      id=token
+    else if i==6 and token==CS_NONE:
+      id=cs_ex_text(edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, value: b"")
+    else if token!=CS_NONE:
+      if i==0 or i==1 or i==3 or i==6:
+        id=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: token)
+      else if i==12:
+        let src=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: a[token+3])
+        let span=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: cs_ex_token_span(tokens:, i: a[token+4]))
+        id=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 65, tag: 0, n: 3, a: src, b: span, c: a[token+5], d: 0, e: 0, g: 0)
+      else:
+        id=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: cs_ex_token_span(tokens:, i: token))
+        if i==5:
+          let key=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: token)
+          id=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 172, tag: 0, n: 2, a: key, b: id, c: 0, d: 0, e: 0, g: 0)
+        else if i==13:
+          id=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 67, tag: 0, n: 1, a: id, b: 0, c: 0, d: 0, e: 0, g: 0)
+    if x.status!=0: return CS_NONE
+    fields[i]=as_u64(id)
+  let base=x.top
+  var ptr=a[root+18]
+  while ptr!=CS_NONE:
+    ptr=a[ptr+2]
+    let key=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: a[ptr+3])
+    let site=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: cs_ex_token_span(tokens:, i: a[ptr+4]))
+    let path=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: a[ptr+5])
+    let at=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: cs_ex_token_span(tokens:, i: a[ptr+6]))
+    let item=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 66, tag: 0, n: 4, a: key, b: site, c: path, d: at, e: 0, g: 0)
+    if not cs_ex_push(edit x:, edit stk: stack, id: item): return CS_NONE
+    if ptr==a[root+18]: break
+  fields[15]=as_u64(cs_ex_list(edit x:, edit ranges:, edit kinds:, edit edges:, edit stk: stack, mark: base))
+  if x.status!=0: return CS_NONE
+  var tree=x.tree
+  let id=cs_tree_put(edit t: tree, edit rows:, edit cells:, ranges:, edges:, kinds:, kind: 68, tag: 0, payload: fields.as_slice())
+  if id==CS_NONE: return cs_ex_full(edit x:)
+  x.tree=tree
+  if not cs_ex_log(edit x:, edit side:, kind: 10, a: id, b: name, c: head): return CS_NONE
+  return id
+
+// Prefer declarations already accepted by this File. Otherwise the
+// declaration owner scans forward for the same key grammar as Rust.
+fn cs_source_implicit_key(p: CsParser, tokens: Slice[u32], text: Slice[u8], node: CsSourceNode, edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side: Slice[u32]) -> u32:
+  if cs_ex_tag(rows:, id: node.args)!=7: return CS_NONE
+  let name=cs_ex_cell(rows:, cells:, id: node.args, field: 0)
+  let span=cs_ex_cell(rows:, cells:, id: node.args, field: 1)
+  var keys: FixedArray[u32,2]=fixed_new()
+  keys[0]=CS_NONE
+  keys[1]=CS_NONE
+  let logs=x.logs
+  for i in 0..<logs:
+    if side[4*i]!=10: continue
+    let decl=side[4*i+1]
+    if not cs_ex_same(ranges:, buf:, a: name, b: cs_ex_cell(rows:, cells:, id: decl, field: 0)): continue
+    keys[0]=cs_ex_cell(rows:, cells:, id: decl, field: 3)
+    let pair=cs_ex_cell(rows:, cells:, id: decl, field: 5)
+    if pair!=CS_NONE: keys[1]=cs_ex_cell(rows:, cells:, id: pair, field: 0)
+    break
+  if keys[0]==CS_NONE:
+    let word=cs_tree_range(id: name, ranges:)
+    let t=cs_token_at(tokens:, idx: p.pos-1)
+    if not cs_token_word(t:, text:, word: buf.tail(word.start).take(word.end-word.start)): return CS_NONE
+    let found=cs_p_implicit_collection_key(p:, tokens:, text:, prior: stack.take(0), name: p.pos-1)
+    if found.status==CS_NONE: return CS_NONE
+    keys[0]=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: found.status)
+    if found.value!=CS_NONE: keys[1]=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: found.value)
+    if x.status!=0: return CS_NONE
+  if not cs_ex_log(edit x:, edit side:, kind: 11, a: span, b: 0, c: 0): return CS_NONE
+  let at=cs_ex_site(rows:, cells:, id: node.args)
+  let binder=cs_ex_span(rows:, cells:, id: node.span)
+  let base=x.top
+  for i in 0..<2:
+    let var_id=cs_ex_node(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, tag: 7, a: node.binder, b: 0, c: 0, d: 0, at: binder)
+    let key=cs_ex_node(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, tag: 8, a: var_id, b: keys[i], c: 0, d: 0, at:)
+    if keys[1]==CS_NONE: return key
+    if not cs_ex_push(edit x:, edit stk: stack, id: key): return CS_NONE
+  let args=cs_ex_list(edit x:, edit ranges:, edit kinds:, edit edges:, edit stk: stack, mark: base)
+  let label=cs_ex_text(edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, value: b"composite key")
+  return cs_ex_node(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, tag: 10, a: label, b: args, c: 0, d: 0, at:)

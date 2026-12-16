@@ -23,6 +23,16 @@ fn main() {
     let file = tool::artifact(&tool::root().join("Cargo.toml")).unwrap();
     assert_eq!(file.path, "Cargo.toml");
     assert!(file.revision.starts_with("sha256:"));
+    // One byte past a 2^28-byte window: at_digest_step hashes the window.
+    // The digest of 268435457 zero bytes is from `head -c 268435457
+    // /dev/zero | shasum -a 256`.
+    let sparse = tool::root().join("target/diagnostic-probe-sparse");
+    std::fs::File::create(&sparse).unwrap().set_len((1 << 28) + 1).unwrap();
+    let big = tool::artifact(&sparse);
+    std::fs::remove_file(&sparse).unwrap();
+    let big = big.unwrap();
+    assert_eq!(big.bytes, (1 << 28) + 1);
+    assert_eq!(big.revision, "sha256:da6ce8755151acd05195db67ebce3ee0fb5f4012e71e821cc5750f3304eaf41e");
     let root = tool::root();
     let alternate = root
         .parent()
@@ -64,6 +74,12 @@ fn main() {
     );
     let frame = tool::diag_qualification(br#"{"findings":[],"result":"ok"}"#, None).unwrap();
     assert_eq!(frame[3], "ok");
+    // A document whose canonical form outgrows the input (each 1e9 becomes
+    // a longer number) makes the decoder grow its scratch (at_decode_grow).
+    let grown = format!(r#"{{"findings":[],"result":[{}]}}"#, vec!["1e9"; 64].join(","));
+    let grown = tool::diag_qualification(grown.as_bytes(), None).unwrap();
+    assert_eq!(grown[3].as_array().unwrap().len(), 64);
+    assert_eq!(grown[3][0].as_f64(), Some(1e9));
     let rich = include_str!("diagnostic_valid.json");
     let doc = tool::diag_qualification(rich.as_bytes(), None).unwrap();
     let findings: Vec<exact_diag::Diagnostic> = serde_json::from_value(doc[5].clone()).unwrap();

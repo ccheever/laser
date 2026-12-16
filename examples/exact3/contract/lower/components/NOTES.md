@@ -7,6 +7,25 @@ directory. It uses cl_ffi::ffi for the generated bindings.
 
 ## For the lead
 
+### Checked names and shapes for components.rs
+
+file_names.lsrk builds the shared ClComponentName arena once for the
+successful checked order. It resolves package prefixes independently
+from exact exports and returns anatomy flags, declaration ordinals and
+contextual spellings. The adapter retains the returned spelling with
+each prepared definition. The anatomy lane owns platform and export
+checks. Entry would need to lend one canonical spelling table and
+ClComponentName arena across anatomy and declaration to share that
+allocation. The native entry supplies separate calls.
+
+shape_runs.lsrk uses cl_shape_classes on canonical ct_ty_intern IDs
+within one checked generation. Ordered children, enum spellings,
+action arities and carriers are part of those IDs. Keep the type
+table and its edges in one lease when supplying compound expressions.
+Typing, selective expansion, checked bodies and live Plan and site
+writes still need the producers below. No new fields are needed on
+ClComponentName or the type equality interface.
+
 ### Plan, Design and Folding for components.rs
 
 The lint consumer receives the checked FormaDesign and FormaFolding
@@ -38,6 +57,16 @@ A specialized body sets its definition and instance on the SVG loan,
 suspends the outer owner set and restores it before propagating errors.
 Selective expansion and the live checked visitor remain outstanding.
 
+### Shape classes for components_frames.rs
+
+Root slot, action, resource and mutation projection now consumes
+the first equal signature from cl_shape_classes. The empty action
+signature, wildcard action and known empty action are distinct. Each
+run uses one type generation, including the canonical spellings of
+nested enum members and nominal types. This covers equality within
+a projection. Entry still owns the checked payload loan and installs
+the returned indices on its live Types value.
+
 ### Frame provider handoff
 
 For components_frames.rs, families.lsrk applies cl_filter_class to
@@ -59,6 +88,26 @@ a signature, but has no complete producer lease associating all such
 visits with the original file, expansion, scope and site table.
 The type projection keeps full constructor loans until K returns the
 ordered equality classes. No object address supplies identity.
+
+### Equality and sealed expansions for sharing.rs
+
+equality_calls.lsrk uses ClEquality and cl_equality_begin, reply and
+finish with a single immutable native expansion. K selects each
+comparison, assigns representatives and chooses insertions. The
+host supplies the complete contract_syntax::Expr result for the two
+requested thunks. The live read path also needs the expression at
+the use site, including nested spans. One document and revision are
+local to this call. No comparison carries over to a second expansion.
+
+To use cl_thunk_index without the native syntax callback, supply the
+sealed CsExpandedView, original CsAstLease and its entry, cell, text,
+range and edge buffers for the selected expansion. Preserve every
+CsThunkView.expr and owner, including substitutions, slots and lifted
+declarations. The native Expanded only provides Expr values. Its
+Span coordinates omit the occurrence and the declaration span may
+differ from the expression span. Reconstructing a synthetic syntax
+document would lose that distinction. The lead's published callback
+path supports this native case. No ClEquality change is needed.
 
 ### Sharing scope and builder loans
 
@@ -190,8 +239,8 @@ The sharing registry needs the current checked scope and syntax reader
 for each CsThunk.expr, with an expression compiler
 for that owner. Frame checks need a checked CsComponent view walk with
 inline::attribute_values and class and font queries. The frame adapter
-loans type constructors and ordered children. Reuse that projection
-until the checked type service offers structural identity. These three
+loans type constructors and ordered children. Use the checked type IDs and
+cl_shape_classes within the same generation. These three
 requests affect 1,455, 806 and 772 lines respectively, each counted once.
 
 ### Parent join on 549c1a092f
@@ -225,3 +274,21 @@ paths and resolved the previous color alias differences.
 The combined library with these components consumers and the vendored
 Plan unsettled module built with 595 source paths. The release build
 reported 33,131 Lean approvals in 52,585 sites.
+
+
+### Parent join on 9103dc16d5
+
+The 639-path source from oracle/groups.py::assemble fails with LSR0102
+in collections/session.lsrk and collections/metrics.lsrk. The former
+needs plan_builder_empty, plan_builder_new and plan_bindings_of from
+vendor/plan/shared/builder and tables. The latter needs ks_scale_lookup,
+ks_style_value_new, ks_style_value_set and ks_style_validate from
+vendor/kernel/style/linked. Please stage those reachable declarations
+in the parent. Account for svg_trim, ks_scale_evaluate and ks_shadow_link
+when joining the linked kernel source. The components group defines
+none of these symbols.
+
+A scratch-only diagnostic joined the missing reachable definitions
+and used private names for those three differing helpers in the linked
+module. That release build passed with 37,364 approvals of 59,368
+sites. This does not change the parent recipe or its failed result.

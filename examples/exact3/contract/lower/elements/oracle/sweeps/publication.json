@@ -1,0 +1,366 @@
+{
+  "hash": "c38bac260b8c6778995c2b58ea52d33bdb44796cb7ca62f15afe7f5a478186be",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rows": [
+    {
+      "file": "publication.lsrk",
+      "line": "17",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "source": "for i in 0..<items.len:"
+    },
+    {
+      "file": "publication.lsrk",
+      "line": "19",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "source": "if item.source!=address.source or item.line!=address.line: continue"
+    },
+    {
+      "file": "publication.lsrk",
+      "line": "19",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "source": "if item.source!=address.source or item.line!=address.line: continue"
+    },
+    {
+      "file": "publication.lsrk",
+      "line": "19",
+      "class": "1",
+      "was": "item.source!=address.source or item.line!=address.line",
+      "became": "false",
+      "result": "refused",
+      "source": "if item.source!=address.source or item.line!=address.line: continue"
+    },
+    {
+      "file": "publication.lsrk",
+      "line": "19",
+      "class": "1",
+      "was": "item.source!=address.source or item.line!=address.line",
+      "became": "true",
+      "result": "refused",
+      "source": "if item.source!=address.source or item.line!=address.line: continue"
+    },
+    {
+      "file": "publication.lsrk",
+      "line": "20",
+      "class": "1",
+      "was": "item.column==address.column and item.end==address.end",
+      "became": "true",
+      "result": "refused",
+      "source": "if item.column==address.column and item.end==address.end: return i"
+    },
+    {
+      "file": "publication.lsrk",
+      "line": "20",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "if item.column==address.column and item.end==address.end: return i"
+    },
+    {
+      "file": "publication.lsrk",
+      "line": "29",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "refused",
+      "source": "if node==CL_NONE or locals>65535: return ClElementsPublication(site:,overflow: CL_NONE)"
+    },
+    {
+      "file": "publication.lsrk",
+      "line": "29",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "if node==CL_NONE or locals>65535: return ClElementsPublication(site:,overflow: CL_NONE)"
+    },
+    {
+      "file": "publication.lsrk",
+      "line": "29",
+      "class": "1",
+      "was": "node==CL_NONE or locals>65535",
+      "became": "false",
+      "result": "refused",
+      "source": "if node==CL_NONE or locals>65535: return ClElementsPublication(site:,overflow: CL_NONE)"
+    },
+    {
+      "file": "publication.lsrk",
+      "line": "29",
+      "class": "1",
+      "was": "node==CL_NONE or locals>65535",
+      "became": "true",
+      "result": "refused",
+      "source": "if node==CL_NONE or locals>65535: return ClElementsPublication(site:,overflow: CL_NONE)"
+    },
+    {
+      "file": "publication.lsrk",
+      "line": "31",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "if site.end==CL_NONE: result.end=site.span"
+    },
+    {
+      "file": "publication.lsrk",
+      "line": "31",
+      "class": "1",
+      "was": "site.end==CL_NONE",
+      "became": "false",
+      "result": "refused",
+      "source": "if site.end==CL_NONE: result.end=site.span"
+    },
+    {
+      "file": "publication.lsrk",
+      "line": "31",
+      "class": "1",
+      "was": "site.end==CL_NONE",
+      "became": "true",
+      "result": "refused",
+      "source": "if site.end==CL_NONE: result.end=site.span"
+    },
+    {
+      "file": "publication.lsrk",
+      "line": "36",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "source": "for i in 0..<pending.len:"
+    },
+    {
+      "file": "publication.lsrk",
+      "line": "40",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "source": "return ClElementsPublication(site: result,overflow: as_u32(result.instance<base))"
+    },
+    {
+      "file": "publication.lsrk",
+      "line": "56",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "source": "for i in 0..<attrs.len:"
+    },
+    {
+      "file": "publication.lsrk",
+      "line": "57",
+      "class": "1",
+      "was": "not accept(attrs[i])",
+      "became": "false",
+      "result": "refused",
+      "source": "if not accept(attrs[i]): continue"
+    },
+    {
+      "file": "publication.lsrk",
+      "line": "57",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "source": "if not accept(attrs[i]): continue"
+    },
+    {
+      "file": "publication.lsrk",
+      "line": "58",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "if n==dst.len: return CL_NONE"
+    },
+    {
+      "file": "publication.lsrk",
+      "line": "58",
+      "class": "1",
+      "was": "n==dst.len",
+      "became": "false",
+      "result": "refused",
+      "source": "if n==dst.len: return CL_NONE"
+    },
+    {
+      "file": "publication.lsrk",
+      "line": "73",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "source": "var swipe=false"
+    },
+    {
+      "file": "publication.lsrk",
+      "line": "74",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "source": "for i in 0..<attrs.len:"
+    },
+    {
+      "file": "publication.lsrk",
+      "line": "76",
+      "class": "1",
+      "was": "cl_elements_text_role(code)==1",
+      "became": "true",
+      "result": "refused",
+      "source": "if cl_elements_text_role(code)==1: font=i"
+    },
+    {
+      "file": "publication.lsrk",
+      "line": "77",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "if code==24 or code==25: positioned=root or fixed or code==25"
+    },
+    {
+      "file": "publication.lsrk",
+      "line": "77",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "source": "if code==24 or code==25: positioned=root or fixed or code==25"
+    },
+    {
+      "file": "publication.lsrk",
+      "line": "77",
+      "class": "1",
+      "was": "code==24 or code==25",
+      "became": "true",
+      "result": "refused",
+      "source": "if code==24 or code==25: positioned=root or fixed or code==25"
+    },
+    {
+      "file": "publication.lsrk",
+      "line": "77",
+      "class": "1",
+      "was": "code==24 or code==25",
+      "became": "false",
+      "result": "refused",
+      "source": "if code==24 or code==25: positioned=root or fixed or code==25"
+    },
+    {
+      "file": "publication.lsrk",
+      "line": "78",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "if code==26: swipe=true"
+    },
+    {
+      "file": "publication.lsrk",
+      "line": "78",
+      "class": "1",
+      "was": "true",
+      "became": "false",
+      "result": "refused",
+      "source": "if code==26: swipe=true"
+    },
+    {
+      "file": "publication.lsrk",
+      "line": "79",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "source": "for i in 0..<authored.len:"
+    },
+    {
+      "file": "publication.lsrk",
+      "line": "81",
+      "class": "1",
+      "was": "code==23",
+      "became": "false",
+      "result": "refused",
+      "source": "if code==23: conditional=true"
+    },
+    {
+      "file": "publication.lsrk",
+      "line": "81",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "if code==23: conditional=true"
+    },
+    {
+      "file": "publication.lsrk",
+      "line": "81",
+      "class": "1",
+      "was": "true",
+      "became": "false",
+      "result": "refused",
+      "source": "if code==23: conditional=true"
+    },
+    {
+      "file": "publication.lsrk",
+      "line": "82",
+      "class": "1",
+      "was": "label==CL_NONE and (code==22 or code==23)",
+      "became": "false",
+      "result": "refused",
+      "source": "if label==CL_NONE and (code==22 or code==23): label=i"
+    },
+    {
+      "file": "publication.lsrk",
+      "line": "82",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "source": "if label==CL_NONE and (code==22 or code==23): label=i"
+    },
+    {
+      "file": "publication.lsrk",
+      "line": "82",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "if label==CL_NONE and (code==22 or code==23): label=i"
+    },
+    {
+      "file": "publication.lsrk",
+      "line": "82",
+      "class": "1",
+      "was": "label==CL_NONE and (code==22 or code==23)",
+      "became": "true",
+      "result": "refused",
+      "source": "if label==CL_NONE and (code==22 or code==23): label=i"
+    },
+    {
+      "file": "publication.lsrk",
+      "line": "82",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "source": "if label==CL_NONE and (code==22 or code==23): label=i"
+    },
+    {
+      "file": "publication.lsrk",
+      "line": "82",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "if label==CL_NONE and (code==22 or code==23): label=i"
+    }
+  ]
+}

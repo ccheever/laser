@@ -294,7 +294,11 @@ fn main() {
     directory_users(src, replace)
     (src/"refusal.rs").write_text(advice((stock/"refusal.rs").read_text(), replace))
     for patch in sorted(Path('.').glob('*/oracle/adapter.py')):
-        runpy.run_path(str(patch))['install'](src, stock, replace, body)
+        adapter = runpy.run_path(str(patch))
+        adapter['install'](src, stock, replace, body)
+        if patch == Path('holds/oracle/adapter.py'):
+            refusal = src/'refusal.rs'
+            refusal.write_text(adapter['locate'](refusal.read_text(), replace))
     from .registration import install as register_kinds
     register_kinds(src, stock, replace, body)
     for crate in ('store', 'core'):

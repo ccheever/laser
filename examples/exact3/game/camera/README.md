@@ -29,7 +29,7 @@ unpublished work. There is no clock, device or filesystem input to a rig.
 | Shake, new, max, max_translation, max_rotation, frequency, inner, inner_mut | cam_shake, cam_config and child slot zero | Shake owns one child, noise parameters and trauma sample. The host lends the typed child |
 | Blend, of, between, blend_to, cut_to, is_blending, elapse_to | cam_blend and cam_config | Blend owns the source and destination slots, interruption, curve and elapsed count |
 | Director, new, blend, cut_on_switch, live, is_blending, blend_nodes, rig_mut, elapse_to | cam_director and cam_config | Director owns indexed children, active index and one transition including a fixed source across interruption |
-| refusal.rs templates, fragments and frame_lens; Lens::validate and clamp_f32 panic text | cam_refusal, cam_message and cam_arguments in refusal.lsrk and message.lsrk, with base 006 `base_display` for f32 | K selects the refusal, renders every byte of its panic text (f32 Display and Debug, integers, lens Debug) and lists its delivery arguments. The host raises the text, or converts the list to core's `Refusal`, leaking each delivered string once because `Refusal` holds `&'static str` |
+| refusal.rs templates, fragments and frame_lens; Lens::validate and clamp_f32 panic text | cam_refusal, cam_message and cam_arguments in refusal.lsrk and message.lsrk, with base 006 `base_display` for f32 | K selects the refusal, renders every byte of its panic text (f32 Display and Debug, integers, lens Debug) and lists its delivery arguments. The host raises the text, or converts the list to core's `Refusal`, keeping each distinct delivered string once (interned) because `Refusal` holds `&'static str` |
 | seeded on each rig and CameraFault | cam_config fault tag, declaration order starting at one | Instance local, except deliberately shared test motion and clearance |
 | CameraFault variants IgnoreDeadZone, BoundsOnCenter, BoundsUnrotated, IgnoreClearance, ClearanceWrongSegment, FrameWholeView, FrameBreaksLimit, FrameWalksTwice, FrameSkipsUnchanged | tags 1–9 | Follow, Orbit and Frame |
 | StatefulShake, ShakeEmptyStepsInner, ShakeEmptySkipsCut, BlendLongArc, BlendSkipsFrom, BlendInterruptDropsRunning, ZeroBlendSkipsReset, CutSkipsReset | tags 10–17 | Shake, Blend and reset paths |
@@ -106,7 +106,7 @@ shift, cut and moving. A successful answer begins at destination word 183.
 | 20–25 | Replace, replace and cut, retain the previous blend, share motion, share clearance or insert a destination |
 | 26–29 | Child reframe or reframe_shot, world stamp without or with the world tick |
 | 30–33 | Drop source and cut destination, reset to destination, step or cut the enclosed rig |
-| 100 and above | Refuse. Keep the prior state. The first seven destination words carry code, argument identity and payload on a domain refusal. 255 denotes malformed protocol |
+| 100 and above | Refuse. The destination holds the state as K wrote it before the refusal, with the operation ended, because a Rust panic keeps every field a rig wrote before it; the host commits it for a rig operation and discards it for a builder, which Rust consumes. Words 183 to 189, over the reply, carry code, argument identity and payload on a domain refusal. 255 denotes malformed protocol |
 
 Service a read or child request and resume the same operation on the
 returned continuation. Builder results are terminal. K chooses sample
@@ -115,7 +115,10 @@ a trauma row one. `cam_collect` returns the used length in its low word.
 A high word requests a larger loan and retry of the same row. All ones
 rejects an invalid or unrepresentable loan. The adapter checks director
 lengths before converting them to u32. Director choices and indices use
-both words of the original 64-bit index. Partial batches and intermediate
+both words of the original 64-bit index. Before each request that may
+panic (a child, or a callback the caller supplied) the host keeps K's
+state with the operation ended, so a panic there keeps what the wrapper
+had written, as Rust's does. Partial batches and intermediate
 states stay private until completion. Cancellation drops these values.
 A completed external callback or child operation cannot be rolled back.
 There is no asynchronous cancellation API in the Rust crate.

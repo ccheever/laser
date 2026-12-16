@@ -1130,3 +1130,74 @@ exactly the first member charge exposes that difference. The stock
 helper calls are private, exposed to the example in scratch. The
 public read, plan and Pen bodies remain in Rust, so the partial file
 stays at rung 1.
+
+### Token collection
+
+The walker emits ordered `FormaDef` records with original paths,
+inherited types, relocated JSON and Studio refusals. A late error
+can be shorter than the rows it replaces. Once the answer fills,
+continue the work and skip provisional writes. On any short return
+the four work cells retain their incoming values. A one-byte-short
+test found this case in the first run. A separate sweep tries all
+83 insufficient capacities for a whole alias and a short lookup key.
+
+The extended [reader check](dtcg/evidence.json) passed 454 cases in
+12 tests and refused 24 deliberate faults on all three arms. All
+12 tests passed in Wasm. Lean verified 95 functions with 644 approved
+and 442 residual checks on both targets. The independent sample
+rejected 197 of 200, including 39 of 40 in the new walker. The
+public importer still needs file selection and external resolution.
+
+### Document resolution
+
+The [reader check](dtcg/evidence.json) now covers a directory of
+named JSON tapes. Each reference carries the file that supplied the
+resolved value. A sibling `sources` field changes that owner. An
+ordinary sibling only replaces the corresponding member. A borrowed
+object can be reused without a copy when there are no siblings.
+
+The check matched 895 examples in 21 tests on all three arms and
+Wasm, refused 38 deliberate changes and verified 110 functions
+with 724 approved checks and 562 residual on each target. All 120
+independent changes in the three new modules failed, bringing the
+combined reader sample to 317 of 320. Testing the final copy with
+one byte too little and testing a reference with zero copy space
+both mattered. Expansion of resolver sets and mode assignment are
+separate from following a document reference.
+
+### Layer selection and unused sets
+
+The directory reader builds a [single packet](dtcg/NOTES.md)
+for plain files, Figma collections, Tokens Studio and the resolver
+module. Store original spellings separately from normalized axis
+and mode names. A three-mode collection starting with Dark and
+Light is an axis. The exact two-mode case alone is the scheme.
+Errors apply in source order before Figma layers are sorted by
+precedence. During unused-set expansion a failed branch discards
+its provisional definitions and adds one refusal. The work it
+spent remains charged.
+
+The [reader check](dtcg/evidence.json) matched 1,255 vectors in
+43 tests on three arms and Wasm. Lean verified 164 functions on
+each target with 1,139 approved and 1,076 residual checks. The
+suite refused 73 deliberate changes. The independent audit refused
+638 of 646. The eight [equivalences](dtcg/mutation-survivors.tsv)
+include the first counted field after an exact-size header and
+insertion into an empty sorted list. A separate joined import run
+passed 73 cases with the stock reader removed. The planner and
+Pencil's own calls to the layer methods still use Rust.
+
+### DTCG typed values and tuple resolution
+
+The expanded [reader check](dtcg/evidence.json) covers the reader,
+type walk, composite expansion and colour references. Each target
+verified 305 functions with 2,110 approvals and 1,806 residuals.
+The 115 tests cover 2,247 vectors on all three native arms and
+Wasm. The suite refused all 130 targeted changes. The independent
+audit refused 1,070 of 1,086 changes with the remaining sixteen
+[accounted for](dtcg/mutation-survivors.tsv). The joined import
+filter passed 73 tests after the adapter began growing the memo pool
+separately from the working buffer. Before the fix, three tests hit
+an overflow trap and the run used over 21 GB. The successful run
+used about 760 MB. The public planner and Pencil still need their
+own joined evidence.
