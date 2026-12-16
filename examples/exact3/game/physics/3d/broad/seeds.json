@@ -1,17 +1,17 @@
 {
   "inputs": {
-    "replay": "d77e6962f59559049e2305904ee6d7d2752d6b644de133dabeb6db3440707824",
+    "replay": "ee9971b855fb168633b0a89bdedff8f648f892f3305d7e3ed2c0693ec29fa84d",
     "files": {
-      "broad/oracle/replay.lsrk": "88f88dd65fe217b1e8ba98b73f02b1b332ec2e5530b9e7e587da76af72a18100",
-      "broad/oracle/resident.lsrk": "7de9663a4cb6580b853235569bd6b9e9187b3316b8df75666c8a64434b915611",
-      "broad/oracle/mutations.tsv": "bdebf227451932ade578a207c7509e226e1f7542be4b57c8198c6b9720883f31",
-      "broad/oracle/vectors.txt": "2d69df3a7ab5f5501212b11dadc49cb97ece51cd3418dea34c3e0092228e424d",
+      "broad/oracle/replay.lsrk": "e2c8ce96527db5ac45a6c47abeb82a671973c28155c7a12167e63a9b967f1015",
+      "broad/oracle/resident.lsrk": "66fde764df577184ca15e91e2ddb44165824712f8aa1143d0e33a6d54af66666",
+      "broad/oracle/mutations.tsv": "51898fcc11310549e54d5dcbc49434755845d8cc6ac4eaaa6ea642fe9c026455",
+      "broad/oracle/vectors.txt": "20b10575d662f15105204dfc79a854af3031e29a160906c78ca1a0a2277c86b3",
       "oracle/group.mjs": "53cc06ab486766a3e03250c6da04f18dcf76c8dd61565b47316d21cd05938c41"
     }
   },
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "production": "75e1db5ae720ba1e76371f64c8c2169d149ddf1acdc665c64bb7889648e3b7e4",
+  "production": "df715eb74367016e94115797c0c24dfc69958343b2123fe571f9792a42367597",
   "rejected": [
     "grow",
     "stale",
@@ -551,6 +551,28 @@
     "prepare_value",
     "prepare_placed",
     "prepare_turn",
-    "audit_cold_full"
+    "audit_cold_full",
+    "rev_accept",
+    "rev_since",
+    "rev_has",
+    "rev_fresh",
+    "rev_retire",
+    "rev_clear",
+    "rev_clear_targets",
+    "rev_rebuild",
+    "rev_rows_space",
+    "rev_commands_space",
+    "rev_atomic",
+    "rev_refuse",
+    "rev_row_id",
+    "rev_command_id",
+    "rev_row_count",
+    "rev_command_count",
+    "rev_prior",
+    "rev_current",
+    "rev_remember",
+    "rev_classification",
+    "rev_publish",
+    "rev_install"
   ]
 }

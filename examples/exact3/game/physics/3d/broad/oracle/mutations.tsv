@@ -537,3 +537,25 @@ prepare_value@prepare	answer.value=value[0]	answer.value=0
 prepare_placed@prepare	origin: b.pose.t	origin: b.p
 prepare_turn@prepare	q: b.angular.rot	q: gm_identity()
 audit_cold_full@cold	if page.phase!=2 or page.count>ids.len:	if page.phase!=2 or page.count>=ids.len:
+rev_accept@revision	if accept:	if not accept:
+rev_since@revision	since: revision	since: 0
+rev_has@revision	accepted: true, current: true	accepted: false, current: true
+rev_fresh@revision	current: true	current: false
+rev_retire@revision	has_classification: false	has_classification: true
+rev_clear@revision	edited: 0	edited: 1
+rev_clear_targets@revision	targeted: 0	targeted: 1
+rev_rebuild@revision	if not prior.accepted:	if false:
+rev_rows_space@revision	edits.len>rows.len	edits.len>=rows.len
+rev_commands_space@revision	targets.len>commands.len	targets.len>=commands.len
+rev_atomic@revision	or targets.len>	and targets.len>
+rev_refuse@revision	update.refused=true	update.refused=false
+rev_row_id@revision	rows[i]=edits[i]	rows[i]=edits[0]
+rev_command_id@revision	commands[j]=targets[j]	commands[j]=targets[0]
+rev_row_count@revision	update.edited=edits.len	update.edited=targets.len
+rev_command_count@revision	update.targeted=targets.len	update.targeted=edits.len
+rev_prior@revision	since: prior.since	since: revision
+rev_current@revision	current: prior.current	current: true
+rev_remember@revision	classified: revision	classified: 0
+rev_classification@revision	has_classification: true	has_classification: false
+rev_publish@revision:0	update.publish=true	update.publish=false
+rev_install@revision:1	update.publish=true	update.publish=false

@@ -30,6 +30,7 @@ fn area(x:f32,y:f32,z:f32,r:f32)->Aabb{
     Aabb{min:p-V::splat(r),max:p+V::splat(r)}
 }
 pub(super) fn run(){
+    revision_cases();
     incident_cases();
     joint_cases();
     marked_cases();
@@ -1403,5 +1404,41 @@ fn saved_cases(){
             data.extend(events);
             emit("saved",data);
         });
+    }
+}
+
+fn revision_cases(){
+    fn stamp(data:&mut Vec<u32>,state:&Derived){
+        data.push(state.rows_current as u32);
+        for r in [state.since,state.classified]{
+            let value=r.unwrap_or_default().0;
+            data.extend([r.is_some() as u32,value as u32,(value>>32) as u32]);
+        }
+        for list in [&state.retry,&state.retry_targets]{
+            data.push(list.len() as u32);
+            data.extend_from_slice(list);
+        }
+    }
+    for bits in 0..64{
+        let mut state=Derived::default();
+        state.since=(bits&1!=0).then_some(Revision(0));
+        state.classified=(bits&2!=0).then_some(Revision(0x123456789));
+        state.rows_current=bits&4!=0;
+        state.retry=vec![u32::MAX,1,8];
+        state.retry_targets=vec![0,42];
+        let old=if bits&8!=0{vec![4,1,1,u32::MAX]}else{vec![]};
+        let targets=if bits&16!=0{vec![9,2,0]}else{vec![]};
+        let revision=Revision(if bits&32==0{u64::MAX}else{0});
+        let mut data=vec![35,revision.0 as u32,(revision.0>>32) as u32];
+        stamp(&mut data,&state);
+        for list in [&old,&targets]{
+            data.push(list.len() as u32);
+            data.extend_from_slice(list);
+        }
+        observe_classification(&mut state,revision,&old,&targets);
+        stamp(&mut data,&state);
+        state.accepted(revision);
+        stamp(&mut data,&state);
+        emit("read_revision",data);
     }
 }

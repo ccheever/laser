@@ -60,3 +60,8 @@ fn observe_shape(body:&mut Body,parts:&mut Geometry,child:bool,relative:Pose,c:P
     // ORIGINAL PROXY SHAPE
     Ok((core_reach,placed))
 }
+
+fn observe_classification(state:&mut Derived,revision:Revision,old:&Vec<u32>,targets:&Vec<u32>){
+    let rebuild=state.since.is_none();
+    // ORIGINAL CLASSIFICATION
+}

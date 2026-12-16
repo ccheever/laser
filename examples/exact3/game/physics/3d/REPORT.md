@@ -1711,3 +1711,15 @@ an unreachable early stop. Every link is inserted with the
 requested root and the loop runs once per link. See
 broad/family-1660.sweep.json and broad/mutation-survivors.tsv.
 The changed Broad join and inputs prevent reuse of that result.
+
+## Accepted and classified revisions
+
+Broad matched 1,780 Rust vectors through the native adapter,
+all three test arms and release Wasm. Lean approved 3,654
+sites with 1,441 residual per target. The runner refused
+all 561 targeted edits and detected all 51 native bypasses.
+The tree, refresh and topology suites passed 11, 10 and 10 with
+ignored cases enabled. Physics-hulls passed four and ignored one.
+Terrain, Search and Drift passed 837, 1,228 and 480 with the
+updated dependency. Inventory covers 10,661 three-arm cases
+across 14 groups.

@@ -43,6 +43,9 @@ def sample(adapter=None,skip=False):
         observer+="\n"+(harness/("projected.rs" if adapter else "stock.rs")).read_text()
         if not adapter:
             raw=(src/"broadphase.rs").read_text()
+            begin=raw.index("        if !rebuild {",raw.index("        joints.apply(&mut self.known"))
+            part=raw[begin:raw.index("        self.target_only = targets;",begin)]
+            observer=observer.replace("// ORIGINAL CLASSIFICATION",part.replace("self.","state.").replace("marks.revision()","revision"))
             start=raw.index("        let centre = vec3(body.mass.local_centre);")
             shape=raw[start:raw.index("        let mut proxy = Self",start)]
             observer=observer.replace("// ORIGINAL PROXY SHAPE",shape.replace("root != e","child").replace("parts.placed(&body)","parts.placed(body)"))

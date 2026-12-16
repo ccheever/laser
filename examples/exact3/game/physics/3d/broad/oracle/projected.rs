@@ -45,3 +45,7 @@ fn observe_shape(body:&mut Body,parts:&mut Geometry,child:bool,relative:Pose,c:P
     ->Result<(f32,Geometry),StepError>{
     crate::broadphase::prepare_proxy(body,parts,child,relative,c)
 }
+
+fn observe_classification(state:&mut Derived,revision:Revision,old:&Vec<u32>,targets:&Vec<u32>){
+    state.classify_rows(revision,false,old,targets)
+}

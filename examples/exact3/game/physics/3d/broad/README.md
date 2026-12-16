@@ -364,3 +364,12 @@ linear or angular rate and returns the failing bound and exact
 binary64 value. The bridge copies the resulting geometry frame and
 maps the status to a StepError. The 56 new rows exercise both
 placements and the domain refusals.
+
+## Accepted and classified revisions
+
+K uses separate presence bits for accepted and classified revisions.
+Both zero and the largest unsigned revision are legal. A rebuild
+keeps the old retry lists. Classification checks both lengths before
+copying either list, including when expansion has already reported
+a refusal. Acceptance clears both lists and publishes the new
+revision. World still supplies revision values and mark streams.

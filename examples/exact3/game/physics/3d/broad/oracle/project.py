@@ -1,7 +1,7 @@
 from pathlib import Path
 from importlib.util import module_from_spec,spec_from_file_location
 projections=("bodies","geometry","mesh","convex")
-extra=("prepare_proxy","probe_endpoint","update_bound","saved_refresh","saved_scan","select_rows","live_proxy","input_value","unchanged","wake_support","retain_support","repair_set","sort_holds","retire_proxy","install_proxy","collect_dirty","unchanged_ancestor","changed_joints","joint_owed","joint_known","joint_live","cold_candidate","cold_reset","neighbors","copy_ids","filter_ids","filter_holds","unchanged_target","expand","owner","family","add_child","drop_child","movers","incidence","slots","held","candidate","cold_bound","material","rolling")
+extra=("classify_rows","accepted","prepare_proxy","probe_endpoint","update_bound","saved_refresh","saved_scan","select_rows","live_proxy","input_value","unchanged","wake_support","retain_support","repair_set","sort_holds","retire_proxy","install_proxy","collect_dirty","unchanged_ancestor","changed_joints","joint_owed","joint_known","joint_live","cold_candidate","cold_reset","neighbors","copy_ids","filter_ids","filter_holds","unchanged_target","expand","owner","family","add_child","drop_child","movers","incidence","slots","held","candidate","cold_bound","material","rolling")
 faults=("remove","update","query","overlapping","predict","resting_bound","endpoint_bound","allows")+extra
 def install(src,skip=False):
     spec=spec_from_file_location("bodies_project","bodies/oracle/project.py")
@@ -380,6 +380,17 @@ pub(super) fn probe_endpoint(proxy:&Proxy)->bool{
     s=s.replace("SavedPairs<ManifoldMeta3D>","SavedView").replace("SavedPairs::capture","SavedView::capture")+"\n"+saved
     assert "SavedPairs::capture" in step.read_text()
     step.write_text(step.read_text().replace("SavedPairs::capture","SavedView::capture"))
+    revision=(adapter/"revision.rs").read_text()
+    if skip:
+        for name in ["classify_rows","accepted"]:
+            at=revision.index("{",revision.index("fn "+name+"("))+1
+            revision=revision[:at]+'if std::env::var("P3_FAULT").as_deref()==Ok("'+name+'"){return;}'+revision[at:]
+    a=s.index("        if !rebuild {",s.index("joint_update(&joints,&mut self.known"))
+    b=s.index("        self.target_only = targets;",a)
+    s=s[:a]+"        self.classify_rows(marks.revision(),false,old,&targets);\n"+s[b:]
+    a=s.index("    pub fn accepted(")
+    b=s.index("    /// A target-only write",a)
+    s=s[:a]+revision+s[b:]
     phase.write_text(s+endpoint+prepare)
 suites=[
     ("tree","3d",["--lib","--","--include-ignored","--test-threads=1","tree::overlap_tests"]),
