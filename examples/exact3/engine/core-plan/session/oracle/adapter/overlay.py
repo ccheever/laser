@@ -441,6 +441,15 @@ impl Session {
             Path(__file__).with_name("seed_bridge.rs").read_text())
     replace(mount, "        let row = &p.derives[index];", "        let port = state.session_port.as_ref().unwrap();",
             Path(__file__).with_name("rootderive_bridge.rs").read_text())
+    # Use the rows writer's borrowed table encoder and step setter in
+    # the mount module. Keep the rest of the rows adapter independent.
+    rows = Path(__file__).resolve().parents[3] / "rows/oracle/adapter"
+    append = (rows / "append.rs").read_text()
+    views = append[append.index("fn projections("):append.index("pub(super) fn alias(")]
+    lengths = append[append.index("pub(super) fn lengths("):append.index("pub(super) fn committed")]
+    project = (rows / "project.rs").read_text()
+    calls = (views + lengths).replace("abi::", "port::native::ffi::")
+    mount.write_text(mount.read_text() + "\n" + project + "\n" + calls)
     selection = Path(__file__).resolve().parents[3] / "admission/oracle/adapter/selection.rs"
     (directory / "selection.rs").write_text(selection.read_text().replace(
         "crate::admission_abi::ffi", "super::port::native::ffi"))

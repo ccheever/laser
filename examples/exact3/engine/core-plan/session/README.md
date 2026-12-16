@@ -1989,3 +1989,12 @@ driver selection and baked style operands. The static path tests
 the binding kinds of each node before publishing its name. Reuse
 the admission group's selection bridge with the session ABI path
 in the scratch overlay.
+
+## Reuse the page decoder and length annotations
+
+The paginated mount uses the rows writer's Plan projection and
+cp_rows_projections for the requested root or for all lowered aliases.
+cp_rows_lengths decides which step, slot and field to annotate. The
+adapter borrows the writer's projection and Step setter. These calls
+still materialize temporary row, code and type tables per request.
+The root alias and field binding use one definition of each K helper.

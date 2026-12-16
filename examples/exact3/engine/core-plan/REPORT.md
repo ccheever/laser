@@ -3106,3 +3106,11 @@ where windows expected u64. The parent now passes presence on insert
 and removal and reads presence for membership. The 28 original zero
 set operations and initial store checks passed 2/2 on native three-arm
 and 2/2 on wasm32, LEAN 149/263. The complete join is being rerun.
+
+### Page projection at launch
+
+The page test passed 1/1 and caught all five faults. Native three-arm
+passed 1,625/1,625 in 212,044 ms. Wasm32 replay passed 1,625/1,625
+after a 135,383 ms build with LEAN 12,442/17,259. Metadata passed with
+19 warnings including the unused Rust lengths function. The adapter
+still allocates projections. The integrated comparison is running.

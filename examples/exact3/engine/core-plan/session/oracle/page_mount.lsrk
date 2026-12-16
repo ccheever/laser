@@ -1,0 +1,39 @@
+// Feed a resource page through the same plan and step tables the
+// mount adapter lends for a paginated derive and a field binding.
+pub fn test_cp_session_page_mount() -> bool:
+	facets fuel
+	let body=b"\x08\x00\x00\x00\x00\x30\x10\x00\x00\x00\x26\x00\x00\x0c\x00\x00\x21\x3a\x28"
+	var row: FixedArray[u32,5]=fixed_new()
+	row[1]=body.len
+	row[2]=CP_ROWS_NONE
+	row[4]=2
+	var pages: FixedArray[u32,1]=fixed_new()
+	var resources: FixedArray[u32,5]=fixed_new()
+	var types: FixedArray[u32,16]=fixed_new()
+	types[0]=5
+	types[1]=1
+	types[4]=6
+	types[7]=1
+	types[8]=5
+	types[9]=3
+	var fields: FixedArray[u32,1]=fixed_new()
+	fields[0]=2
+	var flats: FixedArray[u32,2]=fixed_new()
+	var dst: FixedArray[u32,6]=fixed_new()
+	for i in 0..<4:
+		if i==1: row[2]=0
+		if i==2:
+			row[2]=CP_ROWS_NONE
+			row[3]=1
+		if i==3:
+			row[3]=0
+			row[4]=0
+		if not cp_rows_projections(rows: row.as_slice(), pool: body, pages: pages.as_slice(), resources: resources.as_slice(), types: types.as_slice(), fields: fields.as_slice(), first: 0, edit flat: flats.as_mut_slice()): return false
+		if (flats[0]==0)!=(i==0) or flats[1]!=0: return false
+		let loads=b"\x08\x00\x00\x00\x00\x21\x02\x07\x00\x00\x00\x00\x21\x02"
+		let n=cp_rows_lengths(code: loads, slots: 7, deriving: 0, steps: 4, pages: pages.as_slice(), flats: flats.as_slice(), edit dst: dst.as_mut_slice())
+		if n!=1+as_u32(i==0): return false
+		if dst[0]!=0 or dst[1]!=7 or dst[2]!=0: return false
+		if i==0 and (dst[3]!=2 or dst[4]!=7 or dst[5]!=1): return false
+	let nested=b"\x30\x0a\x00\x00\x00\x08\x00\x00\x00\x00\x21\x02"
+	return cp_rows_lengths(code: nested, slots: 7, deriving: 0, steps: 3, pages: pages.as_slice(), flats: flats.as_slice(), edit dst: dst.as_mut_slice())==0

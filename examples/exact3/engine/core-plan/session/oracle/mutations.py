@@ -1482,3 +1482,11 @@ EDITS.update({
 
 from queue_mutations import QUEUE_EDITS
 EDITS.update(QUEUE_EDITS)
+
+EDITS.update({
+    'page_mount_owner': ('rows[index*5+2]!=PLAN_NONE', 'rows[index*5+2]==PLAN_NONE'),
+    'page_mount_flat': ('flat[2*i]=view.resource', 'flat[2*i]=CP_ROWS_NONE'),
+    'page_mount_end': ('if ends.at(j)==pc: nested=true', 'if ends.at(j)==pc: nested=false'),
+    'page_mount_scope': ('if id>deriving or id>=flats.len/2', 'if id>=deriving or id>=flats.len/2'),
+    'page_mount_index': ('cd_length_index(has_field: op==7', 'cd_length_index(has_field: op==8'),
+})

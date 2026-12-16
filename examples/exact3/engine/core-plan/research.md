@@ -2828,3 +2828,11 @@ read available. Checked failure in the next read must leave the new
 inset visible. The new loan distinguishes one atomic clone from several
 unit reads and makes failure sticky through the last pop. Separate
 wide references avoid expanding any previously published record.
+
+### Avoiding incorrect page lengths
+
+A forward LoadDerive must remain a wait. A length call at the end of
+an enclosing map measures the map result. Use the rows decoder's
+nested end positions and its field bias. The launch comparison checks
+a direct resource and its flattened field in one body, then changes
+ownership, settlement and the derived element type independently.

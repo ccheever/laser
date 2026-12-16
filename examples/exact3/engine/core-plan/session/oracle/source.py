@@ -323,7 +323,13 @@ def implementation():
         ("styles/resolve", "cp_styles_exact"),
         ("admission/direct", "cp_direct"),
         ("admission/selection", "cp_needs_session cp_admission_usage cp_admission_driver"),
-        ("rows/append", "cp_rows_alias"),
+        ("rows/append", "cp_rows_alias cp_rows_has cp_rows_lengths"),
+        ("rows/page_views", "cp_rows_projections"),
+        ("rows/runs", "CP_ROWS_NONE"),
+        ("vendor/engine/core-data/projection", "cd_length_index"),
+        ("vendor/plan/code/unsettled", "plan_code_derive"),
+        ("vendor/plan/code/layout", "PLAN_CODE_LAYOUT"),
+        ("vendor/plan/types", "plan_code_fit"),
         ("admission/support", "cp_needs_data cp_uses_data"),
         ("admission/links", "cp_sets_root_font"),
         ("data/delivered", "CP_DATA_DELIVERED"),
@@ -335,6 +341,7 @@ def implementation():
         for name in names.split():
             block, = re.findall(r"^(?:pub )?(?:fn|const) " + name + r"\b[^\n]*(?:\n[\t ]+[^\n]*)*", source, re.M)
             chunks.append(block)
+    chunks.append((root.parent / "rows/vendor/plan/rows_page.lsrk").read_text())
     chunks.append((root.parent / "vendor/num/decimal.lsrk").read_text())
     geometry = (root / "../vendor/route/geometry.lsrk").read_text()
     hinge = geometry[geometry.index("pub fn route_hinge"):geometry.index("pub fn test_route_crease")]
@@ -359,7 +366,7 @@ def implementation():
 def private_tests():
     sample = Path("../shared/mounted_state_tests.lsrk").read_text()
     helper = sample[sample.index("fn cp_sample_state("):sample.index("pub fn test_cp_state_products(")]
-    return helper + "\n".join(Path("oracle", name).read_text() for name in ("private.lsrk", "transaction_private.lsrk", "command_private.lsrk", "setting_private.lsrk", "boot_private.lsrk", "image_trace.lsrk", "run_trace.lsrk", "boot_trace.lsrk", "program_trace.lsrk", "timer_private.lsrk", "style_trace.lsrk", "region_private.lsrk", "clock_trace.lsrk", "write_private.lsrk", "state_trace.lsrk"))
+    return helper + "\n".join(Path("oracle", name).read_text() for name in ("private.lsrk", "transaction_private.lsrk", "command_private.lsrk", "setting_private.lsrk", "boot_private.lsrk", "image_trace.lsrk", "run_trace.lsrk", "boot_trace.lsrk", "program_trace.lsrk", "page_mount.lsrk", "timer_private.lsrk", "style_trace.lsrk", "region_private.lsrk", "clock_trace.lsrk", "write_private.lsrk", "state_trace.lsrk"))
 
 
 def tests(data):

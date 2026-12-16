@@ -46,7 +46,7 @@
                         Ok(steps)=>body=Some(steps),
                         Err(e)=>error=Some(e),
                     },
-                    8=>append::lengths(p,p.code(b.expr),body.as_mut().unwrap(),image.deriving),
+                    8=>lengths(p,p.code(b.expr),body.as_mut().unwrap(),image.deriving),
                     9=>{
                         image.questions=Some(&questions);
                         match port::initial(field,evaluator(body.as_ref().unwrap(),p,&mut image),false) {

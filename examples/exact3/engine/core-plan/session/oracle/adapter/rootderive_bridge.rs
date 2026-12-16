@@ -11,8 +11,8 @@
                 0=>return Ok(()),
                 1=>call=next(1,0),
                 2=>{
-                    let page=exact_plan::bytecode::page_derive(p,index);
-                    call=next(2,page.map_or(0,|r|r.resource as u64+1));
+                    let page=projections(p,index,1)[0];
+                    call=next(2,if page==u32::MAX {0}else{page as u64+1});
                 }
                 3=>{
                     let slot=SlotsId((call>>32) as u32);
@@ -39,7 +39,7 @@
                     image.questions=Some(questions);
                     image.deriving=deriving;
                     if call==7 {
-                        append::lengths(p,p.code(row.body),&mut body,deriving);
+                        lengths(p,p.code(row.body),&mut body,deriving);
                         call=next(7,0);
                     }
                     assert_eq!(call,8);
