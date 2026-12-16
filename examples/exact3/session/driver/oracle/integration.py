@@ -4,10 +4,24 @@ import csv
 import hashlib
 import json
 from pathlib import Path
+import re
 import runpy
 from stock import environment,prepare,integration
 
 PACKAGES=("exact-session","exact-session-verify")
+
+
+def driver_cases(report,stock,adapted,tests):
+    names=sorted(re.findall(r"#\[test\]\s*fn (\w+)\(",tests))
+    prefix="test_driver::tests::"
+    seen={}
+    for kind,data in (("stock",stock),("rung3",adapted)):
+        session=data["exact-session"]
+        failed=[s[len(prefix):] for s in session["cases_failed"] if s.startswith(prefix)]
+        passed=session["driver_cases"]
+        seen[kind]=dict(passed=len(passed),failed=failed,all_ran=sorted(passed+failed)==names)
+    report["driver_tests"]=dict(expected=len(names),**seen)
+    return bool(names) and all(run["all_ran"] for run in seen.values())
 
 
 def compare(report,stock,adapted):
@@ -48,7 +62,7 @@ def packages(run,tree,src,dest):
     return counts,oracle.stdout
 
 
-def finish(report,reference,actual):
+def finish(report,reference,actual,tests):
     stock,before=reference
     adapted,after=actual
     with open("oracle/mutations.tsv") as f:
@@ -57,7 +71,8 @@ def finish(report,reference,actual):
     report["sampled_mutations"]=dict(command="python3 oracle/sweep.py",seed=5,
         sampled=len(sweep),refused=sum(r["result"]=="refused" for r in sweep),
         sha256=hashlib.sha256(Path("oracle/mutations.tsv").read_bytes()).hexdigest())
+    complete=driver_cases(report,stock,adapted,tests)
     passed=compare(report,stock,adapted)
     same=vectors(report,before,after)
     Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
-    if not (passed and same): raise SystemExit(1)
+    if not (passed and same and complete and sweep and all(r['result']=='refused' for r in sweep)): raise SystemExit(1)

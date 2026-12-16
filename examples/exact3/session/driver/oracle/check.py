@@ -159,7 +159,7 @@ def main():
     reference=packages(run,target/"driver_ref",src,None)
     phase="rung3"
     actual=packages(run,target/"driver_k",src,dest)
-    finish(report,reference,actual)
+    finish(report,reference,actual,(src/"session/src/test_driver_tests.rs").read_text())
 
 
 try:

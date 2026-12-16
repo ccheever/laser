@@ -57,9 +57,9 @@ The dynamic edits, journal replay, wrong-session delivery and startup
 checks are exercised by the original Rust tests, outside that example.
 
 [observed] The 32 stock and linked rows have identical SHA-256 digests.
-The replay ran 252 tests per target. Lean approved 136 sites and
-retained 44 checks per target. Every targeted mutation failed its
-designated case. The operator sample covers four mutations per file
+The replay ran 255 tests per target. Lean approved 136 sites and
+retained 44 checks per target. All 120 targeted mutations failed
+their designated cases, including one for each of 40 messages. The operator sample covers four mutations per file
 and is not exhaustive. One of the text mutations changes a range
 operator and can fail compilation. The targeted set separately requires
 completed tests with failing assertions. The distinct binding count

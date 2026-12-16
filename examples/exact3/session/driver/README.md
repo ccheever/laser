@@ -76,3 +76,10 @@ projection and 100-line binding probe are scaffolding. The Rust oracle
 and timing sources in oracle/ total 335 lines. Generated bindings,
 vendored base 007, Python orchestration and test vectors receive no
 port credit.
+
+The full check extracts the names of the 19 original Rust tests and
+requires them all to appear in each unfiltered session run. Filtered
+child binaries are counted separately. The operator sweep is an
+additional sample recorded in oracle/mutations.tsv. Run it separately
+when a K source or test changes. The default check runs the 120
+targeted faults and 29 binding probes directly.
