@@ -60,6 +60,10 @@ def main():
     assert 'git='+evidence['compiler_pin'] in run(1,'compiler',[laser,'--version'])
     for path in [*repo.glob('*.lsrk'),*oracle.glob('*.rs')]:
         shutil.copyfile(path,work/path.name)
+    from stage import stage, words
+    stage(repo,work)
+    shutil.copytree(oracle/'adapter',work/'adapter',dirs_exist_ok=True)
+    run(1,'base_snapshot',['python3',repo.parent/'oracle/snapshot.py'])
     build('platform')
     run(2,'cargo',['cargo','build','--offline','--locked','-p','contract','--lib','--message-format=json'],cwd=rust)
     if sys.argv[1:]==['bench']:
@@ -74,8 +78,20 @@ def main():
     text=run(2,'vectors',['./reference'])
     assert text and text==(oracle/'platform.tsv').read_text()
     platform(text)
+    build('words')
+    link('words',['words'])
+    text=run(2,'words_cases',['./words'])
+    assert text and text==(oracle/'words.tsv').read_text()
+    replay('words',words(text,literal))
+    n=int(run(2,'generated',['./words','sweep']))
+    assert n>=5000000
+    evidence['rungs']['2'][-1].update(comparisons=n,seed=427)
     from audits import sweep
     sweep("platform")
+    sweep("words")
+    if sys.argv[1:]!=['--group']:
+        from integration import suites
+        suites()
 
 if sys.argv[1:]==['bench']: main()
 else: finish(main)

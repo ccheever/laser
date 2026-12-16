@@ -41,3 +41,23 @@ integrated pass. This is an algorithm and boundary comparison, with no
 evidence of a language change being needed. The mask state is one u32
 owned by the enclosing row. Duplicate and unknown results are disjoint
 from all seven-bit masks. Keep the Rust implementation.
+
+## Manifest values
+
+[observed] The caller already holds a serde_json Value. The adapter lends
+its compact display in map order. K decodes via the paths group's seven-word
+tape over base snapshot 007, validates against Lower's unmodified tag and
+dataset predicates, and publishes triples of byte offset, length and mask.
+The loan includes three u32 words per result plus seven per decoded node.
+The harness budgets one decoded byte per input byte and a separate message
+loan of input length plus 256. Rust still allocates and serializes the
+initial Value and copies the returned strings. A materialized Value deeper
+than the base parser's nesting limit and combined loans beyond u32 remain
+unverified. A native typed Value lease would remove a redundant decode.
+
+[observed] The initial sweep missed closing a sibling list before an
+invalid platform. Added a vector with an empty list followed by a null
+platform. The other three equivalences are recorded in mutation-survivors.tsv.
+The generated Rust comparison exercised five million calls. The cost of
+copying through this boundary and integrated parity remain open. No new
+syntax needed. Keep the existing K record and slice rules.

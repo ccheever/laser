@@ -12,19 +12,29 @@ def sweep(name):
     before_audit()
     stage=work/('mutate-'+name)
     stage.mkdir(exist_ok=True)
-    for path in work.glob('*.lsrk'):
+    pending=[name+'_test.lsrk']
+    import re
+    if stage.exists(): shutil.rmtree(stage)
+    stage.mkdir()
+    while pending:
+        path=work/pending.pop()
+        if (stage/path.name).exists(): continue
         shutil.copyfile(path,stage/path.name)
+        pending.extend(re.findall(r'^from "([^"]+)" import ',path.read_text(),re.M))
+    shutil.copyfile(repo/'oracle/mutate.py',stage/'mutate.py')
+    shutil.copyfile(repo.parent/'shared/oracle/wasm.js',stage/'wasm.js')
     root=name+'.lsrk'
     test=name+'_test.lsrk'
     target=work/(name+'.tsv')
     # Include all staged inputs and the observed compiler in the cache key.
     key=hashlib.sha256(evidence['compiler_pin'].encode())
-    for path in sorted([*stage.glob('*.lsrk'),*(repo/'oracle').glob('*.tsv'),Path(__file__),
+    for path in sorted([*stage.iterdir(),repo/'oracle'/(name+'.tsv'),Path(__file__),
                         Path(shutil.which('kmutate'))]):
         key.update(path.name.encode())
         key.update(path.read_bytes())
     cache=target.with_suffix('.sha256')
     cmd='if [ -n "${LANE_ROOT:-}" ]; then . "$LANE_ROOT/lane-env.sh"; fi; exec "$LASER" test '+test
+    if name!='platform': cmd=cmd.split('exec ')[0]+'exec python3 mutate.py '+name
     args=['kmutate',root,'--root','.', '--jobs','2','--max','40','--seed','1',
           '--timeout','240','--out',target,'--run',cmd]
     if target.exists() and cache.exists() and cache.read_text()==key.hexdigest()+hashlib.sha256(target.read_bytes()).hexdigest():
