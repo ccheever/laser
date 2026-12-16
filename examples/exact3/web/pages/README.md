@@ -19,7 +19,7 @@ omit the common `web_pages_` prefix unless they start with `web_` or
 | is_scalar_session, live_route_arms | scalar, arms | K selects eligibility. Regions evaluates guards. |
 | project_node_markup, live_node_markup | markup | K selects content, deferred refusal or omission. Rust calls markup and census. |
 | is_static_pages_route, has_static_pages | static, any | Rust supplies route rows without decoding arguments. K tests the flags. |
-| expand_route_documents | segments, route_table, request, route_run, answer, web_static_pages_read | K validates the list of string arguments, encodes path requests, runs the vendored router and decodes its replies. K serializes exact_route::Table from projected fields. Rust iterates spans and owns the output vector. |
+| expand_route_documents | segments, route_table, request, route_run, answer, web_static_pages_read | K validates the list of string arguments, encodes path requests, runs the vendored router and decodes its replies. K serializes exact_route::Table from projected fields. Rust iterates spans, owns the output vector and handles oversized route requests. |
 | push_static_documents | push, row | K owns the sort tables, locates the first collision and writes JSON. Rust commits the accepted prefix. |
 | enumerated_urls | enumerate | K sorts and deduplicates. Rust takes ownership of the selected strings. |
 | check_url_continuity | literal, continuity, removed | K selects literal routes, matches redirects, counts dropped URLs and writes both messages. Rust packs the tables and selects the fallback name. |
@@ -32,7 +32,7 @@ omit the common `web_pages_` prefix unless they start with `web_` or
 | DEFAULT_LIMIT, MAX_LIMIT, parse_closure_limit | WEB_PAGES_DEFAULT, WEB_PAGES_MAX, limit | K validates and narrows. Rust retains constants for the crate interface. |
 | KnownUrls, new, with_limit | known, entry, admit, overflow | Rust allocates bytes and offsets and supplies initial exclusion flags. K checks membership and credit and commits the bytes, sentinel and concrete count together. |
 | populate_cold_urls, entry_documents, cold_documents | entries, routes, populate, query_free, frontier, cold, enumerate, admit, file, path_head, row, prepend | K schedules boots and admissions, checks dependencies, strips fragments, orders targets and writes the reverse prefix directly from URL spans. Rust performs boots, traverses views, validates addresses and owns typed documents. |
-| apply_statuses | apply, json_error | K imports WebFile, looks up routes.json, edits direct rows, skips redirects, handles the 404 entry and serializes with base JSON. Rust lends and receives the shared flat map. |
+| apply_statuses | apply, json_error | K imports WebFile, looks up routes.json, edits direct rows, skips redirects, handles the 404 entry and serializes with base JSON. The host isolates routes.json and converts wide JSON to rows for K status lookup. |
 
 | Rust item in native_route | K operation | State and outstanding work |
 |---|---|---|
@@ -70,8 +70,8 @@ unset. Full Cargo runs disable networking, including loopback.
   It writes [evidence.json](evidence.json) even on failure. The integration
   comparison rejects new failures, missing tests, missing traces or changed
   ignore counts. Rung 3 also requires clean suite exits. Failure excerpts
-  are in [oracle/failures](oracle/failures). The four unchanged modules
-  retain their compiler pin, source digest and original seeds in
+  are in [oracle/failures](oracle/failures). All eight modules
+  retain compiler, input and result hashes and 40 outcomes each in
   [retained.json](oracle/retained.json).
 * `./check.sh k` uses committed vectors without the Exact3 tree.
   `./check.sh differential` also checks the extracted Rust leaves, generated
@@ -101,12 +101,12 @@ files, logs, vectors and dependency copies.
 
 | Scaffolding | Lines |
 |---|---:|
-| Adapter Rust | 1,276 |
+| Adapter Rust | 1,615 |
 | Adapter installer and embedded templates | 154 |
-| Rust drivers and observer fragments | 1,174 |
-| Python drivers | 1,195 |
-| K replay tests | 702 |
+| Rust drivers and observer fragments | 2,189 |
+| Python drivers | 1,359 |
+| K replay tests | 732 |
 | Wasm runner | 15 |
-| Shell scripts | 23 |
+| Shell scripts | 22 |
 | K reproductions | 29 |
 | Reproduction driver | 14 |

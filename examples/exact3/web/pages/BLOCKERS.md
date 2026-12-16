@@ -25,9 +25,12 @@ Rust transport and ownership work remains outside those intervals.
   queue, orders targets, commits admissions and composes the row prefix.
   K edits and publishes routes.json through WebFile. Rust retains typed
   documents, converts the manifest Value and supplies the wrong-root
-  Vec visitor error. The file map, byte offsets and slices need segmented
-  transport above u32::MAX. The checked adapter now refuses excess sizes
-  instead of narrowing them with unwrap. That refusal remains an R12 gap.
+  Vec visitor error. The adapter now sends only routes.json, batches
+  document prefixes, quotes long fields in pieces and ranks keys across
+  fragments. Large JSON carriers still need host Value decoding and
+  reassembly. The final rank table and its row count must fit K slices.
+  Forced small budgets exercise fragmentation. Physical multi-gigabyte
+  storage and exhaustion of the proof arena remain unverified.
 * [Probe](repro/native_route.lsrk) requests lowering then evaluation.
   Reading a handler body cannot determine which effects occurred.
   Rust supplies the snapshot, opcode facts, source locations and Scope
@@ -43,7 +46,10 @@ Rust transport and ownership work remains outside those intervals.
   binary list of page segments, owns the ordering and merge tables and
   serializes the route table, constructs route requests and composes
   diagnostics through records. Rust projects plan fields, converts JSON
-  rows and retains the external projection-error conversion.
+  rows and retains the external projection-error conversion. When
+  the combined request may exceed the router's single-slice input,
+  Rust calls the original typed router. A streamed route provider is
+  still needed to eliminate that fallback.
 
 ## Integration gate
 
