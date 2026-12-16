@@ -151,7 +151,7 @@ def check(n=1000000):
     with (scratch/"stock.bin").open("rb") as f:
         digest=hashlib.sha256()
         for data in iter(lambda:f.read(1048576),b""): digest.update(data)
-    result=dict(samples=measured,seed="5ca1ab1e",sha256=digest.hexdigest(),bypasses_refused=refused)
+    result=dict(panic="unwind",samples=measured,seed="5ca1ab1e",sha256=digest.hexdigest(),bypasses_refused=refused)
     print("generated",result,flush=True)
     return result
 

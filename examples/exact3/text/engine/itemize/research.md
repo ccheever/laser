@@ -81,7 +81,7 @@ files before replay. The 33 replay tests per build include grouped
 records and direct misuse tests. The seven arena and cache checks run
 separately. Native optimized, ASan/UBSan, Pilot and wasm32 passed.
 Lean approved 468 sites with 351 residual for the portable unit on each
-target. The storage test unit had 588 approved and 339 residual on each.
+target. The storage test unit had 615 approved and 341 residual on each.
 The native owner had eight approved and zero residual. The native owner
 has a separate binding test and runs inside the linked Rust suite.
 

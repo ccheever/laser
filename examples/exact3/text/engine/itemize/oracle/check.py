@@ -44,7 +44,7 @@ def provenance(pin):
             files[str(rel)]=newest.name
     assert "text.lsrk" in files
     print("base",files,flush=True)
-    return dict(compiler=version,base=files)
+    return dict(compiler=version,base=files,release_lto=os.environ["CARGO_PROFILE_RELEASE_LTO"])
 
 def stock():
     section.record(plan)
@@ -112,7 +112,8 @@ def finish(result):
     records=seed.faults()
     assert records.pop("control")["count"]==differential["passed_per_arm"]
     differential["mutations_refused"]={name:value["count"] for name,value in records.items()}
-    differential["commands"].extend(value["command"] for value in records.values())
+    differential["mutation_commands"]=[value["command"] for value in records.values()]
+    differential["reused_fixed"]=sum(value in fixed["results"] for value in records.values())
     differential["mutation_sha256"]={name:value["sha256"] for name,value in records.items()}
     digest=sample.verified()
     rows=(folder.parent/"mutation-sample.tsv").read_text().splitlines()[1:]

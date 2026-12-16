@@ -230,6 +230,8 @@ pub fn compare(path: &str, record: bool, n: usize) {
             6 => 1..text.len(),
             7 => 0..text.len() + 1,
             8 => 1..0,
+            9 => 0..usize::MAX,
+            10 => 0..(u32::MAX as usize + 1),
             _ => 0..text.len(),
         };
         let value = isolated(&mut src, &text, &run, style, target, edges);
@@ -259,7 +261,13 @@ pub fn compare(path: &str, record: bool, n: usize) {
         } else {
             Joining::VirtualJoiner
         };
-        let line = cache.on_line(&mut src, &text, style, 0..text.len(), mode, edges);
+        let end = match i % 47 {
+            1 => usize::MAX,
+            2 => u32::MAX as usize,
+            3 => u32::MAX as usize + 1,
+            _ => text.len(),
+        };
+        let line = cache.on_line(&mut src, &text, style, 0..end, mode, edges);
         cache.clear_safety();
         write!(
             bytes,

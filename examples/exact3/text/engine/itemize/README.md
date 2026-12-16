@@ -75,7 +75,7 @@ input bit patterns, including signed zeros and NaN payloads, just as
 Rust uses to_bits. No computed NaN result is compared by payload.
 
 The group has 1,070 K implementation lines. Scaffolding consists of
-373 lines of Rust adapter fragments, 677 lines of Rust probes, tests and
-benchmark code, 777 lines of Python including staging and inline adapter
+377 lines of Rust adapter fragments, 685 lines of Rust probes, tests and
+benchmark code, 779 lines of Python including staging and inline adapter
 edits, 559 K test lines and 17 shell lines. These counts exclude generated
 bindings and the shared engine harness. None count toward ported lines.

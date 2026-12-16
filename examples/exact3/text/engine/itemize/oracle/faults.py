@@ -16,7 +16,8 @@ def check(run, commands, linked, flags):
             env = dict(os.environ, **(flags if root==linked else {}))
             log = run("cargo","test","--locked","--offline","-p","exact-text","--lib",
                       "te_itemize_public","--","--nocapture",cwd=root,env=env)
-            assert "test result: ok. 2 passed" in log
+            passed, = re.findall(r"test result: ok\. (\d+) passed",log)
+            assert int(passed)==2
             result, = re.findall(r"^PUBLIC (.*)$",log,re.M)
             answers.append(result)
         finally:
@@ -31,4 +32,4 @@ def check(run, commands, linked, flags):
         except RuntimeError:
             continue
         raise AssertionError(name)
-    return dict(passed=2,public=answers[0],required=sorted(expected))
+    return dict(passed=int(passed),public=answers[0],required=sorted(expected))
