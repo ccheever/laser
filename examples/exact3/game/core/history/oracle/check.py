@@ -1,6 +1,7 @@
 """Reharvest from the reference, then test only joined K and frozen data."""
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
+from adapter.entries import ENTRIES, EXAMPLE
 import native
 from graph import check_graph
 import edges
@@ -210,6 +211,13 @@ mutations = [('if not same and serial==GC_HISTORY_NONE: return GC_HISTORY_FULL',
              ('if code!=7: r.tag=', 'if code==7: r.tag='),
              ('if backlog>GC_HISTORY_NONE-n', 'if backlog>=GC_HISTORY_NONE-n'),
              ('if tick==GC_HISTORY_NONE: return GcHistoryClock', 'if tick!=GC_HISTORY_NONE: return GcHistoryClock')]
+# A3 exchanged the checkpoint and confirmed ticks. Equal ticks alone
+# cannot detect the change, so use the unequal Rust observations too.
+start = src.index('var p=gd_copy(edit dst:, at: 0, src: b"a checkpoint at tick ")')
+original = src[start:src.index('return gd_copy', start)]
+swapped = original.replace('n: a)', 'n: tmp)').replace('n: b)', 'n: a)').replace('n: tmp)', 'n: b)')
+assert swapped != original
+mutations.append((original, swapped))
 for old, new in mutations:
     body = src
     checks = tests
@@ -240,7 +248,9 @@ if mode == 'check':
     integration = {'physics': wasm, 'command': 'cargo test --offline --locked -p <package> in adapter scratch copy'}
     content, = [line for line in integration_log.splitlines() if line.startswith('Content wasm32 probe ')]
     integration['content'] = content
-    entries = (work / 'entries').read_text().splitlines() + ['gc_physics_baseline']
+    assert (work / 'entries').read_text().splitlines() == ENTRIES
+    entries = ENTRIES + [EXAMPLE]
+    integration['required_entries'] = len(entries)
     rejected = re.findall(r'^Rejected native bypass (\w+)$', integration_log, re.M)
     assert sorted(entries) == sorted(rejected)
     integration['bypasses_rejected'] = rejected
