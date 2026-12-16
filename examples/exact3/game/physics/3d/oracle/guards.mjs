@@ -12,3 +12,10 @@ for (const [name,limit] of limits[process.argv[2]]) {
     assert.equal(fn(limit,addr),4,name+" requires refusal");
     assert.equal(result[0],0xffffffff,name+" no output on refusal");
 }
+if (process.argv[2] === "proxy") {
+    for (const [bits, expected] of [[0x7fc00001,1], [0x7f800001,1], [0xffc00001,1],
+                                    [0x7f800000,1], [0x7f7fffff,0], [0xbf800001,2]]) {
+        assert.equal(w.laser_p3_material_bits(bits,addr),0);
+        assert.equal(new Uint32Array(w.memory.buffer,addr,1)[0],expected,bits.toString(16));
+    }
+}

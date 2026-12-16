@@ -512,3 +512,24 @@ all 33 native bypasses were detected. The direct module passed three
 tests and eight precondition checks. The joined release on 3214567e
 approved 4,277 sites and retained 1,720 on each target. The limit check
 also passed 48 calls. No additional file moved to complete.
+
+## Update 7 and Proxy checks
+
+The compiler moved to 3214567e during the previous combined run.
+The new test runner checks the single requested entry in each report,
+its completion status, every case and the totals. The first post-Patch
+verification of bodies, broad, terrain, search and drift matched 654,
+420, 837, 1,228 and 480 cases respectively on Wasm and three arms.
+
+The concurrent Cargo run reached Terrain with pre-Patch bindings and a
+newer adapter. Rust reported E0425 for both `p3_patch_capture` and
+`p3_patch_nearest`. That run failed. Its log is in
+`$CARGO_TARGET_DIR/physics3d/terrain.log`. A fresh run needs the
+adapter and bindings from the same snapshot.
+
+The Proxy sweep rejected 66 of 68 edits and timed out on none.
+Both remaining edits preserve the result. The additional runtime NaN
+probe accepted the mask mutation too. The K observer maps every NaN
+to the same even bit pattern. The input cases include both signs,
+payload bit zero set, positive infinity and the largest finite value.
+See `shared/mutation-survivors.tsv` for both arguments.
