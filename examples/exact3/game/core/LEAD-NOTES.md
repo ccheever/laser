@@ -3117,3 +3117,27 @@ dependency unchanged. The session owns the directory through the read.
 Keep the LookRows directory in the presentation session. A session
 without a prior loan uses its initial bake. Avoid copying this directory
 into simulation argument or checkpoint storage.
+
+## Pose replay with the World manifest
+
+### Pose
+
+Reopened after the combined check at 390cfb8a83 on 3214567e. The
+standalone codec and packet replay reached 404 roots and 15,114
+packets. oracle/world.sh then rejected world.lsrk before running
+any tests, with one entry error and zero tests executed.
+
+    [LSR0101] unknown type GcLookPool
+    [LSR0101] unknown type GcLookBuffer
+    [LSR0102] Arena requires a record, scalar or handle element type
+    [LSR0102] unknown K function gc_buffer_release
+    [LSR0102] unknown K function gc_buffer_stage
+    [LSR0102] unknown K function gc_buffer_find
+
+world/dense/ordinary.lsrk calls the shared Look buffer. In the
+world branch of pose/oracle/join.py insert shared/look_buffer.lsrk
+once after base/join and before entries(core / "world"). Use
+oracle/shared.py internal on that file for the private projection.
+The source has no sibling imports. Please rerun the World parity
+test and the Pose check with this dependency. Keep the existing
+packet and adapter tests and check the JSON entry is complete.
