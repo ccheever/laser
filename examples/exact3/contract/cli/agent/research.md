@@ -171,3 +171,31 @@ unsaved cases passed. Both Cargo commands still failed. This limits
 the three rows to rung 2. The final comparison replayed the recorded
 outputs and rejected eight alterations covering lost tests, changed
 outcomes, counts, skips, dependencies and driver errors.
+
+## Shared-machine check and binding limits
+
+[observed] Neither source function family accepts a floating parameter
+or returns a float. JSON numbers enter as values. The updated oracle
+checks both signs of zero, both signs of the smallest binary64 subnormal
+and the maximum finite value through K's shape conversion. It compares
+the returned bits to both the input and the original Rust method.
+Rust maps infinities and NaN to null before passing the value to K.
+There is no platform min or max operation to emulate.
+
+[observed] An estimate for a canonical digest buffer can exceed u32 even
+when the final serialized prefix fits. Both initial estimates now use
+saturating arithmetic and clamp at the last representable length. Ten
+checks exercise the arithmetic without allocating GiB of data. The
+actual typed tree still has u32 offsets. The generated Rust binding for
+repro/loan.lsrk rejects a longer slice before entering K. A segmented
+protocol would require a shared interface change already noted for
+the lead. The limitation concerns inputs outside the v1 representation.
+
+[observed] The new kmutate executable changed the previous cache key
+without changing the module under test. The archived samples keep
+their original hashes and provenance. The replay key checks the
+module-specific transcript, generated K test, staged imports including
+joined vendor code, runners and pins. The historical schema, tool_schema
+and routes samples still describe the earlier imported manifest. Their
+changed_imports fields make this visible. No faults were reseeded.
+The two future commands passed on unchanged scalar and arena fixtures.

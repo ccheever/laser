@@ -7,16 +7,29 @@ web tree. Rust lends initialized storage, transports declared fields and
 retries with larger buffers. The shipping Rust sources and tests stay
 unchanged. This work is experimental.
 
-## Shared tool adoption
+## Ownership check on compiler 3214567e
 
-The steering request covers one distinct row, src/agent_manifest.rs.
-SEAMS.tsv counts 849 lines with the terminal empty segment. The
-brief counts 848. Both AgentManifest::tools and ToolEntry already
-had K consumers on each side of the merge. No source row needed a
-second promotion. The merged writer uses the shared batch and typed
-extraction code, checks the tuple end and digest against the staged
-result and publishes all five cursor words together.
-Both shared interfaces are now available and in use.
+Both source rows were already complete. The remaining row is a
+replayed Rust test. There were no partial, adapter or untouched rows
+to promote. The earlier shared-tool changes remain in K. No Rust
+logic moved in this pass.
+
+The pre-edit group comparison ran the full driver on commit 1533982b42.
+A scratch runner supplied the historical mutation verifier because
+the new kmutate executable changed the previous cache key. It checked
+each archived result, compiler pin, table, test and source against
+the previous run. All other phases ran normally. See evidence.json
+and scratch/steer2-baseline.log.
+
+After that run I capped the initial face and manifest digest buffer
+estimates at the binding maximum. Input offsets still require an exact
+conversion. The focused run passed 10 allocation arithmetic checks,
+five bitwise comparisons of finite JSON numbers and three conversions
+of nonfinite numbers to null. It matched 175 projection and web rows
+and 30 manifests, ran 1,000 generated faces and 1,000 manifests, and
+detected all 37 controls again. See focused.json. Per the fleet load
+guidance the full suite ran before the edits. I used focused checks
+afterward. No coverage row changed.
 
 ## Coverage by highest verified rung
 
@@ -47,10 +60,10 @@ records and counts are in evidence.json.
 - All 22 bypass and transaction controls and 15 post-call substitutions were detected.
   The 12 mutation samples rejected 455 of 475 changes with no timeouts.
   The other 20 have individual equivalence arguments in
-  mutation-survivors.tsv. The agent manifest rejected 37 of 40 fresh changes.
-  The 11 unchanged modules retain their original samples and hashes
-  at 02b30ad327. Use CLI_AUDIT_BASE=02b30ad3273141a224d5244ce212922b1fe192e5
-  with the corresponding scratch cache to reproduce that selection.
+  mutation-survivors.tsv. All 12 samples were retained. The new
+  runner checked their full tables and rejected seven changes to
+  cached inputs or results. Both commands intended for future sweeps
+  passed on unchanged values and agent_manifest fixtures.
 - All three original agent cases and all 19 exact-agent-mcp tests
   passed in both the stock and adapter runs.
 
@@ -70,17 +83,17 @@ aborted before both unsaved cases. Its output ended with
 The Cargo summaries exclude this entire binary. The other Contract
 targets reported 456 passed, nine failed and one ignored on each side.
 The five affected targets were compile_cost, llp1248_wave1, pages,
-ported and vnext. The stock notes compile took 34,227,546 instructions
-at best against the 33,762,858 ceiling. The adapter took 34,849,103.
+ported and vnext. The stock notes compile took 34,870,484 instructions
+at best against the 33,762,858 ceiling. The adapter took 35,775,544.
 Other failures include format_slate, changed wire images and omitted
 records, unsupported styles and formatting differences.
 
-The complete ./check.sh run includes a supplemental check after
+The group driver ran a supplemental check after
 the two Cargo failures. It executes every depth test individually
 and all the other cases together. It preserves Rust's explicit 2 MiB
 stack and every ignore setting. The comparison requires every listed
 test, including the ones with Rust's “should panic” suffix. The
-full driver log is in scratch/steer-full.log and the individual suite
+full driver log is in scratch/steer2-baseline.log and the individual suite
 logs are in scratch/target/contract-check.
 
 | Suite | Passed | Failed | Ignored | Aborted |
@@ -118,7 +131,7 @@ Fable and Neon seats remain open.
 
 The final npm run check reported “LLP references and metadata: spawnSync
 python3 ETIMEDOUT” and “Gate exceeded its 60-second budget.” It exited 1
-in 60.01 seconds. Per the compiler team's fallback, all four commands ran
+in 60.06 seconds. Per the compiler team's fallback, all four commands ran
 separately and exited 0. The seven budgets passed, all 22 caps tests
 passed, issue format passed, and ref-check reported 337 LLP documents,
-2,371 references in 66,343 files, zero errors and zero unchecked.
+2,371 references in 66,369 files, zero errors and zero unchecked.

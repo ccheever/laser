@@ -1014,7 +1014,9 @@
         "timeouts": [],
         "retained_at": "02b30ad3273141a224d5244ce212922b1fe192e5",
         "changed_imports": [],
-        "reused": true
+        "reused": true,
+        "verified_record": "1533982b426967a62f601d733ebb42809b22a831",
+        "replay_sha256": "b4098ac77418ca2a79af2042a9ee3cf526ad92941c36227c7ae39682b4277a8d"
       },
       {
         "name": "audit_faces",
@@ -1082,7 +1084,9 @@
         "timeouts": [],
         "retained_at": "02b30ad3273141a224d5244ce212922b1fe192e5",
         "changed_imports": [],
-        "reused": true
+        "reused": true,
+        "verified_record": "1533982b426967a62f601d733ebb42809b22a831",
+        "replay_sha256": "6bc1a473fd39fb8b16854bdca6610060c082b35f8be758b533130e0ec303b543"
       },
       {
         "name": "audit_manifest_value",
@@ -1099,7 +1103,9 @@
         "timeouts": [],
         "retained_at": "02b30ad3273141a224d5244ce212922b1fe192e5",
         "changed_imports": [],
-        "reused": true
+        "reused": true,
+        "verified_record": "1533982b426967a62f601d733ebb42809b22a831",
+        "replay_sha256": "6e2e9bc5ce1079352519489e3c7106af750ac24f06f5d4da7f2a31029209a340"
       },
       {
         "name": "audit_projection",
@@ -1116,7 +1122,9 @@
         "timeouts": [],
         "retained_at": "02b30ad3273141a224d5244ce212922b1fe192e5",
         "changed_imports": [],
-        "reused": true
+        "reused": true,
+        "verified_record": "1533982b426967a62f601d733ebb42809b22a831",
+        "replay_sha256": "c5a0b21e4efa0062cca5d6f160168343fa3f623bbb6ed940962c9c29e7db001d"
       },
       {
         "name": "audit_mcp",
@@ -1184,7 +1192,9 @@
         "timeouts": [],
         "retained_at": "02b30ad3273141a224d5244ce212922b1fe192e5",
         "changed_imports": [],
-        "reused": true
+        "reused": true,
+        "verified_record": "1533982b426967a62f601d733ebb42809b22a831",
+        "replay_sha256": "2c71ae0b66960559bbf2078a9ca855841f12ef6430fc2e02bdf8e7b616f18fb8"
       },
       {
         "name": "audit_web",
@@ -1212,7 +1222,9 @@
         "timeouts": [],
         "retained_at": "02b30ad3273141a224d5244ce212922b1fe192e5",
         "changed_imports": [],
-        "reused": true
+        "reused": true,
+        "verified_record": "1533982b426967a62f601d733ebb42809b22a831",
+        "replay_sha256": "b7bb87d60cf67868a52310956bee1898472dfa461d5b576a133ed4ab33ca5bc9"
       },
       {
         "name": "audit_face_read",
@@ -1229,7 +1241,9 @@
         "timeouts": [],
         "retained_at": "02b30ad3273141a224d5244ce212922b1fe192e5",
         "changed_imports": [],
-        "reused": true
+        "reused": true,
+        "verified_record": "1533982b426967a62f601d733ebb42809b22a831",
+        "replay_sha256": "49294ea9e332797151ff8f3b2c04d232b0be2899deddaf938e205bb24b481a4b"
       },
       {
         "name": "audit_effects",
@@ -1267,7 +1281,9 @@
         "timeouts": [],
         "retained_at": "02b30ad3273141a224d5244ce212922b1fe192e5",
         "changed_imports": [],
-        "reused": true
+        "reused": true,
+        "verified_record": "1533982b426967a62f601d733ebb42809b22a831",
+        "replay_sha256": "fa9287ad53245475c5518bc6a69f940b5ff8ac1ddf664825de8abb59c3ad5d21"
       },
       {
         "name": "audit_schema",
@@ -1286,7 +1302,9 @@
         "changed_imports": [
           "agent_manifest.lsrk"
         ],
-        "reused": true
+        "reused": true,
+        "verified_record": "1533982b426967a62f601d733ebb42809b22a831",
+        "replay_sha256": "c013c4dc1b2617660bf17dca53975bf61c35d979859b460ec0bee0bc45360bfd"
       },
       {
         "name": "audit_tool_schema",
@@ -1326,7 +1344,9 @@
         "changed_imports": [
           "agent_manifest.lsrk"
         ],
-        "reused": true
+        "reused": true,
+        "verified_record": "1533982b426967a62f601d733ebb42809b22a831",
+        "replay_sha256": "fc9273c3f16358b9733f0863543dd7bb4b3fc98d7f2824eb496d1740e4662aa3"
       },
       {
         "name": "audit_routes",
@@ -1356,7 +1376,9 @@
         "changed_imports": [
           "agent_manifest.lsrk"
         ],
-        "reused": true
+        "reused": true,
+        "verified_record": "1533982b426967a62f601d733ebb42809b22a831",
+        "replay_sha256": "f1a4c161e4606429f086d0068fab0870e748eb504e9c08474ff6633a524c9a9f"
       },
       {
         "name": "audit_agent_manifest",
@@ -1402,7 +1424,9 @@
           }
         ],
         "timeouts": [],
-        "reused": true
+        "reused": true,
+        "verified_record": "1533982b426967a62f601d733ebb42809b22a831",
+        "replay_sha256": "238fac7bfed0516397d9ac4bf8c14ffe716c763455bf2cb963654f677f56b168"
       }
     ],
     "3": [
@@ -1417,7 +1441,7 @@
         "cwd": "$WORK/tree",
         "command": "cargo test --offline --locked --no-fail-fast -p contract -p exact-agent-mcp -- --test-threads=2",
         "exit": 101,
-        "error": "  Running tests/hardening_and_reads.rs (target/debug/build/exact-agent-mcp/fd7a300081f0fe5b/out/hardening_and_reads-fd7a300081f0fe5b)\n\nrunning 6 tests\ntest seeded_approval_request_carries_verified_diffs ... ok\ntest seeded_context_resource_validates_p10_route ... ok\ntest seeded_drift_reports_actionable_context_without_replacement_receipt ... ok\ntest seeded_query_enforces_policy_and_byte_bounds ... ok\ntest seeded_redacted_fields_never_leak_to_agent ... ok\ntest seeded_commit_audit_isolation_session_budgets_and_unbounded_replay ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s\n\n     Running tests/mcp.rs (target/debug/build/exact-agent-mcp/499a5a711b88288a/out/mcp-499a5a711b88288a)\n\nrunning 4 tests\ntest seeded_constant_tool_surface_and_bounded_describe ... ok\ntest seeded_invoke_refuses_drifted_receipt_and_preserves_store ... ok\ntest seeded_malformed_and_oversized_frames_fail_closed ... ok\ntest seeded_handoff_url_and_bounded_audit_ring ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s\n\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Doc-tests exact_agent_mcp\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 6 targets failed:\n    `-p contract --test compile_cost`\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n",
+        "error": "  Running tests/hardening_and_reads.rs (target/debug/build/exact-agent-mcp/fd7a300081f0fe5b/out/hardening_and_reads-fd7a300081f0fe5b)\n\nrunning 6 tests\ntest seeded_approval_request_carries_verified_diffs ... ok\ntest seeded_context_resource_validates_p10_route ... ok\ntest seeded_drift_reports_actionable_context_without_replacement_receipt ... ok\ntest seeded_query_enforces_policy_and_byte_bounds ... ok\ntest seeded_redacted_fields_never_leak_to_agent ... ok\ntest seeded_commit_audit_isolation_session_budgets_and_unbounded_replay ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s\n\n     Running tests/mcp.rs (target/debug/build/exact-agent-mcp/499a5a711b88288a/out/mcp-499a5a711b88288a)\n\nrunning 4 tests\ntest seeded_constant_tool_surface_and_bounded_describe ... ok\ntest seeded_invoke_refuses_drifted_receipt_and_preserves_store ... ok\ntest seeded_malformed_and_oversized_frames_fail_closed ... ok\ntest seeded_handoff_url_and_bounded_audit_ring ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s\n\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Doc-tests exact_agent_mcp\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 6 targets failed:\n    `-p contract --test compile_cost`\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n",
         "contract": {
           "passed": 456,
           "failed": 9,
@@ -1539,7 +1563,7 @@
         "cwd": "$WORK/tree",
         "command": "cargo test --offline --locked --no-fail-fast -p contract -p exact-agent-mcp -- --test-threads=2",
         "exit": 101,
-        "error": "  Running tests/hardening_and_reads.rs (target/debug/build/exact-agent-mcp/fd7a300081f0fe5b/out/hardening_and_reads-fd7a300081f0fe5b)\n\nrunning 6 tests\ntest seeded_approval_request_carries_verified_diffs ... ok\ntest seeded_context_resource_validates_p10_route ... ok\ntest seeded_drift_reports_actionable_context_without_replacement_receipt ... ok\ntest seeded_query_enforces_policy_and_byte_bounds ... ok\ntest seeded_redacted_fields_never_leak_to_agent ... ok\ntest seeded_commit_audit_isolation_session_budgets_and_unbounded_replay ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s\n\n     Running tests/mcp.rs (target/debug/build/exact-agent-mcp/499a5a711b88288a/out/mcp-499a5a711b88288a)\n\nrunning 4 tests\ntest seeded_constant_tool_surface_and_bounded_describe ... ok\ntest seeded_invoke_refuses_drifted_receipt_and_preserves_store ... ok\ntest seeded_malformed_and_oversized_frames_fail_closed ... ok\ntest seeded_handoff_url_and_bounded_audit_ring ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s\n\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Doc-tests exact_agent_mcp\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 6 targets failed:\n    `-p contract --test compile_cost`\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n",
+        "error": "  Running tests/hardening_and_reads.rs (target/debug/build/exact-agent-mcp/fd7a300081f0fe5b/out/hardening_and_reads-fd7a300081f0fe5b)\n\nrunning 6 tests\ntest seeded_approval_request_carries_verified_diffs ... ok\ntest seeded_context_resource_validates_p10_route ... ok\ntest seeded_drift_reports_actionable_context_without_replacement_receipt ... ok\ntest seeded_query_enforces_policy_and_byte_bounds ... ok\ntest seeded_redacted_fields_never_leak_to_agent ... ok\ntest seeded_commit_audit_isolation_session_budgets_and_unbounded_replay ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s\n\n     Running tests/mcp.rs (target/debug/build/exact-agent-mcp/499a5a711b88288a/out/mcp-499a5a711b88288a)\n\nrunning 4 tests\ntest seeded_constant_tool_surface_and_bounded_describe ... ok\ntest seeded_invoke_refuses_drifted_receipt_and_preserves_store ... ok\ntest seeded_malformed_and_oversized_frames_fail_closed ... ok\ntest seeded_handoff_url_and_bounded_audit_ring ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s\n\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Doc-tests exact_agent_mcp\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 6 targets failed:\n    `-p contract --test compile_cost`\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n",
         "contract": {
           "passed": 456,
           "failed": 9,
@@ -2251,10 +2275,10 @@
         "vocab::no_name_prints_the_card_and_all_prints_every_table": "FAILED",
         "vocab::the_grammars_words_each_answer_in_under_a_kilobyte": "FAILED",
         "when::a_refresh_while_idle_asks_nothing": "FAILED",
-        "when::closing_lets_go_of_the_request_and_keeps_the_value": "FAILED",
         "when::a_store_write_settles_while_a_store_reader_sleeps": "FAILED",
-        "when::waking_asks_again_and_is_not_current_until_it_answers": "FAILED",
-        "when::opening_asks_and_its_answer_is_current": "FAILED"
+        "when::closing_lets_go_of_the_request_and_keeps_the_value": "FAILED",
+        "when::opening_asks_and_its_answer_is_current": "FAILED",
+        "when::waking_asks_again_and_is_not_current_until_it_answers": "FAILED"
       },
       "contract": {
         "passed": 2275,
@@ -2266,5 +2290,6 @@
     },
     "differences": {}
   },
-  "failed_steps": []
+  "failed_steps": [],
+  "baseline_revision": "1533982b426967a62f601d733ebb42809b22a831"
 }

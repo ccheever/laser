@@ -141,15 +141,19 @@ calls and substituted Rust answers. The latter check builds a copy of K
 with distinctive values, then requires each adapter to propagate them.
 The only test-specific Rust code is in the oracle and scratch copies.
 
-The mutation pass runs the same generated cases on Wasm with Lean.
-It hashes the compiler, source closure, vendor files, transcripts, runner
-and result table before reuse. Set CLI_FRESH_MUTATIONS=1 for a fresh
-sample. When merging other lanes, CLI_AUDIT_BASE can name the full
-commit of a previous sample. For an unchanged K file the runner verifies
-the earlier hash against that commit's vendor tree and imports, today's
-test and vectors, the compiler, runner and original result table. It
-records the source revision and any changed imports on retained samples.
-With no prior evidence the runner measures the current build.
+For each implementation file, oracle/mutations.py stages its generated
+test, every imported K dependency, the relevant transcript and the
+Wasm runner. The replay hash covers those bytes and both pins. The
+runner checks scratch results first, then the archived tables and
+metadata in oracle/recorded. Every table must match its recorded
+SHA-256, sample size, module and survivor ledger. Archived commands
+and original input hashes stay attached to the measurements.
+
+For changed inputs, kmutate runs at most 40 faults on two workers.
+The --fast stage runs only that module's fixed Wasm comparison. For
+a surviving fault the full command runs the Wasm check and then the
+native, sanitizer and Pilot arms. The command stops at the first
+failure. Neither command recompiles Rust or runs generated sweeps.
 
 The final step runs the lead's isolated Cargo comparison and
 retains both exit codes and named failures. Added failures, missing
@@ -166,14 +170,18 @@ failing baseline establishes only differential agreement.
 
 ## Scope and sizes
 
-The group has 1,641 K lines. Excluding TSV data, oracle/ contains 3,009
+The group has 1,641 K lines. Excluding recorded data, oracle/ has 3,081
 lines of harness and replay templates. Its adapter subdirectory adds
-793 lines including the installer and the binding list. Neither count
+800 lines including the installer and the binding list. Neither count
 contributes to port coverage.
 
 The K inputs are compiler-validated Plan tables or typed Rust values.
 The index and byte fields in any one loan must fit u32. Rust strings
 already carry the UTF-8 invariant. The raw face reader checks bytes,
-including malformed input. The adapter caps buffer growth at u32::MAX.
+including malformed input. The adapter caps initial digest buffer
+estimates and subsequent growth at u32::MAX. The projections driver
+checks capacity arithmetic without allocating the maximum. It compares
+finite JSON numbers by bits and checks that nonfinite inputs map to
+null before K sees them.
 There is no segmented ABI for a single larger tree. The checks do not
 establish equivalence outside the borrowed representation.
