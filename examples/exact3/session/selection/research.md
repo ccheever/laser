@@ -128,3 +128,15 @@ These two files remain unclaimed. The host-engine dependent passed
 14 tests in each build. A dependent pass does not prove replacement
 of this group's partial bodies. See evidence.json for the commands,
 specific cases, failure output and call observations.
+
+A clean Git archive containing only selection and types.lsrk passed
+`./check.sh k-only` with RUST_TREE pointed at an absent path. The
+repository gate timed out three times at its 60-second limit. The four
+component commands all passed separately. An unchanged retry of
+`npm run check` then passed in 29.95 seconds.
+
+The unfiltered exact-session run passed 427, failed 16 and ignored 76
+on each side. The failures have the same names. Filtered child output
+accounts for a further pass and failure, excluded from package totals.
+There is no integrated pass. The broad comparison can miss a behavioral
+difference inside a failing test or logic still supplied by Rust.
