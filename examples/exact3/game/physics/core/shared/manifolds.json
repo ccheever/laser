@@ -1,0 +1,453 @@
+{
+  "inputs": {
+    "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "files": {
+      "check_manifolds.lsrk": "98ab8cf26800abeb5c2d796cfd55996bdda7f14f036229ae3426b11be6b2e0cb",
+      "manifolds.lsrk": "4e28e51a6aa2c6224c56392ffce8e658177247009d338e228578dd77064a90f6",
+      "shared_trial.py": "bbb61ebcadb37ae0f3ace43f525544c5ce44ddf4c1a2928ba588e8cf084a0bae",
+      "shared.mjs": "fb82fb9be2a1e8746ed874dbd974fc82a9211f0fc56e2bf6b229b39ed2f4229b"
+    }
+  },
+  "tests": [
+    "test_maps",
+    "test_values"
+  ],
+  "arms": [
+    "native-o3",
+    "native-asan-ubsan",
+    "pilot"
+  ],
+  "native64": {
+    "approved": 3,
+    "total": 6
+  },
+  "wasm32": {
+    "approved": 3,
+    "total": 6
+  },
+  "sweep": {
+    "command": [
+      "kmutate",
+      "manifolds.lsrk",
+      "--root",
+      ".",
+      "--fast",
+      "if [ -n \"${PC_ENV:-}\" ]; then . \"$PC_ENV\"; fi; python3 shared_trial.py check_manifolds.lsrk",
+      "--run",
+      "if [ -n \"${PC_ENV:-}\" ]; then . \"$PC_ENV\"; fi; python3 shared_trial.py check_manifolds.lsrk --full",
+      "--max",
+      "40",
+      "--jobs",
+      "2",
+      "--seed",
+      "1",
+      "--timeout",
+      "120",
+      "--out",
+      "$S/shared-check/manifolds.tsv"
+    ],
+    "rows": [
+      {
+        "file": "manifolds.lsrk",
+        "line": "48",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if root.loan!=0 or root.ticket==0xffffffffffffffff: return 0"
+      },
+      {
+        "file": "manifolds.lsrk",
+        "line": "48",
+        "class": "1",
+        "was": "root.loan!=0 or root.ticket==0xffffffffffffffff",
+        "became": "true",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if root.loan!=0 or root.ticket==0xffffffffffffffff: return 0"
+      },
+      {
+        "file": "manifolds.lsrk",
+        "line": "54",
+        "class": "1",
+        "was": "false",
+        "became": "true",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if ticket==0 or ticket!=root.loan: return false"
+      },
+      {
+        "file": "manifolds.lsrk",
+        "line": "56",
+        "class": "1",
+        "was": "true",
+        "became": "false",
+        "result": "refused",
+        "seconds": "3",
+        "source": "return true"
+      },
+      {
+        "file": "manifolds.lsrk",
+        "line": "62",
+        "class": "1",
+        "was": "a.low<b.low",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if a.low<b.low: return 0"
+      },
+      {
+        "file": "manifolds.lsrk",
+        "line": "64",
+        "class": "1",
+        "was": "a.high<b.high",
+        "became": "true",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if a.high<b.high: return 0"
+      },
+      {
+        "file": "manifolds.lsrk",
+        "line": "66",
+        "class": "1",
+        "was": "a.parts<b.parts",
+        "became": "false",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if a.parts<b.parts: return 0"
+      },
+      {
+        "file": "manifolds.lsrk",
+        "line": "67",
+        "class": "1",
+        "was": "a.parts>b.parts",
+        "became": "false",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if a.parts>b.parts: return 2"
+      },
+      {
+        "file": "manifolds.lsrk",
+        "line": "76",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "seconds": "3",
+        "source": "return a.nx==b.nx and a.ny==b.ny and a.nz==b.nz and a.count==b.count and a.reserved==b.reserved and a.f0==b.f0 and a.f1==b.f1 and a.f2==b.f2 and a.f3==b.f3"
+      },
+      {
+        "file": "manifolds.lsrk",
+        "line": "76",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "seconds": "3",
+        "source": "return a.nx==b.nx and a.ny==b.ny and a.nz==b.nz and a.count==b.count and a.reserved==b.reserved and a.f0==b.f0 and a.f1==b.f1 and a.f2==b.f2 and a.f3==b.f3"
+      },
+      {
+        "file": "manifolds.lsrk",
+        "line": "76",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "3",
+        "source": "return a.nx==b.nx and a.ny==b.ny and a.nz==b.nz and a.count==b.count and a.reserved==b.reserved and a.f0==b.f0 and a.f1==b.f1 and a.f2==b.f2 and a.f3==b.f3"
+      },
+      {
+        "file": "manifolds.lsrk",
+        "line": "76",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "3",
+        "source": "return a.nx==b.nx and a.ny==b.ny and a.nz==b.nz and a.count==b.count and a.reserved==b.reserved and a.f0==b.f0 and a.f1==b.f1 and a.f2==b.f2 and a.f3==b.f3"
+      },
+      {
+        "file": "manifolds.lsrk",
+        "line": "76",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "seconds": "2",
+        "source": "return a.nx==b.nx and a.ny==b.ny and a.nz==b.nz and a.count==b.count and a.reserved==b.reserved and a.f0==b.f0 and a.f1==b.f1 and a.f2==b.f2 and a.f3==b.f3"
+      },
+      {
+        "file": "manifolds.lsrk",
+        "line": "76",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "3",
+        "source": "return a.nx==b.nx and a.ny==b.ny and a.nz==b.nz and a.count==b.count and a.reserved==b.reserved and a.f0==b.f0 and a.f1==b.f1 and a.f2==b.f2 and a.f3==b.f3"
+      },
+      {
+        "file": "manifolds.lsrk",
+        "line": "79",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if f32_to_bits(a.n0)!=f32_to_bits(b.n0) or f32_to_bits(a.n1)!=f32_to_bits(b.n1) or f32_to_bits(a.n2)!=f32_to_bits(b.n2) or f32_to_bits(a.n3)!=f32_to_bits(b.n3): return false"
+      },
+      {
+        "file": "manifolds.lsrk",
+        "line": "79",
+        "class": "1",
+        "was": "f32_to_bits(a.n0)!=f32_to_bits(b.n0) or f32_to_bits(a.n1)!=f32_to_bits(b.n1) or f32_to_bits(a.n2)!=f32_to_bits(b.n2) or f32_to_bits(a.n3)!=f32_to_bits(b.n3)",
+        "became": "true",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if f32_to_bits(a.n0)!=f32_to_bits(b.n0) or f32_to_bits(a.n1)!=f32_to_bits(b.n1) or f32_to_bits(a.n2)!=f32_to_bits(b.n2) or f32_to_bits(a.n3)!=f32_to_bits(b.n3): return false"
+      },
+      {
+        "file": "manifolds.lsrk",
+        "line": "79",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if f32_to_bits(a.n0)!=f32_to_bits(b.n0) or f32_to_bits(a.n1)!=f32_to_bits(b.n1) or f32_to_bits(a.n2)!=f32_to_bits(b.n2) or f32_to_bits(a.n3)!=f32_to_bits(b.n3): return false"
+      },
+      {
+        "file": "manifolds.lsrk",
+        "line": "80",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if f32_to_bits(a.u0)!=f32_to_bits(b.u0) or f32_to_bits(a.u1)!=f32_to_bits(b.u1) or f32_to_bits(a.u2)!=f32_to_bits(b.u2) or f32_to_bits(a.u3)!=f32_to_bits(b.u3): return false"
+      },
+      {
+        "file": "manifolds.lsrk",
+        "line": "80",
+        "class": "1",
+        "was": "f32_to_bits(a.u0)!=f32_to_bits(b.u0) or f32_to_bits(a.u1)!=f32_to_bits(b.u1) or f32_to_bits(a.u2)!=f32_to_bits(b.u2) or f32_to_bits(a.u3)!=f32_to_bits(b.u3)",
+        "became": "false",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if f32_to_bits(a.u0)!=f32_to_bits(b.u0) or f32_to_bits(a.u1)!=f32_to_bits(b.u1) or f32_to_bits(a.u2)!=f32_to_bits(b.u2) or f32_to_bits(a.u3)!=f32_to_bits(b.u3): return false"
+      },
+      {
+        "file": "manifolds.lsrk",
+        "line": "81",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if f32_to_bits(a.v0)!=f32_to_bits(b.v0) or f32_to_bits(a.v1)!=f32_to_bits(b.v1) or f32_to_bits(a.v2)!=f32_to_bits(b.v2) or f32_to_bits(a.v3)!=f32_to_bits(b.v3): return false"
+      },
+      {
+        "file": "manifolds.lsrk",
+        "line": "81",
+        "class": "1",
+        "was": "f32_to_bits(a.v0)!=f32_to_bits(b.v0) or f32_to_bits(a.v1)!=f32_to_bits(b.v1) or f32_to_bits(a.v2)!=f32_to_bits(b.v2) or f32_to_bits(a.v3)!=f32_to_bits(b.v3)",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if f32_to_bits(a.v0)!=f32_to_bits(b.v0) or f32_to_bits(a.v1)!=f32_to_bits(b.v1) or f32_to_bits(a.v2)!=f32_to_bits(b.v2) or f32_to_bits(a.v3)!=f32_to_bits(b.v3): return false"
+      },
+      {
+        "file": "manifolds.lsrk",
+        "line": "81",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if f32_to_bits(a.v0)!=f32_to_bits(b.v0) or f32_to_bits(a.v1)!=f32_to_bits(b.v1) or f32_to_bits(a.v2)!=f32_to_bits(b.v2) or f32_to_bits(a.v3)!=f32_to_bits(b.v3): return false"
+      },
+      {
+        "file": "manifolds.lsrk",
+        "line": "89",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if hint<hi:"
+      },
+      {
+        "file": "manifolds.lsrk",
+        "line": "95",
+        "class": "1",
+        "was": "lo>=hi",
+        "became": "false",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if lo>=hi: break"
+      },
+      {
+        "file": "manifolds.lsrk",
+        "line": "97",
+        "class": "1",
+        "was": "pc3_order(a: rows.at(mid).key, b: key)==0",
+        "became": "false",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if pc3_order(a: rows.at(mid).key, b: key)==0: lo=mid+1"
+      },
+      {
+        "file": "manifolds.lsrk",
+        "line": "103",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if ticket==0 or root.loan!=ticket: return rows.len"
+      },
+      {
+        "file": "manifolds.lsrk",
+        "line": "103",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if ticket==0 or root.loan!=ticket: return rows.len"
+      },
+      {
+        "file": "manifolds.lsrk",
+        "line": "113",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if root.loan!=0 or row.key.low>=row.key.high or row.meta.count>4: return 0xffffffff"
+      },
+      {
+        "file": "manifolds.lsrk",
+        "line": "113",
+        "class": "1",
+        "was": ">",
+        "became": ">=",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if root.loan!=0 or row.key.low>=row.key.high or row.meta.count>4: return 0xffffffff"
+      },
+      {
+        "file": "manifolds.lsrk",
+        "line": "116",
+        "class": "1",
+        "was": "i<n and pc3_order(a: rows.at(i).key, b: row.key)==1",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if i<n and pc3_order(a: rows.at(i).key, b: row.key)==1:"
+      },
+      {
+        "file": "manifolds.lsrk",
+        "line": "116",
+        "class": "1",
+        "was": "i<n and pc3_order(a: rows.at(i).key, b: row.key)==1",
+        "became": "false",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if i<n and pc3_order(a: rows.at(i).key, b: row.key)==1:"
+      },
+      {
+        "file": "manifolds.lsrk",
+        "line": "119",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if not pc3_meta_same(a: prior.meta, b: row.meta):"
+      },
+      {
+        "file": "manifolds.lsrk",
+        "line": "122",
+        "class": "1",
+        "was": "not pc3_impulse_same(a: prior.impulse, b: row.impulse)",
+        "became": "true",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if not pc3_impulse_same(a: prior.impulse, b: row.impulse):"
+      },
+      {
+        "file": "manifolds.lsrk",
+        "line": "122",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if not pc3_impulse_same(a: prior.impulse, b: row.impulse):"
+      },
+      {
+        "file": "manifolds.lsrk",
+        "line": "141",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if root.loan!=0: return false"
+      },
+      {
+        "file": "manifolds.lsrk",
+        "line": "141",
+        "class": "1",
+        "was": "false",
+        "became": "true",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if root.loan!=0: return false"
+      },
+      {
+        "file": "manifolds.lsrk",
+        "line": "143",
+        "class": "1",
+        "was": "at==rows.len or pc3_order(a: rows.at(at).key, b: key)!=1",
+        "became": "true",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if at==rows.len or pc3_order(a: rows.at(at).key, b: key)!=1: return false"
+      },
+      {
+        "file": "manifolds.lsrk",
+        "line": "143",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if at==rows.len or pc3_order(a: rows.at(at).key, b: key)!=1: return false"
+      },
+      {
+        "file": "manifolds.lsrk",
+        "line": "143",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if at==rows.len or pc3_order(a: rows.at(at).key, b: key)!=1: return false"
+      },
+      {
+        "file": "manifolds.lsrk",
+        "line": "143",
+        "class": "1",
+        "was": "at==rows.len or pc3_order(a: rows.at(at).key, b: key)!=1",
+        "became": "false",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if at==rows.len or pc3_order(a: rows.at(at).key, b: key)!=1: return false"
+      }
+    ],
+    "possible": 238
+  }
+}

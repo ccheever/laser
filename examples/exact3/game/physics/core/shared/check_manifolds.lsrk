@@ -1,0 +1,127 @@
+from "manifolds.lsrk" import PcManifoldKey, PcManifoldMetas3D, PcManifoldRow3D, PcManifoldMeta3D, PcManifoldImpulse3D, pc3_map_new, pc3_map_loan, pc3_map_release, pc3_key, pc3_face, pc3_insert_hinted, pc3_sorted_reader, pc3_map_remove, pc3_order, pc3_meta_same, pc3_impulse_same
+
+pub fn test_maps() -> bool:
+	facets fuel
+	var root=pc3_map_new()
+	var rows: Arena[PcManifoldRow3D]=arena_new(0)
+	let a=pc3_key(low: 3, high: 9, first: 1, second: 2)
+	let b=pc3_key(low: 3, high: 9, first: 1, second: 3)
+	let c=pc3_key(low: 3, high: 10, first: 0, second: 0)
+	let d=pc3_key(low: 4, high: 9, first: 0, second: 0)
+	if a.parts!=4294967298 or pc3_order(a:, b:)!=0 or pc3_order(a: b, b: a)!=2: return false
+	if pc3_order(a: b, b: c)!=0 or pc3_order(a: c, b:)!=2 or pc3_order(a: c, b: d)!=0 or pc3_order(a: d, b: c)!=2: return false
+	var row=pc3_face(key: b, nx: 1.0, ny: 0.0, nz: 0.0)
+	if pc3_map_remove(edit root:, edit rows:, key: b): return false
+	if pc3_insert_hinted(edit root:, edit rows:, row:, hint: 0, limit: 0)!=0xffffffff: return false
+	if pc3_insert_hinted(edit root:, edit rows:, row:, hint: 0, limit: 3)!=3: return false
+	row.key=c
+	if pc3_insert_hinted(edit root:, edit rows:, row:, hint: 0, limit: 3)!=3: return false
+	row.key=a
+	if pc3_insert_hinted(edit root:, edit rows:, row:, hint: 1, limit: 3)!=3: return false
+	if rows.at(1).key.parts!=b.parts or rows.at(2).key.high!=10: return false
+	if pc3_map_release(edit root:, ticket: 0): return false
+	let t=pc3_map_loan(edit root:)
+	if t!=1 or pc3_map_loan(edit root:)!=0: return false
+	if pc3_sorted_reader(root:, rows:, ticket: t, key: c, hint: 0)!=2: return false
+	if pc3_sorted_reader(root:, rows:, ticket: t, key: b, hint: 2)!=1: return false
+	if pc3_sorted_reader(root:, rows:, ticket: t, key: d, hint: 1)!=3: return false
+	if pc3_map_remove(edit root:, edit rows:, key: a): return false
+	if pc3_insert_hinted(edit root:, edit rows:, row:, hint: 0, limit: 3)!=0xffffffff: return false
+	if pc3_map_release(edit root:, ticket: 2) or not pc3_map_release(edit root:, ticket: t): return false
+	if pc3_sorted_reader(root:, rows:, ticket: t, key: b, hint: 1)!=3: return false
+	if pc3_sorted_reader(root:, rows:, ticket: 0, key: b, hint: 1)!=3: return false
+	if pc3_insert_hinted(edit root:, edit rows:, row:, hint: 0, limit: 3)!=0 or root.revision!=3: return false
+	row.meta.ny=f32_from_bits(0x80000000)
+	row.impulse.v3=row.meta.ny
+	if pc3_insert_hinted(edit root:, edit rows:, row:, hint: 1, limit: 3)!=2: return false
+	let first=rows.at(0)
+	if f32_to_bits(first.meta.ny)!=0 or f32_to_bits(first.impulse.v3)!=0x80000000: return false
+	row.meta.count=4
+	if pc3_insert_hinted(edit root:, edit rows:, row:, hint: 3, limit: 3)!=1: return false
+	row.meta.count=5
+	if pc3_insert_hinted(edit root:, edit rows:, row:, hint: 0, limit: 3)!=0xffffffff: return false
+	row.meta.count=0
+	row.key.low=9
+	if pc3_insert_hinted(edit root:, edit rows:, row:, hint: 0, limit: 3)!=0xffffffff: return false
+	if not pc3_map_remove(edit root:, edit rows:, key: b) or pc3_map_remove(edit root:, edit rows:, key: b): return false
+	if rows.len!=2 or rows.at(1).key.high!=10 or root.revision!=6: return false
+	root.ticket=0xffffffffffffffff
+	return pc3_map_loan(edit root:)==0
+
+pub fn test_values() -> bool:
+	let key=pc3_key(low: 0, high: 1, first: 0, second: 0)
+	let row=pc3_face(key:, nx: 0.0, ny: 0.0, nz: 0.0)
+	var m=row.meta
+	var h=row.impulse
+	if not pc3_meta_same(a: m, b: m) or not pc3_impulse_same(a: h, b: h): return false
+	m=row.meta
+	m.nx=1.0
+	if pc3_meta_same(a: row.meta, b: m): return false
+	m=row.meta
+	m.ny=1.0
+	if pc3_meta_same(a: row.meta, b: m): return false
+	m=row.meta
+	m.nz=1.0
+	if pc3_meta_same(a: row.meta, b: m): return false
+	m=row.meta
+	m.count=1
+	if pc3_meta_same(a: row.meta, b: m): return false
+	m=row.meta
+	m.reserved=1
+	if pc3_meta_same(a: row.meta, b: m): return false
+	m=row.meta
+	m.f0=1
+	if pc3_meta_same(a: row.meta, b: m): return false
+	m=row.meta
+	m.f1=1
+	if pc3_meta_same(a: row.meta, b: m): return false
+	m=row.meta
+	m.f2=1
+	if pc3_meta_same(a: row.meta, b: m): return false
+	m=row.meta
+	m.f3=1
+	if pc3_meta_same(a: row.meta, b: m): return false
+	h=row.impulse
+	h.n0=f32_from_bits(0x80000000)
+	if pc3_impulse_same(a: row.impulse, b: h): return false
+	h=row.impulse
+	h.n1=f32_from_bits(0x80000000)
+	if pc3_impulse_same(a: row.impulse, b: h): return false
+	h=row.impulse
+	h.n2=f32_from_bits(0x80000000)
+	if pc3_impulse_same(a: row.impulse, b: h): return false
+	h=row.impulse
+	h.n3=f32_from_bits(0x80000000)
+	if pc3_impulse_same(a: row.impulse, b: h): return false
+	h=row.impulse
+	h.u0=f32_from_bits(0x80000000)
+	if pc3_impulse_same(a: row.impulse, b: h): return false
+	h=row.impulse
+	h.u1=f32_from_bits(0x80000000)
+	if pc3_impulse_same(a: row.impulse, b: h): return false
+	h=row.impulse
+	h.u2=f32_from_bits(0x80000000)
+	if pc3_impulse_same(a: row.impulse, b: h): return false
+	h=row.impulse
+	h.u3=f32_from_bits(0x80000000)
+	if pc3_impulse_same(a: row.impulse, b: h): return false
+	h=row.impulse
+	h.v0=f32_from_bits(0x80000000)
+	if pc3_impulse_same(a: row.impulse, b: h): return false
+	h=row.impulse
+	h.v1=f32_from_bits(0x80000000)
+	if pc3_impulse_same(a: row.impulse, b: h): return false
+	h=row.impulse
+	h.v2=f32_from_bits(0x80000000)
+	if pc3_impulse_same(a: row.impulse, b: h): return false
+	h=row.impulse
+	h.v3=f32_from_bits(0x80000000)
+	if pc3_impulse_same(a: row.impulse, b: h): return false
+	return true
+
+@export_abi
+pub fn pc_shared_test() -> u32:
+	facets fuel
+	if not test_maps(): return 1
+	if not test_values(): return 2
+	return 0
