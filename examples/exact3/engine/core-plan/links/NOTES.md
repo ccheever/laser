@@ -2,22 +2,43 @@
 
 ## For the lead
 
-At aa4e82d684 I checked all four assigned paths against GROUPS.tsv,
-the pinned source lengths, inventory.tsv and every coverage.csv.
-Each occurs only in links/coverage.csv. Two parent checks failed
-outside this group.
+At 9103dc16d5 the 115-file aggregate ledger accepts session
+paths from clocks. The parent join now normalizes indentation.
+The previous requests about these issues are resolved.
 
-* oracle/ledger.py --all resolves session/live_store.lsrk from
-  clocks/coverage.csv under clocks/session/. It also lists
-  session/live_owner.lsrk. Both files exist under session/. Resolve
-  known group prefixes from the crate root, or use ../session/ in
-  that ledger.
-* ./check.sh joined passed 100 of 110 steps. The joined verifier and
-  library report mixed indentation at line 24091. All eight owner
-  builds report line 23443. sources.json maps the block to
-  admission/direct.lsrk lines 4–7 in cp_direct. Those four lines
-  are the only space-indented statements in the aggregate. Use one
-  tab per level there or normalize leading indentation in the join.
+On the clean export of 7b8da27195 the parent ./check.sh joined
+passed 114 preliminary checks, then oracle/combined.py:241 refused
+a duplicate CORE_OK in vendor/engine/core/types.lsrk:2 and
+styles/vendor/core/selected.lsrk:1. Please select the shared core
+constants once in the joined build. The styles projection also
+defines CORE_INVALID_PLAN and CORE_OUT_OF_BOUNDS.
+
+The links group imports CpKeptLinks and CpProduct from types.lsrk
+and the three functions in shared/region_dispatch.lsrk. Keep the
+shared module once in the parent via session shared_declarations.
+links/dispatch.lsrk is in join.txt. cp_links_kept is now public so
+the shared operation can use the existing standard slots through
+an ordinary import. No record or operation needs to be redeclared.
+
+Use cp_links_target for render, rows, occurrences and occurrence
+with operation 0, 1, 2 and 3 respectively. The high word is the
+operation-local provider index. Only index zero is installed here.
+Keep the plan, typed program and provider loans alive for the call.
+The host attempts the Any conversion. K selects the provider, absent
+rows or Malformed at pc zero. The shared interface suffices for these
+standard operations.
+
+cp_links_edge accepts complete little-endian u16 chunks of the
+active product's table at index zero. Reply 3 asks for another chunk.
+The host never needs to concatenate a large table. cp_links_repeated
+uses kind 0 for an ordinary field, 1 for a semantic tag and 2 for a
+host style. The K dispatcher determines provider order, missing-value
+handling and terminal errors. The group check replaces just those
+two consumers in the scratch inspection.rs and field.rs. The lead's
+session adapter already provides its own equivalent consumers.
+Install each consumer once. Keep caller closures, typed borrows,
+Turn, style and template operations at their provider boundaries.
+Neither change transfers coverage of another group's file.
 
 The frozen records are unchanged. links/join.txt keeps the standalone
 fields and number files as the lead requested. We now use unchanged
@@ -36,10 +57,6 @@ and the admission request encoding are unchanged.
 cp_links_source_table now supplies 640 source descriptors and all
 4,480 successor indices in one loan. The index is the preset in the
 upper bits and the set of applied operations in the lower seven.
-For kept rows, occurrences and occurrence pass 1, 2 and 3 respectively
-to cp_links_forest. The host supplies whether the program can be
-borrowed as a Forest. K selects None for absent rows and Malformed at
-pc 0 for a failed render or occurrence lookup.
 
 The links group imports shared/plan_ref_types.lsrk and
 shared/plan_ref.lsrk in plan_store.lsrk. CpLinksPlans supplies the
@@ -72,8 +89,6 @@ stock and failed against the overlay at line 8 with E0308, expected
 PlanRef and found Arc<Plan>. repro/rc_owner.rs passed 65,536 histories
 with native std Rc. It does not integrate the no_std provider.
 
-Repeated is a borrowed caller-supplied closure with an editable core
-turn. It can capture state. Its consumers are state.rs and state/rows.rs.
-Product.bound_edges indexes the product's table. The membership test
-is in inspection.rs. The lead's RunLink loan convention stays unchanged.
-The census remains a separate integration blocker.
+The census remains a separate integration blocker. The two
+dispatcher contracts need no new declarations. The outstanding
+links.rs request is the public PlanRef boundary above.
