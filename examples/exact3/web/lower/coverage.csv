@@ -1,9 +1,9 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 web/src/expr_alternatives.rs,280,src,partial,2,expr_alternatives.lsrk alternative_values.lsrk alternative_fields.lsrk,Correlated traversal and join schedule with both field predicates. Rust evaluates general leaf calls and assembles Entries
 web/src/expr_analysis.rs,110,src,partial,2,expr_analysis.lsrk lower_walk.lsrk,K visits plan roots and computes scope flags and sorted hint deltas. Rust supplies lower_checked and Entry id_text
-web/src/expr_calls.rs,143,src,partial,2,expr_calls.lsrk vendor/plan/code/bytecode.lsrk,Confirmed roster. Audit F2 and F4 pending independent adapter inventory and resweep
+web/src/expr_calls.rs,143,src,complete,2,expr_calls.lsrk vendor/plan/code/bytecode.lsrk,All 63 standard calls and unknown tags. Independent binding controls and pinned sweep
 web/src/expr_finite.rs,484,src,partial,2,expr_finite.lsrk finite_keys.lsrk finite_visit.lsrk vendor/base/006/number.lsrk,Plan decoding and derive facts plus CSS guards and K condition keys. Rust owns lazy Entry expansion and style callbacks
-web/src/expr_helpers.rs,213,src,partial,2,expr_helpers.lsrk vendor/base/006/text.lsrk,Adapter growth fails above 2 GiB. Audit F1 and F2 pending
+web/src/expr_helpers.rs,213,src,complete,2,expr_helpers.lsrk vendor/base/006/text.lsrk,K owns helper masks and source bytes plus both concat writers. The adapter moves bounded UTF-8 pieces and checks the 2 GiB cases against Rust
 web/src/lowering.rs,704,src,partial,2,lowering.lsrk lower_print.lsrk lower_stage.lsrk web_decode.lsrk lower_fold.lsrk lower_reasons.lsrk lower_walk.lsrk,Scalar graph and folds plus active K traversal and refusal set. Rust retains general variadic Expr and Body integration
 web/src/witness.rs,173,src,partial,2,witness.lsrk witness_build.lsrk witness_plan.lsrk witness_publish.lsrk witness_check.lsrk witness_map.lsrk witness_review.lsrk ../shared/file_map.lsrk vendor/base/006/digest.lsrk,K loads the shared publication map and owns canonical binding and ordered validation with plain string errors. Rust retains public serde traits
 web/tests/finite_values.rs,21,test,replayed,2,finite_visit.lsrk,One hourly case. All nine mapped inputs reach K. Exact page comparison and three-arm replay. Rust supplies scope and style map

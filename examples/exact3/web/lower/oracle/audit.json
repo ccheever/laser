@@ -1,8 +1,8 @@
 {
   "expr_calls": {
-    "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-    "input_sha256": "110dfe6369f12bab0f8c0386962d11405847976d7b895fd9ecbb0e886104cf6b",
-    "report_sha256": "be0484ae3acc96d3a12bbe5403cbd7d278ed27cf08983722c23132ad44213239",
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "input_sha256": "7bc662033decabb6f0d1e63a387920649bb079ef80a7fecd12a05c8c6aab3a42",
+    "report_sha256": "c3891c70113b891697ccd7d787760458872adb2a252859f93794033f8c7b310d",
     "refused": 40,
     "equivalent": 0,
     "report": "oracle/call_mutations.tsv"
@@ -13,7 +13,9 @@
     "report_sha256": "1d5b4867325ef25b4601b460e59a748f4446a2ad539d597de64514b71e487a32",
     "refused": 8,
     "equivalent": 0,
-    "report": "oracle/expr_analysis_mutations.tsv"
+    "report": "oracle/expr_analysis_mutations.tsv",
+    "reuse_sha256": "0e0cfc300da44c5925271386b46cbe0d25e989d0d42ba27f78b8fdf5fe72d6ff",
+    "retained_at_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
   },
   "witness": {
     "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
@@ -21,7 +23,9 @@
     "report_sha256": "d9684ebe9bc9b2c8d7c4f45e0a1f23d05bc0b9cd779b06774db61ade49403f0f",
     "refused": 7,
     "equivalent": 1,
-    "report": "oracle/witness_mutations.tsv"
+    "report": "oracle/witness_mutations.tsv",
+    "reuse_sha256": "dab9f4f5dc0dc690ccbfee004fbac3fbb693736b5e9ebbde5bc83a37ba234a10",
+    "retained_at_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
   },
   "expr_alternatives": {
     "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
@@ -29,14 +33,16 @@
     "report_sha256": "0bce32e61967021bb14e4d5bac6ad8adb3319d56160577bdf19cd459b057f16b",
     "refused": 39,
     "equivalent": 1,
-    "report": "oracle/expr_alternatives_mutations.tsv"
+    "report": "oracle/expr_alternatives_mutations.tsv",
+    "reuse_sha256": "ef26da3d1a163b7f87e0b0647e7f91b2aa34ea2747dd10f7ec762ce2fc329dab",
+    "retained_at_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
   },
   "expr_helpers": {
-    "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-    "input_sha256": "90c0634c2b7d19e237d90f7e919eed2d44ca26bf1b66c5b213983ef267848092",
-    "report_sha256": "2c0126df7602d31c1145207172c6427ce5263e3860c310c9330f1a7bc66fe721",
-    "refused": 40,
-    "equivalent": 0,
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "input_sha256": "ed10cfd819d6badddb7d7f6fa444853b3f2a83c348476eef31ad632b2fc208a0",
+    "report_sha256": "e83494cc215930fd0ad6cd4aa21f8897478d339dc13edad738d60b7bfbc64ebf",
+    "refused": 39,
+    "equivalent": 1,
     "report": "oracle/expr_helpers_mutations.tsv"
   },
   "expr_finite": {
@@ -45,7 +51,9 @@
     "report_sha256": "c4a63ca9d45f40fb6e99f3c334f8451cf1006cdb0349f64a6f86b84a323fa51c",
     "refused": 7,
     "equivalent": 1,
-    "report": "oracle/expr_finite_mutations.tsv"
+    "report": "oracle/expr_finite_mutations.tsv",
+    "reuse_sha256": "7fb42098d761207d8ec130eac9f80459889fa956d5edc8a390c0af5597651406",
+    "retained_at_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
   },
   "lowering": {
     "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
@@ -53,7 +61,9 @@
     "report_sha256": "ffe79d4526f7707f1335a46b7a908dc436a436d5a92dbb2fa4644a4d96d3e4b1",
     "refused": 8,
     "equivalent": 0,
-    "report": "oracle/lowering_mutations.tsv"
+    "report": "oracle/lowering_mutations.tsv",
+    "reuse_sha256": "caa23193ded5f5988e7e520f116d3a5281a5b33b3e233dba65f490a7dd279c0e",
+    "retained_at_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
   },
   "lower_print": {
     "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
@@ -61,7 +71,9 @@
     "report_sha256": "dea7b48a41a0483a4cfd920969d8a2cbe054abc21b9dd92c427ef03ec23209ca",
     "refused": 8,
     "equivalent": 0,
-    "report": "oracle/lower_print_mutations.tsv"
+    "report": "oracle/lower_print_mutations.tsv",
+    "reuse_sha256": "c522a827027da8ff937ae562d811506b3204caa1d81f4032d65009ba99e706ac",
+    "retained_at_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
   },
   "witness_build": {
     "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
@@ -69,7 +81,9 @@
     "report_sha256": "efb14f016869caf57e3658a68e5e775b805ec83f8a42c7757d138cb000ffe42c",
     "refused": 7,
     "equivalent": 1,
-    "report": "oracle/witness_build_mutations.tsv"
+    "report": "oracle/witness_build_mutations.tsv",
+    "reuse_sha256": "b9515d2b359b48f706530bcb870417074fe73b2471eacc09e352663e95e3d9b0",
+    "retained_at_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
   },
   "lower_stage": {
     "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
@@ -77,7 +91,9 @@
     "report_sha256": "3ff89f44f17dc15063454cef8bcee6d61a196815d55bcc7f8ed53e5cb76fe011",
     "refused": 8,
     "equivalent": 0,
-    "report": "oracle/lower_stage_mutations.tsv"
+    "report": "oracle/lower_stage_mutations.tsv",
+    "reuse_sha256": "7a95865996462d72ec1869e72bf1b9d6a6f87a2a60fc1e915de8630d456cc0d3",
+    "retained_at_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
   },
   "finite_visit": {
     "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
@@ -85,7 +101,9 @@
     "report_sha256": "76ae309a58bbba86305b172533467432a1f13b5061248e63cc37ad33b8725d71",
     "refused": 6,
     "equivalent": 2,
-    "report": "oracle/finite_visit_mutations.tsv"
+    "report": "oracle/finite_visit_mutations.tsv",
+    "reuse_sha256": "99a9c614a1668edc5ec86da96fce5a0e0a6331f71f240a0683bed0cb79e84a5e",
+    "retained_at_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
   },
   "web_decode": {
     "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
@@ -93,7 +111,9 @@
     "report_sha256": "377df91dbc1420b7d41ed1b1dabf19be7314ef3cd7b430c6734cb8a5c23acc1f",
     "refused": 8,
     "equivalent": 0,
-    "report": "oracle/web_decode_mutations.tsv"
+    "report": "oracle/web_decode_mutations.tsv",
+    "reuse_sha256": "825573f53090c0f9aeab4e9b1d74bf2be5c868e481170063a7aff11da2a21333",
+    "retained_at_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
   },
   "alternative_values": {
     "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
@@ -101,7 +121,9 @@
     "report_sha256": "55230b6d613d68af52d77c63ca1cd6d4118276ccc11ee2146868d7d3a51f767d",
     "refused": 7,
     "equivalent": 1,
-    "report": "oracle/alternative_values_mutations.tsv"
+    "report": "oracle/alternative_values_mutations.tsv",
+    "reuse_sha256": "3703d1056290a65f71fbe2479517a9696dc0dfe93b12afe2484a3bc258182013",
+    "retained_at_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
   },
   "witness_plan": {
     "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
@@ -109,7 +131,9 @@
     "report_sha256": "027962ddade8babf6d964694f3700f14093d2bf2825f02ff3472cf2f2554bda4",
     "refused": 8,
     "equivalent": 0,
-    "report": "oracle/witness_plan_mutations.tsv"
+    "report": "oracle/witness_plan_mutations.tsv",
+    "reuse_sha256": "762c3371286d47cfa7e4800d53579f337007025982a232df273ec7dc207ae138",
+    "retained_at_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
   },
   "lower_reasons": {
     "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
@@ -117,7 +141,9 @@
     "report_sha256": "5e71d648f99e79781d6078f8773b3ce11260cc690c4210b2bc8bdf10dae44e58",
     "refused": 7,
     "equivalent": 1,
-    "report": "oracle/lower_reasons_mutations.tsv"
+    "report": "oracle/lower_reasons_mutations.tsv",
+    "reuse_sha256": "256329e87ad463414bb99fd14011b8c91712f005374cac48dc7c4996c1b2ee22",
+    "retained_at_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
   },
   "lower_fold": {
     "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
@@ -125,7 +151,9 @@
     "report_sha256": "8bb92be9ade7b4af04beb2edcf4963461e132703568cfc3a12f9496918d40dee",
     "refused": 8,
     "equivalent": 0,
-    "report": "oracle/lower_fold_mutations.tsv"
+    "report": "oracle/lower_fold_mutations.tsv",
+    "reuse_sha256": "71fd387459ff1800cd09c0adaea4229ab6552748ff8670656561a2b0ecaab8d3",
+    "retained_at_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
   },
   "lower_walk": {
     "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
@@ -133,7 +161,9 @@
     "report_sha256": "9b4e6073a7fd54ae73d53cf904943994ba12a06ce6a00e2f3bcf61389387c264",
     "refused": 8,
     "equivalent": 0,
-    "report": "oracle/lower_walk_mutations.tsv"
+    "report": "oracle/lower_walk_mutations.tsv",
+    "reuse_sha256": "1db2c1c0349125d2e4e8ee2852fa859448a468fb991d5aa41a9a0c559d127c93",
+    "retained_at_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
   },
   "finite_keys": {
     "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
@@ -141,7 +171,9 @@
     "report_sha256": "47a5d4178efa5318677d733558494feba47a8c661cf6118d8b03a99f7544410d",
     "refused": 8,
     "equivalent": 0,
-    "report": "oracle/finite_keys_mutations.tsv"
+    "report": "oracle/finite_keys_mutations.tsv",
+    "reuse_sha256": "069930e125dfd3484d5beac372d34777a6107fc0a4d648f63c579b12944c85f9",
+    "retained_at_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
   },
   "alternative_fields": {
     "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
@@ -149,7 +181,9 @@
     "report_sha256": "c52c9b94ea3679736d015315d44bf7de1062ceb92a1d141a1f253d0e5cd6fbe4",
     "refused": 8,
     "equivalent": 0,
-    "report": "oracle/alternative_fields_mutations.tsv"
+    "report": "oracle/alternative_fields_mutations.tsv",
+    "reuse_sha256": "0c8fc0f1c46e6ed93da9ea3c0aba9a6bfe43e8fce3ebb2b9f89ea2528f54dfa4",
+    "retained_at_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
   },
   "witness_publish": {
     "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
@@ -157,7 +191,9 @@
     "report_sha256": "f1201695622940b96d3b07c03d42c8e36299dc1f4b2c298d0454d402cf74eea8",
     "refused": 6,
     "equivalent": 2,
-    "report": "oracle/witness_publish_mutations.tsv"
+    "report": "oracle/witness_publish_mutations.tsv",
+    "reuse_sha256": "269533b22837e8979b18f35b629f5faffeba63e8cd44fff0594c1479ab1749a8",
+    "retained_at_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
   },
   "witness_check": {
     "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
@@ -165,7 +201,9 @@
     "report_sha256": "b98773aa59c1153a816bc289ab0d3a87222bce9084188bd8c2c1796e0fae7a84",
     "refused": 8,
     "equivalent": 0,
-    "report": "oracle/witness_check_mutations.tsv"
+    "report": "oracle/witness_check_mutations.tsv",
+    "reuse_sha256": "27785017febfa039ff12b2093a69eb5a94c14010bf15da94d601be3d02500b3b",
+    "retained_at_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
   },
   "witness_map": {
     "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
@@ -173,7 +211,9 @@
     "report_sha256": "97129fe1dbbd11be7d0d1d88da1432ff8ab84df1d876d1e71371fa3d98546eb3",
     "refused": 8,
     "equivalent": 0,
-    "report": "oracle/witness_map_mutations.tsv"
+    "report": "oracle/witness_map_mutations.tsv",
+    "reuse_sha256": "9ecf9e957e54ecc4dab7d075b75ad3fd48129a9dfaaf536ba177b149746c4fd5",
+    "retained_at_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
   },
   "witness_review": {
     "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
@@ -181,6 +221,8 @@
     "report_sha256": "db9623ede72858d7f6252a4fbb263d50c5232b6e6e0ce1d7dcbeac08aeb11da4",
     "refused": 8,
     "equivalent": 0,
-    "report": "oracle/witness_review_mutations.tsv"
+    "report": "oracle/witness_review_mutations.tsv",
+    "reuse_sha256": "34c386087a529ec85f60285325becbf3b1edd8924405a1f26394bb70c406a65b",
+    "retained_at_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
   }
 }
