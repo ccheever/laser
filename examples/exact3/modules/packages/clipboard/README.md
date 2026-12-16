@@ -33,7 +33,7 @@ a trap. A synchronous host request has exactly one completion.
 ## Build and boundary
 
 The standalone source order is [order](order). It joins the local files with
-unchanged Base 006 checksum, text, radix, ASCII and JSON reader, and the
+unchanged Base 007 checksum, text, radix, ASCII and JSON reader, and the
 module schema wire writer. Private records for tag offsets, path components
 and queued packet fields stay local to the joined compilation unit. The build
 checks every vendored Base file against the newest published snapshot in this
@@ -102,12 +102,25 @@ as `wc -l` does.
   The tracker driver reports median insertion times for 1,000 to 6,000
   descending paths. The tests check tree height, links and ordered results.
   Timing is informational.
+* Each Laser test call names one file. The driver requires a complete
+  version 2 report with exactly the expected test names and counts.
+  An invalidated native run gets one retry with a one-hour timeout.
+  A named mutation must fail a test in a complete run with exit code 1.
 * A disposable build skips every invocation of one generated clipboard
   entry at a time. An affected test must pass normally and fail with
   exit code 101 when the entry is skipped. Traces establish which calls
   ran. Two controls discard K results and return the original Rust CRC
   and plain text. Both must be classified as accepted bypasses, which
-  would fail the check if present in the adapter. See [evidence.json](evidence.json).
+  would fail the check if present in the adapter. Each CRC vector runs in
+  its own test, both normally and with K skipped. At 64 and 65 bytes the
+  controls also switch to Rust above the threshold, either skipping K
+  entirely or discarding its answer. See [evidence.json](evidence.json).
+* The normal check repeats a mutation sample when the file, its test
+  inputs or its recorded outcomes change. The [per-file records](evidence.json)
+  include the compiler pin used for each sample. A reused result keeps its
+  original pin. PNG, CRC and tracker inputs have separate fingerprints.
+  The shared corpus, private tests and wasm harness apply to every file.
+  The full replay, named faults and Rust comparisons always run.
 * `./check.sh mutate` repeats the independent kmutate sample on all local
   implementation files with seed 1, up to 40 candidates per file and two
   workers. Each copy joins the implementation with the committed corpus
@@ -129,8 +142,8 @@ baseline. The oracle and adapter are scaffolding and receive no port credit.
 ## Source accounting
 
 The local implementation has 1,082 K lines. Thirteen unchanged vendor files
-add 1,581 lines. The excluded adapter has 1,451 Rust and 23 Python lines.
-The remaining oracle has 1,064 Rust, 761 Python, 472 K test and helper, 12
+add 1,582 lines. The excluded adapter has 1,451 Rust and 23 Python lines.
+The remaining oracle has 1,110 Rust, 895 Python, 472 K test and helper, 12
 JavaScript and 27 shell lines. The launcher adds 18 shell lines. These
 counts exclude data, generated bindings and the three-line standalone
 [arena compiler probe](repro/owned.lsrk).

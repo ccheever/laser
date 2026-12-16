@@ -93,6 +93,9 @@ fn bench() {
 }
 
 pub fn run() {
+    if std::env::args().nth(1).as_deref() == Some("pages") {
+        return page_comparison();
+    }
     if std::env::args().nth(1).as_deref() == Some("generated") {
         return generated();
     }

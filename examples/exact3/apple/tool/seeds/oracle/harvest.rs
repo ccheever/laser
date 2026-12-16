@@ -15,7 +15,7 @@ fn emit(reg: &SeedRegistry, file: &str, source: &str, seed: Option<&str>, custom
     if custom {
         row.as_array_mut()
             .unwrap()
-            .push(serde_json::json!(wire::wire(reg)));
+            .push(serde_json::json!(wire::wire(reg).unwrap()));
     }
     println!("{row}");
 }
@@ -23,7 +23,7 @@ fn emit(reg: &SeedRegistry, file: &str, source: &str, seed: Option<&str>, custom
 fn main() {
     let reg = registry();
     let dir = exact_apple_tool::root().join("apple/swift");
-    fs::write("registry.bin", wire::wire(&reg)).unwrap();
+    fs::write("registry.bin", wire::wire(&reg).unwrap()).unwrap();
     let clean = |name: &str| fs::read_to_string(dir.join(name)).unwrap();
     println!("{}", serde_json::json!(reg.files()));
     for file in reg.files() {

@@ -1,0 +1,6 @@
+// The binding identifies the loan within the mounted plan. Only a
+// successful preparation may install a publisher in the destination.
+pub record CpStyleCall:
+	binding: u32
+	kind: u32
+	request: u32

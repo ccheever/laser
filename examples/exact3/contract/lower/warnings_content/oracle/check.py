@@ -118,6 +118,7 @@ def main():
     visitors=oracle/"visitors.tsv"
     assert mode in ("bench","check","record","k","replay","extract")
     source=library.join(work)
+    occurrence_module=(work/'occurrences.lsrk').read_bytes()
     digest=lambda path: hashlib.sha256(path.read_bytes()).hexdigest()
     compiler=Path(shutil.which(laser))
     tool_hash=digest(compiler)
@@ -196,7 +197,8 @@ def main():
     assert control["lower"]["ignored"]==integrated["lower"]["ignored"]
     assert digest(compiler)==tool_hash and digest(checker)==lean_hash, "tools changed during check"
     assert source==library.join(work), "input changed during check"
-    evidence=dict(rust_pin=env["EXACT3_PIN"],compiler=pin,laser_version=version,rustc=rustc,
+    assert occurrence_module==(work/'occurrences.lsrk').read_bytes(), "occurrence service changed during check"
+    evidence=dict(occurrences_sha256=hashlib.sha256(occurrence_module).hexdigest(),rust_pin=env["EXACT3_PIN"],compiler=pin,laser_version=version,rustc=rustc,
         host=platform.platform(),source_sha256=hashlib.sha256(source.encode()).hexdigest(),
         compiler_sha256=tool_hash,checker_sha256=lean_hash,base_snapshot=snapshot.name,base_files=len(vendored),vectors_sha256=digest(vectors),visitors_sha256=digest(visitors),
         harvest=control,added_fixtures=fixtures,coverage=inventory,ledger_sha256=digest(root/"coverage.csv"),

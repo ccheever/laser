@@ -54,6 +54,8 @@ def review(root):
     assert shared['compiler'] == linked['compiler'] and shared['rust'] == linked['rust']
     for name, digest in shared['modules'].items():
         assert sha(root/'shared'/name) == digest, name
+    from scope import published, published_receipt
+    assert linked['published']=={f.name:published_receipt(f,linked) for f in published(root)}
     verify_graph(root, linked)
     print('Rust files', inputs['ledger_rows'], 'by rung', inputs['coverage'])
     sources = plan(root)

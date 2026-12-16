@@ -41,6 +41,38 @@ fn main() {
     for relative in paths {
         frame(&mut out, "file", relative.to_str().unwrap().as_bytes());
         let path = std::env::current_dir().unwrap().join(relative);
+        if path.ends_with("apps/hello/app.contract") {
+            use contract_lower::CaptureSites;
+            let supplied = std::fs::read_to_string(&path)
+                .unwrap()
+                .replace("Hello", "Observed");
+            for capture in [
+                CaptureSites::None,
+                CaptureSites::Mapped,
+                CaptureSites::Selection,
+            ] {
+                let disk = contract::SourceMap::compile_path_capturing(&path, capture);
+                let observed =
+                    contract::SourceMap::compile_path_source_capturing(&path, &supplied, capture);
+                let refused = contract::SourceMap::compile_path_source_capturing(
+                    &path,
+                    "component ?",
+                    capture,
+                );
+                for run in [disk, observed, refused] {
+                    match run {
+                        Ok((plan, map)) => {
+                            let bytes = plan.encode();
+                            frame(&mut out, "capture", &bytes);
+                            if let Some(map) = map {
+                                frame(&mut out, "captured-map", map.json(&bytes).as_bytes())
+                            }
+                        }
+                        Err(e) => frame(&mut out, "capture-error", format!("{e:?}").as_bytes()),
+                    }
+                }
+            }
+        }
         let (plan, map) = match contract::compile_path_mapped(&path) {
             Ok(pair) => pair,
             Err(e) if e.id == "lower-collection-port" => {
@@ -60,6 +92,28 @@ fn main() {
         let bytes = plan.encode();
         let root = path.parent().unwrap();
         frame(&mut out, "plan", &bytes);
+        for graph in [map.source_graph(), map.publication_graph()] {
+            frame(&mut out, "graph", format!("{graph:?}").as_bytes());
+        }
+        for local in [false, true] {
+            let published = map
+                .publication_declarations(&plan, local, false)
+                .map(|v| v.map(|p| (p.text, p.replay, p.widget_sources.map(|w| w.encode()))));
+            frame(&mut out, "publication", format!("{published:?}").as_bytes());
+        }
+        if path.ends_with("apps/hello/app.contract") {
+            let mut copy = map.clone();
+            for from in [root.join("no-such-capture"), root.to_path_buf()] {
+                let moved = copy.relocate_sources(&from, Path::new("/restored"));
+                let paths = copy.compiled_sources().map(|(p, _)| p).collect::<Vec<_>>();
+                let original = map.compiled_sources().map(|(p, _)| p).collect::<Vec<_>>();
+                frame(
+                    &mut out,
+                    "relocated",
+                    format!("{moved:?} {paths:?} {original:?}").as_bytes(),
+                );
+            }
+        }
         let revision =
             contract::contract_revision([("entry", path.file_name().unwrap().to_str().unwrap())]);
         frame(

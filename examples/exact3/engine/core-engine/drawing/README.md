@@ -53,3 +53,58 @@ Run `./check.sh` with the environment in [PORTING](../../../PORTING.md).
 Use `./check.sh bench` for raw optimized paired samples on drawer selection
 over a fixed plan roster. Compare identical inputs and alternating order.
 Report process memory and make no shipping parity claim.
+
+## Current implementation
+
+The table above is the target API. The following entries are live in this
+group. The remaining trait and forwarding names are proposed join points.
+The Rust overlay retains the enclosing CoreEngine and its public methods.
+
+| Source | K work exercised here | Remaining Rust work |
+| --- | --- | --- |
+| draw_resources.rs | inputs.lsrk indexes UTF-8 names by sorted one-based handle. draw_controls.lsrk chooses table sizes and computes instrumented reads. draw_resources.lsrk intersects reads, reserves tickets, settles them, finds the first pending name, takes the highest stamp and drains wakes. The dependency reader resolves resource references. | Supply Plan columns per selected surface, retain, grow and release the loan buffers and store test flags. |
+| draw_records.rs | draw_records.lsrk grants slots, tracks live keys, cause, layout, time, counters, pending and first draw, issues versions and recorders, orders retries and due keys, handles stale replies, publishes clears and lists, and transfers retirements. The K Plan provider compares and encodes arguments. The Canvas provider scans list bytes. | Drive per-key callbacks and retain typed strings, postorder argument bytes, gradients, DrawList and DrawFailure objects. Construct typed requests and clone or drop their API fields. |
+| drawing.rs | drawing.lsrk handles selection, admission, clock initialization, outer and inner revision pairs, generation checks, acknowledgement and refusal, journal reset, image snapshot admission, draw ticket mapping, authority checks, event stamp translation, drain and lifecycle decisions. inputs.lsrk chooses coordinates, ink and literal Display P3. | Own the core, construction stamp and typed events. Evaluate surfaces, resolve slots, materialize headers and roots, drive the underlying publication calls, forward the remaining traits and manage the host session. |
+| motion_press_keyframes.rs | The K core-link provider computes press and animation binding IDs and activity from each fixture. | The original tests drive the patched build. Rust still parses detailed declarations, projects scenes and checks all original assertions. |
+
+### Loans and retry
+
+The registry starts with 16 zero words followed by 24 words per slot.
+The session retains one matching payload per granted slot. Transfer the
+pending retirement before the next transition. Retry a short grant with
+more backing space. A slot disappears on removal and its previous key
+loses authority. The outer clock is a separate 12-word array. Hold the
+inner acknowledgement through the terminal decision on its outer flight.
+The resource table keeps one issue clock and three words per name. The
+ready drain clears flags only after a complete copy. These buffers belong
+to a single trusted session. The K ABI expects consistent owner tables.
+
+### Reproducing the results
+
+Use the pinned environment from the project, including RUSTUP_TOOLCHAIN,
+EXACT3_PIN, K_PIN, LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, RUST_TREE and
+CARGO_TARGET_DIR. The compiler builds the production join from join.list.
+The harness checks the newest base snapshot and builds the selected
+vendor code separately to avoid collisions. Cargo runs offline and locked.
+Only scratch copies receive source substitutions and per-package cfg flags.
+
+* `./check.sh` harvests and compares the pin, runs the three K arms and
+  the Wasm exports, seeds targeted faults, validates the saved mutation
+  sweeps and runs the integrated suites. It writes [evidence](evidence.json)
+  and exits nonzero while any required integrated target fails.
+* `./check.sh test` replays committed drawing vectors and private tests.
+  `./check.sh bridge` reuses both built archives to repeat the private
+  Rust traces through the generated native bindings.
+* `./check.sh reference-apple` repeats the Canvas cfg selection with
+  the original Rust bodies in an independent scratch tree.
+* `./oracle/mutate.sh draw_resources draw_controls draw_records drawing inputs oracle/adapter/values`
+  regenerates the seed-1 samples in oracle/sweeps. See
+  [survivors](mutation-survivors.tsv) for equivalence arguments.
+* `./check.sh bench` prints seven timed pairs and combined process memory.
+  [The samples](baseline.txt) cover pre-interned selection only.
+
+The five production files contain 730 lines. The adapter directory holds
+935 lines including 19 lines of K glue to the Plan value provider.
+The remaining harness and test code including check.sh totals 1,558 lines.
+The unchanged vendored Rust column and transport helpers add 302 lines.
+These figures exclude vectors, generated bindings and vendored K code.

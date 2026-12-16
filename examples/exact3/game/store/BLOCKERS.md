@@ -4,6 +4,10 @@
 
 The earlier compiler notes below describe the pins shown at the time. Nested numeric record imports now pass for all 39 eligible records. GsProgress embeds the GsStatus sum and remains private. The four dynamic arena replays build and run inside a Wasm invocation. The shared record and edit operations for table loans are in [shared/loan.lsrk](shared/loan.lsrk). The paged cursor resolves a span by offset and keeps the Rust reference at the ABI.
 
+### Provider adoption by game/core
+
+The new [providers](EXPORTS.md#interfaces-for-gamecore) can share numeric values, immutable byte ranges and versioned handles. This does not solve storage of an arbitrary Rust type. A row that contains pointers, uninitialized padding or drop glue needs its own projection and typed operations. The [query provider](shared/core/fetch.lsrk) completes a detached read and releases before a foreign callback can unwind. A live foreign writer still requires a guard in the language that owns the callback. The [staging provider](shared/core/detached.lsrk) handles six concrete scalar codecs. For a compound value the owner provides its typed projection and the decoder's final cursor. The outstanding data interfaces are in [NEEDS.md](NEEDS.md).
+
 ### Registered callbacks and retained views
 
 Save each example in its own file and run `"$LASER" check file.lsrk`. The following concrete callback passes.

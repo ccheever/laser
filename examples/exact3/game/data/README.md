@@ -133,6 +133,25 @@ Publish only the returned prefix on success.
   frames in a fixed array, while Rust's recursion is unbounded.
   Direct K comparisons exercise the ported portions separately.
 
+## Shared modules for other crates
+
+[EXPORTS.md](EXPORTS.md) publishes three K interfaces that game/core
+asked for in its NEEDS.md, largest first. They are a retained shape
+graph with equality, evolution, ordering, evolving reads and
+conversion; typed value reads and writes, with caller refusals at a
+byte position; and owned diagnostics. [SEAMS.tsv](SEAMS.tsv) lists
+them. shared/vendor.py writes each module from its hand-written API in
+shared/api, followed by private copies of the crate declarations it
+reaches. The check regenerates the modules, byte-compares them, runs
+the three importing clients and replays 2,048 Rust vectors through the
+public API. The replay suite also joins the crate, so a private copy
+that clashed with a public `gd_` name would fail to build. Of those
+vectors, 1,171 come from new families (equality of declared shapes,
+derived typed decodes, fragments and DecodeError text). The other 877
+reuse the crate's schema, evolution, conversion, path and slot answers.
+The shared check also verifies Lean on both targets and runs the
+clients and the replay on Wasm.
+
 ## Accounting
 
 The ledger uses wc -l on the pinned Rust files. Of 5,765 lines in 18
@@ -149,6 +168,13 @@ excluding the adapter has 4,894 lines including 3,184 Rust and 975 K,
 plus 1,643 committed Rust answers. The adapter has 1,488 lines including
 1,025 Rust. The runner has 51 lines. Generated bindings, scratch
 fixtures and generated replay pages are excluded.
+
+The shared modules have 800 lines of hand-written K API and 122
+lines of published records. Their clients add 337 lines of K tests,
+the shared replay adds 431 lines of K and 87 of Python, the vector
+writer oracle/shared.rs adds 481 lines of Rust, and the generator and
+check add 90 more. The generated modules total 2,367 lines, of which
+the private crate copies account for all but the API.
 
 ## Measurement
 

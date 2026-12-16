@@ -1,0 +1,221 @@
+// Development admission. A portable failure on an authored test is
+// the only path which requests a clipboard grant and UIKit test links.
+@export_abi
+pub fn ce_compiled(portable_ok, native, test: bool) -> u32:
+	if portable_ok: return 1
+	if test and not native: return 2
+	return 0
+
+// The detail slab uses sorted turn numbers and parallel immutable values.
+// Search returns an insertion point, including for a forgotten turn.
+fn ce_inspect_lower(turns: Slice[u64], index: u64) -> u32:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=turns.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if turns[mid]<index: lo=mid+1
+		else: hi=mid
+	return lo
+
+@export_abi
+pub fn ce_detail(turns: Slice[u64], index: u64) -> i64:
+	facets no_gc, fuel
+	let pos=ce_inspect_lower(turns:,index:)
+	if pos==turns.len or turns[pos]!=index: return -1
+	return as_i64(pos)
+
+// One spare word is lent for insertion. A replacement has bit 32 set.
+// No detail is published until the value is present at the same offset.
+@export_abi
+pub fn ce_inspect_record(edit turns: Slice[u64], index: u64) -> i64:
+	facets no_gc, fuel
+	if turns.len==0: return -1
+	let n=turns.len-1
+	let pos=ce_inspect_lower(turns:turns.take(n),index:)
+	if pos<n and turns[pos]==index: return 4294967296+as_i64(pos)
+	var i=n
+	while i>pos:
+		turns[i]=turns[i-1]
+		i-=1
+	turns[pos]=index
+	return as_i64(pos)
+
+@export_abi
+pub fn ce_inspect_forget(edit turns: Slice[u64], before: u64) -> u32:
+	facets no_gc, fuel
+	let n=ce_inspect_lower(turns:,index:before)
+	if n!=0:
+		for i in n..<turns.len: turns[i-n]=turns[i]
+	return n
+
+// Each name is a UTF-8 byte range in the snapshot. First match wins.
+// -1 is absent, -2 requests the secure value and -3 is a malformed loan.
+@export_abi
+pub fn ce_inspect_old(names: Slice[u8], ends: Slice[u32], key: Slice[u8], secure: bool) -> i64:
+	facets no_gc, fuel
+	if base_validate(key)!=as_u64(key.len): return -3
+	var first: u32=0
+	for i in 0..<ends.len:
+		let stop=ends[i]
+		if stop<first or stop>names.len: return -3
+		if stop-first==key.len and names.eq_at(first,key):
+			if secure: return -2
+			return as_i64(i)
+		first=stop
+	return -1
+
+@export_abi
+pub fn ce_inspect_mask(native, secure, refusal: bool) -> u32:
+	if not native or not secure: return 0
+	if refusal: return 3
+	return 1
+
+@export_abi
+pub fn ce_take_development_visits(edit visits: Slice[u64]) -> u64:
+	if visits.len==0: return 0
+	let n=visits[0]
+	visits[0]=0
+	return n
+
+// A stack frame contains the full slot key and an optional ancestor.
+// The reader supplies one ordered child loan per pop. Reserve both
+// columns before pushing any child. Empty parents encode as zero.
+@export_abi
+pub fn ce_inspect_push(children: Slice[u64], parent: u64, edit stack: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if parent>4294967296 or children.len>stack.len/2: return false
+	for i in 0..<children.len:
+		stack[2*i]=children[children.len-1-i]
+		stack[2*i+1]=parent
+	return true
+
+@export_abi
+pub fn ce_selection_scene(parent,node: u64, identity, ancestry: bool) -> u64:
+	if not ancestry: return 0
+	if identity and node!=0: return node
+	return parent
+
+@export_abi
+pub fn ce_mounted(sites: Slice[u64], site: u64) -> bool:
+	for i in 0..<sites.len:
+		if sites[i]==site: return true
+	return false
+
+@export_abi
+pub fn ce_plain_mounts(uses: u32) -> bool:
+	return uses==0
+
+// The first two reply words are the node and the parent for children.
+// The third counts only successful reader visits.
+@export_abi
+pub fn ce_scene(readable, site: bool, declaration, view: u32, held, number, parent: u64, ancestry: bool, edit reply: Slice[u64]) -> u32:
+	if reply.len<3 or held>4294967296 or number>4294967296 or parent>4294967296: return 2
+	reply[0]=0
+	reply[1]=parent
+	reply[2]=0
+	if not readable: return 0
+	reply[2]=2
+	let identity=site and declaration!=view
+	var node=held
+	if node==0: node=number
+	reply[1]=ce_selection_scene(parent:,node:,identity:,ancestry:)
+	if not identity: return 0
+	reply[0]=node
+	return 1
+
+// Inactive reasons 2..6 identify a public (kind, now) pair. Active
+// When arms add an empty lexical frame. Other arms carry subject reads.
+@export_abi
+pub fn ce_excluded(kind: u8, index: u64, active: bool) -> u32:
+	if kind>2: return 7
+	if active:
+		if kind==0: return 0
+		return 1
+	if kind==0:
+		if index==0: return 2
+		return 3
+	if kind==2: return 4
+	if index==0: return 5
+	return 6
+
+// Plan format-6 opcodes. An instruction produces either a table read,
+// a first visit to a derive, or a lexical frame identified by depth.
+// Bits 32..63 tag the operation. Zero skips the instruction.
+@export_abi
+pub fn ce_inspect_read(op: u8, at, depth: u32, edit seen: Slice[u8]) -> u64:
+	let value=as_u64(at)
+	if op==6: return 4294967296|value
+	if op==8 or op==43 or op==45 or op==50 or op==53 or (op>=56 and op<=60): return 8589934592|value
+	if op==44 or op==51 or op==52: return 12884901888|value
+	if op==7 and at<seen.len and seen[at]==0:
+		seen[at]=1
+		return 17179869184|value
+	if (op==10 or op==11 or op==47) and at<depth: return 21474836480|as_u64(depth-at-1)
+	return 0
+
+// Scope words have bit 32 set for component-owned arms. A caller
+// argument sees the outer prefix, a local derive sees through its owner.
+@export_abi
+pub fn ce_inspect_depth(scopes: Slice[u64], argument: bool, owner: u64) -> u32:
+	for i in 0..<scopes.len:
+		if argument:
+			if scopes[i]>4294967295: return i
+		else:
+			if (scopes[i]&4294967295)==owner: return i+1
+	if argument: return scopes.len
+	return 0
+
+// On a missing number request one projection against a private clone.
+// The second result is usable even when some nodes no longer resolve.
+@export_abi
+pub fn ce_failure_read(opened, retried: bool, visible, resolved: u32) -> u32:
+	if not opened: return 0
+	if not retried and resolved<visible: return 1
+	return 2
+
+// Observation of a resource tail uses the third of the five values.
+// Tags 0..2 are non-boolean, false and true.
+@export_abi
+pub fn ce_pending_more(tail: Slice[u8]) -> bool:
+	return tail.len==5 and tail[2]==2
+
+// Project into scratch before any stamp or visit is published.
+// 0 closed, 1 request projection, 2 propagate failure, 3/4 publish
+// with/without an input stamp.
+@export_abi
+pub fn ce_walk(opened: bool, completion: u32, native: bool) -> u32:
+	if not opened: return 0
+	if completion==0: return 1
+	if completion!=1: return 2
+	if native: return 4
+	return 3
+
+@export_abi
+pub fn ce_read_development(opened, dev: bool) -> u32:
+	if not opened: return 0
+	if dev: return 2
+	return 1
+
+@export_abi
+pub fn ce_screen(present: Slice[u8], edit positions: Slice[u32]) -> i64:
+	var n: u32=0
+	for i in 0..<present.len:
+		if present[i]!=0:
+			if n==positions.len: return -1
+			positions[n]=i
+			n+=1
+	return as_i64(n)
+
+@export_abi
+pub fn ce_state(path: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(path)!=as_u64(path.len): return -2
+	let prefix=b"state `"
+	let suffix=b"` is not declared by the running app; reopen it"
+	let n=as_u64(prefix.len)+as_u64(path.len)+as_u64(suffix.len)
+	if n>as_u64(dst.len): return -1
+	for i in 0..<prefix.len: dst[i]=prefix[i]
+	for i in 0..<path.len: dst[prefix.len+i]=path[i]
+	for i in 0..<suffix.len: dst[prefix.len+path.len+i]=suffix[i]
+	return as_i64(n)

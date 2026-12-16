@@ -1,5 +1,5 @@
 """Replace the listed method bodies only, in the lane's scratch copy."""
-import os, re, shutil
+import json, math, os, re, shutil
 from pathlib import Path
 
 
@@ -309,11 +309,41 @@ def negative(cargo, report, name, *args, expected=None):
         reason = "differs from stock trace"
     report.setdefault("skipped_k", {})[name] = reason
 
+def web_trace(cargo, dest, label, skip=None):
+    """Unmodified web caller. Only the two readings of live clocks may vary."""
+    log = dest / ("web-" + label + ".jsonl")
+    log.unlink(missing_ok=True)
+    env = dict(os.environ, EXACT_WEB_EDIT_TIMING=str(log))
+    for key in ("EXACT_TOKEN_EDIT_PUBLICATIONS", "EXACT_TOKEN_EDIT_LARGE", "LANE_SKIP_K"):
+        env.pop(key, None)
+    if skip:
+        env["LANE_SKIP_K"] = skip
+    test = "token_edit_publications"
+    run = cargo("test", "-p", "exact-static-web", "--test", "token_edits",
+                "--", "--exact", test, "--test-threads=1", env=env)
+    assert run.returncode == 0 and "1 passed" in run.stdout, run.stdout[-1200:]
+    lines = log.read_bytes() if log.exists() else b""
+    if skip:
+        assert not lines, (skip, len(lines))
+        return []
+    assert lines.endswith(b"\n"), "web caller produced no complete timings"
+    trace = []
+    for line in lines.splitlines():
+        row = json.loads(line)
+        assert set(row) == {"ms", "end", "stage", "work"}
+        for field in ("ms", "end"):
+            v = row[field]
+            assert type(v) is float and math.isfinite(v) and v >= 0, row
+        trace.append((row["stage"], row["work"]))
+    return trace
+
+
 def integrate(cargo,workspace,tree,crate,dest,report):
     os.environ["HOST_RECORD"]=str(Path("oracle/adapter/record.rs").resolve())
     orig=tree/crate
     target=workspace/crate
     os.environ["LANE_ABI"]=str(dest/"host.rs")
+    expected_web = web_trace(cargo, dest, "stock")
     files=[build,launch,lib,selection,lease,stage,edit_timing]
     try:
         for f in files:
@@ -337,6 +367,13 @@ def integrate(cargo,workspace,tree,crate,dest,report):
                 raise RuntimeError((p.stdout+p.stderr)[-2500:])
             report[pkg]=sum(map(int,re.findall(r"test result: ok. (\d+) passed",p.stdout)))
             print(pkg,report[pkg],flush=True)
+        actual_web = web_trace(cargo, dest, "overlay")
+        assert actual_web == expected_web, "web timing stages or work differ from stock"
+        report["web_token_edit_publications"] = {"rows": len(actual_web), "skips": []}
+        for entry in ("start", "finish"):
+            web_trace(cargo, dest, entry, skip=entry)
+            report["web_token_edit_publications"]["skips"].append(entry)
+        print("web token_edit_publications", len(actual_web), "timing rows", flush=True)
         module=Path(crate).name
         replay=cargo("run","-q","-p","exact-"+crate.replace("/","-"),"--example","lane_"+module)
         expected=Path("oracle/vectors.txt").read_text()

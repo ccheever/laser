@@ -9,6 +9,12 @@ number = join('vendor/base/006/number').removeprefix(
 pull = '\n'.join(line for line in join('vendor/base/006/pull').splitlines() if not line.startswith('from ')) + '\n'
 sides = base + join('vendor/base/006/fields', 'vendor/base/006/radix') + number + pull + join('vendor/kernel/schema/numbers',
                     'vendor/kernel/schema/build/json', 'paint/catalogue', 'paint/decimal', 'paint/build_errors', 'paint/sides')
+# The build-script adapter uses the same owners as the full graph.
+# Only in-call functions can borrow the output arena.
+sides += '\n'.join(
+    line.removeprefix('pub ') if 'Arena[' in line else line
+    for line in join('shared/build_store').splitlines() if not line.startswith('from ')
+) + '\n'
 inset = join("paint/linear", "paint/inset")
 colours = (join('vendor/base/006/fields') + number + inset +
            join('paint/decimal', 'paint/border', 'paint/diagnostics', 'paint/ancestry'))

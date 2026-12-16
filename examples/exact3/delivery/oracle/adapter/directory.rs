@@ -47,23 +47,7 @@ fn io_only(e: Error) -> io::Error {
 impl Directory {
     #[cfg(not(unix))]
     fn checked_path(&self) -> io::Result<&Path> {
-        let mut ancestors = self.path.ancestors();
-        loop {
-            let item = ancestors.next().map(|p| p.symlink_metadata());
-            let status = match &item {
-                None => 1,
-                Some(Ok(m)) if m.is_dir() => 0,
-                Some(Ok(_)) => 2,
-                Some(Err(_)) => 3,
-            };
-            match k::del_ancestor(status).unwrap() {
-                1 => continue,
-                2 => return Ok(&self.path),
-                3 => return Err(io_only(invalid("delivery directory must not be a symlink"))),
-                4 => return Err(item.unwrap().unwrap_err()),
-                _ => unreachable!(),
-            }
-        }
+        checked_ancestors(&self.path)
     }
 
     fn perform(
@@ -140,15 +124,7 @@ impl Directory {
                     }
                     3 => fs::create_dir(path.join(name))?,
                     4 => file = crate::record::open_existing(&path.join(name), write)?,
-                    5 => {
-                        let bits = k::del_dir_flags(op, write).unwrap();
-                        file = Some(
-                            fs::OpenOptions::new()
-                                .write(bits & 1 != 0)
-                                .create_new(bits & 128 != 0)
-                                .open(path.join(name))?,
-                        );
-                    }
+                    5 => file=Some(create_leaf(&path.join(name),op,write)?),
                     6 => fs::rename(path.join(name), target.join(dest))?,
                     7 => fs::remove_file(path.join(name))?,
                     8 => crate::record::sync_dir(&path)?,
@@ -402,4 +378,35 @@ pub(crate) fn is_leaf(error: &io::Error) -> bool {
         looped,
     )
     .unwrap()
+}
+
+
+#[cfg(any(test,not(unix)))]
+fn checked_ancestors(path:&Path)->io::Result<&Path> {
+        let mut ancestors = path.ancestors();
+        loop {
+            let item = ancestors.next().map(|p| p.symlink_metadata());
+            let status = match &item {
+                None => 1,
+                Some(Ok(m)) if m.is_dir() => 0,
+                Some(Ok(_)) => 2,
+                Some(Err(_)) => 3,
+            };
+            match k::del_ancestor(status).unwrap() {
+                1 => continue,
+                2 => return Ok(path),
+                3 => return Err(io_only(invalid("delivery directory must not be a symlink"))),
+                4 => return Err(item.unwrap().unwrap_err()),
+                _ => unreachable!(),
+            }
+        }
+}
+
+#[cfg(any(test,not(unix)))]
+fn create_leaf(path:&Path, op:u32, write:bool)->io::Result<File> {
+    let bits=k::del_dir_flags(op,write).unwrap();
+    std::fs::OpenOptions::new()
+        .write(bits & 1 != 0)
+        .create_new(bits & 128 != 0)
+        .open(path)
 }

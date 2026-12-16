@@ -1,7 +1,7 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-  "compiler_sha256": "9e21113d8a883303b0af5120ce55ecf7e53561ade28538378c91621f38dc7ff4",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_sha256": "8fbe5b55a357696f495f4e19d5d131e63606f4c5c71d4e1bc829f4c03020726c",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "rung1": {
     "commands": [
@@ -90,7 +90,7 @@
       "remove": 1,
       "create": 1
     },
-    "observed_vectors": 74
+    "observed_vectors": 75
   },
   "rung3": {
     "commands": [
@@ -118,7 +118,7 @@
       "fh_disk_serve": 180
     },
     "tests_with_calls": 336,
-    "distinct_inputs": 74
+    "distinct_inputs": 75
   },
   "group": "disk",
   "sources": [

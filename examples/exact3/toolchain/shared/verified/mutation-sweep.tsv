@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+shared/verified/xtc_verified.lsrk	9	1	and	or	refused	4	requires older.len>0 and older.len<=1024
+shared/verified/xtc_verified.lsrk	37	1	>=	>	refused	2	if right==end or (left<mid and seq[src[left]]>=seq[src[right]]):
+shared/verified/xtc_verified.lsrk	49	1	==	!=	refused	2	requires row.pages_fetched==ends.len and order.len==seq.len and tmp.len==seq.len
+shared/verified/xtc_verified.lsrk	51	1	>	>=	refused	3	if row.releases!=5 or ends.len==0 or ends.len>1024: return false
+shared/verified/xtc_verified.lsrk	51	1	!=	==	refused	2	if row.releases!=5 or ends.len==0 or ends.len>1024: return false
+shared/verified/xtc_verified.lsrk	66	1	width<seq.len	false	refused	3	while width<seq.len:
