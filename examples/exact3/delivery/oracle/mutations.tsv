@@ -140,3 +140,4 @@ transfer	let _=crypto_sha256_part(edit h:,data:,before:,last:)	let _=crypto_sha2
 trust	let _=crypto_sha256_part(edit h:,data:,before:,last:)	let _=crypto_sha256_start(edit h:)
 collection	if not missing: return 0	if not missing: return 1
 assets	state[3]+=as_u64(n)	state[3]+=as_u64(n)+1
+collection	if n>sorted:	if n>sorted+1:
