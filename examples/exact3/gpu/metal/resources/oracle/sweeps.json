@@ -42,7 +42,7 @@
     },
     "registry": {
       "faults": 40,
-      "raw_sha256": "a23ce2db22ba6da4845d4a9593e990678da6696249077e12fc9b687bcc6ca9e6",
+      "raw_sha256": "502a7e7a955fd24db4f2dfef8787d18e315955c4a91e996f917c40cf822086a9",
       "refused": 40,
       "sha256": {
         "../shared.lsrk": "5070707f3ed5734825a2fd2d97bd985b833090ef31d2173e4e6a314fdebd7b47",
@@ -54,13 +54,13 @@
         "../shared/rows.lsrk": "b753da12fb01982a9f7e3c5076303a7e328ecdfe8839b9b16e3d92514e30384d",
         "generator": "798de9f288e4bb924292e282e1461b13e7dadf18b50590a7387df1cd53850cf9",
         "gm_resource_plan.lsrk": "8eb10b85bb563aa66a333c801dea311471f56ad7e1d59927149943cb5a364ee0",
-        "gm_resource_registry.lsrk": "78e6609241667a276011806cc07f04ffa4646040cb2e86b0af6de67cb0bfd014",
+        "gm_resource_registry.lsrk": "234939ab5eae63e16bfc15da331be2cc1e645a9ac01a88d4d73dba66926534ea",
         "gm_resource_tables.lsrk": "625e8f3e71439bd72f7a810914b9a072e43e00aad9b1858997a08bf2f5b73f8c",
         "gm_resources.lsrk": "4453ed320d3ed3b833e3b7bed9bf3018899d828630ebd20a99d6d5a4b31e3d0b",
-        "oracle/registry.lsrk": "e7b1bea819d6abf0bd8f41b73f8425e434948b8f8c7a9eda94e568fbf5e672ca",
-        "registry.vectors": "b7450e6ff6fed7e2485ca818e41dc8b4a7c39f6a1dcc48adebac6aca7e36c710",
+        "oracle/registry.lsrk": "83e9663fff475878a6f4af6f506db28be57c8f2b2a7159cf4321f88b28bafb3f",
+        "registry.vectors": "52c5ce5e3c13ba683f1da4291ee8e92fcfe29caca3d39de1da55229bfbaa73fd",
         "sweep.sh": "c7a03f98a7959c6f5bf18f2300266ab9bca157652251354ca4092f73454c3094",
-        "wasm.mjs": "4dde220ab7f484aa9bb98aa5124caf69aa554d423e08db014d11a79cf1e9fb46"
+        "wasm.mjs": "7bce335ff042e0675c9c58507da3a7e0e9775d9c832247058066fa7ef93e93c9"
       }
     },
     "resources": {
@@ -207,5 +207,6 @@
     "../vendor/manifest/vendor/device/shader.lsrk": "33a96110ceaf2c6630a19e3e1a7422f0d59893e862a9f3755ba6c22ed61b555b",
     "../vendor/manifest/verify.lsrk": "0af039e6ca62d2317c47a07b5720e6f3622196d5a14288d28908cc7a124439af",
     "../vendor/manifest/vulkan.lsrk": "5ab572c63b6202df36a89e230cd3949ae0bfa9a9946ea69a55c3ed445f54ba7e"
-  }
+  },
+  "width_sweep": "oracle/registry-width-initial.tsv before the additional malformed loan vectors"
 }

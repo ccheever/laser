@@ -2485,3 +2485,397 @@ The 459 Rust comparisons now pass. The projection includes target,
 operation, optional result, containing action, source coordinates,
 command spelling and argument count. Nested writes inside control
 statements still request a child on the standalone statement path.
+
+## Collection declarations and implicit keys
+
+The declaration and write grammars each suspend for at most one
+argument list. Both use the same replay function. It takes an empty
+reply on entry and one completed reply after cs_p_call_args. The
+surviving guard from the first write sweep is recorded against this
+shared function in mutation-survivors.tsv.
+
+The reader attaches declarations, writes and implicit reads together
+when sealing NameSpans. It consults earlier successful declarations
+first and otherwise asks the declaration group for the forward key.
+An omitted key yields a member access or the composite key call.
+Its binder points at the for keyword and the member points at the
+list expression. The read log uses the original expression occurrence.
+
+Twenty focused cases added mapped fields, origin and served authority,
+account partition, declaration errors, duplicate names, disabled
+declarations, forward references and single and composite keys.
+The Rust projection includes table order, spellings, spans and keys.
+All 479 projections and 534 native versus Wasm comparisons passed.
+The enlarged probe matched 96 of 104 files, including all three
+previous collection stops. The eight stops were in components.
+All three sampled changes to the collection reader were rejected.
+
+## Element continuations, states and parts
+
+The element header ends before the indent. A separate loop now
+consumes attribute continuations, state and part rows before handing
+the remaining children to the view stack. The view owner requests
+attribute lines and returns each prefixed spelling. Repack keys in
+unallocated document bytes after each reply to include the new names.
+
+An early draft split the argument loop before its comma check
+(LSR0105 and LSR1005) and tried to rebind a borrowed slice (LSR1013).
+The corrected version hit Lean cutpoints in cs_source_state_step
+and cs_source_state at 3338 residual sites. Separate key copying and
+renaming helpers allowed certification. The first differential run
+had ten mismatches. Leaving frame slot 1 at zero produced :A scale
+instead of :active scale. Restoring the opening token resolved all
+ten. The 505 projections include 26 new state, part, diagnostic and
+continuation cases. The wider probe matched 100 of 104 files. Each
+of the remaining four has a view match.
+
+## Match views and wider File checks
+
+The view owner receives a 24-word continuation. The source reader
+keeps another six words beside it to resume the active arm without
+recursing through a K view frame. The first eight differences were
+missing named_ident entries. Recording the some binder against the
+match keyword restored the counts, including two nested binders.
+The new projection checks top-level option names, branch lengths,
+pattern variants, qualifiers, bindings, string sets and arm sites.
+
+The former unfinished match probe now checks the full Rust diagnostic
+for a bad arm. A heading keeps the separate status 4 check. Six
+short document loans exercise allocation failures on a length value.
+A sampled change to the physical unit guard is equivalent because
+the failed expression status also guards the next write. The
+argument is in mutation-survivors.tsv.
+
+The 104 files between 481 and 3,584 bytes all matched the enlarged
+standalone probe. Moved its extra storage out of local fixed arrays
+and into caller loans for the normal differential run. The same
+probe takes small buffers for inputs through 480 bytes. All 637
+Wasm source projections now match Rust, including the 164 pinned
+files. This is a comparison of selected fields and first diagnostics.
+It is insufficient to upgrade an entire parser row.
+
+## Nested statement children
+
+The standalone cursor cannot attach a collection write without an
+action span. The source reader now supplies that span and lends the
+unused suffix of the action map to the collection grammar. A successful
+write replaces this temporary space with the write pair and extent.
+The cursor's existing control checkpoints trim both maps together.
+Ordinary leaf statements still go through cs_action_run.
+
+All 18 additional cases matched the pinned reader. The first
+three-arm run reported 18/19, test_cs_read_nested_write returning
+false on all targets. Replaying both loans showed the first conditional
+fits in 2048 scratch words, while the two-arm case returns status 2
+there and succeeds at 4096. The test now checks the small refusal
+as well as the larger result. The command projection visits nested
+arm bodies in addition to the collection table.
+
+## All pinned Contract files
+
+The additional 46 source files produced 34 matching projections, six
+capacity refusals and six unfinished components. A larger loan brought
+40 into agreement. Tracing the six component stops by line identified
+three elif chains, one h2 and two persist suffixes. The new reader
+uses a stack for elif arms and lets. Only an elif frame folds into
+a singleton otherwise list. A let owns the rest of the current list
+and cannot consume the next dedent.
+
+The first two heading drafts failed Lean cutpoints with 3454 and 3455
+residual sites. Moving the attribute walk into a separate helper
+allowed certification. An attempted unsupported example using let
+revealed a false success as an ordinary element. A dedicated header
+and body now produce tag 9. The original heading and let probes are
+compared with Rust. The unfinished check uses a section instead.
+
+The regular suite now checks all 210 files plus 523 focused inputs.
+The projection includes persistence names and sites, heading role
+and level values, conditional branch lengths, let names, sites and
+body lengths. Each additional length tier has a separate input loan
+from the output, scratch and document pools.
+
+### Reading property declarations
+
+The first property comparison accepted foo(old(n)) inside always.
+The pending-call log covers only names with a method spelling. The
+declaration continuation therefore needs a separate answer about
+old(). Walking the expression in operand order also picks the outer
+span in old(old(n)). The comparison includes action names, line
+sites, predicate tags, raw floating-point bits, membership lists,
+frame names, command arguments and expression sites. The probes now
+include the eight property tests under semantics/corpus and the
+Caltrain test file.
+
+A surviving change to cs_source_inputs returned success after an
+input row allocation failed. Testing two discarded props with three
+and seven available rows exposed a real difference. The mutant
+continued into an unfinished component or a spurious diagnostic.
+The published probe expects a storage refusal at both boundaries.
+
+### Themes and color profiles
+
+A theme supplies the tag of the expression to the view parser and
+keeps the last expression span for a non-string error. The name
+token alone would point at the wrong column for a parenthesized
+value. Profiles and constant styles use the same literal line
+parser and duplicate descriptor checks. Prior profiles are compared
+afterward using their complete dashed names. A discarded theme or
+profile has no prior declarations and leaves no state on return.
+
+A separate scan of 933 files outside the contract directory found
+a limit in the output probe and an incomplete Rust projection.
+Increasing the output to 4096 bytes allowed the launch fixture's
+endpoint words to fit. Replaying all five unexpected exits directly
+showed a panic in the projection of normalized style expressions.
+Adding the ternary tag and its site let the Rust projection finish.
+The scan matched 921 files. Twelve reached unfinished syntax, five
+of them on a style. Those exploratory results are separate from the
+regular source suite.
+
+### Parameterized styles and inheritance
+
+The view owner asks the declaration parser for a type after every
+named parameter. Its body can request a whole line of literals or
+one expression. Both paths use the same signed number folding,
+physical units and extent log. A reduced-motion block holds a
+separate list, kept in source order across blocks. The normalizer
+then handles inheritance and turns conditional values into ternaries.
+The original two combined loops failed the Lean cutpoint check at
+3880 residual sites. Moving parameter traversal and motion list
+transfer into helpers resolved the check.
+
+The production comparison suite adds all 933 consumer files from
+the pinned directories surveyed here. The test enumerates files
+before invoking either reader. Every input outside the explicit
+unfinished map must match the independent Rust projection. Each
+unfinished file must be accepted by Rust and stop at the specified
+token and production in K. The check compares all responses again
+between native and Wasm, including every byte outside the returned
+lengths. The inputs have a 65536-byte ceiling separate from all
+other argument and result loans.
+
+### Extending NameSpans and accepting trailing route screens
+
+The declaration collector stores pending extension items after the
+29 File fields. Sealing creates type 84 only if an extension exists
+and attaches it to NameSpans field 6. Assertions use the parser's
+strict equality flag for the left expression only. Inline data uses
+its expression span as the path site. Syntax keeps a path literal
+unloaded until a separate loader supplies the data.
+
+The first replay matched Caltrain, Fieldbook and the Shop helpers.
+The static blog reached line 11, column 25 and reported an expected
+newline on HomePage. Rust accepts a screen before or after a route
+field. The shared attribute reader now supplies separate positional
+and named sequences. Two forward cursors recover the corresponding
+token IDs in linear time. The declaration owner rejects a second
+screen and noncomponent positionals.
+
+## Original guard predicates, action signatures and previews
+
+The guard query reads the authored prefix using cs_norm_read and calls
+the same scoped traversal as inline operation 6. The first object in
+the fresh workspace maps authored rows to expression objects. After
+the walk, mapping each name back to its first resource declaration
+preserves the original lease. This costs a fresh decode per distinct
+predicate. The consumer can intern its predicates and reuse each name
+list while the generation and revision stay fixed.
+
+The source projection now checks preview names, argument names, value
+kinds and sites, provider bindings and body sizes, plus the names,
+sites, arity and argument types of action props. A first pass gave an
+extra extent to each WithStyle. Omitting that extent before descending
+matched the reference. The guard checks require a successful Rust list
+before comparing. An initial fixture without an external source shape
+and one with an unsupported method produced diagnostics on both sides.
+The corrected 23 cases include empty roots, cycles, direct and indirect
+reads, lexical shadowing, duplicates and sorted multi-resource results.
+Six further Wasm cases check stale handles, a non-expression row, short
+input and output loans and scratch exhaustion. The projection matched
+1774 inputs, with one additional API file still returning status 4.
+All 34 three-arm tests and 1870 byte-for-byte native comparisons
+passed. The native source probe certified 10002 of 16125 sites.
+The guard adapter passed a standalone Lean check with two of 13 sites
+certified and the remaining checks retained.
+
+## Endpoint groups and component chrome
+
+The API continuation stores parameter lists and shapes until all
+header tokens have been read. It can therefore lower a verb using a
+base URL from a later line, and merge inherited headers without
+reordering local lines. Alias pairs and inferred shapes are separate
+sorted maps. Chrome records retain the last value for each field.
+The first cutpoint check rejected the larger projection in
+cs_probe_extensions. Splitting the map comparison into cs_probe_maps
+passed without compiler flags. The comparison covers generated lines,
+spelling, shape tags, ordered aliases, chrome sites and field expressions.
+
+All 210 Contract and 933 additional pinned files now enter the Rust
+comparison. Together with 655 focused inputs they matched 1798 Wasm
+projections. This tests selected fields and first diagnostics. It does
+not prove arbitrary grammar coverage, complete diagnostic lists or
+full AST equality. The four former gaps must still be Rust successes.
+The source check passed 36 three-arm comparisons and 1893 native
+responses matched Wasm byte for byte. The Wasm probe certified
+10278 of 16621 sites and retained its other runtime checks.
+
+## Use-site fills and argument thunks
+
+Each pending slot stores the enclosing fill, lexical environment and
+instance. Entering a placeholder switches those three values and
+retains the active region. Retained uses rebuild their child list in
+the caller. The checked walker reports children under a slotless use
+at the first child and keeps the callee body. Invalid placeholders
+join the same ordered error stream.
+
+An argument thunk keeps an Expr and parameter site until the walk
+releases its immutable text loan. Publication then appends the
+generated name ranges, extends the same lease and seals the owner
+table. Separating the argument scan from the frame loop eliminated a
+Lean cutpoint rejection in cs_v_walk. The new comparison hashes the
+ordered component names, parents, caller sites, thunk spellings,
+instances, arm ownership, parameter spans and resolved expression
+tags and sites. Forty-eight full, typed and selective cases matched
+Rust, plus 15 region and 11 ordered error cases.
+The 38 three-arm tests passed and 1954 native responses matched
+Wasm byte for byte. The native build certified 10311 of 16734 sites.
+
+## Local action graphs in the document lease
+
+The substitution pass edits private clones in preorder. Document
+publication needs children first. The adapter reserves a suffix for
+the resolver, copies checked and hygienic actions and the ordered
+diagnostics as a forest, reverses that forest and translates links
+using the schema. The original Component and its children survive.
+Owners track the selected copy. An independent Rust traversal compares
+both sets of action names, local names, parameters, calls and reads.
+Twenty-two root and ordered error projections and 17 paired graphs
+matched. A three-arm run failed test_cs_nested_actions on all three
+backends. A Wasm replay isolated capacity in the destination rows and
+cells. The test now checks the small loan refusal before retrying with
+2048 words per pool. Separate calls reject stale views and empty
+scratch.
+The retry passed 39 three-arm tests. All 1995 native responses
+matched Wasm byte for byte. Guard probes now supply an exact row
+loan and an out-of-range condition. Both surviving guard mutations
+failed on replay.
+
+## State lifting and scope
+
+The caller and slot frames retain their own substitution bounds.
+The child first reserves spelling ranges and synthetic identifier rows
+for all its states. Its initializers, view and forwarded arguments then
+see the full environment. Publication materializes the reserved names
+after releasing the read-only text loan, before extending the document
+or assigning owners. The owner index is local to field 5.
+
+The twelve-use comparison exhausted the small pools on full and typed
+expansion. The native trace retains each short result and the retry
+with larger pools. All 72 tables matched Rust across three expansion
+modes. The initial local test returned zero on each backend. Increasing
+only the raw token loan from 384 to 768 words produced the expected
+digest. The test checks the refusal before retrying.
+The retry passed all 40 three-arm tests.
+
+## Sections and named placeholders
+
+cs_p_node_section supplies the token requests and combined @name
+site. The ordinary node stack folds the child list, with one inline
+for child when requested. An empty body without attributes or a
+condition becomes a named placeholder. Section envelopes create no
+extra source extent. In expansion, a named placeholder concatenates
+matching section bodies in order, ignores unrelated fills and uses
+the caller's scope. Repeated placeholders can render the same fill
+more than once. The existing refusal table coalesces repeated
+diagnostics at one authored site.
+
+Fourteen new section programs, including a retired brace block,
+raised the source comparison to 1812 projections. Twenty region
+walks and fourteen ordered refusals matched Rust. All 41 three-arm
+tests passed. A row loan ending exactly at the live prefix now checks
+the difference between invalid input and insufficient expansion space.
+The native section suite matched all 2044 Wasm responses byte for
+byte. The preceding state suite matched all 2021 responses.
+
+## Derive preparation and sharing
+
+Run cs_resolved_derives on private component clones, before substituting
+caller expressions. The resulting plan stores an ordinary edge range
+of live binding rows and a possible SyntaxError for each declaring
+component. Reuse across instances preserves authored declaration
+order. A bad plan entry produces its error when used and substitutes
+the absent identifier. The caller's props and lifted states form one
+fixed scope while substituting the entire resolved list.
+
+The first draft aliased x.span with edit x (LSR1003). Saving the site
+before the mutable loan fixed that error. Two shared-derive cases
+then refused a generated Let. The scoped walker now keeps the
+initializer in the outer scope and checks free names in the supplied
+values before entering the body. A first private visit constructor
+used the wrong field order (LSR0109). After correction the probes
+compared binder spelling, initializer and both binary reads as well
+as owner, site and expression shape. All 51 full, typed and selective
+tables and five ordered refusals matched Rust. Zero scratch returned
+2. Other binder forms still have explicit refusal paths.
+
+The guard mutation replay now includes a malformed expression with
+no redirect. Without the immediate return in cs_source_routes, a
+later route diagnostic overwrites the expression error. All 95
+focused guard combinations matched Rust on the unmodified reader
+and 68 differed when the check was removed.
+The 42 three-arm tests passed and 2196 native responses matched
+Wasm byte for byte.
+
+## Slot declarations and hole sites
+
+Source declarations retain both the presence of a slot on Component
+and the ordered names in VNextSyntax. Header slots accept the optional
+marker and type spelling. The grouped slot map is ordered by component.
+The expression log's hole tag shares a number with the file's view
+extents. Translation before committing the expression distinguishes
+them. Node and expression holes publish spans in a single traversal
+of the surviving log. A disabled member rolls back its holes too.
+Fourteen further programs and two region walks matched Rust. All
+44 three-arm tests passed.
+All 2212 native responses matched Wasm byte for byte.
+
+## Prop defaults and absent values
+
+The source reader stores defaults in the ordered VNextSyntax map,
+with both parts of the key sorted. A disabled component contributes
+no defaults. At each use an explicit value wins over a default.
+A missing input produces an absent identifier at the use site and
+contributes its name to a single ordered diagnostic. The same
+operand scan handles nested none and empty list typing, skipping
+already typed expressions and arrow bodies. The checks cover
+1927 source projections, 114 table comparisons, 18 operand paths
+and 20 ordered refusals. All 46 three-arm tests passed.
+All 2270 native responses matched Wasm byte for byte.
+
+## Injection and provider scope
+
+Provider entries link to their nearest enclosing value. Each frame
+and each saved fill keeps its own head. An injected expression uses
+the environment of its provider. Slot children consult the head at
+their use site. Missing injects contribute one ordered message and
+leave absent operands, as missing props do. The tests compare the
+provider span through a forwarded argument and check shadowing on
+both sides of a slot. The 47 three-arm tests passed. All 2307 native
+responses matched Wasm byte for byte, including 28 operand paths,
+26 ordered errors and 135 instance and thunk tables.
+
+The checked walker resolves list and let inputs before introducing
+their binders. It installs the loop item before the key and closes
+the option binding before walking the none arm. The first comparison
+missed the #view0 suffix on root locals. Root and nested binders now
+use their own serial. The reader also parses disabled view nodes and
+restores the original stack, rows and side tables after each subtree.
+The 49 tests agreed on all three engines. All 2358 native and Wasm
+responses matched, including 1961 Rust source projections, 36 region
+walks and 138 instance and thunk tables.
+
+The source adapter now consumes the app grammar's grant triples.
+A disabled declaration ignores an earlier app for duplicate checking.
+The normalized comparison distinguishes missing root errors from
+parse errors. All 27 new fixtures agreed with Rust. The 50 tests
+passed on all three engines. All 2385 native responses matched Wasm.

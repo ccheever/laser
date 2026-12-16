@@ -31,5 +31,21 @@ fn te_record_flow() {
         }
         assert_eq!(items.items(), twin.items());
     }
+    use crate::items as audit_items;
+    let styles=[TextStyle::default(),
+                TextStyle {white_space:exact_layout::WhiteSpace::PreLine,..Default::default()}];
+    for input in audit_cases!(audit_items) {
+        trace.extend([input.text().len(),input.items().len()]);
+        trace.extend(input.text().bytes().map(usize::from));
+        for row in input.items() {
+            trace.extend([row.bytes.start,row.bytes.end,row.source.start,row.source.end,row.style]);
+        }
+        let output=crate::whitespace::phase_one(&input,&styles);
+        trace.push(output.cells.len());
+        for (i,c) in output.cells.iter().enumerate() {
+            trace.extend([c.byte(),c.ch() as usize,output.source_start(i),output.source_end(i),
+                          c.is_undecorated_empty() as usize,output.style(i)]);
+        }
+    }
     println!("FLOW_TRACE {trace:?}");
 }

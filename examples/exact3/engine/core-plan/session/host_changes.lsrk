@@ -1,0 +1,50 @@
+// Inputs are terminal surface, host facts, window page, explicit
+// sources and read-only facts. Keep the provider flags stable while
+// requests are outstanding. An invalid request for the given kind returns zero.
+pub fn cp_session_host_change(kind: u32, data, book, live: bool, request: u32, yes: bool) -> u32:
+	facets no_gc
+	if request==0:
+		if yes or kind>4: return 0
+		if kind==0 and data and book: return 1
+		if kind==1:
+			if data and book: return 2
+			return 5
+		if kind==2 and book: return 6
+		if kind==3 and data: return 7
+		if kind==4 and data and book: return 18
+		return 15
+	if kind==0 and data and book:
+		if request==1:
+			if yes: return 8
+			return 15
+		if request==8:
+			if yes: return 16
+			return 11
+		if request==11 and yes: return 17
+	if kind==1 and data and book:
+		if request==2:
+			if not yes: return 5
+			if live: return 4
+			return 9
+		if request==4 and live and yes: return 9
+		if request==9:
+			if yes: return 16
+			return 12
+		if request==12 and yes:
+			if live: return 14
+			return 17
+		if request==14 and live and yes: return 17
+	if kind==2 and book:
+		if request==6:
+			if yes: return 3
+			return 15
+		if request==3 and yes: return 10
+		if request==13 and yes: return 17
+	if kind==3 and data and request==7:
+		if yes: return 10
+		return 15
+	if request==10 and ((kind==2 and book) or (kind==3 and data)):
+		if yes: return 16
+		if kind==2: return 13
+		return 17
+	return 0

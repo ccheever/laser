@@ -15,21 +15,27 @@ repeat an external effect.
 | release::build and push | xcli_build and xcli_push | K owns platform and profile choice, staging order and cleanup. Platform providers retain the plan and file handles until completion. |
 | release::symbolicate and migrate | xcli_symbolicate and xcli_migrate | K selects the operation, coordinates foreign results and owns publication. |
 
-This table describes the planned interfaces. The root coverage ledger
-records which decisions have passed differential testing.
+Each source file is partial. The [group ledger](coverage.csv) records
+the evidence for the seven assigned files. The [report](REPORT.md)
+lists the provider and integration work still needed.
 
 ## Replay interface
 
-The provider retains the session result. The adapter serializes the
-typed value once. K reads the compact JSON, visits claims before
-properties and accepts a counterexample only if every command can be
-issued. A packet is a sequence of length-prefixed explanations, each
+The provider retains the session result. xcli_session_step requests
+borrowed fields by collection, claim and input ordinal. It visits
+claims before properties and accepts a counterexample only if every
+command can be issued. XcliSessionReplays holds the committed and
+pending extents, fact offset and validity. A bad input rolls the
+cursor back to the committed boundary. Only committed bytes reach
+the Next constructor. The compact JSON entries xcli_verify and
+xcli_wait remain available for callers with serialized documents. A packet is a sequence of length-prefixed explanations, each
 followed by a count and a list of argument vectors. Counts and byte
 lengths are little-endian u32. A negative length of −1 requests space.
 Zero means no commands. The caller drops all bytes on a short result.
 
-Run ./release/check.sh for both oracles and the K checks, with k to
-use committed inputs only and bench for paired samples. The full
+Run `./check.sh` from this directory for the Rust comparisons, K tests,
+mutations and stock and adapted Cargo suites. Use `./check.sh k` for
+the committed inputs and `./check.sh bench` for paired samples. The full
 Cargo overlay preserves the original embedded tests and both session
 providers. See the [study](research.md) for the limits of this adapter.
 
@@ -218,3 +224,111 @@ directory reader releases the incoming path. The policy retains
 filesystem authority. K owns the names after the listing ends.
 Each walk uses its own buffers. The current ABI has a u32 limit
 on the combined path bytes.
+
+## Release lane interface
+
+The table above covers all ten public functions. The inherited private
+xcli_release_step selects update actions only. The new iOS boundary
+xcli_ios drives build_ios after xcli_build admits the host and profile.
+K owns request order, refusal precedence, destination selection and the
+result packet. The host holds the borrowed SDK, development metadata,
+classification, resolved pack and product until the last call. Apple
+stamp owns its classification and publication. A retry on a short loan
+keeps the same completion. No signing or publication runs twice.
+
+The oracle has 6,877 lines of Rust, Python and JS outside adapter/,
+605 lines of K test helpers and 2,134 lines of Rust adapters. These
+are scaffolding. The ledger counts only the original Rust paths.
+Run from this directory with RUST_TREE set to the pinned workspace and
+the compiler and scratch variables described in PORTING.md.
+
+### iOS requests
+
+The eight words in xcli_ios carry the previous operation (initially 0),
+release, plan, unsigned, Apple host, explicit output, explicit SDK and
+allow-unpinned. The other loans carry SDK, admitted profile, destination,
+error code and text, classification and stamped product. A failed
+completion is distinct from an empty message. Return −1 requests more
+private space and −2 rejects an invalid transfer.
+
+The first result word requests SDK parsing (1), host facts (2),
+development metadata (3), classification (4), pack resolution (5)
+or stamping (6). The host performs each requested service once. Action
+6 supplies the signer choice, pin policy and destination. Terminal 0
+is a diagnostic, 7 selects the existing signing refusal and 8 supplies
+a framed JSON result followed by text. The host still serializes the
+provider types and converts diagnostic fields to the exact-op types.
+
+The deterministic harness compares the original build_ios with the
+runtime adapter on the same services. It compares calls, arguments,
+findings, text and structured values before recording packet vectors.
+The Cargo overlay uses the real services. It retains the stock table,
+parser and other CLI handlers outside this group.
+
+### macOS requests
+
+xcli_macos checks the original options before requesting host facts
+(1). The trimmed identity and its original presence are separate.
+A plan can publish a null mode when no host is available. The provider
+runs only on request 5. It borrows a trimmed notary profile and the
+export suffix selected by K. K selects the packaged runtime flag if
+a disk image exists, handles admission and tool errors, and formats
+the terminal result. The presentation service still maps refusals
+to diagnostics using the admission context. The packager and host hold
+paths and product handles until K publishes a result. The harness uses
+deterministic packaging services. It never notarizes a bundle.
+
+### Update publication
+
+The K writer in success.lsrk takes the Update fields from the provider
+and returns both the result and its text through XcliProviderSuccess.
+The provider handle is a packet-local offset, 4, to the framed JSON.
+The display text follows with its own length. Only a successful return
+publishes the two offsets. The unchanged toolchain client writer
+under vendor/client formats statuses and clock warnings. The VerifiedCatalog
+writer consumes header, release, part and finish calls in that order.
+Rust supplies borrowed rows from exact-toolchain. K tracks unconsumed
+counts, writes the optional version only when present and shortens
+each displayed hash to twelve Unicode scalar values. It publishes
+JSON and display offsets through the same record for steps 7 to 12.
+Short calls keep the committed cursors intact for retry.
+
+### Borrowed symbol locations
+
+The symbol driver uses the shared XcliFaultAndArchive record. Slots
+4 and 8 denote the two path loans, 12 and 16 the typed records, and
+20 the read failure. Slot zero is absent. xcli_archive_advance moves
+from phase 0 to 1 or 2, then from 2 to 3 or 4. Only phase 4 lends both
+typed records to the resolver. The OS reads and the Delivery decoders
+remain foreign. The adapter borrows the fault ID list.
+
+xcli_archive_site consumes one borrowed key and its location from
+the table selected by K. A three-word loan holds the used key bytes,
+location bytes and row count. Status 1 or 2 requests more space for
+that column. The host retains the same borrowed row for retry.
+K writes both columns and publishes the three counts together on 0.
+The host no longer clones the archive's symbol map or the fault IDs.
+
+### Build receipt transfers
+
+xcli_lookup edits XcliReceiptLookup. The directory is slot 4, the
+optional app root is 8, the revision response is 12 and the web
+provider result is 16. Errors retain the failing slot. Return 1
+requests the lookup, 2 selects build projection, 3 selects refusal
+and 0 rejects an invalid or repeated completion. The request keeps
+the borrowed paths and record alive. xcli_record_append consumes
+the header, each step and input, optional publication and selection
+rows, replacement input and final revision. K writes the BuildRecord
+JSON used by the unchanged host and session API display providers.
+
+### Focused checks
+
+The earlier fault batches use their original controller dependency
+prefix. Each new consumer has a separate fast mutation check against
+the staged K helpers and the Rust vectors. Run the full group check
+to verify the cached inputs. The command also builds separate Rust
+drivers for skip, replacement and Rust-answer bypass tests. See
+research.md for the control protocol. The real Cargo comparison
+always links the clean generated bindings. Small compiler examples
+in repro/ illustrate the remaining limits and intentionally fail
+when built on Update 7.

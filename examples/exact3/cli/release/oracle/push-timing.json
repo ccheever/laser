@@ -1,281 +1,281 @@
 {
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "host": "macOS-27.3-arm64-arm-64bit",
   "profile": {
     "samples": [
       {
         "rust": {
-          "ns": 7571250,
-          "rss_bytes": 9617408
+          "ns": 1058833,
+          "rss_bytes": 7536640
         },
         "adapter": {
-          "ns": 11593833,
-          "rss_bytes": 9551872
+          "ns": 2803583,
+          "rss_bytes": 7471104
         },
         "control": {
-          "ns": 1174583,
-          "rss_bytes": 9633792
+          "ns": 1449542,
+          "rss_bytes": 7585792
         }
       },
       {
         "rust": {
-          "ns": 1888917,
-          "rss_bytes": 9617408
+          "ns": 1019583,
+          "rss_bytes": 7536640
         },
         "control": {
-          "ns": 1913083,
-          "rss_bytes": 9715712
+          "ns": 1561416,
+          "rss_bytes": 7585792
         },
         "adapter": {
-          "ns": 15920208,
-          "rss_bytes": 9519104
+          "ns": 2236375,
+          "rss_bytes": 7503872
         }
       },
       {
         "adapter": {
-          "ns": 15654542,
-          "rss_bytes": 9584640
+          "ns": 2584458,
+          "rss_bytes": 7454720
         },
         "rust": {
-          "ns": 15047125,
-          "rss_bytes": 9617408
+          "ns": 1384250,
+          "rss_bytes": 7569408
         },
         "control": {
-          "ns": 2664541,
-          "rss_bytes": 9584640
+          "ns": 1433916,
+          "rss_bytes": 7569408
         }
       },
       {
         "adapter": {
-          "ns": 7211459,
-          "rss_bytes": 9633792
+          "ns": 3871667,
+          "rss_bytes": 7503872
         },
         "control": {
-          "ns": 4148834,
-          "rss_bytes": 9617408
+          "ns": 941958,
+          "rss_bytes": 7569408
         },
         "rust": {
-          "ns": 24705208,
-          "rss_bytes": 9666560
+          "ns": 1372083,
+          "rss_bytes": 7569408
         }
       },
       {
         "control": {
-          "ns": 942291,
-          "rss_bytes": 9682944
+          "ns": 591875,
+          "rss_bytes": 7536640
         },
         "rust": {
-          "ns": 728209,
-          "rss_bytes": 9666560
+          "ns": 1386625,
+          "rss_bytes": 7553024
         },
         "adapter": {
-          "ns": 1719125,
-          "rss_bytes": 9502720
+          "ns": 2372375,
+          "rss_bytes": 7503872
         }
       },
       {
         "control": {
-          "ns": 9151709,
-          "rss_bytes": 9601024
+          "ns": 1197625,
+          "rss_bytes": 7553024
         },
         "adapter": {
-          "ns": 3597875,
-          "rss_bytes": 9551872
+          "ns": 3179250,
+          "rss_bytes": 7553024
         },
         "rust": {
-          "ns": 4324000,
-          "rss_bytes": 9617408
+          "ns": 1731458,
+          "rss_bytes": 7602176
         }
       },
       {
         "rust": {
-          "ns": 1070208,
-          "rss_bytes": 9617408
+          "ns": 1388458,
+          "rss_bytes": 7536640
         },
         "adapter": {
-          "ns": 17225042,
-          "rss_bytes": 9584640
+          "ns": 3253834,
+          "rss_bytes": 7503872
         },
         "control": {
-          "ns": 3673625,
-          "rss_bytes": 9617408
+          "ns": 1411209,
+          "rss_bytes": 7536640
         }
       },
       {
         "rust": {
-          "ns": 13816667,
-          "rss_bytes": 9633792
+          "ns": 1008125,
+          "rss_bytes": 7569408
         },
         "control": {
-          "ns": 8852583,
-          "rss_bytes": 9650176
+          "ns": 806291,
+          "rss_bytes": 7569408
         },
         "adapter": {
-          "ns": 10117750,
-          "rss_bytes": 9584640
+          "ns": 1808416,
+          "rss_bytes": 7520256
         }
       },
       {
         "adapter": {
-          "ns": 3300292,
-          "rss_bytes": 9486336
+          "ns": 3364000,
+          "rss_bytes": 7454720
         },
         "rust": {
-          "ns": 1009333,
-          "rss_bytes": 9568256
+          "ns": 1060209,
+          "rss_bytes": 7585792
         },
         "control": {
-          "ns": 940791,
-          "rss_bytes": 9584640
+          "ns": 1459167,
+          "rss_bytes": 7553024
         }
       },
       {
         "adapter": {
-          "ns": 3065500,
-          "rss_bytes": 9535488
+          "ns": 2996625,
+          "rss_bytes": 7471104
         },
         "control": {
-          "ns": 972084,
-          "rss_bytes": 9584640
+          "ns": 1607292,
+          "rss_bytes": 7585792
         },
         "rust": {
-          "ns": 928750,
-          "rss_bytes": 9666560
+          "ns": 1380208,
+          "rss_bytes": 7536640
         }
       },
       {
         "control": {
-          "ns": 814750,
-          "rss_bytes": 9601024
+          "ns": 2644833,
+          "rss_bytes": 7553024
         },
         "rust": {
-          "ns": 755000,
-          "rss_bytes": 9584640
+          "ns": 1338666,
+          "rss_bytes": 7569408
         },
         "adapter": {
-          "ns": 6457209,
-          "rss_bytes": 9584640
+          "ns": 3680083,
+          "rss_bytes": 7487488
         }
       },
       {
         "control": {
-          "ns": 855917,
-          "rss_bytes": 9682944
+          "ns": 1953333,
+          "rss_bytes": 7602176
         },
         "adapter": {
-          "ns": 6182458,
-          "rss_bytes": 9551872
+          "ns": 4861667,
+          "rss_bytes": 7438336
         },
         "rust": {
-          "ns": 4060917,
-          "rss_bytes": 9617408
+          "ns": 1374250,
+          "rss_bytes": 7553024
         }
       },
       {
         "rust": {
-          "ns": 946125,
-          "rss_bytes": 9666560
+          "ns": 1367083,
+          "rss_bytes": 7585792
         },
         "adapter": {
-          "ns": 6140125,
-          "rss_bytes": 9535488
+          "ns": 1810875,
+          "rss_bytes": 7536640
         },
         "control": {
-          "ns": 2753583,
-          "rss_bytes": 9617408
+          "ns": 1423875,
+          "rss_bytes": 7553024
         }
       },
       {
         "rust": {
-          "ns": 3656083,
-          "rss_bytes": 9650176
+          "ns": 825333,
+          "rss_bytes": 7536640
         },
         "control": {
-          "ns": 940791,
-          "rss_bytes": 9633792
+          "ns": 824083,
+          "rss_bytes": 7569408
         },
         "adapter": {
-          "ns": 1698041,
-          "rss_bytes": 9519104
+          "ns": 2658167,
+          "rss_bytes": 7454720
         }
       },
       {
         "adapter": {
-          "ns": 5458542,
-          "rss_bytes": 9584640
+          "ns": 1800583,
+          "rss_bytes": 7553024
         },
         "rust": {
-          "ns": 894708,
-          "rss_bytes": 9584640
+          "ns": 1405000,
+          "rss_bytes": 7553024
         },
         "control": {
-          "ns": 4211375,
-          "rss_bytes": 9633792
+          "ns": 2032416,
+          "rss_bytes": 7569408
         }
       },
       {
         "adapter": {
-          "ns": 12313834,
-          "rss_bytes": 9617408
+          "ns": 2810541,
+          "rss_bytes": 7553024
         },
         "control": {
-          "ns": 747916,
-          "rss_bytes": 9633792
+          "ns": 2606250,
+          "rss_bytes": 7585792
         },
         "rust": {
-          "ns": 965500,
-          "rss_bytes": 9633792
+          "ns": 1653125,
+          "rss_bytes": 7569408
         }
       },
       {
         "control": {
-          "ns": 10778417,
-          "rss_bytes": 9617408
+          "ns": 1390167,
+          "rss_bytes": 7553024
         },
         "rust": {
-          "ns": 949084,
-          "rss_bytes": 9617408
+          "ns": 6697125,
+          "rss_bytes": 7585792
         },
         "adapter": {
-          "ns": 8678583,
-          "rss_bytes": 9633792
+          "ns": 2186833,
+          "rss_bytes": 7471104
         }
       },
       {
         "control": {
-          "ns": 1432291,
-          "rss_bytes": 9568256
+          "ns": 3561583,
+          "rss_bytes": 7569408
         },
         "adapter": {
-          "ns": 1717833,
-          "rss_bytes": 9568256
+          "ns": 3992791,
+          "rss_bytes": 7471104
         },
         "rust": {
-          "ns": 1158500,
-          "rss_bytes": 9650176
+          "ns": 1381916,
+          "rss_bytes": 7569408
         }
       }
     ],
     "invocations": 1472,
     "control": {
-      "ns": 1672687.0,
-      "rss_bytes": 9715712,
-      "percent": 2.972599307563517,
-      "low": -48.40183845958893,
-      "high": 70.52378625466064
+      "ns": 1441729.0,
+      "rss_bytes": 7602176,
+      "percent": 10.303564566913202,
+      "low": -10.086092787636113,
+      "high": 43.397027378893824
     },
     "adapter": {
-      "ns": 6319833.5,
-      "rss_bytes": 9633792,
-      "percent": 181.52664413658908,
-      "low": 26.158779314271218,
-      "high": 645.8990423356694
+      "ns": 2807062.0,
+      "rss_bytes": 7553024,
+      "percent": 118.22806895029086,
+      "low": 75.23699032622181,
+      "high": 178.54056874860407
     },
     "rust": {
-      "ns": 1114354.0,
-      "rss_bytes": 9666560,
+      "ns": 1377229.0,
+      "rss_bytes": 7602176,
       "percent": 0.0,
       "low": 0.0,
       "high": 0.0
@@ -285,275 +285,275 @@
     "samples": [
       {
         "rust": {
-          "ns": 435875292,
-          "rss_bytes": 10371072
+          "ns": 51477125,
+          "rss_bytes": 8306688
         },
         "adapter": {
-          "ns": 218223167,
-          "rss_bytes": 9863168
+          "ns": 43926250,
+          "rss_bytes": 7831552
         },
         "control": {
-          "ns": 200637417,
-          "rss_bytes": 10321920
+          "ns": 39584917,
+          "rss_bytes": 8323072
         }
       },
       {
         "rust": {
-          "ns": 121000375,
-          "rss_bytes": 10338304
+          "ns": 37331125,
+          "rss_bytes": 8306688
         },
         "control": {
-          "ns": 431653042,
-          "rss_bytes": 10338304
+          "ns": 39534417,
+          "rss_bytes": 8290304
         },
         "adapter": {
-          "ns": 510546167,
-          "rss_bytes": 9928704
+          "ns": 47487416,
+          "rss_bytes": 7766016
         }
       },
       {
         "adapter": {
-          "ns": 188253459,
-          "rss_bytes": 9748480
+          "ns": 47068292,
+          "rss_bytes": 7831552
         },
         "rust": {
-          "ns": 235919083,
-          "rss_bytes": 10469376
+          "ns": 58284792,
+          "rss_bytes": 8339456
         },
         "control": {
-          "ns": 344059125,
-          "rss_bytes": 10403840
+          "ns": 34142292,
+          "rss_bytes": 8339456
         }
       },
       {
         "adapter": {
-          "ns": 188304708,
-          "rss_bytes": 9895936
+          "ns": 44253666,
+          "rss_bytes": 7831552
         },
         "control": {
-          "ns": 230027792,
-          "rss_bytes": 10371072
+          "ns": 37570333,
+          "rss_bytes": 8273920
         },
         "rust": {
-          "ns": 359083208,
-          "rss_bytes": 10403840
+          "ns": 35817791,
+          "rss_bytes": 8323072
         }
       },
       {
         "control": {
-          "ns": 383517959,
-          "rss_bytes": 10354688
+          "ns": 43908459,
+          "rss_bytes": 8323072
         },
         "rust": {
-          "ns": 335455541,
-          "rss_bytes": 10371072
+          "ns": 45738083,
+          "rss_bytes": 8339456
         },
         "adapter": {
-          "ns": 507037917,
-          "rss_bytes": 9895936
+          "ns": 32150750,
+          "rss_bytes": 7831552
         }
       },
       {
         "control": {
-          "ns": 291304833,
-          "rss_bytes": 10403840
+          "ns": 27979542,
+          "rss_bytes": 8306688
         },
         "adapter": {
-          "ns": 369140459,
-          "rss_bytes": 9814016
+          "ns": 33634000,
+          "rss_bytes": 7847936
         },
         "rust": {
-          "ns": 357970542,
-          "rss_bytes": 10371072
+          "ns": 25284292,
+          "rss_bytes": 8323072
         }
       },
       {
         "rust": {
-          "ns": 326182208,
-          "rss_bytes": 10420224
+          "ns": 32758125,
+          "rss_bytes": 8306688
         },
         "adapter": {
-          "ns": 615232000,
-          "rss_bytes": 9814016
+          "ns": 38351625,
+          "rss_bytes": 7831552
         },
         "control": {
-          "ns": 431381917,
-          "rss_bytes": 10354688
+          "ns": 27050417,
+          "rss_bytes": 8306688
         }
       },
       {
         "rust": {
-          "ns": 373412917,
-          "rss_bytes": 10420224
+          "ns": 29327625,
+          "rss_bytes": 8273920
         },
         "control": {
-          "ns": 211697750,
-          "rss_bytes": 10420224
+          "ns": 29939916,
+          "rss_bytes": 8323072
         },
         "adapter": {
-          "ns": 178614000,
-          "rss_bytes": 9846784
+          "ns": 45850333,
+          "rss_bytes": 7831552
         }
       },
       {
         "adapter": {
-          "ns": 284252583,
-          "rss_bytes": 9928704
+          "ns": 38156459,
+          "rss_bytes": 7847936
         },
         "rust": {
-          "ns": 265669625,
-          "rss_bytes": 10371072
+          "ns": 41693542,
+          "rss_bytes": 8306688
         },
         "control": {
-          "ns": 254670042,
-          "rss_bytes": 10436608
+          "ns": 36525625,
+          "rss_bytes": 8323072
         }
       },
       {
         "adapter": {
-          "ns": 279132250,
-          "rss_bytes": 9961472
+          "ns": 37502458,
+          "rss_bytes": 7815168
         },
         "control": {
-          "ns": 389517542,
-          "rss_bytes": 10371072
+          "ns": 30473708,
+          "rss_bytes": 8323072
         },
         "rust": {
-          "ns": 534602708,
-          "rss_bytes": 10354688
+          "ns": 29540500,
+          "rss_bytes": 8306688
         }
       },
       {
         "control": {
-          "ns": 509978541,
-          "rss_bytes": 10403840
+          "ns": 29754250,
+          "rss_bytes": 8273920
         },
         "rust": {
-          "ns": 271689333,
-          "rss_bytes": 10354688
+          "ns": 38543167,
+          "rss_bytes": 8224768
         },
         "adapter": {
-          "ns": 579465250,
-          "rss_bytes": 9699328
+          "ns": 50747708,
+          "rss_bytes": 7831552
         }
       },
       {
         "control": {
-          "ns": 447625334,
-          "rss_bytes": 10420224
+          "ns": 26935917,
+          "rss_bytes": 8323072
         },
         "adapter": {
-          "ns": 427927709,
-          "rss_bytes": 9764864
+          "ns": 32699750,
+          "rss_bytes": 7864320
         },
         "rust": {
-          "ns": 528599625,
-          "rss_bytes": 10403840
+          "ns": 26055750,
+          "rss_bytes": 8306688
         }
       },
       {
         "rust": {
-          "ns": 381206959,
-          "rss_bytes": 10420224
+          "ns": 25469083,
+          "rss_bytes": 8290304
         },
         "adapter": {
-          "ns": 462380000,
-          "rss_bytes": 9764864
+          "ns": 37722959,
+          "rss_bytes": 7831552
         },
         "control": {
-          "ns": 318592708,
-          "rss_bytes": 10420224
+          "ns": 27004000,
+          "rss_bytes": 8273920
         }
       },
       {
         "rust": {
-          "ns": 388062417,
-          "rss_bytes": 10403840
+          "ns": 31138375,
+          "rss_bytes": 8372224
         },
         "control": {
-          "ns": 117546375,
-          "rss_bytes": 10403840
+          "ns": 32489500,
+          "rss_bytes": 8290304
         },
         "adapter": {
-          "ns": 370968042,
-          "rss_bytes": 9781248
+          "ns": 40140708,
+          "rss_bytes": 7815168
         }
       },
       {
         "adapter": {
-          "ns": 142703917,
-          "rss_bytes": 9928704
+          "ns": 36699709,
+          "rss_bytes": 7700480
         },
         "rust": {
-          "ns": 161045875,
-          "rss_bytes": 10403840
+          "ns": 33430375,
+          "rss_bytes": 8323072
         },
         "control": {
-          "ns": 98957833,
-          "rss_bytes": 10371072
+          "ns": 25793625,
+          "rss_bytes": 8273920
         }
       },
       {
         "adapter": {
-          "ns": 126112792,
-          "rss_bytes": 9912320
+          "ns": 35366375,
+          "rss_bytes": 7847936
         },
         "control": {
-          "ns": 105603958,
-          "rss_bytes": 10289152
+          "ns": 25572292,
+          "rss_bytes": 8306688
         },
         "rust": {
-          "ns": 274421584,
-          "rss_bytes": 10403840
+          "ns": 39303583,
+          "rss_bytes": 8339456
         }
       },
       {
         "control": {
-          "ns": 436091208,
-          "rss_bytes": 10420224
+          "ns": 34246584,
+          "rss_bytes": 8339456
         },
         "rust": {
-          "ns": 582906125,
-          "rss_bytes": 10420224
+          "ns": 53004250,
+          "rss_bytes": 8306688
         },
         "adapter": {
-          "ns": 307265125,
-          "rss_bytes": 9797632
+          "ns": 91453292,
+          "rss_bytes": 7831552
         }
       },
       {
         "control": {
-          "ns": 273827500,
-          "rss_bytes": 10403840
+          "ns": 88148041,
+          "rss_bytes": 8323072
         },
         "adapter": {
-          "ns": 214751625,
-          "rss_bytes": 9781248
+          "ns": 55512542,
+          "rss_bytes": 7831552
         },
         "rust": {
-          "ns": 382774417,
-          "rss_bytes": 10387456
+          "ns": 40659500,
+          "rss_bytes": 8306688
         }
       }
     ],
     "invocations": 1664,
     "control": {
-      "ns": 304948770.5,
-      "rss_bytes": 10436608,
-      "percent": -21.90497799707903,
-      "low": -37.24663487069259,
-      "high": 5.093591826447069
+      "ns": 31481604.0,
+      "rss_bytes": 8339456,
+      "percent": -0.9562290789350394,
+      "low": -22.82326751373686,
+      "high": 4.339099262565882
     },
     "adapter": {
-      "ns": 295758854.0,
-      "rss_bytes": 9961472,
-      "percent": -15.217148737013314,
-      "low": -47.42348184507898,
-      "high": 14.144227695656909
+      "ns": 39246166.5,
+      "rss_bytes": 7864320,
+      "percent": 26.2259276726475,
+      "low": 0.6480020411686107,
+      "high": 32.343952531992024
     },
     "rust": {
-      "ns": 358526875.0,
-      "rss_bytes": 10469376,
+      "ns": 36574458.0,
+      "rss_bytes": 8372224,
       "percent": 0.0,
       "low": 0.0,
       "high": 0.0

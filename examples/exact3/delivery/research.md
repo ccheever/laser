@@ -305,14 +305,14 @@ files, including the case of a successful rename followed by failed sync.
 
 | Component | Lines | What the count includes |
 | --- | ---: | --- |
-| Local K | 2,771 | Handwritten product files |
+| Local K | 3,090 | Handwritten product files |
 | Generated K data | 1 | Unicode Debug range constant |
 | Borrowed K | 1,790 | Trust, SHA-256, SHA-512 and base 007 text |
-| Driver Rust | 3,652 | Includes both delivery and trust fragments |
-| Driver Python | 655 | Installer plus inline Rust replacements |
-| Integration and timing helpers | 1,217 | 683 Rust, 534 Python under adapter |
-| Remaining oracle and runner | 3,699 | 1,224 Rust, 1,882 K, 573 Python, 11 JavaScript and 9 shell |
-| Matching original delivery lines | 2,068 | Of 4,404 physical source lines |
+| Driver Rust | 3,817 | Includes both delivery and trust fragments |
+| Driver Python | 714 | Installer plus inline Rust replacements |
+| Integration and timing helpers | 1,819 | 1,227 Rust, 592 Python under adapter |
+| Remaining oracle and runner | 4,532 | 1,409 Rust, 2,501 K, 602 Python, 11 JavaScript and 9 shell |
+| Matching original delivery lines | 2,017 | Of 4,404 physical source lines |
 | Matching original trust lines | 197 | Of 269 lines in the replaced trust lib.rs. Sibling modules are unlinked |
 
 The two matching-line estimates use exact ordered blocks from Python
@@ -550,7 +550,7 @@ Ordered contract comparisons advance one or both cursors on each step.
 
 ## Paired timing and memory
 
-[observed] [Current samples](oracle/paired.txt) on 3214567e and Rust
+[observed] Samples at ed5c086bf8 on 3214567e and Rust
 1.100.1 gave median elapsed times of 12.808 ms Rust, 7.017 ms K and
 12.810 ms Rust control. The combined process peaked at 45,112 KiB.
 Every run admitted 40,000 of 140,000 keys. The first historical run
@@ -576,7 +576,7 @@ excluded. The K run here includes all remaining Rust work.
 The median within-pair increase was 15.182 ms. The wait4 high-water
 mark can include memory inherited from the Python launcher before exec.
 These equal readings cannot resolve the memory used by delivery itself.
-A [separate Linux measurement](oracle/linux-rss.csv) with GNU time
+A separate Linux measurement at that revision with GNU time
 (`command time -f %M` on each release executable) measured 1,536 KiB
 for the combined telemetry run. Rust measured 2,304 KiB three times.
 The mixed arm measured 2,304 KiB twice and 3,072 KiB once. Each launch
@@ -597,7 +597,7 @@ unchecked thread-safety assertion. The complete owner and diagnostics
 are in the lane's BLOCKERS.md. A compiler-supported transferable owner
 would address this separate storage issue.
 
-## Checked result
+## Checked result before moving the store rows
 
 [observed] The full check at 3ed1867bc7 on compiler 3214567e
 covered the two audit gaps. It passed 555 tests per Laser arm, 552
@@ -654,7 +654,7 @@ recorded six of the eight exports in files.lsrk. The Apple dependent
 and the supplemental signed bundle test reached the other two,
 del_bundle and del_lookup. The host row remains partial.
 
-## Final signed comparison
+## Signed comparison before moving the store rows
 
 [observed] 1,404 compared schedules passed. The runner paired one
 successful signed journey and one callback cancellation with 701
@@ -674,3 +674,370 @@ directory, collection and asset implementations use caller-supplied
 storage and primitive host requests. The other seven source rows remain
 partial at rung 2. In particular a request to read a manifest can still
 reach a Rust JSON decoder outside these three files.
+
+## Store rows and checkpoint writers on 3214567e
+
+[observed] After the merge at eb226e467b, the unchanged baseline passed
+on Linux. Lean approved 2,394 sites with 1,232 residuals. The 503 vectors
+contributed to 581 tests on each native and Pilot arm, 578 on Wasm.
+All 154 fixed changes failed. Both Cargo suites passed 126 with one
+ignored. There were 15 million generated comparisons plus one million
+live seeks, 122 omission checks, 153 challenged sites, six reply probes
+and 1,404 matched schedules. Seven needed multiple directory orders.
+The program previously recorded 675 refusals in 680 mutation samples.
+
+[observed] The new store and handoff modules import one DelBlob record.
+Each uses a single borrowed array and compacts a prefix in place. The
+repair filter now sees the actual length. On an unsuccessful lookup
+it keeps the row for repair. Inspection distinguishes missing and
+corrupt data from fatal errors. The driver no longer pushes answers
+onto a second list. The Rust fixture keeps the old file descriptor open
+while staging again, so inode reuse cannot hide a replacement.
+
+The release comparison checks the sequence and digest. K emits the
+quarantine filename, signed stage and stage and trust checkpoint headers.
+The authenticated timestamp and targets limits bound the signed output.
+Header bytes reach the existing K frame writer. The trust body, receipt,
+envelope and manifest still use Rust codecs. This prevents a promotion.
+
+[observed] Seven additional native comparisons use a million inputs each.
+Three compare K bytes with the pinned private Rust serializers. Two
+compare with Rust equality and formatting. Two simulate file completions
+and compare the ordered kept rows against Rust filters. Those last two
+are model comparisons. The stock store vectors exercise actual files.
+No new entry takes floating-point arguments.
+
+[observed] The first vector build duplicated digest_hex and imports
+(E0428 and E0252). Reusing the existing prelude fixed both. A zero-length
+fixed array failed LSR0102. The native generator supplies a real empty
+slice. The first sampled changes left eight survivors in store and three
+in handoff. New tests include stale activation, exact-fit buffers,
+short digests, empty inspections, invalid completions and floor equality.
+Both final samples refused 40/40 with the fast command. The other
+15 samples retain their original pins. Total refused was 676/680.
+
+[observed] Integration initially failed E0308 in audit_reply_checkpoint
+because its inputs still had the former generic type. It now supplies
+the same serialized number and oversized string. The first two retries
+failed the live-call check for record.rs:77 in the root-prefix revocation
+case. Activation and staging had bypassed selection. Restoring selection
+only in activation missed that case again. Both now call selection before
+comparing IDs. The targeted test passed normally, failed with the changed
+reply and lost its marker with replay. The full runner resumed after
+validating all completed module fingerprints and rebuilt integration.
+
+[observed] The store revision repeated the nine alternating signed
+pairs on Linux. Median elapsed time was 21.825 ms for Rust and 31.125 ms
+for the mixed build. The median paired difference was 9.348 ms.
+The mixed build took longer in 9 of nine pairs. The median wait4
+peak was 43,008 KiB for Rust and 43,008 KiB for the mixed build.
+The telemetry, K and Rust control medians were 12.365, 5.980 and
+12.080 ms. Separate GNU time samples in fresh stores gave Rust
+peaks of 2,304, 2,304, 2,304 KiB and mixed peaks of
+2,304, 2,304, 2,304 KiB. Combined telemetry peaked at 1,536 KiB.
+The noise and retained Rust prevent any claim of K parity.
+
+[observed] The full store check at 3214567e49 built 17 modules.
+Lean approved 2,465 sites and left 1,278 runtime checks.
+Rust regenerated 537 vectors. Native O3, ASan/UBSan and Pilot
+passed 621 tests each. Wasm passed 618. All 163 fixed mutations failed.
+Both Cargo suites passed 126 and ignored 1. Of 124 delivery cases,
+123 passed and 120 completed K calls. All 3 dependent tests called K.
+The runner rejected the stock substitution, 127 single omissions and
+6 targeted reply changes. Across 130 consumers, all 158 live sites
+passed and every changed reply failed. Rust replay lost all 158 markers
+(152 tests passed, 6 failed). Generated comparisons matched
+22,000,000 inputs, 1,000,000 additional adapter seeks and both
+Unicode checks over 1,112,064 scalars each. All 1,404 Linux schedules
+matched, including 701 errors, 701 crashes, one success and one
+cancellation. There were 11 cases with multiple directory orders and
+1 matched closedir panic.
+
+## Boot transaction on 3214567e
+
+[observed] The adapter no longer installs the Rust change_boot callback.
+An editable DelAttempt contains the stage, armed and crashed flags,
+first pixel, streak, stability and outstanding command. K selects the
+operation, marker request, durable write, first error and which successful
+updates relinquish ownership after dropping the transaction. Launch
+selection compares the raw activation epochs, pending ID and stage in K.
+K writes the launch lock name into 32 bytes including its maximum-width
+epoch. The driver still projects the typed BootRecord, performs the
+requested OS calls and holds the lease. Public serde traits remain in Rust.
+
+[observed] The boot generator extracts all five pinned methods with
+their original closures. A memory transaction supplies an attempt and
+tracks reads, writes and lease release. Each action compares replies and
+the fields of the actual stage variant. Two other generators compare
+lock names and the initial owner selection against Rust formatting
+and a model of the owner predicate. Real store cases cover pre- and
+post-pixel exits and retry after failed persistence. The two former
+callback sites now use one call in a loop. Both previous tests passed
+the normal, changed and replayed controls during development. A new
+site tests the launch name with a lease held across a failed write.
+
+[observed] The first fast sweep left 13 changes. Tests now check an
+overlong marker, an absent active release, both outcomes of a new lease,
+counter exhaustion, a cleared streak and individual write and quarantine
+requests. The repeated sweep refused 39/40. At stamp equal to first the
+unchanged stability window already accepts zero elapsed time, so changing
+the earlier less-than comparison to inclusive has the same result.
+The equality vector checks that boundary. The combined sample now has
+675 refusals, five equivalent changes and zero timeouts. The previous
+timing sample belongs to the store revision. The additional boot driver
+and projection cost is included in subsequent integrated measurements.
+
+[observed] The full boot check at 3214567e49 built 17 modules.
+Lean approved 2,490 sites and left 1,284 runtime checks.
+Rust regenerated 548 vectors. Native O3, ASan/UBSan and Pilot
+passed 636 tests each. Wasm passed 633. All 168 fixed mutations failed.
+Both Cargo suites passed 126 and ignored 1. Of 124 delivery cases,
+123 passed and 120 completed K calls. All 3 dependent tests called K.
+The runner rejected the stock substitution, 128 single omissions and
+6 targeted reply changes. Across 131 consumers, all 158 live sites
+passed and every changed reply failed. Rust replay lost all 158 markers
+(152 tests passed, 6 failed). Generated comparisons matched
+29,000,000 inputs, 1,000,000 additional adapter seeks and both
+Unicode checks over 1,112,064 scalars each. All 1,404 Linux schedules
+matched, including 701 errors, 701 crashes, one success and one
+cancellation. There were 6 cases with multiple directory orders and
+1 matched closedir panic.
+
+## Host configuration in lib.rs
+
+[observed] The startup module now chooses the minimum schema and writes
+the bundle ID for DeliveryBootstrap::into_host_config. A present empty
+identifier stays empty. An absent identifier produces the domain, a
+single colon and the channel. The adapter lends at most 4,096 bytes at
+a time and reserves one extra byte for the separator. A split can fall
+inside a UTF-8 scalar. Only the completed output becomes a String.
+Grants, capabilities, PathBuf values and the serde projections still
+belong to Rust. The public trait boundary keeps lib.rs at rung 2.
+
+[observed] Rust supplied 27 new vectors combining empty and non-ASCII
+text, optional minima, zero and u32::MAX. Seeded comparisons evaluate
+the unmodified into_host_config on the same strings and random window
+splits. The initial test tried to rebind a borrowed view and failed
+LSR1013. Dispatching each source directly to the same entry fixed it.
+Eight edits survived the first startup sample. Tests now cover the
+record.json boundary, invalid replies, both recovery choices and a
+failed trust write. The repeated sweep refused 39/40. The remaining
+edit assigns an equal time floor to itself. Combined, 674 of 680 changes
+were refused with six equivalences and zero timeouts. Neither timing
+workload isolates this configuration conversion.
+
+[observed] The full configuration check at 3214567e49 built 17 modules.
+Lean approved 2,505 sites and left 1,286 runtime checks.
+Rust regenerated 575 vectors. Native O3, ASan/UBSan and Pilot
+passed 665 tests each. Wasm passed 662. All 171 fixed mutations failed.
+Both Cargo suites passed 126 and ignored 1. Of 124 delivery cases,
+123 passed and 120 completed K calls. All 3 dependent tests called K.
+The runner rejected the stock substitution, 129 single omissions and
+6 targeted reply changes. Across 132 consumers, all 159 live sites
+passed and every changed reply failed. Rust replay lost all 159 markers
+(152 tests passed, 7 failed). Generated comparisons matched
+30,000,000 inputs, 1,000,000 additional adapter seeks and both
+Unicode checks over 1,112,064 scalars each. All 1,404 Linux schedules
+matched, including 701 errors, 701 crashes, one success and one
+cancellation. There were 10 cases with multiple directory orders and
+1 matched closedir panic.
+
+## Launch inputs in host.rs
+
+[observed] del_launch_input handles the three HostSession JSON entry
+points. K chooses whether to join a relative path, decode the supplied
+assets or an empty object, check the bootstrap, build a schema and
+launch. A failed operation terminates before the next request.
+Rust still performs serde_json parsing and Path operations and converts
+the typed configuration. This change uses startup.lsrk again. Its
+earlier lib.rs sample is retained at the preceding commit.
+
+The native generator extracts all three original entry bodies and
+passes the same inputs to the actual adapter. It compares exact errors
+and serialized HostConfig values. In this generator both sides use
+a JSON-only bootstrap reader and return the configuration at launch.
+It isolates ordering, path resolution and schema fields. It supplies
+no evidence of signature or disk equivalence. The Rust vectors use the
+real signed root and check where each store was created. Two additional
+paths run through the supplemental launch test. The changed entry was
+also challenged in the unmodified host suite. Five mutations survived
+the first sample, involving missing trust and root, embedded schema selection,
+equal ABI and upgrade owner checks. Additional boundary tests refused
+all five. In the repeated sample 40/40 failed at the fast stage.
+The combined sample has 675 refusals, five equivalents and no timeout.
+The signed timing fixture goes directly through Delivery, so it
+does not measure the HostSession JSON entry points.
+
+[observed] The full host check at 3214567e49 built 17 modules.
+Lean approved 2,511 sites and left 1,286 runtime checks.
+Rust regenerated 581 vectors. Native O3, ASan/UBSan and Pilot
+passed 673 tests each. Wasm passed 670. All 174 fixed mutations failed.
+Both Cargo suites passed 126 and ignored 1. Of 124 delivery cases,
+123 passed and 120 completed K calls. All 3 dependent tests called K.
+The runner rejected the stock substitution, 130 single omissions and
+6 targeted reply changes. Across 133 consumers, all 160 live sites
+passed and every changed reply failed. Rust replay lost all 160 markers
+(153 tests passed, 7 failed). Generated comparisons matched
+33,000,000 inputs, 1,000,000 additional adapter seeks and both
+Unicode checks over 1,112,064 scalars each. All 1,404 Linux schedules
+matched, including 701 errors, 701 crashes, one success and one
+cancellation. There were 4 cases with multiple directory orders and
+1 matched closedir panic.
+
+## Record owner and recovery rows
+
+[observed] The document reader no longer receives an inspection function
+or a dummy closure. The closed boot case decodes into a BootRecord slot,
+then K checks the owner and updates the floor. The old floor-only entry
+is now a private helper. Four DelRelease rows and 256 digest bytes let
+K compare the active and healthy releases without a Rust equality test.
+K returns the two booleans consumed by the existing recovery predicate.
+Rust retains the serde decoder, metadata, file identity and lock objects.
+
+The new record generator compares the two pairs with derived Eq on the
+pinned private Release definition, omitting serde annotations. It checks
+a separate owner and floor model, including rejected output state.
+The stock open vectors flip the first, middle and last owner bytes and
+reopen the unmodified owner. The first K test expected bit one for an
+equal healthy pair with a different active release. The diagnostic was
+laser_test_del_recovery_fields. The expected mask is two. All four
+combinations are checked. The first sweep exposed missing zero-length
+replacement and 383-byte header checks. The final sweep refused 40/40.
+The combined tally is 675/680 with five equivalent mutations.
+The signed timing fixture includes record opens and recovery checks.
+For this check the prior call inventory follows the old public floor
+operation to del_restore_boot. That operation calls the private floor
+helper. The previous probe now exercises its caller and a second one
+checks del_match_recovery. The refreshed cases file comes from the
+instrumented run.
+
+[observed] The full record check at 3214567e49 built 17 modules.
+Lean approved 2,523 sites and left 1,291 runtime checks.
+Rust regenerated 585 vectors. Native O3, ASan/UBSan and Pilot
+passed 680 tests each. Wasm passed 677. All 179 fixed mutations failed.
+Both Cargo suites passed 126 and ignored 1. Of 124 delivery cases,
+123 passed and 120 completed K calls. All 3 dependent tests called K.
+The runner rejected the stock substitution, 131 single omissions and
+6 targeted reply changes. Across 132 consumers, all 161 live sites
+passed and every changed reply failed. Rust replay lost all 161 markers
+(154 tests passed, 7 failed). Generated comparisons matched
+35,000,000 inputs, 1,000,000 additional adapter seeks and both
+Unicode checks over 1,112,064 scalars each. All 1,404 Linux schedules
+matched, including 701 errors, 701 crashes, one success and one
+cancellation. There were 6 cases with multiple directory orders and
+1 matched closedir panic.
+
+## Evolution records
+
+[observed] The live adapter now lends a slice of DelSurfaceRow values.
+The first row of each manifest carries the byte store and optional game
+save. Subsequent rows hold shape and outbox ranges, a sourced flag,
+digest and name offset. The variable-width packet contains names only.
+K validates the ranges, merges ordered keys and chooses direct or
+staged recovery. VersionRange const callers and public serde traits
+still require the Rust interfaces in BLOCKERS.md.
+
+The original 65 Rust vectors remain byte-identical. Their private K
+unpacker supplies rows to the same entry as the native adapter. Its
+64-row test scratch is local to these fixed vectors. Native generated
+inputs compare the actual projection with the stock beta and GA
+functions, including errors, changed high digest bits, absent ranges,
+non-ASCII names and staged manifests. A first scratch run paired the
+new fault library with the earlier binding recorder and failed E0425
+and E0433. Restoring the matching library fixed the comparison. The
+first portable build failed LSR0107 because a record slice had no take
+method. Passing and checking the used row count kept the loan bounded.
+The signed timing fixture does not benchmark the OTA evolution table.
+
+Three mutations survived the initial sample. A failing optional outbox
+range, the decimal digit 9 and an empty detail slice now test the
+corresponding guards. The second sample refused 40/40 at the fast
+stage. Across all modules 675/680 were refused and five were equivalent.
+
+[observed] The full evolution check at 3214567e49 built 17 modules.
+Lean approved 2,510 sites and left 1,262 runtime checks.
+Rust regenerated 585 vectors. Native O3, ASan/UBSan and Pilot
+passed 682 tests each. Wasm passed 679. All 181 fixed mutations failed.
+Both Cargo suites passed 126 and ignored 1. Of 124 delivery cases,
+123 passed and 120 completed K calls. All 3 dependent tests called K.
+The runner rejected the stock substitution, 131 single omissions and
+6 targeted reply changes. Across 132 consumers, all 161 live sites
+passed and every changed reply failed. Rust replay lost all 161 markers
+(154 tests passed, 7 failed). Generated comparisons matched
+37,000,000 inputs, 1,000,000 additional adapter seeks and both
+Unicode checks over 1,112,064 scalars each. All 1,404 Linux schedules
+matched, including 701 errors, 701 crashes, one success and one
+cancellation. There were 7 cases with multiple directory orders and
+1 matched closedir panic.
+
+## Fault and telemetry payloads
+
+[observed] K owns the numeric queue rows and cursor. A first call can
+request storage at an absolute index, leaving the cursor unchanged.
+The second call lends the requested page. K moves the DelEvent row and
+commits the cursor together. A private test uses an index above u32::MAX.
+The adapter supplies a maximum of 4,096 rows per loan. It retains heap
+strings, offset vectors, typed rollback identities and reasons. Public
+serde implementations and Rust ownership of this data keep the row
+partial. The old Vec of whole FaultRecord or TelemetrySample values
+is no longer present.
+
+The generator compares both mixed queue implementations directly with
+the stock Rust types, including all fields of drained records, cloning,
+reuse, zero capacity and growth past the page boundary. An initial
+release Wasm build failed with undefined symbol memmove on a whole-row
+copy. Standalone probes linked eight u64 fields and failed at nine.
+Four u32 fields in their original widths reduced the row from 80 to 64
+bytes with no lost values. The first sweep left five survivors. Testing
+a malformed queue loan and an unknown site tag reduced this to three.
+The remaining edits build an unused table for zero lookups, render an
+unused scratch key or compare for equality after equality has already
+been excluded. The first two may cost work despite equal returned values.
+The timing workload for telemetry measures tag validation only.
+
+### Mutation records at this revision
+
+The runner verifies all 17 samples against their inputs. Each sampled
+file contributed 40 edits. The combined result is 673 refusals, seven
+equivalences and zero timeouts. [Survivor notes](mutation-survivors.tsv)
+explain each equivalence. The [manifest](oracle/mutation-runs.tsv)
+records full pins and input hashes. No historical sample is counted as a
+fresh compiler result.
+
+| Pin | Files | Refused / sampled |
+| --- | --- | ---: |
+| 3214567e49 | assets, boot, collection, directory, evolution, faults, handoff, record, startup, store, transfer | 436/440 |
+| 91ed8193ec | boot_bytes, files, host, lifecycle, manifest, wire | 237/240 |
+
+The store, handoff, boot, startup, record, evolution and faults samples
+changed in this round. The startup sample ran separately after the
+crate-root edit and after the host edit. Assets, collection, directory and transfer
+already had samples on the same compiler. The DelBlob declaration has
+no executable lines and is covered by both clients' input hashes.
+
+[observed] The final revision repeated the nine alternating signed
+pairs on Linux. Median elapsed time was 10.403 ms for Rust and 14.993 ms
+for the mixed build. The median paired difference was 4.828 ms.
+The mixed build took longer in 9 of nine pairs. The median wait4
+peak was 43,824 KiB for Rust and 43,824 KiB for the mixed build.
+The telemetry, K and Rust control medians were 10.757, 5.646 and
+10.794 ms. Separate GNU time samples in fresh stores gave Rust
+peaks of 2,304, 2,304, 2,304 KiB and mixed peaks of
+2,304, 3,072, 2,304 KiB. Combined telemetry peaked at 1,536 KiB.
+The noise and retained Rust prevent any claim of K parity.
+
+[observed] The full queue check at 3214567e49 built 17 modules.
+Lean approved 2,519 sites and left 1,266 runtime checks.
+Rust regenerated 585 vectors. Native O3, ASan/UBSan and Pilot
+passed 684 tests each. Wasm passed 681. All 184 fixed mutations failed.
+Both Cargo suites passed 126 and ignored 1. Of 124 delivery cases,
+123 passed and 120 completed K calls. All 3 dependent tests called K.
+The runner rejected the stock substitution, 131 single omissions and
+6 targeted reply changes. Across 132 consumers, all 161 live sites
+passed and every changed reply failed. Rust replay lost all 161 markers
+(154 tests passed, 7 failed). Generated comparisons matched
+39,000,000 inputs, 1,000,000 additional adapter seeks and both
+Unicode checks over 1,112,064 scalars each. All 1,404 Linux schedules
+matched, including 701 errors, 701 crashes, one success and one
+cancellation. There were 7 cases with multiple directory orders and
+1 matched closedir panic.

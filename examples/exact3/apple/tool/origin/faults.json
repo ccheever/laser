@@ -1,0 +1,168 @@
+{
+  "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "identity": "534513cf5eca1b17fee39424d4254144c28b0ef620739810a750646e7d794410",
+  "build": "see per-file receipts",
+  "run": "fixed vectors",
+  "refused": {
+    "at_admit_ios_collection": {
+      "before": "qualify or account",
+      "after": "qualify and account",
+      "test": "test_origin_providers"
+    },
+    "at_build_target_origin_archive": {
+      "before": "stage==6",
+      "after": "stage==5",
+      "test": "test_origin_archive_effects"
+    },
+    "at_origin_account_message": {
+      "before": "declares",
+      "after": "requires",
+      "test": "test_origin_account_message_243"
+    },
+    "at_origin_appkit": {
+      "before": "import AppKit",
+      "after": "import UIKit",
+      "test": "test_origin_build_order"
+    },
+    "at_origin_assets": {
+      "before": "origin.plan",
+      "after": "product.plan",
+      "test": "test_origin_assets_12"
+    },
+    "at_origin_auth_link": {
+      "before": "-framework",
+      "after": "-library",
+      "test": "test_origin_auth_link_7"
+    },
+    "at_origin_build": {
+      "before": "reference or development",
+      "after": "reference and development",
+      "test": "test_origin_build_order"
+    },
+    "at_origin_command": {
+      "before": "startup-probe",
+      "after": "startup_probe",
+      "test": "test_origin_command_94"
+    },
+    "at_origin_compile": {
+      "before": "if session: return 2",
+      "after": "if session: return 1",
+      "test": "test_origin_providers"
+    },
+    "at_origin_directory": {
+      "before": "b\"-projected\"",
+      "after": "b\"-flat\"",
+      "test": "test_origin_directory_119"
+    },
+    "at_origin_entitle": {
+      "before": "if not parent",
+      "after": "if parent",
+      "test": "test_origin_archive_effects"
+    },
+    "at_origin_entitlement": {
+      "before": "Keychain.entitlements.der",
+      "after": "Keychain.entitlements.xml",
+      "test": "test_origin_entitlement_order"
+    },
+    "at_origin_facts": {
+      "before": "facts|4096",
+      "after": "facts|2048",
+      "test": "test_origin_provider_facts"
+    },
+    "at_origin_fragment": {
+      "before": "field>6 and field<grant",
+      "after": "field>=6 and field<grant",
+      "test": "test_origin_windows"
+    },
+    "at_origin_lacking": {
+      "before": "b\", \"",
+      "after": "b\"; \"",
+      "test": "test_origin_lacking_294"
+    },
+    "at_origin_link": {
+      "before": "account and simulator",
+      "after": "account and not simulator",
+      "test": "test_origin_archive_effects"
+    },
+    "at_origin_message": {
+      "before": "served collection",
+      "after": "origin collection",
+      "test": "test_origin_message_328"
+    },
+    "at_origin_product_archive": {
+      "before": "b\"inputs\"",
+      "after": "b\"input\"",
+      "test": "test_origin_build_order"
+    },
+    "at_origin_product_error": {
+      "before": "release host",
+      "after": "debug host",
+      "test": "test_origin_product_error_82"
+    },
+    "at_origin_publish": {
+      "before": "kind>2",
+      "after": "kind>3",
+      "test": "test_origin_publish"
+    },
+    "at_origin_range": {
+      "before": "status!=1",
+      "after": "status==1",
+      "test": "test_origin_range_245"
+    },
+    "at_origin_recipe_flags": {
+      "before": "exact_vectors",
+      "after": "exact_vector",
+      "test": "test_origin_flags"
+    },
+    "at_origin_record": {
+      "before": "var prev: u32=5",
+      "after": "var prev: u32=4",
+      "test": "test_origin_record_191"
+    },
+    "at_origin_select": {
+      "before": "if drawers: return 5",
+      "after": "if drawers: return 0",
+      "test": "test_origin_select_338"
+    },
+    "at_origin_select_in": {
+      "before": "manifest==3: return 4",
+      "after": "manifest==3: return 5",
+      "test": "test_origin_select_in_324"
+    },
+    "at_origin_start_arg": {
+      "before": "_exact_account_origin_begin",
+      "after": "_exact_apple_origin_start",
+      "test": "test_origin_start_arg_9"
+    },
+    "at_origin_startup": {
+      "before": "Origin.h",
+      "after": "Clock.h",
+      "test": "test_origin_startup_18"
+    },
+    "at_origin_suffix": {
+      "before": "b\"-img\"",
+      "after": "b\"-images\"",
+      "test": "test_origin_build_order"
+    },
+    "at_origin_transport": {
+      "before": "and not account",
+      "after": "and account",
+      "test": "test_origin_transport_1"
+    },
+    "at_origin_unsupported": {
+      "before": "mask=mask|1024",
+      "after": "mask=mask|512",
+      "test": "test_origin_account_order"
+    },
+    "at_origin_view_prefix": {
+      "before": "exact_account_view_",
+      "after": "exact_origin_view_",
+      "test": "test_origin_view_prefix_8"
+    },
+    "at_selected": {
+      "before": "stage<5",
+      "after": "stage<4",
+      "test": "test_origin_account_order"
+    }
+  }
+}

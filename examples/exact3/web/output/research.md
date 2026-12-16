@@ -549,3 +549,42 @@ browser_fixture.rs line 288 this time. The stock hook timed out. All
 other compared web bodies and all six routes panic locations and first
 diagnostic lines matched. The original gates remain in force. The lead
 requests and coverage limits are in NOTES.md and BLOCKERS.md.
+
+## Audit response under update 7
+
+[observed] The audit (`$LANE_ROOT/AUDIT.md`, VERIFIED WITH GAPS) found
+that Rust's `local_delivery::check` panics on 0.77-0.79% of generated
+scripts where K answered. These are the three out-of-bounds indexes at
+a trailing `function` or `{`. K now signals each one as -3 minus the
+word count, and the adapter raises Rust's panic text after K returns.
+In the recorded check, 20,007 of 1,000,000 generated scripts panic in
+Rust and K matches every one, whole and in parts.
+
+[observed] The sweeps show where the replay was thin. On
+`local_delivery.lsrk` the first sweep of 80 mutants left 9 survivors. Six
+of them changed answers: string and comment ends, template ends, `++`,
+C0 and C1 scalars as tags, and unmatched closers. Each now has a
+Rust-harvested vector. On the three map files, 40 mutants each left 5,
+6 and 8 survivors. Three tests fixed the ones that changed results.
+These were an asset path after every prepared file, an HTML file without
+`</body>` or not UTF-8 with an exact-size buffer, and a short metadata
+buffer with a stale `meta[0]`. All remaining survivors are guards that
+cannot fire or comparisons on a value that is never 0.
+
+[observed] A script of 4 GiB or more now reaches K through
+`web_local_delivery_part` (`local_parts.lsrk`, 297 lines). It is a
+resumable lexer and scope walk over loans of at most 8 MiB, with
+zero-filled u64 rows lent by the host. On three sparse scripts around
+2^32 bytes it agrees with Rust in about 27 s and 4.3 GB of file-backed
+resident pages. Rust takes a similar time, since both scan the comment
+once [inferred from the single timing run]. The second copy of the
+tokenizer needed its own vectors. It exists only because a K slice
+length is a `u32` (BLOCKERS.md, Friction).
+
+[observed] The check runs from a clean clone with no lane path. Its gate
+reruns, on stock Rust, each test that fails with K, by exact name, and
+passes when all of them fail there too: 50 of 50 web and 6 of 6 routes.
+A first version named Cargo targets after the test binary
+(`cold_entries`). Cargo rejected that because it wants the file stem
+(`cold-entries`). Five failures then looked like K's own until the
+parser was fixed. Timing and memory were not remeasured in this pass.

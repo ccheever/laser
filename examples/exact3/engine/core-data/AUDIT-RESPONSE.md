@@ -1,4 +1,106 @@
-# Third independent audit
+# Fourth independent audit
+
+The audit found no answer mismatch. It reproduced a broken vendor
+check and three gaps in the controls. The counts below apply to
+individual paths. All 14 source rows remain partial and the three
+Rust test rows remain replayed at rung 2.
+
+## F1. Vendor drift
+
+The integrated checkout at aa4e82d684 reproduced the assertion for
+vendor/num/piece.lsrk. Commit 4161e5e638 copied piece.lsrk,
+num/records.lsrk and plan/analysis/authority.lsrk from their upstream
+directories. The full checkout checks all 178 vendored K files,
+including the three outside the joins. The seven base files match
+snapshot 007. The standalone build checks the committed base hashes.
+
+## F2. Even cancellation lists
+
+Before the new cases, the auditor's shorter sift loop passed the sole
+focused case. It now fails two of four cases on the three-arm replay.
+[The cases](oracle/cancellations.lsrk) include both orders of [1, 2],
+a singleton, duplicate tickets, the maximum ticket and ascending
+three- and five-element inputs. Those last two expose wrong child
+arithmetic found in the new sweep. [Rust probes](oracle/path_cancel.rs)
+issue two capabilities, visit their resources in both orders, close
+them and check both the prepared list and the list taken after install.
+The plain and sending Books must each fail when the wrapper reverses
+the actual output slice while keeping the success flag.
+
+## F3. First append
+
+The auditor's changed guard passed the original focused case and now
+fails test_cd_first_append. [The mode vectors](oracle/transitions.lsrk)
+cover indices zero, one, two and the last representable increment.
+[The caller test](oracle/path_projection.rs) installs a cached aggregate,
+checks chunk count and reads the previous aggregate after installation.
+One control corrupts the count. Another changes only the invalidation
+bit at index one. The latter must fail cd_path_page_install.
+
+## F4. A call whose output Rust discards
+
+A scratch overlay called K on a clone and used sort_unstable on the
+published list. Recomputing the overlay pins changed exactly lib.rs
+and mutations.rs. Both wrong callers ignored the reversed K answer.
+The [behavioral gate](oracle/adapter/checks.py) rejected that overlay
+because the deliberately corrupted call still passed.
+
+Every observed binding has an early-return check and a separate result
+or state control. The 60 ALTER controls and 69 independent changes
+overlap on 17 entries. For mutable buffers, change bytes, offsets,
+indices, tickets or counts. For write-only methods, simulate success
+while leaving state unchanged, then check the next read. Predicates
+and selectors return their answer directly. Public vector emission
+and private trace comparisons also detect wrong answers when the
+Rust process returns success. Direct control tests cannot fill in a
+missing path. The const viewport constructors are Rust with direct K
+comparisons, as recorded in coverage.csv. The single dependent entry
+remains cd_failure_new.
+
+## Other observations
+
+- The decoder now compares adjacent sorted names once. On a decrease
+  it heap-orders name offsets in the recoverable key column, compares
+  successive maxima and restores offsets in wire order. It takes no
+  extra allocation. The tests cover separated duplicates, sorted and
+  unsorted inputs and every returned offset. The release scale test
+  checks the audit's 4,000 and 9,500 unknown names in both orders.
+  See research.md for paired measurements and remaining costs.
+- Live reservation now maps both a failed K call and a returned false
+  to CoreFault::AllocationRefused. A separate test uses a 256-byte K
+  arena and checks a previous live ticket after refusal. Member issue
+  preparation uses fallible Rust reservations and returns CoreFault on
+  a refused K permutation. Infallible constructors and other allocations
+  can still panic. Very large slices remain outside the comparison.
+- The poll step uses the Rust build's checked addition at the overflow
+  boundary. K wraps when checks are off. The original and installed
+  probes run with checks on and debug assertions off, then the inverse.
+  They check the sequence, deadline and Value after wrapping or a
+  caught panic. The clock oracle compares NaNs by class and all other
+  results by bits.
+- Four fresh sweeps used 40 faults per file and at most two jobs.
+  [The inventory](oracle/sweep-hashes.json) protects the current
+  replay inputs and the retained compiler-specific records. See
+  [the reproduction guide](README.md#mutation-audit) and
+  [the equivalences](mutation-survivors.tsv) for the counts and the
+  ambiguous operator on kept.lsrk line 132.
+
+## Clean checkout results
+
+The clean archive 1299733d44 passed ./check.sh all. Pilot, sanitized
+native and optimized native each passed 352 tests. Wasm passed
+117 portable tests and 352 full tests. All 84 permanent edits
+were refused. The original and installed builds matched 38 fixed
+observations. The release comparison matched 21 million generated
+cases in 21 families with shared inputs. The overlay passed 10
+core-data and 32 core-fetch tests. Each of 112 bindings has an early
+return and a result or state control. The dependent only exercises
+cd_failure_new. Lean approved 2,655 sites in the data library with
+1,572 residual checks, 70 with 50 residual in the Book owner and
+136 with 63 residual in the directory. The standalone K archive built
+without Rust sources or lane variables.
+
+# Third independent audit (historical)
 
 The reviewer found no wrong answers in 3,000,120 generated and 46 directed
 reader cases. The local clean build reproduced the two stale-tree failures,
@@ -23,7 +125,7 @@ still make the object key check expensive. Keep Rust for shipping.
 
 ## Additional checks and ownership
 
-The current [mutation inventory](oracle/mutation-pins.tsv) separates the
+The third audit’s [mutation inventory](oracle/mutation-pins.tsv) separates the
 four newly sampled files from 25 inherited results. All 32 new edits
 were refused. The combined sample has 224 edits. Four remain equivalent
 after replay. NM11 is from a separate campaign.

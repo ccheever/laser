@@ -4,7 +4,7 @@
 set -euo pipefail
 out=$1
 core=$(cd .. && pwd -P)
-cp ../shared/{registration,rebuild,capability,boundary,capwire,kind,versions,detached,slot,records,shapes,values,diagnostics,argwire,pending}.lsrk "$out/"
+cp ../shared/{page_layout,columnkind,registration,rebuild,capability,boundary,capwire,kind,versions,detached,slot,records,shapes,values,diagnostics,argwire,pending}.lsrk "$out/"
 for driver in active scalar directories fragments transforms graphs columns hooks; do
     dest="$out/${driver}_test.lsrk"
     cat "oracle/${driver}_imports.lsrk" > "$dest"

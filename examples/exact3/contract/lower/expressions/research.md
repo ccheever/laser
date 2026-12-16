@@ -483,3 +483,105 @@ The combined retry passed in 36.33 seconds with the original timeout.
 The clean archive's before and after manifests matched. The recorded
 module hashes, two answer replacements, bypass sets, Rust captures,
 suite counts and repeated mutation identities matched the run outputs.
+
+## Independent audit at integration 31a620780c
+
+The first full run stopped at the document equality assertion in
+oracle/services.py. Invoking the wrapper as Cargo does with bare
+`rustc -vV` raised `FileNotFoundError: [Errno 2] No such file or directory: 'rustc'`.
+The document now includes the expansion rows from syntax. The num
+records include NumAction. The combined lower join already has the
+earlier prefix of those records. Using the group's full copy in the
+flat join would conflict. The base dependency names the parent records
+once, while the standalone build checks both the prefix and upstream
+bytes. The wrapper now searches PATH with execvp.
+
+The f32 thresholds in num_float mode 6 are reachable through the
+vendored num_debug Shortest32 entry, outside the expression paths.
+oracle/adapter/num_edges.rs checked the two thresholds and both
+neighbors, positive and negative, against Rust Debug. All 12 agreed.
+This comparison is separate from the expression routing traces.
+
+### Growing code pools
+
+oracle/adapter/pool_bench.rs calls cl_expr_finish for successive distinct
+ten-byte bodies. It checks both the returned range and the final Return.
+The operands are numbered f64s. No Rust map traversal or Rust span
+materialization is included. For N bodies the K projection alone reads
+10*N*(N-1)/2 old bytes and N*(N-1)/2 indexed ranges, before rebuilding
+the lookup links. Retaining code, spans and links in one job would
+avoid rebuilding the pool. There is no claim of constant cost per body.
+
+The seven trials in oracle/pool-bench.csv had median elapsed times of
+0.080, 0.312, 1.253 and 11.320 ms for 64, 128, 256 and 512 bodies on
+arm64. The last size ranged from 5.160 to 20.378 ms under shared load.
+The counts above follow from the loop lengths and are independent
+of timing noise. To reproduce after `./check.sh k-only`, run from the
+group directory with the same compiler and target settings.
+
+```sh
+k="$CARGO_TARGET_DIR/lower_expressions/k-only"
+rustc --edition=2021 -O -L "$k" -lstatic=expressions --crate-type=rlib \
+  "$k/abi/visits.rs" -o "$k/libvisits.rlib"
+rustc --edition=2021 -O -L "$k" --extern visits="$k/libvisits.rlib" \
+  oracle/adapter/pool_bench.rs -o "$k/pool_bench"
+"$k/pool_bench"
+```
+
+### Verifying the mutation inputs
+
+Both seeds for each file were rerun. Comparing all 24 raw TSV logs
+with the JSON edit rows gave 528 matching line, before, after and
+outcome tuples. The 22 samples outside visits refused 477 of 484.
+The remaining two refused 43 of 44. No edit timed out. The eight
+equivalences in mutation-survivors.tsv remained exactly the same.
+A repeat of `./check.sh mutate` reused the complete result without
+starting kmutate. In scratch I substituted the previous compiler pin,
+then separately changed a stored digest for occurrences, num records,
+base table, Plan builder, the mutation driver, the vectors and the
+assembled visits module. Each of the eight stale records failed the
+full-mode check with `stale mutation inputs: run ./check.sh mutate`.
+
+### Adapter controls and limits
+
+The first attempt to mark output boundaries failed to compile with
+`E0532: expected tuple struct or tuple variant, found unit variant Some`.
+A local Plan opcode shadowed the option constructor. The control
+now qualifies std::option::Option::Some. Before committing the matrix,
+the stored-file comparison rejected the missing case-probes.tsv.
+I inspected the scratch copy by record, including all 145 command
+cases, before accepting it. Repeating the checker reproduced the
+same result. The extra fragment requests from the open visitor added
+four record and binding pairs and increased the counts on three more.
+No change previously detected by the first substitution disappeared.
+
+The two offset corruptions each exited 101. Both bypass sets remained
+unchanged. The split example returned stock Rust results for share
+despite a real K call. It passed the old whole-entry change check but
+failed to respond to the share-only bypasses. The genuine adapter
+responded on every one of the 11 cases. A visible response can be
+a changed record or a process failure. We keep the 145 insensitive
+pairs in the matrix so their call counts are checked too.
+
+Projection buffers for operations, typed zeros and templates now
+grow up to the u32 slice ceiling. Three const assertions check the
+last exact doubling, first capped doubling and final increment.
+The harness has no allocation test at that ceiling. Several projections
+still require a complete u32-indexed plane and would panic beyond
+the ABI. The 20 checked narrowing sites the reviewer identified
+have not been exercised with multi-billion-element inputs.
+
+The repository gate timed out during reference checking with
+`LLP references and metadata: spawnSync python3 ETIMEDOUT` after
+60.01 seconds. All four components passed separately. A second
+`npm run check` passed in 48.22 seconds with 22 regression tests and
+2,475 references checked across 337 LLP documents.
+
+I also reran the first review's complete replacement against the new
+bindings in scratch. Returning to Rust's declaration loops after the K
+call preserved the ordinary output, then failed the independent bypass
+with `('crate', 'bypass survived', 'cl_declare_shapes')`. The clean full
+run used the original adapter and rejected all 71 public bypasses.
+The 4,567-entry archive manifest matched on exit. I checked every
+staged module digest, the reference and adapted captures, the matrix,
+the mutation manifest and all suite counts against the new evidence.

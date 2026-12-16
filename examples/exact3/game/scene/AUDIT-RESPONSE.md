@@ -1,5 +1,23 @@
 # Scene audit response
 
+## Independent audit at aa4e82d684
+
+The new [stock comparison](oracle/controls.py) runs every original test
+in scene and scene-text against both trees. It checks the test inventory,
+names of failures and the Bun diagnostic. A nonzero Cargo result is
+accepted only for the reproduced registration failure. A change to the
+failed name, inventory or message must fail even at identical totals.
+A failed build cannot qualify. The evidence retains both Cargo exit
+codes and the comparison. The original suites now run to completion.
+
+The data provider's codec, types and index were copied unchanged from
+the merged tree. All three base files match snapshot 007. The review's
+`s_short` edit is equivalent. After the eight-byte header even the
+empty case requires three more four-byte counts, so a 19-byte input
+fails at the last count. See [survivors](mutation-survivors.tsv).
+The table-index mutation already fails the bundle replay. No scene file
+claims complete or integrated status.
+
 ## F4 / P3 / M16 and the first review's finding 3
 
 The Rust content limit includes 268,435,456 bytes. The K replay tests
@@ -36,6 +54,6 @@ those labels.
 Additional replay cases cover the payload-free hole, unknown source
 tags, empty vectors, invalid offsets and the lexical tie at edit
 distance two. See the [sampled survivors](mutation-survivors.tsv).
-The vendored base files match snapshot 006. [Evidence](evidence.json)
+The vendored base files match snapshot 007. [Evidence](evidence.json)
 records stock and adapter results separately, including the original
 registration test and each injected early return.

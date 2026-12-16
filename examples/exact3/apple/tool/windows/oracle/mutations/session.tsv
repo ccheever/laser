@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+session.lsrk	28	1	and	or	refused	1	if word.len==5 and word.eq_at(0,b"large"): return AtWindowsDetent(kind: 2, bits: 0)
+session.lsrk	29	1	and	or	refused	1	if word.len==11 and word.eq_at(0,b"fit-content"): return AtWindowsDetent(kind: 3, bits: 0)
+session.lsrk	29	1	word.len==11 and word.eq_at(0,b"fit-content")	false	refused	1	if word.len==11 and word.eq_at(0,b"fit-content"): return AtWindowsDetent(kind: 3, bits: 0)
+session.lsrk	32	1	pct	false	refused	1	if pct: size-=1
+session.lsrk	33	1	false	true	refused	1	let parsed=base_read_decimal(s: word.take(size), single: false)
+session.lsrk	34	1	==	!=	refused	1	if parsed.status!=0 or parsed.bits==0 or parsed.bits>=0x7ff0000000000000: return AtWindowsDetent(kind: 0, bits: 0)
+session.lsrk	34	1	or	and	refused	1	if parsed.status!=0 or parsed.bits==0 or parsed.bits>=0x7ff0000000000000: return AtWindowsDetent(kind: 0, bits: 0)
+session.lsrk	35	1	not	(removed)	refused	1	if not pct: return AtWindowsDetent(kind: 5, bits: parsed.bits)
+session.lsrk	42	1	==	!=	refused	1	if item.kind==1: return at_windows_put(pos: start, s: b".medium()", emit:, edit dst:)
+session.lsrk	46	1	item.kind==3	false	refused	1	if item.kind==3: pos=at_windows_put(pos:, s: b".fit.", emit:, edit dst:)
+session.lsrk	47	1	item.kind==4	true	refused	1	if item.kind==4: pos=at_windows_put(pos:, s: b".pct.", emit:, edit dst:)
+session.lsrk	48	1	==	!=	refused	1	if item.kind==5: pos=at_windows_put(pos:, s: b".pt.", emit:, edit dst:)
+session.lsrk	48	1	item.kind==5	false	refused	1	if item.kind==5: pos=at_windows_put(pos:, s: b".pt.", emit:, edit dst:)
+session.lsrk	50	1	==	!=	refused	1	if item.kind==3:
+session.lsrk	56	1	item.kind==4	true	refused	1	if item.kind==4: pos=at_windows_put(pos:, s: AT_WINDOWS_PCT_END, emit:, edit dst:)
+session.lsrk	64	1	<	<=	refused	1	while p<rows.len:
+session.lsrk	68	1	true	false	refused	1	var first=true
+session.lsrk	69	1	<	<=	refused	0	for i in 0..<count:
+session.lsrk	74	1	first	false	refused	1	if first:
+session.lsrk	75	1	==	!=	refused	2	if pos==0: pos=at_windows_put(pos:, s: AT_WINDOWS_CASES, emit:, edit dst:)
+session.lsrk	82	1	not	(removed)	refused	1	if not first: pos=at_windows_put(pos:, s: b"]\n", emit:, edit dst:)
+session.lsrk	82	1	not first	true	refused	1	if not first: pos=at_windows_put(pos:, s: b"]\n", emit:, edit dst:)
+session.lsrk	83	1	pos==0	false	refused	1	if pos==0: pos=at_windows_put(pos:, s: AT_WINDOWS_PLAIN, emit:, edit dst:)
+session.lsrk	90	1	splits.len==0	false	refused	1	if splits.len==0: pos=at_windows_put(pos:, s: b":", emit:, edit dst:)
+session.lsrk	90	1	==	!=	refused	2	if splits.len==0: pos=at_windows_put(pos:, s: b":", emit:, edit dst:)
+session.lsrk	90	1	splits.len==0	true	refused	2	if splits.len==0: pos=at_windows_put(pos:, s: b":", emit:, edit dst:)
+session.lsrk	91	1	<	<=	refused	0	for j in 0..<splits.len/4:
+session.lsrk	93	1	j!=0	false	refused	1	if j!=0: pos=at_windows_put(pos:, s: b", ", emit:, edit dst:)
+session.lsrk	93	1	j!=0	true	refused	1	if j!=0: pos=at_windows_put(pos:, s: b", ", emit:, edit dst:)
+session.lsrk	109	1	!=	==	refused	1	if splits.len%4!=0 or not at_windows_valid(rows:, text:): return AT_WINDOWS_INVALID
+session.lsrk	109	1	splits.len%4!=0 or not at_windows_valid(rows:, text:)	true	refused	1	if splits.len%4!=0 or not at_windows_valid(rows:, text:): return AT_WINDOWS_INVALID
+session.lsrk	109	1	or	and	refused	1	if splits.len%4!=0 or not at_windows_valid(rows:, text:): return AT_WINDOWS_INVALID
+session.lsrk	111	1	<	<=	refused	0	for phase in 0..<2:
+session.lsrk	114	1	window_host	true	refused	1	if window_host:
+session.lsrk	120	1	and	or	refused	1	if window_host and route_split:
+session.lsrk	123	1	window_host and in_app_abi	true	refused	1	if window_host and in_app_abi:
+session.lsrk	128	1	in_app_styled	false	refused	1	if in_app_styled: pos=at_windows_put(pos:, s: b"measureStyledText, ", emit:, edit dst:)
+session.lsrk	130	1	resident	false	refused	1	if resident: pos=at_windows_put(pos:, s: b"appLinks()", emit:, edit dst:)
+session.lsrk	136	1	pos>as_i64(dst.len)	true	refused	1	if pos>as_i64(dst.len): return -pos
+session.lsrk	136	1	pos>as_i64(dst.len)	false	refused	1	if pos>as_i64(dst.len): return -pos

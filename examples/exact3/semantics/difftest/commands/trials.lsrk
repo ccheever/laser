@@ -1,0 +1,69 @@
+// Command IDs are the tags of dt_cli_route. The job holds seed, count,
+// batch size, pending option and the presence of expansion directories.
+// Operation 0 opens, 1 consumes one token, 2 finishes. Keep the options
+// and directory loans private until finish succeeds.
+@export_abi
+pub fn dt_cli_trial(route, op: u32, arg: Slice[u8], narrow: bool, edit job: Slice[u64]) -> u32:
+	if job.len<5 or op>2: return 8
+	if route!=12 and (route<6 or route>10): return 8
+	if op==0:
+		job[0]=1
+		job[1]=100
+		job[2]=0
+		job[3]=0
+		job[4]=0
+		if route==6: job[2]=50
+		if route==7: job[1]=100000
+		if route==8: job[1]=1000000
+		if route==10: job[2]=25
+		if route==12:
+			job[1]=0
+			job[2]=32
+		return 0
+	let pending=job[3]
+	if pending>3: return 8
+	if op==2:
+		if pending!=0: return 3
+		if route==12 and job[1]==0 and job[4]==0: return 7
+		return 0
+	if pending!=0:
+		var number: FixedArray[u64,1]=fixed_new()
+		let error=base_integer(s: arg, is_signed: false, edit dst: number.as_mut_slice())
+		// Rust stops at the first overflow, even before a bad suffix.
+		if narrow and pending!=1 and error==2:
+			var end: u32=0
+			if arg.len>0 and arg[0]==43: end=1
+			while end<arg.len and arg[end]>=48 and arg[end]<=57: end+=1
+			let prefix=base_integer(s: arg.take(end), is_signed: false, edit dst: number.as_mut_slice())
+			if prefix==0 and number[0]>4294967295: return 6
+		if error!=0: return 3+error
+		if narrow and pending!=1 and number[0]>4294967295: return 6
+		job[as_u32(pending)-1]=number[0]
+		job[3]=0
+		return 0
+	if arg.len==6 and arg.eq_at(0,b"--seed"): job[3]=1
+	else if arg.len==7 and arg.eq_at(0,b"--count"): job[3]=2
+	else if (route==6 or route==10 or route==12) and arg.len==7 and arg.eq_at(0,b"--batch"): job[3]=3
+	else if route==12 and (arg.len==0 or arg[0]!=45):
+		job[4]=1
+		return 1
+	else: return 2
+	return 0
+
+// Show uses only the first value, in decimal, even with extra arguments.
+@export_abi
+pub fn dt_cli_show(arg: Slice[u8], edit seed: Slice[u64]) -> bool:
+	return base_integer(s: arg, is_signed: false, edit dst: seed)==0
+
+// Quick accepts any token after --base, including a second --base.
+@export_abi
+pub fn dt_quick_base(arg: Slice[u8], finish: bool, edit pending: u32) -> u32:
+	if finish:
+		if pending!=0: return 3
+		return 0
+	if pending!=0:
+		pending=0
+		return 1
+	if arg.len!=6 or not arg.eq_at(0,b"--base"): return 2
+	pending=1
+	return 0

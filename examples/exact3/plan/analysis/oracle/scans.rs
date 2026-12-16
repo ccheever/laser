@@ -234,6 +234,38 @@ pub fn harvest() {
         p.bindings.to_mut()[0].expr = code(&mut p, &b);
         f.case(3, pack(&p, 0), trace(row_dependencies(&p, RegionsId(0))));
     }
+    // Two inputs need both sorting and deduplication, even without a third.
+    for (slots, expected) in [
+        (&[][..], vec![]),
+        (&[7][..], vec![Input::Slot(7)]),
+        (&[1, 0][..], vec![Input::Slot(0), Input::Slot(1)]),
+        (&[3, 3][..], vec![Input::Slot(3)]),
+        (&[2, 1, 0][..], vec![Input::Slot(0), Input::Slot(1), Input::Slot(2)]),
+    ] {
+        let mut p = Plan::default();
+        p.arms.push(ArmsRow { region: RegionsId(0) });
+        p.regions.push(RegionsRow {
+            kind: RegionKind::Each, parent: None, arm: None, order: 0,
+            subject: Code::default(), key: Code::default(),
+            arms: ArmsRange { start: 0, len: 1 },
+        });
+        p.nodes.to_mut().push(NodesRow {
+            bindings: BindingsRange { start: 0, len: 1 },
+            ..node(Some(ArmsId(0)))
+        });
+        let mut bytes = vec![];
+        for &slot in slots {
+            bytes.extend([6, slot, 0, 0, 0]);
+        }
+        bytes.push(40);
+        let expr = code(&mut p, &bytes);
+        p.bindings.to_mut().push(BindingsRow {
+            expr, kind: BindingKind::Prop, id: 0, written: false,
+        });
+        let deps = row_dependencies(&p, RegionsId(0));
+        assert_eq!(deps.inputs, expected);
+        f.case(3, pack(&p, 0), trace(deps));
+    }
     for depth in [62, 63, 64, 65] {
         let mut p = Plan::default();
         for i in 0..=depth {

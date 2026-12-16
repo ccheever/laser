@@ -1,7 +1,7 @@
 {
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "joined_sha256": "9d606b4e05d38f6546313933f3b20d66368ded0a246288c584e1c0dae315f7d1",
+  "joined_sha256": "2b14c2cc13e7f63f51de7944ba8f6ac6659f129f2cddcc2f9bfbff1cf2e90d3b",
   "fixtures_sha256": "937a45a3a9e7b3d001ba65d93931fa2868b76140980d5e2532c921b0304c8164",
   "commands": [
     "rustc --version",
@@ -13,8 +13,6 @@
     "node $SCHEMA_ROOT/oracle/wasm.js build_tests.lsrk.wasm",
     "$LASER build apple.lsrk --target=wasm32 --release --lean --wasm-ld-arg -zstack-size=1048576 -o apple.lsrk.wasm",
     "node $SCHEMA_ROOT/oracle/wasm.js apple.lsrk.wasm",
-    "$LASER test provider_faults.lsrk --native-timeout-ms 3600000 --json",
-    "./oracle/faults.sh shared/provider.lsrk shared/local_build.lsrk",
     "$LASER build library.lsrk --target=native64 --release --lean --emit-abi . --static-lib libprovider.a",
     "$LASER build library.lsrk --target=wasm32 --release --lean -o library.wasm",
     "$LASER verify library.lsrk --lean --target=native64 --json",
@@ -104,11 +102,6 @@
       "new": "found.status==0"
     }
   },
-  "wasm_passed": {
-    "consumer.lsrk": 6,
-    "build_tests.lsrk": 100,
-    "apple.lsrk": 2
-  },
   "kmutate": {
     "shared/provider.lsrk": {
       "seed": 1,
@@ -126,6 +119,13 @@
       "tests": 100,
       "failed": 2
     }
+  },
+  "trials_reused": true,
+  "trial_inputs_sha256": "d4c0f7189ee12e12da5c361336214a4b049fad69ebd24179f50a3e98e5594ab5",
+  "wasm_passed": {
+    "consumer.lsrk": 6,
+    "build_tests.lsrk": 100,
+    "apple.lsrk": 2
   },
   "bindings": [
     "schema_adapter_paths",

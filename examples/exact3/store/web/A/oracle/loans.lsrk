@@ -110,6 +110,28 @@ pub fn test_sw_edges_layout_10() -> bool:
 	f[8]=0
 	return sw_write_layout(edit dst: b.as_mut_slice(), base: 152, fields: f.as_slice(), held: held.as_slice(), count: 0)
 
+
+@export_abi
+pub fn test_sw_edges_layout_32() -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u8,4096]=fixed_new()
+	var f: FixedArray[u64,33]=fixed_new()
+	var held: FixedArray[u32,1]=fixed_new()
+	// One file, no tables. Scratch outside the table count is unspecified.
+	f[8]=1
+	f[9]=42
+	f[27]=20
+	f[28]=1
+	if not sw_write_layout(edit dst: b.as_mut_slice(), base: 152, fields: f.as_slice(), held: held.as_slice(), count: 1): return false
+	if b[152]!=0: return false
+	// Root presence is independent of every reference and count word.
+	f[7]=1
+	if sw_inline_count(fields: f.as_slice(), held: held.as_slice(), hydrated: false)!=SW_NONE: return false
+	f[32]=1
+	if sw_inline_count(fields: f.as_slice(), held: held.as_slice(), hydrated: true)!=1: return false
+	f[7]=0
+	return sw_inline_count(fields: f.as_slice(), held: held.as_slice(), hydrated: false)==SW_NONE
+
 @export_abi
 pub fn test_sw_edges_heads_10() -> bool:
 	facets no_gc, fuel

@@ -1,0 +1,6 @@
+file	line	class	was	became	result	seconds	source
+layout.lsrk	64	1	level==stack.len	false	refused	8	if level==stack.len:
+layout.lsrk	69	1	n!=saved	false	refused	8	else if n!=saved:
+layout.lsrk	73	1	>	>=	refused	7	while level>0:
+layout.lsrk	89	1	n==frame.first	true	refused	8	if n==frame.first:
+layout.lsrk	94	1	not	(removed)	refused	8	if not ms_put(edit dst:, edit n:, v: b")"): return false

@@ -1,4 +1,5 @@
 use crate::kernel::*;
+use crate::pieces;
 include!("storage.rs");
 
 use crate::{
@@ -40,14 +41,18 @@ fn label(code: u32) -> String {
 }
 impl SignInEdge for UnboundSignInEdge {
     fn present_apple(&mut self, _: &str, _: &str) -> Result<SignInAssertion, SignInError> {
-        Err(SignInError::Unavailable(label(
-            si_unbound(&mut self.state, 0).unwrap(),
-        )))
+        let mut dst = [0; 96];
+        let n = si_unbound(&mut self.state, 0, &mut dst).unwrap();
+        Err(SignInError::Unavailable(
+            String::from_utf8(dst[..n as usize].to_vec()).unwrap(),
+        ))
     }
     fn present_google(&mut self, _: &str, _: &str) -> Result<SignInAssertion, SignInError> {
-        Err(SignInError::Unavailable(label(
-            si_unbound(&mut self.state, 1).unwrap(),
-        )))
+        let mut dst = [0; 96];
+        let n = si_unbound(&mut self.state, 1, &mut dst).unwrap();
+        Err(SignInError::Unavailable(
+            String::from_utf8(dst[..n as usize].to_vec()).unwrap(),
+        ))
     }
     fn apple_credential_state(&self, _: &str) -> AppleCredentialState {
         [
@@ -55,23 +60,23 @@ impl SignInEdge for UnboundSignInEdge {
             AppleCredentialState::Revoked,
             AppleCredentialState::NotFound,
             AppleCredentialState::Transferred,
-        ][si_unbound(&mut self.state.clone(), 2).unwrap() as usize]
+        ][si_unbound(&mut self.state.clone(), 2, &mut []).unwrap() as usize]
     }
     fn revoke_user(&mut self, _: &str) {
-        si_unbound(&mut self.state, 3).unwrap();
+        si_unbound(&mut self.state, 3, &mut []).unwrap();
     }
     fn destroy(&mut self) {
-        si_unbound(&mut self.state, 4).unwrap();
+        si_unbound(&mut self.state, 4, &mut []).unwrap();
     }
     fn is_destroyed(&self) -> bool {
-        si_unbound(&mut self.state.clone(), 5).unwrap() != 0
+        si_unbound(&mut self.state.clone(), 5, &mut []).unwrap() != 0
     }
 }
 pub struct SignInNativeHost<E: SignInEdge> {
     edge: E,
     clients: [String; 2],
-    grants: Vec<u8>,
-    users: Vec<u32>,
+    grants: [SiGrant; 2],
+    users: Revocations,
 }
 impl<E: SignInEdge> SignInNativeHost<E> {
     pub fn new(
@@ -80,11 +85,13 @@ impl<E: SignInEdge> SignInNativeHost<E> {
         g: impl Into<String>,
         grants: BTreeSet<String>,
     ) -> Self {
+        let clients: [String; 2] = [a.into(), g.into()];
+        let grants = clients.each_ref().map(|c| crate::grant(c, &grants));
         Self {
             edge,
-            clients: [a.into(), g.into()],
-            grants: crate::frames(&grants),
-            users: vec![0; 8],
+            clients,
+            grants,
+            users: Revocations::default(),
         }
     }
     pub fn is_destroyed(&self) -> bool {
@@ -93,8 +100,8 @@ impl<E: SignInEdge> SignInNativeHost<E> {
     pub fn revoke_credential(&mut self, user: &str) {
         let mut frame = [0; 3];
         loop {
-            match si_host(&mut frame, 3, 0, 0, &[], user.as_bytes()).unwrap() {
-                11 => update(&mut self.users, 1, user),
+            match si_host(&mut frame, 3, 0, 0, &[], pieces::bounded(user)).unwrap() {
+                11 => self.users.edit(1, user),
                 12 => self.edge.revoke_user(user),
                 7 => return,
                 _ => unreachable!(),
@@ -151,15 +158,12 @@ impl<E: SignInEdge> SignInNativeHost<E> {
         let mut door_error = None;
         let mut value = None;
         loop {
-            let command = si_host(
-                &mut frame,
-                op,
-                completion,
-                error,
-                &self.users,
-                arg.as_bytes(),
-            )
-            .unwrap();
+            let (users, key) = if op == 2 {
+                self.users.loan(arg)
+            } else {
+                (&[][..], &[][..])
+            };
+            let command = si_host(&mut frame, op, completion, error, users, key).unwrap();
             completion = 0;
             match command {
                 1 => match d.admit_call(
@@ -219,7 +223,21 @@ impl<E: SignInEdge> SignInNativeHost<E> {
                 9 => {
                     return Err(DoorError::Custom {
                         code: label(frame[2]),
-                        message: format!("{:?}", provider_error.unwrap()),
+                        message: {
+                            let e = provider_error.unwrap();
+                            let (tag, arg) = match &e {
+                                SignInError::ClientIdGrantDenied {
+                                    provider,
+                                    client_id,
+                                } => (*provider as u32, client_id.as_str()),
+                                SignInError::UnsupportedOnTarget(t) => (*t as u32, ""),
+                                SignInError::Unavailable(s) => (0, s.as_str()),
+                                _ => (0, ""),
+                            };
+                            pieces::render_parts(arg, |part, first, last, dst| {
+                                si_error(frame[2], tag, part, first, last, dst).unwrap()
+                            })
+                        },
                     })
                 }
                 10 => {
@@ -233,15 +251,15 @@ impl<E: SignInEdge> SignInNativeHost<E> {
     }
     fn present(&mut self, action: u32, target: Target, arg: &str) -> Result<Json, SignInError> {
         let provider = [SignInProvider::Apple, SignInProvider::Google][action as usize];
-        let selected = self.clients[action as usize].clone();
-        let client = &selected;
+        let client = &self.clients[action as usize];
         let mut digest = String::new();
         let mut assertion = None;
         let mut failure = None;
         let mut command = si_next(action, 0, false).unwrap();
         loop {
             let r = match command {
-                1 => crate::auth(provider, target, client, arg, &self.grants).map(|v| digest = v),
+                1 => crate::auth(provider, target, client, arg, &self.grants[action as usize])
+                    .map(|v| digest = v),
                 2 => self
                     .edge
                     .present_apple(client, &digest)
@@ -252,7 +270,7 @@ impl<E: SignInEdge> SignInNativeHost<E> {
                     .map(|v| assertion = Some(v)),
                 4 => verify_assertion_nonce(arg, assertion.as_ref().unwrap()),
                 5 => {
-                    update(&mut self.users, 2, &assertion.as_ref().unwrap().user_id);
+                    self.users.edit(2, &assertion.as_ref().unwrap().user_id);
                     Ok(())
                 }
                 6 => break,
@@ -263,6 +281,16 @@ impl<E: SignInEdge> SignInNativeHost<E> {
             command = si_next(action, command, failure.is_some()).unwrap();
         }
         let a = assertion.unwrap();
+        if a.identity_token.len().max(a.user_id.len()) > pieces::PART {
+            let mut dst = [0; 128];
+            let n = si_assertion(a.provider as u32, b"~", b"^", &mut dst).unwrap();
+            let data = pieces::render(
+                &dst[..n as usize],
+                &[&a.identity_token, &a.user_id],
+                Some(base_quote),
+            );
+            return Ok(serde_json::from_slice(&data).unwrap());
+        }
         let [token, user] = [a.identity_token.as_bytes(), a.user_id.as_bytes()];
         let mut dst = vec![0; 128 + 6 * (token.len() + user.len())];
         let n = si_assertion(a.provider as u32, token, user, &mut dst).unwrap();
@@ -272,7 +300,7 @@ impl<E: SignInEdge> SignInNativeHost<E> {
         let mut frame = [0; 3];
         loop {
             match si_host(&mut frame, 4, 0, 0, &[], &[]).unwrap() {
-                13 => update(&mut self.users, 3, ""),
+                13 => self.users.edit(3, ""),
                 14 => self.edge.destroy(),
                 15 => {
                     let _ = d.destroy(c);

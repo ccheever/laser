@@ -1,0 +1,53 @@
+from "shared.lsrk" import LcNode, LcProperty
+from "nodes.lsrk" import lc_node_new
+from "properties.lsrk" import lc_prop_set, lc_prop_value
+from "pages.lsrk" import lc_page_node, lc_page_link, lc_page_properties
+
+pub fn test_lc_page_crossing() -> bool:
+	facets fuel
+	var parents: Arena[LcNode]=arena_new(88)
+	var children: Arena[LcNode]=arena_new(44)
+	var edges: Arena[u32]=arena_new(12)
+	var tail: Arena[u32]=arena_new(4)
+	let n=lc_node_new(id: 17, element: 4)
+	if lc_page_node(edit rows: parents, edit edges:, node_base: 100000000, edge_base: 9, value: n, children: 1)!=100000000: return false
+	let p=lc_page_node(edit rows: parents, edit edges:, node_base: 100000000, edge_base: 9, value: n, children: 2)
+	let c=lc_page_node(edit rows: children, edit edges: tail, node_base: 100000002, edge_base: 12, value: n, children: 0)
+	if p!=100000001 or c!=100000002: return false
+	let row=parents.at(1)
+	if row.child_first!=10 or row.child_count!=2: return false
+	if lc_page_link(edit rows: parents, edit edges:, node_base: 100000000, edge_base: 9, parent: p, slot: 2, child: c, published: c+1): return false
+	if lc_page_link(edit rows: parents, edit edges:, node_base: 100000000, edge_base: 9, parent: p, slot: 1, child: c, published: c): return false
+	if lc_page_link(edit rows: parents, edit edges:, node_base: 100000000, edge_base: 9, parent: p, slot: 1, child: p, published: c+1): return false
+	if lc_page_link(edit rows: parents, edit edges:, node_base: 100000002, edge_base: 9, parent: p, slot: 1, child: c, published: c+1): return false
+	if lc_page_link(edit rows: parents, edit edges:, node_base: 100000000, edge_base: 11, parent: p, slot: 1, child: c, published: c+1): return false
+	if lc_page_link(edit rows: parents, edit edges: tail, node_base: 100000000, edge_base: 10, parent: p, slot: 1, child: c, published: c+1): return false
+	return lc_page_link(edit rows: parents, edit edges:, node_base: 100000000, edge_base: 9, parent: p, slot: 1, child: c, published: c+1) and edges.at(2)==c and edges.at(1)==4294967295
+
+pub fn test_lc_page_bounds() -> bool:
+	facets fuel
+	var rows: Arena[LcNode]=arena_new(88)
+	var edges: Arena[u32]=arena_new(8)
+	let n=lc_node_new(id: 0, element: 0)
+	if lc_page_node(edit rows:, edit edges:, node_base: 0, edge_base: 4294967294, value: n, children: 2)!=4294967295: return false
+	if lc_page_node(edit rows:, edit edges:, node_base: 4294967294, edge_base: 4294967294, value: n, children: 1)!=4294967294: return false
+	if lc_page_node(edit rows:, edit edges:, node_base: 4294967294, edge_base: 4294967294, value: n, children: 0)!=4294967295: return false
+	return rows.len==1 and edges.len==1 and edges.at(0)==4294967295
+
+pub fn test_lc_page_values() -> bool:
+	facets fuel
+	var rows: Arena[LcProperty]=arena_new(96)
+	var values: Arena[LcProperty]=arena_new(48)
+	var n=lc_node_new(id: 12, element: 0)
+	let a=lc_prop_value(kind: 3, tag: 0, a: -19, b: 2)
+	let b=lc_prop_value(kind: 1, tag: 4, a: 82, b: 0)
+	if not rows.push(a) or not lc_prop_set(edit rows: values, value: a) or not lc_prop_set(edit rows: values, value: b): return false
+	if lc_page_properties(edit rows:, edit node: n, base: 4294967293, edit values:): return false
+	if not lc_page_properties(edit rows:, edit node: n, base: 200000000, edit values:): return false
+	let first=rows.at(1)
+	let last=rows.at(2)
+	if n.property_first!=200000001 or n.property_count!=2 or first.kind!=1 or last.a!= -19: return false
+	var bad: Arena[LcProperty]=arena_new(48)
+	var draft: Arena[LcProperty]=arena_new(48)
+	if not bad.push(a) or not bad.push(a): return false
+	return not lc_page_properties(edit rows: draft, edit node: n, base: 0, edit values: bad) and n.property_first==200000001

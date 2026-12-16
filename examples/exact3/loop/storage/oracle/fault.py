@@ -4,13 +4,13 @@ import os,re,subprocess,tempfile
 from vectors import stage,tests
 
 def module(dst,replace=None):
-    stage(dst)
-    source='\n'.join(Path(p).read_text() for p in Path('order').read_text().split())
+    import sweep
+    source=sweep.source(dst)
     if replace:
         a,b=replace
         assert a in source
         source=source.replace(a,b,1)
-    replay=Path('oracle/replay.lsrk').read_text()+'\n'+'\n'.join(tests())
+    replay=sweep.extra_tests()+'\n'+Path('oracle/replay.lsrk').read_text()+'\n'+'\n'.join(tests())
     names=re.findall(r'pub fn (test_lo_storage_\w+)\(\)',replay)
     calls=['@export_abi','pub fn lo_storage_probe() -> u32:','\tfacets no_gc, fuel']
     calls.extend(f'\tif not {name}(): return {i+1}' for i,name in enumerate(names))

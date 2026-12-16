@@ -447,3 +447,12 @@ six publisher acceptance hooks and four epoch completions in the
 transformed source, including the relative order of the native
 structural install. This probe used the projection archive for staging
 and did not execute a combined runtime.
+
+The final comparison on 3214567e49 passed with 685 approvals and
+585 residual checks per release target. The projection bridge ran
+17 assigned, 81 library and 41 dependent tests. The nine bypasses
+failed at the intended test stage. The component test counted
+1,021,810 Rust comparisons across 66 entries and rejected 58 binding
+substitutions. The stock and adapted package builds both stopped on
+the same fixture E0063. REPORT.md separates the successful comparison
+from that outstanding package failure.

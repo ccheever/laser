@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shared/dispatch_api.lsrk	6	1	st.len<5 or cursor.len<6 or width==0 or width>0x1fffffff	true	refused	1	if st.len<5 or cursor.len<6 or width==0 or width>0x1fffffff: return false
+shared/dispatch_api.lsrk	6	1	or	and	refused	1	if st.len<5 or cursor.len<6 or width==0 or width>0x1fffffff: return false
+shared/dispatch_api.lsrk	6	1	>	>=	refused	1	if st.len<5 or cursor.len<6 or width==0 or width>0x1fffffff: return false
+shared/dispatch_api.lsrk	6	1	<	<=	refused	1	if st.len<5 or cursor.len<6 or width==0 or width>0x1fffffff: return false
+shared/dispatch_api.lsrk	6	1	<	<=	refused	1	if st.len<5 or cursor.len<6 or width==0 or width>0x1fffffff: return false
+shared/dispatch_api.lsrk	7	1	>	>=	refused	1	if st[0]>0x7fffffffffffffff or st[1]>st[0]: return false
+shared/dispatch_api.lsrk	7	1	st[0]>0x7fffffffffffffff or st[1]>st[0]	false	refused	1	if st[0]>0x7fffffffffffffff or st[1]>st[0]: return false
+shared/dispatch_api.lsrk	7	1	st[0]>0x7fffffffffffffff or st[1]>st[0]	true	refused	1	if st[0]>0x7fffffffffffffff or st[1]>st[0]: return false
+shared/dispatch_api.lsrk	12	1	st[1]==0	true	refused	1	if st[1]==0: cursor[3]=3
+shared/dispatch_api.lsrk	18	1	>	>=	refused	1	if cursor.len<6 or cursor[0]==0 or cursor[0]>0x1fffffff or cursor[4]>=cursor[1]: return false
+shared/dispatch_api.lsrk	24	1	==	!=	refused	1	if cursor[4]==cursor[1]:
+shared/dispatch_api.lsrk	24	1	cursor[4]==cursor[1]	false	refused	1	if cursor[4]==cursor[1]:
+shared/dispatch_api.lsrk	30	1	false	true	refused	1	if not ah_dispatch_ready(cursor:,page:) or cursor[3]!=0: return false
+shared/dispatch_api.lsrk	30	1	!=	==	refused	1	if not ah_dispatch_ready(cursor:,page:) or cursor[3]!=0: return false
+shared/dispatch_api.lsrk	32	1	>=	>	refused	1	if slot>=rows.len/8 or slot>=frozen.len/4: return false
+shared/dispatch_api.lsrk	32	1	slot>=rows.len/8 or slot>=frozen.len/4	false	refused	1	if slot>=rows.len/8 or slot>=frozen.len/4: return false
+shared/dispatch_api.lsrk	32	1	slot>=rows.len/8 or slot>=frozen.len/4	true	refused	1	if slot>=rows.len/8 or slot>=frozen.len/4: return false
+shared/dispatch_api.lsrk	36	1	!=	==	refused	1	if id!=0:
+shared/dispatch_api.lsrk	36	1	id!=0	false	refused	1	if id!=0:
+shared/dispatch_api.lsrk	37	1	>	>=	refused	1	if id<=cursor[5] or id>0x7fffffffffffffff: return false
+shared/dispatch_api.lsrk	37	1	id<=cursor[5] or id>0x7fffffffffffffff	true	refused	1	if id<=cursor[5] or id>0x7fffffffffffffff: return false
+shared/dispatch_api.lsrk	37	1	or	and	refused	1	if id<=cursor[5] or id>0x7fffffffffffffff: return false
+shared/dispatch_api.lsrk	38	1	>	>=	refused	1	if start>cursor[2] or size>cursor[2]-start: return false
+shared/dispatch_api.lsrk	38	1	start>cursor[2] or size>cursor[2]-start	true	refused	1	if start>cursor[2] or size>cursor[2]-start: return false
+shared/dispatch_api.lsrk	45	1	admitted and id!=0	true	refused	1	if admitted and id!=0:
+shared/dispatch_api.lsrk	57	1	or	and	refused	1	if cursor.len<6 or span.len<2 or span[0]!=span[1]: return 0
+shared/dispatch_api.lsrk	57	1	cursor.len<6 or span.len<2 or span[0]!=span[1]	false	refused	1	if cursor.len<6 or span.len<2 or span[0]!=span[1]: return 0
+shared/dispatch_api.lsrk	58	1	==	!=	refused	1	if cursor[3]==3: return 1
+shared/dispatch_api.lsrk	59	1	not	(removed)	refused	1	if not ah_dispatch_ready(cursor:,page:) or cursor[3]<1 or cursor[3]>2: return 0
+shared/dispatch_api.lsrk	61	1	>=	>	refused	1	if slot>=frozen.len/4: return 0
+shared/dispatch_api.lsrk	67	1	==	!=	refused	1	if id!=0 and cursor[3]==1 and frozen[at+1]==0:
+shared/dispatch_api.lsrk	68	1	prefix.len<12	true	refused	1	if prefix.len<12: return 0
+shared/dispatch_api.lsrk	70	1	<	<=	refused	0	for i in 1..<4: prefix[i]=0
+shared/dispatch_api.lsrk	74	1	!=	==	refused	1	if id!=0 and cursor[3]==2 and frozen[at+1]!=0 and start!=end:
+shared/dispatch_api.lsrk	74	1	!=	==	refused	1	if id!=0 and cursor[3]==2 and frozen[at+1]!=0 and start!=end:
+shared/dispatch_api.lsrk	74	1	id!=0 and cursor[3]==2 and frozen[at+1]!=0 and start!=end	false	refused	1	if id!=0 and cursor[3]==2 and frozen[at+1]!=0 and start!=end:
+shared/dispatch_api.lsrk	75	1	prefix.len<4 or end<start or end>cursor[2]	false	refused	1	if prefix.len<4 or end<start or end>cursor[2]: return 0
+shared/dispatch_api.lsrk	75	1	<	<=	SURVIVED	2	if prefix.len<4 or end<start or end>cursor[2]: return 0
+shared/dispatch_api.lsrk	75	1	prefix.len<4 or end<start or end>cursor[2]	true	refused	1	if prefix.len<4 or end<start or end>cursor[2]: return 0
+shared/dispatch_api.lsrk	75	1	>	>=	refused	1	if prefix.len<4 or end<start or end>cursor[2]: return 0

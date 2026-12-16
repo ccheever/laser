@@ -1,0 +1,6 @@
+file	line	class	was	became	result	seconds	source
+staging.lsrk	18	1	>	>=	refused	10	if flag==0 or flag==s.len or s[flag]>1: return false
+staging.lsrk	93	1	!=	==	refused	10	if r.version!=MS_NONE: revision=table.at(base+r.version)
+staging.lsrk	128	1	==	!=	refused	8	if mode==1: return at_packages_parts(a: b"framework destination already exists: ", b: s, c: b"", edit dst:)
+staging.lsrk	135	1	not at_packages_images(s:, p:, edit rows:, edit table:)	true	refused	16	if not at_packages_images(s:, p:, edit rows:, edit table:): return AT_PACKAGES_INVALID
+staging.lsrk	137	1	<	<=	refused	4	for i in 0..<rows.len:

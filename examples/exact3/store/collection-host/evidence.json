@@ -7,16 +7,16 @@
     "roots": {
       "canonical": {
         "approved": 1423,
-        "residual": 1311
+        "residual": 1312
       },
       "slab": {
         "approved": 1424,
-        "residual": 1311
+        "residual": 1312
       }
     },
     "packed": {
       "approved": 118,
-      "residual": 78
+      "residual": 79
     },
     "admission": {
       "approved": 967,
@@ -24,7 +24,7 @@
     },
     "worker": {
       "approved": 294,
-      "residual": 115
+      "residual": 116
     },
     "source_and_view": {
       "approved": 1081,
@@ -32,11 +32,11 @@
     },
     "queue": {
       "approved": 73,
-      "residual": 30
+      "residual": 31
     },
     "price": {
       "approved": 6,
-      "residual": 4
+      "residual": 5
     }
   },
   "rung2": {
@@ -54,10 +54,10 @@
       }
     },
     "packed": {
-      "traces": 23,
-      "steps": 677,
-      "commands": 1519,
-      "requests": 9405,
+      "traces": 25,
+      "steps": 685,
+      "commands": 1533,
+      "requests": 9413,
       "mutations_rejected": 7
     },
     "admission_mutations_rejected": 2,
@@ -68,32 +68,58 @@
       "mutations_rejected": 28,
       "wasm": {
         "worker": 15,
-        "messages": 14
+        "messages": 16
       }
     },
     "source_and_view": {
       "packet_rows": 45,
-      "mutations_rejected": 35
+      "mutations_rejected": 38
     },
     "queue": {
-      "traces": 23,
-      "steps": 677,
-      "commands": 1519,
-      "mutations_rejected": 23
+      "traces": 25,
+      "steps": 685,
+      "commands": 1533,
+      "mutations_rejected": 25
     },
     "price_vectors": 29,
+    "price_settings": [
+      {
+        "checked": false,
+        "debug": false,
+        "answers": 29,
+        "panics": 0
+      },
+      {
+        "checked": false,
+        "debug": true,
+        "answers": 29,
+        "panics": 0
+      },
+      {
+        "checked": true,
+        "debug": false,
+        "answers": 24,
+        "panics": 5
+      },
+      {
+        "checked": true,
+        "debug": true,
+        "answers": 24,
+        "panics": 5
+      }
+    ],
     "price_mutations_rejected": 7,
     "arms": [
       "optimized",
       "forced ASan/UBSan",
       "Pilot"
     ],
-    "mutation_total": 113,
+    "mutation_total": 118,
     "laser_tests": {
       "gate": 2,
       "bad_binding": 1,
-      "replay": 27,
-      "messages": 14,
+      "replay": 29,
+      "messages": 16,
       "portable_queue": 1,
       "worker": 15,
       "canonical_test": 6,
@@ -125,10 +151,12 @@
     "$LASER test $WORK/gate.lsrk",
     "$LASER test $WORK/bad_binding.lsrk",
     "$LASER test $WORK/bad_binding.lsrk",
-    "rustc -O --edition=2021 --test oracle/trace.rs --extern exact_collection_host=$CARGO_TARGET_DIR/release/build/exact-collection-host/6d4fa48814d18e88/out/libexact_collection_host.rlib -o $WORK/trace_test",
+    "rustc -O --edition=2021 --test oracle/trace.rs --cfg target_arch=\"wasm32\" -Aexplicit_builtin_cfgs_in_flags -o $WORK/trace_test",
     "$WORK/trace_test --test-threads=1",
     "$LASER verify $WORK/queue.lsrk --lean --json",
     "$LASER build $WORK/queue.lsrk --release --lean --owner ChQueue --emit-abi $WORK/q --static-lib $WORK/libq.a",
+    "$LASER test $WORK/replay.lsrk",
+    "$LASER test $WORK/replay.lsrk",
     "$LASER test $WORK/replay.lsrk",
     "$LASER test $WORK/replay.lsrk",
     "$LASER test $WORK/replay.lsrk",
@@ -160,6 +188,9 @@
     "$WORK/packets",
     "$LASER verify $WORK/source.lsrk --lean --json",
     "$LASER build $WORK/source.lsrk --lean --release --emit-abi $WORK/so --static-lib $WORK/libsource.a",
+    "$LASER test $WORK/messages.lsrk",
+    "$LASER test $WORK/messages.lsrk",
+    "$LASER test $WORK/messages.lsrk",
     "$LASER test $WORK/messages.lsrk",
     "$LASER test $WORK/messages.lsrk",
     "$LASER test $WORK/messages.lsrk",
@@ -282,6 +313,14 @@
     "$LASER test $WORK/prices.lsrk",
     "$LASER test $WORK/prices.lsrk",
     "$LASER test $WORK/prices.lsrk",
+    "rustc -O --edition=2021 oracle/price-settings.rs --extern exact_collection_host=$CARGO_TARGET_DIR/release/build/exact-collection-host/6d4fa48814d18e88/out/libexact_collection_host.rlib -L $WORK -lstatic=q -C overflow-checks=false -C debug-assertions=false -o $WORK/settings",
+    "$WORK/settings",
+    "rustc -O --edition=2021 oracle/price-settings.rs --extern exact_collection_host=$CARGO_TARGET_DIR/release/build/exact-collection-host/6d4fa48814d18e88/out/libexact_collection_host.rlib -L $WORK -lstatic=q -C overflow-checks=false -C debug-assertions=true -o $WORK/settings",
+    "$WORK/settings",
+    "rustc -O --edition=2021 oracle/price-settings.rs --extern exact_collection_host=$CARGO_TARGET_DIR/release/build/exact-collection-host/6d4fa48814d18e88/out/libexact_collection_host.rlib -L $WORK -lstatic=q -C overflow-checks=true -C debug-assertions=false --cfg ch_checked -o $WORK/settings",
+    "$WORK/settings",
+    "rustc -O --edition=2021 oracle/price-settings.rs --extern exact_collection_host=$CARGO_TARGET_DIR/release/build/exact-collection-host/6d4fa48814d18e88/out/libexact_collection_host.rlib -L $WORK -lstatic=q -C overflow-checks=true -C debug-assertions=true --cfg ch_checked -o $WORK/settings",
+    "$WORK/settings",
     "rustc --version",
     "$LASER verify price.lsrk --lean --json",
     "rustc -O --edition=2021 oracle/generated.rs -L dependency=$CARGO_TARGET_DIR/release/build/block-buffer/0f1695b95f9ecd8f/out -L dependency=$CARGO_TARGET_DIR/release/build/cfg-if/8f8bb75a5f92ed2e/out -L dependency=$CARGO_TARGET_DIR/release/build/cpufeatures/a95e9d2ebf1c6665/out -L dependency=$CARGO_TARGET_DIR/release/build/crypto-common/76fad13ea0077166/out -L dependency=$CARGO_TARGET_DIR/release/build/digest/77fb9202ebb54354/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection/ab32157f8b1a39e6/out --extern exact_collection=$CARGO_TARGET_DIR/release/build/exact-collection/ab32157f8b1a39e6/out/libexact_collection-ab32157f8b1a39e6.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection-api/308d8c12da5ea086/out --extern exact_collection_api=$CARGO_TARGET_DIR/release/build/exact-collection-api/308d8c12da5ea086/out/libexact_collection_api-308d8c12da5ea086.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection-host/6d4fa48814d18e88/out --extern exact_collection_host=$CARGO_TARGET_DIR/release/build/exact-collection-host/6d4fa48814d18e88/out/libexact_collection_host.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-store-api/7a74910879994327/out --extern exact_store_api=$CARGO_TARGET_DIR/release/build/exact-store-api/7a74910879994327/out/libexact_store_api-7a74910879994327.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-store-memory/325ffdd61673b5dd/out --extern exact_store_memory=$CARGO_TARGET_DIR/release/build/exact-store-memory/325ffdd61673b5dd/out/libexact_store_memory-325ffdd61673b5dd.rlib -L dependency=$CARGO_TARGET_DIR/release/build/generic-array/ccc9053093aed494/out -L dependency=$CARGO_TARGET_DIR/release/build/sha2/e083a895975bf193/out -L dependency=$CARGO_TARGET_DIR/release/build/typenum/c578accf84de2b49/out --cfg target_arch=\"wasm32\" -Aexplicit_builtin_cfgs_in_flags -L $WORK -lstatic=q -lstatic=source -o $WORK/generated",
@@ -322,8 +361,36 @@
     "$WORK/bypass/messages 128",
     "$WORK/bypass/messages 128",
     "$WORK/bypass/messages 128",
-    "rustc -O --edition=2021 oracle/generated.rs -L dependency=$CARGO_TARGET_DIR/release/build/block-buffer/0f1695b95f9ecd8f/out -L dependency=$CARGO_TARGET_DIR/release/build/cfg-if/8f8bb75a5f92ed2e/out -L dependency=$CARGO_TARGET_DIR/release/build/cpufeatures/a95e9d2ebf1c6665/out -L dependency=$CARGO_TARGET_DIR/release/build/crypto-common/76fad13ea0077166/out -L dependency=$CARGO_TARGET_DIR/release/build/digest/77fb9202ebb54354/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection/ab32157f8b1a39e6/out --extern exact_collection=$CARGO_TARGET_DIR/release/build/exact-collection/ab32157f8b1a39e6/out/libexact_collection-ab32157f8b1a39e6.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection-api/308d8c12da5ea086/out --extern exact_collection_api=$CARGO_TARGET_DIR/release/build/exact-collection-api/308d8c12da5ea086/out/libexact_collection_api-308d8c12da5ea086.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection-host/6d4fa48814d18e88/out --extern exact_collection_host=$CARGO_TARGET_DIR/release/build/exact-collection-host/6d4fa48814d18e88/out/libexact_collection_host.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-store-api/7a74910879994327/out --extern exact_store_api=$CARGO_TARGET_DIR/release/build/exact-store-api/7a74910879994327/out/libexact_store_api-7a74910879994327.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-store-memory/325ffdd61673b5dd/out --extern exact_store_memory=$CARGO_TARGET_DIR/release/build/exact-store-memory/325ffdd61673b5dd/out/libexact_store_memory-325ffdd61673b5dd.rlib -L dependency=$CARGO_TARGET_DIR/release/build/generic-array/ccc9053093aed494/out -L dependency=$CARGO_TARGET_DIR/release/build/sha2/e083a895975bf193/out -L dependency=$CARGO_TARGET_DIR/release/build/typenum/c578accf84de2b49/out --cfg target_arch=\"wasm32\" -Aexplicit_builtin_cfgs_in_flags --cfg ch_calls -L $WORK -lstatic=q -lstatic=source -o $WORK/calls",
+    "rustc -O --edition=2021 $WORK/effects/generated.rs -L dependency=$CARGO_TARGET_DIR/release/build/block-buffer/0f1695b95f9ecd8f/out -L dependency=$CARGO_TARGET_DIR/release/build/cfg-if/8f8bb75a5f92ed2e/out -L dependency=$CARGO_TARGET_DIR/release/build/cpufeatures/a95e9d2ebf1c6665/out -L dependency=$CARGO_TARGET_DIR/release/build/crypto-common/76fad13ea0077166/out -L dependency=$CARGO_TARGET_DIR/release/build/digest/77fb9202ebb54354/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection/ab32157f8b1a39e6/out --extern exact_collection=$CARGO_TARGET_DIR/release/build/exact-collection/ab32157f8b1a39e6/out/libexact_collection-ab32157f8b1a39e6.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection-api/308d8c12da5ea086/out --extern exact_collection_api=$CARGO_TARGET_DIR/release/build/exact-collection-api/308d8c12da5ea086/out/libexact_collection_api-308d8c12da5ea086.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection-host/6d4fa48814d18e88/out --extern exact_collection_host=$CARGO_TARGET_DIR/release/build/exact-collection-host/6d4fa48814d18e88/out/libexact_collection_host.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-store-api/7a74910879994327/out --extern exact_store_api=$CARGO_TARGET_DIR/release/build/exact-store-api/7a74910879994327/out/libexact_store_api-7a74910879994327.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-store-memory/325ffdd61673b5dd/out --extern exact_store_memory=$CARGO_TARGET_DIR/release/build/exact-store-memory/325ffdd61673b5dd/out/libexact_store_memory-325ffdd61673b5dd.rlib -L dependency=$CARGO_TARGET_DIR/release/build/generic-array/ccc9053093aed494/out -L dependency=$CARGO_TARGET_DIR/release/build/sha2/e083a895975bf193/out -L dependency=$CARGO_TARGET_DIR/release/build/typenum/c578accf84de2b49/out --cfg target_arch=\"wasm32\" -Aexplicit_builtin_cfgs_in_flags --cfg ch_calls -L $WORK -lstatic=q -lstatic=source -o $WORK/calls",
     "$WORK/calls --calls",
+    "$WORK/calls --effects",
+    "$WORK/calls --effects source.open",
+    "$WORK/calls --effects source.read",
+    "$WORK/calls --effects source.lookup",
+    "$WORK/calls --effects source.coverage",
+    "$WORK/calls --effects source.begin_page",
+    "$WORK/calls --effects source.page",
+    "$WORK/calls --effects source.frame",
+    "$WORK/calls --effects source.frame_catalog",
+    "$WORK/calls --effects source.cancel_page",
+    "$WORK/calls --effects source.end_grant",
+    "$WORK/calls --effects source.reclaim",
+    "$WORK/calls --effects source.apply",
+    "$WORK/calls --effects source.apply_catalog",
+    "$WORK/calls --effects source.apply_with_schema",
+    "$WORK/calls --effects source.repeated",
+    "$WORK/calls --effects source.error",
+    "$WORK/calls --effects source.error_again",
+    "$WORK/calls --effects source.batch_price",
+    "$WORK/calls --effects view.read",
+    "$WORK/calls --effects view.lease",
+    "$WORK/calls --effects view.take",
+    "$WORK/calls --effects queue.price",
+    "$WORK/calls --effects queue.default",
+    "$WORK/calls --effects queue.push",
+    "$WORK/calls --effects queue.settle",
+    "$WORK/calls --effects queue.step",
+    "$WORK/calls --effects B1",
     "node oracle/generated.mjs $WORK/canonical.wasm $CARGO_TARGET_DIR/wasm32-unknown-unknown/release/exact_collection_host.wasm 1000000",
     "node oracle/opened.mjs $WORK/canonical.wasm $CARGO_TARGET_DIR/wasm32-unknown-unknown/release/exact_collection_host.wasm 1000000",
     "node oracle/generated.mjs $WORK/slab.wasm $CARGO_TARGET_DIR/wasm32-unknown-unknown/release/examples/projected_collection.wasm 1000000",
@@ -414,6 +481,7 @@
       ],
       "source.read": [
         "ch_read",
+        "ch_schema",
         "ch_record_schema"
       ],
       "source.lookup": [
@@ -426,6 +494,7 @@
       ],
       "source.begin_page": [
         "ch_source",
+        "ch_schema",
         "ch_record_schema"
       ],
       "source.cancel_page": [
@@ -436,23 +505,29 @@
         "ch_reason"
       ],
       "source.apply": [
+        "ch_schema",
         "ch_batch_schema",
         "ch_applied",
         "ch_applied",
+        "ch_schema",
         "ch_record_schema"
       ],
       "source.repeated": [
+        "ch_schema",
         "ch_batch_schema",
         "ch_apply",
         "ch_reply"
       ],
       "source.apply_with_schema": [
         "ch_lifetime",
+        "ch_schema",
         "ch_batch_schema",
         "ch_applied",
+        "ch_schema",
         "ch_record_schema"
       ],
       "source.frame": [
+        "ch_schema",
         "ch_record_schema"
       ],
       "source.error": [
@@ -504,6 +579,39 @@
         "drive",
         "ticket"
       ]
+    },
+    "adapter_outputs": {
+      "entries": 26,
+      "refused": 26,
+      "changes": {
+        "source.open": "open",
+        "source.read": "ch_record_schema",
+        "source.lookup": "ch_bare",
+        "source.coverage": "ch_bare",
+        "source.begin_page": "ch_record_schema",
+        "source.page": "ch_record_schema",
+        "source.frame": "ch_record_schema",
+        "source.frame_catalog": "ch_schema",
+        "source.cancel_page": "cancel",
+        "source.end_grant": "end",
+        "source.reclaim": "reclaim",
+        "source.apply": "ch_record_schema",
+        "source.apply_catalog": "ch_schema",
+        "source.apply_with_schema": "ch_record_schema",
+        "source.repeated": "ch_reply",
+        "source.error": "ch_reason",
+        "source.error_again": "ch_reason",
+        "source.batch_price": "ch_batch_result",
+        "view.read": "receipt",
+        "view.lease": "ch_lease",
+        "view.take": "take",
+        "queue.price": "ch_price",
+        "queue.default": "create",
+        "queue.push": "push",
+        "queue.settle": "control",
+        "queue.step": "ticket"
+      },
+      "B1": "refused"
     },
     "canonical": {
       "seed": 1369251824,

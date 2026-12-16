@@ -1,0 +1,30 @@
+pub fn test_cli_preflight_cases_text_callbacks() -> bool:
+	facets no_gc, fuel
+	for i in 0..<2:
+		let warned=i==1
+		if cli_preflight_cases_step(warned:,done: 0,errors: 0)!=12: return false
+		for j in 1..<22:
+			var expected: u32=2
+			var refused: u32=2
+			if j>=12 and j<=19 and not (j==17 and warned):
+				expected=j+1
+				if j==16 and warned: expected=18
+				if j==19: expected=0
+				refused=1
+			if cli_preflight_cases_step(warned:,done: j,errors: 0)!=expected: return false
+			if cli_preflight_cases_step(warned:,done: j,errors: 2)!=refused: return false
+	return true
+
+pub fn test_cli_preflight_cases_warning_order() -> bool:
+	var rank: FixedArray[u32,4]=fixed_new()
+	var dst: FixedArray[u32,4]=fixed_new()
+	rank[0]=3
+	rank[1]=1
+	rank[2]=1
+	dst[0]=42
+	if cli_preflight_cases_warnings(ranks: rank.as_slice(), limit: 4, edit dst: dst.as_mut_slice().take_mut(3)): return false
+	if cli_preflight_cases_warnings(ranks: rank.as_slice(), limit: 3, edit dst: dst.as_mut_slice()): return false
+	if dst[0]!=42: return false
+	if not cli_preflight_cases_warnings(ranks: rank.as_slice(), limit: 4, edit dst: dst.as_mut_slice()): return false
+	if dst[0]!=3 or dst[1]!=1 or dst[2]!=2 or dst[3]!=0: return false
+	return cli_preflight_cases_warnings(ranks: rank.as_slice().take(0), limit: 4, edit dst: dst.as_mut_slice())

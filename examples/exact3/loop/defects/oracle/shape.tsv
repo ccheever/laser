@@ -1,0 +1,11 @@
+file	line	class	was	became	result	seconds	source
+shape.lsrk	12	1	>	>=	refused	7	if start>text.len or n>text.len-start: return false
+shape.lsrk	12	1	>	>=	refused	7	if start>text.len or n>text.len-start: return false
+shape.lsrk	20	1	==	!=	refused	8	return lo_defects_field(text.tail(lo_defects_start(span)).take(as_u32(span)))==0
+shape.lsrk	56	1	lo_defects_same(text:,a:rows[before],b:id)	false	refused	8	if lo_defects_same(text:,a:rows[before],b:id): duplicate=true
+shape.lsrk	56	1	lo_defects_same(text:,a:rows[before],b:id)	true	refused	8	if lo_defects_same(text:,a:rows[before],b:id): duplicate=true
+shape.lsrk	57	1	==	!=	refused	8	if first==at and lo_defects_same(text:,a:rows[before+3],b:u) and lo_defects_same(text:,a:rows[before+4],b:s):
+shape.lsrk	57	1	and	or	refused	8	if first==at and lo_defects_same(text:,a:rows[before+3],b:u) and lo_defects_same(text:,a:rows[before+4],b:s):
+shape.lsrk	71	1	!=	==	refused	7	if bad!=0:
+shape.lsrk	73	1	bad==1	true	refused	8	if bad==1:
+shape.lsrk	73	1	bad==1	false	refused	7	if bad==1:

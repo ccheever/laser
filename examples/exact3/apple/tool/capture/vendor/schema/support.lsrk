@@ -1,0 +1,183 @@
+// Advance a stable sort over declarations. Targets have ordinals below
+// 256, so their little-endian order also agrees with byte order.
+fn ms_ordered(s: Slice[u8], list, prev: u32) -> u32:
+	facets no_gc, fuel
+	var p=list+5
+	let end=ms_next(s:, p: list)
+	var best=MS_NONE
+	while p<end:
+		let row=p
+		p=ms_next(s:, p:)
+		if prev!=MS_NONE:
+			let cmp=ms_cmp(s:, a: row+5, b: prev+5)
+			if cmp<0 or (cmp==0 and row<=prev): continue
+		if best==MS_NONE or ms_cmp(s:, a: row+5, b: best+5)<0: best=row
+	return best
+
+fn ms_value(s: Slice[u8], p: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	return ms_field(s:, fmt: b"$0", a: p, b: 0, c: 0, d: 0, edit dst:, edit n:)
+
+fn ms_row_count(s: Slice[u8], list: u32) -> u32:
+	facets no_gc, fuel
+	var p=list+5
+	var n: u32=0
+	let end=ms_next(s:, p: list)
+	while p<end:
+		p=ms_next(s:, p:)
+		n+=1
+	return n
+
+fn ms_uint(value: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	let start=n
+	if dst.len-n<8: return false
+	n+=8
+	if not ms_dec(edit dst:, edit n:, value: as_u64(value)): return false
+	let done=ms_finish(edit dst:, start:, n:)
+	return true
+
+fn ms_support_preds(s: Slice[u8], preds: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	let end=ms_next(s:, p: preds)
+	var p=preds+5
+	while p<end:
+		if not ms_is(s:, p: p+5, text: MS_SLICE_PREDICATE):
+			if not ms_uint(value: 1, edit dst:, edit n:): return false
+			if not ms_value(s:, p: p+5, edit dst:, edit n:): return false
+			let vals=ms_next(s:, p: p+5)
+			if not ms_uint(value: ms_row_count(s:, list: vals), edit dst:, edit n:): return false
+			var v=vals+5
+			let stop=ms_next(s:, p: vals)
+			while v<stop:
+				if not ms_value(s:, p: v, edit dst:, edit n:): return false
+				v=ms_next(s:, p: v)
+		p=ms_next(s:, p:)
+	return ms_uint(value: 0, edit dst:, edit n:)
+
+fn ms_support_row(s: Slice[u8], schema, provider, slice, support: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	if not ms_value(s:, p: schema+5, edit dst:, edit n:): return false
+	if not ms_value(s:, p: provider+5, edit dst:, edit n:): return false
+	if not ms_value(s:, p: slice+5, edit dst:, edit n:): return false
+	if not ms_uint(value: ms_ord(s:, p: support+5), edit dst:, edit n:): return false
+	var col: u32=4
+	if ms_refused(s:, support:, slice: slice+5): col=3
+	if not ms_uint(value: 4-col, edit dst:, edit n:): return false
+	if not ms_value(s:, p: ms_at(s:, p: support, i: col), edit dst:, edit n:): return false
+	let os=ms_at(s:, p: support, i: 2)
+	if not ms_uint(value: as_u32(s[os+4]), edit dst:, edit n:): return false
+	if s[os+4]!=0:
+		if not ms_value(s:, p: os, edit dst:, edit n:): return false
+	let preds=ms_at(s:, p: support, i: 5)
+	if not ms_support_preds(s:, preds:, edit dst:, edit n:): return false
+	if not ms_uint(value: ms_ord(s:, p: ms_next(s:, p: preds)), edit dst:, edit n:): return false
+	if not ms_put(edit dst:, edit n:, v: b"00000040"): return false
+	if ms_project_hash(s:, schema:, provider:, slice:, support:, edit dst: dst.tail_mut(n))!=64: return false
+	n+=64
+	return true
+
+fn ms_support_schema(s: Slice[u8], schema: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	let slices=ms_at(s:, p: schema, i: 8)
+	let providers=ms_next(s:, p: slices)
+	var provider=ms_ordered(s:, list: providers, prev: MS_NONE)
+	while provider!=MS_NONE:
+		let targets=ms_at(s:, p: provider, i: 2)
+		var slice=ms_ordered(s:, list: slices, prev: MS_NONE)
+		while slice!=MS_NONE:
+			var ts=ms_ordered(s:, list: targets, prev: MS_NONE)
+			while ts!=MS_NONE:
+				if not ms_support_row(s:, schema:, provider:, slice:, support: ts, edit dst:, edit n:): return false
+				ts=ms_ordered(s:, list: targets, prev: ts)
+			slice=ms_ordered(s:, list: slices, prev: slice)
+		provider=ms_ordered(s:, list: providers, prev: provider)
+	return true
+
+@export_abi
+pub fn ms_host_support_table_generate(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not ms_rows(s): return -2
+	var n: u32=0
+	var schema: u32=5
+	while schema<s.len:
+		if not ms_validate(s:, schema:, edit dst:, edit n:): return -1
+		schema=ms_next(s:, p: schema)
+	if n!=0: return -3-as_i64(n)
+	schema=ms_ordered(s:, list: 0, prev: MS_NONE)
+	while schema!=MS_NONE:
+		if not ms_support_schema(s:, schema:, edit dst:, edit n:): return -1
+		schema=ms_ordered(s:, list: 0, prev: schema)
+	return as_i64(n)
+
+fn ms_support_lookup(s: Slice[u8], key: u32) -> u32:
+	facets no_gc, fuel
+	var row: u32=10
+	while row<key:
+		var equal=true
+		for i in 0..<4:
+			if not ms_equal(s:, a: ms_at(s:, p: row, i:), b: ms_at(s:, p: key, i:)):
+				equal=false
+				break
+		if equal: return row
+		row=ms_next(s:, p: row)
+	return MS_NONE
+
+@export_abi
+pub fn ms_host_support_table_lookup(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not ms_rows(s): return -2
+	let row=ms_support_lookup(s:, key: ms_next(s:, p: 5))
+	return ms_result(edit dst:, value: ms_index(s:, list: 5, item: row))
+
+fn ms_rejected_option(s: Slice[u8], row, options: u32) -> u32:
+	facets no_gc, fuel
+	let preds=ms_at(s:, p: row, i: 6)
+	var p=preds+5
+	let end=ms_next(s:, p: preds)
+	while p<end:
+		let kv=ms_find(s:, list: options, key: p+5, field: 0)
+		if kv!=MS_NONE:
+			let allowed=ms_next(s:, p: p+5)
+			if ms_find(s:, list: allowed, key: ms_next(s:, p: kv+5), field: MS_NONE)==MS_NONE: return p
+		p=ms_next(s:, p:)
+	return MS_NONE
+
+@export_abi
+pub fn ms_host_support_table_evaluate_declared_support(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not ms_rows(s): return -2
+	let key=ms_next(s:, p: 5)
+	let options=ms_next(s:, p: key)
+	let row=ms_support_lookup(s:, key:)
+	var pred=MS_NONE
+	var why=MS_NONE
+	if row!=MS_NONE:
+		let status=ms_at(s:, p: row, i: 4)
+		if ms_variant(s:, p: status)==1:
+			why=ms_at(s:, p: status, i: 1)
+		else:
+			pred=ms_rejected_option(s:, row:, options:)
+			if pred==MS_NONE: return 0
+	let a=key+5
+	let b=ms_next(s:, p: a)
+	let c=ms_next(s:, p: b)
+	let d=ms_next(s:, p: c)
+	var n: u32=0
+	if not ms_fmt(s:, fmt: b"$0 ($1/$2) ", a:, b:, c:, d:, edit dst:, edit n:): return -1
+	if row==MS_NONE:
+		if not ms_fmt(s:, fmt: b"is undeclared for target $3", a:, b:, c:, d:, edit dst:, edit n:): return -1
+	else if why!=MS_NONE:
+		if not ms_fmt(s:, fmt: b"is a declared refusal on $3: $0", a: why, b:, c:, d:, edit dst:, edit n:): return -1
+	else:
+		let kv=ms_find(s:, list: options, key: pred+5, field: 0)
+		if not ms_fmt(s:, fmt: b"on $3 refuses option $0=%1; allowed: ", a: pred+5, b: ms_next(s:, p: kv+5), c:, d:, edit dst:, edit n:): return -1
+		let allowed=ms_next(s:, p: pred+5)
+		var p=allowed+5
+		let end=ms_next(s:, p: allowed)
+		while p<end:
+			if p!=allowed+5:
+				if not ms_put(edit dst:, edit n:, v: b", "): return -1
+			if not ms_write(edit dst:, edit n:, s:, p:): return -1
+			p=ms_next(s:, p:)
+	return -3-as_i64(n)

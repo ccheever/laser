@@ -1,0 +1,200 @@
+@export_abi
+pub fn test_measure_credit() -> bool:
+	facets fuel
+	var small: FixedArray[u8,1]=fixed_new()
+	small[0]=55
+	if at_measure_read(index: 22,nonce: 0,edit dst: small.as_mut_slice())!=0: return false
+	if at_measure_read(index: 0,nonce: 0,edit dst: small.as_mut_slice())!= -31: return false
+	if at_measure_template(tag: 0,edit dst: small.as_mut_slice())>=0: return false
+	return small[0]==55
+
+@export_abi
+pub fn test_measure_storage() -> bool:
+	facets fuel
+	var x: FixedArray[u64,36]=fixed_new()
+	var y: FixedArray[u64,36]=fixed_new()
+	var buf: FixedArray[u8,1]=fixed_new()
+	if at_measure_distribution(values: x.as_slice().take(9),edit dst: y.as_mut_slice()): return false
+	if at_measure_distribution(values: x.as_slice().take(10),edit dst: y.as_mut_slice().take_mut(11)): return false
+	if at_statistics(times: x.as_slice().take(22),edit dst: y.as_mut_slice().take_mut(35)): return false
+	if at_ratchets_check_product(field: 2,now: 0,ceiling: 0,edit next: y.as_mut_slice())!=3: return false
+	if at_ratchets_check_product(field: 0,now: 0,ceiling: 0,edit next: y.as_mut_slice().take_mut(0))!=3: return false
+	if at_measure_debt(present: true,interim: false,owed: 0,measured: 0,edit magnitude: y.as_mut_slice().take_mut(0))!=4: return false
+	if at_measure_console(line: b"exact-launch-mark {}\n",asked: b"",edit scratch: buf.as_mut_slice(),edit dst: y.as_mut_slice())!=8: return false
+	return at_measure_lines(b"\xff")==0xffffffffffffffff
+
+@export_abi
+pub fn test_measure_staging() -> bool:
+	if at_measure_destination(resolved: false,ext: b"",plist: false,exists: false,empty: false)!=1: return false
+	if at_measure_destination(resolved: true,ext: b"APP",plist: false,exists: false,empty: false)!=2: return false
+	if at_measure_destination(resolved: true,ext: b"app",plist: false,exists: true,empty: true)!=2: return false
+	if at_measure_destination(resolved: true,ext: b"",plist: true,exists: true,empty: false)!=2: return false
+	if at_measure_destination(resolved: true,ext: b"apk",plist: false,exists: true,empty: false)!=3: return false
+	if at_measure_destination(resolved: true,ext: b"ap",plist: false,exists: true,empty: true)!=0: return false
+	if at_measure_destination(resolved: true,ext: b"appx",plist: false,exists: false,empty: false)!=0: return false
+	for i in 0..<5:
+		if at_measure_put(action: i,success: true)!=i+1: return false
+		if i!=3 and at_measure_put(action: i,success: false)!=7: return false
+	if at_measure_put(action: 3,success: false)!=6: return false
+	if at_measure_put(action: 6,success: true)!=7 or at_measure_put(action: 6,success: false)!=7: return false
+	return at_measure_put(action: 5,success: true)==0 and at_measure_put(action: 5,success: false)==7
+
+@export_abi
+pub fn test_measure_precedence() -> bool:
+	if at_measure_wait(exited: true,deadline: true)!=0: return false
+	if at_measure_wait(exited: false,deadline: true)!=2: return false
+	if at_measure_wait(exited: false,deadline: false)!=1: return false
+	if at_measure_end(first_error: 5,count: 2,status: 1,whole: false)!=5: return false
+	if at_ratchets_check(failures: 1,applier: 3,swift: 2,applier_limit: 2,swift_limit: 2)!=3: return false
+	if at_ratchets_check(failures: 0,applier: 2,swift: 2,applier_limit: 2,swift_limit: 2)!=0: return false
+	return at_ratchets_check(failures: 2,applier: 3,swift: 3,applier_limit: 2,swift_limit: 2)==7
+
+@export_abi
+pub fn test_measure_cli_order() -> bool:
+	facets fuel
+	if at_measure_run(tag: 1,count: 4,verb: b"other",device: b"",core: b"",first: b"",second: b"")!=1: return false
+	if at_measure_run(tag: 1,count: 6,verb: b"launch",device: b"device",core: b"core",first: b"a.b",second: b"c.d")!=2: return false
+	if at_measure_run(tag: 0,count: 4,verb: b"stage",device: b"device",core: b"core",first: b"",second: b"")!=0: return false
+	if at_measure_run(tag: 1,count: 5,verb: b"launch",device: b"device",core: b"core",first: b"a.b",second: b"a.b")!=3: return false
+	return at_measure_run(tag: 1,count: 5,verb: b"launch",device: b"device",core: b"core",first: b"a.b",second: b"c.d")==0
+
+@export_abi
+pub fn test_measure_publish_refusal() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,1]=fixed_new()
+	dst[0]=33
+	if at_measure_splice(s: b"abc",row: b"x",mode: 3,start: 1,end: 2,edit dst: dst.as_mut_slice())!= -4294967296: return false
+	if at_measure_splice(s: b"abc",row: b"x",mode: 2,start: 1,end: 2,edit dst: dst.as_mut_slice())!= -4294967296: return false
+	if at_measure_splice(s: b"abc",row: b"x",mode: 1,start: 2,end: 1,edit dst: dst.as_mut_slice())!= -4294967296: return false
+	if at_measure_splice(s: b"abc",row: b"x",mode: 1,start: 1,end: 4,edit dst: dst.as_mut_slice())!= -4294967296: return false
+	if at_measure_splice(s: b"abc",row: b"x",mode: 2,start: 1,end: 1,edit dst: dst.as_mut_slice())!= -6: return false
+	if at_measure_row(app: b"\xff",ledger: b"",executable: 0,bundle: 0,edit dst: dst.as_mut_slice())!= -4294967296: return false
+	if at_measure_row(app: b"x",ledger: b"x",executable: 0,bundle: 0,edit dst: dst.as_mut_slice())!= -4294967296: return false
+	if at_measure_write(valid: false,old: b"x",revised: b"y"): return false
+	return dst[0]==33
+
+@export_abi
+pub fn test_measure_limit_credit() -> bool:
+	facets fuel
+	var buf: Arena[u8]=arena_new(2)
+	var errors: Arena[u8]=arena_new(2)
+	if not errors.push(1) or not errors.push(2): return false
+	if at_measure_limit_put(edit buf:,edit errors:,app: b"a",key: b"b",field: 2,ceiling: 1): return false
+	if at_measure_limit_put(edit buf:,edit errors:,app: b"a",key: b"b",field: 2,ceiling: 1024): return false
+	var events: FixedArray[u32,16]=fixed_new()
+	var keys: FixedArray[u8,8]=fixed_new()
+	var dst: FixedArray[u8,1]=fixed_new()
+	if at_measure_limits(s: b"[a]",edit events: events.as_mut_slice(),edit text: keys.as_mut_slice(),edit dst: dst.as_mut_slice())!= -4294967297: return false
+	return at_measure_text(which: 10,edit dst: dst.as_mut_slice())==0
+
+@export_abi
+pub fn test_measure_invalid_after_engine() -> bool:
+	facets fuel
+	var events: FixedArray[u32,160]=fixed_new()
+	var text: FixedArray[u8,128]=fixed_new()
+	let s=b"[[piece]]\npath='engine'\ninterim=true\nwrong=true\nwrong.x=1\n"
+	return at_measure_interim(s:,edit e: events.as_mut_slice(),edit text: text.as_mut_slice())==2
+
+// Feed a complete Rust reading through the continuation on the same
+// times. Only the unpredictable 8-byte nonce is replaced in the replay.
+fn at_measure_trace(times, expected: Slice[u64]) -> bool:
+	facets fuel
+	var job: FixedArray[u64,76]=fixed_new()
+	var r: FixedArray[u64,8]=fixed_new()
+	var name: FixedArray[u8,40]=fixed_new()
+	var dst: FixedArray[u64,36]=fixed_new()
+	if not at_measure_begin(generation: 17,credit: 23,edit job: job.as_mut_slice()): return false
+	var clock=1000.0
+	for i in 0..<23:
+		if at_measure_request(edit job: job.as_mut_slice(),edit request: r.as_mut_slice(),edit dst: name.as_mut_slice())!=1: return false
+		if r[0]!=17 or r[1]!=as_u64(i+1) or r[4]!=0 or r[5]!=0: return false
+		if i==0:
+			if r[2]!=26 or r[3]!=0 or r[6]!=8 or r[7]!=0: return false
+			r[7]=8
+			if at_measure_accept(edit job: job.as_mut_slice(),reply: r.as_slice(),cancel: false,nonce: 97,start: 0,target: 0,ms: 0,answer: b"",product: b"")!=1: return false
+			if job[9]!=97 or job[6]!=0 or job[7]!=22 or job[2]!=1: return false
+		else:
+			let index=i-1
+			let arm=as_u64(at_schedule(index)&1)
+			if r[2]!=21 or r[3]!=arm or r[7]!=1: return false
+			let width=as_u32(r[6])
+			r[6]=0
+			r[7]=0
+			let full=b"core-seed"
+			let product=full.take(4+5*as_u32(arm))
+			clock=clock+20.0
+			let start=clock
+			let target=start+f64_from_bits(times[index])/1000.0
+			let status=at_measure_accept(edit job: job.as_mut_slice(),reply: r.as_slice(),cancel: false,nonce: 0,start: f64_to_bits(start),target: f64_to_bits(target),ms: times[index],answer: name.as_slice().take(width),product:)
+			if i<22 and status!=1: return false
+			if i==22 and status!=0: return false
+			if job[6]!=as_u64(i) or job[7]!=as_u64(22-i) or job[3]!=0: return false
+			if job[10+index]!=f64_to_bits(start) or job[32+index]!=f64_to_bits(target): return false
+	if at_measure_request(edit job: job.as_mut_slice(),edit request: r.as_mut_slice(),edit dst: name.as_mut_slice())!=0: return false
+	if not at_measure_report(job: job.as_slice(),edit dst: dst.as_mut_slice()): return false
+	for i in 0..<36:
+		if dst[i]!=expected[i]: return false
+	return true
+
+@export_abi
+pub fn test_measure_job_refusal() -> bool:
+	facets fuel
+	var j: FixedArray[u64,76]=fixed_new()
+	var r: FixedArray[u64,8]=fixed_new()
+	var name: FixedArray[u8,40]=fixed_new()
+	var dst: FixedArray[u64,36]=fixed_new()
+	if at_measure_begin(generation: 3,credit: 23,edit job: j.as_mut_slice().take_mut(75)): return false
+	if not at_measure_begin(generation: 3,credit: 0,edit job: j.as_mut_slice()): return false
+	if at_measure_request(edit job: j.as_mut_slice(),edit request: r.as_mut_slice(),edit dst: name.as_mut_slice())!=2: return false
+	for test in 0..<7:
+		if not at_measure_begin(generation: 3,credit: 23,edit job: j.as_mut_slice()): return false
+		if at_measure_request(edit job: j.as_mut_slice(),edit request: r.as_mut_slice(),edit dst: name.as_mut_slice())!=1: return false
+		if at_measure_request(edit job: j.as_mut_slice(),edit request: r.as_mut_slice(),edit dst: name.as_mut_slice())!=3: return false
+		r[7]=8
+		for i in 0..<4:
+			r[i]+=1
+			if at_measure_accept(edit job: j.as_mut_slice(),reply: r.as_slice(),cancel: false,nonce: 0,start: 0,target: 0,ms: 0,answer: b"",product: b"")!=3: return false
+			if j[7]!=23 or j[3]!=26: return false
+			r[i]-=1
+		if test==1: r[4]=1
+		if test==2: r[5]=1
+		if test==3: r[7]=7
+		let result=at_measure_accept(edit job: j.as_mut_slice(),reply: r.as_slice(),cancel: test==0,nonce: 0,start: 0,target: 0,ms: 0,answer: b"",product: b"")
+		if test<4:
+			if (test==0 and result!=5) or (test>0 and result!=6): return false
+			if at_measure_request(edit job: j.as_mut_slice(),edit request: r.as_mut_slice(),edit dst: name.as_mut_slice())!=result: return false
+			continue
+		if result!=1: return false
+		if at_measure_request(edit job: j.as_mut_slice(),edit request: r.as_mut_slice(),edit dst: name.as_mut_slice().take_mut(1))!=4: return false
+		if j[7]!=22 or j[1]!=1 or j[3]!=0: return false
+		if at_measure_request(edit job: j.as_mut_slice(),edit request: r.as_mut_slice(),edit dst: name.as_mut_slice())!=1: return false
+		let n=as_u32(r[6])
+		r[6]=0
+		r[7]=0
+		if test==4: name[0]=33
+		let answer=name.as_slice().take(n)
+		if test==6: r[4]=1
+		let code=at_measure_accept(edit job: j.as_mut_slice(),reply: r.as_slice(),cancel: false,nonce: 0,start: 0,target: 0,ms: 0,answer:,product: b"other")
+		if (test==4 and code!=12) or (test==5 and code!=13) or (test==6 and code!=6): return false
+		if j[6]!=0 or j[7]!=21 or j[4]!=as_u64(code): return false
+		if at_measure_report(job: j.as_slice(),edit dst: dst.as_mut_slice()): return false
+	return true
+
+@export_abi
+pub fn test_measure_report_guard() -> bool:
+	facets fuel
+	var job: FixedArray[u64,76]=fixed_new()
+	var dst: FixedArray[u64,36]=fixed_new()
+	dst[0]=998
+	job[8]=1
+	job[6]=22
+	if at_measure_report(job: job.as_slice().take(75),edit dst: dst.as_mut_slice()): return false
+	if at_measure_report(job: job.as_slice().take(0),edit dst: dst.as_mut_slice()): return false
+	for i in 3..<9:
+		if i==7: continue
+		let saved=job[i]
+		job[i]=saved+1
+		if at_measure_report(job: job.as_slice(),edit dst: dst.as_mut_slice()): return false
+		if dst[0]!=998: return false
+		job[i]=saved
+	return at_measure_report(job: job.as_slice(),edit dst: dst.as_mut_slice()) and dst[0]==0

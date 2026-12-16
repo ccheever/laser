@@ -1,5 +1,8 @@
 python3 oracle/adapter/prepare.py
-(cd "$S/adapter" && CE_FIELD_TRACE="$S/linked-fields" cargo test --workspace --offline --locked -- --test-threads=1) | tee "$S/adapter.log"
+CE_FIELD_TRACE="$S/linked-fields" python3 -B oracle/suite.py run adapter "$S/adapter" -- \
+  cargo test --workspace --offline --locked --no-fail-fast -- --test-threads=1
+# Failures by name, against the stock suite's own (WORKAROUNDS lesson 7).
+python3 -B oracle/suite.py same stock adapter rust-tests | tee "$S/suites.log"
 (
   cd "$S/adapter"
   mkdir -p vectors

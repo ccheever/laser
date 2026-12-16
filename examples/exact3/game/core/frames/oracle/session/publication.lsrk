@@ -1,0 +1,212 @@
+from "held.lsrk" import GcHeldRow, GcHeldDirectory, gc_held_empty, gc_held_get, gc_held_set
+from "publication.lsrk" import gc_frames_held, gc_frames_project, gc_frames_resolve
+from "projection.lsrk" import GcProjection, GcProjectionValue, GcProjectionCell, gc_projection_new, gc_projection_find
+from "data_shape.lsrk" import gd_fnv1a
+
+pub fn test_gc_frames_held() -> bool:
+	facets fuel
+	var old=gc_held_empty()
+	var fresh=gc_held_empty()
+	var prior: Arena[GcHeldRow]=arena_new(0)
+	var current: Arena[GcHeldRow]=arena_new(0)
+	var keys: Arena[u8]=arena_new(0)
+	var names: Arena[u8]=arena_new(0)
+	var changes: FixedArray[u64, 6]=fixed_new()
+	if not gc_held_set(edit dir: old, edit rows: prior, edit bytes: keys, row: 1, token: 7, spelling: b"old", value: 3): return false
+	if not gc_held_set(edit dir: old, edit rows: prior, edit bytes: keys, row: 2, token: 7, spelling: b"same", value: 4): return false
+	if not gc_held_set(edit dir: old, edit rows: prior, edit bytes: keys, row: 4, token: 7, spelling: b"edit", value: 5): return false
+	if not gc_held_set(edit dir: fresh, edit rows: current, edit bytes: names, row: 4, token: 7, spelling: b"edit", value: 9): return false
+	if not gc_held_set(edit dir: fresh, edit rows: current, edit bytes: names, row: 2, token: 7, spelling: b"same", value: 4): return false
+	if not gc_held_set(edit dir: fresh, edit rows: current, edit bytes: names, row: 3, token: 7, spelling: b"new", value: 6): return false
+	for i in 0..<6:
+		if gc_frames_held(old:, edit prior:, fresh:, edit current:, edit changes: changes.as_mut_slice().take_mut(i))!=4294967295: return false
+	if gc_frames_held(old:, edit prior:, fresh:, edit current:, edit changes: changes.as_mut_slice())!=3: return false
+	if changes[0]!=3 or changes[1]!=gd_fnv1a(data: b"new"): return false
+	if changes[2]!=4 or changes[3]!=gd_fnv1a(data: b"edit"): return false
+	if changes[4]!=1 or changes[5]!=gd_fnv1a(data: b"old"): return false
+	if gc_held_get(edit dir: old, edit rows: prior, row: 4, token: 7, spelling: b"edit", declared: true, debug: true)!=5: return false
+	if gc_held_get(edit dir: fresh, edit rows: current, row: 4, token: 7, spelling: b"edit", declared: true, debug: true)!=9: return false
+	old.count+=1
+	if gc_frames_held(old:, edit prior:, fresh:, edit current:, edit changes: changes.as_mut_slice())!=4294967295: return false
+	old.count-=1
+	fresh.count+=1
+	return gc_frames_held(old:, edit prior:, fresh:, edit current:, edit changes: changes.as_mut_slice())==4294967295
+
+pub fn test_gc_frames_project() -> bool:
+	facets fuel
+	let old=gc_projection_new(look: 99, names: 3)
+	var candidate=gc_projection_new(look: 100, names: 0)
+	var prior: Arena[GcProjectionCell]=arena_new(0)
+	var cells: Arena[GcProjectionCell]=arena_new(0)
+	var edits: FixedArray[u64, 9]=fixed_new()
+	edits[0]=99
+	edits[1]=4294967299
+	edits[2]=4294967295
+	edits[3]=90
+	edits[6]=99
+	edits[7]=7
+	edits[8]=2
+	if gc_frames_project(old:, edit prior:, serial: 8, edits: edits.as_slice().take(7), edit candidate:, edit cells:): return false
+	if not gc_frames_project(old:, edit prior:, serial: 8, edits: edits.as_slice(), edit candidate:, edit cells:): return false
+	if candidate.pending!=2 or candidate.serial!=8 or candidate.look!=99: return false
+	if cells.at(0).slot!=4294967299 or cells.at(0).removed!=4294967295 or cells.at(1).slot!=7 or cells.at(1).removed!=2: return false
+	edits[8]=3
+	if gc_frames_project(old:, edit prior:, serial: 9, edits: edits.as_slice(), edit candidate:, edit cells:): return false
+	edits[8]=4294967296
+	if gc_frames_project(old:, edit prior:, serial: 9, edits: edits.as_slice(), edit candidate:, edit cells:): return false
+	return prior.len==0 and old.pending==0
+
+// Compare ordered dependency keys for eight successive loans. Keep
+// both roots available through the comparison, starting at the bake.
+fn gc_frames_held_loan(input, expected: Slice[u8], edit pos: u32, turn: u32, old: GcHeldDirectory, edit prior: Arena[GcHeldRow], edit fresh: GcHeldDirectory, edit current: Arena[GcHeldRow], edit spelling: Arena[u8]) -> bool:
+	facets fuel
+	fresh=gc_held_empty()
+	let row=gc_frames_word(src: input, i: 0)
+	let n=as_u32(gc_frames_word(src: input, i: pos))
+	pos+=1
+	var text: FixedArray[u8, 8]=fixed_new()
+	for i in 0..<n:
+		let size=as_u32(gc_frames_word(src: input, i: pos))
+		pos+=1
+		for j in 0..<size: text[j]=as_u8(gc_frames_word(src: input, i: pos+j))
+		pos+=size
+		let v=as_u32(gc_frames_word(src: input, i: pos))
+		pos+=1
+		if not gc_held_set(edit dir: fresh, edit rows: current, edit bytes: spelling, row:, token: 7, spelling: text.as_slice().take(size), value: v): return false
+	var changes: FixedArray[u64, 256]=fixed_new()
+	let count=gc_frames_held(old:, edit prior:, fresh:, edit current:, edit changes: changes.as_mut_slice())
+	let at=turn*8
+	if as_u64(fresh.count)!=gc_frames_word(src: expected, i: at): return false
+	if as_u64(count)!=gc_frames_word(src: expected, i: at+5): return false
+	var hash: u64=0
+	for i in 0..<(count*2): hash=hash*%257+%changes[i]
+	if hash!=gc_frames_word(src: expected, i: at+6): return false
+	return turn==0 or as_u64(old.count)==gc_frames_word(src: expected, i: at+7)
+
+fn gc_frames_lend(input, expected: Slice[u8]) -> bool:
+	facets fuel
+	var left=gc_held_empty()
+	var right=gc_held_empty()
+	var a: Arena[GcHeldRow]=arena_new(0)
+	var b: Arena[GcHeldRow]=arena_new(0)
+	var x: Arena[u8]=arena_new(0)
+	var y: Arena[u8]=arena_new(0)
+	let row=gc_frames_word(src: input, i: 0)
+	if not gc_held_set(edit dir: left, edit rows: a, edit bytes: x, row:, token: 7, spelling: b"global", value: 0): return false
+	if not gc_held_set(edit dir: left, edit rows: a, edit bytes: x, row:, token: 7, spelling: b"r1", value: 7): return false
+	var pos: u32=1
+	for turn in 0..<8:
+		if turn%2==0:
+			if not gc_frames_held_loan(input:, expected:, edit pos:, turn:, old: left, edit prior: a, edit fresh: right, edit current: b, edit spelling: y): return false
+		else:
+			if not gc_frames_held_loan(input:, expected:, edit pos:, turn:, old: right, edit prior: b, edit fresh: left, edit current: a, edit spelling: x): return false
+	return pos*8==input.len
+
+pub fn test_gc_frames_lend() -> bool:
+	facets fuel
+	return gc_frames_lend(input: INPUT, expected: EXPECTED)
+
+fn gc_frames_render(p: GcProjection, edit cells: Arena[GcProjectionCell], expected: Slice[u8], edit pos: u32) -> bool:
+	facets fuel
+	if p.serial!=gc_frames_word(src: expected, i: pos) or as_u64(p.pending)!=gc_frames_word(src: expected, i: pos+1): return false
+	if as_u64(p.live)!=gc_frames_word(src: expected, i: pos+2) or as_u64(p.logged)!=gc_frames_word(src: expected, i: pos+3): return false
+	pos+=4
+	for name in 0..<3:
+		if as_u64(gc_projection_find(p:, edit cells:, name:))!=gc_frames_word(src: expected, i: pos): return false
+		pos+=1
+	for i in 0..<p.live:
+		let item=cells.at(i).live
+		if as_u64(item.name)!=gc_frames_word(src: expected, i: pos) or item.value!=gc_frames_word(src: expected, i: pos+1) or item.born!=gc_frames_word(src: expected, i: pos+2): return false
+		pos+=3
+	for i in 0..<p.logged:
+		let entry=cells.at(i)
+		let item=entry.log
+		if entry.serial!=gc_frames_word(src: expected, i: pos) or as_u64(item.name)!=gc_frames_word(src: expected, i: pos+1): return false
+		if entry.stated!=(gc_frames_word(src: expected, i: pos+2)!=0): return false
+		if item.value!=gc_frames_word(src: expected, i: pos+3) or item.born!=gc_frames_word(src: expected, i: pos+4): return false
+		pos+=5
+	return true
+
+fn gc_frames_projection(input, expected: Slice[u8]) -> bool:
+	facets fuel
+	var a: Arena[GcProjectionCell]=arena_new(0)
+	var b: Arena[GcProjectionCell]=arena_new(0)
+	var left=gc_projection_new(look: 99, names: 3)
+	var right=gc_projection_new(look: 99, names: 3)
+	var edits: FixedArray[u64, 9]=fixed_new()
+	var sets: FixedArray[u64, 9]=fixed_new()
+	var pos: u32=0
+	var check: u32=0
+	for turn in 0..<9:
+		let serial=as_u64(turn)+1
+		let n=as_u32(gc_frames_word(src: input, i: pos))
+		pos+=1
+		var used: u32=0
+		for i in 0..<n:
+			let slot=gc_frames_word(src: input, i: pos)
+			let name=gc_frames_word(src: input, i: pos+1)
+			edits[3*i]=99
+			edits[3*i+1]=slot
+			if slot==3:
+				edits[3*i+2]=name
+			else:
+				edits[3*i+2]=4294967295
+				sets[used]=slot
+				sets[used+1]=name
+				sets[used+2]=gc_frames_word(src: input, i: pos+2)
+				used+=3
+			pos+=3
+		if turn%2==0:
+			if not gc_frames_project(old: left, edit prior: a, serial:, edits: edits.as_slice().take(n*3), edit candidate: right, edit cells: b): return false
+			if not gc_frames_resolve(edit candidate: right, edit cells: b, committed: sets.as_slice().take(used)): return false
+			if not gc_frames_render(p: right, edit cells: b, expected:, edit pos: check): return false
+		else:
+			if not gc_frames_project(old: right, edit prior: b, serial:, edits: edits.as_slice().take(n*3), edit candidate: left, edit cells: a): return false
+			if not gc_frames_resolve(edit candidate: left, edit cells: a, committed: sets.as_slice().take(used)): return false
+			if not gc_frames_render(p: left, edit cells: a, expected:, edit pos: check): return false
+	return pos*8==input.len and check*8==expected.len
+
+pub fn test_gc_frames_projected_log() -> bool:
+	facets fuel
+	return gc_frames_projection(input: PROJ_INPUT, expected: PROJ_EXPECTED)
+
+pub fn test_gc_frames_discard_projection() -> bool:
+	facets fuel
+	let old=gc_projection_new(look: 0, names: 2)
+	var candidate=old
+	var prior: Arena[GcProjectionCell]=arena_new(0)
+	var cells: Arena[GcProjectionCell]=arena_new(0)
+	var edits: FixedArray[u64, 6]=fixed_new()
+	var sets: FixedArray[u64, 7]=fixed_new()
+	edits[2]=4294967295
+	edits[4]=4294967300
+	edits[5]=4294967295
+	sets[2]=9
+	sets[4]=1
+	sets[5]=8
+	for trial in 0..<6:
+		if not gc_frames_project(old:, edit prior:, serial: 8, edits: edits.as_slice(), edit candidate:, edit cells:): return false
+		var len: u32=6
+		if trial==1: len=5
+		if trial==2: len=7
+		if trial==3: candidate.cursor=1
+		if trial==4: candidate.pending=cells.len+1
+		if trial==5: sets[4]=4294967297
+		if gc_frames_resolve(edit candidate:, edit cells:, committed: sets.as_slice().take(len)): return false
+		if trial==0:
+			if candidate.logged!=1: return false
+			sets[3]=4294967300
+		if prior.len!=0 or old.serial!=0: return false
+	return true
+
+pub fn test_gc_frames_invalid_projection() -> bool:
+	facets fuel
+	var prior: Arena[GcProjectionCell]=arena_new(0)
+	var cells: Arena[GcProjectionCell]=arena_new(0)
+	var old=gc_projection_new(look: 99, names: 1)
+	var candidate=old
+	var empty: FixedArray[u64, 1]=fixed_new()
+	candidate.cursor=1
+	if gc_frames_resolve(edit candidate:, edit cells:, committed: empty.as_slice().take(0)): return false
+	old.logged=1
+	return not gc_frames_project(old:, edit prior:, serial: 2, edits: empty.as_slice().take(0), edit candidate:, edit cells:)

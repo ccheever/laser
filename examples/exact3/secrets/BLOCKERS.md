@@ -51,14 +51,22 @@ Malformed journal lines return the Corrupted variant. The adapter still
 uses a generic reason where serde exposes detailed diagnostics and
 positions. This is a known difference. The generated check compares
 journal acceptance and decoded fields. It does not establish error-text
-parity. K now owns slot bytes and indexes in local arenas. Its output
-bound is input bytes plus six times the incoming key and value bytes
-plus 128. The three u32 offsets per possible pair limit input to
-2,147,483,645 bytes under a u32 byte budget. The output must also fit a
-u32 length. The boundary tests use synthetic lengths. Real multi-GiB
-allocation and equality with Rust at those sizes remain unverified.
-The packed record owner also uses u32 lengths. A storage failure can
-produce an I/O error where a larger Rust store would still work.
+parity. K now owns slot bytes and indexes in local arenas. The
+index now grows by actual entry count. New key and value bytes stay
+borrowed until K emits their exact escaped lengths. Saturating the
+requested buffer at u32::MAX removes the 2,147,483,645-byte admission
+cutoff. Real multi-GiB allocations and equivalence at those sizes remain
+unverified. A dense index still needs three u32 elements per distinct
+input position before duplicate removal. A storage failure may surface
+as an error where Rust answers.
+
+K finds JSONL row boundaries in growing windows up to u32::MAX.
+The adapter passes successive rows, so the aggregate file need not fit
+one ABI slice. A single larger row, slot, memory value or XML input
+still needs multiple slices and state that spans them. The small test
+in repro/large.lsrk exercises the ABI length boundary with no large
+allocation. The three test arms passed. Larger inputs still need a
+streaming representation. The native memory owner and traversal sessions use u32 offsets.
 
 ### Files and native target tests
 
@@ -70,10 +78,12 @@ on the test. Simulated values do not cover descriptor lifetime and races.
 
 Current host code also traverses symlinks, makes parent directories,
 opens and verifies descriptors, checks ACLs, supplies lock and pin
-lifetimes, holds pending-discard storage and performs sync. Some of its
+lifetimes, executes open-ended callbacks and performs sync. Some of its
 early returns and OS error mapping remain in Rust. The K request loops
-and tests cover specific decisions only. Remaining Rust is excluded
-from claims even where Linux exercised it.
+and tests cover specific decisions only. K owns the link and detour
+records, metadata comparisons, retry flag and lease binding. Rust still
+resolves individual path components and maps filesystem errors.
+Coverage excludes that work even where Linux exercised it.
 
 ## Friction
 
@@ -103,3 +113,17 @@ from claims even where Linux exercised it.
   `[LSR0107] unknown Arena method as_mut_slice`. Passing
   `edit tape: Arena[u32]` and reading with `tape.at(i)` works. A
   general typed slice would let the same sort accept caller memory.
+
+* Symlink comparison needs Unix Path component equality even for
+  non-UTF-8 bytes. A nested normalization loop failed at a Lean loop
+  cutpoint. sec_components scans once with an active-component flag.
+  A proof rule that carries bounds on the outer cursor into the nested
+  loop would allow a direct component iterator.
+* The 40-link case grew Wasm memory. Node tried to read a detached
+  typed array after the call. The harness now reacquires the memory
+  view before reading the result. A generated Wasm host wrapper could
+  refresh that view automatically.
+* The owner build accepts imported public records. It cannot import
+  the executable sec_pending helper. The build uses the single
+  declaration from oauth.lsrk as a private helper in the owner entry.
+  Importing a function directly would remove that source join.

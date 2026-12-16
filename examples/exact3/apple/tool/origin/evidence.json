@@ -1,0 +1,787 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "runs": [
+    {
+      "command": "laser --version",
+      "exit": 0,
+      "tail": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666\n"
+    },
+    {
+      "command": "laser build group.lsrk --release --lean --static-lib liborigin.a --emit-abi abi",
+      "exit": 0,
+      "tail": "built 2 modules (-O3, 2/2 CAS hits, 140.16 ms, elided=123, emitted=101, cache=266789 KiB, LEAN 407/514)\n  types: CAS HIT (lsri=03051f6859d3.., elided=0, emitted=0)\n  group: CAS HIT (lsri=28d44f3a2bf1.., elided=123, emitted=101)\n"
+    },
+    {
+      "command": "rustc --version",
+      "exit": 0,
+      "tail": "rustc 1.100.1 (20ddd0171 2026-11-25)\n"
+    },
+    {
+      "command": "cargo rustc --offline --locked -p exact-apple-tool --lib --profile test --message-format=json -- --cfg origin_harvest",
+      "exit": 0,
+      "tail": "ool#exact-apple-tool@0.1.0\",\"manifest_path\":\"$TREE/apple/tool/Cargo.toml\",\"target\":{\"kind\":[\"lib\"],\"crate_types\":[\"lib\"],\"name\":\"exact_apple_tool\",\"src_path\":\"$TREE/apple/tool/src/lib.rs\",\"edition\":\"2021\",\"doc\":true,\"doctest\":true,\"test\":true},\"profile\":{\"opt_level\":\"0\",\"debuginfo\":0,\"debug_assertions\":true,\"overflow_checks\":true,\"test\":true},\"features\":[],\"filenames\":[\"$TARGET/debug/build/exact-apple-tool/075bff522d7d626b/out/exact_apple_tool-075bff522d7d626b\"],\"executable\":\"$TARGET/debug/build/exact-apple-tool/075bff522d7d626b/out/exact_apple_tool-075bff522d7d626b\",\"fresh\":true}\n{\"reason\":\"build-finished\",\"success\":true}\n    Finished `test` profile [unoptimized] target(s) in 1.22s\n"
+    },
+    {
+      "command": "$TARGET/debug/build/exact-apple-tool/075bff522d7d626b/out/exact_apple_tool-075bff522d7d626b harvest_origin_vectors",
+      "exit": 0,
+      "tail": "\nrunning 3 tests\ntest build::origin_tests::harvest_origin_vectors_admission ... ok\ntest build::origin_product::harvest_origin_vectors ... ok\ntest build::account_origin::tests::harvest_origin_vectors_account ... ok\n\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 468 filtered out; finished in 0.15s\n\n"
+    },
+    {
+      "command": "laser test cases.lsrk --json --native-timeout-ms 3600000",
+      "exit": 0,
+      "tail": "atus\":\"passed\"},{\"name\":\"test_origin_message_340\",\"status\":\"passed\"},{\"name\":\"test_origin_select_341\",\"status\":\"passed\"},{\"name\":\"test_origin_publish\",\"status\":\"passed\"},{\"name\":\"test_origin_loan\",\"status\":\"passed\"},{\"name\":\"test_origin_providers\",\"status\":\"passed\"},{\"name\":\"test_origin_archive_effects\",\"status\":\"passed\"},{\"name\":\"test_origin_account_order\",\"status\":\"passed\"},{\"name\":\"test_origin_build_order\",\"status\":\"passed\"},{\"name\":\"test_origin_entitlement_order\",\"status\":\"passed\"},{\"name\":\"test_origin_terminal\",\"status\":\"passed\"},{\"name\":\"test_origin_flags\",\"status\":\"passed\"},{\"name\":\"test_origin_source_order\",\"status\":\"passed\"},{\"name\":\"test_origin_provider_facts\",\"status\":\"passed\"},{\"name\":\"test_origin_notebook\",\"status\":\"passed\"},{\"name\":\"test_origin_plist\",\"status\":\"passed\"},{\"name\":\"test_origin_windows\",\"status\":\"passed\"}],\"imported_tests\":[],\"fuel_exhausted\":0,\"error\":null}]}\n"
+    },
+    {
+      "command": "laser build allwasm.lsrk --release --lean --target=wasm32 -o all.wasm",
+      "exit": 0,
+      "tail": "built allwasm (wasm32 freestanding, -O3, 438704 bytes, 1468.39 ms, elided=1245, emitted=103, LEAN 2229/2338)\n  wasm: all.wasm\n"
+    },
+    {
+      "command": "node wasm.js all.wasm 356",
+      "exit": 0,
+      "tail": "356 Wasm cases passed\n"
+    },
+    {
+      "command": "laser build assetfault.lsrk --release --lean --target=wasm32 -o fault.wasm",
+      "exit": 0,
+      "tail": "built assetfault (wasm32 freestanding, -O3, 438704 bytes, 1370.46 ms, elided=1245, emitted=103, LEAN 2229/2338)\n  wasm: fault.wasm\n"
+    },
+    {
+      "command": "node wasm.js fault.wasm 356",
+      "exit": 1,
+      "tail": "$WORK/wasm.js:9\n    if (status || new Uint8Array(api.memory.buffer)[slot]!==1) throw Error(test)\n                                                               ^\n\nError: laser_test_origin_startup_51\n    at Object.<anonymous> ($WORK/wasm.js:9:70)\n    at Module._compile (node:internal/modules/cjs/loader:1929:14)\n    at Object..js (node:internal/modules/cjs/loader:2060:10)\n    at Module.load (node:internal/modules/cjs/loader:1651:32)\n    at Module._load (node:internal/modules/cjs/loader:1443:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47\n\nNode.js v24.21.0\n"
+    },
+    {
+      "command": "rustc --edition=2021 -O -Awarnings generated.rs -L native=. -l static=origin",
+      "exit": 0,
+      "tail": ""
+    },
+    {
+      "command": "./generated 1000000",
+      "exit": 0,
+      "tail": "{\"seed\":\"07248ae9304b\",\"cases_per_query\":1000000,\"queries\":[\"range\",\"record\",\"identifier\",\"probe\",\"catalogue_flags\",\"appkit\",\"registry\",\"fragmented_record\"],\"record_refusals\":906673}\n"
+    },
+    {
+      "command": "cargo rustc --offline --locked -p exact-apple-tool --lib --profile test --message-format=json -- --cfg origin_observe",
+      "exit": 0,
+      "tail": "ool#exact-apple-tool@0.1.0\",\"manifest_path\":\"$TREE/apple/tool/Cargo.toml\",\"target\":{\"kind\":[\"lib\"],\"crate_types\":[\"lib\"],\"name\":\"exact_apple_tool\",\"src_path\":\"$TREE/apple/tool/src/lib.rs\",\"edition\":\"2021\",\"doc\":true,\"doctest\":true,\"test\":true},\"profile\":{\"opt_level\":\"0\",\"debuginfo\":0,\"debug_assertions\":true,\"overflow_checks\":true,\"test\":true},\"features\":[],\"filenames\":[\"$TARGET/debug/build/exact-apple-tool/99761e085e242a01/out/exact_apple_tool-99761e085e242a01\"],\"executable\":\"$TARGET/debug/build/exact-apple-tool/99761e085e242a01/out/exact_apple_tool-99761e085e242a01\",\"fresh\":true}\n{\"reason\":\"build-finished\",\"success\":true}\n    Finished `test` profile [unoptimized] target(s) in 0.94s\n"
+    },
+    {
+      "command": "$TARGET/debug/build/exact-apple-tool/99761e085e242a01/out/exact_apple_tool-99761e085e242a01 origin_witnesses:: --test-threads=1",
+      "exit": 0,
+      "tail": "origin_witnesses::complete_clock_tables ... ok\ntest build::origin_product_tests::origin_witnesses::offline::collect_extra_laws ... ok\ntest build::origin_product_tests::origin_witnesses::offline::the_laws_pass_a_kept_journey_and_refuse_each_seed ... ok\ntest build::origin_product_tests::origin_witnesses::the_projected_entries_are_refused_unless_the_plan_declares_an_order ... ok\ntest build::origin_product_tests::origin_witnesses::units::absent_unit ... ok\ntest build::origin_product_tests::origin_witnesses::units::object_without_directory_or_archive_suffix ... ok\ntest build::origin_product_tests::origin_witnesses::units::repeated_archive_and_symbol_rows ... ok\ntest build::origin_product_tests::origin_witnesses::units::the_check_refuses_a_second_origin_archive_and_another_origins_entries ... ok\n\ntest result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 468 filtered out; finished in 0.30s\n\n"
+    },
+    {
+      "command": "laser test observed.lsrk --json --native-timeout-ms 3600000",
+      "exit": 0,
+      "tail": "_origin_no_account_87\",\"status\":\"passed\"},{\"name\":\"test_origin_no_account_88\",\"status\":\"passed\"},{\"name\":\"test_origin_unit_map_89\",\"status\":\"passed\"},{\"name\":\"test_origin_unit_map_90\",\"status\":\"passed\"},{\"name\":\"test_origin_unit_map_91\",\"status\":\"passed\"},{\"name\":\"test_origin_unit_map_92\",\"status\":\"passed\"},{\"name\":\"test_origin_unit_map_93\",\"status\":\"passed\"},{\"name\":\"test_origin_unit_map_94\",\"status\":\"passed\"},{\"name\":\"test_origin_unit_map_95\",\"status\":\"passed\"},{\"name\":\"test_origin_unit_map_96\",\"status\":\"passed\"},{\"name\":\"test_origin_unit_map_97\",\"status\":\"passed\"},{\"name\":\"test_origin_unit_map_98\",\"status\":\"passed\"},{\"name\":\"test_origin_unit_map_99\",\"status\":\"passed\"},{\"name\":\"test_origin_unit_map_100\",\"status\":\"passed\"},{\"name\":\"test_origin_unit_map_101\",\"status\":\"passed\"},{\"name\":\"test_origin_foreign_credit\",\"status\":\"passed\"}],\"imported_tests\":[],\"fuel_exhausted\":0,\"error\":null}]}\n"
+    },
+    {
+      "command": "laser build observed_wasm.lsrk --release --lean --target=wasm32 -o observed.wasm",
+      "exit": 0,
+      "tail": "built observed_wasm (wasm32 freestanding, -O3, 249987 bytes, 1042.29 ms, elided=4420, emitted=159, LEAN 4886/5053)\n  wasm: observed.wasm\n"
+    },
+    {
+      "command": "node wasm.js observed.wasm 103",
+      "exit": 0,
+      "tail": "103 Wasm cases passed\n"
+    },
+    {
+      "command": "python3 -B oracle/join.py",
+      "exit": 0,
+      "tail": "{'groups': ['symbols', 'selection', 'admission', 'origin'], 'paths': 228, 'sha256': 'a99d3eb339404da0bdd82b0deef31a68f0d9cbd88b3efb11854e82dd98b29140'}\n"
+    },
+    {
+      "command": "laser build provider.lsrk --release --lean --static-lib liborigin.a --emit-abi abi",
+      "exit": 0,
+      "tail": "built 2 modules (-O3, 1/2 CAS hits, 10858.11 ms, elided=3017, emitted=4671, cache=284331 KiB, LEAN 7651/12467)\n  types: CAS HIT (lsri=03051f6859d3.., elided=0, emitted=0)\n  provider: compiled (lsri=7e261f79f310.., elided=3017, emitted=4671)\n"
+    }
+  ],
+  "rung1": {
+    "approved": 407,
+    "residual": 107
+  },
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "three_arm_passed": 356,
+  "rung2": {
+    "rows": 342,
+    "operations": {
+      "transport": 4,
+      "auth_link": 2,
+      "view_prefix": 2,
+      "start_arg": 2,
+      "assets": 8,
+      "startup": 40,
+      "entitlement": 11,
+      "product_error": 14,
+      "directory": 24,
+      "command": 84,
+      "record": 40,
+      "account_message": 26,
+      "range": 45,
+      "message": 8,
+      "unsupported": 6,
+      "lacking": 6,
+      "select_in": 15,
+      "select": 5
+    }
+  },
+  "wasm": {
+    "lean": {
+      "approved": 2229,
+      "residual": 109
+    },
+    "passed": 356,
+    "asset_refused": true
+  },
+  "generated": {
+    "seed": "07248ae9304b",
+    "cases_per_query": 1000000,
+    "queries": [
+      "range",
+      "record",
+      "identifier",
+      "probe",
+      "catalogue_flags",
+      "appkit",
+      "registry",
+      "fragmented_record"
+    ],
+    "record_refusals": 906673
+  },
+  "mutations": {
+    "identity": "534513cf5eca1b17fee39424d4254144c28b0ef620739810a750646e7d794410",
+    "command": "per file, see mutations.json",
+    "files": 8,
+    "refused": 26,
+    "equivalent": 0
+  },
+  "observations": {
+    "operations": {
+      "map_rule": 45,
+      "bundle_equal": 2,
+      "journey": 38,
+      "no_account": 4,
+      "unit_map": 13
+    },
+    "passed": 103,
+    "wasm": 103,
+    "lean": {
+      "approved": 4886,
+      "residual": 167
+    }
+  },
+  "support_mutations": {
+    "identity": "326c735dabdefffe9a3701319410fbc31f894d21276f65b712aaea7ce34b6fc8",
+    "command": "per file in support-faults.json",
+    "files": 3,
+    "refused": 12,
+    "equivalent": 0,
+    "targeted": 5
+  },
+  "rung3": {
+    "removed_trace_controls": 43,
+    "unobserved": [
+      "at_build_target_origin_archive",
+      "at_origin_appkit",
+      "at_origin_build",
+      "at_origin_fragment",
+      "at_origin_link",
+      "at_origin_product_error",
+      "at_origin_recipe_flags",
+      "at_origin_start_arg",
+      "at_origin_suffix"
+    ],
+    "claim": false,
+    "case_traces": [
+      {
+        "module": "build::origin_tests",
+        "passed": 21,
+        "observed": 20,
+        "absent": [
+          "build::origin_tests::an_origin_fixture_creates_its_missing_build_directory"
+        ]
+      },
+      {
+        "module": "build::account_origin::tests",
+        "passed": 13,
+        "observed": 11,
+        "absent": [
+          "build::account_origin::tests::an_account_app_with_delivery_names_the_account_scene",
+          "build::account_origin::tests::seeded_missing_auth_manifest_for_account_origin_is_refused"
+        ]
+      },
+      {
+        "module": "build::origin_product_tests",
+        "passed": 7,
+        "observed": 6,
+        "absent": [
+          "build::origin_product_tests::an_extra_resource_fails_the_hello_bundle_comparison"
+        ]
+      }
+    ],
+    "suites": [
+      {
+        "command": "cargo test --offline --locked --config profile.test.package.exact-apple-tool.codegen-units=251 -p exact-apple-tool --lib -- --test-threads=1 origin",
+        "exit": 0,
+        "calls": {
+          "at_origin_select_in": 49,
+          "at_origin_account_message": 24,
+          "at_origin_record": 8,
+          "at_selected": 5,
+          "at_selection_native": 32,
+          "at_selection_alerts": 16,
+          "at_selection_field_submit": 16,
+          "at_selection_separator_keys": 16,
+          "at_selection_field_handles": 16,
+          "at_selection_field_completion": 16,
+          "at_selection_field_policy": 16,
+          "at_origin_facts": 16,
+          "at_origin_unsupported": 16,
+          "at_origin_startup": 44,
+          "at_selection_wire_origin_registry": 63,
+          "at_origin_compile": 85,
+          "at_admit_ios_collection": 24,
+          "at_origin_range": 25,
+          "at_origin_message": 42,
+          "at_origin_assets": 84,
+          "at_origin_select": 44,
+          "at_selection_app_drawers_requested": 38,
+          "at_selection_wire_origin": 100,
+          "at_origin_publish": 17,
+          "at_origin_view_prefix": 4,
+          "at_origin_transport": 3,
+          "at_origin_auth_link": 4,
+          "at_origin_entitle": 11,
+          "at_origin_entitlement": 30,
+          "at_origin_lacking": 5,
+          "at_origin_directory": 14,
+          "at_ledger_live_symbols": 38,
+          "at_origin_product_archive": 1,
+          "at_origin_command": 3
+        },
+        "passed": 48,
+        "ignored": 6,
+        "failed": 0
+      },
+      {
+        "command": "cargo test --offline --locked --config profile.test.package.exact-apple-tool.codegen-units=251 -p exact-apple-tool --test account_origin --test account_simulator -- --test-threads=1",
+        "exit": 0,
+        "calls": {
+          "at_ledger_live_symbols": 4,
+          "at_selected": 21,
+          "at_origin_select_in": 5,
+          "at_selection_native": 4,
+          "at_selection_alerts": 2,
+          "at_selection_field_submit": 2,
+          "at_selection_separator_keys": 2,
+          "at_selection_field_handles": 2,
+          "at_selection_field_completion": 2,
+          "at_selection_field_policy": 2,
+          "at_origin_facts": 2,
+          "at_origin_unsupported": 2,
+          "at_origin_record": 1,
+          "at_origin_account_message": 2
+        },
+        "passed": 4,
+        "ignored": 2,
+        "failed": 0
+      },
+      {
+        "command": "cargo test --offline --locked --config profile.test.package.exact-apple-tool.codegen-units=251 -p exact-cli --test table -- --test-threads=1 apple_collection_preflight_selects_the_standalone_product",
+        "exit": 0,
+        "calls": {
+          "at_origin_select_in": 5,
+          "at_admit_ios_collection": 3,
+          "at_origin_range": 4,
+          "at_origin_select": 4,
+          "at_selection_app_drawers_requested": 4,
+          "at_selection_wire_origin": 8,
+          "at_origin_publish": 2,
+          "at_origin_message": 4,
+          "at_origin_assets": 8,
+          "at_selection_native": 4,
+          "at_selection_alerts": 2,
+          "at_selection_field_submit": 2,
+          "at_selection_separator_keys": 2,
+          "at_selection_field_handles": 2,
+          "at_selection_field_completion": 2,
+          "at_selection_field_policy": 2,
+          "at_origin_facts": 2,
+          "at_origin_unsupported": 2,
+          "at_origin_account_message": 2,
+          "at_origin_record": 1
+        },
+        "passed": 1,
+        "ignored": 0,
+        "failed": 0
+      }
+    ],
+    "join": {
+      "groups": [
+        "symbols",
+        "selection",
+        "admission",
+        "origin"
+      ],
+      "paths": 228,
+      "sha256": "a99d3eb339404da0bdd82b0deef31a68f0d9cbd88b3efb11854e82dd98b29140"
+    },
+    "lean": {
+      "approved": 7651,
+      "residual": 4816
+    },
+    "bypasses": {
+      "command": "cargo rustc --offline --locked -p exact-apple-tool --lib --profile test --message-format=json -- --cfg origin_negative",
+      "refused": 17,
+      "cases": [
+        {
+          "method": "account_origin.record",
+          "test": "every_secret_the_app_keeps_is_granted_once",
+          "entry": "at_origin_record",
+          "positive": 1,
+          "bypassed": 0
+        },
+        {
+          "method": "account_origin.unsupported",
+          "test": "seeded_account_selection_ignoring_the_archive_is_refused",
+          "entry": "at_origin_lacking",
+          "positive": 5,
+          "bypassed": 0
+        },
+        {
+          "method": "account_origin.select_in",
+          "test": "an_account_app_that_signs_in_selects_the_account_unit_with_its_record",
+          "entry": "at_origin_select_in",
+          "positive": 4,
+          "bypassed": 0
+        },
+        {
+          "method": "account_origin.selected",
+          "test": "account_origin_refuses_client_id_newline_injection_and_bundled_ibc",
+          "entry": "at_selected",
+          "positive": 5,
+          "bypassed": 0
+        },
+        {
+          "method": "account_origin.transport",
+          "test": "an_account_product_links_its_own_archive_in_place_of_the_sign_in_archive",
+          "entry": "at_origin_transport",
+          "positive": 3,
+          "bypassed": 0
+        },
+        {
+          "method": "account_origin.link",
+          "test": "an_account_product_links_its_own_archive_in_place_of_the_sign_in_archive",
+          "entry": "at_origin_auth_link",
+          "positive": 2,
+          "bypassed": 0
+        },
+        {
+          "method": "account_origin.entitle",
+          "test": "an_identifier_that_is_not_a_bundle_identifier_is_refused_before_the_entitlements",
+          "entry": "at_origin_entitle",
+          "positive": 5,
+          "bypassed": 0
+        },
+        {
+          "method": "origin.compile_for_build_in",
+          "test": "a_collection_declaration_in_a_string_leaves_the_plan_ordinary",
+          "entry": "at_origin_compile",
+          "positive": 3,
+          "bypassed": 0
+        },
+        {
+          "method": "origin.select_collection",
+          "test": "another_origin_declaration_names_the_one_qualified_product",
+          "entry": "at_admit_ios_collection",
+          "positive": 2,
+          "bypassed": 0
+        },
+        {
+          "method": "origin.select",
+          "test": "an_origin_refusal_keeps_its_sentence_when_the_location_compile_fails",
+          "entry": "at_origin_select",
+          "positive": 2,
+          "bypassed": 0
+        },
+        {
+          "method": "origin.select_with_account",
+          "test": "a_resident_app_source_refuses_its_collection_before_publication",
+          "entry": "at_origin_select",
+          "positive": 2,
+          "bypassed": 0
+        },
+        {
+          "method": "origin.window_refusal",
+          "test": "an_origin_refusal_keeps_its_sentence_when_the_location_compile_fails",
+          "entry": "at_origin_message",
+          "positive": 2,
+          "bypassed": 0
+        },
+        {
+          "method": "origin.view_prefix",
+          "test": "an_account_product_links_its_own_archive_in_place_of_the_sign_in_archive",
+          "entry": "at_origin_view_prefix",
+          "positive": 4,
+          "bypassed": 0
+        },
+        {
+          "method": "origin.collection_declaration_range",
+          "test": "an_origin_refusal_prints_the_compilers_byte_column_after_a_bom",
+          "entry": "at_origin_range",
+          "positive": 2,
+          "bypassed": 0
+        },
+        {
+          "method": "origin_product.startup",
+          "test": "scroll_reports_use_the_origin_session_for_every_callback",
+          "entry": "at_origin_startup",
+          "positive": 10,
+          "bypassed": 0
+        },
+        {
+          "method": "origin_product.archive_directory",
+          "test": "origin_archives_have_distinct_directories_under_a_shared_target",
+          "entry": "at_origin_directory",
+          "positive": 12,
+          "bypassed": 0
+        },
+        {
+          "method": "origin_product.command",
+          "test": "core_and_origin_archives_run_the_wrapper_snapshot",
+          "entry": "at_origin_command",
+          "positive": 3,
+          "bypassed": 0
+        }
+      ]
+    }
+  },
+  "linked_fixtures": {
+    "commands": [
+      "cargo rustc --offline --locked -p exact-apple-tool --lib --profile test --message-format=json -- --cfg origin_fixture_stock",
+      "cargo rustc --offline --locked -p exact-apple-tool --lib --profile test --message-format=json -- --cfg origin_fixture_linked"
+    ],
+    "filter": "harvest_origin_vectors --test-threads=1",
+    "rows": 342,
+    "archive": 36,
+    "calls": {
+      "at_selection_native": 44,
+      "at_selection_alerts": 22,
+      "at_selection_field_submit": 22,
+      "at_selection_separator_keys": 22,
+      "at_selection_field_handles": 22,
+      "at_selection_field_completion": 22,
+      "at_selection_field_policy": 22,
+      "at_origin_facts": 22,
+      "at_origin_unsupported": 22,
+      "at_origin_lacking": 6,
+      "at_origin_select_in": 39,
+      "at_origin_record": 45,
+      "at_origin_account_message": 54,
+      "at_origin_compile": 6,
+      "at_admit_ios_collection": 2,
+      "at_origin_range": 12,
+      "at_origin_select": 17,
+      "at_selection_app_drawers_requested": 12,
+      "at_selection_wire_origin": 162,
+      "at_origin_publish": 5,
+      "at_origin_transport": 4,
+      "at_origin_auth_link": 4,
+      "at_origin_view_prefix": 4,
+      "at_origin_link": 6,
+      "at_origin_start_arg": 4,
+      "at_origin_assets": 114,
+      "at_selection_wire_origin_registry": 231,
+      "at_origin_startup": 122,
+      "at_origin_entitle": 11,
+      "at_origin_entitlement": 22,
+      "at_origin_build": 11,
+      "at_origin_product_error": 34,
+      "at_origin_product_archive": 6,
+      "at_origin_directory": 122,
+      "at_origin_message": 16,
+      "at_selected": 5,
+      "at_origin_command": 109,
+      "at_origin_fragment": 37,
+      "at_build_target_origin_archive": 290,
+      "at_origin_recipe_flags": 70,
+      "at_origin_suffix": 70,
+      "at_origin_appkit": 64
+    },
+    "fixture": "external Cargo completion only",
+    "adapter_entries": [
+      "account_origin.archive",
+      "account_origin.entitle",
+      "account_origin.link",
+      "account_origin.record",
+      "account_origin.select",
+      "account_origin.select_in",
+      "account_origin.selected",
+      "account_origin.transport",
+      "account_origin.unsupported",
+      "origin.admit_ios_collection",
+      "origin.collection_declaration_range",
+      "origin.compile_for_build_in",
+      "origin.select",
+      "origin.view_prefix",
+      "origin.window_refusal",
+      "origin_product.archive",
+      "origin_product.build",
+      "origin_product.build_probe",
+      "origin_product.build_target_origin_archive",
+      "origin_product.build_target_origin_archive_with_options",
+      "origin_product.command",
+      "origin_product.identifiers",
+      "origin_product.link",
+      "origin_product.product_archive",
+      "origin_product.startup"
+    ],
+    "forwarders": [
+      "account_origin.select",
+      "origin.admit_ios_collection",
+      "origin_product.build_target_origin_archive"
+    ],
+    "fallbacks": {
+      "account_origin.archive": {
+        "entry": "at_origin_assets",
+        "positive": 114,
+        "bypassed": 112
+      },
+      "origin_product.build": {
+        "entry": "at_origin_build",
+        "positive": 11,
+        "bypassed": 10
+      },
+      "origin_product.build_probe": {
+        "entry": "at_origin_build",
+        "positive": 11,
+        "bypassed": 1
+      },
+      "origin_product.product_archive": {
+        "entry": "at_origin_product_archive",
+        "positive": 6,
+        "bypassed": 5
+      },
+      "origin_product.archive": {
+        "entry": "at_origin_assets",
+        "positive": 114,
+        "bypassed": 112
+      },
+      "origin_product.build_target_origin_archive_with_options": {
+        "entry": "at_build_target_origin_archive",
+        "positive": 290,
+        "bypassed": 0
+      },
+      "origin_product.identifiers": {
+        "entry": "at_origin_assets",
+        "positive": 114,
+        "bypassed": 106
+      },
+      "origin_product.link": {
+        "entry": "at_origin_link",
+        "positive": 6,
+        "bypassed": 0
+      }
+    },
+    "dependencies": {
+      "at_admit_ios_collection": [
+        "build::origin_product::harvest_origin_vectors",
+        "build::origin_product::harvest_origin_vectors_adapters"
+      ],
+      "at_build_target_origin_archive": [
+        "build::origin_product::harvest_origin_vectors_archive"
+      ],
+      "at_origin_account_message": [
+        ".json",
+        ".account"
+      ],
+      "at_origin_appkit": [
+        ".archive"
+      ],
+      "at_origin_assets": [
+        "build::origin_product::harvest_origin_vectors",
+        "build::origin_product::harvest_origin_vectors_archive"
+      ],
+      "at_origin_auth_link": [
+        ".json"
+      ],
+      "at_origin_build": [
+        ".json"
+      ],
+      "at_origin_command": [
+        "build::origin_product::harvest_origin_vectors_adapters",
+        "build::origin_product::harvest_origin_vectors_archive"
+      ],
+      "at_origin_compile": [
+        "build::origin_product::harvest_origin_vectors",
+        "build::origin_product::harvest_origin_vectors_adapters"
+      ],
+      "at_origin_directory": [
+        ".json",
+        ".archive",
+        ".adapters"
+      ],
+      "at_origin_entitle": [
+        ".json"
+      ],
+      "at_origin_entitlement": [
+        ".json"
+      ],
+      "at_origin_facts": [
+        ".account"
+      ],
+      "at_origin_fragment": [
+        ".adapters"
+      ],
+      "at_origin_lacking": [
+        ".account"
+      ],
+      "at_origin_link": [
+        "build::origin_product::harvest_origin_vectors"
+      ],
+      "at_origin_message": [
+        ".json",
+        ".admit"
+      ],
+      "at_origin_product_archive": [
+        "build::origin_product::harvest_origin_vectors_adapters"
+      ],
+      "at_origin_product_error": [
+        ".json",
+        ".archive",
+        ".adapters"
+      ],
+      "at_origin_publish": [
+        "build::origin_product::harvest_origin_vectors",
+        "build::origin_product::harvest_origin_vectors_adapters",
+        "build::origin_tests::harvest_origin_vectors_admission"
+      ],
+      "at_origin_range": [
+        "build::origin_tests::harvest_origin_vectors_admission"
+      ],
+      "at_origin_recipe_flags": [
+        ".archive"
+      ],
+      "at_origin_record": [
+        ".json",
+        ".adapters"
+      ],
+      "at_origin_select": [
+        "build::origin_product::harvest_origin_vectors",
+        "build::origin_product::harvest_origin_vectors_adapters",
+        "build::origin_tests::harvest_origin_vectors_admission"
+      ],
+      "at_origin_select_in": [
+        "build::account_origin::tests::harvest_origin_vectors_account",
+        "build::origin_product::harvest_origin_vectors",
+        "build::origin_product::harvest_origin_vectors_adapters"
+      ],
+      "at_origin_start_arg": [
+        ".json"
+      ],
+      "at_origin_startup": [
+        ".json",
+        ".adapters"
+      ],
+      "at_origin_suffix": [
+        ".archive"
+      ],
+      "at_origin_transport": [
+        ".json"
+      ],
+      "at_origin_unsupported": [
+        "build::origin_product::harvest_origin_vectors",
+        "build::origin_product::harvest_origin_vectors_adapters"
+      ],
+      "at_origin_view_prefix": [
+        "build::origin_product::harvest_origin_vectors"
+      ],
+      "at_selected": [
+        "build::origin_product::harvest_origin_vectors_adapters"
+      ]
+    }
+  },
+  "targeted": {
+    "identity": "534513cf5eca1b17fee39424d4254144c28b0ef620739810a750646e7d794410",
+    "refused": 32,
+    "build": "see per-file receipts",
+    "run": "fixed vectors"
+  },
+  "checks": [
+    {
+      "label": "library-stock",
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 --skip tests::terminating_an_exited_process_is_done_and_a_refused_signal_is_not",
+      "exit": 101,
+      "failures": [
+        "build::prebuilt::tests::recording_rows_do_not_change_the_image_source_stamp",
+        "ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result"
+      ],
+      "calls": 0,
+      "passed": 422,
+      "failed": 2,
+      "ignored": 43,
+      "measured": 0,
+      "filtered": 1,
+      "output": "\n---- build::prebuilt::tests::recording_rows_do_not_change_the_image_source_stamp stdout ----\n\nthread 'build::prebuilt::tests::recording_rows_do_not_change_the_image_source_stamp' (1066884190) panicked at apple/tool/src/build/prebuilt_tests.rs:261:6:\ncalled `Result::unwrap()` on an `Err` value: Internal(\"git ls-files --cached --others --exclude-standard -z -- apple/images refused (exit status: 128):\\n\\nfatal: not a git repository (or any of the parent directories): .git\\n\")\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----\nhello interim byte debt: 1 - 3781968 = -3781967 bytes\nhello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (1067123914) panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\n\n\nfailures:\n    build::prebuilt::tests::recording_rows_do_not_change_the_image_source_stamp\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 422 passed; 2 failed; 43 ignored; 0 measured; 1 filtered out; finished in 320.39s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n"
+    },
+    {
+      "label": "library-linked",
+      "command": "cargo test --offline --locked --config profile.test.package.exact-apple-tool.codegen-units=251 -p exact-apple-tool --lib -- --test-threads=1 --skip tests::terminating_an_exited_process_is_done_and_a_refused_signal_is_not",
+      "exit": 101,
+      "failures": [
+        "build::prebuilt::tests::recording_rows_do_not_change_the_image_source_stamp",
+        "ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result"
+      ],
+      "calls": 1011,
+      "passed": 422,
+      "failed": 2,
+      "ignored": 43,
+      "measured": 0,
+      "filtered": 1,
+      "output": "\n---- build::prebuilt::tests::recording_rows_do_not_change_the_image_source_stamp stdout ----\n\nthread 'build::prebuilt::tests::recording_rows_do_not_change_the_image_source_stamp' (1067238369) panicked at $WORK/providers/linked/apple/tool/src/build/prebuilt_tests.rs:261:6:\ncalled `Result::unwrap()` on an `Err` value: Internal(\"git ls-files --cached --others --exclude-standard -z -- apple/images refused (exit status: 128):\\n\\nfatal: not a git repository (or any of the parent directories): .git\\n\")\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----\nhello interim byte debt: 1 - 3781968 = -3781967 bytes\nhello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (1067468305) panicked at $WORK/providers/linked/apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\n\n\nfailures:\n    build::prebuilt::tests::recording_rows_do_not_change_the_image_source_stamp\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 422 passed; 2 failed; 43 ignored; 0 measured; 1 filtered out; finished in 290.12s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n"
+    },
+    {
+      "label": "table-stock",
+      "command": "cargo test --offline --locked -p exact-cli --test table -- --test-threads=1",
+      "exit": 0,
+      "failures": [],
+      "calls": 0,
+      "runner": "/usr/bin/env TMPDIR=<relative path from cli to $TARGET>",
+      "passed": 44,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "label": "table-linked",
+      "command": "cargo test --offline --locked --config profile.test.package.exact-apple-tool.codegen-units=251 -p exact-cli --test table -- --test-threads=1",
+      "exit": 0,
+      "failures": [],
+      "calls": 65,
+      "runner": "/usr/bin/env TMPDIR=<relative path from cli to $TARGET>",
+      "passed": 44,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    }
+  ],
+  "stamp_diagnostic": [
+    {
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --exact build::prebuilt::tests::recording_rows_do_not_change_the_image_source_stamp",
+      "linked": false,
+      "exit": 0,
+      "tail": "by default\n\nwarning: field `0` is never read\n  --> store/file-host/src/native/names.rs:51:10\n   |\n51 |     Read(usize),\n   |     ---- ^^^^^\n   |     |\n   |     field in this variant\n   |\n   = note: `Op` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis\nhelp: consider changing the field to be of unit type to suppress this warning while preserving the field numbering, or remove the field\n   |\n51 -     Read(usize),\n51 +     Read(()),\n   |\n\nwarning: `exact-store-file-host` (lib) generated 2 warnings\n    Finished `test` profile [unoptimized] target(s) in 2.41s\n     Running unittests src/lib.rs ($TARGET/debug/build/exact-apple-tool/44f1c9c8111e3858/out/exact_apple_tool-44f1c9c8111e3858)\n\nrunning 1 test\ntest build::prebuilt::tests::recording_rows_do_not_change_the_image_source_stamp ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 467 filtered out; finished in 0.05s\n\n"
+    },
+    {
+      "command": "cargo test --offline --locked --config profile.test.package.exact-apple-tool.codegen-units=251 -p exact-apple-tool --lib -- --exact build::prebuilt::tests::recording_rows_do_not_change_the_image_source_stamp",
+      "linked": true,
+      "exit": 0,
+      "tail": "riant `Origin` is never constructed\n   --> $WORK/providers/linked/apple/tool/src/selection.rs:384:5\n    |\n381 | enum Registry {\n    |      -------- variant in this enum\n...\n384 |     Origin {\n    |     ^^^^^^\n    |\n    = note: `Registry` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis\n\nwarning: `exact-apple-tool` (lib test) generated 9 warnings (run `cargo fix --lib -p exact-apple-tool --tests` to apply 2 suggestions)\n    Finished `test` profile [unoptimized] target(s) in 1.32s\n     Running unittests src/lib.rs ($TARGET/debug/build/exact-apple-tool/2a6a8e119dd612fc/out/exact_apple_tool-2a6a8e119dd612fc)\n\nrunning 1 test\ntest build::prebuilt::tests::recording_rows_do_not_change_the_image_source_stamp ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 467 filtered out; finished in 0.11s\n\n"
+    }
+  ]
+}

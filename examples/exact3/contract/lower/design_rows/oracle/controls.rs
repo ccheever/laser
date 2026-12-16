@@ -243,3 +243,52 @@ pub fn floats(cases: &mut Vec<Value>) {
         );
     }
 }
+
+// Keep both sides of each decision on the Rust path, including the
+// declaration span and ordered class rows, even when the count agrees.
+pub fn boundaries(cases: &mut Vec<Value>) {
+    let mut cx = LowerCx::default();
+    cx.targets.push(Target {
+        name: "macos".into(),
+        from: vec!["\x60macos/\x60".into()],
+    });
+    let first = (String::from("AccentColor"), Span::at(11, 3, 5, 0));
+    let second = ("AccentColor".into(), Span::at(19, 7, 9, 0));
+    cx.roles.push(("Field".into(), first.1));
+    cx.roles.push(first);
+    for (i, body) in [
+        r#"select appearance=(ok ? "none" : none)"#,
+        r#"select appearance=(ok ? "none" : "NONE")"#,
+        "progress value=3 start=5",
+        "progress start=5",
+        "progress value=3",
+        "progress value=false start=5",
+        "select class=\"Cold\u{85}Hot\"",
+        "select class=\"Cold Hot\"",
+        "select class=\"Cold\u{200b}Hot\"",
+        "select class=\"Cold\u{a0}Hot\"",
+        r#"select Accent-Color="blue""#,
+        r#"select accent-color="blue""#,
+        "select",
+        "select",
+        r#"select title="Hot""#,
+        r#"select class="Hot""#,
+        r#"select accent-color=(ok ? "auto" : none)"#,
+        r#"select accent-color=(ok ? "auto" : "red")"#,
+        r#"select accent-color=(ok ? "auto" : "auto")"#,
+    ]
+    .iter()
+    .enumerate()
+    {
+        let src = format!(
+            "style Cold\n  role=\"switch\"\nstyle Hot\n  accent-color=\"red\"\ncomponent App\n  state ok = false\n  view\n    {body}\n"
+        );
+        let file = contract_syntax::parse(&src).unwrap_or_else(|e| panic!("{src} {e:?}"));
+        if i == 12 {
+            cx.roles.push(second.clone());
+        } else if i == 13 {
+            cx.roles.swap(1, 2);
+        }
+        record(cases, &file, &cx);
+    }
+}

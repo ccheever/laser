@@ -1,3 +1,4 @@
+use crate::source::{capacity, grow};
 use crate::{k, schema::SCHEMA, source::error};
 use exact_collection::Engine;
 use exact_collection_api::{decode_structure, Demand, Wire};
@@ -22,13 +23,13 @@ impl ViewPort {
         op: u8,
         b: &[u8],
     ) -> Answer {
-        let mut h = vec![0; 512 + b.len()];
+        let mut h = vec![0; capacity(b.len(), 512)];
         let cmd = loop {
             let cmd = k::ch_view(&self.0, op.into(), b, &mut h).unwrap();
             if cmd != 63 {
                 break cmd;
             }
-            h.resize(h.len() * 2, 0);
+            grow(&mut h);
         };
         self.execute(engine, grant, op, b, cmd, h)
     }
@@ -68,8 +69,8 @@ impl ViewPort {
                 2
             }
         };
-        let mut dst = vec![0; body.len() + 2];
-        h.resize(512 + body.len(), 0);
+        let mut dst = vec![0; capacity(body.len(), 2)];
+        h.resize(capacity(body.len(), 512), 0);
         loop {
             let r = k::ch_view_finish(&mut self.0, cmd, id, kind, &body, &mut dst, &mut h).unwrap();
             match r as u32 {
@@ -77,7 +78,7 @@ impl ViewPort {
                     dst.truncate((r >> 32) as usize);
                     return Ok(Some(dst));
                 }
-                13 => h.resize(h.len() * 2, 0),
+                13 => grow(&mut h),
                 23 => return Ok(None),
                 code => return Err(error(code)),
             }

@@ -1,0 +1,60 @@
+// One bank per sealed table. A clone shares the session. Failed loads
+// never publish the partial index and can retry in the same session.
+owner P3ShapeBank:
+	words: Arena[u32]=arena_new(0)
+	rows: Arena[P3ShapeSpan]=arena_new(0)
+	meshes: Arena[P3MeshView]=arena_new(0)
+	hulls: u32=0
+	live: bool=false
+
+	fn load(s: Slice[u32]) -> bool:
+		facets fuel
+		if live: return false
+		rows.clear()
+		meshes.clear()
+		words.clear()
+		if not p3_bank_index(s:, edit rows:, edit meshes:): return false
+		let count=s[2]
+		if not words.fill(count, 0): return false
+		for i in 0..<count: words[i]=s[i]
+		hulls=s[0]
+		live=true
+		return true
+
+	fn count(kind: u32) -> u32:
+		if not live: return 0
+		if kind==1: return hulls
+		if kind==2: return meshes.len
+		return 0
+
+	// Kind zero denotes the entire table. A short loan reports the exact
+	// requirement and leaves every destination word untouched.
+	fn read(kind: u32, ordinal: u64, edit dst: Slice[u32]) -> u32:
+		facets fuel
+		if not live: return 0
+		var start: u32=0
+		var count=words.len
+		if kind==0:
+			if ordinal!=0: return 0
+		else:
+			let slot=p3_shape_find(rows:, hulls:, kind:, ordinal:)
+			if slot==rows.len: return 0
+			let span=rows.at(slot)
+			start=span.start
+			count=span.length
+			if kind==2:
+				let mesh=p3_mesh_lookup(meshes:, ordinal: span.ordinal)
+				if mesh==meshes.len: return 0
+				let view=meshes.at(mesh)
+				start=view.start
+				count=view.length
+		if dst.len<count: return count
+		for i in 0..<count: dst[i]=words.at(start+i)
+		return count
+
+	fn matches(s: Slice[u32]) -> bool:
+		facets fuel
+		if not live or s.len!=words.len: return false
+		for i in 0..<s.len:
+			if words.at(i)!=s[i]: return false
+		return true

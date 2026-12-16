@@ -1,6 +1,6 @@
 {
   "adapter": {
-    "passed": 183,
+    "passed": 184,
     "failed": 0,
     "ignored": 12,
     "bypass_refused": [
@@ -13,8 +13,8 @@
       "ah_http_encode_http_headers",
       "ah_http_decode_http_headers",
       "ah_http_launch_requests",
-      "ah_http_launch_urls",
-      "ah_http_start",
+      "ah_http_offer_url",
+      "ah_http_begin",
       "ah_http_unpack",
       "ah_http_take_aborts",
       "ah_http_dispatch",
@@ -31,28 +31,27 @@
       "ah_alarm_post",
       "ah_clock_sample",
       "ah_clock_verdict",
-      "ah_exchange_size",
       "ah_exchange_pending",
       "ah_packet_start",
       "ah_packet_read",
       "ah_packet_retire",
-      "ah_local_named",
+      "ah_local_lookup",
       "ah_local_activate",
       "ah_local_route",
       "ah_local_issue",
       "ah_local_drain",
       "ah_local_calls_take_local_calls",
-      "ah_local_calls_publish_local_sample",
+      "ah_local_sample",
       "ah_local_calls_complete_local_call",
       "ah_local_next",
       "ah_local_result",
       "ah_local_failure",
       "ah_call_reserve",
       "ah_call_output",
-      "ah_sample_next",
       "ah_slot_find",
       "ah_slot_change",
-      "ah_local_resume",
+      "ah_local_finish",
+      "ah_http_piece",
       "plan_values_decode_abi",
       "ah_script_prune",
       "ah_local_batch",
@@ -64,6 +63,164 @@
       "ah_message_write",
       "ah_message_view"
     ],
+    "stock_pass_bypass_fail": {
+      "ah_alarm_post": [
+        "repeating_every_timer_ticks_skips_stalled_beats_cancels_and_resumes_cleanly"
+      ],
+      "ah_call_output": [
+        "native_call_tests::local_stream_preserves_one_lease_until_resource_stop_and_rejects_stale_samples"
+      ],
+      "ah_call_reserve": [
+        "native_call_tests::local_stream_preserves_one_lease_until_resource_stop_and_rejects_stale_samples"
+      ],
+      "ah_clipboard_active_ticket": [
+        "clipboard::tests::one_acknowledgement_releases_only_its_own_mounted_write"
+      ],
+      "ah_clipboard_finish": [
+        "clipboard::tests::one_acknowledgement_releases_only_its_own_mounted_write"
+      ],
+      "ah_clipboard_next": [
+        "clipboard::tests::one_acknowledgement_releases_only_its_own_mounted_write"
+      ],
+      "ah_clipboard_observe": [
+        "clipboard::tests::one_acknowledgement_releases_only_its_own_mounted_write"
+      ],
+      "ah_clipboard_push": [
+        "clipboard::tests::one_acknowledgement_releases_only_its_own_mounted_write"
+      ],
+      "ah_clock_sample": [
+        "repeating_every_timer_ticks_skips_stalled_beats_cancels_and_resumes_cleanly"
+      ],
+      "ah_clock_verdict": [
+        "repeating_every_timer_ticks_skips_stalled_beats_cancels_and_resumes_cleanly"
+      ],
+      "ah_deadline_step": [
+        "repeating_every_timer_ticks_skips_stalled_beats_cancels_and_resumes_cleanly"
+      ],
+      "ah_deadlines_install_live_clock": [
+        "intervening_press_never_starves_one_shot_and_timer_free_plans_never_wake"
+      ],
+      "ah_deadlines_next_deadline": [
+        "repeating_every_timer_ticks_skips_stalled_beats_cancels_and_resumes_cleanly"
+      ],
+      "ah_deadlines_now": [
+        "repeating_every_timer_ticks_skips_stalled_beats_cancels_and_resumes_cleanly"
+      ],
+      "ah_deadlines_set_clock_paused": [
+        "ah_pause_at_due_time_retires_arm"
+      ],
+      "ah_deadlines_set_test_clock_ms": [
+        "repeating_every_timer_ticks_skips_stalled_beats_cancels_and_resumes_cleanly"
+      ],
+      "ah_deadlines_wake_deadline": [
+        "repeating_every_timer_ticks_skips_stalled_beats_cancels_and_resumes_cleanly"
+      ],
+      "ah_exchange_pending": [
+        "android_http_headers_aborts_open_pump_launch_requests_and_body_ceiling_1240_001"
+      ],
+      "ah_http_begin": [
+        "android_http_headers_aborts_open_pump_launch_requests_and_body_ceiling_1240_001"
+      ],
+      "ah_http_decode_http_headers": [
+        "android_http_headers_aborts_open_pump_launch_requests_and_body_ceiling_1240_001"
+      ],
+      "ah_http_dispatch": [
+        "android_http_headers_aborts_open_pump_launch_requests_and_body_ceiling_1240_001"
+      ],
+      "ah_http_encode_http_headers": [
+        "android_http_headers_aborts_open_pump_launch_requests_and_body_ceiling_1240_001"
+      ],
+      "ah_http_encode_http_requests": [
+        "http_requests_round_trip_through_their_frame_and_a_damaged_frame_is_refused"
+      ],
+      "ah_http_failure_kind_from_wire": [
+        "ah_pause_at_due_time_retires_arm"
+      ],
+      "ah_http_launch_requests": [
+        "android_http_headers_aborts_open_pump_launch_requests_and_body_ceiling_1240_001"
+      ],
+      "ah_http_offer_url": [
+        "a_launch_get_with_its_own_headers_is_not_preloaded"
+      ],
+      "ah_http_piece": [
+        "http::ah_large_frames"
+      ],
+      "ah_http_preload_stands_in": [
+        "a_launch_get_with_its_own_headers_is_not_preloaded"
+      ],
+      "ah_http_retire": [
+        "android_http_headers_aborts_open_pump_launch_requests_and_body_ceiling_1240_001"
+      ],
+      "ah_http_take_aborts": [
+        "capability_door::back_retires_the_old_request_even_when_the_same_detail_reopens"
+      ],
+      "ah_http_unpack": [
+        "android_http_headers_aborts_open_pump_launch_requests_and_body_ceiling_1240_001"
+      ],
+      "ah_local_activate": [
+        "native_call_tests::local_stream_preserves_one_lease_until_resource_stop_and_rejects_stale_samples"
+      ],
+      "ah_local_advance": [
+        "ah_simultaneous_requests"
+      ],
+      "ah_local_batch": [
+        "native_call_tests::local_stream_preserves_one_lease_until_resource_stop_and_rejects_stale_samples"
+      ],
+      "ah_local_calls_complete_local_call": [
+        "native_call_tests::local_presentation_activation_belongs_to_one_accepted_input"
+      ],
+      "ah_local_calls_take_local_calls": [
+        "native_call_tests::local_stream_preserves_one_lease_until_resource_stop_and_rejects_stale_samples"
+      ],
+      "ah_local_drain": [
+        "native_call_tests::local_stream_preserves_one_lease_until_resource_stop_and_rejects_stale_samples"
+      ],
+      "ah_local_failure": [
+        "local_calls::ah_carrier_loans"
+      ],
+      "ah_local_finish": [
+        "ah_simultaneous_requests"
+      ],
+      "ah_local_issue": [
+        "native_call_tests::local_stream_preserves_one_lease_until_resource_stop_and_rejects_stale_samples"
+      ],
+      "ah_local_lookup": [
+        "native_call_tests::local_stream_preserves_one_lease_until_resource_stop_and_rejects_stale_samples"
+      ],
+      "ah_local_next": [
+        "local_calls::ah_local_script_serial"
+      ],
+      "ah_local_result": [
+        "native_call_tests::local_presentation_activation_belongs_to_one_accepted_input"
+      ],
+      "ah_local_route": [
+        "native_call_tests::local_stream_preserves_one_lease_until_resource_stop_and_rejects_stale_samples"
+      ],
+      "ah_local_sample": [
+        "native_call_tests::local_stream_preserves_one_lease_until_resource_stop_and_rejects_stale_samples"
+      ],
+      "ah_packet_read": [
+        "android_http_headers_aborts_open_pump_launch_requests_and_body_ceiling_1240_001"
+      ],
+      "ah_packet_retire": [
+        "android_http_headers_aborts_open_pump_launch_requests_and_body_ceiling_1240_001"
+      ],
+      "ah_packet_start": [
+        "android_http_headers_aborts_open_pump_launch_requests_and_body_ceiling_1240_001"
+      ],
+      "ah_script_prune": [
+        "local_calls::ah_carrier_loans"
+      ],
+      "ah_slot_change": [
+        "ah_simultaneous_requests"
+      ],
+      "ah_slot_find": [
+        "ah_simultaneous_requests"
+      ],
+      "plan_values_decode_abi": [
+        "native_call_tests::local_stream_preserves_one_lease_until_resource_stop_and_rejects_stale_samples"
+      ]
+    },
     "effect_entries": [
       "ah_alarm_post",
       "ah_call_output",
@@ -83,40 +240,40 @@
       "ah_deadlines_set_test_clock_ms",
       "ah_deadlines_wake_deadline",
       "ah_exchange_pending",
-      "ah_exchange_size",
+      "ah_http_begin",
       "ah_http_decode_http_headers",
       "ah_http_dispatch",
       "ah_http_encode_http_headers",
       "ah_http_encode_http_requests",
       "ah_http_failure_kind_from_wire",
       "ah_http_launch_requests",
-      "ah_http_launch_urls",
+      "ah_http_offer_url",
+      "ah_http_piece",
       "ah_http_preload_stands_in",
       "ah_http_retire",
-      "ah_http_start",
       "ah_http_take_aborts",
       "ah_http_unpack",
       "ah_local_activate",
       "ah_local_advance",
       "ah_local_batch",
       "ah_local_calls_complete_local_call",
-      "ah_local_calls_publish_local_sample",
       "ah_local_calls_take_local_calls",
       "ah_local_drain",
       "ah_local_failure",
+      "ah_local_finish",
       "ah_local_issue",
-      "ah_local_named",
+      "ah_local_lookup",
       "ah_local_next",
       "ah_local_result",
-      "ah_local_resume",
       "ah_local_route",
+      "ah_local_sample",
       "ah_packet_read",
       "ah_packet_retire",
       "ah_packet_start",
-      "ah_sample_next",
       "ah_script_prune",
       "ah_slot_change",
-      "ah_slot_find"
+      "ah_slot_find",
+      "plan_values_decode_abi"
     ],
     "capability_door": [
       "capability_door::a_mismatched_ticket_cannot_settle_the_active_publication",
@@ -124,6 +281,7 @@
       "capability_door::back_retires_the_old_request_even_when_the_same_detail_reopens"
     ],
     "extra_probes": [
+      "http::ah_large_frames",
       "local_calls::ah_carrier_loans",
       "local_calls::ah_local_script_serial",
       "local_calls::ah_sample_bytes",
@@ -154,8 +312,8 @@
   "mechanical": {
     "results": {
       "effects/carrier.lsrk": {
-        "tried": 32,
-        "refused": 32,
+        "tried": 40,
+        "refused": 40,
         "equivalent": 0
       },
       "effects/clipboard.lsrk": {
@@ -164,9 +322,14 @@
         "equivalent": 0
       },
       "effects/deadlines.lsrk": {
-        "tried": 32,
-        "refused": 32,
-        "equivalent": 0
+        "tried": 40,
+        "refused": 39,
+        "equivalent": 1
+      },
+      "effects/fragments.lsrk": {
+        "tried": 40,
+        "refused": 39,
+        "equivalent": 1
       },
       "effects/http.lsrk": {
         "tried": 32,
@@ -184,9 +347,9 @@
         "equivalent": 0
       },
       "effects/transport.lsrk": {
-        "tried": 32,
-        "refused": 30,
-        "equivalent": 2
+        "tried": 40,
+        "refused": 40,
+        "equivalent": 0
       },
       "effects/turn.lsrk": {
         "tried": 32,
@@ -197,16 +360,33 @@
     "reproduce": "./check.sh audit",
     "fresh": false,
     "source_keys": {
-      "carrier.lsrk": "81aaad5e577762d32a06dc8bd49463661e12617ea158779be216c6971ebd6fd5",
+      "carrier.lsrk": "37a0f2c36ba15b98a279fc34d8fb2afa4eaf927eb9b72944a4ae09107b0d2943",
       "clipboard.lsrk": "517fbb6839391037b77f1f0f5cf5538a8856374e43db5e7e1869dcd4cbf2eed3",
-      "deadlines.lsrk": "6e8ed6ab5056e9ada29e437462ce5614ed037ee7c66c41465c017aeea40652b8",
+      "deadlines.lsrk": "82de9240bb979750997f1b85acbe3ae5e1f2551e0e7c78325116acb4985b2424",
+      "fragments.lsrk": "9050e11d8e4ddd7df88bbdf7bcbb50ceb525f8253839da2e3ed764d41a127210",
       "http.lsrk": "950744ccc8f632441a1912e67194e5d314f84f00be7bf07786b6770abda50ed1",
       "local_calls.lsrk": "774614b466637a1cf4702792de1af44ac0528ce0493b1470f57910c5948ae0cc",
       "pending.lsrk": "bfe588cb71a44d296c540a659d73cc3fe6eeecb23ac05f5c67f9e26d36c4a033",
-      "transport.lsrk": "edbb7a65a0052c0ee1bcdb01a0db1a8d2e0a4d7d202b5ca9901ab5290e54148d",
+      "transport.lsrk": "7575bfbd45fc5abc9926089eb921b631805959558bdb286e64f1490274dcb85a",
       "turn.lsrk": "0427b8be0e7d3c7617400e54c0f51728884654f76dc792465f0e3c0e4f91f342"
     },
-    "refresh": "./check.sh sweep"
+    "refresh": "./check.sh sweep SUBJECT",
+    "inputs": {
+      "pins": {
+        "carrier": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "clipboard": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "deadlines": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "fragments": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "http": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "local_calls": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "pending": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "transport": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "turn": "3214567e49a7c269f30b969994aa3e2fde1541a2"
+      },
+      "lock": "47f219b26f5c51238d60e9c1642ba259ec033cadf06db8a64ceed8ab92e26015",
+      "historical": "5f97d5eec3c6436c851fd10af2baab7b6fdef61cb7fb8e64bad05922e00dbd32"
+    },
+    "directed_key": "6eaf36ef5afeb63a07764fdac6add5e9c5b34b1a8bc2c1d4a0e9fb1d07e342ea"
   },
   "faults": [
     [
@@ -303,7 +483,7 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "reference": {
-    "passed": 86,
+    "passed": 88,
     "failed": 0,
     "ignored": 1
   },
@@ -312,6 +492,12 @@
       1000000
     ],
     "requests": [
+      1000000
+    ],
+    "header_fragments": [
+      1000000
+    ],
+    "request_fragments": [
       1000000
     ],
     "preload": [
@@ -365,6 +551,7 @@
     "effects/local_calls.lsrk",
     "effects/carrier.lsrk",
     "effects/turn.lsrk",
+    "effects/fragments.lsrk",
     "shared/error_api.lsrk",
     "flight/state.lsrk",
     "flight/take.lsrk",
@@ -375,12 +562,12 @@
   ],
   "rung1": {
     "native": {
-      "approved": 890,
-      "residual": 640
+      "approved": 966,
+      "residual": 669
     },
     "wasm32": {
-      "approved": 890,
-      "residual": 640
+      "approved": 966,
+      "residual": 669
     }
   },
   "replay": {
@@ -451,8 +638,8 @@
     "inputs": [
       "effects"
     ],
-    "sha256": "64b484f98751be6bef054cac67def0e60a201285b3feb83ad3a63257e98144df",
-    "graph_key": "59486e0a67b929204861b5408387e73baedaea1fb3c0b6aab3e57269d0ff65a5"
+    "sha256": "d3cdb6b015eaed40c82c34e7f428a3fb789c2741a5cb11bdb2165e6490d5b759",
+    "graph_key": "1263ba0cfe80cb00f16f854221cc3abdb4db795f225f9ee29fb710ddbea874c7"
   },
   "wasm": 539,
   "commands": [
@@ -473,8 +660,8 @@
     "AH_SKIP=ah_http_encode_http_headers apps android_http_headers_aborts",
     "AH_SKIP=ah_http_decode_http_headers apps android_http_headers_aborts",
     "AH_SKIP=ah_http_launch_requests apps android_http_headers_aborts",
-    "AH_SKIP=ah_http_launch_urls apps a_launch_get_with_its_own_headers",
-    "AH_SKIP=ah_http_start apps android_http_headers_aborts",
+    "AH_SKIP=ah_http_offer_url apps a_launch_get_with_its_own_headers",
+    "AH_SKIP=ah_http_begin apps android_http_headers_aborts",
     "AH_SKIP=ah_http_unpack apps android_http_headers_aborts",
     "AH_SKIP=ah_http_take_aborts apps back_retires_the_old_request",
     "AH_SKIP=ah_http_dispatch apps android_http_headers_aborts",
@@ -491,28 +678,27 @@
     "AH_SKIP=ah_alarm_post deadlines repeating_every_timer_ticks",
     "AH_SKIP=ah_clock_sample deadlines repeating_every_timer_ticks",
     "AH_SKIP=ah_clock_verdict deadlines repeating_every_timer_ticks",
-    "AH_SKIP=ah_exchange_size apps android_http_headers_aborts",
     "AH_SKIP=ah_exchange_pending apps android_http_headers_aborts",
     "AH_SKIP=ah_packet_start apps android_http_headers_aborts",
     "AH_SKIP=ah_packet_read apps android_http_headers_aborts",
     "AH_SKIP=ah_packet_retire apps android_http_headers_aborts",
-    "AH_SKIP=ah_local_named native_views local_stream_preserves",
+    "AH_SKIP=ah_local_lookup native_views local_stream_preserves",
     "AH_SKIP=ah_local_activate native_views local_stream_preserves",
     "AH_SKIP=ah_local_route native_views local_stream_preserves",
     "AH_SKIP=ah_local_issue native_views local_stream_preserves",
     "AH_SKIP=ah_local_drain native_views local_stream_preserves",
     "AH_SKIP=ah_local_calls_take_local_calls native_views local_stream_preserves",
-    "AH_SKIP=ah_local_calls_publish_local_sample native_views local_stream_preserves",
+    "AH_SKIP=ah_local_sample native_views local_stream_preserves",
     "AH_SKIP=ah_local_calls_complete_local_call native_views local_presentation_activation",
     "AH_SKIP=ah_local_next exact_android ah_local_script_serial",
     "AH_SKIP=ah_local_result native_views local_presentation_activation",
     "AH_SKIP=ah_local_failure exact_android ah_carrier_loans",
     "AH_SKIP=ah_call_reserve native_views local_stream_preserves",
     "AH_SKIP=ah_call_output native_views local_stream_preserves",
-    "AH_SKIP=ah_sample_next native_views local_stream_preserves",
     "AH_SKIP=ah_slot_find ah_promises ah_simultaneous_requests",
     "AH_SKIP=ah_slot_change ah_promises ah_simultaneous_requests",
-    "AH_SKIP=ah_local_resume ah_promises ah_simultaneous_requests",
+    "AH_SKIP=ah_local_finish ah_promises ah_simultaneous_requests",
+    "AH_SKIP=ah_http_piece exact_android ah_large_frames",
     "AH_SKIP=plan_values_decode_abi native_views local_stream_preserves",
     "AH_SKIP=ah_script_prune exact_android ah_carrier_loans",
     "AH_SKIP=ah_local_batch native_views local_stream_preserves",
@@ -523,7 +709,7 @@
     "AH_SKIP=ah_session_target session a_box_with_a_press_handler",
     "AH_SKIP=ah_message_write deadlines committed_due_action_still_reports_ran",
     "AH_SKIP=ah_message_view deadlines committed_due_action_still_reports_ran",
-    "$LASER test fault.lsrk --pilot-fuel 200000000 for each directed edit",
+    "verified 22 directed refusals against oracle/directed.json",
     "rustc --version",
     "$LASER test cases.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000"
   ],
@@ -585,5 +771,242 @@
     "workspace_dependents": 0,
     "command": "cargo tree --locked --offline --workspace -i exact-android --depth 1"
   },
-  "rustflags": "--cfg exact_android_canvas --cfg exact_native --cfg exact_scene_admission --cfg exact_typography --cfg exact_canvas_images --cfg exact_vectors --cfg exact_vector_images --cfg exact_video --cfg exact_transforms --cfg exact_hrefs --cfg exact_dynamic_colours --cfg exact_dialogs"
+  "rustflags": "--cfg exact_android_canvas --cfg exact_native --cfg exact_scene_admission --cfg exact_typography --cfg exact_canvas_images --cfg exact_vectors --cfg exact_vector_images --cfg exact_video --cfg exact_transforms --cfg exact_hrefs --cfg exact_dynamic_colours --cfg exact_dialogs",
+  "source_contracts": {
+    "observations": {
+      "http_transport": {
+        "case": "android_http_settlement_redaction_and_handle_registration_contracts_hold",
+        "rust": "cb62ee7749ff659e6036bf409c7e20cf50728dbc7b6d7dc465f80b36f2717601",
+        "files": {
+          "app/src/main/java/exact/android/ExactActivity.kt": "338346c2be6cf7fde6bede55cc726587a5488978cafbf9d0db6b143eca35d1a8",
+          "app/src/main/java/exact/android/HttpTransport.kt": "4ddcf4a396f65e9939cde95a642a8d67b09f65569c5d8a398888d084b9ddb53a",
+          "app/src/main/java/exact/android/PlatformHttpEngineBackend.kt": "774ad6d14d58a1afac84133b6c5dca29f1caecc8bc70ae672409e108a9dceb4c",
+          "tests/jvm/HttpTransportTest.kt": {
+            "file_type": 32768
+          }
+        },
+        "observations": 22,
+        "queries": 22,
+        "upstream_passed": [
+          "android_http_settlement_redaction_and_handle_registration_contracts_hold"
+        ]
+      },
+      "deadlines": {
+        "case": "android_deadline_wake_source_contracts_p9_selection_and_line_caps_hold",
+        "rust": "3354fd8cc78aafcfab2aafa4f8b57a123f9a9f82e3a314c4b0e44647896d3e6d",
+        "files": {
+          "app/src/main/java/exact/android/ExactActivity.kt": "338346c2be6cf7fde6bede55cc726587a5488978cafbf9d0db6b143eca35d1a8",
+          "app/src/main/java/exact/android/clock/DeadlineWake.kt": "d935cce23b0a72f68147e14bfa2afe0002ae31cc60af776c85b5c9e7b11c2af2",
+          "app/src/main/java/exact/android/DeadlineWakeStub.kt": "d64ba0e59b443c43f68f4918ef69e6b9eb48fdd8c95dbe179b97e959be780a09",
+          "build.sh": "ef4deb9671296201fa25c3a19d9fde4b6badc540cbae1d3faaca78e2257687a6",
+          "app/src/main/java/exact/android/Native.kt": "218d8934f372d212b04e9a8c80dd3667feca25ac1f4bfbf05eef63e8d199b761",
+          "src/jni.rs": "4693770aad0ab7fc6781668ae2d10bb37a0cfec53a4591394cbd421f507212e9"
+        },
+        "observations": 27,
+        "queries": 27,
+        "upstream_passed": [
+          "repeating_every_timer_ticks_skips_stalled_beats_cancels_and_resumes_cleanly",
+          "intervening_press_never_starves_one_shot_and_timer_free_plans_never_wake",
+          "committed_due_action_still_reports_ran_even_when_sibling_due_action_refuses",
+          "android_deadline_wake_source_contracts_p9_selection_and_line_caps_hold"
+        ]
+      }
+    },
+    "replay": {
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "tests": [
+        "test_ah_source_http_transport",
+        "test_ah_source_deadlines",
+        "test_ah_source_edges",
+        "test_ah_source_modes"
+      ],
+      "sweep": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs": {
+          "scan.lsrk": "e2a9f49a5d455317af8c55f24f3711e15d44d91e3fb978a0e4d83a0a93c6fe38",
+          "trial.js": "04c9f5eb6443675351cec287992b39a37a79a004b9ad841654bf10b3fd69f34b",
+          "stage.py": "f563a19de4015ec01d732ee624a158b52d61dcbfd7c3007ac06adf5b68fafae1",
+          "prefix.inc": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests.inc": "3c72908d8211e76542d10525d8ebd298ff28b7f38a2a02f9955a5a2f994992eb"
+        },
+        "results": "640cf0a6383844cad0c04e2955b76e518c0f812a46b02325c68c91ae737be644"
+      },
+      "refused": 40,
+      "equivalent": 0,
+      "wasm": 4
+    }
+  },
+  "rollover": [
+    {
+      "overflow": "yes",
+      "debug": "yes",
+      "checks": 16
+    },
+    {
+      "overflow": "yes",
+      "debug": "no",
+      "checks": 16
+    },
+    {
+      "overflow": "no",
+      "debug": "yes",
+      "checks": 16
+    },
+    {
+      "overflow": "no",
+      "debug": "no",
+      "checks": 16
+    }
+  ],
+  "focused": {
+    "deadlines": {
+      "native": {
+        "compared": 1000000,
+        "inputs": 2000,
+        "reference": "4e542d6840b6fe52eda214b776260fb60df9f36fbcdce7a398b855b9d2620584",
+        "edge_vectors": "1e3447451296d0e9e8bcdf3db5f6e5a877e762c14436e962308c08d39623f6ea"
+      },
+      "replay": {
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "tests": [
+          "test_ah_deadline_bits",
+          "test_ah_deadline_zero_tie",
+          "test_ah_deadline_resume_edges",
+          "test_ah_effects_clock",
+          "test_ah_effects_wake_failures",
+          "test_ah_effects_deadline_storage",
+          "test_ah_effects_arm_retry",
+          "test_ah_effects_alarm_loan",
+          "test_ah_effects_trace"
+        ],
+        "sweep": {
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "inputs": {
+            "deadlines.lsrk": "82de9240bb979750997f1b85acbe3ae5e1f2551e0e7c78325116acb4985b2424",
+            "trial.js": "04c9f5eb6443675351cec287992b39a37a79a004b9ad841654bf10b3fd69f34b",
+            "stage.py": "f563a19de4015ec01d732ee624a158b52d61dcbfd7c3007ac06adf5b68fafae1",
+            "prefix.inc": "931b23b17362b78e39829e7bfc14ba667ad0c3531cefac7bd6c7bbeaed7db72b",
+            "tests.inc": "278d5c55fe61dfebe8b7acf960de7958b3187719ca5bfc4677125587eb349caf",
+            "types.lsrk": "dc94a13b5a6d1193953b67091dc5e790206a864abd1097d7a68922ebf14271e2"
+          },
+          "results": "6299d2c001cf74634d550d4c262e7a59ff59884a87f405f976f79684d3c130f3"
+        },
+        "refused": 39,
+        "equivalent": 1,
+        "wasm": 9
+      }
+    },
+    "carrier": {
+      "native": {
+        "lookups": 16
+      },
+      "replay": {
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "tests": [
+          "test_ah_local_grant",
+          "test_ah_local_fence",
+          "test_ah_local_settle",
+          "test_ah_effects_names",
+          "test_ah_effects_replies",
+          "test_ah_effects_trace"
+        ],
+        "sweep": {
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "inputs": {
+            "carrier.lsrk": "37a0f2c36ba15b98a279fc34d8fb2afa4eaf927eb9b72944a4ae09107b0d2943",
+            "trial.js": "04c9f5eb6443675351cec287992b39a37a79a004b9ad841654bf10b3fd69f34b",
+            "stage.py": "f563a19de4015ec01d732ee624a158b52d61dcbfd7c3007ac06adf5b68fafae1",
+            "prefix.inc": "959123481b9fab59ffea4bded990c8e91f107196c706374a378e7a1a459669c4",
+            "tests.inc": "dea8c7b10ba4fbe0402766906746a10318d639451b5464ca96026ff8fb7485bc"
+          },
+          "results": "216bbba20db0e14364ddb7c401089e5c0e96121976c9987c00d7afebbc294d78"
+        },
+        "refused": 40,
+        "equivalent": 0,
+        "wasm": 6
+      }
+    },
+    "transport": {
+      "native": {
+        "operations": 114
+      },
+      "replay": {
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "tests": [
+          "test_ah_http_rollover",
+          "test_ah_http_url_table",
+          "test_ah_http_unmatched",
+          "test_ah_effects_dispatch",
+          "test_ah_effects_dispatch_boundary",
+          "test_ah_effects_transport_limits",
+          "test_ah_effects_early_completion",
+          "test_ah_effects_malformed_count_and_empty_url",
+          "test_ah_effects_abort_storage",
+          "test_ah_effects_retire_distinct_slots",
+          "test_ah_effects_trace"
+        ],
+        "sweep": {
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "inputs": {
+            "transport.lsrk": "7575bfbd45fc5abc9926089eb921b631805959558bdb286e64f1490274dcb85a",
+            "trial.js": "04c9f5eb6443675351cec287992b39a37a79a004b9ad841654bf10b3fd69f34b",
+            "stage.py": "f563a19de4015ec01d732ee624a158b52d61dcbfd7c3007ac06adf5b68fafae1",
+            "prefix.inc": "ba1a75359e19355a792843c4c7114c37f8f338e5a6f2ff739c1b46244a3a8c2f",
+            "tests.inc": "20a10d2f3cd95cd9a2bf7d539bf64d0cb1566853567d104b612e87626c3ba111"
+          },
+          "results": "1fb85dce4dafd08baabbf570232b736b8a3cdee5a6824a39d10d04b7e0342daa"
+        },
+        "refused": 40,
+        "equivalent": 0,
+        "wasm": 11
+      }
+    },
+    "fragments": {
+      "native": {
+        "operations": 10
+      },
+      "replay": {
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "tests": [
+          "test_ah_fragment_sizes",
+          "test_ah_fragment_invalid",
+          "test_ah_effects_trace"
+        ],
+        "sweep": {
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "inputs": {
+            "fragments.lsrk": "9050e11d8e4ddd7df88bbdf7bcbb50ceb525f8253839da2e3ed764d41a127210",
+            "trial.js": "04c9f5eb6443675351cec287992b39a37a79a004b9ad841654bf10b3fd69f34b",
+            "stage.py": "f563a19de4015ec01d732ee624a158b52d61dcbfd7c3007ac06adf5b68fafae1",
+            "prefix.inc": "bc1e69deb8521d1b4039d95c8fbcca2b42e7e4e54500d5db27baebc6bbcbb9cc",
+            "tests.inc": "a54e4895923fbfad41a6f3f665626c658a467bcd7c610031d991f5ca5f93f19f"
+          },
+          "results": "0e131021ad5e625264d5757fd557fbdfc5e2c92188c4c04430a6bfca3dc4fd6b"
+        },
+        "refused": 39,
+        "equivalent": 1,
+        "wasm": 3
+      }
+    }
+  }
 }

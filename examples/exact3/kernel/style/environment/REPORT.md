@@ -8,18 +8,21 @@ at rungs 0, 1, 2 or 4. The crate-wide result belongs to the lead.
 | kernel/style/src/style/cells.rs | 237 | complete | 3 |
 | kernel/style/src/style/env.rs | 936 | partial | 3 |
 
-The cells row advanced from partial. K now projects the shared
-StyleValue, Dimension and Env, evaluates comparisons and returns
-the typed value or KsError. The environment row uses the published
-grid, rectangle, property, row, comparison, term and diagnostic
-types. K owns the runtime operations. Rust exposes mutable fields,
-supplies storage, holds the lock and performs diagnostic actions.
-The generated calls cannot be used in const fn. Rect::new and
-Env::new therefore lose Rust constant evaluation in the disposable
-adapter. The reduced example gives
+Both rows retain their prior rung and status. K now owns the
+environment payload layout, optional offsets, font presence mask,
+typed grid publication, term conversion and diagnostic rendering.
+Rust converts the public fields, lends Vec and String backing and
+performs synchronization and host I/O. The K adapter still costs
+more than stock Rust in the release benchmark.
+
+The only missing compiler capability is constant evaluation of a
+generated binding. Rect::new and Env::new lose const fn in the
+disposable bridge. These two constructors span 32 source lines and
+hold back the 936-line env.rs row. The three-line repro/zero.lsrk
+built on the pinned compiler. Compiling repro/zero.rs reported
 
 ```text
-error[E0015]: cannot call non-const function `laser_ks_env_new` in constant functions
+error[E0015]: cannot call non-const function `laser_ks_env_zero` in constant functions
 ```
 
 The lead must remove cells.rs from the shared waiting ledger and
@@ -28,30 +31,42 @@ memory and left the lead's files unchanged. See NOTES.md for the
 detached grid representation and borrowed repeat and breadth data.
 BLOCKERS.md includes reproductions and authoring friction.
 
-## Verification
+## Archive audit
 
-The full command is ./check.sh in the environment group. See
-evidence.json, dependent.json, baseline.json and research.md there.
+The [research log](research.md) gives the commands and earlier failures. These are group results on Linux x86-64. macOS arm64 remains untested.
 
-- Both native and Wasm builds verified with Lean, each with 7,371
-  approved sites and 3,142 residual checks. A build with no Rust
-  source available had the same joined source hash.
-- Stock and overlay matched 5,241 records and the generated comparison
-  passed 1,000,000 cases. All 118 focused tests passed on native O3,
-  ASan/UBSan, Pilot and Node Wasm.
-- All 127 named faults and 40 binding skips were rejected. The five
-  updated modules rejected 196 of 200 sampled mutations. The four
-  equivalent survivors are documented. Across all eleven files
-  the ledger contains 407 refusals and 16 equivalents.
-- Stock and overlay each passed 153 style, 30 SVG and 279 Forma tests.
-  SVG did not exercise the group. Forma exercised five bindings.
-  Bypassing ks_env_new caused 207 Forma failures.
-- Nine release pairs over 140,000 calls gave stock and adapter medians
-  of 81.99 and 395.52 ms, a median paired change of +441.14% and
-  maximum process RSS of 3 MiB for each. The benchmark includes
-  Rust projections and allocations. The shared machine was noisy.
+1. The live K_PIN and laser --version agreed on 3214567e, superseding 378c10b8 in the initial instructions. Rust 1.100.1 matched 5,241 records and 1,000,000 generated cases. The findings list has two false alarms for style. Every binary32 literal is typed.
+2. The [archive checks](archive.json) ran without Git metadata. Reports go to the target directory. Both extractions retained all 68,783 files and links with identical content and modification times.
+3. The [standalone build](build.json) passed without RUST_TREE. Both native64 and wasm32 had 7,431 approved sites and 3,148 residual checks in 1,368 functions, 796 verified.
+4. The [runtime checks](evidence.json) detected 38 binding skips and 57 original-body substitutions. Both builds passed 153 style, 30 SVG and 279 [Forma](dependent.json) tests. SVG reached no group binding. Forma reached three and failed 207 tests with ks_env_new skipped.
+5. The [ledger](coverage.csv) matches wc -l and the assignment. Both paths are unique across Exact3. Neither file is a test. The evidence takes both tool versions from the commands.
+6. Vectors exercise error precedence, strict-inset panic text, capacity, offsets and rounding. Each float mode passed 16,384 cases by bits except NaNs, which matched by class. Only the inline comparison reported payload differences, in 13 results.
+7. All 142 tests passed on native O3, ASan/UBSan, Pilot and Node Wasm. They rejected 151 named faults. The two changed units rejected 79 of 80 samples. Across 12 units the ledger records 444 refusals, 19 [equivalences](mutation-survivors.tsv) and zero timeouts.
+
+The offline repository check passed all 22 validation tests and
+the reference scan of 337 LLP documents. The mutation ledger
+verified 463 samples against 184 input hashes.
+
+The [release benchmark](baseline.json) measured nine pairs of
+140,000 calls. The stock and integrated medians were 41.76 and
+159.27 ms. The median paired change was +284.25%. Maximum RSS
+was 3 MiB for each. The repeated stock median was 42.53 ms.
+
+The bridge chunks rectangle and font copies. Text parsers still
+take one u32-sized slice. The generated binding checks the length
+and refuses overflow. Inputs of 4 GiB or more were not tested.
+The historical ledger and crate-wide coverage belong to the lead.
 
 ## Earlier failures
+
+The first clean archive exposed a Git dependency. The driver now
+checks the installed compiler's version. The first memory probe
+included Python's resident pages and was replaced with a separate
+timer. The research log gives the measurements and full diagnostics.
+
+```text
+fatal: not a git repository (or any parent up to mount point /var/cache)
+```
 
 The first parallel Forma overlay passed 278 tests and failed one
 wall-clock assertion. Both complete suites passed with one test

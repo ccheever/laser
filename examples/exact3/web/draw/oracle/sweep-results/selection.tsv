@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+selection.lsrk	11	1	flags==2	false	refused	61	if flags==2:
+selection.lsrk	12	1	not web_draw_put(edit buf:, s: b"missing a checked Contract signature")	false	refused	66	if not web_draw_put(edit buf:, s: b"missing a checked Contract signature"): return 1
+selection.lsrk	20	1	!=	==	refused	67	if first.start!=0:
+selection.lsrk	22	1	not	(removed)	refused	67	if not web_draw_compare_args(edit buf:,s: input,other: data.take(first.count),first: true): return 1
+selection.lsrk	28	1	<	<=	SURVIVED	48	if name.start==0 or s.len-pos<6: return 3
+selection.lsrk	28	1	name.start==0 or s.len-pos<6	false	SURVIVED	50	if name.start==0 or s.len-pos<6: return 3
+selection.lsrk	28	1	or	and	SURVIVED	63	if name.start==0 or s.len-pos<6: return 3
+selection.lsrk	31	1	slot < -1 or s[pos]>1 or s[pos+5]>1	true	refused	81	if slot < -1 or s[pos]>1 or s[pos+5]>1: return 3
+selection.lsrk	31	1	>	>=	refused	62	if slot < -1 or s[pos]>1 or s[pos+5]>1: return 3
+selection.lsrk	31	1	or	and	SURVIVED	68	if slot < -1 or s[pos]>1 or s[pos+5]>1: return 3
+selection.lsrk	33	1	s[pos]==1 and s.read_u32_le(pos+1)!=0	false	refused	51	if s[pos]==1 and s.read_u32_le(pos+1)!=0:
+selection.lsrk	33	1	!=	==	refused	50	if s[pos]==1 and s.read_u32_le(pos+1)!=0:
+selection.lsrk	35	1	==	!=	refused	70	else if s[pos+5]==0:
+selection.lsrk	39	1	==	!=	refused	64	if args.start==0: return 3
+selection.lsrk	40	1	slot < 0	true	refused	56	if slot < 0: return 0
+selection.lsrk	40	1	<	<=	refused	64	if slot < 0: return 0
+selection.lsrk	47	1	order<=0	false	SURVIVED	72	if order<=0: break
+selection.lsrk	52	1	not web_draw_put(edit buf:, s: b"Drawer ")	true	refused	67	if not web_draw_put(edit buf:, s: b"Drawer "): return 1
+selection.lsrk	52	1	not	(removed)	refused	52	if not web_draw_put(edit buf:, s: b"Drawer "): return 1
+selection.lsrk	53	1	not	(removed)	refused	60	if not web_draw_put_span(edit buf:,s:,span: name): return 1
+selection.lsrk	53	1	not web_draw_put_span(edit buf:,s:,span: name)	false	refused	63	if not web_draw_put_span(edit buf:,s:,span: name): return 1
+selection.lsrk	54	1	not	(removed)	refused	35	if not web_draw_put(edit buf:, s: b": "): return 1
+selection.lsrk	54	1	not web_draw_put(edit buf:, s: b": ")	false	refused	59	if not web_draw_put(edit buf:, s: b": "): return 1
+selection.lsrk	54	1	not web_draw_put(edit buf:, s: b": ")	true	refused	71	if not web_draw_put(edit buf:, s: b": "): return 1
+selection.lsrk	55	1	not web_draw_put(edit buf:, s: err.as_slice())	false	refused	76	if not web_draw_put(edit buf:, s: err.as_slice()): return 1
+selection.lsrk	55	1	not web_draw_put(edit buf:, s: err.as_slice())	true	refused	76	if not web_draw_put(edit buf:, s: err.as_slice()): return 1
+selection.lsrk	56	1	or	and	refused	46	if code!=0 or first.start!=0: return code
+selection.lsrk	56	1	code!=0 or first.start!=0	true	refused	61	if code!=0 or first.start!=0: return code
+selection.lsrk	59	1	not calls.push(row)	true	refused	50	if not calls.push(row): return 1
+selection.lsrk	69	1	info.len==0	false	SURVIVED	54	if info.len==0: return -1
+selection.lsrk	73	1	<	<=	refused	32	while pos<s.len:
+selection.lsrk	75	1	==	!=	refused	34	if code==1: return -1
+selection.lsrk	76	1	==	!=	timeout	600	if code==3: return -3
+selection.lsrk	76	1	code==3	false	refused	547	if code==3: return -3
+selection.lsrk	77	1	code==5	false	refused	40	if code==5:
+selection.lsrk	80	1	<	<=	refused	1	for i in 0..<calls.len:
+selection.lsrk	84	1	not	(removed)	refused	57	if not web_draw_blob(edit buf:,s: name.take(call.name.count)): return -1
+selection.lsrk	85	1	not web_draw_blob(edit buf:,s: args.take(call.args.count))	true	refused	63	if not web_draw_blob(edit buf:,s: args.take(call.args.count)): return -1
+selection.lsrk	85	1	not	(removed)	refused	69	if not web_draw_blob(edit buf:,s: args.take(call.args.count)): return -1
+selection.lsrk	85	1	not web_draw_blob(edit buf:,s: args.take(call.args.count))	false	refused	56	if not web_draw_blob(edit buf:,s: args.take(call.args.count)): return -1

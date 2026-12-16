@@ -1,0 +1,51 @@
+fn at_swift_launch(marks, audit, transport, origin_observation, observed_unmarked: bool, edit dst: Slice[u8], edit n: u64) -> unit:
+	facets fuel
+	at_swift_put(edit dst:, edit n:, s: b"import UIKit\n")
+	if not marks:
+		if transport:
+			at_swift_put(edit dst:, edit n:, s: b"typealias LaunchScreen = TransportScreen\ntypealias LaunchAppDelegate = TransportAppDelegate\n")
+		else:
+			at_swift_put(edit dst:, edit n:, s: b"typealias LaunchScreen = UIViewController\ntypealias LaunchAppDelegate = UIResponder\n")
+		at_swift_put(edit dst:, edit n:, s: b"@inline(__always) func observeLaunchForeground(_ screen: ScreenController) {}\n")
+		if origin_observation:
+			at_swift_put(edit dst:, edit n:, s: b"@MainActor @inline(__always) func observeLaunchCommit(_ view: SessionView, _ revision: UInt64) { originEditApplied(view, revision) }\n")
+		else:
+			at_swift_put(edit dst:, edit n:, s: b"@inline(__always) func observeLaunchCommit(_ view: SessionView, _ revision: UInt64) {}\n")
+	else if not audit:
+		at_swift_put(edit dst:, edit n:, s: b"@inline(__always) func readLaunchAudit(_ view: SessionView) {}\n")
+	if not transport:
+		at_swift_put(edit dst:, edit n:, s: b"@inline(__always) func prepareAppTransport(_ screen: ScreenController) {}\n@inline(__always) func installAppTransport(_ screen: ScreenController, _ view: SessionView) {}\n@inline(__always) func pumpAppTransport(_ view: SessionView) {}\n@inline(__always) func openAppSession(_ view: SessionView, _ session: UnsafeMutableRawPointer, _ location: String, launching: Bool) -> Bool {\n  let bytes = Array(location.utf8)\n  return bytes.withUnsafeBufferPointer { exact_session_open(session, $0.baseAddress, $0.count) }\n}\n")
+	if observed_unmarked:
+		at_swift_put(edit dst:, edit n:, s: b"extension ScreenController { @inline(__always) func armLaunchMark() {} }\n")
+		at_swift_put(edit dst:, edit n:, s: b"extension FrameObserver { @inline(__always) func reportLaunchMark() {} }\n")
+
+@export_abi
+pub fn at_launch_hooks(marks, audit, transport, origin_observation, observed_unmarked: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var n: u64=0
+	at_swift_launch(marks:, audit:, transport:, origin_observation:, observed_unmarked:, edit dst:, edit n:)
+	return at_swift_finish(n:, capacity: dst.len)
+
+fn at_swift_session(create, measure: Slice[u8], resident: bool, edit dst: Slice[u8], edit n: u64) -> unit:
+	facets fuel
+	at_swift_put(edit dst:, edit n:, s: b"func createAppSession(_ b: UnsafePointer<UInt8>?, _ n: Int, _ id: UInt64, _ w: Float, _ h: Float, _ font: Float, _ openAtCreation: Bool = true) -> UnsafeMutableRawPointer? { let made = ")
+	at_swift_put(edit dst:, edit n:, s: create)
+	at_swift_put(edit dst:, edit n:, s: b"(b,n,id,w,h,font,")
+	at_swift_put(edit dst:, edit n:, s: measure)
+	at_swift_put(edit dst:, edit n:, s: b",")
+	if resident:
+		at_swift_put(edit dst:, edit n:, s: b"appLinks()")
+	else:
+		at_swift_put(edit dst:, edit n:, s: b"appLinks(openAtCreation)")
+	at_swift_put(edit dst:, edit n:, s: b"); ")
+	if not resident:
+		at_swift_put(edit dst:, edit n:, s: b"if let made { keepTurnRecords(made) }; ")
+	at_swift_put(edit dst:, edit n:, s: b"return made }\n")
+
+@export_abi
+pub fn at_create_app_session(create, measure: Slice[u8], resident: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(create)!=as_u64(create.len) or base_validate(measure)!=as_u64(measure.len): return -4294967296
+	var n: u64=0
+	at_swift_session(create:, measure:, resident:, edit dst:, edit n:)
+	return at_swift_finish(n:, capacity: dst.len)

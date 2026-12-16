@@ -1,0 +1,82 @@
+// Standalone until windows lands. Borrow the same validated columns as
+// selection. The four flags come from the plan and the two upstream queries.
+fn at_navigation_flag(on: bool) -> u8:
+	if on: return 1
+	return 0
+
+fn at_navigation_contains(s,word: Slice[u8]) -> bool:
+	facets fuel
+	return base_find(s:,needle: word,start: 0)>=0
+
+fn at_navigation_region(s: Slice[u8]) -> bool:
+	facets fuel
+	if at_navigation_contains(s:,word: b"--exact-safe-area-corners-inset-"): return true
+	if at_navigation_contains(s:,word: b"--exact-layout-margins-inset-"): return true
+	if at_navigation_contains(s:,word: b"--exact-layout-margins-corners-inset-"): return true
+	if at_navigation_contains(s:,word: b"--exact-readable-content-inset-"): return true
+	return at_navigation_contains(s:,word: b"--exact-readable-content-corners-inset-")
+
+fn at_navigation_word(spans,text: Slice[u8],id: u32,word: Slice[u8]) -> bool:
+	if id==PLAN_NONE: return false
+	let at=id*8
+	return spans.read_u32_le(at+4)==word.len and text.eq_at(spans.read_u32_le(at),word)
+
+fn at_owner_policy(nodes,bindings,events: Slice[u8],derives: Slice[u32],pool,spans,text: Slice[u8],router,inspector,header,element: bool) -> AtOwnerPolicy:
+	facets fuel
+	var widget=PLAN_NONE
+	var seen=false
+	var safe_area=false
+	for i in 0..<bindings.len/12:
+		let p=i*12
+		let id=bindings.read_u16_le(p+1)
+		if not seen and bindings[p]==0 and id==41:
+			widget=at_selection_binding_literal(bindings:,p:,derives:,pool:)
+			seen=true
+		if bindings[p]==1 and id==242: safe_area=true
+	var regions=false
+	var local=false
+	var inset=false
+	var padded=false
+	var dynamic=false
+	var cursor: FixedArray[u32,3]=fixed_new()
+	while at_selection_style_reads(bindings:,pool:,edit cursor: cursor.as_mut_slice()):
+		let p=cursor[0]*12
+		let id=bindings.read_u16_le(p+1)
+		let at=cursor[2]*8
+		let tail=text.tail(spans.read_u32_le(at))
+		let s=tail.take(spans.read_u32_le(at+4))
+		let region=at_navigation_region(s)
+		if region: regions=true
+		let reads=region or at_navigation_contains(s:,word: b"--exact-safe-area-inset-") or at_navigation_contains(s:,word: b"--exact-keyboard-inset-bottom")
+		if reads: local=true
+		if reads or at_navigation_contains(s:,word: b"env(safe-area-inset-"):
+			inset=true
+			if id>=6 and id<=9:
+				padded=true
+				if at_selection_binding_literal(bindings:,p:,derives:,pool:)==PLAN_NONE: dynamic=true
+	let routed=router and at_selection_has_prop(bindings:,id: 52)
+	var transparent=false
+	if routed:
+		for i in 0..<nodes.len/33:
+			let first=nodes.read_u32_le(i*33+13)
+			let n=nodes.read_u32_le(i*33+17)
+			var clear=false
+			var scroller=false
+			for j in 0..<n:
+				let p=(first+j)*12
+				if bindings[p]!=0: continue
+				let id=bindings.read_u16_le(p+1)
+				if id==220: scroller=true
+				if id==259:
+					let bar=at_selection_binding_literal(bindings:,p:,derives:,pool:)
+					clear=bar==PLAN_NONE or at_navigation_word(spans:,text:,id: bar,word: b"transparent")
+			if clear and scroller: transparent=true
+	let credit=transparent or padded
+	let keyboard=inspector or (routed and (header or safe_area))
+	let keep=keyboard or at_navigation_word(spans:,text:,id: widget,word: b"overlays-content") or at_navigation_word(spans:,text:,id: widget,word: b"resizes-visual")
+	let enabled=widget!=PLAN_NONE or local or keyboard or transparent
+	let detail=keyboard and at_selection_has_prop(bindings:,id: 317)
+	let reorder=credit and at_selection_has_prop(bindings:,id: 77)
+	let indicators=at_selection_scroll_indicators(bindings)
+	let completion=at_selection_has_event(events:,event: 65)
+	return AtOwnerPolicy(enabled: at_navigation_flag(enabled),keep_height: at_navigation_flag(keep),owner_keyboard: at_navigation_flag(keyboard),regions: at_navigation_flag(regions),inspector: at_navigation_flag(inspector),search_detail: at_navigation_flag(detail),inset_padding: at_navigation_flag(inset),dynamic_inset_padding: at_navigation_flag(dynamic),scroll_credit: at_navigation_flag(credit),reorder_credit: at_navigation_flag(reorder),element_scroll: at_navigation_flag(element),scroll_indicators: at_navigation_flag(indicators),scroll_completion: at_navigation_flag(completion),routed: at_navigation_flag(routed))

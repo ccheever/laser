@@ -1,0 +1,43 @@
+    use ash::vk::Handle as _;
+    lap!(encoder.cx, Record);
+    let mut q=rows(r,desc,rest);
+    let end=q.len();
+    loop {
+        let n=(q.len()*2).min(u32::MAX as usize);
+        if n==q.len() {return Err(ffi::Error::from(String::from("compute trace exceeds K slice range")));}
+        q.resize(n,0);
+        match ffi::k::gv_commands_compute(&mut q).unwrap(){
+            0=>break,
+            3=>continue,
+            _=>unreachable!("validated compute pass")
+        }
+    }
+    for event in q[end..end+q[1] as usize*7].chunks_exact(7){
+        let [tag,a,b,c,d,_,_]=*event.as_array::<7>().unwrap();
+        let id=a as u32;
+        match tag {
+            33=>encoder.bind_compute_pipeline(vk::Pipeline::from_raw(a)),
+            34=>encoder.bind_compute_group(vk::PipelineLayout::from_raw(a),b as u32,vk::DescriptorSet::from_raw(c)),
+            35=>encoder.dispatch(id,b as u32,c as u32),
+            36=>encoder.dispatch_indirect(r.buffer(id),b),
+            40=>access.buffer(id,r.buffer(id),Scope(Stage::from_raw(b),Access::from_raw(c)),d!=0),
+            42|43|45=>{
+                let image=r.texture(id);
+                let range=image.range(b as u32,c as u32,0,d as u32);
+                match tag {
+                    42=>access.image(id,image,range,Layout::SHADER_READ_ONLY_OPTIMAL,COMPUTE_SAMPLED,false),
+                    43=>access.image(id,image,range,Layout::GENERAL,COMPUTE_STORAGE_WRITE,true),
+                    _=>access.define(encoder,count,id,image,range),
+                }
+            }
+            44=>access.flush(encoder,count),
+            _=>unreachable!()
+        }
+    }
+    count.pipeline_binds(q[2]);
+    count.descriptor_binds(q[3]);
+    count.draws(q[6]);
+    count.group_lookups(q[10]);
+    count.passes(q[11]);
+    Ok(q[7] as usize)
+}

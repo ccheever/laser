@@ -1,0 +1,57 @@
+from "jobs_rows.lsrk" import SesJobsRange, SesJobsPayload
+
+// Bind the handle and host already stored by ses_handle_start. The row
+// has the same lifetime as the corresponding SesWorkRecord.
+@export_abi
+pub fn ses_jobs_attach(edit owners: Slice[SesJobsPayload], rows: Slice[u64], ticket: u32) -> bool:
+	if ticket==0 or ticket>owners.len: return false
+	if rows.len<2 or ticket>(rows.len-2)/6: return false
+	if rows[0]!=as_u64(ticket) or owners[ticket-1].ticket!=0: return false
+	let at=2+6*(ticket-1)
+	let key=SesJobsRange(start: rows[at],size: rows[at+1])
+	if key.start>18446744073709551615-key.size: return false
+	let host=SesJobsRange(start: key.start+key.size,size: rows[at+2])
+	let empty=SesJobsRange(start: 0,size: 0)
+	owners[ticket-1]=SesJobsPayload(ticket:,key:,host:,directory: empty,url: empty,stage: empty,elapsed: 0,text: empty,checkpoint: empty,observed: 0)
+	return true
+
+// 1 directory, 2 URL, 3 stage snapshot, 4 verdict text, 5 string
+// checkpoint. A first empty part still records Some(""). Append only
+// the next consecutive piece. Nothing changes on a short destination.
+@export_abi
+pub fn ses_jobs_store(edit owners: Slice[SesJobsPayload], ticket, field: u32, at, offset, elapsed: u64, part: Slice[u8], edit dst: Slice[u8]) -> bool:
+	facets fuel
+	if ticket==0 or ticket>owners.len or dst.len<part.len: return false
+	var owner=owners[ticket-1]
+	if owner.ticket!=ticket or field==0 or field>5: return false
+	if offset>at or at>18446744073709551615-as_u64(part.len): return false
+	var previous=owner.directory
+	if field==2: previous=owner.url
+	if field==3: previous=owner.stage
+	if field==4: previous=owner.text
+	if field==5: previous=owner.checkpoint
+	let start=at-offset
+	if offset!=0 and (previous.start!=start or previous.size!=offset): return false
+	let item=SesJobsRange(start:,size: offset+as_u64(part.len))
+	if field==1: owner.directory=item
+	else if field==2: owner.url=item
+	else if field==3:
+		owner.stage=item
+		owner.elapsed=elapsed
+	else if field==4: owner.text=item
+	else:
+		owner.checkpoint=item
+		owner.observed=1
+	for i in 0..<part.len: dst[i]=part[i]
+	owners[ticket-1]=owner
+	return true
+
+@export_abi
+pub fn ses_jobs_directory(ticket: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if ticket==0 or dst.len<7: return -1
+	let prefix=b"verify-"
+	for i in 0..<7: dst[i]=prefix[i]
+	let n=base_digits(bits: as_u64(ticket),is_signed: false,edit dst: dst.tail_mut(7))
+	if n<0: return -1
+	return n+7

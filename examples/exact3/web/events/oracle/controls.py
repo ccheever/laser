@@ -17,7 +17,7 @@ def controls(root,work,report,clean):
              NODE_OPTIONS='--require="'+str(Path('../oracle/tempdir.cjs').resolve())+'"')
     results=report['controls']={}
     for label,package in [('dependent','exact-web-routes-check'),('web','exact-static-web'),
-                          ('assigned','exact-static-web'),('dialogs','exact-static-web'),('press','exact-static-web')]:
+                          ('assigned','exact-static-web'),('hourly','exact-static-web'),('dialogs','exact-static-web'),('press','exact-static-web')]:
         if label not in report['rung3']:continue
         text=(work/(label+'.log')).read_text()
         cases=failures(text)
@@ -28,6 +28,7 @@ def controls(root,work,report,clean):
         cmd+=[word for target in targets for word in target.split()]
         cmd+=['--','--exact']
         if label in ('assigned','dialogs'):cmd+=['--include-ignored']
+        if label=='hourly':cmd+=['--ignored']
         cmd+=sorted(cases)
         print('stock',label,len(cases),'cases',flush=True)
         log=work/('stock-'+label+'.log')
@@ -40,6 +41,7 @@ def controls(root,work,report,clean):
         path=Path('oracle/failures')/log.with_suffix('.txt').name
         path.write_text('\n'.join(line.rstrip() for line in clean(original).strip().splitlines())+'\n')
         results[label]=dict(totals(original),exit=code,output=str(path),command=' '.join(cmd),
+            linked_failures=sorted(cases),stock_failures=sorted(seen),
             only_linked=sorted(cases-seen),only_stock=sorted(seen-cases),
             site_difference=sorted(c for c in cases if not a.get(c) or a.get(c)!=b.get(c)))
         print(label,sorted(cases^seen),flush=True)

@@ -33,8 +33,12 @@
   a change at the Rust style guard. An independent emitted-style assertion
   now uses the guard alongside the actual K rendering path. The rebuilt
   lint and 11 focused web tests all pass together.
-- Both Cargo packages exit 101. The current web run has 46 failures.
-  All 46 also failed on stock, with matching normalized output for 45.
+- Both Cargo packages exit 101. In the 3214567e check from a clean clone,
+  web has 50 failures and routes has 6. The check reruns each one on
+  unmodified Rust on the same machine, and all 56 fail there too, by
+  exact name (oracle/gate.py). Four of the web failures need an esbuild
+  install this machine lacks. In the earlier archived comparison all 46
+  failed on stock, with matching normalized output for 45.
   For seeded_text_geometry the archived stock Bun hook timed out at
   60 seconds. This mixed run reached the std_site loopback bind at
   browser_fixture.rs line 288 and received PermissionDenied. The six
