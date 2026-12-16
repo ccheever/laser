@@ -6,6 +6,7 @@ Copy the listed files from [shared](shared/) into one directory beside the impor
 |---|---|---|
 | [sc_support.lsrk](shared/sc_support.lsrk) | none | ScSpan, numeric and UTF-8 support, ordered font pairs |
 | [sc_schema.lsrk](shared/sc_schema.lsrk) | sc_support.lsrk | Pinned image, vocabulary, masks, metrics, scale and predicates |
+| [sc_reader.lsrk](shared/sc_reader.lsrk) | sc_support.lsrk | JSON indexing and schema diagnostics |
 | [sc_text.lsrk](shared/sc_text.lsrk) | sc_support.lsrk and sc_schema.lsrk | Text style, run, paragraph and measurement records |
 
 An absent ID, index or text result is 0xffffffff. A short byte destination returns 0xfffffffe. Discard unpublished bytes on either failure. Successful byte writers return a byte count. ScSpan holds u32 offsets a and b for the half-open range [a,b) in the specified buffer. The immutable schema module owns the ROM. Callers own editable buffers and every other borrowed range.
@@ -45,3 +46,28 @@ Vendor sc_schema.lsrk with sc_support.lsrk for all four rows. The five scale col
 | ScaleCell | sc_scale_cell(id,column) returns ScScaleCell with value and source. Both tags are absent for an invalid index. |
 | ScaleValue | ScScaleValue has a u32 tag and f64 number. Tags 0, 1, 2 mean pixels, cells and full. |
 | ScaleSource | ScScaleSource has a u32 tag and two ROM spans, name and why. Tags 0 through 5 mean metric, stretch, measured, guideline, full and terminal. Metric names omit the leading equals sign. Only stretch has a reason. |
+
+## Schema reader for kernel/style
+
+Vendor sc_reader.lsrk and sc_support.lsrk. Import ScRead, sc_read and sc_read_field from sc_reader.lsrk and ScSpan from sc_support.lsrk. Pass the original UTF-8 source, typed flag, mutable image and mutable u32 child-reference stack to sc_read. ScRead has u32 size, error and offset, followed by field (ScSpan). The caller owns the source and both writable buffers. A successful image uses the existing sc_compile format. Discard both writable prefixes on failure.
+
+The offset is a zero-based byte position in the original source. The end of input is s.len. A bad token points to its start, an invalid escape to the offending byte, and a missing field to the closing brace. Use sc_read_field with the original input and result to copy the innermost field name. It returns the source spelling without quotes, including any escapes. It supplies the expected name for a missing field and the absent ID when there is no field. Treat the field descriptor as opaque.
+
+| Error | Meaning |
+|---:|---|
+| 0 | Success, size bytes of image published |
+| 1 | Malformed JSON |
+| 2 | Malformed UTF-8 |
+| 3 | Image capacity exhausted |
+| 4 | Child-reference capacity exhausted |
+| 5 | Nesting would exceed 64 levels |
+| 6 | Field type or integer range |
+| 7 | Missing required field |
+| 8 | Duplicate declared field |
+| 9 | Unknown role field |
+
+Use typed false for general JSON. Typed true additionally checks the schema root, declared object fields and required keys, style and host types, integer widths, enum definitions, and the outer array shapes. Unknown extensions are accepted except in closed role records. The caller still applies table-specific constraints such as tuple widths, codec semantics, measured-source bindings and cross-row validation. This interface reports structured diagnostics. Exact serde_json message formatting is outside it.
+
+## Reproduction
+
+Run bash oracle/shared.sh from the crate with the K-only environment in README.md. The script checks the generated files against the K sources, copies just these four modules and the standalone consumer to scratch, runs optimized native, sanitizer and Pilot, and builds and runs the Wasm consumer. The normal check also compares typed and generic reader output byte for byte on the complete pinned input. After changing a source, regenerate the committed files with python3 publish.py --write.

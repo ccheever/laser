@@ -1,0 +1,20 @@
+seam	kind	rows waiting	lines waiting	state
+StyleId	payload	kernel/style/src/generated.rs,kernel/style/src/mono_text.rs,kernel/style/src/style/env.rs,kernel/style/src/style/grid.rs,kernel/style/src/style/relative.rs,kernel/style/src/style/wide/marks.rs,kernel/style/src/style_tree.rs	4972	published
+StyleMask	payload	kernel/style/src/generated.rs,kernel/style/src/mono_text.rs,kernel/style/src/style/env.rs,kernel/style/src/style/finite.rs,kernel/style/src/style/grid.rs,kernel/style/src/style/wide/marks.rs,kernel/style/src/style_tree.rs	4027	published
+Metric	payload	kernel/style/src/control.rs,kernel/style/src/style/metrics.rs,kernel/style/src/style/relative.rs,kernel/style/src/style_tree.rs	2703	published
+PropId, SCHEMA_DIGEST	payload	semantics/difftest/arith.rs,semantics/difftest/observe.rs	1876	published
+PropId	payload	kernel/style/src/control.rs,kernel/style/src/props.rs,kernel/style/src/style_tree.rs,kernel/style/src/svg/shape.rs	1670	published
+NodeType	payload	kernel/style/src/control.rs,kernel/style/src/style_tree.rs,kernel/style/src/svg/shape.rs	1409	published
+FontFeatures	payload	kernel/style/src/style.rs,kernel/style/src/style/features.rs	1091	published
+FontVariations	payload	kernel/style/src/style.rs,kernel/style/src/style/variations.rs	1091	published
+OverflowWrap, WhiteSpace, NodeType	payload	apple/src/lib.rs	1039	published
+ScaleCell	payload	kernel/style/src/style/scale.rs	796	published
+ScaleRow	payload	kernel/style/src/style/scale.rs	796	published
+ScaleSource	payload	kernel/style/src/style/scale.rs	796	published
+ScaleValue	payload	kernel/style/src/style/scale.rs	796	published
+text::Paragraph	payload	kernel/style/src/mono_text.rs	537	published
+text::TextRun	payload	kernel/style/src/mono_text.rs	537	published
+text::TextStyle	payload	kernel/style/src/mono_text.rs	537	published
+Schema	payload	kernel/style/build.rs	452	published
+vocabulary	operation	kernel/style/src/generated.rs,kernel/style/src/lib.rs	99	published
+SnapAlign	payload	kernel/style/src/style/snap.rs	45	published
