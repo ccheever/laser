@@ -125,3 +125,36 @@ The complete joined module has 404 declarations, nine guarded dynamic comparison
 The three-arm and Wasm runs both passed all 825 checks, including 719 private and 73 public vectors. Native and Wasm builds each recorded 2,134 Lean approvals out of 3,493 sites. All 32 deliberate faults failed, as did each of the 71 early-return controls and the separate world wrapper bypass. All seven final focused samples rejected 40 changes each. A recheck of both native oracles with ./check.sh compare corrected a literal backslash-n separating the command and product iteration counts. The collector now rejects malformed counter lines. The measured counts matched the full run after separating those two records. The K source, vectors and integration adapter did not change between the runs.
 
 The reference and mixed Cargo runs each recorded 94 passes, ten ignored tests and the same one failure in probe_schedule. Neither the fixture nor the scheduler was patched. The SDK probe discovered and passed two aapt2 cases on each side. A build from an archive of the committed code, using an empty compiler cache without RUST_TREE, produced byte-identical joined source and static library and passed the local replay.
+
+## Update 5 audit response
+
+The audit (lane `AUDIT.md`) found three gaps. [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) answers each one. This section records what the work taught about K and about the check.
+
+**Inputs of 4 GiB or more.** Rust's `verify::measure` takes any `&[u8]`, but a K slice length is a `u32`. A ZIP32 archive keeps every offset in a `u32`, so the bytes K must read fit in two loans: the payload below the central directory and the directory itself. Two entries, `at_footer` (footer with a `u64` end) and `at_measure_parts` (two loans), let the adapter measure an APK past 4 GiB without choosing any outcome in Rust. The 64-bit cases in `oracle/parts.rs` allocate sparse zeroed memory. A relocated signed APK past 4 GiB and a 3 GiB sparse signature block both agree with Rust. Text readers (`attribute`, `launchable`, `native_extraction`, `no_driver`, `exports`) still take one slice. Text of 4 GiB or more panics in the adapter where Rust answers, so `verify.rs` is partial. Splitting text at newlines would not cover a single 4 GiB line, the auditor's input. A `u64`-length slice, or a K reader over a host-owned cursor, would remove this limit. Neither is in the language at this pin.
+
+**Proving the adapter calls K.** The early-return controls only proved that the oracle reached each binding. A harness edge list (`oracle/adapter-calls.tsv`) now ties each adapter function to its K entries. The switch fires only when the caller's line is inside the adapter (`#[track_caller]`). In the staged Rust crate, an AT_TRACE/AT_SKIP pair records which K entries the unmodified Cargo suite reaches. It requires that suite to fail when each reached entry alone is skipped. Eleven entries are not reached by any default Rust test (`oracle/rung3-unreached.tsv`). Ten need the Android SDK or an APK of 4 GiB or more, and `at_bound` needs native view staging with a byte bound.
+
+**Mutation sweep.** Exhaustive `kmutate` on every file found a defect in the check itself, not in K. The focused driver chose tests by the names they mention, so the DEX decoder, reached only through game archives, had no tests in its sweep. Making selection transitive, and adding tables that check the numbers in Rust's DEX errors, accounts for most of the change in `dex.lsrk`. The other survivors were boundaries with no vector on one side (R5), K ABI refusals that the Rust adapter never triggers (small buffers, out-of-range requests), or equivalent programs. The equivalent programs fall into four patterns: capacities larger than any write, refusals after a guard that makes them unreachable, loop bounds whose extra pass is a no-op, and hash constants. `mutation-survivors.tsv` gives each one with a reason.
+
+**Friction.** `BLOCKERS.md` ("Friction on update 5") records three things. A view's loan lasts to the end of its block rather than its last use, which forced a helper function per table record. A single table test exhausted the Pilot's default fuel. And `kmutate` copies a live directory.
+
+## Update 6 rerun
+
+The compiler at `335a4d45` changed no result here. All 1,807 K tests pass on native O3, ASan/UBSan and the Pilot, and all 1,807 pass on wasm32 under Node, with no fuel exhaustion. Lean approves 2,138 of 3,503 obligations on both targets. The update 4 run approved 2,134 of 3,493; the update says counts may rise. The 13 boundary probes in the lane's `repro/` still pass on all three arms. None of this K uses the update's new features (shared records, function parameters, borrowed arenas). Moving the partial rows' Rust storage into K is the use the update suggests, and it is not done here.
+
+**The wiring check was wrong, not K.** The rung-3 check counted a skipped K entry only if the `skipped NAME` line appeared in cargo's output. The line is lost in two cases. A CLI child's stderr stays inside the test that spawned it (`at_preflight`). An earlier passing test can also cache the skipped value, so a later test fails without printing the line (`at_part_name`). The check now records skips in a file that children inherit. Four entries (`at_export_names`, `at_product`, `at_product_text`, `at_read_half`) let every Rust test pass when they return the type's default, because 0 can be the right answer (product 0 is Hello). They fail the suite only when they return all ones. This weakens the evidence for these four: the unmodified Rust suite tells K's answer from a wrong answer only for some wrong answers. Each still has a harness edge and direct vectors.
+
+**Sweep.** The last sweep of each of the 20 implementation files seeded 4,966 mutants, refused 4,787 and left 179 survivors. Each survivor was then either refused by vectors added afterwards or listed with a reason in `mutation-survivors.tsv`. The added vectors are all on the boundary between Rust and K. Each pins a branch that the fixture-derived inputs never reached:
+- a ZIP whose last central record is exactly 46 bytes;
+- flag and version bits next to the data-descriptor bit;
+- bytes between the directory and its footer;
+- entry sizes that make the parts sum exactly to the file length;
+- a shader key row whose word block is longer than the rest of the bundle;
+- a 12-byte asset bundle;
+- nested `worlds` values followed by another key;
+- ledger fields read from the document root, and negative ledger values whose high word is exactly `0x80000000`;
+- non-UTF-8 export and package text at the K ABI.
+
+`ledger.lsrk` `n!=676` → `false` survives, and no input was found that tells the two programs apart. The row says that this is not a proof of equivalence.
+
+**SDK paths.** With build-tools 37.0.0, platform 36 and JDK 17, `check.sh sdk` passes three normally ignored tests (two aapt2 library tests and the Reference APK build with module manifests) on the reference and the staged crate. These tests reach six K entries that the default suite does not, and each of the six fails them when skipped. `at_asset`, `at_footer`, `at_measure_parts`, `at_java_file` and `at_bound` are still reached by no Rust test that runs here.

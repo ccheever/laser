@@ -1,0 +1,59 @@
+"""Run differential cases for one implementation file on a mutated copy."""
+from check import *
+import tempfile
+with tempfile.TemporaryDirectory(dir=work) as path:
+    p=Path(path)
+    shutil.copyfile(parent/'types.lsrk',p/'types.lsrk')
+    k=source()
+    tests=emit(k,(here/'vectors.jsonl').read_text())+'\n'+(here/'negative.lsrk').read_text()
+    tests+='\n'+(here/'storage.lsrk').read_text()
+    tests+='\n'+(here/'ownership.lsrk').read_text()
+    tests+='\n'+(here/'calls.lsrk').read_text()
+    tests+='\n'+(here/'services.lsrk').read_text()
+    tests+='\n'+(here/'providers.lsrk').read_text()
+    # The complete graph is checked separately. Trim unreachable declarations
+    # to avoid compiling unrelated providers on every single mutation.
+    chunks=re.split(r'(?=^(?:@export_abi\n)?(?:pub )?(?:fn |const |record |sum ))', (k+tests).replace('@export_abi\n',''),flags=re.M)
+    blocks={}
+    for chunk in chunks:
+        match=re.match(r'(?:pub )?(?:fn |const |record |sum )(\w+)',chunk)
+        if match: blocks[match[1]]=chunk
+    group=env['DR_FILE']
+    roots=[]
+    for name,b in blocks.items():
+        if not name.startswith('test_cl_design_rows_'):continue
+        if group=='query':
+            if any(s in b for s in ('cl_rows_refold(', 'cl_rows_judge(', 'cl_rows_service(', 'cl_rows_reach(', 'cl_rows_left_reaches(', 'cl_rows_reached(', 'cl_rows_before(', 'cl_rows_request(', 'cl_rows_check(', 'cl_rows_first_failing(', 'cl_rows_review(')):roots.append(name)
+            continue
+        if group=='providers':
+            if any(s in b for s in ('cl_rows_class(', 'cl_rows_theme(')):roots.append(name)
+            continue
+        if group=='services':
+            if 'cl_rows_review(' in b or 'cl_rows_service(' in b:roots.append(name)
+            continue
+        if group=='calls':
+            if 'cl_rows_calls(' in b:roots.append(name)
+            continue
+        if group in ('identity','tokens'):
+            if any(s in b for s in ('cl_rows_identify(', 'cl_rows_select(', 'cl_rows_folded(', 'cl_rows_capture(', 'cl_rows_leaf_order(')):roots.append(name)
+            continue
+        storage=any(s in b for s in ('cl_rows_materialize(', 'cl_rows_font_step(', 'cl_rows_program('))
+        if storage:
+            if group=='storage':roots.append(name)
+            continue
+        if group=='storage': continue
+        if group in ('control_roles','diagnostics') and ('cl_control_roles' in b or 'cl_dr_' in b):roots.append(name)
+        elif group=='inherit' and 'cl_theme_inherit' in b:roots.append(name)
+        elif group not in ('control_roles','diagnostics','inherit') and 'cl_rows_' in b:roots.append(name)
+    assert roots
+    needed=set()
+    todo=roots.copy()
+    while todo:
+        n=todo.pop()
+        if n in needed:continue
+        needed.add(n)
+        todo.extend(set(re.findall(r'\b\w+\b',blocks[n])).intersection(blocks)-needed)
+    code=chunks[0]+'\n'.join(b for n,b in blocks.items() if n in needed)
+    code='\n'.join(line for line in code.splitlines() if not line.startswith('from ') or len(re.findall(r'\b'+line.split()[-1]+r'\b',re.sub(r'//.*','',code)))>1)+'\n'
+    (p/'suite.lsrk').write_text(code)
+    print(run(laser,'test','suite.lsrk','--pilot-fuel','200000000',cwd=p))

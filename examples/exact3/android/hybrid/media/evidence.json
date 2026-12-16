@@ -1,6 +1,6 @@
 {
   "adapter": {
-    "passed": 60,
+    "passed": 61,
     "failed": 0,
     "ignored": 0,
     "math": {
@@ -16,6 +16,10 @@
       }
     },
     "bypass_refused": [
+      "ah_live_index",
+      "ah_live_publish",
+      "ah_live_reset",
+      "ah_live_has",
       "ah_video_decode_video_tail",
       "ah_video_encode_video_tail",
       "ah_vectors_decode_vector_tail",
@@ -115,7 +119,7 @@
       "dst[at+8]=as_u8(x[p+9]+1)"
     ]
   ],
-  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
@@ -153,6 +157,8 @@
   "inputs": [
     "vendor/scene/bytes.lsrk",
     "vendor/base/text.lsrk",
+    "vendor/base/order.lsrk",
+    "shared/nodes_api.lsrk",
     "media/vendor/base/libm/cube.lsrk",
     "media/vendor/base/libm/fused.lsrk",
     "media/vendor/base/libm/integral.lsrk",
@@ -195,12 +201,12 @@
   ],
   "rung1": {
     "native": {
-      "approved": 1347,
-      "residual": 741
+      "approved": 1439,
+      "residual": 816
     },
     "wasm32": {
-      "approved": 1347,
-      "residual": 741
+      "approved": 1439,
+      "residual": 816
     }
   },
   "replay": {
@@ -230,6 +236,10 @@
     "rustc --edition=2021 -O $ROOT/media/oracle/round.rs --extern libm=$CARGO_TARGET_DIR/debug/build/libm/784a70587a0c876d/out/liblibm-784a70587a0c876d.rlib -L $WORK -l static=fields -o round",
     "$WORK/round",
     "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib --test symbols --test video --test vectors --test transforms_href --test image_placeholder",
+    "AH_SKIP=ah_live_index video video_node_admits",
+    "AH_SKIP=ah_live_publish video video_node_admits",
+    "AH_SKIP=ah_live_reset exact_android ah_node_set_owner",
+    "AH_SKIP=ah_live_has exact_android ah_node_set_owner",
     "AH_SKIP=ah_video_decode_video_tail video video_node_admits",
     "AH_SKIP=ah_video_encode_video_tail video video_node_admits",
     "AH_SKIP=ah_vectors_decode_vector_tail vectors inline_svg_emits",

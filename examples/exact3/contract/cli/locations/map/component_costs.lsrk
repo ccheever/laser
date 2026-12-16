@@ -1,0 +1,170 @@
+// Instance triples point into a shared UTF-8 loan. Equal names need not
+// share their offsets. Keep one counter per name and one ID per instance.
+record CliLocCost:
+	first: u32
+	size: u32
+	calls: u64
+	total: u64
+	active: bool
+	stamp: u32
+
+fn cli_loc_cost_names(names: Slice[u8], instances: Slice[u32], root: bool, edit costs: Arena[CliLocCost], edit ids: Arena[u32]) -> bool:
+	facets no_gc, fuel
+	if instances.len%3!=0: return false
+	let n=instances.len/3
+	for i in 0..<n:
+		let first=instances[3*i]
+		let size=instances[3*i+1]
+		let parent=instances[3*i+2]
+		if parent!=CLI_LOC_NONE and parent>=n: return false
+		if first>names.len or size>names.len-first: return false
+		let name=names.tail(first).take(size)
+		if base_validate(name)!=as_u64(size): return false
+		var id=costs.len
+		for j in 0..<costs.len:
+			let c=costs.at(j)
+			if c.size==size and names.eq_at(c.first,name):
+				id=j
+				break
+		if id==costs.len:
+			let fresh=CliLocCost(first:,size:,calls: 0,total: 0,active: false,stamp: CLI_LOC_NONE)
+			if not costs.push(fresh): return false
+		if not ids.push(id): return false
+		if (root and i==0) or parent!=CLI_LOC_NONE:
+			var c=costs.at(id)
+			c.calls+=1
+			c.active=true
+			costs[id]=c
+	return true
+
+fn cli_loc_cost_write(names: Slice[u8], costs: Arena[CliLocCost], edit dst: Slice[u64]) -> i64:
+	facets no_gc, fuel
+	var n: u32=0
+	for i in 0..<costs.len:
+		let c=costs.at(i)
+		if not c.active: continue
+		if dst.len-n<4: return -1
+		var p=n
+		while p>0:
+			let q=p-4
+			if dst[q+3]>c.total: break
+			if dst[q+3]==c.total:
+				let previous=names.tail(as_u32(dst[q])).take(as_u32(dst[q+1]))
+				if base_compare(a: previous,b: names.tail(c.first).take(c.size))<0: break
+			for j in 0..<4: dst[p+j]=dst[q+j]
+			p=q
+		dst[p]=as_u64(c.first)
+		dst[p+1]=as_u64(c.size)
+		dst[p+2]=c.calls
+		dst[p+3]=c.total
+		n+=4
+	return as_i64(n/4)
+
+@export_abi
+pub fn cli_source_map_component_costs(names: Slice[u8], instances,nodes: Slice[u32], edit dst: Slice[u64]) -> i64:
+	facets no_gc, fuel
+	var costs: Arena[CliLocCost]=arena_new(0)
+	var ids: Arena[u32]=arena_new(0)
+	if not cli_loc_cost_names(names:,instances:,root: false, edit costs:,edit ids:): return -2
+	for i in 0..<nodes.len:
+		var owner=nodes[i]
+		var depth: u32=0
+		while owner!=0 and owner!=CLI_LOC_NONE:
+			if depth>=ids.len or owner>=ids.len: return -2
+			let id=ids.at(owner)
+			var c=costs.at(id)
+			if c.stamp!=i:
+				c.active=true
+				c.stamp=i
+				c.total+=1
+				costs[id]=c
+			owner=instances[owner*3+2]
+			depth+=1
+	return cli_loc_cost_write(names:,costs:,edit dst:)
+
+// The pool is interned by the pair (offset,length). Charge the full
+// length per use, but subtract it from the unowned remainder only once.
+fn cli_loc_charge(edit costs: Arena[CliLocCost], ids: Arena[u32], edit seen: Arena[u64], owner: u32, code: u64) -> bool:
+	facets no_gc, fuel
+	if owner>=ids.len: return false
+	let id=ids.at(owner)
+	var c=costs.at(id)
+	c.active=true
+	c.total+=code>>32
+	costs[id]=c
+	for i in 0..<seen.len:
+		if seen.at(i)==code: return true
+	return seen.push(code)
+
+fn cli_loc_batch(edit costs: Arena[CliLocCost], ids: Arena[u32], edit seen: Arena[u64], owner: u32, codes: Slice[u64], range: u64) -> bool:
+	facets no_gc, fuel
+	let start=as_u32(range)
+	let n=as_u32(range>>32)
+	if n==0: return true
+	if start>codes.len or n>codes.len-start: return false
+	for i in 0..<n:
+		if not cli_loc_charge(edit costs:,ids:,edit seen:,owner:,code: codes[start+i]): return false
+	return true
+
+fn cli_loc_decl_costs(edit costs: Arena[CliLocCost], ids: Arena[u32], edit seen: Arena[u64], owners: Slice[u32], codes: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<codes.len:
+		var owner: u32=0
+		if i<owners.len: owner=owners[i]
+		if not cli_loc_charge(edit costs:,ids:,edit seen:,owner:,code: codes[i]): return false
+	return true
+
+fn cli_loc_node_costs(edit costs: Arena[CliLocCost], ids: Arena[u32], edit seen: Arena[u64], nodes: Slice[u32], plan_nodes, bindings, handlers, args, surfaces, surface_args, looks: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	let count=plan_nodes.len/3
+	if count>nodes.len: return false
+	for i in 0..<count:
+		let owner=nodes[i]
+		if owner>=ids.len: return false
+		if not cli_loc_batch(edit costs:,ids:,edit seen:,owner:,codes: bindings,range: plan_nodes[i*3]): return false
+		let h=plan_nodes[i*3+1]
+		let n=as_u32(h>>32)
+		let start=as_u32(h)
+		if n!=0 and (start>handlers.len or n>handlers.len-start): return false
+		for j in 0..<n:
+			if not cli_loc_batch(edit costs:,ids:,edit seen:,owner:,codes: args,range: handlers[start+j]): return false
+		let surface=plan_nodes[i*3+2]
+		if surface!=0xffffffff:
+			if surface>=as_u64(surfaces.len): return false
+			if not cli_loc_batch(edit costs:,ids:,edit seen:,owner:,codes: surface_args,range: surfaces[as_u32(surface)]): return false
+	let look_count=looks.len/2
+	for i in 0..<look_count:
+		if looks[i*2]>=as_u64(nodes.len): return false
+		let owner=nodes[as_u32(looks[i*2])]
+		if not cli_loc_batch(edit costs:,ids:,edit seen:,owner:,codes: bindings,range: looks[i*2+1]): return false
+	return true
+
+// Each range and Code has start in the low word and length in the high.
+// The plan's rows remain separate from the lowering owner columns.
+@export_abi
+pub fn cli_source_map_component_code_costs(names: Slice[u8], instances, nodes: Slice[u32], plan_nodes, bindings, handlers, args, surfaces, surface_args, looks: Slice[u64], slots, actions, derives, regions: Slice[u32], inits, bodies, computed, resources, subjects: Slice[u64], pool: u64, edit dst: Slice[u64]) -> i64:
+	facets no_gc, fuel
+	if subjects.len%2!=0 or subjects.len/2!=regions.len: return -4
+	if plan_nodes.len%3!=0 or looks.len%2!=0 or resources.len%3!=0: return -2
+	var costs: Arena[CliLocCost]=arena_new(0)
+	var ids: Arena[u32]=arena_new(0)
+	var seen: Arena[u64]=arena_new(0)
+	if not cli_loc_cost_names(names:,instances:,root: true, edit costs:,edit ids:): return -2
+	if not cli_loc_node_costs(edit costs:,ids:,edit seen:,nodes:,plan_nodes:,bindings:,handlers:,args:,surfaces:,surface_args:,looks:): return -2
+	if not cli_loc_decl_costs(edit costs:,ids:,edit seen:,owners: slots,codes: inits): return -2
+	if not cli_loc_decl_costs(edit costs:,ids:,edit seen:,owners: actions,codes: bodies): return -2
+	if not cli_loc_decl_costs(edit costs:,ids:,edit seen:,owners: derives,codes: computed): return -2
+	for i in 0..<resources.len:
+		if not cli_loc_batch(edit costs:,ids:,edit seen:,owner: 0,codes: args,range: resources[i]): return -2
+	for i in 0..<regions.len:
+		if not cli_loc_charge(edit costs:,ids:,edit seen:,owner: regions[i],code: subjects[i*2]): return -2
+		if not cli_loc_charge(edit costs:,ids:,edit seen:,owner: regions[i],code: subjects[i*2+1]): return -2
+	var covered: u64=0
+	let seen_count=seen.len
+	for i in 0..<seen_count: covered+=seen.at(i)>>32
+	if ids.len!=0 and covered<pool:
+		var root=costs.at(0)
+		if pool-covered>0xffffffffffffffff-root.total: return -3
+		root.total+=pool-covered
+		costs[0]=root
+	return cli_loc_cost_write(names:,costs:,edit dst:)

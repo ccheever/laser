@@ -376,3 +376,324 @@ pub fn test_gd_sz_plan_state() -> bool:
 	if gd_sz_spread_step(edit s:, tracks:, edit plans:, edit dirty:): return false
 	let refused=plans[0]
 	return not refused.dirty and refused.increase==0
+
+// E01 compares the low signed 128 bits in release. In checked mode both
+// E01 and E03 must stop before publishing the arithmetic result.
+pub fn test_gd_sz_saturated() -> bool:
+	facets no_gc, fuel
+	var tracks: Arena[GdTrack]=arena_new(0)
+	var t=gd_sz_fixture(base: 1, bits: 1065353216)
+	t.min_tag=GD_AUTO
+	t.max_weight_hi=LU_SUM_MAX
+	t.max_weight_lo=0xffffffffffffffff
+	for i in 0..<3:
+		if not tracks.push(t): return false
+	if gd_sz_simple_mode(edit tracks:, gap: 0, definite: true, basis: 100, lower: 0, upper: LU_MAX, align: 0, checked: true)!=LU_SUM_MAX: return false
+	if gd_finalize_simple_tracks(edit tracks:, gap: 0, definite: true, basis: 100, lower: 0, upper: LU_MAX, align: 0)!=100: return false
+	for i in 0..<3:
+		let row=tracks[i]
+		if row.base!=LU_MAX or row.start!=as_i64(i)*2147483647 or row.fr_frozen!=1: return false
+	var other: Arena[GdTrack]=arena_new(0)
+	t.base=5
+	t.max_weight_hi=LU_SUM_MIN
+	t.max_weight_lo=0
+	if not other.push(t): return false
+	if not other.push(gd_sz_fixture(base: 0, bits: 1065353216)): return false
+	if gd_sz_simple_mode(edit tracks: other, gap: 0, definite: true, basis: 100, lower: 0, upper: LU_MAX, align: 0, checked: true)!=LU_SUM_MAX: return false
+	if gd_finalize_simple_tracks(edit tracks: other, gap: 0, definite: true, basis: 100, lower: 0, upper: LU_MAX, align: 0)!=100: return false
+	let first=other[0]
+	let last=other[1]
+	return first.base==5 and first.fr_frozen==1 and last.base==95 and last.start==5
+
+// E29 and E30 both clamp the negative sum to one fr.
+pub fn test_gd_sz_negative_sum() -> bool:
+	facets no_gc, fuel
+	var tracks: Arena[GdTrack]=arena_new(0)
+	for i in 0..<2:
+		if not tracks.push(gd_track_collapsed()): return false
+	for i in 0..<2:
+		var t=gd_sz_fixture(base: 0, bits: 1065353216)
+		t.min_tag=GD_AUTO
+		t.max_weight_hi=-1
+		t.max_weight_lo=0-%((2+as_u64(i))*GD_ONE_FR)
+		tracks[0]=t
+		tracks[1]=gd_sz_fixture(base: 2*as_i32(i), bits: 1065353216)
+		if gd_finalize_simple_tracks(edit tracks:, gap: 0, definite: true, basis: 10, lower: 0, upper: LU_MAX, align: 0)!=10: return false
+		let first=tracks[0]
+		let last=tracks[1]
+		if first.base!=0 or last.base!=10 or last.fr_frozen!=0: return false
+	return true
+
+pub fn test_gd_sz_cross() -> bool:
+	facets no_gc, fuel
+	let max=LuWide(hi: LU_SIGN-1, lo: 0xffffffffffffffff)
+	let min=LuWide(hi: LU_SIGN, lo: 0)
+	if gd_sz_overflow(x: 1, y: max) or gd_sz_overflow(x: 1, y: min): return false
+	if not gd_sz_overflow(x: -1, y: min) or not gd_sz_overflow(x: 2, y: max): return false
+	if gd_sz_overflow(x: -2, y: LuWide(hi: LU_SIGN/2, lo: 0)): return false
+	if not gd_sz_overflow(x: -2, y: LuWide(hi: LU_SIGN/2, lo: 1)): return false
+	let a=gd_sz_fraction(n: 2, d: lu_wide(GD_ONE_FR))
+	let b=gd_sz_fraction(n: 1, d: max)
+	let choice=gd_sz_include(a:, b:)
+	if choice.n!=1: return false
+	let w=gd_sz_cross(x: -2, y: max)
+	if w.hi!=0 or w.lo!=2: return false
+	var s=gd_axis_sizing_new(first: 0, count: 0, gap: 0, definite: false, basis: 0, lower: 0, upper: LU_MAX, min_content: false, align: 0)
+	s.checked=true
+	s.fraction=a
+	if gd_sz_include_checked(edit s:, b:): return false
+	return s.overflow
+
+// Stage four respects the same-group growth exception, keeps fit-content
+// as its outer cap, and uses the general preferred-track rule.
+pub fn test_gd_sz_limit_plan() -> bool:
+	facets no_gc, fuel
+	var dirty: Arena[u32]=arena_new(0)
+	var t=gd_track_collapsed()
+	t.collapsed=0
+	t.max_tag=GD_FIT
+	t.max_raw=50
+	t.limit=10
+	t.growing_limit_group=3
+	var p=gd_sz_spread_new(span: GdRange(start: 0, end: 2), stage: 4, target: 200, gap: 0, flexible: false, group: 3)
+	var entry=gd_sz_blank()
+	if not gd_sz_scan(edit p:, edit entry:, t:, edit dirty:): return false
+	if entry.cap!=50 or entry.beyond!=50 or not entry.affected: return false
+	t.growing_limit_group=2
+	if not gd_sz_scan(edit p:, edit entry:, t:, edit dirty:): return false
+	if entry.cap!=10 or entry.beyond!=50: return false
+	t.max_tag=GD_MIN_CONTENT
+	if not gd_sz_scan(edit p:, edit entry:, t:, edit dirty:): return false
+	if not entry.preferred: return false
+	p.space=20
+	p.weight=LuWide(hi: 1, lo: 0)
+	entry.room=30
+	entry.weight=lu_wide(0)
+	if not gd_sz_distribute(edit p:, edit entry:, edit dirty:): return false
+	if entry.dirty or entry.increase!=0: return false
+	entry.weight=p.weight
+	if not gd_sz_distribute(edit p:, edit entry:, edit dirty:): return false
+	return entry.dirty and entry.increase==20 and entry.room==10
+
+// Check the target supplied to the intrinsic stage independently of the
+// stage scheduler, which normally omits max-auto for constrained passes.
+pub fn test_gd_sz_stage_target() -> bool:
+	facets no_gc, fuel
+	var tracks: Arena[GdTrack]=arena_new(0)
+	var slots: Arena[GdSzSlot]=arena_new(0)
+	var items: Arena[GdSzNode]=arena_new(0)
+	var plans: Arena[GdSzPlan]=arena_new(0)
+	var dirty: Arena[u32]=arena_new(0)
+	var c=gd_contribution_default()
+	c.max_content=13
+	if not items.push(GdSzNode(span: GdRange(start: 0, end: 2), value: c, prev: GD_SZ_NIL, next: GD_SZ_NIL)): return false
+	for i in 0..<3:
+		var s=gd_axis_sizing_new(first: 0, count: 2, gap: 0, definite: i==1, basis: 50, lower: 0, upper: LU_MAX, min_content: i==2, align: 0)
+		s.phase=GD_SZ_INTRINSIC
+		s.key=2
+		s.stage=GD_STAGE_MAX_AUTO
+		s.node=0
+		if not gd_sz_intrinsic(edit s:, edit tracks:, slots:, items:, edit plans:, edit dirty:): return false
+		if s.spreading!=(i==0): return false
+	return true
+
+// Exercise overflow on the add and subtract paths of an intrinsic
+// search. At numerator 1 the product with MIN fits. Its negation fails.
+pub fn test_gd_sz_checked_search() -> bool:
+	facets no_gc, fuel
+	var tracks: Arena[GdTrack]=arena_new(0)
+	var candidates: Arena[u32]=arena_new(0)
+	let span=GdRange(start: 0, end: 1)
+	var t=gd_sz_fixture(base: 1, bits: 1065353216)
+	t.max_weight_hi=LU_SUM_MIN
+	t.max_weight_lo=0
+	if not tracks.push(t): return false
+	for i in 0..<3:
+		t.max_weight_lo=as_u64(i)
+		tracks[0]=t
+		var f=gd_sz_find_new(span:, target: 1, gaps: 0)
+		if f.checked: return false
+		f.checked=true
+		if gd_sz_find_step(edit f:, edit tracks:, edit candidates:, definite: false)!=0: return false
+		if gd_sz_find_step(edit f:, edit tracks:, edit candidates:, definite: false)!=0: return false
+		if i==2: f.weights=lu_wide(2)
+		let code=gd_sz_find_step(edit f:, edit tracks:, edit candidates:, definite: false)
+		if i==1:
+			if code!=0 or not f.changed: return false
+		else:
+			if code!=3: return false
+	for i in 0..<2:
+		t.max_weight_lo=0
+		tracks[0]=t
+		var f=gd_sz_find_new(span:, target: 1, gaps: 0)
+		f.checked=i==1
+		f.weights=LuWide(hi: LU_SIGN, lo: 0)
+		let code=gd_sz_find_step(edit f:, edit tracks:, edit candidates:, definite: false)
+		if code!=i*3: return false
+	return gd_sz_overflow(x: 4, y: LuWide(hi: LU_SIGN, lo: 0))
+
+pub fn test_gd_sz_summary_product() -> bool:
+	facets no_gc, fuel
+	var tracks: Arena[GdTrack]=arena_new(0)
+	var t=gd_sz_fixture(base: 2, bits: 1065353216)
+	if not tracks.push(t): return false
+	t.max_weight_hi=LU_SUM_MAX
+	t.max_weight_lo=0xffffffffffffffff
+	if not tracks.push(t): return false
+	var s=gd_axis_sizing_new(first: 0, count: 2, gap: 0, definite: false, basis: 0, lower: 0, upper: LU_MAX, min_content: false, align: 0)
+	s.checked=true
+	if not gd_sz_summarize(edit s:, edit tracks:): return false
+	let q=s.fraction
+	if q.n!=2: return false
+	if gd_sz_summarize(edit s:, edit tracks:): return false
+	return s.overflow
+
+// A fit range collapses uncovered lines fit_start..<fit_end only.
+// Lines 11 and 12 collapse; 10 and 13 sit just outside the range.
+pub fn test_gd_sz_fit_bounds() -> bool:
+	facets no_gc, fuel
+	var tracks: Arena[GdTrack]=arena_new(0)
+	var slots: Arena[GdSzSlot]=arena_new(0)
+	var s=gd_axis_sizing_new(first: 10, count: 5, gap: 0, definite: true, basis: 50, lower: 0, upper: LU_MAX, min_content: false, align: 0)
+	var a=s.axis
+	a.has_fit=1
+	a.fit_start=11
+	a.fit_end=13
+	s.axis=a
+	for i in 0..<5:
+		var t=gd_track_collapsed()
+		t.collapsed=0
+		t.min_tag=GD_AUTO
+		t.max_tag=GD_AUTO
+		let input=GdSzInput(track: t, cyclic: false, delta: 0, refused: false, refusal: 0)
+		let p=gd_sz_initialize(edit s:, edit tracks:, edit slots:, input:)
+		if p.tag!=1: return false
+	for i in 0..<5:
+		let u=tracks[i]
+		if (u.collapsed!=0)!=(i==1 or i==2): return false
+	return s.active==3
+
+pub fn test_gd_sz_indefinite_free() -> bool:
+	facets no_gc, fuel
+	return gd_sz_free_after(definite: false)==0 and gd_sz_free_after(definite: true)==10
+
+// Only a definite basis leaves free space for maximizing. Negative gaps
+// make the indefinite total negative; that must not become free space.
+fn gd_sz_free_after(definite: bool) -> i64:
+	facets no_gc, fuel
+	var tracks: Arena[GdTrack]=arena_new(0)
+	var s=gd_axis_sizing_new(first: 0, count: 2, gap: -10, definite:, basis: 0, lower: 0, upper: LU_MAX, min_content: true, align: 0)
+	var t=gd_track_collapsed()
+	t.collapsed=0
+	if not tracks.push(t): return -1
+	var u=gd_track_collapsed()
+	u.collapsed=0
+	if not tracks.push(u): return -1
+	s.active=2
+	s.phase=GD_SZ_SUMMARIZE
+	for j in 0..<3:
+		if not gd_sz_summarize(edit s:, edit tracks:): return -1
+	if s.phase!=GD_SZ_MAXIMIZE: return -1
+	return s.free
+
+// Kernel states start in release arithmetic; the owner sets checked mode.
+pub fn test_gd_sz_release_default() -> bool:
+	facets no_gc, fuel
+	let s=gd_axis_sizing_new(first: 0, count: 1, gap: 0, definite: true, basis: 1, lower: 0, upper: LU_MAX, min_content: false, align: 0)
+	return not s.checked and not s.overflow
+
+// Beyond-limit caps apply at max-auto and at the limit stages only.
+pub fn test_gd_sz_beyond_stages() -> bool:
+	facets no_gc, fuel
+	var dirty: Arena[u32]=arena_new(0)
+	for stage in 0..<6:
+		var t=gd_track_collapsed()
+		t.collapsed=0
+		t.has_limit=0
+		t.max_tag=GD_FIT
+		t.max_raw=50
+		var p=gd_sz_spread_new(span: GdRange(start: 0, end: 2), stage:, target: 200, gap: 0, flexible: false, group: 1)
+		var entry=gd_sz_blank()
+		if not gd_sz_scan(edit p:, edit entry:, t:, edit dirty:): return false
+		var expected=LU_MAX
+		if stage==2 or stage>=4: expected=50
+		if entry.beyond!=expected: return false
+	return true
+
+// An entry without room takes no share and does not move the prefix.
+// One unit of space over two weights gives a zero share: still clean.
+pub fn test_gd_sz_distribute_room() -> bool:
+	facets no_gc, fuel
+	var dirty: Arena[u32]=arena_new(0)
+	var p=gd_sz_spread_new(span: GdRange(start: 0, end: 2), stage: 0, target: 200, gap: 0, flexible: false, group: 1)
+	p.space=20
+	p.weight=lu_wide(2)
+	var entry=gd_sz_blank()
+	entry.weight=lu_wide(1)
+	if not gd_sz_distribute(edit p:, edit entry:, edit dirty:): return false
+	if p.prefix.lo!=0 or p.distributed!=0 or p.next_weight.lo!=0 or entry.dirty: return false
+	entry.room=30
+	if not gd_sz_distribute(edit p:, edit entry:, edit dirty:): return false
+	if p.prefix.lo!=1 or p.distributed!=10 or entry.increase!=10 or not entry.dirty or dirty.len!=1: return false
+	var q=gd_sz_spread_new(span: GdRange(start: 0, end: 2), stage: 0, target: 200, gap: 0, flexible: false, group: 1)
+	q.space=1
+	q.weight=lu_wide(2)
+	var clean=gd_sz_blank()
+	clean.weight=lu_wide(1)
+	clean.room=5
+	if not gd_sz_distribute(edit p: q, edit entry: clean, edit dirty:): return false
+	return clean.increase==0 and not clean.dirty and dirty.len==1 and q.next_weight.lo==1
+
+// After the last target class a round without weight ends the spread.
+pub fn test_gd_sz_last_target() -> bool:
+	facets no_gc, fuel
+	for targets in 2..<4:
+		var p=gd_sz_spread_new(span: GdRange(start: 0, end: 2), stage: 0, target: 200, gap: 0, flexible: false, group: 1)
+		p.space=5
+		p.affected=1
+		p.phase=1
+		p.targets=targets
+		let done=gd_sz_round(edit p:)
+		if done!=(targets==3) or p.targets!=3: return false
+	return true
+
+// The kernel refuses an empty span; a one-track span is accepted.
+pub fn test_gd_sz_empty_span() -> bool:
+	facets no_gc, fuel
+	var slots: Arena[GdSzSlot]=arena_new(0)
+	var items: Arena[GdSzNode]=arena_new(0)
+	var baselines: Arena[GdSzNode]=arena_new(0)
+	var flexes: Arena[GdSzFlexItem]=arena_new(0)
+	for i in 0..<3:
+		if not slots.push(gd_sz_slot(intrinsic: i, full: i, flex: 0, unfixed: i, fixed: 0)): return false
+	var s=gd_axis_sizing_new(first: 0, count: 2, gap: 0, definite: true, basis: 50, lower: 0, upper: LU_MAX, min_content: false, align: 0)
+	let c=gd_contribution_default()
+	if gd_axis_sizing_contribution(edit s:, edit slots:, edit items:, edit baselines:, edit flexes:, span: GdRange(start: 1, end: 1), contribution: c): return false
+	return gd_axis_sizing_contribution(edit s:, edit slots:, edit items:, edit baselines:, edit flexes:, span: GdRange(start: 1, end: 2), contribution: c)
+
+// A limit-stage scan plans an unlimited affected row at its base. When
+// the dirty list cannot grow, the spread step must report the refusal.
+pub fn test_gd_sz_scan_refusal() -> bool:
+	facets no_gc, fuel
+	var tracks: Arena[GdTrack]=arena_new(0)
+	var plans: Arena[GdSzPlan]=arena_new(0)
+	var dirty: Arena[u32]=arena_new(1024)
+	var t=gd_track_collapsed()
+	t.collapsed=0
+	t.has_limit=0
+	t.base=5
+	t.max_tag=GD_MIN_CONTENT
+	if not tracks.push(t): return false
+	if not plans.push(gd_sz_blank()): return false
+	var s=gd_axis_sizing_new(first: 0, count: 1, gap: 0, definite: false, basis: 0, lower: 0, upper: LU_MAX, min_content: false, align: 0)
+	s.spread=gd_sz_spread_new(span: GdRange(start: 0, end: 1), stage: GD_STAGE_MIN_LIMIT, target: 50, gap: 0, flexible: false, group: 1)
+	s.spreading=true
+	if not gd_sz_spread_step(edit s:, tracks:, edit plans:, edit dirty:): return false
+	let planned=plans[0]
+	if not planned.dirty or planned.proposal!=5 or dirty.len!=1: return false
+	plans[0]=gd_sz_blank()
+	if not dirty.pop(): return false
+	for i in 0..<1025:
+		if not dirty.push(0): break
+	s.spread=gd_sz_spread_new(span: GdRange(start: 0, end: 1), stage: GD_STAGE_MIN_LIMIT, target: 50, gap: 0, flexible: false, group: 1)
+	return not gd_sz_spread_step(edit s:, tracks:, edit plans:, edit dirty:)

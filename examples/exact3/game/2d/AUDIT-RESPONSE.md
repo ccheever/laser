@@ -1,177 +1,95 @@
-# Response to the second independent game/2d audit
+# Response to the fourth independent game/2d audit
 
-The second verdict was REFUTED. Shipping Rust stays in place. This
-response covers the fixes for the narrow third audit. The full first
-response is in the history at 45fc6467b. Its target probe is obsolete.
+The coordinator confirmed every complete row, including atlas.rs.
+The independent verdict was VERIFIED WITH GAPS. The reviewer matched
+the original 255 release Wasm tests and 3,060,406 additional Rust
+comparisons at 335a4d45. A host linker failure prevented independent
+native and integrated reproduction. [The report](REPORT.md) separates
+that result from the local verification. The earlier responses remain
+in history at 45fc6467b, bd6fabd56 and b44ad1d7a.
 
-## 1. Optimized x86-64 tie probe
+## G1. Native test link
 
-I was wrong to infer a per-target rule from one expression. The same
-Rust compiler and hardware can select either operand of a mixed-zero
-minimum or maximum. The audit saw 46,994 projection differences at
-opt-level 2 and a panic at opt-level 3. Supplying the reported
-[true, true, true, true] to the old match reproduced exit 101 here.
-I kept the original cases and added the reported projection with
-16,777,216, opposite zeros and positive infinity before changing K.
+The audit host failed at the native link with an unknown
+`arm64e.x1-macos` architecture in the SDK's libSystem.tbd. Changing
+SDKROOT did not help there. In the refreshed lane environment
+`ld64.lld --version` reported Homebrew LLD 22.1.8. A single-test probe
+linked and passed all three arms. So did the joined suite, 257/257.
+On Darwin the full run now records the version available on PATH
+when present. This is environment information, not proof of which
+executable another host uses. The gate requires native linking and
+all arms. There is no Wasm-only fallback or SDK path in the script.
 
-I removed oracle/ties.rs, both source injections, the ABI flag, and
-the mode words in the vectors. Projection, report, custom and built-in
-layout, and HUD now use one K rule. A mixed zero minimum is negative
-and a mixed zero maximum is positive. The Rust comparison permits
-either sign only when both signs compete at that extremum and the
-result is zero. K still has exact sign checks for each operand order.
-The tests compare glyph origins, ordinary zero results, nonzero
-numbers and payloads exactly. Arithmetic NaNs compare by class.
+## G2. Checked pixel offset, mutation M4
 
-The full check builds the pinned HudAnchor method and projection loop
-at opt-levels 0, 1, 2, 3, s and z. Each executable compares two million
-anchor placements and one million projections against the same K
-library. The extrema section of evidence.json records the counts and
-allowed sign differences per build. The tests ran on macOS arm64.
-The Linux x86-64 check is for the coordinator to repeat. No local
-result is presented as a Linux run.
+The mutation can change an answer with **zero bytes allocated for
+pixels**. In standalone unchecked release, width and height 2^31
+give 2^62 pixels. The byte product wraps to zero. The original
+constructor accepts a 1×1 grid and an empty vector. With cell 3
+the wide pixel offset is 3×2^62. Cell 4 reaches 2^64 exactly. Rust
+wraps its u32 pixel arithmetic and attempts to read bytes 0 through
+3 in both cases. K returns the end-index error and the wrapper gives
+the identical panic text. In checked builds the constructor fails
+before the pixel lookup. game/Cargo.toml explicitly checks overflow
+in its release profile. The [profile oracle](oracle/atlas_profiles.rs)
+also tests plain rustc -O, which exercises the unchecked path.
 
-## 2. Centered anchor, layout capacity and zero choices
+I added [the boundary case](oracle/colour_wrap.lsrk) and tested the
+reviewer's exact operator edit. The original passed. The mutant
+reported overflow at 18446744073709551616 on Pilot, and both native
+arms returned trap status 2. The focused release Wasm replay exited
+1 with “Error: laser_test_g2_colour_wrap”. The full check repeats
+M4 as an isolated negative control on every run. It requires the
+specific test, overflow and value on Pilot and trap status on both
+native arms. A link error cannot satisfy it. The 283 ordinary seeds
+still require explicit false results. No production arithmetic changed.
 
-I committed the new inputs first. In a copy with M3 and M10 applied,
-the native, sanitized and Pilot arms each failed the same two tests
-(248/250 passed). test_g2_centering_0 includes width 3, left inset
-1e-8, right inset 0 and box width 3. Rust returned 0x322bcc77.
-Reordering the subtraction changes the rounded value. Both axes
-are tested with positive and negative insets. The production K
-association was correct.
+## G3. Conditional UV fallback, fault F1
 
-test_g2_layout_capacity passes a newline to g2_layout with 18 and 19
-output words. The short window must return 2 without a write. A
-newline needs no glyph output, so the mutated bound fails by returning
-the wrong status without relying on an out-of-bounds trap. Both M3 and
-M10 are permanent seeds. M4 and M8 referred to the deleted mode. The
-replacement seeds remove the actual minimum and maximum tie branches.
+An adapter could use all four output words in a comparison and then
+return Rust's result whenever they differed. The [new driver](oracle/adapter/encode_flow.py)
+compiles the actual overlaid encode.rs, the generated constants and
+the original encode.rs side by side. In the isolated binding only,
+after a successful native call, it flips one low bit in one output
+coordinate. Each call must reach exactly the named binding. Three
+rectangles, four flip combinations and four coordinates give 48
+substitutions. All unchanged inputs must also agree with Rust.
 
-The new kmutate sample changes the seed for the three modified
-modules. One additional report edit changed the debug placeholder
-comparison. A direct test checks the same payload as a placeholder
-in both builds and as a shape. All five possible comparison positions
-on the line were rechecked. Another edit dropped text validation from
-layout. The tests now demand errors 281 and 282 before a later error
-can obscure them. See [the report](REPORT.md) and the sweep and
-recheck tables for the full accounting.
+The [seeded wrapper](oracle/adapter/encode_flow.rs) returns K's array
+when its bits equal Rust's and falls back to Rust otherwise. It must
+miss all 48 changes. I separately replaced the live return with F1 in
+scratch. The driver exited 1 with “uv did not propagate g2_uv at
+[1, 2, 3, 4], flip=[false, false], slot=Some(0)”.
 
-## 3. K called but the answer discarded
+The driver also changes each of 48 payload bytes, all 32 packed-word
+bits individually and three alpha acceptance results. This covers
+all four nonconstant encode wrappers. The earlier dynamic probes
+cover sort rekeying, the two HUD validators, anchor placement and
+atlas colour. Substituting results proves influence for these tested
+inputs only. Elsewhere the bypass checks, MIR use checks and per-case
+traces cannot rule out every possible conditional fallback.
 
-A post-call count alone cannot establish that the answer was used.
-The negative driver extracts the actual overlaid HudAnchor::place
-and the pinned Rust implementation. A third copy calls K, discards
-the packed point, and returns the original Rust calculation, as in
-F1. With ordinary inputs both versions agree. In the isolated probe
-only, the binding then substitutes a distinct two-coordinate result
-after the native call. The live wrapper must forward both words
-and the seeded fallback must fail that comparison. All nine tags
-and three geometries are exercised. The same driver changes a sort
-key and inverts rectangle and clip validation results.
+## Providers and remaining work
 
-I also put F1 into the live wrapper in scratch. The driver exited 1
-with “HudAnchor::place did not propagate g2_anchor for tag 0,
-injected=true”. Separately, the full check compiles the overlaid
-library with the pinned rustc and examines its mid-level intermediate
-representation. It requires each unwrapped scalar result to be read
-or returned. The good library had 162 calls to 141 distinct bindings.
-The actual F1 build failed this check with “discarded K answer” in
-HudAnchor::place. This is a local use check. It cannot prove every
-downstream computation depends on the answer or every output byte is
-used. The dynamic substitutions, original cargo cases, per-wrapper
-counts and vector replays remain separate checks.
+The base copy is identical to the newest snapshot 007 and to 005
+and 006. I refreshed all 22 differing provider files, including
+the nine paths named by the reviewer. None enters the joined K
+program. All 196 copies then matched their providers.
 
-## 4. Provider refresh and coverage
+The actual picture-wait Cargo example now uses the K startup sequence
+and registration choice. The original page is a separate native
+oracle. Both ready and waiting configurations also returned 1 in an
+optimized side-by-side run. Rust retains the asset catalogue and
+record API, the live engine instances and the captured renderer loan.
+The row stays partial. See [the blockers](BLOCKERS.md) for the other
+remaining owners.
 
-The stale-base list contains no game/2d entry. Vendored text is
-identical to the latest snapshot 006 and to 005. I refreshed the
-two core files identified by the reviewer and two more provider files,
-then 13 further copies after merging. None participates in the join.
-All 196 copies matched their providers at the clean archive revision.
-I applied the reviewer’s rung 2 ratings at 564e260e0 before repairs.
-The current [coverage table](coverage.csv) lists the remaining Rust
-owners and [blockers](BLOCKERS.md) gives their reproducers.
+## Reproduction after the fixes
 
-I restored the local rung 3 ratings after the unmodified full
-check passed in a clean archive of 591c46bdf on macOS arm64.
-The build with RUST_TREE unset and the full run left all 47,967
-archive entries unchanged. The new [evidence](evidence.json) uses
-compiler 91ed8193 and its matching Lean checker. All 251 primary
-tests, 89 captured tests and 263 combined unoptimized Wasm tests
-passed. The original suites passed 236 ordinary and two timing
-2D tests and 62 tiles tests. Both report.rs and pixel.rs use the
-K-owned projection with no Rust tie decision. The third independent
-audit remains pending.
-
-The [sample](oracle/round2-sweep.tsv) covers all 21 modules with
-830 immediate refusals and ten survivors. Seven are equivalent
-across the line. The first comparison on particle_report.lsrk line
-28 is also equivalent. See [the explanations](mutation-survivors.tsv).
-Each of the seven other candidate positions failed a named test in
-the [retry](oracle/round2-recheck.tsv). The [guard table](oracle/round2-guards.tsv)
-identifies the failing Wasm tests for M3, M10, missing tie handling
-and validation bypass. The full gate separately required all 276
-permanent edits to produce a false result.
-
-## Retained checks from the first round
-
-### Device and runtime selection
-
-The check runs a real scratch Cargo device probe before the suites.
-Only the provider's no-adapter result enables the exclusion list.
-Other errors fail the check. I recorded which test threads open a
-device and separately forced the provider in a disposable copy to
-return the missing-device error. The unfiltered experiment exited
-101 with 60 ordinary failures and one timing failure. These are the
-61 required cases in oracle/adapter/device.tsv. The other 32 cases
-retain CPU assertions. Each unavailable test or GPU portion is named
-in stdout and evidence. The checker reconciles the actual cases plus
-explicit skips against the pinned inventory. It excludes incomplete
-cases from full replay credit in that run.
-
-Bun discovery checks BUN, PATH and the workspace's versioned home
-installation. When none is compatible, the tiles Bun registration
-case is explicitly unrun. Node runs the registration assertions with
-Cargo metadata and the built suite binary. In the combined missing
-device and old Bun simulation, 194 ordinary 2D tests, one timing
-test and 43 tiles tests passed. This exercises host selection locally.
-It does not establish Linux execution.
-
-### Partial and shared binding bypasses
-
-The existing generated control skips each native binding in isolation.
-The new driver also extracts the actual overlaid rekey_y, validate_rect
-and validate_clip bodies. It compares results and panic outcomes with
-the pinned Rust code and requires one post-call event with the exact
-arguments per invocation. It checks 244 sort inputs and 48 HUD calls.
-All 244 full removals, 136 nonnegative-only fallbacks and 24 clip
-fallbacks lack their required events even though the Rust answers
-agree. The rectangle path stays live in the last control. As a separate
-check I inserted the nonnegative fallback into the live adapter in
-scratch. The driver itself then exited 101.
-
-The Cargo runs additionally collect counts per test, enclosing Rust
-function and K entry after the native call. The gate compares those
-counts against oracle/sites.tsv in addition to binding membership
-and the named mixed-suite requirements. A shared symbol cannot make
-up for a missing call from another wrapper.
-
-### Example files and coverage
-
-The scratch overlay replaces the implementations in the actual
-lantern_sparks_wasm, layered_wasm and particles_wasm Cargo sources.
-It preserves fixture imports, public export names and cfg paths. The
-driver includes those files directly in both configurations. Each
-page must hit its own K request and both packet operations. Tests
-compare length and content, using a native test handle to keep the
-allocation alive without narrowing a host address. The console target
-is built and executed by path from Cargo's artifact record. Its exact
-stdout and g2_hash_line visit are required. The old pages.rs mirror
-is gone. Browser execution and the Wasm address handoff remain untested.
-
-particles_wasm.rs stays partial. The waiting build includes
-exact_particles_arrival, but tests/particle_arrival/wasm.rs owns the
-stationary arrival helper in Rust and remains uncredited. The picture
-bootstrap, HUD record publication and text const and handle owners
-also remain partial. See [coverage](coverage.csv) and [blockers](BLOCKERS.md).
+The clean local run at 7dbb37e7b7 with compiler 3214567e exited
+zero. The archive manifest stayed unchanged across the Rust-free
+build and full run. The 257 primary tests, 94 captured tests and 269
+combined unoptimized Wasm tests passed. Both original packages and
+the ready and waiting page probes passed with a device available.
+See [the evidence](evidence.json) for per-command exits and hashes.
+Rung 4 assignments remain with the coordinator.

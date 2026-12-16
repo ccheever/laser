@@ -5,6 +5,8 @@ here=Path(__file__).resolve().parent
 
 def bindings(work,run):
     code=(work/'abi/expressions.rs').read_text()
+    visits=(work/'abi/visits.rs').read_text()
+    code+='\nmod jobs {\n'+visits+'\n}\npub use jobs::{'+','.join(re.findall(r'pub fn (cl_expr_\w+)\(',visits))+'};\n'
     for name in re.findall(r'pub fn (cl_\w+|ct_collections_shape)\(',code):
         start=code.index('    let st = unsafe { laser_'+name+'(')
         end=code.index('    Ok(out_ret)',start)
@@ -15,8 +17,14 @@ def bindings(work,run):
         }}
     }});
 '''
+        # Zero means success for these two checks. Exercise the error
+        # result in the crate process while retaining the default-value
+        # bypass in the independent direct-control process.
+        refusal={'cl_expr_budget':'1','ct_collections_shape':'2u64<<32'}.get(name)
+        alternate=(f'if std::env::var_os("CL_EXPRESSIONS_LIVE").is_some() {{ return Ok({refusal}); }}' if refusal else '')
         skip=f'''    static BYPASS: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     if *BYPASS.get_or_init(|| std::env::var("CL_EXPRESSIONS_SKIP").as_deref()==Ok("{name}")) {{
+        {alternate}
         return Ok(Default::default());
     }}
 '''
@@ -63,7 +71,7 @@ def integrate(work,run):
     results['width']=suite('contract-lower','--test','operand_limits','--','--ignored','--test-threads=1')
     assert {'ct_collections_shape','cl_next_local','cl_expr_field_operand'}<=set(results['width']['reached'])
     assert results['width']['passed']==results['contract-lower']['ignored']
-    probed={p['name'] for p in results['probes']['bypasses_rejected']}
+    probed={p['name'] for p in results['probes']['crate']['bypasses_rejected']}
     for package in ['contract-lower','exact-core-eval','width']:
         assert set(results[package]['reached'])<=probed,(package,set(results[package]['reached'])-probed)
     return results
@@ -169,10 +177,10 @@ impl Asm {
     replace(path,'    if let (contract_syntax::COMPOSITE_KEY','    if let Some(ty) = l.origin_status',part('dispatch'))
     data=path.read_text()
     data=data.replace('if contract_types::records::is_record_call(name, &l.types.shapes) {','if route==5 {')
-    data=data.replace('if let Some((f, shared)) = l.fns.get(name).copied() {','if route==6 {\n        let (f,shared)=l.fns[name];')
+    data=data.replace('if let Some((f, shared)) = l.fns.get(name).copied() {','if route==6 {\n        let (f,shared)=function.unwrap();')
     start=data.index('    if let (Some(f @ (Stdlib::Map')
     end=data.index('        let t = compile(l, asm, obj, scope, locals)?;',start)
-    data=data[:start]+'''    if route==7 {return callback_call(l,asm,roster.unwrap(),&args[0],&args[1],scope,locals)}
+    data=data[:start]+'''    if route==7 {return callback_call(l,asm,29+family,0,&args[0],&args[1],scope,locals)}
     if route==8 {return sort_by(l,asm,&args[0],&args[1],&args[2..],scope,locals)}
     if route==10 {return err("lower-unknown-function",format!("`{name}` is not in the stdlib roster"),span)}
     let f=roster.unwrap();
@@ -198,9 +206,6 @@ impl Asm {
     replace(path,'    Ok(match (f, given.first()', '#[inline(never)]\nfn compile_binary',part('result'))
     replace(path,'    match op {\n        BinOp::And | BinOp::Or', '#[inline(never)]\nfn compile_ternary',part('binary'))
     replace(path,'    compile(l, asm, c, scope, locals)?;\n    let key', '#[inline(never)]\nfn compile_opt_match',part('ternary'))
-    replace(path,'    let descending = match rest {','    let listed = compile(l, asm, list, scope, locals)?;', '''
-    let direction=match rest.first(){Some(Expr::Str(s,_))=>s.as_bytes(),_=>&[]};
-    let descending=match cl_ffi::cl_expr_sort_direction(u32::try_from(rest.len()).expect("sort argument count"),direction).unwrap(){
-        0=>false,1=>true,_=>return err("lower-sort-direction",limit_message(4,0,""),callback.span()),
-    };
-''')
+    replace(path,'    let descending = match rest {','fn concat_type(',part('callback_scope'))
+    from adapter.services import connect
+    connect(lower,part)

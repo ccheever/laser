@@ -43,3 +43,21 @@ indices. K searches both the fixed sweeps and the growing extra list
 before insertion. The selected range excludes adjacent generations.
 The retry observer makes the same discovery twice and checks the
 returned growth flag and ordered pairs both times.
+
+## Ordinary pair walk
+
+The adapter loans two frames and their sealed stores to p3_ordinary_walk.
+The K cursor survives in the Rust iterator and p3_walk_next performs
+every advance. K also answers cold and rediscovery and chooses the plan
+for prepare and record. In the ordinary implementation neither operation
+has side effects. The fields implementation still needs an index loan.
+
+The first adoption run used 85 targeted edits. The additional empty-store
+and ordinal checks in walk-extra.json used the last two edits in
+oracle/mutations.tsv with the same production and all 837 input vectors.
+The normal group check runs all 87 together.
+
+The source contact adapter passes the direction and mesh request to
+`p3_owned_source_contact`. It no longer resizes contact buffers in Rust.
+The differential compares the patch, visit count and triangle count
+with the slice entry and checks refusal before a retry can publish.

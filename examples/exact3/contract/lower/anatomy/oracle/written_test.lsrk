@@ -1,0 +1,20 @@
+fn cl_anatomy_test_written(text, data: Slice[u8], quote: u32, want: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var rows: FixedArray[u32,64]=fixed_new()
+  var state: FixedArray[u32,144]=fixed_new()
+  var dst: FixedArray[u32,24]=fixed_new()
+  let n=cl_anatomy_unpack(src: data,edit dst: rows.as_mut_slice())
+  let got=cl_anatomy_written(text:,ns: b"cards",rows: rows.as_slice().take(n),edit state: state.as_mut_slice(),edit dst: dst.as_mut_slice())
+  if as_u32(got>>32)!=quote: return false
+  let count=as_u32(got)
+  var at: u32=0
+  for i in 0..<count:
+    let start=dst[2*i]
+    let size=dst[2*i+1]
+    if not want.eq_at(at,text.tail(start).take(size)): return false
+    at+=size
+    if at>=want.len or want[at]!=0: return false
+    at+=1
+  if at!=want.len: return false
+  if count==0: return true
+  return cl_anatomy_written(text:,ns: b"cards",rows: rows.as_slice().take(n),edit state: state.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(2*count-1))==0xffffffffffffffff

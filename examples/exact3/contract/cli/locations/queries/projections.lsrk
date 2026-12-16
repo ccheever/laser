@@ -1,0 +1,68 @@
+// Span::coordinates orders line, column, end column and source id.
+// Values are handles to the original Span, retaining expression identity.
+fn cli_loc_extent_order(a,b: Slice[u32]) -> i32:
+	facets no_gc, fuel
+	requires a.len>=4
+	requires b.len>=4
+	for i in 0..<4:
+		if a[i]<b[i]: return -1
+		if a[i]>b[i]: return 1
+	return 0
+
+// Borrow a lowering index in its original order. Values precede the
+// input spans, so a miss points at the same span in the second suffix.
+@export_abi
+pub fn cli_loc_extents(lease,keys,requests: Slice[u32],edit dst: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	var maps: Arena[CliSourceMap]=arena_new(0)
+	if cli_loc_borrow_map(lease:,edit maps:)==CLI_LOC_NONE: return -2
+	if keys.len%4!=0 or requests.len%4!=0: return -2
+	let n=keys.len/4
+	let count=requests.len/4
+	if count>dst.len: return -1
+	for i in 1..<n:
+		if cli_loc_extent_order(a: keys.tail(4*i-4),b: keys.tail(4*i))>=0: return -2
+	for i in 0..<count:
+		var lo: u32=0
+		var hi=n
+		dst[i]=n+i
+		while lo<hi:
+			let mid=lo+(hi-lo)/2
+			let order=cli_loc_extent_order(a: keys.tail(4*mid),b: requests.tail(4*i))
+			if order==0:
+				dst[i]=mid
+				break
+			if order<0: lo=mid+1
+			else: hi=mid
+	return as_i64(count)
+
+// Windows belong to the same table as the source handles. Application
+// design without a .forma home is admitted only for omission capture.
+@export_abi
+pub fn cli_loc_designs(lease,columns,windows: Slice[u32],homes: Slice[u8],app: u32,omissions: bool,edit dst: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	var maps: Arena[CliSourceMap]=arena_new(0)
+	let index=cli_loc_borrow_map(lease:,edit maps:)
+	if index==CLI_LOC_NONE: return -2
+	var units: Arena[CliSourceUnit]=arena_new(0)
+	var table=cli_source_table(units)
+	if not cli_loc_load_units(columns:,edit units:,edit table:): return -2
+	if windows.len!=table.count*2: return -2
+	if app!=CLI_LOC_NONE and app>=table.count: return -2
+	var n: u32=0
+	for i in 0..<table.count:
+		let unit=cli_source_unit(units:,table:,id: i)
+		var keep=omissions and i==app
+		if unit.home!=CLI_LOC_NONE:
+			if unit.home>=table.count: return -2
+			let at=windows[unit.home*2]
+			let size=windows[unit.home*2+1]
+			if at>homes.len or size>homes.len-at: return -2
+			if size>=6 and homes.eq_at(at+size-6,b".forma"): keep=true
+		if not keep: continue
+		if n>=dst.len/3: return -1
+		dst[n*3]=i
+		dst[n*3+1]=unit.home
+		dst[n*3+2]=unit.text
+		n+=1
+	return as_i64(n)

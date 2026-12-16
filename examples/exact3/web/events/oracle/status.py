@@ -13,11 +13,15 @@ def failures(text):
     return set(re.findall(r'(?m)^---- (\S+) stdout ----$',text))
 
 def mutations():
+    from sweep import records,hash_file
+    inputs=json.loads(records.read_text())
     summary={}
     with open('mutation-survivors.tsv') as f:
         known={(r['file'],r['line'],r['change']) for r in csv.DictReader(f,delimiter='\t')}
     for src in sorted(Path().glob('*.lsrk')):
         path=Path('oracle/kmutate')/(src.name+'.tsv')
+        entry=inputs[src.name]
+        assert entry['tsv_sha256']==hash_file(path),src
         with path.open() as f:
             rows=list(csv.DictReader(f,delimiter='\t'))
         assert rows and all(row['file']==src.name for row in rows)
@@ -26,7 +30,7 @@ def mutations():
         survived=[r for r in rows if r['result']!='refused']
         open_cases=[(r['line'],r['was'],r['became']) for r in survived
                     if r['result']!='SURVIVED' or (src.name,r['line'],r['was']+' to '+r['became']) not in known]
-        summary[src.name]=dict(seeded=len(rows),refused=len(rows)-len(survived),
+        summary[src.name]=dict(**entry,seeded=len(rows),refused=len(rows)-len(survived),
                                 equivalent=len(survived)-len(open_cases),unresolved=open_cases)
     return summary
 

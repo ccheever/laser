@@ -4,7 +4,7 @@ import hashlib, json, os, platform, re, shutil, subprocess, sys
 from join import src, library, parts
 from focus import focus
 from replay import replay
-from campaign import committed
+from campaign import sample
 
 env = os.environ
 native_only = sys.argv[1:]==['k']
@@ -58,6 +58,21 @@ def parity(code, name='suite', reject=False):
     (work/(name+'.lsrk')).write_text(code)
     return run(laser,'test',name+'.lsrk',log=name,reject=reject)
 
+def base_versions():
+    published=sorted(p for p in (src.parents[2]/'base/snapshot').iterdir() if p.name.isdigit())
+    copies=sorted((src/'vendor/base').glob('*.lsrk'))
+    copies.extend(src.parent/'vendor/base'/(name+'.lsrk') for name in ('fields','text','checksum','radix','cursor'))
+    versions={}
+    for path in copies:
+        data=path.read_bytes()
+        matches=[v.name for v in published if (v/path.name).is_file() and (v/path.name).read_bytes()==data]
+        key=str(path.relative_to(src.parent))
+        print(key, 'base snapshots', ','.join(matches) or 'none', file=sys.stderr)
+        assert matches and matches[-1]==published[-1].name, f'Refresh {key} from {published[-1]}'
+        versions[key]=matches[-1]
+    return versions
+
+snapshots=base_versions()
 code = library()
 (work/'sources.lsrk').write_text(code)
 if not native_only:
@@ -180,7 +195,7 @@ assert raw==(oracle/'vectors.tsv').read_text(), 'Rust vector drift'
 tests=replay(raw)
 # The isolated Rust build uses the generated static library. The parity
 # builds that run alongside it have different input and output names.
-(work/'reference.rs').write_text(fetch[:fetch.index('type Signatures')]+fetch[fetch.index('fn pointer_ok'):fetch.index('#[cfg(test)]')])
+(work/'reference.rs').write_text(fetch[:fetch.index('type Signatures')].replace('    paging: Option<Paging>,','    pub(crate) paging: Option<Paging>,')+fetch[fetch.index('fn pointer_ok'):fetch.index('#[cfg(test)]')])
 driver('generated',*deps,'-L.', '-lstatic=sources')
 generated=run('./generated',log='generated')
 print(generated,flush=True)
@@ -197,13 +212,15 @@ mutations=[line.split('\t') for line in (oracle/'seeds.tsv').read_text().splitli
 assert set(parts)=={stem for stem,_,_ in mutations}
 for i,(stem,before,after) in enumerate(mutations):
     source=(src/(stem+'.lsrk')).read_text()
+    # Anchor repeated conditions to the next statement in the same function.
+    before,after=(s.replace(r'\n','\n') for s in (before,after))
     assert source.count(before)==1 and code.count(source)==1,stem
     mutated=code.replace(source,source.replace(before,after))
     output=parity(focus(mutated+tests,stem),'fault'+str(i),True)
     assert 'FAIL test_cl_' in output,output[-500:]
     print('Refused',stem,flush=True)
 pins=dict(laser=env.get('K_PIN') or env['LASER_PIN'],exact3=env['EXACT3_PIN'])
-ev=dict(pins=pins,host=platform.platform(),rust=run('rustc','--version',cwd=tree).strip(),
+ev=dict(pins=pins,base=snapshots,release_lto=env["CARGO_PROFILE_RELEASE_LTO"],host=platform.platform(),rust=run('rustc','--version',cwd=tree).strip(),
     compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),source_sha256=digest(code),
     rung1=dict(commands=['laser verify sources.lsrk --lean','laser build sources.lsrk --release --lean --static-lib libsources.a --emit-abi abi'],approved=a,residual=t-a),
     rung2=dict(commands=[' '.join(cargo),'./vectors','laser test suite.lsrk','laser test faultN.lsrk'],vectors=len(raw.splitlines()),sha256=digest(raw),passed=n,mutations=len(mutations),refused=[row[0] for row in mutations],seeds_sha256=digest((oracle/'seeds.tsv').read_text())))
@@ -218,10 +235,41 @@ ev['wasm']=dict(commands=['laser build wasm.lsrk --target=wasm32 --release --lea
 integrated.result()
 pool.shutdown()
 ev['rung2']['generated']=dict(command='./generated',per_entry=generated_count,entries=['pointer','expressions','header_secrets','grant','check','readonly_graphql_document','substitute','compiled_effects'])
+timings=re.findall(r'^json-us (\d+) (asc|desc) (\d+) (\d+) (\d+) (\d+)$',generated,re.M)
+assert len(timings)==10
+ev['rung2']['json_min_us']=[dict(keys=int(n),order=order,bytes=int(size),rust_rewrite=int(rust),
+    k_substitute=int(sub),k_rewrite=int(mark)) for n,order,size,rust,sub,mark in timings]
+ev['rung2']['paging_byte_pairs']=int(re.search(r'(\d+) paging byte pairs',generated)[1])
 ev['rung2']['request_reasons']=list(map(int,re.findall(r'\d+',re.search(r'request reasons (.*)',generated)[1])))
 ev['rung2']['request_orders']=json.loads('['+re.search(r'request orders \{(.*)\}',generated)[1]+']')
-ev['rung2']['sampled_campaign']=dict(command='python3 -B oracle/mutate.py',file='oracle/kmutate.tsv',
-    sha256=digest((oracle/'kmutate.tsv').read_text()),**committed())
+# Update 6 preserves each sweep until the implementation or its actual
+# focused test program (including all selected vectors) changes.
+archive=json.loads((oracle/'kmutate-inputs.json').read_text())
+recorded=archive['inputs']
+assert set(recorded)==set(parts)
+assert archive['sample_sha256']==digest((oracle/'kmutate.tsv').read_text())
+changed=[]
+for stem in parts:
+    source_hash=digest((src/(stem+'.lsrk')).read_text())
+    # Pruning unrelated empty batches can leave extra blank lines at EOF.
+    replay_hash=digest(focus(code+tests,stem).rstrip('\n'))
+    previous=recorded[stem]
+    if (previous['source'],previous['replay'])!=(source_hash,replay_hash):
+        changed.append(stem)
+        recorded[stem]=dict(compiler=pins['laser'],replay=replay_hash,source=source_hash)
+fresh={}
+campaign=dict(file='oracle/kmutate.tsv',sha256=archive['sample_sha256'],rerun=changed)
+if changed:
+    if not (src.parents[4]/'crates/laser-pilot/Cargo.toml').is_file() or not shutil.which('kmutate'):
+        sys.exit(f'Changed mutation inputs {changed} need kmutate in a full compiler checkout')
+    env.update(CL_FAULTS='40', CL_JOBS='2')
+    run(sys.executable,'-B',oracle/'mutate.py',*changed,log='campaign')
+    fresh={stem:target/'sources-mutation'/(stem+'.tsv') for stem in changed}
+    campaign['command']='CL_FAULTS=40 CL_JOBS=2 python3 -B oracle/mutate.py '+' '.join(changed)
+campaign.update(sample(fresh),compiler_by_file={name:r['compiler'] for name,r in recorded.items()})
+(work/'kmutate-inputs.json').write_text(json.dumps(archive,indent=2)+'\n')
+ev['rung2']['sampled_campaign']=campaign
+print('Validated kmutate sample. Reran',changed,flush=True)
 ev['rung2']['rust_baseline']=['rustc --edition=2024 -Cpanic=abort baseline.rs with Cargo artifacts','./baseline']
 ev['rung3']=json.loads((work/'integration.json').read_text())
 print((work/'adapter.log').read_text(),flush=True)

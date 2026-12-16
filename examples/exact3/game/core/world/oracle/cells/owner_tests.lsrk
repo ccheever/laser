@@ -1,0 +1,21 @@
+pub fn test_gc_cells_release() -> bool:
+	facets no_gc
+	var table: GcResourceCells=GcResourceCells()
+	var buf: FixedArray[u64, 4]=fixed_new()
+	let words=buf.as_mut_slice()
+	if table.read(slot: 0, edit words:): return false
+	if table.cache(slot: 0, digest: 9): return false
+	if table.set(slot: 0, revision: 1, present: true, known: true, digest: 17): return false
+	if table.swap(slot: 0, revision: 1, present: false, first: true)!=2: return false
+	if not table.register() or not table.register(): return false
+	if table.read(slot: 1, edit words: words.take_mut(3)): return false
+	if not table.set(slot: 1, revision: 18446744073709551615, present: true, known: true, digest: 17): return false
+	if table.swap(slot: 1, revision: 1, present: false, first: true)!=1: return false
+	if not table.read(slot: 1, edit words:): return false
+	if words[0]!=18446744073709551615 or words[1]!=1 or words[2]!=17 or words[3]!=0: return false
+	if table.swap(slot: 1, revision: 1, present: false, first: false)!=0: return false
+	if not table.cache(slot: 1, digest: 0): return false
+	if not table.read(slot: 1, edit words:): return false
+	if words[0]!=1 or words[1]!=1 or words[2]!=0 or words[3]!=0: return false
+	if not table.read(slot: 0, edit words:): return false
+	return words[0]==0 and words[1]==0 and words[2]==0 and words[3]==0

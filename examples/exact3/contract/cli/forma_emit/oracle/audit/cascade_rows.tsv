@@ -1,0 +1,3 @@
+file	line	class	was	became	result	seconds	source
+cascade_rows.lsrk	30	1	not dark and rank>=row.lrank	true	refused	28	if not dark and rank>=row.lrank:
+cascade_rows.lsrk	40	1	false	true	SURVIVED	23	return false

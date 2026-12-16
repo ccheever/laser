@@ -11,6 +11,9 @@ pub fn lo_compare(bench: bool) {
     if std::env::args().nth(1).as_deref() == Some("pricebench") {
         return budget::lo_price_bench();
     }
+    if std::env::args().nth(1).as_deref() == Some("reportbench") {
+        return budget::lo_report_bench();
+    }
     if bench {
         let jobs: Vec<_> = (0..128)
             .map(|i| {
@@ -153,8 +156,16 @@ pub fn lo_compare(bench: bool) {
     let obs_warning_order = budget::lo_warning_compare();
     let obs_workspaces = game_scope::lo_workspace_compare();
     let obs_timing = lo_time_compare();
+    let obs_declared = lo_declared_compare();
+    let obs_selection = lo_selection_compare();
+    let obs_definition = lo_definition_compare();
+    let obs_limits = lo_limits_compare();
+    let obs_projection = budget::lo_projection_compare();
+    let obs_settings = lo_settings_compare();
     let points = budget::lo_events_compare();
     let ranges = budget::lo_index_compare();
     let membership = game_scope::lo_membership_compare();
-    println!("{tested} {events} {ranks} {closures} {triggers} {resources} {flags} {lookups} {wide} {commands} {margins} {scoped} {reviews} {routes} {covered} {chain} {membership} {ranges} {points} {obs_timing} {obs_workspaces} {obs_warning_order} {copied}");
+    let (obs_decode, decode_deferred) = lo_decode_compare();
+    let obs_report = budget::lo_report_compare();
+    println!("{tested} {events} {ranks} {closures} {triggers} {resources} {flags} {lookups} {wide} {commands} {margins} {scoped} {reviews} {routes} {covered} {chain} {membership} {ranges} {points} {obs_settings} {obs_projection} {obs_limits} {obs_definition} {obs_selection} {obs_declared} {obs_timing} {obs_workspaces} {obs_warning_order} {copied} {obs_decode} {decode_deferred} {obs_report}");
 }

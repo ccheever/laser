@@ -24,10 +24,10 @@ Run `./check.sh k` for the native and Wasm builds plus native replay
 against the committed [vectors](oracle/vectors.txt), with no Rust tree.
 
 For `./check.sh` also set `RUST_TREE` to the Exact3 root above `game/`
-and select its pinned Rust toolchain. The harness records the compiler
-checkout revision and the Rust checkout revision. Supply `LASER_SOURCE`
-if the compiler binary lives outside its build tree, or `K_PIN` for a
-packaged build. For a source archive set `EXACT3_PIN`. Use full Git hashes.
+and select its pinned Rust toolchain. Set `K_PIN` to the compiler's full
+Git hash. The check records that value, the binary hash, the output of
+`rustc --version` and the Rust checkout revision. For a Rust source
+archive set `EXACT3_PIN` to the reference's full Git hash.
 Cargo runs offline and locked. The check compares regenerated vectors,
 runs Lean on both targets, executes optimized native, ASan/UBSan, Pilot
 and Wasm, rejects targeted mutations, and runs the original Rust suites
@@ -46,8 +46,18 @@ for each top-level implementation file.
 The mutation runner joins the copied sources and checks the entire
 committed vector set for that build. See [research](research.md).
 
-The harness and replay contain 748 lines, the adapter contains
-182 lines and the launcher adds 14 lines. Counts use `wc -l` for Rust,
+The [audit response](AUDIT-RESPONSE.md) maps the findings to their tests.
+The original integration counts exclude supplemental tests. A separate
+build returns early from one generated binding at a time and requires a
+passing test to fail with the injected error. Evidence lists the witness
+for each entry.
+
+Clock samples are nonnegative integer nanoseconds converted to f64. The
+direct fold also tests both orders of signed zeros by bit pattern. No
+computed NaN is part of the timing oracle.
+
+The harness and replay contain 755 lines, the adapter contains
+277 lines and the launcher adds 14 lines. Counts use `wc -l` for Rust,
 K, Python and JavaScript under `oracle/` and `oracle/adapter/`. They
 exclude generated bindings, vectors, TSV files and other build output.
 

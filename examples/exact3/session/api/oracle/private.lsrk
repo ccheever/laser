@@ -201,3 +201,79 @@ pub fn test_sa_mount_short_after_prefix() -> bool:
 	let s=b"{\x22site\x22:1,\x22keys\x22:[]}"
 	if sa_mount(s:, obj: 0, edit row: row.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(1), at: 1)!=SA_FAIL: return false
 	return sa_mount(s:, obj: 0, edit row: row.as_mut_slice(), edit dst: dst.as_mut_slice(), at: 1)!=SA_FAIL
+
+pub fn test_sa_verdict_number_bytes() -> bool:
+	var dst: FixedArray[u8, 256]=fixed_new()
+	let n=sa_wire(kind: 41, s: b"{\"result\":{\"a\":[118446744073709551615,{\"b\":null}]},\"text\":\"t\",\"findings\":[]}", edit dst: dst.as_mut_slice())
+	let bytes: Slice[u8]=b"{\"result\":{\"a\":[118446744073709551615,{\"b\":null}]},\"text\":\"t\",\"findings\":[]}"
+	return n==as_i64(bytes.len) and dst.as_slice().eq_at(0, b"{\"result\":{\"a\":[118446744073709551615,{\"b\":null}]},\"text\":\"t\",\"findings\":[]}")
+
+pub fn test_sa_verdict_send_number() -> bool:
+	var dst: FixedArray[u8, 128]=fixed_new()
+	let n=sa_wire(kind: 2147483689, s: b"{\"result\":26237218680.016754,\"text\":\"t\",\"findings\":[]}", edit dst: dst.as_mut_slice())
+	return n>0 and dst.as_slice().eq_at(0, b"{\"result\":26237218680.016754,\"text\":\"t\",\"findings\":[]}")
+
+pub fn test_sa_partial_pair() -> bool:
+	var pair: FixedArray[u64, 2]=fixed_new()
+	pair[0]=33
+	if not sa_short_pair(1) or sa_short_pair(2): return false
+	if sa_parse(id: b"7.a", edit pair: pair.as_mut_slice().take_mut(1)) or pair[0]!=33: return false
+	return sa_parse(id: b"7.a", edit pair: pair.as_mut_slice()) and pair[0]==7 and pair[1]==10
+
+pub fn test_sa_stalled_pull() -> bool:
+	return sa_stalled(current: 4, previous: 5) and sa_stalled(current: 5, previous: 5) and not sa_stalled(current: 6, previous: 5)
+
+pub fn test_sa_output_scanner() -> bool:
+	var buf: FixedArray[u8, 24]=fixed_new()
+	if sa_number_start(47) or not sa_number_start(48) or not sa_number_start(57) or sa_number_start(58): return false
+	if not sa_output_json(s: b"0.1e309", edit scratch: buf.as_mut_slice()): return false
+	if sa_output_json(s: b"1e309", edit scratch: buf.as_mut_slice()): return false
+	if sa_output_json(s: b"\"\\ud800\"", edit scratch: buf.as_mut_slice()): return false
+	return sa_output_json(s: b"\"\\ud800\\udc00\"", edit scratch: buf.as_mut_slice())
+
+pub fn test_sa_output_loan_boundary() -> bool:
+	var buf: FixedArray[u8, 5]=fixed_new()
+	if sa_wire(kind: SA_OUTBOUND, s: b"1e999", edit dst: buf.as_mut_slice().take_mut(4))!=-1: return false
+	return sa_wire(kind: SA_OUTBOUND, s: b"1e999", edit dst: buf.as_mut_slice()) == -2
+
+pub fn test_sa_verdict_spelling() -> bool:
+	var buf: FixedArray[u8, 128]=fixed_new()
+	let n=sa_wire(kind: 6, s: b"{\"z\": [],\"a\":1,\"a\":[-0,1.00E+02,{},[0.10],-118446744073709551615]}", edit dst: buf.as_mut_slice())
+	if n<1 or not buf.as_slice().eq_at(0, b"{\"a\":[-0,1.00E+02,{},[0.10],-118446744073709551615],\"z\":[]}"): return false
+	if sa_wire(kind: 6, s: b"[1]", edit dst: buf.as_mut_slice().take_mut(2))!=-1: return false
+	return sa_wire(kind: 6, s: b"[1]", edit dst: buf.as_mut_slice().take_mut(3))==3
+
+pub fn test_owned_render() -> bool:
+	var empty: FixedArray[u8, 1]=fixed_new()
+	if sa_row_size(length: 1431655743)!=4294967293: return false
+	if sa_row_size(length: 1431655744)!=0: return false
+	var buf: FixedArray[u8, 256]=fixed_new()
+	let n=sa_render(kind: 6, s: b"{\x22node\x22:{\x22subject\x22:\x22\x5cu006eode 7\x22,\x22node\x22:7,\x22mount\x22:{\x22site\x22:1,\x22keys\x22:[]},\x22declared\x22:null,\x22mounted\x22:null,\x22handler\x22:null}}", edit row: empty.as_mut_slice().take_mut(0), edit dst: buf.as_mut_slice())
+	return n==60 and buf.as_slice().eq_at(0, b"node 7 (site 1 [])\x0a  declared at absent\x0a  mounted by absent\x0a")
+
+pub fn test_local_wire() -> bool:
+	var tape: FixedArray[u32, 1]=fixed_new()
+	var nodes: FixedArray[u64, 1]=fixed_new()
+	var text: FixedArray[u8, 1]=fixed_new()
+	var dst: FixedArray[u8, 258]=fixed_new()
+	var src: FixedArray[u8, 257]=fixed_new()
+	src[0]=34
+	for i in 1..<256:
+		src[i]=97
+	src[256]=34
+	if sa_encode(kind: 6, s: src.as_slice(), edit tape: tape.as_mut_slice().take_mut(0), edit nodes: nodes.as_mut_slice().take_mut(0), edit text: text.as_mut_slice().take_mut(0), edit dst: dst.as_mut_slice())!=-3: return false
+	src[255]=34
+	if sa_encode(kind: 6, s: src.as_slice().take(256), edit tape: tape.as_mut_slice().take_mut(0), edit nodes: nodes.as_mut_slice().take_mut(0), edit text: text.as_mut_slice().take_mut(0), edit dst: dst.as_mut_slice())!=256: return false
+	return dst[0]==34 and dst[254]==97 and dst[255]==34
+
+pub fn test_checkpoint_and_frame_edges() -> bool:
+	var pair: FixedArray[u64, 2]=fixed_new()
+	var bytes: FixedArray[u8, 6]=fixed_new()
+	if sa_parse(id: b"0.+", edit pair: pair.as_mut_slice()): return false
+	if sa_parse(id: b"0.g", edit pair: pair.as_mut_slice()): return false
+	if sa_parse(id: b"0.10000000000000000", edit pair: pair.as_mut_slice()): return false
+	if not sa_parse(id: b"0.+9", edit pair: pair.as_mut_slice()) or pair[1]!=9: return false
+	if sa_refused(code: 8, message: b"denied", edit dst: bytes.as_mut_slice())!=8: return false
+	if not bytes.as_slice().eq_at(0,b"denied"): return false
+	if sa_receive(line: b"1")!=1: return false
+	return sa_send(value: b"1", edit line: bytes.as_mut_slice())==2 and bytes[0]==49 and bytes[1]==10

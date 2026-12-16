@@ -1,0 +1,99 @@
+warning: unused imports: `stdlib_checks_string_extent` and `stdlib_list_stepped`
+ --> web/src/expr_calls.rs:4:28
+  |
+4 | use exact_plan::bytecode::{stdlib_checks_string_extent, stdlib_list_stepped};
+  |                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `Sha256`
+  --> web/src/witness.rs:10:20
+   |
+10 | use sha2::{Digest, Sha256};
+   |                    ^^^^^^
+
+warning: unused import: `Digest`
+  --> web/src/witness.rs:10:12
+   |
+10 | use sha2::{Digest, Sha256};
+   |            ^^^^^^
+
+warning: method `count` is never used
+  --> web/src/expr_alternatives.rs:17:8
+   |
+16 | impl Evidence {
+   | ------------- method in this implementation
+17 |     fn count(self) -> u8 {
+   |        ^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `definitions` is never used
+   --> web/src/dataset.rs:121:15
+    |
+121 | pub(super) fn definitions() -> String {
+    |               ^^^^^^^^^^^
+
+warning: function `number` is never used
+  --> web/src/turn_work.rs:17:15
+   |
+17 | pub(crate) fn number(source: &str) -> Result<String, String> {
+   |               ^^^^^^
+
+warning: `exact-static-web` (lib) generated 6 warnings (run `cargo fix --lib -p exact-static-web` to apply 2 suggestions)
+   Compiling exact-static-web v0.1.0 ($TMPDIR/linked/web)
+    Finished `test` profile [unoptimized] target(s) in 15.00s
+     Running tests/turn-journey.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/9cdf848dcbc6d58d/out/turn_journey-9cdf848dcbc6d58d)
+
+running 9 tests
+test delivery_startup_publications has been running for over 60 seconds
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 80.30s
+
+     Running tests/tx_split_adoption.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/efe4f4a2a32707e1/out/tx_split_adoption-efe4f4a2a32707e1)
+
+running 2 tests
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+
+     Running tests/value_projections.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/428d690d87d0f28e/out/value_projections-428d690d87d0f28e)
+
+running 3 tests
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/viewport.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/b0fbedac06b899c6/out/viewport-b0fbedac06b899c6)
+
+running 13 tests
+test viewport_bytes_and_seeded_growth ... FAILED
+
+failures:
+
+---- viewport_bytes_and_seeded_growth stdout ----
+VIEWPORT_BYTES presence: raw=15187 brotli=4428
+VIEWPORT_BYTE_SEEDS presence: raw-only=18865 Brotli-only=15660; deleting either comparison refuses
+VIEWPORT_BYTES style: raw=14552 brotli=4271
+VIEWPORT_BYTE_SEEDS style: raw-only=18100 Brotli-only=15022; deleting either comparison refuses
+VIEWPORT_BYTES data: raw=15705 brotli=4586
+VIEWPORT_BYTE_SEEDS data: raw-only=19339 Brotli-only=16052; deleting either comparison refuses
+VIEWPORT_WIDTH_DOCUMENT raw=14417 brotli=4219
+VIEWPORT_HELPER raw=3626 brotli=1042
+VIEWPORT_BYTES pointer: raw=15427 brotli=4483
+VIEWPORT_BYTE_SEEDS pointer: raw-only=18949 Brotli-only=15729; deleting either comparison refuses
+VIEWPORT_BYTES pointer_style: raw=1132 brotli=287
+VIEWPORT_BYTES pointer_eight: raw=16978 brotli=4577
+VIEWPORT_BYTE_SEEDS pointer_eight: raw-only=20577 Brotli-only=17076; deleting either comparison refuses
+
+thread 'viewport_bytes_and_seeded_growth' (52718) panicked at web/tests/viewport.rs:223:5:
+pointer_style: measured bytes exceed their row
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    viewport_bytes_and_seeded_growth
+
+test result: FAILED. 11 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 56.33s
+
+error: test failed, to rerun pass `-p exact-static-web --test viewport`
+error: 1 target failed:
+    `-p exact-static-web --test viewport`

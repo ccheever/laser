@@ -32,9 +32,25 @@ def probe(root, work):
         match = ' and '.join(f'r.{k}=={v}' for k,v in values)
         defs.extend([f'pub fn {make}() -> {rec}:', '\treturn '+constructor,
                      f'pub fn {read}(r: {rec}) -> bool:', '\treturn '+match])
-        functions.extend([make,read])
-        calls.extend([f'pub fn test_xcli_{i}() -> bool:', f'\tlet r={make}()',
-                      f'\treturn {match} and {read}({constructor})'])
+        edit=f'xcli_edit_{i}'
+        rows=f'xcli_rows_{i}'
+        store=f'xcli_store_{i}'
+        defs.extend([f'pub fn {edit}(edit r: {rec}) -> bool:',
+                     *[f'\tr.{k}={v*2}' for k,v in values],'\treturn true',
+                     f'pub fn {rows}(src: Slice[{rec}], edit dst: Slice[{rec}]) -> bool:',
+                     '\tif src.len==0 or dst.len==0: return false','\tdst[0]=src[0]','\treturn true',
+                     f'pub fn {store}(edit a: Arena[{rec}], r: {rec}) -> bool:',
+                     '\treturn a.push(r)'])
+        functions.extend([make,read,edit,rows,store])
+        changed=' and '.join(f'r.{k}=={v*2}' for k,v in values)
+        calls.extend([f'pub fn xcli_copy_{i}(src: Slice[{rec}], edit dst: Slice[{rec}]) -> bool:',
+                      f'\treturn {rows}(src:, edit dst:)',
+                      f'pub fn test_xcli_{i}() -> bool:', f'\tvar r={make}()',
+                      f'\tif not ({match} and {read}({constructor})): return false',
+                      f'\tvar a: Arena[{rec}]=arena_new(1024)',
+                      f'\tif not {store}(edit a:,r:): return false','\tif a.len!=1: return false',
+                      f'\tif not {edit}(edit r:): return false',
+                      f'\treturn {read}(a.at(0)) and {changed}'])
     (work / 'provider.lsrk').write_text('\n'.join(defs)+'\n')
     use = 'from "provider.lsrk" import ' + ', '.join(functions)
     (work / 'client.lsrk').write_text('\n'.join([imports,use]+calls)+'\n')
@@ -47,6 +63,9 @@ def probe(root, work):
         assert output['ok']
         return output
     test = check('test','client.lsrk')
+    assert test['test_report_version']==2 and not test['entry_errors']
+    assert [(e['path'],e['status']) for e in test['entries']]==[('client.lsrk','complete')]
+    assert len(test['entries'][0]['tests'])==test['passed']+test['failed']
     assert test['passed'] == len(records) and not test['fuel_exhausted']
     return dict(records=list(records), fields=sum(map(len, records.values())),
                 tests=test['passed'], arms=test['arms'])

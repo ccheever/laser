@@ -108,7 +108,7 @@ multiplication in the vendored decimal conversion.
 ## Update 5
 
 [observed] The earlier checkpoints describe the code at those pins.
-The current join takes the published 006 files unchanged, drops their
+The current join takes the published 007 files unchanged, drops their
 sibling imports and lowers public record declarations for the single
 compilation unit. The build compares all copies with the published
 snapshot. Rust 1.100.1 changed the Debug escape intervals. The new oracle
@@ -117,7 +117,7 @@ regenerates them over every Unicode scalar before accepting a run.
 [observed] The generator uses the real scene Producer and both reads.
 It also exercises nested accessible nodes, every role, arbitrary f32 bit
 patterns, clip variants and Unicode names in the two text renderers.
-Projected rectangles in these fixtures are finite and compared by bits.
+Projected rectangles at the update 5 checkpoint were finite and compared by bits.
 For NaNs the oracle compares the Debug class spelling, never a platform
 payload. Signed zeros remain distinct. Offsets in Paint once survived
 mutation because adjacent values were zero. A typed record with different
@@ -129,12 +129,31 @@ on the stock implementation. There is no dependent for rung 3. The
 ignored browser comparison does not call painted. Native-only builds
 with different scene representations remain untested.
 
+## Update 6
+
+[observed] The generator first encountered a signed-zero mismatch on
+scene 479. This is separate from the NaN regression. The arm64 release
+build selected +0 in max(-0, +0). The previous test assumed ties always
+selected the first input. Both choices are tested in K. The generator
+continues to compare every non-NaN float by bits. See AUDIT-RESPONSE.md
+for the wide-scene comparison and the ordering algorithm.
+
+## Standalone audit
+
+[observed] A clean git archive ran the driver on macOS arm64.
+SHA-256 checks before and after found no changed file in the crate.
+Linux x86-64 was not available for this run. An additional check
+instrumented the entry of each function in a disposable unoptimized
+Wasm build with a fresh hit flag. The replay executed all 40
+functions defined in the local implementation files. This establishes
+entry coverage only. The ordinary replay used the uninstrumented build.
+
 ## Recorded measurements
 
-[observed] Lean approved 471 sites on native64 with
-537 residual and 471 on wasm32 with
-537 residual. The generated comparisons in the README use
+[observed] Lean approved 483 sites on native64 with
+572 residual and 483 on wasm32 with
+572 residual. The generated comparisons in the README use
 the same static library as the overlay. Baseline median paired time was
-1,043,583 ns in Rust and 2,046,042 ns in K. The separate single-sided
-processes peaked at 2,031,616 and 2,064,384 bytes of RSS
+1,066,166 ns in Rust and 2,011,583 ns in K. The separate single-sided
+processes peaked at 2,031,616 and 2,048,000 bytes of RSS
 respectively. These microbenchmarks use prepacked inputs on a shared host.

@@ -470,6 +470,7 @@ fn main() {
     more_calls();
     more_routes();
     diagnostics();
+    more_diagnostics();
     let mut seed = 41u64;
     for i in 0..48 {
         seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
@@ -562,6 +563,11 @@ fn more_calls(){
  }
  for id in [38,56] { call(id,&[Value::str("꟝ɷ𝽀𝽁")]); }
  for op in 15..=26 { for x in [-0.,0.,1.,f64::NAN] { program(&[n(x),n(x)], &[op]); } }
+ // Text operands: equal, unequal at the first or last unit, a prefix, and
+ // UTF-16 order that differs from scalar order.
+ for (left,right) in [("a","a"),("a","b"),("b","a"),("ab","a"),("a","ab"),("","a"),("",""),("é","e"),("abc","abd"),("😀","\u{ffff}"),("\u{ffff}","😀")]{
+  for op in 15..=26 { program(&[Value::str(left),Value::str(right)], &[op]); }
+ }
  let s=Value::str;
  let l=Value::list;
  let xs=l(vec![n(2.),n(1.),n(3.)]);
@@ -644,4 +650,73 @@ fn diagnostics(){
    }
  }
 
+}
+
+// Every leaf shape, including the four that carry text or an optional pc,
+// under every reader site and every question, as message and request.
+// The tuple is the replay's [leaf tag, pc, op, detail, reader, id,
+// question, argument]; tag 21 keeps the high pc half in the op field.
+fn more_diagnostics(){
+ use ce::{QuestionSite as Q,ReadSite as R,Trap::*};
+ use exact_plan::{builder::PlanBuilder,TypeKind,Opcode};
+ let mut builder=PlanBuilder::new(0,1);
+ let ty=builder.primitive(TypeKind::Number);
+ let zero=builder.constant(&Value::Number(0.));
+ builder.slot("count",ty,zero);
+ let one=builder.constant(&Value::Number(1.));
+ builder.slot("label",ty,one);
+ let body=builder.constant(&Value::Number(2.));
+ builder.derive("total_due",ty,body);
+ builder.resource("feed","src",&[],ty,None);
+ let p=builder.finish().unwrap();
+ let mut leaves:Vec<([usize;4],&str,Trap)>=vec![];
+ for pc in [0usize,13,u32::MAX as usize]{
+  leaves.extend([
+   ([1,pc,0,0],"",Malformed{pc}),([2,pc,0,0],"",StackUnderflow{pc}),([3,pc,0,0],"",UnwrapNone{pc}),
+   ([4,pc,Opcode::Concat as usize,0],"",TypeMismatch{pc,op:Opcode::Concat}),
+   ([5,pc,0,u32::MAX as usize],"",WriteNotDeclared{pc,slot:u32::MAX}),([6,pc,0,65535],"",BadParam{pc,index:65535}),
+   ([7,pc,0,0],"",BadScope{pc,depth:0}),([8,pc,0,1],"",BadField{pc,index:1}),([9,pc,0,0],"",BadJump{pc,target:0}),
+   ([10,pc,0,0],"",StringTooLong{pc}),([11,pc,0,0],"",CallDepth{pc}),([12,pc,0,0],"",ValueTooLarge{pc}),
+   ([13,pc,0,0],"",ValueTooDeep{pc}),([14,pc,0,0],"",IterationLimit{pc}),([15,pc,0,0],"",RangeCount{pc,non_finite:false}),
+   ([15,pc,0,1],"",RangeCount{pc,non_finite:true}),([16,pc,0,0],"",PathParameter{pc}),([17,pc,0,0],"",Arity{pc,expected:0}),
+   ([18,pc,0,0],"",CallLimit{pc}),([19,pc,0,0],"",NonFiniteKey{pc}),
+   ([24,pc,0,0],"width",MissingCapability{pc,capability:"width"}),
+   ([24,pc,0,0],"dr\"aw\u{7f}\u{301}",MissingCapability{pc,capability:"dr\"aw\u{7f}\u{301}"}),
+  ]);
+ }
+ leaves.push(([20,0,0,0],"",NoResult));
+ for (pc,arg) in [(0usize,0usize),(13,6),(u32::MAX as usize,u32::MAX as usize),((u32::MAX as usize)+5,1)]{
+  leaves.push(([21,pc&0xffffffff,pc>>32,arg],"",NonFiniteSourceArgument{pc:Some(pc),argument:arg}));
+ }
+ for arg in [0usize,4,u32::MAX as usize]{
+  leaves.push(([25,0,0,arg],"",NonFiniteSourceArgument{pc:None,argument:arg}));
+ }
+ for text in ["unset.key. Repair the value","key","","esc\"ape\n\u{200b}. tail",". lead"]{
+  leaves.push(([22,0,0,0],text,Constraint(text)));
+ }
+ for (slot,typed) in [(0usize,false),(1,true)]{
+  let name=p.str(p.slots[slot].name);
+  leaves.push(([23,slot,0,typed as usize],name,SlotValue{slot,typed}));
+ }
+ let sites:[(usize,usize,Option<R>,&str);5]=[(0,0,None,""),(1,0,Some(R::Derive(exact_plan::DerivesId(0))),"total_due"),
+  (2,7,Some(R::Binding(exact_plan::BindingsId(7))),""),(3,0,Some(R::Resource(0)),"feed"),(4,u32::MAX as usize,Some(R::Region(u32::MAX)),"")];
+ let questions:[(usize,usize,Option<Q>);8]=[(0,0,None),(1,0,Some(Q::Gate)),(2,0,Some(Q::Argument(0))),
+  (2,u32::MAX as usize,Some(Q::Argument(u32::MAX as usize))),(3,0,Some(Q::List)),(4,0,Some(Q::Key)),(5,0,Some(Q::PageKey)),(6,0,Some(Q::Continuation))];
+ for (tuple,text,leaf) in &leaves{
+  for (reader,id,site,name) in &sites{
+   for (question,arg,q) in &questions{
+    let asked=match q{Some(q)=>leaf.clone().asking(*q),None=>leaf.clone()};
+    let wrapped=match site{Some(s)=>asked.clone().at(*s),None=>asked.clone()};
+    let kept=!matches!(wrapped,SlotValue{..});
+    let (reader,id)=if kept{(*reader,*id)}else{(0,0)};
+    for request in [false,true]{
+     let mut args=vec![];
+     for n in [tuple[0],tuple[1],tuple[2],tuple[3],reader,id,*question,*arg]{word(&mut args,n)}
+     let message=if request{wrapped.request_message(&p)}else{wrapped.message(&p)};
+     let shown=if reader!=0 {name.as_bytes()} else {b""};
+     vecrow("traps",23,request as u64,0,leaf.refused() as u64,&args,shown,text.as_bytes(),message.as_bytes());
+    }
+   }
+  }
+ }
 }

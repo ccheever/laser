@@ -157,20 +157,7 @@ fn scan_required_links(
     } else {
         assert_eq!(status, 0);
     }
-    let unit = |code| [None, Some(())][code as usize];
-    RequiredLinks {
-        requests: [None, Some(RequestFlag(false)), Some(RequestFlag(true))][answer[0] as usize],
-        transport: unit(answer[1]),
-        router: unit(answer[2]),
-        settings: unit(answer[3]),
-        lists: [None, Some(ListFlag(false)), Some(ListFlag(true))][answer[4] as usize],
-        canvas: unit(answer[5]),
-        format: unit(answer[6]),
-        geometry: unit(answer[7]),
-        surface_answer: unit(answer[8]),
-        keyframes: unit(answer[9]),
-        components: unit(answer[10]),
-    }
+    RequiredLinks::from(answer)
 }
 
 fn required_rows(required: &RequiredLinks) -> Vec<&'static str> {
@@ -182,13 +169,35 @@ fn required_rows(required: &RequiredLinks) -> Vec<&'static str> {
         required.keyframes.is_some() as u32, required.components.is_some() as u32];
     let mut rows = [0; 13];
     let n = crate::at_bridge::at_selection_required_rows(&words, &mut rows).expect("K registry rows");
-    rows[..n as usize].iter().map(|&id| NAMES[id as usize]).collect()
+    static WORDS:[std::sync::OnceLock<String>;13]=[const {std::sync::OnceLock::new()};13];
+    let mut ends=[0;13];
+    let mut keys=[0;128];
+    let ids=&rows[..n as usize];
+    let used=crate::at_bridge::at_selection_link_keys(ids,&mut ends,&mut keys).unwrap();
+    assert!(used as usize<=keys.len());
+    let mut start=0;
+    let mut result=Vec::with_capacity(ids.len());
+    for (&id,&end) in ids.iter().zip(&ends) {
+        let bytes=&keys[start..end as usize];
+        let name=WORDS[id as usize].get_or_init(||String::from_utf8(bytes.to_vec()).unwrap());
+        assert_eq!(name.as_bytes(),bytes);
+        result.push(name.as_str());
+        start=end as usize;
+    }
+    assert_eq!(start,used as usize);
+    result
 }
 
 pub(crate) fn opener(entries: ClockEntries) -> &'static str {
-    let names = ["exact_origin_view_open_clocked", "exact_origin_view_open_wall",
-                 "exact_origin_view_open_monotonic", "exact_origin_view_open"];
-    names[crate::at_bridge::at_selection_opener(entries.wall, entries.elapsed).expect("K opener") as usize]
+    static OPENERS: [std::sync::OnceLock<String>;4]=[const {std::sync::OnceLock::new()};4];
+    let code=crate::at_bridge::at_selection_opener(entries.wall, entries.elapsed).unwrap();
+    let mut raw=[0;32];
+    let n=crate::at_bridge::at_selection_opener_text(code,&mut raw).unwrap();
+    assert!(n>0);
+    let bytes=&raw[..n as usize];
+    let text=OPENERS[code as usize].get_or_init(||String::from_utf8(bytes.to_vec()).unwrap());
+    assert_eq!(text.as_bytes(),bytes);
+    text
 }
 
 fn emit_registry(
@@ -395,13 +404,19 @@ pub(crate) fn style_reads(
 ) -> bool {
     let v = at_views::project(plan);
     let mut cursor = [0; 3];
-    while crate::at_bridge::at_selection_style_reads(&v.bindings, &plan.code, &mut cursor).expect("K style read") {
-        let b = plan.bindings.get(cursor[0] as usize).unwrap();
-        if reads(b.id, b.expr, plan.str(exact_plan::StrId(cursor[2]))) {
-            return true;
+    let mut accepted=false;
+    loop {
+        match crate::at_bridge::at_selection_style_visit(&v.bindings,&plan.code,accepted,&mut cursor)
+            .expect("K style visit") {
+            0 => return false,
+            1 => return true,
+            2 => {
+                let b=plan.bindings.get(cursor[0] as usize).unwrap();
+                accepted=reads(b.id,b.expr,plan.str(exact_plan::StrId(cursor[2])));
+            }
+            _ => panic!("invalid style visitor cursor"),
         }
     }
-    false
 }
 
 pub(crate) fn sdui(plan: &exact_plan::Plan) -> bool {
@@ -607,7 +622,7 @@ pub fn pinned_headers(plan: &exact_plan::Plan) -> bool {
 
 pub fn vector_sites(plan: &exact_plan::Plan) -> std::collections::BTreeSet<u32> {
     let sites = at_views::sites(plan);
-    let roots = at_views::lowered(plan);
+    let roots = svg_roots(plan);
     let (parents, boundaries) = at_views::vector_edges(plan);
     let mut walked = vec![0; parents.len()];
     let mut marked = vec![0; parents.len()];
@@ -676,4 +691,37 @@ pub fn native_hints(plan: &exact_plan::Plan) -> bool {
     let tabs:Vec<_>=plan.routes.iter().map(|r|u8::from(r.tab)).collect();
     crate::at_bridge::at_selection_native_hints(&v.nodes,&v.bindings,&plan.code,&v.spans,&v.text,
         &tabs,foreground_blur(plan),press_haptics(plan)).unwrap()
+}
+
+pub(crate) fn swift_origin_registry(envelope: &[u8]) -> crate::Result<((String,String),bool)> {
+    let mut packed=Vec::new();
+    let mut normalized=Vec::new();
+    let mut scratch=Vec::new();
+    let mut map=Vec::new();
+    let mut message=Vec::new();
+    let mut out=[0u64;2];
+    loop {
+        match crate::at_bridge::at_selection_wire_origin_registry(&mut packed,envelope,&mut normalized,&mut scratch,
+                                                         &mut map,&mut message,&mut out).unwrap() {
+            0=>{
+                let header=u32::from_le_bytes(message[..4].try_into().unwrap()) as usize;
+                let frame=std::str::from_utf8(&message[4..out[0] as usize]).unwrap();
+                let (c,swift)=frame.split_at(header);
+                return Ok(((c.to_owned(),swift.to_owned()),out[1]!=0));
+            }
+            1=>return Err(String::from_utf8(message[..out[0] as usize].to_vec()).unwrap().into()),
+            u32::MAX=>{
+                let size=usize::try_from(out[1]).unwrap();
+                match out[0] {
+                    0 if size>normalized.len()=>normalized.resize(size,0),
+                    1 if size>scratch.len()=>scratch.resize(size,0),
+                    2 if size>map.len()=>map.resize(size,0),
+                    3 if size>message.len()=>message.resize(size,0),
+                    4 if size>packed.len()=>packed.resize(size,0),
+                    _=>panic!("invalid collection request {out:?}")
+                }
+            }
+            status=>panic!("collection ABI {status}")
+        }
+    }
 }

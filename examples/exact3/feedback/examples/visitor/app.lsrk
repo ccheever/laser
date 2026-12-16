@@ -1,0 +1,13 @@
+fn visit(index: u32, edit dst: Slice[u8], op: fn(index: u32, edit dst: Slice[u8]) -> i64) -> i64:
+	return op(index:, edit dst:)
+fn ink(index: u32, edit dst: Slice[u8]) -> i64:
+	return 0
+fn pin(index: u32, edit dst: Slice[u8]) -> i64:
+	if dst.len==0: return -1
+	dst[0]=0
+	return 1
+pub fn test_visit() -> bool:
+	var b: FixedArray[u8, 1]=fixed_new()
+	b[0]=7
+	if visit(0, edit dst: b.as_mut_slice(), op: ink)!=0 or b[0]!=7: return false
+	return visit(0, edit dst: b.as_mut_slice(), op: pin)==1 and b[0]==0

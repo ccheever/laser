@@ -1,6 +1,6 @@
 {
   "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
-  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung1": {
@@ -10,14 +10,14 @@
       "$LASER build $TMPDIR/windows.lsrk --release --lean --target=wasm32 -o $TMPDIR/windows.wasm"
     ],
     "native64": {
-      "approved": 4441,
-      "sites": 5754,
-      "residual": 1313
+      "approved": 4557,
+      "sites": 5757,
+      "residual": 1200
     },
     "wasm32": {
-      "approved": 4441,
-      "sites": 5754,
-      "residual": 1313
+      "approved": 4557,
+      "sites": 5757,
+      "residual": 1200
     }
   },
   "rung2": {
@@ -25,6 +25,11 @@
       "node oracle/wasm.mjs $TMPDIR/windows.wasm",
       "rustc --edition=2021 -O oracle/cold.rs -L $TMPDIR -lstatic=windows -o $TMPDIR/cold",
       "$TMPDIR/cold",
+      "rustc --edition=2021 -O oracle/cache.rs -L $TMPDIR -lstatic=windows -o $TMPDIR/cache-tests",
+      "$TMPDIR/cache-tests",
+      "cargo build --offline --locked --manifest-path $RUST_TREE/Cargo.toml -p exact-core-regions --message-format=json",
+      "rustc --edition=2021 -O oracle/pages.rs --extern exact_core_regions=$CARGO_TARGET_DIR/debug/libexact_core_regions.rlib -Ldependency=$CARGO_TARGET_DIR/debug -Ldependency=$CARGO_TARGET_DIR/debug/build/arcstr/8d22996222f1368f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/block-buffer/bf2bda349f3ed5ae/out -Ldependency=$CARGO_TARGET_DIR/debug/build/cfg-if/37172c3f89336cbe/out -Ldependency=$CARGO_TARGET_DIR/debug/build/cpufeatures/aad3fc269f0cc21d/out -Ldependency=$CARGO_TARGET_DIR/debug/build/crypto-common/4239a0601cec77b3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/digest/2412ea6ab791c362/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-color/b75753ed8de19a3b/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-core/d095c7a7ae2accae/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-core-eval/7e263ba94cc0247d/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-core-route/b2024dc0fdb33959/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-location/ae1733a5ab09bc2b/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-motion/0b410fb28c1fce43/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-num/8a18b3733d5f3e43/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-plan/16fcc7d86e1eeeab/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-route/304805aad98b23c7/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-schema/8594ea7273b94b5a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-stdlib/626fd1c2984105a0/out -Ldependency=$CARGO_TARGET_DIR/debug/build/form_urlencoded/a8408c0d27053853/out -Ldependency=$CARGO_TARGET_DIR/debug/build/generic-array/e1b7412c4a87d0bd/out -Ldependency=$CARGO_TARGET_DIR/debug/build/itoa/d096df9791dd496c/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/bd4b5c052da6c311/out -Ldependency=$CARGO_TARGET_DIR/debug/build/memchr/92c1b4311ec38f6e/out -Ldependency=$CARGO_TARGET_DIR/debug/build/percent-encoding/672f108a5fa445c5/out -Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/0e1ece462e76d0eb/out -Ldependency=$CARGO_TARGET_DIR/debug/build/quote/be0c8f3d550492e4/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde/0146cb135fdc6390/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde/49224ce07377bdfd/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_core/4b409d29df21f2eb/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_core/876286e5ea962881/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_derive/b72302e5f2dfd2b9/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_json/241f1410c421cfec/out -Ldependency=$CARGO_TARGET_DIR/debug/build/sha2/b9958f77e71b0bcd/out -Ldependency=$CARGO_TARGET_DIR/debug/build/syn/3859da1e791a7924/out -Ldependency=$CARGO_TARGET_DIR/debug/build/triomphe/c0f6a77507146bb2/out -Ldependency=$CARGO_TARGET_DIR/debug/build/typenum/0b26e86b14d90669/out -Ldependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/fb7d08961cee1592/out -Ldependency=$CARGO_TARGET_DIR/debug/build/version_check/02e44679dc86ea9e/out -Ldependency=$CARGO_TARGET_DIR/debug/build/zmij/1ca2ff3514ee8c58/out -L $TMPDIR -lstatic=windows -o $TMPDIR/pages-oracle",
+      "$TMPDIR/pages-oracle",
       "rustc --edition=2021 -O oracle/compare.rs -L $TMPDIR -lstatic=windows -o $TMPDIR/compare",
       "$TMPDIR/compare",
       "$TMPDIR/compare fuzz",
@@ -46,6 +51,20 @@
         "raw": 937,
         "brotli": 452
       }
+    },
+    "grouped_table": {
+      "ranges": 67584,
+      "subsets": 1024,
+      "ramps": 7
+    },
+    "window_table": {
+      "visible": 2016,
+      "lookups": 16384,
+      "visits": 65536
+    },
+    "page_key": {
+      "trials": 1000000,
+      "accepted": 336226
     },
     "native": {
       "reach_switches": 640,
@@ -76,7 +95,7 @@
     "size_probes": 6,
     "replay": {
       "ok": true,
-      "passed": 250,
+      "passed": 261,
       "failed": 0,
       "pilot_fuel": 200000000,
       "fuel_exhausted": 0,
@@ -90,6 +109,7 @@
     "early_return_command": "BYPASS=<symbol> $TMPDIR/bypass",
     "early_return_refused": [
       "motion_transitions_parse",
+      "web_window_visible",
       "web_window_cold_count",
       "web_grouped_selected",
       "web_grouped_symbol_mark",
@@ -99,6 +119,8 @@
       "web_grouped_admit",
       "web_window_classify",
       "web_window_lazy_parent",
+      "web_window_lazy_node",
+      "web_window_lazy_policy",
       "web_margin_default",
       "web_margin_start_only",
       "web_margin_uniform",
@@ -151,9 +173,49 @@
       "web_window_walk",
       "web_window_literal",
       "web_grouped_bodies",
-      "web_grouped_decode"
+      "web_grouped_decode",
+      "web_grouped_intern",
+      "web_grouped_compact",
+      "web_window_store",
+      "web_window_find",
+      "web_window_mixed",
+      "web_window_chain",
+      "web_window_publish",
+      "web_window_candidates",
+      "web_grouped_sites",
+      "web_grouped_media"
     ],
     "seeds": {
+      "page_key": {
+        "before": "if cr_own(body: key,index: true)",
+        "after": "if not cr_own(body: key,index: true)",
+        "witness": "test_web_windows_lazy_key"
+      },
+      "prop": {
+        "before": "key==112 or key==170",
+        "after": "key==112",
+        "witness": "test_web_windows_lazy_node"
+      },
+      "media": {
+        "before": "if first[card-1]!=0: continue",
+        "after": "if first[card-1]==0: continue",
+        "witness": "test_web_windows_guards"
+      },
+      "compact": {
+        "before": "if patch.remove==1: continue",
+        "after": "if patch.remove==0: continue",
+        "witness": "test_web_windows_compact"
+      },
+      "intern": {
+        "before": "dictionary[id]=next+1",
+        "after": "dictionary[id]=next",
+        "witness": "test_web_windows_intern"
+      },
+      "lookup": {
+        "before": "if key==site: return mid+1",
+        "after": "if key==site: return mid",
+        "witness": "test_web_windows_cache"
+      },
       "page": {
         "before": "page=1+((mask>>24)&1)",
         "after": "page=1",
@@ -265,430 +327,15 @@
         "witness": "test_web_windows_w_31"
       }
     },
-    "mutations_refused": 22,
+    "mutations_refused": 28,
     "kmutate_archive": {
       "command": "bash oracle/mutate.sh",
       "file": "oracle/kmutate.tsv",
-      "refused": 18,
+      "refused": 20,
       "sample_per_file": 1
     }
   },
   "rung3": {
-    "web": {
-      "passed": 21,
-      "failed": 0,
-      "ignored": 1,
-      "exit": 0,
-      "command": "python3 -B ../oracle/offline.py cargo test --manifest-path $TMPDIR/linked/Cargo.toml --offline --locked --no-fail-fast -p exact-static-web --lib --test events --test grouped_list --test height_drag --test keyed-stack -- list_window:: reach:: height_drag overdamped_height grouped_list visible_display list_free_release",
-      "by_case": {
-        "grouped_list_publishes_generated_shapes": {
-          "bodies": 12,
-          "neutral": 480,
-          "height": 24,
-          "runs": 78,
-          "row": 447,
-          "sheet": 12,
-          "reach_admit": 906
-        },
-        "grouped_list_refuses_an_unexpressed_next_shown_edge": {
-          "bodies": 2,
-          "neutral": 62,
-          "height": 4,
-          "runs": 2,
-          "row": 21,
-          "sheet": 2,
-          "reach_admit": 17
-        },
-        "grouped_list_refuses_row_visibility_lowered_to_pointer_media": {
-          "bodies": 4,
-          "neutral": 132,
-          "height": 8,
-          "runs": 4,
-          "row": 12,
-          "sheet": 4,
-          "reach_admit": 14
-        },
-        "height_drag_admission_names_the_refused_node": {
-          "height": 18,
-          "parse": 12,
-          "validate": 10,
-          "drag_error": 16
-        },
-        "list_free_release_route_keeps_its_bytes_and_development_can_open_detail": {
-          "height": 13,
-          "bodies": 2,
-          "neutral": 66,
-          "runs": 2,
-          "sheet": 4,
-          "row": 8,
-          "reach_admit": 20,
-          "restore": 2
-        },
-        "list_window::lazy::tests::page_windows_key_and_discover_only_the_appended_rows": {
-          "window": 1
-        },
-        "list_window::lazy::tests::page_windows_select_only_complete_projections_with_local_keys": {
-          "pitch": 9,
-          "walk": 9,
-          "classify": 9,
-          "reach_admit": 7,
-          "height": 7
-        },
-        "list_window::lazy::tests::stateless_virtual_list_admits_lazy_and_recycle_while_controls_refuse_recycle": {
-          "pitch": 10,
-          "walk": 10,
-          "classify": 10,
-          "height": 7,
-          "restore": 3,
-          "reach_admit": 18,
-          "fields": 3,
-          "window": 3
-        },
-        "list_window::tests::kept_height_selection_follows_routing_and_estimates": {
-          "window": 4
-        },
-        "list_window::tests::kept_ports_follows_the_published_measured_lists": {
-          "pitch": 4,
-          "walk": 4,
-          "classify": 4
-        },
-        "list_window::tests::seeded_kept_height_selection_refuses_missing_and_extra_holders": {
-          "window": 2
-        },
-        "list_window::tests::seeded_short_enclosing_repeat_excludes_measured_window": {
-          "pitch": 1,
-          "walk": 1,
-          "classify": 1
-        },
-        "reach::reach_boundary_and_growth_cases": {
-          "height": 18,
-          "pitch": 27,
-          "walk": 12,
-          "classify": 12,
-          "reach_admit": 72,
-          "fields": 4,
-          "reach": 9,
-          "window": 4
-        },
-        "reach::reach_fixture_and_helper_cost": {
-          "height": 2,
-          "pitch": 3,
-          "walk": 3,
-          "classify": 3,
-          "reach_admit": 4,
-          "fields": 1,
-          "reach": 2,
-          "window": 1
-        },
-        "reach::reach_fixture_publishes_all_three_properties_and_edge": {
-          "height": 2,
-          "pitch": 3,
-          "walk": 3,
-          "classify": 3,
-          "reach_admit": 4,
-          "fields": 1,
-          "reach": 1,
-          "window": 1
-        },
-        "reach::reach_mechanism_byte_reading": {
-          "reach": 1
-        },
-        "reach::reach_served_journey_cases": {
-          "height": 2,
-          "pitch": 3,
-          "walk": 3,
-          "classify": 3,
-          "reach_admit": 4,
-          "fields": 1,
-          "reach": 1,
-          "window": 1
-        },
-        "reach::seeded_reach_comparison_refuses_duplicate_growth_and_margin_defects": {
-          "height": 8,
-          "pitch": 12,
-          "reach_admit": 32,
-          "reach": 4
-        },
-        "visible_display_choices_publish_inside_a_card": {
-          "bodies": 4,
-          "neutral": 132,
-          "height": 8,
-          "runs": 4,
-          "row": 35,
-          "sheet": 4,
-          "reach_admit": 48
-        }
-      },
-      "observed": {
-        "window": 17,
-        "pitch": 72,
-        "walk": 45,
-        "classify": 45,
-        "reach_admit": 1146,
-        "height": 121,
-        "restore": 5,
-        "fields": 10,
-        "reach": 18,
-        "bodies": 24,
-        "neutral": 872,
-        "runs": 90,
-        "row": 523,
-        "sheet": 26,
-        "parse": 12,
-        "validate": 10,
-        "drag_error": 16
-      }
-    },
-    "published": {
-      "passed": 1,
-      "failed": 0,
-      "ignored": 0,
-      "exit": 0,
-      "command": "python3 -B ../oracle/offline.py cargo test --manifest-path $TMPDIR/linked/Cargo.toml --offline --locked --no-fail-fast -p exact-static-web --test grouped_list -- --ignored",
-      "by_case": {
-        "grouped_list_browser_products": {
-          "bodies": 78,
-          "neutral": 2724,
-          "height": 174,
-          "runs": 144,
-          "row": 1676,
-          "sheet": 80,
-          "reach_admit": 1364,
-          "restore": 4
-        }
-      },
-      "observed": {
-        "bodies": 78,
-        "neutral": 2724,
-        "height": 174,
-        "runs": 144,
-        "row": 1676,
-        "sheet": 80,
-        "reach_admit": 1364,
-        "restore": 4
-      },
-      "matching_files": 195,
-      "differences": []
-    },
-    "keyed": {
-      "passed": 0,
-      "failed": 1,
-      "ignored": 0,
-      "exit": 101,
-      "command": "python3 -B ../oracle/offline.py cargo test --manifest-path $TMPDIR/linked/Cargo.toml --offline --locked --no-fail-fast -p exact-static-web --test keyed-stack -- --ignored",
-      "by_case": {},
-      "observed": {},
-      "failures": [
-        "test publish_keyed_stack_cases ... FAILED",
-        "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
-        "error: test failed, to rerun pass `-p exact-static-web --test keyed-stack`",
-        "error: 1 target failed:"
-      ]
-    },
-    "painted": {
-      "passed": 53,
-      "failed": 1,
-      "ignored": 1,
-      "exit": 101,
-      "command": "python3 -B ../oracle/offline.py cargo test --manifest-path $TMPDIR/linked/Cargo.toml --offline --locked --no-fail-fast -p exact-painted",
-      "observed": {},
-      "failures": [
-        "test display_lists_draw_exact2s_pixels ... FAILED",
-        "test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.32s",
-        "error: test failed, to rerun pass `-p exact-painted --test pixels`",
-        "error: 1 target failed:"
-      ]
-    },
-    "dependent": {
-      "passed": 85,
-      "failed": 6,
-      "ignored": 21,
-      "exit": 101,
-      "command": "python3 -B ../oracle/offline.py cargo test --manifest-path $TMPDIR/linked/Cargo.toml --offline --locked --no-fail-fast -p exact-web-routes-check",
-      "observed": {
-        "height": 752,
-        "reach_admit": 5026,
-        "pitch": 4,
-        "walk": 4,
-        "classify": 4,
-        "restore": 49
-      },
-      "failures": [
-        "test awaited::seeded_routes_awaited_stale_missing_and_wrong_reason ... FAILED",
-        "test declared_split::declared_split_byte_record ... FAILED",
-        "test keyboard::seeded_keyboard_hostless_comparison ... FAILED",
-        "error: Failed to start server. Is port 0 in use?",
-        "test reference_server_refuses_the_seeded_root_fallback ... FAILED",
-        "test routes_publication_awaits_named_lowering ... FAILED",
-        "test tabs::routes_tabs_script_cost ... FAILED",
-        "error: Cannot find module 'rolldown/parseAst' from '$TMPDIR/linked/web/tests/routes/declared-split-bytes.mjs'",
-        "test result: FAILED. 85 passed; 6 failed; 21 ignored; 0 measured; 0 filtered out; finished in 69.42s",
-        "error: test failed, to rerun pass `-p exact-web-routes-check --test routes`",
-        "error: 1 target failed:"
-      ],
-      "stock_names": {
-        "path": "../oracle/failures/stock-exact-web-routes-check.txt",
-        "matching": 6,
-        "additional": []
-      }
-    },
-    "missing_dispatch": [],
-    "status": "partial",
-    "note": "Focused suites and both dependent suites use compiler 91ed8193 and the companion-record adapter. The full web run is a separate earlier build. The focused cases overlap the full inventory. No totals are added across suites.",
-    "focused_revision": "da8209893",
-    "artifacts": {
-      "libwindows.a": "b68fb130b9d8024e2a4d3479ab803e79ad79934f9cdf1242a48d1dbc6dc11c8c",
-      "windows.wasm": "90748c7e02d47cea6886b13b9b07ddfa0038aefe19a5fd39cc069e47b89b6b64",
-      "comparison": "Byte equality of the two release artifacts before and after importing the unused NumSegment declaration"
-    },
-    "commands": [
-      "./check.sh k",
-      "bash oracle/mutate.sh",
-      "python3 -B oracle/integrate.py",
-      "python3 -B oracle/integrate.py reuse batches"
-    ],
-    "crate": {
-      "passed": 640,
-      "failed": 23,
-      "ignored": 158,
-      "targets": 31,
-      "exit": 101,
-      "batches": [
-        {
-          "command": "python3 -B ../oracle/offline.py cargo test --manifest-path $TMPDIR/linked/Cargo.toml --offline --locked --no-fail-fast -p exact-static-web --lib",
-          "exit": 101,
-          "passed": 451,
-          "failed": 4,
-          "ignored": 117,
-          "targets": 1
-        },
-        {
-          "command": "python3 -B ../oracle/offline.py cargo test --manifest-path $TMPDIR/linked/Cargo.toml --offline --locked --no-fail-fast -p exact-static-web --test account_admission --test authored_data --test back_hint --test baked_arrangement --test bar --test browser_fixture",
-          "exit": 101,
-          "passed": 35,
-          "failed": 7,
-          "ignored": 4,
-          "targets": 6
-        },
-        {
-          "command": "python3 -B ../oracle/offline.py cargo test --manifest-path $TMPDIR/linked/Cargo.toml --offline --locked --no-fail-fast -p exact-static-web --test caltrain-home --test clock --test cold-entries --test collection --test commit-window-drawing --test control_differential",
-          "exit": 101,
-          "passed": 47,
-          "failed": 2,
-          "ignored": 20,
-          "targets": 6
-        },
-        {
-          "command": "python3 -B ../oracle/offline.py cargo test --manifest-path $TMPDIR/linked/Cargo.toml --offline --locked --no-fail-fast -p exact-static-web --test control_slice --test declarative_routing_1209 --test delivery --test delivery-cold-scroll --test dialog_commands --test dimensions",
-          "exit": 101,
-          "passed": 49,
-          "failed": 4,
-          "ignored": 3,
-          "targets": 6
-        },
-        {
-          "command": "python3 -B ../oracle/offline.py cargo test --manifest-path $TMPDIR/linked/Cargo.toml --offline --locked --no-fail-fast -p exact-static-web --test draft --test duo_lab_publication --test dynamic_controls --test events --test feed --test finite_values",
-          "exit": 101,
-          "passed": 43,
-          "failed": 5,
-          "ignored": 8,
-          "targets": 6
-        },
-        {
-          "command": "python3 -B ../oracle/offline.py cargo test --manifest-path $TMPDIR/linked/Cargo.toml --offline --locked --no-fail-fast -p exact-static-web --test form --test grouped_list --test headings --test height_drag --test inherited_dials --test keyed-stack",
-          "exit": 101,
-          "passed": 15,
-          "failed": 1,
-          "ignored": 6,
-          "targets": 6
-        }
-      ],
-      "failures": [
-        "app_data::esm::local_ts_calls_bind_per_root_and_keep_import_aliases",
-        "modules::local_tests::local_views_and_calls_pin_only_the_reached_packages_and_their_dependencies",
-        "modules::local_tests::value_snapshot_and_stream_are_both_carried_by_the_session",
-        "regions::data_split::tests::shop_splits_into_authenticated_modules_and_stays_compact",
-        "every_browser_fixture_script_parses_without_a_browser",
-        "snapshot_constant_data_preserves_delivery",
-        "counter_closure_ratchet",
-        "seeded_client_hangup_keeps_the_next_request_alive",
-        "seeded_idle_client_does_not_block_server_shutdown",
-        "seeded_active_browser_steps",
-        "seeded_text_geometry",
-        "cold_entry_browser_subset",
-        "cold_entries_match_full_publications_in_chromium",
-        "opt_in_web_delivery_integrates_into_prepare_and_passes_webcrypto_rollback_suite",
-        "cold_scroll_publications",
-        "plain_lengths_match_the_complete_prior_publications",
-        "regressions::unwritten_child_lengths_keep_their_publications",
-        "draft_is_emitted_before_publication",
-        "a_literal_popover_fits_its_byte_ceiling",
-        "events_unchanged_pages_keep_all_main_artifacts",
-        "feed_closure_and_handwritten_bytes",
-        "seeded_feed_hostless_forced_refresh",
-        "standalone_form_and_static_items_keep_their_script_bounds"
-      ],
-      "completed": false,
-      "revision": "ed326df46",
-      "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-      "note": "Before shared plan indexing, extra drag and grouped dispatch, and companion records. Rebuilds from this checkout use the newer adapter for all suites.",
-      "stock_names": {
-        "path": "../oracle/failures/stock-exact-static-web.txt",
-        "matching": 22,
-        "additional": [
-          "every_browser_fixture_script_parses_without_a_browser"
-        ]
-      }
-    }
-  },
-  "stock": {
-    "command": "cargo test --offline --locked -p exact-static-web --test grouped_list --test height_drag --test keyed-stack",
-    "summary": [
-      "test result: ok. 5 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 9.76s",
-      "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.51s",
-      "test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s"
-    ],
-    "ignored": {
-      "command": "cargo test --offline --locked -p exact-static-web --test grouped_list --test keyed-stack -- --ignored",
-      "summary": [
-        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 84.02s",
-        "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
-      ],
-      "published_files": 195
-    },
-    "painted": {
-      "command": "cargo test --offline --locked -p exact-painted --test pixels -- --exact display_lists_draw_exact2s_pixels",
-      "summary": [
-        "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 3 filtered out; finished in 1.98s"
-      ]
-    },
-    "parseAst": {
-      "command": "bun --no-install -e 'import {parseAst} from \"rolldown/parseAst\"; parseAst(\"true\")'",
-      "cwd": "$RUST_TREE/web",
-      "log": "oracle/failures/stock-parseast.txt",
-      "exit": 1
-    }
-  },
-  "repository": {
-    "npm run check": "ETIMEDOUT (60 s aggregate gate), see oracle/failures/npm.txt",
-    "node scripts/caps.mjs": "7 categories passed",
-    "node scripts/caps.test.mjs": "22/22 passed",
-    "node scripts/issue.mjs check": "passed",
-    "python3 -B ref-check": "ref-check: ok \u2014 299 LLP docs, 2028 refs in 45960 files, 0 errors, 0 unchecked"
-  },
-  "join": {
-    "revision": "0b618a2e6",
-    "procedure": "../oracle/join.py assemble then $LASER check webjoined.lsrk --json",
-    "passed": [
-      "embed facts sanitize windows",
-      "embed facts sanitize lower expressions windows"
-    ],
-    "failed": "42 groups and 41 without windows. Duplicate NumWidth in edits/vendor/num/records.lsrk and modes/vendor/modes_join.lsrk"
-  },
-  "baseline": {
-    "command": "./check.sh bench",
-    "path": "baseline.json",
-    "compiler": "9d7587d8",
-    "alternating_pairs": 7
+    "status": "pending"
   }
 }

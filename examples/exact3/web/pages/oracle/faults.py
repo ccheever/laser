@@ -1,0 +1,87 @@
+"""Run a distinct changed copy of each export with its own unchanged test logic."""
+import json, re
+
+# Export suffix, test suffix, original source and replacement, one per line.
+seeds = r"""
+segments segments pos!=data.len pos==data.len
+frontier frontier if~at<count if~at<=count
+prepend insert_order existing.len>2 existing.len>3
+status_map status_keys flags[i]!=1 flags[i]==1
+navigate probe_schedule target==count target!=count
+destinations shells if~fixed: if~not~fixed:
+winners shells b:~sorted[i+1])==0 b:~sorted[i+1])!=0
+field dispatch id==title id!=title
+enabled boundaries nodes[i]==head nodes[i]!=head
+patch_end boundaries not~fragment fragment
+web_head_emit emit_0 if~split: if~not~split:
+patch mount pos<0 pos>=0
+limit entry_retry value>WEB_PAGES_MAX value>=WEB_PAGES_MAX
+known entry_retry flags[i]==0 flags[i]!=0
+populate dispatch count>limit count>=limit
+entry entry_retry count>=limit count>limit
+file entry_retry head/ heads/
+cold cold_85 href[0]!=47 href[0]==47
+path_head boundaries start:~0)<0 start:~0)>=0
+statuses dispatch if~redirect if~not~redirect
+admit commit state[0]+=1 state[0]+=2
+overflow boundaries exceeds exceeded
+query_free query_scope arms[row+1]!=0 arms[row+1]==0
+closure closure marks[dst]=1 marks[dst]=2
+name name_18 if~hash<0 if~hash>=0
+candidate scripts or~base_find and~base_find
+is_static boundaries tag==0 tag==1
+record record_priority if~draws: if~not~draws:
+split scripts fixed~or~tab fixed~or~not~tab
+settle scripts if~tab: if~not~tab:
+visible priority key~and~width key~or~width
+timer priority due[i]<due due[i]<=due
+handler priority if~navigate: if~not~navigate:
+probe scripts if~sent: if~not~sent:
+web_native_route_prove proof_cycle kind:~17 kind:~16
+pending request_order gates[j]==0 gates[j]!=0
+affected request_order persisted[id]!=0 persisted[id]==0
+written timer_frontier seeds[i*2+1]==0 seeds[i*2+1]!=0
+valid_root id_0 root.len==0 root.len==1
+row rows 308 307
+request route_wire canonical canonicaX
+answer route_wire tag=1 tag=0
+literal boundaries not~notfound notfound
+removed remedy count-1 count+1
+static boundaries return~build return~not~build
+any eligibility flags[i]==1 flags[i]==0
+scalar eligibility and~not~web_pages_any and~web_pages_any
+arms eligibility not~navigate navigate
+markup eligibility if~reply: if~not~reply:
+host redirect exact-path exact_path
+redirect redirect upper:~true upper:~false
+web_static_pages_read file_21 index.html index.htm
+enumerate order ids[n-1],~b:~sorted[i])!=0 ids[n-1],~b:~sorted[i])==0
+push order stop-existing stop+existing
+continuity dropped if~not~found: if~found:
+external boundaries Route Routes
+"""
+
+def check(text, tests, work, laser, run):
+    def bodies(s):
+        return dict(re.findall(r'(?m)^pub fn (\w+)(\(.*\n(?:\t.*\n?)+)',s+'\n'))
+    prod=bodies(text)
+    original=bodies(tests)
+    changes={}
+    batch=[text]
+    for line in seeds.strip().splitlines():
+        name,case,before,after=line.split()
+        if not name.startswith('web_'): name='web_pages_'+name
+        case='test_web_pages_'+case
+        before,after=before.replace('~',' '),after.replace('~',' ')
+        assert before in prod[name] and name+'(' in original[case],line
+        assert name not in changes
+        mutant='fault_'+name
+        changes[name]=[case,before,after]
+        batch.append('fn '+mutant+prod[name].replace(before,after,1))
+        batch.append('pub fn test_'+mutant+original[case].replace(name+'(',mutant+'('))
+    assert changes.keys()==prod.keys(),changes.keys()^prod.keys()
+    program=work/'faults.lsrk'
+    program.write_text('\n'.join(batch))
+    results=json.loads(run(laser,'test',program,'--json',fail=True))
+    assert results['failed']==len(changes) and not results['passed'],results
+    return dict(refused=results['failed'],arms=results['arms'],changes=changes)

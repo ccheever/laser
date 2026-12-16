@@ -21,16 +21,34 @@ macro_rules! json {
         let _ = $value;
     }};
 }
+thread_local! {
+    static EVENTS: std::cell::RefCell<Vec<u8>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+#[derive(Default)]
+struct Published(BTreeMap<String, Value>);
+impl Published {
+    fn insert(&mut self, name: String, value: Value) -> Option<Value> {
+        let Value::Array(rows) = &value;
+        EVENTS.with(|log| log.borrow_mut().extend([2, self.0.len() as u8, rows.len() as u8]));
+        self.0.insert(name, value)
+    }
+}
+impl std::ops::Deref for Published {
+    type Target = BTreeMap<String, Value>;
+    fn deref(&self) -> &Self::Target { &self.0 }
+}
 #[derive(Default)]
 struct Lowerer<'a> {
-    decorations: BTreeMap<String, Value>,
+    decorations: Published,
+    stop: usize,
     requests: Vec<(u8, StyleId)>,
     marker: std::marker::PhantomData<&'a ()>,
 }
 impl Lowerer<'_> {
     fn check_style(
         &mut self,
-        _: &Attr,
+        attr: &Attr,
         ids: &[StyleId],
         ty: &Ty,
         _: &[()],
@@ -44,6 +62,10 @@ impl Lowerer<'_> {
             },
             ids[0],
         ));
+        EVENTS.with(|log| log.borrow_mut().extend([1, attr.span.line as u8, attr.span.col as u8]));
+        if self.requests.len() == self.stop {
+            return err("check-refused", "style", attr.span);
+        }
         Ok(())
     }
 }
@@ -59,7 +81,59 @@ mod shorthands {
 }
 include!("paint_body.rs");
 
+fn batch(counts: &[u8], stop: u8) {
+    let mut file = File::default();
+    for (i, &count) in counts.iter().enumerate() {
+        let duplicate = stop == 255 && i + 1 == counts.len();
+        let name = if duplicate { "0".into() } else { i.to_string() };
+        let attrs = (0..count).map(|j| {
+            let at = Span::point(i as u32, j.into());
+            Attr {
+                name: "color".into(),
+                value: Expr::Number(3., at),
+                span: at,
+                written: true,
+            }
+        }).collect();
+        file.decorations.push(StyleDecl {
+            name, attrs, base: None, params: vec![], reduced_motion: vec![],
+            span: Span::point(i as u32, 99),
+        });
+    }
+    let mut cx = Lowerer { stop: stop as usize, ..Default::default() };
+    EVENTS.with(|log| log.borrow_mut().clear());
+    let result = cx.declare_decorations(&file);
+    let events = EVENTS.with(|log| log.take());
+    match result {
+        Ok(()) => assert_eq!(stop, 0),
+        Err(error) => {
+            let last = &events[events.len() - 3..];
+            if stop == 255 {
+                assert_eq!(error.id, "lower-decoration-duplicate");
+                assert_eq!(error.span, file.decorations.last().unwrap().span);
+                assert_eq!(last[0], 2);
+            } else {
+                assert_eq!(error.id, "check-refused");
+                assert_eq!(error.span, Span::point(last[1].into(), last[2].into()));
+                assert_eq!(last[0], 1);
+            }
+        }
+    }
+    emit("paint_batch", "", counts, stop.into(), &events);
+}
+
 pub fn run() {
+    batch(&[], 0);
+    for a in 0..4 {
+        for b in 0..4 {
+            for c in 0..4 {
+                for stop in 0..=a + b + c {
+                    batch(&[a, b, c], stop);
+                }
+                batch(&[a, b, c], 255);
+            }
+        }
+    }
     for style in ["S", "é\0s", ""] {
         for name in [
             "color",

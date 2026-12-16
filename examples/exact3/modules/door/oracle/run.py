@@ -64,18 +64,30 @@ def compare(name, data):
         raise ValueError(f'{name} differs from the committed fixture. Inspect {work/name}')
 
 def run(*args, cwd=work, mutation=False, hits=None):
-    cmd = shlex.join(map(str,args)).replace(laser,'$LASER').replace(str(work),'$WORK').replace(str(root),'$DOOR').replace(str(target),'$CARGO_TARGET_DIR')
+    cmd = shlex.join(map(str,args)).replace(laser,'$LASER').replace(str(root),'$DOOR').replace(str(work),'$WORK').replace(str(target),'$CARGO_TARGET_DIR')
     stage['commands'].append(cmd)
     p = subprocess.run(args,cwd=cwd,text=True,capture_output=True)
     if mutation and p.returncode and '"failed"' in p.stdout:
         v = json.loads(p.stdout)
-        if v['failed'] > 0:
-            return v['failed']
+        if p.returncode==1 and not v['ok'] and v['failed'] > 0:
+            return v
     if p.returncode or mutation:
         raise RuntimeError(cmd+'\n'+p.stderr[-4000:]+p.stdout[:1300])
     if hits is not None:
         hits.update(re.findall(r'@door-hit (\w+\.\w+)',p.stderr))
     return p.stdout
+
+def check_batch(report, names, outcome):
+    # A rejected entry or exhausted Pilot is not evidence that a
+    # particular case passed or that its seeded mutation was caught.
+    assert report['entry_errors']==report['fuel_exhausted']==0
+    entry,=report['entries']
+    assert entry['status']=='complete'
+    cases=entry['tests']
+    assert len(cases)==len(names)>0
+    assert {case['name'] for case in cases}==names
+    assert all(case['status']==outcome for case in cases)
+
 
 def cargo(verb,*args,hits=None):
     return run('cargo',verb,'--offline','--locked','-p','exact-module-door',*args,cwd=tree,hits=hits)
@@ -114,7 +126,12 @@ stage.update(approved=proof['lean_approved_sites'],residual=proof['lean_total_si
 run(laser,'build',lib,'--lean','--release','--target=wasm32','-o','origin.wasm')
 core = joined(Path(f'{name}.lsrk') for name in Path('order').read_text().split())
 store = work / 'store.lsrk'
-store.write_text(core)
+# The native owner imports data declarations. The replay and mutation
+# tests inline those same declarations alongside private helpers.
+fields = Path('door_fields.lsrk')
+shutil.copyfile(fields,work/fields)
+entry = 'from "door_fields.lsrk" import DoorTrace\n'+core
+store.write_text(entry)
 run(laser,'build',store,'--release','--lean','--owner','DoorStore','--emit-abi',work,'--static-lib',work/'libstore.a')
 proof = json.loads(run(laser,'verify',store,'--lean','--json'))
 assert proof['ok'] and proof['lean_certify_ok']
@@ -128,7 +145,8 @@ proof = json.loads(run(laser,'verify',dependency,'--lean','--json'))
 assert proof['ok'] and proof['lean_certify_ok']
 stage['schema'] = dict(approved=proof['lean_approved_sites'],residual=proof['lean_total_sites']-proof['lean_approved_sites'])
 stage['audit'] = dict(owner=audit(core),schema=audit(dependency.read_text()))
-stage['store']['sha256']=hashlib.sha256(core.encode()).hexdigest()
+stage['store']['sha256']=hashlib.sha256(entry.encode()).hexdigest()
+stage['store']['fields_sha256']=hashlib.sha256(fields.read_bytes()).hexdigest()
 stage['schema']['sha256']=hashlib.sha256(dependency.read_bytes()).hexdigest()
 import native_checks
 for unit in ('store','dependency'):
@@ -153,6 +171,7 @@ else:
     (examples/'fixture.inc').write_text(fixture[fixture.index('fn all_targets'):fixture.index('fn make_door')])
     shutil.copyfile('oracle/calls.rs',examples/'calls.rs')
     shutil.copyfile('oracle/extra.rs',examples/'extra.rs')
+    shutil.copyfile('oracle/ownership.rs',examples/'ownership.rs')
     shutil.copytree(examples,work/'inputs',dirs_exist_ok=True)
     baseline=cargo('test','-p','exact-module-doubles','--lib')
     def suite_counts(log):
@@ -169,19 +188,24 @@ else:
         assert len(names)==reference[index][0] and all(any(t.split('::')[-1]==n for t in reference_names) for n in names),names
     stage.update(reference_door=reference[0][0],reference_doubles=reference[1][0])
     generated=examples/'generated.rs'
-    generated.write_text(''.join(f'#[allow(dead_code)] #[path="{work}/{file}.rs"] mod {module};\n'
+    generated.write_text(f'#[allow(dead_code)] #[path="{root}/oracle/adapter/rows.rs"] mod rows;\n'+''.join(f'#[allow(dead_code)] #[path="{work}/{file}.rs"] mod {module};\n'
                                 for file,module in [('store','native'),('dependency','dependency')])
                          +Path('oracle/generated.rs').read_text())
     cargo('rustc','--release','--example','generated','--','-Lnative='+str(work),'-lstatic=store','-lstatic=dependency')
     counts=list(map(int,run(target/'release/examples/generated').split()))
-    assert len(counts)==5 and min(counts)>=1_000_000 and counts[3]==counts[4]==0x110000-0x800,counts
-    stage['generated']=dict(zip(('paths','urls','invalid_utf8','debug_scalars','case_scalars'),counts))
+    assert len(counts)==6 and min(counts)>=1_000_000 and counts[4]==counts[5]==0x110000-0x800,counts
+    stage['generated']=dict(zip(('support_tables','paths','urls','invalid_utf8','debug_scalars','case_scalars'),counts))
     print('generated',stage['generated'],flush=True)
     generated.unlink()
     import scaling
     rust_scale = scaling.measure(crate,cargo,False)
     raw = cargo('run','-q','--example','vectors')
     compare('vectors.txt',raw)
+    probe = ('run','-q','--example','ownership','--','--predicate-probe')
+    predicate_reference = cargo(*probe)
+    public = cargo('run','-q','--example','ownership')
+    assert public and 'float ' in public
+    (work/'ownership.txt').write_text(public)
 from testdata import vectors
 tests,cases = vectors(raw)
 portable = core.split('record DoorRow:')[0]+'\n'+Path('lib.lsrk').read_text()
@@ -199,18 +223,19 @@ for p in private:
     tests['private_'+p.stem]=p.read_text()
 stage.update(private_tests=len(private),traces=len(cases),
              command_steps=sum(line[0].isdigit() for line in raw.splitlines()))
-body = core+'\n'+Path('oracle/replay.lsrk').read_text()
+body = joined([fields])+'\n'+core+'\n'+Path('oracle/replay.lsrk').read_text()
 test = work / 'replay.lsrk'
 test.write_text(body+'\n'+'\n'.join(tests.values()))
 v = json.loads(run(laser,'test',test,'--json'))
 assert v['ok'] and v['passed']==len(tests)>0
 assert set(v['arms'])=={'native-o3','native-asan-ubsan','pilot'}
-stage.update(arms=v['arms'],passed=v['passed'],refused={})
+check_batch(v,set(re.findall(r'(?m)^(?:pub )?fn (test_\w+)\(',test.read_text())),'passed')
+stage.update(arms=v['arms'],passed=v['passed'],refused={},test_report_version=v['test_report_version'])
 stage['observations'] = sum(not line.startswith(('case ','observe ')) for line in raw.splitlines())
 print('replayed',v['passed'],'cases',flush=True)
 # Wasm uses the same state transitions. Export each u32 mismatch index
 # as a boolean so the host can use the same ABI for every test.
-program = core.split('owner DoorStore:')[0]+'\n'+Path('oracle/replay.lsrk').read_text()
+program = joined([fields])+'\n'+core.split('owner DoorStore:')[0]+'\n'+Path('oracle/replay.lsrk').read_text()
 for name,source in tests.items():
     if name in cases:
         source = '@export_abi\n'+source.strip().replace('-> u32:', '-> bool:')+'==0\n'
@@ -228,11 +253,11 @@ for filename,program,mutated in [('seeds',before,False),('faults',after,True)]:
     group=work/(filename+'.lsrk')
     group.write_text(program)
     result=run(laser,'test',group,'--json',mutation=mutated)
-    if mutated:
-        assert result==len(keys), (result,len(keys))
-    else:
-        plain=json.loads(result)
-        assert plain['ok'] and plain['passed']==len(keys) and plain['arms']==v['arms'],plain
+    batch=result if mutated else json.loads(result)
+    assert batch['arms']==v['arms'] and batch['ok']!=mutated
+    outcome='failed' if mutated else 'passed'
+    assert batch[outcome]==len(keys)
+    check_batch(batch,{f'test_seed_{i}' for i in range(len(keys))},outcome)
 stage['mutation_controls']=len(keys)
 stage['refused']=dict.fromkeys(keys,1)
 print(v['passed'],'tests,',len(stage['refused']),'mutations refused',flush=True)
@@ -244,7 +269,8 @@ bad = work/'negative'
 bad.mkdir(exist_ok=True)
 gate = 'if s.e!=0: return 10'
 assert core.count(gate)==1
-(bad/'store.lsrk').write_text(core.replace(gate,'if s.e==0: return 10'))
+shutil.copyfile(fields,bad/fields)
+(bad/'store.lsrk').write_text(entry.replace(gate,'if s.e==0: return 10'))
 run(laser,'build',bad/'store.lsrk','--release','--lean','--owner','DoorStore','--emit-abi',bad,'--static-lib',work/'libfault.a')
 compare('skip.json',integrate.install(work,rust,crate,root))
 build=crate/'build.rs'
@@ -270,6 +296,13 @@ overlay = cargo('run','-q','--example','vectors')
 if overlay!=raw:
     import difflib
     raise RuntimeError(''.join(difflib.unified_diff(raw.splitlines(True),overlay.splitlines(True)))[:3000])
+assert cargo(*probe)==predicate_reference
+borrowed = cargo('run','-q','--example','ownership')
+if public!=borrowed:
+    import difflib
+    raise RuntimeError(''.join(difflib.unified_diff(public.splitlines(True),borrowed.splitlines(True)))[:3000])
+stage['ownership_lines']=len(public.splitlines())
+stage['ownership_sha256']=hashlib.sha256(public.encode()).hexdigest()
 stage['matched_lines']=len(raw.splitlines())
 stage['full_values']=sum(line.startswith('observe ') for line in raw.splitlines())
 stage['vector_sha256']=hashlib.sha256(raw.encode()).hexdigest()
@@ -288,7 +321,17 @@ hits=set()
 log=cargo('test','-p','exact-module-doubles','--lib','--','--nocapture',hits=hits)
 assert suite_counts(log)==reference,log
 assert cargo('run','-q','--example','vectors',hits=hits)==raw
+assert cargo('run','-q','--example','ownership',hits=hits)==public
 assert hits==expected, sorted(expected-hits)
+stage['commands'].append('DOOR_FLIP_PREDICATE=<empty,0,1> $CARGO_TARGET_DIR/debug/examples/ownership --predicate-probe')
+stage['predicate_controls']=visits.predicate_controls(predicate_reference,target,tree)
+print('predicate controls',stage['predicate_controls'],flush=True)
+pairs={'vectors':raw,'ownership':public}
+stage['commands'].append('DOOR_SKIP=<each runtime method> $CARGO_TARGET_DIR/debug/examples/{vectors,ownership}')
+refused=visits.controls(expected,target,pairs,tree)
+assert refused.keys()==expected, sorted(expected-refused.keys())
+stage['individual_skips']=refused
+print(len(refused),'individual adapter bypasses detected',flush=True)
 stage['runtime_methods']=sorted(hits)
 print(len(hits),'public methods reached K at runtime',flush=True)
 (work/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')

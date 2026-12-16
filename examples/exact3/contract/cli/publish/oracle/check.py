@@ -36,6 +36,8 @@ def run(rung,name,args,cwd=work,negative=False):
     results['rungs'][str(rung)].append(item)
     if m:=re.search(r'(\d+)/(\d+) CheckIr sites approved by Lean, (\d+) residual',s):
         item.update(approved=int(m[1]),total=int(m[2]),residual=int(m[3]))
+    if m:=re.search(r'LEAN (\d+)/(\d+)',s):
+        item.update(approved=int(m[1]),total=int(m[2]),residual=int(m[2])-int(m[1]))
     if m:=re.search(r'(\d+)/(\d+) passed \(Native',s):
         item.update(passed=int(m[1]),tests=int(m[2]))
     ok=p.returncode==0
@@ -129,6 +131,11 @@ def replay():
             raw='b"'+''.join('\\x%02x'%b for b in loan)+'"'
             msg=v[-2]
             body=shape(v[:-1],lit)+'var detail: FixedArray[u8, 256]=fixed_new()\n\t'
+            if want==3:
+                limit=len(v[-3].encode())-1
+                body+=f'if cli_surface_plan(s: {raw},edit detail: detail.as_mut_slice().take_mut({limit}),edit dst: msg.as_mut_slice())!=-1: return false\n\t'
+            if msg:
+                body+=f'if cli_surface_plan(s: {raw},edit detail: detail.as_mut_slice(),edit dst: msg.as_mut_slice().take_mut({len(msg.encode())-1}))!=-1: return false\n\t'
             body+=f'if cli_surface_plan(s: {raw},edit detail: detail.as_mut_slice(),edit dst: msg.as_mut_slice())!={len(msg.encode())} or not msg.as_slice().eq_at(0,{lit(msg)}): return false\n\t'
             body+=f'return cli_surface_shape(source: {lit(src)},literal: {str(literal).lower()},shaped: {str(shaped).lower()},valid: {str(valid).lower()},used: {str(used).lower()})=={want}'
         elif kind=='catalog':
@@ -174,6 +181,11 @@ def build():
     assert results['rungs']['1'][-1]['approved']>0
     (work/'fault.lsrk').write_text(tests.replace('return sec>prior','return sec<prior'))
     run(2,'reverse_time',[laser,'test','fault.lsrk'],negative=True)
+    shifted=tests.replace('\n\t\t\tcol=0\n','\n\t\t\tcol=1\n')
+    assert shifted!=tests
+    (work/'column.lsrk').write_text(shifted)
+    output=run(2,'shift_column',[laser,'test','column.lsrk'],negative=True)
+    assert 'FAIL test_cli_publish_args_' in output
 
 def wasm():
     s=(work/'tests.lsrk').read_text()
@@ -228,11 +240,13 @@ if __name__=='__main__':
         from concurrent.futures import ThreadPoolExecutor
         from adapter.suite import suites
         from audit import audit
-        if len(sys.argv)!=1: raise SystemExit('usage: check.sh [bench]')
+        if sys.argv[1:] not in ([],['--strict']): raise SystemExit('usage: check.sh [bench | --strict]')
         version=re.search(r'channel = "([^"]+)"',(rust/'rust-toolchain.toml').read_text())[1]
         assert results['rustc_version'].split()[1]==version
         harvest()
         build()
+        from seams import build as build_seams
+        build_seams(root,work,laser,run,results)
         sweep()
         from generated import generated
         from bypass import bypass
@@ -244,6 +258,9 @@ if __name__=='__main__':
             suites(root,work,tree,rust,run,results,clean)
             mutations.result()
         if results['failed_steps']: raise SystemExit(1)
+        if results['integration_red']:
+            print('Differential checks passed. Full Cargo suites remain red. No rung 3 credit.')
+            if sys.argv[1:]==['--strict']: raise SystemExit(2)
     except Exception as e:
         results['failed_steps'].append(clean(str(e)))
         raise

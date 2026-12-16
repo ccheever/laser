@@ -1,0 +1,13 @@
+pub fn test_ce_data_validator_headers() -> bool:
+	var offsets: FixedArray[u64,2]=fixed_new()
+	if not cd_extract_validators(name: b"EtAg",value: b"bad\x7f",edit offsets: offsets.as_mut_slice(),base: 0): return false
+	if offsets[0]!=0: return false
+	if not cd_extract_validators(name: b"etag",value: b"\xc2\xa0abc ",edit offsets: offsets.as_mut_slice(),base: 0): return false
+	if not cd_extract_validators(name: b"ETAG",value: b"later",edit offsets: offsets.as_mut_slice(),base: 0): return false
+	if offsets[0]!=8589934597: return false
+	if not cd_extract_validators(name: b"LAST-MODIFIED",value: b" today",edit offsets: offsets.as_mut_slice(),base: 0): return false
+	if offsets[1]!=4294967302: return false
+	if cd_forbids_keep(name: b"Vary",value: b"User-Agent, *")!=2: return false
+	if cd_forbids_keep(name: b"Cache-Control",value: b"public, NO-store = 1")!=1: return false
+	if cd_forbids_keep(name: b"Cache-Control",value: b"NO-storex")!=0: return false
+	return cd_kept_declared(keep: true,transient: false,fetch: true,each: 0)

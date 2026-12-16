@@ -1,0 +1,721 @@
+
+@export_abi
+pub fn test_ce_input_check_input_posting() -> bool:
+	if ce_input_posting(kind:6,bytes:0,request:0,key:false,hover:false,reorder:true)!=5: return false
+	if ce_input_posting(kind:6,bytes:257,request:0,key:true,hover:true,reorder:true)!=16: return false
+	if ce_input_posting(kind:7,bytes:0,request:0,key:false,hover:false,reorder:true)!=5: return false
+	if ce_input_posting(kind:8,bytes:0,request:0,key:false,hover:true,reorder:false)!=0: return false
+	if ce_input_posting(kind:17,bytes:0,request:0,key:true,hover:true,reorder:false)!=16: return false
+	if ce_input_posting(kind:28,bytes:0,request:1,key:true,hover:true,reorder:true)!=16: return false
+	if ce_input_posting(kind:28,bytes:1,request:0,key:false,hover:false,reorder:false)!=16: return false
+	if ce_input_posting(kind:28,bytes:0,request:0,key:false,hover:false,reorder:false)!=0: return false
+	return true
+
+@export_abi
+pub fn test_ce_input_check_input_navigable() -> bool:
+	if ce_input_navigable(kind:0,revision:1,held:1,present:true,expected:2,actual:2,disabled:false,native:false,refused:true,inert:false,field:false,accepts:false)!=true: return false
+	if ce_input_navigable(kind:0,revision:1,held:2,present:true,expected:2,actual:2,disabled:false,native:true,refused:true,inert:false,field:true,accepts:true)!=false: return false
+	if ce_input_navigable(kind:0,revision:1,held:2,present:true,expected:2,actual:2,disabled:true,native:false,refused:false,inert:false,field:true,accepts:true)!=false: return false
+	if ce_input_navigable(kind:0,revision:0,held:2,present:true,expected:2,actual:2,disabled:false,native:false,refused:false,inert:false,field:false,accepts:false)!=false: return false
+	if ce_input_navigable(kind:0,revision:3,held:2,present:true,expected:2,actual:2,disabled:false,native:false,refused:false,inert:false,field:false,accepts:false)!=false: return false
+	if ce_input_navigable(kind:35,revision:1,held:2,present:true,expected:2,actual:2,disabled:true,native:true,refused:true,inert:true,field:false,accepts:false)!=true: return false
+	if ce_input_navigable(kind:31,revision:1,held:2,present:true,expected:2,actual:1,disabled:true,native:true,refused:true,inert:true,field:false,accepts:false)!=false: return false
+	if ce_input_navigable(kind:6,revision:1,held:2,present:true,expected:2,actual:2,disabled:false,native:false,refused:false,inert:true,field:true,accepts:false)!=false: return false
+	if ce_input_navigable(kind:4,revision:1,held:2,present:true,expected:2,actual:2,disabled:false,native:false,refused:false,inert:true,field:true,accepts:true)!=true: return false
+	if ce_input_navigable(kind:0,revision:1,held:2,present:true,expected:2,actual:2,disabled:false,native:false,refused:false,inert:true,field:true,accepts:true)!=false: return false
+	return true
+
+@export_abi
+pub fn test_ce_input_check_dispatch() -> bool:
+	if ce_dispatch(tag:7,mounted:false,router:false,guards:false,session:0,observed:0,generation:0,reported:0)!=4: return false
+	if ce_dispatch(tag:1,mounted:false,router:false,guards:false,session:0,observed:0,generation:0,reported:0)!=17: return false
+	if ce_dispatch(tag:1,mounted:true,router:false,guards:false,session:0,observed:0,generation:0,reported:0)!=33: return false
+	if ce_dispatch(tag:3,mounted:true,router:true,guards:true,session:0,observed:0,generation:0,reported:0)!=42: return false
+	if ce_dispatch(tag:4,mounted:true,router:false,guards:true,session:0,observed:0,generation:0,reported:0)!=0: return false
+	if ce_dispatch(tag:7,mounted:true,router:true,guards:false,session:1,observed:2,generation:0,reported:1)!=5: return false
+	if ce_dispatch(tag:7,mounted:true,router:true,guards:false,session:1,observed:1,generation:0,reported:1)!=6: return false
+	if ce_dispatch(tag:7,mounted:true,router:true,guards:false,session:1,observed:1,generation:1,reported:1)!=39: return false
+	if ce_dispatch(tag:8,mounted:true,router:true,guards:false,session:0,observed:0,generation:0,reported:0)!=4: return false
+	if ce_dispatch(tag:9,mounted:true,router:true,guards:false,session:0,observed:0,generation:0,reported:0)!=16: return false
+	return true
+
+@export_abi
+pub fn test_ce_input_check_input_native() -> bool:
+	if ce_input_native(kind:6,live:true,handler:true,field:false,image:false,native:false,key:false,hover:false)!=16: return false
+	if ce_input_native(kind:8,live:true,handler:true,field:false,image:false,native:false,key:true,hover:false)!=16: return false
+	if ce_input_native(kind:8,live:true,handler:true,field:false,image:false,native:false,key:true,hover:true)!=34: return false
+	if ce_input_native(kind:4,live:true,handler:true,field:false,image:false,native:false,key:false,hover:false)!=35: return false
+	if ce_input_native(kind:5,live:true,handler:false,field:false,image:false,native:false,key:false,hover:false)!=0: return false
+	if ce_input_native(kind:23,live:true,handler:true,field:false,image:false,native:true,key:true,hover:true)!=38: return false
+	if ce_input_native(kind:23,live:true,handler:true,field:false,image:false,native:false,key:true,hover:true)!=4: return false
+	if ce_input_native(kind:21,live:true,handler:false,field:false,image:false,native:false,key:true,hover:true)!=0: return false
+	if ce_input_native(kind:38,live:true,handler:true,field:false,image:true,native:false,key:true,hover:true)!=64: return false
+	if ce_input_native(kind:22,live:true,handler:true,field:false,image:false,native:false,key:false,hover:false)!=40: return false
+	return true
+
+@export_abi
+pub fn test_ce_input_check_input_key_args() -> bool:
+	if ce_input_key_args(handler:true,first:true,second:true)!=1: return false
+	if ce_input_key_args(handler:true,first:false,second:true)!=2: return false
+	if ce_input_key_args(handler:true,first:false,second:false)!=3: return false
+	if ce_input_key_args(handler:false,first:false,second:true)!=0: return false
+	return true
+
+@export_abi
+pub fn test_ce_input_check_input_text_kind() -> bool:
+	if ce_input_text_kind(has_input:true,change:true)!=37: return false
+	if ce_input_text_kind(has_input:false,change:true)!=1: return false
+	if ce_input_text_kind(has_input:false,change:false)!=37: return false
+	return true
+
+@export_abi
+pub fn test_ce_input_check_set_image_intrinsic() -> bool:
+	if ce_set_image_intrinsic(mounted:true,resolved:true,image:true,present:true,w:1,h:1)!=0: return false
+	if ce_set_image_intrinsic(mounted:true,resolved:true,image:true,present:true,w:0,h:1)!=16: return false
+	if ce_set_image_intrinsic(mounted:true,resolved:true,image:false,present:false,w:1,h:1)!=16: return false
+	if ce_set_image_intrinsic(mounted:true,resolved:true,image:true,present:false,w:0,h:0)!=0: return false
+	return true
+
+@export_abi
+pub fn test_ce_input_check_horizontal_scroll() -> bool:
+	if ce_horizontal_scroll(x:1,y:0,flex:false,row:false)!=false: return false
+	if ce_horizontal_scroll(x:1,y:1,flex:false,row:false)!=false: return false
+	if ce_horizontal_scroll(x:1,y:2,flex:false,row:false)!=false: return false
+	if ce_horizontal_scroll(x:1,y:3,flex:false,row:false)!=false: return false
+	if ce_horizontal_scroll(x:1,y:4,flex:false,row:false)!=false: return false
+	if ce_horizontal_scroll(x:2,y:0,flex:false,row:false)!=true: return false
+	if ce_horizontal_scroll(x:2,y:1,flex:false,row:false)!=true: return false
+	if ce_horizontal_scroll(x:2,y:2,flex:false,row:false)!=false: return false
+	if ce_horizontal_scroll(x:2,y:3,flex:false,row:false)!=false: return false
+	if ce_horizontal_scroll(x:2,y:4,flex:false,row:false)!=true: return false
+	if ce_horizontal_scroll(x:3,y:0,flex:false,row:false)!=true: return false
+	if ce_horizontal_scroll(x:3,y:1,flex:false,row:false)!=true: return false
+	if ce_horizontal_scroll(x:3,y:2,flex:false,row:false)!=false: return false
+	if ce_horizontal_scroll(x:3,y:3,flex:false,row:false)!=false: return false
+	if ce_horizontal_scroll(x:3,y:4,flex:false,row:false)!=true: return false
+	if ce_horizontal_scroll(x:0,y:0,flex:true,row:true)!=true: return false
+	if ce_horizontal_scroll(x:0,y:0,flex:false,row:true)!=false: return false
+	return true
+
+@export_abi
+pub fn test_ce_input_check_input_observed_shown() -> bool:
+	if ce_input_observed_shown(scroll:true,revision:2,held:3,ack:2,present:true,reported:1,actual:1,recovering:false)!=true: return false
+	if ce_input_observed_shown(scroll:false,revision:2,held:3,ack:2,present:true,reported:1,actual:1,recovering:false)!=false: return false
+	if ce_input_observed_shown(scroll:false,revision:3,held:3,ack:2,present:true,reported:1,actual:1,recovering:false)!=true: return false
+	if ce_input_observed_shown(scroll:true,revision:0,held:1,ack:0,present:true,reported:1,actual:1,recovering:false)!=false: return false
+	if ce_input_observed_shown(scroll:true,revision:2,held:3,ack:2,present:true,reported:1,actual:2,recovering:false)!=false: return false
+	return true
+
+@export_abi
+pub fn test_ce_input_check_input_observed() -> bool:
+	if ce_input_observed(kind:1,phase:0,capture:false,editable:true,router:false)!=0: return false
+	if ce_input_observed(kind:4,phase:0,capture:false,editable:true,router:false)!=33: return false
+	if ce_input_observed(kind:4,phase:3,capture:true,editable:false,router:false)!=32: return false
+	if ce_input_observed(kind:0,phase:3,capture:false,editable:false,router:false)!=0: return false
+	if ce_input_observed(kind:0,phase:4,capture:false,editable:true,router:true)!=4: return false
+	if ce_input_observed(kind:3,phase:2,capture:false,editable:true,router:false)!=0: return false
+	if ce_input_observed(kind:3,phase:3,capture:false,editable:true,router:true)!=35: return false
+	if ce_input_observed(kind:2,phase:3,capture:true,editable:true,router:true)!=34: return false
+	if ce_input_observed(kind:1,phase:3,capture:false,editable:false,router:false)!=4: return false
+	return true
+
+@export_abi
+pub fn test_ce_input_loans() -> bool:
+	var a:FixedArray[u8,11]=fixed_new()
+	if ce_input_mask(tag:7,edit dst:a.as_mut_slice())!=3 or a[10]!=34: return false
+	if ce_input_mask(tag:0,edit dst:a.as_mut_slice())!=2: return false
+	if ce_input_secure_slot(textarea:true,dynamic:false,control:b"",initial:b"password"): return false
+	if not ce_input_secure_slot(textarea:false,dynamic:true,control:b"Password",initial:b""): return false
+	var keep:FixedArray[u32,3]=fixed_new()
+	if ce_input_dialog(kind:2,added:false,haptic:b"\x00\x01",edit keep:keep.as_mut_slice())!=0 or keep[0]!=1: return false
+	if ce_app_scheme(attached:true,app:2,local:3)!=2: return false
+	if ce_take_host_commands(selected:true,flight:true): return false
+	if ce_take_acknowledged_host_commands(selected:true,present:true,session:1,revision:2,generation:0,held:1,stamp:2,epoch:0)!=3: return false
+	if ce_scroll_quiet_interval(scroll:true,handler:false,windows:true,position:true)!=1: return false
+	if ce_list_placement(windows:false,mounted:true,resolved:true): return false
+	if ce_list_placement(windows:true,mounted:true,resolved:false): return false
+	return not ce_list_placement(windows:true,mounted:false,resolved:true)
+
+@export_abi
+pub fn test_ce_input_scroll_loans() -> bool:
+	var edges:FixedArray[i32,2]=fixed_new()
+	edges[1]=128
+	if ce_input_extent(origin:0.0,client:1.0,padding:32,edges:edges.as_slice())!=1.5: return false
+	var a:FixedArray[u64,1]=fixed_new()
+	var b:FixedArray[u64,2]=fixed_new()
+	if ce_input_shift(offset:2.0,maximum:5.0,current:2.0,measured:1.0,before:3.0,after:4.0,edit dst:a.as_mut_slice()): return false
+	if not ce_input_shift(offset:2.0,maximum:5.0,current:2.0,measured:1.0,before:3.0,after:4.0,edit dst:b.as_mut_slice()): return false
+	if b[0]!=f64_to_bits(3.0) or b[1]!=f64_to_bits(6.0): return false
+	var c:FixedArray[u64,6]=fixed_new()
+	if not ce_input_scroll_action(horizontal:true,offset:2.0,maximum:6.0,w:1.0,h:2.0,edit dst:c.as_mut_slice()): return false
+	return c[0]==f64_to_bits(2.0) and c[2]==f64_to_bits(7.0)
+
+@export_abi
+pub fn test_ce_input_host_options() -> bool:
+	if ce_collect_host_commands(name:b"openURL",arity:1,ios:true,appkit:false,reveals:false)!=12: return false
+	if ce_collect_host_commands(name:b"hideWindow",arity:0,ios:false,appkit:true,reveals:false)!=5: return false
+	if ce_collect_host_commands(name:b"hideWindow",arity:0,ios:false,appkit:false,reveals:false)!=0: return false
+	if ce_collect_host_commands(name:b"setWindowOpacity",arity:1,ios:false,appkit:true,reveals:false)!=6: return false
+	if ce_collect_host_commands(name:b"exitFullscreen",arity:0,ios:false,appkit:true,reveals:false)!=7: return false
+	if ce_input_scheme(b"a\xff")!=255: return false
+	if not ce_input_share(arity:4,kind:1,count:1) or ce_input_share(arity:4,kind:1,count:0): return false
+	if ce_input_reveal(block:b"nearest",inline_axis:b"",behavior:b"",offset:0,bits:0)!=771: return false
+	if ce_input_reveal(block:b"",inline_axis:b"",behavior:b"",offset:0,bits:0)!=768: return false
+	if ce_input_reveal(block:b"",inline_axis:b"",behavior:b"",offset:2,bits:0)!=0x200000000: return false
+	if not ce_input_reveal_insets(target:true,scroll:false,held:true,t:1,r:0,b:0,l:0): return false
+	if not ce_input_reveal_insets(target:false,scroll:true,held:true,t:0,r:0,b:0,l:1): return false
+	var a:FixedArray[u32,1]=fixed_new()
+	var b:FixedArray[u32,2]=fixed_new()
+	a[0]=42
+	if ce_input_drain_commands(take_flight:true,flight:a.as_slice(),resolved:a.as_slice(),edit dst:b.as_mut_slice())!=0: return false
+	return b[0]==42 and b[1]==42
+
+@export_abi
+pub fn test_ce_input_reorder_loans() -> bool:
+	if not ce_input_reorder_target(revision:1,held:1,present:true,expected:1,actual:1,disabled:false,inert:false): return false
+	if ce_input_reorder_target(revision:0,held:1,present:true,expected:1,actual:1,disabled:false,inert:false): return false
+	if ce_input_reorder_target(revision:1,held:1,present:true,expected:1,actual:1,disabled:false,inert:true): return false
+	if ce_input_reorder_live(present:true,hidden:true,disabled:false,inert:false): return false
+	if not ce_input_reorder_live(present:true,hidden:false,disabled:false,inert:false): return false
+	var a:FixedArray[u64,36]=fixed_new()
+	var b:FixedArray[u32,12]=fixed_new()
+	var c:FixedArray[u32,90]=fixed_new()
+	if ce_input_publish_reorder(rows:a.as_slice().take(35),edit work:b.as_mut_slice(),edit dst:c.as_mut_slice())!=4294967295: return false
+	a[1]=3
+	a[2]=77
+	a[3]=11
+	a[9]=0x3f800000
+	a[12]=1
+	a[13]=6
+	a[14]=78
+	a[24]=2
+	a[25]=2
+	a[26]=79
+	a[29]=22
+	if ce_input_publish_reorder(rows:a.as_slice(),edit work:b.as_mut_slice(),edit dst:c.as_mut_slice())!=0: return false
+	a[29]=11
+	if ce_input_publish_reorder(rows:a.as_slice(),edit work:b.as_mut_slice(),edit dst:c.as_mut_slice())!=0: return false
+	a[18]=33
+	if ce_input_publish_reorder(rows:a.as_slice(),edit work:b.as_mut_slice(),edit dst:c.as_mut_slice())!=3: return false
+	if c[7]!=0x3f800000 or c[15]!=0 or c[23]!=78 or c[24]!=1: return false
+	a[29]=0
+	a[4]=44
+	if ce_input_publish_reorder(rows:a.as_slice(),edit work:b.as_mut_slice(),edit dst:c.as_mut_slice())!=2: return false
+	return c[9]==44 and c[18]==33
+
+@export_abi
+pub fn test_ce_input_check_post_shown() -> bool:
+	if ce_post_shown(captured:false,tag:7,kind:0,submit:false,request:0,bytes:0,composition:false,revision:1,reported:1,generation:0,actual:0)!=6: return false
+	if ce_post_shown(captured:true,tag:0,kind:6,submit:true,request:0,bytes:257,composition:false,revision:1,reported:1,generation:0,actual:0)!=16: return false
+	if ce_post_shown(captured:true,tag:0,kind:28,submit:true,request:1,bytes:0,composition:false,revision:1,reported:1,generation:0,actual:0)!=16: return false
+	if ce_post_shown(captured:true,tag:0,kind:6,submit:false,request:0,bytes:256,composition:false,revision:1,reported:1,generation:0,actual:0)!=32: return false
+	if ce_post_shown(captured:true,tag:7,kind:0,submit:false,request:0,bytes:0,composition:true,revision:1,reported:1,generation:1,actual:1)!=33: return false
+	if ce_post_shown(captured:true,tag:7,kind:0,submit:false,request:0,bytes:0,composition:false,revision:1,reported:1,generation:1,actual:1)!=16: return false
+	if ce_post_shown(captured:true,tag:7,kind:0,submit:false,request:0,bytes:0,composition:true,revision:1,reported:2,generation:1,actual:1)!=4: return false
+	if ce_post_shown(captured:true,tag:7,kind:0,submit:false,request:0,bytes:0,composition:true,revision:1,reported:1,generation:2,actual:1)!=4: return false
+	if ce_post_shown(captured:true,tag:2,kind:6,submit:false,request:0,bytes:257,composition:false,revision:0,reported:0,generation:0,actual:0)!=32: return false
+	return true
+
+@export_abi
+pub fn test_ce_input_check_dispatch_published_shown() -> bool:
+	if ce_dispatch_published_shown(captured:true,queued:false,tag:9,kind:0,submit:false,key:false,hover:false,bytes:0)!=16: return false
+	if ce_dispatch_published_shown(captured:true,queued:false,tag:9,kind:0,submit:true,key:false,hover:false,bytes:0)!=32: return false
+	if ce_dispatch_published_shown(captured:true,queued:true,tag:1,kind:0,submit:false,key:false,hover:false,bytes:0)!=13: return false
+	if ce_dispatch_published_shown(captured:true,queued:false,tag:0,kind:28,submit:false,key:false,hover:false,bytes:0)!=33: return false
+	if ce_dispatch_published_shown(captured:true,queued:false,tag:8,kind:0,submit:true,key:true,hover:true,bytes:0)!=4: return false
+	if ce_dispatch_published_shown(captured:true,queued:false,tag:0,kind:6,submit:true,key:true,hover:true,bytes:256)!=34: return false
+	return true
+
+@export_abi
+pub fn test_ce_input_check_input_validate_refresh() -> bool:
+	if ce_input_validate_refresh(target:true,request:0,bytes:0,revision:1,held:1)!=0: return false
+	if ce_input_validate_refresh(target:true,request:0,bytes:0,revision:2,held:1)!=4: return false
+	if ce_input_validate_refresh(target:false,request:0,bytes:1,revision:1,held:1)!=16: return false
+	if ce_input_validate_refresh(target:false,request:1,bytes:0,revision:1,held:1)!=16: return false
+	return true
+
+@export_abi
+pub fn test_ce_input_check_input_admit() -> bool:
+	if ce_input_admit(kind:6,revision:1,reported:1,generation:2,actual:2,key:false,hover:false,step:0,allowed:false)!=16: return false
+	if ce_input_admit(kind:8,revision:1,reported:1,generation:2,actual:2,key:false,hover:false,step:0,allowed:false)!=16: return false
+	if ce_input_admit(kind:6,revision:1,reported:1,generation:2,actual:2,key:true,hover:false,step:0,allowed:false)!=34: return false
+	if ce_input_admit(kind:39,revision:1,reported:1,generation:2,actual:2,key:false,hover:false,step:0,allowed:false)!=32: return false
+	return true
+
+@export_abi
+pub fn test_ce_input_check_input_field_observation() -> bool:
+	if ce_input_field_observation(composition:true,phase:3,held:true,same:true,displayed:false,inert:false,change:true,offset:0,size:0,value:b"")!=4: return false
+	if ce_input_field_observation(composition:true,phase:1,held:true,same:true,displayed:false,inert:true,change:false,offset:0,size:0,value:b"")!=4: return false
+	if ce_input_field_observation(composition:false,phase:1,held:false,same:false,displayed:true,inert:false,change:true,offset:0,size:0,value:b"")!=33: return false
+	if ce_input_field_observation(composition:false,phase:3,held:false,same:false,displayed:true,inert:false,change:false,offset:0,size:0,value:b"")!=33: return false
+	return true
+
+@export_abi
+pub fn test_ce_input_policy() -> bool:
+	if ce_input_hold_action(live:true,present:false)!=2: return false
+	if ce_live_external_href(blocked:false,url:b"/a")!=2 or ce_live_external_href(blocked:false,url:b"//a")!=0: return false
+	var a:FixedArray[u32,2]=fixed_new()
+	a[0]=37
+	a[1]=6
+	if ce_input_field_flags(literal:2,editable:1,handlers:a.as_slice(),submit:false,text_input:true)!=1440: return false
+	if ce_input_field_flags(literal:2,editable:1,handlers:a.as_slice(),submit:true,text_input:false)!=1440: return false
+	a[0]=59
+	a[1]=2
+	if ce_input_native_flags(initial:0,view:false,hover:false,appkit:true,suppress:false,handlers:a.as_slice())!=536887296: return false
+	a[0]=5
+	return ce_input_native_flags(initial:0,view:false,hover:false,appkit:false,suppress:false,handlers:a.as_slice())==16384
+
+@export_abi
+pub fn test_ce_input_shift_zero() -> bool:
+	var a:FixedArray[u64,2]=fixed_new()
+	let z=f64_from_bits(0x8000000000000000)
+	if not ce_input_shift(offset:0.0,maximum:z,current:z,measured:0.0,before:0.0,after:1.0,edit dst:a.as_mut_slice()): return false
+	return a[1]==0x8000000000000000
+
+@export_abi
+pub fn test_ce_input_reorder_missing() -> bool:
+	var a:FixedArray[u64,24]=fixed_new()
+	var b:FixedArray[u32,8]=fixed_new()
+	var c:FixedArray[u32,60]=fixed_new()
+	var d:FixedArray[u32,1]=fixed_new()
+	if ce_input_publish_reorder(rows:a.as_slice(),edit work:d.as_mut_slice(),edit dst:c.as_mut_slice())!=4294967295: return false
+	if ce_input_publish_reorder(rows:a.as_slice(),edit work:b.as_mut_slice(),edit dst:d.as_mut_slice())!=4294967295: return false
+	a[1]=3
+	a[3]=11
+	a[4]=44
+	a[5]=77
+	a[6]=11
+	a[12]=1
+	a[18]=33
+	return ce_input_publish_reorder(rows:a.as_slice(),edit work:b.as_mut_slice(),edit dst:c.as_mut_slice())==1
+
+@export_abi
+pub fn test_ce_input_archived_overlay() -> bool:
+	var a:FixedArray[u32,8]=fixed_new()
+	var first:FixedArray[u32,4]=fixed_new()
+	var pool:FixedArray[u8,11]=fixed_new()
+	if ce_input_overlay(edit rows:first.as_mut_slice(),node:3,generation:7,interaction:8,edit pool:pool.as_mut_slice(),used:0,present:true,text:b"ab")!=1: return false
+	for i in 0..<4: a[i]=first[i]
+	if ce_input_overlay(edit rows:a.as_mut_slice(),node:1,generation:6,interaction:0,edit pool:pool.as_mut_slice(),used:6,present:true,text:b"xy")!=4: return false
+	if ce_input_overlay(edit rows:a.as_mut_slice(),node:1,generation:6,interaction:0,edit pool:pool.as_mut_slice(),used:6,present:true,text:b"x")!=1: return false
+	if a[3]!=7 or a[7]!=1 or pool[4]!=97 or pool[5]!=98 or pool[10]!=120: return false
+	if ce_input_lookup(rows:a.as_slice(),node:3)!=5 or ce_input_lookup(rows:a.as_slice(),node:2)!=0 or ce_input_lookup(rows:a.as_slice(),node:5)!=0: return false
+	var retired:FixedArray[u32,2]=fixed_new()
+	retired[0]=3
+	retired[1]=3
+	if ce_input_release(edit rows:a.as_mut_slice(),edit pool:pool.as_mut_slice(),retired:retired.as_slice())!=0x500000004: return false
+	if a[0]!=1 or a[3]!=1 or pool[0]!=1 or pool[4]!=120: return false
+	return ce_input_overlay(edit rows:first.as_mut_slice(),node:3,generation:7,interaction:8,edit pool:pool.as_mut_slice(),used:12,present:false,text:b"")==0
+
+@export_abi
+pub fn test_ce_input_literal_walk() -> bool:
+	var a:FixedArray[u32,2]=fixed_new()
+	if ce_input_literal(code:b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x01\x02abcd\x03\x04\x05(",edit queue:a.as_mut_slice(),count:0)!=0: return false
+	if ce_input_literal(code:b"\x07\x01\x02\x03\x04(",edit queue:a.as_mut_slice(),count:0)!=1 or a[0]!=0x04030201: return false
+	if ce_input_literal(code:b"\x07\x01\x02\x03\x04(",edit queue:a.as_mut_slice(),count:1)!=1: return false
+	if ce_input_literal(code:b"\x07abcd",edit queue:a.as_mut_slice(),count:2)!=4294967294: return false
+	if ce_input_literal(code:b"\x07abc",edit queue:a.as_mut_slice(),count:0)!=4294967295: return false
+	if ce_input_literal(code:b"\x06abcd",edit queue:a.as_mut_slice(),count:0)!=4294967295: return false
+	return ce_input_literal(code:b"",edit queue:a.as_mut_slice(),count:3)==4294967294
+
+@export_abi
+pub fn test_ce_input_edge_order() -> bool:
+	if ce_input_reveal_insets(target:true,scroll:false,held:true,t:0,r:0,b:0,l:0): return false
+	if not ce_input_reveal_insets(target:true,scroll:false,held:true,t:0,r:1,b:0,l:0): return false
+	if not ce_input_reveal_insets(target:true,scroll:false,held:true,t:0,r:0,b:1,l:0): return false
+	return not ce_input_reveal_insets(target:true,scroll:false,held:false,t:1,r:1,b:1,l:1)
+
+@export_abi
+pub fn test_ce_input_live_bits() -> bool:
+	if not ce_input_live_native(mounted:true,disabled:true,check_disabled:false,inert:false): return false
+	if ce_input_live_native(mounted:true,disabled:true,check_disabled:true,inert:false): return false
+	if ce_input_live_native(mounted:false,disabled:false,check_disabled:true,inert:false): return false
+	if ce_input_live_native(mounted:true,disabled:false,check_disabled:true,inert:true): return false
+	if ce_dispatch_published_shown(captured:true,queued:false,tag:0,kind:7,submit:true,key:true,hover:false,bytes:0)!=16: return false
+	var a:FixedArray[u32,2]=fixed_new()
+	a[1]=4
+	if ce_input_native_flags(initial:0,view:true,hover:false,appkit:false,suppress:false,handlers:a.as_slice().take(1))!=5: return false
+	if ce_input_native_flags(initial:0,view:true,hover:false,appkit:false,suppress:false,handlers:a.as_slice())!=8197: return false
+	var r:FixedArray[u32,4]=fixed_new()
+	var p:FixedArray[u8,1]=fixed_new()
+	return ce_input_overlay(edit rows:r.as_mut_slice(),node:3,generation:7,interaction:8,edit pool:p.as_mut_slice(),used:1,present:false,text:b"")==1
+
+@export_abi
+pub fn test_ce_input_delivery_order() -> bool:
+	var slots:FixedArray[u32,3]=fixed_new()
+	slots[0]=4
+	slots[1]=0
+	slots[2]=4
+	var cursor:FixedArray[u32,3]=fixed_new()
+	if ce_input_delivery(failed:true,slots:slots.as_slice(),router:true,root:4,host:true,debug:true,edit cursor:cursor.as_mut_slice())!=15: return false
+	let order=b"\x20\x21\x20\x20\x21\x22\x23\x24\x25\x26\x27\x28"
+	for i in 0..<order.len:
+		let op=ce_input_delivery(failed:false,slots:slots.as_slice(),router:true,root:4,host:true,debug:true,edit cursor:cursor.as_mut_slice())
+		if op!=as_u32(order[i]): return false
+	if cursor[0]!=3 or cursor[2]!=1: return false
+	if ce_input_delivery(failed:false,slots:slots.as_slice(),router:true,root:4,host:true,debug:true,edit cursor:cursor.as_mut_slice())!=0: return false
+	var empty:FixedArray[u32,3]=fixed_new()
+	let short=b"\x22\x23\x24\x27\x28"
+	for i in 0..<short.len:
+		let op=ce_input_delivery(failed:false,slots:slots.as_slice().take(0),router:false,root:0,host:false,debug:false,edit cursor:empty.as_mut_slice())
+		if op!=as_u32(short[i]): return false
+	empty[1]=1
+	if ce_input_delivery(failed:false,slots:slots.as_slice().take(0),router:false,root:0,host:false,debug:false,edit cursor:empty.as_mut_slice())!=16: return false
+	empty[1]=10
+	return ce_input_delivery(failed:false,slots:slots.as_slice(),router:true,root:4,host:true,debug:true,edit cursor:empty.as_mut_slice())==16
+
+@export_abi
+pub fn test_ce_input_link_modes() -> bool:
+	if ce_input_link(appkit:true,named:true,url:b"/",target:b"alpha")!=1: return false
+	if ce_input_link(appkit:true,named:true,url:b"//",target:b"alpha")!=0: return false
+	if ce_input_link(appkit:true,named:true,url:b"",target:b"alpha")!=0: return false
+	if ce_input_link(appkit:true,named:true,url:b"foo",target:b"alpha")!=0: return false
+	if ce_input_link(appkit:false,named:true,url:b"/",target:b"_bLaNk")!=2: return false
+	if ce_input_link(appkit:true,named:false,url:b"/",target:b"_exact_reuse")!=4: return false
+	if ce_input_link(appkit:false,named:false,url:b"/",target:b"_exact_auto")!=5: return false
+	if ce_input_link(appkit:false,named:false,url:b"/",target:b"_exact_")!=3: return false
+	if ce_input_link(appkit:false,named:false,url:b"/",target:b"_blahh")!=0: return false
+	if ce_input_window_effects(route:true,reset:true,guards:true)!=3: return false
+	if ce_input_window_effects(route:false,reset:false,guards:true)!=0: return false
+	if ce_input_window_effects(route:true,reset:true,guards:false)!=1: return false
+	return ce_input_reuse(specified:false,value:false,key:true) and not ce_input_reuse(specified:true,value:false,key:true)
+
+@export_abi
+pub fn test_ce_input_host_rejections() -> bool:
+	if ce_collect_host_commands(name:b"exitFullscreen",arity:1,ios:false,appkit:true,reveals:false)!=255: return false
+	if ce_collect_host_commands(name:b"hideWindow",arity:1,ios:false,appkit:true,reveals:false)!=255: return false
+	if ce_input_reveal(block:b"",inline_axis:b"start",behavior:b"",offset:0,bits:0)!=0: return false
+	return ce_input_scheme(b"dark\xff   ")==255
+
+@export_abi
+pub fn test_ce_input_route_boundaries() -> bool:
+	if ce_input_displayed(mounted:true,recovering:false,accepted:true,dirty:true,router:true)!=2: return false
+	if ce_input_displayed(mounted:false,recovering:false,accepted:true,dirty:false,router:true)!=0: return false
+	if ce_input_displayed(mounted:true,recovering:true,accepted:true,dirty:false,router:true)!=0: return false
+	if ce_input_displayed(mounted:true,recovering:false,accepted:false,dirty:false,router:true)!=0: return false
+	if ce_input_clock(explicit:true,live:true,bits:f64_to_bits(-1.0)): return false
+	if ce_input_native(kind:18,live:true,handler:true,field:false,image:false,native:false,key:false,hover:false)!=41: return false
+	var keep:FixedArray[u32,1]=fixed_new()
+	if ce_input_dialog(kind:0,added:false,haptic:b"\x01",edit keep:keep.as_mut_slice())!=0: return false
+	var decision:FixedArray[u64,3]=fixed_new()
+	if not ce_native_decision(request:42,node:1,generation:2,allowed:1,edit dst:decision.as_mut_slice()): return false
+	if decision[0]!=42 or decision[1]!=0x200000001 or decision[2]!=1: return false
+	if not ce_live_alert_target(present:true,generation:1,actual:1): return false
+	if ce_set_image_intrinsic(mounted:false,resolved:false,image:false,present:false,w:0,h:0)!=17: return false
+	return ce_input_link(appkit:false,named:false,url:b"",target:b"ablank")==0
+
+@export_abi
+pub fn test_ce_input_schedule() -> bool:
+	var slots:FixedArray[u32,3]=fixed_new()
+	slots[0]=4
+	slots[2]=4
+	var dst:FixedArray[u64,12]=fixed_new()
+	let normal=b"\x20\x21\x20\x20\x21\x22\x23\x24\x25\x26\x27\x28"
+	let reordered=b"\x20\x21\x20\x20\x21\x22\x24\x27"
+	if ce_input_delivery_batch(slots:slots.as_slice(),router:true,root:4,host:true,debug:true,reorder:false,edit dst:dst.as_mut_slice())!=12: return false
+	for i in 0..<normal.len:
+		if as_u32(dst[i])!=as_u32(normal[i]): return false
+	if (dst[2]>>32)!=1 or (dst[3]>>32)!=2 or (dst[10]>>32)!=1: return false
+	if ce_input_delivery_batch(slots:slots.as_slice(),router:true,root:4,host:true,debug:true,reorder:true,edit dst:dst.as_mut_slice())!=8: return false
+	for i in 0..<reordered.len:
+		if as_u32(dst[i])!=as_u32(reordered[i]): return false
+	if ce_input_delivery_batch(slots:slots.as_slice(),router:false,root:0,host:false,debug:false,reorder:false,edit dst:dst.as_mut_slice())!=8: return false
+	if dst[3]!=34 or dst[6]!=39: return false
+	var short:FixedArray[u64,1]=fixed_new()
+	if ce_input_delivery_batch(slots:slots.as_slice(),router:false,root:0,host:false,debug:false,reorder:false,edit dst:short.as_mut_slice())!=4294967295: return false
+	return short[0]==0
+
+@export_abi
+pub fn test_ce_input_command_bytes() -> bool:
+	var dst:FixedArray[u8,14]=fixed_new()
+	if ce_input_named(reorder:false,name:b"ab",edit dst:dst.as_mut_slice())!=0: return false
+	if ce_input_named(reorder:false,name:b"a",edit dst:dst.as_mut_slice())!=14 or not dst.as_slice().eq_at(0,b"exact:window:a"): return false
+	if ce_input_named(reorder:true,name:b"",edit dst:dst.as_mut_slice())!=2 or not dst.as_slice().eq_at(0,b"s:"): return false
+	if not ce_input_haptic(b"haptic") or ce_input_haptic(b"haptics") or ce_input_haptic(b"ignore"): return false
+	if not ce_input_seek(name:b"scrollIntoView",arity:7) or ce_input_seek(name:b"scrollIntoView",arity:6) or ce_input_seek(name:b"scrollIntoView2",arity:7): return false
+	var r:FixedArray[u64,3]=fixed_new()
+	r[0]=2
+	r[1]=7
+	r[2]=18446744073709551615
+	if ce_input_refused(revisions:r.as_slice(),revision:3) or ce_input_refused(revisions:r.as_slice().take(0),revision:0): return false
+	for i in 0..<3:
+		if not ce_input_refused(revisions:r.as_slice(),revision:r[i]): return false
+	return true
+
+@export_abi
+pub fn test_ce_input_unrouted_dirty() -> bool:
+	if ce_input_displayed(mounted:true,recovering:false,accepted:true,dirty:true,router:false)!=1: return false
+	if ce_app_scheme(attached:false,app:2,local:1)!=1: return false
+	return ce_app_scheme(attached:true,app:2,local:1)==2
+
+@export_abi
+pub fn test_ce_input_hold_owner() -> bool:
+	var h:CeInputHolds=CeInputHolds()
+	if h.compare_text() or h.count()!=0: return false
+	if h.acquire(node:8,generation:1,interaction:0,present:true,text:b"xyz")!=1: return false
+	if h.acquire(node:2,generation:1,interaction:1,present:true,text:b"abc")!=1: return false
+	if h.acquire(node:2,generation:1,interaction:2,present:true,text:b"def")!=3: return false
+	if h.acquire(node:2,generation:2,interaction:1,present:false,text:b"")!=3: return false
+	if h.acquire(node:2,generation:1,interaction:1,present:false,text:b"")!=2: return false
+	if h.acquire(node:5,generation:1,interaction:1,present:false,text:b"bad")!=1: return false
+	if h.acquire(node:6,generation:1,interaction:1,present:true,text:b"")!=1: return false
+	if h.count()!=4 or not h.compare_text(): return false
+	if h.status(node:2,generation:1,interaction:1)!=2 or h.status(node:2,generation:1,interaction:2)!=3: return false
+	if h.status(node:3,generation:1,interaction:1)!=0 or h.status(node:10,generation:0,interaction:0)!=0: return false
+	if h.identity(index:0)!=4294967298 or h.size_at(index:1)!=0 or h.size_at(index:2)!=1: return false
+	var buf:FixedArray[u8,3]=fixed_new()
+	if h.read_text(index:1,edit dst:buf.as_mut_slice()) or h.read_text(index:2,edit dst:buf.as_mut_slice()): return false
+	if not h.read_text(index:0,edit dst:buf.as_mut_slice()) or not buf.as_slice().eq_at(0,b"abc"): return false
+	var r:FixedArray[u32,5]=fixed_new()
+	r[0]=5
+	r[1]=7
+	r[2]=6
+	r[3]=2
+	r[4]=10
+	if not h.release(retired:r.as_slice(),published:true) or h.count()!=1: return false
+	if not h.read_text(index:0,edit dst:buf.as_mut_slice()) or not buf.as_slice().eq_at(0,b"xyz"): return false
+	r[0]=8
+	if not h.release(retired:r.as_slice(),published:false) or not h.compare_text(): return false
+	return h.release(retired:r.as_slice(),published:true) and not h.compare_text()
+
+@export_abi
+pub fn test_ce_input_literal_graph() -> bool:
+	var d:FixedArray[u32,6]=fixed_new()
+	d[1]=5
+	d[2]=1
+	d[3]=5
+	d[4]=1
+	d[5]=1
+	let load=b"\x07\x00\x00\x00\x00"
+	if not ce_input_is_literal(root:load,code:load,derives:d.as_slice()): return false
+	if not ce_input_is_literal(root:load,code:b"\x07\x01\x00\x00\x00\x03",derives:d.as_slice()): return false
+	if ce_input_is_literal(root:load,code:b"\x07\x01\x00\x00\x00\x06",derives:d.as_slice()): return false
+	if ce_input_is_literal(root:load,code:b"",derives:d.as_slice()): return false
+	if ce_input_is_literal(root:b"\x06",code:b"",derives:d.as_slice()): return false
+	if ce_input_is_literal(root:b"\x07\x02\x00\x00\x00",code:b"",derives:d.as_slice()): return false
+	d[2]=0
+	if ce_input_is_literal(root:load,code:load,derives:d.as_slice()): return false
+	if ce_input_is_literal(root:load,code:load,derives:d.as_slice().take(2)): return false
+	var path:FixedArray[u32,6]=fixed_new()
+	if ce_input_captures(flags:b"\x01\x03\x00\x05\x01",edit dst:path.as_mut_slice())!=2: return false
+	if path[0]!=3 or path[1]!=0: return false
+	if ce_input_captures(flags:b"\x08\x01",edit dst:path.as_mut_slice())!=0: return false
+	return ce_input_captures(flags:b"\x01",edit dst:path.as_mut_slice())==1
+
+@export_abi
+pub fn test_ce_input_scroll_decisions() -> bool:
+	var a:FixedArray[u64,1]=fixed_new()
+	if not ce_input_plain_scroll(tag:2,amount:6.0,previous:1.0,maximum:5.0,edit dst:a.as_mut_slice()) or a[0]!=f64_to_bits(5.0): return false
+	if not ce_input_plain_scroll(tag:3,amount:-1.0,previous:1.0,maximum:5.0,edit dst:a.as_mut_slice()) or a[0]!=0: return false
+	if ce_input_plain_scroll(tag:3,amount:f64_from_bits(0x7ff0000000000000),previous:1.0,maximum:5.0,edit dst:a.as_mut_slice()): return false
+	if ce_input_scroll_call(enabled:false,mounted:false,handler:false,previous:1.0,offset:2.0,params:3,bound:0)!=0: return false
+	if ce_input_scroll_call(enabled:true,mounted:false,handler:false,previous:1.0,offset:1.0,params:3,bound:0)!=0: return false
+	if ce_input_scroll_call(enabled:true,mounted:false,handler:false,previous:1.0,offset:2.0,params:3,bound:0)!=17: return false
+	if ce_input_scroll_call(enabled:true,mounted:true,handler:false,previous:1.0,offset:2.0,params:3,bound:0)!=0: return false
+	if ce_input_scroll_call(enabled:true,mounted:true,handler:true,previous:1.0,offset:2.0,params:4,bound:1)!=33: return false
+	if ce_input_scroll_call(enabled:true,mounted:true,handler:true,previous:1.0,offset:2.0,params:2,bound:1)!=32: return false
+	if ce_input_scroll_call(enabled:true,mounted:true,handler:true,previous:1.0,offset:2.0,params:0,bound:1)!=32: return false
+	if ce_input_scroll_finish(status:0,actions:true,completed:true)!=0: return false
+	if ce_input_scroll_finish(status:15,actions:true,completed:true)!=15: return false
+	if ce_input_scroll_finish(status:16,actions:true,completed:true)!=4: return false
+	if ce_input_scroll_finish(status:32,actions:false,completed:true)!=0: return false
+	if ce_input_scroll_finish(status:32,actions:true,completed:false)!=0: return false
+	return ce_input_scroll_finish(status:32,actions:true,completed:true)==32
+
+@export_abi
+pub fn test_ce_input_submit_discriminants() -> bool:
+	if ce_input_field_observation(composition:true,phase:2,held:false,same:false,displayed:true,inert:false,change:false,offset:0,size:0,value:b"")!=0: return false
+	if ce_live_external_href(blocked:true,url:b"x")!=1 or ce_live_external_href(blocked:false,url:b"\xff")!=1: return false
+	let yes=ce_input_external(tag:0,url:6)
+	let no=ce_input_external(tag:0,url:0)
+	if yes.url!=6 or yes.tag!=0 or no.tag!=1: return false
+	var a:FixedArray[u32,1]=fixed_new()
+	return ce_input_field_flags(literal:1,editable:0,handlers:a.as_slice(),submit:false,text_input:false)==96
+
+@export_abi
+pub fn test_ce_input_journal() -> bool:
+	var journal:CeInputHolds=CeInputHolds()
+	if journal.acquire(node:4,generation:0,interaction:0,present:true,text:b"42")!=1: return false
+	if journal.acquire(node:0,generation:0,interaction:0,present:true,text:b"12")!=1: return false
+	if journal.acquire(node:1,generation:0,interaction:0,present:false,text:b"")!=1: return false
+	if journal.occupied()!=4 or journal.differs(index:2,text:b"42"): return false
+	if not journal.differs(index:1,text:b"") or not journal.differs(index:0,text:b"1"): return false
+	if not journal.differs(index:0,text:b"13") or journal.differs(index:0,text:b"12"): return false
+	var slots:FixedArray[u32,1]=fixed_new()
+	if not journal.release(retired:slots.as_slice(),published:true): return false
+	return journal.occupied()==2 and not journal.differs(index:1,text:b"42")
+
+@export_abi
+pub fn test_ce_input_hold_bound() -> bool:
+	if ce_input_hold_fits(width:4294967295,used:0): return false
+	if ce_input_hold_fits(width:2,used:4294967294): return false
+	return ce_input_hold_fits(width:1,used:4294967294)
+
+@export_abi
+pub fn test_ce_input_scroll_fallbacks() -> bool:
+	if ce_prepare_list_viewports(windows:false,mounted:true,ready:true): return false
+	if ce_prepare_list_viewports(windows:true,mounted:false,ready:true): return false
+	if ce_prepare_list_viewports(windows:true,mounted:true,ready:false): return false
+	var edges:FixedArray[i32,1]=fixed_new()
+	if ce_input_extent(origin:0.0,client:1.0,padding:0,edges:edges.as_slice())!=0.0: return false
+	var bits:FixedArray[u64,2]=fixed_new()
+	if not ce_input_shift(offset:6.0,maximum:5.0,current:2.0,measured:1.0,before:3.0,after:3.0,edit dst:bits.as_mut_slice()): return false
+	if bits[0]!=f64_to_bits(6.0) or bits[1]!=f64_to_bits(5.0): return false
+	if ce_input_settle(attempt:0,target:3,edge:false,measured:false,offset:1.0,corrected:2.0,maximum:3.0,prior:0.0,limit:0.0,edit next:bits.as_mut_slice())!=35: return false
+	if bits[0]!=f64_to_bits(1.0): return false
+	return ce_input_observed(kind:5,phase:0,capture:true,editable:true,router:true)==4
+
+@export_abi
+pub fn test_ce_input_project() -> bool:
+	var ids:FixedArray[u64,2]=fixed_new()
+	ids[0]=4294967297
+	ids[1]=0
+	let names=b"AgAs:z"
+	var ends:FixedArray[u32,8]=fixed_new()
+	ends[0]=1
+	for i in 1..<6: ends[i]=2
+	ends[6]=3
+	ends[7]=6
+	var rows:FixedArray[u64,24]=fixed_new()
+	var work:FixedArray[u32,8]=fixed_new()
+	var dst:FixedArray[u32,60]=fixed_new()
+	rows[0]=1
+	rows[1]=3
+	rows[2]=41
+	rows[12]=4294967297
+	rows[13]=2
+	rows[14]=42
+	rows[19]=f64_to_bits(3.0)
+	if ce_input_project_reorder(ids:ids.as_slice(),names:,ends:ends.as_slice(),edit rows:rows.as_mut_slice(),edit work:work.as_mut_slice(),edit dst:dst.as_mut_slice())!=3: return false
+	if rows[0]!=0 or rows[12]!=1 or rows[11]!=1 or rows[18]!=8: return false
+	if dst[0]!=41 or dst[10]!=42 or dst[15]!=2 or dst[21]!=2 or dst[23]!=42: return false
+	var txt:FixedArray[u8,2]=fixed_new()
+	if ce_input_render_reorder(names:,ends:ends.as_slice(),role:0,a:dst[8],b:dst[9],edit dst:txt.as_mut_slice())!=2 or not txt.as_slice().eq_at(0,b"Ag"): return false
+	if ce_input_render_reorder(names:,ends:ends.as_slice(),role:1,a:dst[18],b:0,edit dst:txt.as_mut_slice())!=1 or txt[0]!=122: return false
+	if ce_input_render_reorder(names:,ends:ends.as_slice(),role:1,a:1,b:0,edit dst:txt.as_mut_slice())!=4294967295: return false
+	if ce_input_render_reorder(names:,ends:ends.as_slice(),role:0,a:8,b:0,edit dst:txt.as_mut_slice())!=4294967295: return false
+	if ce_input_render_reorder(names:,ends:ends.as_slice(),role:0,a:0,b:0,edit dst:txt.as_mut_slice())!=4294967295: return false
+	if ce_input_name_match(names:,ends:ends.as_slice(),a:1,b:2) or not ce_input_name_match(names:,ends:ends.as_slice(),a:1,b:7): return false
+	if ce_input_group_candidate(list:true,live:true,name:b"x",group:b"g",want:b"x",expected:b"g")!=15: return false
+	if ce_input_group_candidate(list:false,live:false,name:b"xx",group:b"f",want:b"x",expected:b"g")!=0: return false
+	ids[0]=65536
+	if ce_input_project_reorder(ids:ids.as_slice(),names:,ends:ends.as_slice(),edit rows:rows.as_mut_slice(),edit work:work.as_mut_slice(),edit dst:dst.as_mut_slice())!=4294967295: return false
+	ends[2]=0
+	return not ce_input_names_valid(names:,ends:ends.as_slice())
+
+@export_abi
+pub fn test_ce_input_host_walk() -> bool:
+	var ids:FixedArray[u64,3]=fixed_new()
+	ids[0]=4
+	ids[1]=0
+	ids[2]=6
+	var roots:FixedArray[u64,2]=fixed_new()
+	roots[0]=0
+	roots[1]=4
+	var children:FixedArray[u64,1]=fixed_new()
+	children[0]=6
+	var stops:FixedArray[u32,3]=fixed_new()
+	stops[1]=1
+	stops[2]=1
+	var ends:FixedArray[u32,7]=fixed_new()
+	for i in 0..<7: ends[i]=i+1
+	var dst:FixedArray[u32,4]=fixed_new()
+	let names=b"abaabab"
+	if not ce_input_host_project(ids:ids.as_slice(),roots:roots.as_slice(),children:children.as_slice(),stops:stops.as_slice(),live:b"111",names:,ends:ends.as_slice(),pictures:b"\x00\x01\x01\x00",edit dst:dst.as_mut_slice()): return false
+	if dst[0]!=3 or dst[1]!=2 or dst[2]!=0 or dst[3]!=2: return false
+	if not ce_input_host_project(ids:ids.as_slice(),roots:roots.as_slice(),children:children.as_slice(),stops:stops.as_slice(),live:b"11\x00",names:b"abaazab",ends:ends.as_slice(),pictures:b"\x00\x01\x01\x00",edit dst:dst.as_mut_slice()): return false
+	if dst[0]!=1 or dst[1]!=0 or dst[2]!=1: return false
+	children[0]=0
+	if ce_input_host_project(ids:ids.as_slice(),roots:roots.as_slice(),children:children.as_slice(),stops:stops.as_slice(),live:b"111",names:,ends:ends.as_slice(),pictures:b"1111",edit dst:dst.as_mut_slice()): return false
+	if ce_input_host_project(ids:ids.as_slice(),roots:roots.as_slice(),children:children.as_slice(),stops:stops.as_slice(),live:b"",names:,ends:ends.as_slice(),pictures:b"1111",edit dst:dst.as_mut_slice()): return false
+	let inf=f64_from_bits(0x7ff0000000000000)
+	if ce_input_delta(id:b"",x:1.0,y:0.0,edit dst:dst.as_mut_slice()): return false
+	if ce_input_delta(id:b"x",x:inf,y:0.0,edit dst:dst.as_mut_slice()) or ce_input_delta(id:b"x",x:1.0,y:inf,edit dst:dst.as_mut_slice()): return false
+	return ce_input_delta(id:b"x",x:1.0,y:-1.0,edit dst:dst.as_mut_slice()) and dst[0]==0x3f800000 and dst[1]==0xbf800000
+
+@export_abi
+pub fn test_ce_input_project_rejects() -> bool:
+	var ends:FixedArray[u32,2]=fixed_new()
+	ends[0]=1
+	ends[1]=2
+	var buf:FixedArray[u8,2]=fixed_new()
+	if ce_input_name_match(names:b"ab",ends:ends.as_slice(),a:0,b:1): return false
+	if ce_input_name_match(names:b"ab",ends:ends.as_slice(),a:1,b:0): return false
+	if ce_input_name_match(names:b"ab",ends:ends.as_slice(),a:3,b:1): return false
+	if ce_input_name_match(names:b"ab",ends:ends.as_slice(),a:1,b:3): return false
+	if ce_input_render_reorder(names:b"a",ends:ends.as_slice(),role:0,a:2,b:0,edit dst:buf.as_mut_slice())!=4294967295: return false
+	var rows:FixedArray[u64,24]=fixed_new()
+	rows[12]=1
+	rows[13]=2
+	rows[14]=12
+	rows[18]=1
+	var work:FixedArray[u32,8]=fixed_new()
+	var dst:FixedArray[u32,60]=fixed_new()
+	return ce_input_publish_reorder(rows:rows.as_slice(),edit work:work.as_mut_slice(),edit dst:dst.as_mut_slice())==0
+
+@export_abi
+pub fn test_ce_input_host_rejects() -> bool:
+	if ce_collect_host_commands(name:b"setWindowOpacity",arity:2,ios:false,appkit:true,reveals:true)!=255: return false
+	if ce_collect_host_commands(name:b"unhandled",arity:1,ios:false,appkit:true,reveals:true)!=0: return false
+	if ce_input_reveal(block:b"end",inline_axis:b"start",behavior:b"auto",offset:0,bits:0)!=2: return false
+	var ids:FixedArray[u64,1]=fixed_new()
+	var ends:FixedArray[u32,1]=fixed_new()
+	var stops:FixedArray[u32,1]=fixed_new()
+	var dst:FixedArray[u32,1]=fixed_new()
+	if ce_input_host_project(ids:ids.as_slice(),roots:ids.as_slice(),children:ids.as_slice(),stops:stops.as_slice(),live:b"1",names:b"",ends:ends.as_slice(),pictures:b"1",edit dst:dst.as_mut_slice()): return false
+	stops[0]=2
+	if ce_input_host_project(ids:ids.as_slice(),roots:ids.as_slice(),children:ids.as_slice(),stops:stops.as_slice(),live:b"1",names:b"",ends:ends.as_slice(),pictures:b"",edit dst:dst.as_mut_slice()): return false
+	ids[0]=65536
+	return not ce_input_host_project(ids:ids.as_slice(),roots:ids.as_slice(),children:ids.as_slice(),stops:stops.as_slice(),live:b"1",names:b"",ends:ends.as_slice(),pictures:b"",edit dst:dst.as_mut_slice())
+
+@export_abi
+pub fn test_ce_input_host_capacity() -> bool:
+	if ce_input_opacity(0)!=0 or ce_input_opacity(0x8000000000000000)!=0x80000000: return false
+	var flight:FixedArray[u32,2]=fixed_new()
+	var tail:FixedArray[u32,2]=fixed_new()
+	var dst:FixedArray[u32,2]=fixed_new()
+	dst[0]=23
+	if ce_input_drain_commands(take_flight:true,flight:flight.as_slice(),resolved:tail.as_slice(),edit dst:dst.as_mut_slice())!=1: return false
+	return dst[0]==23
+
+@export_abi
+pub fn test_ce_input_text_control() -> bool:
+	var r:FixedArray[u64,2]=fixed_new()
+	if ce_input_text_control(control:b"RANGE",text:b" -0 ",edit result:r.as_mut_slice())!=2 or r[0]!=0x8000000000000000: return false
+	if ce_input_text_control(control:b"range",text:b"NaN",edit result:r.as_mut_slice())!=15: return false
+	return ce_input_text_control(control:b"text",text:b"x",edit result:r.as_mut_slice())==0
+
+@export_abi
+pub fn test_ce_input_toggle() -> bool:
+	var r:FixedArray[u64,2]=fixed_new()
+	var dst:FixedArray[u8,5]=fixed_new()
+	if ce_input_control(toggle:true,range:false,has_bounds:false,text:b"\xc2\xa0On ",low:b"",high:b"",step:b"",kinds:0,a:0,b:0,c:0,edit result:r.as_mut_slice(),edit dst:dst.as_mut_slice())!=1: return false
+	if r[0]!=1 or r[1]!=4 or not dst.as_slice().eq_at(0,b"true"): return false
+	if ce_input_control(toggle:true,range:false,has_bounds:false,text:b"yes",low:b"",high:b"",step:b"",kinds:0,a:0,b:0,c:0,edit result:r.as_mut_slice(),edit dst:dst.as_mut_slice())!=1: return false
+	if r[0]!=0 or r[1]!=5 or not dst.as_slice().eq_at(0,b"false"): return false
+	if not ce_input_toggle(b"TrUe") or not ce_input_toggle(b"1") or ce_input_toggle(b"") or ce_input_toggle(b"12"): return false
+	return not ce_input_toggle(b"0")
+
+@export_abi
+pub fn test_ce_input_range() -> bool:
+	var r:FixedArray[u64,2]=fixed_new()
+	var dst:FixedArray[u8,5]=fixed_new()
+	if ce_input_control(toggle:false,range:true,has_bounds:false,text:b"0.1",low:b"",high:b"",step:b"",kinds:0,a:0,b:0,c:0,edit result:r.as_mut_slice(),edit dst:dst.as_mut_slice())!=2 or r[0]!=f64_to_bits(0.1): return false
+	if ce_input_control(toggle:false,range:true,has_bounds:true,text:b"5.24",low:b"1",high:b"10",step:b"0.5",kinds:0,a:0,b:0,c:0,edit result:r.as_mut_slice(),edit dst:dst.as_mut_slice())!=2: return false
+	if r[0]!=f64_to_bits(5.0) or r[1]!=1 or dst[0]!=53: return false
+	if ce_input_control(toggle:false,range:true,has_bounds:false,text:b"5.25",low:b"",high:b"",step:b"",kinds:0,a:0,b:0,c:0,edit result:r.as_mut_slice(),edit dst:dst.as_mut_slice())!=2: return false
+	if r[1]!=4 or not dst.as_slice().eq_at(0,b"5.25"): return false
+	if ce_input_control(toggle:false,range:true,has_bounds:true,text:b"-inf",low:b"",high:b"",step:b"",kinds:0,a:0,b:0,c:0,edit result:r.as_mut_slice(),edit dst:dst.as_mut_slice())!=15: return false
+	if ce_input_control(toggle:false,range:false,has_bounds:true,text:b"x",low:b"",high:b"",step:b"",kinds:0,a:0,b:0,c:0,edit result:r.as_mut_slice(),edit dst:dst.as_mut_slice())!=0: return false
+	return ce_input_control(toggle:false,range:true,has_bounds:false,text:b"123456",low:b"",high:b"",step:b"",kinds:0,a:0,b:0,c:0,edit result:r.as_mut_slice(),edit dst:dst.as_mut_slice())==16
+
+@export_abi
+pub fn test_ce_input_control_storage() -> bool:
+	var r:FixedArray[u64,2]=fixed_new()
+	var short:FixedArray[u64,1]=fixed_new()
+	var dst:FixedArray[u8,5]=fixed_new()
+	if ce_input_text_control(control:b"range",text:b"2",edit result:short.as_mut_slice().take_mut(0))!=16: return false
+	if ce_input_control(toggle:true,range:false,has_bounds:false,text:b"1",low:b"",high:b"",step:b"",kinds:0,a:0,b:0,c:0,edit result:short.as_mut_slice(),edit dst:dst.as_mut_slice())!=16: return false
+	if ce_input_control(toggle:true,range:false,has_bounds:false,text:b"1",low:b"",high:b"",step:b"",kinds:0,a:0,b:0,c:0,edit result:r.as_mut_slice(),edit dst:dst.as_mut_slice().take_mut(3))!=16: return false
+	if ce_input_control(toggle:true,range:false,has_bounds:false,text:b"1",low:b"",high:b"",step:b"",kinds:0,a:0,b:0,c:0,edit result:r.as_mut_slice(),edit dst:dst.as_mut_slice().take_mut(4))!=1: return false
+	return ce_input_control(toggle:true,range:false,has_bounds:false,text:b"0",low:b"",high:b"",step:b"",kinds:0,a:0,b:0,c:0,edit result:r.as_mut_slice(),edit dst:dst.as_mut_slice().take_mut(4))==16

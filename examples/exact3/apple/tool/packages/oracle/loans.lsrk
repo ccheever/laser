@@ -1,0 +1,86 @@
+pub fn test_at_loans() -> bool:
+	facets fuel
+	var b: FixedArray[u8,4]=fixed_new()
+	var r: FixedArray[u64,8]=fixed_new()
+	let input=b"\x01\x00\x00\x00a\x01\x00\x00\x00b"
+	if at_discover_swift_sources(generation: 9, s: input, edit req: r.as_mut_slice(), edit dst: b.as_mut_slice())!=0: return false
+	if r[0]!=9 or r[1]!=0 or r[2]!=4 or r[4]!=5 or r[6]!=1 or r[7]!=0: return false
+	var s: FixedArray[u8,79]=fixed_new()
+	let _=at_packages_put(s: input, pos: 0, edit dst: s.as_mut_slice())
+	s[10]=9
+	s[26]=4
+	for i in 34..<38:
+		s[i]=255
+	s[58]=74
+	s[66]=1
+	s[74]=1
+	if at_discover_swift_sources(generation: 8, s: s.as_slice(), edit req: r.as_mut_slice(), edit dst: b.as_mut_slice())!=AT_PACKAGES_INVALID: return false
+	if at_discover_swift_sources(generation: 9, s: s.as_slice(), edit req: r.as_mut_slice(), edit dst: b.as_mut_slice())!=0 or r[2]!=0 or r[1]!=1: return false
+	s[18]=1
+	return at_discover_swift_sources(generation: 9, s: s.as_slice(), edit req: r.as_mut_slice(), edit dst: b.as_mut_slice())==AT_PACKAGES_INVALID
+
+pub fn test_at_help() -> bool:
+	facets fuel
+	if not at_packages_cache_flags(b"-pch-output-dir\n-cache-compile-job -cas-path\t-explicit-module-build"): return false
+	if at_packages_cache_flags(b"-pch-output-dir -cache-compile-job -cas-pathx -explicit-module-build"): return false
+	if not at_packages_clock_object(b"--fcache-compile-job -fcas-path="): return false
+	if at_packages_clock_object(b"-fcache-compile-job"): return false
+	if at_packages_clock_object(b"\xff"): return false
+	if at_packages_same_path(a: b"./out", b: b"out"): return false
+	if at_packages_same_path(a: b"/.out", b: b"/out"): return false
+	if at_packages_same_path(a: b"out", b: b"/out"): return false
+	if not at_packages_same_path(a: b"./out", b: b".//out///."): return false
+	if at_packages_framework_name(b"") or at_packages_framework_name(b"two-words"): return false
+	if not at_packages_framework_name(b"Tiles_2"): return false
+	if not at_packages_nested(b"framework") or at_packages_nested(b"bundle"): return false
+	var b: FixedArray[u8,3]=fixed_new()
+	if at_packages_adapter(mode: 0, s: b"", edit dst: b.as_mut_slice())!=AT_PACKAGES_INVALID: return false
+	if at_packages_views(mode: 1, s: b"", edit dst: b.as_mut_slice())!=AT_PACKAGES_INVALID: return false
+	return at_packages_has_local(b"\x01\x00\x00\x00\xff")==AT_PACKAGES_INVALID
+
+pub fn test_at_directory_suspension() -> bool:
+	facets fuel
+	let names=b"\x04\x00\x00\x00/app\x06\x00\x00\x00/bad/x"
+	if at_packages_under(s: names, path: 8, root: 0): return false
+	var b: FixedArray[u8,8]=fixed_new()
+	var req: FixedArray[u64,8]=fixed_new()
+	var s: FixedArray[u8,159]=fixed_new()
+	let _=at_packages_put(s: names, pos: 0, edit dst: s.as_mut_slice())
+	for i in 0..<2:
+		let p=18+69*i
+		s[p]=4
+		s[p+8]=as_u8(i)
+		s[p+16]=4
+		for j in 0..<4:
+			s[p+24+j]=255
+		s[p+48]=as_u8(p+64)
+		s[p+56]=as_u8(1+i*3)
+		s[p+64]=as_u8(1+i*3)
+	s[86]=1
+	let _=at_packages_put(s: b"/app", pos: 155, edit dst: s.as_mut_slice())
+	let n=at_discover_swift_sources(generation: 4, s: s.as_slice(), edit req: req.as_mut_slice(), edit dst: b.as_mut_slice())
+	return n==0 and req[2]==4 and req[1]==2 and req[7]==2
+
+pub fn test_at_invalid_frames() -> bool:
+	facets fuel
+	var b: FixedArray[u8,64]=fixed_new()
+	var index: FixedArray[u32,1]=fixed_new()
+	if at_packages_compile(mode: 0, s: b"1234", edit dst: b.as_mut_slice())!=AT_PACKAGES_INVALID: return false
+	if at_packages_sdk_select(store: b"", path: b"\xff.framework", edit dst: b.as_mut_slice(), edit duplicate: index.as_mut_slice())!=0: return false
+	if at_packages_sdk_select(store: b"bad", path: b"A.framework", edit dst: b.as_mut_slice(), edit duplicate: index.as_mut_slice())!=AT_PACKAGES_INVALID: return false
+	return at_packages_sdk_select(store: b"", path: b"/", edit dst: b.as_mut_slice(), edit duplicate: index.as_mut_slice())==AT_PACKAGES_INVALID
+
+pub fn test_at_interface_bounds() -> bool:
+	facets fuel
+	var b: FixedArray[u8,32]=fixed_new()
+	var r: FixedArray[u64,8]=fixed_new()
+	if at_packages_cached(b"\x01\x00\x00\x00x"): return false
+	if at_packages_cached(b"bad"): return false
+	if at_packages_cache_flags(b"\xff"): return false
+	var job=AtPackagesCopy(generation: 7, seq: 1, p: 0, status: 0, errno: 0, raw: 0, data: 0, saved: MS_NONE, module: 0, required: 0)
+	if at_packages_copy_effect(log: b"bad", op: 8, handle: 1, flags: 0, count: 16384, offset: 0, arg: b"", edit job:, edit req: r.as_mut_slice(), edit dst: b.as_mut_slice()): return false
+	if job.status!=99 or job.seq!=1 or job.p!=0: return false
+	if not at_packages_cached(b"\x12\x00\x00\x00-cache-compile-job"): return false
+	if at_packages_driver(mode: 0, s: b"bad", edit dst: b.as_mut_slice())!=AT_PACKAGES_INVALID: return false
+	if at_packages_interfaces(generation: 0, log: b"", edit req: r.as_mut_slice().take_mut(7), edit dst: b.as_mut_slice())!=AT_PACKAGES_INVALID: return false
+	return at_packages_interfaces(generation: 0, log: b"bad", edit req: r.as_mut_slice(), edit dst: b.as_mut_slice())==AT_PACKAGES_INVALID

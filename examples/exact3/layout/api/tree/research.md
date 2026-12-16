@@ -479,3 +479,199 @@ function-entry ledger also matched the earlier diagnostic run.
 The combined build in the d60235e72 archive used the same production
 inputs and produced a Wasm module with no imports. See REPORT.md for
 the native and Wasm counts. Only Linux x86-64 was available here.
+
+## Independent reviews and Update 5
+
+The Darwin review ran with 91ed8193 while our previous evidence still
+named 2f0700f0. After the merge I refreshed the pin and checked the
+tree's actual snapshot dependencies. The text module retained the
+path requested by the lead. The contents now match 006. Linking the
+new Unicode comparison against the archived 2f0700f0 tree reproduced
+the old error.
+
+```
+assertion `left == right` failed: U+0277 upper=true
+  left: [201, 183]
+ right: [234, 159, 157]
+```
+
+The two wrong-answer witnesses were committed before changing the
+bitmap. The empty insert and the pending-row projection returned 1
+and 2 respectively on native-o3, native-asan-ubsan and Pilot. The
+private planner comparison included clear inserts at word boundaries.
+
+```
+seed 0x9b709385 case 8 [9007199254872064, 1125899906842624, 74766790694912, 1073743872] op 0 index 256 to 17 marked false want false got true
+assertion `left == right` failed
+  left: [11909, 0, 0]
+ right: [0, 0, 0]
+```
+
+For the public transaction, calls 1 to 13 of the parameter sweep
+took three polls in Rust and four with the old adapter. Case 14 took
+four in both. Cases 15 to 20 took four in Rust and five in the old
+adapter. After the sparse bitmap fix, all 20 traces matched, as did
+66,869 insertions, 66,579 removals and 66,552 rotations. This comparison
+checks whether there is work. Separate shift and transaction cases
+exercise the resulting word edits.
+
+The new allocator test initially failed with return 2 on all arms.
+Reusing a two-word payload consumed the only fourteen-word block.
+Splitting the free range, coalescing both neighbours on final drop
+and extending a free tail on growth fixed the example. No live payload
+moves. The dense order loan shares the group and movement functions
+with the standalone representation. The old 56-word row is never
+allocated per physical tree slot for integrated order operations.
+
+The new per-method expectation distinguishes the entry for a field
+projection from one for key validation. Restoring each unmodified Rust
+method separately in two temporary copies produced these failures.
+
+```
+missing K entry for children
+missing K entry for hints
+```
+
+## Second mutation sample
+
+The sample uses seed 5 and two generated changes per implementation
+file. The first run exposed a missing assertion about clearing every
+word of a completed text checkpoint. It also exposed missing checks
+for the initial and decoded column flags and both short buffers in
+tree initialization.
+
+The bitmap mutation at line 135 forced every shift to return pending,
+even when the caller supplied a credit. The polling fixture kept
+retrying with one unit. I terminated the two stalled native arms in
+my temporary mutant copy. I excluded that attempt from the result.
+The updated fixture fails if an incomplete shift leaves credit unused.
+It also retains the original comparison of words written and credits
+spent. The same change is retried in an independent mutation run.
+
+The subsequent order fixture moves the first item across two groups
+of 65. It checks lengths 64 and 66, the permutation and the number
+of ordinal writes. Tests of calculation-table import reject a short
+input and two occupied states, then accept the same input in an empty
+session. Grid contributions now distinguish all eight track tags.
+Tests distinguish the contents keyword bucket from flex, block and
+out-of-flow uses and the anonymous key from its owner. A shared style
+cannot consume a reference while the row loan is full. A local text
+change that crosses a refusal boundary must report its ancestor once
+and preserve eleven bytes across two words.
+
+## Update 5 reproduction
+
+The first archive at 57a646087 used a fresh compiler cache and target.
+The K build passed with the Rust tree, lane name and base override
+unset. The complete Linux check then passed with 161 main and 14
+boundary cases, 349 of 349 production entries and the stock suites.
+The two manifests matched across all 49,098 files.
+
+I also replaced the local text file in a disposable copy with the old
+snapshot. My first direct probe passed an unresolved relative parent
+in TREE_API. Its lookup of api/base/snapshot failed with FileNotFoundError.
+The audit script supplies an absolute parent from pwd. With that path,
+the snapshot check rejected the old copy with this diagnostic.
+
+```
+AssertionError: (PosixPath('$COPY/vendor/base/002/text.lsrk'), '006', ['001', '002'])
+```
+
+Restoring 006 passed the check of all seven base modules. The main
+check and the K-only build run the same guard. All ten Python files
+parsed using the Python 3.9 grammar under Linux. This does not verify
+the system linker or SDK on Darwin.
+
+## Adapter checks and audit runner
+
+I added direct checks of the K functions used to marshal the adapter.
+They cover all four refusal-walk results, all replacement masks, search
+sentinels, a shift with a carry across a word boundary and the second
+poll of that shift. They also cover missing capacity at initialization,
+an undersized output, invalid text, node projections, writable versus
+read-only anonymous keys, ages, paragraph limits and proof changes.
+The separate diagnostic build observed 349 production entries and
+24 entries from the three adapter K files.
+
+I edited the audit loop to include those three K files while a running
+shell was reading the previous version. The ten production rechecks
+wrote all 20 results and then that shell exited 2 with this error.
+
+```
+./oracle/audit.sh: line 16: unexpected EOF while looking for matching `"'
+```
+
+The revised script passed bash -n and the separate three-file run.
+For the combined sample I used the script and sources from a single
+unchanging archive. The audit is separate from the 29 deterministic
+mutations in check.sh. It leaves every survivor visible even when the
+change is equivalent.
+
+The archived audit of a35e4eccc completed with 35 refusals and one
+equivalent survivor in 36 seeded changes. All 18 reports recorded zero
+timeouts. The sampled sites, substitutions and results match the
+committed ledger. The audit exited 1 with the following output.
+
+```
+kmutate: heap.lsrk: 2 seeded, 1 refused, 0 timed out, 1 SURVIVED
+  SURVIVED heap.lsrk:49  `<` -> `<=`   while next!=0 and next<id:
+```
+
+The merge of 7ed7c602af brought in the updated parent journal service,
+the cold drain and the text group's refreshed Unicode module. I compared
+the joined tree and main replay against the archived inputs byte for
+byte. The transaction and graph sources selected by limits.py and the
+Rust overlay helper were unchanged. The parent build at 8962c013c1
+reported both copies of text matching 005 and 006. Both targets approved
+7,513 of 13,120 sites and the linked Wasm had zero imports.
+
+The full gate in the clean a35e4eccc archive passed 161 main and 27
+boundary tests with one shared case, and the integrated release suites
+passed 112 layout and 67 flex cases. All 49,100 source hashes matched
+before and after. The last direct replay entered all 373 instrumented
+functions. The new evidence and entry ledger are copied from this run.
+
+My separate bookkeeping assertion that every line of answers.txt is a
+three-arm fixture initially failed with AssertionError. There are 138
+Rust records. The generator includes 136 in the main replay. The order
+records at 8,192 and 65,536 children run in large.rs and large.mjs along
+with the six smaller cases. I checked the two sizes, the eight trace
+count and the 136 generated test count against the archived evidence.
+The reference answers file is unchanged.
+
+## Third audit and compiler 3214567e
+
+The raw length witness in d19e4cdd28 printed `4294967295 ok` and
+panicked on the next value with `TryFromIntError(PosOverflow)`. It
+exercised the adapter conversion with a synthetic length. Native
+values, the K page test and the linked contents traces are described
+in AUDIT-RESPONSE.md. The new scan writes a nine-word checkpoint
+and requests one bounded loan. The reference already used 16384
+bytes per step. Restored texts keep their old revision.
+
+Two independent release archives rebuilt from 75231b7cae with M4 and
+M6 in K failed the linked checks at MAX-1 and the visible wrapper.
+One returned the exhaustion payload instead of MAX. The second lost
+the anonymous key and completed a step early. The unmodified build
+passed 165 main cases, 34 method checks, 63 binding checks and both
+stock suites. Subsequent commits migrated transaction storage and
+extended coverage. Direct runs after the style and leaf changes
+rejected 67 and 69 binding bypasses respectively.
+
+The first sample of fields.lsrk and undo.lsrk exited 1. The flex factor
+comparison at line 315 changed `or` to `and`, losing floating point
+equality on signed zero and NaN. Both factors now have equality,
+inequality and NaN witnesses. The guard at undo.lsrk line 159 had the
+same mutation. The rollback trace now refuses restoration before the
+orphan walk has been undone and verifies the ticket is still usable.
+Both files passed on resampling. The first state.lsrk sweep exited 1
+at line 269 when a mutant accepted the wrong dependency count. The
+limits suite now exercises every length from 0 to 9 for all three tags.
+
+The parent API command stopped with `AssertionError: update the
+recorded compiler pin`. Its recorded pin was 335a4d45. The group run
+uses 3214567e. The boolean import and a callback with an actual named
+K callee now check. Without the named caller the callback probe gave
+LSR0105. The void finalizer and stored slice still fail as described
+in BLOCKERS.md. The reviewer used Darwin. The Linux native linker
+dry run checked the Clang override without an Apple SDK.

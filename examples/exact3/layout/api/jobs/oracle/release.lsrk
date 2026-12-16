@@ -58,7 +58,7 @@ pub fn test_la_jobs_release_protocol() -> bool:
 pub fn test_la_jobs_release_owner() -> bool:
 	facets fuel
 	if la_release_capacity(0)!=5 or la_release_capacity(4)!=5 or la_release_capacity(5)!=10: return false
-	if la_release_capacity(0x7fffffff)!=0xfffffffe or la_release_capacity(0x80000000)!=0: return false
+	if la_release_capacity(0x7fffffff)!=0xfffffffe or la_release_capacity(0x80000000)!=4294967296 or la_release_capacity(0x8000000000000000)!=0: return false
 	var q: FixedArray[u32, 7]=fixed_new()
 	var live=la_layout_releases_job(owner_id: 2, edit links: q.as_mut_slice(), owned: false)
 	if la_live_job_access(links: q.as_slice(), owner: 1, live:): return false
@@ -112,3 +112,49 @@ pub fn test_la_jobs_bad_completion() -> bool:
 	if la_layout_releases_poll(edit links: q.as_mut_slice(), edit budget: b, shutdown: false, cursor: (31<<8)|11, reply: false)!=((31<<8)|12): return false
 	if la_layout_releases_poll(edit links: q.as_mut_slice(), edit budget: b, shutdown: false, cursor: (31<<8)|22, reply: true)!=23: return false
 	return b.remaining==4 and q[2]==5
+
+pub fn test_la_jobs_release_reuse() -> bool:
+	facets fuel
+	var q: FixedArray[u32, 10]=fixed_new()
+	var b=la_budget_new(2000)
+	for round in 0..<1000:
+		let a=la_layout_releases_job(owner_id: 3, edit links: q.as_mut_slice(), owned: false)
+		let z=la_layout_releases_job(owner_id: 3, edit links: q.as_mut_slice(), owned: false)
+		if a.slot+z.slot!=11 or a.slot==z.slot or q[4]!=7 or q[3]!=0: return false
+		if not la_live_job_handoff(edit links: q.as_mut_slice(), slot: a.slot): return false
+		if not la_live_job_handoff(edit links: q.as_mut_slice(), slot: z.slot): return false
+		for i in 0..<2:
+			let slot=la_layout_releases_step(edit links: q.as_mut_slice(), edit budget: b)
+			if not la_layout_releases_finish(edit links: q.as_mut_slice(), slot:): return false
+		if q[3]!=z.slot or q[z.slot]!=a.slot or q[a.slot]!=0: return false
+	return b.remaining==0 and q[0]==0 and q[1]==0 and q[2]==0
+
+pub fn test_la_jobs_wide_release() -> bool:
+	facets fuel
+	var h: FixedArray[u64, 7]=fixed_new()
+	h[4]=0xffffffff
+	if la_release_open(edit h: h.as_mut_slice(), free_next: 0, capacity: 0xffffffff)!=0: return false
+	let a=la_release_open(edit h: h.as_mut_slice(), free_next: 0, capacity: 4294967300)
+	let z=la_release_open(edit h: h.as_mut_slice(), free_next: 0, capacity: 4294967300)
+	if a!=4294967296 or z!=4294967297 or h[5]!=z or h[6]!=z: return false
+	if la_release_close(edit h: h.as_mut_slice(), slot: a, link: a, owned: false, retire: true): return false
+	if la_release_close(edit h: h.as_mut_slice(), slot: a, link: z, owned: true, retire: true): return false
+	if la_release_access(slot: 0, link: 0): return false
+	if not la_release_close(edit h: h.as_mut_slice(), slot: a, link: a, owned: true, retire: true): return false
+	if not la_release_close(edit h: h.as_mut_slice(), slot: z, link: z, owned: false, retire: false): return false
+	if h[5]!=a or h[6]!=z or h[0]!=a or h[1]!=z: return false
+	var b=la_budget_new(0)
+	if la_release_poll(edit h: h.as_mut_slice(), head_next: z, edit b:, shutdown: false, cursor: 0, reply: false)!=26: return false
+	if la_release_poll(edit h: h.as_mut_slice(), head_next: z, edit b:, shutdown: true, cursor: 0, reply: false)!=24: return false
+	if h[2]!=a or h[0]!=z or b.spent!=1: return false
+	if la_release_poll(edit h: h.as_mut_slice(), head_next: 0, edit b:, shutdown: true, cursor: 24, reply: false)!=1: return false
+	if la_release_poll(edit h: h.as_mut_slice(), head_next: 0, edit b:, shutdown: false, cursor: 27, reply: false)!=27: return false
+	if la_release_poll(edit h: h.as_mut_slice(), head_next: 0, edit b:, shutdown: false, cursor: 10, reply: false)!=11: return false
+	if la_release_poll(edit h: h.as_mut_slice(), head_next: 0, edit b:, shutdown: false, cursor: 10, reply: true)!=10: return false
+	if la_release_poll(edit h: h.as_mut_slice(), head_next: 0, edit b:, shutdown: false, cursor: 23, reply: false)!=24: return false
+	if h[0]!=0 or h[1]!=0 or h[2]!=z or h[3]!=a or h[5]!=a or h[6]!=0: return false
+	if la_release_poll(edit h: h.as_mut_slice(), head_next: 0, edit b:, shutdown: false, cursor: 23, reply: false)!=25: return false
+	if h[5]!=z or h[6]!=a or h[3]!=z or h[2]!=0: return false
+	if la_release_poll(edit h: h.as_mut_slice(), head_next: 0, edit b:, shutdown: false, cursor: 23, reply: false)!=27: return false
+	if la_release_open(edit h: h.as_mut_slice(), free_next: a, capacity: z)!=z or h[3]!=a: return false
+	return la_release_open(edit h: h.as_mut_slice(), free_next: 0, capacity: z)==a and h[3]==0 and h[4]==z

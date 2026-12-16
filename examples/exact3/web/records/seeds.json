@@ -142,6 +142,21 @@
       "test": "laser_test_web_records_fields_write"
     },
     {
+      "before": "let added=host_write(edit w:, edit dst:, s:)",
+      "after": "let added=host_write(edit w:, edit dst:, s: b\"\")",
+      "test": "laser_test_web_records_diagnostic_34"
+    },
+    {
+      "before": "let added=host_quote(edit w:, edit dst:, s:)",
+      "after": "let added=host_quote(edit w:, edit dst:, s: b\"\")",
+      "test": "laser_test_web_records_diagnostic_34"
+    },
+    {
+      "before": "let added=host_dec(edit w:, edit dst:, x:)",
+      "after": "let added=host_dec(edit w:, edit dst:, x: 0)",
+      "test": "laser_test_web_records_compiler_46"
+    },
+    {
       "before": "file.tail(begin).take(limit-begin)",
       "after": "file.tail(begin)",
       "test": "test_web_records_compiler_edge_53",

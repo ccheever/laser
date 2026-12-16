@@ -2,14 +2,23 @@ use exact_game_core::*;
 #[derive(Clone, Copy, Data)]
 struct Sample(u32);
 #[derive(Clone, Copy, Data)]
-struct Source(u32);
+struct Source([u8; 4]);
+impl AsRef<[u8]> for Source {
+    fn as_ref(&self) -> &[u8] {
+        &self.0
+    }
+}
+#[derive(Clone, Copy, Data)]
+struct Calculated(u32);
+#[derive(Clone, Copy, Data)]
+struct Next(u32);
 #[derive(Clone, Copy)]
 struct Output;
 impl Rebuild for Output {
     const READS: &'static [u64] = &[Source::ID];
     fn rebuild(_: &mut World, _: Cleared<'_>) {}
 }
-components! { saved: [Sample], resources: [Source], derived: [Output] }
+components! { saved: [Sample], resources: [Source, Calculated, Next], derived: [Output] }
 struct Example;
 impl Game for Example {
     type Args = ();
@@ -17,7 +26,7 @@ impl Game for Example {
         Registration::new().list(list())
     }
     fn setup(w: &mut World, _: &()) {
-        w.insert_resource(Source(1));
+        w.insert_resource(Source([1; 4]));
         let e = w.spawn(Sample(2));
         schema_marks::<Sample>(w, e);
     }
@@ -38,13 +47,19 @@ fn main() {
     if r.lists().len() != 2 {
         return;
     }
+    let inputs = r
+        .clone()
+        .supplied::<Next>(|item, _| Ok(item))
+        .computed::<Calculated, ()>(|_| Calculated(1))
+        .supplied::<Source>(|item, _| Ok(item));
+    println!("supplied {:?}", inputs.supplied_ids().collect::<Vec<_>>());
     println!("saved {}", r.saved_column(Sample::ID).is_some());
     let mut dst = data::Writer::new();
     let result = r.read_rows(Sample::ID, 1, &7u32.to_le_bytes(), &mut dst);
     println!("rows {result:?} {:?}", dst.as_bytes());
     println!("message {}", SimError::DuplicateList { name: "test" });
     println!("cost {:?}", Local.checkpoint_cost());
-    schema_observe(r, Sample::ID);
+    schema_observe(r, Sample::ID, Source([0, 255, 31, 1]));
     if let Err(e) = Sim::new::<Example>((), 1, Identity::default()) {
         println!("setup {e:?}");
     }

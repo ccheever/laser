@@ -2,13 +2,52 @@
 // at the right ordinal. The crypto tests replay each distinct tuple.
 fn trust_replay(data,answers,expected: Slice[u8]) -> bool:
   facets no_gc, fuel
+  return trust_replay_into(data:,answers:,expected:,size: 16480+data.len)
+
+// The reply into `size` output bytes: the adapter passes 16480 plus the
+// request length, enough for any published epoch list.
+fn trust_replay_into(data,answers,expected: Slice[u8],size: u32) -> bool:
+  facets no_gc, fuel
+  if size>65536: return false
   var r: FixedArray[u64,17]=fixed_new()
-  var dst: FixedArray[u8,16480]=fixed_new()
-  let status=trust_dispatch(data:,answers:,edit reply: r.as_mut_slice(),edit dst: dst.as_mut_slice())
+  var dst: FixedArray[u8,65536]=fixed_new()
+  var status: u32=0
+  if true:
+    let d=dst.as_mut_slice()
+    status=trust_dispatch(data:,answers:,edit reply: r.as_mut_slice(),edit dst: d.take_mut(size))
   if as_u64(status)!=expected.read_u64_le(0): return false
   for i in 0..<17:
     if r[i]!=expected.read_u64_le(i*8): return false
   return trust_equal(a: expected,x: 136,b: dst.as_slice(),y: 0,n: expected.len-136)
+
+// Published state longer than the fixed reply: exactly enough output bytes
+// give Rust's answer, one to three bytes fewer are refused.
+fn trust_replay_fit(data,answers,expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if not trust_replay_into(data:,answers:,expected:,size: expected.len-136): return false
+  var r: FixedArray[u64,17]=fixed_new()
+  var dst: FixedArray[u8,65536]=fixed_new()
+  let d=dst.as_mut_slice()
+  for less in 1..<4:
+    if trust_dispatch(data:,answers:,edit reply: r.as_mut_slice(),edit dst: d.take_mut(expected.len-136-less))!=99: return false
+  return true
+
+// K stops with 98 and asks for exactly the verifier call Rust made next.
+fn trust_replay_request(data,answers,want: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var r: FixedArray[u64,17]=fixed_new()
+  var dst: FixedArray[u8,16480]=fixed_new()
+  if trust_dispatch(data:,answers:,edit reply: r.as_mut_slice(),edit dst: dst.as_mut_slice())!=98: return false
+  if r[0]!=98 or r[2]!=as_u64(want.len-96) or r[3]!=0: return false
+  for j in 5..<17:
+    if r[j]!=0: return false
+  return trust_equal(a: want,x: 0,b: dst.as_slice(),y: 0,n: want.len)
+
+fn trust_replay_refused(data,answers: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var r: FixedArray[u64,17]=fixed_new()
+  var dst: FixedArray[u8,16480]=fixed_new()
+  return trust_dispatch(data:,answers:,edit reply: r.as_mut_slice(),edit dst: dst.as_mut_slice())==99
 
 fn trust_replay_ed(pair: Slice[u8],valid: bool) -> bool:
   facets no_gc, fuel
@@ -33,26 +72,156 @@ fn trust_replay_id(key,want: Slice[u8]) -> bool:
   if trust_key_id(key:,edit dst: dst.as_mut_slice())!=64: return false
   return trust_equal(a: dst.as_slice(),x: 0,b: want,y: 0,n: 64)
 
+fn trust_replay_write(role: u32,s: Slice[u8],m: Slice[u64],bin: Slice[u8],edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if role==1: return trust_serialize_root(s:,m:,bin:,edit dst:)
+  if role==2: return trust_serialize_targets(s:,m:,bin:,edit dst:)
+  return trust_serialize_timestamp(s:,m:,bin:,edit dst:)
+
+// The writer refuses the parsed metadata with one label or role number
+// pushed past what it can hold (`slot` set to `value`).
+fn trust_replay_refuses(role,slot: u32,value: u64,s: Slice[u8],m: Slice[u64],bin: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var c: FixedArray[u64,32]=fixed_new()
+  var dst: FixedArray[u8,16384]=fixed_new()
+  for i in 0..<32:
+    c[i]=m[i]
+  c[slot]=value
+  return trust_replay_write(role:,s:,m: c.as_slice(),bin:,edit dst: dst.as_mut_slice())==0
+
+// The writer accepts the parsed metadata with `slot` set to `value`.
+fn trust_replay_accepts(role,slot: u32,value: u64,s: Slice[u8],m: Slice[u64],bin: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var c: FixedArray[u64,32]=fixed_new()
+  var dst: FixedArray[u8,16384]=fixed_new()
+  for i in 0..<32:
+    c[i]=m[i]
+  c[slot]=value
+  return trust_replay_write(role:,s:,m: c.as_slice(),bin:,edit dst: dst.as_mut_slice())>0
+
+// A root written from caller rows (slot 30 set), as the adapter writes
+// Rust-built metadata: each role's keys as a u32 ID length, the hex ID and
+// the key, taken from the parsed bank. The text must be the document's.
+fn trust_replay_rows(s: Slice[u8],m: Slice[u64],bin: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var c: FixedArray[u64,32]=fixed_new()
+  var rows: FixedArray[u8,2400]=fixed_new()
+  var dst: FixedArray[u8,16384]=fixed_new()
+  for i in 0..<32:
+    c[i]=m[i]
+  var p: u32=0
+  for role in 0..<3:
+    c[26+role]=as_u64(p)
+    let count=as_u32(m[14+role*2])
+    for i in 0..<count:
+      let base=96+role*512+i*64
+      rows[p]=64
+      if true:
+        let r=rows.as_mut_slice()
+        let at=bin.tail(base)
+        let into=r.tail_mut(p+4)
+        if trust_encode(bytes: at.take(32),edit dst: into.take_mut(64))!=64: return false
+      for j in 0..<32:
+        rows[p+68+j]=bin[base+32+j]
+      p+=100
+  c[30]=1
+  let ra=rows.as_slice()
+  let n=trust_serialize_root(s:,m: c.as_slice(),bin: ra.take(p),edit dst: dst.as_mut_slice())
+  if as_u64(n)!=m[1] or not trust_equal(a: dst.as_slice(),x: 0,b: s,y: 0,n: n): return false
+  // Rows cut short, and a list start past 32 bits, are refused.
+  if p>0 and trust_serialize_root(s:,m: c.as_slice(),bin: ra.take(p-1),edit dst: dst.as_mut_slice())!=0: return false
+  // A role's start pushed up by exactly 2^32 must be refused, not truncated
+  // back to the right start.
+  for role in 0..<3:
+    c[26+role]=c[26+role]+4294967296
+    if trust_serialize_root(s:,m: c.as_slice(),bin: ra.take(p),edit dst: dst.as_mut_slice())!=0: return false
+    c[26+role]=c[26+role]-4294967296
+  return true
+
+// The domain label made invalid UTF-8 is refused.
+fn trust_replay_bad_label(role: u32,s: Slice[u8],m: Slice[u64],bin: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var t: FixedArray[u8,16384]=fixed_new()
+  var dst: FixedArray[u8,16384]=fixed_new()
+  for i in 0..<s.len:
+    t[i]=s[i]
+  t[as_u32(m[3])]=255
+  let ta=t.as_slice()
+  return trust_replay_write(role:,s: ta.take(s.len),m:,bin:,edit dst: dst.as_mut_slice())==0
+
+// Each document is parsed with the layout's storage and with one word or byte
+// less, written back exactly and into one byte less, and written again from
+// metadata a caller has pushed past each label and role bound. A payload
+// refusal leaves an envelope that encodes back to the same bytes.
 fn trust_replay_doc(role,err: u32,s: Slice[u8]) -> bool:
   facets no_gc, fuel
-  var m: FixedArray[u64,32]=fixed_new()
-  var bin: FixedArray[u8,3168]=fixed_new()
-  var dst: FixedArray[u8,16384]=fixed_new()
-  let code=trust_parse(s:,role:,limit: 16384,edit meta: m.as_mut_slice(),edit bytes: bin.as_mut_slice())
+  var mm: FixedArray[u64,33]=fixed_new()
+  var bb: FixedArray[u8,3169]=fixed_new()
+  var dd: FixedArray[u8,16384]=fixed_new()
+  if true:
+    let ms=mm.as_mut_slice()
+    let bs=bb.as_mut_slice()
+    if trust_parse(s:,role:,limit: 16384,edit meta: ms.take_mut(31),edit bytes: bs.take_mut(3168))!=99: return false
+    if trust_parse(s:,role:,limit: 16384,edit meta: ms.take_mut(32),edit bytes: bs.take_mut(3167))!=99: return false
+    if trust_parse(s:,role: 4,limit: 16384,edit meta: ms.take_mut(32),edit bytes: bs.take_mut(3168))!=99: return false
+  mm[31]=7
+  let code=trust_parse(s:,role:,limit: 16384,edit meta: mm.as_mut_slice(),edit bytes: bb.as_mut_slice())
   if code!=err: return false
+  if code==0 and (mm[0]!=as_u64(role) or mm[24]>1 or mm[25]>1): return false
   if code!=0:
+    if mm[31]!=7: return false
     // A refusal of the envelope itself (too many signatures) is the same
-    // refusal as an envelope; a payload refusal leaves an envelope to encode.
-    let envelope=trust_parse(s:,role: 0,limit: 16384,edit meta: m.as_mut_slice(),edit bytes: bin.as_mut_slice())
+    // refusal as an envelope.
+    let envelope=trust_parse(s:,role: 0,limit: 16384,edit meta: mm.as_mut_slice(),edit bytes: bb.as_mut_slice())
     if envelope!=0: return envelope==err
   else:
-    var n: u32=0
+    if mm[31]!=0: return false
+    let ma=mm.as_slice()
+    let m=ma.take(32)
+    let ba=bb.as_slice()
+    let bin=ba.take(3168)
+    let n=trust_replay_write(role:,s:,m:,bin:,edit dst: dd.as_mut_slice())
+    if as_u64(n)!=m[1] or not trust_equal(a: dd.as_slice(),x: 0,b: s,y: 0,n: n): return false
+    if true:
+      let ds=dd.as_mut_slice()
+      if trust_replay_write(role:,s:,m:,bin:,edit dst: ds.take_mut(n-1))!=0: return false
+    if trust_replay_write(role:,s:,m: ma.take(31),bin:,edit dst: dd.as_mut_slice())!=0: return false
+    if trust_replay_write(role:,s:,m:,bin: ba.take(3167),edit dst: dd.as_mut_slice())!=0: return false
+    // The domain label: past 32 bits, past the text, empty at its end.
+    if not trust_replay_refuses(role:,slot: 3,value: 4294967296,s:,m:,bin:): return false
+    if not trust_replay_refuses(role:,slot: 4,value: 4294967296,s:,m:,bin:): return false
+    if not trust_replay_refuses(role:,slot: 3,value: as_u64(s.len)+1,s:,m:,bin:): return false
+    if not trust_replay_refuses(role:,slot: 4,value: as_u64(s.len)-m[3]+1,s:,m:,bin:): return false
+    if not trust_replay_accepts(role:,slot: 4,value: as_u64(s.len)-m[3],s:,m:,bin:): return false
+    if not trust_replay_refuses(role:,slot: 6,value: 4294967296,s:,m:,bin:): return false
+    if not trust_replay_bad_label(role:,s:,m:,bin:): return false
+    if true:
+      // An empty label at the end of the text.
+      var c: FixedArray[u64,32]=fixed_new()
+      for i in 0..<32:
+        c[i]=m[i]
+      c[3]=as_u64(s.len)
+      c[4]=0
+      if trust_replay_write(role:,s:,m: c.as_slice(),bin:,edit dst: dd.as_mut_slice())==0: return false
+    if true:
+      // Storage that ends inside the header and inside the domain label.
+      let ds=dd.as_mut_slice()
+      if trust_replay_write(role:,s:,m:,bin:,edit dst: ds.take_mut(19))!=0: return false
+      if trust_replay_write(role:,s:,m:,bin:,edit dst: ds.take_mut(30))!=0: return false
+    if role==2 and not trust_replay_refuses(role:,slot: 22,value: 4294967296,s:,m:,bin:): return false
     if role==1:
-      n=trust_serialize_root(s:,m: m.as_slice(),bin: bin.as_slice(),edit dst: dst.as_mut_slice())
-    else if role==2:
-      n=trust_serialize_targets(s:,m: m.as_slice(),bin: bin.as_slice(),edit dst: dst.as_mut_slice())
-    else:
-      n=trust_serialize_timestamp(s:,m: m.as_slice(),bin: bin.as_slice(),edit dst: dst.as_mut_slice())
-    if as_u64(n)!=m[1] or not trust_equal(a: dst.as_slice(),x: 0,b: s,y: 0,n: n): return false
-  let written=trust_encode_envelope(payload: s.take(as_u32(m[1])),bin: bin.as_slice(),count: as_u32(m[2]),edit dst: dst.as_mut_slice())
-  return written==s.len and trust_equal(a: dst.as_slice(),x: 0,b: s,y: 0,n: written)
+      // A role's threshold past a byte and its key count past the bank.
+      if not trust_replay_refuses(role:,slot: 13,value: 256,s:,m:,bin:): return false
+      if not trust_replay_accepts(role:,slot: 13,value: 255,s:,m:,bin:): return false
+      if not trust_replay_refuses(role:,slot: 16,value: 9,s:,m:,bin:): return false
+      if not trust_replay_accepts(role:,slot: 16,value: 8,s:,m:,bin:): return false
+      if not trust_replay_refuses(role:,slot: 18,value: 4294967296,s:,m:,bin:): return false
+      if not trust_replay_refuses(role:,slot: 10,value: 3,s:,m:,bin:): return false
+      if not trust_replay_rows(s:,m:,bin:): return false
+  let written=trust_encode_envelope(payload: s.take(as_u32(mm[1])),bin: bb.as_slice(),count: as_u32(mm[2]),edit dst: dd.as_mut_slice())
+  if written!=s.len or not trust_equal(a: dd.as_slice(),x: 0,b: s,y: 0,n: written): return false
+  if true:
+    let ds=dd.as_mut_slice()
+    if trust_encode_envelope(payload: s.take(as_u32(mm[1])),bin: bb.as_slice(),count: as_u32(mm[2]),edit dst: ds.take_mut(written-1))!=0: return false
+  if trust_encode_envelope(payload: s.take(as_u32(mm[1])),bin: bb.as_slice(),count: 17,edit dst: dd.as_mut_slice())!=0: return false
+  return trust_encode_envelope(payload: s.take(as_u32(mm[1])),bin: bb.as_slice(),count: 16,edit dst: dd.as_mut_slice())>0

@@ -1,0 +1,81 @@
+from "xtc_authenticated.lsrk" import XtcAuthenticatedFloor, xtc_authenticated_new, xtc_authenticated_bind, xtc_authenticated_behind
+
+// The low word is the number of diagnostic bytes. The high word is
+// 1 for trust-refused and 2 for immutable-conflict. 255 means misuse.
+fn xtc_guard_error(kind,n: u32) -> u64:
+	return (as_u64(kind)<<32)|as_u64(n)
+
+fn xtc_guard_same(left,right: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return left.len==right.len and left.eq_at(0,right)
+
+// Mode 0 checks the root header alone. Mode 1 enforces the signer
+// floor. Mode 2 permits forward repair but still refuses equivocation.
+// pin is absent or [root version, targets seq, timestamp seq, time].
+// live contains two (kind,sequence) pairs followed by the clock.
+@export_abi
+pub fn xtc_origin_signer(mode: u32,migrated: bool,version: u64,domain,channel,chain,realm,stream: Slice[u8],pin: Slice[u64],root_hash,target_hash,stamp_hash: Slice[u8],edit live: Slice[u64],edit targets: Slice[u8],edit stamp: Slice[u8],edit why: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if mode>2 or live.len!=5 or why.len<160: return 255
+	if pin.len==0: return 0
+	if pin.len!=4 or root_hash.len!=32 or target_hash.len!=32: return 255
+	if chain.len!=0 and chain.len!=32: return 255
+	if stamp_hash.len!=0 and stamp_hash.len!=32: return 255
+	if targets.len!=32 or stamp.len!=32: return 255
+	var floor=xtc_authenticated_new()
+	if not xtc_authenticated_bind(edit row: floor,migrated:,live:,snapshot: 0): return 255
+	if not xtc_guard_same(left: domain,right: realm) or not xtc_guard_same(left: channel,right: stream):
+		return xtc_guard_error(kind: 1,n: xtc_origin_put(edit dst: why,off: 0,text: b"signer trust floor domain/channel disagrees with active root"))
+	if version<pin[0]:
+		var p=xtc_origin_put(edit dst: why,off: 0,text: b"refusing root downgrade below signer floor v")
+		p=xtc_origin_number(edit dst: why,off: p,seq: pin[0])
+		p=xtc_origin_put(edit dst: why,off: p,text: b" (candidate v")
+		p=xtc_origin_number(edit dst: why,off: p,seq: version)
+		return xtc_guard_error(kind: 1,n: xtc_origin_put(edit dst: why,off: p,text: b")"))
+	if not xtc_guard_same(left: chain,right: root_hash):
+		let at=xtc_origin_put(edit dst: why,off: 0,text: b"refusing root chain divergence from signer floor pinned at v")
+		return xtc_guard_error(kind: 2,n: xtc_origin_number(edit dst: why,off: at,seq: pin[0]))
+	if mode==0: return 0
+	if xtc_authenticated_behind(row: floor,mode:,version:,pin:,target_hash:,stamp_hash:,targets:,stamp:):
+		let n=xtc_origin_put(edit dst: why,off: 0,text: b"origin trust metadata is behind or inconsistent with signer floor; run --repair-head ... --trust-bridge to recover forward")
+		return xtc_guard_error(kind: 1,n:)
+	// A successful targets merge remains visible on a later timestamp
+	// conflict. The clock advances only after both merges succeed.
+	let t=xtc_origin_merge(timestamp: false,seq: pin[1],hash: target_hash,edit current: live.take_mut(2),edit digest: targets,edit reason: why)
+	if t!=0: return xtc_guard_error(kind: 2,n: t)
+	let u=xtc_origin_merge(timestamp: true,seq: pin[2],hash: stamp_hash,edit current: live.tail_mut(2).take_mut(2),edit digest: stamp,edit reason: why)
+	if u!=0: return xtc_guard_error(kind: 2,n: u)
+	if pin[3]>live[4]: live[4]=pin[3]
+	return 0
+
+// Pair the issued time, timestamp sequence and target sequence with
+// their independent checkpoint bounds. Failure order follows the pin.
+@export_abi
+pub fn xtc_origin_bound(label: Slice[u8],values: Slice[u64],actual,expected,target,pinned: Slice[u8],edit why: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if values.len!=6 or actual.len!=32 or target.len!=32 or pinned.len!=32: return 255
+	if expected.len!=0 and expected.len!=32: return 255
+	if why.len<128 or label.len>why.len-128: return 255
+	var p=xtc_origin_put(edit dst: why,off: 0,text: label)
+	if values[0]>values[1]:
+		p=xtc_origin_put(edit dst: why,off: p,text: b" issued_at ")
+		p=xtc_origin_number(edit dst: why,off: p,seq: values[0])
+		p=xtc_origin_put(edit dst: why,off: p,text: b" exceeds targets-signed checkpoint time floor ")
+		return xtc_guard_error(kind: 1,n: xtc_origin_number(edit dst: why,off: p,seq: values[1]))
+	if values[2]>values[3]:
+		p=xtc_origin_put(edit dst: why,off: p,text: b" seq ")
+		p=xtc_origin_number(edit dst: why,off: p,seq: values[2])
+		p=xtc_origin_put(edit dst: why,off: p,text: b" exceeds targets-signed checkpoint floor ")
+		return xtc_guard_error(kind: 1,n: xtc_origin_number(edit dst: why,off: p,seq: values[3]))
+	if values[2]==values[3] and not xtc_guard_same(left: expected,right: actual):
+		p=xtc_origin_put(edit dst: why,off: p,text: b" equivocates with targets-signed checkpoint at seq ")
+		return xtc_guard_error(kind: 2,n: xtc_origin_number(edit dst: why,off: p,seq: values[2]))
+	if values[4]>values[5]:
+		p=xtc_origin_put(edit dst: why,off: p,text: b" targets_sequence ")
+		p=xtc_origin_number(edit dst: why,off: p,seq: values[4])
+		p=xtc_origin_put(edit dst: why,off: p,text: b" exceeds targets-signed checkpoint floor ")
+		return xtc_guard_error(kind: 1,n: xtc_origin_number(edit dst: why,off: p,seq: values[5]))
+	if values[4]==values[5] and not target.eq_at(0,pinned):
+		p=xtc_origin_put(edit dst: why,off: p,text: b" targets_sha256 equivocates with targets-signed checkpoint at targets seq ")
+		return xtc_guard_error(kind: 2,n: xtc_origin_number(edit dst: why,off: p,seq: values[4]))
+	return 0

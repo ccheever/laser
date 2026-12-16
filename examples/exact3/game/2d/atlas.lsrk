@@ -1,11 +1,17 @@
-@export_abi
-pub fn g2_atlas_new(w, h, cols, rows: u32, bytes: u64) -> u32:
+fn g2_atlas_admit(w, h, cols, rows: u32, bytes: u64, checked: bool) -> u32:
 	let pixels=as_u64(w)*%as_u64(h)
-	if pixels>0x3fffffffffffffff: return 2
+	if checked and pixels>0x3fffffffffffffff: return 2
 	if pixels==0 or (pixels<<2)!=bytes: return 200
 	if cols==0 or rows==0: return 201
 	if w%cols!=0 or h%rows!=0: return 201
 	return 0
+
+// The expected byte count is part of E0200 even when usize wraps.
+@export_abi
+pub fn g2_atlas_new(w, h, cols, rows: u32, bytes: u64, checked: bool, edit expected: Slice[u64]) -> u32:
+	if expected.len!=1: return 1
+	expected[0]=(as_u64(w)*%as_u64(h))<<2
+	return g2_atlas_admit(w:, h:, cols:, rows:, bytes:, checked:)
 
 @export_abi
 pub fn g2_flat_size(cell, columns, count: u32, edit size: Slice[u32]) -> u32:
@@ -22,14 +28,16 @@ pub fn g2_flat_size(cell, columns, count: u32, edit size: Slice[u32]) -> u32:
 	return 0
 
 @export_abi
-pub fn g2_flat(cell, columns: u32, colours: Slice[u8], edit rgba: Slice[u8]) -> bool:
+pub fn g2_flat(cell, columns: u32, count: u64, checked: bool, colours: Slice[u8], edit rgba: Slice[u8]) -> bool:
 	facets fuel
 	if colours.len%4!=0: return false
 	var size: FixedArray[u32, 3]=fixed_new()
-	if g2_flat_size(cell:, columns:, count: colours.len/4, edit size: size.as_mut_slice())!=0: return false
+	if g2_flat_plan(cell:, columns:, count:, checked:, edit dims: size.as_mut_slice())!=0: return false
 	let w=size[0]
 	let h=size[1]
-	if rgba.len!=w*h*4: return false
+	if not g2_flat_window(w:, h:, bytes: rgba.len): return false
+	let supplied=as_u64(colours.len/4)
+	if supplied>count or (supplied<count and supplied<as_u64(columns)*%as_u64(size[2])): return false
 	for y in 0..<h:
 		for x in 0..<w:
 			let src=((y/cell)*columns+x/cell)*4
@@ -42,12 +50,12 @@ pub fn g2_flat(cell, columns: u32, colours: Slice[u8], edit rgba: Slice[u8]) -> 
 
 @export_abi
 pub fn g2_cells(cols, rows: u32) -> u32:
-	return cols*rows
+	return cols*%rows
 
 @export_abi
 pub fn g2_atlas_region(aw, ah, cols, rows, kind, cell, x, y, w, h, flip: u32, rgba: Slice[u8], edit dst: Slice[u32]) -> u32:
 	if dst.len<5: return 1
-	let admission=g2_atlas_new(w: aw, h: ah, cols:, rows:, bytes: as_u64(rgba.len))
+	let admission=g2_atlas_admit(w: aw, h: ah, cols:, rows:, bytes: as_u64(rgba.len), checked: true)
 	if admission!=0: return admission
 	var left=x
 	var top=y
@@ -116,25 +124,41 @@ pub fn g2_single_grid() -> u64:
 // Atlas::flat computes the ceiling first, then multiplies the dimensions.
 // Distinguish arithmetic panics from the typed zero-size atlas refusal.
 @export_abi
-pub fn g2_flat_plan(cell, columns: u32, count: u64, edit dims: Slice[u32]) -> u32:
+pub fn g2_flat_plan(cell, columns: u32, count: u64, checked: bool, edit dims: Slice[u32]) -> u32:
 	if columns==0: return 1
 	if cell==0: return 200
-	if count>0xffffffff: return 2
-	if g2_flat_size(cell:, columns:, count: as_u32(count), edit size: dims)!=0: return 2
-	return 0
+	if dims.len<3: return 2
+	// Rust truncates the palette length before computing the ceiling.
+	let n=as_u32(count)
+	if checked:
+		if g2_flat_size(cell:, columns:, count: n, edit size: dims)!=0: return 2
+		return 0
+	var rows: u32=1
+	if n!=0: rows=(n-1)/columns+1
+	let w=cell*%columns
+	let h=cell*%rows
+	dims[0]=w
+	dims[1]=h
+	dims[2]=rows
+	return g2_atlas_admit(w:, h:, cols: columns, rows:, bytes: (as_u64(w)*%as_u64(h))<<2, checked: false)
 
 // Atlas::colour is an unchecked public pixel read in Rust. It has a
 // different failure surface from sprite region admission. Return the byte
 // offending endpoint on a bounds failure, or an arithmetic failure before slicing.
 @export_abi
-pub fn g2_colour(aw, ah, cols, rows, cell: u32, rgba: Slice[u8]) -> u64:
-	if g2_atlas_new(w: aw, h: ah, cols:, rows:, bytes: as_u64(rgba.len))!=0: return 0xffffffffffffffff
+pub fn g2_colour(aw, ah, cols, rows, cell: u32, checked: bool, rgba: Slice[u8]) -> u64:
+	if g2_atlas_admit(w: aw, h: ah, cols:, rows:, bytes: as_u64(rgba.len), checked:)!=0: return 0xffffffffffffffff
 	let x=(cell%cols)*(aw/cols)
 	let y=as_u64(cell/cols)*%as_u64(ah/rows)
-	if y>0xffffffff: return 0xffffffffffffffff
-	let pixel=y*%as_u64(aw)+as_u64(x)
-	if pixel>0x3fffffff: return 0xffffffffffffffff
+	if checked and y>0xffffffff: return 0xffffffffffffffff
+	let pixel=y*%as_u64(aw)+%as_u64(x)
+	if checked and pixel>0x3fffffff: return 0xffffffffffffffff
 	let start=as_u32(pixel)<<2
 	if start>rgba.len: return 0x200000000+as_u64(start)
 	if start==rgba.len: return 0x100000000+as_u64(start)+4
 	return as_u64(rgba.read_u32_le(start))
+
+// Check the output extent without requiring a 4 GiB allocation in a test.
+fn g2_flat_window(w, h, bytes: u32) -> bool:
+	if h==0 or w>0x3fffffff/h: return false
+	return bytes==w*h*4

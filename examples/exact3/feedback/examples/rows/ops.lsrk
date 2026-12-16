@@ -1,0 +1,5 @@
+from "types.lsrk" import GsSpan
+pub fn copy(src: Slice[GsSpan], edit dst: Slice[GsSpan]) -> bool:
+	if src.len==0 or dst.len==0: return false
+	dst[0]=src[0]
+	return true

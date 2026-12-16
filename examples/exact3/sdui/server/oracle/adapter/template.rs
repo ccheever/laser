@@ -63,18 +63,30 @@ pub(crate) fn scalar(pool: &mut Vec<u8>, v: &ScalarValue) -> [u64; 2] {
 }
 impl ScreenSession {
     pub fn new(compiled: CompiledScreen) -> Self {
-        let mut pool = vec![];
-        let mut initial = vec![compiled.skeleton_id, 0];
-        let names: BTreeMap<_, _> = compiled.slots.iter().map(|(k, i)| (*i, k)).collect();
-        for (&i, value) in &compiled.initial_values {
-            initial.extend([i as u64, span(&mut pool, names[&i])]);
-            initial.extend(scalar(&mut pool, value));
+        let (mut pool, named) = compiled.seed.clone();
+        let mut catalog = Vec::with_capacity(2 * compiled.slots.len());
+        for (name, index) in &compiled.slots {
+            catalog.extend([u64::from(*index), span(&mut pool, name)]);
         }
+        let mut initial = vec![0; 2 + 4 * compiled.slots.len()];
+        let mut state = vec![0; initial.len()];
+        let used = ffi::ss_session_seed(
+            compiled.skeleton_id,
+            &pool,
+            &named,
+            &catalog,
+            &mut initial,
+            &mut state,
+        )
+        .unwrap() as usize;
+        assert_ne!(used, 0);
+        initial.truncate(used);
+        state.truncate(used);
         Self {
             compiled,
             base: u32::try_from(pool.len()).unwrap(),
             pool,
-            state: initial.clone(),
+            state,
             initial,
         }
     }

@@ -1,39 +1,46 @@
+type Slots = Vec<(String, SurfaceSlot)>;
+
+fn slot_index(slots: &Slots, id: &str) -> Option<usize> {
+    let idx = crate::term_indices(
+        slots.iter().map(|(name, _)| name.as_str()),
+        std::iter::once(id),
+    );
+    idx[0].checked_sub(1).map(|i| i as usize)
+}
+
+fn slot_entry<'a>(slots: &'a mut Slots, id: &str) -> (&'a mut SurfaceSlot, bool) {
+    let i = slot_index(slots, id);
+    let pos = i.unwrap_or_else(|| {
+        slots.push((id.to_owned(), SurfaceSlot::default()));
+        slots.len() - 1
+    });
+    (&mut slots[pos].1, i.is_some())
+}
+
 impl SurfaceSlot {
     fn transition(&mut self, op: u32, node: u32, a: u64, b: u64, guarded: bool) -> (u32, u64) {
-        let mut words = [
-            self.node_id.map_or(0, |n| u64::from(n) + 1),
-            self.geometry.cols as u64,
-            self.geometry.rows as u64,
-            self.geometry.mount_gen,
-            self.submitted_gen,
-            self.presented_gen,
-            self.last_flush_ms.into(),
-            self.frame.is_some() as u64,
-            0,
-        ];
+        self.state[8] = 0;
         let status =
-            crate::k::term_surface_transition(&mut words, op, node, a, b, 2, guarded).unwrap();
-        self.node_id = words[0].checked_sub(1).map(|n| u32::try_from(n).unwrap());
-        self.geometry = SurfaceGeometry {
-            cols: words[1] as usize,
-            rows: words[2] as usize,
-            visible: words[1] != 0 && words[2] != 0,
-            mount_gen: words[3],
-        };
-        self.submitted_gen = words[4];
-        self.presented_gen = words[5];
-        self.last_flush_ms = u32::try_from(words[6]).unwrap();
-        if words[7] == 0 {
+            crate::k::term_surface_transition(&mut self.state, op, node, a, b, 2, guarded).unwrap();
+        if self.state[7] == 0 {
             self.frame = None;
         }
-        (status, words[8])
+        (status, self.state[8])
+    }
+    fn geometry(&self) -> SurfaceGeometry {
+        SurfaceGeometry {
+            cols: self.state[1] as usize,
+            rows: self.state[2] as usize,
+            visible: self.state[1] != 0 && self.state[2] != 0,
+            mount_gen: self.state[3],
+        }
     }
     fn ack(&self, status: u32) -> PresentAck {
         PresentAck {
-            submitted_gen: self.submitted_gen,
-            presented_gen: self.presented_gen,
+            submitted_gen: self.state[4],
+            presented_gen: self.state[5],
             dropped: matches!(status, 2 | 3),
-            last_flush_ms: self.last_flush_ms,
+            last_flush_ms: self.state[6].try_into().unwrap(),
         }
     }
 }

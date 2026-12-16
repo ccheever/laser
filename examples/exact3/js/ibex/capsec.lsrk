@@ -29,8 +29,7 @@ pub fn ibx_turn_reset(edit usage: Slice[u64]) -> bool:
 		usage[j]=0
 	return true
 
-@export_abi
-pub fn ibx_release(epoch, current: u64, held: bool, active: u32) -> u32:
+fn ibx_release(epoch, current: u64, held: bool, active: u32) -> u32:
 	if not held or epoch!=current or active==0: return active
 	return active-1
 
@@ -60,3 +59,11 @@ pub fn ibx_live(current, expected: u64, check, revoked: bool) -> bool:
 @export_abi
 pub fn ibx_commit(app, package: bool) -> bool:
 	return app and package
+
+// The five-word row is the live account. Lease completion only ever
+// writes the gauge. Keep stale, unheld and already released rows intact.
+@export_abi
+pub fn ibx_drop_lease(edit usage: Slice[u64], epoch, current: u64, held: bool) -> bool:
+	if usage.len!=5 or usage[4]>4294967295: return false
+	usage[4]=as_u64(ibx_release(epoch:,current:,held:,active: as_u32(usage[4])))
+	return true

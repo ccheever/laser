@@ -22,7 +22,7 @@ fn vim_gutter(n: u32) -> u32:
 @export_abi
 pub fn vim_top(top,row,rows: u32) -> u32:
 	if row<top: return row
-	if row-top>=rows-2: return row-(rows-3)
+	if row-top>=vim_text_rows(rows:): return row+1-vim_text_rows(rows:)
 	return top
 
 @export_abi
@@ -31,11 +31,11 @@ pub fn vim_cursor(v: Slice[u32], mode,cmd: Slice[u8]) -> u64:
 	if v[4]!=0: return 0xffffffffffffffff
 	var x=vim_gutter(n: v[8])+v[1]
 	var y: u32=0
-	if v[0]>=v[5]: y=vim_min(x: v[0]-v[5], y: v[7]-3)
+	if v[0]>=v[5]: y=vim_min(x: v[0]-v[5], y: vim_text_rows(rows: v[7])-1)
 	if vim_equal(s: mode, t: b"command") or vim_equal(s: mode, t: b"search"):
 		x=1+vim_chars(s: cmd)
-		y=v[7]-1
-	return (as_u64(vim_min(x:, y: v[6]-1))<<32)|as_u64(y)
+		y=vim_less(n: v[7])
+	return (as_u64(vim_min(x:, y: vim_less(n: v[6])))<<32)|as_u64(y)
 
 fn vim_style(v,hits: Slice[u32], row,col,visual: u32, empty: bool) -> u32:
 	if v[4]==0 and v[0]==row and v[1]==col: return 1
@@ -78,7 +78,7 @@ fn vim_span(edit b: Slice[u8], edit w: VimWriter, index,style: u32, text: Slice[
 pub fn vim_frame(v,hits: Slice[u32], d,mode,file,count,pending,cmd,message: Slice[u8], edit b: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	var w=VimWriter(pos: 0, failed: false)
-	if v.len<10 or v[6]<10 or v[7]<4: return 0
+	if v.len<10: return 0
 	let gw=vim_gutter(n: v[8])
 	var cols: u32=1
 	if v[6]>gw: cols=v[6]-gw
@@ -128,7 +128,7 @@ pub fn vim_frame(v,hits: Slice[u32], d,mode,file,count,pending,cmd,message: Slic
 	let _=vim_boolean(edit b:, edit w:, flag: v[4]!=0)
 	let _=vim_tag(edit b:, edit w:, v: 4)
 	var a=vim_start(d:, n: d.len, r: v[5])
-	let rows=v[7]-2
+	let rows=vim_text_rows(rows: v[7])
 	for i in 0..<rows:
 		let row=v[5]+i
 		let blank=row>=v[8]
@@ -224,7 +224,8 @@ pub fn vim_ex(s: Slice[u8], lines: u32, dirty: bool, edit result: Slice[u32]) ->
 		else: n=n*10+digit
 	if numeric and end==s.len:
 		if n>0: n-=1
-		if n>=as_u64(lines): n=as_u64(lines-1)
+		if lines==0: n=0
+		else if n>=as_u64(lines): n=as_u64(lines-1)
 		result[0]=as_u32(n)
 		return 1
 	let verb=s.take(end)
@@ -301,3 +302,14 @@ pub fn vim_fault(status: u32,prefix,reason: Slice[u8],edit b: Slice[u8]) -> u32:
 		let _=vim_tag(edit b:,edit w:,v: 96)
 	if w.failed: return 0
 	return w.pos
+
+// Rust text_rows: rows less the status and command lines, at least one.
+// The public view_rows field may be set below the constructor's minimum.
+@export_abi
+pub fn vim_text_rows(rows: u32) -> u32:
+	if rows<=3: return 1
+	return rows-2
+
+fn vim_less(n: u32) -> u32:
+	if n==0: return 0
+	return n-1

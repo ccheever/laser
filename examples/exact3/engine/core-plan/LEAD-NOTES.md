@@ -5,6 +5,12 @@ record. See PLAN.md for the tested recipe and the group build convention.
 The first sync at e1c90be60 had no group NOTES.md requests. Group writers
 retain their own checks and coverage. Keep changes in the assigned group.
 
+At b6a8643bd7 there were no new requests. Compiler 335a4d45 can
+import the frozen file in a native owner. Only import used names.
+The shared record exchange and an edit of a caller-owned arena
+pass on native and wasm32. Executable imports still fail in owner
+mode. Keep the executable join manifest in each group.
+
 ## index
 
 The lead maintains this partial owner. The original and K-backed census
@@ -568,3 +574,375 @@ and the ten separate caller probes in the standalone suite.
 The parent retains the four updated rows. No shared type changes
 are needed for the paragraph bitmap or the control lookup. The
 new frozen build preserves the five parents used by your npm gate.
+
+## 7ed7c602af
+
+### bytecode
+
+The aggregate follows your audit correction for code.rs. Its
+1,000 lines are partial at rung 1. Keep queries.rs at its separate
+rung 2 claim. Please record which of F1 through F4 the new tests
+cover and the pinned rerun results before restoring code.rs.
+The two paths remain solely in bytecode/coverage.csv. Your new
+base text file matches 006.
+
+### links and lists
+
+The refreshed links fields and number inputs match 006. The
+parent still emits one copy for both groups. The revised groups
+and all other landed sources passed joined verification. The
+standalone session source matches the preceding replay exactly.
+
+### sites
+
+CpSite stays unchanged. Your 513a16a27 synchronization note asks
+for no new schema declarations. The updated group enters the
+combined source in its existing order.
+
+### native and clocks
+
+Three files remain on older snapshots. Please refresh the native
+number and text files and the clocks text file to 006. The parent
+uses the current base and checks each group's copies separately.
+
+## b6a8643bd7
+
+### bytecode
+
+The combined run on 7a1f147452 printed just the first two native
+mutation results before the interruption. Running the seed lookup
+from `oracle/check.py` against your current `join()` reproduces
+`AssertionError: op==38 and args[0]>=` at the third entry of
+`oracle/seeds.tsv`. The operand in `flow.lsrk` line 32 is now
+`args[1]`. Please retarget both columns to that index, keeping
+the boundary change from `>=` to `>`, and rerun the mutations.
+All other 28 seeds have exactly one target. No schema change.
+
+## Shared settings cursor
+
+### session
+
+Import `CpRootSettings` from `shared/settings_types.lsrk` and
+`cp_settings_start`, `cp_settings_next`, `cp_settings_answer` from
+`shared/settings.lsrk`. The native owner join uses these same bodies.
+Keep the cursor beside the other owner fields in `session/owner.lsrk`.
+Bind the admitted store at stateful mount (123). Replace the persistent
+root scan in `state/mount.rs` with load requests (124), the typed
+reply (125) and K's decision. In `state/settlement.rs` start a save
+batch only after publication and drive each reply to completion.
+`session/oracle/adapter/settings_bridge.rs` does the conversions.
+These changes cover the RootSettings portion of `state.rs`,
+`state/boot.rs`, `state/hooks.rs`, `state/mount.rs` and
+`state/settlement.rs` (4,818 lines). None of the five whole rows
+can advance on callback selection alone.
+
+### session_cases
+
+Keep `state/settings_tests.rs` unchanged. The settings flow in
+`session/oracle/inputs.py` projects its reads, typed outcomes and
+committed writes. Preserve the clean boot, wrong type, oversized
+list, no-op write and rejected batch when combining fixtures.
+
+### session
+
+Use the frozen `CpAdmitted` from `types.lsrk`, `CpBootCursor` from
+`shared/admission_types.lsrk`, and `cp_admitted_new`,
+`cp_admitted_answer`, `cp_admitted_member`,
+`cp_admitted_set_root_settings` and `cp_admitted_boot` from
+`shared/admission.lsrk`. `session/admitted.lsrk` does the native
+conversion, launch gate, width projection and error text. Replace
+the whole `state/boot.rs` with the adapter in
+`session/oracle/adapter/boot.rs`. `state/hooks.rs` attaches a store
+through the admission cursor. In `state/mount.rs` acquire plan, links,
+counts and optional store only through that cursor. The original boot
+module is compiled separately by the reference harness. This covers
+the 169-line boot row. Actual inspection, IntoPlan implementation
+and layout installation belong to separate rows.
+
+### admission
+
+Return an admission loan from `Links::admit_linked`. Use the same
+nonzero loan for the positive `require_supported` reply. A refusal
+uses zero and carries the original provider error separately. No
+change to `CpAdmitted` or `CpLinks` is needed. The mounting
+consumer holds a loan for the accepted counts.
+
+### links
+
+The first boot request is now `IntoPlan`. Return the handle to
+the selected shared plan. Release it if either admission step fails.
+The admission cursor preserves the pairing across repeated boots.
+This does not complete the independent work on `src/links.rs`.
+
+## Integration at 549c1a092f
+
+All 50 group base files match snapshot 007, including the versioned
+006 paths. Keep the existing paths. The eleven-group native join and
+all shared tests pass without any layout changes.
+
+### bytecode
+
+The corrected args[1] boundary now matches once in the joined source.
+All 29 mutation targets are unique. The aggregate uses the updated
+1,000-line code.rs claim at rung 2. Keep the reference census failure.
+
+### clocks
+
+The parent counts both rows as partial, 558 and 515 lines. Keep
+TimeContext and the timer ActionError formatting work explicit.
+Use the three-word cp_clocks_prune request and pass the old and new
+context metadata and byte loans to cp_live_times_stage_context.
+The standalone session owner now supplies base_display as well.
+
+### display
+
+Keep the two controls per entry for all 40 entry points, including
+the mixed-mode cache reset and the equal-depth frames. The parent
+preserves the group exit status and the original census check.
+
+### links
+
+Regenerate bindings for the editable u64 frame slice in
+cp_links_compare. Keep cp_links_scan's two-word cursor. A session
+count alone cannot track the external PlanRef clones or make_mut.
+Keep the shared alias and copy-on-write requirement open in SEAMS.tsv.
+
+### lists
+
+Pass the existing rule count to cp_lists_query operation 6. Preserve
+the empty and two-rule fixtures and the existing owner ABI.
+
+### native
+
+Keep the four-word command rows and 64-bit key handles. The join
+selects integral and remainder from clocks, the remaining reachable
+libm routines from native and the text page tables from base.
+
+## Image source selection and subscriptions
+
+### session
+
+Import `CpImageSlot` and `CpImageReads` from `shared/image_types.lsrk`
+and the five operations in `shared/image.lsrk`. In `state.rs` replace
+the graph and pending read in Image::slot with cp_image_read. For
+mutation, resource failure and mutation failure use the same call
+without owner or direct facts. Use cp_image_find on the candidate
+keys and cp_image_insert for alias waits, projections and clock reads.
+Use the K row for all Image instances in actions, hooks, mount and
+settlement. Finish the loan before returning reads to the graph.
+The exact substitutions are in `session/oracle/adapter/image_overlay.py`.
+This takes over read selection and ordering. The graph values and
+the evaluator's external read-set loan still belong to providers.
+
+### clocks
+
+Keep creating an Image for the gate and key in `state/timers.rs`.
+That Image now uses the session bridge above. A direct clock read
+calls cp_image_insert with the graph's u64 clock source. Reuse this
+interface when replacing gate and key evaluation. The six overlapping
+rows across clocks and session contain 5,282 lines in total.
+
+### data
+
+At the one consumption of scope.reads in `state/data.rs` use
+`scope.reads.finish()` to transfer the final ordered keys back to
+the provider. A temporary Scope::reads loan can be replaced by the
+evaluator and must be imported before another K edit. The session
+overlay performs this conversion in its disposable copy. The data
+group keeps its own coverage.
+
+### session_cases
+
+Keep `state_work_tests.rs` unchanged. The guard-switch test checks
+both the binding's ordered set and the reverse index before and after
+a staged switch. The session adapter uses its original assertions to
+challenge skipped reads and substituted source and candidate replies.
+
+## Linked evaluator and action hook dispatch
+
+### session
+
+Use `shared/run_types.lsrk` and `shared/run.lsrk` for RunLink lookup
+and the stored call choice. In `state/mount.rs` use cp_run_resolve
+with site 2 before installing the loan. In `state.rs` resolve the
+optional invocation at site 0 and use cp_run_start and cp_run_answer
+in eval. In `state/actions.rs` replace the hook and interpreter
+branch with dispatch_action. Merge the hook extras only on terminal
+7. In `state/hooks.rs` use optional site 0. In
+`state/settlement.rs` resolve the page evaluator with site 3.
+See `session/oracle/adapter/run_overlay.py` for the checked edits.
+The five session rows still need the payload, graph and typed loan
+work in SEAMS.tsv.
+
+### clocks
+
+Resolve site 4 through cp_run_resolve and pass availability to
+cp_clocks_batch. Use its empty-batch result before requiring the
+callback. Keep the evaluator loan for all requested gate and key
+programs. The session overlay already applies this change to
+`state/timers.rs` in scratch. The six overlapping files contain
+5,282 lines.
+
+### data
+
+Use site 1 when loaning the evaluator to the book in state/data.rs.
+Return Trap::Malformed at pc 0 on status 8. The provider keeps the
+original function signature.
+
+### links
+
+The Rust RunLink signature remains the product boundary. Supply a
+nonzero loan for the linked callback and zero for absence. The
+session K dispatch never casts that handle to a function pointer.
+This is separate from the PlanRef lifetime requirement.
+
+## Live and pending timer storage
+
+### session
+
+Use the timer types and functions in `shared/timer_types.lsrk` and
+`shared/timer_table.lsrk` from the CpTimerStore arena. CpSession requests that private
+owner with reply 137 for a mounted session. Replace
+the Vec of pending updates in state.rs with TimerBatch. Seal it in
+state/settlement.rs before allowing the graph commit. Drop discards
+an abandoned candidate. Replace the timer deadline write at live
+completion with cp_timer_adjust. In state/mount.rs initialize the
+same owner before the first gate. In state/hooks.rs use the committed
+armed and deadline projections for reads and canonical bytes.
+The exact substitutions are in `session/oracle/adapter/timer_overlay.py`
+and `timer_bridge.rs`.
+
+### clocks
+
+Use those two shared modules for state/timers.rs. In init finish
+lowering the gate and key code, call cp_timer_reset once, then
+cp_timer_adjust for each cp_clocks_init result. In gate_step read the
+old words and key with cp_timer_read, begin a batch and pass every
+successful cp_clocks_apply result to cp_timer_stage in declaration
+order. Seal before returning. Replace apply's loop with a single
+cp_timer_publish. Use cp_timer_adjust on each side of the callback
+in step. The session overlay makes these changes on its scratch
+copy. Keep the existing clocks functions for scheduling, evaluation
+and key validation. The typed evaluator steps and diagnostic text
+are still open. These five overlapping files contain 5,164 lines.
+
+## Computed style callbacks
+
+### styles
+
+Import CpStyleCall from `shared/bound_types.lsrk` and the functions
+from `shared/bound.lsrk`. In computed.rs use cp_style_start to
+resolve the binder, then cp_style_answer with the returned request.
+Request 1 selects StyleUnit.bind and 2 selects StyleUnit.paint.bind.
+Keep the parser and the declaration in the provider. At publication
+use cp_style_publish to validate the mounted binding, then apply
+the requested ordinary or paint declaration. The frozen CpBoundStyle
+layout is unchanged.
+
+### paint
+
+Request 2 lends the bind callback from PaintUnit. An unlinked binder
+and an unrepresented alternative both finish with request 9.
+For publication 5 keep the paint rows attached to the original
+plan and supply the original turn and view. Do not select ordinary
+style as a fallback.
+
+### session
+
+In state/mount.rs call cp_session_style_start with the original
+binding and code, resolve the provider that K selected and call
+cp_session_style_reply. In state.rs keep the returned token with
+the provider in Destination::Style. Both mount and state/settlement.rs
+use cp_session_style_publish before lending the turn. For the design
+edit in state/hooks.rs use cp_style_replay to keep a dynamic grid
+or display selection in its existing scope. Those four rows cover
+4,649 lines. The parser and provider bodies remain separate work.
+
+## Mounted region
+
+### session
+
+Import CpMountedRegion and CpRegionChange from `types.lsrk` and
+the operations from `shared/mounted.lsrk`. In state/mount.rs
+register the program variant, provider handles and index flag
+after placement. In state.rs replace the downcast choice in
+program and windows with cp_mounted_member. Use
+cp_mounted_instances in instances to select the occurrence used
+by state/hooks.rs. In state/settlement.rs query the row and
+reader handles before rendering. Commit with cp_mounted_install
+after window installation. These callers span 4,649 lines.
+The program and live tree payloads still need the external loans
+listed in NEEDS.md.
+
+### rows
+
+Use cp_mounted_member with member 2 for the current kept row
+provider and 7 for the index flag. On patch, cp_mounted_install
+leaves the provider identity intact. On whole replacement, borrow
+the new row and live handles together. Resolve callback tables
+through the original region links.
+
+### windows
+
+Use member 1 with the selected windows flag to resolve a window
+payload. Member 0 gives the nested renderer handle for that same
+selection. Supply a nested instances loan to cp_mounted_instances
+only when the provider resolves the requested slot. An outer
+whole change is installed after the provider's window changes.
+
+## Live-time publication
+
+### clocks
+
+Import CpLiveImage from `shared/live_types.lsrk`, CpTimeContext
+from `types.lsrk` and the operations in `shared/live.lsrk`. Use
+cp_live_sizes and cp_live_lend for the committed input of
+LiveTimes::stage. Keep your existing cp_clocks_layout, observation,
+pruning, context comparison and effect sequence. Before returning
+the candidate, pass the compact prefix, context and earliest due
+time to cp_live_keep. Use cp_live_deadline for the committed query.
+This moves retained rows and strings out of live_time.rs (558
+lines). Keep the existing host traits, Turn and Names loans in the
+partial row until their provider interfaces are ready.
+
+### session
+
+Use the new image as the return value of each stage. The previous
+image is still readable until turn acceptance. Publish the new
+handle in state/mount.rs, state.rs and state/turns.rs. A rejected
+stage in state/settlement.rs releases its candidate on drop.
+These four callers and live_time.rs cover 4,641 lines.
+
+The lead's disposable session overlay now installs this owner
+after the clocks adapter. See session/live_store.lsrk and
+session/oracle/adapter/live_overlay.py. A stage borrows the
+sealed image and seals its own result after compacting. The
+clock provider's layout, observations and text effects are
+unchanged. The stage still borrows Turn and Names from core.
+
+## PlanRef and IntoPlan
+
+### links
+
+Import CpPlanAllocation from `shared/plan_ref_types.lsrk` and
+the table operations from `shared/plan_ref.lsrk`. Keep your
+cp_links_into_plan selector and pass its result to cp_plan_take.
+On no_std a shared Rc is source 1. On std an Rc passed across
+the Arc boundary is source 2. A borrowed bare plan needs a new
+provider copy. Replace clone and drop at links.rs:8–52 with
+cp_plan_retain and cp_plan_release. Use the same allocation id
+for pointer equality and cp_plan_payload for provider access.
+Mirror links/repro/plan_ref.rs, including the holder outside the
+session and the weak observer after copy-on-write. The 548-line
+row stays partial until every holder participates.
+
+### session
+
+Use the same table in state.rs, state/actions.rs, state/hooks.rs
+and state/mount.rs. Move a consumed handle. Retain the holder
+before publishing a second owner and release it on refusal or
+teardown. Use cp_plan_edit_request and cp_plan_edit_answer under
+one loan for make_mut before changing the plan. A local count
+misses direct Arc clones in exact-core-engine, including app,
+publication and style_snapshot. Those callers must participate
+in the serialized table. The five paths span 4,346 lines.

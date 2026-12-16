@@ -1,0 +1,83 @@
+pub fn test_cp_settings_protocol() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u64,1]=fixed_new()
+	rows[0]=0x100000007
+	var m: FixedArray[u64,3]=fixed_new()
+	var c=cp_session_no_settings()
+	if c.store!=0 or c.phase!=0 or c.next!=0 or c.size!=0 or c.slot!=0 or c.waiting: return false
+	m[0]=0x100000000
+	if cp_session_setting_step(edit saved: c, op: 123, rows: rows.as_slice(), edit msg: m.as_mut_slice())!=8: return false
+	m[0]=0xffffffff
+	if cp_session_setting_step(edit saved: c, op: 123, rows: rows.as_slice(), edit msg: m.as_mut_slice().take_mut(2))!=8: return false
+	if cp_session_setting_step(edit saved: c, op: 123, rows: rows.as_slice(), edit msg: m.as_mut_slice())!=0: return false
+	if c.store!=0xffffffff or c.phase!=0 or c.size!=0: return false
+	m[0]=0
+	if cp_session_setting_step(edit saved: c, op: 124, rows: rows.as_slice(), edit msg: m.as_mut_slice())!=8: return false
+	m[0]=3
+	if cp_session_setting_step(edit saved: c, op: 124, rows: rows.as_slice(), edit msg: m.as_mut_slice())!=8: return false
+	m[0]=1
+	m[1]=2
+	if cp_session_setting_step(edit saved: c, op: 124, rows: rows.as_slice(), edit msg: m.as_mut_slice())!=8: return false
+	m[1]=1
+	if cp_session_setting_step(edit saved: c, op: 124, rows: rows.as_slice(), edit msg: m.as_mut_slice())!=0: return false
+	if m[0]!=1 or m[1]!=7 or m[2]!=0: return false
+	m[0]=1
+	m[1]=0
+	for op in 123..<125:
+		if cp_session_setting_step(edit saved: c, op:, rows: rows.as_slice(), edit msg: m.as_mut_slice())!=8: return false
+	m[0]=0xffffffff
+	m[1]=7
+	m[2]=2
+	if cp_session_setting_step(edit saved: c, op: 126, rows: rows.as_slice(), edit msg: m.as_mut_slice())!=8: return false
+	if cp_session_setting_step(edit saved: c, op: 125, rows: rows.as_slice().take(0), edit msg: m.as_mut_slice())!=8: return false
+	for i in 0..<3:
+		let original=m[i]
+		m[i]=original+0x100000000
+		if cp_session_setting_step(edit saved: c, op: 125, rows: rows.as_slice(), edit msg: m.as_mut_slice())!=8: return false
+		m[i]=original
+	m[2]=3
+	if cp_session_setting_step(edit saved: c, op: 125, rows: rows.as_slice(), edit msg: m.as_mut_slice())!=8: return false
+	m[2]=2
+	m[1]=8
+	if cp_session_setting_step(edit saved: c, op: 125, rows: rows.as_slice(), edit msg: m.as_mut_slice())!=8: return false
+	m[1]=7
+	if cp_session_setting_step(edit saved: c, op: 125, rows: rows.as_slice(), edit msg: m.as_mut_slice())!=0: return false
+	if m[0]!=0 or m[1]!=7 or m[2]!=1: return false
+	return not c.waiting and c.next==1
+
+pub fn test_cp_settings_compact() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u64,3]=fixed_new()
+	rows[0]=0x300000001
+	rows[1]=0x1ffffffff
+	rows[2]=0x100000002
+	if cp_session_settings(attached: true, size: 4, edit slots: rows.as_mut_slice())!=0xffffffff: return false
+	if cp_session_settings(attached: false, size: 3, edit slots: rows.as_mut_slice())!=0: return false
+	if cp_session_settings(attached: true, size: 2, edit slots: rows.as_mut_slice())!=1: return false
+	return rows[0]==0xffffffff and rows[1]==0x1ffffffff and rows[2]==0x100000002
+
+pub fn test_cp_settings_reply_width() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u64,2]=fixed_new()
+	rows[0]=0x100000000
+	rows[1]=0x1ffffffff
+	var m: FixedArray[u64,3]=fixed_new()
+	var c=cp_settings_start(store: 8, phase: 1, size: 2, committed: false)
+	if cp_session_setting_step(edit saved: c, op: 125, rows: rows.as_slice(), edit msg: m.as_mut_slice())!=8: return false
+	if cp_settings_next(edit cursor: c, rows: rows.as_slice())!=1: return false
+	m[0]=8
+	m[1]=0x100000000
+	if cp_session_setting_step(edit saved: c, op: 125, rows: rows.as_slice(), edit msg: m.as_mut_slice())!=8: return false
+	m[1]=0
+	if cp_session_setting_step(edit saved: c, op: 125, rows: rows.as_slice(), edit msg: m.as_mut_slice())!=0: return false
+	if m[0]!=1 or m[1]!=0xffffffff or m[2]!=0: return false
+	m[0]=8
+	m[2]=1
+	if cp_session_setting_step(edit saved: c, op: 125, rows: rows.as_slice(), edit msg: m.as_mut_slice())!=0: return false
+	if m[0]!=0 or m[1]!=0xffffffff or m[2]!=0: return false
+	// A damaged cursor must not publish the reply.
+	c.waiting=true
+	c.phase=3
+	m[0]=8
+	if cp_session_setting_step(edit saved: c, op: 125, rows: rows.as_slice(), edit msg: m.as_mut_slice())!=8: return false
+	return c.waiting

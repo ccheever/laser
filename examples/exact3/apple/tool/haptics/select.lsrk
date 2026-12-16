@@ -1,0 +1,195 @@
+// Each row is two length-prefixed byte strings. File rows point into
+// immutable read receipts until the whole selection can be published.
+record AtHapticsRow:
+	name: u32
+	size: u32
+	data: u32
+	count: u32
+
+fn at_haptics_span(s: Slice[u8], p: u32) -> u32:
+	if p>s.len or s.len-p<4: return 0
+	let n=s.read_u32_le(p)
+	if n>s.len-p-4: return 0
+	return p+4+n
+
+fn at_haptics_blob(edit buf: Arena[u8], bytes: Slice[u8]) -> unit:
+	at_haptics_word(edit buf:, n: bytes.len)
+	at_haptics_add(edit buf:, s: bytes)
+
+fn at_haptics_relative(name: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if name.len<8 or not name.eq_at(0,b"haptics/"): return false
+	if name[name.len-1]==47 or name.eq_at(name.len-2,b"/."): return false
+	var i: u32=0
+	while i<name.len:
+		let v=base_scalar(s: name, at: i)
+		let x=as_u32(v)
+		if x==0xffffffff or x==92 or x==58 or base_control(x): return false
+		i=as_u32(v>>32)
+	return true
+
+fn at_haptics_key(edit buf: Arena[u8], kind, path: Slice[u8], wave: bool) -> unit:
+	buf[0]=2
+	at_haptics_add(edit buf:, s: b"apple.haptics.")
+	at_haptics_add(edit buf:, s: kind)
+	if path.len>0:
+		at_haptics_add(edit buf:, s: b" (")
+		at_haptics_add(edit buf:, s: path)
+		at_haptics_add(edit buf:, s: b")")
+	if wave: at_haptics_add(edit buf:, s: b" EventWaveformPath")
+	at_haptics_add(edit buf:, s: b": ")
+
+fn at_haptics_insert(edit rows: Arena[AtHapticsRow], log: Slice[u8], row: AtHapticsRow) -> bool:
+	facets no_gc, fuel
+	let name=log.tail(row.name).take(row.size)
+	var pos: u32=0
+	while pos<rows.len:
+		let old=rows.at(pos)
+		let cmp=base_compare(a: name, b: log.tail(old.name).take(old.size))
+		if cmp==0:
+			rows[pos]=row
+			return true
+		if cmp<0: break
+		pos+=1
+	var n=rows.len
+	if not rows.push(row): return false
+	while n>pos:
+		rows[n]=rows.at(n-1)
+		n-=1
+	rows[pos]=row
+	return true
+
+// The immutable log is scoped to a single job. Its cursor in bytes
+// identifies the next request. Never consume a mismatched reply.
+fn at_haptics_resource(kind, path, name, log: Slice[u8], edit pos: u32, edit rows: Arena[AtHapticsRow], edit buf: Arena[u8]) -> u32:
+	if not at_haptics_relative(name):
+		at_haptics_key(edit buf:, kind:, path:, wave: path.len!=0)
+		at_haptics_add(edit buf:, s: b"use a relative path under haptics/ for ")
+		at_haptics_debug(edit buf:, s: name)
+		return 0
+	if pos==log.len:
+		buf[0]=3
+		at_haptics_word(edit buf:, n: pos)
+		at_haptics_add(edit buf:, s: name)
+		return 0
+	if log.len-pos<4 or log.read_u32_le(pos)!=pos: return 0
+	let head=pos+4
+	let end=at_haptics_span(s: log, p: head)
+	if end==0 or end==log.len: return 0
+	if end-head-4!=name.len or not log.eq_at(head+4,name): return 0
+	let finish=at_haptics_span(s: log, p: end+1)
+	if finish==0: return 0
+	let size=finish-end-5
+	if log[end]==1:
+		at_haptics_key(edit buf:, kind:, path:, wave: path.len!=0)
+		at_haptics_add(edit buf:, s: b"check ")
+		at_haptics_debug(edit buf:, s: name)
+		at_haptics_add(edit buf:, s: b" under haptics/: ")
+		at_haptics_add(edit buf:, s: log.tail(end+5).take(size))
+		return 0
+	if log[end]!=0: return 0
+	let row=AtHapticsRow(name: head+4, size: name.len, data: end+5, count: size)
+	if path.len!=0 and not at_haptics_insert(edit rows:, log:, row:): return 0
+	pos=finish
+	return end+5
+
+fn at_haptics_audio(kind, path, log, frame: Slice[u8], edit pos: u32, edit rows: Arena[AtHapticsRow], edit buf: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	if frame[0]==2:
+		at_haptics_key(edit buf:, kind:, path:, wave: false)
+		at_haptics_add(edit buf:, s: frame.tail(1))
+		return false
+	var i: u32=1
+	while i<frame.len:
+		let end=at_haptics_span(s: frame, p: i)
+		if end==0: return false
+		let name=frame.tail(i+4).take(end-i-4)
+		if at_haptics_resource(kind:, path:, name:, log:, edit pos:, edit rows:, edit buf:)==0: return false
+		i=end
+	return true
+
+fn at_haptics_binding(kind, path, log: Slice[u8], edit pos: u32, edit rows: Arena[AtHapticsRow], edit buf: Arena[u8], edit audio: bool) -> bool:
+	facets no_gc, fuel
+	let start=at_haptics_resource(kind:, path: b"", name: path, log:, edit pos:, edit rows:, edit buf:)
+	if start==0: return false
+	let bytes=log.tail(start).take(pos-start)
+	var validation: Arena[u8]=arena_new(0)
+	if not validation.fill(bytes.len,0): return false
+	var n=at_ahap_validate(src: bytes, edit dst: validation.as_mut_slice())
+	if n<0:
+		if -n>4294967295: return false
+		if not validation.fill(as_u32(-n),0): return false
+		n=at_ahap_validate(src: bytes, edit dst: validation.as_mut_slice())
+	if n<=0: return false
+	if validation[0]==1: audio=true
+	let pattern=AtHapticsRow(name: start-5-path.len, size: path.len, data: start, count: bytes.len)
+	if not at_haptics_audio(kind:, path:, log:, frame: validation.as_slice().take(as_u32(n)), edit pos:, edit rows:, edit buf:): return false
+	// A waveform can name this very file. Publish the original pattern last.
+	return at_haptics_insert(edit rows:, log:, row: pattern)
+
+fn at_haptics_read(bindings, log: Slice[u8], edit buf: Arena[u8], edit result: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	var rows: Arena[AtHapticsRow]=arena_new(0)
+	var cues: FixedArray[u32,10]=fixed_new()
+	var i: u32=0
+	var pos: u32=0
+	var audio=false
+	var count: u8=0
+	while i<bindings.len:
+		let end=at_haptics_span(s: bindings, p: i)
+		if end==0: return false
+		let limit=at_haptics_span(s: bindings, p: end)
+		if limit==0: return false
+		let kind=bindings.tail(i+4).take(end-i-4)
+		let path=bindings.tail(end+4).take(limit-end-4)
+		if base_validate(kind)!=as_u64(kind.len) or base_validate(path)!=as_u64(path.len): return false
+		var id=plan_semantics_words(s: kind, words: PLAN_HAPTIC_KINDS, fold: false)
+		if id==PLAN_NONE:
+			at_haptics_key(edit buf:, kind:, path: b"", wave: false)
+			at_haptics_add(edit buf:, s: b"choose a cue from ")
+			for k in 0..<PLAN_HAPTIC_KINDS.len:
+				if PLAN_HAPTIC_KINDS[k]==32: at_haptics_add(edit buf:, s: b",")
+				at_haptics_add(edit buf:, s: PLAN_HAPTIC_KINDS.tail(k).take(1))
+			return false
+		if path.len<5 or not path.eq_at(path.len-5,b".ahap"):
+			at_haptics_key(edit buf:, kind:, path: b"", wave: false)
+			at_haptics_add(edit buf:, s: b"use a .ahap file under haptics/")
+			return false
+		if id==1: id=3
+		if cues[id]!=0:
+			buf[0]=2
+			at_haptics_add(edit buf:, s: b"apple.haptics: impact and impact-medium name the same cue; bind it once")
+			return false
+		cues[id]=end
+		count+=1
+		if not at_haptics_binding(kind:, path:, log:, edit pos:, edit rows:, edit buf:, edit audio:): return false
+		i=limit
+	if pos!=log.len: return false
+	if audio: result[0]=1
+	if not result.push(count): return false
+	// BTreeMap order of normalized cue IDs. The plan declaration order
+	// still controls raw Swift enum values.
+	let order=b"\x09\x04\x02\x03\x06\x05\x00\x07\x08"
+	for j in 0..<order.len:
+		let id=order[j]
+		let p=cues[as_u32(id)]
+		if p==0: continue
+		if not result.push(id): return false
+		at_haptics_blob(edit buf: result, bytes: bindings.tail(p+4).take(bindings.read_u32_le(p)))
+	for j in 0..<rows.len:
+		let row=rows.at(j)
+		at_haptics_blob(edit buf: result, bytes: log.tail(row.name).take(row.size))
+		at_haptics_blob(edit buf: result, bytes: log.tail(row.data).take(row.count))
+	return true
+
+pub fn at_haptics_select(mapping: bool, bindings, log: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var buf: Arena[u8]=arena_new(0)
+	var result: Arena[u8]=arena_new(0)
+	if not buf.push(255) or not result.push(0): return 0
+	if not mapping:
+		buf[0]=2
+		at_haptics_add(edit buf:, s: b"apple.haptics must map cues to AHAP paths")
+	else if at_haptics_read(bindings:, log:, edit buf:, edit result:):
+		return at_haptics_publish(bytes: result.as_slice(), edit dst:)
+	return at_haptics_publish(bytes: buf.as_slice(), edit dst:)

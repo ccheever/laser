@@ -1,0 +1,64 @@
+# Tree observations
+
+[observed] Replacing the HashMap with a K table let the same owner
+choose slot identity, parent links and edge storage. The first child
+word is a count. Replacing a nonempty list compacts later words and
+fixes their offsets. This costs a pass over the nodes and the tail
+of the edge array. Repeated changes near the front can be quadratic.
+Recreating a parent clears its list without detaching the old
+children. Explicit replacement detaches only children that still
+point back to that parent.
+
+[observed] With seed 67ab0921d51d2c19 the native generator compared
+1,000,000 edits with an unmodified StyleTree. It includes unknown
+roots, missing children, ID zero, u32::MAX, reuse and repeats. Rust
+accepted 631,969 edits and refused 368,031. It checks the affected
+view after each edit and all candidate IDs, roots and traversal
+every nineteenth step. Of a million separate property comparisons
+11,531 matched. The wide case uses 2,048 nodes and 65,537 children.
+The generator orders edges to avoid cycles. It compares the graph
+and its requests. It does not compare a million typed cascades.
+
+[observed] A child can be missing from preorder yet still produce
+a panic when the caller advances child_nodes. A subprocess records
+the exact panic payload. A failed batch also leaves earlier edits
+visible and skips relative resolution. A subsequent empty batch
+resolves them. A prior clone keeps its own state. These probes run
+on the stock crate and again after replacing the graph.
+
+[observed] A typed slice of KsStyleNode worked across the ABI but
+a local FixedArray could not lend a mutable slice of records to
+the K replay. The graph now uses two words per node and projects
+the shared record for readers. A one-element KsRect array also
+lacked a variable-length take. The segment equality helper accepts
+explicit lengths for replay, with the ABI passing the slice lengths.
+The initial graph replay hit a Lean cutpoint in ks_tt_graph with
+133 of 366 sites approved. Extracting ks_tt_kids for the inner
+copy loop allowed the Wasm verification to finish.
+
+[observed] The final three kmutate sweeps on 335a4d45 seeded 120
+faults. The first pass refused 107 with no timeouts. Twelve more
+failed on added cases for exact buffer boundaries, inconsistent
+state and the relative order array's unwritten tail. Reruns covered
+every matching operator where a line had several. One change to
+the growth comparison only assigns a value to itself. See the
+[sweeps](oracle/sweeps.tsv) and [reason](mutation-survivors.tsv).
+An earlier topology sweep exposed a missing check of occupied edge
+words for an empty child list. The replay now checks that count.
+
+[limitation] At most 2,147,483,647 node slots fit in the two-word
+representation. Growth past a u32 slice produces action 12. The
+adapter cannot project such a graph. A length-only probe exercises
+that refusal without a multi-gigabyte allocation. The generated
+graph never reached this limit. A cycle reachable from a root can
+make preorder nonterminating in the reference and is outside the
+finite walk comparison. Debug of a tree exposes the new graph and
+different private fields. Rust still owns the typed control tables,
+lazy initializers, closure calls, unit evaluation and payload writes.
+
+[observed] The first full tree check was interrupted during
+the combined replay. On the restart fault_local.lsrk returned
+0 with 32 passes. Changing mode < 2 to mode <= 2 is equivalent
+because mode 2 already returns whenever own is true. The
+deterministic fault now excludes computed local reads by using
+mode < 1. It must fail a test with an authored local row.

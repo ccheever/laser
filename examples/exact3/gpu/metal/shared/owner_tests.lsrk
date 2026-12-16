@@ -1,0 +1,54 @@
+from "shared.lsrk" import GmLayer, GmEncoding
+from "gm_owners.lsrk" import GmTextureData, gm_layer_open, gm_layer_raw, gm_layer_claim, gm_layer_drop, gm_texture_open, gm_texture_end, gm_scope_open, gm_scope_event
+
+pub fn test_shared_retains() -> bool:
+	facets fuel
+	var layer=GmLayer(layer: 0,device: 0,adapter: 0,hosted: 0,claim: 99)
+	if gm_layer_open(edit layer:,token: 0,device: 47,adapter: 63,hosted: true): return false
+	if gm_layer_claim(edit layer:,token: 3,release: false): return false
+	for i in 0..<2:
+		if not gm_layer_open(edit layer:,token: 62,device: 47,adapter: 63,hosted: i==0): return false
+		if layer.layer!=62 or layer.device!=47 or layer.adapter!=63 or layer.hosted!=1-i or layer.claim!=0: return false
+		if gm_layer_raw(layer:,main: true)!=62: return false
+		if gm_layer_raw(layer:,main: false)!=62*as_u64(i): return false
+		if gm_layer_claim(edit layer:,token: 0,release: false): return false
+		if not gm_layer_claim(edit layer:,token: 55,release: false): return false
+		if gm_layer_claim(edit layer:,token: 56,release: false): return false
+		if gm_layer_claim(edit layer:,token: 56,release: true): return false
+		if not gm_layer_claim(edit layer:,token: 55,release: true) or layer.claim!=0: return false
+		if not gm_layer_claim(edit layer:,token: 57,release: false): return false
+		if gm_layer_drop(edit layer:)!=2-i or layer.claim!=0 or layer.layer!=0: return false
+		if gm_layer_drop(edit layer:)!=0: return false
+	return true
+
+pub fn test_shared_levels() -> bool:
+	facets fuel
+	var texture=GmTextureData(native: 0,descriptor: 0,levels: 0)
+	if gm_texture_open(edit texture:,native: 33,descriptor: 7,count: 29,mipmapped: false)!=1: return false
+	if texture.native!=33 or texture.descriptor!=7 or texture.levels!=1: return false
+	if gm_texture_open(edit texture:,native: 71,descriptor: 5,count: 12,mipmapped: true)!=12: return false
+	for base in 0..<15:
+		for count in 0..<16:
+			var n=base+count
+			if n>12: n=12
+			if gm_texture_end(texture:,base:,count:)!=n: return false
+	return gm_texture_end(texture:,base: 11,count: 0xffffffff)==12
+
+pub fn test_shared_scope() -> bool:
+	facets fuel
+	var scope=GmEncoding(command_buffer: 0,encoder: 0,kind: 0,failed: 0)
+	if gm_scope_open(edit scope:,buffer: 75,encoder: 14,kind: 3)!=1: return false
+	if gm_scope_event(edit scope:,event: 3)!=10 or scope.failed!=1: return false
+	if gm_scope_event(edit scope:,event: 0)!=2: return false
+	if gm_scope_event(edit scope:,event: 1)!=4: return false
+	if gm_scope_event(edit scope:,event: 3)!=6: return false
+	if scope.command_buffer!=75 or scope.encoder!=14 or scope.kind!=3: return false
+	if gm_scope_event(edit scope:,event: 4)!=7: return false
+	if gm_scope_event(edit scope:,event: 3)!=6: return false
+	if gm_scope_event(edit scope:,event: 5)!=8: return false
+	if gm_scope_event(edit scope:,event: 3)!=9: return false
+	if scope.command_buffer!=75 or scope.encoder!=14: return false
+	if gm_scope_open(edit scope:,buffer: 11,encoder: 92,kind: 2)!=1: return false
+	if gm_scope_event(edit scope:,event: 0)!=2: return false
+	if gm_scope_event(edit scope:,event: 2)!=0: return false
+	return scope.command_buffer==0 and scope.encoder==0

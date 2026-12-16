@@ -1,0 +1,92 @@
+from "size_types.lsrk" import ClNatural
+
+fn cl_size_pos(rows: Arena[ClNatural], key: u64) -> u32:
+	facets fuel, no_gc
+	var lo: u32=0
+	var hi=rows.len
+	while lo<hi:
+		let m=lo+(hi-lo)/2
+		if rows.at(m).key<key: lo=m+1
+		else: hi=m
+	return lo
+
+fn cl_size_copy(rows: Arena[ClNatural], edit dst: Arena[ClNatural]) -> bool:
+	facets fuel, no_gc
+	dst.clear()
+	for i in 0..<rows.len:
+		if not dst.push(rows.at(i)): return false
+	return true
+
+fn cl_size_set(edit rows: Arena[ClNatural], at: u32, row: ClNatural) -> bool:
+	facets fuel, no_gc
+	requires at<=rows.len
+	let n=rows.len
+	if row.points==0:
+		if at==n: return false
+		for i in at+1..<n:
+			let next=rows.at(i)
+			rows[i-1]=next
+		rows.pop()
+	else:
+		if at==n or rows.at(at).key!=row.key:
+			if not rows.push(row): return false
+			var i=n
+			while i>at:
+				let prev=rows.at(i-1)
+				rows[i]=prev
+				i-=1
+		rows[at]=row
+	return true
+
+// IEEE positive finite bit patterns include the smallest subnormal.
+fn cl_dimension(bits: u32) -> bool:
+	return bits>0 and bits<2139095040
+
+const CL_NATIVE_VIEW: u32=26
+
+owner ClSizes:
+	sizes: Arena[ClNatural]=arena_new(0)
+	snapshot: Arena[ClNatural]=arena_new(0)
+	kept: bool=false
+
+	// 0 read, 1 install or remove, 2 clear on retirement, 3 commit,
+	// 4 rollback, 5 count + kept, 6 ordered key at position.
+	// Node tags are absent, keyed, caption and stale.
+	fn step(op: u32, txn: bool, slot, gen, node, kind: u32, present: bool, w, h: u32) -> u64:
+		facets fuel, no_gc
+		if op==6:
+			if slot>=sizes.len: return 0
+			return sizes.at(slot).key
+		if op==5:
+			if kept: return 4294967296|as_u64(sizes.len)
+			return as_u64(sizes.len)
+		if op>4: return 7
+		if op>=3:
+			if kept and op==4:
+				if not cl_size_copy(rows: snapshot, edit dst: sizes): return 7
+			snapshot.clear()
+			kept=false
+			return 0
+		let key=(as_u64(slot)<<32)|as_u64(gen)
+		let at=cl_size_pos(rows: sizes, key:)
+		var old: u64=0
+		if at<sizes.len and sizes.at(at).key==key: old=sizes.at(at).points
+		if op==0: return old
+		var pair: u64=0
+		if op==1:
+			if node==0: return 0
+			if kind!=2 and kind!=5 and kind!=12 and kind!=14 and kind!=23 and kind!=CL_NATIVE_VIEW: return 1
+			if present:
+				if not cl_dimension(w) or not cl_dimension(h): return 2
+				pair=(as_u64(w)<<32)|as_u64(h)
+		if pair==old: return 0
+		if op==1 and node>2: return 3
+		let first=txn and not kept
+		if first:
+			if not cl_size_copy(rows: sizes, edit dst: snapshot): return 7
+		if not cl_size_set(edit rows: sizes, at:, row: ClNatural(key:, points: pair)): return 7
+		if first: kept=true
+		if op==2: return 6
+		if node==1: return 4
+		if kind==12: return 5
+		return 6

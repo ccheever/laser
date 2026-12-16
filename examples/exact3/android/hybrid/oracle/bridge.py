@@ -19,14 +19,25 @@ def install(root, pkg, groups, work, faults=False):
             selected.update(config["install"](pkg, oracle))
             if faults and "extra" in config:
                 config["extra"](pkg,oracle)
+            if faults:
+                selected.update(config.get("OP_BYPASSES",{}))
+    if {"effects", "flight", "window"}.intersection(groups):
+        diagnostic = runpy.run_path(str(root / "shared/oracle/diagnostic.py"))
+        selected.update(diagnostic["install"](pkg, groups))
     if not selected:
         return selected
     abi = work/"abi"
     src = (abi/"hybrid.rs").read_text()
     if faults:
         for entry,(value,_,_) in selected.items():
-            pos = src.index("{",src.index("pub fn "+entry+"("))+1
-            guard = 'if std::env::var("AH_SKIP").as_deref()==Ok("'+entry+'"){return Ok('+value+');}'
+            name,_,op = entry.partition("@")
+            pos = src.index("{",src.index("pub fn "+name+"("))+1
+            predicate = ""
+            if op:
+                signature = src[src.index("pub fn "+name+"("):pos]
+                selector, = re.findall(r"\b(op|tag): u32",signature)
+                predicate = f"{selector} == {int(op)} && "
+            guard = 'if '+predicate+'std::env::var("AH_SKIP").as_deref()==Ok("'+entry+'"){return Ok('+value+');}'
             src = src[:pos]+"\n"+guard+"\n"+src[pos:]
     (abi/"switch.rs").write_text(src)
     with (pkg/"src/lib.rs").open("a") as out:

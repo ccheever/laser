@@ -49,43 +49,39 @@ edited the row between calls. The compiler reported
 The test now lends separate command and module arrays. A last-use
 diagnostic pointing to the retained slice binding would help.
 
+Staging both the joined table and functions.lsrk's import produced
+`LSR0203 duplicate native export base_map64`. The standalone assembler
+now imports base_map_bytes from the same table.lsrk module. In the
+reindexing test, keeping a named slice of the output across another
+index build caused LSR1003. Lending the short slice at each call avoids
+extending its lifetime past the last read.
+
 ## Remaining production dependency
 
-**contract/lower/src/expr.rs** needs a checked occurrence lookup for
-one live lowering generation. In particular, nested ternaries need their
-own inferred type under the current lexical scope. A cache miss and a
-cached inference failure must remain distinct. At the reference pin,
-`contract/types/src/lib.rs:1017` exposes `infer_recording_ternaries` with
-a `HashMap<*const Expr, Option<Ty>>`. A Rust address cannot serve as a
-ClStore occurrence ID. There is no K producer of that mapping in this
-checkout. The lead also records the missing live job and occurrence map
-in LEAD-NOTES.md under 0b618a2e6.
+**contract/lower/src/expr.rs** remains partial. The lead's three
+published services now supply scoped occurrence storage, checked
+instruction and body emission, and function lookup. The checked
+visitor still has to supply their inputs.
 
-Run `./check.sh replay` to exercise
-[the reduced case](repro/checked_scope.lsrk) with the production fragments.
-The same resolved local under two scope IDs emits the same load. A nested
-visit requests the memo. For the same entity, changing its expected
-carrier from numeric to string requires ToString, while a numeric target
-does not. The scope number by itself cannot supply that answer. This is a
-missing service in the joined port. The reproducer is a passing test of
-the boundary, not a compiler failure.
+At the reference pin, contract/types/src/lib.rs:1017 computes the
+condition and branch types with the active Scope and Shapes. Its
+inference walk can short-circuit before visiting a sibling. The types
+group's shared/ternaries.lsrk accepts visit and return events and a
+caller-supplied type on close. It cannot infer the types of those
+branches from the syntax. The lowering adapter instruments the pinned
+inference walk in scratch to expose parent and child ordinals and
+optional results. It no longer uses a pointer-keyed FnBudget map.
 
-The direct memo lookup and inference block spans lines 841–855, **15 of
-1,352 lines (1.11%)**. The enclosing ternary function spans 831–892,
-**62 lines (4.59%)**, including logic already driven by K. The live typed
-visitor, expansion and callback paths together occupy lines 145–1196,
-**1,052 lines (77.81%)**. This wider range overlaps K substitutions for
-loads, calls, binary operations, budgets, templates and field ordering.
-It measures the surface requiring integration, not a count of missing
-statements. The entire file stays partial. The adapter still walks the
-general syntax, resolves scoped names and shared reads, specializes
-records and function bodies and calls the path, text and inference
-services. It holds the Rust memo for that visit.
+The direct inference block spans 841–855 of the original 1,352 lines
+(15 lines, 1.11%). The wider visitor at 145–1196 spans 1,052 lines
+(77.81%) and overlaps the K paths. These counts describe integration
+scope. They do not estimate missing lines. Rust still walks general
+syntax, resolves lexical names, expands function and shared bodies,
+and supplies typed, path, text and builder services. The concrete
+missing inputs and publication boundary are in NOTES.md.
 
-The required interface is a generation-scoped mapping from occurrence
-and lexical environment to resolved reference, type or recorded failure.
-Use the builder that reserved the body’s type and string IDs. Fill the
-nested memo once per outer inference and drop it on either outer exit.
-The K step protocol already distinguishes cache hits, misses, conditional
-conversions and outer cleanup. No compiler change or layout change is
-requested.
+Run `./check.sh replay` for repro/checked_scope.lsrk and the imported
+services. A local load in two scopes can have the same bytes while
+a nested carrier conversion needs a distinct checked result. The
+live adapter tests substitute malformed branches after checking to
+exercise exits from the left arm, right arm and a nested visit.

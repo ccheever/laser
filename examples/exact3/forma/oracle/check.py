@@ -55,6 +55,9 @@ stage = report["rung1"]
 
 
 def run(*args, cwd=root, reject=False, env=None):
+    parity = args[:2]==(laser, "test") and "--json" in args
+    if parity and "--native-timeout-ms" not in args:
+        args = (*args, "--native-timeout-ms", "3600000")
     cmd = shlex.join(list(map(str, args)))
     if env:
         cmd = " ".join(f"{k}={shlex.quote(v)}" for k, v in env.items()) + " " + cmd
@@ -66,6 +69,17 @@ def run(*args, cwd=root, reject=False, env=None):
                        stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     if bool(p.returncode) != reject:
         raise RuntimeError(f"{cmd} exited {p.returncode}\n{p.stdout}\n{p.stderr}")
+    if parity:
+        result = json.loads(p.stdout)
+        expected = [str(arg) for arg in args[2:] if str(arg).endswith(".lsrk")]
+        entries = result["entries"]
+        assert result["test_report_version"] == 2 and expected
+        assert [e["path"] for e in entries] == expected, (expected, entries)
+        assert not result["entry_errors"] and all(e["status"]=="complete" for e in entries), entries
+        tests = [t["status"] for e in entries for t in e["tests"]]
+        assert all(e["tests"] for e in entries) and set(tests) <= {"passed", "failed"}, entries
+        assert result["passed"]==tests.count("passed") and result["failed"]==tests.count("failed")
+        assert result["ok"] == (not reject) and p.returncode==int(reject)
     return p.stdout
 
 
@@ -254,10 +268,10 @@ def stress(stock):
                    "--", "-Lnative="+str(abi), "-lstatic=forma")
         log = run(target_dir/"release/examples/fuzz_grammar")
         write(work / "grammar-stress.log", log)
-        matched = re.fullmatch(r"(\d+) comparisons, 0 failures", log.strip())
-        assert matched and int(matched[1]) >= 2_000_000, log
+        matched = re.fullmatch(r"(\d+) comparisons, (\d+) failures", log.strip())
+        assert matched and int(matched[1]) >= 2_000_000 and int(matched[2]) == 0, log
         comparisons = int(matched[1])
-        stage["stress"] = {"seed": 1773, "inputs": comparisons // 2, "comparisons": comparisons, "failures": 0}
+        stage["stress"] = {"seed": 1773, "inputs": comparisons // 2, "comparisons": comparisons, "failures": int(matched[2])}
     finally:
         source.unlink()
 
@@ -310,9 +324,10 @@ def suites(folder, env=None):
     width = cargo(folder, "test", "-p", "contract-lower", "--test", "operand_limits",
                   "--", "--ignored", "--test-threads=1", env=env)
     write(work / f"{folder.name}-operand-limits.log", width)
-    assert "test result: ok. 3 passed; 0 failed; 0 ignored;" in width, width
-    stage.setdefault("extra_operand_limits", {})[folder.name] = 3
-    print(folder.name, counts, "and 3 full-width operand tests", flush=True)
+    limits = re.findall(r"test result: ok\. (\d+) passed; 0 failed; 0 ignored;", width)
+    assert limits == ["3"], width
+    stage.setdefault("extra_operand_limits", {})[folder.name] = int(limits[0])
+    print(folder.name, counts, "and", limits[0], "full-width operand tests", flush=True)
     return counts
 
 

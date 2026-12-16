@@ -1,0 +1,38 @@
+pub record SesDoor:
+	ticket: u64
+	rule: u32
+	reply: u32
+	phase: u32
+	answer: u32
+
+pub fn ses_door_new(ticket: u64) -> SesDoor:
+	return SesDoor(ticket:,rule: 0,reply: 0,phase: 0,answer: 0)
+
+// The state owner receives the same (ticket, reply) for fetch and call.
+fn ses_test_delivery(ticket: u64, reply: u32, edit send: Slice[u64]) -> bool:
+	if send.len<2: return false
+	send[0]=ticket
+	send[1]=as_u64(reply)
+	return true
+
+fn ses_door_once(edit door: SesDoor, rule, reply: u32, edit send: Slice[u64], emit: fn(ticket: u64, reply: u32, edit send: Slice[u64]) -> bool) -> bool:
+	if door.phase!=0 or rule==0 or reply==0: return false
+	if not emit(ticket: door.ticket,reply:,edit send:): return false
+	door.rule=rule
+	door.reply=reply
+	door.phase=1
+	return true
+
+pub fn ses_door_request(edit door: SesDoor, rule, reply: u32, edit send: Slice[u64]) -> bool:
+	return ses_door_once(edit door:,rule:,reply:,edit send:,emit: ses_test_delivery)
+
+// Return the selected rule on acceptance or its negation on refusal.
+// A mismatched or duplicate completion cannot spend the selected rule.
+pub fn ses_door_complete(edit door: SesDoor, ticket: u64, accepted: bool, result: u32) -> i64:
+	if door.phase!=1 or door.ticket!=ticket or result==0: return 0
+	door.answer=result
+	if accepted:
+		door.phase=2
+		return as_i64(door.rule)
+	door.phase=3
+	return 0-as_i64(door.rule)

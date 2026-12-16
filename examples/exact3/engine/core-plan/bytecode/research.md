@@ -128,7 +128,7 @@ The adapter projects admitted plans per call, so full session timing
 will include costs outside this scan baseline. Views and iterators
 returned to Rust can be materialized eagerly in a result loan.
 
-The standalone graph uses the base 004 text implementation, core-eval
+The standalone graph now uses the base 007 text implementation, core-eval
 wire decoder and plan alias and source fragments. The standalone join
 selects whole declarations in oracle/join.py. The bytecode manifest
 provides the plan reader and base_compare in the combined library.
@@ -271,7 +271,7 @@ cleared the errors. The corrected scratch build passed all seven
 steps on compiler 2f0700f0, with 4,246 approved and 4,251 residual
 sites at verification. See [join-probe-synced.json](join-probe-synced.json).
 
-## Final evidence at 2f0700f0
+## Earlier evidence at 2f0700f0
 
 The native release archive had 592 approved and 963 residual Lean
 sites. Standalone verification passed. Rust 1.100.1 reproduced all
@@ -288,3 +288,205 @@ The stock and adapter outcomes were identical by test name. Each had
 as the first trial. The two Cargo exits were 101. The group check
 returned 1 for integration alone. The original fixture ledger and
 all Rust assertions remain unchanged.
+
+## Independent audit refresh
+
+The integration tree at 513a16a27 already included the removal of
+the two copied parent coverage claims. The new group work starts
+with ac2fc9952, which refreshes the base text snapshot to 006 and
+withdraws the code.rs claim pending the regression tests. The
+three text declarations in use are unchanged. I committed the new
+oracle inputs at d1fce3d3f before changing either implementation.
+The otherwise unchanged wasm suite printed the following results.
+
+```
+473/477 passed
+laser_test_cp_bytecode_plan_359 1171
+laser_test_cp_bytecode_plan_360 1171
+laser_test_cp_bytecode_plan_363 1171
+laser_test_cp_bytecode_72 0
+```
+
+The first three are op 17 status differences for bindings with
+identical expression spans. The last is the flow group containing
+Call 63 and 255. After ba65236e6 the older private press test also
+needed to distinguish the IDs it had treated as equal. The first
+post-fix run showed 476/477 with that private test alone failing.
+The updated test requires the mismatch and the equal-row match.
+
+The old resource path used a linear search for the first pool ID
+on each insert and shifted the result window to keep it sorted.
+The new path uses the two words per pool entry that fit in the
+projected table loan. Stable merging preserves canonical indices
+across filtering and duplicates. It costs O(S log S) byte-string
+comparisons for S pool entries when any name is selected. With no
+eligible resource it skips the sort. This still sorts unrelated
+strings when only a few resources are read. The first combined
+function failed the Lean cutpoint check. Splitting traversal and
+publication fixed that without changing any expectation.
+
+The generated suite ran from a clean archive of 6973561f4 with
+compiler 91ed8193 and Rust 1.100.1. It uses seed 9486485818483546499.
+Each stream drives multiple comparisons. The reverse-name sample
+in that run timed the production K query after projection and
+the pinned Rust query including set construction. Times are ns.
+
+| Names | Rust | K |
+|---:|---:|---:|
+| 500 | 101166 | 37958 |
+| 1500 | 246000 | 108250 |
+| 3000 | 830958 | 268750 |
+| 6000 | 1140750 | 467041 |
+
+These are single observations in the differential build. Rust
+uses test profile dependencies. The timings demonstrate the large
+case ran, with identical output. Host scheduling was variable and
+the paired release scan remains the baseline for timing claims.
+
+The additional mutation sweep used a frozen copy at 81ad318ff
+with the group manifest and parent types. It ran this command for
+each implementation file using the sourced environment.
+
+```sh
+export CP_TYPES="$(cd .. && pwd)/types.lsrk"
+kmutate "$file" --root . --max 8 --jobs 3 --seed 37 --timeout 150 \
+  --out "$output" --run './check.sh sweep'
+```
+
+An initial attempt had overlapped edits to the live working tree.
+I discarded its results and ran all ten files again from the frozen
+copy. No timeout occurred in the recorded sample. The initial
+attempt also prompted the drop-then-bind regression case. The
+independent review covered the visible Rust results and a separate
+ABI observation for string identity. See [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md)
+for the correspondence between findings and checks.
+
+## Region guard and clean rerun
+
+At 6973561f4, 29/29 named and 7/7 supplemental mutations failed
+their tests. The final recheck caught 115/116. The sole miss was
+domains.lsrk line 27. Removing the early return when p[35] was zero
+still passed all 480 tests. The press test used two different IDs
+with that flag clear, so full identity rejected the pair regardless
+of the flag. The check reported both failures.
+
+```
+Rung 2 exit 1
+RuntimeError: [('recheck', "[('domains.lsrk', 27, 'if false: return false')]"), ('integration', 'Integration did not pass. See rung 3.')]
+```
+
+The private membership test at 5b1959fac uses an identical copied
+row before and after setting the region flag. It then changes only
+the written field. The second run used a fresh Git archive of that
+revision, the parent types and the published base snapshots. I
+verified that its joined K and test inputs match the working tree.
+
+The same seeded reverse-name comparison produced these timings in
+the second run. Output equality held at all four sizes. The 1,500
+row observation illustrates the noise on this shared host.
+
+| Names | Rust ns | K ns |
+|---:|---:|---:|
+| 500 | 115000 | 44875 |
+| 1500 | 436750 | 1011584 |
+| 3000 | 988166 | 219291 |
+| 6000 | 899167 | 443667 |
+
+The repeat refused the disabled region guard with 479/480. The
+release library certified 596 sites and retained 1,004 checks.
+The main and extended wasm32 builds certified 1,912 and 1,972
+respectively and each kept 1,097 checks. The full run confirmed
+the two suites passed 476/476 and 480/480 across targets. All 36
+named and 116 replayed mutations were rejected. Each of the six
+bypass controls failed the specific output assertion for that
+export. Both Cargo runs had 492 passes, 17 ignored and only
+app_and_declared_fixture_plans failing. They generated the same
+16,499 bytes as each other. The combined command exited 1.
+
+```
+Rung 2 exit 0
+RuntimeError: [('integration', 'Integration did not pass. See rung 3.')]
+```
+
+## Release scan after the audit
+
+The release build for `./check.sh bench` disables Cargo profile LTO
+so the standalone Rust driver can link the pinned artifacts. Each
+recorded pair performs 2,000 scans of 256 instructions per language
+after one warmup pair. The run alternates order. All seven checksums
+matched. The median per language was 4,468,334 ns for Rust and
+6,147,791 ns for K. The median of the paired ratios was 1.394.
+The output loan was 12,304 bytes. Peak RSS of the combined driver
+was 2,048,000 bytes. See [baseline-audit.txt](baseline-audit.txt).
+These observations cover scanning only.
+
+For a separate K-only check I generated the native join from the
+archived K files with RUST_TREE and EXACT3_BASE unset. The two
+source files matched the full run byte for byte. A release archive
+build in an empty cache compiled both modules with zero cache hits
+and reported LEAN 596/1600.
+
+## Confirmed files and follow-up checks
+
+The independent reviewer confirmed both coverage rows at rung 2 on
+Linux. That host ran 25 passed and six ignored in exact-core-cost.
+The previous macOS check ran 35 passed and 17 ignored. The checker
+records the test names and statuses on the current host and compares
+stock with the overlay on that same host. Neither host passed the
+stock fixture census.
+
+The merged integration tree at e8e8008207 includes the compiler
+sources at 3214567e49. This is the installed successor to the
+335a4d45 build described in Update 6. I checked the compiler tree
+against the environment pin. A separate K-only archive build with
+RUST_TREE and EXACT3_BASE unset and an empty cache compiled both
+modules. Lean approved 597 sites and retained 1,003. The base text
+file in snapshot 007 equals 005 and 006 byte for byte.
+
+The two rows already use K for the storage algorithm and callback
+decisions. The adapter borrows the caller's read-only Plan and
+supplies result and scratch capacity. K chooses the live rows, visits,
+ordering and command batches. Caller-supplied closures can capture
+state, so they still execute at the Rust interface. A same-module
+noncapturing K function parameter cannot substitute for an arbitrary
+host callback. The lead retains the executable join for the combined
+owners and the standalone archive continues to import its records.
+
+I replayed the updated vectors in a frozen copy of 596efae0f3.
+Only the flow and resource tests changed. For those two files I ran
+the following with compiler 3214567e49a7c269f30b969994aa3e2fde1541a2.
+
+```sh
+export CP_TYPES="$(cd .. && pwd)/types.lsrk"
+kmutate "$file" --root . --max 12 --jobs 3 --seed 73 --timeout 180 \
+  --out "$output" --run './check.sh sweep'
+```
+
+Both unchanged controls passed. All 12 flow and 12 query mutations
+were refused with zero timeouts. [The raw results](oracle/verified-sweep.tsv)
+include the edited lines. For branch, choices, clipboard, dispatch,
+domains, orders, scan and tables the unchanged tests retain their
+[seed-37 sample](oracle/audit-sweep.tsv) at compiler
+91ed8193ec878057442a32463ff2c33e4a7b57be. These samples and exact
+rechecks overlap.
+
+The linked generated comparison checks ordering and numeric IDs at
+power-of-two transitions. On the 4f0036e740 run it also produced the
+following raw observations for descending inputs. K times exclude
+the adapter projection and Rust uses test-profile dependencies.
+
+| Names | Rust ns | K ns |
+|---:|---:|---:|
+| 500 | 114417 | 40250 |
+| 1500 | 312583 | 115125 |
+| 3000 | 587416 | 234209 |
+| 6000 | 997667 | 472042 |
+
+The probe requires each adapter entry to produce the Rust result
+and reach its own K operation. Six low bits record the exported
+functions and higher bits identify dispatch operations. A direct
+stock substitution keeps the result identical but leaves the trace
+empty. The probe covers a representative input per entry. A fallback
+conditioned on some different input could escape this sample. The
+direct Rust/K replay and generated comparisons remain independent
+of adapter instrumentation.

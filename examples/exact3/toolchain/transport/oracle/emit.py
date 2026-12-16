@@ -4,6 +4,15 @@ def lit(value):
 def flag(x):return str(x).lower()
 def check_case(row):
     kind,*args=row
+    if kind=='bad_name':
+        k,key,error=args
+        code,tag={1:('toolchain.commit-invalid',13),4:('toolchain.trust-invalid',14),6:('toolchain.hash-mismatch',15)}[k]
+        assert error[0]==code
+        return f'return xtc_bad_name(k: {k},value: {lit(key)},tag: {tag},expected: {lit(error[1])})'
+    if kind=='changed':
+        label,actual,observed,text=args
+        assert actual!=8 or observed!=8
+        return f'return xtc_changed(label: {lit(label)},actual: {actual},observed: {observed},expected: {lit(text)})'
     if kind=='attempt':
         optional,stop,ops,config,tag,text=args
         limits,redirects,flags=config or (0,0,0)
@@ -54,7 +63,7 @@ def check_case(row):
         return f'return xtc_ca_trial(enable: {flag(enable)},primary: {flag(a!=None)},fallback: {flag(b!=None)},probes: {probes},chosen: {0 if value==None else probes})'
     if kind=='route':
         k,remote,amount,status,op,limit,missing,bounds,exact,tag=args
-        body=f'''var j: FixedArray[u64, 7]=fixed_new()
+        body=f'''var j: FixedArray[u64, 11]=fixed_new()
 	var r: FixedArray[u64, 3]=fixed_new()
 	let request=xtc_transport_route(action: 0,kind: {k},remote: {flag(remote)},exact: {flag(amount!=None)},amount: {amount or 0},edit job: j.as_mut_slice(),reply: r.as_slice())
 	if request!={op} or j[1]!=1: return false

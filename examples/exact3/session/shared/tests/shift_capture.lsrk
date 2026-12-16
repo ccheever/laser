@@ -1,0 +1,21 @@
+pub fn test_ses_shift_capture() -> bool:
+	var a: Arena[SesShiftCapture]=arena_new(0)
+	var bytes: FixedArray[u8,66]=fixed_new()
+	if ses_shift_capture(edit dst: a,edit bytes: bytes.as_mut_slice(),file: b"x",revisions: b"00000000000000001111111111111111",limit: 0,start: 1,end: 2,delta: -1): return false
+	if a.len!=0 or bytes[0]!=0: return false
+	let pair=b"00000000000000001111111111111111"
+	if ses_shift_capture(edit dst: a,edit bytes: bytes.as_mut_slice(),file: b"x",revisions: b"bad",limit: 2,start: 1,end: 2,delta: -1): return false
+	if ses_shift_capture(edit dst: a,edit bytes: bytes.as_mut_slice().take_mut(0),file: b"x",revisions: pair,limit: 2,start: 1,end: 2,delta: -1): return false
+	if not ses_shift_capture(edit dst: a,edit bytes: bytes.as_mut_slice(),file: b"x",revisions: pair,limit: 2,start: 1,end: 2,delta: -1): return false
+	if ses_shift_capture(edit dst: a,edit bytes: bytes.as_mut_slice(),file: b"yz",revisions: pair,limit: 2,start: 0,end: 0,delta: 2): return false
+	if not ses_shift_capture(edit dst: a,edit bytes: bytes.as_mut_slice(),file: b"y",revisions: pair,limit: 2,start: 0,end: 0,delta: 2): return false
+	if a.len!=2 or a[1].row.file!=33 or a[1].row.after!=50 or not bytes.as_slice().eq_at(34,pair): return false
+	var item=a[0]
+	let row: SesShift=item.row
+	if row.before!=1 or row.delta!= -1 or row.start!=1 or row.end!=2 or bytes[0]!=120 or bytes[33]!=121: return false
+	if ses_shift_revision(captured: item,observed: 4)!=4: return false
+	if ses_shift_associate(edit captured: item,old: 1,next: 0,held: 5): return false
+	if not ses_shift_associate(edit captured: item,old: 1,next: 2,held: 5): return false
+	if ses_shift_revision(captured: item,observed: 1)!=2 or item.row.held!=5: return false
+	if ses_shift_revision(captured: item,observed: 2)!=2: return false
+	return ses_shift_associate(edit captured: item,old: 0,next: 0,held: 0) and ses_shift_revision(captured: item,observed: 1)==1

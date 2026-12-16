@@ -25,7 +25,39 @@ def capture():
         wire,n=re.subn(rb'"elapsed_ms":[0-9]+(?=\}\}\n$)',b'"elapsed_ms":0',r.stdout)
         assert n==1
         rows.append([args,r.returncode,wire.decode(),r.stderr.decode()])
+    rows.append([None,*bare(exe,env)])
     return rows
+
+def bare(exe,env):
+    """Start the tool with argc 0, which execve allows on macOS. Linux 5.18
+    and later supply one empty argument instead; both reach Rust's skip(1)."""
+    import ctypes, tempfile
+    libc=ctypes.CDLL(None,use_errno=True)
+    c_env=(ctypes.c_char_p*(len(env)+1))(*[f"{k}={v}".encode() for k,v in env.items()],None)
+    argv=(ctypes.c_char_p*1)(None)
+    actions=ctypes.create_string_buffer(512)
+    with tempfile.TemporaryDirectory(dir=work) as tmp:
+        out,err=os.path.join(tmp,"out"),os.path.join(tmp,"err")
+        assert libc.posix_spawn_file_actions_init(actions)==0
+        for fd,path in ((1,out),(2,err)):
+            assert libc.posix_spawn_file_actions_addopen(actions,fd,path.encode(),os.O_WRONLY|os.O_CREAT|os.O_TRUNC,0o600)==0
+        pid=ctypes.c_int()
+        here=os.getcwd()
+        os.chdir(tree)
+        try:
+            rc=libc.posix_spawn(ctypes.byref(pid),str(exe).encode(),actions,None,argv,c_env)
+        finally:
+            os.chdir(here)
+        libc.posix_spawn_file_actions_destroy(actions)
+        assert rc==0,os.strerror(rc)
+        _,status=os.waitpid(pid.value,0)
+        code=os.waitstatus_to_exitcode(status)
+        stdout,stderr=open(out,"rb").read(),open(err,"rb").read()
+    envelope=json.loads(stdout)
+    assert code==envelope["exit_code"] and code!=0
+    wire,n=re.subn(rb'"elapsed_ms":[0-9]+(?=\}\}\n$)',b'"elapsed_ms":0',stdout)
+    assert n==1
+    return [code,wire.decode(),stderr.decode()]
 
 def compare(original):
     actual=capture()

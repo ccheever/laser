@@ -1,0 +1,33 @@
+// One header per admitted slot, followed by its possible values.
+// Slot zero and an empty enum domain are both valid.
+pub record SesSlotText:
+	slot: u32
+	header: u32
+	start: u32
+	size: u32
+
+pub fn ses_slot_begin(edit domain: Arena[SesSlotText], slot: u32, late, persist, declared, enumeration, written, literal: bool) -> bool:
+	facets fuel
+	if late or persist or not declared: return false
+	if not enumeration and (written or not literal): return false
+	for i in 0..<domain.len:
+		if domain[i].slot==slot: return false
+	return domain.push(SesSlotText(slot:,header: 1,start: 0,size: 0))
+
+pub fn ses_slot_value(edit domain: Arena[SesSlotText], slot, start, size, capacity: u32) -> bool:
+	requires start<=capacity
+	if domain.len==0 or domain[domain.len-1].slot!=slot or size>capacity-start: return false
+	return domain.push(SesSlotText(slot:,header: 0,start:,size:))
+
+pub fn ses_slot_excludes(edit domain: Arena[SesSlotText], text, id: Slice[u8], slot: u32) -> bool:
+	facets fuel
+	var known=false
+	for i in 0..<domain.len:
+		let row=domain[i]
+		if row.slot!=slot: continue
+		if row.header!=0:
+			known=true
+			continue
+		if row.start>text.len or row.size>text.len-row.start: return false
+		if row.size==id.len and text.eq_at(row.start,id): return false
+	return known

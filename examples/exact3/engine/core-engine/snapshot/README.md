@@ -111,7 +111,14 @@ No separate Rust test file belongs to this assignment.
 | harness.rs | Chooses session requests, errors, clock and dispatch sequencing, navigation causes, routing and window requests, landing eligibility, stalls, opened handle order, writes and journal sequencing. | Rust lends handles, converts typed errors and invokes the other owners' Session, routing, delivery, journal and window operations. A journal request uses the actual events and writes returned by those owners. |
 | mod.rs | Chooses static and committed slot values, pairs views by site and lexical keys, projects paths, reads frames, selects derive caches, filters tracked reads, decodes modes, searches visits and resolves live resource flags, tracked resource opcodes, mutation reads and authored names. | Rust retains the tree, live scope execution, session, route library, projection assembly and style accessors. eval_at in K resolves a frame handle only. Static inputs include results of initialization and route launch. |
 
-Two dependencies still prevent a complete standalone snapshot. The
+The native adapter creates a CeProjection session for each live or static
+snapshot. Its K arenas retain the frame chain and binding payload handles,
+views, tuples, token spans, collection rows, active regions, journal and
+node pairs. Public borrowed collections are converted once from these
+tables. Leaf references preserve sibling identity without copying a
+chain. The owner uses the generated native host API. The scratch join
+contains the shared providers once. The two partial rows still require
+typed Value and Code storage, exact-core-eval execution and style providers. The
 kernel style README lists the intended entry points. The [theme probe](repro/builder.lsrk)
 needs the token reads made while applying a typed binding. That affects
 builder.rs lines 313–395 (83/488, 17.0%). The [tree probe](repro/snapshot.lsrk)
@@ -120,7 +127,10 @@ mod.rs lines 617–671, 700–705, 916–923, 1100–1104, 1134–1152,
 1191–1193 and 1289–1293 (101/1,353, 7.5%). These spans include some
 ported decisions. The percentages describe dependency exposure only.
 
-Each K file uses bounded loans. Directory offsets index records, step and
+The index uses one temporary arena for suspended derive frames and
+bounded loans for caller storage. Program interning requires six
+zeroed directory words per possible unique slice. Dense entries
+occupy the first four words per slice, followed by the hash index. Directory offsets index records, step and
 frame IDs start at one, and zero is absent for optional handles. Return
 values are meaningful only after the operation succeeds. A failed candidate
 can be dropped or rebuilt with additional space. An acknowledged batch
@@ -135,19 +145,23 @@ LASER_CACHE_DIR, CARGO_TARGET_DIR and RUST_TREE at the recorded pins.
 The driver records rustc --version and K_PIN (LASER_PIN fallback) at run time. It uses Cargo
 offline with the lockfile. It needs Node, Clang and a wasm linker. When
 Clang cannot find its versioned wasm-ld the driver uses the toolchain's
-rust-lld in scratch. No generated bindings belong in source control.
+rust-lld in scratch. The optional CE_SNAPSHOT_ABI environment variable
+selects a separate output directory when comparing compiler pins. No generated bindings belong in source control.
 
 | Command | Result |
 | --- | --- |
 | `./check.sh` | Rebuilds K, replays all vectors, seeds targeted faults, reharvests Rust, writes evidence, installs the adapter in scratch and runs the dependent and engine tests. A failing integrated command leaves a nonzero exit and its diagnostic in rung 3. |
 | `./check.sh differential` | Runs the checks through rung 2 and rewrites evidence for just those rungs. |
-| `./check.sh k` | Verifies and builds the seven parts and the joined implementation without reading Rust. |
+| `./check.sh k` | Verifies and builds the eight parts and the joined implementation without reading Rust. |
 | `./check.sh replay` | Adds three-arm and wasm replays plus the targeted fault campaign without Rust. |
 | `./check.sh mutate` | Runs kmutate with 40 seeds on each of the seven implementations. Validates the survivor list, writes mutation-results.tsv to scratch and reports counts. |
+| `./check.sh generated` | Uses the current native archives and stock Rust to run the seeded reader comparisons and growth checks. Run `./check.sh k` first. |
 | `./check.sh harvest` | Replaces the committed vectors from the pinned stock engine. Normal checks compare them byte for byte. |
 | `./check.sh bench` | Prints ten raw optimized paired timings and the writable storage sizes. |
 
-The separate automatic campaign is recorded in
+[Audit results](AUDIT-RESPONSE.md) describe the per-entry seeded generator,
+stress checks and seven skip controls. The automatic mutation campaign
+is recorded in
 [oracle/mutation-results.tsv](oracle/mutation-results.tsv). The driver
 compares packed integers, UTF-8 and wire values byte for byte. Numeric
 results that can be NaN use class equality, with the row-key conversion
@@ -156,10 +170,10 @@ arithmetic NaN payload. Serialized inputs and operands retain every bit
 including the sign of zero. Row-key formatting intentionally maps
 negative zero to 0, as in the Rust helper.
 
-The seven implementation files total 1,387 K lines. This excludes
+The seven implementation files total 1,458 K lines. This excludes
 vendor/ and 285 lines selected from it in support/. The Rust oracle
-and benchmark use 1,126 lines including 73 for the benchmark. The
-adapter adds 787 Rust and 244 Python lines. The remaining oracle
-scaffolding uses 386 Python, 17 shell, 15 JavaScript and 832 K test
-lines. The launcher is 24 shell lines. Generated code and vector data
+and benchmark use 1,712 lines including 73 for the benchmark. The
+adapter adds 924 Rust and 251 Python lines. The remaining oracle
+scaffolding uses 444 Python, 17 shell, 15 JavaScript and 1,011 K test
+lines. The launcher is 25 shell lines. Generated code and vector data
 are excluded from the source counts.

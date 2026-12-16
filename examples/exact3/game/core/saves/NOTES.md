@@ -6,6 +6,25 @@ History supplies the Data wire helpers and owns sealed captures. The saves manif
 
 ## For the lead
 
+The [argument](../shared/arguments.lsrk) and [payload](../shared/payload.lsrk)
+providers are in use for save.rs. The standalone driver imports their
+published records and functions. The combined build takes the lead's
+internal projection of each provider once.
+
+- Please extend the argument interface for values that cannot fit a
+  u64. A game needs a type key and a stable claim for an owned variable
+  length value, plus a registered K decoder, evolution and canonical
+  encoder and pause extraction for that type. Pending needs to expose
+  the ordered argument events and accept replacement bytes on migration.
+  Sim needs to adopt the current, setup and queued candidate together.
+- A resource slot needs a mapping from its registered type to a K codec,
+  including its Wire evolution, clone, hash and release operations and
+  an install operation on the detached World. Ordinary byte claims can
+  be staged today. The live slot, game-specific decoding and sealed
+  content source still belong to Rust. The Rust slot only exposes
+  is_present and encode to save.rs, so the adapter must use that
+  encoder to obtain the value. No Rust pointers are used as K payloads.
+
 The base/data.join change supplies all requested definitions. Archives owns gc_compact_save and gc_assemble_autosave.
 
 The parser exposes gc_saves_parse and gc_saves_inspect. On code 0,
@@ -35,6 +54,28 @@ Similarly, each typed migration index needs a game-specific transform
 and registered schema defaults. Adoption uses one candidate slot and
 indices into the two description loans. No new frozen layout is needed.
 
-After merge aa1a78cb3 the individual group ledger accepts the intermediate
-Delivery pin and reaches saves. The seven rows use the brief's newline
-convention. The aggregate join includes History's wire helpers once.
+The seven rows use the brief's newline convention. The aggregate
+join includes History's wire helpers once. Migrated resource entries use
+Tree's existing gd_sort. No additional Data definition is needed.
+
+An entire save may exceed one u32 slice even when each section fits.
+K reads its bounded header. A segmented interface with a 64-bit cursor
+and separate section loans is needed to move the rest of these large
+reads out of Rust and support large writes.
+
+## Update 6
+
+The existing group join still supplies the shared Data shape encoder
+and Tree order helper once. The new name, initialiser, migrated part
+and declaration rows are public numeric records defined once in their
+respective modules. Each is local to one production file and its
+generated ABI. No shared type was duplicated. The lead’s shared manifest now supplies arguments and payloads.
+
+For the lead, the remaining provider needs are typed World and resource
+codecs, registrations carrying the game's typed transforms and default
+values, and column rewrite and recursive shape conversion. A concrete
+named function is now accepted when selected in its own K module.
+Open game registrations can supply operations after Core has been
+compiled. The reduced field and operation examples are in the lane
+blocker report. A const Rust caller of AdoptOutcome::as_str also needs
+a const-capable label binding.

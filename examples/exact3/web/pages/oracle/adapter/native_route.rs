@@ -99,13 +99,12 @@ fn post_boot_written_slots(
 ) -> BTreeSet<u32> {
     let base = plan.slots.len() as u32;
     let mut marks = vec![0; plan.slots.len() + plan.actions.len()];
+    let mut seeds = vec![];
     let mut edges = vec![];
     for &site in visible {
         for id in plan.node(site).handlers.iter() {
             let h = plan.handler(id);
-            if h.event != EventKind::Navigate {
-                marks[(base + h.action.0) as usize] = 1;
-            }
+            seeds.extend([h.action.0, u32::from(h.event == EventKind::Navigate)]);
         }
     }
     for a in plan
@@ -115,7 +114,7 @@ fn post_boot_written_slots(
         .chain(plan.tools.iter().map(|t| t.action))
         .chain(plan.sequences.iter().filter_map(|s| s.ended))
     {
-        marks[(base + a.0) as usize] = 1;
+        seeds.extend([a.0, 0]);
     }
     for (i, a) in plan.actions.iter().enumerate() {
         let src = base + i as u32;
@@ -132,33 +131,35 @@ fn post_boot_written_slots(
             }
         }
     }
+    let flags: Vec<_> = plan
+        .slots
+        .iter()
+        .enumerate()
+        .map(|(i, s)| {
+            let slot = i as u32;
+            u8::from(s.owner.is_some())
+                | (u8::from(persisted.contains(&slot)) << 1)
+                | (u8::from(plan.mutations.iter().any(|m| m.slot.0 == slot)) << 2)
+                | (u8::from(plan.router == Some(SlotsId(slot))) << 3)
+        })
+        .collect();
+    let mut timers = vec![];
+    let mut reads = vec![];
     for t in &plan.timers {
-        let dst = base + t.action.0;
-        if t.gate.len == 0 {
-            marks[dst as usize] = 1;
-        }
-        for code in std::iter::once(t.gate).chain(t.change.then_some(t.key)) {
-            if first_resource_read(plan, code).is_some()
-                || first_mutation_read(plan, code).is_some()
-                || crate::url_inputs::reads(plan, code, false).is_some()
-            {
-                marks[dst as usize] = 1;
-            }
-            for slot in crate::active::access(plan, code, Opcode::LoadSlot) {
-                if plan.router == Some(SlotsId(slot)) {
-                    continue;
-                }
-                edges.extend([slot, dst]);
-                if plan.slots[slot as usize].owner.is_some()
-                    || persisted.contains(&slot)
-                    || plan.mutations.iter().any(|m| m.slot.0 == slot)
-                {
-                    marks[dst as usize] = 1;
-                }
-            }
+        timers.extend([
+            t.action.0,
+            u32::from(t.gate.len == 0) | (u32::from(t.change) << 1),
+        ]);
+        for code in [t.gate, t.key] {
+            let deps = u32::from(first_resource_read(plan, code).is_some())
+                | (u32::from(first_mutation_read(plan, code).is_some()) << 1)
+                | (u32::from(crate::url_inputs::reads(plan, code, false).is_some()) << 2);
+            let start = reads.len() as u32;
+            reads.extend(crate::active::access(plan, code, Opcode::LoadSlot));
+            timers.extend([deps, start, reads.len() as u32 - start]);
         }
     }
-    assert!(k::web_pages_closure(&edges, &mut marks).unwrap());
+    assert!(k::web_pages_written(&seeds, &edges, &timers, &reads, &flags, &mut marks).unwrap());
     indexes(&marks[..base as usize])
 }
 
@@ -202,9 +203,7 @@ fn check_expr_reason(
             | (u32::from(plan.router == Some(SlotsId(id))) << 3);
         slots.extend([m, flags]);
     }
-    let mut work = vec![0; 2 + plan.slots.len() * 3];
-    let result =
-        k::web_native_route_prove(&headers, &reads, &slots, location.is_some(), &mut work).unwrap();
+    let result = k::web_native_route_prove(&headers, &reads, &slots, location.is_some()).unwrap();
     let id = (result >> 32) as usize;
     let slot = || authored_name(plan.str(plan.slots[id].name));
     Some(match result as u32 {
@@ -269,7 +268,8 @@ pub(crate) fn settle_reasons(
     tab_scripted: &BTreeSet<String>,
     literal: bool,
 ) -> BTreeMap<String, Reason> {
-    let mut reasons = BTreeMap::new();
+    let mut assignments = Vec::new();
+    let (sources, ends) = crate::pages_bridge::pack(split.shells.iter().map(|p| p.0.as_str()));
     for record in records {
         let tab = tab_scripted.contains(&record.file);
         let fixed = k::web_pages_split(
@@ -281,17 +281,11 @@ pub(crate) fn settle_reasons(
             literal,
         )
         .unwrap();
-        let mut targets = vec![];
-        if fixed {
-            targets.push(record.file.clone());
-        }
-        targets.extend(
-            split
-                .shells
-                .iter()
-                .filter(|p| p.0 == record.file)
-                .map(|p| p.1.clone()),
-        );
+        let mut targets = vec![0; split.shells.len() + 1];
+        let n =
+            k::web_pages_destinations(record.file.as_bytes(), fixed, &sources, &ends, &mut targets)
+                .unwrap();
+        targets.truncate(usize::try_from(n).unwrap());
         let mut proof = record.proof;
         let skip = match record.skip_why {
             Some("route draws") => 1,
@@ -335,9 +329,63 @@ pub(crate) fn settle_reasons(
         };
         if let Some(reason) = why {
             for target in targets {
-                reasons.insert(target, reason.clone());
+                let name = if target == 0 {
+                    &record.file
+                } else {
+                    &split.shells[target as usize - 1].1
+                };
+                assignments.push((name.clone(), reason.clone()));
             }
         }
     }
-    reasons
+    let (bytes, ends) = crate::pages_bridge::pack(assignments.iter().map(|p| p.0.as_str()));
+    let mut ids = vec![0; assignments.len()];
+    let n = k::web_pages_winners(&bytes, &ends, &mut ids).unwrap();
+    ids[..usize::try_from(n).unwrap()]
+        .iter()
+        .map(|&i| assignments[i as usize].clone())
+        .collect()
+}
+
+fn first_persisted_input(plan: &Plan, persisted: &BTreeSet<u32>) -> Option<Reason> {
+    let flags: Vec<_> = (0..plan.slots.len())
+        .map(|i| u8::from(persisted.contains(&(i as u32))))
+        .collect();
+    let codes = plan
+        .resources
+        .iter()
+        .flat_map(|r| crate::active::resource_inputs(plan, r))
+        .chain(plan.timers.iter().flat_map(|t| [t.gate, t.key]));
+    let reads: Vec<_> = codes
+        .flat_map(|c| crate::active::access(plan, c, Opcode::LoadSlot))
+        .collect();
+    let id = k::web_pages_affected(&reads, &flags).unwrap();
+    if id == -1 {
+        return None;
+    }
+    Some(Reason::Slot {
+        slot: authored_name(plan.str(plan.slots[id as usize].name)),
+        why: SlotReason::Persist,
+    })
+}
+
+fn pending_request(plan: &Plan, runner: &DevStyleSnapshot) -> Option<Reason> {
+    let mut gates = vec![];
+    let mut ends = vec![];
+    for r in &plan.resources {
+        for id in r.gate.iter() {
+            gates.push(match runner.eval_root(plan.arg(id).expr) {
+                Ok(Value::Bool(v)) => u8::from(v),
+                _ => 2,
+            });
+        }
+        ends.push(gates.len().try_into().unwrap());
+    }
+    let id = k::web_pages_pending(&ends, &gates).unwrap();
+    if id == -1 {
+        return None;
+    }
+    Some(Reason::PendingRequest {
+        resource: Some(authored_name(plan.str(plan.resources[id as usize].name))),
+    })
 }

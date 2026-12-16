@@ -1,16 +1,16 @@
 {
-  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "crate": "exact-painted",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "setup": {
     "commands": [
-      "python3 $EXACT3/base/refresh.py vendor/base/006"
+      "python3 $EXACT3/base/refresh.py vendor/base/007"
     ]
   },
-  "base": "3 files match 006, copied 0",
-  "sha256": "386e7795186e02951212f1b86bae18bd0d7897f891af483248cb5ae545d29eff",
+  "base": "3 files match 007, copied 0",
+  "sha256": "8670d5a7cc7816d94ec302cd1f49b5683b994788c8d62414d5441f579a4f54d0",
   "rung1": {
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/exact3-proofs/painted/painted.lsrk --lean --target=native64 --json",
@@ -20,12 +20,12 @@
       "$CARGO_TARGET_DIR/exact3-proofs/painted/unicode"
     ],
     "native64": {
-      "approved": 471,
-      "residual": 537
+      "approved": 483,
+      "residual": 572
     },
     "wasm32": {
-      "approved": 471,
-      "residual": 537
+      "approved": 483,
+      "residual": 572
     }
   },
   "debug_table_sha256": "eddef24f4b4fec49317eed4664b2106ddfc9a9acefe9d628a295e16ae8cb268e",
@@ -72,11 +72,16 @@
       "$LASER test $CARGO_TARGET_DIR/exact3-proofs/painted/mut_35.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/exact3-proofs/painted/mut_36.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/exact3-proofs/painted/mut_37.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/painted/mut_38.lsrk --json"
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/painted/mut_38.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/painted/mut_39.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/painted/mut_40.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/painted/mut_41.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/painted/mut_42.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/painted/mut_43.lsrk --json"
     ],
-    "vectors": 173,
-    "private": 11,
-    "vectors_sha256": "fc2108f698b505492eb1130470b7d0cca9e1d6dacdce38e529f92c35acec3458",
+    "vectors": 176,
+    "private": 17,
+    "vectors_sha256": "13d0a31850331a1f19699e643bd0deac74f4fbfdd6d01dba594f3cffb28f592e",
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -100,8 +105,8 @@
         "r.x=r.x-other.x"
       ],
       [
-        "if endx<x: endx=x",
-        "if endx<x: endx=endx"
+        "let endx=painted_max(x: right, y: x, ordered:)",
+        "let endx=right"
       ],
       [
         "if (bits&32)!=0: size",
@@ -196,12 +201,12 @@
         "if src[0]==1: return false"
       ],
       [
-        "rank==prev and i<=after",
-        "rank==prev and i<after"
+        "i: a)<painted_rank",
+        "i: a)<=painted_rank"
       ],
       [
-        "rank<painted_rank(rows:, i: best)",
-        "rank<=painted_rank(rows:, i: best)"
+        "pa!=0 and painted_rank",
+        "pa==0 and painted_rank"
       ],
       [
         "^0x8000000000000000",
@@ -238,6 +243,26 @@
       [
         "not access and phase!=4",
         "not access and phase!=3"
+      ],
+      [
+        "base_validate(word)!=as_u64(len)",
+        "base_validate(word)>as_u64(len)"
+      ],
+      [
+        "field: 1)>i: return -2",
+        "field: 1)>i+1: return -2"
+      ],
+      [
+        "if (bits&32)!=0: size",
+        "if (bits&32)!=0 and (bits&64)==0: size"
+      ],
+      [
+        "if x!=x or x<y:",
+        "if x<y:"
+      ],
+      [
+        "if x!=x or x>y:",
+        "if x>y:"
       ]
     ]
   },
@@ -247,12 +272,29 @@
       "$LASER build $CARGO_TARGET_DIR/exact3-proofs/painted/suite.lsrk --target=wasm32 --release --lean --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/exact3-proofs/painted/suite.wasm",
       "node oracle/wasm.js $CARGO_TARGET_DIR/exact3-proofs/painted/suite.wasm"
     ],
-    "passed": 184
+    "passed": 193
   },
   "generated_inputs": {
     "commands": [
       "cargo rustc --offline --locked --release -p exact-painted --example lane_generated_painted -- -Lnative=$CARGO_TARGET_DIR/exact3-proofs/painted -lstatic=painted",
       "$CARGO_TARGET_DIR/release/examples/lane_generated_painted"
+    ],
+    "wide": [
+      {
+        "children": 1000,
+        "rust_ns": 634958,
+        "k_ns": 148291
+      },
+      {
+        "children": 4000,
+        "rust_ns": 3087000,
+        "k_ns": 528250
+      },
+      {
+        "children": 16000,
+        "rust_ns": 18055333,
+        "k_ns": 2270292
+      }
     ],
     "generated": {
       "read": 1000000,
@@ -276,7 +318,7 @@
     "failed": 1,
     "ignored": 1,
     "dependent": "None at this pin",
-    "failure": "---- display_lists_draw_exact2s_pixels stdout ----\nawaited round-clip@1x: 160 pixels differ; a clip has no radii, and a rounded scroller clips its content at its rounded padding edge\nawaited round-clip@2x: 572 pixels differ; a clip has no radii, and a rounded scroller clips its content at its rounded padding edge\nawaited dashed@1x: 240 pixels differ; paint has no border style, so a dashed border is drawn solid\nawaited dashed@2x: 928 pixels differ; paint has no border style, so a dashed border is drawn solid\n\nthread 'display_lists_draw_exact2s_pixels' (18888331) panicked at painted/tests/pixels.rs:280:5:\nhidden@1x holds; remove its AWAITED entry\nhidden@2x holds; remove its AWAITED entry\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    display_lists_draw_exact2s_pixels\n\ntest result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n",
+    "failure": "---- display_lists_draw_exact2s_pixels stdout ----\nawaited round-clip@1x: 160 pixels differ; a clip has no radii, and a rounded scroller clips its content at its rounded padding edge\nawaited round-clip@2x: 572 pixels differ; a clip has no radii, and a rounded scroller clips its content at its rounded padding edge\nawaited dashed@1x: 240 pixels differ; paint has no border style, so a dashed border is drawn solid\nawaited dashed@2x: 928 pixels differ; paint has no border style, so a dashed border is drawn solid\n\nthread 'display_lists_draw_exact2s_pixels' (27596393) panicked at painted/tests/pixels.rs:280:5:\nhidden@1x holds; remove its AWAITED entry\nhidden@2x holds; remove its AWAITED entry\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    display_lists_draw_exact2s_pixels\n\ntest result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n",
     "skipped_k": {
       "read": "assertion or unwrap failed",
       "read_accessibility": "assertion or unwrap failed",

@@ -1,0 +1,43 @@
+from "shared.lsrk" import CliTreeBuilder, CliBakedSession, CliLayoutFrame
+from "layout_frames.lsrk" import CliViewFrame, cli_view_frame_set
+from "tree_builder.lsrk" import cli_builder_begin, cli_builder_alloc, cli_builder_root, cli_builder_publish
+
+pub fn test_cli_view_ids() -> bool:
+	facets no_gc, fuel
+	var b=cli_builder_begin(plan: 11,eval: 12,ops: 1,roots: 2,sites: 3,journal: 4,children: 5,slots: 6,each: 7)
+	var roots: Arena[u32]=arena_new(0)
+	if b.next_id!=1 or b.ops!=1 or b.children_by_parent!=5 or b.slots_by_owner!=6 or b.each_by_parent!=7: return false
+	if cli_builder_root(builder: b,edit roots:,view: 0): return false
+	if cli_builder_root(builder: b,edit roots:,view: 1): return false
+	if cli_builder_alloc(edit builder: b)!=1 or cli_builder_alloc(edit builder: b)!=2: return false
+	if not cli_builder_root(builder: b,edit roots:,view: 2): return false
+	if not cli_builder_root(builder: b,edit roots:,view: 1): return false
+	if roots.at(0)!=2 or roots.at(1)!=1: return false
+	b.next_id=4294967294
+	if cli_builder_alloc(edit builder: b)!=4294967294: return false
+	return cli_builder_alloc(edit builder: b)==0 and b.next_id==4294967295
+
+pub fn test_cli_builder_commit() -> bool:
+	facets no_gc, fuel
+	var b=cli_builder_begin(plan: 11,eval: 12,ops: 1,roots: 2,sites: 3,journal: 4,children: 5,slots: 6,each: 7)
+	var s=CliBakedSession(plan: 11,tree: 33,frames: 44,roots: 55,sites: 66,journal: 77,resource_sources: 8,resources: 9,resource_args: 10,resource_is_placeholder: 11,resource_pending: 12,resource_reads_store: 13,resource_draws_entropy: 14,bake_warnings: 15,viewport: 16,epoch_at_zero: 0,utc_offset: 0,root_font_size: 0,eval: 12)
+	var frames: Arena[CliViewFrame]=arena_new(0)
+	if not cli_view_frame_set(edit frames:,view: 1,frame: CliLayoutFrame(x: 0,y: 0,width: 0,height: 0)): return false
+	if cli_builder_publish(builder: b,tree: 101,accepted: false,edit session: s,edit frames:): return false
+	if cli_builder_publish(builder: b,tree: 4294967295,accepted: true,edit session: s,edit frames:): return false
+	b.plan=10
+	if cli_builder_publish(builder: b,tree: 101,accepted: true,edit session: s,edit frames:): return false
+	b.plan=11
+	b.eval=2
+	if cli_builder_publish(builder: b,tree: 101,accepted: true,edit session: s,edit frames:): return false
+	b.eval=12
+	if s.tree!=33 or s.roots!=55 or s.sites!=66 or s.journal!=77 or frames.len!=1: return false
+	if not cli_builder_publish(builder: b,tree: 101,accepted: true,edit session: s,edit frames:): return false
+	if frames.len!=0 or s.tree!=101 or s.roots!=2 or s.sites!=3 or s.journal!=4: return false
+	return s.frames==44 and s.eval==12 and s.resources==9
+
+pub fn test_cli_view_boundary() -> bool:
+	var b=cli_builder_begin(plan: 4294967294,eval: 4294967294,ops: 0,roots: 0,sites: 0,journal: 0,children: 0,slots: 0,each: 0)
+	if cli_builder_alloc(edit builder: b)!=1: return false
+	b.next_id=0
+	return cli_builder_alloc(edit builder: b)==0 and b.next_id==0

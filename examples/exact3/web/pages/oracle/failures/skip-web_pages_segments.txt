@@ -1,0 +1,14 @@
+---- in_tree_static_blog_fixture_publishes_zero_js_exact_path_articles stdout ----
+seeded bypass web_pages_segments
+seeded bypass web_pages_segments
+
+thread 'in_tree_static_blog_fixture_publishes_zero_js_exact_path_articles' (thread) panicked at web/tests/static_data_pages.rs:196:5:
+assertion `left == right` failed: fixture build failed: [Diagnostic { id: "web.static-required", class: Finding, severity: Error, message: "Unreachable link /articles/layout-solvers", range: Some(Range { file: "static-blog/app.contract", start: 594, end: 598, line: 28, column: 14 }), lost: Some("No site is published."), expected: None, actual: Some("prop `href` (binding:16)"), related: [], host_fact: Some(HostFact { host: "web", fact: "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources." }), fixes: [Fix { title: "Remove the named requirement or add its web lowering", applicability: None, action: Command { argv: ["exact", "--static-web", "build", "APP", "--out", "DIRECTORY"] } }], doc: "web/README.md#refusals", consequences: [] }, Diagnostic { id: "web.static-required", class: Finding, severity: Error, message: "Unreachable link /articles/state-machines", range: Some(Range { file: "static-blog/app.contract", start: 594, end: 598, line: 28, column: 14 }), lost: Some("No site is published."), expected: None, actual: Some("prop `href` (binding:16)"), related: [], host_fact: Some(HostFact { host: "web", fact: "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources." }), fixes: [Fix { title: "Remove the named requirement or add its web lowering", applicability: None, action: Command { argv: ["exact", "--static-web", "build", "APP", "--out", "DIRECTORY"] } }], doc: "web/README.md#refusals", consequences: [] }]
+  left: 1
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+
+error: test failed, to rerun pass `-p exact-static-web --test static_data_pages`
+error: 1 target failed:

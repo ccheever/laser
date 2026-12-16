@@ -1,5 +1,11 @@
 import json, struct
 
+def paired(*columns):
+    # Python 3.9 lacks strict zip. Never silently truncate an oracle row.
+    if len({len(c) for c in columns}) != 1:
+        raise ValueError('mismatched vector columns')
+    return zip(*columns)
+
 def literal(data):
     if isinstance(data,str): data=data.encode()
     return 'b"'+''.join('\\x%02x'%x for x in data)+'"'
@@ -22,7 +28,7 @@ def case(row):
     if op=='images':
         label,a,*ans=args
         lines.append('let kinds='+literal(a))
-        for name,want in zip(('images','native_views','vectors'),ans,strict=True):
+        for name,want in paired(('images','native_views','vectors'),ans):
             check('cl_plan_uses_'+name+'(kinds)',want)
     elif op=='features':
         kinds,parents,bindings,n,f,s,ans=args
@@ -30,15 +36,15 @@ def case(row):
         bs=array(lines,'bindings',bindings)
         lines.append('let kinds='+literal(kinds))
         counts=f'faces: {n}, families: {f}, stacks: {s}'
-        for name,sub,want in zip(('paragraphs','color_scheme','accent_color','custom_fonts','font_typography','android_typography'),
-            [f'kinds:, parents: {par}',bs,bs,counts,counts+f', bindings: {bs}',counts+f', bindings: {bs}, kinds:, parents: {par}'],ans,strict=True):
+        for name,sub,want in paired(('paragraphs','color_scheme','accent_color','custom_fonts','font_typography','android_typography'),
+            [f'kinds:, parents: {par}',bs,bs,counts,counts+f', bindings: {bs}',counts+f', bindings: {bs}, kinds:, parents: {par}'],ans):
             check('cl_plan_uses_'+name+'('+sub+')',want)
     elif op in ('font','tags'):
         rows,pool,*ans=args
         arr=array(lines,'rows',rows)
         lines.append('let pool='+literal(pool))
         if op=='tags':
-            for name,want in zip(['select','video'],ans,strict=True):
+            for name,want in paired(['select','video'],ans):
                 check('cl_plan_uses_'+name+'(rows: '+arr+', pool:)',want)
         else:
             expected=ans[0] or []
@@ -111,7 +117,7 @@ def case(row):
         check(f'cl_value_grant(flags: {flags},rows: {a},text: {literal(text)})',want)
     elif op=='targets':
         tag,choices,mask=args
-        opts=','.join(f'{k}: {flag(x)}' for k,x in zip(('images','tier','native','scene','literal','enabled'),choices,strict=True))
+        opts=','.join(f'{k}: {flag(x)}' for k,x in paired(('images','tier','native','scene','literal','enabled'),choices))
         check(f'cl_target(tag: {tag},{opts})',mask)
     elif op=='collection':
         facts,answer=args
@@ -144,6 +150,9 @@ def case(row):
         src=array(lines,'src',words)
         lines.extend([f'var stack: FixedArray[u32, {4*(len(words)//5-1)}]=fixed_new()',
                       'var dst: FixedArray[u32, 3]=fixed_new()'])
+        check(f'cl_eval_font_ops(src: {src}, edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())',0)
+        for i,v in enumerate(dst): check(f'dst[{i}]',v)
+        lines.append('src[0]=src[0]|65536')
         check(f'cl_eval_font_ops(src: {src}, edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())',0)
         for i,v in enumerate(dst): check(f'dst[{i}]',v)
     elif op=='dimension':
@@ -222,7 +231,7 @@ def case(row):
             else: assert not all(responses)
     elif op=='tracks':
         css,runs=args
-        n=sum(count for _,count in runs) if runs is not None else 4096
+        n=sum(count for _,count in runs) if runs is not None else 4097
         lines.append(f'var dst: FixedArray[u32, {max(5,n*5)}]=fixed_new()')
         check(f'cl_tracks(s: {literal(css)}, edit dst: dst.as_mut_slice())',4294967295 if runs is None else n)
         at=0
@@ -258,7 +267,7 @@ def case(row):
         for i,x in enumerate(press): check(f'dst[{i}]',x)
     elif op=='layout':
         flags,word=args
-        args=', '.join(k+': '+flag(v) for k,v in zip(['layout','flex','grid','columns','buttons','tier2'],flags,strict=True))
+        args=', '.join(k+': '+flag(v) for k,v in paired(['layout','flex','grid','columns','buttons','tier2'],flags))
         lines.append(f'var dst: FixedArray[u8, {len(word)}]=fixed_new()')
         check('cl_layout_link('+args+', edit dst: dst.as_mut_slice().take_mut('+str(len(word)-1)+'))',4294967295)
         check('cl_layout_link('+args+', edit dst: dst.as_mut_slice())',len(word))
@@ -289,6 +298,8 @@ def case(row):
         check(f'cl_promotions_skipping({fields}, explicit: {flag(explicit)}, {end})',len(answer))
         for i,x in enumerate(answer): check(f'dst[{i}]',x)
         if not explicit:
+            check(f'cl_plan_tier2_text_promotions({fields}, {end})',len(answer))
+            for i,x in enumerate(answer): check(f'dst[{i}]',x)
             check(f'cl_plan_needs_tier2_text({fields}, {end})',int(bool(answer)))
     elif op=='dictionary':
         key,word=args

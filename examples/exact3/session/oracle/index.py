@@ -60,7 +60,7 @@ def read_group(name,row,group,evidence=None):
         assert item["rung"] in ("0","1","2","3","4")
         lines[item["rung"]]+=int(item["rust_lines"])
     stats["rust_lines_by_rung"]=lines
-    if name in ("checks","sources","editing"):
+    if name in ("checks","sources","jobs","editing"):
         assert data["compiler_pin"]==os.environ["K_PIN"]
         assert data["rust_pin"]==os.environ["EXACT3_PIN"]
         stats.update(rung1=data["rung1"],rung2={k:v for k,v in data["rung2"].items() if k not in ("commands","rejected")},
@@ -88,6 +88,9 @@ def read_group(name,row,group,evidence=None):
     if name=="waits":
         assert data["compiler"]==os.environ["K_PIN"] and data["exact3"]==os.environ["EXACT3_PIN"]
         portable=data["rung2"]["portable"]
+        if "recorded" in data["rung2"]["mutations"]:
+            stats.update(command="python3 ../oracle/wait_replay.py (in staged waits)",
+                         sample=data["rung2"]["mutations"]["recorded"])
         stats.update(lean=portable["lean"],tests=portable["tests"],
                      mutations=data["rung2"]["mutations"]["files"],
                      vectors=data["rung2"]["native"]["native"],
@@ -105,11 +108,17 @@ def read_group(name,row,group,evidence=None):
 def prepare(name,library):
     # Other groups own their evidence. Reproduce in a separate scratch
     # directory and preserve the original bytes for the next merge.
-    if name in ("checks","sources","editing"):
+    if name in ("checks","sources","jobs","editing"):
         return Path(name)
     root=library/"exact3/session"
     root.mkdir(exist_ok=True,parents=True)
     shutil.copyfile("types.lsrk",root/"types.lsrk")
+    # Archive queries this sibling to report the browser already exposed
+    # by execute(). Stage just the helper beside the group in scratch.
+    if name=="archive":
+        helper=Path("checks/oracle/adapter/browser.py")
+        (root/helper.parent).mkdir(exist_ok=True,parents=True)
+        shutil.copyfile(helper,root/helper)
     for item in Path("..").iterdir():
         if item.name!="session" and not (root.parent/item.name).exists():
             (root.parent/item.name).symlink_to(item.resolve())
@@ -120,7 +129,7 @@ def group_env(name):
     env=os.environ.copy()
     env.pop("SES_JOINED",None)
     env["SES_INDEX_PIN"]=env["K_PIN"]
-    if name not in ("checks","sources","editing"):
+    if name not in ("checks","sources","jobs","editing"):
         # These writers use the parent of the group target as the
         # socket directory. Keep it as short as the lead Cargo target.
         out=Path(env["CARGO_TARGET_DIR"]).resolve()/("ses_"+name)
@@ -135,7 +144,9 @@ def execute(name,group,library,build):
     prev=path.stat().st_mtime_ns if path.exists() else None
     env=group_env(name)
     if name=="carriers":
+        from typescript import configure
         env.update(CARGO_PROFILE_DEV_DEBUG="0",CARGO_PROFILE_TEST_DEBUG="0")
+        configure(env,library)
     if name in ("archive","waits","carriers"):
         # Share an unmodified stock control with the same browser
         # dependency as the lead. Only the scratch tree gets a link.
@@ -148,12 +159,20 @@ def execute(name,group,library,build):
                     ignore=shutil.ignore_patterns(".git","target"))
                 browser["browser"](control)
             env["RUST_TREE"]=str(control)
-    if name=="checks" and build["ok"] and all(n in implementations for n in ("archive","sources","editing")):
+    if name=="checks" and build["ok"] and all(n in implementations for n in ("archive","sources","jobs","editing")):
         env["SES_JOINED"]=str(library)
     print("Checking",name,flush=True)
-    status=subprocess.call([str((group/"check.sh").resolve())],env=env)
+    from wait_replay import FROZEN,inputs
+    if name=="waits" and inputs(group)==FROZEN:
+        runner=Path("oracle/wait_replay.py").resolve()
+        status=subprocess.call([sys.executable,str(runner)],env=env,cwd=group)
+    else:
+        status=subprocess.call([str((group/"check.sh").resolve())],env=env)
     if path.stat().st_mtime_ns==prev:
         raise RuntimeError("no new group evidence")
+    if name=="carriers":
+        from children import summaries
+        summaries(Path(env["CARGO_TARGET_DIR"]),path)
     return status
 
 
@@ -181,15 +200,47 @@ def observe(name,row,group,prior=None):
     return stats
 
 
+def validated_suite(build,suite):
+    if not build["ok"] or any(build[k]!=suite[k] for k in ("compiler_pin","sha256","inputs","modules")):
+        raise ValueError("the joined library differs from the replay")
+    if (list(suite["cases"])!=["shared",*build["groups"]] or not all(n>0 for n in suite["cases"].values())
+            or sum(suite["cases"].values())!=suite["passed"] or suite["wasm"]!=suite["passed"]
+            or set(suite["arms"])!={"native-o3","native-asan-ubsan","pilot"}):
+        raise ValueError("incomplete joined replay")
+    if any(suite[k]!=suite["passed"]-suite["cases"]["shared"] for k in ("group_wasm","group_passed")):
+        raise ValueError("the group and shared counts disagree")
+    return {k:suite[k] for k in ("cases","passed","arms","wasm","group_wasm","group_passed","shared","replay_sha256")}
+
+
+def validated_shared(suite):
+    record=Path("shared/evidence.json")
+    if hashlib.sha256(record.read_bytes()).hexdigest()!=suite["shared"]:
+        raise ValueError("shared replay evidence changed")
+    result=json.loads(record.read_text())
+    root=record.parent
+    api=runpy.run_path(str(root/"check.py"))
+    tests=api["tests"](root)
+    consumer=api["imports"](root,tests)+tests
+    inputs={p.name:hashlib.sha256(p.read_bytes()).hexdigest()
+            for p in [Path("types.lsrk"),*root.glob("*.lsrk")]}
+    if (result["compiler_pin"]!=suite["compiler_pin"] or result["inputs"]!=inputs
+        or result["consumer"]!=hashlib.sha256(consumer.encode()).hexdigest()
+        or result["passed"]!=suite["cases"]["shared"] or result["wasm"]!=result["passed"]
+        or set(result["arms"])!=set(suite["arms"])):
+        raise ValueError("shared consumer or provider mismatch")
+
+
 def check(rows,mode,library):
     landed=[name for name in rows if Path(name).is_dir()]
     implementations=[name for name in landed if Path(name,"sources.order").exists()
                      or any(Path(name).glob("*.lsrk"))]
+    if mode=="shared":
+        return subprocess.call(["./shared/check.sh"])==0
     if mode=="joined":
         return joined(implementations)["ok"]
-    if mode in ("replay","k-only"):
+    if mode in ("replay","k-only","seam"):
         from suite import replay
-        return bool(replay(implementations,mode=="k-only")["passed"])
+        return bool(replay(implementations,mode!="replay",mode=="seam")["passed"])
     if mode=="bench":
         results=[]
         for name in implementations:
@@ -210,6 +261,16 @@ def check(rows,mode,library):
     assert build["groups"]==implementations and build["compiler_pin"]==os.environ["K_PIN"]
     summary["joined"]={k:v for k,v in build.items() if k not in ("commands","inputs","modules")}
     ok=build["ok"]
+    if ok:
+        from suite import replay
+        try:
+            suite=replay(implementations,True) if mode=="all" else json.loads(Path("suite.json").read_text())
+            validated_shared(suite)
+            summary["joined_suite"]=validated_suite(build,suite)
+        except (OSError,ValueError,AssertionError,KeyError,RuntimeError,subprocess.CalledProcessError) as error:
+            summary["joined_suite"]={"error":str(error) or "joined replay failed"}
+            print("Joined replay failed",repr(error),flush=True)
+            ok=False
     totals=Counter()
     lines=Counter()
     for name,row in rows.items():

@@ -1,0 +1,12 @@
+// Coverage is per longhand in the same layer. A miss on the first
+// descriptor must still consider every later descriptor.
+pub fn test_cl_anatomy_private_parts() -> bool:
+  facets no_gc, fuel
+  var own: FixedArray[u32,8]=fixed_new()
+  own[3]=1
+  own[6]=1
+  own[7]=1
+  if cl_anatomy_surviving(own: own.as_slice(),rows: b"ab",ids: b"ac",name: 1,layer: 0)!=1: return false
+  if cl_anatomy_surviving(own: own.as_slice(),rows: b"ab",ids: b"ab",name: 1,layer: 0)!=0: return false
+  own[5]=1
+  return cl_anatomy_surviving(own: own.as_slice(),rows: b"ab",ids: b"ab",name: 1,layer: 0)==1

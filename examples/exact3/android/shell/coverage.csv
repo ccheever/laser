@@ -1,33 +1,33 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-android/shell/src/android.rs,250,src,untouched,0,,"JNI registration and Android Boot, AssetManager and Product platform entry points."
-android/shell/src/android/events.rs,285,src,partial,2,events.lsrk,"K routes keys, motion history and joystick replies. NDK event acquisition, nulls and release lack an Android runtime comparison."
-android/shell/src/android/status.rs,28,src,untouched,0,,JNI weak Activity status callback and thread attachment.
-android/shell/src/android/thermal.rs,352,src,partial,1,platform.lsrk worker.lsrk,K controls registration and startup and retries. Real NDK pointer lifetime and panic reports remain host-specific.
-android/shell/src/android/thermal/tests.rs,1121,test,replayed,3,platform.lsrk worker.lsrk crossing.lsrk,Unchanged NDK doubles run as an additional macOS fixture with Darwin clock reads.
-android/shell/src/android/view_reports.rs,79,src,untouched,0,,JNI field access and Java exception delivery. K validation is in handlers.
-android/shell/src/android/view_reports/tests.rs,321,test,replayed,3,handlers.lsrk boundary.lsrk,The original live JVM exception test calls the K validation and publication paths.
-android/shell/src/android/world_surface.rs,343,src,untouched,0,,"Android JNI native methods, text, haptics and Activity callback bindings."
+android/shell/src/android.rs,250,src,partial,2,activity.lsrk boundary.lsrk,"K combines both registration replies into the JNI result. Rust binds Boot, assets, Product, Activity, keys and classes. Only the portable result has a Rust comparison."
+android/shell/src/android/events.rs,285,src,partial,2,events.lsrk activity.lsrk,"K controls key, motion, joystick and event loan transitions. Host owns the JNI references and NDK pointers. Acquisition and release need Android verification."
+android/shell/src/android/status.rs,28,src,partial,3,activity.lsrk,"K selects attachment, upgrade and null or failure delivery. Rust retains the captured JVM and weak reference, JNI error exits and method call."
+android/shell/src/android/thermal.rs,352,src,partial,3,platform.lsrk worker.lsrk activity.lsrk,"K directs registration, startup, failure teardown and retry including EINVAL. Host retains pinned listener context, callback dispatch, panic conversion and real NDK calls. Darwin doubles only."
+android/shell/src/android/thermal/tests.rs,1121,test,replayed,3,platform.lsrk worker.lsrk crossing.lsrk activity.lsrk,Unchanged NDK doubles run as an additional macOS fixture with Darwin clock reads.
+android/shell/src/android/view_reports.rs,79,src,partial,3,activity.lsrk handlers.lsrk,"K orders all 16 field reads and selects exact refusal bytes. Rust forwards calls to Surface, propagates JNI errors, marshals fields and throws the Java exception."
+android/shell/src/android/view_reports/tests.rs,321,test,replayed,3,handlers.lsrk boundary.lsrk activity.lsrk,The original live JVM exception test calls the K validation and publication paths.
+android/shell/src/android/world_surface.rs,343,src,partial,2,activity.lsrk,"K resolves post and event guards and limits haptic transfers. Rust retains Android entry points, array validation, Java text and callback bindings. No Android run."
 android/shell/src/boundary.rs,103,src,complete,3,boundary.lsrk,K generates the constant JNI declarations and hash. The live JVM calls ash_register for registration steps and results.
-android/shell/src/boundary/handlers.rs,342,src,partial,3,handlers.lsrk boundary.lsrk events.lsrk contacts.lsrk,"Rust handles destroyed, holder removal and clearing created and window roles. K controls extent and inset decisions, publication and startup."
+android/shell/src/boundary/handlers.rs,342,src,partial,3,handlers.lsrk boundary.lsrk events.lsrk contacts.lsrk storage.lsrk,"K orders holder removal, role clearing, destruction, extent and inset decisions, publication and startup. Rust retains holder pins, last facts and callback execution."
 android/shell/src/boundary/handlers/tests.rs,1375,test,replayed,3,handlers.lsrk boundary.lsrk view.lsrk,All 34 named cases entered K with the original holder and report fixtures.
 android/shell/src/boundary/handlers/tests/events.rs,1278,test,replayed,3,events.lsrk queue.lsrk post.lsrk,All 33 event and haptic cases use the mixed decoder and queues.
 android/shell/src/boundary/handlers/tests/holders.rs,699,test,replayed,3,handlers.lsrk contacts.lsrk windows.lsrk,All 27 holder cases entered K including the injected callback failures.
 android/shell/src/clock.rs,52,src,complete,3,clock.lsrk,K computes the offset low word and sign and selects clock requests. K refuses multiply and add overflow separately. Rust reads clocks and restores panics. The Debug trait displays the signed i128 decoded from the two K words. Native Linux and Android clock reads remain unverified on macOS.
 android/shell/src/clock/tests.rs,38,test,partial,2,clock.lsrk,Recreation and shared seed replayed. Linux clock test unavailable.
-android/shell/src/crossing.rs,890,src,partial,3,crossing.lsrk lifecycle.lsrk deferred.lsrk coordination.lsrk,"Rust retains snapshot cloning, completion, ordering, invalidation, lifecycle_with branches and atomic state. K directs admission, drain and teardown."
-android/shell/src/crossing/diagnostics.rs,130,src,partial,2,platform.lsrk,K renders diagnostics and requests each fd operation. Linux fd adapter and SIGPIPE worker have no native run here.
+android/shell/src/crossing.rs,890,src,partial,3,crossing.lsrk lifecycle.lsrk deferred.lsrk coordination.lsrk storage.lsrk,"K directs admission, post routing, invalidation, drain and teardown. Rust retains snapshot cloning, completion, owner pins and atomic operations."
+android/shell/src/crossing/diagnostics.rs,130,src,partial,2,platform.lsrk activity.lsrk,"K renders messages and orders signal blocking, receives, writes and fd requests. Rust spawns the thread and owns the channel and descriptors. No Linux run."
 android/shell/src/crossing/diagnostics/tests.rs,852,test,untouched,0,,"Linux worker, fd replacement and SIGPIPE fixture excluded on macOS."
-android/shell/src/crossing/lifecycle.rs,156,src,partial,3,lifecycle.lsrk,Rust unpacks lifecycle variants and retains callback state and pinned payloads. K controls stamp queues and loss reservations.
+android/shell/src/crossing/lifecycle.rs,156,src,partial,3,lifecycle.lsrk storage.lsrk,"K stores stamped rows and thermal callback state and controls reservations. Rust marshals variants, mirrors the test-visible revision and pins shared rows."
 android/shell/src/crossing/lifecycle/tests.rs,127,test,replayed,3,lifecycle.lsrk,All three private refusal and loss tests entered K.
-android/shell/src/crossing/publication.rs,204,src,partial,3,publication.lsrk crossing.lsrk,"Rust retains begin_frame_help, ArcSwap state and compare-and-swap loops. K schedules attempts, exchanges and retirement."
+android/shell/src/crossing/publication.rs,204,src,partial,3,publication.lsrk crossing.lsrk storage.lsrk,"K selects help flag updates, attempts, exchanges and retirement. Rust retains ArcSwap synchronization, captured updates and compare-and-swap loops."
 android/shell/src/crossing/tests.rs,1076,test,replayed,3,windows.lsrk crossing.lsrk deferred.lsrk,All 29 direct cases entered K including concurrent owner release and waits.
 android/shell/src/crossing/tests/publication.rs,607,test,partial,2,publication.lsrk crossing.lsrk,All 11 Darwin cases run against K. The Linux terminal-offer test remains excluded.
 android/shell/src/crossing/tests/queues.rs,1433,test,partial,2,input.lsrk moves.lsrk queue.lsrk planning.lsrk contacts.lsrk,30 case threads call K. Six isolated deliberately broken test implementations execute only Rust.
 android/shell/src/crossing/tests/release_order.rs,221,test,replayed,3,crossing.lsrk lifecycle.lsrk deferred.lsrk,All six cases ran against K delivery and loss deferral.
-android/shell/src/crossing/windows.rs,346,src,partial,3,windows.lsrk,"Rust pins window owners, maintains receipt and release lists and handles owner transfer. K selects slots and orders handoff."
-android/shell/src/input.rs,884,src,partial,3,input.lsrk moves.lsrk contacts.lsrk planning.lsrk queue.lsrk,"K controls credit, admission and move links. Rust retains typed queues, held pointer counters and the last removal timestamp."
-android/shell/src/lib.rs,44,src,untouched,0,,Platform cfg and Rust reexports only. K exports are in the individual module files.
-android/shell/src/post.rs,369,src,partial,3,post.lsrk,"K controls credit, batch order and locks. Rust stores text, wakes and haptic payloads. Both assertion modes compare wake counts, occupied slots and subsequent admission."
+android/shell/src/crossing/windows.rs,346,src,partial,3,windows.lsrk storage.lsrk,"K chooses slot transitions, reclamation and refresh masks and handoff order. Rust pins owners, manages receipt and release lists and transfers owners."
+android/shell/src/input.rs,884,src,partial,3,input.lsrk moves.lsrk contacts.lsrk planning.lsrk queue.lsrk storage.lsrk,"K manages credit, admission, held contacts, removal timestamps, pending move rows and links. Rust retains settled record pins, anchor storage and sparse page backing."
+android/shell/src/lib.rs,44,src,untouched,0,,Platform cfg and Rust reexports only. The standard overlay checks facade bytes against the pin before Cargo compiles both packages.
+android/shell/src/post.rs,369,src,partial,3,post.lsrk storage.lsrk,"K controls credit, batch order, text segment sizing and copies, haptic ring and lock requests. Rust allocates buffers, rebuilds UTF-8 strings, locks and retains wake closures."
 android/shell/src/view.rs,66,src,complete,3,view.lsrk,The public union probe requires ash_union and compares the adapter with stock. Both packages exercise K projection.
 android/shell/tests/boundary.rs,200,test,partial,2,boundary.lsrk,Native declarations and hash compared. Java source checks stay in the JVM suite.
 android/shell/tests/crossing.rs,843,test,replayed,3,view.lsrk lifecycle.lsrk crossing.lsrk queue.lsrk,"All top-level test threads called K, including the expected panic. The gate matches names with the stock suite."

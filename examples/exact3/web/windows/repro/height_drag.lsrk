@@ -1,0 +1,14 @@
+// The selected transition alone cannot determine a CSS choice index.
+// The expression provider must supply the full domain, including values
+// from the branch that was not taken in the current plan.
+pub fn test_web_windows_choice_domain() -> bool:
+	facets fuel
+	var owners: FixedArray[WebWindowsTarget,1]=fixed_new()
+	var spans: FixedArray[WebWindowsWord,2]=fixed_new()
+	var rows: FixedArray[f64,2]=fixed_new()
+	rows[1]=1.0
+	for i in 0..<2:
+		spans[i]=WebWindowsWord(start: i,size: 1)
+		owners[0]=WebWindowsTarget(site: 0,first: 0,count: i+1)
+		if web_height_find_choice(targets: owners.as_slice(),rows: rows.as_slice(),spans: spans.as_slice(),value: rows.as_slice().take(1))!=as_i64(i): return false
+	return true

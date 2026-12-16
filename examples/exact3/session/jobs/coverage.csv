@@ -1,0 +1,6 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+session/src/handles.rs,386,src,partial,2,handles.lsrk,K owns work lookup and ordering plus wait deadlines and wake decisions. Rust retains worker execution and metadata and verdict payloads and channels
+session/src/paint_requests.rs,355,src,partial,2,paint_requests.lsrk,K handles web offers and predecessor identity and permit transitions. Rust retains record and style decoding and Forma resolution and atomic storage
+session/tests/handles.rs,477,test,replayed,2,handles.lsrk,All three cases passed in both stock and K-linked session
+session/tests/handles_ios.rs,186,test,untouched,0,,Requires dedicated iOS simulators
+session/tests/handles_web.rs,150,test,replayed,2,handles.lsrk,Hourly browser and CLI equality passed on stock and K-linked session

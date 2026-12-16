@@ -14,8 +14,59 @@
     "isolated_pair": {
       "command": "sandbox-exec -p '(version 1)(allow default)(deny network*)' cargo test --offline --locked --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --test bindings_matrix_probe -- --exact bindings_matrix_pair --nocapture",
       "exit": 0,
-      "passed": 10,
-      "output": "PAIR 10/10"
+      "passed": 100,
+      "trials": [
+        {
+          "exit": 0,
+          "passed": 10,
+          "output": "PAIR 10/10"
+        },
+        {
+          "exit": 0,
+          "passed": 10,
+          "output": "PAIR 10/10"
+        },
+        {
+          "exit": 0,
+          "passed": 10,
+          "output": "PAIR 10/10"
+        },
+        {
+          "exit": 0,
+          "passed": 10,
+          "output": "PAIR 10/10"
+        },
+        {
+          "exit": 0,
+          "passed": 10,
+          "output": "PAIR 10/10"
+        },
+        {
+          "exit": 0,
+          "passed": 10,
+          "output": "PAIR 10/10"
+        },
+        {
+          "exit": 0,
+          "passed": 10,
+          "output": "PAIR 10/10"
+        },
+        {
+          "exit": 0,
+          "passed": 10,
+          "output": "PAIR 10/10"
+        },
+        {
+          "exit": 0,
+          "passed": 10,
+          "output": "PAIR 10/10"
+        },
+        {
+          "exit": 0,
+          "passed": 10,
+          "output": "PAIR 10/10"
+        }
+      ]
     }
   },
   "exact-web-routes-check": {

@@ -1,0 +1,161 @@
+# Route owner experiments
+
+## Where the observations come from
+
+The selector harness compiles the original private covered function
+against an Entry fixture with the five fields it reads. Its 96 examples
+include empty, sorted, shuffled and tied input, selected ranges, unmounted
+visits, split columns and modal groups. The separate engine harvest runs
+the original tests. Observers inserted in three scratch production files
+record inputs and answers without changing the test files. The portable
+configuration contributed 47,001 observations and the native configuration
+44,642. Each capture was reproduced from the pinned Rust source.
+
+The replay uses 550 distinct input and result pairs. They include 416
+coverage selections, 118 projected entries, eight link admissions, three
+navigation predicates, two spelling decisions, two resolved batches
+and one projection with no route. The capture preserves multiplicity by
+case. It loses order between observations. Order within each batch and
+array is retained. The integrated reruns check the original turn order,
+assertions, refusal text and panic expectations.
+
+Of 34 assigned tests, 32 reach observations directly. Two test product
+links before a session exists. Supplemental Rust probes compile the
+same authored fixtures and call the test's product helper. They record
+the property mask, admission flags and outcomes, checking the precise
+refusal and panic messages. The K replay runs the engine group's tab
+predicate and a test-only model of the debug bar assertion on those
+inputs. The product constructor and that assertion belong to other
+groups. These two observations give no evidence of route execution
+inside a failed constructor.
+
+## Checks and missed cases
+
+The unchanged full baseline was run before modifying the adapters. Its
+104 tests, observations and integration counts matched the previous run.
+The current engine suite has 119 tests. The provider has five, including
+the route crease test from the dependency. Each suite runs on optimized
+native, ASan/UBSan, Pilot and wasm32. The engine's Lean analysis approves
+395 sites with 230 residual checks on each architecture. The two
+provider archives have separate builds. Wasm covers the suites only.
+
+The eight unchanged K implementations retain their recorded sweeps under
+335a4d4504. Nine new implementations were swept under the same compiler.
+The lane
+pin advanced to 3214567e49 during integration. The updated compiler
+reports the same 395 approved and 230 residual checks. Both K suites
+pass under its version 2 test report. oracle/sweep-pins.tsv preserves
+the original compiler for each mutation result. The final sweeps
+reject 660 of 673 faults. The 13 equivalent changes are
+listed individually in mutation-survivors.tsv. Declarations have no
+behavior to mutate. The normal check also seeds one targeted change in each
+of the 17 implementation files. Nine adapter controls short-circuit one call at a time and
+require a named original Rust test to fail.
+
+Earlier sweeps missed unmatched queue fences, stale inspector handles,
+unselected dialog release, clear without emission and explicit parent
+edges. They now have dedicated cases. Mutating a binary search to
+continue at equality caused two initial sweeps to hang. The final
+searches have a finite probe count. No timed-out trial earned credit.
+The provider's direct native probe truncates each input extent and
+increases workspace capacity one word at a time to the first success.
+
+The additional optimized native comparisons use seed 1209. Of one
+million string and outlet pairs, 359,038 had a usable navigation key.
+One million further cases exercise command recognition, repeated names,
+refusal rendering and dialog filtering. The retained order of 6,563,857
+commands matched the original Rust BTreeSet and retain block. These
+checks supplement the three-arm vectors. They exercise typed UTF-8
+inputs after conversion. They do not test raw URL decoding independently
+of the core-route provider.
+
+Another million seeded deltas vary created, updated and removed slots,
+generation, parent changes, duplicate keys and back controls. A typed
+fixture supplies the scene properties to the original Rust movement
+block, including the published key map. The ordered K changes matched
+Rust on every case. There were 234,217 epoch-only results. The same
+run checks the sorted slot cache at exact capacity, then changes one
+word of each nonempty delta and requires a miss.
+
+## Generated Rust comparisons after Update 6
+
+The selector comparison runs the stock covered function on one million
+entry lists with 0 to 24 rows and optional or reversed ranges. K and
+Rust returned the same ordered 8,740,284 node numbers. The independent
+cache driver extracts the pinned Covered implementation. Every one of
+a million operations compares the selected interval, hit result, cache
+availability and all held words. It includes 553,024 hits, 383,290
+refreshes and 63,686 unavailable projections. The test observer uses
+independent membership so a K search defect cannot mask itself.
+
+A separate driver with one million steps extracts the original dialog clear,
+discard, bind, count, pending-show, clear-flight and acknowledgement
+methods. It exercises 71,443 refusals, 125,278 stale responses and
+17,140 matching consumes or clears. It compares revision identity,
+lengths, counts and ordered payloads. The reader oracle checks 2,295
+position lookups against a BTreeMap and a million exact decimal keys
+against Rust formatting, including leading zeroes, plus signs and
+truncation.
+
+The route comparison calls the original viewport function and links
+exact-route, exact-location and exact-core from Cargo. All six f32
+inputs get +0, -0, both infinities, a NaN and a subnormal in addition
+to generated bit patterns. The result fields are integer pixel counts
+and flags. All one million results agree exactly. The early test table
+omitted its parent's id parameter on the panel route. That table failed
+validation, so its counts are excluded. The corrected /p/:id table is
+checked at every launch. The harness requires an active top and a
+nonempty projection, compares full router state after every step,
+and checks the K active stack, interval, placeholder and indexed rows.
+One million transitions included 305,063 refusals. Native and portable
+indexing produced two million comparisons. A million URL spellings and
+a million error displays across all eleven reasons agreed byte for byte.
+
+## Ownership and costs
+
+The route provider owns navigation transitions, identity changes,
+modal dismissal and split layout. Core-route in K supplies canonical URL
+spelling. The unchanged copies compile in separately prefixed
+archives. The route archive adds packet.lsrk and spelling.lsrk, using
+rtLocation and the loc_reason and loc_display family from location's
+study.lsrk. The provider reads typed field and UTF-8 loans directly.
+The group uses base 007 for the unsigned integer reader and route text
+support. The two base files match 006 byte for byte. The shared graph
+provides state geometry and window attachment policy. Standalone
+checks use the same functions from unchanged local copies. There is no
+private fork of a dependency. The name pool, cache ordering and guard
+traversal are local algorithms replacing Rust containers and iterators.
+
+A group check lends typed session, projection and publication data to K.
+Rust lends numeric buffers and performs service calls. Publication
+still needs Rows<Entry> and a pushed snapshot. A one-based URL origin
+on each K visit avoids sorting or duplicating the borrowed text in K. Stable insertion and repeated
+outlet scans can take quadratic time. The name pool does a linear scan
+and the guard adapter materializes reader rows. A host should measure
+those costs before adopting this representation.
+
+The first grouped edit signature left two destinations read-only.
+Explicit edit declarations fixed LSR1003. Generated calls with adjacent
+boolean inputs needed their argument labels for LSR0108. The more
+substantial cost was arranging the stock Rust loans and build variants
+so the same cases exercised the portable, native and development paths.
+See BLOCKERS.md for the integration failure.
+
+## Paired timing and allocation baseline
+
+The live selector on 3214567e49 runs six alternating pairs of 5,000 optimized calls
+per order on the same 32 entries with a selected interval of 1..27.
+Both implementations returned 110,000 nodes per sample. The harness
+checks exact output before timing. The Rust counting allocator sums
+requested bytes, including all argument flattening, scratch and output
+buffers on the K path. The selector uses no additional K heap.
+
+| Input | Rust median ms | K median ms | Rust requested bytes | K requested bytes |
+|---|---:|---:|---:|---:|
+| Shuffled | 5.657 | 6.394 | 3,200,000 | 5,120,000 |
+| Sorted | 2.788 | 2.443 | 3,200,000 | 5,120,000 |
+
+The K bridge requested 60% more memory on both inputs. The shuffled
+median regressed by about 13%. The ordered median improved by about 12%.
+The short runs use reduced records on a shared machine. They give no
+whole-engine or peak memory estimate. Raw samples are in oracle/bench.txt.

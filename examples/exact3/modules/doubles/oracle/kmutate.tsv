@@ -39,46 +39,46 @@ defaults.lsrk	189	1	==	!=	refused	if outcome==1 or (outcome!=0 and declaration==
 defaults.lsrk	189	1	==	!=	refused	if outcome==1 or (outcome!=0 and declaration==0): return -1
 defaults.lsrk	190	1	!=	==	refused	if declaration!=0: return as_i64(declaration)
 defaults.lsrk	192	1	<	<=	SURVIVED	if index<0: return 0
-schedules.lsrk	6	1	<	<=	refused	let duplicate=a==b and a<n
-schedules.lsrk	7	1	p>=dst.len or n>=dst.len-p	true	refused	if p>=dst.len or n>=dst.len-p: return DB_FULL
-schedules.lsrk	7	1	or	and	refused	if p>=dst.len or n>=dst.len-p: return DB_FULL
-schedules.lsrk	9	1	duplicate	true	refused	if duplicate: size=size+1
-schedules.lsrk	10	1	size>=dst.len-p	true	refused	if size>=dst.len-p: return DB_FULL
-schedules.lsrk	10	1	size>=dst.len-p	false	refused	if size>=dst.len-p: return DB_FULL
-schedules.lsrk	15	1	i==a	false	refused	if i==a: index=b
-schedules.lsrk	16	1	==	!=	refused	if i==b: index=a
-schedules.lsrk	19	1	duplicate and i==a	true	refused	if duplicate and i==a:
-schedules.lsrk	29	1	checked and n>0 and bound>18446744073709551615-as_u64(n-1)	true	refused	if checked and n>0 and bound>18446744073709551615-as_u64(n-1): return -2
-schedules.lsrk	29	1	>	>=	refused	if checked and n>0 and bound>18446744073709551615-as_u64(n-1): return -2
-schedules.lsrk	31	1	==	!=	refused	if p==DB_FULL: return -1
-schedules.lsrk	32	1	bound==0	true	refused	if bound==0: return as_i64(p)
-schedules.lsrk	32	1	==	!=	refused	if bound==0: return as_i64(p)
-schedules.lsrk	33	1	<	<=	refused	for i in 0..<n:
-schedules.lsrk	36	1	last<as_u64(n)	true	refused	if last<as_u64(n): end=as_u32(last)+1
-schedules.lsrk	36	1	<	<=	refused	if last<as_u64(n): end=as_u32(last)+1
-schedules.lsrk	38	1	<	<=	refused	while j<end:
-schedules.lsrk	40	1	p==DB_FULL	true	refused	if p==DB_FULL: return -1
-schedules.lsrk	43	1	>=	>	refused	if as_u64(i)>=bound: break
-schedules.lsrk	45	1	p==DB_FULL	false	refused	if p==DB_FULL: return -1
-schedules.lsrk	45	1	==	!=	refused	if p==DB_FULL: return -1
-schedules.lsrk	52	1	<	<=	refused	for i in 0..<times.len:
-schedules.lsrk	53	1	>	>=	refused	if times[i]>since and times[i]<=now:
-schedules.lsrk	53	1	and	or	refused	if times[i]>since and times[i]<=now:
-schedules.lsrk	53	1	times[i]>since and times[i]<=now	false	refused	if times[i]>since and times[i]<=now:
-schedules.lsrk	53	1	<=	<	refused	if times[i]>since and times[i]<=now:
-schedules.lsrk	53	1	times[i]>since and times[i]<=now	true	refused	if times[i]>since and times[i]<=now:
-schedules.lsrk	54	1	n>=indices.len	true	refused	if n>=indices.len: return -1
-schedules.lsrk	54	1	n>=indices.len	false	refused	if n>=indices.len: return -1
-schedules.lsrk	64	1	!=	==	refused	if ids.len!=times.len: return -2
-schedules.lsrk	64	1	ids.len!=times.len	true	refused	if ids.len!=times.len: return -2
-schedules.lsrk	67	1	<=	<	refused	if times[i]<=now:
-schedules.lsrk	67	1	times[i]<=now	false	refused	if times[i]<=now:
-schedules.lsrk	68	1	n>=dst.len	true	refused	if n>=dst.len: return -1
-schedules.lsrk	68	1	n>=dst.len	false	refused	if n>=dst.len: return -1
-schedules.lsrk	68	1	>=	>	refused	if n>=dst.len: return -1
-schedules.lsrk	70	1	j>0	false	refused	while j>0:
-schedules.lsrk	72	1	times[last]<times[i] or (times[last]==times[i] and ids[last]<=ids[i])	true	refused	if times[last]<times[i] or (times[last]==times[i] and ids[last]<=ids[i]): break
-schedules.lsrk	72	1	or	and	refused	if times[last]<times[i] or (times[last]==times[i] and ids[last]<=ids[i]): break
+schedules.lsrk	5	1	and	or	refused	let duplicate=a==b and a<n
+schedules.lsrk	6	1	p>=dst.len or n>=dst.len-p	false	refused	if p>=dst.len or n>=dst.len-p: return DB_FULL
+schedules.lsrk	6	1	p>=dst.len or n>=dst.len-p	true	refused	if p>=dst.len or n>=dst.len-p: return DB_FULL
+schedules.lsrk	6	1	or	and	refused	if p>=dst.len or n>=dst.len-p: return DB_FULL
+schedules.lsrk	9	1	size>=dst.len-p	false	refused	if size>=dst.len-p: return DB_FULL
+schedules.lsrk	12	1	<	<=	refused	for i in 0..<n:
+schedules.lsrk	14	1	i==a	true	refused	if i==a: index=b
+schedules.lsrk	14	1	i==a	false	refused	if i==a: index=b
+schedules.lsrk	18	1	duplicate and i==a	true	refused	if duplicate and i==a:
+schedules.lsrk	18	1	and	or	refused	if duplicate and i==a:
+schedules.lsrk	28	1	>	>=	refused	if checked and n>0 and bound>18446744073709551615-as_u64(n-1): return -2
+schedules.lsrk	28	1	and	or	refused	if checked and n>0 and bound>18446744073709551615-as_u64(n-1): return -2
+schedules.lsrk	28	1	checked and n>0 and bound>18446744073709551615-as_u64(n-1)	false	refused	if checked and n>0 and bound>18446744073709551615-as_u64(n-1): return -2
+schedules.lsrk	28	1	and	or	refused	if checked and n>0 and bound>18446744073709551615-as_u64(n-1): return -2
+schedules.lsrk	30	1	p==DB_FULL	false	refused	if p==DB_FULL: return -1
+schedules.lsrk	30	1	==	!=	refused	if p==DB_FULL: return -1
+schedules.lsrk	31	1	==	!=	refused	if bound==0: return as_i64(p)
+schedules.lsrk	32	1	<	<=	refused	for i in 0..<n:
+schedules.lsrk	35	1	last<as_u64(n)	true	refused	if last<as_u64(n): end=as_u32(last)+1
+schedules.lsrk	35	1	last<as_u64(n)	false	refused	if last<as_u64(n): end=as_u32(last)+1
+schedules.lsrk	37	1	j<end	false	refused	while j<end:
+schedules.lsrk	41	1	<	<=	refused	for i in 0..<n:
+schedules.lsrk	44	1	p==DB_FULL	true	refused	if p==DB_FULL: return -1
+schedules.lsrk	51	1	<	<=	refused	for i in 0..<times.len:
+schedules.lsrk	52	1	<=	<	refused	if times[i]>since and times[i]<=now:
+schedules.lsrk	52	1	times[i]>since and times[i]<=now	false	refused	if times[i]>since and times[i]<=now:
+schedules.lsrk	53	1	>=	>	refused	if n>=indices.len: return -1
+schedules.lsrk	53	1	n>=indices.len	false	refused	if n>=indices.len: return -1
+schedules.lsrk	66	1	<	<=	refused	return t1<t2 or (t1==t2 and id1<id2)
+schedules.lsrk	75	1	child+1<n	true	refused	if child+1<n:
+schedules.lsrk	77	1	before(t1: best.due, id1: best.id, t2: other.due, id2: other.id)	false	refused	if before(t1: best.due, id1: best.id, t2: other.due, id2: other.id):
+schedules.lsrk	80	1	not	(removed)	refused	if not before(t1: saved.due, id1: saved.id, t2: best.due, id2: best.id): break
+schedules.lsrk	89	1	!=	==	refused	if ids.len!=times.len: return -2
+schedules.lsrk	89	1	ids.len!=times.len	true	refused	if ids.len!=times.len: return -2
+schedules.lsrk	94	1	not	(removed)	refused	if not rows.push(DbWake(due: times[i], id: ids[i], index: i)): return -1
+schedules.lsrk	94	1	not rows.push(DbWake(due: times[i], id: ids[i], index: i))	false	refused	if not rows.push(DbWake(due: times[i], id: ids[i], index: i)): return -1
+schedules.lsrk	97	1	>	>=	refused	while root>0:
+schedules.lsrk	97	1	root>0	false	refused	while root>0:
+schedules.lsrk	101	1	end>0	false	refused	while end>0:
+schedules.lsrk	104	1	end>0	false	refused	if end>0:
 session.lsrk	10	1	input==9	true	refused	if input==9: return 1
 session.lsrk	10	1	input==9	false	refused	if input==9: return 1
 session.lsrk	12	1	input==10	true	refused	if input==10: return 3

@@ -1,0 +1,41 @@
+file	line	class	was	became	result
+cleanup.lsrk	11	1	>	>=	refused
+cleanup.lsrk	11	1	index>count or action>6	true	refused
+cleanup.lsrk	11	1	index>count or action>6	false	refused
+cleanup.lsrk	11	1	or	and	refused
+cleanup.lsrk	11	1	>	>=	refused
+cleanup.lsrk	12	1	action==6	true	refused
+cleanup.lsrk	12	1	action==6	false	SURVIVED
+cleanup.lsrk	12	1	==	!=	refused
+cleanup.lsrk	15	1	==	!=	refused
+cleanup.lsrk	15	1	action==1 or action==2	true	refused
+cleanup.lsrk	15	1	==	!=	refused
+cleanup.lsrk	15	1	action==1 or action==2	false	refused
+cleanup.lsrk	15	1	or	and	refused
+cleanup.lsrk	16	1	==	!=	refused
+cleanup.lsrk	16	1	index==count	true	refused
+cleanup.lsrk	16	1	index==count	false	refused
+cleanup.lsrk	17	1	action==1 and spares	true	refused
+cleanup.lsrk	17	1	action==1 and spares	false	refused
+cleanup.lsrk	17	1	==	!=	refused
+cleanup.lsrk	17	1	and	or	refused
+cleanup.lsrk	21	1	and	or	refused
+cleanup.lsrk	21	1	<	<=	refused
+cleanup.lsrk	21	1	action<3 and drops and local and not keep	false	refused
+cleanup.lsrk	21	1	action<3 and drops and local and not keep	true	refused
+cleanup.lsrk	21	1	not	(removed)	refused
+cleanup.lsrk	21	1	and	or	refused
+cleanup.lsrk	21	1	and	or	refused
+cleanup.lsrk	23	1	request.index<count	true	refused
+cleanup.lsrk	23	1	request.index<count	false	refused
+cleanup.lsrk	23	1	<	<=	refused
+cleanup.lsrk	25	1	not	(removed)	refused
+cleanup.lsrk	25	1	and	or	refused
+cleanup.lsrk	25	1	<	<=	refused
+cleanup.lsrk	25	1	action<4 and not retain	false	refused
+cleanup.lsrk	25	1	action<4 and not retain	true	refused
+cleanup.lsrk	28	1	action<5 and not live	false	refused
+cleanup.lsrk	28	1	action<5 and not live	true	refused
+cleanup.lsrk	28	1	not	(removed)	refused
+cleanup.lsrk	28	1	<	<=	refused
+cleanup.lsrk	28	1	and	or	refused

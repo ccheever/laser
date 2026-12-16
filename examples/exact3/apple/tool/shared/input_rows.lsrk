@@ -1,0 +1,36 @@
+from "types.lsrk" import AtInputs, AtSettings
+
+// Each handle addresses the matching K table within one discovery job.
+// Every collection has a row even when empty. Only the bypass message
+// and the optional host library directory use the absent sentinel.
+pub fn at_inputs_new(settings: AtSettings, snapshot, loader, packages, covered, common_files, shared_watch, exempt, targets, source_roots, source_owners: u32) -> AtInputs:
+	requires snapshot!=4294967295
+	return AtInputs(common: settings.hash, bypass: settings.bypass, snapshot:, loader:, wrapper: settings.wrapper, packages:, covered:, common_files:, shared_watch:, exempt:, host_library_directory: 4294967295, targets:, source_roots:, source_owners:)
+
+pub fn at_inputs_bypassed(inputs: AtInputs) -> bool:
+	return inputs.bypass!=4294967295
+
+// The first reason wins, including one reported in the settings.
+pub fn at_inputs_refuse(edit inputs: AtInputs, reason: u32) -> bool:
+	requires reason!=4294967295
+	if at_inputs_bypassed(inputs:): return false
+	inputs.bypass=reason
+	return true
+
+// Early bypasses retain the settings hash and no host directory.
+// A bypass discovered later in resolution still records the final hash.
+pub fn at_inputs_resolved(edit inputs: AtInputs, digest, host: u32) -> unit:
+	requires host!=4294967295
+	inputs.common=digest
+	inputs.host_library_directory=host
+
+pub fn at_inputs_publish(edit rows: Arena[AtInputs], inputs: AtInputs) -> bool:
+	facets fuel
+	requires inputs.snapshot!=4294967295
+	if inputs.host_library_directory==4294967295 and not at_inputs_bypassed(inputs:): return false
+	return rows.push(inputs)
+
+pub fn at_inputs_get(rows: Arena[AtInputs], index: u32) -> AtInputs:
+	facets no_gc
+	requires index<rows.len
+	return rows.at(index)

@@ -1,0 +1,392 @@
+{
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "rungs": {
+    "1": {
+      "base": "007",
+      "scene": {
+        "reorder_payload.lsrk": "b895eb04dc5a44f1c0ad4726a4f1b8b13197a52effcaaa56b902ec5ba2efa36d",
+        "types.lsrk": "c14dcb49de2d4b34af145678c557b494ab1f7ecc60d120e55988732c568d832e"
+      },
+      "commands": [
+        "laser --version",
+        "laser build holds.lsrk --owner CeInputHolds --release --lean --emit-abi abi --static-lib abi/libholds.a",
+        "laser build input.lsrk --lean --target=native64 --release --emit-abi abi --static-lib abi/libinput.a",
+        "laser verify input.lsrk --lean --target=native64 --json",
+        "laser build input.lsrk --lean --target=wasm32 --release -o input.wasm",
+        "laser verify input.lsrk --lean --target=wasm32 --json"
+      ],
+      "laser": "laser 0.1.0 git=335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 source=ebb8e4ca28e6544d9f82cd30f08b3859b56a31b3ef912166036e8625d1179a94",
+      "native64": {
+        "approved": 734,
+        "residual": 525
+      },
+      "wasm32": {
+        "approved": 734,
+        "residual": 525
+      }
+    },
+    "2": {
+      "commands": [
+        "rustc --version",
+        "cargo build --offline --locked --target-dir reference -p exact-core-engine --message-format=json",
+        "rustc --edition=2021 -O --cfg exact_host_appkit gesture.rs -L abi -lstatic=input [Cargo artifact paths]",
+        "rustc --edition=2021 -O scroll_bits.rs -L abi -lstatic=input [Cargo artifact paths]",
+        "scroll_bits",
+        "rustc --edition=2021 -O projection.rs -L abi -lstatic=input [Cargo artifact paths]",
+        "projection",
+        "rustc --edition=2021 -O controls.rs -L abi -lstatic=input [Cargo artifact paths]",
+        "controls",
+        "gesture",
+        "gesture campaign",
+        "gesture domains",
+        "gesture mixed",
+        "laser test test.lsrk",
+        "laser build test.lsrk --lean --target=wasm32 --release -o test.wasm",
+        "node ../oracle/wasm_test.js test.wasm",
+        "laser test mutant.lsrk",
+        "laser test mutant.lsrk",
+        "laser test mutant.lsrk",
+        "laser test mutant.lsrk",
+        "laser test mutant.lsrk",
+        "laser test mutant.lsrk",
+        "laser test mutant.lsrk",
+        "laser test mutant.lsrk",
+        "laser test mutant.lsrk",
+        "laser test mutant.lsrk",
+        "laser test mutant.lsrk",
+        "laser test mutant.lsrk",
+        "laser test mutant.lsrk",
+        "laser test mutant.lsrk",
+        "laser test mutant.lsrk",
+        "laser test mutant.lsrk",
+        "laser test mutant.lsrk",
+        "laser test mutant.lsrk",
+        "laser test mutant.lsrk",
+        "laser test mutant.lsrk",
+        "laser test mutant.lsrk",
+        "laser test mutant.lsrk"
+      ],
+      "RUSTFLAGS": "--cfg exact_native --cfg exact_typography --cfg exact_tier2_text --cfg exact_host_appkit",
+      "scroll_bits": 1000000,
+      "projection_model": 1000000,
+      "controls": 1000000,
+      "vectors": 196,
+      "gesture": {
+        "compared": 1000000,
+        "accepted": 155556,
+        "invalid_utf8": 125586
+      },
+      "domain_vectors": 186,
+      "mixed": {
+        "per_entry": 1000000,
+        "invalid_utf8": 127054,
+        "accepted": {
+          "scroll": 103096,
+          "size": 14382,
+          "scheme": 55248,
+          "password": 18844,
+          "reorder": 153851
+        }
+      },
+      "stock_native": {
+        "command": "cargo test --offline --locked --target-dir native --no-fail-fast -p exact-core-engine --test audit_p2p3_regressions --test scroll_speed_1250 --test multi_window_1212",
+        "flags": "--cfg exact_native --cfg exact_typography --cfg exact_tier2_text --cfg exact_host_appkit",
+        "exit": 101,
+        "passed": 45,
+        "failed": 1,
+        "ignored": 0,
+        "diagnostics": "---- dialog_sheet_heights_and_grabber_follow_closed_bindings stdout ----\n\nthread 'dialog_sheet_heights_and_grabber_follow_closed_bindings' panicked at engine/core-engine/tests/audit_p2p3_regressions.rs:925:56:\ncalled `Result::unwrap()` on an `Err` value: \"implement missing format-7 constructs: {\\\"prop.navigationDetent\\\": 1, \\\"prop.navigationGrabber\\\": 1}\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n",
+        "failures": [
+          "dialog_sheet_heights_and_grabber_follow_closed_bindings"
+        ]
+      },
+      "stock_control": {
+        "command": "cargo test --offline --locked --target-dir native --no-fail-fast -p exact-core-engine --lib -- ce_control_range_delivery",
+        "flags": "--cfg exact_native --cfg exact_typography --cfg exact_tier2_text --cfg exact_host_appkit",
+        "exit": 0,
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
+      },
+      "capture": {
+        "command": "cargo test --offline --locked --target-dir native --no-fail-fast -p exact-core-engine --lib --test audit_p2p3_regressions -- local_drag named_height_releases reorder_drop --test-threads=1",
+        "flags": "--cfg exact_native --cfg exact_typography --cfg exact_tier2_text --cfg exact_host_appkit",
+        "exit": 0,
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0,
+        "cases": [
+          "named_height_releases_require_one_eligible_mounted_ancestor",
+          "reorder::tests::reorder_drop_validates_payload_single_and_cross_list_in_core_engine",
+          "routing_tests::local_drag::local_card_drop_reads_live_membership_and_window_point",
+          "routing_tests::local_drag::local_preview_reaims_without_reading_or_inserting_the_item"
+        ],
+        "vectors": 99
+      },
+      "tests": 167,
+      "arms": [
+        "native -O3",
+        "forced checks ASan/UBSan",
+        "Pilot"
+      ],
+      "wasm": 167,
+      "refused": [
+        "value.len>256\tvalue.len>=256",
+        "if found!=0: return false\tif found==0: return false",
+        "kind!=6 or bytes<=256\tkind!=6 or bytes<256",
+        "slash<text.len and text[slash]!=47\tslash<text.len and text[slash]==47",
+        "if kind==36 and step==1\tif kind==35 and step==1",
+        "if request!=0 or value.len>64\tif request!=0 or value.len>=64",
+        "word:b\"light\"): return 1\tword:b\"light\"): return 2",
+        "if candidates[i]!=15\tif candidates[i]==15",
+        "if item!=0 and (flags&2)!=0\tif item==0 and (flags&2)!=0",
+        "if router and slots[i]==root:\tif router and slots[i]!=root:",
+        "if size>code.len-i: return 4294967295\tif size>=code.len-i: return 4294967295",
+        "if handle!=0:\tif handle==0:",
+        "if revision!=reported or generation!=actual: return 4\tif revision!=reported and generation!=actual: return 4",
+        "if tag==7: return 3\tif tag==7: return 2",
+        "if session!=observed: return 5\tif session==observed: return 5",
+        "if edge and mode==3: mode=1\tif edge and mode==3: mode=2",
+        "if op==7:\tif op==8:",
+        "if old.generation==generation and old.interaction==interaction: return 2\tif old.generation==generation or old.interaction==interaction: return 2",
+        "if pictures[i]!=0 and row.duplicate!=0: dst[i]=0\tif pictures[i]==0 and row.duplicate!=0: dst[i]=0",
+        "if entry.key!=key: return 0\tif entry.key==key: return 0",
+        "if op==39: arg=cursor[2]\tif op==39: arg=0",
+        "if not sc_ci(a:control,b:b\"range\"): return 0\tif sc_ci(a:control,b:b\"range\"): return 0"
+      ],
+      "sweeps": {
+        "control_input.lsrk": {
+          "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+          "command": "./oracle/sweep.sh control_input.lsrk",
+          "seeded": 40,
+          "refused": 40,
+          "survived": 0
+        },
+        "gesture_commit.lsrk": {
+          "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+          "command": "./oracle/sweep.sh gesture_commit.lsrk",
+          "seeded": 40,
+          "refused": 40,
+          "survived": 0
+        },
+        "holds.lsrk": {
+          "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+          "command": "./oracle/sweep.sh holds.lsrk",
+          "seeded": 40,
+          "refused": 40,
+          "survived": 0
+        },
+        "host_commands.lsrk": {
+          "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+          "command": "./oracle/sweep.sh host_commands.lsrk",
+          "seeded": 40,
+          "refused": 40,
+          "survived": 0
+        },
+        "input.lsrk": {
+          "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+          "command": "./oracle/sweep.sh input.lsrk",
+          "seeded": 40,
+          "refused": 40,
+          "survived": 0
+        },
+        "input_scroll.lsrk": {
+          "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+          "command": "./oracle/sweep.sh input_scroll.lsrk",
+          "seeded": 40,
+          "refused": 40,
+          "survived": 0
+        },
+        "reorder.lsrk": {
+          "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+          "command": "./oracle/sweep.sh reorder.lsrk",
+          "seeded": 40,
+          "refused": 40,
+          "survived": 0
+        },
+        "submit.lsrk": {
+          "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+          "command": "./oracle/sweep.sh submit.lsrk",
+          "seeded": 40,
+          "refused": 40,
+          "survived": 0
+        }
+      },
+      "receiver": {
+        "commands": [
+          "rustc --edition=2021 -O receiver.rs -L abi -lstatic=input",
+          "receiver",
+          "rustc --version"
+        ],
+        "counts": {
+          "retire_batches": 249638,
+          "first_holds": 297556,
+          "same_hold": 113228,
+          "stale_hold": 339578
+        },
+        "steps": 1000000,
+        "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+        "source_sha256": "659f5555b867fd016faf0d6ef3794565bc19f95c6b8ed0f1b098a1baa9d35927",
+        "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
+      }
+    },
+    "3": {
+      "native_targets": {
+        "command": "cargo test --offline --locked --target-dir native --no-fail-fast -p exact-core-engine --test audit_p2p3_regressions --test scroll_speed_1250 --test multi_window_1212",
+        "flags": "--cfg exact_native --cfg exact_typography --cfg exact_tier2_text --cfg exact_host_appkit",
+        "exit": 101,
+        "passed": 45,
+        "failed": 1,
+        "ignored": 0,
+        "diagnostics": "---- dialog_sheet_heights_and_grabber_follow_closed_bindings stdout ----\n\nthread 'dialog_sheet_heights_and_grabber_follow_closed_bindings' panicked at engine/core-engine/tests/audit_p2p3_regressions.rs:925:56:\ncalled `Result::unwrap()` on an `Err` value: \"implement missing format-7 constructs: {\\\"prop.navigationDetent\\\": 1, \\\"prop.navigationGrabber\\\": 1}\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n",
+        "failures": [
+          "dialog_sheet_heights_and_grabber_follow_closed_bindings"
+        ]
+      },
+      "native_lib": {
+        "command": "cargo test --offline --locked --target-dir native --no-fail-fast -p exact-core-engine --lib",
+        "flags": "--cfg exact_native --cfg exact_typography --cfg exact_tier2_text --cfg exact_host_appkit",
+        "exit": 0,
+        "passed": 81,
+        "failed": 0,
+        "ignored": 0
+      },
+      "assigned_cases": [
+        "input::gesture_commit::tests::gesture_commit_core_parser_validates_domains_and_bounds",
+        "input::gesture_commit::tests::pointer_records_refuse_invalid_edges_and_coordinates",
+        "reorder::tests::reorder_drop_validates_payload_single_and_cross_list_in_core_engine",
+        "routing_tests::local_drag::local_card_drop_reads_live_membership_and_window_point",
+        "routing_tests::local_drag::local_preview_reaims_without_reading_or_inserting_the_item"
+      ],
+      "worker": {
+        "command": "cargo test --offline --locked --target-dir default --no-fail-fast -p exact-engine-worker",
+        "flags": "",
+        "exit": 0,
+        "passed": 41,
+        "failed": 0,
+        "ignored": 0
+      },
+      "engine": {
+        "command": "cargo test --offline --locked --target-dir default --no-fail-fast -p exact-core-engine",
+        "flags": "",
+        "exit": 101,
+        "passed": 0,
+        "failed": 0,
+        "ignored": 0,
+        "diagnostics": "error[E0063]: missing field `clipboard` in initializer of `Links`\n --> engine/core-engine/tests/../../core-link/tests/fixtures/body.expr:1:1\n  |\n1 | exact_core_plan::Links {\n  | ^^^^^^^^^^^^^^^^^^^^^^ missing `clipboard`\n",
+        "failures": []
+      },
+      "remaining": {
+        "command": "cargo test --offline --locked --target-dir default --no-fail-fast -p exact-core-engine --lib --test audit_p2p3_regressions --test column --test declarative_scene_1209 --test ibex_app_calls --test layout_env_1245 --test local_modules --test motion_press_keyframes --test multi_window_1212 --test native_views --test oracle --test pages_engine --test pull_to_refresh --test row_pairs --test scroll_allocation --test scroll_edge --test scroll_speed_1250 --test surface_messages --test targets --test wave2_image_sizes",
+        "flags": "",
+        "exit": 0,
+        "passed": 248,
+        "failed": 0,
+        "ignored": 6
+      },
+      "stock_contract": {
+        "command": "cargo test --offline --locked --target-dir default --no-fail-fast -p exact-core-engine --test contract",
+        "flags": "",
+        "exit": 101,
+        "passed": 0,
+        "failed": 0,
+        "ignored": 0,
+        "diagnostics": "error[E0063]: missing field `clipboard` in initializer of `Links`\n --> engine/core-engine/tests/../../core-link/tests/fixtures/body.expr:1:1\n  |\n1 | exact_core_plan::Links {\n  | ^^^^^^^^^^^^^^^^^^^^^^ missing `clipboard`\n",
+        "failures": []
+      },
+      "passed": false,
+      "bypass": {
+        "command": "cargo test --offline --locked --target-dir native --no-run --message-format=json -p exact-core-engine --lib --test audit_p2p3_regressions --test scroll_speed_1250",
+        "refused": [
+          [
+            "ce_input_control",
+            "ce_control_range_delivery"
+          ],
+          [
+            "ce_input_text_control",
+            "secure_field_sites_mask"
+          ],
+          [
+            "ce_parse_core_gesture_commit",
+            "gesture_commit_core_parser"
+          ],
+          [
+            "ce_input_height_release_allowed",
+            "named_height_releases"
+          ],
+          [
+            "r#acquire",
+            "publication_visits_only_the_compositions_held"
+          ],
+          [
+            "ce_input_admit",
+            "local_card_drop"
+          ],
+          [
+            "ce_input_drag",
+            "local_preview_reaims"
+          ],
+          [
+            "ce_native_local_drop",
+            "local_card_drop"
+          ],
+          [
+            "ce_input_project_reorder",
+            "reorder_drop_validates"
+          ],
+          [
+            "ce_dispatch_native_reorder_drop",
+            "reorder_drop_validates"
+          ],
+          [
+            "ce_report_scroll",
+            "native_scroll_range_keeps_adjusted_end"
+          ],
+          [
+            "ce_input_scroll_call",
+            "native_scroll_range_keeps_adjusted_end"
+          ],
+          [
+            "ce_collect_host_commands",
+            "reveal_spacing_follows"
+          ],
+          [
+            "ce_input_host_project",
+            "reveal_spacing_follows"
+          ],
+          [
+            "ce_input_secure_slot",
+            "secure_field_sites_mask"
+          ],
+          [
+            "ce_dispatch",
+            "local_card_drop"
+          ],
+          [
+            "ce_input_delivery_batch",
+            "local_card_drop"
+          ],
+          [
+            "ce_input_navigable",
+            "local_preview_reaims"
+          ],
+          [
+            "ce_input_reorder_target",
+            "reorder_drop_validates"
+          ],
+          [
+            "ce_input_mask",
+            "secure_field_sites_mask"
+          ]
+        ]
+      }
+    }
+  },
+  "passed": false,
+  "source_sha256": "659f5555b867fd016faf0d6ef3794565bc19f95c6b8ed0f1b098a1baa9d35927",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "verified_rung": 2
+}

@@ -7,3 +7,17 @@ origins.lsrk	42	33	<	<=	A miss requires a nonempty key. With exactly four free b
 strings.lsrk	114	6	ibx_block(raw:, wide:, end:, i:)	false	For eight ASCII UTF-16LE units, each scalar step emits the same low byte and consumes two bytes. Eight scalar iterations advance both cursors exactly as the block did. Reservation and refusals precede this loop. Only execution cost changes.
 web_events.lsrk	10	11	<	<=	At equality both operands of the minimum have the same value.
 wire.lsrk	74	27	>	>=	If used equals limit the next disjunct checks zero remaining bytes against the five-byte header. Both versions refuse before subtracting the header.
+actor.lsrk	77	42	<	<=	The comparison is between IDs at equal deadlines. Live IDs are unique, including at saturation where scheduling replaces the existing slot. Equal IDs cannot be in two slots.
+lib.lsrk	47	6	>	>=	At 4096 the normal return and clamped return both yield 4096 frames.
+lib.lsrk	131	9	<	<=	The preceding equal-size return handles equality before subtraction.
+names.lsrk	15	29	2	3	Both pivots lie in the current half-open interval. Each comparison keeps the same lower bound and removes at least one index. Both finish within the row count. Only the search path and cost change.
+web_events.lsrk	43	26	>=	>	At base equal to end the following test compares the unsigned cursor against zero. It always stops without advancing.
+host.lsrk	54	11	>	>=	The preceding return handles offset 4096 before the greater-than check.
+wire.lsrk	68	11	>	>=	At equality returning limit and returning target yield the same capacity.
+wire.lsrk	133	10	>	>=	At equality count is already 1024, the value of the early return.
+methods.lsrk	6	17	or	and	Removing or relaxing this prefilter admits only extra lengths outside 3 through 7 to gr_method. All seven words use gr_ci with exact length equality so each extra input still returns zero.
+methods.lsrk	6	5	token.len<3 or token.len>7	false	Removing or relaxing this prefilter admits only extra lengths outside 3 through 7 to gr_method. All seven words use gr_ci with exact length equality so each extra input still returns zero.
+methods.lsrk	6	30	7	8	Removing or relaxing this prefilter admits only extra lengths outside 3 through 7 to gr_method. All seven words use gr_ci with exact length equality so each extra input still returns zero.
+methods.lsrk	6	15	3	2	Removing or relaxing this prefilter admits only extra lengths outside 3 through 7 to gr_method. All seven words use gr_ci with exact length equality so each extra input still returns zero.
+payloads.lsrk	57	5	old.size!=0	true	With size zero the extra loop copies each byte to itself. It stops at used and never touches the tail.
+payloads.lsrk	71	5	old.size!=0	true	With size zero the extra scan subtracts zero from each later offset and preserves every length.

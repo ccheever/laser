@@ -1,0 +1,32 @@
+// Times share one monotonic clock origin. For a caller-created Instant
+// earlier than that origin the before flag is set. No duration is rounded
+// to milliseconds and seconds retain their full width on Wasm.
+pub record XtcDeadline:
+	seconds: u64
+	nanos: u32
+	before: bool
+
+pub fn xtc_deadline_new(seconds: u64, nanos: u32, before: bool) -> XtcDeadline:
+	requires nanos<1000000000
+	facets no_gc, fuel
+	return XtcDeadline(seconds:,nanos:,before:)
+
+pub fn xtc_deadline_set(edit end: XtcDeadline, seconds: u64, nanos: u32, before: bool) -> unit:
+	requires nanos<1000000000
+	facets no_gc, fuel
+	end.seconds=seconds
+	end.nanos=nanos
+	end.before=before
+
+pub fn xtc_deadline_remaining(end: XtcDeadline, now: u64, sub: u32, edit left: Slice[u64]) -> bool:
+	requires end.nanos<1000000000 and sub<1000000000 and left.len==2
+	facets no_gc, fuel
+	if end.before or now>end.seconds or (now==end.seconds and sub>end.nanos): return false
+	let seconds=end.seconds-now
+	if sub<=end.nanos:
+		left[0]=seconds
+		left[1]=as_u64(end.nanos-sub)
+	else:
+		left[0]=seconds-1
+		left[1]=as_u64(1000000000-sub+end.nanos)
+	return true

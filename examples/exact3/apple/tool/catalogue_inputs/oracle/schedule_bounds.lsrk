@@ -1,0 +1,13 @@
+pub fn test_ci_unique_directories_exhausted() -> bool:
+	facets fuel
+	var ends: FixedArray[u32,2]=fixed_new()
+	var state: FixedArray[u32,12]=fixed_new()
+	ends[0]=1
+	ends[1]=2
+	if at_catalogue_schedule(jobs: 2,names: b"ab",ends: ends.as_slice(),edit state: state.as_mut_slice())!=2: return false
+	if at_catalogue_next(worker: 0,failed: false,edit state: state.as_mut_slice())!=1: return false
+	if at_catalogue_next(worker: 1,failed: false,edit state: state.as_mut_slice())!=2: return false
+	if at_catalogue_next(worker: 0,failed: false,edit state: state.as_mut_slice())!=0: return false
+	if at_catalogue_next(worker: 1,failed: false,edit state: state.as_mut_slice())!=0: return false
+	if at_catalogue_schedule(jobs: 0,names: b"aa",ends: ends.as_slice(),edit state: state.as_mut_slice())!=1: return false
+	return at_catalogue_schedule(jobs: 0,names: b"ab",ends: ends.as_slice(),edit state: state.as_mut_slice())==0

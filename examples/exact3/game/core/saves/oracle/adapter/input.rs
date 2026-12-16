@@ -74,3 +74,13 @@ fn saved_ids(len:usize,ids:impl Iterator<Item=u64>)->Scratch<u64,64> {
     for (out,id) in dst.iter_mut().zip(ids) { *out=id; }
     dst
 }
+
+fn name_loan<'a>(names:impl Iterator<Item=&'a str>)->(Vec<u8>,Vec<crate::ks::GcSavesName>) {
+    let mut bytes=Vec::new();
+    let rows=names.map(|name|{
+        let first=save_count(bytes.len());
+        bytes.extend_from_slice(name.as_bytes());
+        crate::ks::GcSavesName{first,count:save_count(name.len())}
+    }).collect();
+    (bytes,rows)
+}

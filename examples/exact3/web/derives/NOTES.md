@@ -46,6 +46,16 @@ resolve a handle or supply a missing body.
   (0 total, 1 refuses, 2 list work). Flag values 16 and 32 indicate
   lower failure and nonempty checks. web_derives_validates takes the
   route and body facts specified in checks.lsrk.
+* web_derives_pending takes one scheduling operation at a time. Lend
+  zeroed storage with three header words, three words per bucket and
+  two per stack entry. Allow one bucket per distinct body including
+  the root, with spare buckets for fast lookup. Keep bucket count fixed.
+  On -1 grow only the tail and retry. On -3 discard the walk. Do not
+  retain it after an error or across plan generations.
+* web_derives_leaf_reads accepts duplicate or unordered reads from
+  multiple access rows. Lend the slot mask and ascending resource
+  ids. K returns the count of unique resource positions in slot order.
+  Short output gives -1 and a selected read missing from resources gives -3.
 * web_derives_indices returns a count over strictly ascending unique
   slot reads and the reached table. Disable the caller on an empty
   selected set, disabled binding scopes or viewport list mode.
@@ -60,3 +70,14 @@ positions and control attachments need the address provider. The caller
 must deny publication on -4 (expression stack), -3 (bad row) or -1
 (capacity). No graph state survives a failure. See oracle/adapter/graph.rs
 for the conversion from the pinned instruction layout.
+
+
+For exclusion, web_derives_seeds consumes handler action ids and
+(params, frame, first write, write count) rows. It marks direct slot
+writes and parameter vertices in the same namespace as the graph.
+For addresses, pass sites once each in ascending order. For each site
+web_derives_sinks selects and orders distinct sinks from (tag, a, b, c,
+vertex) rows and its closure mask. Tags 0 through 3 follow Route,
+Resource, Mutation and Property. Zero unused payload words.
+The missing immutable inputs and [probes](repro/README.md) are tracked
+separately from the successful projected calls.

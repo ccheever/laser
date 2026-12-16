@@ -145,3 +145,128 @@ pub fn test_jc_edge_context_branches() -> bool:
 	chars[2]=770
 	if jc_suffix(b:, d:, ctx:, v: 1225, edit chars: chars.as_mut_slice(), start: 0, count: 3)!=7: return false
 	return chars[0]==769 and chars[1]==768 and chars[2]==770
+
+@export_abi
+pub fn test_jc_edge_elements_levels() -> bool:
+	facets no_gc, fuel
+	if jc_level(x: 0x1234000000000000, level: 2)!=0: return false
+	if jc_level(x: 0x1234000000000000, level: 3)!=0x12340000: return false
+	if jc_level(x: 0x1234000005060788, level: 1)!=0x0506: return false
+	if jc_level(x: 0x1234000005060788, level: 2)!=0x0708: return false
+	var a: FixedArray[u64, 3]=fixed_new()
+	var b: FixedArray[u64, 3]=fixed_new()
+	a[0]=0x1000000005000500
+	b[0]=0x1000000005000500
+	a[1]=0x05000500
+	b[1]=0x06000500
+	a[2]=0x0200000005000500
+	b[2]=0x0200000005000500
+	if jc_segment(seq: a.as_slice(), start: 0, stop: 3)!=2: return false
+	if jc_order(a: a.as_slice(), na: 3, b: b.as_slice(), nb: 3, strength: 3, backwards: true)!=1: return false
+	if jc_order(a: a.as_slice(), na: 3, b: b.as_slice(), nb: 3, strength: 3, backwards: false)!=1: return false
+	if jc_order(a: a.as_slice(), na: 3, b: b.as_slice(), nb: 4, strength: 3, backwards: false)!=4: return false
+	if jc_backwards(a: a.as_slice(), na: 0, b: b.as_slice(), nb: 1)!=1: return false
+	a[1]=0
+	b[1]=0
+	a[2]=0
+	b[2]=0
+	if jc_backwards(a: a.as_slice(), na: 3, b: b.as_slice(), nb: 3)!=2: return false
+	return jc_segment(seq: a.as_slice(), start: 0, stop: 3)==3
+
+@export_abi
+pub fn test_jc_edge_context_skips() -> bool:
+	facets no_gc, fuel
+	var d=jc_blank()
+	if jc_prefix(b: b"", d:, a: b"abc", other: b"abcd", numeric: false)!=1: return false
+	var n=d.nfd
+	n.data=JcSpan(pos: 0, len: 16)
+	d.nfd=n
+	// The second and third marks tie. The second fails the trie match
+	// and blocks a third mark that would have succeeded on its own.
+	let tied=b"\x00\x00\x00\x00\x01\xd8\x00\x00\x02\xd8\x00\x00\x02\xd8\x00\x00\x00\x00\x07\x00\x30\x00\x02\x03\x03\x80"
+	var chars: FixedArray[u32, 3]=fixed_new()
+	chars[0]=769
+	chars[1]=771
+	chars[2]=770
+	if jc_suffix(b: tied, d:, ctx: JcSpan(pos: 16, len: 10), v: 1225, edit chars: chars.as_mut_slice(), start: 0, count: 3)!=7: return false
+	// Give both tries a distinct high-range default for the last syllable.
+	n.small=true
+	n.limit=4096
+	n.data=JcSpan(pos: 0, len: 8)
+	d.nfd=n
+	n.data=JcSpan(pos: 8, len: 8)
+	d.root=n
+	let raw=b"\x01\x00\x00\x00\x00\x00\x00\x00\xcd\x00\x00\x00\x00\x00\x00\x00"
+	if jc_boundary(b: raw, d:, cp: 55203)!=0: return false
+	return jc_boundary(b: raw, d:, cp: 55204)==205
+
+@export_abi
+pub fn test_jc_edge_trie_stable() -> bool:
+	facets no_gc, fuel
+	var d=jc_blank()
+	var n=d.nfd
+	n.data=JcSpan(pos: 0, len: 12)
+	d.nfd=n
+	let marks=b"\xe6\xd8\x00\x00\xdc\xd8\x00\x00\xe6\xd8\x00\x00"
+	var short: FixedArray[u32, 16]=fixed_new()
+	var full: FixedArray[u32, 34]=fixed_new()
+	var less: FixedArray[u32, 33]=fixed_new()
+	let text=b"\xcc\x80\xcc\x81\xcc\x82\xcc\x81\xcc\x80\xcc\x81\xcc\x82\xcc\x81\xcc\x80\xcc\x81\xcc\x82\xcc\x81\xcc\x80\xcc\x81\xcc\x82\xcc\x81\xcc\x80"
+	if jc_decompose(b: marks, d:, text: text.take(32), edit chars: short.as_mut_slice())!=16: return false
+	if jc_decompose(b: marks, d:, text:, edit chars: less.as_mut_slice())!=4294967295: return false
+	if jc_decompose(b: marks, d:, text:, edit chars: full.as_mut_slice())!=17: return false
+	for i in 0..<8:
+		if short[i]!=769 or full[i]!=769: return false
+		if short[i+8]!=768+(i%2)*2 or full[i+8]!=short[i+8]: return false
+	return full[16]==768
+
+@export_abi
+pub fn test_jc_edge_elements_leading() -> bool:
+	facets no_gc, fuel
+	var d=jc_blank()
+	var root=d.root
+	root.data=JcSpan(pos: 0, len: 12)
+	d.root=root
+	let b=b"\x05\x05\x00\x10\xca\x00\x00\x00\xc9\x00\x00\x00"
+	if jc_leading(b:, d:, text: b"@")!=0x10000000: return false
+	if jc_leading(b:, d:, text: b"A")!=0 or jc_leading(b:, d:, text: b"B")!=0: return false
+	if jc_leading(b:, d:, text: b"")!=0: return false
+	// A nonzero decomposition must prevent an otherwise decisive root weight.
+	d.nfd=root
+	if jc_leading(b:, d:, text: b"@")!=0: return false
+	let empty=jc_blank()
+	d.nfd=empty.nfd
+	d.flags=256
+	return jc_leading(b:, d:, text: b"@")==0
+
+@export_abi
+pub fn test_jc_edge_cache_early() -> bool:
+	facets no_gc, fuel
+	let text=b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+	if jc_test_pair(tag: b"en", a: text, other: b"b", option: 3)!=1: return false
+	if jc_test_pair(tag: b"en", a: b"b", other: text, option: 3)!=3: return false
+	return jc_test_pair(tag: b"en", a: text, other: b"a", option: 3)==4
+
+// Confirm a successful leading-primary shortcut and an ordinary retry
+// on opposite sides of its size guard, with exactly one scratch scalar.
+@export_abi
+pub fn test_jc_edge_cache_capacity() -> bool:
+	facets no_gc, fuel
+	var counters: FixedArray[u32, 3]=fixed_new()
+	counters[2]=9
+	if jc_length(counters.as_slice())!=9: return false
+	var state: FixedArray[u32, 836]=fixed_new()
+	var keys: FixedArray[u8, 64]=fixed_new()
+	var key: FixedArray[u8, 16]=fixed_new()
+	var table: FixedArray[u32, 19]=fixed_new()
+	if jc_open(b: JC_WINDOW, edit table: table.as_mut_slice())!=0: return false
+	let slot=jc_prepare(b: JC_WINDOW, table: table.as_slice(), tag: b"en-u-kf-upper", option: 3, edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit key: key.as_mut_slice())
+	if slot!=20: return false
+	var chars: FixedArray[u32, 1]=fixed_new()
+	var left: FixedArray[u64, 1]=fixed_new()
+	var right: FixedArray[u64, 1]=fixed_new()
+	let text=b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+	if jc_attempt(b: JC_WINDOW, table: table.as_slice(), state: state.as_slice(), slot:, a: text.take(64), other: b"b", edit chars: chars.as_mut_slice(), edit left: left.as_mut_slice(), edit right: right.as_mut_slice())!=5: return false
+	if jc_attempt(b: JC_WINDOW, table: table.as_slice(), state: state.as_slice(), slot:, a: b"b", other: text.take(64), edit chars: chars.as_mut_slice(), edit left: left.as_mut_slice(), edit right: right.as_mut_slice())!=5: return false
+	if jc_attempt(b: JC_WINDOW, table: table.as_slice(), state: state.as_slice(), slot:, a: text, other: b"b", edit chars: chars.as_mut_slice(), edit left: left.as_mut_slice(), edit right: right.as_mut_slice())!=1: return false
+	return jc_attempt(b: JC_WINDOW, table: table.as_slice(), state: state.as_slice(), slot:, a: b"A", other: b"a", edit chars: chars.as_mut_slice(), edit left: left.as_mut_slice(), edit right: right.as_mut_slice())==1

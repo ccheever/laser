@@ -1,0 +1,38 @@
+@export_abi
+pub fn web_transaction_navigation_errors(code: i64, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if code==-12: return web_events_hook_error(anchor: b"function routeCommit(){", edit dst:)
+	if code==-13: return web_events_hook_error(anchor: b"navigation.addEventListener('currententrychange',(", edit dst:)
+	if code==-14: return web_events_hook_error(anchor: b"});addEventListener('pageshow'", edit dst:)
+	var n: u32=0
+	if code==4:
+		if not web_transaction_append(edit dst:, edit used: n, part: b"defer_nav: missing scopeKey"): return -1
+		return as_i64(n)
+	if code==5:
+		if not web_transaction_append(edit dst:, edit used: n, part: b"defer_nav: unterminated scopeKey"): return -1
+		return as_i64(n)
+	if code==-4:
+		if not web_transaction_append(edit dst:, edit used: n, part: b"nav_module: missing scopeKey"): return -1
+		return as_i64(n)
+	if code==-5:
+		if not web_transaction_append(edit dst:, edit used: n, part: b"nav_module: missing routeMove"): return -1
+		return as_i64(n)
+	if code==-6:
+		if not web_transaction_append(edit dst:, edit used: n, part: b"nav_module: missing let nav"): return -1
+		return as_i64(n)
+	if code==-7:
+		if not web_transaction_append(edit dst:, edit used: n, part: b"nav_module: missing writeRecord"): return -1
+		return as_i64(n)
+	if code==-8:
+		if not web_transaction_append(edit dst:, edit used: n, part: b"nav_module: missing routeAddress"): return -1
+		return as_i64(n)
+	if code==-9:
+		if not web_transaction_append(edit dst:, edit used: n, part: b"nav_module: missing stamp"): return -1
+		return as_i64(n)
+	if code==-10:
+		if not web_transaction_append(edit dst:, edit used: n, part: b"nav_module: missing boot try"): return -1
+		return as_i64(n)
+	if code==-11:
+		if not web_transaction_append(edit dst:, edit used: n, part: b"nav_module: missing routeFocus"): return -1
+		return as_i64(n)
+	return -3

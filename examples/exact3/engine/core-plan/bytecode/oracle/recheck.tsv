@@ -49,22 +49,22 @@ clipboard.lsrk	35	if p[request+1]<12 or not text.eq_at(p[request],b"schema:core:
 clipboard.lsrk	35	if p[request+1]<12 or not text.eq_at(p[request],b"schema:core:"): return false	if p[request+1]<12 and not text.eq_at(p[request],b"schema:core:"): return false
 clipboard.lsrk	54	if p[21]==p[22]:	if true:
 domains.lsrk	27	if p[35]==0: return false	if false: return false
-domains.lsrk	34	if not cp_bytecode_display(p:, b: row): continue	if false: continue
-domains.lsrk	38	if cp_bytecode_direct(p:, pool:, expr: row+2, op: 6)==slot: return true	if cp_bytecode_direct(p:, pool:, expr: row+2, op: 6)==slot: return false
-domains.lsrk	55	if cp_bytecode_same(p:, text:, a: yes, b: no): return false	if false: return false
-domains.lsrk	61	if s.len!=37 or s[0]!=6 or s[5]!=2 or s[10]!=21 or s[11]!=30 or s[16]!=2: return false	if s.len!=37 or s[0]!=6 or s[5]!=2 or s[10]!=21 or s[11]!=30 or s[16]!=2: return true
-domains.lsrk	62	if s[21]!=29 or s[26]!=2 or s[31]!=34 or s[36]!=40: return false	if false: return false
-domains.lsrk	83	if ins.op==30 and toggle: return cp_bytecode_toggle(p:, text:, pool:, s: body, slot:, edit dst:)	if ins.op!=30 and toggle: return cp_bytecode_toggle(p:, text:, pool:, s: body, slot:, edit dst:)
-domains.lsrk	104	while a<p[7]:	while a<=p[7]:
-domains.lsrk	202	if not cp_binding_values(p:, text:, pool:, b:, flags: 0, identical: false, strict: false, numbers: false, edit w:, edit dst:):	if not cp_binding_values(p:, text:, pool:, b:, flags: 0, identical: false, strict: true, numbers: false, edit w:, edit dst:):
+domains.lsrk	38	if not cp_bytecode_display(p:, b: row): continue	if false: continue
+domains.lsrk	39	if cp_bytecode_direct(p:, pool:, expr: row+2, op: 6)==slot: return true	if cp_bytecode_direct(p:, pool:, expr: row+2, op: 6)==slot: return false
+domains.lsrk	56	if cp_bytecode_same(p:, text:, a: yes, b: no): return false	if false: return false
+domains.lsrk	62	if s.len!=37 or s[0]!=6 or s[5]!=2 or s[10]!=21 or s[11]!=30 or s[16]!=2: return false	if s.len!=37 or s[0]!=6 or s[5]!=2 or s[10]!=21 or s[11]!=30 or s[16]!=2: return true
+domains.lsrk	63	if s[21]!=29 or s[26]!=2 or s[31]!=34 or s[36]!=40: return false	if false: return false
+domains.lsrk	84	if ins.op==30 and toggle: return cp_bytecode_toggle(p:, text:, pool:, s: body, slot:, edit dst:)	if ins.op!=30 and toggle: return cp_bytecode_toggle(p:, text:, pool:, s: body, slot:, edit dst:)
+domains.lsrk	105	while a<p[7]:	while a<=p[7]:
+domains.lsrk	203	if not cp_binding_values(p:, text:, pool:, b:, flags: 0, identical: false, strict: false, numbers: false, edit w:, edit dst:):	if not cp_binding_values(p:, text:, pool:, b:, flags: 0, identical: false, strict: true, numbers: false, edit w:, edit dst:):
 flow.lsrk	7	if w[target]!=CP_BC_NONE and w[target]!=depth: return false	if false: return false
 flow.lsrk	7	if w[target]!=CP_BC_NONE and w[target]!=depth: return false	if w[target]!=CP_BC_NONE and w[target]==depth: return false
 flow.lsrk	7	if w[target]!=CP_BC_NONE and w[target]!=depth: return false	if w[target]==CP_BC_NONE and w[target]!=depth: return false
-flow.lsrk	28	if pc==CE_BAD: return false	if false: return false
-flow.lsrk	39	if (op>=29 and op<=31) or op==48 or op==49:	if (op>=29 and op<=31) or op!=48 or op==49:
-flow.lsrk	39	if (op>=29 and op<=31) or op==48 or op==49:	if (op>=29 and op<=31) or op==48 or op!=49:
-flow.lsrk	54	if op!=33 or kind!=1: return false	if op!=33 or kind!=1: return true
-flow.lsrk	59	if f==34: return id==31 or id==47	if true: return id==31 or id==47
+flow.lsrk	29	if pc==CE_BAD: return false	if false: return false
+flow.lsrk	40	if (op>=29 and op<=31) or op==48 or op==49:	if (op>=29 and op<=31) or op!=48 or op==49:
+flow.lsrk	40	if (op>=29 and op<=31) or op==48 or op==49:	if (op>=29 and op<=31) or op==48 or op!=49:
+flow.lsrk	55	if op!=33 or kind!=1: return false	if op!=33 or kind!=1: return true
+flow.lsrk	60	if f==34: return id==31 or id==47	if true: return id==31 or id==47
 orders.lsrk	14	if pc==CE_BAD: return 2	if false: return 2
 orders.lsrk	19	if op!=8 and op!=43 and op!=45 and op!=50 and op!=53 and (op<56 or op>60): continue	if op!=8 and op!=43 and op!=45 and op!=50 and op!=53 and (op<56 or op>=60): continue
 orders.lsrk	20	if src>=count-derives: return 2	if false: return 2
@@ -84,8 +84,9 @@ queries.lsrk	90	return plan_runner_owned_source(name) and not active	return plan
 queries.lsrk	104	while at<p[9]:	while false:
 queries.lsrk	116	if pc==CE_BAD: return false	if pc==CE_BAD: return true
 queries.lsrk	123	if p[at]==1 and (id==76 or id==111): return false	if p[at]==1 and (id==76 or id==111): return true
-queries.lsrk	150	if cmp==0: return true	if cmp==0: return false
-queries.lsrk	197	if w[d+i]==1 and p[at+4]<2:	if w[d+i]==1 and p[at+4]<=2:
+queries.lsrk	161	take_left=cmp<=0	take_left=cmp<0
+queries.lsrk	201	if not cp_bytecode_same(p:, text:, a: first, b: id): break	if true: break
+queries.lsrk	181	if w[d+i]==1 and p[at+4]<2:	if w[d+i]==1 and p[at+4]<=2:
 scan.lsrk	70	if ins.op>2 and ins.op!=40: bad=as_u32(ins.op)	if ins.op>=2 and ins.op!=40: bad=as_u32(ins.op)
 tables.lsrk	25	while at<p.len:	while false:
 tables.lsrk	30	if p[at+3]>1 or not cp_bytecode_span(start: p[at], count: p[at+1], size: pool.len): return false	if p[at+3]>1 or not cp_bytecode_span(start: p[at], count: p[at+1], size: pool.len): return true
@@ -105,4 +106,14 @@ tables.lsrk	166	if p[at]>=types: return false	if false: return false
 tables.lsrk	166	if p[at]>=types: return false	if p[at]>=types: return true
 tables.lsrk	169	if not cp_bytecode_module_row(p:, at:, strings:, sources:): return false	if not cp_bytecode_module_row(p:, at:, strings:, sources:): return true
 tables.lsrk	169	if not cp_bytecode_module_row(p:, at:, strings:, sources:): return false	if false: return false
-queries.lsrk	193	if ins.op==8: w[d+id]=w[d+id]|1	if true: w[d+id]=w[d+id]|1
+queries.lsrk	238	if ins.op==8: w[d+id]=w[d+id]|1	if true: w[d+id]=w[d+id]|1
+flow.lsrk	35	if depth==0 or (top>base and depth<=w[top-1]): return false	if depth==0 or (top>base and depth<w[top-1]): return false
+flow.lsrk	40	if (op>=29 and op<=31) or op==48 or op==49:	if (op>=29 and op<31) or op==48 or op==49:
+domains.lsrk	8	if p[i]!=CP_BC_NONE: return p[i]	if p[i]==CP_BC_NONE: return p[i]
+branch.lsrk	47	if start>=decision: return false	if start>decision: return false
+branch.lsrk	59	if (jump or op==48) and (target<=decision or target==other) and cp_bytecode_terminal(p:, text:): continue	if (jump or op==48) and (target<decision or target==other) and cp_bytecode_terminal(p:, text:): continue
+choices.lsrk	98	if tag==2:	if true:
+tables.lsrk	49	if b>=(p[1]-p[0])/2: return false	if false: return false
+queries.lsrk	144	while width<n:	while width<n-1:
+flow.lsrk	8	if depth<w[target]: w[target]=depth	w[target]=depth
+flow.lsrk	56	let f=as_u8(function)	let f=as_u8(function&127)

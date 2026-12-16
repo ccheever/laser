@@ -81,3 +81,98 @@ pub fn test_bi_backend_capacity() -> bool:
     if size==0 or bi_backend(tag: i,edit dst: dst.as_mut_slice().take_mut(size-1))!=0: return false
     if bi_backend(tag: i,edit dst: dst.as_mut_slice().take_mut(size))!=size: return false
   return true
+
+@export_abi
+pub fn test_bi_rehash() -> bool:
+  facets no_gc, fuel
+  var old: FixedArray[u64,18]=fixed_new()
+  var large: FixedArray[u64,37]=fixed_new()
+  let a=old.as_mut_slice()
+  let b=large.as_mut_slice()
+  if bi_wake(edit state: a,op: 0,arg: 3)!=1: return false
+  for i in 0..<7:
+    if bi_wake(edit state: a,op: 3,arg: 0)!=as_u64(i+1): return false
+  if not bi_grow(a) or bi_wake(edit state: a,op: 3,arg: 0)!=0: return false
+  if bi_rehash(state: a,edit dst: b.take_mut(18)): return false
+  if bi_rehash(state: a.take(3),edit dst: b): return false
+  if not bi_rehash(state: a,edit dst: b): return false
+  if bi_wake(edit state: b,op: 1,arg: 0)!=3: return false
+  if bi_wake(edit state: b,op: 4,arg: 0)!=0: return false
+  for i in 0..<7:
+    if bi_wake(edit state: b,op: 4,arg: as_u64(i+1))!=1: return false
+    if bi_wake(edit state: b,op: 4,arg: as_u64(i+1))!=0: return false
+  if bi_wake(edit state: b,op: 2,arg: 0)!=0: return false
+  return bi_wake(edit state: b,op: 3,arg: 0)==8
+
+@export_abi
+pub fn test_bi_json_boundaries() -> bool:
+  facets no_gc, fuel
+  var mem: FixedArray[u8,24]=fixed_new()
+  let dst=mem.as_mut_slice()
+  if bi_unit(s: b"\\",at: 0)!=0 or bi_unit(s: b"\\udc00",at: 0)!=0: return false
+  if bi_quote(s: b"\x0c\xe0\xa0\x80",edit dst:)!=7 or not dst.eq_at(0,b"\"\\f\xe0\xa0\x80\""): return false
+  if bi_string(s: b"\"x\"",start: 0,write: true,edit dst:,at: 0).status!=0: return false
+  if bi_string(s: b"\"x\"",start: 0,write: true,edit dst: dst.take_mut(2),at: 0).status!=-1: return false
+  if bi_q(edit dst:,p: 25,s: b"x")!=BI_BAD or bi_end(s: b"4 ",start: 0)!=1: return false
+  if bi_unquote(s: b"x\"",start: 0,edit dst:)!=BI_BAD: return false
+  if bi_scan(b"1.2")!=0 or bi_scan(b"1.")==0 or bi_scan(b"tr")==0 or bi_scan(b"[")==0: return false
+  return bi_array(s: b"[1",start: 0,edit dst:)==0
+
+@export_abi
+pub fn test_bi_fifo() -> bool:
+  facets no_gc, fuel
+  var words: FixedArray[u64,260]=fixed_new()
+  let s=words.as_mut_slice()
+  if bi_wake(edit state: s,op: 0,arg: 0)!=1: return false
+  for i in 0..<128:
+    if bi_wake(edit state: s,op: 3,arg: 0)!=as_u64(i+1): return false
+  for i in 0..<128:
+    if bi_wake(edit state: s,op: 4,arg: as_u64(i+1))!=1: return false
+  var lower: FixedArray[u8,8]=fixed_new()
+  var ends: FixedArray[u32,1]=fixed_new()
+  ends[0]=3
+  return bi_open(raw: b"Z9z:x",grants: b"z9z",ends: ends.as_slice(),edit lower: lower.as_mut_slice())==0
+
+@export_abi
+pub fn test_vendor_scalars() -> bool:
+  facets no_gc, fuel
+  var buffer: FixedArray[u8,4]=fixed_new()
+  var chars: FixedArray[u32,3]=fixed_new()
+  if base_encode_scalar(x: 57343,at: 0,edit dst: buffer.as_mut_slice())!=-2: return false
+  if base_char_case(x: 57343,upper: true,edit dst: chars.as_mut_slice())!=-2: return false
+  if base_validate(b"\xc2\x80")!=2 or base_validate(b"\xe0\x80\x80")==3: return false
+  if base_row(data: b"\x01\x00\x00\x02",stride: 4,x: 0)!=0: return false
+  return base_kind(65)==1
+
+@export_abi
+pub fn test_bi_serde_fields() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,12]=fixed_new()
+  let dst=buf.as_mut_slice()
+  var seen: u32=0
+  for tag in 0..<4:
+    let n=bi_field_name(tag:,edit dst:)
+    if bi_field_name(tag:,edit dst: dst.take_mut(n-1))!=BI_BAD: return false
+    if bi_field_name(tag:,edit dst: dst.take_mut(n))!=n: return false
+    if bi_field_index(dst.take(n))!=tag: return false
+    let step=bi_field_step(seen:,index: as_u64(tag))
+    if as_u32(step)!=tag: return false
+    seen=as_u32(step>>32)
+    if bi_field_step(seen:,index: as_u64(tag))!=((as_u64(seen)<<32)|5): return false
+  if seen!=15 or bi_field_step(seen:,index: 4)!=0xf00000004: return false
+  if bi_field_step(seen:,index: 0x100000000)!=0xf00000004: return false
+  return bi_field_name(tag: 4,edit dst:)==BI_BAD and bi_field_index(b"titleX")==BI_BAD
+
+@export_abi
+pub fn test_bi_skip_boundaries() -> bool:
+  facets no_gc, fuel
+  var bytes: FixedArray[u8,160]=fixed_new()
+  var offsets: FixedArray[u32,8]=fixed_new()
+  let dst=bytes.as_mut_slice()
+  if bi_quad(s: b"0099",at: 0)!=153 or bi_quad(s: b"00gg",at: 0)!=65536: return false
+  if bi_string(s: b"\"\"",start: 0,write: true,edit dst:,at: dst.len).status!=-1: return false
+  if bi_end(s: b"[1]x",start: 0)!=3 or bi_number_end(s: b"0",at: 0)!=1: return false
+  if as_u32(bi_scan(b"{"))!=2 or as_u32(bi_scan(b"["))!=3: return false
+  if bi_array(s: b"[01]",start: 0,edit dst:)!=0: return false
+  if bi_array(s: b"[0]",start: 0,edit dst: dst.take_mut(0))!=0: return false
+  return bi_unpack(s: b"{\"hidden\":x}",edit spans: offsets.as_mut_slice(),edit dst:)==BI_BAD

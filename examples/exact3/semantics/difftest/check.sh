@@ -8,6 +8,7 @@ fi
 export TMPDIR="$CARGO_TARGET_DIR/dt/tmp"
 mkdir -p "$TMPDIR"
 case ${1:-} in
+    seam) exec python3 -B oracle/seam_gate.py "${2:?shared module}" ;;
     bench) exec python3 -B oracle/check.py bench ;;
     ""|k|joined) exec python3 -B oracle/combined.py "$@" ;;
     *) exec python3 -B oracle/combined.py "$@" ;;

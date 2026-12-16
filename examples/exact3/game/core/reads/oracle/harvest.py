@@ -15,6 +15,10 @@ shutil.copytree(env['RUST_TREE'], root, symlinks=True)
 with (game / 'core/src/tests/read_routes.rs').open('a') as f:
     for name in ['boundary.rs', 'trace.rs']:
         f.write('\n' + (home / 'oracle' / name).read_text())
+with (here / 'stock-wasm.log').open('w') as stream:
+    subprocess.run(['cargo', 'check', '--offline', '--locked', '--release', '--target',
+                    'wasm32-unknown-unknown', '-p', 'exact-game-core'], cwd=game, env=env,
+                   stdout=stream, stderr=subprocess.STDOUT, check=True)
 for target, filters in [(['--lib'], ['read::']), (['--test', 'suite'], ['before::', 'marks::', 'present_reads::'])]:
     with open(here / ('stock-' + target[-1].lstrip('-') + '.log'), 'w') as stream:
         subprocess.run(['cargo', 'test', '--offline', '--locked', '-p', 'exact-game-core', *target,

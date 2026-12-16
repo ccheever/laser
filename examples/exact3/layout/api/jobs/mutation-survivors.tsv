@@ -2,6 +2,11 @@ file	line	was	became	reason
 checkpoint.lsrk	12	>	>=	Only remaining=1 changes path. It assigns withheld=0 and visible.remaining=1, identical to both entry values.
 checkpoint.lsrk	12	1	0	For unsigned remaining, >0 equals >=1. The extra path sets withheld=1-1 and visible.remaining=1.
 dispatch.lsrk	16	solver!=LA_SOLVER_BLOCK	false	Valid non-block requests read an immutable style and return the same solver because la_job_route only redirects Block.
-dispatch.lsrk	64	false	true	Builtin affects only Measure misses. Cold lookup always requests Layout.
-scheduler.lsrk	248	>=	>	At equality the alternative returns limit minus retired which is also zero.
-shaping.lsrk	123	>	>=	Only equality changes the branch. When end minus start equals limit, start plus limit is exactly end and cannot overflow.
+native.lsrk	5	>	>=	Only equality changes the branch. When end minus start equals limit, start plus limit is exactly end and cannot overflow.
+retirement.lsrk	34	last==0	false	When last is zero, the alternative writes links[last], exactly the same header word links[0].
+driver.lsrk	109	false	true	Step mode never sets fallback or done in la_solver_open. Changing either single inline permission leaves the other false and the entire step turn unchanged.
+lifecycle.lsrk	31	result==0	false	la_diff_begin returns zero only before updating the owner. Falling through writes the same phase, issued, open and root hold to the header and returns zero.
+view.lsrk	22	1	2	la_saved_changed reads only first and end. The temporary serial is discarded and this input row has five words.
+view.lsrk	22	1	0	la_saved_changed reads only first and end. The temporary serial is discarded and this input row has five words.
+view.lsrk	22	0	1	la_saved_changed ignores the temporary fragment. Only first and end are returned and both indices are in bounds.
+view.lsrk	34	1	0	la_live_bookmark checks fragment and returns first, end and overlay. The temporary page is discarded after the read. Its serial has no consumer.

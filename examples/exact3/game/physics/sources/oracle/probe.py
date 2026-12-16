@@ -8,6 +8,7 @@ def probe(run):
     shutil.copyfile(root/'adapter_probe.rs',dest/'main.rs')
     shutil.copyfile(work/'abi/ps.rs',dest/'bridge.rs')
     shutil.copyfile(root/'ordered_probe.rs',dest/'ordered_probe.rs')
+    shutil.copyfile(root/'scaling.rs',dest/'scaling.rs')
     wire=(root/'wire.rs').read_text().split('fn vector',1)[1]
     (dest/'window_adapter.rs').write_text((root/'adapter/windows.rs').read_text()+'\nfn vector'+wire)
     run('cargo','rustc','--offline','--locked','--profile','dev','-p','exact-game-physics-sources',
@@ -18,4 +19,12 @@ def probe(run):
     totals=re.search(r'ordered index accepted (\d+) refused (\d+)',output)
     passed,refused=map(int,totals.groups())
     assert passed and refused and passed+refused==1_000_000
-    return dict(accepted=passed,refused=refused,seed='0x511cb072')
+    names=('n','order','pair_swaps','unique','intern','valid')
+    times=[]
+    for row in output.splitlines():
+        if row.startswith('scaling_ns '):
+            fields=row.split()[1:]
+            assert len(fields)==len(names)
+            times.append(dict(zip(names,map(int,fields))))
+    assert [r['n'] for r in times]==[200,1000,4000,16000]
+    return dict(scaling_ns=times,accepted=passed,refused=refused,seed='0x511cb072')

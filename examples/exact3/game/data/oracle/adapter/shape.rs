@@ -45,7 +45,7 @@ impl<'a> Nodes<'a> {
             }
             Shape::Record(r) => {
                 for t in &r.retired.0 {
-                    self.retired.extend([r.id, *t as u64]);
+                    self.retired.extend([p as u64, *t as u64]);
                 }
                 for f in &r.fields {
                     self.push(&f.shape, crate::codec::index(p), f.tag);
@@ -66,8 +66,7 @@ impl<'a> Nodes<'a> {
                     ]);
                     self.refs.push(None);
                     for t in &v.retired.0 {
-                        self.retired
-                            .extend([gd_ffi::gd_variant_id(e.id, v.tag).unwrap(), *t as u64]);
+                        self.retired.extend([a as u64, *t as u64]);
                     }
                     for f in &v.fields {
                         self.push(&f.shape, crate::codec::index(a), f.tag);
@@ -126,18 +125,43 @@ impl<'a> Nodes<'a> {
         }
     }
 }
-fn complete(r: &mut Reader, mut result: gd_ffi::GDReader) -> Done {
-    result.at += crate::codec::index(r.position());
+fn complete(r: &mut Reader, result: gd_ffi::GDReader) -> Done {
+    let start = r.position();
     r.take(result.pos as usize)?;
     #[cfg(debug_assertions)]
     {
         r.steps += result.steps;
     }
-    crate::codec::status(result)
+    crate::codec::status_at(result, start)
 }
 
 pub(crate) fn record_nodes(record: &Record) -> Vec<u64> {
     let mut words = Nodes::new(&Shape::Record(record.clone())).words;
     gd_ffi::gd_measure(&mut words).unwrap();
     words
+}
+
+// The declaration's names in node preorder, one length-prefixed entry
+// per node, as K's path_names reads them. Variants carry their own name.
+fn shape_names(s: &Shape, out: &mut Vec<u8>, name: &str) {
+    out.extend(crate::codec::index(name.len()).to_le_bytes());
+    out.extend(name.as_bytes());
+    match s {
+        Shape::Seq(x, _) | Shape::Array(x, _) | Shape::Option(x) => shape_names(x, out, ""),
+        Shape::Record(r) => {
+            for f in &r.fields {
+                shape_names(&f.shape, out, f.name)
+            }
+        }
+        Shape::Enum(e) => {
+            for v in &e.variants {
+                out.extend(crate::codec::index(v.name.len()).to_le_bytes());
+                out.extend(v.name.as_bytes());
+                for f in &v.fields {
+                    shape_names(&f.shape, out, f.name)
+                }
+            }
+        }
+        _ => {}
+    }
 }

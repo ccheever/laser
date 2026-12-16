@@ -1,0 +1,34 @@
+fn xcli_a_test_format(target, src, formatted, id, detail, display, path, file, meta, expected: Slice[u8]) -> bool:
+	facets fuel
+	var info: FixedArray[u32, 9]=fixed_new()
+	for i in 0..<9: info[i]=meta.read_u32_le(4*i)
+	var d: FixedArray[u8, 4096]=fixed_new()
+	let n=xcli_fmt(target:, src:, formatted:, id:, detail:, display:, path:, file:, info: info.as_slice(), edit d: d.as_mut_slice())
+	return n==as_i64(expected.len) and d.as_slice().eq_at(0,expected)
+
+fn xcli_a_test_atomic(length: u64, steps, replies, counts, sibling, message: Slice[u8], status, failure, taken: u64) -> bool:
+	facets fuel
+	var state: FixedArray[u64, 6]=fixed_new()
+	var d: FixedArray[u8, 128]=fixed_new()
+	var reply: u32=0
+	var count: u64=0
+	var written: u64=0
+	var attempt: u64=0
+	for i in 0..<steps.len:
+		let op=xcli_fmt_write(name: b"a", pid: 19, length:, reply:, count:, edit state: state.as_mut_slice(), edit dst: d.as_mut_slice())
+		if op!=as_i64(steps[i]) or state[2]!=written: return false
+		reply=as_u32(replies[i])
+		count=as_u64(counts[i])
+		if op==0:
+			if i+1!=steps.len or state[0]!=9 or state[1]!=taken: return false
+			if state[3]!=status or state[5]!=failure: return false
+			return state[4]==as_u64(message.len) and d.as_slice().eq_at(0,message)
+		if op==2:
+			if state[1]!=attempt: return false
+			if attempt==taken:
+				if state[4]!=as_u64(sibling.len) or not d.as_slice().eq_at(0,sibling): return false
+			attempt+=1
+		if op==3:
+			if state[4]!=length-written: return false
+			written+=count
+	return false

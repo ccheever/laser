@@ -13,7 +13,7 @@ text result with its own discriminator. No call retains a reference.
 | ValueCrate (DataSeam, Plan) | CliValueCrate, tags 0 and 1 | shared schema, caller selects |
 | RustOptions (value_crate, emit_value, emit_sources, emit_json) | CliRustOptions | shared schema, caller lends |
 | RustOptions::default | cli_rust_options_default | K value |
-| compile_path_for_rust | cli_compile_path_for_rust via cli_emit_resume | K chooses operations and orders shape names, driver owns compilation |
+| compile_path_for_rust | cli_emit_driver, cli_emit_lease, cli_emit_batch | K selects overlays, orders sources and shapes, advances the compiler and publishes failures |
 | rust | cli_rust | K default selection and writer |
 | rust_json | cli_rust_json | K JSON selection and writer |
 | rust_with_options | cli_rust_with_options | K reachable record set and source dispatch |
@@ -22,8 +22,10 @@ text result with its own discriminator. No call retains a reference.
 | typescript_exporting | cli_typescript_exporting | K named types, summaries, sources, tokens and tools |
 | design_exports | cli_design_exports via cli_emit_resume | K requests path, file and Forma results and projects the export list |
 
-The crate-private Rust naming, collision and reach helpers belong with
-the printers. TypeScript Node, Table and Noted use indexed type rows and
+K indexes normalized names in an ordered [trie](index.lsrk). It checks
+record fields, then source name conflicts, then the return type before
+the parameters of each source. Refusals precede any generated output.
+TypeScript Node, Table and Noted use indexed type rows and
 an ordered K work list. The symbols group also consumes inline, record,
 parameter and key. See coverage.csv for test scope.
 
@@ -39,7 +41,10 @@ enum fields, owner metadata and whole JSON keys. Use the same sampling
 rule and include the projection, with no redecode on either side.
 
 For TypeScript use the Post plan, including tape allocation, the complete
-declaration output and the same alternating pairs.
+declaration output and the same alternating pairs. The snapshot comparison
+uses the two unknown timers. Its section compares borrowing and copying
+the diagnostic list on both sides. Its integrated baseline is the shipping
+Rust call with no added copy.
 
 ## Delivered boundary
 
@@ -63,9 +68,11 @@ index strings appended after the plan's strings. String and action
 spans are relative to the trailing byte pool. See [view.lsrk](view.lsrk)
 for column order and [common.lsrk](common.lsrk) for validation.
 
-The compiler and design operations use cli_emit_resume. The host owns
-the graph, compiler, file and parsed Forma leases and services each
-request. K checks the session, generation and sequence, handles refusal
+The provider uses cli_emit_driver over cli_emit_resume. The five lead
+modules are imported as unmodified siblings by [join.py](oracle/join.py).
+K builds a source table, seals the graph and publishes ordered IDs.
+The host lends the loader dictionaries, compiler, file and parsed
+Forma objects for each requested operation. K checks the session, generation and sequence, handles refusal
 and chooses the next request. See [the handoff](NOTES.md) for operation
 numbers and completions. cli_emit_plan_step applies the option rule before
 asking the Plan owner to revalidate. The adapter projects each PlanError
@@ -90,7 +97,7 @@ checkout for RUST_TREE.
 * `./check.sh build` builds Lean-checked native and Wasm libraries
   without the Rust tree. Join sources in [order](order).
 * `./check.sh replay` checks the committed vectors, a native caller,
-  Wasm, the name sweep and the Unicode table. It writes replay.json
+  Wasm, the driver and name sweeps and the Unicode table. It writes replay.json
   under the emit scratch directory beside CARGO_TARGET_DIR.
 * `./check.sh` also reharvests the oracle, runs both integration suites
   and checks the mutants. It writes [evidence.json](evidence.json)
@@ -101,14 +108,20 @@ checkout for RUST_TREE.
 The harness uses the lead's scratch-copy helper and compiler wrapper.
 It captures calls by aliasing the test crate in copies of the two direct
 test modules. The library stays unchanged during harvest. Integration
-uses the original test files and replaces writer bodies only in scratch.
+uses the original test files. In scratch only, it substitutes the three
+writer modules and routes unmapped compile_path_source_all through the
+K driver. The underlying compile_path_output producer stays unchanged.
+The docs replay imports both fixture texts only when testing.
 A second build after each suite compares private and public results,
 observes completed calls through the generated bindings and rejects
-matching stock text supplied with the call skipped. The seeded audit
-samples two changes in each executable implementation file. The benchmark
-uses the adapter's emit function and separately times prevalidated
+matching stock text supplied with the call skipped and a changed answer
+with all bindings present. The seeded audit samples ten changes per
+executable file with seed 7 and runs the same three-arm K tests per
+mutant. For incremental checks set EMIT_MUTATE_FILES to the space-separated
+edited implementation filenames. Counts exclude retained trials. See [audit response](AUDIT-RESPONSE.md).
+The benchmark uses the adapter's emit function and separately times prevalidated
 writers. See [research](research.md) for comparison limits.
 
-The check uses 2,007 lines of harness under oracle, 824 in oracle/adapter
-and nine in check.sh. These counts include test code and exclude data,
+The check uses 3,134 lines of harness under oracle, 1,038 in oracle/adapter
+and six in check.sh. These counts include test code and exclude data,
 generated bindings, vendored files and shared tools.

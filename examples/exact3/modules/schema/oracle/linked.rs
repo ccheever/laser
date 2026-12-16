@@ -9,7 +9,7 @@ fn main() {
     for (i, line) in BufReader::new(file).lines().enumerate() {
         let (name, data, ok, text): (String, Vec<u8>, Option<bool>, String) =
             serde_json::from_str(&line.unwrap()).unwrap();
-        let text = if name == "materialize" {
+        let text = if name == "materialize" || (name == "add_sources" && ok == Some(true) && data[9] == 7) {
             (0..text.len()).step_by(2).map(|i|u8::from_str_radix(&text[i..i+2],16).unwrap()).collect::<Vec<_>>()
         } else { text.into_bytes() };
         let s = data.as_slice();

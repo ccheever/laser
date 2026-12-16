@@ -1,0 +1,101 @@
+# Spatial physics exports
+
+The update 6 module interface lives in `shared/body.lsrk`. Import the
+record and each function you call directly from that file. The public
+layout is fixed. A different layout will have a new name.
+
+| Name | Contract |
+|---|---|
+| `P3BodyRow` | One spatial body. The low 32 bits of `id` are the entity index and the high 32 bits are its generation. Pose, target, mass, forces, saved velocities and working motion use named scalar fields. The optional angular momentum has three f64 components. Other physical values use f32. |
+| `p3_body_create(loan, columns, gravity)` | Return an independent row with absent inputs replaced. Bits 0 through 4 select rigid, saved velocity, force, mass and target. The mask must be at most 31. Gravity is the default scale supplied by physics-core. This step precedes pose, parent and inertia validation. |
+| `p3_body_store(edit rows, row)` | Replace the same id in place or append once. False reports refused growth. Store validated bodies only. |
+| `p3_body_find(rows, id, mode)` | Return the slot or `rows.len` on a miss. Mode 0 accepts any motion, 1 kinematic, 2 dynamic. Higher values violate the precondition. |
+| `p3_body_edit(edit rows, slot, row)` | Requires a live slot. Refuse a different id without writing. Otherwise replace the row. |
+
+The caller creates and owns `Arena[P3BodyRow]` within a K invocation.
+On Wasm only an enclosing operation taking host values may be exported.
+The public record stores the axis classification as 0 free, 1 steady or
+2 singular. The validated target, held momentum, endpoint motion and wake
+indicators use 0 or 1. An input target's active code is checked during read.
+
+Run `./shared/check.sh` from the 3D directory for the direct module graph.
+
+## Geometry and part selection
+
+Import the following from `shared/geometry.lsrk`. Use separate arenas for
+local and placed frames. Keep the sealed shape table live while the rows
+refer to it. Each row carries a collider key including its generation.
+
+| Name | Contract |
+|---|---|
+| `P3GeometryRow` | The centre, three basis vectors, radius, half extents, shape ordinal and part count travel with the tag. Kinds 0 through 4 denote empty, rounded, box, hull and mesh. |
+| `p3_geometry_create(frame, clusters)` | Set the count from the kind and the sealed cluster count. Requires kind at most 4. |
+| `p3_geometry_find(rows, key)` | Locate the collider or return the length. |
+| `p3_geometry_store(edit rows, frame, clusters)` | Append a new frame or replace an existing collider. Return false if growth fails. |
+| `p3_geometry_move(edit rows, slot, frame)` | Require a live slot, refuse any identity change and preserve dimensions and count while changing the placement. |
+
+Import `P3WalkCursor`, `P3WalkItem`, `P3WalkPlan` and the following functions
+from `shared/part_walk.lsrk`. Import `P3GeometryRow` directly from its
+defining file too. `p3_walk_plan` decides grid loading, recording and full
+enumeration for ordinary and indexed walks. `p3_walk_begin` creates a
+cursor from two frames. `p3_walk_next` edits that cursor and returns a
+possibly absent pair. The ordinal and end are u64. `p3_walk_cold` passes
+through an ordinary cold cursor. `p3_walk_rediscovered` returns the
+absent override code for ordinary walks.
+
+## Contact workspace
+
+Import the row and operations from `shared/scratch.lsrk`. The enclosing
+K caller owns three separate arenas of u32. Each lease holds two sets of
+xyz points and one set of eight-word witnesses. The immutable table
+borrow stays separate. The public row contains no pointers.
+
+| Name | Contract |
+|---|---|
+| `P3ContactScratch` | The u64 owner key, per-arena record capacity, capacity limit, and accumulated u64 node, triangle and region counts. |
+| `p3_scratch_create(key, limit)` | Make an empty lease. A limit of zero forbids growth. At most 536,870,911 records fit the u32 witness word count. |
+| `p3_scratch_find(rows, key)` | Return the matching slot or the length. |
+| `p3_scratch_store(edit rows, row)` | Replace the same owner or append. The capacity must fit the limit. A failed append returns false. |
+| `p3_scratch_grow(edit row, edit poly, edit buffer, edit hits)` | Grow to eight, then double up to the limit. At the limit return false without editing. On allocation failure discard the temporary buffers. Only success changes capacity. |
+| `p3_scratch_charge(edit row, nodes, triangles, regions)` | Add three u32 charges to the counters together. Return false and preserve all three on overflow. |
+
+Geometry and terrain contacts start with an empty lease and retry a
+capacity refusal before publishing. Status 8 means the caller can retry
+with a higher limit or more memory. Status 9 means a diagnostic counter
+would overflow. Ignore the patch on either status. Capacity describes
+the last operation. Only an enclosing K caller can retain the buffers.
+
+## Broad-phase proxies
+
+Import these items from `shared/proxy.lsrk`. Resolve `key` against the
+local and placed geometry tables and the input snapshot. Resolve
+`root` against the body table. Keep each table in the same snapshot.
+
+| Name | Contract |
+|---|---|
+| `P3ProxyRow` | Child and root keys with generations, collider presence and both masks, friction, restitution, rolling arm, core reach and the working axis-aligned bounds. |
+| `p3_proxy_create(loan)` | Normalize missing collider masks to zero. The presence code must be 0 or 1. |
+| `p3_proxy_find(rows, key)` | Find a child or return the length. |
+| `p3_proxy_store(edit rows, loan)` | Normalize and publish a replacement or append. Allocation refusal returns false. |
+| `p3_proxy_bound(edit rows, slot, prediction)` | Update six endpoints only. Requires a live slot. A different child or root returns false with no edit. |
+| `p3_proxy_material(friction, restitution)` | Check friction before restitution. Return 0 on success, 1 on nonfinite friction, 2 on a material range error including NaN restitution. |
+| `p3_proxy_rolling(present, arm)` | Return 3 for nonzero resistance without a collider, 1 for nonfinite resistance, 4 for a negative arm, otherwise 0. |
+
+Check material before borrowing rolling resistance. With the optional
+column disabled the arm is zero. The proxy table accepts validated rows.
+The masks are filter inputs borrowed from game/collide's collider.
+
+## Part handles
+
+Import `P3PartRow` and the following functions from `shared/part.lsrk`.
+The key identifies a placed geometry in one snapshot. A part is a
+borrow of that frame with an ordinal. Keep the frame and backing table
+live while using the handle.
+
+| Name | Contract |
+|---|---|
+| `p3_part_create(key, kind, ordinal)` | Preserve the u64 ordinal. Kind uses the Geometry codes 0 through 4. |
+| `p3_part_index(part, clusters)` | Convert only a valid ordinal to u32. Empty frames have no parts, other non-mesh frames have one. Mesh counts are sealed cluster counts. Return 0xffffffff for a miss. |
+| `p3_part_find(rows, key, ordinal)` | Find a frame and ordinal together. A miss returns the length. |
+| `p3_part_store(edit rows, part, clusters)` | Reject an absent part, otherwise update or append. |
+| `p3_part_select(edit part, ordinal, clusters)` | Change the ordinal only if it selects a live part in this frame. |
