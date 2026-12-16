@@ -37,6 +37,7 @@ def replace(source,name,body):
     return source[:start+1]+'\n    '+body+source[end:]
 
 def overlay(source):
+    source=source.replace("warnings.sort_by_key(warning_rank);","warnings=driver::publish(warnings);")
     for name,body in entries.items():
         source=replace(source,name,body)
     a=source.index('    for _ in 0..3 {',source.index('pub fn fix_uses('))
@@ -68,6 +69,10 @@ def frame(source, adapter, src):
     (src/'bake_loan.rs').write_bytes((providers/'plan.rs').read_bytes())
     shape=(providers/'shape.rs').read_text().replace('cli_MODULE_shape','cli_driver_shapes')
     extra=''.join(f'"bake-{n}-field" => "bake-{n}-field",\n' for n in ('delivery','viewport','page','transport'))
+    shape=shape.replace("dst.resize(dst.len().checked_mul(2).unwrap(), 0);",
+                        """let next=dst.len().saturating_mul(2).min(u32::MAX as usize);
+            assert!(next>dst.len());
+            dst.resize(next,0);""")
     (src/'driver_shape.rs').write_text(shape.replace('_ => panic!',extra+'_ => panic!'))
     a=source.index('        if sources.get(i)',source.index('pub fn bake_with_warnings'))
     b=source.index('\n    }\n    b.finish()',a)

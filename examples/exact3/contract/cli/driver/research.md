@@ -172,3 +172,29 @@ and its subgroups lex/{text,lib}, members/tool and steps/launch. Plan
 types and five analysis files come from plan and plan/analysis. The
 page helper is the unchanged plan/analysis/vendor/plan/page.lsrk,
 also present as bake/vendor/analysis/values_page.lsrk.
+
+## Driver follow-up on 3214567e
+
+Before the edits the strict rerun failed with
+`AssertionError: (['compile_cost'], [])`. Stock passed 1,793 and failed
+83. The adapter passed 1,792 and failed 84. Both ignored one. The adapted
+notes fixture measured 33,853,495 instructions against 33,762,858.
+Both it targets aborted with a stack overflow. Each dependent passed 19.
+The earlier 82 cases, 60 vectors, million generated warnings and 392
+refusals in 400 mutations still held.
+
+The path adapter now passes only the latest read or lower completion.
+K recreates the bounded history, including an empty refusal. K ranks
+each warning directly from the packed ID and message and holds the
+ranked rows in the shared arena. The original web publication sort now
+uses that same path. Foreign diagnostic spans retain the original
+private expression IDs. K returns the row permutation for publication.
+
+The first sweep missed two bad completions and one irrelevant flag.
+A missing supplied source and a fabricated stop as a producer reply
+now have dedicated checks. The full run passed comparison with 84
+tests on each backend, 60 vectors, 1,000,000 generated warning pairs,
+394/400 refused, 36/36 changed binding returns and 39/39 original-body
+controls. Both suites had 1,792 passes, 84 failures, one ignored and
+the same stack abort. Each dependent passed 19 and profile_duo passed.
+The notes counts were 33,790,350 and 34,394,184 respectively.

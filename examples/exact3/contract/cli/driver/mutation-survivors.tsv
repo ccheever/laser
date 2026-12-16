@@ -4,6 +4,4 @@ warnings.lsrk	38	>=	>	When the marker begins at zero the default prefix length i
 warnings.lsrk	42	false	true	Uppercase affects hex letters only. Decimal output contains none.
 warnings.lsrk	43	end<0	false	An invalid digit end narrows to UINT_MAX. The next nonempty append always refuses with the same -1.
 warnings.lsrk	43	<	<=	Successful digit output always includes at least the nonempty header and a digit.
-compile.lsrk	7	false	true	cli_compile_begin sets mapped to false for Path regardless of its argument.
-compile.lsrk	15	false	true	cli_compile_begin also clears mapped for Source before returning.
-compile.lsrk	97	false	true	cli_compile_warnings reads warned and stage only. Map capture does not affect order.
+compile.lsrk	129	false	true	cli_compile_warnings reads warned and stage only. Map capture does not affect order.

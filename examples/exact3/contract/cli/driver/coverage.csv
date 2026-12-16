@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/cli/src/lib.rs,1466,src,partial,2,warnings.lsrk compile.lsrk unresolved.lsrk shape.lsrk bake.lsrk display.lsrk profiles.lsrk,Warning display and ordering. Compile pass selection and import refusal. First frame facts and resource policy. Rust retains graph analysis lowering and bake session.
+contract/cli/src/lib.rs,1466,src,partial,2,warnings.lsrk compile.lsrk unresolved.lsrk shape.lsrk bake.lsrk display.lsrk profiles.lsrk,K owns path replies and stable warning batches including web publication. Display and import errors and frame policy run in K. Rust retains syntax graph analysis lowering maps and bake sessions. std::fs reads the source.
 contract/cli/src/properties.rs,205,src,partial,2,properties.lsrk sequence.lsrk,Launch selection and root diagnostics plus expansion routing. Rust provides AST and analysis leases.
 contract/cli/src/testing.rs,74,src,partial,2,sequence.lsrk testing.lsrk,Snapshot pass order and diagnostic selection. Rust retains provider objects and warning storage.
 contract/cli/tests/account_work.rs,26,test,untouched,0,,All cases call the analysis group collection producer directly.

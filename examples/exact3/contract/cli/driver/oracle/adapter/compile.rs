@@ -156,11 +156,23 @@ pub(super) fn path(
     let mut notes = vec![];
     let mut plan = None;
     let mut failures = vec![];
-    let mut log = vec![];
-    let source = supplied.map_or(NONE, |_| 0);
+    let mut completed = 0;
     let verify = mode == 7 && cx.is_verification_edit(path);
     loop {
-        let [stage, flags, _, _, count, _] = run(mode, 0, source, mapped, verify, &log);
+        let mut reply = [NONE; 6];
+        let stage = k::cli_driver_path(
+            mode,
+            supplied.is_some(),
+            mapped,
+            verify,
+            plan.is_some(),
+            matches!(plan, Some((_, Some(_)))),
+            completed,
+            failures.len().try_into().unwrap(),
+            &mut reply,
+        )
+        .unwrap();
+        let [_, flags, _, _, count, _] = reply;
         match stage {
             10 => match read_source_in(cx, path) {
                 Ok(s) => text = Some(s),
@@ -200,17 +212,11 @@ pub(super) fn path(
                 }
             }
             0 | 1 => {
-                let ranks = notes
-                    .iter()
-                    .map(|e| u32::from(warning_rank(e)))
-                    .collect::<Vec<_>>();
-                let mut order = vec![0; ranks.len()];
-                assert!(k::cli_driver_warning_order(&ranks, &mut order).unwrap());
-                let mut store = notes.into_iter().map(Some).collect::<Vec<_>>();
-                let sorted = order
-                    .into_iter()
-                    .map(|i| store[i as usize].take().unwrap())
-                    .collect();
+                let sorted = if flags & 4 != 0 {
+                    publish(notes)
+                } else {
+                    notes
+                };
                 failures.truncate(count as usize);
                 let result = if stage == 0 {
                     Ok(plan.unwrap())
@@ -221,15 +227,26 @@ pub(super) fn path(
             }
             _ => panic!("unexpected path request {stage}"),
         }
-        let map = plan
-            .as_ref()
-            .and_then(|(_, m)| m.as_ref())
-            .map_or(NONE, |_| 0);
-        let reply = if stage == 11 && plan.is_none() && failures.is_empty() {
-            20
-        } else {
-            stage
-        };
-        log.extend([reply, 0, map, failures.len().try_into().unwrap()]);
+        completed = stage;
     }
+}
+
+// The producer keeps the foreign spans and related locations pinned until
+// the ordered batch is copied. Rank computation and storage belong to K.
+pub(super) fn publish(notes: Vec<CompileError>) -> Vec<CompileError> {
+    let mut bytes = Vec::new();
+    let mut ends = Vec::new();
+    for e in &notes {
+        for field in [&e.id, &e.message] {
+            bytes.extend_from_slice(field.as_bytes());
+            ends.push(bytes.len().try_into().unwrap());
+        }
+    }
+    let mut order = vec![0; notes.len()];
+    let n = k::cli_driver_warning_order(&bytes, &ends, &mut order).unwrap();
+    assert_eq!(usize::try_from(n).unwrap(), notes.len());
+    order
+        .into_iter()
+        .map(|i| notes[i as usize].clone())
+        .collect()
 }

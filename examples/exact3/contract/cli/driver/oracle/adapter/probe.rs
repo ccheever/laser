@@ -38,6 +38,10 @@ fn extra() {
             .0
             .is_ok()
     );
+    println!(
+        "{:?}",
+        contract::compile_web_source(&entry, None, false).0.is_ok()
+    );
     let p = contract::compile(src).unwrap();
     println!("{:?}", contract::check_plan_target(&p, "web", None, &entry));
     println!("{:?}", contract::load_program(&entry).is_ok());
