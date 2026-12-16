@@ -27,7 +27,7 @@ game/clips/tests/cost.rs,103,test,untouched,0,,Rust suite retained. No independe
 game/clips/tests/edges.rs,1292,test,untouched,0,,"Generated blends, keys and springs cover float boundaries. Full replay still needs the World runs and the ignored threaded collision search."
 game/clips/tests/frame.rs,120,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
 game/clips/tests/indexed.rs,226,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
-game/clips/tests/measure.rs,48,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
+game/clips/tests/measure.rs,48,test,replayed,2,reader.lsrk draft_rows.lsrk sample.lsrk curves.lsrk interpolation.lsrk,"Replay uses the original three-channel fixture, all cursor modes, times and five repetitions. K selects y and every returned sample is compared by bits. Instant stays on the host."
 game/clips/tests/refusal_text.rs,150,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
 game/clips/tests/release.rs,262,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
 game/clips/tests/world.rs,352,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
