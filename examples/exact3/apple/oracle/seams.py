@@ -128,7 +128,8 @@ def gesture_sample(cwd):
 """)
     path=root/'gestures/evidence.json'
     record=json.loads(path.read_text()) if path.exists() else {}
-    replay=record.get('rung2',{}) if record.get('rust_pin')==os.environ['EXACT3_PIN'] else {}
+    samples=[json.loads((root/'oracle/gesture-sweeps.json').read_text()),record]
+    replays=[s.get('rung2',{}) for s in samples if s.get('rust_pin')==os.environ['EXACT3_PIN']]
     cache=Path(os.environ['CARGO_TARGET_DIR']).resolve()/'apple-gestures/sweeps'
     cache.mkdir(exist_ok=True,parents=True)
     before=Path.cwd()
@@ -146,9 +147,12 @@ def gesture_sample(cwd):
             pin=os.environ['K_PIN']
             if saved.exists() and json.loads(saved.read_text())['pin']!=pin:
                 saved.rename(cache/(key+'.previous'))
-            meta=replay.get('mutation_provenance',{}).get(name,{})
-            if (meta.get('pin'),meta.get('seed'),meta.get('limit'),meta.get('inputs'))!=(
-                    pin,audit['seed'],audit['limit'],key):
+            for replay in replays:
+                meta=replay.get('mutation_provenance',{}).get(name,{})
+                if (meta.get('pin'),meta.get('seed'),meta.get('limit'),meta.get('inputs'))==(
+                        pin,audit['seed'],audit['limit'],key):
+                    break
+            else:
                 fresh.append(name)
                 continue
             imported[name]=meta

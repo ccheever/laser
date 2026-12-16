@@ -39,7 +39,8 @@ The check verifies saved sample inputs by SHA-256. Shared samples retain
 their original compiler pin. The joined gesture replay adds three tests and
 a bounded allocation check to the scratch copy. The gesture runner repeats
 the sweep if the inputs, compiler pin, seed or sample size change. Its
-fingerprint includes both added drivers.
+fingerprint includes both added drivers. The [joined samples](oracle/gesture-sweeps.json)
+include the exact input and result hashes and all six original fault tables.
 
 ## Interface
 
@@ -262,7 +263,7 @@ the reference checkout.
   to the walk selection. See [research.md](research.md) for raw results,
   accuracy limits, ownership and compiler issues.
 
-The root harness comprises 2,547 Python lines, 331 Rust vector lines,
+The root harness comprises 2,551 Python lines, 331 Rust vector lines,
 58 Rust catalogue comparison lines, 67 Rust storage comparison lines,
 58 Rust generator lines, seven shared vector helper lines, 47 benchmark
 lines, 271 Rust adapter and projection lines, 142 private K test lines,
