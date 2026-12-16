@@ -1,3 +1,4 @@
 file	line	was	became	reason
 staging.lsrk	30	and	or	Only phase 4 on success reads same in ce_reload_terminal_plan. The other branches ignore this pure URL comparison.
 terminal_reload.lsrk	112	true	false	The shared ce_request_data reads same only for operation 2 (capability admission). Operation 11 (work_events) always returns 1 for data or 6 for timers and disabled, independent of same.
+mounted.lsrk	21	<	<=	The full key has already missed. Equal slots must differ in generation and unique sorted slots leave neither half with another match.

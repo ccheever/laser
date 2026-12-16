@@ -1,0 +1,13 @@
+thread_local! {
+    static ACTIVE:std::cell::Cell<&'static str>=const {std::cell::Cell::new("")};
+}
+pub(super) struct Guard(&'static str);
+impl Drop for Guard {
+    fn drop(&mut self) { ACTIVE.with(|slot|slot.set(self.0)); }
+}
+pub(super) fn enter(name:&'static str)->Guard {
+    Guard(ACTIVE.with(|slot|slot.replace(name)))
+}
+pub(super) fn returned(api:&str) {
+    ACTIVE.with(|slot|hit(&format!("ffi_{}_{}",slot.get(),api)));
+}

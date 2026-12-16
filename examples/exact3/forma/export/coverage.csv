@@ -1,10 +1,10 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-forma/src/export.rs,558,src,untouched,0,,export
-forma/src/export/refs.rs,158,src,untouched,0,,export
-forma/src/export/reimport.rs,899,src,untouched,0,,export
-forma/src/export_batch.rs,654,src,untouched,0,,export
-forma/src/export_dials.rs,622,src,untouched,0,,export
-forma/src/export_kinds.rs,633,src,untouched,0,,export
-forma/tests/it/export.rs,1082,test,untouched,0,,export
-forma/tests/it/export_dials.rs,551,test,untouched,0,,export
-forma/tests/it/scale.rs,185,test,untouched,0,,export
+forma/src/export.rs,558,src,partial,2,contexts.lsrk branches.lsrk,K owns context names and source selection plus digest. Rust still builds trees and colour objects.
+forma/src/export/refs.rs,158,src,partial,2,contexts.lsrk named.lsrk refs.lsrk,K owns context maps and tree expansion. Integrated. Mutation audit pending.
+forma/src/export/reimport.rs,899,src,partial,2,baseline.lsrk,Kept and fresh baseline selection. Rust still plans edits and settlement.
+forma/src/export_batch.rs,654,src,partial,2,batch.lsrk,Judgement and blame and settlement decisions. Block comparisons and checker callbacks in Rust.
+forma/src/export_dials.rs,622,src,partial,2,dials.lsrk branches.lsrk marks.lsrk offers.lsrk,CSS comparison and labels plus dial candidates and groups and pins. Impacts still Rust.
+forma/src/export_kinds.rs,633,src,partial,2,kinds.lsrk,Easing curves and family members and numeric structural comparison. Rust retains composite conversion and edits.
+forma/tests/it/export.rs,1082,test,untouched,0,,pending
+forma/tests/it/export_dials.rs,551,test,untouched,0,,pending
+forma/tests/it/scale.rs,185,test,untouched,0,,pending

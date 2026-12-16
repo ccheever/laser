@@ -474,7 +474,7 @@ def module(name):
 
 def check_base():
     snapshots = Path(env.get("EXACT3_SNAPSHOTS", "../../base/snapshot"))
-    if mode=="replay" and not snapshots.exists():
+    if mode in {"replay","internal","capacity","pictures","followup"} and not snapshots.exists():
         # kmutate copies only the crate to its temporary directory.
         return
     current=max(p for p in snapshots.iterdir() if p.name.isdecimal())
@@ -499,6 +499,21 @@ def internal_program():
     controls=[r for r in fixture if r.startswith(("budget 0 0 134217728 0 0 0 7b7d ","bundlefault 0 1 "))]
     assert len(controls)==2
     return subset(src+helpers+"\n"+internal+"\n"+"\n".join(emit(controls).values()))
+
+
+def picture_program():
+    corpus=gzip.decompress(Path("oracle/vectors.gz").read_bytes()).decode().splitlines()
+    row=min((r for r in corpus if r.startswith("png 0 2 1 ")),key=len)
+    png,rgba=[literal(bytes.fromhex(x)) for x in row.split()[-2:]]
+    body=Path("oracle/picture_checks.lsrk").read_text()
+    case=f"@export_abi\npub fn test_ab_direct_loan() -> bool:\n\treturn ab_direct_check(src:{png}, rgba:{rgba})\n"
+    return subset(src+'\n'+body+'\n'+case)
+
+
+if mode=="pictures":
+    unit.write_text(picture_program())
+    laser_test(unit)
+    sys.exit()
 
 
 def capacity_checks():
@@ -586,6 +601,10 @@ for arch in ["native64", "wasm32"]:
 report["1"] = dict(commands=commands[:], **lean)
 save()
 commands.clear()
+pictures=d/"pictures.lsrk"
+pictures.write_text(picture_program())
+laser_test(pictures)
+report["pictures"]=dict(passed=2,suite_sha256=hashlib.sha256(pictures.read_bytes()).hexdigest())
 report["capacity"]=capacity_checks()
 report["followup"]=followup_checks()
 private=d/"internal.lsrk"

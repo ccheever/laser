@@ -36,6 +36,7 @@ fi
 [[ $# == 0 ]] || exit 2
 # Publish only after all stages succeed. Keep diagnostics under the supplied target directory.
 rm -f evidence.json
+python3 oracle/sweep.py
 bash oracle/stock.sh 2>&1 | tee "$d/reference.log"
 bash oracle/harvest.sh | tee "$d/harvest.log"
 cmp "$d/extra.lsrk" oracle/vectors.lsrk

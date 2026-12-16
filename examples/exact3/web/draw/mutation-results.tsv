@@ -1,45 +1,51 @@
 file	line	class	was	became	result	seconds	source
-selection.lsrk	54	1	not	(removed)	refused	28	if not web_draw_put(edit buf:, s: b": "): return 1
-selection.lsrk	73	1	<	<=	refused	27	while pos<s.len:
-selection.lsrk	75	1	==	!=	refused	36	if code==1: return -1
-wasm.lsrk	85	1	t>=types.len or c.bad!=0	true	refused	26	if t>=types.len or c.bad!=0: return false
-wasm.lsrk	193	1	true	false	refused	27	while true:
-wasm.lsrk	223	1	==	!=	refused	31	if flags==2:
-module.lsrk	36	1	(abi.present&2)!=0	false	refused	26	if (abi.present&2)!=0:
-module.lsrk	96	1	==	!=	refused	39	if tag==3 and not web_draw_functions(s: data,types:,edit functions:): return false
-module.lsrk	118	1	>	>=	refused	26	if pages==0 or pages>65536: return -3
-assets.lsrk	26	1	pixels	true	refused	23	if pixels:
-assets.lsrk	46	1	not	(removed)	refused	22	if not web_draw_put(edit buf:, s: b"\\u2028"): return false
-assets.lsrk	61	1	not web_draw_js_quote(edit buf:,s: url)	true	refused	20	if not web_draw_js_quote(edit buf:,s: url): return -1
-carrier.lsrk	137	1	not	(removed)	refused	17	if not web_draw_carrier(edit buf: js,s:,rows:,mask:,pixels:,transport:): return -1
-carrier.lsrk	148	1	web_draw_scan(s: args.take(layout.count),edit parts:,edit buf: err)!=0	false	refused	19	if web_draw_scan(s: args.take(layout.count),edit parts:,edit buf: err)!=0: return -3
-carrier.lsrk	174	1	not web_draw_blob(edit buf:,s: data.take(row.module.count))	true	refused	19	if not web_draw_blob(edit buf:,s: data.take(row.module.count)): return false
-projection.lsrk	13	1	false	true	refused	17	return not web_draw_any_surface(draw:,world:,motion:,media:,modules: false) and share
-projection.lsrk	56	1	not	(removed)	refused	17	if not web_draw_put(edit buf:, s: b",["): return -1
+selection.lsrk	54	1	not	(removed)	refused	25	if not web_draw_put(edit buf:, s: b": "): return 1
+selection.lsrk	73	1	<	<=	refused	26	while pos<s.len:
+selection.lsrk	75	1	==	!=	refused	27	if code==1: return -1
+wasm.lsrk	36	1	<	<=	refused	19	if b<128:
+wasm.lsrk	37	1	>=	>	refused	21	if signed and b>=64 and i<4: x=x|(4294967295<<(7*i+7))
+wasm.lsrk	202	1	web_draw_byte(s:,edit c:)<128	false	refused	20	if web_draw_byte(s:,edit c:)<128: return c.bad==0
+module.lsrk	6	1	not web_draw_num(edit buf:, x: as_u64(pages))	false	refused	20	if not web_draw_num(edit buf:, x: as_u64(pages)): return false
+module.lsrk	42	1	abi.memory!=0	false	refused	20	if abi.memory!=0: return web_draw_put(edit buf:,s: b"export the fixed memory as memory")
+module.lsrk	47	1	base<abi.data_end	false	refused	20	if base<abi.data_end:
+assets.lsrk	26	1	pixels	true	refused	17	if pixels:
+assets.lsrk	46	1	not	(removed)	refused	19	if not web_draw_put(edit buf:, s: b"\\u2028"): return false
+assets.lsrk	61	1	not web_draw_js_quote(edit buf:,s: url)	true	refused	19	if not web_draw_js_quote(edit buf:,s: url): return -1
+carrier.lsrk	40	1	not rows.push(row)	false	refused	16	if not rows.push(row): return -1
+carrier.lsrk	124	1	not	(removed)	refused	18	if not web_draw_blob(edit buf:,s: js): return false
+carrier.lsrk	165	1	not web_draw_js_quote(edit buf:,s: name.take(row.name.count))	false	refused	20	if not web_draw_js_quote(edit buf:,s: name.take(row.name.count)): return false
+projection.lsrk	13	1	false	true	refused	16	return not web_draw_any_surface(draw:,world:,motion:,media:,modules: false) and share
+projection.lsrk	56	1	not	(removed)	refused	15	if not web_draw_put(edit buf:, s: b",["): return -1
 projection.lsrk	87	1	not web_draw_put(edit buf:, s: name)	true	refused	15	if not web_draw_put(edit buf:, s: name): return -1
-effects.lsrk	30	1	!=	==	refused	17	if data.len!=7 or data[2]>5 or data[3]!=slot+1 or data[4]>1 or data[6]!=slot: return false
+effects.lsrk	30	1	!=	==	refused	23	if data.len!=7 or data[2]>5 or data[3]!=slot+1 or data[4]>1 or data[6]!=slot: return false
 effects.lsrk	56	1	==	!=	refused	16	if credit==0:
-effects.lsrk	110	1	key.count==12 and fields.eq_at(key.start,b"memory_pages")	true	refused	16	if key.count==12 and fields.eq_at(key.start,b"memory_pages"):
-effects.lsrk	113	1	tag!=0	false	refused	15	else if tag!=0:
-bytes.lsrk	8	1	not buf.push(s[i])	false	refused	18	if not buf.push(s[i]): return false
-bytes.lsrk	12	1	>	>=	refused	17	if s.len>dst.len: return -1
-bytes.lsrk	19	1	at>s.len or word.len>s.len-at	false	refused	17	if at>s.len or word.len>s.len-at: return false
-turn.lsrk	6	1	base_find(s:, needle: hook, start: end)>=0	true	refused	18	if base_find(s:, needle: hook, start: end)>=0: return 5
-turn.lsrk	7	1	not web_draw_put(edit buf:, s: s.take(as_u32(at)))	false	refused	19	if not web_draw_put(edit buf:, s: s.take(as_u32(at))): return 1
-turn.lsrk	57	1	rc!=0	false	refused	21	if rc!=0: return web_draw_hook_error(code: rc, hook: abort, edit status:, edit dst:)
-form.lsrk	17	1	not buf.push(34)	true	refused	20	if not buf.push(34): return false
-form.lsrk	21	1	not	(removed)	refused	19	if not buf.push(s[i]): return false
-form.lsrk	163	1	pos==s.len	true	refused	18	if pos==s.len: return 3
-layout.lsrk	75	1	not	(removed)	refused	19	if not web_draw_put(edit buf:, s: b"{\"version\":"): return false
-layout.lsrk	162	1	not	(removed)	refused	18	if not web_draw_num(edit buf:, x: as_u64(index)): return false
-layout.lsrk	252	1	!=	==	refused	17	if row.fields!=0:
-writers.lsrk	16	1	not web_draw_put(edit buf:, s: WEB_DRAW_TEXT)	false	refused	19	if not web_draw_put(edit buf:, s: WEB_DRAW_TEXT): return false
+effects.lsrk	110	1	key.count==12 and fields.eq_at(key.start,b"memory_pages")	true	refused	21	if key.count==12 and fields.eq_at(key.start,b"memory_pages"):
+effects.lsrk	113	1	tag!=0	false	refused	17	else if tag!=0:
+bytes.lsrk	8	1	not buf.push(s[i])	false	refused	17	if not buf.push(s[i]): return false
+bytes.lsrk	12	1	>	>=	refused	24	if s.len>dst.len: return -1
+bytes.lsrk	19	1	at>s.len or word.len>s.len-at	false	refused	25	if at>s.len or word.len>s.len-at: return false
+turn.lsrk	6	1	base_find(s:, needle: hook, start: end)>=0	true	refused	17	if base_find(s:, needle: hook, start: end)>=0: return 5
+turn.lsrk	7	1	not web_draw_put(edit buf:, s: s.take(as_u32(at)))	false	refused	18	if not web_draw_put(edit buf:, s: s.take(as_u32(at))): return 1
+turn.lsrk	57	1	rc!=0	false	refused	18	if rc!=0: return web_draw_hook_error(code: rc, hook: abort, edit status:, edit dst:)
+form.lsrk	17	1	not buf.push(34)	true	refused	25	if not buf.push(34): return false
+form.lsrk	21	1	not	(removed)	refused	26	if not buf.push(s[i]): return false
+form.lsrk	163	1	pos==s.len	true	refused	23	if pos==s.len: return 3
+layout.lsrk	75	1	not	(removed)	refused	21	if not web_draw_put(edit buf:, s: b"{\"version\":"): return false
+layout.lsrk	162	1	not	(removed)	refused	24	if not web_draw_num(edit buf:, x: as_u64(index)): return false
+layout.lsrk	252	1	!=	==	refused	59	if row.fields!=0:
+writers.lsrk	16	1	not web_draw_put(edit buf:, s: WEB_DRAW_TEXT)	false	refused	21	if not web_draw_put(edit buf:, s: WEB_DRAW_TEXT): return false
 writers.lsrk	30	1	mask>31	true	refused	18	if mask>31: return -3
-writers.lsrk	32	1	not web_draw_writers(edit buf:,mask:)	false	refused	20	if not web_draw_writers(edit buf:,mask:): return -1
-signature.lsrk	97	1	state[7]!=0 and state[7]<40	false	refused	22	if state[7]!=0 and state[7]<40: return false
-signature.lsrk	97	1	false	true	refused	19	if state[7]!=0 and state[7]<40: return false
-signature.lsrk	150	1	state[7]==0	true	refused	22	if state[7]==0: state[7]=code
-signature.lsrk	175	1	key!=5	false	refused	18	if key!=5: return false
-difference.lsrk	6	1	show_list and part.list!=0	false	refused	22	if show_list and part.list!=0: return web_draw_put(edit buf:,s: b"list")
-difference.lsrk	22	1	not	(removed)	refused	22	if not web_draw_put_span(edit buf:,s: a,span: x.name): return false
-difference.lsrk	124	1	version!=3 and version!=2	true	refused	19	if version!=3 and version!=2:
+writers.lsrk	32	1	not web_draw_writers(edit buf:,mask:)	false	refused	17	if not web_draw_writers(edit buf:,mask:): return -1
+signature.lsrk	111	1	pair==2	true	refused	30	if pair==2: break
+signature.lsrk	136	1	start==2	false	refused	38	if start==2: return web_draw_parse_issue(edit state:,code: 45)
+signature.lsrk	218	1	==	!=	refused	27	if key==4: break
+signature.lsrk	252	1	code==34	false	refused	38	if code==34: return web_draw_put(edit buf:,s: b"unexpected end of hex escape")
+difference.lsrk	7	1	part.ty==7	false	refused	34	if part.ty==7: return web_draw_put(edit buf:,s: b"record")
+difference.lsrk	21	1	not	(removed)	refused	38	if not web_draw_put(edit buf:, s: b"."): return false
+difference.lsrk	135	1	false	true	SURVIVED	39	if web_draw_scan(s:,edit parts:,edit buf:)!=0: return false
+manifest.lsrk	10	1	tag>=6 and tag<=12	true	refused	25	if tag>=6 and tag<=12: return true
+manifest.lsrk	40	1	<	<=	refused	1	for i in 0..<8:
+manifest.lsrk	87	1	not web_draw_json_skip(s: manifest,edit state:,tag: base_pull(s: manifest,edit state:))	false	refused	20	if not web_draw_json_skip(s: manifest,edit state:,tag: base_pull(s: manifest,edit state:)): return -3
+publish.lsrk	16	1	!=	==	refused	19	if web_files_store(index:,bytes:,edit dst: flat.as_mut_slice())!=as_i64(n): return false
+publish.lsrk	28	1	not	(removed)	refused	27	if not web_draw_store_map(edit sink:,index:,bytes:): return -1
+publish.lsrk	51	1	not web_draw_blob(edit buf: sink,s: b.tail(names.start).take(names.count))	false	refused	25	if not web_draw_blob(edit buf: sink,s: b.tail(names.start).take(names.count)): return -1

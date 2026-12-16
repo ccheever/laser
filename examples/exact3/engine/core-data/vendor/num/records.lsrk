@@ -43,3 +43,9 @@ record NumSegment:
 	next: u32
 	hole: bool
 	status: u32
+
+// Append template[start..end], then invoke slot unless it is NUM_NO_CALL.
+pub record NumAction:
+	start: u32
+	end: u32
+	slot: u32

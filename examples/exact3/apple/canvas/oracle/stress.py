@@ -17,11 +17,11 @@ def compare(run,tree,work,names):
     probe=tree/'apple/examples/probe'
     probe.mkdir(exist_ok=True)
     (probe/'unit.rs').write_text(binding)
-    for f in ['measure.rs','commands.rs']:shutil.copy(Path('oracle/adapter')/f,probe/f)
+    for f in ['measure.rs','commands.rs','admission.rs']:shutil.copy(Path('oracle/adapter')/f,probe/f)
     adapters=[]
-    for f in ['measure.rs','commands.rs']:
-        adapters+=re.findall(r'^pub(?:\(super\))? fn (\w+)\(', (probe/f).read_text(), re.M)
-    target={'width':'finish','advance':'offer','validate':'validate','records':'records','lower':'lower'}
+    for f in ['measure.rs','commands.rs','admission.rs']:
+        adapters+=re.findall(r'^pub(?:\(super\))? fn (\w+)(?:<[^>]*>)?\(', (probe/f).read_text(), re.M)
+    target={'width':'finish','advance':'offer','validate':'validate','records':'records','lower':'lower','preflight':'preflight','surfaces':'surfaces'}
     assert sorted(adapters)==sorted(target)
     prefix='''#![allow(dead_code,unused_imports)]
 #[path="probe/unit.rs"] mod k_canvas;
@@ -29,8 +29,13 @@ use std::sync::atomic::{AtomicI32,Ordering};
 static FAULT:AtomicI32=AtomicI32::new(0);
 fn fault()->i32{ FAULT.load(Ordering::Relaxed) }
 '''
+    original=(tree/'apple/canvas/session.rs').read_text()
+    loop=original[original.index('        for canvas in plan'):original.index('        let core =')]
+    # Observe the first rejected name before the product formats the error.
+    loop,count=re.subn(r'return Err\(format!\("UIKit cannot present Canvas surface [^\n]+;', 'return Some(name);',loop)
+    assert count==1
     entry=tree/'apple/examples/canvas_stress.rs'
-    entry.write_text(prefix+Path('oracle/fallback.rs').read_text()+Path('oracle/entries.rs').read_text()+'\n'.join(Path('oracle/'+name+'.rs').read_text() for name in names)+
+    entry.write_text(prefix+Path('oracle/fallback.rs').read_text()+Path('oracle/entries.rs').read_text()+'\n'.join(Path('oracle/'+name+'.rs').read_text().replace('// ORIGINAL SURFACE LOOP',loop) for name in names)+
                      '''\nfn main(){
     if let Some(arg)=std::env::args().nth(1) {
         if arg=="fallback" {

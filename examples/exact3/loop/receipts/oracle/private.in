@@ -1,0 +1,99 @@
+
+pub fn test_lo_receipts_refusals() -> bool:
+	facets fuel
+	var bytes: FixedArray[u8,64]=fixed_new()
+	var short: FixedArray[u8,63]=fixed_new()
+	var w: FixedArray[u64,6]=fixed_new()
+	if lo_receipts_component(value: b"", edit work: bytes.as_mut_slice(), edit hex: short.as_mut_slice())!=LO_RECEIPTS_BAD: return false
+	if lo_receipts_cargo(command: b"\xff", edit names: w.as_mut_slice())!=LO_RECEIPTS_BAD: return false
+	if lo_receipts_history(diff: b"", log: b"\x80", edit rows: w.as_mut_slice())!=LO_RECEIPTS_BAD: return false
+	if lo_receipts_history(diff: b"1 2 3 4 M\x00x", log: b"", edit rows: w.as_mut_slice())!=LO_RECEIPTS_BAD+3: return false
+	if lo_receipts_reason(mask: 33,edit dst: bytes.as_mut_slice())!=0: return false
+	if lo_receipts_qualification_path(cache: b"a", revision: b"\xc0", edit dst: bytes.as_mut_slice())!=LO_RECEIPTS_BAD: return false
+	if lo_receipts_diagnostic(code: 0, path: b"a",edit dst: bytes.as_mut_slice())!=18: return false
+	if not bytes.as_slice().eq_at(0,b"cause not found: a"): return false
+	if lo_receipts_rerun(keys: w.as_slice().take(5), text: b"")!=LO_RECEIPTS_BAD: return false
+	w[0]=1
+	return lo_receipts_rerun(keys: w.as_slice(), text: b"")==LO_RECEIPTS_BAD
+
+pub fn test_lo_receipts_projection() -> bool:
+	facets fuel
+	var a: FixedArray[u64,2]=fixed_new()
+	a[0]=1
+	a[1]=4294967297
+	let paths=a.as_slice()
+	let text=b".a"
+	if lo_receipts_reads(path: b"x", flags: 0, exact: 1, paths:, text:)!=1: return false
+	if lo_receipts_reads(path: b"x", flags: 192, exact: 1, paths:, text:)!=0: return false
+	if lo_receipts_reads(path: b"x", flags: 224, exact: 1, paths:, text:)!=1: return false
+	if lo_receipts_reads(path: b"a", flags: 2, exact: 1, paths:, text:)!=0: return false
+	if lo_receipts_reads(path: b"a", flags: 2, exact: 2, paths:, text:)!=1: return false
+	if lo_receipts_reads(path: b"a", flags: 1, exact: 1, paths:, text:)!=0: return false
+	if lo_receipts_reads(path: b"a", flags: 1, exact: 2, paths:, text:)!=1: return false
+	if lo_receipts_reads(path: b"b", flags: 5, exact: 1, paths:, text:)!=1: return false
+	if lo_receipts_reads(path: b"b", flags: 9, exact: 1, paths:, text:)!=1: return false
+	if lo_receipts_reads(path: b"a/xy", flags: 192, exact: 0, paths:, text:)!=1: return false
+	if lo_receipts_reads(path: b"owners.toml", flags: 0, exact: 1, paths:, text:)!=0: return false
+	if lo_receipts_reads(path: b"pieces.toml", flags: 16, exact: 1, paths:, text:)!=1: return false
+	return lo_receipts_reads(path: b"a", flags: 1, exact: 3, paths:, text:)==2
+
+pub fn test_lo_receipts_selection() -> bool:
+	facets fuel
+	var catalog: FixedArray[u64,5]=fixed_new()
+	catalog[0]=2
+	var entries: FixedArray[u64,9]=fixed_new()
+	entries[0]=10
+	entries[1]=1
+	entries[6]=LO_RECEIPTS_NONE
+	entries[7]=1
+	entries[8]=1
+	var flags: FixedArray[u8,2]=fixed_new()
+	var dst: FixedArray[u64,4]=fixed_new()
+	let text=b"Cargo.lock"
+	if lo_receipts_changed_readers(catalog: catalog.as_slice(), entries: entries.as_slice(), text:, edit flags: flags.as_mut_slice(), edit dst: dst.as_mut_slice())!=4: return false
+	if dst[0]!=1 or dst[1]!=2 or dst[2]!=10 or dst[3]!=1: return false
+	entries[3]=1
+	if lo_receipts_changed_readers(catalog: catalog.as_slice(), entries: entries.as_slice(), text:, edit flags: flags.as_mut_slice(), edit dst: dst.as_mut_slice())!=4: return false
+	if dst[3]!=0: return false
+	entries[0]=2
+	return lo_receipts_changed_readers(catalog: catalog.as_slice(), entries: entries.as_slice(), text:, edit flags: flags.as_mut_slice(), edit dst: dst.as_mut_slice())==2
+
+pub fn test_lo_receipts_cause_order() -> bool:
+	facets fuel
+	var v: FixedArray[u64,8]=fixed_new()
+	var dst: FixedArray[u32,4]=fixed_new()
+	var charge: FixedArray[u64,1]=fixed_new()
+	v[1]=LO_RECEIPTS_NONE
+	v[2]=LO_RECEIPTS_NONE
+	v[3]=LO_RECEIPTS_NONE
+	v[4]=1
+	v[5]=4294967297
+	v[6]=1
+	v[7]=8589934593
+	if lo_receipts_causes(readings: v.as_slice(), text: b"aab", edit indices: dst.as_mut_slice(), edit charge: charge.as_mut_slice())!=2: return false
+	return charge[0]==8 and dst[0]==0 and dst[1]==3
+
+pub fn test_lo_receipts_resume() -> bool:
+	facets fuel
+	var s: FixedArray[u64,17]=fixed_new()
+	var bytes: FixedArray[u8,256]=fixed_new()
+	var reply: FixedArray[u64,6]=fixed_new()
+	let input=b"\x01\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00\x01\x00\x00\x00\x03\x00\x00\x00abcd"
+	if lo_receipts_step(action: 0,operation: 4,input:,edit state: s.as_mut_slice(),edit bytes: bytes.as_mut_slice().take_mut(0),reply: reply.as_slice())!=1: return false
+	if s[13]!=0 or s[11]!=3: return false
+	reply[0]=1
+	reply[4]=1
+	if lo_receipts_step(action: 1,operation: 4,input:,edit state: s.as_mut_slice(),edit bytes: bytes.as_mut_slice(),reply: reply.as_slice())!=20: return false
+	if not bytes.as_slice().eq_at(0,b"git\x00diff-tree\x00--no-commit-id\x00--no-abbrev\x00--no-renames\x00-r\x00--raw\x00-z\x00a\x00b\x00--\x00"): return false
+	if lo_receipts_step(action: 1,operation: 4,input:,edit state: s.as_mut_slice(),edit bytes: bytes.as_mut_slice(),reply: reply.as_slice())!=20: return false
+	if s[1]!=2 or s[13]!=1 or s[14]!=1: return false
+	reply[0]=2
+	if lo_receipts_step(action: 1,operation: 4,input:,edit state: s.as_mut_slice(),edit bytes: bytes.as_mut_slice(),reply: reply.as_slice())!=20: return false
+	if not bytes.as_slice().eq_at(0,b"git\x00log\x00--first-parent\x00--diff-merges=first-parent\x00--no-renames\x00--format=%x00%H\x00--name-only\x00-z\x00c..d\x00--\x00"): return false
+	reply[0]=3
+	reply[2]=44
+	if lo_receipts_step(action: 1,operation: 4,input:,edit state: s.as_mut_slice(),edit bytes: bytes.as_mut_slice(),reply: reply.as_slice())!=0: return false
+	if s[11]!=1 or s[15]!=44 or s[13]!=2 or s[14]!=0: return false
+	if lo_receipts_step(action: 0,operation: 4,input:,edit state: s.as_mut_slice(),edit bytes: bytes.as_mut_slice(),reply: reply.as_slice())!=20: return false
+	if lo_receipts_step(action: 2,operation: 4,input:,edit state: s.as_mut_slice(),edit bytes: bytes.as_mut_slice(),reply: reply.as_slice())!=0: return false
+	return s[11]==2 and s[13]==1

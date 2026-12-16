@@ -1,0 +1,92 @@
+// The host supplies type facts, not a page layout. A saved shape handle
+// indexes the list's immutable declaration. A derived column has none.
+@export_abi
+pub fn gc_schema_columns(src: Slice[u64], rows: u32, ceiling: u64, edit dst: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let bad: u32=4294967295
+	let n=src.len/6
+	if src.len%6!=0 or dst.len/5<n: return bad
+	var specs: Arena[GcColumnSpec]=arena_new(0)
+	var kinds: Arena[GcColumnKind]=arena_new(0)
+	for i in 0..<n:
+		let at=6*i
+		let class=src[at+3]
+		let owned=src[at+4]
+		let drops=src[at+5]
+		if class>1 or owned>1 or drops>1: return bad
+		var shape=i
+		if class==1: shape=bad
+		let spec=GcColumnSpec(id: src[at], body: 1+2*as_u32(class)+as_u32(owned), stride: src[at+1], alignment: src[at+2], drops: drops!=0, shape:)
+		if not specs.push(spec): return bad
+	let count=gc_column_kinds(edit specs:, count: n, rows:, ceiling:, edit kinds:)
+	if count!=n: return bad
+	for i in 0..<count:
+		let kind=kinds.at(i)
+		let p=5*i
+		dst[p]=kind.item.id
+		dst[p+1]=kind.item.alignment
+		dst[p+2]=kind.item.offset
+		dst[p+3]=kind.item.size
+		dst[p+4]=as_u64(kind.shape)
+	return count
+
+// The registration chooses the body. Return the declared shape wire
+// and its tool names separately. Names are type, short name and field.
+record GcSchemaInfo:
+	width: u32
+	declared: u32
+	short: u32
+	field: u32
+	form: u32
+	child: u32
+
+@export_abi
+pub fn gc_schema_info(body: u32, id: u64, edit wire, edit names: Slice[u8]) -> GcSchemaInfo:
+	facets no_gc, fuel
+	let bad=GcSchemaInfo(width: 0, declared: 0, short: 0, field: 0, form: 0, child: 0)
+	var graph=gds_graph()
+	var words: FixedArray[u64, 256]=fixed_new()
+	var text: FixedArray[u8, 64]=fixed_new()
+	let s=gc_resource_shape(edit graph:, edit words: words.as_mut_slice(), edit bytes: text.as_mut_slice(), body:, id:)
+	if s.code!=0: return bad
+	let shape=gds_shape_read(graph:, words: words.as_slice(), shape: s.shape)
+	let about=gc_resource_about(body:)
+	let types=text.as_slice().tail(shape.types)
+	let fields=text.as_slice().tail(shape.names)
+	let a=types.read_u32_le(0)
+	let b=about.short_len
+	let c=fields.read_u32_le(4)
+	if names.len<a+b+c: return bad
+	let width=gds_shape_encode(graph:, words: words.as_slice(), shape: s.shape, edit dst: wire)
+	if width>wire.len: return bad
+	for i in 0..<a: names[i]=types[4+i]
+	for i in 0..<b: names[a+i]=types[about.root.name+i]
+	for i in 0..<c: names[a+b+i]=fields[8+i]
+	return GcSchemaInfo(width:, declared: a, short: b, field: c, form: about.form, child: about.field.kind)
+
+// Exact-shape decode. The enclosing reader retains any unread suffix.
+// Copy from the live root for typed hydration, or encode for persistence.
+@export_abi
+pub fn gc_schema_open_resource(body: u32, id: u64, wire, src: Slice[u8], pos: u32, canonical: bool, edit dst: Slice[u8]) -> GcResourceDecode:
+	facets no_gc, fuel
+	let bad=GcResourceDecode(code: 9, at: pos, why: 0, pos:)
+	var expected: FixedArray[u8, 19]=fixed_new()
+	var names: FixedArray[u8, 32]=fixed_new()
+	let info=gc_schema_info(body:, id:, edit wire: expected.as_mut_slice(), edit names: names.as_mut_slice())
+	if info.width==0 or info.width!=wire.len or pos>src.len: return bad
+	for i in 0..<wire.len:
+		if expected[i]!=wire[i]: return bad
+	var pool=gc_payload_pool(limit: dst.len)
+	var cells: Arena[GcPayloadCell]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var value=gc_resource_empty(id:, body:)
+	let answer=gc_resource_decode(edit pool:, edit cells:, edit bytes:, edit dst: value, src:, pos:)
+	if answer.code!=0: return answer
+	let n=answer.pos-pos
+	var ok=false
+	if canonical:
+		ok=gc_resource_encode(edit cells:, edit bytes:, item: value, edit dst: dst.take_mut(n))
+	else:
+		ok=gc_payload_read(edit cells:, edit bytes:, root: value.root, edit dst: dst.take_mut(n))
+	if not gc_resource_dispose(edit pool:, edit cells:, edit bytes:, edit item: value) or not ok: return bad
+	return answer

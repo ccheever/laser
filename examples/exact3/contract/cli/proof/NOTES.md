@@ -5,11 +5,43 @@ vendor/base and root.lsrk from vendor/paths as siblings, then import
 base_validate, base_scalar, base_compare from text and cli_parent from
 root. Stage shared.lsrk from the parent and store.lsrk from this group.
 Import CliSpan from shared and CliProofSite, cli_proof_load and
-cli_proof_locate from store. Reuse the paths module when linking both groups. The snapshot
+cli_proof_locate from store. Stage lean_emitter.lsrk and lean_list.lsrk from
+../shared and import CliLeanEmitter and cli_lean_begin from the first
+and CliLeanList, cli_list_begin, cli_list_request and cli_list_supply
+from the second. [join.py](oracle/join.py) writes these imports. Reuse the paths module when linking both groups. The snapshot
 copies are unchanged. Joining the proof files keeps the arena loans
 and the CliProof record private.
 
 ## For the lead
+
+The lean::list seam is adopted in [walk.lsrk](walk.lsrk). Two gaps in
+the published form, with what the walk does instead:
+
+1. An operation that opens an item. The walk writes each item in place.
+   It supplies an empty fragment before the item, so the turn writes "["
+   or ", ", and then the item's writer appends. The turn counts the item
+   when it is opened, not when it is complete. Brackets, separators and
+   the rollback still come only from the turn. Cutting each finished
+   item out and supplying it copies a nested item once per level. On
+   depth-true.0 that took 188 s against 5.7 s for the old walk. Please
+   add `cli_list_open(edit turn:, edit emitter:, edit bytes:, operation,
+   index: u32) -> bool` with the separator rule of `cli_list_supply`, or
+   document an empty fragment as the open step.
+2. cli_lean_append is not called per fragment. Pilot copies the whole
+   caller arena into each call of an imported function that edits it.
+   The joined walk made about one append per byte and a replay of
+   components.0 and depth-true.0 took 1,002 s. walk.lsrk has a private
+   cli_proof_emit with the same rule on the same CliLeanEmitter record,
+   which took that replay to 37 s. Only cli_list_supply crosses the
+   module, once per item and once per close. The reproducer is
+   [repro/pilot_copy](repro/pilot_copy). Once Pilot lends the arena,
+   cli_proof_emit can be replaced by cli_lean_append.
+
+The walk passes checked: 0 to cli_lean_begin because the projected
+packet carries no checked document ID. It passes the start row as root.
+Each walk owns one emitter. Shapes and sharing still join their walks
+in a lent destination. Adopting lean::Emitter across the whole document
+is the next step and is not done here.
 
 No change to shared.lsrk requested. The seven source and path modes
 plus path-based sharing use cli_proof_advance over cli_proof_request. See the op table in

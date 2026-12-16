@@ -1,4 +1,11 @@
 {
+  "parts": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "89ded3fc98fef921416a94bc7e8ddfda8fedde8af31ffa7ad88ab113272256f7",
+    "seeded": 40,
+    "refused": 39,
+    "survived": 1
+  },
   "lookup": {
     "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
     "sha256": "4777a9abb51dc29c58fcff29c44ff24ca914e0438b0a22b6e2644c02079591e1",
@@ -15,7 +22,7 @@
   },
   "style": {
     "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-    "sha256": "b2ff059fd81bd836f75fa3adb0f2db0fdf454fa1ca7d80c49e5daee0599d287e",
+    "sha256": "38c5af6145315a22f65b7a2de1bcc4fb3cf47f603ae9d9d63d438ef44b17b328",
     "seeded": 40,
     "refused": 40,
     "survived": 0
@@ -29,9 +36,9 @@
   },
   "splice": {
     "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-    "sha256": "a0335ef6f049cdd55421c39bbd2c9780e36a0f8e6bfbf256187bf665280df8f3",
+    "sha256": "bdcb267e06241b6a00973a29646a916e6ddccfdc6d28710586f270b0830d53d5",
     "seeded": 40,
-    "refused": 38,
-    "survived": 2
+    "refused": 40,
+    "survived": 0
   }
 }

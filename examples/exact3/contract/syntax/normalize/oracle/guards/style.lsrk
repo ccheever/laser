@@ -1,0 +1,32 @@
+// Number expressions have Rust floating-point equality. Other scalar
+// payloads retain exact bits, even when stored in a one-word box.
+fn cs_norm_check_style(edit a: Slice[u64]) -> bool:
+  a[0]=2
+  let attrs=cs_norm_ls0(edit a:)
+  if cs_norm_styles(edit a:, attrs:, styles: 0)!=attrs: return false
+  let x=cs_norm_row2(edit a:, k: 58, t: 0, f0: 0, f1: 0)
+  let y=cs_norm_copy(edit a:, x:)
+  let l=cs_norm_data(a:, x:)
+  let r=cs_norm_data(a:, x: y)
+  a[r]=9223372036854775808
+  if not cs_norm_same(edit a:, left: x, right: y): return false
+  a[r]=4607182418800017408
+  if cs_norm_same(edit a:, left: x, right: y): return false
+  a[l]=a[r]
+  if not cs_norm_same(edit a:, left: x, right: y): return false
+  a[l]=9218868437227405312
+  if cs_norm_same(edit a:, left: x, right: y): return false
+  a[r]=a[l]
+  if not cs_norm_same(edit a:, left: x, right: y): return false
+  a[l]=9221120237041090561
+  a[r]=a[l]
+  if cs_norm_same(edit a:, left: x, right: y): return false
+  let word=cs_norm_row1(edit a:, k: 179, t: 0, f0: 0)
+  let other=cs_norm_copy(edit a:, x: word)
+  a[cs_norm_data(a:, x: other)]=9223372036854775808
+  return not cs_norm_same(edit a:, left: word, right: other) and a[0]!=0
+
+@export_abi
+pub fn test_cs_norm_style() -> bool:
+  var work: FixedArray[u64, 256]=fixed_new()
+  return cs_norm_check_style(edit a: work.as_mut_slice())

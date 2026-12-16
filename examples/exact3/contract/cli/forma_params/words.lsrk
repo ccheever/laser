@@ -20,16 +20,15 @@ pub fn cli_bare(text: Slice[u8]) -> bool:
 pub fn cli_names(text, name: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	if base_validate(text)!=as_u64(text.len) or base_validate(name)!=as_u64(name.len): return false
-	var i: u32=0
-	while name.len<=text.len-i:
-		if text.eq_at(i,name):
-			let end=i+name.len
-			if i==0 or (text[i-1]!=35 and not cli_fp_part(text[i-1])):
-				if end==text.len or not cli_fp_part(text[end]): return true
-			if name.len!=0:
-				i=end
-				continue
-		if i==text.len: break
-		i+=1
-		while i<text.len and (text[i]&192)==128: i+=1
-	return false
+	var after: u32=0
+	for i in 0..<text.len:
+		if i<after or (text[i]&192)==128: continue
+		if name.len>text.len-i: return false
+		if not text.eq_at(i,name): continue
+		after=i+name.len
+		if i!=0 and (text[i-1]==35 or cli_fp_part(text[i-1])): continue
+		if after==text.len or not cli_fp_part(text[after]): return true
+	if name.len!=0: return false
+	if text.len==0: return true
+	let last=text[text.len-1]
+	return last!=35 and not cli_fp_part(last)

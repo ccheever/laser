@@ -1,9 +1,9 @@
 file	line	was	became	reason
-words.lsrk	17	or	and	Raw lookup follows a successful parse and a real node ID. Its value ends before EOF and no error token can occur.
-words.lsrk	72	<	<=	Every successful message begins with a nonempty fixed prefix. Cursor zero cannot reach this test.
-words.lsrk	130	<	<=	Equality already returns duplicate at the preceding comparison.
 packages.lsrk	71	>=	>	For the first carried match the next loop head stops before inspecting another row. Named selections still stop immediately.
 source.lsrk	8	>	>=	At equality there are zero bytes left. The next condition rejects fewer than four.
 source.lsrk	29	>=	>	The caller discards this helper result. All writes use the retained writer status.
 source.lsrk	93	<	<=	UTF-8 validation before emission excludes 0xc0.
 source.lsrk	98	>=	>	The caller discards this helper result. Output publication checks the writer itself.
+words.lsrk	18	or	and	The raw node ID follows a successful parse. Its subtree ends before EOF and cannot contain an error event.
+values.lsrk	78	values.at(0).kind!=3	false	Only nonempty manifest keys are queried. Array elements have empty keys and a scalar root has no children.
+values.lsrk	108	<	<=	All callers supply a live offending node from the sealed arena. The out-of-range index is never passed.

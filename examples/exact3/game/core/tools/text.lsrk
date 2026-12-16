@@ -1,0 +1,88 @@
+fn gc_tools_decimal(edit dst: Slice[u8], at: u32, x: u64) -> u32:
+	var digits: FixedArray[u8,20]=fixed_new()
+	let n=gd_decimal(edit dst: digits.as_mut_slice(), n: x)
+	let bytes=digits.as_slice()
+	return gd_copy(edit dst:, at:, src: bytes.take(n))
+
+fn gc_tools_entity(edit dst: Slice[u8], at: u32, entity: u64) -> u32:
+	let i=gc_tools_decimal(edit dst:, at:, x: entity&0xffffffff)
+	let v=gd_copy(edit dst:, at: i, src: b"v")
+	return gc_tools_decimal(edit dst:, at: v, x: entity>>32)
+
+@export_abi
+pub fn gc_tools_pair_text(section: u32, a, b: u64, edit dst: Slice[u8]) -> u32:
+	var n: u32=0
+	if section==1:
+		n=gd_copy(edit dst:, at: n, src: b"Identity { logic: ")
+		n=gc_tools_decimal(edit dst:, at: n, x: a)
+		n=gd_copy(edit dst:, at: n, src: b", content: ")
+		n=gc_tools_decimal(edit dst:, at: n, x: b)
+		return gd_copy(edit dst:, at: n, src: b" }")
+	if section==3:
+		n=gd_copy(edit dst:, at: n, src: b"(")
+		n=gc_tools_decimal(edit dst:, at: n, x: a)
+		n=gd_copy(edit dst:, at: n, src: b", ")
+		n=gc_tools_decimal(edit dst:, at: n, x: b)
+		return gd_copy(edit dst:, at: n, src: b")")
+	return gc_tools_decimal(edit dst:, at: 0, x: a)
+
+fn gc_tools_cap_byte(data: Slice[u8], i: u32, edit dst: Slice[u8]) -> u32:
+	if i>=data.len:
+		let end=gd_copy(edit dst:, at: 0, src: b"end at byte ")
+		return gc_tools_decimal(edit dst:, at: end, x: as_u64(i))
+	let n=gd_copy(edit dst:, at: 0, src: b"byte ")
+	let m=gc_tools_decimal(edit dst:, at: n, x: as_u64(i))
+	let k=gd_copy(edit dst:, at: m, src: b" = 0x")
+	var hex: FixedArray[u8,16]=fixed_new()
+	let width=gd_hex16(edit dst: hex.as_mut_slice(), n: as_u64(data[i]))
+	return gd_copy(edit dst:, at: k, src: hex.as_slice().tail(14))
+
+@export_abi
+pub fn gc_tools_cap_text(order: u32, a, b: Slice[u8], edit left, edit right: Slice[u8]) -> u64:
+	var x=gd_reader()
+	var y=gd_reader()
+	if order!=0:
+		let l=gc_tools_show(edit r: x, edit dst: left, present: order==1)
+		let r=gc_tools_show(edit r: y, edit dst: right, present: order==2)
+		if not l or not r: return GD_MAX
+	else:
+		var i: u32=0
+		while i<a.len and i<b.len:
+			if a[i]!=b[i]: break
+			i+=1
+		x.written=gc_tools_cap_byte(data: a, i:, edit dst: left)
+		y.written=gc_tools_cap_byte(data: b, i:, edit dst: right)
+		if x.written==GD_NONE or y.written==GD_NONE: return GD_MAX
+	return (as_u64(y.written)<<32)|as_u64(x.written)
+
+@export_abi
+pub fn gc_difference_describe(section: u32, debug, name, shape, names: Slice[u8], has_entity: bool, entity: u64, path: Slice[u32], a, b: Slice[u8], edit nodes: Slice[u64], edit dst: Slice[u8]) -> u32:
+	var n: u32=0
+	if name.len>0 and (section==7 or section==8):
+		if section==7: n=gd_copy(edit dst:, at: n, src: b"component `")
+		else: n=gd_copy(edit dst:, at: n, src: b"resource `")
+		n=gd_text(edit dst:, at: n, part: name)
+		n=gd_copy(edit dst:, at: n, src: b"`")
+	else:
+		n=gd_text(edit dst:, at: n, part: debug)
+	if has_entity:
+		n=gd_copy(edit dst:, at: n, src: b" of entity ")
+		n=gc_tools_entity(edit dst:, at: n, entity:)
+	if path.len>0:
+		n=gd_copy(edit dst:, at: n, src: b", field `")
+		if n==GD_NONE: return n
+		if shape.len==0:
+			for i in 0..<path.len:
+				if i!=0: n=gd_copy(edit dst:, at: n, src: b".")
+				n=gc_tools_decimal(edit dst:, at: n, x: as_u64(path[i]))
+		else:
+			let r=gd_shape_decode(src: shape, edit nodes:)
+			if r.code!=0 or not gc_tools_labels(names:, nodes: as_u32(nodes[4])/8): return GD_NONE
+			let count=gc_tools_gd_path_names(nodes:, names:, path:, edit dst: dst.tail_mut(n))
+			if count==GD_NONE: return count
+			n+=count
+		n=gd_copy(edit dst:, at: n, src: b"`")
+	n=gd_copy(edit dst:, at: n, src: b": ")
+	n=gd_text(edit dst:, at: n, part: a)
+	n=gd_copy(edit dst:, at: n, src: b" against ")
+	return gd_text(edit dst:, at: n, part: b)

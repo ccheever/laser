@@ -73,8 +73,12 @@ def integrate(work,rust,run,phase,clean,focused=False):
             probe=re.findall(r'^fn (\w+)\(', (rust/'web/tests/back_hint.rs').read_text(),re.M)
             phase['back_hint']={name:traces[name] for name in probe}
         print(pkg,phase[pkg],flush=True)
-        if p.returncode or not calls or not counts.get('passed'):
+        # A suite that fails is compared with the stock control by test
+        # name (oracle/compare.py). Here fail only when K was never called
+        # or nothing ran.
+        if not calls or not counts.get('passed'):
             failures.append(pkg)
+        if p.returncode:
             details='\n'.join(s for s in text.splitlines() if not (s.startswith('test ') and (' ... ok' in s or ' ... ignored' in s)) and not s.startswith('   Compiling'))
             f=Path('oracle')/(('focused-' if focused else '')+pkg+'.log.txt')
             f.write_text(clean(details)+'\n')

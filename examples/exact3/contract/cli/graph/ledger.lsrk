@@ -1,0 +1,59 @@
+from "media.lsrk" import CliGraphWord, cli_graph_word_ok
+
+// One loader owns sorted canonical keys, the packed path buffer and
+// the two committed lengths. Payload IDs retain insertion order even
+// when inserting a key before every other key in the sorted index.
+pub record CliGraphIndex:
+	count: u32
+	used: u32
+
+pub record CliGraphEntry:
+	key: CliGraphWord
+	slot: u32
+
+fn cli_graph_compare_key(bytes, path: Slice[u8], key: CliGraphWord) -> i32:
+	facets no_gc, fuel
+	var j: u32=0
+	for i in key.first..<key.last:
+		if j==path.len: return 1
+		if bytes[i]<path[j]: return -1
+		if bytes[i]>path[j]: return 1
+		j+=1
+	if j<path.len: return -1
+	return 0
+
+// Only canonical paths from the same host enter this index. Zero
+// means a miss. Return a one-based lease ID on a hit or insertion.
+// Look up before asking the host to read. Insert only on success.
+@export_abi
+pub fn cli_graph_cache_slot(path: Slice[u8], insert: bool, edit index: CliGraphIndex, edit bytes: Slice[u8], edit rows: Slice[CliGraphEntry]) -> i64:
+	facets no_gc, fuel
+	if index.count>rows.len or index.used>bytes.len: return -2
+	var low: u32=0
+	var high=index.count
+	for step in 0..<index.count:
+		if low>=high: break
+		let mid=low+(high-low)/2
+		let entry=rows[mid]
+		if not cli_graph_word_ok(word: entry.key,size: index.used): return -2
+		if entry.slot>=index.count: return -2
+		let cmp=cli_graph_compare_key(bytes:,path:,key: entry.key)
+		if cmp==0: return as_i64(entry.slot)+1
+		if cmp<0:
+			low=mid+1
+		else:
+			high=mid
+	if not insert: return 0
+	if index.count>=rows.len or path.len>bytes.len-index.used: return -1
+	let end=index.used+path.len
+	for i in 0..<path.len:
+		bytes[index.used+i]=path[i]
+	var pos=index.count
+	for step in low..<index.count:
+		rows[pos]=rows[pos-1]
+		pos-=1
+	let word=CliGraphWord(first: index.used,last: end)
+	rows[low]=CliGraphEntry(key: word,slot: index.count)
+	index.used=end
+	index.count+=1
+	return as_i64(index.count)

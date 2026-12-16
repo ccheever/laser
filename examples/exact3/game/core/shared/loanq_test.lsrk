@@ -1,0 +1,133 @@
+from "pending.lsrk" import GcPendingRow, GcPendingRows, gc_pending_new
+from "loanq.lsrk" import gc_pending_at_slice, gc_pending_edit_slice, gc_pending_remove_slice, gc_pending_copy_slice, gc_pending_push_slice, gc_pending_argument_slice
+
+fn gc_loanq_row(src: Slice[u64], i: u32) -> GcPendingRow:
+	let at=i*5
+	return GcPendingRow(tick: src[at], player: as_u8(src[at+1]), tag: as_u32(src[at+3]), view: as_u32(src[at+2]), contact: 0, payload: src[at+4])
+
+fn gc_loanq_sample(state: GcPendingRows, rows: Slice[GcPendingRow], edit dst: Slice[u64], at: u32) -> bool:
+	var total: u64=0
+	var row=GcPendingRow(tick: 0, player: 0, tag: 0, view: 0, contact: 0, payload: 0)
+	for i in 0..<state.count:
+		if not gc_pending_at_slice(state:, rows:, index: i, edit row:): return false
+		total=total*%65599+%row.payload
+	dst[at]=as_u64(state.count)
+	dst[at+1]=total
+	return true
+
+// These six entry points exercise the host ABI used by the Events
+// adapter. The live event values stay in the caller's typed batch.
+@export_abi
+pub fn gc_loanq_at(state: GcPendingRows, rows: Slice[GcPendingRow], index: u32, edit row: GcPendingRow) -> bool:
+	return gc_pending_at_slice(state:, rows:, index:, edit row:)
+
+@export_abi
+pub fn gc_loanq_edit(edit state: GcPendingRows, edit rows: Slice[GcPendingRow], index: u32, insert: bool, row: GcPendingRow) -> bool:
+	return gc_pending_edit_slice(edit state:, edit rows:, index:, insert:, row:)
+
+@export_abi
+pub fn gc_loanq_remove(edit state: GcPendingRows, edit rows: Slice[GcPendingRow], index: u32) -> bool:
+	return gc_pending_remove_slice(edit state:, edit rows:, index:)
+
+@export_abi
+pub fn gc_loanq_copy(edit src: GcPendingRows, rows: Slice[GcPendingRow], edit dest: GcPendingRows, edit spare: Slice[GcPendingRow], take: bool) -> bool:
+	return gc_pending_copy_slice(edit src:, rows:, edit dest:, edit spare:, take:)
+
+@export_abi
+pub fn gc_loanq_argument(state: GcPendingRows, edit rows: Slice[GcPendingRow], rank: u32, payload: u64) -> bool:
+	return gc_pending_argument_slice(state:, edit rows:, rank:, payload:)
+
+@export_abi
+pub fn gc_loanq_admit(edit queue: GcPendingRows, edit rows: Slice[GcPendingRow], edit held: GcPendingRows, edit moves: Slice[GcPendingRow], row: GcPendingRow, keep: bool) -> u32:
+	return gc_pending_push_slice(edit queue:, edit rows:, edit held:, edit moves:, row:, keep:)
+
+@export_abi
+pub fn gc_loanq_trace(src: Slice[u64], edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if src.len!=90 or dst.len!=128: return false
+	var rows: FixedArray[GcPendingRow,12]=fixed_new()
+	var moves: FixedArray[GcPendingRow,6]=fixed_new()
+	var spare: FixedArray[GcPendingRow,12]=fixed_new()
+	for mode in 0..<2:
+		var queue=gc_pending_new(12)
+		var held=gc_pending_new(6)
+		for i in 0..<6:
+			if not gc_pending_edit_slice(edit state: held, edit rows: moves.as_mut_slice(), index: i, insert: true, row: gc_loanq_row(src:, i:)): return false
+		let base=mode*64
+		for i in 0..<12:
+			let row=gc_loanq_row(src:, i: i+6)
+			let at=base+i*5
+			dst[at]=as_u64(gc_loanq_admit(edit queue:, edit rows: rows.as_mut_slice(), edit held:, edit moves: moves.as_mut_slice(), row:, keep: mode==1))
+			if not gc_loanq_sample(state: queue, rows: rows.as_slice(), edit dst:, at: at+1): return false
+			if not gc_loanq_sample(state: held, rows: moves.as_slice(), edit dst:, at: at+3): return false
+		if not gc_pending_argument_slice(state: queue, edit rows: rows.as_mut_slice(), rank: 2, payload: 83): return false
+		if not gc_loanq_sample(state: queue, rows: rows.as_slice(), edit dst:, at: base+60): return false
+		var copy=gc_pending_new(12)
+		if not gc_pending_copy_slice(edit src: queue, rows: rows.as_slice(), edit dest: copy, edit spare: spare.as_mut_slice(), take: false): return false
+		if queue.count!=12 or not gc_pending_remove_slice(edit state: copy, edit rows: spare.as_mut_slice(), index: 2): return false
+		if not gc_loanq_sample(state: copy, rows: spare.as_slice(), edit dst:, at: base+62): return false
+	return true
+
+@export_abi
+pub fn test_gc_loanq_contact_and_limits() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[GcPendingRow,4]=fixed_new()
+	var moves: FixedArray[GcPendingRow,4]=fixed_new()
+	var small: FixedArray[GcPendingRow,2]=fixed_new()
+	var held=gc_pending_new(4)
+	var queue=gc_pending_new(0)
+	var row=GcPendingRow(tick: 7, player: 3, tag: 7, view: 6, contact: 0, payload: 1)
+	for i in 0..<4:
+		row.contact=i%2
+		row.payload=as_u64(i+1)
+		if not gc_pending_edit_slice(edit state: held, edit rows: moves.as_mut_slice(), index: i, insert: true, row:): return false
+	row.tag=3
+	if not gc_pending_edit_slice(edit state: held, edit rows: moves.as_mut_slice(), index: 1, insert: false, row:): return false
+	row.tag=7
+	if gc_pending_push_slice(edit queue:, edit rows: rows.as_mut_slice(), edit held:, edit moves: moves.as_mut_slice(), row:, keep: false)!=4294967295: return false
+	if queue.count!=0 or held.count!=4: return false
+	queue.limit=5
+	if gc_pending_push_slice(edit queue:, edit rows: rows.as_mut_slice(), edit held:, edit moves: moves.as_mut_slice(), row:, keep: false)!=0: return false
+	if held.count!=3 or moves[1].tag!=3 or moves[2].payload!=3: return false
+	if gc_pending_copy_slice(edit src: held, rows: moves.as_slice(), edit dest: queue, edit spare: rows.as_mut_slice(), take: true): return false
+	if not gc_pending_remove_slice(edit state: queue, edit rows: rows.as_mut_slice(), index: 0): return false
+	if gc_pending_copy_slice(edit src: held, rows: moves.as_slice(), edit dest: queue, edit spare: small.as_mut_slice(), take: true): return false
+	queue.limit=2
+	if gc_pending_copy_slice(edit src: held, rows: moves.as_slice(), edit dest: queue, edit spare: rows.as_mut_slice(), take: true): return false
+	queue.limit=5
+	if not gc_pending_copy_slice(edit src: held, rows: moves.as_slice(), edit dest: queue, edit spare: rows.as_mut_slice(), take: true): return false
+	if held.count!=0 or queue.count!=3 or rows[2].payload!=3: return false
+	if gc_pending_at_slice(state: queue, rows: rows.as_slice(), index: 3, edit row:): return false
+	if gc_pending_remove_slice(edit state: queue, edit rows: rows.as_mut_slice(), index: 3): return false
+	if gc_pending_edit_slice(edit state: queue, edit rows: rows.as_mut_slice(), index: 3, insert: false, row:): return false
+	if gc_pending_edit_slice(edit state: queue, edit rows: rows.as_mut_slice(), index: 4, insert: true, row:): return false
+	row.tag=8
+	if gc_pending_edit_slice(edit state: queue, edit rows: rows.as_mut_slice(), index: 3, insert: true, row:): return false
+	row.tag=4
+	row.payload=0
+	if gc_pending_edit_slice(edit state: queue, edit rows: rows.as_mut_slice(), index: 3, insert: true, row:): return false
+	row.payload=1
+	if not gc_pending_edit_slice(edit state: queue, edit rows: rows.as_mut_slice(), index: 3, insert: true, row:): return false
+	if gc_pending_edit_slice(edit state: queue, edit rows: rows.as_mut_slice(), index: 0, insert: true, row:): return false
+	if gc_pending_argument_slice(state: queue, edit rows: rows.as_mut_slice(), rank: 0, payload: 0): return false
+	if gc_pending_argument_slice(state: queue, edit rows: rows.as_mut_slice(), rank: 1, payload: 8): return false
+	return queue.count==4 and rows[3].payload==1
+@export_abi
+pub fn test_gc_loanq_short_prefix() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[GcPendingRow,4]=fixed_new()
+	var moves: FixedArray[GcPendingRow,4]=fixed_new()
+	var held=gc_pending_new(4)
+	var queue=gc_pending_new(5)
+	var row=GcPendingRow(tick: 7, player: 3, tag: 7, view: 6, contact: 0, payload: 1)
+	// A count borrowed from a larger buffer may not consume the queue.
+	var short=GcPendingRows(count: 5, limit: 5)
+	if gc_pending_push_slice(edit queue:, edit rows: rows.as_mut_slice(), edit held: short, edit moves: moves.as_mut_slice(), row:, keep: true)!=4294967295: return false
+	if queue.count!=0 or short.count!=5: return false
+	if gc_pending_push_slice(edit queue: short, edit rows: rows.as_mut_slice(), edit held:, edit moves: moves.as_mut_slice(), row:, keep: false)!=4294967295: return false
+	if short.count!=5 or held.count!=0: return false
+	if gc_pending_at_slice(state: short, rows: moves.as_slice(), index: 0, edit row:): return false
+	if gc_pending_edit_slice(edit state: short, edit rows: moves.as_mut_slice(), index: 0, insert: false, row:): return false
+	if gc_pending_remove_slice(edit state: short, edit rows: moves.as_mut_slice(), index: 0): return false
+	if gc_pending_argument_slice(state: short, edit rows: moves.as_mut_slice(), rank: 0, payload: 8): return false
+	return short.count==5 and held.count==0 and queue.count==0

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+termination.lsrk	9	1	cells.len<8 or flags.len!=steps.len or flags.len!=instances.len	true	refused	5	if cells.len<8 or flags.len!=steps.len or flags.len!=instances.len: return false
+termination.lsrk	9	1	false	true	refused	4	if cells.len<8 or flags.len!=steps.len or flags.len!=instances.len: return false
+termination.lsrk	9	1	or	and	refused	5	if cells.len<8 or flags.len!=steps.len or flags.len!=instances.len: return false
+termination.lsrk	9	1	or	and	refused	5	if cells.len<8 or flags.len!=steps.len or flags.len!=instances.len: return false
+termination.lsrk	9	1	!=	==	refused	8	if cells.len<8 or flags.len!=steps.len or flags.len!=instances.len: return false
+termination.lsrk	9	1	cells.len<8 or flags.len!=steps.len or flags.len!=instances.len	false	refused	6	if cells.len<8 or flags.len!=steps.len or flags.len!=instances.len: return false
+termination.lsrk	9	1	!=	==	refused	5	if cells.len<8 or flags.len!=steps.len or flags.len!=instances.len: return false
+termination.lsrk	9	1	<	<=	refused	4	if cells.len<8 or flags.len!=steps.len or flags.len!=instances.len: return false
+termination.lsrk	11	1	<	<=	refused	0	for i in 0..<flags.len:
+termination.lsrk	13	1	bits>15	true	refused	5	if bits>15: return false
+termination.lsrk	13	1	>	>=	refused	4	if bits>15: return false
+termination.lsrk	13	1	bits>15	false	refused	5	if bits>15: return false
+termination.lsrk	13	1	false	true	refused	5	if bits>15: return false
+termination.lsrk	15	1	(bits&1)!=0 or n!=0	false	refused	4	if (bits&1)!=0 or n!=0: report.list_sites+=1
+termination.lsrk	15	1	!=	==	refused	4	if (bits&1)!=0 or n!=0: report.list_sites+=1
+termination.lsrk	15	1	!=	==	refused	4	if (bits&1)!=0 or n!=0: report.list_sites+=1
+termination.lsrk	15	1	or	and	refused	5	if (bits&1)!=0 or n!=0: report.list_sites+=1
+termination.lsrk	15	1	(bits&1)!=0 or n!=0	true	refused	5	if (bits&1)!=0 or n!=0: report.list_sites+=1
+termination.lsrk	15	2	&	|	refused	4	if (bits&1)!=0 or n!=0: report.list_sites+=1
+termination.lsrk	16	1	==	!=	refused	4	if (bits&1)==0 and n<=65536 and n>report.max_list_steps: report.max_list_steps=n
+termination.lsrk	16	1	(bits&1)==0 and n<=65536 and n>report.max_list_steps	true	refused	7	if (bits&1)==0 and n<=65536 and n>report.max_list_steps: report.max_list_steps=n
+termination.lsrk	16	1	>	>=	SURVIVED	6	if (bits&1)==0 and n<=65536 and n>report.max_list_steps: report.max_list_steps=n
+termination.lsrk	16	1	and	or	refused	5	if (bits&1)==0 and n<=65536 and n>report.max_list_steps: report.max_list_steps=n
+termination.lsrk	16	1	(bits&1)==0 and n<=65536 and n>report.max_list_steps	false	refused	5	if (bits&1)==0 and n<=65536 and n>report.max_list_steps: report.max_list_steps=n
+termination.lsrk	16	1	<=	<	refused	6	if (bits&1)==0 and n<=65536 and n>report.max_list_steps: report.max_list_steps=n
+termination.lsrk	16	1	and	or	refused	6	if (bits&1)==0 and n<=65536 and n>report.max_list_steps: report.max_list_steps=n
+termination.lsrk	17	1	==	!=	refused	5	if (bits&12)==12:
+termination.lsrk	17	1	(bits&12)==12	false	refused	5	if (bits&12)==12:
+termination.lsrk	17	1	(bits&12)==12	true	refused	3	if (bits&12)==12:
+termination.lsrk	17	2	&	|	refused	4	if (bits&12)==12:
+termination.lsrk	19	1	(bits&2)==0 and instances[i]>report.max_render_rows	true	refused	5	if (bits&2)==0 and instances[i]>report.max_render_rows: report.max_render_rows=instances[i]
+termination.lsrk	19	1	(bits&2)==0 and instances[i]>report.max_render_rows	false	refused	5	if (bits&2)==0 and instances[i]>report.max_render_rows: report.max_render_rows=instances[i]
+termination.lsrk	19	1	==	!=	refused	5	if (bits&2)==0 and instances[i]>report.max_render_rows: report.max_render_rows=instances[i]
+termination.lsrk	19	1	and	or	refused	5	if (bits&2)==0 and instances[i]>report.max_render_rows: report.max_render_rows=instances[i]
+termination.lsrk	19	1	>	>=	SURVIVED	5	if (bits&2)==0 and instances[i]>report.max_render_rows: report.max_render_rows=instances[i]
+termination.lsrk	20	1	<	<=	refused	0	for i in 0..<maxima.len:
+termination.lsrk	21	1	maxima[i]>0	false	refused	5	if maxima[i]>0: report.declared_maxima+=1
+termination.lsrk	21	1	>	>=	refused	5	if maxima[i]>0: report.declared_maxima+=1
+termination.lsrk	21	1	maxima[i]>0	true	refused	4	if maxima[i]>0: report.declared_maxima+=1
+termination.lsrk	30	1	true	false	refused	5	return true

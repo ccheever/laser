@@ -3,3 +3,4 @@ map/declarations.lsrk	25	<	<=	base_digits in vendor/base/number.lsrk initializes
 map/document.lsrk	102	<	<=	The nonempty walk_steps prefix and a complete serialized step precede this guard. Each append returns a strictly positive new length or propagates a negative error. Neither can return zero.
 map/design.lsrk	23	<	<=	The writer has already appended the nonempty Diagnostic prefix and its fields, or propagated an error. The position at the guard cannot be zero.
 map/table.lsrk	64	<	<=	Only 37 remaining bytes differ. The fixed fields occupy all 37. A positive path length fails the very next length guard. Zero fails cli_public_path because the final segment is empty. Both paths return -2 before writing an index entry.
+map/component_costs.lsrk	58	<	<=	The comparator receives distinct interned names from disjoint merge runs. Equal byte strings already have a single ID. On a total tie base_compare therefore cannot return zero.

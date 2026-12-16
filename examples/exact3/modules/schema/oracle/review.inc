@@ -264,4 +264,54 @@ fn review_sources(mut check: impl FnMut(&'static str, usize, u64, &[u8], Result<
             check("protocol_schema_from_toml",i,seed,text.as_bytes(),ProtocolSchema::from_toml(&text).map(|m|m.ms_bytes()));
         }
     }
+    let mut r=Rng(8888);
+    for i in 0..500_000 {
+        let text=diagnostic_source(&mut r,i);
+        check("module_schema_from_toml",i,8888,text.as_bytes(),ModuleSchema::from_toml(&text).map(|m|m.ms_bytes()));
+        check("protocol_schema_from_toml",i,8888,text.as_bytes(),ProtocolSchema::from_toml(&text).map(|m|m.ms_bytes()));
+    }
+}
+
+// Independent of the three historical populations. The auditor's 8888
+// generator was not distributed. Reproduce its error classes over varied
+// string slots, directly decoded predicates and flattened schema fields.
+fn diagnostic_source(r: &mut Rng, i: usize) -> String {
+    let mut text=format!("package_id='local/demo{i}'\nkind='app-local'\n");
+    let mut cp=r.n(0x110000) as u32;
+    if (0xd800..=0xdfff).contains(&cp) {cp=0xfeff;}
+    let escape=match r.n(8) {
+        0=>format!("\\u{:04X}",r.n(32)),
+        1=>format!("\\u{:04X}",0xe000+r.n(0x1900)),
+        2=>"\\uFEFF".into(),
+        3=>"\\e".into(),
+        4=>format!("\\u{:04X}",0x300+r.n(112)),
+        5=>"\\u0000".into(),
+        _=>format!("\\U{cp:08X}"),
+    };
+    let value=format!("\"{}{}{}\"",pk(r,&["","abc","\\t","\\\"","雪"]),escape,pk(r,&["","!","\\\\","'"]));
+    let base="slices=[]\nproviders=[]\n";
+    match i%12 {
+        0=>text+=&format!("slices={value}\nproviders=[]"),
+        1=>text+=&format!("slices=[]\nproviders=[{value}]"),
+        2=>text+=&format!("{base}shapes=[{{name='s',fields=[{{name='x',type={{kind='int',min={value}}}}}]}}]"),
+        3=>text+=&format!("{base}response_predicates={value}"),
+        4=>text+=&format!("{base}published_values=[{{name='a',slice='s',type={{kind='list',item={{kind='int'}},max_len={value}}}}}]"),
+        5=>text+=&format!("{base}activation_roots=[{{id='a',slice='s',kind='boot',prewarm_safe={value}}}]"),
+        _=>{
+            text+=base;
+            let kind=pk(r,&["boot","a","delegate-hook","bad"]);
+            let wide=pk(r,&["1","-4123358719813231449998813623460944","18446744073709551615","18446744073709551616","340282366920938463463374607431768211455","340282366920938463463374607431768211456","1e400"]);
+            let root=format!("[[activation_roots]]\nid='r'\nslice='s'\nkind='{kind}'\n");
+            let extra=match i%6 {
+                0=>format!("k={wide}"),1=>format!("k=[{{v={wide}}}]"),
+                2=>format!("nested={{x={wide}}}"),3=>format!("k={wide}\n[zzz]\nx=18446744073709551616"),
+                4=>format!("k={wide}\n[[response_predicates]]\nname=1"),
+                _=>format!("k={wide}\n[zzz]\nx={value}"),
+            };
+            let predicate=format!("[[response_predicates]]\nname='p'\noperation='x'\nlhs={{kind='int-lit',value=42}}\nop='eq'\nrhs={{kind='bool-lit',value=true}}\n{extra}\n");
+            if ch(r,2) {text+=&root; text+=&predicate;} else {text+=&predicate; text+=&root;}
+        }
+    }
+    if ch(r,2) {text=text.replace('\n',"\r\n");}
+    text
 }

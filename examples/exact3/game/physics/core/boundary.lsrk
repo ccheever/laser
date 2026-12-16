@@ -166,3 +166,55 @@ pub fn pc_heap_advance(edit h: PcHeap, less: bool) -> u32:
 pub fn pc_unique_next(kept: u64, equal: bool) -> u64:
 	if equal: return kept
 	return kept+1
+
+// The host owns opaque JointRow payloads. Marked reads keep a sorted
+// index in K and return the two ordered edits on that payload array.
+pub record PcJointEdit:
+	remove_at: u32
+	insert_at: u32
+	length: u32
+
+fn pc_joint_bound(keys: Slice[u32], length, id: u32, upper: bool) -> u32:
+	requires length<=keys.len
+	var lo: u32=0
+	var hi=length
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let v=keys[mid]
+		if v<id or (upper and v==id):
+			lo=mid+1
+		else:
+			hi=mid
+	return lo
+
+@export_abi
+pub fn pc_joint_mark(edit keys: Slice[u32], length, id: u32, present: bool, index: u32) -> PcJointEdit:
+	requires length<keys.len
+	var result=PcJointEdit(remove_at: keys.len, insert_at: keys.len, length:)
+	// Rust's binary_search_by_key selects the last equal element.
+	let end=pc_joint_bound(keys:, length:, id:, upper: true)
+	if end>0 and keys[end-1]==id:
+		result.remove_at=end-1
+		result.length-=1
+		var i=end
+		while i<length:
+			keys[i-1]=keys[i]
+			i+=1
+	if present:
+		let at=pc_joint_bound(keys:, length: result.length, id:, upper: false)
+		var j=result.length
+		while j>at:
+			keys[j]=keys[j-1]
+			j-=1
+		keys[at]=index
+		result.insert_at=at
+		result.length+=1
+	return result
+
+// Full reads report every old row first. Commit only after the final
+// successful callback, so a refusal leaves the old list intact.
+@export_abi
+pub fn pc_joint_full(old, fresh, issued: u64) -> u32:
+	if issued<old: return 1
+	if issued-old<fresh: return 2
+	return 0

@@ -52,14 +52,17 @@ def loan(doc, refused):
 def replay(oracle):
     tests = ['''fn xcli_catalog_invalid(g: Slice[u8], code: i64, want: Slice[u8]) -> bool:
 	facets fuel
+	var failure: FixedArray[u8, 512]=fixed_new()
 	var tape: FixedArray[u32, 32768]=fixed_new()
 	var result: FixedArray[u8, 16384]=fixed_new()
 	var doc: FixedArray[u8, 32768]=fixed_new()
 	var dst: FixedArray[u8, 16384]=fixed_new()
 	let n=xcli_output(g:, row: 4, edit tape: tape.as_mut_slice(), edit result: result.as_mut_slice(), edit doc: doc.as_mut_slice(), edit dst: dst.as_mut_slice())
 	if n!=code: return false
-	if xcli_schema_error(g:, row: 4, edit tape: tape.as_mut_slice(), edit result: result.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(want.len-1))!=-1: return false
-	let count=xcli_schema_error(g:, row: 4, edit tape: tape.as_mut_slice(), edit result: result.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(want.len))
+	if xcli_schema_error(g:, row: 4, edit tape: tape.as_mut_slice(), edit result: result.as_mut_slice(), edit failure: failure.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(want.len-1))!=-1: return false
+	let count=xcli_schema_error(g:, row: 4, edit tape: tape.as_mut_slice(), edit result: result.as_mut_slice(), edit failure: failure.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(want.len))
+	if code==-2 and g.len==105 and g[104]==91:
+		if failure[12]!=1 or failure[16]!=1: return false
 	return count==as_i64(want.len) and dst.as_slice().eq_at(0,want)
 ''']
     for i, (doc, refused, code, expected) in enumerate(json.loads((oracle/'invalid.json').read_text())):

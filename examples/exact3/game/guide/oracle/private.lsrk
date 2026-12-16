@@ -40,3 +40,30 @@ pub fn test_guide_order() -> bool:
 	if guide_steps(program:3,index:0)!=83 or guide_steps(program:3,index:1)!=67: return false
 	if guide_steps(program:3,index:2)!=72 or guide_steps(program:3,index:3)!=0: return false
 	return guide_steps(program:99,index:0)==0
+
+pub fn test_guide_builders() -> bool:
+	let steps=b"CPNAXYRSBFWE"
+	for i in 0..<steps.len:
+		if guide_steps(program:1,index:i)!=as_u32(steps[i]): return false
+	if guide_steps(program:1,index:12)!=0 or not guide_condition(6) or guide_condition(7): return false
+	var key:FixedArray[u8,9]=fixed_new()
+	if guide_binding(i:3,edit key:key.as_mut_slice().take_mut(8))!=0xffffffff: return false
+	if guide_binding(i:3,edit key:key.as_mut_slice())!=9 or not key.as_slice().eq_at(0,b"MouseLeft"): return false
+	var row:FixedArray[f32,6]=fixed_new()
+	if guide_camera(edit config:row.as_mut_slice().take_mut(5)): return false
+	if not guide_camera(edit config:row.as_mut_slice()) or row[2]!=0.15 or row[4]!=-2.7: return false
+	if guide_shape(i:6,edit args:row.as_mut_slice().take_mut(4))!=0: return false
+	if guide_shape(i:0,edit args:row.as_mut_slice())!=0: return false
+	for i in 0..<6:
+		if guide_shape(i:,edit args:row.as_mut_slice().take_mut(4))!=i+1: return false
+		if i==0 and row[0]!=0.2: return false
+		if i==2 and row[3]!=1.5: return false
+		if i==3 and row[1]!=0.04: return false
+		if i>=4 and (row[0]!=0.3 or row[1]!=0.1 or row[2]!=0.03): return false
+	return true
+
+pub fn test_guide_present_order() -> bool:
+	let calls=b"ADGT"
+	for i in 0..<calls.len:
+		if guide_steps(program:2,index:i)!=as_u32(calls[i]): return false
+	return guide_steps(program:2,index:4)==0

@@ -22,8 +22,10 @@ fn main() {
         ((37.3947, -122.0763), (37.39470001, -122.0763)),
     ] {
         let d = caltrain_math_oracle::distance(a, b);
+        // Through the adapter the line prints the adapter's distance, so the
+        // replay compares it with the oracle's line instead of asserting.
         #[cfg(through_k)]
-        assert_eq!(caltrain_data::distance_m(a, b).to_bits(), d.to_bits());
+        let d = caltrain_data::distance_m(a, b);
         println!(
             "f64_to_bits(ct_distance(a: {:?},b: {:?},c: {:?},d: {:?}))==0x{:x}",
             a.0,
@@ -54,8 +56,10 @@ fn main() {
         let a = (v * 90., v * 175.);
         let b = (37.3947, -122.0763);
         let d = caltrain_math_oracle::distance(a, b);
+        // Through the adapter the line prints the adapter's distance, so the
+        // replay compares it with the oracle's line instead of asserting.
         #[cfg(through_k)]
-        assert_eq!(caltrain_data::distance_m(a, b).to_bits(), d.to_bits());
+        let d = caltrain_data::distance_m(a, b);
         println!(
             "ct_mathcase(x: 0x{:x},arg: 0x{:x},s: 0x{:x},c: 0x{:x},arc: 0x{:x},dist: 0x{:x})",
             v.to_bits(),
@@ -377,5 +381,16 @@ fn drawing() {
                 bytes(&b)
             );
         }
+    }
+    // '#adapter' lines are read only through the adapter. They show the
+    // answer for each unknown surface without a panic, after the map draws,
+    // so the answer swap of the adapter probe has another answer to give.
+    let ctx = Context2d::new();
+    for surface in ["other", "plot"] {
+        let shown = match caltrain_data::Caltrain.draw_2d(surface, &[], &ctx, &frame) {
+            Ok(drawn) => format!("ok {drawn}"),
+            Err(e) => format!("err {e}"),
+        };
+        println!("#adapter draw_2d {surface} {shown}");
     }
 }

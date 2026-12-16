@@ -1,0 +1,130 @@
+// Same packed argv as forma_emit. Success returns a verb and publishes
+// path and option-value indices. Dispatch precedes the global help scan.
+fn cli_fs_arg(s: Slice[u8], i: u32, want: Slice[u8]) -> bool:
+	return cli_fe_size(s:, i:)==want.len and s.eq_at(cli_fe_start(s:, i:),want)
+
+@export_abi
+pub fn cli_forma_run(s: Slice[u8], edit ids: Slice[u32]) -> u32:
+	facets fuel
+	if ids.len<2 or not cli_fe_valid(s): return 0
+	let n=s.read_u32_le(0)
+	if n==0: return 2
+	if cli_fs_arg(s:, i: 0, want: b"serve"):
+		if n!=3: return 4
+		if cli_fs_arg(s:, i: 1, want: b"--stdio"):
+			ids[0]=2
+		else if cli_fs_arg(s:, i: 2, want: b"--stdio"):
+			ids[0]=1
+		else: return 4
+		return 5
+	if cli_fs_arg(s:, i: 0, want: b"import-plan"): return 6
+	if cli_fs_arg(s:, i: 0, want: b"import"):
+		if n==1: return 8
+		if cli_fs_arg(s:, i: 1, want: b"css"): return 7
+		return 8
+	if cli_fs_arg(s:, i: 0, want: b"gen"): return 9
+	if cli_fs_arg(s:, i: 0, want: b"export"): return 10
+	for i in 0..<n:
+		if cli_fs_arg(s:, i:, want: b"--help") or cli_fs_arg(s:, i:, want: b"-h"): return 1
+	if n==1: return 2
+	var op: u32=0
+	if cli_fs_arg(s:, i: 0, want: b"check"): op=11
+	if cli_fs_arg(s:, i: 0, want: b"eval"): op=12
+	if cli_fs_arg(s:, i: 0, want: b"ir"): op=13
+	if cli_fs_arg(s:, i: 0, want: b"fmt"): op=14
+	if op==0: return 3
+	var path=n
+	var option=n
+	var i: u32=1
+	while i<n:
+		let at=cli_fe_start(s:, i:)
+		if cli_fe_size(s:, i:)==0 or s[at]!=45:
+			if path!=n: return 3
+			path=i
+		else:
+			if option!=n: return 3
+			if op==14 and cli_fs_arg(s:, i:, want: b"--check"):
+				option=i
+			else:
+				let mode=op==12 and cli_fs_arg(s:, i:, want: b"--mode")
+				let file=op==13 and cli_fs_arg(s:, i:, want: b"-o")
+				if not mode and not file: return 3
+				i+=1
+				if i==n: return 3
+				option=i
+		i+=1
+	if path==n: return 3
+	ids[0]=path
+	ids[1]=option
+	return op
+
+// A mode error refers to the entire offending pin. Offsets stay in the
+// borrowed UTF-8 input, with the first '=' splitting axis from value.
+@export_abi
+pub fn cli_fs_modes(s: Slice[u8], edit rows: Slice[u32]) -> i64:
+	facets fuel
+	if base_validate(s)!=as_u64(s.len): return -2
+	var i: u32=0
+	var p: u32=0
+	while i<s.len:
+		if s[i]==32 or s[i]==44:
+			i+=1
+			continue
+		let start=i
+		var split=s.len
+		while i<s.len and s[i]!=32 and s[i]!=44:
+			if s[i]==61 and split==s.len: split=i
+			i+=1
+		if rows.len-p<3: return -1
+		var j: u32=0
+		while j<p:
+			let a=rows[j]
+			if split-start==rows[j+1]-a and s.eq_at(start,s.tail(a).take(split-start)):
+				split=s.len
+				break
+			j+=3
+		if split==s.len:
+			rows[0]=start
+			rows[1]=i
+			return -3
+		rows[p]=start
+		rows[p+1]=split
+		rows[p+2]=i
+		p+=3
+	return as_i64(p/3)
+
+// A directory named x.forma still names itself as a design. For its
+// compile root the directory test instead has priority.
+@export_abi
+pub fn cli_forma_design(input: Slice[u8], directory, root: bool) -> u32:
+	var first: u32=0
+	var dot=input.len
+	for i in 0..<input.len:
+		if input[i]==47:
+			first=i+1
+			dot=input.len
+		if input[i]==46 and i>first: dot=i
+	if root:
+		if directory: return 1
+		if cli_fe_eq(a: input.tail(dot), b: b".contract"): return 0
+		return 2
+	if cli_fe_eq(a: input.tail(dot), b: b".forma"): return 0
+	if directory: return 1
+	return 3
+
+@export_abi
+pub fn cli_fs_fold(fmt, design, inline_theme, params, packages: bool) -> u32:
+	if not design:
+		if fmt: return 0
+		if inline_theme and packages: return 1
+		if not params and not packages: return 0
+	if fmt: return 2
+	if packages: return 3
+	if params: return 4
+	return 5
+
+@export_abi
+pub fn cli_fs_format(src, formatted: Slice[u8], check: bool) -> u32:
+	if cli_fe_eq(a: src, b: formatted): return 0
+	if check: return 1
+	return 2

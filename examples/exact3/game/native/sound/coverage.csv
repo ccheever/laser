@@ -1,9 +1,9 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/native/sound/examples/sounding.rs,36,example,partial,1,launch.lsrk,K binding and window records. Rust installs producers and invokes native run.
-game/native/sound/src/device.rs,219,src,partial,3,fields.lsrk fifo.lsrk device.lsrk,K owns pending opens and notifications. Rust holds opaque Make and callback handles plus the public Tape guard.
+game/native/sound/src/device.rs,219,src,partial,3,fields.lsrk growth.lsrk fifo.lsrk device.lsrk,K owns pending opens and notifications. Rust links loan pages and holds opaque Make and callback handles plus the public Tape guard.
 game/native/sound/src/handoff.rs,224,src,partial,3,fields.lsrk block.lsrk handoff.lsrk,K owns drain and render order and credit release and mixing. Rust retains Player and OnceLock and atomic publication.
 game/native/sound/src/lib.rs,395,src,partial,3,fields.lsrk turns.lsrk heard.lsrk session.lsrk,K schedules each turn and owns credit and note priority. Rust retains Sound and Output handles and obtains Refused text from the audio API.
-game/native/sound/src/ring.rs,126,src,partial,3,fields.lsrk publish.lsrk ring.lsrk,K requests try-lock and release and retry in order. Rust retains mutexes and atomic operations and move-only T storage.
+game/native/sound/src/ring.rs,126,src,partial,3,fields.lsrk publish.lsrk ring.lsrk,K computes 64-bit capacity and slots and requests try-lock and release and retry in order. Rust retains mutexes and atomic operations and move-only T storage.
 game/native/sound/src/system.rs,280,src,partial,3,fields.lsrk platform.lsrk system.lsrk worker.lsrk,K owns worker requests and loss suppression and stream selection and messages. Rust owns OS threads and CPAL handles and foreign sample conversions.
 game/native/sound/tests/common/mod.rs,238,test,replayed,3,ring.lsrk heard.lsrk device.lsrk system.lsrk handoff.lsrk,Original tests and shared fixture through runtime adapter.
 game/native/sound/tests/device.rs,55,test,untouched,0,,Ignored hardware test

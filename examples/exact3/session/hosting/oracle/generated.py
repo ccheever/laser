@@ -21,7 +21,7 @@ def generate(run,build,tree,n=1_000_000):
     truncate=hosts[start:hosts.index("    fn note_answers(",start)]
     splice=item("session/src/hosts/undo.rs","pub(super) fn argument_splice(")
     (build/"edit_reference.rs").write_text(splice+"impl Held {\n"+truncate+"}\n")
-    refs=hosts[hosts.index("fn remember_releases"):hosts.index("#[cfg(test)]\n#[derive(Default)]\nstruct ReleaseProbe")]
+    refs=hosts[hosts.index("type ReleaseKey ="):hosts.index("#[cfg(test)]\n#[derive(Default)]\nstruct ReleaseProbe")]
     (build/"reference_tables.rs").write_text("#[derive(Debug,Clone)]\n"+work+same+refs)
     request=Path("oracle/adapter/tables.rs").read_text().split("fn restored(")[0]
     (build/"request.rs").write_text(request.replace("fn same_request(","pub fn same_request("))

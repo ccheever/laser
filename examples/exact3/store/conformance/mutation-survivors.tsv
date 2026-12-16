@@ -8,3 +8,4 @@ reference.lsrk	67	false	true	sm_range and sm_next locate existing rows by used l
 reference.lsrk	72	<	<=	sm_range sets cursor.left to limit and sm_next decrements it per row. At count==limit the extra call returns reg.used without reading a row or changing the cursor. An empty cursor does the same.
 requests.lsrk	76	>=	>	Only op 8 differs. The initial index is op minus one, already 7, and both later thresholds are higher.
 requests.lsrk	82	next==0	false	sc_finish supplies one phase word and an index from 0 to 9. sc_script therefore always returns index plus one, never zero.
+reference.lsrk	114	>	>=	At equality the sum is exactly u32::MAX. Returning the cap directly gives that same value. Both sides of the limit are covered by registry_loan.

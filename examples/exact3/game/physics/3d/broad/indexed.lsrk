@@ -1,0 +1,59 @@
+// Only a proxy retained at the accepted revision can witness a
+// repeated input. The generation belongs to the proxy, not its body.
+
+@export_abi
+fn p3_input_match(current, found, live: bool, prior, entity: u64, seed: u32) -> u32:
+	if seed==1: return 0
+	if seed==2: return 1
+	if not current or not found or not live or prior!=entity: return 0
+	return 2
+
+
+fn p3_input_value(entity, body: u64, column: u32, now, prior: Slice[u64]) -> bool:
+	facets fuel
+	let root=pc_input_root(entity:, body:)
+	if column!=PC_ROW_RIGIDBODY3D and column!=PC_ROW_VELOCITY3D and column!=PC_ROW_FORCES3D and column!=PC_ROW_MASSPROPS3D and column!=PC_ROW_MATERIAL and column!=PC_ROW_SHAPEREF and column!=PC_ROW_ROLLINGRESISTANCE: return false
+	return pc_same_input(root:, row: column, now:, prior:)
+
+
+fn p3_input_pose(entity, body: u64, present, read: bool, now, raw, placed: GMPose) -> bool:
+	let root=pc_input_root(entity:, body:)
+	return pc_same_pose(root:, present:, read:, now:, raw:, placed:)
+
+
+fn p3_input_collider(present, stored: bool, now, prior: PcCollider) -> bool:
+	return pc_same_collider(present:, stored:, a: now, b: prior)
+
+fn p3_input_v(cells: Slice[u32], i: u32) -> GMV3:
+	return GMV3(x: f32_from_bits(cells[i]), y: f32_from_bits(cells[i+1]), z: f32_from_bits(cells[i+2]))
+
+fn p3_input_transform(cells: Slice[u32]) -> GMPose:
+	if cells.len==0: return gm_pose_identity()
+	let q=GMQuat(x: f32_from_bits(cells[3]), y: f32_from_bits(cells[4]), z: f32_from_bits(cells[5]), w: f32_from_bits(cells[6]))
+	return GMPose(t: p3_input_v(cells:, i: 0), q:, s: p3_input_v(cells:, i: 7))
+
+fn p3_input_shape(cells: Slice[u32]) -> PcCollider:
+	var c=PcCollider(kind: 0, extent: gm_v3_zero(), offset: gm_v3_zero(), layers: 0, touches: 0, sensor: false, sealed: false, table_kind: 0, ordinal: 0)
+	if cells.len==0: return c
+	c.kind=cells[0]
+	c.extent=p3_input_v(cells:, i: 1)
+	c.offset=p3_input_v(cells:, i: 4)
+	c.layers=cells[7]
+	c.touches=cells[8]
+	c.sensor=cells[9]!=0
+	return c
+
+@export_abi
+fn p3_input_same(entity, body: u64, column: u32, now, prior: Slice[u32], placed: GMPose) -> bool:
+	facets fuel
+	if now.len>10 or prior.len>10: return false
+	if column==33 or column==34:
+		if (now.len!=0 and now.len!=10) or (prior.len!=0 and prior.len!=10): return false
+		if column==33:
+			return p3_input_pose(entity:, body:, present: now.len!=0, read: prior.len!=0, now: p3_input_transform(cells: now), raw: p3_input_transform(cells: prior), placed:)
+		return p3_input_collider(present: now.len!=0, stored: prior.len!=0, now: p3_input_shape(cells: now), prior: p3_input_shape(cells: prior))
+	var x: FixedArray[u64, 10]=fixed_new()
+	var y: FixedArray[u64, 10]=fixed_new()
+	for i in 0..<now.len: x[i]=as_u64(now[i])
+	for i in 0..<prior.len: y[i]=as_u64(prior[i])
+	return p3_input_value(entity:, body:, column:, now: x.as_slice().take(now.len), prior: y.as_slice().take(prior.len))

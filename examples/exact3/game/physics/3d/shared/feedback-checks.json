@@ -40,7 +40,7 @@
   "modules": {
     "feedback": {
       "files": {
-        "shared/check_feedback.lsrk": "bff064d8edae3d00b143f40046d75fe1cf3c16f1587686be61d69efea7509263",
+        "shared/check_feedback.lsrk": "d5f006054dab3419e322d47a0ec26112e08ecb584255c2cced0789ba4817a31d",
         "shared/feedback.lsrk": "58b41ab527b05afc548cf3055eaff67b757ae5360833444e7e17bd4807a93deb"
       },
       "tests": 3,
@@ -50,11 +50,11 @@
         "pilot"
       ],
       "native64": {
-        "approved": 16,
+        "approved": 18,
         "residual": 4
       },
       "wasm32": {
-        "approved": 16,
+        "approved": 18,
         "residual": 4
       },
       "refused_preconditions": [

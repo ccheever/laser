@@ -1,0 +1,11 @@
+file	line	class	was	became	result	seconds	source
+invocation.lsrk	9	1	not base_whitespace(as_u32(next))	false	refused	4	if not base_whitespace(as_u32(next)):
+invocation.lsrk	9	1	not base_whitespace(as_u32(next))	true	refused	4	if not base_whitespace(as_u32(next)):
+invocation.lsrk	20	1	==	!=	refused	3	if span.len==0 or base_validate(tree)!=as_u64(tree.len): return LO_DEFECTS_ABSENT
+invocation.lsrk	23	1	==	!=	refused	4	if r==LO_DEFECTS_ABSENT or c==LO_DEFECTS_ABSENT: return LO_DEFECTS_ABSENT
+invocation.lsrk	31	1	and	or	refused	4	if lo_defects_eq(a:rev,b:expected) and lo_defects_eq(a:tree,b:committed): return 0
+invocation.lsrk	41	1	(flags&1)!=0	false	refused	4	else if (flags&1)!=0: pos=lo_defects_put(edit dst:,pos:,s:platform)
+invocation.lsrk	41	1	!=	==	refused	4	else if (flags&1)!=0: pos=lo_defects_put(edit dst:,pos:,s:platform)
+invocation.lsrk	54	1	i!=0	false	refused	4	if i!=0: n=lo_defects_put(edit dst:,pos:n,s:b"; ")
+invocation.lsrk	61	1	!=	==	refused	4	if base_validate(reason)!=as_u64(reason.len) or base_validate(path)!=as_u64(path.len): return LO_DEFECTS_ABSENT
+invocation.lsrk	64	1	kind==1	false	refused	4	else if kind==1: n=lo_defects_put(edit dst:,pos:0,s:b"defects/defects.toml")

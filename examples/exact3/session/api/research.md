@@ -12,8 +12,8 @@ performs stream calls and maps error values to and from io::Error.
 
 The join uses base snapshot 007 for UTF-8, numeric conversion, JSON,
 escaping and Value order. The other joined dependencies are unchanged
-copies from 03cc742837. We strip imports from the temporary join
-only. The shared private schema and display helpers use the same
+copies from aa4e82d684. Only the temporary join strips imports and
+normalizes the two-space indentation in the digest source. The shared private schema and display helpers use the same
 compilation unit. Public numeric records and editable loans can now
 cross K files. The directory and layout graph examples
 informed the publication rules. No code from them was necessary.
@@ -67,10 +67,10 @@ on every possible noncanonical input, error string or allocation failure.
 
 ## Verification
 
-The runner reharvests 254 answers from the pinned Rust implementation.
+The runner reharvests 279 answers from the pinned Rust implementation.
 The generated source must match oracle/vectors.lsrk before replay.
-Thirty-eight private K checks exercise behavior invisible at the Rust interface.
-The installed adapter reproduced all 254 answers and passed the original
+Forty private K checks exercise behavior invisible at the Rust interface.
+The installed adapter reproduced all 279 answers and passed the original
 reply-limit test and the 14 engine tests. The engine is an actual
 consumer through the exact-session re-export. The K build has no Rust
 source dependency. See evidence.json for the commands and counts.
@@ -104,7 +104,8 @@ escapes, line breaks, invalid and nested documents, duplicate keys,
 and numbers outside the finite range. The fixed oracle separately
 uses the full 16 MiB boundary. Among these generated cases 469,367
 checkpoint strings parsed and 623,117 input frames yielded a Value.
-Each iteration also compares a positional record and a raw escaped Why
+Each iteration also compares a positional finding, a defaulted usize,
+a positional record and a raw escaped Why
 subject. Rust accepted 278,892 positional values and rejected 721,108.
 The generated large-map comparisons use 5,000, 10,000 and 20,000 sorted
 keys with a repeated escaped key. The turn display and projection inputs
@@ -173,9 +174,9 @@ checkpoint pairs. The Rust comparator is the pinned function compiled at
 opt-level 3. The K arm includes the generated slice call, a 37-byte
 vector and UTF-8 conversion. Each of nine pairs checks the sum of all
 output bytes and alternates execution order. On compiler 3214567e the median took
-36.579 ms in Rust and 23.741 ms in K. The median paired change was
--43.6%, ranging from -52.0% to +5.2%.
-Peak RSS was 1,536 KiB in Rust and 2,304 KiB in K. These process high-water marks
+13.769 ms in Rust and 6.579 ms in K. The median paired change was
+-45.3%, ranging from -57.3% to -36.9%.
+Peak RSS was 1,536 KiB in Rust and 1,536 KiB in K. These process high-water marks
 include runtime and executable pages. See oracle/bench.csv for raw samples.
 Measurements on this shared machine varied across runs.
 Neither this noisy microbenchmark nor the correctness runs establish
@@ -327,10 +328,48 @@ frame, record and wire samples use seed 701 on the same compiler.
 Build, json and nested retain seed 593 on
 91ed8193ec878057442a32463ff2c33e4a7b57be.
 
-The final Lean verification approved 1,956 sites and retained 786
+The previous Lean verification approved 1,956 sites and retained 786
 checks. All 292 cases passed on the three test arms and Wasm.
 The 86 directed edits each produced a complete report with at least
 one failed test. The installed probes caught 15 skipped bindings,
 51 isolated early returns and all 20 successful-result changes. The
 four normalized reads and four writer byte comparisons also passed.
 Only deliberate corruption triggered the original-frame recovery marker.
+
+## Fifth audit
+
+The original diagnostic reader rejected positional findings, even when
+the outer verdict used named fields. Updating the complete vendor set
+fixed the eight observed mismatches. I check these records both at EOF
+and with LF. In each seeded iteration the generator varies the finding
+identifier and alternates direct and nested positional findings. The
+Ended comparison uses both frame endings per numeric spelling. It covers integer zero, one, floats beginning with zero and
+the two sides of the u64 upper bound. Each typed answer is compared
+with the K return and bytes, including -2 on invalid forms. The separate
+installed probe compares error messages, positions and unread input.
+
+The clean comparison on compiler 3214567e used 2,554 Lean approvals and
+1,177 residual checks. Rust supplied 279 fixed answers. K adds 40 tests.
+All 279 answers were reproduced by the installed API. The new generated
+diagnostic and Ended comparisons each ran one million times. Byte frame,
+checkpoint and typed acceptance counts matched the previous run.
+
+Seed 971 sampled six changes per affected module in format, handles,
+record, routing, schema and wire. Of the 36 changes, 35 were refused.
+Changing the formatter's size postcondition to false is equivalent
+after successful pushes. The argument is in mutation-survivors.tsv.
+The previous handler comparison let a missing-field index through in
+one mutant. The exact mutation now fails test_sa_missing_handler.
+The first growth-loop sweep stalled after a skipped push. The revised
+code iterates over the missing count and verifies the length. The
+interrupted sweep contributed no results. The 93 directed changes
+each failed a test. The missing-handler case required the complete
+three-arm report. The others failed the focused test driver.
+The results, input hashes and runner details are in oracle/directed.json,
+oracle/review971.tsv and oracle/sweep.json. Earlier samples retain their
+original pins as historical evidence.
+
+The capacity calculation saturates at u32::MAX. An additional request
+then signals exhaustion. This preserves the representable range of the
+ABI. It cannot cover a serialized value plus LF larger than one slice,
+all allocation failures or the full native-width Rust Vec range.

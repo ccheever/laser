@@ -1,0 +1,51 @@
+from "watch_fields.lsrk" import CliFwStore, CliFwAtom
+from "table.lsrk" import base_map_bytes
+
+// Private zero-initialized store. Equal byte strings receive one ID.
+// Rebuild only after a table growth or compaction. Rows are dense and
+// their byte ranges remain ordered by allocation, including empty keys.
+fn cli_fw_reindex(edit head: CliFwStore, edit rows: Slice[CliFwAtom], data: Slice[u8], edit table: Slice[u64]) -> bool:
+	requires head.count<=rows.len
+	facets fuel
+	if head.indexed==table.len: return true
+	for slot in 0..<table.len: table[slot]=0
+	for i in 0..<head.count:
+		let r=rows[i]
+		let old=base_map_bytes(edit slots: table,data:,at: r.first,n: r.size,op: 1,value: i)
+		if old!=0x200000000: return false
+	head.indexed=table.len
+	return true
+
+// -1 grow bytes, -4 grow rows and hash table, -2 bad input, -3 overflow.
+// Bytes past head.used are scratch until the corresponding row is admitted.
+@export_abi
+pub fn cli_fw_intern(edit head: CliFwStore, edit rows: Slice[CliFwAtom], edit data: Slice[u8], edit table: Slice[u64], key: Slice[u8], raw: bool) -> i64:
+	facets fuel
+	if head.count>rows.len or head.used>data.len or table.len%2!=0: return -2
+	if not raw and base_validate(key)!=as_u64(key.len): return -2
+	if head.count>=table.len/2: return -4
+	if not cli_fw_reindex(edit head:,edit rows:,data:,edit table:): return -2
+	let start=head.used
+	if key.len>data.len-start:
+		// A repeat need not fit twice, even at the upper slice bound.
+		for i in 0..<head.count:
+			let row=rows[i]
+			if row.size==key.len and data.eq_at(row.first,key): return as_i64(i)
+		return cli_fw_short(start:,needed: key.len)
+	for i in 0..<key.len:
+		data[start+i]=key[i]
+	let hit=base_map_bytes(edit slots: table,data:,at: start,n: key.len,op: 0,value: 0)
+	if (hit>>32)==1: return as_i64(as_u32(hit))
+	if head.count==rows.len: return -4
+	let id=head.count
+	let added=base_map_bytes(edit slots: table,data:,at: start,n: key.len,op: 1,value: id)
+	if added!=0x200000000: return -2
+	rows[id]=CliFwAtom(first: start,size: key.len,mark: 0)
+	head.used+=key.len
+	head.count+=1
+	return as_i64(id)
+
+
+fn cli_fw_short(start, needed: u32) -> i64:
+	if needed>0xffffffff-start: return -3
+	return -1

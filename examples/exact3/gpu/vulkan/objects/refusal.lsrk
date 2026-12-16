@@ -1,0 +1,14 @@
+fn gv_objects_text(edit q: Slice[u64], reason: Slice[u8]) -> u32:
+	if q.len<=reason.len: return 3
+	for i in 0..<reason.len: q[i+1]=as_u64(reason[i])
+	q[0]=as_u64(reason.len)
+	return 0
+
+@export_abi
+pub fn gv_objects_refusal(edit q: Slice[u64]) -> u32:
+	if q.len==0: return 3
+	if q[0]==4294967296:
+		return gv_objects_text(edit q:, reason: b"Vulkan transient image has no compatible LAZILY_ALLOCATED memory type; fix: drop TRANSIENT or choose a tile-memory device")
+	if q[0]==4294967297:
+		return gv_objects_text(edit q:, reason: b"Vulkan staging needs coherent host-visible memory")
+	return 2
