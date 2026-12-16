@@ -105,6 +105,26 @@ pub fn test_cc_structure() -> bool:
 	if cc_side(table: b"x",key: 100,row: b"row",text: b"text",edit dst: dst.as_mut_slice())!=14: return false
 	return dst.as_slice().eq_at(0,b"x 100 row text")
 
+pub fn test_cc_counts() -> bool:
+	facets fuel
+	var t: FixedArray[u64, 6]=fixed_new()
+	var r: FixedArray[CCCount, 2]=fixed_new()
+	var d: FixedArray[u8, 24]=fixed_new()
+	if cc_counts(group: 1,text: b"L {x: 9, skip: no, y: 7}",edit triples: t.as_mut_slice(),edit rows: r.as_mut_slice(),edit names: d.as_mut_slice())!=2: return false
+	if not d.as_slice().eq_at(0,b"layout.xlayout.y") or r[0].start!=0 or r[0].end!=8 or r[1].start!=8 or r[1].end!=16 or r[1].value!=7: return false
+	if cc_counts(group: 3,text: b"",edit triples: t.as_mut_slice(),edit rows: r.as_mut_slice(),edit names: d.as_mut_slice())!=EC_SHORT: return false
+	if cc_counts(group: 2,text: b"a:1",edit triples: t.as_mut_slice(),edit rows: r.as_mut_slice(),edit names: d.as_mut_slice())!=1 or not d.as_slice().eq_at(0,b"demand.a"): return false
+	return cc_counts(group: 0,text: b"b:0",edit triples: t.as_mut_slice(),edit rows: r.as_mut_slice(),edit names: d.as_mut_slice())==1 and d.as_slice().eq_at(0,b"scene.b")
+
+pub fn test_cc_missing() -> bool:
+	facets fuel
+	var counts: FixedArray[u64, 2]=fixed_new()
+	var dst: FixedArray[u64, 2]=fixed_new()
+	counts[0]=97
+	counts[1]=3
+	if cc_missing(error: true,counts: counts.as_slice(),edit dst: dst.as_mut_slice())!=1 or dst[0]!=1: return false
+	return cc_missing(error: false,counts: counts.as_slice(),edit dst: dst.as_mut_slice())==2 and dst[0]==97 and dst[1]==3
+
 fn cc_check_route(family: u32, flags: bool, want: Slice[u8]) -> bool:
 	facets fuel
 	var r: FixedArray[CCRequest, 32]=fixed_new()

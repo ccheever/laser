@@ -99,13 +99,8 @@ lib=lib.replace('viewport: VIEWPORT,','''viewport: Viewport{
             width:k::cc_viewport(0,VIEWPORT.font).unwrap(),
             height:k::cc_viewport(1,VIEWPORT.font).unwrap(),
             font:k::cc_viewport(2,VIEWPORT.font).unwrap()},''')
-lib=block(lib,'out.extend(text.split','    out\n}', '''let mut triples=vec![0;text.len()*3];
-        let n=k::cc_counter(text.as_bytes(),&mut triples).unwrap();
-        for row in triples[..n as usize*3].chunks_exact(3){
-            let start=row[0] as usize;
-            out.push((format!("{group}.{}", &text[start..start+row[1] as usize]),row[2]));
-        }
-    }''')
+lib=block(lib,'    let mut out = vec![];', '    out\n}',frag('counts'))
+lib=block(lib,'    match exact_core_link::DYNAMIC.admit','\n}',frag('missing'))
 save("lib",lib)
 # Only the const-generic layout factory and embedded files are selected
 # at staging. All non-constant decisions cross the runtime ABI.

@@ -69,3 +69,8 @@ pub record CCProbe:
 	y: f32
 	here: u32
 	there: u32
+
+pub record CCCount:
+	start: u32
+	end: u32
+	value: u64
