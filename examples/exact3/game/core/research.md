@@ -3129,3 +3129,22 @@ per target. The first fixed-vector pass left five survivors. Mirrored
 AVL insertions, exact turn counts and stale owner checks caught four
 of those on the repeat. Of 40 sampled faults 39 were refused and one
 equivalent sign test was documented. Neither pass timed out.
+
+## Base fixed-vector refusals
+
+The 29 base edits each run the single native fixed-vector test module.
+No Rust compilation or generated corpus is involved in that stage.
+oracle/base/sweep.py verifies the complete tests.lsrk, including joined
+K and test vectors, the test generator, mutation script, verifier,
+compiler revision and both executable hashes. It records only after
+a successful sweep, verifies every edited file against its replacement,
+and requires a named failing K test for every seeded edit. A warm
+check requires the full refusal set with a matching digest. Force
+a cold pass with GC_BASE_RESWEEP=1. The workspace keeps base-sweep.json.
+
+The pinned run at 390cfb8a83 passed the unchanged 25 tests and
+rejected all 29 edits. Its unmodified edit sources and failure logs
+were checked against the corresponding single-file test program.
+The warm result matched. Changes to each of the six inputs invalidated
+reuse. A missing refusal, a damaged edit and a damaged failure log
+were each refused without replacing a valid result.

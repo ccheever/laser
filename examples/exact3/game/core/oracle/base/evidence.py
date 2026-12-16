@@ -377,7 +377,7 @@ receipt = {
                 'python3 oracle/base/replay.py (laser test per vector batch, native)',
                 'python3 oracle/base/small.py',
                 'laser test tests.lsrk --target=native64',
-                'python3 oracle/base/mutate.py',
+                'python3 oracle/base/sweep.py',
                 './oracle > native.txt && cmp reference.txt native.txt',
                 'bash oracle/base/generated.sh $out',
                 'node oracle/base/wasm.mjs',

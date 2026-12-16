@@ -81,7 +81,7 @@ cd "$out"
 python3 "$g/oracle/base/replay.py" | tee replay.log
 python3 "$g/oracle/base/small.py"
 "$LASER" test tests.lsrk --target=native64 | tee tests.log
-python3 "$g/oracle/base/mutate.py" | tee mutations.log
+python3 "$g/oracle/base/sweep.py" | tee mutations.log
 for target in native64 wasm32; do
     "$LASER" verify gc.lsrk --lean --target="$target" --json > "$target.json"
 done
