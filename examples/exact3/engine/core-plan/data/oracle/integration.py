@@ -45,7 +45,7 @@ def summary(log,mode,census):
     pkg=None
     for line in log.splitlines():
         if 'Running ' in line or 'Doc-tests ' in line:
-            pkg='exact-engine-origin' if 'engine/origin/' in line or 'exact_engine_origin' in line else 'exact-core-plan'
+            pkg='exact-engine-origin' if 'engine/origin/' in line or 'exact_engine_origin' in line or 'exact-engine-origin/' in line else 'exact-core-plan'
         row=re.match(r'test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored;',line)
         if row:
             assert pkg

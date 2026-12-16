@@ -196,3 +196,46 @@ pub fn test_cp_data_guards() -> bool:
 	var dst: FixedArray[u8,6]=fixed_new()
 	if cp_data_redirect_url(pattern: b"/", orig: b"", fragment: b"", same: false, accepts: true, edit dst: dst.as_mut_slice())!=CP_DATA_NONE: return false
 	return cp_data_redirect_url(pattern: b"\xff", orig: b"", fragment: b"", same: false, accepts: false, edit dst: dst.as_mut_slice())==CP_DATA_NONE
+
+pub fn test_cp_data_incomplete_modal() -> bool:
+	facets no_gc, fuel
+	var events: FixedArray[u32,2]=fixed_new()
+	var carried: FixedArray[u32,1]=fixed_new()
+	var keep: FixedArray[u8,1]=fixed_new()
+	events[0]=1
+	if cp_data_modals(events: events.as_slice(), carried: carried.as_slice(), edit keep: keep.as_mut_slice())!=1: return false
+	events[0]=2
+	return cp_data_modals(events: events.as_slice(), carried: carried.as_slice(), edit keep: keep.as_mut_slice())==1
+
+pub fn test_cp_data_book_gates() -> bool:
+	facets no_gc, fuel
+	if not cp_session_data_book(query: 1, select: 0, book: true, failed: false, target: false, http: true, valid_index: false): return false
+	if cp_session_data_book(query: 1, select: 0, book: true, failed: true, target: true, http: false, valid_index: true): return false
+	if cp_session_data_book(query: 2, select: 0, book: true, failed: false, target: true, http: true, valid_index: false): return false
+	if cp_session_data_book(query: 3, select: 0, book: true, failed: false, target: true, http: false, valid_index: true): return false
+	if cp_session_data_book(query: 4, select: 524288, book: true, failed: false, target: true, http: false, valid_index: false): return false
+	if cp_session_data_book(query: 5, select: 0, book: true, failed: false, target: false, http: true, valid_index: true): return false
+	if not cp_session_data_book(query: 3, select: 524288, book: true, failed: true, target: false, http: true, valid_index: false): return false
+	if cp_session_data_book(query: 3, select: 524288, book: false, failed: false, target: false, http: true, valid_index: false): return false
+	for i in 0..<5:
+		let ok=cp_session_data_publish(resource: i!=0, live: i!=1, module_live: i!=2, conforms: i!=3, package: b"local/")
+		if ok!=(i==4): return false
+	if cp_session_data_publish(resource: true, live: true, module_live: true, conforms: true, package: b"local"): return false
+	if cp_session_data_publish(resource: true, live: true, module_live: true, conforms: true, package: b"local/\xff"): return false
+	if cp_session_data_publish(resource: true, live: true, module_live: true, conforms: true, package: b"vendor/"): return false
+	if not cp_session_data_delivery(select: 2, schedule: true, unlanded: false): return false
+	if cp_session_data_delivery(select: 2, schedule: true, unlanded: true): return false
+	if cp_session_data_delivery(select: 0, schedule: true, unlanded: false): return false
+	return cp_session_data_value(data: true, state: true, valid: true, aggregate: false)==2
+
+pub fn test_cp_data_commit_gate() -> bool:
+	facets no_gc, fuel
+	for bits in 0..<8:
+		let select=(bits&2)<<10
+		let clear=cp_session_data_rested(data: (bits&1)!=0, select:, record_value: (bits&4)!=0)
+		if clear!=(bits==7): return false
+	if cp_data_admitted(select: 2048, mask: 2048, product: true, regions: true, missing: false, linked: true, interval: true): return false
+	if not cp_data_admitted(select: 2048, mask: 2048, product: true, regions: true, missing: false, linked: true, interval: false): return false
+	if cp_data_admitted(select: 2048, mask: 0, product: true, regions: true, missing: false, linked: true, interval: false): return false
+	if cp_data_admitted(select: 2048, mask: 2048, product: true, regions: true, missing: true, linked: true, interval: false): return false
+	return cp_data_delivers(1) and not cp_data_delivers(0) and not cp_data_delivers(CP_DATA_NONE)

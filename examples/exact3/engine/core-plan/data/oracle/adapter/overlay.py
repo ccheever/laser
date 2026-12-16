@@ -1,5 +1,6 @@
 """Replace bodies in a fresh copy. Each edit requires its original context."""
 from pathlib import Path
+from adapter.extend import graph, carry
 from tree import tree, src, crate, write, rust
 
 def sub(s, before, after):
@@ -57,7 +58,7 @@ def data(s):
     s=sub(s,'crate::Due::Timer(index) if const { SELECT & crate::TIMERS != 0 } => {','2 => {')
     s=sub(s,'crate::Due::Poll(index) if DATA => {','3 => {')
     s=span(s,'due if DATA','scheduled::step(self, at, due)','4 => { ')
-    return s
+    return graph(s,sub,span,fragment)
 
 def delivered(s):
     s=span(s,'pub fn delivered_regions','/// A region a product',fragment('regions'))
@@ -87,7 +88,7 @@ def terminal(s):
     s=span(s,'pub fn types_compatible','pub(super) fn match_carried_resource',fragment('terminal'))
     s=sub(s,'if !untouched {','if ffi::cp_session_data_extract(true,true,boot_inits.get(i).and_then(Option::as_ref).is_some(),untouched).unwrap() {')
     s=sub(s,'if !pending && !failed {','if ffi::cp_data_settled(true,pending,true,failed,true,true).unwrap() {')
-    return s
+    return carry(s,sub,span)
 
 def guards(s):
     s=span(s,'fn guard_redirect_url','enum SingleVerdict',fragment('guards'))
@@ -95,24 +96,11 @@ def guards(s):
     s=sub(s,'guards.iter().find_map(|g| g.hold_slot)','''let slots:Vec<_>=guards.iter().map(|g|g.hold_slot.map_or(u32::MAX,|s|s.0)).collect();
     let id=ffi::cp_data_hold_slot(&slots).unwrap();
     (id!=u32::MAX).then_some(SlotsId(id))''')
-    s=sub(s,'let mut saw_hold = false;', 'let mut verdict=0;')
-    s=span(s,'match eval_route_rules::<DATA>', 'fn tab_root_name', '''let next=match eval_route_rules::<DATA>(plan,state,changes,settled,ridx) {
-                SingleVerdict::Allow=>0, SingleVerdict::Hold=>1, SingleVerdict::Redirect(_)=>2,
-            };
-            verdict=ffi::cp_data_check_all_tabs(verdict,next).unwrap();
-            if verdict==2 { return TabGuardVerdict::Redirect; }
-        }
-    }
-    if verdict==1 { TabGuardVerdict::Hold } else { TabGuardVerdict::Allow }
-}
-
-''')
-    s=sub(s,'let max_hops = plan.routes.len().max(1);','let mut hops=0;')
-    s=sub(s,'for _ in 0..max_hops {','while ffi::cp_data_guard_hop(hops,plan.routes.len() as u32).unwrap() { hops+=1;')
-    s=sub(s,'if was_holding && !redirected_any && stack_len > 1 && same_tab {',
-          'if ffi::cp_data_guard_advance(2,stack_len as u32,was_holding,redirected_any,same_tab,false).unwrap()==2 {')
-    s=sub(s,'if pos == 0 {','if ffi::cp_data_guard_background(2,pos as u32).unwrap()==3 {')
-    s=sub(s,'else if bg_hold && !redirected_any {','else if ffi::cp_data_guard_finish(redirected_any,bg_hold,false).unwrap()==1 {')
+    s=span(s,'let mut out = BTreeSet::new();','\n}','''let mut ids:Vec<_>=guards.iter().flat_map(|g|g.resources.iter().map(|&i|i as u32)).collect();
+    let n=ffi::cp_data_guard_resources(&mut ids).unwrap();
+    ids[..n as usize].iter().map(|&i|i as usize).collect()''')
+    s=span(s,'pub(super) fn check_all_tabs','fn tab_root_name',fragment('traversal'))
+    s=span(s,'/// Evaluate route guards for active','/// Boot-time guard enforcement','')
     return s
 
 def prepare():
@@ -122,11 +110,16 @@ def prepare():
         write(dest/path,convert((rust/path).read_text())+'\nuse crate::cpdata::ffi;\n')
     write(dest/src/'state/scheduled.rs',fragment('scheduled'))
     write(dest/src/'lib.rs',(rust/src/'lib.rs').read_text()+'''
+#[allow(dead_code,unused_imports)] mod cpjournal { include!(concat!(env!("CP_DATA_LIB"), "/../journal/journal.rs")); }
 #[allow(dead_code,unused_imports)] mod cpdata { include!(concat!(env!("CP_DATA_LIB"), "/cpdata.rs")); }
 ''')
     write(dest/crate/'build.rs',sub((rust/crate/'build.rs').read_text(),'fn main() {','''fn main() {
     println!("cargo:rustc-link-search=native={}",env!("CP_DATA_LIB"));
     println!("cargo:rustc-link-lib=static=cpdata");
+    println!("cargo:rustc-link-search=native={}/../journal",env!("CP_DATA_LIB"));
+    println!("cargo:rustc-link-lib=static=journal");
+    println!("cargo:rerun-if-changed={}/../journal/libjournal.a",env!("CP_DATA_LIB"));
+    println!("cargo:rerun-if-changed={}/../journal/journal.rs",env!("CP_DATA_LIB"));
     println!("cargo:rerun-if-changed={}/libcpdata.a",env!("CP_DATA_LIB"));
     println!("cargo:rerun-if-changed={}/cpdata.rs",env!("CP_DATA_LIB"));'''))
     return dest

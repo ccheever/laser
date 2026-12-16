@@ -13,7 +13,7 @@ def implementation():
     shared=Path(os.environ.get('CP_DATA_SHARED','../shared'))
     prefix+=(shared/'run_types.lsrk').read_text()
     prefix+=re.sub(r'^from .*$', '',(shared/'run.lsrk').read_text(),flags=re.M)
-    return prefix+'\n'.join(Path(f).read_text() for f in Path('join.txt').read_text().splitlines())
+    return prefix+'\n'.join(Path(f).read_text() for f in Path('join.txt').read_text().splitlines() if f!='owner.lsrk')
 
 if __name__=='__main__':
     print(implementation())

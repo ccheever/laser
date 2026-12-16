@@ -1,7 +1,6 @@
 """Replay input and output rows. Each test batch has an independent verdict."""
 import collections
 from pathlib import Path
-import struct
 
 def blob(data):
     return 'b"'+''.join(f'\\x{i:02x}' for i in data)+'"'
@@ -48,7 +47,7 @@ def tests(text):
             expected=flag(expected)
         else: raise ValueError(line)
         groups[kind].append(f'\tif {expr}!={expected}: return false\n')
-    result=Path('oracle/private.lsrk').read_text()+Path('oracle/probes.lsrk').read_text()
+    result=Path('oracle/private.lsrk').read_text()+Path('oracle/probes.lsrk').read_text()+Path('oracle/cursor.lsrk').read_text()+Path('oracle/journal.lsrk').read_text()
     for kind,cases in groups.items():
         for k in range(0,len(cases),25):
             result+=f'\npub fn test_cp_data_{kind}_batch_{k}() -> bool:\n\tfacets fuel\n'

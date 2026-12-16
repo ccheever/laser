@@ -57,3 +57,24 @@ All 37 test batches passed on the three native arms and wasm32.
 The five seeded changes failed 11, 3, 1, 1 and 1 batches respectively.
 The stock census failed at line 1. The wider sweep and paired adapter
 run are separate checks. No test-file ownership is claimed.
+
+## Allocation and traversal
+
+The scheduled overlay now creates a native CpDataJournal. Two K arenas
+hold the first occurrence of each slot and the live write prefix.
+The Rust provider retains cloned Values for the first occurrence, calls
+the session, and compares the final values. The owner test checks
+two live journals, repeated captures, order, teardown and reuse. A
+portable test exhausts both arenas and reads the last accepted prefix.
+The separate owner build uses the same journal helpers. Rebuilding
+the generated owner ABI matters because the owner and standalone
+bindings expose different entry points.
+
+The guard cursor orders active and background visits, bounds hops,
+requests replacement with open fallback, records background holds,
+truncates forbidden visits and resets a forbidden root. Effect loans
+carry no Rust pointers. The caller retains a cloned router until K
+returns its final verdict. The new tests exercise a failed replacement,
+a redirect chain at the hop limit, reset, hold and a stale completion.
+The earlier private tests missed incomplete modal descriptors. The
+first mutation sample also exposed missing module and book gates.
