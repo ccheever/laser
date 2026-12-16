@@ -1,12 +1,12 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-android/hybrid/src/jni.rs,1442,src,partial,2,strings.lsrk dispatch.lsrk,UTF-16 publication and aborted request frames and time clamping. Rust owns VM references and operation dispatch.
-android/hybrid/src/jni/clipboard.rs,58,src,partial,1,effects.lsrk,K selects ticket admission and publication and failed allocation rollback. Host drains the session clipboard.
-android/hybrid/src/jni/dynamic_colours.rs,33,src,partial,1,effects.lsrk ../shared/loans_api.lsrk,K owns the integer region checks and palette verdict. VM performs array reads and exceptions.
-android/hybrid/src/jni/gestures.rs,501,src,partial,2,dispatch.lsrk strings.lsrk,Action bit packing and unsigned decimal identifiers. Rust retains gesture handles and payloads and object arrays.
-android/hybrid/src/jni/layout.rs,113,src,partial,2,dispatch.lsrk,Clock clamp and curve selection and layout sample capacity. Rust owns engine allocation and Java arrays.
-android/hybrid/src/jni/raw.rs,142,src,partial,2,strings.lsrk,Exception message encoding. Rust owns VM calls and local references and CString termination.
-android/hybrid/src/jni/tier2.rs,110,src,partial,2,dispatch.lsrk lookup.lsrk,K sequences both lookups and exception cleanup. Host binds references and invalidates the session.
-android/hybrid/src/jni/window.rs,501,src,partial,2,dispatch.lsrk,Window intent field order and literals and hinge and time clamping. Rust owns VM wakeups and app handles.
+android/hybrid/src/jni.rs,1442,src,partial,2,strings.lsrk dispatch.lsrk bytes.lsrk policy.lsrk ../shared/handle_api.lsrk ../shared/loans_api.lsrk ../shared/envguard_api.lsrk ../shared/measurer_api.lsrk ../lead/utf16.lsrk,K guards calls and drives attachment and text loans and byte publication. Host owns raw session pointers and provider calls.
+android/hybrid/src/jni/clipboard.rs,58,src,partial,2,effects.lsrk ../shared/handle_api.lsrk,K directs admission and stamp publication and failed allocation rollback. Host invokes the clipboard provider and Java.
+android/hybrid/src/jni/dynamic_colours.rs,33,src,partial,2,effects.lsrk ../shared/loans_api.lsrk,K checks the integer region and maps provider verdicts. Java supplies words and exceptions.
+android/hybrid/src/jni/gestures.rs,501,src,partial,2,dispatch.lsrk strings.lsrk policy.lsrk ../shared/handle_api.lsrk ../shared/loans_api.lsrk,K handles admission and region widths and action bits and decimal IDs. Host retains hits and payload flattening.
+android/hybrid/src/jni/layout.rs,113,src,partial,2,dispatch.lsrk policy.lsrk ../shared/handle_api.lsrk,K handles clock and curve and sample eligibility. Host retains engine boxes and motion calls and Java output.
+android/hybrid/src/jni/raw.rs,142,src,partial,2,strings.lsrk bytes.lsrk ../shared/loans_api.lsrk,K owns array loan order and size checks and refusal encoding. Host formats context and copies regions and raises exceptions.
+android/hybrid/src/jni/tier2.rs,110,src,partial,2,dispatch.lsrk lookup.lsrk ../shared/handle_api.lsrk,K sequences both lookups and exception cleanup. Host binds references and invalidates the session.
+android/hybrid/src/jni/window.rs,501,src,partial,2,dispatch.lsrk policy.lsrk ../shared/handle_api.lsrk ../shared/wakebox_api.lsrk ../shared/envguard_api.lsrk,K drives wake lookup and release and selects boot options and intent fields. Host retains app handles and constructor calls.
 android/hybrid/tests/jvm_regressions.rs,483,test,untouched,0,,Kotlin-only full and stub hosts. No Rust JNI boundary call.
 android/hybrid/tests/defect_ime_composition.rs,598,test,partial,0,,Source guard runs separately. The live IME journey requires an APK and a device.
 android/hybrid/tests/defect_rtl_bidi_composition.rs,987,test,untouched,0,,Instrumented and shipping APK witnesses require an Android device.

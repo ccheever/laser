@@ -1,9 +1,30 @@
 {
   "adapter": {
-    "passed": 56,
+    "passed": 190,
     "failed": 0,
-    "ignored": 3,
+    "ignored": 12,
     "bypass_refused": [
+      "ah_vm_query",
+      "ah_vm_complete",
+      "ah_vm_release",
+      "ah_jm_begin",
+      "ah_jm_complete",
+      "ah_jm_admit",
+      "ah_waker_begin",
+      "ah_waker_next",
+      "ah_waker_use",
+      "ah_fields_decode_utf16_strict",
+      "ah_jni_bytes_begin",
+      "ah_jni_bytes_reserve",
+      "ah_jni_bytes_reply",
+      "ah_jni_boot",
+      "ah_jni_route",
+      "ah_jni_region",
+      "ah_jni_clipboard",
+      "ah_jni_palette",
+      "ah_transfer_start",
+      "ah_transfer_complete",
+      "ah_handle_dispatch",
       "ah_jni_lookup",
       "ah_jni_string",
       "ah_jni_decimal",
@@ -18,16 +39,62 @@
       "ah_jni_select@6",
       "ah_jni_select@7",
       "ah_jni_select@8"
-    ]
+    ],
+    "case_sha256": "99a78b81d349b31ce99e829607088269f68c18378ddb0e4ec36c19b34d04dab1",
+    "additional_tests": [
+      "jni::calls::ah_vm_bytes",
+      "jni::calls::ah_vm_clipboard",
+      "jni::calls::ah_vm_handles",
+      "jni::calls::ah_vm_lease",
+      "jni::calls::ah_vm_lookup",
+      "jni::calls::ah_vm_numbers",
+      "jni::calls::ah_vm_palette",
+      "jni::calls::ah_vm_policy",
+      "jni::calls::ah_vm_routes",
+      "jni::calls::ah_vm_strings",
+      "jni::calls::ah_vm_text",
+      "ah_ime_host"
+    ],
+    "original_passed": 178,
+    "skipped": [
+      "android_outside_process_assistive_tree_and_seeded_regressions",
+      "android_control_writer_development_and_release_parity",
+      "android_dropped_back_or_dismissal_focus_and_seeded_regression",
+      "android_real_ime_composition_and_seeded_regressions",
+      "android_inactive_route_never_paints_through_and_refuses_seeded_visibility",
+      "android_pointer_occlusion_blocks_covered_targets_and_refuses_seeds",
+      "android_quiet_scroll_wake_and_seeded_regression",
+      "android_rtl_bidi_composition_and_selection_witnesses",
+      "android_spurious_history_entries_and_seeded_regression",
+      "android_hybrid_kotlin_compiles_full_and_stub_and_passes_jvm_regressions",
+      "native_view_tests::jvm_native_view_host_suite_runs",
+      "jvm::android_predictive_back_jvm_compile_and_regressions"
+    ],
+    "exports": 27
   },
   "mechanical": {
     "results": {
+      "jni/bytes.lsrk": {
+        "tried": 40,
+        "refused": 40,
+        "equivalent": 0
+      },
       "jni/dispatch.lsrk": {
         "tried": 40,
         "refused": 40,
         "equivalent": 0
       },
+      "jni/effects.lsrk": {
+        "tried": 40,
+        "refused": 40,
+        "equivalent": 0
+      },
       "jni/lookup.lsrk": {
+        "tried": 40,
+        "refused": 40,
+        "equivalent": 0
+      },
+      "jni/policy.lsrk": {
         "tried": 40,
         "refused": 40,
         "equivalent": 0
@@ -39,9 +106,78 @@
       }
     },
     "reproduce": "./check.sh audit",
-    "fresh": false
+    "fresh": true,
+    "hashes": "oracle/sweep.sha256"
   },
   "faults": [
+    [
+      "if required and ibc==0: return 8",
+      "if required and ibc==0: return 0"
+    ],
+    [
+      "if kind==4 and index==1: return 9",
+      "if kind==4 and index==1: return 8"
+    ],
+    [
+      "if op==3: return as_u32(bits&65535)",
+      "if op==3: return as_u32(bits&65534)"
+    ],
+    [
+      "q.ticket==c.ticket",
+      "q.ticket!=c.ticket"
+    ],
+    [
+      "slot[4]!=0 and next!=10",
+      "slot[4]!=0 and next!=11"
+    ],
+    [
+      "if space<loan[2]: return 1",
+      "if space<=loan[2]: return 1"
+    ],
+    [
+      "if result==0: return 22",
+      "if result==0: return 0"
+    ],
+    [
+      "if result!=0: return 23",
+      "if result!=0: return 0"
+    ],
+    [
+      "if not present: return 4",
+      "if not present: return 1"
+    ],
+    [
+      "if x>0xdbff or pos==units.len: return -2",
+      "if x>0xdbff or pos==units.len: return 0"
+    ],
+    [
+      "AhEnvAction.Own: return true",
+      "AhEnvAction.Own: return false"
+    ],
+    [
+      "if ok: s.op=8",
+      "if ok: s.op=0"
+    ],
+    [
+      "if yes: s.op=5",
+      "if yes: s.op=0"
+    ],
+    [
+      "return a!=0 and a<0x8000000000000000",
+      "return a<0x8000000000000000"
+    ],
+    [
+      "if value==0: return 6",
+      "if value==0: return 1"
+    ],
+    [
+      "if result<0: return 4",
+      "if result<0: return 1"
+    ],
+    [
+      "if s.size!=s.expected: return 5",
+      "if s.size!=s.expected: return 0"
+    ],
     [
       "return a&b",
       "return a|b"
@@ -136,14 +272,45 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.3-arm64-arm-64bit",
   "reference": {
-    "passed": 57,
+    "passed": 191,
     "failed": 0,
-    "ignored": 3,
+    "ignored": 12,
     "detail": {
-      "observed": 105,
-      "unique": 102,
+      "observed": 376,
+      "unique": 362,
       "cross_target": 6
-    }
+    },
+    "case_sha256": "99a78b81d349b31ce99e829607088269f68c18378ddb0e4ec36c19b34d04dab1",
+    "additional_tests": [
+      "ah_native::ah_generated",
+      "jni::calls::ah_vm_bytes",
+      "jni::calls::ah_vm_clipboard",
+      "jni::calls::ah_vm_handles",
+      "jni::calls::ah_vm_lease",
+      "jni::calls::ah_vm_lookup",
+      "jni::calls::ah_vm_numbers",
+      "jni::calls::ah_vm_palette",
+      "jni::calls::ah_vm_policy",
+      "jni::calls::ah_vm_routes",
+      "jni::calls::ah_vm_strings",
+      "jni::calls::ah_vm_text",
+      "ah_ime_host"
+    ],
+    "original_passed": 178,
+    "skipped": [
+      "android_outside_process_assistive_tree_and_seeded_regressions",
+      "android_control_writer_development_and_release_parity",
+      "android_dropped_back_or_dismissal_focus_and_seeded_regression",
+      "android_real_ime_composition_and_seeded_regressions",
+      "android_inactive_route_never_paints_through_and_refuses_seeded_visibility",
+      "android_pointer_occlusion_blocks_covered_targets_and_refuses_seeds",
+      "android_quiet_scroll_wake_and_seeded_regression",
+      "android_rtl_bidi_composition_and_selection_witnesses",
+      "android_spurious_history_entries_and_seeded_regression",
+      "android_hybrid_kotlin_compiles_full_and_stub_and_passes_jvm_regressions",
+      "native_view_tests::jvm_native_view_host_suite_runs",
+      "jvm::android_predictive_back_jvm_compile_and_regressions"
+    ]
   },
   "native": {
     "utf16": [
@@ -165,24 +332,38 @@
   },
   "inputs": [
     "vendor/scene/bytes.lsrk",
+    "shared/handle.lsrk",
+    "shared/loans.lsrk",
+    "shared/handle_api.lsrk",
+    "shared/loans_api.lsrk",
     "jni/dispatch.lsrk",
+    "jni/strings.lsrk",
     "jni/lookup.lsrk",
-    "jni/strings.lsrk"
+    "jni/effects.lsrk",
+    "shared/envguard.lsrk",
+    "shared/envguard_api.lsrk",
+    "shared/measurer.lsrk",
+    "shared/measurer_api.lsrk",
+    "shared/wakebox.lsrk",
+    "shared/wakebox_api.lsrk",
+    "jni/bytes.lsrk",
+    "lead/utf16.lsrk",
+    "jni/policy.lsrk"
   ],
   "rung1": {
     "native": {
-      "approved": 106,
-      "residual": 59
+      "approved": 212,
+      "residual": 77
     },
     "wasm32": {
-      "approved": 106,
-      "residual": 59
+      "approved": 212,
+      "residual": 77
     }
   },
   "replay": {
-    "vectors": 108,
+    "vectors": 368,
     "cases": {
-      "1": 7,
+      "1": 9,
       "11": 6,
       "12": 7,
       "13": 4,
@@ -191,25 +372,59 @@
       "16": 9,
       "17": 10,
       "18": 6,
-      "2": 7,
+      "2": 11,
       "20": 18,
+      "21": 10,
+      "22": 9,
+      "23": 6,
+      "24": 11,
+      "25": 11,
+      "26": 40,
+      "27": 15,
+      "28": 8,
+      "29": 48,
       "3": 3,
+      "30": 18,
+      "31": 16,
+      "32": 47,
+      "33": 15,
       "4": 12,
       "5": 6
     },
-    "tests": 6,
+    "tests": 10,
     "arms": 3
   },
-  "wasm": 108,
+  "wasm": 368,
   "commands": [
     "$LASER build hybrid.lsrk --release --lean --static-lib libfields.a --emit-abi abi",
     "$LASER build hybrid.lsrk --release --lean --target=wasm32 -o group.wasm",
-    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib --test fields_1246 --test deadlines --test jvm_regressions --test defect_ime_composition --test defect_rtl_bidi_composition",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --tests --no-fail-fast",
     "$LASER test cases.lsrk --pilot-fuel 200000000",
     "$LASER build cases.lsrk --target=wasm32 --release --lean --wasm-ld-arg=-zstack-size=524288 -o cases.wasm",
     "node $ROOT/oracle/group.js jni",
-    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib --test fields_1246 --test deadlines --test jvm_regressions --test defect_ime_composition --test defect_rtl_bidi_composition --no-run --message-format=json",
-    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib --test fields_1246 --test deadlines --test jvm_regressions --test defect_ime_composition --test defect_rtl_bidi_composition",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --tests --no-fail-fast --no-run --message-format=json",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --tests --no-fail-fast",
+    "AH_SKIP=ah_vm_query exact_android ah_vm_lease",
+    "AH_SKIP=ah_vm_complete exact_android ah_vm_lease",
+    "AH_SKIP=ah_vm_release exact_android ah_vm_lease",
+    "AH_SKIP=ah_jm_begin exact_android ah_vm_lease",
+    "AH_SKIP=ah_jm_complete exact_android ah_vm_lease",
+    "AH_SKIP=ah_jm_admit exact_android ah_vm_lease",
+    "AH_SKIP=ah_waker_begin exact_android ah_vm_lease",
+    "AH_SKIP=ah_waker_next exact_android ah_vm_lease",
+    "AH_SKIP=ah_waker_use exact_android ah_vm_lease",
+    "AH_SKIP=ah_fields_decode_utf16_strict exact_android ah_vm_text",
+    "AH_SKIP=ah_jni_bytes_begin exact_android ah_vm_bytes",
+    "AH_SKIP=ah_jni_bytes_reserve exact_android ah_vm_bytes",
+    "AH_SKIP=ah_jni_bytes_reply exact_android ah_vm_bytes",
+    "AH_SKIP=ah_jni_boot exact_android ah_vm_routes",
+    "AH_SKIP=ah_jni_route exact_android ah_vm_routes",
+    "AH_SKIP=ah_jni_region exact_android ah_vm_routes",
+    "AH_SKIP=ah_jni_clipboard exact_android ah_vm_clipboard",
+    "AH_SKIP=ah_jni_palette exact_android ah_vm_palette",
+    "AH_SKIP=ah_transfer_start exact_android ah_vm_palette",
+    "AH_SKIP=ah_transfer_complete exact_android ah_vm_palette",
+    "AH_SKIP=ah_handle_dispatch exact_android ah_vm_handles",
     "AH_SKIP=ah_jni_lookup exact_android ah_vm_lookup",
     "AH_SKIP=ah_jni_string exact_android ah_vm_strings",
     "AH_SKIP=ah_jni_decimal exact_android ah_vm_numbers",
@@ -225,6 +440,15 @@
     "AH_SKIP=ah_jni_select@7 exact_android ah_vm_policy",
     "AH_SKIP=ah_jni_select@8 exact_android ah_vm_policy",
     "$LASER test fault.lsrk --pilot-fuel 200000000 for each directed edit",
-    "rustc --version"
-  ]
+    "rustc --version",
+    "cargo metadata --offline --locked --format-version 1 --no-deps",
+    "python3 jni/oracle/sweep.py refresh",
+    "cargo metadata --offline --locked --format-version 1 --no-deps",
+    "python3 jni/oracle/sweep.py refresh"
+  ],
+  "source_hashes": "oracle/sources.json",
+  "workspace": {
+    "packages": 203,
+    "dependents": []
+  }
 }

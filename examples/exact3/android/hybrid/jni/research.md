@@ -31,7 +31,9 @@ copying and calls across the ABI. Timing is exploratory.
 Median times per 200,000 inputs were 7,668,542 ns for Rust, 3,757,083 ns
 for the reused ABI loan and 8,209,542 ns through the allocating adapter.
 All produced 1,450,000 units per sample. The allocating comparison
-was slower. These observations do not establish parity.
+was slower in all nine pairs. Its median paired time increase was
+11.86%, ranging from 3.59% to 16.76%. These observations do not
+establish parity.
 
 The separate allocation run used the same 200,000 strings and
 counted successful Rust global allocator calls, including reallocations
@@ -142,3 +144,20 @@ handle or zero, so an input of zero cannot produce a nonzero result
 through either branch. The replacement control removes the positive
 sequence requirement on flight acknowledgement. It changes the
 verdict for a live handle at sequence zero.
+
+## Final audit
+
+The isolated check recorded 368 vectors. Six were the saved x86-64
+maximum cases. Ten K tests passed on optimized native, checked native
+and Pilot. The wasm32 replay also passed. Both release builds approved
+212 of 289 sites with Lean, retaining 77 runtime checks. One million
+seeded iterations compared each of UTF-16, refusal messages, aborted
+frames and decimal conversion.
+
+The reference suite passed 191 tests, the adapter passed 190 and
+each ignored 12. The capture has one extra generator. The two suites
+matched all original test names and outcomes. The 35 bypass checks
+cover 27 exported boundaries, with additional operation-specific
+controls. The final audit rejected 39 directed faults and all 240
+mechanically selected mutations. The tests cannot qualify Android
+entry points on this host. All eight source rows remain partial.
