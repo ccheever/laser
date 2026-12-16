@@ -559,7 +559,7 @@ Both seams are other crates' types, and each owner's K now exists
 | engine | exact-core-engine (core-engine is partial at rung 2). exact-core-eval is complete at rung 3. | open, owner partial |
 | contract-session | contract (`SourceMap` via contract/cli `cli_source_map_*`; `CompileSession` not yet). | open |
 | version-sets, world-state | Group-internal storage (bindings.rs; world.rs and preview.rs). One group reads it, so it is the group's own K, not a shared type. | open |
-| write-graph, style-parts | Web types that cross two groups: visit_writes' `Graph` (derives with facts' address_check.rs) and the `Parts` of styles (bindings with viewport). They are next for shared/. | open |
+| write-graph, style-parts | Web types that cross two groups: visit_writes' `Graph` (derives with facts' address_check.rs) and the `Parts` of styles (bindings with viewport). They are next for shared/. derives' graph.lsrk already holds the Graph in K, but visit_writes.rs also takes finite values from Rust (`expr::finite`, the expr-eval seam). Moving the Graph into shared/ alone would therefore free neither row. | open |
 
 ### Rows outside the seams (recount at 7602c1a53b)
 
