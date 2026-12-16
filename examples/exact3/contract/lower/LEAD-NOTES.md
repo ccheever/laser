@@ -2442,3 +2442,11 @@ element. After the positional range change, test_cl_cli_rows_controls
 returned false on all three arms. The fixture and EXPORTS now use
 eight words and check refusal of an out-of-range exclusive end.
 No group change is needed.
+
+### attributes
+
+The route sibling check stopped with LSR0102 in route_ops.lsrk,
+line 228, unknown PlanCode. cl_routes_guard_row now builds that
+span. The lead stages its import from the Plan records sibling.
+All four route cases and the guard and rollback probes passed in
+isolation. No change to attributes or the frozen declarations.
