@@ -82,3 +82,12 @@ a job for the two OS path handles with skip_exact false, retaining
 resolve_path, canonical containment refusal and copy_entries error
 order. The shared AtGraph carries the source stores. repro/tree.lsrk
 selects the two handles without duplicating the resident owner.
+
+### SDK graph and resource jobs
+
+AtPackagesSdk indexes the three ordered inputs in a single K-owned
+encoding. The Rust Graph carries opaque bytes. Frameworks receives
+a loan over the selected framework paths, without a Rust map. The
+same resident operation requested above blocks the last SDK copy.
+Graph::link removes a preexisting directory before requesting the
+copy. Framework::stage rejects any existing destination.

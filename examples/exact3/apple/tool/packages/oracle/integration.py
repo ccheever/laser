@@ -192,14 +192,21 @@ def install():
     f.write_text(txt[:a]+(adapter/'compile.rs').read_text()+txt[b:])
 
     f=src/'sdk.rs'
-    txt=f.read_text().replace('BTreeMap<String, PathBuf>', 'Inputs')
-    a=txt.index('fn unique(')
-    b=txt.index('impl Graph',a)
-    txt=txt[:a]+(adapter/'sdk.rs').read_text()+txt[b:]
-    a=txt.index('        let mut roots = ')
-    b=txt.index('        for source in self.bundles',a)
+    txt=f.read_text()
+    head=txt[:txt.index('#[derive(Clone, Default)]')]
+    txt=head+(adapter/'entries.rs').read_text()+(adapter/'sdk.rs').read_text()+txt[txt.index('impl Graph {'):]
+    for mode,name in enumerate(('packages','frameworks','bundles')):
+        txt=re.sub(r'unique\(&mut self\.'+name+r', (&\w+), "[^"]+"\)',rf'self.insert({mode},\1)',txt)
+    a=txt.index('        for archive in super::frameworks::embed')
+    b=txt.index('            if target.is_symlink()',a)
     txt=txt[:a]+(adapter/'link.rs').read_text()+txt[b:]
-    f.write_text(txt.replace('embed(&self.frameworks,','embed(self.frameworks.values(),'))
+    txt=txt.replace('if self.packages.is_empty() {','let packages=self.input(3);\n        if packages.0.is_empty() {')
+    txt=txt.replace('ctx.out.join("AppSDK")','sdk_path(7,ctx.out)').replace('root.join("Sources/ExactAppSDK")','sdk_path(8,&root)')
+    txt=txt.replace('"enum ExactAppSDK {}\\n"','std::str::from_utf8(&anchor).unwrap()').replace('        for (path, bytes) in [','        let anchor=swiftpm(11,&[]);\n        for (path, bytes) in [')
+    launch=txt[txt.index('        run("xcrun",&args)'):txt.index('        args.push("--show-bin-path"')]
+    check=txt[txt.index('        if !archive.is_file()'):txt.index('        let mut search = vec!')]
+    job=(adapter/'swiftpm.rs').read_text().replace('BUILD_CALL',launch).replace('ARCHIVE_CHECK',check)
+    f.write_text(txt[:txt.index('        let copied = root.join')]+job+'    }\n}\n')
     f=src/'frameworks.rs'
     txt=f.read_text().replace('fn embed(', "fn embed<'a>(").replace('paths: &BTreeMap<String, PathBuf>',"paths: impl Iterator<Item=&'a Path>")
     f.write_text(txt.replace('for path in paths.values()', 'for path in paths').replace('archives.push(path.clone())','archives.push(path.to_owned())'))
@@ -229,7 +236,7 @@ def install():
     txt=f.read_text()
     a=txt.index('        let mut dependencies = ')
     b=txt.index('        for (path, bytes)',a)
-    f.write_text(txt[:a]+(adapter/'manifest.rs').read_text()+txt[b:])
+    f.write_text(txt[:a]+(adapter/'manifest.rs').read_text()+'        let anchor=swiftpm(11,&[]);\n'+txt[b:])
 
     f=src/'local.rs'
     txt=f.read_text()

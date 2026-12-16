@@ -138,6 +138,7 @@ fn main(){
         if stress{assert_call(index,"native",mode,&s,&v,ffi::at_packages_native);}
         else{emit("native",mode,&s,&v);}
         native+=1;
+        sdk_jobs::compare(index,k,stress);
         if stress {
             for i in 0..5{
                 jobs::probe(index*5+i,k,true);
@@ -147,7 +148,11 @@ fn main(){
         filesystem::compare(index,if stress{k}else{index*33},stress);discovery+=1;
 
     }
+    if !stress{for k in [84,85,86,127,128,129,171,172,173,49,54,66,78,90]{
+        sdk_jobs::compare(k,k,false);
+    }}
     if stress{println!("compiler_jobs {compiler_jobs}");}
+    if stress{println!("sdk_store {native}");println!("swiftpm {native}");}
     if stress{println!("discovery {discovery}");}
     if stress{println!("native {native}");}
     if stress{println!("stage {stage}");}

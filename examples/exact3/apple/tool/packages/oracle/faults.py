@@ -46,4 +46,7 @@ faults = [
     ("image_order",'if r.fat==1:', 'if r.fat==0:',"stage"),
     ("compiler_cache",'if cached: return 0','if not cached: return 0',"reuse"),
     ("compiler_clock",r'b"\x02\x05"',r'b"\x05\x02"',"reuse"),
+    ("sdk_store",'if kind==1: return graph.frameworks','if kind==1: return graph.bundles',"sdk_store"),
+    ("swiftpm","--disable-automatic-resolution","--enable-automatic-resolution","swiftpm"),
+    ("sdk_lock","if s[0]!=0: return 1","if s[0]!=0: return 2","swiftpm"),
 ]

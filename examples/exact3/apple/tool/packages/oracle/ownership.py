@@ -36,6 +36,25 @@ def generate(work):
     rust=rust.replace('    let mut it = args.iter()', '    note(7);\n    let mut it = args.iter()')
     job=Path('oracle/compiler_job.rs').read_text().replace('REUSE_IMPLEMENTATION',rust)
     body+='\nmod jobs {\n'+job+'\n}\n'
+    sdk=(source/'sdk.rs').read_text()
+    sdk_test=Path('oracle/sdk_jobs.rs').read_text()
+    lock=block(sdk,'        if lock.is_symlink()', '        let mut args = strings')
+    import re
+    lock=re.sub('return Err.*;', 'return 1;',lock)
+    lock=re.sub('fs::copy.*;', 'return 2;',lock)
+    lock=re.sub('fs::remove_file.*;', 'return 3;',lock)
+    for key,value in [
+        ('SDK_UNIQUE',block(sdk,'fn unique(', 'impl Graph')),
+        ('SDK_ARGS',block(sdk,'        let mut args = strings(', '        run("xcrun"')),
+        ('SDK_SHOW',block(sdk,'args.push("--show-bin-path"', '\n')),
+        ('SDK_DEST',block(sdk,'let target = bundle.join', '\n')),
+        ('SDK_ARCHIVE',block(sdk,'let archive = bin.join', '\n')),
+        ('SDK_SEARCH',block(sdk,'let mut search = vec![', '        Ok(search)').replace('bin.join("Modules").is_dir()', 'mode==3')),
+        ('SDK_LOCK',lock),
+    ]:
+        assert key in sdk_test
+        sdk_test=sdk_test.replace(key,value)
+    body+='\nmod sdk_jobs {\n'+sdk_test+'\n}\n'
     framework=(source/'frameworks.rs').read_text()
     stage=block(framework,'    fn stage(&self','\n}\n')
     stage=stage.replace('use std::os::unix::fs::symlink;', '').replace('super::super::resident::copy_dir','copy_dir').replace('dir.is_dir()','probe_dir(&dir)').replace('copy.is_symlink() || copy.exists()', 'false')
