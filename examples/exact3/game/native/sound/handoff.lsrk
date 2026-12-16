@@ -1,9 +1,8 @@
 // Reader::count requires one trailing byte per advertised command.
 pub fn ns_commands(bytes:Slice[u8]) -> u64:
-	if bytes.len<32: return 0
-	let n=bytes.read_u32_le(28)
-	if n>bytes.len-32: return 0
-	return as_u64(n)
+	var reader=gd_reader()
+	if not gd_take(edit r:reader,limit:bytes.len,size:28): return 0
+	return as_u64(gd_length(edit r:reader,src:bytes,count:true))
 
 pub fn ns_done(taken,held:u64) -> u64:
 	if taken<held: return 0

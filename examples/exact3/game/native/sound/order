@@ -1,4 +1,5 @@
 vendor/data/text.lsrk
+vendor/data/codec.lsrk
 ring.lsrk
 handoff.lsrk
 heard.lsrk
