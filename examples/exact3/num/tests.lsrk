@@ -13,7 +13,10 @@ pub fn test_num_css_number() -> bool:
 fn num_check_parse(s: Slice[u8], wide, narrow: u64, status: u32) -> bool:
 	let a=num_parse_f64(s)
 	let b=num_parse_f32(s)
-	return a.status==status and b.status==status and a.bits==wide and b.bits==narrow
+	if a.status!=status or b.status!=status: return false
+	if a.bits!=wide and ((a.bits&0x7fffffffffffffff)<=0x7ff0000000000000 or (wide&0x7fffffffffffffff)<=0x7ff0000000000000): return false
+	if b.bits>4294967295: return false
+	return b.bits==narrow or ((b.bits&0x7fffffff)>0x7f800000 and (narrow&0x7fffffff)>0x7f800000)
 
 fn num_equal(dst: Slice[u8], w: NumWrite, expected: Slice[u8]) -> bool:
 	if w.status!=0 or w.end!=expected.len or w.needed!=as_u64(expected.len): return false

@@ -33,5 +33,5 @@ pub fn test_num_capacity() -> bool:
 
 pub fn test_num_tuple_debug() -> bool:
 	var dst: FixedArray[u8, 50]=fixed_new()
-	let w=num_debug(edit dst: dst.as_mut_slice(), bits: f64_to_bits(0.5), mode: 3, frac: 7, pretty: true)
+	let w=num_debug(edit dst: dst.as_mut_slice(), bits: f64_to_bits(0.5), mode: 3, frac: 7, flags: 4, width: 0, precision: 4294967295, align: 1, fill: 32)
 	return num_equal(dst: dst.as_slice(), w:, expected: b"Fixed(\n    0.5,\n    7,\n)")

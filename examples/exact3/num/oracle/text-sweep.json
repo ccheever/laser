@@ -1,0 +1,31 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "inputs": {
+    "date.lsrk": "9537b86f6a9a5775c4dad9df4e6b779867e6f4e33c58aa359c1f5980a1e26c20",
+    "decimal.lsrk": "c261a567d081235b869ee0eaf4313cd218656d739291a4614feb707c35164e08",
+    "digits.lsrk": "9f7df10165ba1649605b4c3d125c5059c5ee9e22910b2cb9a2c7131049ddf5ce",
+    "js.lsrk": "cf70e87c84fb48e692fb8bbd0e7c1d64c604b719822680a62827f12f3e5c9aa6",
+    "js_tests.lsrk": "934dc3a1b5b583129562cc984adefef6021f7377ea12ecc7e38e671d8ee6c88d",
+    "lib.lsrk": "1ad8d35f6298e921854be9fb3622e25cd4d7d1160787dfcece2c489782396b00",
+    "oracle/batch.lsrk": "c7d38dfa5410b8433b48d9bc496b9f34eb07ba06ec2f123e9d158b4925e60831",
+    "oracle/join.sh": "58d2bec74b52327d55c8c7a5fe698c58eda52112b3e077f710720097f43e04a5",
+    "oracle/refusals.lsrk": "dcd84161f8418545286a06dcc92d70f57a6549b65d215e3cff0770940d2e0155",
+    "oracle/replay.lsrk": "2b417ff28220cff89b013cc4db15bd51b3a8c2b5316bd1e20e5d7c4a185b8756",
+    "oracle/results.py": "d599b68b10a1edc387e519f89f76d6df37a9c52cc3e3a12a6ac15fa8fa453484",
+    "oracle/text_fast.py": "e49c256e443411ef8184624170c8960e2b762df608ff5f1ee1f125c1af84de16",
+    "oracle/trial.sh": "7884eef2a1d8d3ef6df6cc366abc91ad989a173500f5180dd0d4ad6ac62379c7",
+    "oracle/vectors.lsrk": "a97ac09276e4597d1a0ea63a6484de3541f4632a126fd264cfc8f77e08438995",
+    "piece.lsrk": "29552ae90b670ee064c54205d17c498673e83fcd2ce65195fa5dd84c24cc45ac",
+    "piece_tests.lsrk": "338eb7ad1cb502b01e2e9905f7540e384a4cc750a1ef27116e939954a31bae0c",
+    "records.lsrk": "72c896d56d31b4acf50c93c06acbe8516a075534c78ca0b020ec7190bac735d3",
+    "tests.lsrk": "9e32955504bf2f95f99f0f103b3e6ca5dd18134661807465441543e03afa67d6",
+    "text.lsrk": "01fb06e071c98dd2d7ac0ed17a34344ce03c0c7bf285df2409d1ce4d8c508542",
+    "text_tests.lsrk": "aefc9ab4237c7c908f3e20d2949006f35da94a04afa2b806ddd1f0a78a164d01",
+    "utf8.lsrk": "ecca825c8af3eddb3382170f5b19aea18823905e3b50865bf3077bec439dd1a3",
+    "vendor/base/007/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "vendor/base/text.sha256": "435f258f4379982f781c1ac6d178d3e3bea5d5e3331391374685e5c414d0441e",
+    "writer.lsrk": "d7c51a8bba624cf868c07167fb69e16bc337e687f7126bef8319a12ecf5cae85"
+  },
+  "result_sha256": "4d9b98de6b1df41586685eb73750f13805633b1cae807e60537d8fa9664914c8",
+  "command": "kmutate text.lsrk --root . --fast 'bash oracle/trial.sh text' --run 'bash oracle/trial.sh' --max 40 --jobs 1 --timeout 120"
+}

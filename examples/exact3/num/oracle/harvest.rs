@@ -132,6 +132,7 @@ fn main() {
             literal(&result)
         ));
     }
+    debug_vectors();
     EXTRA.lock().unwrap().take().unwrap().flush().unwrap();
     for v in [
         f64::MAX,
@@ -265,7 +266,7 @@ fn diagnostics() {
     let edge = 1e16f32.to_bits();
     for bits in [0xd87e1781, edge - 1, edge, edge + 1, 0, 0.0001f32.to_bits()] {
         let s = format!("{:?}", pin::Shortest32(f32::from_bits(bits)));
-        vector(format!("var buf: FixedArray[u8, 64]=fixed_new()\n\tlet w=num_debug(edit dst: buf.as_mut_slice(), bits: {bits}, mode: 1, frac: 0, pretty: false)\n\treturn num_equal(dst: buf.as_slice(), w:, expected: {})",literal(&s)));
+        vector(format!("var buf: FixedArray[u8, 64]=fixed_new()\n\tlet w=num_debug(edit dst: buf.as_mut_slice(), bits: {bits}, mode: 1, frac: 0, flags: 0, width: 0, precision: 4294967295, align: 1, fill: 32)\n\treturn num_equal(dst: buf.as_slice(), w:, expected: {})",literal(&s)));
     }
     for (weekday, names) in [
         (false, &pin::date::MONTHS[..]),
@@ -356,4 +357,165 @@ fn template_edges() {
     record_text!("{}{}", "a", "");
     record_text!("{}", '\u{10ffff}');
     record_text!("{}", '\u{e000}');
+}
+
+// Tuple Debug forwards the outer Formatter to each field. Keep these separate
+// from the binary stream so a mutation sweep can replay just text fixtures.
+fn debug_vectors() {
+    use pin::{Exponent, Fixed, Shortest, Shortest32, ShortestDebug};
+    let none = u32::MAX;
+    let emit = |bits: u64,
+                mode: u32,
+                frac: usize,
+                flags: u32,
+                width: u32,
+                precision: u32,
+                align: u32,
+                fill: char,
+                expected: String| {
+        let n = expected.len();
+        let options = format!("bits: {bits}, mode: {mode}, frac: {frac}, flags: {flags}, width: {width}, precision: {precision}, align: {align}, fill: {}", fill as u32);
+        vector(format!("var buf: FixedArray[u8, {n}]=fixed_new()\n\tlet w=num_debug(edit dst: buf.as_mut_slice(), {options})\n\treturn num_equal(dst: buf.as_slice(), w:, expected: {})",literal(&expected)));
+    };
+    let one = 1f64.to_bits();
+    emit(one, 0, 0, 0, 0, 2, 1, ' ', format!("{:.2?}", Shortest(1.0)));
+    emit(
+        one,
+        0,
+        0,
+        1,
+        0,
+        none,
+        1,
+        ' ',
+        format!("{:+?}", Shortest(1.0)),
+    );
+    emit(
+        one,
+        3,
+        3,
+        0,
+        10,
+        none,
+        1,
+        ' ',
+        format!("{:10?}", Fixed(1.0, 3)),
+    );
+    emit(
+        one,
+        3,
+        10,
+        16,
+        0,
+        none,
+        1,
+        ' ',
+        format!("{:x?}", Fixed(1.0, 10)),
+    );
+    emit(
+        (-2.5f64).to_bits(),
+        2,
+        0,
+        8,
+        8,
+        3,
+        1,
+        ' ',
+        format!("{:08.3?}", Exponent(-2.5)),
+    );
+    emit(
+        0.25f32.to_bits() as u64,
+        1,
+        0,
+        0,
+        0,
+        1,
+        1,
+        ' ',
+        format!("{:.1?}", Shortest32(0.25)),
+    );
+    for n in [
+        0,
+        9,
+        10,
+        15,
+        16,
+        0xabcdef,
+        u32::MAX as usize,
+        1usize << 32,
+        usize::MAX,
+    ] {
+        let f = Fixed(0.1, n);
+        let b = f.0.to_bits();
+        emit(b, 3, n, 0, 0, none, 1, ' ', format!("{f:?}"));
+        emit(b, 3, n, 45, 10, none, 1, ' ', format!("{f:+#010X?}"));
+        emit(b, 3, n, 16, 8, 0, 2, '🎯', format!("{f:🎯^8.0x?}"));
+    }
+    for x in [
+        0.0,
+        -0.0,
+        -1.625,
+        1e-9,
+        f64::INFINITY,
+        f64::NEG_INFINITY,
+        f64::NAN,
+    ] {
+        let b = x.to_bits();
+        emit(
+            b,
+            3,
+            27,
+            1,
+            10,
+            2,
+            0,
+            'λ',
+            format!("{:λ<+10.2?}", Fixed(x, 27)),
+        );
+        emit(b, 0, 0, 9, 9, 0, 1, ' ', format!("{:+09.0?}", Shortest(x)));
+        emit(
+            b,
+            4,
+            0,
+            13,
+            9,
+            2,
+            1,
+            ' ',
+            format!("{:+#09.2?}", ShortestDebug(x)),
+        );
+    }
+    emit(
+        one,
+        3,
+        14,
+        20,
+        7,
+        none,
+        2,
+        '\n',
+        format!("{:\n^#7x?}", Fixed(1.0, 14)),
+    );
+    emit(
+        one,
+        2,
+        0,
+        0,
+        0,
+        1074,
+        1,
+        ' ',
+        format!("{:.1074?}", Exponent(1.0)),
+    );
+    emit(
+        one,
+        2,
+        0,
+        0,
+        0,
+        1075,
+        1,
+        ' ',
+        format!("{:.1075?}", Exponent(1.0)),
+    );
 }

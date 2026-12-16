@@ -113,28 +113,109 @@ fn num_format(edit dst: Slice[u8], bits: u64, mode, frac: u32) -> NumWrite:
 	let pos=num_float(edit dst:, pos: 0, bits:, mode:, frac:)
 	return num_finish(cap: dst.len, at: 0, pos:)
 
-// Derived tuple Debug for the four Display wrappers. ShortestDebug
-// itself delegates to the number's debug layout, with no tuple.
-@export_abi
-fn num_debug(edit dst: Slice[u8], bits: u64, mode, frac: u32, pretty: bool) -> NumWrite:
-	if mode==4: return num_format(edit dst:, bits:, mode:, frac:)
-	if mode>4 or (mode==1 and bits>4294967295): return num_reject(cap: dst.len, at: 0)
-	var p: u64=0
+// The pinned Rust formatter's flag bits are plus=1, alternate=4,
+// zero=8, lower hex=16 and upper hex=32. Minus has no numeric effect.
+// Pretty tuple fields are indented again after each newline in the fill.
+fn num_debug_pad(edit dst: Slice[u8], pos: u64, fill, count, flags: u32) -> u64:
+	if fill!=10 or (flags&4)==0: return num_pad(edit dst:, pos:, c: fill, n: count)
+	let end=pos+5*as_u64(count)
+	if end>as_u64(dst.len): return end
+	var p=pos
+	for i in 0..<count:
+		p=num_bytes(edit dst:, pos: p, s: b"\n    ")
+	return p
+
+// All digits are ASCII. Width counts characters, even for a multibyte fill.
+// Sign-aware zeros follow the sign and the optional hexadecimal prefix.
+fn num_field(edit dst: Slice[u8], pos: u64, digits: Slice[u8], zeros, sign: u32, hex: bool, flags, width, align, fill: u32) -> u64:
+	var size=as_u64(digits.len)+as_u64(zeros)
+	if sign!=0: size=size+1
+	if hex: size=size+2
+	var extra: u32=0
+	if size<as_u64(width): extra=width-as_u32(size)
+	var before=extra
+	if align==0: before=0
+	if align==2: before=extra/2
+	let zero=(flags&8)!=0
+	var p=pos
+	if not zero: p=num_debug_pad(edit dst:, pos: p, fill:, count: before, flags:)
+	if sign!=0: p=num_byte(edit dst:, pos: p, c: sign)
+	if hex: p=num_bytes(edit dst:, pos: p, s: b"0x")
+	if zero: p=num_repeat(edit dst:, pos: p, c: 48, count: extra)
+	p=num_bytes(edit dst:, pos: p, s: digits)
+	p=num_repeat(edit dst:, pos: p, c: 48, count: zeros)
+	if zero: return p
+	return num_debug_pad(edit dst:, pos: p, fill:, count: extra-before, flags:)
+
+fn num_debug_count(edit dst: Slice[u8], pos, frac: u64, flags, width, align, fill: u32) -> u64:
+	var buf: FixedArray[u8, 20]=fixed_new()
+	let hex=(flags&48)!=0
+	var start: u32=20
+	if hex:
+		var v=frac
+		for i in 0..<16:
+			let digit=as_u32(v&15)
+			var c=48+digit
+			if digit>=10:
+				c=87+digit
+				if (flags&32)!=0: c=55+digit
+			start=19-i
+			buf[start]=as_u8(c)
+			v=v>>4
+			if v==0: break
+	else:
+		start=num_ascii(edit buf:, v: frac)
+	var sign: u32=0
+	if (flags&1)!=0: sign=43
+	let all=buf.as_slice()
+	return num_field(edit dst:, pos:, digits: all.tail(start), zeros: 0, sign:, hex: hex and (flags&4)!=0, flags:, width:, align:, fill:)
+
+fn num_debug_float(edit dst: Slice[u8], pos, bits: u64, mode, flags, width, precision, align, fill: u32) -> u64:
+	let f=num_format_width(single: mode==1)
+	let mag=bits&(f.sign-1)
+	var sign: u32=0
+	if mag<=f.inf:
+		if (bits&f.sign)!=0: sign=45
+		else if (flags&1)!=0: sign=43
 	var layout: u32=4
+	if mode==1: layout=6
+	var raw=mag
+	var places: u32=0
+	var zeros: u32=0
+	// Every finite binary64 has at most 309 integral and 1074 fractional
+	// decimal places. Further requested places are an exact run of zeros.
+	if precision!=4294967295 and mag<f.inf:
+		layout=3
+		if mode==1: raw=f64_to_bits(f32_to_f64(f32_from_bits(as_u32(mag))))
+		places=precision
+		if precision>1074:
+			places=1074
+			zeros=precision-1074
+	var buf: FixedArray[u8, 1400]=fixed_new()
+	let end=num_float(edit dst: buf.as_mut_slice(), pos: 0, bits: raw, mode: layout, frac: places)
+	let all=buf.as_slice()
+	return num_field(edit dst:, pos:, digits: all.take(as_u32(end)), zeros:, sign:, hex: false, flags:, width:, align:, fill:)
+
+// ShortestDebug uses its own layout and ignores the caller's flags.
+@export_abi
+fn num_debug(edit dst: Slice[u8], bits: u64, mode: u32, frac: u64, flags, width, precision, align, fill: u32) -> NumWrite:
+	if mode==4: return num_format(edit dst:, bits:, mode:, frac: 0)
+	if mode>4 or (mode==1 and bits>4294967295): return num_reject(cap: dst.len, at: 0)
+	if align>2 or not num_scalar_valid(fill): return num_reject(cap: dst.len, at: 0)
+	let pretty=(flags&4)!=0
+	var p: u64=0
 	if mode==0: p=num_bytes(edit dst:, pos: p, s: b"Shortest(")
-	if mode==1:
-		p=num_bytes(edit dst:, pos: p, s: b"Shortest32(")
-		layout=6
+	if mode==1: p=num_bytes(edit dst:, pos: p, s: b"Shortest32(")
 	if mode==2: p=num_bytes(edit dst:, pos: p, s: b"Exponent(")
 	if mode==3: p=num_bytes(edit dst:, pos: p, s: b"Fixed(")
 	if pretty: p=num_bytes(edit dst:, pos: p, s: b"\n    ")
-	p=num_float(edit dst:, pos: p, bits:, mode: layout, frac:)
+	p=num_debug_float(edit dst:, pos: p, bits:, mode:, flags:, width:, precision:, align:, fill:)
 	if mode==3:
 		if pretty:
 			p=num_bytes(edit dst:, pos: p, s: b",\n    ")
 		else:
 			p=num_bytes(edit dst:, pos: p, s: b", ")
-		p=num_unsigned(edit dst:, pos: p, v: as_u64(frac))
+		p=num_debug_count(edit dst:, pos: p, frac:, flags:, width:, align:, fill:)
 	if pretty: p=num_bytes(edit dst:, pos: p, s: b",\n")
 	p=num_byte(edit dst:, pos: p, c: 41)
 	return num_finish(cap: dst.len, at: 0, pos: p)

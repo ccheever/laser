@@ -1,6 +1,7 @@
 """Only publish evidence backed by successful commands and complete counts."""
 from pathlib import Path
 from results import validate
+from sweep import verified
 import csv
 import hashlib
 import json
@@ -38,17 +39,18 @@ def counts(log):
 
 
 stock, adapter = counts("reference.log"), counts("adapter.log")
-for name, floor in [("exact-num", 17), ("custom", 8), ("color_edges", 2)]:
+for name, floor in [("exact-num", 17), ("custom", 8), ("debug_flags", 7), ("color_edges", 2)]:
     assert stock[name] == adapter[name] and stock[name]["passed"] >= floor
 assert adapter["exact-color"]["passed"] >= 22 and adapter["limits"]["passed"] >= 1
 sensitivity = (d/"sensitivity.log").read_text().splitlines()
 assert sensitivity == ["fast-window decimal_window refused", "digit-loop seventeen_digits refused"]
 observed = (d/"observe.log").read_text().splitlines()
-adapter_count, bypass_count = [
-    tuple(map(int, re.fullmatch(label+r" probes=(\d+) missed=(\d+)", line).groups()))
-    for line, label in zip(observed, ["adapter", "stock"])
-]
-assert adapter_count[0] > 0 and adapter_count[1] == 0 and bypass_count == (adapter_count[0],)*2
+probes, calls, changed, entry_count, fixed = map(int, re.fullmatch(
+    r"probes=(\d+) calls=(\d+) results=(\d+) entries=(\d+) fixed_discard=(\d+)", observed[-1]).groups())
+entries = [re.fullmatch(r"refused (.+)", row)[1] for row in observed[:-1]]
+assert len(set(entries)) == len(entries) == entry_count > 0 and "Debug.Fixed" in entries
+assert probes == calls == changed >= 116 and fixed == 1
+assert os.environ["K_PIN"][:12] in (d/"num.rs").read_text().splitlines()[0]
 lib = read("build.json")
 assert lib["ok"] and lib["verification_mode"] == "lean4"
 proof = {}
@@ -66,33 +68,22 @@ assert batches["arms"] == ["native-o3", "native-asan-ubsan", "pilot"]
 harvested = int(re.search(r"(\d+) Rust vectors harvested", (d/"harvest.log").read_text())[1])
 assert harvested == batches["vectors"]
 direct = read("literals.json")["passed"] - (d/"extra.lsrk").read_text().count("pub fn test_num_oracle_")
-assert direct == (d/"direct.lsrk").read_text().count("pub fn test_num_") >= 34
+assert direct == (d/"direct.lsrk").read_text().count("pub fn test_num_") >= 43
 extra = (d/"extra.lsrk").read_text().count("pub fn test_num_oracle_")
 literal = read("literals.json")
 assert validate(d/"literals.lsrk", literal) == direct+extra
-assert literal["ok"] and literal["passed"] == direct+extra and extra >= 99
+assert literal["ok"] and literal["passed"] == direct+extra and extra >= 206
 assert literal["arms"] == batches["arms"]
 refused = (d/"refused.log").read_text().splitlines()
 assert len(refused) >= 60 and all("FAIL test_num_" in row or "refused binary case" in row for row in refused)
 assert len({row.split()[0] for row in refused}) == len(refused)
-# The exploratory run is archived. Every non-equivalent survivor and
-# timeout must now have a live failing test, including all second-round seeds.
-with open("oracle/kmutate.tsv") as f:
-    sweep = list(csv.DictReader(f, delimiter="\t"))
-with open("mutation-survivors.tsv") as f:
-    equivalent = list(csv.DictReader(f, delimiter="\t"))
-assert all(r["result"] in {"SURVIVED", "refused", "timeout"} for r in sweep)
-outcomes = {key: sum(r["result"] == key for r in sweep) for key in ("SURVIVED", "refused", "timeout")}
-retested = sum(row.startswith("sweep-") for row in refused)
-assert retested + len(equivalent) == outcomes["SURVIVED"] + outcomes["timeout"]
-plan_seeds = sum(row.startswith("plan-") for row in refused)
-assert plan_seeds >= 6 and len(refused) == 60 + retested + plan_seeds
-with open("oracle/plan-sweep.tsv") as f:
-    plan = list(csv.DictReader(f, delimiter="\t"))
-assert plan and all(row["file"] == "piece.lsrk" and row["result"] in ("refused", "SURVIVED") for row in plan)
-rechecked = {f"plan-sweep-{row['line']}" for row in plan if row["result"] == "SURVIVED"}
-assert rechecked == {line.split()[0] for line in refused if line.startswith("plan-sweep-")}
-for key in ["reject-fields", "segment-origin", "segment-refusal-cursor", "css-sign-reset", "percent-multiply"]:
+# Historical TSV files only supply regression edits. No cached outcome
+# from those runs enters the totals. Verify the new sweep independently.
+text_sweep = verified()
+assert len(refused) >= 128
+for key in ["reject-fields", "segment-origin", "segment-refusal-cursor", "css-sign-reset", "percent-multiply",
+            "debug-precision", "debug-plus", "debug-width", "debug-hex", "debug-zero", "debug-count",
+            "debug-indent", "debug-align", "debug-scalar", "debug-tail"]:
     assert any(row.startswith(key+" ") and "FAIL test_num_" in row for row in refused)
 runs = []
 for log in ["normal.log", "all-checks.log"]:
@@ -103,7 +94,7 @@ for log in ["normal.log", "all-checks.log"]:
     strings = int(re.search(r"standalone wasm32 matched (\d+) Node strings", result)[1])
     more = {k: int(n) for k, n in re.findall(r"(\w+)=(\d+)", re.search(r"^native_counts .*", result, re.M)[0])}
     more.update({k: int(n) for k,n in re.findall(r"(\w+)=(\d+)", re.search(r"^generated .*", result, re.M)[0])})
-    for k, minimum in dict(float_writes=10, decimals=2_000_000, templates=1_000_000, malformed=125000, tags=256).items():
+    for k, minimum in dict(debug_fields=6144, float_writes=10, decimals=2_000_000, templates=1_000_000, malformed=125000, tags=256).items():
         assert more[k] >= minimum
     assert native == wasm == harvested and wasm_tests == direct and strings >= 20000
     for k, minimum in dict(css_tuples=20000, basis_points=20000, dates=801005,
@@ -145,7 +136,7 @@ evidence = {
             "wasm_bytes": (d/"num.wasm").stat().st_size,
         },
         "2": {
-            "commands": ["bash oracle/stock.sh", "bash oracle/harvest.sh",
+            "commands": ["python3 oracle/sweep.py", "bash oracle/stock.sh", "bash oracle/harvest.sh",
                          "laser test literals.lsrk --target=native64 --json", "python3 oracle/batches.py",
                          "python3 oracle/mutate.py", "bash oracle/build.sh", "bash oracle/build.sh --force-all-checks"],
             "rust_tests": stock["exact-num"]["passed"],
@@ -156,21 +147,11 @@ evidence = {
             "literal_sha256": sha(d/"extra.lsrk"),
             "direct_tests": direct,
             "mutations_refused": len(refused),
-            "kmutate": {
-                "initial_laser_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
-                "plan_sweep": {
-                    "laser_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-                    "files": ["piece.lsrk", "records.lsrk"],
-                    "results": "oracle/plan-sweep.tsv",
-                    "sha256": sha(Path("oracle/plan-sweep.tsv")),
-                    "retested_and_refused": len(rechecked),
-                    "sampled": len(plan), "refused": sum(row["result"] == "refused" for row in plan),
-                },
-                "initial_results": "oracle/kmutate.tsv",
-                "sha256": sha(Path("oracle/kmutate.tsv")),
-                "sampled": len(sweep), "outcomes": outcomes,
-                "equivalent": len(equivalent), "retested_and_refused": retested,
-            },
+            "text_sweep": text_sweep,
+            "live_mutation_inputs": {str(path): sha(path) for path in (
+                Path("oracle/mutate.py"), Path("oracle/kmutate.tsv"), Path("oracle/plan-sweep.tsv"),
+                Path("mutation-survivors.tsv"), Path("oracle/replay.mjs"))},
+            "mutation_program_sha256": sha(d/"literals.lsrk"),
             "mutations": {line.split()[0]: line.split("FAIL ")[-1].split(":")[0]
                           if "FAIL " in line else line.split(" ", 1)[1] for line in refused},
             "native_and_wasm_vectors_each_normal_and_forced": native,
@@ -185,8 +166,12 @@ evidence = {
             "tests_passed": {k: v["passed"] for k, v in adapter.items()},
             "failed": sum(v["failed"] for v in adapter.values()),
             "ignored": sum(v["ignored"] for v in adapter.values()),
-            "adapter_probes": adapter_count[0],
-            "rust_bypasses_detected": bypass_count[1],
+            "adapter_probes": probes,
+            "result_changes_detected": changed,
+            "entries_checked": entry_count,
+            "entry_substitutions_refused": entries,
+            "fixed_debug_discard_refused": fixed,
+            "rust_bypasses_detected": calls,
             "dependent_sensitivity": sensitivity,
         },
     },

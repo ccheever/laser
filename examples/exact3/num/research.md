@@ -296,3 +296,43 @@ thin LTO settings fixed it. All 116 probes then matched the stock output
 and recorded the required K call. Linking those probes to the original
 Rust implementation in place of the adapter yielded the same answers
 and 116 missing calls. The harness requires exit code 3 in that control.
+
+## Formatter audit of aa4e82d684
+
+[observed] The seven audit inputs passed on the pin and failed on the
+unmodified port. Six gave different strings. Debug of Fixed with
+usize::MAX places failed while building a small string. Separating
+the printed u64 count from the Display precision fixes that panic.
+The pinned formatter exposes both Debug hex flags through the public
+deprecated flags method. The Rust adapter copies this word. K chooses
+the digits, sign, prefix, field width and padding, including indentation
+after a newline fill in a pretty tuple.
+
+[derived] Binary64 needs at most 309 digits to the left of the decimal
+point and 1,074 places to its right. After 1,074 places every remaining
+fractional digit is zero. This bounds the unsigned magnitude scratch
+array at 1,400 bytes. K appends any excess zero run directly to the
+destination after computing field padding. Widening a finite binary32
+is exact and allows the same fixed-precision routine to serve both types.
+
+[observed] The expanded library verifies at 358/561 sites on both
+targets. The 203 residuals remain checked. Release Wasm is 42,740
+bytes. The native comparison exercises 6,144 flag combinations per
+build. All 57 extra harvested vectors are part of the three-arm run.
+A test-only result perturbation caught the discarded K call that passed
+the earlier symbol-only check. The new sweep manifest invalidated on
+each independent edit to code, vectors, trial script, vendor, results
+or compiler pin. Earlier exploratory counts were removed from evidence.
+See AUDIT-RESPONSE.md for the individual findings and controls.
+
+The first post-audit run stopped on an invalid mutation entry. Removing
+the writer capacity guard made the maximum-width case take the full
+five-minute sanitizer allowance. Running the existing one-byte case
+first rejected this mutation without dropping any original vector.
+
+The benchmark smoke test on the refreshed Cargo artifact lookup gave
+the same checksum 2c61e0a30af29f41 for all four 6,144-value pairs.
+Rust/K nanoseconds were 41552625/5156208, 40972209/5190792,
+41331917/5816625 and 41615000/5589375. The separate 12-value allocation
+sample recorded 537 calls and 6,280 peak bytes for Rust, zero calls
+and zero heap bytes for K. This was a shared-machine smoke test.

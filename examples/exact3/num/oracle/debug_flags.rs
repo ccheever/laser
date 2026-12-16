@@ -11,7 +11,10 @@ fn sign() {
 }
 #[test]
 fn field_width() {
-    assert_eq!(format!("{:10?}", Fixed(1.0, 3)), "Fixed(       1.0,          3)");
+    assert_eq!(
+        format!("{:10?}", Fixed(1.0, 3)),
+        "Fixed(       1.0,          3)"
+    );
 }
 #[test]
 fn hex_count() {
@@ -27,5 +30,8 @@ fn round_even() {
 }
 #[test]
 fn wide_count() {
-    assert_eq!(format!("{:?}", Fixed(0.1, usize::MAX)), format!("Fixed(0.1, {})", usize::MAX));
+    assert_eq!(
+        format!("{:?}", Fixed(0.1, usize::MAX)),
+        format!("Fixed(0.1, {})", usize::MAX)
+    );
 }
