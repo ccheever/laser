@@ -5,18 +5,7 @@ mod k {
 use exact_pkg_local_server::{self as ls, callback as cb, LocalServerError};
 use std::net::{IpAddr, SocketAddr};
 
-struct Rng(u64);
-impl Rng {
-    fn draw(&mut self) -> usize {
-        self.0 ^= self.0 << 13;
-        self.0 ^= self.0 >> 7;
-        self.0 ^= self.0 << 17;
-        self.0 as usize
-    }
-    fn pick<'a>(&mut self, a: &[&'a str]) -> &'a str {
-        a[self.draw() % a.len()]
-    }
-}
+include!("ffi_inputs.rs");
 fn check_map(
     map: &std::collections::BTreeMap<String, String>,
     count: i64,
@@ -77,21 +66,10 @@ fn reverse_query() -> usize {
 fn ffi_cases() -> usize {
     use ls::ffi::*;
     use std::ptr::null_mut;
-    let mut rng = Rng(0xaa554433);
     let mut h = exact_local_server_session_create();
     let mut done = 0;
-    for i in 0..1_000_000 {
-        let live = i % 5 != 0;
+    for (live, host, port, id) in ffi_inputs() {
         let handle = if live {h as i64} else {0};
-        let raw = rng.draw();
-        let host = match i % 8 {
-            0 => -1, 1 => 256, 2 => 255, 3 => 3, 4 | 5 => 0,
-            6 => i32::MIN, _ => 3 + (raw % 253) as i32,
-        };
-        let port = match i % 8 {
-            4 => -1, 5 => 65536, _ => i32::from(raw as u16),
-        };
-        let id = rng.draw() as i64;
         let valid = k::ls_id_ok(id).unwrap();
         let bind = k::ls_ffi(1, live, true, host, port, true).unwrap();
         let lookup = k::ls_ffi(2, live, true, 0, 0, valid).unwrap();

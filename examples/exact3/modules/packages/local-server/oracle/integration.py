@@ -2,6 +2,8 @@ from collections import defaultdict
 exec((root/'oracle/entries.py').read_text())
 exec((root/'oracle/controls.py').read_text())
 
+exec((root/'oracle/ffi_batch.py').read_text())
+
 def integrate():
     dest=mirror()
     rel=Path('modules/packages/local-server')
@@ -92,10 +94,14 @@ def integrate():
             result.update(attribution)
         return result
     try:
+        stats=reference_batch(base,dest,ref)
+        install()
+        generated=adapter_batch(base,dest,stats)
         install()
         for p in list((ref/'src').glob('*tests.rs'))+list((ref/'tests').glob('*.rs')):
             assert p.read_bytes()==(base/p.relative_to(ref)).read_bytes()
         results={name:tests(name) for name in [pkg,'exact-pkg-auth-session']}
+        results['generated_abi']=generated
         (work/'cases.tsv').write_text('package\ttest\tcompleted_calls\n'+''.join(
             name.replace(' ','\t')+'\t'+(' '.join(sorted(ops)) or '-')+'\n' for name,ops in sorted(calls.items())))
         # The unsupported host branch and door failure text are private
