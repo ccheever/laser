@@ -1,0 +1,15 @@
+file	line	class	was	became	result	seconds	source
+view_bounds.lsrk	5	1	false	true	refused	1	if directory.len==0: return false
+view_bounds.lsrk	5	1	directory.len==0	false	refused	1	if directory.len==0: return false
+view_bounds.lsrk	5	1	directory.len==0	true	refused	1	if directory.len==0: return false
+view_bounds.lsrk	5	1	==	!=	refused	1	if directory.len==0: return false
+view_bounds.lsrk	5	3	0	1	refused	1	if directory.len==0: return false
+view_bounds.lsrk	7	1	false	true	refused	1	if at==0: return false
+view_bounds.lsrk	7	1	at==0	true	refused	1	if at==0: return false
+view_bounds.lsrk	7	1	at==0	false	refused	1	if at==0: return false
+view_bounds.lsrk	7	1	==	!=	refused	1	if at==0: return false
+view_bounds.lsrk	7	3	0	1	refused	1	if at==0: return false
+view_bounds.lsrk	8	2	-	+	refused	1	let box=rows.at(at-1).box
+view_bounds.lsrk	8	3	1	0	refused	1	let box=rows.at(at-1).box
+view_bounds.lsrk	8	3	1	2	refused	1	let box=rows.at(at-1).box
+view_bounds.lsrk	10	1	true	false	refused	1	return true

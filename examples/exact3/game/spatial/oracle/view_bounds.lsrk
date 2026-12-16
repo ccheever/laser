@@ -1,0 +1,40 @@
+fn space_view_trace(data: Slice[u8]) -> bool:
+	facets no_gc
+	var rows: Arena[SpaceRow]=arena_new(0)
+	var directory: Arena[u32]=arena_new(0)
+	var buckets: Arena[u32]=arena_new(0)
+	var cells: Arena[SpaceCell]=arena_new(0)
+	var links: Arena[SpaceMember]=arena_new(0)
+	var index=game_space_register(size: 2.0, coarse: 8, offsets: false)
+	let z=game_space_zero()
+	let one=SpacePoint3(x: 1.0, y: 1.0, z: 1.0)
+	var value=game_space_aabb(lo_x: -1.0, lo_y: -2.0, lo_z: -3.0, hi_x: 4.0, hi_y: 5.0, hi_z: 6.0)
+	if game_space_view_bounds(rows:, directory:, id: 0, generation: 0, edit value:): return false
+	if not game_space_prepare(edit buckets:, edit cells:, expected: 8): return false
+	// A single directory bucket forces the two live handles onto one chain.
+	if not directory.push(0): return false
+	if game_space_view_bounds(rows:, directory:, id: 0, generation: 0, edit value:): return false
+	for i in 0..<data.len/36:
+		let at=i*36
+		let tag=data.read_u32_le(at)
+		let id=data.read_u32_le(at+4)
+		let generation=data.read_u32_le(at+8)
+		let a=game_space_read_point(data:, at: at+12)
+		let b=game_space_read_point(data:, at: at+24)
+		if tag==1 or tag==2:
+			let box=game_space_pose(t: a, xyz: z, scalar: 1.0, scale: one, offset: z, half: b, round: 0)
+			var row=game_space_row(id:, generation:, mask: 0xffffffff, box:, index:)
+			if tag==2: row.live=false
+			if not game_space_set(edit index:, edit rows:, edit directory:, edit buckets:, edit cells:, edit links:, value: row): return false
+		else:
+			let last=value
+			let found=game_space_view_bounds(rows:, directory:, id:, generation:, edit value:)
+			if found!=(tag==3): return false
+			let lo=SpacePoint3(x: value.min.x, y: value.min.y, z: value.min.z)
+			let hi=SpacePoint3(x: value.max.x, y: value.max.y, z: value.max.z)
+			if found:
+				if not game_space_equal_point(a: lo, b: a) or not game_space_equal_point(a: hi, b:): return false
+			else:
+				if not game_space_equal_point(a: lo, b: SpacePoint3(x: last.min.x, y: last.min.y, z: last.min.z)): return false
+				if not game_space_equal_point(a: hi, b: SpacePoint3(x: last.max.x, y: last.max.y, z: last.max.z)): return false
+	return true
