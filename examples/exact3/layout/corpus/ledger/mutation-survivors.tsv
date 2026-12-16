@@ -1,0 +1,8 @@
+file	line	change	reason
+floor.lsrk	49	begin<0 to begin<=0	Both headers are nonempty. lcl_begin returns -1 or a nonnegative position plus a positive length. Zero cannot occur.
+reduce.lsrk	32	at==0xffffffff to false	The failed emit already returned the sentinel. Every later emit refuses it without a store. The final check still returns -1 for that unpublished draft.
+representative_html.lsrk	180	used<0 to used<=0	The style parser executes at least once. Unknown names return a negative error. A successful first lc_document_set inserts a row into an empty prefix and later replacements never decrease its length. Zero cannot occur.
+ledger_batch.lsrk	30	both false to true	Only shape mode 2 reads both when it writes a difference suffix. Observations use modes 1 and 0.
+ledger_batch.lsrk	133	invalid scalar or no progress to false	Both callers validate every UTF-8 byte before quoting. At a scalar boundary before the end base_scalar always yields a scalar and advances.
+ledger_batch.lsrk	133	return false to true	The same prevalidated scalar paths cannot enter this branch. The error return is unreachable.
+representative_rows.lsrk	35	n<0 to n<=0	For zero rendered bytes the tab replacement loop has no iterations. Both versions return zero with the same destination.
