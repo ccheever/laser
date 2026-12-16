@@ -36,7 +36,8 @@ together. The full check also compares the turn, intent and wake traces
 with Rust. After editing a shared K module
 run `python3 -B oracle/seams.py mutate windows`, substituting its stem.
 The check verifies saved sample inputs by SHA-256. Unchanged gesture
-samples retain their original compiler pin. All other gesture checks
+samples retain their original compiler pin. A change in source, seed or
+sample size delegates the sweep to the gesture runner. All other gesture checks
 run from the group's isolated copy as before.
 
 ## Interface
@@ -234,10 +235,10 @@ reference. No installed Rust file is edited.
   to the walk selection. See [research.md](research.md) for raw results,
   accuracy limits, ownership and compiler issues.
 
-The root harness comprises 1,815 Python lines, 306 Rust vector lines,
-30 Rust catalogue comparison lines, 67 Rust storage comparison lines,
+The root harness comprises 1,943 Python lines, 331 Rust vector lines,
+58 Rust catalogue comparison lines, 67 Rust storage comparison lines,
 58 Rust generator lines, seven shared vector helper lines, 47 benchmark
-lines, 251 Rust adapter and projection lines, 93 private K test lines,
+lines, 267 Rust adapter and projection lines, 142 private K test lines,
 631 shared K test lines and 46 K storage comparison lines,
 11 Node lines and nine shell lines. The session provider clients add 17 Rust and 32 K test lines.
 The window suite has 325 Python, 71 Rust driver, 61 Rust adapter and 26 K

@@ -278,3 +278,43 @@ registry.lsrk	24	1	install==3	true	refused	7	if install==3: return apple_shared_
 registry.lsrk	24	1	==	!=	refused	10	if install==3: return apple_shared_hook_settings()	refused
 registry.lsrk	24	3	3	2	refused	6	if install==3: return apple_shared_hook_settings()	refused
 registry.lsrk	25	3	0	1	refused	5	return 0	refused
+diagnostics.lsrk	5	1	==	!=	refused	14	if id==PLAN_NONE:	refused
+diagnostics.lsrk	5	1	id==PLAN_NONE	true	refused	13	if id==PLAN_NONE:	refused
+diagnostics.lsrk	5	1	id==PLAN_NONE	false	refused	9	if id==PLAN_NONE:	refused
+diagnostics.lsrk	7	1	<	<=	refused	1	for i in 0..<s.len:	refused
+diagnostics.lsrk	10	1	==	!=	refused	10	if id==PLAN_CODEC_DIRECTORY:	refused
+diagnostics.lsrk	10	1	id==PLAN_CODEC_DIRECTORY	true	refused	11	if id==PLAN_CODEC_DIRECTORY:	refused
+diagnostics.lsrk	10	1	id==PLAN_CODEC_DIRECTORY	false	refused	12	if id==PLAN_CODEC_DIRECTORY:	refused
+diagnostics.lsrk	12	1	<	<=	refused	1	for i in 0..<s.len:	refused
+diagnostics.lsrk	19	1	==	!=	refused	9	if id==PLAN_NONE: table=PLAN_TABLE_COUNT	refused
+diagnostics.lsrk	19	1	id==PLAN_NONE	true	refused	11	if id==PLAN_NONE: table=PLAN_TABLE_COUNT	refused
+diagnostics.lsrk	19	1	id==PLAN_NONE	false	refused	14	if id==PLAN_NONE: table=PLAN_TABLE_COUNT	refused
+diagnostics.lsrk	20	1	id==PLAN_CODEC_DIRECTORY	true	refused	11	if id==PLAN_CODEC_DIRECTORY: table=PLAN_TABLE_COUNT+1	refused
+diagnostics.lsrk	20	1	id==PLAN_CODEC_DIRECTORY	false	refused	15	if id==PLAN_CODEC_DIRECTORY: table=PLAN_TABLE_COUNT+1	refused
+diagnostics.lsrk	20	1	==	!=	refused	10	if id==PLAN_CODEC_DIRECTORY: table=PLAN_TABLE_COUNT+1	refused
+diagnostics.lsrk	20	2	+	-	refused	10	if id==PLAN_CODEC_DIRECTORY: table=PLAN_TABLE_COUNT+1	refused
+diagnostics.lsrk	21	1	table>PLAN_TABLE_COUNT+1	false	refused	10	if table>PLAN_TABLE_COUNT+1: return PlanBytes(offset: 0, len: 0)	refused
+diagnostics.lsrk	21	1	>	>=	refused	11	if table>PLAN_TABLE_COUNT+1: return PlanBytes(offset: 0, len: 0)	refused
+diagnostics.lsrk	21	1	table>PLAN_TABLE_COUNT+1	true	refused	11	if table>PLAN_TABLE_COUNT+1: return PlanBytes(offset: 0, len: 0)	refused
+diagnostics.lsrk	23	2	+	-	refused	9	let end=APPLE_TABLE_STARTS.read_u16_le(table*2+2)	refused
+diagnostics.lsrk	24	1	field>=end-first	false	refused	14	if field>=end-first: return PlanBytes(offset: 0, len: 0)	refused
+diagnostics.lsrk	24	1	field>=end-first	true	refused	10	if field>=end-first: return PlanBytes(offset: 0, len: 0)	refused
+diagnostics.lsrk	24	1	>=	>	refused	8	if field>=end-first: return PlanBytes(offset: 0, len: 0)	refused
+diagnostics.lsrk	27	2	+	-	refused	8	return PlanBytes(offset:, len: APPLE_FIELD_STARTS.read_u16_le(at+2)-offset)	refused
+diagnostics.lsrk	32	1	<	<=	refused	9	if fault.len<9: return PLAN_NONE	refused
+diagnostics.lsrk	32	1	fault.len<9	true	refused	10	if fault.len<9: return PLAN_NONE	refused
+diagnostics.lsrk	32	1	fault.len<9	false	refused	11	if fault.len<9: return PLAN_NONE	refused
+diagnostics.lsrk	43	1	tag==PLAN_WRONG_SURFACE	true	refused	13	if tag==PLAN_WRONG_SURFACE:	refused
+diagnostics.lsrk	43	1	tag==PLAN_WRONG_SURFACE	false	refused	10	if tag==PLAN_WRONG_SURFACE:	refused
+diagnostics.lsrk	43	1	==	!=	refused	9	if tag==PLAN_WRONG_SURFACE:	refused
+diagnostics.lsrk	51	1	==	!=	refused	12	if fault[5]==as_u64(PLAN_CODE_BAD_ENUM):	refused
+diagnostics.lsrk	51	1	fault[5]==as_u64(PLAN_CODE_BAD_ENUM)	false	refused	14	if fault[5]==as_u64(PLAN_CODE_BAD_ENUM):	refused
+diagnostics.lsrk	51	1	fault[5]==as_u64(PLAN_CODE_BAD_ENUM)	true	refused	11	if fault[5]==as_u64(PLAN_CODE_BAD_ENUM):	refused
+diagnostics.lsrk	53	1	<	<=	refused	1	for i in 0..<s.len:	refused
+diagnostics.lsrk	56	1	fault[5]==as_u64(PLAN_CODE_BAD_INDEX)	false	refused	11	else if fault[5]==as_u64(PLAN_CODE_BAD_INDEX):	refused
+diagnostics.lsrk	56	1	fault[5]==as_u64(PLAN_CODE_BAD_INDEX)	true	SURVIVED	12	else if fault[5]==as_u64(PLAN_CODE_BAD_INDEX):	equivalent
+diagnostics.lsrk	56	1	==	!=	refused	10	else if fault[5]==as_u64(PLAN_CODE_BAD_INDEX):	refused
+diagnostics.lsrk	57	1	fault[7]==as_u64(PLAN_CODE_STRINGS)	true	refused	10	if fault[7]==as_u64(PLAN_CODE_STRINGS):	refused
+diagnostics.lsrk	57	1	fault[7]==as_u64(PLAN_CODE_STRINGS)	false	refused	11	if fault[7]==as_u64(PLAN_CODE_STRINGS):	refused
+diagnostics.lsrk	57	1	==	!=	refused	10	if fault[7]==as_u64(PLAN_CODE_STRINGS):	refused
+diagnostics.lsrk	59	1	<	<=	refused	1	for i in 0..<s.len:	refused

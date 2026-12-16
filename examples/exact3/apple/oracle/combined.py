@@ -109,6 +109,7 @@ def run_group(name):
         if not mode: (cwd/'evidence.json').unlink(missing_ok=True)
         if name=='gestures' and not group_build:
             state['mutation_source']=seams.gesture_sample(cwd)
+            env.setdefault('GESTURE_MUTATION_JOBS','2')
         if name=='gestures' and sys.platform=='darwin':
             # ld64.lld cannot parse the installed SDK's arm64e.x1 targets.
             env['CCC_OVERRIDE_OPTIONS']='x-fuse-ld=lld'
@@ -132,6 +133,13 @@ def run_group(name):
             state['build']=data.get('rung1')
             state['replay']={k:replay.get(k) for k in ('vectors','native','wasm32','adapted_rows','skip_adapter','generated')}
             state['mutations']={k:len(rows)-1 for k,rows in replay.get('mutations',{}).items()}
+            state['mutation_provenance']=replay.get('mutation_provenance',{})
+            expected=state['mutation_source']
+            assert set(state['mutations'])==set(expected['files']).union(expected['group_runner'])
+            for stem, count in state['mutations'].items():
+                meta=state['mutation_provenance'][stem]
+                assert count==meta['limit']==expected['limit'] and meta['seed']==expected['seed']
+                assert all(row.split('\t')[5]=='refused' for row in replay['mutations'][stem][1:]),stem
             state['integration']=data.get('rung3')
             state['failures']=data.get('failures',[])
         elif name!='lead':

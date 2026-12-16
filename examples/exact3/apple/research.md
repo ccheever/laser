@@ -460,3 +460,69 @@ and compares the bytes to the K selector plus md_request. It covers reading,
 reveal, bold, link, heading and unknown command. The fixed inputs fit in an
 8,192-word request. Wide-bank handling and live platform ownership remain
 outside those seven test cases. No provider test earns a coverage promotion.
+
+## Compiler 3214567e and the open groups
+
+The staffing change exposed a coupling in the integration runner. The
+runner previously chose a landed adapter by reading its staffing state.
+Opening a group would therefore have removed that adapter from the live
+test. It now discovers the implementation by its unit file, checks the
+group in a disposable copy and preserves observations under the combined
+report. An open group's own evidence still describes that writer's run.
+
+All root test invocations and the six common group runners require Laser
+report version 2. For each named path, check complete execution, a nonempty
+case list and the individual statuses against the aggregate count. A
+seed must actually fail a case. Rejection or invalidation cannot satisfy
+that check. The per-executable limit is one hour on the shared machine.
+The portable and admission units ran 313 and 59 cases respectively.
+Neither previously depended on ignoring a second file.
+
+### Revision loans
+
+An ordinal below Replaces need not exist in every scene schema. The
+previous request word did not express this distinction. The provider now
+lends a descriptor list in catalogue order. K clears the two result words
+before looking up the requested slot, verifies a complete pair and returns
+the original exposed address and element count. Reserved entries have
+address zero. Empty vectors have valid addresses even when the count is
+zero. The K tests cover those cases, a short destination without a write,
+an incomplete final pair, a full-width address and a count beyond u32.
+Pointer exposure and reconstruction use Rust's provenance APIs. The host
+retains no additional ownership of a scene vector.
+
+A direct native comparison against both scene libraries checked 66 core
+and 68 image requests, including the first unknown ordinal and u32 maximum.
+The fixture contains three child IDs and a multibyte UTF-8 slab. Compare
+each returned pointer before release. The public C ABI still requires
+a live revision and exactly one release. The projection visits every
+descriptor per request and may cost more than the Rust match. The
+revision and registry samples each rejected 40 edits.
+
+### Registry and rejection text
+
+The projection reads all caller-editable fields on entry. A private test
+exercises all 1,024 combinations and guards both sides of the eight-byte
+write. K requests row pairs and settings using the shared callback tags.
+The caller stores function pointers and executes installation in K order.
+The plain, image, Android and product declarations have different physical
+fields and export rules. The Apple host is the tested platform.
+
+The existing plan provider implements both the Debug templates and the
+Unicode quoting used by PlanError. The Apple bridge resolves numeric
+table and field IDs in K and supplies the provider's eight-word display
+input. The frozen label data in diagnostic_fields.lsrk is audited against
+Format 7 in the Rust comparison. Regeneration uses oracle/fields.py only
+when updating the pin. Builds without a Rust checkout consume committed
+K. The provider's Rust error adapter now serves only the reference driver,
+which produced 47 strings covering all 35 plan tags, the eight nested
+code tags, string and ordinary table indices, the directory and header,
+and both italic values. The decoder replay also compares complete error
+text on the original byte fixtures.
+
+The first diagnostics sample stopped on one survivor. Forcing the
+BadIndex branch during label preparation adds an unused lookup for
+other variants. Only BadIndex and BadEnum read the third argument in
+the provider templates. BadEnum already fills that argument in the
+preceding branch. The lookup bounds the ID and has an unknown fallback.
+The result and writes are identical. See mutation-survivors.tsv.
