@@ -31,3 +31,10 @@ and acknowledgments followed by strings and error code lists. K borrows
 one slot per command plus space for the code set. It owns all ordering,
 saturating spans, receipt text and counts. The adapter copies the
 eleven-word projections while both the tape and text loan are live.
+
+The exit controller holds one outstanding request. The caller
+supplies consent and project observations in order. Only the
+append request consumes codes. Each donated diagnostic is a
+length followed by UTF-8 bytes. K maps ASCII and collapses adjacent
+duplicates, preserving order. Dispatch uses positive action codes,
+negative message sizes and zero for insufficient space.

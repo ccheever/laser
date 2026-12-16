@@ -810,3 +810,8 @@ against sha2. The configuration codec and map are still Rust.
 [Session measurements](feedback/research.md) show faster UTC
 formatting. The complete rolling log update is inconclusive and
 does not establish parity.
+
+The [audit and action study](feedback/research.md) includes the file
+and Git costs in the audit. The action microbenchmark isolates only
+selection. Its terminal stand-ins cannot evaluate handler speed.
+Actions and the command exit hook matched all isolated traces.

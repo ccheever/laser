@@ -6,7 +6,7 @@ explanation, part of the table generator, fix and formatter controllers and part
 remains in place. No other CLI group implementation was available to
 join at the last local integration check.
 
-## December 15, 19:53 Pacific
+## December 15, 19:58 Pacific
 
 Manual, parse, fix and process have completed their source work at rung 2. The remaining groups
 have published shared types and can start independently. Catalog,
@@ -111,13 +111,25 @@ Session audit matched all 21 directories. All 317 three-arm cases,
 changes passed. The expanded Wasm test passed 3,773 calls.
 Audit time is unresolved. See feedback/research.md.
 
+Identity and ledger integration matched all 200 named outcomes.
+The joined library had 8,574 approved and 4,620 residual sites.
+The 19:53 Pacific fetch and merge was current. The compiler and
+host request notes were unchanged. No CLI group lane had landed.
+
+Action selection matched all 50 inputs and 4,096 exit traces.
+The 385 cases per backend, 3,841 Wasm calls and 60 directed
+changes passed. The expanded probe passed 3,988 calls. The first
+adapter read one flag eagerly. The revised adapter checks that it
+reads the flag only for always. Both dispatch timings regressed.
+The joined run in progress predates that change.
+
 ## File accounting
 
 | Rung | Rust files | Rust lines | Evidence |
 |---|---:|---:|---|
-| 0 | 14 | 8,072 | 5 source files and 9 Rust test files |
+| 0 | 13 | 6,894 | 4 source files and 9 Rust test files |
 | 1 | 1 | 343 | Partial build script |
-| 2 | 49 | 10,644 | Twenty-three complete sources, eleven partial sources and fifteen replayed test files |
+| 2 | 50 | 11,822 | Twenty-three complete sources, twelve partial sources and fifteen replayed test files |
 | 3 | 0 | 0 | Three existing integration failures |
 | 4 | 0 | 0 | No independent review |
 | Total | 64 | 19,059 | Each original file appears in one group |

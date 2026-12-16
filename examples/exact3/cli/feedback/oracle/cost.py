@@ -29,7 +29,10 @@ def measure(w,oracle,report,binary="cases"):
             rows.append(row)
     finally:
         os.chdir(before)
-    data['pairs_per_process']=100*(report['comparisons']-20000) if binary=='cases' else 1000 if binary=='surface_cases' else 7500 if binary=='identity_cases' else 12 if binary=='append_cases' else 6 if binary=='audit_cases' else 20000
+    counts={'cases':100*(report['comparisons']-20000),'surface_cases':1000,
+            'identity_cases':7500,'append_cases':12,'audit_cases':6,
+            'ledger_cases':20000,'action_cases':50000}
+    data['pairs_per_process']=counts[binary]
     med=statistics.median
     for variant in order:
         ratios=[100*(sample[variant]['ns']/sample['rust']['ns']-1) for sample in rows]

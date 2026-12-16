@@ -236,4 +236,34 @@ for(const line of fs.readFileSync(new URL('./audit.jsonl',import.meta.url),'utf8
         probe(bad,256,slots,cap,-2)
     }
 }
+for(const [target,expected] of [['a',0],['ALWAYS',0],['status',1],['always',21],['',0]]){
+    const n=Buffer.byteLength('unknown feedback action '+String.fromCharCode(96)+target+String.fromCharCode(96)+' (expected: status | begin | note | need | checkpoint | ack | audit | preview | stage | send | delete | ask | local | always | never | cohort | reset-id | clear)')
+    for(const cap of [0,n-1,n]){
+        assert.equal(k.laser_xcli_feedback(1,put(0,target),1,view(1,cap),base),0)
+        assert.equal(Number(m.readBigInt64LE(base)),expected||(cap<n?0:-n))
+        calls++
+    }
+}
+for(let op=0;op<=8;op++){
+    for(const yes of [0,1]){
+        for(const [shift,len] of [[0,1],[0,0],[1,1]]){
+            const want=[1,yes?7:2,yes?7:3,yes?5:4,yes?5:7,yes?6:7,7]
+            check32(!shift&&len?(want[op]||0):0,k.laser_xcli_record_cli_exit,op,yes,put(0,'check'),state(op,0,len,shift))
+        }
+    }
+}
+for(const [data,n] of [[[1],-2],[[1,0,0,0],-2],[[],11],[[0,0,0,0],4],[[1,0,0,0,97],5],[[2,0,0,0,122,46],6]]){
+    for(let cap=0;cap<=12;cap++){
+        m[start(1)+cap]=239
+        assert.equal(k.laser_xcli_exit_codes(1,put(0,data),view(1,cap),base),0)
+        assert.equal(Number(m.readBigInt64LE(base)),cap<n?-1:n)
+        assert.equal(m[start(1)+cap],239)
+        calls++
+    }
+}
+const pair=[1,0,0,0,97,1,0,0,0,98]
+assert.equal(k.laser_xcli_exit_codes(0,put(0,pair),view(1,10),base),0)
+assert.equal(Number(m.readBigInt64LE(base)),10)
+assert.equal(m[start(1)+9],66)
+calls++
 console.log(calls)

@@ -143,3 +143,33 @@ over 10,000 bootstrap draws. Peak RSS was 8,241,152 bytes for both
 Rust runs and 8,273,920 bytes for K. The interval cannot rule out
 a regression. Measure the grouped scan separately from git status
 before tuning. All 40 automatic faults were refused.
+
+## Action and exit selection
+
+The dispatcher harness compiles the pinned action match and exit
+hook with local terminal actions and a recording carrier. It makes
+no requests to a collector. The 50 requests include both states
+of include-surface, an absent action and unknown spellings. The
+4,096 traces cover all combinations of the consent, global switch,
+project, explicit session, resolution and append flags. The next
+joined snapshot includes the first dispatcher adapter.
+
+The [first timing](oracle/action-first.json) on 50,000 dispatches
+per process regressed from 12.23 to 55.39 ns per call. The adapter
+read include-surface before asking K for the action. The request
+API can panic for undeclared flags. The current driver requires
+that read only for always. The adapter also defers allocating an
+error buffer until K asks for it. The rerun compared the whole
+trace corpus again before timing.
+
+[Second timing](oracle/action-cost.json) on 15 triples with the
+same stand-ins gave 11.98 ns Rust, 34.11 ns K. Paired median change
+was +175.5% [+140.0%, +442.1%], compared to a Rust control of
++8.9% [+0.9%, +81.4%] with 10,000 bootstrap draws. Peak RSS was
+2,719,744 bytes Rust, 2,752,512 K and 2,736,128 control. Dispatch
+still regresses. These timings exclude the selected action.
+
+The automatic sweep refused 39 of 40 changes. Two adjacent distinct
+codes of equal length check the second OR on the deduplication line.
+The first change is equivalent because the length prefix already
+participates in equality. See ../mutation-survivors.tsv.
