@@ -5,17 +5,17 @@ nine original processor tests, the numeric and typed oracles, and the
 release adapter. It retains the lead's top-level numeric data so the
 linked runner can still validate the original call stream. The
 `observations` object records the extended stage independently.
-The release compiler approved 204 of 353 sites in the full processor
-graph with Lean. The other 149 retain runtime checks.
+The release compiler approved 252 of 505 sites in the full processor
+graph with Lean. The other 253 retain runtime checks.
 
 The 63 numeric vectors cover repeated frequencies, no elapsed time,
 counter regression, release-mode wrapping and floating total order.
-The 404 typed vectors include 96-block records and their refusals.
-The three K builds and Wasm each passed 16 numeric tests, 64 typed
+The 458 typed vectors include 96-block records and their refusals.
+The three K builds and Wasm each passed 16 numeric tests, 80 typed
 tests and four shared sample consumers. The sample inputs project
-existing columns and add no distinct vectors. All nine entry bypasses
+existing columns and add no distinct vectors. All eleven entry bypasses
 were detected. After removing the oracle expressions, the nine original
-tests also detected result corruption after each of the nine successful
+tests also detected result corruption after each of the eleven successful
 K calls, one symbol at a time. The [per-test calls](evidence.json) distinguish original
 cases from extra boundaries and seeded data.
 
@@ -61,8 +61,10 @@ codes back into panics. Both probes also check the empty spread panic.
 Release arithmetic wraps. The default Cargo run uses release settings.
 
 A [seeded stream](oracle/generated.in) compares one million synthetic
-cpuinfo strings and one million typed records with the pinned Rust
-functions. Inputs are valid Rust strings. K consumes token and record
+cpuinfo strings, one million block header sequences, one million
+two-block summaries and one million typed records with Rust. The
+header oracle uses the original set key and numbering rule. For
+summaries it checks both raw columns and the original rendered row. Inputs are valid Rust strings. K consumes token and record
 words. The Rust test parser still owns raw text. The stream reaches
 acceptance and all 13 block diagnostic codes. The fixed tests also apply
 the 78 pairs of defect injections after a good block and before a later
@@ -103,6 +105,32 @@ truncated transports, repeated keys and reservation failure. The first
 trial imported the shared types after a helper and failed. Moving the
 importing fragment first fixed the build.
 
+The shared process record now indexes an owned K evidence arena.
+An update to the held core can preserve a previous list of capacities.
+Repeated metadata appends new values and updates the row's offsets.
+The entire arena is released when the record returns. The first-seen
+ordering and block numbering for each process, workload, executor and
+held state now come from `gv_processor_order`. The parser consumes
+indices as it encounters block lines. An earlier block refusal therefore
+still wins over a later numbering error. Bad numbering takes precedence
+over a malformed cell on that line.
+
+The summary now stores shared block rows, including estimates, then
+computes eight spreads, the thread bounds and four time totals in K.
+K only sums complete columns. In checked mode, an absent final reading
+must suppress an earlier overflow in the same column. A borrowed scratch
+prefix lets each column use the same K sort as triple. The input values
+remain after the prefix. The test with 34 blocks checks scratch reuse
+across the output header. Table insertion and sorting can both take
+quadratic time.
+
+A native comparison exposed a negative NaN in the wrong extremum.
+Converting to bits canonicalized the sign before total ordering. K now
+retains the input sign through the sort and canonicalizes NaNs on output.
+For an invalid arithmetic operation the adapter supplies the native
+invalid-operation sign convention. Tests cover both sign conventions,
+explicit negative NaNs, zero frames and a non-finite wall time.
+
 The original 59 passing test names also pass in the adapter workspace.
 Only private support is replaced. The suite uses both admission records
 and runs the processor cases with Rust comparison bodies removed. The
@@ -119,15 +147,15 @@ or dropping the held core histogram check survived for record.lsrk.
 Starting in the flags field survived for observations.lsrk. Added
 negative off-time, absent evidence in both directions, an empty held
 histogram, a repeated held core and an orphan flag token. The repeated
-campaign refused all 80 changes. The audit changed all three units, so all three now have
-40-fault campaigns on 3214567e. The two-job sweeps used the Wasm
-vector check first. The numeric and record units each refused 39
-changes and observations refused all 40. A new repeated-core vector
-keeps the first count equal to the total and appends a zero count.
-The surviving record mutation changed the second disjunction, which
-is redundant once the preceding and following checks are applied.
-The numeric survivor repeats NaN canonicalization. See the
-[equivalence arguments](mutation-survivors.tsv).
+campaign refused all 80 changes. The later audit ran all three units
+on 3214567e. The shared record work changed only record.lsrk. Its first
+sweep exposed a missing test for the sign of an explicit wall NaN.
+The added test overrides each invalid-operation convention with the
+opposite explicit sign. The repeated two-job Wasm-first sweep refused
+39 of 40. Running the per-counter mismatch checks even when presence
+already agrees is equivalent. The unchanged numeric and observation
+sweeps retain 39 and 40 refusals respectively. The numeric survivor
+repeats NaN canonicalization. See the [equivalence arguments](mutation-survivors.tsv).
 
 ## Scope and integration limits
 
@@ -146,4 +174,4 @@ is disabled on Darwin and the processor helpers are private to the
 test executable. The 59-test result cannot establish rung 3. Actual
 sysfs, affinity and live perf behavior also need an appropriate host.
 [Lead notes](NOTES.md) retain the root inventory failure and the
-separate manifest-only build result. No shipping replacement is proposed.
+separate build probe with corrected paths. No shipping replacement is proposed.

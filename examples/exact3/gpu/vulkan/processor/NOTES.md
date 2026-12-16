@@ -1,20 +1,40 @@
 # Processor integration
 
-Keep the existing numeric stage, vector file and primary evidence keys
-for the lead's linked, targeted and Wasm runners. Additional typed
-replays use a separate stage. No host requests or additional providers.
+Keep the numeric stage, vector file and primary evidence keys for the
+linked, targeted and Wasm runners. Additional typed replays use a
+separate stage. The current report from each run is written under
+`$CARGO_TARGET_DIR/vulkan_processor/evidence.json`. The root runner
+currently reads the committed group snapshot after invoking the check.
 
 ## For the lead
 
-No schema change requested. The processor tests live in the admission
-test executable. They are private test modules with no public library
-link from gpu-census. The root owns the Linux dependent overlay.
+Both processor seams are in use in [record.lsrk](record.lsrk).
+`GvProcessRecord` points into a K arena of capacities and full-width
+held core IDs. Its `most` field indexes the arena so that an absent
+core stays distinct from usize::MAX. `GvProcessorBlock` owns the
+numeric rows used for block validation and the eight summary spreads.
+The processor test helpers are private to the admission executable.
+The Linux gpu-census overlay belongs to the root.
 
-The root `./check.sh build` at 31a620780c stops before compilation with
+The published records suffice for these synchronous calls. For sharing
+a complete block with another group after the call, please publish a
+companion to `GvProcessorBlock` keyed by its row ID. It needs start and
+end core IDs (u64 each), changes (u32), capacity and both endpoint
+clocks (f64 each), threads (two u32), process and thread user and
+system time (four u64) and a presence mask. The owner must also retain
+the histogram length, two counter triples and switch pair addressed by
+the existing offsets. The current consumer reads auxiliary measurements
+from its loan and reconstructs the Rust fixture's return value. No
+shared row or table index escapes the call.
 
-    workers/join.txt omits ['workers/compiler.lsrk', 'workers/compiler_owner.lsrk', 'workers/handoff.lsrk', 'workers/warm_queue.lsrk']
+At 2eb275736a the root `./check.sh build` exits 1 with
 
-These are separate owner units according to workers/NOTES.md. Please
-exempt those four nonportable files from the completeness check in
-oracle/combined.py. A scratch checkout containing exactly the listed
-sources built all 47 production units on both targets (2818/4229).
+    workers/join.txt omits ['workers/owner/compiler.lsrk', 'workers/owner/compiler_owner.lsrk', 'workers/owner/handoff.lsrk', 'workers/owner/warm_queue.lsrk']
+
+A separate probe of the combined builder used three in-memory path
+corrections. Resolve WORKER_OWNER under workers/owner, read access/join.txt
+alone (it already includes the owner units and access/owner/order.txt is
+gone), and resolve windows/live.lsrk's surface_entry.lsrk to the shared
+surface.lsrk as windows/oracle/run.py does. All 106 sources from 15 groups
+with 32 shared modules then built on native64 and wasm32. Lean approved
+5,238 of 8,148 sites on each. The root and other groups are unchanged.

@@ -141,10 +141,10 @@
   "observations": {
     "version": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
     "lean": {
-      "approved": 204,
-      "total": 353,
-      "residual": 149,
-      "sha256": "d9fa206fc533d54fd7020a0fa2e30ab9247eacd4098c427658c0af59f9199f8b"
+      "approved": 252,
+      "total": 505,
+      "residual": 253,
+      "sha256": "440a148bc94a2f42c65d5e4e839cb81f1f472bbafc23e33f8d90ba47c5fd0110"
     },
     "native": {
       "tests": [
@@ -169,9 +169,15 @@
         "processor::identity_fields": {
           "gv_processor_identity": 4
         },
+        "processor::ordered_blocks": {
+          "gv_processor_order": 7
+        },
         "processor::record_boundaries": {
           "gv_processor_block": 36,
           "gv_processor_record": 34
+        },
+        "processor::retained_columns": {
+          "gv_processor_summary": 27
         },
         "processor::topology": {
           "gv_processor_rank": 33
@@ -185,17 +191,22 @@
         },
         "processor_tests::seeded_changes_to_the_processor_s_rows_are_each_refused": {
           "gv_processor_exact": 24,
-          "gv_processor_block": 4419,
+          "gv_processor_block": 3651,
+          "gv_processor_summary": 16,
+          "gv_processor_order": 14,
           "gv_processor_record": 14
         },
         "processor_tests::seeded_cores_rows_carry_the_evidence_the_judge_reads": {
           "gv_processor_exact": 4,
-          "gv_processor_block": 384,
+          "gv_processor_block": 192,
+          "gv_processor_summary": 4,
           "gv_processor_rank": 23
         },
         "processor_tests::seeded_count_is_judged_by_its_whole_numbers_from_the_writer_to_the_judge": {
           "gv_processor_exact": 32,
-          "gv_processor_block": 3552,
+          "gv_processor_block": 2016,
+          "gv_processor_summary": 32,
+          "gv_processor_order": 3,
           "gv_processor_record": 3
         },
         "processor_tests::seeded_cycles_counter_opens_and_counts_where_the_instructions_are_refused": {
@@ -205,18 +216,24 @@
         },
         "processor_tests::seeded_discarded_attempt_s_rows_are_not_the_record_s_and_the_retake_is_judged": {
           "gv_processor_exact": 8,
-          "gv_processor_block": 864,
+          "gv_processor_block": 480,
+          "gv_processor_summary": 8,
+          "gv_processor_order": 1,
           "gv_processor_record": 1
         },
         "processor_tests::seeded_instructions_refused_or_counted_in_part_leave_the_cycles_judged": {
           "gv_processor_exact": 22,
-          "gv_processor_block": 2352,
+          "gv_processor_block": 1344,
+          "gv_processor_summary": 21,
+          "gv_processor_order": 2,
           "gv_processor_record": 2,
           "gv_processor_rank": 1
         },
         "processor_tests::the_processor_s_rows_are_read_back_beside_the_rows_the_judge_reads": {
           "gv_processor_exact": 12,
-          "gv_processor_block": 1345,
+          "gv_processor_block": 769,
+          "gv_processor_summary": 12,
+          "gv_processor_order": 2,
           "gv_processor_record": 2
         },
         "processor_tests::the_sampling_row_is_the_difference_of_its_blocks_medians": {
@@ -226,6 +243,8 @@
       "generated": {
         "seed": 1148883,
         "identity_inputs": 1000000,
+        "order_inputs": 1000000,
+        "summary_inputs": 1000000,
         "record_inputs": 1000000,
         "results": [
           71429,
@@ -247,27 +266,29 @@
       "bypasses_refused": [
         "gv_processor_block",
         "gv_processor_record",
+        "gv_processor_order",
+        "gv_processor_summary",
         "gv_processor_delta",
         "gv_processor_identity",
         "gv_processor_rank",
         "gv_processor_exact",
         "gv_processor_sampling"
       ],
-      "sha256": "106885ee3da4d366c1d49a07265e5247a4123361ecc500e9980166248bd9e26a"
+      "sha256": "a0e39f5c5f96d778dd455a594b07465ec1814767a8ac938276b4171db7542b86"
     },
     "replay": {
-      "vectors": 404,
-      "tests": 64,
+      "vectors": 458,
+      "tests": 80,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
       "wasm_lean": [
-        803,
-        1028
+        1057,
+        1406
       ],
-      "wasm": 64
+      "wasm": 80
     },
     "samples": {
       "rows": 96,
@@ -279,8 +300,8 @@
       ],
       "sha256": "d586f8d921bb849cdc2c56aeb8accf541d04b6850aee2ad8064c7f431dc12f1f",
       "wasm_lean": [
-        223,
-        387
+        271,
+        539
       ],
       "wasm": 4
     },
@@ -292,6 +313,8 @@
             "empty_column",
             "frame_sum_and_error_order",
             "frequency_arithmetic",
+            "number_before_cells_after_prior_block",
+            "optional_columns_and_sums",
             "signed_zero"
           ]
         },
@@ -301,6 +324,8 @@
             "empty_column",
             "frame_sum_and_error_order",
             "frequency_arithmetic",
+            "number_before_cells_after_prior_block",
+            "optional_columns_and_sums",
             "signed_zero"
           ]
         }
@@ -315,6 +340,17 @@
           "processor_tests::seeded_discarded_attempt_s_rows_are_not_the_record_s_and_the_retake_is_judged",
           "processor_tests::seeded_instructions_refused_or_counted_in_part_leave_the_cycles_judged",
           "processor_tests::the_processor_s_rows_are_read_back_beside_the_rows_the_judge_reads"
+        ],
+        "gv_processor_order": [
+          "processor_tests::seeded_changes_to_the_processor_s_rows_are_each_refused",
+          "processor_tests::seeded_count_is_judged_by_its_whole_numbers_from_the_writer_to_the_judge",
+          "processor_tests::seeded_discarded_attempt_s_rows_are_not_the_record_s_and_the_retake_is_judged",
+          "processor_tests::seeded_instructions_refused_or_counted_in_part_leave_the_cycles_judged",
+          "processor_tests::the_processor_s_rows_are_read_back_beside_the_rows_the_judge_reads"
+        ],
+        "gv_processor_summary": [
+          "processor_tests::seeded_changes_to_the_processor_s_rows_are_each_refused",
+          "processor_tests::seeded_instructions_refused_or_counted_in_part_leave_the_cycles_judged"
         ],
         "gv_processor_mean": [
           "processor_tests::seeded_changes_to_the_processor_s_rows_are_each_refused"
@@ -421,8 +457,8 @@
           "processor.lsrk": "539e419ec5de2b33b202486a9831dbb3c16ee878e4269fb39cbac2fc26bf1f52",
           "processor_record.lsrk": "160df5f1843fe58475fa8fbb8e119379b813075afc2c0b81a628af3666f86f4e",
           "processor_sample.lsrk": "d327864ccfbdb8a3d9e480a061b8b1365a5e73893c7849ca246ea4899ffe756d",
-          "record.lsrk": "7f8e291f85456823c9ae174dbfda613fe26347e4a61e8ca69671e0754afb7eb4",
-          "tests": "4c65795cc34848b61c960aa59ee2d2100dd716f3150b04f72e4693274e066997",
+          "record.lsrk": "3a73134fc3de56654277d9d51227e9ab36b5bd0878449a199e42e77fbadc07ef",
+          "tests": "86ccaa6ee70b71a32aa71a87cdb3b307771dfd2ffc4ea81d0137eb1e72b497ec",
           "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
         },
         "command": [
@@ -445,7 +481,7 @@
           "--out",
           "../mutants.tsv"
         ],
-        "inputs_sha256": "4f2f6ae7dd6133d8be5e82fcf7a5e93326ebaa8ce22c487b8d4e440180da279a",
+        "inputs_sha256": "c94e3b4b9aecdfe7721e3de423979d2d0725c4bb69614ca0b7531f6120cc94a4",
         "seeded": 40,
         "refused": 39,
         "fast_refused": 39,
@@ -453,10 +489,10 @@
         "equivalent": [
           {
             "file": "record.lsrk",
-            "line": "70",
-            "was": "or",
-            "became": "and",
-            "source": "if n!=1 or q[item.core_counts]!=one or q[item.core_counts+1]!=item.frames: return 7"
+            "line": "77",
+            "was": "not agree",
+            "became": "true",
+            "source": "if not agree:"
           }
         ]
       },
@@ -527,6 +563,14 @@
       },
       {
         "command": "GV_BYPASS=gv_processor_record $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/19f41c030e716c36/out/admission-19f41c030e716c36 --exact processor::competing_refusals",
+        "exit": 101
+      },
+      {
+        "command": "GV_BYPASS=gv_processor_order $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/19f41c030e716c36/out/admission-19f41c030e716c36 --exact processor::ordered_blocks",
+        "exit": 101
+      },
+      {
+        "command": "GV_BYPASS=gv_processor_summary $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/19f41c030e716c36/out/admission-19f41c030e716c36 --exact processor::retained_columns",
         "exit": 101
       },
       {
@@ -614,6 +658,14 @@
         "exit": 101
       },
       {
+        "command": "GV_DAMAGE=gv_processor_order $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/ec1d294e38b1275f/out/admission-ec1d294e38b1275f processor_tests:: --test-threads=1",
+        "exit": 101
+      },
+      {
+        "command": "GV_DAMAGE=gv_processor_summary $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/ec1d294e38b1275f/out/admission-ec1d294e38b1275f processor_tests:: --test-threads=1",
+        "exit": 101
+      },
+      {
         "command": "GV_DAMAGE=gv_processor_mean $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/ec1d294e38b1275f/out/admission-ec1d294e38b1275f processor_tests:: --test-threads=1",
         "exit": 101
       },
@@ -662,7 +714,7 @@
   "standalone": {
     "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
     "sources": {
-      "observations.lsrk": "d9fa206fc533d54fd7020a0fa2e30ab9247eacd4098c427658c0af59f9199f8b",
+      "observations.lsrk": "440a148bc94a2f42c65d5e4e839cb81f1f472bbafc23e33f8d90ba47c5fd0110",
       "processor_record.lsrk": "160df5f1843fe58475fa8fbb8e119379b813075afc2c0b81a628af3666f86f4e",
       "processor_sample.lsrk": "d327864ccfbdb8a3d9e480a061b8b1365a5e73893c7849ca246ea4899ffe756d"
     },
@@ -677,9 +729,9 @@
         "--static-lib",
         "libprocessor.a"
       ],
-      "approved": 204,
-      "total": 353,
-      "residual": 149
+      "approved": 252,
+      "total": 505,
+      "residual": 253
     },
     "wasm32": {
       "command": [
@@ -692,9 +744,9 @@
         "-o",
         "processor.wasm"
       ],
-      "approved": 204,
-      "total": 353,
-      "residual": 149
+      "approved": 252,
+      "total": 505,
+      "residual": 253
     }
   },
   "rust_lines": {
@@ -702,8 +754,8 @@
     "gpu/vulkan/tests/support/processor_tests.rs": 720
   },
   "controls": {
-    "entries": 9,
-    "skips_refused": 9,
-    "corruptions_refused": 9
+    "entries": 11,
+    "skips_refused": 11,
+    "corruptions_refused": 11
   }
 }

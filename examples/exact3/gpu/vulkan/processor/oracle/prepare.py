@@ -64,14 +64,23 @@ def records(source, harvest):
             source = source.replace(key, key.replace("fn ", "fn original_"))
         else:
             source = replace_body(source, key, "")
-    if not harvest:
+    if harvest:
+        source = source.replace("pub fn summary(", "pub fn original_summary(")
+        i = source.index("pub fn original_summary(")
+        j = source.index("\n}",i)
+        raw = source[i:j].replace("b.busy()", "b.original_busy()").replace("b.estimate()", "b.original_estimate()")
+        source = source[:i]+raw+source[j:]+Path("oracle/summary.in").read_text()
+    else:
+        source = replace_body(source,"fn millions(", "")
+        source = replace_body(source,"pub fn summary(", "")
         start = source.index("/// What a process said of itself:")
         end = source.index("/// Reads a record's rows", start)
         source = source[:start]+source[end:]
     source = source.replace("    let mut processes: Vec", "    #[cfg(harvest)]\n    let mut processes: Vec")
     start = source.index("    for line in record.lines()")
     end = source.index("    for (line, fields) in later")
-    source = source[:start]+"""    let mut tape = Tape::new(frames);
+    source = source[:start]+"""    let mut order = block_order(record).into_iter();
+    let mut tape = Tape::new(frames);
     let parsed = (|| -> Result<(),String> {
 """ + source[start:end] + """
     Ok(())
@@ -96,12 +105,23 @@ def records(source, harvest):
                 #[cfg(harvest)] {
                     said(&mut processes, process).counting = Some(opened);
                 }""")
+    start = source.index("                let key = (process, workload, held, executor);")
+    end = source.index("                let read = block(cells",start)
+    source = source[:start]+"""                let number = read::<usize>(n).map_err(refused)?;
+                let Some(at) = order.next() else {
+                    return Err(refused("a set's blocks are numbered in order".into()));
+                };
+                if at == sets.len() {
+                    sets.push(Set {process:process.into(),workload:workload.into(),held,
+                                   executor:executor.into(),blocks:vec![]});
+                }
+""" + source[end:]
     start = source.index("                held_to(&read")
     end = source.index("                sets[at].blocks.push",start)
-    source = source[:start]+"""                tape.push(process, line, at, sets[at].blocks.len(), held, &read);
+    source = source[:start]+"""                tape.push(process, line, at, number-1, held, &read);
                 #[cfg(harvest)] {
                     let row = said(&mut processes, process);
                     tape.reference(held_to(&read, &sets[at], row, frames), row.most);
                 }
 """ + source[end:]
-    return source + Path("oracle/adapter/record.in").read_text()
+    return source + Path("oracle/adapter/record.in").read_text() + Path("oracle/adapter/sets.in").read_text()

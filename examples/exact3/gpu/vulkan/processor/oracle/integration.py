@@ -20,6 +20,7 @@ def compare(g, stage, s, bindings, expected):
     module = tests / "support/processor.rs"
     source = module.read_text()
     assert "fn original_" not in source and "fn held_to(" not in source
+    assert "fn millions(" not in source and "let known = sets.iter()" not in source
     # Preserve cfg and crate layout. The adapter sees the compiler's generated
     # bindings, without a copy of the original numeric implementations.
     g.run(["rustc","--edition=2024","-O","--crate-type=rlib","--crate-name","bridge",
@@ -38,6 +39,8 @@ def consumption(g, manifest, s, bindings, cases):
     # The check must observe damage after a successful ABI call. Keep the
     # return shape intact so a bad transport alone cannot satisfy this probe.
     effects = {
+        "summary": "q[0]=0;",
+        "order": "if q[0]>0 { q[0]=0; out_ret=17; }",
         "block": "q[0]=0;",
         "record": "if out_ret==0 && q[0]>0 { q[0]=0; out_ret=2; }",
         "mean": "q[1]=0;",

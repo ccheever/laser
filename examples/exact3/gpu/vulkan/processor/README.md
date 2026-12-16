@@ -8,7 +8,8 @@ observations that reached K and the controls that stayed in Rust.
 | Rust interface | K counterpart or oracle input | Owner and lifetime |
 |---|---|---|
 | States, mean_khz | gv_processor_mean | K finds the first matching old frequency and weighs deltas. The caller lends both snapshots. |
-| triple, summary | gv_processor_spread | K consumes a scratch column and publishes the median and extrema. Rust gathers optional columns, prints and joins cells. |
+| triple | gv_processor_spread | K consumes a scratch column and publishes the median and extrema. Rust prints the cells. |
+| summary, Block::millions | gv_processor_summary | K retains shared rows, computes the eight spreads, thread range and process and thread totals. Rust prints the returned cells. |
 | identities | gv_processor_identity | Rust splits cpuinfo into fields. K selects identity fields and the guest flag per part. |
 | Class, System including allowed, capacities, classes, greatest, identities, caches, guest and on | gv_processor_rank | Rust interns text and supplies observations. K chooses evidence, the core and the first missing or different reading. |
 | System::read, Sources::new, of, rows, hold, uncounted, begin | gv_processor_rank and host inputs | Rust owns files, affinity and clock snapshots for the reading. |
@@ -20,7 +21,7 @@ observations that reached K and the controls that stayed in Rust.
 | EXECUTORS, counted_row | gv_processor_exact | K computes exact integer spreads, including half cycles. Rust names executors and prints the result. |
 | sampling_row | gv_processor_sampling | K checks whole counts and computes cost and share. Rust supplies nanos and formats the row. |
 | Attempt::say, accepted, discarded, complete_row | Rust fixture protocol | Rust buffers lines until the decision and marks discarded lines before retry. |
-| Set including process, workload, held, executor and blocks, checked | GvProcessRecord, GvProcessorBlock, gv_processor_record | K checks typed process and block observations. The test parser owns strings, set reconstruction and printed row checks. |
+| Set including process, workload, held, executor and blocks, checked | GvProcessRecord, GvProcessorBlock, gv_processor_order, gv_processor_record | K owns set indices, block numbering, process evidence and block checks. Rust reconstructs the requested sets from K indices and checks printed rows. |
 | processor_tests.rs | typed replay and native adapter | Rust retains all tests and the frame judge. |
 
 The K exports use synchronous mutable u64 word loans. Numeric indices
@@ -49,7 +50,7 @@ build needs no Rust sources. Run from this directory with the group
 environment set. The lead's root build uses the same manifest.
 
 * [Numeric vectors](oracle/vectors) cover frequency snapshots and
-  floating columns. [Typed vectors](oracle/observations) add all seven
+  floating columns. [Typed vectors](oracle/observations) add all nine
   calls from [observations.lsrk](observations.lsrk) and
   [record.lsrk](record.lsrk). Each JSON line holds the symbol, input
   words, returned words and status. See [the adapter](oracle/adapter/)
@@ -66,12 +67,24 @@ environment set. The lead's root build uses the same manifest.
   observations use tags 0, 1 and 2. K retains offsets into the loan
   through the call. Core identifiers retain the full usize range. Core metadata
   uses a presence word. Block flags encode held in bit 0 and missing
-  start and end observations in bits 1 and 2. A process key is local to the record and a set key includes
+  start and end observations in bits 1 and 2. A process key is local to the record. The set key includes
   the workload, held state and executor. Status 0 accepts the prefix.
   Status 1 through 13 selects the first [diagnostic](oracle/adapter/record.in).
   The completed count locates its source line. Codes 14 and 15 reject
   malformed transport or storage exhaustion. Code 16 signals checked
   overflow when summing frame counts.
+* `gv_processor_order` receives a count slot, N result slots, then N
+  five-word headers (process, workload, executor, held state and printed
+  block number). The result gives the length of the accepted prefix
+  and its first-seen set indices. Code 17 signals bad numbering.
+* `gv_processor_summary` reads a 32-word header, N scratch words and N
+  22-word observations. The [conversion](oracle/adapter/sets.in) lists
+  their order. Word 31 carries checked overflow in bit 0 and the sign
+  convention for invalid floating operations in bit 1. Result word 0
+  marks the eight present spreads and three present pairs. Words 1
+  through 24 hold median, minimum and maximum bits per column. Words
+  25 through 30 hold thread extrema and both user/system totals.
+  Code 16 signals a checked total overflow.
 * [GvSample rows](oracle/samples.csv) give the 96 whole cycle observations
   of the synthetic two-executor record. Keys 0 through 3 denote free
   Vulkan, free wgpu, held Vulkan and held wgpu. Blocks start at one.
@@ -80,17 +93,17 @@ environment set. The lead's root build uses the same manifest.
   [The consumer](oracle/samples.lsrk) reads the frozen public type.
 * The native suite compares the complete passing test list on stock
   Rust and the overlay. The [stager](oracle/prepare.py) changes only
-  processor support in scratch. Rust owns grouping, text precision,
+  processor support in scratch. Rust owns text precision,
   rendering, file and thread operations, and the judge. Live Linux or
   Android observations and the lead's dependent run remain outstanding.
 
 ## Scaffolding
 
-The numeric oracle has 38 Rust lines. The typed harness has 321 Rust
-lines of additional inputs and 367 lines of Rust adapter fragments
+The numeric oracle has 38 Rust lines. The typed harness has 471 Rust
+lines of additional inputs and 454 lines of Rust adapter fragments
 including their comparison branches. The benchmark adds 39 Rust lines.
-Local Python staging and checks total 595 lines and K test helpers
-186 lines. Counts exclude common Vulkan infrastructure, generated
+Local Python staging and checks total 619 lines and K test helpers
+264 lines. Counts exclude common Vulkan infrastructure, generated
 bindings, generated replay code and copied Exact3 sources.
 
 ## Timing

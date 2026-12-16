@@ -6,8 +6,8 @@
       "processor.lsrk": "539e419ec5de2b33b202486a9831dbb3c16ee878e4269fb39cbac2fc26bf1f52",
       "processor_record.lsrk": "160df5f1843fe58475fa8fbb8e119379b813075afc2c0b81a628af3666f86f4e",
       "processor_sample.lsrk": "d327864ccfbdb8a3d9e480a061b8b1365a5e73893c7849ca246ea4899ffe756d",
-      "record.lsrk": "7f8e291f85456823c9ae174dbfda613fe26347e4a61e8ca69671e0754afb7eb4",
-      "tests": "4c65795cc34848b61c960aa59ee2d2100dd716f3150b04f72e4693274e066997",
+      "record.lsrk": "3a73134fc3de56654277d9d51227e9ab36b5bd0878449a199e42e77fbadc07ef",
+      "tests": "86ccaa6ee70b71a32aa71a87cdb3b307771dfd2ffc4ea81d0137eb1e72b497ec",
       "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
     },
     "command": [
@@ -30,7 +30,7 @@
       "--out",
       "../mutants.tsv"
     ],
-    "inputs_sha256": "4f2f6ae7dd6133d8be5e82fcf7a5e93326ebaa8ce22c487b8d4e440180da279a",
+    "inputs_sha256": "c94e3b4b9aecdfe7721e3de423979d2d0725c4bb69614ca0b7531f6120cc94a4",
     "seeded": 40,
     "refused": 39,
     "fast_refused": 39,
@@ -38,10 +38,10 @@
     "equivalent": [
       {
         "file": "record.lsrk",
-        "line": "70",
-        "was": "or",
-        "became": "and",
-        "source": "if n!=1 or q[item.core_counts]!=one or q[item.core_counts+1]!=item.frames: return 7"
+        "line": "77",
+        "was": "not agree",
+        "became": "true",
+        "source": "if not agree:"
       }
     ]
   },

@@ -126,3 +126,81 @@ pub fn test_gv_processor_block_zero_ties() -> bool:
 	if gv_processor_block(edit q: q.as_mut_slice())!=0 or q[2]!=0: return false
 	q[2]=1
 	return gv_processor_block(edit q: q.as_mut_slice())==0 and q[2]==9223372036854775808
+
+pub fn test_gv_processor_order_loan() -> bool:
+	facets fuel
+	var q: FixedArray[u64,7]=fixed_new()
+	if gv_processor_order(edit q: q.as_mut_slice().take_mut(0))!=14: return false
+	if gv_processor_order(edit q: q.as_mut_slice().take_mut(6))!=14: return false
+	q[5]=2
+	q[6]=1
+	if gv_processor_order(edit q: q.as_mut_slice())!=14: return false
+	q[5]=1
+	if gv_processor_order(edit q: q.as_mut_slice())!=0 or q[0]!=1: return false
+	q[6]=18446744073709551615
+	return gv_processor_order(edit q: q.as_mut_slice())==17 and q[0]==0
+
+pub fn test_gv_processor_record_capacity_loan() -> bool:
+	facets fuel
+	var q: FixedArray[u64,9]=fixed_new()
+	q[7]=1
+	q[8]=4294967296
+	if gv_processor_record(edit q: q.as_mut_slice())!=14: return false
+	q[8]=4294967295
+	if gv_processor_record(edit q: q.as_mut_slice())!=0: return false
+	q[8]=18446744073709551615
+	return gv_processor_record(edit q: q.as_mut_slice())==0
+
+pub fn test_gv_processor_summary_loan() -> bool:
+	facets fuel
+	var q: FixedArray[u64,55]=fixed_new()
+	if gv_processor_summary(edit q: q.as_mut_slice().take_mut(31))!=14: return false
+	if gv_processor_summary(edit q: q.as_mut_slice().take_mut(54))!=14: return false
+	q[31]=4
+	if gv_processor_summary(edit q: q.as_mut_slice())!=14: return false
+	q[31]=3
+	for i in 0..<22:
+		if i!=5 and i!=7 and i!=9 and i!=11 and i!=13 and i!=16 and i!=19: continue
+		q[33+i]=2
+		if gv_processor_summary(edit q: q.as_mut_slice())!=14: return false
+		q[33+i]=1
+	for j in 47..<49:
+		q[j]=4294967296
+		if gv_processor_summary(edit q: q.as_mut_slice())!=14: return false
+		q[j]=4294967295
+	if gv_processor_summary(edit q: q.as_mut_slice())!=0: return false
+	return q[0]==2047 and q[25]==4294967295 and q[26]==4294967295
+
+pub fn test_gv_processor_summary_sums() -> bool:
+	facets fuel
+	var q: FixedArray[u64,78]=fixed_new()
+	q[31]=1
+	q[50]=1
+	q[51]=18446744073709551615
+	q[72]=1
+	if gv_processor_summary(edit q: q.as_mut_slice())!=0 or q[27]!=q[51]: return false
+	q[73]=1
+	if gv_processor_summary(edit q: q.as_mut_slice())!=16: return false
+	q[31]=0
+	return gv_processor_summary(edit q: q.as_mut_slice())==0 and q[27]==0
+
+pub fn test_gv_processor_summary_nan_order() -> bool:
+	facets fuel
+	var q: FixedArray[u64,78]=fixed_new()
+	// Busy is 0/0 for the first row and 1/1 for the second.
+	q[57]=4607182418800017408
+	q[58]=4607182418800017408
+	if gv_processor_summary(edit q: q.as_mut_slice())!=0: return false
+	if q[5]!=q[57] or q[6]!=9221120237041090560: return false
+	q[31]=2
+	if gv_processor_summary(edit q: q.as_mut_slice())!=0: return false
+	if q[5]!=9221120237041090560 or q[6]!=q[57]: return false
+	// Explicit wall NaNs override the host convention for invalid operations.
+	q[35]=q[57]
+	q[36]=9221120237041090560
+	if gv_processor_summary(edit q: q.as_mut_slice())!=0: return false
+	if q[5]!=q[57] or q[6]!=9221120237041090560: return false
+	q[31]=0
+	q[36]=18444492273895866368
+	if gv_processor_summary(edit q: q.as_mut_slice())!=0: return false
+	return q[5]==9221120237041090560 and q[6]==q[57]

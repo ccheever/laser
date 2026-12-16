@@ -188,3 +188,55 @@ fn competing_refusals() {
         }
     }
 }
+
+#[test]
+fn ordered_blocks() {
+    let mut record = String::new();
+    for key in ["1\tw\tfree\ta","2\tw\tfree\ta","1\tx\tfree\ta","1\tw\theld\ta","1\tw\tfree\tb"] {
+        record.push_str(&format!("# block\t{key}\t1\n"));
+    }
+    record.push_str("# block\t1\tw\tfree\ta\t2\n");
+    assert_eq!(block_order(&record), [0,1,2,3,4,0]);
+    for bad in [0,1,2,4,usize::MAX] {
+        let s=format!("{record}# block\t1\tw\tfree\ta\t{bad}\n# block\t1\tw\tfree\ta\t3");
+        assert_eq!(block_order(&s),[0,1,2,3,4,0]);
+    }
+    assert!(block_order("").is_empty());
+}
+
+#[test]
+fn retained_columns() {
+    let base = Block {
+        frames:2, times:[1.,2.,1.], drained:2., ends:[Some(1);2], cores:vec![(1,2)], changes:0,
+        mhz:Some(2.5), capacity: Some(5.), switches:None, clocks:[None;2],
+        counted:[Some([u64::MAX,2,2]),Some([3,2,2])], threads:Some([8,9]),
+        spent:[Some([u64::MAX,9]),Some([6,2])],
+    };
+    summary("empty",&[]);
+    summary("one",std::slice::from_ref(&base));
+    for k in 0..12 {
+        let mut b=base.clone();
+        b.frames=u64::MAX;
+        b.times=[8.,16.,8.];
+        b.drained=16.;
+        b.threads=Some([u32::MAX,0]);
+        b.spent[1]=Some([1,u64::MAX]);
+        match k {
+            0 => b.capacity=None,
+            1 => b.mhz=None,
+            2 => b.counted[0]=None,
+            3 => b.counted[1]=None,
+            4 => b.threads=None,
+            5 => b.spent[0]=None,
+            6 => b.spent[1]=None,
+            7 => b.times=[-0.,1.,1.],
+            9 => b.drained=-f64::NAN,
+            10 => b.capacity=Some(-f64::NAN),
+            8 => {b.mhz=Some(0.); b.capacity=Some(0.); b.counted=[Some([0,0,0]);2];},
+            _ => {}
+        }
+        summary("pair",&[base.clone(),b.clone()]);
+        summary("odd",&[b.clone(),base.clone(),b]);
+    }
+    summary("large",&vec![base;34]);
+}

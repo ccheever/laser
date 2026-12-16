@@ -64,7 +64,8 @@ def harvest(entries):
     seed, count, reasons = re.search(r"observations (\d+) (\d+) (\[.*\])", log).groups()
     totals = json.loads(reasons)
     assert int(count) >= 1_000_000 and len(totals)==14 and min(totals)>0 and sum(totals)==int(count)
-    stream = dict(seed=int(seed), identity_inputs=int(count), record_inputs=int(count), results=totals)
+    stream = dict(seed=int(seed), identity_inputs=int(count), order_inputs=int(count),
+                  summary_inputs=int(count), record_inputs=int(count), results=totals)
     args = [binary, "processor", "--test-threads=1", "--skip", generated]
     output = run(args, "typed-native", env={"GV_TRACE":str(trace)})
     tests = re.findall(r"^test (processor_tests::\w+) \.\.\. ok$", output, re.M)

@@ -20,6 +20,11 @@ fn generated_observations() {
         let cpu = format!("processor: {i}{delim}{key}: {state}\u{2003} {value}\n{key}: second\nflags: {value}\nflags: hypervisor");
         let (names, guest) = identities(&cpu);
         std::hint::black_box((names, guest));
+        let who = pick(13);
+        let last = [0,1,2,usize::MAX][(state%4) as usize];
+        let held = if who & 1 == 1 {"held"} else {"free"};
+        let header = format!("# block\t{state}\tw\tfree\tx\t1\n# block\t{state}\tw\t{held}\tx\t{last}");
+        std::hint::black_box(block_order(&header));
         let mode = i % 14;
         let f = u32::try_from(state & 0xffff_ffff).unwrap().max(1);
         let cap = u32::try_from(pick(19)).unwrap();
@@ -44,6 +49,15 @@ fn generated_observations() {
             10|13 => b.counted[usize::from(mode==13)]=Some([state,2,1]),
             _ => unreachable!(),
         }
+        let mut sample=b.clone();
+        sample.threads=Some([cap,f]);
+        sample.spent=[Some([state,cap.into()]),Some([state.reverse_bits(),state])];
+        sample.mhz=Some(f64::from(cap));
+        sample.times=[f64::from(f),f64::from(f)+1.,1.];
+        if pick(26)>0 {b.threads=Some([f,cap]);}
+        if pick(11)>2 {b.mhz=Some(f64::from(f));}
+        if pick(44)>1 {b.spent=[Some([state,1]),Some([2,state])];}
+        std::hint::black_box(summary("generated",&[sample,b.clone()]));
         let mut tape=Tape::new(f);
         tape.cores("p",p.most,Some(&p.capacities));
         tape.counters("p",p.counting.unwrap());
