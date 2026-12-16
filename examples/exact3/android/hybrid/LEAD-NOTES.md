@@ -318,8 +318,8 @@ the encoded projection separately from the ordered open dialogs.
 
 ## Handoff after 9980dd6e74
 
-The lead owns dialogs and shared files. Every other group has its own
-directory and may adopt the following interfaces independently. Add
+The lead maintains shared files. Dialogs adopted the stack, frame
+store and invoker queue. Other groups can adopt them independently. Add
 the named API file to your join.txt using a relative path such as
 `../shared/rows_api.lsrk`. Put dependencies before their callers and
 keep the current group implementation files in the list. The release

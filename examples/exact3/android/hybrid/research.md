@@ -1617,3 +1617,53 @@ accepted 517,097. A separate million comparison sequences exercised
 499,352 refused posts, 250,189 fences and 500,648 loader pumps.
 The engine is the authority for the verdict. The independent turn
 oracle uses the engine's original enum to construct the expected order.
+
+## Combined results after the dialog handoff
+
+The combined run on compiler `3214567e49` rebuilt all fourteen
+groups with zero standalone cache hits. Each independent report
+matched the corresponding group receipt. All 31 record imports and
+four joined sum cases passed. The joined release passed on native
+and wasm32. Lean approvals rose from 3,666 to 3,694 on each, with
+2,869 residual checks. The independent dialog approval count rose
+to 450. No group lost approvals.
+
+The unmodified Rust adapter suite passed 178 cases with 12 ignored.
+The alternate tab suite passed 12 with one ignored. The joined build
+now calls the dialog stack count from the session. The table counts
+each group's three-arm tests once, including the lead's 15 bypass
+checks only once in the last column. A bypass intentionally replaces
+one K answer and must fail its Rust control.
+
+| Group | Three-arm tests | Wasm vectors | Native comparisons | Directed refusals | Mechanical refusals | Mechanical trials | Bypass refusals |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| lead | 9 | 768 | 4,000,000 | 23 | 569 | 577 | 15 |
+| effects | 13 | 385 | 4,000,000 | 12 | 158 | 160 | 32 |
+| text | 12 | 277 | 2,000,000 | 8 | 126 | 128 | 9 |
+| motion | 10 | 125 | 1,000,000 | 12 | 102 | 106 | 14 |
+| colours | 16 | 507 | 3,000,000 | 21 | 108 | 110 | 16 |
+| media | 15 | 386 | 4,000,000 | 14 | 124 | 128 | 12 |
+| views | 9 | 236 | 2,000,000 | 12 | 93 | 96 | 7 |
+| navigation | 13 | 586 | 1,000,000 | 14 | 128 | 128 | 0 |
+| dialogs | 18 | 340 | 3,000,000 | 23 | 243 | 246 | 42 |
+| delta | 16 | 2,579 | 2,000,000 | 20 | 129 | 130 | 24 |
+| flight | 7 | 293 | 1,000,000 | 16 | 88 | 88 | 21 |
+| session | 7 | 255 | 1,000,000 | 18 | 85 | 86 | 10 |
+| window | 8 | 64 | 1,000,000 | 16 | 80 | 82 | 11 |
+| jni | 6 | 82 | 4,000,000 | 20 | 90 | 90 | 13 |
+| Total | 159 | 6,883 | 33,000,000 | 229 | 2,123 | 2,155 | 226 |
+
+Separate from these totals, the shared run recorded all 36 modules,
+including faces and retained. The 117 tests passed on all three arms
+and wasm32. Native comparisons totalled 36 million. The 71 shared
+files have 4,119 refusals in 4,235 mechanical edits. The survivor
+ledgers explain the 116 equivalent shared edits and 32 group edits.
+The normal run checks the archives. The changed implementations and
+vectors were swept separately.
+
+The dialog source moved from partial to complete at rung 2. Its
+932 lines join 473 lines from video and vectors in the earlier
+storage work. This change leaves both dialog test files at rung 0.
+The APK journey is ignored and the source and build assertions
+have no corresponding K operation. The workspace still has no Cargo
+dependent for the required downstream test.
