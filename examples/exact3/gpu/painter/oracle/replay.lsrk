@@ -86,7 +86,7 @@ fn gp_replay(mode: u32,src: Slice[u32],credit,left: u64,answer: Slice[u8],refuse
 			dst[1+j*2]=pt[0]
 			dst[2+j*2]=pt[1]
 		dst[0]=keys[0]
-		size=7+as_u64(gp_decorations(run: src,edit dst: dst.as_mut_slice().tail_mut(7)))
+		size=7+as_u64(gp_decorations(run: src,arm: false,edit dst: dst.as_mut_slice().tail_mut(7)))
 	if mode==17:
 		var pixels: FixedArray[u8,48]=fixed_new()
 		let count=src[0]
