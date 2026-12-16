@@ -139,5 +139,7 @@ pub fn test_ct_bitmap_domain() -> bool:
 	if not ct_mark(edit a:,mask: 1,first: 65537,last: 65536): return false
 	if ct_mark(edit a:,mask: 1,first: 65536,last: 65536): return false
 	if not ct_mark(edit a:,mask: 1,first: 65535,last: 65535): return false
+	// A missing upper guard would read the first bit of the next bank.
+	a[1024]=1
 	if not ct_bit(a:,bank: 0,gid: 65535) or ct_bit(a:,bank: 0,gid: 65536): return false
 	return true
