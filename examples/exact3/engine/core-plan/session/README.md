@@ -1385,3 +1385,16 @@ next request.
 
 Trace 183 uses the five original methods and providers that can
 refuse settlement. The public probes also call the real data book.
+
+## Modal bounds
+
+Op 184 tests the saved modal map across a style turn. The style
+provider lends ascending group IDs and packed positive point units
+with room for one more pair. K checks the loan, compares the rounded
+pair and stages an insertion, replacement or removal using the shared
+pane table. Absent routers, group zero, invalid dimensions, no mounted
+state and unchanged pairs preserve their original precedence.
+The provider applies the trial image and may also discard stale groups
+or change saved styles. K consumes the acknowledgment once and directs
+restoration of the complete style snapshot on failure. The persistent
+map and the style callbacks still belong to the styles provider.

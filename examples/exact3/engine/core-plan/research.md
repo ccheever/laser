@@ -2223,3 +2223,14 @@ declared focus field. Flipping bit 16 exercises both insertion
 and withdrawal. The existing public page suite retains the
 unsubscribed changes. The first private test named a variable
 `fail`, which is reserved. The corrected test uses `refused`.
+
+## Saved modal bounds
+
+The optional pair in turns.rs is only part of the transaction.
+apply_column_styles can remove stale groups and change the saved
+styles. Reversing a single edit on refusal would lose those changes
+to the old image. The adapter lends the complete ordered partition
+to shared/panes.lsrk and retains the original provider snapshot until
+K consumes the reply. The oracle compiles the original method with
+a recording projection to observe the trial map before any filtering.
+The public modal calls still use the real projection.

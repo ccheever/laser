@@ -1077,3 +1077,13 @@ EDITS.update({
     "host_restore_window": ("if kind==2: return 13", "if kind==2: return 17"),
     "host_restore_clock": ("if live: return 14", "if live: return 17"),
 })
+
+EDITS.update({
+    "bound_map_before": ("msg[6]=cp_pane_bounds(state:, rows:, group:)", "msg[6]=0"),
+    "bound_map_group": ("words[2*i]=item.key", "words[2*i]=as_u64(group)"),
+    "bound_map_value": ("words[2*i+1]=item.modal", "words[2*i+1]=next"),
+    "bound_map_input": ("key<=last or key>0xffffffff", "key<last or key>0xffffffff"),
+    "bound_map_reserve": ("msg[6]>=as_u64(words.len/2)", "msg[6]>as_u64(words.len/2)"),
+    "bound_map_ack": ("if applied: return 0\n\tmsg[0]=0", "if not applied: return 0\n\tmsg[0]=0"),
+    "bound_map_clear": ("msg[5]=0\n\tif applied:", "msg[5]=1\n\tif applied:"),
+})

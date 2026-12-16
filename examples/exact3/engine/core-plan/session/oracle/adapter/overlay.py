@@ -80,25 +80,44 @@ def install(root):
         msg[2] = self.state.as_ref().is_some_and(|s| s.action_hook.is_some()) as u64;
         assert_eq!(self.port.call(15, &mut msg), 0);
         msg[0] != 0""")
-    replace(directory / "turns.rs", "        if modal_group == 0", "        let snapshot = state.split_saved_styles.clone();", """        let state = self.state.as_mut();
-        let prior = state.as_ref().and_then(|s| s.split_saved_styles.modal_bounds.get(&modal_group).copied());
+    replace(directory / "turns.rs", "        if modal_group == 0", "\n    }", """        let state = self.state.as_mut();
+        let mut words = Vec::new();
+        if let Some(s) = state.as_ref() {
+            for (&key, &(w, h)) in &s.split_saved_styles.modal_bounds {
+                words.extend([u64::from(key), (w as u64) << 32 | h as u64]);
+            }
+        }
+        let count = words.len() / 2;
+        words.extend([0, 0]);
         let (w, h) = bounds.unwrap_or_default();
         let mut msg = [
             modal_group as u64, self.plan.router.is_some() as u64, bounds.is_some() as u64,
-            w.to_bits() as u64, h.to_bits() as u64, 1,
-            prior.map_or(0, |(w,h)| (w as u64) << 32 | h as u64),
+            w.to_bits() as u64, h.to_bits() as u64, 1, count as u64,
         ];
-        match super::port::native::ffi::cp_session_bounds(state.is_some(), &mut msg).unwrap() {
+        match super::port::native::ffi::cp_session_bound_map(state.is_some(), &mut words, &mut msg).unwrap() {
             0 if msg[0] == 0 => return Ok(false),
             0 => (),
             5 => return Err(exact_core::CoreVerdict::Refused(
                 exact_core::RefusalCause::Fault(exact_core::CoreFault::InvalidPlan),
             )),
+            6 => return Err(exact_core::CoreVerdict::ResourceExhausted),
             code => panic!("modal status {code}"),
         }
-        let next = (msg[1] != 0).then_some(((msg[1] >> 32) as i32, msg[1] as i32));
         let state = state.unwrap();
-""")
+        let snapshot = state.split_saved_styles.clone();
+        state.split_saved_styles.modal_bounds = words[..2 * msg[6] as usize].chunks_exact(2)
+            .map(|p| (p[0] as u32, ((p[1] >> 32) as i32, p[1] as i32))).collect();
+        let geom = state.split_geometry.unwrap_or_default();
+        let plan = &self.plan;
+        let result = self.core.turn(|turn| super::splits::apply_column_styles(plan, state, None, turn, geom));
+        match super::port::native::ffi::cp_session_bound_reply(result.is_ok(), &mut msg).unwrap() {
+            0 => Ok(true),
+            7 => {
+                state.split_saved_styles = snapshot;
+                result.map(|()| false)
+            }
+            code => panic!("modal reply {code}"),
+        }""")
     replace(hooks, "            state.open_modals.retain(|m| m != id);", "\n        }",
             "            self.port.modal(id, true, &mut state.open_modals);")
     replace(state, "        let before = state.open_modals.len();", "\n    }",

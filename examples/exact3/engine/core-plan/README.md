@@ -193,8 +193,8 @@ continues to supply the remaining plan and session behavior.
 
 Scaffolding counts exclude TSV vectors and generated bindings. The
 root oracle has 5,128 lines and the index Rust adapter has 624. The
-session oracle has 14,851 lines and its adapter has 4,229 lines of Rust
-and 2,087 lines of Python. The unchanged regions fixture adds 134 lines
+session oracle has 14,987 lines and its adapter has 4,229 lines of Rust
+and 2,106 lines of Python. The unchanged regions fixture adds 134 lines
 of Rust and 10 lines of Python. The unchanged route table adapter adds
 171 Rust lines. Shell launchers are separate. These counts
 earn no source coverage.
@@ -1232,7 +1232,7 @@ earn no source coverage.
 | `Session::set_native_button_sizing` | `cp_session_set_native_button_sizing` | session |
 | `Session::set_layout_env_revision` | `cp_session_set_layout_env_revision` | session |
 | `Session::resize_roots` | `cp_session_resize_roots` | session |
-| `Session::set_modal_container_bounds` | `CpSession.send` 18 for the decision and proposed pair | session |
+| `Session::set_modal_container_bounds` | `cp_session_bound_map` and `cp_session_bound_reply` | session |
 | `Session::resize_session` | `cp_session_resize_geometry`, `cp_session_resize_edit`, `cp_session_resize` and `cp_session_resize_path` | session |
 | `Session::resize_sample` | `cp_session_resize_geometry`, `cp_session_resize_edit`, `cp_session_resize` and `cp_session_resize_path` | session |
 | `Session::resize_sample_using` | `cp_session_resize_geometry`, `cp_session_resize_edit`, `cp_session_resize` and `cp_session_resize_path` | session |

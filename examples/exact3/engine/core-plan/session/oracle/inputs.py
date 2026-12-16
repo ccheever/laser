@@ -648,6 +648,9 @@ use exact_core_plan::AdmissionSite;
             "crate::live_time::TimeContext::from_host_facts(&next)", "next.epoch_at_zero"))
     (work/"original_host.rs").write_text("impl<const DATA:bool> Session<'_,DATA> {\n"+"\n".join(methods)+"\n}")
     shutil.copy(Path(__file__).with_name("host_changes.rs"),work/"host_changes.rs")
+    pos=turns.index("    pub fn set_modal_container_bounds(")
+    (work/"original_bounds.rs").write_text("impl Session {\n"+turns[pos:turns.index("\n    }",pos)+6]+"\n}")
+    shutil.copy(Path(__file__).with_name("bound_map.rs"),work/"bound_map.rs")
     (work / "viewport_reference.rs").write_text("""
 fn original(inputs:&SessionInputs,space:Constraints,ios:bool,body:f32) -> ([f32;2],Sample,u32) {
 """ + body + width + """

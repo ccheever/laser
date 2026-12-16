@@ -11,7 +11,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead keeps session
-with 4,672 production K lines. The index handoff preserves 1,770
+with 4,713 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
 group is ready. Shared modules contain 2,585 production lines.
 Eighteen collaborator directories have landed through aa4e82d684. The
@@ -2095,3 +2095,28 @@ Native three-arm and wasm32 passed 632/632 including the new
 protocol refusal cases. LEAN certified 9,165/12,716 sites.
 The metadata build passed with 16 warnings initially and 15 after
 dropping the unused Demand import. No coverage row promoted.
+
+## Native integration through resize and linked evaluator selection
+
+The stock and overlay core-plan runs each passed 457 cases and
+failed app_and_declared_fixture_plans at census.rs:344 with
+"census differs at line 1". Both ledgers had the same SHA-256
+7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904.
+Both core-cost runs passed 25 and ignored six. The overlay held
+154,086 bytes at one row and 81,682,732 at ten thousand, 8,153 per
+added row. All 29,395 recorded observations matched, including
+the original method probes. All 29 live observations matched and
+40 injected failures were detected. Integration exited with
+"2 integration runs failed or diverged." Rung 3 remains open.
+
+## Modal bounds through the saved pane table
+
+The four new sequences record 80 edits and replies, including
+the pre-projection map and restoration on refusal. One of seven
+targeted changes initially survived (bound_map_reserve, 5/5).
+The malformed rows masked the missing slot check. A full valid
+partition now detects that change. The focused run passed 5/5
+and rejected all seven seeded changes. Both native and wasm32
+passed 637/637 across 30,755 observations. LEAN certified
+9,242/12,840 sites. The overlay metadata check passed with 15
+warnings. The persistent pane styles are still provider loans.
