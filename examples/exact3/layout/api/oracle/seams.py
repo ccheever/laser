@@ -96,6 +96,16 @@ def selection(path,*names):
     return "\n".join(parts)
 
 
+def shape_dispatch(folder):
+    private,fields,_=modules(Path("shared.lsrk").read_text())
+    (folder/"exchange.lsrk").write_text(fields)
+    shutil.copyfile("shared/postings.lsrk",folder/"postings.lsrk")
+    parts=["shared/shape_dispatch_tests.lsrk","text/vendor/base/text.lsrk",
+           "text/paragraph.lsrk","text/shaper.lsrk","shared/shape_dispatch.lsrk"]
+    text="\n".join(Path(p).read_text() for p in parts)
+    (folder/"dispatch.lsrk").write_text(consumer(text+"\n"+private,fields,module="exchange.lsrk"))
+
+
 def node_journal(isolated=False):
     parts=[selection("txn/owners/capture.lsrk","LaTxnNodeSave","la_txn_blank_node",
                      "la_txn_drop_styles","la_txn_save_node"),
@@ -273,6 +283,8 @@ def check():
     tests+="\n"+Path("text/intern.lsrk").read_text().split("record LaInlineCacheTable:")[0]
     tests+="\n"+Path("shared/glyph_hash.lsrk").read_text()
     tests+="\n"+Path("shared/line_holds.lsrk").read_text()
+    for path in ["text/paragraph.lsrk","text/shaper.lsrk","shared/shape_dispatch.lsrk"]:
+        tests+="\n"+Path(path).read_text()
     tests+="\n"+inline_cache()
     tests+="\n"+cold_context()
     tests+="\n"+Path("oracle/storage/cold_context_tests.lsrk").read_text()
@@ -311,9 +323,6 @@ def check():
                              "la_job_bucket","la_job_ticket_from","la_job_ticket_link","la_job_ticket_same",
                              "la_job_pending","la_layout_job_deliver_shaping","la_job_chunk","la_job_check_shape",
                              "la_job_shape_stage","la_job_stage_native","la_job_shape_finish")),
-            ("text/shaper",("la_shape_input_request","la_text_boundary","la_text_range","la_text_finite",
-                            "la_shape_request_is_valid","la_shape_request_accepts_font","la_shape_request_accepts_glyph",
-                            "la_shape_glyph_in_range","la_text_glyph","la_shape_request_accepts")),
             ("jobs/dispatch",("la_job_begin_diff",)),
             ("scene/receipt",("LA_SCENE_NONE","LaReceiptDiffJob","la_receipt_diff_job_new","la_receipt_diff_job_keep",
                               "la_receipt_diff_job_kept","la_receipt_diff_job_drop","la_scene_job_read","la_scene_job_write","la_scene_job")),
@@ -372,6 +381,7 @@ def check():
              "value[0]=0xffffffff","test_la_stock_slots"),
             ("replace_equality", r"op: action, edit pair:, context: ctx.as_slice\(\), query:, equal: la_trace_key_eq",
              "op: action, edit pair:, context: ctx.as_slice(), query:, equal: la_trace_wrong_eq", "test_la_entry_mask_0"),
+            ("replace_shape_level",r"features: 21, level: 1, script: 42, lang: 30, metric_revision: 0x300000001", "features: 21, level: 0, script: 42, lang: 30, metric_revision: 0x300000001", "test_la_shape_dispatch"),
             ("replace_glyph_writer",r"value: as_u64\(words\[11\+i\]\), bytes:", "value: 0, bytes:", "test_la_glyph_callbacks"),
             ("omit_line_share",r"if not la_interned_lines_retain\(tree:, edit store:, id: hold.id\): return false","if false: return false","test_la_line_view_lifetime"),
             ("replace_node_serial",r"owner.serial\+=1\n\tticket=LaNodeTicket","owner.serial+=2\\n\\tticket=LaNodeTicket","test_la_node_journal_depth"),

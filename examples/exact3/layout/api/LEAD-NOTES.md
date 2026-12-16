@@ -1738,3 +1738,12 @@ A LaNodeTicket selects the retained style and leaf save by job,
 transaction, ordinal and serial. Preserve the ticket through undo
 and keep the moved LaTxnNodeSave until its two providers finish.
 The old 16-word journal format is unchanged.
+
+### Text and jobs
+
+Use shared/glyph_hash.lsrk for the typed Hasher calls and
+shared/line_holds.lsrk for graph references and readers after removal.
+Use shared/shape_dispatch.lsrk and postings together for paragraph
+retention, named shaper calls and collector acknowledgement. See
+EXPORTS.md and their shared tests. The original owner formats remain
+unchanged.

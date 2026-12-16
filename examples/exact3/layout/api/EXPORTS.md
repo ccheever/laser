@@ -717,3 +717,26 @@ Each nonzero la_line_view_next result is a record offset. Use it with
 la_line_record_read and la_line_native_index, including after index
 removal. All spans expire with la_line_view_end. Each hold and each
 reader has one owner. Move the token on transfer.
+
+## ShapeParagraph, ShapedRun, Shaper and CollectShapes
+
+Include shared/shape_dispatch.lsrk alongside shared/postings.lsrk,
+the exchange sibling and the text owner's base text, paragraph and
+shaper files. The input and result use the published LaShapeParagraph,
+LaShapeInput and LaShapedRun layouts. Use the same session's text slots,
+byte store and posting rows. la_shape_issue retains the input before
+posting it. A failed post gives the reference back. Preserve the
+exclusive glyph and safety pages for each run.
+
+For a sealed post use la_shape_collect for each requested ticket.
+The collector receives row IDs in order. la_shape_batch_with calls a
+named poll on that exact range. It returns 0 on invalid input, 1 while
+the existing range is pending or 2 when the collector releases it.
+For la_shape_poll_with the named shaper receives the row ID and a
+single request. Use la_shape_request_from and la_shape_run_words inside
+the callback. The 13 and 10 word slices expire at return. Status 0
+refuses, 1 waits, 2 returns a run and 3 reports failure. The built-in
+synchronous example is la_shape_deterministic. Keep using the posting
+receiver and job checker for the returned run. la_shape_dispose replaces
+la_post_release for these rows. On 2 it also releases the paragraph
+and transfers the glyph and safety pages for disposal.

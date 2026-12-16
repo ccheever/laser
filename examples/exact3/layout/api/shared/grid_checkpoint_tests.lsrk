@@ -91,6 +91,11 @@ pub fn test_la_grid_checkpoint_boundaries() -> bool:
 		lanes[at+2]=1
 	if not la_grid_checkpoint_save(edit saved:, edit lanes: lanes.as_mut_slice().take_mut(as_u32(limit)), node:, run: 0, fragment: 0, index: 0, edit rows:, job: 17, arena: 5, slot: 0, a: a.as_slice(), edit list:): return false
 	if saved.checkpoint.item_idx!=0 or lanes[at+2]!=2: return false
+	if not la_grid_checkpoint_live(saved:, lanes: lanes.as_slice().take(as_u32(limit)), rows:): return false
+	list.count=1
+	if la_grid_checkpoint_finish(edit saved:, edit lanes: lanes.as_mut_slice(), edit rows:, edit list:): return false
+	if list.count!=1 or lanes[at+2]!=2 or saved.slot!=at: return false
+	list.count=0
 	for i in 0..<11:
 		var wrong=saved
 		var length: u32=96

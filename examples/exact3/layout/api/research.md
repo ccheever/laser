@@ -2230,3 +2230,22 @@ the retained allocation. The initial focused test used a one-word
 child store and correctly failed to lend a list. A two-word empty
 store exercises the intended zero-length prefix. The unchanged
 control now passes both this case and the 32 of 33 replacement.
+
+### Posted shape inputs
+
+A K collector received the original row ID twice, once on suspension
+and once on acknowledgement. A failed post restored the paragraph
+count. The caller appended to its copy of the input while the posting
+kept the original UTF-8 bytes. The deterministic shaper read the held
+paragraph in reverse cluster order after a yield. A corrupt safety
+span refused before transfer. Posting and cache release returned the
+paragraph only on the last hold. The focused K test passed all three
+arms. The pinned compiler refused callback parameters using direct
+record values and slices of records. The working parameter types are
+scalar slices with typed conversion at the call.
+
+The node journal caught all 40 seeded faults after adding exhausted
+serial, incorrect owner, stale count and reused row checks. The
+checkpoint sweep reached 37/40. A third run adds full-capacity and
+occupied-return tests. A size equal to the allocation high water
+mark cannot fit behind the store and block headers.

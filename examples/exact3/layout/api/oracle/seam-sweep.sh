@@ -15,6 +15,11 @@ elif [[ $1 = metal_manifest ]]; then
     cat "$testfile" > "$file"
     PYTHONPATH=oracle python3 -B -c 'from seams import metal_manifest; print(metal_manifest())' >> "$file"
     testfile=$file
+elif [[ $1 = shape_dispatch ]]; then
+    folder=$(mktemp -d "$TMPDIR/dispatch_XXXXXXXX")
+    trap 'rm -f "$folder"/{exchange,postings,dispatch}.lsrk; rmdir "$folder"' EXIT
+    PYTHONPATH=oracle python3 -B -c 'from seams import shape_dispatch, Path; import sys; shape_dispatch(Path(sys.argv[1]))' "$folder"
+    testfile=$folder/dispatch.lsrk
 elif [[ $1 = glyph_hash || $1 = line_holds ]]; then
     file=$(mktemp "$TMPDIR/line_XXXXXXXX.lsrk")
     trap 'rm -f "$file"' EXIT

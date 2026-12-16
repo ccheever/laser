@@ -38,8 +38,8 @@ Bookmark.overlays ordered view	map	layout/api/src/job/cold.rs	931	published
 LayoutJob	object	contract/cli/src/bake/layout.rs	632	published
 LineGlyph::hash	callback	layout/api/src/lines.rs	579	published
 LineRecord and interned list holds	payload	layout/api/src/lines.rs	579	published
-ShapeParagraph and ShapedRun	payload	layout/api/src/shaper.rs	461	open
-Shaper and CollectShapes	callback	layout/api/src/shaper.rs	461	open
+ShapeParagraph and ShapedRun	payload	layout/api/src/shaper.rs	461	published
+Shaper and CollectShapes	callback	layout/api/src/shaper.rs	461	published
 HeldAnswers and HeldFragment	payload	layout/api/src/incremental/revalidate.rs	449	open
 HeldMarks and validation heap	storage	layout/api/src/incremental/revalidate.rs	449	open
 LayoutCheckpoints future	object	layout/api/src/incremental/revalidate.rs	449	open
