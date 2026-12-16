@@ -28,6 +28,7 @@ pub record TeSelectionWidth:
 @export_abi
 pub fn te_intrinsic_used(used: f64, minimum, painted: bool, actual: i32) -> TeSelectionWidth:
 	let rounded=lu_saturating(px: used, mode: LU_CEIL)
+	if rounded.diagnostic!=0: return TeSelectionWidth(minimum: 2, raw: 0)
 	var typed=rounded.raw
 	if painted: typed=actual
 	else if lu_fits(used:, offer: 0.0) and typed>0: typed=0
@@ -35,9 +36,11 @@ pub fn te_intrinsic_used(used: f64, minimum, painted: bool, actual: i32) -> TeSe
 	return TeSelectionWidth(minimum: 0, raw: typed)
 
 @export_abi
-pub fn te_intrinsic_grow(width, indent, contribution: f64) -> f64:
+pub fn te_intrinsic_grow(width, indent, contribution: f64, arm: bool) -> f64:
 	let candidate=indent+contribution
-	if candidate>width: return candidate
+	if candidate>width or width!=width: return candidate
+	if arm and candidate==0.0 and width==0.0:
+		return f64_from_bits(f64_to_bits(candidate)&f64_to_bits(width))
 	return width
 
 pub record TeSelectionPen:

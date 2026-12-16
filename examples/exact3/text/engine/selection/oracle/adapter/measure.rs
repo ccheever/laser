@@ -18,6 +18,11 @@
                     self.settled=cursor.settled as usize;
                     self.next_tab=cursor.next_tab as usize;
                 }
+                4 => {
+                    assert!(budget.charge(1));
+                    self.x=f64::from_bits(cursor.x_bits);
+                    panic!("defined layout length: NanInput");
+                }
                 _ => unreachable!(),
             }
         }

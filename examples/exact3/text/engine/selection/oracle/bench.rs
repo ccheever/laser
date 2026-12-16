@@ -12,7 +12,7 @@ fn main() {
         let soft = i & 1 != 0;
         let extend = i & 2 != 0;
         sum += if k {
-            engine_k::te_offer(&a, soft, extend).unwrap()
+            engine_k::te_offer(&a, soft, extend,cfg!(target_arch="aarch64")).unwrap()
         } else {
             let h = SpacedHyphen {cell: 1, width: a[9]};
             te_width(a[0],a[1],&a[2..5],&[0.,0.,a[5],a[6]],

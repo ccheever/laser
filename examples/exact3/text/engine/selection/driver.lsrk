@@ -34,6 +34,9 @@ pub fn te_measure_tab(edit m: TeMeasure, at, fit: u32, paid: bool, prefix, settl
 	if at<m.settled or m.next_tab==0xffffffff: return 3
 	let x=f64_from_bits(m.x_bits)+(prefix-settled+left)
 	let advance=te_tab_advance(x:, interval:, minimum:)
+	if advance!=advance:
+		m.x_bits=f64_to_bits(x)
+		return 4
 	m.x_bits=f64_to_bits(x+(advance+right))
 	m.settled=at+1
 	m.next_tab+=1
@@ -87,6 +90,7 @@ pub fn te_selection_band(left, right, width: i32, indent: f64, tabs, rtl, applie
 @export_abi
 pub fn te_selection_probe(strut: f64, previous: i32) -> i32:
 	let rounded=lu_saturating(px: strut, mode: LU_CEIL)
+	if rounded.diagnostic!=0: return 0
 	var result=rounded.raw
 	if result<1: result=1
 	if result<previous: result=previous

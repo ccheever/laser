@@ -21,7 +21,7 @@ plan=runpy.run_path(str(section.folder/"stage.py"))
 tags={"hyphen":"hyphens","balance":"choices","lines":"offers","driver":"driver","intrinsic":"intrinsic"}
 units=["vendor/layout/unit/types.lsrk","vendor/layout/unit/lib.lsrk"]
 runner='cat support.txt "$1" replay.txt > unit.lsrk && "$LASER" test unit.lsrk --target=native64 --json'
-def sweep(name):
+def prepare(name):
     tag=tags[name]
     base=scratch/("sweep-"+name)
     base.mkdir(exist_ok=True)
@@ -46,10 +46,14 @@ def sweep(name):
             (name=="balance" and fun in ["te_selection_test_state","te_selection_event","test_te_selection_balance","test_te_selection_fallback"])):
             tests.append(block)
     (base/"replay.txt").write_text("\n"+"\n".join(tests))
+    return base,unit
+
+def sweep(name):
+    base,unit=prepare(name)
     cmd=runner.replace('"$1"',unit.name)
     digest=hashlib.sha256()
     for data in [compiler_pin().encode(),cmd.encode(),unit.read_bytes(),(base/"support.txt").read_bytes(),
-                 (base/"replay.txt").read_bytes(),Path(__file__).read_bytes()]:
+                 (base/"replay.txt").read_bytes()]:
         digest.update(hashlib.sha256(data).digest())
     dest=group/"oracle/sweeps"
     dest.mkdir(exist_ok=True)
@@ -57,10 +61,21 @@ def sweep(name):
     receipt=dest/(name+".sha256")
     def key():
         return digest.hexdigest()+" "+hashlib.sha256(ledger.read_bytes()).hexdigest()+"\n"
+    # Accept a prior full replay only for identical compiler, command,
+    # fragment, dependencies, vectors, old driver and ledger bytes.
+    previous=digest.copy()
+    previous.update(bytes.fromhex("aa24ec393281f42f26fcd5fe50307a597852e44da3007fabed87b780fe69e416"))
+    helper=(group.parent/"oracle/fast_replay.py").read_bytes()
+    (base/"fast_replay.py").write_bytes(helper)
+    (base/"quick.py").write_text("from fast_replay import run,Path,sys\nsys.exit(run(Path('unit.lsrk')))\n")
+    fast=cmd.split(" && ")[0]+" && python3 quick.py"
+    digest.update(hashlib.sha256(Path(__file__).read_bytes()+helper).digest())
+    if receipt.exists() and ledger.exists() and receipt.read_text()==key().replace(digest.hexdigest(),previous.hexdigest()):
+        digest=previous
     if not (receipt.exists() and ledger.exists() and receipt.read_text()==key()):
         output=scratch/(name+".tsv")
         result=subprocess.run(["kmutate",unit.name,"--root",".","--jobs","2","--max","40",
-            "--seed","1","--run",cmd,"--out",str(output)],cwd=base)
+            "--seed","1","--fast",fast,"--run",cmd,"--out",str(output)],cwd=base,env=dict(os.environ,TE_BASE=str(base)))
         assert result.returncode in (0,1) and output.exists()
         rows=output.read_text().replace(str(base)+"/","")
         assert len(rows.splitlines())>1

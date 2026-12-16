@@ -5,7 +5,7 @@ Wasm execution and native integration with exact-text and exact-text-balance.
 Use `./check.sh bench` for paired samples. The parent provides the frozen
 schema, layout units, base libm and shared oracle infrastructure. The portable join follows
 join.txt. The native join also reads native.txt. The invocation-scoped
-TeSelectionOwner is built separately by oracle/owner.py.
+TeSelectionOwner and TeSelectionLines are built separately by oracle/owner.py.
 
 ## Interface and ownership
 
@@ -18,12 +18,12 @@ Rust retains the types behind foreign IDs while the providers are linked.
 |---|---|---|
 | Settings, Default, applies, admit, admit_style, resolve_indent | TeSettings, te_settings_default, te_settings_admit, te_selection_applies | K admits styles in order. Rust retains the resolved indent and the settings handle. Layout owns properties and calc storage. |
 | Exclusions | TeExclusions, TeExclusionBand, te_band_probe | Host supplies intervals. Selection retries height and chooses the first fit. |
-| PlacedGlyph, PlacedAtomic, PlacedInline, PlacedTextRange | TePlacedGlyph, TePlacedAtomic, TePlacedInline, TePlacedTextRange | Paint still stages typed Rust payloads. The accepted line owns their spans. |
-| Line | TeLine | K chooses a winner. Rust releases rejected paints and transfers the typed result. |
+| PlacedGlyph, PlacedAtomic, PlacedInline, PlacedTextRange | TePlacedGlyph, TePlacedAtomic, TePlacedInline, TePlacedTextRange | K stores payloads and contiguous placement spans for refits and synchronous output. |
+| Line | TeLine | K chooses a winner and retains sealed frames. Rust converts the public result. |
 | CachedRuns, IntoIterator, Deref, DerefMut, Debug, Drop | TeCachedRuns, TeCachedRun, retirement queue | Prepared core holds runs. Rust provides borrowed access, formatting and FragmentArena destruction. |
 | Prepared::line_direction | te_line_direction | Selection borrows the resolved base at the first cell. |
 | Prepared::new, new_editable, try_new | te_settings_admit, te_preparation_step | Selection admits settings before preparation allocates the core and optional edit state. |
-| Prepared::min_content_width, max_content_width, minimum_line_width | te_intrinsic_step, te_minimum_width | Selection accumulates measured or painted contributions and rounds once. |
+| Prepared::min_content_width, max_content_width, minimum_line_width | te_intrinsic_step, te_minimum_width | K projects dense cell and style columns, clips cached run ranges, accumulates widths and rounds once. |
 | Prepared::job, layout, LineJob, Default, next | TeLineJob, te_line_job_next, te_selection_seek, te_selection_break | K drives publication, break lookup, candidate queues and refits. Rust holds the paint and drains the synchronous job. |
 | Measure, TabStop, CandidateAction | TeMeasure, te_tab_advance, te_classify_candidate | Selection updates only charged tabs and commits one action per candidate. |
 | following, Following, Following::shows | te_hyphen_step, TeFollowing, te_following, te_shows | Selection consumes flow and level loans. |
@@ -55,14 +55,21 @@ dereferenced. The prepared table and the shaper own that run.
 
 Rust still reads the prepared flow, styles, filters, boxes, runs and
 glyphs. It drives the provider calls, charges shared budgets, keeps
-Line and PaintJob values across yields, and retires CachedRuns. The
+balance fallback lines and PaintJob values across yields, and retires CachedRuns. The
 callback and storage limits are recorded in NOTES.md. The rows for
 lines.rs and lines/balance.rs remain partial.
+
+A TeSelectionLines session owns either one intrinsic projection, a refit
+cache or an output batch. The projection walks TeFlowSlot, TeCellColumn
+and TeRunRange arenas. Each published TeLine has a sealed TePlacementSpan.
+The adapter passes one placement per call. It preserves original source
+offsets as u64 and glyph floats by bits. The final text-range group
+reserves its exact count when returning to Rust.
 
 ## Scaffolding
 
 Physical line counts exclude the parent's tools, generated bindings,
-vendor code and shared records. Only the seven production K files count
+vendor code and shared records. Only the eight production K files count
 toward the implementation. All entries below are scaffolding.
 
 | Source | Lines |

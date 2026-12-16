@@ -45,7 +45,7 @@ def stage(engine):
         assert (engine.parent/path).read_bytes()==(src/"text/engine"/path).read_bytes()
 
 def check():
-    paths=[here/"shared/flow.lsrk", here/"flow/whitespace.lsrk"]
+    paths=[here/"shared/flow.lsrk", here/"flow/whitespace.lsrk",here/"flow/items.lsrk"]
     for name in order:
         paths.extend(members(name))
     source=assemble()+"\n"+"\n".join(fragment(p) for p in paths)

@@ -1,189 +1,232 @@
 {
-  "digest": "17b14fd8eaef6a0bd3db428ea8d9145279b4c2409ac62e5ca572ff31ab5b748a",
-  "refused": {
-    "extent": {
-      "failed": 1,
-      "source": "1bef6c4a902a2a8949ccbcc4c88b2cd2f09640aafe06f073245f04160b225510"
-    },
-    "hint": {
-      "failed": 4,
-      "source": "5fa8ce5e348160979077d127b8f7563744f510724dbde82dc2faf10658c85627"
-    },
-    "partition": {
-      "failed": 4,
-      "source": "09b0de8b0ebcb6cd7beb00cdd115855df655dff952a8df9020bf74f06ac8b47b"
-    },
-    "plain": {
-      "failed": 1,
-      "source": "4f096632128891a1e110420e20bd7bfad588e0065b0c269b3f0f59fbefdd9b68"
-    },
-    "fast_advance": {
-      "failed": 2,
-      "source": "da1968a5cafbe5bab8246d854d78337f1e969a4c168ebec94d84393bd4f3a21c"
-    },
-    "indent_total": {
-      "failed": 2,
-      "source": "c5b244dfa080dde5e1bcc303a6a33c7f752c71181de6033d261a585dbff1d0f0"
-    },
-    "default": {
-      "failed": 1,
-      "source": "1409ac8f91efc0f2b24e537190a03ca1322615072741f5c1b7dd49323869fc9d"
-    },
-    "admit": {
-      "failed": 1,
-      "source": "303d660edaf85a6b150a14697e90b2ae481e10c4008502afd5c9c81a24bbf182"
-    },
-    "omitted": {
-      "failed": 1,
-      "source": "fc2abc3b2aeb02c64f88d9128cc45f87a01fffa874b3ee61ed4981a86a6c9b5e"
-    },
-    "leading": {
-      "failed": 1,
-      "source": "72aeb58fc0cd27afb5fe1b67b67f6d80696454071ba330d147db84371fc1eb5a"
-    },
-    "atomic": {
-      "failed": 1,
-      "source": "1f9f9bb706d94e01f525ea44d532db15f38d4589ad2fc15079ab98c3ccab7bb0"
-    },
-    "wrap": {
-      "failed": 1,
-      "source": "91308531b845aa2788fa5948210e97aee250f91626ce28fe59c424d75533bccc"
-    },
-    "settle_tab": {
-      "failed": 2,
-      "source": "3d4d78c61c03456b1713a15269c358a1c623e38e1640380c92b1946bb81b80ba"
-    },
-    "retry": {
-      "failed": 3,
-      "source": "5a025187bfaacf7a19ebc4afdebe7f0a1621b2a3b807aeb4e61bdf1e65502a47"
-    },
-    "band": {
-      "failed": 2,
-      "source": "d3d9b0c37b087b84c8b79b003fecea02d510e418e79848f3351cdea6d7926c90"
-    },
-    "refit": {
-      "failed": 2,
-      "source": "bbcc1de13d4c5ddb99b7f1e26a3b67cc4e67f8e55fdbf8349fa70b6f0c8757e9"
-    },
-    "reuse": {
-      "failed": 1,
-      "source": "623aa2d708b47058f3512fd857456057fbc48253d84921dc608533bb52360f69"
-    },
-    "direction": {
-      "failed": 1,
-      "source": "ef310fff05cff8c3757bc3971d81bb040ad13a4772a41a229efcc6c90a9d9cb3"
-    },
-    "tab": {
-      "failed": 3,
-      "source": "85ff9556a01ed4287bbcf18947c3761945a6dc7f07f196d80c367340bf927611"
-    },
-    "stop": {
-      "failed": 1,
-      "source": "2303231ae6f71993fc932e8aaf7ff756e80d171382dea2de06ac6fafda622a5f"
-    },
-    "hang": {
-      "failed": 1,
-      "source": "3e28b61bba4c6e4081ec6acfa4315e1d33717ba14ec3e1d991a31b98cb968b61"
-    },
-    "force": {
-      "failed": 1,
-      "source": "246525c29d4614bb9efde54d46e3045c78a43b95931b170eb0b67e3ca2944e26"
-    },
-    "settled": {
-      "failed": 1,
-      "source": "0a8702c43c914cab8b36b67111cf79808226c496c12002bc38ec1a8f2f3b1a29"
-    },
-    "soft": {
-      "failed": 1,
-      "source": "c2b3280bc5bf959694b3fe92c2a5765dab5452e1a81107d8db32d3a1c65bb538"
-    },
-    "extend": {
-      "failed": 2,
-      "source": "c88abd2ccec4a95b79b1b08e99e81500de12a0ca6c921af4fa03848bb91c3327"
-    },
-    "length": {
-      "failed": 7,
-      "source": "258fda8ba2c7524a89e125ab09e748199946635a049af0e39cfd0025872d1314"
-    },
-    "order": {
-      "failed": 6,
-      "source": "735078fb0a591b4c0a9b58cb744b1a5d7d7837af0b55d73d80323f34318e6fc5"
-    },
-    "final": {
-      "failed": 3,
-      "source": "f9ea2da7ac882cfab3fa44e6dd28f093c6d748ae7f4e83db5d58cd269489ec58"
-    },
-    "greedy": {
-      "failed": 1,
-      "source": "02fca8fd6c712617ff9bf3651471a301d3275a03099220e4442f79e06b95fdbc"
-    },
-    "prefix": {
-      "failed": 1,
-      "source": "fa4879444467e0efe3adc6e808c6bdfe8ab42b4fca146042df076e5da47da0bb"
-    },
-    "trailing": {
-      "failed": 3,
-      "source": "b501db243e31ca41568b91f0476733dd37963654bdaab1f293ec15fe99c2c0a1"
-    },
-    "hanging": {
-      "failed": 6,
-      "source": "8bfa03284a4ac91b9459657460b545704e7b3bcc3ad4154e86d3ca71bc317fcf"
-    },
-    "visibility": {
-      "failed": 1,
-      "source": "00ca35f4e8403eb669d1228635e9a55298341cbef11e82431e194e6288345577"
-    },
-    "rounded": {
-      "failed": 8,
-      "source": "4e1fab9cbbc07d51500f8f024e4ee3655470414fbea62c98ce08d6696e970008"
-    },
-    "cluster": {
-      "failed": 7,
-      "source": "11b11c1354ff88dc3faf740d41c3a96ea4186268837874df714e16ea9abd1a79"
-    },
-    "rtl": {
-      "failed": 1,
-      "source": "f7fc619366ac1c6db5b1eca70c173c362b0a5ac210e2c0886556cc3666f5e6f5"
-    },
-    "chunk": {
-      "failed": 1,
-      "source": "f10fe1b49cdb194bf38a420d6da231b1b193d1e86dcc2f0a362bdf60e044acc7"
-    },
-    "pending": {
-      "failed": 1,
-      "source": "dc861ba825db80d2b123b506d3ba1d5580336a68e75fe215347327ee1644f477"
-    },
-    "fallback": {
-      "failed": 2,
-      "source": "17bed5c14e62ccd8ba1b2265de5cdad7ec5f53e5b1822deb3340182cefb54cb7"
-    },
-    "kept": {
-      "failed": 2,
-      "source": "55af9acbe56a79e528bb654433b6e70a0a8ccd040ac9e28fe30b86fdf4a4fe75"
-    },
-    "joined": {
-      "failed": 3,
-      "source": "bb728c6ed0bdc164787f29d8c9be96200cd941f53a54d44483e805604b526d3a"
-    },
-    "outside": {
-      "failed": 6,
-      "source": "6acc814da984bfad4afe1849a6811e1a5a87319edcda55d76fe68325da068bfc"
-    },
-    "piece": {
-      "failed": 2,
-      "source": "6f955119fabb6630cb37f29098e8c34c563762e41289d717222f4e5d962c6ace"
-    },
-    "gap": {
-      "failed": 2,
-      "source": "725e14a545ba17e66484e5b567e49bb29d93e256f443be47426e739f41cf57ce"
-    },
-    "advance": {
-      "failed": 2,
-      "source": "81e5c33933d349aee0ae42425c3183e78194b5f58abd9a2ae61f7172356af45a"
-    },
-    "displace": {
-      "failed": 2,
-      "source": "546c5bdf9db4181a06dea332318e3a48739ce20f16eb3656678c4a53426c00da"
-    }
+  "admit": {
+    "digest": "112126eeec367e18df43106b8d0968a8a608166fa9cf4032d32a716fdb60faeb",
+    "failed": 1,
+    "module": "driver"
+  },
+  "advance": {
+    "digest": "56fbebfeecaea6e87499fdccc58eee84ee86d42c74f215f74827d922b9c862de",
+    "failed": 1,
+    "module": "hyphen"
+  },
+  "atomic": {
+    "digest": "b62ca408a6fdfabc59c0a2d99f4c1189848a608ea2a4c13c24faa36f74dcdfe3",
+    "failed": 1,
+    "module": "driver"
+  },
+  "band": {
+    "digest": "08b127f7c07138401cd4c7be9c968afa3caf89c38a38ff706a93099c997fd555",
+    "failed": 1,
+    "module": "driver"
+  },
+  "chunk": {
+    "digest": "a775895a0f94e52bb6d1ce8630bbce827d6683a05bd34486a3b287d0b1befd84",
+    "failed": 1,
+    "module": "balance"
+  },
+  "cluster": {
+    "digest": "9bb08d3a88be76520c21c9a96182b280f6342652ae108d95f2d19854dc405ebb",
+    "failed": 1,
+    "module": "intrinsic"
+  },
+  "default": {
+    "digest": "3f388fdefa73feb4c20255cfde58723528e4344049924ab6678d592aab71d4d9",
+    "failed": 1,
+    "module": "driver"
+  },
+  "direction": {
+    "digest": "496765835ea0c64a339b450c5d63f2dd67e2e94cd560e786d7b8fcb784644e25",
+    "failed": 1,
+    "module": "lines"
+  },
+  "displace": {
+    "digest": "0a267b972a51902bcce3455e8559f8b8ca81c33483173261383559022ef4e180",
+    "failed": 1,
+    "module": "hyphen"
+  },
+  "extend": {
+    "digest": "f8d7e6fdb8c087cd8e6452a7c0260d3ce0dbde11bca56f3bd6f70c93537f27eb",
+    "failed": 1,
+    "module": "lines"
+  },
+  "extent": {
+    "digest": "a56bbcfe3751d8e6ec2ccba7b00499eef495a0f6401f14d8d8a2e35e44c2f5b4",
+    "failed": 1,
+    "module": "hyphen"
+  },
+  "fallback": {
+    "digest": "80d5f482da0398ee4656a7d6dcd78d7a89ebfb67dba0c2214233c217af19f518",
+    "failed": 1,
+    "module": "balance"
+  },
+  "fast_advance": {
+    "digest": "2384e8f486680a1384d3fcd6e8ba5720e9bdb94e26161546fad9bd040f26fcb9",
+    "failed": 1,
+    "module": "driver"
+  },
+  "final": {
+    "digest": "74b7826a34362da1b54d105bcef49d45c82510f739932710d9c251e0deb098d5",
+    "failed": 1,
+    "module": "balance"
+  },
+  "force": {
+    "digest": "faaee8208d6177baad5a515f36a31b6399540d2def365e5da295bfe586360156",
+    "failed": 1,
+    "module": "lines"
+  },
+  "gap": {
+    "digest": "3b415a757ee80c6f6d170b0e7c392e7cfd2f67bc7d54e43677daf6b79df1c8f6",
+    "failed": 1,
+    "module": "hyphen"
+  },
+  "greedy": {
+    "digest": "16cdc30a52d4a653121a660e1c87209b43e6e838056d60a2a7a3a7acb37b8af2",
+    "failed": 1,
+    "module": "balance"
+  },
+  "hang": {
+    "digest": "6a56e4b7ff9ca93c41bd38d337f53c6e036023e96a554ecfd0fa507f6c138bfc",
+    "failed": 1,
+    "module": "lines"
+  },
+  "hanging": {
+    "digest": "4e1306a6fdc5671792936cb51eee4508601445314c4d0edd75c5adf5b5406ca1",
+    "failed": 1,
+    "module": "hyphen"
+  },
+  "hint": {
+    "digest": "49e3201ff465fc9049139aa3cd13a2ad5f90029f9b6434da3b9f2a4611f95ec3",
+    "failed": 1,
+    "module": "driver"
+  },
+  "indent_total": {
+    "digest": "fea310e32dd540ff38011ca8e90b54e01f4c1880ab3d7d91e483e0b8000207b2",
+    "failed": 1,
+    "module": "driver"
+  },
+  "joined": {
+    "digest": "5268bb546df757db211009864534dc61cb5cfa170f32df6516073b9ff2895103",
+    "failed": 1,
+    "module": "hyphen"
+  },
+  "kept": {
+    "digest": "5e00b8fa4873c93a5a38fb03d091ef6cdc508c33e8d51e7a2b2ee91a5e23708a",
+    "failed": 1,
+    "module": "hyphen"
+  },
+  "leading": {
+    "digest": "c440d3aad595bfbec2ee37038be3095673b91bcb206153e6ce157ca3e21e7008",
+    "failed": 1,
+    "module": "driver"
+  },
+  "length": {
+    "digest": "b441b71f85d9f6901f438a75fa7a9fa12924110a296cb76beb44fa9253f62388",
+    "failed": 1,
+    "module": "balance"
+  },
+  "omitted": {
+    "digest": "c14b91d1009c39304e25b38fbf1e2a2308b47c906bd1e4026eb393eaee3982dc",
+    "failed": 1,
+    "module": "driver"
+  },
+  "order": {
+    "digest": "9aa0edf17ce5ccf9158345b9931eec38b2fc2b849b67a76b66c4649a28fae4fa",
+    "failed": 1,
+    "module": "balance"
+  },
+  "outside": {
+    "digest": "93e5bbe94c192e55dbae5aa1d1971382418e31d31531c8aaf80cf491834b24de",
+    "failed": 1,
+    "module": "hyphen"
+  },
+  "partition": {
+    "digest": "d3145c23dbc279f5e2393514e6406273ad1b3c424e1c8bb0c5da7863d87446e5",
+    "failed": 1,
+    "module": "driver"
+  },
+  "pending": {
+    "digest": "e90b6b20fc4114beea3942e1cc88ecf3209af27c4f08865596a3c168501668f4",
+    "failed": 1,
+    "module": "balance"
+  },
+  "piece": {
+    "digest": "3974c67e9c48a7ca7d25940a16555986e844469c6fe2ecc8f7af876944093ed2",
+    "failed": 1,
+    "module": "hyphen"
+  },
+  "plain": {
+    "digest": "dcb114a3a0906cd4c434bf04b660ddee7d68cdc0ea3edf2f9eb4c762fa39f78d",
+    "failed": 1,
+    "module": "driver"
+  },
+  "prefix": {
+    "digest": "5ddc2a5f2e07f549caee80e7eb16c7f4beeec876dc27e73630d56fc35ff212a0",
+    "failed": 1,
+    "module": "balance"
+  },
+  "refit": {
+    "digest": "14fc4557d1970102b365664d947e8820e3bdc297d0f250326f4e655d3b1a8e37",
+    "failed": 1,
+    "module": "driver"
+  },
+  "retry": {
+    "digest": "948f462dfadb75e4054008652a626da0263f9119013f929e81d2f014b621aac3",
+    "failed": 1,
+    "module": "driver"
+  },
+  "reuse": {
+    "digest": "00ab68cae7385b4ffddff2f97e1dffc220b0b9484b86a55b1fdeebf584077583",
+    "failed": 1,
+    "module": "driver"
+  },
+  "rounded": {
+    "digest": "fd23fed634a045644311f2767155f4c0fb019422b65d4e516d50b41536802ae5",
+    "failed": 1,
+    "module": "intrinsic"
+  },
+  "rtl": {
+    "digest": "bb1a292cfb6273453776ed879210b6e345f9ab09a9c8815f2cb8a29f4896b310",
+    "failed": 1,
+    "module": "intrinsic"
+  },
+  "settle_tab": {
+    "digest": "1ae2c2916e2ec7e73d6040c60e0030b8f93f71a738ad65d6b55e892c026f705e",
+    "failed": 1,
+    "module": "driver"
+  },
+  "settled": {
+    "digest": "019edb5a373beb4ca32952b72047423de159b46837fe2f76e243a0d9911b420c",
+    "failed": 1,
+    "module": "lines"
+  },
+  "soft": {
+    "digest": "d8d9ef9bae37df97f17f3f128b3af32484572db7ad46568dcaf412594aa44985",
+    "failed": 1,
+    "module": "lines"
+  },
+  "stop": {
+    "digest": "c2589e881c5bd0a8e15574ae7bd9dd3d0b1f9abc0cb4ccf8aafce2a0cbdd59d3",
+    "failed": 1,
+    "module": "lines"
+  },
+  "tab": {
+    "digest": "3ed0d45829344acbd5e5befc8401a8e7d69999cb1b60ff29a68976322e154d32",
+    "failed": 1,
+    "module": "lines"
+  },
+  "trailing": {
+    "digest": "e638bdedcbb253ff0f2bf628a9ede7884d3c82cfea0bf17ab8c8da1bd473c43e",
+    "failed": 1,
+    "module": "hyphen"
+  },
+  "visibility": {
+    "digest": "efe809094c7b7ac427a41f910bfeff14fda31fcdb722fdc194440ea3388405f5",
+    "failed": 1,
+    "module": "hyphen"
+  },
+  "wrap": {
+    "digest": "d28797e635678d1e19b1cb85a8b8eef5879bb77cafa105584a69bc1786c2592e",
+    "failed": 1,
+    "module": "driver"
   }
 }

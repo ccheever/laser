@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+payload.lsrk	84	1	base>1 or levels.len!=0	true	refused	2	if base>1 or levels.len!=0: return 255
+payload.lsrk	85	1	not	(removed)	refused	2	if not compact:
+payload.lsrk	90	1	or	and	refused	2	if slots.len!=columns.len or slots.len!=hanging.len: return false
+payload.lsrk	91	1	not te_column_push(edit rows: columns, byte:, limit:, source_start: first, source_end: last, style:)	false	refused	3	if not te_column_push(edit rows: columns, byte:, limit:, source_start: first, source_end: last, style:): return false
+payload.lsrk	92	1	not	(removed)	refused	2	if not te_slots_append(edit rows: slots, byte:, packed:): return false
+payload.lsrk	92	1	false	true	refused	2	if not te_slots_append(edit rows: slots, byte:, packed:): return false
+payload.lsrk	98	1	start==end	true	refused	2	if start==end: return true
+payload.lsrk	103	1	>	>=	refused	2	if end>0 and style.len==1: style[0]=columns.at(end-1).style
+payload.lsrk	108	1	or	and	refused	2	if result.len!=5 or start>end or end>slots.len or slots.len!=hanging.len or slots.len!=columns.len: return 0
+payload.lsrk	108	1	or	and	refused	2	if result.len!=5 or start>end or end>slots.len or slots.len!=hanging.len or slots.len!=columns.len: return 0
+payload.lsrk	114	1	>=	>	refused	2	if first>=stop: return 1
+payload.lsrk	115	1	stop>end	false	refused	2	if stop>end: return 0
+payload.lsrk	118	1	(te_slots_at(slots,ink-1).packed>>24)!=1 and hanging.at(ink-1)!=0	true	refused	3	if (te_slots_at(slots,ink-1).packed>>24)!=1 and hanging.at(ink-1)!=0: break
+payload.lsrk	135	1	at>=runs.len	true	refused	2	if at>=runs.len: return 0
+payload.lsrk	137	1	>=	>	refused	2	if run.start>=last: return 0
+payload.lsrk	141	1	begin<first	false	refused	2	if begin<first: begin=first
+payload.lsrk	142	1	end>last	false	refused	2	if end>last: end=last
+payload.lsrk	143	1	>=	>	refused	2	if begin>=end: return 3
+payload.lsrk	146	1	>=	>	SURVIVED	5	if i>=slots.len or i>=j: return 4
+payload.lsrk	155	1	(j-i)==1	false	refused	3	if (j-i)==1:
+payload.lsrk	171	1	tag==0	true	refused	2	if tag==0:
+payload.lsrk	177	1	tag==1	true	refused	2	else if tag==1:
+payload.lsrk	182	1	not atoms.push(TeSelectionAtomic(placed: a, source: v[0], limit: v[1]))	true	refused	2	if not atoms.push(TeSelectionAtomic(placed: a, source: v[0], limit: v[1])): return false
+payload.lsrk	184	1	or	and	refused	2	if v[6]>3 or v[7]>1 or v[10]>1: return false
+payload.lsrk	184	1	>	>=	refused	3	if v[6]>3 or v[7]>1 or v[10]>1: return false
+payload.lsrk	184	1	v[6]>3 or v[7]>1 or v[10]>1	false	refused	2	if v[6]>3 or v[7]>1 or v[10]>1: return false
+payload.lsrk	184	1	false	true	refused	2	if v[6]>3 or v[7]>1 or v[10]>1: return false
+payload.lsrk	191	1	v[3]>0x10ffff or (v[3]>=0xd800 and v[3]<=0xdfff)	true	refused	3	if v[3]>0x10ffff or (v[3]>=0xd800 and v[3]<=0xdfff): return false
+payload.lsrk	196	1	not	(removed)	refused	2	if not ranges.push(TeSelectionRange(placed: t, scalar: as_u32(v[3]), source: v[0], limit: v[1], x: as_u32(v[4]), y: as_u32(v[5]), width: as_u32(v[6]))): return false
+payload.lsrk	200	1	>	>=	refused	2	if v.len!=24 or v[0]>v[1] or v[1]>0xffffffff: return false
+payload.lsrk	201	1	>	>=	refused	2	if v[11]>1 or v[17]>1 or v[18]>1 or v[19]>1 or v[22]>1 or v[23]>3: return false
+payload.lsrk	201	1	or	and	refused	2	if v[11]>1 or v[17]>1 or v[18]>1 or v[19]>1 or v[22]>1 or v[23]>3: return false
+payload.lsrk	205	1	not te_placements_seal(edit span: ready)	true	refused	2	if not te_placements_seal(edit span: ready): return false
+payload.lsrk	211	1	!=	==	refused	2	if v.len!=25 or head>=frames.len or left!=0: return false
+payload.lsrk	211	1	or	and	refused	2	if v.len!=25 or head>=frames.len or left!=0: return false
+payload.lsrk	211	1	v.len!=25 or head>=frames.len or left!=0	true	refused	2	if v.len!=25 or head>=frames.len or left!=0: return false
+payload.lsrk	244	1	true	false	refused	2	return true
+payload.lsrk	247	1	v.len!=14 or left==0	false	refused	2	if v.len!=14 or left==0: return 4
+payload.lsrk	252	1	==	!=	refused	2	if row.tag==0:
+payload.lsrk	275	1	==	!=	refused	2	else if row.tag==2:

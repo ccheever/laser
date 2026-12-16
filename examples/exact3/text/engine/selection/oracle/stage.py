@@ -105,7 +105,7 @@ def stage(engine):
     def rust(name):
         return (adapter/(name+".rs")).read_text()
     lines("    LayoutUnit::saturating_from_f64","\n}","""    let value=engine_k::te_selection_unit(px,r as u32).unwrap();
-    assert_eq!(value.diagnostic,0,"defined layout length");
+    if value.diagnostic!=0 { panic!("defined layout length: NanInput"); }
     LayoutUnit::from_raw(value.raw)""")
     lines("        Self {","\n    }","""        let settings=engine_k::te_settings_default(0).unwrap();
         Self {
@@ -155,14 +155,14 @@ def stage(engine):
         c.is_some_and(|v|v.is_forced_break()),mode(newline),c.is_some_and(|v|p.flow.opens_inline_at(v.byte())),
         p.flow.cells.get(space).is_some_and(|v|v.ch()==' '),
         p.break_space_items().binary_search_by_key(&newline,|v|v.end).is_ok(),mode(space),
-        p.bidi.level(space.wrapping_sub(1)).unwrap_or(255).into(),p.bidi.level(space).unwrap_or(255).into(),
+        selection_level(p,space.wrapping_sub(1)),selection_level(p,space),
         used,p.prefix.get(newline).copied().unwrap_or_default(),p.prefix.get(space).copied().unwrap_or_default(),width).unwrap()""","fn wrap_before_newline")
     lines("    if end < 2", "\n}","""    let i=end.wrapping_sub(1);
     let c=p.flow.cells.get(i);
     engine_k::te_selection_closing(end as u32,p.trim_end_at(end)as u32,
         p.flow.cells.get(end).is_some_and(|v|v.is_atomic()),p.edge_width_at(i).1,
         c.is_some_and(|v|v.ch()==' '),c.is_some_and(|_|whitespace::phase_two(p.styles[p.flow.style(i)].white_space)==whitespace::Trailing::Remove),
-        p.bidi.level(i.wrapping_sub(1)).unwrap_or(255).into(),p.bidi.level(i).unwrap_or(255).into(),
+        selection_level(p,i.wrapping_sub(1)),selection_level(p,i),
         used,p.prefix[end],p.prefix.get(i).copied().unwrap_or_default(),width).unwrap()""","fn closing_edge_overflows_before_atomic")
     lines("        loop {", "    fn candidate(",rust("events"),"fn next_ref(")
     lines("        if self.start == p.flow.cells.len()", "        let byte =", """        match self.selection_event(p,0,0,bands.is_some(),LayoutUnit::ZERO) {
@@ -186,6 +186,7 @@ def stage(engine):
 """)
     lines("            let tab_origin =", "            let mut segment",rust("bands"))
     lines("                let h = unit(height", "                self.probe_height =", """                let h=LayoutUnit::from_raw(engine_k::te_selection_probe(height(p.strut,&p.styles[0]),self.probe_height.raw()).unwrap());
+                if h.raw()==0 { panic!("defined layout length: NanInput"); }
 """)
     lines("                    let width = right.to_f64()", "                }) {", """                    let band=geometry(left,right,false);
                     band.full!=0 || engine_k::lu_fits(Measure::new(p,self.start,band.tab)
@@ -225,7 +226,10 @@ def stage(engine):
             self.base_at(i) as u32,self.settings.direction==Direction::Rtl).unwrap() {
             Direction::Rtl
         } else { Direction::Ltr }""", "pub fn line_direction")
-    edit("lines","        let at = unit(x,", "    }\n}", "        engine_k::te_tab_advance(x,self.interval,self.minimum).unwrap()\n","impl TabStop")
+    edit("lines","        let at = unit(x,", "    }\n}", """        let value=engine_k::te_tab_advance(x,self.interval,self.minimum).unwrap();
+        if value.is_nan() { panic!("defined layout length: NanInput"); }
+        value
+""","impl TabStop")
     edit("lines","    if !fits_line && has_any","}\n\nimpl Measure",(adapter/"candidate.rs").read_text())
     edit("lines","        let edges = edge_prefix","    }\n}",(adapter/"offer.rs").read_text())
     edit("lines/balance","#[derive(Default)]", "impl Prepared {",(adapter/"balance.rs").read_text())
@@ -233,8 +237,8 @@ def stage(engine):
     edit("lines/hyphen","    p.spaced_hyphen(start, end)", "\n}", """    let target=p.spaced_hyphen(start,end).map(|h|h.cell as u32);
     engine_k::te_hidden_piece(cell as u32, target.unwrap_or(u32::MAX),
         p.styles[p.flow.style(cell)].white_space as u32,
-        p.bidi.level(cell.wrapping_sub(1)).unwrap_or(255) as u32,
-        p.bidi.level(cell+1).unwrap_or(255) as u32).unwrap()""")
+        selection_level(p,cell.wrapping_sub(1)),
+        selection_level(p,cell+1)).unwrap()""")
     edit("lines/hyphen","        let space = self.cell + 1;", "\n    }",(adapter/"extension.rs").read_text())
     edit("lines/hyphen","        match self {","    }\n}", "        engine_k::te_shows(self as u32,through_spaces,available).unwrap()\n","impl Following")
     edit("lines/hyphen","    cell + 1 < end", "\n}", """    engine_k::te_displace(cell as u32,end as u32,p.flow.opens_inline_at(p.flow.byte(end)),

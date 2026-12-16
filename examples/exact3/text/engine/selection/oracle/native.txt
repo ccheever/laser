@@ -56,3 +56,13 @@ te_selection_break
 te_selection_plain
 te_selection_seek
 te_selection_total
+te_payload_put
+te_payload_seal_line
+te_payload_take_line
+te_payload_take_place
+te_payload_cell
+te_payload_cache_run
+te_payload_locate
+te_payload_segment
+te_payload_clip
+te_payload_level

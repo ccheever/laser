@@ -87,6 +87,7 @@ pub fn te_extension(h: TeSpacedHyphen, before, available, start, stop: f64, base
 	if h.following!=2 or h.cell>=h.end or not lu_fits(used: before, offer: available) or lu_fits(used: before+stop-start, offer: available):
 		return TeSelectionExtension(present: 0, first: 0, last: 0, advance: 0, gap: 0)
 	let value=lu_saturating(px: f64_from_bits(h.width_bits), mode: LU_NEAREST)
+	if value.diagnostic!=0: return TeSelectionExtension(present: 2, first: 0, last: 0, advance: 0, gap: 0)
 	var advance=value.raw
 	var gap=advance
 	if base==1: advance=lu_sub(a: 0, b: advance)

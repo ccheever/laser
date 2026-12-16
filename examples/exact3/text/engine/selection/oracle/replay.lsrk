@@ -15,7 +15,7 @@ fn te_check_offers(row: Slice[u8]) -> bool:
 	var data: FixedArray[f64,10]=fixed_new()
 	for i in 0..<10:
 		data[i]=f64_from_bits(row.read_u64_le(8+i*8))
-	return f64_to_bits(te_offer(row: data.as_slice(), soft: (a&1)!=0, hyphen: (a&2)!=0))==row.read_u64_le(88)
+	return f64_to_bits(te_offer(row: data.as_slice(), soft: (a&1)!=0, hyphen: (a&2)!=0, arm: true))==row.read_u64_le(88)
 
 fn te_check_choices(row: Slice[u8]) -> bool:
 	facets no_gc, fuel
@@ -70,8 +70,18 @@ fn te_check_hyphens(row: Slice[u8]) -> bool:
 
 @export_abi
 fn test_te_offer_capacity() -> bool:
-	var data: FixedArray[f64,9]=fixed_new()
-	let invalid=te_offer(row: data.as_slice(),soft: true,hyphen: false)
+	var data: FixedArray[f64,10]=fixed_new()
+	let nan=f64_from_bits(0x7ff8000000000000)
+	let neg=f64_from_bits(0x8000000000000000)
+	let bad=te_tab_advance(x: nan, interval: 2.0, minimum: 1.0)
+	let stop=te_tab_advance(x: 0.0, interval: nan, minimum: 1.0)
+	if bad==bad or stop==stop: return false
+	data[0]=neg
+	data[4]=neg
+	data[6]=neg
+	if f64_to_bits(te_offer(row: data.as_slice(), soft: false, hyphen: true, arm: true))!=0: return false
+	if f64_to_bits(te_offer(row: data.as_slice(), soft: false, hyphen: true, arm: false))!=0x8000000000000000: return false
+	let invalid=te_offer(row: data.as_slice().take(9),soft: true,hyphen: false, arm: true)
 	return invalid!=invalid
 
 @export_abi
@@ -86,6 +96,8 @@ fn test_te_selection_hyphen_protocol() -> bool:
 		let h=TeSpacedHyphen(cell: 1, end: i, width_bits: f64_to_bits(1.0), glyphs: 0, following: 2)
 		let ext=te_extension(h:, before: 0.0, available: 1.0, start: 0.0, stop: 2.0, base: 0, level: 0, first: 0, last: 1)
 		if (ext.present==1)!=(i==2): return false
+	let invalid=TeSpacedHyphen(cell: 1, end: 3, width_bits: 0x7ff8000000000000, glyphs: 0, following: 2)
+	if te_extension(h: invalid, before: 0.0, available: 1.0, start: 0.0, stop: 2.0, base: 0, level: 0, first: 0, last: 1).present!=2: return false
 	if te_hyphen_open(0xffffffff).done!=1: return false
 	if te_hidden_piece(cell: 0, target: 0, mode: 0, before: 0, after: 0): return false
 	var s=te_hyphen_open(0)
@@ -220,12 +232,20 @@ fn test_te_intrinsic_requests() -> bool:
 				want=1
 				if flags>=16: want=2
 			if action!=want: return false
+	let nan=f64_from_bits(0x7ff8000000000000)
+	let neg=f64_from_bits(0x8000000000000000)
+	if te_intrinsic_used(used: nan, minimum: false, painted: false, actual: 1).minimum!=2: return false
+	if te_intrinsic_grow(width: nan, indent: 0.0, contribution: 1.0, arm: true)!=1.0: return false
+	if te_intrinsic_grow(width: 1.0, indent: nan, contribution: 1.0, arm: true)!=1.0: return false
+	if f64_to_bits(te_intrinsic_grow(width: neg, indent: 0.0, contribution: 0.0, arm: true))!=0: return false
+	if f64_to_bits(te_intrinsic_grow(width: neg, indent: 0.0, contribution: 0.0, arm: false))!=0x8000000000000000: return false
+	if f64_to_bits(te_intrinsic_grow(width: neg, indent: neg, contribution: neg, arm: true))!=0x8000000000000000: return false
 	let tiny=te_intrinsic_used(used: 0.015625, minimum: true, painted: false, actual: 3)
 	let above=te_intrinsic_used(used: 0.015626, minimum: true, painted: false, actual: 3)
 	let paint=te_intrinsic_used(used: 0.015625, minimum: true, painted: true, actual: 1)
 	if tiny.raw!=0 or tiny.minimum!=0 or above.raw!=2 or above.minimum!=1 or paint.minimum!=1: return false
-	if te_intrinsic_grow(width: 1.0, indent: 1.0, contribution: 2.0)!=3.0: return false
-	if te_intrinsic_grow(width: 3.0, indent: 0.0, contribution: 2.0)!=3.0: return false
+	if te_intrinsic_grow(width: 1.0, indent: 1.0, contribution: 2.0, arm: true)!=3.0: return false
+	if te_intrinsic_grow(width: 3.0, indent: 0.0, contribution: 2.0, arm: true)!=3.0: return false
 	var pen=TeSelectionPen(x: 0.0, index: 0, advance: 0.0)
 	return te_intrinsic_glyph(edit pen:, count: 1, cluster: 0, byte: 1, advance: 0.0, text: true, blank: false, letter: 0, word: 0, last: true)==0
 
@@ -284,6 +304,8 @@ fn te_check_driver(row: Slice[u8]) -> bool:
 @export_abi
 fn test_te_intrinsic_limits() -> bool:
 	facets no_gc, fuel
+	var tail=TeSelectionPen(x: 0.0, index: 0, advance: 0.0)
+	if te_intrinsic_glyph(edit pen: tail, count: 1, cluster: 3, byte: 3, advance: 0.0, text: true, blank: false, letter: 0, word: 0, last: true)!=3: return false
 	// A 1/4 to 3/4 unit run would save a unit if both edges are eligible.
 	for i in 0..<8:
 		var first: u32=1
@@ -413,6 +435,11 @@ fn test_te_driver_malformed_probe() -> bool:
 
 @export_abi
 fn test_te_driver_defaults() -> bool:
+	let nan=f64_from_bits(0x7ff8000000000000)
+	if te_selection_probe(strut: nan, previous: 4)!=0: return false
+	var m=TeMeasure(start: 0, settled: 0, next_tab: 0, x_bits: 0, origin_bits: 0)
+	if te_measure_tab(edit m:, at: 1, fit: 2, paid: true, prefix: 2.0, settled: 0.0, left: 0.0, right: 0.0, interval: nan, minimum: 1.0)!=4: return false
+	if f64_from_bits(m.x_bits)!=2.0 or m.next_tab!=0 or m.settled!=0: return false
 	let settings=te_settings_default(42)
 	if settings.direction!=0 or settings.joining!=1 or settings.vertical_calc!=42 or settings.omitted!=0xffffffff: return false
 	if settings.width!=2147483647 or settings.indent!=0 or f64_from_bits(settings.tab_size_bits)!=8.0: return false

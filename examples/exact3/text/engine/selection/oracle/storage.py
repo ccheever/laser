@@ -4,6 +4,7 @@ def stage(engine):
     import runpy
     folder=Path(__file__).parent
     runpy.run_path(str(folder/"owner.py"))["build"]()
+    runpy.run_path(str(folder/"owner.py"))["build_payload"]()
     link=engine.parent/"build.rs"
     if not link.exists():
         link.write_text('fn main(){println!("cargo:rustc-link-search=crate={}",env!("TMPDIR"));}\n')
@@ -42,4 +43,19 @@ def stage(engine):
     replace("render.choices=core::mem::take(&mut render.earlier);","assert!(render.choices.switch_queue(0).unwrap());")
     replace("self.regular_buf=finished.choices;","")
     replace("self.emergency_buf=finished.earlier;","")
+    replace("let mut out = vec![];", "let mut out = LineBatch::new();")
+    replace("        out\n    }\n}\n#[derive(Clone, Copy, Debug)]\nstruct TabStop", "        out.finish()\n    }\n}\n#[derive(Clone, Copy, Debug)]\nstruct TabStop")
+    replace("best_line: Option<Line>", "best_line: Option<LineBatch>")
+    replace("render.best_line=Some(line)", """{
+                    let mut cached=LineBatch::new();
+                    cached.push(line);
+                    render.best_line=Some(cached);
+                }""")
+    replace("let line=render.best_line.take().unwrap();","let line=render.best_line.take().unwrap().pop().unwrap();")
+    edit("        b: BreakPoint,\n        indent: f64,\n        caps:", "        indent: f64,\n        caps:",
+         "        view: &mut te_payload::host::Session,\n")
+    edit("        if b.byte() < self.flow.text.len()", "            let joining =",
+         (folder/"adapter/segment.rs").read_text())
+    replace("            let seg_end = run_end.min(fit_end);", "")
+    s+="\n"+(folder/"adapter/payload.rs").read_text()
     page.write_text(s+"\n"+(folder/"adapter/session.rs").read_text())

@@ -9,11 +9,12 @@ folder=Path(__file__).parent
 def check():
     dest=scratch/"controls"
     dest.mkdir(exist_ok=True)
-    names=set((folder/"native.txt").read_text().split())|{"te_hidden_piece","te_selection_switch_queue"}
+    names=set((folder/"native.txt").read_text().split())|{"lu_fits","te_hidden_piece","te_selection_switch_queue"}
     actual=set()
     for crate,lib,path,prefix,error in [
         ("engine_k","engine","native/engine.rs","","LaserError::ContractViolation"),
         ("te_selection","te_selection","te_selection/te_selection.rs","te_selection_","Error::Refused"),
+        ("te_payload","te_payload","te_payload/te_payload.rs","te_payload_","Error::Refused"),
     ]:
         def inject(m):
             key=prefix+m[2]
@@ -42,6 +43,7 @@ def check():
     flags=flags_for(True)["RUSTFLAGS"].replace("engine_k="+str(scratch),"engine_k="+str(dest))
     flags=flags.replace("-L dependency="+str(scratch),"-L dependency="+str(dest))
     flags+=" --extern te_selection="+str(dest/"libte_selection.rlib")
+    flags+=" --extern te_payload="+str(dest/"libte_payload.rlib")
     env.update(RUSTFLAGS=flags,RUSTDOCFLAGS=flags)
     root=scratch/"integrated"
     path=root/"text/engine/src/lines/hyphen.rs"

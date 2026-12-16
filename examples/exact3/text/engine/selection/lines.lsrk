@@ -2,6 +2,7 @@
 pub fn te_tab_advance(x, interval, minimum: f64) -> f64:
 	facets no_gc, fuel
 	let start=lu_saturating(px: x, mode: LU_NEAREST)
+	if start.diagnostic!=0: return f64_from_bits(0x7ff8000000000000)
 	let at=lu_pixels(start.raw)
 	var distance: f64=0.0
 	if interval>0.0:
@@ -9,6 +10,7 @@ pub fn te_tab_advance(x, interval, minimum: f64) -> f64:
 		distance=interval-f64_from_bits(remainder)
 	if distance<minimum: distance=distance+interval
 	let stop=lu_saturating(px: at+distance, mode: LU_NEAREST)
+	if stop.diagnostic!=0: return f64_from_bits(0x7ff8000000000000)
 	return lu_pixels(stop.raw)-x
 
 // Skip and stop are 0 and 1. A push carries emergency, stop and wrap bits.
@@ -25,7 +27,7 @@ pub fn te_classify_candidate(kind: u32, any, fits, hang, wrap: bool) -> u32:
 // Current pen, origin, settled, discretionary and fit prefixes,
 // edge and removed-edge pairs, then the discretionary glyph width.
 @export_abi
-pub fn te_offer(row: Slice[f64], soft, hyphen: bool) -> f64:
+pub fn te_offer(row: Slice[f64], soft, hyphen, arm: bool) -> f64:
 	if row.len<10: return f64_from_bits(0x7ff8000000000000)
 	var edges=row[6]-row[5]
 	if soft: edges=edges-(row[8]-row[7])
@@ -33,6 +35,8 @@ pub fn te_offer(row: Slice[f64], soft, hyphen: bool) -> f64:
 	if hyphen:
 		let extended=row[0]-row[1]+(row[3]-row[2])+row[9]
 		if extended>used or used!=used: return extended
+		if arm and extended==0.0 and used==0.0:
+			return f64_from_bits(f64_to_bits(extended)&f64_to_bits(used))
 	return used
 
 @export_abi

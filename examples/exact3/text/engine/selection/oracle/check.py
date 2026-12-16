@@ -14,42 +14,11 @@ import vendor
 from run import commands,compiler_pin,run,scratch
 import controls
 import sweep
-import native_sweep
+import native_sweep,challenge,payload,paragraphs,seeds
+import runpy
 
 evidence=group/"evidence.json"
 receipts=group/"oracle/sweeps/seeds.json"
-
-def seed_key():
-    # cases.lsrk contains the complete joined unit, libraries and vector bytes.
-    digest=hashlib.sha256(compiler_pin().encode())
-    for file in [scratch/"cases.lsrk",group/"oracle/stage.py",group/"oracle/check.py",
-                 *(group.parent/"oracle"/p for p in ("run.py","section.py","test_report.py"))]:
-        digest.update(hashlib.sha256(file.read_bytes()).digest())
-    return digest.hexdigest()
-
-def install_cache():
-    original=section.test
-    saved=json.loads(receipts.read_text()) if receipts.exists() else {}
-    def test(source,name,failure=False):
-        if failure and saved.get("digest")==seed_key():
-            recorded=saved["refused"][name]
-            assert recorded["source"]==hashlib.sha256(source.encode()).hexdigest()
-            assert recorded["failed"]>0
-            commands.append("checked cached mutation "+name)
-            return recorded["failed"]
-        return original(source,name,failure)
-    section.test=test
-
-def record_seeds(two):
-    key=seed_key()
-    if not any(c.startswith("checked cached mutation") for c in two["commands"]):
-        refused={}
-        for name,failures in two["mutations_refused"].items():
-            assert failures>0
-            source=(scratch/(name+".lsrk")).read_bytes()
-            refused[name]=dict(failed=failures,source=hashlib.sha256(source).hexdigest())
-        receipts.write_text(json.dumps(dict(digest=key,refused=refused),indent=2)+"\n")
-    two["seed_digest"]=key
 
 def vectors(two):
     for tag,digest in two["sha256"].items():
@@ -64,11 +33,14 @@ def extra():
     one,two,three=[data["rungs"][i] for i in ("1","2","3")]
     one["owner"]=json.loads((scratch/"selection_owner.json").read_text())
     assert one["wasm"]==two["passed_per_arm"]
-    record_seeds(two)
+    one["payload_owner"]=json.loads((scratch/"payload_owner.json").read_text())
+    two["seed_digest"]=hashlib.sha256(receipts.read_bytes()).hexdigest()
     vectors(two)
     results={name:sweep.sweep(name) for name in sweep.tags}
     count,owner=native_sweep.sweep()
     results.update(owner)
+    results["payload"]=payload.check()
+    results["payload"]["tests"]=results["payload"]["tests"]["passed"]
     assert count==two["vectors"]["choices"]
     two["native_choice_vectors"]=count
     two["sweeps"]=results
@@ -85,6 +57,16 @@ def extra():
     three["early_return_refused"]=controls.check()
     three["control_command"]="python3 oracle/check.py (TE_SKIP per entry)"
     three["control_builds"]=[c for c in commands if not c.startswith("$TMPDIR/target/")]
+    commands.clear()
+    refs=challenge.check()
+    assert set(refs)==set(three["early_return_refused"])
+    three["stock_return_refused"]=refs
+    three["entry_count"]=len(refs)
+    commands.clear()
+    two["generated"]=paragraphs.compare(1000000)
+    two["numbers"]=runpy.run_path(str(group/"oracle/float_cases.py"))["check"](1000000)
+    two["generated_commands"]=commands.copy()
+    print(two["generated"],two["numbers"],flush=True)
     snapshots=group.parents[2]/"base/snapshot"
     if snapshots.is_dir():
         data["base"]=vendor.check()
@@ -99,7 +81,7 @@ def extra():
 
 if __name__=="__main__":
     try:
-        install_cache()
+        seeds.install()
         section.main("selection","full")
         extra()
     except BaseException:
