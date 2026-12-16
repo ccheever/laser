@@ -43,3 +43,15 @@ A copied generated binding with a success early return at one site
 is compared with the site's non-default output. That detects a missing
 binding. It does not establish that a full application reached every
 error site. Only the unfiltered runs exercise the actual adapter.
+
+The Cargo example extracts literal scripts, app sources, companion
+TypeScript and manifests from the test file, the Notes fixture and the
+spent-reply contract. Its 32 ordered rows include one syntax refusal,
+31 parsed tests, counts, assertion and failure strings, hit order and
+reply data. The replay checks the launch split, request flag and K
+command order for the parsed rows. The native Cargo comparison checks
+the complete serialized outcomes. Two standalone development runs
+return format-7 style errors. Their corresponding CLI tests use authored
+mode and passed in stock. Do not substitute one path for the other.
+The dynamic edits, journal replay, wrong-session delivery and startup
+checks are exercised by the original Rust tests, outside that example.

@@ -33,7 +33,7 @@ def run(*args,cwd=None,check=True):
     report["commands"].setdefault(phase,[]).append(line)
     p=subprocess.run(args,cwd=cwd,capture_output=True,text=True)
     if check and p.returncode:
-        if args[1]=="test":
+        if len(args)>1 and args[1]=="test":
             for entry in json.loads(p.stdout)["entries"]:
                 print(entry["status"],entry["error"],[t for t in entry["tests"] if t["status"]!="passed"][:15])
         print(line,(p.stdout+p.stderr)[-3000:])

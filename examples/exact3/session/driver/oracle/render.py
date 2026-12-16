@@ -10,6 +10,7 @@ def replay():
 """)
     tests.extend(private())
     tests.extend(decisions())
+    tests.extend(sessions())
     return "\n".join(tests)
 
 
@@ -115,10 +116,22 @@ def sessions():
         body.append(f"if ses_driver_requests(tags: {v}.tail({launch}))!={str(request).lower()}: return false")
         body.append(f"var cmds: FixedArray[u64,{len(tags)*2+1}]=fixed_new()")
         body.append(f"let n=ses_driver_schedule(tags: {v},edit commands: cmds.as_mut_slice())")
-        body.append("if n<=0: return false")
-        body.append("var opened: u32=0")
-        body.append("for j in 0..<as_u32(n):")
-        body.append("\tif (cmds[j]>>32)==12: opened+=1")
-        body.append("return opened==1")
+        cmds=[]
+        location=0
+        for j,t in enumerate(tags[:launch]):
+            if t==5: location=j+1
+            elif t==2: cmds.append((2,j))
+            elif t!=8:
+                assert t in (9,10,11)
+                cmds.append((3,j))
+        cmds.append((12,location))
+        for j,t in enumerate(tags[launch:],launch):
+            if request and t in (0,16,35): cmds.append((11,j))
+            op={9:3,10:3,11:3,12:3,28:5,31:6,32:7,45:8,44:9}.get(t,10)
+            cmds.append((op,j))
+        body.append(f"if n!={len(cmds)}: return false")
+        for j,(op,k) in enumerate(cmds):
+            body.append(f"if cmds[{j}]!={(op<<32)|k}: return false")
+        body.append("return true")
         tests.append(f'pub fn test_ses_driver_session_{i}() -> bool:\n\t'+'\n\t'.join(body)+'\n')
     return tests
