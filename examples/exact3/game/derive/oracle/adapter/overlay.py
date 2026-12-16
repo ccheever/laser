@@ -25,12 +25,18 @@ def bridge():
 def listing(s):
     s=replace(s,'if section == "tracks" {','let section_id=gdr::gdr_section(section.to_string().as_bytes(),tracks_seen,false).unwrap();\n            if section_id==5 || section_id==9 {')
     s=replace(s,"if tracks_seen {","if section_id==9 {")
-    s=replace(s,"if paths.contains(&written) {","if paths.iter().any(|p:&String|gdr::gdr_path(p.as_bytes(),written.as_bytes()).unwrap()) {")
+    s=splice(s,"                let mut paths = Vec::new();","            } else {",'''                let found=bindings(out.tracks.iter().map(|(ty,_,_)|(5,ty)));
+                for (plan,(path,_,_)) in found.iter().zip(&out.tracks) {
+                    if plan.column.code==3 {
+                        return Err(Error::new_spanned(path,"tracked path is given twice; classify its fields once"));
+                    }
+                }
+''')
     s=replace(s,'match section.to_string().as_str() {','match section_id {')
     for i,name in enumerate(["saved","engine_saved","derived","engine","looks","tracks","resources","cues"]):
         s=s.replace(f'"{name}" => &mut',f'{i} => &mut')
     s=replace(s,'if !into.is_empty() {','if gdr::gdr_section(section.to_string().as_bytes(),false,!into.is_empty()).unwrap()==10 {')
-    s=replace(s,"quote!(#ty).to_string() == path","gdr::gdr_path(quote!(#ty).to_string().as_bytes(),path.as_bytes()).unwrap()")
+    s=splice(s,"        let fields = sections","        let deadline =", "        let fields=sections.tracks.get(binding.track as usize);\n")
     s=splice(s,"let ends: &[::exact_game_core::Tick]",'\n                }','''let values: &[Option<::exact_game_core::Tick>]=&[#(::exact_game_core::Track::deadline(&self.#fields)),*];
                     let mut ticks=[0u64; #count];
                     let mut finite=[0u8; #count];
@@ -39,21 +45,32 @@ def listing(s):
                     }
                     extern crate gdr; gdr::latest_max(&ticks,&finite).map(::exact_game_core::Tick)''')
     s=replace(s,'let deadline = fields.map(|(_, fields, plain)| {','let deadline = fields.map(|(_, fields, plain)| { let count=fields.len();')
-    s=replace(s,"    let component =", (here/"list.rs").read_text()+"\n    let component =")
+    s+="\n"+(here/"list.rs").read_text()
+    s=replace(s,"    let component =", '''    let input_rows=[&sections.saved,&sections.engine_saved,&sections.derived,&sections.engine,&sections.looks]
+        .into_iter().enumerate().flat_map(|(s,group)|group.iter().map(move |ty|(s as u32,ty)))
+        .chain(sections.tracks.iter().map(|(ty,_,_)|(5,ty)))
+        .chain(sections.resources.iter().map(|ty|(6,ty)));
+    let mut plans=bindings(input_rows).into_iter();
+    let writer=|p:&gdr::GdrComponent| if p.engine!=0 {
+        (quote!(ByEngine),quote!(Engine))
+    } else { (quote!(ByGame),quote!(Game)) };
+    let component =''')
     s=splice(s,"    let saved = sections","        let name = quote!",'''    for ty in sections.saved.iter().chain(sections.engine_saved.iter()) {
-        let plan=plans.next().unwrap();
+        let plan=plans.next().unwrap().column;
         let (writer,by)=writer(&plan);
 ''')
     s=splice(s,"    let derived = sections","        let name = written",'''    for ty in sections.derived.iter().chain(sections.engine.iter()) {
-        let plan=plans.next().unwrap();
+        let plan=plans.next().unwrap().column;
         let (writer,by)=writer(&plan);
 ''')
     s=replace(s,"    let mut emitted = Vec::new();","")
-    s=splice(s,"        if emitted.contains(&path)", "        let name = written",'''        let plan=plans.next().unwrap();
+    s=replace(s,"        let path = quote!(#ty).to_string();","")
+    s=splice(s,"        if emitted.contains(&path)", "        let name = written",'''        let binding=plans.next().unwrap();
+        let plan=binding.column;
         if plan.code==2 {continue;}
         assert_eq!(plan.code,0);
 ''')
-    s=replace(s,"for ty in &sections.resources {","for ty in &sections.resources { let plan=plans.next().unwrap();")
+    s=replace(s,"for ty in &sections.resources {","for ty in &sections.resources { let plan=plans.next().unwrap().column;")
     for group in ["columns","looks","resources"]:
         s=replace(s,group+".len(), quote!(","plan.index as usize, quote!(")
     return s
