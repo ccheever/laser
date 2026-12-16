@@ -1,0 +1,34 @@
+{
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "commands": [
+    "laser --version",
+    "rustc --version",
+    "laser build core.lsrk --release --lean --static-lib libcoreport.a --emit-abi abi",
+    "git init -q",
+    "cargo test --offline --locked -p exact-apple-tool --lib core_harvest",
+    "laser test cases.lsrk --json --pilot-fuel 50000000",
+    "laser build portable.lsrk --release --lean --target=wasm32 -o cases.wasm",
+    "node ./oracle/wasm.js cases.wasm 126"
+  ],
+  "source_sha256": "501c5dc6439c383c68eced373d738879fd3a55af92b60cb54ce787490f180197",
+  "rung1": {
+    "approved": 24,
+    "residual": 1
+  },
+  "replay": {
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 126,
+    "wasm": {
+      "approved": 150,
+      "residual": 1,
+      "passed": 126
+    }
+  }
+}
