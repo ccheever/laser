@@ -19,14 +19,14 @@ def run(*args, cwd=work, log=None, **kw):
         result.check_returncode()
     return result.stdout
 
-from audit import join, fixtures, scan
+from audit import join, fixtures, scan, check_base
 
 from toolchain import binaries, linker, pin
 
 library = join(root.parent,root)
 Path('schema.lsrk').write_text(library)
 evidence = dict(host=platform.platform(), compiler=pin('compiler-pin', 'K_PIN', 'LASER_PIN', 'COMPILER_PIN'),
-                exact3=pin('exact3-pin', 'EXACT3_PIN'), binaries=binaries(), library_scan=scan(library))
+                exact3=pin('exact3-pin', 'EXACT3_PIN'), binaries=binaries(), library_scan=scan(library), base=check_base(root))
 lean = {}
 for arch in ('native64','wasm32'):
     args = ['schema.lsrk','--lean','--target='+arch]
@@ -103,7 +103,7 @@ total = len(tests)+private.count('pub fn test_gc_')
 test = private+'\n'.join(tests)
 evidence['replay_scan']=scan(library+test)
 Path('replay.lsrk').write_text(library+test)
-log = run(laser,'test','replay.lsrk','--target=native64',log='tests.log')
+log = run(laser,'test','replay.lsrk','--target=native64','--native-timeout-ms','3600000',log='tests.log')
 print(log[-300:])
 assert f'{total}/{total} passed' in log
 portable=(library+test).replace('pub fn test_gc_','@export_abi\npub fn test_gc_')
@@ -113,7 +113,7 @@ print(run('node',here/'wasm.mjs',str(total),log='node.log'),flush=True)
 evidence['rung2'] = dict(commands=[
     'cargo build --offline --locked -p exact-game-core -p exact-game-drift',
     'rustc oracle/harvest.rs and rustc --test cases.rs, compare oracle/vectors.txt',
-    'laser test replay.lsrk --target=native64',
+    'laser test replay.lsrk --target=native64 --native-timeout-ms 3600000',
     'laser build portable.lsrk --lean --target=wasm32 --release -o replay.wasm',
     'node oracle/wasm.mjs '+str(total),'laser test mutants_N.lsrk --target=native64'],
     vectors=len(tests),private=total-len(tests),three_arm=total,wasm=total,

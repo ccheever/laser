@@ -9,3 +9,4 @@ rows.lsrk	86	r.code!=0	false	Both failing length readers return zero. The child 
 rows.lsrk	184	4294967295	4294967294	Audit N6. Only lengths at least 2^32-1 reach saturation. Both values exceed every count passing pages*336<=16777216, and both ratio budgets exceed that maximum table charge. Larger counts already fail at 16.
 resource.lsrk	13	0	1	A resource before the first list returns missing. Every list resets local to zero before a valid entry can read its value.
 closed.lsrk	36	reg.count==2 and bound.first==bound.second	false	Two lists cannot select the same catalog row after the count checks. Pose requires five columns while every supported second list has either zero or one.
+resource.lsrk	34	cell.claims==0 or cell.kind!=expected	cell.kind!=expected	Audit P3. gc_payload_read looks up the same immutable root and rejects zero claims before touching dst, including absent kind zero and stale generations.

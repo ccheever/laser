@@ -132,3 +132,25 @@ path.write_text(s.replace(needle, '''encode_args: |a, w| match schema_tag::<G::A
                 Some(tag) => schema_encode_scalar(tag, args::<G>(a), w),
                 None => args::<G>(a).encode(w),
             },'''))
+
+# The cache lookup, typed encoding and work counter remain with Resources.
+# Reuse one state across windows. The length prefix belongs to the stream.
+path = src/'resources.rs'
+s = path.read_text().replace('use crate::data::{Hasher, Writer};','use crate::data::Writer;')
+before = '''        let mut hash = Hasher::new();
+        hash.bytes(scratch.as_bytes());'''
+assert s.count(before) == 1
+s = s.replace(before, '''        let input = scratch.as_bytes();
+        let mut state = [0; 6];
+        let mut at = 0;
+        let digest = loop {
+            let end = at + (input.len() - at).min(65536);
+            let last = end == input.len();
+            let part = crate::gc::gc_engine_resource_chunk(
+                &input[at..end], input.len() as u64, at == 0, last, &mut state,
+            ).unwrap();
+            if last { break part; }
+            at = end;
+        };''')
+assert s.count('hash.finish()') == 2
+path.write_text(s.replace('hash.finish()', 'digest'))

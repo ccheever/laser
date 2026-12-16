@@ -41,6 +41,36 @@ def join(core, root):
     return base+''.join(manifest(root,'join'))
 
 
+def newest(core):
+    snapshots = core.parents[1]/'base/snapshot'
+    return max((p for p in snapshots.iterdir() if p.is_dir() and p.name.isdigit()),
+               key=lambda p:int(p.name))
+
+
+def check_base(root):
+    # The private files are Game Data and Content. Compare all of them
+    # by bytes, even when their paths have no relation to a Base name.
+    base = newest(root.parent)
+    inventory = {p.relative_to(base):p.read_bytes() for p in base.rglob('*') if p.is_file()}
+    matches = {}
+    vendor = root.parent/'vendor/base'
+    for name in ('number.lsrk','text.lsrk','fields.lsrk'):
+        if (vendor/name).read_bytes() != inventory[Path(name)]:
+            raise ValueError(f'core/vendor/base/{name} differs from newest Base {base.name}')
+        print(f'core/vendor/base/{name} matches Base {base.name}',flush=True)
+    private = root/'oracle/vendor'
+    inputs = {path for _,path in (line.split() for line in (private/'sha256.txt').read_text().splitlines())}
+    assert inputs == {p.relative_to(private).as_posix() for p in private.rglob('*')
+                      if p.suffix in ('.rs','.lsrk')}
+    for name in sorted(inputs):
+        content = (private/name).read_bytes()
+        same = [str(path) for path,b in inventory.items() if b==content]
+        matches[name] = sorted(same)
+    print(f'Compared {len(matches)} private inputs with {len(inventory)} Base {base.name} files, '
+          f'{sum(bool(v) for v in matches.values())} identical',flush=True)
+    return dict(snapshot=base.name,files=len(inventory),private_matches=matches)
+
+
 def fixtures(root):
     core = Path(os.environ.get('SCHEMA_CORE',root.parent))
     pinned = root/'oracle/vendor'
@@ -49,7 +79,7 @@ def fixtures(root):
         if sha256((pinned/path).read_bytes()).hexdigest() != expected:
             raise ValueError(f'changed private replay input {path}')
     vendor = pinned/'game/data'
-    base = core.parents[1]/'base/snapshot/007'
+    base = newest(core)
     number = (base/'number.lsrk').read_text()
     text = (base/'text.lsrk').read_text()
     private = (base/'fields.lsrk').read_text().split('pub record BaseJsonStep:')[0]

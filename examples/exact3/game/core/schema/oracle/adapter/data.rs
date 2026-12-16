@@ -14,12 +14,23 @@ pub mod data {
 
     include!("scalar.rs");
 
+    fn discard(op: &str) -> bool {
+        if std::env::var("SCHEMA_DISCARD_ENTRY").as_deref() != Ok(op) {
+            return false;
+        }
+        eprintln!("discarded {op}");
+        true
+    }
+
     pub fn encode<T: Data + 'static>(value: &T) -> Vec<u8> {
         if std::env::var_os("SCHEMA_TEST_SKIP_DATA").is_none() {
             if let Some(tag) = schema_tag::<T>() {
                 let mut out = Writer::new();
                 schema_encode_scalar(tag, value, &mut out);
                 eprintln!("schema scalar write {tag}");
+                if discard("encode") {
+                    return original_core::data::encode(value);
+                }
                 return out.into_bytes();
             }
         }
@@ -35,6 +46,9 @@ pub mod data {
         {
             let result = schema_decode_scalar(tag, bytes);
             eprintln!("schema scalar read {tag} {}", result.is_ok());
+            if discard("decode") {
+                return original_core::data::decode(bytes);
+            }
             let bits = result?;
             return Ok(*schema_value!(Box, tag, bits).downcast::<T>().unwrap());
         }
@@ -63,6 +77,9 @@ pub mod data {
         )
         .unwrap();
         eprintln!("schema row code {}", r.code);
+        if discard("rows") {
+            return original_core::data::decode(bytes);
+        }
         let at = r.at as usize;
         match r.code {
             0 => T::decode(&mut Reader::new(&scratch[..r.written as usize])),

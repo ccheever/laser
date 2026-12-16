@@ -48,6 +48,7 @@ def check_data():
     subprocess.run(args + ["--crate-type=rlib", "--crate-name=schema_entry", "--extern",
                            f"original_core={core}", here/"data.rs","-o", proxy], cwd=game,env=env,check=True)
     env.pop("SCHEMA_TEST_SKIP_DATA",None)
+    env.pop("SCHEMA_DISCARD_ENTRY",None)
     stats = {}
     for name in ("data","derive_names"):
         binary = work/("entry_"+name)
@@ -79,6 +80,7 @@ def check_data():
             previous, old_codes = observe(dict(env,SCHEMA_STRUCTURAL="1"),"-structural")
             assert previous==passed and len(old_codes)==len(codes)+len(reads)
             refused = []
+            discards = []
             for op in ("decode","encode"):
                 for action, marker in [("skip","skipped"),("alter","altered")]:
                     key = action+"-"+op
@@ -88,7 +90,16 @@ def check_data():
                     Path(key+".log").write_text(trial.stdout)
                     assert trial.returncode and marker+" "+op in trial.stdout and "1 failed" in trial.stdout,key
                     refused.append(key)
-            stats["scalar"]=dict(reads=reads,writes=writes,refused=refused,structural_calls=len(old_codes))
+                # If the altered answer is dropped the same float test
+                # now passes. That must fail the altered-answer condition.
+                fallback = subprocess.run(trial.args,env=dict(env,SCHEMA_SCALAR_CONTROL="alter-"+op,
+                                          SCHEMA_DISCARD_ENTRY=op),stdout=subprocess.PIPE,
+                                          stderr=subprocess.STDOUT,text=True,check=True)
+                Path("discard-"+op+".log").write_text(fallback.stdout)
+                assert "altered "+op in fallback.stdout and "discarded "+op in fallback.stdout
+                assert "1 passed" in fallback.stdout
+                discards.append(op)
+            stats["scalar"]=dict(discard_refused=discards,reads=reads,writes=writes,refused=refused,structural_calls=len(old_codes))
     assert stats["data"]["accepted"] and stats["data"]["rejected"], stats
     assert stats["derive_names"]["accepted"] and not stats["derive_names"]["rejected"], stats
     # The same public Opt65 decode must pass through the typed adapter too.
@@ -104,6 +115,11 @@ def check_data():
     Path("typed-fault.log").write_text(fault.stdout+fault.stderr)
     assert fault.returncode and "schema row code 1" in fault.stderr and "End { at: 37 }" in fault.stderr
     stats["altered_error"]=re.search(r"End \{ at: \d+ \}",fault.stderr)[0]
+    fallback = subprocess.run([binary],env=dict(env,SCHEMA_ALTER_DATA="1",SCHEMA_DISCARD_ENTRY="rows"),
+                              text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE,check=True)
+    assert fallback.stdout==Path("stock.log").read_text()
+    assert "schema row code 1" in fallback.stderr and "discarded rows" in fallback.stderr
+    stats["discard_rows_refused"]=True
     return stats
 
 if __name__ == "__main__":

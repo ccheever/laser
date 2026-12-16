@@ -46,3 +46,10 @@ pub fn schema_args<G: Game<Args = u32>>() {
     let found = (calls.args)(&17u32.to_le_bytes(), &data::Wire::default()).unwrap();
     println!("decoded {}", found.downcast_ref::<u32>().unwrap());
 }
+
+pub fn schema_digest<R: Resource>(w: &World) {
+    let key = engine::EngineKey::of(None);
+    let first = engine::resource_digest::<R>(w, &key);
+    let second = engine::resource_digest::<R>(w, &key);
+    println!("digest {first} {second}");
+}

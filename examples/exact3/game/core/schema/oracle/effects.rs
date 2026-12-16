@@ -27,6 +27,7 @@ impl Game for Example {
     }
     fn setup(w: &mut World, _: &()) {
         w.insert_resource(Source([1; 4]));
+        schema_digest::<Source>(w);
         let e = w.spawn(Sample(2));
         schema_marks::<Sample>(w, e);
     }

@@ -36,6 +36,15 @@ The production group needs no additional frozen declarations.
 
 ## For the lead
 
+In the integrated overlay Resources::hash now feeds every ordinary
+cold encoding to gc_engine_resource_chunk in windows. Supply the
+complete u64 byte length on the first call, including the presence
+byte. Lend six u64 words between calls and publish only the final
+digest. The existing typed encoder, counters, cache coherence and
+paged callbacks stay with Resources. Keep the World and resource
+seams open until those owners move.
+
+
 The typed scalar path now imports shared/argwire.lsrk with data_codec
 from oracle/base/wire_provider.py. The simulation adapter chooses the
 registered tag using the concrete Args type, never the serialized data.

@@ -70,9 +70,12 @@ def check_fuzz():
     results = {}
     for line in output.splitlines():
         name,ok,bad = line.split()
-        assert int(ok)+int(bad)>=1_000_000 and int(ok)>0 and int(bad)>0
+        minimum = 140_000 if name.startswith("edge_") else 1_000_000
+        assert int(ok)+int(bad)>=minimum and int(ok)>0
+        assert int(bad)==0 if name=="digest" else int(bad)>0
         results[name] = dict(accepted=int(ok),refused=int(bad))
-    assert set(results)=={"data","store","layouts","admission","messages","denials","payload","slots","games","rebuild","args_unit","args_bool","args_u32","args_u64","args_f32","args_f64"}
+    edges = {"edge_"+tag for tag in "bool u8 i16 u32 u64 f32 f64 option list enum".split()}
+    assert set(results)==edges | {"saved","supplied","digest","data","store","layouts","admission","messages","denials","payload","slots","games","rebuild","args_unit","args_bool","args_u32","args_u64","args_f32","args_f64"}
     return results
 
 if __name__=="__main__":

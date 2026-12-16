@@ -50,4 +50,5 @@ def compare_games(root, rust, game):
         changed = observe('closed',**{control:'1'})
         assert changed!=stock and not set(stock.splitlines()).intersection(
             row for row in changed.splitlines() if row.startswith('game '))
-    return dict(games=count, skip_refused=True, alteration_refused=True, sha256=sha256(stock.encode()).hexdigest())
+    assert observe("closed",DISCARD_BIND="1",ALTER_BIND="1")==stock
+    return dict(games=count, discard_refused=True, skip_refused=True, alteration_refused=True, sha256=sha256(stock.encode()).hexdigest())
