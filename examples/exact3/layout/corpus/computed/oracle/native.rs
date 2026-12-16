@@ -40,6 +40,7 @@ fn main() {
         }
     }));
     let pages = observe::page_cases();
+    let requests = observe::document_requests();
     let stream_bytes = computed::stream_size();
     let counts = observe::style_cases();
     let numbers = computed::lc_style_numbers();
@@ -47,7 +48,7 @@ fn main() {
     assert!(v.iter().all(|&n| n > 0));
     println!(
         "{}",
-        serde_json::json!({"stream_bytes":stream_bytes,"page_cases":pages,"paged_agree":v[0]+v[1],"paged_expand":v[2]+v[3],"pipe_cases":pipe_cases,"declaration_maps":v[0]+v[1],"agree_no_yes":v[0..2],"expand_panic_ok":v[2..4],
+        serde_json::json!({"document_requests":requests,"stream_bytes":stream_bytes,"page_cases":pages,"paged_agree":v[0]+v[1],"paged_expand":v[2]+v[3],"pipe_cases":pipe_cases,"declaration_maps":v[0]+v[1],"agree_no_yes":v[0..2],"expand_panic_ok":v[2..4],
         "browser_panic_ok":v[4..6],"measurements_per_kind":v[6],"suffix_invalid_valid":v[7..],
         "line_heights":numbers[0]+numbers[1],"ratios_panic_ok":numbers[0..2],"decimal_panic_ok":numbers[2..],"sample_documents":counts[0],"threshold_documents":counts[1],"generated_nodes":counts[2],
         "percentage_fields":counts[3]})

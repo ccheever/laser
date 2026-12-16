@@ -23,6 +23,10 @@ observe.lsrk	7	1	row>=72	false	refused	8	if row>=72: return -2
 observe.lsrk	141	1	>	>=	refused	8	if e<a or e>engine.len or f<b or f>browser.len: return -2
 observe.lsrk	158	1	row>=72	false	refused	8	if row>=72: return -2
 observe.lsrk	158	1	row>=72	true	refused	8	if row>=72: return -2
+page_walk.lsrk	16	1	>=	>	refused	13	if i>start and kinds[i-1]>=kinds[i]: ordered=false
+page_walk.lsrk	74	1	!=	==	refused	14	if rows.len==0 or rows.len%9!=0: return -2
+page_walk.lsrk	113	1	rows[p]!=id or rows[p+1]<rows[1]	false	refused	10	if rows[p]!=id or rows[p+1]<rows[1]: return -2
+page_walk.lsrk	122	1	and	or	refused	17	if id==0 and state[1]!=0xffffffff: return -2
 percentage.lsrk	50	1	!=	==	refused	7	if width.len!=4 or lc_computed_percentage(p:, binary: false, edit dst: wanted.as_mut_slice())!=4: return -6
 percentage.lsrk	59	1	not base_append(s: debug, edit dst:, edit state: pos.as_mut_slice())	false	refused	8	if not base_append(s: debug, edit dst:, edit state: pos.as_mut_slice()): return -1
 percentage.lsrk	67	1	not base_append(s: browser, edit dst:, edit state: pos.as_mut_slice())	true	refused	9	if not base_append(s: browser, edit dst:, edit state: pos.as_mut_slice()): return -1

@@ -1,5 +1,11 @@
 # Computed group response to the independent audit
 
+The counts and implementation descriptions in this response describe
+the audit at commit 8466ec430c. The subsequent page integration is
+documented in [REPORT.md](REPORT.md) and [research.md](research.md).
+Its four new mutation results are recorded separately by file in the
+same ledger. The earlier samples for twelve files retain their original hashes.
+
 The review confirmed both source rows at rung 2 and reported no wrong
 answer from the unmodified implementation. Both rows remain partial.
 The exact scope is in [coverage.csv](coverage.csv). The full command

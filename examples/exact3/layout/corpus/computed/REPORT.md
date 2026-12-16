@@ -22,8 +22,10 @@ and compares observations. It owns bounded node and property tables,
 declaration ordering and browser session transitions. The adapter packs
 live fields, converts private percentage words, manages Rust callbacks
 and invokes Node::computed and Browser. Large inputs use borrowed windows.
-Rust holds the outer grid and typed node stacks and assembles strings
-and merged runs. See AUDIT-RESPONSE.md for the sizes tested.
+K now builds document pages, links children across them and chooses
+the next node and parent in both the paged and wide paths. Rust retains
+the typed loans, page directory, outer grid traversal and assembly of
+strings and merged declaration runs. See research.md for the sizes tested.
 
 The source, checks and evidence are under
 `examples/exact3/layout/corpus/computed/` on the lane branch.
@@ -34,10 +36,12 @@ fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f and rustc 1.100.1.
 ## Results
 
 * 1,086 regenerated Rust records matched the committed vectors,
-  including 29 pairs for agreement. All 1,104 tests passed on optimized
-  native, ASan/UBSan, Pilot and Node Wasm.
-* Lean approved 1,535 of 2,103 native sites with 568 residual and
-  3,041 of 3,679 Wasm replay sites with 638 residual.
+  including 29 pairs for agreement. All 1,108 tests passed on optimized
+  native, ASan/UBSan, Pilot and Node Wasm. A second replay in a
+  scratch copy with LANE_ROOT and RUST_TREE unset passed all 1,108
+  cases on both native builds and Pilot.
+* Lean approved 1,666 of 2,322 native sites with 656 residual and
+  3,307 of 4,053 Wasm replay sites with 746 residual.
 * Native comparisons ran one million inputs each for agreement, repeat
   expansion, browser values, aspect ratios, line heights, measurement by kind, UTF-8
   suffixes and declaration maps, plus 20,000 authored decimals. The
@@ -45,24 +49,28 @@ fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f and rustc 1.100.1.
   64 projected declaration samples, 44 threshold trees and three child
   process reply cases.
 * Windowed agreement and repeat expansion each matched one million
-  inputs. All 22 large adapter cases passed. The streaming check matched
+  inputs. K matched a Rust traversal on one million generated documents.
+  All 32 adapter cases passed. The streaming check matched
   4,295,098,367 emitted bytes against a period derived from Rust.
-* The gate refused all 38 seeded K cases and 19 adapter bypasses.
-  All twelve per-file samples were regenerated. Of 48 mutations, 47
-  failed a named test and one signed-format flag change is equivalent.
-  See mutation-survivors.tsv and oracle/mutation-sample.tsv.
-* A preliminary check finished integration before the last refreshed
-  sample was ready. It exited 1 with `Stale mutation sweep for
-  session_driver.lsrk (tests)`. The rerun verified all twelve inputs.
-  AUDIT-RESPONSE.md details that run and the invalid syntax sample
-  excluded by the missing-witness check.
+* The gate refused all 44 seeded K cases and 22 adapter bypasses.
+  The four mutations of page_walk.lsrk each failed a named test.
+  The first sweep exposed missing cases for adjacent duplicate kinds
+  and an invalid row ID. Both now fail test_lc_document_shape.
+  The original 12 files retain 47 refusals and one documented
+  equivalent from their earlier 48 samples. The checker verifies
+  both the original and expanded joins separately.
+* The first page-link bypass probe swapped edges on an empty leaf
+  and panicked with `index out of bounds: the len is 0 but the index
+  is 0`. It now changes only a page with two or more links. The
+  corrected probe exercises a real sibling swap. Earlier audit
+  exclusions are in AUDIT-RESPONSE.md.
 * The lead's `./check.sh joined` passed on a scratch copy of the
-  corpus with 16 groups, 191 sources and 34 record imports. The lead's
+  corpus with 16 groups, 194 sources and 34 record imports. The lead's
   files and previous evidence were left in place.
 * The repository check passed all 22 caps tests, issue formatting
-  and validation of 2,478 references in 337 LLP documents and the
+  and validation of 2,549 references in 337 LLP documents and the
   wider source tree. No reference was left unchecked.
-* Seven alternating agreement pairs after warmup measured a median
+* The earlier baseline of seven alternating agreement pairs after warmup measured a median
   10.84 ms for K and 15.63 ms for Rust per 35,000 calls. Both median
   process peaks were 11.25 MiB. The raw samples are in bench.json.
 

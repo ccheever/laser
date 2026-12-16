@@ -1,0 +1,161 @@
+from "observe.lsrk" import lc_observe_child
+from "shared.lsrk" import LcNode, LcProperty
+from "nodes.lsrk" import lc_node_new
+from "properties.lsrk" import lc_prop_value, lc_prop_set
+from "pages.lsrk" import lc_page_properties, lc_page_node, lc_page_link
+
+// A directory of borrowed nodes is numbered breadth first. A property
+// handle is an ordinal in the immutable typed loan for this page. Keep
+// the sorted index separate from the provider's original application
+// order: public Node literals can contain duplicate or unordered kinds.
+fn lcm_stage_list(kinds: Slice[u32], start, stop, base: u32, edit properties: Arena[LcProperty], edit node: LcNode, edit handles: Slice[u32]) -> bool:
+	facets fuel
+	var values: Arena[LcProperty]=arena_new((stop-start)*24)
+	var ordered=true
+	for i in start..<stop:
+		if i>start and kinds[i-1]>=kinds[i]: ordered=false
+		let v=lc_prop_value(kind: kinds[i], tag: 0, a: as_i32(i), b: 0)
+		if not lc_prop_set(edit rows: values, value: v): return false
+	if not lc_page_properties(edit rows: properties, edit node:, base:, edit values:): return false
+	if ordered:
+		for i in 0..<node.property_count:
+			let v=properties.at(node.property_first-base+i)
+			handles[start+i]=as_u32(v.a)
+	else:
+		for i in start..<stop: handles[i]=i
+	return true
+
+// Directory entry: global ID, edge span, global sorted property span,
+// local application span, parent and next slot. Publish only on success.
+// bases = node, edge, property. Output counters advance together.
+@export_abi
+pub fn lc_observe_page(counts, ends, kinds: Slice[u32], edge_space: u32, edit bases: Slice[u32], edit rows: Slice[u32], edit handles: Slice[u32]) -> i64:
+	facets fuel
+	let n=counts.len
+	if n==0 or ends.len!=n or bases.len<3 or ends[n-1]!=kinds.len: return -2
+	if rows.len/9<n or handles.len<kinds.len: return -1
+	if n>0xffffffff/44 or kinds.len>0xffffffff/24 or edge_space>0xffffffff/4: return -3
+	if n>0xffffffff-bases[0] or edge_space>0xffffffff-bases[1] or kinds.len>0xffffffff-bases[2]: return -3
+	var nodes: Arena[LcNode]=arena_new(n*44)
+	var edges: Arena[u32]=arena_new(edge_space*4)
+	var properties: Arena[LcProperty]=arena_new(kinds.len*24)
+	var at: u32=0
+	for i in 0..<n:
+		let stop=ends[i]
+		if stop<at or stop>kinds.len: return -2
+		let id=bases[0]+i
+		if id>bases[1]+edges.len: return -2
+		if counts[i]>edge_space-edges.len: return -1
+		var draft=lc_node_new(id:, element: 0)
+		if not lcm_stage_list(kinds:, start: at, stop:, base: bases[2], edit properties:, edit node: draft, edit handles:): return -1
+		if lc_page_node(edit rows: nodes, edit edges:, node_base: bases[0], edge_base: bases[1], value: draft, children: counts[i])!=id: return -1
+		let row=nodes.at(i)
+		let p=i*9
+		rows[p]=row.reduction_id
+		rows[p+1]=row.child_first
+		rows[p+2]=row.child_count
+		rows[p+3]=row.property_first
+		rows[p+4]=row.property_count
+		rows[p+5]=at
+		rows[p+6]=stop-at
+		rows[p+7]=0xffffffff
+		rows[p+8]=0
+		at=stop
+	bases[0]+=nodes.len
+	bases[1]+=edges.len
+	bases[2]+=properties.len
+	return as_i64(edges.len)
+
+// All row pages now exist. Reopen just the parent's frozen directory and
+// reserve its edge page. Slot j of the breadth-first tape names node j+1.
+@export_abi
+pub fn lc_observe_page_links(published: u32, rows: Slice[u32], edit links: Slice[u32]) -> i64:
+	facets fuel
+	if rows.len==0 or rows.len%9!=0: return -2
+	let n=rows.len/9
+	let first=rows[0]
+	let edge=rows[1]
+	if first>=published or n>published-first or edge>=published: return -2
+	if n>0xffffffff/44 or links.len>0xffffffff/4: return -3
+	var nodes: Arena[LcNode]=arena_new(n*44)
+	var edges: Arena[u32]=arena_new(links.len*4)
+	for i in 0..<n:
+		let p=i*9
+		if rows[p]!=first+i or rows[p+1]!=edge+edges.len: return -2
+		let count=rows[p+2]
+		if count>=published-rows[p+1]: return -2
+		if count>links.len-edges.len: return -1
+		var row=lc_node_new(id: rows[p], element: 0)
+		row.child_first=rows[p+1]
+		row.child_count=count
+		if not nodes.push(row): return -1
+		for j in 0..<count:
+			if not edges.push(0xffffffff): return -1
+		for j in 0..<count:
+			let child=row.child_first+j+1
+			if not lc_page_link(edit rows: nodes, edit edges:, node_base: first, edge_base: edge, parent: rows[p], slot: j, child:, published:): return -2
+	if edges.len!=links.len: return -2
+	for i in 0..<edges.len: links[i]=edges.at(i)
+	return as_i64(edges.len)
+
+// state = next ID, incoming parent, resuming, visits. One step returns
+// 1 for a style request, 0 to borrow the next page, 2 at completion.
+// The continuation lives in K's page rows, including across page returns.
+@export_abi
+pub fn lc_observe_page_step(published: u32, links: Slice[u32], edit rows: Slice[u32], edit state: Slice[u32], edit request: Slice[u32]) -> i32:
+	if state.len<4 or request.len<4: return -1
+	if state[0]==0xffffffff:
+		if state[3]!=published: return -2
+		return 2
+	let id=state[0]
+	if id>=published or rows.len<9 or id<rows[0] or id-rows[0]>=rows.len/9: return -2
+	let p=(id-rows[0])*9
+	if rows[p]!=id or rows[p+1]<rows[1]: return -2
+	let start=rows[p+1]-rows[1]
+	let count=rows[p+2]
+	if start>links.len or count>links.len-start: return -2
+	let slot=rows[p+8]
+	if slot>count: return -2
+	var result: i32=0
+	if state[2]==0:
+		if state[3]>=published or slot!=0: return -2
+		if id==0 and state[1]!=0xffffffff: return -2
+		if id!=0 and state[1]>=id: return -2
+		rows[p+7]=state[1]
+		request[0]=id
+		request[1]=state[1]
+		request[2]=rows[p+5]
+		request[3]=rows[p+6]
+		state[3]+=1
+		result=1
+	else if state[2]!=1 or slot==0:
+		return -2
+	if slot<count:
+		let child=links[start+slot]
+		if child<=id or child>=published: return -2
+		rows[p+8]=slot+1
+		state[0]=child
+		state[1]=id
+		state[2]=0
+	else:
+		state[0]=rows[p+7]
+		state[2]=1
+	return result
+
+// When a global ID, child list or property list cannot fit a shared
+// page, issue one typed loan request at a time with 64-bit parent IDs.
+// The request selects a child of the current handle or its parent.
+@export_abi
+pub fn lc_observe_wide(total, published: u64, edit frame: Slice[u64], edit state: Slice[u64]) -> i32:
+	if frame.len<2 or state.len<3 or state[0]>=published: return -2
+	let parent=frame[1]
+	let next=lc_observe_child(total:, edit cursor: frame)
+	if next== -2: return -2
+	if next== -1:
+		state[0]=parent
+		if parent==0xffffffffffffffff: return 2
+		return 0
+	state[1]=as_u64(next)
+	state[2]=state[0]
+	state[0]=published
+	return 1

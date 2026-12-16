@@ -31,7 +31,7 @@ number, text and libm/integral. The local helpers in decimal.lsrk,
 projection.lsrk and tracks.lsrk supply the subset of typed style reading
 absent from the shared layout API. The remaining corpus copies are styles'
 name table and engine overflow primitives. The group now imports the
-lead's reader table, nodes, properties, declarations, keys and session
+lead's reader table, nodes, properties, declarations, keys, pages and session
 directly. The base table supplies the shared key map. The full gate
 compares vendored files with their owners by content. The original Rust tests and JSON vector recorder stay in the
 harness. No production computation reads Rust sources at build time.
@@ -107,8 +107,8 @@ stopped at its missing pinned Ahem font prerequisite.
 The 1,086 observations include 29 agreement pairs, 212 typed fields, 24 decimal cases,
 30 percentage controls, 86 declaration trees, 76 scroll trees, three
 direction rules, 144 diagnostics and the string and numeric probes.
-The full run included 18 additional K tests on optimized native,
-sanitizer, Pilot and Node Wasm. All 1,104 passed on each arm.
+The full run included 22 additional K tests on optimized native,
+sanitizer, Pilot and Node Wasm. All 1,108 passed on each arm.
 The native differential adds one million cases each for agreement,
 repeat expansion, browser values, aspect ratios, used line heights, border measurements,
 binary percentages and UTF-8 suffix classification. Of 20,000 authored
@@ -119,7 +119,7 @@ nodes and 64 projected declaration samples.
 The native check corrupts one generated binding result at a time,
 requires that the changed value reach the public adapter call, then
 requires failure when the call substitutes the unmodified Rust answer.
-All 19 entries refused the bypass. The session probe uses the spawn
+All 19 public entries and three additional page paths refused the bypass. The session probe uses the spawn
 opcode as its expected value. Separate pipe comparisons check the
 provider against the original Browser on three actual replies. The first control corruption changed
 an unused payload and produced `assertion left != right failed: bypass
@@ -139,11 +139,16 @@ first auto track. Its rerun refused all four track mutations.
 The [run index](oracle/mutation-runs.json) gives the compiler pin,
 source and joined K, compressed vectors, test helper, all joined inputs,
 driver hashes, sample row digest and failing test names. The full gate
-compares these inputs to the current checkout. The latest sweeps cover
-all twelve files. See [the audit response](AUDIT-RESPONSE.md) for
-the final counts, equivalence and discarded runs. The full gate
-also executes 38 targeted faults including both witnesses for the
-asymmetric tolerance.
+checks every current input through the new page_walk.lsrk sample.
+The 12 unchanged implementation files retain their earlier samples
+from commit 8466ec430c. The verifier reconstructs that original
+translation unit from unchanged K, excluding the new module and its
+lead import. It checks the original replay and vector files and uses
+the earlier hashes for three changed drivers. Their current hashes,
+the page tests and the whole current join are mandatory for the
+new sample. See [the audit response](AUDIT-RESPONSE.md) for the earlier
+counts and exclusions. The full gate now exercises 44 targeted faults,
+including page publication, link, handle and continuation changes.
 
 The observation sweep also prompted short workspace checks, an empty
 payload at the exact end of a slice and the explicit session stop case.
@@ -153,7 +158,7 @@ The fresh rerun refused it. See evidence.json for the regenerated Lean counts.
 
 The paired Cargo result in [the report](REPORT.md) blocks rung 3.
 The real consumer only includes the lead's box page. Joined native
-and Wasm builds used 191 distinct sources from 16 groups and imported
+and Wasm builds used 194 distinct sources from 16 groups and imported
 all 34 shared records. This proves link compatibility and record access.
 It cannot validate browser I/O or live layout provider behavior.
 
@@ -182,12 +187,33 @@ snapshot 007 table module in the group manifest. For a copied mutation
 tree the driver resolves the same shared modules relative to the corpus
 root so that internal arena calls stay private on Wasm.
 
-The property and node arenas now build the parent, child and property
-spans before publication. K validates text spans and uses explicit
-adjacency and stack storage for the preorder walk. For more than 64 nodes K keeps first-child offsets and
-walks the parent links in the output table. Above 65,536 nodes or
-1 MiB of text, Rust lends a parent at a time and retains its opaque
-style and child cursor. K advances the cursor with a u64 child count.
+The page adapter serializes child counts and typed property kinds
+from borrowed Rust nodes in breadth-first order. The default loan
+holds 64 nodes. The new K module calls the lead's lc_prop_set and
+lc_page_properties, then reserves the node and child range with
+lc_page_node. IDs and spans are global row counts. The page retains
+local handles into the typed provider. Repeated kinds have one sorted
+index entry. Direct Node literals can present repetitions or an
+unsorted list, so K preserves the original application order as well.
+
+K freezes the directory in caller storage, reopens the parent row
+and links its edges with lc_page_link after all node pages have been
+published. Requests for style computation carry node and parent IDs
+and the property loan range. Parent and slot fields persist across
+calls. Rust holds the directory and resolves each request through
+Node::computed. That function reads the element and properties only.
+Neither text nor child contents are inputs to this style computation.
+The earlier packed count and text interface still checks UTF-8 spans.
+A K continuation with u64 cursors takes over beyond shared row limits.
+
+The native generator checks one million small directories against
+a Rust preorder traversal. It checks the requested property positions,
+parent and row IDs and completion. The typed differential covers 1,771
+generated nodes, 64 declaration samples and a branching 166-node tree
+with page sizes from one to 167. The 32 adapter cases include raw
+duplicate kinds, inherited text and the wide path. The K replay tests
+global bases near u32::MAX and child and parent IDs above it with
+small page storage. No test allocates billions of rows.
 
 The declaration index groups 256 keys at a time. Stable bottom-up
 merges give O(n log n) key comparisons after local replacement.

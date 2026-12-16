@@ -5,38 +5,7 @@ use crate::{
 };
 
 pub fn engine_rows(document: &Node) -> Vec<Vec<String>> {
-    let mut nodes = vec![document];
-    let mut counts = vec![];
-    let mut lengths = vec![];
-    let mut contents = Vec::new();
-    while counts.len() < nodes.len() {
-        let n = nodes[counts.len()];
-        if nodes.len() + n.children.len() > 65536 || n.text.len() > WINDOW - contents.len() {
-            return tree_parts(document);
-        }
-        counts.push(n.children.len().try_into().unwrap());
-        lengths.push(n.text.len().try_into().unwrap());
-        contents.extend_from_slice(n.text.as_bytes());
-        nodes.extend(n.children.iter());
-    }
-    let mut order = vec![0; 2 * nodes.len()];
-    let mut work = vec![0; nodes.len()];
-    let n = k::lc_observe_engine_rows(&counts, &lengths, &contents, &mut work, &mut order).unwrap();
-    let root = viewport().computed(Default::default(), &TextStyle::default(), Display::Block);
-    let mut styles = vec![None; nodes.len()];
-    let mut rows = Vec::new();
-    for pair in order.chunks_exact(2).take(n.try_into().unwrap()) {
-        let (parent, text) = if pair[1] == u32::MAX {
-            &root
-        } else {
-            styles[pair[1] as usize].as_ref().unwrap()
-        };
-        let id = pair[0] as usize;
-        let (b, t) = nodes[id].computed(parent.writing, text, parent.display);
-        rows.push(engine(&b, &t));
-        styles[id] = Some((b, t));
-    }
-    rows
+    tree_pages(document, 64)
 }
 
 fn flatten(rows: &[Vec<String>]) -> (Vec<u8>, Vec<u32>) {

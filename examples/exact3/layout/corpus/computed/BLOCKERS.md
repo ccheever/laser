@@ -35,14 +35,13 @@ lends font size, unitless number, fixed height and ratio Debug text
 and reconstructs exact widths through the public parse method. Live
 Node::computed and browser transport still come from the Rust providers.
 Each ABI slice still has a u32 length. The adapter lends bounded
-windows and assembles owned Rust results. It retains the stack of typed
-parents for very large trees, large grid traversal and the outer merge
+windows and assembles owned Rust results. It retains typed style loans, the
+page directory, large grid traversal and the outer merge
 of sorted declaration runs. Allocation failure remains a host limit.
 
 ## Friction
 
-The following two authoring errors were resolved in K. Neither needs
-a compiler patch to run the gate.
+The gate runs without a compiler patch.
 
 ### Editable slice groups
 
@@ -97,9 +96,12 @@ budget issue is reproducible with `laser check repro/arena-budget.lsrk`.
 [LSR0105] Error line 7:2 (102..142): arena byte budget: expected `u32`, found `u64`
 ```
 
-The budget is no longer a document limit. K uses the shared node arena
-only through 64 nodes, then caller storage and compact parent links.
-The adapter can also lend a single parent with a u64 child cursor.
+The budget is no longer a document limit. K imports the lead's
+shared/pages.lsrk and uses per-page node, edge and property arenas.
+K publishes global IDs and stores each next child slot in the parent
+row. If the ID range or a contiguous list is too large, a u64 K
+continuation requests individual typed loans. Neither route requires
+the previous Rust traversal stack.
 Declaration indexing uses bounded arenas and stable merges. Output
 windows crossed 4 GiB in a streaming check. We did not allocate trees
 or declaration tables of hundreds of millions of rows. See
@@ -117,3 +119,10 @@ runs successfully. The compiler accepts the shared reader. Testing a file with a
 in its module name gave `invalid native K module name`. A symlink to
 the reader gave `expected a unique sibling file for readers.lsrk`.
 The underscored name and corpus join avoid both issues.
+
+### Page test construction
+
+A local named `out` produced `LSR0002 expected binding name; found out`.
+The test calls the request buffer `reply`. Using a single edit marker
+for several mutable slices again gave LSR1003. Each editable page
+buffer now has its own marker. No compiler change was needed.

@@ -9,6 +9,12 @@ def mutations(code,tests,data):
         raise ValueError(prefix)
 
     cases=[
+        ('page properties','node.property_first=start','node.property_first=0','test_lc_document_pages'),
+        ('page child range','row.child_count=children','row.child_count=0','test_lc_document_pages'),
+        ('page link','edges[start+slot]=child','edges[start+slot]=parent','test_lc_document_pages'),
+        ('page continuation','rows[p+8]=slot+1','rows[p+8]=slot','test_lc_document_pages'),
+        ('page handle','handles[start+i]=as_u32(v.a)','handles[start+i]=0','test_lc_document_pages'),
+        ('wide parent','state[2]=state[0]','state[2]=0','test_lc_document_wide'),
         ('precision','exponent< -19','exponent< -18',case('decimal',[1,0,4294967277])),
         ('row order','b"grid-auto-flow"','b"grid-auto-rows"',case('name',53)),
         ('units','b: b.tail(j))!=0','b: b.tail(j))==0',case('agree','25%','25px')),

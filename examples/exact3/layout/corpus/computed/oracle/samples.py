@@ -5,7 +5,7 @@ import json
 import os
 import sys
 
-from group import production
+from group import production, join
 from linked import imports, SHARED
 
 root = Path('computed')
@@ -22,7 +22,17 @@ def digest(path):
     return sha(path.read_bytes())
 
 
-def identity():
+# Only the new implementation is swept for the page rollout. Rebuild the
+# exact original joined unit for the unchanged files. The page sweep
+# independently binds every current driver and the entire expanded join.
+BEFORE_PAGES = {
+    "computed/oracle/linked.py": "643e78573f107a99056904612be4225affab5a864c5fe072f9a205d82b5f0e27",
+    "computed/oracle/run.py": "5c56d5ede2e21ee17d2cf8f9bd997cfdb0a39dbae522a6998c154efa0a80bf85",
+    "computed/oracle/samples.py": "eb53ded361c7f8672a2cecd91a6da9129da319426ae88a006b360ae37404c2d8"
+}
+
+
+def identity(prior=False):
     drivers = [oracle / f for f in ('sweep.sh', 'mutant.py', 'run.py', 'source.py',
                                     'linked.py', 'samples.py', 'witness.js')]
     drivers.append(root/'check.sh')
@@ -32,11 +42,27 @@ def identity():
     # source.py eagerly reads these recorder additions even on a replay.
     sources += [oracle/f for f in ('fields.rs','record.rs','styles.rs','percent.rs')]
     sources += [root/p for p in (root/'join.txt').read_text().splitlines()]
-    return dict(compiler=os.environ['K_PIN'],
-                joined=sha((imports()+production('computed')).encode()),
-                tests=digest(oracle/'replay.lsrk'), vectors=digest(oracle/'cases.jsonl.xz'),
-                scripts={str(p): digest(p) for p in drivers},
-                sources={str(p): digest(p) for p in sources})
+    entry = dict(compiler=os.environ['K_PIN'],
+                 tests=digest(oracle/'replay.lsrk'), vectors=digest(oracle/'cases.jsonl.xz'),
+                 scripts={str(p): digest(p) for p in drivers},
+                 sources={str(p): digest(p) for p in sources})
+    if prior:
+        # Keep the original witnesses under their recorded unit. These
+        # three scripts changed with the addition of the new sibling.
+        entry['scripts'].update(BEFORE_PAGES)
+        manifest = (root/'join.txt').read_text()
+        assert manifest.endswith('page_walk.lsrk\n')
+        original = manifest.removesuffix('page_walk.lsrk\n')
+        entry['sources'][str(root/'join.txt')] = sha(original.encode())
+        del entry['sources'][str(root/'page_walk.lsrk')]
+        del entry['sources']['shared/pages.lsrk']
+        shared = join([p for p in SHARED if p != 'shared/pages.lsrk'])
+        code = shared + '\n' + join([root/p for p in original.splitlines()])
+    else:
+        entry['page_tests'] = digest(oracle/'page_tests.lsrk')
+        code = imports() + production('computed')
+    entry['joined'] = sha(code.encode())
+    return entry
 
 
 def rows_hash(rows):
@@ -87,7 +113,9 @@ def audit():
     samples = json.loads(ledger.read_text())
     lines = table.read_text().splitlines()[1:]
     assert set(samples) == {p.name for p in root.glob('*.lsrk')}
-    expected = identity()
+    current = identity()
+    previous = identity(prior=True)
+    retained = 0
     groups = {name: [] for name in samples}
     survivors = []
     for row in lines:
@@ -100,6 +128,9 @@ def audit():
     reasons = (root/'mutation-survivors.tsv').read_text().splitlines()[1:]
     assert sorted(survivors) == sorted(tuple(r.split('\t')[:2]) for r in reasons if r.strip()), survivors
     for name, run in samples.items():
+        historical = name != 'page_walk.lsrk' and 'page_tests' not in run
+        expected = previous if historical else current
+        retained += int(historical)
         for key, value in expected.items():
             if run.get(key) != value:
                 raise RuntimeError('Stale mutation sweep for '+name+' ('+key+')')
@@ -117,7 +148,8 @@ def audit():
                 else:
                     raise RuntimeError('Missing test witness for '+row)
         assert not failures, name
-    print('Verified', len(samples), 'sweeps,', len(lines)-len(survivors), 'refused,',
+    print('Verified', len(samples)-retained, 'current sweeps and', retained,
+          'retained pre-page sweeps,', len(lines)-len(survivors), 'total refused,',
           len(survivors), 'documented equivalents')
 
 

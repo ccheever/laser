@@ -91,6 +91,17 @@ pub fn adapter_cases(entry: &str, bypass: bool) {
     compare!(declarations, a::declarations(&keys), original_index(&keys));
     let mut state = [0u64; 6];
     compare!(session, a::session(&mut state, 0, false, 0), 0);
+    compare!(page_properties, a::tree_pages(&doc, 1), actual.clone());
+    let mut branched = doc.clone();
+    branched
+        .children
+        .push(Node::default().with(Property::Order(17)));
+    compare!(
+        page_links,
+        a::tree_pages(&branched, 1),
+        engine_rows(&branched)
+    );
+    compare!(wide, a::tree_parts(&doc), actual);
 }
 
 pub fn style_cases() -> [usize; 4] {
@@ -221,6 +232,19 @@ pub fn page_cases() -> usize {
     let stock = engine_rows(&tree);
     check(a::engine_rows(&tree) == stock);
     check(a::tree_parts(&tree) == stock);
+    for page in [1, 2, 3, 63, 65, 165, 166, 167] {
+        check(a::tree_pages(&tree, page) == stock);
+    }
+    let mut raw = Node::default();
+    raw.properties = vec![
+        Property::Order(9),
+        Property::FontSize(21),
+        Property::Order(-2),
+    ];
+    raw.children.push(Node::default());
+    raw.children[0].children.push(Node::default());
+    check(a::tree_pages(&raw, 1) == engine_rows(&raw));
+    check(a::tree_parts(&raw) == engine_rows(&raw));
     tree.text = "π".repeat(524289);
     check(a::engine_rows(&tree) == engine_rows(&tree));
     let p = Property::Order(1);
@@ -276,5 +300,102 @@ pub fn page_cases() -> usize {
         a::percentage_failures(c::written_percentage, &data)
             == c::percentage_failures(c::written_percentage, &data),
     );
+    checked
+}
+
+// Compare K's typed page requests with the original recursive visitor's
+// parent/child order. Include repeated and unordered declaration handles.
+pub fn document_requests() -> usize {
+    use crate::lc as k;
+    let mut seed = 0xbfe2f911382c709du64;
+    let mut next = || {
+        seed ^= seed << 13;
+        seed ^= seed >> 7;
+        seed ^= seed << 17;
+        seed as u32
+    };
+    let mut checked = 0;
+    for case in 0..1_000_000 {
+        let n = 1 + next() as usize % 8;
+        let mut counts = [0; 8];
+        let mut ends = [0; 8];
+        let mut kinds = [0; 24];
+        let mut assigned = 1;
+        let mut properties = 0;
+        let mut children = [0; 8];
+        for i in 0..n {
+            children[i] = assigned;
+            let count = if assigned == i + 1 {
+                1 + next() as usize % (n - assigned).max(1)
+            } else {
+                next() as usize % (n - assigned + 1)
+            }
+            .min(n - assigned);
+            assigned += count;
+            counts[i] = count as u32;
+            for _ in 0..next() % 4 {
+                kinds[properties] = next() % 5;
+                properties += 1;
+            }
+            ends[i] = properties as u32;
+        }
+        let mut rows = [0; 72];
+        let mut links = [0; 7];
+        let mut handles = [0; 24];
+        let mut bases = [0; 3];
+        let size = k::lc_observe_page(
+            &counts[..n],
+            &ends[..n],
+            &kinds[..properties],
+            (n - 1) as u32,
+            &mut bases,
+            &mut rows,
+            &mut handles,
+        )
+        .unwrap();
+        assert_eq!(size, (n - 1) as i64, "page {case}");
+        let links = &mut links[..n - 1];
+        let rows = &mut rows[..9 * n];
+        assert_eq!(
+            k::lc_observe_page_links(n as u32, rows, links).unwrap(),
+            size,
+            "links {case}"
+        );
+        let mut state = [0, u32::MAX, 0, 0];
+        let mut request = [0; 4];
+        let mut stack = [(0, u32::MAX); 8];
+        let mut depth = 1;
+        for turn in 0..=2 * n {
+            match k::lc_observe_page_step(n as u32, links, rows, &mut state, &mut request).unwrap()
+            {
+                0 => continue,
+                1 => {
+                    assert!(depth > 0, "visitor {case} {turn}");
+                    depth -= 1;
+                    let (id, parent) = stack[depth];
+                    let first = if id == 0 { 0 } else { ends[id - 1] };
+                    assert_eq!(
+                        request,
+                        [id as u32, parent, first, ends[id] - first],
+                        "visit {case} {turn}"
+                    );
+                    for j in first..ends[id] {
+                        assert_eq!(handles[j as usize], j, "property {case} {j}");
+                    }
+                    for j in (0..counts[id]).rev() {
+                        stack[depth] = (children[id] + j as usize, id as u32);
+                        depth += 1;
+                    }
+                }
+                2 => {
+                    assert_eq!((depth, state[3]), (0, n as u32), "end {case}");
+                    checked += 1;
+                    break;
+                }
+                code => panic!("page {case} turn {turn} status {code}"),
+            }
+        }
+        assert_eq!(checked, case + 1, "unfinished {case}");
+    }
     checked
 }
