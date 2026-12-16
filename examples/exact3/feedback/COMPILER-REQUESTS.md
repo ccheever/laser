@@ -5,14 +5,15 @@
 ## Status on compiler 3214567e
 
 [observed] Compiler `3214567e49a7c269f30b969994aa3e2fde1541a2` with its
-matching Lean checker. **32 fixed, 55 still open**, including partly
+matching Lean checker. **32 fixed, 56 still open**, including partly
 fixed cases. [87](#87-an-unresolved-initializer-after-lowering) returns
 success with the wrong byte on native and wasm32. The [seam census](#rust-seams-and-waiting-source-lines)
 uses this compiler for all six shapes.
 
 The run covers direct checks of the K entries, all guide examples,
-the private unsigned case in 14, local rows in 18, the Lean reductions
-and the lowered call in 87. Other results retain their measured pins.
+the private unsigned case in 14, local rows in 18, the Lean reductions,
+the lowered call in 87 and [signed zero in 88](#88-match-rust-float-min-and-max-on-each-target).
+Other results retain their measured pins.
 The 26 original fixed rows use `9d7587d8`. The joined layout measurement
 and compiler test in 46 and 47 use `91ed8193`. The remaining baseline
 is `335a4d45`, including the Clang and linker comparisons.
@@ -76,8 +77,8 @@ native -O3, ASan/UBSan and Pilot. Wasm results come from separate builds and cal
 ## Still open, most wanted first
 
 [observed] Of 45 original items, 26 are fixed, 10 open and 9 changed
-with work remaining. Of 42 additional requests, 6 are fixed and 36
-still need work. The ranking includes all 55 unresolved requests.
+with work remaining. Of 43 additional requests, 6 are fixed and 37
+still need work. The ranking includes all 56 unresolved requests.
 
 [inferred] Rank by port directories with evidence of a workaround, then
 by reporting lanes, then by item number. A directory can count for more
@@ -88,9 +89,10 @@ It gives no weight to runtime cost or severity. For example,
 [observed] The `origin/port/exact3` snapshot is `b6a8643bd7602b7960bbbec98e671ae44aff42da`.
 The [directory counts](#directory-counts) retain the workaround counts
 at that snapshot, including local arrays and payloads that now compile.
-Only 87 adds a later observation at `03cc742837`, the delivery scan
-for undefined calls after lowering. The separate census ranks the
-waiting source files at that later revision.
+Two requests use `03cc742837`. Item 87 counts the delivery scan for
+undefined calls after lowering. For 88 the signed-zero review supplies
+the reports for the five affected lanes. The separate census ranks
+the waiting source files at that revision.
 **Ports** counts a report together with the indicated source or build
 pattern in that directory. **Lanes** counts distinct lanes naming the
 problem or adaptation in their records, even without a matching pattern.
@@ -130,31 +132,32 @@ A source match alone cannot establish why the code has that shape.
 | 28 | **79** Diagnose `elif` | 6 | 6 | Nested, successive or `else if` branches. |
 | 29 | **83** Lend an initialized word arena | 6 | 6 | Separate numeric slices, fixed storage or direct arena access in place of a typed view. |
 | 30 | **84** Compare a prefix without trapping | 5 | 5 | Length test on the same or previous line as `eq_at(0,…)` after a reported short input. |
-| 31 | **56** Infer cast operand widths | 4 | 10 | Typed wide or negative bindings separate from the conversion. |
-| 32 | **70** Allow computed row writes | 4 | 4 | Simple index and bound value in a field assignment. |
-| 33 | **58** Saturate to `u32` | 4 | 3 | Signed or wider saturation or an explicit maximum. |
-| 34 | **24** Convert `u32` to `f32` | 2 | 2 | `f64_to_f32(u32_to_f64(…))`. |
-| 35 | **61** Admit `u16` slices | 2 | 2 | Wider or byte elements for code units. |
-| 36 | **63** Explain signed shifts | 2 | 2 | Unsigned conversions or explicit arithmetic shifts. |
-| 37 | **64** Export nested sums | 2 | 2 | Numeric kind, tag or axis at the boundary. |
-| 38 | **75** Lend a fixed prefix directly | 2 | 2 | `as_mut_slice().take_mut(…)`. |
-| 39 | **77** Allow multi-line constructors | 2 | 2 | Multi-field construction on one line. |
-| 40 | **59** Lower repeated row copies | 1 | 4 | Build scripts enable `-mbulk-memory`. |
-| 41 | **86** Point to a reserved parameter | 1 | 2 | `is_when` in place of `when` after an error at the use. |
-| 42 | **62** Support conditional initializers | 1 | 1 | Mutable initialization followed by `if`. |
-| 43 | **65** Model weak handles | 1 | 1 | Explicit handle, upgrade or token operations. |
-| 44 | **66** Format floating point | 1 | 1 | Decimal digit or formatting routines in K. |
-| 45 | **67** Read a header in a contract | 1 | 1 | Element zero read in the body. |
-| 46 | **68** Share an observation counter | 1 | 1 | Per-call `msg[9]` and host accumulation. |
-| 47 | **69** Return an element by reference | 1 | 1 | Index the original storage at use. |
-| 48 | **71** Edit a nested field | 1 | 1 | Copy, edit and commit the result. |
-| 49 | **73** Preserve compound length guards | 1 | 1 | Separate length branch. |
-| 50 | **74** Prove masked indices | 1 | 1 | Compute the ASCII digit arithmetically with `digit+%87`. |
-| 51 | **76** Propagate failure | 1 | 1 | A precondition or explicit push check. |
-| 52 | **85** Disambiguate sibling imports | 1 | 1 | Prefix the press target selector with the group name. |
-| 53 | **87** Check unresolved calls after lowering | 1 | 1 | The delivery join scans the materialized source for undefined calls. |
-| 54 | **21** Match integers | 0 | 0 | No report attributes a chain of comparisons to this restriction. |
-| 55 | **48** Track a saved index | 0 | 0 | The high-parameter reduction retains checks. No source workaround in the reports. |
+| 31 | **88** Match Rust float min and max | 5 | 5 | Comparisons or explicit sign-bit selection on ties between opposite zeros. |
+| 32 | **56** Infer cast operand widths | 4 | 10 | Typed wide or negative bindings separate from the conversion. |
+| 33 | **70** Allow computed row writes | 4 | 4 | Simple index and bound value in a field assignment. |
+| 34 | **58** Saturate to `u32` | 4 | 3 | Signed or wider saturation or an explicit maximum. |
+| 35 | **24** Convert `u32` to `f32` | 2 | 2 | `f64_to_f32(u32_to_f64(…))`. |
+| 36 | **61** Admit `u16` slices | 2 | 2 | Wider or byte elements for code units. |
+| 37 | **63** Explain signed shifts | 2 | 2 | Unsigned conversions or explicit arithmetic shifts. |
+| 38 | **64** Export nested sums | 2 | 2 | Numeric kind, tag or axis at the boundary. |
+| 39 | **75** Lend a fixed prefix directly | 2 | 2 | `as_mut_slice().take_mut(…)`. |
+| 40 | **77** Allow multi-line constructors | 2 | 2 | Multi-field construction on one line. |
+| 41 | **59** Lower repeated row copies | 1 | 4 | Build scripts enable `-mbulk-memory`. |
+| 42 | **86** Point to a reserved parameter | 1 | 2 | `is_when` in place of `when` after an error at the use. |
+| 43 | **62** Support conditional initializers | 1 | 1 | Mutable initialization followed by `if`. |
+| 44 | **65** Model weak handles | 1 | 1 | Explicit handle, upgrade or token operations. |
+| 45 | **66** Format floating point | 1 | 1 | Decimal digit or formatting routines in K. |
+| 46 | **67** Read a header in a contract | 1 | 1 | Element zero read in the body. |
+| 47 | **68** Share an observation counter | 1 | 1 | Per-call `msg[9]` and host accumulation. |
+| 48 | **69** Return an element by reference | 1 | 1 | Index the original storage at use. |
+| 49 | **71** Edit a nested field | 1 | 1 | Copy, edit and commit the result. |
+| 50 | **73** Preserve compound length guards | 1 | 1 | Separate length branch. |
+| 51 | **74** Prove masked indices | 1 | 1 | Compute the ASCII digit arithmetically with `digit+%87`. |
+| 52 | **76** Propagate failure | 1 | 1 | A precondition or explicit push check. |
+| 53 | **85** Disambiguate sibling imports | 1 | 1 | Prefix the press target selector with the group name. |
+| 54 | **87** Check unresolved calls after lowering | 1 | 1 | The delivery join scans the materialized source for undefined calls. |
+| 55 | **21** Match integers | 0 | 0 | No report attributes a chain of comparisons to this restriction. |
+| 56 | **48** Track a saved index | 0 | 0 | The high-parameter reduction retains checks. No source workaround in the reports. |
 
 ## Rust seams and waiting source lines
 
@@ -867,6 +870,60 @@ two missing streaming digest routines and checks for undefined calls
 in [the join](../delivery/oracle/check.py). Its one directory and lane
 count only the lowered path. Direct K diagnostics are covered in 02.
 
+### 88. Match Rust float min and max on each target
+
+**Open**. For `f32` and `f64`, lower `min` and `max` to the same native
+code as Rust on the same target. Pilot should give the host target's
+answer. Failing that, expose a compile-time target constant K can
+branch on.
+
+[observed] On x86-64 the [Rust probe](repro/88-zero-ties.rs) built with
+`rustc 1.100.1 -O` returned the second zero for both operations at both
+widths. Its LLVM 23.1.5 IR uses `nsz` on `llvm.minimumnum` and
+`llvm.maximumnum`. The [output](repro/88-zero-ties.txt) gives six sign
+bits per row, in order of first input, second input, `f32` min and max,
+then `f64` min and max. A 1 means negative. Comparing the values with
+`==` would hide every difference.
+
+[observed] The [K comparisons](repro/88-zero-ties.lsrk) always keep the
+second zero. All four tests pass against the saved output on both native
+arms, Pilot and wasm32. The arm64 review reports `-0` for min and `+0`
+for max in **both** orders of unlike zeros. Substituting those expectations
+on x86-64 gives `"passed":2,"failed":2` on the three arms. Only `test_01`
+and `test_10` fail. This is a replay of the reported rule.
+
+Regenerate the expectations on each host before testing K. The diff
+shows which answers differ from the saved x86-64 run.
+
+```sh
+rustc -O --crate-name zero_ties 88-zero-ties.rs -o "$OUT/probe"
+"$OUT/probe" > "$OUT/host.txt"
+diff -u 88-zero-ties.txt "$OUT/host.txt" || test "$?" = 1
+sed '/^pub fn test_/,$d' 88-zero-ties.lsrk > "$OUT/host.lsrk"
+awk '{
+  printf "pub fn test_%s%s() -> bool:\n", $1,$2
+  printf "\treturn signs(a: %s,b: %s,min32: %s,max32: %s,min64: %s,max64: %s)\n", $1,$2,$3,$4,$5,$6
+}' "$OUT/host.txt" >> "$OUT/host.lsrk"
+laser test "$OUT/host.lsrk" --json
+```
+
+[observed] The interim method in `WORKAROUNDS.md` (R4, item 5) passes
+`cfg!(target_arch = "aarch64")` from the Rust adapter into K. K holds both
+tie rules. Each host's `check.sh` runs the optimized probe on all four
+pairs and checks K against fresh local vectors (R2). The
+[libm helpers](../base/libm/selection.lsrk) `base_fmin` and `base_fmax`
+each fix one tie choice.
+
+[observed] The review identifies five directories in five lanes at
+`03cc742837`. Count the comparisons or explicit tie handling for
+[solver/row.rs](../game/physics/2d/solver/row.lsrk),
+[painted lib.rs](../painted/scene.lsrk),
+[gp_less](../gpu/painter/raster.lsrk) and two separate engine ports,
+[data.rs clocks](../engine/core-engine/data/clock.lsrk) and
+[carried.rs](../engine/core-engine/fields/controls.lsrk).
+The count measures sites needing the rule. It does not assume all
+five adapters already pass the target flag.
+
 ## Directory counts
 
 [observed] The tree under `examples/exact3/` has 480 `research.md` and
@@ -1001,7 +1058,8 @@ for each number. Paths start at `examples/exact3/`. A dash means no match.
 | `engine/core-cost` | `engine-core-cost` | 16 17 | 16 17 |
 | `engine/core-data` | `engine-core-data` | 25 42 84 | 25 42 84 |
 | `engine/core-engine` | `engine-core-engine-lead` | 16 17 38 51 53 57 78 | 16 17 25 38 51 53 57 78 |
-| `engine/core-engine/fields` | `engine-core-engine-g-fields` | – | 40 |
+| `engine/core-engine/data` | `engine-core-engine-g-data` | 88 | 88 |
+| `engine/core-engine/fields` | `engine-core-engine-g-fields` | 88 | 40 88 |
 | `engine/core-engine/native` | `engine-core-engine-g-native` | – | 40 |
 | `engine/core-engine/snapshot` | `engine-core-engine-g-snapshot` | 15 | 15 25 |
 | `engine/core-engine/state` | `engine-core-engine-g-state` | 17 | 17 20 56 |
@@ -1071,7 +1129,7 @@ for each number. Paths start at `examples/exact3/`. A dash means no match.
 | `game/mount` | `game-mount` | 15 16 17 27 | 15 16 17 27 |
 | `game/music` | `game-spatial-music` | – | 59 |
 | `game/native` | `game-native` | 15 16 17 24 60 | 15 16 17 24 60 |
-| `game/physics/2d` | `game-physics-2d` | 16 | 16 |
+| `game/physics/2d` | `game-physics-2d` | 16 88 | 16 88 |
 | `game/physics/3d` | `game-physics-3d-lead` | 15 64 | 15 64 |
 | `game/physics/core` | `game-physics-core` | 16 60 | 16 60 |
 | `game/physics/sources` | `game-physics-sources` | 15 16 72 | 15 16 72 |
@@ -1094,7 +1152,7 @@ for each number. Paths start at `examples/exact3/`. A dash means no match.
 | `game/web` | `game-web` | 23 27 | 23 27 |
 | `gpu/device` | `gpu-device` | 27 | 27 |
 | `gpu/metal` | `gpu-metal-lead` | 17 78 | 17 78 |
-| `gpu/painter` | `gpu-painter` | 82 | 82 |
+| `gpu/painter` | `gpu-painter` | 82 88 | 82 88 |
 | `gpu/vulkan` | `gpu-vulkan-lead` | 17 25 | 17 25 |
 | `gpu/vulkan/clock` | `gpu-vulkan-lead` | 60 | 60 |
 | `gpu/vulkan/readings` | `gpu-vulkan-lead` | – | 25 |
@@ -1177,6 +1235,7 @@ for each number. Paths start at `examples/exact3/`. A dash means no match.
 | `modules/subtle-crypto` | `modules-small` | – | 17 |
 | `motion` | `motion-lead` | 14 15 17 20 27 78 | 14 15 17 20 27 78 |
 | `num` | `num` | 14 16 | 14 16 |
+| `painted` | `slice-painted-host` | 88 | 88 |
 | `plan` | `plan-lead` | 16 25 26 38 52 | 16 25 26 38 52 |
 | `plan/analysis` | `plan-analysis` | 23 | 23 56 |
 | `plan/code` | `plan-code` | 25 | 25 |
