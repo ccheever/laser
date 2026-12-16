@@ -2631,3 +2631,32 @@ one failing witness and a dependency imported through another module.
 Four controls ran. The rejection ran on the first attempt and after
 changing the indirect dependency. Both repeated attempts reused it.
 No historical production counts were imported.
+
+### Calculation prefixes across page boundaries
+
+A seven-word expression loan cannot address all u32 CalcIds with a
+u32 word offset. The new reader stores the absolute starting ID and
+two small counts. A pending count starts at one, consumes a node
+and adds its arity for each comparison. A zero count ends the prefix.
+The sum of consumed and pending nodes must fit the Rust limit of 64.
+A request adds the ID and consumed count in u64, then returns one
+plus that row. Word offsets are computed only inside a supplied page.
+The last legal starting ID can have 63 more rows after it.
+
+The first nested replay loop failed a Lean cutpoint in
+la_shared_calc_trace. Moving the four-row fixture read into its own
+bounded function passed. Pilot then returned one for all 39 recorded
+Rust answers through both the flat and paged calls in the joined
+source. The new tests also reject stale session and revision numbers,
+short inputs, malformed arities and impossible cursor counts. They
+cover the full 64-node case without requiring a multi-gigabyte array.
+
+An initial sweep refused 38 of 40 faults. The separate used and
+remaining bounds became a single widened sum. A second sweep exposed
+a missing distinction between infinity and other fraction bits. With
+finite and NaN fractions and both signs of infinity exercised, all
+40 sampled faults were refused by Pilot. Both tests also passed
+native O3, ASan/UBSan and Pilot. The latest local results across 44
+shared files contain 1,709 refusals and 22 documented equivalences.
+Those counts combine historical sweeps and the new file's result.
+They do not represent a new freeze of every file on this compiler.

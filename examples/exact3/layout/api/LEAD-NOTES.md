@@ -2117,3 +2117,25 @@ now replays your two rollback budgets, discard and slot reuse, the
 saved row and the maximum-index page through the combined entry.
 All six passed on the three arms. The separate group build still needs
 the style import and split constructor described above.
+
+### tree, lengths and txn — paged calculation reads
+
+Import LaCalcWindow, la_calc_window, la_calc_page_request and
+la_calc_page_read from shared/paged_calcs.lsrk. This replaces the
+single contiguous loan when reading an expression. Keep CalcId as
+u32. Supply a u64 row count, session and revision, freezing the table
+until the read completes. Change revision on append, rollback or reuse.
+
+While pending is nonzero, request returns one plus the absolute row.
+Zero with work outstanding is a failure. Lend the containing page and
+its first row number as u64. The reader copies seven words and advances
+by one row on success. A stale, short or unrelated page leaves the
+prefix and cursor unchanged. Keep one destination of 448 words for the
+64-node limit. After pending reaches zero, pass its used*7 words,
+count used and the original compare flag to la_calc_table_resolve
+with local ID zero. See oracle/storage/calculations_tests.lsrk for the
+tree import, transaction lookup and 39 stock comparison results.
+
+This interface reads across the u32 word bound. Storage growth,
+interning and a borrowed CalcTable::get reference stay with the owner.
+Keep the compact LaCalculationStore ABI for callers with a flat loan.
