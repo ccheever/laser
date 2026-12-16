@@ -138,3 +138,31 @@ that range by one. No bit may become visible until a successful retry.
 The shared snapshot and shadow helper are K integration probes. The
 Rust adapter supplies the Rust row projections and does not claim to
 replace generic dispatch over those payloads.
+
+## Runtime evidence
+
+[observed] In the first successful expanded check, 69 tests passed
+on optimized native, forced checks under ASan and UBSan, Pilot and
+Wasm. All 48 targeted faults failed. The unchanged style and SVG tests
+passed 153 and 30 on both sides. All 23 binding bypasses changed the
+answer or stopped the example. The standalone registry sweep rejected
+29 of 40 mutations initially, then 40 with the complete pressure test
+and small-backing probes. It uses two explicit refusals, a protected
+batch and an unmarked slot outside that batch. Its new identifier is
+5594 and it returns 1498 retired indices.
+
+[observed] The test literal extractor found 93 unique authored colors,
+90 absent from the inherited case list. The stock oracle retained
+all 1,201 old rows including multiplicity and returned 450 more.
+It checks the original strings, nested color functions and hex and
+named tokens within longer literals. The integration suites exercise
+dynamically constructed values and the recursive-input regression.
+The extractor is a lexical supplement and cannot recover every string
+that Rust creates at runtime.
+
+[inferred] Replacing the key comparison with a digest alone would be
+unsound. A one-bucket test exercises collision followed by a hit on the
+older key. The free-list and byte-order walks have different order
+constraints, ascending slot retirement and forward-only byte compaction.
+A mark is a slot bit, while a diagnostic key and capture include all
+sixteen ID bits. Keep these three identity rules distinct.

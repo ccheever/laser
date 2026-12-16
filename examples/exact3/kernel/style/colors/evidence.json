@@ -45,7 +45,7 @@
     }
   },
   "rung1": {
-    "sha256": "57100efdd9aaf35bc19170770009ec53aa9f097be79bedac5b69d15ab89391f6",
+    "sha256": "c407df8a0a348c31b44ffc3657edab529e371c7ab9ecbc287d1b4cd1863fc643",
     "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/ks-build/style.lsrk --lean --target=native64 --json",
@@ -53,10 +53,10 @@
       "rustc -O --edition=2021 --crate-name laser_style --crate-type rlib $CARGO_TARGET_DIR/ks-build/abi/style.rs -Lnative=$CARGO_TARGET_DIR/ks-build/abi -lstatic=style --out-dir $CARGO_TARGET_DIR/ks-build/abi"
     ],
     "native64": {
-      "approved": 1039,
-      "residual": 355,
-      "functions": 205,
-      "verified": 139
+      "approved": 1182,
+      "residual": 541,
+      "functions": 227,
+      "verified": 144
     }
   },
   "rung2": {
@@ -94,7 +94,24 @@
       "$LASER test $CARGO_TARGET_DIR/ks-build/fault_refuse.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/ks-build/fault_free.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/ks-build/fault_age.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ks-build/fault_find.lsrk --json"
+      "$LASER test $CARGO_TARGET_DIR/ks-build/fault_find.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/fault_scopeRestore.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/fault_resolvedSource.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/fault_intentIdentity.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/fault_storedAlpha.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/fault_threadEnd.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/fault_cloneMark.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/fault_batchStart.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/fault_retire.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/fault_collision.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/fault_generation.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/fault_compact.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/fault_stale.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/fault_availability.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/fault_capture.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/fault_visit.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/fault_settle.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/fault_shadow.lsrk --json"
     ],
     "stock_vectors": {
       "count": 1201,
@@ -111,7 +128,7 @@
         "profiled": 138535
       }
     },
-    "passed": 56,
+    "passed": 69,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -148,7 +165,24 @@
       "refuse",
       "free",
       "age",
-      "find"
+      "find",
+      "scopeRestore",
+      "resolvedSource",
+      "intentIdentity",
+      "storedAlpha",
+      "threadEnd",
+      "cloneMark",
+      "batchStart",
+      "retire",
+      "collision",
+      "generation",
+      "compact",
+      "stale",
+      "availability",
+      "capture",
+      "visit",
+      "settle",
+      "shadow"
     ]
   },
   "rung3": {
@@ -172,11 +206,15 @@
       "exact-kernel-style": [
         "ks_color_from_linear_srgb",
         "ks_color_parse",
+        "ks_colors_visit",
         "ks_values_find",
+        "ks_values_of",
         "ks_wide_half",
-        "ks_wide_id",
+        "ks_wide_hold",
+        "ks_wide_intern",
+        "ks_wide_lookup",
         "ks_wide_parse",
-        "ks_wide_table"
+        "ks_wide_request"
       ],
       "exact-svg-file": [
         "ks_color_parse",
@@ -191,18 +229,25 @@
       "ks_color_from_linear_srgb",
       "ks_color_parse",
       "ks_color_parse_hex",
+      "ks_colors_visit",
+      "ks_profile_intern",
       "ks_profile_parse",
-      "ks_profile_slot",
+      "ks_profile_read",
+      "ks_profile_scope",
+      "ks_settle_color",
       "ks_style_coloured",
       "ks_values_find",
+      "ks_values_of",
       "ks_wide_clip",
       "ks_wide_half",
-      "ks_wide_id",
+      "ks_wide_hold",
+      "ks_wide_intern",
+      "ks_wide_lookup",
       "ks_wide_mark",
       "ks_wide_parse",
-      "ks_wide_reclaim",
+      "ks_wide_request",
       "ks_wide_slots",
-      "ks_wide_table",
+      "ks_wide_stale",
       "ks_wide_union"
     ]
   },
@@ -210,23 +255,36 @@
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/ks-build/style.lsrk --lean --target=wasm32 --json",
       "$LASER build $CARGO_TARGET_DIR/ks-build/style.lsrk --release --lean --target=wasm32 -o $CARGO_TARGET_DIR/ks-build/style.wasm --json",
-      "$LASER build $CARGO_TARGET_DIR/ks-build/replay.lsrk --release --lean --target=wasm32 -o $CARGO_TARGET_DIR/ks-build/replay.wasm --json",
+      "$LASER build $CARGO_TARGET_DIR/ks-build/replay.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=1048576 -o $CARGO_TARGET_DIR/ks-build/replay.wasm --json",
       "node oracle/wasm.mjs $CARGO_TARGET_DIR/ks-build/replay.wasm"
     ],
     "wasm32": {
-      "approved": 1039,
-      "residual": 355,
-      "functions": 205,
-      "verified": 139
+      "approved": 1182,
+      "residual": 541,
+      "functions": 227,
+      "verified": 144
     },
-    "style_bytes": 292823,
-    "replay_bytes": 491780,
+    "style_bytes": 306266,
+    "replay_bytes": 526252,
     "tests": [
       "laser_test_ks_color_caps",
       "laser_test_ks_wide_mark_limits",
       "laser_test_ks_wide_batch_limits",
       "laser_test_ks_wide_table_edges",
       "laser_test_ks_profile_empty_declaration",
+      "laser_test_ks_color_holders",
+      "laser_test_ks_hold_invalid",
+      "laser_test_ks_profile_identity",
+      "laser_test_ks_profile_scope",
+      "laser_test_ks_profile_boundaries",
+      "laser_test_ks_color_registry",
+      "laser_test_ks_color_diagnostics",
+      "laser_test_ks_registry_backing",
+      "laser_test_ks_color_visits",
+      "laser_test_ks_color_shadow_span",
+      "laser_test_ks_color_callback",
+      "laser_test_ks_color_single_settle",
+      "laser_test_ks_wide_pressure",
       "laser_test_ks_colors_0",
       "laser_test_ks_colors_24",
       "laser_test_ks_colors_48",

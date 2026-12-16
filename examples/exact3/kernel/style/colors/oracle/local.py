@@ -119,6 +119,11 @@ def check():
     report["rustc"]=run("rustc","--version").strip()
     assert report["rust_pin"] and report["rustc"].split()[1]==os.environ["RUSTUP_TOOLCHAIN"]
     c.stage["base"]=snapshot.validate()
+    if not c.standalone:
+        from harvest import harvested
+        terms=harvested(c.rust)
+        assert set(terms)<=set((here/"cases.txt").read_text().splitlines())
+        c.stage["test_literals"]=len(terms)
     body=replay.code()
     src=work/"style.lsrk"
     src.write_text(body)
@@ -160,6 +165,14 @@ def check():
     c.stage["stock"]=suites("stock",None)
     c.stage["overlay"]=suites("integrated",env)
     assert c.stage["stock"]==c.stage["overlay"]
+    diagnostics={}
+    for folder in ("stock","integrated"):
+        exe=target/folder/"release/examples/colors"
+        result=subprocess.run([exe],text=True,capture_output=True,check=True)
+        diagnostics[folder]=result.stderr.splitlines()
+    assert diagnostics["stock"]==diagnostics["integrated"]
+    assert len(diagnostics["stock"])==2
+    c.stage["diagnostics"]=diagnostics["stock"]
     audit()
     c.stage=report["rung2"]
     result=writers.mutation_pass(here,body,tests,run,laser,c.arms,work)

@@ -29,4 +29,3 @@ fn test_ks_wide_pressure() -> bool:
 	let admitted=ks_wide_intern(css: b"new",v: v.as_slice(),thread: 7,edit state: s.as_mut_slice(),edit slots: slots.as_mut_slice(),edit holds: holds.as_mut_slice(),edit heads: heads.as_mut_slice(),edit removed: removed.as_mut_slice(),edit pool: pool.as_mut_slice())
 	if admitted!=5594 or s[12]!=1498 or removed[0]!=1 or removed[1497]!=1498: return false
 	return s[0]==4099 and s[1]==2599 and s[2]==2 and s[4]==0 and holds[69]==4099
-

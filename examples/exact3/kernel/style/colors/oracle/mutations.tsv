@@ -46,3 +46,5 @@ capture	return tag==4 and id<=65535	return tag==6 and id<=65535
 visit	if tags[i]==4:	if tags[i]==6:
 settle	dark=ks_wide_clip(v.tail(6))	dark=ks_wide_clip(v.tail(1))
 shadow	if rows[p+7]==4:	if rows[p+7]==6:
+snapshot	if row.tag==0xffffffff: continue	if true: continue
+arity	v[1]==0 or v[1]>4	v[1]==0 or v[1]>5
