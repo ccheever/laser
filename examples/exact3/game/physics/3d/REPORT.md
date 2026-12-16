@@ -856,3 +856,11 @@ The incomplete combined output from the old pin is archived in
 `shared/interrupted-335a4d45.json`. It records the Rotation, Terrain
 and Rows failures and five pending groups. The older complete files
 remain separate from current per-group results.
+
+## Group, Op publication
+
+`shared/batch_groups.lsrk` covers Group (1,526 lines), Op (1,526 lines).
+The direct module passed 3 tests on all three arms and the Wasm replay.
+Both targets approved 24 sites and retained 0.
+Wasm rejected 3 invalid calls. Waiting counts overlap.
+No row was promoted by publication alone.

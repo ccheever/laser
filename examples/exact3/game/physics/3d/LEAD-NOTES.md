@@ -1023,3 +1023,19 @@ on both success and failure. Step still owns the actual solve.
 In `src/mesh_windows.rs` (229), choose kind 1 for either registration.
 When fields is true take the fields capability and clear extra once
 before the first attempt. The separate source path uses kind 2.
+
+## Groups and pass identity
+
+### solver
+
+For `src/solver.rs` (1,198), read the six words per group from
+`p3_solver_groups` using `shared/batch_groups.lsrk`. Register each
+group with `p3_batch_append`. A singleton slot addresses the scalar
+point array. The other slots address packs and their auxiliary data.
+
+### packs
+
+For `src/solver/lanes/check.rs` (328), preserve `P3Pass.op` when
+checking the selected seed. The two relax checks have distinct
+identities even though their numerical kernel is the same.
+Read only lanes below `P3BatchGroup.count`.

@@ -434,3 +434,17 @@ windows. Use 2 only at explicit source entry.
 | `p3_kernel_create(kind, rolling)` | Require kind 0 through 2. Store the rolling choice independently. |
 | `p3_kernel_enter(edit call, subnormals, cached, current)` | Pass the result of the numerical check and the cached and current resource checks. Ordinary and windows accept either resource check. Sources require current resources. Return 0 on acquisition, 1 for numerical failure, 2 for missing resources, 3 for reentry. |
 | `p3_kernel_leave(edit call, status)` | Require a live invocation, clear the walk and ground loans and return the supplied status unchanged. |
+
+## Groups and solver operations
+
+Import `P3BatchGroup` and `P3Pass` from `shared/batch_groups.lsrk`.
+The group representation matches the six words emitted by
+`p3_solver_groups`. Rows stay in lane order.
+
+| Operation | Contract |
+|---|---|
+| `p3_batch_read(src, index)` | Read one group or return zero count for a missing or truncated group. |
+| `p3_batch_append(edit groups, group, rows, packs, scalars)` | Accept one to four distinct in-range rows. Check a singleton against scalar capacity, others against pack capacity. Refusal preserves the arena. |
+| `p3_batch_row(group, lane)` | Require a live lane and count at most four. Return its gathered row index. |
+| `p3_batch_clear(edit groups)` | Empty the schedule and return the prior length. |
+| `p3_pass(op)` | Map Prepare, Capture, Warm, Velocity, RelaxFirst, Relax, Refresh, Bounce in order from 0 through 7 to apply codes 0, 3, 4, 5, 6, 6, 2, 7. Prepare also needs code 1 after 0. Retain the original op for checking. |
