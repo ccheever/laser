@@ -21,6 +21,27 @@ resource or borrowed slice crosses that boundary.
 [Coverage](coverage.csv) records the
 implemented portions. The test module stays in Rust.
 
+## Private entry points and helper ownership
+
+The helper names on the right in this table have the prefix
+`ses_edit_`. A single K operation can serve several Rust entry points.
+The adapter forwards optional inputs and borrows, then copies the
+selected result into the Rust return type.
+
+| Rust implementation | K operations | Responsibility |
+|---|---|---|
+| parse, nodes, Targets::read, Targets::only, may_name | recorded_failure, walk, may_name, pick, explain | Read projections in authored order and report ambiguous locations in that order. |
+| SourceFiles, locate_in_with | files, rank, open, read_file, before, mapped_site, admit, locate, publish | Order tree handles, resolve the selection and publish one candidate or the first failure. |
+| literal, style_text, expectation_refusal | styles, offer, css, format, expected, expectation | Request style writes and report a stale spelling with its coordinates. |
+| apply_to, header_end, element_attrs, remove | element, property, header, apply_cut, apply_text, remove | Select one property, cut and removal ordinal. |
+| offset, byte_range, line_start, line_end, removal_range | offset, line_start, end, removal | Convert spans to original byte extents and trim deletion ranges. |
+| proves_edit, same_except_property | proof, structure | Request parsing and removal in order, then compare the remaining structures. |
+| declaration_at, element_at, replay_at | authored_node, recorded | Restrict replay to one admitted declaration or literal. |
+| compile, mapped_source_in | compile, dispatch, timing | Order the overlays, select a compilation operation and preserve diagnostics. |
+| same_start, nodes_at, value_instruction, single_value | nodes, value, single | Find nodes at a mapped start and read one instruction only. |
+| id_excludes, reads_style_name, numeric_argument | id_excludes, reads_style, numeric | Decide exclusions using the slot domain, style reads and parsed expression kind. |
+| check_preimage, source_write_error, file_error | reply, file_error | Compare the expected image and choose the path, failure class and message. |
+
 ## Stage protocol
 
 The K implementation in stage.lsrk lends a seven-word private continuation
@@ -205,9 +226,10 @@ The proof starts with an exact prefix and suffix check. K requests a
 parse of the candidate, removal of its property, removal of the old
 property and a coordinate-free equality check. Each request consumes
 only the previous result. A set must preserve the literal spelling.
-A deletion must remove an attribute that existed before. Rust still
-holds the syntax trees and supplies the attribute traversal, mutation
-and equality operations. The proof cases include changes outside the
+A deletion must remove an attribute that existed before. The syntax
+provider lends the trees, removes the attribute identified by K and
+clears source metadata on request. K compares the resulting field
+sequences, including exact enum tags, list boundaries and string bytes. The proof cases include changes outside the
 cut, a nested child change, a bad parse and insertion into an empty cut.
 
 The candidate loan uses the shared SesEdit metadata and stores both
@@ -407,7 +429,8 @@ generated entries are in [the trace](oracle/history/743-tests.json).
 The recorder logs successful returns once per test thread and binding.
 The runner also checks the names against the original file and fails
 if a test never returned from K. The trace measures reachability.
-Source rows remain partial where Rust still owns decisions.
+The [current audit](oracle/adapter/audit.py) also checks which Rust
+bodies remain unchanged after installing the adapter.
 
 The 692-vector component sample left six survivors. The focused run
 covers short view and result buffers, alias failures, disjoint IDs,
