@@ -157,8 +157,8 @@ GaPicture and the constructor and device request tags are local projections
 of Rust event, reading, mount, world and GPU types. They carry just the
 fields needed for these decisions. The driver still calls Rust for
 opaque values, callbacks and unported operations. The game host refusal
-text is rendered in the shim. The mismatch diagnostic also asks the Rust
-host to display the projected pixel dimensions.
+text is rendered in the shim. The mismatch diagnostic gets projected pixels from
+vendored K gh_pixels. Rust formats the density and dimensions.
 
 Large pointer coordinates use the Android shell's f64 distance fallback.
 On Linux x86_64 the K roots implementation matched libm 0.2.16 on all
@@ -240,10 +240,10 @@ from these UTF-8 argument and registration interfaces.
 The binding probes deliberately skip each entry and separately perturb
 a successful call, restoring edited buffers as well as replacing its
 result. A substituted correct observation masks that perturbation and
-must be classified as insensitive. Seven bindings used by the four
+must be classified as insensitive. Eight bindings used by the four
 complete files have a second run through the actual shims with stock
 Rust as the answer. Many other observations are private protocol values.
-The 66 ABI probes are not 66 end-to-end public method substitutions.
+Only the eight public probes exercise end-to-end substitution.
 The partial rows retain gaps in that evidence.
 
 The build combines the private fragments into one module importing
@@ -275,14 +275,14 @@ The following issues were corrected during this pass.
 
 ## Results on this host
 
-The replay contains 4,362 records including 16 example commands.
-The mixed library comparison reproduced all 4,346 library records.
+The replay contains 4,373 records including 16 example commands.
+The mixed library comparison reproduced all 4,357 library records.
 The three K builds agreed on 40 tests and Node ran the same 40 exports.
 The native64 and wasm32 API each verified 200 functions with 564 sites
-approved and 390 residual. The replay refused 20 selected semantic
-faults. The separate binding probe detected 66 skips and 66 answer
+approved and 390 residual. The replay refused 29 selected semantic
+faults. The separate binding probe detected 67 skips and 67 answer
 substitutions. The archived campaign refused 686 of 694 faults.
-The 8 equivalent changes are listed in
+The eight equivalent changes and the independent review’s equivalent clamp mutation are listed in
 [mutation-survivors.tsv](mutation-survivors.tsv). The declaration-only
 types file offered no fault sites.
 

@@ -3,6 +3,7 @@ import json
 import os
 import platform
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -41,6 +42,10 @@ def run(*args, cwd=work, refusal=False):
         raise RuntimeError(display + ' exited ' + str(p.returncode))
     return p.stdout
 
+def available(name):
+    # The Rust crate does not export the Vulkan module on macOS.
+    return name!='vulkan' or platform.system() in ('Linux','Android')
+
 def rust(mixed=False):
     tree = Path(env['RUST_TREE']).resolve()
     if mixed:
@@ -76,12 +81,15 @@ def rust(mixed=False):
         evidence['hypot']=run('./hypot').strip()
         print(evidence['hypot'],flush=True)
         if mode=='math': sys.exit()
-    for key,file,start,end in [('GA_RING','src/hosted.rs','pub struct Readings<T', 'impl Readings {'),('GA_FRAME_HOST','tests/android_host.rs','struct Clocks','#[test]'),('GA_PICTURES','src/pump.rs','    fn picture(id:', '    /// The readings of one turn')]:
+    for key,file,start,end in [('GA_HEADER','src/save.rs','const MAGIC:', 'fn missing<'),('GA_RING','src/hosted.rs','pub struct Readings<T', 'impl Readings {'),('GA_FRAME_HOST','tests/android_host.rs','struct Clocks','#[test]'),('GA_PICTURES','src/pump.rs','    fn picture(id:', '    /// The readings of one turn')]:
         code=(tree/'game/android'/file).read_text()
         a=code.index(start)
         (work/key).write_text(code[a:code.index(end,a)])
         env[key]=str(work/key)
     if not mixed and mode!='bench':
+        audio_source=(tree/'game/android/src/audio.rs').read_text()
+        (work/'audio-source.rs').write_text(audio_source[audio_source.index('use exact_game_host'):])
+        env['GA_AUDIO']=str(work/'audio-source.rs')
         from overflow import overflow
         overflow(work,oracle,options,evidence)
     env['TMPDIR']=str(directory)
@@ -92,9 +100,9 @@ def rust(mixed=False):
     print(answers)
     if mixed:
         for name in vectors:
-            if name=='bake': continue
+            if name=='bake' or not available(name): continue
             assert (directory/(name+'.bin')).read_bytes()==(work/(name+'.bin')).read_bytes(),name
-        evidence['mixed_library_vectors']=sum(v for k,v in evidence['vectors'].items() if k!='bake')
+        evidence['mixed_library_vectors']=sum(v for k,v in evidence['vectors'].items() if k!='bake' and available(k))
     else:
         evidence['native_oracle']=answers.splitlines()
 
@@ -155,7 +163,23 @@ def negative_contacts(name='contacts'):
     assert j['failed']==len(j['entries'][0]['tests']) and j['failed']>0,j
     evidence[name+'_preconditions']=j['failed']
 
+def fast_lock(name):
+    from sweep_hash import replay_signature
+    import inspect
+    driver=''.join(inspect.getsource(f) for f in (parts,join,replay,test,negative_contacts,run))
+    invalid=join(['oracle/'+name+'-invalid']) if name in ['contacts','outputs'] else ''
+    return replay_signature(name,replay(parts(name)),invalid,driver)
+
 print(work,flush=True)
+if mode=='lock-replays':
+    from sweep_hash import index, verify
+    rows=json.loads(index.read_text())
+    for name in rows: verify(name,env['LASER_PIN'])
+    (oracle/'sweeps/replays.json').write_text(json.dumps({name:fast_lock(name) for name in rows},indent=2,sort_keys=True)+'\n')
+    sys.exit()
+if mode=='joined':
+    print(test(replay(modules)))
+    sys.exit()
 if mode=='replay':
     if sys.argv[2] in ['contacts','outputs']: negative_contacts(sys.argv[2])
     print(test(replay(parts(sys.argv[2]))))
@@ -196,6 +220,9 @@ if mode not in ['k','integrate']:
         evidence['example_successful_write']=(work/'reference/drift.meta').is_file()
     if mode=='bench': sys.exit()
     for name in vectors:
+        if not available(name):
+            evidence.setdefault('not_run',[]).append('Rust '+name+' reference and mixed comparison (target gated)')
+            continue
         path=name+'.bin'
         if mode=='record': (oracle/path).write_bytes((work/path).read_bytes())
         assert (oracle/path).read_bytes()==(work/path).read_bytes(),path
@@ -210,14 +237,19 @@ for target in ['native64','wasm32']:
 exports=[]
 for name in re.findall(r'^pub fn (test_\w+)\(',suite,re.M):
     exports.extend(['--wasm-export','laser_'+name])
-# Clang 18 otherwise emits an unresolved memmove for nested row copies.
-if env.get('LASER_WASM_CC'): env.setdefault('LA_WASM_CLANG',env['LASER_WASM_CC'])
-env['LASER_WASM_CC']=str(oracle/'wasm-cc.sh')
-evidence['commands'].append('LASER_WASM_CC=oracle/wasm-cc.sh (Clang -mbulk-memory)')
-run(laser,'build','test.lsrk','--target=wasm32','--release','--lean','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=4194304',*exports,'-o','test.wasm')
-evidence['wasm_tests']=int(run('node',oracle/'run.mjs'))
-assert evidence['wasm_tests']==evidence['three_arm_tests']
-if mode=='k': sys.exit()
+if platform.system()=='Darwin' and not shutil.which('wasm-ld') and not env.get('LASER_WASM_CC'):
+    evidence.setdefault('not_run',[]).append('Wasm link and execution (no wasm-ld on macOS)')
+else:
+    # Clang 18 otherwise emits an unresolved memmove for nested row copies.
+    if env.get('LASER_WASM_CC'): env.setdefault('LA_WASM_CLANG',env['LASER_WASM_CC'])
+    env['LASER_WASM_CC']=str(oracle/'wasm-cc.py')
+    evidence['commands'].append('LASER_WASM_CC=oracle/wasm-cc.py (Clang -mbulk-memory)')
+    run(laser,'build','test.lsrk','--target=wasm32','--release','--lean','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=4194304',*exports,'-o','test.wasm')
+    evidence['wasm_tests']=int(run('node',oracle/'run.mjs'))
+    assert evidence['wasm_tests']==evidence['three_arm_tests']
+if mode=='k':
+    print(evidence['three_arm_tests'],'tests',evidence['native64'],evidence.get('wasm_tests',evidence.get('not_run')))
+    sys.exit()
 if mode in ['integrate','all']:
     from integrate import integrated
     integrated(work,evidence)
@@ -229,10 +261,28 @@ for name,(a,b) in mutants.items():
     assert source.count(a)==1
     test(source.replace(a,b),True)
 evidence['mutants_refused']=list(mutants)
+# Keep the independent reviewer's exact substitutions. The 2001 clamp
+# (m3) is unreachable by doubling and is documented with the equivalents.
+review={
+    'm1':('pressure','status<=0','status<0'),
+    'm2':('keys','==code: return i+1','==code: return i'),
+    'm4':('facts','back>=n+1.0','back>n+1.0'),
+    'm5':('audio','if reply==2: a.disabled','if reply==3: a.disabled'),
+    'm6':('pressure','next.memory=0\n\treturn next','next.memory=next.thermal\n\treturn next'),
+    'm7':('facts','h>8192','h>8193'),
+    'm8':('audio','ga_sat(a.reconnects)','a.reconnects+1'),
+    'm9':('audio','a.retry=a.backoff','a.retry=a.backoff+1'),
+    'open_failure_overflow':('audio','ga_sat(a.failures)','a.failures+1'),
+}
+for label,(name,a,b) in review.items():
+    source=replay(parts(name))
+    assert source.count(a)==1,label
+    test(source.replace(a,b),True)
+evidence['audit_mutants_refused']=list(review)
 evidence['rungs']={
     '1':dict(verified=['native64','wasm32'],functions=evidence['native64']['functions']),
     '2':dict(rows=sum(evidence['vectors'].values()),tests=evidence['three_arm_tests'],
-             builds=['optimized','sanitizer with forced checks','Pilot'],mutants=len(mutants)),
+             builds=['optimized','sanitizer with forced checks','Pilot'],mutants=len(mutants)+len(review)),
     '3':dict(achieved=False, mixed='mixed_tests' in evidence,
              reason='Android dependents have zero tests and the overlay retains Rust bodies.'),
 }
@@ -240,6 +290,8 @@ if mode=='all':
     import csv
     import collections
     from sweep_hash import verify
+    locks=json.loads((oracle/'sweeps/replays.json').read_text())
+    assert locks.keys()==mutants.keys()
     sweeps={}
     evidence['sweep_inputs']={}
     for name in mutants:
@@ -254,8 +306,10 @@ if mode=='all':
                 reason=row['file']+'\t'+row['line']+'\t'
                 assert reason in (root/'mutation-survivors.tsv').read_text(),row
         evidence['sweep_inputs'][name]=verify(name,env['LASER_PIN'])
+        assert locks[name]==fast_lock(name),f'Changed replay inputs for {name}'
+        evidence['sweep_inputs'][name]['replay_sha256']=locks[name]
         sweeps[name]=counts
     evidence['archived_kmutate_sweeps']=sweeps
-    evidence['sweep_recipe']='kmutate FILE.lsrk --root . --run "./check.sh replay FILE" --out FILE.tsv'
+    evidence['sweep_recipe']='kmutate FILE.lsrk --root . --fast "./check.sh replay FILE" --run "./check.sh joined" --max 40 --jobs 1 --out FILE.tsv'
 print(evidence['vectors'],evidence['native64'])
 (root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

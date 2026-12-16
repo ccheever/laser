@@ -66,9 +66,9 @@ once at the root. No Rust source supplies K code or tables. The adapter exposes
 KEY_TABLE by materializing the committed K bytes as a Rust constant.
 All calls to key lookup still run K.
 
-Scaffolding is excluded from coverage. There are 1,779 Rust oracle and
-benchmark lines and 976 K test lines. The adapter has 903 lines of Rust
-modules, 214 lines of Rust fragments, 263 lines of binding and public
+Scaffolding is excluded from coverage. There are 1,916 Rust oracle and
+benchmark lines and 991 K test lines. The adapter has 909 lines of Rust
+modules, 214 lines of Rust fragments, 276 lines of binding and public
 shim probes and a 430-line Python overlay builder. The builder includes
 Rust replacement bodies. The counts exclude generated declarations and
 the portions of the original modules retained in the mixed workspace.
@@ -81,11 +81,13 @@ public method in a mixed module uses K. See [research.md](research.md).
 
 ## Checks
 
-Use the pinned environment with LASER, LASER_PIN, LASER_LEAN_CHECK,
-LASER_CACHE_DIR, CARGO_TARGET_DIR, EXACT3_PIN and RUSTUP_TOOLCHAIN set.
-Run from this directory. The complete check needs Linux with the game
+Use the pinned environment with LASER, LASER_PIN or K_PIN, LASER_LEAN_CHECK,
+EXACT3_PIN and RUSTUP_TOOLCHAIN. The runner defaults to private output
+directories when CARGO_TARGET_DIR and LASER_CACHE_DIR are unset.
+Run from this directory. The Linux check used the game
 workspace's cached locked dependencies, a JDK, Python, Node and the ALSA
-runtime. It uses a private target directory. Avoid concurrent Cargo
+runtime. RUST_TREE defaults to EXACT3_BASE. On macOS the Linux Vulkan
+oracle is unavailable. A missing Wasm linker there skips execution only. Avoid concurrent Cargo
 checks sharing that directory because both examples have the same name.
 
 ```sh
@@ -95,7 +97,7 @@ RUST_TREE=/path/to/exact3 ./check.sh
 The runner builds a native release archive and ABI, compares regenerated
 reference bytes with the committed vectors, runs optimized, checked
 sanitizer and Pilot tests, verifies both widths with Lean, runs the
-Wasm exports in Node using the layout bulk-memory launcher, and tests both feature sets in a scratch Cargo
+Wasm exports in Node using the bulk-memory launcher, and tests both feature sets in a scratch Cargo
 workspace. It compares command status and output, then runs the library
 oracle over the adapter. Only the generated bindings in the scratch
 library are allowed unsafe code. Test files are checked against the
@@ -104,7 +106,7 @@ results go to [evidence.json](evidence.json).
 
 * `./check.sh k` builds and runs both K targets with no reference tree.
 * `./check.sh replay input` runs one vector group. To repeat a recorded
-  sweep use `kmutate input.lsrk --root . --run './check.sh replay input'`.
+  sweep use `kmutate input.lsrk --root . --fast './check.sh replay input' --run './check.sh joined' --max 40 --jobs 1`.
   Substitute the file stem for other groups. The default check verifies
   the archived source locations, equivalent changes, compiler pins,
   vector and test hashes and all vendored files. It does not rerun the full
@@ -117,5 +119,8 @@ results go to [evidence.json](evidence.json).
   events over equal inputs and checksums. The raw timing and Rust
   allocator counters are in [bench.csv](oracle/bench.csv).
 
+See [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) for counter saturation, run-time
+name and header comparisons, and the density boundaries. Float results in
+the edge check compare NaNs by class and other values by bits.
 See [research.md](research.md) for the missed device paths, the observed
 rounding differences on large coordinates and the [benchmark rerun](oracle/bench-final.csv).

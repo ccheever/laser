@@ -7,3 +7,4 @@ hosted.lsrk	47	> to >=	Zero lost at equality either by default or by subtraction
 save.lsrk	118	> to >=	Assigning the same mount id again leaves the maximum unchanged.
 dispatch.lsrk	47	< to <=	Device zero already casts to zero on the unchanged branch.
 files.lsrk	47	> to >=	Equality leaves zero free bytes after path and detail. The last guard already rejects any remainder below 256.
+audio.lsrk	15	>2000 to >2001 (m3)	After doubling the value is even. Neither clamp distinguishes 2001 because no doubled u32 equals it.

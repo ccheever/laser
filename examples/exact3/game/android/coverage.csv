@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/android/examples/bake_shaders.rs,145,example,partial,2,bake.lsrk types.lsrk,"K handles arguments and game choice. Rust drives bake_report, verify_game_bundle, Path, fs and output. Missing spirv-val"
-game/android/src/audio.rs,217,src,complete,2,audio.lsrk types.lsrk,Host supplies Instant and stream effects under K requests
-game/android/src/facts.rs,49,src,complete,2,facts.lsrk types.lsrk,Host pixel check vendored unchanged and refusal tags mapped to Rust messages
+game/android/src/audio.rs,217,src,complete,2,audio.lsrk types.lsrk,K owns transitions and saturating counters. Rust holds Arc and stream handles and performs Instant arithmetic and requested effects
+game/android/src/facts.rs,49,src,complete,2,facts.lsrk types.lsrk,K computes both pixel projections. Rust maps status 1 through 4 to diagnostics and formats f32 Display
 game/android/src/host.rs,207,src,partial,2,host.lsrk outputs.lsrk types.lsrk,"K controls 32 slots, drain order, eviction and sequences. Rust retains borrowed Output values, clock and AndroidSurfaceOps calls, and native overflow on sequence exhaustion"
 game/android/src/hosted.rs,365,src,partial,2,hosted.lsrk ring.lsrk types.lsrk,"K owns frame and tick rows, snapshots and make sequence. Rust invokes HostedWorld and World callbacks, keeps Rc handles, formats unknown game errors and packs Posted"
 game/android/src/input.rs,612,src,partial,2,input.lsrk contacts.lsrk types.lsrk,"K owns normal contact rows, recycling, growth, queued events and credits. Rust allocates requested rows, translates shell variants and supports concrete test-only HashMap visitors. Single u32 row extent"
