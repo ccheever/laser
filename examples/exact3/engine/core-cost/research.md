@@ -405,3 +405,21 @@ records can store the numeric progress of these operations. They cannot
 retain an arbitrary borrowed Rust engine or invoke its associated types.
 The host-specific tests still require macOS, and no package depends on
 exact-core-cost at this pin.
+
+### Costs and mutation coverage
+
+The twenty current sweeps sampled 480 faults, with 470 rejected and
+ten surviving equivalent changes. Each survivor has a location and
+reason in mutation-survivors.tsv. The independent replays also reject
+A1 through A8 and all seven earlier changes in audit.py. The new
+vendor closure and harness changed the replay key for all twenty
+files. In a separate cache check, changing only the compiler pin or
+any one of the recorded laser, kmutate, mutation driver, parity driver
+or API viewport hashes changed the judge key.
+
+The updated grid baseline runs 1,660,000 calls ten times per arm.
+Median elapsed times were 24.95 ms for Rust and 20.33 ms for K.
+Both median high-water marks were 12,416 KiB. Each pair returned
+the same checksum. This machine is shared and the measurements
+include contention. The numbers are a comparison point for future
+runs without a speed gate.

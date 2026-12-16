@@ -135,8 +135,8 @@ refresh with the original title and Z for discarding a setup sample.
 
 ## Line counts
 
-The 20 implementation files contain 1,819 lines of K. The
-adapter has 1,673 lines under oracle/adapter. The remaining oracle
-scripts, helpers and test code have 3,537 lines and check.sh has
+The 20 implementation files contain 1,949 lines of K. The
+adapter has 1,762 lines under oracle/adapter. The remaining oracle
+scripts, helpers and test code have 3,971 lines and check.sh has
 72 lines. These are physical lines. The counts omit generated
 bindings, data, manifests, Cargo.lock, vendor files and reproducers.
