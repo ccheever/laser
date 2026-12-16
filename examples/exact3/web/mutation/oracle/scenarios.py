@@ -71,12 +71,7 @@ def fixtures(work,run,refresh=False):
         selected+=s[i:s.index('\n}',i)+2]+'\n'
     (work/'selected.rs').write_text(selected)
     shutil.copy('oracle/saves/fixtures.rs',work)
-    cargo=Path(os.environ['CARGO_TARGET_DIR'])/'debug'
-    paths=[cargo/'deps'] if (cargo/'deps').exists() else sorted((cargo/'build').glob('*/*/out'))
-    serde=sorted(p for d in paths for p in d.glob('libserde_json-*.rlib'))[0]
-    (work/'fixtures-deps.txt').write_text(''.join('-Ldependency='+str(d)+'\n' for d in paths))
-    run('rustc','--edition=2021','-O',work/'fixtures.rs','--extern','serde_json='+str(serde),
-        '@'+str(work/'fixtures-deps.txt'),'-o',work/'fixtures')
+    run('rustc','--edition=2021','-O',work/'fixtures.rs','@'+str(work/'serde_json.args'),'-o',work/'fixtures')
     rows=run(work/'fixtures')
     path=Path('oracle/saves/fixtures.tsv')
     if refresh:path.write_text(rows)

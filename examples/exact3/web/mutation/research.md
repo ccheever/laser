@@ -46,9 +46,9 @@ tables. The cold case skips Navigate unless the event override says
 Press. K gathers active handler and resource inputs through the sibling
 helpers, follows curried calls, selects timers and continuations and
 filters slot initializers. Rust still obtains baked and sparse route
-ordinals and joins each component use to its first use frame. Neither
-this join nor the missing cache is expressible through the published
-plan tables. The requested inputs are in NOTES.md.
+ordinals. K indexes component frames by use id and gathers the first
+frame’s targets and curried argument spans in order. Raw frame rows
+and the missing cache still need a shared owner. The requested inputs are in NOTES.md.
 
 The bridge converts source values to numeric rows and UTF-8 pools.
 K writes JSON punctuation, quoting, field values, CSS defaults and
@@ -60,7 +60,7 @@ schema projection stays in the test harness to vary defaults and flags.
 
 ## Dependencies and limits
 
-The seven base modules in vendor/base/006 match snapshot 007 byte for
+The seven base modules in vendor/base/007 match snapshot 007 byte for
 byte. Digest is used by the history witness only. The plan types,
 reader, instruction layout and decoder and the drawing and routing
 files are unmodified copies. The standalone build stages functions
