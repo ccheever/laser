@@ -377,3 +377,24 @@ remaining change exchanges equal unsigned keys and is equivalent.
 The eight records in rows.lsrk have no mutation sites. The previous
 440 trials remain attributed to 91ed8193 in oracle/km/refresh.
 See oracle/km/rows for both new samples and the contract driver output.
+
+### Final integration
+
+After the merge of aa4e82d684, all 12 vendor files and the snapshot
+007 license still matched upstream. The new Data field readers expose
+declared layouts. They do not supply the registered generic shape and
+skip operations used by Kept and the persistent slot pages.
+
+The full run rejected 86 named changes. The 39 consumer and targeted
+skips and 14 direct ABI skips cover 46 distinct names. Seven of the
+new exports failed a linked terrain case when skipped. For the other
+six, the direct driver caught the skip but the regular terrain cases
+did not. Those six are sweep_span, invalidate, invalid_order,
+invalid_hit, walk_fan and change_slots, all with the ps_ prefix. Four
+window operations separately detected bypasses.
+
+Both source tests and both wide terrain cases passed. The regular
+terrain tests passed 62/62. Stock and adapted runs each returned Cargo
+101 with 764 passes, 284 ignored and three failures. Per-test outcomes
+and assertion operands matched, including both byte offsets from the
+table above. The full check returned 1. No file gained a rung.
