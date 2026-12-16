@@ -16,6 +16,8 @@ fn names(r: &mut Rng) -> (Vec<&'static str>, Vec<k::GcSavesName>, Vec<u8>) {
 }
 
 pub fn compare() {
+    borrowed_sections();
+    candidates();
     fragments();
     shared();
     providers();
@@ -551,4 +553,153 @@ fn fragments() {
         ok+=1;
     }
     println!("fragment 1000000 {ok} {}",1_000_000-ok);
+}
+
+// Compare compact loans, canonical scalar bits, the resource reader's
+// exact failure offset and sealed Blob digests with unmodified game/data.
+fn borrowed_sections() {
+    use exact_game_core::data::{Reader,Writer,DecodeError,Hasher};
+    let mut random=Rng(super::SEED+19);
+    let mut hits=[0usize;4];
+    for _ in 0..1_000_000 {
+        let seed=random.0;
+        let n=random.pick(7);
+        let mut src=Writer::new();
+        src.bool(true);
+        let body=1+random.pick(3);
+        if body!=3 {src.u32(n);}
+        for _ in 0..if body==3 {1} else {n} {
+            if body==1 {src.u32(random.next() as u32)} else {src.u8(random.next() as u8)}
+        }
+        let mut raw=src.into_bytes();
+        match random.pick(5) {
+            0=>raw.push(0),
+            1=>raw.truncate(1+random.pick(raw.len() as u32) as usize),
+            2 if body!=3=>raw[1]=255,
+            _=>{}
+        }
+        let mut expected=Writer::new();
+        let mut reader=Reader::new(&raw);
+        let status=(|| {
+            expected.bool(reader.bool()?);
+            if body==3 { expected.u8(reader.u8()?); }
+            else {
+                let count=reader.count()?;
+                expected.u32(count as u32);
+                for _ in 0..count {
+                    if body==1 {expected.f32(reader.f32()?)} else {expected.u8(reader.u8()?)}
+                }
+            }
+            reader.finish()
+        })();
+        let mut dst=[0;64];
+        let mut temp=[0;64];
+        let saving=random.pick(2)==0;
+        let result=k::gc_saves_resource(seed,body,saving,&raw,&mut temp[..raw.len()-1],&mut dst[..raw.len()]).unwrap();
+        match status {
+            Ok(())=>{
+                hits[0]+=1;
+                assert_eq!((result.code,result.pos),(0,raw.len() as u32),"{seed}");
+                assert_eq!(&dst[..raw.len()],if saving {expected.as_bytes()} else {&raw},"{seed}");
+            }
+            Err(DecodeError::End{at})=>assert_eq!((result.code,result.at),(1,at as u32),"{seed}"),
+            Err(DecodeError::Invalid{at,what})=>{
+                let code=if what=="a count within the bytes" {2} else {assert_eq!(what,"the end of the value");4};
+                assert_eq!((result.code,result.at),(code,at as u32),"{seed}");
+            }
+            Err(e)=>panic!("{seed} {e:?}"),
+        }
+        let wrong=random.pick(4)==0;
+        let row=k::GcParsedEntry{size:raw.len() as u32+u32::from(wrong),..Default::default()};
+        let result=k::gc_saves_materialize(&row,&raw,&mut []).unwrap();
+        if wrong {assert_eq!(result.status,2)} else {
+            assert_eq!((result.status,result.length),(1,raw.len() as u32));
+            hits[1]+=1;
+        }
+
+        let fill=random.next() as u8;
+        let mut blob=Writer::new();
+        blob.bytes(&[fill;6][..n as usize]);
+        let wire=blob.as_bytes();
+        let mut hash=Hasher::new();
+        hash.bytes(wire);
+        let digest=hash.finish();
+        let mode=random.pick(3);
+        let corrupt=random.pick(4)==0;
+        let root=k::gc_saves_root(seed,0,mode,digest^u64::from(corrupt),n as u64,seed,fill,wire,&mut temp).unwrap();
+        if mode==1 && corrupt {assert_eq!(root.code,494)} else {
+            hits[2]+=1;
+            assert_eq!((root.code,root.size,root.digest),(0,n,digest),"{seed}");
+        }
+        let mut primary=Writer::new();
+        let count=n%4;
+        primary.u32(count);
+        for _ in 0..count {
+            primary.u8(random.next() as u8);
+            primary.u32(random.next() as u32);
+            primary.u32(random.next() as u32);
+            primary.u32(random.next() as u32);
+        }
+        let raw=primary.as_bytes();
+        let size=if count==0 {0} else {raw.len()};
+        let room=size.saturating_sub(random.pick(2) as usize);
+        let end=k::gc_saves_anchors(raw,false,&mut dst[..room]).unwrap();
+        if size>room {assert_eq!(end,u32::MAX)} else {
+            hits[3]+=1;
+            assert_eq!(end as usize,size);
+            assert_eq!(&raw[..size],&dst[..size]);
+        }
+    }
+    for (name,n) in ["resource","materialize","root","anchors"].into_iter().zip(hits) {
+        println!("{name} 1000000 {n} {}",1_000_000-n);
+    }
+}
+
+// Compare the parsed identity and terminal decision against the public
+// adopter. This game has no registered migrations or report deltas.
+fn candidates() {
+    use exact_game_core::{Game,Identity,Input,Registration,Sim,World};
+    struct Empty;
+    impl Game for Empty {
+        type Args=();
+        fn registration()->Registration {Registration::new().hz(60)}
+        fn setup(_: &mut World,_:&()) {}
+        fn tick(_: &mut World,_:&Input,_:&()) {}
+    }
+    let initial=Identity{logic:0,content:0};
+    let mut bytes=Sim::new::<Empty>((),42,initial).unwrap().save();
+    let description=wire(&Sim::describe::<Empty>());
+    let (mut rows,mut nodes,mut scratch)=([0;256],[0;4096],[0;2048]);
+    let mut r=Rng(super::SEED+22);
+    let mut accepted=0;
+    for _ in 0..1_000_000 {
+        let seed=r.0;
+        let mode=r.pick(8);
+        let logic=r.next();
+        let content=r.next();
+        bytes[12..20].copy_from_slice(&logic.to_le_bytes());
+        bytes[20..28].copy_from_slice(&content.to_le_bytes());
+        bytes[28..32].copy_from_slice(&(if mode==3 {61u32}else{60}).to_le_bytes());
+        let src=if mode==0 {&bytes[..r.pick(bytes.len() as u32) as usize]}else{&bytes};
+        let now=Identity{logic:logic^u64::from(mode==1),content:content^u64::from(mode==2)};
+        let p=k::gc_saves_inspect(src,false,true,false,&mut rows,&mut nodes,&mut scratch).unwrap();
+        let step=|action,ok| k::gc_saves_candidate(&p,action,ok,now.logic,now.content,
+                                                   &description,&description,&[],&[]).unwrap();
+        let mut result=step(1,p.code==0);
+        if result.action==2 {result=step(2,(p.logic,p.content)==(now.logic,now.content));}
+        if result.action==3 {result=step(3,p.hz==60);}
+        if result.action==4 {result=step(4,true);}
+        match Sim::adopt_save::<Empty>(src,now,None) {
+            Ok((_,outcome))=>{
+                assert_eq!(result.action,if outcome.report().is_some(){6}else{5},"seed={seed} {src:02x?}");
+                accepted+=1;
+            }
+            Err(e)=>{
+                assert_eq!(result.action,if e.identity_changed {8}else{7},"seed={seed} {src:02x?}");
+                assert_eq!(result.known.then_some(Identity{logic:p.logic,content:p.content}),e.saved_identity,"seed={seed} {src:02x?}");
+                assert_eq!(result.changed,e.identity_changed,"seed={seed} {src:02x?}");
+            }
+        }
+    }
+    println!("candidate 1000000 {accepted} {}",1_000_000-accepted);
 }

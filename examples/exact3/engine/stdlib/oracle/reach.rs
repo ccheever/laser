@@ -11,6 +11,9 @@ fn check_bindings() {
     assert_eq!(iso_date("1970-01-01"), Some((1970, 1, 1)));
     assert_eq!(iso_day("1970-01-01"), Some(0));
     assert_eq!(calendar_diff("1970-01-01", "1970-01-01", false), Some(0));
+    assert_eq!(iso_day("1970-01-02"), Some(1));
+    assert_eq!(calendar_diff("1970-01-01", "1971-01-01", false), Some(1));
+    assert_eq!(wall_ms(1., 0.), Some(1.));
     assert_eq!(wall_ms(0., 0.), Some(0.));
     assert!(!format_time(0., 0., true).is_empty());
     assert!(is_js_space(' '));

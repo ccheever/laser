@@ -1,0 +1,51 @@
+// Look up after all registrations. Inserting a name can move every
+// other row. A tick borrows its immutable name until finish.
+fn gc_history_activity(state: GcActionState, edit rows: Arena[GcActionRow], name: GcInstanceKey, consume: bool) -> u32:
+	facets fuel
+	requires state.count<=rows.len
+	let i=gc_actions_find(state:, edit rows:, name:)
+	if i==state.count: return GD_NONE
+	let row=rows.at(i)
+	let buffered=gc_actions_within(tick: state.tick, row:, window: 0)
+	if buffered and consume:
+		if not gc_actions_consume(state:, edit rows:, name:): return GD_NONE
+	return as_u32(row.down)+2*as_u32(row.pressed)+4*as_u32(row.released)+8*as_u32(buffered)
+
+// A typed resource is installed only after checking namespace, shape
+// and the complete bounded section. Keep the decoded root independent
+// from the read-only save loan and from its later mutable clone.
+fn gc_history_decode_slot(edit pool: GcPayloadPool, edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], edit dst: GcResourceValue, raw: Slice[u8]) -> bool:
+	facets fuel
+	requires pool.used<=pool.limit
+	requires pool.used<=bytes.len
+	if raw.len==0 or raw[0]!=1: return false
+	let read: GcResourceDecode=gc_resource_decode(edit pool:, edit cells:, edit bytes:, edit dst:, src: raw, pos: 1)
+	if read.code!=0: return false
+	if read.pos==raw.len: return true
+	let dropped=gc_resource_dispose(edit pool:, edit cells:, edit bytes:, edit item: dst)
+	return false
+
+fn gc_history_parse_slot(edit pool: GcPayloadPool, edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], edit dst: GcResourceValue, src, shape: Slice[u8], edit scratch: Slice[u8], edit triples: Slice[u32], edit nodes: Slice[u64]) -> bool:
+	facets fuel
+	requires pool.used<=pool.limit
+	requires pool.used<=bytes.len
+	var entries: Arena[GcParsedEntry]=arena_new(0)
+	let p: GcSavesParsed=gc_parsed_read(src:, scan: false, edit triples:, edit nodes:, edit entries:)
+	let slot=gc_parsed_find(p:, edit entries:, resource: true, id: dst.root.kind)
+	if slot==GD_NONE: return false
+	let row=entries.at(slot)
+	if row.storage==1 or row.width!=shape.len or not src.eq_at(row.header, shape): return false
+	let raw=src.tail(row.body).take(row.size)
+	let section: GcBlockResult=gc_parsed_section(row:, raw:, edit dst: scratch)
+	if section.status==1: return gc_history_decode_slot(edit pool:, edit cells:, edit bytes:, edit dst:, raw:)
+	if section.status!=0: return false
+	return gc_history_decode_slot(edit pool:, edit cells:, edit bytes:, edit dst:, raw: scratch.take(section.length))
+
+fn gc_history_clone_slot(edit pool: GcPayloadPool, edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], source: GcResourceValue, edit dst: GcResourceValue, edit scratch: Slice[u8]) -> bool:
+	facets fuel
+	requires pool.used<=pool.limit
+	requires pool.used<=bytes.len
+	if not gc_resource_clone_rc(edit pool:, edit cells:, edit bytes:, item: source, edit dst:, edit scratch:): return false
+	if gc_resource_encode(edit cells:, edit bytes:, item: dst, edit dst: scratch): return true
+	let dropped=gc_resource_dispose(edit pool:, edit cells:, edit bytes:, edit item: dst)
+	return false

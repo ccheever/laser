@@ -1,0 +1,20 @@
+file	line	was	became	reason
+actions.lsrk	12	>	>=	The at>len edit only changes an empty write at the end. Every name and subsequent delimiter in a valid declaration is nonempty. The other comparison has exact-fit vectors.
+actions.lsrk	64	<=	<	The equal case already set found. Advancing through the remaining sorted suffix still discards the duplicate.
+actions.lsrk	94	>	>=	Every valid event term and explicit parameter is shorter than 64 bytes. The only invalid result is u32 MAX.
+actions.lsrk	98	>=	>	The finite type vocabulary contains no digit zero and no leading upper or lower A. Every character at the edited lower boundary is absent.
+handler.lsrk	17	list==0	false	Zero is absent. No property or binding carries ID zero. The continued walk cannot resolve it and returns zero.
+handler.lsrk	23	shape==0	false	Every field has a nonzero shape ID. Scanning all fields when no shape was found also returns zero.
+handler.lsrk	75	>=	>	The n==count case still rejects at the arity comparison on line 93. The read is inside the initialized loan after line 71 and no additional writes occur on a repeated use.
+previews.lsrk	63	>	>=	Only an empty fragment at the end of the destination differs. The empty option name is followed by a nonempty suffix that would already fail. Every successful final fragment is nonempty.
+gallery.lsrk	23	>	>=	At n==dst.len the remaining space is zero so the second guard already returns short.
+gallery.lsrk	68	>=	>	The second comparison fields>=12 can differ only at 12 delimiters when the complete fourth field just reset valid to true. Eleven delimiters with three complete records are tested.
+gallery.lsrk	91	false	true	The uppercase flag on decimal suffix formatting does not affect digits 0 through 9. X_10 distinguishes a change of radix.
+gallery.lsrk	92	<	<=	Successful formatting includes an underscore and at least one suffix digit so its end cannot be zero.
+inspection.lsrk	26	>	>=	The first comparison changes only begin equal to the length. A valid range there has length zero. Each caller tests the two endpoints for equality before using either. Both the packed empty range and zero denote blank.
+options.lsrk	35	<	<=	Every successful diagnostic writes at least its constant nonempty prefix and suffix even for an empty attribute name. The only other results are negative errors.
+bindings.lsrk	42	<	<=	A successful stem always includes the four bytes of noop. The malformed type case returns a negative code.
+bindings.lsrk	45	<	<=	The requested name starts with noop and suffix selection cannot shorten it. Any failure is already negative.
+bindings.lsrk	67	<	<=	Every complete declaration contains the action keyword and punctuation. Zero cannot be a successful byte count.
+bindings.lsrk	84	n>order.len	false	cli_inert_new returns a negative code before inserting past order.len. Its nonnegative return equals the number of slots initialized.
+bindings.lsrk	87	<	<=	A zero position requires no reserved names because every successful stem is nonempty. Rendering zero rows writes nothing and returns zero, identical to the early return.

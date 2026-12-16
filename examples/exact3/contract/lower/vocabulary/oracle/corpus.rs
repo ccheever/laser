@@ -33,6 +33,7 @@ fn main() {
         vocab::renamed(),
         vocab::html_tags()
     );
+    println!("descriptors {:?} {:?}", vocab::tags(), vocab::attrs());
     println!(
         "fields {:?} {:?} {:?} {:?} {:?}",
         vocab::compile_attr("unknown").map(|a| a.name),
@@ -194,6 +195,8 @@ fn main() {
     let root = env::var("VOCAB_FIXTURE").unwrap();
     for body in [
         "column data-z=\"Z\" data-a=\"A\" hatch=\"card\"\n      text \"one\" data-t=\"T\"",
+        "input type=\"range\" aria-label=\"Size\"\n      ::slider-thumb\n        width=24",
+        "input type=\"range\" aria-label=\"Size\"\n      ::slider-thumb\n        width=3.5",
         "column data-title=\"t\"",
         "column hatch=\"123\"",
         "column mix-blend-mode=\"multiply\"",

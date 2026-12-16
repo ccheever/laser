@@ -7,7 +7,7 @@ def linked(files,owner=False):
     base=P(os.environ.get('CE_HOME','..'))
     local='\n'.join(P(p).read_text() for p in files)+'\n'
     records=(base/'types.lsrk').read_text()+'\n'
-    providers=[base/'shared'/f'{name}.lsrk' for name in ('commands','epochs','services','journal_store','shown')]
+    providers=[base/'shared'/f'{name}.lsrk' for name in ('commands','epochs','services','journal_store','shown','covered_slots')]
     providers+=[base/'state/state.lsrk',base/'publish/publisher.lsrk',base/'routes/cache.lsrk']
     symbols={}
     for path in providers:

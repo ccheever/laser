@@ -4,14 +4,17 @@ Experimental port of the single-file terminal runtime and packager.
 [PLAN.md](PLAN.md) defines publication, cleanup and integration order.
 [GROUPS.tsv](GROUPS.tsv) assigns every Rust file. This directory's
 [coverage.csv](coverage.csv) tracks reload. The other six groups
-each have one coverage table under their own directory. The lead retained
-reload and opened the six existing partial ports for staffing. Each source path appears once. The public interface
+each have one coverage table under their own directory. The surface group owns [surface/](surface/README.md).
+The lead owns reload, serve and the independent [surface controllers](controllers/README.md).
+The four remaining groups are ready for staffing. Each Rust path has
+one group assignment. Both surface adapters report coverage, so the
+aggregate uses the strongest verified result per path. The public interface
 table describes the design. The [report](REPORT.md) and coverage tables
 identify the implemented parts and [blockers](BLOCKERS.md).
 
 [SEAMS.tsv](SEAMS.tsv) ranks the Rust data and callbacks by the line
-counts of their original consumers. Those counts overlap. Six of
-the 63 interfaces have live K consumers. The other 57 are published
+counts of their original consumers. Those counts overlap. Twenty of
+the 63 interfaces have live K consumers. The other 43 are published
 for adoption. [EXPORTS.md](EXPORTS.md) lists the API and lifetime
 rules. [LEAD-NOTES.md](LEAD-NOTES.md) maps operations to consumers.
 [NEEDS.md](NEEDS.md) lists types owned by other crates.
@@ -22,19 +25,19 @@ rules. [LEAD-NOTES.md](LEAD-NOTES.md) maps operations to consumers.
 | --- | --- | --- |
 | src/wake.rs | complete, rung 2 | K owns setup, flag changes, signal, drain, error exits and release order. Rust lends two owned descriptors, executes each requested OS operation and retains the OS error. |
 | src/reload.rs | complete, rung 2 | K controls installation, dispatch, callback and timer retirement, promises, status loans, diagnostic text, metrics and history. Rust performs VM, locking, atomic, channel and handle operations. |
-| src/wire.rs | partial, rung 2 | K selects signatures, decodes Plan arguments, admits typed conversions and encodes canonical reply bytes. Rust traverses the heap, holds transient roots and the result buffer and formats VM diagnostics. |
-| src/surface_js.rs | partial, rung 2 | K validates frames, controls staging, wake decisions, listener retirement, native method names and property order. Rust retains VM effects, JS arrays, typed array borrowing, terminal store operations and dispatch. |
+| [controllers](controllers/README.md) · wire.rs | complete, rung 2 | K selects signatures and directs Plan argument decoding, schema traversal, root lifetimes, diagnostics and reply encoding. Rust reads Plan rows, holds VM resources and lends output storage. |
+| [controllers](controllers/README.md) · surface_js.rs | complete, rung 2 | K controls API installation, native commands, typed frames, staging, wake decisions, listener delivery, reentry and disposal. Rust performs the requested VM and terminal operations. |
 | src/lib.rs | complete, rung 2 | K selects visibility, module names and reexports for all eight feature configurations. Rust renders declarations from the manifest. |
 | [serve](serve/README.md) · serve_js/helpers.rs | complete, rung 2 | K owns policy entries, matching, conversion choices, VM request order and cleanup. Rust supplies argument conversion, heap access and requested VM effects. |
-| [serve](serve/README.md) · serve_js.rs, net_rt.rs | partial, rung 2 | K normalizes authorities, checks admission and manages byte reservations and latest-frame credit. Rust owns VM registration, HTTP, WebSockets and scheduling. |
+| [serve](serve/README.md) · serve_js.rs, net_rt.rs | partial, rung 2 | K drives default installation, net admission, credit, latest-frame replacement and generation teardown. Rust retains net method registration, live maps, HTTP, WebSockets and scheduling. |
 | [kernel](kernel/README.md) · kernel_override.rs | partial, rung 2 | K evaluates numeric intrinsics and selects buffer reuse and fault transitions. Rust retains the live actor, heap, GC and raster calls. |
 | [build](build/README.md) · ipc.rs, supervisor.rs, bin/exact_tui_build.rs | partial, rung 2 | K validates frame boundaries, splits plan and bytecode into owned ranges, filters names, splits embed specs and checks option conflicts. Rust retains WireHeader and WireDiag serde, compiler, watcher, process and socket operations. |
 | [worker](worker/README.md) · worker.rs | partial, rung 2 | K advances refresh cells and selects scheduling, wake and timeout actions. Rust owns maps, channels, thread, Promise roots and VM execution. |
 | [driver](driver/README.md) · dev_driver.rs, bin/exact_tui_stub.rs | partial, rung 2 | K selects reload actions, poll times, profiles and chords and parses mode and dimensions. Rust retains the staged payload, swap, terminal and executable startup. |
 | tests/*.rs | untouched, rung 0 | Fifteen tests exercise the mixed package. Two additional tests need TCP. No file has every input replayed by a K implementation. |
 
-The scratch reload module takes declarations and VM imports from the
-original file. It copies no function bodies. The adapter supplies the
+The lead’s scratch reload, surface and wire modules take declarations and VM
+imports from the original files. They copy no function bodies. The adapter supplies the
 public Rust representations, including derives, and synchronous effects
 requested by the K controllers. K chooses which slot to use, which
 root to detach and when to publish. The host retains VM handles and
@@ -45,22 +48,22 @@ inspection. No rung 3 or Rust test-file replay is claimed here.
 
 ### Size
 
-Physical lines across the seven groups exclude generated bindings.
+The following pre-merge baseline at 6f86a4f461 excludes generated bindings.
 The Rust and Python adapter counts include the files that install
 the adapter into a private checkout.
 
 | Files | Lines |
 | --- | ---: |
-| reload and surface K | 1,246 |
-| serve, kernel, build, worker and driver K | 600 |
+| reload and surface K | 1,721 |
+| serve, kernel, build, worker and driver K | 727 |
 | shared K implementations | 2,197 |
 | types.lsrk | 179 |
-| Unchanged vendor K | 3,534 |
-| Rust adapters | 2,405 |
-| Python adapter installation | 365 |
-| Rust probes and benchmark | 3,236 |
-| K replay helpers | 3,135 |
-| Other Python, JavaScript and shell harness | 1,990 |
+| Unchanged vendor K | 4,394 |
+| Rust adapters | 3,311 |
+| Python adapter installation | 359 |
+| Rust probes and benchmark | 3,785 |
+| K replay helpers | 3,747 |
+| Other Python, JavaScript and shell harness | 2,525 |
 | Generated oracle/vectors.txt files | 3,233 |
 
 ## Public interface
@@ -97,13 +100,13 @@ OS descriptor or VM root while live.
 | InteractiveDriver::wants_sigusr2, extra_fd, on_extra_fd, on_tick, intercept_key, on_sigusr2, next_deadline, overlay | driver_key and driver_deadline. Terminal supplies ticks, keys and completions, borrows deadline and overlay |
 | kernel_override::VmRasterKernelOverride, stage_from_ibc, generation, is_tripped, has_pending_fault, take_pending_fault, debug_root_counts, Drop | kernel_numeric and kernel_finish. Actor owns generation, roots, streak, fault and termination |
 | PixelRasterOverride::rasterize | kernel_buffer and kernel_finish. Actor owns input and output buffers until a completed reply |
-| serve_js::install_serve_tui_api, drain_serve_events, set_serve_reload_state, dispose_serve_for_gen, clear_serve_tui_api | serve_step, serve_admit and serve_name. Server owns roots, listeners, active requests, sockets and byte credits. Disabled build installs the inert interface |
+| serve_js::install_serve_tui_api, drain_serve_events, set_serve_reload_state, dispose_serve_for_gen, clear_serve_tui_api | serve_stub and serve_stub_text select the inert methods. serve_admit and serve_name cover admission. serve_credit directs atomic byte charges. serve_retire selects server, socket and pending request cleanup. The net host retains maps, roots and the event loop |
 | supervisor::DevSupervisorOpts, run_dev_supervisor | TuiSupervisor and build_watch. Supervisor owns child, timers, watched files and compile queue |
 | format_tui_dts, emit_dts_atomic, extract_ts_exports, missing_exports_for_plan, compile_ibx_kernel | dts, emit_dts, exports, missing_exports, compile_kernel. Builder owns temporary bytes, module closure and diagnostics |
 | DigestCache, default, hashes_computed, digest, collect_ts_import_files, scan_contract_digests, scan_ts_digests | digest, imports, scan. Supervisor owns path, mtime, length, hash and count |
-| surface_js::install_surface_tui_api, set_surface_reload_state, dispose_surface_listeners_for_gen, clear_surface_tui_api | surface_step, surface_field, surface_add and surface_take. VM session owns retained method and listener slots |
-| dispatch_capabilities_changed, dispatch_surfaces_changed, dispatch_surfaces_presented | TuiSurface, surface_step, frame, surface_mount and surface_field. Terminal store publishes geometry and acknowledgments |
-| wire::source_signature, decode_call_args_to_js, encode_js_result_to_plan_bytes | TuiSignature, signature, args, wire_action and wire_emit. Plan borrowed. Rust retains traversal stack and temporary roots |
+| surface_js::install_surface_tui_api, set_surface_reload_state, dispose_surface_listeners_for_gen, clear_surface_tui_api | surface_boot, surface_context, surface_step, surface_field, surface_entry, surface_add and surface_take. K retains generation keys and listener names. VM holds only the corresponding roots |
+| dispatch_capabilities_changed, dispatch_surfaces_changed, dispatch_surfaces_presented | surface_event, surface_list, surface_route, surface_buffer, frame, surface_mount and surface_field. K selects the item, callback, cleanup and completion. Terminal publishes geometry and acknowledgments |
+| wire::source_signature, decode_call_args_to_js, encode_js_result_to_plan_bytes | TuiSignature, signature, args, wire_action, wire_walk, wire_batch, wire_note, wire_debug and wire_emit. Plan is borrowed. Each synchronous host frame holds its VM root until K selects cleanup |
 | worker::AotBootSpec, WorkerConfig, TsWorkerBridge, spawn, Drop | TuiAot, TuiWorkerConfig, spawn, worker_step. Bridge owns thread, wake pair, queues and shutdown |
 | kernel_metrics, wake_handle, stage_ts_reload, commit_reload, abort_ts_reload, notify_reload_status, settle_reload_request, drain_reload_events | TuiCommand, TuiEvent, worker_step. Bridge shares handles and transfers commands and results |
 | take_structural_failures, exit_code, take_captured_logs, has_in_flight_or_dirty, wait_for_async_settle | worker_query and worker_settle. Bridge owns drain cursors, outstanding work and exit state |
@@ -113,7 +116,17 @@ OS descriptor or VM root while live.
 
 ## Reproduce
 
-Source the port environment. Supply LASER, LASER_LEAN_CHECK, K_PIN,
+Run `./check.sh build` for the fleet's joined build. It needs Python 3,
+LASER and LASER_LEAN_CHECK. It compiles the seven groups and their
+shared K in release mode with Lean for native64 and wasm32. It runs
+no tests, invokes no Rust tools and leaves evidence.json unchanged.
+The command prints the paths of libjoined.a and joined.wasm under a
+fresh directory in CARGO_TARGET_DIR/tui, falling back to TMPDIR/tui.
+Both builds must succeed. The default check and `record` run this
+same command before starting Rust. A failed production build stops
+the run before it can update the vectors or evidence.
+
+For the full check supply LASER, LASER_LEAN_CHECK, K_PIN,
 EXACT3_PIN, the pinned Rust toolchain, CARGO_TARGET_DIR and LASER_CACHE_DIR.
 Set RUST_TREE to the disposable Exact3 root. The lane environment also
 allows the default $LANE_ROOT/rust. The full check uses Cargo offline
@@ -126,9 +139,14 @@ package under CARGO_TARGET_DIR, leaving the source tree unchanged.
   runs the lead cases on three K arms and Wasm,
   challenges explicit mutations and parser inputs, runs both Cargo suites
   and checks that bypassing each K binding fails. For the complete files
-  and the IPC payload it also discards successful K answers.
-  It writes evidence.json only after success. The command log marks
-  each expected K mutant failure.
+  and selected IPC and serve operations it also discards successful K answers.
+  It writes evidence.json only after success. The seeded_faults section
+  lists each changed expression and the failed test command. A file can
+  reuse these results only with matching compiler and Rust pins, host,
+  implementation, joined dependencies, test vectors, scripts and edits.
+  The command log lists the jobs actually run. Hashes of the focused
+  controller samples and their K inputs live in each group's samples.json.
+  Old compiler samples are excluded from the current counts.
 * `./check.sh seam` checks waiting counts, exports and per-group handoffs
   and tests any changed sibling contract. `./check.sh prefixes` repeats
   the combined import tests at each step of the publication order.
@@ -137,14 +155,24 @@ package under CARGO_TARGET_DIR, leaving the source tree unchanged.
   `./check.sh replay` runs the combined reload and surface vectors without a Rust build.
 * `./check.sh record` refreshes vectors from the unmodified crate before
   running the same checks. Review the diff before accepting new answers.
+* `./serve/check.sh controllers` verifies the credit, inert and lifecycle
+  samples. Pass one name to focus on a changed file. Controller commands
+  skip matching samples. All kmutate commands use fixed K vectors first
+  with at most 40 faults and two jobs. Run only on changed K or tests.
+* `./check.sh credit-bench` compares queue traces with the stock listener
+  in nine triples and writes serve/bench.csv. It opens no sockets.
 * `./check.sh units` runs kmutate on the additional reload controllers
   and facade. An optional module name limits the run. The TSV files
   under reload keep the results and account for equivalent edits.
+* `./controllers/check.sh mutate` samples the lead’s surface controllers. Pass a module
+  name to run one file. See [controllers/research.md](controllers/research.md).
 * `./check.sh mutate` runs kmutate on the original reload and surface modules
   and writes mutation-results.tsv. A timeout or unexplained survivor fails.
   Optionally name a module, for example `./check.sh mutate wake`, to focus
   the run without replacing the aggregate. In each of the other five
   directories, run that group's ./check.sh mutate for its own sample.
+* `./check.sh surface-bench` times resize delivery and a Plan list round trip
+  through Ibex. It checks every result and writes controllers/bench.csv.
 * `./check.sh payload-bench` compares the original IPC receive expressions
   with the K payload adapter in an optimized binary. See
   [build/research.md](build/research.md) for the costs at three sizes.
@@ -163,5 +191,5 @@ The live VM and pipe probes run on the native host only.
 The wire comparison treats a non-finite JS number as a refusal. It
 compares accepted binary64 numbers by their bytes, including signed
 zero. Frame conversion checks the Rust integer result of each numeric
-input, including NaNs. See [surface/research.md](surface/research.md)
-for coverage and remaining VM work.
+input, including NaNs. See [controllers/research.md](controllers/research.md)
+for coverage and the VM operations supplied by the host.

@@ -19,9 +19,11 @@ pub fn marked<T>(f: impl FnOnce() -> T) -> (T, Cost, u64) {
     let mut state = [0; 4];
     let mut result = [0; 3];
     let mut reply = (true, 0, 0);
+    let mut checked = true;
     loop {
         let (ok, value, system) = reply;
-        match ffi::ec_bracket(&mut state, cfg!(target_os="macos"), ok, cfg!(debug_assertions), value, system, &mut result).unwrap() {
+        let before = state;
+        match ffi::ec_bracket(&mut state, cfg!(target_os="macos"), ok, checked, value, system, &mut result).unwrap() {
             1 => reply = record(),
             2 => {
                 let call = callback.take().unwrap();
@@ -37,7 +39,16 @@ pub fn marked<T>(f: impl FnOnce() -> T) -> (T, Cost, u64) {
             11 => panic!("instruction measurements need macOS ri_instructions; run on a counter-capable host"),
             12 => panic!("proc_pid_rusage failed; run on macOS with process counters available"),
             13 => panic!("instruction counter unavailable; use a host exposing ri_instructions"),
-            15 => panic!("attempt to subtract with overflow"),
+            15 if checked => {
+                // K detected a subtraction overflow. Stable Rust cannot
+                // query cfg(overflow_checks). Ask the compiler to apply
+                // this crate's subtraction policy to that event. Only a
+                // wrapping build reaches K's unchecked finish. Reuse the
+                // same readings without repeating the measured operation.
+                let _ = core::hint::black_box(0u8) - 1;
+                state = before;
+                checked = false;
+            }
             code => panic!("invalid bracket state {code}"),
         }
     }

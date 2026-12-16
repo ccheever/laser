@@ -177,10 +177,20 @@ impl AndroidInputAdapter {
     fn events(&self) -> Vec<AndroidEvent> {
         self.queue[..self.pending.len()].iter().map(event).collect()
     }
-    pub(crate) fn drain_rows(&mut self) -> ([k::GaEvent; 65], usize) {
-        let result = (self.queue, self.pending.len());
-        self.focus(4, false, 0, 0);
-        result
+    pub(crate) fn batch(
+        &mut self,
+        carrier: &mut k::GaCarrier,
+        index: &mut k::GaDispatch,
+        pressure: &mut k::GaPressure,
+        rows: &mut [k::GaNotice],
+        kind: u32,
+        value: i32,
+        wall: u64,
+    ) -> u32 {
+        k::ga_batch(
+            carrier, index, pressure, &mut self.pending, &mut self.queue,
+            &mut self.pads, rows, kind, value, wall,
+        ).unwrap()
     }
     pub fn drain(&mut self) -> Vec<AndroidEvent> {
         let result = self.events();

@@ -1,0 +1,11 @@
+// images/network.rs needs a real TCP peer to distinguish a response from a reset.
+// The body length alone cannot predict what the peer observed.
+fn at_response_received(ok: bool, reply: Slice[u8]) -> bool:
+	let success=b"HTTP/1.1 200 OK\r\n"
+	return ok and reply.len>=success.len and reply.eq_at(0,success)
+
+@export_abi
+pub fn test_at_sources_network_completion() -> bool:
+	if at_response_received(false,b"HTTP/1.1 200 OK\r\n"): return false
+	if at_response_received(true,b""): return false
+	return at_response_received(true,b"HTTP/1.1 200 OK\r\n")

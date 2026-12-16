@@ -1,0 +1,152 @@
+// The digests of loop/src/tree.rs in K. tree::digest is the SHA-256 of
+// each part as its length (eight bytes, little endian) and then its
+// bytes, written as 64 lower-case hex digits; artifact keys, input
+// fingerprints, workspace directories and receipt digests are all made
+// with it. tree::content_key is the SHA-256 of an identity and then, for
+// each input name in order, the input's fingerprint or, for an absent
+// input, the digest of "absent" and the name.
+//
+// Parts and names are span words (start<<32|count) over one text.
+// SHA-256 is the vendored base_sha256 of process/vendor/base/digest.lsrk
+// (snapshot 007, unchanged), which takes the whole message, so the
+// caller lends scratch bytes for it and K returns the size it needs.
+
+from "digest.lsrk" import base_sha256
+
+const LO_DIGEST_TOP: u64=0x8000000000000000
+const LO_DIGEST_ABSENT: u64=0xffffffffffffffff
+
+fn lo_digest_fits(text: Slice[u8], word: u64) -> bool:
+	let start=word>>32
+	let count=word&0xffffffff
+	return start<=as_u64(text.len) and count<=as_u64(text.len)-start
+
+// The message size of tree::digest over these parts: eight bytes and the
+// bytes of each.
+pub fn lo_digest_size(parts: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	var need: u64=0
+	for i in 0..<parts.len:
+		need+=8+(parts[i]&0xffffffff)
+	return need
+
+// Write the message of tree::digest into m from at and return its end.
+fn lo_digest_message(parts: Slice[u64], text: Slice[u8], edit m: Slice[u8], at: u32) -> u32:
+	facets no_gc, fuel
+	var k=at
+	for i in 0..<parts.len:
+		let count=parts[i]&0xffffffff
+		for j in 0..<8:
+			m[k+j]=as_u8((count>>(8*as_u64(j)))&255)
+		k+=8
+		let start=as_u32(parts[i]>>32)
+		for j in 0..<as_u32(count):
+			m[k+j]=text[start+j]
+		k+=as_u32(count)
+	return k
+
+// The 32 bytes of sum as 64 lower-case hex digits into hex from at.
+fn lo_digest_write(sum: Slice[u8], edit hex: Slice[u8], at: u32) -> bool:
+	facets no_gc, fuel
+	requires sum.len==32 and at<=hex.len and 64<=hex.len-at
+	for i in 0..<32:
+		let high=as_u32(sum[i])>>4
+		let low=as_u32(sum[i])&15
+		var a=high+48
+		if high>9: a=high+87
+		var b=low+48
+		if low>9: b=low+87
+		hex[at+2*i]=as_u8(a)
+		hex[at+2*i+1]=as_u8(b)
+	return true
+
+// SHA-256 of m as 64 lower-case hex digits into hex from at.
+fn lo_digest_hex(m: Slice[u8], edit hex: Slice[u8], at: u32) -> bool:
+	requires at<=hex.len and 64<=hex.len-at
+	var sum: FixedArray[u8,32]=fixed_new()
+	if base_sha256(s: m, edit dst: sum.as_mut_slice())!=32: return false
+	return lo_digest_write(sum: sum.as_slice(), edit hex:, at:)
+
+// tree::digest: writes the 64 hex digits into hex and returns the
+// message size. A scratch shorter than the size leaves hex untouched;
+// retry with the size. Refuses, writing nothing, with TOP|i+1 for part
+// i outside text, and TOP alone for a message past 4 GiB.
+pub fn lo_digest(parts: Slice[u64], text: Slice[u8], edit scratch: Slice[u8], edit hex: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	requires hex.len>=64
+	for i in 0..<parts.len:
+		if not lo_digest_fits(text:, word: parts[i]): return LO_DIGEST_TOP|as_u64(i+1)
+	let need=lo_digest_size(parts:)
+	if need>0xffffffff: return LO_DIGEST_TOP
+	if need>as_u64(scratch.len): return need
+	let end=lo_digest_message(parts:, text:, edit m: scratch, at: 0)
+	if not lo_digest_hex(m: scratch.take(end), edit hex:, at: 0): return LO_DIGEST_TOP
+	return need
+
+// tree::content_key. identity is a span word; prints[i] is the span of
+// the fingerprint of input names[i], or all ones when that input is
+// absent. Writes the 64 hex digits into hex and returns the scratch size
+// it needs: the key's message, then room for the longest absent name's
+// digest message. A shorter scratch leaves hex untouched. Refuses,
+// writing nothing, with TOP alone for a count mismatch or a size past
+// 4 GiB, and TOP|i+1 for a span outside text, counting identity as 0,
+// then names from 1 and prints after them.
+pub fn lo_content_key(identity: u64, names: Slice[u64], prints: Slice[u64], text: Slice[u8], edit scratch: Slice[u8], edit hex: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	requires hex.len>=64
+	if names.len!=prints.len: return LO_DIGEST_TOP
+	if not lo_digest_fits(text:, word: identity): return LO_DIGEST_TOP|1
+	for i in 0..<names.len:
+		if not lo_digest_fits(text:, word: names[i]): return LO_DIGEST_TOP|as_u64(i+2)
+	for i in 0..<prints.len:
+		if prints[i]!=LO_DIGEST_ABSENT and not lo_digest_fits(text:, word: prints[i]): return LO_DIGEST_TOP|(as_u64(names.len)+as_u64(i+2))
+	var key=identity&0xffffffff
+	var absent: u64=0
+	for i in 0..<names.len:
+		if prints[i]==LO_DIGEST_ABSENT:
+			key+=64
+			let size=22+(names[i]&0xffffffff)
+			if size>absent: absent=size
+		else:
+			key+=prints[i]&0xffffffff
+	let need=key+absent
+	if need>0xffffffff: return LO_DIGEST_TOP
+	if need>as_u64(scratch.len): return need
+	var k: u32=0
+	let start=as_u32(identity>>32)
+	for j in 0..<as_u32(identity&0xffffffff):
+		scratch[k+j]=text[start+j]
+	k+=as_u32(identity&0xffffffff)
+	for i in 0..<names.len:
+		if prints[i]==LO_DIGEST_ABSENT:
+			// digest(["absent", name]), built after the key's message, then
+			// written in place as 64 hex digits.
+			let end=lo_digest_absent(name: names[i], text:, edit m: scratch, at: as_u32(key))
+			var sum: FixedArray[u8,32]=fixed_new()
+			if base_sha256(s: scratch.tail(as_u32(key)).take(end-as_u32(key)), edit dst: sum.as_mut_slice())!=32: return LO_DIGEST_TOP
+			if not lo_digest_write(sum: sum.as_slice(), edit hex: scratch, at: k): return LO_DIGEST_TOP
+			k+=64
+		else:
+			let p=as_u32(prints[i]>>32)
+			for j in 0..<as_u32(prints[i]&0xffffffff):
+				scratch[k+j]=text[p+j]
+			k+=as_u32(prints[i]&0xffffffff)
+	if not lo_digest_hex(m: scratch.take(k), edit hex:, at: 0): return LO_DIGEST_TOP
+	return need
+
+// The message of digest(["absent", name]) into m from at; returns its end.
+fn lo_digest_absent(name: u64, text: Slice[u8], edit m: Slice[u8], at: u32) -> u32:
+	facets no_gc, fuel
+	m[at]=6
+	for j in 1..<8:
+		m[at+j]=0
+	let word=b"absent"
+	for j in 0..<6:
+		m[at+8+j]=word[j]
+	let count=name&0xffffffff
+	for j in 0..<8:
+		m[at+14+j]=as_u8((count>>(8*as_u64(j)))&255)
+	let start=as_u32(name>>32)
+	for j in 0..<as_u32(count):
+		m[at+22+j]=text[start+j]
+	return at+22+as_u32(count)

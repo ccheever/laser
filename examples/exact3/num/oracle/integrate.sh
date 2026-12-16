@@ -9,7 +9,7 @@ cp "$NUM_DIR/oracle/color_edges.rs" "$w/color/tests/"
 cp color/Cargo.toml "$w/color/"
 ln -sfn "$PWD/color/src" "$w/color/src"
 mkdir -p "$w/num/tests"
-cp "$NUM_DIR/oracle/custom.rs" "$NUM_DIR/oracle/limits.rs" "$w/num/tests/"
+cp "$NUM_DIR/oracle/custom.rs" "$NUM_DIR/oracle/debug_flags.rs" "$NUM_DIR/oracle/limits.rs" "$w/num/tests/"
 cp num/Cargo.toml "$w/num/"
 cp "$src/lib.rs" "$w/num/src/"
 for test in tests text_tests piece_tests; do

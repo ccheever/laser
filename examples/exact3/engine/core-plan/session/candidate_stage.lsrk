@@ -1,0 +1,26 @@
+// The clock source observes numeric change, including equal signed
+// zeros. The graph supplies reader handles for the selected source.
+pub fn cp_session_clock_changed(now, settled: u64) -> bool:
+	facets no_gc
+	return f64_from_bits(now)!=f64_from_bits(settled)
+
+// Consume one unique write from the sorted fold at a time. The cursor
+// retains the accepted prefix, one-based slot and outstanding operation.
+// 1 stages a graph slot. 2 stages a contextual write. 3 seals a refusal.
+pub fn cp_session_stage_request(id: u64, local: bool, edit msg: Slice[u64]) -> u32:
+	facets no_gc
+	if msg.len!=3 or msg[2]!=0 or id>0xffffffff or id<msg[1]: return 8
+	msg[1]=id+1
+	msg[2]=1
+	if local: msg[2]=2
+	return as_u32(msg[2])
+
+pub fn cp_session_stage_reply(request: u32, accepted: bool, edit msg: Slice[u64]) -> u32:
+	facets no_gc
+	if msg.len!=3 or request<1 or request>2 or msg[2]!=as_u64(request): return 8
+	if not accepted:
+		msg[2]=3
+		return 3
+	msg[2]=0
+	msg[0]+=1
+	return 0

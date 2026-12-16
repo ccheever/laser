@@ -1,0 +1,68 @@
+// Case order follows commands.rs. A slot names a completed build in this
+// case only. After the last slot the owner may publish its profile list.
+@export_abi
+pub fn at_forms_products(scenario: u32) -> u32:
+	if scenario==1: return 10
+	if scenario==0: return 4
+	if scenario==2: return 0
+	if scenario==3: return 5
+	if scenario<7: return 2
+	if scenario==7: return 5
+	return 0
+
+fn at_forms_retained(slot: u32, edit d: Slice[u8], p: u32) -> u32:
+	if slot<2: return at_devices_put(edit d:, p:, s: b"8")
+	return at_devices_put(edit d:, p:, s: b"64")
+
+fn at_forms_mode(development: bool, edit d: Slice[u8], p: u32) -> u32:
+	if development: return at_devices_put(edit d:, p:, s: b"development\x00")
+	return at_devices_put(edit d:, p:, s: b"release\x00")
+
+fn at_forms_guard_name(slot: u32, edit d: Slice[u8], p: u32) -> u32:
+	if slot==4: return at_devices_put(edit d:, p:, s: b"stock-back\x00")
+	var n=at_devices_put(edit d:, p:, s: b"guard-only-")
+	if slot<2: n=at_devices_put(edit d:, p: n, s: b"ordinary-")
+	else: n=at_devices_put(edit d:, p: n, s: b"image-")
+	return at_forms_mode(development: slot%2==0, edit d:, p: n)
+
+// Emit the requested publication, app name and source path. Paths and
+// identifiers for completed products are loans returned later by the host.
+@export_abi
+pub fn at_forms_product(scenario,slot: u32, dir: Slice[u8], edit d: Slice[u8]) -> u32:
+	facets fuel
+	if slot>=at_forms_products(scenario) or not at_forms_valid(dir): return at_devices_bad
+	if scenario==7:
+		if slot==0: return at_devices_args(pattern: b"resident\x00navigation-forms\x00\x01/apps/navigation-forms/app.contract\x00", a: dir, b: b"", c: b"", e: b"", edit d:)
+		if slot==1: return at_devices_args(pattern: b"release\x00navigation-forms\x00\x01/apps/navigation-forms/app.contract\x00", a: dir, b: b"", c: b"", e: b"", edit d:)
+		if slot==2: return at_devices_args(pattern: b"resident\x00navigation-forms-seed\x00\x01/apps/navigation-forms/app.contract\x00", a: dir, b: b"", c: b"", e: b"", edit d:)
+		if slot==3: return at_devices_args(pattern: b"release\x00navigation-forms-seed\x00\x01/apps/navigation-forms/app.contract\x00", a: dir, b: b"", c: b"", e: b"", edit d:)
+		return at_devices_args(pattern: b"release\x00navigation-forms-without-submit\x00\x01/apps/navigation-forms/app.contract\x00", a: dir, b: b"", c: b"", e: b"", edit d:)
+	if slot>=8:
+		if slot==8: return at_devices_args(pattern: b"resident\x00unselected-8-development\x00\x01/unselected-8-development/app.contract\x00", a: dir, b: b"", c: b"", e: b"", edit d:)
+		return at_devices_args(pattern: b"resident\x00unselected-64-development\x00\x01/unselected-64-development/app.contract\x00", a: dir, b: b"", c: b"", e: b"", edit d:)
+	var dev=slot%2==1
+	if scenario==3: dev=slot<4 and slot%2==0
+	if scenario==6: dev=true
+	var p=at_forms_mode(development: dev, edit d:, p: 0)
+	if scenario==3:
+		p=at_forms_guard_name(slot:, edit d:, p:)
+		p=at_devices_put(edit d:, p:, s: dir)
+		if slot<2: return at_devices_put(edit d:, p:, s: b"/ordinary.contract\x00")
+		if slot<4: return at_devices_put(edit d:, p:, s: b"/image.contract\x00")
+		return at_devices_put(edit d:, p:, s: b"/stock.contract\x00")
+	if scenario==5:
+		p=at_devices_put(edit d:, p:, s: b"moved-guard\x00")
+		p=at_devices_put(edit d:, p:, s: dir)
+		return at_devices_put(edit d:, p:, s: b"/moved-guard.contract\x00")
+	let dialog=scenario<3 and slot<4
+	var pair=slot%4
+	if scenario==6: pair=slot*2
+	if dialog: p=at_devices_put(edit d:, p:, s: b"dialog-commands-")
+	else: p=at_devices_put(edit d:, p:, s: b"back-guards-")
+	p=at_forms_retained(slot: pair, edit d:, p:)
+	p=at_devices_put(edit d:, p:, s: b"\x00")
+	p=at_devices_put(edit d:, p:, s: dir)
+	if dialog: p=at_devices_put(edit d:, p:, s: b"/retained-")
+	else: p=at_devices_put(edit d:, p:, s: b"/back-")
+	p=at_forms_retained(slot: pair, edit d:, p:)
+	return at_devices_put(edit d:, p:, s: b".contract\x00")

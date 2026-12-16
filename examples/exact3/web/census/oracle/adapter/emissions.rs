@@ -1,7 +1,6 @@
-// Only transport buffers are retained here. K encodes rows and computes
-// membership and ordering. The cache and json! boundaries require Rust
-// maps and static string references, so reconstruct their views on demand.
-type CensusMirror = BTreeMap<String,BTreeSet<&'static str>>;
+// K supplies the order and boundaries. Cache capture, iteration and
+// serialization consume the same list without rebuilding a sorted map.
+type CensusMirror = Vec<(String,Vec<&'static str>)>;
 
 #[derive(Default)]
 pub(crate) struct CensusLog<const DEST: u8> {
@@ -43,37 +42,48 @@ impl<const DEST:u8> CensusLog<DEST> {
         bytes
     }
 
-    // activation_cache::capture expects the concrete BTreeMap type.
     pub(crate) fn clone(&self) -> CensusMirror {
         let mut indices = vec![0;self.labels.len()];
         let n = k::web_census_entries(&self.wire,DEST.into(),&mut indices).unwrap();
-        let mut map = CensusMirror::new();
+        let order=&indices[..usize::try_from(n).unwrap()];
+        let mut spans=Vec::with_capacity(order.len()*2);
+        for &i in order {
+            let (span,_)=&self.labels[i as usize];
+            spans.extend([u32::try_from(span.start).unwrap(),u32::try_from(span.len()).unwrap()]);
+        }
+        let mut heads=vec![0;order.len()];
+        let groups=k::web_census_heads(&self.wire,&spans,&mut heads).unwrap();
+        let mut map=CensusMirror::with_capacity(usize::try_from(groups).unwrap());
         let mut previous=None;
-        for &i in &indices[..usize::try_from(n).unwrap()] {
-            let (span,class) = &self.labels[i as usize];
-            let key = std::str::from_utf8(&self.wire[span.clone()]).unwrap();
+        for (&i,head) in order.iter().zip(heads) {
+            let (span,class)=&self.labels[i as usize];
+            let key=std::str::from_utf8(&self.wire[span.clone()]).unwrap();
             if let Some(pair)=previous { assert!(pair<(key,*class),"unordered K snapshot"); }
             previous=Some((key,*class));
-            assert!(map.entry(key.to_owned()).or_default().insert(*class));
+            if head==1 { map.push((key.to_owned(),Vec::new())); }
+            let (name,classes)=map.last_mut().unwrap();
+            assert_eq!(name.as_str(),key);
+            classes.push(*class);
         }
+        assert_eq!(map.len(),groups as usize);
         map
     }
 
     #[cfg(test)]
-    pub(crate) fn values(&self) -> impl Iterator<Item=BTreeSet<&'static str>> {
-        self.clone().into_values()
+    pub(crate) fn values(&self) -> impl Iterator<Item=Vec<&'static str>> {
+        self.clone().into_iter().map(|(_,classes)|classes)
     }
 }
 
 impl<const DEST:u8> IntoIterator for CensusLog<DEST> {
-    type Item = (String,BTreeSet<&'static str>);
-    type IntoIter = std::collections::btree_map::IntoIter<String,BTreeSet<&'static str>>;
+    type Item = (String,Vec<&'static str>);
+    type IntoIter = std::vec::IntoIter<Self::Item>;
     fn into_iter(self) -> Self::IntoIter { self.clone().into_iter() }
 }
 
 impl<const DEST:u8> serde::Serialize for CensusLog<DEST> {
     fn serialize<S:serde::Serializer>(&self,serializer:S) -> Result<S::Ok,S::Error> {
-        self.clone().serialize(serializer)
+        serializer.collect_map(self.clone())
     }
 }
 

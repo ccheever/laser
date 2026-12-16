@@ -38,7 +38,7 @@ pub use port::*;
     }
 }
 """
-faults={'kin_timing':'0','kin_collect':'u32::MAX','kin_pair_count':'0', 'kin_motion_rows':'!v', 'kin_hits':'v^1', 'kin_character_new': 'KinCharacter{radius:0.0,..v}', 'kin_walkable': '!v', 'kin_sentence': 'v-v'}
+faults={'kin_reason':'KinReason{float_mask:v.float_mask ^ 4,..v}', 'kin_timing':'0','kin_collect':'u32::MAX','kin_pair_count':'0', 'kin_motion_rows':'!v', 'kin_hits':'v^1', 'kin_character_new': 'KinCharacter{radius:0.0,..v}', 'kin_walkable': '!v', 'kin_sentence': 'v-v'}
 for fn,args,ret in re.findall(r'^pub fn (\w+)\(([^)]*)\) -> (Result<[^\n]+>) \{', (ffi/'port.rs').read_text(),re.M):
     if not fn.startswith(('idp_','kin_','kinematic_','ply_','game_music_')): continue
     names=','.join(a.split(':')[0].strip() for a in args.split(',') if a)
@@ -49,7 +49,13 @@ for fn,args,ret in re.findall(r'^pub fn (\w+)\(([^)]*)\) -> (Result<[^\n]+>) \{'
     let r=port::{fn}({names});
     if r.is_ok() {{
         std::thread_local! {{static SEEN:std::cell::Cell<bool>=const {{std::cell::Cell::new(false)}};}}
-        if !SEEN.with(|flag|flag.replace(true)) {{ trace("{fn}"); }}
+        if !SEEN.with(|flag|flag.replace(true)) {{
+            trace("{fn}");
+            if std::env::var_os("K_DROP_RETURN").as_deref()==Some(std::ffi::OsStr::new("{fn}")) {{
+                eprintln!("K_DROP[{fn}]");
+                return Err(LaserError::OverflowTrap);
+            }}
+        }}
         {poison}
     }}
     r
@@ -78,8 +84,12 @@ def patch(file,changes):
 # Never inherit an earlier run's patched body when a patch is omitted.
 shutil.copytree(base/'src',target/'src',dirs_exist_ok=True)
 exec(Path('oracle/adapter/patch.py').read_text())
+from preflight import check_fallbacks
+fallbacks=check_fallbacks(base,target)
 (target/'tests/audit_controls.rs').unlink(missing_ok=True)
-results={}
+from delivery import compare
+results={"refusal_probes":compare(rust/"game",game,s)}
+results['adapter_source_controls']=fallbacks
 for package in [pkg,dependent]:
     cmd=['cargo','test','--offline','--locked','-p','exact-game-'+package]
     if package=='audio-player':cmd+=['--features','music']
@@ -110,9 +120,8 @@ for f in [base/'src/character/placement.rs',*sorted((base/'tests').rglob('*.rs')
     if cases:
         tests[str(f.relative_to(base))]=dict(cases=len(cases),unobserved=[c for c in cases if not any(n.split('::')[-1]==c for n in names)])
 assert not any(row['unobserved'] for row in tests.values()), tests
-# The type name is initialized once per process, by whichever
-# test first requests it. Require the call independently of test order.
-assert 'kin_name' in results[pkg]['k_bodies']
+# The static type label is checked against K on every dispatch.
+assert all('kin_name' in primary[t] for t in completed.intersection(primary))
 results['test_files']=tests
 # A check on the result, independent of the presence of a trace.
 # Run the same Rust assertion first normally and then with ONE actual
@@ -203,4 +212,19 @@ assert exports and not exports-covered, ('unobserved exports',sorted(exports-cov
 results['exports']={'total':len(exports),'original':len(exports.intersection(results[pkg]['k_bodies'])),
                     'supplemental_only':sorted(exports-set(results[pkg]['k_bodies'])-example_calls),
                     'examples':sorted(exports & example_calls)}
+from returns import challenge_returns
+results['missing_returns']=challenge_returns(game,[(s/(pkg+'.log')).read_text(),extra],exports)
+# Five bindings are exercised only by the examples. Require the same
+# post-call failure there, including the actual timing and digest writers.
+missing=results['missing_returns']
+for entry in sorted(exports-set(missing['cases'])):
+    example='kinematic_digest' if f'][{entry}]' in native else 'kinematic_bench'
+    command=['cargo','run','--offline','--locked','-p','exact-game-'+pkg,'--example',example]
+    dropped=subprocess.run(command,cwd=game,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,
+                           env={**os.environ,'K_DROP_RETURN':entry})
+    assert dropped.returncode and f'K_DROP[{entry}]' in dropped.stdout and 'OverflowTrap' in dropped.stdout,(entry,dropped.stdout[-1200:])
+    missing['cases'][entry]='example/'+example
+    missing['entries']+=1
+    missing['refused']+=1
+assert set(missing['cases'])==exports
 print(json.dumps(results))

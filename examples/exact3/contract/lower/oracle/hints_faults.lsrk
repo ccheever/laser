@@ -1,0 +1,58 @@
+from "hints.lsrk" import cl_hint_refusal, cl_hint_class
+
+@export_abi
+pub fn cl_hints_guard(op, value: u32) -> bool:
+  facets fuel
+  var span: FixedArray[u32,5]=fixed_new()
+  var payload: FixedArray[u8,8]=fixed_new()
+  var tag: FixedArray[u8,512]=fixed_new()
+  var attr: FixedArray[u8,512]=fixed_new()
+  var bytes: FixedArray[u8,1024]=fixed_new()
+  var dst: FixedArray[u8,512]=fixed_new()
+  var words: u32=5
+  if value!=0: words=4
+  let n=cl_hint_refusal(name: b"div", span: span.as_slice().take(words), edit payload: payload.as_mut_slice(), edit tag: tag.as_mut_slice(), edit attr: attr.as_mut_slice(), edit bytes: bytes.as_mut_slice(), edit dst: dst.as_mut_slice())
+  return n!=4294967295 and n>0
+
+@export_abi
+pub fn cl_hints_capacity() -> bool:
+  facets fuel
+  var span: FixedArray[u32,5]=fixed_new()
+  var payload: FixedArray[u8,8]=fixed_new()
+  var tag: FixedArray[u8,512]=fixed_new()
+  var attr: FixedArray[u8,512]=fixed_new()
+  var bytes: FixedArray[u8,1024]=fixed_new()
+  var dst: FixedArray[u8,512]=fixed_new()
+  for i in 0..<5:
+    var p: u32=7
+    var t: u32=512
+    var a: u32=512
+    var b: u32=1024
+    var d: u32=512
+    if i==0: p=6
+    if i==1: t=1
+    if i==2: a=1
+    if i==3: b=1
+    if i==4: d=1
+    if cl_hint_refusal(name: b"div", span: span.as_slice(), edit payload: payload.as_mut_slice().take_mut(p), edit tag: tag.as_mut_slice().take_mut(t), edit attr: attr.as_mut_slice().take_mut(a), edit bytes: bytes.as_mut_slice().take_mut(b), edit dst: dst.as_mut_slice().take_mut(d))!=4294967295: return false
+  for i in 0..<4:
+    span[0]=41+i
+    if cl_hint_refusal(name: b"div", span: span.as_slice(), edit payload: payload.as_mut_slice(), edit tag: tag.as_mut_slice(), edit attr: attr.as_mut_slice(), edit bytes: bytes.as_mut_slice(), edit dst: dst.as_mut_slice())!=4294967295: return false
+  span[0]=0
+  var request: FixedArray[u8,16]=fixed_new()
+  let expected=b"`style` is not a tag or an attribute; a node's look is its attributes (`padding=8 color=\"-exact-secondary-label\"`), and a look nodes share is a `style Name` block in the file, named with `class=Name`"
+  let n=cl_hint_refusal(name: b"style", span: span.as_slice(), edit payload: request.as_mut_slice(), edit tag: tag.as_mut_slice(), edit attr: attr.as_mut_slice(), edit bytes: bytes.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if n!=expected.len or not dst.as_slice().eq_at(0,expected): return false
+  var nodes: FixedArray[u32,3]=fixed_new()
+  nodes[0]=6
+  // Exactly enough room for the migration target must still render the
+  // hint, even though the final diagnostic needs a larger destination.
+  var hint: FixedArray[u8,512]=fixed_new()
+  for i in 0..<3:
+    var room=12+i
+    if i==2: room=41
+    hint[0]=0
+    if cl_hint_class(style: b"Card", name: b"-exact-press-scale", text: b"", nodes: nodes.as_slice(), edit hint: hint.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(room))!=0xffffffffffffffff: return false
+    if i!=1 and hint[0]!=0: return false
+    if i==1 and not hint.as_slice().eq_at(0,b"; write `scale`"): return false
+  return cl_hint_class(style: b"Card", name: b"placeholder-color", text: b"", nodes: nodes.as_slice(), edit hint: payload.as_mut_slice(), edit dst: dst.as_mut_slice())==0xffffffffffffffff

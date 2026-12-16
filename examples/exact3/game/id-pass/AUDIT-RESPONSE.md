@@ -45,3 +45,19 @@ For a two-by-two mask the vector stage checks three, four and five bytes and ret
 The added ABI checks exercise registration failures, sparse lookup, owner predicates, unpacking, viewport decisions and uniform and byte packing. The check rejects any local export absent from original and supplementary traces. The supplemental test count remains separate.
 
 The readback adapter now lends bounded spans of a large image. K computes the clipped span, 64-bit pixel offset and global coverage bounds. The checks use a padded image that crosses a 1 MiB loan boundary and synthetic positions beyond the 32-bit offset range. Large meshes, device wires, key storage and report lists still have the limits named in the partial rows.
+
+## Independent audit, round 2
+
+### F2. Embedded payload length
+
+`audit_embedded_payload` calls `idp_build_id_readback_frame` directly. A 35-byte input with a three-byte payload must produce 173 bytes and preserve the three payload bytes. Flipping any one of the eight length bytes or declaring four bytes must return zero. Deleting the check (I-N2) fails comparison 168. The suite also tests I-N3 and I-N4 by reading all eleven returned handles across u32 wrap. Shortening the loop fails comparison 169. Checked addition fails one case under the three-arm runner. The public adapter does not use that extra handle array.
+
+### Device availability and round 1 finding 5
+
+Separate copies of both device tests replace only the device constructor with an error. The harness checks that the readback case stops before any K calls and that the geometry case still reaches every CPU validation and frame construction entry. It tests the availability diagnostic in both directions. These simulated failures are separate from the unchanged hardware tests and the independent probe on a host without a device. The CPU replays still compare full frame bytes and readback bytes to stock Rust. The negative controls include the readback envelope and decoded ID. On this host the unmodified tests reached both GPU paths. The simulated failures left 13 required geometry calls and no calls from the GPU-only case.
+
+### Return paths
+
+The harness checks the generated consumers against the reviewed sources in `oracle/adapter/consumers.json`. The source checks rejected both restoring the stock body and retaining the K call before returning the stock body in 19 changed methods with matching Rust names and occurrence counts. These variants stop before Rust typechecking. Extra helpers and methods with changed multiplicity have no individual stock substitution. The complete generated modules are still checked.
+
+In a fresh test process for each of 62 local bindings reached by the original and supplemental test binaries, the wrapper calls K, traces success and replaces the returned value with an error. Each run must fail the selected test with that error. The separate value controls alter successful results and check specific Rust assertions. The evidence lists these three checks separately.

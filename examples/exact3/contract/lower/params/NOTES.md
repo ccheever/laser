@@ -1,12 +1,63 @@
 # Joining the params group
 
 Use sources.txt, or append `python3 -B oracle/join.py --body` after the
-foundation, frozen records, Forma records, contract syntax document,
+foundation, frozen records, Forma records and core grammar,
+Forma design, folding and materialization, contract syntax document,
 contract types (lexical, inferred, checked, checked_shapes, ternaries)
-and shared design, occurrences, expansion, classes, syntax_index, facts and source_map. Include base/table and base/number. Omit --body for a standalone module.
+and shared design, occurrences, expansion, classes, syntax_index, facts, source_map, cli_params and param_ranges. Include base/table and base/number. Omit --body for a standalone module.
 Use the original numeric sources only once per aggregate.
 
 ## For the lead
+
+### Linked assembly at 31a620780c
+
+The lead's assemble() now includes collections/session.lsrk and
+metrics.lsrk. The default flat join misses seven Plan and kernel
+functions (LSR0102). Apply the collections helper before import_records,
+then remove only the two matching scale imports via shared_scale.
+The collections helper alone led to LSR0202 and LSR0203 on
+ks_scale_column and ks_scale_evaluate. Both provider functions match
+the originals byte for byte. The following sequence built the release
+archive and ABI with the 638 inputs and the staged api and types.
+Use the same work directory for the three modules.
+
+```python
+import runpy
+source, paths = assemble()
+source = runpy.run_path(str(src/'collections/oracle/linked.py'))['parent'](source, work)
+source = import_records(source)
+source = runpy.run_path(str(src/'params/oracle/style.py'))['shared_scale'](source, work/'api.lsrk')
+(work/'combined.lsrk').write_text(source)
+```
+
+### ParamToken metadata and written ranges at 9103dc16d5
+
+Import shared/cli_params.lsrk and shared/param_ranges.lsrk after
+the parameter operations. For a flat join include each operation
+once. The provider and the consumer share the same ClParamToken.
+For separate modules, stage the CLI siblings with the real fields
+module. The standalone placeholder also defines base_Decimal.
+
+The written line, value, dependency closure, scheduler and ordered
+findings now run in K. The remaining gap in params.rs is the reply to
+cl_range_next. ClCliFold carries declaration handles, ownership, bounds
+and status. It cannot supply the checked tuple values to folded_in.
+Please expose a producer accepting the merged design, component
+identities and aliases, parameter layout, profile substitutions and
+the chosen override handles including synthetic dial readers. It must
+return failure or a checked Folded generation with token and icon
+lookups, per-tuple kinds, scale values, units, options and source
+locations. Retain the original parameter and value spans for errors.
+The new boolean cl_range_reply consumes the check status but cannot
+produce that check. See repro/params.lsrk.
+
+For design_tokens, K names and validates declarations, rewrites
+defaults and builds attribute and error rows. To remove the remaining
+parse and projection, expose the parsed component parameter records
+from the original DesignSource text with name, kind, default, dedicated
+range endpoints, ordered metadata, file spans, home, package and root
+accessible by handle. The current six handles of ClParamToken point
+into storage that Rust still owns.
 
 * For the flat Wasm join keep forma_materialize and forma_probe_fold
   private after stripping imports. The first standalone Wasm build
@@ -132,8 +183,8 @@ parent projection with this call so new sites stay synchronized.
 
 
 The earlier color vendor conflict is resolved in the lead assembly.
-The 598-file aggregate includes 35 params entries. It verifies
-and builds with 34,440 of 54,734 sites certified.
+The earlier 598-file aggregate included 35 params entries. It verified
+and built with 34,440 of 54,734 sites certified.
 The params body strips its sibling imports before concatenation.
 
 R6 is resolved. The lead ledger now contains just the four foundation

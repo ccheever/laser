@@ -13,7 +13,7 @@ Keep evidence separate until an integrated run can demonstrate the handoffs.
 [GROUPS.tsv](GROUPS.tsv) is the launcher's exact ownership list. The lead
 has taken pages and lib into core. The first three files are complete. Pages
 and collections are the next producer because nine groups directly use
-their storage. The existing vendored layout/unit and base snapshot 006 table are included once. Lists
+their storage. The existing vendored layout/unit and base snapshot 007 table are included once. Lists
 also owns space interning, and txn includes the product fixtures. This
 keeps all 12 assignments between 987 and 4,851 Rust lines. The other
 11 groups can start from the frozen contracts. The dependencies below
@@ -227,17 +227,32 @@ in oracle/run.py, then production files in GROUPS.tsv order. Each group
 may specify a SOURCES file with one group-relative path per line. See
 LEAD-NOTES.md for automatic discovery.
 
-The module build uses tree/session.lsrk instead of tree/portable.lsrk.
-Include tree/provider.lsrk and tree/journal.lsrk. In tree/undo.lsrk
-stop at the parent reference loops marker. The journal supplies their
-production implementations and defines la_tree_bind_removed and
-la_tree_take_removed. Pass the editable heap through txn/restore.lsrk.
-Keep the reference loops in the independent comparison. Include
-observe/saved.lsrk, jobs/CONSUMERS and txn/owners/SOURCES. Coalesce
-direct imports by module before the first declaration and copy their
-transitive dependencies from shared/ unchanged. The field journal
-uses fields.lsrk. The generated exchange module uses exchange.lsrk.
-Flat callers still read the group SOURCES manifests unchanged.
+The module build stages these inputs in producer order.
+
+1. For text, add the named writers and delivery operations in
+   text/oracle/{shape_abi,line_abi,adapter_ops,delivery}.lsrk. They
+   provide the concrete hash writer and shape batch callback.
+2. Use tree/session.lsrk in place of tree/portable.lsrk. Add provider,
+   journal, pages, calcs, transactions and debug from tree/. The provider
+   defines la_tree_bind_removed and la_tree_take_removed. Stop tree/undo.lsrk
+   at the parent reference loops marker. The journal supplies the two
+   production child walks. Keep the loops in the independent comparison.
+   Pass the editable heap through txn/restore.lsrk. Move the wire style
+   into LaTxnNodeSave.style and leave fields.styles empty while held.
+3. Include observe/saved.lsrk, all nine jobs/CONSUMERS, txn/owners/SOURCES,
+   the private operations in oracle/groups.py shared_services() including
+   txn/live/SHARED, then txn/live/SOURCES. Finish with the ordered view
+   in oracle/storage/bookmarks.lsrk and the eight session files.
+4. Coalesce imports by module before the first declaration. Copy the
+   transitive siblings from shared/ unchanged. The field journal uses
+   fields.lsrk. Generate exchange.lsrk once for both the entry and the
+   postings sibling. Keep the page client in tree/pages.lsrk in the
+   entry and the page table module in shared/pages.lsrk as a sibling.
+
+Flat callers still read the group SOURCES manifests unchanged. The
+portable jobs comparison imports the three overlay operations directly
+and retains its original generated fields.lsrk when the field journal
+and exchange imports are absent.
 
 The full `./check.sh` additionally
 uses RUST_TREE, runs each group's check from a scratch copy of its directory, verifies both

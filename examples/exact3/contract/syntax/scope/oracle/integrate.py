@@ -23,6 +23,16 @@ for fn in sorted(names):
     assert ('bypassed '+fn).encode() in r.stderr,(fn,r.stderr[-500:])
     assert r.returncode or r.stdout!=Path('ref.txt').read_bytes(),fn
     ev['bypass'].append(fn)
+stage='mutations'
+log=run('python3','-B',oracle/'faults.py',name='mutate.log')
+sweep=json.loads(log.strip().splitlines()[-1])
+ev['mutations']=sweep.pop('counts')
+ev['mutation_results']=sweep
+assert set(ev['mutations'])==set((src/'sources.txt').read_text().splitlines())
+assert set(ev['mutations'].values())=={40}
+ev['mutation_compiler']=ev['compiler']
+ev['mutation_total']=sum(ev['mutations'].values())
+stage='rung3'
 # Cargo sees a clean FFI wrapper, with no negative control branches.
 binding(False)
 flags='-L\x1fdependency='+str(work)+'\x1f--extern\x1fscope_ffi='+str(work/'libscope_ffi.rlib')
@@ -31,12 +41,3 @@ for package in ['contract-syntax','contract-types']:
     ev[package]=count(results)
     print(package,ev[package],flush=True)
 assert ev['stock_tests']==ev['contract-syntax']
-stage='mutations'
-log=run('bash',oracle/'mutate.sh',extra={'SC_SAMPLE':'5','SC_JOBS':'2'},name='mutate.log')
-ev['mutations']={}
-for name,seeded,refused,timeouts,survived in re.findall(r'kmutate: (\w+.lsrk): (\d+) seeded, (\d+) refused, (\d+) timed out, (\d+) SURVIVED',log):
-    assert int(seeded)>0 and seeded==refused and timeouts==survived=='0'
-    ev['mutations'][name]=int(refused)
-assert set(ev['mutations'])==set((src/'sources.txt').read_text().splitlines())
-ev['mutation_compiler']=ev['compiler']
-ev['mutation_total']=sum(ev['mutations'].values())

@@ -3,9 +3,10 @@
 [GROUPS.tsv](GROUPS.tsv) assigns all 80 Rust files to 16 writers.
 The lead owns the frozen [types](types.lsrk), [public map](README.md),
 shared interfaces, vendor snapshots and combined checks. GROUPS.tsv
-records current availability. Storage has an existing root coverage.csv,
-K modules and adapter under oracle/adapter. Put new storage work in
-storage/ and coordinate changes to the root ledger with the lead.
+records current availability. The root coverage.csv projects the sixteen
+group ledgers once each. Storage owns storage/coverage.csv and its
+new modules in storage/. The lead maintains the root foundations
+and adapter under oracle/adapter.
 Storage combines the
 finished value parsers, schema and error work, and final integration.
 Its foundations come first. Its reexports and regression suite run last,
@@ -123,3 +124,30 @@ release Rust and K over identical inputs and compare every output before
 timing. Alternate order after warmup, include a Rust control and keep raw
 paired durations and peak process RSS. Report the paired median as descriptive
 evidence. This shared-machine experiment makes no replacement decision.
+
+## Import recipe on 3214567e
+
+The lead is assigned to storage. GROUPS.tsv retains every published
+path. Tree is available for further work on typed storage and borrows.
+Its existing directory, evidence, callbacks and tests stay in the join.
+
+The five-module client in oracle/layouts.py now exercises all 125
+frozen records and all 17 supplementary records. All 488 fields
+round-tripped on native O3, ASan and UBSan, Pilot and Node Wasm.
+For a group client, stage shared/types.lsrk and shared/records.lsrk
+unchanged alongside the caller. Import each record from its defining
+sibling in both caller and callee. A locally declared lookalike has
+different identity. Import scalar, record and slice functions directly
+when their provider exposes them. Callers can lend an imported record
+array in a direct edit argument. The 4,096-byte and 8,192-value limits
+apply to the sum of local record arrays in a function.
+
+For operations that still depend on private provider declarations,
+run shared/vendor.py with the requested module names from EXPORTS.md.
+Import the resulting module once. Inside that module the selector
+joins the required original declarations in dependency order. The
+full library still joins private vendor helpers, constants and row
+dispatch in the same order. Public records no longer require joining.
+Keep private sum payloads inside their own file and keep the shared
+tag and payload records at the boundary. See the import probes in
+BLOCKERS.md and the five-module layout step of check.sh.

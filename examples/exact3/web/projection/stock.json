@@ -7,9 +7,16 @@
       "rustc --version",
       "cargo build --offline --locked -p exact-static-web --manifest-path $RUST_TREE/Cargo.toml --message-format=json",
       "rustc --edition=2021 oracle/stock.rs @$TMPDIR/stock.args --extern exact_static_web=$CARGO_TARGET_DIR/debug/libexact_static_web.rlib -L $TMPDIR -lstatic=projection -o $TMPDIR/stock",
-      "$TMPDIR/stock"
+      "$TMPDIR/stock",
+      "rustc -O --edition=2021 oracle/painted.rs @$TMPDIR/stock.args --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/68b29ce740a1d51e/out/libexact_plan-68b29ce740a1d51e.rlib -L $TMPDIR -lstatic=projection -o $TMPDIR/painted",
+      "$TMPDIR/painted vectors",
+      "node oracle/painted.mjs $TMPDIR/projection.wasm $TMPDIR/painted.jsonl",
+      "$TMPDIR/painted"
     ],
-    "published_titles": 4
+    "published_titles": 4,
+    "painted_vectors": 32,
+    "painted_wasm": 96,
+    "painted_native": 1000000
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "ok": true

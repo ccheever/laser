@@ -1,0 +1,59 @@
+from "host_rows.lsrk" import cl_host_targets, cl_host_walk
+from "views.lsrk" import ClViewRow, cl_view_add
+
+@export_abi
+pub fn cl_host_rows_guard(op, value: u32) -> bool:
+  facets fuel
+  var empty: FixedArray[u32,1]=fixed_new()
+  var origins: FixedArray[u8,1]=fixed_new()
+  var text: FixedArray[u8,1]=fixed_new()
+  var dst: FixedArray[u32,1]=fixed_new()
+  return cl_host_targets(names: b"", shipped: empty.as_slice().take(0), start: value, edit origins: origins.as_mut_slice(), edit text: text.as_mut_slice(), edit targets: dst.as_mut_slice())==0
+
+@export_abi
+pub fn cl_host_rows_capacity() -> bool:
+  facets fuel
+  var shipped: FixedArray[u32,3]=fixed_new()
+  var origins: FixedArray[u8,32]=fixed_new()
+  var text: FixedArray[u8,64]=fixed_new()
+  var dst: FixedArray[u32,4]=fixed_new()
+  shipped[1]=3
+  shipped[2]=15
+  if cl_host_targets(names: b"ios", shipped: shipped.as_slice(), start: 0, edit origins: origins.as_mut_slice(), edit text: text.as_mut_slice(), edit targets: dst.as_mut_slice())!=4294967295: return false
+  // An empty manifest key is still a target. All four source bits
+  // are legal together, including the directory and deploy entries.
+  var large: FixedArray[u8,196]=fixed_new()
+  var names: FixedArray[u8,192]=fixed_new()
+  shipped[1]=0
+  let n=cl_host_targets(names: b"", shipped: shipped.as_slice(), start: 0, edit origins: large.as_mut_slice(), edit text: names.as_mut_slice(), edit targets: dst.as_mut_slice())
+  if n==4294967295 or n==0 or dst[3]!=n: return false
+  var rows: Arena[ClViewRow]=arena_new(0)
+  if cl_view_add(edit rows:, generation: 1, source: 8, scope: 0, kind: 13, width: 0)!=0: return false
+  if cl_view_add(edit rows:, generation: 1, source: 9, scope: 0, kind: 13, width: 1)!=1: return false
+  if cl_view_add(edit rows:, generation: 1, source: 0, scope: 0, kind: 0, width: 0)!=2: return false
+  if cl_view_add(edit rows:, generation: 1, source: 0, scope: 0, kind: 13, width: 0)!=3: return false
+  var elements: FixedArray[u32,5]=fixed_new()
+  elements[1]=3
+  var raw: FixedArray[u32,4]=fixed_new()
+  var index: FixedArray[u32,3]=fixed_new()
+  var nodes: FixedArray[u32,5]=fixed_new()
+  var ids: FixedArray[u32,1]=fixed_new()
+  var dstrows: FixedArray[u32,1]=fixed_new()
+  var svg: FixedArray[u8,1]=fixed_new()
+  let empty=raw.as_slice().take(0)
+  for i in 0..<6:
+    var component: u32=8
+    var e: u32=4
+    var a: u32=0
+    var d: u32=0
+    if i==0: e=5
+    if i==1: a=1
+    if i==2: d=1
+    if i==3: d=4
+    if i>=4: component=9
+    if i==4: elements[3]=1
+    if i==5: elements[3]=0
+    let r=cl_host_walk(rows:, generation: 1, component:, text: b"box", elements: elements.as_slice().take(e), attrs: raw.as_slice().take(a), expr: empty, classes: empty, details: raw.as_slice().take(d), edit index: index.as_mut_slice(), edit ids: ids.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit projected: dstrows.as_mut_slice(), edit svg: svg.as_mut_slice())
+    if i<5 and r!=0xffffffffffffffff: return false
+    if i==5 and r!=0x100000000: return false
+  return true

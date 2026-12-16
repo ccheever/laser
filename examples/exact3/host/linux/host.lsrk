@@ -148,6 +148,59 @@ pub fn lx_ask(edit state: Slice[u64]) -> u64:
   state[LX_ASKED]+=1
   return state[LX_ASKED]
 
+// The calls asked and not yet answered. table[0] is the number of rows
+// in use; each row holds a call's id, or 0 once it is answered. A row's
+// index is the slot where Rust keeps that call's capability, so K owns
+// which calls are outstanding and Rust only stores what K names.
+@export_abi
+pub fn lx_call_put(edit table: Slice[u64],id: u64) -> u64:
+  facets fuel
+  if table.len==0 or id==0: return 8589934592
+  let n=table[0]
+  if n>=as_u64(table.len): return 8589934592
+  var row: u32=1
+  while as_u64(row)<=n:
+    if table[row]==0:
+      table[row]=id
+      return as_u64(row)
+    row+=1
+  // Ask for one more row than is in use.
+  if n+1>=as_u64(table.len):
+    if n+2>0xffffffff: return 8589934592
+    return 4294967296|(n+2)
+  table[as_u32(n)+1]=id
+  table[0]=n+1
+  return n+1
+
+// The slot of call `id`, with bit 32 set, and the row freed; 0 when no
+// outstanding call has that id.
+@export_abi
+pub fn lx_call_take(edit table: Slice[u64],id: u64) -> u64:
+  facets fuel
+  if table.len==0 or id==0: return 0
+  let n=table[0]
+  if n>=as_u64(table.len): return 0
+  var row: u32=1
+  while as_u64(row)<=n:
+    if table[row]==id:
+      table[row]=0
+      while table[0]>0 and table[as_u32(table[0])]==0:
+        table[0]-=1
+      return 4294967296|as_u64(row)
+    row+=1
+  return 0
+
+@export_abi
+pub fn lx_call_count(table: Slice[u64]) -> u64:
+  facets fuel
+  if table.len==0 or table[0]>=as_u64(table.len): return 0
+  var count: u64=0
+  var row: u32=1
+  while as_u64(row)<=table[0]:
+    if table[row]!=0: count+=1
+    row+=1
+  return count
+
 @export_abi
 pub fn lx_keyboard(edit state: Slice[u64],field: u64) -> bool:
   if field!=0 and state[LX_TYPING]!=0: return false

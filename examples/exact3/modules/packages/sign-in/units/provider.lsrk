@@ -1,0 +1,33 @@
+from "../../media/units/debug.lsrk" import pkg_debug
+
+fn si_target_name(tag: u32, at: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if tag==0: return si_put(edit dst:, at:, v: b"Ios")
+	if tag==1: return si_put(edit dst:, at:, v: b"Macos")
+	if tag==2: return si_put(edit dst:, at:, v: b"Tvos")
+	if tag==3: return si_put(edit dst:, at:, v: b"Android")
+	if tag==4: return si_put(edit dst:, at:, v: b"Web")
+	if tag==5: return si_put(edit dst:, at:, v: b"Linux")
+	return si_put(edit dst:, at:, v: b"Windows")
+
+// Use the exact discriminant selected by the host state machine. The
+// provider and target tags come from the returned error itself.
+@export_abi
+pub fn si_error(code, tag: u32, part: Slice[u8], first, last: bool, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var n: u32=0
+	if first:
+		n=si_label(code:, edit dst:)
+		if code==11 or code==12: return n
+		if code==14:
+			n=si_put(edit dst:, at: n, v: b"(")
+			n=si_target_name(tag:, at: n, edit dst:)
+			return si_put(edit dst:, at: n, v: b")")
+		if code==10:
+			if tag==0: n=si_put(edit dst:, at: n, v: b" { provider: Apple, client_id: \"")
+			else: n=si_put(edit dst:, at: n, v: b" { provider: Google, client_id: \"")
+		else: n=si_put(edit dst:, at: n, v: b"(\"")
+	n=pkg_debug(s: part, edit dst:, at: n)
+	if not last or n>dst.len: return n
+	if code==10: return si_put(edit dst:, at: n, v: b"\" }")
+	return si_put(edit dst:, at: n, v: b"\")")

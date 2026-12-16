@@ -177,7 +177,7 @@ assert (errors,)==read("wasm.log",r"(\d+) Wasm diagnostic streams")
 assert (deployed/"parser.rs").read_bytes().endswith((group/"oracle/file.rs").read_bytes())
 assert "syntax_ffi::cs_is_reserved(" in (deployed/"parser/names.rs").read_text()
 assert "syntax_ffi::cs_p_property_errors(" in (deployed/"parser.rs").read_text()
-assert "ordered_errors(Some(n), rows)" in (deployed/"parser/migration.rs").read_text()
+assert "ordered_errors(Some(state[4] as usize), rows)" in repair
 generated,leaves,green,refused=read("generated.log",r"(\d+) CST and partial parse comparisons, (\d+) leaves, (\d+) nodes, (\d+) refusals")
 assert generated==1000000 and leaves>generated and green>=generated and 0<refused<generated
 sessions,rewrites,accepted=read("generated.log",r"(\d+) session comparisons, (\d+) optional rewrites, (\d+) accepted attributes")

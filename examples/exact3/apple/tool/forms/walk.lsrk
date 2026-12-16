@@ -1,0 +1,83 @@
+// A field walk contains only string pairs in serde map order. A zero byte
+// ends a key or value. An empty key ends one step. The host publishes
+// walk.json only after the number of complete steps matches the request.
+@export_abi
+pub fn at_forms_steps(pairs: Slice[u8], count: u32, edit d: Slice[u8]) -> u32:
+	facets fuel
+	if base_validate(pairs)!=as_u64(pairs.len): return at_devices_bad
+	var p=at_devices_put(edit d:, p: 0, s: b"[")
+	var start: u32=0
+	var step: u32=0
+	var key=true
+	var first=true
+	for i in 0..<pairs.len:
+		if pairs[i]!=0: continue
+		let part=pairs.take(i).tail(start)
+		start=i+1
+		if key and part.len==0:
+			if first: return at_devices_bad
+			p=at_devices_put(edit d:, p:, s: b"}")
+			step+=1
+			first=true
+			continue
+		if key:
+			if not first or step!=0: p=at_devices_put(edit d:, p:, s: b",")
+			if first: p=at_devices_put(edit d:, p:, s: b"{")
+			first=false
+		else: p=at_devices_put(edit d:, p:, s: b":")
+		p=at_forms_quoted(text: part, edit d:, p:)
+		key=not key
+	if not first or start!=pairs.len or step!=count: return at_devices_bad
+	return at_devices_put(edit d:, p:, s: b"]\x00")
+
+fn at_forms_phase(capture: u64, edit d: Slice[u8], p: u32) -> u32:
+	facets fuel
+	let prefix=at_devices_put(edit d:, p:, s: b"phase-")
+	let end=at_devices_decimal(edit d:, p: prefix, x: capture)
+	return at_devices_put(edit d:, p: end, s: b".json")
+
+@export_abi
+pub fn at_forms_walk(cold,seed: Slice[u8], capture: u64, count: u32, edit d: Slice[u8]) -> u32:
+	facets fuel
+	// Even an empty checkpoint name takes one byte for its terminator.
+	if count>d.len: return at_devices_bad
+	if not at_forms_valid(cold) or not at_devices_arg(seed): return at_devices_bad
+	var p=at_devices_put(edit d:, p: 0, s: b"--tree\x00")
+	p=at_forms_phase(capture:, edit d:, p:)
+	p=at_devices_put(edit d:, p:, s: b"\x00--navigation-walk\x00walk.json\x00--url\x00")
+	p=at_devices_put(edit d:, p:, s: cold)
+	p=at_devices_put(edit d:, p:, s: b"\x00--applier-seed\x00")
+	p=at_devices_put(edit d:, p:, s: seed)
+	p=at_devices_put(edit d:, p:, s: b"\x00")
+	for index in 0..<count:
+		if p==at_devices_bad: return at_devices_bad
+		p=at_forms_phase(capture:, edit d:, p:)
+		p=at_devices_put(edit d:, p:, s: b".")
+		p=at_devices_decimal(edit d:, p:, x: as_u64(index))
+		p=at_devices_put(edit d:, p:, s: b"\x00")
+	p=at_forms_phase(capture:, edit d:, p:)
+	return at_devices_put(edit d:, p:, s: b"\x00")
+
+@export_abi
+pub fn at_forms_field_build(image,development: bool, name,file: Slice[u8], edit d: Slice[u8]) -> u32:
+	facets fuel
+	if not at_forms_valid(name) or not at_forms_valid(file): return at_devices_bad
+	var p: u32=0
+	if image: p=at_devices_put(edit d:, p:, s: b"image\x00")
+	else: p=at_devices_put(edit d:, p:, s: b"app\x00")
+	p=at_forms_mode(development:, edit d:, p:)
+	p=at_devices_put(edit d:, p:, s: name)
+	p=at_devices_put(edit d:, p:, s: b"\x00")
+	p=at_devices_put(edit d:, p:, s: file)
+	return at_devices_put(edit d:, p:, s: b"\x00")
+
+@export_abi
+pub fn at_forms_keyboard(return_only: bool, edit d: Slice[u8]) -> u32:
+	if return_only: return at_devices_put(edit d:, p: 0, s: b"testKeyboardReturn\x00")
+	return at_devices_put(edit d:, p: 0, s: b"testTypingBurst\x00")
+
+@export_abi
+pub fn at_forms_plist(bundle: Slice[u8], edit d: Slice[u8]) -> u32:
+	facets fuel
+	if not at_forms_valid(bundle): return at_devices_bad
+	return at_devices_args(pattern: b"-insert\x00UISupportedInterfaceOrientations\x00-json\x00[\"UIInterfaceOrientationPortrait\",\"UIInterfaceOrientationLandscapeRight\"]\x00\x01/Info.plist\x00", a: bundle, b: b"", c: b"", e: b"", edit d:)

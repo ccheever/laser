@@ -1,0 +1,21 @@
+// Empty ID means acceptance. Result selects one branch of compare.
+// 0 shared refusal, 1 different outcomes, 2 compare encodings,
+// 3 explore pressable nodes, 4 replay authored steps.
+@export_abi
+pub fn cli_component_pair(compiled, inline_id: Slice[u8], definitions, tests: u32) -> u32:
+	facets no_gc, fuel
+	if compiled.len!=inline_id.len: return 1
+	for i in 0..<compiled.len:
+		if compiled[i]!=inline_id[i]: return 1
+	if compiled.len!=0: return 0
+	if definitions==0: return 2
+	if tests==0: return 3
+	return 4
+
+// Inputs are equality-preserving IDs of the observed style vectors.
+// 0 asks for the next candidate, 1 publishes, 2 reports disagreement.
+@export_abi
+pub fn cli_component_style(a, b, other_a, other_b: u32, same_tree: bool) -> u32:
+	if not same_tree or a!=other_a or b!=other_b: return 2
+	if a==b: return 0
+	return 1

@@ -1,0 +1,11 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+  "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "inputs": "ab8c7165d0ea8db6cef5d98080ee7cbaf5737aa8a164b8f158ae849bfce191c3",
+  "k": "c4144618a4a91938d3a43b3e6cb3d8f3a21b1799a962d95fbff866e7b42f5fb0",
+  "requests": 180,
+  "controls": 83,
+  "simulator": "unobserved"
+}

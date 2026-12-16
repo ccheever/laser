@@ -1,2 +1,15 @@
 file	line	was	became	reason
 frames.lsrk	28	>	>=	When end equals old the added call is cp_session_gap with width zero. Its first branch returns true before any access or allocation.
+bound_map.lsrk	16	0xffffffff	0x100000000	Only key 2^32 changes branch. Its low word is zero, so cp_pane_modal rejects group zero before touching rows. Both paths return 8 before any writes to the caller.
+design_site.lsrk	6	4	5	The scratch array has one extra zero word. cp_session_site reads and writes only the first four words and does not inspect the length.
+design_site.lsrk	11	site[0]	site[1]	This branch requires a repeated occurrence. cp_session_site therefore copied site[1] into site[0]. Changing repeated!=0 to repeated!=1 on the same line failed the replay in a separate check.
+carry_slot.lsrk	22	4	3	Phase 3 has already been consumed by the preceding else-if. Lowering the bound to 3 cannot change the selected arm.
+pane_bank.lsrk	9	2	3	The pivot stays in [lo,hi) for every nonempty interval. Each step discards a nonempty prefix or suffix and preserves the same lower bound.
+pane_bank.lsrk	19	>	>=	Only 0xfffffffd changes branch. The input word count is twice the number of committed pairs. It is always even.
+pane_bank.lsrk	19	0xfffffffd	0xfffffffc	Only 0xfffffffd changes branch. No odd size can be passed for a bank of pairs.
+pane_bank.lsrk	33	false	true	An edit overwrites exists before use. A snapshot copies all live words before this value is tested. For snapshots grow stays false and the last loop starts at or after live, with no iterations.
+pane_bank.lsrk	42	1	2	The accepted bounds request has a nonzero packed result in word 1 exactly when word 2 says an override is present. Both dimensions are strictly positive in that case.
+pane_bank.lsrk	47	1	2	A snapshot skips this branch. On an accepted edit the packed dimensions in word 1 and presence in word 2 have identical zero tests.
+pane_bank.lsrk	63	>=	>	At 0xfffffffe the ordinary addition yields 0xffffffff, the same key as the saturated branch.
+pane_bank.lsrk	63	0xfffffffe	0xffffffff	Only 0xfffffffe changes branch. Adding one to that group equals the saturation key.
+pane_bank.lsrk	106	0	1	Both commit and rollback overwrite status with the result of cp_table_remove before reading it.
