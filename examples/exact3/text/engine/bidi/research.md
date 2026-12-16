@@ -107,3 +107,27 @@ See [BLOCKERS.md](BLOCKERS.md) for the borrow failure, generated ABI
 limit and harness corrections. The native bridge makes additional
 uncharged passes to register inputs and reconstruct typed results.
 A direct consumer of the K arenas could avoid those copies.
+
+## Direction owner audit
+
+Shared level rows, status stack, linked isolates and pending work already
+belonged to K. The visual policy flags now live in the session alone.
+The reader sends one setting per call. An absent input row now causes a
+K refusal where indexing the Rust level array panics. The owner defers
+the invalid base assertion until the pure LTR paths have declined, as
+stock does, and distinguishes a supplied byte 255 from no requested base.
+The native check compares panic outcomes as well as successful results.
+The visual loan mutant survived with a dummy valid input during steps
+that needed no input. Supplying the adapter's actual absent row sentinel
+made it fail. All 15 edits across owner, paragraph and visual then failed.
+
+The additional comparison build places the unmodified stock modules next
+to the staged ones only after the integration suites. One million seeded
+inputs per text API agreed on full paragraphs, resumes, both line methods,
+tailoring, segmentation calls and CSS breaks. One million malformed inputs
+were refused at the three byte entry points. A separate control build
+rejected 40 skipped calls, 40 substituted refusal results and 11 wrong
+successful returns. The early version of that build picked up the ordinary
+owner libraries and failed with E0463. It now passes its own crate search
+directory to the scratch build script. A standalone build with RUST_TREE
+unset verified both targets and built both owners.

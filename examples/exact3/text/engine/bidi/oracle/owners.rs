@@ -69,17 +69,40 @@ fn main() {
     assert_eq!(job.poll(0,b"\xff").unwrap(),-1);
     assert!(!job.summary(0,&mut [0;3]).unwrap());
     job.destroy(0).unwrap();
+    for base in [2,254,256] {
+        for (input,expected) in [("abc",0),("א",-4),("a\u{301}",-4)] {
+            job.create(0).unwrap();
+            assert!(!job.start(0,b"",257,255,true,false,false,0).unwrap());
+            assert!(!job.start(0,b"",255,0,true,false,false,0).unwrap());
+            assert!(job.start(0,input.as_bytes(),base,255,true,false,false,0).unwrap());
+            assert_eq!(job.poll(0,input.as_bytes()).unwrap(),expected);
+            assert_eq!(job.summary(0,&mut [0;3]).unwrap(),expected==0);
+            job.destroy(0).unwrap();
+        }
+    }
+    job.create(0).unwrap();
+    assert!(!job.line_begin(0,u32::MAX,1,0,0,0).unwrap());
+    assert!(job.line_begin(0,u32::MAX-1,1,0,u32::MAX,0).unwrap());
+    assert_eq!(job.index(0,false).unwrap(),u32::MAX-1);
+    assert_eq!(job.step(0,u32::MAX,u32::MAX).unwrap(),4);
+    assert!(!job.policy(0,1,0).unwrap());
+    job.destroy(0).unwrap();
     let visual=vectors(include_bytes!(concat!(env!("TMPDIR"),"/visual.bin")),|v,_|{
         job.create(0).unwrap();
         assert!(job.line_begin(0,v[0],v[1],v[2],v[3],v[4]).unwrap());
         assert!(!job.line_begin(0,0,0,0,0,0).unwrap());
-        assert!(job.policy(0,v[5]!=0,v[6]!=0,v[7],v[8]!=0).unwrap());
+        if v[5]!=0 {assert!(job.policy(0,0,v[6]).unwrap());}
+        assert!(job.policy(0,1,v[7]).unwrap());
+        assert!(job.policy(0,2,v[8]).unwrap());
+        assert!(!job.policy(0,3,0).unwrap());
+        assert!(!job.policy(0,0,2).unwrap());
+        assert!(!job.policy(0,2,2).unwrap());
         assert_eq!(job.ordered(0).unwrap(),u32::MAX);
         assert!(!job.copy_line(0,&mut [],&mut []).unwrap());
         for step in 0..v[9]{
             loop {
                 let i=job.index(0,false).unwrap();
-                let (cls,l)=if i==u32::MAX {(0,255)}else{
+                let (cls,l)=if i==u32::MAX {(u32::MAX,u32::MAX)}else{
                     let p=12+(i-v[0]) as usize*3;
                     (v[p],v[p+1])
                 };

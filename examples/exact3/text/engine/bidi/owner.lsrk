@@ -20,10 +20,14 @@ owner TeDirectionOwner:
 	fn start(text: Slice[u8], requested, restart: u32, want, compact, scheduled: bool, steps: u8) -> bool:
 		facets no_gc, fuel
 		if job.phase!=0: return false
-		if restart==255: job=te_resolve(text:, requested:, restart:, want:, compact:)
+		if requested>256 or (requested==255 and restart!=255): return false
+		var base=requested
+		if requested>1 and requested!=255: base=0
+		if restart==255: job=te_resolve(text:, requested: base, restart:, want:, compact:)
 		else:
-			let seed=TeCheckpoint(byte: 0, base: as_u8(requested), strong: restart, level: 0, resolved: 0)
+			let seed=TeCheckpoint(byte: 0, base: as_u8(base), strong: restart, level: 0, resolved: 0)
 			job=te_resume(text:, seed:, want:, compact:)
+		job.base=requested
 		work=te_schedule(scheduled)
 		work.steps=steps
 		return job.phase!=0
@@ -72,12 +76,14 @@ owner TeDirectionOwner:
 		job.phase=20
 		return true
 
-	fn policy(paint, beside: bool, places: u32, keep: bool) -> bool:
+	fn policy(field, value: u32) -> bool:
 		if job.phase!=20: return false
-		visual[7]=as_u32(paint)
-		visual[8]=as_u32(beside)
-		visual[9]=places
-		visual[10]=as_u32(keep)
+		if field==0 and value<=1:
+			visual[7]=1
+			visual[8]=value
+		else if field==1: visual[9]=value
+		else if field==2 and value<=1: visual[10]=value
+		else: return false
 		return true
 
 	fn index(compact: bool) -> u32:
@@ -88,6 +94,11 @@ owner TeDirectionOwner:
 	fn step(cls, level: u32) -> u32:
 		facets no_gc, fuel
 		if job.phase!=20: return 4
+		// A missing level is distinct from an X9 removal in a valid row.
+		if te_visual_index(visual.as_slice())!=0xffffffff:
+			if level>256 or (visual[0]==0 and cls>=23 and (level!=255 or visual[3]+visual[1]-1==visual[5])):
+				job.phase=19
+				return 4
 		let status=te_visual_step(edit q: visual.as_mut_slice(), edit cells: line, edit order:, cls:, source: level)
 		if status==0: job.phase=21
 		if status==4: job.phase=19

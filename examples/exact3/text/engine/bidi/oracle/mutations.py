@@ -59,9 +59,12 @@ def mutants(source,body,probes):
                 unit.append(rename.sub(lambda m: m[1]+"__fault_"+key,f))
         path="faults_"+family+".lsrk"
         (scratch/path).write_text("\n".join(unit))
-        proc=run(laser,"test",path,"--target=native64","--json",probe=True)
+        proc=run(laser,"test",path,"--target=native64","--native-timeout-ms","3600000","--json",probe=True)
         report=json.loads(proc.stdout)
         assert proc.returncode in (0,1) and report["entries"][0]["status"]=="complete",proc.stdout[:700]
+        entry,=report["entries"]
+        assert entry["path"]==path and not report["entry_errors"] and report["test_report_version"]==2
+        assert all(t["status"] in {"passed","failed"} for t in entry["tests"])
         assert report["fuel_exhausted"]==0 and report["passed"]>=len(tests)
         failed=[r["test"] for r in report["failures"]]
         assert all("__fault_" in f for f in failed),failed

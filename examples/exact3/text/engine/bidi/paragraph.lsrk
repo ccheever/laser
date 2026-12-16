@@ -178,6 +178,7 @@ fn te_bidi_poll(text: Slice[u8], edit j: TeBidiJob, edit w: TeSchedule, edit cel
 		if phase==4:
 			if i==n:
 				if j.base==255: j.base=as_u32(j.first==TT_BC_R or j.first==TT_BC_AL)
+				if j.base>1: return -4
 				let _=te_bidi_next(edit j:, phase: 5, chunks: te_bidi_parts(n))
 				continue
 			if not te_bidi_charge(edit w:, amount: 1): return 1

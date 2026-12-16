@@ -25,8 +25,8 @@ pub(crate) async fn resolve_steps(
     let mut job = te_direction::host::Session::new(1).unwrap();
     job.create(0).unwrap();
     let base = seed.map(|c|c.base).or(requested);
-    assert!(base.is_none_or(|b| b <= 1));
-    assert!(job.start(0,text.as_bytes(),base.unwrap_or(255).into(),
+    let requested=match base {None=>255,Some(255)=>256,Some(b)=>u32::from(b)};
+    assert!(job.start(0,text.as_bytes(),requested,
         seed.map_or(255,|c|c.strong as u32),want,compact,work.can_wait_for_shaping,work.steps).unwrap());
     loop {
         let status = job.poll(0,text.as_bytes()).unwrap();
@@ -34,6 +34,7 @@ pub(crate) async fn resolve_steps(
         match status {
             0 => break,
             1 => crate::work::checkpoint().await,
+            -4 => panic!("assertion failed: base <= 1"),
             e => panic!("directional analysis refused {e}"),
         }
     }

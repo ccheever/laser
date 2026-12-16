@@ -1,6 +1,7 @@
 {
   "ok": true,
   "group": "bidi",
+  "base_snapshot": "007",
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -9,21 +10,21 @@
     "1": {
       "lean": {
         "native64": {
-          "approved": 791,
-          "residual": 487
+          "approved": 802,
+          "residual": 492
         },
         "wasm32": {
-          "approved": 791,
-          "residual": 487
+          "approved": 802,
+          "residual": 492
         },
         "owners": {
           "direction": {
-            "approved": 820,
-            "residual": 491
+            "approved": 836,
+            "residual": 498
           },
           "css": {
-            "approved": 840,
-            "residual": 491
+            "approved": 851,
+            "residual": 496
           }
         }
       },
@@ -41,7 +42,7 @@
       "commands": [
         "rustc --version",
         "(cd $TMPDIR/recording && cargo test --locked --offline --target-dir $TMPDIR/probe_target -p exact-text --lib te_record_)",
-        "$LASER test cases.lsrk --target=native64 --json",
+        "$LASER test cases.lsrk --target=native64 --native-timeout-ms 3600000 --json",
         "$LASER test faults_classes.lsrk --target=native64 --json",
         "$LASER test faults_seq.lsrk --target=native64 --json",
         "$LASER test faults_css.lsrk --target=native64 --json",
@@ -150,6 +151,7 @@
           "te_controls",
           "te_css_add",
           "te_css_begin",
+          "te_css_breaks",
           "te_css_charge",
           "te_css_cluster",
           "te_css_config",
@@ -239,7 +241,8 @@
         "rustc --edition=2021 --cfg direction -O -L native=. -l static=te_direction $ENGINE/bidi/oracle/owners.rs -o owner_direction",
         "./owner_direction",
         "rustc --edition=2021 --cfg css -O -L native=. -l static=te_css $ENGINE/bidi/oracle/owners.rs -o owner_css",
-        "./owner_css"
+        "./owner_css",
+        "(cd $TMPDIR/comparison && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline --release -p exact-text --lib generated::te_ -- --nocapture)"
       ],
       "bypassed": [
         "Bidi class predicates, controls, checkpoint equality, canonicalization, implicit levels",
@@ -259,7 +262,8 @@
           "cases": 189,
           "cancellations": 16
         }
-      }
+      },
+      "generated_per_entry": 1000000
     }
   }
 }

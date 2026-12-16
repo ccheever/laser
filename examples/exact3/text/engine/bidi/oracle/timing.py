@@ -49,4 +49,4 @@ def bench(source,plan):
     data=dict(workload="256 mixed paragraphs with alternating bases and visual ordering",
               columns=["elapsed_ns","peak_process_rss_bytes","checksum"],host=platform.platform(),
               compiler_pin=compiler_pin(),rust_pin=rust_pin,paired=rows)
-    (folder.parent/"bench.json").write_text(json.dumps(data,indent=2)+"\n")
+    (scratch/"bench.json").write_text(json.dumps(data,indent=2)+"\n")

@@ -5,9 +5,15 @@
 // Separate arenas hold levels and the absolute visual order.
 fn te_visual_index(q: Slice[u32]) -> u32:
 	if q.len!=21: return 0xffffffff
-	if q[0]==0 and q[1]>0 and q[20]==0: return q[3]+q[1]-1
+	if q[0]==0 and q[1]>0 and (q[20]==0 or q[4]!=0): return q[3]+q[1]-1
 	if q[0]==5 and q[18]>0: return q[3]+q[18]-1
 	return 0xffffffff
+
+// A raw Some(255) in the public Rust fields is encoded as 256. The
+// shared table reserves 255 for absent levels and stores at most 126.
+fn te_visual_value(level: u32) -> u32:
+	if level==256: return 255
+	return level
 
 // 0 complete, 1 charged step, 2 request the preceding level in this
 // step, 3 one unsuccessful read (continue next step), 4 malformed loan.
@@ -74,8 +80,9 @@ fn te_visual_step(edit q: Slice[u32], edit cells: Arena[u32], edit order: Arena[
 		if l!=255:
 			if not order.push(q[3]+pos): return 4
 			q[16]+=1
-			if l>q[12]: q[12]=l
-			if (l&1)==1 and l<q[13]: q[13]=l
+			let value=te_visual_value(l)
+			if value>q[12]: q[12]=value
+			if (value&1)==1 and value<q[13]: q[13]=value
 		q[1]=pos+1
 		return 1
 	if phase==2:
@@ -84,13 +91,13 @@ fn te_visual_step(edit q: Slice[u32], edit cells: Arena[u32], edit order: Arena[
 			q[12]-=1
 			q[1]=0
 		else:
-			if cells.at(order.at(pos)-q[3])>=q[12]:
+			if te_visual_value(cells.at(order.at(pos)-q[3]))>=q[12]:
 				q[0]=3
 				q[14]=pos
 			q[1]=pos+1
 		return 1
 	if phase==3:
-		if pos<q[16] and cells.at(order.at(pos)-q[3])>=q[12]: q[1]=pos+1
+		if pos<q[16] and te_visual_value(cells.at(order.at(pos)-q[3]))>=q[12]: q[1]=pos+1
 		else:
 			q[0]=4
 			q[15]=pos-1
@@ -115,8 +122,10 @@ fn te_visual_begin(edit q: Slice[u32], start, count, base, hyphen, level: u32) -
 	q[2]=count
 	q[3]=start
 	q[4]=base
+	if base==255: q[4]=256
 	q[5]=hyphen
 	q[6]=level
+	if level==255: q[6]=256
 	q[8]=1
 	q[9]=0xffffffff
 	q[11]=1

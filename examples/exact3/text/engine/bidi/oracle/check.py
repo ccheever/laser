@@ -16,9 +16,11 @@ section.folder=folder
 plan=runpy.run_path(str(folder/"stage.py"))
 
 def main(mode):
-    evidence=folder.parent/"evidence.json"
-    if mode=="full": evidence.write_text('{"ok":false}\n')
+    evidence=scratch/"evidence.json"
+    if mode=="full": evidence.unlink(missing_ok=True)
     pin=compiler_pin()
+    from standalone import vendor
+    snapshot=vendor()
     version=run("rustc","--version").strip()
     assert version.startswith("rustc 1.100.1 ")
     if mode in ("record","full"): section.record(plan)
@@ -72,11 +74,21 @@ def main(mode):
         expected=[counts["paragraph"],counts["visual"]] if cfg=="direction" else [counts["tailor"]]
         assert result==expected+[16],result
         integration.setdefault("owner_replay",{})[cfg]=dict(cases=sum(expected),cancellations=result[-1])
+    from generate import check
+    integration["generated_per_entry"]=check()
+    from faults import check as negatives
+    integration["adapter_faults"]=negatives()
+    run("rustc","--edition=2021","-O","-L","native=.","-L","dependency=.",
+        "--extern","engine_k=libengine_k.rlib","--extern","te_direction=libte_direction.rlib",
+        "--extern","te_css=libte_css.rlib",folder/"invalid.rs","-o","invalid")
+    invalid=int(run("./invalid"))
+    assert invalid>=1_000_000
+    integration["invalid_per_entry"]=invalid
     integration["commands"]=commands.copy()
     proof["owners"]=json.loads((scratch/"bidi_owners.json").read_text())
     if mode=="full":
         assert compiler_pin()==pin
-        evidence.write_text(json.dumps(dict(ok=True,group="bidi",compiler_pin=pin,rust_pin=rust_pin,
+        evidence.write_text(json.dumps(dict(ok=True,group="bidi",base_snapshot=snapshot,compiler_pin=pin,rust_pin=rust_pin,
             rustc=version,host=platform.platform(),rungs={
                 "1":dict(lean=proof,wasm=wasm,commands=proof_commands),
                 "2":differential,"3":integration}),indent=2)+"\n")
