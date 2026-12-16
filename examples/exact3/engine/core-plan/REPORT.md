@@ -1670,3 +1670,12 @@ wasm32. Wasm32 LEAN certified 7,634/10,425 sites. The generated owner
 also passed the metadata check with the typed action adapter. An
 initial test used the reserved word fail as the index and produced
 `LSR0002 expected loop index variable`. Renaming the index fixed it.
+
+## Joined check at a32f3a05c1
+
+The twelve-group build passed all 117 commands. Shared tests passed
+80/80 on native three-arm and wasm32. The library, regions and five
+native owners linked together. The joined verifier certified 9,823
+of 17,055 sites. The remaining 7,232 sites retain checks. See
+joined-evidence.json. This run includes the action send reader and
+precedes the new invocation cursor.

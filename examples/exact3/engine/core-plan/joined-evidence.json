@@ -380,6 +380,28 @@
       "tests": 3
     },
     {
+      "step": "before_tests",
+      "command": "$LASER test before_tests.lsrk --json --native-timeout-ms 3600000",
+      "exit": 0,
+      "passed": 2,
+      "tests": 2,
+      "test_report_version": 2
+    },
+    {
+      "step": "before_tests_wasm",
+      "command": "$LASER build before_tests.lsrk --release --lean --target=wasm32 -o before_tests.wasm",
+      "exit": 0,
+      "lean_approved": 22,
+      "lean_residual": 1
+    },
+    {
+      "step": "before_tests_node",
+      "command": "node $BUILD/schema/wasm.js before_tests.wasm --suite before_tests.lsrk 2",
+      "exit": 0,
+      "passed": 2,
+      "tests": 2
+    },
+    {
       "step": "bound_tests",
       "command": "$LASER test bound_tests.lsrk --json --native-timeout-ms 3600000",
       "exit": 0,
@@ -405,6 +427,50 @@
       "step": "bound_tests_contract",
       "command": "node bound_contract.js bound_tests.wasm",
       "exit": 0
+    },
+    {
+      "step": "changes_tests",
+      "command": "$LASER test changes_tests.lsrk --json --native-timeout-ms 3600000",
+      "exit": 0,
+      "passed": 2,
+      "tests": 2,
+      "test_report_version": 2
+    },
+    {
+      "step": "changes_tests_wasm",
+      "command": "$LASER build changes_tests.lsrk --release --lean --target=wasm32 -o changes_tests.wasm",
+      "exit": 0,
+      "lean_approved": 9,
+      "lean_residual": 9
+    },
+    {
+      "step": "changes_tests_node",
+      "command": "node $BUILD/schema/wasm.js changes_tests.wasm --suite changes_tests.lsrk 2",
+      "exit": 0,
+      "passed": 2,
+      "tests": 2
+    },
+    {
+      "step": "context_tests",
+      "command": "$LASER test context_tests.lsrk --json --native-timeout-ms 3600000",
+      "exit": 0,
+      "passed": 3,
+      "tests": 3,
+      "test_report_version": 2
+    },
+    {
+      "step": "context_tests_wasm",
+      "command": "$LASER build context_tests.lsrk --release --lean --target=wasm32 -o context_tests.wasm",
+      "exit": 0,
+      "lean_approved": 25,
+      "lean_residual": 12
+    },
+    {
+      "step": "context_tests_node",
+      "command": "node $BUILD/schema/wasm.js context_tests.wasm --suite context_tests.lsrk 3",
+      "exit": 0,
+      "passed": 3,
+      "tests": 3
     },
     {
       "step": "demands_tests",
@@ -588,6 +654,28 @@
       "exit": 0
     },
     {
+      "step": "kept_tests",
+      "command": "$LASER test kept_tests.lsrk --json --native-timeout-ms 3600000",
+      "exit": 0,
+      "passed": 2,
+      "tests": 2,
+      "test_report_version": 2
+    },
+    {
+      "step": "kept_tests_wasm",
+      "command": "$LASER build kept_tests.lsrk --release --lean --target=wasm32 -o kept_tests.wasm",
+      "exit": 0,
+      "lean_approved": 518,
+      "lean_residual": 195
+    },
+    {
+      "step": "kept_tests_node",
+      "command": "node $BUILD/schema/wasm.js kept_tests.wasm --suite kept_tests.lsrk 2",
+      "exit": 0,
+      "passed": 2,
+      "tests": 2
+    },
+    {
       "step": "live_tests",
       "command": "$LASER test live_tests.lsrk --json --native-timeout-ms 3600000",
       "exit": 0,
@@ -669,6 +757,28 @@
       "exit": 0
     },
     {
+      "step": "panes_tests",
+      "command": "$LASER test panes_tests.lsrk --json --native-timeout-ms 3600000",
+      "exit": 0,
+      "passed": 2,
+      "tests": 2,
+      "test_report_version": 2
+    },
+    {
+      "step": "panes_tests_wasm",
+      "command": "$LASER build panes_tests.lsrk --release --lean --target=wasm32 -o panes_tests.wasm",
+      "exit": 0,
+      "lean_approved": 31,
+      "lean_residual": 15
+    },
+    {
+      "step": "panes_tests_node",
+      "command": "node $BUILD/schema/wasm.js panes_tests.wasm --suite panes_tests.lsrk 2",
+      "exit": 0,
+      "passed": 2,
+      "tests": 2
+    },
+    {
       "step": "plan_ref_tests",
       "command": "$LASER test plan_ref_tests.lsrk --json --native-timeout-ms 3600000",
       "exit": 0,
@@ -694,6 +804,28 @@
       "step": "plan_ref_tests_contract",
       "command": "node plan_ref_contract.js plan_ref_tests.wasm",
       "exit": 0
+    },
+    {
+      "step": "prepared_tests",
+      "command": "$LASER test prepared_tests.lsrk --json --native-timeout-ms 3600000",
+      "exit": 0,
+      "passed": 2,
+      "tests": 2,
+      "test_report_version": 2
+    },
+    {
+      "step": "prepared_tests_wasm",
+      "command": "$LASER build prepared_tests.lsrk --release --lean --target=wasm32 -o prepared_tests.wasm",
+      "exit": 0,
+      "lean_approved": 4,
+      "lean_residual": 6
+    },
+    {
+      "step": "prepared_tests_node",
+      "command": "node $BUILD/schema/wasm.js prepared_tests.wasm --suite prepared_tests.lsrk 2",
+      "exit": 0,
+      "passed": 2,
+      "tests": 2
     },
     {
       "step": "refusals_tests",
@@ -870,6 +1002,28 @@
       "tests": 2
     },
     {
+      "step": "views_tests",
+      "command": "$LASER test views_tests.lsrk --json --native-timeout-ms 3600000",
+      "exit": 0,
+      "passed": 2,
+      "tests": 2,
+      "test_report_version": 2
+    },
+    {
+      "step": "views_tests_wasm",
+      "command": "$LASER build views_tests.lsrk --release --lean --target=wasm32 -o views_tests.wasm",
+      "exit": 0,
+      "lean_approved": 68,
+      "lean_residual": 10
+    },
+    {
+      "step": "views_tests_node",
+      "command": "node $BUILD/schema/wasm.js views_tests.wasm --suite views_tests.lsrk 2",
+      "exit": 0,
+      "passed": 2,
+      "tests": 2
+    },
+    {
       "step": "writes_tests",
       "command": "$LASER test writes_tests.lsrk --json --native-timeout-ms 3600000",
       "exit": 0,
@@ -914,16 +1068,16 @@
         "rows",
         "session"
       ],
-      "sha256": "c673630f1b30444f8be28228dc91e6e8971c75694a4db9ba31e7ac2999a717a9",
-      "lean_approved": 9727,
-      "lean_residual": 7203
+      "sha256": "532814e37263c2524a724deab894d418c4dda632f4405f5a094252a8edd0c2a3",
+      "lean_approved": 9823,
+      "lean_residual": 7232
     },
     {
       "step": "library",
       "command": "$LASER build joined.lsrk --release --lean --emit-abi lib --static-lib lib/libplan.a",
       "exit": 0,
-      "lean_approved": 9727,
-      "lean_residual": 7203
+      "lean_approved": 9823,
+      "lean_residual": 7232
     },
     {
       "step": "regions",
@@ -937,35 +1091,35 @@
       "command": "$LASER build joined_0.lsrk --release --lean --owner CpSizeIndex --symbol-prefix cp_CpSizeIndex_ --emit-abi abi_0 --static-lib abi_0/libCpSizeIndex.a",
       "exit": 0,
       "source": "index/owner.lsrk",
-      "imported_records": 28
+      "imported_records": 30
     },
     {
       "step": "CpRowsIndex",
       "command": "$LASER build joined_1.lsrk --release --lean --owner CpRowsIndex --symbol-prefix cp_CpRowsIndex_ --emit-abi abi_1 --static-lib abi_1/libCpRowsIndex.a",
       "exit": 0,
       "source": "rows/owner.lsrk",
-      "imported_records": 28
+      "imported_records": 30
     },
     {
       "step": "CpLiveStore",
       "command": "$LASER build joined_2.lsrk --release --lean --owner CpLiveStore --symbol-prefix cp_CpLiveStore_ --emit-abi abi_2 --static-lib abi_2/libCpLiveStore.a",
       "exit": 0,
       "source": "session/live_owner.lsrk",
-      "imported_records": 28
+      "imported_records": 30
     },
     {
       "step": "CpTimerStore",
       "command": "$LASER build joined_3.lsrk --release --lean --owner CpTimerStore --symbol-prefix cp_CpTimerStore_ --emit-abi abi_3 --static-lib abi_3/libCpTimerStore.a",
       "exit": 0,
       "source": "session/timer_owner.lsrk",
-      "imported_records": 28
+      "imported_records": 30
     },
     {
       "step": "CpSession",
       "command": "$LASER build joined_4.lsrk --release --lean --owner CpSession --symbol-prefix cp_CpSession_ --emit-abi abi_4 --static-lib abi_4/libCpSession.a",
       "exit": 0,
       "source": "session/owner.lsrk",
-      "imported_records": 28
+      "imported_records": 30
     },
     {
       "step": "link",
