@@ -93,8 +93,52 @@ def generate(root,work,rust,run,report,write=False):
         new=re.sub(r'(?m)(?<=^const )(\w+)(: (?:Slice\[u8\]|u32)=)(.*)$',replace,old)
         if name=='views':
             new=re.sub(r'start: [0-9]+, size: CLI_V_RULES.len',f'start: {rules}, size: CLI_V_RULES.len',new)
-        if write:path.write_text(new)
+        if write and old!=new:path.write_text(new)
         else:assert old==new,name
         result[name]=hashlib.sha256(new.encode()).hexdigest()
     assert not generated,generated.keys()
     report['constant_tables']=result
+
+def inventory(root,work,run,report):
+    # Dependency rows are constant projections. Guard both the exact
+    # declaration inventory and the key order used by the K indexes.
+    run(2,'rustc','--edition=2021','-Cpanic=abort','-O',root/'oracle/declarations.rs',
+        '@commands.args','-o','declarations')
+    source=json.loads(run(2,'./declarations'))
+    catalog=(root/'catalog.lsrk').read_text()
+    checked={}
+    for key in ('tags','attrs','rows','commands','context','transition','head',
+                'compile','html','events','renamed','buttons'):
+        label='CLI_V_'+('STYLES' if key=='rows' else key.upper())
+        raw=ast.literal_eval(re.search('^const '+label+r': Slice\[u8\]=(.*)$',catalog,re.M)[1])
+        start=int.from_bytes(raw[:4],'little')
+        offsets=struct.unpack('<%dI'%(start//4),raw[:start])
+        assert sorted(offsets)==list(offsets) and offsets[-1]==len(raw)
+        names=[(r if isinstance(r,str) else r[0]).encode() for r in source[key]]
+        stride,rem=divmod(len(offsets)-1,len(names))
+        assert not rem and stride>0
+        assert names==[raw[offsets[i]:offsets[i+1]] for i in range(0,len(offsets)-1,stride)],key
+        checked[key]=len(names)
+    assert f"const CLI_V_ATTRS_COUNT: u32={source['listed']}\n" in catalog
+    digest=hashlib.sha256(json.dumps(source,sort_keys=True).encode()).hexdigest()
+    assert digest==(root/'oracle/declarations.sha256').read_text().strip(),digest
+    report['dependency_inventory']=dict(sha256=digest,keys=checked)
+
+if __name__=='__main__':
+    import argparse,os,subprocess
+    from pathlib import Path
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--write',action='store_true',help='replace changed documentation constants after reviewing the source changes')
+    args=parser.parse_args()
+    root=Path(__file__).resolve().parents[1]
+    rust=Path(os.environ['RUST_TREE']).resolve()
+    work=Path(os.environ['CARGO_TARGET_DIR']).resolve()/'vocabulary'
+    if not (work/'commands.args').exists():
+        parser.error('run ./check.sh differential first to build the pinned dependencies')
+    os.environ['TMPDIR']=str(work)
+    def run(_, *cmd):
+        return subprocess.check_output(cmd,cwd=work,text=True)
+    report={}
+    generate(root,work,rust,run,report,args.write)
+    inventory(root,work,run,report)
+    print(json.dumps(report,indent=2))

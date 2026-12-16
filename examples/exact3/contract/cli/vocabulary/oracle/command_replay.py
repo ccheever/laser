@@ -92,6 +92,7 @@ def cli(root,work,rust,run,report,bench=False):
     projections+='\n'+views.tests(root,rust,lit)
     import snapshots
     snapshots.generate(root,work,rust,run,report)
+    snapshots.inventory(root,work,run,report)
     generated(root,work,rust,run,report)
     projections+='\n'+'\n'.join(p.read_text() for p in sorted((oracle/'mutation').glob('*.lsrk')) if p.stem!='compile')
     (work/'vtest.lsrk').write_text(src+'\n'+projections+'\n'+tests(rows)+'\n'+(oracle/'bounds.lsrk').read_text())

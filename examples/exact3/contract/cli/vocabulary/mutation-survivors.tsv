@@ -1,2 +1,13 @@
 file	line	was	became	reason
 listing.lsrk	82	false	true	The u32 argument is zero extended to u64. Its sign bit at position 63 cannot be set. base_digits tests only that bit when is_signed changes.
+recipes.lsrk	31	<	<=	At pos equal to source.len the loop has zero bytes left and the next guard exits before a read or write.
+recipes.lsrk	32	source.len-pos<2	false	The next eq_at needs two slashes and returns false with less than two bytes left. The one-slash probe exercises this case.
+recipes.lsrk	47	>	>=	The byte before a is always a slash, skipped whitespace or the final space of the Starter prefix. It cannot be a dot and a is at least two.
+writer.lsrk	7	-	-%	The offset encoder writes cumulative nondecreasing byte lengths including the end sentinel. Subtracting consecutive offsets cannot underflow on any admitted table.
+concepts.lsrk	16	<	<=	All 50 pinned alias lists are nonempty and none ends in comma-space. The final update advances to len+2, never len.
+concepts.lsrk	66	<	<=	The extra iteration after a terminal newline or on empty input reads an empty line at len. It cannot open or close a fence and publishes no bytes.
+functions.lsrk	74	<	<=	When p equals call.len the search returns call.len and the following break exits before reading a span.
+card.lsrk	32	>=	>	The only changed case is a two-byte rule head. No grammar rule has two backticks as its whole head and every any result at this pin has a full override.
+card.lsrk	97	<	<=	The tests recipe ends the steps table at a non-row before EOF. Even a trailing empty line exits without emitting a step.
+card.lsrk	174	>=	>	At length five only the literal -fill could match and none of the pinned symbol roles is named -fill.
+entries.lsrk	72	example.len!=0	true	All 76 grammar rows have a nonempty example. The function doc only reads examples from that pinned table.
