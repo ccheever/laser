@@ -1,0 +1,25 @@
+// Fixed loans are for the captured corpus only. Compare all token tags
+// and coordinates, including synthesized indentation and EOF tokens.
+fn cli_preflight_cases_lex(src, expected, refusal: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var raw: FixedArray[u32,5000]=fixed_new()
+  var tokens: FixedArray[u32,3300]=fixed_new()
+  var stack: FixedArray[u32,1001]=fixed_new()
+  var text: FixedArray[u8,2048]=fixed_new()
+  var errors: FixedArray[u32,140]=fixed_new()
+  let r=cs_lex(src:,line: 1,col: 1,source_id: 0,mode: 1,edit raw: raw.as_mut_slice(),edit tokens: tokens.as_mut_slice(),edit errors: errors.as_mut_slice(),edit text: text.as_mut_slice(),edit stack: stack.as_mut_slice())
+  if r.status!=0 or r.progress!=src.len or r.count*7!=expected.len: return false
+  if refusal.len!=0:
+    if r.errors!=1 or refusal.len!=7+r.bytes: return false
+    if errors[0]!=as_u32(refusal[0]): return false
+    for i in 0..<3:
+      if errors[i+1]!=as_u32(refusal.read_u16_le(1+i*2)): return false
+    for i in 0..<r.bytes:
+      if text[i]!=refusal[i+7]: return false
+    return true
+  if r.errors!=0: return false
+  for i in 0..<r.count:
+    if tokens[i*11]!=as_u32(expected[i*7]): return false
+    for j in 0..<3:
+      if tokens[i*11+1+j]!=as_u32(expected.read_u16_le(i*7+1+j*2)): return false
+  return true

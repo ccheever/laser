@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-session/src/authored.rs,687,src,partial,2,shift.lsrk graph.lsrk readers.lsrk anchors.lsrk names.lsrk paths.lsrk,Ranked path storage and source selection in K. Rust supplies graph discovery and parser spans and typed identity assembly
-session/src/provenance.rs,102,src,partial,2,readers.lsrk,Column request and caller path validation in K. Rust retains engine and projections
+session/src/authored.rs,687,src,partial,2,shift.lsrk capture.lsrk snapshot.lsrk catalog.lsrk publication.lsrk graph.lsrk readers.lsrk anchors.lsrk names.lsrk paths.lsrk,K updates both indexes and builds sorted local imports. Rust still calls std::fs and Contract discovery and syntax visitors and retains the host Identity borrow
+session/src/provenance.rs,102,src,partial,2,readers.lsrk query.lsrk chain.lsrk,K opens requests and stores ordered caller frames and positions. Rust calls CoreEngine and projects live objects including the Detail clone
 session/tests/pinned_sources.rs,21,test,replayed,2,graph.lsrk readers.lsrk,Stock clipboard graph pin and app bytes replayed
-session/tests/style_origins.rs,137,test,untouched,0,,Style engine tests bypass the session interface
+session/tests/style_origins.rs,137,test,replayed,1,vendor/style/property.lsrk vendor/style/trace.lsrk vendor/style/table.lsrk,Five unmodified native tests call verified K style through the engine adapter. No portable replay claimed
 session/tests/style_cost.rs,180,test,untouched,0,,Ignored macOS instruction counts cannot run on Linux

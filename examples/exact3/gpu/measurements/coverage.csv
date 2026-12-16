@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-gpu/measurements/admission.rs,765,src,partial,3,admit.lsrk admission.lsrk pages.lsrk types.lsrk text.lsrk,"K owns panic text, batch judging, projections and all six APIs. Retained text and report offsets must fit u32"
+gpu/measurements/admission.rs,765,src,partial,3,stream.lsrk admit.lsrk admission.lsrk pages.lsrk types.lsrk text.lsrk,"K owns panic text, batch judging, projections and all six APIs. K scans pages and streams rows. An irreducible single line or combined report can still exceed u32"
 gpu/measurements/canvas.rs,31,src,complete,3,recordings.lsrk,Painter memory_and_seeds uses both constructors
-gpu/measurements/frame_bar.rs,853,src,partial,3,frame_bar.lsrk cores.lsrk evidence.lsrk reasons.lsrk text.lsrk types.lsrk unicode.lsrk wide.lsrk pages.lsrk,"K handles explicit row boundaries, exact wide arithmetic and both overflow policies. A retained evidence field still needs a u32 loan"
+gpu/measurements/frame_bar.rs,853,src,partial,3,stream.lsrk frame_bar.lsrk cores.lsrk evidence.lsrk reasons.lsrk text.lsrk types.lsrk unicode.lsrk wide.lsrk pages.lsrk,"K handles explicit row boundaries, exact wide arithmetic and both overflow policies. Aggregate evidence streams through K. A single irreducible evidence row or diagnostic still needs a u32 loan"
 gpu/measurements/frame_bar_tests.rs,734,test,replayed,3,oracle/records.xz,Unmodified tests run through K
 gpu/measurements/frame_blocks.rs,103,src,complete,3,sessions.lsrk recordings.lsrk chunks.lsrk,"K selects exact middle ranks across pages and checks both overflow policies and reply precedence. Rust calls Device, Instant, thread CPU time and sleep"
 gpu/measurements/painter/manifest.rs,127,src,complete,2,manifests.lsrk,Constructor bytes match. Both bake examples fail Painter registration

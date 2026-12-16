@@ -1,0 +1,115 @@
+// Disposition of a dispatched command. A non-passing command wins even
+// when it carries a partial observation. Supply the first matching slot.
+@export_abi
+pub fn lo_trace_outcome(status:Slice[u8], captured,requested,has_tail:bool, text:Slice[u8], ids:Slice[u64], id:u64, edit result:Slice[u32], edit message:Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if result.len<2: return LO_TRACE_NONE
+	result[1]=0
+	if not lo_trace_equal(a:status,b:b"passed"):
+		result[0]=1
+		if has_tail: result[0]=2
+		return 0
+	if captured:
+		let name=lo_catalog_span(id)
+		if not lo_trace_fits(s:name,size:text.len) or not lo_trace_valid_spans(text:,spans:ids): return LO_TRACE_NONE
+		let pos=lo_trace_position(text:,spans:ids,id:name)
+		result[0]=3
+		result[1]=pos
+		if pos==LO_TRACE_NONE: result[1]=ids.len
+		return 0
+	if requested:
+		result[0]=4
+		return lo_trace_put(edit dst:message,at:0,data:b"capture did not run; refresh a row that runs in an hourly worker")
+	result[0]=0
+	return 0
+
+@export_abi
+pub fn lo_trace_unchanged(had,has:bool, old,fresh:Slice[u8], edit err:Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if had==has and lo_trace_equal(a:old,b:fresh): return 0
+	var p=lo_trace_prefix(edit dst:err)
+	p=lo_trace_put(edit dst:err,at:p,data:b"changed during the refresh; rerun ")
+	p=lo_trace_put(edit dst:err,at:p,data:LO_TRACE_REFRESH)
+	return lo_trace_put(edit dst:err,at:p,data:b" ROW...")
+
+fn lo_trace_issue(edit state:Slice[u64], phase:u64) -> u32:
+	var op:u32=20
+	if phase==1: op=32
+	if phase==2: op=11
+	if phase==3 or phase==9 or phase==19 or phase==20: op=3
+	if phase==10 or phase==16: op=2
+	if phase==11: op=4
+	if phase==12: op=8
+	if phase==13: op=9
+	if phase==14: op=5
+	if phase==17 or phase==18: op=7
+	state[0]=as_u64(op)
+	state[1]+=1
+	state[2]=phase
+	if phase>=10 and phase<=13: state[2]=10
+	if phase==14: state[2]=2
+	state[3]=1
+	state[4]=phase
+	state[11]=4
+	state[13]+=1
+	state[14]-=1
+	return op
+
+fn lo_trace_close(edit state:Slice[u64]) -> u32:
+	if state[18]!=0: return lo_trace_issue(edit state:,phase:13)
+	if state[17]!=0: return lo_trace_issue(edit state:,phase:14)
+	state[0]=0
+	state[11]=0
+	if state[16]!=0: state[11]=2
+	if state[15]!=0: state[11]=1
+	return 0
+
+// Requests carry slot and generation even when the slot is only live
+// during a callback. Host operations complete synchronously. Cancellation
+// while waiting is latched until that completion returns.
+@export_abi
+pub fn lo_trace_step(action:u32, operation:u32, input:Slice[u8], edit state:Slice[u64], edit bytes:Slice[u8], reply:Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if state.len<20: return LO_TRACE_NONE
+	if action==0:
+		for i in 0..<20:
+			state[i]=0
+		state[14]=0xffffffffffffffff
+		state[19]=as_u64(operation)
+		if operation==2: return lo_trace_issue(edit state:,phase:20)
+		if operation==3: return lo_trace_issue(edit state:,phase:16)
+		if operation==4: return lo_trace_issue(edit state:,phase:18)
+		if operation==5:
+			if input.len==16 and input.read_u64_le(0)==1 and input.read_u64_le(8)>0: return lo_trace_issue(edit state:,phase:1)
+			var n=lo_trace_put(edit dst:bytes,at:0,data:b"run ")
+			n=lo_trace_put(edit dst:bytes,at:n,data:LO_TRACE_REFRESH)
+			n=lo_trace_put(edit dst:bytes,at:n,data:b" ROW... on macOS")
+			if n==LO_TRACE_NONE:
+				state[11]=3
+				state[10]=64
+				return 0
+			state[12]=as_u64(n)
+		state[15]=1
+		return lo_trace_close(edit state:)
+	let pending=as_u32(state[0])
+	if pending==0 or state[19]!=as_u64(operation): return pending
+	if action==2:
+		state[16]=1
+		return pending
+	if action!=1 or reply.len!=6: return pending
+	if reply[0]!=state[1] or reply[3]!=state[2] or reply[4]!=state[3]: return pending
+	let phase=state[4]
+	if phase==13: state[18]=0
+	if phase==14: state[17]=0
+	if reply[2]!=0:
+		if state[15]==0: state[15]=reply[2]
+		return lo_trace_close(edit state:)
+	if phase==2: state[17]=1
+	if phase==10: state[18]=1
+	if phase==12:
+		state[18]=0
+		state[12]=reply[5]
+	if state[16]!=0 or phase==12 or phase==13 or phase==14: return lo_trace_close(edit state:)
+	if phase==17 or phase==19 or phase==20: return lo_trace_close(edit state:)
+	if phase==8 and reply[1]!=0: return lo_trace_close(edit state:)
+	return lo_trace_issue(edit state:,phase:phase+1)

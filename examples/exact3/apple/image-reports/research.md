@@ -26,10 +26,12 @@ reuse and ABI overhead limit what these results establish. Keep shipping Rust.
 
 ## Verification
 
-The [run](evidence.json) matched 10,006 native comparisons. Its 7
-K tests passed on optimized native, forced-check sanitizer and Pilot
-builds and on Wasm. Lean approved 90 sites and left 41
-runtime checks. The sample rejected 3 kmutate faults. Separately,
-[paired witnesses](mutations.json) rejected 4 targeted changes.
-These counts include the linked K dependencies. They give no exhaustive
-mutation guarantee.
+The [run](evidence.json) matched 10,011 native comparisons. All 7
+tests passed on optimized native, forced-check sanitizer, Pilot and Wasm
+builds. Lean approved 90 sites and kept 41 runtime checks.
+The [sweep](sweep.json) rejected 3 sampled faults and the [targeted
+pairs](mutations.json) rejected 4 changes. Each of the 2
+native result challenges changed the observed outcome. These counts
+include linked K dependencies and exclude the foreign host.
+
+Both float arguments now receive each infinity, NaN, negative zero and a subnormal. The capture compares their raw bits.

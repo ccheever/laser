@@ -1,16 +1,15 @@
 // Lookup-only operations 30..36 and reporting operations 20..26 use the
 // same namespace ordinals. The latter append every unseen occurrence.
-fn cs_sc_name(job: CsScopeJob,bound: Arena[u64],table: Slice[u32],edit rows: Slice[u32],edit cells: Slice[u64],edit ranges: Slice[u32],edit buf: Slice[u8],edit p: CsScopePass,edit log: Slice[u32],roster: bool) -> bool:
+fn cs_sc_name(job: CsScopeJob,bound: Arena[u64],table: Arena[CsScopeSlot],edit rows: Slice[u32],edit cells: Slice[u64],edit ranges: Slice[u32],edit buf: Slice[u8],edit p: CsScopePass,edit log: Slice[u32],roster: bool) -> bool:
   let op=job.op
   if op==CS_SC_PLACEHOLDER: return true
   if op==CS_SC_ACTION:
-    for i in 0..<table.len/4:
-      if table[i*4]==1 and cs_sc_word(id:table[i*4+1],ranges:,buf:,word:b"action"):
-        let shape=table[i*4+2]
-        if cs_sc_has(ns:16,key:shape,table:,ranges:,buf:):
-          rows[4*job.id+1]=2
-          cells[cs_walk_start(id:job.id,rows:)]=as_u64(shape)
-        break
+    let i=cs_sc_match(ns:1,unit:0,other:false,word:b"action",table:,ranges:,buf:)
+    if i!=CS_NONE:
+      let shape=table[i].target
+      if cs_sc_has(ns:16,key:shape,table:,ranges:,buf:):
+        rows[4*job.id+1]=2
+        cells[cs_walk_start(id:job.id,rows:)]=as_u64(shape)
     return true
   let key=as_u32(cells[job.id])
   if key==CS_NONE: return true
@@ -70,7 +69,7 @@ fn cs_sc_rekey(list: u32,rows: Slice[u32],cells: Slice[u64],edit ranges: Slice[u
   ranges[2*list+1]=used
   return
 
-fn cs_sc_roster_key(job: CsScopeJob,rows: Slice[u32],cells: Slice[u64],table,ranges: Slice[u32],buf: Slice[u8]) -> u32:
+fn cs_sc_roster_key(job: CsScopeJob,rows: Slice[u32],cells: Slice[u64],table: Arena[CsScopeSlot],ranges: Slice[u32],buf: Slice[u8]) -> u32:
   if job.op==CS_SC_CALL: return as_u32(cells[job.id])
   if job.op!=CS_SC_PAGES: return CS_NONE
   let name=cs_sc_get(id:job.id,n:0,rows:,cells:)
@@ -90,6 +89,9 @@ pub fn cs_rescope(root: u32,table: Slice[u32],ask: bool,replies: Slice[u8],edit 
   let vn=cs_sc_vn(root:,rows:,cells:)
   var jobs: Arena[CsScopeJob]=arena_new(0)
   var bound: Arena[u64]=arena_new(0)
+  var index: Arena[CsScopeSlot]=arena_new(0)
+  if not cs_sc_index(raw:table,edit table:index,ranges:,buf:): return CS_NONE
+  if not cs_sc_open_index(edit bound:,n:rows.len/4+1): return CS_NONE
   var calls=0
   if not cs_sc_queue(edit jobs:,op:0,id:root,aux:0): return CS_NONE
   while jobs.len>0:
@@ -98,7 +100,7 @@ pub fn cs_rescope(root: u32,table: Slice[u32],ask: bool,replies: Slice[u8],edit 
     let op=job.op
     var roster=false
     if ask:
-      let key=cs_sc_roster_key(job:,rows:,cells:,table:,ranges:,buf:)
+      let key=cs_sc_roster_key(job:,rows:,cells:,table:index,ranges:,buf:)
       if key!=CS_NONE:
         if calls==replies.len:
           meta[3]=key
@@ -109,16 +111,16 @@ pub fn cs_rescope(root: u32,table: Slice[u32],ask: bool,replies: Slice[u8],edit 
     if cs_sc_is_binding(op):
       if not cs_sc_binding(job:,edit p:,edit log:,edit bound:,rows:,cells:,ranges:,buf:): return CS_NONE
     else if cs_sc_is_name(op):
-      if not cs_sc_name(job:,bound:,table:,edit rows:,edit cells:,edit ranges:,edit buf:,edit p:,edit log:,roster:): return CS_NONE
+      if not cs_sc_name(job:,bound:,table:index,edit rows:,edit cells:,edit ranges:,edit buf:,edit p:,edit log:,roster:): return CS_NONE
     else if op==CS_SC_REKEY:
       cs_sc_rekey(list:job.id,rows:,cells:,edit ranges:,edit edges:,buf:)
     else:
       if op==CS_SC_ANIM or op==CS_SC_NAMES:
-        if not cs_sc_animation(id:job.id,short:op==CS_SC_ANIM,rows:,edit cells:,table:,edit ranges:,edges:,edit buf:,edit p:,edit log:): return CS_NONE
+        if not cs_sc_animation(id:job.id,short:op==CS_SC_ANIM,rows:,edit cells:,table:index,edit ranges:,edges:,edit buf:,edit p:,edit log:): return CS_NONE
       if op==CS_SC_CLOCK:
-        if not cs_sc_timeline(id:job.id,bound:,rows:,edit cells:,table:,edit ranges:,edges:,edit buf:,edit p:,edit log:): return CS_NONE
+        if not cs_sc_timeline(id:job.id,bound:,rows:,edit cells:,table:index,edit ranges:,edges:,edit buf:,edit p:,edit log:): return CS_NONE
       let base=jobs.len
-      if not cs_sc_schedule(job:,root:,vn:,mode:2,edit jobs:,rows:,cells:,ranges:,edges:,table:,buf:): return CS_NONE
+      if not cs_sc_schedule(job:,root:,vn:,mode:2,edit jobs:,rows:,cells:,ranges:,edges:,table:index,buf:): return CS_NONE
       cs_sc_reverse(edit jobs:,base:)
     if p.status!=0: break
   return cs_sc_finish(p:,edit meta:)

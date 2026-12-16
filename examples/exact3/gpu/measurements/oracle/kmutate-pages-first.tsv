@@ -1,4 +1,4 @@
-file	line	class	was	became	result	seconds	source
-pages.lsrk	11	1	>=	>	SURVIVED	1	requires d.len>=s.len
-pages.lsrk	19	1	false	true	refused	1	var short=false
-pages.lsrk	21	1	k>=s.len-i or s[i+k]==10 or s[i+k]==13	false	refused	1	if k>=s.len-i or s[i+k]==10 or s[i+k]==13: short=true
+file	line	class	was	became	result	seconds	source	row_sha256
+pages.lsrk	11	1	>=	>	SURVIVED	1	requires d.len>=s.len	e90a5f74a45be0703a3e35a2f660915d6656e27f3f363e02040b0780b270989d
+pages.lsrk	19	1	false	true	refused	1	var short=false	db6281a0a0ae19fa46f99f8497a440c730e15280aa8bafba9cb6252b2c20b019
+pages.lsrk	21	1	k>=s.len-i or s[i+k]==10 or s[i+k]==13	false	refused	1	if k>=s.len-i or s[i+k]==10 or s[i+k]==13: short=true	95d5b8bc529674c4c4c1fc1c24075c9ce9d236266f809003ac26b25ad7db2963

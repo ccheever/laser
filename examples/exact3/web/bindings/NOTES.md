@@ -2,7 +2,7 @@
 
 ## For the lead
 
-The local integration branch at 03cc742837 contains derives, windows,
+The local integration branch at 9103dc16d5 contains derives, windows,
 expressions and shapes. Preserve WebPlan, WebScope and WebTimers as
 published. The bindings probes lend raw tables for the lifetime of one
 call. A missing table is distinct from an empty table.
@@ -71,11 +71,22 @@ plan. The shared active walk closes the roots and resource references.
 It supplies neither Scope::at_arm nor the list-window inclusion verdict.
 Those remain necessary for a complete tree.
 
+The new expressions/plan_inputs.lsrk supplies dataset projections
+and a color check. Neither operation supplies the per-value lexical
+spans or the scope of an arbitrary arm. The shared file map stores
+paths and bytes. The stop writer still needs a compiler resolution
+for the exact overlay generation and source points.
+
 ## Assembly
 
-At 03cc742837 the [full join](combined.json) passed with all 42
-groups on both targets. The scope probe feeds expression output
-through shapes into K row decisions. The windows probe also checks
-68 cold lengths. Both exercise four runtime variants, 22 invocations
-and nine keys. The separate scope probe checks nine scope results.
-The earlier images and expression assembly failures have cleared.
+Please align the route codec and location declarations in routing
+and regions with core-eval/vendor/route, and give history and split
+different private names for web_split_stack. The [full join](combined.json)
+at 9103dc16d5 reports ten conflicts. Removing just routing exposes
+the same route declarations in regions. Removing both still leaves
+web_split_stack. The binding imports match core-eval byte for byte.
+
+The focused 14-group assembly plus shared passed on both targets,
+including 6,728 bindings calls, 189 embed calls, four derive variants,
+22 invocations, nine scope results, nine shape keys and 68 cold lengths.
+The full failure is preserved even when that comparison passes.

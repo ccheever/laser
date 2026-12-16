@@ -1,0 +1,689 @@
+// Frozen Loop rows. Only the producer can commit a row. See PLAN.md for
+// word order, borrowed spans, typed row IDs, absent values and request tags.
+// Fixed-width integer fields keep each declaration importable on both targets.
+
+// Borrowed ranges, host effects, status and identity.
+pub record LoSpan:
+	start: u32
+	count: u32
+
+pub record LoRequest:
+	op: u32
+	sequence: u64
+	handle: u32
+	generation: u32
+	flags: u32
+	offset: u64
+	size: u64
+	input_start: u32
+	input_count: u32
+	output_start: u32
+	output_count: u32
+
+pub record LoCompletion:
+	sequence: u64
+	result: i64
+	error: i32
+	handle: u32
+	generation: u32
+	transferred: u64
+
+pub record LoProgress:
+	status: u32
+	published: u32
+	charged: u64
+	remaining: u64
+	first_error: u32
+
+pub record LoRefusal:
+	file: u32
+	reason: u32
+	append: u32
+
+pub record LoEntry:
+	key: u32
+	value: u32
+
+pub record LoDuration:
+	seconds: u64
+	nanos: u32
+
+pub record LoLease:
+	handle: u32
+	generation: u32
+	holder: u32
+	expires: u64
+
+pub record LoOutput:
+	success: u32
+	timed_out: u32
+	code: u32
+	log: u32
+	elapsed_ms: u64
+	cpu_ms: u64
+
+pub record LoBlockingEnvironment:
+	path: u32
+	toolchain: u32
+
+pub record LoInterrupts:
+	handle: u32
+	generation: u32
+	stopped: u32
+
+// Admission. Job fields are in the same order as the nine-word projection.
+pub record LoPools:
+	simulator: u64
+	browser: u64
+	early_target: u64
+
+pub record LoJob:
+	seconds_bits: u64
+	quiet: u32
+	publishes: u32
+	simulator_slots: u64
+	simulator: u64
+	browser: u64
+	early_target: u64
+	exclusive: u64
+	reads: u64
+
+pub record LoPublication:
+	publisher: u64
+	prebuilt: u64
+
+pub record LoAdmission:
+	choice: u32
+	probes: u64
+	remaining: u64
+	cancelled: u32
+
+// Inventory and table selection. Optional scalars use an option slot.
+pub record LoInput:
+	path: u32
+	bytes: u32
+	root: u32
+	oid: u32
+	deadline: u32
+	executable: u32
+	fingerprint: u32
+	link: u32
+
+pub record LoSnapshot:
+	temporary: u32
+	live: u32
+	source_index: u32
+	extra: u32
+	work: u32
+
+pub record LoSnapshotTrees:
+	working: u32
+	indexed: u32
+	receipt: u32
+	ignored: u32
+	ignored_links: u32
+
+pub record LoCounts:
+	file_content_reads: u64
+	bytes_hashed: u64
+	object_id_lookups: u64
+	git_subprocesses: u64
+	revision_check_file_visits: u64
+	main_history_calls: u64
+	changed_input_projections: u64
+	replay_admission_visits: u64
+	replay_timing_lines: u64
+	apple_trace_files: u64
+	apple_trace_rows: u64
+	apple_trace_rename_visits: u64
+
+pub record LoWork:
+	listings: u32
+	counts: u32
+	selection_counts: u32
+
+pub record LoSelectionCounts:
+	closures: u64
+	dependency_edges: u64
+	path_checks: u64
+	steps: u64
+	cargo_input_probes: u64
+	projection_builds: u64
+
+pub record LoOwners:
+	owner: u32
+	shared: u32
+
+pub record LoOwner:
+	path: u32
+	owner: u32
+	prose: u32
+
+pub record LoShared:
+	file: u32
+	array_name: u32
+	key: u32
+
+pub record LoAwaited:
+	reason: u32
+	until: u32
+	diagnostic: u32
+
+pub record LoPlatform:
+	tag: u32
+
+pub record LoWorkspaces:
+	check: u32
+	shell_prepare: u32
+	mismatched: u32
+
+pub record LoUnit:
+	id: u32
+	whole_tables: u32
+	cargo_inputs: u32
+	check: u32
+	prepare: u32
+	build_prepare: u32
+	tool_build: u32
+	hourly_seconds: u32
+	budget_ms: u32
+	linux_budget_ms: u32
+	measured_ms: u32
+	readings_ms: u32
+	max_format_files: u32
+	exclusive: u32
+	platform: u32
+	publishes: u32
+	prebuilt: u32
+	simulator_slots: u32
+	quiet: u32
+	daily: u32
+	warm: u32
+	builds: u32
+	gate: u32
+	paths: u32
+	prerequisites: u32
+	unavailable_exit: u32
+	awaited: u32
+	package: u32
+	block_on_dependency_change: u32
+	source: u32
+	workspaces: u32
+
+pub record LoPackage:
+	directory: u32
+	member: u32
+	edition: u32
+	targets: u32
+	dependencies: u32
+	closure: u32
+	workspace_keys: u32
+
+pub record LoTarget:
+	name: u32
+	kind: u32
+	src_path: u32
+	test: u32
+
+pub record LoUnits:
+	work: u32
+	units: u32
+	selection_margin_ms: u64
+	pools: u32
+	packages: u32
+	targets: u32
+	scope: u32
+	owner_by_directory: u32
+	metadata_seconds: u64
+	environment: u32
+	build: u32
+	target: u32
+	copy_rows: u32
+	inputs: u32
+
+pub record LoSelection:
+	gate: u32
+	hourly: u32
+	widened: u32
+
+pub record LoBudgetDistribution:
+	largest: u32
+	median_ms: u64
+	count: u32
+	wide_ms: u64
+
+pub record LoPricedPath:
+	path: u32
+	cost: u64
+	units: u32
+
+// Execution plans, replay and host records.
+pub record LoStep:
+	joined: u32
+	assignments: u32
+	words: u32
+
+pub record LoPlan:
+	runs: u32
+	args: u32
+	snapshots: u32
+	documentation: u32
+	build_cpu: u64
+	binaries: u32
+
+pub record LoGuard:
+	directory: u32
+	path: u32
+	declared: u32
+	test_threads: u32
+	root: u32
+	target: u32
+	inherited_target: u32
+	tools: u32
+	shared_build_directory: u32
+	native_cache: u32
+	device_recipe: u32
+	carrier_cache: u32
+	prebuilt: u32
+	publishes: u32
+	shared_products: u32
+	simulator: u32
+	simctl_trace: u32
+	reaped: u32
+	audit: u32
+
+pub record LoTestEvidence:
+	cargo: u32
+	bun: u32
+
+pub record LoEvidence:
+	tag: u32
+
+pub record LoTiming:
+	command: u32
+	build_prepare: u32
+	seconds: u64
+	build_seconds: u64
+	evidence: u32
+
+pub record LoLocations:
+	current: u32
+	previous: u32
+
+pub record LoProjection:
+	jobs: u32
+	seconds: u32
+	compile: u64
+
+pub record LoRun:
+	index: u32
+	start_bits: u64
+	end_bits: u64
+
+pub record LoDispatch:
+	jobs: u32
+	early: u32
+	targets: u32
+	limits: u32
+	recorded: u32
+	label: u32
+
+pub record LoDispatchWork:
+	artifact_runs: u64
+	build_requests: u64
+	source_inventories: u64
+	shared_builds: u64
+	denied_builds: u64
+	undeclared_builds: u64
+	artifact_write_overlaps: u64
+	scheduler_visits: u64
+
+pub record LoObservation:
+	id: u32
+	command: u32
+	build_prepare: u32
+	recording: u32
+	provisional: u32
+	writes: u32
+	simctl: u32
+	slots: u32
+
+pub record LoTraceCapture:
+	row: u32
+	scratch: u32
+	before: u32
+
+pub record LoLogCapture:
+	spool: u32
+	bytes: u64
+
+pub record LoLimits:
+	prepare: u32
+	run: u32
+
+pub record LoDeadline:
+	began: u32
+	allowance: u32
+
+pub record LoTimeout:
+	phase: u32
+	deadline_seconds: u64
+	elapsed_seconds: u64
+
+pub record LoPhase:
+	tag: u32
+
+pub record LoPhaseError:
+	tag: u32
+	reason: u32
+	log: u32
+	prefix: u32
+
+pub record LoSubset:
+	units: u32
+	flags: u32
+
+pub record LoTier:
+	tag: u32
+
+pub record LoPruning:
+	tag: u32
+
+pub record LoPruned:
+	directories: u32
+	left: u32
+	partial: u32
+	work: u32
+
+pub record LoProcessorClass:
+	tag: u32
+
+pub record LoAwaitedRow:
+	command: u32
+	awaited: u32
+
+pub record LoCommand:
+	apple_trace_request: u32
+	apple_trace: u32
+	dispatch_work: u32
+	units: u32
+	command: u32
+	exit_code: u32
+	status: u32
+	seconds: u64
+	timeout: u32
+	start_offset_seconds: u64
+	worker: u32
+	processor_seconds: u64
+	log_tail: u32
+	log_file: u32
+	capture: u32
+	refused_by: u32
+	readings_ms: u32
+	budget_judged: u32
+	execution: u32
+	resources: u32
+	shared_resources: u32
+	simulator_slots: u32
+	build_seconds: u64
+	build_start_offset_seconds: u64
+	build_preparation: u32
+	test_cases: u64
+
+pub record LoHourlySelection:
+	commands: u32
+	subset: u32
+	tier: u32
+	full_count: u32
+
+pub record LoHourlyRecord:
+	dispatch_work: u32
+	schema: u32
+	subset: u32
+	passed: u32
+	status: u32
+	not_started: u32
+	revision: u32
+	tree: u32
+	host_os: u32
+	host_arch: u32
+	processor_class: u32
+	passed_count: u32
+	failed_count: u32
+	skipped_count: u32
+	refused_count: u32
+	refused_by_publisher: u32
+	awaited_count: u32
+	awaited: u32
+	provisional_apple_traces: u32
+	commands: u32
+	makespan_seconds: u64
+	processor_seconds: u64
+	quiet_seconds: u64
+	load_before: u32
+	load_after: u32
+	workers: u32
+	test_threads: u32
+	simulator_limit: u64
+	browser_limit: u64
+	tier: u32
+
+pub record LoDefectTable:
+	defect: u32
+
+pub record LoDefect:
+	id: u32
+	class_name: u32
+	platform: u32
+	unit: u32
+	seed: u32
+	expect: u32
+	awaited: u32
+
+pub record LoDefectRecord:
+	id: u32
+	unit: u32
+	seed: u32
+	platform: u32
+	status: u32
+	witness: u32
+	exit_code: u32
+	revision: u32
+	tree: u32
+	output_sha256: u32
+
+// Revision, receipt, qualification and landing.
+pub record LoCheckOptions:
+	root: u32
+	range_id: u32
+	deny: u32
+
+pub record LoCheckReport:
+	schema: u32
+	budgets: u32
+	reused: u32
+	exemptions: u32
+	passed: u32
+	wall_ms: u64
+	findings: u32
+	unchecked: u32
+	by_category: u32
+	by_directory: u32
+	files_checked: u32
+	files_reused: u32
+	binary_unchecked: u32
+	source_files: u32
+	generators_checked: u32
+
+pub record LoCheckFinding:
+	file: u32
+	line: u32
+	category: u32
+	command: u32
+	fix: u32
+	append: u32
+
+pub record LoExemptionCount:
+	row: u32
+	path: u32
+	category: u32
+	reason: u32
+	exempted_lines: u32
+
+pub record LoGenerator:
+	name: u32
+	command: u32
+	outputs: u32
+
+pub record LoKey:
+	hash: u32
+	gate_version: u32
+	command: u32
+	tools: u32
+	budget: u32
+	inputs: u32
+
+pub record LoQualification:
+	base: u32
+	tree: u32
+	keys: u32
+	tools: u32
+	processor_misses: u32
+
+pub record LoInputs:
+	entries: u32
+	ignored: u32
+	ignored_links: u32
+	tables: u32
+	common: u32
+	locks: u32
+
+pub record LoCause:
+	commit: u32
+	path: u32
+
+pub record LoGateOptions:
+	root: u32
+	base: u32
+	cache: u32
+	budget: u32
+	build_budget: u32
+	deny: u32
+	all: u32
+	remeasure: u32
+	build_files: u32
+
+pub record LoVerdict:
+	schema: u32
+	passed: u32
+	wall_ms: u64
+	budget_ms: u64
+	build_budget_ms: u64
+	build_budget_exceeded: u32
+	base: u32
+	tree: u32
+	record_id: u32
+	changed: u32
+	widened: u32
+	exceptions: u32
+	passed_units: u32
+	failures: u32
+	not_started: u32
+	hourly: u32
+	skipped: u32
+	work_counts: u32
+	overhead_seconds: u32
+	checks: u32
+	not_run: u32
+	cost: u32
+	unit_times: u32
+	budget_misses: u32
+
+pub record LoGateReport:
+	verdict: u32
+	reruns: u32
+	diagnostics: u32
+	index: u32
+
+pub record LoBudgetMiss:
+	unit: u32
+	observed_ms: u64
+	measured_ms: u64
+	budget_ms: u64
+	deps_files: u32
+	confirmation: u32
+
+pub record LoProcessorConfirmation:
+	observed_ms: u64
+	deps_files: u32
+	reason: u32
+
+pub record LoCost:
+	build_seconds: u64
+	test_seconds: u64
+	units_run: u32
+	units_reused: u32
+
+pub record LoUnitTime:
+	unit: u32
+	build_seconds: u64
+	test_seconds: u64
+	prerequisite_steps_ms: u64
+	estimated_waiting_ms: u64
+	measured_ms: u64
+
+pub record LoRerun:
+	unit: u32
+	reason: u32
+	changed_tools: u32
+	qualified: u32
+	integrated: u32
+	causes: u32
+
+pub record LoFinding:
+	unit: u32
+	command: u32
+	reason: u32
+	append: u32
+
+pub record LoAppendLine:
+	file: u32
+	line: u32
+
+pub record LoPass:
+	unit: u32
+	reused: u32
+	key: u32
+
+pub record LoInvocation:
+	tag: u32
+	payload: u32
+
+pub record LoSubmitOptions:
+	root: u32
+	branch: u32
+	message: u32
+	owner: u32
+	owner_override: u32
+	cache: u32
+	deny: u32
+
+pub record LoQueueVerdict:
+	schema: u32
+	passed: u32
+	wall_ms: u64
+	phase_seconds: u32
+	landed: u32
+	qualification: u32
+	failures: u32
+	authorized_rows: u32
+	budget_misses: u32
+	gate: u32
+	gate_not_run: u32
+	checks_not_run: u32
+	cleanup: u32
+	cost: u32
+
+pub record LoCleanup:
+	worktree: u32
+	reason: u32

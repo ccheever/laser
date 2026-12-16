@@ -1,0 +1,27 @@
+// Device handles belong to gpu/device. The renderer owns which range of
+// ids a device generation can issue and its target change policy.
+pub record RcDeviceEpoch:
+	current: u32
+	newest: u32
+	next: u32
+
+@export_abi
+pub fn rc_device_epoch(generation: u32) -> RcDeviceEpoch:
+	return RcDeviceEpoch(current: generation,newest: generation,next: 1048576)
+
+// An ordinary rebuild can restore an older generation. Never forget a
+// newer generation when validating a later change of target format.
+@export_abi
+pub fn rc_device_restore(edit epoch: RcDeviceEpoch, generation: u32) -> u32:
+	if generation>epoch.newest: epoch.newest=generation
+	epoch.current=generation
+	epoch.next=1048576
+	return epoch.newest
+
+// Return 1 for an unsupported format before considering age. Code 2
+// rejects reuse of a generation. A failed request never edits an epoch.
+@export_abi
+pub fn rc_device_retarget(epoch: RcDeviceEpoch, generation: u32, rgba, bgra, in_place: bool) -> u32:
+	if not rgba and not bgra: return 1
+	if generation<=epoch.newest and not in_place: return 2
+	return 0

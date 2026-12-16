@@ -171,7 +171,14 @@ pub fn test_ce_route_limits() -> bool:
 	let named=b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x0e\x04\x00\x00\x00\x0e\x00\x00\x00\x00\x0e\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x0e\x01\x00\x00\x00\x02\x02\x00\x00\x00id"
 	let values=b"\x0e\x01\x00\x00\x00\x0d\x06\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xf0?\x02\x01\x00\x00\x00a\x02\x02\x00\x00\x00/a\x02\x01\x00\x00\x00a\x0d\x01\x00\x00\x00\x02\x02\x00\x00\x0017\x02\x01\x00\x00\x00z"
 	if ce_routes(edit f:, id: 61, plan: named, args: values, edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=6: return false
-	return dst[0]==2 and dst[5]==122
+	if dst[0]!=2 or dst[5]!=122: return false
+	// A router is a record. A list of the same three fields is not one
+	// (Rust's Routes::router answers None, a TypeMismatch).
+	if ce_routes(edit f:, id: 17, plan:, args:, edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=9: return false
+	var listed: FixedArray[u8, 256]=fixed_new()
+	for i in 0..<args.len: listed[i]=args[i]
+	listed[5]=14
+	return ce_routes(edit f:, id: 17, plan:, args: listed.as_slice().take(args.len), edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())==CE_BAD
 
 pub fn test_ce_writer_refusals() -> bool:
 	var dst: FixedArray[u8, 2]=fixed_new()

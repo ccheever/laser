@@ -10,6 +10,9 @@ def adapter_digest():
     for path in sorted(Path(__file__).resolve().parent.iterdir()):
         if path.suffix in ('.rs','.sh','.py'):
             h.update(path.name.encode()+b'\0'+hashlib.sha256(path.read_bytes()).digest())
+    import runpy
+    source=runpy.run_path(str(Path(__file__).with_name('notices.py')))['source']
+    h.update(source().encode())
     return h.hexdigest()
 
 
@@ -30,9 +33,16 @@ def bridge():
     assert [p for p in joined if p not in ['warm.lsrk','keys.lsrk']]==list(sections)
     readers=(home/'readers.lsrk').read_text()
     report=readers[readers.index('// Export a presentation'):].split('// Mark scan')[0]
-    parts=[readers.splitlines()[0],(home/'pair.lsrk').read_text(),report,(home.parent/'reads/recorder.lsrk').read_text()]
+    import runpy
+    core=home.parent
+    reads=runpy.run_path(str(core/'oracle/base/recording_provider.py'))['source'](core)
+    recording=runpy.run_path(str(core/'oracle/shared.py'))['internal'](core/'shared/recording.lsrk')
+    account=(home/'attempt.lsrk').read_text()
+    account=account[account.index('// Counts are changed'):]
+    parts=[readers.splitlines()[0],(home/'pair.lsrk').read_text(),report,reads,recording,account]
     for path, end in sections.items():
         src=(home/path).read_text()
+        if path=='present.lsrk': src=src[src.index('@export_abi\npub fn gc_frames_full'):]
         if end:
             assert src.count(end)==1
             src=src[:src.index(end)].rstrip()+'\n'
@@ -55,6 +65,8 @@ def integration(folder):
     assert core['passed'] and drift['passed'] and timings['passed'] and not timings['ignored']
     skipped=json.loads((folder/'skips.json').read_text())
     seen=sorted(f.name for f in (folder/'calls').iterdir() if f.read_bytes()==b'called')
+    notices=['notice_create','notice_new','notice_update']
+    for name in notices: seen.remove(name)
     assert seen==sorted(skipped), (set(skipped)-set(seen),set(seen)-set(skipped))
     # Match the original test names and exclude nested modules assigned to Looks.
     text=(folder/'core.log').read_text()
@@ -81,11 +93,12 @@ def integration(folder):
         rows[rel]=dict(passed=matched.count('ok'),ignored=matched.count('ignored'))
     assert timings['passed']==sum(item['ignored'] for item in rows.values())
     return dict(files=['game/core/'+shared], shared_tests=names,
-                runtime_entries=seen, bypasses_refused=len(skipped), scope='partial runtime forwarding, not full replacement',
+                notification_methods=notices, substituted_slot_refused=True, runtime_entries=seen, bypasses_refused=len(skipped), scope='partial runtime forwarding, not full replacement',
                 source_sha256=hashlib.sha256(bridge().encode()).hexdigest(),
                 core=core,drift=drift,assigned=rows,release_ignored_run=timings,
                 commands=['laser build frames.lsrk --release --lean --target=native64 --emit-abi abi --static-lib libframes.a',
                           'bash oracle/adapter/check.sh',
+                          'python3 -B oracle/adapter/notices.py audit',
                           'python3 -B oracle/adapter/audit.py',
                           'rustc --edition=2021 -Lnative=. -lstatic=frames oracle/adapter/probes.rs',
                           './probes and one SKIP_ENTRY run for each generated frame binding',

@@ -1,0 +1,37 @@
+// tags 0, 1 and 2 are probe arguments, navigation walk and resident wire.
+// Reuse the devices renderer, including the optional --tree pair.
+// All extra arguments are complete NUL-terminated fields. The caller
+// discards the private output loan on a capacity or text error.
+@export_abi
+pub fn at_navigation_launch(kind: u32,id,identifier,tree,a,b,extra: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if kind>2 or base_validate(extra)!=as_u64(extra.len): return 0xffffffff
+	if extra.len!=0 and extra[extra.len-1]!=0: return 0xffffffff
+	if kind!=0 and (not at_devices_arg(a) or not at_devices_arg(b)): return 0xffffffff
+	var n=at_simulator_launch(id:,identifier:,tree:,request_tree: kind==1,edit d: dst)
+	if n==0xffffffff: return n
+	if kind!=0:
+		var size: u32=0
+		if kind==1:
+			size=at_devices_args(pattern: b"--navigation-walk\x00walk.json\x00--url\x00\x01\x00--applier-seed\x00\x02\x00", a:,b:,c: b"",e: b"",edit d: dst.tail_mut(n))
+		else:
+			size=at_devices_args(pattern: b"--host-socket\x00\x01\x00--host-witness\x00\x02\x00", a:,b:,c: b"",e: b"",edit d: dst.tail_mut(n))
+		if size==0xffffffff: return size
+		n+=size
+	return at_devices_put(edit d: dst,p: n,s: extra)
+
+// The capture loop holds a delayed frame until the magenta sentinel.
+// 0 retry, 1 permit and retry, 2 settle, 3 publish last for assertion,
+// 4 held timeout, 5 invalid ready observation, 6 permit at deadline.
+@export_abi
+pub fn at_navigation_capture(held,magenta,ready,expired: bool) -> u32:
+	if held:
+		if magenta:
+			if ready: return 5
+			if expired: return 6
+			return 1
+		if expired: return 4
+	else:
+		if ready: return 2
+		if expired: return 3
+	return 0

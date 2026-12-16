@@ -1,5 +1,6 @@
 fn del_expect_update(mode,status: u32,installed,floor: u64) -> bool:
   facets no_gc, fuel
+  var rows: FixedArray[DelBlob,1]=fixed_new()
   var j: FixedArray[u64,6]=fixed_new()
   var op: u32=0
   var accepted: u64=0
@@ -16,12 +17,12 @@ fn del_expect_update(mode,status: u32,installed,floor: u64) -> bool:
       let failed=(mode==3 and op==9) or ((mode==1 or mode==2) and op==11)
       if op==10: accepted=1
       if op==15 and pass>0: a=1
-      if op==19: a=1
-      if op==20 or op==28 or op==29:
+      if op==20: a=1
+      if op==28 or op==29:
         a=1
         b=1
       if op==30: b=epoch
-      op=del_stage(edit job: j.as_mut_slice(),done: op,failed:,a:,b:)
+      op=del_stage(edit job: j.as_mut_slice(),edit rows: rows.as_mut_slice(),done: op,failed:,a:,b:)
       if op>=100: break
     if op!=100: return op==status and accepted==floor and installed==0
     epoch=j[4]
@@ -47,13 +48,14 @@ fn del_expect_update(mode,status: u32,installed,floor: u64) -> bool:
 @export_abi
 pub fn test_del_prefix_and_late() -> bool:
   facets no_gc, fuel
+  var rows: FixedArray[DelBlob,1]=fixed_new()
   var j: FixedArray[u64,6]=fixed_new()
   j[0]=6
-  if del_stage(edit job: j.as_mut_slice(),done: 5,failed: false,a: 0,b: 0)!=106: return false
-  if del_stage(edit job: j.as_mut_slice(),done: 6,failed: true,a: 1,b: 0)!=7: return false
-  if del_stage(edit job: j.as_mut_slice(),done: 7,failed: false,a: 0,b: 0)!=101: return false
+  if del_stage(edit job: j.as_mut_slice(),edit rows: rows.as_mut_slice(),done: 5,failed: false,a: 0,b: 0)!=106: return false
+  if del_stage(edit job: j.as_mut_slice(),edit rows: rows.as_mut_slice(),done: 6,failed: true,a: 1,b: 0)!=7: return false
+  if del_stage(edit job: j.as_mut_slice(),edit rows: rows.as_mut_slice(),done: 7,failed: false,a: 0,b: 0)!=101: return false
   j[0]=30
-  if del_stage(edit job: j.as_mut_slice(),done: 30,failed: false,a: 18446744073709551615,b: 0)!=104: return false
+  if del_stage(edit job: j.as_mut_slice(),edit rows: rows.as_mut_slice(),done: 30,failed: false,a: 18446744073709551615,b: 0)!=104: return false
   j[0]=16
   return del_activate(edit job: j.as_mut_slice(),done: 16,failed: false,a: 2,b: 1)==103
 
@@ -78,24 +80,25 @@ pub fn test_del_store_guards() -> bool:
 @export_abi
 pub fn test_del_repair_cursor() -> bool:
   facets no_gc
+  var rows: FixedArray[DelBlob,2]=fixed_new()
   var j: FixedArray[u64,6]=fixed_new()
   j[0]=6
-  if del_stage(edit job: j.as_mut_slice(),done: 6,failed: true,a: 0,b: 0)!=101: return false
+  if del_stage(edit job: j.as_mut_slice(),edit rows: rows.as_mut_slice(),done: 6,failed: true,a: 0,b: 0)!=101: return false
   j[0]=19
   j[1]=1
-  if del_stage(edit job: j.as_mut_slice(),done: 19,failed: false,a: 2,b: 0)!=20: return false
-  if del_stage(edit job: j.as_mut_slice(),done: 20,failed: false,a: 0,b: 2)!=20: return false
+  if del_stage(edit job: j.as_mut_slice(),edit rows: rows.as_mut_slice(),done: 19,failed: false,a: 2,b: 0)!=20: return false
+  if del_stage(edit job: j.as_mut_slice(),edit rows: rows.as_mut_slice(),done: 20,failed: false,a: 0,b: 2)!=20: return false
   if j[3]!=1 or j[2]!=1 or j[5]!=0: return false
-  if del_stage(edit job: j.as_mut_slice(),done: 20,failed: false,a: 0,b: 2)!=21: return false
-  if del_stage(edit job: j.as_mut_slice(),done: 21,failed: false,a: 0,b: 0)!=22 or j[3]!=0: return false
-  if del_stage(edit job: j.as_mut_slice(),done: 22,failed: false,a: 0,b: 0)!=22: return false
-  if del_stage(edit job: j.as_mut_slice(),done: 22,failed: false,a: 0,b: 0)!=24: return false
-  if del_stage(edit job: j.as_mut_slice(),done: 24,failed: false,a: 1,b: 0)!=25 or j[5]!=1: return false
+  if del_stage(edit job: j.as_mut_slice(),edit rows: rows.as_mut_slice(),done: 20,failed: false,a: 0,b: 2)!=21: return false
+  if del_stage(edit job: j.as_mut_slice(),edit rows: rows.as_mut_slice(),done: 21,failed: false,a: 0,b: 0)!=22 or j[3]!=0: return false
+  if del_stage(edit job: j.as_mut_slice(),edit rows: rows.as_mut_slice(),done: 22,failed: false,a: 0,b: 0)!=22: return false
+  if del_stage(edit job: j.as_mut_slice(),edit rows: rows.as_mut_slice(),done: 22,failed: false,a: 0,b: 0)!=24: return false
+  if del_stage(edit job: j.as_mut_slice(),edit rows: rows.as_mut_slice(),done: 24,failed: false,a: 1,b: 0)!=25 or j[5]!=1: return false
   j[0]=30
-  if del_stage(edit job: j.as_mut_slice(),done: 30,failed: false,a: 2,b: 3)!=31: return false
+  if del_stage(edit job: j.as_mut_slice(),edit rows: rows.as_mut_slice(),done: 30,failed: false,a: 2,b: 3)!=31: return false
   if j[3]!=0 or j[4]!=4: return false
-  if del_stage(edit job: j.as_mut_slice(),done: 31,failed: false,a: 0,b: 0)!=31: return false
-  if del_stage(edit job: j.as_mut_slice(),done: 31,failed: false,a: 0,b: 0)!=32: return false
+  if del_stage(edit job: j.as_mut_slice(),edit rows: rows.as_mut_slice(),done: 31,failed: false,a: 0,b: 0)!=31: return false
+  if del_stage(edit job: j.as_mut_slice(),edit rows: rows.as_mut_slice(),done: 31,failed: false,a: 0,b: 0)!=32: return false
   return j[3]==2 and j[5]==1
 
 @export_abi
@@ -130,3 +133,150 @@ pub fn test_del_floor_order() -> bool:
   if del_probe_floor(owner: true,digest: true,root: 4,floor: 5,time: 8)!=2: return false
   if del_probe_floor(owner: true,digest: true,root: 4,floor: 6,time: 7)!=2: return false
   return del_probe_floor(owner: true,digest: true,root: 4,floor: 6,time: 8)==0
+
+fn del_bytes_at(dst,want: Slice[u8],n: u32) -> bool:
+  facets no_gc, fuel
+  if n!=want.len: return false
+  for i in 0..<n:
+    if dst[i]!=want[i]: return false
+  return true
+
+fn del_expect_signed(automated,present: bool,stamp,targets,want: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,640]=fixed_new()
+  let n=del_signed_stage(automated:,present:,stamp:,targets:,edit dst: dst.as_mut_slice())
+  return del_bytes_at(dst: dst.as_slice(),want:,n:)
+
+fn del_expect_headers(epoch,seq,root,size,time: u64,a,b,stage,trust: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,384]=fixed_new()
+  let n=del_stage_header(epoch:,seq:,root:,size:,manifest: a,trust: b,edit dst: dst.as_mut_slice())
+  if not del_bytes_at(dst: dst.as_slice(),want: stage,n:): return false
+  let m=del_trust_header(owner: b,digest: a,root: epoch,floor: seq,time:,edit dst: dst.as_mut_slice())
+  if not del_bytes_at(dst: dst.as_slice(),want: trust,n: m): return false
+  if not del_release_equal(seq:,other: seq,left: a,right: a): return false
+  if del_release_equal(seq:,other: epoch,left: a,right: a): return false
+  return not del_release_equal(seq:,other: seq,left: a,right: b)
+
+fn del_expect_name(n: u64,want: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,36]=fixed_new()
+  let count=del_quarantine_name(entry: n,edit dst: dst.as_mut_slice())
+  return del_bytes_at(dst: dst.as_slice(),want:,n: count)
+
+fn del_expect_repairs(codes,want: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var j: FixedArray[u64,6]=fixed_new()
+  var rows: FixedArray[DelBlob,4]=fixed_new()
+  j[0]=19
+  j[1]=1
+  for i in 0..<4:
+    let k=as_u64(i)
+    rows[i]=DelBlob(d0: k,d1: k+1,d2: k+2,d3: k+3,bytes: k+10)
+  var op=del_stage(edit job: j.as_mut_slice(),edit rows: rows.as_mut_slice(),done: 19,failed: false,a: 0,b: 0)
+  for i in 0..<4:
+    if op!=20 or j[3]!=as_u64(i): return false
+    var actual=as_u64(i)+10
+    var present: u64=0
+    if codes[i]==0 or codes[i]==2: present=1
+    if codes[i]==2: actual+=1
+    op=del_stage(edit job: j.as_mut_slice(),edit rows: rows.as_mut_slice(),done: op,failed: false,a: present,b: actual)
+  if want.len==0: return op==24 and j[2]==0
+  if op!=21 or j[2]!=as_u64(want.len): return false
+  for i in 0..<want.len:
+    let r=rows[i]
+    let k=as_u64(want[i])
+    if r.d0!=k or r.d1!=k+1 or r.d2!=k+2 or r.d3!=k+3 or r.bytes!=k+10: return false
+  return true
+
+@export_abi
+pub fn test_del_short_stage() -> bool:
+  facets no_gc, fuel
+  var one: FixedArray[u8,1]=fixed_new()
+  var hash: FixedArray[u8,32]=fixed_new()
+  let h=hash.as_slice()
+  for i in 0..<3:
+    var n: u32=32
+    var m: u32=32
+    if i==0: n=31
+    if i==1: m=31
+    if del_stage_header(epoch: 0,seq: 0,root: 0,size: 0,manifest: h.take(n),trust: h.take(m),edit dst: one.as_mut_slice())!=0: return false
+    if del_trust_header(owner: h.take(n),digest: h.take(m),root: 0,floor: 0,time: 0,edit dst: one.as_mut_slice())!=0: return false
+    if del_release_equal(seq: 1,other: 1,left: h.take(n),right: h.take(m))!=(i==2): return false
+  if del_signed_stage(automated: false,present: true,stamp: b"x",targets: b"y",edit dst: one.as_mut_slice())!=0: return false
+  return del_quarantine_name(entry: 1,edit dst: one.as_mut_slice())==0
+
+@export_abi
+pub fn test_del_repair_bounds() -> bool:
+  facets no_gc
+  var j: FixedArray[u64,6]=fixed_new()
+  var rows: FixedArray[DelBlob,1]=fixed_new()
+  j[0]=20
+  j[3]=4294967296
+  if del_stage(edit job: j.as_mut_slice(),edit rows: rows.as_mut_slice(),done: 20,failed: false,a: 0,b: 0)!=106: return false
+  j[3]=1
+  if del_stage(edit job: j.as_mut_slice(),edit rows: rows.as_mut_slice(),done: 20,failed: false,a: 0,b: 0)!=106: return false
+  j[3]=0
+  j[2]=1
+  return del_stage(edit job: j.as_mut_slice(),edit rows: rows.as_mut_slice(),done: 20,failed: false,a: 0,b: 0)==106
+
+@export_abi
+pub fn test_del_stage_branches() -> bool:
+  facets no_gc, fuel
+  var j: FixedArray[u64,6]=fixed_new()
+  var rows: FixedArray[DelBlob,1]=fixed_new()
+  for i in 0..<2:
+    let present=as_u64(i)
+    j[0]=15
+    var next: u32=23
+    if i==1: next=16
+    if del_stage(edit job: j.as_mut_slice(),edit rows: rows.as_mut_slice(),done: 15,failed: false,a: present,b: 0)!=next: return false
+    if j[1]!=present: return false
+    j[0]=25
+    j[5]=1
+    next=102
+    if i==1: next=27
+    if del_stage(edit job: j.as_mut_slice(),edit rows: rows.as_mut_slice(),done: 25,failed: false,a: 0,b: 0)!=next: return false
+    j[0]=30
+    j[2]=0
+    next=33
+    if i==1: next=39
+    if del_stage(edit job: j.as_mut_slice(),edit rows: rows.as_mut_slice(),done: 30,failed: false,a: 2,b: 1)!=next: return false
+    if j[4]!=3: return false
+    j[0]=14
+    if del_activate(edit job: j.as_mut_slice(),done: 14,failed: false,a: present,b: 1-present)!=102: return false
+    j[0]=28
+    if del_stage(edit job: j.as_mut_slice(),edit rows: rows.as_mut_slice(),done: 28,failed: false,a: present,b: 1-present)!=102: return false
+  for i in 0..<4:
+    var root: u64=4
+    var floor: u64=6
+    var time: u64=8
+    var want: u32=2
+    if i==0: want=0
+    if i==1: root-=1
+    if i==2: floor-=1
+    if i==3: time-=1
+    if del_stage_trust(owner: true,digest: true,root:,boot_root: 4,embedded_root: 3,floor:,boot_floor: 6,active: 5,time:,boot_time: 8,embedded_time: 7)!=want: return false
+  return true
+
+@export_abi
+pub fn test_del_header_limits() -> bool:
+  facets no_gc, fuel
+  var hash: FixedArray[u8,32]=fixed_new()
+  let h=hash.as_slice()
+  var dst: FixedArray[u8,384]=fixed_new()
+  for i in 0..<3:
+    var left: u32=32
+    var right: u32=32
+    if i==0: left=31
+    if i==1: right=31
+    let a=del_stage_header(epoch: 0,seq: 0,root: 0,size: 0,manifest: h.take(left),trust: h.take(right),edit dst: dst.as_mut_slice())
+    let b=del_trust_header(owner: h.take(left),digest: h.take(right),root: 0,floor: 0,time: 0,edit dst: dst.as_mut_slice())
+    if (a>0)!=(i==2) or (b>0)!=(i==2): return false
+  var exact: FixedArray[u8,253]=fixed_new()
+  if del_stage_header(epoch: 0,seq: 18446744073709551615,root: 5,size: 8,manifest: h,trust: h,edit dst: exact.as_mut_slice())!=253: return false
+  var trust: FixedArray[u8,221]=fixed_new()
+  if del_trust_header(owner: h,digest: h,root: 0,floor: 18446744073709551615,time: 7,edit dst: trust.as_mut_slice())!=221: return false
+  var signed: FixedArray[u8,31]=fixed_new()
+  if del_signed_stage(automated: false,present: false,stamp: b"",targets: b"",edit dst: signed.as_mut_slice())!=31: return false
+  return true

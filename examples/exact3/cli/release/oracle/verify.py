@@ -20,10 +20,10 @@ def compare(run,oracle,w,capture=False):
         start=source.index('pub fn verify(')
         end=source.index('fn argv(' if typed else 'fn replay_argv(')
         tail=source[end:source.rindex('#[cfg(test)]')].replace('#[cfg(test)]','')
-        commands='replays(value,wait)' if typed else 'replays(value)'
+        commands='let mut next=Vec::new(); append_replays(value,&mut next); next' if typed else 'replays(value)'
         path.write_text(source[:start]+tail+'''
 pub fn one(s:&str)->Option<Vec<String>>{ replay_argv(s) }
-pub fn probe(value:&Value,wait:bool)->Vec<exact_op::Next>{'''+commands+'}\n')
+pub fn probe(value:&Value,_wait:bool)->Vec<exact_op::Next>{'''+commands+'}\n')
         name='kverify' if typed else 'stockverify'
         flags=['--cfg','typed','-L','.','-lstatic=manual'] if typed else []
         run.link(w/'verify_cases.rs',name,*flags,crates=('contract','exact_module_schema','exact_delivery','serde','exact_toolchain_api','exact_toolchain','exact_session_host','exact_session_api','exact_static_web','exact_session','exact_apple_stamp','tempfile'))

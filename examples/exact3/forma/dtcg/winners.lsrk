@@ -1,0 +1,74 @@
+// A tuple borrows a Read packet and pairs of definition and optional
+// token-name handles, in path order. An unnamed collision can still
+// be reached by an alias. Row numbers index this tuple's caches.
+fn forma_dt_find(s: Slice[u8],w: Slice[u32],path: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var a: u32=0
+	var b=w.len/2
+	while a<b:
+		let m=a+(b-a)/2
+		let at=s.read_u32_le(w[m*2]+8)
+		let len=s.read_u32_le(at)
+		var j: u32=0
+		while j<len and j<path.len and s[at+4+j]==path[j]: j+=1
+		if j==len and j==path.len: return m
+		if j==len or (j<path.len and s[at+4+j]<path[j]): a=m+1
+		else: b=m
+	return FORMA_SHORT
+
+// Store one shared counted type handle, or 1 for no type. The mark
+// 2 only lives during a walk. Even a failed scratch loan clears it.
+fn forma_dt_type_of(s: Slice[u8],w: Slice[u32],row: u32,edit types: Slice[u32],edit walk: Slice[u32],edit tmp: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var depth: u32=0
+	var found: u32=1
+	var i=row
+	while i!=FORMA_SHORT:
+		if types[i]!=0:
+			if types[i]!=2: found=types[i]
+			break
+		if depth==walk.len:
+			found=0
+			break
+		walk[depth]=i
+		depth+=1
+		types[i]=2
+		let d=w[2*i]
+		let ty=s.read_u32_le(d+12)
+		if ty!=0:
+			found=ty
+			break
+		let k=forma_dt_alias(s:,at: s.read_u32_le(d+16),edit dst: tmp)
+		if k==FORMA_SHORT:
+			found=0
+			break
+		if tmp.read_u32_le(0)!=1: break
+		i=forma_dt_find(s:,w:,path: tmp.tail(4).take(k-4))
+	while depth!=0:
+		depth-=1
+		types[walk[depth]]=found
+	if found==0: return FORMA_SHORT
+	if found==1: return 0
+	return found
+
+@export_abi
+pub fn forma_dtcg_type(s: Slice[u8],w: Slice[u32],path: Slice[u8],edit types: Slice[u32],edit walk: Slice[u32],edit tmp: Slice[u8]) -> u32:
+	if types.len<w.len/2: return FORMA_SHORT
+	let row=forma_dt_find(s:,w:,path:)
+	return forma_dt_type_of(s:,w:,row:,edit types:,edit walk:,edit tmp:)
+
+fn forma_dt_path_error(path: Slice[u8],cycle: bool,edit err: Slice[u8]) -> u64:
+	var p: u32=0
+	if cycle: p=forma_add(edit dst: err,pos: p,s: b"a cycle of aliases through ")
+	p=forma_add(edit dst: err,pos: p,s: b"`{")
+	p=forma_add(edit dst: err,pos: p,s: path)
+	p=forma_add(edit dst: err,pos: p,s: b"}`")
+	if not cycle: p=forma_add(edit dst: err,pos: p,s: b" is no token in this mode")
+	return forma_dt_why(p)
+
+fn forma_dt_limit(edit err: Slice[u8]) -> u64:
+	return forma_dt_why(forma_add(edit dst: err,pos: 0,s: b"an alias chain longer than 256"))
+
+fn forma_dt_refusal(s: Slice[u8],refused: u32,edit err: Slice[u8]) -> u64:
+	return forma_dt_why(forma_add(edit dst: err,pos: 0,s: s.tail(refused+4).take(s.read_u32_le(refused))))
+

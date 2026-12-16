@@ -11,7 +11,7 @@ pub(super) fn member_policy(plan: &Plan, flags:u32, common:usize, arms:usize, al
         let n=crate::web_k::web_bindings_member_policy(flags,common.try_into().unwrap(),arms.try_into().unwrap(),
             &plan.code,&owners,&roots,&view.derives,&view.args,&view.pages,&view.resources,
             &mut vec![0;capacity],&mut vec![0;view.resources.len()/7],&mut vec![0;capacity],&mut vec![0;capacity]).unwrap();
-        if n == -1 { capacity=capacity.checked_mul(2).unwrap(); continue }
+        if n == -1 { capacity=crate::web_k::next_capacity(capacity).expect("binding output exceeds K slice length"); continue }
         return n.try_into().expect("invalid membership data")
     }
 }
@@ -76,7 +76,7 @@ pub(super) fn member_reached(plan:&Plan) -> Vec<u32> {
         let n=crate::web_k::web_bindings_reached(view.router,initial.try_into().unwrap(),&plan.code,&roots,&handlers,
             &actions,&view.derives,&view.args,&view.pages,&view.resources,&view.init,&mut seeds,
             &mut vec![0;capacity],&mut vec![0;view.resources.len()/7],&mut vec![0;capacity],&mut dst).unwrap();
-        if n == -1 { capacity=capacity.checked_mul(2).unwrap(); continue }
+        if n == -1 { capacity=crate::web_k::next_capacity(capacity).expect("binding output exceeds K slice length"); continue }
         dst.truncate(n.try_into().expect("invalid reachability data"));
         return dst.into_iter().map(|id|id.try_into().unwrap()).collect()
     }

@@ -18,6 +18,12 @@ for file in text number; do
   echo "vendor/base/$file.lsrk matches $latest"
 done
 python3 oracle/base.py >"$dir/base.lsrk"
+# rustup carries an lld driver on hosts with no standalone wasm-ld.
+if ! command -v wasm-ld >/dev/null; then
+  ld_dir="$(rustc --print sysroot)/lib/rustlib/$(rustc -vV | awk '/^host:/ {print $2}')/bin/gcc-ld"
+  test -x "$ld_dir/wasm-ld" || { echo "Missing wasm-ld including Rust toolchain fallback" >&2; exit 1; }
+  export PATH="$PATH:$ld_dir"
+fi
 export K_BINDINGS="$dir/abi/spatial.rs"
 if [[ ${1:-} == k-only ]]; then
   mkdir -p "$dir/standalone"
@@ -55,6 +61,7 @@ bash -eu -o pipefail oracle/contacts.sh
 source oracle/exact.sh
 source oracle/meter.sh
 bash -eu -o pipefail oracle/graph_store.sh
+source oracle/pages.sh
 bash -eu -o pipefail oracle/table.sh
 source oracle/large.sh
 bash -eu -o pipefail oracle/fallback.sh
@@ -99,4 +106,5 @@ sed 's/if kind==3: edge=/if kind!=3: edge=/' "$dir/boundaries.lsrk" >"$dir/cycle
 if "$LASER" test "$dir/cycle_mutant.lsrk" >"$dir/cycle_mutant.log" 2>&1; then exit 1; fi
 grep 'FAIL test_space_root_schedule' "$dir/cycle_mutant.log"
 bash -eu -o pipefail oracle/refused_query.sh
+python3 oracle/sweep_record.py
 python3 oracle/evidence.py "$dir"

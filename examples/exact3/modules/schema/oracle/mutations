@@ -230,3 +230,7 @@ test_ms_limit_rows	if value>4294967295: return false	if value>4294967294: return
 test_ms_limit_materialize	bits[0]>4294967295	bits[0]>8589934591
 module_schema_from_toml	(buffered and e[node]>=16)	(buffered and e[node]>16)
 parse_read	ms_digit(s[i+1]): return ms_parse_fail(msg: b"a decimal number cannot have leading zeroes	ms_digit(s[i+1]): return ms_parse_fail(msg: b"a number has a leading zero
+parse_read	if k==6: return c==110	if k==6: return c==110 or c==116
+parse_read	recursion limit exceeded	recursion limit exceed
+module_schema_from_toml	if not ms_debug(edit dst:, edit n:, v: w.tail(e[p+5]).take(e[p+7])): return false	if not ms_put(edit dst:, edit n:, v: w.tail(e[p+5]).take(e[p+7])): return false
+protocol_schema_from_toml	buffered=collect and node!=direct	buffered=collect

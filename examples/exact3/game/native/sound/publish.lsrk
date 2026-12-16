@@ -3,7 +3,7 @@ from "fields.lsrk" import NsPublish
 // Claim against a single acquire snapshot. The early publication path
 // exists only for the seeded wait defect. Reject and discard have
 // different ownership effects for a move-only payload.
-pub fn ns_claim(edit p:NsPublish,sent,taken:u64,cap:u32,waits,frees,alone:bool) -> u32:
+pub fn ns_claim(edit p:NsPublish,sent,taken:u64,cap:u64,waits,frees,alone:bool) -> u32:
 	requires cap>0 and taken<=sent
 	let decision=ns_send(sent:,taken:,cap:,waits:,frees:,alone:)
 	p.cursor=sent
@@ -37,7 +37,7 @@ pub fn ns_publish(edit p:NsPublish,written:bool) -> u32:
 
 // Receiver asks for an atomic spin increment only on the seeded path.
 // A completed read releases its slot before the caller sees the value.
-pub fn ns_receive(edit p:NsPublish,taken,sent:u64,cap:u32,waits,found:bool,spins:u64) -> u32:
+pub fn ns_receive(edit p:NsPublish,taken,sent:u64,cap:u64,waits,found:bool,spins:u64) -> u32:
 	requires cap>0 and p.step<=4
 	let step=p.step
 	p.step=4

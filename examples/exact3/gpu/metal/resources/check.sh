@@ -1,21 +1,26 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")"
-: "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${CARGO_TARGET_DIR:?}" "${LASER_CACHE_DIR:?}"
-if [[ -z ${RUST_TREE:-} && -n ${LANE_ROOT:-} ]]; then export RUST_TREE="$LANE_ROOT/rust"; fi
-export PYTHONDONTWRITEBYTECODE=1 CARGO_NET_OFFLINE=true
+: "${LASER:?}" "${LASER_LEAN_CHECK:?}"
+if [[ -z ${CARGO_TARGET_DIR:-} ]]; then CARGO_TARGET_DIR=$(mktemp -d); fi
+mkdir -p "$CARGO_TARGET_DIR"
+export CARGO_TARGET_DIR="$(cd "$CARGO_TARGET_DIR" && pwd -P)"
+export LASER_CACHE_DIR="${LASER_CACHE_DIR:-$CARGO_TARGET_DIR/laser-cache}"
+export PYTHONDONTWRITEBYTECODE=1 CARGO_NET_OFFLINE=true CARGO_PROFILE_RELEASE_LTO=false
 # One thread places the test label on the allocation fixture’s output line.
 export RUST_TEST_THREADS=2
 export TMPDIR="$CARGO_TARGET_DIR/metal_resources"
-mkdir -p "$TMPDIR"
+mkdir -p "$TMPDIR" "$LASER_CACHE_DIR"
 if [[ $(uname -s) == Darwin && -z ${SDKROOT:-} ]]; then
-    pkg=com.apple.pkg.CLTools_macOS_SDK
-    volume=$(pkgutil --pkg-info "$pkg" | awk '/^volume: / {print $2}')
-    sdkdir=$(pkgutil --files "$pkg" | awk '/CommandLineTools\/SDKs$/ {print}')
-    for sdk in "$volume$sdkdir"/MacOSX26.*.sdk; do
-        if [[ -d $sdk ]]; then export SDKROOT="$sdk"; fi
-    done
+    SDKROOT=$(xcrun --sdk macosx --show-sdk-path)
+    export SDKROOT
 fi
+case ${1:-check} in
+    replay|build|sweep-*|wasm) ;;
+    *)
+        : "${RUST_TREE:?Set RUST_TREE to the pinned Exact3 source directory}"
+        export RUST_TREE="$(cd "$RUST_TREE" && pwd -P)" ;;
+esac
 case ${1:-check} in
     sweep-*) source oracle/sweep.sh; exit ;;
     build)
@@ -41,10 +46,6 @@ case ${1:-check} in
         python3 ../oracle/group.py build
         python3 oracle/bench.py
         exit ;;
-    check|record)
-        if [[ $(uname -s) == Darwin ]]; then python3 oracle/frames.py "${1:-check}"; fi ;;
+    check|record|harvest) exec python3 oracle/audit.py "$@" ;;
+    *) echo "Unknown resources action: $1" >&2; exit 2 ;;
 esac
-python3 oracle/sweeps.py "$@"
-if [[ ${1:-check} == check || ${1:-check} == record ]]; then
-    python3 oracle/integrate.py
-fi

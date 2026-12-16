@@ -67,9 +67,14 @@ pub fn cli_retention_keep(edit state: CliRetentionState, kept: u32) -> bool:
 // Advance beyond both the session cursor and a loan from another
 // session. Reserve zero for a different value and NONE for absence.
 pub fn cli_next_check(previous, offered: u32) -> u32:
+	if previous==CLI_SESSION_NONE or offered==CLI_SESSION_NONE: return CLI_SESSION_NONE
 	var last=previous
 	if offered>last: last=offered
-	if last>=4294967294: return CLI_SESSION_NONE
+	// Every check closes its private header before returning. Only
+	// these two typed backings can be visible in the next transfer.
+	if last==4294967294:
+		if previous==1 or offered==1: return 2
+		return 1
 	return last+1
 
 // Rust currently lends one opaque authored File, at root zero. The

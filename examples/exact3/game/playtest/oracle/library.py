@@ -9,9 +9,21 @@ idp_index idp_size idp_validate idp_pick idp_rasterize_geometry_id
 
 def joined(extra=(), replacements=None):
     sources = replacements or {}
-    src = '\n'.join(sources.get(Path(f), Path(f)).read_text() for f in Path("modules").read_text().split())
-    # fields precedes number in the native and Wasm join.
-    src = src.replace('from "fields.lsrk" import base_Decimal, base_Width', '')
+    paths=Path('modules').read_text().split()
+    # Resolve each nominal import against its original sibling before
+    # flattening the modules. Never attach it to the preceding definition.
+    chunks=[]
+    for f in map(Path,paths):
+        def resolve(match):
+            dep=f.with_name(match[1])
+            assert str(dep) in paths, (f,dep)
+            text=sources.get(dep,dep).read_text()
+            for symbol in match[2].split(', '):
+                assert re.search(r'(?m)^pub record '+symbol+r':',text), (dep,symbol)
+            return ''
+        chunks.append(re.sub(r'(?m)^from "([a-z_]+\.lsrk)" import ([\w, ]+)$',
+                             resolve,sources.get(f,f).read_text()))
+    src='\n'.join(chunks)
     src = src.replace('pub record ', 'record ')
     result = {}
     roots = set(external).union(extra)

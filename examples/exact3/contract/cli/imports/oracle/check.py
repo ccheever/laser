@@ -44,6 +44,8 @@ def core():
     run(1,'build',[laser,'build','imports.lsrk','--release','--lean',
                    '--emit-abi','abi','--static-lib','libimports.a'])
     run(1,"verify",[laser,"verify","imports.lsrk","--lean"])
+    from table_check import build as build_table
+    build_table()
     from recovery import observe, edits
     cases += observe()
     if "bench" in sys.argv:
@@ -51,6 +53,8 @@ def core():
         from paired import paired
         paired()
         return
+    from identity import compare as compare_ids
+    compare_ids(1_000_000)
     cases += edits() + (repo/'recovery_test.lsrk').read_text() + (repo/'walk_test.lsrk').read_text()
     (work/"replay.lsrk").write_text(source+"\n"+cases)
     replay()
@@ -59,14 +63,29 @@ def core():
     assert fault['failed']>0
     from wasm import wasm
     wasm()
-    from audit import audit
-    audit()
+    from sweeps import retain
+    for name in (repo/'order').read_text().split():
+        retain(name)
     from walk import observe_walk
-    from member_join import member_join, audit_binding
-    from negative import controls, diagnostic_controls
+    from member_join import member_join
+    from negative import controls, diagnostic_controls, graph_controls
     observe_walk()
     member_join()
-    audit_binding()
+    retain('member_join')
+    from fix_walk import build,compare as compare_fix,tests as fix_tests
+    build()
+    compare_fix(1_000_000)
+    fix_tests()
+    retain('fix_walk')
+    graph_controls()
+    from table_check import check as table_check
+    table_check(1_000_000)
+    from meta_check import check as metadata_check
+    metadata_check(1_000_000)
+    from choice_check import check as choices_check
+    choices_check(1_000_000)
+    from formatter import check as format_check
+    format_check()
     controls()
     diagnostic_controls()
 
@@ -81,6 +100,10 @@ def compare(stock, adapted, trace):
     for case,entries in required.items():
         if not set(entries)<=set(trace['calls'][case]):
             failures.append('missing calls for '+case)
+    covered={case for case,entries in trace['calls'].items() if entries}
+    covered.add(evidence['formatter']['case'])
+    if covered!=set(trace['calls']): failures.append('missing assigned K replay')
+    evidence['assigned_replayed']=len(covered)
     for kind in ('contract','dependent'):
         before=Counter(stock[kind]['failures'])
         after=Counter(adapted[kind]['failures'])
@@ -103,8 +126,12 @@ def main():
     core()
     stock=suite('stock')
     adapted=suite('adapter')
+    from entry_controls import controls as entry_controls
+    entry_controls()
     trace()
     compare(stock,adapted,evidence['rungs']['3'][-1])
+    from entry_test import check as entry_test
+    entry_test()
 
 
 if __name__=='__main__':

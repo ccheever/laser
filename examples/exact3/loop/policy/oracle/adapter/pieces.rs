@@ -198,10 +198,14 @@ pub(crate) fn check_transition_with_changed(
     let mut state = [0; 7];
     let mut target =
         k::lo_policy_read(0, 0, &[], &data, &selected, batch, &mut files, &mut state).unwrap();
+    let mut borrowed = None;
     while target != u32::MAX {
         entered("observe");
         let (action, error, chunk) = match handles[target as usize].bytes() {
-            Err(message) => (2, pack(&mut data, message.as_bytes()), &[][..]),
+            Err(message) => {
+                borrowed = Some(message);
+                (2, 1, &[][..])
+            }
             Ok(bytes) => {
                 let rest = &bytes[state[1] as usize..];
                 let end = rest.len().min(u32::MAX as usize);
@@ -212,6 +216,9 @@ pub(crate) fn check_transition_with_changed(
             action, error, chunk, &data, &selected, batch, &mut files, &mut state,
         )
         .unwrap();
+    }
+    if k::lo_policy_borrowed_error(&files, &state, batch).unwrap() == 1 {
+        return Err(borrowed.unwrap());
     }
     run(false, &data, &files, &mut selected).map(drop)
 }

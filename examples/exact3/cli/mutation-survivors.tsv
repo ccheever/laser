@@ -67,3 +67,25 @@ launch/publish.lsrk	68	<	<=	The diagnostics array is at least two bytes even whe
 launch/entry.lsrk	12	>	>=	For n=1 both ends of word 1 equal line.len by xcli_p_start and xcli_p_end. No special entry name is empty.
 feedback/redact.lsrk	56	<	<=	The footer search starts after the opening label and five dashes. base_find returns an absolute offset at least that large or -1. It cannot return zero.
 feedback/surface.lsrk	40	>	>=	When n is zero xf_host sees an empty word. Every known host has at least three bytes. OR with zero preserves the current mask.
+feedback/actions.lsrk	75	or	and	Changing the first OR preserves the first record because end-i is at least four. Later records with different lengths already differ in the four-byte length prefix. The equality check has the whole current record in the buffer, so reading the same length from prev is in bounds. The second OR is covered by the adjacent a and b probe.
+feedback/config.lsrk	94	>=	>	xf_cfg_skip calls xf_skip_value only inside i<s.len. The colon branch also explicitly rejects i==s.len after skipping whitespace.
+feedback/config.lsrk	232	tag!=6	false	The null case is handled separately. base_unquote rejects every other non-string because its first byte is not a double quote.
+feedback/changed.lsrk	6	<	<=	The extra iteration validates the empty suffix and copies zero bytes. at==s.len breaks before any replacement character or further advance.
+feedback/wire.lsrk	28	and	or	Callers restrict i to the field count. Kinds 0 through 3 returned earlier. This branch sees only kind 4 with i below 4.
+feedback/wire.lsrk	96	i==9	true	Kind 0 has ten fields. Cases 0 through 8 already returned and the field count excludes every index above 9.
+feedback/collector.lsrk	35	<	<=	At the exact end the additional IPv6 iteration sees an empty suffix. It fails the dotted comparison and returns false at at==a before indexing. Reaching eight groups also cannot accept a ninth group.
+feedback/incoming.lsrk	46	tag!=3 and tag!=1	false	A scalar consumes the only root value. The next base_pull returns EOF or an error and xf_incoming_value rejects both. An initial parser error is sticky in state[7]. Replies with a scalar root already returned before the changed guard.
+feedback/incoming.lsrk	73	size<0	false	base_pull returned a valid string and checked surrogate pairs. Decoding a JSON string needs at most its source length. The destination holds the full input and previous strings consumed at most their distinct source spans. The next-offset loan has one cell.
+dev/watch.lsrk	43	<	<=	At rows.len == 2 the table contains only its header. A positive count exceeds capacity and a zero count rejects every unsigned index. Both versions return -1 without mutation.
+dev/route.lsrk	25	<	<=	The extra iteration at pattern.len reads no bytes. xdr_part returns that same offset twice and the first break runs before looking at the request.
+dev/response.lsrk	16	<	<=	At end of input the additional empty tail validates with zero valid bytes. The empty write succeeds at the current cursor and the loop breaks before replacement.
+dev/http.lsrk	90	>=	>	When value.len is seven the only possible matching scheme leaves an empty authority. xdh_authority rejects that value on every port.
+dev/publish.lsrk	35	op==8	false	The initial next value is 10. The last branch only reassigns 10 and has no other effects.
+process/diagnostic.lsrk	8	<	<=	One accepted diagnostic serializes a nonempty array. Zero is impossible and negative errors propagate unchanged.
+process/diagnostic.lsrk	8	0	1	The signed integer comparison n < 1 only adds the impossible empty array serialization of length zero.
+process/diagnostic.lsrk	12	w.pos==0	false	A single accepted finding writes at least a severity label and a newline before the separator. No empty success reaches this guard.
+process/diagnostic.lsrk	12	0	1	The shortest accepted record including its separator occupies more than one byte.
+process/diagnostic.lsrk	12	2	3	The unreachable empty-success guard has no observable return.
+process/diagnostic.lsrk	12	2	1	The unreachable empty-success guard has no observable return.
+dev/simulator.lsrk	97	<	<=	Only zero differs. A valid canonical JSON value always occupies at least one byte. Errors are negative.
+dev/simulator.lsrk	121	start==0	false	With no string ID the cursor is zero. The validated top-level object starts with { so base_unquote returns the same -2 for a missing opening quote.

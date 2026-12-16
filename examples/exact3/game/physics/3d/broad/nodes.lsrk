@@ -3,34 +3,38 @@ fn p3_node_box(row: P3TreeNodeRow) -> P3Box:
 
 // Parent-linked descent visits each leaf once and each branch at
 // most three times. The cursor survives a full destination batch.
-fn p3_node_query(nodes: Arena[P3TreeNodeRow], walk: P3TreeWalk, bound: P3Box, edit ids: Slice[u32]) -> P3TreeWalk:
+fn p3_node_query(words: Arena[P3TreeSlot], count: u64, walk: P3TreeWalk, bound: P3Box, edit ids: Slice[u32]) -> P3TreeWalk:
 	facets fuel
-	requires nodes.len<=1431655765
+	requires count<=8589934590
 	var r=walk
 	r.count=0
-	for visit in 0..<(3*nodes.len):
-		if r.at==0xffffffff or r.count==ids.len: return r
-		if r.at>=nodes.len: break
-		let row=nodes.at(r.at)
+	var remaining=3*count
+	while remaining>0:
+		remaining-=1
+		if r.at==0xffffffffffffffff or r.count==ids.len: return r
+		if r.at>=count: break
+		let row=p3_tree_branch(s: words, i: r.at)
+		let a=row.box.lo
+		let b=row.box.hi
+		let view=P3TreeNodeRow(lo_x: a.x, lo_y: a.y, lo_z: a.z, hi_x: b.x, hi_y: b.y, hi_z: b.z, parent: as_u32(row.parent&0xffffffff), left: as_u32(row.left&0xffffffff), right: as_u32(row.right&0xffffffff), height: row.height, first: row.first)
 		r.visits=r.visits+1
 		var next=row.parent
-		if r.prior==row.parent and p3_mesh_overlaps(a: bound, b: p3_node_box(row)):
+		if r.prior==row.parent and p3_mesh_overlaps(a: bound, b: p3_node_box(view)):
 			if row.height==0:
 				r.count=p3_hit_id(other: row.first, slot: r.count, edit ids:)
 			else: next=row.left
 		else if r.prior==row.left and row.height!=0: next=row.right
 		r.prior=r.at
 		r.at=next
-	if r.at!=0xffffffff: r.count=0xffffffff
+	if r.at!=0xffffffffffffffff: r.count=0xffffffff
 	return r
 
-// A refused snapshot never publishes a partial sequence of callbacks.
-@export_abi
-fn p3_tree_node_batch(count: u32, walk: P3TreeWalk, words: Slice[u32], bound: P3Box, edit ids: Slice[u32]) -> P3TreeWalk:
+// Load only the typed rows visited in this batch. The loan spans
+// the entire query, so each cursor reads the same immutable tree.
+fn p3_tree_node_batch(count: u64, walk: P3TreeWalk, words: Arena[P3TreeSlot], bound: P3Box, edit ids: Slice[u32]) -> P3TreeWalk:
 	facets fuel
-	var nodes: Arena[P3TreeNodeRow]=arena_new(0)
-	if not p3_node_load(edit nodes:, words:, count:):
+	if count>as_u64(words.len)*2:
 		var refused=walk
 		refused.count=0xffffffff
 		return refused
-	return p3_node_query(nodes:, walk:, bound:, edit ids:)
+	return p3_node_query(words:, count:, walk:, bound:, edit ids:)

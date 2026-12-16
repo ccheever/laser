@@ -1,3 +1,4 @@
+from "../shared/swift_arguments.lsrk" import at_swift_arguments
 // Native effects are synchronous. A failed effect aborts the private
 // sequence at that action. 0 cache, 1 SDK, 2 clock, 3 host command,
 // 4 host compile. 5 and 6 resume after the import rewrite.
@@ -23,6 +24,14 @@ fn at_packages_driver_plan(job: AtPackagesCompiler, cached: bool, edit dst: Slic
 @export_abi
 pub fn at_packages_reuse(mode: u8, s: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets fuel
+	// A completed host prefix followed by the optional driver answer.
+	if mode==7:
+		let end=ms_end(s:, p: 0)
+		if end==0: return AT_PACKAGES_INVALID
+		let host=s.tail(4).take(end-4)
+		let flags=s.tail(end)
+		if at_packages_fields(s: host, start: 0)==MS_NONE or at_packages_fields(s: flags, start: 0)==MS_NONE: return AT_PACKAGES_INVALID
+		return at_swift_arguments(host:, flags:, cached: at_packages_cached(s: host), edit dst:)
 	if mode>6: return AT_PACKAGES_INVALID
 	if mode<5:
 		if s.len!=0: return AT_PACKAGES_INVALID

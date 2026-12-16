@@ -34,6 +34,11 @@ demonstrated. The K closure functions never call it.
   identify the offending name. Pass it to web_chunks_closure_message.
   Other domain failures are -9 for no session function and -10 for a
   context declaration. -12 is an unsupported or malformed module.
+* After -12, web_chunks_block_error takes the original source and an
+  output buffer. For unclosed blocks in the fragment it returns the
+  diagnostic length. It returns -12 for unsupported syntax errors,
+  -2 for invalid UTF-8, -1 for short output and 0 for successful lexing.
+  The latter says nothing about grammatical validity.
 
 Map offsets are independent prefix-end and suffix-start positions. Their
 ranges can overlap. A row flag of 3 denotes an absent file and returns
@@ -47,7 +52,22 @@ in chunk_semantic.lsrk and oracle/adapter/oxc.rs. It owns the decisions
 and rendering for the integrated public API. The standalone fragment
 above remains separately tested.
 
+The order file includes the unchanged base digest body once before
+chunk_stream so K can reuse its SHA-256 block functions. Remove the
+corresponding import in the flat unit. The four additional exports use
+u64 offsets over u32 windows. A zeroed state holds eight u32 words for
+hashing, fourteen u64 words for HTML or six u64 words for headers.
+After each call the host lends the requested bytes again. Header origin
+slots are zeroed u64 row IDs plus one, with capacity above the row count.
+An empty slot slice selects linear lookup. See chunk_stream.lsrk for the
+request codes and oracle/adapter/policy.rs for the calling convention.
+
 ## For the lead
+
+At integration aa4e82d684 the embed pair and seven-group build pass.
+Assembly of all 42 groups reports ten conflicts. The first is rtQuoted
+in bindings/vendor/engine/core-eval/vendor/route/codec.lsrk and
+routing/vendor/route/routing_route.lsrk. See oracle/joined.json.
 
 Please remove web/src/chunk_closure.rs from the diagnostic seam in
 SEAMS.tsv and NEEDS.md. Lines 8–18 use oxc_parser, oxc_semantic and

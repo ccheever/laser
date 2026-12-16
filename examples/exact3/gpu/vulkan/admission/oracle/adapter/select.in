@@ -7,7 +7,32 @@
         selected(words)
     }
     pub(super) fn check_compute_dispatch(&mut self,v:&ValidationView<'_,'_>)->Result<(),String>{
-        let mut words=super::dispatch_words(self,v)?;
+        let mut words=vec![0;40];
+        words[0]=self.compute_checked as u64;
+        words[1]=self.compute_pipeline.is_some() as u64;
+        words[2]=1<<32;
+        match crate::bridge::gv_admission_dispatch(&mut words).unwrap(){
+            0=>return Ok(()),30=>(),_=>return Err(message(&words)),
+        }
+        let mins=self.compute_pipeline.and_then(|id|self.compute_pipeline_minimums(id));
+        for (&(g,b),&n) in mins.into_iter().flatten(){
+            let mut rows=v.compute_group(g)?.iter().peekable();
+            loop {
+                words.clear();
+                words.extend([0,1,1,g as u64,b as u64,n,0]);
+                for e in rows.by_ref().take(4096){
+                    let size=match e.resource {BindingResource::Buffer(_,_,s)=>Some(s),_=>None};
+                    words.extend([e.binding as u64,size.is_some() as u64,size.unwrap_or_default()]);
+                }
+                words[6]=((words.len()-7)/3) as u64;
+                if rows.peek().is_some(){words[2]|=1<<33;}
+                words.resize(words.len().max(40),0);
+                match crate::bridge::gv_admission_dispatch(&mut words).unwrap(){
+                    0=>break,30=>continue,_=>return Err(message(&words)),
+                }
+            }
+        }
+        words[..3].copy_from_slice(&[0,1,0]);
         if crate::bridge::gv_admission_dispatch(&mut words).unwrap()!=0{return Err(message(&words));}
         self.compute_checked=words[0]!=0;
         Ok(())
@@ -19,6 +44,12 @@ fn message(q:&[u64])->String {
 }
 fn selected(mut q:Vec<u64>)->Result<Minimums,String>{
     q.resize(q.len().max(40),0);
-    if crate::bridge::gv_admission_select(&mut q).unwrap()!=0{return Err(message(&q));}
+    q[6]=1;
+    let mut code=crate::bridge::gv_admission_select(&mut q).unwrap();
+    if super::limits::overflow(code){
+        q[6]=0;
+        code=crate::bridge::gv_admission_select(&mut q).unwrap();
+    }
+    if code!=0{return Err(message(&q));}
     Ok(Minimums::from_words(&q[1..],q[0] as usize))
 }

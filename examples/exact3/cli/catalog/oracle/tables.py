@@ -110,12 +110,12 @@ def tables(oracle):
 	var events: FixedArray[u32, 65536]=fixed_new()
 	var bytes: FixedArray[u8, 131072]=fixed_new()
 	var dst: FixedArray[u8, 131072]=fixed_new()
-	var n=xcli_catalog(src:, unix:, edit events: events.as_mut_slice(), edit bytes: bytes.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(want.len))
-	if n==-2 or n==-3:
-		if want.len<4 or want.read_u32_le(0)!=1: return false
-		n=xcli_catalog_error(src:, edit events: events.as_mut_slice(), edit bytes: bytes.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(want.len-4))
-		return n==as_i64(want.len-4) and dst.as_slice().eq_at(0,want.tail(4))
-	return n==as_i64(want.len) and dst.as_slice().eq_at(0,want)
+	var failure: FixedArray[u8, 4096]=fixed_new()
+	let n=xcli_build_table(src:, unix:, edit events: events.as_mut_slice(), edit bytes: bytes.as_mut_slice(), edit failure: failure.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(want.len))
+	if n!=as_i64(want.len) or not dst.as_slice().eq_at(0,want): return false
+	if src.len==7 and src.eq_at(0,b"bad = ["):
+		return failure[12]==7 and failure[16]==7
+	return true
 ''']
     cursor=0
     for i,(name,unix,at,n,size) in enumerate(rows):

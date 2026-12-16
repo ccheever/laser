@@ -1,0 +1,128 @@
+from "types.lsrk" import AtFieldEntries
+
+const at_capture_cursor_h: Slice[u8]=b"bool exact_clock_shown_field_completed_with_cursor(void *, const ExactSceneTarget *, const ExactShownIdentity *, uint32_t, uint32_t, uint32_t, const uint8_t *, size_t, bool, bool *, size_t *);\nbool exact_clock_shown_field_verdict(void *, uint32_t, size_t *, bool *);\n"
+const at_capture_cursor_s: Slice[u8]=b"let postFieldCompletion = exact_clock_shown_field_completed_with_cursor\n\nfunc readFieldCompletion(_ session: UnsafeMutableRawPointer, _ interaction: UInt32,\n    _ cursor: inout Int, _ reported: Bool?) -> Bool? {\n  var accepted = false\n  return exact_clock_shown_field_verdict(session, interaction, &cursor, &accepted) ? accepted : nil\n}\n"
+const at_capture_plain_h: Slice[u8]=b"bool exact_clock_shown_field_completed(void *, const ExactSceneTarget *, const ExactShownIdentity *, uint32_t, uint32_t, uint32_t, const uint8_t *, size_t, bool, bool *);\n"
+const at_capture_plain_s: Slice[u8]=b"\nfunc postFieldCompletion(_ session: UnsafeMutableRawPointer, _ target: UnsafePointer<ExactSceneTarget>,\n    _ owner: OpaquePointer, _ generation: UInt32, _ interaction: UInt32, _ offset: UInt32,\n    _ bytes: UnsafePointer<UInt8>?, _ count: Int, _ secure: Bool,\n    _ queued: UnsafeMutablePointer<Bool>, _ cursor: UnsafeMutablePointer<Int>) -> Bool {\n  exact_clock_shown_field_completed(session, target, owner, generation, interaction, offset,\n      bytes, count, secure, queued)\n}\nfunc readFieldCompletion(_ session: UnsafeMutableRawPointer, _ interaction: UInt32,\n    _ cursor: inout Int, _ reported: Bool?) -> Bool? { reported }\n"
+const at_capture_secure: Slice[u8]=b"struct FieldCapture {\n  var isSecure = false\n  @inline(__always) static func editing(_ field: UITextField, allowed: Bool, marked: Bool) -> Self {\n    allowed || marked ? Self().extending(field) : Self()\n  }\n  @inline(__always) func extending(_ field: UITextField) -> Self {\n    Self(isSecure: isSecure || field.isSecureTextEntry)\n  }\n}\n@inline(__always) func fieldComposition(_ text: String, _ capture: FieldCapture) -> FieldComposition {\n  FieldComposition(candidate: text, capture: capture)\n}\nextension SessionView {\n  func compositionCapture(_ id: UInt32, extending capture: FieldCapture) -> FieldCapture {\n    if let held = composingFields[id]?.capture, held.isSecure { return held }\n    return capture\n  }\n  func retainCompositionCapture(_ id: UInt32, _ capture: FieldCapture) {\n    if capture.isSecure && composingFields[id]?.capture.isSecure == false {\n      composingFields[id]?.capture = capture\n    }\n  }\n  func clearCompositionCapture(_ id: UInt32) {\n    if composingFields[id]?.capture.isSecure == true { composingFields[id]?.capture = FieldCapture() }\n  }\n  @inline(__always) func consumeQueuedFieldCapture(_ id: UInt32, _ capture: FieldCapture) {\n    if capture.isSecure, let field = views[id] as? UITextField,\n      field.markedTextRange == nil\n    {\n      clearCompositionCapture(id)\n    }\n  }\n}\n"
+const at_capture_ordinary: Slice[u8]=b"struct FieldCapture {\n  @inline(__always) var isSecure: Bool { false }\n  @inline(__always) init(isSecure _: Bool = false) {}\n  @inline(__always) static func editing(_ field: UITextField, allowed: Bool, marked: Bool) -> Self {\n    Self()\n  }\n  @inline(__always) func extending(_ field: UITextField) -> Self { self }\n}\n@inline(__always) func fieldComposition(_ text: String, _ capture: FieldCapture) -> FieldComposition {\n  FieldComposition(candidate: text)\n}\nextension SessionView {\n  @inline(__always) func compositionCapture(_ id: UInt32, extending capture: FieldCapture) -> FieldCapture {\n    capture\n  }\n  @inline(__always) func retainCompositionCapture(_ id: UInt32, _ capture: FieldCapture) {}\n  @inline(__always) func clearCompositionCapture(_ id: UInt32) {}\n  @inline(__always) func consumeQueuedFieldCapture(_ id: UInt32, _ capture: FieldCapture) {}\n}\n"
+const at_capture_post: Slice[u8]=b"@inline(__always) func postFieldText(\n  _ session: UnsafeMutableRawPointer, _ target: UnsafePointer<ExactSceneTarget>,\n  _ identity: OpaquePointer, _ bytes: UnsafePointer<UInt8>?, _ count: Int,\n  _ capture: FieldCapture, _ queued: UnsafeMutablePointer<Bool>\n) -> Bool {\n"
+const at_capture_unposted: Slice[u8]=b"private enum UnpostedFieldCapture {\n  static let key = unsafeBitCast(UnpostedFieldCapture.self, to: UnsafeRawPointer.self)\n}\nextension SessionView {\n  func holdUnpostedFieldCapture(_ id: UInt32, _ field: UITextField, _ composition: FieldComposition) {\n    let readers = SceneFlag.fieldInput | SceneFlag.fieldSubmit\n    guard composition.capture.isSecure, let settled = composition.settlementText,\n      let node = snapshot?.node(id), node.flags & readers == readers\n    else { return }\n    worked(\"unposted-capture-check\", id)\n    let value = field.text ?? \"\"\n    guard !settled.utf8.elementsEqual(value.utf8) else { return }\n    objc_setAssociatedObject(field, UnpostedFieldCapture.key, value, .OBJC_ASSOCIATION_COPY_NONATOMIC)\n  }\n  func unpostedFieldCapture(_ field: UITextField, matching value: String) -> FieldCapture? {\n    worked(\"unposted-capture-lookup\", UInt32(clamping: field.tag))\n    let held = objc_getAssociatedObject(field, UnpostedFieldCapture.key) as? String\n    return held?.utf8.elementsEqual(value.utf8) == true ? FieldCapture(isSecure: true) : nil\n  }\n  func clearUnpostedFieldCapture(_ field: UITextField) {\n    objc_setAssociatedObject(field, UnpostedFieldCapture.key, nil, .OBJC_ASSOCIATION_COPY_NONATOMIC)\n  }\n}\n"
+const at_capture_empty: Slice[u8]=b"extension SessionView {\n  @inline(__always) func holdUnpostedFieldCapture(_ id: UInt32, _ field: UITextField, _ composition: FieldComposition) {}\n  @inline(__always) func unpostedFieldCapture(_ field: UITextField, matching value: String) -> FieldCapture? { nil }\n  @inline(__always) func clearUnpostedFieldCapture(_ field: UITextField) {}\n}\n"
+const at_capture_no_search: Slice[u8]=b"@MainActor @inline(__always) func prepareHeaderSearch(_ host: SessionView, _ scene: Snapshot, _ revision: Revision, _ changed: Bool, _ touched: inout Set<UInt32>, _ gates: inout Set<UInt32>, _ geometry: inout [UInt32]) {}\n@MainActor @inline(__always) func applySearchGate(_ view: UIView, _ scene: Snapshot, _ node: ExactSceneNode) {}\n@MainActor @inline(__always) func nativeSearchField(_ view: UIView?) -> Bool { false }\n@MainActor @inline(__always) func preserveSearchFont(_ field: UITextField, _ scene: Snapshot, _ id: UInt32) -> Bool { false }\n@MainActor @inline(__always) func searchFieldOwner(_ field: UITextField) -> SessionView? { nil }\n"
+
+fn at_capture_field_code(f: AtFieldEntries, prefix: Slice[u8], part: u32, edit dst: Slice[u8], edit pos: i64) -> unit:
+	facets no_gc, fuel
+	let secure=f.secure!=0 and f.shown!=0
+	if part==1:
+		at_capture_put(edit dst:, edit pos:, s: b"struct FieldComposition {\n  var candidate: String?\n  var atAssignment: String?\n")
+		if secure: at_capture_put(edit dst:, edit pos:, s: b"  var capture = FieldCapture()\n")
+		at_capture_put(edit dst:, edit pos:, s: b"  var settlementText: String? { atAssignment ?? candidate }\n}\n")
+		if secure:
+			at_capture_put(edit dst:, edit pos:, s: at_capture_secure)
+		else:
+			at_capture_put(edit dst:, edit pos:, s: at_capture_ordinary)
+		if secure and f.submit!=0:
+			at_capture_put(edit dst:, edit pos:, s: at_capture_unposted)
+		else:
+			at_capture_put(edit dst:, edit pos:, s: at_capture_empty)
+		if f.shown!=0:
+			at_capture_put(edit dst:, edit pos:, s: at_capture_post)
+			if not secure: at_capture_put(edit dst:, edit pos:, s: b"  return exact_session_text(session, target, identity, bytes, count, queued)\n}\n")
+	if not secure: return
+	if part==0:
+		at_capture_put(edit dst:, edit pos:, s: b"bool ")
+	else:
+		at_capture_put(edit dst:, edit pos:, s: b"  return ")
+	if f.canvas!=0:
+		at_capture_put(edit dst:, edit pos:, s: b"exact_canvas_post_")
+	else:
+		at_capture_put(edit dst:, edit pos:, s: prefix)
+	if part==0:
+		at_capture_put(edit dst:, edit pos:, s: b"text_with_capture(void *, const ExactSceneTarget *, const ExactShownIdentity *, const uint8_t *, size_t, bool, bool *);\n")
+	else:
+		at_capture_put(edit dst:, edit pos:, s: b"text_with_capture(session, target, identity, bytes, count, capture.isSecure, queued)\n}\n")
+	return
+
+pub fn at_capture_fields(f: AtFieldEntries, prefix: Slice[u8], clock: bool, part: u32, edit dst: Slice[u8], edit pos: i64) -> unit:
+	facets no_gc, fuel
+	let ordinary=f.origin==4294967295 and f.canvas==0
+	let complete=f.completion!=0 and f.canvas==0 and f.companion==0
+	if part==2:
+		at_capture_put(edit dst:, edit pos:, s: b"apple/swift/Field.swift\n")
+		if f.submit!=0: at_capture_put(edit dst:, edit pos:, s: b"apple/swift/FieldSubmit.swift\n")
+		if ordinary and f.selected==4294967295: return
+		if ordinary:
+			if f.commands!=0 or f.autofocus!=0: at_capture_put(edit dst:, edit pos:, s: b"apple/swift/FieldFocus.swift\n")
+			if f.autofocus!=0: at_capture_put(edit dst:, edit pos:, s: b"apple/swift/FieldAutofocus.swift\n")
+	if ordinary and f.selected==4294967295: return
+	if ordinary and f.commands!=0: at_capture_drain(captured: true, part:, edit dst:, edit pos:)
+	if part==2:
+		if f.image_queue_probe!=0 and (f.companion==0 or f.canvas!=0): return
+		if complete and f.shown!=0:
+			at_capture_put(edit dst:, edit pos:, s: b"apple/swift/FieldCompletion.swift\n")
+			if f.submit==0: at_capture_put(edit dst:, edit pos:, s: b"apple/swift/FieldCompletionReturn.swift\n")
+		return
+	if part==0:
+		at_capture_put(edit dst:, edit pos:, s: b"bool ")
+		at_capture_put(edit dst:, edit pos:, s: prefix)
+		at_capture_put(edit dst:, edit pos:, s: b"field_edit_queued(void *, uint32_t, uint32_t);\n")
+		if f.image_queue_probe!=0 and (f.companion==0 or f.canvas!=0): return
+		if f.image_queue_probe!=0: at_capture_put(edit dst:, edit pos:, s: b"bool exact_clock_shown_field_edit_queued(void *, uint32_t, uint32_t);\n")
+	else:
+		if f.image_queue_probe!=0 and (f.companion==0 or f.canvas!=0): return
+		at_capture_put(edit dst:, edit pos:, s: b"let exact_session_field_edit_queued = ")
+		if f.image_queue_probe!=0: at_capture_put(edit dst:, edit pos:, s: b"argument(\"--applier-seed\") == \"image-field-engine-only\" ? exact_clock_shown_field_edit_queued : ")
+		at_capture_put(edit dst:, edit pos:, s: prefix)
+		at_capture_put(edit dst:, edit pos:, s: b"field_edit_queued\n")
+	at_capture_field_code(f:, prefix:, part:, edit dst:, edit pos:)
+	if complete:
+		if f.shown==0: return
+		if clock:
+			if part==0: at_capture_put(edit dst:, edit pos:, s: at_capture_cursor_h)
+			if part==1: at_capture_put(edit dst:, edit pos:, s: at_capture_cursor_s)
+		else:
+			if part==0: at_capture_put(edit dst:, edit pos:, s: at_capture_plain_h)
+			if part==1: at_capture_put(edit dst:, edit pos:, s: at_capture_plain_s)
+	if part==1:
+		at_capture_put(edit dst:, edit pos:, s: b"extension SessionView { @inline(__always) func discardFieldDraft<T>(_ id: T, retainingCapture: Bool) {} }\n")
+		if f.submit==0: at_capture_put(edit dst:, edit pos:, s: b"extension SessionView { func rememberFieldDelivery(_ id: UInt32, _ value: String) {}; func settleFieldDelivery(_ id: UInt32, _ field: UITextField) {}; func clearRecycledFieldSubmit(_ field: UITextField) {} }\n")
+	if f.submit==0: return
+	if part==0: at_capture_put(edit dst:, edit pos:, s: b"bool ")
+	if part==1: at_capture_put(edit dst:, edit pos:, s: b"let postFieldSubmit = ")
+	if f.canvas!=0:
+		at_capture_put(edit dst:, edit pos:, s: b"exact_canvas_post_")
+	else:
+		at_capture_put(edit dst:, edit pos:, s: prefix)
+	if part==0: at_capture_put(edit dst:, edit pos:, s: b"submit(void *, const ExactSceneTarget *, const ExactShownIdentity *, bool *);\n")
+	if part==1: at_capture_put(edit dst:, edit pos:, s: b"submit\n")
+	return
+
+// Preserve assertion order on invalid Rust calls. Render just the already
+// observable prefixes before raising the corresponding adapter panic.
+@export_abi
+pub fn at_capture_field_failure(flags: u32) -> u32:
+	if (flags&7)==0: return 1
+	if (flags&256)!=0 and (flags&10)!=8: return 2
+	if (flags&1066)==32: return 3
+	return 0
+
+fn at_capture_field_call(flags, part: u32, text: Slice[u8], edit dst: Slice[u8], edit pos: i64) -> unit:
+	facets no_gc, fuel
+	var origin: u32=4294967295
+	var selected: u32=4294967295
+	if (flags&1)!=0: origin=0
+	if (flags&4)!=0: selected=0
+	let f=AtFieldEntries(origin:, canvas: at_capture_bit(flags:, bit: 1), selected:, companion: at_capture_bit(flags:, bit: 3), submit: at_capture_bit(flags:, bit: 4), completion: at_capture_bit(flags:, bit: 5), commands: at_capture_bit(flags:, bit: 6), autofocus: at_capture_bit(flags:, bit: 7), image_queue_probe: at_capture_bit(flags:, bit: 8), secure: at_capture_bit(flags:, bit: 9), shown: at_capture_bit(flags:, bit: 10))
+	let clock=selected!=4294967295 and (flags&2048)!=0
+	if origin==0:
+		at_capture_fields(f:, prefix: text, clock:, part:, edit dst:, edit pos:)
+		return
+	if f.canvas!=0:
+		at_capture_fields(f:, prefix: b"exact_canvas_", clock:, part:, edit dst:, edit pos:)
+		return
+	if f.companion!=0:
+		at_capture_fields(f:, prefix: at_capture_image, clock:, part:, edit dst:, edit pos:)
+		return
+	at_capture_fields(f:, prefix: at_capture_prefix, clock:, part:, edit dst:, edit pos:)
+	return

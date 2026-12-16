@@ -1,0 +1,23 @@
+pub fn test_cli_vnext_cases_scan_refusals() -> bool:
+  if cli_vnext_scanned(status: 0,progress: 0,total: 1): return false
+  if cli_vnext_scanned(status: 1,progress: 1,total: 1): return false
+  var words: FixedArray[u32, 5]=fixed_new()
+  var stack: FixedArray[u32, 1]=fixed_new()
+  let ident=b"\x05\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00"
+  let wrong_col=b"\x05\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00"
+  if cli_vnext_scan(src: b"x", expected: wrong_col, edit words: words.as_mut_slice(), edit stack: stack.as_mut_slice()): return false
+  if cli_vnext_scan(src: b"\xff", expected: b"", edit words: words.as_mut_slice(), edit stack: stack.as_mut_slice()): return false
+  if cli_vnext_scan(src: b"x y", expected: ident, edit words: words.as_mut_slice(), edit stack: stack.as_mut_slice()): return false
+  if cli_vnext_scan(src: b"x", expected: ident.take(19), edit words: words.as_mut_slice(), edit stack: stack.as_mut_slice()): return false
+  if cli_vnext_scan(src: b"", expected: ident, edit words: words.as_mut_slice(), edit stack: stack.as_mut_slice()): return false
+  if cli_vnext_scan(src: b"7", expected: ident, edit words: words.as_mut_slice(), edit stack: stack.as_mut_slice()): return false
+  if not cli_vnext_scan(src: b"", expected: b"", edit words: words.as_mut_slice(), edit stack: stack.as_mut_slice()): return false
+  return cli_vnext_scan(src: b"x", expected: ident, edit words: words.as_mut_slice(), edit stack: stack.as_mut_slice())
+
+pub fn test_cli_vnext_cases_scan_capacity() -> bool:
+  var words: FixedArray[u32, 5]=fixed_new()
+  var stack: FixedArray[u32, 1]=fixed_new()
+  let ident=b"\x05\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00"
+  if cli_vnext_scan(src: b"x",expected: ident,edit words: words.as_mut_slice().take_mut(4),edit stack: stack.as_mut_slice()): return false
+  if cli_vnext_scan(src: b"`",expected: ident,edit words: words.as_mut_slice(),edit stack: stack.as_mut_slice().take_mut(0)): return false
+  return cli_vnext_scan(src: b"x",expected: ident,edit words: words.as_mut_slice(),edit stack: stack.as_mut_slice().take_mut(0))

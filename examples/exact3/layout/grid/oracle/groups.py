@@ -204,6 +204,68 @@ def joined(run, laser, work, groups, names):
     print('Grid join',stats,flush=True)
     return stats
 
+def target_source(landed, names):
+    """Join every production declaration, including the native session owners."""
+    from seams import body
+    if hashlib.sha256(schema.read_bytes()).hexdigest() != freeze:
+        raise ValueError('frozen grid declarations changed')
+    text = joined_source(landed, names)
+    # Owner files sit outside SOURCES. Losing one must break the build
+    # even when all of its callers are on the other side of the ABI.
+    owners = [Path('names/owner.lsrk')]
+    owners.extend(g/'owner.lsrk' for g in landed if (g/'owner.lsrk').is_file())
+    owners.append(Path('shared/baseline_owner.lsrk'))
+    text += '\n' + '\n'.join(body(path) for path in owners)
+    # Check the assembled text independently of the concatenation order.
+    files = [p for group in [Path('names'), *landed] for p in group.glob('*.lsrk')]
+    files += [p for p in Path('shared').glob('*.lsrk')
+              if not p.stem.endswith(('_test', '_refusal', 'refusals'))]
+    for path in files:
+        if text.count(body(path)) != 1:
+            raise ValueError(f'missing or duplicate production source: {path}')
+    # Wasm can use arenas within a call. Only the native session interface
+    # can keep one between calls. Keep both bodies visible to Lean.
+    for name in ('gd_baseline_store', 'gd_baseline_find'):
+        signature = 'pub fn '+name+'('
+        if text.count(signature) != 1:
+            raise ValueError('unexpected baseline interface: '+name)
+        text = text.replace(signature, 'fn '+name+'(')
+    audit_join(text)
+    declared = re.findall(r'^owner (\w+):', text, re.M)
+    required = {'GdNames', 'GdTrackSession', 'GdPlacementCells', 'GdSizing',
+                'GdWaterfall', 'GdHolds', 'GdBaselineMap'}
+    if not required.issubset(declared) or len(set(declared)) != len(owners) or len(declared) != len(owners):
+        raise ValueError(f'grid owner declarations disagree with sources: {declared}')
+    if re.search(r'^\s*(?:pub )?fn test_', text, re.M):
+        raise ValueError('test declaration in production grid join')
+    return text, declared
+
+
+def build_targets(run, laser, work, landed, names):
+    text, owners = target_source(landed, names)
+    source = work/'grid.lsrk'
+    source.write_text(text)
+    results = dict(sha256=hashlib.sha256(source.read_bytes()).hexdigest(), owners=owners)
+    for target, path, args, magic in [
+        ('native', work/'libgrid.a', ['--static-lib'], b'!<arch>\n'),
+        ('wasm32', work/'grid.wasm', ['--target=wasm32','-o'], b'\0asm\x01\0\0\0'),
+    ]:
+        proof = json.loads(run(laser,'build',source,'--release','--lean','--json',*args,path))
+        if not proof['ok'] or proof['verification_mode'] != 'lean4':
+            raise ValueError(f'{target}: joined grid build failed Lean verification')
+        artifact = path.read_bytes()
+        if len(artifact) <= len(magic) or not artifact.startswith(magic):
+            raise ValueError(f'{target}: invalid grid artifact')
+        if target == 'wasm32' and (proof['target'] != target or proof['wasm_bytes'] != len(artifact)):
+            raise ValueError('wasm32: module differs from build report')
+        approved, total = proof['lean_approved'], proof['lean_total']
+        if not (0 <= approved <= total and total > 0):
+            raise ValueError(f'{target}: invalid Lean site counts')
+        results[target] = dict(approved=approved, residual=total-approved, bytes=len(artifact))
+        print(f'Joined grid {target}: {approved}/{total} Lean sites approved, {len(artifact)} bytes',flush=True)
+    return results
+
+
 def validate_staged_tests(folder):
     # All provider invocations currently name one entry. Keep each runner's
     # exit-status and result checks, and check version 2's entry list too.
@@ -221,25 +283,18 @@ def validate_staged_tests(folder):
 
 
 def sizing_fixture(folder):
-    """Adapt only the disposable runner to the already integrated frame."""
+    """Give the negative tests the same deadline as the positive replay."""
     script=folder/'oracle/check.py'
     runner=script.read_text()
     runner=runner.replace('output=run(laser,"test",src,reject=True)',
                           'output=run(laser,"test",src,"--native-timeout-ms","3600000",reject=True)')
     script.write_text(runner)
-    # The placement overlay now also performs the two frame replacements
-    # formerly done by sizing. Check its output before running the controls.
-    script=folder/'oracle/integration.py'
-    runner=script.read_text()
-    if 'coverage_loan(grid / "src")' in (folder.parent/'place/oracle/integration.py').read_text():
-        start=runner.index('    replace(grid/"src/lib.rs",SEAM_FLAGS,')
-        end=runner.index('    for name in ("lib","placement","sizing"):',start)
-        runner=runner[:start]+'''    frame=(grid/"src/lib.rs").read_text()
-    assert "placement.repeat_flags |= 4 << axis;" in frame
-    assert "let coverage = self.placement.as_ref().unwrap();" in frame
-'''+runner[end:]
-        compile(runner,str(script),'exec')
-        script.write_text(runner)
+    # The placement installer now migrates the frame, and the sizing
+    # runner asserts both edits before it installs its own adapter.
+    integration=(folder/'oracle/integration.py').read_text()
+    assert 'coverage_loan(grid / "src")' in (folder.parent/'place/oracle/integration.py').read_text()
+    assert 'frame.count("placement.repeat_flags |= 4 << axis;")==1' in integration
+    assert 'frame.count("let coverage = self.placement.as_ref().unwrap();")==1' in integration
 
 
 def group_directory(group, work):
@@ -322,7 +377,9 @@ def checks(groups,work,details,cache):
             # A successful process must produce its own fresh result.
             if group.name not in ('geometry','place'):
                 (directory/'evidence.json').unlink(missing_ok=True)
-        fixed.stage(directory, group.name, cache.hits.get(group.name), fast=group.name in cache.fast)
+        fixed.stage(directory, group.name, cache.hits.get(group.name), fast=group.name in cache.fast,
+                    pending=cache.pending.get(group.name, ()),
+                    controls=cache.controls if group.name == 'place' else None)
         validate_staged_tests(directory)
         env=os.environ.copy()
         if adapted or group.name in ('geometry','place'):

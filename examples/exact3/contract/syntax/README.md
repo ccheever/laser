@@ -1009,9 +1009,11 @@ excluded from the Rust coverage totals.
 
 Run bash shared/source-check.sh with RUST_TREE set to compare source
 projections and first refusals against the pinned Rust implementation.
-The fixtures include every .contract file up to 480 bytes under
-the pinned contract directory. This size bound is for reproducible
-test coverage. Callers choose their own storage limits.
+The fixtures include all 210 .contract files under the pinned contract
+directory. Inputs through 480 bytes and 3,584 bytes retain their
+earlier storage limits. The largest pinned file is 26,725 bytes.
+The test driver reserves 32 KiB for input and callers choose their
+own limits.
 The same check exercises full, verification, selective and typed
 component expansion, including ordered refusals, region tags,
 their declaring instances and direct action calls before and after

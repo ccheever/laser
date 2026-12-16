@@ -30,24 +30,8 @@ fn cli_watch_sift(edit paths: Slice[u32], start, root, n: u32, blob: Slice[u8], 
 	paths[start+i]=held
 	return true
 
-fn cli_watch_sort(edit paths: Slice[u32], start, n: u32, blob: Slice[u8], offsets: Slice[u32]) -> bool:
+fn cli_watch_heap(edit paths: Slice[u32], start, n: u32, blob: Slice[u8], offsets: Slice[u32]) -> bool:
 	facets no_gc, fuel
-	// Match the common sorted and descending traversals in a linear pass.
-	var up=true
-	var down=true
-	for i in 1..<n:
-		let cmp=cli_session_id_order(blob:, offsets:, a: paths[start+i-1], b: paths[start+i])
-		if cmp<0: down=false
-		if cmp>0: up=false
-		if not up and not down: break
-	if up: return true
-	if down:
-		for i in 0..<n/2:
-			let j=start+n-1-i
-			let v=paths[j]
-			paths[j]=paths[start+i]
-			paths[start+i]=v
-		return true
 	var i=n/2
 	while i>0:
 		i-=1
@@ -59,6 +43,146 @@ fn cli_watch_sort(edit paths: Slice[u32], start, n: u32, blob: Slice[u8], offset
 		paths[start+left]=paths[start]
 		paths[start]=v
 		let _=cli_watch_sift(edit paths:, start:, root: 0, n: left, blob:, offsets:)
+	return true
+
+// Rust 1.100.1 sorts PathBuf with ipnsort. Equal components can have
+// different OsStr bytes, so even the pivot tie rule is observable.
+// These are the decisions in core/slice/sort/shared/pivot.rs.
+fn cli_watch_median(paths: Slice[u32], a, b, c: u32, blob: Slice[u8], offsets: Slice[u32]) -> u32:
+	let x=cli_session_id_order(blob:, offsets:, a: paths[a], b: paths[b])<0
+	let y=cli_session_id_order(blob:, offsets:, a: paths[a], b: paths[c])<0
+	if x!=y: return a
+	let z=cli_session_id_order(blob:, offsets:, a: paths[b], b: paths[c])<0
+	if x!=z: return c
+	return b
+
+// Visit the ternary sample tree in order. Each level divides the
+// extent by eight. A u32 extent therefore needs at most eleven levels.
+fn cli_watch_pivot(paths: Slice[u32], start, n: u32, blob: Slice[u8], offsets: Slice[u32]) -> u32:
+	var stride: FixedArray[u32,12]=fixed_new()
+	var a: FixedArray[u32,12]=fixed_new()
+	var b: FixedArray[u32,12]=fixed_new()
+	var depth: u32=0
+	var count: u32=1
+	var width=n
+	while width>=64:
+		width=width/8
+		stride[depth]=width
+		count=count*3
+		depth+=1
+	let step=width/8
+	var median=start
+	for leaf in 0..<count:
+		var code=leaf
+		var at=start
+		var d=depth
+		while d>0:
+			d-=1
+			if code%3==1: at+=4*stride[d]
+			if code%3==2: at+=7*stride[d]
+			code=code/3
+		median=cli_watch_median(paths:, a: at, b: at+4*step, c: at+7*step, blob:, offsets:)
+		code=leaf
+		for level in 0..<depth:
+			if code%3==0:
+				a[level]=median
+				break
+			if code%3==1:
+				b[level]=median
+				break
+			median=cli_watch_median(paths:, a: a[level], b: b[level], c: median, blob:, offsets:)
+			code=code/3
+	return median
+
+// Mirror the cyclic partition for a 24-byte PathBuf. Save the first
+// non-pivot ID and feed it back through the final gap. With an equal
+// ancestor the left partition consists entirely of equivalent keys.
+fn cli_watch_partition(edit paths: Slice[u32], start, end, pivot: u32, equal: bool, blob: Slice[u8], offsets: Slice[u32]) -> u32:
+	let key=paths[pivot]
+	paths[pivot]=paths[start]
+	paths[start]=key
+	let saved=paths[start+1]
+	var left=start+1
+	for hole in start+1..<end:
+		var id=saved
+		if hole+1<end: id=paths[hole+1]
+		let order=cli_session_id_order(blob:, offsets:, a: id, b: key)
+		paths[hole]=paths[left]
+		paths[left]=id
+		if order<0 or (equal and order==0): left+=1
+	let split=left-1
+	paths[start]=paths[split]
+	paths[split]=key
+	return split
+
+fn cli_watch_small(edit paths: Slice[u32], start, end: u32, blob: Slice[u8], offsets: Slice[u32]) -> bool:
+	if start==end: return true
+	for i in start+1..<end:
+		let id=paths[i]
+		var j=i
+		while j>start:
+			if cli_session_id_order(blob:, offsets:, a: id, b: paths[j-1])>=0: break
+			paths[j]=paths[j-1]
+			j-=1
+		paths[j]=id
+	return true
+
+fn cli_watch_sort(edit paths: Slice[u32], start, n: u32, blob: Slice[u8], offsets: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if n<=32: return cli_watch_small(edit paths:, start:, end: start+n, blob:, offsets:)
+	var up=true
+	var down=true
+	for i in 1..<n:
+		let cmp=cli_session_id_order(blob:, offsets:, a: paths[start+i-1], b: paths[start+i])
+		if cmp<=0: down=false
+		if cmp>0: up=false
+		if not up and not down: break
+	if up: return true
+	if down:
+		for i in 0..<n/2:
+			let j=start+n-1-i
+			let v=paths[j]
+			paths[j]=paths[start+i]
+			paths[start+i]=v
+		return true
+	// Each pending right sibling stores the suffix bounds and budget.
+	// Depth is at most 2 * floor(log2(n)), hence at most 62.
+	var pending: FixedArray[u32,192]=fixed_new()
+	var top: u32=0
+	var budget: u32=0
+	var width=n
+	while width>1:
+		width=width/2
+		budget+=2
+	var lo=start
+	var hi=start+n
+	var parent=CLI_SESSION_NONE
+	while true:
+		if hi-lo<=32:
+			let _=cli_watch_small(edit paths:, start: lo, end: hi, blob:, offsets:)
+		else if budget==0:
+			let _=cli_watch_heap(edit paths:, start: lo, n: hi-lo, blob:, offsets:)
+		else:
+			budget-=1
+			let pivot=cli_watch_pivot(paths:, start: lo, n: hi-lo, blob:, offsets:)
+			let equal=parent!=CLI_SESSION_NONE and cli_session_id_order(blob:, offsets:, a: paths[parent], b: paths[pivot])>=0
+			let split=cli_watch_partition(edit paths:, start: lo, end: hi, pivot:, equal:, blob:, offsets:)
+			if equal:
+				lo=split+1
+				parent=CLI_SESSION_NONE
+			else:
+				pending[top]=split+1
+				pending[top+1]=hi
+				pending[top+2]=budget
+				top+=3
+				hi=split
+			continue
+		if top==0: break
+		top-=3
+		lo=pending[top]
+		hi=pending[top+1]
+		budget=pending[top+2]
+		parent=lo-1
 	return true
 
 // An empty offset loan denotes already interned, ordered path IDs.
@@ -76,8 +200,7 @@ pub fn cli_session_observe_paths(edit paths: Slice[u32], start, used: u32, blob:
 	for i in start..<used:
 		let path=paths[i]
 		if count>start and cli_session_id_order(blob:, offsets:, a: paths[count-1], b: path)==0:
-			// Packed IDs increase with encounter order. Keep the first spelling.
-			if path<paths[count-1]: paths[count-1]=path
+			// dedup retains the first ID in the sorted run.
 			continue
 		paths[count]=path
 		count+=1

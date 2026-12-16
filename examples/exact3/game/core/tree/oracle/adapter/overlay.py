@@ -35,53 +35,19 @@ h=h.replace("use std::iter::successors;", "")
 h=between(h,"/// Changes an entity's links","fn local(",(here/"links.rs").read_text())
 h=between(h,"fn ancestors(","/// An entity's world now","")
 h=h.replace("detach(w, e);","splice(w,e,None);")
-# K writes the saved bytes of each Links row (gc_tree_encode). The derive
-# stays on a private mirror of the same name and fields, which keeps the
-# Cursor-planned decode, skip, shape and about in Rust (row partial).
+# K owns Data for Links and the debug WorldMatrix (adapter/codec.rs over
+# tree/codec.lsrk): both derives are removed, and the file that converts
+# K's answers is spliced in before the first item that follows Links.
 h=h.replace('''#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Data)]
 #[data(name = "exact.links")]
 pub(crate) struct Links {''','''#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) struct Links {''',1)
-h=h.replace("/// An entity the hierarchy places:",'''#[derive(Clone, Copy, Default, Data)]
-#[data(name = "exact.links")]
-struct LinksWire {
-    parent: Option<Entity>,
-    prev: Option<Entity>,
-    next: Option<Entity>,
-    first: Option<Entity>,
-    last: Option<Entity>,
-}
-
-impl crate::data::Data for Links {
-    fn encode(&self, w: &mut crate::data::Writer) {
-        let mut row=[0u8;45];
-        let n=k::gc_tree_encode(bits(self.parent),bits(self.prev),bits(self.next),bits(self.first),bits(self.last),presence(*self),&mut row).unwrap();
-        w.raw(&row[..n as usize]);
-    }
-    fn decode(r: &mut crate::data::Reader) -> Result<Self, crate::data::DecodeError> {
-        <LinksWire as crate::data::Data>::decode(r).map(|l| Links{parent:l.parent,prev:l.prev,next:l.next,first:l.first,last:l.last})
-    }
-    fn shape() -> crate::data::Shape {
-        <LinksWire as crate::data::Data>::shape()
-    }
-    fn skip(r: &mut crate::data::Reader) -> Result<(), crate::data::DecodeError> {
-        <LinksWire as crate::data::Data>::skip(r)
-    }
-    fn about() -> crate::data::About {
-        <LinksWire as crate::data::Data>::about()
-    }
-}
-
-impl crate::data::Named for Links {
-    const NAME: &'static str = <LinksWire as crate::data::Named>::NAME;
-}
-
-impl crate::data::SavedField for Links {
-    const INLINE: bool = <LinksWire as crate::data::SavedField>::INLINE;
-}
-
-/// An entity the hierarchy places:''',1)
-assert "struct LinksWire" in h and "Eq, Data)]\n#[data(name = \"exact.links\")]\npub(crate) struct Links" not in h
+h=h.replace('''#[derive(Clone, Copy, Debug, PartialEq)]
+#[cfg_attr(debug_assertions, derive(Data))]
+pub struct WorldMatrix''','''#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct WorldMatrix''',1)
+h=h.replace("/// An entity the hierarchy places:",(here/"codec.rs").read_text()+"\n/// An entity the hierarchy places:",1)
+assert "derive(Data)" not in h and "Data)]" not in h, "hier.rs keeps a Data derive"
 a=(original/"hier/api.rs").read_text()
 a=between(a,"#[cfg(debug_assertions)]","use crate::pose", """use super::{bits,opt,some,after,frame_now,links,splice,HierFault,Links,ParentRefused,ROOT,k};""")
 a=body(a,"    fn reparent(",(here/"reparent.rs").read_text())

@@ -59,3 +59,67 @@ pub fn tui_args(raw: Slice[u8], arity: u32, edit progress: Slice[u64], edit head
 	progress[2]=as_u64(bytes)
 	if nodes.len>header.len or nodes.len>data.len or bytes>text.len: return 0xfffffffd
 	return 0
+
+// A wide input lends one field at a time, beginning at its tag. A
+// window of MAX_COUNT+5 bytes covers every legal field and count check.
+// State is depth, consumed, tag, count, bits, arity, then outstanding
+// siblings per ancestor. The host retains the absolute byte positions.
+@export_abi
+pub fn tui_args_piece(raw: Slice[u8], edit state: Slice[u64]) -> u32:
+	facets fuel
+	if state.len<71: return 0xffffffff
+	state[1]=0
+	state[2]=0
+	state[3]=0
+	state[4]=0
+	if state[0]>as_u64(PLAN_MAX_VALUE_DEPTH): return PLAN_VALUE_TOO_DEEP
+	var depth=as_u32(state[0])
+	var r=plan_reader_new()
+	let tag=as_u32(plan_reader_u8(edit r:,data: raw))
+	var n: u32=0
+	var bits: u64=0
+	if not plan_sticky_failed(r):
+		if tag==0:
+			bits=plan_reader_f64(edit r:,data: raw)
+			if not plan_values_finite(bits): r.error=plan_error(tag: PLAN_NON_FINITE_VALUE,x: 0,y: 0)
+		else if tag==1:
+			if plan_reader_u8(edit r:,data: raw)!=0: bits=1
+		else if 2==tag:
+			let span=plan_reader_str(edit r:,data: raw)
+			n=span.len
+		else if tag==5: n=1
+		else if tag==6 or tag==7: n=plan_reader_count(edit r:,data: raw)
+		else if tag>7: r.error=plan_error(tag: PLAN_UNKNOWN_VALUE_TAG,x: as_u64(tag),y: 0)
+	state[1]=as_u64(r.pos)
+	if plan_sticky_failed(r):
+		state[2]=r.error.x
+		state[3]=r.error.y
+		return r.error.tag
+	state[2]=as_u64(tag)
+	state[3]=as_u64(n)
+	state[4]=bits
+	if depth==0:
+		state[5]=1
+		if tag==6: state[5]=as_u64(n)
+	if tag>=5 and n!=0:
+		state[6+depth]=as_u64(n)
+		depth+=1
+	else:
+		while depth>0:
+			if state[5+depth]==0: return 0xffffffff
+			state[5+depth]-=1
+			if state[5+depth]!=0: break
+			depth-=1
+	state[0]=as_u64(depth)
+	if depth==0: return 0
+	return 0xfffffffc
+
+// Writer::string emits the low word of the full length exactly once.
+// The following UTF-8 bytes can occupy any number of owner loans.
+@export_abi
+pub fn tui_wire_string_header(size: u64, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if dst.len<5: return 0
+	dst[0]=2
+	for i in 0..<4: dst[i+1]=as_u8(size>>(i*8))
+	return 5

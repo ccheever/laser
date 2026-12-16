@@ -1,0 +1,96 @@
+from "events.lsrk" import cli_inert_event
+
+// Follow a bound list back to the property that supplies it. Index,
+// pattern and local bindings shadow earlier bindings even if untyped.
+fn cli_inert_member(tree: Slice[u32], start, use_at, name, field: u32) -> u32:
+	facets no_gc, fuel
+	var cursor=use_at
+	var list=name
+	var depth: u32=0
+	var shape: u32=0
+	while cursor>start:
+		cursor-=6
+		if tree[cursor+2]!=list: continue
+		let kind=tree[cursor]
+		if kind==2 and tree[cursor+1]>use_at:
+			list=tree[cursor+3]
+			if list==0: return 0
+			depth+=1
+		if kind==3:
+			if depth==0 or depth!=tree[cursor+4]: return 0
+			shape=tree[cursor+3]
+			break
+	if shape==0: return 0
+	var i: u32=0
+	while i<tree.len and tree[i]==4:
+		if tree[i+2]==shape and tree[i+3]==field and tree[i+5]==0:
+			let t=tree[i+4]
+			if t==5 or t==4294967295: return 26
+			if t==6: return 27
+			if t==7: return 28
+		i+=6
+	return 0
+
+fn cli_inert_type(tree: Slice[u32], start, arg: u32) -> u32:
+	let k=tree[arg]
+	if k==11 or k==14: return 26
+	if k==12: return 27
+	if k==13: return 28
+	if k==17 and tree[arg+6]==10:
+		return cli_inert_member(tree:, start:, use_at: arg, name: tree[arg+8], field: tree[arg+2])
+	return 0
+
+// One type word and one name word packed as in contract-types. Names
+// 1000..1007 refer to the eight explicit parameters. Compare only types
+// after the first use but keep its parameter names.
+@export_abi
+pub fn cli_inert_handler(tree, offsets: Slice[u32], text: Slice[u8], component, prop: u32, edit signature: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	var i: u32=0
+	while i<tree.len:
+		if tree[i]==1 and tree[i+2]==component: break
+		i=tree[i+1]
+	if i==tree.len: return 0
+	let end=tree[i+1]
+	let start=i+6
+	i=start
+	var count: u32=0
+	while i<end:
+		let kind=tree[i]
+		if kind==2 and tree[i+2]!=prop:
+			i+=6
+			continue
+		let root=i+6
+		if kind==7 and (tree[root]==10 or tree[root]==18) and tree[root+2]==prop:
+			var n: u32=0
+			var arg=root+6
+			while arg<tree[root+1]:
+				if n==8: return 0
+				let ty=cli_inert_type(tree:, start:, arg:)
+				if ty==0: return 0
+				if n>=signature.len: return -1
+				if count==0:
+					signature[n]=(ty<<16)|(1000+n)
+				else:
+					if n>=count or (signature[n]>>16)!=ty: return 0
+				n+=1
+				arg=tree[arg+1]
+			let key=tree[i+3]
+			let ctl=tree[i+5]
+			let event=text.tail(offsets[key]).take(offsets[key+1]-offsets[key])
+			let control=text.tail(offsets[ctl]).take(offsets[ctl+1]-offsets[ctl])
+			var j: u32=0
+			while true:
+				let pair=cli_inert_event(event:, control:, index: j)
+				if pair==0: break
+				if n>=signature.len: return -1
+				if count==0:
+					signature[n]=pair
+				else:
+					if n>=count or (signature[n]>>16)!=(pair>>16): return 0
+				n+=1
+				j+=1
+			if n==0 or (count!=0 and n!=count): return 0
+			count=n
+		i=tree[i+1]
+	return as_i64(count)

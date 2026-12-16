@@ -142,6 +142,7 @@ fn check<G: Game>(fs: &[Fixture<'_>], source: Option<&Content>) -> Result<(), St
     actual
 }
 include!(env!("HARVEST"));
+mod continued;
 struct Plain;
 impl Game for Plain {
     type Args = u32;
@@ -214,6 +215,7 @@ fn main() {
     );
     harness::run();
     migrations::run();
+    continued::cases(|fs| check::<continued::Continued>(fs, None));
     TRACE.with_borrow(|(n, v)| {
         println!(
             "gsc_trace {n} {}",

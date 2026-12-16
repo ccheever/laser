@@ -1,0 +1,15 @@
+// Transport a str larger than one ABI loan. Only the outer fragments
+// retain the Swift template and surrounding quotes. All cuts are between
+// UTF-8 scalars, so Debug escaping is independent in each fragment.
+@export_abi
+pub fn at_auth_fragment(first,last: bool, callback: Slice[u8], edit span: Slice[u32], edit dst: Slice[u8]) -> i64:
+	if span.len<2: return -1
+	let n=at_auth_hooks(callback:,edit dst:)
+	if n<0: return n
+	var start: u32=0
+	var end=as_u32(n)
+	if not first: start=at_distribution_before.len+1
+	if not last: end-=at_distribution_after.len+1
+	span[0]=start
+	span[1]=end
+	return n
