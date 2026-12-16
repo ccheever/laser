@@ -2075,3 +2075,16 @@ shorthand component send its original span and displayed error ID.
 Continue to supply the actual font lookup, named token, type, leaves
 and checked style responses. This service owns request and verdict
 order. It requires the caller's file observations and checked design.
+
+## Shape and expression comparison jobs
+
+### components and expressions
+
+Use shared/equality.lsrk with stage_equality in oracle/shared.py.
+cl_shape_classes calls the component type catalog for frame projections.
+ClEquality and cl_equality_begin, reply and finish replace the prior-link
+walk and class construction in components/oracle/adapter/share_new.rs.
+The original expression pairs still go to contract-syntax. The service
+needs its real structural result even when span IDs match. Preserve the
+same document revision through publication. A duplicate in the same
+owner has no insertion. Another owner retains its own entry.

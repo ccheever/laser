@@ -36,7 +36,7 @@ Lowerer region, SVG and thunk publication	callback	contract/lower/src/components
 Lowerer.fns and expression body lookup	map	contract/lower/src/collection.rs,contract/lower/src/expr.rs,contract/lower/src/states.rs	3071	published
 LowerCx role and vocabulary lookup	map	contract/lower/src/theme.rs,contract/lower/src/theme/scan.rs,contract/lower/src/vocab.rs	3068	published
 Lowerer row diagnostic and font checks	callback	contract/lower/src/fonts.rs,contract/lower/src/theme/rows.rs,contract/lower/src/theme/scan.rs	3040	published
-Lowerer shape and expression equality	callback	contract/lower/src/components.rs,contract/lower/src/components_frames.rs,contract/lower/src/sharing.rs	3033	open
+Lowerer shape and expression equality	callback	contract/lower/src/components.rs,contract/lower/src/components_frames.rs,contract/lower/src/sharing.rs	3033	published
 Theme role or color conversion	callback	contract/lower/src/theme.rs,contract/lower/src/theme/bind.rs,contract/lower/src/theme/scan.rs	2989	open
 Lowerer package component naming	callback	contract/lower/src/anatomy.rs,contract/lower/src/anatomy/platform.rs,contract/lower/src/components.rs	2848	open
 Asset byte and row windows	storage	contract/lower/src/bundled.rs,contract/lower/src/color_profile.rs,contract/lower/src/fonts.rs,contract/lower/src/icon_svg.rs,contract/lower/src/icons.rs,contract/lower/src/images.rs,contract/lower/src/sounds.rs	2655	open

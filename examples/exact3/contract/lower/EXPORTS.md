@@ -905,3 +905,33 @@ array initialized to all ones and a private broken arena. It emits
 the span or reserved verdict expected by `cl_rows_review` and appends
 a `ClBroken` for a diagnostic. Short capacity leaves both outputs
 unchanged. Phase 5 is sealed. See [the cases](shared/row_check_test.lsrk).
+
+## Component signatures and thunk comparisons
+
+Stage [shared/equality.lsrk](shared/equality.lsrk),
+[occurrences](shared/occurrences.lsrk), [expansion](shared/expansion.lsrk)
+and [base table](vendor/base/table.lsrk). Use `stage_equality` in
+[oracle/shared.py](oracle/shared.py) to select the component group's
+signature and thunk functions into `equality_ops.lsrk`.
+
+* `cl_shape_classes` compares full ordered type signatures. Follow
+  [the type projection](components/oracle/adapter/type_rows.rs)
+  for preorder kind words, arities and canonical names. Pass an
+  exclusive token end and one output word per signature. Repeated
+  ends represent empty signatures. K returns the first matching ID.
+* `cl_equality_begin` binds a `ClEquality` to a generation, document
+  and revision. Supply triples of instance, canonical span and owner
+  in thunk order, four u64 scratch words per thunk, and one u32 each
+  for predecessor and class. Keep these arrays private to the job.
+  While status is 1, compare the expressions of the two original
+  thunks at left and right with the syntax provider. Echo the pair
+  and lease to `cl_equality_reply`. The provider must implement full
+  Expr equality including nested spans. K chooses the next candidate
+  and assigns the class. Replayed and stale responses are refused.
+* At status 0 use `cl_equality_finish` with the original triples and
+  computed classes. Result zero seals the job at status 3. Read the
+  predecessor column as one-based links, zero for the first entry
+  and 4294967295 to skip a duplicate in its owner. Result 2 requests
+  capacity and 5 means invalid input. Discard failed output.
+  [The tests](shared/equality_test.lsrk) cover collisions, duplicate
+  chains, distinct owners, empty signatures and stale answers.

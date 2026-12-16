@@ -99,6 +99,15 @@ def stage_inherit(src, work):
     (work/'inherit_ops.lsrk').write_text(reachable(import_records(text),['cl_theme_inherit_partition']))
 
 
+def stage_equality(src, work):
+    group=src/'components'
+    thunks=(group/'thunks.lsrk').read_text()
+    imports=''.join(line for line in thunks.splitlines(True) if line.startswith('from '))
+    text=library()+'\n'+joined(group/'vertices.lsrk')+'\n'+joined(group/'thunks.lsrk')
+    body=reachable(import_records(text),['cl_components_type_ids','cl_sharing_thunks'])
+    (work/'equality_ops.lsrk').write_text(imports+body.replace('@export_abi\n',''))
+
+
 def stage_row_check(src, work):
     group=src/'design_rows'
     text=library()+'\n'+'\n'.join(joined(group/(key+'.lsrk')) for key in ('retention','query','services'))
@@ -168,6 +177,7 @@ def shared_checks(run, src, work, laser):
     stage_inherit(src,work)
     stage_scan(src,work)
     stage_row_check(src,work)
+    stage_equality(src,work)
     stage_forma(src,work)
     stage_style_check(src,work)
     stage_anatomy(src,work)
