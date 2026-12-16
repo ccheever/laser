@@ -11,7 +11,8 @@ import sys
 sys.path.insert(0, "oracle")
 from check import build, crate, evidence, laser, run
 from integration import summarize, copy_workspace
-from exchange import joined, providers
+from exchange import providers
+from transport import joined
 
 here = Path("mesh/oracle")
 packages = ("heightfields", "hulls", "3d")
@@ -93,11 +94,17 @@ def compare(stock, adapted):
             continue
         assert stock[name]["tests_sha256"]==adapted[name]["tests_sha256"],name
         assert stock[name]["exit"]==adapted[name]["exit"],name
+        assert [test for test,_ in stock[name]["failures"]]==[test for test,_ in adapted[name]["failures"]],name
+        # Preserve the full diagnostics and require exact normalized parity too.
         assert stock[name]["failures"]==adapted[name]["failures"],name
         assert stock[name]["totals"]==adapted[name]["totals"],name
-        if name!="3d": assert adapted[name]["exit"]==0,name
+        passed,failed,ignored=adapted[name]["totals"]
+        assert passed>0 and failed==len(adapted[name]["failures"]),name
+        assert adapted[name]["exit"]==(101 if failed else 0),name
+        if name!="3d": assert failed==0,name
+        if name in ("corpus","slide","saves"): assert ignored==0,name
     for failure,reason in adapted["3d"]["failures"]:
-        print("Stock and adapted failure",failure,reason.splitlines()[-1][:160],flush=True)
+        print("Stock and adapted failure",failure,next((line for line in reason.splitlines() if "assertion" in line),reason[:160]),flush=True)
     return report
 
 

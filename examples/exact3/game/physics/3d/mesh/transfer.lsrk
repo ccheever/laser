@@ -1,0 +1,134 @@
+from "mesh_view.lsrk" import P3MeshView
+from "shape_spans.lsrk" import P3ShapeSpan, p3_shape_span, p3_shape_append, p3_shape_find
+
+// Build the directory in one pass. Each view holds an absolute offset into
+// the same immutable table. No row escapes a failed batch.
+@export_abi
+fn p3_mesh_directory(words: Slice[u32], edit views: Slice[P3MeshView]) -> bool:
+	facets fuel
+	if words.len<3 or words[2]!=words.len or words[1]!=views.len: return false
+	var spans: Arena[P3ShapeSpan]=arena_new(0)
+	var at: u32=3
+	for list in 0..<2:
+		for i in 0..<words[list]:
+			let size=p3_shapes_item(s: words.tail(at), mesh: list==1)
+			if size==0 or size>as_u64(words.len-at): return false
+			let span=p3_shape_span(kind: list+1, ordinal: i, start: at, length: as_u32(size))
+			if not p3_shape_append(edit rows: spans, row: span, total: words.len): return false
+			at=at+span.length
+	if at!=words.len: return false
+	var slot: Arena[P3MeshView]=arena_new(0)
+	for i in 0..<views.len:
+		let index=p3_shape_find(rows: spans, hulls: words[0], kind: 2, ordinal: as_u64(i))
+		if index==spans.len: return false
+		let span=spans.at(index)
+		slot.clear()
+		if not p3_mesh_register(edit rows: slot, words:, ordinal: i, start: span.start, length: span.length): return false
+		views[i]=slot.at(0)
+	return true
+
+// A call resumes at next. Zero denotes exhaustion and has no corners.
+record P3MeshVisit:
+	next: u32
+	a: PcPoint
+	b: PcPoint
+	c: PcPoint
+
+@export_abi
+fn p3_mesh_next_leaf(frame: P3MeshFrame, s: Slice[u32], area: P3Box, start: u32) -> P3MeshVisit:
+	facets fuel
+	let m=p3_mesh_view(s)
+	let node=p3_mesh_query_triangles(s:, m:, frame:, lo: pc_point_from(area.lo), hi: pc_point_from(area.hi), start:)
+	if node>=m.nodes.count:
+		let zero=PcPoint(x: 0.0, y: 0.0, z: 0.0)
+		return P3MeshVisit(next: 0, a: zero, b: zero, c: zero)
+	let a=p3_mesh_query_corner(s:, m:, frame:, node:, j: 0)
+	let b=p3_mesh_query_corner(s:, m:, frame:, node:, j: 1)
+	let c=p3_mesh_query_corner(s:, m:, frame:, node:, j: 2)
+	return P3MeshVisit(next: node+1, a:, b:, c:)
+
+// No Rust cursor arithmetic or list parsing. A count is checked against
+// the entire reader, even if the current loan ends after the count.
+// The caller passes whole words except at the end of the input.
+record P3MeshInput:
+	lists: u32
+	vertices: u32
+	triangles: u32
+	left: u64
+	taken: u32
+	written: u32
+	error: u64
+
+@export_abi
+fn p3_mesh_read(src: Slice[u8], available: u64, edit block: Slice[u32], edit state: P3MeshInput) -> u32:
+	facets fuel
+	requires state.lists<=2
+	state.taken=0
+	state.written=0
+	state.error=0
+	if as_u64(src.len)>available or block.len<src.len/4: return 7
+	if src.len<4 and available>=4: return 7
+	if state.lists==2 and state.left==0: return 0
+	for i in 0..<src.len/4:
+		let word=src.read_u32_le(state.taken)
+		state.taken=state.taken+4
+		if state.left==0:
+			if as_u64(word)>available-as_u64(state.taken):
+				state.error=as_u64(state.taken-4)
+				return 2
+			if state.lists==0: state.vertices=word
+			else: state.triangles=word
+			state.lists=state.lists+1
+			state.left=3*as_u64(word)
+		else:
+			block[state.written]=word
+			state.written=state.written+1
+			state.left=state.left-1
+		if state.lists==2 and state.left==0: return 0
+	if available-as_u64(state.taken)>=4: return 8
+	state.error=available
+	return 1
+
+// Word ordinals fit the sealed store. The byte count need not fit u32.
+// Return the next ordinal and the initialized byte prefix of the loan.
+@export_abi
+fn p3_mesh_write(s: Slice[u32], start: u32, edit dst: Slice[u8]) -> P3Span:
+	facets fuel
+	requires dst.len>=4
+	let m=p3_mesh_view(s)
+	let split=1+3*m.vertices.count
+	let end=split+1+3*m.triangles.count
+	var index=start
+	var used: u32=0
+	for i in 0..<dst.len/4:
+		if index>=end: break
+		var value=m.vertices.count
+		if index==split: value=m.triangles.count
+		else if index>split: value=s[m.triangles.start+(index-split-1)]
+		else if index>0: value=s[m.vertices.start+(index-1)]
+		used=gd_put(edit dst:, at: used, kind: 3, bits: as_u64(value))
+		index=index+1
+	return P3Span(start: index, count: used)
+
+// The external math API borrows repr(C) vectors. K chooses the span,
+// decodes every component and writes typed rows for the host conversion.
+@export_abi
+fn p3_mesh_vectors(s: Slice[u32], normal: bool, edit rows: Slice[GMV3]) -> bool:
+	facets fuel
+	let m=p3_mesh_view(s)
+	var span=m.vertices
+	if normal: span=m.normals
+	if rows.len!=span.count: return false
+	for i in 0..<rows.len:
+		rows[i]=p3_mesh_vec(s:, at: span.start+3*i)
+	return true
+
+// Rust's native zero tie on AArch64 selects the sign by the extremum.
+// The x86 optimized probe selects the second equal argument.
+@export_abi
+fn p3_mesh_extreme(a, b: f32, high, arm: bool) -> f32:
+	if arm and a==0.0 and b==0.0:
+		if high: return f32_from_bits(f32_to_bits(a)&f32_to_bits(b))
+		return f32_from_bits(f32_to_bits(a)|f32_to_bits(b))
+	if high: return gm_max(a: b, b: a)
+	return gm_min(a: b, b: a)

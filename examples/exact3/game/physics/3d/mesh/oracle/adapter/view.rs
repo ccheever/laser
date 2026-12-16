@@ -1,10 +1,11 @@
-// A placed mesh keeps the same immutable words alive across callbacks.
-// Source patches have ghost support triangles outside their visible tree.
+// The owner of a placed range keeps its immutable words alive across
+// callbacks. Source support faces use a different transient tree.
 #[derive(Clone, Debug)]
 pub(super) struct Loan {
     words: Shared<Vec<u32>>,
     view: Option<k::P3MeshView>,
 }
+
 impl std::ops::Deref for Loan {
     type Target = [u32];
 
@@ -15,6 +16,7 @@ impl std::ops::Deref for Loan {
         }
     }
 }
+
 impl PartialEq for Loan {
     fn eq(&self, other: &Self) -> bool {
         **self == **other
@@ -24,20 +26,22 @@ impl PartialEq for Loan {
 #[derive(Clone, Debug, PartialEq)]
 pub struct TriMesh3D {
     pub(super) store: Loan,
-    vertices: Vec<V>,
+    // Vec3 is a foreign type. The public Rust signature borrows &[Vec3].
+    vertices: Box<[V]>,
+    #[cfg(test)]
     triangles: Vec<[u32; 3]>,
     #[cfg(test)]
-    normals: Vec<V>,
+    normals: Box<[V]>,
 }
 
 impl TriMesh3D {
     fn project(store: Vec<u32>) -> Self {
-        Self::bind(Shared::new(store), false, 0)
+        let view = k::p3_mesh_publish(&store, false, 0).unwrap();
+        assert_ne!(view.length, 0);
+        Self::bind(Shared::new(store), view)
     }
 
-    pub(super) fn bind(words: Shared<Vec<u32>>, table: bool, ordinal: u64) -> Self {
-        let view = k::p3_mesh_publish(&words, table, ordinal).unwrap();
-        assert_ne!(view.length, 0);
+    pub(super) fn bind(words: Shared<Vec<u32>>, view: k::P3MeshView) -> Self {
         Self::borrow(Loan { words, view: Some(view) })
     }
 
@@ -45,20 +49,33 @@ impl TriMesh3D {
         Self::borrow(Loan { words: Shared::new(words), view: None })
     }
 
-    // Typed projections exist solely for topology() and the stock normal test.
     fn borrow(store: Loan) -> Self {
-        let v = k::p3_mesh_topology(&store, false).unwrap();
-        let t = k::p3_mesh_topology(&store, true).unwrap();
-        let vectors = |at: usize, n: u32| {
-            store[at..].chunks_exact(3).take(n as usize).map(|p| {
-                V::new(f32::from_bits(p[0]), f32::from_bits(p[1]), f32::from_bits(p[2]))
-            }).collect()
+        let vectors = |normal| {
+            let span = k::p3_mesh_topology(&store, normal).unwrap();
+            let mut rows = vec![k::GMV3::default(); span.count as usize];
+            assert!(k::p3_mesh_vectors(&store, normal, &mut rows).unwrap());
+            rows.into_iter().map(|p| V::new(p.x, p.y, p.z)).collect()
         };
-        let vertices = vectors(v.start as usize, v.count);
-        let triangles = store[t.start as usize..].chunks_exact(3).take(t.count as usize)
-            .map(|p| p.try_into().unwrap()).collect();
+        let vertices = vectors(false);
         #[cfg(test)]
-        let normals = vectors(t.start as usize + 3 * t.count as usize, t.count);
-        Self { vertices, triangles, #[cfg(test)] normals, store }
+        let normals = vectors(true);
+        #[cfg(test)]
+        let triangles = Self::faces(&store).to_vec();
+        Self { vertices, #[cfg(test)] triangles, #[cfg(test)] normals, store }
+    }
+
+    fn faces(store: &[u32]) -> &[[u32; 3]] {
+        let span = k::p3_mesh_topology(store, true).unwrap();
+        &store[span.start as usize..].as_chunks::<3>().0[..span.count as usize]
+    }
+
+    pub fn topology(&self) -> (&[V], &[[u32; 3]]) {
+        (&self.vertices, Self::faces(&self.store))
+    }
+
+    pub fn triangle_clusters(&self) -> Vec<u32> {
+        let mut ids = vec![0; Self::faces(&self.store).len()];
+        assert_eq!(k::p3_mesh_clusters(&self.store, &mut ids).unwrap(), 0);
+        ids
     }
 }

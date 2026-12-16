@@ -23,7 +23,14 @@
           "became": "true",
           "result": "refused"
         }
-      ]
+      ],
+      "inputs": {
+        "source": "beb35160c9e98a887b555e3816555f68e8cade0d3b594beb67e50a1baac7f419",
+        "driver": "32cb754c23c04838ab977f98bb0ccc360f2be7cc163e02bef6105b26a698e757",
+        "files": "758761fa2232f33d995a8e84e1eb93c5e1f74e476bf27ace3f4ac13819c54658",
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
+      }
     },
     "mesh/exchange/directory.lsrk": {
       "sha256": "fd9e0d5c5b5f2dcefdbeb2646baba16bb63e38ecedafb168d11d9667fc0f28c0",
@@ -535,7 +542,14 @@
           "became": "false",
           "result": "refused"
         }
-      ]
+      ],
+      "inputs": {
+        "source": "c4b3d1c1e66779cbbced6230e6d4adb2fb37d41b1bc7f418db726d3f391a5914",
+        "driver": "551263f4c43474dbb2fa2a32d8f1ceabc3db27b3bbae7794e34fa1285dc3db69",
+        "files": "d0f0587764ded1f54c12ed4e9d90d62271e3175e491ad3219a5b2f3d46285358",
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
+      }
     },
     "mesh/exchange/placed.lsrk": {
       "sha256": "4097acd82fb4bd1367cb8a0864130649749d308cc17ecccf7fea1f89f40a7524",
@@ -687,7 +701,14 @@
           "became": "0",
           "result": "refused"
         }
-      ]
+      ],
+      "inputs": {
+        "source": "c4b3d1c1e66779cbbced6230e6d4adb2fb37d41b1bc7f418db726d3f391a5914",
+        "driver": "551263f4c43474dbb2fa2a32d8f1ceabc3db27b3bbae7794e34fa1285dc3db69",
+        "files": "bf2b0d28002236c2513351baa1e31dbd7a96efeb68247022b42c8004da3cd3ec",
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
+      }
     },
     "mesh/exchange/regions.lsrk": {
       "sha256": "42155b9ff29e79bc698e2f70c4de22e58cec2b6d483d6539cf751cfab49d8099",
@@ -809,7 +830,269 @@
           "became": "0",
           "result": "refused"
         }
-      ]
+      ],
+      "inputs": {
+        "source": "c4b3d1c1e66779cbbced6230e6d4adb2fb37d41b1bc7f418db726d3f391a5914",
+        "driver": "551263f4c43474dbb2fa2a32d8f1ceabc3db27b3bbae7794e34fa1285dc3db69",
+        "files": "8be35c76d8411afd229fc09611457f89154586cb4418e7b2d7fdde87078f5318",
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
+      }
+    },
+    "mesh/transfer.lsrk": {
+      "sha256": "c81eceb611c39d05a9936dab26a66bd4d762de019741d170cad7a1bb20eb88ad",
+      "tried": 40,
+      "refused": 40,
+      "equivalent": 0,
+      "results": [
+        {
+          "line": "9",
+          "was": "<",
+          "became": "<=",
+          "result": "refused"
+        },
+        {
+          "line": "9",
+          "was": "or",
+          "became": "and",
+          "result": "refused"
+        },
+        {
+          "line": "12",
+          "was": "<",
+          "became": "<=",
+          "result": "refused"
+        },
+        {
+          "line": "13",
+          "was": "<",
+          "became": "<=",
+          "result": "refused"
+        },
+        {
+          "line": "15",
+          "was": "false",
+          "became": "true",
+          "result": "refused"
+        },
+        {
+          "line": "15",
+          "was": "size==0 or size>as_u64(words.len-at)",
+          "became": "false",
+          "result": "refused"
+        },
+        {
+          "line": "15",
+          "was": ">",
+          "became": ">=",
+          "result": "refused"
+        },
+        {
+          "line": "17",
+          "was": "not p3_shape_append(edit rows: spans, row: span, total: words.len)",
+          "became": "false",
+          "result": "refused"
+        },
+        {
+          "line": "17",
+          "was": "false",
+          "became": "true",
+          "result": "refused"
+        },
+        {
+          "line": "19",
+          "was": "false",
+          "became": "true",
+          "result": "refused"
+        },
+        {
+          "line": "21",
+          "was": "<",
+          "became": "<=",
+          "result": "refused"
+        },
+        {
+          "line": "28",
+          "was": "true",
+          "became": "false",
+          "result": "refused"
+        },
+        {
+          "line": "42",
+          "was": "node>=m.nodes.count",
+          "became": "true",
+          "result": "refused"
+        },
+        {
+          "line": "65",
+          "was": "<=",
+          "became": "<",
+          "result": "refused"
+        },
+        {
+          "line": "69",
+          "was": "as_u64(src.len)>available or block.len<src.len/4",
+          "became": "true",
+          "result": "refused"
+        },
+        {
+          "line": "69",
+          "was": "as_u64(src.len)>available or block.len<src.len/4",
+          "became": "false",
+          "result": "refused"
+        },
+        {
+          "line": "70",
+          "was": "and",
+          "became": "or",
+          "result": "refused"
+        },
+        {
+          "line": "71",
+          "was": "==",
+          "became": "!=",
+          "result": "refused"
+        },
+        {
+          "line": "71",
+          "was": "and",
+          "became": "or",
+          "result": "refused"
+        },
+        {
+          "line": "75",
+          "was": "==",
+          "became": "!=",
+          "result": "refused"
+        },
+        {
+          "line": "76",
+          "was": ">",
+          "became": ">=",
+          "result": "refused"
+        },
+        {
+          "line": "79",
+          "was": "state.lists==0",
+          "became": "false",
+          "result": "refused"
+        },
+        {
+          "line": "79",
+          "was": "state.lists==0",
+          "became": "true",
+          "result": "refused"
+        },
+        {
+          "line": "87",
+          "was": "and",
+          "became": "or",
+          "result": "refused"
+        },
+        {
+          "line": "88",
+          "was": "available-as_u64(state.taken)>=4",
+          "became": "true",
+          "result": "refused"
+        },
+        {
+          "line": "88",
+          "was": "available-as_u64(state.taken)>=4",
+          "became": "false",
+          "result": "refused"
+        },
+        {
+          "line": "97",
+          "was": ">=",
+          "became": ">",
+          "result": "refused"
+        },
+        {
+          "line": "104",
+          "was": "index>=end",
+          "became": "false",
+          "result": "refused"
+        },
+        {
+          "line": "104",
+          "was": "index>=end",
+          "became": "true",
+          "result": "refused"
+        },
+        {
+          "line": "106",
+          "was": "==",
+          "became": "!=",
+          "result": "refused"
+        },
+        {
+          "line": "106",
+          "was": "index==split",
+          "became": "true",
+          "result": "refused"
+        },
+        {
+          "line": "107",
+          "was": "index>split",
+          "became": "true",
+          "result": "refused"
+        },
+        {
+          "line": "120",
+          "was": "normal",
+          "became": "true",
+          "result": "refused"
+        },
+        {
+          "line": "120",
+          "was": "normal",
+          "became": "false",
+          "result": "refused"
+        },
+        {
+          "line": "122",
+          "was": "<",
+          "became": "<=",
+          "result": "refused"
+        },
+        {
+          "line": "130",
+          "was": "and",
+          "became": "or",
+          "result": "refused"
+        },
+        {
+          "line": "130",
+          "was": "==",
+          "became": "!=",
+          "result": "refused"
+        },
+        {
+          "line": "130",
+          "was": "arm and a==0.0 and b==0.0",
+          "became": "true",
+          "result": "refused"
+        },
+        {
+          "line": "131",
+          "was": "high",
+          "became": "true",
+          "result": "refused"
+        },
+        {
+          "line": "133",
+          "was": "high",
+          "became": "false",
+          "result": "refused"
+        }
+      ],
+      "inputs": {
+        "source": "972c749d8616c713c70e5541862a8a3769b1c24b0451c0b21a7cef0ee568dabe",
+        "driver": "0a5befb20f6ffc4ad5e646a8984b5fdfb6698ab6e61d1a6dbe23b2e93f6c6437",
+        "files": "2bd70281b65f25af83419f26de27703e9c7ce3ddf1f66e07bd21c9a131c690c4",
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
+      }
     }
   }
 }

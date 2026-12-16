@@ -2,14 +2,11 @@
 from pathlib import Path
 import csv
 import hashlib
-import json
 import os
 import re
-import shutil
-import subprocess
 import sys
 sys.path.insert(0,"oracle")
-from check import build, evidence, laser, run, wasm_linker
+from check import build, laser, run, wasm_linker
 from exchange import joined
 from contacts import checks
 
@@ -94,20 +91,6 @@ def test(path):
         Path.read_text=read
 
 
-def sweep(path):
-    work=build/("mutate-"+path.stem)
-    work.mkdir(exist_ok=True)
-    shutil.copyfile(path,work/path.name)
-    env=dict(os.environ,P3_ROOT=str(Path.cwd()),P3_BUILD=str(build/("fault-"+path.stem)),PYTHONDONTWRITEBYTECODE="1")
-    Path(env["P3_BUILD"]).mkdir(exist_ok=True)
-    cmd='if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; cd "$P3_ROOT" && python3 -B mesh/oracle/sweep.py test '+str(path)
-    args=["kmutate",str(work/path.name),"--root",str(work),"--run",cmd,"--max","150","--jobs","1","--timeout","180","--out",str(build/(path.stem+".tsv"))]
-    proc=subprocess.run(args,env=env)
-    assert proc.returncode in (0,1)
-    counts=review(path)
-    assert proc.returncode==int(counts["equivalent"]>0)
-
-
 def review(path):
     with Path("mesh/mutation-survivors.tsv").open() as stream:
         notes=csv.DictReader(stream,delimiter="\t")
@@ -129,19 +112,6 @@ def review(path):
                 results=[{k:r[k] for k in ("line","was","became","result")} for r in rows])
 
 
-def record():
-    report={key:evidence[key] for key in ("exact3","compiler","rustc","host")}
-    report["command"]="./check.sh sweep"
-    report["files"]={str(path):review(path) for path in paths}
-    Path("mesh/sweep.json").write_text(json.dumps(report,indent=2)+"\n")
-
-
-
 if __name__=="__main__":
-    if sys.argv[1:2]==["test"]:
-        test(Path(sys.argv[2]))
-    elif sys.argv[1:]==["record"]:
-        record()
-    else:
-        for path in paths:
-            if not sys.argv[1:] or path.stem in sys.argv[1:]: sweep(path)
+    assert sys.argv[1]=="test"
+    test(Path(sys.argv[2]))
