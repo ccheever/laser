@@ -215,7 +215,7 @@ def install(root):
     install_mount(mount)
     install_settings(directory)
     from .image_overlay import install_image
-    install_image(state, directory, replace)
+    install_image(state, directory, replace, session_abi=True)
     install_boot_order(mount)
     replace(mount, "    if const { SELECT & crate::WINDOWS == 0 }", "\n}", """
     if port::native::ffi::cp_session_parent(SELECT, u32::MAX, &[], &[]).unwrap() == 0 {
@@ -351,13 +351,15 @@ impl Session {
     from .run_overlay import install_run
     install_run(state, directory)
     from .timer_overlay import install_table
-    install_table(state, directory, replace)
+    install_table(state, directory, replace, session_abi=True)
     from .style_overlay import install_styles
     install_styles(state, directory, replace)
     from .region_overlay import install_region_loans
     install_region_loans(state, directory, replace)
     from .live_overlay import install_snapshot
-    install_snapshot(root, replace)
+    install_snapshot(root, replace, session_abi=True)
+    from clocks.oracle.pages import install_pages
+    install_pages(root)
     from .write_overlay import install_writers
     install_writers(state, directory, replace)
     from .state_overlay import install_state

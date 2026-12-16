@@ -174,6 +174,7 @@ include!("changes.rs");
 include!("urls.rs");
 include!("answers.rs");
 include!("door.rs");
+include!("data_reads.rs");
 include!("effects.rs");
 include!("agenda.rs");
 include!("region_work.rs");
@@ -198,6 +199,7 @@ fn main() {
     window_commands();
     reply_order::cases();
     reply_door::cases();
+    data_reads::cases();
     effect_cases::cases();
     finish_cases::cases();
     named_root_turns();

@@ -1202,3 +1202,15 @@ NULs, line breaks and Unicode. The first call supplies one byte too
 little and leaves the buffer intact. Operation 157 returns the
 one-based argument loan, or zero to return BadParam with the
 original index and pc.
+
+## Data access from Image
+
+Image supplies callbacks for mutation, mutation_failure,
+resource_failure and resource through the K cursor in image.lsrk.
+See EXPORTS.md in the crate root for request and result tags.
+The mutation flag is true only for a present Option payload.
+Ordinary graph reads use full-width cell ids. Resource parts go
+through a u32 SlotsId, with the original pc carried into a refusal.
+The aggregate loan follows the slot read so a projected value keeps
+its subscription. The adapter lends typed values and question maps.
+Oracle op 158 checks both the answer and ordered provider calls.

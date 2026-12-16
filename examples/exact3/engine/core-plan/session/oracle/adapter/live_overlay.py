@@ -3,7 +3,7 @@ from pathlib import Path
 import shutil
 
 
-def install_snapshot(root, replace):
+def install_snapshot(root, replace, *, session_abi=False):
     source = root / "src/live_time.rs"
     shutil.copyfile(Path(__file__).with_name("live_bridge.rs"), root / "src/live_bridge.rs")
     replace(source, "#[derive(Clone)]\npub(crate) struct LiveTimes", "fn dispatch(",
@@ -15,8 +15,15 @@ def install_snapshot(root, replace):
         self.snapshot.query(4, &mut [bits(id), 0, 0, 0])
     }
 """)
-    replace(source, "#[derive(Clone, Debug, PartialEq)]\npub struct TimeContext", " {",
-            "#[derive(Clone, Debug)]\npub struct TimeContext")
+    if session_abi:
+        replace(source, "#[derive(Clone, Debug, PartialEq)]\npub struct TimeContext", " {",
+                "#[derive(Clone, Debug)]\npub struct TimeContext")
+    else:
+        # Standalone clocks has its own public TimeContext equality
+        # and effect driver. It borrows only the immutable snapshot.
+        bridge = root / "src/live_bridge.rs"
+        body = bridge.read_text()
+        bridge.write_text(body[body.index("#[allow(unused_imports, dead_code)]"):])
     text = source.read_text()
     for old, new in [
         ("let mut sizes = [0; 3];", "let old = self.snapshot.lend()?;\n        let mut sizes = [0; 3];"),
@@ -31,6 +38,8 @@ def install_snapshot(root, replace):
         assert old in text, old
         text = text.replace(old, new)
     source.write_text(text)
+    if not session_abi:
+        return
     replace(source, "        let mut cursor = [0; 5];", "        dispatch(k::cp_clocks_layout(&rows, 0, &mut sizes))?", """        let mut cursor = [0; 5];
         let mut call = [0; 8];
         assert!(k::cp_present_open(1, 2, &mut call).unwrap());

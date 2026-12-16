@@ -367,6 +367,10 @@ mod guard_test {
     def callback(name):
         start = image.index("    fn " + name + "(")
         return image[start:image.index("\n    }", start)+6]
+    (work / "data_callbacks.rs").write_text(
+        "impl<const DATA:bool> Reader<'_, DATA> {\n" +
+        "\n".join(callback(name) for name in ["mutation", "mutation_failure", "resource_failure", "resource"]) +
+        "\n}\n")
     (work / "image.rs").write_text("""
 mod image {
     use exact_plan::SlotsId;
@@ -729,7 +733,7 @@ fn validate<const DATA: bool>(scope: &SendProbe) -> Result<(), exact_core_plan::
     state_inputs.fixtures(pin, work)
     maximum, = re.findall(r"^pub const MAX_CLOCK: .*?;", state, re.M)
     (work / "max_clock.rs").write_text(maximum + "\n")
-    for name in ["harvest.rs", "boot_reference.rs", "queues.rs", "turns.rs", "live.rs", "site.rs", "canonical.rs", "components.rs", "visits.rs", "order.rs", "parameters.rs", "pages.rs", "gates.rs", "intents.rs", "reads.rs", "settings.rs", "viewport_cases.rs", "viewport.rs", "mount.rs", "boot_order.rs", "parent.rs", "marked.rs", "forward_cases.rs", "changes.rs", "urls.rs", "answers.rs", "door.rs", "effects.rs","agenda.rs","region_work.rs","values.rs"]:
+    for name in ["harvest.rs", "boot_reference.rs", "queues.rs", "turns.rs", "live.rs", "site.rs", "canonical.rs", "components.rs", "visits.rs", "order.rs", "parameters.rs", "pages.rs", "gates.rs", "intents.rs", "reads.rs", "settings.rs", "viewport_cases.rs", "viewport.rs", "mount.rs", "boot_order.rs", "parent.rs", "marked.rs", "forward_cases.rs", "changes.rs", "urls.rs", "answers.rs", "door.rs", "data_reads.rs", "effects.rs","agenda.rs","region_work.rs","values.rs"]:
         shutil.copy(Path(__file__).with_name(name), work)
     shutil.copy(Path(__file__).with_name("adapter") / "params.rs", work)
     shutil.copy(Path(__file__).with_name("adapter") / "forward.rs", work)

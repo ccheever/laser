@@ -947,3 +947,12 @@ EDITS.update({
     'scope_middle': ('let middle=b" refused: "', 'let middle=b" refused! "'),
     'scope_size': ('if total>as_u64(dst.len): return total', 'if total>=as_u64(dst.len): return total'),
 })
+
+EDITS.update({
+    'query_disabled': ('if kind<=1: cursor[0]=11','if kind<1: cursor[0]=11'),
+    'query_failed': ('if reply==2: cursor[0]=12','if reply!=2: cursor[0]=12'),
+    'query_book': ('else if not book: cursor[0]=8','else if book: cursor[0]=8'),
+    'query_address': ('request==4 and cell>0xffffffff','request==4 and cell>=0xffffffff'),
+    'query_aggregate': ('else if kind==4: cursor[0]=7','else if kind!=4: cursor[0]=7'),
+    'query_trap': ('if reply==0: cursor[0]=9','if reply==0: cursor[0]=10'),
+})

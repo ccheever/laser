@@ -788,3 +788,23 @@ An empty word slice and empty text select MissingRouter.
 The function returns the byte length, CE_SPACE for retry with a
 larger buffer or CE_BAD for malformed input. Publish bytes only on
 success. See session/oracle/adapter/timer_wire.rs for tag projection.
+
+## Session consumers of clocks and data
+
+The combined library exposes the clocks group's `cp_clocks_context_chunk`,
+`cp_clocks_stage_stream`, `cp_live_times_stage_context`,
+`cp_clocks_format_status` and `cp_clocks_boot_error`. For long keys,
+start with two zero u32 words and a 704-byte tail. Lend consecutive
+pairs of old and new chunks to `cp_clocks_context_chunk` and keep
+both buffers until `cp_clocks_stage_stream` returns. The registered
+session evaluator also supplies the nested trap for `cp_timer_boot_error`.
+
+`cp_session_data_read` opens a three-word request, kind and address
+cursor. Kinds 0 through 3 read a mutation, its failed flag, its
+failure and a resource failure. Kinds 4 through 12 are the resource
+parts in declaration order. Return each request's tag, result and
+cell via `cp_session_data_answer`. Address requests 1 through 4
+precede graph read 5 or slot read 6. Only a successful Value slot
+can request aggregate 7. Result 8 means malformed, 9 propagates the
+slot trap, 10 returns the value, 11 and 12 return false and true,
+and 13 returns the aggregate. Zero rejects an invalid reply.

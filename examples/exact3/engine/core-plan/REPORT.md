@@ -11,7 +11,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead keeps session
-with 4,009 production K lines. The index handoff preserves 1,770
+with 4,063 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
 group is ready. Shared modules contain 2,574 production lines.
 Eighteen collaborator directories have landed through aa4e82d684. The
@@ -1803,3 +1803,13 @@ validate. The initial joined check reported `K line 24840: mixed
 indentation` at admission/direct.lsrk. The join now converts
 two-space levels to tabs in the generated source only. The new
 combined check is pending.
+
+## Image data callbacks
+
+The four pinned methods added 3,328 observations for 22,482 in all.
+Before the intake, native three-arm and wasm32 passed 458/458 each.
+Wasm32 LEAN certified 8,053/10,995 sites. The new intake passes
+the full adapter metadata check and portable verification of
+28,928 joined lines. The merged replay, mutation checks and
+integrated run are pending. The book, graph, typed values and
+external evaluator still come from Rust. No rung change.

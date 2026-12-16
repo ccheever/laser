@@ -2013,3 +2013,23 @@ private pair of u32 inputs for explicit write attribution keeps its
 original range check. The new provider also exercises every available
 action parameter and misses at arity and u16::MAX. K now formats
 the router refusal before the borrowed journal line is published.
+
+## Data reads from the evaluator
+
+The oracle extracts all four Image methods from the pin. The
+substitute graph, data book, failure lookup and slot provider record
+calls. Thirteen queries cross all 256 combinations of data support,
+book, address, width, aggregate, read, option and question flags.
+The graph method in exact-core/src/demand/bindings.rs checks that
+the slot exists before subscribing. The existing K image selection
+and read set implement that order. Resource reads must use the
+lexical slot path instead. A successful Value read may be replaced
+by an aggregate after subscribing. K controls both paths and their
+failure precedence. The Rust book and graph still supply typed loans.
+
+The standalone clocks adapter imports the same Image methods through
+its own ABI. It still uses its own derived TimeContext equality,
+effect driver and boot diagnostic. In the complete session the
+shared clock cursor and nested evaluator diagnostics take those
+roles. The combined overlay now installs the clocks group's long
+key loan provider as well.

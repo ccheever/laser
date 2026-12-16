@@ -257,3 +257,45 @@ pub fn test_cp_scope_index() -> bool:
 	if cp_session_param_loan(index: 0xffff, count: 65536)!=65536: return false
 	if cp_session_param_loan(index: 0x10000, count: 65537)!=0: return false
 	return cp_session_param_loan(index: 0xffff, count: 65535)==0
+
+fn cp_data_query_trace(edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let m=as_u32(msg[1])
+	var c: FixedArray[u64,3]=fixed_new()
+	var op=cp_session_data_read(kind: as_u32(msg[0]), data: (m&1)!=0, book: (m&2)!=0, edit cursor: c.as_mut_slice())
+	var order: u64=0
+	while op>=1 and op<=7:
+		order=order*10+as_u64(op)
+		var reply: u32=1
+		if op==3: reply=as_u32((m&4)!=0)
+		else if op==5:
+			reply=0
+			if (m&32)!=0: reply=1+as_u32((m&64)!=0)
+		else if op==6: reply=as_u32((m&32)!=0)
+		else if op==7: reply=as_u32((m&16)!=0)
+		op=cp_session_data_answer(request: op, reply:, cell: msg[2], edit cursor: c.as_mut_slice())
+	if op==0: return 8
+	msg[0]=as_u64(op)
+	msg[1]=order
+	return 0
+
+pub fn test_cp_data_query_cursor() -> bool:
+	facets no_gc, fuel
+	var c: FixedArray[u64,3]=fixed_new()
+	if cp_session_data_read(kind: 13, data: true, book: true, edit cursor: c.as_mut_slice())!=8: return false
+	if cp_session_data_read(kind: 4, data: true, book: true, edit cursor: c.as_mut_slice().take_mut(2))!=8: return false
+	if cp_session_data_read(kind: 4, data: true, book: true, edit cursor: c.as_mut_slice())!=4: return false
+	if cp_session_data_answer(request: 4, reply: 2, cell: 0, edit cursor: c.as_mut_slice())!=0: return false
+	if cp_session_data_answer(request: 4, reply: 1, cell: 3, edit cursor: c.as_mut_slice())!=6: return false
+	for i in 6..<8:
+		if cp_session_data_answer(request: i, reply: 1, cell: 2, edit cursor: c.as_mut_slice())!=0: return false
+		if cp_session_data_answer(request: i, reply: 2, cell: 3, edit cursor: c.as_mut_slice())!=0: return false
+		let next=cp_session_data_answer(request: i, reply: 1, cell: 3, edit cursor: c.as_mut_slice())
+		if i==6 and next!=7: return false
+		if i==7 and next!=13: return false
+		if cp_session_data_answer(request: i, reply: 1, cell: 3, edit cursor: c.as_mut_slice())!=0: return false
+	if cp_session_data_read(kind: 2, data: true, book: false, edit cursor: c.as_mut_slice())!=2: return false
+	if cp_session_data_answer(request: 2, reply: 1, cell: 0x100000000, edit cursor: c.as_mut_slice())!=5: return false
+	if cp_session_data_answer(request: 5, reply: 2, cell: 0, edit cursor: c.as_mut_slice())!=0: return false
+	if cp_session_data_answer(request: 5, reply: 3, cell: 0x100000000, edit cursor: c.as_mut_slice())!=0: return false
+	return cp_session_data_answer(request: 5, reply: 2, cell: 0x100000000, edit cursor: c.as_mut_slice())==10
