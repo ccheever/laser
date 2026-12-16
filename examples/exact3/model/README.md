@@ -168,7 +168,7 @@ dependencies through the matching Cargo artifact messages.
 The compiler does not report a revision. The pin is a declaration from
 the tool provider. Executable hashes identify what actually ran.
 
-The last clean run used K `378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe`,
+The last clean run used K `3214567e49a7c269f30b969994aa3e2fde1541a2`,
 `rustc 1.100.1 (20ddd0171 2026-11-25)` and
 `cargo 1.100.1 (3acc79c0c 2026-11-05)`.
 

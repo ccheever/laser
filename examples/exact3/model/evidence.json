@@ -1,9 +1,9 @@
 {
   "cargo_version": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
-  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "compiler_pin_source": "K_PIN",
-  "compiler_sha256": "eef968f6c544805048be16bf42d0bb0e38aef63bc918c52cd56539f281a60e2e",
-  "lean_checker_sha256": "7f8776d19d37df5f192080736deca61228501989e6ec47b3d5a6700db308fb33",
+  "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
+  "lean_checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
   "reference_manifest_sha256": "bd0e679bf7f615fa867cf494c388335d50f79ef3637a06725d1a9d61de2d26ab",
   "rust_files_checked": 27,
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
@@ -21,8 +21,8 @@
         "bash oracle/native.sh vectors codec loans search cap",
         "laser build model.lsrk --release --lean --target=wasm32 -o model.wasm"
       ],
-      "lean_approved": 1127,
-      "lean_residual": 1325,
+      "lean_approved": 1153,
+      "lean_residual": 1299,
       "verified": true,
       "verified_fns": 24,
       "total_fns": 141,
@@ -85,7 +85,7 @@
         "cargo test --release --offline --locked -p exact-explore"
       ],
       "carrier_comparisons": 52,
-      "model_object_sha256": "3e6d0b1739ca30579206d46ad4dc923acdf267c25a44623ad4a07aedfa3cf792",
+      "model_object_sha256": "a2344065db8b5824116d58fd46a6e42b24de83fdf1a30db5d7c2525685febb63",
       "model_tests": 58,
       "exact_explore_tests": 2,
       "states": 7589,
