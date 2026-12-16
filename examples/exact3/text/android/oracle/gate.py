@@ -1,4 +1,5 @@
-import source, fixtures
+import source, fixtures, native, integrate, wasm, mutations, vendor
+from concurrent.futures import ThreadPoolExecutor
 import json, os, platform, subprocess, sys, re, hashlib
 from pathlib import Path
 
@@ -10,7 +11,7 @@ e = dict(ok=False, host=platform.platform())
 def run(*args, cwd=out, **kw):
     p = subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,text=True,**kw)
     if p.returncode:
-        print(p.stdout[-3000:])
+        print(p.stdout[:1600],p.stdout[-600:])
         p.check_returncode()
     return p.stdout
 
@@ -43,14 +44,18 @@ def test(code):
     src.write_text(code)
     r=json.loads(run(laser,'test',src,'--pilot-fuel','200000000','--json'))
     assert r['ok'] and r['passed'] and r['entry_errors']==0 and len(r['entries'])==1
+    assert r['entries'][0]['path']==str(src) and not r['failed'] and not r['fuel_exhausted']
+    assert all(t['status']=='passed' for t in r['entries'][0]['tests'])
     assert r['entries'][0]['status']=='complete' and len(r['entries'][0]['tests'])==r['passed']
     assert set(r['arms'])=={'native-o3','native-asan-ubsan','pilot'}
     return {k:r[k] for k in ('arms','passed','failed')}
 
 def main():
+    if mode not in ('check','build','bench','harvest','codec','replay'):
+        raise SystemExit('usage: check.sh [build|bench|replay|codec|wasm|harvest]')
     src=source.portable()
     if mode=='codec': print(test(source.private(src)+source.join('session').split('\n\tfn step(')[0]+suite()+fixtures.replay())); return
-    if mode=='replay': print(test(source.owner()+suite()+fixtures.replay()+fixtures.sessions())); return
+    if mode=='replay': print(test(source.checks(source.owner())+suite()+fixtures.replay()+fixtures.sessions())); return
     path=out/'android.lsrk'
     path.write_text(src)
     e['rung1']={'commands':['laser verify android.lsrk --lean --json','laser build android.lsrk --release --lean --emit-abi . --static-lib libandroid.a']}
@@ -62,28 +67,84 @@ def main():
     owned=out/'owned.lsrk'
     owned.write_text(source.owner())
     run(laser,'build',owned,'--owner','TaSession','--release','--lean','--emit-abi',out,'--static-lib',out/'libowned.a')
+    v=json.loads(run(laser,'verify',owned,'--lean','--json'))
+    assert v['ok'] and v['lean_certify_ok']
+    a,t=v['lean_approved_sites'],v['lean_total_sites']
+    e['rung1']['owner']=dict(approved=a,residual=t-a)
+    e['rung1']['commands']+=['laser verify owned.lsrk --lean --json',
+        'laser build owned.lsrk --owner TaSession --release --lean --emit-abi . --static-lib libowned.a',
+        'laser build android.lsrk --release --lean --target=wasm32 -o android.wasm']
+    run(laser,'build',path,'--release','--lean','--target=wasm32','-o',out/'android.wasm')
     if mode=='build': return
+    assert mode in ('bench','harvest','check') and 'RUST_TREE' in os.environ
     version=run(laser,'--version').strip()
     e.update(compiler=version,compiler_pin=re.search(r'git=(\w+)',version)[1],
              exact3_pin=os.environ['EXACT3_PIN'],rustc=run('rustc','--version',cwd=tree).strip())
     assert e['compiler_pin']==os.environ['K_PIN']
+    if mode=='bench':
+        flags=native.compile_adapter(tree,out,run,rust())
+        print(run(native.binary('bench',flags,out,run)),end='')
+        return
+    e['vendor']=vendor.verify()
+    e['sha256']={str(p):hashlib.sha256(p.read_bytes()).hexdigest()
+                 for p in sorted(Path('.').glob('*.lsrk'))}
     harvest()
     e['harvested']=fixtures.fixtures(tree,out,run,rust(),mode)
     if mode=='harvest': return
     tests=suite()
     e['rung2']=dict(commands=['cargo build --release --offline --locked -p exact-text-android -p exact-text',
-                                'rustc -O oracle/make.rs && ./make','laser test replay.lsrk --json'],**test(source.owner()+tests+fixtures.replay()+fixtures.sessions()))
+                                'rustc -O oracle/make.rs && ./make','laser test replay.lsrk --pilot-fuel 200000000 --json'],**test(source.checks(source.owner())+tests+fixtures.replay()+fixtures.sessions()))
     mutant=out/'mut.lsrk'
     mutant.write_text(src.replace('if not rtl:', 'if rtl:')+tests)
     m=subprocess.run([laser,'test',mutant,'--json'],cwd=out,capture_output=True,text=True)
     assert m.returncode==1 and json.loads(m.stdout)['failed']>0
     e['rung2']['rejected']=['reverse direction']
-    e['rung1']['commands'].append('laser build owned.lsrk --owner TaSession --release --lean --emit-abi . --static-lib libowned.a')
+    for name,old,new in [('surrogate','as_u32(scalar)>65535','as_u32(scalar)>65536'),
+                         ('face count','if count>65536','if count>=65536')]:
+        assert src.count(old)==1
+        mutant.write_text(source.private(src.replace(old,new))+source.join('session').split('\n\tfn step(')[0]+'\n'+fixtures.replay())
+        m=subprocess.run([laser,'test',mutant,'--pilot-fuel','200000000','--json'],cwd=out,capture_output=True,text=True)
+        assert m.returncode==1 and json.loads(m.stdout)['failed']>0,name
+        e['rung2']['rejected'].append(name)
+    e['rung2']['events']=sum(line.startswith('[[') for line in Path('oracle/sessions.txt').read_text().splitlines())
+    e['rung2']['vectors']={name:hashlib.sha256(Path('oracle',name).read_bytes()).hexdigest()
+                          for name in ('fixtures.jsonl','clusters.jsonl','sessions.txt')}
+    e['rung2']['wasm_portable']=json.loads(run('node','oracle/portable.mjs',out/'android.wasm',cwd=Path.cwd()))
+    e['rung2']['commands'].append('node oracle/portable.mjs android.wasm')
     e['rung2']['commands']+=['rustc -O oracle/fixtures.rs && ./fixtures','laser test mut.lsrk --json']
+    print('Checking native generated inputs and bypasses')
+    e['rung2']['native']=native.generated(tree,out,run,rust())
+    e['rung2']['commands']+=['rustc -O oracle/generated.rs && ./generated','rustc -O oracle/fixtures.rs against adapter and bypass builds']
+    print(e['rung2']['native'])
+    n,log=wasm.build(out,laser)
+    approved,total=map(int,re.search(r'LEAN (\d+)/(\d+)',log).groups())
+    e['rung1']['wasm']={'approved':approved,'residual':total-approved}
+    e['rung1']['commands'].append('laser build trace.lsrk --target=wasm32 --lean --release -o trace.wasm')
+    e['rung2']['wasm_sessions']=n
+    e['rung2']['commands'].append('node oracle/wasm.mjs . stream*')
+    e['rung3']=integrate.integration(tree,out)
+    fault=out/'faults'
+    fault.mkdir(exist_ok=True)
+    e['rung2']['commands']+=['oracle/mutations.py semantic (Lean Wasm builds and Node)',
+        'oracle/mutations.py sweep (rerun the non-equivalent survivors of the recorded kmutate samples)']
+    def witnesses(names):
+        dest=fault/names[0]
+        dest.mkdir(exist_ok=True)
+        if names==['semantic']: return mutations.semantic(dest,laser)
+        return mutations.sweep(dest,laser,names)
+    groups=[['semantic'],['cache','clusters','codec','fonts'],['grapheme','session','shape']]
+    assert sorted(groups[1]+groups[2])==sorted(p.stem for p in Path('.').glob('*.lsrk'))
+    with ThreadPoolExecutor(max_workers=2) as workers:
+        targeted,first,second=workers.map(witnesses,groups)
+    e['rung2']['rejected']+=targeted
+    e['rung2']['kmutate']={'recorded_and_retested':{**first,**second},
+        'sampling':'kmutate FILE.lsrk --root . --timeout 45 --run ./check.sh <codec for clusters and codec, wasm for other files> --out FILE.tsv',
+        'details':'Raw sweep results in oracle/mutations. Rebuild every non-equivalent survivor with added witnesses.'}
     e['ok']=True
-    print(e)
+    print('Portable, native, mutation and integration checks passed')
 
 if __name__=='__main__':
+    if mode=='check': Path('evidence.json').write_text('{"ok":false}\n')
     try: main()
     finally:
         if mode=='check': Path('evidence.json').write_text(json.dumps(e,indent=2)+'\n')

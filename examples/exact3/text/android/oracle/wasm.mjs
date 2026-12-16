@@ -2,6 +2,11 @@ import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 const root=process.argv[2]
 const code=new WebAssembly.Module(readFileSync(root+'/trace.wasm'))
+const audit=new WebAssembly.Instance(code).exports
+const result=audit.__heap_base.value
+audit.memory.grow(8)
+assert.equal(audit.laser_ta_audit(result),0)
+assert.equal(new Uint32Array(audit.memory.buffer,result,1)[0],0)
 let count=0
 for(const name of process.argv.slice(3)){
   const a=new WebAssembly.Instance(code).exports

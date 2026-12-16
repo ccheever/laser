@@ -98,7 +98,10 @@ impl Default for AndroidFonts {
 }
 impl AndroidFonts {
     fn step(&self, v: &[u32], text: &str, keys: &[u8]) -> Vec<u32> {
-        let mut s = self.session.borrow_mut();
+        Self::invoke(&self.session, v, text, keys)
+    }
+    fn invoke(state: &RefCell<Session>, v: &[u32], text: &str, keys: &[u8]) -> Vec<u32> {
+        let mut s = state.borrow_mut();
         let n = s.step(0, v, text.as_bytes(), keys).unwrap();
         assert_ne!(n, 0, "K refused request {}", v[0]);
         let mut r = vec![0; n as usize];
@@ -166,19 +169,29 @@ impl AndroidFonts {
 pub struct AndroidShaper<B: AndroidShaperBridge> {
     pub bridge: B,
     pub fonts: AndroidFonts,
+    runs: RefCell<Session>,
 }
 impl<B: AndroidShaperBridge> AndroidShaper<B> {
     pub fn new(bridge: B) -> Self {
         Self {
             bridge,
             fonts: AndroidFonts::new(),
+            runs: new_session(),
         }
     }
     pub fn reset_session_caches(&mut self) {
-        self.fonts.step(&[9], "", &[]);
+        AndroidFonts::invoke(&self.runs, &[9], "", &[]);
+        self.fonts.clear_environment_caches();
+    }
+    fn transfer(src: &mut Session, dst: &mut Session) {
+        let n = src.catalogue(0).unwrap();
+        let mut data = vec![0; n as usize];
+        assert!(src.read(0, &mut data).unwrap());
+        assert!(dst.attach(0, &data).unwrap());
     }
     fn run(&mut self, mut v: Vec<u32>, text: &str) -> Vec<u32> {
-        let mut r = self.fonts.step(&v, text, &[]);
+        Self::transfer(self.fonts.session.get_mut(), self.runs.get_mut());
+        let mut r = AndroidFonts::invoke(&self.runs, &v, text, &[]);
         if r[0] == 1 {
             let end = 8 + r[7] as usize;
             let host = self.bridge.shape_run(&HostShapeRequest {
@@ -204,7 +217,8 @@ impl<B: AndroidShaperBridge> AndroidShaper<B> {
                 ]);
                 keys.extend_from_slice(g.face_key.as_bytes());
             }
-            r = self.fonts.step(&v, text, &keys);
+            r = AndroidFonts::invoke(&self.runs, &v, text, &keys);
+            Self::transfer(self.runs.get_mut(), self.fonts.session.get_mut());
         }
         self.fonts.sync();
         r
