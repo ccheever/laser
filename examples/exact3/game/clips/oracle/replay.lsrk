@@ -1,5 +1,6 @@
 fn gcx_replay_names(data: Slice[u8]) -> bool:
 	facets fuel
+	if not gcx_directory_cases(): return false
 	var i: u32=0
 	while i<data.len:
 		let n=data.read_u32_le(i+8)
@@ -810,3 +811,38 @@ fn gcx_cross_boundary() -> bool:
 		if i<2 and b[1]!=cross: return false
 		if i==2 and b[1]!=0.0: return false
 	return true
+
+fn gcx_directory_cases() -> bool:
+	facets fuel
+	var rows: FixedArray[GcxNamed, 6]=fixed_new()
+	let pool=b"catcaracarcarrot"
+	rows[0]=GcxNamed(id: 7, start: 0, size: 3, ordinal: 0)
+	rows[1]=GcxNamed(id: 9, start: 3, size: 3, ordinal: 1)
+	rows[2]=GcxNamed(id: 1, start: 6, size: 1, ordinal: 2)
+	rows[3]=GcxNamed(id: 5, start: 7, size: 3, ordinal: 3)
+	rows[4]=GcxNamed(id: 4, start: 10, size: 6, ordinal: 4)
+	rows[5]=GcxNamed(id: 0, start: 16, size: 0, ordinal: 5)
+	if gcx_directory(edit rows: rows.as_mut_slice(), pool:)!=6: return false
+	if gcx_search(rows: rows.as_slice(), id: 0)!=0: return false
+	if gcx_search(rows: rows.as_slice(), id: 9)!=5: return false
+	if gcx_search(rows: rows.as_slice(), id: 5)!=3: return false
+	if gcx_search(rows: rows.as_slice(), id: 6)!=6: return false
+	if gcx_search(rows: rows.as_slice(), id: 10)!=6: return false
+	if not gcx_named(rows: rows.as_slice(), pool:, id: 4, name: b"carrot", id_only: false): return false
+	if gcx_named(rows: rows.as_slice(), pool:, id: 4, name: b"car", id_only: false): return false
+	if gcx_named(rows: rows.as_slice(), pool:, id: 5, name: b"cat", id_only: false): return false
+	if not gcx_named(rows: rows.as_slice(), pool:, id: 5, name: b"cat", id_only: true): return false
+	if gcx_named(rows: rows.as_slice(), pool:, id: 2, name: b"", id_only: true): return false
+	rows[5]=GcxNamed(id: 5, start: 10, size: 6, ordinal: 5)
+	rows[2]=GcxNamed(id: 5, start: 0, size: 3, ordinal: 4)
+	if gcx_directory(edit rows: rows.as_mut_slice(), pool:)!=3: return false
+	if rows.at(2).ordinal!=3 or rows.at(3).ordinal!=5 or rows.at(4).ordinal!=4: return false
+	if gcx_duplicate(rows: rows.as_slice(), pool:, right: 3): return false
+	rows[3]=rows.at(2)
+	if not gcx_duplicate(rows: rows.as_slice(), pool:, right: 3): return false
+	rows[0]=GcxNamed(id: 0, start: 17, size: 0, ordinal: 1)
+	if gcx_directory(edit rows: rows.as_mut_slice(), pool:)!=0: return false
+	if gcx_named(rows: rows.as_slice(), pool:, id: 0, name: b"", id_only: false): return false
+	rows[0]=GcxNamed(id: 0, start: 16, size: 1, ordinal: 1)
+	if gcx_named(rows: rows.as_slice(), pool:, id: 0, name: b"a", id_only: false): return false
+	return gcx_directory(edit rows: rows.as_mut_slice(), pool:)==0

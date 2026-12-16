@@ -1,0 +1,6 @@
+// Names occupy one byte pool. The ordinal addresses the opaque host payload.
+pub record GcxNamed:
+	id: u64
+	start: u32
+	size: u32
+	ordinal: u32

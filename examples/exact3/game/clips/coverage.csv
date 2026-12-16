@@ -10,7 +10,7 @@ game/clips/src/curves.rs,30,src,complete,3,curves.lsrk interpolation.lsrk,"K req
 game/clips/src/frame.rs,155,src,partial,2,frame.lsrk,"K owns single-run and synchronized snapshot positions and the moving predicate. Rust captures the components, stores entries and iterates them."
 game/clips/src/interpolation.rs,22,src,complete,3,interpolation.lsrk,"Both readers call K for linear, cubic, quaternion and ignored-tangent paths. The Rust macro is absent from the adapter."
 game/clips/src/lib.rs,178,src,partial,2,lib.lsrk,Four component identifiers and storage roles. Rust registers the types and supplies development fault settings.
-game/clips/src/library.rs,377,src,partial,2,library.lsrk,"Name hashes, line and triangle selection and clamped weights. Rust stores, validates, sorts and serializes the library."
+game/clips/src/library.rs,377,src,partial,2,library.lsrk named.lsrk directory.lsrk,"K owns the typed name directory, heap sort, collision and duplicate selection, binary lookup, hashes and weight evaluation. Rust retains registered Contents, space admission and its Data codec."
 game/clips/src/motion.rs,255,src,partial,3,motion.lsrk wide.lsrk,"K constructs, checks, evaluates and retargets springs. Canonical byte replay is independent. The adapter retains generic Data reflection and typed diagnostics."
 game/clips/src/play.rs,442,src,partial,2,play.lsrk,"Run folding, phase, marker order and refusal on short buffers. Rust retains root motion and world queries."
 game/clips/src/refusal.rs,170,src,partial,2,refusal.lsrk,45 typed delivery signatures and ordered arguments including nested bodies and float bits. Rust still formats and raises errors.

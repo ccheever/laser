@@ -123,3 +123,31 @@ p.write_text(s[:a]+"""
             e.position=crate::laser_lane::gcx_snapshot(e.length,u32::try_from(c.run.pos).expect("invalid frame clock"),c.mode as u32,c.run.back,
                 c.run.crossed,c.rate,phase,start as u64,(start>>64) as u64,step as u64,(step>>64) as u64,den).unwrap();
 """+s[b:])
+
+
+# Replace both id vectors, sort closures, distinct and all five searches.
+p=src/"library.rs"
+s=p.read_text().replace("self, shared_sort_by, DecodeError","self, DecodeError")
+s=s.replace("ids: Rc<(Vec<ClipId>, Vec<SpaceId>)>","ids: Rc<(Directory, Directory)>")
+a=s.index("/// Names refused:")
+b=s.index("impl Library {",a)
+s=s[:a]+(here/"oracle/adapter/directory.rs").read_text()+"\n"+s[b:]
+a=s.index("        shared_sort_by(&mut contents.clips")
+b=s.index("        let mut hash",a)
+s=s[:a]+"""        let clips=directory("clips","ClipId",&mut contents.clips,|c|c.name())?;
+        let spaces=directory("blend spaces","SpaceId",&mut contents.spaces,|s|&s.name)?;
+        for space in &contents.spaces {
+            space.check(|id| (k::gcx_search(&clips.rows,id.0).unwrap() as usize)<clips.rows.len())?;
+        }
+"""+s[b:]
+p.write_text(s)
+for i,method,ty in [(0,"clip","ClipId"),(1,"space","SpaceId")]:
+    lookup="id" if i==0 else "space_id"
+    replace_body("library",f"pub fn {lookup}(&self,",f"""
+let d=&self.ids.{i};
+let id={ty}::of(name);
+k::gcx_named(&d.rows,&d.pool,id.0,name.as_bytes(),seeded!(self.seed(),IdAlone)).unwrap().then_some(id)""")
+    replace_body("library",f"pub fn {method}(&self,",f"""
+let d=&self.ids.{i};
+let i=k::gcx_search(&d.rows,id.0).unwrap() as usize;
+self.contents.{method}s.get(i).unwrap_or_else(||crate::refusal::no_{method}(id.0,d.rows.len()))""")
