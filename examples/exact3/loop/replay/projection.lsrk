@@ -8,8 +8,8 @@ pub fn lo_replay_project_rows(rows: Slice[u64], edit dst: Slice[u64]) -> u32:
 	let n=rows.len/6
 	if rows.len%6!=0: return 1
 	if dst.len<5*n+2: return 3
-	var compile: f64=0.0
-	var measured: f64=0.0
+	var compile: u64=0
+	var measured: u64=0
 	for i in 0..<n:
 		let at=i*6
 		let pos=i*5
@@ -18,31 +18,31 @@ pub fn lo_replay_project_rows(rows: Slice[u64], edit dst: Slice[u64]) -> u32:
 		let early=rows[at+1]!=0
 		let priority=rows[at+2]
 		let kind=rows[at+5]
-		var seconds=f64_from_bits(rows[at+3])
-		var build=f64_from_bits(rows[at+4])
+		var seconds=rows[at+3]
+		var build=rows[at+4]
 		if kind==2:
-			seconds=f64_from_bits(priority)
-			build=0.0
+			seconds=priority
+			build=0
 		dst[pos]=0
 		if not early and not lo_replay_product(flags) and (flags&128)==0 and lo_replay_artifact(flags):
 			dst[pos]=1
 		let shared=not early and (flags&32)==0
 		if shared:
-			compile+=build
-			if kind==0: measured+=build
-			build=0.0
-		var runtime=seconds+build
-		if (flags&16384)!=0: runtime=0.0
-		dst[pos+1]=f64_to_bits(runtime)
+			compile=lo_replay_plus(left: compile,right: build)
+			if kind==0: measured=lo_replay_plus(left: measured,right: build)
+			build=0
+		var runtime=lo_replay_plus(left: seconds,right: build)
+		if (flags&16384)!=0: runtime=0
+		dst[pos+1]=runtime
 		dst[pos+2]=0
 		dst[pos+3]=0
 		if kind==0:
-			dst[pos+2]=f64_to_bits(runtime)
+			dst[pos+2]=runtime
 			dst[pos+3]=priority
 		dst[pos+4]=0
 		if (flags&4096)!=0: dst[pos+4]=1
-	dst[5*n]=f64_to_bits(compile)
-	dst[5*n+1]=f64_to_bits(measured)
+	dst[5*n]=compile
+	dst[5*n+1]=measured
 	return 0
 
 @export_abi

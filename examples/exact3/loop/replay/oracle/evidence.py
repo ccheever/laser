@@ -73,7 +73,11 @@ def finish(c,report):
     assert report['joined_subset']['passed']==1
     assert report['policy']['overlay']['passed']==5
     assert report['rung2']['passed']+report['rung2']['supplemental']['passed']==185
-    assert report['rung2']['sweep']['sampled']==95
+    assert report['rung2']['sweep']['sampled']==50  # unchanged 10 x 5
+    additional=report['rung2']['additional']
+    assert sum(v['sampled'] for v in additional.values())==62
+    assert set(additional)=={'readings.lsrk','selection.lsrk','views.lsrk','simulate.lsrk','projection.lsrk'}
+    assert len(report['profiles'])==4
     assert len(report['rung2']['mutations'])==12
     assert report['laser']==c.run([c.laser,'--version']).strip()
     report['passed']=True

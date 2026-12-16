@@ -56,6 +56,35 @@ fn lo_replay_generated_selection(){
         let mut names=vec!["build-directory"];
         names.extend(jobs[0].exclusive.iter().map(String::as_str));
         assert!(expected.exclusive.iter().map(String::as_str).eq(selected[..n as usize].iter().map(|&i|names[i as usize])));
+        let build=test[(round as usize/7)%test.len()];
+        let evidence=if seed&2==0 {timings::Evidence::Measured}else{timings::Evidence::Apportioned};
+        let value=timings::Timing{command:cmd.command.clone(),build_prepare:None,
+            seconds:f64::from_bits(reading),build_seconds:f64::from_bits(build),evidence};
+        let (early,original)=super::replay::Projection::from_record(&units,commands,&Timings::default(),&[&value]);
+        let mut packed=[flags as u64,early[0] as u64,bits,reading,build,value.evidence as u64];
+        let mut pool=String::new();
+        let mut spans=Vec::new();
+        for label in &original[0].jobs[0].exclusive {
+            spans.push((pool.len() as u64)<<32|label.len() as u64);
+            pool.push_str(label);
+        }
+        let mut out=[0;7];
+        let mut times=[0;4];
+        let mut ranks=[0;2];
+        let mut writers=[u32::MAX;1];
+        let count=lo_replay_views(&mut packed,&[],&[spans.len() as u64],&spans,pool.as_bytes(),
+            &mut out,&mut times,&mut ranks,&mut writers).unwrap();
+        for (i,view) in original.iter().enumerate(){
+            assert_eq!(view.shared_writers().count(),count as usize);
+            if count>0 {assert_eq!(writers[0],0);}
+            assert_eq!(view.jobs[0].seconds.to_bits(),ranks[i]);
+            let durations=view.durations(true);
+            assert_eq!(durations[0].to_bits(),times[2*i],"{round} {reading:x} {build:x}");
+            assert_eq!(durations[1].to_bits(),times[2*i+1]);
+            let mut got=[0;2];
+            assert!(lo_replay_durations(&times[2*i..2*i+1],times[2*i+1],true,&mut got).unwrap());
+            assert_eq!(got,[durations[0].to_bits(),durations[1].to_bits()]);
+        }
         round+=1;
     }
     println!("REPLAY_SELECTION {round}");

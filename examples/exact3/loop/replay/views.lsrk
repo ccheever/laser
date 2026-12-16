@@ -1,0 +1,56 @@
+from "unit_catalog.lsrk" import lo_catalog_span
+from "types.lsrk" import LoProjection
+
+// The two views share jobs and private read edges. Their run durations,
+// priorities and compilation totals may differ. The last duration in
+// each view is the cold compilation time.
+fn lo_replay_publish(views: Slice[LoProjection], rows, data: Slice[u64], edit seconds: Slice[u64], edit priorities: Slice[u64]) -> unit:
+	facets no_gc, fuel
+	requires views.len==2
+	requires rows.len%6==0
+	requires data.len>=rows.len/6*5+2
+	requires seconds.len>=rows.len/6*2+2
+	requires priorities.len>=rows.len/6*2
+	let n=rows.len/6
+	for v in 0..<2:
+		let view=views[v]
+		for i in 0..<n:
+			seconds[view.seconds+i]=data[5*i+1+v]
+			var priority=rows[6*i+2]
+			if v==1: priority=data[5*i+3]
+			priorities[view.jobs+i]=priority
+		seconds[view.seconds+n]=view.compile
+
+// Every exclusive span belongs to its row. The compilation job is
+// synthesized separately and must not count as a real shared writer.
+@export_abi
+pub fn lo_replay_views(edit rows: Slice[u64], fallback, exclusive, names: Slice[u64], text: Slice[u8], edit data: Slice[u64], edit seconds: Slice[u64], edit priorities: Slice[u64], edit writers: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let n=rows.len/6
+	if rows.len%6!=0 or exclusive.len!=n or writers.len<n: return LO_REPLAY_NONE
+	if fallback.len!=0 and fallback.len<n: return LO_REPLAY_NONE
+	if seconds.len<2*n+2 or priorities.len<2*n or data.len<5*n+2: return LO_REPLAY_NONE
+	for i in 0..<n:
+		if not lo_replay_fits(span: exclusive[i],capacity: names.len): return LO_REPLAY_NONE
+		if rows[6*i+5]==2 and fallback.len!=0:
+			rows[6*i+3]=fallback[i]
+			rows[6*i+4]=0
+			rows[6*i+5]=1
+		let labels=lo_catalog_span(exclusive[i])
+		rows[6*i]=rows[6*i]&0xffffffffffffefff
+		for j in 0..<labels.count:
+			let name=names[labels.start+j]
+			if not lo_replay_fits(span: name,capacity: text.len): return LO_REPLAY_NONE
+			if as_u32(name)==15 and text.eq_at(as_u32(name>>32),b"build-directory"):
+				rows[6*i]=rows[6*i]|4096
+	if lo_replay_project_rows(rows: rows.take(rows.len),edit dst: data)!=0: return LO_REPLAY_NONE
+	var count: u32=0
+	for i in 0..<n:
+		if data[5*i+4]!=0:
+			writers[count]=i
+			count+=1
+	var views: FixedArray[LoProjection,2]=fixed_new()
+	views[0]=LoProjection(jobs: 0,seconds: 0,compile: data[5*n])
+	views[1]=LoProjection(jobs: n,seconds: n+1,compile: data[5*n+1])
+	lo_replay_publish(views: views.as_slice(),rows: rows.take(rows.len),data: data.take(data.len),edit seconds:,edit priorities:)
+	return count

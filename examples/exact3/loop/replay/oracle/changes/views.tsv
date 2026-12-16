@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+views.lsrk	11	1	>=	>	refused	2	requires data.len>=rows.len/6*5+2
+views.lsrk	20	1	==	!=	refused	2	if v==1: priority=data[5*i+3]
+views.lsrk	31	1	fallback.len!=0 and fallback.len<n	false	refused	1	if fallback.len!=0 and fallback.len<n: return LO_REPLAY_NONE
+views.lsrk	32	1	<	<=	refused	2	if seconds.len<2*n+2 or priorities.len<2*n or data.len<5*n+2: return LO_REPLAY_NONE
+views.lsrk	32	1	<	<=	refused	1	if seconds.len<2*n+2 or priorities.len<2*n or data.len<5*n+2: return LO_REPLAY_NONE
+views.lsrk	35	1	and	or	refused	2	if rows[6*i+5]==2 and fallback.len!=0:
+views.lsrk	46	1	!=	==	refused	2	if lo_replay_project_rows(rows: rows.take(rows.len),edit dst: data)!=0: return LO_REPLAY_NONE
+views.lsrk	46	1	lo_replay_project_rows(rows: rows.take(rows.len),edit dst: data)!=0	true	refused	2	if lo_replay_project_rows(rows: rows.take(rows.len),edit dst: data)!=0: return LO_REPLAY_NONE

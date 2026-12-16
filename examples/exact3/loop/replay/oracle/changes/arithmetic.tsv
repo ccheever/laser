@@ -1,0 +1,4 @@
+file	line	was	became	reason
+simulate.lsrk	13	or	and	Recheck both positions with guard.js and require both to be refused.
+simulate.lsrk	124	>=	>	Every completion retires its selected minimum because it cannot be greater than itself even for NaN.
+projection.lsrk	70	peak<1.0	false	Recheck fractional growth at zero limit with guard.js and require refusal.

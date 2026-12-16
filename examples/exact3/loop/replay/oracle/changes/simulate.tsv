@@ -1,0 +1,31 @@
+file	line	class	was	became	result	seconds	source
+simulate.lsrk	9	1	<=	<	refused	1	return start<=capacity and as_u32(span)<=capacity-start
+simulate.lsrk	13	1	or	and	SURVIVED	11	if n==0 or jobs.len%9!=0 or jobs.len/9!=n: return false
+simulate.lsrk	13	1	!=	==	refused	2	if n==0 or jobs.len%9!=0 or jobs.len/9!=n: return false
+simulate.lsrk	13	1	n==0 or jobs.len%9!=0 or jobs.len/9!=n	false	refused	1	if n==0 or jobs.len%9!=0 or jobs.len/9!=n: return false
+simulate.lsrk	13	1	!=	==	refused	1	if n==0 or jobs.len%9!=0 or jobs.len/9!=n: return false
+simulate.lsrk	14	1	offsets.len!=n+1 or offsets[0]!=0 or offsets[n]!=edges.len or early.len<n-1	true	refused	1	if offsets.len!=n+1 or offsets[0]!=0 or offsets[n]!=edges.len or early.len<n-1: return false
+simulate.lsrk	14	1	!=	==	refused	1	if offsets.len!=n+1 or offsets[0]!=0 or offsets[n]!=edges.len or early.len<n-1: return false
+simulate.lsrk	14	1	<	<=	refused	1	if offsets.len!=n+1 or offsets[0]!=0 or offsets[n]!=edges.len or early.len<n-1: return false
+simulate.lsrk	17	1	>	>=	refused	2	if i<n-1 and early[i]>1: return false
+simulate.lsrk	20	1	not	(removed)	refused	1	if not lo_replay_fits(span: jobs[i*9+8], capacity: names.len): return false
+simulate.lsrk	22	1	false	true	refused	1	if not lo_replay_fits(span: names[i], capacity: text.len): return false
+simulate.lsrk	33	1	v>=sign	true	refused	1	if v>=sign: return v^0xffffffffffffffff
+simulate.lsrk	40	1	<	<=	refused	0	for i in 0..<compilation:
+simulate.lsrk	43	1	result_words[0]>limit	true	refused	1	if result_words[0]>limit: return LO_REPLAY_NONE
+simulate.lsrk	48	1	result_words[0]>limit	true	refused	1	if result_words[0]>limit: return LO_REPLAY_NONE
+simulate.lsrk	50	1	>=	>	refused	1	if p>=n or state[p]!=2:
+simulate.lsrk	53	1	ready	false	refused	1	if ready:
+simulate.lsrk	63	1	lo_replay_rank(t)<lo_replay_rank(first)	true	refused	1	if lo_replay_rank(t)<lo_replay_rank(first): first=t
+simulate.lsrk	70	1	<=	<	refused	1	if t<=now: state[i]=2
+simulate.lsrk	70	1	t<=now	false	refused	1	if t<=now: state[i]=2
+simulate.lsrk	71	1	>	>=	refused	2	if t>now:
+simulate.lsrk	85	1	not	(removed)	refused	1	if not lo_replay_valid(jobs:, names:, text:, offsets:, edges:, early:, n:): return 4
+simulate.lsrk	85	1	not lo_replay_valid(jobs:, names:, text:, offsets:, edges:, early:, n:)	false	refused	1	if not lo_replay_valid(jobs:, names:, text:, offsets:, edges:, early:, n:): return 4
+simulate.lsrk	85	1	not lo_replay_valid(jobs:, names:, text:, offsets:, edges:, early:, n:)	true	refused	1	if not lo_replay_valid(jobs:, names:, text:, offsets:, edges:, early:, n:): return 4
+simulate.lsrk	105	1	<	<=	refused	1	while running<workers:
+simulate.lsrk	107	1	count==LO_REPLAY_NONE	true	refused	2	if count==LO_REPLAY_NONE: return 2
+simulate.lsrk	121	1	running==0	false	refused	1	if running==0: return 1
+simulate.lsrk	124	1	survivors>=running	true	refused	1	if survivors>=running: return 4
+simulate.lsrk	124	1	>=	>	SURVIVED	14	if survivors>=running: return 4
+simulate.lsrk	133	1	(right&0x7fffffffffffffff)>0x7ff0000000000000	true	refused	1	if (right&0x7fffffffffffffff)>0x7ff0000000000000: return right|0x8000000000000

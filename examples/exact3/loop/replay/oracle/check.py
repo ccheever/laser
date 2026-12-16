@@ -108,17 +108,20 @@ if __name__=='__main__':
         build()
         bench.measure(stage,tree,run)
         sys.exit()
-    import evidence,generated,examples,changes,join,integration,policy
+    import evidence,generated,examples,arith,join,integration,policy
     c=sys.modules[__name__]
     result=evidence.metadata(c)
     try:
         result['rung1']=build()
+        import bench
+        result['profiles']=bench.matrix(c)
         result['joined_subset']=join.compare(c)
         result['rung2']=test()
         result['rung2']['supplemental']=test(supplemental=True)
         r=result['rung2']
-        r['mutations'],r['sweep']=changes.prior(c)
-        r['additional']=changes.verify(c)
+        r['mutations'],r['sweep'],r['additional']=arith.run(c)
+        import guards
+        guards.check(c,r['additional'])
         result['capture']=harvest()
         result['capture']['examples']=examples.harvest(c)
         result['generated']=generated.compare(c)

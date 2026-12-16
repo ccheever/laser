@@ -37,7 +37,7 @@ def install(folder, stage):
         poison=dict(conflicts='0',prefix='0',step='0',diagnostic='0',
                     provisional='0',report='0',writer_error='0',paths='0',
                     lookup='u32::MAX',identity='3',host='2',ceiling='4',
-                    layout='0',compilation='0',assign='u32::MAX',parse='50').get(name)
+                    layout='0',compilation='0',views='u32::MAX',assign='u32::MAX',parse='50').get(name)
         if poison is None:
             poison='!out_ret' if 'Result<bool,' in abi[abi.rindex('pub fn',0,i):i] else 'out_ret ^ 1'
         abi=abi[:j]+f'''

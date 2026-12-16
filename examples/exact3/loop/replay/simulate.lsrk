@@ -55,13 +55,14 @@ fn lo_replay_candidates(offsets, edges: Slice[u32], early, state: Slice[u8], com
 			count+=1
 	return count
 
-fn lo_replay_complete(running: u32, ends: Slice[u64], edit active: Slice[u32], edit state: Slice[u8], edit now: f64) -> u32:
+fn lo_replay_complete(running: u32, ends: Slice[u64], edit active: Slice[u32], edit state: Slice[u8], edit clock: u64) -> u32:
 	facets no_gc, fuel
 	var first=ends[active[0]]
 	for j in 1..<running:
 		let t=ends[active[j]]
 		if lo_replay_rank(t)<lo_replay_rank(first): first=t
-	now=f64_from_bits(first)
+	clock=first
+	let now=f64_from_bits(first)
 	var kept: u32=0
 	for j in 0..<running:
 		let i=active[j]
@@ -96,7 +97,7 @@ pub fn lo_replay_simulate(jobs, names: Slice[u64], text: Slice[u8], offsets, edg
 	result_words[1]=limit
 	result_words[2]=1
 	result_words[3]=0
-	var now: f64=0.0
+	var now: u64=0
 	var running: u32=1
 	var published: u32=1
 	var scan: FixedArray[u64, 3]=fixed_new()
@@ -109,8 +110,8 @@ pub fn lo_replay_simulate(jobs, names: Slice[u64], text: Slice[u8], offsets, edg
 			if scan[2]==1: return 2
 			if scan[2]==2: return 5
 			if chosen==LO_REPLAY_NONE: break
-			let end_bits=f64_to_bits(now+f64_from_bits(seconds[chosen]))
-			lo_replay_emit(edit trace:, at: published, row: LoRun(index: chosen, start_bits: f64_to_bits(now), end_bits: end_bits))
+			let end_bits=lo_replay_plus(left: now,right: seconds[chosen])
+			lo_replay_emit(edit trace:, at: published, row: LoRun(index: chosen, start_bits: now, end_bits: end_bits))
 			published+=1
 			result_words[2]=as_u64(published)
 			ends[chosen]=end_bits
@@ -118,9 +119,16 @@ pub fn lo_replay_simulate(jobs, names: Slice[u64], text: Slice[u8], offsets, edg
 			state[chosen]=1
 			running+=1
 		if running==0: return 1
-		let survivors=lo_replay_complete(running:, ends: ends.take(n), edit active:, edit state:, edit now:)
+		let survivors=lo_replay_complete(running:, ends: ends.take(n), edit active:, edit state:, edit clock: now)
 		// A completion must retire at least the first minimum.
 		if survivors>=running: return 4
 		running=survivors
-	result_words[3]=f64_to_bits(now)
+	result_words[3]=now
 	return 0
+
+// Floating arithmetic in K canonicalizes NaN. Keep the operand payload
+// and quiet signaling inputs before publishing any timestamp.
+fn lo_replay_plus(left, right: u64) -> u64:
+	if (left&0x7fffffffffffffff)>0x7ff0000000000000: return left|0x8000000000000
+	if (right&0x7fffffffffffffff)>0x7ff0000000000000: return right|0x8000000000000
+	return f64_to_bits(f64_from_bits(left)+f64_from_bits(right))

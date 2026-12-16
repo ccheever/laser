@@ -39,9 +39,9 @@ def apply(src,replace):
     replace(replay,'impl Projection {','    pub(super) fn shared_writers(', (base/'projection.rs').read_text())
     replace(replay,'    pub(super) fn shared_writers(', '    pub(super) fn overrun(',
             '''    pub(super) fn shared_writers(&self)->impl Iterator<Item=&schedule::Job>{
-        self.writers.iter().map(|i| &self.jobs[*i])
+        self.writers.iter().map(|i| &self.jobs[*i as usize])
     }''')
-    text=replay.read_text().replace('pub(super) struct Projection {','pub(super) struct Projection {\n    writers: Vec<usize>,')
+    text=replay.read_text().replace('pub(super) struct Projection {','pub(super) struct Projection {\n    writers: Vec<u32>,')
     replay.write_text(text[:text.index('        let mut peak =')]+(base/'overrun.rs').read_text())
     timings=src/'timings.rs'
     replace(timings,'type Identity =','pub(super) fn identity', (base/'timings.rs').read_text())

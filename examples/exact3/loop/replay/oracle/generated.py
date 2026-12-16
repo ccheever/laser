@@ -26,7 +26,7 @@ def compare(c, rounds=1_000_000):
     (c.work/'generated.log').write_text(log)
     m=re.search(r'REPLAY_GENERATED (\d+) (\[.+\])',log)
     assert m and int(m[1])==rounds and f'REPLAY_SELECTION {rounds}' in log and '2 passed; 0 failed' in log
-    return dict(command=' '.join(args),per_entry=int(m[1]),entries=['decode','parse','paths','conflicts','prefix','provisional','compact','assign','members','directories','compilation'],
+    return dict(command=' '.join(args),per_entry=int(m[1]),entries=['decode','parse','paths','conflicts','prefix','provisional','compact','assign','members','directories','compilation','views','durations'],
                 totals=dict(zip(['decoded','parsed','conflicts','prefix_errors','written','invalid_utf8'],json.loads(m[2]))))
 
 if __name__=='__main__':

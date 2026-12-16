@@ -64,3 +64,11 @@ ID in the active catalog, along with the optional key and workspace
 directory spans. The key query also needs the fallback check string for
 commands with no unit. The catalog loan has to be the same one used by
 lo_replay_members. Limits::for_all needs dispatch's matching command IDs.
+
+### Replay boundary
+
+Carry real job names and IDs through dispatch's warm and cold views in
+one loan. Expose the count and ordered LoRun slice to trace consumers.
+A Rust closure that must run at admission time needs a resumable call
+or callback ABI. The existing trace output reproduces the prefix but
+crosses the boundary only after K returns.

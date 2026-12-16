@@ -11,6 +11,9 @@ fn lo_replay_boundary_contract() {
     let c=Command{command:"x".into(),..Command::default()};
     assert_eq!(layout::row_directory(&c,None),crate::tree::digest([b"x".as_slice(),b"",b""]));
     assert_eq!(layout::early_target(12),crate::tree::digest([b"early-target".as_slice(),b"12"]));
+    let mut pair=[0;7];
+    assert_eq!(abi::lo_replay_project_rows(&[0,0,0,1,2,0],&mut pair).unwrap(),0);
+    assert_eq!(pair,[0,1,1,0,0,2,2]);
     let mut growth=[0];
     assert_eq!(abi::lo_replay_overrun(2f64.to_bits(),2f64.to_bits(),1,&mut growth).unwrap(),2);
     assert_eq!(growth,[1]);

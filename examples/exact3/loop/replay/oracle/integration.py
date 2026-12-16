@@ -51,7 +51,7 @@ def controls(folder,work,names,binary,adapted):
           'lookup':'replay_timing_index_bounds_work',
           'parse':'replay_timing_index_bounds_work',
           'paths':'a_linux_assignment_needs_its_own_timing',
-          'step':'timing_paths_replay_names_the_relocated_input_on_parse_errors','layout':'replay_holds_early_rows_to_the_target_pool','jobs':model,'project_rows':model,'durations':'replay_holds_early_rows_to_the_target_pool','overrun':contract,'ceiling':model,'report':model,
+          'step':'timing_paths_replay_names_the_relocated_input_on_parse_errors','layout':'replay_holds_early_rows_to_the_target_pool','jobs':model,'project_rows':contract,'views':model,'durations':'replay_holds_early_rows_to_the_target_pool','overrun':contract,'ceiling':model,'report':model,
           'priority':contract,'decode':contract,'targets':contract,'early_target':contract,
           'directory':contract,'members':model,'compilation':model,
           'directories':'replay_holds_early_rows_to_the_target_pool','compact':'replay_timing_index_bounds_work','assign':model,
