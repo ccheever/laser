@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+equality_calls.lsrk	9	1	document==CL_NONE or revision==CL_NONE or triples.len%3!=0	true	refused	3	if document==CL_NONE or revision==CL_NONE or triples.len%3!=0: return 5
+equality_calls.lsrk	9	1	or	and	refused	13	if document==CL_NONE or revision==CL_NONE or triples.len%3!=0: return 5
+equality_calls.lsrk	9	1	or	and	refused	10	if document==CL_NONE or revision==CL_NONE or triples.len%3!=0: return 5
+equality_calls.lsrk	9	1	==	!=	refused	9	if document==CL_NONE or revision==CL_NONE or triples.len%3!=0: return 5
+equality_calls.lsrk	9	1	document==CL_NONE or revision==CL_NONE or triples.len%3!=0	false	refused	9	if document==CL_NONE or revision==CL_NONE or triples.len%3!=0: return 5
+equality_calls.lsrk	9	1	==	!=	refused	3	if document==CL_NONE or revision==CL_NONE or triples.len%3!=0: return 5
+equality_calls.lsrk	10	1	state.len<7	false	refused	7	if state.len<7: return 2
+equality_calls.lsrk	10	1	state.len<7	true	refused	9	if state.len<7: return 2
+equality_calls.lsrk	13	1	==	!=	refused	8	if state[6]==0:
+equality_calls.lsrk	13	1	state[6]==0	true	refused	6	if state[6]==0:
+equality_calls.lsrk	14	1	left!=CL_NONE or right!=CL_NONE	false	refused	3	if left!=CL_NONE or right!=CL_NONE: return 5
+equality_calls.lsrk	14	1	!=	==	refused	19	if left!=CL_NONE or right!=CL_NONE: return 5
+equality_calls.lsrk	14	1	left!=CL_NONE or right!=CL_NONE	true	refused	5	if left!=CL_NONE or right!=CL_NONE: return 5
+equality_calls.lsrk	14	1	or	and	refused	16	if left!=CL_NONE or right!=CL_NONE: return 5
+equality_calls.lsrk	14	1	!=	==	refused	3	if left!=CL_NONE or right!=CL_NONE: return 5
+equality_calls.lsrk	17	1	>=	>	refused	9	if state[6]!=1 or state[3]!=as_u64(count) or left>=count: return 5
+equality_calls.lsrk	17	1	or	and	refused	11	if state[6]!=1 or state[3]!=as_u64(count) or left>=count: return 5
+equality_calls.lsrk	17	1	state[6]!=1 or state[3]!=as_u64(count) or left>=count	false	refused	5	if state[6]!=1 or state[3]!=as_u64(count) or left>=count: return 5
+equality_calls.lsrk	17	1	or	and	refused	9	if state[6]!=1 or state[3]!=as_u64(count) or left>=count: return 5
+equality_calls.lsrk	17	1	state[6]!=1 or state[3]!=as_u64(count) or left>=count	true	refused	8	if state[6]!=1 or state[3]!=as_u64(count) or left>=count: return 5
+equality_calls.lsrk	18	1	!=	==	refused	6	if state[0]!=generation or state[1]!=as_u64(document) or state[2]!=as_u64(revision): return 5
+equality_calls.lsrk	18	1	!=	==	refused	11	if state[0]!=generation or state[1]!=as_u64(document) or state[2]!=as_u64(revision): return 5
+equality_calls.lsrk	18	1	!=	==	refused	7	if state[0]!=generation or state[1]!=as_u64(document) or state[2]!=as_u64(revision): return 5
+equality_calls.lsrk	18	1	or	and	refused	5	if state[0]!=generation or state[1]!=as_u64(document) or state[2]!=as_u64(revision): return 5
+equality_calls.lsrk	18	1	or	and	refused	7	if state[0]!=generation or state[1]!=as_u64(document) or state[2]!=as_u64(revision): return 5
+equality_calls.lsrk	18	1	state[0]!=generation or state[1]!=as_u64(document) or state[2]!=as_u64(revision)	false	refused	9	if state[0]!=generation or state[1]!=as_u64(document) or state[2]!=as_u64(revision): return 5
+equality_calls.lsrk	19	1	!=	==	refused	7	if state[4]!=as_u64(left) or state[5]!=as_u64(right): return 5
+equality_calls.lsrk	19	1	state[4]!=as_u64(left) or state[5]!=as_u64(right)	false	refused	4	if state[4]!=as_u64(left) or state[5]!=as_u64(right): return 5
+equality_calls.lsrk	19	1	state[4]!=as_u64(left) or state[5]!=as_u64(right)	true	refused	8	if state[4]!=as_u64(left) or state[5]!=as_u64(right): return 5
+equality_calls.lsrk	19	1	!=	==	refused	5	if state[4]!=as_u64(left) or state[5]!=as_u64(right): return 5
+equality_calls.lsrk	19	1	or	and	refused	4	if state[4]!=as_u64(left) or state[5]!=as_u64(right): return 5
+equality_calls.lsrk	20	1	not	(removed)	refused	11	if not cl_equality_reply(edit job:,generation:,document:,revision:,left:,right:,equal:,prior:,edit classes:): return 5
+equality_calls.lsrk	20	1	not cl_equality_reply(edit job:,generation:,document:,revision:,left:,right:,equal:,prior:,edit classes:)	false	refused	5	if not cl_equality_reply(edit job:,generation:,document:,revision:,left:,right:,equal:,prior:,edit classes:): return 5
+equality_calls.lsrk	20	1	not cl_equality_reply(edit job:,generation:,document:,revision:,left:,right:,equal:,prior:,edit classes:)	true	refused	5	if not cl_equality_reply(edit job:,generation:,document:,revision:,left:,right:,equal:,prior:,edit classes:): return 5
+equality_calls.lsrk	21	1	job.status==0	false	refused	6	if job.status==0:
+equality_calls.lsrk	21	1	job.status==0	true	refused	12	if job.status==0:
+equality_calls.lsrk	21	1	==	!=	refused	4	if job.status==0:
+equality_calls.lsrk	23	1	status!=0	true	refused	3	if status!=0: return status
+equality_calls.lsrk	23	1	status!=0	false	refused	4	if status!=0: return status
+equality_calls.lsrk	23	1	!=	==	refused	9	if status!=0: return status

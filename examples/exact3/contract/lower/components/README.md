@@ -11,16 +11,16 @@ contract-lower.
 | ContextKey, def_name | ClContextKey, components_def_name | preparation owns the two flags, builder owns name bytes |
 | CompiledDef, Compiled, Mappings | ClCompiledDef, ClCompiled, ClMappings | job owns definition index, prop and action captures, active mapping and restore stack |
 | Prepared, AdmissionWork, prepare, prepare_with_expanded_tier | ClPrepared, three work counters, components_prepare_with_expanded_tier | preparation owns ordered template, site and definition maps and selected expansion until handoff |
-| declare_component_defs | components_declare | builder reserves arms and ordered ranges before bodies |
+| declare_component_defs | components_file_names, components_declare | builder reserves arms and ordered ranges before bodies |
 | lower_component_bodies, in_declaration | components_bodies, components_mapping | job saves scope and dispatches bodies, restores on refusal |
 | lower_component_use, lower_component_slot | components_use, components_slot | builder owns bindings, fill arms and published slots |
 | framed_candidate, has_children_slot, direct_use_targets | components_frames, components_children, components_targets | admission borrows generation and owns feature and edge lists |
 | prune_nested_dag, reachable_component_use_counts | components_prune, components_counts | admission owns reachability, depths and keep set |
 | split_action_arg, extra_framed_reads | components_split_action, components_reads | job owns capture set, borrows argument ranges |
-| project_types | components_project | admission owns instance correspondence and projected type indices |
+| project_types | components_shapes, components_project | admission owns instance correspondence and projected type indices |
 | is_non_literal_symbol_expr, is_numeric_only_sides_expr | components_symbol, components_numeric | predicates borrow expression and type rows |
 | style_results, style_prop_reads, bundled_family | components_results, components_style_reads, components_family | admission owns pending results, visited derives and family decisions |
-| MAX_SHARED_DEPTH, Sharing, new, SharingMeter | CL_COMPONENTS_SHARED_DEPTH, ClSharing, sharing_new, meter words | job owns ancestor index, pending thunks, cached rows, depth stack, scopes, regions and arm owners |
+| MAX_SHARED_DEPTH, Sharing, new, SharingMeter | CL_COMPONENTS_SHARED_DEPTH, ClSharing, sharing_new, sharing_equality, meter words | job owns ancestor index, pending thunks, cached rows, depth stack, scopes, regions and arm owners |
 | nodes, nodes_ordered | sharing_nodes | entry owns visitor stack, sharing saves arm and instance and advances order |
 | prepare_when, prepare_each, prepare_match, when_key | sharing_dispatch, sharing_region, sharing_key | builder owns regions and keys, job owns scoped arm table and route restore |
 | shared_expression | sharing, sharing_reach, sharing_publish | job owns recursion guard and pending work, builder receives finished derives |
@@ -203,19 +203,44 @@ the K hoist walk. The K graph evaluator comes from styles. All allocations
 used to stage Rust references, results and instrumentation are excluded
 from production counts.
 
+## Checked file names
+
+cl_components_file_names takes the canonical spellings, checked component
+triples, library package order, exact export IDs and pairs of requested
+base spelling and context bits. ClComponentName retains the first slash
+prefix even for private components. The slot flag requires an export.
+The parts bit is independent. The last non-root declaration supplies the
+ordinal and spelling for each request. A missing definition has the
+reserved ordinal and uses no output bytes. Preparation carries the result
+into declaration so all contexts share the checked name table.
+
 ## Frame projections
 
 cl_components_vertices consumes component name keys, keep flags,
 eleven counts and a stream of uses and children. K selects the last
 declared ordinal on a duplicate and makes one vertex per missing
 target. It returns spelling origins for the caller's borrowed names.
-cl_components_type_ids groups runs of canonical postorder type IDs, including
-nominal names, action signatures, nested lists and ordered enums.
+cl_components_shapes extracts the canonical root IDs from postorder
+constructor facts, including nominal names, carriers, action signatures,
+nested lists and ordered enums. It passes the ordered runs to the shared
+cl_shape_classes service. Each output triple holds the first equivalent
+run and, for a singleton, its representative type ID and flags. Empty
+signatures retain their position. Entries from separate generations
+never share an ID space.
 The byte catalog groups identifiers from props, styles and effects.
 Component instance spans use an empty key for absence and four
 little-endian coordinates for a present source location.
 
 ## Shared thunk registry
+
+cl_sharing_equality drives the shared ClEquality job for a native
+syntax expansion. Seven u64 words retain generation, document, revision,
+count, left, right and phase. Start with zeroed state and two absent
+ordinals. Phase one requests full syntax equality at the indicated
+pair. Echo those ordinals and the lease on reply. Phase three publishes
+the insertion links. Discard scratch on capacity or protocol failure.
+The sealed syntax view required by cl_thunk_index is unavailable on
+this native entry path.
 
 cl_sharing_registry consumes owner triples and bucket lengths. It
 reports a high water mark and sorted distinct SVG arm tags.
@@ -309,8 +334,8 @@ substituted for the count observed from the run.
 
 ## Source accounting
 
-sources.txt lists 30 production fragments with 2,455 lines. The
-independent oracle files contain 5,038 lines of Rust, Python, JS
-and K. The adapter adds 2,995 lines of Rust and Python. The driver
+sources.txt lists 33 production fragments with 2,558 lines. The
+independent oracle files contain 5,533 lines of Rust, Python, JS
+and K. The adapter adds 3,130 lines of Rust and Python. The driver
 has 36 shell lines. Raw tables, traces, diagnostic reproductions and
 sibling projections are excluded from the production count.

@@ -239,8 +239,8 @@ The sharing registry needs the current checked scope and syntax reader
 for each CsThunk.expr, with an expression compiler
 for that owner. Frame checks need a checked CsComponent view walk with
 inline::attribute_values and class and font queries. The frame adapter
-loans type constructors and ordered children. Reuse that projection
-until the checked type service offers structural identity. These three
+loans type constructors and ordered children. Use the checked type IDs and
+cl_shape_classes within the same generation. These three
 requests affect 1,455, 806 and 772 lines respectively, each counted once.
 
 ### Parent join on 549c1a092f
@@ -274,3 +274,21 @@ paths and resolved the previous color alias differences.
 The combined library with these components consumers and the vendored
 Plan unsettled module built with 595 source paths. The release build
 reported 33,131 Lean approvals in 52,585 sites.
+
+
+### Parent join on 9103dc16d5
+
+The 639-path source from oracle/groups.py::assemble fails with LSR0102
+in collections/session.lsrk and collections/metrics.lsrk. The former
+needs plan_builder_empty, plan_builder_new and plan_bindings_of from
+vendor/plan/shared/builder and tables. The latter needs ks_scale_lookup,
+ks_style_value_new, ks_style_value_set and ks_style_validate from
+vendor/kernel/style/linked. Please stage those reachable declarations
+in the parent. Account for svg_trim, ks_scale_evaluate and ks_shadow_link
+when joining the linked kernel source. The components group defines
+none of these symbols.
+
+A scratch-only diagnostic joined the missing reachable definitions
+and used private names for those three differing helpers in the linked
+module. That release build passed with 37,364 approvals of 59,368
+sites. This does not change the parent recipe or its failed result.
