@@ -150,3 +150,15 @@ pub fn gc_sim_first_difference_except(a, b: Slice[u8], resumed: u32, skipped: Sl
 pub fn gc_sim_first_difference(a, b: Slice[u8], resumed: u32, edit left, edit right: Slice[u32], edit nodes: Slice[u64], edit lbuf, edit rbuf: Slice[u8]) -> GcToolsPick:
 	var empty: FixedArray[u64,1]=fixed_new()
 	return gc_sim_first_difference_except(a:, b:, resumed:, skipped: empty.as_slice().take(0), edit left:, edit right:, edit nodes:, edit lbuf:, edit rbuf:)
+
+// A missing element in a zipped pair is unequal. The low word selects
+// the row, the high word selects moves, primary anchors or slot anchors.
+@export_abi
+pub fn gc_tools_pointer(moves, primary, slots: Slice[u8]) -> u64:
+	for i in 0..<moves.len:
+		if moves[i]==0: return as_u64(i)
+	for i in 0..<primary.len:
+		if primary[i]==0: return 0x100000000|as_u64(i)
+	for i in 0..<slots.len:
+		if slots[i]==0: return 0x200000000|as_u64(i)
+	return GD_MAX

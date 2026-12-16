@@ -52,6 +52,12 @@ fn mode<const MODE:u8>() {
     compare(&a.save(),&b.save(),true);
 }
 pub fn harvest() {
+    let simple=minimal(&[3],b"",b"");
+    let nested=minimal(&[14,3],b"",b"");
+    let first=minimal(&[3],b"a",b"a");
+    let other=minimal(&[3],b"b",b"a");
+    let last=minimal(&[3],b"a",b"b");
+    for (x,y) in [(&simple,&nested),(&nested,&simple),(&simple,&first),(&other,&first),(&first,&last)] { compare(x,y,true); }
     mode::<0>(); mode::<1>(); mode::<2>();
     let a=start::<0>(10).save();
     for cut in [0,7,8,11,12,24,29,39,40,a.len()-1] {
@@ -65,4 +71,18 @@ pub fn harvest() {
     let mut b=start::<0>(10);
     b.step(1);
     compare(&a,&b.save(),true);
+}
+
+fn minimal(shape:&[u8],name:&[u8],body:&[u8])->Vec<u8>{
+    let mut bytes=start::<0>(10).save()[..40].to_vec();
+    bytes.extend(shape);
+    bytes.extend([0;52]);
+    bytes.extend(u32::from(!name.is_empty()).to_le_bytes());
+    if !name.is_empty(){
+        for span in [name,body] {
+            bytes.extend((span.len() as u32).to_le_bytes());
+            bytes.extend(span);
+        }
+    }
+    bytes
 }

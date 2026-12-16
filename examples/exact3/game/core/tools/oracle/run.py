@@ -28,12 +28,7 @@ def run(*args, cwd=None):
     return p.stdout
 
 
-def library():
-    files = [core/f for name in ['base/join','base/data.join'] for f in (core/name).read_text().splitlines()]
-    files += [core/'saves'/p for p in ['head.lsrk','parse.lsrk','plan.lsrk']]
-    return '\n'.join(f.read_text() for f in files).replace('@export_abi\n','') + '\n' + '\n'.join(
-        (home/f).read_text() for f in (home/'join').read_text().splitlines())
-
+from fixed import library, tests, replay
 
 def build():
     Path('tools.lsrk').write_text(library())
@@ -73,43 +68,6 @@ def harvest():
     assert actual and actual == (oracle/'stock.tsv').read_text()
 
 
-def lit(s):
-    return 'b"'+''.join(chr(b) if 32<=b<127 and b not in (34,92) else f'\\x{b:02x}' for b in s.encode())+'"'
-
-
-def tests():
-    src = [library(), (oracle/'cases.lsrk').read_text()]
-    for i, line in enumerate((oracle/'stock.tsv').read_text().splitlines()):
-        kind,*args = line.split('\t')
-        from vectors import case
-        src.append(f'pub fn test_gc_tools_{kind}_{i}() -> bool:')
-        src.extend('\t'+stmt for stmt in case(kind,args,lit))
-    return '\n'.join(src)+'\n'
-
-
-def replay(mutant=False):
-    src = tests()
-    if mutant:
-        from filter import select
-        src=select(src,os.environ['SUBJECT'])
-    count = src.count('pub fn test_gc_tools_')
-    assert count>0
-    if not mutant:
-        Path('tests.lsrk').write_text(src)
-        log = run(laser,'test','tests.lsrk','--json')
-        Path('tests.json').write_text(log)
-        report = json.loads(log)
-        assert report['ok'] and report['passed']==count and report['test_report_version']==2
-        entry, = report['entries']
-        assert entry['status']=='complete' and entry['path']=='tests.lsrk'
-        assert len(entry['tests'])==count and all(x['status']=='passed' for x in entry['tests'])
-        print(count,'three-arm cases passed',flush=True)
-    Path('wasm.lsrk').write_text(src.replace('pub fn test_gc_tools_', '@export_abi\npub fn test_gc_tools_'))
-    run(laser,'build','wasm.lsrk','--target=wasm32','--dev' if mutant else '--release','--lean','-o','tests.wasm')
-    print(run('node',oracle/'wasm.mjs',str(count)),flush=True)
-    return count
-
-
 def seeds():
     count = 0
     for line in (oracle/'seeds.tsv').read_text().splitlines():
@@ -130,6 +88,9 @@ def seeds():
     return count
 
 
+if mode=='seeds':
+    print(seeds())
+    sys.exit()
 if mode=='mutation':
 
     replay(True)

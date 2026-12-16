@@ -274,6 +274,11 @@ fn gc_tools_save_case(a, b: Slice[u8], deep: bool, status, section: u32, x, y: S
 		let lx=gc_tools_pair_text(section:, a: aa, b: ab, edit dst: lbuf.as_mut_slice())
 		let ly=gc_tools_pair_text(section:, a: ba, b: bb, edit dst: rbuf.as_mut_slice())
 		return lx==x.len and ly==y.len and lbuf.as_slice().eq_at(0,x) and rbuf.as_slice().eq_at(0,y)
+	if section==13:
+		if pick.id>2: return false
+		if pick.id==0: return x.eq_at(0,b"byte ") and y.eq_at(0,b"byte ")
+		if pick.id==1: return x.eq_at(0,b"present") and y.eq_at(0,b"absent")
+		return x.eq_at(0,b"absent") and y.eq_at(0,b"present")
 	if section==2: return true
 	if not deep: return true
 	var px=one.args
@@ -323,3 +328,68 @@ pub fn test_gc_tools_rows_runs() -> bool:
 	if invalid.code!=1 or invalid.at!=12: return false
 	let r=gc_tools_allocator(x: alloc, y: b"\x03\x00\x00\x00", deep: true, edit left: a.as_mut_slice(), edit right: b.as_mut_slice(), edit path: path.as_mut_slice())
 	return r.code==0 and a[0]==56 and b[0]==51
+
+pub fn test_gc_tools_diff_pointer() -> bool:
+	let a=b"\x01\x00"
+	let b=b"\x00"
+	let c=b"\x01"
+	if gc_tools_pointer(moves: a, primary: b, slots: b)!=1: return false
+	if gc_tools_pointer(moves: c, primary: b, slots: a)!=0x100000000: return false
+	if gc_tools_pointer(moves: c, primary: c, slots: a)!=0x200000001: return false
+	return gc_tools_pointer(moves: c, primary: c, slots: c)==GD_MAX
+
+pub fn test_gc_tools_rows_generation() -> bool:
+	var a: FixedArray[u8,32]=fixed_new()
+	var b: FixedArray[u8,32]=fixed_new()
+	var path: FixedArray[u32,8]=fixed_new()
+	let x=b"\x08\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00\x01\x00\x00\x00\x03\x00\x00\x00\x00\x00\x00\x00"
+	let y=b"\x08\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00\x01\x00\x00\x00\x04\x00\x00\x00\x00\x00\x00\x00"
+	let r=gc_tools_allocator(x:, y:, deep: true, edit left: a.as_mut_slice(), edit right: b.as_mut_slice(), edit path: path.as_mut_slice())
+	if r.code!=0 or not r.entity or r.index!=2 or a[0]!=51 or b[0]!=52: return false
+	let bad=gc_tools_allocator(x: b"", y:, deep: true, edit left: a.as_mut_slice(), edit right: b.as_mut_slice(), edit path: path.as_mut_slice())
+	return bad.code==1
+
+pub fn test_gc_tools_diff_map() -> bool:
+	var nodes: FixedArray[u64,48]=fixed_new()
+	var a: FixedArray[u8,32]=fixed_new()
+	var b: FixedArray[u8,32]=fixed_new()
+	var path: FixedArray[u32,8]=fixed_new()
+	let shape=b"\x0f\x07\x87\xfb\x54\x78\xd7\xcd\xf4\x01\x00\x00\x00\x00\x00\x00\x00\x0c\x0f\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x01\x01\x00\x00\x00\x0e\x01"
+	let x=b"\x01\x00\x00\x00\x04\x01\x05"
+	let y=b"\x01\x00\x00\x00\x04\x01\x06"
+	let r=gc_tools_value(shape:, names: b"", x:, y:, edit nodes: nodes.as_mut_slice(), edit left: a.as_mut_slice(), edit right: b.as_mut_slice(), edit path: path.as_mut_slice())
+	if r.code!=0 or r.depth!=3 or path[2]!=1 or not a.as_slice().eq_at(0,b"key 4: 5") or not b.as_slice().eq_at(0,b"key 4: 6"): return false
+	let same=gc_tools_value(shape:, names: b"", x:, y: x, edit nodes: nodes.as_mut_slice(), edit left: a.as_mut_slice(), edit right: b.as_mut_slice(), edit path: path.as_mut_slice())
+	if same.code!=0 or same.depth!=GD_NONE: return false
+	let none=gc_tools_value(shape: b"\x0e\x01", names: b"", x: b"\x00", y: b"\x00", edit nodes: nodes.as_mut_slice(), edit left: a.as_mut_slice(), edit right: b.as_mut_slice(), edit path: path.as_mut_slice())
+	return none.code==0 and none.depth==GD_NONE
+
+pub fn test_gc_tools_diff_names() -> bool:
+	var nodes: FixedArray[u64,32]=fixed_new()
+	var a: FixedArray[u8,96]=fixed_new()
+	var path: FixedArray[u32,1]=fixed_new()
+	let shape=b"\x0f\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x01"
+	let n=gc_difference_describe(section: 8, debug: b"", name: b"Gauge", shape:, names: b"", has_entity: false, entity: 0, path: path.as_slice(), a: b"1", b: b"2", edit nodes: nodes.as_mut_slice(), edit dst: a.as_mut_slice())
+	if n==GD_NONE or not a.as_slice().eq_at(0,b"resource `Gauge`, field `0`: 1 against 2"): return false
+	let m=gc_difference_describe(section: 9, debug: b"Input", name: b"", shape: b"", names: b"", has_entity: false, entity: 0, path: path.as_slice().take(0), a: b"1", b: b"2", edit nodes: nodes.as_mut_slice(), edit dst: a.as_mut_slice())
+	if m!=18 or not a.as_slice().eq_at(0,b"Input: 1 against 2"): return false
+	return gc_tools_pair_text(section: 12, a: 12, b: 0, edit dst: a.as_mut_slice())==2 and a.as_slice().eq_at(0,b"12")
+
+fn gc_tools_render_case(shape, x, expected: Slice[u8]) -> bool:
+	var nodes: FixedArray[u64,48]=fixed_new()
+	var a: FixedArray[u8,100]=fixed_new()
+	let r=gd_shape_decode(src: shape, edit nodes: nodes.as_mut_slice())
+	if r.code!=0: return false
+	let result=gc_tools_render(nodes: nodes.as_slice(), names: b"", data: x, start: 0, edit dst: a.as_mut_slice())
+	return result.code==0 and result.written==expected.len and a.as_slice().eq_at(0,expected)
+
+pub fn test_gc_tools_watch_render() -> bool:
+	if not gc_tools_render_case(shape: b"\x00", x: b"\x00", expected: b"false"): return false
+	if not gc_tools_render_case(shape: b"\x05", x: b"\xfe", expected: b"-2"): return false
+	if not gc_tools_render_case(shape: b"\x0c\x01", x: b"\x02\x00\x00\x00\x01\x02", expected: b"[1, 2]"): return false
+	if not gc_tools_render_case(shape: b"\x0a", x: b"\x18\x2d\x44\x54\xfb\x21\x09\x40", expected: b"3.141592653589793"): return false
+	if not gc_tools_render_case(shape: b"\x09", x: b"\x01\x00\x00\x00", expected: b"1e-45"): return false
+	if not gc_tools_render_case(shape: b"\x0f\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x01", x: b"\x03", expected: b"{0: 3}"): return false
+	var a=gd_reader()
+	var dst: FixedArray[u8,1]=fixed_new()
+	return not gc_tools_gd_emit(edit r: a, edit dst: dst.as_mut_slice(), data: b"no") and a.code==8

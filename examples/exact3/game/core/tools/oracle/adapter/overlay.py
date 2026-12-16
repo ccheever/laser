@@ -6,8 +6,11 @@ import shutil
 here=Path(__file__).resolve().parent
 tree=Path(os.environ['RUST_TREE'])
 root=Path.cwd()/'integration'
-if not root.exists():
-    shutil.copytree(tree, root, symlinks=True)
+if root.exists():
+    assert (root/".tools-copy").is_file()
+    shutil.rmtree(root)
+shutil.copytree(tree, root, symlinks=True)
+(root/".tools-copy").touch()
 src=root/'game/core/src'
 
 
@@ -37,8 +40,9 @@ for name in ['why','order']:
     (src/(name+'.rs')).write_text(s[:s.index('impl ')] + body(name))
 diff=replace(source('diff.rs'),'        const SIDE:', '    }\n\n    /// The difference in words', body('clip'))
 (src/'diff.rs').write_text(diff.replace('DecodeError, Reader, Shape', 'DecodeError, Shape'))
-for path in (tree/'game/core/tests').rglob('*.rs'):
-    assert (root/path.relative_to(tree)).read_bytes()==path.read_bytes()
+for crate in ("core","scenario"):
+    for path in (tree/"game"/crate/"tests").rglob("*"):
+        if path.is_file(): assert (root/path.relative_to(tree)).read_bytes()==path.read_bytes()
 (src/'warn.rs').write_text(source('warn.rs').split('fn note(')[0]+body('warn'))
 watch=source('watch.rs').replace('Vec<crate::warn::Warning>','crate::warn::Sites').replace('streaks: Vec<bool>', 'streaks: Vec<u8>')
 (src/'watch.rs').write_text(watch)
@@ -51,7 +55,7 @@ watch=watch.replace('self.tools.began = crate::engine::marks(&self.world, &self.
     'self.tools.began = crate::Revision(crate::tools_k::ffi::gc_tools_began(self.tools.began.0,crate::engine::marks(&self.world,&self.world.key).revision().0,false).unwrap());')
 (src/'watch.rs').write_text(watch)
 diff=(diff[:diff.index('    /// The difference in words')]+body('describe')+
-      diff[diff.index('// Held moves'):diff.index('fn compare(')]+body('diff')+
+      body('diff')+
       diff[diff.index('/// Where two saves'):diff.index('fn charge(')])
 (src/'diff.rs').write_text(diff.replace('DecodeError, Reader, Shape', 'DecodeError, Shape'))
 

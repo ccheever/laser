@@ -13,3 +13,5 @@ diff.lsrk	x.tick!=y.tick	x.tick==y.tick	clock
 value.lsrk	if i>=na or i>=nb:	if i>=na and i>=nb:	presence
 rows.lsrk	ia.first+=1	ia.first+=2	row
 text.lsrk	entity>>32	entity>>31	generation
+diff.lsrk	primary[i]==0	primary[i]!=0	anchors
+view.lsrk	if value==0: return gc_tools_gd_emit	if value!=0: return gc_tools_gd_emit	bool

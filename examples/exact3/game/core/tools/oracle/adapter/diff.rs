@@ -125,3 +125,28 @@ fn compare(a:&[u8],b:&[u8],deep:bool,retained:Option<&dyn Fn(u64)->Option<Differ
     let entity=value.entity.then_some(Entity{index:value.index,generation:value.generation});
     Ok(Some(Difference{entity,field:path,..Difference::at(section,text(left,value.x),text(right,value.y))}))
 }
+
+fn pointer_difference(a:&Parsed<'_>,b:&Parsed<'_>)->Result<Option<(String,String)>,DecodeError>{
+    fn pairs<T:PartialEq>(x:&[T],y:&[T])->Vec<u8>{
+        (0..x.len().max(y.len())).map(|i|u8::from(x.get(i)==y.get(i))).collect()
+    }
+    fn show<T:std::fmt::Debug>(x:&[T],y:&[T],i:usize)->(String,String){
+        let text=|v:&[T]|v.get(i).map_or_else(||"absent".into(),|row|format!("{row:?}"));
+        (text(x),text(y))
+    }
+    let (_,x,p)=Pending::read(a.input,a.version)?;
+    let (_,y,q)=Pending::read(b.input,b.version)?;
+    #[cfg(exact_game_two_contacts)]
+    let slots=pairs(&p.slots,&q.slots);
+    #[cfg(not(exact_game_two_contacts))]
+    let slots=vec![];
+    let pick=ffi::gc_tools_pointer(&pairs(&x,&y),&pairs(&p.primary,&q.primary),&slots).unwrap();
+    let i=pick as u32 as usize;
+    Ok(match pick>>32 {
+        0=>Some(show(&x,&y,i)),
+        1=>Some(show(&p.primary,&q.primary,i)),
+        #[cfg(exact_game_two_contacts)]
+        2=>Some(show(&p.slots,&q.slots,i)),
+        _=>None,
+    })
+}

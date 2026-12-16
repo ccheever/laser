@@ -4,7 +4,7 @@ import re
 
 def select(source,subject):
     groups={'clip':['clip'],'order':['order'],'why':['awake','why'],'warn':['warning','tie','streak'],
-            'watch':['watch','restore'],'diff':['diff','save'],'text':['warning','tie','diff','save'],'rows':['rows'],'value':['diff','save'],'view':['watch','warning']}
+            'watch':['watch','restore'],'diff':['diff','save'],'text':['warning','tie','diff','save'],'rows':['rows'],'value':['diff','save'],'view':['watch','warning','rows']}
     blocks=re.split(r'(?m)(?=^(?:pub )?(?:fn|const|record|sum) \w+)',source)
     decl={}
     for s in blocks[1:]:
