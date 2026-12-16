@@ -1,0 +1,11 @@
+@export_abi
+pub fn test_at_appearance_short_frame() -> bool:
+	var frame: FixedArray[u64,3]=fixed_new()
+	frame[0]=22
+	if at_appearance_video(fit: 4, x: 1.0, y: 0.0, w: 1.0, h: 1.0, iw: 1.0, ih: 1.0, edit frame: frame.as_mut_slice())!=0: return false
+	return frame[0]==22 and frame[1]==0 and frame[2]==0
+
+@export_abi
+pub fn test_at_appearance_invalid_text() -> bool:
+	facets fuel
+	return at_appearance_contract(b"\x80")==8192

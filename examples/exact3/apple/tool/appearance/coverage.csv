@@ -6,4 +6,4 @@ apple/tool/tests/appearance/solid_direct_corner_radius.rs,237,test,untouched,0,,
 apple/tool/tests/box_shadow.rs,76,test,untouched,0,,Interface mapped only
 apple/tool/tests/coretext_measure_parity.rs,412,test,untouched,0,,Interface mapped only
 apple/tool/tests/text_styles.rs,433,test,partial,1,style.lsrk,Readback failures and boundaries. Product and resident cases pending.
-apple/tool/tests/video_object_fit.rs,137,test,untouched,0,,Interface mapped only
+apple/tool/tests/video_object_fit.rs,137,test,replayed,1,video.lsrk,Original source and both removals plus all Swift fit calls. Awaiting mutation checks.

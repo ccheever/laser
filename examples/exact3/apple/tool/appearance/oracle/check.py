@@ -1,6 +1,7 @@
 from pathlib import Path
 import json, os, platform, re, shutil, struct, subprocess, sys
 
+import providers
 root = Path.cwd()
 work = Path(os.environ['AT_WORK']).resolve()
 tree = work / 'exact3'
@@ -28,6 +29,8 @@ def prepare():
     examples = tree/'apple/tool/examples'
     examples.mkdir(exist_ok=True)
     tests = rust/'apple/tool/tests'
+    for path in [work/'needles.in',Path('oracle/contract.rs')]:
+        shutil.copyfile(path,examples/path.name)
     style = (tests/'text_styles.rs').read_text()
     snippet = style[style.index('const TEXT:'):style.index('fn fixture(')].replace('#[test]','')
     for anchor, var in [('assert!(compare(&good)', 'good'), ('assert!(compare(&row)', 'row'),
@@ -45,6 +48,8 @@ def bits(n):
     return 'f64_from_bits(0x'+struct.pack('>d',n).hex()+')'
 
 def assertion(row):
+    if row[0]=='contract':
+        return f'at_appearance_contract({literal(row[1].encode())})=={row[2]}'
     op,v,want,names=row
     assert op=='style'
     fields='weight expectedWeight alignment expectedAlignment kernelWidth labelWidth expectedWidth expectedFrameWidth'
@@ -56,11 +61,15 @@ def assertion(row):
     return 'at_appearance_style('+', '.join(k+': '+a for k,a in zip(labels.split(),args))+')=='+str(want)
 
 def source():
-    return '\n'.join(Path(p).read_text() for p in Path('order').read_text().splitlines())
+    return providers.base()+'\n'.join(Path(p).read_text() for p in Path('order').read_text().splitlines())
 
 def replay(rows):
-    return ''.join(f'\n@export_abi\npub fn test_at_appearance_{i}() -> bool:\n\treturn {assertion(row)}\n'
-                   for i,row in enumerate(rows))
+    from video import video_check
+    tests=[]
+    for i,row in enumerate(rows):
+        body=video_check(row) if row[0]=='video' else '\tfacets fuel\n\treturn '+assertion(row)+'\n'
+        tests.append(f'\n@export_abi\npub fn test_at_appearance_{i}() -> bool:\n'+body)
+    return ''.join(tests)
 
 def build(name, options):
     args=['build',name,'--release','--lean']+options
@@ -79,21 +88,35 @@ def main():
     (work/'appearance.lsrk').write_text(program)
     evidence['native']=build('appearance.lsrk',['--static-lib','libappearance.a','--emit-abi','abi'])
     if mode!=['build']:
+        from video import video
+        layouts=video()
         prepare()
         cmd='cargo run --offline --locked -p exact-apple-tool --example appearance_oracle'
         data=run(cmd.split(),tree)[0]
+        if layouts is None:
+            layouts=[r for r in map(json.loads,vectors.read_text().splitlines()) if r[0]=='video']
+            evidence['swift']='not run on this host, replaying committed Swift outputs'
+        else:
+            evidence['swift']=dict(command='xcrun swiftc video.swift -o video && ./video',rows=len(layouts))
+        data+=''.join(json.dumps(row,separators=(',',':'))+'\n' for row in layouts)
         if mode==['record']: vectors.write_text(data)
         if vectors.read_text()!=data: raise RuntimeError('oracle vectors differ')
         evidence['harvest']=cmd
     rows=list(map(json.loads,vectors.read_text().splitlines()))
-    (work/'cases.lsrk').write_text(program+replay(rows))
+    extra=Path('oracle/video_checks.lsrk').read_text()
+    count=len(rows)+extra.count('pub fn test_')
+    (work/'cases.lsrk').write_text(program+replay(rows)+extra)
     report=json.loads(run([laser,'test','cases.lsrk','--json'],env=native)[0])
-    assert report['ok'] and report['passed']==len(rows) and len(report['entries'])==1
+    assert report['ok'] and report['passed']==count and len(report['entries'])==1
     assert report['entries'][0]['status']=='complete'
     evidence['replay']=dict(command='laser test cases.lsrk --json',passed=report['passed'])
     evidence['wasm']=build('cases.lsrk',['--target=wasm32','-o','cases.wasm'])
-    run(['node',root/'../oracle/wasm.js','cases.wasm',str(len(rows))])
-    evidence['wasm']['passed']=len(rows)
+    run(['node',root/'../oracle/wasm.js','cases.wasm',str(count)])
+    evidence['wasm']['passed']=count
+    if mode!=['build']:
+        for f in ['generated.rs','contract.rs']: shutil.copyfile('oracle/'+f,work/f)
+        run(['rustc','--edition=2021','-O','generated.rs','-L','.','-l','static=appearance'])
+        evidence['generated_contract_valid_broken_non_utf8']=json.loads(run(['./generated'])[0])
     print(evidence,flush=True)
     if mode!=['build']: Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 

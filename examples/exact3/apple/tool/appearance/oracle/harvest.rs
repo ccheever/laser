@@ -15,6 +15,7 @@ fn observe(v: &Value) {
 }
 
 fn main() {
+    video_contract();
     assert!(root().join("apple/tool/tests/text_styles.rs").is_file());
     text_style_readback_refuses_five_seeded_failures();
     let v = json!({"weight":0,"expectedWeight":0,"alignment":1,"expectedAlignment":1,
@@ -45,5 +46,15 @@ fn main() {
             if seed>>31!=0 { row[field]=json!(seed); }
         }
         observe(&row);
+    }
+}
+
+include!("contract.rs");
+
+fn video_contract() {
+    let video=fs::read_to_string(root().join("apple/video/VideoView.swift")).unwrap();
+    for source in [video.clone(),video.replace("case 4:","// removed"),video.replace("case 5:","// removed"),
+        NEEDLES.join("\n"),String::new()] {
+        println!("{}",json!(["contract",source,violations_of_source(source.as_bytes())]));
     }
 }
