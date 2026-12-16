@@ -229,7 +229,7 @@ fn capture<T: Data>(
         let mut rows = vec![0; offsets.len()];
         let mut info = [0; 3];
         assert!(
-            mail.r#read(0, cue, false, &mut bytes, &mut rows, &mut info)
+            mail.r#mail_read(0, cue, false, &mut bytes, &mut rows, &mut info)
                 .unwrap(),
             "read {i} {cue} {frames:?} {offsets:?}"
         );
@@ -342,7 +342,7 @@ fn main() {
     let mut fields = Random(seed);
     let mut mail = detached::host::Session::new(1).unwrap();
     mail.create(0).unwrap();
-    assert!(mail.r#start(0, 23).unwrap());
+    assert!(mail.r#mail_start(0, 23).unwrap());
     let mut counts = [[0usize; 2]; 11];
     for i in 0..1_000_000 {
         let k = block(&mut g, i);

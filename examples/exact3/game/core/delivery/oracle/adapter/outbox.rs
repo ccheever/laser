@@ -104,8 +104,8 @@ impl Stream {
     }
 }
 
-// The only retained state is the pair of private K sessions and the
-// identity lent to the image owner. These buffers cross the two ABIs.
+// One K session retains separate live and detached arenas and the
+// host supplies its unique identity. These buffers only transport rows.
 struct Transfer {
     s: gc::GcOutbox,
     m: Stream,
@@ -113,27 +113,26 @@ struct Transfer {
 }
 
 type Live = crate::pending::host::Session;
-type Detached = crate::detached::host::Session;
 
 pub(crate) struct Outbox {
     live: std::cell::RefCell<Live>,
-    mail: std::cell::RefCell<Detached>,
     history: u64,
 }
 
-fn live() -> Live {
+fn live(history: u64) -> Live {
     let mut session = Live::new(1).unwrap();
     session.create(0).unwrap();
     assert!(session.r#start(0).unwrap());
+    assert!(session.r#mail_start(0, history).unwrap());
     session
 }
 
 impl Transfer {
-    fn read(&mut self, mail: &mut Detached, prefix: bool) {
+    fn read(&mut self, mail: &mut Live, prefix: bool) {
         let mut read = |cue, dst: &mut Stream| {
             let mut info = [0; 3];
             assert!(mail
-                .r#read(0, cue, prefix, &mut dst.data, &mut dst.rows, &mut info)
+                .r#mail_read(0, cue, prefix, &mut dst.data, &mut dst.rows, &mut info)
                 .unwrap());
             info
         };
@@ -175,12 +174,8 @@ impl Default for Outbox {
         let history = NEXT
             .try_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_add(1))
             .expect("outbox identities exhausted");
-        let mut mail = Detached::new(1).unwrap();
-        mail.create(0).unwrap();
-        assert!(mail.r#start(0, history).unwrap());
         Self {
-            live: live().into(),
-            mail: mail.into(),
+            live: live(history).into(),
             history,
         }
     }
@@ -193,6 +188,10 @@ impl Clone for Outbox {
         let mut copy = Self::default();
         copy.install(image);
         copy
+    }
+
+    fn clone_from(&mut self, source: &Self) {
+        self.restore(source.image());
     }
 }
 
@@ -241,7 +240,7 @@ impl Outbox {
         cut: Option<u64>,
         take: bool,
     ) -> (Transfer, Option<(Vec<Message>, Vec<Cue>)>) {
-        let mut mail = self.mail.borrow_mut();
+        let mut mail = self.live.borrow_mut();
         let Transfer { s, m, c } = &buffers;
         assert!(mail
             .r#capture(
@@ -276,6 +275,17 @@ impl Outbox {
             c.bytes(s.cues, s.cue_end),
             s.digest,
         )
+    }
+
+    fn restore(&mut self, image: Transfer) {
+        // Clear the cue index even if the incoming list has the same
+        // length. Keep the live allocation and detached loan generation.
+        assert!(self
+            .live
+            .get_mut()
+            .r#install(0, true, &[], &[], image.s.digest)
+            .unwrap());
+        self.install(image);
     }
 
     fn install(&mut self, Transfer { s, m, c }: Transfer) {
@@ -374,8 +384,7 @@ impl Outbox {
         let (verified, _) = self.transfer(Transfer { s, m, c }, None, false);
         // Reset the live numbering cache even for an equal-length restore.
         // Preserve the identity, generation and arenas of this image owner.
-        *self.live.get_mut() = live();
-        self.install(verified);
+        self.restore(verified);
         Ok(())
     }
 }

@@ -8,6 +8,7 @@ delivery = Path(__file__).resolve().parents[1]
 core = delivery.parent
 sys.path.insert(0, str(core / 'oracle'))
 from imports import dependencies, provider
+from shared import internal
 
 
 def build(out):
@@ -26,7 +27,16 @@ def build(out):
     code += rows[rows.index('fn gc_delivery_message('):rows.index('// Only admitted rows')]
     code = code.replace('@export_abi\npub fn ', 'fn ')
     assert '@export_abi' not in code
-    source = f'from "fields.lsrk" import {imports}\n' + code + (delivery / 'pending.lsrk').read_text()
+    # One generated allocation per Outbox. The two sets of private fields
+    # and methods share no names or arenas. The portable graph still imports
+    # the provider directly, while --owner needs the internal projection.
+    live = (delivery/'pending.lsrk').read_text()
+    detached = (delivery/'detached.lsrk').read_text()
+    mail = internal(core/'shared/mail.lsrk')
+    fields, methods = detached.split('owner GcDetached:\n')[1].split('\n\tfn ', 1)
+    before, after = live.split('\n\tfn ', 1)
+    source = (f'from "fields.lsrk" import {imports}\n' + code + mail + before + fields
+              + '\n\tfn ' + after + '\n\tfn ' + methods)
     inputs = {'pending.lsrk': source, 'fields.lsrk': provider(names)}
     if binding.is_file() and archive.is_file():
         assert all((directory / name).read_text() == text for name, text in inputs.items())

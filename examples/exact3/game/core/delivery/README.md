@@ -19,7 +19,7 @@ Append the files in [join](join) once, in order.
 | Outbound::{Message,Cue,Replayed}, Policy::{Live,Staged,Replay} | GcOutbound, GcEmission, GcPolicy | History chooses policy and confirmation. The recipient owns transferred rows. |
 | Delivery::new, lifetime, through | GcDelivery, gc_delivery_new | Host holds the cursor. History issues lifetime stamps. |
 | Outbox::{default,message,cue,take,discard}, messages, cues, digest | GcPending, GcOutbox, gc_outbox_new, gc_outbox_message, gc_outbox_cue, gc_outbox_take, gc_outbox_discard | Session owns two pending streams and one independent rolling digest. |
-| Outbox clone, restore, take and discard in the native adapter | GcDetached, GcOutboxImage, gc_mail_capture, gc_mail_cut, gc_mail_read | The detached session owns both row and byte arenas and the reader tickets for a complete checkpoint or a split. |
+| Outbox clone, restore, take and discard in the native adapter | GcDetached, GcOutboxImage, gc_mail_capture, gc_mail_cut, gc_mail_read | The detached owner owns both row and byte arenas and the reader tickets for a complete checkpoint or a split. |
 | Counts::{next,slot,clone,eq} | gc_delivery_next, gc_delivery_slot, gc_outbox_snapshot, gc_outbox_equal | Derived probe table belongs to the cue stream. It is cold on clone and excluded from equality. |
 
 ## Registered Data codecs
@@ -43,7 +43,8 @@ codec faults. See [the lead handoff](NOTES.md) for the open contract.
 
 ## Publication
 
-The native adapter holds separate GcPending and GcDetached sessions.
+The native adapter holds one generated session for GcPending and
+GcDetached. Each has its own fields, arenas and methods.
 GcPending retains two typed row arenas, their canonical byte arenas, a
 header and the cue probe table. Growth precedes publication. Debug
 probe counts and ordinals leave the cue call together. Cloning and
@@ -66,7 +67,7 @@ for native sessions. One describe and both reads run under the same
 borrow of GcPending. Capturing these buffers or a verified open makes
 a detached K image. For a drain, gc_mail_cut counts each confirmed
 prefix. Both reads of the remainder use the same loan as the prefix.
-The live session receives rebased offsets and the unchanged digest.
+The live owner receives rebased offsets and the unchanged digest.
 K clears the image only after returning its ticket. It retains storage
 and identity across restores. Every fork receives a new host identity.
 A checkpoint uses the full image including tick u64::MAX. Saves and
@@ -219,6 +220,6 @@ feature settings. No tests or reference files are edited.
 
 The group has 1,149 lines of production K, including the two native owners,
 registered entry and two record projections. This excludes vendored sources and the
-lead base. The oracle has 3,473 lines outside the 1,602-line adapter.
+lead base. The oracle has 3,485 lines outside the 1,609-line adapter.
 check.sh adds 78. These counts exclude generated bindings, CSV and JSON
 data and scratch copies. No scaffolding earns coverage.

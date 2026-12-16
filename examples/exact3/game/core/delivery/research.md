@@ -672,11 +672,31 @@ provider. No unchanged file was selected for kmutate.
 Seven optimized [benchmark pairs](oracle/detached-bench.csv) each
 ran eight rounds of 8,000 cue appends and a confirmed take. All counts,
 digests and checksums matched, including the second Rust samples.
-Median time was 16.20 ms for K and 8.85 ms for Rust. Median peak RSS
-was 7,760 KiB and 4,624 KiB respectively. The second Rust median was
-9.24 ms. This workload includes live numbering, copying through both
-session boundaries, the detached arenas and projection to host types.
+Median time was 20.83 ms for K and 8.47 ms for Rust. Median peak RSS
+was 7,584 KiB and 4,656 KiB respectively. The second Rust median was
+11.38 ms. This workload includes live numbering, copying across the
+session boundary, the detached arenas and projection to host types.
 It does not isolate the cost of an individual call.
+
+The first two-session version passed the standalone Cargo suites.
+The lead's combined native adapter exposed a stricter constraint in
+ten_thousand_seeded_header_mutations_load_the_same_world_or_refuse.
+Mutation 26 took 129 allocations against the bound of 128. Reusing
+the live session moved that failure to mutation 56. An independent
+count over the same input sequence found all 420 successful loads
+used 129 allocations. A second owner allocation did not fit.
+
+The final native builder joins the two independent field lists and
+the original method bodies into one owner. Shared types and helper
+bodies occur once. The combined native entry has 290 of 481 sites
+approved. The isolated GcDetached build still provides a direct
+binding for generated invalid frames and offsets. A checkpoint
+restore uses clone_from on the existing target and clears its live
+cue index through install, even if the incoming length is unchanged.
+A fork starts a distinct session. The original joined test then
+passed all 10,000 mutations with 128 allocations at most. After
+naming the detached fields explicitly for this join, a fresh sweep
+of detached.lsrk again refused 40 of 40 edits with no timeouts.
 
 The open Data and derive boundaries remain in [NOTES.md](NOTES.md).
 The generated native session binding also guards each individual slice

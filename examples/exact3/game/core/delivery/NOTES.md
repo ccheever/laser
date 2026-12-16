@@ -10,12 +10,15 @@ Saves retains pending streams separately from the emitted digest.
 ### Detached messages and cues at 9103dc16d5
 
 Delivery uses the published [mail](../shared/mail.lsrk) provider for
-all detached transfers. The scratch overlay now links libdetached.a
-beside libpending.a. Keep GcPending private and keep detached.lsrk
+all detached transfers. Keep GcPending private and detached.lsrk
 outside the flat join. The existing combined join includes mail once.
-The separate owner uses the lead's internal projection because the
-native session builder only accepts declaration siblings. The portable
-tests import mail, mail_ops and data_shape directly.
+The scratch overlay links libpending.a. Its owner builder places the
+separate field and method sets of GcPending and GcDetached in one
+allocation. A second native session exceeded the joined save loader's
+128-allocation limit. The native builder uses the lead's internal
+projection because it only accepts declaration siblings. Portable
+tests import mail, mail_ops and data_shape directly. libdetached.a
+is only used in the standalone grammar differential.
 
 History can use the same private Outbox for take, discard, clone and
 comparison. Each fork gets a distinct image identity. Restoring on
@@ -25,7 +28,7 @@ both canonical lists and their digest from one loan. open() admits
 both lists before replacing any live rows. Never retain a row offset
 after the read. gc_mail_capture and reader return own the lifetime
 of these rows. The Rust buffers exchange data between the two private
-sessions and expose the public return types.
+sets of arenas and expose the public return types.
 
 No new storage API is needed. Keep src/outbox.rs partial. The open
 typed decoder and derive paths described below still need callers'

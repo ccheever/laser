@@ -6,7 +6,6 @@ import subprocess
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from owner import build
-from detached import build as build_detached
 from registered import build as build_records
 
 root = Path(sys.argv[1]) / 'integrated'
@@ -16,15 +15,8 @@ subprocess.run([sys.executable, Path(__file__).with_name('reader.py'), sys.argv[
 subprocess.run([sys.executable, Path(__file__).with_name('records.py'), sys.argv[1]], check=True)
 binding = build(root.parent)
 records = build_records(root.parent)
-mail = build_detached(root.parent)
 with (src / 'lib.rs').open('a') as lib:
     lib.write(f'''
-#[allow(unsafe_code, unused_imports, dead_code)]
-mod detached {{
-    #[link(name = "detached", kind = "static")]
-    extern "C" {{}}
-    include!(r#"{mail}"#);
-}}
 #[allow(unsafe_code, unused_imports, dead_code)]
 mod registered {{
     #[link(name = "delivery_data", kind = "static")]
@@ -81,6 +73,11 @@ for name in ['save.rs', 'save/autosave.rs', 'why.rs', 'sim.rs']:
     s = s.replace('outbox.borrow().cues.clone()', 'outbox.borrow().cues()')
     s = s.replace('outbox.digest', 'outbox.digest()').replace('outbox.borrow().digest', 'outbox.borrow().digest()')
     path.write_text(s)
+checkpoints = src / 'checkpoints.rs'
+text = checkpoints.read_text()
+before = '*self.world.outbox.get_mut() = state.outbox.clone();'
+assert text.count(before) == 1
+checkpoints.write_text(text.replace(before, 'self.world.outbox.get_mut().clone_from(&state.outbox);'))
 for package in ['game/core', 'game/fixtures/drift']:
     for test in (root / package / 'tests').rglob('*.rs'):
         assert test.read_bytes() == (Path(os.environ['RUST_TREE']) / test.relative_to(root)).read_bytes()
