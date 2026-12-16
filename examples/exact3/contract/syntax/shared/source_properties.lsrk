@@ -1,0 +1,136 @@
+// The declaration parser owns the temporary rings. Copy each leaf and
+// list into the File before releasing the continuation's workspace.
+fn cs_source_property_value(tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], a: Slice[u32], ptr: u32) -> u32:
+  let tag=a[ptr+1]
+  var value=a[ptr+3]
+  var n: u32=1
+  if tag==1: value=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: value)
+  if tag>2: n=0
+  let id=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 76, tag:, n:, a: value, b: 0, c: 0, d: 0, e: 0, g: 0)
+  if tag==0 and id!=CS_NONE:
+    cells[rows[id*4+2]]=as_u64(value) | (as_u64(a[ptr+4])<<32)
+  return id
+
+fn cs_source_property_list(tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack: Slice[u32], a: Slice[u32], tail: u32, names: bool) -> u32:
+  let base=x.top
+  var ptr=tail
+  while ptr!=CS_NONE:
+    ptr=a[ptr+2]
+    var id=CS_NONE
+    if names:
+      id=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: a[ptr+3])
+    else:
+      id=cs_source_property_value(tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, a:, ptr:)
+    if not cs_ex_push(edit x:, edit stk: stack, id:): return CS_NONE
+    if ptr==tail: break
+  return cs_ex_list(edit x:, edit ranges:, edit kinds:, edit edges:, edit stk: stack, mark: base)
+
+fn cs_source_property_test(tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack: Slice[u32], a: Slice[u32], ptr: u32) -> u32:
+  let tag=a[ptr+1]
+  let arg=a[ptr+3]
+  var n: u32=1
+  var value: u32=0
+  var number=false
+  if tag==0 or tag==9:
+    value=cs_source_property_value(tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, a:, ptr: arg)
+  else if tag==5:
+    value=cs_source_property_list(tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, a:, tail: arg, names: false)
+  else if tag==1 or tag==4 or tag==8:
+    n=0
+  else:
+    number=true
+  let id=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 77, tag:, n:, a: value, b: 0, c: 0, d: 0, e: 0, g: 0)
+  if number and id!=CS_NONE:
+    cells[rows[id*4+2]]=as_u64(a[arg+3]) | (as_u64(a[arg+4])<<32)
+  return id
+
+fn cs_source_property_line(tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack: Slice[u32], a: Slice[u32], line: u32) -> u32:
+  let ptr=a[line+4]
+  let tag=a[ptr+1]
+  let arg=a[ptr+3]
+  var first=arg
+  var second: u32=0
+  var n: u32=1
+  if tag==0 or tag==3:
+    first=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: arg)
+    n=2
+    if tag==0:
+      second=cs_source_property_test(tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, a:, ptr: a[ptr+4])
+    else:
+      second=cs_source_property_list(tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, a:, tail: a[ptr+4], names: false)
+  else if tag==2:
+    first=cs_source_property_list(tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, a:, tail: arg, names: true)
+  let form=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 74, tag:, n:, a: first, b: second, c: 0, d: 0, e: 0, g: 0)
+  let site=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: cs_ex_token_span(tokens:, i: a[line+3]))
+  return cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 73, tag: 0, n: 2, a: site, b: form, c: 0, d: 0, e: 0, g: 0)
+
+fn cs_source_publish_property(tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack: Slice[u32], a: Slice[u32], root: u32) -> u32:
+  let base=x.top
+  var line=a[root+6]
+  while line!=CS_NONE:
+    line=a[line+2]
+    let id=cs_source_property_line(tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, a:, line:)
+    if not cs_ex_push(edit x:, edit stk: stack, id:): return CS_NONE
+    if line==a[root+6]: break
+  let lines=cs_ex_list(edit x:, edit ranges:, edit kinds:, edit edges:, edit stk: stack, mark: base)
+  let name=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: a[root+5])
+  let at=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: cs_ex_token_span(tokens:, i: a[root+3]))
+  let k=a[root+4]
+  let tag=a[k+1]
+  var target: u32=0
+  var n: u32=0
+  if tag==1:
+    n=1
+    target=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: a[k+3])
+  let kind=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 72, tag:, n:, a: target, b: 0, c: 0, d: 0, e: 0, g: 0)
+  return cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 71, tag: 0, n: 4, a: at, b: kind, c: name, d: lines, e: 0, g: 0)
+
+// The method-resolution log only holds built-ins. Look for an old()
+// call on the expression itself in operand order, including templates.
+fn cs_source_property_old(edit x: CsEx, rows: Slice[u32], cells: Slice[u64], ranges, edges: Slice[u32], buf: Slice[u8], edit stack: Slice[u32], edit msg: Slice[u8], root: u32) -> u32:
+  var walk=cs_expr_walk(root:, edit stack:)
+  while true:
+    let step=cs_walk_advance(edit walk:, rows:, cells:, ranges:, edges:, edit stack:)
+    if step.status!=0: return cs_ex_full(edit x:)
+    let id=step.value
+    if id==CS_NONE: return root
+    if cs_ex_tag(rows:, id:)!=10: continue
+    let name=cs_ex_cell(rows:, cells:, id:, field: 0)
+    if cs_ex_equals(ranges:, buf:, id: name, word: b"old"):
+      let site=cs_ex_span(rows:, cells:, id: cs_ex_cell(rows:, cells:, id:, field: 2))
+      return cs_source_view_message(edit x:, edit msg:, site:, prefix: CS_DECL_OLD, n: 0)
+  return CS_NONE
+
+fn cs_source_property(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events: Slice[u32], edit msg: Slice[u8], edit a, edit q: Slice[u32]) -> u32:
+  if a.len<12: return cs_ex_full(edit x:)
+  var state: FixedArray[u32,32]=fixed_new()
+  let head=p.pos
+  var count: u32=0
+  while true:
+    p.pos=head
+    var r=CsResult(status: 0, value: 0)
+    if state[0]==0:
+      a[0]=12
+      for i in 1..<7: a[i]=0
+      for i in 7..<12: a[i]=CS_NONE
+      r=cs_p_property_decl(edit p:, tokens:, text:, edit a:, replies: q.take(count), edit state: state.as_mut_slice())
+    else:
+      let restored=cs_decl_restore(edit p:, edit a:, state: state.as_slice())
+      let root=state[0]
+      r=cs_decl_more_properties(edit p:, tokens:, text:, edit a:, replies: q.take(count), edit state: state.as_mut_slice(), root:)
+    if r.status==0: return cs_source_publish_property(tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, a:, root: r.value)
+    if r.status!=CS_DECL_REQUEST: return cs_source_decl_failure(tokens:, text:, edit x:, a:, r:, edit msg:)
+    if a[4]!=8: return CS_NONE
+    if q.len-count<5: return cs_ex_full(edit x:)
+    q[count]=8
+    q[count+1]=p.pos
+    let value=cs_source_value(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:)
+    if value==CS_NONE: return CS_NONE
+    q[count+2]=p.pos
+    q[count+3]=value
+    if a[a[state[0]+4]+1]==0:
+      let checked=cs_source_property_old(edit x:, rows:, cells:, ranges:, edges:, buf:, edit stack: stack.tail_mut(x.top), edit msg:, root: value)
+      if checked==CS_NONE: return CS_NONE
+    q[count+4]=0
+    count+=5
+  return CS_NONE

@@ -338,11 +338,18 @@ adapter, fixture or host parsing callback enters the module.
   from cursor/declarations.lsrk. It leaves the lease empty. The
   current reader handles separators, disabled declarations, use
   (including groups), routes, constant styles, keyframes, timeline, sound, font,
-  test, launch lines,
+  test, properties, launch lines,
   Slate record types, payload enums, typed functions, source declarations
   with typed parameters, shape or remote profile and word lines, and components
   with inline parameters, props, inject, provide,
   state, derive, resource, mutation, action, task and view members.
+  File field 24 is a list of type 71 properties. Each property holds
+  its head span, type 72 kind, name and ordered type 73 lines. Each
+  line owns a span and a type 74 form. Membership tests and command
+  arguments use type 76 values. Type 77 keeps a number as its original
+  f64 bits, including the sign of zero. The first old() in an always
+  expression is located by walking operands. Properties in an app
+  file generate a diagnostic at each property head after method checks.
   Direct and nested action writes populate a command statement and the
   ordered write pairs in field 1 of CollectionSyntax, accessed through
   NameSpans field 5. The type 186 pair links the statement span to a

@@ -417,9 +417,29 @@ for (let n=0;n<40;n++) {
   cases.push('use T'+n+' as Alias from "./x'+n+'.contract"\ntimeline t'+n+'\nsound "x'+n+'.wav"\n')
   cases.push('timeline t'+n+'\ntimeline t'+n+'\n')
 }
-// Exercise every small Contract file under the pinned consumer tree,
-// including CLI and corpus inputs. File selection is independent of
-// the parser result and uses only the source byte length.
+for (const input of [
+  'always "constants":\n  expect state flag == false\n  expect state v in none some "x" -0 true []',
+  'always "range":\n  expect state n <= -3.25\n  expect state m >= -0\n  expect state v stays []',
+  'after "tick" "deltas":\n  expect state n == old\n  expect state s == not old\n  expect state k == old - -0.5',
+  'after clock "tick":\n  command send -1.5 "X" true none []\n  only writes a b\n  writes none',
+  'always "calls":\n  expect foo(n)\n  expect bar(n) == n',
+  'after "x" "expr":\n  expect old(n) + 1 == n\n  expect state b whole\n  expect foo(n)',
+  'never refuses "bare":',
+  'always "wrong":\n  expect old(old(n))',
+  'always "wrong":\n  expect old()',
+  'always "bare name":\n  expect old == n',
+  'always "wrong":\n  expect foo(old(n))',
+  'always "wrong":\n  expect state n == old + 1',
+  'always "wrong":\n  expect state x == some',
+  'always "wrong":\n  writes none',
+  'always "wrong":\n  expect state n.other == 1',
+  'after "x" "wrong":\n  expect state n stays 1',
+  'after x "wrong":',
+  'never fails "wrong":',
+  'component A:\n  view:\n    div\nalways "misplaced":\n  expect state x whole\nnever refuses "two":',
+  '/- always "drop":\n  expect state x whole\ncomponent A:\n  view:\n    div',
+]) cases.push(input+"\n")
+// Select the full pinned Contract directory independently of the parser result.
 const path=require("node:path")
 const contract=path.join(process.env.RUST_TREE,"contract")
 const fixtures=fs.readdirSync(contract,{recursive:true}).filter(p=>p.endsWith(".contract"))
@@ -427,6 +447,12 @@ const fixtures=fs.readdirSync(contract,{recursive:true}).filter(p=>p.endsWith(".
 assert.ok(fixtures.length>=210)
 for(const file of fixtures) cases.push(fs.readFileSync(file,"utf8"))
 console.log(fixtures.length,"pinned Contract files in source suite")
+const propertyDir=path.join(process.env.RUST_TREE,"semantics/corpus/properties")
+const propertyFiles=fs.readdirSync(propertyDir).filter(p=>p.endsWith(".test.contract"))
+  .map(p=>path.join(propertyDir,p)).sort()
+assert.ok(propertyFiles.length>=8)
+propertyFiles.push(path.join(process.env.RUST_TREE,"apps/caltrain/app.test.contract"))
+for (const file of propertyFiles) cases.push(fs.readFileSync(file,"utf8"))
 const expected=execFileSync("./oracle", {input:cases.join("\0")+"\0", encoding:"utf8"}).trimEnd().split("\n")
 assert.equal(expected.length,cases.length)
 const api = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync("source_tests.wasm"))).exports
@@ -492,7 +518,10 @@ assert.match(run('timeline t',1),/^2 /)
 assert.match(run('timeline t',2),/^2 /)
 assert.match(run('timeline t',3),/^3 /)
 for(let mode=23;mode<=28;mode++) assert.match(run('component A:\n  view:\n    div width=8px\n',mode),/^2 /)
-console.log(cases.length,"Wasm source projections matched pinned Rust, 13 refusal and component checks passed")
+// Exhaust the row loan on the first or second disabled input. The
+// member rollback must preserve the allocation failure in either case.
+for(const mode of [23,27]) assert.match(run('component A:\n  /- props:\n    prop0: string\n    prop1: string\n',mode),/^2 /)
+console.log(cases.length,"Wasm source projections matched pinned Rust, 15 refusal and component checks passed")
 
 const program='component App:\n  view:\n    Child()\ncomponent Child:\n  view:\n    column:\n      text "hey"\n'
 for(const mode of [4,5,6,7,8]) assert.match(run(program,mode),/^42 /)

@@ -1,6 +1,123 @@
 // Project public syntax fields independently from the K document reader.
 use std::io::{self, Read};
 
+use contract_syntax::{PropertyDecl, PropertyForm, PropertyKind, PropertyTest, PropertyValue};
+
+fn word(add: &mut impl FnMut(u32), s: &str) {
+    for b in s.bytes() {
+        add(u32::from(b))
+    }
+}
+
+fn number(add: &mut impl FnMut(u32), n: f64) {
+    add(n.to_bits() as u32);
+    add((n.to_bits() >> 32) as u32);
+}
+
+fn property_value(add: &mut impl FnMut(u32), value: &PropertyValue) {
+    match value {
+        PropertyValue::Number(n) => {
+            add(0);
+            number(add, *n);
+        }
+        PropertyValue::String(s) => {
+            add(1);
+            word(add, s);
+        }
+        PropertyValue::Bool(b) => {
+            add(2);
+            add(u32::from(*b));
+        }
+        PropertyValue::None => add(3),
+        PropertyValue::Some => add(4),
+        PropertyValue::EmptyList => add(5),
+    }
+}
+
+fn properties(add: &mut impl FnMut(u32), properties: &[PropertyDecl]) {
+    for prop in properties {
+        add(prop.span.line);
+        add(prop.span.col);
+        word(add, &prop.name);
+        match &prop.kind {
+            PropertyKind::Always => add(0),
+            PropertyKind::After(action) => {
+                add(1);
+                word(add, action);
+            }
+            PropertyKind::Clock => add(2),
+            PropertyKind::NeverRefuses => add(3),
+        }
+        add(prop.lines.len() as u32);
+        for line in &prop.lines {
+            add(line.span.line);
+            add(line.span.col);
+            match &line.form {
+                PropertyForm::Hold { name, test } => {
+                    add(0);
+                    word(add, name);
+                    match test {
+                        PropertyTest::Equal(v) => {
+                            add(0);
+                            property_value(add, v);
+                        }
+                        PropertyTest::Old => add(1),
+                        PropertyTest::Add(n) => {
+                            add(2);
+                            number(add, *n);
+                        }
+                        PropertyTest::Subtract(n) => {
+                            add(3);
+                            number(add, *n);
+                        }
+                        PropertyTest::NotOld => add(4),
+                        PropertyTest::In(values) => {
+                            add(5);
+                            add(values.len() as u32);
+                            for v in values {
+                                property_value(add, v);
+                            }
+                        }
+                        PropertyTest::AtLeast(n) => {
+                            add(6);
+                            number(add, *n);
+                        }
+                        PropertyTest::AtMost(n) => {
+                            add(7);
+                            number(add, *n);
+                        }
+                        PropertyTest::Whole => add(8),
+                        PropertyTest::Stays(v) => {
+                            add(9);
+                            property_value(add, v);
+                        }
+                    }
+                }
+                PropertyForm::Expr(e) => {
+                    add(1);
+                    add(e.span().line);
+                    add(e.span().col);
+                }
+                PropertyForm::OnlyWrites(names) => {
+                    add(2);
+                    add(names.len() as u32);
+                    for name in names {
+                        word(add, name);
+                    }
+                }
+                PropertyForm::Command { name, args } => {
+                    add(3);
+                    word(add, name);
+                    add(args.len() as u32);
+                    for v in args {
+                        property_value(add, v);
+                    }
+                }
+            }
+        }
+    }
+}
+
 fn main() {
     let mut inputs = String::new();
     io::stdin().read_to_string(&mut inputs).unwrap();
@@ -329,6 +446,7 @@ fn main() {
                 {
                     let mut hash = 0u32;
                     let mut add = |v| hash = hash.wrapping_mul(257).wrapping_add(v);
+                    properties(&mut add, &f.properties);
                     for component in &f.components {
                         for keep in &component.persist {
                             add(40);

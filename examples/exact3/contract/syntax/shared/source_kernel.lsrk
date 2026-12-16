@@ -197,8 +197,26 @@ fn cs_source_resolve(src: Slice[u8], edit lines: Slice[u32], tokens, side: Slice
     if id==CS_NONE: return 2
     prior[count]=id
     count+=1
-  let errors=cs_source_calls(tokens:, text:, side:, keys: decl.take(size), methods: true, begin: count, edit x:, edit prior:, edit msg:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:)
+  var errors=cs_source_calls(tokens:, text:, side:, keys: decl.take(size), methods: true, begin: count, edit x:, edit prior:, edit msg:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:)
   if errors==CS_NONE: return 2
+  var components: u32=0
+  var properties: u32=0
+  for i in 0..<items.len:
+    let item=items.at(i)
+    if item.field==26: components+=1
+    if item.field==24: properties+=1
+  let check=cs_p_property_errors(components:, properties:, edit message: msg)
+  if check.status!=0: return 2
+  if check.value!=0:
+    for i in 0..<items.len:
+      let item=items.at(i)
+      if item.field!=24: continue
+      if errors==prior.len: return 2
+      let at=cs_ex_token_span(tokens:, i: item.head)
+      let id=cs_source_error(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, table: b"syntax-property-component\x00", code: 0, message: msg.take(check.value), at:)
+      if id==CS_NONE: return 2
+      prior[errors]=id
+      errors+=1
   if errors!=0: return cs_source_lengths(x:, edit lengths:, root: CS_NONE, errors:)
   let margins=cs_source_margins(src:, tokens:, side:, edit lines:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit msg:)
   if x.status!=0: return 2
@@ -326,6 +344,11 @@ fn cs_source_declarations(src, text: Slice[u8], tokens: Slice[u32], count, sourc
       else if op==CS_D_FN:
         slot=20
         result=cs_source_function(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events: events.as_mut_slice(), edit msg:, edit decl:)
+        if result==CS_NONE:
+          return cs_source_failure(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, msg:, edit prior:, edit lengths:)
+      else if op==CS_D_PROPERTY:
+        slot=24
+        result=cs_source_property(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events: events.as_mut_slice(), edit msg:, edit a: decl, edit q: lines)
         if result==CS_NONE:
           return cs_source_failure(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, msg:, edit prior:, edit lengths:)
       else if op==CS_D_COMPONENT:

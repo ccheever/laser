@@ -704,7 +704,7 @@ fn cs_probe_block_node(hash: u32, node: CsAstEntry, edit right: Arena[CsAstEntry
 
 fn cs_probe_elements(b: CsAstLease, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32], bytes: Slice[u8]) -> u32:
   let list=as_u32(cs_ast_field(lease: b, edit entries: right, cells: payload, node: b.root, field: 26))
-  var hash: u32=0
+  var hash=cs_probe_properties(b:, edit right:, payload:, spans:, items:, bytes:)
   for i in spans[2*list]..<spans[2*list+1]:
     let comp=right.at(items[i])
     let keep=as_u32(payload[comp.start+6])
@@ -989,3 +989,63 @@ fn test_cs_read_persist() -> bool:
 
 fn test_cs_read_elif() -> bool:
   return cs_probe_view_fields(src: b"component A:\n  view:\n    if first:\n      text 1\n    elif second:\n      text 2\n    else:\n      text 3\n", digest: 3062514706)
+
+fn cs_probe_property_value(hash: u32, v: CsAstEntry, payload: Slice[u64], spans: Slice[u32], bytes: Slice[u8]) -> u32:
+  let h=hash*%257+%v.tag
+  if v.tag>2: return h
+  let value=payload[v.start]
+  if v.tag==1: return cs_probe_word(hash: h, id: as_u32(value), spans:, bytes:)
+  if v.tag==2: return h*%257+%as_u32(value)
+  return (h*%257+%as_u32(value))*%257+%as_u32(value>>32)
+
+fn cs_probe_property_list(hash, list: u32, names: bool, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32], bytes: Slice[u8]) -> u32:
+  var h=hash*%257+%(spans[2*list+1]-spans[2*list])
+  for i in spans[2*list]..<spans[2*list+1]:
+    if names:
+      h=cs_probe_word(hash: h, id: items[i], spans:, bytes:)
+    else:
+      h=cs_probe_property_value(hash: h, v: right.at(items[i]), payload:, spans:, bytes:)
+  return h
+
+fn cs_probe_property_form(hash: u32, form: CsAstEntry, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32], bytes: Slice[u8]) -> u32:
+  var h=hash*%257+%form.tag
+  let first=as_u32(payload[form.start])
+  if form.tag==1:
+    let expr=right.at(first)
+    let at=right.at(as_u32(payload[expr.end-1]))
+    return (h*%257+%as_u32(payload[at.start]))*%257+%as_u32(payload[at.start+1])
+  if form.tag==2: return cs_probe_property_list(hash: h, list: first, names: true, edit right:, payload:, spans:, items:, bytes:)
+  h=cs_probe_word(hash: h, id: first, spans:, bytes:)
+  let second=as_u32(payload[form.start+1])
+  if form.tag==3: return cs_probe_property_list(hash: h, list: second, names: false, edit right:, payload:, spans:, items:, bytes:)
+  let test=right.at(second)
+  h=h*%257+%test.tag
+  if test.start==test.end: return h
+  let arg=payload[test.start]
+  if test.tag==5: return cs_probe_property_list(hash: h, list: as_u32(arg), names: false, edit right:, payload:, spans:, items:, bytes:)
+  if test.tag==0 or test.tag==9: return cs_probe_property_value(hash: h, v: right.at(as_u32(arg)), payload:, spans:, bytes:)
+  return (h*%257+%as_u32(arg))*%257+%as_u32(arg>>32)
+
+fn cs_probe_properties(b: CsAstLease, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32], bytes: Slice[u8]) -> u32:
+  let list=as_u32(cs_ast_field(lease: b, edit entries: right, cells: payload, node: b.root, field: 24))
+  var h: u32=0
+  for i in spans[2*list]..<spans[2*list+1]:
+    let prop=right.at(items[i])
+    let at=right.at(as_u32(payload[prop.start]))
+    h=(h*%257+%as_u32(payload[at.start]))*%257+%as_u32(payload[at.start+1])
+    h=cs_probe_word(hash: h, id: as_u32(payload[prop.start+2]), spans:, bytes:)
+    let kind=right.at(as_u32(payload[prop.start+1]))
+    h=h*%257+%kind.tag
+    if kind.tag==1: h=cs_probe_word(hash: h, id: as_u32(payload[kind.start]), spans:, bytes:)
+    let lines=as_u32(payload[prop.start+3])
+    h=h*%257+%(spans[2*lines+1]-spans[2*lines])
+    for j in spans[2*lines]..<spans[2*lines+1]:
+      let line=right.at(items[j])
+      let site=right.at(as_u32(payload[line.start]))
+      h=(h*%257+%as_u32(payload[site.start]))*%257+%as_u32(payload[site.start+1])
+      let form=right.at(as_u32(payload[line.start+1]))
+      h=cs_probe_property_form(hash: h, form:, edit right:, payload:, spans:, items:, bytes:)
+  return h
+
+fn test_cs_read_properties() -> bool:
+  return cs_probe_view_fields(src: b"after \x22tick\x22 \x22deltas\x22:\n  expect state n == old - -0.5\n  only writes n\n", digest: 3023917338)

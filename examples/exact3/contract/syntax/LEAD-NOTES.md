@@ -1035,3 +1035,17 @@ The regular source check compares all 210 pinned Contract files,
 including the 46 larger examples. Read element, arm and let details
 in the projected type 54 tests. Status 4 is exercised separately
 with an unsupported section. This check compares selected fields.
+
+### decl
+
+The File reader now drives cs_p_property_decl and cs_decl_more_properties.
+Operation 8 supplies a K expression row. The reader checks old() in
+operand order before replying. The declaration log of method-shaped
+calls omits old(), so that log alone cannot answer this request.
+Publication copies types 71–74, 76 and 77 out of the scratch arena.
+
+### parse_cases
+
+Use File field 24 for property tests. The shared suite adds eight
+property files from semantics, the Caltrain test file, all ten test
+variants, disabled declarations and ordered component errors.

@@ -2593,3 +2593,21 @@ The projection includes persistence names and sites, heading role
 and level values, conditional branch lengths, let names, sites and
 body lengths. Each additional length tier has a separate input loan
 from the output, scratch and document pools.
+
+### Reading property declarations
+
+The first property comparison accepted foo(old(n)) inside always.
+The pending-call log covers only names with a method spelling. The
+declaration continuation therefore needs a separate answer about
+old(). Walking the expression in operand order also picks the outer
+span in old(old(n)). The comparison includes action names, line
+sites, predicate tags, raw floating-point bits, membership lists,
+frame names, command arguments and expression sites. The probes now
+include the eight property tests under semantics/corpus and the
+Caltrain test file.
+
+A surviving change to cs_source_inputs returned success after an
+input row allocation failed. Testing two discarded props with three
+and seven available rows exposed a real difference. The mutant
+continued into an unfinished component or a spurious diagnostic.
+The published probe expects a storage refusal at both boundaries.
