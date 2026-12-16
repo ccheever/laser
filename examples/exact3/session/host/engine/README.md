@@ -96,15 +96,38 @@ read diagnostic. Reopen resets both revision counters after the client
 succeeds. K stores clock presence independently from the raw 64-bit value.
 
 Use Rust 1.100.1. The check regenerates the observed Rust tests, compares
-them to oracle/vectors.lsrk and adds private tests before replay. For a
-mutation run from this directory use
-`kmutate effects.lsrk --root . --run 'python3 -B oracle/replay.py' --jobs 1`.
-The command uses the K and vectors in each isolated copy.
+them to oracle/vectors.lsrk and adds private tests before replay.
 
-The default is one directed mutation at a time. Set
-`SESSION_MUTATION_JOBS=2` to test two independent mutants at once.
-Each has its own source path and log. Both modes require a positive
-failed-test count for every mutation and preserve the table order.
+## Mutation checks
+
+The full check verifies the recorded sweeps against the compiler pin,
+ordered K sources, every vendor file, tests, vectors and runner inputs.
+The baseline suite runs afresh on all three arms and Wasm. Each directed
+fault must fail a test. A focused driver stops at the first false
+result in a test that can reach the edited file. An inconclusive run
+requires a complete three-arm report with a failing test. The recorded
+test names, stages and changes are in oracle/directed.json.
+
+Run `SESSION_MUTATION_JOBS=2 python3 -B oracle/sweeps.py` to recreate
+the directed report under CARGO_TARGET_DIR. To sample an edited file
+from this directory, use the following command and save its TSV in
+scratch. The fast command reads only the committed oracle and K.
+
+```sh
+kmutate storage.lsrk --root . --seed 971 --max 6 --jobs 2 --timeout 3600 \
+  --fast 'python3 -B oracle/replay.py --fast storage.lsrk' \
+  --run 'python3 -B oracle/replay.py' --out "$CARGO_TARGET_DIR/storage.tsv"
+```
+
+After reviewing any survivors, install the directed JSON as
+oracle/directed.json and pass the sample TSV files to
+`python3 -B oracle/review.py` to write the sample table and manifest.
+Use a fresh compiler and source comparison when the inputs change.
+
+The oracle includes 570 Rust lines for probes, benchmarks, generation
+and comparison, 959 Python lines for preparation, verification and
+replay, 11 Wasm driver lines and 495 private K test lines.
+The adapter and its installer add 1,342 lines.
 
 ## Clean checkout
 
@@ -125,13 +148,14 @@ comparison must fail. The runner refuses a compile failure in place of
 a skipped call. The extra probe runs against both installations and
 compares their output byte for byte. The runner also changes each
 successful native return in isolation. It requires a different public
-result, failed check or change in actual downstream host calls. See research.md for its scope.
+result, failed check or change in actual downstream host calls.
+Another 18 controls change the data written by all 16 mutable bindings,
+a capture span and the source restoration action. Each control must
+reach the selected binding and produce the predicted bytes or a specific
+typed comparison failure. See research.md for the coverage limits.
 
-The build verifies every vendor/base file against the newest published
-base snapshot in this checkout, currently 007. An edited, stale, extra
-or missing file fails the check. See AUDIT-RESPONSE.md for the directed
-regressions and mutation samples. The check compares file contents
-even when a snapshot update leaves some files unchanged. Both the
-baseline and every directed mutant require a complete version 2 report
-for the exact source path and every case. A rejected or invalidated
-entry cannot count as a test failure.
+The build checks base against the newest published snapshot, currently
+007. It checks every other vendored file against its source in this
+checkout, including those outside the join. The inventory in
+oracle/peers.txt detects additions and removals. See AUDIT-RESPONSE.md
+for the audit regressions and mutation samples.
