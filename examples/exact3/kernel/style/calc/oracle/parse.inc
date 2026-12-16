@@ -58,7 +58,7 @@ pub(super) fn tree(text: &str) -> Option<Node> {
     super::bridge::parsed(text, 0, false).ok()
 }
 pub(super) fn owner_tree(text: &str, bind_keyboard: bool) -> Option<Node> {
-    super::bridge::parsed(text, if bind_keyboard { 3 } else { 4 }, true).ok()
+    super::bridge::parsed(text, laser_style::ks_calc_owner_mode(bind_keyboard).unwrap(), true).ok()
 }
 
 pub fn nonnegative_row(style: crate::StyleId) -> bool {

@@ -314,8 +314,7 @@ fn ks_ct_sub(s,t,w: Slice[u8]) -> bool:
 fn ks_ct_owner_tree(s,t,w: Slice[u8]) -> bool:
 	facets fuel
 	if not ks_calc_owner(text: s,math: ks_calc_top(s)!=0): return t.len==0
-	var mode: u32=3
-	if w.read_u64_le(0)==0: mode=4
+	let mode=ks_calc_owner_mode(w.read_u64_le(0)!=0)
 	var raw: FixedArray[u64,100]=fixed_new()
 	let n=as_u32(ks_calc_parse(s:,mode:,limited: true,linked: true,edit tree: raw.as_mut_slice())>>32)
 	if n==0: return t.len==0

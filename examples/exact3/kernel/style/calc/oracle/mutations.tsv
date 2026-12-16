@@ -109,3 +109,4 @@ relativeRow	stored.tag==28 and relative.count==0	stored.tag==28 or relative.coun
 retireLast	if a[1]!=0: return 0	if a[1]==0: return 0
 projectBottom	if edge==2: return env.bottomBits	if false: return env.bottomBits
 projectMin	if fields.len<36	if fields.len<=36
+keyboardMode	if bindKeyboard: state.mode=3	if bindKeyboard: state.mode=4
