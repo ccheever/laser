@@ -325,9 +325,9 @@ dataset walk in the adapter.
 Returning an imported row count directly in a K loop bound failed
 Lean cutpoint checks. Local bounds, a helper to expand resource spans
 and a separate scan of the six-word instructions passed. Both release
-targets reported 1,513 approvals and 665 residual checks in isolation,
-6,993 approvals and 3,645 residual checks with the joined peers.
-There are 2,656 standalone and 3,193 joined Wasm calls. All 1,237
+targets reported 1,518 approvals and 670 residual checks in isolation,
+6,997 approvals and 3,647 residual checks with the joined peers.
+The full check ran 2,723 standalone and 3,257 joined Wasm calls. All 1,240
 standalone tests passed on each arm. The joined test file ran 184 paint
 tests and lower's test_ce_order. The check requires every generated
 paint name and records the peer test separately.
@@ -340,11 +340,21 @@ plans cover the other modes and invalid table and scratch boundaries.
 All 43 group exports and two provider calls failed their independent
 skip control. The field and program counters increment after checking
 JS or errors and every published CSS byte. The median 500-rewrite
-batch took 15.19 ms in K and 0.80 ms in Rust. Combined peak RSS was
-12,160 KiB on Linux. This timing measures retained rows, not plan walks.
+batch took 6.31 ms in K and 0.28 ms in Rust. Combined peak RSS was
+12,204 KiB on Linux. This timing measures retained rows, not plan walks.
 
-Three separate regression cases outside the passing set still fail
-on all arms. An action refresh needs the missing transaction context.
-Length of a literal still emits runtime JavaScript, so the computed
-slider width does not produce the two expected rules. Coverage remains
-partial for expr.rs, expr_print.rs and dataset.rs.
+The first library run saw data-word in the unused private harvest
+module. The publisher test scans even unlinked Rust sources and
+correctly reported an unreserved marker. The diagnostic is in
+oracle/failures/harvest-marker.txt. The integration installer now
+removes the two harvest modules before compiling the adapter.
+
+The extracted Length("A") regression originally emitted runtime JS,
+dropping two CSS rules for a computed slider width. The reader now
+uses the stdlib owner's UTF-16 unit count for literal text and retains
+the numeric value in its stack entry. The original lower_checked and
+the joined program now agree on the JavaScript, rule count and both
+CSS byte strings for ASCII, an accented character and supplementary
+characters. The separate regression run confirms the two repaired
+cases on all three arms. Refresh still requires a transaction context.
+The general evaluator and layout interfaces remain open.
