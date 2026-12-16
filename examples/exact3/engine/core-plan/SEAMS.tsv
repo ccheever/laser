@@ -30,7 +30,7 @@ Admitted links and construct counts	object	engine/core-plan/src/state/boot.rs,en
 Anchor survivor and resolve callbacks	callback	engine/core-plan/src/lists/index/geometry.rs	1177	published
 SizeIndex Debug view	object	engine/core-plan/src/lists/index/geometry.rs	1177	published
 SizeIndex borrowed ordered keys	payload	engine/core-plan/src/lists/index/geometry.rs	1177	published
-TimeContext carrier and comparisons	payload	engine/core-plan/src/live_time.rs,engine/core-plan/src/state/turns.rs	1161	open
+TimeContext carrier and comparisons	payload	engine/core-plan/src/live_time.rs,engine/core-plan/src/state/turns.rs	1161	published
 Live time core and name effects	callback	engine/core-plan/src/live_time.rs	558	open
 KeptLinks occurrence downcast	object	engine/core-plan/src/links.rs	548	open
 Repeated bound_edges dispatch	callback	engine/core-plan/src/links.rs	548	open

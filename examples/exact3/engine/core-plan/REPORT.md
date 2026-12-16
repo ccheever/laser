@@ -11,9 +11,9 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead keeps session
-with 3,674 production K lines. The index handoff preserves 1,770
+with 3,685 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
-group is ready. Shared modules contain 2,188 production lines.
+group is ready. Shared modules contain 2,441 production lines.
 Ten collaborator directories have landed through 03cc742837. The
 lead answered their notes without changing the shared layout. All
 499 vendored K files and three bridge files match upstream. All
@@ -1621,3 +1621,20 @@ with the queue views passed 419/419 each, with 7,465/10,220 wasm
 sites certified. The provider still owns typed host projections,
 lazy calls and the actual rendered instances. The next session
 work is pre-settlement dispatch and prepared candidate storage.
+
+## Before settlement, preparation and live context
+
+The stock harness adds 90 callback and dialog replies for 12,701
+session vectors including AppKit. At ac91bb8efc the native three-arm
+and wasm32 replays each passed 420/420. The original core-plan tests
+against that overlay passed 457 cases and failed only the census.
+Both census files have SHA256
+7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904.
+The pinned ledger was left unchanged.
+
+At 78527cbbdc the replay exercised all 256 install masks. The context
+change retains 421/421 passes on each target with wasm32 LEAN
+7,509/10,285. Both adapters passed separate rustc metadata checks.
+Direct before, prepared, changes and context tests each passed 2/2 on
+each target. These later changes still need package execution.
+No coverage claim changes.

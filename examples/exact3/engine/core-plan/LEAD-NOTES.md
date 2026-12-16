@@ -1067,3 +1067,9 @@ Keep the batch alive while a renderer or nested occurrence can refer
 to its ids. Context, lazy calls, slot placement, instance patches and
 page ledgers still need the supplying owners. The outer frame id
 supports shared immutable frame prefixes.
+
+## clocks and turns
+
+Use shared/context.lsrk with the original CpTimeContext. The session
+checks locale and zone separately even if their combined formatting
+key is unchanged. The clock provider still owns presentation caching.

@@ -727,3 +727,14 @@ discards on refusal. On acceptance phase 2 requires installation
 of the window product followed by `cp_change_windows` with its id.
 Phase 3 allows `cp_change_install` to publish the outer handles.
 The row provider consumes a patch against existing instances.
+
+## Time context
+
+Import CpTimeContext from types.lsrk and the three functions from
+shared/context.lsrk. Pass the four metadata words and exactly the
+key bytes returned by cp_time_context to cp_context_open. It checks
+the split and stores offsets. The caller retains the key through
+cp_context_changed. Each context has its own backing bytes.
+cp_session_time_stage takes the four number bit patterns and separate
+locale and zone slices directly. Without a live clock it returns
+false. A tick always stages a live clock.

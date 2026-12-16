@@ -1874,3 +1874,12 @@ across a core turn and decide them on its result. Both paths use
 the same ordering function. The typed adapter compiles against the
 generated owner and the actual Exact3 provider rlibs. The new
 private replay checks all 256 feature and presence combinations.
+
+## Staging live context
+
+The locale and zone pairs ("a", "b/c") and ("a/b", "c") give
+the same presentation key. TimeContext equality distinguishes them.
+Use the metadata offset when reading the image. Compare floating
+point values after decoding to preserve the pin's signed zero and
+NaN behavior. The session adapter uses K to decide whether to enter
+the provider. A tick and an explicit time change take distinct paths.

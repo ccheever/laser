@@ -15,6 +15,8 @@ def install_snapshot(root, replace):
         self.snapshot.query(4, &mut [bits(id), 0, 0, 0])
     }
 """)
+    replace(source, "#[derive(Clone, Debug, PartialEq)]\npub struct TimeContext", " {",
+            "#[derive(Clone, Debug)]\npub struct TimeContext")
     text = source.read_text()
     for old, new in [
         ("let mut sizes = [0; 3];", "let old = self.snapshot.lend()?;\n        let mut sizes = [0; 3];"),
