@@ -1,0 +1,108 @@
+// Public tags are checked wire values. A declaration index is a distinct input.
+pub fn sc_style_from_bit(bit: u32) -> u32:
+	if bit>=sc_count(b"StyleId"): return SC_NONE
+	return sc_id(family:b"StyleId",i:bit)
+
+pub fn sc_style_bit(field: Slice[u8]) -> u32:
+	return sc_find(family:b"StyleId",name:field)
+
+pub fn sc_style_codec(bit: u32) -> u32:
+	let flags=sc_style(bit)
+	if flags==SC_NONE: return SC_NONE
+	return flags&255
+
+pub fn sc_prop_from_wire(wire: u32) -> u32:
+	return sc_wire(family:b"PropId",id:wire)
+
+pub fn sc_prop_at(index: u32) -> u32:
+	return sc_id(family:b"PropId",i:index)
+
+pub fn sc_prop_field(id: u32,edit dst: Slice[u8]) -> u32:
+	return sc_name(family:b"PropId",id:,edit dst:)
+
+pub fn sc_node_from_wire(wire: u32) -> u32:
+	return sc_wire(family:b"NodeType",id:wire)
+
+pub fn sc_white_space(wire: u32) -> u32:
+	return sc_wire(family:b"WhiteSpace",id:wire)
+
+pub fn sc_overflow_wrap(wire: u32) -> u32:
+	return sc_wire(family:b"OverflowWrap",id:wire)
+
+pub fn sc_snap_align(wire: u32,vertical: bool) -> u32:
+	if wire>=sc_count(b"ScrollSnapAlign"): return SC_NONE
+	return sc_along(value:wire,vertical:)
+
+// ROM references use half-open byte ranges. A missing span is [0,0).
+fn sc_rom_span(p: u32) -> ScSpan:
+	if p==0: return ScSpan(a:0,b:0)
+	return ScSpan(a:p+5,b:p+5+sc_len(p))
+
+pub fn sc_span_bytes(span: ScSpan,edit dst: Slice[u8]) -> u32:
+	if span.a==0 or span.a>span.b or span.b>SC_ROM.len: return SC_NONE
+	return sc_copy(edit dst:,pos:0,s:SC_ROM.tail(span.a).take(span.b-span.a))
+
+pub fn sc_metric_value(id,column: u32) -> ScMetric:
+	let p=sc_row(key:b"metrics",i:id)
+	if p==0 or column>=6: return ScMetric(tag:SC_NONE,number:0.0,text:0)
+	return sc_value(p:,column:)
+
+pub fn sc_metric_text(id,column: u32,edit dst: Slice[u8]) -> u32:
+	let v=sc_metric_value(id:,column:)
+	if v.tag!=1: return SC_NONE
+	if v.text==0: return sc_copy(edit dst:,pos:0,s:b"unset")
+	return sc_output(p:v.text,edit dst:)
+
+pub fn sc_metric_name(id: u32) -> ScSpan:
+	return sc_rom_span(sc_child(p:sc_row(key:b"metrics",i:id),i:0))
+
+pub fn sc_metric_flags(id: u32) -> u32:
+	return sc_metric_kind(sc_row(key:b"metrics",i:id))
+
+pub record ScScaleValue:
+	tag: u32
+	number: f64
+
+pub record ScScaleSource:
+	tag: u32
+	name: ScSpan
+	why: ScSpan
+
+pub record ScScaleCell:
+	value: ScScaleValue
+	source: ScScaleSource
+
+pub record ScScaleRow:
+	id: u32
+	name: ScSpan
+
+pub fn sc_scale_count() -> u32:
+	return sc_len(sc_group(b"scale"))
+
+pub fn sc_scale_row(index: u32) -> ScScaleRow:
+	let p=sc_row(key:b"scale",i:index)
+	if p==0: return ScScaleRow(id:SC_NONE,name:ScSpan(a:0,b:0))
+	return ScScaleRow(id:index,name:sc_rom_span(sc_child(p:,i:0)))
+
+pub fn sc_scale_cell(id,column: u32) -> ScScaleCell:
+	var dst: FixedArray[f64,1]=fixed_new()
+	let tag=sc_scale(id:,col:column,edit dst:dst.as_mut_slice())
+	let p=sc_scale_node(id:,col:column)
+	var name=ScSpan(a:0,b:0)
+	var why=name
+	if tag<4: name=sc_rom_span(sc_scale_origin(p))
+	if tag<2: name.a+=1
+	if tag==1: why=sc_rom_span(sc_field(p:,key:b"why"))
+	var kind: u32=0
+	if tag==5: kind=1
+	if tag==4: kind=2
+	if tag==SC_NONE: kind=SC_NONE
+	return ScScaleCell(value:ScScaleValue(tag:kind,number:dst[0]),source:ScScaleSource(tag:,name:,why:))
+
+pub fn sc_inherited_mask(edit words: Slice[u64]) -> bool:
+	return sc_mask(mode:4,id:0,edit words:)
+
+// Storage blocks are rare, cold and ordinary, in that order.
+pub fn sc_block_mask(block: u32,edit words: Slice[u64]) -> bool:
+	if block>2: return false
+	return sc_mask(mode:6+block,id:0,edit words:)

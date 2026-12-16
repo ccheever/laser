@@ -1,0 +1,116 @@
+from "sc_support.lsrk" import ScFontList, ScFontPair, ScSpan, sc_font_store, sc_font_range, sc_font_at, sc_font_error
+from "sc_schema.lsrk" import sc_style_bit, sc_style_from_bit, sc_style_codec, sc_style, sc_find
+from "sc_schema.lsrk" import sc_mask, sc_has, sc_next, sc_inherited_mask, sc_block_mask
+from "sc_schema.lsrk" import ScMetric, sc_metric_value, sc_metric_name, sc_metric_text, sc_metric_flags, sc_named
+from "sc_schema.lsrk" import sc_prop_at, sc_prop_field, sc_prop_from_wire, sc_digest, sc_version
+from "sc_schema.lsrk" import sc_node_from_wire, sc_node, sc_control, sc_control_field
+from "sc_schema.lsrk" import sc_white_space, sc_overflow_wrap, sc_snap_align, sc_symbol, sc_bar
+from "sc_schema.lsrk" import ScScaleRow, ScScaleCell, ScScaleValue, ScScaleSource, sc_scale_count, sc_scale_row, sc_scale_cell, sc_span_bytes
+from "sc_text.lsrk" import ScStyle, ScRun, ScInline, ScInlineEdges, ScMeasure, ScParagraph, ScOffer, ScAxis, sc_run, sc_initial, sc_paragraph, sc_definite, sc_measure, sc_run_valid, ScAtoms
+const MISSING: u32=4294967295
+
+@export_abi
+fn test_sc_import_styles() -> bool:
+	if sc_style_bit(b"width")!=0 or sc_style_codec(0)!=0 or sc_style_bit(b"Width")!=MISSING: return false
+	if sc_style_from_bit(256)!=MISSING or sc_style_codec(256)!=MISSING: return false
+	for bit in 0..<256:
+		if sc_style_from_bit(bit)!=bit or sc_style_codec(bit)!=(sc_style(bit)&255): return false
+	return true
+
+@export_abi
+fn test_sc_import_masks() -> bool:
+	var mask: FixedArray[u64,4]=fixed_new()
+	if not sc_inherited_mask(edit words:mask.as_mut_slice()): return false
+	if sc_next(words:mask.as_slice(),start:0)!=42 or not sc_has(words:mask.as_slice(),id:64): return false
+	if sc_has(words:mask.as_slice(),id:256) or sc_next(words:mask.as_slice(),start:256)!=MISSING: return false
+	if sc_mask(mode:1,id:0,edit words:mask.as_mut_slice().tail_mut(1)): return false
+	if not sc_block_mask(block:0,edit words:mask.as_mut_slice()) or not sc_has(words:mask.as_slice(),id:30): return false
+	if not sc_block_mask(block:1,edit words:mask.as_mut_slice()) or not sc_has(words:mask.as_slice(),id:35): return false
+	if not sc_block_mask(block:2,edit words:mask.as_mut_slice()) or sc_has(words:mask.as_slice(),id:111): return false
+	return not sc_block_mask(block:3,edit words:mask.as_mut_slice())
+
+@export_abi
+fn test_sc_import_metrics() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,40]=fixed_new()
+	if sc_named(b"-exact-heading-title-weight")!=0 or sc_metric_flags(0)!=0: return false
+	if sc_span_bytes(span:sc_metric_name(0),edit dst:dst.as_mut_slice())!=20 or not dst.as_slice().eq_at(0,b"heading-title-weight"): return false
+	let v=sc_metric_value(id:0,column:0)
+	if v.tag!=0 or v.number!=700.0: return false
+	if sc_metric_text(id:0,column:0,edit dst:dst.as_mut_slice())!=MISSING: return false
+	if sc_metric_text(id:0,column:1,edit dst:dst.as_mut_slice())!=5 or not dst.as_slice().eq_at(0,b"unset"): return false
+	return sc_metric_value(id:240,column:0).tag==MISSING and sc_metric_value(id:0,column:6).tag==MISSING
+
+@export_abi
+fn test_sc_import_wire() -> bool:
+	var dst: FixedArray[u8,32]=fixed_new()
+	if sc_digest()!=0x53d84c4c883593c1 or sc_version()!=1: return false
+	if sc_prop_at(0)!=312 or sc_prop_from_wire(312)!=312 or sc_prop_from_wire(326)!=326 or sc_prop_from_wire(18)!=MISSING or sc_prop_from_wire(332)!=MISSING or sc_prop_at(326)!=MISSING: return false
+	if sc_prop_field(id:312,edit dst:dst.as_mut_slice())!=8 or not dst.as_slice().eq_at(0,b"decoding"): return false
+	if sc_find(family:b"PropId",name:b"decoding")!=312: return false
+	if sc_node_from_wire(38)!=MISSING or sc_node_from_wire(8)!=8 or (sc_node(8)&8)==0: return false
+	if sc_control(node:8,kind:b"checkbox",role:b"switch",has_value:false)!=1: return false
+	return sc_control_field(id:0,col:0,edit dst:dst.as_mut_slice())==6 and dst.as_slice().eq_at(0,b"switch")
+
+@export_abi
+fn test_sc_import_vocabulary() -> bool:
+	var dst: FixedArray[u8,32]=fixed_new()
+	if sc_white_space(4)!=4 or sc_white_space(5)!=MISSING or sc_overflow_wrap(2)!=2 or sc_overflow_wrap(3)!=MISSING: return false
+	if sc_snap_align(wire:4,vertical:true)!=MISSING or sc_snap_align(wire:4,vertical:false)!=0: return false
+	if sc_snap_align(wire:16,vertical:false)!=MISSING or sc_snap_align(wire:3,vertical:true)!=1: return false
+	if sc_bar(none:false,header:false,pushed:true,back:true)!=1: return false
+	return sc_symbol(s:b"back",platform:0,op:8,edit dst:dst.as_mut_slice())==16 and dst.as_slice().eq_at(0,b"chevron.backward")
+
+@export_abi
+fn test_sc_import_scale() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,128]=fixed_new()
+	if sc_scale_count()!=9 or sc_scale_row(9).id!=MISSING: return false
+	let row=sc_scale_row(0)
+	if sc_span_bytes(span:row.name,edit dst:dst.as_mut_slice())!=8 or not dst.as_slice().eq_at(0,b"space.xs"): return false
+	let v=sc_scale_cell(id:row.id,column:0)
+	if v.value.tag!=0 or v.value.number!=5.0 or v.source.tag!=2: return false
+	if sc_span_bytes(span:v.source.name,edit dst:dst.as_mut_slice())!=26 or not dst.as_slice().eq_at(0,b"ios-button-small-inset-top"): return false
+	let stretch=sc_scale_cell(id:4,column:1)
+	if stretch.source.tag!=1 or stretch.source.why.b<=stretch.source.why.a: return false
+	if sc_span_bytes(span:stretch.source.name,edit dst:dst.as_mut_slice())!=19 or not dst.as_slice().eq_at(0,b"grouped-label-inset"): return false
+	if sc_scale_cell(id:0,column:2).source.tag!=3 or sc_scale_cell(id:0,column:4).value.tag!=1: return false
+	if sc_scale_cell(id:8,column:0).value.tag!=2 or sc_scale_cell(id:9,column:0).value.tag!=MISSING: return false
+	return sc_scale_cell(id:0,column:5).source.tag==MISSING
+
+@export_abi
+fn test_sc_import_fonts() -> bool:
+	facets fuel
+	var words: FixedArray[u32,12]=fixed_new()
+	let f=sc_font_store(s:b"'liga' off,'kern' 3,'liga' on",axes:false,start:2,edit words:words.as_mut_slice())
+	if f.status!=0 or f.words.a!=2 or f.words.b!=6: return false
+	let first=sc_font_at(words:words.as_slice(),span:f.words,axes:false,index:0)
+	if not first.valid or first.tag!=0x6c696761 or first.value!=1: return false
+	let second=sc_font_at(words:words.as_slice(),span:f.words,axes:false,index:1)
+	if not second.valid or second.tag!=0x6b65726e or second.value!=3: return false
+	let a=sc_font_store(s:b"'wght' -0",axes:true,start:f.words.b,edit words:words.as_mut_slice())
+	if a.status!=0 or sc_font_at(words:words.as_slice(),span:a.words,axes:true,index:0).value!=0x80000000: return false
+	if sc_font_at(words:words.as_slice(),span:a.words,axes:true,index:1).valid: return false
+	words[7]=0x7fc00000
+	if sc_font_range(words:words.as_slice(),span:a.words,axes:true): return false
+	let bad=sc_font_store(s:b"'x' on",axes:false,start:8,edit words:words.as_mut_slice())
+	var msg: FixedArray[u8,160]=fixed_new()
+	return bad.status==18 and bad.words.a==bad.words.b and sc_font_error(code:bad.status,edit dst:msg.as_mut_slice())<160 and msg.as_slice().eq_at(0,b"a feature's tag")
+
+@export_abi
+fn test_sc_import_runs() -> bool:
+	facets fuel
+	var words: FixedArray[u32,4]=fixed_new()
+	var style=sc_initial()
+	style.size=19.0
+	let f=sc_font_store(s:b"'liga' on",axes:false,start:0,edit words:words.as_mut_slice())
+	style.features=f.words
+	let span=ScSpan(a:1,b:3)
+	let run=sc_run(text:span,style:)
+	if not sc_run_valid(run:,bytes:b"x\xc3\xa9",words:words.as_slice()): return false
+	if sc_run_valid(run:,bytes:b"xy",words:words.as_slice()) or sc_run_valid(run:,bytes:b"\xc3\xa9x",words:words.as_slice()): return false
+	var para=sc_paragraph(run.style)
+	para.white=4
+	let empty=ScSpan(a:0,b:0)
+	let request=sc_measure(runs:ScSpan(a:0,b:1),paragraph:para,offer:sc_definite(w:65.0,h:9.0),exclusions:empty,atoms:ScAtoms(kinds:empty,faces:empty))
+	return request.paragraph.white==4 and request.paragraph.strut.size==19.0 and request.offer.width.value==65.0 and request.runs.b==1

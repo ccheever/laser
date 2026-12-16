@@ -1,0 +1,9 @@
+// A run indexes its own text slice. Each run may use a separate owner.
+pub fn sc_run_valid(run: ScRun,bytes: Slice[u8],words: Slice[u32]) -> bool:
+	let p=run.text
+	if p.a>p.b or p.b>bytes.len: return false
+	if not sc_utf8(bytes.tail(p.a).take(p.b-p.a)): return false
+	return sc_font_range(words:,span:run.style.features,axes:false) and sc_font_range(words:,span:run.style.variations,axes:true)
+
+pub fn sc_measure(runs: ScSpan,paragraph: ScParagraph,offer: ScOffer,exclusions: ScSpan,atoms: ScAtoms) -> ScMeasure:
+	return ScMeasure(runs:,paragraph:,offer:,exclusions:,atoms:)
