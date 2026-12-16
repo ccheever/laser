@@ -192,6 +192,7 @@ def shared_checks():
     verify_trace('owner', 2, 'words', 256, 'render owner comparisons')
     verify_trace('simread', 3, 'words', 64, 'simulation observations')
     verify_trace('camera', 4, 'words', 96, 'camera observations')
+    verify_trace('boundary', 3, 'words', 112, 'boundary observations')
     verify_trace('arguments', 4, 'words', 192, 'argument observations')
     verify_trace('equality', 3, 'cases', 378, 'comparison and retry cases', 'compare/', 'compare')
     verify_trace('boxes', 4, 'cases', 29, 'clone and cleanup histories', 'compare/box-')

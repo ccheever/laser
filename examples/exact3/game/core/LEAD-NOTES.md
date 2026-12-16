@@ -2558,3 +2558,31 @@ supply gc_camera_update with the selected shot and cut bit, and clear
 on explicit removal. Scope the loan to the same lifetime and presentation
 generation in buffers.rs, frame, pixel and renderer. Read the predecessor
 with before true. Preserve signed zero and other pose bits until decoding.
+
+## Boundary hook callbacks
+
+### Schema
+
+For src/registry.rs pair Probe body 4 with gc_boundary_call from
+shared/boundary.lsrk. Dropper body 3 has no hook. Retain the same
+capability arena from setup until destruction of its world.
+
+### World
+
+For src/world.rs pass gc_world_next_hook's slot, frozen flag and
+boundary tick to gc_boundary_call. Translate rejected writes into
+the original read-only failure. Propagate failure through
+gc_world_hook_result and restore the old frozen flag before unwinding.
+No capability is dropped then. Keep gc_boundary_retire for teardown.
+
+### History
+
+For src/sim.rs dispatch after changing tick and at setup, after
+edits, on restore and after rebuild. The probe log is outside the
+checkpoint. A restore appends to it at the restored tick.
+
+### Saves
+
+For src/save.rs use a fresh probe and tick arena on load. Run one
+boundary at the loaded tick after rebuilding derived state. Do not
+copy old log entries from the source world.

@@ -468,3 +468,17 @@ authoritative history. A before read returns false on equal images,
 using f32 equality. Reads always retain the original bits. The shot
 source remains the game's rig or explicit camera. The publication
 history and its lifetime belong to K.
+
+## Boundary hook
+
+Use shared/boundary.lsrk with capability.lsrk. The World owner
+freezes the store and dispatches registered hooks in order.
+
+| Name | Contract |
+|---|---|
+| GcProbeState, gc_probe_new | A dedicated log cursor, write flag and panic flag. Keep the active prefix of the tick arena alive with this probe. |
+| gc_boundary_call | Call Probe at a frozen boundary. Record the observed tick before checking the flags. Return 0 on success, 1 for a refused write, 2 for a callback panic, 3 on invalid dispatch and 4 for allocation failure. |
+| gc_boundary_retire | Retire one Dropper once during world destruction. Never run this while propagating a failed hook. |
+
+Only the registered Probe hook has a body here. A missing hook in
+the registration is skipped by World.

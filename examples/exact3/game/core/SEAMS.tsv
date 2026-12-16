@@ -24,7 +24,7 @@ game/store::Capture / Column	storage	game/core/src/checkpoints.rs,game/core/src/
 game/store::Staged / Kind	storage	game/core/src/registry.rs,game/core/src/save.rs,game/core/src/staged.rs,game/core/src/world.rs,game/core/tests/data.rs,game/core/tests/dense.rs	3359	open
 registry::Capability / Make	object	game/core/src/checkpoints.rs,game/core/src/registry.rs,game/core/src/save.rs,game/core/src/world.rs,game/core/tests/poison.rs	3315	published
 registry::Look::until	callback	game/core/src/looks.rs,game/core/src/present.rs,game/core/src/present/publish.rs,game/core/src/tests/present_prepare.rs	3315	published
-registry::Boundary	callback	game/core/src/registry.rs,game/core/src/save.rs,game/core/src/sim.rs,game/core/src/world.rs	3262	open
+registry::Boundary	callback	game/core/src/registry.rs,game/core/src/save.rs,game/core/src/sim.rs,game/core/src/world.rs	3262	published
 present::Scopes proof snapshot	object	game/core/src/present.rs,game/core/src/present/driver.rs,game/core/src/sim/presentation.rs,game/core/src/tests/present_prepare.rs,game/core/tests/poison.rs,game/core/tests/present_fixes.rs	3212	open
 game_core::LookChange	payload	game/render-core/src/producer.rs,game/render-core/src/producer/sync.rs,game/render-core/src/renderer.rs,game/render-core/src/renderer/sync.rs,game/render-core/src/renderer/world.rs,game/render-core/src/rows.rs	3137	open
 registry::Capability::save / load	callback	game/core/src/registry.rs,game/core/src/save.rs,game/core/tests/edges.rs	3023	open

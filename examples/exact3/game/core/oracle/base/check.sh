@@ -51,6 +51,7 @@ bash oracle/base/until.sh "$out"
 bash oracle/base/owner.sh "$out"
 bash oracle/base/simread.sh "$out"
 bash oracle/base/camera.sh "$out"
+bash oracle/base/boundary.sh "$out"
 bash oracle/base/compare.sh "$out"
 cat "$out/gc.lsrk" base/{roll_at,shared_tests,chance_tests,section_tests,data_text_tests}.lsrk \
     "$g/../data/tests/"{text,km_text}.lsrk \

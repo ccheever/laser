@@ -2422,3 +2422,11 @@ return to the hidden rig. The 96 words matched on both targets and the
 two bypass controls were refused. K also checks the lens boundaries,
 each component's effect on predecessor visibility, NaNs, signed zeros,
 invalid update atomicity and loan invalidation.
+
+### Registered boundary hook
+
+The World hook captures ticks before an error, preserves the read-only
+boundary and retires the Dropper at teardown. Three K tests and 112
+Rust observations matched both targets, with skip and replacement
+refused. Two additional allocation refusal checks closed the first
+mutation gaps. All 48 faults failed in the second sweep.
