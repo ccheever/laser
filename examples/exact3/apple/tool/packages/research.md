@@ -449,3 +449,33 @@ and ../NEEDS.md. Keep the five source rows partial until K owns
 the remaining state, effects and failure paths. The two incomplete
 test rows require isolated simulator access. No crate-wide rung 3
 or adoption claim follows from the scoped tests.
+
+## STEER, provider ownership
+
+[observed] Before changing the implementation I repeated the whole
+default check at 3214567e. All 364 replays passed on each arm,
+38 faults were refused and 146 linked tests passed. See
+steer-baseline.json. Compiler update 7 was already active.
+
+[observed] The new arena stores the offsets for each admitted
+AtPackagesProvider. Name collisions use the first owner, with the
+same error the Rust BTreeMap produced. K constructs target directories,
+ordered source paths, imports, glue paths and link arguments. The host
+performs writes and presents byte loans to the chosen compiler. The
+Rust tests still read bindings via an observation-only test projection.
+The old production Provider vector and duplicate map are gone.
+
+[observed] Seed 1024 generated one million comparisons against the
+pinned Swift target and compile loops. The first four-fault sample
+accepted an omitted refusal for an incomplete bindings field.
+Truncating each prefix of the row and its store then caught that
+fault. All four refused on the repeat. See oracle/providers-initial.tsv
+and oracle/providers.tsv. These sweeps use 3214567e. The unaffected
+18-file sample remains on 335a4d45. A test-only prefix check
+postdates the first 409-case run.
+
+[inferred] Reconstructing a typed arena from the opaque store can
+rescan older providers per claim. Command and binding bytes also
+cross the boundary again. This trades extra memory traffic for a
+single K owner without a persistent foreign pointer. The pump
+benchmark says nothing about the cost of this operation.

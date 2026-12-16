@@ -38,4 +38,6 @@ faults = [
     ("probe",'v: b"-help-hidden"','v: b"-help"',"tool_args"),
     ("path_bytes",'let api=ms_end(s:, p: 4)\n\tif api==0: return AT_PACKAGES_INVALID','let api=ms_text(s:, p: 4)\n\tif api==0: return AT_PACKAGES_INVALID',"host"),
     ("staging","if n>dst.len: return -as_i64(n)","if n>=dst.len: return -as_i64(n)","views"),
+    ("provider_claim",'b" belongs to both "','b" belongs to none "',"providers"),
+    ("provider_files",'b"Bindings.swift"','b"Bindingz.swift"',"providers"),
 ]

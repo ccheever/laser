@@ -1,4 +1,4 @@
-import os, re, shutil, subprocess
+import os, re, shutil, subprocess, sys
 from pathlib import Path
 work=Path(os.environ['TMPDIR']).resolve()
 tree=work/'tree'
@@ -224,7 +224,19 @@ def install():
     c=txt.index('        for name in schema',b)
     d=txt.index('        result.graph.select',c)
     projected=txt[:a]+(adapter/'provider.rs').read_text()+txt[b:c]+txt[d:]
-    f.write_text(projected.replace('Vec<super::calls::Operation>', 'Vec<u8>'))
+    projected=projected.replace('Vec<super::calls::Operation>', 'Vec<u8>')
+    projected=projected.replace('providers: Vec<Provider>,','provider_rows: Vec<u8>,\n    #[cfg(test)] providers: Vec<BindingProbe>,')
+    projected=projected.replace('self.providers.len()','self.provider_rows.len()').replace('self.providers.is_empty()', 'self.provider_rows.is_empty()')
+    projected=projected.replace('    let mut seen = BTreeMap::new();','')
+    for first,last,file in [
+        ('struct Provider {','pub fn has_calls','providers'),
+        ('        let stem = codegen::pascal_slug','        let schema = local::load','claim'),
+        ('        result.graph.select','    }\n    result\n        .routes','publish'),
+        ('            for provider in &self.providers {','            let mut libs','directories'),
+        ('            for provider in &self.providers {','            args.extend(libs)','jobs')]:
+        start=projected.index(first)
+        projected=projected[:start]+(adapter/(file+'.rs')).read_text()+projected[projected.index(last,start):]
+    f.write_text(projected)
 
     f=src/'sdk.rs'
     txt=f.read_text()
@@ -281,6 +293,8 @@ def install():
     calls.write_text(txt[:a]+'\n'.join(values[1:])+'\n'+txt[b:c]+txt[d:e]+txt[g:])
 
 def integrated():
+    import tracking
+    tracking.instrument(sys.modules[__name__])
     install()
     subprocess.run([os.sys.executable,'-B','oracle/audit.py'],check=True)
     results=[]

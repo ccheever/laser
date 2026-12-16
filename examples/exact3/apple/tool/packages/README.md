@@ -130,3 +130,28 @@ Use compiler 3214567e or a compatible version with version 2 test
 reports. The checker matches the path and test names to each generated
 file, requires a complete entry, and credits a deliberate fault only
 for a failed named case. An invalidated entry gets one retry.
+
+### Provider storage
+
+AtPackagesProvider is the only production declaration of a provider
+row. The row contains offsets to its package ID, module, OS directory,
+binding text and ordered source paths. at_packages_providers takes
+one of five requests. It checks a new name against prior owners,
+creates an admitted row, requests framework directories or emits
+inline or separate compile jobs. The jobs carry registration text,
+link argument, binding contents and ordered paths with glue last.
+Only the schema loader supplies the validated slug and contributions.
+The adapter holds opaque bytes between calls. Tests that index
+.providers directly receive a test-only view of the bindings from
+the resulting K row.
+
+The generator in oracle/ownership.py uses the pinned Rust fragments
+in oracle/ownership.rs. The normal check runs the recorded examples
+and one million seeded native comparisons per listed entry point.
+The linked audit compares the installed source bodies to
+oracle/bodies.json and verifies actual successful ABI returns in a
+fresh run directory. Each body digest covers the scratch source
+after insertion, before expansion of includes. The generated bindings
+stay unchanged. A scratch copy logs successful returns for this
+check only. Every base dependency here, including 006/text.lsrk,
+is byte-identical to snapshot 007. The check compares all four.
