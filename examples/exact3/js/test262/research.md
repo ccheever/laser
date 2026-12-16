@@ -314,3 +314,8 @@ K returns the profile and command, usage bytes, error prefix and exit
 code. Focus passed 22 wire tests, 4,096 generated comparisons and the
 14 rules cases. In addition to sample runs, the integration gate now
 compares both engines' usage failures on six invalid invocations.
+
+[Observed] The ES2024 binary now forwards through a named K entry as
+well. Its focused run passed the same wire tests, reduced generated
+comparison and rules suite. All five sampled main mutations failed.
+The two Rust start functions remain forwarding adapters.

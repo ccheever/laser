@@ -2,7 +2,7 @@ pub fn ibex3_main() {
     launch_command(crate::ffi::t262_ibex3_main)
 }
 
-pub fn launch(_es:bool) {
+pub fn es2024_main() {
     launch_command(crate::ffi::t262_es2024_main)
 }
 

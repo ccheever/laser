@@ -127,7 +127,7 @@ pub(crate) fn defaults(runner:bool,images:bool)->Limits {
         f.write(adapter('screen'))
     replace('cli','pub fn main_for', '        1 => suite::root()',adapter('main'))
     (src/'bin/test262-ibex3.rs').write_text('fn main() { exact_js_test262::cli::ibex3_main() }\n')
-    (src/'bin/test262-ibex3-es2024.rs').write_text('fn main() { exact_js_test262::cli::launch(true) }\n')
+    (src/'bin/test262-ibex3-es2024.rs').write_text('fn main() { exact_js_test262::cli::es2024_main() }\n')
     replace('cli','        _ => Err(\n            "usage:', '/// Run one test', """        _=>Err(String::new()),
     };
     if let Err(e)=result{
