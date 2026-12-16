@@ -54,11 +54,13 @@ def generate(path):
         lines = src.split('  view:\n')[1].splitlines()
         tag, handler = lines[-1].strip().split()
         event = handler.split('=')[0]
-        if diagnostic:
+        if diagnostic == 'lower-press-not-control':
+            assert event == 'press'
+        elif diagnostic:
             assert diagnostic == 'lower-keyboardgeometrychange-root'
             assert msg == '`keyboardgeometrychange` belongs to the root `main`'
         first = str(len(lines) == 1).lower()
-        accept = str(not diagnostic).lower()
+        accept = str(diagnostic != 'lower-keyboardgeometrychange-root').lower()
         calls.append(f'\tif ce_geometry_keyboard(tag:b"{tag}",event:b"{event}",first:{first})!={accept}: return false')
     driver = Path('oracle/layout.lsrk').read_text()
     driver += '\n@export_abi\nfn test_ce_geometry_values() -> bool:\n'

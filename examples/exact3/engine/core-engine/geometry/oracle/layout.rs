@@ -56,8 +56,15 @@ fn more_layout_boundaries() {
     use MathOp::*;
     for (tag, event) in [("main", "keyboardgeometrychange"), ("column", "press")] {
         let src = format!("component App:\n  action ping():\n    let x = 1\n  view:\n    {tag} {event}=ping\n");
-        contract::compile(&src).unwrap();
-        log_layout(serde_json::json!(["keyboard", src, "", ""]));
+        let result = contract::compile(&src);
+        if event == "press" {
+            let error = result.err().unwrap();
+            assert_eq!(error.id, "lower-press-not-control");
+            log_layout(serde_json::json!(["keyboard", src, error.id, error.message]));
+        } else {
+            result.unwrap();
+            log_layout(serde_json::json!(["keyboard", src, "", ""]));
+        }
     }
     let mut env = LayoutEnv {
         safe_area: [1., 2., 4., 8.],
