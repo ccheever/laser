@@ -10,7 +10,7 @@ modules={'occurrences':'shared/occurrences','expansion':'shared/expansion',
     'table':'vendor/base/table','design_state':'shared/design',
     'theme_store':'shared/theme','forma_types':'vendor/forma/types'}
 
-modules.update({n:'shared/'+n for n in ('views','classes','filters')})
+modules.update({n:'shared/'+n for n in ('views','classes','filters','font_store')})
 modules.update(document='vendor/contract/syntax/shared/document',syntax_index='shared/syntax_index')
 staged=['inherit_ops']
 

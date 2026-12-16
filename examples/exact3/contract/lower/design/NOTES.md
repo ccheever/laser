@@ -73,6 +73,7 @@ that band order. Source IDs alone cannot supply those element bodies.
 
 Pass admitted rows in declaration order with name, role, default,
 kind, inherited bit and tuple end. Every identity uses one text pool.
+cl_measures_add stores defaults first and removes repeated CSS IDs.
 The output triples carry target, default and distinct end. The job
 needs the original checked generation across scale and typeface
 requests and the final Plan writer. The shared store holds text IDs,

@@ -10,3 +10,5 @@ from "classes.lsrk" import ClClassSource, cl_classes_bind
 from "filters.lsrk" import cl_filter_declare, cl_filter_class
 from "document.lsrk" import CsAstLease, CsAstEntry, CsAstEdge, CsFileView, CsExprView, cs_ast_open, cs_ast_release, cs_ast_field, cs_file_publish, cs_file_read, cs_file_declaration, cs_attr_at, cs_expr_read
 from "syntax_index.lsrk" import ClSyntaxUse, cl_syntax_index, cl_syntax_find, cl_syntax_visit
+from "font_store.lsrk" import ClMeasure, cl_measures_add
+from "types.lsrk" import ClDeclaredFont

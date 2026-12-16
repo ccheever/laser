@@ -370,14 +370,15 @@ def private(case):
             checks += [f'if values[{i}]!={v}: return false' for i,v in enumerate(values)]
             size=n if code&16 else 0
             checks+=array('data',[41,42 if role else 4294967295,values[0],2,int(bool(code&8)),size])
-            checks+=['var idx: FixedArray[u32,17]=fixed_new()', 'var tmp: FixedArray[u32,17]=fixed_new()', 'var result: FixedArray[u32,3]=fixed_new()', 'var distinct: FixedArray[u32,16]=fixed_new()',
-            f'if cl_theme_entry_index(generation: 42,data: data.as_slice(),tuples: values.as_slice().take({size}),edit output: result.as_mut_slice(),edit distinct: distinct.as_mut_slice(),edit scratch: tmp.as_mut_slice(),edit indices: idx.as_mut_slice())!={len(unique)}: return false',
+            checks+=['var tmp: FixedArray[u32,17]=fixed_new()', 'var result: FixedArray[u32,3]=fixed_new()', 'var distinct: FixedArray[u32,16]=fixed_new()',
+            f'if cl_theme_entry_index(generation: 42,data: data.as_slice(),tuples: values.as_slice().take({size}),edit output: result.as_mut_slice(),edit distinct: distinct.as_mut_slice(),edit scratch: tmp.as_mut_slice())!={len(unique)}: return false',
             f'if result[0]!={int(not(code&8))} or result[1]!={values[0]} or result[2]!={len(unique)}: return false']
             checks+=[f'if distinct[{i}]!={v}: return false' for i,v in enumerate(unique)]
         if unique:
-            checks += ['var indices: FixedArray[u32,16]=fixed_new()',
-                f'if cl_theme_measure_distinct(ids: values.as_slice().take({n}), edit dst: indices.as_mut_slice())!={len(unique)}: return false']
-            checks += [f'if values[indices[{i}]]!={v}: return false' for i,v in enumerate(unique)]
+            checks += ['var measures: Arena[ClMeasure]=arena_new(0)','var texts: Arena[u32]=arena_new(0)',
+                f'if cl_measures_add(edit rows: measures,edit values: texts,generation: 1,name: 41,kind: 2,inherited: false,css: values.as_slice().take({n}))!=0: return false',
+                f'if measures.at(0).count!={len(unique)}: return false']
+            checks += [f'if texts.at({i})!={v}: return false' for i,v in enumerate(unique)]
         return checks+['return true']
     if tag=='profiles':
         keys,rows,packet,pairs=data
