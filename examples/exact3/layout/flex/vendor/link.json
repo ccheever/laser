@@ -112,6 +112,7 @@
         "vendor/layout/api/tree/fields.lsrk",
         "vendor/layout/api/tree/undo.lsrk",
         "vendor/layout/api/tree/state.lsrk",
+        "vendor/layout/api/tree/portable.lsrk",
         "vendor/layout/api/graph/lifetime.lsrk",
         "vendor/layout/api/graph/values.lsrk",
         "vendor/layout/api/graph/payload.lsrk",
@@ -190,6 +191,7 @@
         "vendor/layout/block/position/positioned.lsrk",
         "shared.lsrk",
         "shared/targets.lsrk",
+        "shared/pending.lsrk",
         "core/alignment.lsrk",
         "core/distribution.lsrk",
         "core/geometry.lsrk",
@@ -246,11 +248,11 @@
         "frame/state.lsrk",
         "frame/edges.lsrk"
       ],
-      "sha256": "3537df5214687f531b3b8f6fb6bf8cb25e09ff3f42c8d30fcacd7bf7a707c80c",
-      "symbols": 3434,
-      "approved": 12568,
-      "total": 21831,
-      "residual": 9263
+      "sha256": "002200457b660d9e4eec4c0788b6a093b3b7292f4128bd0d7adbd645c37afb15",
+      "symbols": 3454,
+      "approved": 12632,
+      "total": 21942,
+      "residual": 9310
     },
     "wasm32": {
       "command": "laser build link_wasm32.lsrk --target=wasm32 --release --lean --json",
@@ -308,6 +310,7 @@
         "vendor/layout/api/tree/fields.lsrk",
         "vendor/layout/api/tree/undo.lsrk",
         "vendor/layout/api/tree/state.lsrk",
+        "vendor/layout/api/tree/portable.lsrk",
         "vendor/layout/api/graph/lifetime.lsrk",
         "vendor/layout/api/graph/values.lsrk",
         "vendor/layout/api/graph/payload.lsrk",
@@ -384,6 +387,7 @@
         "vendor/layout/block/position/positioned.lsrk",
         "shared.lsrk",
         "shared/targets.lsrk",
+        "shared/pending.lsrk",
         "core/alignment.lsrk",
         "core/distribution.lsrk",
         "core/geometry.lsrk",
@@ -440,11 +444,11 @@
         "frame/state.lsrk",
         "frame/edges.lsrk"
       ],
-      "sha256": "3fbddba7514e6f14a4870d1d23b0233b5ca15c97895d1efc93c19c3ed8bb9a28",
-      "symbols": 3403,
-      "approved": 12437,
-      "total": 21664,
-      "residual": 9227
+      "sha256": "5c1ccb2faa12250cc5d9005ec2b0e2511030f6b5573fe3bdcc63c0ddabb48c94",
+      "symbols": 3423,
+      "approved": 12501,
+      "total": 21775,
+      "residual": 9274
     }
   },
   "imports": {
@@ -518,6 +522,29 @@
           "fx_targets_read",
           "fx_targets_contract",
           "fx_targets_lookup"
+        ]
+      }
+    },
+    "pending": {
+      "sha256": {
+        "shared/pending.lsrk": "cee08f328bdbafc601a4a6e52dee3d7f5cdea4afc577c9d7d53fec0f75a9c3be",
+        "shared/test_pending.lsrk": "57db757cb1137cf111f85f505a235b0864ec7e8f1d133182b69dfa5c9171d4d4"
+      },
+      "wasm32": {
+        "approved": 27,
+        "total": 48,
+        "exports": [
+          "fx_check_pending",
+          "fx_pending_guard"
+        ]
+      },
+      "tests": 1,
+      "native64": {
+        "approved": 27,
+        "total": 48,
+        "exports": [
+          "fx_check_pending",
+          "fx_pending_guard"
         ]
       }
     }

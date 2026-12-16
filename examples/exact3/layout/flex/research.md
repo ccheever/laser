@@ -1058,3 +1058,11 @@ sibling tests now also cover the largest doubling boundary and
 an append with space at the tail. Repeating the changed sample
 on 335a4d45 refused all 40 changes. The production file and these
 test cases have not changed since that sample.
+
+[observed] The direct and combined checks passed for native64
+and wasm32 with matching source digests. All nine groups agreed
+with the unmodified Rust suites. In both layout and frame the
+suite failed on a skipped append to the queue and on a false
+empty result after a real pop. The four target controls also
+failed as intended in both groups. This completes layout.rs
+and layout/cold.rs, 2,064 lines together.
