@@ -4,7 +4,7 @@ import shutil
 
 
 def install_state(state, directory, replace):
-    shutil.copyfile(Path(__file__).with_name("state_bridge.rs"), directory / "state_bridge.rs")
+    shutil.copyfile(Path(__file__).with_name("state_bridge.rs"), state.parent / "state_bridge.rs")
     replace(state, "#[derive(Default)]\nstruct MountedState<const SELECT: u32>", "pub struct Session<",
             'include!("state_bridge.rs");\n\n')
     font = directory / "root_font.rs"
