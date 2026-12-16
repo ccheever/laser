@@ -9,7 +9,7 @@ env = os.environ
 laser = env['LASER']
 work = Path(tempfile.mkdtemp(dir=env['TMPDIR']))
 mode = (sys.argv[1:] or ['check'])[0]
-modules = ['platform','vendor/base/roots','clock','view','post','input','lifecycle','events','boundary','worker','coordination','deferred','handlers','queue','windows','publication','crossing','moves','contacts','planning','activity','storage','session']
+modules = ['platform','vendor/base/roots','clock','view','post','input','lifecycle','events','boundary','worker','coordination','deferred','handlers','queue','windows','publication','crossing','moves','contacts','planning','activity','storage','session','packets']
 vectors = [Path('oracle/vectors.txt'),Path('oracle/state-vectors.txt')]
 records = []
 
@@ -49,7 +49,7 @@ def selected(program,module):
     # always runs every test, including the wasm replay.
     if module!='platform':
         program=program.splitlines()[0]+'\n'+program[program.index('// rust-lang/libm 0.2.16 hypot.rs'):]
-    groups = dict(session='session',activity='activity host_calls',storage='storage contacts_state move_rows',worker='worker',coordination='coordination',deferred='deferred latch',handlers='created report',queue='settled',publication='writer offer exchange',planning='planning',contacts='contacts tokens capacity',platform='message diagnostic thermal backoff',moves='links pointer_cases tail',windows='windows stage handoff',crossing='deadlines exchange frame',clock='clock requests', view='view view_loans density', post='post post_misuse haptic inbox_io post_growth',
+    groups = dict(packets='packets',session='session',activity='activity host_calls',storage='storage contacts_state move_rows',worker='worker',coordination='coordination',deferred='deferred latch',handlers='created report',queue='settled',publication='writer offer exchange',planning='planning',contacts='contacts tokens capacity',platform='message diagnostic thermal backoff',moves='links pointer_cases tail',windows='windows stage handoff',crossing='deadlines exchange frame',clock='clock requests', view='view view_loans density', post='post post_misuse haptic inbox_io post_growth',
         input='distance pad input_limits input_private pad_exact_loan', lifecycle='focus lifecycle lifecycle_private seed_loss history history_limits',
         events='events motion_requests moments', boundary='boundary routes registration extents motion_requests')
     wanted = set(groups[module].split())
@@ -65,7 +65,10 @@ def selected(program,module):
             if name in bodies and name not in needed:
                 needed.add(name)
                 todo.append(name)
-    return decl.sub(lambda m: m[0] if m[1] in needed else '',program)
+    trimmed=decl.sub(lambda m: m[0] if m[1] in needed else '',program)
+    header,body=trimmed.split('\n',1)
+    names=[n for n in header.split(' import ')[1].split(', ') if re.search(r'\b'+n+r'\b',body)]
+    return ('from "schema.lsrk" import '+', '.join(names)+'\n' if names else '')+body
 
 def report(data,program):
     assert data['test_report_version']==2 and data['entry_errors']==0, data

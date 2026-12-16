@@ -26,3 +26,22 @@ pub fn test_ash_session() -> bool:
 	if s.loss_waits: return false
 	if ash_overflow(edit s:, drain: false, added: 0xffffffffffffffff)!=0xffffffffffffffff: return false
 	return ash_overflow(edit s:, drain: false, added: 1)==0xffffffffffffffff
+
+pub fn test_ash_packets() -> bool:
+	var origins: FixedArray[AshAnchor,2]=fixed_new()
+	if not ash_origin(edit origins: origins.as_mut_slice(), id: 1, x: 0x40800000, y: 0xc1000000, d: 0x40000000): return false
+	if origins[1].x!=2.0 or origins[1].y!= -4.0 or origins[0].x!=0.0: return false
+	if ash_origin(edit origins: origins.as_mut_slice(), id: 2, x: 0, y: 0, d: 0): return false
+	if not ash_excursion(origins: origins.as_slice(), id: 1, ax: 3.0, ay: -4.0, bx: 2.0, by: -4.0): return false
+	if ash_excursion(origins: origins.as_slice(), id: 1, ax: 2.0, ay: -4.0, bx: 2.0, by: -4.0): return false
+	if ash_excursion(origins: origins.as_slice(), id: 2, ax: 0.0, ay: 0.0, bx: 0.0, by: 0.0): return false
+	var q: FixedArray[u32,2]=fixed_new()
+	var row=AshEvent(tag: 0, id: 0, at_ns: 0, wall_ns: 0, phase: 0, a: 0, b: 0, c: 0, flag: 0)
+	if ash_packet(edit q: q.as_mut_slice().take_mut(1), moves: 3, edit row:, tag: 6, id: -4, stamp: 17, wall: 23, phase: 2, a: 8, b: 9, c: 11, flag: 1)!=64: return false
+	if ash_packet(edit q: q.as_mut_slice(), moves: 3, edit row:, tag: 6, id: -4, stamp: 17, wall: 23, phase: 2, a: 8, b: 9, c: 11, flag: 1)!=0: return false
+	if row.tag!=6 or row.id!= -4 or row.at_ns!=17 or row.wall_ns!=23 or row.phase!=2: return false
+	if row.a!=8 or row.b!=9 or row.c!=11 or row.flag!=1: return false
+	if ash_packet(edit q: q.as_mut_slice(), moves: 0, edit row:, tag: 7, id: 0, stamp: 0, wall: 0, phase: 0, a: 0, b: 0, c: 0, flag: 0)!=64: return false
+	if ash_packet(edit q: q.as_mut_slice(), moves: 60, edit row:, tag: 1, id: 0, stamp: 0, wall: 0, phase: 0, a: 0, b: 0, c: 0, flag: 0)!=64: return false
+	if q[0]!=1 or q[1]!=4 or row.tag!=6 or row.flag!=1: return false
+	return ash_packet(edit q: q.as_mut_slice(), moves: 59, edit row:, tag: 0, id: 1, stamp: 2, wall: 3, phase: 3, a: 7, b: 0, c: 0, flag: 0)==1 and row.tag==0 and row.flag==0

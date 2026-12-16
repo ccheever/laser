@@ -155,3 +155,9 @@ session	s.window=(flags&2)!=0	s.window=false
 session	s.save_suffix=applied+1	s.save_suffix=applied
 session	s.overflow=0	s.overflow=1
 session	if s.loss_waits:	if not s.loss_waits:
+packets	row.at_ns=stamp	row.at_ns=wall
+packets	row.flag=flag	row.flag=0
+packets	row.a=a	row.a=b
+packets	row.c=c	row.c=0
+packets	ox: origin.x	ox: origin.y
+packets	if q.len<2: return 64	if q.len<1: return 64

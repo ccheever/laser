@@ -30,9 +30,9 @@ ash_end_all
 ash_entry
 ash_event_key
 ash_exchange
+ash_excursion
 ash_extent
 ash_fallback
-ash_farther
 ash_find
 ash_fingerprint
 ash_fit
@@ -71,7 +71,9 @@ ash_new_pointer
 ash_occupied
 ash_offer
 ash_order
+ash_origin
 ash_overflow
+ash_packet
 ash_pad
 ash_pad_path
 ash_pad_stamp
@@ -102,7 +104,6 @@ ash_retain
 ash_return_stamp
 ash_roles
 ash_same_facts
-ash_settle
 ash_signal
 ash_slot
 ash_spare
