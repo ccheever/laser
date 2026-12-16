@@ -17,3 +17,30 @@ host, and a failed completion stops its sequence.
 
 The table is the intended interface. See coverage.csv for verified work.
 A compiled input gives no evidence about a running UIKit application.
+
+## Running the checks
+
+Run `./check.sh` with the lane environment. It refreshes the four
+groups of inputs in scratch and verifies them against the saved bytes.
+On macOS the command compiles 17 Swift programs and runs the two
+original Rust tests that need no device. `./check.sh build` runs the
+recorded inputs without the Rust source tree. Both modes test the K
+archive, the three native modes and Wasm, then validate or refresh
+the per-file fault records.
+
+The field recorder extracts the input loops at the pinned line ranges,
+including the three extra helpers called by the rotation case. It retains
+257 walks with 2,582 steps. Each has a checkpoint for its initial state
+and one for each step. The final checkpoint has no numeric suffix.
+K serializes the ordered string pairs and emits the command arguments
+and checkpoint paths. The host lends a capture stamp and a product slot.
+The Rust traversal continues to collect later inputs after each request.
+This exercises no UI assertions, visual checks, network listener or
+live product publication.
+
+For the 11 compiled plans the selection provider runs its own native,
+reports, required-input and hints predicates. The extractor checks that
+every input lacks a foreground blur or an active press cue before using
+false for those two predicate inputs. All derive lists are empty.
+The oracle includes 947 Python lines and 261 Rust lines. The shell
+launcher adds nine lines. These are excluded from coverage.

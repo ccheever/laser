@@ -808,3 +808,22 @@ K owns product requests, anchor replacement, ordered installation,
 profile names and serialization, reply and observer argv. Rust supplies
 the original fixture constructors. All device operations end at the
 command comparison. A refused seed has no subsequent device events.
+
+### Field walk inputs
+
+The 17 field cases construct 115 builds from 28 distinct source texts.
+Input order matters even for repeated walks. The ABI test therefore
+runs all 657 requests, including repeated JSON and profile choices.
+Native and Wasm replay the 415 distinct requests plus 27 controls.
+The 11 plans supply five selection checks each. The request recorder
+has no source for screen pixels or for the delivered text recorded by
+a real application. Its short-lived product handles and the no-op
+device lease substitute only for the product and device boundaries.
+The captured input owner is absent from the checkout. No clipboard or
+frame observations are inferred.
+
+At a count of 4,294,967,295 an injected removal of the in-loop
+capacity guard left billions of invalid iterations. After stopping that
+trial I added an upfront bound. Every checkpoint needs at least its
+terminator. Even the smallest possible output must fit before the
+loop starts.

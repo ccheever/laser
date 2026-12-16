@@ -7,6 +7,7 @@ from collections import Counter
 from replay import *
 import journey_check
 import bar_check
+import field_check
 
 cases={
     "bars":"bar_swift bar_product bar_spawn",
@@ -14,16 +15,20 @@ cases={
     "profiles":"profile journey",
     "journey":"frames journey observe device replace",
     "replace":"replace",
+    "walk":"steps walk field_build keyboard plist",
 }
 
 
 def stage(folder,name):
-    suite=bar_check if name=="bars" else journey_check
+    suite={"bars":bar_check,"walk":field_check}.get(name,journey_check)
     names={"forms_"+x for x in cases[name].split()}
     rows=[v for v in [*suite.vectors(),*suite.controls()] if v[0] in names]
+    if name=="walk":
+        rows=list({(op,tuple(args.items()),want):(op,args,want) for op,args,want in rows}.values())
     tests="\n".join(test(i,*v) for i,v in enumerate(rows))
     order=["bars.lsrk","products.lsrk","profiles.lsrk","journey.lsrk","replace.lsrk"]
     if name=="bars":order=order[:1]
+    if name=="walk":order.append("walk.lsrk")
     for unit in order:shutil.copyfile(group/unit,folder/unit)
     (folder/"order").write_text("\n".join(order)+"\n")
     (folder/"providers").write_text(providers())
@@ -32,7 +37,7 @@ def stage(folder,name):
         shutil.copyfile(file,folder/file.name)
     sources=[here/"replay.py",here/"sweep.py",Path(suite.__file__),root/"oracle/projections.py",
              root/"oracle/compiler_guard.py",root/"oracle/environment.sh",
-             here/("bars.tsv" if name=="bars" else "journeys.jsonl")]
+             here/{"bars":"bars.tsv","walk":"fields.jsonl"}.get(name,"journeys.jsonl")]
     return dict(**compiler_guard.identity(),vectors=len(rows),seed=1,limit=40,
                 files={p.name:sha256(p.read_bytes()).hexdigest() for p in sorted(folder.iterdir())},
                 driver={str(p.relative_to(root)):sha256(p.read_bytes()).hexdigest() for p in sources})

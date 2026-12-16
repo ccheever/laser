@@ -1953,3 +1953,20 @@ are listed in forms/mutation-survivors.tsv. The other 196 were rejected.
 The field input recorder compiled and ran all 17 input loops. The original
 rotation_route_selects_its_authored_publisher test passed with 41 other
 tests filtered out.
+
+## Field input parity
+
+Fresh Rust input construction reproduced all 17 cases, including
+257 walks with 2,582 steps. K emitted the original JSON, launch words
+and checkpoint paths. The ABI comparison covered 657 requests and
+the independent suites checked 415 unique ones plus 27 controls.
+The 11 field and rotation plans passed all 55 selection predicates.
+The four forms suites passed 789 checks per native mode and Wasm.
+No simulator was leased.
+
+A fault removed the early failure exit during a maximum-count walk.
+Two Rust child builds briefly ran two workers apiece while that trial
+was active, for a possible fifth heavy process at 23:52 Pacific. I
+paused the trial and stopped its own process tree by verified PID.
+The unfinished sweep is excluded. K now rejects a count larger than
+the entire output capacity before processing the list.

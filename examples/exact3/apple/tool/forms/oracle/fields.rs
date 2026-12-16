@@ -49,6 +49,8 @@ mod build {
 mod views;
 fn record_plan(p:&exact_plan::Plan) {
     use exact_apple_tool::selection;
+    assert!(!p.bindings.iter().any(|b|exact_core_plan::active_press_cue(p,&b)));
+    assert!(!exact_core_link::plan_uses_foreground_blur(p));
     let v=views::project(p);
     let tabs:Vec<_>=p.routes.iter().map(|r|u8::from(r.tab)).collect();
     emit(json!(["plan",{
