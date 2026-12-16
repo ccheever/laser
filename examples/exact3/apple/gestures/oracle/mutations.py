@@ -43,16 +43,11 @@ def sweep(files,force):
     (audit/'vendor/motion/vendor/num').mkdir(exist_ok=True,parents=True)
     (audit/'oracle').mkdir(exist_ok=True)
     (audit/'shared').mkdir(exist_ok=True)
-    for f in ['hooks','reorder','queues']:
-        shutil.copyfile('../shared/'+f+'.lsrk',audit/'shared'/(f+'.lsrk'))
-    for f in inputs:
-        shutil.copyfile(f,audit/f)
     # Only reuse a local sweep. A clean checkout has no such build output.
     cache=d.parent/'sweeps'
     cache.mkdir(exist_ok=True)
     metadata={}
     for name in files:
-        (audit/"oracle/boundary.lsrk").write_bytes(boundaries(name))
         key=fingerprint(name)
         prior=cache/(key+'.json')
         output=d/(name+'.tsv')
@@ -62,8 +57,15 @@ def sweep(files,force):
             assert saved['inputs']==key and saved['result']==digest(raw)
             print("Matching sweep",name,saved['pin'],flush=True)
             output.write_bytes(raw)
-            metadata[name]=saved
+            if fingerprint(name)!=key: raise RuntimeError("Inputs changed while testing "+name)
+        metadata[name]=saved
             continue
+        # Stage each copy just before measuring it. A sweep can span edits.
+        for f in ['hooks','reorder','queues']:
+            shutil.copyfile('../shared/'+f+'.lsrk',audit/'shared'/(f+'.lsrk'))
+        for f in inputs:
+            shutil.copyfile(f,audit/f)
+        (audit/"oracle/boundary.lsrk").write_bytes(boundaries(name))
         cmd=['kmutate',name+'.lsrk','--root','.', '--max',str(limit),'--seed',str(seed),
              '--jobs',os.environ.get('GESTURE_MUTATION_JOBS','3'),'--timeout','3600',
              '--out',str(output),'--run','python3 -B oracle/fault.py']
@@ -71,6 +73,7 @@ def sweep(files,force):
         output.unlink(missing_ok=True)
         result=subprocess.run(cmd,cwd=audit,env=dict(os.environ,GESTURE_OUT=str(d)))
         if not output.exists(): raise RuntimeError(result)
+        if fingerprint(name)!=key: raise RuntimeError("Inputs changed while testing "+name)
         metadata[name]=save(name,output,prior,key)
     (d/'sweep.json').write_text(json.dumps(metadata,indent=2)+'\n')
 

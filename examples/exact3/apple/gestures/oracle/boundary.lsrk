@@ -573,8 +573,8 @@ pub fn test_gesture_zero_status_publishes() -> bool:
 	let c=AppleCompletion(operation: 310, session: 42, generation: 9, ticket: 1, status: 0, handle: 1, count: 3)
 	let p=apple_gesture_reply(r:, c:)
 	if p.status!=0 or p.published!=3 or p.consumed!=1 or p.remaining!=0: return false
-	let fail=AppleCompletion(operation: 310, session: 42, generation: 9, ticket: 1, status: -2, handle: 1, count: 3)
-	let denied=apple_gesture_reply(r:, c: fail)
+	let rejected=AppleCompletion(operation: 310, session: 42, generation: 9, ticket: 1, status: -2, handle: 1, count: 3)
+	let denied=apple_gesture_reply(r:, c: rejected)
 	return denied.status== -2 and denied.published==0 and denied.consumed==1 and denied.remaining==0
 
 @export_abi
@@ -598,3 +598,15 @@ pub fn test_gesture_partial_row() -> bool:
 	if order[0]!=55 or order[1]!=66: return false
 	if apple_gesture_reorder_sync_snapshot(rows: r.as_slice().take(9), mounted: true, edit order: order.as_mut_slice())!=1: return false
 	return order[0]==0 and order[1]==0
+
+// Additional coverage for store.lsrk
+@export_abi
+pub fn test_gesture_bounded_commit_bytes() -> bool:
+	facets no_gc
+	var data: Arena[u8]=arena_new(1)
+	if apple_gesture_store_bytes(edit data:, used: 0, text: b"ab"): return false
+	if data.len!=1 or data.at(0)!=97: return false
+	if not apple_gesture_store_bytes(edit data:, used: 0, text: b"z"): return false
+	if data.len!=1 or data.at(0)!=122: return false
+	if apple_gesture_store_bytes(edit data:, used: 1, text: b"x"): return false
+	return data.len==1 and data.at(0)==122

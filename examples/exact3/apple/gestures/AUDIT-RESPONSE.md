@@ -98,6 +98,14 @@ The first pass exposed the following gaps beyond M1, M3, M8 and M9.
 * At line 73, ignoring the row stride allowed trailing words to disappear.
   test_gesture_partial_row checks eight, nine and ten words and verifies
   the output remains untouched on rejection.
+* The initial store.lsrk line 34 mutant returned true after a failed
+  byte push. The previous test exhausted a logical grant before reaching
+  the push. I extracted the same append loop into apple_gesture_store_bytes.
+  test_gesture_bounded_commit_bytes lends it a real one-byte arena. It
+  observes refusal on the second byte, reuses the unpublished prefix,
+  then rejects a further append. Changing the failure return to true
+  again failed that test. The production owner still publishes only
+  after the complete copy.
 
 These fixtures cover K-internal grants and malformed inputs, alongside
 the stock rows. The sweep hashes the exact tests it places in each copy.

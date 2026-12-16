@@ -121,9 +121,9 @@ set TMPDIR to the pin-specific output directory and run
 `python3 -B oracle/mutations.py store` (or another local file stem).
 
 The oracle directory is scaffolding. The adapter has 1,216 Rust lines.
-The rest has 560 Rust lines, 830 Python lines, 14 JavaScript lines and
-656 K test lines. The launcher has eight shell lines. There are 191
-recorded rows. The 740 local implementation lines exclude the unchanged
+The rest has 560 Rust lines, 832 Python lines, 14 JavaScript lines and
+668 K test lines. The launcher has eight shell lines. There are 191
+recorded rows. The 747 local implementation lines exclude the unchanged
 vendor tree, the lead's shared types, the reproducer and generated bindings.
 
 
