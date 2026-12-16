@@ -16,7 +16,15 @@
     "native",
     "lists",
     "rows",
-    "session"
+    "data",
+    "styles",
+    "tabs",
+    "windows",
+    "admission",
+    "session",
+    "window_cases",
+    "session_cases",
+    "region_cases"
   ],
   "group_base": {
     "catalogue/vendor/base/006/json.lsrk": [
@@ -269,6 +277,16 @@
       "007"
     ],
     "rows/vendor/base/007/text.lsrk": [
+      "005",
+      "006",
+      "007"
+    ],
+    "data/vendor/base/007/text.lsrk": [
+      "005",
+      "006",
+      "007"
+    ],
+    "styles/vendor/base/text.lsrk": [
       "005",
       "006",
       "007"
@@ -888,8 +906,8 @@
       "step": "region_dispatch_tests_wasm",
       "command": "$LASER build region_dispatch_tests.lsrk --release --lean --target=wasm32 -o region_dispatch_tests.wasm",
       "exit": 0,
-      "lean_approved": 131,
-      "lean_residual": 60
+      "lean_approved": 145,
+      "lean_residual": 67
     },
     {
       "step": "region_dispatch_tests_node",
@@ -1110,18 +1128,26 @@
         "native",
         "lists",
         "rows",
-        "session"
+        "data",
+        "styles",
+        "tabs",
+        "windows",
+        "admission",
+        "session",
+        "window_cases",
+        "session_cases",
+        "region_cases"
       ],
-      "sha256": "01871afea4428087c15b38f8f4008e35b57450d2109168034c8c2bfa5bcedf9f",
-      "lean_approved": 10025,
-      "lean_residual": 7291
+      "sha256": "f993f97a53a10f822a68662eb1ffa97344358408dfd5c8dc3ab98cc161d4c32a",
+      "lean_approved": 10569,
+      "lean_residual": 7612
     },
     {
       "step": "library",
       "command": "$LASER build joined.lsrk --release --lean --emit-abi lib --static-lib lib/libplan.a",
       "exit": 0,
-      "lean_approved": 10025,
-      "lean_residual": 7291
+      "lean_approved": 10569,
+      "lean_residual": 7612
     },
     {
       "step": "regions",
@@ -1145,29 +1171,50 @@
       "imported_records": 30
     },
     {
+      "step": "CpRowsPayload",
+      "command": "$LASER build joined_2.lsrk --release --lean --owner CpRowsPayload --symbol-prefix cp_CpRowsPayload_ --emit-abi abi_2 --static-lib abi_2/libCpRowsPayload.a",
+      "exit": 0,
+      "source": "rows/payload.lsrk",
+      "imported_records": 30
+    },
+    {
+      "step": "CpRowsPatch",
+      "command": "$LASER build joined_3.lsrk --release --lean --owner CpRowsPatch --symbol-prefix cp_CpRowsPatch_ --emit-abi abi_3 --static-lib abi_3/libCpRowsPatch.a",
+      "exit": 0,
+      "source": "rows/patch.lsrk",
+      "imported_records": 30
+    },
+    {
+      "step": "CpWindowsMounts",
+      "command": "$LASER build joined_4.lsrk --release --lean --owner CpWindowsMounts --symbol-prefix cp_CpWindowsMounts_ --emit-abi abi_4 --static-lib abi_4/libCpWindowsMounts.a",
+      "exit": 0,
+      "source": "windows/owner.lsrk",
+      "imported_records": 30
+    },
+    {
       "step": "CpLiveStore",
-      "command": "$LASER build joined_2.lsrk --release --lean --owner CpLiveStore --symbol-prefix cp_CpLiveStore_ --emit-abi abi_2 --static-lib abi_2/libCpLiveStore.a",
+      "command": "$LASER build joined_5.lsrk --release --lean --owner CpLiveStore --symbol-prefix cp_CpLiveStore_ --emit-abi abi_5 --static-lib abi_5/libCpLiveStore.a",
       "exit": 0,
       "source": "session/live_owner.lsrk",
       "imported_records": 30
     },
     {
       "step": "CpTimerStore",
-      "command": "$LASER build joined_3.lsrk --release --lean --owner CpTimerStore --symbol-prefix cp_CpTimerStore_ --emit-abi abi_3 --static-lib abi_3/libCpTimerStore.a",
+      "command": "$LASER build joined_6.lsrk --release --lean --owner CpTimerStore --symbol-prefix cp_CpTimerStore_ --emit-abi abi_6 --static-lib abi_6/libCpTimerStore.a",
       "exit": 0,
       "source": "session/timer_owner.lsrk",
       "imported_records": 30
     },
     {
       "step": "CpSession",
-      "command": "$LASER build joined_4.lsrk --release --lean --owner CpSession --symbol-prefix cp_CpSession_ --emit-abi abi_4 --static-lib abi_4/libCpSession.a",
+      "command": "$LASER build joined_7.lsrk --release --lean --owner CpSession --symbol-prefix cp_CpSession_ --emit-abi abi_7 --static-lib abi_7/libCpSession.a",
       "exit": 0,
       "source": "session/owner.lsrk",
       "imported_records": 30
     },
     {
       "step": "link",
-      "command": "cc -ffp-contract=off link.c -Wl,--whole-archive lib/libplan.a regions_abi/libregions.a abi_0/libCpSizeIndex.a abi_1/libCpRowsIndex.a abi_2/libCpLiveStore.a abi_3/libCpTimerStore.a abi_4/libCpSession.a -Wl,--no-whole-archive -lm -o linked",
+      "command": "cc -ffp-contract=off link.c -Wl,--whole-archive lib/libplan.a regions_abi/libregions.a abi_0/libCpSizeIndex.a abi_1/libCpRowsIndex.a abi_2/libCpRowsPayload.a abi_3/libCpRowsPatch.a abi_4/libCpWindowsMounts.a abi_5/libCpLiveStore.a abi_6/libCpTimerStore.a abi_7/libCpSession.a -Wl,--no-whole-archive -lm -o linked",
       "exit": 0
     }
   ]

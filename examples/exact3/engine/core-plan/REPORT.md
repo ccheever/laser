@@ -1848,3 +1848,13 @@ ordinary and 90 AppKit observations. Both focused native tests
 passed and six seeded changes failed as intended. The adapter
 type-checked with 12 warnings before adding fault injection.
 Full replay and integrated probes are pending.
+
+## Joined check through the data callbacks
+
+The frozen 20-group source at c28e4556cf passed 126/126 commands,
+including 86 shared tests and the whole-archive link of all eight
+owners. LEAN certified 10,569/18,181 sites. The evidence in
+joined-evidence.json predates the clock bank and curried calls.
+The repeatable live probe also matched 29/29 observations with
+the stock dependency paths. The curried calls suite passed
+465/465 native three-arm checks.
