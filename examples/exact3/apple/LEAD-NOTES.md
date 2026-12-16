@@ -8,31 +8,22 @@ that group's implementation or report.
 
 ## Current handoff
 
-For the coordinator, merge the whole `lane/apple-lead` branch. The
-standalone equivalent through b981a7e6e4 is `apple-integration.patch`
-in the lead lane root. It supersedes both earlier patches. The clean
-build took 72.140 seconds on patched 9103dc16d5 and 86.050 seconds on the
-local merge with 31a620780c. System Python took 99.850 seconds on the
-same merge with empty caches. All three linked 20 archives.
-The [receipt](build-evidence.json) includes the patch digest and the
-tree of each checkout. No group needs to edit its vendor directory
-to reproduce the joined build.
-
-The merge through 9103dc16d5 brought in the staffed snapshot lane,
-which now owns that directory. It supersedes the lead's independent
-cache and accessibility implementation. The assignments remain fixed.
-The lead retains the joint visitor check, the fleet build and the
-shared interfaces. The frozen declarations remain unchanged.
+The previous lead work landed on the shared branch. Its clean build at
+2eb275736a stopped on the lead topology, snapshot grid and Canvas text
+providers after 11.777 seconds. Merge the current `lane/apple-lead` branch
+for the new provider checks and the complete snapshot assembly. A clean
+local clone of port/exact3 with d30ebcf770 passed in 58.088 seconds.
+It linked all 20 archives and exported 776 functions on each target.
+The [build receipt](build-evidence.json) records both runs.
 
 ### Provider revisions
 
-Snapshot, canvas and session have copies from aa4e82d684. The merged
-scene/pixel_grid.lsrk, canvas/list.lsrk, location/url.lsrk and
-plan/observe/vendor/num/{records,utf8}.lsrk changed upstream. The
-unfiltered provider comparison first stopped on the records file.
-The combined runner verifies these copies against their published
-revision in scratch. Each affected group should refresh its own vendor
-copies and associated evidence when adopting the new interfaces.
+The lead uses plan/semantics/topology.lsrk, snapshot uses
+scene/pixel_grid.lsrk and Canvas uses num/text.lsrk from 31a620780c.
+Session still uses location/url.lsrk and the two plan/observe/vendor/num
+files from aa4e82d684. The earlier Canvas list now agrees with upstream.
+The lead checks the six published hashes and exposes those group releases
+in scratch. Refresh each copy and its evidence together on adoption.
 
 ## Imports by group
 
@@ -54,6 +45,14 @@ the provider's live scene. Session retention and acknowledgement are
 separate operations in [shared/revisions.lsrk](shared/revisions.lsrk).
 
 ## Snapshot
+
+Keep the two existing archives. The joined build uses observed_source()
+for the raw table catalogue and the provider tier rules. Both
+`apple_snapshot_tables` and `apple_snapshot_uikit` are present on both
+targets. Lend the raw keys, table flags and spelling with PaintOrder, kind
+and flags. K computes the tier. Typed field values, serde rules and stable
+name storage are still needed. Report the focused tests separately from
+the unfiltered suites. No frozen record change is needed.
 
 Keep both libshot.a and libbranches.a, the existing frozen fields,
 operation 310 and the UTF-8 visit completion. The joint check continues
@@ -93,14 +92,13 @@ Import from [shared/revisions.lsrk](shared/revisions.lsrk). Find by identity and
 
 ## Gestures
 
-The lead fixed an integration problem with the new per-file sections.
-Appending the common allocation probe to the last section caused
-`bridge.lsrk` to fail on the unchanged input. The common prefix now
-contains the probe. The first corrected sample missed false success on
-`store.lsrk` lines 33 and 79 after failed row and cue pushes. The
-store-specific client caps Wasm memory and verifies both paths. All 24
-store faults were then refused. Retain the existing operation numbers
-and keep the file-specific section markers.
+Use the group's per-file limits. The bridge and store each have 40
+refused faults. The other four files each have 24. The lead verifies
+the 176 rows against the original fingerprints, seed, compiler pin and
+result hashes. The extra three cases and Wasm allocation probes now run
+in a separate scratch module. Keep the bounded owner and mutation inputs
+unchanged. The frame and pending commit bytes stay in K. The provider
+retains the original typed event batch until the next publish or drop.
 
 The group runner calls `rustc --version` and builds a Rust motion rlib.
 The native owner driver also invokes rustc for binding metadata.
@@ -225,12 +223,11 @@ Import from [shared/sessions.lsrk](shared/sessions.lsrk). One session arena owns
 
 ## Canvas
 
-The merged check reported `AssertionError: replay mutation inputs
-changed, run ./check.sh mutate`. Only the lead driver digest differed.
-The lead now stages the published copy for sample verification and
-executes the current v2 driver. Please scope the next replay receipt to
-the generated Wasm runner and inputs when the K or vectors change.
-The worker and portable input hashes already agree.
+Keep `apple_canvas_surfaces` and `apple_canvas_preflight` in the
+portable archive. Both are present in the native and Wasm builds. Use
+the one-based drawing requests in plan order and validate all list loans
+before delivery. The current sample uses the live v2 driver. The earlier
+driver mismatch is resolved. No new archive or shared record is needed.
 
 Keep the current shared layouts and worker-local acknowledgement slot.
 The slot cannot replace the issued capability. Keep the live scene,
