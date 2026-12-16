@@ -2,7 +2,7 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 engine/core-plan/src/state/list.rs,1379,src,untouched,0,,Interface planned
 engine/core-plan/src/state/list/feedback.rs,1055,src,untouched,0,,Interface planned
 engine/core-plan/src/state/list/forest.rs,1370,src,untouched,0,,Interface planned
-engine/core-plan/src/state/list/generations.rs,110,src,untouched,0,,Interface planned
+engine/core-plan/src/state/list/generations.rs,110,src,partial,1,generations.lsrk,Generation wrap verified. Traversal and map pending
 engine/core-plan/src/state/list/invalidation.rs,134,src,untouched,0,,Interface planned
 engine/core-plan/src/state/list/nodes.rs,52,src,untouched,0,,Interface planned
 engine/core-plan/src/state/list/render.rs,193,src,untouched,0,,Interface planned
