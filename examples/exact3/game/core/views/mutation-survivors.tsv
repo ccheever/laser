@@ -7,3 +7,4 @@ audit.lsrk	9	(rh*%al)+%(ah*%rl)	(rh*al)+(ah*rl)	Audit A7. The guard excludes two
 scene.lsrk	29	0	1	The bound game is tag 4. gc_calls_new stores limit without allocating. gc_calls_present checks readiness and returns success for Resize without consulting limit.
 scene.lsrk	32	0	1	Tag 4 starts with count zero. Both empty rows arenas satisfy the precondition and Resize does not read or append a row.
 scene.lsrk	33	0	1	The frame starts with count zero. Both seen arenas are empty and Resize returns before reservation or any read or write.
+reading.lsrk	82	not	(removed)	The failed transfer releases the just-acquired live owner in both versions. Release restores pool.used and a rejected put or event leaves root unchanged. The earlier return only skips writing those two unchanged values. Both return zero.

@@ -132,7 +132,32 @@ thread_local! { static REFRAMES:std::cell::Cell<u32>=const{std::cell::Cell::new(
 mod resize;
 mod style;
 mod notifications;
+struct Pages;
+impl Game for Pages {
+    type Args=();
+    fn registration()->Registration { Registration::new().list(list()) }
+    fn setup(_: &mut World,_:&()) {}
+    fn tick(_: &mut World,_:&Input,_:&()) {}
+    fn present(_: &Read,p:&mut Present,s:&Settings) {
+        p.global(|out| {
+            for i in 0..137u32 {
+                out.instance(&i).look(Token(i + u32::from(s.dark)));
+            }
+        });
+    }
+}
+fn proof_pages() {
+    let mut sim=Sim::new::<Pages>((),5,Identity::default()).unwrap();
+    for dark in [false,true,true,false] {
+        let options=Settings{dark,..Settings::default()};
+        sim.present_all(&options).unwrap();
+        let rows:Vec<_>=sim.looks().instances::<Token>().map(|(_,x)|x.0).collect();
+        assert_eq!(rows,(0..137).map(|i|i+u32::from(dark)).collect::<Vec<_>>());
+    }
+}
+
 fn probe() {
+    proof_pages();
     views_word::closed::run();
     resize::run();
     style::run();

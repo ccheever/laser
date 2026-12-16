@@ -1,6 +1,32 @@
 from "look_buffer.lsrk" import GcLookPool, GcLookBuffer, gc_buffer_new, gc_buffer_find
 from "proof.lsrk" import GcProofSnapshot, gc_proof_empty, gc_proof_snapshot, gc_proof_retire
 from "boxes.lsrk" import GcLookBox, GcLookLife, gc_box_life, gc_box_empty, gc_box_fill, gc_box_clone, gc_box_clear
+from "scopeloans.lsrk" import GcProofStream, GcProofPage, GcProofCounts, gc_stream_begin, gc_stream_empty, gc_stream_append, gc_stream_seal, gc_stream_read, gc_stream_drop, gc_stream_retire
+
+// Transport between private owner sessions. A native session lends
+// slices, so the stream header crosses as thirteen words. Only K writes it.
+fn gc_views_unpack(words: Slice[u64]) -> GcProofStream:
+	requires words.len==13
+	let total=GcProofCounts(rows: words[2], reads: words[3], breaks: words[4], turns: words[5])
+	let done=GcProofCounts(rows: words[6], reads: words[7], breaks: words[8], turns: words[9])
+	return GcProofStream(serial: words[0], revision: words[1], total:, done:, pages: words[10], claims: words[11], state: as_u32(words[12]&4294967295))
+
+fn gc_views_pack(s: GcProofStream, edit words: Slice[u64]) -> u32:
+	requires words.len==13
+	words[0]=s.serial
+	words[1]=s.revision
+	words[2]=s.total.rows
+	words[3]=s.total.reads
+	words[4]=s.total.breaks
+	words[5]=s.total.turns
+	words[6]=s.done.rows
+	words[7]=s.done.reads
+	words[8]=s.done.breaks
+	words[9]=s.done.turns
+	words[10]=s.pages
+	words[11]=s.claims
+	words[12]=as_u64(s.state)
+	return 1
 
 // One detached proof. The first claim is the source projection and the
 // second is the detached copy. Acquire in storage order, release in reverse.
@@ -23,12 +49,92 @@ owner GcViewsSnapshot:
 	bank: Arena[u64]=arena_new(0)
 	pending: Arena[u64]=arena_new(0)
 	cursor: u32=0
+	pages: Arena[GcProofPage]=arena_new(0)
+	turns: Arena[u64]=arena_new(0)
+
+	fn begin(revision, slots, reads, events, groups: u64, edit words: Slice[u64]) -> u32:
+		if words.len!=13 or words[0]!=0 or unwinding: return 0
+		let total=GcProofCounts(rows: slots, reads:, breaks: events, turns: groups)
+		var issued=sequence
+		let s=gc_stream_begin(edit issued:, revision:, total:)
+		if s.serial==0: return 0
+		sequence=issued
+		return gc_views_pack(s:, edit words:)
+
+	fn append(revision: u64, live, scopes, events, groups: Slice[u64], edit words: Slice[u64]) -> u32:
+		facets no_gc, fuel
+		if words.len!=13 or unwinding or roots.len!=0: return 0
+		if pages.len==0 and not pages.push(gc_stream_empty()): return 0
+		var page=pages.at(0)
+		var pool=gc_buffer_new(4294967295)
+		pool.free=free
+		var s=gc_views_unpack(words:)
+		if not gc_stream_append(edit s:, revision:, edit page:, edit pool:, edit cells: values, live:, scopes:, pending: events, groups:, edit rows:, edit bank:, edit breaks: pending, edit turns:): return 0
+		free=pool.free
+		pages[0]=page
+		return gc_views_pack(s:, edit words:)
+
+	fn seal(revision: u64, edit words: Slice[u64]) -> u32:
+		if words.len!=13: return 0
+		var s=gc_views_unpack(words:)
+		if not gc_stream_seal(edit s:, revision:): return 0
+		return gc_views_pack(s:, edit words:)
+
+	// The provider reads complete records only. Resolve pinned tokens in
+	// the same pool as their page, including a hidden previous value.
+	fn read(words: Slice[u64], edit live, edit scopes, edit events, edit groups, edit header: Slice[u64]) -> u32:
+		facets no_gc, fuel
+		if words.len!=13 or pages.len==0 or header.len!=2: return 0
+		let s=gc_views_unpack(words:)
+		let page=pages.at(0)
+		let f=page.first
+		let root=page.snapshot
+		if s.state!=2 or s.serial!=page.serial or not root.active: return 0
+		if live.len!=root.row_words or scopes.len%4!=0 or scopes.len/4!=root.entries: return 0
+		if events.len!=root.breaks or groups.len%2!=0 or groups.len/2!=page.turns: return 0
+		if gc_stream_read(s:, page:, kind: 0, at: f.rows, edit data: rows, edit dst: live)!=live.len/10: return 0
+		if gc_stream_read(s:, page:, kind: 1, at: f.reads, edit data: bank, edit dst: scopes)!=root.entries: return 0
+		if gc_stream_read(s:, page:, kind: 2, at: f.breaks, edit data: pending, edit dst: events)!=root.breaks: return 0
+		if gc_stream_read(s:, page:, kind: 3, at: f.turns, edit data: turns, edit dst: groups)!=page.turns: return 0
+		header[0]=as_u64(root.settings)
+		header[1]=root.faults
+		for i in 0..<(live.len/10):
+			let at=i*10
+			if live[at+4]==0: continue
+			let current=gc_buffer_find(edit rows: values, token: live[at+7])
+			if current.claims==0: return 0
+			live[at+7]=current.value
+			if live[at+9]!=0:
+				let prior=gc_buffer_find(edit rows: values, token: live[at+8])
+				if prior.claims==0: return 0
+				live[at+8]=prior.value
+		return 1
+
+	fn close(edit words: Slice[u64]) -> u32:
+		if words.len!=13: return 0
+		var s=gc_views_unpack(words:)
+		let serial=s.serial
+		let code=gc_stream_drop(edit s:, serial:)
+		if code!=2 and code!=3: return 0
+		return gc_views_pack(s:, edit words:)
+
+	fn release(edit words: Slice[u64]) -> u32:
+		facets no_gc, fuel
+		if words.len!=13 or pages.len==0: return 0
+		var s=gc_views_unpack(words:)
+		var page=pages.at(0)
+		var pool=gc_buffer_new(4294967295)
+		pool.free=free
+		if not gc_stream_retire(edit s:, edit page:, edit pool:, edit cells: values, edit rows:): return 0
+		free=pool.free
+		pages[0]=page
+		return gc_views_pack(s:, edit words:)
 
 	// Publish only after every claim, including a hidden previous value,
 	// has been pinned. No host loan survives this call.
 	fn capture(live, scopes, events: Slice[u64]) -> u32:
 		facets no_gc, fuel
-		if unwinding: return 0
+		if unwinding or pages.len!=0: return 0
 		if roots.len==0 and not roots.push(gc_proof_empty()): return 0
 		var root=roots.at(0)
 		var pool=gc_buffer_new(4294967295)
@@ -111,6 +217,7 @@ owner GcViewsSnapshot:
 
 	fn retire() -> u32:
 		facets no_gc, fuel
+		if pages.len!=0 and pages.at(0).snapshot.active: return 3
 		unwinding=true
 		var pool=gc_buffer_new(4294967295)
 		pool.free=free

@@ -558,46 +558,6 @@ effects.lsrk	87	1	mask==2	true	refused
 effects.lsrk	87	1	==	!=	refused
 effects.lsrk	87	1	mask==2	false	refused
 effects.lsrk	91	1	==	!=	refused
-snapshot.lsrk	15	1	false	true	refused
-snapshot.lsrk	18	1	false	true	refused
-snapshot.lsrk	31	1	unwinding	true	refused
-snapshot.lsrk	32	1	not	(removed)	refused
-snapshot.lsrk	36	1	not	(removed)	refused
-snapshot.lsrk	36	1	not gc_proof_snapshot(edit root:, edit pool:, edit cells: values, live:, scopes:, pending: events, edit rows:, edit bank:, edit breaks: pending)	false	refused
-snapshot.lsrk	46	1	>	>=	refused
-snapshot.lsrk	46	1	not	(removed)	refused
-snapshot.lsrk	49	1	next==root.entries	false	refused
-snapshot.lsrk	50	1	events.len!=root.breaks or header.len<2 or words.len!=root.row_words	true	refused
-snapshot.lsrk	50	1	events.len!=root.breaks or header.len<2 or words.len!=root.row_words	false	refused
-snapshot.lsrk	50	1	or	and	refused
-snapshot.lsrk	53	1	<	<=	refused
-snapshot.lsrk	54	1	<	<=	refused
-snapshot.lsrk	61	1	!=	==	refused
-snapshot.lsrk	66	1	==	!=	refused
-snapshot.lsrk	70	1	!=	==	refused
-snapshot.lsrk	70	1	false	true	refused
-snapshot.lsrk	70	1	n!=0 or unwinding	true	refused
-snapshot.lsrk	70	1	or	and	refused
-snapshot.lsrk	75	1	true	false	refused
-snapshot.lsrk	79	1	or	and	refused
-snapshot.lsrk	79	1	unwinding or behavior>3 or projected.len<2	false	refused
-snapshot.lsrk	79	1	>	>=	refused
-snapshot.lsrk	91	1	not gc_box_fill(edit pool:, edit rows: values, edit box: source, value: word)	false	refused
-snapshot.lsrk	91	1	not gc_box_fill(edit pool:, edit rows: values, edit box: source, value: word)	true	refused
-snapshot.lsrk	92	1	true	false	refused
-snapshot.lsrk	100	1	status!=1	true	refused
-snapshot.lsrk	106	1	or	and	refused
-snapshot.lsrk	106	1	row.claims!=2 or row.look!=look	false	refused
-snapshot.lsrk	109	1	>=	>	refused
-snapshot.lsrk	117	1	roots.len!=0	true	refused
-snapshot.lsrk	119	1	root.active	false	refused
-snapshot.lsrk	120	1	not	(removed)	refused
-snapshot.lsrk	120	1	not gc_proof_retire(edit root:, edit pool:, edit cells: values, edit rows:)	true	refused
-snapshot.lsrk	123	1	<	<=	refused
-snapshot.lsrk	134	1	==	!=	refused
-snapshot.lsrk	134	1	box.token==0	false	refused
-snapshot.lsrk	135	1	code!=1	false	refused
-snapshot.lsrk	142	1	index>=trace.len	false	refused
 layer.lsrk	38	1	false	true	refused
 layer.lsrk	52	1	epoch==0 or serial==0 or pending or retiring or canonical.len<key.len	false	refused
 layer.lsrk	52	1	or	and	refused
@@ -798,3 +758,83 @@ pending.lsrk	40	1	copied!=as_u64(dst.len)	false	refused
 pending.lsrk	40	1	copied!=as_u64(dst.len)	true	refused
 pending.lsrk	40	1	!=	==	refused
 pending.lsrk	40	3	0	1	refused
+reading.lsrk	27	1	!=	==	refused
+reading.lsrk	27	1	!=	==	refused
+reading.lsrk	27	1	and	or	refused
+reading.lsrk	28	1	sources.len==0 and not sources.push(gc_simread_new(as_u64(view)+1))	false	refused
+reading.lsrk	28	1	not	(removed)	refused
+reading.lsrk	41	1	not	(removed)	refused
+reading.lsrk	41	1	not gc_overlay_live(source:, root:)	true	refused
+reading.lsrk	46	1	not	(removed)	refused
+reading.lsrk	46	1	not roots.push(root)	false	refused
+reading.lsrk	55	1	roots.len==0 or used>bytes.len	true	refused
+reading.lsrk	62	1	instance	false	refused
+reading.lsrk	66	1	!=	==	refused
+reading.lsrk	73	1	gc_box_fill(edit pool: buffers, edit rows: values, edit box: current, value:)	false	refused
+reading.lsrk	73	1	gc_box_fill(edit pool: buffers, edit rows: values, edit box: current, value:)	true	refused
+reading.lsrk	78	1	before.token!=0 and not gc_buffer_release(edit pool: buffers, edit rows: values, token: before.token)	true	refused
+reading.lsrk	81	1	not	(removed)	refused
+reading.lsrk	81	1	not ok	true	refused
+reading.lsrk	82	1	pool.used>bytes.len or not gc_owner_release(edit pool:, edit cells:, edit bytes:, edit owner: who)	true	refused
+reading.lsrk	82	1	>	>=	refused
+reading.lsrk	82	1	not	(removed)	SURVIVED
+reading.lsrk	85	1	ok	false	refused
+reading.lsrk	90	1	!=	==	refused
+reading.lsrk	90	1	or	and	refused
+reading.lsrk	90	1	roots.len==0 or frames.len!=camera.len or counts.len!=2	false	refused
+reading.lsrk	92	1	not	(removed)	refused
+reading.lsrk	94	1	<	<=	refused
+reading.lsrk	101	1	roots.len==0 or index>=rows.len or words.len!=3	true	refused
+reading.lsrk	101	1	==	!=	refused
+reading.lsrk	101	1	or	and	refused
+reading.lsrk	101	1	or	and	refused
+reading.lsrk	104	1	!=	==	refused
+reading.lsrk	104	1	found.status!=1	true	refused
+reading.lsrk	113	1	roots.len==0 or result.len!=2	true	refused
+reading.lsrk	113	1	==	!=	refused
+reading.lsrk	117	1	==	!=	refused
+reading.lsrk	124	1	or	and	refused
+reading.lsrk	127	1	success and not root.batch.sealed	true	refused
+reading.lsrk	128	1	not gc_simread_finish(edit source:, loan: root.batch.loan, success:)	true	refused
+reading.lsrk	133	1	not gc_overlay_retire(source:, edit root:, edit rows:, edit entries:, edit pool:, edit cells:, edit bytes:, edit buffers:, edit values:)	false	refused
+reading.lsrk	133	1	not gc_overlay_retire(source:, edit root:, edit rows:, edit entries:, edit pool:, edit cells:, edit bytes:, edit buffers:, edit values:)	true	refused
+snapshot.lsrk	56	1	words.len!=13 or words[0]!=0 or unwinding	true	refused
+snapshot.lsrk	56	1	or	and	refused
+snapshot.lsrk	60	1	s.serial==0	true	refused
+snapshot.lsrk	66	1	words.len!=13 or unwinding or roots.len!=0	false	refused
+snapshot.lsrk	72	1	not	(removed)	refused
+snapshot.lsrk	78	1	!=	==	refused
+snapshot.lsrk	87	1	!=	==	refused
+snapshot.lsrk	96	1	!=	==	refused
+snapshot.lsrk	97	1	!=	==	refused
+snapshot.lsrk	98	1	gc_stream_read(s:, page:, kind: 3, at: f.turns, edit data: turns, edit dst: groups)!=page.turns	true	refused
+snapshot.lsrk	98	1	!=	==	refused
+snapshot.lsrk	109	1	prior.claims==0	false	refused
+snapshot.lsrk	114	1	words.len!=13	false	refused
+snapshot.lsrk	118	1	!=	==	refused
+snapshot.lsrk	118	1	!=	==	refused
+snapshot.lsrk	123	1	!=	==	refused
+snapshot.lsrk	137	1	unwinding or pages.len!=0	false	refused
+snapshot.lsrk	137	1	or	and	refused
+snapshot.lsrk	138	1	roots.len==0 and not roots.push(gc_proof_empty())	false	refused
+snapshot.lsrk	138	1	roots.len==0 and not roots.push(gc_proof_empty())	true	refused
+snapshot.lsrk	138	1	==	!=	refused
+snapshot.lsrk	142	1	not	(removed)	refused
+snapshot.lsrk	142	1	not gc_proof_snapshot(edit root:, edit pool:, edit cells: values, live:, scopes:, pending: events, edit rows:, edit bank:, edit breaks: pending)	true	refused
+snapshot.lsrk	150	1	roots.len==0	true	refused
+snapshot.lsrk	150	1	==	!=	refused
+snapshot.lsrk	152	1	or	and	refused
+snapshot.lsrk	152	1	!=	==	refused
+snapshot.lsrk	156	1	or	and	refused
+snapshot.lsrk	156	1	events.len!=root.breaks or header.len<2 or words.len!=root.row_words	false	refused
+snapshot.lsrk	163	1	==	!=	refused
+snapshot.lsrk	167	1	words[at+9]!=0	true	refused
+snapshot.lsrk	170	1	<	<=	refused
+snapshot.lsrk	172	1	cursor==root.entries	true	refused
+snapshot.lsrk	172	1	==	!=	refused
+snapshot.lsrk	185	1	or	and	refused
+snapshot.lsrk	194	1	or	and	refused
+snapshot.lsrk	197	1	not gc_box_fill(edit pool:, edit rows: values, edit box: source, value: word)	true	refused
+snapshot.lsrk	212	1	row.claims!=2 or row.look!=look	false	refused
+snapshot.lsrk	220	1	pages.len!=0 and pages.at(0).snapshot.active	true	refused
+snapshot.lsrk	241	1	==	!=	refused

@@ -1,7 +1,7 @@
 set -euo pipefail
 mkdir -p "$TMPDIR/layers"
 cd "$TMPDIR/layers"
-for src in look_buffer boxes equality declaration typed payload instance arguments calls presentation proof held breaks owner simread change overlayroot; do
+for src in look_buffer boxes equality declaration typed payload instance arguments calls presentation proof scopeloans held breaks owner simread change overlayroot; do
     cp "$VIEWS/../shared/$src.lsrk" "$src.lsrk"
 done
 python3 "$VIEWS/../oracle/base/shape.py" "$VIEWS/.."

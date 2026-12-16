@@ -108,7 +108,7 @@ data and recordings stay in that directory.
 
 | Command | Work |
 |---|---|
-| `./check.sh build` | Assemble the standalone library without Rust. Verify both targets, emit a native static library, its Rust binding and freestanding wasm. Build the five native owners. |
+| `./check.sh build` | Assemble the standalone library without Rust. Verify both targets, emit a native static library, its Rust binding and freestanding wasm. Build the six native owners. |
 | `./check.sh replay` | Build, harvest the pinned Rust cases, compare with oracle/vectors and run all checks on native, sanitized native, Pilot and wasm. |
 | `./check.sh adapter` | Build and run the unchanged core and camera suites against the combined native library. Require a baseline, one failed bypass per tracked entry and a native trace for every render case. |
 | `./check.sh` | Run both replay and adapter, then write evidence.json. |
@@ -125,10 +125,10 @@ a candidate vectors file in scratch. Review any changes before copying
 data into the checkout. The default check compares the recording with
 oracle/vectors and never rewrites it.
 
-The harness outside oracle/adapter has 6,562 physical lines in
-oracle/ (2,790 driver and recorder lines, 2,099 K test lines and
-1,673 data lines). The adapter directory adds 2,386 lines including
-the probes and site contract. The top-level check.sh adds 42 lines.
+The harness outside oracle/adapter has 6,803 physical lines in
+oracle/ (2,814 driver and recorder lines, 2,274 K test lines and
+1,715 data lines). The adapter directory adds 3,214 lines including
+the probes and site contract. The top-level check.sh adds 44 lines.
 These counts use wc -l on tracked files. All are excluded from port
 coverage.
 
@@ -175,8 +175,14 @@ records. K updates the configuration, step and publication clocks,
 motion, pending cut, collapse and cache state. gc_views_live_project
 stages updates on copies of the clock and key so a failed producer
 does not publish the new key. The cache uses GcRigTick with the
-geometry and five settings plus scale, revision and a host Arc
-identity comparison. Rust projects the live overlay. The save comparison
+geometry and five settings plus scale, revision and a GcAnchorRevision
+token issued by the same non-rewinding GcViewsIssuer for every view.
+The receiving view keeps its own anchor token on put_back. For the
+registered Counter and InsetRig variants [the slot](../shared/rigslot.lsrk)
+owns the position, projection key and completed shot. A separate probe
+binds the original type definitions and exposes only their typed fields
+and observers. The private Rust tests and arbitrary Rig implementations
+continue to invoke their game callbacks. The save comparison
 takes 64 KiB loans, including the unequal tail. Each audit accepts
 the full 64-bit counts in ColumnStats. The integrated gc_views_advice
 edits a GcViewsAdvice cursor over a Slice[GcViewsColumn]. K emits
@@ -210,7 +216,8 @@ scope store and uses gc_frames_since to select the reported value.
 ## Shared look owners
 
 [GcViewsLayer](layer.lsrk), [GcViewsSnapshot](snapshot.lsrk),
-[GcViewsScene](scene.lsrk), [GcViewsDirectory](directory.lsrk)
+[GcViewsScene](scene.lsrk), [GcViewsDirectory](directory.lsrk),
+[GcViewsReading](reading.lsrk)
 and [GcViewsPending](pending.lsrk) are
 separate native sessions. Keep them out of the flat join per the
 [Core plan](../PLAN.md). They import the lead's providers directly.
@@ -273,15 +280,27 @@ their own executable bodies. See [the requests](NOTES.md).
 Each view owns a session with its own value pool, physical slots,
 retained declarations, serial stamps and two declaration orders.
 Entity owners borrow the birth of their projected RowKey. For
-instances pass the scope and the whole Key::write encoding to
-instance. For ordered keys this includes both the channel and the
-ordinal. The K table keeps one claim per owner and look, sorted by
-gc_instance_order and look id. It retains the original birth until
-removal and releases stale claims only after the overlay commits.
-The converter copies the resolved bytes to the public Rc before
-any later release can move storage. gc_owner_ordered_ordinal reads
-that stable copy. No borrowed payload offset escapes a call.
-The staging Run, byte writer and borrowed Rust index remain live.
+instances, the adapter lends the complete Key::write encoding to
+[pieces](../shared/pieces.lsrk), including the channel and ordinal.
+A single mutable header counts the claims of the immutable key. Rust
+supplies pages of 4,095 or 4,096 bytes. The K comparison cursor can
+cross a boundary on just one side. After matching the complete key
+and look, repeated declarations retain their previous header. The
+layer indexes a fixed-width handle for that claim and retains the
+original birth until removal. Rust callers borrowing a byte slice
+get a lazy contiguous projection from gc_pieces_read. Run, the byte
+writer and the borrowed Rust index remain live.
+
+[The read owner](reading.lsrk) stages the camera words and sorted
+overlay rows on one read ticket after a completed publication. It
+transfers the original nonzero birth even on a removal. The K root
+seals the log or produces a restart from the live rows. K returns
+typed current and previous words and notice kinds before the ticket
+finishes and all claims retire. A guard cancels interrupted reads.
+The renderer owner and ordinal decoder still take one contiguous
+key per loan. The private read session resets on attachment and
+put_back. See [the provider requests](NOTES.md) for the external
+renderer and open producer requirements.
 
 Call put once per declaration in order. A successful call returns
 5 for insertion, 6 for equality and 7 for replacement. It supplies
@@ -336,13 +355,17 @@ producer values still need their own clone, comparison and release
 operations.
 
 [The snapshot owner](snapshot.lsrk) imports the shared proof root
-and capture and retirement operations. It pins the current claim
-and any stored previous claim of each registered scalar row before
-publishing a detached bank. The initial loans include the pending
-entity breaks and four-word scope records. Rust converts the real
-scope clocks, own masks, dependencies and sparse rows. The detached
-K cursor returns complete records and publishes breaks, projected
-words, absent settings and zero faults only with the final page.
+and [segmented capture](../shared/scopeloans.lsrk). It pins both
+current and previous claims of registered scalar rows. Four inputs
+advance independently in pages of at most 64 complete records. Rows
+have ten words, dependencies four, pending breaks one and group
+turns two. The adapter lends thirteen words for the K stream header
+across owner sessions. It clears the input buffers after each append.
+Only the sealed stream returns records, projected look values,
+absent settings and zero faults. On cancellation and success the
+guard drops the stream, retires the captured pages in reverse order,
+then releases the projection boxes. A 137-row probe spans three
+pages and changes the same looks repeatedly.
 On success the original live report is returned. The proof report
 is private. A failure during either run retires the captured claims
 without releasing the live store.
@@ -396,7 +419,8 @@ The check suppresses each adapter entry separately. It also changes
 each result after the native operation returns, preserving edits to
 the cursor or session.
 
-The [site contract](oracle/adapter/sites.tsv) pins each expected
+The [owner and join contract](oracle/adapter/sites.tsv) and
+[shared exports](oracle/adapter/shared.tsv) pin each expected
 entry and its number of call sites per file. The baseline uses Rust
 caller locations to require a successful native return from every
 site. It checks both safe extents and all three visit calls separately.

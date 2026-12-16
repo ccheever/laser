@@ -49,7 +49,7 @@ impl Looks {
     pub(crate) fn views_snapshot(&self) -> (Self, ViewsProofClaims) {
         let mut claims = ViewsProofClaims::new(self.rows.views_capacity());
         for (key,i) in self.rows.views_keys() {
-            claims.live[10*i+3]=key.1;
+            claims.live.at_mut(i)[3]=key.1;
         }
         let projection = Self {
 """ + "\n".join(body) + """
@@ -74,6 +74,6 @@ impl Looks {
         name = re.fullmatch(r"    (?:pub(?:\(crate\))? )?(\w+): .+,",line)[1]
         expr = "Default::default()" if name in bank else f"self.{name}.clone()"
         if name == "groups":
-            expr = "self.groups.iter().map(|g|views_group(g,&mut words)).collect()"
+            expr = "self.groups.iter().map(|g|views_group(g,&mut words,&mut turns)).collect()"
         body.append("            "+name+": "+expr+",")
     path.write_text(text+"\n"+(here/"scopes.rs").read_text().replace("            // PROJECTION","\n".join(body)))

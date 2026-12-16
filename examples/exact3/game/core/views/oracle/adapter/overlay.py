@@ -160,7 +160,6 @@ s=sub(s,'    published: Option<Tick>,\n    configured: Option<Tick>,','''    clo
     key_anchor: crate::kv::GcAnchorRevision,''')
 s=sub(s,'    moving: bool,\n    tick: Option<Tick>,\n    lifetime: Option<Lifetime>,\n    cut: bool,','    lifetime: Option<Lifetime>,')
 s=sub(s,'type ReframeKey = (Size, Rect, f32, Revision, Settings, Option<AnchorRevision>);','')
-s=replace(s,'#[derive(Clone)]\nstruct AnchorRevision(', 'trait RigSlot:', (here/'slot.rs').read_text()+'\n')
 s=sub(s,'anchor_revision: Option<AnchorRevision>,','anchor_revision: crate::kv::GcAnchorRevision,')
 s=sub(s,'            rig.cut();',"""            if self.kept.slot.0.kind==0 {
                 rig.cut();
@@ -191,6 +190,7 @@ s=sub(s,'impl KeptView {','''impl KeptView {
         self.key_anchor=Default::default();
     }
 ''')
+s=replace(s,'#[derive(Clone)]\nstruct AnchorRevision(', 'trait RigSlot:', (here/'slot.rs').read_text()+'\n')
 s=replace(s,'        if !unchecked {\n            if kept.id', '        #[cfg(all(test, debug_assertions))]\n        if self.fault == Some(tests::Fault::UnstampedPutBack)', '''
         match crate::kv::gc_views_live_restore(&mut kept.clock,kept.id.0,self.id.0,
             kept.lifetime.as_ref()==Some(sim.lifetime()),unchecked,sim.tick().0).unwrap(){

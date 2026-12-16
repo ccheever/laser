@@ -26,7 +26,7 @@
                 10=>proof.as_mut().unwrap().0.repack_proof(),
                 #[cfg(all(test, debug_assertions))]
                 11=>assert!(self.looks.storage_matches(&proof.as_ref().unwrap().0),"proof clone preserves storage"),
-                12=>proof.as_mut().unwrap().2.capture(&dependencies.take().unwrap(),&self.world.breaks.borrow()),
+                12=>proof.as_mut().unwrap().2.capture(self.read().revision().0,dependencies.take().unwrap(),&self.world.breaks.borrow()),
                 2=>{
                     self.whole();
                     let read=Read{world:&self.world,epochs:&self.epochs,recorder:None};

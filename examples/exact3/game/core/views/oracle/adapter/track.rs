@@ -4,15 +4,17 @@ use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 // Only the single-threaded control driver changes the watch mask.
 struct Bits(AtomicU64, AtomicU64);
 impl Bits {
-    const fn empty() -> Self { Self(AtomicU64::new(0), AtomicU64::new(0)) }
+    const fn empty() -> Self {
+        Self(AtomicU64::new(0), AtomicU64::new(0))
+    }
     fn load(&self, order: std::sync::atomic::Ordering) -> u128 {
         u128::from(self.0.load(order)) | (u128::from(self.1.load(order)) << 64)
     }
-    fn store(&self, bits:u128, order:std::sync::atomic::Ordering) {
+    fn store(&self, bits: u128, order: std::sync::atomic::Ordering) {
         self.0.store(bits as u64, order);
         self.1.store((bits >> 64) as u64, order);
     }
-    fn fetch_or(&self, bits:u128, order:std::sync::atomic::Ordering) {
+    fn fetch_or(&self, bits: u128, order: std::sync::atomic::Ordering) {
         self.0.fetch_or(bits as u64, order);
         self.1.fetch_or((bits >> 64) as u64, order);
     }
