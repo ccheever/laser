@@ -38,3 +38,15 @@ the shared map, using a caller loan because native and Wasm builds
 must share the step. Rust supplies storage and the existing layout
 resolver for authored percentages and calc. The attachment state is
 portable, including ties where the first required height wins.
+
+## Piece publication
+
+[observed] A second replay adds sixteen decorated parent and child
+fixtures. They vary direction, clipping, fragmentation and atomic lookup.
+K links rows by index, preserves the optional level separately from 255,
+ignores repeated descendants and stably merges by source and visual left
+edge. Pending runs and fragments use a shared per-line allocation each.
+Merging uses 32 u32 heads because each carry doubles the number of rows.
+The reader borrows atomic geometry. The adapter currently copies that
+projection and owns the backing vectors, including transfer to retirement.
+This remains a cost and a limit on the ownership claim.

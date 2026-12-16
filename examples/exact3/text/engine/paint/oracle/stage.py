@@ -2,7 +2,7 @@ from pathlib import Path
 import struct
 folder=Path(__file__).parent
 support=["vendor/base/007/libm/integral.lsrk","vendor/layout/unit/types.lsrk","vendor/layout/unit/lib.lsrk","shared.lsrk","shared/flow.lsrk"]
-probes={"groups_walk":"lines/paint/alignment.rs","visual":"lines/paint.rs","metrics":"lines/paint.rs","align":"lines/paint/alignment.rs","glyphs":"lines/paint/fast.rs","pieces":"lines/pieces.rs","ends":"lines/paint/ends.rs"}
+probes={"rectangles":"lines/pieces.rs","groups_walk":"lines/paint/alignment.rs","visual":"lines/paint.rs","metrics":"lines/paint.rs","align":"lines/paint/alignment.rs","glyphs":"lines/paint/fast.rs","pieces":"lines/pieces.rs","ends":"lines/paint/ends.rs"}
 bypassed=["Visual piece fragmentation and decorated intervals","Alignment extent include and grow","Font extents and justification space eligibility","Content, place and hyphen end walks","Logical advance per cached run"]
 mutations=[]
 def observe(engine):
@@ -61,8 +61,9 @@ impl Cell {
                 end.try_into().unwrap(),p.flow.has_place,p.flow.has_paint_positions,
                 p.settings.applies(PlaceRule::SoftHyphen),b.byte()>=p.flow.text.len()
             ).unwrap()),"""))
-    edit("pieces","        if piece.first == cell","    /// Keep boxes",(adapter/"pieces.rs").read_text()+"\n","fn place(")
-    edit("pieces","        let [left, right] = [","    pub(super) fn descendant",(adapter/"fragment.rs").read_text()+"\n","fn fragment(")
+    pieces=base/"pieces.rs"
+    raw=pieces.read_text()
+    pieces.write_text(raw[:raw.index("#[derive(Clone, Copy)]")]+(adapter/"pieces.rs").read_text())
     alignment=base/"paint/alignment.rs"
     raw=alignment.read_text()
     alignment.write_text(raw[:raw.index("impl Extent {")]+(adapter/"alignment.rs").read_text()+
@@ -120,4 +121,11 @@ mutations.extend([
     ("relative", "size/5+64", "size/4+64"),
     ("group_anchor","anchor=slot","anchor=parent"),
     ("resolve","s.target+=1","s.target+=2"),
+])
+mutations.extend([
+    ("reverse_edges", "if (info.flags&4)!=0:", "if (info.flags&4)==0:"),
+    ("descendant_key", "a.detail==b.detail", "a.detail!=b.detail"),
+    ("order_runs", "return a.item<b.item", "return a.item>b.item"),
+    ("adjacency", "p.visual+%1==visual", "p.visual+%1!=visual"),
+    ("atomic_generation", "a.node_generation==leaf.detail", "a.node_generation!=leaf.detail"),
 ])

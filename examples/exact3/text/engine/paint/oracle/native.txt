@@ -4,9 +4,7 @@ te_end_trim
 te_end_tick
 te_expand_space
 te_font_extent
-te_fragment
 te_logical_pen
-te_piece_place
 te_end_finish
 te_paint_range
 te_paint_visual
@@ -15,3 +13,12 @@ te_alignment_open
 te_alignment_box
 te_alignment_offset
 te_alignment_step
+te_piece_find
+te_piece_observe
+te_piece_attachment
+te_piece_sets
+te_piece_interval
+te_piece_split
+te_piece_descendant
+te_piece_leaf
+te_pieces_step
