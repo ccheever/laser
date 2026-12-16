@@ -70,3 +70,22 @@ The comparison covers 637 named outcomes. Both Cargo commands exit
 [NOTES.md](NOTES.md) defines the required loans and the protocols for
 the two owners. [research.md](research.md) records the test fixtures,
 weak evidence, initial failures, mutation work and cost limitations.
+
+## Repository and link checks
+
+The lead's joined projection produced both prefixed owner archives.
+Forcing both complete archives into the same native link succeeded
+and the linked executable returned zero. The Cargo overlay separately
+exercises their generated bindings.
+
+`npm run check` passed all seven budget categories, 22 of 22 caps
+regression tests and issue formatting. Both attempts exited 1 with
+the following output.
+
+    LLP references and metadata: spawnSync python3 ETIMEDOUT
+    Gate exceeded its 60-second budget.
+    2 check(s) failed in 60.01s.
+
+The reference validator was also run on its own with `python3 -B ref-check`.
+It passed with 337 LLP documents, 2,305 references in 60,933 files,
+zero errors and zero unchecked references. The gate timeout is unchanged.
