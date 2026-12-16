@@ -111,3 +111,16 @@ the update notifier disabled and zero HTTP fetches in the log.
 During the original lane run a brief overlap of two Cargo builds and the mutation sweep left five
 compiler jobs active. The peer build was paused until the sweep
 ended.
+
+## Steering follow-up
+
+The offline repository check passed all seven budget categories, 22
+regression cases, issue formatting and 2,371 references in 337 documents.
+The full browser check ran from a staged copy while the preceding
+capture build finished. The native source, joined source, adapter and
+mutation fingerprints matched the checkout. The separate rotation check
+ran again against the final release test binary after the browser check.
+
+The lead still needs to update the digest guard and include the six
+shared source paths in integrated_code. See NOTES.md. The Draw type is
+in controls/drawn_flex.rs, outside the three assigned paths.
