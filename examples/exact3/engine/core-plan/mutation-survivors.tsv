@@ -80,3 +80,5 @@ shared/steps.lsrk	58	action branch to false	Dense action ids are exactly the row
 shared/steps.lsrk	64	midpoint divisor 2 to 3	Both pivots lie inside [lo,hi) while the interval is nonempty. The ordered search discards at least one key per iteration and resolves the same exact id.
 shared/steps.lsrk	67	key < id to <=	The preceding equality branch has already returned the matching handle.
 shared/presentation.lsrk	7	6 to 7	The extra zeroed word is the turn id at index 6. The next statement always overwrites it before any read.
+session/resize.lsrk	10	1 to 2	route_hinge tests separating only for equality to zero. Both nonzero values allow the same zero-width crease.
+session/resize.lsrk	58	8 to 9	The guard requires path equal to 7, so the low bit is already set. Bitwise OR with either constant gives 15.

@@ -432,3 +432,22 @@ pub fn test_cp_resize_limits() -> bool:
 	if cp_session_resize_geometry(width: 0, router: true, mounted: true, whole: true, edit words: words.as_mut_slice())!=8: return false
 	if cp_session_resize_edit(whole: true, env: true, roots: 0x100000001, position: 0x100000002)!=5: return false
 	return cp_session_resize_edit(whole: false, env: false, roots: 0x100000001, position: 0x100000004)==0
+
+pub fn test_cp_resize_masks() -> bool:
+	facets no_gc, fuel
+	if cp_session_resize_path(staged: false, sampled: false, failed: false)!=1: return false
+	if cp_session_resize_path(staged: false, sampled: false, failed: true)!=1: return false
+	if cp_session_resize_path(staged: true, sampled: false, failed: true)!=15: return false
+	if cp_session_resize_path(staged: false, sampled: true, failed: true)!=18: return false
+	if cp_session_resize_path(staged: true, sampled: true, failed: true)!=22: return false
+	// An absent optional still has storage. Ignore every stale bit
+	// below the presence flag, and ignore an absent hinge's payload.
+	var words: FixedArray[u64,4]=fixed_new()
+	words[0]=0x4000000000000001
+	words[2]=0x4000000000000001
+	for i in 0..<2:
+		if cp_session_resize_geometry(width: 640, router: true, mounted: true, whole: i==1, edit words: words.as_mut_slice())!=0: return false
+	words[0]=0x8000000100000009
+	words[1]=4
+	if cp_session_resize_geometry(width: 640, router: true, mounted: true, whole: false, edit words: words.as_mut_slice())!=1: return false
+	return words[0]==0x800000010000000a and words[1]==0

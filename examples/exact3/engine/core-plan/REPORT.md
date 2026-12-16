@@ -2062,3 +2062,13 @@ measurement was 154,640 bytes and ten thousand held 81,682,724,
 runs failed or diverged." The executable and action step table
 interface is now adopted. The remaining typed callback loans and
 on-demand projections keep these rows partial.
+
+## Resize mutations
+
+The full resize.lsrk sweep rejected 144 of 160 generated changes
+with no timeouts. Sixteen survived. A new private test checks
+exact rollback masks and ignores stale payloads of absent fields.
+On wasm32 the revised control passed 11/11. Rerunning each of
+the sixteen surviving changes rejected fourteen. The remaining
+two have identical results for every input and are documented
+in mutation-survivors.tsv.

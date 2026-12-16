@@ -2198,3 +2198,13 @@ keeps the original core-data sample and route geometry operations.
 Trace 182 includes every prefix ending in a refusal and successful
 runs with and without a sampled refresh. A plain turn restores
 saved styles itself. A settlement delegates their rollback.
+
+## Resize mutation sweep
+
+The initial callbacks and rollback probes did not distinguish an
+unrequested restore of an unchanged optional field. The protocol
+test now checks exact masks even when the previous and next values
+compare equal. It also exercises absent geometry and absent hinge
+fields backed by nonzero words. The public Rust projection always
+zeros these words. The two remaining equivalent changes are listed
+in mutation-survivors.tsv.
