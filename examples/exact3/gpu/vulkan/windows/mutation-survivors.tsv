@@ -1,0 +1,5 @@
+file	line	was	became	reason
+flight.lsrk	8	>=	>	The only caller establishes q.len >= 168 before passing q. Both 40 bounds hold.
+flight.lsrk	8	and	or	Both arrays are fixed at 16 and the only caller checks 168 words. All three predicates are true.
+flight.lsrk	8	and	or	The second conjunction has the same proof. There is no other call to this private helper.
+flight.lsrk	24	or	and	Both held fields decode the same word at offset 7 and neither changes before this test.

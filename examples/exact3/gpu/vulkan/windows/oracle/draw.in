@@ -98,6 +98,37 @@ mod rendering {
         }
     }
     // ORIGINAL DRAWER
+    fn transfer(q:&[u64;44], drawer:&PresentDrawer, holding:PresentTransient,serial:Option<u64>) {
+        let set=holding._set_lease.set.as_raw();
+        let mut f=[0u64;168];
+        f[0]=1; f[2]=drawer._pools[0].raw.as_raw();
+        for i in 0..16{f[40+8*i]=200+i as u64;}
+        for index in [23,26,27,28,37]{f[index]=q[index]}
+        let at=40+8*(set-200) as usize;
+        let mut e=f;
+        e[at+1]=holding._src_view.raw.as_raw();
+        e[at+3]=holding._framebuffer.as_ref().map_or(0,|fb|fb.raw.as_raw());
+        e[at+4]=q[28]; e[at+7]=1;
+        for index in [26,27,28,37]{e[index]=0}
+        compare!(gv_windows_flight,f,e,0);
+        f=e;
+        if let Some(n)=serial{
+            f[0]=2; f[1]=n; e=f; e[at+5]=n;e[at+6]=1;
+            compare!(gv_windows_flight,f,e,0);
+            f=e;f[0]=3;f[1]=n-1;
+            assert!(!drawer.free_sets.borrow().contains(&holding._set_lease.set));
+            compare!(gv_windows_flight,f,f,2);
+            f[1]=n;
+        }
+        f[0]=3;
+        drop(holding);
+        assert_eq!(drawer.free_sets.borrow().last().unwrap().as_raw(),set);
+        e=f;
+        e[26]=f[at+1];e[27]=f[at+3];e[28]=f[at+4];e[37]=f[at+2];
+        e[at+1..at+8].fill(0);
+        compare!(gv_windows_flight,f,e,0);
+    }
+
     fn replay(mut q:[u64;44],events:&[Event])->[u64;44]{
         for next in events.iter().map(Some).chain([None]){
             let mut e=q;
@@ -138,7 +169,7 @@ mod rendering {
                 let holding=d.draw(&encoder,vk::Image::from_raw(q[29]),vk::Format::R8G8B8A8_UNORM,
                     vk::ImageView::from_raw(q[31]),vk::Format::B8G8R8A8_UNORM, Size{width:w as u32,height:h as u32},turn).unwrap();
                 q=replay(q,&log.take());
-                drop(holding);
+                transfer(&q,&d,holding,[None,Some(1),Some(1<<45),Some(u64::MAX)][turn as usize]);
             }
         }
     }

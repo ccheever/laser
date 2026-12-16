@@ -35,7 +35,7 @@ shutil.copyfile('../oracle/compare.in', shared / 'compare.in')
 units = Path('join.txt').read_text().splitlines()
 files = {p: Path(p).read_bytes() for p in units}
 imports = {}
-for name in ['shared', 'shared/view_lease']:
+for name in ['shared', 'shared/view_lease','shared/encoder']:
     path = Path('..', name + '.lsrk')
     imports[path.name] = path.read_bytes()
     (scratch / path.name).write_bytes(path.read_bytes())
@@ -44,7 +44,8 @@ imports['surface_entry.lsrk']=Path('../shared/surface.lsrk').read_bytes()
 
 def join():
     lines = b'\n'.join(files.values()).splitlines(True)
-    return b''.join(sorted(lines, key=lambda line: not line.startswith(b'from ')))
+    headers = dict.fromkeys(line for line in lines if line.startswith(b'from '))
+    return b''.join(headers)+b''.join(line for line in lines if line not in headers)
 
 def campaigns(old):
     results = {}
