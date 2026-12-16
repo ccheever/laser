@@ -88,11 +88,6 @@ def install(src, stock, replace, body):
 
 
 def locate(text, replace):
-    text=replace(text, '    let here =', '    let mut text =', '''
-    let here = location(at);
-    let (prior, flags) = conflict.map_or_else(|| (Vec::new(), 0), |c| (
-        location(c.at), crate::k::gs_conflict_flags(&c.detail).unwrap()
-    ));
-    assert!(flags <= 7);
-''')
-    return text.replace('here.as_bytes(), prior.as_bytes()', '&here, &prior') + Path('holds/oracle/adapter/location.rs').read_text()
+    part = Path('holds/oracle/adapter')
+    return (text[:text.index('    let here =')] + (part/'notice.rs').read_text()
+            + (part/'location.rs').read_text())

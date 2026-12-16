@@ -54,7 +54,7 @@ def package(tree, folder):
         data = (Path('oracle/holds')/(name+'.rs')).read_text()
         data = data.replace('env!("LANE_ROOT")','env!("RUST_TREE")').replace('/rust/game/', '/game/')
         write(folder/(name+'.rs'),data)
-    write(folder/'bytes.rs',Path('oracle/bytes.rs').read_text())
+    write(folder/'bytes.rs',Path('oracle/bytes.rs').read_text()+'\n'+(here/'review/notice.rs').read_text())
     return folder
 
 
@@ -74,7 +74,7 @@ def harvest():
 def build():
     code = join([*VENDOR, 'types.lsrk',
                  *sorted(p for p in Path('shared').glob('*.lsrk') if not p.name.endswith('_test.lsrk')),
-                 root/'guard.lsrk',root/'presence.lsrk',root/'location.lsrk',root/'refusal.lsrk','save/column_codec.lsrk'])
+                 root/'guard.lsrk',root/'presence.lsrk',root/'location.lsrk',root/'refusal.lsrk',root/'notice.lsrk','save/column_codec.lsrk'])
     unit = work/'store.lsrk'
     write(unit,code)
     driver.build(unit)
@@ -91,6 +91,8 @@ def test(path,count,reject=False):
 
 def portable(code,raw):
     tests, counts = generate(raw)
+    for label in ('notice','offset'):
+        tests[label]=(here/('review/'+label+'.lsrk')).read_text().replace('pub fn test_gs_', '@export_abi\npub fn test_gs_')
     helpers = join([here/'replay.lsrk','oracle/holds/advice.lsrk'])
     path = work/'replay.lsrk'
     path.write_text(code+'\n'+helpers+'\n'+'\n'.join(tests.values()))
@@ -103,6 +105,7 @@ def portable(code,raw):
     assert info['wasm_tests']==len(tests)
     info['rejected']=[]
     lines=(here/'mutations.tsv').read_text().splitlines()
+    lines.extend((here/'review/mutations.tsv').read_text().splitlines())
     lines.extend(s for s in Path('oracle/base/mutations.tsv').read_text().splitlines()
                  if s.startswith('advice\t'))
     for line in lines:
@@ -125,9 +128,9 @@ def generated():
     run('cargo','rustc',*cargo,'--release','--bin','generated','--',
         '-L','native='+str(work),'-l','static=gs',cwd=work/'oracle')
     result=run(work/'harvest-target/release/generated')
-    seed,total,messages,receipts,locations=map(int,result.strip().split(','))
-    assert total==1_000_000 and 0<messages<receipts<total and 0<locations<total
-    return dict(seed=seed,per_entry=total,messages=messages,receipts=receipts,locations=locations)
+    seed,total,messages,receipts,locations,notices=map(int,result.strip().split(','))
+    assert notices==total==1_000_000 and 0<messages<receipts<total and 0<locations<total
+    return dict(seed=seed,per_entry=total,messages=messages,receipts=receipts,locations=locations,notices=notices)
 
 
 def check():

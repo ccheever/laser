@@ -20,15 +20,18 @@ fn main() {
     let mut stream = Stream(seed);
     let (mut cases, mut messages, mut receipts) = (0, 0, 0);
     let mut locations = 0;
+    let mut notices = 0;
     for case in 0..1_000_000 {
         let payload = stream.next().to_le_bytes();
         let (text, bytes) = bytes::compare(case, &mut stream, &payload);
         locations += u32::from(location(case, u32::from_le_bytes(payload)));
+        bytes::notice(case, u32::from_le_bytes(payload));
+        notices += 1;
         cases += 1;
         messages += u32::from(text);
         receipts += u32::from(bytes);
     }
-    println!("{seed},{cases},{messages},{receipts},{locations}");
+    println!("{seed},{cases},{messages},{receipts},{locations},{notices}");
 }
 
 fn location(case: u32, value: u32) -> bool {

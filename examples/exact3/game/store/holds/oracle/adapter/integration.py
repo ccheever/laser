@@ -52,7 +52,7 @@ def instrument(work, src):
                 'gs_guard_drop':'u32::MAX', 'gs_guard_watch':'u32::MAX',
                 'gs_shape_matches':'!out_ret', 'gs_shape_push':'GsShape::default()',
                 'gs_hold_conflict':'GsConflict { at: u32::MAX, ..Default::default() }',
-                'gs_at_text':'u32::MAX', 'gs_conflict_flags':'u32::MAX',
+                'gs_notice':'u32::MAX',
                 'gs_through_text':'u32::MAX',
             }[tag]
             def fault(phase):
