@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+emit.lsrk	9	1	<	<=	refused	2	for i in 0..<dg_len(a):
+emit.lsrk	14	1	<	<=	refused	10	else if x<32 or x==127:
+emit.lsrk	18	1	not dg_byte(edit w:, edit dst:, x:)	false	refused	12	if not dg_byte(edit w:, edit dst:, x:): return false
+emit.lsrk	24	1	<	<=	refused	1	for i in 0..<size:
+emit.lsrk	26	1	or	and	refused	24	if x==45 or x==46: x=95
+emit.lsrk	41	1	not dg_put(edit w:, edit dst:, v: b"pub const ")	false	refused	23	if not dg_put(edit w:, edit dst:, v: b"pub const "): return false
+emit.lsrk	41	1	not	(removed)	refused	12	if not dg_put(edit w:, edit dst:, v: b"pub const "): return false
+emit.lsrk	42	1	false	true	refused	10	if not dg_constant(b:, id: t[n+7], edit w:, edit dst:): return false
+emit.lsrk	44	1	false	true	refused	11	if not dg_rust_literal(slash: false, edit w:, edit dst:, b:, a: t[n+7]): return false
+emit.lsrk	44	1	not	(removed)	refused	12	if not dg_rust_literal(slash: false, edit w:, edit dst:, b:, a: t[n+7]): return false
+emit.lsrk	45	1	false	true	refused	9	if not dg_put(edit w:, edit dst:, v: b",class:Class::"): return false
+emit.lsrk	46	1	not dg_variant(b:, word: t[n+8], edit w:, edit dst:)	true	refused	12	if not dg_variant(b:, word: t[n+8], edit w:, edit dst:): return false
+emit.lsrk	48	1	not	(removed)	refused	12	if not dg_variant(b:, word: t[n+9], edit w:, edit dst:): return false
+emit.lsrk	48	1	not dg_variant(b:, word: t[n+9], edit w:, edit dst:)	false	refused	26	if not dg_variant(b:, word: t[n+9], edit w:, edit dst:): return false
+emit.lsrk	49	1	not	(removed)	refused	12	if not dg_put(edit w:, edit dst:, v: b",title:"): return false
+emit.lsrk	49	1	not dg_put(edit w:, edit dst:, v: b",title:")	true	refused	11	if not dg_put(edit w:, edit dst:, v: b",title:"): return false
+emit.lsrk	49	1	false	true	refused	12	if not dg_put(edit w:, edit dst:, v: b",title:"): return false
+emit.lsrk	50	1	not dg_rust_literal(slash: false, edit w:, edit dst:, b:, a: t[n+10])	true	refused	11	if not dg_rust_literal(slash: false, edit w:, edit dst:, b:, a: t[n+10]): return false
+emit.lsrk	50	1	not	(removed)	refused	9	if not dg_rust_literal(slash: false, edit w:, edit dst:, b:, a: t[n+10]): return false
+emit.lsrk	51	1	not dg_put(edit w:, edit dst:, v: b"};\n")	false	refused	21	if not dg_put(edit w:, edit dst:, v: b"};\n"): return false
+emit.lsrk	51	1	not	(removed)	refused	12	if not dg_put(edit w:, edit dst:, v: b"};\n"): return false
+emit.lsrk	53	1	false	true	refused	10	if not dg_put(edit w:, edit dst:, v: b"pub const ALL:&[Id]=&["): return false
+emit.lsrk	56	1	not dg_constant(b:, id: t[n+7], edit w:, edit dst:)	true	refused	9	if not dg_constant(b:, id: t[n+7], edit w:, edit dst:): return false
+emit.lsrk	56	1	not	(removed)	refused	10	if not dg_constant(b:, id: t[n+7], edit w:, edit dst:): return false
+emit.lsrk	56	1	not dg_constant(b:, id: t[n+7], edit w:, edit dst:)	false	refused	20	if not dg_constant(b:, id: t[n+7], edit w:, edit dst:): return false
+emit.lsrk	56	1	false	true	refused	12	if not dg_constant(b:, id: t[n+7], edit w:, edit dst:): return false
+emit.lsrk	69	1	false	true	refused	13	if not dg_put(edit w:, edit dst:, v: b"&["): return false
+emit.lsrk	70	1	r.i<tree.len	false	refused	13	while r.i<tree.len:
+emit.lsrk	75	1	not dg_rust_literal(slash: true, edit w:, edit dst:, b: tree, a: path)	false	refused	21	if not dg_rust_literal(slash: true, edit w:, edit dst:, b: tree, a: path): return false
+emit.lsrk	77	1	false	true	refused	12	if not dg_include(b:, id:, edit w:, edit dst:): return false
+emit.lsrk	78	1	not dg_put(edit w:, edit dst:, v: dir)	false	refused	19	if not dg_put(edit w:, edit dst:, v: dir): return false
+emit.lsrk	79	1	not dg_rust_literal(slash: false, edit w:, edit dst:, b: tree, a: path)	true	refused	12	if not dg_rust_literal(slash: false, edit w:, edit dst:, b: tree, a: path): return false
+emit.lsrk	79	1	not dg_rust_literal(slash: false, edit w:, edit dst:, b: tree, a: path)	false	refused	27	if not dg_rust_literal(slash: false, edit w:, edit dst:, b: tree, a: path): return false
+emit.lsrk	87	1	false	true	refused	10	if not dg_constant(b:, id:, edit w:, edit dst:): return false
+emit.lsrk	88	1	not dg_put(edit w:, edit dst:, v: b",layer:")	true	refused	12	if not dg_put(edit w:, edit dst:, v: b",layer:"): return false
+emit.lsrk	93	1	not dg_tree_source(b:, id:, dir: b",\"/input/\",", tree: input, edit w:, edit dst:)	false	refused	11	if not dg_tree_source(b:, id:, dir: b",\"/input/\",", tree: input, edit w:, edit dst:): return false
+emit.lsrk	97	1	not dg_tree_source(b:, id:, dir: b",\"/repaired/\",", tree: repaired, edit w:, edit dst:)	true	refused	12	if not dg_tree_source(b:, id:, dir: b",\"/repaired/\",", tree: repaired, edit w:, edit dst:): return false
+emit.lsrk	102	1	not	(removed)	refused	11	if not dg_put(edit w:, edit dst:, v: b"pub const ID_BUDGET:usize="): return false
+emit.lsrk	115	1	not	(removed)	refused	11	if not dg_utf(raw.take(dg_len(record_))): return false
+emit.lsrk	118	1	not dg_entry_source(t:, b:, n:, input: a.take(dg_len(files)), repaired: z.take(dg_len(fixed)), edit w:, edit dst:)	true	refused	10	if not dg_entry_source(t:, b:, n:, input: a.take(dg_len(files)), repaired: z.take(dg_len(fixed)), edit w:, edit dst:): return false

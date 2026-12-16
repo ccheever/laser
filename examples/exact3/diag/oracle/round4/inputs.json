@@ -1,5 +1,10 @@
 {
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "equivalent": {},
+  "follow_up": {
+    "oracle/followup.py": "98f435c9a74f998020c13f0758849f430f5b2df377a806b9f249cfb0a7d65a36",
+    "oracle/round4/witness.lsrk": "96cf8823ee2efe6c73bea3f4db270a7d17a43d535c874851cb8724383cddba5d"
+  },
   "inputs": {
     "api_dg.lsrk": "c9a39815e5e136079d45f697a250ced4bf197f6834d3c181e000c27dfa58eae3",
     "apply.lsrk": "06020a96c1b01d5b504ee8b05db179b15b0d1d5b70e3f88708ceb39d1f62e5f4",
@@ -66,13 +71,50 @@
     "mutate.py": "affb1d26c9c30d93c83f52e8141a1ad66b32c71fa02782aff0696182048154fb",
     "mutations.tsv": "012438e77476c9dd670f546625b5f94d3af4c9c24e7853263882e4a642ecbce9"
   },
+  "refused_again": {
+    "refusal.lsrk:32 false -> true": [
+      "test_inventory_spelling"
+    ],
+    "walk.lsrk:23 false -> true": [
+      "test_walk_prefixed_capacity"
+    ],
+    "walk.lsrk:24 false -> true": [
+      "test_walk_prefixed_capacity"
+    ]
+  },
   "runs": {
+    "emit.lsrk": {
+      "command": "kmutate emit.lsrk --root . --fast 'bash oracle/fault.sh emit' --run 'bash oracle/fault.sh' --max 40 --jobs 2 --timeout 80",
+      "outcomes": {
+        "refused": 40
+      },
+      "result_sha256": "67877525147459eaf577c19c9abaca9c0c2b9479982f24a27f598212ab93c344",
+      "seeded": 40
+    },
+    "refusal.lsrk": {
+      "command": "kmutate refusal.lsrk --root . --fast 'bash oracle/fault.sh refusal' --run 'bash oracle/fault.sh' --max 40 --jobs 2 --timeout 80",
+      "outcomes": {
+        "SURVIVED": 1,
+        "refused": 39
+      },
+      "result_sha256": "a9a9af79a9556bba5196746e8ce3254b534873e70b2d6ca8e99c725fd8a2932e",
+      "seeded": 40
+    },
     "trees.lsrk": {
       "command": "kmutate trees.lsrk --root . --fast 'bash oracle/fault.sh trees' --run 'bash oracle/fault.sh' --max 40 --jobs 2 --timeout 80",
       "outcomes": {
         "refused": 40
       },
       "result_sha256": "db1431a263e662071a067fbdf81a31189fcabb3c308023856c26e8ffbd92eb66",
+      "seeded": 40
+    },
+    "walk.lsrk": {
+      "command": "kmutate walk.lsrk --root . --fast 'bash oracle/fault.sh walk' --run 'bash oracle/fault.sh' --max 40 --jobs 2 --timeout 80",
+      "outcomes": {
+        "SURVIVED": 2,
+        "refused": 38
+      },
+      "result_sha256": "5c1575e3e92f8104288a2be3a63439c1eceab4391de33b091b2bc1e968923f25",
       "seeded": 40
     }
   }

@@ -22,5 +22,7 @@ else
     tail -1 data.lsrk | cmp - "$s/rows.lsrk"
     echo "K catalogue matches the pinned diagnostic table"
     "$s/tables"
+    rustc --edition 2021 -C opt-level=3 -C panic=abort -L "$s" -l static=port oracle/order.rs -o "$s/order"
+    "$s/order"
     "$s/check"
 fi

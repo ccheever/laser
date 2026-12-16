@@ -210,3 +210,27 @@ revision hashing only.
 | 42014500 | 64996250 |
 | 38546083 | 54580334 |
 | 39818083 | 56475875 |
+
+## Round 4
+
+Fixture path order is distinct from the byte order used for diagnostic
+ids and edit planning. Within a tree obtained from read_dir there are
+no empty, current or parent components. A slash sorts before a byte that
+continues the same component. The file sorter compares the original
+spans and merges through the next links in O(n log n) comparisons.
+Different raw paths can collapse to the same public name. They keep
+their payloads and original path order.
+
+The Unix host keeps raw names until K has sorted them. K converts
+invalid subsequences with the same replacement spans as the command
+renderer, without trimming. Backslash normalization applies to public
+paths only. K writes Rust literal escapes for controls in generated
+source. Invalid UTF-8 in a physical path can leave an include pointing
+at a lossy spelling. The stock generator does the same.
+
+The adapter test records returned source bytes from the ABI and reads
+the final files after publication. A negative control runs the actual
+stock builder against a disposable tree after K, ensuring that calls
+alone cannot satisfy the publication check. Fault injection also changes
+the schedule, output, presence or refusal of each build operation. The
+public serde visitors remain the only partial library work.
