@@ -1,0 +1,3 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+semantics/vm-extract/src/lib.rs,5,src,untouched,0,,interface inventory
+semantics/vm-extract/src/machine.rs,843,src,untouched,0,,interface inventory
