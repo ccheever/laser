@@ -54,7 +54,9 @@ def seeded(prod, src, out, build, run, library):
     stage, why = stages(prod, "base")
     assert stage is None, ("the unchanged library fails", stage, why)
     results = []
-    for i, (test, fn, before, after) in enumerate(mutations.SEEDS):
+    # SCENE_SEEDS=a:b runs a slice, so two runners can share the seeds.
+    first, last = (int(x) if x else None for x in (os.environ.get("SCENE_SEEDS") or ":").split(":"))
+    for i, (test, fn, before, after) in list(enumerate(mutations.SEEDS))[first:last]:
         target = "la_" + fn
         body = functions[target]
         assert body.count(before) == 1, (target, before)
@@ -63,7 +65,7 @@ def seeded(prod, src, out, build, run, library):
         results.append(dict(seed=i, function=target, was=before, became=after, refused_by=stage, failure=why))
         print("seed", i, target, stage or "ACCEPTED", why or "", flush=True)
     src.write_text(prod)
-    report = dict(seeds=len(results), refused_by_audit=sum(r["refused_by"] == "audit" for r in results),
+    report = dict(seeds=len(results), range=os.environ.get("SCENE_SEEDS", ""), refused_by_audit=sum(r["refused_by"] == "audit" for r in results),
                   refused_by_suites=sum(r["refused_by"] in ("exact-layout", "exact-layout-flex") for r in results),
                   accepted=[r for r in results if r["refused_by"] is None], results=results)
     (out / "seeded-faults.json").write_text(json.dumps(report, indent=1) + "\n")
