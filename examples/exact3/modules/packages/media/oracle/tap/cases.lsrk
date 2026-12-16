@@ -1,0 +1,68 @@
+pub fn test_tap_growth() -> bool:
+	var s: FixedArray[u64,15]=fixed_new()
+	var a: FixedArray[MedSlot,2]=fixed_new()
+	var b: FixedArray[MedSlot,3]=fixed_new()
+	var output: FixedArray[MedDelivery,2]=fixed_new()
+	var n: FixedArray[u64,1]=fixed_new()
+	let sample=MedSample(seq: 9, rate: 48000, channels: 2, duration: 20, peak: 65535)
+	if med_capture(edit s: s.as_mut_slice(), op: 0, now: 3, audio: 0, video: 0, codec: 0)!=0: return false
+	if med_offer(edit s: s.as_mut_slice(), edit rows: a.as_mut_slice(), value: sample)!=0: return false
+	if med_offer(edit s: s.as_mut_slice(), edit rows: a.as_mut_slice(), value: sample)!=0: return false
+	if med_take(edit s: s.as_mut_slice(), rows: a.as_slice(), edit budget: n.as_mut_slice(), edit dst: output.as_mut_slice())!=1: return false
+	if n[0]!=0 or output[0].slot.producer!=1 or output[0].gap!=0: return false
+	if med_offer(edit s: s.as_mut_slice(), edit rows: a.as_mut_slice(), value: sample)!=0: return false
+	if med_offer(edit s: s.as_mut_slice(), edit rows: a.as_mut_slice(), value: sample)!=4294967299: return false
+	if s[9]!=4 or s[7]!=1 or s[8]!=2 or s[14]!=0: return false
+	b[0]=a[0]
+	b[1]=a[1]
+	if med_offer(edit s: s.as_mut_slice(), edit rows: b.as_mut_slice(), value: sample)!=0: return false
+	if s[7]!=2 or b[2].producer!=2 or b[0].producer!=3 or b[1].producer!=4: return false
+	if med_offer(edit s: s.as_mut_slice(), edit rows: a.as_mut_slice(), value: sample)!=5: return false
+	n[0]=3
+	if med_take(edit s: s.as_mut_slice(), rows: b.as_slice(), edit budget: n.as_mut_slice(), edit dst: output.as_mut_slice())!=2: return false
+	if n[0]!=1 or output[0].slot.producer!=2 or output[1].slot.producer!=3: return false
+	if med_take(edit s: s.as_mut_slice(), rows: b.as_slice(), edit budget: n.as_mut_slice(), edit dst: output.as_mut_slice())!=1: return false
+	return n[0]==0 and output[0].slot.producer==4 and output[0].delivery==4 and output[0].slot.sample.peak==65535
+
+pub fn test_tap_gap() -> bool:
+	var s: FixedArray[u64,15]=fixed_new()
+	var a: FixedArray[MedSlot,1]=fixed_new()
+	var b: FixedArray[MedSlot,2]=fixed_new()
+	var output: FixedArray[MedDelivery,2]=fixed_new()
+	var n: FixedArray[u64,1]=fixed_new()
+	let sample=MedSample(seq: 7, rate: 0, channels: 0, duration: 0, peak: 0)
+	if med_capture(edit s: s.as_mut_slice(), op: 0, now: 0, audio: 0, video: 0, codec: 0)!=0: return false
+	for i in 0..<4:
+		if med_offer(edit s: s.as_mut_slice(), edit rows: a.as_mut_slice(), value: sample)!=0: return false
+	if s[11]!=1 or s[12]!=3 or s[14]!=1: return false
+	if med_capture(edit s: s.as_mut_slice(), op: 3, now: 0, audio: 0, video: 0, codec: 0)!=0: return false
+	if med_offer(edit s: s.as_mut_slice(), edit rows: a.as_mut_slice(), value: sample)!=1: return false
+	n[0]=18446744073709551615
+	if med_take(edit s: s.as_mut_slice(), rows: a.as_slice(), edit budget: n.as_mut_slice(), edit dst: output.as_mut_slice())!=2: return false
+	if n[0]!=0 or output[0].gap!=1 or output[0].first!=1 or output[0].last!=3 or output[0].dropped!=3: return false
+	if output[0].delivery!=1 or output[1].gap!=0 or output[1].delivery!=2 or output[1].slot.producer!=4: return false
+	if med_take(edit s: s.as_mut_slice(), rows: a.as_slice(), edit budget: n.as_mut_slice(), edit dst: output.as_mut_slice())!=0: return false
+	s[0]=0
+	s[6]=4294967295
+	if med_offer(edit s: s.as_mut_slice(), edit rows: b.as_mut_slice(), value: sample)!=5: return false
+	s[13]=0
+	if med_offer(edit s: s.as_mut_slice(), edit rows: a.as_mut_slice(), value: sample)!=0: return false
+	return med_offer(edit s: s.as_mut_slice(), edit rows: a.as_mut_slice(), value: sample)==4294967298
+
+pub fn test_index_text() -> bool:
+	var s: FixedArray[u8,100]=fixed_new()
+	if med_index_error(code: 5, s: b"{}", edit dst: s.as_mut_slice())!=0: return false
+	if med_index_error(code: 1, s: b"7", edit dst: s.as_mut_slice())!=0: return false
+	if med_index_error(code: 2, s: b"[]", edit dst: s.as_mut_slice())!=43: return false
+	if not s.as_slice().eq_at(0,b"cannot access key \"recording\" in JSON array"): return false
+	if med_index_error(code: 5, s: b"{\"pendingGap\":false}", edit dst: s.as_mut_slice())!=40: return false
+	if not s.as_slice().eq_at(0,b"cannot access key \"last\" in JSON boolean"): return false
+	if med_index_error(code: 6, s: b"\"x\"", edit dst: s.as_mut_slice())!=48: return false
+	if not s.as_slice().eq_at(0,b"cannot access key \"recordedBoxes\" in JSON string"): return false
+	if med_index_error(code: 7, s: b"0", edit dst: s.as_mut_slice())!=46: return false
+	if not s.as_slice().eq_at(0,b"cannot access key \"pcmCapacity\" in JSON number"): return false
+	if med_index_error(code: 8, s: b"true", edit dst: s.as_mut_slice())!=51: return false
+	if not s.as_slice().eq_at(0,b"cannot access key \"nextProducerSeq\" in JSON boolean"): return false
+	if med_index_error(code: 9, s: b"-2", edit dst: s.as_mut_slice())!=42: return false
+	if not s.as_slice().eq_at(0,b"cannot access key \"pcmRing\" in JSON number"): return false
+	return true

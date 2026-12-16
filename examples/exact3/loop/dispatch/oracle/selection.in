@@ -1,0 +1,15 @@
+pub fn test_lo_dispatch_tier_diagnostic()->bool:
+	facets fuel
+	var dst:FixedArray[u8,80]=fixed_new()
+	let expected=b"--tier takes hourly, daily or all, not \x22\\u{200b}\\r\\t\x22"
+	let n=lo_dispatch_tier_error(value:b"\xe2\x80\x8b\r\t",edit dst:dst.as_mut_slice())
+	return n==expected.len and dst.as_slice().eq_at(0,expected)
+
+pub fn test_lo_dispatch_stem_bounds()->bool:
+	facets fuel
+	var dst:FixedArray[u8,20]=fixed_new()
+	var temp:FixedArray[u8,1]=fixed_new()
+	var ids:FixedArray[u64,1]=fixed_new()
+	if lo_dispatch_record_stem(revision:b"rev",text:b"",ids:ids.as_slice(),edit scratch:temp.as_mut_slice(),edit dst:dst.as_mut_slice())!=0xffffffff: return false
+	if lo_dispatch_record_stem(revision:b"rev",text:b"",ids:ids.as_slice().take(0),edit scratch:temp.as_mut_slice(),edit dst:dst.as_mut_slice())!=20: return false
+	return dst.as_slice().eq_at(0,b"rev-e3b0c44298fc1c14")

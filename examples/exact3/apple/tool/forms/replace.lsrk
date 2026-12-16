@@ -1,0 +1,34 @@
+// Match str::matches for the text anchors that the product tests use.
+// A zero or repeated match publishes the exact Rust refusal. Unframed
+// NUL bytes are not legal words on the request boundary.
+@export_abi
+pub fn at_forms_replace(text,anchor,replacement: Slice[u8], edit d: Slice[u8]) -> u32:
+	facets fuel
+	if not at_devices_arg(text) or not at_devices_arg(anchor) or not at_devices_arg(replacement): return at_devices_bad
+	var matches: u64=0
+	var first: u32=0
+	var skip: u32=0
+	if anchor.len==0:
+		matches=1
+		for i in 0..<text.len:
+			if text[i]<128 or text[i]>=192: matches+=1
+	else:
+		for i in 0..<text.len:
+			if i<skip: continue
+			if anchor.len>text.len-i: break
+			if text.eq_at(i,anchor):
+				if matches==0: first=i
+				matches+=1
+				skip=i+anchor.len
+	var p: u32=0
+	if matches==1:
+		p=at_devices_put(edit d:, p:, s: b"ok\x00")
+		p=at_devices_put(edit d:, p:, s: text.take(first))
+		p=at_devices_put(edit d:, p:, s: replacement)
+		p=at_devices_put(edit d:, p:, s: text.tail(first+anchor.len))
+		return at_devices_put(edit d:, p:, s: b"\x00")
+	p=at_devices_put(edit d:, p:, s: b"error\x00seed anchor ")
+	p=at_forms_quoted(text: anchor, edit d:, p:)
+	p=at_devices_put(edit d:, p:, s: b" matched ")
+	p=at_devices_decimal(edit d:, p:, x: matches)
+	return at_devices_put(edit d:, p:, s: b" times\x00")

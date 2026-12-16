@@ -1,0 +1,164 @@
+fn cs_st_dimension(edit p: CsParser, edit s: CsSteps, tokens: Slice[u32], text: Slice[u8], edit msg: Slice[u8]) -> u32:
+  if not cs_st_in(t: cs_p_peek(p:, tokens:), text:, words: b"width height x y left right top bottom centerX centerY baseline"):
+    var message0: u32=0
+    message0=cs_bytes(edit dst: msg, pos: message0, src: b"`expect layout` needs a size (width, height), edge (left, right, top, bottom), position (x, y), center (centerX, centerY) or text baseline, found ")
+    message0=cs_p_describe(t: cs_token_at(tokens:, idx: p.pos), text:, edit dst: msg, pos: message0)
+    cs_st_error(edit s:, code: 501, idx: p.pos, end: message0)
+    return CS_NONE
+  let idx=p.pos
+  let consumed=cs_p_next(edit p:, tokens:)
+  return idx
+
+const CS_ST_OFFSET: Slice[u8]=b"; write `layout \x22<id>\x22 <measure> + <points>` or `layout \x22<id>\x22 <measure> - <points>`"
+
+fn cs_p_expect_layout(edit p: CsParser, edit s: CsSteps, tokens: Slice[u32], text: Slice[u8], src: Slice[u8], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit side: Slice[u32], edit msg: Slice[u8], edit stack: Slice[u32], edit lines: Slice[u32], span: u32) -> u32:
+  let id=cs_p_str_lit(edit p:, edit s:, tokens:, text:, edit msg:, what: b"a testId")
+  if s.code!=0: return CS_NONE
+  let dim=cs_st_dimension(edit p:, edit s:, tokens:, text:, edit msg:)
+  if s.code!=0: return CS_NONE
+  let d=cs_token_at(tokens:, idx: dim)
+  var comparison: u32=0
+  if cs_p_eat_punct(edit p:, tokens:, text:, word: b"<="): comparison=2
+  else if cs_p_eat_punct(edit p:, tokens:, text:, word: b">="): comparison=1
+  else if not cs_p_eat_punct(edit p:, tokens:, text:, word: b"=="):
+    var message1: u32=0
+    message1=cs_bytes(edit dst: msg, pos: message1, src: b"`expect layout` takes `==`, `<=` or `>=`, found ")
+    message1=cs_p_describe(t: cs_token_at(tokens:, idx: p.pos), text:, edit dst: msg, pos: message1)
+    message1=cs_bytes(edit dst: msg, pos: message1, src: CS_ST_OFFSET)
+    cs_st_error(edit s:, code: 501, idx: p.pos, end: message1)
+    return CS_NONE
+  var operand=CS_NONE
+  var offset=CS_NONE
+  let box_measure=cs_st_eat(edit p:, tokens:, text:, word: b"layout")
+  if box_measure:
+    let rhs=cs_p_str_lit(edit p:, edit s:, tokens:, text:, edit msg:, what: b"a testId")
+    if s.code!=0: return CS_NONE
+    let measure=cs_st_dimension(edit p:, edit s:, tokens:, text:, edit msg:)
+    if s.code!=0: return CS_NONE
+    if cs_p_at_punct(p:, tokens:, text:, word: b"+") or cs_p_at_punct(p:, tokens:, text:, word: b"-"):
+      let op=p.pos
+      let sign=cs_p_next(edit p:, tokens:)
+      if cs_p_peek_kind(p:, tokens:)!=CS_T_NUMBER:
+        var message2: u32=0
+        message2=cs_bytes(edit dst: msg, pos: message2, src: b"`expect layout` offset after `")
+        message2=cs_p_print_atom(t: cs_token_at(tokens:, idx: op), text:, edit dst: msg, pos: message2)
+        message2=cs_bytes(edit dst: msg, pos: message2, src: b"` needs a non-negative number, found ")
+        message2=cs_p_describe(t: cs_token_at(tokens:, idx: p.pos), text:, edit dst: msg, pos: message2)
+        message2=cs_bytes(edit dst: msg, pos: message2, src: CS_ST_OFFSET)
+        cs_st_error(edit s:, code: 501, idx: p.pos, end: message2)
+        return CS_NONE
+      let points=cs_p_next(edit p:, tokens:)
+      if (cs_p_peek_kind(p:, tokens:)==CS_T_IDENT and not cs_p_at_ident(p:, tokens:, text:, word: b"within")) or cs_p_at_punct(p:, tokens:, text:, word: b"%"):
+        var message3: u32=0
+        message3=cs_bytes(edit dst: msg, pos: message3, src: b"`expect layout` offset distance is in points, written bare; unexpected ")
+        message3=cs_p_describe(t: cs_token_at(tokens:, idx: p.pos), text:, edit dst: msg, pos: message3)
+        message3=cs_bytes(edit dst: msg, pos: message3, src: CS_ST_OFFSET)
+        cs_st_error(edit s:, code: 501, idx: p.pos, end: message3)
+        return CS_NONE
+      var distance=f64_from_bits(points.bits)
+      if cs_token_word(t: sign, text:, word: b"-"): distance=0.0-distance
+      var payload4: FixedArray[u64, 1]=fixed_new()
+      payload4[0]=f64_to_bits(distance)
+      offset=cs_st_row(edit s:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 179, tag: 0, payload: payload4.as_slice())
+      if s.code!=0: return CS_NONE
+    let other=cs_st_token(edit s:, edit ranges:, edit kinds:, edit buf:, tokens:, text:, idx: rhs)
+    if s.code!=0: return CS_NONE
+    let axis=cs_st_token(edit s:, edit ranges:, edit kinds:, edit buf:, tokens:, text:, idx: measure)
+    if s.code!=0: return CS_NONE
+    var payload5: FixedArray[u64, 3]=fixed_new()
+    payload5[0]=as_u64(other)
+    payload5[1]=as_u64(axis)
+    payload5[2]=as_u64(offset)
+    operand=cs_st_row(edit s:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 162, tag: 1, payload: payload5.as_slice())
+    if s.code!=0: return CS_NONE
+  else:
+    let n=cs_p_step_number(edit p:, edit s:, tokens:, text:, edit msg:, what: b"a coordinate or size in viewport points")
+    if s.code!=0: return CS_NONE
+    if n<0.0 and (cs_token_word(t: d, text:, word: b"width") or cs_token_word(t: d, text:, word: b"height")):
+      var message6: u32=0
+      message6=cs_bytes(edit dst: msg, pos: message6, src: b"`expect layout` compares a size of 0 or more")
+      cs_st_error(edit s:, code: 501, idx: p.pos, end: message6)
+      return CS_NONE
+    var payload7: FixedArray[u64, 1]=fixed_new()
+    payload7[0]=f64_to_bits(n)
+    operand=cs_st_row(edit s:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 162, tag: 0, payload: payload7.as_slice())
+    if s.code!=0: return CS_NONE
+  var tolerance=CS_NONE
+  if cs_st_eat(edit p:, tokens:, text:, word: b"within"):
+    let tol=cs_p_step_number(edit p:, edit s:, tokens:, text:, edit msg:, what: b"a nonnegative tolerance in points")
+    if s.code!=0: return CS_NONE
+    if tol<0.0:
+      var message8: u32=0
+      message8=cs_bytes(edit dst: msg, pos: message8, src: b"layout tolerance must be nonnegative")
+      cs_st_error(edit s:, code: 501, idx: p.pos, end: message8)
+      return CS_NONE
+    var payload9: FixedArray[u64, 1]=fixed_new()
+    payload9[0]=f64_to_bits(tol)
+    tolerance=cs_st_row(edit s:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 179, tag: 0, payload: payload9.as_slice())
+    if s.code!=0: return CS_NONE
+  if cs_p_at_punct(p:, tokens:, text:, word: b"+") or cs_p_at_punct(p:, tokens:, text:, word: b"-"):
+    if not box_measure:
+      var message10: u32=0
+      message10=cs_bytes(edit dst: msg, pos: message10, src: b"`expect layout` does not take an offset after a bare number, found `")
+      message10=cs_p_print_atom(t: cs_token_at(tokens:, idx: p.pos), text:, edit dst: msg, pos: message10)
+      message10=cs_bytes(edit dst: msg, pos: message10, src: b"`")
+      message10=cs_bytes(edit dst: msg, pos: message10, src: CS_ST_OFFSET)
+      cs_st_error(edit s:, code: 501, idx: p.pos, end: message10)
+      return CS_NONE
+    if offset!=CS_NONE:
+      var message11: u32=0
+      message11=cs_bytes(edit dst: msg, pos: message11, src: b"`expect layout` takes at most one offset on a box measure before `within`, found `")
+      message11=cs_p_print_atom(t: cs_token_at(tokens:, idx: p.pos), text:, edit dst: msg, pos: message11)
+      message11=cs_bytes(edit dst: msg, pos: message11, src: b"`")
+      message11=cs_bytes(edit dst: msg, pos: message11, src: CS_ST_OFFSET)
+      cs_st_error(edit s:, code: 501, idx: p.pos, end: message11)
+      return CS_NONE
+    var message12: u32=0
+    message12=cs_bytes(edit dst: msg, pos: message12, src: b"`expect layout` accepts an offset before `within` on a right-hand box measure, found `")
+    message12=cs_p_print_atom(t: cs_token_at(tokens:, idx: p.pos), text:, edit dst: msg, pos: message12)
+    message12=cs_bytes(edit dst: msg, pos: message12, src: b"`")
+    message12=cs_bytes(edit dst: msg, pos: message12, src: CS_ST_OFFSET)
+    cs_st_error(edit s:, code: 501, idx: p.pos, end: message12)
+    return CS_NONE
+  if cs_p_peek_kind(p:, tokens:)==CS_T_IDENT:
+    var message13: u32=0
+    message13=cs_bytes(edit dst: msg, pos: message13, src: b"`expect layout` compares in points, written bare; unexpected `")
+    message13=cs_p_print_atom(t: cs_token_at(tokens:, idx: p.pos), text:, edit dst: msg, pos: message13)
+    message13=cs_bytes(edit dst: msg, pos: message13, src: b"`")
+    cs_st_error(edit s:, code: 501, idx: p.pos, end: message13)
+    return CS_NONE
+  let target=cs_st_token(edit s:, edit ranges:, edit kinds:, edit buf:, tokens:, text:, idx: id)
+  if s.code!=0: return CS_NONE
+  let dimension=cs_st_token(edit s:, edit ranges:, edit kinds:, edit buf:, tokens:, text:, idx: dim)
+  if s.code!=0: return CS_NONE
+  var payload14: FixedArray[u64, 6]=fixed_new()
+  payload14[0]=as_u64(target)
+  payload14[1]=as_u64(dimension)
+  payload14[2]=as_u64(comparison)
+  payload14[3]=as_u64(operand)
+  payload14[4]=as_u64(tolerance)
+  payload14[5]=as_u64(span)
+  return cs_st_row(edit s:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 163, tag: 31, payload: payload14.as_slice())
+
+fn cs_p_await_step(edit p: CsParser, edit s: CsSteps, tokens: Slice[u32], text: Slice[u8], src: Slice[u8], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit side: Slice[u32], edit msg: Slice[u8], edit stack: Slice[u32], edit lines: Slice[u32], span: u32) -> u32:
+  if not cs_st_eat(edit p:, tokens:, text:, word: b"keyboard"):
+    var message15: u32=0
+    message15=cs_bytes(edit dst: msg, pos: message15, src: b"`await` takes `keyboard overlap` or `keyboard no overlap`")
+    cs_st_error(edit s:, code: 501, idx: p.pos, end: message15)
+    return CS_NONE
+  let overlap=cs_st_eat(edit p:, tokens:, text:, word: b"overlap")
+  if not overlap:
+    if not cs_st_eat(edit p:, tokens:, text:, word: b"no"):
+      var message16: u32=0
+      message16=cs_bytes(edit dst: msg, pos: message16, src: b"`await keyboard` takes `overlap` or `no overlap`")
+      cs_st_error(edit s:, code: 501, idx: p.pos, end: message16)
+      return CS_NONE
+    if not cs_st_eat(edit p:, tokens:, text:, word: b"overlap"):
+      var message17: u32=0
+      message17=cs_bytes(edit dst: msg, pos: message17, src: b"`await keyboard no` takes `overlap`: write `await keyboard no overlap`")
+      cs_st_error(edit s:, code: 501, idx: p.pos, end: message17)
+      return CS_NONE
+  var payload18: FixedArray[u64, 2]=fixed_new()
+  payload18[0]=as_u64(cs_st_bool(overlap))
+  payload18[1]=as_u64(span)
+  return cs_st_row(edit s:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 163, tag: 24, payload: payload18.as_slice())

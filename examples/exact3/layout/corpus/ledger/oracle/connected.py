@@ -10,7 +10,10 @@ def build():
     path=OUT/'connected.lsrk'
     from inputs import shared
     from check import SOURCES, join
-    remaining=[p for p in shared if str(p) not in SOURCES]
+    # The captures transfer path imports lc_message_box. Keep this
+    # arena-taking operation internal to the portable translation unit.
+    needed=[*shared, Path('shared/messages.lsrk')]
+    remaining=[p for p in needed if str(p) not in SOURCES]
     path.write_text(integrated_code(groups)+"\n"+join(remaining))
     return dict(groups=groups,sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
                 native=native(path),wasm32=wasm(path))

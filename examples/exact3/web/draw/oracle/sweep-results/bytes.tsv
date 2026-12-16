@@ -1,0 +1,29 @@
+file	line	class	was	became	result	seconds	source
+bytes.lsrk	4	1	==	!=	refused	45	return base_validate(s)==as_u64(s.len)
+bytes.lsrk	7	1	<	<=	refused	1	for i in 0..<s.len:
+bytes.lsrk	8	1	not buf.push(s[i])	false	refused	32	if not buf.push(s[i]): return false
+bytes.lsrk	8	1	not	(removed)	refused	37	if not buf.push(s[i]): return false
+bytes.lsrk	8	1	false	true	refused	34	if not buf.push(s[i]): return false
+bytes.lsrk	8	1	not buf.push(s[i])	true	refused	37	if not buf.push(s[i]): return false
+bytes.lsrk	9	1	true	false	refused	34	return true
+bytes.lsrk	12	1	>	>=	refused	41	if s.len>dst.len: return -1
+bytes.lsrk	12	1	s.len>dst.len	true	refused	45	if s.len>dst.len: return -1
+bytes.lsrk	12	1	s.len>dst.len	false	refused	51	if s.len>dst.len: return -1
+bytes.lsrk	12	2	-	+	refused	1	if s.len>dst.len: return -1
+bytes.lsrk	12	3	1	2	refused	42	if s.len>dst.len: return -1
+bytes.lsrk	12	3	1	0	refused	47	if s.len>dst.len: return -1
+bytes.lsrk	13	1	<	<=	refused	1	for i in 0..<s.len: dst[i]=s[i]
+bytes.lsrk	19	1	at>s.len or word.len>s.len-at	false	refused	33	if at>s.len or word.len>s.len-at: return false
+bytes.lsrk	19	1	at>s.len or word.len>s.len-at	true	refused	34	if at>s.len or word.len>s.len-at: return false
+bytes.lsrk	19	1	false	true	refused	43	if at>s.len or word.len>s.len-at: return false
+bytes.lsrk	19	1	>	>=	refused	34	if at>s.len or word.len>s.len-at: return false
+bytes.lsrk	19	1	>	>=	refused	41	if at>s.len or word.len>s.len-at: return false
+bytes.lsrk	19	1	or	and	refused	52	if at>s.len or word.len>s.len-at: return false
+bytes.lsrk	19	2	-	+	SURVIVED	49	if at>s.len or word.len>s.len-at: return false
+bytes.lsrk	20	1	<	<=	refused	1	for i in 0..<word.len:
+bytes.lsrk	21	1	s[at+i]!=word[i]	false	refused	51	if s[at+i]!=word[i]: return false
+bytes.lsrk	21	1	!=	==	refused	36	if s[at+i]!=word[i]: return false
+bytes.lsrk	21	1	s[at+i]!=word[i]	true	refused	37	if s[at+i]!=word[i]: return false
+bytes.lsrk	21	1	false	true	refused	47	if s[at+i]!=word[i]: return false
+bytes.lsrk	21	2	+	-	refused	52	if s[at+i]!=word[i]: return false
+bytes.lsrk	22	1	true	false	refused	54	return true

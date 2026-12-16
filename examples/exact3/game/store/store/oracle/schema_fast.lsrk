@@ -1,0 +1,33 @@
+	if gs_schema_member(FIELDS, id: 1, class: 0): return false
+	if gs_schema_list(FAIL1, FIELDS, list: 7, count: 3): return false
+	if bases.len!=0 or remaining!=0: return false
+	if not gs_schema_list(FIELDS, list: 7, count: 3): return false
+	if gs_schema_list(FIELDS, list: 0, count: 0): return false
+	if gs_schema_member(FIELDS, id: 1, class: 2): return false
+	if gs_schema_member(FAIL2, FIELDS, id: 1, class: 0): return false
+	if gs_schema_member(FAIL3, FIELDS, id: 1, class: 0): return false
+	if gs_schema_member(FAIL4, FIELDS, id: 1, class: 0): return false
+	if columns!=0 or remaining!=3 or keys.len!=0 or edges.len!=0 or members.len!=0: return false
+	if not gs_schema_member(FIELDS, id: 1, class: 0): return false
+	if gs_schema_base(FIELDS, list: 7, index: 0, wrapping: false)!=18446744073709551615: return false
+	if not gs_schema_member(FIELDS, id: 2, class: 1): return false
+	if not gs_schema_member(FIELDS, id: 3, class: 1): return false
+	if gs_schema_list(FIELDS, list: 8, count: 4294967295): return false
+	if not gs_schema_list(FIELDS, list: 8, count: 2): return false
+	if not gs_schema_member(FIELDS, id: 1, class: 0): return false
+	if not gs_schema_member(FIELDS, id: 44, class: 1): return false
+	if not gs_schema_list(FIELDS, list: 7, count: 1): return false
+	if not gs_schema_member(FIELDS, id: 22, class: 0): return false
+	if gs_schema_base(FIELDS, list: 7, index: 1, wrapping: false)!=4294967297: return false
+	if gs_schema_base(FIELDS, list: 8, index: 0, wrapping: false)!=3: return false
+	if gs_schema_base(FIELDS, list: 8, index: 1, wrapping: false)!=4294967300: return false
+	if gs_schema_base(FIELDS, list: 7, index: 3, wrapping: false)!=0: return false
+	if gs_schema_base(FIELDS, list: 7, index: 4294967295, wrapping: false)!=0: return false
+	if gs_schema_base(FIELDS, list: 4, index: 0, wrapping: false)!=18446744073709551615: return false
+	if gs_schema_base(FIELDS, list: 8, index: 4294967295, wrapping: true)!=4294967298: return false
+	if gs_schema_base(FIELDS, list: 8, index: 4294967292, wrapping: true)!=3: return false
+	if gs_schema_bind(FIELDS, src: 0, dst: 1, size_s: 4, size_d: 4, align_s: 4, align_d: 4, derived: true, refs_s: 1, rows_s: 0, refs_d: 1, rows_d: 0)!=0: return false
+	if gs_schema_bind(FIELDS, src: 1, dst: 2, size_s: 4, size_d: 4, align_s: 4, align_d: 4, derived: true, refs_s: 1, rows_s: 0, refs_d: 1, rows_d: 0)!=4: return false
+	if gs_schema_bind(FIELDS, src: 2, dst: 0, size_s: 4, size_d: 4, align_s: 4, align_d: 4, derived: true, refs_s: 1, rows_s: 0, refs_d: 1, rows_d: 0)!=4: return false
+	if gs_schema_edge(FIELDS, slot: 1)!=0: return false
+	return gs_schema_edge(FIELDS, slot: 2)==18446744073709551615

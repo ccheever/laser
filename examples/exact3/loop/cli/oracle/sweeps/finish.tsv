@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+finish.lsrk	5	1	<	<=	refused	0	for i in 0..<s.len:
+finish.lsrk	7	1	c==34 or c==92	true	refused	3	if c==34 or c==92:
+finish.lsrk	7	1	c==34 or c==92	false	refused	3	if c==34 or c==92:
+finish.lsrk	7	1	==	!=	refused	2	if c==34 or c==92:
+finish.lsrk	7	1	==	!=	refused	3	if c==34 or c==92:
+finish.lsrk	7	1	or	and	refused	3	if c==34 or c==92:
+finish.lsrk	10	1	==	!=	refused	3	else if c==8: n=lo_cli_put(edit dst:, at: n, s: b"\x5cb")
+finish.lsrk	10	1	c==8	true	refused	3	else if c==8: n=lo_cli_put(edit dst:, at: n, s: b"\x5cb")
+finish.lsrk	11	1	c==9	true	refused	3	else if c==9: n=lo_cli_put(edit dst:, at: n, s: b"\x5ct")
+finish.lsrk	11	1	==	!=	refused	3	else if c==9: n=lo_cli_put(edit dst:, at: n, s: b"\x5ct")
+finish.lsrk	12	1	c==10	false	refused	3	else if c==10: n=lo_cli_put(edit dst:, at: n, s: b"\x5cn")
+finish.lsrk	12	1	c==10	true	refused	3	else if c==10: n=lo_cli_put(edit dst:, at: n, s: b"\x5cn")
+finish.lsrk	13	1	c==12	true	refused	3	else if c==12: n=lo_cli_put(edit dst:, at: n, s: b"\x5cf")
+finish.lsrk	13	1	==	!=	refused	2	else if c==12: n=lo_cli_put(edit dst:, at: n, s: b"\x5cf")
+finish.lsrk	13	1	c==12	false	refused	2	else if c==12: n=lo_cli_put(edit dst:, at: n, s: b"\x5cf")
+finish.lsrk	14	1	==	!=	refused	3	else if c==13: n=lo_cli_put(edit dst:, at: n, s: b"\x5cr")
+finish.lsrk	14	1	c==13	true	refused	3	else if c==13: n=lo_cli_put(edit dst:, at: n, s: b"\x5cr")
+finish.lsrk	14	1	c==13	false	refused	3	else if c==13: n=lo_cli_put(edit dst:, at: n, s: b"\x5cr")
+finish.lsrk	15	1	c<32	true	refused	2	else if c<32:
+finish.lsrk	15	1	c<32	false	refused	3	else if c<32:
+finish.lsrk	26	1	lo_cli_eq(s: command, word: b"hourly")	true	refused	3	if lo_cli_eq(s: command, word: b"hourly"): n=lo_cli_put(edit dst:, at: n, s: b"scripts/hourly")
+finish.lsrk	27	1	lo_cli_eq(s: command, word: b"defects")	false	refused	3	else if lo_cli_eq(s: command, word: b"defects"): n=lo_cli_put(edit dst:, at: n, s: b"exact-loop defects")
+finish.lsrk	36	1	prune==2	false	refused	4	if prune==2: return 0
+finish.lsrk	37	1	tier==1	true	refused	3	if tier==1: return lo_cli_put(edit dst:, at: 0, s: b"hourly: no daily commands are due here")
+finish.lsrk	37	1	tier==1	false	refused	3	if tier==1: return lo_cli_put(edit dst:, at: 0, s: b"hourly: no daily commands are due here")
+finish.lsrk	37	1	==	!=	refused	3	if tier==1: return lo_cli_put(edit dst:, at: 0, s: b"hourly: no daily commands are due here")
+finish.lsrk	38	1	==	!=	refused	3	if tier==2: return lo_cli_put(edit dst:, at: 0, s: b"hourly: no all commands are due here")
+finish.lsrk	45	1	null_value	false	refused	3	if null_value: return 0
+finish.lsrk	45	1	null_value	true	refused	3	if null_value: return 0
+finish.lsrk	46	1	message	true	refused	3	if message: return as_u64(1)<<32
+finish.lsrk	46	1	message	false	refused	3	if message: return as_u64(1)<<32
+finish.lsrk	48	1	direct	true	refused	3	if direct: flags=3
+finish.lsrk	48	1	direct	false	refused	3	if direct: flags=3
+finish.lsrk	49	1	nested	false	refused	2	else if nested: flags=5
+finish.lsrk	49	1	nested	true	refused	2	else if nested: flags=5
+finish.lsrk	51	1	not passed	true	refused	2	if not passed:
+finish.lsrk	51	1	not	(removed)	refused	3	if not passed:
+finish.lsrk	51	1	not passed	false	refused	3	if not passed:
+finish.lsrk	53	1	has_exit	false	refused	3	if has_exit: code=exit_bits&0xffffffff
+finish.lsrk	53	1	has_exit	true	refused	4	if has_exit: code=exit_bits&0xffffffff

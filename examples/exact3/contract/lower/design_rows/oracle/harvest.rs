@@ -47,6 +47,7 @@ fn harvest_design_rows() {
     crate::theme::rows::harvester::packets(&mut cases);
     crate::dr_controls::floats(&mut cases);
     crate::dr_controls::audit(&mut cases);
+    crate::dr_controls::boundaries(&mut cases);
     std::fs::write(
         std::env::var("DESIGN_VECTORS").unwrap(),
         cases.iter().map(|v| format!("{v}\n")).collect::<String>(),

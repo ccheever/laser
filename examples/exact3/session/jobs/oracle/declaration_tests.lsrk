@@ -1,0 +1,30 @@
+pub fn test_ses_jobs_names_index() -> bool:
+	let src=b"forma scrub\n\ndials\n  roundness: length = inherit\n\ntheme\n  one = #223344\n  -exact-secondary-label = #445566 scheme=fixed\n"
+	let roles=b"\x00\x0f\x00\x00\x00secondary-label"
+	let n=ses_jobs_lines(src)
+	if n!=6 or ses_jobs_lines(b"\xff")!=18446744073709551615: return false
+	var l: FixedArray[u32,36]=fixed_new()
+	var w: FixedArray[u32,256]=fixed_new()
+	var t: FixedArray[u8,256]=fixed_new()
+	var b: FixedArray[u8,768]=fixed_new()
+	if ses_jobs_parse(src:,edit lines: l.as_mut_slice(),edit words: w.as_mut_slice(),edit tmp: t.as_mut_slice(),edit tape: b.as_mut_slice().take_mut(1))!=8589934592: return false
+	let size=ses_jobs_parse(src:,edit lines: l.as_mut_slice(),edit words: w.as_mut_slice(),edit tmp: t.as_mut_slice(),edit tape: b.as_mut_slice())
+	if size>768: return false
+	let tape=b.as_slice().take(as_u32(size))
+	var heads: FixedArray[u32,1]=fixed_new()
+	var rows: FixedArray[u32,24]=fixed_new()
+	if ses_jobs_index(tape:,roles:,edit heads: heads.as_mut_slice(),edit rows: rows.as_mut_slice())!=3: return false
+	var span: FixedArray[u32,3]=fixed_new()
+	if ses_jobs_resolve(tape:,roles:,name: b"one",heads: heads.as_slice().take(0),rows: rows.as_slice(),edit span: span.as_mut_slice()): return false
+	if ses_jobs_resolve(tape:,roles:,name: b"one",heads: heads.as_slice(),rows: rows.as_slice(),edit span: span.as_mut_slice().take_mut(2)): return false
+	if not ses_jobs_resolve(tape:,roles:,name: b"dial:roundness",heads: heads.as_slice(),rows: rows.as_slice(),edit span: span.as_mut_slice()): return false
+	if span[0]!=4 or span[1]!=3 or span[2]!=12: return false
+	if not ses_jobs_resolve(tape:,roles:,name: b"secondary-label",heads: heads.as_slice(),rows: rows.as_slice(),edit span: span.as_mut_slice()): return false
+	if span[0]!=8 or span[1]!=3 or span[2]!=25: return false
+	if ses_jobs_resolve(tape:,roles:,name: b"missing",heads: heads.as_slice(),rows: rows.as_slice(),edit span: span.as_mut_slice()): return false
+	if span[0]!=8: return false
+	rows[2]=4294967286
+	if not ses_jobs_resolve(tape:,roles:,name: b"roundness",heads: heads.as_slice(),rows: rows.as_slice(),edit span: span.as_mut_slice()): return false
+	if span[2]!=4294967295: return false
+	rows[2]=4294967287
+	return not ses_jobs_resolve(tape:,roles:,name: b"roundness",heads: heads.as_slice(),rows: rows.as_slice(),edit span: span.as_mut_slice())

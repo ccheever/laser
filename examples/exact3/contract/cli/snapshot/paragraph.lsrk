@@ -1,0 +1,87 @@
+from "shared.lsrk" import CliSpan
+from "text.lsrk" import base_validate
+
+// Preorder over the possible formats. A dynamic format may be live.
+@export_abi
+pub fn cli_snapshot_live(events: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var pending: u64=1
+	var live=false
+	var i: u32=0
+	while i<events.len:
+		if pending==0: return false
+		pending-=1
+		let tag=events[i]
+		i+=1
+		if tag==0:
+			live=true
+			continue
+		if tag==2:
+			pending+=2
+			continue
+		if tag!=1 or events.len-i<4: return false
+		let n=events.read_u32_le(i)
+		i+=4
+		if n>events.len-i: return false
+		let s=events.tail(i).take(n)
+		if base_validate(s)!=as_u64(n): return false
+		i+=n
+		if (n==8 and s.eq_at(0,b"relative")) or (n==5 and s.eq_at(0,b"timer")) or (n==9 and s.eq_at(0,b"countdown")): live=true
+	return pending==0 and live
+
+pub record CliSnapshotIssue:
+	span: CliSpan
+	start: u32
+	end: u32
+
+// Exclude end_col from the stable sort key. Include it in equality.
+fn cli_snapshot_compare(a, b: CliSnapshotIssue, ids: Slice[u8]) -> u32:
+	if a.span.source_id<b.span.source_id: return 0
+	if a.span.source_id>b.span.source_id: return 2
+	if a.span.line<b.span.line: return 0
+	if a.span.line>b.span.line: return 2
+	if a.span.col<b.span.col: return 0
+	if a.span.col>b.span.col: return 2
+	var j=b.start
+	var i=a.start
+	while i<a.end:
+		if j==b.end or ids[i]>ids[j]: return 2
+		if ids[i]<ids[j]: return 0
+		j+=1
+		i+=1
+	if j<b.end: return 0
+	return 1
+
+@export_abi
+pub fn cli_snapshot_issues(raw: Slice[u32], ids: Slice[u8], edit order: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if raw.len%5!=0 or raw.len/5!=order.len: return -1
+	var issues: Arena[CliSnapshotIssue]=arena_new(0)
+	var start: u32=0
+	for i in 0..<order.len:
+		let p=i*5
+		let end=raw[p+4]
+		if end<start or end>ids.len: return -1
+		if base_validate(ids.tail(start).take(end-start))!=as_u64(end-start): return -1
+		let span=CliSpan(line: raw[p], col: raw[p+1], end_col: raw[p+2], source_id: raw[p+3], expression: 0)
+		let issue=CliSnapshotIssue(span:, start:, end:)
+		if not issues.push(issue): return -1
+		start=end
+		var j=i
+		while j>0:
+			let prev=order[j-1]
+			if cli_snapshot_compare(a: issue, b: issues.at(prev), ids:)!=0: break
+			order[j]=prev
+			j-=1
+		order[j]=i
+	if start!=ids.len: return -1
+	var n: u32=0
+	for i in 0..<order.len:
+		let index=order[i]
+		let current=issues.at(index)
+		if n>0:
+			let prior=issues.at(order[n-1])
+			if prior.span.end_col==current.span.end_col and cli_snapshot_compare(a: prior, b: current, ids:)==1: continue
+		order[n]=index
+		n+=1
+	return as_i64(n)

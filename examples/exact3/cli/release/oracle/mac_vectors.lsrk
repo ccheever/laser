@@ -1,0 +1,16 @@
+fn xcli_mac_test(flags,tag,profile,identity,notary,product,expected: Slice[u8]) -> bool:
+	facets fuel
+	var info: FixedArray[u32,15]=fixed_new()
+	for i in 0..<15: info[i]=as_u32(flags[i])
+	var d: FixedArray[u8,1024]=fixed_new()
+	let short=xcli_macos(info: info.as_slice(),tag:,profile:,identity:,notary:,product:,edit d: d.as_mut_slice().take_mut(expected.len-1))
+	if short != -1: return false
+	let n=xcli_macos(info: info.as_slice(),tag:,profile:,identity:,notary:,product:,edit d: d.as_mut_slice().take_mut(expected.len))
+	return n==as_i64(expected.len) and d.as_slice().eq_at(0,expected)
+
+pub fn test_xcli_mac_invalid_phase() -> bool:
+	facets fuel
+	var info: FixedArray[u32,15]=fixed_new()
+	var d: FixedArray[u8,128]=fixed_new()
+	info[0]=6
+	return xcli_macos(info: info.as_slice(),tag: b"",profile: b"direct",identity: b"",notary: b"",product: b"",edit d: d.as_mut_slice()) == -2

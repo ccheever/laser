@@ -15,12 +15,29 @@ except ValueError as error:
     report=dict(initial,command='./check.sh joined',parent_exit=1,failure=failure,checks={})
     (work/'joined.json').write_text(json.dumps(report,indent=2)+'\n')
     raise
-# The standalone expressions service has its own module outside
-# sources.txt. Include it once for the real visit and function calls.
-visits='expressions/visits.lsrk'
-if visits not in paths:
-    body+='\n'+joined(parent/visits)
-    paths.append(visits)
+# Collections publishes the missing Plan imports and the separate
+# kernel-style sibling through its own parent join helper.
+import runpy
+link=runpy.run_path(str(parent/'collections/oracle/linked.py'))['parent']
+# Give the params group's two private functions distinct local names
+# before the collections sibling imports its public equivalents.
+for path in ('params/vendor/kernel_flat.lsrk','params/kernel.lsrk'):
+    raw=joined(parent/path).expandtabs(2)
+    assert body.count(raw)==1
+    unique=re.sub(r'\bks_scale_(column|evaluate)\(',r'cl_dr_params_scale_\1(',raw)
+    body=body.replace(raw,unique)
+body=link(body,folder)
+paths.extend(p for p in ('collections/vendor/kernel/style/api.lsrk','vendor/plan/shared/tables.lsrk') if p not in paths)
+# The assets group's separate manifest contains the four exported
+# Plan writers used by its Rust adapters.
+assets=parent/'assets'
+bridges=(assets/'builder.txt').read_text().split()
+extra=runpy.run_path(str(assets/'oracle/plan.py'))['plan_sources'](assets,body,bridges)
+body+='\n'+extra
+for name in bridges:
+    if 'assets/'+name not in paths:
+        body+='\n'+joined(assets/name).expandtabs(2)
+        paths.append('assets/'+name)
 source_text=import_records(body)
 (folder/'combined.lsrk').write_text(source_text)
 shutil.copyfile(parent/'types.lsrk',folder/'types.lsrk')
@@ -30,12 +47,6 @@ print(built,flush=True)
 input_tree=folder/'input'
 lower=overlay(input_tree,tree)
 install(lower)
-# The parent currently stages the asset adapters without their
-# document projection. Use the same module as assets/oracle/integrate.py.
-if 'asset_document' not in (parent/'oracle/adapter/group_projections.py').read_text():
-    shutil.copyfile(parent/'assets/oracle/document.rs',lower/'asset_document.rs')
-    with (lower/'lib.rs').open('a') as lib:
-        lib.write('\nmod asset_document;\n')
 env['RUST_TREE']=str(input_tree)
 # The current parent installer owns the expression, collection, params
 # and graph loans. Use its unmodified test and call gates.

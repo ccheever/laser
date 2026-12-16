@@ -1,0 +1,56 @@
+// CapturedInputs owns the plan walk. K selects the requested provider,
+// including the reloadable shortcut. 3 is the origin refusal.
+@export_abi
+pub fn at_products_capture(origin, styled, scroll, reports, canvas, reloadable: bool) -> u32:
+	if origin and not (styled and (scroll or reports)): return 3
+	if canvas: return 0
+	if reloadable: return 1
+	return 2
+
+// In source order from resident through dialogs. An absent selection
+// cannot support a worker, even with an empty exclusion set.
+@export_abi
+pub fn at_products_worker(enabled, selected: bool, exclusions: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if not enabled or not selected or exclusions.len!=33: return false
+	for i in 0..<exclusions.len:
+		if exclusions[i]!=0: return false
+	return true
+
+// The two prefixes are the CapturedInputs methods in swift_link.rs.
+// The link group retains the corresponding foreign implementation.
+fn at_products_captured_name(images, styled, inputs: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var need: u32=24
+	if images: need+=7
+	if styled: need+=7
+	if inputs: need+=7
+	if dst.len<need: return 0-as_i64(need)
+	var n=at_products_append(edit dst:, cursor: 0, bytes: b"exact_")
+	if images: n=at_products_append(edit dst:, cursor: n, bytes: b"images_")
+	n=at_products_append(edit dst:, cursor: n, bytes: b"clock_shown_create")
+	if styled: n=at_products_append(edit dst:, cursor: n, bytes: b"_styled")
+	if inputs: n=at_products_append(edit dst:, cursor: n, bytes: b"_inputs")
+	return as_i64(n)
+
+@export_abi
+pub fn at_products_create(resident, selected, companion, styled, scroll, reports: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if resident:
+		if styled: return at_products_path(root: b"", prefix: b"", name: b"exact_host_styled_session", suffix: b"", edit dst:)
+		return at_products_path(root: b"", prefix: b"", name: b"exact_host_session", suffix: b"", edit dst:)
+	if selected:
+		return at_products_captured_name(images: companion, styled:, inputs: scroll or reports, edit dst:)
+	if styled: return at_products_path(root: b"", prefix: b"", name: b"exact_session_create_styled", suffix: b"", edit dst:)
+	return at_products_path(root: b"", prefix: b"", name: b"exact_session_create", suffix: b"", edit dst:)
+
+// Dialog emission may have replaced the constructor. Use the resulting
+// name here, even when its spelling is unrelated to the initial selection.
+@export_abi
+pub fn at_products_declaration(resident, selected, origin, worker, styled: bool, create: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if resident or not selected or origin or worker: return 0
+	if base_validate(create)!=as_u64(create.len): return -9223372036854775807
+	if styled:
+		return at_products_path(root: b"", prefix: b"void *", name: create, suffix: b"(const uint8_t *, size_t, uint64_t, float, float, float, ExactStyledMeasure, void *);\x0a", edit dst:)
+	return at_products_path(root: b"", prefix: b"void *", name: create, suffix: b"(const uint8_t *, size_t, uint64_t, float, float, float, ExactMeasure, void *);\x0a", edit dst:)

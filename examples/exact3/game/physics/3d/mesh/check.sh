@@ -9,4 +9,7 @@ export RUST_TREE="${RUST_TREE:-${LANE_ROOT:-}/rust}"
 export P3_BUILD="${P3_BUILD:-${CARGO_TARGET_DIR:?}/mesh}"
 export TMPDIR="$P3_BUILD"
 mkdir -p "$P3_BUILD"
-exec python3 -B mesh/oracle/check_mesh.py "$@"
+python3 -B mesh/oracle/check_mesh.py "$@"
+if [[ $# == 0 || "$1" == integrated ]]; then
+    python3 -B mesh/oracle/guard.py
+fi

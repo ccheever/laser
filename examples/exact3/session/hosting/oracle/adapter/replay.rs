@@ -86,7 +86,7 @@ impl ReplayLaunch {
                 Ok(slot)=>done.resource=slot,
                 Err(e)=>{error=e; done.status=1;}
             }
-            match k::ses_hosting_complete(&mut state,&done,false).unwrap() {
+            match k::ses_host_launch_complete(&mut state,&done,false).unwrap() {
                 0=>return Ok((scratch.unwrap(),candidate.unwrap())),
                 3=>continue,
                 5=>return Err(error),

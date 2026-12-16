@@ -1,0 +1,86 @@
+{
+  "stock": [
+    {
+      "command": "cargo test --locked --offline -p exact-apple-tool --test origin_startup -- --test-threads=1",
+      "exit": 101,
+      "passed": 9,
+      "failed": [
+        "all_origin_seed_anchors_resolve_exactly_once"
+      ],
+      "ignored": 2,
+      "output": "---- all_origin_seed_anchors_resolve_exactly_once stdout ----\nError: Internal(\"origin probe expected one anchor \\\"        DispatchQueue.main.asyncAfter(\\\\n          deadline: .now() + .nanoseconds(Int(exact_origin_deadline_ns(start))), execute: work)\\\", found 0\")",
+      "calls": {}
+    },
+    {
+      "command": "cargo test --locked --offline -p exact-apple-tool --lib -- build::origin_tests:: build::origin_product_tests:: tests::build_request_checks_the_plan_before_prebuilding --test-threads=1",
+      "exit": 0,
+      "passed": 29,
+      "failed": [],
+      "ignored": 6,
+      "output": "",
+      "calls": {}
+    },
+    {
+      "command": "cargo test --locked --offline -p exact-session-ios --lib -- resident_tests::caltrain:: --test-threads=1",
+      "exit": 0,
+      "passed": 4,
+      "failed": [],
+      "ignored": 3,
+      "output": "",
+      "calls": {}
+    }
+  ],
+  "linked": [
+    {
+      "command": "cargo test --locked --offline -p exact-apple-tool --test origin_startup -- --test-threads=1",
+      "exit": 101,
+      "passed": 9,
+      "failed": [
+        "all_origin_seed_anchors_resolve_exactly_once"
+      ],
+      "ignored": 2,
+      "output": "---- all_origin_seed_anchors_resolve_exactly_once stdout ----\nError: Internal(\"origin probe expected one anchor \\\"        DispatchQueue.main.asyncAfter(\\\\n          deadline: .now() + .nanoseconds(Int(exact_origin_deadline_ns(start))), execute: work)\\\", found 0\")",
+      "calls": {
+        "at_products_need_root": 1,
+        "at_product_directory": 2
+      }
+    },
+    {
+      "command": "cargo test --locked --offline -p exact-apple-tool --lib -- build::origin_tests:: build::origin_product_tests:: tests::build_request_checks_the_plan_before_prebuilding --test-threads=1",
+      "exit": 0,
+      "passed": 29,
+      "failed": [],
+      "ignored": 6,
+      "output": "",
+      "calls": {
+        "at_build_preparing": 25,
+        "at_products_default": 50,
+        "at_app_product_at": 27,
+        "at_build_at": 28,
+        "at_products_inputs": 168,
+        "at_world_contacts": 28,
+        "at_products_finish": 28,
+        "at_build_resident_from": 1,
+        "at_build_app": 1,
+        "at_products_source": 2,
+        "at_products_source_policy": 7,
+        "at_products_admission": 10,
+        "at_recorded_canvas_check_plan": 4,
+        "at_products_bake": 3,
+        "at_products_prepare": 3
+      }
+    },
+    {
+      "command": "cargo test --locked --offline -p exact-session-ios --lib -- resident_tests::caltrain:: --test-threads=1",
+      "exit": 0,
+      "passed": 4,
+      "failed": [],
+      "ignored": 3,
+      "output": "",
+      "calls": {
+        "at_products_need_root": 2,
+        "at_product_directory": 4
+      }
+    }
+  ]
+}

@@ -29,8 +29,38 @@ fn metrics(d: [u32; 3]) -> Metrics {
         baseline,
     }
 }
+// Transport limit only. Even a single str can be longer than one ABI
+// slice. End each loan on a scalar boundary and retain empty first runs.
+const WINDOW: usize = 1 << 20;
+pub(crate) fn text_parts<'a>(
+    runs: impl Iterator<Item = (&'a str, f32)>,
+    width: f32,
+    offer: u32,
+    limit: usize,
+) -> Metrics {
+    let mut first = true;
+    let mut state = [0; 3];
+    for (mut text, size) in runs {
+        loop {
+            let n = text.floor_char_boundary(limit);
+            let (part, rest) = text.split_at(n);
+            assert!(ffi::ec_text_part(part.as_bytes(), size, first, &mut state).unwrap());
+            first = false;
+            if rest.is_empty() {
+                break;
+            }
+            text = rest;
+        }
+    }
+    let mut d = [0; 3];
+    assert!(ffi::ec_text_done(&state, width, offer, WIDTH_ON_TIE, &mut d).unwrap());
+    metrics(d)
+}
 impl Platform for Font {
     fn measure(&self, text: &str, size: f32, width: f32) -> Metrics {
+        if text.len() > WINDOW {
+            return text_parts(std::iter::once((text, size)), width, 0, WINDOW);
+        }
         let mut d = [0; 3];
         assert!(ffi::ec_plain(text.as_bytes(), size, width, WIDTH_ON_TIE, &mut d).unwrap());
         metrics(d)
@@ -46,6 +76,14 @@ impl exact_scene::text::StyledPlatform for Font {
         };
         let mut runs = Vec::new();
         for run in r.runs {
+            if runs.len() + 8 + run.text.len() > WINDOW {
+                return text_parts(
+                    r.runs.iter().map(|t| (t.text.as_ref(), t.style.font_size)),
+                    w,
+                    tag,
+                    WINDOW,
+                );
+            }
             runs.extend(run.style.font_size.to_le_bytes());
             runs.extend(u32::try_from(run.text.len()).unwrap().to_le_bytes());
             runs.extend(run.text.as_bytes());
@@ -78,40 +116,63 @@ pub fn law(ratio: f64, bound: f64, awaited: Option<f64>) -> Result<(), String> {
         other.to_bits(),
     )
 }
+pub(crate) fn median_parts(values: &[u64], limit: usize) -> u64 {
+    let mut state = [0; 260];
+    let mut first = true;
+    loop {
+        for xs in values.chunks(limit) {
+            match ffi::ec_select_part(xs, values.len() as u64, first, &mut state).unwrap() {
+                0 => return state[0],
+                1 => first = false,
+                _ => unreachable!(),
+            }
+        }
+    }
+}
 pub fn median(mut v: Vec<u64>) -> u64 {
+    if v.len() > WINDOW {
+        return median_parts(&v, WINDOW);
+    }
     ffi::ec_median(&mut v).unwrap()
 }
 pub fn same(a: &Sample, b: &Sample) -> Result<(), String> {
-    fn bytes(s: &Sample) -> Vec<u8> {
-        let mut v = Vec::new();
-        for name in s.texts.iter().chain([&s.url]) {
-            v.extend((name.len() as u64).to_le_bytes());
-            v.extend(name.as_bytes());
-        }
-        v
-    }
-    let left = u32::try_from(a.frames.len()).unwrap();
-    let right = u32::try_from(b.frames.len()).unwrap();
-    let mut status = ffi::ec_frame(left, right, 0, true, b"", b"").unwrap();
-    for (i, ((ta, ua), (tb, ub))) in a.frames.iter().zip(&b.frames).enumerate() {
-        if status != 1 {
-            break;
-        }
-        status = ffi::ec_frame(
-            left,
-            right,
-            i as u32 + 1,
-            ta == tb,
-            ua.as_bytes(),
-            ub.as_bytes(),
+    // Compare lengths in K before lending paired parts. Never pack a
+    // whole column into a single length-limited ABI argument.
+    fn lengths(a: usize, b: usize) -> Result<(), String> {
+        message(
+            ffi::ec_same(true, &a.to_le_bytes(), &b.to_le_bytes()).unwrap(),
+            0,
+            0,
         )
-        .unwrap();
     }
-    message(
-        ffi::ec_same(status == 0, &bytes(a), &bytes(b)).unwrap(),
-        0,
-        0,
-    )
+    fn strings(a: &str, b: &str) -> Result<(), String> {
+        lengths(a.len(), b.len())?;
+        for (x, y) in a.as_bytes().chunks(WINDOW).zip(b.as_bytes().chunks(WINDOW)) {
+            message(ffi::ec_same(true, x, y).unwrap(), 0, 0)?;
+        }
+        Ok(())
+    }
+    lengths(a.frames.len(), b.frames.len())?;
+    for (left, right) in a.frames.chunks(WINDOW).zip(b.frames.chunks(WINDOW)) {
+        let n = left.len() as u32;
+        let m = right.len() as u32;
+        let mut status = ffi::ec_frame(n, m, 0, true, b"", b"").unwrap();
+        for (i, ((ta, ua), (tb, ub))) in left.iter().zip(right).enumerate() {
+            if status != 1 {
+                break;
+            }
+            status = ffi::ec_frame(n, m, i as u32 + 1, ta == tb, b"", b"").unwrap();
+            if status != 2 {
+                strings(ua, ub)?;
+            }
+        }
+        message(ffi::ec_same(status == 0, b"", b"").unwrap(), 0, 0)?;
+    }
+    lengths(a.texts.len(), b.texts.len())?;
+    for (left, right) in a.texts.iter().zip(&b.texts) {
+        strings(left, right)?;
+    }
+    strings(&a.url, &b.url)
 }
 fn pairs(s: &Sample) -> impl Iterator<Item = u64> + '_ {
     s.phases.iter().flat_map(|(_, c)| [c.instructions, c.ns])
@@ -119,7 +180,16 @@ fn pairs(s: &Sample) -> impl Iterator<Item = u64> + '_ {
 impl Sample {
     pub fn cost(&self) -> Cost {
         let mut d = [0; 2];
-        assert!(ffi::ec_cost(&pairs(self).collect::<Vec<_>>(), &mut d).unwrap());
+        let mut pairs = Vec::new();
+        for (_, c) in &self.phases {
+            pairs.extend([c.instructions, c.ns]);
+            if pairs.len() == WINDOW {
+                assert!(ffi::ec_cost(&pairs, &mut d).unwrap());
+                pairs.clear();
+                pairs.extend(d);
+            }
+        }
+        assert!(ffi::ec_cost(&pairs, &mut d).unwrap());
         Cost {
             instructions: d[0],
             ns: d[1],

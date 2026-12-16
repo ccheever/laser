@@ -1,0 +1,42 @@
+# {"command":["kmutate","fixture.lsrk","--root",".","--jobs","2","--max","40","--fast","if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat fast.head fixture.lsrk fast.tail > subject.lsrk && \"$LASER\" test subject.lsrk --json --pilot-fuel 300000000","--run","if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat full.head fixture.lsrk full.tail > subject.lsrk && \"$LASER\" test subject.lsrk --json --pilot-fuel 300000000"],"inputs":{"digest.lsrk":"686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa","fast.head":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","fast.tail":"412c025ca81f3b9ab27a7371819e4b90255e209221962331f01a3961a255480a","fields.lsrk":"05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581","fixture.lsrk":"fc93e7a8b1fea6fcc771cb016411da22159053e2823d6d34b6545e4a2ffdef70","full.head":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","full.tail":"412c025ca81f3b9ab27a7371819e4b90255e209221962331f01a3961a255480a","number.lsrk":"19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee","radix.lsrk":"51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a","sweep.py":"c05b5dc96970afe6eb59aff9815b4ade73eb709ddf92dc554dc5f35e1c0d9d82","text.lsrk":"dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"},"pin":"3214567e49a7c269f30b969994aa3e2fde1541a2"}
+file	line	class	was	became	result	seconds	source
+fixture.lsrk	6	1	ids.len==0	true	refused	4	if ids.len==0: return -1
+fixture.lsrk	6	1	==	!=	refused	3	if ids.len==0: return -1
+fixture.lsrk	6	1	ids.len==0	false	refused	3	if ids.len==0: return -1
+fixture.lsrk	13	1	base_validate(source)!=as_u64(source.len)	true	refused	2	if base_validate(source)!=as_u64(source.len): return -2
+fixture.lsrk	13	1	base_validate(source)!=as_u64(source.len)	false	refused	8	if base_validate(source)!=as_u64(source.len): return -2
+fixture.lsrk	13	1	!=	==	refused	2	if base_validate(source)!=as_u64(source.len): return -2
+fixture.lsrk	13	2	-	+	refused	0	if base_validate(source)!=as_u64(source.len): return -2
+fixture.lsrk	14	1	prefix.len>dst.len or source.len>dst.len-prefix.len	false	refused	2	if prefix.len>dst.len or source.len>dst.len-prefix.len: return -1
+fixture.lsrk	14	1	>	>=	refused	8	if prefix.len>dst.len or source.len>dst.len-prefix.len: return -1
+fixture.lsrk	14	1	prefix.len>dst.len or source.len>dst.len-prefix.len	true	refused	7	if prefix.len>dst.len or source.len>dst.len-prefix.len: return -1
+fixture.lsrk	14	1	>	>=	refused	3	if prefix.len>dst.len or source.len>dst.len-prefix.len: return -1
+fixture.lsrk	14	1	or	and	refused	2	if prefix.len>dst.len or source.len>dst.len-prefix.len: return -1
+fixture.lsrk	15	1	<	<=	refused	0	for i in 0..<prefix.len: dst[i]=prefix[i]
+fixture.lsrk	16	1	<	<=	refused	0	for i in 0..<source.len: dst[prefix.len+i]=source[i]
+fixture.lsrk	16	2	+	-	refused	2	for i in 0..<source.len: dst[prefix.len+i]=source[i]
+fixture.lsrk	25	1	ranges.len<2 or ranges.len%2!=0	false	refused	2	if ranges.len<2 or ranges.len%2!=0: return -2
+fixture.lsrk	25	1	or	and	refused	2	if ranges.len<2 or ranges.len%2!=0: return -2
+fixture.lsrk	25	1	ranges.len<2 or ranges.len%2!=0	true	refused	2	if ranges.len<2 or ranges.len%2!=0: return -2
+fixture.lsrk	25	1	!=	==	refused	2	if ranges.len<2 or ranges.len%2!=0: return -2
+fixture.lsrk	25	1	<	<=	refused	2	if ranges.len<2 or ranges.len%2!=0: return -2
+fixture.lsrk	27	1	<	<=	refused	0	for i in 0..<ranges.len/2:
+fixture.lsrk	29	1	==	!=	refused	1	if start==4294967295: continue
+fixture.lsrk	29	1	start==4294967295	true	refused	3	if start==4294967295: continue
+fixture.lsrk	29	1	start==4294967295	false	refused	2	if start==4294967295: continue
+fixture.lsrk	30	2	+	-	refused	2	let end=ranges[i*2+1]
+fixture.lsrk	31	1	start>end or end>data.len	true	refused	3	if start>end or end>data.len: return -2
+fixture.lsrk	31	1	or	and	refused	2	if start>end or end>data.len: return -2
+fixture.lsrk	31	1	>	>=	refused	6	if start>end or end>data.len: return -2
+fixture.lsrk	31	1	>	>=	refused	3	if start>end or end>data.len: return -2
+fixture.lsrk	31	1	start>end or end>data.len	false	refused	3	if start>end or end>data.len: return -2
+fixture.lsrk	34	1	!=	==	refused	3	if base_validate(field)!=as_u64(length): return -2
+fixture.lsrk	34	1	base_validate(field)!=as_u64(length)	false	refused	2	if base_validate(field)!=as_u64(length): return -2
+fixture.lsrk	34	1	base_validate(field)!=as_u64(length)	true	refused	2	if base_validate(field)!=as_u64(length): return -2
+fixture.lsrk	35	1	length>dst.len-n	false	refused	2	if length>dst.len-n: return -1
+fixture.lsrk	35	1	length>dst.len-n	true	refused	12	if length>dst.len-n: return -1
+fixture.lsrk	35	1	>	>=	refused	2	if length>dst.len-n: return -1
+fixture.lsrk	36	1	<	<=	refused	0	for j in 0..<length:
+fixture.lsrk	39	1	i==0	true	refused	2	if i==0: break
+fixture.lsrk	39	1	==	!=	refused	2	if i==0: break
+fixture.lsrk	39	1	i==0	false	refused	12	if i==0: break

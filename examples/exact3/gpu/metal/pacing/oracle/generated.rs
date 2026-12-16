@@ -12,6 +12,23 @@ fn generated() {
         rng as usize
     };
     let marker = "replace the layer";
+    // Exercise actual u32::MAX offsets without allocating gigabytes.
+    // Pass the bytes at each possible split through the same predicate.
+    let max = u32::MAX as usize;
+    let mut splits = 0;
+    if usize::BITS > 32 {
+        for split in 1..marker.len() {
+            let end = max + marker.len() - split;
+            let chunks: Vec<_> = diagnostic_chunks(end, max).collect();
+            assert_eq!(chunks, [0..max, max-16..end]);
+            let text = format!("{}{}", ".".repeat(32-split), marker);
+            assert!(quarantine(text.as_bytes(), 32));
+            assert!(!quarantine(&text.as_bytes()[..text.len()-1], 32));
+            splits += 1;
+        }
+        assert_eq!(diagnostic_chunks(max, max).collect::<Vec<_>>(), [0..max]);
+        assert_eq!(diagnostic_chunks(max*2, max).last(), Some(2*(max-16)..2*max));
+    }
     ffi::CLASSES.set((true, false));
     let mut d = device(Paced::Off("old"), true);
     let mut cases = 0;
@@ -46,5 +63,5 @@ fn generated() {
     }
     let payloads=payloads(limit);
     let plans=messages(limit);
-    println!("{{\"plans\":{plans},\"payloads\":{payloads},\"cases\":{cases},\"quarantined\":{refused}}}");
+    println!("{{\"splits\":{splits},\"plans\":{plans},\"payloads\":{payloads},\"cases\":{cases},\"quarantined\":{refused}}}");
 }

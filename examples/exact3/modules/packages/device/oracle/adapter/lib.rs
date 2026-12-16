@@ -46,6 +46,7 @@ pub struct StaticDeviceInfo {
 }
 
 mod kernel;
+mod pieces;
 use kernel::*;
 pub fn schema() -> ModuleSchema {
     let mut dst = vec![0; 16384];
@@ -79,13 +80,15 @@ impl L1Reducer for DeviceReducer {
             }
             _ => (0, "", 0, serde_json::Value::Null),
         };
+        let mut table = pieces::Strings::default();
         let [session, durable, data] =
-            [&state.session, &state.durable, &payload].map(|v| serde_json::to_vec(v).unwrap());
-        let mut dst = vec![0; 1024 + 4 * (session.len() + durable.len() + data.len())];
+            [&state.session, &state.durable, &payload].map(|v| table.wire(v));
+        let estimate = session.len() + durable.len() + data.len();
+        let mut dst = vec![0; (1024 + 4 * estimate).min(pieces::MAX)];
         loop {
             let n = dev_step(
                 tag,
-                name.as_bytes(),
+                pieces::bounded(name),
                 id,
                 env.now_ms,
                 env.target.as_str().as_bytes(),
@@ -96,15 +99,10 @@ impl L1Reducer for DeviceReducer {
             )
             .unwrap();
             if n == u32::MAX {
-                dst.resize(dst.len() * 2, 0);
+                dst.resize(pieces::grow(dst.len(), 0), 0);
                 continue;
             }
-            // This is the typed projection of K output. A resumed Value can
-            // legitimately be nested more deeply than the text parser default.
-            let mut decoder = serde_json::Deserializer::from_slice(&dst[..n as usize]);
-            decoder.disable_recursion_limit();
-            let (session, effects) = Deserialize::deserialize(&mut decoder).unwrap();
-            decoder.end().unwrap();
+            let (session, effects) = table.decode(&dst[..n as usize]);
             return (
                 ReducerState {
                     session,
@@ -133,66 +131,74 @@ pub fn normalize_android_battery(level: f64, charging: bool, low: bool) -> Batte
     }
 }
 pub struct DeviceMonitorSession([u64; 11]);
-fn pack(v: &NetworkSnapshot) -> u64 {
-    v.connection as u64
-        | (v.is_internet_reachable.map_or(0, |x| 1 + x as u64) << 3)
-        | ((v.save_data as u64) << 5)
-        | ((v.expensive as u64) << 6)
-}
-fn unpack(v: u64) -> NetworkSnapshot {
+fn snapshot(r: DevReading) -> NetworkSnapshot {
     use ConnectionKind::*;
     NetworkSnapshot {
-        connection: [Unknown, None, Wifi, Cellular, Ethernet][(v & 7) as usize],
-        is_internet_reachable: [Option::None, Some(false), Some(true)][((v >> 3) & 3) as usize],
-        save_data: v & 32 != 0,
-        expensive: v & 64 != 0,
+        connection: [Unknown, None, Wifi, Cellular, Ethernet][r.connection as usize],
+        is_internet_reachable: [Option::None, Some(false), Some(true)][r.reachable as usize],
+        save_data: r.save != 0,
+        expensive: r.expensive != 0,
     }
+}
+fn unpack(v: u64) -> NetworkSnapshot {
+    let mut r = DevReading::default();
+    assert!(dev_tick(&mut [0; 11], &mut r, 10, 0, v).unwrap());
+    snapshot(r)
 }
 impl DeviceMonitorSession {
     pub fn new(mode: HostClockMode, start: u64) -> Self {
         let mut s = Self([0; 11]);
-        dev_monitor(&mut s.0, 0, start, mode as u64, 0).unwrap();
+        dev_tick(&mut s.0, &mut DevReading::default(), 0, start, mode as u64).unwrap();
         s
     }
     pub fn push_network(&mut self, now: u64, v: NetworkSnapshot) {
-        dev_monitor(&mut self.0, 1, now, pack(&v), 0).unwrap();
+        let mut r = DevReading {
+            connection: v.connection as u32,
+            reachable: v.is_internet_reachable.map_or(0, |x| 1 + x as u32),
+            save: v.save_data as u32,
+            expensive: v.expensive as u32,
+            ..Default::default()
+        };
+        dev_tick(&mut self.0, &mut r, 1, now, 0).unwrap();
     }
     pub fn push_battery(&mut self, now: u64, v: BatterySnapshot) {
-        dev_monitor(
-            &mut self.0,
-            2,
-            now,
-            v.level.to_bits(),
-            v.charging as u64 + 2 * v.low_power_mode as u64,
-        )
-        .unwrap();
+        let mut r = DevReading {
+            level: v.level.to_bits(),
+            charging: v.charging as u32,
+            low: v.low_power_mode as u32,
+            ..Default::default()
+        };
+        dev_tick(&mut self.0, &mut r, 2, now, 0).unwrap();
     }
-    fn read(&self, op: u32, now: u64) -> bool {
-        dev_monitor(&mut self.0.clone(), op, now, 0, 0).unwrap() != 0
+    fn observe(&mut self, op: u32, now: u64) -> Option<DevReading> {
+        let mut r = DevReading::default();
+        dev_tick(&mut self.0, &mut r, op, now, 0)
+            .unwrap()
+            .then_some(r)
     }
     pub fn settled_network(&self, now: u64) -> Option<NetworkSnapshot> {
-        self.read(3, now).then(|| unpack(self.0[4]))
+        Self(self.0).observe(3, now).map(snapshot)
     }
     pub fn is_settled(&self) -> bool {
-        self.read(4, 0)
+        Self(self.0).observe(4, 0).is_some()
     }
     pub fn poll_network_clock(&mut self, now: u64) -> Option<NetworkSnapshot> {
-        (dev_monitor(&mut self.0, 5, now, 0, 0).unwrap() != 0).then(|| unpack(self.0[4]))
+        self.observe(5, now).map(snapshot)
     }
     pub fn poll_battery_clock(&mut self, now: u64) -> Option<BatterySnapshot> {
-        (dev_monitor(&mut self.0, 6, now, 0, 0).unwrap() != 0).then(|| BatterySnapshot {
-            level: f64::from_bits(self.0[5]),
-            charging: self.0[6] & 1 != 0,
-            low_power_mode: self.0[6] & 2 != 0,
+        self.observe(6, now).map(|r| BatterySnapshot {
+            level: f64::from_bits(r.level),
+            charging: r.charging != 0,
+            low_power_mode: r.low != 0,
         })
     }
     pub fn network_armed_deadline(&self) -> Option<u64> {
-        self.read(7, 0).then_some(self.0[8])
+        Self(self.0).observe(7, 0).map(|r| r.deadline)
     }
     pub fn destroy(&mut self) {
-        dev_monitor(&mut self.0, 8, 0, 0, 0).unwrap();
+        self.observe(8, 0);
     }
     pub fn is_destroyed(&self) -> bool {
-        self.read(9, 0)
+        Self(self.0).observe(9, 0).is_some()
     }
 }

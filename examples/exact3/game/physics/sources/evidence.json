@@ -4,38 +4,6 @@
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "commands": [
     {
-      "command": "$LASER verify ps.lsrk --lean --json",
-      "exit": 0
-    },
-    {
-      "command": "$LASER build ps.lsrk --release --lean --emit-abi abi --static-lib libps.a",
-      "exit": 0
-    },
-    {
-      "command": "$LASER build ps.lsrk --release --lean --target=wasm32 -o ps.wasm",
-      "exit": 0
-    },
-    {
-      "command": "$LASER test suite.lsrk --json",
-      "exit": 0
-    },
-    {
-      "command": "node oracle/wasm.js oracle/windows.bin",
-      "exit": 0
-    },
-    {
-      "command": "node oracle/wasm.js oracle/zero.bin",
-      "exit": 0
-    },
-    {
-      "command": "$LASER build suitewasm.lsrk --release --lean --target=wasm32 -o suite.wasm",
-      "exit": 0
-    },
-    {
-      "command": "node oracle/suite.js",
-      "exit": 0
-    },
-    {
       "command": "rustc --version",
       "exit": 0
     },
@@ -65,11 +33,60 @@
       "ignored": 0
     },
     {
+      "command": "rustc --edition 2021 -O oracle/tie_probe.rs -o tie_probe",
+      "exit": 0
+    },
+    {
+      "command": "./tie_probe",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify ps.lsrk --lean --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build ps.lsrk --release --lean --emit-abi abi --static-lib libps.a",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build ps.lsrk --release --lean --target=wasm32 -o ps.wasm",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test suite.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/wasm.js oracle/windows.bin",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/wasm.js target-zero.bin",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test opposite.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test w9.lsrk --json",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_audit_w9"
+      ]
+    },
+    {
+      "command": "$LASER build suitewasm.lsrk --release --lean --target=wasm32 -o suite.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/suite.js",
+      "exit": 0
+    },
+    {
       "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
-        "test_ps_batch_448",
-        "test_ps_batch_512",
         "test_ps_batch_576"
       ],
       "change": [
@@ -94,8 +111,6 @@
       "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
-        "test_ps_batch_384",
-        "test_ps_batch_448",
         "test_ps_batch_512"
       ],
       "change": [
@@ -112,8 +127,8 @@
         "test_ps_batch_320"
       ],
       "change": [
-        "ps_min(a: a.lo.x",
-        "ps_max(a: a.lo.x"
+        "gm_min(a: a.lo.x",
+        "gm_max(a: a.lo.x"
       ]
     },
     {
@@ -799,7 +814,6 @@
       "exit": 1,
       "refused_by": [
         "test_ps_batch_320",
-        "test_ps_batch_512",
         "test_ps_batch_640"
       ],
       "change": [
@@ -1073,6 +1087,67 @@
       ]
     },
     {
+      "command": "$LASER test mutant.lsrk --json",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_audit_w9"
+      ],
+      "change": [
+        "pub fn gm_min(a, b: f32) -> f32:\n\tif a==b:",
+        "pub fn gm_min(a, b: f32) -> f32:\n\tif a!=a: return f32_from_bits(f32_to_bits(a)|f32_to_bits(b))\n\tif a==b:"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test mutant.lsrk --json",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_zero_words",
+        "test_ps_batch_384",
+        "test_ps_batch_448"
+      ],
+      "change": [
+        "pub fn gm_max(a, b: f32) -> f32:\n\tif a==b:",
+        "pub fn gm_max(a, b: f32) -> f32:\n\tif a!=a: return f32_from_bits(f32_to_bits(a)&f32_to_bits(b))\n\tif a==b:"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk --json",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_mover_frontier"
+      ],
+      "change": [
+        "let advance=tag==1 and moving",
+        "let advance=tag==1 or moving"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk --json",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_mover_frontier"
+      ],
+      "change": [
+        "if ids.len>=n:",
+        "if ids.len>n:"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk --json",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_mover_frontier"
+      ],
+      "change": [
+        "if moving: return PS_NONE|as_u64(n)",
+        "if moving: return as_u64(n)"
+      ]
+    },
+    {
       "command": "cargo rustc --offline --locked --profile dev -p exact-game-physics-sources --example adapter_probe -- -L $WORK -lstatic=ps",
       "exit": 0
     },
@@ -1127,22 +1202,27 @@
     {
       "command": "cargo run --offline --locked --profile test -p exact-game-physics-3d --example ps_binding",
       "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked --profile test -p exact-game-physics-3d --example ps_binding",
+      "exit": 0
     }
   ],
-  "base_snapshot": "007",
-  "zero_vectors": 4,
-  "zero_sha256": "7a3d8f6a5fc093742308166a2487b4395dc9c1d7696db6f216b1f4da8fffad5f",
-  "window_vectors": 1162,
-  "k_sha256": "e5a8347e6d00a4baf31ff1fc5d2402a0e272fd2e9ef0efdc19ea69b3a5dad9a6",
-  "vectors_sha256": "a38294f772a1471217fb2c3db031a79dc194fae33ddc80bba7fe14051f2c4171",
-  "rows_sha256": "0184a108f10458821bc03b9c3b5d1db3212443c0464261c2ba040de6505708d6",
-  "lean": {
-    "approved": 493,
-    "residual": 504
+  "sweeps": {
+    "sha256": "8a2aed3c4b43042448fa46310529a98b5d345eb4760b9b245c9ac616921e11b3",
+    "samples": {
+      "frontier": {
+        "refused": 28,
+        "SURVIVED": 1
+      },
+      "windows": {
+        "refused": 39,
+        "SURVIVED": 1
+      }
+    }
   },
-  "three_arm_tests": 168,
-  "wasm_rows": 1162,
-  "wasm_tests": 168,
+  "base_snapshot": "007",
+  "right_tie": false,
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "kernel_tests": 2,
   "hook_tests": 2,
@@ -1151,7 +1231,71 @@
   "saved_tests": 13,
   "attempt_tests": 8,
   "route_tests": 10,
-  "mutants_refused": 86,
+  "rust_zero_sha256": [
+    "71c8410d919c50621706e916e5c97ec095b9390639fd297a1abbde47bd806430",
+    "71c8410d919c50621706e916e5c97ec095b9390639fd297a1abbde47bd806430"
+  ],
+  "host_zero_rows": 16,
+  "zero_probe": {
+    "optimized": [
+      [
+        0,
+        0
+      ],
+      [
+        2147483648,
+        0
+      ],
+      [
+        2147483648,
+        0
+      ],
+      [
+        2147483648,
+        2147483648
+      ]
+    ],
+    "consumer": [
+      [
+        0,
+        0
+      ],
+      [
+        2147483648,
+        0
+      ],
+      [
+        2147483648,
+        0
+      ],
+      [
+        2147483648,
+        2147483648
+      ]
+    ],
+    "agree": true
+  },
+  "zero_vectors": 16,
+  "zero_sha256": "71c8410d919c50621706e916e5c97ec095b9390639fd297a1abbde47bd806430",
+  "window_vectors": 1548,
+  "k_sha256": "774b87e9686aab32d4c07250f55d65e5685e9557d015fc11b7e94bd28ceeeaa7",
+  "vectors_sha256": "2f13295ae71498c8113f9e11a679dd68cec3d0302e0a190ce61c795adabf0ea7",
+  "rows_sha256": "0184a108f10458821bc03b9c3b5d1db3212443c0464261c2ba040de6505708d6",
+  "lean": {
+    "approved": 493,
+    "residual": 512
+  },
+  "three_arm_tests": 177,
+  "wasm_rows": 1548,
+  "opposite_tie_tests": 4,
+  "opposite_rows": 16,
+  "opposite_sha256": "ba8721d1f143495399f5e24e134002b20f5e401ac0d897c044b64d1abc247f8f",
+  "audit_w9": [
+    "test_ps_audit_w9"
+  ],
+  "wasm_tests": 177,
+  "mutants_refused": 91,
+  "named_inputs_sha256": "b70fb021de2b3f4140f62fb3faf3f1910f144ce793991d290dd933df2d2cdad2",
   "ordered_index": {
     "owner_skips": [
       "ps_travel_bound",
@@ -1167,41 +1311,55 @@
       "ps_add_polygon",
       "ps_directions",
       "ps_saved_step",
+      "ps_frontier",
       "ps_validate"
+    ],
+    "entry_skips": [
+      "ps_change",
+      "ps_face_platform",
+      "ps_high",
+      "ps_omitted",
+      "ps_patches",
+      "ps_peer",
+      "ps_release",
+      "ps_reopen",
+      "ps_retire",
+      "ps_stage",
+      "ps_wake"
     ],
     "travel": 6144,
     "scaling_ns": [
       {
         "n": 200,
-        "order": 96042,
-        "pair_swaps": 10542,
-        "unique": 4125,
-        "intern": 4000,
-        "valid": 24375
+        "order": 10208,
+        "pair_swaps": 9209,
+        "unique": 3875,
+        "intern": 3833,
+        "valid": 24500
       },
       {
         "n": 1000,
-        "order": 51667,
-        "pair_swaps": 52959,
-        "unique": 16958,
-        "intern": 19792,
-        "valid": 150208
+        "order": 51166,
+        "pair_swaps": 53083,
+        "unique": 17292,
+        "intern": 20000,
+        "valid": 151042
       },
       {
         "n": 4000,
-        "order": 262833,
-        "pair_swaps": 1970542,
-        "unique": 628000,
-        "intern": 85542,
-        "valid": 756625
+        "order": 300917,
+        "pair_swaps": 264083,
+        "unique": 79250,
+        "intern": 68000,
+        "valid": 748875
       },
       {
         "n": 16000,
-        "order": 1384542,
-        "pair_swaps": 2390417,
-        "unique": 375375,
-        "intern": 333958,
-        "valid": 4318042
+        "order": 1391542,
+        "pair_swaps": 1515875,
+        "unique": 380209,
+        "intern": 359375,
+        "valid": 4801166
       }
     ],
     "accepted": 313523,
@@ -1338,359 +1496,60 @@
   },
   "same_outcomes_and_assertions": true,
   "skip": {
-    "ps_handle": {
+    "ps_add_polygon": {
       "binary": "source_ground-c205eca56c8ffa28",
       "exit": 101,
       "failed": [
-        "judge::a_jump_into_a_closed_tile_refuses_before_settlement",
-        "judge::a_jump_renews_a_pair_at_its_destination_without_reusing_support",
-        "judge::a_refusal_during_listing_or_the_rigid_solve_can_retry_the_same_pending_write",
-        "judge::an_advancing_source_meets_a_stationary_prescribed_body_on_its_path",
-        "judge::an_impact_can_send_a_second_body_into_a_source_outside_its_first_leaf",
-        "judge::implicit_source_rows_and_selected_geometry_obey_the_rigid_limits",
-        "judge::one_patch_can_support_a_bridge_over_a_hole_and_leave_the_hole_open",
-        "judge::prescribed::a_carried_tile_meets_an_ordinary_static_mesh",
-        "judge::prescribed::a_dynamic_squeeze_names_its_two_terrain_roots",
-        "judge::prescribed::two_registered_terrains_meet_on_their_prescribed_paths",
-        "judge::refusal::every_source_refusal_keeps_its_payload_and_the_nonempty_budget",
-        "judge::refusal::patch_rows_share_the_accepted_map_limit_with_manifolds",
-        "judge::refusal::provenance_domain_and_a_nonrigid_path_refuse_before_publication",
-        "judge::refusal_after_an_earlier_source_keeps_both_records_and_the_shared_budget",
-        "judge::rest::a_replaced_receipt_or_released_slot_takes_a_fresh_approach",
-        "judge::rest::cleared_manifolds_release_the_saved_names",
-        "judge::rest::corners::distant_exposed_corners_keep_the_fresh_endpoints_names_and_seeds",
-        "judge::rest::resting_ground_survives_revision_and_travel",
-        "judge::rest::seeded_removal_of_the_resting_support",
-        "judge::seeded_closed_platform_stops_the_draw_from_below",
-        "judge::source_ground_laws",
-        "judge::the_child_owns_the_contact_and_its_kinematic_root_owns_the_travel",
-        "judge::the_game_can_lend_a_source_and_settle_its_shared_record_after_acceptance",
-        "judge::the_middle_of_a_turn_can_strike_a_sleeping_body_outside_both_endpoints",
-        "pending_source_edits_continue_live_forked_and_loaded",
-        "work::a_kept_height_receipt_needs_no_cell_visits_asleep",
-        "work::a_local_write_counts_only_its_neighbours_and_one_body",
-        "work::an_asleep_1024_by_1024_height_field",
-        "work::one_write_in_a_million_tiles"
+        "judge::prescribed::a_carried_tile_meets_an_ordinary_static_mesh"
       ]
     },
-    "ps_tag": {
+    "ps_agrees": {
       "binary": "source_ground-c205eca56c8ffa28",
       "exit": 101,
       "failed": [
-        "judge::a_jump_into_a_closed_tile_refuses_before_settlement",
-        "judge::a_jump_renews_a_pair_at_its_destination_without_reusing_support",
-        "judge::a_refusal_during_listing_or_the_rigid_solve_can_retry_the_same_pending_write",
-        "judge::an_advancing_source_meets_a_stationary_prescribed_body_on_its_path",
-        "judge::an_impact_can_send_a_second_body_into_a_source_outside_its_first_leaf",
-        "judge::implicit_source_rows_and_selected_geometry_obey_the_rigid_limits",
-        "judge::one_patch_can_support_a_bridge_over_a_hole_and_leave_the_hole_open",
-        "judge::prescribed::a_carried_tile_meets_an_ordinary_static_mesh",
-        "judge::prescribed::a_dynamic_squeeze_names_its_two_terrain_roots",
-        "judge::prescribed::two_registered_terrains_meet_on_their_prescribed_paths",
-        "judge::refusal::every_source_refusal_keeps_its_payload_and_the_nonempty_budget",
-        "judge::refusal::patch_rows_share_the_accepted_map_limit_with_manifolds",
-        "judge::refusal::provenance_domain_and_a_nonrigid_path_refuse_before_publication",
-        "judge::refusal_after_an_earlier_source_keeps_both_records_and_the_shared_budget",
-        "judge::rest::a_replaced_receipt_or_released_slot_takes_a_fresh_approach",
-        "judge::rest::cleared_manifolds_release_the_saved_names",
-        "judge::rest::corners::distant_exposed_corners_keep_the_fresh_endpoints_names_and_seeds",
-        "judge::rest::resting_ground_survives_revision_and_travel",
-        "judge::rest::seeded_removal_of_the_resting_support",
-        "judge::seeded_closed_platform_stops_the_draw_from_below",
-        "judge::source_ground_laws",
-        "judge::the_child_owns_the_contact_and_its_kinematic_root_owns_the_travel",
-        "judge::the_middle_of_a_turn_can_strike_a_sleeping_body_outside_both_endpoints",
-        "pending_source_edits_continue_live_forked_and_loaded",
-        "work::a_kept_height_receipt_needs_no_cell_visits_asleep",
-        "work::an_asleep_1024_by_1024_height_field"
+        "judge::a_jump_into_a_closed_tile_refuses_before_settlement"
       ]
     },
-    "ps_failure": {
+    "ps_ancestor": {
       "binary": "source_ground-c205eca56c8ffa28",
       "exit": 101,
       "failed": [
-        "judge::a_jump_into_a_closed_tile_refuses_before_settlement",
-        "judge::a_refusal_during_listing_or_the_rigid_solve_can_retry_the_same_pending_write",
-        "judge::an_advancing_source_meets_a_stationary_prescribed_body_on_its_path",
-        "judge::an_impact_can_send_a_second_body_into_a_source_outside_its_first_leaf",
-        "judge::implicit_source_rows_and_selected_geometry_obey_the_rigid_limits",
-        "judge::prescribed::a_carried_tile_meets_an_ordinary_static_mesh",
-        "judge::prescribed::a_dynamic_squeeze_names_its_two_terrain_roots",
-        "judge::prescribed::two_registered_terrains_meet_on_their_prescribed_paths",
-        "judge::refusal::every_source_refusal_keeps_its_payload_and_the_nonempty_budget",
-        "judge::refusal::patch_rows_share_the_accepted_map_limit_with_manifolds",
-        "judge::refusal::provenance_domain_and_a_nonrigid_path_refuse_before_publication",
-        "judge::refusal_after_an_earlier_source_keeps_both_records_and_the_shared_budget",
-        "judge::source_ground_laws",
-        "judge::the_child_owns_the_contact_and_its_kinematic_root_owns_the_travel",
-        "work::a_kept_height_receipt_needs_no_cell_visits_asleep",
-        "work::an_asleep_1024_by_1024_height_field"
-      ]
-    },
-    "ps_open": {
-      "binary": "source_ground-c205eca56c8ffa28",
-      "exit": 101,
-      "failed": [
-        "judge::a_jump_into_a_closed_tile_refuses_before_settlement",
-        "judge::a_jump_renews_a_pair_at_its_destination_without_reusing_support",
-        "judge::a_refusal_during_listing_or_the_rigid_solve_can_retry_the_same_pending_write",
-        "judge::an_advancing_source_meets_a_stationary_prescribed_body_on_its_path",
-        "judge::an_impact_can_send_a_second_body_into_a_source_outside_its_first_leaf",
-        "judge::implicit_source_rows_and_selected_geometry_obey_the_rigid_limits",
-        "judge::one_patch_can_support_a_bridge_over_a_hole_and_leave_the_hole_open",
-        "judge::prescribed::a_carried_tile_meets_an_ordinary_static_mesh",
-        "judge::prescribed::a_dynamic_squeeze_names_its_two_terrain_roots",
-        "judge::prescribed::two_registered_terrains_meet_on_their_prescribed_paths",
-        "judge::refusal::every_source_refusal_keeps_its_payload_and_the_nonempty_budget",
-        "judge::refusal::patch_rows_share_the_accepted_map_limit_with_manifolds",
-        "judge::refusal::provenance_domain_and_a_nonrigid_path_refuse_before_publication",
-        "judge::refusal_after_an_earlier_source_keeps_both_records_and_the_shared_budget",
-        "judge::rest::a_replaced_receipt_or_released_slot_takes_a_fresh_approach",
-        "judge::rest::cleared_manifolds_release_the_saved_names",
-        "judge::rest::corners::distant_exposed_corners_keep_the_fresh_endpoints_names_and_seeds",
-        "judge::rest::resting_ground_survives_revision_and_travel",
-        "judge::rest::seeded_removal_of_the_resting_support",
-        "judge::seeded_closed_platform_stops_the_draw_from_below",
-        "judge::source_ground_laws",
-        "judge::the_child_owns_the_contact_and_its_kinematic_root_owns_the_travel",
-        "judge::the_game_can_lend_a_source_and_settle_its_shared_record_after_acceptance",
-        "judge::the_middle_of_a_turn_can_strike_a_sleeping_body_outside_both_endpoints",
-        "pending_source_edits_continue_live_forked_and_loaded",
-        "work::a_kept_height_receipt_needs_no_cell_visits_asleep",
-        "work::a_local_write_counts_only_its_neighbours_and_one_body",
-        "work::an_asleep_1024_by_1024_height_field",
-        "work::one_write_in_a_million_tiles"
+        "judge::the_child_owns_the_contact_and_its_kinematic_root_owns_the_travel"
       ]
     },
     "ps_answer": {
       "binary": "source_ground-c205eca56c8ffa28",
       "exit": 101,
       "failed": [
-        "judge::a_jump_into_a_closed_tile_refuses_before_settlement",
-        "judge::a_jump_renews_a_pair_at_its_destination_without_reusing_support",
-        "judge::a_refusal_during_listing_or_the_rigid_solve_can_retry_the_same_pending_write",
-        "judge::an_advancing_source_meets_a_stationary_prescribed_body_on_its_path",
-        "judge::an_impact_can_send_a_second_body_into_a_source_outside_its_first_leaf",
-        "judge::implicit_source_rows_and_selected_geometry_obey_the_rigid_limits",
-        "judge::one_patch_can_support_a_bridge_over_a_hole_and_leave_the_hole_open",
-        "judge::prescribed::a_carried_tile_meets_an_ordinary_static_mesh",
-        "judge::prescribed::a_dynamic_squeeze_names_its_two_terrain_roots",
-        "judge::prescribed::two_registered_terrains_meet_on_their_prescribed_paths",
-        "judge::refusal::every_source_refusal_keeps_its_payload_and_the_nonempty_budget",
-        "judge::refusal::patch_rows_share_the_accepted_map_limit_with_manifolds",
-        "judge::refusal::provenance_domain_and_a_nonrigid_path_refuse_before_publication",
-        "judge::refusal_after_an_earlier_source_keeps_both_records_and_the_shared_budget",
-        "judge::rest::a_replaced_receipt_or_released_slot_takes_a_fresh_approach",
-        "judge::rest::cleared_manifolds_release_the_saved_names",
-        "judge::rest::corners::distant_exposed_corners_keep_the_fresh_endpoints_names_and_seeds",
-        "judge::rest::resting_ground_survives_revision_and_travel",
-        "judge::rest::seeded_removal_of_the_resting_support",
-        "judge::seeded_closed_platform_stops_the_draw_from_below",
-        "judge::source_ground_laws",
-        "judge::the_child_owns_the_contact_and_its_kinematic_root_owns_the_travel",
-        "judge::the_game_can_lend_a_source_and_settle_its_shared_record_after_acceptance",
-        "judge::the_middle_of_a_turn_can_strike_a_sleeping_body_outside_both_endpoints",
-        "pending_source_edits_continue_live_forked_and_loaded",
-        "work::a_kept_height_receipt_needs_no_cell_visits_asleep",
-        "work::a_local_write_counts_only_its_neighbours_and_one_body",
-        "work::an_asleep_1024_by_1024_height_field",
-        "work::one_write_in_a_million_tiles"
+        "judge::a_jump_into_a_closed_tile_refuses_before_settlement"
       ]
     },
-    "ps_settle": {
+    "ps_begin": {
       "binary": "source_ground-c205eca56c8ffa28",
       "exit": 101,
       "failed": [
-        "judge::a_refusal_during_listing_or_the_rigid_solve_can_retry_the_same_pending_write",
-        "pending_source_edits_continue_live_forked_and_loaded"
+        "judge::a_jump_into_a_closed_tile_refuses_before_settlement"
       ]
     },
-    "ps_install": {
+    "ps_candidate": {
       "binary": "source_ground-c205eca56c8ffa28",
       "exit": 101,
       "failed": [
-        "judge::a_jump_into_a_closed_tile_refuses_before_settlement",
-        "judge::a_jump_renews_a_pair_at_its_destination_without_reusing_support",
-        "judge::a_refusal_during_listing_or_the_rigid_solve_can_retry_the_same_pending_write",
-        "judge::an_advancing_source_meets_a_stationary_prescribed_body_on_its_path",
-        "judge::an_impact_can_send_a_second_body_into_a_source_outside_its_first_leaf",
-        "judge::implicit_source_rows_and_selected_geometry_obey_the_rigid_limits",
-        "judge::one_patch_can_support_a_bridge_over_a_hole_and_leave_the_hole_open",
-        "judge::prescribed::a_carried_tile_meets_an_ordinary_static_mesh",
-        "judge::prescribed::a_dynamic_squeeze_names_its_two_terrain_roots",
-        "judge::prescribed::two_registered_terrains_meet_on_their_prescribed_paths",
-        "judge::refusal::every_source_refusal_keeps_its_payload_and_the_nonempty_budget",
-        "judge::refusal::patch_rows_share_the_accepted_map_limit_with_manifolds",
-        "judge::refusal::provenance_domain_and_a_nonrigid_path_refuse_before_publication",
-        "judge::refusal_after_an_earlier_source_keeps_both_records_and_the_shared_budget",
-        "judge::rest::a_replaced_receipt_or_released_slot_takes_a_fresh_approach",
-        "judge::rest::cleared_manifolds_release_the_saved_names",
-        "judge::rest::corners::distant_exposed_corners_keep_the_fresh_endpoints_names_and_seeds",
-        "judge::rest::resting_ground_survives_revision_and_travel",
-        "judge::rest::seeded_removal_of_the_resting_support",
-        "judge::seeded_closed_platform_stops_the_draw_from_below",
-        "judge::seeded_missing_ground",
-        "judge::source_ground_laws",
-        "judge::the_child_owns_the_contact_and_its_kinematic_root_owns_the_travel",
-        "judge::the_game_can_lend_a_source_and_settle_its_shared_record_after_acceptance",
-        "judge::the_middle_of_a_turn_can_strike_a_sleeping_body_outside_both_endpoints",
-        "pending_source_edits_continue_live_forked_and_loaded",
-        "work::a_kept_height_receipt_needs_no_cell_visits_asleep",
-        "work::a_local_write_counts_only_its_neighbours_and_one_body",
-        "work::an_asleep_1024_by_1024_height_field",
-        "work::one_write_in_a_million_tiles"
+        "judge::a_jump_into_a_closed_tile_refuses_before_settlement"
       ]
     },
-    "ps_tick": {
+    "ps_closed": {
       "binary": "source_ground-c205eca56c8ffa28",
       "exit": 101,
       "failed": [
-        "judge::a_jump_into_a_closed_tile_refuses_before_settlement",
-        "judge::a_jump_renews_a_pair_at_its_destination_without_reusing_support",
-        "judge::a_refusal_during_listing_or_the_rigid_solve_can_retry_the_same_pending_write",
-        "judge::an_advancing_source_meets_a_stationary_prescribed_body_on_its_path",
-        "judge::an_impact_can_send_a_second_body_into_a_source_outside_its_first_leaf",
-        "judge::implicit_source_rows_and_selected_geometry_obey_the_rigid_limits",
-        "judge::one_patch_can_support_a_bridge_over_a_hole_and_leave_the_hole_open",
-        "judge::prescribed::a_carried_tile_meets_an_ordinary_static_mesh",
-        "judge::prescribed::a_dynamic_squeeze_names_its_two_terrain_roots",
-        "judge::prescribed::two_registered_terrains_meet_on_their_prescribed_paths",
-        "judge::refusal::every_source_refusal_keeps_its_payload_and_the_nonempty_budget",
-        "judge::refusal::patch_rows_share_the_accepted_map_limit_with_manifolds",
-        "judge::refusal::provenance_domain_and_a_nonrigid_path_refuse_before_publication",
-        "judge::refusal_after_an_earlier_source_keeps_both_records_and_the_shared_budget",
-        "judge::rest::a_replaced_receipt_or_released_slot_takes_a_fresh_approach",
-        "judge::rest::cleared_manifolds_release_the_saved_names",
-        "judge::rest::corners::distant_exposed_corners_keep_the_fresh_endpoints_names_and_seeds",
-        "judge::rest::resting_ground_survives_revision_and_travel",
-        "judge::rest::seeded_removal_of_the_resting_support",
-        "judge::seeded_closed_platform_stops_the_draw_from_below",
-        "judge::source_ground_laws",
-        "judge::the_child_owns_the_contact_and_its_kinematic_root_owns_the_travel",
-        "judge::the_game_can_lend_a_source_and_settle_its_shared_record_after_acceptance",
-        "judge::the_middle_of_a_turn_can_strike_a_sleeping_body_outside_both_endpoints",
-        "pending_source_edits_continue_live_forked_and_loaded",
-        "work::a_kept_height_receipt_needs_no_cell_visits_asleep",
-        "work::a_local_write_counts_only_its_neighbours_and_one_body",
-        "work::an_asleep_1024_by_1024_height_field",
-        "work::one_write_in_a_million_tiles"
+        "judge::prescribed::two_registered_terrains_meet_on_their_prescribed_paths"
       ]
     },
-    "ps_register": {
+    "ps_continuous": {
       "binary": "source_ground-c205eca56c8ffa28",
       "exit": 101,
       "failed": [
-        "judge::a_jump_into_a_closed_tile_refuses_before_settlement",
-        "judge::a_jump_renews_a_pair_at_its_destination_without_reusing_support",
-        "judge::a_refusal_during_listing_or_the_rigid_solve_can_retry_the_same_pending_write",
-        "judge::an_advancing_source_meets_a_stationary_prescribed_body_on_its_path",
-        "judge::an_impact_can_send_a_second_body_into_a_source_outside_its_first_leaf",
-        "judge::implicit_source_rows_and_selected_geometry_obey_the_rigid_limits",
-        "judge::one_patch_can_support_a_bridge_over_a_hole_and_leave_the_hole_open",
-        "judge::prescribed::a_carried_tile_meets_an_ordinary_static_mesh",
-        "judge::prescribed::a_dynamic_squeeze_names_its_two_terrain_roots",
-        "judge::prescribed::two_registered_terrains_meet_on_their_prescribed_paths",
-        "judge::refusal::every_source_refusal_keeps_its_payload_and_the_nonempty_budget",
-        "judge::refusal::patch_rows_share_the_accepted_map_limit_with_manifolds",
-        "judge::refusal::provenance_domain_and_a_nonrigid_path_refuse_before_publication",
-        "judge::refusal_after_an_earlier_source_keeps_both_records_and_the_shared_budget",
-        "judge::rest::a_replaced_receipt_or_released_slot_takes_a_fresh_approach",
-        "judge::rest::cleared_manifolds_release_the_saved_names",
-        "judge::rest::corners::distant_exposed_corners_keep_the_fresh_endpoints_names_and_seeds",
-        "judge::rest::resting_ground_survives_revision_and_travel",
-        "judge::rest::seeded_removal_of_the_resting_support",
-        "judge::seeded_closed_platform_stops_the_draw_from_below",
-        "judge::seeded_missing_ground",
-        "judge::source_ground_laws",
-        "judge::the_child_owns_the_contact_and_its_kinematic_root_owns_the_travel",
-        "judge::the_game_can_lend_a_source_and_settle_its_shared_record_after_acceptance",
-        "judge::the_middle_of_a_turn_can_strike_a_sleeping_body_outside_both_endpoints",
-        "work::a_kept_height_receipt_needs_no_cell_visits_asleep",
-        "work::a_local_write_counts_only_its_neighbours_and_one_body",
-        "work::an_asleep_1024_by_1024_height_field",
-        "work::one_write_in_a_million_tiles"
-      ]
-    },
-    "ps_kernel": {
-      "binary": "source_ground-c205eca56c8ffa28",
-      "exit": 101,
-      "failed": [
-        "judge::a_jump_into_a_closed_tile_refuses_before_settlement",
-        "judge::a_jump_renews_a_pair_at_its_destination_without_reusing_support",
-        "judge::a_refusal_during_listing_or_the_rigid_solve_can_retry_the_same_pending_write",
-        "judge::an_advancing_source_meets_a_stationary_prescribed_body_on_its_path",
-        "judge::an_impact_can_send_a_second_body_into_a_source_outside_its_first_leaf",
-        "judge::implicit_source_rows_and_selected_geometry_obey_the_rigid_limits",
-        "judge::one_patch_can_support_a_bridge_over_a_hole_and_leave_the_hole_open",
-        "judge::prescribed::a_carried_tile_meets_an_ordinary_static_mesh",
-        "judge::prescribed::a_dynamic_squeeze_names_its_two_terrain_roots",
-        "judge::prescribed::two_registered_terrains_meet_on_their_prescribed_paths",
-        "judge::refusal::every_source_refusal_keeps_its_payload_and_the_nonempty_budget",
-        "judge::refusal::patch_rows_share_the_accepted_map_limit_with_manifolds",
-        "judge::refusal::provenance_domain_and_a_nonrigid_path_refuse_before_publication",
-        "judge::refusal_after_an_earlier_source_keeps_both_records_and_the_shared_budget",
-        "judge::rest::a_replaced_receipt_or_released_slot_takes_a_fresh_approach",
-        "judge::rest::cleared_manifolds_release_the_saved_names",
-        "judge::rest::corners::distant_exposed_corners_keep_the_fresh_endpoints_names_and_seeds",
-        "judge::rest::resting_ground_survives_revision_and_travel",
-        "judge::rest::seeded_removal_of_the_resting_support",
-        "judge::seeded_closed_platform_stops_the_draw_from_below",
-        "judge::seeded_missing_ground",
-        "judge::source_ground_laws",
-        "judge::the_child_owns_the_contact_and_its_kinematic_root_owns_the_travel",
-        "judge::the_game_can_lend_a_source_and_settle_its_shared_record_after_acceptance",
-        "judge::the_middle_of_a_turn_can_strike_a_sleeping_body_outside_both_endpoints",
-        "pending_source_edits_continue_live_forked_and_loaded",
-        "work::a_kept_height_receipt_needs_no_cell_visits_asleep",
-        "work::a_local_write_counts_only_its_neighbours_and_one_body",
-        "work::an_asleep_1024_by_1024_height_field",
-        "work::one_write_in_a_million_tiles"
-      ]
-    },
-    "ps_empty": {
-      "binary": "source_ground-c205eca56c8ffa28",
-      "exit": 101,
-      "failed": [
-        "judge::an_impact_can_send_a_second_body_into_a_source_outside_its_first_leaf",
-        "judge::seeded_missing_ground",
-        "judge::source_ground_laws"
-      ]
-    },
-    "ps_ends": {
-      "binary": "source_ground-c205eca56c8ffa28",
-      "exit": 101,
-      "failed": [
-        "judge::a_jump_renews_a_pair_at_its_destination_without_reusing_support",
-        "judge::a_refusal_during_listing_or_the_rigid_solve_can_retry_the_same_pending_write",
-        "judge::an_advancing_source_meets_a_stationary_prescribed_body_on_its_path",
-        "judge::an_impact_can_send_a_second_body_into_a_source_outside_its_first_leaf",
-        "judge::one_patch_can_support_a_bridge_over_a_hole_and_leave_the_hole_open",
-        "judge::prescribed::a_carried_tile_meets_an_ordinary_static_mesh",
-        "judge::prescribed::a_dynamic_squeeze_names_its_two_terrain_roots",
-        "judge::prescribed::two_registered_terrains_meet_on_their_prescribed_paths",
-        "judge::refusal::patch_rows_share_the_accepted_map_limit_with_manifolds",
-        "judge::rest::a_replaced_receipt_or_released_slot_takes_a_fresh_approach",
-        "judge::rest::cleared_manifolds_release_the_saved_names",
-        "judge::rest::corners::distant_exposed_corners_keep_the_fresh_endpoints_names_and_seeds",
-        "judge::rest::resting_ground_survives_revision_and_travel",
-        "judge::rest::seeded_removal_of_the_resting_support",
-        "judge::seeded_closed_platform_stops_the_draw_from_below",
-        "judge::seeded_missing_ground",
-        "judge::source_ground_laws",
-        "judge::the_child_owns_the_contact_and_its_kinematic_root_owns_the_travel",
-        "judge::the_middle_of_a_turn_can_strike_a_sleeping_body_outside_both_endpoints",
-        "pending_source_edits_continue_live_forked_and_loaded",
-        "work::a_kept_height_receipt_needs_no_cell_visits_asleep",
-        "work::a_local_write_counts_only_its_neighbours_and_one_body",
-        "work::an_asleep_1024_by_1024_height_field",
-        "work::one_write_in_a_million_tiles"
-      ]
-    },
-    "ps_persistent": {
-      "binary": "ordinary_probe",
-      "exit": 101,
-      "failed": [
-        "ordinary_persistent"
+        "judge::a_jump_renews_a_pair_at_its_destination_without_reusing_support"
       ]
     },
     "ps_depth": {
@@ -1700,6 +1559,90 @@
         "judge::one_patch_can_support_a_bridge_over_a_hole_and_leave_the_hole_open"
       ]
     },
+    "ps_directions": {
+      "binary": "source_ground-c205eca56c8ffa28",
+      "exit": 101,
+      "failed": [
+        "judge::prescribed::two_registered_terrains_meet_on_their_prescribed_paths"
+      ]
+    },
+    "ps_domain": {
+      "binary": "source_ground-c205eca56c8ffa28",
+      "exit": 101,
+      "failed": [
+        "judge::a_jump_into_a_closed_tile_refuses_before_settlement"
+      ]
+    },
+    "ps_empty": {
+      "binary": "source_ground-c205eca56c8ffa28",
+      "exit": 101,
+      "failed": [
+        "judge::an_impact_can_send_a_second_body_into_a_source_outside_its_first_leaf"
+      ]
+    },
+    "ps_ends": {
+      "binary": "source_ground-c205eca56c8ffa28",
+      "exit": 101,
+      "failed": [
+        "judge::a_jump_renews_a_pair_at_its_destination_without_reusing_support"
+      ]
+    },
+    "ps_facet": {
+      "binary": "source_ground-c205eca56c8ffa28",
+      "exit": 101,
+      "failed": [
+        "judge::prescribed::two_registered_terrains_meet_on_their_prescribed_paths"
+      ]
+    },
+    "ps_failure": {
+      "binary": "source_ground-c205eca56c8ffa28",
+      "exit": 101,
+      "failed": [
+        "judge::a_jump_into_a_closed_tile_refuses_before_settlement"
+      ]
+    },
+    "ps_feature": {
+      "binary": "source_ground-c205eca56c8ffa28",
+      "exit": 101,
+      "failed": [
+        "judge::an_exposed_feature_is_shared_at_a_corner_and_distinct_after_8192_cells"
+      ]
+    },
+    "ps_field": {
+      "binary": "source_ground-c205eca56c8ffa28",
+      "exit": 101,
+      "failed": [
+        "judge::a_refusal_during_listing_or_the_rigid_solve_can_retry_the_same_pending_write"
+      ]
+    },
+    "ps_finish": {
+      "binary": "source_ground-c205eca56c8ffa28",
+      "exit": 101,
+      "failed": [
+        "judge::rest::a_replaced_receipt_or_released_slot_takes_a_fresh_approach"
+      ]
+    },
+    "ps_first": {
+      "binary": "source_ground-c205eca56c8ffa28",
+      "exit": 101,
+      "failed": [
+        "judge::a_jump_renews_a_pair_at_its_destination_without_reusing_support"
+      ]
+    },
+    "ps_frontier": {
+      "binary": "source_ground-c205eca56c8ffa28",
+      "exit": 101,
+      "failed": [
+        "judge::a_jump_into_a_closed_tile_refuses_before_settlement"
+      ]
+    },
+    "ps_get": {
+      "binary": "source_ground-c205eca56c8ffa28",
+      "exit": 101,
+      "failed": [
+        "judge::rest::corners::distant_exposed_corners_keep_the_fresh_endpoints_names_and_seeds"
+      ]
+    },
     "ps_ground": {
       "binary": "ordinary_probe",
       "exit": 101,
@@ -1707,207 +1650,193 @@
         "ordinary_pending"
       ]
     },
-    "ps_begin": {
+    "ps_group": {
       "binary": "source_ground-c205eca56c8ffa28",
       "exit": 101,
       "failed": [
-        "judge::a_jump_into_a_closed_tile_refuses_before_settlement",
-        "judge::a_jump_renews_a_pair_at_its_destination_without_reusing_support",
-        "judge::a_refusal_during_listing_or_the_rigid_solve_can_retry_the_same_pending_write",
-        "judge::an_advancing_source_meets_a_stationary_prescribed_body_on_its_path",
-        "judge::an_impact_can_send_a_second_body_into_a_source_outside_its_first_leaf",
-        "judge::implicit_source_rows_and_selected_geometry_obey_the_rigid_limits",
-        "judge::one_patch_can_support_a_bridge_over_a_hole_and_leave_the_hole_open",
-        "judge::prescribed::a_carried_tile_meets_an_ordinary_static_mesh",
-        "judge::prescribed::a_dynamic_squeeze_names_its_two_terrain_roots",
-        "judge::prescribed::two_registered_terrains_meet_on_their_prescribed_paths",
-        "judge::refusal::every_source_refusal_keeps_its_payload_and_the_nonempty_budget",
-        "judge::refusal::patch_rows_share_the_accepted_map_limit_with_manifolds",
-        "judge::refusal::provenance_domain_and_a_nonrigid_path_refuse_before_publication",
-        "judge::refusal_after_an_earlier_source_keeps_both_records_and_the_shared_budget",
-        "judge::rest::a_replaced_receipt_or_released_slot_takes_a_fresh_approach",
-        "judge::rest::cleared_manifolds_release_the_saved_names",
-        "judge::rest::corners::distant_exposed_corners_keep_the_fresh_endpoints_names_and_seeds",
-        "judge::rest::resting_ground_survives_revision_and_travel",
-        "judge::seeded_closed_platform_stops_the_draw_from_below",
-        "judge::source_ground_laws",
-        "judge::the_child_owns_the_contact_and_its_kinematic_root_owns_the_travel",
-        "judge::the_game_can_lend_a_source_and_settle_its_shared_record_after_acceptance",
-        "judge::the_middle_of_a_turn_can_strike_a_sleeping_body_outside_both_endpoints",
-        "pending_source_edits_continue_live_forked_and_loaded",
-        "work::a_kept_height_receipt_needs_no_cell_visits_asleep",
-        "work::a_local_write_counts_only_its_neighbours_and_one_body",
-        "work::an_asleep_1024_by_1024_height_field",
-        "work::one_write_in_a_million_tiles"
+        "judge::rest::resting_ground_survives_revision_and_travel"
       ]
     },
-    "ps_revise": {
+    "ps_handle": {
       "binary": "source_ground-c205eca56c8ffa28",
       "exit": 101,
       "failed": [
-        "judge::a_jump_into_a_closed_tile_refuses_before_settlement",
-        "judge::a_jump_renews_a_pair_at_its_destination_without_reusing_support",
-        "judge::a_refusal_during_listing_or_the_rigid_solve_can_retry_the_same_pending_write",
-        "judge::an_advancing_source_meets_a_stationary_prescribed_body_on_its_path",
-        "judge::an_impact_can_send_a_second_body_into_a_source_outside_its_first_leaf",
-        "judge::implicit_source_rows_and_selected_geometry_obey_the_rigid_limits",
-        "judge::one_patch_can_support_a_bridge_over_a_hole_and_leave_the_hole_open",
-        "judge::prescribed::a_carried_tile_meets_an_ordinary_static_mesh",
-        "judge::prescribed::a_dynamic_squeeze_names_its_two_terrain_roots",
-        "judge::prescribed::two_registered_terrains_meet_on_their_prescribed_paths",
-        "judge::refusal::every_source_refusal_keeps_its_payload_and_the_nonempty_budget",
-        "judge::refusal::patch_rows_share_the_accepted_map_limit_with_manifolds",
-        "judge::refusal::provenance_domain_and_a_nonrigid_path_refuse_before_publication",
-        "judge::refusal_after_an_earlier_source_keeps_both_records_and_the_shared_budget",
-        "judge::rest::a_replaced_receipt_or_released_slot_takes_a_fresh_approach",
-        "judge::rest::cleared_manifolds_release_the_saved_names",
-        "judge::rest::corners::distant_exposed_corners_keep_the_fresh_endpoints_names_and_seeds",
-        "judge::rest::resting_ground_survives_revision_and_travel",
-        "judge::seeded_closed_platform_stops_the_draw_from_below",
-        "judge::source_ground_laws",
-        "judge::the_child_owns_the_contact_and_its_kinematic_root_owns_the_travel",
-        "judge::the_game_can_lend_a_source_and_settle_its_shared_record_after_acceptance",
-        "judge::the_middle_of_a_turn_can_strike_a_sleeping_body_outside_both_endpoints",
-        "pending_source_edits_continue_live_forked_and_loaded",
-        "work::a_kept_height_receipt_needs_no_cell_visits_asleep",
-        "work::a_local_write_counts_only_its_neighbours_and_one_body",
-        "work::an_asleep_1024_by_1024_height_field",
-        "work::one_write_in_a_million_tiles"
+        "judge::a_jump_into_a_closed_tile_refuses_before_settlement"
       ]
     },
-    "ps_publish": {
+    "ps_install": {
       "binary": "source_ground-c205eca56c8ffa28",
       "exit": 101,
       "failed": [
-        "judge::a_refusal_during_listing_or_the_rigid_solve_can_retry_the_same_pending_write",
-        "judge::an_impact_can_send_a_second_body_into_a_source_outside_its_first_leaf",
-        "judge::one_patch_can_support_a_bridge_over_a_hole_and_leave_the_hole_open",
-        "judge::refusal::every_source_refusal_keeps_its_payload_and_the_nonempty_budget",
-        "judge::rest::a_replaced_receipt_or_released_slot_takes_a_fresh_approach",
-        "judge::rest::cleared_manifolds_release_the_saved_names",
-        "judge::rest::corners::distant_exposed_corners_keep_the_fresh_endpoints_names_and_seeds",
-        "judge::rest::resting_ground_survives_revision_and_travel",
-        "judge::rest::seeded_removal_of_the_resting_support",
-        "judge::source_ground_laws",
-        "judge::the_game_can_lend_a_source_and_settle_its_shared_record_after_acceptance",
-        "pending_source_edits_continue_live_forked_and_loaded",
-        "work::a_kept_height_receipt_needs_no_cell_visits_asleep",
-        "work::a_local_write_counts_only_its_neighbours_and_one_body",
-        "work::an_asleep_1024_by_1024_height_field",
-        "work::one_write_in_a_million_tiles"
-      ]
-    },
-    "ps_order": {
-      "binary": "source_ground-c205eca56c8ffa28",
-      "exit": 101,
-      "failed": [
-        "judge::prescribed::a_dynamic_squeeze_names_its_two_terrain_roots",
-        "judge::prescribed::two_registered_terrains_meet_on_their_prescribed_paths",
-        "judge::refusal_after_an_earlier_source_keeps_both_records_and_the_shared_budget",
-        "pending_source_edits_continue_live_forked_and_loaded"
-      ]
-    },
-    "ps_lookup": {
-      "binary": "source_ground-c205eca56c8ffa28",
-      "exit": 101,
-      "failed": [
-        "judge::a_jump_into_a_closed_tile_refuses_before_settlement",
-        "judge::a_jump_renews_a_pair_at_its_destination_without_reusing_support",
-        "judge::a_refusal_during_listing_or_the_rigid_solve_can_retry_the_same_pending_write",
-        "judge::an_advancing_source_meets_a_stationary_prescribed_body_on_its_path",
-        "judge::an_impact_can_send_a_second_body_into_a_source_outside_its_first_leaf",
-        "judge::implicit_source_rows_and_selected_geometry_obey_the_rigid_limits",
-        "judge::one_patch_can_support_a_bridge_over_a_hole_and_leave_the_hole_open",
-        "judge::prescribed::a_carried_tile_meets_an_ordinary_static_mesh",
-        "judge::prescribed::a_dynamic_squeeze_names_its_two_terrain_roots",
-        "judge::prescribed::two_registered_terrains_meet_on_their_prescribed_paths",
-        "judge::refusal::patch_rows_share_the_accepted_map_limit_with_manifolds",
-        "judge::rest::a_replaced_receipt_or_released_slot_takes_a_fresh_approach",
-        "judge::rest::cleared_manifolds_release_the_saved_names",
-        "judge::rest::corners::distant_exposed_corners_keep_the_fresh_endpoints_names_and_seeds",
-        "judge::rest::resting_ground_survives_revision_and_travel",
-        "judge::seeded_closed_platform_stops_the_draw_from_below",
-        "judge::source_ground_laws",
-        "judge::the_child_owns_the_contact_and_its_kinematic_root_owns_the_travel",
-        "judge::the_middle_of_a_turn_can_strike_a_sleeping_body_outside_both_endpoints",
-        "pending_source_edits_continue_live_forked_and_loaded",
-        "work::a_kept_height_receipt_needs_no_cell_visits_asleep",
-        "work::a_local_write_counts_only_its_neighbours_and_one_body",
-        "work::an_asleep_1024_by_1024_height_field",
-        "work::one_write_in_a_million_tiles"
-      ]
-    },
-    "ps_field": {
-      "binary": "source_ground-c205eca56c8ffa28",
-      "exit": 101,
-      "failed": [
-        "judge::a_refusal_during_listing_or_the_rigid_solve_can_retry_the_same_pending_write",
-        "judge::refusal::every_source_refusal_keeps_its_payload_and_the_nonempty_budget",
-        "judge::refusal::provenance_domain_and_a_nonrigid_path_refuse_before_publication",
-        "judge::rest::resting_ground_survives_revision_and_travel",
-        "judge::the_child_owns_the_contact_and_its_kinematic_root_owns_the_travel",
-        "pending_source_edits_continue_live_forked_and_loaded"
-      ]
-    },
-    "ps_saved_step": {
-      "binary": "source_ground-c205eca56c8ffa28",
-      "exit": 101,
-      "failed": [
-        "pending_source_edits_continue_live_forked_and_loaded"
+        "judge::a_jump_into_a_closed_tile_refuses_before_settlement"
       ]
     },
     "ps_intern": {
       "binary": "source_ground-c205eca56c8ffa28",
       "exit": 101,
       "failed": [
-        "judge::a_jump_renews_a_pair_at_its_destination_without_reusing_support",
-        "judge::a_refusal_during_listing_or_the_rigid_solve_can_retry_the_same_pending_write",
-        "judge::an_advancing_source_meets_a_stationary_prescribed_body_on_its_path",
-        "judge::an_exposed_feature_is_shared_at_a_corner_and_distinct_after_8192_cells",
-        "judge::one_patch_can_support_a_bridge_over_a_hole_and_leave_the_hole_open",
-        "judge::prescribed::a_dynamic_squeeze_names_its_two_terrain_roots",
-        "judge::refusal::patch_rows_share_the_accepted_map_limit_with_manifolds",
-        "judge::rest::corners::distant_exposed_corners_keep_the_fresh_endpoints_names_and_seeds",
-        "judge::rest::resting_ground_survives_revision_and_travel",
-        "judge::seeded_closed_platform_stops_the_draw_from_below",
-        "judge::source_ground_laws",
-        "judge::the_child_owns_the_contact_and_its_kinematic_root_owns_the_travel"
+        "judge::a_jump_renews_a_pair_at_its_destination_without_reusing_support"
       ]
     },
-    "ps_valid": {
+    "ps_kernel": {
       "binary": "source_ground-c205eca56c8ffa28",
       "exit": 101,
       "failed": [
-        "pending_source_edits_continue_live_forked_and_loaded"
+        "judge::a_jump_into_a_closed_tile_refuses_before_settlement"
       ]
     },
-    "ps_travel": {
+    "ps_lookup": {
       "binary": "source_ground-c205eca56c8ffa28",
       "exit": 101,
       "failed": [
-        "judge::an_impact_can_send_a_second_body_into_a_source_outside_its_first_leaf",
+        "judge::a_jump_into_a_closed_tile_refuses_before_settlement"
+      ]
+    },
+    "ps_lowest": {
+      "binary": "source_ground-c205eca56c8ffa28",
+      "exit": 101,
+      "failed": [
+        "judge::rest::a_replaced_receipt_or_released_slot_takes_a_fresh_approach"
+      ]
+    },
+    "ps_map": {
+      "binary": "source_ground-c205eca56c8ffa28",
+      "exit": 101,
+      "failed": [
+        "judge::a_jump_into_a_closed_tile_refuses_before_settlement"
+      ]
+    },
+    "ps_mark": {
+      "binary": "source_ground-c205eca56c8ffa28",
+      "exit": 101,
+      "failed": [
+        "judge::source_ground_laws"
+      ]
+    },
+    "ps_material": {
+      "binary": "source_ground-c205eca56c8ffa28",
+      "exit": 101,
+      "failed": [
+        "judge::prescribed::a_carried_tile_meets_an_ordinary_static_mesh"
+      ]
+    },
+    "ps_moving": {
+      "binary": "source_ground-c205eca56c8ffa28",
+      "exit": 101,
+      "failed": [
+        "judge::prescribed::two_registered_terrains_meet_on_their_prescribed_paths"
+      ]
+    },
+    "ps_needs_kind": {
+      "binary": "source_ground-c205eca56c8ffa28",
+      "exit": 101,
+      "failed": [
+        "judge::a_jump_into_a_closed_tile_refuses_before_settlement"
+      ]
+    },
+    "ps_open": {
+      "binary": "source_ground-c205eca56c8ffa28",
+      "exit": 101,
+      "failed": [
+        "judge::a_jump_into_a_closed_tile_refuses_before_settlement"
+      ]
+    },
+    "ps_order": {
+      "binary": "source_ground-c205eca56c8ffa28",
+      "exit": 101,
+      "failed": [
         "judge::prescribed::a_dynamic_squeeze_names_its_two_terrain_roots"
       ]
     },
-    "ps_travel_bound": {
+    "ps_pair_index": {
       "binary": "source_ground-c205eca56c8ffa28",
       "exit": 101,
       "failed": [
-        "judge::a_jump_into_a_closed_tile_refuses_before_settlement",
-        "judge::an_impact_can_send_a_second_body_into_a_source_outside_its_first_leaf",
-        "judge::one_patch_can_support_a_bridge_over_a_hole_and_leave_the_hole_open",
-        "judge::prescribed::a_dynamic_squeeze_names_its_two_terrain_roots",
-        "judge::rest::a_replaced_receipt_or_released_slot_takes_a_fresh_approach",
-        "judge::rest::cleared_manifolds_release_the_saved_names",
-        "judge::rest::corners::distant_exposed_corners_keep_the_fresh_endpoints_names_and_seeds",
-        "judge::rest::resting_ground_survives_revision_and_travel",
-        "judge::source_ground_laws",
-        "judge::the_middle_of_a_turn_can_strike_a_sleeping_body_outside_both_endpoints",
-        "pending_source_edits_continue_live_forked_and_loaded",
-        "work::a_kept_height_receipt_needs_no_cell_visits_asleep",
-        "work::a_local_write_counts_only_its_neighbours_and_one_body",
-        "work::an_asleep_1024_by_1024_height_field",
-        "work::one_write_in_a_million_tiles"
+        "judge::an_impact_can_send_a_second_body_into_a_source_outside_its_first_leaf"
+      ]
+    },
+    "ps_pair_swaps": {
+      "binary": "source_ground-c205eca56c8ffa28",
+      "exit": 101,
+      "failed": [
+        "judge::a_jump_renews_a_pair_at_its_destination_without_reusing_support"
+      ]
+    },
+    "ps_persistent": {
+      "binary": "ordinary_probe",
+      "exit": 101,
+      "failed": [
+        "ordinary_persistent"
+      ]
+    },
+    "ps_prepare_one": {
+      "binary": "source_ground-c205eca56c8ffa28",
+      "exit": 101,
+      "failed": [
+        "judge::implicit_source_rows_and_selected_geometry_obey_the_rigid_limits"
+      ]
+    },
+    "ps_prepared": {
+      "binary": "source_ground-c205eca56c8ffa28",
+      "exit": 101,
+      "failed": [
+        "judge::implicit_source_rows_and_selected_geometry_obey_the_rigid_limits"
+      ]
+    },
+    "ps_publish": {
+      "binary": "source_ground-c205eca56c8ffa28",
+      "exit": 101,
+      "failed": [
+        "judge::a_refusal_during_listing_or_the_rigid_solve_can_retry_the_same_pending_write"
+      ]
+    },
+    "ps_query": {
+      "binary": "source_ground-c205eca56c8ffa28",
+      "exit": 101,
+      "failed": [
+        "judge::a_jump_into_a_closed_tile_refuses_before_settlement"
+      ]
+    },
+    "ps_query_window": {
+      "binary": "source_ground-c205eca56c8ffa28",
+      "exit": 101,
+      "failed": [
+        "judge::a_jump_into_a_closed_tile_refuses_before_settlement"
+      ]
+    },
+    "ps_region": {
+      "binary": "source_ground-c205eca56c8ffa28",
+      "exit": 101,
+      "failed": [
+        "judge::a_jump_renews_a_pair_at_its_destination_without_reusing_support"
+      ]
+    },
+    "ps_register": {
+      "binary": "source_ground-c205eca56c8ffa28",
+      "exit": 101,
+      "failed": [
+        "judge::a_jump_into_a_closed_tile_refuses_before_settlement"
+      ]
+    },
+    "ps_replace": {
+      "binary": "source_ground-c205eca56c8ffa28",
+      "exit": 101,
+      "failed": [
+        "judge::refusal::patch_rows_share_the_accepted_map_limit_with_manifolds"
+      ]
+    },
+    "ps_resolve": {
+      "binary": "source_ground-c205eca56c8ffa28",
+      "exit": 101,
+      "failed": [
+        "judge::a_jump_renews_a_pair_at_its_destination_without_reusing_support"
+      ]
+    },
+    "ps_retry": {
+      "binary": "source_ground-c205eca56c8ffa28",
+      "exit": 101,
+      "failed": [
+        "judge::an_impact_can_send_a_second_body_into_a_source_outside_its_first_leaf"
       ]
     },
     "ps_reverse": {
@@ -1924,144 +1853,123 @@
         "judge::rest::corners::distant_exposed_corners_keep_the_fresh_endpoints_names_and_seeds"
       ]
     },
-    "ps_add_polygon": {
+    "ps_revise": {
       "binary": "source_ground-c205eca56c8ffa28",
       "exit": 101,
       "failed": [
-        "judge::prescribed::a_carried_tile_meets_an_ordinary_static_mesh",
-        "judge::prescribed::a_dynamic_squeeze_names_its_two_terrain_roots",
-        "judge::prescribed::two_registered_terrains_meet_on_their_prescribed_paths"
+        "judge::a_jump_into_a_closed_tile_refuses_before_settlement"
       ]
     },
-    "ps_directions": {
+    "ps_revision": {
       "binary": "source_ground-c205eca56c8ffa28",
       "exit": 101,
       "failed": [
-        "judge::prescribed::two_registered_terrains_meet_on_their_prescribed_paths"
+        "judge::a_jump_into_a_closed_tile_refuses_before_settlement"
       ]
     },
-    "ps_feature": {
+    "ps_rows": {
       "binary": "source_ground-c205eca56c8ffa28",
       "exit": 101,
       "failed": [
-        "judge::an_exposed_feature_is_shared_at_a_corner_and_distinct_after_8192_cells",
-        "judge::rest::corners::distant_exposed_corners_keep_the_fresh_endpoints_names_and_seeds"
+        "judge::refusal::patch_rows_share_the_accepted_map_limit_with_manifolds"
+      ]
+    },
+    "ps_saved_step": {
+      "binary": "source_ground-c205eca56c8ffa28",
+      "exit": 101,
+      "failed": [
+        "pending_source_edits_continue_live_forked_and_loaded"
+      ]
+    },
+    "ps_seek": {
+      "binary": "source_ground-c205eca56c8ffa28",
+      "exit": 101,
+      "failed": [
+        "judge::prescribed::a_carried_tile_meets_an_ordinary_static_mesh"
+      ]
+    },
+    "ps_settle": {
+      "binary": "source_ground-c205eca56c8ffa28",
+      "exit": 101,
+      "failed": [
+        "judge::a_refusal_during_listing_or_the_rigid_solve_can_retry_the_same_pending_write"
+      ]
+    },
+    "ps_supports": {
+      "binary": "source_ground-c205eca56c8ffa28",
+      "exit": 101,
+      "failed": [
+        "judge::prescribed::a_carried_tile_meets_an_ordinary_static_mesh"
+      ]
+    },
+    "ps_surface": {
+      "binary": "source_ground-c205eca56c8ffa28",
+      "exit": 101,
+      "failed": [
+        "judge::a_jump_renews_a_pair_at_its_destination_without_reusing_support"
+      ]
+    },
+    "ps_tag": {
+      "binary": "source_ground-c205eca56c8ffa28",
+      "exit": 101,
+      "failed": [
+        "judge::a_jump_into_a_closed_tile_refuses_before_settlement"
+      ]
+    },
+    "ps_tick": {
+      "binary": "source_ground-c205eca56c8ffa28",
+      "exit": 101,
+      "failed": [
+        "judge::a_jump_into_a_closed_tile_refuses_before_settlement"
       ]
     },
     "ps_tile": {
       "binary": "source_ground-c205eca56c8ffa28",
       "exit": 101,
       "failed": [
-        "judge::a_jump_renews_a_pair_at_its_destination_without_reusing_support",
-        "judge::a_refusal_during_listing_or_the_rigid_solve_can_retry_the_same_pending_write",
-        "judge::an_advancing_source_meets_a_stationary_prescribed_body_on_its_path",
-        "judge::an_impact_can_send_a_second_body_into_a_source_outside_its_first_leaf",
-        "judge::one_patch_can_support_a_bridge_over_a_hole_and_leave_the_hole_open",
-        "judge::prescribed::a_dynamic_squeeze_names_its_two_terrain_roots",
-        "judge::prescribed::two_registered_terrains_meet_on_their_prescribed_paths",
-        "judge::refusal::patch_rows_share_the_accepted_map_limit_with_manifolds",
-        "judge::rest::a_replaced_receipt_or_released_slot_takes_a_fresh_approach",
-        "judge::rest::cleared_manifolds_release_the_saved_names",
-        "judge::rest::corners::distant_exposed_corners_keep_the_fresh_endpoints_names_and_seeds",
-        "judge::rest::resting_ground_survives_revision_and_travel",
-        "judge::source_ground_laws",
-        "judge::the_child_owns_the_contact_and_its_kinematic_root_owns_the_travel",
-        "judge::the_middle_of_a_turn_can_strike_a_sleeping_body_outside_both_endpoints",
-        "pending_source_edits_continue_live_forked_and_loaded",
-        "work::a_local_write_counts_only_its_neighbours_and_one_body",
-        "work::one_write_in_a_million_tiles"
+        "judge::a_jump_renews_a_pair_at_its_destination_without_reusing_support"
       ]
     },
-    "ps_pair_index": {
+    "ps_travel": {
       "binary": "source_ground-c205eca56c8ffa28",
       "exit": 101,
       "failed": [
-        "judge::an_impact_can_send_a_second_body_into_a_source_outside_its_first_leaf",
-        "judge::prescribed::a_dynamic_squeeze_names_its_two_terrain_roots",
-        "judge::rest::resting_ground_survives_revision_and_travel",
-        "work::a_local_write_counts_only_its_neighbours_and_one_body",
-        "work::one_write_in_a_million_tiles"
+        "judge::an_impact_can_send_a_second_body_into_a_source_outside_its_first_leaf"
       ]
     },
-    "ps_pair_swaps": {
+    "ps_travel_bound": {
       "binary": "source_ground-c205eca56c8ffa28",
       "exit": 101,
       "failed": [
-        "judge::a_jump_renews_a_pair_at_its_destination_without_reusing_support",
-        "judge::a_refusal_during_listing_or_the_rigid_solve_can_retry_the_same_pending_write",
-        "judge::an_advancing_source_meets_a_stationary_prescribed_body_on_its_path",
-        "judge::an_impact_can_send_a_second_body_into_a_source_outside_its_first_leaf",
-        "judge::one_patch_can_support_a_bridge_over_a_hole_and_leave_the_hole_open",
-        "judge::prescribed::a_dynamic_squeeze_names_its_two_terrain_roots",
-        "judge::prescribed::two_registered_terrains_meet_on_their_prescribed_paths",
-        "judge::refusal::patch_rows_share_the_accepted_map_limit_with_manifolds",
-        "judge::rest::corners::distant_exposed_corners_keep_the_fresh_endpoints_names_and_seeds",
-        "judge::rest::resting_ground_survives_revision_and_travel",
-        "judge::seeded_closed_platform_stops_the_draw_from_below",
-        "judge::source_ground_laws",
-        "judge::the_child_owns_the_contact_and_its_kinematic_root_owns_the_travel",
-        "judge::the_middle_of_a_turn_can_strike_a_sleeping_body_outside_both_endpoints",
-        "pending_source_edits_continue_live_forked_and_loaded",
-        "work::a_local_write_counts_only_its_neighbours_and_one_body",
-        "work::one_write_in_a_million_tiles"
-      ]
-    },
-    "ps_first": {
-      "binary": "source_ground-c205eca56c8ffa28",
-      "exit": 101,
-      "failed": [
-        "judge::a_jump_renews_a_pair_at_its_destination_without_reusing_support",
-        "judge::a_refusal_during_listing_or_the_rigid_solve_can_retry_the_same_pending_write",
-        "judge::an_advancing_source_meets_a_stationary_prescribed_body_on_its_path",
-        "judge::one_patch_can_support_a_bridge_over_a_hole_and_leave_the_hole_open",
-        "judge::prescribed::a_dynamic_squeeze_names_its_two_terrain_roots",
-        "judge::prescribed::two_registered_terrains_meet_on_their_prescribed_paths",
-        "judge::refusal::patch_rows_share_the_accepted_map_limit_with_manifolds",
-        "judge::rest::corners::distant_exposed_corners_keep_the_fresh_endpoints_names_and_seeds",
-        "judge::rest::resting_ground_survives_revision_and_travel",
-        "judge::seeded_closed_platform_stops_the_draw_from_below",
-        "judge::source_ground_laws",
-        "judge::the_child_owns_the_contact_and_its_kinematic_root_owns_the_travel"
-      ]
-    },
-    "ps_lowest": {
-      "binary": "source_ground-c205eca56c8ffa28",
-      "exit": 101,
-      "failed": [
-        "judge::rest::a_replaced_receipt_or_released_slot_takes_a_fresh_approach",
-        "judge::rest::cleared_manifolds_release_the_saved_names",
-        "judge::rest::resting_ground_survives_revision_and_travel",
-        "judge::source_ground_laws",
-        "pending_source_edits_continue_live_forked_and_loaded"
+        "judge::a_jump_into_a_closed_tile_refuses_before_settlement"
       ]
     },
     "ps_unique": {
       "binary": "source_ground-c205eca56c8ffa28",
       "exit": 101,
       "failed": [
-        "judge::a_jump_into_a_closed_tile_refuses_before_settlement",
-        "judge::a_jump_renews_a_pair_at_its_destination_without_reusing_support",
-        "judge::a_refusal_during_listing_or_the_rigid_solve_can_retry_the_same_pending_write",
-        "judge::an_advancing_source_meets_a_stationary_prescribed_body_on_its_path",
-        "judge::an_impact_can_send_a_second_body_into_a_source_outside_its_first_leaf",
-        "judge::implicit_source_rows_and_selected_geometry_obey_the_rigid_limits",
-        "judge::one_patch_can_support_a_bridge_over_a_hole_and_leave_the_hole_open",
-        "judge::prescribed::a_carried_tile_meets_an_ordinary_static_mesh",
-        "judge::prescribed::a_dynamic_squeeze_names_its_two_terrain_roots",
-        "judge::refusal::patch_rows_share_the_accepted_map_limit_with_manifolds",
-        "judge::rest::a_replaced_receipt_or_released_slot_takes_a_fresh_approach",
-        "judge::rest::cleared_manifolds_release_the_saved_names",
-        "judge::rest::corners::distant_exposed_corners_keep_the_fresh_endpoints_names_and_seeds",
-        "judge::rest::resting_ground_survives_revision_and_travel",
-        "judge::seeded_closed_platform_stops_the_draw_from_below",
-        "judge::source_ground_laws",
-        "judge::the_child_owns_the_contact_and_its_kinematic_root_owns_the_travel",
-        "judge::the_middle_of_a_turn_can_strike_a_sleeping_body_outside_both_endpoints",
-        "pending_source_edits_continue_live_forked_and_loaded",
-        "work::a_kept_height_receipt_needs_no_cell_visits_asleep",
-        "work::a_local_write_counts_only_its_neighbours_and_one_body",
-        "work::an_asleep_1024_by_1024_height_field",
-        "work::one_write_in_a_million_tiles"
+        "judge::a_jump_into_a_closed_tile_refuses_before_settlement"
+      ]
+    },
+    "ps_update": {
+      "binary": "source_ground-c205eca56c8ffa28",
+      "exit": 101,
+      "failed": [
+        "judge::rest::a_replaced_receipt_or_released_slot_takes_a_fresh_approach"
+      ]
+    },
+    "ps_valid": {
+      "binary": "source_ground-c205eca56c8ffa28",
+      "exit": 101,
+      "failed": [
+        "pending_source_edits_continue_live_forked_and_loaded"
+      ]
+    },
+    "ps_visit": {
+      "binary": "source_ground-c205eca56c8ffa28",
+      "exit": 101,
+      "failed": [
+        "judge::a_jump_into_a_closed_tile_refuses_before_settlement"
       ]
     },
     "ps_check_binding": {
@@ -2076,6 +1984,12 @@
         "planar"
       ]
     },
+    "ps_root": {
+      "binary": "ps_binding",
+      "failed": [
+        "dead_root"
+      ]
+    },
     "ps_scratch": {
       "binary": "ps_binding",
       "failed": [
@@ -2085,8 +1999,131 @@
       ]
     }
   },
+  "adapter_entries": {
+    "candidates": [
+      "ps_candidate",
+      "ps_first",
+      "ps_frontier",
+      "ps_lookup",
+      "ps_lowest",
+      "ps_pair_index",
+      "ps_pair_swaps",
+      "ps_peer",
+      "ps_prepare_one",
+      "ps_prepared",
+      "ps_region",
+      "ps_retry",
+      "ps_travel",
+      "ps_travel_bound"
+    ],
+    "contact_world": [
+      "ps_depth",
+      "ps_ground",
+      "ps_invalid_hit",
+      "ps_invalid_order",
+      "ps_invalidate",
+      "ps_map",
+      "ps_mark",
+      "ps_moving",
+      "ps_pair_swaps",
+      "ps_persistent",
+      "ps_reopen",
+      "ps_resolve",
+      "ps_retire",
+      "ps_seek",
+      "ps_unique",
+      "ps_wake"
+    ],
+    "hooks": [
+      "ps_depth",
+      "ps_empty",
+      "ps_ends",
+      "ps_ground",
+      "ps_persistent"
+    ],
+    "kind": [
+      "ps_answer",
+      "ps_open",
+      "ps_settle"
+    ],
+    "lib": [
+      "ps_failure",
+      "ps_handle",
+      "ps_tag"
+    ],
+    "prescribed": [
+      "ps_add_polygon",
+      "ps_closed",
+      "ps_directions",
+      "ps_supports"
+    ],
+    "revise": [
+      "ps_agrees",
+      "ps_ancestor",
+      "ps_begin",
+      "ps_change",
+      "ps_change_slots",
+      "ps_check_binding",
+      "ps_continuous",
+      "ps_domain",
+      "ps_finish",
+      "ps_lookup",
+      "ps_needs_kind",
+      "ps_omitted",
+      "ps_order",
+      "ps_publish",
+      "ps_revise",
+      "ps_revision",
+      "ps_root",
+      "ps_stage",
+      "ps_tag"
+    ],
+    "saved": [
+      "ps_field",
+      "ps_saved_step",
+      "ps_seek"
+    ],
+    "selection": [
+      "ps_face_platform",
+      "ps_facet",
+      "ps_group",
+      "ps_material",
+      "ps_query",
+      "ps_query_window",
+      "ps_release",
+      "ps_scratch",
+      "ps_surface",
+      "ps_tile",
+      "ps_visit",
+      "ps_walk_fan"
+    ],
+    "slots": [
+      "ps_feature",
+      "ps_get",
+      "ps_high",
+      "ps_intern",
+      "ps_patches",
+      "ps_replace",
+      "ps_reverse",
+      "ps_reverse_picks",
+      "ps_rows",
+      "ps_update",
+      "ps_valid"
+    ],
+    "tier": [
+      "ps_install",
+      "ps_kernel",
+      "ps_register",
+      "ps_tick"
+    ],
+    "windows": [
+      "ps_bounds",
+      "ps_project"
+    ]
+  },
   "binding_reference": {
     "valid": "Ok(())",
+    "dead_root": "Err(Binding { owner: Entity { index: 0, generation: 0 }, reason: \"source root is not a live root\" })",
     "absent": "Err(Binding { owner: Entity { index: 0, generation: 1 }, reason: \"source collider is not live\" })",
     "negative": "Err(Binding { owner: Entity { index: 0, generation: 0 }, reason: \"source material\" })",
     "nonfinite": "Err(Binding { owner: Entity { index: 0, generation: 0 }, reason: \"source material\" })",
@@ -2097,5 +2134,28 @@
     "scratch_exact": "Ok(()) 64",
     "scratch_over": "Err(Capacity { field: \"max_scratch_bytes\", required: 65, limit: 64 }) 64",
     "scratch_mul": "Err(Overflow(\"scratch bytes\")) 64"
-  }
+  },
+  "adapter_bypasses": {
+    "entries": 89,
+    "refused": 89,
+    "direct_only": [
+      "ps_change",
+      "ps_change_slots",
+      "ps_face_platform",
+      "ps_high",
+      "ps_invalid_hit",
+      "ps_invalid_order",
+      "ps_invalidate",
+      "ps_omitted",
+      "ps_patches",
+      "ps_peer",
+      "ps_release",
+      "ps_reopen",
+      "ps_retire",
+      "ps_stage",
+      "ps_wake",
+      "ps_walk_fan"
+    ]
+  },
+  "rung3_passed": false
 }

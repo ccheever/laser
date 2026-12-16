@@ -1,0 +1,35 @@
+@export_abi
+pub fn test_at_sources_bad_api_loan() -> bool:
+	var status: FixedArray[u32, 1]=fixed_new()
+	var buf: FixedArray[u8, 1]=fixed_new()
+	buf[0]=91
+	if at_sources_image_api(source: b"", swift: false, edit status: status.as_mut_slice().take_mut(0), edit dst: buf.as_mut_slice())!=0: return false
+	if at_sources_image_api(source: b"\xff", swift: true, edit status: status.as_mut_slice(), edit dst: buf.as_mut_slice())!=0: return false
+	return status[0]==2 and buf[0]==91
+
+@export_abi
+pub fn test_at_sources_api_work() -> bool:
+	var input: Arena[u8]=arena_new(0)
+	for i in 0..<AT_SOURCES_EXPORTS.len:
+		let byte=AT_SOURCES_EXPORTS[i]
+		if byte==10:
+			if not input.push(40): return false
+			if not input.push(41): return false
+			if not input.push(59): return false
+		if not input.push(byte): return false
+	var status: FixedArray[u32, 1]=fixed_new()
+	var buf: FixedArray[u8, 8192]=fixed_new()
+	buf[0]=97
+	for i in 0..<36:
+		status[0]=0
+		if at_sources_api_work(source: input.as_slice(), swift: false, dry_limit: i, write_limit: 8192, edit status: status.as_mut_slice(), edit dst: buf.as_mut_slice())!=0: return false
+		if status[0]!=2 or buf[0]!=97: return false
+	if at_sources_api_work(source: input.as_slice(), swift: false, dry_limit: 8192, write_limit: 0, edit status: status.as_mut_slice(), edit dst: buf.as_mut_slice())!=0: return false
+	return status[0]==2 and buf[0]==97
+
+@export_abi
+pub fn test_at_sources_api_prefix_exhaustion() -> bool:
+	var buf: FixedArray[u8, 64]=fixed_new()
+	var w=AtSourcesWriter(n: 0, write: true)
+	if at_sources_declare(line: b"void exact_snapshot_example();", name: b"exact_snapshot_example", swift: false, limit: 1, edit w:, edit dst: buf.as_mut_slice()): return false
+	return w.n==0 and buf[0]==0

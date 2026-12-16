@@ -1,5 +1,7 @@
 # Physics core observations
 
+See [the latest verification](#joint-reads-and-final-verification) for the current compiler, timings and limitations. The earlier sections record successive experiments.
+
 The baseline is 500,000 scratch charges with the same bounded counts,
 successes and capacity refusals. Alternate order for eight pairs and
 compare elapsed nanoseconds after round zero, including conversion of
@@ -657,7 +659,7 @@ all matched. Each tier passed seven release allocation cases. This
 run took 2.08 s for Rust and 26.74 s for the adapter in 2D, and 9.67 s
 and 153.63 s respectively in 3D. The adapter is slower on this workload.
 
-## Current verification on 3214567e
+## Previous verification on 3214567e before the last review
 
 The integration tree at e8e8008207 supplied 325 game sources and the
 four base inputs from snapshot 007. The snapshot change affected the
@@ -675,7 +677,7 @@ now select their rules independently. On this machine the native source
 digest begins a3e17c58 and the wasm32 source digest begins 17d8d28b.
 The [target comparison](oracle/target.mjs) runs both Wasm libraries and
 checks every result word against the committed Rust vectors. There were
-no differences. I did not run Linux x86-64 on this machine.
+no differences. This earlier run did not exercise Linux x86-64.
 
 For quaternion canonicalization the sign of the first nonzero coordinate
 decides whether to negate the whole row. The previous test corpus did
@@ -754,3 +756,258 @@ test is counted as a pass. The ledger credits 36 test files and leaves 29
 uncredited. The blockers include the four portable buffer limits, two
 constant or metadata projections, two typed map and change interfaces,
 and six private solver or tier operations.
+
+## Verification after the independent audit
+
+Both archives use e9976314de with Laser 3214567e and Rust 1.100.1
+at Exact3 fa6a2bcc. The integration tree aa4e82d684 supplied 430 game
+modules. All four base dependencies match snapshot 007 by bytes,
+including number and text. An edit to order failed the detached lock.
+The detached K-only build with both Rust roots unset and the ordinary
+gate passed. Lean approved 1,092 of 1,730 sites on each target. The
+remaining 638 checks stay active. Native arm64 source starts with
+digest 8ea446f6 and the wasm32 and x86-64 source with ee74d94b.
+
+### Runtime zeros and replay inputs
+
+On x86-64 the literal Rust expression for the smallest subnormal
+contact-bias case folded to positive zero. Both live implementations
+return negative zero. Passing the tuple through black_box preserved the
+runtime operation in an optimized build. I ran the x86-64 Linux binaries
+under Rosetta for Linux in a local arm64 VM. [The original and corrected
+results](oracle/linux-edges.json) include all four min and max pairs.
+For equal zeros with different signs, the optimized x86-64 probe chose
+the second operand in either order. ARM chose negative zero for min and
+positive zero for max. The complete checks ran on macOS. The Linux run
+covered the edge suite alone.
+
+At the chord boundary a negative speed with zero distance, zero spin and
+two negative radii yields a sum of negative zeros. Using a positive zero
+seed used to pass. The additional [vectors](oracle/vectors.txt) expose
+the lost sign and distinguish a zero speed and a positive radius.
+The full set now has 2,626 rows. It passed native optimized, native
+ASan and UBSan, Pilot and Wasm. These targets also passed 25 boundary
+checks and three full manifest tests. All 24 paired Wasm inputs,
+36 million decoder cases, 2,224,128 Unicode mappings, 20,000 batch
+sequences, one million requests and 28,561 quaternions agreed with Rust.
+
+### Negative controls and observable state
+
+The [audit response](AUDIT-RESPONSE.md) describes the successful-return
+controls and the seeded Rust replacement for low. Each of 290 individual
+skips failed a test. The 290 altered successful returns produced 265
+failing tests, including all 113 numbered operations. In 25 other cases
+the adapter passed different data to subsequent K calls in two repeated
+pairs. This detects a dependency without guaranteeing a different final
+answer. The binding ignores inputs before the changed call, the marker
+itself and any return payload when constructing the trace digest.
+
+The 26 [sweep receipts](oracle/audit.json) now share compiler 3214567e.
+A pin-only change invalidated all 26 inputs in a dry comparison.
+After adding the profile checks, only that module needed another sweep.
+The final 951 edits yielded 935 refusals and 16 documented equivalents,
+with no timeouts. The 107 targeted edits and 20 audit edits all failed.
+Each targeted receipt records a passing original and a failing row or
+trap. The two clean builds reused these results.
+
+The profile experiment compares the pair, stage, histogram and call
+counters after an unwind. K previously returned failure on an invalid
+patch count without first publishing a reading. The new order matches
+the stock state. All seven cases agreed under each combination of
+overflow checks and debug assertions. Custom wrapping builds of the
+profile adapter must set pc_wrapping with -Coverflow-checks=no. The
+workspace enables overflow checks in development and release.
+
+The ordinary build passed 37 core, two dependent source, 143 selected
+2D and 222 selected 3D tests, plus two profile and terminal probes.
+All 600 state hashes per dimension matched. The observed build passed
+157 selected tests per dimension, including three extra private probes
+per tier. Its 13 public probes also passed against stock. The execution
+groups overlap. The ledger still has 36 fully replayed test files.
+The 29 others include reference-only judges, private tier fixtures,
+incomplete generator runs, pure dependency tests and known failures.
+
+The [eight timing pairs](oracle/bench.txt) all had the same checksum.
+Over the last seven pairs, 500,000 scratch charges took a median 606,166 ns
+in Rust and 985,459 ns in K. Peak child RSS was 2,015,232 bytes. The
+K timing includes conversion at the call boundary. This small workload
+cannot predict solver throughput on the shared host.
+
+### Extended comparison after the audit
+
+Both archives retained all 68,860 entries unchanged. The default gate
+exited 0. Extended mode exited 101. The paired outcomes match the six
+previous failures byte for byte in [the tier results](oracle/extended.json)
+and [the kept scenes](oracle/drawn.json). The 2D default suite had 305
+passes, one failure and 119 ignored. The 3D suite had 459 passes, two
+failures and 165 ignored. Kept scenes had 24 passes and two failures in
+2D, 25 passes and one failure in 3D. The earlier reserved flags, two
+3D save comparisons, chain end and both warm-start speed failures remain
+open in stock Rust.
+
+Each dimension matched on 12 query cases, one layout, 22 supplemental
+checks, two prescribed sweeps, a scene, a profile control and seven
+release allocation tests. The allocation tests took 1.60 seconds for
+stock and 17.96 seconds for the adapter in 2D. In 3D the times were
+7.65 and 120.12 seconds. The adapter remains significantly slower.
+The two builds agreed on every post-step hash, mutation verdict and
+bypass exit. The committed [evidence](evidence.json) is from the
+extended archive. All fourteen blocker examples reproduced the recorded
+diagnostics with this compiler.
+
+## Sweep fixture ownership pass
+
+The full pre-change check on 3baaa35fce reproduced all six stock
+failures, the same compiler counts and all 1,200 matching step hashes.
+Its extended wrapper propagated exit 101 despite equality. The new
+comparison retains the raw failures on both sides and checks the
+expected failure names as well as full assertion text. On each of four
+result groups a renamed failure, missing assertion, shared build failure
+and different adapter assertion were all rejected.
+
+The apparent need for private solver access to replay sweep_families.rs
+was too broad. The existing Rust fixture can write its own geometry
+and flights. The ordinary check now exercises five regular tests and
+sixteen grid generators per tier plus the dimension-specific wrappers.
+It requires a live K return for each batch. Both tick divisions produced
+2,130 trajectories in 2D and 2,238 in 3D. Every byte matched stock,
+1,932,588,178 bytes and 2,083,619,196 bytes respectively. These are
+captured solver results, not a rerun of the separate C++ material judge.
+Only the shared test file advances from untouched to replayed. The
+capture helper remains a Rust fixture with no independent case.
+
+## Sweep paths and attachment
+
+The new compiler can pass a local array of three numeric rows for
+editing. The [attachment reduction](tier_sweep_paths.lsrk) uses that
+facility with a length precondition on the six support heights. K
+chooses the earliest maximum, updates the anchor and scales the depth.
+The tier supplies authored support and the separating axis. K also
+decides which placement to request, expands the swept box in place,
+tests it against the cached bound and filters changed pairs. The
+private World query and proxy iterator, placement and Flight remain
+in the two tier crates. This is still a partial source file.
+
+[Generated path checks](oracle/flight.rs) inject the pinned expressions
+for placement, expansion and attachment into a scratch test. Input 289
+exposed a negative signaling NaN, 0xff9fbb98. The compiled max selected
+NaN where Rust selected positive zero. Comparing the magnitude bits
+before arithmetic fixes this for both infinities as well. The grant
+probe for (0, 0, -0) originally returned negative zero. The strict
+positive test now agrees with the positive zero in Rust. The comparisons
+require exact bits except that two NaNs may have different payloads.
+Nine new [regression mutations](oracle/audit-regressions.tsv) test
+these branches and equality at the edge of a box.
+
+The ordinary and extended stages both passed with the new path code.
+Lean approved 1,113 of 1,759 checks on both targets. The 646 others
+remain active. All 2,626 replay rows, 25 boundary checks, three full
+manifest cases, 36 million decoder inputs, one million path inputs and
+1,200 post-step hashes agreed. All 294 bypasses failed. Altered returns
+failed 265 tests and changed later inputs in 29 cases. Of 951 mutation
+trials, 934 were rejected and 17 were equivalent. All 136 targeted faults
+failed. The original full run stopped on an incorrect relative path
+to the Rust fixture. Resolving it from the generator fixed that failure.
+The rerun preserved all 68,863 archive entries. The closure used the
+vendor snapshot from aa4e82d684 before the concurrent dependency merge.
+The raw six reference failures retained the earlier assertions. A
+separate x86-64 Linux edge run passed. The median charge timings were
+2,081,208 ns for Rust and 2,174,583 ns for K after warmup, with a peak
+resident set of 2,015,232 bytes.
+
+## Product and cross fixtures
+
+The contact-product generator already had all the necessary private
+access. The paired driver supplies the six manifest seed ranges and
+checks each ignored libtest by its exact name. It compares the
+product-law messages too, since a diagnostic can be printed without
+failing the Rust test. The two sides produced no such messages for
+either tier. All 94,430 inputs ran through both builds. A full trace
+on 128 seeds took about 44 seconds against 1.4 seconds for test runs
+alone under load. The additional trace comparison therefore records 64
+evenly spread indices per large family plus every index of the two
+smaller families. All 279 captures per tier agreed, covering 7,053,316
+bytes in 2D and 8,210,836 in 3D. This raises contact_product.rs to
+replayed. The tests remain Rust. K executes the path decisions, speed
+requests and pair solves reached by these scenarios.
+
+The merge of 31a620780c brought the game dependency inventory to 486 K
+files. In the manifest only math/shader_fns.lsrk changed. Its new
+min and max need GM_RIGHT_TIE, supplied for each target as in the
+provider. Those shader routines are outside the runtime join. The
+two runtime programs retained their byte hashes af2b97f1 and ce88a623.
+The [refresh receipt](oracle/vendor-refresh.json) records the prior
+input hashes. Every retained mutation had identical K, reachable test
+programs, compiler pin and mutation scripts. For each targeted case the
+old key was checked against the hashes of both original and changed
+programs before updating the vendor digest. The ordinary gate passed
+with the new manifest, 294 skip controls and 136 targeted refusals.
+
+## Joint reads and final verification
+
+Full reads must announce all old joints and then all new ones before
+committing anything. Marked reads remove or insert a row **before**
+calling the observer. A refusal from that observer leaves the already
+published change visible. K now controls the full-read sequence and
+mutates a sorted key slice for marked updates. It finds the last equal
+key for removal and the first insertion position after that removal.
+One public PcJointEdit record in boundary.lsrk carries both actions
+and the new length. The caller lends space for all old keys and at
+most one new key per change. The Rust API still permits arbitrary
+JointRow payloads and fallible closures borrowing the caller's state.
+World marks, compound-key page snapshots and host storage keep
+boundary.rs partial.
+
+The 200-history pilot compared 32,039 bytes. The full differential
+matched all 16,197,492 bytes from 100,000 histories with ten requested
+rows each. Duplicates, missing keys, index zero, u32::MAX, replacement
+generations and observer refusals all occur. A separate callback
+fixture checks the list at every refusal point, including the gap
+between removal and insertion. Early failures stop the current history.
+The observer compares the Rust streams before hashing and never treats
+the number of proposed rows as a count of applied edits.
+
+The first boundary sweep accepted seven mutations. Six exposed
+missing tests for saved pair limits, mismatched buffers and stable
+merges. New vectors rejected all six. The remaining change allows an
+equal word to sort left where the preceding inequality excludes a tie.
+A new two-job pass rejected 39 of 40. Across all 26 modules, 935 of
+951 faults were rejected and 16 equivalent. All 142 targeted changes
+were rejected. No timeouts were counted. The other 25 module receipts
+survived the change in this step.
+
+The final [extended comparison](evidence.json) passed. Lean approved
+1,125 of 1,781 sites on both targets, leaving 656 runtime checks.
+A detached K-only build passed with both Rust roots unset. The
+dependency lock rejected an edited order module. Optimized native,
+sanitizers, Pilot and WebAssembly agreed on all 2,626 vectors. Native
+and Wasm also passed 25 private boundary and three manifest checks.
+The macOS run retained all 36 million decoder outcomes, 2,224,128 case
+mappings, one million requests, one million path comparisons, 20,000
+batch sequences and 28,561 quaternion inputs. The x86-64 Linux test
+covered only the edge program in [this receipt](oracle/linux-edges.json).
+
+The integrated build passed 37 core, two dependent sources, 143 selected
+2D and 222 selected 3D tests and both profile and terminal checks. The
+instrumented build passed 157 per tier and 15 extra paired public probes.
+All 296 skipped calls failed. Of 296 altered successful returns, 267
+failed tests directly. The other 29 changed later K inputs. For both
+joint exports the altered result failed the public test. All 1,200
+step hashes and the two sweep banks matched the earlier run.
+
+Six stock assertions remain open. Default 2D recorded 305 passes, one
+failure and 119 ignored. Default 3D recorded 459 passes, two failures
+and 165 ignored. The kept scenes had 24 passes and two failures in 2D
+and 25 passes and one failure in 3D. Raw Cargo exits were 101 on both
+sides in all four groups. The assertions and test outcomes agree with
+the pre-change reference. The [ledger](coverage.csv) now has eight
+complete and fourteen partial sources, 38 replayed tests and 27 test
+files without full replay.
+
+The eight [timing pairs](oracle/bench.txt) had identical checksums.
+Excluding warm-up, 500,000 charges took a median 725,000 ns in Rust and
+1,040,625 ns in K, with peak RSS of 1,998,848 bytes. All seven release
+allocation checks passed per dimension. In 2D they took 2.43 seconds
+on stock and 24.11 seconds through K. The 3D times were 11.04 and
+150.63 seconds. This shared host was heavily loaded. The adapter still
+has substantial per-call and copying costs.

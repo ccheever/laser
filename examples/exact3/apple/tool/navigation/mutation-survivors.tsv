@@ -1,0 +1,8 @@
+file	line	was	became	equivalence
+applier.lsrk	12	<	<=	The animation scan skips a nonempty start. Both retained starts begin with a space while their ends start with LF. No end can match at zero.
+attributes.lsrk	11	>=	>	The second scan starts after a nonempty anchor. Its minimum successful offset is one.
+attributes.lsrk	12	<=	<	When dst and src have equal lengths the next guard compares zero with an unsigned length and always refuses.
+paint.lsrk	13	>	>=	Equal channels subtract to zero in either direction.
+paint.lsrk	30	>=	>	At x0 equal to width the background x is still width so pixel refuses. At y0 equal to height this edit is tested by the tall frame.
+paint.lsrk	32	>	>=	At x1 equal to two the saturated candidate is zero and cannot exceed x0. At x1 minus two equal to x0 the assignment is idempotent.
+paint.lsrk	38	<	<=	The newly admitted equal endpoints still define an empty half-open loop and contribute zero ink.

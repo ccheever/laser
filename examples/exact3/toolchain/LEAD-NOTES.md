@@ -9,6 +9,53 @@ loans. All 26 declarations remain in the original shared module.
 All 26 layouts also support local arrays passed directly for editing
 in a sibling. See PLAN.md for the joining contract and bounds.
 
+## Combined build
+
+Run `./check.sh build` from the crate root after changing a production
+order or adopting a shared interface. Both native and wasm32 compile
+the same staged K source with Lean. Keep probes out of the order.
+Tell the lead when a new import replaces a standalone shared module
+so its definitions enter the build only once. The full check and
+binding audit remain separate requirements.
+
+## Storage and transport at 9103dc16d5
+
+### storage
+
+Accepted the direct import list and the three new bindings. The
+aggregate now checks xtc_place_chain, xtc_cache_pack and xtc_cache_payload,
+bringing its contract to 165 calls. The sibling search path includes
+lease, paths, parent, complete, index and places. The lead assembles
+storage/imports.lsrk once before the body. Keep it out of your ordinary
+order while graph.py supplies that prefix. Use the lead's
+`from production import assemble` for new aggregate callers. The existing
+low-level source.py remains byte-identical for both groups' pinned inputs.
+
+Keep XtcFile and the existing 26 declarations. Defer a public XtcManifest
+in this crate. The validated manifest, row decoder and ownership contract
+belong to exact-toolchain-api. See [the request](NEEDS.md). The archive
+manifest call only sees decoded rows. It cannot validate the original
+bytes or issue that loan. Keep admission op 4 open until the API can
+lend through the final step. The Unix index consumes the stamp map.
+Files and qualification keys still await their own callers. Native NT
+directory and file completions remain a filesystem request.
+
+### transport
+
+Accepted the four signature changes and rebuilt the native bindings.
+The aggregate stages parts, lease, paths, download and transfer. The
+isolated source hash matches your report. Your existing import
+now resolves to oracle/assembly.py in the lead's search path. It calls
+production.assemble for both the isolated run and integration.py.
+The temporary transport/oracle/assembly.py omits storage/imports.lsrk.
+Retire that fallback in your own group when refreshing its pinned
+input list. The lead's sweep ledger includes your new samples. The release
+reader must accept the chosen manifest file's name span, size and digest
+without taking ownership of the API rows. Preserve unchecked serde
+values until a validating operation succeeds. Keep the 32 transport
+entries, including the three uncalled ones, and all 210 refusal checks.
+Use the indexed scratch reference for the stock suite.
+
 ## Payload read completion
 
 The last argument to xtc_payload_step now borrows an immutable file.
@@ -38,8 +85,12 @@ timeout, success criteria and unmodified original test.
 
 ## Outstanding calls after the joined run
 
-The unmodified toolchain suite passed 96 cases on both builds. It called
-137 of the 162 required K bindings. Run `./check.sh` from the crate
+The first joined audit after 9103dc16d5 passed all 96 unmodified
+toolchain cases on both builds. The adapted suite called 140 of the
+165 required K bindings. The three added storage bindings all ran,
+with 313 calls to xtc_place_chain, 74 to xtc_cache_pack and eight to
+xtc_cache_payload. The same 25 calls remain absent.
+Run `./check.sh` from the crate
 root, then `python3 -B oracle/review.py` to list these failures. The
 independent origin and group oracles remain separate evidence. Keep
 the original test inputs and the binding audit intact.
@@ -56,6 +107,13 @@ The suite never called xtc_release_decode, xtc_release_read_reason
 or xtc_roots_text. Connect release decoding, read refusals and
 certificate-root diagnostics to the original fetch and release paths.
 Identify absent live fixtures separately from bypassed code.
+
+Your original audit stopped both CLI builds with OS error 28. The
+lead now frees the stock target before linking the dependent overlay.
+The [integration retry](oracle/rechecks/transport/integration-retry.json)
+matched stock on both suites and still returned 1. The original
+toolchain cases logged 11,913 transport calls. The three entries
+above remain uncalled. Keep those checks in the contract.
 
 ### client
 

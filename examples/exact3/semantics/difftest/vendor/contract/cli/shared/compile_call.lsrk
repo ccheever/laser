@@ -1,0 +1,114 @@
+from "shared.lsrk" import CliCompileError
+
+// A single pending call. The owner pins the context and the argument
+// tables through completion. Stage 0 publishes, 1 refuses, 2 rejects
+// the request itself. Other stages name the producer to invoke next.
+pub record CliCompileCall:
+	kind: u32
+	path: u32
+	source: u32
+	stage: u32
+	mapped: bool
+	surfaces: bool
+	warned: bool
+	first: bool
+	plan: u32
+	map: u32
+	errors: u32
+
+sum CliCompileMode:
+	Text
+	Path
+	Source
+	All
+	SourceAll
+	Warnings
+	Build
+	Invalid
+
+fn cli_compile_mode(kind: u32) -> CliCompileMode:
+	if kind==0: return CliCompileMode.Text
+	if kind==1: return CliCompileMode.Path
+	if kind==2: return CliCompileMode.Source
+	if kind==3: return CliCompileMode.All
+	if kind==4: return CliCompileMode.SourceAll
+	if kind==5: return CliCompileMode.Warnings
+	if kind==6: return CliCompileMode.Build
+	return CliCompileMode.Invalid
+
+pub fn cli_compile_begin(kind, path, source: u32, mapped: bool) -> CliCompileCall:
+	let none: u32=4294967295
+	var turn=CliCompileCall(kind: kind,path: path,source: source,stage: 10,mapped: mapped,surfaces: true,warned: false,first: false,plan: none,map: none,errors: 0)
+	let mode=cli_compile_mode(kind)
+	match mode:
+		CliCompileMode.Invalid: turn.stage=2
+		CliCompileMode.Text:
+			turn.stage=12
+			turn.mapped=false
+			turn.surfaces=false
+			turn.first=true
+		CliCompileMode.Path:
+			turn.first=true
+			turn.mapped=false
+		CliCompileMode.Source:
+			turn.stage=11
+			turn.first=true
+			turn.mapped=false
+		CliCompileMode.All: turn.stage=10
+		CliCompileMode.SourceAll: turn.stage=11
+		CliCompileMode.Warnings:
+			turn.warned=true
+			turn.surfaces=false
+		CliCompileMode.Build: turn.warned=true
+	if kind!=0 and path==none: turn.stage=2
+	if turn.stage>10 and source==none: turn.stage=2
+	return turn
+
+// Read, parse and the in-place text passes advance exactly once.
+// A lowered path result has already gone through Refused::join.
+pub fn cli_compile_resume(edit turn: CliCompileCall, stage, value, map, errors: u32) -> bool:
+	if stage!=turn.stage or stage<10 or stage>19: return false
+	if errors!=0:
+		turn.errors=errors
+		if turn.first: turn.errors=1
+		turn.stage=1
+		return true
+	if stage==10:
+		if value==4294967295: return false
+		turn.source=value
+	else if stage==11 or stage==19:
+		if value==4294967295 or (turn.mapped and map==4294967295): return false
+		turn.plan=value
+		if turn.mapped: turn.map=map
+		turn.stage=0
+		return true
+	else if stage==12:
+		if value==4294967295: return false
+		turn.source=value
+	turn.stage+=1
+	return true
+
+pub record CliRankedWarning:
+	row: CliCompileError
+	rank: u32
+
+// Sort only this call's private suffix, including when lowering failed.
+// A syntax refusal suppresses all warnings from that suffix.
+pub fn cli_compile_warnings(turn: CliCompileCall, edit rows: Arena[CliRankedWarning], first: u32, syntax_errors: bool) -> bool:
+	facets no_gc, fuel
+	requires first<=rows.len
+	if turn.stage>1: return false
+	let n=rows.len-first
+	if not turn.warned or syntax_errors:
+		for i in 0..<n: rows.pop()
+		return true
+	for i in 0..<n:
+		var j=first+i
+		let item=rows.at(j)
+		while j>first:
+			let previous=rows.at(j-1)
+			if previous.rank<=item.rank: break
+			rows[j]=previous
+			j-=1
+		rows[j]=item
+	return true

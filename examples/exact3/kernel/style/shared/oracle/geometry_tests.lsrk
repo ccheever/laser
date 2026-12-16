@@ -1,0 +1,172 @@
+from "api.lsrk" import KsDimension, ks_dimension_new, ks_svg_text_property, ks_svg_resolve_property, ks_svg_dash_scale, ks_svg_dash_path
+
+fn ks_geo_measure(mode: u32,value: KsDimension,tree: Slice[u64],limit: u32) -> u64:
+	facets fuel
+	var ctx: FixedArray[u64,5]=fixed_new()
+	ctx[2]=0x43480000
+	var fields: FixedArray[u32,36]=fixed_new()
+	fields[0]=0x3f800000
+	var projection: FixedArray[u64,6]=fixed_new()
+	var stack: FixedArray[u64,3]=fixed_new()
+	return ks_svg_resolve_property(mode:,present: true,width: 98.5,height: 64.25,basis: 127.25,fraction: 0.25,value:,tree:,ctx: ctx.as_slice().take(limit),fields: fields.as_slice(),edit projection: projection.as_mut_slice(),edit stack: stack.as_mut_slice())
+
+fn ks_geo_stock(data: Slice[u8]) -> bool:
+	facets fuel
+	let i=as_u32(data[0])
+	let n=as_u32(data[1])
+	let css=data.tail(2).take(n)
+	let answers=data.tail(n+2)
+	if i<8:
+		if ks_svg_text_property(present: false,text: css,basis: 127.25)!=0.0: return false
+		return f32_to_bits(ks_svg_text_property(present: true,text: css,basis: 127.25))==answers.read_u32_le(0)
+	if i<12:
+		var value=ks_dimension_new()
+		if i>=9:
+			value.tag=i-7
+			value.aBits=0x42160000
+			if i==9: value.aBits=0xc0200000
+			if i==11: value.bBits=0xc0200000
+		var tree: FixedArray[u64,2]=fixed_new()
+		for mode in 0..<5:
+			let got=ks_geo_measure(mode:,value:,tree: tree.as_slice().take(0),limit: 5)
+			let want=answers.read_u32_le(4*mode)
+			if want==0xc2f60000:
+				if got!=0: return false
+			else if got!=(0x100000000|as_u64(want)): return false
+		return true
+	var rows: FixedArray[u32,128]=fixed_new()
+	var commands: FixedArray[u32,128]=fixed_new()
+	let count=ks_svg_dash_path(css:,edit rows: rows.as_mut_slice(),edit commands: commands.as_mut_slice())
+	if count>18: return false
+	let bad=ks_svg_dash_scale(rows: rows.as_slice().take(7*count-1),count:,present: true,authored: 1.0)
+	if bad==bad: return false
+	if ks_svg_dash_scale(rows: rows.as_slice(),count:,present: false,authored: 10.0)!=1.0: return false
+	for j in 0..<6:
+		var authored=10.0
+		if j==1: authored=3.125
+		if j==2: authored=0.0
+		if j==3: authored= -6.0
+		if j==4: authored=f64_from_bits(0x7ff0000000000000)
+		if j==5: authored=f64_from_bits(0x7ff8000000000000)
+		if f32_to_bits(ks_svg_dash_scale(rows: rows.as_slice().take(7*count),count:,present: true,authored:))!=answers.read_u32_le(4*j): return false
+	return true
+
+@export_abi
+pub fn test_geo_limits() -> bool:
+	facets fuel
+	var rows: FixedArray[u32,14]=fixed_new()
+	var commands: FixedArray[u32,12]=fixed_new()
+	if ks_svg_dash_path(css: b"M0 0L1 2L3 4",edit rows: rows.as_mut_slice(),edit commands: commands.as_mut_slice())!=0xfffffffe: return false
+	if ks_svg_dash_path(css: b"Q",edit rows: rows.as_mut_slice(),edit commands: commands.as_mut_slice())!=0xffffffff: return false
+	var tree: FixedArray[u64,8]=fixed_new()
+	tree[0]=256
+	tree[1]=0x4059000000000000
+	var d=ks_dimension_new()
+	d.tag=9
+	if ks_geo_measure(mode: 0,value: d,tree: tree.as_slice().take(2),limit: 5)!=0x400000000: return false
+	d.comparison=1
+	for n in 0..<9:
+		if n==2 or n==4 or n==6: continue
+		if ks_geo_measure(mode: 0,value: d,tree: tree.as_slice().take(n),limit: 5)!=0x400000000: return false
+	if ks_geo_measure(mode: 0,value: d,tree: tree.as_slice().take(2),limit: 4)!=0x400000000: return false
+	if ks_geo_measure(mode: 0,value: d,tree: tree.as_slice().take(2),limit: 5)!=0x142c50000: return false
+	tree[0]=1
+	tree[1]=0
+	if ks_geo_measure(mode: 3,value: d,tree: tree.as_slice().take(2),limit: 5)!=0x13f800000: return false
+	tree[0]=514
+	tree[2]=256
+	tree[3]=0x4059000000000000
+	tree[4]=1
+	if ks_geo_measure(mode: 0,value: d,tree: tree.as_slice().take(6),limit: 5)!=0x142c70000: return false
+	d.tag=5
+	if ks_geo_measure(mode: 4,value: d,tree: tree.as_slice().take(0),limit: 5)!=0x13f800000: return false
+	d.tag=7
+	if ks_geo_measure(mode: 4,value: d,tree: tree.as_slice().take(0),limit: 5)!=0: return false
+	d.tag=8
+	d.aBits=0x42480000
+	return ks_geo_measure(mode: 1,value: d,tree: tree.as_slice().take(0),limit: 5)==0x142c80000
+
+@export_abi
+pub fn test_geometry_0() -> bool:
+	facets fuel
+	return ks_geo_stock(b"\x00\x01\x30\x00\x00\x00\x00")
+
+@export_abi
+pub fn test_geometry_1() -> bool:
+	facets fuel
+	return ks_geo_stock(b"\x01\x04\x2d\x32\x70\x78\x00\x00\x00\xc0")
+
+@export_abi
+pub fn test_geometry_2() -> bool:
+	facets fuel
+	return ks_geo_stock(b"\x02\x05\x33\x37\x2e\x35\x25\x00\xe0\x3e\x42")
+
+@export_abi
+pub fn test_geometry_3() -> bool:
+	facets fuel
+	return ks_geo_stock(b"\x03\x06\x32\x2e\x35\x34\x63\x6d\x00\x00\xc0\x42")
+
+@export_abi
+pub fn test_geometry_4() -> bool:
+	facets fuel
+	return ks_geo_stock(b"\x04\x03\x31\x69\x6e\x00\x00\xc0\x42")
+
+@export_abi
+pub fn test_geometry_5() -> bool:
+	facets fuel
+	return ks_geo_stock(b"\x05\x04\x31\x32\x70\x74\x00\x00\x80\x41")
+
+@export_abi
+pub fn test_geometry_6() -> bool:
+	facets fuel
+	return ks_geo_stock(b"\x06\x03\x62\x61\x64\x00\x00\x00\x00")
+
+@export_abi
+pub fn test_geometry_7() -> bool:
+	facets fuel
+	return ks_geo_stock(b"\x07\x01\x20\x00\x00\x00\x00")
+
+@export_abi
+pub fn test_geometry_8() -> bool:
+	facets fuel
+	return ks_geo_stock(b"\x08\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x80\xfe\x41\x00\x00\xf6\xc2")
+
+@export_abi
+pub fn test_geometry_9() -> bool:
+	facets fuel
+	return ks_geo_stock(b"\x09\x00\x00\x00\x20\xc0\x00\x00\x20\xc0\x00\x00\x20\xc0\x00\x00\x20\xc0\x00\x00\x20\xc0")
+
+@export_abi
+pub fn test_geometry_10() -> bool:
+	facets fuel
+	return ks_geo_stock(b"\x0a\x00\x00\xc0\x13\x42\x00\xc0\xc0\x41\xe6\x78\xf9\x41\x00\xe0\x3e\x42\x00\xe0\x3e\x42")
+
+@export_abi
+pub fn test_geometry_11() -> bool:
+	facets fuel
+	return ks_geo_stock(b"\x0b\x00\x00\xc0\x09\x42\x00\xc0\xac\x41\xe6\x78\xe5\x41\x00\xe0\x34\x42\x00\xe0\x34\x42")
+
+@export_abi
+pub fn test_geometry_12() -> bool:
+	facets fuel
+	return ks_geo_stock(b"\x0c\x16\x4d\x30\x20\x30\x43\x31\x20\x30\x20\x30\x20\x30\x20\x31\x39\x39\x39\x39\x39\x38\x20\x30\xfa\x4f\x43\x48\xfb\x3f\x1c\x49\x00\x00\x80\x3f\x00\x00\x80\x3f\x00\x00\x80\x3f\x00\x00\x80\x3f")
+
+@export_abi
+pub fn test_geometry_13() -> bool:
+	facets fuel
+	return ks_geo_stock(b"\x0d\x08\x4d\x30\x20\x30\x4c\x33\x20\x34\x00\x00\x00\x3f\xcd\xcc\xcc\x3f\x00\x00\x80\x3f\x00\x00\x80\x3f\x00\x00\x80\x3f\x00\x00\x80\x3f")
+
+@export_abi
+pub fn test_geometry_14() -> bool:
+	facets fuel
+	return ks_geo_stock(b"\x0e\x09\x4d\x31\x20\x31\x48\x34\x56\x35\x5a\x9a\x99\x99\x3f\x8f\xc2\x75\x40\x00\x00\x80\x3f\x00\x00\x80\x3f\x00\x00\x80\x3f\x00\x00\x80\x3f")
+
+@export_abi
+pub fn test_geometry_15() -> bool:
+	facets fuel
+	return ks_geo_stock(b"\x0f\x12\x4d\x30\x20\x30\x43\x30\x20\x38\x20\x31\x32\x20\x38\x20\x31\x32\x20\x30\x26\x95\xf3\x3f\xb8\xdd\xc2\x40\x00\x00\x80\x3f\x00\x00\x80\x3f\x00\x00\x80\x3f\x00\x00\x80\x3f")
+
+@export_abi
+pub fn test_geometry_16() -> bool:
+	facets fuel
+	return ks_geo_stock(b"\x10\x10\x4d\x31\x20\x31\x4c\x32\x20\x32\x4d\x34\x20\x35\x4c\x35\x20\x36\xc3\xd0\x90\x3e\x6a\xb4\x67\x3f\x00\x00\x80\x3f\x00\x00\x80\x3f\x00\x00\x80\x3f\x00\x00\x80\x3f")

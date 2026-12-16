@@ -32,8 +32,14 @@ fn slop(scaled_touch_slop:f64)->f64{
 ''')
     os.environ['ANDROID_STOCK_EDGES']=str(stock)
     os.environ['ANDROID_BINDINGS']=str(work/'abi/android_session.rs')
-    run('rustc','--edition=2021','-O','oracle/edges.rs','-L',work,'-lstatic=android_session','-o',work/'edges')
-    return json.loads(run(work/'edges',str(n)))
+    def exercise(name,flags):
+        run('rustc','--edition=2021',*flags,'oracle/edges.rs','-L',work,'-lstatic=android_session','-o',work/name)
+        data=json.loads(run(work/name,str(n)))
+        assert all(data[key]==n for key in ('measure','viewport','observe','slop'))
+        return data
+    optimized=exercise('edges',['-O'])
+    optimized['debug']=exercise('edges-debug',[])
+    return optimized
 
 if __name__=='__main__':
     import subprocess

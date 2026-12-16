@@ -1,4 +1,4 @@
-"""Replay the independent reviewer's ten source faults against the current vectors."""
+"""Replay the independent reviewers' source faults against the current vectors."""
 from pathlib import Path
 import os, re, shutil, subprocess, tempfile
 
@@ -16,6 +16,27 @@ FAULTS = [
     ('policy', 'var size: u32=ordinal', 'var size: u32=ordinal+1')
 ]
 
+# Round two also covers each audit-only template, including the five
+# branches that were not individually mutated by the reviewer.
+EVENT_FAULTS = [
+    ('runtime', ';n._eventBefore=n./*control*/value', ';n._eventBefore=n.value'),
+    ('arguments', 'b"e.target./*control*/value"', 'b"e.target.value"'),
+    ('runtime', 'if routed and ordered:', 'if ordered:'),
+    ('runtime', 'pointers or (menu and seen[9]!=0)', 'pointers or seen[9]!=0'),
+    ('runtime', 'k<=8', 'k<8'),
+    ('runtime', '(route_blur and not multi)', '(route_blur or not multi)'),
+    ('event_view', 'nodes[site*8+7]>1', 'nodes[site*8+7]>=1'),
+    ('event_view', 'h:, offset: 1)', 'h:, offset: 0)'),
+    ('runtime', 'if multi or web_events_extended(', 'if web_events_extended('),
+    ('runtime', 'if pan or seen[14]!=0:', 'if pan:'),
+    ('arguments', 'b"e.target./*control*/checked"', 'b"e.target.checked"'),
+    ('arguments', 'controlNumber(e.target./*control*/value', 'controlNumber(e.target.value'),
+    ('arguments', "==='checkbox'?e.target./*control*/checked", "==='checkbox'?e.target.checked"),
+    ('runtime', 's: b"/*control*/"', 's: b""'),
+    ('runtime', 'n./*control*/value!==n.model', 'n.value!==n.model'),
+]
+FAULTS += EVENT_FAULTS
+
 def reviewed(work, tests):
     result = {}
     with tempfile.TemporaryDirectory(dir=work) as tmp:
@@ -25,7 +46,7 @@ def reviewed(work, tests):
         suite = root/'suite'
         suite.write_text(tests)
         for index, (stem, before, after) in enumerate(FAULTS, 1):
-            label = 'M'+str(index)
+            label = 'M'+str(index) if index<=10 else 'events.M'+str(index-10)
             path = Path(stem+'.lsrk')
             source = path.read_text()
             assert source.count(before)==1, label

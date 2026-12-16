@@ -1,0 +1,11 @@
+file	line	class	was	became	result	seconds	source
+wide.lsrk	8	1	fields.len<3	false	refused	5	if fields.len<3: return ~0
+wide.lsrk	10	1	first	false	refused	5	if first:
+wide.lsrk	11	1	<	<=	refused	5	if table.len<2 or table[0]>as_u64((table.len-2)/3): return LO_POLICY_ERROR
+wide.lsrk	11	1	table.len<2 or table[0]>as_u64((table.len-2)/3)	true	refused	6	if table.len<2 or table[0]>as_u64((table.len-2)/3): return LO_POLICY_ERROR
+wide.lsrk	21	1	last	false	refused	6	if last:
+wide.lsrk	31	1	state.len!=7 or state[0]>=as_u64(batch.len)	true	refused	6	if state.len!=7 or state[0]>=as_u64(batch.len): return 0
+wide.lsrk	31	1	!=	==	refused	5	if state.len!=7 or state[0]>=as_u64(batch.len): return 0
+wide.lsrk	33	1	>=	>	refused	5	if index>=files.len/4: return 0
+wide.lsrk	33	1	index>=files.len/4	true	refused	5	if index>=files.len/4: return 0
+wide.lsrk	35	1	!=	==	refused	6	if files[j+3]!=3: return 0

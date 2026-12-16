@@ -55,12 +55,13 @@ pub fn gc_saves_column(id: u64, rows, tag: u32, src: Slice[u8], edit dst: Slice[
 	var stride: u32=1
 	if tag==3: stride=4
 	if tag==4: stride=8
-	var layout: FixedArray[u64, 3]=fixed_new()
-	layout[0]=8
-	layout[1]=64
-	layout[2]=64+as_u64(rows)*as_u64(stride)
-	var kind=gs_kind_empty()
-	if not gs_kind_install(edit item: kind, id:, stride: as_u64(stride), rows:, class: 0, owned: 0, drops: 0, codec: 1, layout: layout.as_slice()): return false
+	// The scalar journal uses the declared tag at the chosen width.
+	var specs: Arena[GcColumnSpec]=arena_new(0)
+	var kinds: Arena[GcColumnKind]=arena_new(0)
+	let spec=GcColumnSpec(id:, body: 1, stride: as_u64(stride), alignment: as_u64(stride), drops: false, shape: tag)
+	if not specs.push(spec): return false
+	if gc_column_kinds(edit specs:, count: 1, rows:, ceiling: 4294967295, edit kinds:)!=1: return false
+	let kind=kinds.at(0).item
 	let runs=src.read_u32_le(0)
 	if runs>(src.len-4)/8: return false
 	let head=4+8*runs

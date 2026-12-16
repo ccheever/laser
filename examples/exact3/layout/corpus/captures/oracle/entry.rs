@@ -5,18 +5,51 @@ static LC_HITS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize:
 fn hit() {
     LC_HITS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
 }
+// Observe entry into the stock implementation independently of the ABI
+// counter. Only the name being challenged is armed. Other stock functions
+// may supply arguments (e.g. the document in sample_drift).
+thread_local! {
+    static WATCH: std::cell::Cell<Option<&'static str>> = const { std::cell::Cell::new(None) };
+    static STOCK: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+fn original(name: &str) {
+    if WATCH.get() == Some(name) {
+        STOCK.set(true)
+    }
+}
+fn arm(name: &'static str) {
+    LC_HITS.store(0, std::sync::atomic::Ordering::Relaxed);
+    STOCK.set(false);
+    WATCH.set(Some(name));
+}
+fn verify_return(name: &str) {
+    WATCH.set(None);
+    assert!(
+        LC_HITS.load(std::sync::atomic::Ordering::Relaxed) > 0,
+        "no K result for {name}"
+    );
+    assert!(!STOCK.get(), "stock fallback for {name}");
+}
+
 fn entries(which: &str) {
-    use std::{fs, path::PathBuf, sync::atomic::Ordering::Relaxed};
+    use std::{fs, path::PathBuf};
     let root = PathBuf::from(std::env::var("LC_CHILD").unwrap());
     let mut reached = Vec::new();
     macro_rules! witness {
         ($entry:literal, $original:expr, $port:expr) => {{
             if which == "all" || which == $entry {
                 let expected = $original;
-                LC_HITS.store(0, Relaxed);
-                let actual = if which == $entry { $original } else { $port };
+                arm($entry);
+                let actual = if which == $entry {
+                    if cfg!(lc_discard = $entry) {
+                        let _ = $port;
+                    }
+                    $original
+                } else {
+                    $port
+                };
                 assert_eq!(expected, actual, "answer {}", $entry);
-                assert!(LC_HITS.load(Relaxed) > 0, "no K result for {}", $entry);
+                verify_return($entry);
                 reached.push($entry);
             }
         }};
@@ -154,13 +187,16 @@ fn entries(which: &str) {
     if which == "drop" || which == "all" {
         drop(stock);
         let another = browser::Browser::start().unwrap();
-        LC_HITS.store(0, Relaxed);
+        arm("drop");
         if which == "drop" {
+            if cfg!(lc_discard = "drop") {
+                drop(port);
+            }
             drop(another)
         } else {
             drop(port)
         }
-        assert!(LC_HITS.load(Relaxed) > 0, "no K result for drop");
+        verify_return("drop");
         reached.push("drop");
     }
     println!("{}", serde_json::json!(reached));

@@ -1,0 +1,276 @@
+// Simulate a provider refusing to append a span under memory pressure.
+fn p3_mt_refuse(edit rows: Arena[P3ShapeSpan], row: P3ShapeSpan, total: u32) -> bool:
+	facets fuel
+	return false
+
+// The invalid cases exercise the same edit entry as a whole Shapes3D.
+pub fn test_p3_mt_directory_batch() -> bool:
+	facets fuel
+	var s: FixedArray[u32, 129]=fixed_new()
+	var dst: FixedArray[P3MeshView, 2]=fixed_new()
+	var short: FixedArray[P3MeshView, 1]=fixed_new()
+	s[0]=1
+	s[1]=2
+	s[2]=129
+	for i in 0..<2:
+		let a=15+57*i
+		s[a]=3
+		s[a+1]=1
+		s[a+2]=1
+		s[a+3]=1
+		s[a+47]=1
+	if not p3_mesh_directory(words: s.as_slice(), edit views: dst.as_mut_slice()): return false
+	if p3_mt_full(words: s.as_slice(), edit views: dst.as_mut_slice()): return false
+	if dst[0].start!=15 or dst[0].ordinal!=0 or dst[1].start!=72 or dst[1].ordinal!=1: return false
+	if p3_mesh_directory(words: s.as_slice(), edit views: short.as_mut_slice()): return false
+	if p3_mesh_directory(words: s.as_slice().take(2), edit views: dst.as_mut_slice()): return false
+	s[2]=128
+	if p3_mesh_directory(words: s.as_slice(), edit views: dst.as_mut_slice()): return false
+	if p3_mesh_directory(words: s.as_slice().take(128), edit views: dst.as_mut_slice()): return false
+	s[2]=129
+	// Both views reference vertex zero. Damage only the second incident row.
+	let first=dst[0].incident_at
+	let second=dst[1].incident_at
+	s[first+1]=1
+	s[second+1]=1
+	s[second+4]=1
+	let q=gm_v3_zero()
+	let n=gm_v3_y()
+	if not p3_mesh_resident(view: dst[0], words: s.as_slice(), tri: 0, feature: 0, q:, n:): return false
+	if p3_mesh_resident(view: dst[1], words: s.as_slice(), tri: 0, feature: 0, q:, n:): return false
+	s[second+4]=0
+	if not p3_mesh_resident(view: dst[1], words: s.as_slice(), tri: 0, feature: 0, q:, n:): return false
+	s[119]=0
+	if p3_mesh_directory(words: s.as_slice(), edit views: dst.as_mut_slice()): return false
+	s[119]=1
+	s[1]=1
+	if p3_mesh_directory(words: s.as_slice(), edit views: short.as_mut_slice()): return false
+	s[1]=2
+	s[0]=0
+	s[3]=3
+	s[4]=1
+	s[5]=1
+	s[6]=1
+	s[50]=1
+	s[2]=60
+	return not p3_mesh_directory(words: s.as_slice().take(60), edit views: dst.as_mut_slice())
+
+fn p3_mt_input() -> P3MeshInput:
+	return P3MeshInput(lists: 0, vertices: 0, triangles: 0, left: 0, taken: 0, written: 0, error: 0)
+
+pub fn test_p3_mt_fragments() -> bool:
+	facets fuel
+	var dst: FixedArray[u32, 4]=fixed_new()
+	var st=p3_mt_input()
+	let head=b"\xff\xff\xff\xff"
+	if p3_mesh_read(src: head.take(3), available: 4, edit block: dst.as_mut_slice(), edit state: st)!=7: return false
+	if p3_mesh_read(src: head, available: 3, edit block: dst.as_mut_slice(), edit state: st)!=7: return false
+	if p3_mesh_read(src: head, available: 4, edit block: dst.as_mut_slice().take_mut(0), edit state: st)!=7: return false
+	if p3_mesh_read(src: head, available: 4294967298, edit block: dst.as_mut_slice(), edit state: st)!=2: return false
+	if st.error!=0 or st.taken!=4: return false
+	if p3_mesh_read(src: head, available: 4294967299, edit block: dst.as_mut_slice(), edit state: st)!=8: return false
+	if st.left!=12884901885 or st.vertices!=0xffffffff: return false
+	st=p3_mt_input()
+	let one=b"\x01\x00\x00\x00"
+	if p3_mesh_read(src: one, available: 7, edit block: dst.as_mut_slice(), edit state: st)!=1: return false
+	if st.error!=7 or st.taken!=4: return false
+	st=p3_mt_input()
+	if p3_mesh_read(src: one, available: 8, edit block: dst.as_mut_slice(), edit state: st)!=8: return false
+	if p3_mesh_read(src: one, available: 4, edit block: dst.as_mut_slice(), edit state: st)!=1: return false
+	if st.left!=2 or st.written!=1 or dst[0]!=1 or st.error!=4: return false
+	st=p3_mt_input()
+	let empty=b"\x00\x00\x00\x00\x00\x00\x00\x00"
+	if p3_mesh_read(src: empty, available: 8, edit block: dst.as_mut_slice(), edit state: st)!=0: return false
+	st=p3_mt_input()
+	if p3_mesh_read(src: empty, available: 4294967300, edit block: dst.as_mut_slice(), edit state: st)!=0: return false
+	if st.taken!=8 or st.written!=0: return false
+	if p3_mesh_read(src: one, available: 4, edit block: dst.as_mut_slice(), edit state: st)!=0: return false
+	return st.taken==0 and st.written==0
+
+fn p3_mt_stream(s: Slice[u32]) -> bool:
+	facets fuel
+	var bytes: FixedArray[u8, 20]=fixed_new()
+	var raw: FixedArray[u32, 5]=fixed_new()
+	var state=p3_mt_input()
+	var start: u32=0
+	var pos: u32=11
+	let end=2+3*(s[0]+s[1])
+	for attempt in 0..<end:
+		let wire=p3_mesh_write(s:, start:, edit dst: bytes.as_mut_slice())
+		if wire.start<=start or wire.start>end or wire.count!=(wire.start-start)*4: return false
+		let answer=p3_mesh_read(src: bytes.as_slice().take(wire.count), available: 4*as_u64(end-start), edit block: raw.as_mut_slice(), edit state:)
+		if state.taken!=wire.count: return false
+		for i in 0..<state.written:
+			if raw[i]!=s[pos]: return false
+			pos=pos+1
+		start=wire.start
+		if start==end:
+			if answer!=0 or state.vertices!=s[0] or state.triangles!=s[1] or pos!=end+9: return false
+			return p3_mesh_write(s:, start:, edit dst: bytes.as_mut_slice()).count==0
+		if answer!=8: return false
+	return false
+
+fn p3_mt_leaves(s: Slice[u32], data: Slice[u8]) -> bool:
+	facets fuel
+	let frame=p3_mt_frame()
+	var pos: u32=116
+	for k in 0..<2:
+		var r: f32=0.75
+		if k==1: r=1.0e10
+		let area=P3Box(lo: gm_v3_splat(-r), hi: gm_v3_splat(r))
+		let count=data.read_u32_le(pos)
+		pos=pos+4
+		var start: u32=0
+		for i in 0..<count:
+			let next=p3_mesh_next_leaf(frame:, s:, area:, start:)
+			if next.part.slot!=0 or not next.part.triangle: return false
+			let row=p3_mesh_part(next)
+			if row.mode!=2: return false
+			if row.next<=start or row.next>s[3]: return false
+			if not p3_mt_wide(data:, at: pos, v: row.a) or not p3_mt_wide(data:, at: pos+24, v: row.b) or not p3_mt_wide(data:, at: pos+48, v: row.c): return false
+			pos=pos+72
+			start=row.next
+		let last=p3_mesh_next_leaf(frame:, s:, area:, start:)
+		if last.next!=0 or last.part.triangle or p3_mesh_part(last).mode!=0: return false
+	return true
+
+// Compare all incident entries to the unmodified Rust table, including
+// the empty run after an unused vertex and the first missing position.
+fn p3_mt_incidence(s: Slice[u32], data: Slice[u8]) -> bool:
+	facets fuel
+	let view=p3_mesh_open(words: s, ordinal: 0, start: 0, length: s.len)
+	if view.length!=s.len: return false
+	let at=11+3*s[0]+9*s[1]
+	for v in 0..<s[0]:
+		let first=s[at+v]
+		let end=s[at+v+1]
+		for i in first..<end:
+			if p3_mesh_incident_at(view:, words: s, vertex: v, position: i-first)!=s[at+s[0]+1+i]: return false
+		if p3_mesh_incident_at(view:, words: s, vertex: v, position: end-first)!=0xffffffff: return false
+	let m=p3_mesh_view(s)
+	let n=GMV3(x: 0.25, y: -1.5, z: 0.375)
+	let q=p3_mt_vec(data:, at: 0)
+	for f in 0..<7:
+		let expected=data.read_u32_le(60+8*f)!=0
+		if p3_mesh_resident(view:, words: s, tri: s[1]-1, feature: f, q:, n:)!=expected: return false
+		if p3_mesh_contact_admits(s:, m:, tri: s[1]-1, feature: f, q:, n:)!=expected: return false
+	return true
+
+pub fn test_p3_mt_incident_bounds() -> bool:
+	facets fuel
+	var s: FixedArray[u32, 57]=fixed_new()
+	s[0]=3
+	s[1]=1
+	s[2]=1
+	s[3]=1
+	let view=p3_mesh_open(words: s.as_slice(), ordinal: 0, start: 0, length: 57)
+	let m=p3_mesh_view(s.as_slice())
+	let q=gm_v3_zero()
+	let n=gm_v3_y()
+	let at=view.incident_at
+	if not p3_mesh_resident(view:, words: s.as_slice(), tri: 0, feature: 0, q:, n:): return false
+	s[at]=1
+	if p3_mesh_resident(view:, words: s.as_slice(), tri: 0, feature: 0, q:, n:): return false
+	s[at]=0
+	s[at+1]=1
+	s[at+4]=1
+	if p3_mesh_contact_admits(s: s.as_slice(), m:, tri: 0, feature: 0, q:, n:): return false
+	s[at+4]=0
+	s[at+1]=4
+	if p3_mesh_resident(view:, words: s.as_slice(), tri: 0, feature: 0, q:, n:): return false
+	s[at+1]=1
+	return p3_mesh_contact_admits(s: s.as_slice(), m:, tri: 0, feature: 0, q:, n:)
+
+pub fn test_p3_mt_axis_order() -> bool:
+	facets fuel
+	var axes: FixedArray[u32, 76]=fixed_new()
+	let t=P3GeoTriangle(a: gm_v3_zero(), b: gm_v3_z(), c: gm_v3_x())
+	let n=gm_v3_y()
+	var frame=P3ConvexFrame(tag: 2, radius: 0.0, half: gm_v3_splat(0.125), centre: gm_v3_splat(0.25), x: gm_v3_x(), y: n, z: gm_v3_z())
+	let box=p3_geometry(frame)
+	var empty: FixedArray[u32, 1]=fixed_new()
+	let points=empty.as_slice().take(0)
+	if not p3_mesh_shadow_meets(other: box, s: points, tri: t, n:): return false
+	let count=p3_mesh_shadows(t:, n:, other: box, points:, cover: false, reverse: false, size: 0, edit axes: axes.as_mut_slice())
+	if count!=19 or axes[0]!=0xbf800000 or axes[10]!=0xbf800000: return false
+	for i in 0..<8:
+		for k in 0..<3:
+			let a=12+8*i+k
+			if axes[a+4]!=(axes[a]^0x80000000): return false
+	if p3_mesh_send_axis(other: box, points:, t:, n:, side: n, convex_edge: false, cover: false, reverse: false, size: 0, edit axes: axes.as_mut_slice())!=1: return false
+	if axes[3]!=0: return false
+	frame.tag=1
+	frame.half=gm_v3_zero()
+	frame.radius=0.25
+	let sphere=p3_geometry(frame)
+	if p3_mesh_shadows(t:, n:, other: sphere, points:, cover: false, reverse: false, size: 0, edit axes: axes.as_mut_slice())!=6: return false
+	frame.centre=gm_v3_splat(10.0)
+	return not p3_mesh_shadow_meets(other: p3_geometry(frame), s: points, tri: t, n:)
+
+fn p3_mt_matches(s: Slice[u32], at: u32, p: GMV3) -> bool:
+	return f32_to_bits(p.x)==s[at] and f32_to_bits(p.y)==s[at+1] and f32_to_bits(p.z)==s[at+2]
+
+@export_abi
+pub fn p3_mt_transfer(s: Slice[u32], data: Slice[u8]) -> u32:
+	facets fuel
+	var one: FixedArray[u8, 4]=fixed_new()
+	let word=p3_mesh_write(s:, start: 0, edit dst: one.as_mut_slice())
+	if word.count!=4 or word.start!=1 or one.as_slice().read_u32_le(0)!=s[0]: return 7
+	if not p3_mt_incidence(s:, data:): return 8
+	if not p3_mt_stream(s): return 1
+	if not p3_mt_leaves(s:, data:): return 2
+	var v: FixedArray[GMV3, 3]=fixed_new()
+	let ok=p3_mesh_vectors(s:, normal: false, edit rows: v.as_mut_slice())
+	if ok!=(s[0]==3): return 3
+	if ok:
+		for i in 0..<3:
+			if not p3_mt_matches(s:, at: 11+3*i, p: v[i]): return 4
+	let normals=p3_mesh_vectors(s:, normal: true, edit rows: v.as_mut_slice())
+	if normals!=(s[1]==3): return 5
+	if normals:
+		for i in 0..<3:
+			if not p3_mt_matches(s:, at: 11+3*(s[0]+s[1]+i), p: v[i]): return 6
+	return 0
+
+pub fn test_p3_mt_extrema() -> bool:
+	facets fuel
+	var src: FixedArray[u32, 14]=fixed_new()
+	var s: FixedArray[u32, 57]=fixed_new()
+	var tmp: FixedArray[u32, 6]=fixed_new()
+	src[0]=3
+	src[1]=1
+	src[2]=0x80000000
+	src[3]=0x80000000
+	src[4]=0x80000000
+	src[7]=0x3f800000
+	src[8]=0x3f800000
+	src[12]=1
+	src[13]=2
+	if p3_mesh_seal(src: src.as_slice(), edit s: s.as_mut_slice(), edit tmp: tmp.as_mut_slice())!=0: return false
+	let m=p3_mesh_view(s.as_slice())
+	// Vec3 dot begins at +0 in Rust and in game/math.
+	if s[m.spans.start]!=0 or s[m.spans.start+1]!=0: return false
+	if p3_mesh_extreme(a: 1.0, b: 2.0, high: true, arm: false)!=2.0: return false
+	if p3_mesh_extreme(a: 1.0, b: 2.0, high: false, arm: false)!=1.0: return false
+	if p3_mesh_extreme(a: 1.0, b: 0.0, high: true, arm: true)!=1.0: return false
+	if p3_mesh_extreme(a: 0.0, b: 1.0, high: true, arm: true)!=1.0: return false
+	let minus=f32_from_bits(0x80000000)
+	if f32_to_bits(p3_mesh_extreme(a: minus, b: 0.0, high: true, arm: true))!=0: return false
+	if f32_to_bits(p3_mesh_extreme(a: 0.0, b: minus, high: false, arm: true))!=0x80000000: return false
+	if f32_to_bits(p3_mesh_extreme(a: minus, b: 0.0, high: true, arm: false))!=0: return false
+	if f32_to_bits(p3_mesh_extreme(a: 0.0, b: minus, high: true, arm: true))!=0: return false
+	if f32_to_bits(p3_mesh_extreme(a: minus, b: 0.0, high: false, arm: true))!=0x80000000: return false
+	if f32_to_bits(p3_mesh_extreme(a: 0.0, b: minus, high: true, arm: false))!=0x80000000: return false
+	src[13]=3
+	if p3_mesh_seal(src: src.as_slice(), edit s: s.as_mut_slice(), edit tmp: tmp.as_mut_slice())!=3: return false
+	return true
+
+@export_abi
+pub fn p3_mt_transport_tests() -> u32:
+	facets fuel
+	if not test_p3_mt_directory_batch(): return 1
+	if not test_p3_mt_fragments(): return 2
+	if not test_p3_mt_extrema(): return 3
+	if not test_p3_mt_incident_bounds(): return 4
+	if not test_p3_mt_axis_order(): return 5
+	return 0

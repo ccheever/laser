@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+workers.lsrk	22	1	taken== -1	true	refused	2	if taken== -1: call.state=3
+workers.lsrk	22	1	==	!=	refused	2	if taken== -1: call.state=3
+workers.lsrk	22	1	taken== -1	false	refused	3	if taken== -1: call.state=3
+workers.lsrk	22	3	3	2	refused	4	if taken== -1: call.state=3
+workers.lsrk	23	1	==	!=	refused	3	if taken== -2: call.state=4
+workers.lsrk	23	1	taken== -2	true	refused	3	if taken== -2: call.state=4
+workers.lsrk	23	1	taken== -2	false	refused	2	if taken== -2: call.state=4
+workers.lsrk	23	3	2	1	refused	5	if taken== -2: call.state=4
+workers.lsrk	33	1	not	(removed)	refused	2	if not present: return ses_jobs_add(edit dst:,pos:,part: b"None")
+workers.lsrk	33	1	not present	false	refused	2	if not present: return ses_jobs_add(edit dst:,pos:,part: b"None")
+workers.lsrk	33	1	not present	true	refused	2	if not present: return ses_jobs_add(edit dst:,pos:,part: b"None")
+workers.lsrk	35	1	start<0	true	refused	2	if start<0: return -1
+workers.lsrk	35	1	<	<=	SURVIVED	7	if start<0: return -1
+workers.lsrk	35	1	start<0	false	refused	3	if start<0: return -1
+workers.lsrk	35	2	-	+	refused	0	if start<0: return -1
+workers.lsrk	36	1	false	true	refused	2	let n=base_digits(bits: value,is_signed: false,edit dst: dst.tail_mut(as_u32(start)))
+workers.lsrk	37	1	n<0	true	refused	3	if n<0: return -1
+workers.lsrk	37	1	n<0	false	refused	2	if n<0: return -1
+workers.lsrk	37	1	<	<=	SURVIVED	3	if n<0: return -1
+workers.lsrk	37	2	-	+	refused	0	if n<0: return -1
+workers.lsrk	37	3	1	2	refused	5	if n<0: return -1
+workers.lsrk	38	2	+	-	refused	5	return ses_jobs_add(edit dst:,pos: start+n,part: b")")
+workers.lsrk	42	1	worker.state==3	false	refused	3	if worker.state==3: return ses_jobs_add(edit dst:,pos: 0,part: b"this session serves no verify: start it with exact open")
+workers.lsrk	42	1	worker.state==3	true	refused	7	if worker.state==3: return ses_jobs_add(edit dst:,pos: 0,part: b"this session serves no verify: start it with exact open")
+workers.lsrk	42	1	==	!=	refused	2	if worker.state==3: return ses_jobs_add(edit dst:,pos: 0,part: b"this session serves no verify: start it with exact open")
+workers.lsrk	43	1	worker.state==4	true	refused	2	if worker.state==4: return ses_jobs_add(edit dst:,pos: 0,part: b"the session has no app")
+workers.lsrk	43	1	==	!=	refused	3	if worker.state==4: return ses_jobs_add(edit dst:,pos: 0,part: b"the session has no app")
+workers.lsrk	43	1	worker.state==4	false	refused	4	if worker.state==4: return ses_jobs_add(edit dst:,pos: 0,part: b"the session has no app")
+workers.lsrk	43	3	0	1	refused	5	if worker.state==4: return ses_jobs_add(edit dst:,pos: 0,part: b"the session has no app")
+workers.lsrk	45	1	!=	==	refused	3	let b=ses_jobs_option(edit dst:,pos: a,present: (worker.flags&1)!=0,value: as_u64(worker.depth))
+workers.lsrk	45	2	&	|	refused	3	let b=ses_jobs_option(edit dst:,pos: a,present: (worker.flags&1)!=0,value: as_u64(worker.depth))
+workers.lsrk	45	3	1	0	refused	5	let b=ses_jobs_option(edit dst:,pos: a,present: (worker.flags&1)!=0,value: as_u64(worker.depth))
+workers.lsrk	45	3	1	2	refused	4	let b=ses_jobs_option(edit dst:,pos: a,present: (worker.flags&1)!=0,value: as_u64(worker.depth))
+workers.lsrk	47	1	!=	==	refused	3	return ses_jobs_option(edit dst:,pos: c,present: (worker.flags&2)!=0,value: worker.states)
+workers.lsrk	47	2	&	|	refused	4	return ses_jobs_option(edit dst:,pos: c,present: (worker.flags&2)!=0,value: worker.states)
+workers.lsrk	51	1	joined>=launched	true	refused	2	if joined>=launched: return 0
+workers.lsrk	51	1	joined>=launched	false	refused	2	if joined>=launched: return 0
+workers.lsrk	51	1	>=	>	refused	3	if joined>=launched: return 0
+workers.lsrk	52	2	+	-	refused	4	return joined+1
+workers.lsrk	52	3	1	0	refused	8	return joined+1

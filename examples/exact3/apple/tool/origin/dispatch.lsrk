@@ -1,0 +1,97 @@
+from "types.lsrk" import AtOriginTarget, AtOrigin, AtOriginCollection
+
+// The ABI packs both byte indices into one word for ordinary source
+// buffers. A maximal-size input uses the provider's independent status
+// and pair directly, since u32::MAX is a valid byte position.
+@export_abi
+pub fn at_origin_range(text: Slice[u8], line, col, last: u32) -> u64:
+	facets fuel
+	var pair: FixedArray[u32, 2]=fixed_new()
+	let status=cli_span_byte_range(src: text, line:, col:, end_col: last, edit pair: pair.as_mut_slice())
+	if status!=1: return 0xffffffffffffffff
+	return (as_u64(pair[1])<<32)|as_u64(pair[0])
+
+// A synchronous provider is requested once per stage. Errors short circuit
+// the compiler and target check before either publication or admission.
+@export_abi
+pub fn at_origin_compile(stage: u32, session, collection, failed: bool) -> u32:
+	if stage==0:
+		if session: return 2
+		return 1
+	if failed: return 5
+	if stage==1 or stage==2: return 3
+	if stage==3 and collection: return 4
+	return 0
+
+// AtOriginTarget uses declaration order. Standalone's payload indexes a
+// borrowed (app directory, compile-only) pair. No other target reads it.
+fn at_origin_target(target: AtOriginTarget, authority: u32) -> u32:
+	if authority==2: return 1
+	if authority!=0: return 2
+	if target.tag==1: return 3
+	if target.tag==2: return 4
+	return 0
+
+@export_abi
+pub fn at_origin_select(tag, authority: u32, drawers: bool) -> u32:
+	var payload: u32=0xffffffff
+	if tag==0: payload=0
+	let target=AtOriginTarget(tag:, payload:)
+	let refusal=at_origin_target(target:, authority:)
+	if refusal!=0: return refusal
+	if drawers: return 5
+	return 0
+
+// Account errors outrank authority or registry errors. The editor invokes
+// ordinary admission, while the qualification path can publish Notebook.
+@export_abi
+pub fn at_admit_ios_collection(account_failed, account, qualify: bool, selection: u32) -> u32:
+	if account_failed: return 7
+	if selection!=0: return selection
+	if qualify or account: return 0
+	return 6
+
+// A failed provider outranks the ordinary window refusal. Do not
+// publish a transient unqualified candidate or attach an account later.
+pub fn at_origin_publish(envelope, location, kind, account, admission: u32, edit collection: AtOriginCollection, edit origin: AtOrigin) -> u32:
+	if kind>2 or envelope==0xffffffff: return 8
+	if admission!=0: return admission
+	collection.tag=kind
+	collection.payload=0xffffffff
+	origin.envelope=envelope
+	origin.range=location
+	origin.collection=0
+	origin.account=account
+	return 0
+
+@export_abi
+pub fn at_origin_view_prefix(account: bool, edit dst: Slice[u8]) -> i64:
+	if account: return at_origin_size(n: ks_append(edit dst:, pos: 0, word: b"exact_account_view_"), cap: dst.len)
+	return at_origin_size(n: ks_append(edit dst:, pos: 0, word: b"exact_origin_view_"), cap: dst.len)
+
+@export_abi
+pub fn at_origin_message(code, authority: u32, located: bool, source, name, reason: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(source)!=as_u64(source.len) or base_validate(name)!=as_u64(name.len) or base_validate(reason)!=as_u64(reason.len): return -9223372036854775807
+	var n: u64=0
+	if not located and code!=2:
+		n=ks_append(edit dst:, pos: n, word: source)
+		n=ks_append(edit dst:, pos: n, word: b": ")
+	if code==1: n=ks_append(edit dst:, pos: n, word: b"Apple builds do not yet carry the served collection `")
+	if code==2:
+		n=ks_append(edit dst:, pos: n, word: b"unexpected authority ")
+		if authority>=100: n=num_byte(edit dst:, pos: n, c: 48+authority/100)
+		if authority>=10: n=num_byte(edit dst:, pos: n, c: 48+((authority/10)%10))
+		n=num_byte(edit dst:, pos: n, c: 48+(authority%10))
+		n=ks_append(edit dst:, pos: n, word: b" for collection `")
+	if code==3: n=ks_append(edit dst:, pos: n, word: b"Apple's resident host does not yet carry the collection `")
+	if code==4: n=ks_append(edit dst:, pos: n, word: b"The Apple incremental-core product does not yet carry the collection `")
+	if code==5: n=ks_append(edit dst:, pos: n, word: b"Apple Canvas products do not yet carry the collection `")
+	if code==6:
+		n=ks_append(edit dst:, pos: n, word: b"Ordinary Apple builds do not yet carry origin collections. Notebook is the only product supported by the Apple qualification build.")
+	else if code>=7: n=ks_append(edit dst:, pos: n, word: reason)
+	else:
+		n=ks_append(edit dst:, pos: n, word: name)
+		n=num_byte(edit dst:, pos: n, c: 96)
+		if code!=2: n=num_byte(edit dst:, pos: n, c: 46)
+	return at_origin_size(n:, cap: dst.len)

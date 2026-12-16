@@ -28,15 +28,13 @@ def install(src, stock, replace, body):
     (src/'column.rs').write_text(s)
     path = src/'lib.rs'
     s = path.read_text()
-    s = replace(s, '        assert_ne!(s, d,', '        self.columns[d].fallback = Some(s);', '''
+    s = replace(s, '        assert_ne!(s, d,', '\n    }\n\n    /// The fallback column slot', '''
         let a = &self.columns[s].table;
         let b = &self.columns[d].table;
         let left = (std::mem::size_of::<S>(), std::mem::align_of::<S>());
         let right = (std::mem::size_of::<D>(), std::mem::align_of::<D>());
-        let action = k::gs_bind(s as u64, d as u64, left.0 as u64, right.0 as u64,
+        let action = self.bases.borrow_mut().gs_schema_bind(0, s as u32, d as u32, left.0 as u64, right.0 as u64,
             left.1 as u64, right.1 as u64, self.columns[d].kind().class() == Class::Derived,
-            self.columns[s].fallback.is_some(), self.columns.iter().any(|c| c.fallback == Some(d)),
-            self.columns[d].fallback.map_or(u64::MAX, |x| x as u64),
             Rc::strong_count(&a.kind) as u64, a.len() as u64,
             Rc::strong_count(&b.kind) as u64, b.len() as u64).unwrap();
         match action {
@@ -70,3 +68,5 @@ def install(src, stock, replace, body):
     runpy.run_path(str(Path(__file__).with_name('adapter')/'column.py'))['install'](src, replace, body)
     runpy.run_path(str(Path(__file__).with_name('schema.py')))['install'](src, replace)
     runpy.run_path(str(Path(__file__).with_name('adapter')/'state.py'))['install'](src, replace, body)
+    runpy.run_path(str(Path(__file__).with_name('adapter')/'graph.py'))['install'](src, replace)
+    runpy.run_path(str(Path(__file__).with_name('history.py')))['install'](src, replace, body)

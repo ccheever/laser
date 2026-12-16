@@ -89,7 +89,13 @@ pub fn test_plan_shared_stdlib() -> bool:
             )
             .unwrap();
         }
-        writeln!(k, "\tif plan_stdlib_default(f: {w}, i: {}).text.offset!=PLAN_NONE: return false", d.len()).unwrap();
+        // Past the last default: is_text false, bits 0, text at PLAN_NONE.
+        writeln!(
+            k,
+            "\tlet past{w}=plan_stdlib_default(f: {w}, i: {})\n\tif past{w}.is_text or past{w}.bits!=0 or past{w}.text.offset!=PLAN_NONE: return false",
+            d.len()
+        )
+        .unwrap();
         for given in 0..=f.arity() + 2 {
             let o = f.omitted(given);
             writeln!(

@@ -1,0 +1,26 @@
+from "document.lsrk" import CsAstLease, cs_ast_empty
+from "guard_names.lsrk" import cl_guard_names
+from "guard_names_test.lsrk" import cl_guard_fixture
+
+@export_abi
+pub fn cl_guard_names_guard(op, value: u32) -> bool:
+  facets fuel
+  var a: FixedArray[u32,1]=fixed_new()
+  var b: FixedArray[u8,1]=fixed_new()
+  var c: FixedArray[u64,1]=fixed_new()
+  var dst: FixedArray[u8,1]=fixed_new()
+  var work: FixedArray[u64,1]=fixed_new()
+  var generation: u32=1
+  var cond: u32=0
+  if op==0: cond=value
+  if op==1 and value!=0: generation=0
+  let result=cl_guard_names(lease: cs_ast_empty(), generation:, revision: 1, cond:, rows: a.as_slice(), cells: c.as_slice(), ranges: a.as_slice(), kinds: b.as_slice(), edges: a.as_slice(), text: b.as_slice(), edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())
+  return op<2 and result==4294967295
+
+@export_abi
+pub fn cl_guard_names_capacity() -> bool:
+  facets fuel
+  for i in 13..<16:
+    if not cl_guard_fixture(mode: i, limit: 2304): return false
+  if not cl_guard_fixture(mode: 0, limit: 2303): return false
+  return cl_guard_fixture(mode: 0, limit: 1) and cl_guard_fixture(mode: 0, limit: 550) and cl_guard_fixture(mode: 0, limit: 1023) and cl_guard_fixture(mode: 12, limit: 2304)

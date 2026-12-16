@@ -1,7 +1,7 @@
 # Admission group integration
 
-Read [ORDER](ORDER) after staging the dependencies in
-[oracle/join.py](oracle/join.py). Import the shared declarations and
+Read [ORDER](ORDER) then [EXTENSIONS](EXTENSIONS) after staging the dependencies in
+[oracle/join.py](oracle/join.py) and [oracle/extensions.py](oracle/extensions.py). Import the shared declarations and
 diagnostic batch from the lead verbatim. Keep only one copy of the
 module schema helpers and syntax spelling code in a combined build.
 `imports.lsrk` includes the syntax lexer's UTF-8 check for its spelling
@@ -41,7 +41,9 @@ the documented sentinel for invalid input.
 * `cli_targets_provider` replays the prior replies to issue one new
   action. A zero action ends without a provider. Action 1 requests a
   membership check. Action 2 requests installation lookup. Action 3
-  selects a returned installation. Action 4 selects a carried index
+  selects a returned installation. The live `cli_targets_provider_lease`
+  publishes the selected reply index, while the probe compares its name.
+  Action 4 selects a carried index
   and supplies its name. Action 5 publishes an error. Hold the selected
   object through the second-match check. `cli_targets_covers` checks
   the installation's implementation name and target. Range results 0
@@ -57,6 +59,20 @@ the documented sentinel for invalid input.
   `cli_preflight_order` returns distinct row positions in Rust field
   order. The file key is a sequence of typed path components encoded
   losslessly for byte comparison. The caller moves the leased rows.
+
+The sidecar writer imports CliSavedPackage and CliProviderIdentity from
+shared.lsrk. It assembles the package arena in K and borrows nested sets
+from the immutable frame until the result is written. The plan bytes
+are a separate SHA-256 loan. The adapter lends the original compiled
+calls, events, views and clipboard classification. A source view path
+uses Unix byte components. The portable spelling requires UTF-8.
+
+The metadata pass imports CliModuleOperation and returns typed rows
+with little-endian lengths. Its module form carries operations, config
+keys, slice requirements, target refusal text and target requirements.
+The interface and provider forms append inherited grant alternatives.
+Provider config is validated and omitted. Empty output requests the
+original decoding path. A malformed transport has a negative status.
 
 ## For the lead
 

@@ -1,16 +1,16 @@
 seam	kind	rows waiting	lines waiting	state
-exact_core_plan::Session	object	engine/core-engine/src/lib.rs,engine/core-engine/src/data.rs,engine/core-engine/src/input.rs,engine/core-engine/src/input_scroll.rs,engine/core-engine/src/reorder.rs,engine/core-engine/src/submit.rs,engine/core-engine/src/image_sizes.rs,engine/core-engine/src/host_commands.rs,engine/core-engine/src/drawing.rs,engine/core-engine/src/publish.rs,engine/core-engine/src/origin_hooks.rs,engine/core-engine/src/terminal_reload.rs,engine/core-engine/src/terminal_companion.rs,engine/core-engine/src/development/mod.rs	11955	open
-exact_core::scene_delta::ReaderProjection	object	engine/core-engine/src/image_sizes.rs,engine/core-engine/src/publication.rs,engine/core-engine/src/publication/structure.rs,engine/core-engine/src/input.rs,engine/core-engine/src/reorder.rs,engine/core-engine/src/host_commands.rs,engine/core-engine/src/submit.rs,engine/core-engine/src/drawing.rs,engine/core-engine/src/origin_hooks.rs,engine/core-engine/src/development/mod.rs	9938	open
+exact_core_plan::Session	object	engine/core-engine/src/lib.rs,engine/core-engine/src/data.rs,engine/core-engine/src/input.rs,engine/core-engine/src/input_scroll.rs,engine/core-engine/src/reorder.rs,engine/core-engine/src/submit.rs,engine/core-engine/src/image_sizes.rs,engine/core-engine/src/host_commands.rs,engine/core-engine/src/drawing.rs,engine/core-engine/src/publish.rs,engine/core-engine/src/origin_hooks.rs,engine/core-engine/src/terminal_reload.rs,engine/core-engine/src/terminal_companion.rs,engine/core-engine/src/development/mod.rs,engine/core-engine/src/gesture_commit.rs	12218	open
+exact_core::scene_delta::ReaderProjection	object	engine/core-engine/src/image_sizes.rs,engine/core-engine/src/publication.rs,engine/core-engine/src/publication/structure.rs,engine/core-engine/src/input.rs,engine/core-engine/src/reorder.rs,engine/core-engine/src/host_commands.rs,engine/core-engine/src/submit.rs,engine/core-engine/src/drawing.rs,engine/core-engine/src/origin_hooks.rs,engine/core-engine/src/development/mod.rs,engine/core-engine/src/gesture_commit.rs	10201	open
 exact_plan::Value	payload	engine/core-engine/src/style_snapshot/mod.rs,engine/core-engine/src/style_snapshot/builder.rs,engine/core-engine/src/input.rs,engine/core-engine/src/input_scroll.rs,engine/core-engine/src/reorder.rs,engine/core-engine/src/host_commands.rs,engine/core-engine/src/submit.rs,engine/core-engine/src/draw_records.rs,engine/core-engine/src/drawing.rs,engine/core-engine/src/origin_hooks.rs,engine/core-engine/src/terminal_reload.rs,engine/core-engine/src/development/mod.rs	9467	open
 PublicationState	object	engine/core-engine/src/lib.rs,engine/core-engine/src/publication.rs,engine/core-engine/src/publication/structure.rs,engine/core-engine/src/publish.rs,engine/core-engine/src/input.rs,engine/core-engine/src/submit.rs,engine/core-engine/src/image_sizes.rs	7913	published
 exact_core::scene_names::NodeNumbers	map	engine/core-engine/src/lib.rs,engine/core-engine/src/image_sizes.rs,engine/core-engine/src/publication.rs,engine/core-engine/src/publication/structure.rs,engine/core-engine/src/publish.rs,engine/core-engine/src/publisher.rs,engine/core-engine/src/host_commands.rs,engine/core-engine/src/drawing.rs	7714	open
-exact_scene::Tables	object	engine/core-engine/src/stacking.rs,engine/core-engine/src/publication.rs,engine/core-engine/src/publication/structure.rs,engine/core-engine/src/publish.rs,engine/core-engine/src/publisher.rs,engine/core-engine/src/drawing.rs,engine/core-engine/src/terminal_companion.rs,engine/core-engine/src/carried.rs	7653	open
 Projection	object	engine/core-engine/src/publication.rs,engine/core-engine/src/publication/structure.rs,engine/core-engine/src/publish.rs,engine/core-engine/src/publisher.rs,engine/core-engine/src/image_sizes.rs,engine/core-engine/src/input.rs,engine/core-engine/src/submit.rs,engine/core-engine/src/host_commands.rs	7568	published
-TurnLog.turns	storage	engine/core-engine/src/lib.rs,engine/core-engine/src/lifecycle.rs,engine/core-engine/src/data.rs,engine/core-engine/src/input.rs,engine/core-engine/src/input_scroll.rs,engine/core-engine/src/origin_hooks.rs,engine/core-engine/src/development/mod.rs	7464	published
+TurnLog.turns	storage	engine/core-engine/src/lib.rs,engine/core-engine/src/lifecycle.rs,engine/core-engine/src/data.rs,engine/core-engine/src/input.rs,engine/core-engine/src/input_scroll.rs,engine/core-engine/src/origin_hooks.rs,engine/core-engine/src/development/mod.rs	7464	adopted
 exact_engine_api::Turn	payload	engine/core-engine/src/lib.rs,engine/core-engine/src/lifecycle.rs,engine/core-engine/src/data.rs,engine/core-engine/src/input.rs,engine/core-engine/src/input_scroll.rs,engine/core-engine/src/origin_hooks.rs,engine/core-engine/src/development/mod.rs	7464	open
-exact_scene::Sides	map	engine/core-engine/src/border.rs,engine/core-engine/src/stacking.rs,engine/core-engine/src/publication.rs,engine/core-engine/src/publication/structure.rs,engine/core-engine/src/publish.rs,engine/core-engine/src/publisher.rs,engine/core-engine/src/carried.rs	6262	open
+exact_scene::Tables	object	engine/core-engine/src/stacking.rs,engine/core-engine/src/publication.rs,engine/core-engine/src/publication/structure.rs,engine/core-engine/src/publish.rs,engine/core-engine/src/publisher.rs,engine/core-engine/src/drawing.rs,engine/core-engine/src/terminal_companion.rs	6264	open
 exact_core::scene_names::PublishedRows	map	engine/core-engine/src/lib.rs,engine/core-engine/src/publication.rs,engine/core-engine/src/publication/structure.rs,engine/core-engine/src/publish.rs,engine/core-engine/src/publisher.rs,engine/core-engine/src/host_commands.rs	5892	open
 DataPath	callback	engine/core-engine/src/lib.rs,engine/core-engine/src/data.rs,engine/core-engine/src/input.rs,engine/core-engine/src/drawing.rs,engine/core-engine/src/terminal_reload.rs	5663	published
+exact_scene::Sides	map	engine/core-engine/src/border.rs,engine/core-engine/src/stacking.rs,engine/core-engine/src/publication.rs,engine/core-engine/src/publication/structure.rs,engine/core-engine/src/publish.rs,engine/core-engine/src/publisher.rs	4873	open
 CoreEngine	object	engine/core-engine/src/lib.rs,engine/core-engine/src/lifecycle.rs,engine/core-engine/src/origin_hooks.rs,engine/core-engine/src/terminal_reload.rs,engine/core-engine/src/terminal_companion.rs,engine/core-engine/src/development/mod.rs	4744	published
 exact_scene::Snapshot	object	engine/core-engine/src/publish.rs,engine/core-engine/src/publisher.rs,engine/core-engine/src/input.rs,engine/core-engine/src/submit.rs,engine/core-engine/src/terminal_companion.rs	4383	open
 submit::Receiver	object	engine/core-engine/src/lib.rs,engine/core-engine/src/input.rs,engine/core-engine/src/submit.rs,engine/core-engine/src/publish.rs	4370	published
@@ -68,6 +68,7 @@ exact_engine_api::DrawIdentity	payload	engine/core-engine/src/drawing.rs,engine/
 exact_engine_api::DrawList	payload	engine/core-engine/src/drawing.rs,engine/core-engine/src/draw_records.rs	1666	open
 exact_engine_api::DrawRequest	payload	engine/core-engine/src/drawing.rs,engine/core-engine/src/draw_records.rs	1666	open
 SurfaceInputs	payload	engine/core-engine/src/drawing.rs,engine/core-engine/src/draw_records.rs	1666	published
+exact_core_plan::Admitted	object	engine/core-engine/src/lib.rs,engine/core-engine/src/terminal_reload.rs	1524	open
 Entries.inspector	storage	engine/core-engine/src/publication.rs	1497	published
 exact_core_plan::host_facts::HostFacts	object	engine/core-engine/src/data.rs	1495	open
 exact_core_plan::Session.update_host_facts	callback	engine/core-engine/src/data.rs	1495	open
@@ -75,7 +76,6 @@ exact_core_plan::Session.due	callback	engine/core-engine/src/data.rs	1495	open
 CoreEngine.update_host_facts	callback	engine/core-engine/src/data.rs	1495	published
 CoreEngine.back_fences	storage	engine/core-engine/src/lib.rs	1374	published
 clock_arm::PostedOrder	payload	engine/core-engine/src/lib.rs	1374	adopted
-exact_core_plan::Admitted	object	engine/core-engine/src/lib.rs	1374	open
 exact_core_data::kept::KeptImage	map	engine/core-engine/src/lib.rs	1374	open
 exact_core::style_ir::BorderGrid	object	engine/core-engine/src/lib.rs	1374	open
 exact_core::layout_seam::LayoutRetirement	callback	engine/core-engine/src/lib.rs	1374	open
@@ -96,8 +96,8 @@ Resources.drawers	map	engine/core-engine/src/drawing.rs	1148	published
 exact_scene::Header	payload	engine/core-engine/src/drawing.rs	1148	open
 SceneHead	object	engine/core-engine/src/drawing.rs	1148	published
 PublicationStamp	payload	engine/core-engine/src/drawing.rs	1148	published
+exact_core::scene_delta::TextNode	payload	engine/core-engine/src/border.rs,engine/core-engine/src/stacking.rs,engine/core-engine/src/gesture_commit.rs	944	open
 exact_core_plan::paint::PaintInputs	payload	engine/core-engine/src/border.rs,engine/core-engine/src/stacking.rs	681	open
-exact_core::scene_delta::TextNode	payload	engine/core-engine/src/border.rs,engine/core-engine/src/stacking.rs	681	open
 exact_plan::Plan.binding	callback	engine/core-engine/src/border.rs,engine/core-engine/src/stacking.rs	681	open
 exact_image_api::ImageSize	payload	engine/core-engine/src/image_sizes.rs	674	open
 exact_core_plan::Session.set_intrinsic_sizes	callback	engine/core-engine/src/image_sizes.rs	674	open

@@ -1,0 +1,89 @@
+pub fn ks_row_child_acquire(handle: u32,edit children: Slice[KsRows]) -> u32:
+	if handle==KS_NO_BLOCK: return 0
+	if handle>=children.len: return 3
+	var loan=children[handle]
+	if loan.refs==0: return 3
+	if loan.refs==0xffffffff: return 1
+	loan.refs+=1
+	children[handle]=loan
+	return 0
+
+pub fn ks_row_child_release(handle: u32,edit children: Slice[KsRows]) -> u32:
+	if handle==KS_NO_BLOCK: return 0
+	if handle>=children.len: return 3
+	var loan=children[handle]
+	if loan.refs==0: return 3
+	loan.refs-=1
+	children[handle]=loan
+	return 0
+
+pub fn ks_typed_rows_at(owner,column: u32,initial,ids,counts,words: Slice[u32],children: Slice[KsRows]) -> u64:
+	let value=ks_rows_at(owner:,column:,initial:,ids:,counts:,words:)
+	if (value>>32)!=0: return value
+	let handle=as_u32(value)
+	if handle!=KS_NO_BLOCK and (handle>=children.len or children[handle].refs==0): return 12884901888
+	return value
+
+fn ks_hold_value(slot,column,i,value: u32,initial,words: Slice[u32]) -> u32:
+	if i==column: return value
+	if slot==KS_NO_BLOCK: return initial[i]
+	return words[slot*initial.len+i]
+
+// Restore the prefix in reverse order. No intervening caller can
+// observe the uncommitted increments or reclaim the old block.
+fn ks_hold_revert(slot,column,end,value: u32,initial,words: Slice[u32],edit children: Slice[KsRows]) -> u32:
+	for j in 0..<end:
+		let handle=ks_hold_value(slot:,column:,i: end-1-j,value:,initial:,words:)
+		if ks_row_child_release(handle:,edit children:)!=0: return 3
+	return 0
+
+// One hold per occupied column per physical block. A unique write
+// replaces one child. A detach acquires the complete new block first.
+pub fn ks_typed_rows_set(owner,column,value: u32,initial: Slice[u32],edit ids: Slice[u32],edit counts: Slice[u32],edit words: Slice[u32],edit children: Slice[KsRows]) -> u32:
+	facets fuel
+	let before=ks_rows_at(owner:,column:,initial:,ids:,counts:,words:)
+	if (before>>32)!=0: return as_u32(before>>32)
+	let old=as_u32(before)
+	if old!=KS_NO_BLOCK and (old>=children.len or children[old].refs==0): return 3
+	let slot=ids[owner]
+	if slot!=KS_NO_BLOCK and counts[slot]==1:
+		if as_u32(before)==value: return 0
+		let status=ks_row_child_acquire(handle: value,edit children:)
+		if status!=0: return status
+		words[slot*initial.len+column]=value
+		return ks_row_child_release(handle: as_u32(before),edit children:)
+	for i in 0..<initial.len:
+		let handle=ks_hold_value(slot:,column:,i:,value:,initial:,words:)
+		let status=ks_row_child_acquire(handle:,edit children:)
+		if status!=0:
+			if ks_hold_revert(slot:,column:,end: i,value:,initial:,words:,edit children:)!=0: return 3
+			return status
+	let status=ks_rows_set(owner:,column:,value:,initial:,edit ids:,edit counts:,edit words:)
+	if status!=0:
+		if ks_hold_revert(slot:,column:,end: initial.len,value:,initial:,words:,edit children:)!=0: return 3
+	return status
+
+// Share or unbind. Preflight repeated handles before the last holder
+// releases its old block. A failed bind does not touch the child counts.
+pub fn ks_typed_rows_bind(owner,source: u32,initial,words: Slice[u32],edit ids: Slice[u32],edit counts: Slice[u32],edit children: Slice[KsRows]) -> u32:
+	facets fuel
+	if owner>=ids.len or initial.len==0: return 2
+	if source!=KS_NO_BLOCK and source>=ids.len: return 2
+	if counts.len>words.len/initial.len: return 1
+	let slot=ids[owner]
+	if slot==KS_NO_BLOCK or slot>=counts.len or counts[slot]!=1 or (source!=KS_NO_BLOCK and ids[source]==slot):
+		return ks_rows_bind(owner:,source:,edit ids:,edit counts:)
+	let start=slot*initial.len
+	for i in 0..<initial.len:
+		let handle=words[start+i]
+		if handle==KS_NO_BLOCK: continue
+		if handle>=children.len: return 3
+		var need: u32=1
+		for j in 0..<i:
+			if words[start+j]==handle: need+=1
+		if children[handle].refs<need: return 3
+	let status=ks_rows_bind(owner:,source:,edit ids:,edit counts:)
+	if status!=0: return status
+	for i in 0..<initial.len:
+		if ks_row_child_release(handle: words[start+i],edit children:)!=0: return 3
+	return 0

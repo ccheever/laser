@@ -1,25 +1,136 @@
+fn ks_shapes_metadata(tag,status,detail,aux: u32,s,answer,extra: Slice[u8]) -> bool:
+	facets fuel
+	if tag==5:
+		return ks_corner_apple_extent()==status and ks_corner_apple_on_the_web()==(as_u64(detail)|(as_u64(aux)<<32))
+	var dst: FixedArray[u8,48]=fixed_new()
+	let v=ks_corner_keywords(i: status,edit dst: dst.as_mut_slice())
+	return v==extra.read_u64_le(0) and dst.as_slice().eq_at(0,s) and dst[s.len]==0 and dst.as_slice().eq_at(s.len+1,answer)
+
+fn ks_shapes_compare(s,t: Slice[u8],outside,clip: u32) -> bool:
+	facets fuel
+	var a: FixedArray[u64,130]=fixed_new()
+	var b: FixedArray[u64,130]=fixed_new()
+	let n=ks_shape_outside_parse(s:,edit dst: a.as_mut_slice())
+	let m=ks_shape_outside_parse(s: t,edit dst: b.as_mut_slice())
+	if ks_shape_equal(a: a.as_slice().take(n),b: b.as_slice().take(m))!=(outside==1): return false
+	var left: FixedArray[u32,7]=fixed_new()
+	var right: FixedArray[u32,7]=fixed_new()
+	var id1: FixedArray[u8,8]=fixed_new()
+	var id2: FixedArray[u8,8]=fixed_new()
+	var scratch: FixedArray[u32,9]=fixed_new()
+	let x=ks_clip_path_parse(linked: true,s:,edit shape: a.as_mut_slice(),edit rows: left.as_mut_slice(),edit commands: scratch.as_mut_slice(),edit id: id1.as_mut_slice())
+	let y=ks_clip_path_parse(linked: true,s: t,edit shape: b.as_mut_slice(),edit rows: right.as_mut_slice(),edit commands: scratch.as_mut_slice(),edit id: id2.as_mut_slice())
+	if x.tag>3 or y.tag>3: return false
+	let same=ks_clip_equal(a: x,b: y,leftId: id1.as_slice(),rightId: id2.as_slice(),leftShape: a.as_slice().take(x.shape),rightShape: b.as_slice().take(y.shape),leftRows: left.as_slice(),rightRows: right.as_slice())
+	return same==(clip==1)
+
+fn ks_shapes_float(a,b: u32) -> bool:
+	return a==b or ((a&0x7fffffff)>0x7f800000 and (b&0x7fffffff)>0x7f800000)
+
+fn ks_shapes_payload(clip: KsClipPath,id,extra: Slice[u8],rows: Slice[u32],aux: u32) -> bool:
+	facets fuel
+	let span=ks_clip_path_url(clip:,id:)
+	if ks_clip_path_commands(clip:,rows:)!=aux: return false
+	if clip.tag==1:
+		if span.first!=0 or span.count*4!=extra.len: return false
+		for i in 0..<span.count:
+			if as_u32(id[i])!=extra.read_u32_le(i*4): return false
+		return true
+	if span.first!=0xffffffff: return false
+	var p: u32=0
+	for i in 0..<aux:
+		let code=ks_clip_command(rows[7*i])
+		let args=code.count
+		if code.letter!=extra.read_u32_le(p) or args!=extra.read_u32_le(p+4): return false
+		p+=8
+		for j in 0..<args:
+			if not ks_shapes_float(a: rows[7*i+code.first+j],b: extra.read_u32_le(p)): return false
+			p+=4
+	return p==extra.len
+
 fn ks_replay_outline(extra: Slice[u8],detail,aux,status: u32,corners: Slice[u64]) -> bool:
 	facets fuel
 	var args: FixedArray[u32,16]=fixed_new()
 	var rows: FixedArray[u32,2723]=fixed_new()
 	for i in 0..<16:
 		args[i]=extra.read_u32_le(i*4)
-	if ks_apple_radius_limit(width: args[2],height: args[3])!=detail: return false
-	let count=ks_outline(data: args.as_slice(),corners: corners,inner: status!=0,edit rows: rows.as_mut_slice())
+	if not ks_shapes_float(a: ks_corner_apple_radius_limit(width: args[2],height: args[3],arm: false),b: detail): return false
+	var count: u32=0
+	if status==0: count=ks_corner_outline(data: args.as_slice(),corners:,edit rows: rows.as_mut_slice())
+	else: count=ks_corner_inner_outline(data: args.as_slice(),corners:,edit rows: rows.as_mut_slice())
 	if count!=aux: return false
 	for i in 0..<count:
 		if rows[i*7]!=extra.read_u32_le(64+12*i): return false
-		if rows[i*7+5]!=extra.read_u32_le(68+12*i): return false
-		if rows[i*7+6]!=extra.read_u32_le(72+12*i): return false
+		if not ks_shapes_float(a: rows[i*7+5],b: extra.read_u32_le(68+12*i)): return false
+		if not ks_shapes_float(a: rows[i*7+6],b: extra.read_u32_le(72+12*i)): return false
 	return true
 
-fn ks_replay_shapes(data: Slice[u8]) -> bool:
+fn ks_shapes_bits(values: Slice[u64],extra: Slice[u8]) -> bool:
+	if extra.len!=values.len*8: return false
+	for i in 0..<values.len:
+		if extra.read_u64_le(i*8)!=values[i]: return false
+	return true
+
+fn ks_shapes_one(tag,status,detail,aux: u32,s,answer,extra: Slice[u8]) -> bool:
 	facets fuel
+	let len=answer.len
+	let more=extra.len/4
 	var corners: FixedArray[u64,4]=fixed_new()
 	var shape: FixedArray[u64,130]=fixed_new()
 	var rows: FixedArray[u32,2723]=fixed_new()
 	var cmds: FixedArray[u32,900]=fixed_new()
+	var saved: FixedArray[u8,256]=fixed_new()
 	var dst: FixedArray[u8,2048]=fixed_new()
+	var n: i64= -1
+	var short: i64= -1
+	if tag==4 or tag==5:
+		if not ks_shapes_metadata(tag:,status:,detail:,aux:,s:,answer:,extra:): return false
+		return true
+	if tag==6:
+		if not ks_shapes_compare(s:,t: answer,outside: status,clip: detail): return false
+		return true
+	if tag==0:
+		if ks_corner_shape_check(s:,edit values: corners.as_mut_slice())!=status: return false
+		if ks_corner_shape_parse(linked: ks_corner_link(),s:,edit values: corners.as_mut_slice())!=(status==0): return false
+		if status!=0:
+			if ks_corner_error(code: status,edit dst: dst.as_mut_slice())!=as_i64(len) or not dst.as_slice().eq_at(0,answer): return false
+			return true
+		if not ks_shapes_bits(values: corners.as_slice(),extra:): return false
+		if ks_corner_shape_is_round(corners.as_slice())!=(detail==1): return false
+		if ks_corner_shape_is_apple_continuous(corners.as_slice())!=(detail==2): return false
+		short=ks_corner_shape_css(values: corners.as_slice(),edit dst: dst.as_mut_slice().take_mut(len-1))
+		n=ks_corner_shape_css(values: corners.as_slice(),edit dst: dst.as_mut_slice())
+	else if tag==1:
+		let count=ks_shape_outside_parse(s:,edit dst: shape.as_mut_slice())
+		if (count==0)!=(status==0): return false
+		if status==0: return true
+		if (detail==1)!=ks_shape_outside_is_none(shape.as_slice().take(count)): return false
+		if count*2!=more: return false
+		if not ks_shapes_bits(values: shape.as_slice().take(count),extra:): return false
+		if as_u64(ks_shape_outside_shape(shape.as_slice().take(count)).tag)!=shape[0]: return false
+		short=ks_shape_outside_css(values: shape.as_slice().take(count),edit dst: dst.as_mut_slice().take_mut(len-1))
+		n=ks_shape_outside_css(values: shape.as_slice().take(count),edit dst: dst.as_mut_slice())
+	else if tag==2:
+		let r=ks_clip_path_parse(linked: true,s:,edit shape: shape.as_mut_slice(),edit rows: rows.as_mut_slice(),edit commands: cmds.as_mut_slice(),edit id: saved.as_mut_slice())
+		if r.tag==5 or (r.tag==4)!=(status==0): return false
+		if status==0: return true
+		if ks_clip_path_rule(r)!=detail: return false
+		if not ks_shapes_payload(clip: r,id: saved.as_slice(),extra:,rows: rows.as_slice(),aux:): return false
+		var idSize: u32=0
+		if r.tag==1: idSize=r.commands
+		if r.tag==2 and r.commands!=aux: return false
+		let id=saved.as_slice().take(idSize)
+		short=ks_clip_path_css(tag: r.tag,rule: r.rule,id:,shape: shape.as_slice().take(r.shape),rows: rows.as_slice().take(aux*7),edit dst: dst.as_mut_slice().take_mut(len-1))
+		n=ks_clip_path_css(tag: r.tag,rule: r.rule,id:,shape: shape.as_slice().take(r.shape),rows: rows.as_slice().take(aux*7),edit dst: dst.as_mut_slice())
+	else:
+		if ks_corner_shape_check(s:,edit values: corners.as_mut_slice())!=0: return false
+		if not ks_replay_outline(extra:,detail:,aux:,status:,corners: corners.as_slice()): return false
+		return true
+	if n!=as_i64(len) or short!= -2-as_i64(len) or not dst.as_slice().eq_at(0,answer): return false
+	return true
+
+fn ks_replay_shapes(data: Slice[u8]) -> bool:
+	facets fuel
 	var p: u32=0
 	while p<data.len:
 		let tag=data.read_u32_le(p)
@@ -33,40 +144,7 @@ fn ks_replay_shapes(data: Slice[u8]) -> bool:
 		let answer=data.tail(p+28+size).take(len)
 		let extra=data.tail(p+28+size+len).take(4*more)
 		p+=28+size+len+4*more
-		var n: i64= -1
-		var short: i64= -1
-		if tag==0:
-			if ks_corner_shape_check(s:,edit values: corners.as_mut_slice())!=status: return false
-			if status!=0: continue
-			for i in 0..<4:
-				if extra.read_u64_le(i*8)!=corners[i]: return false
-			let kind=ks_corner_shape_kind(corners.as_slice())
-			if (kind==1)!=(detail==1) or (kind==2)!=(detail==2): return false
-			short=ks_corner_shape_css(values: corners.as_slice(),edit dst: dst.as_mut_slice().take_mut(len-1))
-			n=ks_corner_shape_css(values: corners.as_slice(),edit dst: dst.as_mut_slice())
-		else if tag==1:
-			let count=ks_css_shape_parse(s:,edit dst: shape.as_mut_slice())
-			if (count==0)!=(status==0): return false
-			if status==0: continue
-			if (detail==1)!=(shape[0]==0): return false
-			short=ks_css_shape_css(values: shape.as_slice().take(count),outside: true,edit dst: dst.as_mut_slice().take_mut(len-1))
-			n=ks_css_shape_css(values: shape.as_slice().take(count),outside: true,edit dst: dst.as_mut_slice())
-		else if tag==2:
-			let r=ks_clip_path_grammar(s:,edit shape: shape.as_mut_slice(),edit rows: rows.as_mut_slice(),edit commands: cmds.as_mut_slice())
-			if r.tag==5 or (r.tag==4)!=(status==0): return false
-			if status==0: continue
-			if r.rule!=detail: return false
-			var idSize: u32=0
-			if r.tag==1: idSize=r.commands
-			if r.tag==2 and r.commands!=aux: return false
-			let id=s.tail(r.url).take(idSize)
-			short=ks_clip_path_css(tag: r.tag,rule: r.rule,id:,shape: shape.as_slice().take(r.shape),rows: rows.as_slice().take(aux*7),edit dst: dst.as_mut_slice().take_mut(len-1))
-			n=ks_clip_path_css(tag: r.tag,rule: r.rule,id:,shape: shape.as_slice().take(r.shape),rows: rows.as_slice().take(aux*7),edit dst: dst.as_mut_slice())
-		else:
-			if ks_corner_shape_check(s:,edit values: corners.as_mut_slice())!=0: return false
-			if not ks_replay_outline(extra:,detail:,aux:,status:,corners: corners.as_slice()): return false
-			continue
-		if n!=as_i64(len) or short!= -2-as_i64(len) or not dst.as_slice().eq_at(0,answer): return false
+		if not ks_shapes_one(tag:,status:,detail:,aux:,s:,answer:,extra:): return false
 	return p!=0
 
 @export_abi
@@ -178,3 +256,163 @@ fn test_ks_clip_delimiters() -> bool:
 	if ks_clip_probe(b"path(nonzero)")!=4: return false
 	if ks_clip_probe(b"path(evenodd, '')")!=4: return false
 	return ks_clip_probe(b"path(evenodd, 'M0 1')")==2
+
+@export_abi
+fn test_ks_shape_publication() -> bool:
+	facets fuel
+	var a: FixedArray[u64,130]=fixed_new()
+	var rows: FixedArray[u32,7]=fixed_new()
+	var cmds: FixedArray[u32,9]=fixed_new()
+	var id: FixedArray[u8,3]=fixed_new()
+	if not ks_corner_shape_default(edit values: a.as_mut_slice()): return false
+	if ks_corner_shape_default(edit values: a.as_mut_slice().take_mut(3)): return false
+	if ks_corner_shape_parse(linked: false,s: b"bevel",edit values: a.as_mut_slice()): return false
+	if ks_corner_shape_check(s: b"bevel bad",edit values: a.as_mut_slice())!=3 or not ks_corner_shape_is_round(a.as_slice()): return false
+	if ks_css_shape_parse(s: b"polygon(1 2,3 4,5)",edit dst: a.as_mut_slice())!=0 or not ks_corner_shape_is_round(a.as_slice()): return false
+	let t=b"url(#abc)"
+	let unlinked=ks_clip_path_parse(linked: false,s: t,edit shape: a.as_mut_slice(),edit rows: rows.as_mut_slice(),edit commands: cmds.as_mut_slice(),edit id: id.as_mut_slice())
+	if unlinked.tag!=4: return false
+	let short=ks_clip_path_parse(linked: true,s: t,edit shape: a.as_mut_slice(),edit rows: rows.as_mut_slice(),edit commands: cmds.as_mut_slice(),edit id: id.as_mut_slice().take_mut(2))
+	if short.tag!=6 or short.commands!=3 or id[0]!=0: return false
+	let r=ks_clip_path_parse(linked: true,s: t,edit shape: a.as_mut_slice(),edit rows: rows.as_mut_slice(),edit commands: cmds.as_mut_slice(),edit id: id.as_mut_slice())
+	if r.tag!=1 or not id.as_slice().eq_at(0,b"abc"): return false
+	if ks_clip_path_url(clip: r,id: id.as_slice().take(2)).count!=0: return false
+	if ks_clip_path_url(clip: r,id: id.as_slice()).count!=3: return false
+	if ks_clip_capacity(0)!=144 or ks_clip_capacity(144)!=288 or ks_clip_capacity(143)!=144: return false
+	if ks_clip_capacity(0x7fffffff)!=0xfffffffe or ks_clip_capacity(0x80000000)!=0xffffffff: return false
+	return ks_clip_command(5).letter==0 and ks_corner_keywords(i: 7,edit dst: id.as_mut_slice())==KS_CORNER_BAD
+
+@export_abi
+fn test_ks_shape_invalid_storage() -> bool:
+	facets fuel
+	var a: FixedArray[u64,132]=fixed_new()
+	var dst: FixedArray[u8,32]=fixed_new()
+	var rows: FixedArray[u32,7]=fixed_new()
+	if ks_corner_keywords(i: 6,edit dst: dst.as_mut_slice().take_mut(31))!=KS_CORNER_BAD: return false
+	if ks_corner_keywords(i: 6,edit dst: dst.as_mut_slice())!=KS_CORNER_APPLE: return false
+	if ks_corner_error(code: 0,edit dst: dst.as_mut_slice())!= -1: return false
+	if ks_corner_error(code: 3,edit dst: dst.as_mut_slice())>= -2: return false
+	a[0]=4
+	if ks_shape_outside_shape(a.as_slice()).tag!=5: return false
+	a[1]=2
+	if ks_shape_outside_shape(a.as_slice().take(4)).tag!=5: return false
+	a[1]=0
+	a[2]=0x7f800000
+	if ks_shape_outside_shape(a.as_slice().take(4)).tag!=5: return false
+	a[2]=KS_SHAPE_NEAR
+	if ks_shape_outside_shape(a.as_slice().take(4)).tag!=5: return false
+	a[0]=3
+	a[2]=0
+	a[6]=0x80000001
+	if ks_shape_outside_shape(a.as_slice().take(7)).tag!=5: return false
+	a[6]=0x80000000
+	if ks_shape_outside_shape(a.as_slice().take(7)).tag!=3: return false
+	a[0]=KS_CORNER_APPLE+1
+	if ks_corner_shape_css(values: a.as_slice(),edit dst: dst.as_mut_slice())!= -1: return false
+	if ks_clip_path_css(tag: 1,rule: 0,id: b"",shape: a.as_slice(),rows: rows.as_slice(),edit dst: dst.as_mut_slice())!= -1: return false
+	if ks_clip_path_css(tag: 1,rule: 0,id: b"\xff",shape: a.as_slice(),rows: rows.as_slice(),edit dst: dst.as_mut_slice())!= -1: return false
+	if ks_clip_path_css(tag: 2,rule: 2,id: b"",shape: a.as_slice(),rows: rows.as_slice(),edit dst: dst.as_mut_slice())!= -1: return false
+	let bad=KsClipPath(tag: 1,url: 0xffffffff,rule: 0,commands: 1,shape: 0)
+	return ks_clip_path_url(clip: bad,id: b"x").first==0xffffffff
+
+@export_abi
+fn test_ks_shape_views() -> bool:
+	facets fuel
+	var words: FixedArray[u64,130]=fixed_new()
+	var dst: FixedArray[u8,48]=fixed_new()
+	if ks_corner_keywords(i: 7,edit dst: dst.as_mut_slice())!=KS_CORNER_BAD: return false
+	if ks_corner_apple_radius_limit(width: 0,height: 0x80000000,arm: false)!=0x80000000: return false
+	if ks_corner_apple_radius_limit(width: 0x80000000,height: 0,arm: false)!=0: return false
+	if f32_to_bits(ks_outline_positive(f32_from_bits(0x80000000)))!=0: return false
+	if ks_corner_apple_radius_limit(width: 0,height: 0x80000000,arm: true)!=0x80000000: return false
+	if ks_corner_apple_radius_limit(width: 0x80000000,height: 0,arm: true)!=0x80000000: return false
+	for i in 1..<5:
+		words[0]=as_u64(i)
+		var n: u32=6
+		if i==3: n=7
+		let v=ks_shape_outside_shape(words.as_slice().take(n))
+		if v.tag!=i: return false
+		if i<3 and (v.radius!=2 or v.x!=4 or v.y!=5): return false
+		if i==1 and v.radiusY!=0xffffffff: return false
+		if i==2 and v.radiusY!=3: return false
+		if i==3 and (v.first!=2 or v.count!=4 or v.radius!=6): return false
+		if i==4 and (v.first!=2 or v.count!=2 or v.evenodd!=0): return false
+	var other: FixedArray[u64,4]=fixed_new()
+	other[0]=4
+	other[2]=0x100000000
+	if ks_shape_equal(a: words.as_slice().take(4),b: other.as_slice()): return false
+	let none=KsClipPath(tag: 0,url: 0,rule: 1,commands: 0,shape: 0)
+	if ks_clip_path_rule(none)!=0: return false
+	let clip=KsClipPath(tag: 2,url: 0,rule: 1,commands: 1,shape: 0)
+	var rows: FixedArray[u32,7]=fixed_new()
+	if ks_clip_path_commands(clip:,rows: rows.as_slice().take(6))!=0: return false
+	return not ks_clip_equal(a: clip,b: clip,leftId: b"",rightId: b"",leftShape: words.as_slice(),rightShape: words.as_slice(),leftRows: rows.as_slice(),rightRows: rows.as_slice().take(6))
+
+@export_abi
+fn test_ks_clip_variant_boundaries() -> bool:
+	facets fuel
+	if ks_clip_probe(b"path('M0 0\")")!=4: return false
+	var shape: FixedArray[u64,2]=fixed_new()
+	var rows: FixedArray[u32,7]=fixed_new()
+	var bytes: FixedArray[u8,64]=fixed_new()
+	rows[0]=1
+	if ks_clip_path_css(tag: 4,rule: 0,id: b"",shape: shape.as_slice(),rows: rows.as_slice(),edit dst: bytes.as_mut_slice())!= -1: return false
+	let none=KsClipPath(tag: 0,url: 0,rule: 0,commands: 0,shape: 0)
+	return ks_clip_equal(a: none,b: none,leftId: b"",rightId: b"",leftShape: shape.as_slice().take(0),rightShape: shape.as_slice().take(0),leftRows: rows.as_slice().take(0),rightRows: rows.as_slice().take(0))
+
+@export_abi
+fn test_ks_outline_float_edges() -> bool:
+	facets fuel
+	if not ks_shapes_float(a: 0xffc01234,b: 0x7fa00001): return false
+	if ks_shapes_float(a: 0xff800000,b: 0x7fc00000): return false
+	if ks_shapes_float(a: 0,b: 0x80000000): return false
+	let nan=ks_corner_apple_radius_limit(width: 0x7fc00001,height: 0xffc00012,arm: false)
+	if not ks_shapes_float(a: nan,b: 0x7fc00000): return false
+	var corners: FixedArray[u64,4]=fixed_new()
+	var args: FixedArray[u32,16]=fixed_new()
+	var rows: FixedArray[u32,2723]=fixed_new()
+	corners[3]=KS_CORNER_APPLE+1
+	if ks_corner_outline(data: args.as_slice(),corners: corners.as_slice(),edit rows: rows.as_mut_slice())!=0: return false
+	corners[3]=KS_CORNER_APPLE
+	return ks_corner_outline(data: args.as_slice(),corners: corners.as_slice(),edit rows: rows.as_mut_slice())==5
+
+@export_abi
+fn test_ks_shapes_refusal_order() -> bool:
+	facets fuel
+	var words: FixedArray[u64,130]=fixed_new()
+	var b: FixedArray[u8,48]=fixed_new()
+	if ks_corner_shape_check(s: b"(",edit values: words.as_mut_slice().take_mut(3))!=5: return false
+	if ks_corner_shape_check(s: b"(",edit values: words.as_mut_slice().take_mut(4))!=1: return false
+	if ks_corner_error(code: 5,edit dst: b.as_mut_slice())!= -1: return false
+	if ks_corner_error(code: 1,edit dst: b.as_mut_slice().take_mut(24))!= -27: return false
+	if ks_corner_error(code: 1,edit dst: b.as_mut_slice().take_mut(25))!=25: return false
+	if ks_corner_keywords(i: 1,edit dst: b.as_mut_slice().take_mut(25))!=KS_CORNER_BAD: return false
+	if ks_corner_keywords(i: 1,edit dst: b.as_mut_slice().take_mut(26))!=ks_corner_code(1): return false
+	words[0]=4
+	words[1]=1
+	if ks_shape_outside_shape(words.as_slice()).count!=64: return false
+	if ks_shape_outside_shape(words.as_slice().take(129)).tag!=5: return false
+	words[0]=1
+	words[2]=0x100000000
+	words[3]=KS_SHAPE_NEAR
+	if ks_shape_outside_shape(words.as_slice().take(6)).tag!=1: return false
+	words[2]=0x180000001
+	if ks_shape_outside_shape(words.as_slice().take(6)).tag!=5: return false
+	return ks_css_shape_parse(s: b"circle(\xff)",edit dst: words.as_mut_slice())==0
+
+@export_abi
+fn test_ks_clip_retry_limits() -> bool:
+	facets fuel
+	if ks_clip_capacity(0xfffffffe)!=0xffffffff or ks_clip_capacity(0xffffffff)!=0: return false
+	var rows: FixedArray[u32,7]=fixed_new()
+	var scratch: FixedArray[u32,9]=fixed_new()
+	var shape: FixedArray[u64,130]=fixed_new()
+	let data=b"path('M2 3')"
+	let a=ks_clip_path_grammar(s: data,edit shape: shape.as_mut_slice(),edit rows: rows.as_mut_slice().take_mut(6),edit commands: scratch.as_mut_slice())
+	if a.tag!=5: return false
+	let b=ks_clip_path_grammar(s: data,edit shape: shape.as_mut_slice(),edit rows: rows.as_mut_slice(),edit commands: scratch.as_mut_slice().take_mut(8))
+	if b.tag!=5: return false
+	let c=ks_clip_path_grammar(s: data,edit shape: shape.as_mut_slice(),edit rows: rows.as_mut_slice(),edit commands: scratch.as_mut_slice())
+	if c.tag!=2 or c.commands!=1: return false
+	let e=KsClipPath(tag: 1,url: 1,rule: 0,commands: 0xffffffff,shape: 0)
+	return ks_clip_path_url(clip: e,id: b"x").first==0xffffffff

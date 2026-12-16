@@ -95,3 +95,37 @@ pub fn walk_pairs() -> usize {
 fn stock_names() -> Vec<std::ffi::OsString> {
     serde_json::from_slice(&fs::read("swept.json").unwrap()).unwrap()
 }
+
+// Compare the real directory effect too. The exact 3600-second boundary
+// is a fixed observation so scheduler delays cannot change that case.
+pub fn audit_sweep() -> usize {
+    use std::time::{Duration, SystemTime};
+    let mut count = 0;
+    for line in include_str!("regressions/cache.jsonl").lines() {
+        let (name, age, readable, removed): (String, u64, bool, bool) =
+            serde_json::from_str(line).unwrap();
+        let stale = crate::xtc::xtc_cache_stale(name.as_bytes(), age, readable).unwrap();
+        assert_eq!(stale, removed, "sweep vector {line}");
+        if age == 3601 && readable {
+            let dir = Path::new("audit-sweep");
+            if dir.exists() {
+                fs::remove_dir_all(dir).unwrap();
+            }
+            for overlay in [false, true] {
+                let entry = dir.join(&name);
+                fs::create_dir_all(&entry).unwrap();
+                fs::File::open(&entry).unwrap()
+                    .set_modified(SystemTime::now() - Duration::from_secs(age)).unwrap();
+                if overlay {
+                    cache_walk(dir, true, &mut BTreeMap::new()).unwrap();
+                } else {
+                    sweep(dir).unwrap();
+                }
+                assert_eq!(!entry.try_exists().unwrap(), removed, "sweep {overlay} {line}");
+                fs::remove_dir_all(dir).unwrap();
+            }
+            count += 1;
+        }
+    }
+    count
+}

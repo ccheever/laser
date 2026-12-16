@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+driver/printer.lsrk	13	1	false	true	refused	1	if used>=dst.len: return false
+driver/printer.lsrk	25	1	not dt_print_char(c: 92, edit dst:, edit used:)	true	refused	2	if not dt_print_char(c: 92, edit dst:, edit used:): return false
+driver/printer.lsrk	31	1	c<32	false	refused	2	else if c<32:
+driver/printer.lsrk	31	1	<	<=	refused	1	else if c<32:
+driver/printer.lsrk	33	1	false	true	SURVIVED	5	if not dt_print_char(c: base_hex_digit(n: as_u32(c)>>4, upper: false), edit dst:, edit used:): return false
+driver/printer.lsrk	34	1	not	(removed)	refused	1	if not dt_print_char(c: base_hex_digit(n: as_u32(c)&15, upper: false), edit dst:, edit used:): return false
+driver/printer.lsrk	34	1	false	true	refused	1	if not dt_print_char(c: base_hex_digit(n: as_u32(c)&15, upper: false), edit dst:, edit used:): return false
+driver/printer.lsrk	41	1	(bits&0x7fffffffffffffff)>0x7ff0000000000000	true	refused	2	if (bits&0x7fffffffffffffff)>0x7ff0000000000000: x=0x7ff8000000000000
+driver/printer.lsrk	42	1	false	true	refused	2	if not dt_print_char(c: 110, edit dst:, edit used:): return false
+driver/printer.lsrk	43	1	true	false	refused	1	let end=base_padded(x:, hex: true, upper: false, width: 16, at: used, edit dst:)
+driver/printer.lsrk	43	1	false	true	refused	1	let end=base_padded(x:, hex: true, upper: false, width: 16, at: used, edit dst:)
+driver/printer.lsrk	44	1	end<0	true	refused	2	if end<0: return false
+driver/printer.lsrk	63	1	not dt_print_char(c: as_u8(frame>>32), edit dst:, edit used:)	false	refused	2	if not dt_print_char(c: as_u8(frame>>32), edit dst:, edit used:): return false
+driver/printer.lsrk	63	1	false	true	refused	2	if not dt_print_char(c: as_u8(frame>>32), edit dst:, edit used:): return false
+driver/printer.lsrk	82	1	tag==3	false	refused	1	else if tag==3:
+driver/printer.lsrk	87	1	true	false	refused	1	if not dt_print_quote(s: tape.tail(at).take(n), first: true, last: true, edit dst:, edit used:): return 0
+driver/printer.lsrk	90	1	not dt_print_literal(tag:, edit dst:, edit used:)	false	refused	1	if not dt_print_literal(tag:, edit dst:, edit used:): return 0
+driver/printer.lsrk	94	1	tag==6	false	refused	2	if tag==6:
+driver/printer.lsrk	97	1	or	and	refused	1	if tag>8 or tape.len-at<4: return 0
+driver/printer.lsrk	97	1	tag>8 or tape.len-at<4	true	refused	1	if tag>8 or tape.len-at<4: return 0
+driver/printer.lsrk	101	1	tag==8	true	refused	2	if tag==8: close=125
+driver/printer.lsrk	103	1	count>0	false	refused	2	if count>0:
+driver/printer.lsrk	104	1	depth>=frames.len	false	refused	2	if depth>=frames.len: return 0
+driver/printer.lsrk	109	1	not dt_print_unwind(edit frames:, edit depth:, edit dst:, edit used:)	false	refused	1	if not dt_print_unwind(edit frames:, edit depth:, edit dst:, edit used:): return 0
+driver/printer.lsrk	109	1	not dt_print_unwind(edit frames:, edit depth:, edit dst:, edit used:)	true	refused	1	if not dt_print_unwind(edit frames:, edit depth:, edit dst:, edit used:): return 0
+driver/printer.lsrk	110	1	==	!=	refused	2	if depth==0:
+driver/printer.lsrk	133	1	job.len<2 or tag>8	true	refused	1	if job.len<2 or tag>8: return -2
+driver/printer.lsrk	133	1	job.len<2 or tag>8	false	refused	1	if job.len<2 or tag>8: return -2
+driver/printer.lsrk	140	1	==	!=	refused	2	if tag==3:
+driver/printer.lsrk	141	1	>	>=	refused	2	if phase>1: return -2
+driver/printer.lsrk	142	1	>=	>	refused	1	if phase==1 and (index==0 or index>=payload): return -2
+driver/printer.lsrk	142	1	==	!=	refused	1	if phase==1 and (index==0 or index>=payload): return -2
+driver/printer.lsrk	142	1	and	or	refused	2	if phase==1 and (index==0 or index>=payload): return -2
+driver/printer.lsrk	142	1	==	!=	refused	2	if phase==1 and (index==0 or index>=payload): return -2
+driver/printer.lsrk	142	1	phase==1 and (index==0 or index>=payload)	false	refused	2	if phase==1 and (index==0 or index>=payload): return -2
+driver/printer.lsrk	148	1	not	(removed)	refused	1	if not dt_print_quote(s: part, first: phase==0, last: next==3, edit dst:, edit used:): return -1
+driver/printer.lsrk	155	1	not dt_print_literal(tag:, edit dst:, edit used:)	true	refused	2	else if not dt_print_literal(tag:, edit dst:, edit used:): return -1
+driver/printer.lsrk	164	1	tag==6	false	refused	1	if tag==6:
+driver/printer.lsrk	166	1	not	(removed)	refused	2	else if not dt_print_char(c: close-2, edit dst:, edit used:): return -1
+driver/printer.lsrk	170	1	cursor<count	false	refused	2	if cursor<count:

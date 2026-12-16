@@ -1,0 +1,577 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
+  "rungs": {
+    "1": [
+      {
+        "command": "$LASER verify native.lsrk --lean",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "lean_approved": 1294,
+        "lean_residual": 825
+      },
+      {
+        "command": "$LASER verify wasm.lsrk --lean",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "lean_approved": 1294,
+        "lean_residual": 825
+      },
+      {
+        "command": "$LASER build wasm.lsrk --release --lean --target=wasm32 -o test.wasm",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "lean_approved": 1294,
+        "lean_residual": 825
+      },
+      {
+        "command": "$LASER verify lead.lsrk --lean",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "lean_approved": 674,
+        "lean_residual": 685
+      },
+      {
+        "command": "$LASER build idx.lsrk --release --lean --owner CpSizeIndex --emit-abi loans --static-lib loans/libcpindex.a",
+        "cwd": "$BUILD",
+        "exit": 0
+      }
+    ],
+    "2": [
+      {
+        "command": "cargo build --offline --locked -p exact-core-plan --message-format=json",
+        "cwd": "$RUST_TREE",
+        "exit": 0
+      },
+      {
+        "command": "rustc --cfg test --edition=2024 -Adead_code --extern exact_core_plan=$CARGO_TARGET_DIR/debug/libexact_core_plan.rlib -Ldependency=$CARGO_TARGET_DIR/debug -Ldependency=$CARGO_TARGET_DIR/debug/build/arcstr/aac8fcf3b3d57303/out -Ldependency=$CARGO_TARGET_DIR/debug/build/block-buffer/26701e079b61528d/out -Ldependency=$CARGO_TARGET_DIR/debug/build/cfg-if/72042b6b19fbfa38/out -Ldependency=$CARGO_TARGET_DIR/debug/build/cpufeatures/515f59550eb7ac08/out -Ldependency=$CARGO_TARGET_DIR/debug/build/crypto-common/a9d936807eb3594d/out -Ldependency=$CARGO_TARGET_DIR/debug/build/digest/8cfe6f69cbb81591/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-color/e189abc947d94c76/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-core-data/dea523297e6e07d4/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-core-eval/ca0e4f165736be2f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-core-regions/312879efd3782ab2/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-core-route/fb286ea7abad37d9/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-core/b5f88e184d4149f6/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-location/77be8c4f79f6ea71/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-motion/9c94ee8489b0f29e/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-num/34a8851e61e82a40/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-plan/2c80643f10b1bf22/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-route/4a6f39c0f043e60d/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-scene/6a1941b6cbd40d31/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-schema/a51c9aafc62c74ef/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-stdlib/c38dd1c8ce7ca235/out -Ldependency=$CARGO_TARGET_DIR/debug/build/form_urlencoded/46e6e27f9ef14869/out -Ldependency=$CARGO_TARGET_DIR/debug/build/generic-array/e23695213c1cb1f4/out -Ldependency=$CARGO_TARGET_DIR/debug/build/itoa/9488ac72b5d12ead/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libc/e24443874c5c6fe0/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/964b259b73f5c2b2/out -Ldependency=$CARGO_TARGET_DIR/debug/build/memchr/4b45b639063e5505/out -Ldependency=$CARGO_TARGET_DIR/debug/build/percent-encoding/0cde3ba97df619c9/out -Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/fe568764dec53c0e/out -Ldependency=$CARGO_TARGET_DIR/debug/build/quote/7bb08c7e85718523/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde/44cdfa50b601a5a5/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde/c0e112947d372251/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_core/b1296ec107e6590e/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_core/ffa13735e390431a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_derive/8f345ae159f83a63/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_json/6f2f56d41bed7392/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_json/e7a1709611b12b64/out -Ldependency=$CARGO_TARGET_DIR/debug/build/sha2/77224d03d1715ed6/out -Ldependency=$CARGO_TARGET_DIR/debug/build/syn/a772f3951965a145/out -Ldependency=$CARGO_TARGET_DIR/debug/build/triomphe/1f75fb2c228b51f0/out -Ldependency=$CARGO_TARGET_DIR/debug/build/typenum/9542b7b7a2a761c1/out -Ldependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/43ab554fa15d8522/out -Ldependency=$CARGO_TARGET_DIR/debug/build/version_check/72827fcd33267501/out -Ldependency=$CARGO_TARGET_DIR/debug/build/zmij/1215132328bc3bb6/out $PORT/oracle/index.rs -o $BUILD/pinned",
+        "cwd": "$RUST_TREE",
+        "exit": 0
+      },
+      {
+        "command": "./pinned",
+        "cwd": "$BUILD",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2024 --cfg test -Adead_code $PORT/index/oracle/charges.rs -o charges",
+        "cwd": "$BUILD",
+        "exit": 0
+      },
+      {
+        "command": "./charges",
+        "cwd": "$BUILD",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2024 --cfg test -Adead_code $PORT/index/oracle/boundary.rs -o boundary",
+        "cwd": "$BUILD",
+        "exit": 0
+      },
+      {
+        "command": "./boundary",
+        "cwd": "$BUILD",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test native.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "operations": 2490,
+        "scalars": 54,
+        "boundaries": 34,
+        "extra_operations": 9,
+        "traces": 35,
+        "passed": 59,
+        "tests": 59,
+        "test_report_version": 2
+      },
+      {
+        "command": "node $PORT/oracle/wasm.js test.wasm --suite wasm.lsrk 59",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "operations": 2490,
+        "scalars": 54,
+        "boundaries": 34,
+        "extra_operations": 9,
+        "traces": 35,
+        "passed": 59,
+        "tests": 59
+      },
+      {
+        "command": "$LASER test lead.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "passed": 40,
+        "tests": 40,
+        "test_report_version": 2
+      },
+      {
+        "command": "env OUT_DIR=$BUILD/loans CP_INDEX_CHECKS=on rustc --cfg test --edition=2024 -Adead_code -Lnative=loans -lstatic=cpindex -Coverflow-checks=on -Cdebug-assertions=off observer_limits.rs -o limits",
+        "cwd": "$BUILD",
+        "exit": 0
+      },
+      {
+        "command": "./limits",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "overflow_checks": "on",
+        "debug_assertions": "off",
+        "observer_comparisons": 261
+      },
+      {
+        "command": "env OUT_DIR=$BUILD/loans CP_INDEX_CHECKS=off rustc --cfg test --edition=2024 -Adead_code -Lnative=loans -lstatic=cpindex -Coverflow-checks=off -Cdebug-assertions=on observer_limits.rs -o limits",
+        "cwd": "$BUILD",
+        "exit": 0
+      },
+      {
+        "command": "./limits",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "overflow_checks": "off",
+        "debug_assertions": "on",
+        "observer_comparisons": 261
+      },
+      {
+        "command": "env OUT_DIR=$BUILD/loans CP_INDEX_CHECKS=on rustc --cfg test --edition=2024 -Adead_code -Lnative=loans -lstatic=cpindex -Coverflow-checks=on -O ties.rs -o ties",
+        "cwd": "$BUILD",
+        "exit": 0
+      },
+      {
+        "command": "./ties",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "signed_zero_ties": 8
+      },
+      {
+        "command": "env OUT_DIR=$BUILD/loans CP_INDEX_CHECKS=on rustc --cfg test --edition=2024 -Adead_code -Lnative=loans -lstatic=cpindex -Coverflow-checks=on -O identities.rs -o identities",
+        "cwd": "$BUILD",
+        "exit": 0
+      },
+      {
+        "command": "./identities",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "pointer_checks": 24
+      },
+      {
+        "command": "env OUT_DIR=$BUILD/loans CP_INDEX_CHECKS=on rustc --cfg test --edition=2024 -Adead_code -Lnative=loans -lstatic=cpindex -Coverflow-checks=on -O floats.rs -o floats",
+        "cwd": "$BUILD",
+        "exit": 0
+      },
+      {
+        "command": "./floats",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "float_observations": 8576
+      },
+      {
+        "command": "env OUT_DIR=$BUILD/loans CP_INDEX_CHECKS=on rustc --cfg test --edition=2024 -Adead_code -Lnative=loans -lstatic=cpindex -Coverflow-checks=on -Copt-level=2 $PORT/index/oracle/views.rs -o views",
+        "cwd": "$BUILD",
+        "exit": 0
+      },
+      {
+        "command": "./views",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "iterations_per_key_reader": 1000000,
+        "invalid_utf8": 480561,
+        "short_outputs": 224684,
+        "seed": "7dec2f3bb03572aa"
+      },
+      {
+        "command": "env OUT_DIR=$BUILD/loans CP_INDEX_CHECKS=on rustc --cfg test --edition=2024 -Adead_code -Lnative=loans -lstatic=cpindex -Coverflow-checks=on -Copt-level=2 sequences.rs -o sequences",
+        "cwd": "$BUILD",
+        "exit": 0
+      },
+      {
+        "command": "./sequences",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "calls": 1000000,
+        "refusals": 156977,
+        "rollbacks": 45786,
+        "seed": "4914d6d3cc1ef891"
+      },
+      {
+        "command": "adapter.ownership.substitutions",
+        "mutation": "stock body after K (source gate)",
+        "tried": 56,
+        "entries": [
+          "record",
+          "count",
+          "entries",
+          "fmt",
+          "new",
+          "arm",
+          "disarm",
+          "rollback",
+          "replace_keys",
+          "splice_keys",
+          "replace_keys_indexed",
+          "resize",
+          "push_back",
+          "push_front",
+          "pop_back",
+          "pop_front",
+          "len",
+          "position",
+          "order",
+          "shared_key",
+          "key",
+          "height",
+          "measurement_token_at",
+          "is_measured_at",
+          "prefix",
+          "total_height",
+          "item_gap",
+          "leading",
+          "trailing",
+          "scroll_extent",
+          "range_measured",
+          "row_at",
+          "max_offset",
+          "measurement_token",
+          "is_measured",
+          "set_measured_height",
+          "padded_extent_definitely_fits",
+          "spread_estimates",
+          "noise_at",
+          "denoised",
+          "set_measured_height_at",
+          "invalidate_all",
+          "invalidate_row",
+          "set_leading",
+          "set_trailing",
+          "capture_anchor",
+          "follows_end",
+          "retarget_anchor",
+          "restore_anchor",
+          "window",
+          "window_led",
+          "fingerprint",
+          "preview_heights",
+          "set_height",
+          "preview_total_height",
+          "drop"
+        ],
+        "refused": 56
+      },
+      {
+        "command": "env OUT_DIR=$BUILD/loans CP_INDEX_CHECKS=on rustc --cfg test --edition=2024 -Adead_code -Lnative=loans -lstatic=cpindex -Coverflow-checks=on probe.rs -o probe",
+        "cwd": "$BUILD",
+        "exit": 0
+      },
+      {
+        "command": "./probe",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "counts": {
+          "observer samples": 18,
+          "error displays": 9,
+          "refused replacements": 2,
+          "interleaved previews": 12,
+          "measurement and geometry operations": 505,
+          "fingerprints": 7,
+          "membership operations": 187
+        }
+      },
+      {
+        "command": "./probe <entry>",
+        "mutation": "adapter early return",
+        "tried": 56,
+        "entries": [
+          "record",
+          "count",
+          "entries",
+          "fmt",
+          "new",
+          "arm",
+          "disarm",
+          "rollback",
+          "replace_keys",
+          "splice_keys",
+          "replace_keys_indexed",
+          "resize",
+          "push_back",
+          "push_front",
+          "pop_back",
+          "pop_front",
+          "len",
+          "position",
+          "order",
+          "shared_key",
+          "key",
+          "height",
+          "measurement_token_at",
+          "is_measured_at",
+          "prefix",
+          "total_height",
+          "item_gap",
+          "leading",
+          "trailing",
+          "scroll_extent",
+          "range_measured",
+          "row_at",
+          "max_offset",
+          "measurement_token",
+          "is_measured",
+          "set_measured_height",
+          "padded_extent_definitely_fits",
+          "spread_estimates",
+          "noise_at",
+          "denoised",
+          "set_measured_height_at",
+          "invalidate_all",
+          "invalidate_row",
+          "set_leading",
+          "set_trailing",
+          "capture_anchor",
+          "follows_end",
+          "retarget_anchor",
+          "restore_anchor",
+          "window",
+          "window_led",
+          "fingerprint",
+          "preview_heights",
+          "set_height",
+          "preview_total_height",
+          "drop"
+        ],
+        "accepted": [],
+        "refused": 56
+      },
+      {
+        "command": "kmutate --fast \"python3 -B test.py\" --run \"python3 -B test.py --native\" --max 4 --jobs 2 index/host/ties.lsrk",
+        "mutation": "host ties",
+        "tried": 4,
+        "refused": 4,
+        "sha256": "63e8a5ba3ce5db99a38dff2cb31f2cd2b42eda13bd8a3d12ea2c9ec9cf2627d4"
+      },
+      {
+        "command": "kmutate --fast \"python3 -B test.py\" --run \"python3 -B test.py --native\" --max 4 --jobs 2 index/host/debug.lsrk",
+        "mutation": "host debug",
+        "tried": 4,
+        "refused": 4,
+        "sha256": "3f4aa0d4dd917c637a9230460788298aae660caaee8b2e75129b1b8ecee70d50"
+      },
+      {
+        "command": "kmutate --fast \"python3 -B test.py\" --run \"python3 -B test.py --native\" --max 4 --jobs 2 index/host/leases.lsrk",
+        "mutation": "host leases",
+        "tried": 4,
+        "refused": 4,
+        "sha256": "9d901d5706ae8c1ddc3ff5f8752c51aae5f1b5c37f1dc7beb7cbe0ef6dbf4a38"
+      },
+      {
+        "command": "kmutate --max 4 --jobs 2 index/host/geometry.lsrk",
+        "mutation": "shared interface geometry",
+        "tried": 4,
+        "refused": 4,
+        "sha256": "f58264c3005e4c231b5d8548fdd889b06acd0c1a13f05208c99b6b0059c2ddc8"
+      },
+      {
+        "command": "kmutate --max 4 --jobs 2 index/host/sum_tree.lsrk",
+        "mutation": "shared interface sum_tree",
+        "tried": 4,
+        "refused": 4,
+        "sha256": "376f1abcbea32f12a3f4a4143baebe94bcf116ba6b414df0a279a758455fa97b"
+      },
+      {
+        "command": "kmutate --fast --max 4 --jobs 2 index/host/work.lsrk + Wasm zero-base contract",
+        "mutation": "host work",
+        "tried": 4,
+        "refused": 4,
+        "sha256": "2c7a3352a8181a59b5c92922bc30222bbb3db608a5142ae50199e81c3ec4ee66",
+        "contract_retests": [
+          "43"
+        ]
+      },
+      {
+        "command": "Wasm boundary regressions",
+        "mutation": "budget faults",
+        "cases": [
+          "partial_nodes",
+          "splice_capacity"
+        ],
+        "retests": [
+          "compaction",
+          "epoch_noise",
+          "past_last"
+        ],
+        "tried": 2,
+        "refused": 2
+      },
+      {
+        "command": "python3 -B index/oracle/sweep.py",
+        "sha256": "9352f1939b4c566959098839505a0f35cc397e09ec1eac3bfeb9d01f4e4e9208",
+        "mutation": "named K edits",
+        "tried": 176,
+        "refused": 176
+      },
+      {
+        "command": "python3 -B index/oracle/sweep.py",
+        "sha256": "9352f1939b4c566959098839505a0f35cc397e09ec1eac3bfeb9d01f4e4e9208",
+        "mutation": "kmutate with regressions",
+        "tried": 44,
+        "refused": 43,
+        "equivalent": 1
+      }
+    ],
+    "3": [
+      {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan -- --test-threads=2",
+        "mode": "stock",
+        "exit": 101,
+        "passed": 457,
+        "failed": 1,
+        "ignored": 0,
+        "failures": [
+          "app_and_declared_fixture_plans"
+        ],
+        "errors": [
+          "thread '<unnamed>' (1065146164) panicked at engine/core-plan/tests/census.rs:344:9:",
+          "census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger",
+          "thread 'app_and_declared_fixture_plans' (1065146151) panicked at engine/core-plan/tests/census.rs:355:10:",
+          "error: test failed, to rerun pass `-p exact-core-plan --test census`",
+          "error: 1 target failed:"
+        ],
+        "census_sha256": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
+        "census_counts": [
+          "apps\t83",
+          "plans\t103",
+          "fixtures\t16"
+        ]
+      },
+      {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan -- --test-threads=2",
+        "mode": "index",
+        "exit": 101,
+        "passed": 457,
+        "failed": 1,
+        "ignored": 0,
+        "failures": [
+          "app_and_declared_fixture_plans"
+        ],
+        "errors": [
+          "thread '<unnamed>' (1065281454) panicked at engine/core-plan/tests/census.rs:344:9:",
+          "census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger",
+          "thread 'app_and_declared_fixture_plans' (1065281453) panicked at engine/core-plan/tests/census.rs:355:10:",
+          "error: test failed, to rerun pass `-p exact-core-plan --test census`",
+          "error: 1 target failed:"
+        ],
+        "census_sha256": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
+        "census_counts": [
+          "apps\t83",
+          "plans\t103",
+          "fixtures\t16"
+        ],
+        "same_outcomes": true,
+        "same_census": true
+      },
+      {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-core-cost -- --test-threads=1 --show-output",
+        "mode": "stock",
+        "exit": 0,
+        "passed": 35,
+        "failed": 0,
+        "ignored": 17,
+        "failures": [],
+        "held_bytes": [
+          149552,
+          81677636
+        ]
+      },
+      {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-core-cost -- --test-threads=1 --show-output",
+        "mode": "index",
+        "exit": 0,
+        "passed": 35,
+        "failed": 0,
+        "ignored": 17,
+        "failures": [],
+        "held_bytes": [
+          149552,
+          81677636
+        ],
+        "same_outcomes": true
+      }
+    ]
+  },
+  "laser": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "base": {
+    "snapshot": "007",
+    "text_sha256": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+  },
+  "index_rows": 3,
+  "parent_ledger": {
+    "exit": 0,
+    "diagnostic": []
+  },
+  "fault_totals": {
+    "mutations": 358,
+    "refused": 357,
+    "mutation_batches": [
+      {
+        "mutation": "stock body after K (source gate)",
+        "tried": 56,
+        "refused": 56
+      },
+      {
+        "mutation": "adapter early return",
+        "tried": 56,
+        "refused": 56
+      },
+      {
+        "mutation": "host ties",
+        "tried": 4,
+        "refused": 4
+      },
+      {
+        "mutation": "host debug",
+        "tried": 4,
+        "refused": 4
+      },
+      {
+        "mutation": "host leases",
+        "tried": 4,
+        "refused": 4
+      },
+      {
+        "mutation": "shared interface geometry",
+        "tried": 4,
+        "refused": 4
+      },
+      {
+        "mutation": "shared interface sum_tree",
+        "tried": 4,
+        "refused": 4
+      },
+      {
+        "mutation": "host work",
+        "tried": 4,
+        "refused": 4
+      },
+      {
+        "mutation": "budget faults",
+        "tried": 2,
+        "refused": 2
+      },
+      {
+        "mutation": "named K edits",
+        "tried": 176,
+        "refused": 176
+      },
+      {
+        "mutation": "kmutate with regressions",
+        "equivalent": 1,
+        "tried": 44,
+        "refused": 43
+      }
+    ]
+  },
+  "integration_passed": false,
+  "blocker": "Stock and adapted census fail. Rung 3 not awarded."
+}

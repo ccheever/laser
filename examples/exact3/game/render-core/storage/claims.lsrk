@@ -1,0 +1,99 @@
+// The binding and the FIFO each own one claim on the canonical owner.
+// The queue survives the last release, even if a new binding immediately
+// reuses the same pose slot. Links are one-based, never public handles.
+pub record RcStorageBook:
+	high: u32
+	free: u32
+	head: u32
+	tail: u32
+	pending: u32
+
+pub record RcStorageClaim:
+	slot: u32
+	users: u32
+	link: u32
+	queued: u32
+
+@export_abi
+pub fn rc_owner_bind(edit book: RcStorageBook, edit rows: Slice[RcStorageClaim], slot: u32) -> u32:
+	facets no_gc
+	let high=book.high
+	let tail=book.tail
+	let free=book.free
+	if high>rows.len or free>high or tail>high or book.pending>high: return 0
+	if book.pending==0:
+		if book.head!=0 or tail!=0: return 0
+	else:
+		if tail==0 or book.head==0 or book.head>high: return 0
+		if rows[tail-1].queued!=1 or rows[tail-1].link!=0: return 0
+	var id=free
+	if id==0:
+		if high>=rows.len: return 0
+		id=high+1
+		book.high=id
+	else:
+		let old=rows[id-1]
+		if old.queued!=0 or old.users!=0 or old.link>high or old.link==id or book.pending==high: return 0
+		book.free=old.link
+	rows[id-1]=RcStorageClaim(slot:,users: 1,link: 0,queued: 1)
+	if tail==0:
+		book.head=id
+	else:
+		var last=rows[tail-1]
+		last.link=id
+		rows[tail-1]=last
+	book.tail=id
+	book.pending+=1
+	return id
+
+// The upper word requests release of the Rust owner payload. The lower
+// word is its index. Neither the bucket nor the queue borrows an address.
+fn rc_storage_save(edit book: RcStorageBook, edit rows: Slice[RcStorageClaim], id: u32, row: RcStorageClaim) -> u64:
+	requires id>0
+	requires id<=rows.len
+	if row.users==0 and row.queued==0:
+		rows[id-1]=RcStorageClaim(slot: 0,users: 0,link: book.free,queued: 0)
+		book.free=id
+		return 0x100000000|as_u64(id)
+	rows[id-1]=row
+	return as_u64(id)
+
+// Consume a successful rc_pose_use result. An invalid or stale update
+// never clears the last live claim.
+@export_abi
+pub fn rc_owner_retire(edit book: RcStorageBook, edit rows: Slice[RcStorageClaim], id: u32, result: u64) -> u64:
+	if id==0 or id>book.high or book.high>rows.len: return 0
+	var row=rows[id-1]
+	if row.users==0 or (result&0xffffffff)!=as_u64(row.slot): return 0
+	if (result>>32)!=as_u64(row.users-1): return 0
+	row.users-=1
+	return rc_storage_save(edit book:,edit rows:,id:,row:)
+
+@export_abi
+pub fn rc_owner_drain(edit book: RcStorageBook, edit rows: Slice[RcStorageClaim]) -> u64:
+	let id=book.head
+	if id==0 or book.high>rows.len or id>book.high or book.pending==0: return 0
+	var row=rows[id-1]
+	if row.queued!=1 or row.link>book.high or row.link==id: return 0
+	if ((book.pending==1)!=(row.link==0)) or ((row.link==0)!=(book.tail==id)): return 0
+	book.pending-=1
+	book.head=row.link
+	if row.link==0: book.tail=0
+	row.link=0
+	row.queued=0
+	return rc_storage_save(edit book:,edit rows:,id:,row:)
+
+// A collision bucket contains live claim ids. The final row is moved
+// into an erased position only after the exact key comparison succeeds.
+@export_abi
+pub fn rc_owner_links(edit ids: Slice[u32], at, id: u32, insert: bool) -> u32:
+	if id==0 or at>=ids.len: return 0xffffffff
+	let last=ids.len-1
+	if insert:
+		if at!=last: return 0xffffffff
+		ids[at]=id
+		return ids.len
+	if ids[at]!=id: return 0xffffffff
+	ids[at]=ids[last]
+	ids[last]=0
+	return last

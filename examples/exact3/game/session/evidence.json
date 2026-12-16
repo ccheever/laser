@@ -21,7 +21,7 @@
     "cd $RUST_TREE/game && rustc --version",
     "$LASER test $WORK/replay.lsrk",
     "cd $RUST_TREE/game && cargo build --offline --locked --message-format=json -p exact-game-session -p exact-game-core -p exact-gpu-device -p exact-game-input --release",
-    "cd $RUST_TREE/game && rustc --edition=2021 -O -Coverflow-checks=yes --extern session_k=$WORK/libsession_k.rlib --extern exact_game_session=$CARGO_TARGET_DIR/release/libexact_game_session.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/libexact_game_core.rlib --extern exact_gpu_device=$CARGO_TARGET_DIR/release/libexact_gpu_device.rlib --extern exact_game_input=$CARGO_TARGET_DIR/release/libexact_game_input.rlib oracle/fuzz.rs -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/e81af43201c92389/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-input/9923b50afe26e730/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/8c456e2fdc15f0cb/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-session/d0910219d2dc7c4a/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/683b2c0c37897384/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/422a437f46c5f69a/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out -o $WORK/fuzz",
+    "cd $RUST_TREE/game && rustc --edition=2021 -O -Coverflow-checks=yes --extern session_k=$WORK/libsession_k.rlib --extern exact_game_session=$CARGO_TARGET_DIR/release/libexact_game_session.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/libexact_game_core.rlib --extern exact_gpu_device=$CARGO_TARGET_DIR/release/libexact_gpu_device.rlib --extern exact_game_input=$CARGO_TARGET_DIR/release/libexact_game_input.rlib $WORK/fuzz.rs -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/e81af43201c92389/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-input/9923b50afe26e730/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/8c456e2fdc15f0cb/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-session/d0910219d2dc7c4a/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/683b2c0c37897384/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/422a437f46c5f69a/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out -o $WORK/fuzz",
     "cd $RUST_TREE/game && $WORK/fuzz",
     "python3 vendor/game/input/oracle/adapter/prepare.py",
     "$LASER test $WORK/fault-colour-count/mutant.lsrk",
@@ -35,13 +35,13 @@
     "$LASER test $WORK/fault-backward/mutant.lsrk",
     "$LASER test $WORK/fault-suspend/mutant.lsrk",
     "$LASER test $WORK/fault-stop/mutant.lsrk",
-    "python3 oracle/adapter/prepare.py $RUST_TREE $WORK/overlay",
     "$LASER test $WORK/fault-rest/mutant.lsrk",
-    "cd $RUST_TREE/game && cargo test --offline --locked -p exact-game-session",
     "$LASER test $WORK/fault-settled/mutant.lsrk",
-    "cd $WORK/overlay/game && cargo test --offline --locked -p exact-game-session",
     "$LASER test $WORK/fault-rate/mutant.lsrk",
     "$LASER test $WORK/fault-period/mutant.lsrk",
+    "python3 oracle/adapter/prepare.py $RUST_TREE $WORK/overlay",
+    "cd $RUST_TREE/game && cargo test --offline --locked -p exact-game-session",
+    "cd $WORK/overlay/game && cargo test --offline --locked -p exact-game-session",
     "$LASER test $WORK/fault-ceil/mutant.lsrk",
     "$LASER test $WORK/fault-round/mutant.lsrk",
     "$LASER test $WORK/fault-overflow/mutant.lsrk",
@@ -92,6 +92,8 @@
     "$LASER test $WORK/fault-unjoined/mutant.lsrk",
     "$LASER test $WORK/fault-repeat-axis/mutant.lsrk",
     "$LASER test $WORK/fault-finite/mutant.lsrk",
+    "cd $RUST_TREE/game && cargo test --offline --locked -p exact-game-hosted",
+    "cd $WORK/overlay/game && cargo test --offline --locked -p exact-game-hosted",
     "$LASER test $WORK/fault-zero-axis/mutant.lsrk",
     "$LASER test $WORK/fault-two-contacts/mutant.lsrk",
     "$LASER test $WORK/fault-pad-synthetic/mutant.lsrk",
@@ -100,9 +102,7 @@
     "$LASER test $WORK/fault-sum-low/mutant.lsrk",
     "$LASER test $WORK/fault-compensated/mutant.lsrk",
     "$LASER test $WORK/fault-line/mutant.lsrk",
-    "cd $RUST_TREE/game && cargo test --offline --locked -p exact-game-hosted",
     "$LASER test $WORK/fault-line-tail/mutant.lsrk",
-    "cd $WORK/overlay/game && cargo test --offline --locked -p exact-game-hosted",
     "$LASER test $WORK/fault-grid-low/mutant.lsrk",
     "$LASER test $WORK/fault-modulo/mutant.lsrk",
     "$LASER test $WORK/fault-inset/mutant.lsrk",
@@ -147,12 +147,12 @@
     "$LASER test $WORK/fault-pickup/mutant.lsrk",
     "$LASER test $WORK/fault-gate/mutant.lsrk",
     "$LASER test $WORK/fault-split-time/mutant.lsrk",
-    "$LASER test $WORK/fault-next-level/mutant.lsrk",
     "$LASER test $WORK/fault-restart/mutant.lsrk",
+    "$LASER test $WORK/fault-next-level/mutant.lsrk",
     "$LASER test $WORK/fault-live-rate/mutant.lsrk",
     "$LASER test $WORK/fault-live-cap/mutant.lsrk",
-    "$LASER test $WORK/fault-release-order/mutant.lsrk",
     "$LASER test $WORK/fault-incoming-order/mutant.lsrk",
+    "$LASER test $WORK/fault-release-order/mutant.lsrk",
     "$LASER test $WORK/fault-rebind-installed/mutant.lsrk",
     "$LASER test $WORK/fault-restore-atomic/mutant.lsrk",
     "$LASER test $WORK/fault-commit-keys/mutant.lsrk",
@@ -163,8 +163,8 @@
     "$LASER test $WORK/fault-page-driver/mutant.lsrk",
     "$LASER test $WORK/fault-binding-normalization/mutant.lsrk",
     "$LASER test $WORK/fault-binding-count/mutant.lsrk",
-    "$LASER test $WORK/fault-binding-player/mutant.lsrk",
     "$LASER test $WORK/fault-contact-replay/mutant.lsrk",
+    "$LASER test $WORK/fault-binding-player/mutant.lsrk",
     "$LASER test $WORK/fault-axis-identity/mutant.lsrk",
     "$LASER test $WORK/fault-pad-id/mutant.lsrk",
     "$LASER test $WORK/fault-wheel-rescale/mutant.lsrk",
@@ -177,10 +177,19 @@
     "$LASER test $WORK/fault-publication-drop/mutant.lsrk",
     "$LASER test $WORK/fault-publication-overwrite/mutant.lsrk",
     "$LASER test $WORK/fault-content-length/mutant.lsrk",
+    "cd $RUST_TREE/game && cargo test --offline --locked -p exact-game-session --lib report::tests -- --nocapture --test-threads=1",
     "$LASER test $WORK/fault-content-code/mutant.lsrk",
+    "cd $WORK/overlay/game && cargo test --offline --locked -p exact-game-session --lib report::tests -- --nocapture --test-threads=1",
+    "cd $RUST_TREE/game && cargo run --offline --locked -p exact-game-session --example elapsed_level",
     "$LASER test $WORK/fault-tape-restore/mutant.lsrk",
+    "cd $WORK/overlay/game && cargo run --offline --locked -p exact-game-session --example elapsed_level",
+    "cd $RUST_TREE/game && cargo build --offline --locked --message-format=json -p exact-game-session -p exact-game-core",
+    "cd $RUST_TREE/game && CARGO_PKG_NAME=exact-game-session rustc --edition=2021 --extern exact_game_session=$CARGO_TARGET_DIR/debug/libexact_game_session.rlib --extern exact_game_core=$CARGO_TARGET_DIR/debug/libexact_game_core.rlib $WORK/scene.rs -Ldependency=$CARGO_TARGET_DIR/debug -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-asset/9057129ce6c33370/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-core/e4819318b6c9b6ed/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-data/a595ec8dc1e8ee85/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-derive/3f805aecd5a64742/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-durable/9f3816bf47b7bd48/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-input/9ce2c8c921f164f3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-math/715f61418251685e/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-render-core/b9d3d0e3b7a919e0/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-session/f858ec4bb39820c7/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-store/36ebe8db2f385523/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-device/68ba007c77edf853/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-manifest/849d0e612b2dfb65/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/e228671a4d44c070/out -Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/52f009ba568319db/out -Ldependency=$CARGO_TARGET_DIR/debug/build/quote/31cec5ea5b1375aa/out -Ldependency=$CARGO_TARGET_DIR/debug/build/syn/df4f6bc8da00ee5d/out -Ldependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/afc80865ee5c7db4/out -o $WORK/scene",
+    "cd $RUST_TREE/game && $WORK/scene",
+    "cd $WORK/overlay/game && cargo run --offline --locked -p exact-game-session --example scene",
     "$LASER test $WORK/fault-tape-clears/mutant.lsrk",
     "$LASER test $WORK/fault-detach-poison/mutant.lsrk",
+    "cd $WORK/stock/game && cargo test --offline --locked -p exact-game-session --lib session_audit_probe -- --nocapture --test-threads=1",
     "$LASER test $WORK/fault-invalid-phase/mutant.lsrk",
     "$LASER test $WORK/fault-frame-gate/mutant.lsrk",
     "$LASER test $WORK/fault-elapsed-underflow/mutant.lsrk",
@@ -192,23 +201,18 @@
     "$LASER test $WORK/fault-report-edge-f32/mutant.lsrk",
     "$LASER test $WORK/fault-clock-carry-wrap/mutant.lsrk",
     "$LASER test $WORK/fault-clock-carry-check/mutant.lsrk",
-    "cd $RUST_TREE/game && cargo test --offline --locked -p exact-game-session --lib report::tests -- --nocapture --test-threads=1",
-    "cd $WORK/overlay/game && cargo test --offline --locked -p exact-game-session --lib report::tests -- --nocapture --test-threads=1",
-    "cd $RUST_TREE/game && cargo run --offline --locked -p exact-game-session --example elapsed_level",
-    "cd $WORK/overlay/game && cargo run --offline --locked -p exact-game-session --example elapsed_level",
-    "cd $RUST_TREE/game && cargo build --offline --locked --message-format=json -p exact-game-session -p exact-game-core",
-    "cd $RUST_TREE/game && CARGO_PKG_NAME=exact-game-session rustc --edition=2021 --extern exact_game_session=$CARGO_TARGET_DIR/debug/libexact_game_session.rlib --extern exact_game_core=$CARGO_TARGET_DIR/debug/libexact_game_core.rlib $WORK/scene.rs -Ldependency=$CARGO_TARGET_DIR/debug -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-asset/9057129ce6c33370/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-core/e4819318b6c9b6ed/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-data/a595ec8dc1e8ee85/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-derive/3f805aecd5a64742/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-durable/9f3816bf47b7bd48/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-input/9ce2c8c921f164f3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-math/715f61418251685e/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-render-core/b9d3d0e3b7a919e0/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-session/f858ec4bb39820c7/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-store/36ebe8db2f385523/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-device/68ba007c77edf853/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-manifest/849d0e612b2dfb65/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/e228671a4d44c070/out -Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/52f009ba568319db/out -Ldependency=$CARGO_TARGET_DIR/debug/build/quote/31cec5ea5b1375aa/out -Ldependency=$CARGO_TARGET_DIR/debug/build/syn/df4f6bc8da00ee5d/out -Ldependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/afc80865ee5c7db4/out -o $WORK/scene",
-    "cd $RUST_TREE/game && $WORK/scene",
-    "cd $WORK/overlay/game && cargo run --offline --locked -p exact-game-session --example scene",
-    "cd $WORK/stock/game && cargo test --offline --locked -p exact-game-session --lib session_audit_probe -- --nocapture --test-threads=1",
+    "$LASER test $WORK/fault-content-trailer/mutant.lsrk",
+    "$LASER test $WORK/fault-content-count/mutant.lsrk",
+    "$LASER test $WORK/fault-content-size/mutant.lsrk",
+    "$LASER test $WORK/fault-content-row/mutant.lsrk",
     "cd $WORK/overlay/game && cargo test --offline --locked -p exact-game-session --lib session_audit_probe -- --nocapture --test-threads=1"
   ],
   "rung1": {
-    "functions": 264,
-    "approved": 779,
-    "residual": 672,
-    "ir": "e1d6ae3836ac1c3ce1f6ada92bf02fd9d76a8f2356992941e5435e020a51ab65",
-    "source_sha256": "c61827a795079fd11f1b8ad5160c87e3c4b5299e195c0fa1f33faf3bd67d34f1"
+    "functions": 266,
+    "approved": 788,
+    "residual": 683,
+    "ir": "c2e7fd3d9aa93ba3c5fd3255c4033521081e9b8c495b56b99a7592a2710c92b1",
+    "source_sha256": "caffe4a57ea1ee03316ca5065c092bc1f324e84fbcbbfb9181ca07b099574984"
   },
   "provider": {
     "path": "game/input",
@@ -388,9 +392,13 @@
       "parse-before-count",
       "report-edge-f32",
       "clock-carry-wrap",
-      "clock-carry-check"
+      "clock-carry-check",
+      "content-trailer",
+      "content-count",
+      "content-size",
+      "content-row"
     ],
-    "inputs": 1965,
+    "inputs": 2306,
     "operations": {
       "hold": 47,
       "take": 19,
@@ -416,7 +424,7 @@
       "travel": 18,
       "key_request": 16,
       "colours": 4,
-      "draw_request": 160,
+      "draw_request": 192,
       "attach": 80,
       "detach": 80,
       "content": 90,
@@ -424,8 +432,9 @@
       "rebuild_trace": 60,
       "clock_can_live": 5,
       "seeded": 164,
-      "safe": 28,
+      "safe": 40,
       "splitblob": 6,
+      "withcontent": 6,
       "encodings": 6,
       "supported": 4,
       "keys": 2,
@@ -447,10 +456,10 @@
       "pending": 24,
       "level_limit": 15,
       "level": 21,
-      "pixels": 168
+      "pixels": 459
     },
-    "policy_rows": 581,
-    "three_arm": 1986,
+    "policy_rows": 625,
+    "three_arm": 2327,
     "generated": {
       "seed": 6797357538151899174,
       "settings_decode": {
@@ -481,6 +490,11 @@
         "traces": 100000,
         "steps": 549666,
         "carry_witness": true
+      },
+      "with_content": {
+        "total": 1000000,
+        "rows": 2547375,
+        "refusals": 102009
       }
     },
     "witnesses": {
@@ -507,8 +521,8 @@
       "take-pair": "test_gs_take_32",
       "anchor": "test_gs_hold_31",
       "latest": "test_gs_hold_31",
-      "resize": "test_gs_pixels_1848",
-      "limit": "test_gs_pixels_1899",
+      "resize": "test_gs_pixels_1958",
+      "limit": "test_gs_pixels_2069",
       "level": "test_gs_no_capacity",
       "order": "test_gs_no_capacity",
       "volume-replace": "test_gs_no_capacity",
@@ -560,52 +574,52 @@
       "line-tail": "test_gs_travel_823",
       "grid-low": "test_gs_travel_824",
       "modulo": "test_gs_travel_829",
-      "inset": "test_gs_policy_safe_1538",
-      "split-length": "test_gs_policy_splitblob_1570",
-      "prefix": "test_gs_policy_splitblob_1569",
-      "rgba": "test_gs_policy_encodings_1572",
-      "astc": "test_gs_policy_encodings_1573",
-      "bc": "test_gs_policy_encodings_1574",
-      "waiting": "test_gs_policy_open_1641",
-      "arrival-gate": "test_gs_policy_open_1592",
-      "bound": "test_gs_policy_bound_1632",
-      "format": "test_gs_policy_supported_1579",
-      "generation": "test_gs_policy_rebuild_trace_1321",
-      "early": "test_gs_policy_rebuild_trace_1336",
-      "reopen": "test_gs_policy_rebuild_trace_1357",
+      "inset": "test_gs_policy_safe_1570",
+      "split-length": "test_gs_policy_splitblob_1614",
+      "prefix": "test_gs_policy_splitblob_1613",
+      "rgba": "test_gs_policy_encodings_1622",
+      "astc": "test_gs_policy_encodings_1623",
+      "bc": "test_gs_policy_encodings_1624",
+      "waiting": "test_gs_policy_open_1691",
+      "arrival-gate": "test_gs_policy_open_1642",
+      "bound": "test_gs_policy_bound_1682",
+      "format": "test_gs_policy_supported_1629",
+      "generation": "test_gs_policy_rebuild_trace_1353",
+      "early": "test_gs_policy_rebuild_trace_1368",
+      "reopen": "test_gs_policy_rebuild_trace_1389",
       "record": "test_gs_policy_key_request_840",
-      "history": "test_gs_policy_history_1610",
-      "history-wrap": "test_gs_policy_history_1610",
-      "dedupe": "test_gs_policy_changed_1627",
-      "bytes": "test_gs_policy_changed_1627",
-      "coalesce": "test_gs_policy_queue_1663",
-      "supplied": "test_gs_policy_queue_1662",
-      "flush": "test_gs_policy_queue_1598",
-      "retry": "test_gs_policy_retry_1638",
-      "paused": "test_gs_policy_commit_1590",
-      "player": "test_gs_policy_kept_1680",
-      "release": "test_gs_policy_reconcile_1681",
-      "axis-cancel": "test_gs_policy_reconcile_1682",
-      "contact-cancel": "test_gs_policy_reconcile_1683",
-      "separator": "test_gs_policy_refusal_1700",
-      "sentence": "test_gs_policy_refusal_1700",
-      "seed": "test_gs_policy_seeded_1374",
-      "perimeter": "test_gs_policy_paint_1702",
-      "centres": "test_gs_policy_paint_1702",
-      "depth": "test_gs_policy_paint_1703",
-      "tint": "test_gs_policy_paint_1702",
-      "walk": "test_gs_policy_walk_1721",
-      "score": "test_gs_policy_walk_1726",
-      "app-key": "test_gs_policy_key_1735",
-      "app-space": "test_gs_policy_key_1734",
-      "elapsed": "test_gs_policy_pending_1743",
-      "pickup": "test_gs_policy_level_1777",
-      "gate": "test_gs_policy_level_1782",
-      "split-time": "test_gs_policy_level_1779",
-      "next-level": "test_gs_policy_level_1782",
-      "restart": "test_gs_policy_level_1781",
+      "history": "test_gs_policy_history_1660",
+      "history-wrap": "test_gs_policy_history_1660",
+      "dedupe": "test_gs_policy_changed_1677",
+      "bytes": "test_gs_policy_changed_1677",
+      "coalesce": "test_gs_policy_queue_1713",
+      "supplied": "test_gs_policy_queue_1712",
+      "flush": "test_gs_policy_queue_1648",
+      "retry": "test_gs_policy_retry_1688",
+      "paused": "test_gs_policy_commit_1640",
+      "player": "test_gs_policy_kept_1730",
+      "release": "test_gs_policy_reconcile_1731",
+      "axis-cancel": "test_gs_policy_reconcile_1732",
+      "contact-cancel": "test_gs_policy_reconcile_1733",
+      "separator": "test_gs_policy_refusal_1750",
+      "sentence": "test_gs_policy_refusal_1750",
+      "seed": "test_gs_policy_seeded_1406",
+      "perimeter": "test_gs_policy_paint_1752",
+      "centres": "test_gs_policy_paint_1752",
+      "depth": "test_gs_policy_paint_1753",
+      "tint": "test_gs_policy_paint_1752",
+      "walk": "test_gs_policy_walk_1771",
+      "score": "test_gs_policy_walk_1776",
+      "app-key": "test_gs_policy_key_1785",
+      "app-space": "test_gs_policy_key_1784",
+      "elapsed": "test_gs_policy_pending_1793",
+      "pickup": "test_gs_policy_level_1827",
+      "gate": "test_gs_policy_level_1832",
+      "split-time": "test_gs_policy_level_1829",
+      "next-level": "test_gs_policy_level_1832",
+      "restart": "test_gs_policy_level_1831",
       "live-rate": "test_gs_settled",
-      "live-cap": "test_gs_policy_clock_can_live_1370",
+      "live-cap": "test_gs_policy_clock_can_live_1402",
       "release-order": "test_gs_take_32",
       "incoming-order": "test_gs_hold_1",
       "rebind-installed": "test_gs_restore_179",
@@ -613,9 +627,9 @@
       "commit-keys": "test_gs_policy_key_request_850",
       "keys-origin": "test_gs_policy_key_request_847",
       "record-state": "test_gs_policy_key_request_840",
-      "rebuild-failure": "test_gs_policy_rebuild_trace_1335",
-      "rebuild-target": "test_gs_policy_rebuild_trace_1333",
-      "page-driver": "test_gs_policy_rebuild_trace_1333",
+      "rebuild-failure": "test_gs_policy_rebuild_trace_1367",
+      "rebuild-target": "test_gs_policy_rebuild_trace_1365",
+      "page-driver": "test_gs_policy_rebuild_trace_1365",
       "binding-normalization": "test_gs_binding_712",
       "binding-count": "test_gs_binding_707",
       "binding-player": "test_gs_binding_707",
@@ -629,24 +643,28 @@
       "history-replaced": "test_gs_delivery_216",
       "delivery-serial": "test_gs_delivery_192",
       "early-cue": "test_gs_delivery_194",
-      "publication-drop": "test_gs_policy_publication_1273",
-      "publication-overwrite": "test_gs_policy_publication_1275",
-      "content-length": "test_gs_policy_content_1198",
-      "content-code": "test_gs_policy_content_1195",
-      "tape-restore": "test_gs_policy_attach_1025",
-      "tape-clears": "test_gs_policy_attach_1027",
-      "detach-poison": "test_gs_policy_detach_1020",
+      "publication-drop": "test_gs_policy_publication_1305",
+      "publication-overwrite": "test_gs_policy_publication_1307",
+      "content-length": "test_gs_policy_content_1230",
+      "content-code": "test_gs_policy_content_1227",
+      "tape-restore": "test_gs_policy_attach_1057",
+      "tape-clears": "test_gs_policy_attach_1059",
+      "detach-poison": "test_gs_policy_detach_1052",
       "invalid-phase": "test_gs_policy_draw_request_859",
       "frame-gate": "test_gs_policy_draw_request_861",
-      "elapsed-underflow": "test_gs_policy_pending_1757",
-      "elapsed-overflow": "test_gs_policy_pending_1759",
-      "level-overflow": "test_gs_policy_level_limit_1761",
-      "level-clamp": "test_gs_policy_level_limit_1764",
-      "invalid-elapsed": "test_gs_policy_level_limit_1763",
+      "elapsed-underflow": "test_gs_policy_pending_1807",
+      "elapsed-overflow": "test_gs_policy_pending_1809",
+      "level-overflow": "test_gs_policy_level_limit_1811",
+      "level-clamp": "test_gs_policy_level_limit_1814",
+      "invalid-elapsed": "test_gs_policy_level_limit_1813",
       "parse-before-count": "test_gs_binding_failure_84",
-      "report-edge-f32": "test_gs_policy_edge_1712",
+      "report-edge-f32": "test_gs_policy_edge_1762",
       "clock-carry-wrap": "test_gs_trace_7",
-      "clock-carry-check": "test_gs_trace_7"
+      "clock-carry-check": "test_gs_trace_7",
+      "content-trailer": "test_gs_policy_withcontent_1616",
+      "content-count": "test_gs_policy_withcontent_1616",
+      "content-size": "test_gs_policy_withcontent_1618",
+      "content-row": "test_gs_policy_withcontent_1620"
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -822,6 +840,8 @@
       "gs_unread",
       "gs_volume_snapshot",
       "gs_walk",
+      "gs_with_content",
+      "gs_with_content_size",
       "gs_within",
       "gs_work"
     ],
@@ -964,6 +984,8 @@
         "observed": [
           "gs_side",
           "gs_size",
+          "gs_with_content",
+          "gs_with_content_size",
           "gs_within"
         ],
         "unobserved": [
@@ -1110,8 +1132,8 @@
       }
     },
     "reachability": {
-      "local_bodies": 164,
-      "direct_abi": 125,
+      "local_bodies": 166,
+      "direct_abi": 127,
       "nested_candidates": [
         "gs_abs_f32",
         "gs_clock_can_live",
@@ -1157,8 +1179,17 @@
       ]
     }
   },
+  "r9": {
+    "entries": 85,
+    "calling": 56,
+    "support": 29,
+    "refused": 55,
+    "gaps": [
+      "src/live.rs gs_wall_phase"
+    ]
+  },
   "guards": {
-    "source_sha256": "c61827a795079fd11f1b8ad5160c87e3c4b5299e195c0fa1f33faf3bd67d34f1",
+    "source_sha256": "caffe4a57ea1ee03316ca5065c092bc1f324e84fbcbbfb9181ca07b099574984",
     "command": "$LASER test $WORK/guards.lsrk",
     "mutations": {
       "sparse": "test_gs_sparse",
@@ -1184,7 +1215,7 @@
       "settings-bytes": "test_gs_settings_limits",
       "settings-count": "test_gs_settings_limits"
     },
-    "three_arm": 40
+    "three_arm": 41
   },
   "coverage": {
     "status": {
@@ -1269,175 +1300,200 @@
         "possible": 89,
         "sha256": "8237433091826621c3237635671919a99b6eea0f3beae5c8b7a974dcb969c34e",
         "refused": 40,
-        "equivalent": 0
+        "equivalent": 0,
+        "swept_pin": "swept before 3214567e (table from a6a84a5d95); hash recorded on 3214567e with the K file unchanged"
       },
       "arrive.lsrk": {
         "table": "oracle/kmutate/arrive.tsv",
         "possible": 29,
         "sha256": "5e13c57a1f3c2a9cfbc9b211b9549aa5d86218aa9f7f90e6360e345e1b2f0d1a",
         "refused": 27,
-        "equivalent": 2
+        "equivalent": 2,
+        "swept_pin": "swept before 3214567e (table from ad254ab07c); hash recorded on 3214567e with the K file unchanged"
       },
       "clock.lsrk": {
         "table": "oracle/kmutate/clock.tsv",
         "possible": 186,
         "sha256": "89a4595eca9e30c695df36a0aea2ca6934981b8a226c09ff9fe3750d9d115bec",
         "refused": 35,
-        "equivalent": 5
+        "equivalent": 5,
+        "swept_pin": "swept before 3214567e (table from ad254ab07c); hash recorded on 3214567e with the K file unchanged"
       },
       "colours.lsrk": {
         "table": "oracle/kmutate/colours.tsv",
         "possible": 400,
         "sha256": "55dfe622983c0a8b53ab93f673ce48396f4befa1787878c1240fba031fa1c77f",
         "refused": 39,
-        "equivalent": 1
+        "equivalent": 1,
+        "swept_pin": "swept before 3214567e (table from 8383bd4456); hash recorded on 3214567e with the K file unchanged"
       },
       "data.lsrk": {
         "table": "oracle/kmutate/data.tsv",
         "possible": 326,
         "sha256": "1bd44732637c95125787eeebf7eb93b34d8d08f6016a3965e229d2e9c6538b2a",
         "refused": 40,
-        "equivalent": 0
+        "equivalent": 0,
+        "swept_pin": "swept before 3214567e (table from 53d1df43f9); hash recorded on 3214567e with the K file unchanged"
       },
       "deliver.lsrk": {
         "table": "oracle/kmutate/deliver.tsv",
         "possible": 171,
         "sha256": "201570e3d87976f63bcada52a514dc9dad1d476f93ac476202eb79cd3cced812",
         "refused": 38,
-        "equivalent": 2
+        "equivalent": 2,
+        "swept_pin": "swept before 3214567e (table from a596a4c445); hash recorded on 3214567e with the K file unchanged"
       },
       "devices.lsrk": {
         "table": "oracle/kmutate/devices.tsv",
         "possible": 62,
         "sha256": "50e9de860a38f0ff11a9ed42a9a81105a681c8110c510188c5f320ab0fb61776",
         "refused": 36,
-        "equivalent": 4
+        "equivalent": 4,
+        "swept_pin": "swept before 3214567e (table from 53d1df43f9); hash recorded on 3214567e with the K file unchanged"
       },
       "examples.lsrk": {
         "table": "oracle/kmutate/examples.tsv",
         "possible": 173,
         "sha256": "bfcdf8174c2b7dbea9f92c331560c86a26aeeed49578061fea46dc1e8d6cad44",
         "refused": 40,
-        "equivalent": 0
+        "equivalent": 0,
+        "swept_pin": "swept before 3214567e (table from ad254ab07c); hash recorded on 3214567e with the K file unchanged"
       },
       "held.lsrk": {
         "table": "oracle/kmutate/held.tsv",
         "possible": 152,
         "sha256": "1a5badb195143bb0f4fb70d35d235e9ca14d1bf77fc6c35fa70581e7c990f1d9",
         "refused": 38,
-        "equivalent": 2
+        "equivalent": 2,
+        "swept_pin": "swept before 3214567e (table from fa418935a6); hash recorded on 3214567e with the K file unchanged"
       },
       "hosted.lsrk": {
         "table": "oracle/kmutate/hosted.tsv",
         "possible": 112,
         "sha256": "7e5d1de6761718926c45be06c78a48f7b72fe14ab4e4402f1f88677624b18067",
         "refused": 40,
-        "equivalent": 0
+        "equivalent": 0,
+        "swept_pin": "swept before 3214567e (table from 1c0826c1c6); hash recorded on 3214567e with the K file unchanged"
       },
       "keys.lsrk": {
         "table": "oracle/kmutate/keys.tsv",
         "possible": 79,
         "sha256": "bd75b9e714ac1c9ec26ff3bed180eeb5aaca29d3e5b4906aa7e8eea382fcd430",
         "refused": 40,
-        "equivalent": 0
+        "equivalent": 0,
+        "swept_pin": "swept before 3214567e (table from 80427b099e); hash recorded on 3214567e with the K file unchanged"
       },
       "lib.lsrk": {
         "table": "oracle/kmutate/lib.tsv",
-        "possible": 44,
-        "sha256": "c01a85f7fb16a5ba6e11471ba39fdfd952ea502f488b3e9d472edd9a82ab5ed3",
+        "possible": 98,
+        "sha256": "60851dd941f32d60730d785d22a5ab6c0e10da45b2218e031d757b88a1a6cb5b",
         "refused": 39,
-        "equivalent": 1
+        "equivalent": 1,
+        "swept_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
       },
       "live.lsrk": {
         "table": "oracle/kmutate/live.tsv",
         "possible": 104,
         "sha256": "617ae545726c2744b15f15b9d457b7bf3464e5b33ec0adcda87c2d7d154bc3f8",
         "refused": 40,
-        "equivalent": 0
+        "equivalent": 0,
+        "swept_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
       },
       "origin.lsrk": {
         "table": "oracle/kmutate/origin.tsv",
         "possible": 185,
         "sha256": "be90657428ad6ba3c49cc3eadaedc5c6784eaa47e6c68d8af02413e8d6236be3",
         "refused": 39,
-        "equivalent": 1
+        "equivalent": 1,
+        "swept_pin": "swept before 3214567e (table from ad254ab07c); hash recorded on 3214567e with the K file unchanged"
       },
       "publications.lsrk": {
         "table": "oracle/kmutate/publications.tsv",
         "possible": 105,
         "sha256": "d2066fe84da41ba34c75e6607e8a5e3ae276c1b2b27ced31b6e3547c86ef1263",
         "refused": 40,
-        "equivalent": 0
+        "equivalent": 0,
+        "swept_pin": "swept before 3214567e (table from 516ab553ff); hash recorded on 3214567e with the K file unchanged"
       },
       "refusal.lsrk": {
         "table": "oracle/kmutate/refusal.tsv",
         "possible": 31,
         "sha256": "15504a6ab481ca1f684f7d6159a4b7ba717e039aab5f7002f2462283e86b89f6",
         "refused": 31,
-        "equivalent": 0
+        "equivalent": 0,
+        "swept_pin": "swept before 3214567e (table from ad254ab07c); hash recorded on 3214567e with the K file unchanged"
       },
       "reload.lsrk": {
         "table": "oracle/kmutate/reload.tsv",
         "possible": 30,
         "sha256": "517971d9d90c407bc6786fd90ec62c3a29a691f42ad033dd9c91f7c212156766",
         "refused": 30,
-        "equivalent": 0
+        "equivalent": 0,
+        "swept_pin": "swept before 3214567e (table from ad254ab07c); hash recorded on 3214567e with the K file unchanged"
       },
       "report.lsrk": {
         "table": "oracle/kmutate/report.tsv",
         "possible": 53,
         "sha256": "59c1c1c87771a5ace94f98ab911fbe2e8ec0044a5344cb7e3accaef54ec81abc",
         "refused": 35,
-        "equivalent": 5
+        "equivalent": 5,
+        "swept_pin": "swept before 3214567e (table from ad254ab07c); hash recorded on 3214567e with the K file unchanged"
       },
       "seed.lsrk": {
         "table": "oracle/kmutate/seed.tsv",
         "possible": 167,
         "sha256": "ffdf849d757666ee6494da8cc81a7907fd348d32671afeddc2fd24f25944a80d",
         "refused": 40,
-        "equivalent": 0
+        "equivalent": 0,
+        "swept_pin": "swept before 3214567e (table from 267280d1a3); hash recorded on 3214567e with the K file unchanged"
       },
       "settings.lsrk": {
         "table": "oracle/kmutate/settings.tsv",
         "possible": 453,
         "sha256": "5988ed0f987515e4345b9c16f2c818e7ea0802d179e2c6f9cf136e258634419f",
         "refused": 40,
-        "equivalent": 0
+        "equivalent": 0,
+        "swept_pin": "swept before 3214567e (table from ad254ab07c); hash recorded on 3214567e with the K file unchanged"
       },
       "slots.lsrk": {
         "table": "oracle/kmutate/slots.tsv",
         "possible": 379,
         "sha256": "980888706270a3f23667c29d1399fb1ef947519eedc428baff6a0cc944fbd55e",
         "refused": 36,
-        "equivalent": 4
+        "equivalent": 4,
+        "swept_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
       },
       "tape.lsrk": {
         "table": "oracle/kmutate/tape.tsv",
         "possible": 215,
         "sha256": "e801f556de3501c0d78b2a40fc69e6078c306b177cbcb0bd6001d1a001d2ec6b",
         "refused": 40,
-        "equivalent": 0
+        "equivalent": 0,
+        "swept_pin": "swept before 3214567e (table from 8644651e4c); hash recorded on 3214567e with the K file unchanged"
       },
       "travel.lsrk": {
         "table": "oracle/kmutate/travel.tsv",
         "possible": 461,
         "sha256": "27145be63f806ed076a57f78b5017e8605e8c8d836f3816dc902e27a5ea99c6b",
         "refused": 40,
-        "equivalent": 0
+        "equivalent": 0,
+        "swept_pin": "swept before 3214567e (table from ecec987eb1); hash recorded on 3214567e with the K file unchanged"
       },
       "views.lsrk": {
         "table": "oracle/kmutate/views.tsv",
         "possible": 5,
         "sha256": "da4825da86aa04f4bb827101ccc05f042ce69faadc0af88eb564ff7ce1eeec81",
         "refused": 5,
-        "equivalent": 0
+        "equivalent": 0,
+        "swept_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
       },
       "work.lsrk": {
         "table": "oracle/kmutate/work.tsv",
         "possible": 74,
         "sha256": "1967eae32163691db049575f754569ba9721d569ccc50250da6ea32456cfe440",
         "refused": 40,
-        "equivalent": 0
+        "equivalent": 0,
+        "swept_pin": "swept before 3214567e (table from 9465f1cb1a); hash recorded on 3214567e with the K file unchanged"
       }
     },
     "explanations": "mutation-survivors.tsv",

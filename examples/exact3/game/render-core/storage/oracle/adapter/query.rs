@@ -7,21 +7,21 @@
         let force=self.search_full_chunks;
         #[cfg(not(test))]
         let force=false;
-        let mut code=k::rc_list_query(&mut s,self.chunks.len().try_into().unwrap(),low,high,prefixes,force).unwrap();
+        let mut code=k::rc_list_query(&mut s,self.count().try_into().unwrap(),low,high,prefixes,force).unwrap();
         std::iter::from_fn(move || loop {
             let mut output=None;
             let (mut id,mut count,mut first,mut last,mut key)=(0,0,0,0,0);
             match code {
                 0=>return None,
-                1=>last=self.chunks[s[1] as usize].entries.last().unwrap().0.0,
+                1=>last=self.chunk(s[1] as usize).entries.last().unwrap().0.0,
                 2=>{
-                    let c=&self.chunks[s[1] as usize];
+                    let c=&self.chunk(s[1] as usize);
                     id=c.id;
                     count=c.entries.len() as u32;
                     first=c.entries[0].0.0;
                     last=c.entries.last().unwrap().0.0;
                 },
-                3|5=>key=self.chunks[s[1] as usize].entries[s[2] as usize].0.0,
+                3|5=>key=self.chunk(s[1] as usize).entries[s[2] as usize].0.0,
                 4|6=>output=Some((s[18] as u32,s[19] as u32)),
                 _=>unreachable!("invalid order query"),
             }
