@@ -22,7 +22,6 @@ registry.lsrk	15	>	>=	An assignment of an equal bucket size leaves the maximum u
 visits.lsrk	78	head!=id	false	Every place has the same owner and absent expression in a fresh index. A successful add is the head for that target and span.
 thunks.lsrk	38	bucket>=tails.len	false	The bucket equals the position or an earlier head. Each new position pushes one tail before this guard and duplicate positions already have one.
 thunks.lsrk	38	>=	>	A successful add or lookup returns at most the last populated tail index. No external handle can supply an out-of-range bucket.
-subjects.lsrk	10	or	and	Joining the two length guards with and defers both checks. An empty projection has no occurrence for cl_typed_emit. A trailing partial row fails the identical modulus check in cl_typed_dispatch before any code is written.
 documents.lsrk	24	file.root!=root	false	A successful cs_file_publish stores the validated kind-20 root on the fresh lease. No edits intervene before cs_file_read and cs_ast_open already checked edge bounds.
 checked_types.lsrk	59	lease.expressions!=1	false	One successful edit to the fresh empty file creates one expression. The following seal cannot add or remove expressions.
 checked_types.lsrk	61	entry.span!=span or entry.expanded!=expanded	false	Slot zero is read from the same sealed singleton written above. Neither its span nor its expanded field can change.
@@ -31,3 +30,8 @@ providers.lsrk	40	i>=tree.len/4	false	The sole caller iterates i in the half-ope
 providers.lsrk	84	child>=4294967293	false	ct_scope_create initializes a fresh eleven-word table at the validated generation. Its first ordinary child of root zero always fits and has ID one.
 providers.lsrk	100	or	and	The first two disjuncts are both false here. A successful root search required a nonempty view ending at rows.len. The last step closed all lists at that limit or returned failure.
 providers.lsrk	120	index==CL_NONE	false	A failed message append rolls back both empty arenas. Writing the empty batch changes no output and cl_messages_find of the absent index returns the same absent result.
+scope_reads.lsrk	10	>=	>	cl_sharing_level is private. Its only call comes through the directory from cl_sharing_scope, which has already required at least eleven scope words.
+scope_reads.lsrk	27	>=	>	The only caller validates an eleven-word minimum before invoking the directory. Its seven-word precondition can never hold at equality.
+subjects.lsrk	13	or	and	Joining the two length tests with and only defers refusal. An empty projection has no occurrence to emit. A partial record fails the modulus check in cl_typed_dispatch before writing code.
+subjects.lsrk	39	not cl_checked_finish(edit state:,generation:,builder: 0,result: CL_NONE,capture: CL_NONE,errors: CL_NONE,warnings: CL_NONE)	false	The abort has the fresh job generation, builder zero and phase one. It always succeeds. Only the private job is cleared and it is discarded immediately after the call.
+subjects.lsrk	46	not cl_checked_finish(edit state:,generation:,builder: 0,result: code_id,capture: CL_NONE,errors: CL_NONE,warnings: CL_NONE)	false	Admission cleared the pending handle and leave restored the absent work handle. The phase-one finish with the same generation and builder succeeds, and only the body code ID escapes.
