@@ -41,7 +41,7 @@ pub use port::*;
     }
 }
 """
-faults={'idp_insert':'IdpInsertion{words:0,..v}', 'idp_image':'IdpImage{area:IdpRegion::default(),..v}', 'idp_layout':'IdpFrame{status:2,..v}', 'idp_decode_id': 'v^1', 'idp_encode_id': 'v^1', 'idp_build_id_readback_frame': 'v-1'}
+faults={'idp_envelope':'IdpEnvelope{insert:0,..v}', 'idp_insert':'IdpInsertion{words:0,..v}', 'idp_image':'IdpImage{area:IdpRegion::default(),..v}', 'idp_layout':'IdpFrame{status:2,..v}', 'idp_decode_id': 'v^1', 'idp_encode_id': 'v^1', 'idp_build_id_readback_frame': 'v-1'}
 for fn,args,ret in re.findall(r'^pub fn (\w+)\(([^)]*)\) -> (Result<[^\n]+>) \{', (ffi/'port.rs').read_text(),re.M):
     if not fn.startswith(('idp_','kin_','ply_','game_music_')): continue
     names=','.join(a.split(':')[0].strip() for a in args.split(',') if a)
@@ -170,7 +170,8 @@ try:
     supplemental=set(re.findall(r'K_CALL\[[^\]]+\]\[(\w+)\]',extra))
     results['supplemental']=dict(command=' '.join(cmd),k_bodies=sorted(supplemental),
         passed=int(re.search(r'test result: ok\. (\d+) passed',extra)[1]))
-    challenge('idp_build_id_readback_frame','audit_controls','cpu_frame')
+    challenge('idp_build_id_readback_frame','audit_controls','wire_frame')
+    challenge('idp_envelope','audit_controls','typed_frame')
 finally:
     control.unlink()
 challenge('idp_decode_id','id_pass','id_encoding_picking_and_coverage')

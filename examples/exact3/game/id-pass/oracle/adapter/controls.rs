@@ -80,3 +80,27 @@ fn windowed_readback() {
         u64::from(u32::MAX)-1,u32::MAX).unwrap();
     assert_eq!((end.offset,end.count),(8589934591,1073741823));
 }
+
+#[test]
+fn wire_frame(){
+    use laser_k::*;
+    let spec=IdpTargetSpec{width:4001,height:197,texture:23|(83<<32),view:1050|(42<<32),readback:u64::MAX-42};
+    let src=encode(&exact_gpu_device::Frame{commands:vec![],bytes:vec![42,0,255,13,8]});
+    let mut dst=vec![0;idp_readback_size(src.len() as u64).unwrap() as usize];
+    let n=idp_build_id_readback_frame(&spec,&src,5,&mut dst).unwrap();
+    assert_eq!(&dst[..n as usize],EXPECTED_FRAME);
+}
+
+#[test]
+fn typed_frame(){
+    use exact_gpu_device::Command;
+    let spec=IdTargetSpec{width:0,height:u32::MAX,texture:Handle::new(2,3),
+        view:Handle::new(4,5),readback_id:6};
+    let payload=vec![8,0,11,255];
+    let ptr=payload.as_ptr();
+    let frame=build_id_readback_frame(spec,vec![Command::ReadTexture{texture:spec.texture,into:42}],payload);
+    assert_eq!(frame.bytes.as_ptr(),ptr);
+    assert_eq!(frame.commands.len(),6);
+    assert!(matches!(frame.commands[3],Command::ReadTexture{into:42,..}));
+    assert!(matches!(frame.commands[5],Command::ReadTexture{into:6,..}));
+}

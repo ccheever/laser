@@ -517,3 +517,12 @@ fn audit_insert() -> bool:
 	let four=idp_insert(t: three.state, edit ranges: ranges.as_mut_slice(), names: names.as_slice(), producer: b"a", edit row: row.as_mut_slice(), edit dst: dst.as_mut_slice(), kind: 0, a: 3, b: 4, key: b"", opaque: false, edit index: index.as_mut_slice(), previous: 1024)
 	if four.result.a!=258 or idp_get(index: index.as_slice(), id: 258)!=3: return false
 	return two.words==1024 and two.state.keys==19 and two.state.rows==8 and two.result.a==256 and idp_get(index: index.as_slice(), id: 256)==1
+
+fn audit_envelope() -> bool:
+	var dst: FixedArray[u8, 170]=fixed_new()
+	let spec=IdpTargetSpec(width: 0, height: 4294967295, texture: 5, view: 7, readback: 11)
+	if idp_envelope(spec:, edit dst: dst.as_mut_slice().take_mut(169)).used!=0: return false
+	let r=idp_envelope(spec:, edit dst: dst.as_mut_slice())
+	if r.used!=170 or r.insert!=3 or dst[0]!=69 or dst[1]!=71 or dst[2]!=80 or dst[3]!=85 or dst[4]!=5: return false
+	if dst[5]!=0 or dst[6]!=0 or dst[7]!=0 or dst[8]!=5 or dst[16]!=1 or dst[52]!=2 or dst[72]!=12 or dst[130]!=23 or dst[134]!=24: return false
+	return dst.as_slice().read_u64_le(146)==11 and dst.as_slice().read_u64_le(162)==gd_checksum(src: dst.as_slice(), n: 162)

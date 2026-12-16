@@ -10,3 +10,4 @@ buffer.lsrk	134	>	>=	The extra assignment on equality writes the identical unsig
 buffer.lsrk	205	>	>=	The extra assignment on equality leaves the greatest extent unchanged.
 insert.lsrk	5	16843008	16843009	A weaker maximum admits one extra word outside the contract. All radix page sizes are divisible by 256 and at most 16,843,008.
 insert.lsrk	10	768	767	Weakening the loan contract by one word has no effect on valid calls. The caller always lends the complete three pages from idp_index_room.
+envelope.lsrk	10	8	7	The omitted last header byte is zero and the fixed array is already zero initialized.

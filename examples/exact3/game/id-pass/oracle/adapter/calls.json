@@ -128,14 +128,13 @@
     "idp_table_reserve"
   ],
   "wgpu_end_to_end_rgba8_id_readback_roundtrip": [
-    "idp_build_id_readback_frame",
     "idp_encode_id",
+    "idp_envelope",
     "idp_image",
     "idp_index_room",
     "idp_insert",
     "idp_pick",
     "idp_readback",
-    "idp_readback_size",
     "idp_reply_error",
     "idp_result",
     "idp_size_error",

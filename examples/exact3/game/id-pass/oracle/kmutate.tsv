@@ -337,3 +337,12 @@ insert.lsrk	14	3	4	3	refused	2	r.words=idp_index(edit index:, previous:, id: as_
 insert.lsrk	14	3	4	5	refused	4	r.words=idp_index(edit index:, previous:, id: as_u32(result.a), slot: t.rows/4)	3214567e49a7c269f30b969994aa3e2fde1541a2
 insert.lsrk	15	1	true	false	refused	2	r.state=idp_table_credit(t:, producer: false, bytes: key.len, accepted: true)	3214567e49a7c269f30b969994aa3e2fde1541a2
 insert.lsrk	15	1	false	true	refused	2	r.state=idp_table_credit(t:, producer: false, bytes: key.len, accepted: true)	3214567e49a7c269f30b969994aa3e2fde1541a2
+envelope.lsrk	9	3	32	33	refused	2	var empty: FixedArray[u8, 32]=fixed_new()	3214567e49a7c269f30b969994aa3e2fde1541a2
+envelope.lsrk	9	3	32	31	refused	3	var empty: FixedArray[u8, 32]=fixed_new()	3214567e49a7c269f30b969994aa3e2fde1541a2
+envelope.lsrk	10	3	0	1	refused	2	"let copied=idp_transfer(src: b""EGPU\x05\x00\x00\x00"", edit dst: empty.as_mut_slice(), start: 0, end: 8, shift: 0)"	3214567e49a7c269f30b969994aa3e2fde1541a2
+envelope.lsrk	10	3	8	7	SURVIVED	2	"let copied=idp_transfer(src: b""EGPU\x05\x00\x00\x00"", edit dst: empty.as_mut_slice(), start: 0, end: 8, shift: 0)"	3214567e49a7c269f30b969994aa3e2fde1541a2
+envelope.lsrk	10	3	8	9	refused	2	"let copied=idp_transfer(src: b""EGPU\x05\x00\x00\x00"", edit dst: empty.as_mut_slice(), start: 0, end: 8, shift: 0)"	3214567e49a7c269f30b969994aa3e2fde1541a2
+envelope.lsrk	10	3	0	1	refused	2	"let copied=idp_transfer(src: b""EGPU\x05\x00\x00\x00"", edit dst: empty.as_mut_slice(), start: 0, end: 8, shift: 0)"	3214567e49a7c269f30b969994aa3e2fde1541a2
+envelope.lsrk	11	3	0	1	refused	1	let used=idp_build_id_readback_frame(spec:, frame: empty.as_slice(), payload: 0, edit dst:)	3214567e49a7c269f30b969994aa3e2fde1541a2
+envelope.lsrk	12	3	3	4	refused	2	return IdpEnvelope(used:, insert: 3)	3214567e49a7c269f30b969994aa3e2fde1541a2
+envelope.lsrk	12	3	3	2	refused	2	return IdpEnvelope(used:, insert: 3)	3214567e49a7c269f30b969994aa3e2fde1541a2
