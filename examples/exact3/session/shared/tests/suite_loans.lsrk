@@ -1,0 +1,44 @@
+pub fn test_ses_suite_retention() -> bool:
+	var loans: Arena[SesSuiteLoan]=arena_new(0)
+	let pair=SesAppPlan(tag: 0,plan: 7,source_map: 9)
+	let a=ses_suite_save(edit loans:,pair:)
+	let b=ses_suite_clone(edit loans:,ticket: a)
+	let c=ses_suite_clone(edit loans:,ticket: b)
+	if a!=1 or b!=2 or c!=3 or loans[0].count!=3: return false
+	if ses_suite_release(edit loans:,ticket: b).plan!=0: return false
+	if ses_suite_release(edit loans:,ticket: b).plan!=0: return false
+	if loans[0].count!=2 or ses_suite_clone(edit loans:,ticket: b)!=0: return false
+	if ses_suite_release(edit loans:,ticket: a).source_map!=0: return false
+	if ses_suite_pair(edit loans:,ticket: a).plan!=0: return false
+	if ses_suite_clone(edit loans:,ticket: a)!=0: return false
+	let view=ses_suite_pair(edit loans:,ticket: c)
+	if view.tag!=0 or view.plan!=7 or view.source_map!=9: return false
+	let d=ses_suite_clone(edit loans:,ticket: c)
+	if d!=4 or ses_suite_release(edit loans:,ticket: c).plan!=0: return false
+	let freed=ses_suite_release(edit loans:,ticket: d)
+	if freed.tag!=0 or freed.plan!=7 or freed.source_map!=9: return false
+	if loans[0].count!=0 or loans[0].pair.plan!=0 or loans[0].pair.source_map!=0: return false
+	return ses_suite_release(edit loans:,ticket: d).plan==0 and ses_suite_pair(edit loans:,ticket: c).plan==0
+
+pub fn test_ses_suite_scopes() -> bool:
+	var loans: Arena[SesSuiteLoan]=arena_new(0)
+	if ses_suite_save(edit loans:,pair: SesAppPlan(tag: 1,plan: 1,source_map: 1))!=0: return false
+	if ses_suite_save(edit loans:,pair: SesAppPlan(tag: 0,plan: 1,source_map: 0))!=0: return false
+	if ses_suite_save(edit loans:,pair: SesAppPlan(tag: 0,plan: 0,source_map: 1))!=0: return false
+	let a=ses_suite_save(edit loans:,pair: SesAppPlan(tag: 0,plan: 1,source_map: 2))
+	let b=ses_suite_save(edit loans:,pair: SesAppPlan(tag: 0,plan: 4,source_map: 3))
+	if a!=1 or b!=2 or ses_suite_clone(edit loans:,ticket: 0)!=0: return false
+	if ses_suite_release(edit loans:,ticket: 3).plan!=0: return false
+	let first=ses_suite_release(edit loans:,ticket: a)
+	if first.plan!=1 or first.source_map!=2: return false
+	let next=ses_suite_pair(edit loans:,ticket: b)
+	if next.plan!=4 or next.source_map!=3: return false
+	let second=ses_suite_release(edit loans:,ticket: b)
+	return second.plan==4 and second.source_map==3
+
+pub fn test_ses_suite_count() -> bool:
+	var loans: Arena[SesSuiteLoan]=arena_new(0)
+	let pair=SesAppPlan(tag: 0,plan: 1,source_map: 2)
+	if not loans.push(SesSuiteLoan(root: 1,count: 4294967295,pair:)): return false
+	if ses_suite_clone(edit loans:,ticket: 1)!=0: return false
+	return loans.len==1 and loans[0].count==4294967295

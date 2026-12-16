@@ -523,3 +523,43 @@ bit only for a forward edit. SesHostVisit.present distinguishes a
 missing splice from an ordinary forward splice with both fields zero.
 ses_host_argument returns the first matching page slot plus one, zero
 for a shadow and -1 to request another page.
+
+## Prepared collection
+
+[shared/prepared.lsrk](shared/prepared.lsrk) defines SesPreparedCollection.
+The origin provider lends one arena to the preparing and processing
+phases. It retains a compiled collection, app ID string and native Unix
+data path under three nonzero handles. Keep both the authored and
+default_path flags from validation. Use the preparing epoch for the
+whole transfer, including when process startup has a new request epoch.
+
+* ses_prepared_publish moves all three handles together. The returned
+  SesAppPlan has tag 1 and source_map zero. A zero plan means the caller
+  still owns all three handles. Otherwise return plan as the resource of
+  launch operation 5.
+* ses_prepared_take consumes that plan once. On launch operation 10 move
+  the returned row to the engine factory. On cancellation, missing
+  process link or failed startup before transfer, take and release all
+  three handles. A stale epoch, wrong plan or duplicate completion
+  returns a row with compiled zero and needs no release. After transfer
+  the factory owns cleanup even if opening the writer fails.
+
+## Plan and map loans for a suite
+
+[shared/suite_loans.lsrk](shared/suite_loans.lsrk) defines SesSuiteLoan.
+A single arena spans the whole test suite. Each ticket is valid only in
+that arena. Keep the provider's original Plan and SourceMap immutable.
+
+* ses_suite_save takes an ordinary SesAppPlan and publishes both
+  nonzero handles together. The returned ticket belongs to the suite.
+  A zero result leaves ownership with the caller. Save only the winner
+  of publication in ses_launch_suite. A later candidate stays with its
+  creating session.
+* ses_suite_clone issues a fresh ticket for a live ticket. Give each
+  run its own ticket, including the first run when the suite retains
+  the original pair. ses_suite_pair resolves a ticket to both references.
+  A zero plan indicates an absent or released loan.
+* ses_suite_release consumes one ticket. Call it when a run ends or
+  fails, then release the suite's ticket at teardown. The order can
+  be reversed with tests in flight. Drop the two provider handles only
+  when this call returns a nonzero plan. Retired slots stay vacant.

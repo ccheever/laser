@@ -1,0 +1,48 @@
+pub fn test_ses_prepared_launch() -> bool:
+	var owner: Arena[SesPreparedCollection]=arena_new(0)
+	var row=SesPreparedCollection(epoch: 18446744073709551615,compiled: 2,app_id: 3,data: 11,default_path: true,authored: false)
+	let a=ses_prepared_publish(edit owner:,row:)
+	if a.tag!=1 or a.plan!=1 or a.source_map!=0: return false
+	row.epoch=0
+	row.compiled=13
+	row.authored=true
+	row.default_path=false
+	let b=ses_prepared_publish(edit owner:,row:)
+	if b.tag!=1 or b.plan!=2 or b.source_map!=0: return false
+	let absent=ses_prepared_take(edit owner:,plan: a,epoch: 0)
+	if absent.compiled!=0 or absent.app_id!=0 or absent.data!=0 or absent.epoch!=0: return false
+	if absent.authored or absent.default_path: return false
+	let cancel=ses_prepared_take(edit owner:,plan: b,epoch: 0)
+	if cancel.compiled!=13 or cancel.app_id!=3 or cancel.data!=11 or cancel.epoch!=0: return false
+	if not cancel.authored or cancel.default_path: return false
+	if ses_prepared_take(edit owner:,plan: b,epoch: 0).compiled!=0: return false
+	let taken=ses_prepared_take(edit owner:,plan: a,epoch: 18446744073709551615)
+	if taken.compiled!=2 or taken.app_id!=3 or taken.data!=11: return false
+	if taken.epoch!=18446744073709551615 or not taken.default_path or taken.authored: return false
+	if ses_prepared_take(edit owner:,plan: a,epoch: 18446744073709551615).compiled!=0: return false
+	return owner.len==2 and owner[0].app_id==0 and owner[1].data==0
+
+pub fn test_ses_prepared_refusal() -> bool:
+	var owner: Arena[SesPreparedCollection]=arena_new(0)
+	var row=SesPreparedCollection(epoch: 1,compiled: 0,app_id: 1,data: 3,default_path: false,authored: false)
+	if ses_prepared_publish(edit owner:,row:).plan!=0: return false
+	row.compiled=1
+	row.app_id=0
+	if ses_prepared_publish(edit owner:,row:).plan!=0: return false
+	row.app_id=2
+	row.data=0
+	if ses_prepared_publish(edit owner:,row:).plan!=0: return false
+	row.data=1
+	var plan: SesAppPlan=ses_prepared_publish(edit owner:,row:)
+	if owner.len!=1: return false
+	plan.tag=0
+	if ses_prepared_take(edit owner:,plan:,epoch: 1).compiled!=0: return false
+	plan.tag=1
+	plan.source_map=1
+	if ses_prepared_take(edit owner:,plan:,epoch: 1).compiled!=0: return false
+	plan.source_map=0
+	plan.plan=0
+	if ses_prepared_take(edit owner:,plan:,epoch: 1).compiled!=0: return false
+	plan.plan=2
+	if ses_prepared_take(edit owner:,plan:,epoch: 1).compiled!=0: return false
+	return owner[0].compiled==1

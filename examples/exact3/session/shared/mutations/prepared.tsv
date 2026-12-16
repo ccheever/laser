@@ -1,0 +1,21 @@
+file	line	class	was	became	result	seconds	source
+shared/prepared.lsrk	15	1	false	true	refused	2	return SesPreparedCollection(epoch: 0,compiled: 0,app_id: 0,data: 0,default_path: false,authored: false)
+shared/prepared.lsrk	15	1	false	true	refused	2	return SesPreparedCollection(epoch: 0,compiled: 0,app_id: 0,data: 0,default_path: false,authored: false)
+shared/prepared.lsrk	19	1	or	and	refused	2	if row.compiled==0 or row.app_id==0 or row.data==0: return empty
+shared/prepared.lsrk	19	1	==	!=	refused	2	if row.compiled==0 or row.app_id==0 or row.data==0: return empty
+shared/prepared.lsrk	19	1	row.compiled==0 or row.app_id==0 or row.data==0	false	refused	2	if row.compiled==0 or row.app_id==0 or row.data==0: return empty
+shared/prepared.lsrk	19	1	or	and	refused	2	if row.compiled==0 or row.app_id==0 or row.data==0: return empty
+shared/prepared.lsrk	19	1	==	!=	refused	2	if row.compiled==0 or row.app_id==0 or row.data==0: return empty
+shared/prepared.lsrk	20	1	not owner.push(row)	false	refused	3	if not owner.push(row): return empty
+shared/prepared.lsrk	20	1	not owner.push(row)	true	refused	3	if not owner.push(row): return empty
+shared/prepared.lsrk	26	1	plan.tag!=1 or plan.plan==0 or plan.source_map!=0 or plan.plan>owner.len	false	refused	3	if plan.tag!=1 or plan.plan==0 or plan.source_map!=0 or plan.plan>owner.len: return ses_prepared_empty()
+shared/prepared.lsrk	26	1	or	and	refused	3	if plan.tag!=1 or plan.plan==0 or plan.source_map!=0 or plan.plan>owner.len: return ses_prepared_empty()
+shared/prepared.lsrk	26	1	plan.tag!=1 or plan.plan==0 or plan.source_map!=0 or plan.plan>owner.len	true	refused	3	if plan.tag!=1 or plan.plan==0 or plan.source_map!=0 or plan.plan>owner.len: return ses_prepared_empty()
+shared/prepared.lsrk	26	1	!=	==	refused	3	if plan.tag!=1 or plan.plan==0 or plan.source_map!=0 or plan.plan>owner.len: return ses_prepared_empty()
+shared/prepared.lsrk	26	1	or	and	refused	2	if plan.tag!=1 or plan.plan==0 or plan.source_map!=0 or plan.plan>owner.len: return ses_prepared_empty()
+shared/prepared.lsrk	26	1	!=	==	refused	3	if plan.tag!=1 or plan.plan==0 or plan.source_map!=0 or plan.plan>owner.len: return ses_prepared_empty()
+shared/prepared.lsrk	26	1	or	and	refused	3	if plan.tag!=1 or plan.plan==0 or plan.source_map!=0 or plan.plan>owner.len: return ses_prepared_empty()
+shared/prepared.lsrk	28	1	row.epoch!=epoch or row.compiled==0	true	refused	2	if row.epoch!=epoch or row.compiled==0: return ses_prepared_empty()
+shared/prepared.lsrk	28	1	row.epoch!=epoch or row.compiled==0	false	refused	3	if row.epoch!=epoch or row.compiled==0: return ses_prepared_empty()
+shared/prepared.lsrk	28	1	!=	==	refused	2	if row.epoch!=epoch or row.compiled==0: return ses_prepared_empty()
+shared/prepared.lsrk	28	1	or	and	refused	3	if row.epoch!=epoch or row.compiled==0: return ses_prepared_empty()

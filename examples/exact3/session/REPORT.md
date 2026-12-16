@@ -20,10 +20,10 @@ run the group checks in dependency order. The last aggregate in evidence.json pr
 
 ## Shared K interfaces
 
-[SEAMS.tsv](SEAMS.tsv) tracks 45 interfaces in descending order of
-affected lines. Seventeen have a production caller and 28 are published
-for adoption. [EXPORTS.md](EXPORTS.md) covers 40 new records and
-143 functions across 44 K modules. The existing Carried.sent map
+[SEAMS.tsv](SEAMS.tsv) tracks 47 interfaces in descending order of
+affected lines. Seventeen have a production caller and 30 are published
+for adoption. [EXPORTS.md](EXPORTS.md) covers 42 new records and
+149 functions across 46 K modules. The existing Carried.sent map
 belongs to carriers/channel.lsrk. The original 49 layouts are unchanged.
 
 The largest interface, SourcePath, touches five files with 3,134 lines.
@@ -38,14 +38,17 @@ compiler and identity dependencies keep that row partial.
 | Group | Original lines affected | Newly complete | Remaining partial | Main interfaces |
 |---|---:|---:|---:|---|
 | editing | 2,092 | 133 | 1,959 | Paths, staged images, parsed files, mapped nodes, targets, calls, refusals and compile requests |
+| launch | 1,518 | 0 | 1,518 | Started, prepared collection and Plan and SourceMap loans |
 | resident | 1,492 | 0 | 1,492 | Repeatable engine factory, replay and Post verdict loans |
+| origin | 1,130 | 0 | 1,130 | Prepared collection transfer and cancellation |
 | archive | 980 | 0 | 980 | Retained payloads, generation checks and spill operations |
 | sources | 789 | 0 | 789 | Ranked paths, captured shifts and provenance requests |
 | jobs | 741 | 0 | 741 | Work, wait senders, verifier and open callbacks, design and permits |
 | carriers | 634 | 0 | 634 | Sent map, starts, process and module callbacks |
+| driver | 623 | 0 | 623 | Started and suite tickets |
 | checks | 586 | 0 | 586 | Fault admission, hits, errors, carrier asks, request bodies and diagnostics |
 | transport | 252 | 72 | 180 | Paged client refusal log and canonical root operation |
-| **14 distinct Rust files** | **7,566** | **205** | **7,361** | **12 still partial** |
+| **19 distinct Rust files** | **10,837** | **205** | **10,632** | **17 still partial** |
 
 Each file counts once here. Multiple interfaces can block a single
 file. The 18 requests in [NEEDS.md](NEEDS.md) include external-only
@@ -99,8 +102,8 @@ comparison completed. No file reached rung 3.
   release builds with the 499-vector edit adapter. This is a filtered
   comparison. The additional component target projection and per-test
   call log were outside that run.
-* All 50 shared tests passed on those three arms and wasm32. The
-  shared consumer has 255 Lean approvals and 48 residual sites on
+* All 55 shared tests passed on those three arms and wasm32. The
+  shared consumer has 259 Lean approvals and 53 residual sites on
   both target widths. It rejected 60 invalid calls on the three arms.
 
 ### Previous eight-group build
@@ -116,7 +119,7 @@ comparison completed. No file reached rung 3.
   all trapped on both native builds and Pilot. Native and wasm32 also
   rejected the bad index through their exported bindings. The consumer
   had 245 Lean approvals and 44 residual checks per target.
-* The current 44 shared mutation samples rejected 419 of 427 changes. The eight
+* The current 46 shared mutation samples rejected 459 of 467 changes. The eight
   equivalent changes are [documented](shared/mutation-survivors.tsv).
   The source path wrapper rejected 12 of 12. The editing wrapper
   rejected ten of twelve with both equivalents documented separately.

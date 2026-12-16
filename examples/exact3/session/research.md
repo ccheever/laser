@@ -975,3 +975,19 @@ current transport scanner. oracle/checkpoint_splice.lsrk resolves the
 first matching checkpoint, including a zero splice. The separate
 point-based visit operation still belongs to host_edits. The older
 group evidence cannot attest to these two joined operations.
+
+### Retained launch resources
+
+The prepared collection row keeps the compiled collection, app ID
+and native data path under one epoch. The first test compared just
+the returned handle on a stale take. Two changes to the cleared flags
+survived. The test now compares all six fields. The suite test exposed
+two untested upper bounds. Publish the ticket number only after the arena
+accepts the row. A synthetic saturated owner rejects another clone.
+The repeat run caught all 40 sampled changes in both modules.
+
+A cross-module consumer inferred SesAppPlan for the local variable
+and missed the type import, producing LSR0203 followed by invalid
+assignment targets. An explicit type on the variable makes the consumer
+import the frozen layout. Keep the two modules aware of the original
+plan pair so no consumer needs a second representation.

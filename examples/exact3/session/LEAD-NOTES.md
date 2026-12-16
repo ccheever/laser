@@ -700,3 +700,19 @@ Use the same loan as host_edits/oracle/adapter/undo.rs in argument_splice.
 The owner can project that link in the undo module without exposing
 either private field to the hosting adapter. The larger wire and Debug
 representations for the remaining host payloads are still outstanding.
+
+## Launch and origin storage
+
+The [prepared collection](shared/prepared.lsrk) supplies launch's
+operation 5 result and the operation 10 handoff to origin. Keep the
+preparing epoch with the plan. Use ses_prepared_take on either launch
+or cancellation. The returned row carries the original path byte
+handle. Only a nonzero compiled field transfers resources. Contract
+and the writer still supply the live resource handles.
+
+[Suite loans](shared/suite_loans.lsrk) retain a Plan and SourceMap
+together. Use ses_suite_save for the suite publication, ses_suite_clone
+for an independent test and ses_suite_release for every ticket,
+including failed starts. Both references expire together on the final
+release. Resolve the pair with ses_suite_pair only while holding its
+ticket. [EXPORTS.md](EXPORTS.md) details the operations and failure cases.
