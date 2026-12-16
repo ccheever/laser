@@ -1,5 +1,5 @@
 use exact_kernel_style::{
-    style::{Color, ColorValue, Dimension as D},
+    style::{Color, ColorValue, Dimension as D, theme, roles, wide, profiled},
     svg::{
         filter::{FilterFn as F, FilterList},
         length::AttributeLength,
@@ -65,9 +65,10 @@ pub fn order(s: &str) -> Option<PaintOrder> {
 pub fn dash(s: &str) -> Option<DashArray> {
     let mut data = [0; 64];
     let n = k::ks_svg_dash(s.as_bytes(), &mut data).unwrap();
-    (n != u32::MAX).then(|| {
+    let span=k::ks_svg_dash_snapshot(n,data.len() as u32).unwrap();
+    (span.count != u32::MAX).then(|| {
         DashArray(
-            data[..n as usize]
+            data[span.first as usize..(span.first+span.count) as usize]
                 .iter()
                 .copied()
                 .map(f32::from_bits)
@@ -95,9 +96,9 @@ pub fn marker(s: &str) -> Option<MarkerRef> {
         _ => unreachable!(),
     }
 }
-fn color(s: &str) -> Option<ColorValue> {
+pub(super) fn project_color(value: Option<ColorValue>) -> k::KsColorValue {
     use ColorValue::*;
-    let (tag, a, b, c, d) = match ColorValue::parse_light_dark(s) {
+    let (tag, a, b, c, d) = match value {
         None => (7, 0, 0, 0, 0),
         Some(Fixed(x)) => (0, x.0, 0, 0, 0),
         Some(LightDark(x, y)) => (1, x.0, y.0, 0, 0),
@@ -113,7 +114,39 @@ fn color(s: &str) -> Option<ColorValue> {
         ),
         Some(Profiled(id)) => (6, id as u32, 0, 0, 0),
     };
-    let v = k::ks_svg_color(s.as_bytes(), &k::KsColorValue { tag, a, b, c, d }).unwrap();
+    k::KsColorValue { tag, a, b, c, d }
+}
+fn color(s: &str) -> Option<ColorValue> {
+    use ColorValue::*;
+    let (entries,inside)=theme::svg_table();
+    let mut pool=Vec::new();
+    let mut rows=Vec::new();
+    for entry in entries.iter().flat_map(|t|t.iter()) {
+        let start=pool.len() as u32;
+        pool.extend(entry.name.bytes());
+        let next=pool.len() as u32;
+        pool.extend(entry.value.bytes());
+        rows.extend([start,entry.name.len() as u32,next,entry.value.len() as u32,entry.kind as u32,entry.role as u32 | ((entry.varies as u32)<<1)]);
+    }
+    let table=k::KsThemeTable{handle:0,count:(rows.len()/6) as u32};
+    let mut scratch=vec![0;s.len().max(pool.len())];
+    let a=k::ks_svg_authored(table,&rows,&pool,s.as_bytes(),&profiled::svg_names(),inside,&mut scratch).unwrap();
+    let text=if a.entry==u32::MAX {s} else {
+        let e=&entries.as_ref().unwrap()[a.entry as usize];
+        theme::svg_note(&e.name);
+        &e.value
+    };
+    let authored=match a.tag {
+        0=>Some(Fixed(Color(a.bits as u32))),
+        1=>Some(LightDark(Color(a.bits as u32),Color((a.bits>>32) as u32))),
+        2=>Some(Role(a.bits as u8)),
+        3=>Some(roles::parse_platform(text)?),
+        4=>Some(wide::parse_wide(text)?),
+        6=>Some(profiled::parse_profiled(text)?),
+        7=>None,
+        _=>unreachable!(),
+    };
+    let v = k::ks_svg_color(s.as_bytes(), &project_color(authored)).unwrap();
     let x = v.bits;
     Some(match v.tag {
         0 => Fixed(Color(x as u32)),

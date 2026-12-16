@@ -25,7 +25,9 @@ def code(bench=False):
     body+=source(["shared/records","shared/comparison","shared/color","colors/color_parse"])
     body+=schema()+source(["shared/linked/dimension","rows/style","calc/value"])
     body+=runpy.run_path(str(here/"provider.py"))["providers"](source)
-    main=source(["svg/"+p[:-5] for p in (here.parent/'SOURCES.txt').read_text().splitlines()])
+    # The published geometry module now provides the path measure.
+    body+=source(["shared/linked/geometry"])
+    main=source(["svg/"+p[:-5] for p in (here.parent/'SOURCES.txt').read_text().splitlines() if p!='published.lsrk'])
     if bench: main+=source(["position_try"])
     return focus(body+main,main,tests()+" "+runpy.run_path(str(here/"inputs.py"))["roots"])
 

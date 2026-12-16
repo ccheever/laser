@@ -25,7 +25,7 @@ def workspace(key):
     import observe
     if key=='integrated': overlay.apply(w)
     observe.install(src,key=='integrated')
-    for origin,target in [('examples.rs','svg.rs'),('reference.inc','svg_reference.inc'),('cases.txt','svg_cases.inc')]:
+    for origin,target in [('published.inc','published.inc'),('examples.rs','svg.rs'),('reference.inc','svg_reference.inc'),('cases.txt','svg_cases.inc')]:
         shutil.copy(here/origin,ex/target)
     return ex
 
@@ -35,19 +35,22 @@ def example(key,env):
         import maths
         data,stats=data.split('platform ')
         c.stage['platform']=maths.metrics(stats)
-    want=(here/'vectors.txt').read_text()
+    added=(here/'published.txt').read_text()
+    want=(here/'vectors.txt').read_text()+added
     if data!=want:
         for i,(a,b) in enumerate(zip(data.splitlines(),want.splitlines())):
             assert a==b,(key,i,a,b)
         raise AssertionError((key,len(data),len(want)))
     c.stage['vectors']=dict(count=len(data.splitlines()),sha256=hashlib.sha256(data.encode()).hexdigest())
+    c.stage['published']=len(added.splitlines())
     print(key,c.stage['vectors'],flush=True)
 
 def library():
     c.stage=report['rung1']
     shutil.rmtree(abi,ignore_errors=True)
     abi.mkdir()
-    body=c.production(c.prepare(work,{},False))
+    import join
+    body=join.prepare(work,c)
     c.declared(body)
     path=work/'style.lsrk'
     path.write_text(body)
@@ -100,7 +103,7 @@ def skipped():
                          cwd=work/'integrated',capture_output=True,timeout=60)
         return p,set(trace.read_text().splitlines())
     positive,seen=invoke('')
-    assert positive.returncode==0 and positive.stdout==(here/'vectors.txt').read_bytes()
+    assert positive.returncode==0 and positive.stdout==(here/'vectors.txt').read_bytes()+(here/'published.txt').read_bytes()
     src=work/'integrated/kernel/style/src/svg'
     source=''.join(f.read_text() for f in src.glob('*.rs'))
     source+=(here/'adapter/transform.inc').read_text().split('pub fn parse_length(')[0]
@@ -142,7 +145,7 @@ def validate(ex,env):
         with shapes['reference'](ex.parents[2]), maths.reference(ex.parents[2]):
             c.stage=report['setup']
             example('stock',None)
-            report['rung2']['vectors']=c.stage['vectors']
+            report['rung2']['vectors']=dict(count=len((here/'vectors.txt').read_text().splitlines()),sha256=hashlib.sha256((here/'vectors.txt').read_bytes()).hexdigest())
             c.stage=report['rung2']
             maths.generated(c.cargo,ex,c.stage,env)
     finally:

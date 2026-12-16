@@ -4,6 +4,9 @@ here=Path(__file__).parent
 
 def apply(dest):
     root=dest/'kernel/style/src/svg'
+    import runpy
+    runpy.run_path(str(here/'registry.py'))['install'](root.parent)
+    (root/'session.rs').write_text((here/'adapter/session.inc').read_text())
     (root/'bridge.rs').write_text((here/'bridge.inc').read_text().replace("use exact_kernel_style::{","use crate::{"))
     def forward(file,entries,tail=''):
         p=root/(file+'.rs')
@@ -46,7 +49,7 @@ def apply(dest):
     module=root/'mod.rs'
     code=module.read_text().replace('0x0000_00ff',constant('paint_value','KS_PAINT_BLACK')).replace('0xffff_ffff',constant('paint_value','KS_PAINT_WHITE'))
     code=code.replace('MAX: usize = 64;', 'MAX: usize = '+constant('paint_value','KS_DASH_ARRAY_MAX')+';')
-    module.write_text(code+'\nmod paint_value;\n')
+    module.write_text(code+'\nmod paint_value; mod session;\n')
     forward('mod',[
         ('impl Paint {','parse','bridge::paint(css)'),
         ('impl Paint {','fallback','paint_value::fallback(self)'),
@@ -57,14 +60,15 @@ def apply(dest):
         (span>>32==1).then(|| &s[..span as u32 as usize])'''),
         ('impl Paint {','text','''let (kind,id,color)=paint_value::project(self);
         let mut text=String::new();
-        if let Some(c)=color{crate::gradient::color_text(&mut text,c,mode);}
+        if let Some(c)=color{text=session::text(c,mode);}
         bridge::render(|dst|laser_style::ks_svg_paint_css(kind,id.as_bytes(),text.as_bytes(),dst).unwrap())'''),
         ('impl PaintOrder {','parse','bridge::order(css)'),
-        ('impl PaintOrder {','css','''let v=u32::from_le_bytes([self.0[0],self.0[1],self.0[2],0]);
-        let text=bridge::render(|dst|laser_style::ks_svg_order_css(v,dst).unwrap());
+        ('impl PaintOrder {','css','''let [a,b,c]=self.0.map(u32::from);
+        let v=laser_style::ks_svg_order_snapshot(a,b,c).unwrap();
+        let text=bridge::render(|dst|laser_style::ks_svg_order_css(v.packed,dst).unwrap());
         assert!(!text.is_empty());text'''),
         ('impl MarkerRef','parse','bridge::marker(css)'),
-        ('impl MarkerRef','css','bridge::render(|dst|laser_style::ks_svg_paint_css(if self.0.is_some(){4}else{1},self.0.as_deref().unwrap_or("").as_bytes(),&[],dst).unwrap())'),
+        ('impl MarkerRef','css','bridge::render(|dst|laser_style::ks_svg_paint_css(laser_style::ks_svg_marker_snapshot(laser_style::KsMarkerRef{text:self.0.as_ref().map_or(u32::MAX,|_|0)}).unwrap(),self.0.as_deref().unwrap_or("").as_bytes(),&[],dst).unwrap())'),
         ('impl DashArray','parse','bridge::dash(css)'),
         ('impl DashArray','css','''let bits=self.0.iter().map(|x|x.to_bits()).collect::<Vec<_>>();
         bridge::render(|dst|laser_style::ks_svg_dash_css(&bits,dst).unwrap())'''),

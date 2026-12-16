@@ -1,0 +1,52 @@
+from "api.lsrk" import KsPaint, KsPaintFallback, KsMarkerRef, KsDashArray, KsPaintOrder, KsColorValue
+from "api.lsrk" import KsPackedColor, KsPaintRow, KsThemeTable, KsThemeColor, ks_color_pack
+from "api.lsrk" import ks_color_parse_light_dark, ks_color_reference_css, ks_color_wire_text, ks_color_resolve, ks_color_fallback
+
+// Snapshot tags are zero based. A URL's fallback is a different enum.
+// Its color and the direct paint's color refer to the caller's color table.
+@export_abi
+fn ks_svg_paint_snapshot(p: KsPaint,f: KsPaintFallback) -> u32:
+	if p.tag<3: return p.tag+1
+	if p.tag!=3 or f.tag>3: return 0
+	return 4+f.tag
+
+@export_abi
+fn ks_svg_marker_snapshot(m: KsMarkerRef) -> u32:
+	if m.text==0xffffffff: return 1
+	return 4
+
+@export_abi
+fn ks_svg_order_snapshot(a,b,c: u32) -> KsPaintOrder:
+	return KsPaintOrder(packed: a|(b<<8)|(c<<16))
+
+// A short scratch result never publishes a span.
+@export_abi
+fn ks_svg_dash_snapshot(count,available: u32) -> KsDashArray:
+	if count>available: return KsDashArray(first: 0,count: 0xffffffff)
+	return KsDashArray(first: 0,count: count)
+
+@export_abi
+fn ks_svg_authored(table: KsThemeTable,rows: Slice[u32],pool,query,profiles: Slice[u8],inside: bool,edit scratch: Slice[u8]) -> KsThemeColor:
+	facets fuel
+	return ks_color_parse_light_dark(table:,rows:,pool:,query:,profiles:,inside:,edit scratch:)
+
+@export_abi
+fn ks_svg_pack_color(c: KsColorValue) -> KsPackedColor:
+	return ks_color_pack(tag: c.tag,a: c.a,b: c.b,c: c.c,d: c.d)
+
+@export_abi
+fn ks_svg_color_text(v: KsPackedColor,rows: Slice[KsPaintRow],pool: Slice[u8],neutral,live,wire: bool,edit dst: Slice[u8]) -> u64:
+	facets fuel
+	if wire: return ks_color_wire_text(v:,rows:,pool:,neutral:,edit dst:)
+	return ks_color_reference_css(v:,rows:,pool:,neutral:,live:,edit dst:)
+
+// The host lends the color rows, including raw overrides and reports.
+// No receiver means absence even when the current paint is transparent.
+@export_abi
+fn ks_svg_appearance(receiver: u32,current,stored,accent: KsPackedColor,rows: Slice[KsPaintRow],dark,neutral: bool) -> u64:
+	facets fuel
+	if receiver==0: return 0
+	var v=stored
+	if receiver==1: v=current
+	if v.tag>=4: v=ks_color_fallback(v:,rows:,neutral:)
+	return 0x100000000|as_u64(ks_color_resolve(v:,accent:,rows:,dark:,neutral:))

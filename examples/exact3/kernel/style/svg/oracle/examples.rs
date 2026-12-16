@@ -1,4 +1,5 @@
 include!("svg_reference.inc");
+include!("published.inc");
 fn emit(kind: u32, s: &str, t: &str, r: &[u8], w: &[u32]) {
     print!("svg ");
     for byte in [
@@ -280,6 +281,7 @@ fn main() {
     paint_values();
     geometry_values();
     provider_values();
+    published();
 }
 
 fn viewport_cases() {

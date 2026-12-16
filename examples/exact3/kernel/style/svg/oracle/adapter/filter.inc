@@ -1,5 +1,5 @@
 use super::filter::{FilterFn as F, FilterList};
-use crate::gradient::{color_text, ColorText};
+use crate::gradient::ColorText;
 use laser_style as k;
 
 pub(super) fn text(filters: &FilterList, mode: ColorText) -> String {
@@ -17,7 +17,7 @@ pub(super) fn text(filters: &FilterList, mode: ColorText) -> String {
             F::Contrast(x) => (4, x, 0., 0.),
             F::DropShadow(x, y, r, c) => {
                 if let Some(color) = c {
-                    color_text(&mut strings, color, mode);
+                    strings.push_str(&super::session::text(color, mode));
                 }
                 (5, x, y, r)
             }
