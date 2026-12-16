@@ -19,3 +19,15 @@ measure repeated Rust as a noise control, verify output before timing and
 record resident memory. Report a median paired ratio and bootstrap interval.
 Treat overlap with 1 as unresolved. The section and integrated cost both
 need evidence before any adoption. Keep Rust in place.
+
+## Catalogue
+
+[observed] The standalone pinned function and K agreed on all 32 inputs,
+including a one-byte-short retry request. K writes parts through an
+exclusive loan. The benchmark includes constructing, validating and
+dropping the returned String. In [21 pairs](oracle/pairs.csv) K/Rust
+was 0.825 (95% paired median bootstrap 0.758–0.889, seed 10), repeated
+Rust/Rust 1.026 (0.968–1.080). The sum of returned capacities for 32
+choices was 1024 bytes for the K adapter and 677 for Rust. This excludes
+allocator overhead and temporary buffers. No integrated parity claim.
+The simple wide counter works without a language change.
