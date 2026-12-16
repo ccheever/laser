@@ -298,3 +298,16 @@ at line 16. The original suite replayed compiled diagnostic frames
 and never observed the importer cursor. Two new Wasm calls to
 dg_compile now check both fields on malformed source, including the
 end of an unfinished array. They give 1,841 calls in total.
+
+## Table failure transfer
+
+At integration 9103dc16d5 the shared module only declares the record.
+The catalog uses the joiner's direct import and retains the events
+from the original parse. The typed walk can report the same span
+that it uses to print the caret. A short failure buffer causes a retry
+before any host effect. The host receives the same status and payload
+layout for parse failures and semantic refusals. The first Wasm check
+passed 1,986 calls with 3,897 approved and 2,221 residual sites. It
+checked the original stderr, both text references, exact span samples,
+and the last short and first sufficient lengths. Native checks remain
+separate. No performance conclusion follows from the Wasm check.

@@ -130,7 +130,7 @@ pub fn xcli_list_probe(s: Slice[u8], edit e: Slice[u32], edit b: Slice[u8], edit
 	if not xcli_bg_list(e:, b:, list:, which: 0, edit d: dst, edit p:): return -1
 	return as_i64(p)
 ''')
-    flags=[s for name in ['catalog','git_text','value_tokens','catalog_error','schema_error','metadata','list_probe','files_probe','flags_probe','lossy_probe','version','line','help','input','output','quote_probe','row','operations','field_probe','explain'] for s in ['--wasm-export','laser_xcli_'+name]]
+    flags=[s for name in ['catalog','git_text','value_tokens','build_table','schema_error','metadata','list_probe','files_probe','flags_probe','lossy_probe','version','line','help','input','output','quote_probe','row','operations','field_probe','explain'] for s in ['--wasm-export','laser_xcli_'+name]]
     wasm=json.loads(run.run(run.laser,'build','manual.lsrk','--release','--lean','--target=wasm32','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=2097152','--wasm-export','laser_dg_compile',*flags,'--json'))
     assert wasm['ok'] and wasm['verification_mode']=='lean4'
     run.report['wasm32']=dict(approved=wasm['lean_approved'],residual=wasm['lean_total']-wasm['lean_approved'],
@@ -153,7 +153,8 @@ if mode in ('all','bench','diff'):
     run.report['row_calls']=verbs
     run.report['schema_calls']=2*verbs
     run.report['deep_schema_calls']=len(json.loads((oracle/'deep.json').read_text()))
-    from probe import typed
+    from probe import typed,build_answers
+    run.report['builder_bypass_refused']=build_answers(oracle,run)
     run.report['bypass_refused']=typed(oracle,run)
 if mode=='bench':
     from timing import measure

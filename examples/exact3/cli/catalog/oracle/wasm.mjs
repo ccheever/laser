@@ -271,10 +271,23 @@ assert.deepEqual(mem.subarray(start(9),start(9)+fileResult.length),fileResult)
         const actual=table(src,unix,size)
         if(actual===-2 || actual===-3){
             assert.equal(want.readUInt32LE(0),1,name)
-            const error=cap=>invoke('catalog_error',loan(0,src),slice(2,65536),slice(5,131072),slice(9,cap))
-            assert.equal(error(size-4),size-4,name)
-            assert.deepEqual(mem.subarray(start(9),start(9)+size-4),want.subarray(4),name)
-            assert.equal(error(size-5),-1,name)
+            const error=(cap,limit=4096)=>invoke('build_table',loan(0,src),Number(unix),slice(2,65536),slice(5,131072),slice(8,limit),slice(9,cap))
+            assert.equal(error(size),size,name)
+            assert.deepEqual(mem.subarray(start(9),start(9)+size),want,name)
+            const f=mem.subarray(start(8),start(8)+4096)
+            const text=i=>f.subarray(i+4,i+4+f.readUInt32LE(i)).toString()
+            assert.equal(text(f.readUInt32LE(4)),'tables/operations.toml')
+            const msg=f.readUInt32LE(8)
+            assert.equal('error: tables/operations.toml does not parse: '+text(msg)+'\n',want.subarray(4).toString())
+            const span=[f.readUInt32LE(12),f.readUInt32LE(16)]
+            assert(span[0]<=span[1] && span[1]<=n,name)
+            if(name==='syntax')assert.deepEqual(span,[n,n])
+            if(name==='unknown root')assert.deepEqual(span,[0,5])
+            if(name==='negative')assert.deepEqual(span,[src.indexOf('-1'),src.indexOf('-1')+2])
+            const need=msg+4+f.readUInt32LE(msg)
+            assert.equal(error(size-1),-1,name)
+            for(const cap of [0,19,msg+3,need-1])assert.equal(error(size,cap),-1,name)
+            assert.equal(error(size,need),size,name)
             continue
         }
         if(actual!==size || !mem.subarray(start(9),start(9)+size).equals(want)){

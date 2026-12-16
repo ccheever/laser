@@ -2,6 +2,7 @@ from pathlib import Path
 
 def change(body, module, before, after, count=1):
     source=(Path('catalog')/(module+'.lsrk')).read_text().rstrip()
+    source='\n'.join(line for line in source.splitlines() if not line.startswith('from ')).strip()
     assert body.count(source)==1, module
     assert source.count(before)==count,(module,before,source.count(before))
     return body.replace(source,source.replace(before,after))

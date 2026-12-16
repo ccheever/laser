@@ -60,3 +60,48 @@ def typed(oracle,run):
     run.link(path,'probe','-L','.','-lstatic=manual')
     run.run(run.work/'probe')
     return sorted(entries)
+
+
+def build_answers(oracle, run):
+    """Replace each K return channel separately in a private host executable."""
+    import os
+    import subprocess
+    from tables import fixtures
+    work=run.work
+    src=(oracle/'adapter/build.rs').read_text()
+    calls=re.findall(r'k::(xcli_\w+)\(',src)
+    assert sorted(calls)==['xcli_build_table','xcli_git_text','xcli_metadata']
+    probe=work/'build_probe.rs'
+    case=work/'probe-table'
+    (case/'tables').mkdir(parents=True)
+    (case/'.git/refs/heads').mkdir(parents=True)
+    (case/'.git/objects').mkdir()
+    (case/'.git/HEAD').write_text(os.environ['EXACT3_PIN']+'\n')
+    env=dict(os.environ,CARGO_MANIFEST_DIR=str(case),OUT_DIR=str(case),GIT_CEILING_DIRECTORIES=str(work))
+    for key in ('GIT_DIR','GIT_WORK_TREE'):
+        env.pop(key,None)
+    os.environ['XCLI_BINDINGS']=str(work/'abi/manual.rs')
+    # Every probe changes just one byte of a successful reply. The metadata
+    # packet starts with the action, which must still reach the terminal arm.
+    for fn in calls:
+        start=src.index('k::'+fn+'(')
+        end=src.index('.unwrap()',start)+len('.unwrap()')
+        change={'xcli_metadata':'if n>4 && dst[..4]==[0;4] { dst[4]^=1; }',
+                'xcli_git_text':'if n>0 { dst[0]^=1; }',
+                'xcli_build_table':'if n>4 { dst[4]^=1; }'}[fn]
+        probe.write_text(src[:start]+'{ let n='+src[start:end]+'; '+change+' n }'+src[end:])
+        run.run('rustc','--edition=2021','-Awarnings','-O',probe,'-L','.',
+                '-lstatic=manual','-o','changed')
+        for name,raw,_ in fixtures(b''):
+            if name not in ('minimum','syntax','negative'): continue
+            (case/'tables/operations.toml').write_bytes(raw)
+            def observe(binary):
+                out=case/'table.rs'
+                out.unlink(missing_ok=True)
+                proc=subprocess.run([binary],cwd=case,env=env,capture_output=True)
+                assert proc.returncode==(0 if name=='minimum' else 1),proc.stderr
+                return proc.stdout,proc.stderr,out.read_bytes() if out.exists() else None
+            expected=observe(Path((work/'rust-builder').read_text()))
+            assert observe(work/'compile-table')==expected,(name,fn)
+            assert observe(work/'changed')!=expected,(name,fn)
+    return calls

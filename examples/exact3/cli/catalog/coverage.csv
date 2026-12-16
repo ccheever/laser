@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-cli/build.rs,343,build,partial,1,catalog/build.lsrk catalog/types.lsrk catalog/revision.lsrk catalog/failures.lsrk,K owns table generation and failure text. Git reply conversion runs in K. The host performs environment and filesystem reads and process calls.
+cli/build.rs,343,build,partial,1,catalog/build.lsrk catalog/types.lsrk catalog/revision.lsrk catalog/failures.lsrk,K imports XcliParseFailure and returns status plus stderr or source. Host performs environment and filesystem reads and process calls. Generated and native checks pending.
 cli/src/ops/explain.rs,77,src,complete,2,catalog/explain.lsrk catalog/archive.lsrk,All 61 ids plus list and seven unknown requests. Six directed faults refused.
 cli/src/ops/help.rs,25,src,complete,2,catalog/help.lsrk,Top and per-verb outcomes and unknown verb refusals in K. The Rust adapter decodes the foreign types.
 cli/src/ops/operations.rs,77,src,complete,2,catalog/operations.lsrk,52 row projections and 60 handler outcomes matched. Six directed faults refused.

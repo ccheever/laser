@@ -13,7 +13,7 @@ uses the same ordered diagnostic transfer as the parser.
 | schema::input, output | xcli_input, xcli_output | Catalog constructs the schemas. Each call borrows grammar, record and envelope bytes. |
 | ops::operations::row, run | xcli_row, xcli_operations | Catalog selects rows, composes schema and publishes JSON and table text. |
 | ops::explain::run | xcli_explain | Catalog looks up a diagnostic and borrows its fixture data until return. |
-| build script | xcli_catalog | Table reader owns validation and declaration order. Host owns filesystem calls and linkage. |
+| build script | xcli_build_table, xcli_catalog | Table reader owns validation and declaration order. Host owns filesystem calls and linkage. |
 
 This table specifies the boundary. Only entries with evidence in the
 CLI coverage sheet count as implemented. The fixture test remains Rust.
@@ -99,9 +99,13 @@ fresh completion log per invocation. It performs the requested read,
 returns the status and bytes, and prints completed directives once. It
 also supplies the table bytes and persists the completed source. The
 overlay replaces the entire original build script. Shipping Rust stays
-unchanged. For malformed TOML, xcli_catalog_error replays the sorted
-reader into private scratch. It publishes syntax or descriptor
-failures with the source line, caret, and expected field or type.
+unchanged. xcli_build_table consumes the original reader events. For malformed
+TOML it writes the shared XcliParseFailure at byte 4 of the failure
+loan, followed by the path and original message. Syntax spans use
+the reader offset and width. Descriptor failures use the offending
+key or value span. K renders stderr and selects exit status 1 for
+either parse failure. No error reparse or status selection crosses
+the ABI.
 types.lsrk also writes the Rust Debug spelling of generated literals.
 The Rust host writes the returned bytes. OS errors during environment
 access, reading and persistence still go through Rust unwrap.
