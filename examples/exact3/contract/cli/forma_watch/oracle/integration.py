@@ -80,7 +80,7 @@ def run_side(side):
 
 def walk_port(s):
     s=s.replace('digest(&b)','digest_of_bytes(&b)')
-    s=splice(s,'    fn fresh(&mut self,','\n}\n\nimpl Server','')
+    s=splice(s,'    /// Whether what it read reads the same','\n}\n\nimpl Server','')
     s=splice(s,'        let fresh = match self.graph','        if fresh != Fresh::Same', '''        let fresh = match self.graph.borrow_mut().as_mut() {
             Some(w) => {
                 let action=fw::cli_walk(asked,w.checked,true,w.once).unwrap();
