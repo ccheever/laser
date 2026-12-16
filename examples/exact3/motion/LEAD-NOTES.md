@@ -62,3 +62,11 @@ Clock verification on 335a4d45 passed the joined check. All 55 tests
 and three precondition failures were verified on each native mode and
 wasm32. All 656 mutations, 410 individual omissions and ten
 answer substitutions were detected. Both [seams](SEAMS.tsv) are adopted.
+
+## contract/lower
+
+The [style parser](EXPORTS.md#style-values-for-contractlower) supplies
+the transition count, property IDs, timing tags and error spans for the
+761-line dataset.rs request. Keep the literal-character check in lower.
+The public K imports cover the motion part of part_value. No consumer
+coverage change is claimed by the motion lead.
