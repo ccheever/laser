@@ -45,6 +45,14 @@ evidence.json under `$CARGO_TARGET_DIR/layout-tree`. Compare these outputs
 with the committed copies before publishing a refresh. The lead runs in
 a disposable copy without evidence.json and gets a fresh file there too.
 
+For an additional host-side cursor comparison after either build,
+keep the same CARGO_TARGET_DIR and set RUST_TREE. Run
+`python3 -B oracle/frames.py` from this directory. The probe includes
+the original children.rs and the projected cursor in separate modules
+so it can seed the private index on both. It checks out-of-range reads
+on a small tree. The K replay independently supplies successful reads
+at the same positions and checks the resulting absolute ordinals.
+
 Set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR and
 K_PIN as in the pinned compiler environment. The build mode needs no
 Rust checkout. For the full run set EXACT3_PIN, RUSTUP_TOOLCHAIN and

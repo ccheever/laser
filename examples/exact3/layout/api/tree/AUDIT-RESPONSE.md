@@ -67,7 +67,9 @@ frame and stores K's replies. Only the inline measured walk stops at
 the Rust DONE_INDEX. frame_limits exercises 0xfffffffe, 0xffffffff and
 0x100000000 on both raw and nested walks, including a contents push,
 text suspension and pop. These are synthetic positions. No giant
-sibling array was allocated.
+sibling array was allocated. A separate host run of oracle/frames.py
+compared 19 traces and 95 steps with the original Rust cursor. They all
+agreed, including exhaustion and traversal of a nested contents walk.
 
 SimpleTree insertion converts each new slot index to u32 in Rust.
 One distinct parent leaves at most 2^32 minus one live children.
@@ -82,6 +84,41 @@ writing to la_tree_anonymous_fields. A method probe forces that lazy
 read and the fixture checks every writing mode and direction. The Rust
 OnceCell still holds the typed value. See coverage.csv for the rest
 of style.rs, style/state.rs and style/undo.rs.
+
+### Sweep evidence
+
+The earlier two-sample runs are retained with their original pins in
+oracle/audit-legacy.tsv. They lack input hashes, so they contribute
+nothing to the verified sweep count. The current review used
+`oracle/audit.sh tree.lsrk order.lsrk bitmap.lsrk` on the K and vectors
+from 65b8b23923 and `oracle/audit.sh windows.lsrk` on 96634c0052.
+Each ran with seed 5, --fast, --max 40 and --jobs 2. The two stages
+use committed Rust answers and the unchanged K tests in a scratch copy.
+
+| File | Fast refusals retained | Isolated test failures | Equivalent | Total |
+|---|---:|---:|---:|---:|
+| tree.lsrk | 38 | 1 | 1 | 40 |
+| order.lsrk | 27 | 9 | 4 | 40 |
+| bitmap.lsrk | 36 | 3 | 1 | 40 |
+| windows.lsrk | 38 | 2 | 0 | 40 |
+
+The sweep commands returned 1 for the original 16 survivors, recorded
+as such in oracle/audit.tsv. Ten now fail a focused test. The six
+equivalent changes have a reason each in mutation-survivors.tsv.
+Five order changes at lines 53, 131, 175, 209 and 225 stalled longer
+traces. I terminated the affected native drivers. kmutate classified
+those exits as refusals. The table excludes those five exits and
+uses only their completed isolated tests. The main gate repeats all
+15 isolated comparisons. It requires a passing original and a failed
+test on the changed copy, with no entry errors or invalidated tests.
+
+The input manifest covers the compiler pin and binary, the source,
+the scripts, Rust answers, tests, shared and vendored K, and hashes
+of the actual focused and full entries. The ledger records the changed
+line, complete mutant hash and compiled test input hash for each fault.
+The check reconstructs each changed file. A cached refusal counts only
+when its stage still matches. Neither previous pins nor new tests
+silently extend an earlier result to a different input.
 
 ## Prior reviews
 
