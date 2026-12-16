@@ -38,8 +38,10 @@ def builder_sources(src, source):
     modules=[src/'vendor/plan/shared'/(key+'.lsrk') for key in ('records','builder')]
     text='\n'.join(joined(path).expandtabs(2) for path in modules)
     roots=[]
-    for module in ('admission','cli_result','frame_names'):
-        for line in (src/'shared'/(module+'.lsrk')).read_text().splitlines():
+    for path in sorted((src/'shared').glob('*.lsrk')):
+        if path.stem.endswith('_test'):
+            continue
+        for line in path.read_text().splitlines():
             if line.startswith('from "builder.lsrk" import '):
                 roots.extend(line.split(' import ')[1].split(', '))
     # These are callback targets for the active job, including the node
