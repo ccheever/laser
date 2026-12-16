@@ -1,0 +1,32 @@
+from "types.lsrk" import ClControlPart, ClTyping
+from "element_scope.lsrk" import ClElementScope, ClTargetFrame, cl_target_begin, cl_target_enter
+from "anatomy_store.lsrk" import ClButtonDecision
+from "instance_parts.lsrk" import ClInstancePart, cl_instance_part
+
+fn cl_instance_boundary(component, node, limit: u32) -> bool:
+  facets fuel
+  let none: u32=4294967295
+  var rows: Arena[ClInstancePart]=arena_new(0)
+  var frames: Arena[ClTargetFrame]=arena_new(0)
+  var parts: Arena[ClControlPart]=arena_new(0)
+  var scope=cl_target_begin(generation: 1, builder: 0)
+  var pending: FixedArray[u32,4]=fixed_new()
+  pending[1]=7
+  pending[2]=8
+  pending[3]=9
+  let frame=cl_target_enter(edit scope:, edit frames:, generation: 1, builder: 0, parent: none, element: 0, instance: 0, fonts: none, typing: ClTyping(scope: 0, shapes: 1), tag: 4, control: none, first: 0, count: 0)
+  if frame!=0: return false
+  let id=cl_instance_part(edit rows:, limit:, scope:, frames:, generation: 1, builder: 0, frame:, component:, use_site: none, node:, native: false, reason: none, parts:, edit pending: pending.as_mut_slice())
+  if limit==0: return id==none and rows.len==0 and pending[0]==0 and pending[1]==7
+  return id==0 and rows.len==1 and rows.at(0).decision.pending==7 and pending[0]==8
+
+@export_abi
+pub fn cl_instance_parts_guard(op, value: u32) -> bool:
+  facets fuel
+  if op==0: return cl_instance_boundary(component: value, node: 0, limit: 1)
+  return cl_instance_boundary(component: 0, node: value, limit: 1)
+
+@export_abi
+pub fn cl_instance_parts_capacity() -> bool:
+  facets fuel
+  return cl_instance_boundary(component: 0, node: 0, limit: 0)

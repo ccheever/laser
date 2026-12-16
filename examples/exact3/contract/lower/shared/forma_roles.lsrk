@@ -1,0 +1,51 @@
+// The edit vocabulary is ordered by the pinned kernel color schema.
+// Rechecked against the ROM by oracle/consumer_services.py.
+const CL_FORMA_ROLE_BYTES: Slice[u8]=b"\x01\x06\x00\x00\x00Canvas\x01\n\x00\x00\x00CanvasText\x01\x08\x00\x00\x00LinkText\x01\x08\x00\x00\x00GrayText\x01\t\x00\x00\x00Highlight\x01\r\x00\x00\x00HighlightText\x01\x0b\x00\x00\x00AccentColor\x01\x0f\x00\x00\x00AccentColorText\x01\x05\x00\x00\x00Field\x01\t\x00\x00\x00FieldText\x01\n\x00\x00\x00ButtonFace\x01\n\x00\x00\x00ButtonText\x00\x05\x00\x00\x00label\x00\x0f\x00\x00\x00secondary-label\x00\x0e\x00\x00\x00tertiary-label\x00\x10\x00\x00\x00quaternary-label\x00\x0b\x00\x00\x00placeholder\x00\t\x00\x00\x00separator\x00\x10\x00\x00\x00opaque-separator\x00\x04\x00\x00\x00link\x00\n\x00\x00\x00background\x00\x14\x00\x00\x00secondary-background\x00\x13\x00\x00\x00tertiary-background\x00\x12\x00\x00\x00grouped-background\x00\x1c\x00\x00\x00secondary-grouped-background\x00\x1b\x00\x00\x00tertiary-grouped-background\x00\x04\x00\x00\x00fill\x00\x0e\x00\x00\x00secondary-fill\x00\r\x00\x00\x00tertiary-fill\x00\x0f\x00\x00\x00quaternary-fill\x00\n\x00\x00\x00system-red\x00\r\x00\x00\x00system-orange\x00\r\x00\x00\x00system-yellow\x00\x0c\x00\x00\x00system-green\x00\x0b\x00\x00\x00system-mint\x00\x0b\x00\x00\x00system-teal\x00\x0b\x00\x00\x00system-cyan\x00\x0b\x00\x00\x00system-blue\x00\r\x00\x00\x00system-indigo\x00\r\x00\x00\x00system-purple\x00\x0b\x00\x00\x00system-pink\x00\x0c\x00\x00\x00system-brown\x00\x0b\x00\x00\x00system-gray\x00\x06\x00\x00\x00symbol"
+
+// Keep the declaration table owner with the exact snapshot and parse
+// that produced it. Zero names is empty, as in session's SesDesign.
+pub record ClFormaRoleIndex:
+  generation: u64
+  design: u32
+  names: u32
+  declarations: u32
+
+pub fn cl_forma_role_size() -> u32:
+  return CL_FORMA_ROLE_BYTES.len
+
+// One byte for system, four little-endian length bytes, then UTF-8.
+// The table has no count prefix. Short buffers are left untouched.
+pub fn cl_forma_role_bytes(edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let src=CL_FORMA_ROLE_BYTES
+  if dst.len<src.len: return 4294967295
+  for i in 0..<src.len: dst[i]=src[i]
+  return src.len
+
+pub fn cl_forma_role_open(generation: u64, design: u32) -> ClFormaRoleIndex:
+  requires design<4294967295
+  return ClFormaRoleIndex(generation:, design:, names: 0, declarations: 0)
+
+// Bind only after forma_edit_names succeeds. The row loan has eight
+// words per declaration. Zero declarations is a valid result.
+pub fn cl_forma_role_bind(edit index: ClFormaRoleIndex, generation: u64, design, names, declarations, words: u32) -> bool:
+  requires names<4294967295
+  if names==0 or design==4294967295 or index.names!=0 or generation!=index.generation or design!=index.design: return false
+  if declarations>words/8: return false
+  index.names=names
+  index.declarations=declarations
+  return true
+
+pub fn cl_forma_role_find(index: ClFormaRoleIndex, generation: u64, design: u32) -> u32:
+  if index.generation!=generation or index.design!=design: return 0
+  return index.names
+
+// Return the handle to release. A stale completion cannot clear a
+// newer design. Retire this index even when its parse was empty.
+pub fn cl_forma_role_drop(edit index: ClFormaRoleIndex, generation: u64, design: u32) -> u32:
+  if generation!=index.generation or design!=index.design: return 0
+  let old=index.names
+  index.design=4294967295
+  index.names=0
+  index.declarations=0
+  return old

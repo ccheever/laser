@@ -1,5 +1,59 @@
 # Stable K services from contract-lower
 
+## Consumer requests
+
+| Crate | Operation | File to vendor and call |
+|---|---|---|
+| contract/cli | Plan lowering | [shared/cli_result.lsrk](shared/cli_result.lsrk) with [cli_plan](shared/cli_plan.lsrk) and [cli_app](shared/cli_app.lsrk). At phase 13 use cl_cli_build_begin for apps, wrappers, assertions or route pages. Complete the checked operations, admit and encode the builder, then call cl_cli_build_publish. It sends cl_cli_plan_reply through cl_cli_app_reply. Read the byte range with cl_cli_result_find. |
+| contract/cli | Sites | [shared/cli_sites.lsrk](shared/cli_sites.lsrk) with sites_ops and document. Begin the mapped lease with cl_cli_sites_begin. Use cl_cli_sites_node, cl_cli_sites_style and cl_cli_sites_link for source identifiers, provenance and folded tokens (link kind 10). cl_cli_build_publish seals it. Use cl_cli_sites_find and cl_cli_sites_lookup on that generation and plan. |
+| session | Forma role vocabulary | Vendor [shared/forma_roles.lsrk](shared/forma_roles.lsrk) alone. Use cl_forma_role_bytes with forma_edit_names and forma_edit_resolve. Retain the completed index with ClFormaRoleIndex. |
+| semantics/difftest | AttrTarget | Vendor [shared/edit_tags.lsrk](shared/edit_tags.lsrk), types.lsrk and the generated edit_ops.lsrk. Use cl_edit_attr, cl_edit_handler, cl_edit_style, cl_edit_tag and cl_edit_descriptor. |
+
+See [phase 13](#phase-13-with-a-checked-file-and-a-private-plan-builder)
+for the sibling modules and body requests. The caller supplies live
+declarations, lowered bodies and source spans. A completed plan and
+its mapped lease must share a generation. Do not send a second reply
+after publication.
+
+### Session role table and snapshot
+
+Import ClFormaRoleIndex, cl_forma_role_size, cl_forma_role_bytes,
+cl_forma_role_open, cl_forma_role_bind, cl_forma_role_find and
+cl_forma_role_drop. Lend cl_forma_role_size() bytes. A short loan
+returns 4294967295 without writing. The 750-byte table has 44 entries
+in kernel schema order. Each has a one-byte system flag, four-byte
+little-endian UTF-8 length and that many name bytes. There is no header
+or separator. Keep the initialized prefix with the parse, head buckets
+and row storage. Pass these exact role bytes to both Forma operations.
+
+Open one index per live design generation. After forma_edit_names,
+bind the result count with the actual row capacity in u32 words and
+the nonzero names handle used by SesDesign. Each declaration uses
+eight words. Retain the index with the design snapshot. Resolve only
+after cl_forma_role_find returns the same nonzero handle, using the
+initialized row prefix. On replacement, barrier or release call
+cl_forma_role_drop, release the returned owner once, and discard the
+index. A stale release returns zero. The session owns the path, the
+host and the declaration storage.
+
+### Difftest tag lookup
+
+Run `python3 -B oracle/consumer_services.py DEST` from contract/lower.
+Copy the three files edit_tags.lsrk, edit_ops.lsrk and types.lsrk from
+DEST as siblings. The generator selects the production tag functions,
+including the state-prefix parser and the style catalogue. Import
+ClAttrTarget from types.lsrk. cl_edit_attr looks up the original
+attribute name. Both tag and payload are 4294967295 on a miss.
+A handler has tag 3. cl_edit_handler performs that check directly.
+Keep the separate testId condition in the difftest visitor.
+cl_edit_style strips a recognized state prefix for the style predicate
+passed to the checker. cl_edit_tag looks up an element name. To read
+the catalogue bytes, pass a present attribute payload or element tag
+ordinal to cl_edit_descriptor with 512 writable bytes. See the
+[tag descriptor format](tags/README.md).
+
+## Expression occurrences
+
 Vendor [shared/occurrences.lsrk](shared/occurrences.lsrk) unchanged.
 Copy it next to the consumer. Import each record and function you name.
 All handles are local to the same lowering generation. The reserved
@@ -1812,3 +1866,68 @@ Neither refusal publishes bytes. The private syntax reader makes
 the row-to-offset list first. Its bump cursor starts at 2 within
 this call. Discard the workspace after use. The scope, resource
 and derive traversal is the syntax owner's unmodified K code.
+
+## Per-instance button decisions
+
+Import ClTyping and ClControlPart from types, ClElementScope and
+ClTargetFrame from element_scope, ClButtonDecision from anatomy_store
+and ClInstancePart with cl_instance_part and cl_instance_part_find from
+[instance_parts](shared/instance_parts.lsrk). Enter the target frame
+with the actual occurrence, instance and ordered expanded attribute
+range. Record the decision once in preorder before entering a child.
+Supply the component, use ID (absent at the root), original node span,
+native result and optional reason. Keep the original declarations and
+the pending node and error pairs in the same generation. The log limit
+counts decisions. A failed reservation leaves pending errors intact.
+
+Use the returned row's decision.pending first. Then resolve decision.part
+in the declared parts for the mark and the optional conflict. Lend only
+the returned remaining pair count next time. A later instance may still
+diagnose the same mark. Find a decision by generation, builder and frame
+after leaving it. The caller owns all the borrowed stores until release.
+
+## Checked calls
+
+With ClOccurrence from occurrences, import ClCheckedCall,
+ClCallArgument, cl_call_publish and cl_call_argument from
+[call_edges](shared/call_edges.lsrk). Keep paired call and argument
+arenas per expansion. Resolve the callee on the actual occurrence before
+publishing. Lend ordered formal IDs from its declaration and direct child
+argument occurrence IDs in caller scope. Capacity counts argument rows.
+The call row holds resolution kind, callee, original span, body, caller
+scope and argument range. Resolve the binding and argument by call ID
+and zero-based ordinal. Unresolved calls, wrong children or scopes and
+unequal arities publish nothing. An empty call is a real call with no
+argument rows. This store does not compute a function summary.
+
+## Retained row resolution
+
+Use [scan_rows](shared/scan_rows.lsrk) with scans, ClDesignScan,
+ClTyping, ClLowerCapture, ClRow and ClLeft. Keep the same expansion
+generation across the scan owner, snapshot arena, grouped rows, range
+directory and Left arena. Call cl_scan_rows_open once for the empty
+context at index zero. On a fresh cl_scan_request append the grouped
+rows, then call cl_scan_rows_commit in place of cl_scan_bind. Its limit
+counts directory slots including zero. A failure leaves the staged rows
+available for retry. Discard that suffix when cancelling a new pass.
+On reuse, append nothing and supply the new binding. A stopped pass can
+retain a scan without changing capture.rows or capture.left.
+
+Resolve cl_scan_rows_find with the current ticket and scan ID. On success
+its result indexes both the range directory and Left. Borrow the matching
+Read via the range and the current Forma payload via state.bound. Call
+cl_scan_row with a zero-based ordinal for the corresponding ClRow index.
+Stale tickets, wrong generations, replaced scans and released handles
+return CL_NONE. Grouped rows and all transitively referenced stores must
+outlive the scan. Font checks still use the current design.
+
+## Termination finding writer
+
+[term_findings](shared/term_findings.lsrk) supplies cl_findings_write
+after cl_emit_warnings. Pass first zero for a fresh batch or the previous
+finding count for a new suffix. The output starts with the suffix count.
+Each finding adds four u32 words in order, the tag, site ID, handler ID
+(zero except for tag 3) and original span handle. Status 2 requests more
+space. Status 5 rejects a stale generation, malformed site or invalid
+message. Both leave the output untouched. Preserve the message and
+payload arenas until the matching cl_messages_write has also succeeded.

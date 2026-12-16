@@ -1,0 +1,15 @@
+from "edit_tags.lsrk" import cl_edit_descriptor, cl_edit_tag
+
+@export_abi
+pub fn cl_edit_tags_guard(op, value: u32) -> bool:
+  facets fuel
+  var dst: FixedArray[u8,1]=fixed_new()
+  if op!=0: return false
+  return cl_edit_descriptor(ordinal: value, edit dst: dst.as_mut_slice())==4294967295
+
+@export_abi
+pub fn cl_edit_tags_capacity() -> bool:
+  facets fuel
+  var dst: FixedArray[u8,22]=fixed_new()
+  let id=cl_edit_tag(name: b"button")
+  return cl_edit_descriptor(ordinal: id, edit dst: dst.as_mut_slice().take_mut(21))==4294967295 and cl_edit_descriptor(ordinal: id, edit dst: dst.as_mut_slice())==22

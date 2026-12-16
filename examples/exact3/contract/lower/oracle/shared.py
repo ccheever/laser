@@ -82,7 +82,9 @@ def stage_guard_names(work,source):
     body=reachable(source,roots).replace('@export_abi\n','')
     for key in roots:
         body=re.sub('^fn '+key+r'\(', 'pub fn '+key+'(', body, flags=re.M)
-    (work/'guard_ops.lsrk').write_text(body)
+    # Keep one empty separator regardless of which helper follows the
+    # last selected declaration in the combined translation unit.
+    (work/'guard_ops.lsrk').write_text(body.rstrip('\n')+'\n\n')
 
 
 def stage_vocabulary_job(work,source):
@@ -255,8 +257,6 @@ def stage_route_lower(src, work):
     text=library()+'\n'+'\n'.join(joined(src/(key+'.lsrk')).expandtabs(2) for key in deps)
     ops=reachable(import_records(text+'\n'+typed),['ct_routes_expand_path','cl_compile_path',
                   'cl_routes_guard_chain','cl_routes_guard_row'])
-    # The guard ledger now validates its predicate via Plan's code span.
-    ops='from "records.lsrk" import PlanCode\n'+ops
     (work/'route_ops.lsrk').write_text(ops.replace('@export_abi\n',''))
 
 
@@ -361,6 +361,12 @@ CHECKED_MODULES = ['contract/syntax/shared/'+name for name in ('document','expan
     ('lexical','inferred','checked','checked_shapes','ternaries','component_lookup')]
 
 
+# These services can test a short output limit directly, without
+# injecting a failed push into the source in service_faults.py.
+JOB_LIMITS = {'instance_parts':2,'call_edges':3,'scan_rows':2,'term_findings':1,
+              'forma_roles':2,'edit_tags':1}
+
+
 def verify_sweep_inputs(src, work):
     # Check the staged modules, including generated sibling selections,
     # without reading test results back from evidence.json.
@@ -374,9 +380,9 @@ def verify_sweep_inputs(src, work):
     expected=dict(line.split('\t') for line in lines[1:])
     if len(expected)!=len(lines)-1:
         raise ValueError('duplicate mutation input')
-    pending=['oracle/shared_wasm.js','oracle/service_faults.js','oracle/service_faults.py',
+    pending=['oracle/job_faults.py','oracle/shared_wasm.js','oracle/service_faults.js','oracle/service_faults.py',
              'staged/fields.lsrk']
-    for name in ('param_folded','file_tokens','element_attrs','pool','param_visit','collection_args','element_scope','host_rows','origin_job','dataset_writer','hints','scale_batch','frame_names','timing_sites','atom_rows','vocabulary_job','guard_names'):
+    for name in ('param_folded','file_tokens','element_attrs','pool','param_visit','collection_args','element_scope','host_rows','origin_job','dataset_writer','hints','scale_batch','frame_names','timing_sites','atom_rows','vocabulary_job','guard_names',*JOB_LIMITS):
         pending.extend((f'staged/{name}.lsrk',f'staged/{name}_test.lsrk',
                         f'oracle/{name}_faults.lsrk'))
     while pending:
@@ -416,6 +422,8 @@ def check_vocabulary_render(run, src, work, laser):
 
 
 def shared_checks(run, src, work, laser):
+    from consumer_services import stage_consumers
+    stage_consumers(src,work)
     for key in [*CHECKED_MODULES, 'contract/syntax/shared/action_kernel']:
         module=src/'vendor'/(key+'.lsrk')
         shutil.copyfile(module,work/('syntax_equality.lsrk' if module.stem=='equality' else module.name))
@@ -483,7 +491,10 @@ def shared_checks(run, src, work, laser):
         approved,total=map(int,re.search(r'LEAN (\d+)/(\d+)',build).groups())
         output=run('node',src/'oracle/shared_wasm.js',str(len(names)),log=name+'_wasm').stdout
         print(name,output.strip(),flush=True)
-        faults=run('python3','-B',src/'oracle/service_faults.py',name,log=name+'_faults').stdout.splitlines()[-1]
+        driver=[src/'oracle/service_faults.py',name]
+        if name in JOB_LIMITS:
+            driver=[src/'oracle/job_faults.py',name,str(JOB_LIMITS[name])]
+        faults=run('python3','-B',*driver,log=name+'_faults').stdout.splitlines()[-1]
         print(faults,flush=True)
         results[name]=dict(tests=names,faults=faults,wasm_approved=approved,wasm_residual=total-approved,
                            sha256=hashlib.sha256((folder/(name+'.lsrk')).read_bytes()).hexdigest(),

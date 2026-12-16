@@ -1,0 +1,28 @@
+from "types.lsrk" import ClDesignScan, ClTyping, ClLowerCapture, ClRow, ClLeft
+from "scans.lsrk" import ClRetainedScan, ClScanOwner, cl_scan_open, cl_scan_request
+from "scan_rows.lsrk" import ClScanRange, cl_scan_rows_open, cl_scan_rows_commit, cl_scan_rows_find
+
+fn cl_scan_rows_boundary(bound, id, limit: u32) -> bool:
+  facets fuel
+  var state=cl_scan_open(generation: 6)
+  var scans: Arena[ClRetainedScan]=arena_new(0)
+  var ranges: Arena[ClScanRange]=arena_new(0)
+  var lefts: Arena[ClLeft]=arena_new(0)
+  var rows: Arena[ClRow]=arena_new(0)
+  var capture=ClLowerCapture(icon_paths: 0, retention: 0, synthetic_candidates: 0, rows: 0, left: 0, design_scan: 4294967295)
+  if not cl_scan_rows_open(edit ranges:, edit lefts:, generation: 6): return false
+  if cl_scan_request(edit state:, edit rows: scans, generation: 6, keep: true, stop: false, declared: 0, views: 0, carried: 0)!=13: return false
+  let scan=cl_scan_rows_commit(edit state:, edit scans:, edit capture:, edit ranges:, edit lefts:, rows:, generation: 6, ticket: 1, typing: ClTyping(scope: 0, shapes: 1), read: 8, bound:, limit:, left: ClLeft(words: 0, roles: 0, computed: 0))
+  if limit==1: return scan==4294967295 and scans.len==0 and ranges.len==1 and lefts.len==1 and capture.rows==0
+  return scan==0 and cl_scan_rows_find(state:, scans:, ranges:, lefts:, rows:, generation: 6, ticket: 1, scan: id)==1
+
+@export_abi
+pub fn cl_scan_rows_guard(op, value: u32) -> bool:
+  facets fuel
+  if op==0: return cl_scan_rows_boundary(bound: value, id: 0, limit: 2)
+  return cl_scan_rows_boundary(bound: 0, id: value, limit: 2)
+
+@export_abi
+pub fn cl_scan_rows_capacity() -> bool:
+  facets fuel
+  return cl_scan_rows_boundary(bound: 0, id: 0, limit: 1)

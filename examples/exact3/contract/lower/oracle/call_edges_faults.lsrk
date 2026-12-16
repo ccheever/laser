@@ -1,0 +1,30 @@
+from "occurrences.lsrk" import ClOccurrence, cl_occ_add, cl_occ_resolve
+from "call_edges.lsrk" import ClCheckedCall, ClCallArgument, cl_call_publish
+
+fn cl_call_limit(scope, body, span, limit: u32) -> bool:
+  facets fuel
+  let none: u32=4294967295
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  var calls: Arena[ClCheckedCall]=arena_new(0)
+  var edges: Arena[ClCallArgument]=arena_new(0)
+  var actuals: FixedArray[u32,1]=fixed_new()
+  var formals: FixedArray[u32,1]=fixed_new()
+  let occurrence=cl_occ_add(edit rows: visits, generation: 6, node: 0, parent: none, scope: 0)
+  if not cl_occ_resolve(edit rows: visits, generation: 6, scope: 0, id: occurrence, kind: 1, target: 4, type_id: 0): return false
+  actuals[0]=cl_occ_add(edit rows: visits, generation: 6, node: 1, parent: occurrence, scope: 0)
+  let id=cl_call_publish(edit calls:, edit edges:, limit:, visits:, generation: 6, body:, scope:, occurrence:, span:, formals: formals.as_slice(), actuals: actuals.as_slice())
+  if limit==0: return id==none and calls.len==0 and edges.len==0
+  return id==0 and calls.len==1 and edges.len==1
+
+@export_abi
+pub fn cl_call_edges_guard(op, value: u32) -> bool:
+  facets fuel
+  var args: FixedArray[u32,3]=fixed_new()
+  if op>=3: return false
+  args[op]=value
+  return cl_call_limit(scope: args[0], body: args[1], span: args[2], limit: 1)
+
+@export_abi
+pub fn cl_call_edges_capacity() -> bool:
+  facets fuel
+  return cl_call_limit(scope: 0, body: 0, span: 0, limit: 0)

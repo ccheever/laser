@@ -1,0 +1,74 @@
+from "occurrences.lsrk" import ClOccurrence, cl_occ_add, cl_occ_resolve
+from "call_edges.lsrk" import ClCheckedCall, ClCallArgument, cl_call_publish, cl_call_argument
+
+pub fn test_cl_call_bindings() -> bool:
+  facets fuel
+  let none: u32=4294967295
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  var calls: Arena[ClCheckedCall]=arena_new(0)
+  var edges: Arena[ClCallArgument]=arena_new(0)
+  var actuals: FixedArray[u32,2]=fixed_new()
+  var formals: FixedArray[u32,2]=fixed_new()
+  for i in 0..<3:
+    let scope=i+1
+    let occurrence=cl_occ_add(edit rows: visits, generation: 9, node: 5, parent: none, scope:)
+    if not cl_occ_resolve(edit rows: visits, generation: 9, scope:, id: occurrence, kind: 2+i, target: 20+i, type_id: 0): return false
+    for j in 0..<i:
+      actuals[j]=cl_occ_add(edit rows: visits, generation: 9, node: 7, parent: occurrence, scope:)
+      formals[j]=3*i+j
+    let id=cl_call_publish(edit calls:, edit edges:, limit: 3, visits:, generation: 9, body: 4, scope:, occurrence:, span: 13+i, formals: formals.as_slice().take(i), actuals: actuals.as_slice().take(i))
+    if id!=i: return false
+    let call=calls.at(i)
+    if call.occurrence!=occurrence or call.kind!=2+i or call.callee!=20+i or call.span!=13+i or call.count!=i: return false
+    for j in 0..<i:
+      let at=cl_call_argument(calls:, edges:, generation: 9, body: 4, scope:, id:, ordinal: j)
+      if at>=edges.len: return false
+      let arg=edges.at(at)
+      if arg.binding!=3*i+j or arg.occurrence!=actuals[j]: return false
+    if cl_call_argument(calls:, edges:, generation: 9, body: 4, scope:, id:, ordinal: i)!=none: return false
+  if cl_call_argument(calls:, edges:, generation: 10, body: 4, scope: 3, id: 2, ordinal: 1)!=none: return false
+  if cl_call_argument(calls:, edges:, generation: 9, body: 5, scope: 3, id: 2, ordinal: 1)!=none: return false
+  if cl_call_argument(calls:, edges:, generation: 9, body: 4, scope: 4, id: 2, ordinal: 1)!=none: return false
+  return edges.len==3 and cl_call_argument(calls:, edges:, generation: 9, body: 4, scope: 3, id: 3, ordinal: 1)==none
+
+pub fn test_cl_call_rollback() -> bool:
+  facets fuel
+  let none: u32=4294967295
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  var calls: Arena[ClCheckedCall]=arena_new(0)
+  var edges: Arena[ClCallArgument]=arena_new(0)
+  var actuals: FixedArray[u32,2]=fixed_new()
+  var formals: FixedArray[u32,2]=fixed_new()
+  let occurrence=cl_occ_add(edit rows: visits, generation: 4, node: 0, parent: none, scope: 0)
+  actuals[0]=cl_occ_add(edit rows: visits, generation: 4, node: 1, parent: occurrence, scope: 0)
+  let second=cl_occ_add(edit rows: visits, generation: 4, node: 1, parent: occurrence, scope: 0)
+  let other=cl_occ_add(edit rows: visits, generation: 4, node: 1, parent: none, scope: 0)
+  let nested=cl_occ_add(edit rows: visits, generation: 4, node: 1, parent: occurrence, scope: 1)
+  // A refused child cannot remove the prior call's argument, even
+  // if the new run fails after appending a valid first argument.
+  let saved=cl_occ_add(edit rows: visits, generation: 4, node: 5, parent: none, scope: 0)
+  if not cl_occ_resolve(edit rows: visits, generation: 4, scope: 0, id: saved, kind: 1, target: 3, type_id: 0): return false
+  var prefix: FixedArray[u32,1]=fixed_new()
+  prefix[0]=cl_occ_add(edit rows: visits, generation: 4, node: 7, parent: saved, scope: 0)
+  if cl_call_publish(edit calls:, edit edges:, limit: 1, visits:, generation: 4, body: 0, scope: 0, occurrence: saved, span: 12, formals: formals.as_slice().take(1), actuals: prefix.as_slice())!=0: return false
+  for i in 0..<9:
+    var limit: u32=3
+    var count: u32=2
+    var generation: u64=4
+    formals[1]=7
+    actuals[1]=second
+    if i==1:
+      if not cl_occ_resolve(edit rows: visits, generation: 4, scope: 0, id: occurrence, kind: 3, target: 2, type_id: 0): return false
+      limit=1
+    if i==2: actuals[1]=other
+    if i==3: actuals[1]=nested
+    if i==4: actuals[1]=none
+    if i==5: formals[1]=none
+    if i==6: count=1
+    if i==7: generation=3
+    let id=cl_call_publish(edit calls:, edit edges:, limit:, visits:, generation:, body: 0, scope: 0, occurrence:, span: 0, formals: formals.as_slice().take(count), actuals: actuals.as_slice())
+    if i<8:
+      if id!=none or calls.len!=1 or edges.len!=1 or edges.at(0).occurrence!=prefix[0]: return false
+    else if id!=1 or calls.len!=2 or edges.len!=3:
+      return false
+  return true

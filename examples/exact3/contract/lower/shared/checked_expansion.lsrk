@@ -1,0 +1,80 @@
+from "document.lsrk" import CsAstLease, CsAstEntry, CsAstEdge
+from "expanded.lsrk" import CsExpandedView, CsInstanceView, CsOwnedView, CsOwnerView, CsRetainedCall, CsThunkView, cs_expanded_begin, cs_expanded_live, cs_expanded_instance, cs_expanded_error, cs_expanded_thunk, cs_owner_equal
+from "expand_views.lsrk" import CsDerived, cs_expand_prepared_tables
+from "derive.lsrk" import cs_prepare_derives
+from "action_roots.lsrk" import CsActionRoots, cs_expand_action_roots
+from "thunk_index.lsrk" import cl_thunk_index
+
+// The caller lends one fresh normalized document and the empty arenas
+// for a single expansion attempt. Discard all of them on status >= 2.
+// On 1 only diagnostics are available. No draft can feed Sharing.
+pub record ClCheckedExpansion:
+  generation: u64
+  document: u32
+  view: CsExpandedView
+  checked: u32
+  hygienic: u32
+  status: u32
+
+fn cl_expansion_failure(status: u32) -> ClCheckedExpansion:
+  let none: u32=4294967295
+  let view=CsExpandedView(generation: 0, revision: 0, file: none, original: none, root: none, mode: 0, callers: 0, instances: 0, thunks: 0, owners: 0, errors: 0, unexpanded: 0, sealed: 0)
+  return ClCheckedExpansion(generation: 0, document: none, view:, checked: none, hygienic: none, status:)
+
+// For a selective retry supply the reduced component and use sets on
+// a fresh lease. Modes and the optional caller capture follow syntax.
+// Derives precede inlining. Action resolution may append further errors.
+pub fn cl_checked_expand(generation: u64, document, mode: u32, capture_callers, hygienic: bool, compiled, sites: Slice[u32], restrict_sites: bool, edit lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], edit instances: Arena[CsInstanceView], edit owners: Arena[CsOwnedView], edit calls: Arena[CsRetainedCall], edit errors: Arena[u32], edit regions: Arena[u32], edit thunks: Arena[CsThunkView], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit text: Slice[u8], edit scratch: Slice[u32]) -> ClCheckedExpansion:
+  facets fuel
+  requires document<4294967295 and mode<=3
+  if instances.len!=0 or owners.len!=0 or calls.len!=0 or errors.len!=0 or regions.len!=0 or thunks.len!=0: return cl_expansion_failure(status: 3)
+  var plan: Arena[CsDerived]=arena_new(0)
+  let ready=cs_prepare_derives(edit lease:, edit entries:, edit links:, edit plan:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit text:, edit scratch:)
+  if ready!=0: return cl_expansion_failure(status: ready)
+  var view=cs_expanded_begin(lease:, edit entries:, edit links:, cells:, edit instances:, edit owners:, mode:, capture_callers:)
+  if view.generation==0: return cl_expansion_failure(status: 3)
+  let built=cs_expand_prepared_tables(edit view:, edit lease:, edit entries:, edit links:, edit instances:, edit owners:, edit calls:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit text:, edit errors:, compiled:, sites:, restrict_sites:, edit regions:, edit thunks:, edit plan:)
+  if built!=0: return cl_expansion_failure(status: built)
+  let roots=cs_expand_action_roots(edit view:, edit lease:, edit entries:, edit links:, edit owners:, edit errors:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit text:, edit scratch:, hygienic:)
+  if roots.status!=0: return cl_expansion_failure(status: roots.status)
+  var status: u32=0
+  if view.errors!=0: status=1
+  return ClCheckedExpansion(generation:, document:, view:, checked: roots.checked, hygienic: roots.hygienic, status:)
+
+pub fn cl_checked_error(job: ClCheckedExpansion, generation: u64, document: u32, lease: CsAstLease, edit errors: Arena[u32], index: u32) -> u32:
+  if job.status!=1 or job.generation!=generation or job.document!=document: return 4294967295
+  return cs_expanded_error(view: job.view, lease:, edit errors:, index:)
+
+pub fn cl_checked_root(job: ClCheckedExpansion, generation: u64, document: u32, lease: CsAstLease) -> u32:
+  let view=job.view
+  if job.status!=0 or job.generation!=generation or job.document!=document: return 4294967295
+  if not cs_expanded_live(view:, lease:) or view.sealed!=1 or view.errors!=0: return 4294967295
+  if view.root!=job.checked and view.root!=job.hygienic: return 4294967295
+  return view.root
+
+// Sharing::new takes parents in instance order, then the owners of
+// lifted declarations followed by those of thunks for cl_sharing_registry.
+// Keep regions in the original syntax arena. Publish scratch only on 0.
+pub fn cl_checked_sharing(job: ClCheckedExpansion, generation: u64, document: u32, lease: CsAstLease, edit entries: Arena[CsAstEntry], edit instances: Arena[CsInstanceView], owners: Arena[CsOwnedView], edit thunks: Arena[CsThunkView], cells: Slice[u64], ranges, edges: Slice[u32], text: Slice[u8], edit parents, edit owner_keys, edit coords, edit index, edit triples, edit classes, edit prior: Slice[u32], edit slots: Slice[u64]) -> u32:
+  facets fuel
+  requires document<4294967295
+  let none: u32=4294967295
+  if cl_checked_root(job:, generation:, document:, lease:)>=lease.rows: return 5
+  let view=job.view
+  if instances.len!=view.instances or owners.len!=view.owners or thunks.len!=view.thunks: return 5
+  if parents.len<view.instances or owner_keys.len/3<view.owners or owner_keys.len/3-view.owners<view.thunks: return 2
+  for i in 0..<view.instances:
+    let item=cs_expanded_instance(view:, lease:, edit instances:, index: i)
+    if i==0:
+      if item.parent!=none or item.component!=view.original: return 5
+    else if item.parent>=i: return 5
+    parents[i]=item.parent
+  for i in 0..<view.owners+view.thunks:
+    var owner=CsOwnerView(kind: 0, tag: 0, arm: 0)
+    if i<view.owners: owner=owners.at(i).owner
+    else: owner=cs_expanded_thunk(view:, lease:, edit thunks:, index: i-view.owners).owner
+    if not cs_owner_equal(a: owner, b: owner): return 5
+    owner_keys[3*i]=owner.kind
+    owner_keys[3*i+1]=owner.tag
+    owner_keys[3*i+2]=owner.arm
+  return cl_thunk_index(generation:, document:, view:, lease:, edit entries:, edit thunks:, cells:, ranges:, edges:, text:, edit coords:, edit index:, edit triples:, edit classes:, edit prior:, edit slots:)

@@ -1,0 +1,89 @@
+from "types.lsrk" import ClTyping, ClControlPart
+from "element_scope.lsrk" import ClElementScope, ClTargetFrame, cl_target_begin, cl_target_enter, cl_target_leave
+from "anatomy_store.lsrk" import ClButtonDecision
+from "instance_parts.lsrk" import ClInstancePart, cl_instance_part, cl_instance_part_find
+
+pub fn test_cl_instance_repeated() -> bool:
+  facets fuel
+  let none: u32=4294967295
+  var rows: Arena[ClInstancePart]=arena_new(0)
+  var parts: Arena[ClControlPart]=arena_new(0)
+  var frames: Arena[ClTargetFrame]=arena_new(0)
+  var scope=cl_target_begin(generation: 11, builder: 0)
+  if cl_instance_part_find(rows:, generation: 11, builder: 0, frame: 0)!=none: return false
+  var pending: FixedArray[u32,4]=fixed_new()
+  pending[0]=23
+  pending[1]=7
+  pending[2]=8
+  pending[3]=9
+  if not parts.push(ClControlPart(node: 23, mark: 31, part: 0, component: 5, control: 1)): return false
+  var count: u32=2
+  for i in 0..<7:
+    let frame=cl_target_enter(edit scope:, edit frames:, generation: 11, builder: 0, parent: none, element: i+12, instance: i+20, fonts: none, typing: ClTyping(scope: 4, shapes: 2), tag: 9, control: 2, first: 3*i, count: 3)
+    if frame!=i: return false
+    if i%2==0:
+      let id=cl_instance_part(edit rows:, limit: 4, scope:, frames:, generation: 11, builder: 0, frame:, component: 5, use_site: i+8, node: 23, native: i==0, reason: 17, parts:, edit pending: pending.as_mut_slice().take_mut(2*count))
+      if id!=i/2: return false
+      let row=rows.at(id)
+      if row.node!=23 or row.component!=5 or row.use_site!=i+8 or row.instance!=i+20: return false
+      if row.first!=3*i or row.count!=3 or row.element!=12+i or row.reason!=17: return false
+      if row.native!=(i==0) or row.decision.part!=0 or parts.at(row.decision.part).mark!=31: return false
+      if i==0:
+        if row.decision.conflict!=0 or row.decision.remaining!=2: return false
+      else if row.decision.conflict!=1 or row.decision.remaining!=1:
+        return false
+      if i==2:
+        if row.decision.pending!=7 or pending[0]!=8 or pending[1]!=9: return false
+      else if row.decision.pending!=none:
+        return false
+      count=row.decision.remaining
+    if not cl_target_leave(edit scope:, frames:, generation: 11, builder: 0, id: frame): return false
+  for i in 0..<8:
+    let id=cl_instance_part_find(rows:, generation: 11, builder: 0, frame: i)
+    if i%2==0:
+      if id!=i/2: return false
+    else if id!=none:
+      return false
+  return cl_instance_part_find(rows:, generation: 12, builder: 0, frame: 4)==none and cl_instance_part_find(rows:, generation: 11, builder: 1, frame: 4)==none
+
+pub fn test_cl_instance_refusals() -> bool:
+  facets fuel
+  let none: u32=4294967295
+  var rows: Arena[ClInstancePart]=arena_new(0)
+  var parts: Arena[ClControlPart]=arena_new(0)
+  var frames: Arena[ClTargetFrame]=arena_new(0)
+  var pending: FixedArray[u32,4]=fixed_new()
+  pending[0]=1
+  pending[1]=4
+  pending[2]=5
+  pending[3]=6
+  var scope=cl_target_begin(generation: 3, builder: 9)
+  let bad=ClElementScope(generation: 3, builder: 9, active: 0, count: 0)
+  if cl_instance_part(edit rows:, limit: 1, scope: bad, frames:, generation: 3, builder: 9, frame: 0, component: 0, use_site: none, node: 1, native: false, reason: none, parts:, edit pending: pending.as_mut_slice())!=none: return false
+  if cl_target_enter(edit scope:, edit frames:, generation: 3, builder: 9, parent: none, element: 2, instance: 0, fonts: none, typing: ClTyping(scope: 1, shapes: 1), tag: 8, control: none, first: 0, count: 0)!=0: return false
+  for i in 0..<9:
+    var live=scope
+    var limit: u32=2
+    var size: u32=4
+    if i==0: live.generation=4
+    if i==1: live.builder=10
+    if i==2: live.active=none
+    if i==3: live.count=0
+    if i==4: limit=0
+    if i==5: size=3
+    if i==6: limit=1
+    let id=cl_instance_part(edit rows:, limit:, scope: live, frames:, generation: 3, builder: 9, frame: 0, component: 0, use_site: none, node: 1, native: false, reason: none, parts:, edit pending: pending.as_mut_slice().take_mut(size))
+    if i<6:
+      if id!=none or pending[0]!=1 or rows.len!=0: return false
+    else if i==6:
+      if id!=0 or pending[0]!=5 or rows.at(0).use_site!=none or rows.at(0).decision.part!=none: return false
+    else if id!=none or rows.len!=1:
+      return false
+  let next=cl_target_enter(edit scope:, edit frames:, generation: 3, builder: 9, parent: 0, element: 3, instance: 1, fonts: none, typing: ClTyping(scope: 1, shapes: 1), tag: 8, control: none, first: 0, count: 0)
+  if next!=1: return false
+  for i in 0..<2:
+    var live=scope
+    if i==0: live.generation=4
+    if i==1: live.builder=10
+    if cl_instance_part(edit rows:, limit: 2, scope: live, frames:, generation: live.generation, builder: live.builder, frame: 1, component: 1, use_site: 1, node: 5, native: false, reason: none, parts:, edit pending: pending.as_mut_slice().take_mut(2))!=none: return false
+  return rows.len==1 and pending[0]==5

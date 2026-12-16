@@ -31,8 +31,9 @@ This mode does not run the Rust suites. `./check.sh adapter` adds them.
 The shared check compares the [mutation inputs](oracle/mutation-inputs.tsv)
 for param_folded, file_tokens, element_attrs, pool, param_visit,
 collection_args, element_scope, host_rows, origin_job, dataset_writer,
-hints, scale_batch, frame_names, timing_sites, atom_rows, vocabulary_job
-and guard_names
+hints, scale_batch, frame_names, timing_sites, atom_rows, vocabulary_job,
+guard_names, instance_parts, call_edges, scan_rows, term_findings,
+forma_roles and edit_tags
 against the current compiler pin, binaries, staged K dependencies,
 tests and guard drivers.
 A change identifies the affected input before the test run. Keep the
@@ -561,12 +562,12 @@ lines contributes to the Rust coverage totals.
 
 | Scope | Rust | Python | K | JavaScript | Shell | C |
 |---|---:|---:|---:|---:|---:|---:|
-| Lead harness | 987 | 2,495 | 3,295 | 109 | 59 | 0 |
+| Lead harness | 987 | 2,604 | 3,443 | 109 | 59 | 0 |
 | Lead adapter | 267 | 692 | 0 | 0 | 0 | 0 |
-| Group harnesses | 49,094 | 18,179 | 21,543 | 501 | 440 | 8 |
-| Group adapters | 37,168 | 5,574 | 0 | 0 | 0 | 0 |
-| Shared K tests | 0 | 0 | 6,097 | 0 | 0 | 0 |
-| Total | 87,516 | 26,940 | 30,935 | 610 | 499 | 8 |
+| Group harnesses | 51,581 | 20,095 | 23,945 | 572 | 453 | 8 |
+| Group adapters | 38,789 | 6,636 | 154 | 0 | 0 | 0 |
+| Shared K tests | 0 | 0 | 6,495 | 0 | 0 | 0 |
+| Total | 91,624 | 30,027 | 34,037 | 681 | 512 | 8 |
 
 For mixed Rust modules, exercising a subset of the behavior through K
 does not establish replay of the entire test file. The inventory

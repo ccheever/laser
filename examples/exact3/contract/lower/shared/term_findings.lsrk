@@ -1,0 +1,30 @@
+from "types.lsrk" import ClTermSite, ClDiagnostic
+from "term_emit.lsrk" import ClTermFinding
+from "messages.lsrk" import ClMessage, cl_messages_find
+
+// Write the suffix starting at first. The consumer receives a count
+// followed by tag, site ID, handler ID (or zero) and original span ID.
+// Validate the whole suffix before publishing even the count.
+pub fn cl_findings_write(findings: Arena[ClTermFinding], cells: Arena[u64], messages: Arena[ClMessage], generation: u64, first: u32, edit sites: Slice[u32]) -> u32:
+  facets fuel
+  requires first<4294967295
+  if first>findings.len: return 5
+  let count=findings.len-first
+  if sites.len==0 or count>(sites.len-1)/4: return 2
+  for i in first..<findings.len:
+    let row=findings.at(i)
+    let at=row.site.payload
+    if row.site.tag>8 or at>=cells.len or cells.at(at)>4294967295: return 5
+    if row.site.tag==3 and (cells.len-at<2 or cells.at(at+1)>4294967295): return 5
+    if cl_messages_find(rows: messages, generation:, index: row.message)==4294967295: return 5
+  sites[0]=count
+  for i in 0..<count:
+    let row=findings.at(first+i)
+    let at=row.site.payload
+    let pos=1+i*4
+    sites[pos]=row.site.tag
+    sites[pos+1]=as_u32(cells.at(at))
+    sites[pos+2]=0
+    if row.site.tag==3: sites[pos+2]=as_u32(cells.at(at+1))
+    sites[pos+3]=messages.at(row.message).origin
+  return 0

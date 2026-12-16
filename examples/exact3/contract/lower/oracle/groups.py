@@ -221,7 +221,7 @@ def assemble():
             root=src/group/'vendor'
             if path.is_relative_to(root):
                 key=path.relative_to(root)
-                if key.parts[0] in ('motion','color'):
+                if key.parts[0] in ('motion','color') or key==Path('contract/syntax/tree/spelling.lsrk'):
                     path,key=canonical_vendor(path,key,aliases)
                     if path is None:
                         continue
@@ -325,20 +325,35 @@ def target_report(path, previous, laser, group):
     if not path.is_file() or stamp(path) == previous:
         return None
     report = json.loads(path.read_text())
-    source = path.with_name(group.name+'.lsrk')
-    if not source.is_file() or not all(report.get(k) for k in ('rung1', 'rung2', 'rung3')):
+    if not all(report.get(k) for k in ('rung1', 'rung2', 'rung3')):
         return None
-    if group.name == 'term':
-        digest = report['rung1'].get('sha256')
-    else:
-        assert group.name == 'transforms'
-        digest = report.get('joined_sha256')
-        for key, file in [('vectors_sha256', group/'oracle/vectors.tsv'),
-                          ('types_sha256', group.parent/'types.lsrk')]:
-            if report.get(key) != hashlib.sha256(file.read_bytes()).hexdigest():
+    source = path.with_name('nav.lsrk' if group.name=='warnings_navigation' else group.name+'.lsrk')
+    inputs={}
+    if group.name=='term':
+        digest=report['rung1'].get('sha256')
+    elif group.name=='expressions':
+        digest=report.get('source_sha256')
+        modules=report.get('modules_sha256',{})
+        if not modules or modules.get(source.name)!=digest:
+            return None
+        for name,value in modules.items():
+            if Path(name).name!=name or not name.endswith('.lsrk'):
                 return None
-    if digest != hashlib.sha256(source.read_bytes()).hexdigest():
-        return None
+            inputs[path.with_name(name)]=value
+        inputs[group/'oracle/vectors.tsv']=report.get('vectors_sha256')
+        inputs[group.parent/'types.lsrk']=modules.get('types.lsrk')
+    else:
+        digest=report.get('joined_sha256')
+        inputs[group/'oracle/vectors.tsv']=report.get('vectors_sha256')
+        if group.name=='transforms':
+            inputs[group.parent/'types.lsrk']=report.get('types_sha256')
+        else:
+            assert group.name=='warnings_navigation'
+            inputs[group/'oracle/stock.tsv']=report.get('stock_sha256')
+    inputs[source]=digest
+    for file,value in inputs.items():
+        if not file.is_file() or value!=hashlib.sha256(file.read_bytes()).hexdigest():
+            return None
     if report.get('compiler_sha256') != hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest():
         return None
     return report
@@ -395,7 +410,8 @@ def check(run,work,laser):
     # Each writer owns their evidence. Stage an immutable input snapshot
     # and require fresh output in the working copy of every group.
     stage=stage_groups(work)
-    outputs={'term':'lower_term/evidence.json','transforms':'transforms/final/evidence.json'}
+    outputs={'term':'lower_term/evidence.json','transforms':'transforms/final/evidence.json',
+             'warnings_navigation':'wn/evidence.json','expressions':'lower_expressions/evidence.json'}
     for original in groups():
         folder=stage/original.name
         if folder.name=='foundation':
