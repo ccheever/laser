@@ -254,4 +254,52 @@ pub fn all() {
             }
         }
     }
+
+    // Two navigation nodes, the outer with a tab list: the inner node's
+    // tab walk reads no list the outer walk left in scratch.
+    let rows = [
+        row(N::View, &[1, 3], &[(NavigationKey, "r"), (NavigationBack, "go")]),
+        row(N::View, &[2], &[(AccessibilityRole, "tablist")]),
+        row(N::View, &[], &[(AccessibilityRole, "tab"), (AccessibilityControls, "Z")]),
+        row(N::View, &[4], &[(NavigationKey, "r"), (NavigationBack, "go")]),
+        row(N::View, &[5], &[(NavigationKey, "s")]),
+        head("inner"),
+    ];
+    cases(&rows, &[0], &[], Some(5));
+    // A tab panel that is also a route, with more children than the
+    // narrow scratch widths hold (30 against widths 1, 5 and 15).
+    let kids: Vec<u32> = (4..34).collect();
+    let mut rows = vec![
+        row(N::View, &[1, 3], &[(NavigationKey, "p"), (NavigationBack, "go")]),
+        row(N::View, &[2], &[(AccessibilityRole, "tablist")]),
+        row(N::View, &[], &[(AccessibilityRole, "tab"), (AccessibilityControls, "A")]),
+        row(N::View, &kids, &[(AccessibilityRole, "tabpanel"), (Id, "A"), (NavigationKey, "p")]),
+    ];
+    rows.extend((4..33).map(|_| row(N::View, &[], &[])));
+    rows.push(head("panel"));
+    cases(&rows, &[0], &[], Some(33));
+    // A page beside a pane under a sheet: the stack's list joins the page
+    // only when the host placed no block of its own on it.
+    for list in [None, Some(false)] {
+        let stack = [
+            row(N::View, &[1, 2, 3], &[(NavigationKey, "third"), (NavigationBack, "go")]),
+            row(N::View, &[], &[(NavigationKey, "first")]),
+            row(N::View, &[], &[(NavigationKey, "second"), (NavigationPresentation, "page")]),
+            row(N::View, &[], &[(NavigationKey, "third"), (NavigationPresentation, "modal")]),
+        ];
+        for id in [1, 2] {
+            cases(&stack, &[0], &[None, list, Some(true), None], Some(id));
+        }
+    }
+    // beside_a_pane, for an unselected route that is its stack's first,
+    // reads a plain child after it once and the selected route twice.
+    let rows = [
+        row(N::View, &[1, 2, 3], &[(NavigationKey, "second"), (NavigationBack, "go")]),
+        row(N::View, &[], &[(NavigationKey, "first")]),
+        row(N::View, &[], &[]),
+        row(N::View, &[], &[(NavigationKey, "second")]),
+    ];
+    for block in [None, Some(true)] {
+        cases(&rows, &[0], &[None, None, None, block], Some(1));
+    }
 }

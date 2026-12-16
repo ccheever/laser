@@ -174,31 +174,46 @@ fonts.lsrk	220	1	<=	<	refused	41	if kind!=1 or not ((id>=64 and id<=67) or id==6
 fonts.lsrk	220	1	!=	==	refused	40	if kind!=1 or not ((id>=64 and id<=67) or id==69): return false
 fonts.lsrk	220	1	false	true	refused	37	if kind!=1 or not ((id>=64 and id<=67) or id==69): return false
 fonts.lsrk	227	1	==	!=	SURVIVED	40	if kh_get(p:,t:5,i:i*2)==node: return true
-head.lsrk	59	1	!=	==	SURVIVED	35	if ck.len<32 or ck[16]!=KH_CHECK+mode or ck[17]!=width: return false
-head.lsrk	59	1	or	and	refused	41	if ck.len<32 or ck[16]!=KH_CHECK+mode or ck[17]!=width: return false
-head.lsrk	115	1	p.read_u32_le(a+56)==0	true	refused	36	if p.read_u32_le(a+56)==0: top=kh_push_kids(p:,at:a+76,edit w:,edit q:,start:top,col:3,depth:0)
-head.lsrk	156	1	==	!=	refused	32	if a==0: return false
-head.lsrk	162	1	key==0 or p.read_u32_le(a+60)==0	true	refused	36	if key==0 or p.read_u32_le(a+60)==0: return start
-head.lsrk	179	1	w.need!=0	true	refused	39	if w.need!=0: return start
-head.lsrk	179	1	!=	==	refused	42	if w.need!=0: return start
-head.lsrk	200	1	not kh_sheet(p:,edit w:,id:q[7*m+top]) or top==lo	true	refused	34	if not kh_sheet(p:,edit w:,id:q[7*m+top]) or top==lo:
-head.lsrk	204	1	page>lo	false	refused	44	while page>lo:
-head.lsrk	206	1	not kh_sheet(p:,edit w:,id:q[7*m+page])	false	refused	33	if not kh_sheet(p:,edit w:,id:q[7*m+page]): break
-head.lsrk	208	1	!=	==	refused	35	let pane=block!=0 and p.read_u32_le(block+16)!=0
-head.lsrk	209	1	and	or	refused	34	let list=page>lo and pane and kh_ask(p:,edit w:,kind:3,id:q[7*m+lo])==0
-head.lsrk	217	1	selected	false	refused	31	if selected:
-head.lsrk	229	1	w.need!=0	false	refused	39	if w.need!=0: return start
-head.lsrk	244	1	parent==0	true	refused	40	if parent==0: return false
-head.lsrk	244	1	false	true	SURVIVED	38	if parent==0: return false
-head.lsrk	253	1	false	true	refused	35	if id!=route or kh_ask(p:,edit w:,kind:3,id:route)!=0: return false
-head.lsrk	274	1	saving	false	SURVIVED	34	if saving:
-head.lsrk	299	1	q[2*width+k]==route	false	refused	40	if q[2*width+k]==route: shown=true
-head.lsrk	326	1	and	or	refused	42	while top!=0 and w.need==0:
-head.lsrk	327	1	saving	true	refused	38	if saving:
-head.lsrk	339	1	==	!=	refused	37	if q[2*width+j]==id: skip=true
-head.lsrk	343	1	p.read_u32_le(a+16)==KH_NodeType_Head	false	refused	38	if p.read_u32_le(a+16)==KH_NodeType_Head:
-head.lsrk	378	1	>=	>	SURVIVED	37	n=kh_tab_panels(p:,at:0,edit w:,edit q:,edit ck:dst,save:dst.len>=32)
-head.lsrk	386	1	!=	==	SURVIVED	39	if mode!=2 and dst.len>=32: dst[16]=0
+head.lsrk	83	1	!=	==	refused	38	if p.len-a<20 or p.read_u32_le(a)!=kind or p.read_u32_le(a+4)!=id:
+head.lsrk	83	1	p.len-a<20 or p.read_u32_le(a)!=kind or p.read_u32_le(a+4)!=id	false	refused	36	if p.len-a<20 or p.read_u32_le(a)!=kind or p.read_u32_le(a+4)!=id:
+head.lsrk	120	1	<=	<	SURVIVED	133	return tl<=t.len and bytes<=as_u64(t.len-tl)
+head.lsrk	134	1	!=	==	refused	37	return x!=0 and y!=KH_NO and kh_is(p:t,a:x,text:p.tail(y+4).take(p.read_u32_le(y)))
+head.lsrk	156	1	at==cap	false	SURVIVED	124	if at==cap: at=0
+head.lsrk	162	1	<	<=	SURVIVED	121	return at<2*m and q[KH_S+3*m+at]!=0
+head.lsrk	221	1	open and n>m-top	true	refused	36	if open and n>m-top: return kh_more(edit w:,code:5)
+head.lsrk	221	1	and	or	refused	36	if open and n>m-top: return kh_more(edit w:,code:5)
+head.lsrk	251	1	<	<=	SURVIVED	120	while q[KH_T_LI]<q[KH_T_LISTS]:
+head.lsrk	268	1	q[KH_T_USED]>0	true	refused	37	if q[KH_T_USED]>0: break
+head.lsrk	301	1	panels==0	true	refused	37	if panels==0:
+head.lsrk	314	1	==	!=	refused	36	if i==q[KH_O_STACKS]:
+head.lsrk	320	1	not	(removed)	refused	38	if not kh_peek(p:,edit w:,kind:1,id:q[KH_S+10*m+i]): return false
+head.lsrk	324	1	n>m	false	SURVIVED	129	if n>m: return kh_more(edit w:,code:5)
+head.lsrk	361	1	not kh_peek(p:,edit w:,kind:1,id:q[rt+k])	true	refused	36	if not kh_peek(p:,edit w:,kind:1,id:q[rt+k]): return false
+head.lsrk	365	1	found	true	refused	36	if found:
+head.lsrk	367	1	sheet	true	refused	36	if sheet:
+head.lsrk	380	1	pc==5	false	refused	35	else if pc==5:
+head.lsrk	409	1	not kh_peek(p:,edit w:,kind:3,id:q[rt+page])	false	refused	36	if not kh_peek(p:,edit w:,kind:3,id:q[rt+page]): return false
+head.lsrk	419	1	not kh_present(p:,a:w.pos)	true	SURVIVED	121	if not kh_present(p:,a:w.pos): q[KH_O_LIST]=1
+head.lsrk	471	1	not kh_present(p:,a:)	true	refused	34	if not kh_present(p:,a:):
+head.lsrk	493	1	!=	==	refused	36	if id!=route: break
+head.lsrk	505	1	==	!=	refused	39	if i==q[KH_B_N]: break
+head.lsrk	508	1	and	or	SURVIVED	116	let keyed=kh_present(p:,a:) and p.read_u32_le(a+56)!=0
+head.lsrk	579	1	not kh_fits(q:,t:,bytes:)	false	refused	38	if not kh_fits(q:,t:,bytes:): return kh_more(edit w:,code:6)
+head.lsrk	606	1	<	<=	refused	1	for i in 0..<n:
+head.lsrk	610	1	open	true	refused	39	if open:
+head.lsrk	629	1	pc==1	false	refused	34	else if pc==1:
+head.lsrk	644	1	and	or	refused	35	if key!=KH_NO and (t.len<4 or kh_tsize(p:,at:key)>as_u64(t.len-4)): return kh_more(edit w:,code:6)
+head.lsrk	652	1	false	true	refused	35	if not kh_off(sheet:false,p:,edit w:,edit q:,edit t:,oc:13): return false
+head.lsrk	669	1	not kh_off(sheet:true,p:,edit w:,edit q:,edit t:,oc:14)	true	refused	39	if not kh_off(sheet:true,p:,edit w:,edit q:,edit t:,oc:14): return false
+head.lsrk	695	1	n>0	false	refused	38	if n>0: q[KH_W_ID]=p.read_u32_le(4)
+head.lsrk	695	1	>	>=	refused	38	if n>0: q[KH_W_ID]=p.read_u32_le(4)
+head.lsrk	710	1	>	>=	refused	36	if mode>3 or dst.len<7: return 0x400000000
+head.lsrk	716	1	!=	==	refused	40	else if q[KH_W_M]!=m:
+head.lsrk	717	1	m<q[KH_W_M]	false	refused	41	if m<q[KH_W_M]: w.need=4
+head.lsrk	723	1	==	!=	refused	37	if mode==1 or mode==3:
+head.lsrk	727	1	==	!=	refused	36	if mode==2 and w.need==0:
+head.lsrk	727	1	==	!=	refused	42	if mode==2 and w.need==0:
+head.lsrk	731	1	<	<=	refused	1	for i in 0..<n:
 json.lsrk	19	1	!=	==	timeout	600	while x!=0:
 json.lsrk	40	1	!=	==	refused	44	while k<width and j[end+3]!=0:
 json.lsrk	49	1	or	and	timeout	600	if r==0 or (l!=0 and kh_key_cmp(j:,d:,a:l,b:r)!=2):
@@ -274,31 +289,46 @@ lib.lsrk	56	1	kh_panel(p:,node:)	false	refused	25	if kh_panel(p:,node:):
 lib.lsrk	57	1	==	!=	refused	25	if count==dst.len: return KH_NO
 lib.lsrk	57	1	count==dst.len	true	refused	25	if count==dst.len: return KH_NO
 lib.lsrk	57	1	count==dst.len	false	SURVIVED	24	if count==dst.len: return KH_NO
-paint.lsrk	5	1	pos>dst.len or dst.len-pos<9	false	refused	32	if pos>dst.len or dst.len-pos<9: return KH_NO
-paint.lsrk	19	1	!=	==	refused	28	if p.read_u32_le(row+12)!=0: continue
-paint.lsrk	21	1	not	(removed)	refused	28	if not kh_is(p:,a:kh_str(p:,id:p.read_u32_le(row)),text:):
-paint.lsrk	22	1	or	and	refused	30	if text.len==0 or not gr_ci(a:p.tail(role+4).take(p.read_u32_le(role)),b:text): continue
-paint.lsrk	24	1	==	!=	refused	31	if as_u32(result)==KH_NO: return KH_NO
-paint.lsrk	32	1	color[0]==KH_NO	true	refused	30	if color[0]==KH_NO: return KH_NO
-paint.lsrk	42	1	tag==1	false	refused	29	if tag==1: return kh_hex_color(c:color[0],edit dst:d,pos:)
-paint.lsrk	43	1	==	!=	refused	27	if tag==2:
-paint.lsrk	52	1	(KH_FLAGS[color[0]]&1)!=0	false	refused	28	if (KH_FLAGS[color[0]]&1)!=0: return gr_put(edit dst:d,p:pos,s:name)
-paint.lsrk	67	1	==	!=	refused	32	if tag==1: return gr_put(edit dst:,p:pos,s:b"{")
-paint.lsrk	67	1	tag==1	true	refused	30	if tag==1: return gr_put(edit dst:,p:pos,s:b"{")
-paint.lsrk	77	1	size<0	true	refused	30	if size<0: return KH_NO
-paint.lsrk	77	1	<	<=	SURVIVED	30	if size<0: return KH_NO
-paint.lsrk	79	1	tag==5	false	refused	28	if tag==5: return gr_put(edit dst:,p:pos,s:b"true")
-paint.lsrk	80	1	tag==6	false	refused	29	if tag==6: return gr_put(edit dst:,p:pos,s:b"false")
-paint.lsrk	87	1	!=	==	refused	31	while i!=0:
-paint.lsrk	89	1	parent!=0 and j[parent+2]!=i	false	refused	31	if parent!=0 and j[parent+2]!=i: pos=gr_put(edit dst:,p:pos,s:b",")
-paint.lsrk	128	1	j[face]==1 and j[3]<2	false	refused	29	while j[face]==1 and j[3]<2:
-paint.lsrk	131	1	==	!=	refused	30	if j[entry]==3:
-paint.lsrk	139	1	false	true	refused	27	resumed=false
-paint.lsrk	149	1	tag==KH_NO or color[0]==KH_NO and tag>=4	true	refused	27	if tag==KH_NO or color[0]==KH_NO and tag>=4: return 0xffffffffffffffff
-paint.lsrk	153	1	and	or	refused	28	if refused and gr_skip(s:d.tail(start).take(len),i:0)<len:
-paint.lsrk	155	1	end==KH_NO or errors==KH_NO	true	refused	28	if end==KH_NO or errors==KH_NO: return 0xffffffffffffffff
-paint.lsrk	155	1	or	and	refused	30	if end==KH_NO or errors==KH_NO: return 0xffffffffffffffff
-paint.lsrk	171	1	!=	==	refused	27	if root!=0 or doc.syntax==0: return 0
+paint.lsrk	5	1	>	>=	SURVIVED	109	if pos>dst.len or dst.len-pos<9: return KH_NO
+paint.lsrk	22	1	false	true	refused	27	var synthetic=false
+paint.lsrk	26	1	or	and	refused	28	if text[i]==32 or text[i]==35: plain=false
+paint.lsrk	28	1	plain	false	refused	25	if plain: return 3
+paint.lsrk	48	1	not	(removed)	refused	25	if not kh_allowed_paint(p:,s:): return 0
+paint.lsrk	53	1	!=	==	refused	27	if named!=0: n=kh_count(p:,t:15)
+paint.lsrk	56	1	!=	==	refused	28	if p.read_u32_le(row+12)!=0: continue
+paint.lsrk	59	1	or	and	refused	34	if (named&2)==0 or not gr_ci(a:p.tail(role+4).take(p.read_u32_le(role)),b:text): continue
+paint.lsrk	61	1	as_u32(result)==KH_NO	true	refused	28	if as_u32(result)==KH_NO: return KH_NO
+paint.lsrk	62	1	!=	==	refused	26	if result!=0:
+paint.lsrk	62	1	result!=0	true	SURVIVED	109	if result!=0:
+paint.lsrk	64	1	tag>=4	true	refused	25	if tag>=4: color[0]=as_u32(result)
+paint.lsrk	65	1	tag!=0	false	refused	28	if tag!=0: return tag
+paint.lsrk	81	1	tag==2	false	refused	26	if tag==2:
+paint.lsrk	90	1	!=	==	refused	25	if (KH_FLAGS[color[0]]&1)!=0: return gr_put(edit dst:d,p:pos,s:name)
+paint.lsrk	105	1	==	!=	refused	26	if tag==1: return gr_put(edit dst:,p:pos,s:b"{")
+paint.lsrk	106	1	==	!=	refused	26	if tag==2: return gr_put(edit dst:,p:pos,s:b"[")
+paint.lsrk	107	1	==	!=	refused	25	if tag==3: return kh_quote(edit dst:,pos:,s:d.tail(j[i+6]).take(j[i+7]))
+paint.lsrk	107	1	tag==3	false	refused	26	if tag==3: return kh_quote(edit dst:,pos:,s:d.tail(j[i+6]).take(j[i+7]))
+paint.lsrk	108	1	tag==4	true	refused	27	if tag==4:
+paint.lsrk	108	1	tag==4	false	refused	36	if tag==4:
+paint.lsrk	113	1	pos>dst.len	true	refused	54	if pos>dst.len: return KH_NO
+paint.lsrk	115	1	<	<=	SURVIVED	165	if size<0: return KH_NO
+paint.lsrk	118	1	tag==6	true	refused	27	if tag==6: return gr_put(edit dst:,p:pos,s:b"false")
+paint.lsrk	118	1	tag==6	false	refused	27	if tag==6: return gr_put(edit dst:,p:pos,s:b"false")
+paint.lsrk	118	1	==	!=	refused	28	if tag==6: return gr_put(edit dst:,p:pos,s:b"false")
+paint.lsrk	125	1	i!=0	false	refused	30	while i!=0:
+paint.lsrk	127	1	parent!=0 and j[parent+2]!=i	true	refused	29	if parent!=0 and j[parent+2]!=i: pos=gr_put(edit dst:,p:pos,s:b",")
+paint.lsrk	127	1	!=	==	refused	27	if parent!=0 and j[parent+2]!=i: pos=gr_put(edit dst:,p:pos,s:b",")
+paint.lsrk	128	1	==	!=	refused	45	if j[parent]==1:
+paint.lsrk	135	1	i!=0	false	timeout	1200	while i!=0:
+paint.lsrk	138	1	j[i+3]!=0	false	refused	26	if j[i+3]!=0:
+paint.lsrk	138	1	j[i+3]!=0	true	refused	24	if j[i+3]!=0:
+paint.lsrk	154	1	not resumed	true	SURVIVED	102	if not resumed:
+paint.lsrk	159	1	or	and	SURVIVED	108	if root==0 or j[root]!=2: return as_u64(gr_put(edit dst:,p:0,s:))
+paint.lsrk	168	1	<	<=	refused	27	while j[face]==1 and j[3]<2:
+paint.lsrk	177	1	false	true	refused	46	var refused=false
+paint.lsrk	193	1	==	!=	refused	34	if tag==KH_NO or color[0]==KH_NO and tag>=4: return 0xffffffffffffffff
+paint.lsrk	215	1	==	!=	refused	28	if root!=0 or doc.syntax==0: return 0
+paint.lsrk	224	1	not gr_utf8(s) or dst.len<1	true	SURVIVED	115	if not gr_utf8(s) or dst.len<1: return 0
 props.lsrk	16	1	or	and	refused	27	if not (gr_ci(a:,b:b"px") or gr_ci(a:,b:b"in") or gr_ci(a:,b:b"cm") or gr_ci(a:,b:b"mm") or gr_ci(a:,b:b"pt") or gr_ci(a:,b:b"pc")): return false
 props.lsrk	24	1	==	!=	refused	32	if spec==2 or spec==4:
 props.lsrk	29	1	gr_eq(a:s.tail(span.a).take(span.b-span.a),b:buf.as_slice().take(n))	true	refused	28	if gr_eq(a:s.tail(span.a).take(span.b-span.a),b:buf.as_slice().take(n)): return true

@@ -224,3 +224,14 @@ typeface	if kind>6: return 0	if false: return 0
 private:16	if not gr_utf8(s): return KH_NO	if false: return KH_NO
 typeface	\t\t\tif weight or base_integer(s:word,is_signed:false,edit dst:num.as_mut_slice())!=0 or num[0]>65535: r	\t\t\tif weight and base_integer(s:word,is_signed:false,edit dst:num.as_mut_slice())!=0 or num[0]>65535: r
 color	(css and web)	(css or web)
+private:21	return tl<=t.len and bytes<=as_u64(t.len-tl)	return tl<t.len and bytes<=as_u64(t.len-tl)
+private:21	at+=1\n\t\tif at==cap: at=0	at+=1\n\t\tif false: at=0
+private:21	return at<2*m and q[KH_S+3*m+at]!=0	return at<=2*m and q[KH_S+3*m+at]!=0
+head	while q[KH_T_LI]<q[KH_T_LISTS]:	while q[KH_T_LI]<=q[KH_T_LISTS]:
+head	if n>m: return kh_more(edit w:,code:5)\n\t\t\t\tfor k in 0..<n:\n\t\t\t\t\tq[kids+k]	if false: return kh_more(edit w:,code:5)\n\t\t\t\tfor k in 0..<n:\n\t\t\t\t\tq[kids+k]
+inactive,covered	if not kh_present(p:,a:w.pos): q[KH_O_LIST]=1	if true: q[KH_O_LIST]=1
+inactive,covered	let keyed=kh_present(p:,a:) and p.read_u32_le(a+56)!=0\n\t\t\tlet _=kh_eat(p:,edit w:)\n\t\t\tif keyed: q[KH_B_PC]=5	let keyed=kh_present(p:,a:) or p.read_u32_le(a+56)!=0\n\t\t\tlet _=kh_eat(p:,edit w:)\n\t\t\tif keyed: q[KH_B_PC]=5
+paint	if result!=0:\n\t\t\tlet tag=kh_face_color(raw:buf	if true:\n\t\t\tlet tag=kh_face_color(raw:buf
+handle	if not resumed:	if true:
+paint	if root==0 or j[root]!=2: return as_u64(gr_put(edit dst:,p:0,s:))\n\t\tj[1]=root	if root==0 and j[root]!=2: return as_u64(gr_put(edit dst:,p:0,s:))\n\t\tj[1]=root
+private:21	if not gr_utf8(s) or dst.len<1: return 0	if true: return 0
