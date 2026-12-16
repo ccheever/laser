@@ -199,3 +199,43 @@ shared/origins.lsrk	78	1	>	>=	refused	if a-at>dst.len-name: return 0
 shared/origins.lsrk	83	1	<	<=	refused	for i in at..<a:
 shared/origins.lsrk	89	1	next==0 or next-pos>dst.len-p	true	refused	if next==0 or next-pos>dst.len-p: return 0
 shared/origins.lsrk	91	1	<	<=	refused	for j in pos..<next:
+shared/transfer.lsrk	36	1	forma_generation_current(rows:,index: revision,generation:)	true	refused	if forma_generation_current(rows:,index: revision,generation:):
+shared/transfer.lsrk	47	1	!=	==	refused	if job.phase!=0 or job.fold==0xffffffff: return false
+shared/transfer.lsrk	58	1	false	true	refused	if job.phase!=0 or incoming.file==0xffffffff: return false
+shared/transfer.lsrk	59	1	and	or	refused	if kept.len==0xffffffff or (explicit!=0xffffffff and explicit>=kept.len): return false
+shared/transfer.lsrk	62	1	!=	==	refused	if explicit!=0xffffffff:
+shared/transfer.lsrk	65	1	or	and	refused	if base.mapping==0xffffffff or base.mapping!=fresh.mapping or base.axes!=fresh.axes:
+shared/transfer.lsrk	65	1	base.mapping==0xffffffff or base.mapping!=fresh.mapping or base.axes!=fresh.axes	true	refused	if base.mapping==0xffffffff or base.mapping!=fresh.mapping or base.axes!=fresh.axes:
+shared/transfer.lsrk	65	1	base.mapping==0xffffffff or base.mapping!=fresh.mapping or base.axes!=fresh.axes	false	refused	if base.mapping==0xffffffff or base.mapping!=fresh.mapping or base.axes!=fresh.axes:
+shared/transfer.lsrk	65	1	!=	==	refused	if base.mapping==0xffffffff or base.mapping!=fresh.mapping or base.axes!=fresh.axes:
+shared/transfer.lsrk	70	1	<	<=	refused	for i in 0..<kept.len+1:
+shared/transfer.lsrk	73	1	incoming.digest!=0xffffffff	true	refused	if incoming.digest!=0xffffffff:
+shared/transfer.lsrk	73	1	!=	==	refused	if incoming.digest!=0xffffffff:
+shared/transfer.lsrk	74	1	!=	==	refused	if base.digest!=incoming.digest: continue
+shared/transfer.lsrk	77	1	base.keys!=incoming.keys	false	refused	if base.keys!=incoming.keys: continue
+shared/transfer.lsrk	77	1	!=	==	refused	if base.keys!=incoming.keys: continue
+shared/transfer.lsrk	78	1	==	!=	refused	if job.baseline==0xffffffff:
+shared/transfer.lsrk	81	1	base.digest!=digest	false	refused	else if base.digest!=digest:
+shared/transfer.lsrk	86	1	job.baseline==0xffffffff	true	refused	if job.baseline==0xffffffff: job.phase=6
+shared/transfer.lsrk	86	1	job.baseline==0xffffffff	false	refused	if job.baseline==0xffffffff: job.phase=6
+shared/transfer.lsrk	90	1	false	true	refused	if job.phase!=0 or files==0xffffffff: return false
+shared/transfer.lsrk	90	1	job.phase!=0 or files==0xffffffff	false	refused	if job.phase!=0 or files==0xffffffff: return false
+shared/transfer.lsrk	90	1	==	!=	refused	if job.phase!=0 or files==0xffffffff: return false
+shared/transfer.lsrk	99	1	not forma_import_dtcg_import_with(edit job:,files: file,prefix:,baseline:)	true	refused	if not forma_import_dtcg_import_with(edit job:,files: file,prefix:,baseline:): return false
+shared/transfer.lsrk	99	1	not	(removed)	refused	if not forma_import_dtcg_import_with(edit job:,files: file,prefix:,baseline:): return false
+shared/transfer.lsrk	106	1	generation!=job.generation or job.phase!=1 or job.op!=1 or output==0xffffffff	false	refused	if generation!=job.generation or job.phase!=1 or job.op!=1 or output==0xffffffff: return false
+shared/transfer.lsrk	106	1	or	and	refused	if generation!=job.generation or job.phase!=1 or job.op!=1 or output==0xffffffff: return false
+shared/transfer.lsrk	106	1	==	!=	refused	if generation!=job.generation or job.phase!=1 or job.op!=1 or output==0xffffffff: return false
+shared/transfer.lsrk	106	1	or	and	refused	if generation!=job.generation or job.phase!=1 or job.op!=1 or output==0xffffffff: return false
+shared/transfer.lsrk	112	1	==	!=	refused	if generation!=job.generation or job.phase!=1 or job.op==1: return false
+shared/transfer.lsrk	112	1	generation!=job.generation or job.phase!=1 or job.op==1	false	refused	if generation!=job.generation or job.phase!=1 or job.op==1: return false
+shared/transfer.lsrk	112	1	or	and	refused	if generation!=job.generation or job.phase!=1 or job.op==1: return false
+shared/transfer.lsrk	112	1	generation!=job.generation or job.phase!=1 or job.op==1	true	refused	if generation!=job.generation or job.phase!=1 or job.op==1: return false
+shared/transfer.lsrk	115	1	==	!=	refused	if job.op==4: job.phase=2
+shared/transfer.lsrk	119	1	generation!=job.generation or job.phase!=2	true	refused	if generation!=job.generation or job.phase!=2: return false
+shared/transfer.lsrk	129	1	false	true	refused	if generation!=job.generation or job.phase!=1 or diagnostics==0xffffffff: return false
+shared/transfer.lsrk	129	1	!=	==	refused	if generation!=job.generation or job.phase!=1 or diagnostics==0xffffffff: return false
+shared/transfer.lsrk	129	1	==	!=	refused	if generation!=job.generation or job.phase!=1 or diagnostics==0xffffffff: return false
+shared/transfer.lsrk	142	1	<	<=	refused	if job.phase<3 or job.phase>8 or job.phase==5: return 0xffffffff
+shared/transfer.lsrk	143	1	forma_transfer_find(rows:,generation: job.generation,serial: job.serial)!=0xffffffff	false	refused	if forma_transfer_find(rows:,generation: job.generation,serial: job.serial)!=0xffffffff: return 0xffffffff
+shared/transfer.lsrk	145	1	not rows.push(job)	true	refused	if not rows.push(job): return 0xffffffff

@@ -274,3 +274,59 @@ Run `./shared/check.sh cli` beside contract/cli to exercise its cache
 with a real selected parameter, a package token and the two original
 locations. The [consumer](oracle/cli.py) compares the source digest
 with an independent SHA-256 calculation and rejects stale reads.
+
+## DTCG and Pen
+
+Vendor [shared/transfer.lsrk](shared/transfer.lsrk) with the Design and
+Folding dependencies above. This is the K request and completion API
+for `contract/cli`. It selects the baseline, preserves the caller's
+revision and publishes the exact provider result. The exporter, DTCG
+and Pen readers and edit planner are separate providers. Until the
+corresponding groups land, the differential caller uses their stock
+Rust implementations. Publishing a transfer does not by itself give
+an importer or exporter coverage.
+
+`FormaBaseline` contains five u32 handles in order, `file`, `digest`,
+`keys`, `axes` and `mapping`. Intern equal values to the same handle
+across the request. Use the export header's digest, the context name
+set, the axes and the complete context map respectively. 0xffffffff
+means absent. Keep file handles, input slices and the seven output
+tables alive as long as the journal. A table may be empty.
+
+`FormaTransfer` holds `generation` (u64), then u32 fields `revision`,
+`serial`, `design`, `fold`, `op`, `phase`, `files`, `prefix`, `baseline`,
+`output` and `diagnostics`, then the frozen `FormaImport` record.
+`answer` holds the operations, offers, unmapped entries, count,
+dial changes, pins and notes in that order. Use a distinct serial
+for every request in a generation.
+
+1. `forma_transfer_create(rows, revision, generation, serial)` borrows
+   the generation's parse and fold. Phase 0 accepts a request. Phase 9
+   means stale or absent.
+2. Select one of the four operations below. False leaves the request
+   unchanged. A true result moves it to phase 1 for a provider, or
+   records a specific baseline refusal.
+3. Complete phase 1 with `forma_transfer_exported(edit job, generation,
+   output)` for the DTCG text handle, `forma_transfer_imported(edit job,
+   generation, answer)` for an import, or `forma_transfer_refuse(edit
+   job, generation, diagnostics)` for errors. Phase 2 requests the
+   Pen marks against the current design and returned operations.
+   `forma_transfer_marks(edit job, generation, present, dials, pins)`
+   replaces the two columns only when the mark provider succeeds.
+4. `forma_transfer_publish(edit rows, job)` appends a complete answer
+   (phase 3), provider refusal (4) or baseline refusal (6 through 8).
+   `forma_transfer_find(rows, generation, serial)` retrieves it. Both
+   return the journal index or 0xffffffff on failure. No pending
+   result is visible. Reusing a serial cannot replace an older answer.
+
+| Operation | Inputs and result |
+|---|---|
+| `forma_export_dtcg(edit job)` | Op 1 requires an admitted fold. The output handle names the complete DTCG document. |
+| `forma_export_reimport_against(edit job, incoming, explicit, kept, fresh)` | Op 2 takes baseline projections. `explicit` is an index in `kept` or all ones. An explicit file must match the current axes and context map. Otherwise try newest kept first, then fresh. A missing digest permits one distinct candidate with matching keys. Phases 6, 7 and 8 mean missing, ambiguous and incompatible respectively. |
+| `forma_import_dtcg_import_with(edit job, files, prefix, baseline)` | Op 3 borrows the ordered name and text pairs and resolved prefix. The caller's baseline stays attached to the result. |
+| `forma_import_dtcg_pen_import_with(edit job, file, prefix, baseline)` | Op 4 uses one named Pen source. Marking happens before the import can be published. |
+
+The [provider probe](shared/oracle/transfer.rs) exports a checked
+design and exercises explicit, kept and fresh baselines, a DTCG
+dimension and a Pen colour. The [K caller](oracle/transfers.py)
+checks the text and all seven table handles against those replies.

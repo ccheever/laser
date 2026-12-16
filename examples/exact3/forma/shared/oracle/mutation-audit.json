@@ -18,5 +18,8 @@
   "shared/origins.lsrk": {
     "refused": 36,
     "SURVIVED": 4
+  },
+  "shared/transfer.lsrk": {
+    "refused": 40
   }
 }

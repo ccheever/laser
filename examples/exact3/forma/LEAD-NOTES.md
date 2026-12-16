@@ -216,3 +216,14 @@ read after a cache hit. Look up a parameter by its resolved token
 name. For theme names and source diagnostics, walk materialized
 frames and dereference their original handles in the Design loan.
 Use `./shared/check.sh cli` to run the cache integration example.
+
+### Contract CLI transfer providers
+
+Use the [transfer journal](EXPORTS.md#dtcg-and-pen) with the same
+generation arena as the cache. Use one revision and serial through
+the export, import or re-import operation. The job carries the chosen
+baseline into the result. A Pen reply needs the follow-up marks call
+before publication, including the case with no marks. Do not claim a
+whole importer or exporter row merely for moving the callback. The
+stock examples still call the original provider bodies until those
+groups land.

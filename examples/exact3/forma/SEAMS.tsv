@@ -5,7 +5,7 @@ Design and Folding	object	contract/cli/src/cache.rs,contract/cli/src/forma_expor
 theme proposal sources	storage	forma/src/import/astryx.rs,forma/src/import/shadcn.rs,forma/src/import/tailwind.rs	2542	published
 Design package and override materialization	callback	contract/lower/src/params.rs,contract/lower/src/theme/bind.rs,contract/lower/src/theme/packages.rs	1994	published
 CSS sheet and first theme block	object	forma/src/import/shadcn.rs,forma/src/import/tailwind.rs	1967	open
-DTCG and Pen	callback	contract/cli/src/forma_export.rs,contract/cli/src/forma_import.rs	893	open
+DTCG and Pen	callback	contract/cli/src/forma_export.rs,contract/cli/src/forma_import.rs	893	published
 shadcn literal fallback	callback	forma/src/import/shadcn.rs	863	open
 shadcn draft replies	payload	forma/src/import/shadcn.rs	863	open
 shadcn theme axis	payload	forma/src/import/shadcn.rs	863	open

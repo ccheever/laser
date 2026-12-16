@@ -934,3 +934,24 @@ The two-space base SHA-256 source is unchanged from snapshot 007.
 Only leading indentation is normalized in the joined build.
 The generation sample rejected 39 of 40 mutations. The redundant
 zero-header rejection is enforced inside the Folding reader as well.
+
+### DTCG and Pen callback journal
+
+The CLI needs an import together with its baseline.
+K keeps a generation and a serial with each published row and checks
+the generation before each completion. A selected explicit baseline
+must have the current axes and context mapping. With a header the
+newest kept export with the digest wins before a fresh export. The
+headerless case considers only matching context names and refuses
+two different digests even when the same one occurs more than once.
+
+The public Rust example wrote 5,470 bytes of DTCG. Changing the ink
+colour produced the same SetToken with an explicit, kept or fresh
+baseline. Ordinary DTCG and Pen produced AddToken for ui.pad and
+p.fill respectively. Each had one source value, one mapped and none
+reported. The K handoff tested all seven column handles and checked
+the output bytes. The transfer sample rejected all 40 changes.
+This proves the callback protocol. DTCG conversion, Pen reading,
+edit planning and marking remain separate provider work. The probe
+uses the Rust implementations for those calls. No provider file or
+foreign row is counted on the strength of this test.
