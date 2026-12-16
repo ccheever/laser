@@ -2244,3 +2244,14 @@ and live generation counters even for unchanged text. Refusals
 occur after both images have been staged. The original methods
 determine which generation remains visible. A public countdown
 checks the real provider and deadlines separately.
+
+## Router reset precedence
+
+A missing router write allows an ordinary action to proceed even if
+the router link is absent. A proposed write requires that link. A
+failed decode after successful admission only suppresses reset.
+The new harness records the original admits helper and reset block
+against a recording link and decoder. Each callback appends a digit
+so the result checks order as well as the final verdict. The cases
+include a stale visit in a second tab and an advancing counter at
+the u64 boundary. Public route tests also exercise the mounted path.

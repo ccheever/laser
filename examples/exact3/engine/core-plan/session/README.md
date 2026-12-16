@@ -1410,3 +1410,15 @@ Success publishes both images even when the provider changed no text.
 A tick always returns the empty slot list. A caller changing the
 context sees the provider's text change flag. The adapter retains
 typed references to Names, TimeContext and the core turn.
+
+## Router admission at settlement
+
+Op 186 exercises the decision between folding writes and staging
+the root font. K validates only a proposed router value. An absent
+link or route table refuses a proposal. Given an admitted value,
+K requests the old and new decodes only for an action reporting
+a reset. A missing decode keeps the admission and suppresses the
+reset. Request 4 uses the mounted owner's visit check, op 44,
+across every retained tab. Guard redirects reuse the admission
+check with reset detection off. The link callback, router values
+and decode results are still typed loans.

@@ -142,7 +142,10 @@ fn candidate_turns() {
     assert_eq!(s.resource_value(0), Some(&Value::Number(9.)));
 }
 
+mod route_gate;
+
 fn fold_cases() {
+    route_gate::cases();
     let source = r#"component App:
   state first = 5
   state second = 1

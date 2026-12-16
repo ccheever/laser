@@ -645,3 +645,36 @@ pub fn test_cp_time_turn_reply() -> bool:
 	if cp_session_time_open(live: true, tick: true, old_epoch: 0, new_epoch: 0, old_offset: 0, new_offset: 0, old_locale: b"", new_locale: b"", old_zone: b"", new_zone: b"", now: 1, edit msg: turn.as_mut_slice())!=8: return false
 	if cp_session_time_reply(accepted: true, changed: false, edit msg: turn.as_mut_slice())!=0: return false
 	return turn[0]==0 and turn[1]==0
+
+fn cp_route_gate_trace(args: Slice[u64], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let flags=msg[0]
+	var request: u32=0
+	var yes=false
+	var log: u64=0
+	for i in 0..<5:
+		request=cp_session_route_gate(proposed: (flags&3)==3, routes: (flags&4)!=0, linked: (flags&8)!=0, reset: (flags&32)!=0, request:, yes:)
+		if request==0: return 8
+		if request>=5:
+			msg[0]=as_u64(request)
+			msg[1]=log
+			return 0
+		if request<4: log=log*10+as_u64(request)
+		if request==1: yes=(flags&16)!=0
+		if request==2: yes=(flags&64)!=0
+		if request==3: yes=(flags&128)!=0
+		if request==4: yes=cp_session_disjoint(previous: msg[1], next: msg[2], visits: args)
+	return 8
+
+pub fn test_cp_route_gate_reply() -> bool:
+	facets no_gc, fuel
+	for i in 0..<6:
+		if cp_session_route_gate(proposed: true, routes: true, linked: true, reset: true, request: i, yes: true)==0:
+			if i!=0 and i!=5: return false
+		else if i==0 or i==5: return false
+		if i>0:
+			if cp_session_route_gate(proposed: true, routes: false, linked: true, reset: true, request: i, yes: false)!=0: return false
+			if cp_session_route_gate(proposed: false, routes: true, linked: true, reset: true, request: i, yes: false)!=0: return false
+			if cp_session_route_gate(proposed: true, routes: true, linked: false, reset: true, request: i, yes: false)!=0: return false
+		if i>1 and cp_session_route_gate(proposed: true, routes: true, linked: true, reset: false, request: i, yes: true)!=0: return false
+	return true

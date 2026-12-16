@@ -11,7 +11,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead keeps session
-with 4,735 production K lines. The index handoff preserves 1,770
+with 4,758 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
 group is ready. Shared modules contain 2,585 production lines.
 Eighteen collaborator directories have landed through aa4e82d684. The
@@ -2131,3 +2131,15 @@ all eight seeded changes. Native three-arm and wasm32 passed
 641/641 with 9,280/12,900 LEAN approvals on wasm32. The overlay
 metadata build passed with 15 warnings. Core and host publication
 callbacks remain in Rust and no row advanced.
+
+## Router admission before staging
+
+The gate adds 1,792 observations from 256 combinations of slot,
+write, route, link, verdict, reset and decoder availability.
+Stock yielded 32,601 default and 90 AppKit observations. The
+focused replay passed 9/9 and detected all nine gate mutations.
+The new branch also matched the old host_clock mutation. Adding
+the original following line to that replacement restored unique
+matching for 808/808 seeds. Native and wasm32 passed 650/650,
+with 9,296/12,924 LEAN approvals on wasm32. The overlay metadata
+build passed with 15 warnings. These two source rows remain partial.

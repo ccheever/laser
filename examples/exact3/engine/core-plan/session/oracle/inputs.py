@@ -308,6 +308,21 @@ fn reference(plan:&Plan, select:u32, input:&[(WorkTarget,u64,usize)], has:bool) 
     # Extract the pinned disposition policy without constructing an
     # artificial ticket or modifying the product's private interface.
     settlement = (Path(os.environ["RUST_TREE"]) / "engine/core-plan/src/state/settlement.rs").read_text()
+    original_state=(Path(os.environ["RUST_TREE"])/"engine/core-plan/src/state.rs").read_text()
+    start=original_state.index("fn admits(state: &State, plan: &Plan, writes:")
+    original=original_state[start:original_state.index("\n}",start)+2]
+    first=settlement.index("            if !admits(state, &self.plan, &final_writes)")
+    last=settlement.index("            if const { SELECT & crate::ROOT_FONT",first)
+    (work/"original_route.rs").write_text(original+"""
+impl Session {
+    fn check(&self,state:&State,final_writes:BTreeMap<SlotsId,Value>,
+             action_did_reset:bool) -> Result<bool,()> {
+""" + settlement[first:last] + """
+        Ok(did_reset)
+    }
+}
+""")
+    shutil.copy(Path(__file__).with_name("route_gate.rs"),work/"route_gate.rs")
     begin = settlement.index("        let reply_outcome =")
     end = settlement.index("        #[cfg", begin)
     consume = settlement.index("            if matches!(result, Ok(_) | Err(CoreVerdict::Refused(_)))")

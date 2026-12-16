@@ -1067,7 +1067,7 @@ EDITS.update({
 
 EDITS.update({
     "host_surface": ("if kind==0 and data and book: return 1", "if kind==0 and book: return 1"),
-    "host_clock": ("if not yes: return 5", "if not yes: return 15"),
+    "host_clock": ("if not yes: return 5\n\t\t\tif live:", "if not yes: return 15\n\t\t\tif live:"),
     "host_stage": ("if live: return 4\n\t\t\treturn 9", "if live: return 9\n\t\t\treturn 9"),
     "host_read": ("kind==4 and data and book", "kind==4 and book"),
     "host_window": ("if kind==2 and book: return 6", "if kind==2 and data and book: return 6"),
@@ -1097,4 +1097,16 @@ EDITS.update({
     "time_turn_refuse": ("if not accepted: return 7\n\tif report:", "if accepted: return 7\n\tif report:"),
     "time_turn_busy": ("msg.len!=2 or msg[0]!=0: return 8\n\tif not cp_session_time_stage", "msg.len!=2: return 8\n\tif not cp_session_time_stage"),
     "time_turn_unknown": ("msg[0]<1 or msg[0]>2: return 8", "msg[0]<1 or msg[0]>3: return 8"),
+})
+
+EDITS.update({
+    "route_gate_absent": ("if not proposed: return 5", "if not proposed: return 7"),
+    "route_gate_links": ("if not routes or not linked: return 7", "if not routes and not linked: return 7"),
+    "route_gate_deny": ("if not yes: return 7\n\t\tif not reset:", "if not yes: return 5\n\t\tif not reset:"),
+    "route_gate_reset": ("if not reset: return 5\n\t\treturn 2", "if reset: return 5\n\t\treturn 2"),
+    "route_gate_decode": ("if not yes: return 5\n\t\treturn request+1", "if not yes: return 7\n\t\treturn request+1"),
+    "route_gate_new": ("if request==2 or request==3:\n\t\tif not yes: return 5", "if request==2:\n\t\tif not yes: return 5"),
+    "route_gate_overlap": ("if yes: return 6\n\t\treturn 5", "if yes: return 5\n\t\treturn 6"),
+    "route_gate_stale": ("if not reset: return 0\n\tif request==2", "if not reset: return 5\n\tif request==2"),
+    "route_gate_early": ("if yes: return 0\n\t\tif not proposed:", "if yes: return 1\n\t\tif not proposed:"),
 })

@@ -306,8 +306,6 @@ impl Session {
     replace(state, "        self.state\n            .as_mut()\n            .map(|s| core::mem::take(&mut s.last_turn_reset))",
             "\n    }", "        self.port.take_reset()")
     settle = directory / "settlement.rs"
-    replace(settle, "                        let disjoint = new_r.next > old_r.next", "\n                        Some(disjoint)",
-            f"                        let disjoint = {handle}.disjoint(old_r.next, &new_r);")
     replace(settle, "            if state.validate_dialog_commands {", "\n            let staged_router", """            for (name, args) in &commands {
                 if !state.session_port.as_ref().unwrap().dialog(name, args.len(), || {
                     args.first().and_then(Value::as_str).is_some_and(|id| {
@@ -752,10 +750,9 @@ def install_fold(state, settle):
                 }
             }
 """)
-    replace(state, "fn admits(state: &State, plan: &Plan, writes:", "        return true;", """fn admits(state: &State, plan: &Plan, router_value: Option<&Value>) -> bool {
-    let Some(value) = router_value else {
-""")
-    replace(settle, "            let mut final_writes = BTreeMap::new();", "                return Err(refuse(ActionError::RouterRefused", """            let mut locals = LocalWrites::new();
+    replace(state, "fn admits(state: &State, plan: &Plan, writes:", "\npub(crate) mod delivered;",
+            Path(__file__).with_name("route_bridge.rs").read_text())
+    replace(settle, "            let mut final_writes = BTreeMap::new();", "            if const { SELECT & crate::ROOT_FONT", """            let mut locals = LocalWrites::new();
             for (id, value) in &writes {
                 let row = self.plan.slot(*id);
                 let name = self.plan.str(row.name);
@@ -766,14 +763,11 @@ def install_fold(state, settle):
             }
             let (final_writes, pos) = port::fold(writes, self.plan.router);
             let router_value = pos.map(|i| &final_writes[i].1);
-            if !admits(state, &self.plan, router_value) {
+            let mut did_reset = route_trial(state, &self.plan, router_value, action_did_reset)
+                .map_err(|error| refuse(error, CoreFault::InvalidPlan))?;
 """)
     replace(settle, "            let cause = if typed {", "\n        }",
             "            port::boundary(0, None, plan.str(plan.slots[slot].name), Some(typed))")
-    replace(settle, "                        let next_val = final_writes.get(&slot)?;", "\n",
-            "                        let next_val = router_value?;")
-    replace(settle, "                                let mut check = BTreeMap::new();", "                                    return Err(refuse(",
-            "                                if !admits(state, &self.plan, Some(&router)) {\n")
 
 
 def install_spend(path):
@@ -825,7 +819,7 @@ def install_guard(path):
                             guards::GuardEval::Redirect { router, hold_slot, is_reset } =>
                                 (3, hold_slot, Some(router), is_reset),
                         };
-                        let admitted = router.as_ref().is_none_or(|r| admits(state, &self.plan, Some(r)));
+                        let admitted = route_trial(state, &self.plan, router.as_ref(), false).is_ok();
                         let writes = port::native::ffi::cp_session_guard_writes(
                             kind, slot.is_some(), was_holding, reset, admitted).unwrap();
                         if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
