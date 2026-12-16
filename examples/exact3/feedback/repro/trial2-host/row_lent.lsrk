@@ -1,0 +1,4 @@
+// StyleProps::row_projection get: lend the packed style words, ask for one field of the row.
+extern fn style_get(style: Slice[u32], id: u32) -> u32
+pub fn kind(style: Slice[u32], id: u32) -> u32:
+	return style_get(style:, id:)
