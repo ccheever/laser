@@ -1100,3 +1100,16 @@ snapshot. These cover field offsets, sort failures, handle
 transitions and shader key tests. The 101 production units and
 the generated adapter inputs are unchanged. The published provider
 tests are separate from the combined counts.
+
+The full branch diff check found two trailing blank lines in the
+unchanged provider copies. Both match the upstream Git blobs.
+The command `git diff --check origin/port/exact3..HEAD -- .` returned
+the following output.
+
+```
+examples/exact3/game/render-core/shared/vendor/game/data/shared/fields.lsrk:170: new blank line at EOF.
+examples/exact3/game/render-core/shared/vendor/game/data/shared/shapes.lsrk:1578: new blank line at EOF.
+```
+
+The same check excluding shared/vendor passes. Removing either
+blank line would break the provider identity check.
