@@ -569,3 +569,24 @@ sources and their three import tests against that publication.
 Keep GdsGraph with its initialized words and bytes. A shape handle
 indexes that graph. A GdsFragment retains offsets into GdsNotes.
 Retain the notes bytes as long as any such offset is reachable.
+
+## Registered capability save and load
+
+Vendor [capwire.lsrk](shared/capwire.lsrk),
+[capability.lsrk](shared/capability.lsrk) and the existing
+[data_codec.lsrk provider](oracle/base/wire_provider.py).
+The [driver](shared/capwire_test.lsrk) covers the six registered
+bodies in the capability pool. The registration slot selects the body.
+
+* gc_capability_save writes at the supplied u32 offset, returning the
+  end offset or u32::MAX on refusal. Omit an empty result from both
+  digest and save. Sort names separately from the registration slots.
+* gc_capability_load takes one bounded section, empty for an unnamed
+  capability. GcCapabilityLoad has three u32 fields status, pos and
+  at. Status 0 commits the callback, 1 signals End, 2 signals trailing
+  bytes and 3 refuses an unknown slot or unregistered body. pos is
+  the reader position. at is the DecodeError position.
+* Load into a detached World in registration order. A successful read
+  writes the slot before checking the end of the section. Discard
+  the detached World on any failure. A new game-specific body needs its
+  own dispatch branch and contract.

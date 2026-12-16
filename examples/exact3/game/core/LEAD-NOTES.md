@@ -2677,3 +2677,12 @@ types still need their own construction, release and rollback operations.
 Retain the immutable GdsNotes bytes with GdsFragment through scope and
 load errors. Propagate the original site, path and message. A short
 buffer leaves the used prefix unchanged for retry.
+
+### Saves and World
+
+Use gc_capability_save for the six bodies in shared/capability.lsrk.
+Visit in name order and omit empty writes. Reject duplicate and unknown
+names before installation. Use gc_capability_load on the detached
+World in registration order, including absent entries with empty bytes.
+An end-of-section error can follow a successful slot write. Retain the
+previous World until the entire detached load succeeds.

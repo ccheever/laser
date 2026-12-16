@@ -2538,3 +2538,19 @@ claim retention and destruction stay with the consuming groups.
 [observed] All 36 replay tests passed on three native arms and Wasm
 with the 2,048 original inputs and 14 altered answers. The Wasm replay
 build approved 2,252 of 5,112 checks with 2,860 residual.
+
+### Registered capability codecs
+
+The two Counter registrations, Double and Tally each save a little-endian
+u64. Probe and Dropper save nothing. The registration selects the load
+callback and a separate finish step checks the remaining bytes. The
+staged slot changes on a complete u64 even when the end check then
+fails. A short read leaves the previous word unchanged. The caller
+owns detached-world rollback and section name validation.
+
+The Rust observer compiles the original six bodies and varies the
+section length from 0 to 9, then saves the result even after refusal.
+Both K import tests passed on the three native arms and Wasm. All 300
+observations of error, cursor, error position, length and bits matched
+on both targets. Both negative controls failed comparison. Lean
+approved 199 of 271 checks per target with 72 residual.

@@ -184,6 +184,7 @@ def shared_checks():
     verify_trace('typed', 2, 'words', 144, 'typed observations')
     verify_trace('instance', 2, 'cases', 576, 'owner comparisons')
     verify_trace('capability', 2, 'words', 120, 'capability observations')
+    verify_trace('capwire', 2, 'words', 300, 'capability wire observations')
     verify_trace('lerp', 4, 'words', 360, 'track observations')
     for provider, minimum in [('kind', 4), ('banks', 4), ('versions', 3), ('detached', 4),
                               ('fetch', 3), ('effective', 2), ('meter', 3)]:

@@ -331,3 +331,17 @@ if (name === 'change') {
   assert.deepEqual([...new Uint32Array(k.memory.buffer, ret + 16, 54)], values)
   console.log('Wasm matched', values.length, 'Rust look change observations')
 }
+
+if (name === 'capwire') {
+  const values = readFileSync(new URL('../oracle/base/capwire.txt', import.meta.url), 'utf8')
+    .trim().split(/\s+/).map(BigInt)
+  assert.equal(values.length, 300)
+  const view = new DataView(k.memory.buffer)
+  view.setUint32(ret + 8, ret + 16, true)
+  view.setUint32(ret + 12, 300, true)
+  new Uint8Array(k.memory.buffer, ret + 16, 300 * 8).fill(0xff)
+  assert.equal(k.laser_gc_capwire_trace(ret + 8, ret), 0)
+  assert.equal(new DataView(k.memory.buffer).getUint8(ret), 1)
+  assert.deepEqual([...new BigUint64Array(k.memory.buffer, ret + 16, 300)], values)
+  console.log('Wasm matched', values.length, 'Rust capability wire observations')
+}
