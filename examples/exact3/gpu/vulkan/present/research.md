@@ -287,3 +287,12 @@ The first automatic repro run stopped on an invalid native module name
 for queue-boundary.lsrk. The runner now emits queue_boundary.lsrk and
 uses the same identifier convention for all five files. No test was
 removed or counted from the rejected entry.
+
+## Vendor check in a staged checkout
+
+The root inventory compares the radix provider to the newest snapshot
+before copying the Vulkan directory. That copy omits the snapshot tree.
+The group therefore checks the recorded digest in the root runner's
+exact scratch location. Everywhere else it requires the latest published
+bytes. I ran the root inventory and checked a temporary staged copy. A
+one-byte edit to that copy failed the digest check.

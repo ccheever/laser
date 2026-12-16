@@ -23,9 +23,18 @@ def exports(src):
 
 
 def radix_source():
-    newest = max(p for p in Path("../../../base/snapshot").iterdir() if p.is_dir() and p.name.isdigit())
+    snapshots = Path("../../../base/snapshot")
     vendor, = Path("../vendor/base").glob("*/radix.lsrk")
     body = vendor.read_bytes()
+    if not snapshots.is_dir():
+        # The combined checker validates every vendor before copying
+        # just Vulkan to this directory. Verify the copy too.
+        staged = Path(os.environ["CARGO_TARGET_DIR"]).resolve() / "vulkan_join/checkout"
+        assert root == staged / "examples/exact3/gpu/vulkan/present", root
+        published = json.loads((root/"evidence.json").read_text())["policy"]["radix"]
+        assert faults.digest(body) == published["sha256"], vendor
+        return published["snapshot"], body
+    newest = max(p for p in snapshots.iterdir() if p.is_dir() and p.name.isdigit())
     assert body == (newest / "radix.lsrk").read_bytes(), (vendor, newest)
     return newest.name, body
 

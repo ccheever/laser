@@ -90,6 +90,6 @@ Linux-only Vulkan path in gpu-census require a supported machine.
 
 The differential Rust fragments have 1,390 lines. The benchmark adds
 52 Rust lines. The adapter has 457 Rust lines and 37 Python lines.
-The other 534 Python lines cover staging, observation, benchmarks,
+The other 543 Python lines cover staging, observation, benchmarks,
 manifests and integration. Generated bindings, vectors and pinned
 sources are excluded from these counts.
