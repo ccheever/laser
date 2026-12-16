@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+checks/body.lsrk	100	1	==	!=	refused	10	if n==start:
+checks/body.lsrk	130	1	last==0 or t[parent]==5 or ses_key_cmp(data:, a: t[last+1], b: t[p+1])<0	true	refused	13	if last==0 or t[parent]==5 or ses_key_cmp(data:, a: t[last+1], b: t[p+1])<0:
+checks/body.lsrk	149	1	data.len<s.len	true	refused	11	if data.len<s.len: return 1
+checks/body.lsrk	230	1	==	!=	refused	11	if i==s.len or s[i]!=125: return 14

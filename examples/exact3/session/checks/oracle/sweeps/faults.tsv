@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+checks/faults.lsrk	145	1	not	(removed)	refused	9	if not fetch: node=SES_CALL
+checks/faults.lsrk	182	1	t.len<SES_FIRST or t[5]==0	false	refused	12	if t.len<SES_FIRST or t[5]==0: return 0
+checks/faults.lsrk	219	1	<	<=	SURVIVED	7	if at<0: return SES_NONE
+checks/faults.lsrk	238	1	end<start or end>data.len	false	refused	9	if end<start or end>data.len: return false

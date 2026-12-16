@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+checks/payload.lsrk	15	1	t[p+2]==0 or t[p+7]!=0 or status>65535	false	refused	13	if t[p+2]==0 or t[p+7]!=0 or status>65535: return -2
+checks/payload.lsrk	15	1	>	>=	refused	8	if t[p+2]==0 or t[p+7]!=0 or status>65535: return -2
+checks/payload.lsrk	28	1	slot==0	true	refused	11	if slot==0: slot=3
+checks/payload.lsrk	31	1	>	>=	refused	13	if next>4294967295 or end>4294967295: return -2
+checks/payload.lsrk	31	1	>	>=	refused	10	if next>4294967295 or end>4294967295: return -2
+checks/payload.lsrk	55	1	count==SES_NONE or written>=count	true	refused	10	if count==SES_NONE or written>=count: return false
+checks/payload.lsrk	59	1	or	and	refused	12	if end>as_u64(rows[slot+6])+as_u64(rows[slot+2]) or end>as_u64(data.len): return false
+checks/payload.lsrk	72	1	or	and	refused	11	if count==SES_NONE or count!=rows[slot+5]: return 18446744073709551615
+checks/payload.lsrk	72	1	==	!=	refused	11	if count==SES_NONE or count!=rows[slot+5]: return 18446744073709551615
+checks/payload.lsrk	72	1	!=	==	refused	10	if count==SES_NONE or count!=rows[slot+5]: return 18446744073709551615
+checks/payload.lsrk	81	1	false	true	refused	9	if slot<3 or as_u64(slot)+9>as_u64(rows.len): return false
+checks/payload.lsrk	82	1	rows[slot+4]==SES_NONE	true	refused	10	if rows[slot+4]==SES_NONE: return false

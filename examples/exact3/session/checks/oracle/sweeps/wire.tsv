@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+checks/wire.lsrk	42	1	code==25	false	refused	10	if code==25: return ses_append(edit dst:, pos:, data: b"invalid escape")
+checks/wire.lsrk	70	1	==	!=	refused	14	if n==SES_NONE: return -1
+checks/wire.lsrk	72	1	==	!=	refused	13	if code==12: return ses_append(edit dst:, pos:, data: b"trailing characters after JSON value")
+checks/wire.lsrk	131	1	==	!=	refused	13	if n== -1 or n>=8589934592: return n

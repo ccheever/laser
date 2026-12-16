@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+checks/failure.lsrk	11	1	kind==3	false	refused	10	if kind==3: return ses_append(edit dst:, pos:, data: b"Status")
+checks/failure.lsrk	11	1	==	!=	refused	14	if kind==3: return ses_append(edit dst:, pos:, data: b"Status")
+checks/failure.lsrk	20	1	kind>7 or base_validate(name)!=as_u64(name.len)	true	refused	9	if kind>7 or base_validate(name)!=as_u64(name.len): return -2
+checks/failure.lsrk	24	1	kind>=5	true	refused	10	if kind>=5:

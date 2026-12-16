@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+checks/debug.lsrk	5	1	true	false	refused	10	return cs_type_word(id: 0, ranges: ranges.as_slice(), text:, quote: true, at: 0, edit dst:)
+checks/debug.lsrk	8	1	byte==39	true	refused	6	if byte==39: return cs_bytes(edit dst:, pos: 0, src: b"\\'")
+checks/debug.lsrk	9	1	byte==34	false	refused	7	if byte==34: return cs_bytes(edit dst:, pos: 0, src: b"\x22")
+checks/debug.lsrk	9	1	byte==34	true	refused	9	if byte==34: return cs_bytes(edit dst:, pos: 0, src: b"\x22")
