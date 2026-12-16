@@ -1,4 +1,4 @@
-fn sw_receive(from: &mut impl std::io::BufRead, fields: &mut [u32;15]) -> std::io::Result<Option<serde_json::Value>> {
+fn sw_receive(from: &mut impl std::io::BufRead, fields: &mut [u32;15], text: &mut Vec<u8>, payload: &mut k::SwPayload) -> std::io::Result<Option<serde_json::Value>> {
     use std::io::{Error, ErrorKind};
     let mut line=Vec::new();
     loop {
@@ -23,10 +23,37 @@ fn sw_receive(from: &mut impl std::io::BufRead, fields: &mut [u32;15]) -> std::i
             _=>unreachable!()
         }
     }
-    let valid=k::sw_fields(&line, fields).unwrap();
+    text.resize(line.len(), 0);
+    let valid=k::sw_payload(&line, fields, text, payload).unwrap();
     let value=serde_json::from_slice(&line)?;
     if !valid {
         return Err(Error::new(ErrorKind::InvalidData,"Invalid web helper reply"));
     }
     Ok(Some(value))
+}
+
+fn sw_value(number: k::SwNumber) -> Option<u64> {
+    (number.present != 0).then_some(number.value)
+}
+fn sw_text(text: &[u8], span: k::SwText) -> Option<&str> {
+    (span.start != 0).then(|| {
+        let start = span.start as usize;
+        std::str::from_utf8(&text[start..start + span.size as usize]).unwrap()
+    })
+}
+
+fn sw_answer(payload: k::SwPayload, value: serde_json::Value) -> serde_json::Result<Answer> {
+    let answer = match payload.answer {
+        1 => Answered::Closed,
+        2 => Answered::Revisions,
+        3 => Answered::Relaunched,
+        _ => return serde_json::from_value(value),
+    };
+    Ok(Answer {
+        at: Revisions {
+            applied: payload.applied.value,
+            presented: payload.presented.value,
+        },
+        result: Ok(answer),
+    })
 }

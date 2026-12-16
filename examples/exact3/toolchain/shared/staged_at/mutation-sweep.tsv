@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+shared/staged_at/xtc_staged_at.lsrk	7	1	>=	>	refused	1	requires directory>=1 and temp_name>=1 and active<=1
+shared/staged_at/xtc_staged_at.lsrk	7	1	<=	<	refused	2	requires directory>=1 and temp_name>=1 and active<=1
+shared/staged_at/xtc_staged_at.lsrk	7	1	and	or	refused	1	requires directory>=1 and temp_name>=1 and active<=1
+shared/staged_at/xtc_staged_at.lsrk	13	1	row.active==0	true	refused	1	if row.active==0: return 0
+shared/staged_at/xtc_staged_at.lsrk	13	1	row.active==0	false	refused	1	if row.active==0: return 0
+shared/staged_at/xtc_staged_at.lsrk	13	1	==	!=	refused	1	if row.active==0: return 0

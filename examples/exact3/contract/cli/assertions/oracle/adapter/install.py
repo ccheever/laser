@@ -21,28 +21,30 @@ def install(work,rust):
     vn=splice(read('vnext'),'pub(crate) fn format_value','fn eval_code','format.rs')
     vn+='\n'+(here/'value.rs').read_text()+'\n'+(here/'payload.rs').read_text()
     vn=splice(vn,"pub(crate) struct PureAssertScope","    fn executable","derive.rs")
-    vn=vn.replace("self.sources.paths().get(span.source_id as usize)?","&self.sources.paths()[source_id(self.sources,2,span.source_id)?]")
     vn=vn[:vn.index('fn eval_code')]+vn[vn.index('pub(crate) fn assert_err'):]
     vn=splice(vn,'/// Evaluate all top-level','/// Export all source-resident','asserts.rs')
     vn=splice(vn,'pub fn previews_json','/// Answer','preview.rs')
     vn+='\n'+(here/'preview_input.rs').read_text()
     vn=splice(vn,'pub fn why_path_json','struct ProvenanceCtx','query.rs')
+    vn=splice(vn,'struct ProvenanceCtx','fn collect_why_matches','provenance.rs')
+    vn=vn.replace("Option<&ProvenanceCtx<'_>>","Option<&PathLoans<'_>>")
     vn=splice(vn,'fn component_blast_radius','fn collect_ident_refs','why.rs')
     edges=(here/'edges.rs').read_text()
     edges=edges[:edges.index('    for (name,components)')]+"""    for p in &c.provides {
-        for component in injectors.get(&p.name) {edge(4,&p.name,component);}
+        for component in injectors.get(2,&p.name) {edge(4,&p.name,component);}
     }
 """+edges[edges.index('    let names ='):]
     vn+='\n'+edges+'\n'+(here/'links.rs').read_text()
     vn=vn.replace('&BTreeMap<String,Vec<String>>',"&WhyLinks<'_>")
     vn=vn.replace('use std::collections::{BTreeMap, BTreeSet};','use std::collections::BTreeSet;')
-    vn=vn[:vn.index('    // Precompute cross-file')]+"""    let providers_of=WhyLinks::new(file.components.iter().flat_map(|c|
-        c.provides.iter().map(move |p|(p.name.as_str(),c.name.as_str()))));
-    let injectors_of=WhyLinks::new(file.components.iter().flat_map(|c|
-        c.injects.iter().map(move |p|(p.name.as_str(),c.name.as_str()))));
+    vn=vn[:vn.index('    // Precompute cross-file')]+"""    let providers_of=WhyLinks::new(&file.components,true);
+    let injectors_of=WhyLinks::new(&file.components,false);
 """ +vn[vn.index('    // Top-level `fn`.'):]
-    for recv in ['providers_of.get(&inj.name)','injectors_of.get(&b.name)']:
-        vn=vn.replace(recv+'.cloned().unwrap_or_default()',recv)
+    for recv,mode,count in [('providers_of.get(&inj.name)',0,1),('injectors_of.get(&b.name)',1,2)]:
+        old=recv+'.cloned().unwrap_or_default()'
+        assert vn.count(old)==count
+        vn=vn.replace(old,recv.replace('get(',f'get({mode},'))
+    assert 'ProvenanceCtx' not in vn and '.strip_prefix(' not in vn
 
     vn=splice(vn,'fn collect_ident_refs','fn stmts_assign','matches.rs')
     vn+='\n'+(here/'refs_input.rs').read_text()

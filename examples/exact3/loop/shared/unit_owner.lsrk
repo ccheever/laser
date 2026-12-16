@@ -1,0 +1,89 @@
+// The owner map of loop/src/units.rs in K: Units::owner_by_directory and
+// Units::owner. Rust collects every local package into a HashMap from its
+// directory to its name, then finds the package whose directory most
+// closely contains a path.
+//
+// The map projection: two span words (start<<32|count) per local package
+// in name order over one text, its directory then its name. The table is
+// open addressing over at least 2*packages+1 u32 slots, each zero or one
+// plus a package position. Packages that share a directory leave it to the
+// last in name order, as the HashMap keeps the last insert.
+
+const LO_OWNER_TOP: u64=0x8000000000000000
+
+fn lo_owner_fits(text: Slice[u8], word: u64) -> bool:
+	let start=word>>32
+	let count=word&0xffffffff
+	return start<=as_u64(text.len) and count<=as_u64(text.len)-start
+
+// The slot that holds dir or the first empty slot on its probe, after an
+// FNV-1a hash and linear probing. slots.len when every slot is taken by
+// another directory, slots.len+1 when an entry is not a package of pairs
+// or names a span outside text.
+fn lo_owner_slot(dir: Slice[u8], pairs: Slice[u64], text: Slice[u8], slots: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if slots.len==0: return 1
+	var hash: u32=2166136261
+	for i in 0..<dir.len:
+		hash=(hash^as_u32(dir[i]))*%16777619
+	var slot=hash%slots.len
+	for i in 0..<slots.len:
+		let entry=slots[slot]
+		if entry==0: return slot
+		if entry>pairs.len/2: return slots.len+1
+		let key=pairs[2*(entry-1)]
+		if not lo_owner_fits(text:, word: key): return slots.len+1
+		if dir.len==as_u32(key) and text.eq_at(as_u32(key>>32), dir): return slot
+		slot+=1
+		if slot==slots.len: slot=0
+	return slots.len
+
+// The entry for dir: 0 when absent, one plus the owning package position,
+// or 0xffffffff for a table lo_owner_build did not write over pairs and text.
+fn lo_owner_entry(dir: Slice[u8], pairs: Slice[u64], text: Slice[u8], slots: Slice[u32]) -> u32:
+	let slot=lo_owner_slot(dir:, pairs:, text:, slots:)
+	if slot>slots.len: return 0xffffffff
+	if slot==slots.len: return 0
+	return slots[slot]
+
+// Fill slots from the map projection. Returns the slot count the table
+// needs, 2*packages+1; when slots is shorter it is left untouched. Refuses
+// with TOP alone for an odd or oversized pair count and TOP|i+1 for a word
+// i outside text, writing nothing.
+pub fn lo_owner_build(pairs: Slice[u64], text: Slice[u8], edit slots: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	if pairs.len%2!=0 or pairs.len>0x7ffffffe: return LO_OWNER_TOP
+	for i in 0..<pairs.len:
+		if not lo_owner_fits(text:, word: pairs[i]): return LO_OWNER_TOP|as_u64(i+1)
+	let need=as_u64(pairs.len)+1
+	if need>as_u64(slots.len): return need
+	for i in 0..<slots.len:
+		slots[i]=0
+	for p in 0..<pairs.len/2:
+		let key=pairs[2*p]
+		let slot=lo_owner_slot(dir: text.tail(as_u32(key>>32)).take(as_u32(key)), pairs:, text:, slots:)
+		slots[slot]=p+1
+	return need
+
+// The package whose directory most closely contains path, as Units::owner:
+// path itself, then each prefix before a slash from the longest, then the
+// root "". The high half counts the directories tested, as the
+// path_checks counter of Units::owner; the low half is one plus the
+// owning package position, or 0. All ones when slots is not a table
+// lo_owner_build wrote over pairs and text, or a path too long to count.
+pub fn lo_owner_find(path: Slice[u8], pairs: Slice[u64], text: Slice[u8], slots: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	if path.len>0xfffffffd: return 0xffffffffffffffff
+	var checks: u64=1
+	var entry=lo_owner_entry(dir: path, pairs:, text:, slots:)
+	var end=path.len
+	while entry==0 and end>0:
+		end-=1
+		if path[end]==47:
+			checks+=1
+			entry=lo_owner_entry(dir: path.take(end), pairs:, text:, slots:)
+	if entry==0:
+		checks+=1
+		entry=lo_owner_entry(dir: b"", pairs:, text:, slots:)
+	if entry==0xffffffff: return 0xffffffffffffffff
+	return (checks<<32)|as_u64(entry)

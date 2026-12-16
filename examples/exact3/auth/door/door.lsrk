@@ -1,3 +1,4 @@
+from "types.lsrk" import AdDrain, AdMove, AdRevision
 // Stage tags use the public Phase order with a private sixth stage for a
 // released partition that this door may retry. Only a shown engine is lent.
 const AD_OUTSIDE: u32=0
@@ -63,8 +64,7 @@ pub fn ad_source(name: Slice[u8]) -> u32:
 	if name.len==12 and name.eq_at(0, b"exactSignOut"): return 3
 	return 0
 
-@export_abi
-pub fn ad_take(issued, current: u64) -> bool:
+fn ad_take(issued, current: u64) -> bool:
 	return issued==current
 
 @export_abi
@@ -145,21 +145,41 @@ pub fn ad_enter(state: u32) -> bool:
 // The stamp is [login, verified revision, opened revision]. A failed
 // follow preserves both revisions. Enter atomically copies verified to
 // opened, including on the outside path. Return 2 for a contended lease.
+// Rust loans describe opaque values in arrival order. K compacts a
+// window in place into stable source/destination moves. Carry both wide
+// cursors between windows so a deletion can move the next window left.
 @export_abi
-pub fn ad_revision(edit stamp: Slice[u64], event: u32, value: u64, ok, busy: bool) -> u32:
-	if stamp.len!=3: return 0
+pub fn ad_filter(edit job: AdDrain, edit rows: Slice[AdMove], current: u64) -> u32:
+	facets fuel
+	if job.written>job.read or as_u64(rows.len)>18446744073709551615-job.read: return 4294967295
+	var n: u32=0
+	for i in 0..<rows.len:
+		let gen=rows[i].generation
+		if ad_take(issued: gen, current:):
+			rows[n]=AdMove(generation: gen, source: job.read, target: job.written)
+			job.written+=1
+			n+=1
+		job.read+=1
+	return n
+
+// K captures revision and contention together. Returning a busy read
+// must preserve the last successfully verified revision.
+@export_abi
+pub fn ad_observe(edit stamp: AdRevision, event: u32, value: u64, ok, busy: bool) -> u32:
 	if event==0:
-		stamp[0]=0
-		stamp[1]=value
-		stamp[2]=value
+		stamp.login=0
+		stamp.verified=value
+		stamp.opened=value
+		stamp.busy=false
 		return 1
 	if event==1:
+		stamp.busy=busy
 		if busy: return 2
-		if ok: stamp[1]=value
+		if ok: stamp.verified=value
 		return 1
 	if event==2:
-		stamp[0]=value
-		stamp[2]=stamp[1]
+		stamp.login=value
+		stamp.opened=stamp.verified
 		return 1
 	return 0
 

@@ -12,7 +12,11 @@ pub fn host_timing(enabled: bool, previous: u32, ok: bool) -> u32:
 fn host_ms(edit w: HostWriter, edit dst: Slice[u8], seconds: f64) -> bool:
 	facets no_gc, fuel
 	let scale: f64=1000.0
-	let n=base_display(bits: f64_to_bits(seconds*scale), single: false, json: true, edit dst: dst.tail_mut(w.at))
+	// serde_json maps a nonfinite Number to null, including scale overflow.
+	let bits=f64_to_bits(seconds*scale)
+	let exponent=(bits>>52)&2047
+	if exponent==2047: return host_write(edit w:, edit dst:, s: b"null")
+	let n=base_display(bits:, single: false, json: true, edit dst: dst.tail_mut(w.at))
 	return host_advance(edit w:, n:)
 
 pub fn host_timing_json(stage, work: Slice[u8], elapsed, epoch: f64, edit dst: Slice[u8]) -> i64:

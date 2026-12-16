@@ -151,6 +151,10 @@ fn main() {
     bake::refresh_case(bake::BakedSession::boot(clock_plan,NoData,Default::default()).unwrap());
     let mut memo=memo_session();
     for x in [0,1,2,6,7,0xdeadbeef,0x2468ace,0x77777777] {
+        for op in 0..3 {
+            bake::lease_case(&mut memo,x,op,exact_plan::Value::Number(f64::from_bits(x as u64)));
+            bake::lease_case(&mut memo,x,op,exact_plan::Value::some(exact_plan::Value::list(vec![exact_plan::Value::str("a\0é"),exact_plan::Value::Number(f64::NEG_INFINITY)])));
+        }
         for turns in 0..9 {bake::memo_case(&mut memo,x,turns);}
     }
     for bits in 0..8 {

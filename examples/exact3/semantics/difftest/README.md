@@ -69,24 +69,24 @@ The new modules borrow arenas or slices from the caller. A record can
 cross a module boundary without flattening. Stage `shared.lsrk` and the
 implementation files from `shared/` as siblings. Import each record
 from its defining file. The 42 original layouts remain unchanged.
-Use [the module checks](shared/checks.tsv) to trace each publication.
+Use [the module checks](shared/checks.tsv) to trace each publication
+and [the current probes](shared/probes.tsv) for isolated rebuilds.
 A tested K API can still have Rust callers waiting to migrate.
 
 ## Implemented boundary
 
 The lead owns all ten groups. The [aggregate](aggregate.csv) covers
 all 41 files and keeps the paths relative to the owning group's table.
-Six sources are complete at rung 2, covering 937 physical lines. They
-are rng, state_path, census, mirror, shrink and gen/reads. The other
-28 source files have partial implementations. The Rust suite
+Seven sources are complete at rung 2, covering 1,076 physical lines. They
+are rng, state_path, census, mirror, shrink, gen/reads and gen/nav. The other
+27 source files have partial implementations. The Rust suite
 still requires the compiler, execution engine, host and Lean providers.
-[REPORT.md](REPORT.md) records the failed integration and all other
-counts. See the [lead ledger](coverage.csv), [evidence](evidence.json)
+[REPORT.md](REPORT.md) records the suites that fail in both implementations. See the [lead ledger](coverage.csv), [evidence](evidence.json)
 and [study](research.md) for the initial group.
 
 | Group | K behavior available to callers | Remaining Rust work |
 |---|---|---|
-| [Generate](generate/README.md) | Weighted choices, read closure, writes, stale paths and snapshot emission | Recursive generator state, printing and compilation retries |
+| [Generate](generate/README.md) | Weighted choices, read tracking, snapshots and navigation generation | Recursive generator state, printing and compilation retries |
 | [Driver](driver/README.md) | Canonical value and string rendering and source hash | Session, events, host answers and transcript |
 | [Scripts](scripts/README.md) | Launch key, step tests and mutation clock | Bun and JSON, test expansion and live settlement |
 | [Properties](properties/README.md) | Step fields, predicate actions and eligible frames | Formula evaluation, histories, syntax checks and printing |
@@ -190,6 +190,11 @@ command runs every group independently, saving the lead integration
 for last. It writes exit codes to combined.json even after a failure.
 It regenerates aggregate.csv from the per-writer coverage ledgers.
 
+Laser test reports must contain a complete entry for the requested
+file. Every listed test must run, and its status must agree with the
+summary counts. Seeded faults must fail an actual test. An invalidated
+entry or compilation error fails the check.
+
 The lead check compiles the original Rust bodies, re-harvests cases,
 checks byte identity, runs generated comparisons, builds the K libraries
 with Lean, tests native optimized, sanitizer and Pilot arms, executes
@@ -199,8 +204,13 @@ checks the live Lean state-path and fresh gate refusal tests. It also
 compares the full fresh gate derivation with the committed recording.
 It runs the full opt-in suite separately, checks all seven public RNG
 methods on the captured streams, compares both real command binaries,
-and repeats failing suites with stock Rust. Integration failures appear
-in evidence.json and give a nonzero exit. The k command builds all groups
+and runs the default and opt-in suites against stock Rust. Both copies
+must finish with the same exit status, names, pass counts, ignored tests
+and failures by name. A difference, incomplete run or failed independent
+check gives a nonzero exit. The raw Cargo failures remain in evidence.json.
+Only a green suite qualifies for rung 3.
+
+The k command builds all groups
 and replays saved data without the Rust tree. The bench command prints
 paired samples for a million changing bounded draws.
 
@@ -241,12 +251,12 @@ kmutate shared/strings.lsrk --root . --run 'python3 -B oracle/seams.py strings m
 kmutate generate/reads.lsrk --root . --run './generate/check.sh mutate' --max 500 --timeout 20
 ```
 
-The ten groups have 3,155 K implementation lines. The shared modules
+The ten groups have 3,334 K implementation lines. The shared modules
 add 2,616 implementation lines, 2,249 K test lines and the unchanged
-292-line schema. The unchanged vendor sources total 8,385 K lines.
-Excluded root scaffolding includes 392 Rust adapter and control lines, another
-941 Rust lines under oracle, 1,471 Python, 270 K, 32 JavaScript
+292-line schema. The unchanged vendor sources total 8,566 K lines.
+Excluded root scaffolding includes 425 Rust adapter and control lines, another
+946 Rust lines under oracle, 1,658 Python, 270 K, 32 JavaScript
 and 32 shell lines.
 The Python scripts handle staging, oracle extraction, comparisons,
 publication checks and accounting. See the [generator](generate/README.md)
-for the new read harness. Generated bindings and vector data are excluded.
+for the read and navigation harnesses. Generated bindings and vector data are excluded.

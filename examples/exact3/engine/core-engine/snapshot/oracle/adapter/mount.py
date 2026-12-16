@@ -65,23 +65,32 @@ def snapshot(text, splice, snippet):
                 snap_entries.push((v[0],keys,view));
             }
 ''')
-    text=splice(text,'        let mut core_to_kernel','        let mut live_overrides','')
+    text=splice(text,'        let mut core_to_kernel','        let mut strings =','')
+    text=text.replace('if !builder.ops.is_empty() {','let ops=builder.batch()?;\n    if !ops.is_empty() {')
+    text=text.replace('tree.apply(&builder.ops)','tree.apply(&ops)')
+    text=text.replace('        if !live_overrides.is_empty()', '        let live_overrides=builder.batch()?;\n        if !live_overrides.is_empty()')
     text=splice(text,'            let _ = tree.apply(&live_overrides);','\n    }\n}', '''            tree.apply(&live_overrides).map_err(|e|format!("live override apply failed: {e}"))?;
         }
-        accepted(builder.sites.k.get_mut().publish(0,false,!builder.ops.is_empty()))?;
+        accepted(builder.sites.k.borrow_mut().publish(0,false,!ops.is_empty() || !live_overrides.is_empty()))?;
         let sites=builder.sites;
         Ok(DevStyleSnapshot {plan:authored_arc,tree,sites,eval})''')
-    text=splice(text,'    let mut core_to_kernel','\n}', '''    accepted(builder.sites.k.get_mut().publish(0,true,!builder.ops.is_empty()))?;
+    text=splice(text,'    let mut core_to_kernel','\n}', '''    accepted(builder.sites.k.borrow_mut().publish(0,true,!ops.is_empty()))?;
     Ok(DevStyleSnapshot {plan:Arc::clone(plan),tree,sites:builder.sites,eval})''')
     return text
 
 
-def builder(text,splice):
+def builder(text,splice,snippet):
     text=splice(text,'    pub(super) next_id:', '    keyframes: bridge::KeyframesTable,','    pub(super) sites: Projection,\n')
-    text=splice(text,'            next_id: 1,','            keyframes: bridge::keyframes(plan),','            sites: Projection::new()?,\n')
+    text=splice(text,'            next_id: 1,','            keyframes: bridge::keyframes(plan),','            sites: Projection::new(eval)?,\n')
     text=splice(text,'        }\n    }\n\n    fn alloc','    pub(super) fn build_roots','        })\n    }\n\n')
     text=text.replace('-> Self {\n        Self {','-> Build<Self> {\n        Ok(Self {')
-    text=text.replace('caller_frames: Vec<Rc<DevFrame>>','caller_frames: u32')
+    text=splice(text,'struct DevSlotLink {',"impl<'a> Builder",'')
+    text=text.replace('pub(super) ops: Vec<Op>,','payloads: Vec<Option<Op>>,').replace(
+        '            ops: Vec::new(),','            payloads: Vec::new(),')
+    text=text.replace('    pub(super) fn build_roots',snippet('ops')+'    pub(super) fn build_roots')
+    text=text.replace('        let mut slot_links = Vec::new();\n','').replace('&mut slot_links,','0,')
+    text=text.replace('slot_links: &mut Vec<DevSlotLink>','slot_links: u32')
+    text=re.sub(r'self.ops.push\((Op::.*?})\);',r'self.emit(\1)?;',text,flags=re.S)
     text=text.replace('frames: &mut Vec<Rc<DevFrame>>','frames: u32')
     text=text.replace('fn build_roots(&mut self) {\n        let mut frames = Vec::new();','fn build_roots(&mut self) -> Build<()> {')
     text=text.replace('None, None, &mut frames,','None, None, 0,').replace('0, None);','0, None)?;')
@@ -92,12 +101,15 @@ def builder(text,splice):
 ''')
     text=text.replace('args.insert(prop_id.0, arg.expr);','self.sites.code(child,prop_id.0,arg.expr)?;')
     text=text.replace('values.insert(prop_id.0, val);','self.sites.bind(child,6,prop_id.0,val)?;')
-    text=splice(text,'                    let caller_frames = slot_arm','                    slot_links.push','''                    let caller_frames=frames;
+    text=splice(text,'                    let caller_frames = slot_arm','                    let children = self.collect_children','''                    let slot_links=handle(self.sites.k.borrow_mut().enter(
+                        0,slot_links,u.def.0,slot_arm.map_or(0,|a|a.0),slot_arm.is_some() as u32,
+                        frames,use_id.map_or(0,|u|u.0),use_id.is_some() as u32))?;
                     let frames=child;
                     self.init_arm_slots(def.arm, frames)?;
 ''')
-    text=text.replace('let mut caller_frames = slot_links[pos].caller_frames.clone();','let caller_frames=slot_links[pos].caller_frames;')
-    text=text.replace('&mut caller_frames,','caller_frames,').replace('                        Some(cid),\n                    );','                        Some(cid),\n                    )?;').replace('                                caller_use,\n                            );','                                caller_use,\n                            )?;')
+    text=text.replace('                        Some(cid),\n                    );','                        Some(cid),\n                    )?;')
+    text=text.replace('                    slot_links.pop();\n','')
+    text=splice(text,'                    if let Some(pos) = slot_links.iter().rposition','\n                }',snippet('link').rstrip())
     text=text.replace('        out\n    }','        Ok(out)\n    }')
     text=text.replace('fn init_arm_slots(&self, arm: ArmsId, frames: &mut [Rc<DevFrame>]) {','fn init_arm_slots(&mut self, arm: ArmsId, frames:u32) -> Build<()> {')
     text=splice(text,'                let frame = frames','    fn emit_region','''                self.sites.bind(frames,4,sid.0,v)?;
@@ -120,13 +132,10 @@ def builder(text,splice):
                 'let frames=self.sites.frame(frames,1,region_id.0,index,Some(item.clone()),Some((key,key_value)),0,0)?;',text,flags=re.S)
     text=text.replace('    }\n\n    fn eval_row_key(\n        &self,','        Ok(())\n    }\n\n    fn eval_row_key(\n        &mut self,')
     text=text.replace(') -> (String, Value) {',') -> Build<(String, Value)> {')
-    text=splice(text,'            frames.push(Rc::new(DevFrame::Row','            key=self.eval','''            let frames=self.sites.frame(frames,1,region_id.0,index,Some(item.clone()),Some((String::new(),Value::Unit)),0,0)?;
-''')
-    text=text.replace('            (name,value)','            Ok((name,value))').replace('            (String::from_utf8','            Ok((String::from_utf8').replace('Value::Number(index as f64))\n','Value::Number(index as f64)))\n')
     text=text.replace('r.key, item, index, frames);','r.key, item, index, frames)?;')
     text=re.sub(r'\n +frames.pop\(\);','',text)
     text=re.sub(r'(self.init_arm_slots\((?:row_)?arm, frames\));',r'\1?;',text)
-    text=text.replace('let id = self.alloc();','let id=handle(self.sites.k.get_mut().mount(0,node_id.0,frames,parent_tuple))?;')
+    text=text.replace('let id = self.alloc();','let id=handle(self.sites.k.borrow_mut().mount(0,node_id.0,frames,parent_tuple))?;')
     text=text.replace('self.tokens.insert((id,style_id),(names_vec,text));','self.sites.put_token(id,style_id,names_vec,text)?;')
     text=re.sub(r'self.journal\s+.push\((format!\(.*\))\);',r'self.sites.note(\1)?;',text)
     text=re.sub(r'self.journal.extend\((self.keyframes.resolve\(.*?\))\);',r'for msg in \1 {self.sites.note(msg)?;}',text)
@@ -136,19 +145,20 @@ def builder(text,splice):
         })();
         bridge::set_tuple(prev_tuple);
         applied?;''')
-    text=splice(text,'        self.tuples.insert','        let children = if node_type','''        accepted(self.sites.k.get_mut().set_tuple(0,id,tuple))?;
+    text=splice(text,'        self.tuples.insert','        let children = if node_type','''        accepted(self.sites.k.borrow_mut().set_tuple(0,id,tuple))?;
 
 ''')
     text=text.replace('        };\n        if !children.is_empty()', '        }?;\n        if !children.is_empty()').replace('        id\n    }','        Ok(id)\n    }')
-    text=splice(text,'            self.collections.insert','        if !items.is_empty()','''            accepted(self.sites.k.get_mut().list_begin(0,list_view,0))?;
+    text=splice(text,'            self.collections.insert','        if !items.is_empty()','''            accepted(self.sites.k.borrow_mut().list_begin(0,list_view,0))?;
             return Ok(Vec::new());
         };
-        accepted(self.sites.k.get_mut().list_begin(0,list_view,word(items.len())?))?;
+        accepted(self.sites.k.borrow_mut().list_begin(0,list_view,word(items.len())?))?;
         let Some(row_arm)=r.arms.iter().next() else {return Ok(Vec::new())};
 ''')
     text=text.replace('        let mut rows = Vec::with_capacity(cap);\n','')
-    text=text.replace('rows.push(SsrCollectionRow { index, root });','accepted(self.sites.k.get_mut().list_add(0,list_view,word(index)?,root))?;')
+    text=text.replace('rows.push(SsrCollectionRow { index, root });','accepted(self.sites.k.borrow_mut().list_add(0,list_view,word(index)?,root))?;')
     text=splice(text,'        self.collections.insert','\n    }','        Ok(children)')
     text=re.sub(r'(self.collect_children\(None, Some\(\w+\), frames, slot_links, tuple, use_id\));',r'\1?;',text)
-    text=re.sub(r'(eval_in\(self.plan,\s*[^,\n]+,\s*)frames\)',r'\1Some((&self.sites,frames)))',text)
+    text,count=re.subn(r'(eval_in\(self.plan,\s*[^,\n]+,\s*)frames\)',r'\1Some((&self.sites,frames)))',text)
+    assert count==7, 'expected every builder evaluation to borrow the mounted leaf'
     return text

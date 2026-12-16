@@ -1,0 +1,911 @@
+pub fn test_run_0() -> bool:
+	var r:FixedArray[i32,4]=fixed_new()
+	if not ct_setup(edit rover:r.as_mut_slice()): return false
+	if r[0]!=-24 or r[1]!=72 or r[2]!=-24 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:1,stride:8)!=3: return false
+	if r[0]!=-16 or r[1]!=72 or r[2]!=-16 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:8)!=0: return false
+	if r[0]!=-16 or r[1]!=72 or r[2]!=-16 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:8)!=0: return false
+	if r[0]!=-16 or r[1]!=72 or r[2]!=-16 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:8)!=0: return false
+	if r[0]!=-16 or r[1]!=72 or r[2]!=-16 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:8)!=0: return false
+	if r[0]!=-16 or r[1]!=72 or r[2]!=-16 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:8)!=0: return false
+	if r[0]!=-16 or r[1]!=72 or r[2]!=-16 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:8)!=0: return false
+	if r[0]!=-16 or r[1]!=72 or r[2]!=-16 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:8)!=0: return false
+	if r[0]!=-16 or r[1]!=72 or r[2]!=-16 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:8)!=0: return false
+	if r[0]!=-16 or r[1]!=72 or r[2]!=-16 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:8,stride:8)!=3: return false
+	if r[0]!=-16 or r[1]!=64 or r[2]!=-16 or r[3]!=64: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:8,stride:8)!=3: return false
+	if r[0]!=-16 or r[1]!=56 or r[2]!=-16 or r[3]!=56: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:8,stride:8)!=3: return false
+	if r[0]!=-16 or r[1]!=48 or r[2]!=-16 or r[3]!=48: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:8,stride:8)!=3: return false
+	if r[0]!=-16 or r[1]!=40 or r[2]!=-16 or r[3]!=40: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:4,stride:8)!=3: return false
+	if r[0]!=-16 or r[1]!=48 or r[2]!=-16 or r[3]!=48: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:2,stride:8)!=3: return false
+	if r[0]!=-24 or r[1]!=48 or r[2]!=-24 or r[3]!=48: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:15,stride:8)!=0: return false
+	if r[0]!=-24 or r[1]!=48 or r[2]!=-24 or r[3]!=48: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:14,stride:8)!=3: return false
+	if r[0]!=-32 or r[1]!=48 or r[2]!=-32 or r[3]!=48: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:13,stride:8)!=3: return false
+	if r[0]!=-24 or r[1]!=48 or r[2]!=-24 or r[3]!=48: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:8,stride:8)!=3: return false
+	if r[0]!=-24 or r[1]!=40 or r[2]!=-24 or r[3]!=40: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:12,stride:8)!=0: return false
+	if r[0]!=-24 or r[1]!=40 or r[2]!=-24 or r[3]!=40: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:8)!=0: return false
+	if r[0]!=-24 or r[1]!=40 or r[2]!=-24 or r[3]!=40: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:10,stride:8)!=3: return false
+	if r[0]!=-32 or r[1]!=32 or r[2]!=-32 or r[3]!=32: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:3,stride:8)!=0: return false
+	if r[0]!=-32 or r[1]!=32 or r[2]!=-32 or r[3]!=32: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:10,stride:8)!=3: return false
+	if r[0]!=-40 or r[1]!=24 or r[2]!=-40 or r[3]!=24: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:8)!=0: return false
+	if r[0]!=-40 or r[1]!=24 or r[2]!=-40 or r[3]!=24: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:4,stride:8)!=3: return false
+	if r[0]!=-40 or r[1]!=32 or r[2]!=-40 or r[3]!=32: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:5,stride:8)!=3: return false
+	if r[0]!=-32 or r[1]!=40 or r[2]!=-32 or r[3]!=40: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:11,stride:8)!=3: return false
+	if r[0]!=-32 or r[1]!=32 or r[2]!=-32 or r[3]!=32: return false
+	return true
+pub fn test_run_1() -> bool:
+	var r:FixedArray[i32,4]=fixed_new()
+	if not ct_setup(edit rover:r.as_mut_slice()): return false
+	if r[0]!=-24 or r[1]!=72 or r[2]!=-24 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:1,stride:48)!=2: return false
+	if r[0]!=-16 or r[1]!=72 or r[2]!=24 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:48)!=2: return false
+	if r[0]!=-8 or r[1]!=72 or r[2]!=24 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:48)!=2: return false
+	if r[0]!=0 or r[1]!=72 or r[2]!=24 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:48)!=2: return false
+	if r[0]!=8 or r[1]!=72 or r[2]!=24 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:48)!=2: return false
+	if r[0]!=16 or r[1]!=72 or r[2]!=24 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:48)!=3: return false
+	if r[0]!=24 or r[1]!=72 or r[2]!=24 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:48)!=0: return false
+	if r[0]!=24 or r[1]!=72 or r[2]!=24 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:48)!=0: return false
+	if r[0]!=24 or r[1]!=72 or r[2]!=24 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:48)!=0: return false
+	if r[0]!=24 or r[1]!=72 or r[2]!=24 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:8,stride:48)!=2: return false
+	if r[0]!=24 or r[1]!=64 or r[2]!=24 or r[3]!=24: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:8,stride:48)!=2: return false
+	if r[0]!=24 or r[1]!=56 or r[2]!=24 or r[3]!=-24: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:8,stride:48)!=2: return false
+	if r[0]!=24 or r[1]!=48 or r[2]!=24 or r[3]!=-72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:8,stride:48)!=2: return false
+	if r[0]!=24 or r[1]!=40 or r[2]!=24 or r[3]!=-120: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:4,stride:48)!=2: return false
+	if r[0]!=24 or r[1]!=32 or r[2]!=24 or r[3]!=-72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:2,stride:48)!=2: return false
+	if r[0]!=16 or r[1]!=24 or r[2]!=-24 or r[3]!=-72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:15,stride:48)!=2: return false
+	if r[0]!=8 or r[1]!=16 or r[2]!=-24 or r[3]!=-72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:9,stride:48)!=2: return false
+	if r[0]!=16 or r[1]!=8 or r[2]!=24 or r[3]!=-120: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:2,stride:48)!=2: return false
+	if r[0]!=8 or r[1]!=0 or r[2]!=-24 or r[3]!=-120: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:9,stride:48)!=2: return false
+	if r[0]!=16 or r[1]!=-8 or r[2]!=24 or r[3]!=-168: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:10,stride:48)!=2: return false
+	if r[0]!=8 or r[1]!=-16 or r[2]!=-24 or r[3]!=-192: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:6,stride:48)!=2: return false
+	if r[0]!=0 or r[1]!=-24 or r[2]!=-72 or r[3]!=-144: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:8,stride:48)!=2: return false
+	if r[0]!=-8 or r[1]!=-32 or r[2]!=-72 or r[3]!=-192: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:10,stride:48)!=2: return false
+	if r[0]!=-16 or r[1]!=-40 or r[2]!=-120 or r[3]!=-192: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:6,stride:48)!=2: return false
+	if r[0]!=-24 or r[1]!=-48 or r[2]!=-168 or r[3]!=-144: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:9,stride:48)!=2: return false
+	if r[0]!=-32 or r[1]!=-56 or r[2]!=-120 or r[3]!=-192: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:48)!=2: return false
+	if r[0]!=-40 or r[1]!=-64 or r[2]!=-120 or r[3]!=-192: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:15,stride:48)!=2: return false
+	if r[0]!=-48 or r[1]!=-72 or r[2]!=-120 or r[3]!=-192: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:9,stride:48)!=2: return false
+	if r[0]!=-56 or r[1]!=-80 or r[2]!=-72 or r[3]!=-192: return false
+	return true
+pub fn test_run_2() -> bool:
+	var r:FixedArray[i32,4]=fixed_new()
+	if not ct_setup(edit rover:r.as_mut_slice()): return false
+	if r[0]!=-24 or r[1]!=72 or r[2]!=-24 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:1,stride:0)!=0: return false
+	if r[0]!=-24 or r[1]!=72 or r[2]!=-24 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:0)!=0: return false
+	if r[0]!=-24 or r[1]!=72 or r[2]!=-24 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:0)!=0: return false
+	if r[0]!=-24 or r[1]!=72 or r[2]!=-24 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:0)!=0: return false
+	if r[0]!=-24 or r[1]!=72 or r[2]!=-24 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:0)!=0: return false
+	if r[0]!=-24 or r[1]!=72 or r[2]!=-24 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:0)!=0: return false
+	if r[0]!=-24 or r[1]!=72 or r[2]!=-24 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:0)!=0: return false
+	if r[0]!=-24 or r[1]!=72 or r[2]!=-24 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:0)!=0: return false
+	if r[0]!=-24 or r[1]!=72 or r[2]!=-24 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:0)!=0: return false
+	if r[0]!=-24 or r[1]!=72 or r[2]!=-24 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:8,stride:0)!=0: return false
+	if r[0]!=-24 or r[1]!=72 or r[2]!=-24 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:8,stride:0)!=0: return false
+	if r[0]!=-24 or r[1]!=72 or r[2]!=-24 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:8,stride:0)!=0: return false
+	if r[0]!=-24 or r[1]!=72 or r[2]!=-24 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:8,stride:0)!=0: return false
+	if r[0]!=-24 or r[1]!=72 or r[2]!=-24 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:4,stride:0)!=0: return false
+	if r[0]!=-24 or r[1]!=72 or r[2]!=-24 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:2,stride:0)!=0: return false
+	if r[0]!=-24 or r[1]!=72 or r[2]!=-24 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:15,stride:0)!=0: return false
+	if r[0]!=-24 or r[1]!=72 or r[2]!=-24 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:4,stride:0)!=0: return false
+	if r[0]!=-24 or r[1]!=72 or r[2]!=-24 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:14,stride:0)!=0: return false
+	if r[0]!=-24 or r[1]!=72 or r[2]!=-24 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:7,stride:0)!=0: return false
+	if r[0]!=-24 or r[1]!=72 or r[2]!=-24 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:2,stride:0)!=0: return false
+	if r[0]!=-24 or r[1]!=72 or r[2]!=-24 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:12,stride:0)!=0: return false
+	if r[0]!=-24 or r[1]!=72 or r[2]!=-24 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:5,stride:0)!=0: return false
+	if r[0]!=-24 or r[1]!=72 or r[2]!=-24 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:2,stride:0)!=0: return false
+	if r[0]!=-24 or r[1]!=72 or r[2]!=-24 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:1,stride:0)!=0: return false
+	if r[0]!=-24 or r[1]!=72 or r[2]!=-24 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:12,stride:0)!=0: return false
+	if r[0]!=-24 or r[1]!=72 or r[2]!=-24 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:2,stride:0)!=0: return false
+	if r[0]!=-24 or r[1]!=72 or r[2]!=-24 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:11,stride:0)!=0: return false
+	if r[0]!=-24 or r[1]!=72 or r[2]!=-24 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:12,stride:0)!=0: return false
+	if r[0]!=-24 or r[1]!=72 or r[2]!=-24 or r[3]!=72: return false
+	return true
+pub fn test_run_3() -> bool:
+	var r:FixedArray[i32,4]=fixed_new()
+	if not ct_setup(edit rover:r.as_mut_slice()): return false
+	if r[0]!=-24 or r[1]!=72 or r[2]!=-24 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:1,stride:1)!=3: return false
+	if r[0]!=-23 or r[1]!=72 or r[2]!=-23 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:1)!=0: return false
+	if r[0]!=-23 or r[1]!=72 or r[2]!=-23 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:1)!=0: return false
+	if r[0]!=-23 or r[1]!=72 or r[2]!=-23 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:1)!=0: return false
+	if r[0]!=-23 or r[1]!=72 or r[2]!=-23 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:1)!=0: return false
+	if r[0]!=-23 or r[1]!=72 or r[2]!=-23 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:1)!=0: return false
+	if r[0]!=-23 or r[1]!=72 or r[2]!=-23 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:1)!=0: return false
+	if r[0]!=-23 or r[1]!=72 or r[2]!=-23 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:1)!=0: return false
+	if r[0]!=-23 or r[1]!=72 or r[2]!=-23 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:1)!=0: return false
+	if r[0]!=-23 or r[1]!=72 or r[2]!=-23 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:8,stride:1)!=3: return false
+	if r[0]!=-23 or r[1]!=71 or r[2]!=-23 or r[3]!=71: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:8,stride:1)!=3: return false
+	if r[0]!=-23 or r[1]!=70 or r[2]!=-23 or r[3]!=70: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:8,stride:1)!=3: return false
+	if r[0]!=-23 or r[1]!=69 or r[2]!=-23 or r[3]!=69: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:8,stride:1)!=3: return false
+	if r[0]!=-23 or r[1]!=68 or r[2]!=-23 or r[3]!=68: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:4,stride:1)!=3: return false
+	if r[0]!=-23 or r[1]!=69 or r[2]!=-23 or r[3]!=69: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:2,stride:1)!=3: return false
+	if r[0]!=-24 or r[1]!=69 or r[2]!=-24 or r[3]!=69: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:15,stride:1)!=0: return false
+	if r[0]!=-24 or r[1]!=69 or r[2]!=-24 or r[3]!=69: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:4,stride:1)!=3: return false
+	if r[0]!=-24 or r[1]!=70 or r[2]!=-24 or r[3]!=70: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:5,stride:1)!=3: return false
+	if r[0]!=-23 or r[1]!=71 or r[2]!=-23 or r[3]!=71: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:8,stride:1)!=3: return false
+	if r[0]!=-23 or r[1]!=70 or r[2]!=-23 or r[3]!=70: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:1)!=0: return false
+	if r[0]!=-23 or r[1]!=70 or r[2]!=-23 or r[3]!=70: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:4,stride:1)!=3: return false
+	if r[0]!=-23 or r[1]!=71 or r[2]!=-23 or r[3]!=71: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:6,stride:1)!=3: return false
+	if r[0]!=-24 or r[1]!=72 or r[2]!=-24 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:15,stride:1)!=0: return false
+	if r[0]!=-24 or r[1]!=72 or r[2]!=-24 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:4,stride:1)!=3: return false
+	if r[0]!=-24 or r[1]!=73 or r[2]!=-24 or r[3]!=73: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:9,stride:1)!=3: return false
+	if r[0]!=-23 or r[1]!=72 or r[2]!=-23 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:15,stride:1)!=0: return false
+	if r[0]!=-23 or r[1]!=72 or r[2]!=-23 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:5,stride:1)!=3: return false
+	if r[0]!=-22 or r[1]!=73 or r[2]!=-22 or r[3]!=73: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:12,stride:1)!=0: return false
+	if r[0]!=-22 or r[1]!=73 or r[2]!=-22 or r[3]!=73: return false
+	return true
+pub fn test_run_4() -> bool:
+	var r:FixedArray[i32,4]=fixed_new()
+	if not ct_setup(edit rover:r.as_mut_slice()): return false
+	if r[0]!=-24 or r[1]!=72 or r[2]!=-24 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:1,stride:7)!=3: return false
+	if r[0]!=-17 or r[1]!=72 or r[2]!=-17 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:7)!=0: return false
+	if r[0]!=-17 or r[1]!=72 or r[2]!=-17 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:7)!=0: return false
+	if r[0]!=-17 or r[1]!=72 or r[2]!=-17 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:7)!=0: return false
+	if r[0]!=-17 or r[1]!=72 or r[2]!=-17 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:7)!=0: return false
+	if r[0]!=-17 or r[1]!=72 or r[2]!=-17 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:7)!=0: return false
+	if r[0]!=-17 or r[1]!=72 or r[2]!=-17 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:7)!=0: return false
+	if r[0]!=-17 or r[1]!=72 or r[2]!=-17 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:7)!=0: return false
+	if r[0]!=-17 or r[1]!=72 or r[2]!=-17 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:7)!=0: return false
+	if r[0]!=-17 or r[1]!=72 or r[2]!=-17 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:8,stride:7)!=3: return false
+	if r[0]!=-17 or r[1]!=65 or r[2]!=-17 or r[3]!=65: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:8,stride:7)!=3: return false
+	if r[0]!=-17 or r[1]!=58 or r[2]!=-17 or r[3]!=58: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:8,stride:7)!=3: return false
+	if r[0]!=-17 or r[1]!=51 or r[2]!=-17 or r[3]!=51: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:8,stride:7)!=3: return false
+	if r[0]!=-17 or r[1]!=44 or r[2]!=-17 or r[3]!=44: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:4,stride:7)!=3: return false
+	if r[0]!=-17 or r[1]!=51 or r[2]!=-17 or r[3]!=51: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:2,stride:7)!=3: return false
+	if r[0]!=-24 or r[1]!=51 or r[2]!=-24 or r[3]!=51: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:15,stride:7)!=0: return false
+	if r[0]!=-24 or r[1]!=51 or r[2]!=-24 or r[3]!=51: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:5,stride:7)!=3: return false
+	if r[0]!=-17 or r[1]!=58 or r[2]!=-17 or r[3]!=58: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:2,stride:7)!=3: return false
+	if r[0]!=-24 or r[1]!=58 or r[2]!=-24 or r[3]!=58: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:8,stride:7)!=3: return false
+	if r[0]!=-24 or r[1]!=51 or r[2]!=-24 or r[3]!=51: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:1,stride:7)!=3: return false
+	if r[0]!=-17 or r[1]!=51 or r[2]!=-17 or r[3]!=51: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:7,stride:7)!=3: return false
+	if r[0]!=-17 or r[1]!=58 or r[2]!=-17 or r[3]!=58: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:8,stride:7)!=3: return false
+	if r[0]!=-17 or r[1]!=51 or r[2]!=-17 or r[3]!=51: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:4,stride:7)!=3: return false
+	if r[0]!=-17 or r[1]!=58 or r[2]!=-17 or r[3]!=58: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:11,stride:7)!=3: return false
+	if r[0]!=-17 or r[1]!=51 or r[2]!=-17 or r[3]!=51: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:13,stride:7)!=3: return false
+	if r[0]!=-10 or r[1]!=51 or r[2]!=-10 or r[3]!=51: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:6,stride:7)!=3: return false
+	if r[0]!=-17 or r[1]!=58 or r[2]!=-17 or r[3]!=58: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:10,stride:7)!=3: return false
+	if r[0]!=-24 or r[1]!=51 or r[2]!=-24 or r[3]!=51: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:13,stride:7)!=3: return false
+	if r[0]!=-17 or r[1]!=51 or r[2]!=-17 or r[3]!=51: return false
+	return true
+pub fn test_run_5() -> bool:
+	var r:FixedArray[i32,4]=fixed_new()
+	if not ct_setup(edit rover:r.as_mut_slice()): return false
+	if r[0]!=-24 or r[1]!=72 or r[2]!=-24 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:1,stride:9)!=2: return false
+	if r[0]!=-16 or r[1]!=72 or r[2]!=-15 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:9)!=3: return false
+	if r[0]!=-15 or r[1]!=72 or r[2]!=-15 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:9)!=0: return false
+	if r[0]!=-15 or r[1]!=72 or r[2]!=-15 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:9)!=0: return false
+	if r[0]!=-15 or r[1]!=72 or r[2]!=-15 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:9)!=0: return false
+	if r[0]!=-15 or r[1]!=72 or r[2]!=-15 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:9)!=0: return false
+	if r[0]!=-15 or r[1]!=72 or r[2]!=-15 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:9)!=0: return false
+	if r[0]!=-15 or r[1]!=72 or r[2]!=-15 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:9)!=0: return false
+	if r[0]!=-15 or r[1]!=72 or r[2]!=-15 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:9)!=0: return false
+	if r[0]!=-15 or r[1]!=72 or r[2]!=-15 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:8,stride:9)!=2: return false
+	if r[0]!=-15 or r[1]!=64 or r[2]!=-15 or r[3]!=63: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:8,stride:9)!=2: return false
+	if r[0]!=-15 or r[1]!=56 or r[2]!=-15 or r[3]!=54: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:8,stride:9)!=2: return false
+	if r[0]!=-15 or r[1]!=48 or r[2]!=-15 or r[3]!=45: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:8,stride:9)!=2: return false
+	if r[0]!=-15 or r[1]!=40 or r[2]!=-15 or r[3]!=36: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:4,stride:9)!=3: return false
+	if r[0]!=-15 or r[1]!=45 or r[2]!=-15 or r[3]!=45: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:2,stride:9)!=2: return false
+	if r[0]!=-23 or r[1]!=45 or r[2]!=-24 or r[3]!=45: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:15,stride:9)!=3: return false
+	if r[0]!=-24 or r[1]!=45 or r[2]!=-24 or r[3]!=45: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:7,stride:9)!=2: return false
+	if r[0]!=-24 or r[1]!=53 or r[2]!=-24 or r[3]!=54: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:2,stride:9)!=2: return false
+	if r[0]!=-32 or r[1]!=54 or r[2]!=-33 or r[3]!=54: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:6,stride:9)!=2: return false
+	if r[0]!=-40 or r[1]!=62 or r[2]!=-42 or r[3]!=63: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:9)!=3: return false
+	if r[0]!=-42 or r[1]!=63 or r[2]!=-42 or r[3]!=63: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:1,stride:9)!=2: return false
+	if r[0]!=-34 or r[1]!=63 or r[2]!=-33 or r[3]!=63: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:12,stride:9)!=3: return false
+	if r[0]!=-33 or r[1]!=63 or r[2]!=-33 or r[3]!=63: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:4,stride:9)!=2: return false
+	if r[0]!=-33 or r[1]!=71 or r[2]!=-33 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:5,stride:9)!=2: return false
+	if r[0]!=-25 or r[1]!=79 or r[2]!=-24 or r[3]!=81: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:4,stride:9)!=2: return false
+	if r[0]!=-24 or r[1]!=87 or r[2]!=-24 or r[3]!=90: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:15,stride:9)!=3: return false
+	if r[0]!=-24 or r[1]!=90 or r[2]!=-24 or r[3]!=90: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:5,stride:9)!=2: return false
+	if r[0]!=-16 or r[1]!=98 or r[2]!=-15 or r[3]!=99: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:9)!=3: return false
+	if r[0]!=-15 or r[1]!=99 or r[2]!=-15 or r[3]!=99: return false
+	return true
+pub fn test_run_6() -> bool:
+	var r:FixedArray[i32,4]=fixed_new()
+	if not ct_setup(edit rover:r.as_mut_slice()): return false
+	if r[0]!=-24 or r[1]!=72 or r[2]!=-24 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:1,stride:24)!=2: return false
+	if r[0]!=-16 or r[1]!=72 or r[2]!=0 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:24)!=2: return false
+	if r[0]!=-8 or r[1]!=72 or r[2]!=0 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:24)!=3: return false
+	if r[0]!=0 or r[1]!=72 or r[2]!=0 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:24)!=0: return false
+	if r[0]!=0 or r[1]!=72 or r[2]!=0 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:24)!=0: return false
+	if r[0]!=0 or r[1]!=72 or r[2]!=0 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:24)!=0: return false
+	if r[0]!=0 or r[1]!=72 or r[2]!=0 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:24)!=0: return false
+	if r[0]!=0 or r[1]!=72 or r[2]!=0 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:24)!=0: return false
+	if r[0]!=0 or r[1]!=72 or r[2]!=0 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:24)!=0: return false
+	if r[0]!=0 or r[1]!=72 or r[2]!=0 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:8,stride:24)!=2: return false
+	if r[0]!=0 or r[1]!=64 or r[2]!=0 or r[3]!=48: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:8,stride:24)!=2: return false
+	if r[0]!=0 or r[1]!=56 or r[2]!=0 or r[3]!=24: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:8,stride:24)!=2: return false
+	if r[0]!=0 or r[1]!=48 or r[2]!=0 or r[3]!=0: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:8,stride:24)!=2: return false
+	if r[0]!=0 or r[1]!=40 or r[2]!=0 or r[3]!=-24: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:4,stride:24)!=2: return false
+	if r[0]!=0 or r[1]!=32 or r[2]!=0 or r[3]!=0: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:2,stride:24)!=2: return false
+	if r[0]!=-8 or r[1]!=24 or r[2]!=-24 or r[3]!=0: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:15,stride:24)!=2: return false
+	if r[0]!=-16 or r[1]!=16 or r[2]!=-24 or r[3]!=0: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:6,stride:24)!=2: return false
+	if r[0]!=-24 or r[1]!=24 or r[2]!=-48 or r[3]!=24: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:9,stride:24)!=2: return false
+	if r[0]!=-24 or r[1]!=16 or r[2]!=-24 or r[3]!=0: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:2,stride:24)!=2: return false
+	if r[0]!=-32 or r[1]!=8 or r[2]!=-48 or r[3]!=0: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:3,stride:24)!=2: return false
+	if r[0]!=-40 or r[1]!=0 or r[2]!=-48 or r[3]!=0: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:3,stride:24)!=3: return false
+	if r[0]!=-48 or r[1]!=0 or r[2]!=-48 or r[3]!=0: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:9,stride:24)!=2: return false
+	if r[0]!=-40 or r[1]!=-8 or r[2]!=-24 or r[3]!=-24: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:15,stride:24)!=2: return false
+	if r[0]!=-32 or r[1]!=-16 or r[2]!=-24 or r[3]!=-24: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:13,stride:24)!=2: return false
+	if r[0]!=-24 or r[1]!=-24 or r[2]!=0 or r[3]!=-24: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:13,stride:24)!=2: return false
+	if r[0]!=-16 or r[1]!=-24 or r[2]!=24 or r[3]!=-24: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:15,stride:24)!=2: return false
+	if r[0]!=-8 or r[1]!=-24 or r[2]!=24 or r[3]!=-24: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:8,stride:24)!=2: return false
+	if r[0]!=0 or r[1]!=-32 or r[2]!=24 or r[3]!=-48: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:14,stride:24)!=2: return false
+	if r[0]!=0 or r[1]!=-40 or r[2]!=0 or r[3]!=-48: return false
+	return true
+pub fn test_run_7() -> bool:
+	var r:FixedArray[i32,4]=fixed_new()
+	if not ct_setup(edit rover:r.as_mut_slice()): return false
+	if r[0]!=-24 or r[1]!=72 or r[2]!=-24 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:1,stride:128)!=2: return false
+	if r[0]!=-16 or r[1]!=72 or r[2]!=104 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:128)!=2: return false
+	if r[0]!=-8 or r[1]!=72 or r[2]!=104 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:128)!=2: return false
+	if r[0]!=0 or r[1]!=72 or r[2]!=104 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:128)!=2: return false
+	if r[0]!=8 or r[1]!=72 or r[2]!=104 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:128)!=2: return false
+	if r[0]!=16 or r[1]!=72 or r[2]!=104 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:128)!=2: return false
+	if r[0]!=24 or r[1]!=72 or r[2]!=104 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:128)!=2: return false
+	if r[0]!=32 or r[1]!=72 or r[2]!=104 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:128)!=2: return false
+	if r[0]!=40 or r[1]!=72 or r[2]!=104 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:128)!=2: return false
+	if r[0]!=48 or r[1]!=72 or r[2]!=104 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:8,stride:128)!=2: return false
+	if r[0]!=56 or r[1]!=64 or r[2]!=104 or r[3]!=-56: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:8,stride:128)!=2: return false
+	if r[0]!=64 or r[1]!=56 or r[2]!=104 or r[3]!=-184: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:8,stride:128)!=2: return false
+	if r[0]!=72 or r[1]!=48 or r[2]!=104 or r[3]!=-192: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:8,stride:128)!=2: return false
+	if r[0]!=80 or r[1]!=40 or r[2]!=104 or r[3]!=-192: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:4,stride:128)!=2: return false
+	if r[0]!=88 or r[1]!=32 or r[2]!=104 or r[3]!=-64: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:2,stride:128)!=2: return false
+	if r[0]!=80 or r[1]!=24 or r[2]!=-24 or r[3]!=-64: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:15,stride:128)!=2: return false
+	if r[0]!=72 or r[1]!=16 or r[2]!=-24 or r[3]!=-64: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:14,stride:128)!=2: return false
+	if r[0]!=64 or r[1]!=8 or r[2]!=-152 or r[3]!=-64: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:11,stride:128)!=2: return false
+	if r[0]!=56 or r[1]!=0 or r[2]!=-152 or r[3]!=-192: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:10,stride:128)!=2: return false
+	if r[0]!=48 or r[1]!=-8 or r[2]!=-192 or r[3]!=-192: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:4,stride:128)!=2: return false
+	if r[0]!=40 or r[1]!=-16 or r[2]!=-192 or r[3]!=-64: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:11,stride:128)!=2: return false
+	if r[0]!=32 or r[1]!=-24 or r[2]!=-192 or r[3]!=-192: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:10,stride:128)!=2: return false
+	if r[0]!=24 or r[1]!=-32 or r[2]!=-192 or r[3]!=-192: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:9,stride:128)!=2: return false
+	if r[0]!=16 or r[1]!=-40 or r[2]!=-64 or r[3]!=-192: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:2,stride:128)!=2: return false
+	if r[0]!=8 or r[1]!=-48 or r[2]!=-192 or r[3]!=-192: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:13,stride:128)!=2: return false
+	if r[0]!=0 or r[1]!=-56 or r[2]!=-64 or r[3]!=-192: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:11,stride:128)!=2: return false
+	if r[0]!=-8 or r[1]!=-64 or r[2]!=-64 or r[3]!=-192: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:11,stride:128)!=2: return false
+	if r[0]!=-16 or r[1]!=-72 or r[2]!=-64 or r[3]!=-192: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:1,stride:128)!=2: return false
+	if r[0]!=-8 or r[1]!=-80 or r[2]!=64 or r[3]!=-192: return false
+	return true
+pub fn test_run_8() -> bool:
+	var r:FixedArray[i32,4]=fixed_new()
+	if not ct_setup(edit rover:r.as_mut_slice()): return false
+	if r[0]!=-24 or r[1]!=72 or r[2]!=-24 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:1,stride:255)!=2: return false
+	if r[0]!=-16 or r[1]!=72 or r[2]!=192 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:255)!=2: return false
+	if r[0]!=-8 or r[1]!=72 or r[2]!=192 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:255)!=2: return false
+	if r[0]!=0 or r[1]!=72 or r[2]!=192 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:255)!=2: return false
+	if r[0]!=8 or r[1]!=72 or r[2]!=192 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:255)!=2: return false
+	if r[0]!=16 or r[1]!=72 or r[2]!=192 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:255)!=2: return false
+	if r[0]!=24 or r[1]!=72 or r[2]!=192 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:255)!=2: return false
+	if r[0]!=32 or r[1]!=72 or r[2]!=192 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:255)!=2: return false
+	if r[0]!=40 or r[1]!=72 or r[2]!=192 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:255)!=2: return false
+	if r[0]!=48 or r[1]!=72 or r[2]!=192 or r[3]!=72: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:8,stride:255)!=2: return false
+	if r[0]!=56 or r[1]!=64 or r[2]!=192 or r[3]!=-183: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:8,stride:255)!=2: return false
+	if r[0]!=64 or r[1]!=56 or r[2]!=192 or r[3]!=-192: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:8,stride:255)!=2: return false
+	if r[0]!=72 or r[1]!=48 or r[2]!=192 or r[3]!=-192: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:8,stride:255)!=2: return false
+	if r[0]!=80 or r[1]!=40 or r[2]!=192 or r[3]!=-192: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:4,stride:255)!=2: return false
+	if r[0]!=88 or r[1]!=48 or r[2]!=192 or r[3]!=63: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:2,stride:255)!=2: return false
+	if r[0]!=80 or r[1]!=56 or r[2]!=-63 or r[3]!=63: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:15,stride:255)!=2: return false
+	if r[0]!=72 or r[1]!=63 or r[2]!=-63 or r[3]!=63: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:4,stride:255)!=2: return false
+	if r[0]!=64 or r[1]!=71 or r[2]!=-63 or r[3]!=192: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:4,stride:255)!=2: return false
+	if r[0]!=56 or r[1]!=79 or r[2]!=-63 or r[3]!=192: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:11,stride:255)!=2: return false
+	if r[0]!=48 or r[1]!=71 or r[2]!=-63 or r[3]!=-63: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:12,stride:255)!=2: return false
+	if r[0]!=40 or r[1]!=63 or r[2]!=-63 or r[3]!=-63: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:10,stride:255)!=2: return false
+	if r[0]!=32 or r[1]!=55 or r[2]!=-192 or r[3]!=-192: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:8,stride:255)!=2: return false
+	if r[0]!=24 or r[1]!=47 or r[2]!=-192 or r[3]!=-192: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:15,stride:255)!=2: return false
+	if r[0]!=16 or r[1]!=39 or r[2]!=-192 or r[3]!=-192: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:3,stride:255)!=2: return false
+	if r[0]!=8 or r[1]!=31 or r[2]!=-192 or r[3]!=-192: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:0,stride:255)!=2: return false
+	if r[0]!=0 or r[1]!=23 or r[2]!=-192 or r[3]!=-192: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:2,stride:255)!=2: return false
+	if r[0]!=-8 or r[1]!=15 or r[2]!=-192 or r[3]!=-192: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:3,stride:255)!=2: return false
+	if r[0]!=-16 or r[1]!=7 or r[2]!=-192 or r[3]!=-192: return false
+	if ct_tick(edit rover:r.as_mut_slice(),keys:13,stride:255)!=2: return false
+	if r[0]!=-8 or r[1]!=-1 or r[2]!=63 or r[3]!=-192: return false
+	return true
+pub fn test_moods() -> bool:
+	if ct_next(0)!=1: return false
+	if ct_next(1)!=2: return false
+	if ct_next(2)!=3: return false
+	if ct_next(3)!=0: return false
+	return ct_default()==8
+pub fn test_camera() -> bool:
+	var a:FixedArray[f32,7]=fixed_new()
+	if not ct_camera(x:-24,z:72,edit pose:a.as_mut_slice()): return false
+	if f32_to_bits(a[0])!=1091888742: return false
+	if f32_to_bits(a[1])!=1083074150: return false
+	if f32_to_bits(a[2])!=1093540250: return false
+	if f32_to_bits(a[3])!=3181113567: return false
+	if f32_to_bits(a[4])!=1051577588: return false
+	if f32_to_bits(a[5])!=1021440453: return false
+	if f32_to_bits(a[6])!=1064298429: return false
+	return true
+pub fn test_lamp_0() -> bool:
+	var b:FixedArray[f32,6]=fixed_new()
+	if not ct_glow(mood:0,exposure:f32_from_bits(3245028147),edit values:b.as_mut_slice()): return false
+	if f32_to_bits(b[0])!=1197783794: return false
+	if f32_to_bits(b[1])!=1190076551: return false
+	if f32_to_bits(b[2])!=1175283098: return false
+	if f32_to_bits(b[3])!=1195399010: return false
+	if f32_to_bits(b[4])!=1216476634: return false
+	if f32_to_bits(b[5])!=1188032452: return false
+	return true
+pub fn test_lamp_1() -> bool:
+	var b:FixedArray[f32,6]=fixed_new()
+	if not ct_glow(mood:1,exposure:f32_from_bits(3245447578),edit values:b.as_mut_slice()): return false
+	if f32_to_bits(b[0])!=1201072095: return false
+	if f32_to_bits(b[1])!=1193133021: return false
+	if f32_to_bits(b[2])!=1178243851: return false
+	if f32_to_bits(b[3])!=1199426505: return false
+	if f32_to_bits(b[4])!=1213056979: return false
+	if f32_to_bits(b[5])!=1191784418: return false
+	return true
+pub fn test_lamp_2() -> bool:
+	var b:FixedArray[f32,6]=fixed_new()
+	if not ct_glow(mood:2,exposure:f32_from_bits(3242826138),edit values:b.as_mut_slice()): return false
+	if f32_to_bits(b[0])!=1180002744: return false
+	if f32_to_bits(b[1])!=1172249873: return false
+	if f32_to_bits(b[2])!=1157885330: return false
+	if f32_to_bits(b[3])!=1177777661: return false
+	if f32_to_bits(b[4])!=1208312339: return false
+	if f32_to_bits(b[5])!=1170342660: return false
+	return true
+pub fn test_lamp_3() -> bool:
+	var b:FixedArray[f32,6]=fixed_new()
+	if not ct_glow(mood:3,exposure:f32_from_bits(3240414413),edit values:b.as_mut_slice()): return false
+	if f32_to_bits(b[0])!=1160599644: return false
+	if f32_to_bits(b[1])!=1152727415: return false
+	if f32_to_bits(b[2])!=1138118993: return false
+	if f32_to_bits(b[3])!=1158792316: return false
+	if f32_to_bits(b[4])!=1191830368: return false
+	if f32_to_bits(b[5])!=1151178277: return false
+	return true
+pub fn test_height() -> bool:
+	if f32_to_bits(ct_height(x:0.0,z:0.0))!=0: return false
+	if f32_to_bits(ct_height(x:11.0,z:3.0))!=1057532197: return false
+	if f32_to_bits(ct_height(x:21.0,z:-7.0))!=1080527177: return false
+	if f32_to_bits(ct_height(x:-60.0,z:60.0))!=1076364940: return false
+	return true
+pub fn test_instances() -> bool:
+	return ct_trace(57)==6001043096077951176
+pub fn test_shape_0() -> bool:
+	var a:FixedArray[f32,13]=fixed_new()
+	if ct_shape(id:0,edit args:a.as_mut_slice())!=1: return false
+	if f32_to_bits(a[0])!=1108344832: return false
+	if f32_to_bits(a[1])!=1108344832: return false
+	if f32_to_bits(a[2])!=1123024896: return false
+	if f32_to_bits(a[3])!=1123024896: return false
+	return true
+pub fn test_shape_1() -> bool:
+	var a:FixedArray[f32,13]=fixed_new()
+	if ct_shape(id:1,edit args:a.as_mut_slice())!=2: return false
+	if f32_to_bits(a[0])!=1087163597: return false
+	if f32_to_bits(a[1])!=1057971241: return false
+	if f32_to_bits(a[2])!=1087163597: return false
+	if f32_to_bits(a[3])!=1041194025: return false
+	return true
+pub fn test_shape_2() -> bool:
+	var a:FixedArray[f32,13]=fixed_new()
+	if ct_shape(id:2,edit args:a.as_mut_slice())!=2: return false
+	if f32_to_bits(a[0])!=1085905306: return false
+	if f32_to_bits(a[1])!=1035489772: return false
+	if f32_to_bits(a[2])!=1085905306: return false
+	if f32_to_bits(a[3])!=1025758986: return false
+	return true
+pub fn test_shape_3() -> bool:
+	var a:FixedArray[f32,13]=fixed_new()
+	if ct_shape(id:3,edit args:a.as_mut_slice())!=2: return false
+	if f32_to_bits(a[0])!=1085905306: return false
+	if f32_to_bits(a[1])!=1047904911: return false
+	if f32_to_bits(a[2])!=1047904911: return false
+	if f32_to_bits(a[3])!=1031127695: return false
+	return true
+pub fn test_shape_4() -> bool:
+	var a:FixedArray[f32,13]=fixed_new()
+	if ct_shape(id:4,edit args:a.as_mut_slice())!=2: return false
+	if f32_to_bits(a[0])!=1047904911: return false
+	if f32_to_bits(a[1])!=1047904911: return false
+	if f32_to_bits(a[2])!=1084898673: return false
+	if f32_to_bits(a[3])!=1031127695: return false
+	return true
+pub fn test_shape_5() -> bool:
+	var a:FixedArray[f32,13]=fixed_new()
+	if ct_shape(id:5,edit args:a.as_mut_slice())!=3: return false
+	if f32_to_bits(a[0])!=1074161254: return false
+	if f32_to_bits(a[1])!=1078355558: return false
+	if f32_to_bits(a[2])!=1054280253: return false
+	if f32_to_bits(a[3])!=1058306785: return false
+	if f32_to_bits(a[4])!=1098907648: return false
+	return true
+pub fn test_shape_6() -> bool:
+	var a:FixedArray[f32,13]=fixed_new()
+	if ct_shape(id:6,edit args:a.as_mut_slice())!=2: return false
+	if f32_to_bits(a[0])!=1066359849: return false
+	if f32_to_bits(a[1])!=1069883064: return false
+	if f32_to_bits(a[2])!=1066359849: return false
+	if f32_to_bits(a[3])!=1034147594: return false
+	return true
+pub fn test_shape_7() -> bool:
+	var a:FixedArray[f32,13]=fixed_new()
+	if ct_shape(id:7,edit args:a.as_mut_slice())!=4: return false
+	if f32_to_bits(a[0])!=1066695393: return false
+	if f32_to_bits(a[1])!=1068540887: return false
+	if f32_to_bits(a[2])!=1066863165: return false
+	if f32_to_bits(a[3])!=1048911544: return false
+	return true
+pub fn test_shape_8() -> bool:
+	var a:FixedArray[f32,13]=fixed_new()
+	if ct_shape(id:8,edit args:a.as_mut_slice())!=2: return false
+	if f32_to_bits(a[0])!=1048911544: return false
+	if f32_to_bits(a[1])!=1062836634: return false
+	if f32_to_bits(a[2])!=1048911544: return false
+	if f32_to_bits(a[3])!=1028443341: return false
+	return true
+pub fn test_shape_9() -> bool:
+	var a:FixedArray[f32,13]=fixed_new()
+	if ct_shape(id:9,edit args:a.as_mut_slice())!=2: return false
+	if f32_to_bits(a[0])!=1070554153: return false
+	if f32_to_bits(a[1])!=1041194025: return false
+	if f32_to_bits(a[2])!=1067198710: return false
+	if f32_to_bits(a[3])!=1028443341: return false
+	return true
+pub fn test_shape_10() -> bool:
+	var a:FixedArray[f32,13]=fixed_new()
+	if ct_shape(id:10,edit args:a.as_mut_slice())!=5: return false
+	if f32_to_bits(a[0])!=1069044204: return false
+	if f32_to_bits(a[1])!=1065688760: return false
+	return true
+pub fn test_shape_11() -> bool:
+	var a:FixedArray[f32,13]=fixed_new()
+	if ct_shape(id:11,edit args:a.as_mut_slice())!=6: return false
+	if f32_to_bits(a[0])!=1041194025: return false
+	if f32_to_bits(a[1])!=1059481190: return false
+	if f32_to_bits(a[2])!=1094713344: return false
+	return true
+pub fn test_shape_12() -> bool:
+	var a:FixedArray[f32,13]=fixed_new()
+	if ct_shape(id:12,edit args:a.as_mut_slice())!=7: return false
+	if f32_to_bits(a[0])!=1060655596: return false
+	if f32_to_bits(a[1])!=1066611507: return false
+	if f32_to_bits(a[2])!=1094713344: return false
+	return true
+pub fn test_shape_13() -> bool:
+	var a:FixedArray[f32,13]=fixed_new()
+	if ct_shape(id:13,edit args:a.as_mut_slice())!=8: return false
+	if f32_to_bits(a[0])!=1101004800: return false
+	if f32_to_bits(a[1])!=1054951342: return false
+	if f32_to_bits(a[2])!=0: return false
+	if f32_to_bits(a[3])!=1054951342: return false
+	if f32_to_bits(a[4])!=1041194025: return false
+	if f32_to_bits(a[5])!=1051595899: return false
+	if f32_to_bits(a[6])!=1047904911: return false
+	if f32_to_bits(a[7])!=1047904911: return false
+	if f32_to_bits(a[8])!=1057300152: return false
+	if f32_to_bits(a[9])!=1050924810: return false
+	if f32_to_bits(a[10])!=1060655596: return false
+	if f32_to_bits(a[11])!=1053609165: return false
+	if f32_to_bits(a[12])!=1062668861: return false
+	return true
+pub fn test_shape_14() -> bool:
+	var a:FixedArray[f32,13]=fixed_new()
+	if ct_shape(id:14,edit args:a.as_mut_slice())!=9: return false
+	if f32_to_bits(a[0])!=1052266988: return false
+	if f32_to_bits(a[1])!=1031127695: return false
+	if f32_to_bits(a[2])!=1101004800: return false
+	if f32_to_bits(a[3])!=1092616192: return false
+	return true
+pub fn test_shape_15() -> bool:
+	var a:FixedArray[f32,13]=fixed_new()
+	if ct_shape(id:15,edit args:a.as_mut_slice())!=10: return false
+	if f32_to_bits(a[0])!=1048911544: return false
+	if f32_to_bits(a[1])!=1101004800: return false
+	return true
+pub fn test_shape_16() -> bool:
+	var a:FixedArray[f32,13]=fixed_new()
+	if ct_shape(id:16,edit args:a.as_mut_slice())!=11: return false
+	if f32_to_bits(a[0])!=1049582633: return false
+	if f32_to_bits(a[1])!=1048911544: return false
+	if f32_to_bits(a[2])!=1101004800: return false
+	return true
+pub fn test_shape_17() -> bool:
+	var a:FixedArray[f32,13]=fixed_new()
+	if ct_shape(id:17,edit args:a.as_mut_slice())!=12: return false
+	if f32_to_bits(a[0])!=1091567616: return false
+	if f32_to_bits(a[1])!=1051595899: return false
+	if f32_to_bits(a[2])!=1057300152: return false
+	return true
+pub fn test_shape_18() -> bool:
+	var a:FixedArray[f32,13]=fixed_new()
+	if ct_shape(id:18,edit args:a.as_mut_slice())!=13: return false
+	if f32_to_bits(a[0])!=1066192077: return false
+	if f32_to_bits(a[1])!=1057300152: return false
+	if f32_to_bits(a[2])!=1064514355: return false
+	return true
+pub fn test_material_0() -> bool:
+	var a:FixedArray[f32,13]=fixed_new()
+	if ct_material(id:0,edit args:a.as_mut_slice())!=1: return false
+	if f32_to_bits(a[0])!=1042536202: return false
+	if f32_to_bits(a[1])!=1050253722: return false
+	if f32_to_bits(a[2])!=1038174126: return false
+	if f32_to_bits(a[3])!=1063675494: return false
+	if f32_to_bits(a[4])!=1080033280: return false
+	if f32_to_bits(a[5])!=1062836634: return false
+	if f32_to_bits(a[6])!=0: return false
+	return true
+pub fn test_material_1() -> bool:
+	var a:FixedArray[f32,13]=fixed_new()
+	if ct_material(id:1,edit args:a.as_mut_slice())!=2: return false
+	if f32_to_bits(a[0])!=1059648963: return false
+	if f32_to_bits(a[1])!=1058642330: return false
+	if f32_to_bits(a[2])!=1057132380: return false
+	if f32_to_bits(a[3])!=1062668861: return false
+	if f32_to_bits(a[4])!=1067450368: return false
+	if f32_to_bits(a[5])!=1060655596: return false
+	if f32_to_bits(a[6])!=0: return false
+	return true
+pub fn test_material_2() -> bool:
+	var a:FixedArray[f32,13]=fixed_new()
+	if ct_material(id:2,edit args:a.as_mut_slice())!=3: return false
+	if f32_to_bits(a[0])!=1060991140: return false
+	if f32_to_bits(a[1])!=1059648963: return false
+	if f32_to_bits(a[2])!=1057803469: return false
+	if f32_to_bits(a[3])!=1061997773: return false
+	if f32_to_bits(a[4])!=1066401792: return false
+	if f32_to_bits(a[5])!=1057803469: return false
+	if f32_to_bits(a[6])!=0: return false
+	return true
+pub fn test_material_3() -> bool:
+	var a:FixedArray[f32,13]=fixed_new()
+	if ct_material(id:3,edit args:a.as_mut_slice())!=4: return false
+	if f32_to_bits(a[0])!=1063004406: return false
+	if f32_to_bits(a[1])!=1061997773: return false
+	if f32_to_bits(a[2])!=1060320051: return false
+	if f32_to_bits(a[3])!=1062668861: return false
+	if f32_to_bits(a[4])!=1069547520: return false
+	if f32_to_bits(a[5])!=1061158912: return false
+	if f32_to_bits(a[6])!=0: return false
+	return true
+pub fn test_material_4() -> bool:
+	var a:FixedArray[f32,13]=fixed_new()
+	if ct_material(id:4,edit args:a.as_mut_slice())!=5: return false
+	if f32_to_bits(a[0])!=1058977874: return false
+	if f32_to_bits(a[1])!=1047233823: return false
+	if f32_to_bits(a[2])!=1040522936: return false
+	if f32_to_bits(a[3])!=1058977874: return false
+	if f32_to_bits(a[4])!=1063256064: return false
+	if f32_to_bits(a[5])!=1062836634: return false
+	if f32_to_bits(a[6])!=1042536202: return false
+	return true
+pub fn test_material_5() -> bool:
+	var a:FixedArray[f32,13]=fixed_new()
+	if ct_material(id:5,edit args:a.as_mut_slice())!=6: return false
+	if f32_to_bits(a[0])!=1057300152: return false
+	if f32_to_bits(a[1])!=1046562734: return false
+	if f32_to_bits(a[2])!=1042536202: return false
+	if f32_to_bits(a[3])!=1062333317: return false
+	if f32_to_bits(a[4])!=1061158912: return false
+	if f32_to_bits(a[5])!=1062836634: return false
+	if f32_to_bits(a[6])!=0: return false
+	return true
+pub fn test_material_6() -> bool:
+	var a:FixedArray[f32,13]=fixed_new()
+	if ct_material(id:6,edit args:a.as_mut_slice())!=7: return false
+	if f32_to_bits(a[0])!=1051595899: return false
+	if f32_to_bits(a[1])!=1045891645: return false
+	if f32_to_bits(a[2])!=1039516303: return false
+	if f32_to_bits(a[3])!=1061997773: return false
+	if f32_to_bits(a[4])!=1061158912: return false
+	if f32_to_bits(a[5])!=1061997773: return false
+	if f32_to_bits(a[6])!=0: return false
+	return true
+pub fn test_material_7() -> bool:
+	var a:FixedArray[f32,13]=fixed_new()
+	if ct_material(id:7,edit args:a.as_mut_slice())!=8: return false
+	if f32_to_bits(a[0])!=1032805417: return false
+	if f32_to_bits(a[1])!=1050924810: return false
+	if f32_to_bits(a[2])!=1054280253: return false
+	if f32_to_bits(a[3])!=1034147594: return false
+	if f32_to_bits(a[4])!=1065353216: return false
+	if f32_to_bits(a[5])!=1063675494: return false
+	if f32_to_bits(a[6])!=1064011039: return false
+	return true
+pub fn test_material_8() -> bool:
+	var a:FixedArray[f32,13]=fixed_new()
+	if ct_material(id:8,edit args:a.as_mut_slice())!=9: return false
+	if f32_to_bits(a[0])!=1041194025: return false
+	if f32_to_bits(a[1])!=1050924810: return false
+	if f32_to_bits(a[2])!=1041865114: return false
+	if f32_to_bits(a[3])!=1061326684: return false
+	if f32_to_bits(a[4])!=1028443341: return false
+	if f32_to_bits(a[5])!=1055286886: return false
+	return true
+pub fn test_material_9() -> bool:
+	var a:FixedArray[f32,13]=fixed_new()
+	if ct_material(id:9,edit args:a.as_mut_slice())!=9: return false
+	if f32_to_bits(a[0])!=1047904911: return false
+	if f32_to_bits(a[1])!=1055622431: return false
+	if f32_to_bits(a[2])!=1043207291: return false
+	if f32_to_bits(a[3])!=1060655596: return false
+	if f32_to_bits(a[4])!=1034147594: return false
+	if f32_to_bits(a[5])!=1058977874: return false
+	return true
+pub fn test_material_10() -> bool:
+	var a:FixedArray[f32,13]=fixed_new()
+	if ct_material(id:10,edit args:a.as_mut_slice())!=9: return false
+	if f32_to_bits(a[0])!=1046562734: return false
+	if f32_to_bits(a[1])!=1054951342: return false
+	if f32_to_bits(a[2])!=1041194025: return false
+	if f32_to_bits(a[3])!=1060991140: return false
+	if f32_to_bits(a[4])!=1038174126: return false
+	if f32_to_bits(a[5])!=1060320051: return false
+	return true
+pub fn test_material_11() -> bool:
+	var a:FixedArray[f32,13]=fixed_new()
+	if ct_material(id:11,edit args:a.as_mut_slice())!=10: return false
+	if f32_to_bits(a[0])!=1063339950: return false
+	if f32_to_bits(a[1])!=1059984507: return false
+	if f32_to_bits(a[2])!=1048911544: return false
+	if f32_to_bits(a[3])!=1047904911: return false
+	if f32_to_bits(a[4])!=1063675494: return false
+	return true
+pub fn test_material_12() -> bool:
+	var a:FixedArray[f32,13]=fixed_new()
+	if ct_material(id:12,edit args:a.as_mut_slice())!=11: return false
+	if f32_to_bits(a[0])!=1036831949: return false
+	if f32_to_bits(a[1])!=1056293519: return false
+	if f32_to_bits(a[2])!=1057971241: return false
+	if f32_to_bits(a[3])!=1048911544: return false
+	if f32_to_bits(a[4])!=1057803469: return false
+	return true
+pub fn test_material_13() -> bool:
+	var a:FixedArray[f32,13]=fixed_new()
+	if ct_material(id:13,edit args:a.as_mut_slice())!=12: return false
+	if f32_to_bits(a[0])!=1065353216: return false
+	if f32_to_bits(a[1])!=1063675494: return false
+	if f32_to_bits(a[2])!=1060655596: return false
+	if f32_to_bits(a[3])!=1045220557: return false
+	return true
