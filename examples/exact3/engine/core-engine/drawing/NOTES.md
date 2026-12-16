@@ -19,14 +19,17 @@ CeSurfaceInputs refers to the surface name, argument list and ordered
 name range in the K payload arena. The only surface-name cache is the
 result of surface_by_node, filled on demand. A read-only session borrow
 that remains valid until the next mutation would remove that cache and
-the DrawFailure loan. The open DrawIdentity, DrawList and DrawRequest
+the DrawFailure loan. K owns the failure tag and UTF-8 bytes.
+Rust materializes each borrowed result on first access. The open DrawIdentity, DrawList and DrawRequest
 seams need authenticated API handles with the same lifetime.
 
-The ledger now builds the full shared name index before any lookup.
-ce_drawer_find requires a Slice[u8]. The compiler disallows lending
-text.as_slice() from a persistent field. An overload taking the
-retained Arena[u8] directly would remove the temporary K byte copy
-on every issue, status query and name lookup.
+The ledger registers bounded pages before the first lookup. Each
+uses ce_drawer_add from shared/canvas_store.lsrk. The shared slice
+signature of ce_drawer_find cannot borrow the persistent byte arena.
+ce_drawing_rank reads those bytes in place and accumulates the count
+of smaller names and the equality flag across pages. The separate
+roster owner calls ce_drawer_find on the fixed-width ranks. An arena
+overload in the shared provider could consolidate the two searches.
 
 The engine retains its inner revision and work capabilities through a
 drawing call.
@@ -49,16 +52,16 @@ handle that lends committed surface values, slots, queued payloads,
 and scene projection across invocations.
 The reader, publisher and API still retain those objects in Rust.
 
-The documented group check exits 1 on the stock clipboard, contract
-and Apple failures. This is intentional. Preserve the failing gate
-when aggregating the results. The 41 worker tests do not require
-drawing. The 7 motion tests reach the core-link predicates, and both
-Apple Canvas session input tests and the engine cancellation test pass.
+The group check compares stock and adapted failures by name, count,
+diagnostic and compiler error. Stock clipboard, contract and Apple
+failures remain visible in the evidence and prevent a rung 3 claim.
+The worker tests do not require drawing. The motion tests reach
+core-link predicates. Apple has two Canvas session input tests.
 
-The 86-file engine, drawing and paint join passes laser check. The
-full manifest at 03cc742837 reports CeProjection in both types.lsrk
-and snapshot/mount.lsrk. The snapshot owner and shared record need
-distinct names before the full graph can assemble.
+The complete parent manifest at aa4e82d684 now assembles. Its
+251 input paths include all five drawing slice files. The check of
+that joined source gave zero diagnostics. The earlier CeProjection
+collision no longer blocks this group.
 
 ## Shared lifecycle integration
 

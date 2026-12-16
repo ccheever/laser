@@ -8,8 +8,8 @@
       "harvest": "cargo test --target-dir $TMPDIR/stock --config profile.dev.package.\"*\".opt-level=0 --no-run --offline --locked -p exact-core-engine --features canvas-draw,development --lib --test motion_press_keyframes --message-format=json",
       "vectors": 127,
       "command": "laser test replay.lsrk",
-      "passed": 79,
-      "wasm": 79,
+      "passed": 73,
+      "wasm": 73,
       "refused": [
         [
           "surfaces[i]==drawers[j]",
@@ -18,26 +18,6 @@
         [
           "scale==0",
           "scale==1"
-        ],
-        [
-          "if not keep:",
-          "if keep:"
-        ],
-        [
-          "book[at]+=1",
-          "book[at]+=0"
-        ],
-        [
-          "book[at]-=1",
-          "book[at]-=0"
-        ],
-        [
-          "stamp<book",
-          "stamp>book"
-        ],
-        [
-          "book[names[i]*3]=0",
-          "book[names[i]*3]=1"
         ],
         [
           "q[p+CE_DRAW_MOUNT]=q[p+CE_DRAW_FIRST]",
@@ -100,18 +80,6 @@
           "0x42000000"
         ],
         [
-          "if bypass: result[1]=0",
-          "if not bypass: result[1]=0"
-        ],
-        [
-          "reads+=scratch[2]",
-          "reads+=0"
-        ],
-        [
-          "return words*2+2",
-          "return words*2+1"
-        ],
-        [
           "if tag==1: return 1",
           "if tag==1: return 0"
         ]
@@ -134,6 +102,49 @@
       },
       "probes": 4,
       "bridge": {
+        "canvas_lists": 1000000,
+        "malformed": 810495,
+        "shadow_detected": [
+          "bind",
+          "drain",
+          "stamp",
+          "block",
+          "reads",
+          "issue",
+          "lookup",
+          "register",
+          "settle",
+          "ce_requires_draws",
+          "cp_surface_resource_reads"
+        ],
+        "paged_steps": 1000000,
+        "paged_blocks": 105138,
+        "paged_wakes": 26574,
+        "growth_cases": 4,
+        "resource_entries": [
+          "bind",
+          "drain",
+          "inspect",
+          "issue",
+          "lookup",
+          "register",
+          "settle",
+          "ce_requires_draws",
+          "cp_surface_resource_reads"
+        ],
+        "alterations_refused": [
+          "bind",
+          "drain",
+          "stamp",
+          "block",
+          "reads",
+          "issue",
+          "lookup",
+          "register",
+          "settle",
+          "ce_requires_draws",
+          "cp_surface_resource_reads"
+        ],
         "resource_plans": 1000000,
         "matched_blocks": 112139,
         "resource_steps": 1000000,
@@ -141,6 +152,8 @@
         "wakes": 5852,
         "generated": 576,
         "rejected": [
+          "save_failure",
+          "failure_kind",
           "surface_match",
           "surface_save",
           "reg_find",
@@ -175,13 +188,13 @@
           "reg_room",
           "reg_check",
           "reg_ready",
-          "register",
-          "lookup",
           "bind",
-          "issue",
-          "settle",
-          "inspect",
           "drain",
+          "inspect",
+          "issue",
+          "lookup",
+          "register",
+          "settle",
           "ce_requires_draws",
           "cp_surface_resource_reads"
         ],
@@ -193,71 +206,78 @@
         "passed": 17
       },
       "saved_sweeps": {
-        "command": "./oracle/mutate.sh draw_resources draw_controls draw_records drawing inputs oracle/adapter/values actions events retained/head retained/payload retained/ledger retained/registry retained/roster",
+        "command": "./oracle/mutate.sh inputs draw_records drawing actions events oracle/adapter/values retained/head retained/payload retained/ledger retained/registry retained/roster",
+        "archived": [
+          "inputs.lsrk",
+          "draw_records.lsrk",
+          "drawing.lsrk",
+          "oracle/adapter/values.lsrk"
+        ],
         "seed": 1,
         "results": {
           "inputs.lsrk": {
             "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-            "sample": 40,
-            "refused": 39
-          },
-          "draw_resources.lsrk": {
-            "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-            "sample": 40,
-            "refused": 39
-          },
-          "draw_controls.lsrk": {
-            "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+            "inputs_sha256": "8d6aa138f794532d449c5ff3353d5836104fe4be78d33b55c63c68b1f36bb1e0",
             "sample": 40,
             "refused": 39
           },
           "draw_records.lsrk": {
             "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+            "inputs_sha256": "5ae689453a987af40e7e53acc685f00d5299895cccbe9a08796a5c649d923e1d",
             "sample": 40,
             "refused": 40
           },
           "drawing.lsrk": {
             "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+            "inputs_sha256": "cf24cca2d9cf892e6954b06a45788b6efb7d108cb4f0d3709908ea843edea6ea",
             "sample": 40,
             "refused": 40
           },
           "actions.lsrk": {
             "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+            "inputs_sha256": "0ba40c05e147eb516b1d1d483c23a73d38b3df5030b05cc7fd670a87a7095a25",
             "sample": 34,
             "refused": 28
           },
           "events.lsrk": {
             "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+            "inputs_sha256": "188fac9d28c24600fb39cc1a8364f4e3c2ed075aaca3c86716c9b13b148dd8ed",
             "sample": 40,
             "refused": 40
           },
           "oracle/adapter/values.lsrk": {
             "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+            "inputs_sha256": "fb32017dc45da95ef9fdf248ea227a75484a3dc0adee627dadc9504e7bcaf49d",
             "sample": 26,
             "refused": 25
           },
           "retained/head.lsrk": {
             "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+            "inputs_sha256": "9ba5d4a0c11c39b71291b6ed81cd413a83bb5b1f9ad56c9c430e6121b82b76dc",
             "sample": 40,
             "refused": 40
           },
           "retained/payload.lsrk": {
             "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+            "inputs_sha256": "83a72eb7fb960908d46d672c1378aeb7aed05381fd95288198e6e4bd7c72ec67",
             "sample": 40,
             "refused": 40
           },
           "retained/ledger.lsrk": {
             "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+            "inputs_sha256": "4423e7151872660a12ffdc9450e34aba9b33b5146377fc0acc3d0e6b6d68c5dd",
             "sample": 40,
             "refused": 40
           },
           "retained/registry.lsrk": {
             "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+            "inputs_sha256": "325d2076645dc6a94f209a21ccae69f9b3245da27604ddd8966fd6ce6d8e476b",
             "sample": 40,
             "refused": 39
           },
           "retained/roster.lsrk": {
             "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+            "inputs_sha256": "36d3780c8fd179584535c19110ae7864dcc14d612621db5ece14bb5693063b26",
             "sample": 40,
             "refused": 40
           }
@@ -270,16 +290,16 @@
           "laser verify drawing.lsrk --json --lean --target=native64",
           "laser build drawing.lsrk --release --lean --target=native64 --emit-abi abi --static-lib abi/libdrawing.a"
         ],
-        "approved": 304,
-        "residual": 219
+        "approved": 243,
+        "residual": 152
       },
       "wasm32": {
         "commands": [
           "laser verify drawing.lsrk --json --lean --target=wasm32",
           "laser build drawing.lsrk --release --lean --target=wasm32 -o drawing.wasm"
         ],
-        "approved": 304,
-        "residual": 219
+        "approved": 243,
+        "residual": 152
       }
     },
     "3": {
@@ -320,6 +340,62 @@
         ],
         "failed_cases": [],
         "diagnostics": []
+      },
+      "reference_engine": {
+        "command": "cargo test --target-dir $TMPDIR/stock --config profile.dev.package.\"*\".opt-level=0 --offline --locked --no-fail-fast -p exact-core-engine --features canvas-draw,development",
+        "exit": 101,
+        "passed": 0,
+        "failed": 0,
+        "ignored": 0,
+        "errors": [
+          "error[E0063]: missing field `clipboard` in initializer of `Links`\n --> engine/core-engine/tests/../../core-link/tests/fixtures/body.expr:1:1\n  |\n1 | exact_core_plan::Links {\n  | ^^^^^^^^^^^^^^^^^^^^^^ missing `clipboard`"
+        ],
+        "failed_cases": [],
+        "diagnostics": []
+      },
+      "reference_apple": {
+        "command": "cargo test --offline --locked --no-fail-fast --target-dir $TMPDIR/reference-apple-build --config profile.dev.package.\"*\".opt-level=0 -p exact-apple-session --features canvas-draw --lib",
+        "exit": 101,
+        "passed": 16,
+        "failed": 24,
+        "ignored": 0,
+        "errors": [],
+        "failed_cases": [
+          "snapshot_tests::a_kind_or_role_uikit_does_not_present_is_refused_by_name",
+          "tests::a_pushed_url_the_location_table_refuses_is_a_refused_turn_on_a_device_host",
+          "tests::a_reported_location_refusal_does_not_become_a_later_apply_error",
+          "tests::a_resized_session_publishes_the_kernels_layout_at_the_new_viewport",
+          "tests::a_url_in_a_registered_scheme_opens_its_location_cold_and_warm",
+          "tests::an_invalid_resize_is_refused_and_publishes_nothing",
+          "tests::an_untaken_revision_is_replaced_and_still_follows_the_last_taken",
+          "tests::c_revision_outlives_its_session_until_release",
+          "tests::exact_session_text_accepts_null_empty_utf8_buffer_and_rejects_null_nonempty",
+          "tests::fixed_session_forgets_finished_turns",
+          "tests::fixed_session_forgets_through_inspection_and_fixtures",
+          "tests::fixed_session_keeps_turns_when_requested",
+          "tests::forgetting_with_a_reader_loses_fixed_session_history",
+          "tests::keeping_without_a_reader_exceeds_the_fixed_session_bound",
+          "tests::notes_fixture_carrier_delivers_without_a_swift_url",
+          "tests::refused_change_recovers_whole_and_a_dropped_refusal_stalls",
+          "tests::refused_drive_open_reports_once_then_quiet_take_has_no_apply_error",
+          "tests::seeded_haptic_commands_drain_once_in_order_without_consuming_other_commands",
+          "tests::snapshot_tracks_modals_scroll_extent_and_lazy_order",
+          "tests::styled_selected_with_lists_registry_emits_row_pairs_while_without_lists_emits_none",
+          "tests::the_registrys_core_selection_publishes_deterministically",
+          "tests::two_sessions_have_independent_owned_snapshots",
+          "tests::unknown_location_names_its_fix_and_changes_no_revision",
+          "tests::withheld_acknowledgement_keeps_the_shown_revision_during_two_updates"
+        ],
+        "diagnostics": [
+          "a canvas is refused and nothing is applied",
+          "called `Result::unwrap()` on an `Err` value: \"create this product with its selected canvas constructor\""
+        ],
+        "canvas_tests": [
+          "canvas::session_inputs_tests::canvas_return_survives_a_taken_text_publication",
+          "canvas::session_inputs_tests::canvas_runs_queued_text_before_return_and_keeps_press_input"
+        ],
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "rustflags": "--cfg exact_native --cfg exact_typography --cfg exact_canvas_draw --cfg exact_app_calls --cfg exact_canvas_images"
       },
       "motion": {
         "command": "cargo test --offline --locked --no-fail-fast -p exact-core-engine --features canvas-draw,development --test motion_press_keyframes -- --nocapture --test-threads=1",
@@ -419,6 +495,13 @@
       },
       "passed": false,
       "motion_reached": true,
+      "stock_matches": {
+        "motion": true,
+        "library": true,
+        "engine": true,
+        "apple": true
+      },
+      "parity": true,
       "bypass": {
         "command": "cargo test --offline --locked --no-fail-fast -p exact-core-engine --features canvas-draw,development --lib drawing::",
         "exit": 101,
@@ -430,7 +513,7 @@
           "drawing::tests::take_cancelled_settles_canvas_resource_and_wakes_draws"
         ],
         "diagnostics": [
-          "assertion failed: ledger.register(0, &pool, &ends).unwrap()"
+          "assertion failed: page.register(0, pool, offsets, total).unwrap()"
         ]
       },
       "bypass_refused": true,
@@ -471,7 +554,7 @@
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
-  "source": "1d8e89225d6d52e358939ff193c9eea9349a1cf38dfff1f82cc770527fab0c3b",
+  "source": "daa3d0e2d981bfb8acb5f22428f26bcdd614e5c0b62c3df6f32228f13c377c5c",
   "owners": {
     "actions": {
       "approved": 0,
@@ -490,20 +573,20 @@
       "wasm": 4
     },
     "payload": {
-      "approved": 38,
-      "residual": 39,
+      "approved": 43,
+      "residual": 40,
       "command": "laser build payload.lsrk --release --lean --owner CeDrawPayload",
       "tests": "laser test payload.lsrk",
-      "passed": 6,
-      "wasm": 6
+      "passed": 9,
+      "wasm": 9
     },
     "ledger": {
-      "approved": 52,
-      "residual": 30,
+      "approved": 73,
+      "residual": 51,
       "command": "laser build ledger.lsrk --release --lean --owner CeDrawLedger",
       "tests": "laser test ledger.lsrk",
-      "passed": 4,
-      "wasm": 4
+      "passed": 9,
+      "wasm": 9
     },
     "registry": {
       "approved": 162,
@@ -522,6 +605,60 @@
       "wasm": 1
     }
   },
+  "ledger_faults": [
+    [
+      "edge.target<block",
+      "edge.target>block"
+    ],
+    [
+      "var keep=edge.drawer!=drawer",
+      "var keep=true"
+    ],
+    [
+      "0xffffffffffffffff: return 5",
+      "0xfffffffffffffffe: return 5"
+    ],
+    [
+      "row.target=target",
+      "row.target=row.target"
+    ],
+    [
+      "i<span.count and i<key.len",
+      "i<span.count and i+1<key.len"
+    ],
+    [
+      "prior.next=entry.next",
+      "prior.next=0"
+    ],
+    [
+      "for j in 0..<i",
+      "for j in 1..<i"
+    ],
+    [
+      "r.pending+=1",
+      "r.pending+=0"
+    ],
+    [
+      "r.pending-=1",
+      "r.pending-=0"
+    ],
+    [
+      "stamp<r.stamp",
+      "stamp>r.stamp"
+    ],
+    [
+      "r.ready=0",
+      "r.ready=1"
+    ],
+    [
+      "if bypass: block=0",
+      "if not bypass: block=0"
+    ],
+    [
+      "if again: reads+=1",
+      "if again: reads+=0"
+    ]
+  ],
   "dependencies": {
     "native64": {
       "approved": 541,

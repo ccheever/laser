@@ -11,9 +11,10 @@ The owner replay counts set bits with `bin(mask).count("1")`.
 The original AttributeError interrupted the suite before the owner
 comparisons. The clean Linux checkout runs the owner drivers, bridge
 and Cargo integration with the tool and tree paths supplied by the
-environment. The available Python is 3.12. I could check 3.9 syntax
-and the incompatible method call here. I could not execute macOS or
-the auditor's Python 3.9.6 interpreter.
+environment. All 16 Python scripts parsed with 3.9 grammar under
+Python 3.12.3. The five owners, hooks, drawing and dependency archives
+also built with RUST_TREE and EXACT3_BASE set to a nonexistent path.
+The auditor's macOS host and Python 3.9.6 interpreter were unavailable.
 
 ## F-B • An adapter that ignores K's answer
 
@@ -67,7 +68,11 @@ instrumentation. [The baseline](baseline.txt) gives constructor and
 operation times separately, including registration of a million extra
 bytes. Each row runs one issue and one settlement per ticket followed
 by one status call. The test also compares final stamps and wakes.
-The edge scan still grows with the number of dependencies, and inserting
+The 80,000-ticket batch took 16.227 ms through K and 34.131 ms
+through Rust here. With an extra million pool bytes, K spent 6.353 ms
+on construction and 0.299 ms on 4,001 calls. Rust spent 0.026 ms and
+0.365 ms respectively. The reviewer's measurements came from a different
+host. The edge scan still grows with the number of dependencies. Inserting
 many names in reverse order can move many spans during registration.
 
 ## F-D • Duplicate resource implementation

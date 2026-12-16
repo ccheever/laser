@@ -90,6 +90,17 @@ ticket preserves the previous target's pending count, as Rust does.
 The adapter passes blocking handles to the registry and exposes the
 read counter and bypass toggle to Rust tests.
 
+### Floating-point comparison
+
+A computed NaN is compared by class. Here the width and height
+products feed only the draw decision. Tests compare that decision,
+including both sides of the half-pixel threshold, and never inspect
+a product's NaN payload. The coordinate conversion starts from a
+signed 32-bit integer and cannot yield NaN. Request and publication
+fields carry the original inputs. Their transport and Plan wire bytes
+are checked bit for bit, including both signed zeros and any supplied
+NaN payload.
+
 ### Reproducing the results
 
 Use the pinned environment from the project, including RUSTUP_TOOLCHAIN,
