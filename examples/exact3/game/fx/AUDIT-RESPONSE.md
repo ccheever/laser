@@ -62,6 +62,15 @@ against its producer and records the hashes. No old snapshot number
 is hard-coded in that comparison. The generated definitions and the
 five shader texts still match their references byte for byte.
 
+## Final run
+
+All 92 individual Rust-answer builds were rejected. The full archive
+passed 42 groups on each of four targets, rejected 136 targeted edits
+and passed 102 FX tests on each implementation and 27 dependent tests.
+The separate neutral-binding run failed 82 of 102 as required. See
+evidence.json under rung3.entry_controls, rung3.audit_substitutions,
+rung3.overflow_modes and rung3.bypass.
+
 ## Additional checks
 
 * The new history sweep exposed two missing probes. test_fx_markers

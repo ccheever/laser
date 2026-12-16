@@ -542,3 +542,24 @@ join has 299 functions and 1,164 approvals out of 1,743. Comparing
 residuals by function, check kind and source bytes, the only new checks
 are the eq_at window in gm_matches and three checks in fx_wrapped_tick.
 No pre-existing FX expression acquired a new residual.
+
+The clean Linux x86-64 archive of eea8695e41 retained all 144 file
+hashes and modification times. All 42 groups passed on optimized
+native, ASan/UBSan, Pilot and freestanding Wasm. All 136 targeted
+edits returned false. Both original and K-backed FX passed 102 cases,
+Lantern Field passed 27, both examples passed and all three native
+owner probes passed. No test was ignored. The standalone Rust-free
+reading build matched the native and Wasm digest 89cfa4cc9ce34682.
+
+All 92 Rust-answer executables were rejected. Both actual overlay
+substitutions matched the regular answer and failed the native counter
+check. Bypassing the 146 scalar bindings and eight owner methods
+failed 82 of 102 tests. The motion control matched 180 readings with
+180 native calls and rejected the same answers with zero calls.
+
+The native checks matched 2,680 seeded permutations, 2,224,128 case
+mappings, 48 trail lifetime cases and five region boundary cases.
+One million generated calls per text entry matched in the native,
+runtime and const paths, including 3,210 short buffer cases and
+15,268 invalid prefixes. Another 50,000 malformed compact inputs
+were refused without writes.
