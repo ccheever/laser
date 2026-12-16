@@ -114,6 +114,10 @@ if mode==['replay']: sys.exit(0)
 verify=run('verify',laser,'verify','attributes.lsrk','--lean',rung=1)
 approved,sites=map(int,re.search(r'(\d+)/(\d+) sites Lean-certified',verify).groups())
 faults=[
+    ('return selected+1','return 0','targets'),
+    ('kind:,id:ids[i]','kind:,id:0','ordinary'),
+    ('input.tail(split+1)','input.tail(split)','message_origin'),
+    ('(text or key) and tag==3','(text or key) and tag==4','conversion'),
     ('id_string:tag==3','id_string:tag==0','path_ops'),
     ('if not present: return cl_attributes_diag','if parent.len==0: return cl_attributes_diag','parent'),
     ("rows[4*i]==12","rows[4*i]==11","type_text"),

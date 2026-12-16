@@ -727,3 +727,67 @@ pub fn test_cl_attributes_enum_limits() -> bool:
   if cl_attributes_bindings(kind:2,index:0,variant:b"B",names:,shapes:,counts:counts.as_slice(),edit result:rows.as_mut_slice())!=CL_NONE: return false
   counts[0]=CL_NONE
   return cl_attributes_bindings(kind:2,index:0,variant:b"B",names:,shapes:,counts:counts.as_slice(),edit result:rows.as_mut_slice())==CL_NONE
+
+fn cl_attributes_target_case(name,text,nodes,expected: Slice[u8]) -> bool:
+  facets fuel
+  var input: FixedArray[u32,12]=fixed_new()
+  for i in 0..<nodes.len/4: input[i]=nodes.read_u32_le(i*4)
+  let r=cl_attrs_target(name:,text:,nodes:input.as_slice().take(nodes.len/4))
+  if r==0: return expected.len==0
+  var dst: FixedArray[u8,256]=fixed_new()
+  let n=cl_tags_entry(ordinal:r-1,edit dst:dst.as_mut_slice())
+  return n==expected.len and dst.as_slice().eq_at(0,expected)
+
+fn cl_attributes_ordinary_case(kind,id,offset,length: u32,written: bool) -> bool:
+  var ids: FixedArray[u32,1]=fixed_new()
+  var rows: FixedArray[u32,5]=fixed_new()
+  ids[0]=id
+  if cl_attrs_publish(kind:,ids:ids.as_slice(),offset:,length:,written:,edit rows:rows.as_mut_slice())!=1: return false
+  return rows[0]==kind and rows[1]==id and rows[2]==offset and rows[3]==length and rows[4]==as_u32(written)
+
+pub fn test_cl_attributes_publish_edges() -> bool:
+  facets fuel
+  var ids: FixedArray[u32,3]=fixed_new()
+  var rows: FixedArray[u32,15]=fixed_new()
+  ids[0]=65535
+  ids[1]=0
+  ids[2]=65535
+  if cl_attrs_publish(kind:1,ids:ids.as_slice(),offset:CL_NONE,length:2,written:false,edit rows:rows.as_mut_slice())!=3: return false
+  for i in 0..<3:
+    if rows[5*i]!=1 or rows[5*i+1]!=ids[i] or rows[5*i+2]!=CL_NONE or rows[5*i+3]!=2 or rows[5*i+4]!=0: return false
+  if cl_attrs_publish(kind:1,ids:ids.as_slice(),offset:0,length:0,written:true,edit rows:rows.as_mut_slice().take_mut(14))!=CL_NONE: return false
+  if cl_attrs_publish(kind:2,ids:ids.as_slice(),offset:0,length:0,written:true,edit rows:rows.as_mut_slice())!=CL_NONE: return false
+  ids[2]=65536
+  return cl_attrs_publish(kind:0,ids:ids.as_slice(),offset:0,length:0,written:true,edit rows:rows.as_mut_slice())==CL_NONE
+
+pub fn test_cl_attributes_message_origin() -> bool:
+  facets fuel
+  var span: FixedArray[u32,5]=fixed_new()
+  var row: FixedArray[u32,9]=fixed_new()
+  var data: FixedArray[u8,5]=fixed_new()
+  for i in 0..<5: span[i]=100+i
+  let input=b"id\x00a\x00b"
+  if cl_attrs_message(input:,origin:9,span:span.as_slice(),edit words:row.as_mut_slice(),edit bytes:data.as_mut_slice())!=9: return false
+  if row[0]!=0 or row[1]!=2 or row[2]!=2 or row[3]!=5 or not data.as_slice().eq_at(0,b"ida\x00b"): return false
+  for i in 0..<5:
+    if row[i+4]!=span[i]: return false
+  if cl_attrs_message(input:,origin:CL_NONE,span:span.as_slice(),edit words:row.as_mut_slice(),edit bytes:data.as_mut_slice())!=CL_NONE: return false
+  if cl_attrs_message(input:,origin:0,span:span.as_slice().take(4),edit words:row.as_mut_slice(),edit bytes:data.as_mut_slice())!=CL_NONE: return false
+  if cl_attrs_message(input:,origin:0,span:span.as_slice(),edit words:row.as_mut_slice().take_mut(8),edit bytes:data.as_mut_slice())!=CL_NONE: return false
+  if cl_attrs_message(input:,origin:0,span:span.as_slice(),edit words:row.as_mut_slice(),edit bytes:data.as_mut_slice().take_mut(4))!=CL_NONE: return false
+  if cl_attrs_message(input:b"id",origin:0,span:span.as_slice(),edit words:row.as_mut_slice(),edit bytes:data.as_mut_slice())!=CL_NONE: return false
+  if cl_attrs_message(input:b"\x00",origin:0,span:span.as_slice(),edit words:row.as_mut_slice(),edit bytes:data.as_mut_slice())!=CL_NONE: return false
+  return cl_attrs_message(input:b"id\x00\xff",origin:0,span:span.as_slice(),edit words:row.as_mut_slice(),edit bytes:data.as_mut_slice())==CL_NONE
+
+pub fn test_cl_attributes_conversion_edges() -> bool:
+  if cl_attrs_conversion(aria:false,text:true,key:false,ty:3)!=1: return false
+  if cl_attrs_conversion(aria:true,text:false,key:false,ty:12)!=0: return false
+  if cl_attrs_conversion(aria:true,text:false,key:false,ty:13)!=CL_NONE: return false
+  return cl_attrs_conversion(aria:false,text:false,key:false,ty:CL_NONE)==CL_NONE
+
+pub fn test_cl_attributes_drag_tags() -> bool:
+  var program: FixedArray[u8,64]=fixed_new()
+  var dst: FixedArray[u8,256]=fixed_new()
+  if cl_attrs_drag(field:b"\xff",list:2,element:2,edit program:program.as_mut_slice(),edit dst:dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_attrs_drag(field:b"files",list:3,element:2,edit program:program.as_mut_slice(),edit dst:dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  return cl_attrs_drag(field:b"files",list:2,element:3,edit program:program.as_mut_slice(),edit dst:dst.as_mut_slice())==CL_TAGS_BAD

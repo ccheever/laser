@@ -787,6 +787,7 @@ pub(crate) fn observe(l: &mut Lowerer<'_>, scope: &contract_types::Scope) {
     control_guards(l,scope);
     transfer_prefix(l,scope);
     path_ops(l,scope);
+    ordinary_rows(l,scope);
 }
 fn bytecode(l: &mut Lowerer<'_>, scope: &contract_types::Scope) {
     use crate::match_view::{ArmBindingSource as Source, MatchSubject as Subject};

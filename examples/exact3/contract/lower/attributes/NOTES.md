@@ -68,14 +68,19 @@ single builder for each region and its arm sites. Variant declaration
 order and counts travel with the checked scope. See repro/match_scope.lsrk.
 The pair ClMatchSubject and ClArmBindingSource comes from types.lsrk.
 
-For attributes please expose the current element's resolved target
-and control role through the live generation. K runs placeholder
-and shorthand refusal before the second tag gate, and stages the
-compiled transfer prefix through cl_bind_begin, cl_bind_push and
-cl_bind_read. The ABI returns a checked projection to the adapter.
-Return the property ID, value type and assembler handle for each occurrence. The target
-discriminator changes positional conversion in repro/attr_target.lsrk.
-K parses inset geometry and issues the drag-list assembly program.
+For attrs K now calls cl_tags_attr_valued on projected expressions.
+It stages ordinary style and property bindings and transfer prefixes
+via ClBindingBatch. The missing reply is the active element's control,
+surface instance and font environment alongside the admitted range
+for typed_value and check_style. The current batch ends at each ABI
+return. The parent must lend one builder and one batch across nested
+shorthand, media and style callbacks to attach their ranges in order.
+There is no authored CsAstLease or expanded instance mapping in this
+adapter. Supply original node and replacement body IDs separately.
+The shared message store now returns diagnostic ranges and coordinates.
+Rust keeps the private Span expression extent on the original span
+handle. Forward its source-local ID from cs_ast_span when installing
+the document index.
 
 For handlers expose a typed expression call on the current generation
 taking occurrence, scope, locals and assembler ID. It must return
