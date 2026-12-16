@@ -1,45 +1,37 @@
 ## For the lead
 
-Please remove the seven release rows from the parent coverage.csv on
-integration. This directory now owns them. No shared record changes.
+Please remove the seven release placeholders from the parent coverage
+sheet on integration. This group owns them in coverage.csv.
 
-The current joined Lean build fails on the catalog import of
-position.lsrk. Join its certified dependencies into diagnostic.lsrk
-in scratch as in the release driver. Keep the no_alloc clauses.
+The current lead join fails on the imported base_toml_position
+allocation contract. Use the release oracle/stage.py diagnostic
+assembly immediately after stitch in fresh scratch. Retain the
+no_alloc checks. The 198 landed source paths then join on native
+and Wasm, each with 9,692 approvals and 5,034 residuals. Reusing a
+directory containing the assembled dg_reader fails the snapshot
+comparison.
 
-The release install now replaces both Apple handlers in builds.install.
-Run it after signing.install, as in the existing parent driver. The
-update adapter consumes XcliProviderSuccess for step 5 and 6. The K
-join stages shared/cli_transfers.lsrk by import. Catalog responses
-still need a typed handoff for VerifiedCatalog and its nested pins.
-The iOS adapter uses a provider projection of PlanClassification and
-the stamp result. The macOS presentation branch needs the joint
-admission adapter for its mapped diagnostics.
+Keep signing.install ahead of builds.install. The latter now installs
+both Apple handlers. The iOS adapter borrows PlanClassification and
+the stamp result. macOS presentation errors still need admission's
+mapper and its original context.
 
-The release-only harness passes the real session and update providers
-through Rust. To replace the private numeric update selector with the
-joint history entry, the group needs session Outcome and Next loans,
-typed catalog and build receipt responses, and the owner handles in
-NEEDS.md for admission, packaging, policy and decoded artifacts.
-Please retain the published XcliSessionReplays, XcliReceiptLookup and
-XcliFaultAndArchive entries as pending. Mark XcliProviderSuccess as
-adopted for steps 5 and 6 only.
+Please mark these cli_transfers.lsrk consumers adopted in SEAMS.tsv.
 
-I reproduced the position failure with oracle/join.py build on all
-landed groups. In a fresh scratch directory I applied the release
-diagnostic staging after stitch. All 194 sources then joined on both
-targets with 9,419 approvals and 5,014 residuals each. Reusing a
-directory where dg_reader.lsrk was already assembled trips the byte
-comparison. Please use a fresh one.
+| Shared type | Consumer |
+|---|---|
+| XcliFaultAndArchive | xcli_archive_advance controls the two reads. xcli_archive_site stores a borrowed provider row without cloning. |
+| XcliProviderSuccess | xcli_update_success publishes steps 5 and 6. xcli_catalog_append publishes steps 7 through 12. |
+| XcliSessionReplays | xcli_session_step controls collection order, field selection, pending commands and rollback. |
+| XcliReceiptLookup | xcli_lookup keeps the path, app, revision and exactly one completed build or error. xcli_record_append writes the typed build data. |
 
-XcliFaultAndArchive is now used in the release symbol driver.
-The adapter no longer needs the vendored Rust SiteInput helper.
-Keep the request open for typed Delivery decoding.
-
-XcliProviderSuccess now covers all steps 5 through 12. The remaining
-catalog dependency is the foreign verified source. The adapter
-exposes its borrowed pin rows to K. It no longer formats the catalog.
-
-The verify and wait adapter now uses XcliSessionReplays in
-xcli_session_step. The session retains its result. K requests fields
-by ordinal and the host borrows only the selected scalar or length.
+For the joint history entry, please provide owner references for the
+session outcome, the active compilation and admission context, the
+typed Delivery and schema decoders and the packaging callbacks.
+The private numeric xcli_release_step still selects update actions.
+The group needs a segmented transfer for OS bytes, outcome text,
+result JSON and replay lists above the u32 boundary. A proposed
+shared page descriptor would hold a u64 logical start and total,
+a u32 payload offset and length and a u32 final-page marker. The
+producer must retain its handle through the final acknowledgement.
+No private definition of this shared type has been added.

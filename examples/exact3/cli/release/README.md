@@ -236,8 +236,8 @@ classification, resolved pack and product until the last call. Apple
 stamp owns its classification and publication. A retry on a short loan
 keeps the same completion. No signing or publication runs twice.
 
-The oracle has 6,004 lines of Rust, Python and JS outside adapter/,
-339 lines of K test helpers and 1,755 lines of Rust adapters. These
+The oracle has 6,877 lines of Rust, Python and JS outside adapter/,
+605 lines of K test helpers and 2,134 lines of Rust adapters. These
 are scaffolding. The ledger counts only the original Rust paths.
 Run from this directory with RUST_TREE set to the pinned workspace and
 the compiler and scratch variables described in PORTING.md.
@@ -308,3 +308,27 @@ location bytes and row count. Status 1 or 2 requests more space for
 that column. The host retains the same borrowed row for retry.
 K writes both columns and publishes the three counts together on 0.
 The host no longer clones the archive's symbol map or the fault IDs.
+
+### Build receipt transfers
+
+xcli_lookup edits XcliReceiptLookup. The directory is slot 4, the
+optional app root is 8, the revision response is 12 and the web
+provider result is 16. Errors retain the failing slot. Return 1
+requests the lookup, 2 selects build projection, 3 selects refusal
+and 0 rejects an invalid or repeated completion. The request keeps
+the borrowed paths and record alive. xcli_record_append consumes
+the header, each step and input, optional publication and selection
+rows, replacement input and final revision. K writes the BuildRecord
+JSON used by the unchanged host and session API display providers.
+
+### Focused checks
+
+The earlier fault batches use their original controller dependency
+prefix. Each new consumer has a separate fast mutation check against
+the staged K helpers and the Rust vectors. Run the full group check
+to verify the cached inputs. The command also builds separate Rust
+drivers for skip, replacement and Rust-answer bypass tests. See
+research.md for the control protocol. The real Cargo comparison
+always links the clean generated bindings. Small compiler examples
+in repro/ illustrate the remaining limits and intentionally fail
+when built on Update 7.

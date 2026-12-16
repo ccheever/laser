@@ -867,3 +867,78 @@ the program called Option::unwrap() on a None value. The harness
 stopped at AssertionError on exact-session-verify. No result from the
 failed comparison was substituted into evidence. A fresh stock run
 passed that case. The underlying cause is unknown.
+
+## Receipt lookup and BuildRecord
+
+[ownership] The shared lookup record keeps the app, directory and
+revision with one success or error handle. Rust supplies the OS
+and web operations. It lends fields of the BuildRecord through the
+session API type. The K writer now constructs the full record JSON
+including ordered selections, input ranges, optional replacement
+metadata and u64 values. This removes serde serialization of the
+record from the adapter. The receiving exact-op ABI still requires a
+Rust Value. The host converts the final K result into that type.
+
+[observed] All 34 typed records passed including two additional
+replacement-input cases. The 152 focused comparisons matched. A
+5,000-record trial and 1,000,000 generated comparisons against the
+Rust serializer matched. The build record sweep refused 40 of 40
+in its first stage. The group join ran 3,274 tests on all three arms
+and 23,064 Wasm calls. Lean approved 7,072 sites with 3,797 residuals
+on each target. A scratch retry of the entire lead join required
+the same diagnostic staging. All 198 source paths then built with
+9,692 approvals and 5,034 residuals on native and Wasm.
+
+[performance] In a second set of 18 rotating triples the typed replay
+path had median 0.875 ms per 1,680 claims against 0.645 ms in Rust.
+The paired overhead was 42.4 percent with a bootstrap interval from
+33.7 to 54.3 percent. Peak RSS was 5,242,880 versus 5,226,496 bytes.
+The earlier serialized path took 2.883 ms. Runs were separate under
+different machine load. The unchanged argv conversion cost 1.472 ms
+versus 1.199 ms in Rust, peak RSS 5,160,960 and 5,128,192 bytes. See
+[the typed measurements](oracle/typed-verify-timing.json).
+
+[limits] The release group has no floating-point parameters crossing
+these new entry points. Clock inputs are strings. The existing verifier
+suite includes negative zero, nonfinite spellings, exponent underflow,
+overflow and generated bit patterns formatted by the Rust caller.
+The compiler examples in repro/ show why the current host transfers
+cannot carry an arbitrarily large native field directly. A segmented
+protocol is still possible. No multi-gigabyte allocation was tested.
+
+## Per-entry Rust substitutions
+
+[method] The entry list is generated from every k::xcli_ call in
+oracle/adapter. Repeated sites invoking the same binding count once.
+A second link of each comparison driver selects a single entry per
+process. Skip and wrong-return trials must reach that binding and
+then fail the comparison or change the output. An invalid reply can
+abort in the consumer, so the Rust substitution trials use a separate
+change that lets the caller run to completion.
+
+For iOS, macOS and three update entries, adapter_controls.py compiles
+each changed and bypassed driver and compares the exact selected rows.
+For the other 32, stock_controls.py generates a runtime switch in a
+separate probe binary. The same change is active in both trials. The
+first must change the public result or fail a comparison. In the
+second, the driver consumes the K call, discards the public result and
+returns the original Rust answer. That must suppress the difference.
+The driver reports each substitution after the Rust call. A missing
+hit or a surviving bypass fails the check.
+
+Internal K helpers such as the archive encoder have no direct original
+function. Their test returns the enclosing Rust operation's answer.
+The controlled web receipt provider distinguishes the supplied app
+root from a missing root. The setup probe uses the real host handler.
+The web publication probe isolates the two destination directories.
+The migration control gives both runs one byte for a possible prefix.
+Comparisons cover the caller-visible answer and the effects asserted
+by the driver. Intermediate K traces may differ. The ordinary generated
+tests, measurements and Cargo runs always use uninstrumented bindings.
+
+[observed] The final comparison discovered 37 distinct bindings.
+For both skip and wrong-return trials, 34 comparison processes rejected
+the change and three emitted different output. The 32 runtime controls
+reported 2,701 public Rust returns in total. The five separately
+compiled Apple and update controls suppressed changes on 75 selected
+rows across their trials. The check detected all 37 bypasses.

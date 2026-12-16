@@ -46,7 +46,8 @@ if mode!='bench':
     shutil.copy(oracle/'mac.jsonl',w)
     shutil.copy(oracle/'success.jsonl',w)
     vectors_verify.wasm(oracle,w)
-    import catalog_comparison
+    import catalog_comparison, record_comparison
+    record_comparison.wasm(oracle,w)
     catalog_comparison.wasm(oracle,w)
     vectors_update.wasm(oracle,w)
     vectors_why.wasm(oracle,w)
@@ -64,6 +65,7 @@ if mode!='bench':
     (w/'manual.lsrk').write_text(body)
     data=json.loads(run.run(run.laser,'build','manual.lsrk','--release','--lean',
         '--target=wasm32','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=2097152',
+        '--wasm-export','laser_xcli_record_append','--wasm-export','laser_xcli_lookup',
         '--wasm-export','laser_xcli_catalog_append','--wasm-export','laser_xcli_session_step',
         '--wasm-export','laser_xcli_archive_advance','--wasm-export','laser_xcli_archive_site',
         '--wasm-export','laser_xcli_update_success','--wasm-export','laser_xcli_macos','--wasm-export','laser_xcli_ios','--wasm-export','laser_xcli_replay','--wasm-export','laser_xcli_verify',
@@ -87,6 +89,9 @@ if mode!='bench':
 if mode in ('all','bench'):
     os.environ['XCLI_BINDINGS']=str(w/'abi/manual.rs')
     report['rustc']=run.run('rustc','--version').strip()
+    if mode == 'all':
+        import entry_controls
+        entry_controls.enable(run,oracle,w)
     verify.compare(run,oracle,w)
     if mode=='all':
         ios.compare(run,oracle,w)
@@ -103,6 +108,7 @@ if mode in ('all','bench'):
     updates.live(run,oracle,w)
     why.compare(run,oracle,w)
     why.generated(run,oracle,w)
+    if mode == 'all': record_comparison.compare(run,oracle,w)
     setups.compare(run,oracle,w)
     builds.compare(run,oracle,w)
     builds.probes(run,oracle,w)
@@ -138,6 +144,7 @@ if mode=='bench':
     measure(w,oracle,report,('profile','receipts'),'push-timing.json')
 if mode=='all':
     import fault_cache, suites, sweep, mac_sweep, success_sweep, csv
+    entry_controls.finish(run,oracle)
     report['integration']=suites.compare(run.tree,w,oracle)
     for name, module in [('ios', sweep), ('macos',mac_sweep), ('success',success_sweep)]:
         cached=module.sweep()

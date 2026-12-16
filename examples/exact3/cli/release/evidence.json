@@ -12,7 +12,7 @@
       "exit": 0
     },
     {
-      "cmd": "$LASER build manual.lsrk --release --lean --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152 --wasm-export laser_xcli_catalog_append --wasm-export laser_xcli_session_step --wasm-export laser_xcli_archive_advance --wasm-export laser_xcli_archive_site --wasm-export laser_xcli_update_success --wasm-export laser_xcli_macos --wasm-export laser_xcli_ios --wasm-export laser_xcli_replay --wasm-export laser_xcli_verify --wasm-export laser_xcli_wait --wasm-export laser_xcli_update --wasm-export laser_xcli_android_stderr --wasm-export laser_xcli_android_begin --wasm-export laser_xcli_android_packet --wasm-export laser_xcli_android_reply --wasm-export laser_xcli_sign_choice --wasm-export laser_xcli_sign_action --wasm-export laser_xcli_step_line --wasm-export laser_xcli_step_finish --wasm-export laser_xcli_revision --wasm-export laser_xcli_why --wasm-export laser_xcli_why_result --wasm-export laser_xcli_setup --wasm-export laser_xcli_host_pack --wasm-export laser_xcli_build --wasm-export laser_xcli_web_measure --wasm-export laser_xcli_build_sdk --wasm-export laser_xcli_setup_probe --wasm-export laser_xcli_signing_unavailable --wasm-export laser_xcli_push_receipt --wasm-export laser_xcli_push_pair --wasm-export laser_xcli_push --wasm-export laser_xcli_symbolicate --wasm-export laser_xcli_files_begin --wasm-export laser_xcli_files_push --wasm-export laser_xcli_files_select --wasm-export laser_xcli_symbols --wasm-export laser_xcli_migrate --json",
+      "cmd": "$LASER build manual.lsrk --release --lean --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152 --wasm-export laser_xcli_record_append --wasm-export laser_xcli_lookup --wasm-export laser_xcli_catalog_append --wasm-export laser_xcli_session_step --wasm-export laser_xcli_archive_advance --wasm-export laser_xcli_archive_site --wasm-export laser_xcli_update_success --wasm-export laser_xcli_macos --wasm-export laser_xcli_ios --wasm-export laser_xcli_replay --wasm-export laser_xcli_verify --wasm-export laser_xcli_wait --wasm-export laser_xcli_update --wasm-export laser_xcli_android_stderr --wasm-export laser_xcli_android_begin --wasm-export laser_xcli_android_packet --wasm-export laser_xcli_android_reply --wasm-export laser_xcli_sign_choice --wasm-export laser_xcli_sign_action --wasm-export laser_xcli_step_line --wasm-export laser_xcli_step_finish --wasm-export laser_xcli_revision --wasm-export laser_xcli_why --wasm-export laser_xcli_why_result --wasm-export laser_xcli_setup --wasm-export laser_xcli_host_pack --wasm-export laser_xcli_build --wasm-export laser_xcli_web_measure --wasm-export laser_xcli_build_sdk --wasm-export laser_xcli_setup_probe --wasm-export laser_xcli_signing_unavailable --wasm-export laser_xcli_push_receipt --wasm-export laser_xcli_push_pair --wasm-export laser_xcli_push --wasm-export laser_xcli_symbolicate --wasm-export laser_xcli_files_begin --wasm-export laser_xcli_files_push --wasm-export laser_xcli_files_select --wasm-export laser_xcli_symbols --wasm-export laser_xcli_migrate --json",
       "exit": 0
     },
     {
@@ -40,6 +40,10 @@
       "exit": 0
     },
     {
+      "cmd": "rustc $WORK/stock_control_kverify.rs @flags --cfg typed -L . -lstatic=manual -o probe_kverify",
+      "exit": 0
+    },
+    {
       "cmd": "$WORK/kverify",
       "exit": 0
     },
@@ -48,11 +52,19 @@
       "exit": 0
     },
     {
+      "cmd": "rustc $WORK/control_ios_cases.rs @flags -L . -lstatic=manual -o probe_ios_cases",
+      "exit": 0
+    },
+    {
       "cmd": "$WORK/ios_cases",
       "exit": 0
     },
     {
       "cmd": "rustc $WORK/mac_cases.rs @flags -L . -lstatic=manual -o mac_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/control_mac_cases.rs @flags -L . -lstatic=manual -o probe_mac_cases",
       "exit": 0
     },
     {
@@ -101,6 +113,10 @@
     },
     {
       "cmd": "rustc $WORK/update_cases.rs @flags --cfg typed -L . -lstatic=manual -o kupdate",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/control_kupdate.rs @flags --cfg typed -L . -lstatic=manual -o probe_kupdate",
       "exit": 0
     },
     {
@@ -208,6 +224,10 @@
       "exit": 0
     },
     {
+      "cmd": "rustc $WORK/stock_control_kwhy.rs @flags --cfg typed -L . -lstatic=manual -o probe_kwhy",
+      "exit": 0
+    },
+    {
       "cmd": "$WORK/kwhy",
       "exit": 0
     },
@@ -220,7 +240,27 @@
       "exit": 0
     },
     {
+      "cmd": "rustc ./release/oracle/record_cases.rs @flags -o record_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/record_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/generated_records.rs @flags -L . -lstatic=manual -o generated_records",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/generated_records",
+      "exit": 0
+    },
+    {
       "cmd": "rustc $WORK/setup_cases.rs @flags -L . -lstatic=manual -o setup_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/stock_control_setup_cases.rs @flags -L . -lstatic=manual -o probe_setup_cases",
       "exit": 0
     },
     {
@@ -229,6 +269,10 @@
     },
     {
       "cmd": "rustc $WORK/build_cases.rs @flags -L . -lstatic=manual -o build_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/stock_control_build_cases.rs @flags -L . -lstatic=manual -o probe_build_cases",
       "exit": 0
     },
     {
@@ -252,11 +296,19 @@
       "exit": 0
     },
     {
+      "cmd": "rustc $WORK/stock_control_kprobes.rs @flags -L . -lstatic=manual -o probe_kprobes",
+      "exit": 0
+    },
+    {
       "cmd": "$WORK/kprobes",
       "exit": 0
     },
     {
       "cmd": "rustc $WORK/stderr_cases.rs @flags -L . -lstatic=manual -o stderr_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/stock_control_stderr_cases.rs @flags -L . -lstatic=manual -o probe_stderr_cases",
       "exit": 0
     },
     {
@@ -288,6 +340,10 @@
       "exit": 0
     },
     {
+      "cmd": "rustc $WORK/stock_control_android_cases.rs @flags -L . -lstatic=manual -o probe_android_cases",
+      "exit": 0
+    },
+    {
       "cmd": "$WORK/android_cases",
       "exit": 0
     },
@@ -309,6 +365,10 @@
     },
     {
       "cmd": "rustc $WORK/sign_cases.rs @flags -L . -lstatic=manual -o sign_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/stock_control_sign_cases.rs @flags -L . -lstatic=manual -o probe_sign_cases",
       "exit": 0
     },
     {
@@ -352,6 +412,10 @@
       "exit": 0
     },
     {
+      "cmd": "rustc $WORK/stock_control_step_cases.rs @flags -L . -lstatic=manual -o probe_step_cases",
+      "exit": 0
+    },
+    {
       "cmd": "$WORK/step_cases",
       "exit": 0
     },
@@ -376,6 +440,10 @@
       "exit": 0
     },
     {
+      "cmd": "rustc $WORK/stock_control_host_cases.rs @flags -L . -lstatic=manual -o probe_host_cases",
+      "exit": 0
+    },
+    {
       "cmd": "$WORK/host_cases",
       "exit": 0
     },
@@ -397,6 +465,10 @@
     },
     {
       "cmd": "rustc $WORK/push_cases.rs @flags -L . -lstatic=manual -o push_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/stock_control_push_cases.rs @flags -L . -lstatic=manual -o probe_push_cases",
       "exit": 0
     },
     {
@@ -440,6 +512,10 @@
       "exit": 0
     },
     {
+      "cmd": "rustc $WORK/stock_control_symbol_cases.rs @flags -L . -lstatic=manual -o probe_symbol_cases",
+      "exit": 0
+    },
+    {
       "cmd": "$WORK/symbol_cases",
       "exit": 0
     },
@@ -449,6 +525,10 @@
     },
     {
       "cmd": "rustc $WORK/migration_cases.rs @flags -L . -lstatic=manual -o migration_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/stock_control_migration_cases.rs @flags -L . -lstatic=manual -o probe_migration_cases",
       "exit": 0
     },
     {
@@ -485,13 +565,13 @@
     "catalog/vendor/base/position.lsrk": "../base/snapshot/007/toml/position.lsrk"
   },
   "lean": {
-    "approved": 6992,
-    "residual": 3793,
+    "approved": 7072,
+    "residual": 3797,
     "modules": 28
   },
   "tests": {
     "ok": true,
-    "passed": 3238,
+    "passed": 3274,
     "failed": 0,
     "pilot_fuel": 200000000,
     "fuel_exhausted": 0,
@@ -501,16 +581,272 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 29959.236,
+    "elapsed_ms": 52051.379,
     "test_report_version": 2,
     "entry_errors": 0
   },
   "wasm32": {
-    "approved": 6992,
-    "residual": 3793,
-    "calls": 22728
+    "approved": 7072,
+    "residual": 3797,
+    "calls": 23064
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "entry_controls": {
+    "xcli_replay": {
+      "driver": "kverify",
+      "skip": "changed output",
+      "replace": "changed output",
+      "stock_returns": 91,
+      "bypass_refused": true
+    },
+    "xcli_session_step": {
+      "driver": "kverify",
+      "skip": "changed output",
+      "replace": "changed output",
+      "stock_returns": 105,
+      "bypass_refused": true
+    },
+    "xcli_ios": {
+      "driver": "ios_cases",
+      "skip": "rejected",
+      "replace": "rejected",
+      "bypass_refused": true
+    },
+    "xcli_macos": {
+      "driver": "mac_cases",
+      "skip": "rejected",
+      "replace": "rejected",
+      "bypass_refused": true
+    },
+    "xcli_update_success": {
+      "driver": "kupdate",
+      "skip": "rejected",
+      "replace": "rejected",
+      "bypass_refused": true
+    },
+    "xcli_catalog_append": {
+      "driver": "kupdate",
+      "skip": "rejected",
+      "replace": "rejected",
+      "bypass_refused": true
+    },
+    "xcli_update": {
+      "driver": "kupdate",
+      "skip": "rejected",
+      "replace": "rejected",
+      "bypass_refused": true
+    },
+    "xcli_revision": {
+      "driver": "kwhy",
+      "skip": "rejected",
+      "replace": "rejected",
+      "stock_returns": 34,
+      "bypass_refused": true
+    },
+    "xcli_why": {
+      "driver": "kwhy",
+      "skip": "changed output",
+      "replace": "changed output",
+      "stock_returns": 84,
+      "bypass_refused": true
+    },
+    "xcli_why_result": {
+      "driver": "kwhy",
+      "skip": "rejected",
+      "replace": "rejected",
+      "stock_returns": 34,
+      "bypass_refused": true
+    },
+    "xcli_record_append": {
+      "driver": "kwhy",
+      "skip": "rejected",
+      "replace": "rejected",
+      "stock_returns": 32,
+      "bypass_refused": true
+    },
+    "xcli_lookup": {
+      "driver": "kwhy",
+      "skip": "rejected",
+      "replace": "rejected",
+      "stock_returns": 34,
+      "bypass_refused": true
+    },
+    "xcli_setup_probe": {
+      "driver": "setup_cases",
+      "skip": "rejected",
+      "replace": "rejected",
+      "stock_returns": 2,
+      "bypass_refused": true
+    },
+    "xcli_setup": {
+      "driver": "setup_cases",
+      "skip": "rejected",
+      "replace": "rejected",
+      "stock_returns": 258,
+      "bypass_refused": true
+    },
+    "xcli_signing_unavailable": {
+      "driver": "setup_cases",
+      "skip": "rejected",
+      "replace": "rejected",
+      "stock_returns": 8,
+      "bypass_refused": true
+    },
+    "xcli_build": {
+      "driver": "build_cases",
+      "skip": "rejected",
+      "replace": "rejected",
+      "stock_returns": 266,
+      "bypass_refused": true
+    },
+    "xcli_build_sdk": {
+      "driver": "kprobes",
+      "skip": "rejected",
+      "replace": "rejected",
+      "stock_returns": 3,
+      "bypass_refused": true
+    },
+    "xcli_web_measure": {
+      "driver": "kprobes",
+      "skip": "rejected",
+      "replace": "rejected",
+      "stock_returns": 2,
+      "bypass_refused": true
+    },
+    "xcli_android_stderr": {
+      "driver": "stderr_cases",
+      "skip": "rejected",
+      "replace": "rejected",
+      "stock_returns": 130,
+      "bypass_refused": true
+    },
+    "xcli_android_begin": {
+      "driver": "android_cases",
+      "skip": "rejected",
+      "replace": "rejected",
+      "stock_returns": 192,
+      "bypass_refused": true
+    },
+    "xcli_android_packet": {
+      "driver": "android_cases",
+      "skip": "rejected",
+      "replace": "rejected",
+      "stock_returns": 192,
+      "bypass_refused": true
+    },
+    "xcli_android_reply": {
+      "driver": "android_cases",
+      "skip": "rejected",
+      "replace": "rejected",
+      "stock_returns": 192,
+      "bypass_refused": true
+    },
+    "xcli_sign_action": {
+      "driver": "sign_cases",
+      "skip": "rejected",
+      "replace": "rejected",
+      "stock_returns": 32,
+      "bypass_refused": true
+    },
+    "xcli_step_line": {
+      "driver": "step_cases",
+      "skip": "rejected",
+      "replace": "rejected",
+      "stock_returns": 102,
+      "bypass_refused": true
+    },
+    "xcli_step_finish": {
+      "driver": "step_cases",
+      "skip": "rejected",
+      "replace": "rejected",
+      "stock_returns": 102,
+      "bypass_refused": true
+    },
+    "xcli_host_pack": {
+      "driver": "host_cases",
+      "skip": "rejected",
+      "replace": "rejected",
+      "stock_returns": 128,
+      "bypass_refused": true
+    },
+    "xcli_push_receipt": {
+      "driver": "push_cases",
+      "skip": "rejected",
+      "replace": "rejected",
+      "stock_returns": 90,
+      "bypass_refused": true
+    },
+    "xcli_push_pair": {
+      "driver": "push_cases",
+      "skip": "rejected",
+      "replace": "rejected",
+      "stock_returns": 74,
+      "bypass_refused": true
+    },
+    "xcli_push": {
+      "driver": "push_cases",
+      "skip": "rejected",
+      "replace": "rejected",
+      "stock_returns": 196,
+      "bypass_refused": true
+    },
+    "xcli_archive_site": {
+      "driver": "symbol_cases",
+      "skip": "rejected",
+      "replace": "rejected",
+      "stock_returns": 12,
+      "bypass_refused": true
+    },
+    "xcli_symbols": {
+      "driver": "symbol_cases",
+      "skip": "rejected",
+      "replace": "rejected",
+      "stock_returns": 60,
+      "bypass_refused": true
+    },
+    "xcli_symbolicate": {
+      "driver": "symbol_cases",
+      "skip": "rejected",
+      "replace": "rejected",
+      "stock_returns": 72,
+      "bypass_refused": true
+    },
+    "xcli_archive_advance": {
+      "driver": "symbol_cases",
+      "skip": "rejected",
+      "replace": "rejected",
+      "stock_returns": 66,
+      "bypass_refused": true
+    },
+    "xcli_files_begin": {
+      "driver": "migration_cases",
+      "skip": "rejected",
+      "replace": "rejected",
+      "stock_returns": 48,
+      "bypass_refused": true
+    },
+    "xcli_migrate": {
+      "driver": "migration_cases",
+      "skip": "rejected",
+      "replace": "rejected",
+      "stock_returns": 48,
+      "bypass_refused": true
+    },
+    "xcli_files_push": {
+      "driver": "migration_cases",
+      "skip": "rejected",
+      "replace": "rejected",
+      "stock_returns": 6,
+      "bypass_refused": true
+    },
+    "xcli_files_select": {
+      "driver": "migration_cases",
+      "skip": "rejected",
+      "replace": "rejected",
+      "stock_returns": 6,
+      "bypass_refused": true
+    }
+  },
   "verify_cases": 196,
   "ios": {
     "cases": 48,
@@ -566,6 +902,10 @@
     "pins": 508593,
     "requests": 165817,
     "original": 12
+  },
+  "record_cases": {
+    "typed": 34,
+    "generated": 1000000
   },
   "setup_cases": {
     "answers": 264,
@@ -2397,6 +2737,15 @@
     "fast": "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; head -1 session_rows.lsrk > check.lsrk && cat prefix >> check.lsrk && tail -n +2 session_rows.lsrk >> check.lsrk && cat fast >> check.lsrk && \"$LASER\" test check.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
     "command": "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; head -1 session_rows.lsrk > check.lsrk && cat prefix >> check.lsrk && tail -n +2 session_rows.lsrk >> check.lsrk && cat vectors >> check.lsrk && \"$LASER\" test check.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
     "table": "b84236158cc7aca7b221c7d7f4cff2327cbccb2e2cabcab384d228dd1734774f",
+    "refused": 40,
+    "equivalent": []
+  },
+  "build_record_mutations": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "f2a4189fe6879a45f58dece88b2e2115a3d15b234740b0efd82408b0658cbeab",
+    "fast": "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; head -1 build_record.lsrk > check.lsrk && cat prefix >> check.lsrk && tail -n +2 build_record.lsrk >> check.lsrk && cat fast >> check.lsrk && \"$LASER\" test check.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+    "command": "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; head -1 build_record.lsrk > check.lsrk && cat prefix >> check.lsrk && tail -n +2 build_record.lsrk >> check.lsrk && cat vectors >> check.lsrk && \"$LASER\" test check.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+    "table": "1fe0628d156f9e5eb7a089d7b8475a5bc833ff7687c8397466acbb52eadc0952",
     "refused": 40,
     "equivalent": []
   },

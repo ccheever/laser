@@ -476,4 +476,23 @@ for (const [kind,raw,expected] of JSON.parse(fs.readFileSync('verify.json'))) {
     }
     assert.deepEqual(mem.subarray(at(3),at(3)+mem.readUInt32LE(rows)),Buffer.from(expected))
 }
+{
+    const state=base+176
+    mem.fill(0,state,state+20)
+    for (const [slot,op] of [[12,1],[16,2]]) {
+        call(k.laser_xcli_lookup(state,1,0,slot,base+128))
+        assert.equal(mem.readUInt32LE(base+128),op)
+    }
+}
+for (const [doc,events] of JSON.parse(fs.readFileSync('records.json'))) {
+    mem.fill(0,at(0),at(0)+16)
+    for(const [op,fields,flags,v] of events) {
+        v.forEach((word,i)=>mem.writeBigUInt64LE(BigInt(word),at(1)+i*8))
+        call(k.laser_xcli_record_append(op,...fields.map((f,i)=>loan(i+2,f)),flags,
+             slice(1,4),slice(0,4),slice(6,2048),base+128))
+        assert.equal(mem.readInt32LE(base+128),0)
+    }
+    assert.equal(mem.toString('utf8',at(6),at(6)+mem.readUInt32LE(at(0))),doc)
+}
+
 console.log(calls)
