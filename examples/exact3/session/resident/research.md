@@ -51,3 +51,53 @@ presentation first. Selection checks each offered prefix in its own
 history. Rust still supplies Debug encoding and typed selection history.
 The current adapter builds dense rows and a byte tape per checkpoint.
 No timing comparison of that allocation-heavy projection is available.
+
+## Replay and query boundaries
+
+A rejected rebuild that wrote both files asks for the old design and
+then the old source. A failed second initial write leaves the first
+write visible. The order matters to the two-file audit in state_tests.
+After a successful rebuild, reads instead refresh the preimages.
+The adapter executes the operations requested by K. Typed edit staging
+and the actual engine replay still depend on the original owners.
+
+A pending call that was already dispatched can acquire a saved reply
+on rewind. Returning the normal dispatch action for this case initially
+passed because both actions published the same payload. The extra test
+observes the action before draining the row. The other replay tests
+cover stale generations, empty prefixes, overlapping stamps, a
+non-call reply, missing files and partial output credit. The projected
+actor does not measure memory for the caller's tables or enforce the
+lifetime of an external handle.
+
+For Until::Settled the Rust harness uses a real reissued request,
+checks it before delivery and after answering it, and also probes zero
+and the largest ticket. K owns the exact diagnostic and capacity
+refusal. The numeric style selector accepts Rust's optional plus sign
+and falls back to the original test id on overflow. Digits, parsing
+and UTF-8 validation use snapshot 007. The standalone adapter includes
+the session API checkpoint provider unchanged from api/checkpoint.lsrk.
+Raw identifier parsing belongs to that provider. The linked group
+interface consumes a parsed count.
+
+## Measurements and limits
+
+The last seven paired samples in bench.json had median times of
+157,902,209 ns Rust and 129,774,333 ns K for 10,000 digests. Both
+produced 6498737743360762661 in each pair. These samples varied widely
+on the shared machine. The memory baseline covers 4,096 input bytes
+and zero heap bytes per operation by inspection of the two loops.
+It does not measure RSS, the allocator inside the session engine or the
+cost of the adapter's temporary byte tapes.
+
+There are 131 frozen Rust vectors and 30 private or refusal tests.
+All 161 passed native O3, ASan and UBSan, Pilot and wasm32. The native
+and wasm graphs each had 85 approved sites and 99 residual runtime
+checks. All 40 hand-seeded mutations failed during wasm execution.
+All 28 binding bypasses failed in the probe driver. These probes check
+individual linked calls. They do not establish that every test in the
+Rust suite traversed each binding. The automatic sweeps over the eight
+files rejected 316 of 319 mutations. Three equivalent survivors are
+explained in mutation-survivors.tsv. The independent joined build
+checked all 49 shared records and verified the eight groups with 3,466
+approved sites and 2,357 residual checks on each target.

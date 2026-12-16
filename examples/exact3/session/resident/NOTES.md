@@ -1,12 +1,30 @@
 ## For the lead
 
-No layout changes requested. History and selection have no group directory
-at e8e8008207. Resident accepts their projections locally.
+Keep the 49 record layouts unchanged. Please include resident in the
+oracle/suite.py cases branch that calls oracle/render.py replay with no
+arguments. Add resident after waits to the linked group list. Its eight
+production files are ordered in sources.order. The cross-group import
+of ses_presented resolves to waits/condition.lsrk. Base 007 supplies
+checksum, number and text. The standalone Rust bridge also includes the
+unchanged api/checkpoint.lsrk to parse raw ids. The combined actor
+accepts already parsed counts from the API.
 
-The resident standalone build copies condition.lsrk unchanged and resolves
-its base_validate loan in scratch. In the joined library resolve
-`from "waits.lsrk" import ses_presented` against the waits group.
-The other provider is vendor/base/checksum.lsrk from base 007.
-Use `oracle/render.py` with no arguments to replay all resident tests.
-Please include resident in the cases dispatch in oracle/suite.py when
-integrating. As of 03cc742837 history and selection remain absent.
+The actor is partial. At 03cc742837 there is no history or selection
+directory. I need the following joins to replace the shared Rust fields.
+
+- Have history read only the committed prefix of SesResidentTurn and
+  SesResidentCall, and the corresponding release and mount loans. Keep
+  release retirement, admitted replies and saved-call transfer with
+  resident. Route ses_record, ses_why, ses_between_call and
+  ses_test_delivery through this owner.
+- Have selection supply prefix membership and the full identity for
+  each (n, cursor, selected) returned by ses_resident_locate. Use its
+  continuation after a miss. Wire ses_select_history, ses_state_style
+  and ses_studio to epoch-scoped selection, edit and board pools.
+- The engine needs to supply canonical input bytes, typed release
+  equality and a live candidate handle through replay. The candidate
+  must stay separate until the engine, URL, releases and edit validate.
+  A failed swap cannot release the old payloads. The current K state
+  machine accepts those results through explicit inputs.
+
+See BLOCKERS.md for the Rust consumers and remaining fixture failures.

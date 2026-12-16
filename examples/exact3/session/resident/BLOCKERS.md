@@ -1,0 +1,142 @@
+# Resident blockers
+
+## Replacing State
+
+At integration commit 03cc742837 the waits provider is present. There
+is no history or selection group directory. PLAN.md assigns the missing
+ses_record, ses_why, ses_between_call and ses_test_delivery operations
+to history, and ses_select_history, ses_state_style and ses_studio to
+selection. The Rust children of state.rs access the same private actor.
+For example, state/replies.rs line 51 removes a ticket directly from
+books.outstanding, and state/style.rs reads the between prefix and
+appends source shifts after a call. record.rs reads the held work,
+journal and revision history. The assignment excludes those files.
+A second authoritative copy of those collections could diverge on the
+first delivery or edit.
+
+The projected K actor needs a single owner for the engine generation,
+typed event, reply and capability pools, the canonical bytes used for
+checkpoint identity, and a candidate engine that can replay all turns.
+The engine and selection owners must provide the corresponding typed
+values or loans. An integer pool index alone cannot regenerate an
+engine operation or check that its result equals the original turn.
+K can reject a bad range or sequence the writes around a failed rebuild.
+Rust currently constructs and runs the candidate, compares typed values
+and executes file and engine effects. See NOTES.md for the precise joins.
+
+## Uncredited tests
+
+- state_tests.rs depends on live CoreEngine replay, exact journal inputs,
+  private history and test fault hooks. Its control and linked runs
+  exercise real resident decisions. The vector tape covers a subset.
+- state_tests/audit_regressions.rs also needs the history of selections,
+  typed edits, source rebinding and Studio board changes.
+- tests/notes_slice.rs compares all slice steps through a socket, with a
+  proxy that can reorder requests. Full resident replay needs the
+  missing actor operations and their engine responses.
+- tests/fixtures.rs requires CLI and host diagnostic production. At line
+  151, every_session_id_is_produced_by_its_fixture fails on the stock
+  pin. The actual verify.incomplete text adds “Or declare a bounded list
+  type on the state slot, for example `state items: Item[256] = ...`.”
+  The expected text ends after the slice example. The unmodified harness
+  ignores source_moved_is_produced_by_its_web_fixture because it needs
+  a Chromium carrier. The workspace has no playwright-core package.
+  Installing a browser or changing a fixture is outside this lane.
+
+The initial unlinked state:: run returned 52 passed, 2 failed. The
+compiled_argument_tests.rs failures were “the first badge must be
+selectable” at 600 and “Absent { reason: Ambiguous }” at 489. The
+unfiltered failures and the dependent result are recorded in evidence.json.
+
+## Friction
+
+All three reduced programs below were run with compiler 3214567e.
+
+### Successor proof
+
+MountKey::new uses a checked successor for a present use id. Running
+`laser verify successor.lsrk --lean` on this reduction leaves the
+overflow check in place.
+
+```
+pub fn successor(id: u32) -> u32:
+	if id==4294967295: return 0
+	return id+1
+```
+
+```
+[LEAN_CERT_MISSING] successor (line 3:2 (64..75)) site #0 [arith_overflow]: cannot prove `id <= 4294967294` from cutpoint facts: id >= 0
+```
+
+I kept the guard and the runtime check. I would like a branch that
+excludes the maximum to establish the successor bound.
+
+### Row prefixes
+
+For the ordered scene differences in delta I wanted to lend just
+the initialized prefix of each mount buffer. Running `laser check prefix.lsrk`
+on this reduction gives the diagnostic below.
+
+```
+pub record Cell:
+	ticket: u64
+pub fn caller() -> u32:
+	var rows: FixedArray[Cell,4]=fixed_new()
+	return rows.as_slice().take(0).len
+```
+
+```
+[LSR0107] Error line 5:2 (97..131): unknown method `take` for this receiver
+```
+
+I passed the full row loans and checked their live lengths explicitly.
+A row version of the scalar slice prefix operation would simplify this.
+
+### Read-only search inside a writer
+
+Books::take looks up a ticket before changing a row. Running
+`laser check read.lsrk` produces the following result.
+
+```
+pub record Cell:
+	ticket: u64
+fn find(rows: Slice[Cell]) -> u32:
+	return rows.len
+pub fn caller(edit rows: Slice[Cell]) -> u32:
+	return find(rows:)
+```
+
+```
+[LSR0105] Error line 6:2 (129..147): argument `rows` of `find`: expected `SlabView[Cell]`, found `Slice[Cell]`
+```
+
+I passed the edit loan into the binary search as well. A read-only
+reborrow for the duration of the search would express its actual use.
+
+### Short prefix probes
+
+For style_trace, `target.eq_at(0,b"node ")` on `b"0"` returned
+`Err(BoundsTrap)` through the native binding. I wrote
+`target.len>=5 and target.eq_at(0,b"node ")`. A starts-with operation
+that returns false on a shorter haystack would express this directly.
+
+## Discarded runs
+
+The first deliberately faulty binary search loop did not terminate.
+The sweep now limits a wasm execution to five seconds. A targeted
+mutation of saved dispatch survived the first run with output
+`AssertionError: ('if saved: return 2\\tif saved: return 1', '149\\n', '')`.
+A new test checks the decision itself, including an already dispatched
+saved call. The first selector replay reported
+`test_ses_resident_style_queries` failed before the short-input guard.
+
+A second scratch tree compiled against the same Cargo target during
+one exploratory run. Rustdoc reported the following errors.
+
+```
+error[E0463]: can't find crate for `exact_style`
+error[E0463]: can't find crate for `exact_session`
+```
+
+I stopped that run's subsequent CLI build. The logs remain in
+scratch/overlap. Use one Cargo workspace at a time per target.

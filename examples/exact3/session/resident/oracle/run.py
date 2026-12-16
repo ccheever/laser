@@ -18,7 +18,10 @@ dest.mkdir(exist_ok=True)
 laser = os.environ["LASER"]
 mode = sys.argv[1] if len(sys.argv) == 2 else "all"
 assert mode in ("all", "bench", "replay", "k-only", "proof")
-report = dict(host=platform.platform(), compiler_pin=os.environ["K_PIN"],
+version = subprocess.check_output([laser, "--version"], text=True)
+compiler = next(word[4:] for word in version.split() if word.startswith("git="))
+assert compiler == os.environ["K_PIN"], version
+report = dict(host=platform.platform(), compiler_pin=compiler,
               rust_pin=os.environ["EXACT3_PIN"],
               rustc=subprocess.check_output(["rustc", "--version"], text=True).strip())
 phase = "rung1"

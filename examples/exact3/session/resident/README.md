@@ -31,3 +31,49 @@ the resident tables.
 
 Run ./check.sh with RUST_TREE, LASER, LASER_LEAN_CHECK, CARGO_TARGET_DIR
 and LASER_CACHE_DIR set. The bench argument selects paired timings.
+
+## What runs
+
+The 775 lines in sources.order implement projected resident behavior.
+K owns the sorted release rows, cancellation and drain decisions,
+checkpoint arithmetic and prefix enumeration, mount packing and sorted
+differences, presentation bookkeeping, ticket wait messages, viewport
+checks and numeric style selectors. It tracks a pending request, rebuild
+stamps, preimage checks, write and rollback order, replay decisions and
+candidate publication over caller loans. A refused candidate stays
+unpublished. A zero handle denotes absence where the shared API defines
+an optional value. A ticket of zero remains valid.
+
+The integrated scratch adapter calls 28 generated entries. It replaces
+selected Rust methods or decisions in state.rs. The adapter projects
+Rust key vectors into ordered ranks and constructs checkpoint input
+tapes from Debug bytes. Rust still owns the actual engine, BTreeMap and
+BTreeSet storage, typed capabilities and replies, channel and file I/O,
+the full Op match, source edits and history, board and selection state,
+nonresident waits and the replay driver. The actor and requeue tables
+have standalone K tests. They cannot replace those shared Rust fields
+until the other owners bind to the same tables. See BLOCKERS.md.
+
+## Reproduce
+
+Source the lane environment or set RUST_TREE, LASER, LASER_LEAN_CHECK,
+LASER_CACHE_DIR, CARGO_TARGET_DIR, EXACT3_PIN, K_PIN and RUSTUP_TOOLCHAIN.
+Give one workspace exclusive use of its Cargo target. The reference
+workspace is copied under that target. Only the scratch copy gets the
+extra oracle test or the generated library dependency. The program
+restores the test source before either full run.
+
+| Command | Work |
+|---|---|
+| `./check.sh` | Reharvest the pinned answers, verify and build both targets, replay all cases, reject the seeded mutations and bypasses, then compare stock and linked Cargo runs. Writes evidence.json and exits nonzero on an integration failure. |
+| `./check.sh proof` | Run the same proof through the binding probes, writing resident/proof.json under the target. |
+| `./check.sh k-only` | Verify, build and replay frozen data without the Rust checkout. |
+| `./check.sh replay` | Run optimized, sanitizer and Pilot tests against frozen data. |
+| `./check.sh joined` | Build the lead's published group list plus resident on both targets, using scratch and writing joined.json. |
+| `./oracle/sweep.sh` | Run kmutate on each implementation and write the individual results in mutations/. Equivalent survivors are listed in mutation-survivors.tsv. |
+| `./check.sh bench` | Print seven alternating pairs and save bench.json. |
+
+The harness has 1,161 lines including 590 K test lines, plus 453 lines
+under oracle/adapter and a 15-line check.sh. This excludes frozen data,
+vendored providers and generated bindings. None of the scaffolding
+counts as ported Rust.
