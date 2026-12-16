@@ -20,10 +20,9 @@ def install(tree):
     path=tree/"session/src/edit_component.rs"
     src=path.read_text()
     src=(src[:src.index("    fn nodes_at<")]+Path("oracle/adapter/nodes.rs").read_text()
-         +src[src.index("    pub(super) fn excludes_id("):src.index("    fn value_instruction(")]
          +Path("oracle/adapter/code.rs").read_text()+src[src.index("    fn id_excludes("):])
     src=src[:src.index("    fn id_excludes(")]+src[src.index("    pub(super) fn literal("):]
-    projection="".join(Path("oracle/adapter",name+".rs").read_text() for name in ("plan","domains_input","domains","calls"))
+    projection="".join(Path("oracle/adapter",name+".rs").read_text() for name in ("plan","domains_input","domains","calls","views","exclusion"))
     path.write_text(src[:src.index("/// The compiler identifies which state")]+projection+src[src.index("#[cfg(test)]"):])
 
 
@@ -72,7 +71,7 @@ def prepare_calls(tree):
     (examples/"compiled.rs").write_text(compiled)
     original=source[source.index("fn single_value("):source.index("#[cfg(test)]")]
     original+=source[source.index("fn same_start("):source.index("impl Compiled")]
-    original+="impl Compiled<'_> {\n"+source[source.index("    fn nodes_at<"):source.index("    pub(super) fn excludes_id(")]
+    original+="impl Compiled<'_> {\n"+source[source.index("    fn nodes_at<"):source.index("    fn value_instruction(")]
     original+=source[source.index("    fn value_instruction("):source.index("    pub(super) fn literal(")]+"}\n"
     original+=source[source.index("/// The compiler identifies which state"):source.index("fn single_value(")]
     tests=(tree/"session/src/edit_tests.rs").read_text()
@@ -80,6 +79,7 @@ def prepare_calls(tree):
     body=tests[start:tests.index("    let mut failures =",start)]
     (examples/"slot_sources.rs").write_text("fn slot_sources() -> [(&'static str, String,Option<i32>);9] {\n"+body+"    cases\n}\n")
     (examples/"domain_inputs.rs").write_text(Path("oracle/adapter/domains_input.rs").read_text())
+    (examples/"views.rs").write_text(Path("oracle/adapter/views.rs").read_text())
     (examples/"domains.rs").write_text(Path("oracle/domains.rs").read_text())
     (examples/"stock_calls.rs").write_text(original)
     (examples/"resolution.rs").write_text(Path("oracle/resolution.rs").read_text())

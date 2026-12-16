@@ -36,3 +36,6 @@ domain.lsrk
 proof.lsrk
 place.lsrk
 publication.lsrk
+vendor/contract/cli/shared.lsrk
+vendor/contract/cli/projection/resolved_use.lsrk
+exclusion.lsrk

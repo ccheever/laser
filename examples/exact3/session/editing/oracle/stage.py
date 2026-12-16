@@ -40,6 +40,16 @@ def stage(dest,mode,report):
     else:
         support=[Path(f) for f in files if f.startswith("vendor/base/")]+plan+syntax
         source="\n".join(l for l in source.splitlines() if not l.startswith(('from "text.lsrk"','from "number.lsrk"')))
+    for name in files:
+        if not name.startswith("vendor/contract/cli/"):
+            continue
+        path=Path(name)
+        if mode!="replay":
+            assert path.read_bytes()==(Path("../..")/path.relative_to("vendor")).read_bytes(),path
+        if path.name=="shared.lsrk":
+            shutil.copyfile(path,dest/"cli_shared.lsrk")
+        else:
+            support.append(path)
     # The Debug writer relies on three private helpers. As in session/verify,
     # use their original definitions without pulling in the CSS parser.
     helpers={"writer":["num_byte","num_char"],"position_try":["ks_append"]}

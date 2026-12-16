@@ -63,6 +63,26 @@ pub fn test_ses_edit_overlay_{i}() -> bool:
 	return ses_edit_overlay_case(path: {lit(path)},names: {lit(names)},data: {words(spans)},expected: {words(pairs)},mapped: {b(mapped)})
 """
             continue
+        if row[0]=="exclude":
+            _,p,raw,derives,slots,text,cases=row
+            def words(items):
+                return b"".join(int(x).to_bytes(4,"little") for x in items)
+            tape=bytearray()
+            for sites,answers,key,result in cases:
+                name=key.encode()
+                tape+=words([len(name),len(answers)])+bytes([result])+name+words(sites)
+                start=len(tape)+8*len(answers)+4
+                values=bytearray()
+                for value in answers:
+                    data=(value or "").encode()
+                    tape+=words([0xffffffff if value is None else start+len(values),len(data)])
+                    values+=data
+                tape+=words([start+len(values)])+values
+            s+=f"""
+pub fn test_ses_edit_exclusion_{i}() -> bool:
+	return ses_edit_exclusion_case(plan: {lit(words(p))},bytes: {lit(raw)},aliases: {lit(words(derives))},slots: {lit(words(slots))},text: {lit(text)},cases: {lit(tape)})
+"""
+            continue
         if row[0]=="domain":
             _,label,variant,slots,writes,states,strings,derives,text,pool,domain,answers=row
             def words(items):

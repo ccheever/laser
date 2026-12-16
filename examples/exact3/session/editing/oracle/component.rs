@@ -7,6 +7,9 @@ use std::path::{Path, PathBuf};
 include!("fixture.rs");
 include!("compiled.rs");
 include!("resolution.rs");
+use contract::resolved_use::UseViews;
+use exact_plan::NodesId;
+include!("views.rs");
 include!("domains.rs");
 #[cfg(not(adapted))]
 include!("stock_calls.rs");

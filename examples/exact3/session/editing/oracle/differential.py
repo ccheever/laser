@@ -20,6 +20,7 @@ def compare(run,tree,target,dest):
     calls+=Path("oracle/adapter/plan.rs").read_text()
     calls+="impl Compiled<'_> {\n"+Path("oracle/adapter/nodes.rs").read_text()+Path("oracle/adapter/code.rs").read_text()+"}\n"
     calls+=Path("oracle/adapter/domains.rs").read_text()
+    calls+=Path("oracle/adapter/exclusion.rs").read_text()
     (examples/"call_projection.rs").write_text(calls)
     failure=Path("oracle/adapter/failure.rs").read_text()
     (examples/"failure_projection.rs").write_text(failure)

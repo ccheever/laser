@@ -18,6 +18,7 @@ prefixes={
     "publication": ("overlay",),
     "place": ("place","relative"),
     "proof": ("proof",),
+    "exclusion": ("exclusion",),
     "domain": ("domain",),
     "resolved": ("mapped","value"),
     "choice": ("choice",),

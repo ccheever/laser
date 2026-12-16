@@ -225,3 +225,21 @@ compiler and reports elapsed time through the existing Rust hook.
 For mutation runs copy ../types.lsrk along with the editing and shared
 directories and ../oracle/replay_result.py. The sample driver also
 accepts resolved, domain, proof, place and publication.
+
+## Collision checks at mapped sites
+
+Contract's CLI resolver reads its eleven tables from the same Plan as
+the mapped nodes and derives. Each site is a node ordinal with the
+presence bit of its component mapping. K resolves non-component sites,
+asks for the static test ID only for a valid view and checks the
+binding against the requested ID and slot domain. Rust supplies
+Contract's evaluator for the static ID. Only a nonempty collection
+with every node excluded returns true. The cursor identifies which
+node needs a reply, so a failed match stops the walk.
+
+The twelve Plan captures include 144 exclusion queries from the
+original nine collision programs and three variants. The sample
+driver accepts exclusion. Shared declarations from Contract are
+copied unchanged under vendor/contract/cli. The staging script
+uses cli_shared.lsrk for that import to keep the separate Contract
+syntax definitions unambiguous.
