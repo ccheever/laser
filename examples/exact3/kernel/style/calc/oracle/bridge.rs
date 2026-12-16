@@ -74,7 +74,7 @@ impl Held {
     pub(super) fn words(&self) -> &[u64] { &self.data[self.first..] }
 }
 
-fn fields(env: &Env, mask: u32, read_local: bool) -> Vec<u32> {
+pub(super) fn fields(env: &Env, mask: u32, read_local: bool) -> Vec<u32> {
     if mask & 16 == 0 { return vec![]; }
     let mut fields = vec![0; 36];
     fields[..4].copy_from_slice(&[env.top, env.right, env.bottom, env.left].map(f32::to_bits));
@@ -151,15 +151,19 @@ pub(super) fn value(n: &Node, env: &Env, basis: Option<f64>) -> Option<f64> {
     project(&words, k::ks_calc_dependencies(&words).unwrap(), env, basis)
 }
 
-pub(super) fn project(tree: &[u64], mask: u32, env: &Env, basis: Option<f64>) -> Option<f64> {
+pub(super) fn context(env:&Env,basis:Option<f64>) -> [u64;5] {
     let xy = |x: f32, y: f32| x.to_bits() as u64 | ((y.to_bits() as u64) << 32);
-    let ctx = [
-        u64::from(basis.is_some()) + 2 * u64::from(env.screen.is_some()) + 4 * u64::from(cfg!(target_arch="aarch64")),
+    [
+        u64::from(basis.is_some()) + 2 * u64::from(env.screen.is_some()) + 4 * u64::from(cfg!(target_arch="aarch64")) + 8 * u64::from(env::linked()),
         basis.unwrap_or_default().to_bits(),
         xy(env.viewport_width, env.viewport_height),
         env.screen.map_or(0, |(x, y)| xy(x, y)),
         env.root_font_size.to_bits() as u64,
-    ];
+    ]
+}
+
+pub(super) fn project(tree: &[u64], mask: u32, env: &Env, basis: Option<f64>) -> Option<f64> {
+    let ctx=context(env,basis);
     let mut stack = vec![0; tree.len()/2];
     k::ks_calc_execute(tree, &ctx, &fields(env,mask,true), &mut vec![0;tree.len()], &mut stack)
         .unwrap().then(||f64::from_bits(stack[0]))

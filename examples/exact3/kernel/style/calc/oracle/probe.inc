@@ -252,3 +252,9 @@ pub fn font_entry(bytes: &[u8], line: bool) -> (u32,usize) {
     };
     (status,r.position())
 }
+pub fn sub_comparison(s:&str, basis: Option<f64>) -> Option<u64> {
+    let c=Comparison::intern(parsed(s).unwrap());
+    let mut env=Env::new(1.,2.,3.,4.);
+    env.local=Some([4.,3.,2.,1.]);
+    sub(Dimension::Compare(c),&env,basis).map(f64::to_bits)
+}

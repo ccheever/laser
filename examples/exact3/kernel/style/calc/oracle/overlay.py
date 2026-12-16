@@ -80,14 +80,5 @@ def apply(dest):
     p=root/'simplify.rs'
     p.write_text("use super::Node;\npub(super) fn simplify(root: Node) -> Node { super::bridge::simplify(&root) }\n")
     p=root/'substitute.rs'
-    s=body(p.read_text(),'pub(super) fn value(','''    let (tag,p,x)=match d.resolve(env) {
-        Dimension::Points(v)=>(0,0.0,v),
-        Dimension::Percent(v)=>(1,v,0.0),
-        Dimension::Calc(p,x)=>(2,p,x),
-        Dimension::Compare(c)=>return c.wide(env,basis),
-        _=>(3,0.0,0.0),
-    };
-    let mut bits=[0];
-    laser_style::ks_calc_sub_value(tag,p.to_bits(),x.to_bits(),basis.is_some(),
-        basis.unwrap_or_default().to_bits(),&mut bits).unwrap().then(||f64::from_bits(bits[0]))''')
-    p.write_text((here/'substitute.inc').read_text()+s[s.index('pub(super) fn value('):])
+    s=p.read_text()
+    p.write_text((here/'substitute.inc').read_text()+s[s.index('#[cfg(test)]'):])

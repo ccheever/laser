@@ -93,6 +93,7 @@ fn main() {
     let mut text = [0; 384];
     let xy = |x: f32, y: f32| x.to_bits() as u64 | ((y.to_bits() as u64) << 32);
     let trials=1_000_000;
+    dimensions(trials);
     for i in 0..trials {
         wire.clear();
         g.expr(i % 5, &mut wire);
@@ -141,4 +142,45 @@ fn main() {
         );
     }
     println!("{trials} expressions {yes} defined plus narrowing and literals");
+}
+
+fn dimensions(trials:usize) {
+    use exact_kernel_style::style::{Dimension,Edge,Region,SegmentVar,ViewportUnit,Rect};
+    exact_kernel_style::link_segments();
+    let mut g=Gen(0x4398ac);
+    for i in 0..trials {
+        let a=g.single();
+        let b=g.single();
+        let basis=(i%3!=0).then(||f64::from_bits(g.number()));
+        let mut env=Env::new(g.single(),g.single(),g.single(),g.single());
+        env.viewport_width=g.single();
+        env.viewport_height=g.single();
+        env.cols=2;
+        let r=Rect{x:g.single(),y:g.single(),width:g.single(),height:g.single()};
+        env.segments=vec![r,r];
+        let mut fields=[0;44];
+        fields[..6].copy_from_slice(&[env.top.to_bits(),env.right.to_bits(),env.bottom.to_bits(),env.left.to_bits(),2,1]);
+        for item in fields[36..].chunks_exact_mut(4){
+            item.copy_from_slice(&[r.x.to_bits(),r.y.to_bits(),r.width.to_bits(),r.height.to_bits()]);
+        }
+        let ctx=[8+u64::from(basis.is_some())+4*u64::from(cfg!(target_arch="aarch64")),basis.unwrap_or_default().to_bits(),u64::from(env.viewport_width.to_bits())|(u64::from(env.viewport_height.to_bits())<<32),0,0];
+        let mut d=k::KsDimension{tag:(i%8) as u32+1,aBits:a.to_bits(),bBits:b.to_bits(),..Default::default()};
+        let e=Edge::ALL[(i/8)%4];
+        d.edge=e as u32;
+        let input=match d.tag {
+            2=>Dimension::Points(a),
+            3=>Dimension::Percent(a),
+            4=>Dimension::Calc(a,b),
+            5=>Dimension::Env(e,a),
+            6=>{d.kind=((i/8)%5) as u32;Dimension::Region(Region::ALL[d.kind as usize],e,a)}
+            7=>{d.kind=((i/8)%6) as u32;d.x=((i/48)%3) as u32; Dimension::Segment(SegmentVar::ALL[d.kind as usize],d.x as u8,0,a)}
+            8=>{d.kind=((i/8)%10) as u32;Dimension::Viewport(ViewportUnit::ALL[d.kind as usize],a)}
+            _=>{d.tag=0;Dimension::Auto}
+        };
+        let mut bits=[0];
+        let status=k::ks_calc_sub_dimension(&d,&[],&ctx,&fields,&mut [],&mut bits).unwrap();
+        assert!(status<=1);
+        let expected=q::sub(input.clone(),&env,basis).map(f64::to_bits);
+        assert_eq!((status==1).then_some(bits[0]),expected,"dimension {i}, {input:?} {ctx:?}, a={:x} b={:x}",a.to_bits(),b.to_bits());
+    }
 }

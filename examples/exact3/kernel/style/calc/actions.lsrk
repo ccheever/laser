@@ -46,6 +46,9 @@ fn ks_calc_host_unit(unit: u32,ctx: Slice[u64]) -> u32:
 	if unit==5 or unit==6:
 		if (ctx[0]&2)!=0: size=ctx[3]
 	else if unit!=17 and unit!=18: return unit
+	if (as_u32(size)&0x7fffffff)>0x7f800000 and (as_u32(size>>32)&0x7fffffff)>0x7f800000:
+		if unit>=17: return 13
+		return 3
 	if (size&0x7fffffff7fffffff)!=0: return unit
 	if unit>=17: return 14
 	return 4
@@ -155,3 +158,55 @@ fn ks_calc_wire_tree(s: Slice[u8],mode: u32,linked: bool,edit nodes: Slice[u64],
 	else if not ks_calc_font_allowed(tree:,line: mode==2,wire: true):
 		return 0xfffffffe00000000|cursor
 	return read
+
+// Resolve a substituted dimension. 0 is undefined, 1 returns the bits
+// in stack[0]. A retained text requests row conversion (2). A tree
+// whose percentage still needs local insets requests localization (3).
+@export_abi
+fn ks_calc_sub_dimension(value: KsDimension,tree,ctx: Slice[u64],fields: Slice[u32],edit projection: Slice[u64],edit stack: Slice[u64]) -> u32:
+	if ctx.len<5 or stack.len==0: return 0
+	let tag=value.tag
+	let arm=(ctx[0]&4)!=0
+	if tag==9:
+		if tree.len==0: return 2
+		var absent: FixedArray[u64,5]=fixed_new()
+		for i in 0..<5:
+			absent[i]=ctx[i]
+		absent[0]=ctx[0]&0xfffffffffffffffe
+		if ks_calc_execute(tree:,ctx: absent.as_slice(),fields:,edit projection:,edit stack:):
+			stack[0]=ks_calc_wide_bits(ks_style_calc_narrow(stack[0]))
+			return 1
+		if tree.len>projection.len: return 0
+		if (ks_calc_dependencies(tree)&0xf00)!=0:
+			if ks_calc_resolve(edit tree: projection.take_mut(tree.len),fields:)!=1: return 0
+			return 3
+		if not ks_calc_execute(tree:,ctx:,fields:,edit projection:,edit stack:): return 0
+		return 1
+	if tag<2 or not ks_dimension_valid(value): return 0
+	let a=ks_calc_wide_bits(value.aBits)
+	if tag==2:
+		stack[0]=a
+		return 1
+	if tag<=4:
+		if (ctx[0]&1)==0: return 0
+		var percent=ks_calc_op(a: ctx[1],b: a,multiply: true,arm:)
+		if not ks_calc_nan(percent): percent=f64_to_bits(f64_from_bits(percent)/100.0)
+		if tag==4: percent=ks_calc_op(a: ks_calc_wide_bits(value.bBits),b: percent,multiply: false,arm:)
+		stack[0]=percent
+		return 1
+	var points: u64=0
+	if tag==8:
+		let unit=ks_calc_host_unit(unit: 3+value.kind,ctx:)
+		points=ks_calc_leaf_bits(unit:,bits: a,ctx:)
+	else:
+		var term=value.edge
+		if tag==6: term=16+4*value.kind+value.edge
+		if tag==7:
+			if (ctx[0]&8)==0: return 0
+			term=8+value.kind+(value.x<<8)+(value.y<<16)
+		var leaf: FixedArray[u64,2]=fixed_new()
+		leaf[0]=1+(as_u64(term)<<8)
+		if ks_calc_resolve(edit tree: leaf.as_mut_slice(),fields:)!=1: return 0
+		points=ks_calc_op(a: leaf[1],b: a,multiply: false,arm:)
+	stack[0]=ks_calc_wide_bits(ks_style_calc_narrow(points))
+	return 1

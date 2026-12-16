@@ -543,6 +543,10 @@ fn substitution_cases() {
     }
 }
 fn entry_cases() {
+    assert_eq!(q::sub_comparison("min(50%, 4px)",Some(6.)),Some(3f64.to_bits()));
+    assert_eq!(q::sub_comparison("min(50%, 4px)",None),None);
+    assert_eq!(q::sub_comparison("calc(var(--exact-safe-area-inset-top) + 10%)",Some(10.)),Some(5f64.to_bits()));
+    assert_eq!(q::sub_comparison("env(titlebar-area-x)",None),None);
     assert!(!q::missing("env(safe-area-inset-top)"));
     assert!(q::missing("env(viewport-segment-right 2 0)"));
     assert!(q::missing("env(titlebar-area-x)"));
