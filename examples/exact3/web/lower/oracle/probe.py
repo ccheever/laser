@@ -1,7 +1,7 @@
 """Verify actual adapter dispatch with a disabled binding at each call site."""
 import json, os, re, subprocess
 from pathlib import Path
-from integration import adapter, patch
+from integration import adapter, patch, shared_module
 
 
 def probe(work,rust):
@@ -10,7 +10,7 @@ def probe(work,rust):
     src.mkdir(parents=True,exist_ok=True)
     patch(tree,rust)
     paths=tree/'modules.rs'
-    paths.write_text(''.join(f'#[path={json.dumps(str(src/("expr_"+name+".rs")))}] mod {name};\n'
+    paths.write_text(shared_module('file_map')+''.join(f'#[path={json.dumps(str(src/("expr_"+name+".rs")))}] mod {name};\n'
                              for name in ['calls','helpers']))
     bindings=tree/'observed.rs'
     data=(work/'weblower.rs').read_text()
