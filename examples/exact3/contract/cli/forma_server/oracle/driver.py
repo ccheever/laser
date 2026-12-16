@@ -3,15 +3,15 @@ from pathlib import Path
 import hashlib,shutil,sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'oracle'))
 import group_runner as g
-import collect,traces,wire,protocol,journal,recovery,options,design,commit
+import collect,traces,wire,protocol,journal,recovery,options,design,commit,startup,history
 
-modules=('wire','protocol','journal','recovery','options','design','commit')
+modules=('wire','protocol','journal','recovery','options','design','commit','startup','history')
 w=g.work
 
 def stage():
     for m in modules:
         shutil.copyfile(g.repo/(m+'.lsrk'),w/(m+'.lsrk'))
-    for m in ['text','radix','digest','number','fields','pull','json']:
+    for m in ['text','radix','digest','number','fields','pull','json','cursor']:
         shutil.copyfile(g.repo.parent/'vendor/base'/(m+'.lsrk'),w/(m+'.lsrk'))
 
     cli=g.repo.parent
@@ -35,6 +35,8 @@ def check():
     options.generate(seen)
     design.generate(seen)
     commit.generate(seen)
+    startup.generate(seen)
+    history.generate(seen)
     out=[]
     for m in modules:
         h=hashlib.sha256((w/(m+'_test.lsrk')).read_bytes()).hexdigest()

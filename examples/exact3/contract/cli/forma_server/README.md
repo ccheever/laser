@@ -47,3 +47,12 @@ withdrawal, recovery and final synchronization. The differential
 harness replaces the scratch commit method's file host with a recorder
 and turns test exits into observed results. It retains the original
 ordering and checks the session counter after each run.
+
+Startup checks canonical roots, rejects invalid relative designs,
+acquires the file lock, verifies the held identity, recovers and
+sweeps only after synchronizing the state directory. History keeps
+the client named by hello, the session counter and the tickets of
+the last 256 issued inverses. Failed undos retain their tickets.
+The startup oracle supplies scripted metadata and file completions
+around the Rust control flow. History compares issuance and removal
+against the pinned server's map and queue.

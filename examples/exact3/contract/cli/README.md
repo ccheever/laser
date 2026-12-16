@@ -157,6 +157,7 @@ The table counts harness source lines separately from ported code.
 | Component cases | 265 | 0 |
 | Preflight cases | 307 | 0 |
 | Command | 2,203 | 0 |
+| Forma server | 1,499 | 0 |
 
 These counts exclude launch scripts, vectors, vendored sources and
 generated bindings. The unchanged schema dependency adapter adds 908 lines of scaffolding. See

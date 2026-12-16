@@ -1,3 +1,4 @@
 file	line	was	became	reason
 journal.lsrk	39	<	<=	A successful parse of any JSON value emits a root node of seven words. Empty input and invalid JSON return a negative error. No parse returns zero.
 design.lsrk	32	>	>=	When size equals dst.len the remaining capacity is zero. The following test always rejects it because the appended app.contract takes 12 or 13 bytes. Exact fits of the full destination are checked separately.
+startup.lsrk	8	>	>=	A path the exact length of its canonical root is either unequal or the root itself. The latter is rejected for having no relative file component both for / and for longer roots.

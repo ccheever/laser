@@ -1,0 +1,89 @@
+from "number.lsrk" import base_digits
+from "cursor.lsrk" import base_append
+
+// The session retains client bytes, and tickets for the snapshots and
+// restore operations. Ticket zero is reserved. The caller releases the
+// returned ticket after eviction or a successful undo. The sequence also
+// counts temporary files, so an id need not follow its predecessor by one.
+pub record CliFormaHistory:
+	named: bool
+	client: u32
+	count: u32
+	next: u64
+
+pub fn cli_forma_history() -> CliFormaHistory:
+	return CliFormaHistory(named: false,client: 0,count: 0,next: 0)
+
+// Missing or null leaves the prior hello in place. Tag 6 is a string.
+pub fn cli_forma_hello(edit job: CliFormaHistory,tag: u32,name: Slice[u8],edit held: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if tag==7: return 0
+	if tag!=6: return -2
+	if name.len>held.len: return -1
+	for i in 0..<name.len: held[i]=name[i]
+	job.named=true
+	job.client=name.len
+	return 0
+
+pub fn cli_forma_writer(job: CliFormaHistory,tag: u32,name,held: Slice[u8],edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if tag==6:
+		if name.len>dst.len: return -1
+		for i in 0..<name.len: dst[i]=name[i]
+		return as_i64(name.len)
+	if tag!=7: return -2
+	if not job.named: return -3
+	if job.client>held.len or job.client>dst.len: return -1
+	for i in 0..<job.client: dst[i]=held[i]
+	return as_i64(job.client)
+
+pub fn cli_forma_inverse_id(session: Slice[u8],number: u64,edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var pos: FixedArray[u32,2]=fixed_new()
+	if not base_append(s: b"inv-",edit dst:,edit state: pos.as_mut_slice()): return -1
+	if not base_append(s: session,edit dst:,edit state: pos.as_mut_slice()): return -1
+	if not base_append(s: b"-",edit dst:,edit state: pos.as_mut_slice()): return -1
+	let n=base_digits(bits: number,is_signed: false,edit dst: dst.tail_mut(pos[0]))
+	if n<0: return -1
+	return as_i64(pos[0])+n
+
+pub fn cli_forma_inverse_find(job: CliFormaHistory,session,id: Slice[u8],numbers: Slice[u64]) -> i64:
+	facets no_gc, fuel
+	if job.count>numbers.len or id.len<6 or session.len>id.len-6: return -1
+	if not id.eq_at(0,b"inv-") or not id.eq_at(4,session) or id[4+session.len]!=45: return -1
+	let suffix=id.tail(5+session.len)
+	var digits: FixedArray[u8,20]=fixed_new()
+	for i in 0..<job.count:
+		let size=base_digits(bits: numbers[i],is_signed: false,edit dst: digits.as_mut_slice())
+		if size==as_i64(suffix.len) and digits.as_slice().eq_at(0,suffix): return as_i64(i)
+	return -1
+
+fn cli_forma_drop(edit job: CliFormaHistory,index: u32,edit numbers: Slice[u64],edit tickets: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let removed=tickets[index]
+	for i in (index+1)..<job.count:
+		numbers[i-1]=numbers[i]
+		tickets[i-1]=tickets[i]
+	job.count-=1
+	return removed
+
+// Return the ticket to release, zero when nothing left the store, or
+// a negative refusal without advancing either the store or the clock.
+pub fn cli_forma_issue(edit job: CliFormaHistory,clock: u64,ticket: u32,edit numbers: Slice[u64],edit tickets: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if ticket==0 or clock<job.next or clock==0xffffffffffffffff: return -2
+	if job.count>256 or numbers.len<256 or tickets.len<256: return -1
+	var released: u32=0
+	if job.count==256: released=cli_forma_drop(edit job:,index: 0,edit numbers:,edit tickets:)
+	job.next=clock+1
+	numbers[job.count]=job.next
+	tickets[job.count]=ticket
+	job.count+=1
+	return as_i64(released)
+
+pub fn cli_forma_undo_finish(edit job: CliFormaHistory,number: u64,ok: bool,edit numbers: Slice[u64],edit tickets: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if not ok or job.count>numbers.len or job.count>tickets.len: return 0
+	for i in 0..<job.count:
+		if numbers[i]==number: return cli_forma_drop(edit job:,index: i,edit numbers:,edit tickets:)
+	return 0
