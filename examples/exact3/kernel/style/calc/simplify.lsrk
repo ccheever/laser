@@ -1,3 +1,5 @@
+from "types.lsrk" import KsCalcNode
+
 // Each scratch row holds a code, payload, first child and next sibling.
 // Offset zero is the empty list. Reducing a parent consumes its children.
 fn ks_calc_order(edit a: Slice[u64],head,item,op: u32) -> u32:
@@ -176,16 +178,16 @@ fn ks_calc_simplify(tree: Slice[u64],edit work: Slice[u64],edit dst: Slice[u64])
 	let n=tree.len/2
 	if work.len<4: return 0xffffffff
 	for step in 0..<n:
-		let i=2*(n-step-1)
-		let code=as_u32(tree[i])
-		let tag=code&255
-		let count=ks_calc_arity(tag:,field: code>>8)
+		let source=ks_calc_node_at(tree:,i: n-step-1)
+		let tag=source.tag
+		let count=source.count
+		let code=tag|(source.arg<<8)
 		if tag>8 or count>size or (tag==8 and code>=2048): return 0
 		if work.len-used<4: return 0xffffffff
 		let node=used
 		used+=4
 		work[node]=as_u64(code)
-		work[node+1]=tree[i+1]
+		work[node+1]=source.numberBits
 		work[node+2]=0
 		work[node+3]=0
 		if count>0:
