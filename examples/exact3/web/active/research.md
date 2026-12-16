@@ -362,3 +362,43 @@ the style read against the original plan, a clone and then the original
 on BadColor. That build passed and the diagnostic never fired. This
 does not isolate the cause. No test or provider change was retained.
 The difference blocks adoption.
+
+## Update 7 audit follow-up
+
+The standalone reader and publication use the same committed inputs with
+and without a Rust source tree. The joint check stages the public provider
+implementations separately. The standalone join now checks a digest of
+the exact selected bytes. A marker change can no longer change a sliced
+function silently.
+
+The failure transcript revealed a difference the audit did not exercise.
+On the second missing edit Rust has already replaced the credentials text.
+Returning an error and discarding the whole activation lost those bytes.
+K now records the last successful length before attempting each edit.
+On an error the adapter publishes exactly that prefix. The same transcript
+covers missing auth, all five edits, both row hooks and the turn anchor.
+A fresh table of at most 16 string ends is now enough to lower accounts.
+K resolves the resulting strings against one original string at a time
+and remaps new rows before append. The adapter lends only a prefix of
+a long original and passes the original length with it. A length over
+u32 cannot equal a candidate in the draft. The draft itself, activation
+and single input or output fields still have the u32 ABI ceiling. Growth
+saturates at that ceiling. The checks do not allocate a 4 GiB string.
+
+For F5, the initial Markdown scratch estimate understates the total.
+At 15,000 newline bytes, md_init needs 1,009,096 words. The reader
+returned a different result from Rust with a 1,048,576-word local array
+on all three arms. md_flatten also reserves 11 times the input byte
+count plus three times the block count plus one, all in words, before
+text storage. The reduced allocation was discarded. The 12,000-line
+K case fits the local test array. The maximum-length native run uses
+the same 4,194,304-word loan as the Wasm shim. A useful follow-up
+would size piece storage by output actually produced and measure a
+smaller growable Wasm memory across many concurrent reader instances.
+
+Both reproducers still fail under Update 7. A retained callable field
+fails the parser and an exported callable argument gives LSR0105.
+A private K function parameter cannot retain Rust's lowered expressions
+or run Census::action_expression against mutable host state. The page
+index and stream records stay in the two K owners. Both remaining
+partial rows depend on the provider interfaces in [NOTES.md](NOTES.md).
