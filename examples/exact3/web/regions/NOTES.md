@@ -1,5 +1,16 @@
 ## For the lead
 
+* region_drafts.rs uses the K route owner, file_map and base JSON.
+  Please expose one shared published route image and initialization
+  state on Plan. The adapter republishes the image for this crossing.
+  The Plan counter counts the original index construction once and all
+  lookups. Test output records warm image conversion work separately.
+  The JSON reader needs serde_json's line, column and error string for
+  malformed Vec<Value> input. The adapter consults serde only on failure
+  for that diagnostic. Census still needs typed entries, template and
+  pattern maps and publication work counters. The page projection,
+  expression lowering and script closure interfaces remain open.
+
 * regions.rs now imports plan_view and file_map for arm visibility,
   route-input handler events and chunk insertion. The shared view has no
   component-use, curried-action, timer gate/key or tracked-read rows.
@@ -32,17 +43,14 @@ activation with view and control spans.
 
 The draft name index now lives in K. The adapter lends name bytes, offsets
 and storage to web_regions_route_table and borrows the table for lookup.
-Compiled pattern matching still runs in Plan::route_pattern.
+Pattern matching now runs through route_run and route_again.
 
 Regions needs three upstream interfaces before a complete split can run.
 Please publish the following in the owning groups or supply equivalents.
 All spans refer to a frozen byte store for the current plan generation.
 
-* Routing should expose web_route_match(url: Slice[u8], store: Slice[u8],
-  routes: Slice[u32]) -> i64 for draft samples, with a plan row index,
-  -1 for unmatched and -2 for malformed input. Rows need name, pattern,
-  render policy, parent, tab and notfound. Also expose ordered prelude,
-  href helper and canonical pattern bytes for cold scripts.
+* Routing should expose ordered prelude, href helper and canonical
+  pattern bytes for cold scripts.
 * Pages should expose web_page_region_facts(page: u32, generation: u32,
   edit sites: Slice[u32], edit activation: Slice[u32]) -> i64 for scalar
   admission and activation edits. Sites need visible node, view, parent,

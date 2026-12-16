@@ -62,6 +62,11 @@ component App
             only_route_names(&plan,plan.timers[0].gate,plan.router.unwrap().0 as u64)]));
     }
     let keyed = include_str!("../tests/fixtures/covered-request.contract");
+    let query=keyed.replace("text top(nav).name",r#"text searchParam(top(nav), "q")"#);
+    let compiled=contract::compile(&query).unwrap();
+    for literal in [true,false] {
+        cases.push(json!(["manifest",drafts::manifest_cases(&Plan::new(&compiled),literal).unwrap()]));
+    }
     let (head,tail) = keyed.split_at(keyed.find("      for tab in").unwrap());
     let guarded = format!("{head}      if top(nav).name == \"home\":\n{}",
         tail.lines().map(|line|format!("  {line}\n")).collect::<String>());

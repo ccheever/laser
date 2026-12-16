@@ -795,3 +795,46 @@ pub fn test_web_regions_publication() -> bool:
 	if web_regions_files(flat: one, path: b"x", content: b"a", op: 0, edit dst: dst.as_mut_slice().take_mut(9))!=-1: return false
 	if web_regions_files(flat: b"", path: b"\xff", content: b"", op: 0, edit dst: dst.as_mut_slice())!=-2: return false
 	return web_regions_files(flat: b"\x01", path: b"", content: b"", op: 0, edit dst: dst.as_mut_slice())==-3
+
+pub fn test_web_regions_pattern_image() -> bool:
+	var rows: FixedArray[u32,6]=fixed_new()
+	var h: FixedArray[u32,4096]=fixed_new()
+	var request: FixedArray[u8,150]=fixed_new()
+	var answer: FixedArray[u8,16]=fixed_new()
+	rows[1]=1
+	rows[2]=1
+	rows[3]=4
+	rows[5]=web_view_none()
+	for i in 0..<2:
+		if web_regions_pattern(store: b"x/:id", rows: rows.as_slice(), publish: true, scan: i==1, edit request: request.as_mut_slice(), edit answer: answer.as_mut_slice(), edit heap: h.as_mut_slice())!=0: return false
+		if web_regions_pattern(store: b"/a?q=1", rows: rows.as_slice().take(0), publish: false, scan: false, edit request: request.as_mut_slice(), edit answer: answer.as_mut_slice(), edit heap: h.as_mut_slice())!=1: return false
+		if web_regions_pattern(store: b"/a/", rows: rows.as_slice().take(0), publish: false, scan: false, edit request: request.as_mut_slice(), edit answer: answer.as_mut_slice(), edit heap: h.as_mut_slice())!=0: return false
+	return true
+
+pub fn test_web_regions_path_documents() -> bool:
+	var rows: FixedArray[u32,4]=fixed_new()
+	var dst: FixedArray[u8,64]=fixed_new()
+	rows[1]=1
+	rows[2]=1
+	rows[3]=1
+	let pairs=b"new Map([[\"a\",\"<\"]])"
+	if web_regions_paths(store: b"a<", rows: rows.as_slice(), mode: 1, edit dst: dst.as_mut_slice())!=as_i64(pairs.len) or not dst.as_slice().eq_at(0,pairs): return false
+	if web_regions_paths(store: b"a<", rows: rows.as_slice(), mode: 2, edit dst: dst.as_mut_slice())!=9 or not dst.as_slice().eq_at(0,b"[\"a\",\"<\"]"): return false
+	return web_regions_paths(store: b"a<", rows: rows.as_slice().take(2), mode: 1, edit dst: dst.as_mut_slice())==-3
+
+pub fn test_web_regions_query_documents() -> bool:
+	var rows: FixedArray[u32,6]=fixed_new()
+	rows[1]=1
+	rows[2]=1
+	rows[3]=1
+	rows[4]=2
+	rows[5]=1
+	var work: FixedArray[u32,700]=fixed_new()
+	var body: FixedArray[u8,512]=fixed_new()
+	var combined: FixedArray[u8,512]=fixed_new()
+	var dst: FixedArray[u8,512]=fixed_new()
+	let src=b"[{\"pattern\":\"\\u002f\",\"document\":\"old\",\"status\":[1,{\"a\":2}]},{\"pattern\":\"/\",\"redirect\":true}]"
+	let expect=b"[{\"document\":\"d\",\"head_path\":false,\"status\":[1,{\"a\":2}],\"url\":\"/\"},{\"document\":\"s\",\"pattern\":\"/\",\"sample_url\":\"/?k=__exact_unpublished\",\"status\":[1,{\"a\":2}]},{\"pattern\":\"/\",\"redirect\":true}]"
+	let n=web_regions_query(src:, store: b"/sd", query: b"k", rows: rows.as_slice(), edit work: work.as_mut_slice(), edit body: body.as_mut_slice(), edit combined: combined.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if n!=as_i64(expect.len) or work[136]!=2 or not dst.as_slice().eq_at(0,expect): return false
+	return web_regions_query(src: b"[}", store: b"/sd", query: b"k", rows: rows.as_slice(), edit work: work.as_mut_slice(), edit body: body.as_mut_slice(), edit combined: combined.as_mut_slice(), edit dst: dst.as_mut_slice())==-2

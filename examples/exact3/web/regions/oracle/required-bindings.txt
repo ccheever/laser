@@ -42,8 +42,11 @@ web_regions_opening
 web_regions_overlap
 web_regions_own
 web_regions_pairs
+web_regions_paths
+web_regions_pattern
 web_regions_preflight
 web_regions_press_targets
+web_regions_query
 web_regions_quote_rows
 web_regions_read
 web_regions_requests

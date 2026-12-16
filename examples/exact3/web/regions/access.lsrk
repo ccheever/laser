@@ -80,3 +80,224 @@ pub fn web_regions_files(flat, path, content: Slice[u8], op: u32, edit dst: Slic
 	else: return -3
 	if web_files_stored_len(index:)>as_u64(dst.len): return -1
 	return web_files_store(index:, bytes:, edit dst:)
+
+from "region_route.lsrk" import route_run, route_again
+
+fn web_regions_field_valid(store: Slice[u8], rows: Slice[u32], at: u32) -> bool:
+	let span=WebSpan(start: rows[at], count: rows[at+1])
+	return web_regions_range(store:, span:) and web_regions_valid(store.tail(span.start).take(span.count))
+
+fn web_regions_field_json(store: Slice[u8], rows: Slice[u32], at: u32, edit dst: Slice[u8], edit pos: u32) -> bool:
+	facets no_gc, fuel
+	if at>=rows.len or rows.len-at<2: return false
+	let span=WebSpan(start: rows[at], count: rows[at+1])
+	if not web_regions_range(store:, span:): return false
+	let n=base_quote(s: store.tail(span.start).take(span.count), edit dst: dst.tail_mut(pos))
+	if n<0: return false
+	pos=pos+as_u32(n)
+	return true
+
+// Each route has a name span, pattern span, notfound flag and a
+// nullable count of domain values, followed by those string spans.
+fn web_regions_route_request(store: Slice[u8], rows: Slice[u32], scan: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var pos: u32=0
+	if scan:
+		if not web_regions_put(edit dst:, edit pos:, s: b"{\"op\":\"publish\",\"table\":{\"routes\":["): return -1
+	else if not web_regions_put(edit dst:, edit pos:, s: b"{\"op\":\"publish\",\"pattern_index\":true,\"table\":{\"routes\":["): return -1
+	var i: u32=0
+	while i<rows.len:
+		if rows.len-i<6: return -3
+		if not web_regions_field_valid(store:, rows:, at: i) or not web_regions_field_valid(store:, rows:, at: i+2): return -3
+		if i!=0 and not web_regions_put(edit dst:, edit pos:, s: b","): return -1
+		if not web_regions_put(edit dst:, edit pos:, s: b"{\"name\":"): return -1
+		if not web_regions_field_json(store:, rows:, at: i, edit dst:, edit pos:): return -1
+		if not web_regions_put(edit dst:, edit pos:, s: b",\"pattern\":"): return -1
+		if not web_regions_field_json(store:, rows:, at: i+2, edit dst:, edit pos:): return -1
+		if rows[i+4]==1:
+			if not web_regions_put(edit dst:, edit pos:, s: b",\"notfound\":true"): return -1
+		else if rows[i+4]!=0: return -3
+		let count=rows[i+5]
+		i+=6
+		if count!=web_view_none():
+			if count>(rows.len-i)/2: return -3
+			if not web_regions_put(edit dst:, edit pos:, s: b",\"allowed_values\":["): return -1
+			for j in 0..<count:
+				if not web_regions_field_valid(store:, rows:, at: i): return -3
+				if j!=0 and not web_regions_put(edit dst:, edit pos:, s: b","): return -1
+				if not web_regions_field_json(store:, rows:, at: i, edit dst:, edit pos:): return -1
+				i+=2
+			if not web_regions_put(edit dst:, edit pos:, s: b"]"): return -1
+		if not web_regions_put(edit dst:, edit pos:, s: b"}"): return -1
+	if not web_regions_put(edit dst:, edit pos:, s: b"]}}"): return -1
+	return as_i64(pos)
+
+// Publish and retain the route owner's image. A lookup receives a
+// disposable copy of it, because route_again uses the spare words.
+@export_abi
+pub fn web_regions_pattern(store: Slice[u8], rows: Slice[u32], publish, scan: bool, edit request: Slice[u8], edit answer: Slice[u8], edit heap: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	var n: u32=0
+	if publish:
+		let size=web_regions_route_request(store:, rows:, scan:, edit dst: request)
+		if size<0: return size
+		n=route_run(src: request.take(as_u32(size)), edit dst: answer, edit h: heap)
+	else:
+		var pos: u32=0
+		if not web_regions_put(edit dst: request, edit pos:, s: b"{\"op\":\"lookup\",\"arg\":"): return -1
+		let size=base_quote(s: store, edit dst: request.tail_mut(pos))
+		if size<0: return -1
+		pos+=as_u32(size)
+		if not web_regions_put(edit dst: request, edit pos:, s: b"}"): return -1
+		n=route_again(src: request.take(pos), edit dst: answer, edit h: heap)
+	if n==0: return -1
+	if n==4 and answer[0]==110 and answer[1]==117 and answer[2]==108 and answer[3]==108: return 0
+	var value: u64=0
+	for i in 0..<n:
+		let c=answer[i]
+		if c<48 or c>57: return -3
+		value=value*10+as_u64(c)-48
+		if value>=4294967295: return -3
+	return as_i64(value)+1
+
+// A draft path table has a string pair per entry. A hint list has a
+// single path per row and must not acquire an inline-script escape pass.
+@export_abi
+pub fn web_regions_paths(store: Slice[u8], rows: Slice[u32], mode: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if mode>2 or rows.len%2!=0 or (mode!=2 and rows.len%4!=0): return -3
+	if mode==0: return web_regions_pairs(store:, rows:, roots: false, edit dst:)
+	var pos: u32=0
+	if mode==1:
+		if not web_regions_put(edit dst:, edit pos:, s: b"new Map("): return -1
+	if not web_regions_put(edit dst:, edit pos:, s: b"["): return -1
+	for i in 0..<rows.len/2:
+		if i!=0 and not web_regions_put(edit dst:, edit pos:, s: b","): return -1
+		if mode==1 and i%2==0 and not web_regions_put(edit dst:, edit pos:, s: b"["): return -1
+		let offset=rows[i*2]
+		let size=rows[i*2+1]
+		if offset>store.len or size>store.len-offset: return -3
+		if not web_regions_valid(store.tail(offset).take(size)): return -2
+		if not web_regions_field_json(store:, rows:, at: i*2, edit dst:, edit pos:): return -1
+		if mode==1 and i%2!=0 and not web_regions_put(edit dst:, edit pos:, s: b"]"): return -1
+	if not web_regions_put(edit dst:, edit pos:, s: b"]"): return -1
+	if mode==1 and not web_regions_put(edit dst:, edit pos:, s: b")"): return -1
+	return as_i64(pos)
+
+from "pull.lsrk" import base_pull
+from "json.lsrk" import base_unquote, base_json, base_accept
+
+// Each shell lends three pairs of offsets (URL, shell path, original
+// document). Use the last matching URL, as with a map insertion.
+fn web_regions_shell(store: Slice[u8], rows: Slice[u32], pattern: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	for n in 0..<rows.len/6:
+		let at=rows.len-6-n*6
+		if rows[at+1]==pattern.len and web_regions_at(s: store, off: rows[at], word: pattern): return at
+	return rows.len
+
+fn web_regions_sample_url(store, query: Slice[u8], rows: Slice[u32], at: u32, edit dst: Slice[u8], edit pos: u32) -> bool:
+	facets no_gc, fuel
+	if not web_regions_put(edit dst:, edit pos:, s: b",\"document\":"): return false
+	if not web_regions_field_json(store:, rows:, at: at+2, edit dst:, edit pos:): return false
+	if not web_regions_put(edit dst:, edit pos:, s: b",\"sample_url\":"): return false
+	if not web_regions_field_json(store:, rows:, at:, edit dst:, edit pos:): return false
+	dst[pos-1]=63
+	let quoted=base_quote(s: query, edit dst: dst.tail_mut(pos-1))
+	if quoted<2: return false
+	dst[pos-1]=63
+	pos+=as_u32(quoted)-2
+	return web_regions_put(edit dst:, edit pos:, s: b"=__exact_unpublished\"")
+
+fn web_regions_query_rows(src, store, query: Slice[u8], rows: Slice[u32], edit work: Slice[u32], edit body: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var from_byte=work[4]
+	var pos: u32=0
+	var field: u32=0
+	var matched=rows.len
+	var redirected=false
+	var status_start: u32=0
+	var status_end: u32=0
+	while true:
+		let tag=base_pull(s: src, edit state: work.take_mut(135))
+		if tag>=16: return -2
+		let depth=work[1]
+		let start=work[3]
+		if depth==0:
+			if tag!=2: return -2
+			if not web_regions_put(edit dst: body, edit pos:, s: src.tail(from_byte).take(work[4]-from_byte)): return -1
+			return as_i64(pos)
+		if (depth==1 and tag!=4 and tag!=2) or (depth==2 and (tag==3 or tag==1)): work[136]+=1
+		if depth==2 and tag==3:
+			matched=rows.len
+			redirected=false
+			status_start=0
+			status_end=0
+			field=0
+		else if depth==2 and tag==5:
+			let n=base_unquote(s: src, start:, edit next: work.tail_mut(135), edit dst:)
+			if n<0: return -1
+			field=0
+			if n==7 and dst.eq_at(0,b"pattern"): field=1
+			if n==8 and dst.eq_at(0,b"redirect"): field=2
+			if n==6 and dst.eq_at(0,b"status"): field=3
+		else if depth==1 and tag==4:
+			if matched==rows.len or redirected: continue
+			if status_end!=0:
+				work[137+matched/3]=status_start
+				work[138+matched/3]=status_end
+			if not web_regions_put(edit dst: body, edit pos:, s: src.tail(from_byte).take(start-from_byte)): return -1
+			if not web_regions_sample_url(store:, query:, rows:, at: matched, edit dst: body, edit pos:): return -1
+			from_byte=start
+		else if field!=0:
+			if field==1:
+				matched=rows.len
+				if tag==6:
+					let n=base_unquote(s: src, start:, edit next: work.tail_mut(135), edit dst:)
+					if n<0: return -1
+					matched=web_regions_shell(store:, rows:, pattern: dst.take(as_u32(n)))
+			else if field==2: redirected=tag!=7
+			else if field==3:
+				status_start=start
+				status_end=work[4]
+				if depth>2: field=4
+			else if depth==2: status_end=work[4]
+			if field!=4 or depth==2: field=0
+	return -2
+
+// Preserve unknown fields and nested status values as raw spans until
+// the final compact writer sorts keys and applies last-write-wins.
+// Scratch layout: parser, unquote cursor, number of source rows, then
+// the start/end of the last present status per shell and a JSON tape.
+@export_abi
+pub fn web_regions_query(src, store, query: Slice[u8], rows: Slice[u32], edit work: Slice[u32], edit body: Slice[u8], edit combined: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if rows.len==0 or rows.len%6!=0 or not web_regions_valid(query): return -3
+	for i in 0..<rows.len/2:
+		if not web_regions_field_valid(store:, rows:, at: i*2): return -3
+	let tape=137+rows.len/3
+	if work.len<tape: return -1
+	for i in 0..<tape: work[i]=0
+	if not base_accept(src): return -2
+	if base_pull(s: src, edit state: work.take_mut(135))!=1: return -2
+	let n=web_regions_query_rows(src:, store:, query:, rows:, edit work:, edit body:, edit dst:)
+	if n<0: return n
+	let pos=as_u32(n)
+	var size: u32=0
+	if not web_regions_put(edit dst: combined, edit pos: size, s: b"["): return -1
+	for i in 0..<rows.len/6:
+		let at=rows.len-6-i*6
+		if i!=0 and not web_regions_put(edit dst: combined, edit pos: size, s: b","): return -1
+		if not web_regions_put(edit dst: combined, edit pos: size, s: b"{\"url\":"): return -1
+		if not web_regions_field_json(store:, rows:, at:, edit dst: combined, edit pos: size): return -1
+		if not web_regions_put(edit dst: combined, edit pos: size, s: b",\"head_path\":false,\"document\":"): return -1
+		if not web_regions_field_json(store:, rows:, at: at+4, edit dst: combined, edit pos: size): return -1
+		let begin=work[137+at/3]
+		let stop=work[138+at/3]
+		if stop!=0:
+			if not web_regions_put(edit dst: combined, edit pos: size, s: b",\"status\":"): return -1
+			if not web_regions_put(edit dst: combined, edit pos: size, s: src.tail(begin).take(stop-begin)): return -1
+		if not web_regions_put(edit dst: combined, edit pos: size, s: b"}"): return -1
+	if work[136]!=0 and not web_regions_put(edit dst: combined, edit pos: size, s: b","): return -1
+	if not web_regions_put(edit dst: combined, edit pos: size, s: body.take(pos)): return -1
+	return base_json(s: combined.take(size), edit tape: work.tail_mut(tape), edit dst:)

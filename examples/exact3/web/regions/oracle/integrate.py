@@ -12,7 +12,7 @@ def check_bindings(used):
         raise RuntimeError(f"Region bindings missing {sorted(required-used)}, unexpected {sorted(used-required)}")
 
 def source_bindings():
-    files=[*adapter.glob("*.rs"),Path(__file__),adapter/"decisions.py"]
+    files=[*adapter.glob("*.rs"),Path(__file__),*adapter.glob("*.py")]
     return set().union(*(set(re.findall(r"regions_k::(web_\w+)\(",p.read_text())) for p in files))
 
 def prepare():
@@ -124,12 +124,12 @@ def install(d):
     patch("region_drafts.rs","            let needs_cover = joined","            cold_documents.push",'''
             let needs_cover=regions_k::web_regions_cover(joined,document.covered,dynamic_url,crate::routes::split::active(plan,census)).unwrap();
 ''')
-    patch("region_drafts.rs","    let hrefs: BTreeSet", "    let fallback =", "")
+    patch("region_drafts.rs","    let hrefs: BTreeSet", "    let mut samples =", "    let patterns=super::RegionPatterns::new(plan);\n    let fallback=patterns.fallback;\n")
     patch("region_drafts.rs","    let targets:", "    for (row, sample)", (adapter/"route_table.rs").read_text())
     patch("region_drafts.rs","    let mut samples =","    let mut route_names=",'''
-    let matches=documents.iter().map(|(url,_)|plan.route_pattern(url).map_or(u32::MAX,|i|i as u32)).collect::<Vec<_>>();
+    let matches=documents.iter().map(|(url,_)|patterns.lookup(plan,url).unwrap_or(u32::MAX)).collect::<Vec<_>>();
     let mut result=vec![0;plan.routes.len()];
-    let n=regions_k::web_regions_samples(&matches,fallback.map_or(u32::MAX,|i|i as u32),&mut result).unwrap();
+    let n=regions_k::web_regions_samples(&matches,fallback.unwrap_or(u32::MAX),&mut result).unwrap();
     assert_eq!(n,result.len() as i64);
     let samples=result.into_iter().map(|v|v.checked_sub(1).map(|i|(&documents[i as usize].0,&documents[i as usize].1)));
 ''')
@@ -182,6 +182,8 @@ def install(d):
     patch("region_cold.rs","    let code = &mut script.code;", "\n}\n\nfn ancestors", (adapter/"stack.rs").read_text())
     from adapter import decisions
     decisions.install(patch)
+    from adapter import publication
+    publication.install(patch)
     return dict(RUSTC_WRAPPER=str(adapter/"wrapper.py"),REGION_LIBRARY=str(d),RUSTDOCFLAGS=f"-L dependency={d} --extern regions_k={d}/libregions_k.rlib")
 
 def broad(args,prefix=""):

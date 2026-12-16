@@ -86,3 +86,64 @@ fn file_bytes(files:&Files,path:&str,content:&[u8],op:u32)->Option<Vec<u8>>{
 fn file_edit(files:&mut Files,path:&str,content:&[u8],op:u32){
     *files=file_map::unflat(&file_bytes(files,path,content,op).expect("missing file"));
 }
+
+// Keep the K route owner's published image. Each lookup borrows a
+// disposable copy with room for the request and temporary trie walk.
+struct RegionPatterns {
+    image: Vec<u32>,
+    fallback: Option<u32>,
+}
+impl RegionPatterns {
+    fn new(plan:&Plan)->Self {
+        let mut store=vec![];
+        let mut rows=vec![];
+        for route in plan.routes.iter(){
+            for s in [plan.str(route.name),plan.str(route.pattern)] {
+                rows.extend([u32::try_from(store.len()).unwrap(),s.len().try_into().unwrap()]);
+                store.extend_from_slice(s.as_bytes());
+            }
+            let domain=plan.route_static_pages(route);
+            rows.extend([route.notfound as u32,domain.as_ref().map_or(u32::MAX,|v|v.len().try_into().unwrap())]);
+            for s in domain.into_iter().flatten() {
+                rows.extend([u32::try_from(store.len()).unwrap(),s.len().try_into().unwrap()]);
+                store.extend_from_slice(s.as_bytes());
+            }
+        }
+        #[cfg(test)] let scan=plan.facts.scan_route_patterns;
+        #[cfg(not(test))] let scan=false;
+        let (fallback,image)=Self::run(plan,&store,&rows,&[],scan);
+        assert!(image.len()>=16 && image[6]!=0);
+        Self{image,fallback}
+    }
+    fn run(_plan:&Plan,store:&[u8],rows:&[u32],image:&[u32],scan:bool)->(Option<u32>,Vec<u32>){
+        let mut capacity=image.len()+2048;
+        let mut request=vec![0;128+store.len()*6+rows.len()*24];
+        let mut answer=[0;16];
+        loop {
+            let mut heap=vec![0;capacity];
+            heap[..image.len()].copy_from_slice(image);
+            let n=regions_k::web_regions_pattern(store,rows,image.is_empty(),scan,&mut request,&mut answer,&mut heap).unwrap();
+            if n== -1 {
+                capacity=next_region_capacity(capacity).expect("route table extent");
+                continue
+            }
+            #[cfg(test)]
+            {
+                // The Plan counter includes the shared index's construction
+                // once. Translating a warm plan into a private ABI image is
+                // adapter work. Record that cost separately from lookups.
+                let visits=_plan.facts.route_index_work.get();
+                if image.is_empty() && visits!=0 {
+                    eprintln!("region route image conversion: {} visits",heap[7]);
+                } else {
+                    _plan.facts.route_index_work.set(visits+u64::from(heap[7]));
+                }
+            }
+            heap.truncate(heap[4] as usize);
+            return (u32::try_from(n).unwrap().checked_sub(1),heap)
+        }
+    }
+    fn lookup(&self,plan:&Plan,url:&str)->Option<u32>{
+        Self::run(plan,url.as_bytes(),&[],&self.image,false).0
+    }
+}
